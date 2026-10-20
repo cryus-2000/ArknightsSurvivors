@@ -1,0 +1,70 @@
+{
+  "method": "native source color treatment only; shared world-row gradient, shared32-color palette; unchanged alpha/frames/anchors",
+  "assets": [
+    {
+      "action": "idle",
+      "frames": 17,
+      "frame_size": [
+        256,
+        256
+      ],
+      "origin": [
+        128,
+        184
+      ],
+      "source_sha256": "d5dc4353ccc93a864eec9e8bc018321a59c5100b70116d636f54db11221afc5a",
+      "file": "op_mon3tr_native_melt_idle@2x.png",
+      "sha256": "899cd9da6a07a2ebd3bbad1765c571574b7abcbac41adaa6b5b040db5aa6726f"
+    },
+    {
+      "action": "s3",
+      "frames": 17,
+      "frame_size": [
+        256,
+        256
+      ],
+      "origin": [
+        128,
+        184
+      ],
+      "source_sha256": "590686b355b393701e7cc94bc32d32b09066f62ddd08c542e446f56b10605c5b",
+      "file": "op_mon3tr_native_melt_s3@2x.png",
+      "sha256": "2555e149cc324bbe6af3269b9bc2a3189f263eefeb5bc4435fa5f4989dec3c14"
+    },
+    {
+      "action": "lunge",
+      "frames": 6,
+      "frame_size": [
+        256,
+        256
+      ],
+      "origin": [
+        128,
+        184
+      ],
+      "source_sha256": "930e0ac903ae509d7c533f63c3b3816b0bc7b0804c019ebb56f82717ef35f8a9",
+      "file": "op_mon3tr_native_melt_lunge@2x.png",
+      "sha256": "c6e860213ab3a7f336bc119b9fe4dd996773fd9c7d6ec4b8d42da60acc5465e2"
+    },
+    {
+      "action": "leap",
+      "frames": 6,
+      "frame_size": [
+        256,
+        256
+      ],
+      "origin": [
+        128,
+        184
+      ],
+      "source_sha256": "6aaa81ef1c9fef64c7dba84b6f876e7ded70fbb14df63f6c6b201e0047bc2c24",
+      "file": "op_mon3tr_native_melt_leap@2x.png",
+      "sha256": "c66f9624749324f6ef7f14718cd48b140145d74e70dfd849d3142f75305d0a7b"
+    }
+  ],
+  "shared_palette_colors": 27,
+  "alpha_geometry_anchors_and_runtime_hashes": true,
+  "upper_red_lower_gray_verified": true,
+  "json_without_visual_changes_matches_17f724b3": true,
+  "visual_approval": false
+}

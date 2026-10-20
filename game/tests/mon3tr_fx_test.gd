@@ -63,22 +63,32 @@ func _process(_dt: float) -> void:
 	op.s_t[2] = 1.0
 	OB._mf_patch_tick(op, s, kd, 0.0)
 	var attack_frame: Array = OB._mf_frame(op, s, kd, "attack", 2.0 / 14.0)
-	if attack_frame.is_empty() or attack_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_s3"):
+	if attack_frame.is_empty() or attack_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_melt_s3"):
 		failures += 1
 		print("MISSING native meltdown attack body animation")
 	var idle_frame: Array = OB._mf_frame(op, s, kd, "idle", 0.0)
-	if idle_frame.is_empty() or idle_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_idle"):
+	if idle_frame.is_empty() or idle_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_melt_idle"):
 		failures += 1
 		print("MISSING native meltdown idle strip")
-	if not s.pcur.has("tint") or float(s.pcur.tint[0]) <= float(s.pcur.tint[1]):
+	if s.pcur.get("tint", []) != [1.0, 1.0, 1.0]:
 		failures += 1
-		print("MISSING crimson treatment on native meltdown body")
+		print("UNEXPECTED uniform red multiply over gradient body")
+	for dash_action in ["lunge", "leap"]:
+		var grad_dash: Array = OB._mf_frame(op, s, kd, dash_action, 0.0)
+		if grad_dash.is_empty() or grad_dash[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_melt_" + dash_action):
+			failures += 1
+			print("MISSING gradient meltdown dash ", dash_action)
 	op.s_t[2] = 0.0
 	OB._mf_patch_tick(op, s, kd, 0.0)
 	var out_frame: Array = OB._mf_frame(op, s, kd, "idle", 0.0)
-	if out_frame.is_empty() or out_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_idle"):
+	if out_frame.is_empty() or out_frame[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_melt_idle"):
 		failures += 1
 		print("MISSING native body during meltdown exit recovery")
+	OB._mf_patch_tick(op, s, kd, 0.2)
+	var after_exit: Array = OB._mf_frame(op, s, kd, "idle", 0.2)
+	if after_exit.is_empty() or after_exit[0] != load("res://scripts/art.gd").tex("op_mon3tr_native_idle"):
+		failures += 1
+		print("MISSING original gray body after meltdown recovery")
 	op.perm_on[1] = true
 	OB._mf_patch_tick(op, s, kd, 0.0)
 	var s2_frame: Array = OB._mf_frame(op, s, kd, "attack", 2.0 / 14.0)
@@ -178,6 +188,42 @@ func _process(_dt: float) -> void:
 		if s.has("dash") or not s.pos.is_equal_approx(finish) or s.ak != "idle":
 			failures += 1
 			print("CHANGED dash release contract ", action)
+	op.s_t[2] = 0.0
+	OB._mf_patch_tick(op, s, kd, 0.0)
+	s.fxt.clear()
+	op.pfx.clear()
+	OB._mf_fx_tick(op, s, kd, 0.01)
+	for f in op.pfx:
+		if f.get("name", "") == "fx_mon3tr_ember":
+			failures += 1
+			print("UNEXPECTED ember outside meltdown")
+	op.s_t[2] = 2.0
+	OB._mf_patch_tick(op, s, kd, 0.0)
+	s.fxt.clear()
+	op.pfx.clear()
+	var rng_before: int = g.rng.state
+	OB._mf_fx_tick(op, s, kd, 0.01)
+	var embers := 0
+	for f in op.pfx:
+		if f.get("name", "") == "fx_mon3tr_ember":
+			embers += 1
+			if not f.get("loop", false) or not f.has("vel") or float(f.vel.y) >= 0.0 or float(f.life) > 0.7 or int(f.fr) != 4:
+				failures += 1
+				print("INVALID small floating ember contract")
+	if embers != 2:
+		failures += 1
+		print("MISSING two small peripheral meltdown embers")
+	if g.rng.state != rng_before:
+		failures += 1
+		print("CHANGED gameplay RNG while spawning ember visuals")
+	op.s_t[2] = 0.0
+	OB._mf_patch_tick(op, s, kd, 0.0)
+	op.pfx.clear()
+	OB._mf_fx_tick(op, s, kd, 0.8)
+	for f in op.pfx:
+		if f.get("name", "") == "fx_mon3tr_ember":
+			failures += 1
+			print("UNEXPECTED new ember after meltdown exit")
 	print("MON3TR FX failures=", failures)
 	op = null
 	g.queue_free()

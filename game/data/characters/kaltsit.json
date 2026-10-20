@@ -221,7 +221,7 @@
    ],
    "fire": 2,
    "visual": {
-    "anim": "native_m_idle",
+    "anim": "native_m_idle_melt",
     "times": [
      0.0,
      0.07843137488645666,
@@ -339,7 +339,7 @@
    }
   },
   "native_m_attack_melt": {
-   "tex": "op_mon3tr_native_s3",
+   "tex": "op_mon3tr_native_melt_s3",
    "frames": 17,
    "fps": 13.421052799990965,
    "foot": [
@@ -364,7 +364,10 @@
     64,
     92
    ]
-  }
+  },
+  "native_m_idle_melt": {"tex": "op_mon3tr_native_melt_idle", "frames": 17, "fps": 12.7499996200204, "foot": [64, 92]},
+  "m_lunge_melt": {"_doc": "Codex 精英化第 1 批：Mon3tr 前扑，出手帧 3 落爪", "tex": "op_mon3tr_native_melt_lunge", "frames": 6, "fps": 14, "foot": [64, 92], "fire": 3},
+  "m_leap_melt": {"_doc": "Codex 精英化第 1 批：Mon3tr 跃回，第 4 帧展开刃爪落地", "tex": "op_mon3tr_native_melt_leap", "frames": 6, "fps": 12, "foot": [64, 92]}
  },
  "extra_sprites": [
   "m_idle",
@@ -379,7 +382,10 @@
   "native_m_attack",
   "native_m_attack_melt",
   "native_m_attack_s2",
-  "m_attack_s2"
+  "m_attack_s2",
+  "native_m_idle_melt",
+  "m_lunge_melt",
+  "m_leap_melt"
  ],
  "attack": {"mode": "auto", "name": "治疗", "desc": "每 {$heal_cd} 秒为队长回复 {$heal_pct*100}% 最大生命；随行的 Mon3tr 自动撕咬队长身边的敌人（物理）", "heal": true},
  "skills": [
@@ -497,8 +503,8 @@
       "power": true,
       "src": "Mon3tr · 真伤",
       "speed": "$s3_speed",
-      "anim": {"attack": "m_attack_melt"},
-      "tint": [2.0, 0.33, 0.23],
+      "anim": {"attack": "m_attack_melt", "lunge": "m_lunge_melt", "leap": "m_leap_melt"},
+      "tint": [1.0, 1.0, 1.0],
       "seq": {"strip": "m_skill", "intro": 3, "loop": [2, 4], "out": 0.12},
       "sfx": {"db": 2.0, "pitch": 0.85}
      },
@@ -506,6 +512,8 @@
     ],
     "fx": [
      {"ghost": {"every": 0.12, "tint": [1.5, 0.2, 0.15, 0.35]}, "cond": "skill_active:2"},
+     {"strip": "fx_mon3tr_ember", "every": 0.7, "life": 0.65, "rise": 12, "off": [-52, -84], "tint": [1.0, 1.0, 1.0, 0.7], "cond": "skill_active:2"},
+     {"strip": "fx_mon3tr_ember", "every": 0.7, "life": 0.65, "rise": 12, "off": [52, -100], "tint": [1.0, 1.0, 1.0, 0.7], "cond": "skill_active:2"},
      {"mist": {"n": 2, "col": [0.85, 0.025, 0.02, 0.05]}, "cond": "skill_active:2"},
      {
       "pfx": {"kind": "glow", "r": [5, 9], "life": 0.25, "col": [1.6, 0.15, 0.12], "alpha": 0.12},

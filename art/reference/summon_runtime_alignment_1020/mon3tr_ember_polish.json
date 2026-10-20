@@ -1,0 +1,88 @@
+{
+  "description": "user-reference vertical red wisps supersede tiny flame proposal",
+  "asset": {
+    "name": "fx_mon3tr_ember",
+    "description": "elongated vertical crimson wisp; legacy emitter filename retained",
+    "frames": 4,
+    "fps": 10,
+    "frame_size": [
+      64,
+      64
+    ],
+    "origin": [
+      32,
+      32
+    ],
+    "palette": [
+      [
+        51,
+        4,
+        12
+      ],
+      [
+        88,
+        6,
+        18
+      ],
+      [
+        129,
+        9,
+        24
+      ],
+      [
+        169,
+        16,
+        29
+      ],
+      [
+        206,
+        29,
+        35
+      ],
+      [
+        238,
+        50,
+        47
+      ]
+    ],
+    "boxes": [
+      [
+        34,
+        12,
+        41,
+        54
+      ],
+      [
+        30,
+        14,
+        39,
+        55
+      ],
+      [
+        26,
+        12,
+        36,
+        53
+      ],
+      [
+        24,
+        11,
+        33,
+        54
+      ]
+    ],
+    "opaque_pixels": [
+      100,
+      93,
+      112,
+      96
+    ],
+    "source_sha256": "00a829cc028120f921dcedace704182b4db0272074eb726bc74f6067481fd3da",
+    "runtime_sha256": "9ea56b8d41451d4df77aa3892b2824aee11036f5c2edc67e98c6a9add6223797",
+    "visual_approval": false
+  },
+  "runtime_matches": true,
+  "json_without_visual_entries_matches_17f724b3": true,
+  "visual_approval": false,
+  "snapshot": "before body gradient; see mon3tr_body_gradient.json for final normalized equivalence"
+}

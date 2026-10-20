@@ -787,8 +787,8 @@ func test_blocks_summon_ext() -> void:
 		"shape.support 的 when 看不懂": func(x): x.blocks.attack["when"] = "hurt_any &&",
 		"条件 node: 后面为空": func(x): x.blocks.trait[2]["cond"] = "!node:",
 		"verb.heal 的 scale 写错": func(x): x.blocks.attack.do[0]["scale"] = "atk",
-		"程序 fx 条目写两种": func(x): x.blocks.summons.mon3tr.fx[2]["sparks"] = {"n": 3},
-		"程序粒子 kind 写错": func(x): x.blocks.summons.mon3tr.fx[2].pfx["kind"] = "smoke",
+		"程序 fx 条目写两种": func(x): x.blocks.summons.mon3tr.fx.filter(func(f): return f.has("pfx"))[0]["sparks"] = {"n": 3},
+		"程序粒子 kind 写错": func(x): x.blocks.summons.mon3tr.fx.filter(func(f): return f.has("pfx"))[0].pfx["kind"] = "smoke",
 		"节点积木数组为空": func(x): x.blocks.progression["melt_triple"] = [],
 	}
 	for why in bads:
