@@ -1,0 +1,870 @@
+{
+  "status": "technical_checked_visual_pending",
+  "source": "https://arknights.fandom.com/wiki/Integrated_Strategies#Nodes",
+  "files": [
+    {
+      "file": "node_incident_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "e7b805ae8111cae2388da2506524924584076bbc745949f675432c19e3ac470c"
+    },
+    {
+      "file": "node_incident_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "2643355d92df1153790e86bef03c9a4d0b3ce667b5ce93f452a4a6a635f95bc9"
+    },
+    {
+      "file": "node_incident_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "8e53ea0cca678dc02f4295180dfc54b1c9b37d0c1ac1739298e380e28fb097bb"
+    },
+    {
+      "file": "node_incident_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "ae173b2bd5ccf0063d0367cf9ac3adc5978fe2f2e329a9bc9ae550ef32cb0b65"
+    },
+    {
+      "file": "node_incident_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "62a20eab52f44e41d034562ff691770928353968cc3c8671a0859a7f79491466"
+    },
+    {
+      "file": "node_incident_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "33898de3f82816851a950953eeb535334d17bfe8f9ee3b6f3a4466bdcfd1ede9"
+    },
+    {
+      "file": "node_incident_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "4022a6e6998c69298c68eca16c2270e6412165bb86b7591a1e4a715328ae540c"
+    },
+    {
+      "file": "node_incident_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "a725a7b8c83a952a39290217ee0eea8a311dc3d283a133daf790c4bd951caa6a"
+    },
+    {
+      "file": "node_incident_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "5f8b1195e732ae03f075b878dcba81cb9e6bb9512c074a8f51cabb84c6cbfac2"
+    },
+    {
+      "file": "node_incident_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "486000bd9443907e3c70d05215af4f7f42eec43d14d9868358aafd4e8a8ec550"
+    },
+    {
+      "file": "node_incident_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "bb97cd558a856fa150d32fa2381a36012ce8a086fc2a82f3619c3d52a3e54c09"
+    },
+    {
+      "file": "node_incident_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "b7e61dc7b9312c61f8a26eb590ee130ce3af44ff770a446e4718fea8e206302b"
+    },
+    {
+      "file": "node_wish_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "1fea1407738d99956f72dc64f4c7de79594fa023e725621cb76622d0f53dd68c"
+    },
+    {
+      "file": "node_wish_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "e41c6a863ad9b8c9c2727829912b29adf573fa81cd964b809e66dbbe017964bf"
+    },
+    {
+      "file": "node_wish_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "f0511faab49955794abba8f6ef7ce23fcddae1ea92dbfdccf3ab6fbd1085c7f1"
+    },
+    {
+      "file": "node_wish_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "dd37e02d643ef063e1605c1f676ad3c0cc1a782d945d4e76e70543023d028f0a"
+    },
+    {
+      "file": "node_wish_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "79cfe05b3b2c7474506ff776d96d318f11a8eaf29f97e2938dd1788bd3a08960"
+    },
+    {
+      "file": "node_wish_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "f89bc118666cab42d2cd2aba2f5dc067d52823de88619238d81f3b6092ccd9fa"
+    },
+    {
+      "file": "node_wish_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "3ed1cf68cc6f58569f7e16834e1a9042a269faf057bb6b2dd9e6a27325ca4fb5"
+    },
+    {
+      "file": "node_wish_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "af61de8cab1a5b6c32bc03cbff2372a015434bb7a53a7e02571efab3ddaa71a8"
+    },
+    {
+      "file": "node_wish_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "ba51bbe2e22e735bd8a8b4054a2c9cf56181d39af440444787bfa916a7a4b0a3"
+    },
+    {
+      "file": "node_wish_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "35d3c9fb00d330bda9ebb34ab02cbcf0623d89e0ecf0a5b29024c9beb825c4e4"
+    },
+    {
+      "file": "node_wish_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "ccaf83625bee1d66ba3301713f813b134f2578b18a543f9079731b4fb5159fa4"
+    },
+    {
+      "file": "node_wish_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "9bd7792dc751072b85e5e737ffed0e40d589bfcbdda72406f14020c9ac5bbe5c"
+    },
+    {
+      "file": "node_shop_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "85c4ace94c8d87be3aa26ee7636cb9045bd57fc389beb4df92343a4b0ccd234f"
+    },
+    {
+      "file": "node_shop_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "1424ddaa30657bd0d74f8d47f970613979d92f4310bc47bf915e1e41aae2bc7a"
+    },
+    {
+      "file": "node_shop_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "17ec93d9e74676bcef781862cef162cdcbc8ea7a68e22940b49fe41406520ed2"
+    },
+    {
+      "file": "node_shop_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "5ca50db50830a4436b3c5b5dc740932ffadb9b2e7d9cbc92eaf62eca2d364dd5"
+    },
+    {
+      "file": "node_shop_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "9a47bc048380c6d10e01c55ca69cdc7377120b9b2dae0531f98813e5108eebfa"
+    },
+    {
+      "file": "node_shop_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "5ea3b859b537c3629a883bd29c30daf582fc50dfa92616d5fa4c2788eb684354"
+    },
+    {
+      "file": "node_shop_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "f5634993fd702c9851ff0f1625a5cfec6f7a75e47fac161e8ad203801875c4bd"
+    },
+    {
+      "file": "node_shop_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "3a8e44f643988e5b9598ac7ca628c60e4564b5afab297e846fe3e7ff64f266a3"
+    },
+    {
+      "file": "node_shop_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "fa8aa3cbeafdaa94c3eddf68238ab509cf393624b716aed59067ebd85d5851d2"
+    },
+    {
+      "file": "node_shop_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "ad0cd05d2ac7ebde08b50d7149640ce36c9756f52ea65b34410a1ad9358eed8d"
+    },
+    {
+      "file": "node_shop_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "4b84624f7899757fc8e870fc87eaaadf2ee5cee518950843be0d5cefb4460a90"
+    },
+    {
+      "file": "node_shop_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "0894a8f7275db29d46ff43c9d0e4e469cc26e40231c01dbde7c1aa10ae3e896a"
+    },
+    {
+      "file": "node_rest_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "7a085e6e1c7a7b34c5d16c7fd1342393cc4accecae084a526cc4860a9baa4560"
+    },
+    {
+      "file": "node_rest_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "ed9919df409493e8dc1294f2b14b5a12887d8781f84d3e3cd438a3714cc9d7a5"
+    },
+    {
+      "file": "node_rest_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "a65aff9be4bd35c1cab37d69c234c14292d770ec3f2355e7e644c0cdbcea23da"
+    },
+    {
+      "file": "node_rest_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "2e93592f628a1c9b59e876d17890c212e67531b093106326bb4d17c36bce2dfe"
+    },
+    {
+      "file": "node_rest_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "39b47cf2ef1e6614de4cadeb3bfb2001586d792c00c98eff41c1866531afbb5b"
+    },
+    {
+      "file": "node_rest_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "68395d0f1972f4b4241c6af0961852e1a5e64021b2fd12da6b7e5c2e54a2261e"
+    },
+    {
+      "file": "node_rest_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "d5adab5fea56e670f9f9988f7ead103d19220e9aa011073aa3963a7d0bf3c809"
+    },
+    {
+      "file": "node_rest_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "446f9edd1399d293d7c1b26e45f4a0df063c65da385fea0b856471217a4611ae"
+    },
+    {
+      "file": "node_rest_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "c7fc3fadfa37a47cacca76d52451b8bc483303cb3ece2cef9b960245ad85b616"
+    },
+    {
+      "file": "node_rest_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "cd84e12466e036e0092dd77c451b2e009d404d5be52b4688f13b9599fd2c61d1"
+    },
+    {
+      "file": "node_rest_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "3a7811aee78cf87e13e0f9cf40e2baa6a5013cdb22be02e24286cf6c9f527090"
+    },
+    {
+      "file": "node_rest_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "590e81edb458ab64298c23fa15a20375ed789280be26ae0e1a3072f08afe2aae"
+    },
+    {
+      "file": "node_elite_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "ce9fb97aca0dac54a9ad3c72c902af82287844fb9986798154b034bbfd8022f8"
+    },
+    {
+      "file": "node_elite_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "47b0b3ba22042d94c99b823660d99b84bc2701755bba348dd27d432f99021c5d"
+    },
+    {
+      "file": "node_elite_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "256efd7494547c6b81a39a194e09d688a34cc464b8d77eed4b6df233514965ac"
+    },
+    {
+      "file": "node_elite_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "3d3a6026c5a2ebb4cba4c111b161a9f53ecffbf5148058d12f2dbb8aebe63443"
+    },
+    {
+      "file": "node_elite_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "48a4cbcddf9f00c3beb454b7e2220eb34391b3a3f34dd494bbba36cb2415d67a"
+    },
+    {
+      "file": "node_elite_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "ddee21b5b62fec57acba651329ad2f9b66ced845f8e0ba4b84848d44e904bdb5"
+    },
+    {
+      "file": "node_elite_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "dfcfe2db278de916dfa720b0424bba4dfb68a915051d409aee2603c91187a9f3"
+    },
+    {
+      "file": "node_elite_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "89fb1fb5e2b40ea16a796c47f14f4393781f0ed49fb905f04502fe56f501c1f7"
+    },
+    {
+      "file": "node_elite_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "822abc6a0160bfe635c8ee96ffaa7c3ef2c6ab71125a84f198fc53409b8a16c1"
+    },
+    {
+      "file": "node_elite_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "99400c1ef47795e9baae1d6609310d7fccb9e308ff1bc39064b6e6bb8d94be09"
+    },
+    {
+      "file": "node_elite_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "5fbe64cceafe5f7acb48d5a64e97bca548cc317b431dff65f829ff28335250c4"
+    },
+    {
+      "file": "node_elite_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "868ffa131ad993207864a2cfe5f7f9d607d7220e6073f4ed916b6fbcce1ecd6e"
+    },
+    {
+      "file": "node_fog_32_body.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "52b04724133da5f31c31ef67862d5612b76ef8d8fa2080390d7aa0576dccc4e4"
+    },
+    {
+      "file": "node_fog_32_glow.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "524ea50d148135e997192baa2eec01161b08f4ea4fcb35a82b46505c271f0eeb"
+    },
+    {
+      "file": "node_fog_32_combined.png",
+      "size": [
+        32,
+        32
+      ],
+      "origin": [
+        16.0,
+        16.0
+      ],
+      "sha256": "ecfd2d1fde99a94eed5f0b3ca676807f14954e4b6f6007c28ec6e8503a41fc11"
+    },
+    {
+      "file": "node_fog_48_body.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "2a73a77f00a0aed34d5f97832a823c171f3f0751fbc5ad3feb6d74abb41e00ba"
+    },
+    {
+      "file": "node_fog_48_glow.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "4b59fa4dc37a336efacee55b9167d566f52396da4252c87d785faba822d43e2f"
+    },
+    {
+      "file": "node_fog_48_combined.png",
+      "size": [
+        48,
+        48
+      ],
+      "origin": [
+        24.0,
+        24.0
+      ],
+      "sha256": "8b2f8002bfa31addd5cbead0c61d3ee626ef2b6651fa0e2622aef43d05f30079"
+    },
+    {
+      "file": "node_fog_96_body.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "da1f2ffda040128c6eedc2a0992ab657e6a8d142117c2a73be36b6c0822a1388"
+    },
+    {
+      "file": "node_fog_96_glow.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "1318f6b091e6c6e603da1490b1064bc65a5bbb4c8bf224bfdea3fccde855ca37"
+    },
+    {
+      "file": "node_fog_96_combined.png",
+      "size": [
+        96,
+        96
+      ],
+      "origin": [
+        48.0,
+        48.0
+      ],
+      "sha256": "fb003404843d96b17b76141d79685023a1f1b2971cb303503aea08b5c9c73457"
+    },
+    {
+      "file": "node_fog_128_body.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "5d95af3a7081a0112bed0450ef5854aa7e19d3a900bef8795003e66d7f6f3067"
+    },
+    {
+      "file": "node_fog_128_glow.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "064b6bd54887198d566c31f66f4dece1669d5f56e4a12a3e282b94773eaa0a43"
+    },
+    {
+      "file": "node_fog_128_combined.png",
+      "size": [
+        128,
+        128
+      ],
+      "origin": [
+        64.0,
+        64.0
+      ],
+      "sha256": "1ecd91f6d4b534e12ed61f881a4cf81367f1bbf32e8b46a9b039b371c44851c4"
+    }
+  ]
+}
