@@ -1,8 +1,12 @@
-extends SceneTree
+extends Node
 const Hud = preload("res://scripts/screens/hud.gd")
 
 
-func _init() -> void:
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var font := SystemFont.new()
 	var ci := Node2D.new()
 	var body := Rect2(280, 200, 40, 65)
@@ -34,4 +38,4 @@ func _init() -> void:
 	assert(capped.size() == 4, "cap must spare heal, hurt and status")
 	ci.free()
 	print("CLARITY_TEXT_PASS: body avoidance, collision, cap, critical feedback, no mutation")
-	quit(0)
+	get_tree().quit(0)
