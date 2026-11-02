@@ -1,0 +1,122 @@
+[
+  {
+    "id": "lappland",
+    "name": "双刃 · 刃口与断尾",
+    "frameSize": [
+      64,
+      96
+    ],
+    "pivot": [
+      32,
+      48
+    ],
+    "frames": 8,
+    "fps": 24,
+    "duration": 0.2916666666666667,
+    "color": "lappland.png",
+    "glow": "lappland_glow.png",
+    "peakOpaquePixels": 141,
+    "endEmpty": true,
+    "status": "candidate only; runtime mapping and cloud regressions pending",
+    "qa": {
+      "color": {
+        "colors": 6,
+        "bytes": 710,
+        "endEmpty": true
+      },
+      "nearWhitePct": 9.52,
+      "opaqueWorldPeak": 564,
+      "_glow": {
+        "colors": 4,
+        "bytes": 407,
+        "endEmpty": true
+      },
+      "oldOpaqueWorldPeak": 715
+    },
+    "glowBlend": "add; same pivot/frame; gain 0.5",
+    "reference": "game/art/fx/fx_lappland_slash@2x.png",
+    "playbackSeconds": 0.3333333333333333,
+    "worldPixelsPerSourcePixel": 2,
+    "density2x": "nearest; same world size; double frame size and pivot"
+  },
+  {
+    "id": "eyja",
+    "name": "点燃 · 聚拢火芯",
+    "frameSize": [
+      72,
+      72
+    ],
+    "pivot": [
+      36,
+      45
+    ],
+    "frames": 16,
+    "fps": 20,
+    "duration": 0.75,
+    "color": "eyja.png",
+    "glow": "eyja_glow.png",
+    "peakOpaquePixels": 934,
+    "endEmpty": true,
+    "status": "candidate only; runtime mapping and cloud regressions pending",
+    "qa": {
+      "color": {
+        "colors": 6,
+        "bytes": 1843,
+        "endEmpty": true
+      },
+      "nearWhitePct": 0.77,
+      "opaqueWorldPeak": 3736,
+      "_glow": {
+        "colors": 17,
+        "bytes": 632,
+        "endEmpty": true
+      },
+      "oldOpaqueWorldPeak": 10176
+    },
+    "glowBlend": "add; same pivot/frame; gain 0.5",
+    "reference": "game/art/fx/fx_eyja_ignite_boom.png",
+    "playbackSeconds": 0.8,
+    "worldPixelsPerSourcePixel": 2,
+    "density2x": "nearest; same world size; double frame size and pivot"
+  },
+  {
+    "id": "exusiai",
+    "name": "弹着 · 定向短火星",
+    "frameSize": [
+      24,
+      24
+    ],
+    "pivot": [
+      9,
+      13
+    ],
+    "frames": 6,
+    "fps": 24,
+    "duration": 0.20833333333333334,
+    "color": "exusiai.png",
+    "glow": "exusiai_glow.png",
+    "peakOpaquePixels": 18,
+    "endEmpty": true,
+    "status": "candidate only; runtime mapping and cloud regressions pending",
+    "qa": {
+      "color": {
+        "colors": 6,
+        "bytes": 292,
+        "endEmpty": true
+      },
+      "nearWhitePct": 6.98,
+      "opaqueWorldPeak": 72,
+      "_glow": {
+        "colors": 5,
+        "bytes": 266,
+        "endEmpty": true
+      },
+      "oldOpaqueWorldPeak": 112
+    },
+    "glowBlend": "add; same pivot/frame; gain 0.5",
+    "reference": "game/art/fx/fx_exusiai_hit@2x.png",
+    "playbackSeconds": 0.25,
+    "worldPixelsPerSourcePixel": 2,
+    "density2x": "nearest; same world size; double frame size and pivot"
+  }
+]
