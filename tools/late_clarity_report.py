@@ -55,9 +55,11 @@ for dev in ['pc','touch']:
     b=json.loads((OUT/f'before_{dev}_stats.json').read_text()); a=json.loads((OUT/f'after_{dev}_stats.json').read_text())
     rows=[x for x in a if x['t']>=596]
     before=[x for x in b if x['t']>=596]
+    assert len(rows)==len(before) and len(rows)>0
     metrics[dev]={'sampleCount':len(rows),'from':min(x['t'] for x in rows),'to':max(x['t'] for x in rows),
         'sourceTextsMean':round(np.mean([x['texts'] for x in rows]),2),
         'drawnTextsMean':round(np.mean([x['texts_drawn'] for x in rows]),2),
+        'textReductionPct':round(100*(1-sum(x['texts_drawn'] for x in rows)/max(1,sum(x['texts'] for x in rows))),1),
         'sourceTextsPeak':max(x['texts'] for x in rows),'drawnTextsPeak':max(x['texts_drawn'] for x in rows),
         'enemyOnPeak':max(x['enemies_on'] for x in before),'enemyBulletsOnPeak':max(x['ebullets_on'] for x in before),
         'friendFxPeak':max(x['fx_friend']+sum(o['pfx'] for o in x['ops']) for x in before),
@@ -66,6 +68,40 @@ for dev in ['pc','touch']:
     for tag in ['before','after']:
         subprocess.run([FFMPEG,'-y','-loglevel','error','-ss',str(100/30),'-i',str(OUT/f'{tag}_{dev}.mp4'),'-frames:v','1',str(OUT/f'{tag}_{dev}.png')],check=True)
 (OUT/'metrics.json').write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding='utf8')
+
+# Recompute counterfactual layer metrics while capture frames exist. After cleanup,
+# retain the measured JSON; these percentages are not additive opaque coverage.
+if (OUT/'_frames_layer_full_pc').is_dir():
+    from scipy import ndimage
+    def difference(a,b):
+        mask=np.abs(a.astype('int16')-b.astype('int16')).max(2)>24
+        label,_=ndimage.label(mask)
+        keep=np.bincount(label.ravel())>=40
+        keep[0]=False
+        return keep[label]
+    layers={}
+    for kind in ['friend','enemy','ground','ambient','hud','mire','gem']:
+        if not (OUT/('_frames_layer_'+kind+'_pc')).is_dir():
+            continue
+        rows=[]
+        for f in sorted((OUT/'_frames_layer_full_pc').glob('rec_*.png')):
+            a=np.array(Image.open(f).convert('RGB'))
+            b=np.array(Image.open(OUT/('_frames_layer_'+kind+'_pc')/f.name).convert('RGB'))
+            world=~difference(a,np.array(Image.open(OUT/'_frames_layer_hud_pc'/f.name).convert('RGB')))
+            mask=difference(a,b)
+            rows.append({'frame':f.name,'screenPct':round(float(mask.mean()*100),3),
+                         'worldPct':round(float((mask&world).sum()/world.sum()*100),3)})
+        layers[kind]={'samples':rows,'meanScreenPct':round(float(np.mean([r['screenPct'] for r in rows])),3),
+                      'meanWorldPct':round(float(np.mean([r['worldPct'] for r in rows])),3)}
+    survey=OUT/'survey_pc_stats.json'
+    if survey.exists():
+        rows=sorted([r for r in json.loads(survey.read_text()) if r['t']>=420],key=lambda r:r['t'])
+        layers['survey']={'sampleCount':len(rows),'from':rows[0]['t'],'to':rows[-1]['t'],
+                         'operatorCounts':sorted(set(len(r['ops']) for r in rows)),
+                         'fields':{k:{'median':float(np.median([r[k] for r in rows])),
+                                      'peak':max(r[k] for r in rows)}
+                                   for k in ['enemies_on','ebullets_on','gems_on','texts','fx_friend','fx_foe']}}
+    (OUT/'layer_metrics.json').write_text(json.dumps(layers,ensure_ascii=False,indent=2),encoding='utf8')
 
 html='''<!doctype html><meta charset="utf-8"><title>后期画面清晰度 · 实战对照</title>
 <style>*{box-sizing:border-box}body{background:#0c151c;color:#e5eaf0;font:16px/1.6 system-ui;margin:0;padding:28px}main{max-width:1500px;margin:auto}h1{font-size:28px;margin:0}h2{font-size:19px;margin:24px 0 10px}p{color:#abbac7}button{background:#1b3543;border:1px solid #53727e;color:#e6f2fa;padding:10px 16px;cursor:pointer;margin:0 8px 8px 0}button.sel{background:#285365}section{display:none}section.sel{display:block}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}video{width:100%;background:#05090c}.tag{color:#77d5d5}.fxrow{display:grid;grid-template-columns:210px 1fr;gap:18px;border-top:1px solid #2b3c47;padding:15px 0}canvas{width:100%;max-width:900px;image-rendering:pixelated;background:#18262e}small{color:#a2b6c2}a{color:#75d5df}table{border-collapse:collapse}td,th{padding:6px 14px;border-bottom:1px solid #30404c;text-align:left}@media(max-width:850px){.pair{grid-template-columns:1fr}.fxrow{grid-template-columns:1fr}}
@@ -83,7 +119,7 @@ function tab(id,b){document.querySelectorAll('video').forEach(v=>v.pause());fxOn
 function playPair(id){const a=document.getElementById(id+'0'),b=document.getElementById(id+'1');if(!a.paused){a.pause();b.pause()}else{b.currentTime=a.currentTime;Promise.all([a.play(),b.play()]).catch(()=>{})}}
 function resetPair(id){for(const i of [0,1]){const v=document.getElementById(id+i);v.pause();v.currentTime=0}playPair(id)}
 const cells=[];for(const s of S){const row=document.createElement('div');row.className='fxrow';row.innerHTML=`<div><b>${s.name}</b><p>${s.frames} 帧 / ${s.fps} fps</p><small>候选原色层最多 32 色<br>末帧清空 / 独立辉光</small></div><canvas width="600" height="230"></canvas>`;document.getElementById('fxrows').append(row);const cv=row.querySelector('canvas');const imgs=[new Image(),new Image(),new Image()];imgs[0].src=s.old.src;imgs[1].src=s.new.src;imgs[2].src=s.new.glow;cells.push({s,cv,imgs});}
-let t0=performance.now(),last=0;function draw(now){if(now-last>1000/24){last=now;for(const {s,cv,imgs} of cells){if(imgs.some(i=>!i.complete||!i.naturalWidth))continue;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#18262e';c.fillRect(0,0,600,230);c.fillStyle='#aabfc9';c.font='14px system-ui';c.fillText('原帧条',35,24);c.fillText('PixelFX 候选',330,24);let time=fxOn&&active==='fx'?((now-t0)/1000)%1.4:.08;for(let j=0;j<2;j++){const a=j?s.new:s.old,i=Math.min(a.n-1,Math.floor(time*a.fps)),k=a.scale,x=(j?450:150)-a.w*k/2,y=128-a.h*k/2;c.drawImage(imgs[j],i*a.w,0,a.w,a.h,x,y,a.w*k,a.h*k);if(j){c.globalCompositeOperation='lighter';c.globalAlpha=.5;c.drawImage(imgs[2],i*a.w,0,a.w,a.h,x,y,a.w*k,a.h*k);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}}}requestAnimationFrame(draw)}requestAnimationFrame(draw);
+let t0=performance.now(),last=0;function draw(now){if(now-last>1000/24){last=now;for(const {s,cv,imgs} of cells){if(imgs.some(i=>!i.complete||!i.naturalWidth))continue;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#18262e';c.fillRect(0,0,600,230);c.fillStyle='#aabfc9';c.font='14px system-ui';c.fillText('原帧条',35,24);c.fillText('PixelFX 候选',330,24);let time=fxOn&&active==='fx'?((now-t0)/1000)%1.4:.08;for(let j=0;j<2;j++){const a=j?s.new:s.old;if(time>=a.n/a.fps)continue;const i=Math.floor(time*a.fps),k=a.scale,x=(j?450:150)-a.w*k/2,y=128-a.h*k/2;c.drawImage(imgs[j],i*a.w,0,a.w,a.h,x,y,a.w*k,a.h*k);if(j){c.globalCompositeOperation='lighter';c.globalAlpha=.5;c.drawImage(imgs[2],i*a.w,0,a.w,a.h,x,y,a.w*k,a.h*k);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}}}requestAnimationFrame(draw)}requestAnimationFrame(draw);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){fxOn=false;document.querySelectorAll('video').forEach(v=>v.pause())}});
 document.getElementById('metrics').innerHTML='<table><tr><th>抽样</th><th>原文字平均数</th><th>实际显示平均数</th><th>敌弹同屏峰值</th></tr>'+Object.entries(M).map(([k,v])=>`<tr><td>${k}</td><td>${v.sourceTextsMean}</td><td>${v.drawnTextsMean}</td><td>${v.enemyBulletsOnPeak}</td></tr>`).join('')+'</table>';
 </script>'''
@@ -108,7 +144,9 @@ for frame in range(252):
     for k,(s,imgs) in enumerate(zip(specs,src)):
         cy=130+k*220; d.text((25,cy-72),s['name'],font=small,fill='#a4b6c0')
         for j,a in enumerate([s['old'],s['new']]):
-            i=min(a['n']-1,int(((frame/30)%1.4)*a['fps'])); w,h=a['w'],a['h']; z=a['scale']
+            time=(frame/30)%1.4
+            if time>=a['n']/a['fps']: continue
+            i=int(time*a['fps']); w,h=a['w'],a['h']; z=a['scale']
             tile=imgs[j].crop((i*w,0,(i+1)*w,h)).resize((w*z,h*z),Image.Resampling.NEAREST)
             pos=((180+360*j)-w*z//2,cy-h*z//2+20)
             canvas.paste(tile,pos,tile)
