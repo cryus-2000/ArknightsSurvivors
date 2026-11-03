@@ -1,0 +1,21 @@
+{
+  "origin": [
+    20,
+    12
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_irene_gun_burst@2x.png",
+    "sha256": "0d72b6ad52590049320bfcb1f593b31f370e570adf07357dd7f42b99610dc7d0",
+    "frame": 1,
+    "frames": 3,
+    "threshold_alpha": 96,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "小枪口实帧仅60个有效像素；proof放大展示，mask仍保留原尺寸",
+  "sha256": "a9ed202e4a42453090a5b65a5682bf125b3f1397d68bcd8ccc2bd943bb8f4b55"
+}

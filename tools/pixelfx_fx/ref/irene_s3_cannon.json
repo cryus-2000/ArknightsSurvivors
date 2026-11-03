@@ -1,0 +1,21 @@
+{
+  "origin": [
+    16,
+    14
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_cannon_burst.png",
+    "sha256": "a8d217841473005a541c795040cd7fc09f2962cc6f2c8a4215c9f60acc15ec3b",
+    "frame": 5,
+    "frames": 10,
+    "threshold_alpha": 96,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "当前_h3_cannon默认命中爆点；范围来自cannon_r；12发不是12等距图案",
+  "sha256": "79467fa0e7cdafe849107615841a39bd588c33e690e3189b4dcef23d6df2cf56"
+}

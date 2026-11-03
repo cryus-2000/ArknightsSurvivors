@@ -1,0 +1,21 @@
+{
+  "origin": [
+    64,
+    12
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_irene_thrust@2x.png",
+    "sha256": "d7db7a7db68593f32b7908c63a3a8cb87fd08b70e2c0577fae0df6ce092c8dbb",
+    "frame": 1,
+    "frames": 5,
+    "threshold_alpha": 96,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "两段同判定；不能画成扇形",
+  "sha256": "7af1cc613fc56d5354e97a610deec2e02c82ce71ecf0b0be24a23e7a661b4a85"
+}

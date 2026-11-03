@@ -1,0 +1,19 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 210
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "本作宣判收尾视觉；实际范围读ir_verdict_r，当前缺省550",
+  "sha256": "65c9e662ce5755672713bb1292b896f7412089c7be3cebaec12dba3c25a6164b"
+}

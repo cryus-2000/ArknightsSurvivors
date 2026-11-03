@@ -1,0 +1,19 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 195
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "本作宣判设计草图；195为审阅画布尺寸，不是判定半径",
+  "sha256": "e086c30a9e73f0e0936fdc79e874227dedb5ea996faa667ad878ef50c4227fa2"
+}

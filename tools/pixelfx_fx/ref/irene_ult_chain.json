@@ -1,0 +1,21 @@
+{
+  "origin": [
+    60,
+    58
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_irv_chain1@2x.png",
+    "sha256": "7d33fac17e192d89889ef5019b4e01c400c636beef06270c2e28ee7efaa895a6",
+    "frame": 0,
+    "frames": 1,
+    "threshold_alpha": 96,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "锁链按实际目标连接；不是等距圆阵列",
+  "sha256": "c0a11a4699c922ac793b85974433606883ff9fa383a92b3803606d71fab0a485"
+}

@@ -1,0 +1,19 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 160
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "起手全周浮空边缘；内部光归装饰",
+  "sha256": "de99c4a19b7a2862b11eff30f58166b1c3de4e26e95bc2697e6f1c0dd0ca782f"
+}

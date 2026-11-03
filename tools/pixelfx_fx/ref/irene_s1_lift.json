@@ -1,0 +1,21 @@
+{
+  "origin": [
+    24,
+    24
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_irene_lift_arc@2x.png",
+    "sha256": "bfc587aa89c03c4204252c3fde6bf46ae9fc39b3094a2ca938b435adf9c11e2e",
+    "frame": 1,
+    "frames": 4,
+    "threshold_alpha": 96,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "S1首敌浮空；E1第二段首敌浮空，触发条件不同",
+  "sha256": "a2eed3b2faf14f5beb32594990d2b9c72e9b7e650680498be17560fd83a52dd9"
+}
