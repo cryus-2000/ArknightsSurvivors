@@ -1,7 +1,25 @@
 {
   "origin": [
+    -18,
+    86
+  ],
+  "source_origin": [
     256,
     256
+  ],
+  "source_canvas": [
+    512,
+    512
+  ],
+  "crop_offset": [
+    274,
+    170
+  ],
+  "crop_box": [
+    274,
+    170,
+    349,
+    342
   ],
   "approved": false,
   "approval": null,
@@ -16,5 +34,5 @@
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
   "meaning": "以当前reach和half绘制；不是360度",
-  "sha256": "a67b16af60f369b5f95c8477aa99ea753116f02b1d65b944dabb4fb20968e465"
+  "sha256": "40d0207047f853b6c3188cf4e9ebd36f2df5fdfbc8d0c717af3a4c9658a275be"
 }

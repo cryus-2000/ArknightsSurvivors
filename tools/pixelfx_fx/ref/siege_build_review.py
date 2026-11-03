@@ -4,6 +4,9 @@ import hashlib
 import json
 import math
 import re
+import random
+import io
+import subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 OP = Path(__file__).stem.split('_')[0]
@@ -21,40 +24,53 @@ ROWS = []
 def save(stem, title, im, origin, src, meaning):
     name = f'{OP}_{stem}'
     path = OUT / (name + '.png')
-    im.convert('1', dither=Image.Dither.NONE).save(path)
-    meta = {'origin': origin, 'approved': False, 'approval': None,
+    im=im.convert('1',dither=Image.Dither.NONE)
+    source_canvas=list(im.size);source_origin=list(origin)
+    box=ImageOps.invert(im.convert('L')).getbbox()
+    assert box,stem
+    im=im.crop(box);origin=[origin[0]-box[0],origin[1]-box[1]]
+    im.save(path)
+    meta = {'origin': origin, 'source_origin':source_origin,'source_canvas':source_canvas,
+            'crop_offset':list(box[:2]),'crop_box':list(box),
+            'approved': False, 'approval': None,
             'black_is_inside': True, 'role': 'static_shape_review_only',
             'source': src, 'meaning': meaning, 'sha256': digest(path)}
     (OUT / (name + '.json')).write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
     ROWS.append({'name': name, 'title': title, **meta, 'size': list(im.size)})
 
 def raw(stem, title, tex, meaning, anchor='center'):
-    source = 'game/art/fx/' + tex + '@2x.png'
-    if not (ROOT/source).exists(): source='game/art/fx/'+tex+'.png'
-    with Image.open(ROOT / source) as sheet:
-        sheet = sheet.convert('RGBA')
-    m = re.search(r'"' + re.escape(tex) + r'":\s*\[(\d+),', ART)
-    assert m, tex
-    count = int(m[1]); w, h = sheet.width // count, sheet.height
-    frames = [sheet.crop((i*w, 0, (i+1)*w, h)) for i in range(count)]
-    # Representative occupied pose, not a union of animation frames.
-    idx = max(range(count), key=lambda i: sum(a >= 96 for a in frames[i].getchannel('A').getdata()))
-    mask = frames[idx].getchannel('A').point(lambda a: 0 if a >= 96 else 255).convert('1')
-    # Fill enclosed checkerboard holes: reference is a silhouette, not old shading.
-    filled=mask.convert('L')
-    for x,y in [(x,y) for x in range(w) for y in (0,h-1)]+[(x,y) for y in range(h) for x in (0,w-1)]:
-        if filled.getpixel((x,y))==255: ImageDraw.floodfill(filled,(x,y),128)
-    mask=filled.point(lambda v:255 if v==128 else 0).convert('1')
-    origin = [w//2, h if anchor == 'bottom' else h//2]
-    if anchor == 'bottom':
-        # Keep the source foot boundary anchor inside the review-mask canvas.
-        padded=Image.new('1',(w,h+1),1)
-        padded.paste(mask,(0,0))
-        mask=padded
-    save(stem, title, mask, origin, {'kind': 'local_existing_fx_snapshot', 'file': source,
-         'sha256': digest(ROOT/source), 'frame': idx, 'frames': count,
-         'threshold_alpha': 96, 'bottom_white_padding_px':1 if anchor=='bottom' else 0,
-         'origin_status': 'review_proposal; not an assertion of runtime anchor'}, meaning)
+    # Authored polygons/paths after viewing references; never threshold original art.
+    mask=Image.new('1',(320,224),1);d=ImageDraw.Draw(mask);ox,oy=40,120
+    def poly(points):d.polygon([(ox+x,oy+y) for x,y in points],fill=0)
+    def line(points,width=5):d.line([(ox+x,oy+y) for x,y in points],fill=0,width=width)
+    if stem=='attack_thrust':
+        poly([(0,0),(28,-2),(74,-6),(124,-3),(154,0),(119,3),(59,5),(17,2)])
+    elif stem=='s1_lift':
+        line([(20,18),(36,9),(48,-10),(46,-31),(34,-47),(18,-54)],9)
+        poly([(18,-54),(35,-48),(25,-36)])
+    elif stem=='s2_cleave':
+        points=[(76,-68),(105,-52),(127,-21),(135,9),(122,42),(96,64),(80,59),(105,34),(113,6),(103,-27),(83,-48)]
+        poly(points)
+    elif stem=='s3_cannon':
+        poly([(0,0),(20,-3),(51,-7),(82,-4),(108,0),(76,5),(42,6),(12,2)])
+    elif stem=='s3_muzzle':
+        poly([(0,-3),(20,-9),(35,-25),(39,-8),(69,-4),(44,5),(51,17),(24,6),(9,10)])
+    elif stem=='ult_chain':
+        # Continuous tension line, irregular kinks rather than repeated link stamps.
+        line([(0,9),(31,5),(45,-3),(77,1),(98,-5),(137,-2),(163,-12),(206,-14)],6)
+        poly([(198,-14),(217,-23),(227,-16),(220,-6),(207,-7)])
+    elif stem=='e1_crush':
+        for p in [[(15,5),(23,-12),(38,-8),(33,9)],[(49,-4),(61,-29),(77,-17),(72,-1)],[(86,14),(103,-5),(120,6),(108,25)],[(136,-8),(145,-20),(155,-10),(149,-2)]]:poly(p)
+    elif stem=='e2_fissure':
+        line([(0,2),(27,-5),(44,7),(83,-4),(115,6),(148,-10),(183,-4),(222,-17)],8)
+        for p in [[(44,7),(52,28),(74,36)],[(115,6),(123,-24),(145,-37)],[(183,-4),(193,19),(211,24)]]:line(p,4)
+    elif stem=='e2_spike':
+        poly([(32,0),(43,-24),(48,-28),(56,-75),(65,-58),(71,-20),(82,-12),(88,2)])
+    elif stem=='ult_fracture':
+        line([(0,0),(24,-10),(55,6),(94,-15),(126,-5),(168,-26),(215,-15)],3)
+        for p in [[(55,6),(73,39),(113,47)],[(94,-15),(107,-48),(148,-69)],[(168,-26),(190,-48),(227,-48)],[(24,-10),(31,-33),(62,-43)],[(126,-5),(141,19),(175,26)],[(73,39),(87,23),(104,21)],[(107,-48),(96,-66),(106,-84)],[(190,-48),(212,-66),(237,-67)]]:line(p,2)
+    save(stem,title,mask,[ox,oy],{'kind':'authored_reference_drawing','previous_local_fx':tex,
+         'original_pixels_copied':False,'origin_status':'authored local origin; crop transform recorded'},meaning)
 
 def shape(stem, title, kind, params, meaning):
     extent=max(256,int(params.get('radius',0))+24)
@@ -67,10 +83,24 @@ def shape(stem, title, kind, params, meaning):
         d.polygon(points+inner, fill=0)
         d.polygon([(c+18,c-5),(c+r-20,c-5),(c+r-20,c+5),(c+18,c+5)],fill=0)
         d.polygon([(c+r-27,c-20),(c+r-8,c-25),(c+r,c-7),(c+r-6,c+21),(c+r-27,c+17)],fill=0)
+        if stem=='s3_heavy':
+            for p in [[(r-27,-20),(r-23,-30),(r-15,-24)],[(r-9,-23),(r-2,-25),(r,-16)],[(r-10,18),(r-4,25),(r-15,23)]]:
+                d.polygon([(c+x,c+y) for x,y in p],fill=0)
     elif kind == 'wave':
         r = params['radius']; sy = params.get('sy',1)
         # A single edge, with a small non-repeating opening rather than multiple rings.
-        d.arc((c-r,c-r*sy,c+r,c+r*sy),0,360,fill=0,width=5)
+        rng=random.Random(731)
+        controls=[rng.uniform(.0,.025) for _ in range(25)];controls[-1]=controls[0]
+        path=[]
+        for i in range(721):
+            a=i*math.tau/720;u=i/720*24;j=min(23,int(u));f=u-j
+            edge=r*(1-(controls[j]*(1-f)+controls[j+1]*f))
+            gap=any(lo<a<hi for lo,hi in [(0.18,.34),(2.21,2.48),(4.86,5.04)])
+            if gap:
+                if len(path)>1:d.line(path,fill=0,width=3)
+                path=[]
+            else:path.append((c+edge*math.cos(a),c+edge*math.sin(a)*sy))
+        if len(path)>1:d.line(path,fill=0,width=3)
         if OP=='irene':
             d.polygon([(c-8,c+15),(c-8,c-8),(c-17,c-8),(c,c-28),(c+17,c-8),(c+8,c-8),(c+8,c+15)],fill=0)
         else:
@@ -84,12 +114,12 @@ def shape(stem, title, kind, params, meaning):
         for x,y in [(c-r*.6,4),(c+r*.15,-5),(c+r*.7,3)]:
             d.line([(x,c+y),(x+15,c+y-19),(x+23,c+y-15)],fill=0,width=3)
     elif kind == 'seal':
-        r=params['radius']
-        # Proposed local verdict crest: asymmetric sword and interrupted eight-sided border.
-        p=[(c+r*math.cos(a),c+r*math.sin(a)) for a in [i*math.pi/4+math.pi/8 for i in range(8)]]
-        for i in [0,1,2,4,5,6]: d.line([p[i],p[(i+1)%8]],fill=0,width=5)
-        d.polygon([(c-6,c-r*.65),(c+6,c-r*.65),(c+7,c+r*.3),(c,c+r*.65),(c-7,c+r*.3)],fill=0)
-        d.polygon([(c-35,c-15),(c+40,c-15),(c+30,c-5),(c-25,c-5)],fill=0)
+        # Freehand cross cue after irene_02 reference; no octagon or copied pixels.
+        p=[(-24,-125),(-8,-132),(18,-119),(22,-30),(71,-27),(124,-18),(130,2),(115,24),(23,25),(18,87),(7,131),(-18,120),(-23,33),(-78,27),(-132,11),(-120,-15),(-31,-22)]
+        rng=random.Random(191)
+        d.polygon([(c+x+rng.randint(-4,4),c+y+rng.randint(-4,4)) for x,y in p],fill=0)
+        for a,b in [[(-30,-69),(25,-58)],[(58,-30),(68,28)],[(-83,-24),(-70,33)],[(-30,63),(24,70)]]:
+            d.line([(c+a[0],c+a[1]),(c+b[0],c+b[1])],fill=1,width=6)
     save(stem,title,im,[c,c],{'kind':'local_design_proposal','params':params,
          'basis':'current gameplay geometry; no claim of PRTS silhouette approval'},meaning)
 
@@ -97,7 +127,7 @@ def proof():
     columns=3; cellw=400; cellh=340
     im=Image.new('RGB',(columns*cellw,80+math.ceil(len(ROWS)/columns)*cellh),'#ecf0f4');d=ImageDraw.Draw(im)
     d.text((20,12),f'{OP.upper()} 静态轮廓审阅｜黑=核心候选内部，白=外部',font=CN,fill='#152334')
-    d.text((20,40),'待协调人确认；本作旧素材截形 / 本作设计草图，不是原作认证。蓝十字仅在proof标原点。',font=SM,fill='#38465a')
+    d.text((20,40),'已查本机原作参照后自行描稿；不复制或二值化原图。蓝十字仅在proof；裁后原点可在画外。',font=SM,fill='#38465a')
     for i,row in enumerate(ROWS):
         x=(i%columns)*cellw;y=80+(i//columns)*cellh
         tile=Image.new('RGB',(cellw,cellh),'#ecf0f4');td=ImageDraw.Draw(tile)
@@ -110,7 +140,7 @@ def proof():
         td.line((ox-5,oy,ox+5,oy),fill='#1670ae',width=2);td.line((ox,oy-5,ox,oy+5),fill='#1670ae',width=2)
         td.text((18,4),row['title'],font=CN,fill='#152334')
         td.text((18,276),row['name'],font=SM,fill='#30475a')
-        td.text((18,298),f"原尺寸 {row['size'][0]}×{row['size'][1]}｜最近邻审阅×{zoom:.2f}",font=SM,fill='#30475a')
+        td.text((18,298),f"裁紧尺寸 {row['size'][0]}×{row['size'][1]}｜最近邻审阅×{zoom:.2f}",font=SM,fill='#30475a')
         td.text((18,318),f"origin {row['origin']}｜待确认",font=SM,fill='#30475a')
         im.paste(tile,(x,y))
     im.save(OUT/f'{OP}_shape_proof.png')
@@ -152,6 +182,18 @@ def growth():
     d.text((20,570),'机制关键姿示意，不是动画/游戏截图；敌方标记与箭头只在proof，不进入mask。终结技仅E2。',font=CN,fill='#152334')
     im.save(OUT/f'{OP}_growth_proof.png')
 
+def revision_compare():
+    baseline={'irene':'9a1a181b817d586e8d61b00bada576f63de9468f','siege':'7323baecc01d232c84c4cbe629f514821e02a2af'}[OP]
+    previous=subprocess.run(['git','show',f'{baseline}:tools/pixelfx_fx/ref/{OP}_shape_proof.png'],cwd=ROOT,capture_output=True,check=True).stdout
+    images=[Image.open(io.BytesIO(previous)).convert('RGB'),Image.open(OUT/f'{OP}_shape_proof.png').convert('RGB')]
+    canvas=Image.new('RGB',(1840,980),'#eaf0f5');d=ImageDraw.Draw(canvas)
+    d.text((20,12),f'{OP.upper()} 静态修订对照｜仅本作审阅图，无原作图片复制',font=CN,fill='#152334')
+    for i,im in enumerate(images):
+        im.thumbnail((880,870),Image.Resampling.NEAREST)
+        canvas.paste(im,(20+i*920,88))
+        d.text((20+i*920,48),'修订前｜旧稿' if i==0 else '修订后｜自绘 / 断边 / 非空裁紧 / §11',font=CN,fill='#152334')
+    canvas.save(OUT/f'{OP}_revision_compare.png')
+
 def main():
     if OP=='irene':
         raw('attack_thrust','普攻｜窄直刺剑', 'fx_irene_thrust','两段同判定；不能画成扇形')
@@ -159,8 +201,8 @@ def main():
         raw('s2_cleave','S2｜前方新月斩','fx_irene_crescent_wide','半角来自s2_half；半径当前刺击长度×s2_reach')
         shape('s3_wave','S3｜冲击波边缘与上掀','wave',{'radius':BASE['s3_r']},'起手全周浮空边缘；内部光归装饰')
         raw('s3_cannon','S3 / E2｜手炮命中爆点','fx_cannon_burst','当前_h3_cannon默认命中爆点；范围来自cannon_r；12发不是12等距图案')
-        raw('s3_muzzle','S3 / E2｜手铳枪口','fx_irene_gun_burst','小枪口实帧仅60个有效像素；proof放大展示，mask仍保留原尺寸')
-        shape('ult_crest','终结技E2｜断边剑徽草图','seal',{'radius':195},'本作宣判设计草图；195为审阅画布尺寸，不是判定半径')
+        raw('s3_muzzle','S3 / E2｜手铳枪口','fx_irene_gun_burst','自行绘制枪口提案；proof放大展示，不复制原图')
+        shape('ult_crest','终结技E2｜不规则十字断边','seal',{'radius':195},'参考irene_02十字方向自行绘制；非八边剑徽，不声称原作终结技')
         raw('ult_chain','终结技E2｜单根锁链','fx_irv_chain1','锁链按实际目标连接；不是等距圆阵列')
         shape('ult_cut','终结技E2｜贯穿收尾斩','cut',{'radius':210},'本作宣判收尾视觉；实际范围读ir_verdict_r，当前缺省550')
     else:
@@ -176,9 +218,14 @@ def main():
         default=float(re.search(r'Bal.v\("ult/sg_r",\s*([\d.]+)\)',gd)[1])
         radius=json.loads(read('game/data/balance.json'))['ult'].get('sg_r',default)
         shape('ult_slam','终结技E2｜落锤与完整判定边缘','wave',{'radius':radius,'sy':.55},'当前GD/Bal resolved sg_r；分叉为内部主体，单道完整边缘对应落点判定；leap路线再缩450/480')
-    proof();growth()
+    proof();growth();revision_compare()
     paths=[f'game/data/characters/{OP}.json',f'game/scripts/characters/blocks/seg_{OP}.gd','game/scripts/run/ult_moves_c.gd','game/data/balance.json','game/scripts/art.gd','docs/91_elite_forms.md','docs/242_pixelfx_unleashed_spec.md']
-    manifest={'operator':OP,'approved':False,'approval':None,'stage':'static_shape_and_growth_review_only','sources':{p:digest(ROOT/p) for p in paths},'builder_sha256':digest(Path(__file__)),'masks':ROWS,'proofs':{f'{OP}_{p}_proof.png':digest(OUT/f'{OP}_{p}_proof.png') for p in ['shape','growth']},'base_snapshot':BASE,'budget_kib':{'full':900,'low':300},'canonical_reference_verified':False}
+    common=ROOT.parents[1]
+    refs=[f'build/ark_ref/{OP}/contact.png',f'build/ark_ref/{OP}/index.md']
+    refs += ([f'build/ark_ref/{OP}/irene_hit.png',f'build/ark_ref/{OP}/irene_02.png'] if OP=='irene' else [f'build/ark_ref/{OP}/dilie_06.png',f'build/ark_ref/{OP}/chuizi_01.png',f'build/prts_ref/_colors/{OP}.png'])
+    refs += [str(p.relative_to(common)).replace('\\','/') for p in (common/f'build/prts_ref/_raw/{OP}').glob('*')]
+    manifest={'operator':OP,'approved':False,'approval':None,'stage':'static_shape_and_growth_review_only','sources':{p:digest(ROOT/p) for p in paths},'reference_inputs':{p:digest(common/p) for p in refs},'original_pixels_copied':False,'rules_revision':'1418c62bc docs/242 section11','builder_sha256':digest(Path(__file__)),'masks':ROWS,'proofs':{f'{OP}_{p}_proof.png':digest(OUT/f'{OP}_{p}_proof.png') for p in ['shape','growth']},'base_snapshot':BASE,'budget':{'full_per_operator_kib':900,'web_team_mib':4,'full_vram_mb':48,'low_vram_mb':12,'low_elite':[2],'low_max_frames':12,'low_max_canvas_px':192,'basic_deco_lo':False},'canonical_reference_verified':False}
+    manifest['proofs'][f'{OP}_revision_compare.png']=digest(OUT/f'{OP}_revision_compare.png')
     (OUT/f'{OP}_shape_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
 
 if __name__=='__main__':main()

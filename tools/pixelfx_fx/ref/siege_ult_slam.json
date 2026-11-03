@@ -1,7 +1,25 @@
 {
   "origin": [
+    538,
+    293
+  ],
+  "source_origin": [
     564,
     564
+  ],
+  "source_canvas": [
+    1128,
+    1128
+  ],
+  "crop_offset": [
+    26,
+    271
+  ],
+  "crop_box": [
+    26,
+    271,
+    1096,
+    859
   ],
   "approved": false,
   "approval": null,
@@ -16,5 +34,5 @@
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
   "meaning": "当前GD/Bal resolved sg_r；分叉为内部主体，单道完整边缘对应落点判定；leap路线再缩450/480",
-  "sha256": "de41546d2b92937d8b15f306490a772e01245aae45d74b8cf837eee7bba7e947"
+  "sha256": "16dad892dc8ddf06c7d721275b502d6f5995413a734196369bace5a7fd3b066b"
 }

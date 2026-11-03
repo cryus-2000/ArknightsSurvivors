@@ -1,7 +1,25 @@
 {
   "origin": [
+    111,
+    61
+  ],
+  "source_origin": [
     256,
     256
+  ],
+  "source_canvas": [
+    512,
+    512
+  ],
+  "crop_offset": [
+    145,
+    195
+  ],
+  "crop_box": [
+    145,
+    195,
+    366,
+    317
   ],
   "approved": false,
   "approval": null,
@@ -16,5 +34,5 @@
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
   "meaning": "跃起落锤；不恢复用户删掉的火圈",
-  "sha256": "7447088b1511cbbd626bc720f645363689ff0fefc4979c1e5b2e90c03d6d335d"
+  "sha256": "d1d30d4666c63cce034afe75f65823b73bc3164dbacdac99592e8141657664c6"
 }
