@@ -1,7 +1,25 @@
 {
   "origin": [
+    160,
+    158
+  ],
+  "source_origin": [
     256,
     256
+  ],
+  "source_canvas": [
+    512,
+    512
+  ],
+  "crop_offset": [
+    96,
+    98
+  ],
+  "crop_box": [
+    96,
+    98,
+    415,
+    416
   ],
   "approved": false,
   "approval": null,
@@ -15,5 +33,5 @@
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
   "meaning": "起手全周浮空边缘；内部光归装饰",
-  "sha256": "de99c4a19b7a2862b11eff30f58166b1c3de4e26e95bc2697e6f1c0dd0ca782f"
+  "sha256": "9ced03ef7642416f926bef3cc9f1fda2e401f70e77b38a276f22e15a39710ae0"
 }

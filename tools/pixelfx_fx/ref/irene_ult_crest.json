@@ -1,7 +1,25 @@
 {
   "origin": [
+    136,
+    128
+  ],
+  "source_origin": [
     256,
     256
+  ],
+  "source_canvas": [
+    512,
+    512
+  ],
+  "crop_offset": [
+    120,
+    128
+  ],
+  "crop_box": [
+    120,
+    128,
+    388,
+    392
   ],
   "approved": false,
   "approval": null,
@@ -14,6 +32,6 @@
     },
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
-  "meaning": "本作宣判设计草图；195为审阅画布尺寸，不是判定半径",
-  "sha256": "e086c30a9e73f0e0936fdc79e874227dedb5ea996faa667ad878ef50c4227fa2"
+  "meaning": "参考irene_02十字方向自行绘制；非八边剑徽，不声称原作终结技",
+  "sha256": "a9316975b317bb3151b0090d7c042a496c7e0996d466bdce2b8894161bae5921"
 }

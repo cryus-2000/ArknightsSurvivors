@@ -1,7 +1,25 @@
 {
   "origin": [
+    210,
+    25
+  ],
+  "source_origin": [
     256,
     256
+  ],
+  "source_canvas": [
+    512,
+    512
+  ],
+  "crop_offset": [
+    46,
+    231
+  ],
+  "crop_box": [
+    46,
+    231,
+    467,
+    264
   ],
   "approved": false,
   "approval": null,
@@ -15,5 +33,5 @@
     "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
   },
   "meaning": "本作宣判收尾视觉；实际范围读ir_verdict_r，当前缺省550",
-  "sha256": "65c9e662ce5755672713bb1292b896f7412089c7be3cebaec12dba3c25a6164b"
+  "sha256": "e411ccb682b56db723621778a3b3437cbfabcc71e7e2a010562ee84c59a59f66"
 }

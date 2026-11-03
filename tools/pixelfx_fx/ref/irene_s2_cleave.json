@@ -1,21 +1,36 @@
 {
   "origin": [
-    80,
-    56
+    -76,
+    68
+  ],
+  "source_origin": [
+    40,
+    120
+  ],
+  "source_canvas": [
+    320,
+    224
+  ],
+  "crop_offset": [
+    116,
+    52
+  ],
+  "crop_box": [
+    116,
+    52,
+    176,
+    185
   ],
   "approved": false,
   "approval": null,
   "black_is_inside": true,
   "role": "static_shape_review_only",
   "source": {
-    "kind": "local_existing_fx_snapshot",
-    "file": "game/art/fx/fx_irene_crescent_wide@2x.png",
-    "sha256": "52ce946de1d769d503a6c4e39bd70a73fc0cf0624b0f94512e6f03b4f4605615",
-    "frame": 2,
-    "frames": 5,
-    "threshold_alpha": 96,
-    "origin_status": "review_proposal; not an assertion of runtime anchor"
+    "kind": "authored_reference_drawing",
+    "previous_local_fx": "fx_irene_crescent_wide",
+    "original_pixels_copied": false,
+    "origin_status": "authored local origin; crop transform recorded"
   },
   "meaning": "半角来自s2_half；半径当前刺击长度×s2_reach",
-  "sha256": "d8bfe453af59a909defb4a1db58085674f0f20259b6d72a8e745e2dce1de350d"
+  "sha256": "b254f21c51bc534b33878428f3c0db49519f3b1810e3b52a354073c697250bc8"
 }

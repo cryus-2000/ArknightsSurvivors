@@ -12,95 +12,170 @@
     "docs/91_elite_forms.md": "e1bff8723bd45236055c8ca160f8834215f553c839145ee40e390e86723626b5",
     "docs/242_pixelfx_unleashed_spec.md": "830d872ef3805d47560c2d3eaa6106fdde651d68aaf756db0ef2e42cfc00621e"
   },
-  "builder_sha256": "d9b8d9181228995b1a6b67f52019bd5e75f3aa72be4a3f8c76bcfc430f8877e6",
+  "reference_inputs": {
+    "build/ark_ref/irene/contact.png": "e32a24feb10886387dddc795f69971915b4c7f52e185f93fede3876cf4e9ef1c",
+    "build/ark_ref/irene/index.md": "c09be834efe5a87260aae9264d51543bd8aed79ceab4b0bbaf3c450a5c12bb29",
+    "build/ark_ref/irene/irene_hit.png": "244d0aa9f05b2e1eb5bf1dbc4940daa0588b55a46295f1a21ec994f6c8f9c321",
+    "build/ark_ref/irene/irene_02.png": "b27d2bcde2725ffed32e68182a286e8a403273262101a17c7a40afbec6755117",
+    "build/prts_ref/_raw/irene/char_4009_irene.atlas": "179f8ba5b5d87489c088940052d5dee2f1e7dd9938542ca8e7ef3e4f1f5771a3",
+    "build/prts_ref/_raw/irene/char_4009_irene.png": "e36ac2ac64b2a2864daa5748fcdf5e2554671c61d59e3b73fe0051fbd742b32e",
+    "build/prts_ref/_raw/irene/char_4009_irene.skel": "014828639eb3112f139f0019e21385e222869ba8f11cdab0940086745c87c8e0",
+    "build/prts_ref/_raw/irene/meta.json": "194862d0eae537580745fb6d2cb8b8266e06675bb1e308f6c5219864b0c92c6e"
+  },
+  "original_pixels_copied": false,
+  "rules_revision": "1418c62bc docs/242 section11",
+  "builder_sha256": "cc86fc666421f0b520f5421cf97fb4ab94b69aa29ccc19891d8fbe6741263067",
   "masks": [
     {
       "name": "irene_attack_thrust",
       "title": "普攻｜窄直刺剑",
       "origin": [
-        64,
-        12
+        0,
+        6
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        40,
+        114
+      ],
+      "crop_box": [
+        40,
+        114,
+        195,
+        126
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_irene_thrust@2x.png",
-        "sha256": "d7db7a7db68593f32b7908c63a3a8cb87fd08b70e2c0577fae0df6ce092c8dbb",
-        "frame": 1,
-        "frames": 5,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_irene_thrust",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
       "meaning": "两段同判定；不能画成扇形",
-      "sha256": "7af1cc613fc56d5354e97a610deec2e02c82ce71ecf0b0be24a23e7a661b4a85",
+      "sha256": "50a0866558375ceb7d0af94ddd78cb64c3230f926bb62ebf6c18ec09f7767612",
       "size": [
-        128,
-        24
+        155,
+        12
       ]
     },
     {
       "name": "irene_s1_lift",
       "title": "S1 / E1｜上挑钩弧",
       "origin": [
-        24,
-        24
+        -16,
+        58
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        56,
+        62
+      ],
+      "crop_box": [
+        56,
+        62,
+        93,
+        142
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_irene_lift_arc@2x.png",
-        "sha256": "bfc587aa89c03c4204252c3fde6bf46ae9fc39b3094a2ca938b435adf9c11e2e",
-        "frame": 1,
-        "frames": 4,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_irene_lift_arc",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
       "meaning": "S1首敌浮空；E1第二段首敌浮空，触发条件不同",
-      "sha256": "a2eed3b2faf14f5beb32594990d2b9c72e9b7e650680498be17560fd83a52dd9",
+      "sha256": "9b7deabe329756456b3807117fdca27dd9c1838574b6885d54527b98eed0f8dc",
       "size": [
-        48,
-        48
+        37,
+        80
       ]
     },
     {
       "name": "irene_s2_cleave",
       "title": "S2｜前方新月斩",
       "origin": [
-        80,
-        56
+        -76,
+        68
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        116,
+        52
+      ],
+      "crop_box": [
+        116,
+        52,
+        176,
+        185
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_irene_crescent_wide@2x.png",
-        "sha256": "52ce946de1d769d503a6c4e39bd70a73fc0cf0624b0f94512e6f03b4f4605615",
-        "frame": 2,
-        "frames": 5,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_irene_crescent_wide",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
       "meaning": "半角来自s2_half；半径当前刺击长度×s2_reach",
-      "sha256": "d8bfe453af59a909defb4a1db58085674f0f20259b6d72a8e745e2dce1de350d",
+      "sha256": "b254f21c51bc534b33878428f3c0db49519f3b1810e3b52a354073c697250bc8",
       "size": [
-        160,
-        112
+        60,
+        133
       ]
     },
     {
       "name": "irene_s3_wave",
       "title": "S3｜冲击波边缘与上掀",
       "origin": [
+        160,
+        158
+      ],
+      "source_origin": [
         256,
         256
+      ],
+      "source_canvas": [
+        512,
+        512
+      ],
+      "crop_offset": [
+        96,
+        98
+      ],
+      "crop_box": [
+        96,
+        98,
+        415,
+        416
       ],
       "approved": false,
       "approval": null,
@@ -114,72 +189,120 @@
         "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
       },
       "meaning": "起手全周浮空边缘；内部光归装饰",
-      "sha256": "de99c4a19b7a2862b11eff30f58166b1c3de4e26e95bc2697e6f1c0dd0ca782f",
+      "sha256": "9ced03ef7642416f926bef3cc9f1fda2e401f70e77b38a276f22e15a39710ae0",
       "size": [
-        512,
-        512
+        319,
+        318
       ]
     },
     {
       "name": "irene_s3_cannon",
       "title": "S3 / E2｜手炮命中爆点",
       "origin": [
-        16,
-        14
+        0,
+        7
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        40,
+        113
+      ],
+      "crop_box": [
+        40,
+        113,
+        149,
+        127
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_cannon_burst.png",
-        "sha256": "a8d217841473005a541c795040cd7fc09f2962cc6f2c8a4215c9f60acc15ec3b",
-        "frame": 5,
-        "frames": 10,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_cannon_burst",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
       "meaning": "当前_h3_cannon默认命中爆点；范围来自cannon_r；12发不是12等距图案",
-      "sha256": "79467fa0e7cdafe849107615841a39bd588c33e690e3189b4dcef23d6df2cf56",
+      "sha256": "84dff8889d22ace03b854a400b91ef270754b6519405fa8acc55192da5df0bb3",
       "size": [
-        32,
-        28
+        109,
+        14
       ]
     },
     {
       "name": "irene_s3_muzzle",
       "title": "S3 / E2｜手铳枪口",
       "origin": [
-        20,
-        12
+        0,
+        25
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        40,
+        95
+      ],
+      "crop_box": [
+        40,
+        95,
+        110,
+        138
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_irene_gun_burst@2x.png",
-        "sha256": "0d72b6ad52590049320bfcb1f593b31f370e570adf07357dd7f42b99610dc7d0",
-        "frame": 1,
-        "frames": 3,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_irene_gun_burst",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
-      "meaning": "小枪口实帧仅60个有效像素；proof放大展示，mask仍保留原尺寸",
-      "sha256": "a9ed202e4a42453090a5b65a5682bf125b3f1397d68bcd8ccc2bd943bb8f4b55",
+      "meaning": "自行绘制枪口提案；proof放大展示，不复制原图",
+      "sha256": "366b46535f767622c73388f54014b3eb33a0e030c2fa27b22d1438dc38baf974",
       "size": [
-        40,
-        24
+        70,
+        43
       ]
     },
     {
       "name": "irene_ult_crest",
-      "title": "终结技E2｜断边剑徽草图",
+      "title": "终结技E2｜不规则十字断边",
       "origin": [
+        136,
+        128
+      ],
+      "source_origin": [
         256,
         256
+      ],
+      "source_canvas": [
+        512,
+        512
+      ],
+      "crop_offset": [
+        120,
+        128
+      ],
+      "crop_box": [
+        120,
+        128,
+        388,
+        392
       ],
       "approved": false,
       "approval": null,
@@ -192,46 +315,79 @@
         },
         "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
       },
-      "meaning": "本作宣判设计草图；195为审阅画布尺寸，不是判定半径",
-      "sha256": "e086c30a9e73f0e0936fdc79e874227dedb5ea996faa667ad878ef50c4227fa2",
+      "meaning": "参考irene_02十字方向自行绘制；非八边剑徽，不声称原作终结技",
+      "sha256": "a9316975b317bb3151b0090d7c042a496c7e0996d466bdce2b8894161bae5921",
       "size": [
-        512,
-        512
+        268,
+        264
       ]
     },
     {
       "name": "irene_ult_chain",
       "title": "终结技E2｜单根锁链",
       "origin": [
-        60,
-        58
+        0,
+        23
+      ],
+      "source_origin": [
+        40,
+        120
+      ],
+      "source_canvas": [
+        320,
+        224
+      ],
+      "crop_offset": [
+        40,
+        97
+      ],
+      "crop_box": [
+        40,
+        97,
+        268,
+        133
       ],
       "approved": false,
       "approval": null,
       "black_is_inside": true,
       "role": "static_shape_review_only",
       "source": {
-        "kind": "local_existing_fx_snapshot",
-        "file": "game/art/fx/fx_irv_chain1@2x.png",
-        "sha256": "7d33fac17e192d89889ef5019b4e01c400c636beef06270c2e28ee7efaa895a6",
-        "frame": 0,
-        "frames": 1,
-        "threshold_alpha": 96,
-        "origin_status": "review_proposal; not an assertion of runtime anchor"
+        "kind": "authored_reference_drawing",
+        "previous_local_fx": "fx_irv_chain1",
+        "original_pixels_copied": false,
+        "origin_status": "authored local origin; crop transform recorded"
       },
       "meaning": "锁链按实际目标连接；不是等距圆阵列",
-      "sha256": "c0a11a4699c922ac793b85974433606883ff9fa383a92b3803606d71fab0a485",
+      "sha256": "e21054b4b053cc7f643083b92cbf7f045eaf5563fb60cfbd5993a1525129ea24",
       "size": [
-        120,
-        117
+        228,
+        36
       ]
     },
     {
       "name": "irene_ult_cut",
       "title": "终结技E2｜贯穿收尾斩",
       "origin": [
+        210,
+        25
+      ],
+      "source_origin": [
         256,
         256
+      ],
+      "source_canvas": [
+        512,
+        512
+      ],
+      "crop_offset": [
+        46,
+        231
+      ],
+      "crop_box": [
+        46,
+        231,
+        467,
+        264
       ],
       "approved": false,
       "approval": null,
@@ -245,16 +401,17 @@
         "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
       },
       "meaning": "本作宣判收尾视觉；实际范围读ir_verdict_r，当前缺省550",
-      "sha256": "65c9e662ce5755672713bb1292b896f7412089c7be3cebaec12dba3c25a6164b",
+      "sha256": "e411ccb682b56db723621778a3b3437cbfabcc71e7e2a010562ee84c59a59f66",
       "size": [
-        512,
-        512
+        421,
+        33
       ]
     }
   ],
   "proofs": {
-    "irene_shape_proof.png": "fa8a6e9422742acd3616c7f8df161d51f3a91f96a394d237a39e77388e17f536",
-    "irene_growth_proof.png": "401a625cc73c954f2d01d2d65b4050a005cdaa7a7d4df7a3ac1c8063386ea8ba"
+    "irene_shape_proof.png": "e432f5e2648bfd2b79fd7a3f451d5d85eb0e4d1a1cfc5fb54e731250ff02a6fa",
+    "irene_growth_proof.png": "401a625cc73c954f2d01d2d65b4050a005cdaa7a7d4df7a3ac1c8063386ea8ba",
+    "irene_revision_compare.png": "029795a8341509d14855c62c228b6d379d840031d118cc9429a332603ceb7a5b"
   },
   "base_snapshot": {
     "_doc_grow202": "docs/202 强度回补（协调人 10-29 木桩 ±10%）：原数值节点换成机制后单体木桩掉秒伤，配套伤害倍率放回节点；待试验参数",
@@ -310,9 +467,17 @@
     "gale2_mult": 0.8,
     "tide3_mult": 0.5
   },
-  "budget_kib": {
-    "full": 900,
-    "low": 300
+  "budget": {
+    "full_per_operator_kib": 900,
+    "web_team_mib": 4,
+    "full_vram_mb": 48,
+    "low_vram_mb": 12,
+    "low_elite": [
+      2
+    ],
+    "low_max_frames": 12,
+    "low_max_canvas_px": 192,
+    "basic_deco_lo": false
   },
   "canonical_reference_verified": false
 }
