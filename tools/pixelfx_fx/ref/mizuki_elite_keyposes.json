@@ -1,0 +1,31 @@
+{
+  "status": "CUSTOM KEYPOSE DESIGN REVIEW ONLY; unapproved, not animation masks",
+  "canvas": [
+    640,
+    256
+  ],
+  "origin": [
+    120,
+    128
+  ],
+  "world_to_sketch": 1,
+  "notes": "Same primary collision arc at every elite. New silhouettes represent EXISTING pull/jelly mechanisms only.",
+  "arrow_status": "Direction annotations only; never export arrows into animation masks",
+  "files": {
+    "0": {
+      "file": "mizuki_elite_e0_keypose.png",
+      "sha256": "1f9e44ea05e5627de02ffeafb24b74c896c2d82414d4f74e33a18ef2bbc3e20b",
+      "classification": "CUSTOM UNAPPROVED mechanism keypose; arrows are annotations, not FX mask"
+    },
+    "1": {
+      "file": "mizuki_elite_e1_keypose.png",
+      "sha256": "8b021509135c5c4b8b3b704e51319b17e22a36b372a6199cace92bc88f4742e4",
+      "classification": "CUSTOM UNAPPROVED mechanism keypose; arrows are annotations, not FX mask"
+    },
+    "2": {
+      "file": "mizuki_elite_e2_keypose.png",
+      "sha256": "03d983ead59e98ca47702d78cbb0953640180a2b0646ad988852a83e0180bf34",
+      "classification": "CUSTOM UNAPPROVED mechanism keypose; arrows are annotations, not FX mask"
+    }
+  }
+}

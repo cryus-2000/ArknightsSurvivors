@@ -1,0 +1,154 @@
+{
+  "status": "PROPOSALS ONLY: not approved; no animated source consumes these masks",
+  "foreground": "white",
+  "png_mode": "1",
+  "origin_marks": "Only separate review proof contains red origin cross; production masks remain pure silhouette",
+  "source_raw_meta": "E:\\ArknightsSurvivors\\build\\prts_ref\\_raw\\mizuki\\meta.json",
+  "files": {
+    "sweep": {
+      "file": "mizuki_sweep.png",
+      "canvas": [
+        240,
+        240
+      ],
+      "origin": [
+        120,
+        120
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "TENTATIVE CUSTOM GAMEPLAY GEOMETRY, NOT PRTS FX",
+      "source": {
+        "json": "game/data/characters/mizuki.json",
+        "pointers": [
+          "/base/swing_radius",
+          "/base/half_base"
+        ],
+        "canonical_radius": 112,
+        "half_deg": 75
+      },
+      "notes": "Neutral growth/relic/response state only; thickness 14% is proposed visual styling. Four masks are measurement proposals, not verified official signature silhouettes. S3 needs full-field tentacle treatment decision; this ring is only the exact collision boundary.",
+      "sha256": "ba4bb11ae4195821389a66ddc3fea583347a6cee1a10db1249308006e3b1c50b"
+    },
+    "awaken": {
+      "file": "mizuki_awaken.png",
+      "canvas": [
+        320,
+        320
+      ],
+      "origin": [
+        160,
+        160
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "TENTATIVE CUSTOM GAMEPLAY GEOMETRY, NOT PRTS FX",
+      "source": {
+        "json": "game/data/characters/mizuki.json",
+        "pointers": [
+          "/base/swing_radius",
+          "/base/half_base",
+          "/base/s1_radius"
+        ],
+        "canonical_radius": 145.6,
+        "half_deg": 75
+      },
+      "notes": "Neutral growth/relic/response state only; thickness 14% is proposed visual styling. Four masks are measurement proposals, not verified official signature silhouettes. S3 needs full-field tentacle treatment decision; this ring is only the exact collision boundary.",
+      "sha256": "efabce3fe54820b15a0c37702d4303092bcd5f653ec825dfeb05205aa8ab2cd7"
+    },
+    "bind": {
+      "file": "mizuki_bind.png",
+      "canvas": [
+        240,
+        240
+      ],
+      "origin": [
+        120,
+        120
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "TENTATIVE CUSTOM GAMEPLAY GEOMETRY, NOT PRTS FX",
+      "source": {
+        "json": "game/data/characters/mizuki.json",
+        "pointers": [
+          "/base/swing_radius",
+          "/base/half_base"
+        ],
+        "canonical_radius": 112,
+        "half_deg": 75
+      },
+      "notes": "Neutral growth/relic/response state only; thickness 14% is proposed visual styling. Four masks are measurement proposals, not verified official signature silhouettes. S3 needs full-field tentacle treatment decision; this ring is only the exact collision boundary.",
+      "sha256": "ba4bb11ae4195821389a66ddc3fea583347a6cee1a10db1249308006e3b1c50b"
+    },
+    "mirage": {
+      "file": "mizuki_mirage.png",
+      "canvas": [
+        352,
+        352
+      ],
+      "origin": [
+        176,
+        176
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "TENTATIVE CUSTOM GAMEPLAY GEOMETRY, NOT PRTS FX",
+      "source": {
+        "json": "game/data/characters/mizuki.json",
+        "pointers": [
+          "/base/swing_radius",
+          "/base/half_base",
+          "/base/s3_radius"
+        ],
+        "canonical_radius": 162.4,
+        "half_deg": 180
+      },
+      "notes": "Neutral growth/relic/response state only; thickness 14% is proposed visual styling. Four masks are measurement proposals, not verified official signature silhouettes. S3 needs full-field tentacle treatment decision; this ring is only the exact collision boundary.",
+      "sha256": "3796bf4198e7cb34fd569564df20dcbc9e8ca41b301a02be0edcc6f59d4cb40f"
+    },
+    "tendril": {
+      "file": "mizuki_tendril.png",
+      "canvas": [
+        34,
+        173
+      ],
+      "origin": [
+        17,
+        172
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "VERIFIED PRTS ATTACHMENT ALPHA; LOCAL PIVOT TENTATIVE",
+      "source": {
+        "atlas": "E:\\ArknightsSurvivors\\build\\prts_ref\\_raw\\mizuki\\char_437_mizuki.atlas",
+        "region": "C_Tentacle_1",
+        "xy": [
+          2,
+          183
+        ],
+        "size": [
+          34,
+          173
+        ],
+        "rotate": false
+      },
+      "notes": "Exact native attachment pixels, no resize/deformation; attachment pivot not decoded. Alpha threshold128. This proves shape source, not a verified original complete skill animation.",
+      "sha256": "79c356cbffcef699433288bb5840288837799c3209bd598f4d485f103fa11af3"
+    },
+    "bloom": {
+      "file": "mizuki_bloom.png",
+      "canvas": [
+        420,
+        300
+      ],
+      "origin": [
+        210,
+        165
+      ],
+      "origin_status": "proposed local authoring pivot; NOT claimed native Spine attachment pivot",
+      "classification": "TENTATIVE CUSTOM BURST FROM PAUSED CANDIDATE; NOT PRTS",
+      "source": {
+        "file": "game/art/fx/fx_mizuki_ul_bloom.png",
+        "frame": 3
+      },
+      "notes": "Current hand-authored asymmetric membrane draft, unapproved. Does not encode a separate damage radius: current jelly detonation is timed display of earlier sweep damage. S1 impact radius80 is a different use and needs its own shape rather than reusing this arbitrary mask.",
+      "sha256": "5680c25fbac580c5da5a02bf3ed46321b108f08e0fa2a5dd54978cfca96706f5"
+    }
+  }
+}
