@@ -1,0 +1,103 @@
+Shared checker on decoded palette PNGs reconstructed via px_frames; no waivers.
+fx_siege_ul_s2_e2 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_e2 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2 radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_e2 repeat: PASS 等距并排 无
+fx_siege_ul_s2_e2_lo white: PASS 连续近白 2 帧
+fx_siege_ul_s2_e2_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2_lo radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_e2_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_e2_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_e2_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2_deco radial: PASS 放射尖峰比 3.3
+fx_siege_ul_s2_e2_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_e2_deco_lo white: PASS 连续近白 0 帧
+fx_siege_ul_s2_e2_deco_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2_deco_lo radial: PASS 放射尖峰比 3.3
+fx_siege_ul_s2_e2_deco_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_e22 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_e22 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e22 radial: PASS 放射尖峰比 4.3
+fx_siege_ul_s2_e22 repeat: PASS 等距并排 无
+fx_siege_ul_s2_e22_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_e22_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e22_deco radial: PASS 放射尖峰比 2.3
+fx_siege_ul_s2_e22_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_e2_tm white: PASS 连续近白 2 帧
+fx_siege_ul_s2_e2_tm ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2_tm radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_e2_tm repeat: PASS 等距并排 无
+fx_siege_ul_s2_e2_tm_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_e2_tm_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_e2_tm_deco radial: PASS 放射尖峰比 2.5
+fx_siege_ul_s2_e2_tm_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r25_e2 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2 radial: PASS 放射尖峰比 5.0
+fx_siege_ul_s2_r25_e2 repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2_lo white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r25_e2_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2_lo radial: PASS 放射尖峰比 4.8
+fx_siege_ul_s2_r25_e2_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r25_e2_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2_deco radial: PASS 放射尖峰比 3.1
+fx_siege_ul_s2_r25_e2_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2_deco_lo white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r25_e2_deco_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2_deco_lo radial: PASS 放射尖峰比 3.1
+fx_siege_ul_s2_r25_e2_deco_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e22 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r25_e22 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e22 radial: PASS 放射尖峰比 4.8
+fx_siege_ul_s2_r25_e22 repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e22_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r25_e22_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e22_deco radial: PASS 放射尖峰比 1.6
+fx_siege_ul_s2_r25_e22_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2_tm white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r25_e2_tm ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2_tm radial: PASS 放射尖峰比 5.0
+fx_siege_ul_s2_r25_e2_tm repeat: PASS 等距并排 无
+fx_siege_ul_s2_r25_e2_tm_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r25_e2_tm_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r25_e2_tm_deco radial: PASS 放射尖峰比 2.3
+fx_siege_ul_s2_r25_e2_tm_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r50_e2 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2 radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_r50_e2 repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2_lo white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r50_e2_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2_lo radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_r50_e2_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r50_e2_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2_deco radial: PASS 放射尖峰比 2.6
+fx_siege_ul_s2_r50_e2_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2_deco_lo white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r50_e2_deco_lo ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2_deco_lo radial: PASS 放射尖峰比 2.6
+fx_siege_ul_s2_r50_e2_deco_lo repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e22 white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r50_e22 ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e22 radial: PASS 放射尖峰比 3.2
+fx_siege_ul_s2_r50_e22 repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e22_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r50_e22_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e22_deco radial: PASS 放射尖峰比 1.4
+fx_siege_ul_s2_r50_e22_deco repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2_tm white: PASS 连续近白 2 帧
+fx_siege_ul_s2_r50_e2_tm ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2_tm radial: PASS 放射尖峰比 4.6
+fx_siege_ul_s2_r50_e2_tm repeat: PASS 等距并排 无
+fx_siege_ul_s2_r50_e2_tm_deco white: PASS 连续近白 0 帧
+fx_siege_ul_s2_r50_e2_tm_deco ring: PASS 同一帧最多 0 道整环
+fx_siege_ul_s2_r50_e2_tm_deco radial: PASS 放射尖峰比 2.3
+fx_siege_ul_s2_r50_e2_tm_deco repeat: PASS 等距并排 无
+{
+  "full_bytes": 52655,
+  "low_bytes": 15584,
+  "full_vram_bytes": 1897712,
+  "low_vram_bytes": 518120
+}

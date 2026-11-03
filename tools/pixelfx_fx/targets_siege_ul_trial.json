@@ -1,0 +1,212 @@
+{
+  "fx_siege_ul_s2_e2": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_e22": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_e2_tm": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r25_e2": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r25_e22": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r25_e2_tm": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r50_e2": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r50_e22": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  },
+  "fx_siege_ul_s2_r50_e2_tm": {
+    "fx": "melee/ak-siege-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "siege",
+      "opts": {
+        "radius_world": "s2_r",
+        "span": "2*pi"
+      },
+      "src": "siege.json /blocks/skills/1/do/0/r -> /base/s2_r; seg_siege._h4_slam multiplies op_range"
+    },
+    "palette_src": "build/prts_ref/_colors/siege.png",
+    "ref": "tools/pixelfx_fx/ref/siege_s2_slam.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 0.55
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "operator": "siege",
+  "runtime_integrated": false,
+  "approved": false,
+  "world_per_pixel": 4,
+  "range_bins": [
+    {
+      "base": "fx_siege_ul_s2",
+      "factor": 1,
+      "judge_world_radius": 110,
+      "raster_radius": 28,
+      "rendered_world_radius": 112,
+      "error_world_px": 2
+    },
+    {
+      "base": "fx_siege_ul_s2_r25",
+      "factor": 1.25,
+      "judge_world_radius": 137.5,
+      "raster_radius": 34,
+      "rendered_world_radius": 136,
+      "error_world_px": -1.5
+    },
+    {
+      "base": "fx_siege_ul_s2_r50",
+      "factor": 1.5,
+      "judge_world_radius": 165.0,
+      "raster_radius": 41,
+      "rendered_world_radius": 164,
+      "error_world_px": -1.0
+    }
+  ],
+  "deco_tails": {
+    "fx_siege_ul_s2_e2_deco": {
+      "last_visible_frame": 12,
+      "fps": 20.0,
+      "first_frame_peak_alpha": 255
+    },
+    "fx_siege_ul_s2_e2_tm_deco": {
+      "last_visible_frame": 6,
+      "fps": 20.0,
+      "first_frame_peak_alpha": 255
+    }
+  },
+  "totals": {
+    "full_bytes": 52655,
+    "low_bytes": 15584,
+    "full_vram_bytes": 1897712,
+    "low_vram_bytes": 518120
+  },
+  "entries": [
+    {
+      "name": "fx_siege_ul_s2_e2",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        680,
+        32
+      ],
+      "bytes": 2128,
+      "sha256": "42c5074e96dfad133fe985db4358f1e457053abaccb9d3cc4ddb8645355fa38e"
+    },
+    {
+      "name": "fx_siege_ul_s2_e2_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        510,
+        32
+      ],
+      "bytes": 1853,
+      "sha256": "42d40f0ce988019e361a19c2b56aea142de9cf2405ff02c53c678e85c991df2f"
+    },
+    {
+      "name": "fx_siege_ul_s2_e2_deco",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        552,
+        35
+      ],
+      "bytes": 3228,
+      "sha256": "689b84aed917026337db2f7f312e914e230d8b584ad9abb767e2c3948d65db4e"
+    },
+    {
+      "name": "fx_siege_ul_s2_e2_deco_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        410,
+        35
+      ],
+      "bytes": 2757,
+      "sha256": "b6d17d48409c4b67f473f2c83455ab3d1eba94c9477e0eedb82ff50281bf7970"
+    },
+    {
+      "name": "fx_siege_ul_s2_e22",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        585,
+        32
+      ],
+      "bytes": 2053,
+      "sha256": "8d0bfeb4f380232e0d58bdec43220f8b69e09042aa9eb5c17980d4f94ce56370"
+    },
+    {
+      "name": "fx_siege_ul_s2_e22_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        613,
+        32
+      ],
+      "bytes": 3185,
+      "sha256": "dd66b794792f91c7364d08fc4805be43e1d2348b83d2404b9a7fe59f1416d135"
+    },
+    {
+      "name": "fx_siege_ul_s2_e2_tm",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        680,
+        32
+      ],
+      "bytes": 2128,
+      "sha256": "42c5074e96dfad133fe985db4358f1e457053abaccb9d3cc4ddb8645355fa38e"
+    },
+    {
+      "name": "fx_siege_ul_s2_e2_tm_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        242,
+        32
+      ],
+      "bytes": 2659,
+      "sha256": "0a3c071d0df9916624c56574356a50edab1d97fb8a8d538aa24178b5821fae58"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        768,
+        38
+      ],
+      "bytes": 2302,
+      "sha256": "0b7e5d634c61cebd32a8eab01f7b0d8de6962bd131f5b6d1d57c7dad5190aef6"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        568,
+        38
+      ],
+      "bytes": 1997,
+      "sha256": "617075270b75dd8b37c2c7f0a1b952e4eb242737e23546d437a9abefea51a8fc"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2_deco",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        631,
+        38
+      ],
+      "bytes": 3665,
+      "sha256": "6fe57f929f9945cc9668465e2ae2ae5018aa52900f7cdac1e777d9b646d94b4c"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2_deco_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        472,
+        38
+      ],
+      "bytes": 3143,
+      "sha256": "b65109548ffa3f1c5e41233eae819d6536dfc6e54092404a90e79b6c23d817b2"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e22",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        751,
+        38
+      ],
+      "bytes": 2276,
+      "sha256": "799e8d7613aea5019962ad4dddcbb0fd4de4a8334991f9477b1e6a290a445ba7"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e22_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        669,
+        38
+      ],
+      "bytes": 3642,
+      "sha256": "47d41217975bda64b747b1e8b12362353d350dd61de33b789e61969d3ba182ac"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2_tm",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        768,
+        38
+      ],
+      "bytes": 2302,
+      "sha256": "0b7e5d634c61cebd32a8eab01f7b0d8de6962bd131f5b6d1d57c7dad5190aef6"
+    },
+    {
+      "name": "fx_siege_ul_s2_r25_e2_tm_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        278,
+        38
+      ],
+      "bytes": 3091,
+      "sha256": "fba9177d4739bc2720c4f24399e1443984982685b0e9868568c7dd03f928fd26"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        979,
+        46
+      ],
+      "bytes": 2672,
+      "sha256": "c8d0ce52e7a1a2394e286d5b0cc3eb44bb44f0d382c4784c8e76c7aa505f9bd7"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        735,
+        46
+      ],
+      "bytes": 2272,
+      "sha256": "a1e90de6fdbdf902bd1970ec8f15e171b9ed218d0924fb25ef3d4d6a80ee3e5d"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2_deco",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        736,
+        46
+      ],
+      "bytes": 4192,
+      "sha256": "a2c2a8aecf9037d28acd649095c158fe06ac6594169e107f0dd478bcf1d16a2d"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2_deco_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        555,
+        46
+      ],
+      "bytes": 3562,
+      "sha256": "ab6667ccf38ad19cd4eb37f783169ba8686d6ea9a9904f7d4c53f19eb0a8f495"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e22",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        897,
+        46
+      ],
+      "bytes": 2652,
+      "sha256": "77851fccd7a4db31780809eb6e50b979a4a742ef8109cd74f6fdf19edaba4419"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e22_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        840,
+        46
+      ],
+      "bytes": 4318,
+      "sha256": "e8480eadb27eacb78f76aaba8e9412c5d6750f87706bbde07a28cfc27085f78a"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2_tm",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        979,
+        46
+      ],
+      "bytes": 2672,
+      "sha256": "c8d0ce52e7a1a2394e286d5b0cc3eb44bb44f0d382c4784c8e76c7aa505f9bd7"
+    },
+    {
+      "name": "fx_siege_ul_s2_r50_e2_tm_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        322,
+        46
+      ],
+      "bytes": 3490,
+      "sha256": "8590617d35c672a9669342250341063c744c327f5e468cbefb6722d02b42211c"
+    }
+  ],
+  "check": "shared exporter check_frames; no check_skip",
+  "web_team_budget_mib": 4
+}
