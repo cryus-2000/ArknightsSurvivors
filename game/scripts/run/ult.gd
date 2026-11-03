@@ -1812,7 +1812,11 @@ func impact(pos: Vector2) -> void:
 	g.vfx.stop(_imp_fr(), "ult_imp", true)
 	if not (_hf_on() or act.get("hf_done", false) or act.get("soft", false)):   # soft：温柔型招式（流明）不闪白
 		flash_rt = _imp_rt   # 冲击帧招式不叠共用白闪：白闪会把冲击帧和拖影一起盖掉（用户 10-31「看不出区别」）
-	light(pos, 320.0, _col(caster), 0.6)   # 冲击帧：一盏大灯照亮地面（光学观感）
+	# 冲击帧：一盏大灯照亮地面（光学观感）。放开版（fx/px_unleashed > 0）半径 320 → 70：大灯在爆点前后留一块直径约 200 的半透明盘（否决项「半透明盘」，组长 B 11-04）；
+	# 注册表 finish.light = false 逐人关掉（docs/242 §14.23）。冲击帧本身（整屏白 + 黑剪影）不动
+	var fin_l = g.vfx.px_ul_reg(str(caster.id) if caster != null else "").get("finish")
+	if not (fin_l is Dictionary and fin_l.get("light", true) is bool and not fin_l.get("light", true)):
+		light(pos, Bal.v("fx/px_ul_imp_light_r", 70.0) if Bal.vi("fx/px_unleashed", 0) > 0 else 320.0, _col(caster), 0.6)
 	debris(pos, _col(caster), 3)
 	g.hurt_duck = maxf(float(g.hurt_duck), Bal.v("ult/imp_duck", 0.8))   # 配乐低通：冲击前一瞬压下去
 	var c: Color = _col(caster).lerp(Color.WHITE, 0.5)

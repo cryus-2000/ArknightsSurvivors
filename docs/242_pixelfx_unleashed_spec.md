@@ -602,6 +602,7 @@ python tools/px_trace_ab.py <干员> [--squad a,b] [--cases late,ult] [--jobs 4]
 
 ### 14.23 终结技收尾 `finish` 和静默圈 `mark_zone`（拉普兰德探针，影响全员）
 - **`finish`**：ult.gd `_fin_release`（冲击那一下）原来给每个干员放三团灰褐烟尘、碎石、ult_burst 粒子，放开版画面上成一团棕色色块。注册表 `"finish": {"dust": …, "rock": …, "burst": …}`：`false` = 不画，写基名 = 换成放开版帧条（`u.px_strip` 画在冲击点），没写的项照旧。没登记 `finish` 的干员保持现状。冲击帧、震屏、顿帧仍归公共。
+- **`finish.light`**（组长 B 11-04）：`_impact` 冲击那一下的大灯（原半径 320，放开版留一块直径约 200 的半透明盘）。放开版下半径收到 `fx/px_ul_imp_light_r`（缺省 70）；`"finish": {"light": false}` 逐人不画。冲击帧（整屏白 + 黑剪影，用户保留）不动。
 - **`mark_zone`**：`verb.mark` 带 `ring_r` 的静默圈（post.gdshader 圈内去色 + 边线）。注册表 `"mark_zone": false` = 去色区和边线都不画；写基名 = 不去色、用帧条画边（帧条按半径 80 / 1x 烤，循环）。另外放开版下 `fx/px_halo = 0` 时，开场往外扩的波前一律不画。
 
 ### 14.24 开录前门禁 `tools/px_prerecord.py`（用户批流程改造，协调人 11-04）
