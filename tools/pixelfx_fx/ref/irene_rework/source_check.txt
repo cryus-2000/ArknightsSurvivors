@@ -1,0 +1,3 @@
+node tools/check.mjs melee/ak-irene-ul-s2-rework
+1 effects: 1 pass, 0 fail, 0 with warnings
+Scope: source frame bounds and finite values only. No production matrix, packed checker, gameplay or visual approval claim.
