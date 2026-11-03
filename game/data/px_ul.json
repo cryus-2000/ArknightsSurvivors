@@ -72,6 +72,11 @@
 				"base": "fx_skadi_ul_charge_big",
 				"y": 0
 			}
+		},
+		"finish": {
+			"burst": false,
+			"rock": false,
+			"dust": false
 		}
 	}
 }
