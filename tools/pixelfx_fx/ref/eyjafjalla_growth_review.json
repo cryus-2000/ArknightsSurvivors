@@ -1,0 +1,52 @@
+{
+  "status": "UNAPPROVED_STATIC_DESIGN_ONLY",
+  "provenance": "CUSTOM GAME DESIGN; not PRTS FX tracing",
+  "source": "game/data/characters/eyjafjalla.json",
+  "base_geometry": {
+    "aoe": 58,
+    "talent_aoe": 1.25,
+    "s1_aoe": 1.4,
+    "s2_aoe": 1.3,
+    "lob_spacing": 40,
+    "lob_flight": 0.36,
+    "lob_apex": 20,
+    "pool_r": 50,
+    "pool_dur": 1.2,
+    "pool_every": 0.4,
+    "melt_v": 0.08,
+    "melt_dur": 4.0
+  },
+  "tiers": {
+    "e0": {
+      "deco_s": 0.25,
+      "hitstop": [
+        0.03,
+        0.05
+      ]
+    },
+    "e1": {
+      "deco_s": 0.4,
+      "hitstop": [
+        0.03,
+        0.05
+      ],
+      "visible_mechanism": "melt cracks"
+    },
+    "e2": {
+      "deco_s": [
+        0.5,
+        0.7
+      ],
+      "hitstop": [
+        0.05,
+        0.075
+      ],
+      "visible_mechanism": "low-arc triple volley then center pool"
+    }
+  },
+  "budgets_bytes": {
+    "full": 921600,
+    "low": 307200
+  },
+  "runtime_edited": false
+}

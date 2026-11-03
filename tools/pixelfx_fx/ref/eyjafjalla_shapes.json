@@ -1,0 +1,103 @@
+{
+  "status": "UNAPPROVED_AUTHORED_VISIBLE_SILHOUETTES",
+  "author": "Codex",
+  "provenance": "本作设计；独立判定包络仅作审计，白色实心圆不是拟显示美术。",
+  "approval_required": true,
+  "items": {
+    "impact": {
+      "file": "eyjafjalla_impact.png",
+      "canvas": [
+        160,
+        160
+      ],
+      "origin": [
+        80,
+        100
+      ],
+      "mask_reference_radius_px": 56,
+      "mode": "1",
+      "content": "authored visible flame / clinker / branching-crack silhouette, within separate hit envelope",
+      "classification": "normal / S1 / lob blast geometry study; not canonical spell silhouette",
+      "approved": false,
+      "sha256": "7e2c285dff88ad35e0b5f25c1b0fbe56377683239f422700dc34fd0579bb375f",
+      "provenance": "本作设计；Codex authored static contour, no original-game spell trace",
+      "envelope_file": "eyjafjalla_impact_envelope.png"
+    },
+    "ignite": {
+      "file": "eyjafjalla_ignite.png",
+      "canvas": [
+        160,
+        160
+      ],
+      "origin": [
+        80,
+        100
+      ],
+      "mask_reference_radius_px": 56,
+      "mode": "1",
+      "content": "authored visible flame / clinker / branching-crack silhouette, within separate hit envelope",
+      "classification": "S2 / burn detonation geometry study; not canonical spell silhouette",
+      "approved": false,
+      "sha256": "8e283422c9aa59fc5c47ab66eac978989b4ca7575ae3ffeca85424a2c7a1c1c3",
+      "provenance": "本作设计；Codex authored static contour, no original-game spell trace",
+      "envelope_file": "eyjafjalla_ignite_envelope.png"
+    },
+    "bolt": {
+      "file": "eyjafjalla_bolt.png",
+      "canvas": [
+        88,
+        48
+      ],
+      "origin": [
+        54,
+        24
+      ],
+      "mask_reference_radius_px": 8,
+      "mode": "1",
+      "content": "authored visible flame / clinker / branching-crack silhouette, within separate hit envelope",
+      "classification": "projectile collision head study; tail excluded, not canonical spell silhouette",
+      "approved": false,
+      "sha256": "ff2ff7d7b2d73cf6be05106b202cb6fc4e95ae197b872a944f1112a27dfffe67",
+      "provenance": "本作设计；Codex authored static contour, no original-game spell trace",
+      "envelope_file": "eyjafjalla_bolt_envelope.png"
+    },
+    "fountain": {
+      "file": "eyjafjalla_fountain.png",
+      "canvas": [
+        320,
+        320
+      ],
+      "origin": [
+        160,
+        240
+      ],
+      "mask_reference_radius_px": 72,
+      "mode": "1",
+      "content": "authored visible flame / clinker / branching-crack silhouette, within separate hit envelope",
+      "classification": "CUSTOM GAME ULT ground footprint study; vertical plume requires separate approval",
+      "approved": false,
+      "sha256": "d25c386a35073a52513a1b33d655b394145470718f07d92e23ea85e7da0035cf",
+      "provenance": "本作设计；Codex authored static contour, no original-game spell trace",
+      "envelope_file": "eyjafjalla_fountain_envelope.png"
+    },
+    "pool": {
+      "file": "eyjafjalla_pool.png",
+      "canvas": [
+        160,
+        112
+      ],
+      "origin": [
+        80,
+        56
+      ],
+      "mask_reference_radius_px": 50,
+      "mode": "1",
+      "content": "authored visible flame / clinker / branching-crack silhouette, within separate hit envelope",
+      "classification": "CUSTOM GAME persistent damage disk study; not a canonical spell silhouette",
+      "approved": false,
+      "sha256": "969c8d80952589f009253a28fe1286af7d03815b7ac838e367454857920872d5",
+      "provenance": "本作设计；Codex authored static contour, no original-game spell trace",
+      "envelope_file": "eyjafjalla_pool_envelope.png"
+    }
+  }
+}
