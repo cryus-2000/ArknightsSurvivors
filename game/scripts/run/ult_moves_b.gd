@@ -558,6 +558,8 @@ static func _sd_spout(u, p: Vector2, w1: float, dl: float, sd: float, col: Color
 		var tw: float = PF.tex_w(u, nm)
 		u.strip(nm, p, {"o": Vector2(t.get_width() * 0.5, t.get_height() * 0.95), "sc": w1 * 0.4 / tw, "sc1": w1 / tw, "scd": 0.22, "sx": -1.0 if PF.h(sd * 7.0) < 0.5 else 1.0,
 			"life": 0.8, "fade": 0.45, "delay": dl, "col": Color(0.96, 0.99, 1.03), "col1": Color(col.r * 0.85, col.g * 0.9, col.b, 0.9), "cold": 0.25})   # 起始压暗、快冷（预审报合拢水柱发白）
+	if _sd_ul(u):   # 放开版：水柱帧条自带碎沫，不再叠公共粒子团（总组长 11-04 实机审：白剑周围一圈蓝色小圆团）
+		return
 	PF.particles(u, p - Vector2(0, 30.0), 100, "ult_burst_s", [foam, col], dl + 0.02, sd, w1 * 0.6)
 	if mist:
 		PF.particles(u, p - Vector2(0, 50.0), 100, "ult_ember", [Color(foam, 0.7)], dl + 0.12, sd + 5.0, w1 * 0.5)

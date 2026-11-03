@@ -1547,6 +1547,7 @@
       "aim_pad": "$aim_pad",
       "ring": false,
       "src": "反手斩",
+      "px_ul": false,
       "dir": "back",
       "r": "$reach",
       "half": "$half",

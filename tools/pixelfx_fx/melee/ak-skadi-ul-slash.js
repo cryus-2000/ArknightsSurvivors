@@ -131,12 +131,12 @@ export function create(o) {
   if (full) {   // 总组长 11-04 审：朝向方向（帧条正右）一段主浪，体量约两倍、推得最远；两侧各 1–2 段小浪，长度 / 半径 / 出现时间错开、不按 90° 对称；背后留空（只有碎沫）
     const mk = (c, h, rk, hk, push, d) => segs.push({ c, h, rk, hk, push, d, dir: Rg.chance(0.5) ? 1 : -1, seed: o.seed + 200 + segs.length * 7 });
     mk(Rg.range(-0.08, 0.08), Rg.range(0.62, 0.75), Rg.range(0.92, 1.0), Rg.range(1.9, 2.2), Rg.range(0.4, 0.5), 0);   // 主浪
-    const nl = Rg.chance(0.5) ? 1 : 2, nr = 3 - nl;   // 一侧 1 段、另一侧 2 段
-    let a = Rg.range(0.95, 1.25);
-    // 侧浪约主浪一半（总组长 11-04：原来只剩几块白三角像碎点）：带浪身、浪尖和碎沫，长度 / 时间仍错开
-    for (let q = 0; q < nl; q++) { const h = Rg.range(0.3, 0.42); mk(a + h, h, Rg.range(0.74, 0.92), Rg.range(0.95, 1.15), Rg.range(0.14, 0.26), Rg.range(0.03, 0.11)); a += 2 * h + Rg.range(0.25, 0.45); }
-    a = -Rg.range(0.8, 1.1);
-    for (let q = 0; q < nr; q++) { const h = Rg.range(0.26, 0.38); mk(a - h, h, Rg.range(0.7, 0.9), Rg.range(0.9, 1.1), Rg.range(0.12, 0.24), Rg.range(0.04, 0.12)); a -= 2 * h + Rg.range(0.28, 0.5); }
+    // 11-04 总组长实机审（斯卡蒂口径「绕身匀称圆环一律打回」）：判定是一整圈，画面只画朝向一侧——主浪 + 紧挨着的一段副浪（随机在左或右），
+    // 背后最多一小截余波；原来两侧共 3 段侧浪绕到身后，录像里读成匀称一圈
+    const side = Rg.chance(0.5) ? 1 : -1, h2 = Rg.range(0.3, 0.4);
+    mk(side * (0.66 + h2 + Rg.range(0.05, 0.15)), h2, Rg.range(0.8, 0.92), Rg.range(1.0, 1.2), Rg.range(0.16, 0.26), Rg.range(0.04, 0.1));   // 副浪：紧挨主浪
+    const hb = Rg.range(0.12, 0.18);
+    mk(Math.PI - side * Rg.range(0.2, 0.45), hb, Rg.range(0.62, 0.72), Rg.range(0.55, 0.7), Rg.range(0.06, 0.1), Rg.range(0.1, 0.16));   // 背后一小截余波
     if (mv === "s3" && el >= 2) for (const sg of segs) if (sg.hk > 1.5) pillars.push({ a: sg.c + Rg.range(-0.3, 0.3) * sg.h, H: Rg.range(36, 54), d: sg.d + Rg.range(0.02, 0.06) });
   }
   const inSeg = (a) => segs.some((sg) => Math.abs(Math.atan2(Math.sin(a - sg.c), Math.cos(a - sg.c))) < sg.h);
