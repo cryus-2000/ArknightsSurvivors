@@ -1,0 +1,20 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 92,
+      "half": 1.2
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "S3增强每一锤，不能误用reach_skill=108代替当前attack.r",
+  "sha256": "a67b16af60f369b5f95c8477aa99ea753116f02b1d65b944dabb4fb20968e465"
+}

@@ -1,0 +1,20 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 180,
+      "sy": 0.55
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "仅有beast_king节点时有伤害号令波；基础S1只强化下一锤和回复技力",
+  "sha256": "60b7669babf683745cf1b4f668fcd392e857807eae1d930b833631d2bc5f4fd9"
+}

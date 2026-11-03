@@ -1,0 +1,22 @@
+{
+  "origin": [
+    300,
+    88
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_sg_fork1@2x.png",
+    "sha256": "ce5fd0e9da3bae833f4602039b407effbe1f1467f4a02895cfc52d63ff11e3d9",
+    "frame": 0,
+    "frames": 1,
+    "threshold_alpha": 96,
+    "bottom_white_padding_px": 0,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "本作落锤终结技；不是三道同心圈，参考局部分叉",
+  "sha256": "47f346e42c1483270d91a18f395c27adcac1def6f40bfd8d02c9a42753bbaa2a"
+}

@@ -1,0 +1,22 @@
+{
+  "origin": [
+    40,
+    24
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_siege_pebbles@2x.png",
+    "sha256": "40eae9f232e83d3bdddcbe7613ee334b8099b53ef1ba82ddc9a34689e65173f5",
+    "frame": 2,
+    "frames": 6,
+    "threshold_alpha": 96,
+    "bottom_white_padding_px": 0,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "本锤击倒才触发；碎石是有伤害范围的命中主体，余尘归装饰",
+  "sha256": "7380d68d68c1cd3d62167c9f1874e821554130687c0e9b734ca02e4e05f8d73c"
+}

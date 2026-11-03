@@ -1,0 +1,22 @@
+{
+  "origin": [
+    32,
+    12
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_siege_fissure_tile@2x.png",
+    "sha256": "87bbbb7b852ab4023fa266df8df4c61ccc79a94d4bd37edfceb0204b01f1a0b2",
+    "frame": 2,
+    "frames": 4,
+    "threshold_alpha": 96,
+    "bottom_white_padding_px": 0,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "线长crack_len，宽crack_w；此图仅参考瓦片，不以瓦片长度代替判定",
+  "sha256": "f65059359e59bdc0a1f8fce91de34eabaa8af66015ba7cd36c247fc280529fb0"
+}

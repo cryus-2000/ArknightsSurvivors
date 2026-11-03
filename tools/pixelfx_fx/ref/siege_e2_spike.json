@@ -1,0 +1,22 @@
+{
+  "origin": [
+    16,
+    56
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_existing_fx_snapshot",
+    "file": "game/art/fx/fx_siege_rock_spike@2x.png",
+    "sha256": "86960dd9ba20b4968b1b541a374cb1cca47b7be9eb5875881dc00d8a0ba56bd5",
+    "frame": 3,
+    "frames": 7,
+    "threshold_alpha": 96,
+    "bottom_white_padding_px": 1,
+    "origin_status": "review_proposal; not an assertion of runtime anchor"
+  },
+  "meaning": "在地裂后出现，独立岩刺轮廓；原点提案为底部",
+  "sha256": "22f0112b3d7f6600f134587d81c5d5362c9d06554954f072271bd88a8af2f272"
+}

@@ -1,0 +1,20 @@
+{
+  "origin": [
+    256,
+    256
+  ],
+  "approved": false,
+  "approval": null,
+  "black_is_inside": true,
+  "role": "static_shape_review_only",
+  "source": {
+    "kind": "local_design_proposal",
+    "params": {
+      "radius": 110,
+      "sy": 0.55
+    },
+    "basis": "current gameplay geometry; no claim of PRTS silhouette approval"
+  },
+  "meaning": "跃起落锤；不恢复用户删掉的火圈",
+  "sha256": "7447088b1511cbbd626bc720f645363689ff0fefc4979c1e5b2e90c03d6d335d"
+}
