@@ -1,0 +1,318 @@
+{
+  "operator": "irene",
+  "runtime_integrated": false,
+  "approved": false,
+  "world_per_pixel": 4,
+  "range_bins": [
+    {
+      "base": "fx_irene_ul_s2",
+      "factor": 1,
+      "judge_world_radius": 198.9,
+      "raster_radius": 50,
+      "rendered_world_radius": 200,
+      "error_world_px": 1.0999999999999943
+    },
+    {
+      "base": "fx_irene_ul_s2_r25",
+      "factor": 1.25,
+      "judge_world_radius": 248.625,
+      "raster_radius": 62,
+      "rendered_world_radius": 248,
+      "error_world_px": -0.625
+    },
+    {
+      "base": "fx_irene_ul_s2_r50",
+      "factor": 1.5,
+      "judge_world_radius": 298.35,
+      "raster_radius": 75,
+      "rendered_world_radius": 300,
+      "error_world_px": 1.6499999999999773
+    }
+  ],
+  "deco_tails": {
+    "fx_irene_ul_s2_e2_deco": {
+      "last_visible_frame": 12,
+      "fps": 20.0,
+      "first_frame_peak_alpha": 255
+    },
+    "fx_irene_ul_s2_e2_tm_deco": {
+      "last_visible_frame": 6,
+      "fps": 20.0,
+      "first_frame_peak_alpha": 255
+    }
+  },
+  "totals": {
+    "full_bytes": 53564,
+    "low_bytes": 16350,
+    "full_vram_bytes": 1503568,
+    "low_vram_bytes": 415932
+  },
+  "entries": [
+    {
+      "name": "fx_irene_ul_s2_e2",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        180,
+        69
+      ],
+      "bytes": 1832,
+      "sha256": "a762339451f7d3ccbb1d04adbf295dd3aff2f2d13e747036ee52aabb269acfb7"
+    },
+    {
+      "name": "fx_irene_ul_s2_e2_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        134,
+        69
+      ],
+      "bytes": 1696,
+      "sha256": "69d0bfbad8715edaf3fc8a3bc6c6f2cbe738f249d4bc3b8a54b0d8c7f444bea9"
+    },
+    {
+      "name": "fx_irene_ul_s2_e2_deco",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        289,
+        61
+      ],
+      "bytes": 3260,
+      "sha256": "5f87d77c514abee1f8865367a7595fcac063b0bbabb88c6c8e8dfb68140198f0"
+    },
+    {
+      "name": "fx_irene_ul_s2_e2_deco_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        215,
+        61
+      ],
+      "bytes": 2862,
+      "sha256": "d0d4efaa6c6546fccead2ada01fb88267d4551f8dadf5ea37f92db1fee75f57c"
+    },
+    {
+      "name": "fx_irene_ul_s2_e22",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        196,
+        69
+      ],
+      "bytes": 1779,
+      "sha256": "e0907e00a40be99ea2a4d1ccf9c251a0a96ddf19c88d3227f8c4bb0a79a3fa96"
+    },
+    {
+      "name": "fx_irene_ul_s2_e22_deco",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        232,
+        68
+      ],
+      "bytes": 3084,
+      "sha256": "108e6342bf67bd7da56d546ab0913dcbae21c7ee5f57cec4919150abcf4f9f31"
+    },
+    {
+      "name": "fx_irene_ul_s2_e2_tm",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        180,
+        69
+      ],
+      "bytes": 1832,
+      "sha256": "a762339451f7d3ccbb1d04adbf295dd3aff2f2d13e747036ee52aabb269acfb7"
+    },
+    {
+      "name": "fx_irene_ul_s2_e2_tm_deco",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        151,
+        58
+      ],
+      "bytes": 2848,
+      "sha256": "1e11c48a3a961551ee5b7f8888c77c4de136c208ea265e645fe16e7f44cd8485"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        244,
+        85
+      ],
+      "bytes": 2093,
+      "sha256": "3e1b124a9a7eb2a8287534f6e99df820311b61418868c1bd224c4a9a4d3d76d8"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        180,
+        85
+      ],
+      "bytes": 1912,
+      "sha256": "2c45c4d8211ae132bc69f90533099ae42243429380f10ea03d6797602f449af6"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2_deco",
+      "frames": 13,
+      "fps": 20.0,
+      "atlas": [
+        335,
+        74
+      ],
+      "bytes": 4534,
+      "sha256": "3b1a376436996116e75d9dca2fd98e7c211267e1795d196e8ec3975592f36ed4"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2_deco_lo",
+      "frames": 10,
+      "fps": 15.0,
+      "atlas": [
+        258,
+        74
+      ],
+      "bytes": 3904,
+      "sha256": "d4d99bf9b8d7b59defd38394135094a13e8ef28ea2808b160889cbd0aae80911"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e22",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        223,
+        85
+      ],
+      "bytes": 1986,
+      "sha256": "7f2f0b8cfdbd99041d58390a5185cfd5911504bccae12d9af06532888e1931bc"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e22_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        290,
+        83
+      ],
+      "bytes": 4378,
+      "sha256": "29ad85f650fb7587e03afa41b1b33146ec778865c812fe2d9eaf7c15a6cd336a"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2_tm",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        244,
+        85
+      ],
+      "bytes": 2093,
+      "sha256": "3e1b124a9a7eb2a8287534f6e99df820311b61418868c1bd224c4a9a4d3d76d8"
+    },
+    {
+      "name": "fx_irene_ul_s2_r25_e2_tm_deco",
+      "frames": 11,
+      "fps": 20.0,
+      "atlas": [
+        185,
+        73
+      ],
+      "bytes": 4084,
+      "sha256": "42a8638e69874e4db3441b8ff0080e18b2c07d3b23c56072f64395994b35a585"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        281,
+        102
+      ],
+      "bytes": 2270,
+      "sha256": "f832544f77e96e310f8f6389255d046cf97dd5d9dc011f7a216d3abb9f40cc09"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2_lo",
+      "frames": 9,
+      "fps": 15.0,
+      "atlas": [
+        210,
+        102
+      ],
+      "bytes": 2023,
+      "sha256": "3b3b39614b25c632841841865273c9e79dd8bc1fd493e4aef6ad0ef99ecfb6b1"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        385,
+        89
+      ],
+      "bytes": 4691,
+      "sha256": "71bfb0741fa68d580ed7c835c3b3927688bedf48efd7aae05100c2384af63331"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2_deco_lo",
+      "frames": 9,
+      "fps": 15.0,
+      "atlas": [
+        290,
+        89
+      ],
+      "bytes": 3953,
+      "sha256": "c9156d2d0c6c275cf2c63503d0a98a56598318ed4c604c63eae7a5a2280fd749"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e22",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        299,
+        102
+      ],
+      "bytes": 2247,
+      "sha256": "2ebde90fd9b1caee1f5acdc604734f792b8c1f6a6e366f20b96ec18ec569abc4"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e22_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        327,
+        99
+      ],
+      "bytes": 4273,
+      "sha256": "372993109589ad4c09f21dc050c9047fc153f703b32e3ccb1c206206f9ea2a91"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2_tm",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        281,
+        102
+      ],
+      "bytes": 2270,
+      "sha256": "f832544f77e96e310f8f6389255d046cf97dd5d9dc011f7a216d3abb9f40cc09"
+    },
+    {
+      "name": "fx_irene_ul_s2_r50_e2_tm_deco",
+      "frames": 12,
+      "fps": 20.0,
+      "atlas": [
+        213,
+        85
+      ],
+      "bytes": 4010,
+      "sha256": "ae7f0f1b54020fa49546619a8ea28d61760243146379464f5a9a4117eafa512c"
+    }
+  ],
+  "check": "shared exporter check_frames; no check_skip",
+  "web_team_budget_mib": 4
+}

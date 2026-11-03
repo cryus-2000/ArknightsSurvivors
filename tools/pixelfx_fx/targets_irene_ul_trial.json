@@ -1,0 +1,212 @@
+{
+  "fx_irene_ul_s2_e2": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_e22": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_e2_tm": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r25_e2": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r25_e22": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r25_e2_tm": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1.25,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r50_e2": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": true,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r50_e22": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 19,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  },
+  "fx_irene_ul_s2_r50_e2_tm": {
+    "fx": "melee/ak-irene-ul-s2-trial",
+    "opts": {
+      "seed": 3,
+      "quick": 1,
+      "range_k": 1.5,
+      "world_per_pixel": 4
+    },
+    "judge": {
+      "op": "irene",
+      "opts": {
+        "radius_world": "len*s2_reach",
+        "span": "2*s2_half"
+      },
+      "src": "irene.json /blocks/skills/1/do/0; /base/len,s2_reach,s2_half; h3_cleave uses h3_thrust_len then r_mult"
+    },
+    "palette_src": "build/ark_ref/irene/irene_hit.png",
+    "ref": "tools/pixelfx_fx/ref/irene_s2_cleave.png",
+    "colors": 256,
+    "layers": true,
+    "lo": false,
+    "move": "skill",
+    "check_sy": 1.0
+  }
+}
