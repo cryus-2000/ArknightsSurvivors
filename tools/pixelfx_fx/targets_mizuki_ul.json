@@ -1,0 +1,202 @@
+{
+ "fx_mizuki_ul_sweep": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {},
+  "colors": 256,
+  "keep": true,
+  "lo": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_sweep2": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "seed": 21
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_sweep_tm": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "quick": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_awaken": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "lo": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_awaken2": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1,
+   "seed": 21
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_awaken_tm": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1,
+   "quick": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_mirage": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "full": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "lo": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_mirage2": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "full": 1,
+   "seed": 21
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_mirage_tm": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "full": 1,
+   "quick": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_tendril": {
+  "fx": "water/ak-mizuki-ul-tendril",
+  "opts": {},
+  "colors": 256,
+  "keep": true,
+  "lo": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_tendril2": {
+  "fx": "water/ak-mizuki-ul-tendril",
+  "opts": {
+   "seed": 21
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_tendril_tm": {
+  "fx": "water/ak-mizuki-ul-tendril",
+  "opts": {
+   "quick": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_bloom": {
+  "fx": "water/ak-mizuki-ul-bloom",
+  "opts": {},
+  "colors": 256,
+  "keep": true,
+  "lo": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_bloom2": {
+  "fx": "water/ak-mizuki-ul-bloom",
+  "opts": {
+   "seed": 21
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_bloom_tm": {
+  "fx": "water/ak-mizuki-ul-bloom",
+  "opts": {
+   "quick": 1
+  },
+  "colors": 256,
+  "keep": true,
+  "layers": true
+ },
+ "fx_mizuki_ul_bind": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1,
+   "seed": 7,
+   "palette": [
+    "#08182d",
+    "#16375d",
+    "#28619b",
+    "#4386c8",
+    "#66afe1",
+    "#9edbea",
+    "#d8f6ff",
+    "#ffffff"
+   ]
+  },
+  "colors": 256,
+  "lo": true,
+  "layers": true,
+  "keep": true
+ },
+ "fx_mizuki_ul_bind2": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1,
+   "seed": 23,
+   "palette": [
+    "#08182d",
+    "#16375d",
+    "#28619b",
+    "#4386c8",
+    "#66afe1",
+    "#9edbea",
+    "#d8f6ff",
+    "#ffffff"
+   ]
+  },
+  "colors": 256,
+  "layers": true,
+  "keep": true
+ },
+ "fx_mizuki_ul_bind_tm": {
+  "fx": "melee/ak-mizuki-ul-sweep",
+  "opts": {
+   "heavy": 1,
+   "seed": 7,
+   "palette": [
+    "#08182d",
+    "#16375d",
+    "#28619b",
+    "#4386c8",
+    "#66afe1",
+    "#9edbea",
+    "#d8f6ff",
+    "#ffffff"
+   ],
+   "quick": 1
+  },
+  "colors": 256,
+  "layers": true,
+  "keep": true
+ }
+}

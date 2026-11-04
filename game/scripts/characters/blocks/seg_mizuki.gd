@@ -195,10 +195,13 @@ static func _h3_umbrella(o, a: Dictionary, at: Vector2) -> void:
 		_h3_sfx(o, "atk", 3.0)
 	if hit.size() > 0:
 		_h3_sfx(o, "hit", 8.0 if empowered else 4.0, 0.85 if empowered else 1.0)
-		o.impact_pause(0.09 if empowered else 0.03)
+		if not mz_ul_on(o):
+			o.impact_pause(0.09 if empowered else 0.03)
+		elif o.is_leader:
+			o.impact_pause(0.075 if empowered or s3 or o.s_t[1] > 0.0 else 0.05)
 		for k in min(hit.size(), 6):
 			var he: Dictionary = hit[k]
-			o.sparks(he.pos, he.pos - o.pos, H3_GOLD if empowered else Color(0.85, 0.97, 1.0), 4 if empowered else 3, 260.0)
+			o.sparks(he.pos, he.pos - o.pos, H3_GOLD if empowered else Color(0.85, 0.97, 1.0), int((4 if empowered else 3) * (mz_deco_k() if mz_ul_on(o) else 1.0)), 260.0)
 	# 触手追击
 	var tb: Dictionary = a.get("tentacle", {})
 	var alive := hit.filter(func(e): return not e.dead)
@@ -246,8 +249,9 @@ static func _h3_umbrella(o, a: Dictionary, at: Vector2) -> void:
 	if empowered and hit.size() > 0 and bu is Dictionary:
 		var ip: Vector2 = hit[0].pos
 		# 10-24 用户「水月一技能造成的这些黄色的圆形可以去掉」：命中处的金色十字光团（impact）不画了；r70 金环本来就被 render/hit_rings 关着
-		g.fx.append({"kind": "ring", "pos": ip, "r": 70.0, "life": 0.3, "max": 0.3, "col": H3_GOLD, "op_hit": true})
-		g.flash = maxf(g.flash, 0.12)
+		if not mz_ul_on(o) or mz_deco_k() > 0.0:
+			g.fx.append({"kind": "ring", "pos": ip, "r": 70.0, "life": 0.3, "max": 0.3, "col": H3_GOLD, "op_hit": true})
+		g.flash = maxf(g.flash, 0.12 * (mz_deco_k() if mz_ul_on(o) else 1.0))
 		for k in mini(hit.size(), int(bu.get("n", 3))):
 			mz.delayed.append({"at": float(bu.get("gap", 0.06)) * k, "kind": "burst", "pos": hit[k].pos, "dmg": dmg * float(bu.get("mult", 0.6)), "r": float(bu.get("r", 80.0)), "b": bu})
 	# 斩击表现
@@ -263,9 +267,11 @@ static func _h3_umbrella(o, a: Dictionary, at: Vector2) -> void:
 		slash_col = Color(1.15, 1.15, 1.15)
 	for k in min(hit.size(), 3):
 		o.enemy_hit_fx(hit[k], hit[k].pos - o.pos)
-	if not s3:
+	if mz_ul_on(o):
+		mz_ul_sweep(o, radius, ang, empowered, s3)
+	elif not s3:
 		o.slash_fx(o.pos, ang, half, radius, slash_col, slash_tex, 0.26 if empowered else 0.22)
-	if empowered and not s3 and not slash_tex.begins_with("fx_umbrella_slash"):
+	if not mz_ul_on(o) and empowered and not s3 and not slash_tex.begins_with("fx_umbrella_slash"):
 		o.slash_fx(o.pos, ang, half * 0.9, radius * 1.25, Color(2.0, 1.5, 0.6, 0.8), "slash", 0.3)
 
 
@@ -292,16 +298,21 @@ static func _h3_tentacle(o, a: Dictionary, target: Dictionary, dmg: float, stun:
 		mz.stakes.append({"pos": p, "t": float(sk.get("life", 1.5)), "tick": float(sk.get("every", 0.5)), "dmg": dmg * float(sk.get("mult", 0.4)), "flip": g.vrng.randf() < 0.5, "b": sk})
 	if h3_full_circle(o, a):
 		return   # S3 的触手从整片范围同时出现，命中效果不重复逐敌生成。
-	g.fx.append({"kind": "rift", "pos": p, "r": 26.0, "life": 0.25, "max": 0.25})
-	if not o.spawn_fx_sprite("fx_mizuki_tentacle", p + Vector2(0, 10), g.PX * 0.8, 0.0, g.vrng.randf() < 0.5, true, Color(1,1,1,0.8)):
+	if not mz_ul_on(o) or mz_deco_k() > 0.0:
+		g.fx.append({"kind": "rift", "pos": p, "r": 26.0, "life": 0.25, "max": 0.25})
+	if mz_ul_on(o):
+		mz_ul_tendril(o, p, 0.8)
+	elif not o.spawn_fx_sprite("fx_mizuki_tentacle", p + Vector2(0, 10), g.PX * 0.8, 0.0, g.vrng.randf() < 0.5, true, Color(1,1,1,0.8)):
 		var tl: float = 0.4 if g.tex.get("fx_tentacle_strike") != null else 0.6
 		g.fx.append({"kind": "tentacle", "pos": p, "life": tl, "max": tl, "flip": g.vrng.randf() < 0.5})
-	g.fx.append({"kind": "tendril", "a": o.pos + Vector2(0, 6), "b": p + Vector2(0, 6), "life": 0.32, "max": 0.32, "seed": g.vrng.randf() * 10.0})
-	g.fx.append({"kind": "ring", "pos": p + Vector2(0, 4), "r": 34.0, "life": 0.3, "max": 0.3, "col": h3_deep_col(o, 1.6), "op_hit": true})
+	if not mz_ul_on(o) or mz_deco_k() > 0.0:
+		g.fx.append({"kind": "tendril", "a": o.pos + Vector2(0, 6), "b": p + Vector2(0, 6), "life": 0.32, "max": 0.32, "seed": g.vrng.randf() * 10.0})
+	if not mz_ul_on(o) or mz_deco_k() > 0.0:
+		g.fx.append({"kind": "ring", "pos": p + Vector2(0, 4), "r": 34.0, "life": 0.3, "max": 0.3, "col": h3_deep_col(o, 1.6), "op_hit": true})
 	var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null
 	if sfx != null:
 		sfx.play("tentacle", -4.0)
-	o.sparks(p + Vector2(0, 8), Vector2.UP, h3_deep_col(o, 1.5), 7, 200.0)
+	o.sparks(p + Vector2(0, 8), Vector2.UP, h3_deep_col(o, 1.5), int(7 * (mz_deco_k() if mz_ul_on(o) else 1.0)), 200.0)
 
 
 static func _h3_stakes_tick(o, mz: Dictionary, dt: float) -> void:
@@ -322,7 +333,10 @@ static func _h3_stakes_tick(o, mz: Dictionary, dt: float) -> void:
 				o.log_hit(str(o.B.get("attack", _ED).get("tentacle", {}).get("src", "")))
 				o.deal_damage(e, s.dmg)
 			if any:
-				o.spawn_fx_sprite("fx_mizuki_tentacle", s.pos + Vector2(0, 10), g.PX * 0.85 * 0.8, 0.0, s.flip, true, Color(1,1,1,0.8))
+				if mz_ul_on(o):
+					mz_ul_tendril(o, s.pos, 0.68)
+				else:
+					o.spawn_fx_sprite("fx_mizuki_tentacle", s.pos + Vector2(0, 10), g.PX * 0.85 * 0.8, 0.0, s.flip, true, Color(1,1,1,0.8))
 				s.flip = not s.flip
 	mz.stakes = mz.stakes.filter(func(s): return s.t > 0.0)
 
@@ -340,7 +354,7 @@ static func _h3_run_delayed(o, dl: Dictionary) -> void:
 					if not e.boss:
 						o.apply_kb(e, (e.pos - dl.pos).normalized() * float(bu.get("kb", 200.0)))
 			# 创伤扩散的金色实心圆 + 粗圆环（burst）不画了（10-24 用户），伤害 / 击退 / 火星照旧
-			o.sparks(dl.pos, Vector2.ZERO, Color(1.0, 0.8, 0.4), 10, 280.0)
+			o.sparks(dl.pos, Vector2.ZERO, Color(1.0, 0.8, 0.4), int(10 * (mz_deco_k() if mz_ul_on(o) else 1.0)), 280.0)
 			var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null
 			if sfx != null:
 				sfx.play("boom", -10.0, 1.4, 0.1)
@@ -350,14 +364,18 @@ static func _h3_run_delayed(o, dl: Dictionary) -> void:
 static func h3_cast_push(o, b: Dictionary) -> void:
 	var g = o.g
 	var big: bool = b.get("big", false)
-	o.screen_shake(0.8 if big else 0.5)
-	g.flash = maxf(g.flash, 0.25)
+	o.screen_shake((0.8 if big else 0.5) * (mz_deco_k() if mz_ul_on(o) else 1.0))
+	g.flash = maxf(g.flash, 0.25 * (mz_deco_k() if mz_ul_on(o) else 1.0))
 	var c: Color = _mf_col(b.get("col", []), Color(0.45, 0.8, 1.0))
-	if not big:
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": 160.0, "life": 0.5, "max": 0.5, "col": c, "op_hit": true})
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": 260.0, "life": 0.7, "max": 0.7, "col": c, "op_hit": true})
+	if mz_ul_on(o):
+		mz_ul_sprite(o, mz_ul_name(o, "bloom_tm", false), o.pos + Vector2(0, -12), g.PX)
+	elif not big:
+		if not mz_ul_on(o) or mz_deco_k() > 0.0:
+			g.fx.append({"kind": "ring", "pos": o.pos, "r": 160.0, "life": 0.5, "max": 0.5, "col": c, "op_hit": true})
+		if not mz_ul_on(o) or mz_deco_k() > 0.0:
+			g.fx.append({"kind": "ring", "pos": o.pos, "r": 260.0, "life": 0.7, "max": 0.7, "col": c, "op_hit": true})
 		g.fx.append({"kind": "rays", "pos": o.pos, "life": 0.6, "max": 0.6, "col": c, "op_spoke": true})
-		o.sparks(o.pos + Vector2(0, -20), Vector2.ZERO, c, 24, 360.0)
+		o.sparks(o.pos + Vector2(0, -20), Vector2.ZERO, c, int(24 * (mz_deco_k() if mz_ul_on(o) else 1.0)), 360.0)
 	var r: float = float(b.get("r", 140.0))
 	for j in o.query_ids(o.pos, r):
 		var e: Dictionary = g.enemies[j]
@@ -413,8 +431,9 @@ static func _h3mz_draw_floor(o) -> void:
 		if q % 2 == 0:
 			cv.draw_arc(Vector2.ZERO, lr, TAU * q / 32.0 + g.t * 0.1, TAU * (q + 1) / 32.0 + g.t * 0.1, 3, Color(1.6, 1.3, 0.8, 0.22), 1.5)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	MizukiS3Fx.draw(o, false)
-	if o.s_t[1] > 0.0:
+	if not mz_ul_on(o):
+		MizukiS3Fx.draw(o, false)
+	if o.s_t[1] > 0.0 and not mz_ul_on(o):
 		var fade2 := clampf(o.s_t[1] / 1.0, 0.0, 1.0)
 		cv.draw_set_transform(bp, 0.0, Vector2(1.0, 0.45))
 		cv.draw_arc(Vector2.ZERO, 58.0, 0.0, TAU, 40, Color(0.6, 1.1, 1.8, 0.6 * fade2), 2.0)
@@ -476,7 +495,7 @@ static func _h3mz_draw_over(o) -> void:
 	var g = o.g
 	var cv = o.cv
 	_h3mz_draw_jellies(o)
-	if o.s_t[1] > 0.0:
+	if o.s_t[1] > 0.0 and not mz_ul_on(o):
 		var fade2 := clampf(o.s_t[1] / 1.0, 0.0, 1.0)
 		for q in 10:
 			var an = g.t * 2.6 + q * TAU / 10.0
@@ -490,13 +509,14 @@ static func _h3mz_draw_over(o) -> void:
 			for q in 3:
 				var an2: float = g.t * 4.0 + q * TAU / 3.0 + e.id
 				o.draw_diamond(e.pos + Vector2(cos(an2) * (e.r + 6.0), sin(an2) * (e.r + 6.0) * 0.4 - 4.0), 3.0, Color(0.02, 0.05, 0.08, 0.9), Color(0.6, 1.2, 2.0, 0.9))
-	MizukiS3Fx.draw(o, true)
+	if not mz_ul_on(o):
+		MizukiS3Fx.draw(o, true)
 
 
 static func _h3mz_draw_auras(o) -> void:
 	var g = o.g
 	var cv = o.cv
-	if o.s_t[1] > 0.0:
+	if o.s_t[1] > 0.0 and not mz_ul_on(o):
 		cv.draw_arc(o.pos + Vector2(0, -10), 30.0 + sin(g.t * 6.0) * 2.0, 0.0, TAU, 20, Color(0.5, 0.8, 1.0, 0.6), 2.0)
 
 
@@ -634,11 +654,15 @@ static func _g202_smash_take(o, e: Dictionary, sm: Dictionary) -> float:
 			mz.cling.remove_at(i)
 			var g = o.g
 			var p: Vector2 = e.pos
-			g.fx.append({"kind": "rift", "pos": p, "r": 30.0, "life": 0.3, "max": 0.3})
-			if not o.spawn_fx_sprite("fx_mizuki_tentacle", p + Vector2(0, 10), g.PX * 0.9, 0.0, g.vrng.randf() < 0.5, true, Color(1, 1, 1, 0.9)):
+			if not mz_ul_on(o) or mz_deco_k() > 0.0:
+				g.fx.append({"kind": "rift", "pos": p, "r": 30.0, "life": 0.3, "max": 0.3})
+			if mz_ul_on(o):
+				mz_ul_tendril(o, p, 0.9)
+			elif not o.spawn_fx_sprite("fx_mizuki_tentacle", p + Vector2(0, 10), g.PX * 0.9, 0.0, g.vrng.randf() < 0.5, true, Color(1, 1, 1, 0.9)):
 				g.fx.append({"kind": "tentacle", "pos": p, "life": 0.4, "max": 0.4, "flip": g.vrng.randf() < 0.5})
-			g.fx.append({"kind": "ring", "pos": p + Vector2(0, 4), "r": 52.0, "life": 0.35, "max": 0.35, "col": Color(0.9, 0.6, 1.6), "op_hit": true})
-			o.sparks(p + Vector2(0, 8), Vector2.UP, Color(0.9, 0.6, 1.6), 9, 240.0)
+			if not mz_ul_on(o) or mz_deco_k() > 0.0:
+				g.fx.append({"kind": "ring", "pos": p + Vector2(0, 4), "r": 52.0, "life": 0.35, "max": 0.35, "col": Color(0.9, 0.6, 1.6), "op_hit": true})
+			o.sparks(p + Vector2(0, 8), Vector2.UP, Color(0.9, 0.6, 1.6), int(9 * (mz_deco_k() if mz_ul_on(o) else 1.0)), 240.0)
 			return float(sm.get("mult", 1.5))
 	return 1.0
 
@@ -852,3 +876,59 @@ static func _e3_draw_binds(o) -> void:
 			cv.draw_set_transform(bp, 0.0, Vector2(1.0, 0.45))
 			cv.draw_arc(Vector2.ZERO, float(e.r) + 4.0, 0.0, TAU, 20, Color(0.9, 0.65, 1.5, 0.8), 2.0)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## pixelfx 放开版：水月的伞击直接结算，不经过 ob_core 近战形状分发。
+static func mz_ul_on(o) -> bool:
+	return str(o.id) == "mizuki" and float(BalS.v("fx/px_unleashed", 0.0)) > 0.0 and o.g.tex.get(mz_px_ul_tex("fx_mizuki_ul_sweep", 0, false)) != null
+
+
+static func mz_px_ul_tex(base: String, variant: int, teammate: bool, layer := "core") -> String:
+	var suffix: String = "_deco" if layer == "deco" else ""
+	if OS.has_feature("web") or float(BalS.v("fx/px_ul_lo", 0.0)) > 0.0:
+		return base + suffix + "_lo"
+	var nm: String = base + ("_tm" if teammate else ("2" if variant > 0 else "")) + suffix
+	return nm if ResourceLoader.exists("res://art/fx/" + nm + ".png") else base + suffix
+
+
+static func mz_ul_name(o, stem: String, variant := true) -> String:
+	var first: String = stem.trim_suffix("_tm")
+	var choice: int = 1 if variant and o.is_leader and o.g.vrng.randf() < 0.5 else 0
+	return mz_px_ul_tex("fx_mizuki_ul_" + first, choice, not o.is_leader or stem.ends_with("_tm"))
+
+
+static func mz_ul_tendril(o, p: Vector2, scale_k: float) -> void:
+	var sc: float = o.g.PX * scale_k
+	mz_ul_sprite(o, mz_ul_name(o, "tendril"), p + Vector2(0, 10 + 31 * sc), sc, 0.0, o.g.vrng.randf() < 0.5, true)
+
+
+static func mz_ul_sweep(o, radius: float, ang: float, empowered: bool, full: bool) -> void:
+	var skill: bool = empowered or full or o.s_t[1] > 0.0
+	var nm := mz_ul_name(o, "mirage" if full else ("awaken" if empowered else ("bind" if o.s_t[1] > 0.0 else "sweep")))
+	var a: float = ang + (o.g.vrng.randf() * TAU if full else 0.0)
+	var dk: float = mz_deco_k()
+	if dk > 0.0:
+		_hw_blade(o, {"strip": mz_deco_name(nm), "fit": 80.0, "k": 1.0, "along": 0.0, "y": -10.0, "tint": [1.0, 1.0, 1.0, dk],
+			"motes": {"n": int((14 if skill else 8) * dk), "col": [0.55, 0.7, 1.0], "along": 0.85, "y": -10.0, "sz": 2.0, "life": 0.5}}, radius, a)
+	_hw_blade(o, {"strip": nm, "fit": 80.0, "k": 1.0, "along": 0.0, "y": -10.0, "tint": [1.0, 1.0, 1.0, 1.0]}, radius, a)
+	if full:
+		for k in 3:
+			var at: Vector2 = o.pos + Vector2.from_angle(o.g.vrng.randf() * TAU) * o.g.vrng.randf_range(radius * 0.35, radius * 0.8)
+			mz_ul_tendril(o, at, 0.6)
+
+
+static func mz_deco_k() -> float:
+	return clampf(float(BalS.v("fx/px_deco_k", 1.0)), 0.0, 1.0)
+
+
+static func mz_deco_name(nm: String) -> String:
+	return nm.trim_suffix("_lo") + "_deco_lo" if nm.ends_with("_lo") else nm + "_deco"
+
+
+static func mz_ul_sprite(o, nm: String, p: Vector2, sc: float, ang := 0.0, flip := false, bottom := false) -> void:
+	var dk: float = mz_deco_k()
+	if nm.begins_with("fx_mizuki_ul_bloom"):
+		p += Vector2(0, -15 * sc)
+	if dk > 0.0:
+		o.spawn_fx_sprite(mz_deco_name(nm), p, sc, ang, flip, bottom, Color(1, 1, 1, dk))
+	o.spawn_fx_sprite(nm, p, sc, ang, flip, bottom, Color.WHITE)

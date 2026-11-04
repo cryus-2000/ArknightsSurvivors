@@ -1694,7 +1694,9 @@ static func _mz_start(u, o, d: Vector2) -> Dictionary:
 	o.play_vis_anim("attack")
 	var jelly: bool = FC.mz_jelly(u)   # 水母群（ult/mz_jelly，用户 10-30 粗稿）：大触手 / 钻洞 / 小触手都不画
 	var v2: bool = FC.mz_v2(u) and not jelly   # 钻洞 / 小触手 v2：pixgen 小触手 + 地块隆起（ult/mz_grab_v2；大触手是上面的 ult/mz_fx_v2）
-	if not v2 and not jelly:
+	if _mz_ul(u):
+		_mz_ul_strip(u, o, "bloom", base, {"sc": 1.2})
+	elif not v2 and not jelly:
 		# 破土：身后地面炸开
 		u.strip("fx_rock_burst", base, {"sc": 2.6})
 		_ring(u, base, 110.0, 20.0, col.lerp(Color.WHITE, 0.3), 0.35, 8.0)
@@ -1705,7 +1707,10 @@ static func _mz_start(u, o, d: Vector2) -> Dictionary:
 	if v2:
 		FC.mz_start(u, a, base)
 	if jelly:
-		FC.mz_jelly_start(u, a, o.pos, float(a.a0), float(a.span), R)
+		if _mz_ul(u):
+			_mz_ul_jelly_start(u, o, a, o.pos, float(a.a0), float(a.span), R)
+		else:
+			FC.mz_jelly_start(u, a, o.pos, float(a.a0), float(a.span), R)
 	for i in 28:   # 触手：28 节圆，由粗到细
 		var w: float = lerpf(60.0, 10.0, float(i) / 27.0)
 		a.chain.append(_keep(u, a, {"kind": "circle", "c": base, "r": w * 0.5, "col": col.darkened(0.35).lerp(Color(0.25, 0.1, 0.4), 0.3), "fill": 0.95, "life": 2.0}))
@@ -1788,7 +1793,10 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 	var a0: float = a.a0
 	var span: float = a.span
 	if a.has("jl"):
-		FC.mz_jelly_step(u, a, t)
+		if _mz_ul(u):
+			_mz_ul_jelly_step(u, o, a, t)
+		else:
+			FC.mz_jelly_step(u, a, t)
 	if t < T0 + T + 0.12:
 		var reach: float
 		var ang: float
@@ -1819,7 +1827,11 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 					g.combat.heal(g.max_hp * 0.002, "终结技", "mizuki")
 			if t >= float(a.trail_t) and not a.has("jl"):   # 扫过的残影（水母群不画）
 				a.trail_t = t + 0.03
-				if a.has("mz_vs"):
+				if _mz_ul(u):
+					if int(a.get("ul_trails", 0)) < 3:
+						_mz_ul_strip(u, o, "sweep", c, {"sc": R / 160.0, "ang": ang, "life": 0.4})
+						a["ul_trails"] = int(a.get("ul_trails", 0)) + 1
+				elif a.has("mz_vs"):
 					u.shape({"kind": "sector", "c": c, "r": R, "a": ang - 0.12, "half": 0.12, "col": Color(0.03, 0.04, 0.1), "fill": 0.22, "life": 0.35, "layer": "back"})
 					a["mz_n"] = int(a.get("mz_n", 0)) + 1
 					FC.mz_trail(u, a, c + Vector2.from_angle(ang) * R, ang, int(a.mz_n))
@@ -1842,7 +1854,23 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 		if jelly:
 			a["hf"] = true   # 冲击帧：水母一起炸开（用户 10-31）
 			u.act["hf"] = true
-			FC.mz_jelly_burst(u, a, c, t)
+			if _mz_ul(u):
+				a["jl_burst"] = t
+				for j in a.jl:
+					j.s.max = float(j.s.age) + 0.1
+					j.s["fade"] = 0.05
+					if j.has("core"):
+						j.core.max = 0.0
+						j.ring.max = 0.0
+					_mz_ul_strip(u, o, "bloom", j.s.c, {"sc": 0.7 + g.vrng.randf() * 0.2, "ang": g.vrng.randf_range(-0.2, 0.2)})
+				if a.has("jl_dim"):
+					a.jl_dim.max = 0.0
+				if o.is_leader:
+					u.g.vfx.stop(Bal.v("ult/mz_burst_stop", 0.16), "ult", true)
+			else:
+				FC.mz_jelly_burst(u, a, c, t)
+		elif _mz_ul(u):
+			_mz_ul_strip(u, o, "bloom", a.base, {"sc": 1.2})
 		elif not v2:
 			u.strip("fx_mizuki_tentacle_mass", a.base, {"sc": 1.6, "o": Vector2(96, 90)})
 		# 小触手：从扫过区域与他身边 300 内，抓生命最低的漏网（每根 20%，束缚 1.5 秒）
@@ -1860,6 +1888,8 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 			var e: Dictionary = cand[i]
 			if jelly:
 				FC.mz_jelly_hit(u, a, e.pos, t)
+			elif _mz_ul(u):
+				_mz_ul_strip(u, o, "tendril", e.pos + Vector2(0, 8), {"sc": 1.2, "o": Vector2(56, 145), "delay": 0.03 * float(i)})
 			elif v2:
 				FC.mz_small(u, a, e.pos + Vector2(0, 8), i, 1.0, 0.03 * float(i))
 			else:
@@ -1870,13 +1900,16 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 				a.bound.append(e)
 		for i in (0 if jelly else 8):   # 他身边钻出的小触手（画面；水母群不画）
 			var p: Vector2 = c + Vector2.from_angle(TAU * float(i) / 8.0 + 0.2) * 300.0 * (0.55 + 0.45 * float(i % 2))
-			if v2:   # 位置按哈希错开角度 / 距离（预审：均分一圈像一串贴纸）
+			if _mz_ul(u):
+				p = c + Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(80.0, 260.0)
+				_mz_ul_strip(u, o, "tendril", p + Vector2(0, 8), {"sc": 0.8, "o": Vector2(56, 145), "delay": g.vrng.randf_range(0.0, 0.2)})
+			elif v2:   # 位置按哈希错开角度 / 距离（预审：均分一圈像一串贴纸）
 				var hq: float = PF.h(float(a.mz_vs) + i * 3.3)
 				p = c + Vector2.from_angle(TAU * float(i) / 8.0 + 0.2 + (hq - 0.5) * 0.6) * 300.0 * (0.45 + 0.55 * PF.h(float(a.mz_vs) + i * 5.9))
 				FC.mz_small(u, a, p + Vector2(0, 8), 20 + i, 0.6 + 0.35 * hq, 0.02 * float(i) + 0.05 * hq)
 			else:
 				u.strip("fx_mizuki_tentacle", p + Vector2(0, 8), {"sc": 1.2, "o": Vector2(24, 108), "delay": 0.02 * float(i)})
-		if not v2 and not jelly:
+		if not _mz_ul(u) and not v2 and not jelly:
 			_ring(u, c, 300.0, 40.0, col.lerp(Color.WHITE, 0.4), 0.35, 5.0)
 		a["grab_t"] = t
 	if a.attach and t < float(a.grab_t) + 0.5:   # 病理性依恋：被束缚的敌人拖到水月身边
@@ -1885,3 +1918,106 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 				var tp: Vector2 = o.pos + (e.pos - o.pos).normalized() * 70.0
 				g.enemies_sys.nudge(e, (tp - e.pos) * 0.2)
 	return t >= float(a.grab_t) + (0.5 if a.attach else 0.1)
+
+
+static func _mz_ul(u) -> bool:
+	return float(Bal.v("fx/px_unleashed", 0.0)) > 0.0 and u.fx_ready("fx_mizuki_ul_bloom_lo" if OS.has_feature("web") or float(Bal.v("fx/px_ul_lo", 0.0)) > 0.0 else "fx_mizuki_ul_bloom")
+
+
+static func _mz_ul_name(o, stem: String) -> String:
+	var choice: int = 1 if o.is_leader and o.g.vrng.randf() < 0.5 else 0
+	return o.SegMizuki.mz_px_ul_tex("fx_mizuki_ul_" + stem, choice, not o.is_leader)
+
+
+static func _mz_ul_strip(u, o, stem: String, p: Vector2, opt: Dictionary = {}) -> void:
+	var nm: String = _mz_ul_name(o, stem)
+	var dk: float = o.SegMizuki.mz_deco_k()
+	if stem == "bloom" and not opt.has("o"):
+		opt = opt.duplicate()
+		opt["o"] = Vector2(210, 165)
+	if dk > 0.0:
+		var decor: Dictionary = opt.duplicate()
+		decor["col"] = Color(1, 1, 1, dk)
+		u.strip(o.SegMizuki.mz_deco_name(nm), p, decor)
+	u.strip(nm, p, opt)
+
+
+# Local layered-visual equivalents; OFF retains FC implementation.
+static func _mz_ul_jelly_start(u, o, a: Dictionary, c: Vector2, a0: float, span: float, R: float) -> void:
+	var dk: float = o.SegMizuki.mz_deco_k()
+	var vs: float = PF.vseed(u, c)
+	a["jl"] = []
+	a["jl_vs"] = vs
+	a["jl_rib"] = []
+	for i in FC.MZ_JN:
+		var hh: float = PF.h(vs + i * 4.7)
+		var ang: float = a0 + span * (float(i) + 0.2 + 0.6 * hh) / FC.MZ_JN
+		var p: Vector2 = c + Vector2.from_angle(ang) * R * (0.3 + 0.55 * PF.h(vs + i * 9.1))
+		var name := PF.pick(u, FC.MZ_JELLY, vs + i * 1.3)
+		var t: Texture2D = u._strip_tex(name)
+		var sc: float = (105.0 + 45.0 * PF.h(vs + i * 2.2)) / (PF.tex_w(u, name) * t.get_height() / t.get_width())   # 按高度定大小（三种水母宽窄不一）
+		var fs: float = -1.0 if PF.h(vs + i * 6.6) < 0.5 else 1.0
+		var s: Dictionary = u.strip(name, p + Vector2(0, 40), {"o": Vector2(t.get_width() * 0.5, t.get_height() * 0.22), "sc": sc, "sx": fs, "life": 4.0, "col": Color(1, 1, 1, 0.0)})
+		a.jl.append({"s": s, "p": p, "ph": hh * TAU, "d0": 0.04 * i + 0.1 * hh, "fs": fs, "sc": sc})
+		u.shape({"kind": "circle", "c": p + Vector2(0, 30), "r": 26.0, "col": Color(0.02, 0.04, 0.08), "fill": 0.45 * dk, "life": 0.8, "delay": 0.04 * i, "layer": "back"})   # 冒出的地面暗斑
+		_mz_ul_jelly_particles(u, p + Vector2(0, 30), 0.04 * i, vs + i, dk)
+	# 用户 10-31：不贴触手、不收拢；到原「抓漏网」时刻全部水母在各自位置一起炸开（顿帧 + 冲击帧）
+	a["jl_c1"] = float(a.T0) + float(a.T) + 0.12
+	a["jl_dim"] = {"kind": "circle", "c": c, "r": 2600.0, "col": Color(0.0, 0.01, 0.03), "fill": 0.0, "hold": true, "life": 9.0}   # 压缩时全屏渐暗（蓄力反差）
+	u.shape(a.jl_dim)
+	for j in a.jl:   # 水母画在压暗层上面
+		u.shapes.erase(j.s)
+		u.shapes.append(j.s)
+
+
+## 每帧：水母缓升 + 上下漂 + 伞盖一张一缩；炸开前 0.45 秒各自压缩、全屏渐暗
+static func _mz_ul_jelly_step(u, o, a: Dictionary, t: float) -> void:
+	var dk: float = o.SegMizuki.mz_deco_k()
+	var bt: float = float(a.get("jl_burst", -1.0))
+	if a.has("jl_dim") and bt < 0.0:
+		var kd: float = clampf((t - (float(a.jl_c1) - 0.45)) / 0.45, 0.0, 1.0)
+		a.jl_dim.fill = 0.5 * kd * kd * dk
+		a.jl_dim.age = 0.0
+	for j in a.jl:
+		var s: Dictionary = j.s
+		if s.age >= s.max or bt >= 0.0:
+			continue
+		var k: float = clampf((t - float(j.d0)) / 0.55, 0.0, 1.0)
+		var ke: float = 1.0 - (1.0 - k) * (1.0 - k)
+		var ph: float = float(j.ph)
+		var kp: float = clampf((t - (float(a.jl_c1) - 0.45)) / 0.45, 0.0, 1.0)   # 炸开前 0.32 秒各自往里压缩（用户 10-31「参考上一稿的压缩爆炸」）
+		var kq: float = kp * kp
+		s.c = Vector2(j.p) + Vector2(0, 40.0 * (1.0 - ke) + 5.0 * sin(t * 2.2 + ph))
+		var pulse: float = sin(t * (5.0 + 20.0 * kp) + ph)
+		s.sc = float(j.sc) * lerpf(1.0, 0.4, kq)
+		s.sy = 1.0 + 0.08 * pulse
+		s.sx = float(j.fs) * (1.0 - 0.05 * pulse)
+		var b: float = 1.0 + 0.5 * kq
+		s.col = Color(b, b, b, 0.78 * ke)
+		if kp > 0.0:
+			if not j.has("core"):
+				j["core"] = {"kind": "circle", "c": s.c, "r": 4.0, "col": Color(0.6, 0.86, 0.9), "fill": 0.0, "hold": true, "life": 2.0}
+				j["ring"] = {"kind": "ring", "c": s.c, "r": 90.0, "w": 4.0, "col": Color(0.2, 0.42, 0.52, 0.0), "hold": true, "life": 2.0}
+				u.shape(j.core)
+				u.shape(j.ring)
+			j.core.c = s.c
+			j.core.r = lerpf(4.0, 18.0, kq)
+			j.core.fill = 0.85 * kp * dk
+			j.ring.c = s.c
+			j.ring.r = lerpf(95.0, 18.0, kp)
+			j.ring.col = Color(0.22, 0.45, 0.55, 0.7 * kp * dk)
+			if dk > 0.0 and int(t * 60.0) % 4 == int(ph) % 4:
+				var hq: float = PF.h(ph + t * 9.0)
+				u.grain("mote_in", s.c + Vector2.from_angle(hq * TAU) * 70.0, Vector2.from_angle(hq * TAU + PI), Color(FC.MZ_GLOW, dk), 1)
+		if dk > 0.0 and int(t * 60.0) % 9 == int(ph * 3.0) % 9:
+			u.grain("mote_up", s.c, Vector2.UP, Color(FC.MZ_GLOW, dk), 1)
+
+
+static func _mz_ul_jelly_particles(u, p: Vector2, delay: float, seed0: float, dk: float) -> void:
+	# PF.particles treats even n=0 as one baked strip, so scale its tint here.
+	if dk <= 0.0 or not u.fx_ready(PF.BURST_S):
+		return
+	var cc: Color = FC.MZ_INK
+	u.strip(PF.BURST_S, p, {"sc": 50.0 / (48.0 * 0.8), "ang": PF.h(seed0) * TAU, "sx": -1.0 if PF.h(seed0) < 0.5 else 1.0,
+		"fps": 8.0 / 0.9, "life": 0.95, "fade": 0.25, "delay": delay,
+		"col": Color(minf(1.6, cc.r * 1.35), minf(1.6, cc.g * 1.35), minf(1.6, cc.b * 1.35), dk)})
