@@ -44,6 +44,22 @@ def install(lib):
 
 
 def export(lib, name, spec, tmp, dry):
+    if not spec.get("layers", False):
+        return export_one(lib, name, spec, tmp, dry)
+    # The two layers share the authored canvas and timeline, including empty
+    # tail frames. Independent cropping/trimming would break their alignment.
+    layouts = []
+    for layer in ("core", "deco"):
+        layered = dict(spec, keep=True)
+        layered["opts"] = dict(spec.get("opts", {}), layer=layer)
+        layer_name = name if layer == "core" else name + "_deco"
+        layouts.append(export_one(lib, layer_name, layered, tmp, dry, retain_frames=True))
+    if layouts[0] != layouts[1]:
+        raise ValueError("Core/deco canvas, timeline or origin differs: " + name)
+    return layouts[0]
+
+
+def export_one(lib, name, spec, tmp, dry, retain_frames=False):
     fx_id, opts, hires, keep = spec["fx"], spec.get("opts", {}), spec.get("hires", False), spec.get("keep", False)
     out = os.path.join(tmp, name)
     r = subprocess.run(["node", "tools/render.mjs", fx_id, "--sheet", "--opts", json.dumps(opts), "--out", out],
@@ -56,7 +72,7 @@ def export(lib, name, spec, tmp, dry):
     px = meta["meta"]["pixelfx"]
     frames = [sheet.crop((f["frame"]["x"], f["frame"]["y"], f["frame"]["x"] + f["frame"]["w"], f["frame"]["y"] + f["frame"]["h"])) for f in meta["frames"]]
     alpha = lambda im: im.getchannel("A").point(lambda a: 255 if a > 10 else 0)
-    while frames and alpha(frames[-1]).getbbox() is None:
+    while not retain_frames and frames and alpha(frames[-1]).getbbox() is None:
         frames.pop()
     fw, fh = px["frameSize"]
     if keep:
@@ -80,6 +96,7 @@ def export(lib, name, spec, tmp, dry):
         q.save(path, optimize=True)
     size = os.path.getsize(path) if not dry else 0
     print('"%s": [%d, %.1f],   # %dx%d × %d 帧，%.1f KB，显存 %.0f KB' % (name, len(frames), px["fps"], w, h, len(frames), size / 1024, w * len(frames) * h * 4 / 1024))
+    return (w, h, len(frames), px["fps"], tuple(px["pivot"]))
 
 
 def main():

@@ -1226,7 +1226,7 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 	if rt == "meteor":   # 熔岩天降：喷发前先落一轮 6 发熔岩弹预热（各 3%）
 		for i in 6:
 			pre.append([_spiral(c, R * 0.8, i, 6, 1.1), 0.05 + 0.05 * float(i)])
-	var v2: bool = _ey_v2(u)
+	var v2: bool = _ey_ul(u) or _ey_v2(u)
 	if v2:   # 海底火山 ①：地面压暗，暗红裂纹从落点渗开、越来越亮（压力往上顶），裂缝里一串串气泡往上冒
 		var vs: float = PF.vseed(u, c)
 		u.shape({"kind": "circle", "c": c, "r": R * 0.6, "col": Color(0.02, 0.0, 0.0), "fill": 0.35, "life": t_col + 0.1, "layer": "back"})
@@ -1254,11 +1254,12 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 			var hb: float = PF.h(p.x * 0.017 + p.y * 0.031)
 			var dl2: float = 0.06 * PF.h(hb * 37.0)
 			var p0: Vector2 = p + Vector2(-140.0 - 120.0 * hb, -420.0 - 160.0 * PF.h(hb * 5.0))
-			u.strip(EY_BOMB, p0, {"o": _ey_bomb_o(u), "sc": 0.45 + 0.3 * hb, "ang": (p - p0).angle() - PI / 4.0, "life": fl, "delay": tl - fl + dl2, "v": (p - p0) / fl})
-			u.strip(EY_PUMICE, p, {"layer": "back", "f": int(hb * 97.0) % 4, "sc": 0.55 + 0.55 * PF.h(hb * 13.0), "sx": -1.0 if hb < 0.5 else 1.0,
-				"life": 2.6, "fade": 0.6, "delay": tl + dl2, "col": Color(1.25, 1.1, 1.0), "col1": Color(0.2, 0.17, 0.17), "cold": 1.4})
-			if bi % 3 == 0:
-				PF.particles(u, p, 60, "ult_burst_s", [Color(1.0, 0.45, 0.1)], tl + dl2, hb * 40.0, 80.0)
+			_ey_ul_strip(u, _ey_ul_tex(u, "fx_eyjafjalla_ul_bolt", 1 if u.g.vrng.randf() < 0.5 else 0, not o.is_leader) if _ey_ul(u) else EY_BOMB, p0, {"o": Vector2(54, 24) if _ey_ul(u) else _ey_bomb_o(u), "sc": (1.8 if _ey_ul(u) else 0.45) + 0.3 * hb, "ang": (p - p0).angle() - (0.0 if _ey_ul(u) else PI / 4.0), "life": fl, "delay": tl - fl + dl2, "v": (p - p0) / fl})
+			if not _ey_ul(u) or _ey_deco_k() > 0.0:
+				_ey_ul_strip(u, EY_PUMICE, p, {"layer": "back", "f": int(hb * 97.0) % 4, "sc": 0.55 + 0.55 * PF.h(hb * 13.0), "sx": -1.0 if hb < 0.5 else 1.0,
+					"life": 2.6, "fade": 0.6, "delay": tl + dl2, "col": Color(1.25, 1.1, 1.0), "col1": Color(0.2, 0.17, 0.17), "cold": 1.4})
+			if bi % 3 == 0 and (not _ey_ul(u) or _ey_deco_k() > 0.0):
+				PF.particles(u, p, int(60 * (_ey_deco_k() if _ey_ul(u) else 1.0)), "ult_burst_s", [Color(1.0, 0.45, 0.1)], tl + dl2, hb * 40.0, 80.0)
 		else:
 			u.shape({"kind": "circle", "c": top.lerp(p, 0.55), "r": 12.0, "col": Color(1.0, 0.55, 0.15), "fill": 0.95, "life": fl, "delay": tl - fl,
 				"v": (p - top.lerp(p, 0.55)) / fl})
@@ -1269,10 +1270,13 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 		var tp: float = pre[pi][1]
 		u.shape({"kind": "circle", "c": pp + Vector2(-40, -360), "r": 14.0, "col": Color(1.0, 0.5, 0.1), "fill": 0.95, "life": 0.18, "delay": tp - 0.18 + 0.05,
 			"v": Vector2(40, 360) / 0.18})
-		u.strip("fx_fire_explode", pp, {"sc": 1.4, "delay": tp + 0.05})
+		if _ey_ul(u):
+			_ey_ul_strip(u, _ey_ul_tex(u, "fx_eyjafjalla_ul_impact", 0, not o.is_leader), pp, {"sc": 1.4, "delay": tp + 0.05, "o": Vector2(80, 100)})
+		else:
+			u.strip("fx_fire_explode", pp, {"sc": 1.4, "delay": tp + 0.05})
 	o.play_vis_anim("attack")
 	# 段表 lava_t / lava_n（docs/216 §7 v2）：熔岩地面跳数 / 持续缩短，合计份额不变（每跳 ey_lava_frac / 跳数）
-	return {"c": c, "R": R, "t_col": t_col, "col_done": false, "blobs": blobs, "bi": 0, "fseg": {}, "fall_end": t_fall + span + (0.2 if rt == "ignite" else 0.0),
+	return {"ul_fount": _ey_ul_tex(u, "fx_eyjafjalla_ul_fountain", 1 if u.g.vrng.randf() < 0.5 else 0, not o.is_leader) if _ey_ul(u) else "", "c": c, "R": R, "t_col": t_col, "col_done": false, "blobs": blobs, "bi": 0, "fseg": {}, "fall_end": t_fall + span + (0.2 if rt == "ignite" else 0.0),
 		"filled": false, "pre": pre, "pi": 0, "pseg": {}, "lava_r": Bal.v("ult/ey_lava_r", 300.0), "lava_t": u.seg("eyjafjalla", "lava_t", Bal.v("ult/ey_lava_t", 2.2)),
 		"lava_n": maxi(1, int(u.seg("eyjafjalla", "lava_n", Bal.v("ult/ey_lava_n", 5.0)))), "tick": 0, "t_lava": t_fall + span + 0.05, "fall_frac": 0.5 if rt == "ignite" else Bal.v("ult/ey_fall_frac", 0.6),
 		"pool": false, "fx": [], "v2": v2}
@@ -1293,10 +1297,11 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 		a.col_done = true   # 火柱：25%，只打中心半径 140
 		var top: Vector2 = c + Vector2(0.0, -640.0)
 		if a.get("v2", false):   # 喷发 v2：顿帧 + _ey_erupt（火山锥鼓起 + 火山口喷发 + 黑蒸汽）；不画程序带子 / 旧爆炸帧条
-			u.g.vfx.stop(Bal.v("ult/ey_hitstop", 0.1), "ult", true)
+			if not _ey_ul(u) or o.is_leader:
+				u.g.vfx.stop(Bal.v("ult/ey_hitstop", 0.1), "ult", true)
 			var n0: int = u.shapes.size()
 			_ey_erupt(u, c, R, a)
-			if Bal.v("ult/ey_fx_v3", 1.0) > 0.0:   # 打击感（10-31）：喷发冲击帧（熔岩柱 + 崩飞碎块进剪影）+ 外圈四团暗灰火山灰逐帧烟尘往外推
+			if Bal.v("ult/ey_fx_v3", 1.0) > 0.0 and not _ey_ul(u):   # 打击感（10-31）：喷发冲击帧（熔岩柱 + 崩飞碎块进剪影）+ 外圈四团暗灰火山灰逐帧烟尘往外推
 				for i in range(n0, u.shapes.size()):   # 熔岩柱原来晚 0.03 秒出，冲击帧那一拍它还不在：喷发那一刻就冒
 					if str(u.shapes[i].get("name", "")) == EY_FOUNT:
 						u.shapes[i].age = 0.0
@@ -1307,9 +1312,12 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 					var hq: float = PF.h(vs4 + q * 1.9)
 					var dq := Vector2.from_angle(TAU * (q + hq * 0.6) / 4.0)
 					PF.dust(u, c + dq * R * (0.3 + 0.2 * hq), 210.0 + 80.0 * hq, 0.08 + 0.05 * q, vs4 + q, dq * (60.0 + 40.0 * hq) + Vector2(0, -20), Color(0.62, 0.55, 0.55))
-			PF.particles(u, c, 300, "ult_burst", [Color(0.85, 0.32, 0.06)], 0.04, PF.vseed(u, c), 260.0)
-			PF.heave(u, c, 160.0, PF.vseed(u, c) + 3.0)
-			u.light(c, 380.0, Color(1.0, 0.5, 0.15), 0.5)
+			if not _ey_ul(u):
+				PF.particles(u, c, 300, "ult_burst", [Color(0.85, 0.32, 0.06)], 0.04, PF.vseed(u, c), 260.0)
+			if not _ey_ul(u):
+				PF.heave(u, c, 160.0, PF.vseed(u, c) + 3.0)
+			if not _ey_ul(u):
+				u.light(c, 380.0, Color(1.0, 0.5, 0.15), 0.5)
 		if not a.get("v2", false):
 			u.shape({"kind": "band", "a": c + Vector2(0, 20), "b": top, "w": 290.0, "col": Color(1.0, 0.42, 0.08), "fill": 0.5, "life": 0.6})
 			u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": top + Vector2(0, 60), "w": 120.0, "col": Color(1.0, 0.92, 0.6), "fill": 0.85, "life": 0.45})
@@ -1326,7 +1334,8 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 		_ring(u, c, R, 140.0, Color(1.0, 0.6, 0.25), 0.4, 12.0 if not a.get("v2", false) else 6.0)
 		if not a.get("v2", false):
 			u.shape({"kind": "circle", "c": c, "r": R, "col": Color(1.0, 0.45, 0.1), "fill": 0.16, "life": 0.3})
-		o.screen_shake(0.8)
+		if not _ey_ul(u) or _ey_deco_k() > 0.0:
+			o.screen_shake(0.8 * (_ey_deco_k() if _ey_ul(u) else 1.0))
 	# 熔岩落下：每块打落点 120 内；全部落完时圈内没被砸到的补一下（落满）
 	var ff: float = a.fall_frac
 	while int(a.bi) < a.blobs.size() and t >= float(a.blobs[int(a.bi)][1]):
@@ -1399,6 +1408,11 @@ static func _ey_bubbles(u, c: Vector2, r: float, dur: float, vs: float) -> void:
 static func _ey_erupt(u, c: Vector2, R: float, a: Dictionary) -> void:
 	# 用户 10-30：「直接出现个火山有点奇怪」→ 鼓包被撑破：地壳碎块往外崩飞（高抛 + 一圈顶起）、熔岩从裂口喷泉般冲上去（fx_ey_fount 底部贴地）、
 	# 黑蒸汽从裂口翻起；不再画火山锥
+	if _ey_ul(u):
+		_ey_ul_strip(u, str(a.ul_fount), c + Vector2(0, 12), {"o": Vector2(160, 240), "sc": 2.0})
+		var nm := _ey_ul_tex(u, "fx_eyjafjalla_ul_pool", 0, false)
+		_ey_ul_strip(u, nm, c, {"layer": "back", "o": Vector2(80, 56), "sc": float(a.lava_r) / 66.0, "life": float(a.t_lava) - float(a.t) + float(a.lava_t) + 1.6, "fade": 1.2})
+		return
 	var vs: float = PF.vseed(u, c) + 9.0
 	u.shape({"kind": "ellipse", "c": c + Vector2(0, 6), "rx": R * 0.45, "ry": R * 0.22, "col": Color(0.05, 0.02, 0.02), "fill": 0.6, "life": 0.9, "layer": "back"})
 	for q in 14:   # 地壳碎块往外崩飞
@@ -1407,10 +1421,12 @@ static func _ey_erupt(u, c: Vector2, R: float, a: Dictionary) -> void:
 		PF.rock(u, c + dv * 60.0 * hq, dv * (160.0 + 160.0 * hq), 300.0 + 200.0 * PF.h(hq * 7.0), hq, 0.6 + 0.3 * hq, 0.0)
 	for i in 3:
 		PF.heave(u, c, R * (0.25 + 0.22 * i), vs + i, 0.04 * i)
-	if u.fx_ready(EY_FOUNT):
+	if _ey_ul(u):
+		u.strip(str(a.ul_fount), c + Vector2(0, 12), {"o": Vector2(160, 240), "sc": 2.0})
+	elif u.fx_ready(EY_FOUNT):
 		u.strip(EY_FOUNT, c + Vector2(0, 12), {"o": Vector2(95, 352), "sc": 0.7, "sc1": 1.6, "scd": 0.14, "delay": 0.03, "life": 0.75, "fade": 0.35,
 			"col": Color(0.95, 0.85, 0.82), "col1": Color(0.55, 0.28, 0.22), "cold": 0.35})
-	if u.fx_ready(EY_STEAM):
+	if not _ey_ul(u) and u.fx_ready(EY_STEAM):
 		var sh: float = float(u._strip_tex(EY_STEAM).get_height())
 		var sw: float = float(u._strip_tex(EY_STEAM).get_width())
 		for m in 3:
@@ -1437,6 +1453,17 @@ static func _ey_v2(u) -> bool:
 
 
 ## 熔岩地面（半径 lava_r）外的人吃不到地面那 15%：落熔岩时直接补上，圈内每人合计都是 1（10-30 对齐表：原来外圈精英 / Boss 只掉 85%）
+static func _ey_ul(u) -> bool:
+	return float(Bal.v("fx/px_unleashed", 0.0)) > 0.0 and u.fx_ready(_ey_ul_tex(u, "fx_eyjafjalla_ul_fountain", 0, false))
+
+
+static func _ey_ul_tex(u, base: String, variant: int, teammate: bool, layer := "core") -> String:
+	if OS.has_feature("web") or float(Bal.v("fx/px_ul_lo", 0.0)) > 0.0:
+		return base + ("_deco" if layer == "deco" else "") + "_lo"
+	var name := base + ("_tm" if teammate else ("2" if variant > 0 else "")) + ("_deco" if layer == "deco" else "")
+	return name if u.fx_ready(name) else base + ("_deco" if layer == "deco" else "")
+
+
 static func _ey_out(a: Dictionary, e: Dictionary) -> float:
 	return Bal.v("ult/ey_lava_frac", 0.15) if e.pos.distance_to(a.c) > float(a.lava_r) else 0.0
 
@@ -1885,3 +1912,27 @@ static func _mz_step(u, a: Dictionary, o) -> bool:
 				var tp: Vector2 = o.pos + (e.pos - o.pos).normalized() * 70.0
 				g.enemies_sys.nudge(e, (tp - e.pos) * 0.2)
 	return t >= float(a.grab_t) + (0.5 if a.attach else 0.1)
+
+
+static func _ey_deco_k() -> float:
+	return clampf(float(Bal.v("fx/px_deco_k", 1.0)), 0.0, 1.0)
+
+
+static func _ey_ul_strip(u, core: String, at: Vector2, opts: Dictionary) -> void:
+	if not core.begins_with("fx_eyjafjalla_ul_"):
+		if not _ey_ul(u):
+			u.strip(core, at, opts)
+		elif _ey_deco_k() > 0.0:
+			var d := opts.duplicate()
+			for key in ["col", "col1"]:
+				var col: Color = d.get(key, Color.WHITE)
+				d[key] = Color(col.r, col.g, col.b, col.a * _ey_deco_k())
+			u.strip(core, at, d)
+		return
+	var deco := core.trim_suffix("_lo") + "_deco_lo" if core.ends_with("_lo") else core + "_deco"
+	if _ey_deco_k() > 0.0:
+		var d := opts.duplicate()
+		var col: Color = d.get("col", Color.WHITE)
+		d["col"] = Color(col.r, col.g, col.b, col.a * _ey_deco_k())
+		u.strip(deco, at, d)
+	u.strip(core, at, opts)

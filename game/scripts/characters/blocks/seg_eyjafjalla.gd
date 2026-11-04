@@ -139,6 +139,10 @@ static func hw_shell_boom(o, bl: Dictionary) -> void:
 
 
 static func _hw_magma_impact(o, at: Vector2, radius: float, size: float, cues: Array, fireball := false, ignite := false) -> void:
+	if _ey_px_on(o):
+		fx_play(o, cues.filter(func(f): return f.has("sfx")), at, radius)
+		_ey_px_burst(o, at, radius, ignite)
+		return
 	# Keep sound/hitstop; one shared ground effect replaces the stacked visual entries.
 	fx_play(o, cues.filter(func(f): return f.has("pause") or f.has("sfx")), at, radius)
 	if fireball:
@@ -240,10 +244,13 @@ static func hw_ignite_blast(o, at: Vector2, r: float) -> void:
 		var s: Dictionary = rec[3]
 		o.log_hit("熔岩天降", s.get("tags", []))
 		o.deal_damage(e, left)
-		o.fx({"kind": "ring", "pos": e.pos, "r": spread_r, "r0": float(e.r), "life": 0.3, "col": HW_ORANGE, "floor": true, "keep": true, "w": 2.5})
-		o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -float(e.r) * 0.4), "r": 18.0, "life": 0.22, "col": Color(2.4, 1.3, 0.5), "alpha": 0.85})
-		for k in 6:
-			o.fx({"kind": "spark", "pos": e.pos + Vector2(0, -float(e.r) * 0.4), "vel": Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(70.0, 150.0), "life": 0.3, "col": HW_ORANGE if k % 2 == 0 else HW_LAVA, "sz": 2.5})
+		if _ey_px_on(o):
+			_ey_px_burst(o, e.pos, spread_r, true)
+		else:
+			o.fx({"kind": "ring", "pos": e.pos, "r": spread_r, "r0": float(e.r), "life": 0.3, "col": HW_ORANGE, "floor": true, "keep": true, "w": 2.5})
+			o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -float(e.r) * 0.4), "r": 18.0, "life": 0.22, "col": Color(2.4, 1.3, 0.5), "alpha": 0.85})
+			for k in 6:
+				o.fx({"kind": "spark", "pos": e.pos + Vector2(0, -float(e.r) * 0.4), "vel": Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(70.0, 150.0), "life": 0.3, "col": HW_ORANGE if k % 2 == 0 else HW_LAVA, "sz": 2.5})
 		var n := 0
 		for j in o.query_ids(e.pos, spread_r + 24.0):
 			if n >= spread_n or h.burns.size() >= 80:
@@ -259,6 +266,9 @@ static func hw_ignite_blast(o, at: Vector2, r: float) -> void:
 
 ## 熔岩块喷起的原点（10-14 用户「火山喷发的感觉」，纯画面，g.vrng）：白热闪光 + 一束向上猛喷的火星 + 几缕黑烟
 static func _hw_lob_burst(o, at: Vector2, sz: float) -> void:
+	if _ey_px_on(o):
+		_ey_px_burst(o, at, 38.0 * sz, true, false)
+		return
 	var g = o.g
 	var gr = _eg(o)
 	if gr != null:   # 颗粒版（docs/138 §14）：白热软圆 → 短灯；火星 → 带重力落地的颗粒；黑烟 → 上飘冷却成灰的火星；喷口形状保留
@@ -373,7 +383,7 @@ static func _hw2_tick(o, dt: float) -> bool:
 			if l.tick <= 0.0 and l.t > float(b.get("tail", -INF)):
 				l.tick = (l.tick + float(b.every)) if b.get("accum", false) else float(b.every)
 				o.area_hit(str(b.get("src", "")), l.pos, l.r, l.dmg, 0.0, 0.0, b.get("tags", []))
-			if str(b.get("look", "")) == "lava" and not b.get("weighted", false) and l.bub <= 0.0 and l.t > 0.4:   # 熔岩冒泡（画面，g.vrng）
+			if (_ey_px_deco_emit(o)) and str(b.get("look", "")) == "lava" and not b.get("weighted", false) and l.bub <= 0.0 and l.t > 0.4:   # 熔岩冒泡（画面，g.vrng）
 				l.bub = 0.18
 				var a: float = g.vrng.randf() * TAU
 				var rr: float = g.vrng.randf() * l.r * 0.8
@@ -396,11 +406,11 @@ static func _hw2_tick(o, dt: float) -> bool:
 			if bu.e.dead or bu.has("x"):
 				bu.t = 0.0
 				continue
-			if bu.ft <= 0.0 and _eg(o) != null:   # 灼烧颗粒版（docs/138 §14）：敌人身上往上飘的火星，最后 0.6 秒变稀
+			if bu.ft <= 0.0 and _eg(o) != null and (_ey_px_deco_emit(o)):   # 灼烧颗粒版（docs/138 §14）：敌人身上往上飘的火星，最后 0.6 秒变稀
 				bu.ft = 0.14
 				for k in (2 if bu.t > 0.6 else 1):
 					_eg(o).push("fire", bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), Vector2.UP, HW_ORANGE)
-			elif bu.ft <= 0.0:   # 火舌（画面）
+			elif bu.ft <= 0.0 and (_ey_px_deco_emit(o)):   # 火舌（画面）
 				bu.ft = 0.14
 				o.fx({"kind": "flame", "pos": bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), "vel": Vector2(0, -20), "life": 0.3, "col": HW_ORANGE, "sz": 9.0})
 			var ev: float = float(s.get("every", 0.5))
@@ -416,10 +426,11 @@ static func _hw2_tick(o, dt: float) -> bool:
 			var s2v2: bool = _s2v2(o, bl)
 			if s2v2:
 				_s2v2_tick(o, bl, dt)
-			MagmaProjectile.material_trail(o, bl, bl.pos, bl.vel, dt, bl.get("hw_fireball", false) or s2v2)   # S2 火焰弹拖火星，不再拖暗色岩浆
+			if _ey_px_deco_emit(o):
+				MagmaProjectile.material_trail(o, bl, bl.pos, bl.vel, dt, bl.get("hw_fireball", false) or s2v2)   # S2 火焰弹拖火星，不再拖暗色岩浆
 			continue
 		bl.etrail = float(bl.get("etrail", 0.0)) - dt
-		if bl.etrail <= 0.0:
+		if bl.etrail <= 0.0 and (_ey_px_deco_emit(o)):
 			bl.etrail = 0.04
 			o.fx({"kind": "spark", "pos": bl.pos - bl.vel.normalized() * 6.0, "vel": -bl.vel * 0.12 + Vector2(g.vrng.randf_range(-20, 20), g.vrng.randf_range(-30, 10)), "life": 0.3, "col": HW_ORANGE, "sz": 3.0})
 	if not h.lobs.is_empty():
@@ -429,8 +440,9 @@ static func _hw2_tick(o, dt: float) -> bool:
 			var lk = l.b.get("look", null)
 			if lk is Dictionary and lk.get("weighted", false) and l.t < l.dur:
 				var lp: Vector2 = _hw_lob_pos(l)
-				MagmaProjectile.material_trail(o, l, lp, lp - _hw_lob_pos_at(l, maxf(0.0, l.t - 0.02)), dt, l.get("fireball", false))
-			if l.trail <= 0.0 and l.t < l.dur and not (lk is Dictionary and lk.get("weighted", false)):
+				if _ey_px_deco_emit(o):
+					MagmaProjectile.material_trail(o, l, lp, lp - _hw_lob_pos_at(l, maxf(0.0, l.t - 0.02)), dt, l.get("fireball", false))
+			if (_ey_px_deco_emit(o)) and l.trail <= 0.0 and l.t < l.dur and not (lk is Dictionary and lk.get("weighted", false)):
 				if lk is Dictionary:   # 熔岩块：贴着块身的短火星拖尾（往飞行反方向甩、很快熄灭）
 					l.trail = 0.09 if lk.get("weighted", false) else 0.035
 					var lp: Vector2 = _hw_lob_pos(l)
@@ -445,7 +457,9 @@ static func _hw2_tick(o, dt: float) -> bool:
 				if "meteor2" in o.taken and l.src == "熔岩天降":
 					hw_ignite_blast(o, l.to, float(l.r))
 				if lk is Dictionary and lk.get("weighted", false):
-					if l.get("fireball", false):
+					if _ey_px_on(o):
+						_ey_px_burst(o, l.to, float(l.r), true)
+					elif l.get("fireball", false):
 						MagmaProjectile.fireball_impact(o, l.to, float(l.r), float(l.sz))
 					else:
 						MagmaProjectile.impact(o, l.to, float(l.r), float(l.sz))
@@ -481,12 +495,16 @@ static func _hw2_tick(o, dt: float) -> bool:
 				var kk: float = clampf(1.0 - float(p.t) / float(p.shot.dur), 0.0, 1.0)
 				var sp0: Vector2 = MagmaProjectile.position_at(p.shot.from, p.pos, kk, float(p.shot.get("apex", 24.0)))
 				var sp1: Vector2 = MagmaProjectile.position_at(p.shot.from, p.pos, minf(1.0, kk + 0.04), float(p.shot.get("apex", 24.0)))
-				MagmaProjectile.material_trail(o, p, sp0, sp1 - sp0, dt, false)
+				if _ey_px_deco_emit(o):
+					MagmaProjectile.material_trail(o, p, sp0, sp1 - sp0, dt, false)
 			p.t -= dt
 			if p.t <= 0.0:
 				o._exec_list(p.do, p.pos)
 				if p.has("shot"):
-					MagmaProjectile.impact(o, p.pos, float(p.shot.get("radius", 40.0)), float(p.shot.get("size", 1.2)))
+					if _ey_px_on(o):
+						_ey_px_burst(o, p.pos, float(p.shot.get("radius", 40.0)), true)
+					else:
+						MagmaProjectile.impact(o, p.pos, float(p.shot.get("radius", 40.0)), float(p.shot.get("size", 1.2)))
 		h.erupts = h.erupts.filter(func(p): return p.t > 0.0)
 	if not h.pulse.is_empty():
 		var pu: Dictionary = h.pulse
@@ -527,6 +545,7 @@ static func _hw2_tick(o, dt: float) -> bool:
 				_eg_fx(o, sp.fx, at, 40.0, at.x * 0.02)
 		return true
 	return false
+
 
 
 static func _hw_lob_pos(l: Dictionary) -> Vector2:
@@ -601,12 +620,15 @@ static func hw_draw_shells(o) -> void:
 		var p: Vector2 = MagmaProjectile.position_at(shot.from, event.pos, k, float(shot.get("apex", 24.0)))
 		var before: Vector2 = MagmaProjectile.position_at(shot.from, event.pos, maxf(0.0, k - 0.04), float(shot.get("apex", 24.0)))
 		var after: Vector2 = MagmaProjectile.position_at(shot.from, event.pos, minf(1.0, k + 0.04), float(shot.get("apex", 24.0)))
-		MagmaProjectile.draw(o, p, after - before, float(shot.get("size", 1.2)), float(shot.dur) - float(event.t))
+		if not _ey_px_bolt(o, p, after - before, float(shot.get("size", 1.2)), float(shot.dur) - float(event.t), event):
+			MagmaProjectile.draw(o, p, after - before, float(shot.get("size", 1.2)), float(shot.dur) - float(event.t))
 	for bl in g.bullets:
 		if bl.life <= 0.0 or bl.get("op", "") != o.id or bl.kind != "fire" or not bl.has("hw_b"):
 			continue
 		var lk: Dictionary = bl.hw_b.get("look", {})
 		var sz: float = float(bl.get("sz", 1.0))
+		if _ey_px_bolt(o, bl.pos, bl.vel, sz * (1.3 if lk.has("big_tex") else 1.0), maxf(0.0, float(bl.hw_b.get("life", 1.3)) - float(bl.life)), bl):
+			continue
 		# S2 点燃弹（look 带 big_tex）仍画火焰弹本体：10-21 用户实测「二技能火焰弹不见了」——weighted 岩壳把 proj_eyja_ignite 替掉了；落点冲击照旧走 weighted
 		if lk.get("weighted", false) and not (lk.has("big_tex") and g.tex.get(str(lk.big_tex)) != null):
 			var age: float = maxf(0.0, float(bl.hw_b.get("life", 1.3)) - float(bl.life))
@@ -645,6 +667,8 @@ static func hw_draw_shells(o) -> void:
 		cv.draw_circle(Vector2.ZERO, 5.0 * l.sz * (0.5 + 0.5 * k), Color(0.1, 0.03, 0.02, 0.35))
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var rr: float = 5.5 * l.sz
+		if _ey_px_bolt(o, p, p - _hw_lob_pos_at(l, maxf(0.0, float(l.t) - 0.02)), float(l.sz), float(l.t), l):
+			continue
 		if lk is Dictionary and lk.get("weighted", false):
 			var direction: Vector2 = p - _hw_lob_pos_at(l, maxf(0.0, float(l.t) - 0.02))
 			if l.get("fireball", false):
@@ -677,6 +701,13 @@ static func hw_draw_pools(o) -> void:
 	var cv = o.cv
 	for l in o.hw.pools:
 		var b: Dictionary = l.b
+		if _ey_px_on(o) and str(b.get("look", "")) in ["lava", "pool"]:
+			var nm := ey_px_ul_tex("fx_eyjafjalla_ul_pool", 0, false)
+			if g.tex.get(nm) != null:
+				var spec: Array = g.V6_FRAMES.get(nm, [32, 20])
+				var fade: float = clampf(l.t / 0.4, 0.0, 1.0) * clampf((l.dur - l.t) / 0.12, 0.0, 1.0)
+				_ey_px_frame(o, nm, int(spec[0]), int((l.dur - l.t) * float(spec[1])) % int(spec[0]), l.pos, l.r / 66.0, Color(1, 1, 1, fade), Vector2(80, 56))
+				continue
 		if b.get("weighted", false):
 			MagmaProjectile.draw_pool(o, l)
 			continue
@@ -709,6 +740,13 @@ static func hw_draw_pulse_ring(o) -> void:
 		return
 	var g = o.g
 	var on: bool = o.hw.has("pulse") and not o.hw.pulse.is_empty()
+	if _ey_px_on(o):
+		if on:
+			var nm := ey_px_ul_tex("fx_eyjafjalla_ul_pool", 0, false)
+			if g.tex.get(nm) != null:
+				var spec: Array = g.V6_FRAMES.get(nm, [32, 20])
+				_ey_px_frame(o, nm, int(spec[0]), int(g.t * float(spec[1])) % int(spec[0]), o.pos + Vector2(0, 4), 0.62, Color.WHITE, Vector2(80, 56))
+		return
 	var ra := 1.0
 	if _eg(o) != null:   # 颗粒版（docs/138 §14）：0.15 秒淡入淡出，不再随喷发开始 / 结束瞬间出现消失
 		var dtr: float = clampf(g.t - float(o.hw.get("ring_t", g.t)), 0.0, 0.1)
@@ -1039,7 +1077,8 @@ static func hw_draw_lobs(o) -> void:
 			if lb.get("weighted", false):
 				p = MagmaProjectile.position_at(s.from, s.to, k, apex) + Vector2(0, -8)
 				var prev: Vector2 = MagmaProjectile.position_at(s.from, s.to, maxf(0.0, k - 0.04), apex) + Vector2(0, -8)
-				MagmaProjectile.draw(o, p, p - prev, float(s.sz), float(s.t))
+				if not _ey_px_bolt(o, p, p - prev, float(s.sz), float(s.t), s):
+					MagmaProjectile.draw(o, p, p - prev, float(s.sz), float(s.t))
 				continue
 			if tn != "" and g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
 				var spec: Array = g.V6_FRAMES[tn]
@@ -1059,16 +1098,19 @@ static func _s2v2(o, bl: Dictionary) -> bool:
 ## 出手那一刻在弹口迸一圈火星（起手提示）；快到寿命还没炸（落空）时原地散成一团火星 + 一盏短灯，不再凭空消失。纯画面
 static func _s2v2_tick(o, bl: Dictionary, dt: float) -> void:
 	var gr = o.g.optical.grains
+	var dk := _ey_px_deco_k() if _ey_px_on(o) else 1.0
 	if not bl.get("s2_cue", false):
 		bl["s2_cue"] = true
-		for i in 12:
+		for i in int(12 * dk):
 			gr.push("fire", bl.pos, Vector2.from_angle(float(i) * TAU / 12.0), MagmaProjectile.HOT)
-		gr.light(bl.pos, 56.0, MagmaProjectile.HOT, 0.12)
+		if dk > 0.0:
+			gr.light(bl.pos, 56.0, Color(MagmaProjectile.HOT, dk), 0.12)
 	if float(bl.life) <= dt * 1.5 and not bl.get("s2_fizz", false):
 		bl["s2_fizz"] = true
-		for i in 16:
+		for i in int(16 * dk):
 			gr.push("fire", bl.pos, Vector2.from_angle(float(i) * TAU / 16.0), MagmaProjectile.HOT)
-		gr.light(bl.pos, 48.0, MagmaProjectile.HOT, 0.1)
+		if dk > 0.0:
+			gr.light(bl.pos, 48.0, Color(MagmaProjectile.HOT, dk), 0.1)
 
 
 
@@ -1079,6 +1121,10 @@ static func _eg(o):
 
 ## fx 列表里的白色软圆光（pfx kind glow，HDR 核心）换成一小圈火星 + 一盏短灯，其余条目照原样播
 static func _eg_fx(o, list: Array, at: Vector2, r: float, ang := 0.0) -> void:
+	if _ey_px_on(o):
+		fx_play(o, list.filter(func(f): return f.has("sfx")), at, r, [], ang)
+		_ey_px_burst(o, at, maxf(22.0, r), r > 15.0, false)
+		return
 	var gr = _eg(o)
 	if gr == null:
 		fx_play(o, list, at, r, [], ang)
@@ -1097,3 +1143,82 @@ static func _eg_fx(o, list: Array, at: Vector2, r: float, ang := 0.0) -> void:
 			rest.append(e)
 	if not rest.is_empty():
 		fx_play(o, rest, at, r, [], ang)
+
+
+# pixelfx 放开版：只替换艾雅本人画面，旧路径保持原样。
+static func _ey_px_on(o) -> bool:
+	return str(o.id) == "eyjafjalla" and float(BalS.v("fx/px_unleashed", 0.0)) > 0.0 and o.g.tex.get(ey_px_ul_tex("fx_eyjafjalla_ul_impact", 0, false)) != null and o.g.tex.get(ey_px_ul_tex("fx_eyjafjalla_ul_ignite", 0, false)) != null
+
+
+static func ey_px_ul_tex(base: String, variant: int, teammate: bool, layer := "core") -> String:
+	if OS.has_feature("web") or float(BalS.v("fx/px_ul_lo", 0.0)) > 0.0:
+		return base + ("_deco" if layer == "deco" else "") + "_lo"
+	var name := base + ("_tm" if teammate else ("2" if variant > 0 else "")) + ("_deco" if layer == "deco" else "")
+	return name if ResourceLoader.exists("res://art/fx/" + name + ".png") else base + ("_deco" if layer == "deco" else "")
+
+
+static func _ey_px_name(o, base: String) -> String:
+	return ey_px_ul_tex("fx_eyjafjalla_ul_" + base, 1 if o.is_leader and o.g.vrng.randf() < 0.5 else 0, not o.is_leader)
+
+
+static func _ey_px_burst(o, at: Vector2, radius: float, skill: bool, hit := true) -> void:
+	var nm := _ey_px_name(o, "ignite" if skill else "impact")
+	var sc: float = clampf(radius / 32.0, 0.7, 2.4)
+	var dk := clampf(float(BalS.v("fx/px_deco_k", 1.0)), 0.0, 1.0)
+	if dk > 0.0:
+		o.spawn_fx_sprite(_ey_px_deco(nm), at + Vector2(0, -20.0) * sc, sc, 0.0, false, false, Color(1, 1, 1, dk))
+	o.spawn_fx_sprite(nm, at + Vector2(0, -20.0) * sc, sc)
+	var ang: float = (at - o.pos).angle()
+	for k in int((14 if skill else 8) * dk):
+		o.fx({"kind": "mote", "pos": at, "vel": Vector2.from_angle(ang + o.g.vrng.randf_range(-1.2, 1.2)) * o.g.vrng.randf_range(45.0, 125.0) + Vector2(0, -60),
+			"life": 0.28 if not o.is_leader else 0.55, "col": HW_ORANGE, "sz": 2.0, "grav": 220.0})
+	if hit and o.is_leader:
+		for idx in o.query_ids(at, radius + 24.0):
+			var enemy: Dictionary = o.g.enemies[idx]
+			if not enemy.dead and enemy.pos.distance_to(at) < radius + float(enemy.r):
+				o.impact_pause(0.075 if skill else 0.05)
+				break
+
+
+static func _ey_px_bolt(o, at: Vector2, vel: Vector2, size: float, age: float, state: Dictionary) -> bool:
+	if not _ey_px_on(o):
+		return false
+	if not state.has("px_ul_tex"):
+		state["px_ul_tex"] = _ey_px_name(o, "bolt")
+	var nm: String = str(state.px_ul_tex)
+	if o.g.tex.get(nm) == null:
+		return false
+	var spec: Array = o.g.V6_FRAMES.get(nm, [8, 20.0])
+	var sc: float = o.g.PX * size * 0.75
+	_ey_px_frame(o, nm, int(spec[0]), int(age * float(spec[1])) % int(spec[0]), at, sc, Color.WHITE, Vector2(54, 24), vel.angle())
+	return true
+
+
+## 交协调人从 data_operator._release_skill 的通用画面段调用；true 时跳过旧起手圈与 sb.fx。
+static func ey_px_skill_start(o, i: int) -> bool:
+	if not _ey_px_on(o):
+		return false
+	_ey_px_burst(o, o.pos + Vector2(0, -20), 32.0 if i < 2 else 48.0, true, false)
+	return true
+
+
+static func _ey_px_deco(core: String) -> String:
+	return core.trim_suffix("_lo") + "_deco_lo" if core.ends_with("_lo") else core + "_deco"
+
+
+static func _ey_px_frame(o, nm: String, frames: int, frame: int, at: Vector2, sc: float, col: Color, origin: Vector2, ang := 0.0) -> void:
+	var dk := clampf(float(BalS.v("fx/px_deco_k", 1.0)), 0.0, 1.0)
+	if dk > 0.0 and o.g.tex.get(_ey_px_deco(nm)) != null:
+		fx_frame(o.cv, o.g, _ey_px_deco(nm), frames, frame, at, sc, Color(col.r, col.g, col.b, col.a * dk), origin, ang)
+	fx_frame(o.cv, o.g, nm, frames, frame, at, sc, col, origin, ang)
+
+
+static func _ey_px_deco_k() -> float:
+	return clampf(float(BalS.v("fx/px_deco_k", 1.0)), 0.0, 1.0)
+
+
+static func _ey_px_deco_emit(o) -> bool:
+	if not _ey_px_on(o):
+		return true
+	var k := _ey_px_deco_k()
+	return k >= 1.0 or (k > 0.0 and o.g.vrng.randf() < k)

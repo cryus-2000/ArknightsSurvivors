@@ -1,0 +1,145 @@
+{
+  "fx_eyjafjalla_ul_impact": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {},
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": true,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_impact2": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {
+      "seed": 19
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_impact_tm": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {
+      "quick": 1
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_ignite": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {
+      "heavy": 1,
+      "seed": 7
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": true,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_ignite2": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {
+      "heavy": 1,
+      "seed": 19
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_ignite_tm": {
+    "fx": "impacts/ak-eyjafjalla-ul-impact",
+    "opts": {
+      "heavy": 1,
+      "seed": 7,
+      "quick": 1
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_fountain": {
+    "fx": "fire/ak-eyjafjalla-ul-fountain",
+    "opts": {},
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": true,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_fountain2": {
+    "fx": "fire/ak-eyjafjalla-ul-fountain",
+    "opts": {
+      "seed": 19
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_fountain_tm": {
+    "fx": "fire/ak-eyjafjalla-ul-fountain",
+    "opts": {
+      "quick": 1
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_bolt": {
+    "fx": "projectiles/ak-eyjafjalla-ul-bolt",
+    "opts": {},
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": true,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_bolt2": {
+    "fx": "projectiles/ak-eyjafjalla-ul-bolt",
+    "opts": {
+      "seed": 19
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_pool": {
+    "fx": "fire/ak-eyjafjalla-ul-pool",
+    "opts": {},
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": true,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_bolt_tm": {
+    "fx": "projectiles/ak-eyjafjalla-ul-bolt",
+    "opts": {
+      "quick": 1
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": false,
+    "layers": true
+  },
+  "fx_eyjafjalla_ul_pool_tm": {
+    "fx": "fire/ak-eyjafjalla-ul-pool",
+    "opts": {
+      "quick": 1
+    },
+    "colors": 256,
+    "keep": true,
+    "hires": false,
+    "lo": false,
+    "layers": true
+  }
+}
