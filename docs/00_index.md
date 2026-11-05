@@ -274,6 +274,8 @@
 
 ## 其他目录
 
+- [PRTS 启动 / 图鉴动效交接 11-05](reference/prts-entry-1105/README.md)：演示交付，待 Claude 接入；完整启动终端 + 0.55 秒图鉴 Logo 展开，离线可播放 HTML、原始 Logo、时序 / 配色 / 真实进度接入边界。用户明确 Codex 仅做动效演示；未改游戏代码。
+
 | 目录 | 内容 |
 |---|---|
 | [archive/](archive/README.md) | 归档文档（10-13 第一轮 40 篇 + 10-14 第二轮 25 篇），README 有第一轮逐篇说明 |
