@@ -23,6 +23,75 @@ def read_runs(path):
     return runs
 
 
+def risk(deaths, n):
+    """Wilson 95% interval per run, descriptive for the fixed starts/seed panel."""
+    if not n:
+        return {"n": 0, "deaths": 0, "pct": None, "wilson95": None}
+    p = deaths / n
+    z = 1.959963984540054
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    radius = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return {"n": n, "deaths": deaths, "pct": round(100 * p, 1),
+            "wilson95": [round(100 * max(0, center - radius), 1),
+                         round(100 * min(1, center + radius), 1)]}
+
+
+def wave_windows(data):
+    """Integer log seconds. Use [start,end) throughout, including same-second death."""
+    def window(group, start):
+        at_risk = [d for d in group if d["t"] >= start]
+        deaths = sum(not d["win"] and d["t"] < start + 15 for d in at_risk)
+        return risk(deaths, len(at_risk))
+
+    by_time = {}
+    for d in data:
+        # hl.hp counts nonzero spawned enemy HP; h.n alone is the planned size.
+        for t in {h["t"] for h in d["hordes"] if h["hp"] > 0 and 210 <= h["t"] < 450}:
+            by_time.setdefault(t, []).append(d)
+    events = {}
+    for t, exposed in sorted(by_time.items()):
+        next_window = window(exposed, t + 15)
+        events[t] = {"exposed": window(exposed, t), "next_15s_survivors": next_window}
+
+    landmarks = {}
+    for t in (225, 300, 375):
+        survivors = [d for d in data if d["t"] >= t]
+        exposed = by_time.get(t, [])
+        ids = {id(d) for d in exposed}
+        unexposed = [d for d in survivors if id(d) not in ids]
+        landmarks[t] = {
+            "all_preceding_15s": window(data, t - 15),
+            "all_at_landmark_15s": window(data, t),
+            "all_next_15s": window(data, t + 15),
+            "spawn_at_landmark": window(exposed, t),
+            "no_spawn_at_exact_second": window(unexposed, t),
+        }
+    # Standard director suppresses ordinary hordes around the three scheduled beats.
+    # Restrict attribution to the protected schedule. Keep duplicate log seconds:
+    # deferred waves can spawn in the same second and share a death outcome.
+    beats = {225: [], 300: [], 375: []}
+    for d in data:
+        scheduled = [h for h in d["hordes"] if 225 <= h["t"] < 415]
+        for nominal, h in zip(beats, scheduled):
+            if h["hp"] > 0:
+                beats[nominal].append((d, h["t"], scheduled))
+    fixed = {}
+    for nominal, observations in beats.items():
+        deaths = sum(not d["win"] and 0 <= d["t"] - t < 15
+                     for d, t, _ in observations)
+        isolated = [(d, t) for d, t, seq in observations
+                    if sum(abs(h["t"] - t) < 15 and h["hp"] > 0 for h in seq) == 1]
+        fixed[nominal] = {
+            "observed_before_415": risk(deaths, len(observations)),
+            "spawn_second_median": describe([t for _, t, _ in observations]),
+            "without_another_wave_within_15s": risk(
+                sum(not d["win"] and 0 <= d["t"] - t < 15 for d, t in isolated), len(isolated)),
+        }
+    return {"clock_landmarks": landmarks, "actual_spawn_second": events,
+            "ordered_fixed_waves_before_415": fixed}
+
+
 def summarize(runs):
     data = list(runs.values())
     losses = [d for d in data if not d["win"]]
@@ -33,8 +102,8 @@ def summarize(runs):
     half_hp = []
     for d in middle:
         end = d["bot"]["end"]
-        prior = [h["t"] for h in d["hordes"] if h["t"] <= d["t"]]
-        if prior and d["t"] - max(prior) <= 15:
+        prior = [h["t"] for h in d["hordes"] if h["hp"] > 0 and h["t"] <= d["t"]]
+        if prior and d["t"] - max(prior) < 15:
             waves.append(max(prior))
         samples = [v[0] for v in end["tl"] if v[1] >= d["maxhp"] * 0.5]
         if samples:
@@ -52,6 +121,7 @@ def summarize(runs):
         fields = ("level", "enemies", "squad_dps", "taken_30s", "heal_30s")
         windows[t] = {"n": len(rows), **dict(zip(fields, map(describe, zip(*rows))))}
     return {
+        "waves": wave_windows(data),
         "n": len(data), "wins": len(data) - len(losses), "losses_by_stage": bins,
         "low_hp_seconds_median": describe([d["bot"]["low_hp_s"] for d in data]),
         "win_seconds_after_600_median": describe([d["t"] - 600 for d in data if d["win"]]),
