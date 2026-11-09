@@ -73,3 +73,5 @@
 3. **P2，保留后期成长回报。** 若正式版重复出现 18 细胞 7–10 分钟几乎无失败，由真人分别试玩快清和慢精二队，观察是否仍有走位、护送或集火决策。仅当两类都长期无需操作时，再评估调整一次既有波的时机。单独抬高敌人生命会延长清场并改变经验节奏，现有证据不足以支持。
 
 复核入口：`game/data/{balance,waves,enemies}.json`、`scripts/run/{dmg_curve,spawner,enemies,combat,progression,telemetry}.gd`（位于 game/）、`scripts/enemies/shot_pool.gd`、`scripts/characters/{squad,data_operator,blocks/late_shape}.gd`。设计依据为 docs/27、38 §8.12、80、83、194、248。图上虚线配置节点仅用于展示补偿前后差异；三个实战面板每个时点重新取到达样本，终局死亡和提前胜利均会改变分母。
+
+复用统计脚本见 [growth_audit_1109.py](assets/growth_audit_1109.py)。传入各档 balance_run JSON 即输出分段败局、波后 15 秒、半血反应窗口、胜局终局时长和逐时点表；两个相同配置版本可加 `--paired` 输出胜负四格。
