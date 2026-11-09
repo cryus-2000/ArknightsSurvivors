@@ -107,7 +107,7 @@ def summarize(runs):
             waves.append(max(prior))
         samples = [v[0] for v in end["tl"] if v[1] >= d["maxhp"] * 0.5]
         if samples:
-            half_hp.append(end["t"] - max(samples))
+            half_hp.append(round(end["last15"]["t"] - max(samples), 1))
 
     windows = {}
     for t in (120, 210, 300, 360, 420, 480, 570, 600, 660):
