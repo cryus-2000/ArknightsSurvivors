@@ -281,9 +281,7 @@ def main():
     src = json.load(open(os.path.join(TRIAL, "cfg", rig["src"]), encoding="utf-8"))
     out_root = os.path.join(COMMON, "build", "spine_px", a.id)
     os.makedirs(out_root, exist_ok=True)
-    size = spec.get("canvas", 192)
-    pad = (size - 128) // 2
-    origin = (64 + pad, 120 + pad)
+    size_all = spec.get("canvas", 192)
 
     pal = os.path.join(out_root, "palette.png")
     # palette_protect：bz_18 的眼 / 嘴附件补色（缺省开）。令关掉：19 个眼眉睫附件多出 94 色，刘海阴影映射成粉色带（docs/365 §2）
@@ -316,19 +314,22 @@ def main():
 
     def render(name, act, dens):
         """dens 2 = @2x（画布 size）；dens 1 = @1x：同一 Spine 按 0.5 倍逐附件像素化（同 make_op_1x.py ① 路），
-        在 size 画布里出完再按原点裁成 size/2 画布（原点 = @2x 原点 / 2，即 1x foot）"""
+        在 size 画布里出完再按原点裁成 size/2 画布（原点 = @2x 原点 / 2，即 1x foot）。
+        动作可写 canvas（如 256）单独放大画布：原点仍按 (64,120) 相对中心平移，1x foot = (canvas/4, canvas/4 + 28)"""
+        size = act.get("canvas", size_all)
+        pad = (size - 128) // 2
+        origin = (64 + pad, 120 + pad)
         c = dict(rig)
         for k in ("sample", "keys", "poses"):
             c.pop(k, None)
-        c.update({k: v for k, v in act.items() if k not in ("durations", "fps", "fix", "note", "eye_frames", "eyes", "eye_keys", "dens", "mouth", "mouth_ref")})
+        c.update({k: v for k, v in act.items() if k not in ("durations", "fps", "fix", "note", "eye_frames", "eyes", "eye_keys", "dens", "mouth", "mouth_ref", "fire", "eye_skip", "canvas")})
         c["pack"] = dict(rig["pack"], palette_png=pal, scale=spec["scale"])
         c["canvas"] = size
         c["action"] = name
         c["trackBones"] = track
         if points:
             c["trackPoints"] = points
-        if m_all:
-            c["trackSlots"] = [m_all["slot"]]
+        c["trackSlots"] = ([m_all["slot"]] if m_all else []) + [v if isinstance(v, str) else v[0] for v in (e_all or {}).get("slots", {}).values()]
         if dens == 1:
             c["scaleMul"] = (rig.get("scaleMul") or 1) * 0.5
             c["noMouth"] = True          # 同 make_op_1x.py：1 倍不画嘴（一格黑点读成脏点）
@@ -370,8 +371,18 @@ def main():
                 im, k = outline(im, hexrgb(spec["outline"]["color"]), spec["outline"]["mix"], palette)
                 st["outline_px"] = st.get("outline_px", 0) + k
             if use_eyes:
+                # fix.eyes.slots：{眼: 虹膜槽 | [睫毛槽, 闭眼附件名]}——该帧槽里没有附件 / 换成闭眼附件（原作闭眼、眨眼换图）就不贴这只眼
+                eslots = (eyes or {}).get("slots", {})
+                fslots = rep["frames"][i].get("slots") or {}
                 for side, bn in eye_map(act).items():
                     b = bones.get(bn)
+                    if i in act.get("eye_skip", {}).get(side, []):   # 动作 eye_skip：{眼: [帧]}——该帧这只眼被武器 / 头发挡住，不贴
+                        continue
+                    if side in eslots:
+                        sv = eslots[side]
+                        cur_att = fslots.get(sv if isinstance(sv, str) else sv[0])
+                        if not cur_att or (not isinstance(sv, str) and cur_att in sv[1:]):
+                            continue
                     if b:
                         st["eye_px"] += stamp(im, ey["pattern"][side], eyes["colors"], b, ey["anchor"][side])
             # 嘴（fix.mouth）：原作待机嘴附件像素化后只剩偏灰的淡线 / 1 倍里脸上留黑点；按嘴骨贴手画小图，
