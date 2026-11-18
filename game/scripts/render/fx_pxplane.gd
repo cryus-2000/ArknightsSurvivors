@@ -25,7 +25,7 @@ const META_PREFIXED := {
 	"an": "angelina", "ey": "eyjafjalla", "ex": "exusiai", "gl": "gladiia",
 	"ir": "irene", "ka": "kaltsit", "lg": "logos", "lm": "lumen", "lp": "lappland",
 	"sa": "saria", "sk": "skalter", "su": "specter_unchained", "sz": "suzuran",
-	"ul": "ulpianus", "wd": "wisadel",
+	"ul": "ulpianus", "wd": "wisadel", "ln": "ling",
 }
 const META_BAKED_PREFIX := {"hsg": "hoshiguma", "mz": "mizuki", "sg": "siege", "tx": "texas"}
 const MI = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §11）：斩痕 / 照地光提亮

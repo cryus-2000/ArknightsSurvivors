@@ -3,13 +3,18 @@
 ## 卷行 0.3–0.9 秒：清平、逍遥从墨池腾起，沿池内反向各绕半圈，身后拖墨迹；所经敌人 0.30 份 + 束缚 0.8 秒（鸣瑟·连 1.2 秒），不触发冲击帧（pre）；
 ## 下劈 0.9–1.3 秒：弦惊第二形态从池心浮现、持剑下劈（1.05 秒落剑）——全段唯一的冲击帧 + 慢放，池内 0.70 份 + 外推，剑气断刃一圈不规整往外爆开；
 ## 收尾 1.3 秒起：弦惊沉回墨池，清平、逍遥留在落点 10 秒（计入龙上限，满了先顶掉最早的；散去照算天赋）；浮白路线酒意直接 +2 层。
-## 画面全部运行时程序画（墨池 / 墨迹 / 剑气断刃）+ 原作 Spine 直转的召唤物帧条（op_ling_soul*），不另烤帧条。
+## v2 水墨版（11-18 用户「我想要水墨」）：墨池 = 一圈飞白笔触围成的池边（ln_stroke 帧条沿椭圆摆）+ 池里几团浓墨（留白，不铺半透明）；
+## 双龙身后拖一串浓墨点；落剑 = 一笔竖直浓墨（青锋）+ 墨团往外甩、剑气断刃是墨色弧笔带青边。帧条见 tools/pxplane_ling_art.py。
 ## 伤害只走 ult.hit（u.in_circle 按 id 排序），不取随机数；画面变化用位置哈希。
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const ArtS = preload("res://scripts/art.gd")
 
+const Pxp = preload("res://scripts/render/fx_pxplane.gd")
+const K0 := Color("#0b0e14")
+const K1 := Color("#1c242e")
+const K2 := Color("#34414d")
 const INK0 := Color("#0e1620")
 const INK1 := Color("#1c2a3a")
 const TEAL0 := Color("#2a7f99")
@@ -87,12 +92,12 @@ static func step(u, a: Dictionary, _dt: float) -> bool:
 	if t >= T_CUT and _once(a, "cut"):   # 下劈：冲击帧 + 慢放（ult.impact）；剑痕进剪影
 		a["hf"] = true
 		u.act["hf"] = true
-		u.shape({"kind": "blade", "a": c + Vector2(0, -300.0), "b": c + Vector2(0, 24.0), "w": 12.0, "col": WHITE, "glow": TEAL, "grow": 0.0, "life": 0.28, "hf": true})
+		u.shape({"kind": "blade", "a": c + Vector2(0, -300.0), "b": c + Vector2(0, 24.0), "w": 12.0, "col": K0, "glow": TEAL, "grow": 0.0, "life": 0.32, "fo": 0.2, "hf": true})   # 一笔竖直浓墨、青锋
 		for k in 6:   # 剪影里也看得到外爆的断刃
 			var ang: float = TAU * float(k) / 6.0 + 0.4
 			var p0: Vector2 = c + Vector2(cos(ang) * R * 0.35, sin(ang) * R * 0.18)
 			var tg: Vector2 = Vector2(-sin(ang), cos(ang) * 0.5).normalized()
-			u.shape({"kind": "blade", "a": p0 - tg * 40.0, "b": p0 + tg * 40.0, "w": 7.0, "col": TEAL_HI, "glow": TEAL, "life": 0.12, "hf": true})
+			u.shape({"kind": "blade", "a": p0 - tg * 40.0, "b": p0 + tg * 40.0, "w": 7.0, "col": K0, "glow": TEAL, "life": 0.12, "hf": true})
 		u.impact(c)
 		u.shake(3.0, 0.12)
 		for e in u.in_circle(c, R):
@@ -158,6 +163,22 @@ static func _spr(g, name: String, fr: int, pos: Vector2, sc: float, flip: bool, 
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## 水墨帧条按角度转着画（池边飞白笔沿椭圆切线摆）；越界帧不画
+static func _stamp_rot(g, px, k: String, fi: int, at: Vector2, ang: float, dim: float, sc := 3.0, flip := false) -> void:
+	var m: Dictionary = px._meta(k)
+	if m.is_empty() or fi < 0 or fi >= int(m.n):
+		return
+	var tx: Texture2D = px._tex(k)
+	if tx == null:
+		return
+	var w: float = float(m.w)
+	var h: float = float(m.h)
+	var tg := Vector2(cos(ang), sin(ang) * 0.5).normalized()   # 椭圆切线（地面透视）
+	g.draw_set_transform(at, tg.angle() if ang != 0.0 else 0.0, Vector2(-sc if flip else sc, sc))
+	g.draw_texture_rect_region(tx, Rect2(-w * 0.5, -h * 0.5, w, h), px._frame_region(m, fi), Color(1, 1, 1, dim))
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 static func _pool_r(a: Dictionary) -> float:
 	var t: float = float(a.t)
 	var R: float = float(a.R)
@@ -188,29 +209,35 @@ static func draw_back(u, w, dim: float) -> void:
 	var al: float = _pool_a(a) * dim
 	if rr < 4.0:
 		return
-	var pts := PackedVector2Array()
-	var n := 64
-	for i in n:
-		var ang: float = TAU * float(i) / float(n)
-		var j: float = 1.0 + (_h(i / 3 + int(c.x)) - 0.5) * 0.05
-		pts.append(_sn(c + Vector2(cos(ang) * rr * j, sin(ang) * rr * 0.5 * j)))
-	g.draw_colored_polygon(pts, Color(INK0, 0.24 * al))
-	var inner := PackedVector2Array()
-	for p in pts:
-		inner.append(_sn(c + (p - c) * 0.55))
-	g.draw_colored_polygon(inner, Color(INK0, 0.16 * al))
 	var t: float = float(a.t)
-	var ring: PackedVector2Array = pts.duplicate()
-	ring.append(pts[0])
-	var hot: bool = t < T_POOL + 0.1 or (t >= T_CUT and t < T_CUT + 0.2)
-	g.draw_polyline(ring, Color(TEAL_HI if hot else TEAL, al), 4.0)
-	for k in 14:   # 沿边墨点（硬边块，带一格青光）
-		var ang2: float = TAU * float(k) / 14.0 + _h(k) * 0.3
-		var d: float = rr * (1.02 + 0.08 * _h(k + 50))
-		var q: Vector2 = _sn(c + Vector2(cos(ang2) * d, sin(ang2) * d * 0.5))
-		var s: float = 4.0 if _h(k + 9) > 0.4 else 2.0
-		g.draw_rect(Rect2(q, Vector2(s * 2.0, s)), Color(INK1, 0.9 * al))
-		g.draw_rect(Rect2(q, Vector2(2, 2)), Color(TEAL, al))
+	var px = Pxp.of(g)
+	# 池边：一圈飞白横笔（ln_stroke，两种轮换）沿椭圆摆，起笔时一笔一笔写出（按角度错拍），收尾整圈一起干掉
+	var n_st: int = 18
+	for i in n_st:
+		var ang: float = TAU * float(i) / float(n_st) + 0.12
+		var q: Vector2 = c + Vector2(cos(ang) * rr, sin(ang) * rr * 0.5)
+		var t_on: float = T_POOL * float(i) / float(n_st)
+		if t < t_on:
+			continue
+		var fi: int
+		if t < T_STAY + 0.1:
+			fi = mini(3, int((t - t_on) * 15.0))
+		else:
+			fi = 3 + int((t - T_STAY - 0.1) / (T_END - T_STAY - 0.1) * 3.0)
+		_stamp_rot(g, px, "ln_stroke_v%d" % (i % 2), fi, _sn(q), ang + PI * 0.5, dim)
+		_stamp_rot(g, px, "ln_stroke_v%d" % ((i + 1) % 2), fi, _sn(c + (q - c) * 0.95), ang + PI * 0.5 + 0.05, dim, 2.0, true)   # 第二笔略内、略斜：池边是两三笔叠出来的
+	# 池里：几团浓墨（留白处露地面），晚一点落下
+	for k in 7:
+		var ang2: float = TAU * float(k) / 7.0 + _h(k + 3) * 0.8
+		var d: float = rr * (0.25 + 0.5 * _h(k + 11))
+		var q2: Vector2 = c + Vector2(cos(ang2) * d, sin(ang2) * d * 0.5)
+		var t_k: float = 0.1 + 0.04 * float(k)
+		if t < t_k:
+			continue
+		var fi2: int = mini(3, int((t - t_k) * 12.0)) if t < T_STAY + 0.1 else 3 + int((t - T_STAY - 0.1) / (T_END - T_STAY - 0.1) * 3.0)
+		_stamp_rot(g, px, "ln_blot_v%d" % (k % 4), fi2, _sn(q2), 0.0, dim, 3.0, (k % 2) == 1)
+	if t >= T_ROLL:   # 池心：金色笔圈褪成的墨圈（弦惊从这里浮现）
+		_stamp_rot(g, px, "ln_ring", 3 if t < T_STAY + 0.1 else 3 + int((t - T_STAY - 0.1) / (T_END - T_STAY - 0.1) * 3.0), _sn(c), 0.0, dim, 3.0)
 	if t >= T_POOL and t < T_ROLL + 0.45:   # 卷行墨迹（地面投影）：两条龙走过的弧，墨色宽带 + 青色细芯，0.45 秒内退掉
 		var fade: float = 1.0 if t < T_ROLL else clampf(1.0 - (t - T_ROLL) / 0.45, 0.0, 1.0)
 		for i2 in 2:
@@ -220,8 +247,11 @@ static func draw_back(u, w, dim: float) -> void:
 				var tt: float = lerpf(t0, minf(t, T_ROLL), float(m) / 12.0)
 				var p2: Vector2 = roll_pos(a, i2, tt)
 				trail.append(_sn(Vector2(p2.x, p2.y + 26.0 * sin(clampf((tt - T_POOL) / (T_ROLL - T_POOL), 0.0, 1.0) * PI) + 10.0)))
-			g.draw_polyline(trail, Color(INK1, 0.85 * fade * dim), 10.0)
-			g.draw_polyline(trail, Color(TEAL, fade * dim), 2.0)
+			for m2 in trail.size():   # 地上一串浓墨点（越旧越小、越淡）
+				var sz: float = 6.0 - float(12 - m2) * 0.35
+				if sz < 2.0 or (m2 % 2) == 1:
+					continue
+				g.draw_rect(Rect2(trail[m2] - Vector2(sz, sz * 0.5), Vector2(sz * 2.0, sz)), Color(K0 if m2 > 6 else K1, fade * dim))
 
 
 ## 主体层：腾起绕行的两条龙（放大 2 倍的原作召唤物帧条 + 身后墨迹）、弦惊第二形态浮现 / 下劈 / 沉回、剑气断刃爆环
@@ -242,7 +272,7 @@ static func draw_front(u, w, dim: float) -> void:
 			var trail := PackedVector2Array()   # 空中墨迹：身后 0.18 秒
 			for m in 7:
 				trail.append(_sn(roll_pos(a, i, maxf(T_POOL, minf(t, T_ROLL) - 0.03 * float(m))) + Vector2(0, -14)))
-			_poly(g, trail, Color(INK1, 0.9 * dim), 8.0)
+			_poly(g, trail, Color(K0, dim), 8.0)   # 空中墨迹：浓墨宽笔 + 亮青芯
 			_poly(g, trail, Color(TEAL_HI, dim), 2.0)
 			var pn: Vector2 = roll_pos(a, i, minf(t, T_ROLL) + 0.02)
 			var fl: bool = pn.x < p.x
@@ -278,6 +308,14 @@ static func draw_front(u, w, dim: float) -> void:
 				var aa: float = ang - L + 2.0 * L * float(m2) / 4.0
 				arc.append(c + Vector2(cos(aa) * d, sin(aa) * d * 0.5) + Vector2(0, -10))
 			var wk: float = 8.0 if k < 0.35 else (5.0 if k < 0.7 else 3.0)
-			_poly(g, arc, Color(TEAL if k < 0.7 else TEAL0, dim), wk)
+			_poly(g, arc, Color(K0 if k < 0.7 else K1, dim), wk)   # 剑气断刃：墨色弧笔 + 外沿青锋
 			if k < 0.7:
-				_poly(g, arc, Color(WHITE, dim), 2.0)
+				var out := PackedVector2Array()
+				for q3 in arc:
+					out.append(c + (q3 - c) * 1.03)
+				_poly(g, out, Color(TEAL_HI if k < 0.35 else TEAL, dim), 2.0)
+		var px2 = Pxp.of(g)
+		for j in 8:   # 墨团往外甩（8 团，各自方向 / 远近不同）
+			var aj: float = TAU * float(j) / 8.0 + _h(j + 40) * 0.6
+			var dj: float = R * lerpf(0.1, 0.55 + 0.35 * _h(j + 50), minf(1.0, k * 1.6))
+			_stamp_rot(g, px2, "ln_blot_v%d" % (j % 4), mini(5, int(k * 7.0)), _sn(c + Vector2(cos(aj) * dj, sin(aj) * dj * 0.5 - 14.0)), 0.0, dim, 3.0, (j % 2) == 0)

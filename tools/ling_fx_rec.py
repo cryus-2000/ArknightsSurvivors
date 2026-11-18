@@ -25,6 +25,7 @@ MODE = {3: "普攻「灯影」", 0: "S1「重进酒」", 1: "S2「笑鸣瑟」",
 GROUPS = {
     "a": [(3, 0, 5), (3, 1, 5), (3, 2, 6), (0, 0, 6), (0, 1, 6), (0, 2, 6), (1, 1, 6), (1, 2, 6)],
     "b": [(2, 2, 10), (4, 2, 6)],
+    "all": [(3, 0, 4), (3, 1, 4), (3, 2, 4), (0, 0, 5), (0, 1, 5), (0, 2, 5), (1, 1, 5), (1, 2, 5), (2, 2, 9), (4, 2, 6)],
 }
 
 
@@ -87,12 +88,12 @@ def gallery_clip(mode, stage, secs, tag, extra=()):
     return mp4, errs
 
 
-def run_clip(t0, secs, tag, ops_args, title):
+def run_clip(t0, secs, tag, ops_args, title, rtfrom=None):
     fdir = os.path.join(OUT, "fr_" + tag)
     shutil.rmtree(fdir, ignore_errors=True)
     os.makedirs(fdir)
     args = [GR.find_godot(), "--path", GAME, "--audio-driver", "Dummy", "--resolution", "1280x720", "--fixed-fps", "30", "--",
-            "--balance", "--realtime", "--rtfrom=%g" % max(0.0, t0 - 3), "--nodeath", "--seed=11", "--bal=fx/px_plane=1",
+            "--balance", "--realtime", "--rtfrom=%g" % (max(0.0, t0 - 3) if rtfrom is None else rtfrom), "--nodeath", "--seed=11", "--bal=fx/px_plane=1",
             "--recframes=%g,%d" % (t0, int(secs * 30)), "--shotdir=" + fdir.replace(os.sep, "/"), "--maxt=%d" % (t0 + secs + 4), "--sfxtrace"] + ops_args
     out, err, to = GR.run_godot(args, 3600)
     open(os.path.join(OUT, tag + ".log"), "w", encoding="utf-8").write((out or "") + "\n" + (err or ""))
@@ -117,7 +118,7 @@ def run_clip(t0, secs, tag, ops_args, title):
     return mp4, errs
 
 
-def concat(parts, mp4):
+def concat(parts, mp4, keep=False):
     lst = os.path.join(OUT, "_concat.txt")
     with open(lst, "w", encoding="utf-8") as f:
         for p in parts:
@@ -126,13 +127,14 @@ def concat(parts, mp4):
                     "-c:a", "aac", "-b:a", "128k", mp4], check=True)
     os.remove(lst)
     for p in parts:
-        os.remove(p)
+        if not keep:
+            os.remove(p)
     print("→", mp4, "%.1f MB" % (os.path.getsize(mp4) / 1048576.0))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["a", "b", "one", "late", "link"])
+    ap.add_argument("cmd", choices=["a", "b", "all", "one", "late", "link"])
     ap.add_argument("--stage", type=int, default=2)
     ap.add_argument("--mode", type=int, default=3)
     ap.add_argument("--secs", type=float, default=6.0)
@@ -145,7 +147,11 @@ def main():
         clips = GROUPS[a.cmd]
         with ThreadPoolExecutor(a.jobs) as pool:
             res = list(pool.map(lambda c: gallery_clip(c[0], c[1], c[2], "%s_%d_m%d_e%d" % (a.cmd, i_of(clips, c), c[0], c[1]), ex), clips))
-        concat([r[0] for r in res], os.path.join(OUT, "ling_%s.mp4" % a.cmd))
+        parts = [r[0] for r in res]
+        if a.cmd == "all":   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
+            parts.append(run_clip(19.6, 5, "all_link", ["--op=texas", "--squad=ling", "--bot=expert", "--maxprog", "--elite2", "--sptest", "--bal=link/v2_gap=5", "--bal=fx/recipe_log=1"],
+                                  "令 · 连携「对影」· 德克萨斯队长放技能 → 令从墨里放出清平", rtfrom=12)[0])
+        concat(parts, os.path.join(OUT, "ling_%s.mp4" % a.cmd), keep=a.cmd == "all")
     elif a.cmd == "one":
         gallery_clip(a.mode, a.stage, a.secs, "one_m%d_e%d" % (a.mode, a.stage), ex)
     elif a.cmd == "late":

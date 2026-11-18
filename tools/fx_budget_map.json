@@ -21,7 +21,8 @@
   "tx": "texas",
   "ul": "ulpianus",
   "wd": "wisadel",
-  "ult_ir": "irene"
+  "ult_ir": "irene",
+  "ln": "ling"
  },
  "stems": {
   "an": {
@@ -1008,6 +1009,13 @@
   },
   "ult_ir": {
    "seal": "ult"
+  },
+  "ln": {
+   "blot": "atk",
+   "stroke": "atk",
+   "swoosh": "skill",
+   "wash": "skill",
+   "ring": "skill"
   }
  },
  "legacy": {
