@@ -156,8 +156,8 @@ def main():
                             "drawtext=fontfile='C\:/Windows/Fonts/msyh.ttc':text='逍遥调「墨弹」近景（精二，放大 3 倍）':x=17:y=66:fontsize=26:fontcolor=white",
                             "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "copy", near], check=True)
             parts.insert(6, near)   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
-            parts.append(run_clip(19.6, 5, "all_link", ["--op=texas", "--squad=ling", "--bot=expert", "--maxprog", "--elite2", "--sptest", "--bal=link/v2_gap=5", "--bal=fx/recipe_log=1"],
-                                  "令 · 连携「对影」· 德克萨斯队长放技能 → 令从墨里放出清平", rtfrom=12)[0])
+            parts.append(run_clip(215.0, 8, "all_link", ["--op=texas", "--squad=ling", "--bot=expert", "--maxprog", "--elite2", "--sptest", "--bal=link/v2_gap=5", "--bal=fx/recipe_log=1"],
+                                  "令 · 连携「对影」· 德克萨斯队长放技能 → 令从墨里放出当前调的小龙", rtfrom=212)[0])
         concat(parts, os.path.join(OUT, "ling_%s.mp4" % a.cmd), keep=a.cmd == "all")
     elif a.cmd == "one":
         gallery_clip(a.mode, a.stage, a.secs, "one_m%d_e%d" % (a.mode, a.stage), ex)

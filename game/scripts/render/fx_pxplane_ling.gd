@@ -28,7 +28,7 @@ const LAMP_HI := Color("#ffe2a8")
 const LAMP_DK := Color("#b8642a")
 const GOLD := Color("#ffcf6a")
 
-const RT_MAX := 160        # 运行时件总数上限（满了丢最早的）
+const RT_MAX := 220        # 运行时件总数上限（满了丢最早的）
 const LAMP_MAX := 12       # 同屏头顶小灯至多 12 盏
 const BIND_MAX := 10       # 同屏束缚墨圈至多 10 个
 const BITE_BEAT := 3       # 同一拍（1/15 秒）至多 3 处咬痕
@@ -137,12 +137,21 @@ func _thick(opt: Dictionary) -> Dictionary:
 
 ## 一笔毛笔件：pts 贝塞尔控制点（opt.poly = 折线）；grow 写完用时、hold 停、dry 干；ly 层；extra 并进件里（gy / t0 …）
 func _stroke(pts: Array, w0: float, w1: float, opt: Dictionary, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
+	if _v4() and not opt.has("base"):   # v4 推到全部招式：没专门调过的笔画统一加粗 1.6 倍、至少停 0.45 秒、干 0.4 秒（墨击 / 剑痕 / 落点已单独调过，带 base 标记，不再放大）
+		w0 = maxf(6.0, w0 * 1.6)
+		w1 = maxf(4.0, w1 * 1.6)
+		hold = maxf(hold, 0.45)
+		dry = maxf(dry, 0.4)
 	var it := {"k": "br", "br": LB.stroke(pts, w0, w1, opt), "grow": grow, "hold": hold, "dry": dry, "ly": ly, "life": grow + hold + dry + 0.1}
 	it.merge(extra, true)
 	_add(it)
 
 
 func _blot(c: Vector2, rr: float, opt: Dictionary, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
+	if _v4() and not opt.has("base"):   # v4：墨团大一成半、停留更久
+		rr *= 1.5
+		hold = maxf(hold, 0.5)
+		dry = maxf(dry, 0.4)
 	var it := {"k": "br", "br": LB.blot(c, rr, opt), "grow": grow, "hold": hold, "dry": dry, "ly": ly, "life": grow + hold + dry + 0.1}
 	it.merge(extra, true)
 	_add(it)
@@ -257,7 +266,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 			R2._light(o, c4 + Vector2(0, -16), 180.0, 0.7, 0.18, LAMP)
 		"lg_link":   # 连携「对影」：一个大「点」落下、墨溅开，清平从墨里扑出（召唤本身走 lg_spawn）
 			var c5: Vector2 = d.c
-			_dot(c5 + Vector2(0, 4), 56.0, 0.45, _seed(c5, 1), 0.13, 0.35, 0.4, "up", {"gy": c5.y + 10.0})
+			_dot(c5 + Vector2(0, 4), 40.0, 0.45, _seed(c5, 1), 0.13, 0.35, 0.4, "up", {"gy": c5.y + 10.0})
 			_blot(c5 + Vector2(-14, 0), 14.0, {"sats": 6, "seed": _seed(c5, 2)}, 0.13, 0.3, 0.4, "gd", {"t0": g.t + 0.07})
 			_add({"k": "star", "ly": "over", "c": c5, "t": 2, "life": 0.2})
 			R2._grains(o, c5 + Vector2(0, -14), c5.y + 2.0, "ink", 6, {"tier": 2}, Vector2.UP)
