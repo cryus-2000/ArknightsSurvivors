@@ -58,7 +58,7 @@ def main():
     sheet = Image.new("RGB", (W * 2 + 30, 44 + len(SEGS) * (H + 40)), (16, 18, 22))
     d = ImageDraw.Draw(sheet)
     d.text((10, 8), "v3 特效（两边龙都已放大）", font=fn, fill=(220, 220, 220))
-    d.text((W + 30, 8), "v4 墨晕版：墨芯浓、往外分档晕淡加抖点，顺笔留飞白丝", font=fn, fill=(220, 220, 220))
+    d.text((W + 30, 8), "v4 墨晕 + 水痕：墨芯浓往外晕淡、外圈青灰水痕、墨边青光碎闪", font=fn, fill=(220, 220, 220))
     for r, (mode, name, _) in enumerate(SEGS):
         y = 44 + r * (H + 40)
         d.text((10, y), name + "（精二，1 倍，正常游戏镜头）", font=fn, fill=(255, 255, 255))

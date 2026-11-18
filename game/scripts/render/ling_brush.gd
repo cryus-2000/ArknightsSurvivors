@@ -157,7 +157,7 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 			var lv: int = 3 if f < 0.38 else (2 if f < 0.6 else (4 if f < 0.86 else 5))   # 3 浓墨 / 2 中墨 / 4 中青 / 5 亮青
 			if wash_on:   # v4c：外缘浓墨往里晕淡（按 f 记浓度），青只在内沿隔格一道细光
 				lv = 10 + int(round((1.0 - f) * 20.0))
-				if f > 0.9 and (xx + yy) % 2 == 0:
+				if f > 0.86:   # 内沿一道连续青光（华丽一点：不再隔格）
 					lv = 5
 			var hh: int = absi((xx * 73856093) ^ (yy * 19349663) ^ seed)
 			if u > 0.82 and hh % 3 == 0:   # 收笔那头断毛
@@ -176,6 +176,7 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 	var CD := {3: K1, 2: K2, 4: Color("#1f5f70"), 5: Color("#2f8fa8")}
 	if wash_on:
 		var ka: Array = []
+		var visc := {}
 		for key in keys:
 			var lvw: int = int(occ[key][1])
 			if lvw == 5:
@@ -189,6 +190,7 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 			if col.a <= 0.0:
 				continue
 			ka.append([key, col, _wash(dens * 0.62, key, PAL.ink), _wash(dens * 0.3, key, PAL.ink)])
+			visc[key] = [float(occ[key][0]), dens]
 		for it in ka:
 			var p1 := Vector2(it[0].x * cell, it[0].y * cell)
 			q.append_array(PackedVector2Array([p1, p1 + Vector2(cell, 0), p1 + Vector2(cell, cell), p1, p1 + Vector2(cell, cell), p1 + Vector2(0, cell)]))
@@ -197,7 +199,8 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 				c1.append(it[2])
 				c2.append(it[3])
 			ords.append(float(occ[it[0]][0]))
-		return {"q": q, "c": [c0, c1, c2], "n": ka.size(), "ord": ords}
+		_halo(visc, cell, seed, q, c0, c1, c2, ords)
+		return _sorted(q, c0, c1, c2, ords)
 	for key in keys:
 		var lv2: int = int(occ[key][1])
 		var p0 := Vector2(key.x * cell, key.y * cell)
@@ -301,6 +304,76 @@ static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim :=
 	return {"q": q, "c": [c0, c1, c2], "n": keys.size(), "ord": ords}
 
 
+const WATER := Color("#6f98a4")   # 水痕：墨边外一圈青灰（用户 11-18 同意加），把墨从深色海底上托出来
+const GLINT := Color("#bff2fa")   # 墨边青光碎闪（「稍微华丽点」）
+
+
+## 水痕 + 碎闪：vis = 本笔可见的格（key → [ord, 浓度]）；外一圈 0.5 透明水痕、第二圈 0.28 抖点；浓墨上沿每 6 格一点青光
+static func _halo(vis: Dictionary, cell: float, seed: int, q: PackedVector2Array, c0: PackedColorArray, c1: PackedColorArray, c2: PackedColorArray, ords: PackedFloat32Array) -> int:
+	var ring1 := {}
+	var ring2 := {}
+	var glints: Array = []
+	for key in vis:
+		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var k1: Vector2i = key + dv
+			if not vis.has(k1) and not ring1.has(k1):
+				ring1[k1] = vis[key][0]
+		if float(vis[key][1]) >= 0.78 and not vis.has(key + Vector2i(0, -1)):
+			var hh: int = absi((key.x * 2246822519) ^ (key.y * 3266489917) ^ seed)
+			if hh % 6 == 0:
+				glints.append(key)
+	for key in ring1:
+		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var k2: Vector2i = key + dv
+			if not vis.has(k2) and not ring1.has(k2) and not ring2.has(k2):
+				ring2[k2] = ring1[key]
+	var n := 0
+	for pair in [[ring1, 0.5, 0.0], [ring2, 0.28, 0.5]]:
+		var rg: Dictionary = pair[0]
+		for key in rg:
+			var th: float = BAYER[(key.x & 3) + (key.y & 3) * 4]
+			if th < float(pair[2]):
+				continue
+			var col := Color(WATER, float(pair[1]))
+			var p0 := Vector2(key.x * cell, key.y * cell)
+			q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
+			for i in 6:
+				c0.append(col)
+				c1.append(Color(WATER, float(pair[1]) * 0.6))
+				c2.append(Color(0, 0, 0, 0))
+			ords.append(float(rg[key]))
+			n += 1
+	for key in glints:
+		var p1 := Vector2(key.x * cell, key.y * cell)
+		q.append_array(PackedVector2Array([p1, p1 + Vector2(cell, 0), p1 + Vector2(cell, cell), p1, p1 + Vector2(cell, cell), p1 + Vector2(0, cell)]))
+		for i in 6:
+			c0.append(GLINT)
+			c1.append(Color(GLINT, 0.5))
+			c2.append(Color(0, 0, 0, 0))
+		ords.append(float(vis[key][0]))
+		n += 1
+	return n
+
+
+## 加完水痕后按 ord 重排（逐拍长出时水痕跟着墨一起出现）
+static func _sorted(q: PackedVector2Array, c0: PackedColorArray, c1: PackedColorArray, c2: PackedColorArray, ords: PackedFloat32Array) -> Dictionary:
+	var n: int = ords.size()
+	var idx: Array = range(n)
+	idx.sort_custom(func(a, b): return ords[a] < ords[b])
+	var q2 := PackedVector2Array()
+	var a0 := PackedColorArray()
+	var a1 := PackedColorArray()
+	var a2 := PackedColorArray()
+	var o2 := PackedFloat32Array()
+	for i in idx:
+		q2.append_array(q.slice(i * 6, i * 6 + 6))
+		a0.append_array(c0.slice(i * 6, i * 6 + 6))
+		a1.append_array(c1.slice(i * 6, i * 6 + 6))
+		a2.append_array(c2.slice(i * 6, i * 6 + 6))
+		o2.append(ords[i])
+	return {"q": q2, "c": [a0, a1, a2], "n": n, "ord": o2}
+
+
 ## v4c 墨晕版：笔画 = 芯浓边淡（横向位置）+ 尾段越写越淡 + 顺着笔毛的飞白丝；墨团 = 中心浓、往外晕淡、边上抖点。不画青描边、不垫纸晕
 static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 	var P: Array = PAL.ink
@@ -312,6 +385,7 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 	var c2 := PackedColorArray()
 	var ords := PackedFloat32Array()
 	var clear := Color(0, 0, 0, 0)
+	var vis := {}
 	for key in keys:
 		var e: Array = occ[key]
 		var lv: int = int(e[1])
@@ -338,6 +412,7 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 		var col: Color = _wash(dens, key, P)
 		if col.a <= 0.0:
 			continue
+		vis[key] = [float(e[0]), dens]
 		var hh2: int = absi((key.x * 73856093) ^ (key.y * 19349663) ^ seed)
 		var d1: Color = _wash(dens * 0.62, key, P)
 		var d2: Color = _wash(dens * 0.32, key, P) if hh2 % 3 != 0 else clear
@@ -348,7 +423,8 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 			c1.append(d1)
 			c2.append(d2)
 		ords.append(float(e[0]))
-	return {"q": q, "c": [c0, c1, c2], "n": q.size() / 6, "ord": ords}
+	_halo(vis, cell, seed, q, c0, c1, c2, ords)
+	return _sorted(q, c0, c1, c2, ords)
 
 
 ## 画前 k（0..1）的一笔，stage = 干的阶段；ci 是合批画布（BatchCanvas）就整批提交，否则逐格画（world 传进来走 tb_quad）

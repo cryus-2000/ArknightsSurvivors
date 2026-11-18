@@ -394,6 +394,7 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 			var pc: Vector2 = foot + Vector2(cos(a), sin(a) * 0.55) * size * (0.9 + 0.35 * _h(c, i + 9))
 			_blot(pc, 5.0 + 3.0 * _h(c, i + 3), {"sats": 0, "seed": sd + 10 + i, "base": true}, 0.07, 0.7, 0.4, "up", {"gy": c.y + 9.0, "t0": g.t + 0.07})
 		_add({"k": "star", "ly": "over", "c": c, "t": t, "life": 0.2})
+		R._grains(_o, c + Vector2(0, -10), c.y + 2.0, "shard", 3 + t, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})   # 华丽一点：青光碎片
 		return
 	_dot(foot, size, 0.5, sd, 0.13, 0.2, 0.3, "up", {"gy": c.y + 10.0})
 	if t >= 2 and not small:   # 两点一提
@@ -428,9 +429,11 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 	var ang: float = float(d.get("ang", 0.0))
 	var sp: Vector2 = s.pos
 	if _v4():
-		if _beat_n("v4_splat") <= 3:   # 原皮：龙身边地上留炭黑墨溅（停 1 秒）
+		if _beat_n("v4_splat") <= 3:   # 原皮：龙身边地上留炭黑墨溅（停 1 秒）+ 几粒青光碎片
 			var gp: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.5) * 22.0 + Vector2(0, 4)
 			_blot(gp, 11.0 + 5.0 * _h(gp, 1), {"sats": 6, "seed": _seed(gp, 41), "base": true, "flat": 0.5}, 0.13, 1.0, 0.45, "gd")
+			if not es.is_empty():
+				R2._grains(o, gp + Vector2(0, -14), gp.y, "shard", 2, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})
 		if kind == "xj2" or kind == "xj":   # 原皮 S3 招牌：月牙墨弧，外浓墨内青；第二形态两处同挥（第二道反方向晚一拍），几道叠起来成圆
 			var big: bool = kind == "xj2"
 			var rr: float = float(d.get("r", 110.0)) * (1.25 if big else 1.0)
