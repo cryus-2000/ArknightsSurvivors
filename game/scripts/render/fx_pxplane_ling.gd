@@ -123,7 +123,9 @@ func _add(it: Dictionary) -> void:
 
 ## v4 开关（缺省开；--bal=fx/ling_v4=0 出 v3 对照）
 func _v4() -> bool:
-	return Bal.v("fx/ling_v4", 1.0) > 0.0
+	var on: bool = Bal.v("fx/ling_v4", 1.0) > 0.0
+	LB.wash_on = on   # v4c 墨晕（11-18 用户「太实了，没有墨的感觉」）
+	return on
 
 
 ## v4：粗笔 + 纸色底晕 + 停留更久（hold 至少 lo 秒、干 0.45 秒分三档）
@@ -197,6 +199,7 @@ static func _ell(c: Vector2, rx: float, a0: float, a1: float, n: int, sy := 0.5)
 # ================================================================ 事件
 
 func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
+	_v4()   # 每个事件先定墨晕开关（LB.wash_on 是笔画生成时读的）
 	# 改版 A（docs/367 §9）：seg_ling._lg_fx 的事件都带 tune；出场 / 合龙由 ob_summon / 本节自己的事件画，这两种重复的忽略；
 	# 每次出手（lg_atk）、换龙（lg_swap，散去 + 出场另有事件）、天赋账（lg_drink）、拆分（lg_split）、墨弹落地（lg_bolt_land，ang_land 画）不另画
 	if d.has("tune") and kind in ["lg_spawn", "lg_atk", "lg_swap", "lg_drink", "lg_split", "lg_bolt_land", "lg_ev"]:
