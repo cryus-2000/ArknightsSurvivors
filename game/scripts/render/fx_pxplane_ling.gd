@@ -6,10 +6,10 @@
 ##   龙出场 = 一大滴墨晕开、龙从墨里升起；散去 = 化墨、干成飞白、青光回灯；S1 扑咬 = 一撇一捺交叉；S2 起手 = 一笔钩（三种字形轮换），
 ##   鸣瑟 = 头顶三短横「弦纹」+ 墨团 + 脚下一笔绕身墨圈；S3 = 龙化墨贴地淌向弦惊（路径错开）+ 金色笔圈 + 一圈「点」，剑痕 = 一笔弧 + 一笔折；
 ##   周身剑气 = 一圈小「点」；浮白 = 一笔金色暖圈；连携 = 一个大「点」落下、清平从墨里扑出。
-## v4（11-18 用户确认：v3 太细看不清、没有墨的感觉；参考原作实机 Claude outputs/ling_canon_fx_ref_1118.png）：开关 fx/ling_v4（缺省 1，0 = v3 对照）——
-##   粗笔大块（主笔宽 8–16 世界像素 = 4–8 美术像素）、墨下垫 1–2 格纸色底晕（实色、不规整）、墨迹停 0.6–1.2 秒再分档淡；亮青只留一格芯；
-##   普攻三调：墨弹 = 大墨团裹金芯 + 炭黑墨烟拖尾（不再是青色光团）；墨击 / 剑痕 = 粗笔；S3 宁作吾 = 令脚下青色水面光圈 + 白莲漂着、弦惊身边 4 把金柄长剑；
-##   龙头上方白色祥云旋纹（原作）；墨是拖尾与点缀，龙（白玉身）是主体。
+## v4（11-18 用户确认：v3 太细看不清、没有墨的感觉；参考原皮实机 Claude outputs/ling_canon_fx_ref_default_1118.png，皮肤版参考作废）：开关 fx/ling_v4（缺省 1，0 = v3 对照）——
+##   粗笔大块（主笔宽 8–16 世界像素）、墨下往下垫 1–2 格纸色晕、墨迹停 0.6–1.2 秒再分档淡；
+##   普攻：逍遥调墨弹 = 一道青色小光弹（原皮），落点地上墨溅；墨击 / 剑痕 = 粗笔；龙出手时龙身边地上留炭黑墨溅；
+##   S3 弦惊出手 = 招牌月牙墨弧（外浓墨 → 内青，跨 2–3 格，两处同挥、几道叠成圆，LB.crescent）。
 ## 只画：读玩法状态（o.shots、o.gn.drink、召唤物位置 / 朝向），不往玩法字典里写画面键，不取玩法随机数。
 ## 层：gd 贴地 / up 立起（按 gy 排进单位层）/ over 盖在单位上。
 extends RefCounted
@@ -383,9 +383,9 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 	var size: float = 26.0 if small else [34.0, 40.0, 44.0][clampi(t, 0, 2)]
 	var foot: Vector2 = c + Vector2(0, 4)
 	var sd: int = _seed(c, 1)
-	if _v4():   # v4：一大团墨（垫纸色底晕）+ 粗「点」压在上面，停 0.8 秒再分档淡；墨珠更大
-		_blot(foot + Vector2(0, -2), [16.0, 18.0, 21.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), {"sats": 6, "seed": sd + 30, "base": true, "flat": 0.6}, 0.13, 0.8, 0.45, "up", {"gy": c.y + 9.0})
-		_dot(foot + Vector2(4, -6), size * 1.2, 0.5, sd, 0.13, 0.8, 0.45, "up", {"gy": c.y + 10.0, "base": true})
+	if _v4():   # v4：光弹落地 → 地上一团炭黑墨溅（垫纸晕）+ 粗「点」，停 0.8 秒再分档淡；墨珠更大
+		_blot(foot + Vector2(0, -2), [16.0, 18.0, 21.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), {"sats": 6, "seed": sd + 30, "base": true, "flat": 0.6}, 0.13, 0.8, 0.45, "gd")
+		_dot(foot + Vector2(4, -6), size * 1.1, 0.5, sd, 0.13, 0.8, 0.45, "gd", {"base": true})
 		for i in (3 if small else 3 + t):
 			var a: float = TAU * float(i) / float(3 + t) + _h(c, i) * 0.8
 			var pc: Vector2 = foot + Vector2(cos(a), sin(a) * 0.55) * size * (0.9 + 0.35 * _h(c, i + 9))
@@ -424,6 +424,22 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 	var es: Array = d.get("es", [])
 	var ang: float = float(d.get("ang", 0.0))
 	var sp: Vector2 = s.pos
+	if _v4():
+		if _beat_n("v4_splat") <= 3:   # 原皮：龙身边地上留炭黑墨溅（停 1 秒）
+			var gp: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.5) * 22.0 + Vector2(0, 4)
+			_blot(gp, 11.0 + 5.0 * _h(gp, 1), {"sats": 6, "seed": _seed(gp, 41), "base": true, "flat": 0.5}, 0.13, 1.0, 0.45, "gd")
+		if kind == "xj2" or kind == "xj":   # 原皮 S3 招牌：月牙墨弧，外浓墨内青；第二形态两处同挥（第二道反方向晚一拍），几道叠起来成圆
+			var big: bool = kind == "xj2"
+			var rr: float = float(d.get("r", 110.0)) * (1.25 if big else 1.0)
+			var c2: Vector2 = sp + Vector2(0, -16)
+			var sd: int = _seed(c2, 43)
+			var span: float = deg_to_rad(200.0 if big else 150.0)
+			_add({"k": "br", "br": LB.crescent(c2, ang, rr, rr * 0.34, span, {"seed": sd, "flip": int(g.t * 15.0) % 2 == 0}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up", "gy": sp.y + 4.0, "life": 0.9})
+			if big:
+				_add({"k": "br", "br": LB.crescent(c2, ang + PI * 0.85, rr * 0.9, rr * 0.3, span * 0.9, {"seed": sd + 1, "flip": int(g.t * 15.0) % 2 == 1}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up",
+					"gy": sp.y + 3.0, "life": 0.9, "t0": g.t + 0.07})
+				R2._light(o, c2 + Vector2(cos(ang), sin(ang) * 0.72) * rr * 0.6, 160.0, 0.6, 0.14, TEAL)
+			return
 	match kind:
 		"qp", "mo_qp":   # 扑咬：一撇一捺交叉成牙痕，各 3 拍写完、收笔飞白
 			if _beat_n("bite") > BITE_BEAT:
@@ -534,8 +550,7 @@ func draw_floor(o) -> void:
 			_draw_br(cv, it)
 	if o.pos != Vector2.INF:
 		_draw_cups(cv, o)
-		if _v4() and o.skill_active_left(2) > 0.0:
-			_draw_s3_water(cv, o)
+
 
 
 ## 脚下酒意盏：1–5 个小酒盏在她身后排成一道弧（读 o.gn.drink）
@@ -564,7 +579,7 @@ func sort_items(o, out: Array) -> void:
 	for k in _lamps:
 		var L: Dictionary = _lamps[k]
 		out.append({"lgn": {"k": "lamp", "L": L}, "skey": float(L.e.pos.y) + 1.0})
-	if _v4() and not o.sm.is_empty():   # v4 宁作吾：弦惊第二形态身边 4 把金柄长剑（两前两后，慢慢上下浮）
+	if false and _v4() and not o.sm.is_empty():   # 皮肤版参考里的金柄剑（11-18 改按原皮，停用）
 		for s in o.sm.list:
 			if s.gone or str(s.kind) != "xj2":
 				continue
@@ -624,8 +639,6 @@ func draw_over(o) -> void:
 			"mote":
 				_draw_mote(cv, it, o)
 	_draw_flash(cv, o)
-	if _v4():
-		_draw_spirals(cv, o)
 
 
 ## v4 宁作吾：令脚下青色水面光圈（一笔圆，水洗色组，开启 0.2 秒写完、持续期间常驻）+ 4 朵白莲沿圈慢慢漂
@@ -721,22 +734,24 @@ func _draw_shots(cv, o) -> void:
 
 ## v4 墨弹：大墨团（纸色底晕）裹金芯（2×2 暗金 + 1 格暖橙），身后一道炭黑墨烟（10 个由大到小的墨点，越后越淡、断开两处 = 飞白）
 func _draw_shots_v4(cv, o, shots: Array, t: int, drop: bool) -> void:
-	var H = _head["v4_%d" % t]
 	var dabs: Array = _head.v4_dab
 	for s in shots:
 		var k: float = clampf(float(s.t) / maxf(0.01, float(s.dur)), 0.0, 1.0)
 		var arc: float = 40.0
 		var p: Vector2 = (s.p0 as Vector2).lerp(s.p1, k) + Vector2(0, -sin(k * PI) * arc)
-		for i in range(10, 0, -1):
-			if i == 4 or i == 8:
-				continue
-			var kk: float = maxf(0.0, k - 0.035 * float(i))
-			var q: Vector2 = (s.p0 as Vector2).lerp(s.p1, kk) + Vector2(0, -sin(kk * PI) * arc) + Vector2(0, float(i) * 1.2)   # 墨烟略往下坠
-			LB.draw(cv, dabs[mini(2, (i - 1) / 3)], 1.0, 0 if i < 6 else 1, _sn(q))
-		LB.draw(cv, H, 1.0, 0, _sn(p))
-		_blk(cv, p + Vector2(-g.PX * 0.5, -g.PX * 0.5), 2.0, 2.0, LAMP_DK)
-		_px(cv, p, LAMP)
-		_glow(p, LAMP)
+		# 原皮普攻：一道青色小光弹——青色实心弹头（4×3 美术像素，亮青芯一格）拖 6 格青→暗青的短尾，尾后两三粒墨点
+		for i in range(8, 0, -1):
+			var kk: float = maxf(0.0, k - 0.03 * float(i))
+			var q: Vector2 = (s.p0 as Vector2).lerp(s.p1, kk) + Vector2(0, -sin(kk * PI) * arc)
+			if i <= 5:
+				var col: Color = TEAL if i <= 2 else TEAL0
+				_blk(cv, q + Vector2(-g.PX, -g.PX * 0.5), 2.0 if i <= 3 else 1.0, 2.0 if i <= 3 else 1.0, col)
+			elif i % 2 == 0:
+				LB.draw(cv, dabs[2], 1.0, 0, _sn(q + Vector2(0, 3)))
+		_blk(cv, p + Vector2(-2.0 * g.PX, -g.PX), 4.0, 3.0, TEAL)
+		_blk(cv, p + Vector2(-g.PX, -g.PX), 2.0, 1.0, TEAL_HI)
+		_px(cv, p, TEAL_HI)
+		_glow(p, TEAL_HI)
 		if drop and k > 0.1 and k < 0.9:
 			R._grains(o, p + Vector2(0, 10), (s.p0 as Vector2).lerp(s.p1, k).y + 2.0, "ink", 2, {"tier": t})
 		if float(s.t) < 0.1:

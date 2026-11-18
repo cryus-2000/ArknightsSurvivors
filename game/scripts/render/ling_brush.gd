@@ -130,6 +130,61 @@ static func blot(c: Vector2, r: float, opt := {}) -> Dictionary:
 	return _finish(occ, cell, str(opt.get("pal", "ink")), seed, bool(opt.get("rim", true)), opt.get("base", null))
 
 
+## 月牙墨弧（v4，原皮弦惊出手）：圆心 c、朝 ang、半径 r、最厚 thick、张角 span（弧度）；外沿浓墨 → 中墨 → 中青 → 内沿亮青一格，
+## 两端尖、中间最厚；按角度从一端扫到另一端（ord = 沿弧位置），y 压扁 sy（贴地透视）
+static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float, opt := {}) -> Dictionary:
+	var cell: float = float(opt.get("cell", 4.0))
+	var sy: float = float(opt.get("sy", 0.72))
+	var seed: int = int(opt.get("seed", 1))
+	var flip: bool = bool(opt.get("flip", false))
+	var occ := {}
+	var n: int = int(ceil((r + 2.0) / cell)) + 1
+	for yy in range(-n, n + 1):
+		for xx in range(-n, n + 1):
+			var p := Vector2(xx * cell, yy * cell / sy)
+			var d: float = p.length()
+			if d > r or d < r - thick:
+				continue
+			var a: float = wrapf(atan2(p.y, p.x) - ang, -PI, PI)
+			if absf(a) > span * 0.5:
+				continue
+			var u: float = (a / span + 0.5)   # 0..1 沿弧
+			var tk: float = thick * sin(u * PI)   # 两端尖
+			var depth: float = r - d   # 0 = 外沿
+			if depth > tk:
+				continue
+			var f: float = depth / maxf(1.0, tk)
+			var lv: int = 3 if f < 0.38 else (2 if f < 0.6 else (4 if f < 0.86 else 5))   # 3 浓墨 / 2 中墨 / 4 中青 / 5 亮青
+			var hh: int = absi((xx * 73856093) ^ (yy * 19349663) ^ seed)
+			if u > 0.82 and hh % 3 == 0:   # 收笔那头断毛
+				continue
+			var key := Vector2i(int(floor((c.x + p.x) / cell)), int(floor((c.y + p.y * sy) / cell)))
+			occ[key] = [(1.0 - u) if flip else u, lv]
+	# 颜色：自己定，不走上沿 / 下沿描边（墨弧本身就是外黑内青）
+	var keys: Array = occ.keys()
+	keys.sort_custom(func(a2, b2): return float(occ[a2][0]) < float(occ[b2][0]))
+	var q := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var ords := PackedFloat32Array()
+	var CL := {3: K0, 2: K1, 4: Color("#2f8fa8"), 5: Color("#7fe4f4")}
+	var CD := {3: K1, 2: K2, 4: Color("#1f5f70"), 5: Color("#2f8fa8")}
+	for key in keys:
+		var lv2: int = int(occ[key][1])
+		var p0 := Vector2(key.x * cell, key.y * cell)
+		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
+		var hh2: int = absi((key.x * 92837111) ^ (key.y * 689287499) ^ seed)
+		var d1: Color = CD[lv2] if hh2 % 10 >= 2 else Color(0, 0, 0, 0)
+		var d2: Color = K2 if (lv2 == 3 and hh2 % 10 >= 5) else Color(0, 0, 0, 0)
+		for i in 6:
+			c0.append(CL[lv2])
+			c1.append(d1)
+			c2.append(d2)
+		ords.append(float(occ[key][0]))
+	return {"q": q, "c": [c0, c1, c2], "n": keys.size(), "ord": ords}
+
+
 ## 格子 → 按顺序排好的四边形与三阶段颜色（上沿青 / 下沿墨边；干时退色、成块脱落）
 ## base（v4）：墨下垫一圈 1–2 格的纸色底晕（不规整：按哈希隔格缺口）；颜色实色，干到第三阶段跟着消失
 static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim := true, base = null) -> Dictionary:

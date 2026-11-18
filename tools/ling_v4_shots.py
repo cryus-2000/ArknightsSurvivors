@@ -14,7 +14,7 @@ import godot_runner as GR
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(ROOT, "build", "ling_fx")
-SEGS = [(0, "清平调 · 普攻「墨击」（S1 后）", 5.0), (3, "逍遥调 · 普攻「墨弹」（开局调）", 4.0), (2, "S3 宁作吾：弦惊调「剑痕」+ 水面白莲 + 金柄剑", 6.0)]
+SEGS = [(0, "清平调 · 普攻「墨击」（S1 后）", 5.0), (3, "逍遥调 · 普攻「墨弹」（开局调）", 4.0), (2, "S3 宁作吾：弦惊二形态月牙墨弧 + 弦惊调「剑痕」", 6.0)]
 
 
 def shoot(v4, mode, secs):
@@ -57,8 +57,8 @@ def main():
     box = (320, 170, 320 + W, 170 + H)
     sheet = Image.new("RGB", (W * 2 + 30, 44 + len(SEGS) * (H + 40)), (16, 18, 22))
     d = ImageDraw.Draw(sheet)
-    d.text((10, 8), "v3（现状）", font=fn, fill=(220, 220, 220))
-    d.text((W + 30, 8), "v4：粗笔大块 + 墨下纸晕 + 停 0.7–0.8 秒；S3 水面光圈 + 白莲 + 金柄剑 + 龙头祥云旋", font=fn, fill=(220, 220, 220))
+    d.text((10, 8), "v3 特效（两边龙都已放大）", font=fn, fill=(220, 220, 220))
+    d.text((W + 30, 8), "v4（按原皮）：青色小光弹 + 地上墨溅、粗笔、S3 月牙墨弧（外黑内青）", font=fn, fill=(220, 220, 220))
     for r, (mode, name, _) in enumerate(SEGS):
         y = 44 + r * (H + 40)
         d.text((10, y), name + "（精二，1 倍，正常游戏镜头）", font=fn, fill=(255, 255, 255))
