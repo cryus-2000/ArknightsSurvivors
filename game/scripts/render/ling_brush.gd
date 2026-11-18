@@ -204,8 +204,8 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 		else:   # v5：墨弧也是半透明的墨（压暗身后的画面），不加水痕圈
 			for i4 in c0.size():
 				var cc: Color = c0[i4]
-				if cc.b < 0.3:   # 墨（青光那几格不动）
-					c0[i4] = Color(Color("#06080c"), cc.a * 0.82)
+				if cc.b < 0.3:   # 墨（青光那几格不动）；v6 芯实边透：浓墨格 0.92，其余 ×0.82
+					c0[i4] = Color(Color("#06080c"), (0.92 if cc.a >= 0.78 else cc.a * 0.82) if bool(opt.get("v6", false)) else cc.a * 0.82)
 					c1[i4] = Color(Color("#06080c"), (c1[i4] as Color).a * 0.6)
 					c2[i4] = Color(Color("#06080c"), (c2[i4] as Color).a * 0.35)
 		return _sorted(q, c0, c1, c2, ords)
@@ -284,18 +284,20 @@ static func seep(c: Vector2, r: float, opt := {}) -> Dictionary:
 			for k in 5:
 				var aa: float = a + (float(k) - 2.0) * 0.35
 				put.call(p + Vector2(cos(aa), sin(aa) * flat) * cell * 2.0, minf(1.0, o0 + 0.95), 0.12, true)
-	return _seep_finish(occ, cell, seed, ink)
+	return _seep_finish(occ, cell, seed, ink, opt)
 
 
-## 洇墨格 → 半透明墨（浓 0.86 / 中 0.64 / 淡 0.42 / 极淡 0.26 抖点 / 湿边 0.16 抖点），按 ord 排序；三阶段 = 新 / 半干 / 干
-static func _seep_finish(occ: Dictionary, cell: float, seed: int, ink: Color) -> Dictionary:
+## 洇墨格 → 半透明墨（浓 0.86 / 中 0.64 / 淡 0.42 / 极淡 0.26 抖点 / 湿边 0.16 抖点），按 ord 排序；三阶段 = 新 / 半干 / 干。
+## v6（11-19 用户「现在的墨又看不见了」）：opt.v6 = 芯实边透——浓芯 0.9、中 0.8 接近纯墨，只有洇开的外缘半透（0.5 / 0.26 抖点）透出地砖；
+## opt.ldir（朝光方向，屏幕坐标）：沿墨迹轮廓、只在朝光那一侧的边格画 1 格亮青湿光，按轮廓分段断开（每 3 格一段、约一半留），不成圈
+static func _seep_finish(occ: Dictionary, cell: float, seed: int, ink: Color, opt := {}) -> Dictionary:
+	var v6: bool = bool(opt.get("v6", false))
+	var ldir: Vector2 = opt.get("ldir", Vector2.ZERO)
+	if v6:
+		ink = Color("#030406")
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(x, y): return float(occ[x][0]) < float(occ[y][0]))
-	var q := PackedVector2Array()
-	var c0 := PackedColorArray()
-	var c1 := PackedColorArray()
-	var c2 := PackedColorArray()
-	var ords := PackedFloat32Array()
+	var als := {}
 	for key in keys:
 		var e: Array = occ[key]
 		var d: float = float(e[1])
@@ -303,6 +305,15 @@ static func _seep_finish(occ: Dictionary, cell: float, seed: int, ink: Color) ->
 		var al: float
 		if e[2]:
 			al = 0.16 if th < 0.6 else 0.0
+		elif v6:
+			if d >= 0.8:
+				al = 0.9
+			elif d >= 0.6:
+				al = 0.8
+			elif d >= 0.42:
+				al = 0.5 if th < 0.85 else 0.36
+			else:
+				al = 0.26 if th < 0.6 else 0.0
 		elif d >= 0.8:
 			al = 0.86
 		elif d >= 0.6:
@@ -311,15 +322,39 @@ static func _seep_finish(occ: Dictionary, cell: float, seed: int, ink: Color) ->
 			al = 0.42 if th < 0.85 else 0.3
 		else:
 			al = 0.26 if th < 0.6 else 0.0
-		if al <= 0.0:
+		if al > 0.0:
+			als[key] = al
+	var step := Vector2i.ZERO
+	if v6 and ldir != Vector2.ZERO:
+		var ld: Vector2 = ldir.normalized()
+		step = Vector2i(int(sign(ld.x)) if absf(ld.x) > 0.38 else 0, int(sign(ld.y)) if absf(ld.y) > 0.38 else 0)
+	var WET := Color("#6bdcf2")
+	var q := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var ords := PackedFloat32Array()
+	for key in keys:
+		if not als.has(key):
 			continue
+		var e: Array = occ[key]
+		var al: float = als[key]
 		var p0 := Vector2(key.x * cell, key.y * cell)
 		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
 		var hh: int = absi((key.x * 73856093) ^ (key.y * 19349663) ^ seed)
+		var sheen := false
+		if step != Vector2i.ZERO and al >= 0.5 and not als.has(key + step):
+			var seg := Vector2i(int(floor(float(key.x) / 3.0)), int(floor(float(key.y) / 3.0)))
+			sheen = absi((seg.x * 2654435761) ^ (seg.y * 40503) ^ seed) % 2 == 0
 		for i in 6:
-			c0.append(Color(ink, al))
-			c1.append(Color(ink, al * 0.62))
-			c2.append(Color(ink, al * 0.32) if hh % 3 != 0 else Color(0, 0, 0, 0))
+			if sheen:
+				c0.append(Color(WET, 0.9))
+				c1.append(Color(Color("#3a8ca6"), 0.55))
+				c2.append(Color(ink, al * 0.32))
+			else:
+				c0.append(Color(ink, al))
+				c1.append(Color(ink, al * 0.62))
+				c2.append(Color(ink, al * 0.32) if hh % 3 != 0 else Color(0, 0, 0, 0))
 		ords.append(float(e[0]))
 	return {"q": q, "c": [c0, c1, c2], "n": q.size() / 6, "ord": ords}
 
@@ -408,7 +443,7 @@ static func seep_path(pts: Array, w: float, opt := {}) -> Dictionary:
 			for k in 4:
 				var aa: float = a2 + (float(k) - 1.5) * 0.35
 				_sput(occ, cell, p2 + Vector2(cos(aa), sin(aa) * flat) * cell * 2.0, minf(1.0, o0 + lag), 0.12, true)
-	return _seep_finish(occ, cell, seed, ink)
+	return _seep_finish(occ, cell, seed, ink, opt)
 
 
 ## v5 光照（docs/370 §11，用户「墨跟场景光照联动」）：p 处受到的光——队长提灯光池（g.lamp_light）、点燃的引航灯标、extra（令自己的提灯等 [位置, 半径, 颜色, 权重]）；
