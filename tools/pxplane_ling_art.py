@@ -265,6 +265,8 @@ def main():
     meta = {"_doc": "docs/370 令转平面 v2 水墨版帧条：tools/pxplane_ling_art.py 生成（原作 ling.ab 贴图像素化），键加前缀 ln_ 对应 art/fx/pxp/pxp_ln_<键>.png；n 帧数、fps、w / h 单帧尺寸（美术像素）、ox / oy 原点、loop、emit 每帧热芯 [x, y, 颜色]"}
     prev = []
     for k, frames in build().items():
+        if k != "ring":   # v3（docs/370 §8）：其余件改运行时毛笔（render/ling_brush.gd），只烤金色笔圈
+            continue
         img, w, h = strip(frames)
         Image.fromarray(img, "RGBA").save(os.path.join(OUT, "pxp_ln_%s.png" % k))
         meta[k] = {"n": len(frames), "fps": 15, "w": w, "h": h, "ox": w // 2, "oy": h // 2, "loop": False, "emit": emit_of(frames)}

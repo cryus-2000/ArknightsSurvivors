@@ -148,7 +148,14 @@ def main():
         with ThreadPoolExecutor(a.jobs) as pool:
             res = list(pool.map(lambda c: gallery_clip(c[0], c[1], c[2], "%s_%d_m%d_e%d" % (a.cmd, i_of(clips, c), c[0], c[1]), ex), clips))
         parts = [r[0] for r in res]
-        if a.cmd == "all":   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
+        if a.cmd == "all":   # 普攻近景：从精二普攻那段裁出弹道区域放大 3 倍（同一次录像，不另录），插在普攻三段之后
+            src = parts[2]
+            near = os.path.join(OUT, "all_near.mp4")
+            subprocess.run([FF, "-y", "-loglevel", "error", "-i", src, "-vf",
+                            "crop=426:240:440:230,scale=1278:720:flags=neighbor,pad=1280:720:1:0,drawbox=x=10:y=60:w=330:h=44:color=black:t=fill,"
+                            "drawtext=fontfile='C\:/Windows/Fonts/msyh.ttc':text='普攻近景（精二，放大 3 倍）':x=17:y=66:fontsize=26:fontcolor=white",
+                            "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "copy", near], check=True)
+            parts.insert(3, near)   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
             parts.append(run_clip(19.6, 5, "all_link", ["--op=texas", "--squad=ling", "--bot=expert", "--maxprog", "--elite2", "--sptest", "--bal=link/v2_gap=5", "--bal=fx/recipe_log=1"],
                                   "令 · 连携「对影」· 德克萨斯队长放技能 → 令从墨里放出清平", rtfrom=12)[0])
         concat(parts, os.path.join(OUT, "ling_%s.mp4" % a.cmd), keep=a.cmd == "all")
