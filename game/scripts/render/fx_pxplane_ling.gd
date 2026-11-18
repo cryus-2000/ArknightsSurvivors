@@ -11,6 +11,9 @@
 ##   普攻：逍遥调墨弹 = 一道青色小光弹（原皮），落点地上墨溅；墨击 / 剑痕 = 粗笔；龙出手时龙身边地上留炭黑墨溅；
 ##   S3 弦惊出手 = 招牌月牙墨弧（外浓墨 → 内青，跨 2–3 格，两处同挥、几道叠成圆，LB.crescent）。
 ## 只画：读玩法状态（o.shots、o.gn.drink、召唤物位置 / 朝向），不往玩法字典里写画面键，不取玩法随机数。
+## v5（11-18 用户「墨太拼接、浮在表面」→ 通过后「继续补上」，docs/370 §11）：开关 fx/ling_v5（缺省 1）——
+##   贴地的墨全部改成洇进地面（LB.seep 墨团 / LB.seep_path 墨路：半透明压暗、逐拍洇开、宽窄随机、两侧毛细），画在地面贴花层（draw_ground：单位、影子、掉落之下，地砖之上）；
+##   空中的笔画改半透明「甩墨」（pal inkair）；墨色按光照偏（LB.light_at / lit_cols：暗处更沉、提灯 / 灯标照到的地方染上光色）；同处 0.5 秒内不叠第二团洇墨。
 ## 层：gd 贴地 / up 立起（按 gy 排进单位层）/ over 盖在单位上。
 extends RefCounted
 
@@ -54,6 +57,8 @@ var _drop_tk := -1
 var _s3_t0 := -99.0       # v4：宁作吾开启时刻（水面光圈逐拍写出）
 var _halo := {}           # v4：水面光圈笔画（以原点为中心，画时平移到令脚下）
 var _spiral := {}         # v4：龙头上的祥云旋纹
+var _v5on := false         # v5 开着（每帧 _step 更新）：贴地墨画在地面贴花层
+var _lo: WeakRef = null    # 令（光照取她的提灯）
 
 
 func _init(px) -> void:
@@ -114,6 +119,9 @@ func _beat_n(key: String) -> int:
 func _add(it: Dictionary) -> void:
 	if not it.has("t0"):
 		it["t0"] = g.t
+	if not it.has("cc") and it.has("br"):   # 光照取样点：笔画中段
+		var q: PackedVector2Array = it.br.q
+		it["cc"] = q[(q.size() / 12) * 6] if q.size() >= 6 else Vector2.ZERO
 	if _rt.size() >= RT_MAX:
 		var old: Dictionary = _rt.pop_front()
 		if old.get("bind", false):
@@ -125,15 +133,19 @@ func _add(it: Dictionary) -> void:
 func _v5() -> bool:
 	var on: bool = _v4() and Bal.v("fx/ling_v5", 1.0) > 0.0
 	LB.halo_on = not on
+	_v5on = on
 	return on
 
 
 ## 洇墨件（贴地层）：落点先一个浓点，4 拍洇开，停 hold 再分档淡；靠近令的提灯墨色微暖
-func _seep(o, c: Vector2, rr: float, seed: int, hold: float, extra := {}) -> void:
-	var tint := Color("#06080c")
-	if o != null and o.pos != Vector2.INF and c.distance_to(o.pos) < 110.0:
-		tint = Color("#120c06")
-	var it := {"k": "br", "br": LB.seep(c, rr, {"seed": seed, "tint": tint}), "grow": 0.3, "hold": hold, "dry": 0.6, "ly": "gd", "life": 0.3 + hold + 0.7}
+func _seep(_o, c: Vector2, rr: float, seed: int, hold: float, extra := {}) -> void:
+	for it0 in _rt:   # 命中墨团不叠（vreview / 用户）：0.5 秒内同一处已有洇墨就不再洇第二团（半透明叠起来会变成一块死黑）
+		var r0: float = float(it0.get("sr", 0.0))
+		if r0 > 0.0 and g.t - float(it0.t0) < 0.5 and (it0.cc as Vector2).distance_to(c) < maxf(rr, r0) * 0.55:
+			return
+	if _beat_n("seep") > 6:
+		return
+	var it := {"k": "br", "br": LB.seep(c, rr, {"seed": seed}), "grow": 0.3, "hold": hold, "dry": 0.6, "ly": "gd", "life": 0.3 + hold + 0.7, "cc": c, "sr": rr}
 	it.merge(extra, true)
 	_add(it)
 
@@ -154,6 +166,17 @@ func _thick(opt: Dictionary) -> Dictionary:
 
 ## 一笔毛笔件：pts 贝塞尔控制点（opt.poly = 折线）；grow 写完用时、hold 停、dry 干；ly 层；extra 并进件里（gy / t0 …）
 func _stroke(pts: Array, w0: float, w1: float, opt: Dictionary, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
+	if _v5() and str(opt.get("pal", "ink")) == "ink":
+		if ly == "gd":   # v5：贴地的笔画 → 洇进地面的墨路（地面贴花层）
+			var sp := {"seed": int(opt.get("seed", 1)), "poly": bool(opt.get("poly", false))}
+			var hd: float = maxf(hold, 0.6)
+			var dr: float = maxf(dry, 0.5)
+			var gw: float = maxf(0.2, grow)
+			var it := {"k": "br", "br": LB.seep_path(pts, maxf(6.0, maxf(w0, w1) * 1.3), sp), "grow": gw, "hold": hd, "dry": dr, "ly": "gd", "life": gw + hd + dr + 0.1}
+			it.merge(extra, true)
+			_add(it)
+			return
+		opt["pal"] = "inkair"   # 空中的笔画：半透明甩墨
 	if _v4() and not opt.has("base"):   # v4 推到全部招式：没专门调过的笔画统一加粗 1.6 倍、至少停 0.45 秒、干 0.4 秒（墨击 / 剑痕 / 落点已单独调过，带 base 标记，不再放大）
 		w0 = maxf(6.0, w0 * 1.6)
 		w1 = maxf(4.0, w1 * 1.6)
@@ -165,6 +188,12 @@ func _stroke(pts: Array, w0: float, w1: float, opt: Dictionary, grow: float, hol
 
 
 func _blot(c: Vector2, rr: float, opt: Dictionary, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
+	if _v5() and str(opt.get("pal", "ink")) == "ink":
+		if ly == "gd":   # v5：贴地墨团 → 洇墨
+			var ex: Dictionary = extra.duplicate()
+			_seep(null, c, rr * 1.6, int(opt.get("seed", 1)), maxf(hold, 0.6), ex)
+			return
+		opt["pal"] = "inkair"
 	if _v4() and not opt.has("base"):   # v4：墨团大一成半、停留更久
 		rr *= 1.5
 		hold = maxf(hold, 0.5)
@@ -190,6 +219,7 @@ func _step() -> void:
 	if fr == _step_fr:
 		return
 	_step_fr = fr
+	_v5()
 	var now: float = g.t
 	var keep: Array = []
 	for it in _rt:
@@ -283,6 +313,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 			R2._light(o, c4 + Vector2(0, -16), 180.0, 0.7, 0.18, LAMP)
 		"lg_link":   # 连携「对影」：一个大「点」落下、墨溅开，清平从墨里扑出（召唤本身走 lg_spawn）
 			var c5: Vector2 = d.c
+			if _v5():   # v5：大「点」落地处一大团墨洇开（连携清平从墨里扑出）
+				_seep(o, c5 + Vector2(0, 8), 50.0, _seed(c5, 7), 1.0)
 			_dot(c5 + Vector2(0, 4), 40.0, 0.45, _seed(c5, 1), 0.13, 0.35, 0.4, "up", {"gy": c5.y + 10.0})
 			_blot(c5 + Vector2(-14, 0), 14.0, {"sats": 6, "seed": _seed(c5, 2)}, 0.13, 0.3, 0.4, "gd", {"t0": g.t + 0.07})
 			_add({"k": "star", "ly": "over", "c": c5, "t": 2, "life": 0.2})
@@ -352,6 +384,10 @@ func _sweep(o, d: Dictionary, t: int, R2) -> void:
 	if t >= 2:
 		var arc2: Array = _ell(c, rr * 0.82, ang + half * sgn * 0.8, ang - half * sgn * 0.6, 8, 0.72)
 		_stroke(arc2, 8.0, 3.0, {"poly": true, "start": 1.4, "dry": 0.6, "seed": sd + 1, "pal": "ink"}, 0.13, 0.05, 0.25, "up", {"gy": o.pos.y + 3.0, "t0": g.t + 0.07})
+	if _v5():   # v5：墨击扫过的地上洇开两三处墨（扫出去的墨甩到地上）
+		for j in 3:
+			var gq: Vector2 = (arc[2 + j * 3] as Vector2) + Vector2(0, 12.0 + 6.0 * _h(c, j))
+			_seep(o, gq, 16.0 + 6.0 * _h(gq, j) + 3.0 * t, sd + 40 + j, 0.7, {"t0": g.t + 0.07 * float(j)})
 	var tip: Vector2 = arc[arc.size() - 1]
 	for i in 3:
 		var pc: Vector2 = tip + Vector2.from_angle(ang + half * sgn + (float(i) - 1.0) * 0.5) * (10.0 + 8.0 * float(i))
@@ -371,7 +407,11 @@ func _edge(o, d: Dictionary, t: int, R2) -> void:
 	var a: Vector2 = o.pos + Vector2(0, -8) + dv * 14.0
 	var b: Vector2 = o.pos + Vector2(0, -8) + dv * L
 	var sd: int = _seed(a, 23)
-	if _v4():   # v4：粗横（起笔 24、尾 12）+ 纸色底晕，停 0.8 秒
+	if _v5():   # v5：剑痕 = 一道墨沿出手方向洇进地面（2 拍写完，宽窄随机、两侧毛细），停 0.8 秒；空中再一笔短促的半透明甩墨
+		var gd0: Vector2 = Vector2(0, 10)
+		_stroke([a + gd0, a.lerp(b, 0.5) + gd0 + Vector2(0, -3), b + gd0], wd * 0.45, wd * 0.3, {"seed": sd}, 0.13, 0.8, 0.45, "gd")
+		_stroke([a, a.lerp(b, 0.35) + Vector2(0, -4), a.lerp(b, 0.7)], wd * 0.5, wd * 0.2, {"start": 1.5, "dry": 0.6, "seed": sd + 1, "base": true}, 0.13, 0.05, 0.25, "up", {"gy": o.pos.y + 6.0})
+	elif _v4():   # v4：粗横（起笔 24、尾 12）+ 纸色底晕，停 0.8 秒
 		_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.8, wd * 0.4, {"start": 1.5, "dry": 0.4, "seed": sd, "base": true}, 0.13, 0.8, 0.45, "up", {"gy": o.pos.y + 6.0})
 	else:
 		_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.55, wd * 0.3, {"start": 1.6, "dry": 0.4, "seed": sd}, 0.13, 0.08, 0.3, "up", {"gy": o.pos.y + 6.0})
@@ -516,10 +556,15 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 			_stroke([at + Vector2(12 * fl, -14) * sc, at + Vector2(1 * fl, -1) * sc, at + Vector2(-11 * fl, 13) * sc], 9.0 * sc, 3.0 * sc, {"start": 1.8, "dry": 0.5, "seed": sd + 1}, 0.2, 0.05, 0.25, "over", {"t0": g.t + 0.07})
 			if not es.is_empty() and _beat_n("bite_g") <= 2:
 				R2._grains(o, at, gy, "ink", 1, {"tier": t})
+				if _v5():
+					_seep(o, Vector2(at.x, gy + 2.0), 14.0 * sc, sd + 9, 0.6, {"t0": g.t + 0.13})
 		"xy", "mo_xy":   # 逍遥远射：水滴形墨珠飞到落点，落地溅一小团
 			var c: Vector2 = d.get("c", sp)
 			_add({"k": "drop", "ly": "over", "a": sp + Vector2(0, -18), "b": c + Vector2(0, -8), "life": 0.2})
-			_blot(c + Vector2(0, -4), 8.0, {"sats": 3, "seed": _seed(c, 6)}, 0.07, 0.15, 0.25, "over", {"t0": g.t + 0.2})
+			if _v5():   # v5：墨珠落地洇开
+				_seep(o, c + Vector2(0, 4), 16.0, _seed(c, 6), 0.6, {"t0": g.t + 0.2})
+			else:
+				_blot(c + Vector2(0, -4), 8.0, {"sats": 3, "seed": _seed(c, 6)}, 0.07, 0.15, 0.25, "over", {"t0": g.t + 0.2})
 		"xy2":   # 逍遥游：穿透一线的鸣弦 = 一笔长横，2 拍写完、收笔出锋
 			var L: float = float(d.get("len", 130.0))
 			var dv := Vector2.from_angle(ang)
@@ -590,7 +635,45 @@ func _draw_br(ci, it: Dictionary) -> void:
 	var ph: Array = LB.phase(g.t - float(it.t0), float(it.grow), float(it.hold), float(it.dry))
 	if float(ph[0]) <= 0.0:
 		return
-	LB.draw(ci, it.br, float(ph[0]), int(ph[1]))
+	var st: int = int(ph[1])
+	if not _v5on:
+		LB.draw(ci, it.br, float(ph[0]), st)
+		return
+	# v5 光照：每 0.2 秒取一次这处的光（量化成 8 档），档位或干的阶段变了才重染
+	var tk: int = int(g.t * 5.0)
+	if int(it.get("ltk", -1)) != tk:
+		it["ltk"] = tk
+		var L: Color = LB.light_at(g, it.get("cc", Vector2.ZERO), _lights())
+		var lq := Color(snappedf(L.r, 0.1), snappedf(L.g, 0.1), snappedf(L.b, 0.1), snappedf(L.a, 0.125))
+		if int(it.get("lst", -1)) != st or it.get("lq", Color(-1, 0, 0)) != lq:
+			it["lq"] = lq
+			it["lst"] = st
+			it["lcol"] = LB.lit_cols(it.br.c[clampi(st, 0, 2)], lq)
+	elif int(it.get("lst", -1)) != st:
+		it["lst"] = st
+		it["lcol"] = LB.lit_cols(it.br.c[clampi(st, 0, 2)], it.get("lq", Color(0, 0, 0, 0)))
+	LB.draw(ci, it.br, float(ph[0]), st, Vector2.ZERO, it.get("lcol", PackedColorArray()))
+
+
+## 光照的额外光源：令自己的提灯（暖橙，半径 110）
+func _lights() -> Array:
+	var o = _lo.get_ref() if _lo != null else null
+	if o == null or o.pos == Vector2.INF:
+		return []
+	return [[_lantern(o) + Vector2(0, 34), 110.0, LAMP, 0.8]]
+
+
+## 地面贴花层（data_operator.draw_ground_fx → fx_recipe.draw_ground → fx_pxplane.draw_ground 转来）：v5 的洇墨在单位、影子、掉落之下，地砖之上
+func draw_ground(o) -> void:
+	_step()
+	if str(o.id) != "ling" or not _v5on:
+		return
+	_lo = weakref(o)
+	var cv = o.cv
+	for it in _rt:
+		if str(it.ly) != "gd" or g.t < float(it.t0) or str(it.k) != "br":
+			continue
+		_draw_br(cv, it)
 
 
 func draw_floor(o) -> void:
@@ -601,8 +684,9 @@ func draw_floor(o) -> void:
 	for it in r.items_for(str(o.id)):   # 金色笔圈帧条（ln_ring）
 		if str(it.ly) == "gd" and g.t >= float(it.t0):
 			r._draw_strip(cv, str(it.k), int(floor((g.t - float(it.t0)) * 9.0)), it.gp, false, true)
+	_lo = weakref(o)
 	for it in _rt:
-		if str(it.ly) != "gd" or g.t < float(it.t0):
+		if _v5on or str(it.ly) != "gd" or g.t < float(it.t0):   # v5：贴地墨改在 draw_ground 画
 			continue
 		if str(it.k) == "br":
 			_draw_br(cv, it)
@@ -683,6 +767,7 @@ func draw_over(o) -> void:
 	var cv = o.cv
 	if str(o.id) != "ling":
 		return
+	_lo = weakref(o)
 	_draw_shots(cv, o)
 	for it in _rt:
 		if str(it.ly) != "over" or g.t < float(it.t0):

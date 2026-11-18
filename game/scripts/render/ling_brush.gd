@@ -284,6 +284,11 @@ static func seep(c: Vector2, r: float, opt := {}) -> Dictionary:
 			for k in 5:
 				var aa: float = a + (float(k) - 2.0) * 0.35
 				put.call(p + Vector2(cos(aa), sin(aa) * flat) * cell * 2.0, minf(1.0, o0 + 0.95), 0.12, true)
+	return _seep_finish(occ, cell, seed, ink)
+
+
+## 洇墨格 → 半透明墨（浓 0.86 / 中 0.64 / 淡 0.42 / 极淡 0.26 抖点 / 湿边 0.16 抖点），按 ord 排序；三阶段 = 新 / 半干 / 干
+static func _seep_finish(occ: Dictionary, cell: float, seed: int, ink: Color) -> Dictionary:
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(x, y): return float(occ[x][0]) < float(occ[y][0]))
 	var q := PackedVector2Array()
@@ -317,6 +322,152 @@ static func seep(c: Vector2, r: float, opt := {}) -> Dictionary:
 			c2.append(Color(ink, al * 0.32) if hh % 3 != 0 else Color(0, 0, 0, 0))
 		ords.append(float(e[0]))
 	return {"q": q, "c": [c0, c1, c2], "n": q.size() / 6, "ord": ords}
+
+
+static func _sput(occ: Dictionary, cell: float, p: Vector2, o: float, d: float, wet: bool) -> void:
+	var key := Vector2i(int(floor(p.x / cell)), int(floor(p.y / cell)))
+	var old = occ.get(key)
+	if old == null:
+		occ[key] = [o, d, wet]
+	elif float(old[1]) < d:
+		occ[key] = [minf(o, float(old[0])), d, wet]
+
+
+## v5 洇墨路径（docs/370 §11）：贴地的笔画（换调圈、束缚圈、剑痕、合龙墨流、终结技池边……）不再是实心笔，而是墨沿路径洇进地面——
+## 宽窄随机游走（不重复的纹理，免得像拼接）、偶尔断开一小段（飞白）、两侧零星往外洇出毛细（分叉、越走越淡），部分末端留淡湿边；
+## ord = 写到这里的先后（路径方向）+ 毛细晚一点，逐拍画就是一笔洇着写出去。pts 折线（poly 缺省 true）/ 贝塞尔控制点；w 平均宽（世界像素）
+static func seep_path(pts: Array, w: float, opt := {}) -> Dictionary:
+	var cell: float = float(opt.get("cell", 2.0))
+	var seed: int = int(opt.get("seed", 1))
+	var flat: float = float(opt.get("flat", 0.55))
+	var ink: Color = opt.get("tint", Color("#06080c"))
+	var poly: bool = bool(opt.get("poly", true))
+	var walk_p: float = float(opt.get("walk", 0.2))
+	var lag: float = float(opt.get("lag", 0.25))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var L := 0.0
+	var prev: Vector2 = _path(pts, 0.0, poly)
+	for i in 24:
+		var pp: Vector2 = _path(pts, float(i + 1) / 24.0, poly)
+		L += pp.distance_to(prev)
+		prev = pp
+	var step: float = maxf(cell, minf(w * 0.3, cell * 2.0))
+	var n: int = maxi(2, int(L / step))
+	var occ := {}
+	var walkers: Array = []
+	var wv := 1.0
+	var gap := 0
+	for i in n + 1:
+		var t: float = float(i) / float(n)
+		var p: Vector2 = _path(pts, t, poly)
+		var tg: Vector2 = (_path(pts, minf(1.0, t + 1.0 / float(n)), poly) - _path(pts, maxf(0.0, t - 1.0 / float(n)), poly)).normalized()
+		wv = clampf(wv + rng.randf_range(-0.16, 0.16), 0.5, 1.35)
+		var taper: float = (1.15 if t < 0.08 else 1.0) * (1.0 - 0.6 * maxf(0.0, t - 0.78) / 0.22)
+		var rad: float = w * 0.5 * wv * taper
+		var dm := 1.0
+		if gap > 0:
+			gap -= 1
+			dm = 0.4
+		elif t > 0.15 and rng.randf() < 0.025:
+			gap = rng.randi_range(2, 4)
+		var o: float = t * (1.0 - lag)
+		var m: int = int(ceil(rad / cell))
+		for yy in range(-m, m + 1):
+			for xx in range(-m, m + 1):
+				var dd: float = Vector2(xx, yy).length() * cell
+				if dd <= rad * (0.82 + 0.3 * rng.randf()):
+					_sput(occ, cell, p + Vector2(xx, yy) * cell, o, (0.95 - 0.4 * dd / maxf(1.0, rad)) * dm, false)
+		if rng.randf() < walk_p:
+			var side: float = 1.0 if rng.randf() < 0.5 else -1.0
+			var a: float = tg.angle() + side * PI * 0.5 + rng.randf_range(-0.7, 0.7)
+			walkers.append([p, a, rng.randf_range(0.5, 1.5) * w, maxf(cell, rad * 0.55), o + 0.02, rng.randf() < 0.3])
+	var guard := 0
+	while not walkers.is_empty() and guard < 200:
+		guard += 1
+		var wk: Array = walkers.pop_back()
+		var p2: Vector2 = wk[0]
+		var a2: float = wk[1]
+		var L2: float = wk[2]
+		var wd: float = wk[3]
+		var o0: float = wk[4]
+		var steps: int = maxi(2, int(L2 / cell))
+		for st in steps:
+			var u: float = float(st) / float(steps)
+			a2 += rng.randf_range(-0.55, 0.55)
+			p2 += Vector2(cos(a2), sin(a2) * flat) * cell
+			var rr: float = wd * (1.0 - 0.75 * u)
+			var mm: int = int(ceil(rr / cell))
+			for yy in range(-mm, mm + 1):
+				for xx in range(-mm, mm + 1):
+					if Vector2(xx, yy).length() * cell <= rr:
+						_sput(occ, cell, p2 + Vector2(xx, yy) * cell, minf(1.0, o0 + lag * u), 0.8 - 0.55 * u, false)
+			if st > 2 and rng.randf() < 0.08 and guard < 160:
+				walkers.append([p2, a2 + rng.randf_range(0.6, 1.2) * (1.0 if rng.randf() < 0.5 else -1.0), L2 * (1.0 - u) * 0.6, maxf(cell, rr * 0.6), o0 + lag * u, false])
+		if wk[5]:
+			for k in 4:
+				var aa: float = a2 + (float(k) - 1.5) * 0.35
+				_sput(occ, cell, p2 + Vector2(cos(aa), sin(aa) * flat) * cell * 2.0, minf(1.0, o0 + lag), 0.12, true)
+	return _seep_finish(occ, cell, seed, ink)
+
+
+## v5 光照（docs/370 §11，用户「墨跟场景光照联动」）：p 处受到的光——队长提灯光池（g.lamp_light）、点燃的引航灯标、extra（令自己的提灯等 [位置, 半径, 颜色, 权重]）；
+## 返回 Color(光色, a = 强度 0..1)。纯画面：只读灯的位置
+const BEACON_LIT := Color(1.0, 0.78, 0.42)
+static func light_at(g, p: Vector2, extra: Array = []) -> Color:
+	var acc := Color(0, 0, 0, 0)
+	var srcs: Array = extra.duplicate()
+	var Lm = g.get("lamp_light")
+	if Lm != null and Lm.visible and Lm.enabled:
+		srcs.append([Lm.global_position + Vector2(0, 20), 64.0 * Lm.texture_scale * 0.7, Lm.color, 1.0])
+	var bs = g.get("beacons")
+	if bs is Array:
+		for b in bs:
+			if b.get("lit", false) and not b.get("dead", false):
+				srcs.append([b.get("pos", Vector2.ZERO), float(b.get("r", 70.0)) * 2.4, BEACON_LIT, 1.0])
+	var tot := 0.0
+	for s0 in srcs:
+		var d: float = p.distance_to(s0[0])
+		var rad: float = maxf(1.0, float(s0[1]))
+		if d >= rad:
+			continue
+		var k: float = pow(1.0 - d / rad, 1.5) * float(s0[3])
+		var c: Color = s0[2]
+		acc = Color(acc.r + c.r * k, acc.g + c.g * k, acc.b + c.b * k, 0.0)
+		tot += k
+	if tot <= 0.0:
+		return Color(0, 0, 0, 0)
+	return Color(acc.r / tot, acc.g / tot, acc.b / tot, minf(1.0, tot))
+
+
+## 墨色按光照偏：暗处（a≈0）更沉（不透明度 ×1.15、偏冷黑），亮处墨被光透一点（不透明度降到 0.88 倍）并染上一层压暗的光色（暖灯下成赭墨）；
+## 只动墨色格（亮青、金不动）
+static func lit_cols(cols: PackedColorArray, L: Color) -> PackedColorArray:
+	var out: PackedColorArray = cols.duplicate()
+	var amt: float = L.a
+	var deep: float = 1.0 - amt
+	var tgt := Color(L.r * 0.42, L.g * 0.36, L.b * 0.3)
+	var cold := Color("#020409")
+	var prev := Color(-1, 0, 0)
+	var res := Color()
+	for i in out.size():
+		var c: Color = out[i]
+		if c != prev:
+			prev = c
+			if c.a <= 0.0 or c.r + c.g + c.b > 0.6:
+				res = c
+			else:
+				var base: Color = c.lerp(cold, deep * 0.5)
+				res = Color(lerpf(base.r, tgt.r, amt * 0.4), lerpf(base.g, tgt.g, amt * 0.4), lerpf(base.b, tgt.b, amt * 0.4), clampf(c.a * (1.0 + 0.15 * deep - 0.12 * amt), 0.0, 1.0))
+		out[i] = res
+	return out
+
+
+## 整笔按一处光照染好（终结技开招时用：池子不动、光取一次）
+static func lit_br(br: Dictionary, L: Color) -> void:
+	if br.is_empty():
+		return
+	br["c"] = [lit_cols(br.c[0], L), lit_cols(br.c[1], L), lit_cols(br.c[2], L)]
 
 
 ## 格子 → 按顺序排好的四边形与三阶段颜色（上沿青 / 下沿墨边；干时退色、成块脱落）
@@ -538,14 +689,14 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int, air := false) 
 
 
 ## 画前 k（0..1）的一笔，stage = 干的阶段；ci 是合批画布（BatchCanvas）就整批提交，否则逐格画（world 传进来走 tb_quad）
-static func draw(ci, br: Dictionary, k: float, stage: int, off := Vector2.ZERO) -> void:
+static func draw(ci, br: Dictionary, k: float, stage: int, off := Vector2.ZERO, cols_ov := PackedColorArray()) -> void:
 	var n: int = int(br.n)
 	if n <= 0 or k <= 0.0:
 		return
 	var m: int = clampi(int(ceil(float(n) * clampf(k, 0.0, 1.0))), 0, n)
 	if m <= 0:
 		return
-	var cols: PackedColorArray = br.c[clampi(stage, 0, 2)]
+	var cols: PackedColorArray = cols_ov if cols_ov.size() == n * 6 else br.c[clampi(stage, 0, 2)]
 	var q: PackedVector2Array = br.q
 	if ci is BatchCanvas and ci.active:
 		if off != Vector2.ZERO:

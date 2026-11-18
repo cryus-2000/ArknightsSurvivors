@@ -762,6 +762,12 @@ func _life(k: String, fps_cap: float) -> float:
 
 # ================================================================ 绘制
 
+## 地面贴花层（data_operator.draw_ground_fx → fx_recipe.draw_ground 转来）：令 v5 的洇墨（docs/370 §11）
+func draw_ground(o) -> void:
+	if mode() == 1 and str(o.id) == "ling":
+		_ln().draw_ground(o)
+
+
 ## 地面层（data_operator.draw_entities_floor → fx_recipe.draw_floor 转来）：贴地件、潮刃 / 浪墙的地面尾迹
 func draw_floor(o) -> void:
 	_step()

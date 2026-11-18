@@ -744,6 +744,13 @@ func draw_floor(o) -> void:
 	_restore_mod(cv, keep_mod)
 
 
+## 地面贴花层（data_operator.draw_ground_fx 转来）：只有转平面的令（docs/370 §11 洇墨）用
+func draw_ground(o) -> void:
+	if o.pos == Vector2.INF or not Pxp.owns_id(g, str(o.id)):
+		return
+	Pxp.of(g).draw_ground(o)
+
+
 ## 区域层（draw_auras 接管时调）：持续技能的场
 func draw_auras(o) -> void:
 	_step()

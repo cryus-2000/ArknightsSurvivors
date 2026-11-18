@@ -1211,6 +1211,8 @@ func _zone_vis_r() -> float:
 
 ## squad.draw_ground_fx → 这里（world.draw_world 画完地砖紧接着调；没有 ground 层条目时什么都不画）
 func draw_ground_fx() -> void:
+	if Fxr.owns(self):
+		Fxr.of(g).draw_ground(self)   # 转平面地面贴花层（令 v5 洇墨，docs/370 §11）：单位 / 影子 / 掉落之下、地砖之上
 	if _px_sk() > 0:   # 转平面（docs/260）接管浊心斯卡蒂：S3 漩涡地面帧条、海嗣小歌域地面帧条不画
 		return
 	_draw_hold_strips(cv, "ground")
