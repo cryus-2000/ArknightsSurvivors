@@ -55,8 +55,8 @@ func _init(px) -> void:
 	R = load("res://scripts/render/fx_recipe.gd").of(g)
 	for t in 3:   # 弹头：青色水洗外晕（实色分层）+ 浓墨墨团 + 金灯芯（画时补）
 		var hr: float = [16.0, 18.0, 21.0][t]
-		_head[t] = {"halo": LB.blot(Vector2.ZERO, hr, {"flat": 0.9, "sats": 0, "seed": 7 + t, "pal": "wash"}),
-			"core": LB.blot(Vector2.ZERO, hr * 0.62, {"flat": 0.95, "sats": 2, "seed": 17 + t})}
+		_head[t] = {"halo": LB.blot(Vector2.ZERO, hr, {"flat": 0.9, "sats": 0, "seed": 7 + t, "pal": "wash", "rim": false}),   # 11-18 用户：普攻不要外圈描边
+			"core": LB.blot(Vector2.ZERO, hr * 0.62, {"flat": 0.95, "sats": 2, "seed": 17 + t, "rim": false})}
 	_head["dab"] = [LB.blot(Vector2.ZERO, 8.0, {"flat": 0.8, "sats": 0, "seed": 31}), LB.blot(Vector2.ZERO, 6.0, {"flat": 0.8, "sats": 0, "seed": 32}),
 		LB.blot(Vector2.ZERO, 4.0, {"flat": 0.8, "sats": 0, "seed": 33})]
 	_head["drop"] = LB.blot(Vector2.ZERO, 7.0, {"flat": 1.0, "sats": 0, "seed": 41})
@@ -494,11 +494,10 @@ func _draw_shots(cv, o) -> void:
 			LB.draw(cv, dabs[mini(2, (i - 1) / 2)], 1.0, 0 if i < 5 else 1, _sn(q))
 		LB.draw(cv, H.halo, 1.0, 0, _sn(p))
 		LB.draw(cv, H.core, 1.0, 0, _sn(p))
-		_blk(cv, p + Vector2(-g.PX, -g.PX), 3.0, 3.0, LAMP)
-		_px(cv, p, LAMP_HI)
-		for dv in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-			_px(cv, p + dv * g.PX, Color(LAMP_HI if t >= 1 else LAMP, 0.95))
-		_glow(p, LAMP_HI)
+		# 金芯：墨里透出的一点暗金（2×2 暗金 + 1 格暖橙芯），不加十字亮边，免得和青晕 / 墨团抢（11-18 用户「和中间黄色很冲突」）
+		_blk(cv, p + Vector2(-g.PX * 0.5, -g.PX * 0.5), 2.0, 2.0, LAMP_DK)
+		_px(cv, p, LAMP)
+		_glow(p, LAMP)
 		if drop and k > 0.1 and k < 0.9:
 			R._grains(o, p + Vector2(0, 8), (s.p0 as Vector2).lerp(s.p1, k).y + 2.0, "ink", 1, {"tier": t})
 		if float(s.t) < 0.1:   # 出手那一下提灯处一闪

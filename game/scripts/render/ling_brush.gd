@@ -99,7 +99,7 @@ static func stroke(pts: Array, w0: float, w1: float, opt := {}) -> Dictionary:
 	return _finish(occ, cell, str(opt.get("pal", "ink")), int(opt.get("seed", 1)))
 
 
-## 墨团：半径 r（世界像素），y 压扁 flat；sats 颗溅出的墨珠；从里往外晕开（按距离排序）
+## 墨团：半径 r（世界像素），y 压扁 flat；sats 颗溅出的墨珠；从里往外晕开（按距离排序）；rim = false 不画上沿青 / 下沿墨边（普攻弹头）
 static func blot(c: Vector2, r: float, opt := {}) -> Dictionary:
 	var cell: float = float(opt.get("cell", 2.0))
 	var flat: float = float(opt.get("flat", 0.6))
@@ -126,11 +126,11 @@ static func blot(c: Vector2, r: float, opt := {}) -> Dictionary:
 			for xx in sz:
 				var q: Vector2 = c + Vector2(cos(a2) * d2, sin(a2) * d2 * flat) + Vector2(xx, yy) * cell
 				occ[Vector2i(int(floor(q.x / cell)), int(floor(q.y / cell)))] = [1.1, 3]
-	return _finish(occ, cell, str(opt.get("pal", "ink")), seed)
+	return _finish(occ, cell, str(opt.get("pal", "ink")), seed, bool(opt.get("rim", true)))
 
 
 ## 格子 → 按顺序排好的四边形与三阶段颜色（上沿青 / 下沿墨边；干时退色、成块脱落）
-static func _finish(occ: Dictionary, cell: float, pal: String, seed: int) -> Dictionary:
+static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim := true) -> Dictionary:
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(a, b): return float(occ[a][0]) < float(occ[b][0]))
 	var P: Array = PAL.get(pal, PAL.ink)
@@ -147,9 +147,9 @@ static func _finish(occ: Dictionary, cell: float, pal: String, seed: int) -> Dic
 		var col: Color = [P[2], P[2], P[1], P[0]][lv]
 		var h: int = (key.x * 73856093) ^ (key.y * 19349663) ^ seed
 		h = absi(h)
-		if up and lv >= 2:
+		if rim and up and lv >= 2:
 			col = P[5] if (lv == 3 and h % 3 == 0) else P[4]
-		elif dn and lv >= 2:
+		elif rim and dn and lv >= 2:
 			col = P[3]
 		var dry1: Color = col
 		if col == P[0]:
