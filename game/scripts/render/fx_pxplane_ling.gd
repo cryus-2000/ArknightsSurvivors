@@ -22,6 +22,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const VisGrowth = preload("res://scripts/characters/blocks/vis_growth.gd")
 const ArtS = preload("res://scripts/art.gd")
 const LB = preload("res://scripts/render/ling_brush.gd")
+const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 
 const TEAL0 := Color("#2a7f99")
 const TEAL := Color("#6bdcf2")
@@ -639,19 +640,12 @@ func _draw_br(ci, it: Dictionary) -> void:
 	if not _v5on:
 		LB.draw(ci, it.br, float(ph[0]), st)
 		return
-	# v5 光照：每 0.2 秒取一次这处的光（量化成 8 档），档位或干的阶段变了才重染
-	var tk: int = int(g.t * 5.0)
-	if int(it.get("ltk", -1)) != tk:
-		it["ltk"] = tk
-		var L: Color = LB.light_at(g, it.get("cc", Vector2.ZERO), _lights())
-		var lq := Color(snappedf(L.r, 0.1), snappedf(L.g, 0.1), snappedf(L.b, 0.1), snappedf(L.a, 0.125))
-		if int(it.get("lst", -1)) != st or it.get("lq", Color(-1, 0, 0)) != lq:
-			it["lq"] = lq
-			it["lst"] = st
-			it["lcol"] = LB.lit_cols(it.br.c[clampi(st, 0, 2)], lq)
-	elif int(it.get("lst", -1)) != st:
+	# v5 光照：墨落下那一刻取一次这处的光（墨只活 1–2 秒），干的阶段变了才重染（性能：逐格重染是 GDScript 循环，不能每帧 / 每 0.2 秒做）
+	if int(it.get("lst", -1)) != st:
+		if not it.has("lq"):
+			it["lq"] = LB.light_at(g, it.get("cc", Vector2.ZERO), _lights())
 		it["lst"] = st
-		it["lcol"] = LB.lit_cols(it.br.c[clampi(st, 0, 2)], it.get("lq", Color(0, 0, 0, 0)))
+		it["lcol"] = LB.lit_cols(it.br.c[clampi(st, 0, 2)], it.lq)
 	LB.draw(ci, it.br, float(ph[0]), st, Vector2.ZERO, it.get("lcol", PackedColorArray()))
 
 
@@ -670,10 +664,16 @@ func draw_ground(o) -> void:
 		return
 	_lo = weakref(o)
 	var cv = o.cv
+	# 性能：队长 / 队友特效的提亮、去饱和（BatchCanvas.set_mod）会让合批逐顶点重算颜色；洇墨是贴地的暗色，不需要，画这一层时临时关掉
+	var keep: Array = [cv.amul, cv.dsat, cv.boost, cv.tint] if cv is BatchCanvas else []
+	if not keep.is_empty():
+		cv.set_mod(1.0, 0.0, 1.0, 0.0)
 	for it in _rt:
 		if str(it.ly) != "gd" or g.t < float(it.t0) or str(it.k) != "br":
 			continue
 		_draw_br(cv, it)
+	if not keep.is_empty():
+		cv.set_mod(keep[0], keep[1], keep[2], keep[3])
 
 
 func draw_floor(o) -> void:

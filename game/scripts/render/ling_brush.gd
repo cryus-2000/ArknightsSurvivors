@@ -448,18 +448,20 @@ static func lit_cols(cols: PackedColorArray, L: Color) -> PackedColorArray:
 	var deep: float = 1.0 - amt
 	var tgt := Color(L.r * 0.42, L.g * 0.36, L.b * 0.3)
 	var cold := Color("#020409")
-	var prev := Color(-1, 0, 0)
-	var res := Color()
-	for i in out.size():
+	var memo := {}   # 一笔里颜色只有几种：按原色查表，每格（6 个顶点同色）只算一次
+	for i in range(0, out.size(), 6):
 		var c: Color = out[i]
-		if c != prev:
-			prev = c
+		var res = memo.get(c)
+		if res == null:
 			if c.a <= 0.0 or c.r + c.g + c.b > 0.6:
 				res = c
 			else:
 				var base: Color = c.lerp(cold, deep * 0.5)
 				res = Color(lerpf(base.r, tgt.r, amt * 0.4), lerpf(base.g, tgt.g, amt * 0.4), lerpf(base.b, tgt.b, amt * 0.4), clampf(c.a * (1.0 + 0.15 * deep - 0.12 * amt), 0.0, 1.0))
-		out[i] = res
+			memo[c] = res
+		if res != c:
+			for j in 6:
+				out[i + j] = res
 	return out
 
 
