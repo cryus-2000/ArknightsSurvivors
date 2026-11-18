@@ -91,8 +91,11 @@ static func _lg_drink(o, b: Dictionary, at: Vector2) -> void:
 		var r: float = float(b.get("burst_r", 120.0)) * o.stat(&"op_range")
 		var dmg: float = o.base("atk", 0.0) * float(b.get("burst_mult", 1.5)) * float(o.loc.dmg) * o._dmg_bonus()
 		o.area_hit(str(b.get("burst_src", "醉卧")), p, r, dmg, float(b.get("burst_kb", 80.0)), 0.0, ["follow_up", "area"], 0)
-		o.fx({"kind": "ring", "pos": p, "r": r, "r0": r * 0.2, "life": 0.4, "col": LG_LAMP, "floor": true, "w": 3.0, "alpha": 0.8, "keep": true})
-		o.fx({"kind": "glow", "pos": p + Vector2(0, -16), "r": r * 0.5, "life": 0.3, "col": LG_LAMP, "alpha": 0.5})
+		if _FXR.owns(o):   # 转平面（docs/370）：暖环 + 酒坛碎片由 fx_pxplane_ling 画（只画）
+			_FXR.ev(o, "lg_burst", {"c": p, "r": r})
+		else:
+			o.fx({"kind": "ring", "pos": p, "r": r, "r0": r * 0.2, "life": 0.4, "col": LG_LAMP, "floor": true, "w": 3.0, "alpha": 0.8, "keep": true})
+			o.fx({"kind": "glow", "pos": p + Vector2(0, -16), "r": r * 0.5, "life": 0.3, "col": LG_LAMP, "alpha": 0.5})
 		o.gn["drink"] = 0
 		o._restat()
 		return
@@ -102,7 +105,7 @@ static func _lg_drink(o, b: Dictionary, at: Vector2) -> void:
 		o._restat()
 	if o.pos != Vector2.INF:
 		o.float_text(o.pos + Vector2(0, -62), "酒意 ×%d" % int(o.gn.drink), LG_LAMP, 12)
-	if p != Vector2.INF and o.pos != Vector2.INF:   # 散去的龙化作一缕青光回到令身边（只画）
+	if p != Vector2.INF and o.pos != Vector2.INF and not _FXR.owns(o):   # 散去的龙化作一缕青光回到令身边（只画；转平面由 lg_end 画回魂光点）
 		o.fx({"kind": "line", "pos": p + Vector2(0, -14), "to": o.pos + Vector2(0, -30), "life": 0.3, "col": LG_INK, "w": 1.5})
 
 
@@ -132,7 +135,10 @@ static func _lg_lit(o, b: Dictionary, at: Vector2) -> void:
 			continue
 		s.tgt = e
 		s.rt = 0.0
-	o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -float(e.r) * 2.0 - 6.0), "r": 6.0, "life": 0.5, "col": LG_LAMP, "alpha": 0.8})
+	if _FXR.owns(o):   # 转平面（docs/370）：头顶小灯由 fx_pxplane_ling 画（只画）
+		_FXR.ev(o, "lg_lit", {"e": e, "dur": float(b.get("dur", 3.0))})
+	else:
+		o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -float(e.r) * 2.0 - 6.0), "r": 6.0, "life": 0.5, "col": LG_LAMP, "alpha": 0.8})
 
 
 # ---------------------------------------------------------------- S2「笑鸣瑟」：令与每条逍遥各对 n 名敌人鸣瑟（法伤 + 束缚）
@@ -151,6 +157,7 @@ static func _lg_ming(o, b: Dictionary) -> void:
 	var chain: bool = b.has("chain_node") and o.taken.has(str(b.chain_node))
 	var ve: float = o.vs_elite()
 	var hit := {}
+	var px: bool = _FXR.owns(o)   # 转平面（docs/370）：弦线 / 束缚弦环由 fx_pxplane_ling 画（只画）
 	for sr in srcs:
 		var from: Vector2 = sr[0]
 		var got := 0
@@ -162,14 +169,20 @@ static func _lg_ming(o, b: Dictionary) -> void:
 			hit[int(e.id)] = true
 			got += 1
 			_lg_ming_hit(o, e, dmg, bind, ve, str(sr[1]), bool(sr[2]))
-			o.fx({"kind": "line", "pos": from, "to": e.pos + Vector2(0, -float(e.r)), "life": 0.25, "col": LG_INK, "w": 2.0})
+			if px:
+				_FXR.ev(o, "lg_ming", {"a": from, "e": e, "bind": bind})
+			else:
+				o.fx({"kind": "line", "pos": from, "to": e.pos + Vector2(0, -float(e.r)), "life": 0.25, "col": LG_INK, "w": 2.0})
 			if chain and not e.dead:   # 节点「鸣瑟·连」：再跳向近旁一名没被鸣瑟打中的敌人
 				for e2 in o.nearest_enemies(4, float(b.get("chain_r", 120.0)), e.pos):
 					if e2.dead or hit.has(int(e2.id)):
 						continue
 					hit[int(e2.id)] = true
 					_lg_ming_hit(o, e2, dmg * float(b.get("chain_mult", 0.6)), bind, ve, str(sr[1]), bool(sr[2]))
-					o.fx({"kind": "line", "pos": e.pos + Vector2(0, -float(e.r)), "to": e2.pos + Vector2(0, -float(e2.r)), "life": 0.25, "col": LG_INK, "w": 1.5})
+					if px:
+						_FXR.ev(o, "lg_ming", {"a": e.pos + Vector2(0, -float(e.r)), "e": e2, "bind": bind, "chain": true})
+					else:
+						o.fx({"kind": "line", "pos": e.pos + Vector2(0, -float(e.r)), "to": e2.pos + Vector2(0, -float(e2.r)), "life": 0.25, "col": LG_INK, "w": 1.5})
 					break
 
 
@@ -181,7 +194,8 @@ static func _lg_ming_hit(o, e: Dictionary, dmg: float, bind: float, ve: float, s
 	o.deal_damage(e, dmg * (ve if e.elite or e.boss else 1.0))
 	if not e.dead and not e.boss and bind > 0.0:
 		o.add_cc(e, bind * (0.5 if e.elite else 1.0))
-	o.fx({"kind": "ring", "pos": e.pos, "r": float(e.r) + 8.0, "r0": float(e.r), "life": 0.35, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
+	if not _FXR.owns(o):
+		o.fx({"kind": "ring", "pos": e.pos, "r": float(e.r) + 8.0, "r0": float(e.r), "life": 0.35, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 
 
 # ---------------------------------------------------------------- S3「宁作吾」：弦惊吞下在场的龙，合成第二形态
@@ -191,11 +205,16 @@ static func _lg_merge(o, b: Dictionary) -> void:
 	var g = o.g
 	var c: Vector2 = o.lead_pos() if o.lead_pos() != Vector2.INF else o.pos
 	var n := 0
+	var px: bool = _FXR.owns(o)   # 转平面（docs/370）：合龙流光 + 剑影爆环由 fx_pxplane_ling 画（只画）
+	var from: Array = []
 	for s in lg_dragons(o, LG_KINDS + ["mo"]):
-		if c != Vector2.INF:
+		if c != Vector2.INF and not px:
 			o.fx({"kind": "line", "pos": s.pos + Vector2(0, -14), "to": c + Vector2(0, -20), "life": 0.35, "col": LG_INK, "w": 2.0})
+		from.append(s.pos)
 		_sm_end(o, s, "merge")
 		n += 1
+	if px and c != Vector2.INF:
+		_FXR.ev(o, "lg_merge", {"c": c, "from": from})
 	o.gn["merged"] = n
 	var kind: String = str(b.get("big", "xj2")) if n >= 1 else str(b.get("basic", "xj"))
 	lg_summon(o, {"kind": kind, "at": "leader", "cap0": 9, "cap1": 9, "cap2": 9}, c)
@@ -230,5 +249,8 @@ static func _lg_ink(o, b: Dictionary) -> void:
 		if first:
 			o.last_hit_pos = e.pos
 			first = false
+		if _FXR.owns(o):   # 转平面（docs/370）：小墨溅 + 细墨线由 fx_pxplane_ling 画（只画）
+			_FXR.ev(o, "lg_ink", {"c": e.pos, "r": r, "es": hits})
+			continue
 		o.fx({"kind": "ring", "pos": e.pos, "r": r, "r0": 4.0, "life": 0.25, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 		o.fx({"kind": "line", "pos": o.pos + Vector2(0, -30), "to": e.pos + Vector2(0, -float(e.r)), "life": 0.18, "col": LG_INK, "w": 1.0})

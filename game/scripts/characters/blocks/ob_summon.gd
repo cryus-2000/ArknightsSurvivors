@@ -35,7 +35,7 @@ const SM_KIND_KEYS := ["name", "hp", "hp_k", "on_down", "invuln", "life", "cap",
 
 const SM_MOVE_KEYS := ["mode", "speed", "anchor", "leash", "orbit_r", "orbit_speed", "target"]
 
-const SM_BODY_KEYS := ["strip", "frames", "fps", "scale", "anchor", "tint", "flip", "hover"]
+const SM_BODY_KEYS := ["strip", "frames", "fps", "scale", "anchor", "tint", "flip", "hover", "appear", "appear_t", "attack", "attack_t"]   # appear / attack：浮现 / 出手帧条（8 帧，令的龙，docs/370），_t = 播完用的秒数
 
 const SM_TOTAL_CAP := 24      # 全编队同时在场的召唤物上限（性能：每个召唤物 = 一个 2.5D 排序条目 + 一次贴图 / 几何绘制）
 
@@ -147,10 +147,18 @@ static func sm_spawn(o, b: Dictionary, at: Vector2) -> void:
 		elif kd.has("anim") or kd.has("zone"):   # 精英化第 5 批段：非随行召唤物的帧条状态（浮现 / 待机 / 移动 / 施放）、自带区域
 			_F().e5_spawn_state(o, s, kd)
 		st.list.append(s)
-		o.fx({"kind": "ring", "pos": p, "r": float(kd.get("r", 10.0)) * 2.4, "r0": 4.0, "life": 0.35, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.8, "keep": true})
+		if _lg_px(o):   # 令转平面（docs/370）：出场墨池 + 标记由 fx_pxplane_ling 画（只画）
+			Fxr.ev(o, "lg_spawn", {"s": s})
+		else:
+			o.fx({"kind": "ring", "pos": p, "r": float(kd.get("r", 10.0)) * 2.4, "r0": 4.0, "life": 0.35, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.8, "keep": true})
 		if b.has("fx"):
 			fx_play(o, b.fx, p, float(kd.get("r", 10.0)) * 2.0)
 		o._exec_list(kd.get("on_spawn", []), p)
+
+
+## 令（docs/370）的龙是否由转平面画（只看画面开关，不影响玩法）
+static func _lg_px(o) -> bool:
+	return str(o.id) == "ling" and Fxr.owns(o)
 
 
 static func _sm_col(o, kd: Dictionary) -> Color:
@@ -168,7 +176,12 @@ static func _sm_end(o, s: Dictionary, why: String) -> void:
 	s.gone = true
 	o.sm.list.erase(s)
 	var kd := sm_kind(o, str(s.kind))
-	o.fx({"kind": "ring", "pos": s.pos, "r": float(kd.get("r", 10.0)) * 2.0, "r0": float(kd.get("r", 10.0)), "life": 0.3, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.6, "keep": true})
+	if _lg_px(o):   # 令转平面（docs/370）：散去残影 + 回魂光点由 fx_pxplane_ling 画（只画）
+		Fxr.ev(o, "lg_end", {"s": s, "why": why})
+	else:
+		o.fx({"kind": "ring", "pos": s.pos, "r": float(kd.get("r", 10.0)) * 2.0, "r0": float(kd.get("r", 10.0)), "life": 0.3, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.6, "keep": true})
+	if str(o.id) == "ling" and why != "leave" and why != "merge" and str(s.kind) != "mo":
+		_mf_sfx(o, "end", 0.0, 1.0)   # 令：龙散去（原作 p_skill_lanternsoulend 截短，docs/370 §4）
 	if why != "leave":
 		o._exec_list(kd.get("on_expire", []), s.pos)
 
@@ -551,7 +564,14 @@ static func sm_strike(o, s: Dictionary, a: Dictionary, tg: Dictionary) -> Array:
 	for stt in a.get("on_hit", _EA):
 		for e in hits:
 			apply_status(o, e, stt)
-	if a.has("fx") and fx_any_tex(o, a.fx):
+	if str(o.id) == "ling":   # 令（docs/370）：龙出手播 attack 帧条（body.attack，sm_draw 读）+ 出手音
+		if sm_kind(o, str(s.kind)).get("body", _ED).has("attack"):
+			s["vx_at"] = g.t
+		if not hits.is_empty():
+			_mf_sfx(o, "big" if str(s.kind) == "xj2" else "hit", 0.0, 1.0)
+	if _lg_px(o):   # 令转平面（docs/370）：颌痕 / 弦光 / 剑弧由 fx_pxplane_ling 画（只画）
+		Fxr.ev(o, "lg_strike", {"s": s, "ang": ang, "r": r, "c": c, "es": hits, "half": deg_to_rad(float(a.get("half_deg", 45.0))), "len": float(a.get("len", 60.0))})
+	elif a.has("fx") and fx_any_tex(o, a.fx):
 		fx_play(o, a.fx, c, r, hits, ang)
 	else:
 		var cc: Color = _sm_col(o, sm_kind(o, str(s.kind)))
@@ -643,12 +663,21 @@ static func sm_draw(o, s: Dictionary) -> void:
 		tint = tint.lerp(Color(1.6, 1.6, 1.6, tint.a), 0.6)
 	tint.a *= al
 	var name: String = str(body.get("strip", ""))
+	var fr_fix := -1
+	if body.has("appear") and float(s.t) < float(body.get("appear_t", 0.6)):   # 浮现帧条（令的龙，docs/370）：出场头 appear_t 秒播完 8 帧
+		name = str(body.appear)
+		fr_fix = int(float(s.t) / float(body.get("appear_t", 0.6)) * 8.0)
+		lunge = Vector2.ZERO
+	elif body.has("attack") and s.has("vx_at") and g.t - float(s.vx_at) < float(body.get("attack_t", 0.45)):   # 出手帧条：sm_strike 记下出手时刻，attack_t 秒播完 8 帧
+		name = str(body.attack)
+		fr_fix = int((g.t - float(s.vx_at)) / float(body.get("attack_t", 0.45)) * 8.0)
+		lunge = Vector2.ZERO
 	var tx: Texture2D = g.tex.get(name) if name != "" else null
 	if tx != null:
 		var spec: Array = g.V6_FRAMES.get(name, [])
 		var frames: int = maxi(1, int(body.get("frames", spec[0] if spec.size() > 0 else 1)))
 		var fps: float = maxf(1.0, float(body.get("fps", spec[1] if spec.size() > 1 else 8)))
-		var fr: int = int(float(s.t) * fps) % frames
+		var fr: int = int(float(s.t) * fps) % frames if fr_fix < 0 else clampi(fr_fix, 0, frames - 1)
 		var h: float = ArtS.hires_of(tx)
 		var fw: int = tx.get_width() / frames
 		var fh: int = tx.get_height()
@@ -1093,6 +1122,11 @@ static func _sm_kinds(blocks: Dictionary, ctx: Dictionary) -> void:
 				_num(bd, "fps", p + ".body", ctx, false, 1.0, 60.0)
 				_num(bd, "scale", p + ".body", ctx, false, 0.1, 8.0)
 				_num(bd, "hover", p + ".body", ctx, false, 0.0, 60.0)
+				_num(bd, "appear_t", p + ".body", ctx, false, 0.05, 3.0)
+				_num(bd, "attack_t", p + ".body", ctx, false, 0.05, 3.0)
+				for ak in ["appear", "attack"]:
+					if bd.has(ak) and not (bd[ak] is String and str(bd[ak]).begins_with("op_")):
+						errs.append("%s.body.%s 必须是帧条名（op_*）" % [p, ak])
 				if bd.has("flip") and not (bd.flip is bool):
 					errs.append(p + ".body.flip 只能是 true / false")
 				for kk in [["tint", 3, 4], ["anchor", 2, 2]]:

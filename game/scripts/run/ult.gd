@@ -21,6 +21,7 @@ const SDP = preload("res://scripts/run/ult_px_sd.gd")   # 斯卡蒂「斩浪」�
 const HOP = preload("res://scripts/run/ult_px_ho.gd")   # 星熊终结技配色对齐 + 崩解（docs/254 §9）
 const GLP = preload("res://scripts/run/ult_px_gl.gd")   # 歌蕾蒂娅终结技转平面叠加层（docs/263 §9，ult/px_plane_gladiia；只画）
 const ANF = preload("res://scripts/run/ult_an_fine.gd")   # 安洁莉娜终结技精细版旋臂 / 奇点（ult/an_fine，11-06；kind = "an_fine"）
+const MLN = preload("res://scripts/run/ult_ling.gd")   # 令「诗短梦长」画面（docs/370 §3）
 const MZP = preload("res://scripts/run/ult_px_mz.gd")   # 水月「水母群」转平面画面（docs/261 §8，ult/px_plane_mizuki；只画）
 const Bond = preload("res://scripts/run/link_bond.gd")   # 羁绊连携（link/bond，docs/217）
 const LinkV2 = preload("res://scripts/run/link_v2.gd")   # 连携 v2（link/v2，docs/209 §2）：全自动、只由队长触发、按姿态挑人   # 慢动作瞄准 v2（ult/aim，docs/209 §3）
@@ -1323,6 +1324,7 @@ func draw_world_back(w) -> void:
 			else:
 				UltDraw._px_shape(self, w, s, 1.0 - s.age / maxf(0.001, s.max), s.get("col", Color.WHITE), dim)   # 灼地 / 影子等地面图形（一律像素画法）
 	w.tb_flush()
+	MLN.draw_back(self, w, dim)   # 令「诗短梦长」：墨池 + 卷行墨迹（docs/370 §3）
 	if IRP.on():
 		IRP.of(g).draw_back(self, w)   # 艾丽妮「宣判」转平面：纹章 + 裂缝（docs/275）
 	if SDP.on():
@@ -1531,6 +1533,7 @@ func draw_world(w) -> void:
 			var r2: float = Moves.aim_r(str(caster.id)) if kind != "cult" else VIEW.x * 0.5
 			UltDraw._px_disc(self, w, caster.pos, r2 + 1.5, r2 - 1.5, _pc(c, 0.8))
 	w.tb_flush()
+	MLN.draw_front(self, w, dim)   # 令「诗短梦长」：绕行双龙 + 弦惊 + 剑气断刃（docs/370 §3）
 	if IRP.on():
 		IRP.of(g).draw_front(self, w)   # 艾丽妮「宣判」转平面：光链 / 斩线 / 爆 / 收尾斩击（docs/275）
 	if HOP.on() and g.has_meta("ult_px_ho"):

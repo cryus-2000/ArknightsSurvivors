@@ -13,6 +13,7 @@ const A = preload("res://scripts/art.gd")
 ## 其余 15 人（用户 10-29「20 个干员的都做好」）：分两个文件写，接口同本文件（handles / aim_kind / aim_r / start / step）
 const MB = preload("res://scripts/run/ult_moves_b.gd")   # 斯卡蒂 / 歌蕾蒂娅 / 安洁莉娜 / 艾雅法拉 / 维什戴尔 / 归溟幽灵鲨 / 水月
 const MC = preload("res://scripts/run/ult_moves_c.gd")   # 塞雷娅 / 铃兰 / 逻各斯 / 星熊 / 推进之王 / 艾丽妮 / 拉普兰德 / 流明
+const MLN = preload("res://scripts/run/ult_ling.gd")   # 令「诗短梦长」（docs/370 §3）
 
 const POINT_OPS := ["texas", "kaltsit", "ulpianus"]
 const COL_SK_RED := Color(0.78, 0.06, 0.14)
@@ -21,6 +22,8 @@ const COL_STEEL := Color(0.72, 0.8, 0.9)
 
 
 static func aim_kind(id: String) -> String:
+	if MLN.handles(id):
+		return MLN.aim_kind(id)
 	if MB.handles(id):
 		return MB.aim_kind(id)
 	if MC.handles(id):
@@ -30,6 +33,8 @@ static func aim_kind(id: String) -> String:
 
 ## 瞄准指示的半径（选落点：落点圆；不瞄：以自身为中心的圈）
 static func aim_r(id: String) -> float:
+	if MLN.handles(id):
+		return MLN.aim_r(id)
 	if MB.handles(id):
 		return MB.aim_r(id)
 	if MC.handles(id):
@@ -64,6 +69,8 @@ static func start(u, o, aim: Vector2, dir: Vector2) -> Dictionary:
 			a = _ka_start(u, o, aim)
 		"ulpianus":
 			a = _ul_start(u, o, aim)
+		"ling":
+			a = MLN.start(u, o, aim, dir)
 		_:
 			if MB.handles(str(o.id)):
 				a = MB.start(u, o, aim, dir)
@@ -97,6 +104,8 @@ static func step(u, a: Dictionary, dt: float) -> bool:
 			return _ka_step(u, a, o)
 		"ulpianus":
 			return _ul_step(u, a, o)
+		"ling":
+			return MLN.step(u, a, dt)
 		"mb":
 			return MB.step(u, a, dt)
 		"mc":

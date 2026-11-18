@@ -319,6 +319,10 @@ func next_phase() -> void:
 			g.demo_label = "终结技「%s」" % un
 		return
 	g.demo_label = "普攻「%s」" % g.ch.attack_def().get("name", "") if g.demo_basic else "%s技能「%s」" % [["一", "二", "三"][si], g.ch.skill_def(si).get("name", "")]
+	if si == 2 and not g.demo_basic and str(g.ch.id) == "ling" and g.ch.skill_unlocked(2):   # 令 S3「宁作吾」要吞场上的龙才出第二形态（docs/370）：演示段开场先召一条清平、一条逍遥
+		var SL = load("res://scripts/characters/blocks/seg_ling.gd")
+		SL.lg_summon(g.ch, {"kind": "qp", "at": "self", "life": 12.0, "cap0": 9, "cap1": 9, "cap2": 9}, g.ch.pos)
+		SL.lg_summon(g.ch, {"kind": "xy", "at": "self", "life": 12.0, "cap0": 9, "cap1": 9, "cap2": 9}, g.ch.pos)
 
 
 ## 重新生成演示干员：清掉旧实例挂在 op:<id> 作用域上的全部修正，再按演示要求推到精英化阶段

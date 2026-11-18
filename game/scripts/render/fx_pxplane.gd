@@ -30,7 +30,7 @@ const META_PREFIXED := {
 const META_BAKED_PREFIX := {"hsg": "hoshiguma", "mz": "mizuki", "sg": "siege", "tx": "texas"}
 const MI = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §11）：斩痕 / 照地光提亮
 const ART := "res://art/fx/pxp/pxp_%s.png"
-const IDS := {"logos": true, "skadi": true, "hoshiguma": true, "lumen": true, "eyjafjalla": true, "siege": true, "exusiai": true, "mizuki": true, "angelina": true, "saria": true, "texas": true, "gladiia": true, "ulpianus": true, "suzuran": true, "irene": true, "kaltsit": true, "wisadel": true, "skalter": true, "specter_unchained": true, "lappland": true}
+const IDS := {"logos": true, "skadi": true, "hoshiguma": true, "lumen": true, "eyjafjalla": true, "siege": true, "exusiai": true, "mizuki": true, "angelina": true, "saria": true, "texas": true, "gladiia": true, "ulpianus": true, "suzuran": true, "irene": true, "kaltsit": true, "wisadel": true, "skalter": true, "specter_unchained": true, "lappland": true, "ling": true}
 const GL = preload("res://scripts/render/fx_pxplane_gl.gd")   # 歌蕾蒂娅一节（docs/263）单独成文件
 const UL = preload("res://scripts/render/fx_pxplane_ul.gd")   # 乌尔比安一节（docs/266）单独成文件
 const KA = preload("res://scripts/render/fx_pxplane_kal.gd")   # 凯尔希一节（docs/265）单独成文件
@@ -96,7 +96,7 @@ func mode() -> int:
 static func owns_id(game, oid: String) -> bool:
 	if game == null or not IDS.has(oid):
 		return false
-	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
+	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland", "ling"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
 		return of(game).mode() == 1
 	return of(game).mode() > 0
 
@@ -176,6 +176,16 @@ func _wd():
 	if _wdm == null:
 		_wdm = load("res://scripts/render/fx_pxplane_wd.gd").new(self)
 	return _wdm
+
+
+## 令一节（docs/370，单独文件 fx_pxplane_ling.gd；运行时 load 避免循环 preload）
+var _lnm = null
+
+
+func _ln():
+	if _lnm == null:
+		_lnm = load("res://scripts/render/fx_pxplane_ling.gd").new(self)
+	return _lnm
 
 
 ## 拉普兰德一节（docs/273，单独文件 fx_pxplane_lp.gd；运行时 load 避免循环 preload）
@@ -424,6 +434,9 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		return
 	if str(o.id) == "lappland":
 		_lp().ev(o, kind, d, t, R, p)
+		return
+	if str(o.id) == "ling":
+		_ln().ev(o, kind, d, t, R, p)
 		return
 	match kind:
 		"shape":
@@ -816,6 +829,9 @@ func draw_floor(o) -> void:
 	if id == "lappland":
 		_lp().draw_floor(o)
 		return
+	if id == "ling":
+		_ln().draw_floor(o)
+		return
 	if o.skill_active_left(2) > 0.0:   # 涌潮悲歌持续期间：脚下一滩积水（循环，跟着人走）
 		_draw_strip(cv, "pool_gd", frame_of(0.0), _snap(o.pos + Vector2(0, 2)), false, false)
 	for it in items_for(id):
@@ -855,6 +871,10 @@ func draw_over(o) -> void:
 	if str(o.id) == "lappland":
 		if mode() == 1:
 			_lp().draw_over(o)   # 封印传染细虚线（docs/273）
+		return
+	if str(o.id) == "ling":
+		if mode() == 1:
+			_ln().draw_over(o)   # 灯火弹 / 鸣瑟弦线 / 回魂光点（docs/370）
 		return
 	if mode() != 2:
 		return
@@ -961,6 +981,9 @@ static func sort_items(game) -> Array:
 			if str(o.id) == "lappland":
 				r._lp().sort_items(o, out)
 				continue
+			if str(o.id) == "ling":
+				r._ln().sort_items(o, out)
+				continue
 			for w in r._waves(o):
 				out.append({"wave": w})
 			if str(o.id) == "skadi":   # 斯卡蒂剑气浪头（docs/246 §9）
@@ -990,6 +1013,9 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		return
 	if it.has("lp"):   # 拉普兰德运行时件（docs/273）
 		r._lp().draw_rt(ci, it)
+		return
+	if it.has("lgn"):   # 令运行时件（docs/370）
+		r._ln().draw_rt(ci, it)
 		return
 	if it.has("ex"):   # 能天使运行时件（docs/262）
 		r._ex().draw_rt(ci, it)

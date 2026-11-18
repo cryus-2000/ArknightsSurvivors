@@ -110,7 +110,10 @@
   "cloud_dur": 3.0,
   "cloud_every": 0.5,
   "cloud_mult": 0.15,
-  "cloud_slow": 0.6
+  "cloud_slow": 0.6,
+  "dy_life": 5.0,
+  "dy_mult": 0.5,
+  "dy_leash": 260
  },
  "leader": {
   "_doc": "当队长的受击属性：原作精二满级 生命 1079 / 防御 138 / 法抗 20（character_table char_2023_ling），与安洁莉娜、浊心斯卡蒂同档（辅助、低防）",
@@ -878,6 +881,17 @@
     "entity",
     "basic"
    ]
+  },
+  "对影": {
+   "emitter": "summon",
+   "origin": "skill",
+   "range": "近战",
+   "kind": "法术",
+   "tags": [
+    "entity",
+    "skill",
+    "连携"
+   ]
   }
  },
  "progression": [
@@ -1007,7 +1021,11 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul1_appear",
+     "appear_t": 0.6,
+     "attack": "op_ling_soul1_attack",
+     "attack_t": 0.45
     },
     "attack": {
      "shape": "cone",
@@ -1085,7 +1103,11 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul2_appear",
+     "appear_t": 0.6,
+     "attack": "op_ling_soul2_attack",
+     "attack_t": 0.45
     },
     "attack": {
      "shape": "circle",
@@ -1164,7 +1186,11 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul2_appear",
+     "appear_t": 0.6,
+     "attack": "op_ling_soul2_attack",
+     "attack_t": 0.45
     },
     "attack": {
      "shape": "line",
@@ -1242,7 +1268,11 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul3_appear",
+     "appear_t": 0.6,
+     "attack": "op_ling_soul3_attack",
+     "attack_t": 0.45
     },
     "attack": {
      "shape": "cone",
@@ -1325,7 +1355,11 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul3_appear_02",
+     "appear_t": 0.75,
+     "attack": "op_ling_soul3_attack_02",
+     "attack_t": 0.6
     },
     "attack": {
      "shape": "cone",
@@ -1409,7 +1443,16 @@
       48,
       76
      ],
-     "scale": 0.5
+     "scale": 0.5,
+     "appear": "op_ling_soul1_appear",
+     "appear_t": 0.5,
+     "attack": "op_ling_soul1_attack",
+     "attack_t": 0.4,
+     "tint": [
+      0.42,
+      0.55,
+      0.68
+     ]
     },
     "attack": {
      "shape": "cone",
@@ -1419,6 +1462,89 @@
      "every": "$mo_cd",
      "src": "墨龙"
     }
+   },
+   "dy": {
+    "_doc": "对影（连携「对影」，docs/367 §2.7 / docs/370）：一条清平从墨里扑向队长技能打到的那片敌群，扑咬 dy_life 秒后散去（散去照算天赋；不计龙的上限、不诱敌、无敌）",
+    "name": "清平",
+    "life": "$dy_life",
+    "cap": 1,
+    "r": 12,
+    "col": [
+     0.42,
+     0.86,
+     0.95
+    ],
+    "move": {
+     "mode": "chase",
+     "speed": "$qp_speed",
+     "leash": "$dy_leash",
+     "target": "nearest",
+     "anchor": "self"
+    },
+    "body": {
+     "strip": "op_ling_soul1_idle",
+     "frames": 8,
+     "fps": 6.0,
+     "anchor": [
+      48,
+      76
+     ],
+     "scale": 0.5,
+     "appear": "op_ling_soul1_appear",
+     "appear_t": 0.6,
+     "attack": "op_ling_soul1_attack",
+     "attack_t": 0.45
+    },
+    "attack": {
+     "shape": "cone",
+     "r": "$qp_r",
+     "half_deg": 55,
+     "mult": "$dy_mult",
+     "every": "$qp_cd",
+     "kb": "$qp_kb",
+     "src": "对影"
+    },
+    "on_expire": [
+     {
+      "verb": "lg_drink",
+      "sp": "$drink_sp",
+      "cap": "$drink_cap",
+      "dur": "$drink_dur",
+      "burst_node": "fubai",
+      "burst_r": "$burst_r",
+      "burst_mult": "$burst_mult",
+      "burst_kb": "$burst_kb",
+      "burst_src": "醉卧"
+     },
+     {
+      "verb": "field",
+      "cond": "node:zzx",
+      "center": "target",
+      "r": "$cloud_r",
+      "dur": "$cloud_dur",
+      "every": "$cloud_every",
+      "cap": 3,
+      "do": [
+       {
+        "shape": "circle",
+        "center": "target",
+        "r": "$cloud_r",
+        "mult": "$cloud_mult",
+        "src": "墨云",
+        "tags": [
+         "dot"
+        ],
+        "on_hit": [
+         {
+          "st": "slow",
+          "dur": "$cloud_slow"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "invuln": true
    }
   },
   "attack": {
@@ -1673,5 +1799,51 @@
     ]
    }
   }
+ },
+ "fx_elements": {
+  "_doc": "docs/370 §2：每招元素种类（主形 / 质感 / 点缀，≤3，docs/368 §3）；全部运行时程序画，不烤帧条",
+  "attack": [
+   "灯火弹（暖橙灯芯 + 青墨尾）",
+   "墨溅（墨点外溅 + 断续青环）",
+   "头顶小灯（精一点灯）"
+  ],
+  "attack_e2": [
+   "墨溅加大 + 暖橙环端",
+   "墨龙浮现（墨色 appear 帧条）",
+   "墨滴颗粒"
+  ],
+  "summon_appear": [
+   "墨池一闪",
+   "appear 帧条",
+   "种类标记（盾环 / 琴弦 / 剑光）"
+  ],
+  "summon_expire": [
+   "death 帧条残影",
+   "回魂光点",
+   "提灯暖橙一闪 + 酒意盏"
+  ],
+  "s1": [
+   "清平扑咬颌弧",
+   "墨滴颗粒"
+  ],
+  "s2": [
+   "鸣瑟弦线",
+   "束缚弦环",
+   "逍遥弦光 + 菱形落点"
+  ],
+  "s3": [
+   "合龙流光",
+   "剑影爆环 / 周身剑影",
+   "弦惊剑弧"
+  ],
+  "ult": [
+   "墨池（亮边 + 抖动淡墨）",
+   "双龙绕行墨迹",
+   "弦惊下劈剑气爆环"
+  ],
+  "link": [
+   "墨溅",
+   "清平扑出（appear 帧条）"
+  ]
  }
 }

@@ -34,11 +34,12 @@ const OP_SFX := {
 	"texas": ["atk", "hit", "s3"],   # s3：原作剑雨 p_skill_swordrain（11-07，game/tools/gen_sfx_texas_s3_1107.py），不再借艾丽妮
 	"hoshiguma": ["hit"],
 	"skalter": ["atk"],   # 11-16：原借 op_suzuran_atk ×0.75（OP_ALT），铃兰普攻换原作 p_atk_magfar_n 后把旧合成音按 ×0.75 烘成专属文件，听感不变
+	"ling": ["atk", "hit", "s1", "s2", "s3", "big", "end"],   # 令（docs/370 §4）：原作 lanternsoul 一族截短（game/tools/gen_sfx_ling_1118.py）；end = 龙散去
 }
 ## 各类别的默认音量（dB）：普攻 / 命中最频繁，压低；技能发动是一局里少数几次的"高光"，放开
-const OP_VOL := {"atk": -11.0, "hit": -10.0, "s1": -4.0, "s2": -4.0, "s3": -2.0, "big": -6.0, "heal": -9.0, "quake": -13.0}
+const OP_VOL := {"atk": -11.0, "hit": -10.0, "s1": -4.0, "s2": -4.0, "s3": -2.0, "big": -6.0, "heal": -9.0, "quake": -13.0, "end": -9.0}
 ## 各类别的最短间隔（秒，按单个干员计）：三四名干员同时开火时不糊成一片
-const OP_LIMIT := {"atk": 0.06, "hit": 0.06, "quake": 0.08, "big": 0.1, "heal": 0.3}
+const OP_LIMIT := {"atk": 0.06, "hit": 0.06, "quake": 0.08, "big": 0.1, "heal": 0.3, "end": 0.15}
 ## 音效盘点（docs/113，10-21 用户「枪击、锁链等各种音效都需要优化」）按请求名（op_<干员>_<类别>）的三张旋钮表：
 ## OP_DB 音量偏移（dB，叠在 OP_VOL 与调用处偏移上）；OP_GAP 最短间隔（秒，按请求名算，借用同一文件的干员各算各的）；
 ## OP_PVAR 音高随机（±，取它与调用处的较大值）。数字来自 docs/113 §2 实测：混音里最响的是长尾低频重击的高频连发

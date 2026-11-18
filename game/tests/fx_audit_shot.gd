@@ -15,6 +15,8 @@ var start := 2.0
 var every := 1
 var n := 120
 var _emit_a := 0.8
+var _sfx := false   # --shot_sfx：录屏配音（docs/370 录像）：记下真正放出的音效，存满后打印 SFXTRACE（frame0 = 第一张的渲染帧号），离线混进 mp4
+var _f0 := -1
 
 
 func _ready() -> void:
@@ -42,6 +44,8 @@ func _ready() -> void:
 			w = int(a.substr(9))
 		elif a.begins_with("--shot_h="):
 			h = int(a.substr(9))
+		elif a == "--shot_sfx":
+			_sfx = true
 	DirAccess.make_dir_recursive_absolute(dir)
 	vp = SubViewport.new()
 	vp.size = Vector2i(w, h)
@@ -148,6 +152,15 @@ func _process(_dt: float) -> void:
 	if dir != "":
 		vp.get_texture().get_image().save_png(dir + "/f_%04d.png" % saved)
 	print("FXSHOT %d %d" % [saved, Engine.get_process_frames()])
+	if saved == 0 and _sfx:
+		_f0 = Engine.get_process_frames()
+		var sx: Node = get_node_or_null("/root/Sfx")
+		if sx != null:
+			sx.trace = []
+			sx.trace_on = true
 	saved += 1
 	if saved >= n:
+		var sx2: Node = get_node_or_null("/root/Sfx")
+		if _sfx and sx2 != null:
+			print("SFXTRACE " + JSON.stringify({"frame0": _f0, "trace": sx2.trace}))
 		get_tree().quit()

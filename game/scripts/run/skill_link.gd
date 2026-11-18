@@ -221,9 +221,10 @@ const SAMPLE := {"texas": "pursue", "eyjafjalla": "lava", "gladiia": "gather", "
 	"lappland": "l_lappland", "specter_unchained": "l_specter", "irene": "l_irene", "mizuki": "l_mizuki", "skadi": "l_skadi", "siege": "l_siege",
 	"exusiai": "l_exusiai", "wisadel": "l_wisadel", "logos": "l_logos", "suzuran": "l_suzuran",
 	"angelina": "l_angelina",
-	"ulpianus": "l_ulpianus", "saria": "l_saria", "kaltsit": "l_kaltsit", "lumen": "l_lumen", "skalter": "l_skalter"}
+	"ulpianus": "l_ulpianus", "saria": "l_saria", "kaltsit": "l_kaltsit", "lumen": "l_lumen", "skalter": "l_skalter",
+	"ling": "l_ling"}   # 令「对影」（docs/367 §2.7、docs/370）
 ## 每人所属四类（文档 / 遥测用）
-const KIND4 := {"texas": "追击", "lappland": "追击", "skadi": "追击", "specter_unchained": "追击", "siege": "冲阵",
+const KIND4 := {"ling": "追击", "texas": "追击", "lappland": "追击", "skadi": "追击", "specter_unchained": "追击", "siege": "冲阵",
 	"exusiai": "附加", "eyjafjalla": "附加", "suzuran": "附加", "irene": "附加", "wisadel": "附加", "logos": "附加",
 	"angelina": "聚拢", "gladiia": "聚拢", "ulpianus": "聚拢", "mizuki": "聚拢",
 	"saria": "掩护", "hoshiguma": "掩护", "kaltsit": "掩护", "lumen": "掩护", "skalter": "掩护"}
@@ -562,7 +563,8 @@ const LINK_COL := {
 	"lappland": Color(0.78, 0.74, 0.95), "specter_unchained": Color(0.95, 0.3, 0.35), "irene": Color(1.0, 0.85, 0.45), "mizuki": Color(0.55, 0.5, 1.0),
 	"skadi": Color(0.95, 0.25, 0.3), "siege": Color(1.0, 0.72, 0.3), "exusiai": Color(1.0, 0.45, 0.35), "wisadel": Color(1.0, 0.35, 0.4),
 	"logos": Color(0.95, 0.8, 0.45), "suzuran": Color(1.0, 0.7, 0.35), "angelina": Color(0.75, 0.5, 1.0), "ulpianus": Color(0.3, 0.75, 0.8),
-	"saria": Color(1.0, 0.78, 0.35), "kaltsit": Color(0.45, 0.95, 0.6), "lumen": Color(0.6, 0.9, 1.0), "skalter": Color(0.95, 0.3, 0.4)}
+	"saria": Color(1.0, 0.78, 0.35), "kaltsit": Color(0.45, 0.95, 0.6), "lumen": Color(0.6, 0.9, 1.0), "skalter": Color(0.95, 0.3, 0.4),
+	"ling": Color(0.42, 0.86, 0.95)}
 
 
 static func _lc(u, p) -> Color:
@@ -1092,6 +1094,21 @@ static func _step16(u, a: Dictionary) -> bool:
 				if int(u.g.shield) > int(a.shield0):
 					u.g.shield = int(u.g.shield) - 1
 			return true
+		"l_ling":   # 对影（追击类，docs/367 §2.7）：令从墨里召出一条清平扑向那片敌群（Boss 优先），扑咬 dy_life 秒后散去（散去照算天赋；不计龙的上限）
+			if once.call("go"):
+				p.play_vis_anim("skill")
+				_beat(u)
+				var tp: Vector2 = _tgp(a)
+				a["tp"] = tp
+				if Fxr.owns(p):
+					Fxr.ev(p, "lg_link", {"c": tp})   # 转平面（docs/370）：墨溅由 fx_pxplane_ling 画（只画）
+				else:
+					u.shape({"kind": "ring", "c": tp, "r": 60.0, "r1": 20.0, "w": 4.0, "col": cl, "life": 0.3})
+				load("res://scripts/characters/blocks/seg_ling.gd").lg_summon(p, {"kind": "dy", "at": "target"}, tp)   # 运行时 load：免得 run ↔ characters 循环 preload
+				for e in u.in_circle(tp, 70.0):   # 扑出那一下
+					_hit16(p, e, "对影", 0.6)
+				_sfx_hit(u)
+			return t >= 0.6
 		"l_kaltsit":   # Mon3tr 掩护：Mon3tr 落到队长前方（面朝最近的敌人那侧）挡一下：挡一次伤害（1.2 秒）+ 把身前敌人推开；凯尔希给队长回复 3% 最大生命
 			var lp3: Vector2 = u.g.ppos
 			if once.call("go"):

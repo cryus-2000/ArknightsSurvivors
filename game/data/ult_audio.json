@@ -73,6 +73,7 @@
     "lappland": {"hf_slot": "final", "voice": "lappland_entry_2", "voice_alt": ["lappland_ult", "lappland_skill_3", "lappland_battle_2"], "vol": {"impact": -8.0, "final": 1.0}, "seg": {"剑气": {}},
       "fx": {"strip:fx_ir_slash1+v": {"slot": ["slash_1", "slash_2", "slash_3", "slash_4"], "gap": 0.14, "vol": -7.0}, "strip:fx_ir_slash2+v": {"slot": ["slash_2", "slash_3", "slash_4", "slash_1"], "gap": 0.14, "vol": -7.0},
              "strip:fx_ir_slash3+v": {"slot": ["slash_3", "slash_4", "slash_1", "slash_2"], "gap": 0.14, "vol": -7.0}, "ring": {"w": 6.5, "slot": "air", "gap": 0.5, "vol": -4.0}}},
+    "ling": {"voice": "", "hf_slot": "final", "vol": {"impact": -6.0, "final": 0.0}, "seg": {"卷行": {"on": "roll", "vol": -6.0}, "下劈": {}}},
     "lumen": {"voice": "lumen_battle_2", "voice_alt": ["lumen_entry_2", "lumen_entry"], "seg": {"光圈": {}, "光柱": {}, "光雨": {}, "灯塔光束": {}},
       "fx": {"strip:fx_beacon_ignite": {"slot": "ignite"},
              "dots": {"slot": ["pulse_1", "pulse_2", "pulse_3"], "gap": 0.3, "vol": -8.0},
