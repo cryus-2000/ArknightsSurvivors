@@ -21,11 +21,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(ROOT, "build", "ling_fx")
 TIER = ["精零", "精一", "精二"]
-MODE = {3: "普攻「灯影」", 0: "S1「重进酒」", 1: "S2「笑鸣瑟」", 2: "S3「宁作吾」", 4: "终结技「诗短梦长」"}
+MODE = {3: "清平调 · 普攻「墨击」", 0: "S1「重进酒」（清平调）", 1: "S2「笑鸣瑟」→ 换逍遥调 · 普攻「墨弹」", 2: "S3「宁作吾」→ 换弦惊调 · 普攻「剑痕」", 4: "终结技「诗短梦长」"}
 GROUPS = {
     "a": [(3, 0, 5), (3, 1, 5), (3, 2, 6), (0, 0, 6), (0, 1, 6), (0, 2, 6), (1, 1, 6), (1, 2, 6)],
     "b": [(2, 2, 10), (4, 2, 6)],
-    "all": [(3, 0, 4), (3, 1, 4), (3, 2, 4), (0, 0, 5), (0, 1, 5), (0, 2, 5), (1, 1, 5), (1, 2, 5), (2, 2, 9), (4, 2, 6)],
+    "all": [(3, 0, 4), (3, 1, 4), (3, 2, 4), (0, 2, 5), (1, 1, 6), (1, 2, 7), (2, 2, 9), (4, 2, 6)],
 }
 
 
@@ -149,13 +149,13 @@ def main():
             res = list(pool.map(lambda c: gallery_clip(c[0], c[1], c[2], "%s_%d_m%d_e%d" % (a.cmd, i_of(clips, c), c[0], c[1]), ex), clips))
         parts = [r[0] for r in res]
         if a.cmd == "all":   # 普攻近景：从精二普攻那段裁出弹道区域放大 3 倍（同一次录像，不另录），插在普攻三段之后
-            src = parts[2]
+            src = parts[5]   # 逍遥调墨弹（S2 精二段）
             near = os.path.join(OUT, "all_near.mp4")
             subprocess.run([FF, "-y", "-loglevel", "error", "-i", src, "-vf",
-                            "crop=426:240:440:230,scale=1278:720:flags=neighbor,pad=1280:720:1:0,drawbox=x=10:y=60:w=330:h=44:color=black:t=fill,"
-                            "drawtext=fontfile='C\:/Windows/Fonts/msyh.ttc':text='普攻近景（精二，放大 3 倍）':x=17:y=66:fontsize=26:fontcolor=white",
+                            "crop=426:240:440:230,scale=1278:720:flags=neighbor,pad=1280:720:1:0,drawbox=x=10:y=60:w=420:h=44:color=black:t=fill,"
+                            "drawtext=fontfile='C\:/Windows/Fonts/msyh.ttc':text='逍遥调「墨弹」近景（精二，放大 3 倍）':x=17:y=66:fontsize=26:fontcolor=white",
                             "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "copy", near], check=True)
-            parts.insert(3, near)   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
+            parts.insert(6, near)   # 连携「对影」：德克萨斯当队长、令在队，同种子 20.8 秒连携亮起（11-18 实测），录 19.6–24.6 秒
             parts.append(run_clip(19.6, 5, "all_link", ["--op=texas", "--squad=ling", "--bot=expert", "--maxprog", "--elite2", "--sptest", "--bal=link/v2_gap=5", "--bal=fx/recipe_log=1"],
                                   "令 · 连携「对影」· 德克萨斯队长放技能 → 令从墨里放出清平", rtfrom=12)[0])
         concat(parts, os.path.join(OUT, "ling_%s.mp4" % a.cmd), keep=a.cmd == "all")

@@ -29,8 +29,8 @@ const LAMP_MAX := 12       # 同屏头顶小灯至多 12 盏
 const BIND_MAX := 10       # 同屏束缚墨圈至多 10 个
 const BITE_BEAT := 3       # 同一拍（1/15 秒）至多 3 处咬痕
 const MING_BEAT := 4       # 同一拍至多 4 处弦纹
-const DEATH_STRIP := {"qp": "op_ling_soul1_death", "mo": "op_ling_soul1_death", "dy": "op_ling_soul1_death", "xy": "op_ling_soul2_death", "xy2": "op_ling_soul2_death",
-	"xj": "op_ling_soul3_death", "xj2": "op_ling_soul3_death_02"}
+const DEATH_STRIP := {"qp": "op_ling_soul1_death", "mo_qp": "op_ling_soul1_death", "xy": "op_ling_soul2_death", "xy2": "op_ling_soul2_death", "mo_xy": "op_ling_soul2_death",
+	"xj": "op_ling_soul3_death", "xj2": "op_ling_soul3_death_02", "mo_xj": "op_ling_soul3_death"}
 
 var _parent: WeakRef
 var r:
@@ -171,6 +171,12 @@ static func _ell(c: Vector2, rx: float, a0: float, a1: float, n: int, sy := 0.5)
 # ================================================================ 事件
 
 func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
+	# 改版 A（docs/367 §9）：seg_ling._lg_fx 的事件都带 tune；出场 / 合龙由 ob_summon / 本节自己的事件画，这两种重复的忽略；
+	# 每次出手（lg_atk）、换龙（lg_swap，散去 + 出场另有事件）、天赋账（lg_drink）、拆分（lg_split）、墨弹落地（lg_bolt_land，ang_land 画）不另画
+	if d.has("tune") and kind in ["lg_spawn", "lg_atk", "lg_swap", "lg_drink", "lg_split", "lg_bolt_land", "lg_ev"]:
+		return
+	if kind == "lg_merge" and not d.has("from"):
+		return
 	match kind:
 		"ang_land":   # 灯影落点（point_aoe 落地）
 			var c: Vector2 = d.get("c", o.pos)
@@ -190,6 +196,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 			_strike(o, d, t, R2)
 		"lg_end":
 			_end(o, d, R2)
+		"lg_tune":   # 换调：脚下一笔小圆印 + 头顶调字记号 0.6 秒（清平 = 一个「点」、逍遥 = 三短横、弦惊 = 一笔「竖」）+ 提灯一闪
+			_tune(o, str(d.get("tune", "qp")))
 		"lg_ming":   # 鸣瑟：头顶三短横弦纹逐拍写出 → 墨团炸开 → 脚下一笔绕身墨圈（束缚）
 			_ming(o, d.e, float(d.get("bind", 0.0)), bool(d.get("chain", false)))
 		"lg_merge":   # 宁作吾：龙化墨贴地淌向弦惊 → 金色笔圈 → 一圈「点」
@@ -229,6 +237,12 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 			var src: String = str(d.get("src", ""))
 			var cc: Vector2 = d.get("c", o.pos)
 			var rr2: float = float(d.get("r", 90.0))
+			if d.get("line", false) and src == "剑痕":   # 弦惊调「剑痕」：一笔「横」贴地往前写（2 拍写完、尾段飞白），被穿的敌人各一个小「点」
+				_edge(o, d, t, R2)
+				return
+			if src == "墨击":   # 清平调「墨击」：一笔横撇扫过扇形（起笔一侧顿下、另一侧出锋）+ 出锋处墨珠
+				_sweep(o, d, t, R2)
+				return
 			match src:
 				"弦惊·剑气":   # 周身剑气：一圈小「点」，按圈切线方向落笔，每圈起始角转一点
 					var rot: float = fmod(g.t * 1.7, TAU)
@@ -263,6 +277,74 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 					R2._light(o, _lantern(o), 150.0, 0.6, 0.25, TEAL)
 
 
+## 清平调「墨击」：一笔横撇沿 0.8R 弧扫过扇形（3 拍写完），精一加宽、精二多一笔晚一拍的淡墨回扫；出锋处甩 2–3 颗墨珠（同拍至多 2 笔）
+func _sweep(o, d: Dictionary, t: int, R2) -> void:
+	if _beat_n("sweep") > 2 or o.pos == Vector2.INF:
+		return
+	var ang: float = float(d.get("ang", 0.0))
+	var half: float = clampf(float(d.get("half", 1.0)), 0.4, 1.4)
+	var rr: float = float(d.get("r", 110.0)) * 0.8
+	var c: Vector2 = o.pos + Vector2(0, -12)
+	var sgn: float = 1.0 if int(g.t * 15.0) % 2 == 0 else -1.0   # 左右轮换着扫
+	var arc: Array = _ell(c, rr, ang - half * sgn, ang + half * sgn, 10, 0.72)
+	var sd: int = _seed(c, 21)
+	var w0: float = [12.0, 15.0, 16.0][clampi(t, 0, 2)]
+	_stroke(arc, w0, 4.0, {"poly": true, "start": 1.8, "dry": 0.5, "seed": sd}, 0.2, 0.05, 0.25, "up", {"gy": o.pos.y + 4.0})
+	if t >= 2:
+		var arc2: Array = _ell(c, rr * 0.82, ang + half * sgn * 0.8, ang - half * sgn * 0.6, 8, 0.72)
+		_stroke(arc2, 8.0, 3.0, {"poly": true, "start": 1.4, "dry": 0.6, "seed": sd + 1, "pal": "ink"}, 0.13, 0.05, 0.25, "up", {"gy": o.pos.y + 3.0, "t0": g.t + 0.07})
+	var tip: Vector2 = arc[arc.size() - 1]
+	for i in 3:
+		var pc: Vector2 = tip + Vector2.from_angle(ang + half * sgn + (float(i) - 1.0) * 0.5) * (10.0 + 8.0 * float(i))
+		_blot(pc, 3.0 + float(i % 2) * 2.0, {"sats": 0, "seed": sd + 5 + i}, 0.07, 0.15, 0.25, "up", {"gy": pc.y + 14.0, "t0": g.t + 0.13})
+	if not (d.get("es", []) as Array).is_empty():
+		R2._grains(o, tip, o.pos.y + 4.0, "ink", 1 + t, {"tier": t})
+
+
+## 弦惊调「剑痕」：一笔「横」从令身前往出手方向写出去（2 拍写完，过 0.6 长后断毛 = 飞白）；被穿的敌人身上各一个小「点」（每拍至多 3）
+func _edge(o, d: Dictionary, t: int, R2) -> void:
+	if o.pos == Vector2.INF:
+		return
+	var ang: float = float(d.get("ang", 0.0))
+	var L: float = float(d.get("len", 260.0))
+	var wd: float = float(d.get("w", 30.0)) * (1.2 if t >= 2 else 1.0)
+	var dv := Vector2(cos(ang), sin(ang))
+	var a: Vector2 = o.pos + Vector2(0, -8) + dv * 14.0
+	var b: Vector2 = o.pos + Vector2(0, -8) + dv * L
+	var sd: int = _seed(a, 23)
+	_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.55, wd * 0.3, {"start": 1.6, "dry": 0.4, "seed": sd}, 0.13, 0.08, 0.3, "up", {"gy": o.pos.y + 6.0})
+	var n: int = 0
+	for e in d.get("es", []):
+		if e.get("dead", false) or n >= 3 or _beat_n("edge_dot") > 3:
+			continue
+		var pc: Vector2 = (e.pos as Vector2) + Vector2(0, -float(e.r) * 0.6)
+		_dot(pc, 16.0, ang + 0.6, _seed(pc, n), 0.07, 0.15, 0.25, "over", {"t0": g.t + 0.07})
+		n += 1
+	if n > 0:
+		R2._light(o, a.lerp(b, 0.5), 140.0, 0.5, 0.12, TEAL)
+
+
+## 换调：脚下一笔小圆印（0.2 秒写完）+ 头顶调字记号（0.6 秒）+ 提灯一闪
+func _tune(o, tune: String) -> void:
+	if o.pos == Vector2.INF:
+		return
+	_flash[str(o.id)] = g.t
+	var c: Vector2 = o.pos + Vector2(0, 4)
+	var sd: int = _seed(c, 31)
+	_stroke(_ell(c, 30.0, -2.4, -2.4 + deg_to_rad(320.0), 12), 9.0, 3.0, {"poly": true, "start": 1.6, "dry": 0.5, "seed": sd}, 0.2, 0.25, 0.3, "gd")
+	var h: Vector2 = o.pos + Vector2(0, -78)
+	match tune:
+		"qp":
+			_dot(h, 20.0, 0.6, sd + 1, 0.13, 0.4, 0.2, "over")
+		"xy":
+			for k in 3:
+				var y: float = float(k) * 7.0 - 7.0
+				_stroke([h + Vector2(-12, y), h + Vector2(0, y - 1.5 + 1.5 * float(k % 2)), h + Vector2(12, y)], 6.0, 2.5, {"start": 1.5, "dry": 0.35, "seed": sd + 2 + k},
+					0.13, 0.4 - 0.07 * float(k), 0.2, "over", {"t0": g.t + 0.07 * float(k)})
+		"xj":
+			_stroke([h + Vector2(0, -16), h + Vector2(1, 0), h + Vector2(0, 16)], 9.0, 4.0, {"start": 1.7, "dry": 0.3, "seed": sd + 5}, 0.13, 0.4, 0.2, "over")
+
+
 ## 灯影落点：书法「点」落在敌人脚下（精零 / 精一一点，精二「两点一提」）+ 3–5 颗墨珠 + 金星从墨里一闪
 func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 	var size: float = 26.0 if small else [34.0, 40.0, 44.0][clampi(t, 0, 2)]
@@ -285,9 +367,10 @@ func _spawn(o, s: Dictionary, kind: String, R2) -> void:
 	var c: Vector2 = s.pos
 	if kind == "xj2":   # 第二形态由 lg_merge 画
 		return
-	var rr: float = 16.0 if kind == "mo" else 24.0
+	var mo: bool = kind.begins_with("mo")
+	var rr: float = 16.0 if mo else 24.0
 	_blot(c + Vector2(0, 2), rr, {"sats": 6, "seed": _seed(c, 5), "flat": 0.55}, 0.2, 0.45, 0.35, "gd")
-	if kind == "mo":
+	if mo:
 		R2._grains(o, c + Vector2(0, -6), c.y + 2.0, "ink", 4, {"tier": 2}, Vector2.UP)
 	R2._light(o, c + Vector2(0, -12), 90.0, 0.45, 0.2, TEAL)
 
@@ -300,7 +383,7 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 	var ang: float = float(d.get("ang", 0.0))
 	var sp: Vector2 = s.pos
 	match kind:
-		"qp", "mo", "dy":   # 扑咬：一撇一捺交叉成牙痕，各 3 拍写完、收笔飞白
+		"qp", "mo_qp":   # 扑咬：一撇一捺交叉成牙痕，各 3 拍写完、收笔飞白
 			if _beat_n("bite") > BITE_BEAT:
 				return
 			var at: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.72) * float(d.get("r", 60.0)) * 0.55
@@ -310,14 +393,14 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 					at = (e.pos as Vector2) + Vector2(0, -float(e.r) * 0.6)
 					gy = float(e.pos.y) + 2.0
 					break
-			var sc: float = 0.75 if kind == "mo" else (1.3 if kind == "dy" else 1.0)
+			var sc: float = 0.75 if kind.begins_with("mo") else 1.0
 			var fl: float = -1.0 if cos(ang) < 0.0 else 1.0
 			var sd: int = _seed(at, 2)
 			_stroke([at + Vector2(-12 * fl, -14) * sc, at + Vector2(-1 * fl, -2) * sc, at + Vector2(11 * fl, 12) * sc], 9.0 * sc, 3.0 * sc, {"start": 1.8, "dry": 0.5, "seed": sd}, 0.2, 0.05, 0.25, "over")
 			_stroke([at + Vector2(12 * fl, -14) * sc, at + Vector2(1 * fl, -1) * sc, at + Vector2(-11 * fl, 13) * sc], 9.0 * sc, 3.0 * sc, {"start": 1.8, "dry": 0.5, "seed": sd + 1}, 0.2, 0.05, 0.25, "over", {"t0": g.t + 0.07})
 			if not es.is_empty() and _beat_n("bite_g") <= 2:
 				R2._grains(o, at, gy, "ink", 1, {"tier": t})
-		"xy":   # 逍遥远射：水滴形墨珠飞到落点，落地溅一小团
+		"xy", "mo_xy":   # 逍遥远射：水滴形墨珠飞到落点，落地溅一小团
 			var c: Vector2 = d.get("c", sp)
 			_add({"k": "drop", "ly": "over", "a": sp + Vector2(0, -18), "b": c + Vector2(0, -8), "life": 0.2})
 			_blot(c + Vector2(0, -4), 8.0, {"sats": 3, "seed": _seed(c, 6)}, 0.07, 0.15, 0.25, "over", {"t0": g.t + 0.2})
@@ -327,7 +410,7 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 			var a: Vector2 = sp + Vector2(0, -14)
 			var b: Vector2 = a + Vector2(dv.x, dv.y * 0.72) * L
 			_stroke([a, a.lerp(b, 0.5) + Vector2(0, -4), b], 8.0, 3.0, {"start": 1.5, "dry": 0.4, "seed": _seed(a, 7)}, 0.13, 0.05, 0.2, "over")
-		"xj", "xj2":   # 弦惊剑痕：一笔弧（起笔顿、收笔断毛），第二形态再接一笔「折」
+		"xj", "xj2", "mo_xj":   # 弦惊剑痕：一笔弧（起笔顿、收笔断毛），第二形态再接一笔「折」
 			var big: bool = kind == "xj2"
 			var c2: Vector2 = sp + Vector2(0, -14)
 			var rr: float = float(d.get("r", 70.0)) * (0.92 if big else 0.85)
@@ -371,8 +454,9 @@ func _end(o, d: Dictionary, R2) -> void:
 	if why == "leave" or why == "merge":
 		return
 	_add({"k": "ghost", "ly": "up", "pos": s.pos, "face": float(s.face), "kind": kind, "life": 0.6})
-	_blot((s.pos as Vector2) + Vector2(0, -4), 16.0 if kind != "mo" else 11.0, {"sats": 3, "seed": _seed(s.pos, 9)}, 0.13, 0.15, 0.5, "gd")
-	if kind == "mo":
+	var mo: bool = kind.begins_with("mo")
+	_blot((s.pos as Vector2) + Vector2(0, -4), 16.0 if not mo else 11.0, {"sats": 3, "seed": _seed(s.pos, 9)}, 0.13, 0.15, 0.5, "gd")
+	if mo:
 		R2._grains(o, (s.pos as Vector2) + Vector2(0, -8), float(s.pos.y) + 2.0, "ink", 3, {"tier": 2})
 		return
 	if int(o.elite) < 1 or o.pos == Vector2.INF:
@@ -550,7 +634,7 @@ func _draw_ghost(ci, it: Dictionary) -> void:
 	var an := Vector2(48.0, 76.0) * h
 	var sc: float = g.PX * 0.5 * VisGrowth.summon_scale(g)
 	var fl: float = -1.0 if float(it.face) < 0.0 else 1.0
-	var tint := Color(0.42, 0.55, 0.68) if str(it.kind) == "mo" else Color.WHITE
+	var tint := Color(0.42, 0.55, 0.68) if str(it.kind).begins_with("mo") else Color.WHITE
 	ci.draw_set_transform(it.pos, 0.0, Vector2(fl * sc / h, sc / h))
 	ci.draw_texture_rect_region(tx, Rect2(-an, Vector2(fw, fh)), Rect2(fw * fr, 0, fw, fh), tint)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

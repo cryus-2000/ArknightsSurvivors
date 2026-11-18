@@ -43,6 +43,9 @@ const EXT_BLOCKS := {
 	"verb.lg_merge": "instant",       # 令（docs/367，seg_ling）
 	"verb.lg_split": "instant",       # 令（docs/367，seg_ling）
 	"verb.lg_ink": "instant",         # 令（docs/367，seg_ling）
+	"verb.lg_tune": "instant",        # 令（docs/367 §9，seg_ling）
+	"verb.lg_grow": "instant",        # 令（docs/367 §9，seg_ling）
+	"verb.lg_ev": "instant",          # 令（docs/367 §9，seg_ling）
 }
 
 
@@ -58,6 +61,8 @@ static func ext_cond_true(o, k: String) -> bool:
 			return o.is_roaming()
 		"enemy_near":   # 普攻范围（形状半径 + 30，同起手的找目标半径）内有敌人（德克萨斯疾刃三连：没有敌人就照常两连斩，10-23）
 			return not o.nearest_enemies(1, shape_radius(o, o.cur_attack()) + 30.0, o.pos).is_empty()
+		"lg_qp", "lg_xy", "lg_xj":   # 令的当前调（docs/367 §9；o.gn.tune，缺省清平调）
+			return str(o.gn.get("tune", "qp")) == k.substr(3)
 	return false
 
 
@@ -124,7 +129,7 @@ static func exec_line(o, b: Dictionary) -> Array:
 	# 画面：通用 fx（docs/61 §5.6）以线段中点为中心、半长为半径、斩击方向为角度（rot: true 随方向转）；没有 fx 或缺图时画一道程序线
 	if fx_any_tex(o, b.get("fx", [])):
 		fx_play(o, b.fx, o.pos + d * L * 0.5, L * 0.5, hits, ang)
-	else:
+	elif not (str(o.id) == "ling" and _FXR.owns(o)):   # 令「剑痕」（docs/370 §9）：转平面接管时由 fx_pxplane_ling 一笔笔写出，不画一帧冒出的程序线
 		var fy := Vector2(0, -12.0)
 		o.fx({"kind": "line", "pos": o.pos + fy, "to": o.pos + d * L + fy, "life": 0.18, "col": o.col(), "w": W * 0.3})
 	return hits

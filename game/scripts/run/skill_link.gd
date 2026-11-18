@@ -1104,7 +1104,7 @@ static func _step16(u, a: Dictionary) -> bool:
 					Fxr.ev(p, "lg_link", {"c": tp})   # 转平面（docs/370）：墨溅由 fx_pxplane_ling 画（只画）
 				else:
 					u.shape({"kind": "ring", "c": tp, "r": 60.0, "r1": 20.0, "w": 4.0, "col": cl, "life": 0.3})
-				load("res://scripts/characters/blocks/seg_ling.gd").lg_summon(p, {"kind": "dy", "at": "target"}, tp)   # 运行时 load：免得 run ↔ characters 循环 preload
+				load("res://scripts/characters/blocks/seg_ling.gd").lg_summon(p, {"kind": "mo", "by_tune": true, "at": "target", "life": 5.0}, tp)   # 改版 A（docs/367 §9）：扑出当前调的小龙 5 秒、不占上限；运行时 load：免得 run ↔ characters 循环 preload
 				for e in u.in_circle(tp, 70.0):   # 扑出那一下
 					_hit16(p, e, "对影", 0.6)
 				_sfx_hit(u)

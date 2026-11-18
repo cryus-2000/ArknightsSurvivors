@@ -180,7 +180,7 @@ static func _sm_end(o, s: Dictionary, why: String) -> void:
 		Fxr.ev(o, "lg_end", {"s": s, "why": why})
 	else:
 		o.fx({"kind": "ring", "pos": s.pos, "r": float(kd.get("r", 10.0)) * 2.0, "r0": float(kd.get("r", 10.0)), "life": 0.3, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.6, "keep": true})
-	if str(o.id) == "ling" and why != "leave" and why != "merge" and str(s.kind) != "mo":
+	if str(o.id) == "ling" and why != "leave" and why != "merge" and not str(s.kind).begins_with("mo"):
 		_mf_sfx(o, "end", 0.0, 1.0)   # 令：龙散去（原作 p_skill_lanternsoulend 截短，docs/370 §4）
 	if why != "leave":
 		o._exec_list(kd.get("on_expire", []), s.pos)
