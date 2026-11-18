@@ -199,7 +199,15 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 				c1.append(it[2])
 				c2.append(it[3])
 			ords.append(float(occ[it[0]][0]))
-		_halo(visc, cell, seed, q, c0, c1, c2, ords)
+		if not bool(opt.get("v5", false)) and halo_on:
+			_halo(visc, cell, seed, q, c0, c1, c2, ords)
+		else:   # v5：墨弧也是半透明的墨（压暗身后的画面），不加水痕圈
+			for i4 in c0.size():
+				var cc: Color = c0[i4]
+				if cc.b < 0.3:   # 墨（青光那几格不动）
+					c0[i4] = Color(Color("#06080c"), cc.a * 0.82)
+					c1[i4] = Color(Color("#06080c"), (c1[i4] as Color).a * 0.6)
+					c2[i4] = Color(Color("#06080c"), (c2[i4] as Color).a * 0.35)
 		return _sorted(q, c0, c1, c2, ords)
 	for key in keys:
 		var lv2: int = int(occ[key][1])
@@ -216,10 +224,106 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 	return {"q": q, "c": [c0, c1, c2], "n": keys.size(), "ord": ords}
 
 
+## v5 洇墨（11-18 用户「墨太拼接、浮在表面」）：先落一个浓点，再沿 n 条不规则路径往外洇开（每条随机拐、越走越细、中途分叉出毛细），
+## ord = 墨到达这一格的先后（逐拍画 = 洇开的过程）；颜色是半透明的墨（只压暗底下的地面，地砖纹理透得出来，等于正片叠底）；
+## 部分路径的末端留一小段更淡的湿边（不成圈）。tint：墨色（靠近提灯偏暖）；r：洇开的半径（世界像素）
+static func seep(c: Vector2, r: float, opt := {}) -> Dictionary:
+	var cell: float = float(opt.get("cell", 2.0))
+	var seed: int = int(opt.get("seed", 1))
+	var flat: float = float(opt.get("flat", 0.55))
+	var ink: Color = opt.get("tint", Color("#06080c"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var occ := {}   # key → [ord, 浓度, 湿边]
+	var put := func(p: Vector2, o: float, d: float, wet: bool) -> void:
+		var key := Vector2i(int(floor(p.x / cell)), int(floor(p.y / cell)))
+		var old = occ.get(key)
+		if old == null or float(old[1]) < d:
+			occ[key] = [minf(o, float(old[0])) if old != null else o, d, wet]
+	# 浓点：半径 0.3r，ord 0–0.12
+	var r0: float = r * 0.3
+	var n0: int = int(ceil(r0 / cell))
+	for yy in range(-n0, n0 + 1):
+		for xx in range(-n0, n0 + 1):
+			var p := Vector2(xx * cell, yy * cell / flat)
+			var dd: float = p.length() / maxf(1.0, r0)
+			var edge: float = 0.85 + 0.2 * rng.randf()
+			if dd < edge:
+				put.call(c + Vector2(p.x, p.y * flat), dd * 0.12, 1.0 - dd * 0.15, false)
+	# 洇开：n 条路径（含分叉），先后按走到的步数
+	var walkers: Array = []
+	var n: int = int(opt.get("n", 9))
+	for i in n:
+		var a: float = TAU * float(i) / float(n) + rng.randf_range(-0.35, 0.35)
+		walkers.append([c, a, rng.randf_range(0.55, 1.05) * r, rng.randf_range(1.6, 2.6) * cell, 0.12, i % 3 == 0])
+	var guard := 0
+	while not walkers.is_empty() and guard < 64:
+		guard += 1
+		var w: Array = walkers.pop_back()
+		var p: Vector2 = w[0]
+		var a: float = w[1]
+		var L: float = w[2]
+		var wd: float = w[3]
+		var o0: float = w[4]
+		var steps: int = maxi(2, int(L / cell))
+		for st in steps:
+			var u: float = float(st) / float(steps)
+			a += rng.randf_range(-0.55, 0.55)
+			p += Vector2(cos(a), sin(a) * flat) * cell
+			var rad: float = wd * (1.0 - 0.75 * u)
+			var o: float = o0 + (1.0 - o0) * u * (L / r)
+			var dens: float = 0.85 - 0.6 * u
+			var m: int = int(ceil(rad / cell))
+			for yy in range(-m, m + 1):
+				for xx in range(-m, m + 1):
+					if Vector2(xx, yy).length() * cell <= rad:
+						put.call(p + Vector2(xx, yy) * cell, o, dens, false)
+			if st > 2 and rng.randf() < 0.1 and guard < 48:   # 毛细分叉
+				walkers.append([p, a + rng.randf_range(0.6, 1.2) * (1.0 if rng.randf() < 0.5 else -1.0), L * (1.0 - u) * 0.6, maxf(cell, rad * 0.6), o, false])
+		if w[5]:   # 湿边：末端一小段弧（更淡，不成圈）
+			for k in 5:
+				var aa: float = a + (float(k) - 2.0) * 0.35
+				put.call(p + Vector2(cos(aa), sin(aa) * flat) * cell * 2.0, minf(1.0, o0 + 0.95), 0.12, true)
+	var keys: Array = occ.keys()
+	keys.sort_custom(func(x, y): return float(occ[x][0]) < float(occ[y][0]))
+	var q := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var ords := PackedFloat32Array()
+	for key in keys:
+		var e: Array = occ[key]
+		var d: float = float(e[1])
+		var th: float = BAYER[(key.x & 3) + (key.y & 3) * 4]
+		var al: float
+		if e[2]:
+			al = 0.16 if th < 0.6 else 0.0
+		elif d >= 0.8:
+			al = 0.86
+		elif d >= 0.6:
+			al = 0.64
+		elif d >= 0.42:
+			al = 0.42 if th < 0.85 else 0.3
+		else:
+			al = 0.26 if th < 0.6 else 0.0
+		if al <= 0.0:
+			continue
+		var p0 := Vector2(key.x * cell, key.y * cell)
+		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
+		var hh: int = absi((key.x * 73856093) ^ (key.y * 19349663) ^ seed)
+		for i in 6:
+			c0.append(Color(ink, al))
+			c1.append(Color(ink, al * 0.62))
+			c2.append(Color(ink, al * 0.32) if hh % 3 != 0 else Color(0, 0, 0, 0))
+		ords.append(float(e[0]))
+	return {"q": q, "c": [c0, c1, c2], "n": q.size() / 6, "ord": ords}
+
+
 ## 格子 → 按顺序排好的四边形与三阶段颜色（上沿青 / 下沿墨边；干时退色、成块脱落）
 ## base（v4）：墨下垫一圈 1–2 格的纸色底晕（不规整：按哈希隔格缺口）；颜色实色，干到第三阶段跟着消失
 const BAYER := [0.0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125]
-static var wash_on := true   # v4c 墨晕（11-18 用户「太实了，没有墨的感觉」）：fx_pxplane_ling 按 fx/ling_v4 设
+static var wash_on := true
+static var halo_on := true   # v5 关：不画规则的两圈水痕（用户「像贴纸外框」）   # v4c 墨晕（11-18 用户「太实了，没有墨的感觉」）：fx_pxplane_ling 按 fx/ling_v4 设
 
 
 ## 墨晕：一格的「浓度」→ 颜色 + 透明度（浓墨实 → 中墨 0.75 → 淡墨 0.45 抖点 → 透明），4×4 有序抖点决定淡处哪些格留
@@ -237,8 +341,8 @@ static func _wash(dens: float, key: Vector2i, P: Array) -> Color:
 
 
 static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim := true, base = null) -> Dictionary:
-	if wash_on and pal == "ink":
-		return _finish_wash(occ, cell, seed)
+	if wash_on and (pal == "ink" or pal == "inkair"):
+		return _finish_wash(occ, cell, seed, pal == "inkair")
 	if base != null:
 		var add := {}
 		for key in occ:
@@ -375,7 +479,7 @@ static func _sorted(q: PackedVector2Array, c0: PackedColorArray, c1: PackedColor
 
 
 ## v4c 墨晕版：笔画 = 芯浓边淡（横向位置）+ 尾段越写越淡 + 顺着笔毛的飞白丝；墨团 = 中心浓、往外晕淡、边上抖点。不画青描边、不垫纸晕
-static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
+static func _finish_wash(occ: Dictionary, cell: float, seed: int, air := false) -> Dictionary:
 	var P: Array = PAL.ink
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(a, b): return float(occ[a][0]) < float(occ[b][0]))
@@ -412,10 +516,15 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 		var col: Color = _wash(dens, key, P)
 		if col.a <= 0.0:
 			continue
+		if air:   # v5 空中甩墨：半透明（压暗身后的画面），不加水痕
+			col = Color(Color("#06080c"), col.a * 0.72)
 		vis[key] = [float(e[0]), dens]
 		var hh2: int = absi((key.x * 73856093) ^ (key.y * 19349663) ^ seed)
 		var d1: Color = _wash(dens * 0.62, key, P)
 		var d2: Color = _wash(dens * 0.32, key, P) if hh2 % 3 != 0 else clear
+		if air:
+			d1 = Color(Color("#06080c"), d1.a * 0.6)
+			d2 = Color(Color("#06080c"), d2.a * 0.5)
 		var p0 := Vector2(key.x * cell, key.y * cell)
 		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
 		for i in 6:
@@ -423,7 +532,8 @@ static func _finish_wash(occ: Dictionary, cell: float, seed: int) -> Dictionary:
 			c1.append(d1)
 			c2.append(d2)
 		ords.append(float(e[0]))
-	_halo(vis, cell, seed, q, c0, c1, c2, ords)
+	if not air and halo_on:
+		_halo(vis, cell, seed, q, c0, c1, c2, ords)
 	return _sorted(q, c0, c1, c2, ords)
 
 

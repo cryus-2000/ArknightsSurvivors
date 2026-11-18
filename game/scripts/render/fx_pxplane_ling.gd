@@ -121,6 +121,23 @@ func _add(it: Dictionary) -> void:
 	_rt.append(it)
 
 
+## v5 开关（缺省开；--bal=fx/ling_v5=0 出 v4 对照）：墨洇进地面（半透明压暗、逐拍洇开、无规则水痕圈）、墨从龙身甩出、墨弧半透明
+func _v5() -> bool:
+	var on: bool = _v4() and Bal.v("fx/ling_v5", 1.0) > 0.0
+	LB.halo_on = not on
+	return on
+
+
+## 洇墨件（贴地层）：落点先一个浓点，4 拍洇开，停 hold 再分档淡；靠近令的提灯墨色微暖
+func _seep(o, c: Vector2, rr: float, seed: int, hold: float, extra := {}) -> void:
+	var tint := Color("#06080c")
+	if o != null and o.pos != Vector2.INF and c.distance_to(o.pos) < 110.0:
+		tint = Color("#120c06")
+	var it := {"k": "br", "br": LB.seep(c, rr, {"seed": seed, "tint": tint}), "grow": 0.3, "hold": hold, "dry": 0.6, "ly": "gd", "life": 0.3 + hold + 0.7}
+	it.merge(extra, true)
+	_add(it)
+
+
 ## v4 开关（缺省开；--bal=fx/ling_v4=0 出 v3 对照）
 func _v4() -> bool:
 	var on: bool = Bal.v("fx/ling_v4", 1.0) > 0.0
@@ -208,7 +225,7 @@ static func _ell(c: Vector2, rx: float, a0: float, a1: float, n: int, sy := 0.5)
 # ================================================================ 事件
 
 func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
-	_v4()   # 每个事件先定墨晕开关（LB.wash_on 是笔画生成时读的）
+	_v5()   # 每个事件先定墨晕开关（LB.wash_on 是笔画生成时读的）
 	# 改版 A（docs/367 §9）：seg_ling._lg_fx 的事件都带 tune；出场 / 合龙由 ob_summon / 本节自己的事件画，这两种重复的忽略；
 	# 每次出手（lg_atk）、换龙（lg_swap，散去 + 出场另有事件）、天赋账（lg_drink）、拆分（lg_split）、墨弹落地（lg_bolt_land，ang_land 画）不另画
 	if d.has("tune") and kind in ["lg_spawn", "lg_atk", "lg_swap", "lg_drink", "lg_split", "lg_bolt_land", "lg_ev"]:
@@ -395,6 +412,15 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 	var size: float = 26.0 if small else [34.0, 40.0, 44.0][clampi(t, 0, 2)]
 	var foot: Vector2 = c + Vector2(0, 4)
 	var sd: int = _seed(c, 1)
+	if _v5():   # v5：光弹落地 → 墨洇进地面（浓点 → 4 拍洇开 → 停 0.9 秒 → 分档淡），只压暗地面不盖色；墨珠也是小洇点
+		_seep(_o, foot, [42.0, 48.0, 56.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), sd + 30, 0.9)
+		for i in (2 if small else 2 + t):
+			var a5: float = TAU * float(i) / float(2 + t) + _h(c, i) * 0.8
+			var pc5: Vector2 = foot + Vector2(cos(a5), sin(a5) * 0.55) * size * (1.0 + 0.4 * _h(c, i + 9))
+			_seep(_o, pc5, 9.0 + 4.0 * _h(c, i + 3), sd + 10 + i, 0.7, {"t0": g.t + 0.07 * float(1 + i % 2)})
+		_add({"k": "star", "ly": "over", "c": c, "t": t, "life": 0.2})
+		R._grains(_o, c + Vector2(0, -10), c.y + 2.0, "shard", 2 + t, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})
+		return
 	if _v4():   # v4：光弹落地 → 地上一团炭黑墨溅（垫纸晕）+ 粗「点」，停 0.8 秒再分档淡；墨珠更大
 		_blot(foot + Vector2(0, -2), [16.0, 18.0, 21.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), {"sats": 6, "seed": sd + 30, "base": true, "flat": 0.6}, 0.13, 0.8, 0.45, "gd")
 		_dot(foot + Vector2(4, -6), size * 1.1, 0.5, sd, 0.13, 0.8, 0.45, "gd", {"base": true})
@@ -437,21 +463,38 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 	var es: Array = d.get("es", [])
 	var ang: float = float(d.get("ang", 0.0))
 	var sp: Vector2 = s.pos
-	if _v4():
+	if _v5() and _beat_n("v5_fling") <= 3:   # v5：墨从龙尾 / 龙爪甩出来——一笔半透明墨线从龙身后上方甩出（2 拍长出），落地处洇开
+		var back: Vector2 = sp + Vector2(-float(s.face) * 14.0, -34.0)   # 龙尾在身后上方
+		var land: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.5) * (26.0 + 10.0 * _h(sp, 2)) + Vector2(0, 6)
+		var mid: Vector2 = back.lerp(land, 0.5) + Vector2(0, -26.0)
+		var sdf: int = _seed(sp, 51)
+		_add({"k": "br", "br": LB.stroke([back, mid, land], 9.0, 3.0, {"start": 1.4, "dry": 0.6, "seed": sdf, "pal": "inkair"}), "grow": 0.13, "hold": 0.1, "dry": 0.3, "ly": "up",
+			"gy": sp.y + 3.0, "life": 0.6})
+		_seep(o, land, 26.0 + 8.0 * _h(land, 1), sdf + 1, 1.0, {"t0": g.t + 0.13})
+		if not es.is_empty():
+			R2._grains(o, land + Vector2(0, -10), land.y, "ink", 2, {"tier": t})
+	if _v4() and not _v5():
 		if _beat_n("v4_splat") <= 3:   # 原皮：龙身边地上留炭黑墨溅（停 1 秒）+ 几粒青光碎片
 			var gp: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.5) * 22.0 + Vector2(0, 4)
 			_blot(gp, 11.0 + 5.0 * _h(gp, 1), {"sats": 6, "seed": _seed(gp, 41), "base": true, "flat": 0.5}, 0.13, 1.0, 0.45, "gd")
 			if not es.is_empty():
 				R2._grains(o, gp + Vector2(0, -14), gp.y, "shard", 2, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})
+	if _v4():
 		if kind == "xj2" or kind == "xj":   # 原皮 S3 招牌：月牙墨弧，外浓墨内青；第二形态两处同挥（第二道反方向晚一拍），几道叠起来成圆
 			var big: bool = kind == "xj2"
 			var rr: float = float(d.get("r", 110.0)) * (1.25 if big else 1.0)
 			var c2: Vector2 = sp + Vector2(0, -16)
 			var sd: int = _seed(c2, 43)
 			var span: float = deg_to_rad(200.0 if big else 150.0)
-			_add({"k": "br", "br": LB.crescent(c2, ang, rr, rr * 0.34, span, {"seed": sd, "flip": int(g.t * 15.0) % 2 == 0}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up", "gy": sp.y + 4.0, "life": 0.9})
+			var v5: bool = _v5()
+			_add({"k": "br", "br": LB.crescent(c2, ang, rr, rr * 0.34, span, {"seed": sd, "flip": int(g.t * 15.0) % 2 == 0, "v5": v5}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up", "gy": sp.y + 4.0, "life": 0.9})
+			if v5:   # v5：墨弧扫过的地上洇开两三处墨（墨弧甩下来的）
+				for j in 3:
+					var aj: float = ang + (float(j) - 1.0) * span * 0.32
+					var gp2: Vector2 = sp + Vector2(cos(aj), sin(aj) * 0.5) * rr * (0.75 + 0.2 * _h(sp, j))
+					_seep(o, gp2, 16.0 + 6.0 * _h(gp2, j), sd + 20 + j, 0.9, {"t0": g.t + 0.07 + 0.04 * float(j)})
 			if big:
-				_add({"k": "br", "br": LB.crescent(c2, ang + PI * 0.85, rr * 0.9, rr * 0.3, span * 0.9, {"seed": sd + 1, "flip": int(g.t * 15.0) % 2 == 1}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up",
+				_add({"k": "br", "br": LB.crescent(c2, ang + PI * 0.85, rr * 0.9, rr * 0.3, span * 0.9, {"seed": sd + 1, "flip": int(g.t * 15.0) % 2 == 1, "v5": v5}), "grow": 0.13, "hold": 0.3, "dry": 0.35, "ly": "up",
 					"gy": sp.y + 3.0, "life": 0.9, "t0": g.t + 0.07})
 				R2._light(o, c2 + Vector2(cos(ang), sin(ang) * 0.72) * rr * 0.6, 160.0, 0.6, 0.14, TEAL)
 			return
