@@ -137,20 +137,42 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 	var sy: float = float(opt.get("sy", 0.72))
 	var seed: int = int(opt.get("seed", 1))
 	var flip: bool = bool(opt.get("flip", false))
+	# v7（11-19 用户定「全用墨弧画法」）：外缘半径、笔厚按角度随机游走（不成规则圈），起笔顿（前 12% 迅速变厚）、收笔出锋（往后越写越细），
+	# 后半段按层断毛 = 飞白，内沿亮青按段断开（像笔触的边，不是描边）
+	var v7: bool = bool(opt.get("v7", false))
+	var rng7 := RandomNumberGenerator.new()
+	rng7.seed = seed * 7 + 3
+	var rn := PackedFloat32Array()
+	var tn := PackedFloat32Array()
+	var wr := 0.0
+	var wt := 1.0
+	for i7 in 25:
+		wr = clampf(wr + rng7.randf_range(-0.035, 0.035), -0.09, 0.09)
+		wt = clampf(wt + rng7.randf_range(-0.12, 0.12), 0.75, 1.25)
+		rn.append(wr)
+		tn.append(wt)
 	var occ := {}
-	var n: int = int(ceil((r + 2.0) / cell)) + 1
+	var n: int = int(ceil((r * (1.1 if v7 else 1.0) + 2.0) / cell)) + 1
 	for yy in range(-n, n + 1):
 		for xx in range(-n, n + 1):
 			var p := Vector2(xx * cell, yy * cell / sy)
 			var d: float = p.length()
-			if d > r or d < r - thick:
-				continue
 			var a: float = wrapf(atan2(p.y, p.x) - ang, -PI, PI)
 			if absf(a) > span * 0.5:
 				continue
 			var u: float = (a / span + 0.5)   # 0..1 沿弧
+			var uw: float = (1.0 - u) if flip else u   # 写的方向：0 起笔 → 1 收笔
+			var r7: float = r
 			var tk: float = thick * sin(u * PI)   # 两端尖
-			var depth: float = r - d   # 0 = 外沿
+			if v7:
+				var fi: float = uw * 24.0
+				var i0: int = mini(23, int(fi))
+				var fr: float = fi - float(i0)
+				r7 = r * (1.0 + lerpf(rn[i0], rn[i0 + 1], fr))
+				tk = thick * lerpf(tn[i0], tn[i0 + 1], fr) * minf(1.0, uw / 0.12 + 0.35) * pow(maxf(0.0, 1.0 - uw), 0.6) * 1.2
+			if d > r7 or d < r7 - thick * 1.5:
+				continue
+			var depth: float = r7 - d   # 0 = 外沿
 			if depth > tk:
 				continue
 			var f: float = depth / maxf(1.0, tk)
@@ -160,7 +182,14 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 				if f > 0.86:   # 内沿一道连续青光（华丽一点：不再隔格）
 					lv = 5
 			var hh: int = absi((xx * 73856093) ^ (yy * 19349663) ^ seed)
-			if u > 0.82 and hh % 3 == 0:   # 收笔那头断毛
+			if v7:
+				var band: int = int(depth / maxf(1.0, cell))
+				var hb: int = absi((band * 2654435761) ^ seed)
+				if uw > 0.5 and hb % 3 == 0 and uw > 0.5 + float(hb % 7) * 0.05:   # 飞白：后半段某几层笔毛断开
+					continue
+				if lv == 5 and absi((int(uw * 14.0) * 40503) ^ seed) % 10 < 3:   # 内沿青光按段断开
+					lv = 22
+			elif u > 0.82 and hh % 3 == 0:   # 收笔那头断毛
 				continue
 			var key := Vector2i(int(floor((c.x + p.x) / cell)), int(floor((c.y + p.y * sy) / cell)))
 			occ[key] = [(1.0 - u) if flip else u, lv]

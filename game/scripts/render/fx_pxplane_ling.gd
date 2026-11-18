@@ -17,6 +17,9 @@
 ## v6（11-19 用户「现在的墨你不觉得又看不见了吗」，开关 fx/ling_v6 缺省 1，0 = v5 对照；先改普攻落点、龙出手、S3 墨弧三处）：
 ##   墨芯实（0.9，接近纯墨）、只有洇开的外缘半透；朝光一侧沿轮廓断续 1 格亮青湿光（LB._seep_finish ldir）；令脚下一片暖光（提灯照地，墨落在亮地上）；
 ##   刚落墨那 0.2 秒几粒亮青溅点（spk），之后只剩墨。
+## v7（11-19 用户在 v6 后定「全用墨弧画法」，开关 fx/ling_v7 缺省 1，0 = v6 对照；先改普攻落点、墨击、龙出手三处）：
+##   主形都照 S3 月牙墨弧（LB.crescent v7：深墨大块 + 不规则亮青笔边、起笔顿收笔出锋、后半段飞白，外缘随机不成圈），明显放大；
+##   普攻落点 = 三瓣墨弧围成的墨花（中心往敌群外侧挪）；墨击 = 横扫的墨弧（沿扫过的轨迹）；龙出手 = 龙尾甩出的一道墨弧；地上洇墨降为小一号的余痕。
 ## 层：gd 贴地 / up 立起（按 gy 排进单位层）/ over 盖在单位上。
 extends RefCounted
 
@@ -63,6 +66,7 @@ var _halo := {}           # v4：水面光圈笔画（以原点为中心，画�
 var _spiral := {}         # v4：龙头上的祥云旋纹
 var _v5on := false         # v5 开着（每帧 _step 更新）：贴地墨画在地面贴花层
 var _v6on := false         # v6 开着：芯实边透 + 湿光 + 提灯暖光池
+var _v7on := false         # v7 开着：主形全用墨弧
 var _pool := {}            # v6 提灯暖光池（以原点为中心的格子，画时平移到令脚下）
 var _lo: WeakRef = null    # 令（光照取她的提灯）
 
@@ -141,7 +145,19 @@ func _v5() -> bool:
 	LB.halo_on = not on
 	_v5on = on
 	_v6on = on and Bal.v("fx/ling_v6", 1.0) > 0.0
+	_v7on = _v6on and Bal.v("fx/ling_v7", 1.0) > 0.0
 	return on
+
+
+## v7 墨弧件（立起层，按 gy 排进单位层）：c 圆心、ang 朝向、r 半径、thick 最厚、span 张角；半径 < 60 用 2 像素格（细一点）
+func _arc(c: Vector2, ang: float, r: float, thick: float, span: float, sd: int, gy: float, flip: bool, hold := 0.3, t0 := -1.0) -> void:
+	if _beat_n("v7arc") > 8:
+		return
+	var it := {"k": "br", "br": LB.crescent(c, ang, r, thick, span, {"seed": sd, "flip": flip, "v5": true, "v6": true, "v7": true, "cell": 2.0 if r < 60.0 else 4.0}),
+		"grow": 0.13, "hold": hold, "dry": 0.35, "ly": "up", "gy": gy, "life": 0.13 + hold + 0.45, "cc": c, "nolit": true}   # 主形是纯墨 + 青边，不按光照染（染暖了读不出墨）
+	if t0 >= 0.0:
+		it["t0"] = t0
+	_add(it)
 
 
 ## 朝光方向（屏幕坐标，从 c 指向最近的光源）：令的提灯（260 内）、队长提灯光池、点燃的灯标；都不在附近 = 缺省左上
@@ -420,17 +436,21 @@ func _sweep(o, d: Dictionary, t: int, R2) -> void:
 	var arc: Array = _ell(c, rr, ang - half * sgn, ang + half * sgn, 10, 0.72)
 	var sd: int = _seed(c, 21)
 	var w0: float = [12.0, 15.0, 16.0][clampi(t, 0, 2)]
-	if _v4():   # v4：粗笔（22–28 起笔、尾 10）+ 纸色底晕，停 0.7 秒
+	if _v5() and _v7on:   # v7：横扫的墨弧——沿扫过的轨迹一道大墨弧（外深墨、内不规则亮青笔边，起笔顿收笔出锋），比扇形略大
+		_arc(c, ang, rr * 1.12, rr * 0.34, half * 2.0 + 0.3, sd, o.pos.y + 4.0, sgn < 0.0, 0.35)
+	elif _v4():   # v4：粗笔（22–28 起笔、尾 10）+ 纸色底晕，停 0.7 秒
 		_stroke(arc, w0 * 1.75, 10.0, {"poly": true, "start": 1.6, "dry": 0.45, "seed": sd, "base": true}, 0.2, 0.7, 0.45, "up", {"gy": o.pos.y + 4.0})
 	else:
 		_stroke(arc, w0, 4.0, {"poly": true, "start": 1.8, "dry": 0.5, "seed": sd}, 0.2, 0.05, 0.25, "up", {"gy": o.pos.y + 4.0})
-	if t >= 2:
+	if t >= 2 and not _v7on:
 		var arc2: Array = _ell(c, rr * 0.82, ang + half * sgn * 0.8, ang - half * sgn * 0.6, 8, 0.72)
 		_stroke(arc2, 8.0, 3.0, {"poly": true, "start": 1.4, "dry": 0.6, "seed": sd + 1, "pal": "ink"}, 0.13, 0.05, 0.25, "up", {"gy": o.pos.y + 3.0, "t0": g.t + 0.07})
 	if _v5():   # v5：墨击扫过的地上洇开两三处墨（扫出去的墨甩到地上）
-		for j in 3:
+		for j in (2 if _v7on else 3):   # v7：余痕，落在扫过的轨迹外缘
 			var gq: Vector2 = (arc[2 + j * 3] as Vector2) + Vector2(0, 12.0 + 6.0 * _h(c, j))
-			_seep(o, gq, (16.0 + 6.0 * _h(gq, j) + 3.0 * t) * (1.35 if _v6on else 1.0), sd + 40 + j, 0.7, {"t0": g.t + 0.07 * float(j)}, true)
+			if _v7on:
+				gq = c + ((arc[3 + j * 4] as Vector2) - c) * 1.15 + Vector2(0, 14.0)
+			_seep(o, gq, (16.0 + 6.0 * _h(gq, j) + 3.0 * t) * (1.35 if _v6on else 1.0) * (0.75 if _v7on else 1.0), sd + 40 + j, 0.7, {"t0": g.t + 0.07 * float(j)}, true)
 	var tip: Vector2 = arc[arc.size() - 1]
 	for i in 3:
 		var pc: Vector2 = tip + Vector2.from_angle(ang + half * sgn + (float(i) - 1.0) * 0.5) * (10.0 + 8.0 * float(i))
@@ -495,6 +515,20 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 	var size: float = 26.0 if small else [34.0, 40.0, 44.0][clampi(t, 0, 2)]
 	var foot: Vector2 = c + Vector2(0, 4)
 	var sd: int = _seed(c, 1)
+	if _v5() and _v7on:   # v7：墨花——三瓣墨弧（深墨 + 亮青笔边）围着落点往外开，中心往敌群外侧挪；地上一小团洇墨作余痕
+		var o7 = _o if _o != null else (_lo.get_ref() if _lo != null else null)
+		var out: Vector2 = (c - o7.pos).normalized() if o7 != null and o7.pos != Vector2.INF and o7.pos.distance_to(c) > 1.0 else Vector2.RIGHT
+		var fc: Vector2 = foot + Vector2(out.x, out.y * 0.55) * 34.0
+		var rr7: float = [40.0, 46.0, 54.0][clampi(t, 0, 2)] * (0.75 if small else 1.0)
+		var a0: float = out.angle() + (_h(c, 4) - 0.5) * 0.8
+		for k in 3:
+			var ak: float = a0 + TAU * float(k) / 3.0 + (_h(c, k + 5) - 0.5) * 0.7
+			_arc(fc + Vector2(0, -6), ak, rr7 * (0.85 + 0.3 * _h(c, k + 8)), rr7 * 0.42, deg_to_rad(120.0 + 40.0 * _h(c, k + 11)), sd + 50 + k, fc.y + 6.0, k % 2 == 1, 0.3,
+				g.t + 0.03 * float(k))
+		_seep(_o, foot, rr7 * 0.8, sd + 30, 0.7, {}, true)
+		_add({"k": "star", "ly": "over", "c": c, "t": t, "life": 0.2})
+		R._grains(_o, c + Vector2(0, -10), c.y + 2.0, "shard", 2 + t, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})
+		return
 	if _v5():   # v5：光弹落地 → 墨洇进地面（浓点 → 4 拍洇开 → 停 0.9 秒 → 分档淡），只压暗地面不盖色；墨珠也是小洇点
 		_seep(_o, foot, [42.0, 48.0, 56.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), sd + 30, 0.9, {}, true)
 		for i in (2 if small else 2 + t):
@@ -551,9 +585,16 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 		var land: Vector2 = sp + Vector2(cos(ang), sin(ang) * 0.5) * (26.0 + 10.0 * _h(sp, 2)) + Vector2(0, 6)
 		var mid: Vector2 = back.lerp(land, 0.5) + Vector2(0, -26.0)
 		var sdf: int = _seed(sp, 51)
-		_add({"k": "br", "br": LB.stroke([back, mid, land], 9.0, 3.0, {"start": 1.4, "dry": 0.6, "seed": sdf, "pal": "inkair"}), "grow": 0.13, "hold": 0.1, "dry": 0.3, "ly": "up",
-			"gy": sp.y + 3.0, "life": 0.6})
-		_seep(o, land, 26.0 + 8.0 * _h(land, 1), sdf + 1, 1.0, {"t0": g.t + 0.13}, true)
+		var xjk: bool = kind == "xj" or kind == "xj2"
+		if _v7on and not xjk:   # v7：龙尾甩出的一道墨弧（朝出手方向，从龙身后上方甩过去），落地处小一号洇墨余痕
+			var mo7: bool = kind.begins_with("mo")
+			var r7: float = 34.0 if mo7 else 44.0
+			_arc(sp + Vector2(0, -18), ang + (0.35 if float(s.face) > 0.0 else -0.35), r7, r7 * 0.36, deg_to_rad(150.0), sdf, sp.y + 3.0, float(s.face) < 0.0, 0.3)
+			_seep(o, land + Vector2(cos(ang), sin(ang) * 0.5) * 16.0, (26.0 + 8.0 * _h(land, 1)) * 0.7, sdf + 1, 0.8, {"t0": g.t + 0.13}, true)
+		elif not xjk or not _v7on:
+			_add({"k": "br", "br": LB.stroke([back, mid, land], 9.0, 3.0, {"start": 1.4, "dry": 0.6, "seed": sdf, "pal": "inkair"}), "grow": 0.13, "hold": 0.1, "dry": 0.3, "ly": "up",
+				"gy": sp.y + 3.0, "life": 0.6})
+			_seep(o, land, 26.0 + 8.0 * _h(land, 1), sdf + 1, 1.0, {"t0": g.t + 0.13}, true)
 		if not es.is_empty():
 			R2._grains(o, land + Vector2(0, -10), land.y, "ink", 2, {"tier": t})
 	if _v4() and not _v5():
@@ -679,7 +720,7 @@ func _draw_br(ci, it: Dictionary) -> void:
 	if float(ph[0]) <= 0.0:
 		return
 	var st: int = int(ph[1])
-	if not _v5on:
+	if not _v5on or it.get("nolit", false):
 		LB.draw(ci, it.br, float(ph[0]), st)
 		return
 	# v5 光照：墨落下那一刻取一次这处的光（墨只活 1–2 秒），干的阶段变了才重染（性能：逐格重染是 GDScript 循环，不能每帧 / 每 0.2 秒做）
