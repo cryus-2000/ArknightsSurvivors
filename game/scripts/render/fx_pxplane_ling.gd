@@ -6,6 +6,10 @@
 ##   龙出场 = 一大滴墨晕开、龙从墨里升起；散去 = 化墨、干成飞白、青光回灯；S1 扑咬 = 一撇一捺交叉；S2 起手 = 一笔钩（三种字形轮换），
 ##   鸣瑟 = 头顶三短横「弦纹」+ 墨团 + 脚下一笔绕身墨圈；S3 = 龙化墨贴地淌向弦惊（路径错开）+ 金色笔圈 + 一圈「点」，剑痕 = 一笔弧 + 一笔折；
 ##   周身剑气 = 一圈小「点」；浮白 = 一笔金色暖圈；连携 = 一个大「点」落下、清平从墨里扑出。
+## v4（11-18 用户确认：v3 太细看不清、没有墨的感觉；参考原作实机 Claude outputs/ling_canon_fx_ref_1118.png）：开关 fx/ling_v4（缺省 1，0 = v3 对照）——
+##   粗笔大块（主笔宽 8–16 世界像素 = 4–8 美术像素）、墨下垫 1–2 格纸色底晕（实色、不规整）、墨迹停 0.6–1.2 秒再分档淡；亮青只留一格芯；
+##   普攻三调：墨弹 = 大墨团裹金芯 + 炭黑墨烟拖尾（不再是青色光团）；墨击 / 剑痕 = 粗笔；S3 宁作吾 = 令脚下青色水面光圈 + 白莲漂着、弦惊身边 4 把金柄长剑；
+##   龙头上方白色祥云旋纹（原作）；墨是拖尾与点缀，龙（白玉身）是主体。
 ## 只画：读玩法状态（o.shots、o.gn.drink、召唤物位置 / 朝向），不往玩法字典里写画面键，不取玩法随机数。
 ## 层：gd 贴地 / up 立起（按 gy 排进单位层）/ over 盖在单位上。
 extends RefCounted
@@ -47,6 +51,9 @@ var _step_fr := -1
 var _hook_i := 0           # S2 起手的钩：三种字形轮换
 var _head := {}            # 法术飞弹弹头模板（按档）：{halo, core}；dab 尾迹墨点三档；drop 逍遥墨珠
 var _drop_tk := -1
+var _s3_t0 := -99.0       # v4：宁作吾开启时刻（水面光圈逐拍写出）
+var _halo := {}           # v4：水面光圈笔画（以原点为中心，画时平移到令脚下）
+var _spiral := {}         # v4：龙头上的祥云旋纹
 
 
 func _init(px) -> void:
@@ -60,6 +67,10 @@ func _init(px) -> void:
 	_head["dab"] = [LB.blot(Vector2.ZERO, 8.0, {"flat": 0.8, "sats": 0, "seed": 31}), LB.blot(Vector2.ZERO, 6.0, {"flat": 0.8, "sats": 0, "seed": 32}),
 		LB.blot(Vector2.ZERO, 4.0, {"flat": 0.8, "sats": 0, "seed": 33})]
 	_head["drop"] = LB.blot(Vector2.ZERO, 7.0, {"flat": 1.0, "sats": 0, "seed": 41})
+	for t2 in 3:   # v4 墨弹：大墨团（垫纸色底晕）+ 金芯；尾迹是炭黑墨烟（大墨点 + 底晕）
+		_head["v4_%d" % t2] = LB.blot(Vector2.ZERO, [12.0, 14.0, 16.0][t2], {"flat": 0.9, "sats": 3, "seed": 51 + t2, "rim": false})   # 弹头不描边、不垫底（用户 11-18）
+	_head["v4_dab"] = [LB.blot(Vector2.ZERO, 11.0, {"flat": 0.8, "sats": 1, "seed": 61, "rim": false}),
+		LB.blot(Vector2.ZERO, 8.0, {"flat": 0.8, "sats": 1, "seed": 62, "rim": false}), LB.blot(Vector2.ZERO, 5.0, {"flat": 0.8, "sats": 0, "seed": 63, "rim": false})]
 
 
 # ================================================================ 小工具
@@ -110,6 +121,18 @@ func _add(it: Dictionary) -> void:
 	_rt.append(it)
 
 
+## v4 开关（缺省开；--bal=fx/ling_v4=0 出 v3 对照）
+func _v4() -> bool:
+	return Bal.v("fx/ling_v4", 1.0) > 0.0
+
+
+## v4：粗笔 + 纸色底晕 + 停留更久（hold 至少 lo 秒、干 0.45 秒分三档）
+func _thick(opt: Dictionary) -> Dictionary:
+	if _v4():
+		opt["base"] = true
+	return opt
+
+
 ## 一笔毛笔件：pts 贝塞尔控制点（opt.poly = 折线）；grow 写完用时、hold 停、dry 干；ly 层；extra 并进件里（gy / t0 …）
 func _stroke(pts: Array, w0: float, w1: float, opt: Dictionary, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
 	var it := {"k": "br", "br": LB.stroke(pts, w0, w1, opt), "grow": grow, "hold": hold, "dry": dry, "ly": ly, "life": grow + hold + dry + 0.1}
@@ -127,8 +150,11 @@ func _blot(c: Vector2, rr: float, opt: Dictionary, grow: float, hold: float, dry
 func _dot(c: Vector2, size: float, ang: float, seed: int, grow: float, hold: float, dry: float, ly: String, extra := {}) -> void:
 	var d := Vector2.from_angle(ang)
 	var nv := Vector2(-d.y, d.x)
-	_stroke([c - d * size * 0.5, c + d * size * 0.1 + nv * size * 0.25, c + d * size * 0.5], size * 0.45, size * 0.75,
-		{"start": 0.5, "hairs": 8, "dry": 0.15, "tip": "round", "seed": seed}, grow, hold, dry, ly, extra)
+	var opt := {"start": 0.5, "hairs": 8, "dry": 0.15, "tip": "round", "seed": seed}
+	if extra.get("base", false):
+		opt["base"] = true
+		extra.erase("base")
+	_stroke([c - d * size * 0.5, c + d * size * 0.1 + nv * size * 0.25, c + d * size * 0.5], size * 0.45, size * 0.75, opt, grow, hold, dry, ly, extra)
 
 
 func _step() -> void:
@@ -274,6 +300,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R2, _p: Dictionary) -> void:
 					_stroke(pts, 11.0, 4.0, {"start": 1.7, "dry": 0.45, "seed": _seed(b, _hook_i)}, 0.2, 0.15, 0.3, "over")
 				2:
 					_flash[str(o.id)] = g.t
+					_s3_t0 = g.t
 					R2._light(o, _lantern(o), 150.0, 0.6, 0.25, TEAL)
 
 
@@ -289,7 +316,10 @@ func _sweep(o, d: Dictionary, t: int, R2) -> void:
 	var arc: Array = _ell(c, rr, ang - half * sgn, ang + half * sgn, 10, 0.72)
 	var sd: int = _seed(c, 21)
 	var w0: float = [12.0, 15.0, 16.0][clampi(t, 0, 2)]
-	_stroke(arc, w0, 4.0, {"poly": true, "start": 1.8, "dry": 0.5, "seed": sd}, 0.2, 0.05, 0.25, "up", {"gy": o.pos.y + 4.0})
+	if _v4():   # v4：粗笔（22–28 起笔、尾 10）+ 纸色底晕，停 0.7 秒
+		_stroke(arc, w0 * 1.75, 10.0, {"poly": true, "start": 1.6, "dry": 0.45, "seed": sd, "base": true}, 0.2, 0.7, 0.45, "up", {"gy": o.pos.y + 4.0})
+	else:
+		_stroke(arc, w0, 4.0, {"poly": true, "start": 1.8, "dry": 0.5, "seed": sd}, 0.2, 0.05, 0.25, "up", {"gy": o.pos.y + 4.0})
 	if t >= 2:
 		var arc2: Array = _ell(c, rr * 0.82, ang + half * sgn * 0.8, ang - half * sgn * 0.6, 8, 0.72)
 		_stroke(arc2, 8.0, 3.0, {"poly": true, "start": 1.4, "dry": 0.6, "seed": sd + 1, "pal": "ink"}, 0.13, 0.05, 0.25, "up", {"gy": o.pos.y + 3.0, "t0": g.t + 0.07})
@@ -312,7 +342,10 @@ func _edge(o, d: Dictionary, t: int, R2) -> void:
 	var a: Vector2 = o.pos + Vector2(0, -8) + dv * 14.0
 	var b: Vector2 = o.pos + Vector2(0, -8) + dv * L
 	var sd: int = _seed(a, 23)
-	_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.55, wd * 0.3, {"start": 1.6, "dry": 0.4, "seed": sd}, 0.13, 0.08, 0.3, "up", {"gy": o.pos.y + 6.0})
+	if _v4():   # v4：粗横（起笔 24、尾 12）+ 纸色底晕，停 0.8 秒
+		_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.8, wd * 0.4, {"start": 1.5, "dry": 0.4, "seed": sd, "base": true}, 0.13, 0.8, 0.45, "up", {"gy": o.pos.y + 6.0})
+	else:
+		_stroke([a, a.lerp(b, 0.5) + Vector2(0, -3), b], wd * 0.55, wd * 0.3, {"start": 1.6, "dry": 0.4, "seed": sd}, 0.13, 0.08, 0.3, "up", {"gy": o.pos.y + 6.0})
 	var n: int = 0
 	for e in d.get("es", []):
 		if e.get("dead", false) or n >= 3 or _beat_n("edge_dot") > 3:
@@ -350,6 +383,15 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 	var size: float = 26.0 if small else [34.0, 40.0, 44.0][clampi(t, 0, 2)]
 	var foot: Vector2 = c + Vector2(0, 4)
 	var sd: int = _seed(c, 1)
+	if _v4():   # v4：一大团墨（垫纸色底晕）+ 粗「点」压在上面，停 0.8 秒再分档淡；墨珠更大
+		_blot(foot + Vector2(0, -2), [16.0, 18.0, 21.0][clampi(t, 0, 2)] * (0.75 if small else 1.0), {"sats": 6, "seed": sd + 30, "base": true, "flat": 0.6}, 0.13, 0.8, 0.45, "up", {"gy": c.y + 9.0})
+		_dot(foot + Vector2(4, -6), size * 1.2, 0.5, sd, 0.13, 0.8, 0.45, "up", {"gy": c.y + 10.0, "base": true})
+		for i in (3 if small else 3 + t):
+			var a: float = TAU * float(i) / float(3 + t) + _h(c, i) * 0.8
+			var pc: Vector2 = foot + Vector2(cos(a), sin(a) * 0.55) * size * (0.9 + 0.35 * _h(c, i + 9))
+			_blot(pc, 5.0 + 3.0 * _h(c, i + 3), {"sats": 0, "seed": sd + 10 + i, "base": true}, 0.07, 0.7, 0.4, "up", {"gy": c.y + 9.0, "t0": g.t + 0.07})
+		_add({"k": "star", "ly": "over", "c": c, "t": t, "life": 0.2})
+		return
 	_dot(foot, size, 0.5, sd, 0.13, 0.2, 0.3, "up", {"gy": c.y + 10.0})
 	if t >= 2 and not small:   # 两点一提
 		_dot(foot + Vector2(-26, -10), size * 0.6, 0.7, sd + 1, 0.13, 0.2, 0.3, "up", {"gy": c.y + 10.0, "t0": g.t + 0.07})
@@ -453,7 +495,8 @@ func _end(o, d: Dictionary, R2) -> void:
 	var kind: String = str(s.kind)
 	if why == "leave" or why == "merge":
 		return
-	_add({"k": "ghost", "ly": "up", "pos": s.pos, "face": float(s.face), "kind": kind, "life": 0.6})
+	var bsc: float = float(o.B.get("summons", {}).get(kind, {}).get("body", {}).get("scale", 0.5))
+	_add({"k": "ghost", "ly": "up", "pos": s.pos, "face": float(s.face), "kind": kind, "life": 0.6, "sc": bsc})
 	var mo: bool = kind.begins_with("mo")
 	_blot((s.pos as Vector2) + Vector2(0, -4), 16.0 if not mo else 11.0, {"sats": 3, "seed": _seed(s.pos, 9)}, 0.13, 0.15, 0.5, "gd")
 	if mo:
@@ -491,6 +534,8 @@ func draw_floor(o) -> void:
 			_draw_br(cv, it)
 	if o.pos != Vector2.INF:
 		_draw_cups(cv, o)
+		if _v4() and o.skill_active_left(2) > 0.0:
+			_draw_s3_water(cv, o)
 
 
 ## 脚下酒意盏：1–5 个小酒盏在她身后排成一道弧（读 o.gn.drink）
@@ -519,6 +564,15 @@ func sort_items(o, out: Array) -> void:
 	for k in _lamps:
 		var L: Dictionary = _lamps[k]
 		out.append({"lgn": {"k": "lamp", "L": L}, "skey": float(L.e.pos.y) + 1.0})
+	if _v4() and not o.sm.is_empty():   # v4 宁作吾：弦惊第二形态身边 4 把金柄长剑（两前两后，慢慢上下浮）
+		for s in o.sm.list:
+			if s.gone or str(s.kind) != "xj2":
+				continue
+			for i in 4:
+				var side: float = -1.0 if i % 2 == 0 else 1.0
+				var back: bool = i >= 2
+				var sp: Vector2 = (s.pos as Vector2) + Vector2(side * (34.0 if back else 48.0), (-6.0 if back else 8.0))
+				out.append({"lgn": {"k": "sword", "p": sp, "i": i, "back": back}, "skey": sp.y})
 
 
 func draw_rt(ci, wrap: Dictionary) -> void:
@@ -530,6 +584,25 @@ func draw_rt(ci, wrap: Dictionary) -> void:
 			_draw_ghost(ci, it)
 		"lamp":
 			_draw_lamp(ci, it.L)
+		"sword":
+			_draw_sword(ci, it)
+
+
+## v4 金柄长剑：剑身 3 格宽 22 格长（中间一格淡青白刃、两侧浓墨与淡墨边）+ 尖 + 金色护手 7×2 + 剑柄 2×5，剑尖朝下、慢慢上下浮
+func _draw_sword(ci, it: Dictionary) -> void:
+	var bob: float = g.PX * float((int(g.t * 4.0) + int(it.i)) % 2)
+	var p: Vector2 = _sn((it.p as Vector2) + Vector2(0, -34.0 + bob))
+	var blade := Color("#dcecec") if not it.back else Color("#a9c4c8")
+	_blk(ci, p + Vector2(-g.PX, 0), 1.0, 22.0, Color("#34414d"))
+	_blk(ci, p, 1.0, 22.0, blade)
+	_blk(ci, p + Vector2(g.PX, 0), 1.0, 21.0, Color("#1c242e"))
+	_px(ci, p + Vector2(0, 22.0 * g.PX), blade)
+	_px(ci, p + Vector2(0, 23.0 * g.PX), Color("#34414d"))
+	_blk(ci, p + Vector2(-3.0 * g.PX, -2.0 * g.PX), 7.0, 1.0, GOLD)
+	_blk(ci, p + Vector2(-3.0 * g.PX, -g.PX), 7.0, 1.0, LAMP_DK)
+	_blk(ci, p + Vector2(0, -7.0 * g.PX), 1.0, 5.0, LAMP_DK)
+	_blk(ci, p + Vector2(g.PX, -7.0 * g.PX), 1.0, 5.0, GOLD)
+	_px(ci, p + Vector2(0, -8.0 * g.PX), GOLD)
 
 
 func draw_over(o) -> void:
@@ -551,6 +624,61 @@ func draw_over(o) -> void:
 			"mote":
 				_draw_mote(cv, it, o)
 	_draw_flash(cv, o)
+	if _v4():
+		_draw_spirals(cv, o)
+
+
+## v4 宁作吾：令脚下青色水面光圈（一笔圆，水洗色组，开启 0.2 秒写完、持续期间常驻）+ 4 朵白莲沿圈慢慢漂
+func _draw_s3_water(cv, o) -> void:
+	if _halo.is_empty():
+		var ring: Array = _ell(Vector2.ZERO, 64.0, -2.4, -2.4 + TAU * 0.98, 24, 0.42)
+		_halo = LB.stroke(ring, 12.0, 8.0, {"poly": true, "start": 1.3, "dry": 0.2, "seed": 77, "pal": "wash", "rim": false})
+		var inner: Array = _ell(Vector2.ZERO, 42.0, 0.6, 0.6 + TAU * 0.7, 16, 0.42)
+		_halo["inner"] = LB.stroke(inner, 6.0, 3.0, {"poly": true, "start": 1.2, "dry": 0.4, "seed": 78, "pal": "wash", "rim": false})
+	var age: float = g.t - _s3_t0
+	var k: float = clampf((floor(age * 15.0) + 1.0) / 3.0, 0.0, 1.0)
+	var off: Vector2 = _sn(o.pos + Vector2(0, 4))
+	LB.draw(cv, _halo, k, 0, off)
+	LB.draw(cv, _halo.inner, k, 0, off)
+	if age < 0.2:
+		return
+	for i in 4:   # 白莲：5 瓣（中瓣高）白 + 淡青影 + 金蕊，沿圈慢漂（相位 15 fps 跳）
+		var a: float = float(int(g.t * 15.0)) / 15.0 * 0.35 + TAU * float(i) / 4.0
+		var lp: Vector2 = o.pos + Vector2(cos(a) * 58.0, sin(a) * 58.0 * 0.42 + 4.0)
+		_lotus(cv, _sn(lp))
+
+
+func _lotus(cv, p: Vector2) -> void:
+	var W := Color("#f2f7f2")
+	var S := Color("#9fc9cf")
+	for c in [[-3, 0, S], [-2, -1, W], [-2, 0, W], [-1, -2, W], [-1, -1, W], [-1, 0, W], [0, -3, W], [0, -2, W], [0, -1, W], [0, 0, S], [1, -2, W], [1, -1, W], [1, 0, W],
+			[2, -1, W], [2, 0, W], [3, 0, S], [-1, 1, S], [0, 1, S], [1, 1, S]]:
+		_blk(cv, p + Vector2(float(c[0]), float(c[1])) * g.PX * 2.0, 2.0, 2.0, c[2])   # 2 倍格：白莲读得出
+	_blk(cv, p + Vector2(0, -2) * g.PX, 2.0, 2.0, GOLD)
+
+
+## v4：龙头上方白色祥云旋纹（原作）：1 格白线的一圈半螺旋，随龙走；墨龙不画
+func _draw_spirals(cv, o) -> void:
+	if o.sm.is_empty():
+		return
+	if _spiral.is_empty():
+		var cells: Array = []
+		for i in 26:
+			var a: float = float(i) / 25.0 * TAU * 1.5
+			var rr: float = 1.0 + float(i) / 25.0 * 5.0
+			var c := Vector2i(int(round(cos(a) * rr)), int(round(sin(a) * rr * 0.6)))
+			if not cells.has(c):
+				cells.append(c)
+		_spiral = {"cells": cells}
+	for s in o.sm.list:
+		var kind: String = str(s.kind)
+		if s.gone or kind.begins_with("mo") or float(s.t) < 0.5:
+			continue
+		var bs: float = float(o.B.get("summons", {}).get(kind, {}).get("body", {}).get("scale", 0.5))
+		var hgt: float = 150.0 * bs + 8.0   # 帧条 192 画布、脚底 76：头顶约在 0.75 × 192 × scale 之上
+		var c0: Vector2 = _sn((s.pos as Vector2) + Vector2(float(s.face) * 6.0, -hgt))
+		for c in _spiral.cells:
+			_px(cv, c0 + Vector2(c.x, c.y) * g.PX, Color("#eef6f4"))
 
 
 ## 法术飞弹（灯影）：青色水洗外晕（实色分层）裹一团浓墨，墨里一点金灯芯（3×3 + 亮芯 + 十字），抛物线飞；
@@ -565,6 +693,9 @@ func _draw_shots(cv, o) -> void:
 	var tk: int = int(floor(g.t / 0.13))
 	var drop: bool = tk != _drop_tk
 	_drop_tk = tk
+	if _v4():
+		_draw_shots_v4(cv, o, shots, t, drop)
+		return
 	for s in shots:
 		var k: float = clampf(float(s.t) / maxf(0.01, float(s.dur)), 0.0, 1.0)
 		var arc: float = 40.0
@@ -585,6 +716,30 @@ func _draw_shots(cv, o) -> void:
 		if drop and k > 0.1 and k < 0.9:
 			R._grains(o, p + Vector2(0, 8), (s.p0 as Vector2).lerp(s.p1, k).y + 2.0, "ink", 1, {"tier": t})
 		if float(s.t) < 0.1:   # 出手那一下提灯处一闪
+			_flash[str(o.id)] = maxf(float(_flash.get(str(o.id), -9.0)), g.t - 0.07)
+
+
+## v4 墨弹：大墨团（纸色底晕）裹金芯（2×2 暗金 + 1 格暖橙），身后一道炭黑墨烟（10 个由大到小的墨点，越后越淡、断开两处 = 飞白）
+func _draw_shots_v4(cv, o, shots: Array, t: int, drop: bool) -> void:
+	var H = _head["v4_%d" % t]
+	var dabs: Array = _head.v4_dab
+	for s in shots:
+		var k: float = clampf(float(s.t) / maxf(0.01, float(s.dur)), 0.0, 1.0)
+		var arc: float = 40.0
+		var p: Vector2 = (s.p0 as Vector2).lerp(s.p1, k) + Vector2(0, -sin(k * PI) * arc)
+		for i in range(10, 0, -1):
+			if i == 4 or i == 8:
+				continue
+			var kk: float = maxf(0.0, k - 0.035 * float(i))
+			var q: Vector2 = (s.p0 as Vector2).lerp(s.p1, kk) + Vector2(0, -sin(kk * PI) * arc) + Vector2(0, float(i) * 1.2)   # 墨烟略往下坠
+			LB.draw(cv, dabs[mini(2, (i - 1) / 3)], 1.0, 0 if i < 6 else 1, _sn(q))
+		LB.draw(cv, H, 1.0, 0, _sn(p))
+		_blk(cv, p + Vector2(-g.PX * 0.5, -g.PX * 0.5), 2.0, 2.0, LAMP_DK)
+		_px(cv, p, LAMP)
+		_glow(p, LAMP)
+		if drop and k > 0.1 and k < 0.9:
+			R._grains(o, p + Vector2(0, 10), (s.p0 as Vector2).lerp(s.p1, k).y + 2.0, "ink", 2, {"tier": t})
+		if float(s.t) < 0.1:
 			_flash[str(o.id)] = maxf(float(_flash.get(str(o.id), -9.0)), g.t - 0.07)
 
 
@@ -632,7 +787,7 @@ func _draw_ghost(ci, it: Dictionary) -> void:
 	var fw: int = tx.get_width() / 8
 	var fh: int = tx.get_height()
 	var an := Vector2(48.0, 76.0) * h
-	var sc: float = g.PX * 0.5 * VisGrowth.summon_scale(g)
+	var sc: float = g.PX * float(it.get("sc", 0.5)) * VisGrowth.summon_scale(g)
 	var fl: float = -1.0 if float(it.face) < 0.0 else 1.0
 	var tint := Color(0.42, 0.55, 0.68) if str(it.kind).begins_with("mo") else Color.WHITE
 	ci.draw_set_transform(it.pos, 0.0, Vector2(fl * sc / h, sc / h))

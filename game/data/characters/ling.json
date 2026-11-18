@@ -1030,7 +1030,7 @@
       48,
       76
      ],
-     "scale": 0.5,
+     "scale": 0.85,
      "appear": "op_ling_soul1_appear",
      "appear_t": 0.6,
      "attack": "op_ling_soul1_attack",
@@ -1114,7 +1114,7 @@
       48,
       76
      ],
-     "scale": 0.5,
+     "scale": 0.85,
      "appear": "op_ling_soul2_appear",
      "appear_t": 0.6,
      "attack": "op_ling_soul2_attack",
@@ -1199,7 +1199,7 @@
       48,
       76
      ],
-     "scale": 0.5,
+     "scale": 0.85,
      "appear": "op_ling_soul2_appear",
      "appear_t": 0.6,
      "attack": "op_ling_soul2_attack",
@@ -1283,7 +1283,7 @@
       48,
       76
      ],
-     "scale": 0.5,
+     "scale": 0.9,
      "appear": "op_ling_soul3_appear",
      "appear_t": 0.6,
      "attack": "op_ling_soul3_attack",
@@ -1367,7 +1367,7 @@
       48,
       76
      ],
-     "scale": 0.5,
+     "scale": 1.6,
      "appear": "op_ling_soul3_appear_02",
      "appear_t": 0.75,
      "attack": "op_ling_soul3_attack_02",
@@ -1457,7 +1457,7 @@
       48,
       76
      ],
-     "scale": 0.4,
+     "scale": 0.6,
      "tint": [
       0.45,
       0.55,
@@ -1503,7 +1503,7 @@
       48,
       76
      ],
-     "scale": 0.4,
+     "scale": 0.6,
      "tint": [
       0.45,
       0.55,
@@ -1551,7 +1551,7 @@
       48,
       76
      ],
-     "scale": 0.4,
+     "scale": 0.6,
      "tint": [
       0.45,
       0.55,

@@ -16,6 +16,7 @@ const T := Color("#6bdcf2")       # 亮青（浓墨上沿，隔几格）
 const GD := Color("#c0782a")
 const G := Color("#ffcf6a")
 const GH := Color("#ffecb4")
+const PAPER := Color("#b4a684")   # v4 纸色底晕（宣纸米白压暗一档：深蓝海底上衬出墨，又不发白）
 ## 色组：ink 墨（缺省）/ gold 金（S3 笔圈、醉卧暖环）
 const PAL := {
 	"ink": [K0, K1, K2, KE, TM, T],
@@ -96,7 +97,7 @@ static func stroke(pts: Array, w0: float, w1: float, opt := {}) -> Dictionary:
 				occ[key] = [t, lv]
 			elif lv > int(old[1]):
 				old[1] = lv
-	return _finish(occ, cell, str(opt.get("pal", "ink")), int(opt.get("seed", 1)))
+	return _finish(occ, cell, str(opt.get("pal", "ink")), int(opt.get("seed", 1)), bool(opt.get("rim", true)), opt.get("base", null))
 
 
 ## 墨团：半径 r（世界像素），y 压扁 flat；sats 颗溅出的墨珠；从里往外晕开（按距离排序）；rim = false 不画上沿青 / 下沿墨边（普攻弹头）
@@ -126,11 +127,27 @@ static func blot(c: Vector2, r: float, opt := {}) -> Dictionary:
 			for xx in sz:
 				var q: Vector2 = c + Vector2(cos(a2) * d2, sin(a2) * d2 * flat) + Vector2(xx, yy) * cell
 				occ[Vector2i(int(floor(q.x / cell)), int(floor(q.y / cell)))] = [1.1, 3]
-	return _finish(occ, cell, str(opt.get("pal", "ink")), seed, bool(opt.get("rim", true)))
+	return _finish(occ, cell, str(opt.get("pal", "ink")), seed, bool(opt.get("rim", true)), opt.get("base", null))
 
 
 ## 格子 → 按顺序排好的四边形与三阶段颜色（上沿青 / 下沿墨边；干时退色、成块脱落）
-static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim := true) -> Dictionary:
+## base（v4）：墨下垫一圈 1–2 格的纸色底晕（不规整：按哈希隔格缺口）；颜色实色，干到第三阶段跟着消失
+static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim := true, base = null) -> Dictionary:
+	if base != null:
+		var add := {}
+		for key in occ:
+			for dv in [Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(0, 2)]:   # 只往下垫（纸晕在墨下面透出来，不围一圈描边）
+				var k2: Vector2i = key + dv
+				if occ.has(k2) or add.has(k2):
+					continue
+				var hh: int = absi((k2.x * 92837111) ^ (k2.y * 689287499) ^ seed)
+				if dv.y == 2 and hh % 3 != 0:
+					continue
+				if hh % 7 == 0:
+					continue
+				add[k2] = [float(occ[key][0]), -1]
+		for k3 in add:
+			occ[k3] = add[k3]
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(a, b): return float(occ[a][0]) < float(occ[b][0]))
 	var P: Array = PAL.get(pal, PAL.ink)
@@ -142,8 +159,18 @@ static func _finish(occ: Dictionary, cell: float, pal: String, seed: int, rim :=
 	var clear := Color(0, 0, 0, 0)
 	for key in keys:
 		var lv: int = int(occ[key][1])
-		var up: bool = not occ.has(key + Vector2i(0, -1))
-		var dn: bool = not occ.has(key + Vector2i(0, 1))
+		if lv < 0:   # 纸色底晕格
+			var pc: Color = base if base is Color else PAPER
+			var p1 := Vector2(key.x * cell, key.y * cell)
+			q.append_array(PackedVector2Array([p1, p1 + Vector2(cell, 0), p1 + Vector2(cell, cell), p1, p1 + Vector2(cell, cell), p1 + Vector2(0, cell)]))
+			for i2 in 6:
+				c0.append(pc)
+				c1.append(pc)
+				c2.append(Color(0, 0, 0, 0))
+			ords.append(float(occ[key][0]))
+			continue
+		var up: bool = not occ.has(key + Vector2i(0, -1)) or int(occ[key + Vector2i(0, -1)][1]) < 0
+		var dn: bool = not occ.has(key + Vector2i(0, 1)) or int(occ[key + Vector2i(0, 1)][1]) < 0
 		var col: Color = [P[2], P[2], P[1], P[0]][lv]
 		var h: int = (key.x * 73856093) ^ (key.y * 19349663) ^ seed
 		h = absi(h)
