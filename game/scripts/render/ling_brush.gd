@@ -153,8 +153,24 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 		tn.append(wt)
 	var occ := {}
 	var n: int = int(ceil((r * (1.1 if v7 else 1.0) + 2.0) / cell)) + 1
-	for yy in range(-n, n + 1):
-		for xx in range(-n, n + 1):
+	# 只扫弧所在的包围盒（性能：原来扫整个 (2n+1)² 方格，张角 ≤ 200° 时一半以上是空的）
+	var x0 := n
+	var x1 := -n
+	var y0 := n
+	var y1 := -n
+	var ro: float = (r * (1.1 if v7 else 1.0) + 2.0) / cell
+	var ri: float = maxf(0.0, r - thick * 1.5) / cell
+	for k in 17:
+		var ak: float = ang - span * 0.5 + span * float(k) / 16.0
+		for rad in [ro, ri]:
+			var px: float = cos(ak) * rad
+			var py: float = sin(ak) * rad * sy   # 方格的 y 是压扁后的（p.y = yy × cell / sy）
+			x0 = mini(x0, int(floor(px)) - 1)
+			x1 = maxi(x1, int(ceil(px)) + 1)
+			y0 = mini(y0, int(floor(py)) - 1)
+			y1 = maxi(y1, int(ceil(py)) + 1)
+	for yy in range(maxi(-n, y0), mini(n, y1) + 1):
+		for xx in range(maxi(-n, x0), mini(n, x1) + 1):
 			var p := Vector2(xx * cell, yy * cell / sy)
 			var d: float = p.length()
 			var a: float = wrapf(atan2(p.y, p.x) - ang, -PI, PI)
@@ -193,6 +209,63 @@ static func crescent(c: Vector2, ang: float, r: float, thick: float, span: float
 				continue
 			var key := Vector2i(int(floor((c.x + p.x) / cell)), int(floor((c.y + p.y * sy) / cell)))
 			occ[key] = [(1.0 - u) if flip else u, lv]
+	return _arc_finish(occ, cell, seed, opt)
+
+
+## v7 墨弧笔触线（docs/370 §13）：同墨弧的配色——一侧深墨大块往另一侧晕淡、那一侧边上一道断续亮青笔边；沿路径写（ord = 写到哪），
+## 笔宽随机游走、起笔顿收笔出锋、后半段按层断毛飞白。剑痕、逍遥长横、S2 起手钩、合龙墨流、终结技池边 / 墨迹 / 悬针竖 / 剑气都用这个。
+## pts 折线（poly 缺省 true）/ 贝塞尔控制点；w 最宽（世界像素）；opt.side = ±1 青边在路径哪一侧（缺省 1 = 前进方向右手）
+static func slash(pts: Array, w: float, opt := {}) -> Dictionary:
+	var cell: float = float(opt.get("cell", 2.0))
+	var seed: int = int(opt.get("seed", 1))
+	var poly: bool = bool(opt.get("poly", true))
+	var side: float = float(opt.get("side", 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 7 + 5
+	var tn := PackedFloat32Array()
+	var wt := 1.0
+	for i in 25:
+		wt = clampf(wt + rng.randf_range(-0.12, 0.12), 0.75, 1.25)
+		tn.append(wt)
+	var L := 0.0
+	var prev: Vector2 = _path(pts, 0.0, poly)
+	for i in 24:
+		var pp: Vector2 = _path(pts, float(i + 1) / 24.0, poly)
+		L += pp.distance_to(prev)
+		prev = pp
+	var n: int = maxi(4, int(L / (cell * 0.5)))
+	var occ := {}
+	for i in n + 1:
+		var uw: float = float(i) / float(n)
+		var p: Vector2 = _path(pts, uw, poly)
+		var tg: Vector2 = (_path(pts, minf(1.0, uw + 1.0 / float(n)), poly) - _path(pts, maxf(0.0, uw - 1.0 / float(n)), poly)).normalized()
+		var nv := Vector2(-tg.y, tg.x) * side
+		var fi: float = uw * 24.0
+		var i0: int = mini(23, int(fi))
+		var tk: float = w * lerpf(tn[i0], tn[i0 + 1], fi - float(i0)) * minf(1.0, uw / 0.12 + 0.35) * pow(maxf(0.0, 1.0 - uw), 0.6) * 1.2
+		if tk < cell * 0.6:
+			continue
+		var ns: int = int(tk / (cell * 0.5))
+		for st in ns + 1:
+			var depth: float = float(st) * cell * 0.5   # 0 = 深墨那一侧的外沿
+			var f: float = depth / maxf(1.0, tk)
+			var band: int = int(depth / maxf(1.0, cell))
+			var hb: int = absi((band * 2654435761) ^ seed)
+			if uw > 0.5 and hb % 3 == 0 and uw > 0.5 + float(hb % 7) * 0.05:
+				continue
+			var lv: int = 10 + int(round((1.0 - f) * 20.0))
+			if f > 0.86:
+				lv = 5 if absi((int(uw * 14.0) * 40503) ^ seed) % 10 >= 3 else 22
+			var q: Vector2 = p - nv * (tk * 0.5 - depth)
+			var key := Vector2i(int(floor(q.x / cell)), int(floor(q.y / cell)))
+			var old = occ.get(key)
+			if old == null or (int(old[1]) != 5 and (lv == 5 or lv > int(old[1]))):
+				occ[key] = [minf(uw, float(old[0])) if old != null else uw, lv]
+	return _arc_finish(occ, cell, seed, opt)
+
+
+## 墨弧 / 墨弧笔触线的配色（occ：key → [ord, lv]；lv 5 = 亮青、10–30 = 墨浓度、2/3/4 = 旧实色档）
+static func _arc_finish(occ: Dictionary, cell: float, seed: int, opt := {}) -> Dictionary:
 	# 颜色：自己定，不走上沿 / 下沿描边（墨弧本身就是外黑内青）
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(a2, b2): return float(occ[a2][0]) < float(occ[b2][0]))

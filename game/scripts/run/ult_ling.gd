@@ -249,14 +249,24 @@ static func _build_v5(a: Dictionary, g, c: Vector2, R: float, sd: int) -> void:
 		wob = clampf(wob + rng.randf_range(-0.025, 0.025), -0.06, 0.06)
 		var ang: float = a0 + span * float(i) / 40.0
 		ring.append(c + Vector2(cos(ang) * R * (1.0 + wob), sin(ang) * R * 0.45 * (1.0 + wob)))
-	a["b_ring"] = LB.seep_path(ring, 30.0, {"seed": sd, "cell": 4.0, "walk": 0.22, "lag": 0.2})
+	var v7: bool = Bal.v("fx/ling_v7", 1.0) > 0.0 and Bal.v("fx/ling_v6", 1.0) > 0.0
+	a["v7"] = v7
+	var so := {"seed": sd, "cell": 4.0, "v5": true, "v6": true}
+	if v7:   # v7（11-19 用户定「全用墨弧画法」）：池边 = 一笔墨弧笔触圈（深墨外沿、内沿断续亮青，起笔顿收笔飞白，笔宽随机）
+		so["side"] = 1.0
+		a["b_ring"] = LB.slash(ring, 44.0, so)
+	else:
+		a["b_ring"] = LB.seep_path(ring, 30.0, {"seed": sd, "cell": 4.0, "walk": 0.22, "lag": 0.2})
 	for i2 in 2:
 		var pts: Array = []
 		for m in 13:
 			var tt: float = lerpf(T_POOL, T_ROLL, float(m) / 12.0)
 			var u: float = (tt - T_POOL) / (T_ROLL - T_POOL)
 			pts.append(roll_pos(a, i2, tt) + Vector2(0, 26.0 * sin(u * PI) + 10.0))
-		a["b_tr%d" % i2] = LB.seep_path(pts, 20.0, {"seed": sd + 3 + i2, "cell": 4.0, "walk": 0.15, "lag": 0.15})
+		if v7:
+			a["b_tr%d" % i2] = LB.slash(pts, 26.0, {"seed": sd + 3 + i2, "cell": 4.0, "side": 1.0 if i2 == 0 else -1.0, "v5": true, "v6": true})
+		else:
+			a["b_tr%d" % i2] = LB.seep_path(pts, 20.0, {"seed": sd + 3 + i2, "cell": 4.0, "walk": 0.15, "lag": 0.15})
 	a["b_core"] = LB.seep(c + Vector2(0, 6), 74.0, {"seed": sd + 7, "cell": 4.0, "n": 12})
 	var isl: Array = []
 	for k in 5:
@@ -264,7 +274,10 @@ static func _build_v5(a: Dictionary, g, c: Vector2, R: float, sd: int) -> void:
 		var d: float = R * (0.35 + 0.35 * _h(k + 11))
 		isl.append(LB.seep(c + Vector2(cos(ang2) * d, sin(ang2) * d * 0.45), (14.0 + 6.0 * _h(k + 5)) * 1.8, {"seed": sd + 20 + k, "cell": 4.0}))
 	a["b_isl"] = isl
-	a["b_cut"] = LB.stroke([c + Vector2(0, -300.0), c + Vector2(3, -130.0), c + Vector2(0, 12.0)], 30.0, 12.0, {"start": 1.7, "hairs": 9, "dry": 0.2, "seed": sd + 30, "cell": 4.0, "pal": "inkair"})
+	if v7:   # 悬针竖 = 墨弧笔触线（青边在右）
+		a["b_cut"] = LB.slash([c + Vector2(0, -300.0), c + Vector2(3, -130.0), c + Vector2(0, 12.0)], 40.0, {"seed": sd + 30, "cell": 4.0, "poly": false, "side": 1.0, "v5": true, "v6": true})
+	else:
+		a["b_cut"] = LB.stroke([c + Vector2(0, -300.0), c + Vector2(3, -130.0), c + Vector2(0, 12.0)], 30.0, 12.0, {"start": 1.7, "hairs": 9, "dry": 0.2, "seed": sd + 30, "cell": 4.0, "pal": "inkair"})
 	var outs: Array = []
 	for j in 8:
 		var aj: float = TAU * float(j) / 8.0 + (_h(j + 7) - 0.5) * 0.4
@@ -274,7 +287,10 @@ static func _build_v5(a: Dictionary, g, c: Vector2, R: float, sd: int) -> void:
 		var p0: Vector2 = c + Vector2(cos(aj) * r0, sin(aj) * r0 * 0.45)
 		var p2: Vector2 = c + Vector2(cos(aj + bend) * r1, sin(aj + bend) * r1 * 0.45)
 		var p1: Vector2 = c + Vector2(cos(aj + bend * 0.4) * (r0 + r1) * 0.55, sin(aj + bend * 0.4) * (r0 + r1) * 0.55 * 0.45)
-		outs.append(LB.stroke([p0, p1, p2], 20.0, 5.0, {"start": 1.6, "hairs": 8, "dry": 0.55, "seed": sd + 40 + j, "cell": 4.0, "pal": "inkair"}))
+		if v7:
+			outs.append(LB.slash([p0, p1, p2], 26.0, {"seed": sd + 40 + j, "cell": 4.0, "poly": false, "side": 1.0 if j % 2 == 0 else -1.0, "v5": true, "v6": true}))
+		else:
+			outs.append(LB.stroke([p0, p1, p2], 20.0, 5.0, {"start": 1.6, "hairs": 8, "dry": 0.55, "seed": sd + 40 + j, "cell": 4.0, "pal": "inkair"}))
 	a["b_out"] = outs
 	var pearls: Array = []
 	for j2 in 10:
@@ -284,9 +300,9 @@ static func _build_v5(a: Dictionary, g, c: Vector2, R: float, sd: int) -> void:
 	a["b_pearl"] = pearls
 	if g != null:   # 落点的光照（提灯 / 灯标）一次染好
 		var L: Color = LB.light_at(g, c)
-		for key in ["b_ring", "b_tr0", "b_tr1", "b_core", "b_cut"]:
+		for key in (["b_core"] if v7 else ["b_ring", "b_tr0", "b_tr1", "b_core", "b_cut"]):   # v7 墨弧主形不按光照染（纯墨 + 青边）
 			LB.lit_br(a[key], L)
-		for key2 in ["b_isl", "b_out", "b_pearl"]:
+		for key2 in (["b_isl", "b_pearl"] if v7 else ["b_isl", "b_out", "b_pearl"]):
 			for br in a[key2]:
 				LB.lit_br(br, L)
 

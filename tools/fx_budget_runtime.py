@@ -37,7 +37,7 @@ BUDGET = os.path.join(ROOT, "tools", "fx_budget.json")
 def perf_one(op, a):
     t0 = a.t0
     args = [GR.find_godot(), "--audio-driver", "Dummy", "--resolution", "1280x720", "--path", GAME, "--",
-            "--balance", "--perf", "--prof", "--realtime", "--rtfrom=%g" % t0, "--maxt=%g" % (t0 + a.secs), "--nodeath", "--seed=%d" % a.seed,
+            "--balance", "--perf"] + ([] if a.noprof else ["--prof"]) + ["--realtime", "--rtfrom=%g" % t0, "--maxt=%g" % (t0 + a.secs), "--nodeath", "--seed=%d" % a.seed,
             "--op=" + op, "--norecruit", "--bot=expert", "--prog=20", "--quality=" + a.quality,
             "--clutterdbg=noop_%s,abop" % op, "--clutterab=%d" % a.every] + (["--touch"] if a.touch else [])
     t = time.time()
@@ -260,6 +260,7 @@ def main():
     ap.add_argument("--shots", default="")
     ap.add_argument("--analyze", action="store_true")
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--noprof", action="store_true", help="perf：不开 --prof 分块探针（探针约把各段放大 2 倍，量净帧时用）")
     ap.add_argument("--no-cover", dest="no_cover", action="store_true", help="new：本机只量帧时，画面占比另在 GCP 跑 cover 后放进 --out 的 cover.json")
     ap.add_argument("--out", default="", help="结果目录（缺省 build/fx_budget；GCP 上给 $OUT）")
     a = ap.parse_args()
