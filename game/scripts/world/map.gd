@@ -38,6 +38,13 @@ func _init(game, theme_id := "deep_sea") -> void:
 	load_theme(theme_id)
 
 
+## 本主题实际用的地图 id：want（设置里的 map_id）在本主题地图目录里有就用它，否则用主题清单 maps.default（萨米等新主题，docs/396）
+static func resolve_id(want: String) -> String:
+	if FileAccess.file_exists(ThemePack.map_path(want)):
+		return want
+	return str(ThemePack.manifest().get("maps", {}).get("default", want))
+
+
 static func list_ids() -> Array:
 	var out: Array = []
 	var d := DirAccess.open(ThemePack.maps_dir())
@@ -62,12 +69,14 @@ func load_theme(theme_id: String) -> void:
 	_tile_img = null
 	_patch_img = null
 	var amb: Array = theme.get("ambient", [0.16, 0.22, 0.32])
-	# render/ambient_mult：灯火圈外的环境光（CanvasModulate）整体倍率，角色受光同一份（Look 读 map.ambient）；1 = 主题原值（用户 10-21 定亮度 B：缺省 1.3，见 balance render/_bright_b_doc）
-	var am: float = Bal.v("render/ambient_mult", 1.9)
-	ambient = Color(amb[0] * am, amb[1] * am, amb[2] * am)
-	# 不用蓝色环境光（docs/139 §6.6，用户 10-24）：环境光换成同亮度的中性灰，暗部不再一片高饱和青蓝（旧旋钮 render/ambient_desat 10-29 已删，固定全去色）
-	var lu: float = ambient.r * 0.2126 + ambient.g * 0.7152 + ambient.b * 0.0722
-	ambient = Color(lu, lu, lu)
+	ambient = _amb_of(amb)
+	# 环境光时间关键帧（docs/359 §7、docs/396 §4）：[{"t": 秒, "amb": [r,g,b], "snow": 飘雪可见比例}, …]，按局内时间线性插值；没有就是常量
+	amb_keys = theme.get("ambient_keys", [])
+	snow_k = 1.0
+	_env_t = -1.0
+	var sn0: Dictionary = theme.get("snow", {})
+	var fall: Array = sn0.get("fall", [0.0, -1.0])
+	snow_fall = Vector2(float(fall[0]), float(fall[1]))
 	tex.clear()
 	_load(theme.tiles.tex)
 	if theme.has("patches"):
@@ -93,8 +102,52 @@ func load_theme(theme_id: String) -> void:
 	var sn: Dictionary = theme.get("snow", {})
 	for i in int(sn.get("count", 0)):
 		snow.append({"p": Vector2(g.rng.randf_range(-700, 700), g.rng.randf_range(-400, 400)), "v": g.rng.randf_range(4, 14), "s": g.rng.randf_range(0.0, TAU)})
+	var sv: Array = sn.get("speed", [])   # 主题可放大飘雪速度（萨米斜飘雪），只改已抽好的 v，不多抽随机数（同种子玩法不变）
+	if sv.size() == 1:
+		for s in snow:
+			s.v *= float(sv[0])
 	big_cache.clear()
 	_po_reach = -1.0
+
+
+## 主题环境光原值 → 实际用的环境光（倍率 + 去色）
+func _amb_of(amb: Array) -> Color:
+	# render/ambient_mult：灯火圈外的环境光（CanvasModulate）整体倍率，角色受光同一份（Look 读 map.ambient）；1 = 主题原值（用户 10-21 定亮度 B：缺省 1.3，见 balance render/_bright_b_doc）
+	var am: float = Bal.v("render/ambient_mult", 1.9)
+	var c := Color(amb[0] * am, amb[1] * am, amb[2] * am)
+	# 不用蓝色环境光（docs/139 §6.6，用户 10-24）：环境光换成同亮度的中性灰，暗部不再一片高饱和青蓝（旧旋钮 render/ambient_desat 10-29 已删，固定全去色）
+	var lu: float = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+	return Color(lu, lu, lu)
+
+
+## 环境光 / 飘雪按局内时间走关键帧（每帧由 world 调；没有 ambient_keys 的主题什么都不做）。cm = 场景的 CanvasModulate（game 建好后挂上）
+var amb_keys: Array = []
+var snow_k := 1.0                  # 飘雪可见比例（关键帧给）
+var snow_fall := Vector2(0.0, -1.0)  # 飘雪方向（主题 snow.fall；缺省向上漂 = 水月海中颗粒）
+var cm: CanvasModulate = null
+var _env_t := -1.0
+
+func update_env(t: float) -> void:
+	if amb_keys.is_empty() or absf(t - _env_t) < 0.25:
+		return
+	_env_t = t
+	var a: Dictionary = amb_keys[0]
+	var b: Dictionary = amb_keys[0]
+	for k in amb_keys:
+		if float(k.t) <= t:
+			a = k
+			b = k
+		else:
+			b = k
+			break
+	var f: float = 0.0 if float(b.t) <= float(a.t) else clampf((t - float(a.t)) / (float(b.t) - float(a.t)), 0.0, 1.0)
+	f = smoothstep(0.0, 1.0, f)
+	var ca: Color = _amb_of(a.amb)
+	var cb: Color = _amb_of(b.amb)
+	ambient = ca.lerp(cb, f)
+	snow_k = lerpf(float(a.get("snow", 1.0)), float(b.get("snow", 1.0)), f)
+	if cm != null:
+		cm.color = ambient
 
 
 func _load(n: String) -> void:
@@ -143,6 +196,8 @@ func draw_ground(vs: Vector2) -> void:
 	props.sort_custom(func(x, y): return x[0] < y[0] if x[0] != y[0] else (x[2] % 2) < (y[2] % 2))
 	for pr in props:
 		var d := _prop_def(pr[0])
+		if float(d.get("after", 0.0)) > g.t:
+			continue   # 主题可让某种小景物到某个局内时刻才出现（萨米无瑕花园的冰晶花，docs/396 §4）
 		if d.get("sort", false):
 			sort_props.append([pr[0], pr[1], pr[2]])
 		else:
@@ -601,8 +656,9 @@ func bullet_blocked(b: Dictionary, p: Vector2, enemy := false) -> bool:
 ## 海中浮游颗粒：跟随视口循环
 func update_snow(dt: float, vs: Vector2) -> void:
 	var ppos: Vector2 = g.ppos
+	var fv: Vector2 = snow_fall
 	for s in snow:
-		s.p.y -= s.v * dt
+		s.p += fv * s.v * dt
 		s.s += dt
 		var rel: Vector2 = s.p - ppos
 		if rel.y < -vs.y * 0.6:
@@ -619,7 +675,9 @@ func draw_snow() -> void:
 	var sc: Array = theme.get("snow", {}).get("color", [0.8, 0.9, 1.0])
 	# 后期降噪（render/declutter snow_k，缺省 1 = 不变）：拥挤时浮游颗粒变淡；--clutterdbg=noamb 量测时不显示
 	var sk: float = 0.0 if g.world._dbg_amb else Dc.at("snow_k", g.world.dcrowd) * g.world.env_dim   # env_dim：docs/251 V10 环境颗粒压暗
-	for s in snow:
+	var nvis: int = int(round(snow.size() * snow_k))
+	for i in nvis:
+		var s: Dictionary = snow[i]
 		var c := Color(sc[0], sc[1], sc[2], (0.25 + 0.15 * sin(s.s * 2.0)) * sk)
 		g.draw_rect(Rect2((s.p + Vector2(sin(s.s) * 6.0, 0)).round(), Vector2(2, 2)), c)
 

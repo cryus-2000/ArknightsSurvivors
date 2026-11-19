@@ -268,6 +268,7 @@ func update_visuals(dt: float) -> void:
 	g.vfx.watch_lamp(rd)        # docs/54 ③ 灯火暗淡 / 寂灭的一压 + 余烬
 	g.vfx.watch_merchant(rd)    # docs/54 ⑧ 商人出现 + 灯笼暖尘
 	# 海中浮游颗粒
+	g.map.update_env(g.t)
 	g.map.update_snow(dt, g.view_size())
 	_enemy_act_fx()
 	# 特效密度 → 友方特效降噪（图鉴演示不降，演示本来就是看特效的）

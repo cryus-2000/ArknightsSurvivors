@@ -660,7 +660,7 @@ static func preload_tex_names() -> Array:
 		names.append(n)
 		for suffix in ENEMY_SUFFIXES:
 			names.append(n + suffix)
-	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Cfg.map_id)))
+	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Map.resolve_id(Cfg.map_id))))
 	if mj is Dictionary:
 		for pr in mj.get("props", []):
 			names.append(pr.tex)
@@ -1160,7 +1160,7 @@ func _ready() -> void:
 	tele = Telegraph.new(self)
 	shots = ShotPool.new(self)
 	eai = EnemyAI.new(self)
-	map = Map.new(self, Cfg.map_id)
+	map = Map.new(self, Map.resolve_id(Cfg.map_id))
 	stats = StatBlock.new()
 	stats.define_all(StatDefs.PLAYER)
 	stats.define_all(StatDefs.ENEMY)
@@ -1309,6 +1309,7 @@ func _ready() -> void:
 	var cm := CanvasModulate.new()
 	cm.color = map.ambient
 	add_child(cm)
+	map.cm = cm   # 环境光时间关键帧（map.update_env）
 
 	cam = Camera2D.new()
 	add_child(cam)

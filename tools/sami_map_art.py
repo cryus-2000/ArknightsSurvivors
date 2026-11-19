@@ -1,0 +1,614 @@
+# -*- coding: utf-8 -*-
+"""萨米主题地图贴图生成（docs/396）：程序画像素图，确定性（固定种子），重跑结果不变。
+
+输出 game/art/world/sami/*.png（1x 源像素，游戏里按 PX=2 放大；地砖 16px → 32 世界像素）。
+色板依据 docs/396 §3：底色黑苔原（中性偏橄榄、明度约 0.16，与水月地面同档）、雪是压暗的灰蓝（215–222°，低饱和），
+避开冰蓝 / 青蓝 194°、倒计时青 175°（±15°）与意志 Boss 弹的虹光紫 285°。
+用法：python tools/sami_map_art.py [--sheet <预览图路径>]
+"""
+import argparse, os
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "game", "art", "world", "sami")
+
+# ---------------------------------------------------------------- 色板（sRGB 0–255）
+OUTL = (14, 16, 18)
+TUNDRA = [(19, 22, 23), (26, 30, 30), (33, 38, 36), (41, 46, 42)]          # 黑苔原 4 档
+MOSS = [(36, 42, 30), (46, 53, 36), (58, 64, 42), (72, 76, 48)]             # 橄榄苔
+SNOW = [(58, 64, 74), (74, 80, 92), (90, 96, 108), (106, 112, 124), (122, 127, 138)]  # 压暗灰蓝雪（约 218°）
+ICE = [(24, 30, 40), (31, 38, 50), (40, 48, 62), (56, 64, 80), (78, 86, 102)]  # 冰湖（约 218°，低饱和）
+RUST = [(48, 34, 26), (64, 44, 30), (82, 56, 36), (100, 70, 44)]           # 枯草锈褐（约 25°）
+BARK = [(22, 19, 18), (32, 27, 24), (44, 37, 32), (58, 49, 41), (72, 62, 52)]  # 树皮暗褐灰
+STONE = [(30, 32, 35), (42, 45, 49), (55, 58, 63), (70, 73, 78), (86, 89, 94)]  # 岩石中性灰（微冷）
+NEEDLE = [(22, 28, 25), (30, 38, 33), (40, 49, 42)]                        # 针叶墨绿灰
+BONE = [(70, 66, 58), (96, 90, 78), (122, 116, 102)]
+MUSH = [(70, 30, 28), (98, 44, 36), (124, 64, 50)]                          # 暗砖红菌盖（原作初霜湖泽有红菇）
+GLINT_A = [(120, 100, 64), (170, 146, 92)]                                  # 虹光点：暗金
+GLINT_B = [(112, 74, 86), (156, 108, 116)]                                  # 虹光点：玫瑰灰
+FROSTF = [(150, 154, 162), (186, 189, 196)]                                 # 冰晶花：银白（饱和度 < 0.1）
+RUNE = (92, 84, 66)                                                          # 石墙刻痕：暗赭
+
+BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+
+def rng(seed):
+    return np.random.default_rng(seed)
+
+
+def canvas(w, h):
+    return np.zeros((h, w, 4), np.uint8)
+
+
+def put(img, mask, col):
+    img[mask, 0], img[mask, 1], img[mask, 2] = col[0], col[1], col[2]
+    img[mask, 3] = 255
+
+
+def value_noise(w, h, cell, r, wrap=True):
+    gx, gy = -(-w // cell) + 1, -(-h // cell) + 1
+    lat = r.random((gy, gx))
+    if wrap:
+        lat[:, -1] = lat[:, 0]
+        lat[-1, :] = lat[0, :]
+    ys, xs = np.mgrid[0:h, 0:w] / float(cell)
+    x0, y0 = xs.astype(int), ys.astype(int)
+    fx, fy = xs - x0, ys - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a = lat[y0, x0] * (1 - fx) + lat[y0, x0 + 1] * fx
+    b = lat[y0 + 1, x0] * (1 - fx) + lat[y0 + 1, x0 + 1] * fx
+    return a * (1 - fy) + b * fy
+
+
+def ramp_index(v, n, dither=0.0, ox=0, oy=0):
+    """v 0..1 → 0..n-1；dither > 0 时按 Bayer 抖动（只在档边缘生效）"""
+    h, w = v.shape
+    th = BAYER4[(np.arange(h)[:, None] + oy) % 4, (np.arange(w)[None, :] + ox) % 4] - 0.5
+    return np.clip(np.floor(v * n + th * dither), 0, n - 1).astype(int)
+
+
+def paint_ramp(img, mask, idx, ramp):
+    for i, c in enumerate(ramp):
+        put(img, mask & (idx == i), c)
+
+
+def outline(img, col=OUTL, diag=False):
+    a = img[..., 3] > 0
+    st = np.ones((3, 3), bool) if diag else ndi.generate_binary_structure(2, 1)
+    ring = ndi.binary_dilation(a, st) & ~a
+    put(img, ring, col)
+    return img
+
+
+def shade_volume(mask, light=(-0.55, -0.75, 0.55), soft=2.0, height=None):
+    """体积受光：距边界的距离当高度，求法线后和光向点乘，返回 0..1"""
+    if height is None:
+        height = ndi.distance_transform_edt(mask)
+        height = np.sqrt(height)
+    hs = ndi.gaussian_filter(height.astype(float), soft)
+    gy, gx = np.gradient(hs)
+    n = np.dstack([-gx, -gy, np.full_like(gx, 0.6)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    L = np.array(light, float)
+    L /= np.linalg.norm(L)
+    d = (n * L).sum(axis=2)
+    return np.clip(d * 0.5 + 0.5, 0, 1), n
+
+
+def poly_mask(w, h, pts):
+    from PIL import ImageDraw
+    im = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(im).polygon([tuple(p) for p in pts], fill=255)
+    return np.array(im) > 0
+
+
+def line_mask(w, h, segs, width):
+    from PIL import ImageDraw
+    im = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(im)
+    for (a, b), wd in zip(segs, width if isinstance(width, list) else [width] * len(segs)):
+        d.line([tuple(a), tuple(b)], fill=255, width=int(wd))
+        r = wd / 2.0
+        for p in ((a, b) if wd > 1 else ()):
+            d.ellipse([p[0] - r + 0.5, p[1] - r + 0.5, p[0] + r - 0.5, p[1] + r - 0.5], fill=255)
+    return np.array(im) > 0
+
+
+def ellipse_mask(w, h, cx, cy, rx, ry):
+    ys, xs = np.mgrid[0:h, 0:w]
+    return ((xs + 0.5 - cx) / rx) ** 2 + ((ys + 0.5 - cy) / ry) ** 2 <= 1.0
+
+
+def blob_mask(w, h, cx, cy, rx, ry, r, rough=0.28, cell=6):
+    n = value_noise(w, h, cell, r, wrap=False)
+    ys, xs = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((xs + 0.5 - cx) / rx) ** 2 + ((ys + 0.5 - cy) / ry) ** 2)
+    return d + (n - 0.5) * rough * 2 <= 1.0
+
+
+def snow_cap(img, mask, n, r, thresh=0.35, depth=2, ramp=SNOW):
+    """朝上的面（法线 y 分量朝上）和顶边盖一层雪；n = shade_volume 的法线"""
+    h, w = mask.shape
+    top = mask & ~np.vstack([np.zeros((1, w), bool), mask[:-1]])    # 上方是空的像素
+    cap = top.copy()
+    for k in range(1, depth):
+        cap |= np.vstack([np.zeros((k, w), bool), top[:-k]]) & mask
+    up = mask & (n[..., 1] < -thresh)
+    noise = value_noise(w, h, 3, r, wrap=False)
+    cap = (cap | up) & (noise > 0.25)
+    lit = np.clip(0.55 - n[..., 0] * 0.6 + (noise - 0.5) * 0.3, 0, 1)
+    idx = ramp_index(lit, len(ramp) - 1) + 1
+    idx[top] = np.minimum(idx[top] + 1, len(ramp) - 1)
+    for i, c in enumerate(ramp):
+        put(img, cap & (idx == i), c)
+    return cap
+
+
+def save(img, name):
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(img, "RGBA").save(os.path.join(OUT, name + ".png"))
+    return name
+
+
+# ---------------------------------------------------------------- 地砖：黑苔原 4 变体（16px，横排 64×16，可无缝平铺）
+
+def tiles():
+    W = 16
+    img = canvas(W * 4, W)
+    for v in range(4):
+        r = rng(100 + v)
+        t = canvas(W, W)
+        n = value_noise(W, W, 4, r) * 0.65 + value_noise(W, W, 8, r) * 0.35
+        all_ = np.ones((W, W), bool)
+        # 按分位数分档（每个变体四档占比相同：15 / 45 / 34 / 6%），变体之间平均亮度一致，铺开不出棋盘格
+        n = n + (BAYER4[np.arange(W)[:, None] % 4, np.arange(W)[None, :] % 4] - 0.5) * 0.08
+        q = np.quantile(n, [0.15, 0.60, 0.94])
+        idx = np.digitize(n, q)
+        paint_ramp(t, all_, idx, TUNDRA)
+        if v == 1:   # 苔点
+            m = (value_noise(W, W, 4, r) > 0.62) & (r.random((W, W)) < 0.45)
+            put(t, m, MOSS[1])
+            put(t, m & (r.random((W, W)) < 0.25), MOSS[2])
+        if v == 2:   # 冻土霜点 + 一道细裂纹
+            m = r.random((W, W)) < 0.05
+            put(t, m, (52, 57, 63))
+            cr = line_mask(W, W, [((3, 11), (8, 8)), ((8, 8), (12, 9))], 1)
+            put(t, cr, (17, 19, 20))
+        if v == 3:   # 虹光：极少的 1 像素暗金 / 玫瑰灰
+            put(t, np.zeros((W, W), bool) | (np.arange(W)[None, :] == 10) & (np.arange(W)[:, None] == 5), GLINT_A[0])
+            put(t, (np.arange(W)[None, :] == 4) & (np.arange(W)[:, None] == 12), GLINT_B[0])
+        img[:, v * W:(v + 1) * W] = t
+    return save(img, "sami_tiles")
+
+
+# ---------------------------------------------------------------- 地形块：128px 源（游戏里 256），透明底 + 有机边缘，5 种
+
+def _patch_blob(r, rx=54, ry=48, rough=0.32):
+    S = 128
+    m = np.zeros((S, S), bool)
+    for _ in range(3):
+        cx, cy = 64 + r.uniform(-14, 14), 64 + r.uniform(-14, 14)
+        m |= blob_mask(S, S, cx, cy, rx * r.uniform(0.65, 1.0), ry * r.uniform(0.65, 1.0), r, rough, cell=10)
+    m = ndi.binary_opening(m, iterations=1)
+    return m
+
+
+def patch_snow(seed):
+    S = 128
+    r = rng(seed)
+    img = canvas(S, S)
+    m = _patch_blob(r, 58, 52)
+    d = ndi.distance_transform_edt(m)
+    n = value_noise(S, S, 12, r) * 0.6 + value_noise(S, S, 5, r) * 0.4
+    # 雪堆：中间稍亮，边缘压暗进底色，迎光（左上）一侧提一档
+    sh, nn = shade_volume(m, soft=4.0, height=np.minimum(d, 9) + n * 3)
+    hol = value_noise(S, S, 20, r)
+    v = np.clip(0.12 + 0.55 * sh + (n - 0.5) * 0.25 - (hol < 0.35) * 0.25, 0, 1)
+    idx = ramp_index(v, 4, dither=0.5)
+    edge = m & (d <= 2)
+    idx[edge] = 0
+    paint_ramp(img, m, idx, SNOW[:4])
+    # 风痕：几道斜向浅纹
+    for k in range(5):
+        y = r.uniform(20, 108)
+        x = r.uniform(18, 70)
+        st = line_mask(S, S, [((x, y), (x + r.uniform(14, 30), y - r.uniform(3, 7)))], 1) & m & (d > 4)
+        put(img, st, SNOW[4] if k % 2 else SNOW[3])
+    # 雪里露出的枯草茎
+    for _ in range(14):
+        x, y = r.integers(10, 118), r.integers(10, 118)
+        if m[y, x] and d[y, x] > 3:
+            put(img, line_mask(S, S, [((x, y), (x + r.integers(-1, 2), y - r.integers(2, 4)))], 1), RUST[1])
+    # 边缘半透明一圈：和底色过渡
+    ring = ndi.binary_dilation(m, iterations=1) & ~m
+    put(img, ring, SNOW[0])
+    img[ring, 3] = 120
+    return img
+
+
+def patch_ice(seed):
+    S = 128
+    r = rng(seed)
+    img = canvas(S, S)
+    m = _patch_blob(r, 52, 44, rough=0.22)
+    d = ndi.distance_transform_edt(m)
+    n = value_noise(S, S, 16, r)
+    v = np.clip(0.35 + (n - 0.5) * 0.6 + np.minimum(d, 12) / 40.0, 0, 1)
+    idx = ramp_index(v, 3, dither=0.8)
+    paint_ramp(img, m, idx, ICE[:3])
+    # 岸边积雪一圈（压暗灰蓝），里面是冰
+    shore = m & (d <= 3)
+    sv = value_noise(S, S, 4, r)
+    put(img, shore & (sv > 0.35), SNOW[1])
+    put(img, shore & (d <= 1.5), SNOW[0])
+    # 冰裂纹：随机折线分叉
+    segs = []
+    for _ in range(4):
+        p = np.array([r.uniform(36, 92), r.uniform(36, 92)])
+        a = r.uniform(0, np.pi * 2)
+        for k in range(r.integers(3, 6)):
+            q = p + np.array([np.cos(a), np.sin(a)]) * r.uniform(6, 13)
+            segs.append((tuple(p), tuple(q)))
+            if r.random() < 0.4:
+                b = a + r.choice([-1, 1]) * r.uniform(0.6, 1.2)
+                segs.append((tuple(q), tuple(q + np.array([np.cos(b), np.sin(b)]) * r.uniform(4, 8))))
+            p = q
+            a += r.uniform(-0.6, 0.6)
+    cr = line_mask(S, S, segs, 1) & m & (d > 4)
+    put(img, cr, ICE[3])
+    # 裂纹旁偶有一点亮光（少量）
+    gl = cr & (r.random((S, S)) < 0.06)
+    put(img, gl, ICE[4])
+    ring = ndi.binary_dilation(m, iterations=1) & ~m
+    put(img, ring, TUNDRA[1])
+    img[ring, 3] = 140
+    return img
+
+
+def patch_moss(seed):
+    S = 128
+    r = rng(seed)
+    img = canvas(S, S)
+    m = _patch_blob(r, 56, 50, rough=0.45)
+    n = value_noise(S, S, 10, r) * 0.65 + value_noise(S, S, 5, r) * 0.35
+    idx = ramp_index(np.clip(n * 1.1 - 0.05, 0, 1), 3, dither=0.4)
+    paint_ramp(img, m, idx, [TUNDRA[3], MOSS[0], MOSS[1]])
+    # 苔丛高光点（黄橄榄，原作昧明冻土的苔地）
+    tuft = m & (value_noise(S, S, 4, r) > 0.7) & (r.random((S, S)) < 0.18)
+    put(img, tuft, MOSS[2])
+    # 零星霜点
+    put(img, m & (r.random((S, S)) < 0.012), SNOW[1])
+    d = ndi.distance_transform_edt(m)
+    edge = m & (d <= 1.5) & (r.random((S, S)) < 0.5)
+    img[edge, 3] = 0
+    return img
+
+
+def patch_rust(seed):
+    S = 128
+    r = rng(seed)
+    img = canvas(S, S)
+    m = _patch_blob(r, 50, 44, rough=0.4)
+    base = m & (r.random((S, S)) < 0.0)
+    n = value_noise(S, S, 7, r)
+    idx = ramp_index(np.clip(n, 0, 1), 2, dither=1.0)
+    paint_ramp(img, m, idx, [TUNDRA[2], TUNDRA[3]])
+    # 枯草丛：一簇簇短斜笔
+    d = ndi.distance_transform_edt(m)
+    for _ in range(170):
+        x, y = r.uniform(4, 124), r.uniform(6, 124)
+        if not m[int(y), int(x)] or d[int(y), int(x)] < 2:
+            continue
+        L = r.uniform(2, 5)
+        a = -np.pi / 2 + r.uniform(-0.6, 0.6)
+        c = RUST[r.choice([0, 1, 1, 2, 2, 3], p=[0.15, 0.2, 0.2, 0.2, 0.15, 0.1])]
+        put(img, line_mask(S, S, [((x, y), (x + np.cos(a) * L, y + np.sin(a) * L))], 1), c)
+    edge = m & (d <= 1.5) & (r.random((S, S)) < 0.5)
+    img[edge, 3] = 0
+    return img
+
+
+def patches():
+    ks = [patch_snow(201), patch_snow(202), patch_ice(203), patch_moss(204), patch_rust(205)]
+    return save(np.concatenate(ks, axis=1), "sami_patches")
+
+
+# ---------------------------------------------------------------- 小景物
+
+def shrub():
+    """枯灌丛（锈褐，原作初霜湖泽 / 密静林地的枯叶丛）"""
+    W, H = 16, 14
+    r = rng(301)
+    img = canvas(W, H)
+    segs, wd = [], []
+    for k in range(9):
+        a = -np.pi / 2 + (k - 4) * 0.22 + r.uniform(-0.1, 0.1)
+        L = r.uniform(7, 12)
+        p0 = (8 + r.uniform(-1.5, 1.5), 13)
+        p1 = (p0[0] + np.cos(a) * L, p0[1] + np.sin(a) * L)
+        segs.append((p0, p1))
+        wd.append(1)
+    m = line_mask(W, H, segs, wd)
+    ys = np.arange(H)[:, None] * np.ones((1, W))
+    idx = np.clip(((H - ys) / H * 3.2 + r.random((H, W)) * 0.8).astype(int), 0, 3)
+    paint_ramp(img, m, idx, RUST)
+    put(img, m & (ys < 5) & (r.random((H, W)) < 0.3), SNOW[3])
+    return save(outline(img), "sami_shrub")
+
+
+def snowtuft():
+    W, H = 16, 9
+    r = rng(302)
+    img = canvas(W, H)
+    m = ellipse_mask(W, H, 8, 7.5, 7, 3.6)
+    sh, n = shade_volume(m, soft=1.0)
+    paint_ramp(img, m, ramp_index(sh, 4), SNOW[:4])
+    for k in range(5):
+        x = 3 + k * 2.5 + r.uniform(-0.5, 0.5)
+        put(img, line_mask(W, H, [((x, 6), (x + r.uniform(-1.5, 1.5), r.uniform(0.5, 2.5)))], 1), RUST[1 + k % 2])
+    return save(outline(img), "sami_snowtuft")
+
+
+def stones():
+    W, H = 16, 11
+    r = rng(303)
+    img = canvas(W, H)
+    m = np.zeros((H, W), bool)
+    for cx, cy, rx, ry in [(5.5, 7.5, 4.2, 3), (10.5, 8, 4, 2.8), (8, 4.6, 3.4, 2.6)]:
+        m |= ellipse_mask(W, H, cx, cy, rx, ry)
+    sh, n = shade_volume(m, soft=0.8)
+    paint_ramp(img, m, ramp_index(sh, 5, dither=0.6), STONE)
+    snow_cap(img, m, n, r, thresh=0.5, depth=1)
+    return save(outline(img), "sami_stones")
+
+
+def antler():
+    """角兽遗骨：头骨 + 分叉的角（原作密静林地「角兽伏在密林里」）"""
+    W, H = 18, 10
+    img = canvas(W, H)
+    skull = ellipse_mask(W, H, 9, 7, 3, 2.2)
+    horns = line_mask(W, H, [((7, 6), (3, 3)), ((3, 3), (1, 1)), ((4, 4), (3, 1)), ((11, 6), (15, 3)), ((15, 3), (17, 1)), ((14, 4), (15, 1))], 1)
+    put(img, horns, BONE[0])
+    put(img, horns & (np.arange(H)[:, None] < 3), BONE[1])
+    put(img, skull, BONE[1])
+    put(img, skull & (np.arange(H)[:, None] <= 6) & (np.arange(W)[None, :] <= 9), BONE[2])
+    put(img, (np.arange(W)[None, :] == 8) & (np.arange(H)[:, None] == 7), OUTL)
+    put(img, (np.arange(W)[None, :] == 10) & (np.arange(H)[:, None] == 7), OUTL)
+    return save(outline(img), "sami_antler")
+
+
+def mushroom():
+    W, H = 10, 9
+    img = canvas(W, H)
+    for cx, cy, s in [(3.5, 4.5, 1.0), (7, 6, 0.8)]:
+        stem = (np.abs(np.arange(W)[None, :] + 0.5 - cx) < 0.9 * s + 0.2) & (np.arange(H)[:, None] > cy) & (np.arange(H)[:, None] < 9)
+        put(img, stem, BONE[0])
+        cap = ellipse_mask(W, H, cx, cy, 2.8 * s, 1.8 * s) & (np.arange(H)[:, None] <= cy + 0.2)
+        put(img, cap, MUSH[1])
+        put(img, cap & (np.arange(W)[None, :] < cx) & (np.arange(H)[:, None] < cy - 0.5), MUSH[2])
+    return save(outline(img), "sami_mushroom")
+
+
+def glint():
+    """虹光点（原作昧明冻土「黑色苔原上析出点点虹光」）：2 帧，暗金 / 玫瑰灰交替，单像素十字，不发光"""
+    W = 7
+    img = canvas(W * 2, W)
+    for f, (pa, pb) in enumerate([(GLINT_A, GLINT_B), (GLINT_B, GLINT_A)]):
+        o = f * W
+        c = np.zeros((W, W * 2), bool)
+        c[3, o + 3] = True
+        put(img, c, pa[1])
+        cr = np.zeros((W, W * 2), bool)
+        cr[2, o + 3] = cr[4, o + 3] = cr[3, o + 2] = cr[3, o + 4] = True
+        put(img, cr, pa[0])
+        s2 = np.zeros((W, W * 2), bool)
+        s2[5, o + 1 if f == 0 else o + 5] = True
+        put(img, s2, pb[0])
+    return save(img, "sami_glint")
+
+
+def iceflower():
+    """冰晶花簇（原作无瑕花园「长出花簇般的冰晶」）：银白低饱和，6:40 后才出现（地图 json after）"""
+    W, H = 14, 13
+    r = rng(307)
+    img = canvas(W, H)
+    segs, wd = [], []
+    for k, a in enumerate([-90, -60, -120, -35, -145, -78, -102]):
+        L = [9, 7, 7, 5, 5, 8, 8][k]
+        a = np.radians(a)
+        segs.append(((7, 12), (7 + np.cos(a) * L, 12 + np.sin(a) * L)))
+        wd.append(2 if k < 3 else 1)
+    m = line_mask(W, H, segs, wd)
+    sh = np.clip(0.5 - (np.arange(W)[None, :] - 7) / 14.0 + 0 * np.arange(H)[:, None], 0, 1)
+    idx = ramp_index(sh, 3)
+    paint_ramp(img, m, idx, [STONE[3], FROSTF[0], FROSTF[1]])
+    tips = m & ~np.vstack([np.zeros((1, W), bool), m[:-1]])
+    put(img, tips, FROSTF[1])
+    return save(outline(img), "sami_iceflower")
+
+
+# ---------------------------------------------------------------- 大型景物（带碰撞，底座椭圆按贴图宽度算）
+
+def tribe_tree():
+    """族树：粗短虬结的主干 + 外伸的根 + 几根带雪的粗枝与暗针叶团（原作初霜湖泽 / 密静林地背景的巨树根系）"""
+    W, H = 72, 92
+    r = rng(401)
+    img = canvas(W, H)
+    base_y = 88
+    trunk = poly_mask(W, H, [(23, base_y), (29, 70), (31, 52), (29, 38), (34, 20), (40, 20), (43, 36), (41, 54), (44, 72), (50, base_y)])
+    roots = line_mask(W, H, [((30, 82), (14, 89)), ((14, 89), (6, 90)), ((33, 84), (24, 90)), ((43, 82), (58, 88)), ((58, 88), (67, 89)),
+                             ((40, 85), (47, 91)), ((29, 76), (20, 82))], [5, 3, 4, 5, 3, 3, 3])
+    branches = line_mask(W, H, [((33, 40), (18, 28)), ((18, 28), (9, 26)), ((40, 36), (55, 24)), ((55, 24), (63, 22)), ((36, 22), (30, 9)),
+                                ((38, 22), (46, 8)), ((22, 30), (17, 19)), ((52, 27), (57, 14))], [5, 3, 5, 3, 3, 3, 2, 2])
+    wood = trunk | roots | branches
+    # 针叶团（暗墨绿灰，挂在枝头）
+    foliage = np.zeros((H, W), bool)
+    for cx, cy, rx, ry in [(12, 24, 8, 5), (60, 20, 8, 5), (29, 9, 7, 5), (47, 7, 7, 5), (17, 17, 5, 4), (57, 13, 5, 4)]:
+        foliage |= blob_mask(W, H, cx, cy, rx * 1.1, ry, r, 0.6, cell=2)
+    hgt = ndi.distance_transform_edt(wood)
+    sh, n = shade_volume(wood, soft=1.2, height=np.sqrt(hgt))
+    bark_n = value_noise(W, H, 2, r)
+    v = np.clip(sh * 0.85 + (bark_n - 0.5) * 0.25, 0, 1)
+    idx = ramp_index(v, 5, dither=0.5)
+    paint_ramp(img, wood, idx, BARK)
+    # 树皮竖纹
+    grain = wood & (np.arange(W)[None, :] % 3 == 0) & (bark_n > 0.55) & trunk
+    put(img, grain, BARK[0])
+    fsh, fn = shade_volume(foliage, soft=1.0)
+    fidx = ramp_index(np.clip(fsh + (value_noise(W, H, 2, r) - 0.5) * 0.3, 0, 1), 3, dither=0.8)
+    paint_ramp(img, foliage, fidx, NEEDLE)
+    alln = np.where(foliage[..., None], fn, n)
+    snow_cap(img, foliage | branches, alln, r, thresh=0.45, depth=2)
+    # 根间雪堆
+    drift = ellipse_mask(W, H, 22, 90, 9, 2.5) | ellipse_mask(W, H, 52, 90, 8, 2.2)
+    put(img, drift & (img[..., 3] == 0), SNOW[1])
+    put(img, drift & (img[..., 3] == 0) & (np.arange(H)[:, None] < 90), SNOW[2])
+    return save(outline(img), "prop_sami_tree")
+
+
+def stone_wall():
+    """萨米石墙：粗石垒的矮墙，顶上积雪，正面几道暗赭刻痕（原作积冰岩骸「冷酷的战士筑起高墙」，样式本作拟）"""
+    W, H = 64, 40
+    r = rng(402)
+    img = canvas(W, H)
+    body = poly_mask(W, H, [(2, 38), (4, 12), (12, 9), (24, 11), (34, 7), (46, 10), (58, 8), (62, 14), (61, 38)])
+    # 石块：按行错缝切块，每块单独受光
+    rows = [(9, 17), (17, 25), (25, 32), (32, 39)]
+    blocks = np.zeros((H, W), int)
+    bid = 1
+    for ri, (y0, y1) in enumerate(rows):
+        x = -r.integers(0, 6)
+        while x < W:
+            w = r.integers(7, 13)
+            blocks[y0:y1, max(0, x):min(W, x + w)] = bid
+            bid += 1
+            x += w
+    blocks[:9] = 1
+    blocks[~body] = 0
+    for b in range(1, bid):
+        bm = blocks == b
+        if not bm.any():
+            continue
+        sh, n = shade_volume(bm, soft=0.7)
+        tone = r.uniform(-0.12, 0.12)
+        paint_ramp(img, bm, ramp_index(np.clip(sh * 0.8 + 0.08 + tone, 0, 1), 5, dither=0.4), STONE)
+    # 缝
+    seams = body & ((ndi.grey_dilation(blocks, size=(2, 2)) != blocks))
+    put(img, seams, STONE[0])
+    # 刻痕（几道折线符号）
+    for cx in (16, 40):
+        rm = line_mask(W, H, [((cx, 20), (cx + 3, 26)), ((cx + 3, 26), (cx + 6, 20)), ((cx + 3, 22), (cx + 3, 30))], 1)
+        put(img, rm & body, RUNE)
+    sh, n = shade_volume(body, soft=1.5)
+    snow_cap(img, body, n, r, thresh=0.6, depth=4)
+    return save(outline(img), "prop_sami_wall")
+
+
+def ice_rock():
+    """冰岩：灰色巨石，顶上压着积雪，侧面一层冰壳（冰壳低饱和灰蓝，不用冰蓝）"""
+    W, H = 52, 42
+    r = rng(403)
+    img = canvas(W, H)
+    m = blob_mask(W, H, 26, 24, 23, 17, r, 0.18, cell=8) | blob_mask(W, H, 18, 30, 15, 11, r, 0.2, cell=6)
+    m[40:] = False
+    m = ndi.binary_opening(m, iterations=1)
+    sh, n = shade_volume(m, soft=2.0)
+    # 刻面：用粗量化做硬边棱面
+    facet = value_noise(W, H, 9, r)
+    v = np.clip(sh * 0.9 + (facet - 0.5) * 0.35, 0, 1)
+    paint_ramp(img, m, ramp_index(v, 5, dither=0.3), STONE)
+    # 棱线
+    cr = line_mask(W, H, [((14, 16), (22, 30)), ((22, 30), (21, 38)), ((34, 12), (38, 26)), ((38, 26), (45, 33))], 1) & m
+    put(img, cr, STONE[1])
+    # 冰壳：右下暗面贴一层半透明感的冷灰（ICE 亮档）
+    shell = m & (n[..., 0] > 0.25) & (value_noise(W, H, 5, r) > 0.45)
+    put(img, shell, ICE[3])
+    put(img, shell & (r.random((H, W)) < 0.15), ICE[4])
+    snow_cap(img, m, n, r, thresh=0.3, depth=3)
+    return save(outline(img), "prop_sami_icerock")
+
+
+def dead_tree():
+    """焦黑枯树（原作无瑕花园地图边缘的枯死黑树）"""
+    W, H = 40, 66
+    r = rng(404)
+    img = canvas(W, H)
+    segs = [((20, 64), (19, 40)), ((19, 40), (21, 22)), ((21, 22), (20, 6)), ((19, 40), (8, 30)), ((8, 30), (3, 22)), ((21, 30), (32, 20)),
+            ((32, 20), (36, 10)), ((21, 22), (13, 12)), ((20, 14), (26, 4)), ((8, 30), (10, 22)), ((32, 20), (28, 12))]
+    wd = [5, 4, 3, 2, 1, 2, 1, 2, 1, 1, 1]
+    m = line_mask(W, H, segs, wd)
+    m |= line_mask(W, H, [((18, 62), (11, 65)), ((22, 62), (30, 65))], 2)
+    sh, n = shade_volume(m, soft=0.8)
+    paint_ramp(img, m, ramp_index(sh, 3, dither=0.5), [(16, 15, 16), (26, 24, 25), (38, 35, 35)])
+    snow_cap(img, m, n, r, thresh=0.5, depth=1)
+    return save(outline(img), "prop_sami_deadtree")
+
+
+def ridge():
+    """雪岩山脊（terrain_，底座更宽）：灰岩断崖 + 压暗的积雪坡"""
+    W, H = 128, 74
+    r = rng(405)
+    img = canvas(W, H)
+    pts = [(2, 72), (10, 52), (22, 44), (30, 30), (42, 24), (52, 12), (60, 16), (70, 8), (80, 18), (92, 22), (102, 36), (114, 44), (122, 58), (126, 72)]
+    m = poly_mask(W, H, pts)
+    edge_noise = value_noise(W, H, 4, r)
+    m &= ~((ndi.distance_transform_edt(m) < 2.5) & (edge_noise < 0.4))
+    hgt = ndi.distance_transform_edt(m)
+    sh, n = shade_volume(m, soft=3.0, height=hgt ** 0.8 + value_noise(W, H, 10, r) * 6)
+    facet = value_noise(W, H, 7, r)
+    v = np.clip(sh * 0.9 + (facet - 0.5) * 0.3, 0, 1)
+    paint_ramp(img, m, ramp_index(v, 5, dither=0.4), STONE)
+    # 岩缝
+    cr = line_mask(W, H, [((52, 14), (48, 34)), ((48, 34), (52, 50)), ((70, 10), (74, 30)), ((74, 30), (70, 44)), ((30, 32), (34, 48)),
+                          ((92, 24), (88, 40)), ((102, 38), (106, 54))], 1) & m
+    put(img, cr, STONE[0])
+    # 雪：朝上的坡面大片盖雪，峰顶多
+    cap = snow_cap(img, m, n, r, thresh=0.38, depth=2)
+    # 山脚积雪坡
+    foot = m & (np.arange(H)[:, None] > 62) & (value_noise(W, H, 6, r) > 0.4)
+    put(img, foot, SNOW[1])
+    return save(outline(img), "terrain_sami_ridge")
+
+
+def build_all():
+    names = [tiles(), patches(), shrub(), snowtuft(), stones(), antler(), mushroom(), glint(), iceflower(),
+             tribe_tree(), stone_wall(), ice_rock(), dead_tree(), ridge()]
+    return names
+
+
+def sheet(path, names):
+    ims = [Image.open(os.path.join(OUT, n + ".png")).convert("RGBA") for n in names]
+    sc = 4
+    pad = 8
+    rows, row, w = [], [], 0
+    for im in ims:
+        im = im.resize((im.width * sc, im.height * sc), Image.NEAREST)
+        if w + im.width > 1800 and row:
+            rows.append(row)
+            row, w = [], 0
+        row.append(im)
+        w += im.width + pad
+    rows.append(row)
+    W = max(sum(i.width + pad for i in r) for r in rows)
+    H = sum(max(i.height for i in r) + pad for r in rows)
+    c = Image.new("RGBA", (W, H), TUNDRA[2] + (255,))
+    y = 0
+    for r in rows:
+        x = 0
+        for im in r:
+            c.alpha_composite(im, (x, y))
+            x += im.width + pad
+        y += max(i.height for i in r) + pad
+    c.save(path)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sheet", default="")
+    a = ap.parse_args()
+    ns = build_all()
+    print("wrote", len(ns), "->", OUT)
+    if a.sheet:
+        sheet(a.sheet, ns)

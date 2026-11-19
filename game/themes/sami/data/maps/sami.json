@@ -1,0 +1,36 @@
+{
+  "_doc": "萨米地图（docs/396）：黑苔原底 + 压暗灰蓝雪堆 / 冰湖 / 苔地 / 枯草；环境光按样例 6 个阶段（原作层名，docs/392 §5.2）逐段压暗，第 4 段积冰岩骸风雪最大。贴图由 tools/sami_map_art.py 生成。",
+  "id": "sami",
+  "name": "萨米",
+  "title": "探索者的银凇止境",
+  "tiles": {"tex": "sami_tiles", "size": 32, "variants": 4, "src_px": 16},
+  "patches": {"tex": "sami_patches", "size": 256, "src_px": 128, "kinds": 5, "cluster": 3, "skip_cluster_mod": 4, "density": 60},
+  "props": [
+    {"tex": "sami_glint", "every": 89, "frames": 2, "fps": 1, "offset": [16, 18], "sort": false},
+    {"tex": "sami_shrub", "every": 43, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
+    {"tex": "sami_iceflower", "every": 59, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true, "after": 400},
+    {"tex": "sami_snowtuft", "every": 67, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+    {"tex": "sami_stones", "every": 97, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+    {"tex": "sami_antler", "every": 157, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+    {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false}
+  ],
+  "big_props": {
+    "cell": 560,
+    "chance": 55,
+    "clear_radius": 420,
+    "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_wall", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
+    "base_rx": {"default": 0.3, "terrain": 0.36},
+    "base_ry": 0.38
+  },
+  "ambient": [0.295, 0.295, 0.295],
+  "ambient_keys": [
+    {"t": 0, "amb": [0.295, 0.295, 0.295], "snow": 0.35, "_": "初霜湖泽"},
+    {"t": 75, "amb": [0.274, 0.274, 0.274], "snow": 0.45, "_": "密静林地"},
+    {"t": 170, "amb": [0.253, 0.253, 0.253], "snow": 0.6, "_": "昧明冻土"},
+    {"t": 280, "amb": [0.237, 0.237, 0.237], "snow": 1.0, "_": "积冰岩骸：风雪最大"},
+    {"t": 400, "amb": [0.221, 0.221, 0.221], "snow": 0.7, "_": "无瑕花园"},
+    {"t": 520, "amb": [0.211, 0.211, 0.211], "snow": 0.8, "_": "无瑕花园（深处）"}
+  ],
+  "foreground": {"tex": ["sami_shrub", "sami_snowtuft"], "cell": 520, "parallax": 1.35, "color": [0.16, 0.17, 0.19]},
+  "snow": {"count": 150, "color": [0.82, 0.85, 0.9], "fall": [-0.45, 1.0], "speed": [5.0]}
+}
