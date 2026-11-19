@@ -264,11 +264,86 @@ static func slash(pts: Array, w: float, opt := {}) -> Dictionary:
 	return _arc_finish(occ, cell, seed, opt)
 
 
+## 逍遥青线配色：内侧亮青为主（#6bdcf2 / 高光 #c8f4ff）、中段中青、外沿一线淡墨（0.45）；干时退成中青 → 透明
+static func _teal_finish(occ: Dictionary, keys: Array, cell: float, seed: int) -> Dictionary:
+	var q := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var ords := PackedFloat32Array()
+	for key in keys:
+		var lv: int = int(occ[key][1])
+		var col: Color
+		if lv == 5:
+			col = Color("#c8f4ff")
+		else:
+			var dens: float = float(lv - 10) / 20.0
+			col = Color(K1, 0.45) if dens > 0.82 else (Color("#2f8fa8", 0.9) if dens > 0.55 else Color("#6bdcf2"))
+		var p0 := Vector2(key.x * cell, key.y * cell)
+		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
+		var hh: int = absi((key.x * 73856093) ^ (key.y * 19349663) ^ seed)
+		for i in 6:
+			c0.append(col)
+			c1.append(Color(Color("#2f8fa8"), col.a * 0.6))
+			c2.append(Color(Color("#1f5f70"), 0.35) if hh % 3 == 0 else Color(0, 0, 0, 0))
+		ords.append(float(occ[key][0]))
+	return {"q": q, "c": [c0, c1, c2], "n": keys.size(), "ord": ords}
+
+
+## 清平印（11-19：重、近、低、块——真的像盖章）：实心浓墨印块，方（sq）或圆（round），贴地透视 sy；边缘毛糙（边上一圈按哈希缺格 / 鼓出格），
+## 印面里留几道细白缝（印文的意思，不写字）；青只在一角留 1–2 格。ord = 离中心的距离（一拍盖满）
+static func seal(c: Vector2, size: float, opt := {}) -> Dictionary:
+	var cell: float = float(opt.get("cell", 2.0))
+	var seed: int = int(opt.get("seed", 1))
+	var sy: float = float(opt.get("sy", 0.62))
+	var sq: bool = str(opt.get("shape", "sq")) == "sq"
+	var rot: float = float(opt.get("rot", 0.0))
+	var hs: float = size * 0.5
+	var n: int = int(ceil(hs * 1.5 / cell)) + 1
+	var q := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var ords := PackedFloat32Array()
+	var cells: Array = []
+	for yy in range(-n, n + 1):
+		for xx in range(-n, n + 1):
+			var p := Vector2(xx * cell, yy * cell / sy).rotated(-rot)
+			var e: float = maxf(absf(p.x), absf(p.y)) / hs if sq else p.length() / hs   # 0 中心 → 1 印边
+			var hh: int = absi((xx * 73856093) ^ (yy * 19349663) ^ seed)
+			var rough: float = 1.0 + (float(hh % 7) - 3.0) * 0.035   # 边缘毛糙：±10%
+			if e > rough:
+				continue
+			if e > 0.86 and hh % 5 == 0:   # 印边缺口
+				continue
+			var col := Color(K0, 0.96)
+			if e < 0.72 and e > 0.2 and (absi(xx * 3 + yy * 5 + seed) % 11 == 0):   # 印文细白缝（淡一档）
+				col = Color(K2, 0.85)
+			cells.append([e, xx, yy, col])
+	cells.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	var tealn := 0
+	for it in cells:
+		var col: Color = it[3]
+		if tealn < 2 and float(it[0]) > 0.8 and int(it[1]) < 0 and int(it[2]) < 0:   # 左上一角 1–2 格亮青
+			col = Color("#6bdcf2")
+			tealn += 1
+		var p0 := Vector2(c.x + int(it[1]) * cell, c.y + int(it[2]) * cell)
+		q.append_array(PackedVector2Array([p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0, p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]))
+		for i in 6:
+			c0.append(col)
+			c1.append(Color(K1, 0.8) if col.b < 0.3 else Color("#2f8fa8"))
+			c2.append(Color(K2, 0.5) if (int(it[1]) + int(it[2])) % 3 != 0 else Color(0, 0, 0, 0))
+		ords.append(float(it[0]))
+	return {"q": q, "c": [c0, c1, c2], "n": cells.size(), "ord": ords}
+
+
 ## 墨弧 / 墨弧笔触线的配色（occ：key → [ord, lv]；lv 5 = 亮青、10–30 = 墨浓度、2/3/4 = 旧实色档）
 static func _arc_finish(occ: Dictionary, cell: float, seed: int, opt := {}) -> Dictionary:
 	# 颜色：自己定，不走上沿 / 下沿描边（墨弧本身就是外黑内青）
 	var keys: Array = occ.keys()
 	keys.sort_custom(func(a2, b2): return float(occ[a2][0]) < float(occ[b2][0]))
+	if bool(opt.get("teal", false)):   # 逍遥青线（11-19 用户「清平和逍遥区别不明显」→ 逍遥 = 轻、远、线，青为主、淡墨为辅）
+		return _teal_finish(occ, keys, cell, seed)
 	var q := PackedVector2Array()
 	var c0 := PackedColorArray()
 	var c1 := PackedColorArray()

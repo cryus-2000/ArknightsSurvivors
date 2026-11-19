@@ -24,6 +24,9 @@
 ##   清平调（守、近身）= 短重的「顿笔」点印（_stamp，三下顿 - 顿 - 顿）+ 清平龙身前一道贴地墨弧护盾；
 ##   逍遥调（远程、鸣瑟）= 细长上挑的「提」（_ti）+ 一道颤三下的弦线（_string，振幅 1 → −0.55 → 0.25 逐拍换）；
 ##   弦惊调（剑）= 大月牙墨弧 + 剑痕直线。三条龙：清平盖印 + 护盾弧、逍遥弦线、弦惊月牙 + 直线。
+## 三调两极（11-19 用户「清平和逍遥的区别是不是不太明显」→ 靠剪影和轻重分，眯眼也分得出：一堆黑块 vs 一堆青线）：
+##   清平 = 重、近、低、块：实心毛边墨印（LB.seal 方 / 圆，青只一角 1–2 格），贴地、离令近、密集成片，落印那一拍放大 1.25 倍再回缩（pop）；护盾弧宽而矮贴地；
+##   逍遥 = 轻、远、高、线：青为主的细长线（slash teal），弦线贴着弹道在空中飘、颤三下，上挑的提笔，几乎没有墨团（不洇墨）。
 ## 层：gd 贴地 / up 立起（按 gy 排进单位层）/ over 盖在单位上。
 extends RefCounted
 
@@ -169,14 +172,21 @@ func _arc(c: Vector2, ang: float, r: float, thick: float, span: float, sd: int, 
 
 ## 清平「顿笔」点印：沿 ang 一笔短而重的点（起笔顿、出锋短），青边在一侧；size = 长（世界像素）
 func _stamp(c: Vector2, ang: float, size: float, sd: int, gy: float, t0 := -1.0) -> void:
-	var dv := Vector2(cos(ang), sin(ang) * 0.6)
-	_sl([c - dv * size * 0.3, c + dv * size * 0.35], size * 1.3, sd, "up", gy, 1.0 if cos(ang) >= 0.0 else -1.0, 0.07, 0.3, t0)   # 短而粗：读成一个按下去的点，不是一条线
+	var it := {"k": "br", "br": LB.seal(c, size, {"seed": sd, "shape": "sq" if sd % 3 != 0 else "round", "rot": (_h(c, 3) - 0.5) * 0.5}), "grow": 0.001, "hold": 0.45, "dry": 0.4,
+		"ly": "gd", "gy": gy, "life": 0.9, "cc": c, "nolit": true, "pop": 1.25}   # 实心墨印贴地（地面层，在单位之下）
+	if t0 >= 0.0:
+		it["t0"] = t0
+	_add(it)
 
 
 ## 逍遥「提」：从 a 往 b 细长上挑的一笔（略带弧），2 拍写完
 func _ti(a: Vector2, b: Vector2, w: float, sd: int, gy: float, t0 := -1.0) -> void:
 	var nv: Vector2 = (b - a).orthogonal().normalized() * a.distance_to(b) * 0.12
-	_sl([a, a.lerp(b, 0.5) + nv, b], w, sd, "up", gy, -1.0 if b.x < a.x else 1.0, 0.13, 0.25, t0, false)
+	var it := {"k": "br", "br": LB.slash([a, a.lerp(b, 0.5) + nv, b], w, {"seed": sd, "side": -1.0 if b.x < a.x else 1.0, "poly": false, "teal": true, "cell": 2.0}),
+		"grow": 0.13, "hold": 0.25, "dry": 0.35, "ly": "over", "gy": gy, "life": 0.8, "nolit": true}   # 逍遥青线飘在空中（盖在单位上）
+	if t0 >= 0.0:
+		it["t0"] = t0
+	_add(it)
 
 
 ## 逍遥「弦」：a → b 一道细弦线，颤三下（振幅 amp → −0.55 amp → 0.25 amp，每拍换一次），最后一下留一会儿再干
@@ -189,8 +199,23 @@ func _string(a: Vector2, b: Vector2, amp: float, w: float, sd: int, gy: float, t
 			var u: float = float(i) / 14.0
 			pts.append(a.lerp(b, u) + nv * A * sin(u * PI) * (1.0 + 0.35 * sin(u * TAU * 1.5 + float(k))))
 		var last: bool = k == 2
-		_add({"k": "br", "br": LB.slash(pts, w, {"seed": sd + k, "side": 1.0, "v5": true, "v6": true, "cell": 2.0}), "grow": 0.07 if k == 0 else 0.001,
-			"hold": 0.25 if last else 0.05, "dry": 0.3 if last else 0.02, "ly": "up", "gy": gy, "life": (0.6 if last else 0.13), "t0": t0 + 0.067 * float(k), "nolit": true})
+		_add({"k": "br", "br": LB.slash(pts, w, {"seed": sd + k, "side": 1.0, "teal": true, "poly": true, "cell": 2.0}), "grow": 0.07 if k == 0 else 0.001,
+			"hold": 0.25 if last else 0.05, "dry": 0.3 if last else 0.02, "ly": "over", "gy": gy, "life": (0.6 if last else 0.13), "t0": t0 + 0.067 * float(k), "nolit": true})
+
+
+## 逍遥弦线沿任意折线（弹道后半段）：每点按法线方向颤三下（振幅 amp → −0.55 → 0.25），中段最大、两头收住
+func _string_path(base: Array, amp: float, w: float, sd: int, gy: float, t0: float) -> void:
+	var n: int = base.size()
+	for k in 3:
+		var A: float = amp * [1.0, -0.55, 0.25][k]
+		var pts: Array = []
+		for i in n:
+			var u: float = float(i) / float(n - 1)
+			var tg: Vector2 = ((base[mini(n - 1, i + 1)] as Vector2) - (base[maxi(0, i - 1)] as Vector2)).normalized()
+			pts.append((base[i] as Vector2) + tg.orthogonal() * A * sin(u * PI))
+		var last: bool = k == 2
+		_add({"k": "br", "br": LB.slash(pts, w, {"seed": sd + k, "side": 1.0, "teal": true, "poly": true, "cell": 2.0}), "grow": 0.07 if k == 0 else 0.001,
+			"hold": 0.25 if last else 0.05, "dry": 0.3 if last else 0.02, "ly": "over", "gy": gy, "life": (0.6 if last else 0.13), "t0": t0 + 0.067 * float(k), "nolit": true})
 
 
 ## v7 墨弧笔触线件（LB.slash）：剑痕、逍遥长横、S2 起手钩、合龙墨流；ly 缺省 up（gy 排序），poly = 折线
@@ -502,11 +527,11 @@ func _sweep(o, d: Dictionary, t: int, R2) -> void:
 	var sd: int = _seed(c, 21)
 	var w0: float = [12.0, 15.0, 16.0][clampi(t, 0, 2)]
 	if _v5() and _v7on:   # v7：横扫的墨弧——沿扫过的轨迹一道大墨弧（外深墨、内不规则亮青笔边，起笔顿收笔出锋），比扇形略大
-		for j7 in 3:   # 清平签名：沿扫过的轨迹三下「顿笔」点印（顿 - 顿 - 顿，每下晚一拍），往敌群外侧放
-			var ia: int = [2, 5, 8][j7]
-			var pj: Vector2 = c + ((arc[ia] as Vector2) - c) * 1.3
-			var tg7: Vector2 = (arc[ia + 1] as Vector2) - (arc[ia - 1] as Vector2)
-			_stamp(pj, tg7.angle(), [44.0, 50.0, 58.0][clampi(t, 0, 2)], sd + 60 + j7, pj.y + 14.0, g.t + 0.067 * float(j7))
+		var ns7: int = 6 + t
+		for j7 in ns7:   # 清平签名：令身前一片实心墨印（贴地、离令近、密集成片，落在令和敌群之间不被怪盖住），一下一顿（每下晚一拍）
+			var fj: float = (float(j7) + 0.5) / float(ns7)
+			var pj: Vector2 = c + ((arc[clampi(int(fj * 10.0), 0, 10)] as Vector2) - c) * (0.3 + 0.35 * _h(c, j7)) + Vector2(0, 16.0)
+			_stamp(pj, 0.0, [40.0, 46.0, 52.0][clampi(t, 0, 2)] * (0.8 + 0.4 * _h(c, j7 + 4)), sd + 60 + j7, pj.y, g.t + 0.067 * float(j7 / 2))
 	elif _v4():   # v4：粗笔（22–28 起笔、尾 10）+ 纸色底晕，停 0.7 秒
 		_stroke(arc, w0 * 1.75, 10.0, {"poly": true, "start": 1.6, "dry": 0.45, "seed": sd, "base": true}, 0.2, 0.7, 0.45, "up", {"gy": o.pos.y + 4.0})
 	else:
@@ -599,9 +624,13 @@ func _splash(_o, c: Vector2, t: int, small: bool) -> void:
 		var up := Vector2(0, -1)
 		_ti(fc - out * 8.0, fc + (out.rotated(-0.45) * rr7 * 1.8 + up * rr7 * 0.6), 18.0 + 2.0 * float(t), sd + 50, fc.y + 6.0, g.t)
 		_ti(fc + out * 4.0, fc + (out.rotated(0.55) * rr7 * 1.3 + up * rr7 * 0.3), 14.0 + float(t), sd + 51, fc.y + 6.0, g.t + 0.05)
-		var pv := Vector2(-out.y, out.x)
-		_string(fc + pv * rr7 * 1.1 + Vector2(0, -6), fc - pv * rr7 * 1.1 + Vector2(0, -6), 12.0 + 2.0 * float(t), 10.0, sd + 52, fc.y + 6.0, g.t + 0.03)
-		_seep(_o, foot, rr7 * 0.8, sd + 30, 0.7, {}, true)
+		if o7 != null and o7.pos != Vector2.INF:   # 弦线贴着弹道后半段在空中飘（同 _draw_shots 的抛物线），颤三下
+			var p0: Vector2 = _lantern(o7)
+			var tr: Array = []
+			for i8 in 9:
+				var kk: float = lerpf(0.5, 1.0, float(i8) / 8.0)
+				tr.append(p0.lerp(c, kk) + Vector2(0, -sin(kk * PI) * 40.0 - 10.0))
+			_string_path(tr, 9.0 + 1.5 * float(t), 7.0, sd + 52, c.y + 6.0, g.t)
 		_add({"k": "star", "ly": "over", "c": c, "t": t, "life": 0.2})
 		R._grains(_o, c + Vector2(0, -10), c.y + 2.0, "shard", 2 + t, {"tier": t, "c0": Color("#bff2fa"), "c1": TEAL0})
 		return
@@ -669,14 +698,15 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 			var mo7: bool = kind.begins_with("mo")
 			var dv7 := Vector2(cos(ang), sin(ang) * 0.5)
 			if kind == "qp" or kind == "mo_qp":   # 清平龙：咬处一记「顿笔」点印 + 身前一道贴地墨弧护盾
-				_stamp(sp + dv7 * 30.0 + Vector2(0, -14), ang + 0.5 * (1.0 if cos(ang) >= 0.0 else -1.0), 34.0 if mo7 else 46.0, sdf, sp.y + 8.0)
-				_arc(sp + dv7 * 16.0 + Vector2(0, 4), ang, 26.0 if mo7 else 34.0, 9.0, deg_to_rad(140.0), sdf + 2, sp.y, float(s.face) < 0.0, 0.35, -1.0, {"sy": 0.5, "ly": "gd"})
+				_stamp(sp + dv7 * 28.0 + Vector2(0, 6), 0.0, 24.0 if mo7 else 32.0, sdf, sp.y + 8.0)
+				_arc(sp + dv7 * 14.0 + Vector2(0, 6), ang, 34.0 if mo7 else 48.0, 10.0, deg_to_rad(165.0), sdf + 2, sp.y, float(s.face) < 0.0, 0.35, -1.0, {"sy": 0.32, "ly": "gd"})   # 护盾弧：又宽又矮贴地
 			elif kind == "xy" or kind == "mo_xy":   # 逍遥龙：龙口到落点一道颤动弦线 + 落点一笔小「提」
 				var cx: Vector2 = d.get("c", sp + dv7 * 80.0)
 				_string(sp + Vector2(0, -18), cx + Vector2(0, -8), 10.0, 9.0, sdf, maxf(sp.y, cx.y) + 4.0, g.t)
 				var ox: Vector2 = (cx - sp).normalized() if cx.distance_to(sp) > 1.0 else Vector2.RIGHT
 				_ti(cx, cx + ox.rotated(-0.5) * 52.0 + Vector2(0, -22), 13.0, sdf + 4, cx.y + 6.0, g.t + 0.2)
-			_seep(o, land + dv7 * 16.0, (26.0 + 8.0 * _h(land, 1)) * 0.6, sdf + 1, 0.8, {"t0": g.t + 0.13}, true)
+			if not (kind == "xy" or kind == "mo_xy"):   # 逍遥几乎没有墨团
+				_seep(o, land + dv7 * 16.0, (26.0 + 8.0 * _h(land, 1)) * 0.6, sdf + 1, 0.8, {"t0": g.t + 0.13}, true)
 		elif not xjk or not _v7on:
 			_add({"k": "br", "br": LB.stroke([back, mid, land], 9.0, 3.0, {"start": 1.4, "dry": 0.6, "seed": sdf, "pal": "inkair"}), "grow": 0.13, "hold": 0.1, "dry": 0.3, "ly": "up",
 				"gy": sp.y + 3.0, "life": 0.6})
@@ -738,8 +768,8 @@ func _strike(o, d: Dictionary, t: int, R2) -> void:
 		"xy", "mo_xy":   # 逍遥远射：水滴形墨珠飞到落点，落地溅一小团
 			var c: Vector2 = d.get("c", sp)
 			_add({"k": "drop", "ly": "over", "a": sp + Vector2(0, -18), "b": c + Vector2(0, -8), "life": 0.2})
-			if _v7on:   # v7：逍遥龙的弦线 / 提已在上面画；落点小洇墨余痕
-				_seep(o, c + Vector2(0, 4), 12.0, _seed(c, 6), 0.5, {"t0": g.t + 0.2})
+			if _v7on:   # v7：逍遥龙的弦线 / 提已在上面画；不洇墨
+				pass
 			elif _v5():   # v5：墨珠落地洇开
 				_seep(o, c + Vector2(0, 4), 16.0, _seed(c, 6), 0.6, {"t0": g.t + 0.2})
 			else:
@@ -822,6 +852,13 @@ func _draw_br(ci, it: Dictionary) -> void:
 	if float(ph[0]) <= 0.0:
 		return
 	var st: int = int(ph[1])
+	if it.has("pop") and g.t - float(it.t0) < 1.0 / 15.0:   # 清平落印：第一拍放大再回缩（不震屏，只靠这一拍）
+		var sc: float = float(it.pop)
+		var pc: Vector2 = it.cc
+		ci.draw_set_transform(pc * (1.0 - sc), 0.0, Vector2(sc, sc))
+		LB.draw(ci, it.br, 1.0, st)
+		ci.draw_set_transform(Vector2.ZERO)
+		return
 	if not _v5on or it.get("nolit", false):
 		LB.draw(ci, it.br, float(ph[0]), st)
 		return

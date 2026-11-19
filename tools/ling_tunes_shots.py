@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""令三调签名并排（docs/370 §14）：图鉴演示精二、1 倍正常镜头、同种子；清平调（普攻墨击，模式 3）/ 逍遥调（S2 后墨弹，模式 1）/ 弦惊调（S3 后剑痕，模式 2）
+"""令三调签名并排（docs/370 §14）：图鉴演示精二、1 倍正常镜头、同种子；清平调（S1，模式 0）/ 逍遥调（S2 后墨弹，模式 1）/ 弦惊调（S3 后剑痕，模式 2）
 三遍取同一帧号（三遍都在出招的那一帧：各遍画面变化量归一后取三者最小值最大的帧），裁 760×430 并排。→ build/ling_fx/ling_tunes.png"""
 import glob, os, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +11,7 @@ import godot_runner as GR
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(ROOT, "build", "ling_fx")
-RUNS = [(3, "清平调（守·近身）：顿笔点印 + 清平龙贴地护盾弧"), (1, "逍遥调（远程·鸣瑟）：细长「提」+ 颤动弦线"), (2, "弦惊调（剑）：大月牙墨弧 + 剑痕直线")]
+RUNS = [(0, "清平调（S1，守·近身）：实心墨印成片 + 宽矮贴地护盾弧"), (1, "逍遥调（S2，远程·鸣瑟）：青色细长提笔 + 贴弹道颤动弦线"), (2, "弦惊调（S3，剑）：大月牙墨弧 + 剑痕直线")]
 N = 240
 BOX = (220, 150, 980, 580)
 
@@ -39,8 +39,10 @@ def main():
         def ink(x):   # 新增的墨（比背景暗 40 以上）+ 新增的青边（B − R > 70 且 B > 140）
             dk = (med.sum(axis=2) - x.sum(axis=2)) > 120
             tl = ((x[..., 2] - x[..., 0]) > 70) & (x[..., 2] > 140) & ~(((med[..., 2] - med[..., 0]) > 70) & (med[..., 2] > 140))
-            return float(dk.sum() + 2 * tl.sum())
-        a = np.array([ink(x) for x in arr], dtype=float)
+            return float(dk.sum()), float(tl.sum())
+        dt = np.array([ink(x) for x in arr], dtype=float)
+        mode = RUNS[len(acts)][0]   # 各调按自己的签名打分：清平 = 新增黑墨，逍遥 = 新增青，弦惊 = 两者
+        a = dt[:, 0] if mode == 0 else (dt[:, 1] if mode == 1 else dt[:, 0] + 2 * dt[:, 1])
         acts.append(a / max(1.0, a.max()))
     n = min(len(a) for a in acts)
     score = np.min(np.stack([a[:n] for a in acts]), axis=0)
@@ -57,8 +59,9 @@ def main():
         d.text((14 + i * (W + 10), 36), name, font=fn, fill=(230, 230, 230))
     sheet.save(os.path.join(OUT, "ling_tunes.png"))
     print("frame", bi)
-    for fdir in dirs:
-        shutil.rmtree(fdir, ignore_errors=True)
+    if not os.environ.get("KEEP"):
+        for fdir in dirs:
+            shutil.rmtree(fdir, ignore_errors=True)
 
 
 if __name__ == "__main__":
