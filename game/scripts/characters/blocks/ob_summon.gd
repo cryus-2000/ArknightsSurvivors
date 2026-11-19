@@ -567,6 +567,7 @@ static func sm_strike(o, s: Dictionary, a: Dictionary, tg: Dictionary) -> Array:
 	if str(o.id) == "ling":   # 令（docs/370）：龙出手播 attack 帧条（body.attack，sm_draw 读）+ 出手音
 		if sm_kind(o, str(s.kind)).get("body", _ED).has("attack"):
 			s["vx_at"] = g.t
+			s["vx_face"] = float(s.face)   # 出手帧条播放期间按出手那一刻（朝目标）的朝向画；移动按速度改 s.face 会把出手动作翻过来（11-19 用户「召唤物攻击的时候会反过来」）
 		if not hits.is_empty():
 			_mf_sfx(o, "big" if str(s.kind) == "xj2" else "hit", 0.0, 1.0)
 	if _lg_px(o):   # 令转平面（docs/370）：颌痕 / 弦光 / 剑弧由 fx_pxplane_ling 画（只画）
@@ -668,10 +669,14 @@ static func sm_draw(o, s: Dictionary) -> void:
 		name = str(body.appear)
 		fr_fix = int(float(s.t) / float(body.get("appear_t", 0.6)) * 8.0)
 		lunge = Vector2.ZERO
+	var face_d: float = float(s.face)
+	if body.has("appear") and float(s.t) < float(body.get("appear_t", 0.6)):
+		pass
 	elif body.has("attack") and s.has("vx_at") and g.t - float(s.vx_at) < float(body.get("attack_t", 0.45)):   # 出手帧条：sm_strike 记下出手时刻，attack_t 秒播完 8 帧
 		name = str(body.attack)
 		fr_fix = int((g.t - float(s.vx_at)) / float(body.get("attack_t", 0.45)) * 8.0)
 		lunge = Vector2.ZERO
+		face_d = float(s.get("vx_face", s.face))
 	var tx: Texture2D = g.tex.get(name) if name != "" else null
 	if tx != null:
 		var spec: Array = g.V6_FRAMES.get(name, [])
@@ -686,7 +691,7 @@ static func sm_draw(o, s: Dictionary) -> void:
 		if av is Array and av.size() == 2:
 			an = Vector2(float(av[0]), float(av[1])) * h
 		var sc: float = g.PX * float(body.get("scale", 1.0)) * VisGrowth.summon_scale(g)
-		var fl: float = -1.0 if body.get("flip", true) and float(s.face) < 0.0 else 1.0
+		var fl: float = -1.0 if body.get("flip", true) and face_d < 0.0 else 1.0
 		o._cv_flush()
 		o.cv.draw_set_transform(p + lunge, 0.0, Vector2(fl * sc / h, sc / h))
 		o.cv.draw_texture_rect_region(tx, Rect2(-an, Vector2(fw, fh)), Rect2(fw * fr, 0, fw, fh), tint)
