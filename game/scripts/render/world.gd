@@ -269,6 +269,7 @@ func update_visuals(dt: float) -> void:
 	g.vfx.watch_merchant(rd)    # docs/54 ⑧ 商人出现 + 灯笼暖尘
 	# 海中浮游颗粒
 	g.map.update_env(g.t)
+	_dev_env_hooks()
 	g.map.update_snow(dt, g.view_size())
 	_enemy_act_fx()
 	# 特效密度 → 友方特效降噪（图鉴演示不降，演示本来就是看特效的）
@@ -489,6 +490,8 @@ func draw_world() -> void:
 			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
 		if env_dim < 0.999:
 			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
+		if ZoneDraw.storm_on(g):
+			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
@@ -535,6 +538,29 @@ func draw_world() -> void:
 	_pk("zone")
 	g.map.draw_snow()
 	_pk("snow_tail")
+
+
+## 开发参数（只 debug / 测试参数下生效，docs/396 §7 地图对照截图用）：
+## --zonedemo=<秒>:<半径>  到这个局内时刻把场地冻结成这个半径（看缩圈最小时的边界）
+## --shott=<秒>,<秒>…      按局内时间截图（shot_t<秒>.png，存 --shotdir）
+var _dev_zone := Vector2(-2.0, 0.0)
+var _dev_shots: Array = []
+
+func _dev_env_hooks() -> void:
+	if _dev_zone.x < -1.5:
+		_dev_zone = Vector2(-1.0, 0.0)
+		for a in Cfg.dev_args():
+			if a.begins_with("--zonedemo="):
+				var pr: PackedStringArray = a.substr(11).split(":")
+				_dev_zone = Vector2(float(pr[0]), float(pr[1]) if pr.size() > 1 else 480.0)
+			elif a.begins_with("--shott="):
+				for v in a.substr(8).split(","):
+					_dev_shots.append(float(v))
+	if _dev_zone.x >= 0.0 and g.t >= _dev_zone.x and not g.zone_frozen:
+		g.arena.freeze(_dev_zone.y)
+	if not _dev_shots.is_empty() and g.t >= float(_dev_shots[0]):
+		var ts: float = _dev_shots.pop_front()
+		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_t%d.png" % int(ts))
 
 
 ## 溟痕：地面贴图 + 视野内的气泡（上限 MIRE_BUBBLE_MAX）+ 光尘（docs/54）；tb 批在气泡前提交

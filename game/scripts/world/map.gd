@@ -72,6 +72,7 @@ func load_theme(theme_id: String) -> void:
 	ambient = _amb_of(amb)
 	# 环境光时间关键帧（docs/359 §7、docs/396 §4）：[{"t": 秒, "amb": [r,g,b], "snow": 飘雪可见比例}, …]，按局内时间线性插值；没有就是常量
 	amb_keys = theme.get("ambient_keys", [])
+	grade = _grade_of(theme.get("grade", [1.0, 1.0, 1.0]))
 	snow_k = 1.0
 	_env_t = -1.0
 	var sn0: Dictionary = theme.get("snow", {})
@@ -120,9 +121,14 @@ func _amb_of(amb: Array) -> Color:
 	return Color(lu, lu, lu)
 
 
+static func _grade_of(gr: Array) -> Color:
+	return Color(float(gr[0]), float(gr[1]), float(gr[2]))
+
+
 ## 环境光 / 飘雪按局内时间走关键帧（每帧由 world 调；没有 ambient_keys 的主题什么都不做）。cm = 场景的 CanvasModulate（game 建好后挂上）
 var amb_keys: Array = []
 var snow_k := 1.0                  # 飘雪可见比例（关键帧给）
+var grade := Color.WHITE           # 地面调色（只乘地图贴图：地砖区块 / 小景物 / 大型景物；干员、怪物、特效不受影响，docs/396 §6）
 var snow_fall := Vector2(0.0, -1.0)  # 飘雪方向（主题 snow.fall；缺省向上漂 = 水月海中颗粒）
 var cm: CanvasModulate = null
 var _env_t := -1.0
@@ -146,6 +152,7 @@ func update_env(t: float) -> void:
 	var cb: Color = _amb_of(b.amb)
 	ambient = ca.lerp(cb, f)
 	snow_k = lerpf(float(a.get("snow", 1.0)), float(b.get("snow", 1.0)), f)
+	grade = _grade_of(a.get("grade", [1.0, 1.0, 1.0])).lerp(_grade_of(b.get("grade", [1.0, 1.0, 1.0])), f)
 	if cm != null:
 		cm.color = ambient
 
@@ -180,7 +187,7 @@ func draw_ground(vs: Vector2) -> void:
 		for ky in range(floori(float(y0) / tpc), floori(float(y0 + ny - 1) / tpc) + 1):
 			var ch: Array = _ground_chunk(Vector2i(kx, ky))
 			if ch[0] != null:
-				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false)
+				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false, grade)
 			for pr in ch[1]:
 				# 只收原来逐格范围内的道具（和原来画出的集合一样）
 				if pr[3] >= x0 and pr[3] < x0 + nx and pr[4] >= y0 and pr[4] < y0 + ny:
@@ -196,8 +203,6 @@ func draw_ground(vs: Vector2) -> void:
 	props.sort_custom(func(x, y): return x[0] < y[0] if x[0] != y[0] else (x[2] % 2) < (y[2] % 2))
 	for pr in props:
 		var d := _prop_def(pr[0])
-		if float(d.get("after", 0.0)) > g.t:
-			continue   # 主题可让某种小景物到某个局内时刻才出现（萨米无瑕花园的冰晶花，docs/396 §4）
 		if d.get("sort", false):
 			sort_props.append([pr[0], pr[1], pr[2]])
 		else:
@@ -255,7 +260,7 @@ func _draw_ground_noise(vs: Vector2, cp: Vector2) -> void:
 	var y0 := floori((cp.y - vs.y / 2.0) / S) - 1
 	for ix in range(x0, x0 + int(vs.x / S) + 3):
 		for iy in range(y0, y0 + int(vs.y / S) + 3):
-			g.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(1, 1, 1, a))
+			g.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(grade.r, grade.g, grade.b, a))
 
 
 ## 地面的平均色（后期降噪 render/declutter ground_veil 用：拥挤时在地面上盖一层同色薄纱，压地砖 / 小道具的纹理对比，不改明暗）。
@@ -424,7 +429,7 @@ func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_
 	var width := tx.get_width()
 	var fh: int = tx.get_height()
 	var fw: int = width / frames
-	var col := Color.WHITE
+	var col := grade
 	if fade_in_front:
 		var ppos: Vector2 = g.ppos
 		var pw := width / float(frames) * px * 0.5

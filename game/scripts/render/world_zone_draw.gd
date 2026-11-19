@@ -16,6 +16,9 @@ static func draw_zone(wv: W) -> void:
 	var seg := 96
 	var outer := g.zone_r + far + g.ppos.distance_to(g.zone_c)
 	var pulse := 0.5 + 0.5 * sin(g.t * 2.5)
+	if storm_on(g):
+		_storm_top(wv, outer)
+		return
 	_zone_dark_fast(wv, seg, far, outer)
 	draw_zone_band(wv, pulse)
 	_zone_next_ring(wv)
@@ -302,3 +305,92 @@ static func _zone_crest(wv: W, pts: PackedVector2Array, pulse: float) -> void:
 	var g: Game = wv.g
 	g.wcv.draw_polyline(pts, Color(0.02, 0.0, 0.04, 0.75), 5.0)
 	g.wcv.draw_polyline(pts, Color(0.35, 0.95, 0.95, 0.55 + 0.25 * pulse), 2.0)
+
+
+# ------------------------------------------------------------------ 萨米风雪边界（美术试做，docs/396 §6；正式规则归 T-C3，docs/391 §7.3）
+## 主题 map json 的 zone_look = {"kind": "storm", "fog": 屏幕上的风墙亮度 [r,g,b], "fog_a", "veil_a", "streak", "crest"}。
+## 颜色按「屏幕上」给：除以当前环境光，环境光关键帧压暗时风墙仍比地面亮一档（不是纯白，弹幕压在上面读得清）。
+## 两层：地面层厚风雪（单位 / 弹幕之下，world 在地面之后调 draw_storm_ground）+ 顶层薄纱、横吹雪粒、内沿亮线（draw_zone）。
+
+static func storm_on(g) -> bool:
+	return str(g.map.theme.get("zone_look", {}).get("kind", "")) == "storm"
+
+
+static func _scr(g, arr: Array, a: float) -> Color:
+	var amb: float = maxf(0.05, g.map.ambient.r)
+	return Color(float(arr[0]) / amb, float(arr[1]) / amb, float(arr[2]) / amb, a)
+
+
+## 地面层：圈外厚风雪（world.gd 在地面 / 降噪纱之后调）
+static func draw_storm_ground(wv: W) -> void:
+	var g: Game = wv.g
+	if g.zone_state == 0:
+		return
+	var zl: Dictionary = g.map.theme.zone_look
+	var outer: float = g.zone_r + g.view_size().length() + 200.0 + g.ppos.distance_to(g.zone_c)
+	_storm_ring(wv, g.wcv, _scr(g, zl.get("fog", [0.34, 0.36, 0.40]), float(zl.get("fog_a", 0.9))), 64.0, outer)
+
+
+## 顶层：薄纱（压住圈外的单位和弹幕但读得清）+ 横吹雪粒 + 内沿亮线
+static func _storm_top(wv: W, outer: float) -> void:
+	var g: Game = wv.g
+	var zl: Dictionary = g.map.theme.zone_look
+	_storm_ring(wv, g.wcv, _scr(g, zl.get("fog", [0.34, 0.36, 0.40]), float(zl.get("veil_a", 0.3))), 90.0, outer)
+	var c: Vector2 = g.zone_c
+	var r: float = g.zone_r
+	var t: float = g.t
+	var vs: Vector2 = g.view_size()
+	var vc: Vector2 = g.cam.position
+	# 横吹雪粒：视口大小的循环格，向左略向下吹；只画圈外
+	var sc: Color = _scr(g, zl.get("streak", [0.62, 0.64, 0.68]), 0.75)
+	var W2: float = vs.x + 80.0
+	var H2: float = vs.y + 80.0
+	var ox: float = vc.x - W2 / 2.0
+	var oy: float = vc.y - H2 / 2.0
+	for j in 220:
+		var h: int = abs(hash(j * 7919 + 13))
+		var sp: float = 220.0 + float(h % 160)
+		var px: float = ox + fposmod(float(h % 1009) / 1009.0 * W2 - t * sp, W2)
+		var py: float = oy + fposmod(float((h / 1009) % 997) / 997.0 * H2 + t * sp * 0.22, H2)
+		var p := Vector2(px, py).round()
+		if p.distance_to(c) < r + 14.0:
+			continue
+		var ln: float = 6.0 + float((h / 7) % 12)
+		g.wcv.draw_rect(Rect2(p, Vector2(ln, 2.0)), sc)
+	# 内沿亮线：轻微起伏，只画镜头附近那段
+	var n: int = clampi(int(TAU * r / 10.0), 64, 900)
+	var rj: Vector2i = _arc_range(wv, n, c, r, vc, vs.length() * 0.6 + 80.0)
+	if rj.y < rj.x:
+		return
+	var pts := PackedVector2Array()
+	for i in range(rj.x, rj.y + 1):
+		var a: float = TAU * float(posmod(i, n)) / n
+		pts.append(c + Vector2.from_angle(a) * (r + 3.0 * sin(a * 19.0 + t * 1.1) + 1.5 * sin(a * 47.0 - t * 2.3)))
+	g.wcv.draw_polyline(pts, _scr(g, zl.get("crest", [0.70, 0.72, 0.76]), 0.85), 2.0)
+
+
+## 圈外一整圈：内沿 r - 4 透明 → r + feather 到 a → 外沿 a
+static func _storm_ring(wv: W, ci: CanvasItem, col: Color, feather: float, outer: float) -> void:
+	var g: Game = wv.g
+	var seg := 128
+	var c: Vector2 = g.zone_c
+	var r: float = g.zone_r
+	var c0 := Color(col.r, col.g, col.b, 0.0)
+	var pts := PackedVector2Array()
+	var cs := PackedColorArray()
+	var ix := PackedInt32Array()
+	for i in seg + 1:
+		var d := Vector2.from_angle(TAU * i / seg)
+		pts.append(c + d * (r - 4.0))
+		pts.append(c + d * (r + feather))
+		pts.append(c + d * outer)
+		cs.append(c0)
+		cs.append(col)
+		cs.append(col)
+	for i in seg:
+		var b0: int = i * 3
+		var b1: int = (i + 1) * 3
+		for k in 2:
+			ix.append_array([b0 + k, b1 + k, b1 + k + 1, b0 + k, b1 + k + 1, b0 + k + 1])
+	wv.tb_flush()
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ix, pts, cs)
