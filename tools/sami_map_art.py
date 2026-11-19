@@ -18,7 +18,9 @@ OUT = os.path.join(ROOT, "game", "art", "world", "sami")
 OUTL = (14, 16, 18)
 TUNDRA = [(19, 22, 23), (26, 30, 30), (33, 38, 36), (41, 46, 42)]          # 黑苔原 4 档
 MOSS = [(36, 42, 30), (46, 53, 36), (58, 64, 42), (72, 76, 48)]             # 橄榄苔
-SNOW = [(58, 64, 74), (74, 80, 92), (90, 96, 108), (106, 112, 124), (122, 127, 138)]  # 压暗灰蓝雪（约 218°）
+SNOW = [(120, 128, 144), (146, 153, 168), (170, 177, 190), (190, 196, 207), (210, 214, 222)]  # 灰蓝雪（约 218°，11-20 雪原版提亮；景物顶雪 / 雪堆）
+SNOWG = [(132, 144, 166), (148, 160, 182), (163, 174, 195), (178, 188, 207)]  # 雪原地面 4 档（中高明度灰蓝，不用纯白）
+SHADE = (104, 114, 134)                                                     # 雪面背光 / 投影的冷灰蓝
 ICE = [(24, 30, 40), (31, 38, 50), (40, 48, 62), (56, 64, 80), (78, 86, 102)]  # 冰湖（约 218°，低饱和）
 RUST = [(48, 34, 26), (64, 44, 30), (82, 56, 36), (100, 70, 44)]           # 枯草锈褐（约 25°）
 BARK = [(22, 19, 18), (32, 27, 24), (44, 37, 32), (58, 49, 41), (72, 62, 52)]  # 树皮暗褐灰
@@ -155,30 +157,25 @@ def save(img, name):
 # ---------------------------------------------------------------- 地砖：黑苔原 4 变体（16px，横排 64×16，可无缝平铺）
 
 def tiles():
+    """雪原地砖 4 变体（11-20 用户改方向：雪原打底）：灰蓝雪面 + 极淡的风纹；变体之间四档占比相同，铺开不出棋盘格"""
     W = 16
     img = canvas(W * 4, W)
     for v in range(4):
         r = rng(100 + v)
         t = canvas(W, W)
-        n = value_noise(W, W, 4, r) * 0.65 + value_noise(W, W, 8, r) * 0.35
-        all_ = np.ones((W, W), bool)
-        # 按分位数分档（每个变体四档占比相同：15 / 45 / 34 / 6%），变体之间平均亮度一致，铺开不出棋盘格
+        n = value_noise(W, W, 4, r) * 0.6 + value_noise(W, W, 8, r) * 0.4
         n = n + (BAYER4[np.arange(W)[:, None] % 4, np.arange(W)[None, :] % 4] - 0.5) * 0.08
-        q = np.quantile(n, [0.15, 0.60, 0.94])
-        idx = np.digitize(n, q)
-        paint_ramp(t, all_, idx, TUNDRA)
-        if v == 1:   # 苔点
-            m = (value_noise(W, W, 4, r) > 0.62) & (r.random((W, W)) < 0.45)
-            put(t, m, MOSS[1])
-            put(t, m & (r.random((W, W)) < 0.25), MOSS[2])
-        if v == 2:   # 冻土霜点 + 一道细裂纹
-            m = r.random((W, W)) < 0.05
-            put(t, m, (52, 57, 63))
-            cr = line_mask(W, W, [((3, 11), (8, 8)), ((8, 8), (12, 9))], 1)
-            put(t, cr, (17, 19, 20))
-        if v == 3:   # 虹光：极少的 1 像素暗金 / 玫瑰灰
-            put(t, np.zeros((W, W), bool) | (np.arange(W)[None, :] == 10) & (np.arange(W)[:, None] == 5), GLINT_A[0])
-            put(t, (np.arange(W)[None, :] == 4) & (np.arange(W)[:, None] == 12), GLINT_B[0])
+        q = np.quantile(n, [0.10, 0.45, 0.88])
+        paint_ramp(t, np.ones((W, W), bool), np.digitize(n, q), SNOWG)
+        if v == 1:   # 风纹：一道断续的背光细线
+            m = line_mask(W, W, [((2, 9), (9, 8)), ((9, 8), (14, 9))], 1) & (r.random((W, W)) < 0.75)
+            put(t, m, SNOWG[0])
+        if v == 2:   # 露出的碎砂点（暗灰，极少）
+            put(t, (np.arange(W)[None, :] == 5) & (np.arange(W)[:, None] == 11), (96, 98, 102))
+            put(t, (np.arange(W)[None, :] == 12) & (np.arange(W)[:, None] == 4), (112, 114, 118))
+        if v == 3:   # 雪面反光点 + 虹光点（暗金，1 像素）
+            put(t, (np.arange(W)[None, :] == 3) & (np.arange(W)[:, None] == 6), SNOW[4])
+            put(t, (np.arange(W)[None, :] == 10) & (np.arange(W)[:, None] == 12), GLINT_A[1])
         img[:, v * W:(v + 1) * W] = t
     return save(img, "sami_tiles")
 
@@ -213,7 +210,7 @@ def _cast_shadow(img, m, rows=2, alpha=150):
     for k in range(1, rows + 1):
         sh |= np.vstack([np.zeros((k, S), bool), m[:-k]])
     sh &= ~m
-    put(img, sh, (10, 12, 13))
+    put(img, sh, SHADE)
     img[sh, 3] = alpha
 
 
@@ -234,7 +231,7 @@ def patch_drift(seed):
     val = np.clip(-0.15 + 1.15 * sh + (n - 0.5) * 0.15, 0, 1)
     paint_ramp(img, m, ramp_index(val, 5, dither=0.6), SNOW)
     lower = m & ~np.vstack([m[2:], np.zeros((2, S), bool)])     # 最下 2 像素背光
-    put(img, lower, SNOW[0])
+    put(img, lower, SHADE)
     _cast_shadow(img, m, 2, 150)
     for _ in range(9):
         y, x = r.integers(8, 120), r.integers(8, 100)
@@ -275,7 +272,7 @@ def patch_ice(seed):
     n = value_noise(S, S, 16, r)
     v = np.clip(0.35 + (n - 0.5) * 0.6 + np.minimum(d, 12) / 40.0, 0, 1)
     idx = ramp_index(v, 3, dither=0.8)
-    paint_ramp(img, m, idx, ICE[:3])
+    paint_ramp(img, m, idx, ICE[1:4])
     # 岸边积雪一圈（压暗灰蓝），里面是冰
     shore = m & (d <= 3)
     sv = value_noise(S, S, 4, r)
@@ -300,8 +297,8 @@ def patch_ice(seed):
     gl = cr & (r.random((S, S)) < 0.06)
     put(img, gl, ICE[4])
     ring = ndi.binary_dilation(m, iterations=1) & ~m
-    put(img, ring, TUNDRA[0])
-    img[ring, 3] = 160
+    put(img, ring, SHADE)
+    img[ring, 3] = 170
     return img
 
 
@@ -358,8 +355,35 @@ def patch_rust(seed):
     return img
 
 
+def patch_rocks(seed):
+    """碎岩地：雪里露出的一片灰岩块，每块顶上压雪、下沿一道冷影"""
+    S = 128
+    r = rng(seed)
+    img = canvas(S, S)
+    for _ in range(13):
+        cx, cy = r.uniform(22, 106), r.uniform(22, 106)
+        if (cx - 64) ** 2 + (cy - 64) ** 2 > 48 ** 2:
+            continue
+        rx, ry = r.uniform(4, 9), r.uniform(3, 6)
+        m = blob_mask(S, S, cx, cy, rx, ry, r, 0.35, cell=3) & (img[..., 3] == 0)
+        if not m.any():
+            continue
+        sh, n = shade_volume(m, soft=0.8)
+        paint_ramp(img, m, ramp_index(np.clip(sh * 1.1 - 0.1, 0, 1), 5, dither=0.4), STONE)
+        top = m & ~np.vstack([np.zeros((1, S), bool), m[:-1]])
+        put(img, top | (m & np.vstack([np.zeros((1, S), bool), top[:-1]]) & (r.random((S, S)) < 0.6)), SNOW[3])
+        shd = np.vstack([np.zeros((1, S), bool), m[:-1]]) & ~m & (img[..., 3] == 0)
+        put(img, shd, SHADE)
+        img[shd, 3] = 170
+    g = (r.random((S, S)) < 0.01) & (img[..., 3] == 0)
+    ys, xs = np.mgrid[0:S, 0:S]
+    g &= (xs - 64) ** 2 + (ys - 64) ** 2 < 52 ** 2
+    put(img, g, STONE[1])
+    return img
+
+
 def patches():
-    ks = [patch_drift(201), patch_scatter(202), patch_ice(203), patch_moss(204)]
+    ks = [patch_drift(201), patch_moss(204), patch_ice(203), patch_rocks(206)]
     return save(np.concatenate(ks, axis=1), "sami_patches")
 
 

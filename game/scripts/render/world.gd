@@ -251,6 +251,9 @@ func update_visuals(dt: float) -> void:
 	g.lamp_light.position = lamp_at + Vector2(0, -20)
 	g.lamp_light.texture_scale = radius * LAMP_READ_EXT / 64.0
 	g.lamp_light.color = Color(1.0, 0.98, 0.94).lerp(Color(1.08, 0.94, 0.74), g.vfx.lit_k)   # 通明（≥ 70）：灯圈暖亮一档（docs/222）
+	var lle: float = float(g.map.theme.get("lamp_energy", -1.0))
+	if lle >= 0.0 and g.lamp_light.energy > 0.0:
+		g.lamp_light.energy = lle   # 主题覆盖灯圈强度（萨米雪原没有灯火：灯圈会把亮雪地冲成白，只留一点，docs/396 §7）
 	_dark_on = dk > 0.01 and g.demo_op == ""
 	_dark_c = lamp_at
 	_dark_r = radius

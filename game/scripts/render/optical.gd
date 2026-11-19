@@ -73,6 +73,12 @@ var _fxq_i := 0
 var _fxq_miss := {}
 
 
+## 主题地图可覆盖的光学参数（map json "optical": {"sea", "emissive_th", "lut"}；萨米雪原不要深海色调、亮雪不当发光体，docs/396 §7）
+func _tv(key: String, bal_key: String, def: float) -> float:
+	var o: Dictionary = g.map.theme.get("optical", {}) if g.map != null else {}
+	return float(o[key]) if o.has(key) else Bal.v(bal_key, def)
+
+
 func _hsv(key: String, h: float, s: float, v: float) -> Color:
 	return Color.from_hsv(Bal.v("render/optical_col_%s_h" % key, h), Bal.v("render/optical_col_%s_s" % key, s), Bal.v("render/optical_col_%s_v" % key, v))
 
@@ -777,12 +783,13 @@ func _process(_dt: float) -> void:
 	if particles != null:
 		particles.step_trails(col_ebullet, fx1)
 	pt = _pt("op_trails", pt)
-	mat.set_shader_parameter("emissive_th", Bal.v("render/optical_emissive_th", 0.72))
-	mat.set_shader_parameter("lut_on", Bal.v("render/optical_lut", 1.0))
+	mat.set_shader_parameter("emissive_th", _tv("emissive_th", "render/optical_emissive_th", 0.72))
+	mat.set_shader_parameter("lut_on", _tv("lut", "render/optical_lut", 1.0))
 	mat.set_shader_parameter("sat", Bal.v("render/optical_sat", 1.0))
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
-	mat.set_shader_parameter("sea_amt", Bal.v("render/optical_sea", 0.55))
-	mat.set_shader_parameter("caustics", Bal.v("render/optical_caustics", 0.02))
+	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))
+	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
+	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
 	mat.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
 	if Cfg.dev_args().has("--opticaldbg") and Engine.get_process_frames() % 60 == 0:
 		print("OPTICAL cell=%.2f origin=%s lamp=%s r=%.1f scale=%s" % [g.PX * k, str(xf * Vector2.ZERO), str(xf * L.global_position) if L != null else "-", 64.0 * (L.texture_scale if L != null else 0.0) * k, str(L.texture_scale if L != null else 0.0)])

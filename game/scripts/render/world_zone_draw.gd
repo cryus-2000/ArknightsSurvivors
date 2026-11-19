@@ -307,10 +307,11 @@ static func _zone_crest(wv: W, pts: PackedVector2Array, pulse: float) -> void:
 	g.wcv.draw_polyline(pts, Color(0.35, 0.95, 0.95, 0.55 + 0.25 * pulse), 2.0)
 
 
-# ------------------------------------------------------------------ 萨米风雪边界（美术试做，docs/396 §6；正式规则归 T-C3，docs/391 §7.3）
-## 主题 map json 的 zone_look = {"kind": "storm", "fog": 屏幕上的风墙亮度 [r,g,b], "fog_a", "veil_a", "streak", "crest"}。
-## 颜色按「屏幕上」给：除以当前环境光，环境光关键帧压暗时风墙仍比地面亮一档（不是纯白，弹幕压在上面读得清）。
-## 两层：地面层厚风雪（单位 / 弹幕之下，world 在地面之后调 draw_storm_ground）+ 顶层薄纱、横吹雪粒、内沿亮线（draw_zone）。
+# ------------------------------------------------------------------ 萨米风雪边界（美术试做，docs/396 §6–7；正式规则归 T-C3，docs/391 §7.3）
+## 主题 map json 的 zone_look = {"kind": "storm", "wall": 风墙内沿色, "far": 远处白茫茫色, "shade": 墙脚冷影色, "streak": [亮雪线, 暗雪线], "crest": 内沿亮线}。
+## 颜色都按「屏幕上」给：除以当前环境光，环境光关键帧变化时风墙在屏幕上不变（比雪地更亮、更白）。
+## 分层：地面层（单位 / 弹幕之下）= 墙脚冷影 + 风墙（内沿硬边）+ 往外渐白的能见度衰减；
+##       顶层（draw_zone）= 薄纱压住圈外的单位和弹幕（读得清）+ 横飘雪线（两种亮度、两种速度）+ 内沿亮线。
 
 static func storm_on(g) -> bool:
 	return str(g.map.theme.get("zone_look", {}).get("kind", "")) == "storm"
@@ -321,42 +322,54 @@ static func _scr(g, arr: Array, a: float) -> Color:
 	return Color(float(arr[0]) / amb, float(arr[1]) / amb, float(arr[2]) / amb, a)
 
 
-## 地面层：圈外厚风雪（world.gd 在地面 / 降噪纱之后调）
+static func _outer(g) -> float:
+	return g.zone_r + g.view_size().length() + 200.0 + g.ppos.distance_to(g.zone_c)
+
+
+## 地面层（world.gd 在地面 / 降噪纱之后调）
 static func draw_storm_ground(wv: W) -> void:
 	var g: Game = wv.g
 	if g.zone_state == 0:
 		return
 	var zl: Dictionary = g.map.theme.zone_look
-	var outer: float = g.zone_r + g.view_size().length() + 200.0 + g.ppos.distance_to(g.zone_c)
-	_storm_ring(wv, g.wcv, _scr(g, zl.get("fog", [0.34, 0.36, 0.40]), float(zl.get("fog_a", 0.9))), 64.0, outer)
+	var wall: Array = zl.get("wall", [0.8, 0.83, 0.88])
+	var far: Array = zl.get("far", [0.9, 0.92, 0.95])
+	var shade: Array = zl.get("shade", [0.36, 0.4, 0.48])
+	var outer: float = _outer(g)
+	# 墙脚冷影：圈内 28 像素从透明渐到冷灰蓝，贴着墙根（墙「立」在雪地上的感觉）
+	_storm_ring(wv, g.wcv, [[-28.0, _scr(g, shade, 0.0)], [-2.0, _scr(g, shade, float(zl.get("shade_a", 0.55)))]])
+	# 风墙：内沿 6 像素内就到满不透明（硬边），往外 260 像素渐白
+	_storm_ring(wv, g.wcv, [[-2.0, _scr(g, wall, 0.0)], [4.0, _scr(g, wall, 0.96)], [260.0, _scr(g, far, 0.98)], [outer - g.zone_r, _scr(g, far, 0.98)]])
 
 
-## 顶层：薄纱（压住圈外的单位和弹幕但读得清）+ 横吹雪粒 + 内沿亮线
-static func _storm_top(wv: W, outer: float) -> void:
+## 顶层：薄纱 + 横飘雪线 + 内沿亮线
+static func _storm_top(wv: W, _outer_r: float) -> void:
 	var g: Game = wv.g
 	var zl: Dictionary = g.map.theme.zone_look
-	_storm_ring(wv, g.wcv, _scr(g, zl.get("fog", [0.34, 0.36, 0.40]), float(zl.get("veil_a", 0.3))), 90.0, outer)
 	var c: Vector2 = g.zone_c
 	var r: float = g.zone_r
 	var t: float = g.t
 	var vs: Vector2 = g.view_size()
 	var vc: Vector2 = g.cam.position
-	# 横吹雪粒：视口大小的循环格，向左略向下吹；只画圈外
-	var sc: Color = _scr(g, zl.get("streak", [0.62, 0.64, 0.68]), 0.75)
-	var W2: float = vs.x + 80.0
+	_storm_ring(wv, g.wcv, [[0.0, _scr(g, zl.get("far", [0.9, 0.92, 0.95]), 0.0)], [40.0, _scr(g, zl.get("far", [0.9, 0.92, 0.95]), float(zl.get("veil_a", 0.45)))], [_outer(g) - r, _scr(g, zl.get("far", [0.9, 0.92, 0.95]), float(zl.get("veil_a", 0.45)))]])
+	# 横飘雪线：视口大小的循环格，向左略向下；亮线（白）快、暗线（冷灰蓝）慢，白底上靠暗线看出在动
+	var sts: Array = zl.get("streak", [[1.0, 1.0, 1.0], [0.55, 0.6, 0.7]])
+	var W2: float = vs.x + 120.0
 	var H2: float = vs.y + 80.0
 	var ox: float = vc.x - W2 / 2.0
 	var oy: float = vc.y - H2 / 2.0
-	for j in 220:
-		var h: int = abs(hash(j * 7919 + 13))
-		var sp: float = 220.0 + float(h % 160)
-		var px: float = ox + fposmod(float(h % 1009) / 1009.0 * W2 - t * sp, W2)
-		var py: float = oy + fposmod(float((h / 1009) % 997) / 997.0 * H2 + t * sp * 0.22, H2)
-		var p := Vector2(px, py).round()
-		if p.distance_to(c) < r + 14.0:
-			continue
-		var ln: float = 6.0 + float((h / 7) % 12)
-		g.wcv.draw_rect(Rect2(p, Vector2(ln, 2.0)), sc)
+	for k in 2:
+		var sc: Color = _scr(g, sts[k], 0.9 if k == 0 else 0.85)
+		for j in (260 if k == 0 else 200):
+			var h: int = abs(hash(j * 7919 + 13 + k * 100003))
+			var sp: float = (380.0 if k == 0 else 210.0) + float(h % 180)
+			var px: float = ox + fposmod(float(h % 1009) / 1009.0 * W2 - t * sp, W2)
+			var py: float = oy + fposmod(float((h / 1009) % 997) / 997.0 * H2 + t * sp * 0.18, H2)
+			var p := Vector2(px, py).round()
+			if p.distance_to(c) < r + 6.0:
+				continue
+			var ln: float = (10.0 if k == 0 else 16.0) + float((h / 7) % 18)
+			g.wcv.draw_rect(Rect2(p, Vector2(ln, 2.0 if k == 0 else 3.0)), sc)
 	# 内沿亮线：轻微起伏，只画镜头附近那段
 	var n: int = clampi(int(TAU * r / 10.0), 64, 900)
 	var rj: Vector2i = _arc_range(wv, n, c, r, vc, vs.length() * 0.6 + 80.0)
@@ -365,32 +378,29 @@ static func _storm_top(wv: W, outer: float) -> void:
 	var pts := PackedVector2Array()
 	for i in range(rj.x, rj.y + 1):
 		var a: float = TAU * float(posmod(i, n)) / n
-		pts.append(c + Vector2.from_angle(a) * (r + 3.0 * sin(a * 19.0 + t * 1.1) + 1.5 * sin(a * 47.0 - t * 2.3)))
-	g.wcv.draw_polyline(pts, _scr(g, zl.get("crest", [0.70, 0.72, 0.76]), 0.85), 2.0)
+		pts.append(c + Vector2.from_angle(a) * (r + 2.0 * sin(a * 19.0 + t * 1.1) + 1.0 * sin(a * 47.0 - t * 2.3)))
+	g.wcv.draw_polyline(pts, _scr(g, zl.get("crest", [1.0, 1.0, 1.0]), 0.95), 3.0)
 
 
-## 圈外一整圈：内沿 r - 4 透明 → r + feather 到 a → 外沿 a
-static func _storm_ring(wv: W, ci: CanvasItem, col: Color, feather: float, outer: float) -> void:
+## 一整圈按半径分段渐变：stops = [[相对 zone_r 的半径偏移, 颜色], …]（偏移从小到大）
+static func _storm_ring(wv: W, ci: CanvasItem, stops: Array) -> void:
 	var g: Game = wv.g
 	var seg := 128
 	var c: Vector2 = g.zone_c
 	var r: float = g.zone_r
-	var c0 := Color(col.r, col.g, col.b, 0.0)
+	var ns: int = stops.size()
 	var pts := PackedVector2Array()
 	var cs := PackedColorArray()
 	var ix := PackedInt32Array()
 	for i in seg + 1:
 		var d := Vector2.from_angle(TAU * i / seg)
-		pts.append(c + d * (r - 4.0))
-		pts.append(c + d * (r + feather))
-		pts.append(c + d * outer)
-		cs.append(c0)
-		cs.append(col)
-		cs.append(col)
+		for st in stops:
+			pts.append(c + d * maxf(0.0, r + float(st[0])))
+			cs.append(st[1])
 	for i in seg:
-		var b0: int = i * 3
-		var b1: int = (i + 1) * 3
-		for k in 2:
+		var b0: int = i * ns
+		var b1: int = (i + 1) * ns
+		for k in ns - 1:
 			ix.append_array([b0 + k, b1 + k, b1 + k + 1, b0 + k, b1 + k + 1, b0 + k + 1])
 	wv.tb_flush()
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ix, pts, cs)
