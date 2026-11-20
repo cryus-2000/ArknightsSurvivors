@@ -38,6 +38,7 @@ uniform bool clarity_bloom = false;    // 只约束光晕，不用全屏亮度�
 uniform float lut_on = 1.0;
 uniform float vignette = 0.12;
 uniform float hurt = 0.0;
+uniform vec3 hurt_col = vec3(0.6, 0.05, 0.08);   // 主题 warn_tint 可改冷色（docs/396 §10）
 uniform float desat = 0.0;
 uniform vec4 wave = vec4(0.5, 0.5, -1.0, 0.0);
 uniform float wave_desat = 0.6;
@@ -203,7 +204,7 @@ void fragment() {
 	}
 	if (hurt > 0.001) {
 		float e = smoothstep(0.25, 0.75, length(c) * 1.4);
-		base = mix(base, vec3(0.6, 0.05, 0.08), e * hurt * 0.55);
+		base = mix(base, hurt_col, e * hurt * 0.55);
 	}
 	COLOR = vec4(base, 1.0);
 }

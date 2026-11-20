@@ -788,6 +788,7 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("sat", Bal.v("render/optical_sat", 1.0))
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
 	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))
+	mat.set_shader_parameter("vignette", _tv("vignette", "render/optical_vignette", 0.12))   # 主题可关暗角（萨米雪原：暗角在白雪上像脏边，docs/396 §10）
 	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
 	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
 	mat.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
@@ -795,6 +796,8 @@ func _process(_dt: float) -> void:
 		print("OPTICAL cell=%.2f origin=%s lamp=%s r=%.1f scale=%s" % [g.PX * k, str(xf * Vector2.ZERO), str(xf * L.global_position) if L != null else "-", 64.0 * (L.texture_scale if L != null else 0.0) * k, str(L.texture_scale if L != null else 0.0)])
 	if g.post != null:
 		mat.set_shader_parameter("hurt", g.post.hurt)
+		var wt: Array = g.map.theme.get("warn_tint", []) if g.map != null else []
+		mat.set_shader_parameter("hurt_col", Vector3(float(wt[0]), float(wt[1]), float(wt[2])) if wt.size() >= 3 else Vector3(0.6, 0.05, 0.08))
 		mat.set_shader_parameter("desat", g.post.desat)
 		mat.set_shader_parameter("wave", g.post.wave)
 		mat.set_shader_parameter("wave_desat", g.post.wave_desat)

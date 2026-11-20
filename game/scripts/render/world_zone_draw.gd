@@ -343,15 +343,18 @@ static func draw_storm_ground(wv: W) -> void:
 	var shade: Array = zl.get("shade", [0.36, 0.4, 0.48])
 	var outer: float = _outer(g)
 	var tx: Dictionary = zl.get("tex", {})
-	# 墙脚冷影：圈内 40 像素从透明渐到冷灰蓝（墙「立」在雪地上的感觉）
-	_storm_ring(wv, g.wcv, [[-40.0, _scr(g, shade, 0.0)], [-6.0, _scr(g, shade, float(zl.get("shade_a", 0.5)))], [6.0, _scr(g, shade, 0.0)]])
-	# 渐白底：没有硬线，40 像素内到七成、往外越来越白（能见度衰减）
-	_storm_ring(wv, g.wcv, [[-14.0, _scr(g, wall, 0.0)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
+	# 墙脚冷影：缺省关（shade_a 0）。11-20 协调人：圈内到风墙之间不能有暗环，雪地直接过渡到白茫茫
+	var sha: float = float(zl.get("shade_a", 0.0))
+	if sha > 0.0:
+		_storm_ring(wv, g.wcv, [[-40.0, _scr(g, shade, 0.0)], [-6.0, _scr(g, shade, sha)], [6.0, _scr(g, shade, 0.0)]])
+	# 渐白底：没有硬线，往外越来越白（能见度衰减）
+	# 11-20：圈内 120 像素起就开始泛白（雪地直接过渡到白茫茫，不出现「灰地 + 白墙」的对比环）
+	_storm_ring(wv, g.wcv, [[-120.0, _scr(g, wall, 0.0)], [-40.0, _scr(g, wall, 0.22)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
 	var wd: Vector2 = Vector2(1.0, -0.12)   # 贴图坐标随时间正向走 = 画面上向左（略向下）横扫
 	# 远山剪影：只在风雪深处若隐若现（圈外 120 像素起渐显，最多 0.5）
 	_storm_tex(wv, _stex(str(tx.get("sil", ""))), 0.45, wd * 6.0, 760.0, _scr(g, zl.get("sil_col", [0.92, 0.94, 0.97]), 1.0), [[120.0, 0.0], [420.0, 0.5]])
 	# 远层雪雾：圈边 20 像素起渐显，越往外越实
-	_storm_tex(wv, _stex(str(tx.get("far", ""))), 0.75, wd * 26.0, 0.0, _scr(g, zl.get("fog_col", [1.04, 1.04, 1.06]), 1.0), [[-10.0, 0.0], [60.0, 0.55], [260.0, 0.85]])
+	_storm_tex(wv, _stex(str(tx.get("far", ""))), 0.75, wd * float(zl.get("far_speed", 70.0)), 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-10.0, 0.0], [50.0, 0.7], [200.0, 0.95]])
 
 
 ## 顶层（单位 / 弹幕之上）：薄纱（圈外单位读得清）+ 近层雪线贴图（快滚）+ 斜飞雪线粒子（圈边由疏到密）
@@ -367,29 +370,35 @@ static func _storm_top(wv: W, _outer_r: float) -> void:
 	var va: float = float(zl.get("veil_a", 0.4))
 	_storm_ring(wv, g.wcv, [[0.0, _scr(g, farc, 0.0)], [70.0, _scr(g, farc, va)], [_outer(g) - r, _scr(g, farc, va)]])
 	var tx: Dictionary = zl.get("tex", {})
-	_storm_tex(wv, _stex(str(tx.get("near", ""))), 1.3, Vector2(1.0, -0.14) * 150.0, 0.0, _scr(g, zl.get("fog_col", [1.04, 1.04, 1.06]), 1.0), [[-60.0, 0.0], [20.0, 0.5], [160.0, 0.8]])
-	# 斜飞雪线：圈内 160 像素起出现，越近圈边越密、越白；圈外满密度。亮线快、暗线慢（白底上靠暗线看出在动）
+	_storm_tex(wv, _stex(str(tx.get("near", ""))), 1.3, Vector2(1.0, -0.14) * 150.0, 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-20.0, 0.0], [60.0, float(zl.get("near_a", 0.3))], [240.0, float(zl.get("near_a", 0.3))]])
+	# 斜飞雪：雪粒（2–4 像素方块，大小 / 快慢 / 角度各不同）+ 断续短线（亮、暗两种，暗的让白底上看得出在动）。
+	# 圈内 180 像素起出现，越近墙越密、越白；圈外满密度。11-20 协调人：水平细线像扫描线，改成斜飞雪粒
 	var sts: Array = zl.get("streak", [[1.0, 1.0, 1.0], [0.55, 0.6, 0.7]])
-	var W2: float = vs.x + 120.0
-	var H2: float = vs.y + 80.0
+	var W2: float = vs.x + 160.0
+	var H2: float = vs.y + 160.0
 	var ox: float = vc.x - W2 / 2.0
 	var oy: float = vc.y - H2 / 2.0
-	var dir := Vector2(-1.0, 0.22).normalized()
-	for k in 2:
-		var base: Color = _scr(g, sts[k], 1.0)
-		for j in (180 if k == 0 else 110):
-			var h: int = abs(hash(j * 7919 + 13 + k * 100003))
-			var sp: float = (420.0 if k == 0 else 240.0) + float(h % 180)
-			var px: float = ox + fposmod(float(h % 1009) / 1009.0 * W2 - t * sp, W2)
-			var py: float = oy + fposmod(float((h / 1009) % 997) / 997.0 * H2 + t * sp * 0.22, H2)
-			var p := Vector2(px, py).round()
-			var d: float = p.distance_to(c) - r
-			var dens: float = clampf((d + 160.0) / 200.0, 0.0, 1.0)   # 圈内 -160 → 0，圈外 40 → 1
-			if float((h / 13) % 1000) / 1000.0 >= dens * dens:
-				continue
-			var ln: float = (12.0 if k == 0 else 18.0) + float((h / 7) % 20)
-			var a: float = (0.9 if k == 0 else 0.7) * clampf(0.35 + dens, 0.0, 1.0)
-			g.wcv.draw_line(p, p + dir * ln, Color(base.r, base.g, base.b, a), 2.0 if k == 0 else 3.0)
+	var white: Color = _scr(g, sts[0], 1.0)
+	var dark: Color = _scr(g, sts[1], 1.0)
+	for j in 460:
+		var h: int = abs(hash(j * 7919 + 13))
+		var kind: int = 0 if j < 300 else (1 if j < 400 else 2)   # 0 雪粒、1 亮短线、2 暗短线
+		var sp: float = 150.0 + float(h % 330) + (120.0 if kind > 0 else 0.0)
+		var dir := Vector2(-1.0, 0.38 + float((h / 31) % 40) / 100.0).normalized()   # 斜向下 21°–35°，每粒不同
+		var p0 := Vector2(float(h % 1009) / 1009.0 * W2, float((h / 1009) % 997) / 997.0 * H2) + dir * (t * sp)
+		var p := Vector2(ox + fposmod(p0.x, W2), oy + fposmod(p0.y, H2)).round()
+		var d: float = p.distance_to(c) - r
+		var dens: float = clampf((d + 180.0) / 220.0, 0.0, 1.0)
+		if float((h / 13) % 1000) / 1000.0 >= dens * dens:
+			continue
+		var a: float = clampf(0.3 + 0.7 * dens, 0.0, 1.0)
+		if kind == 0:
+			var sz: float = 2.0 + float((h / 97) % 3)
+			g.wcv.draw_rect(Rect2(p, Vector2(sz, sz)), Color(white.r, white.g, white.b, a * 0.95))
+		else:
+			var ln: float = 6.0 + float((h / 7) % 11)
+			var col: Color = white if kind == 1 else dark
+			g.wcv.draw_line(p, p + dir * ln, Color(col.r, col.g, col.b, a * (0.85 if kind == 1 else 0.6)), 2.0)
 
 
 ## 贴图层：在视口上铺按贴图格对齐的小网格（每格只落在一块贴图内，不靠 repeat 采样），
