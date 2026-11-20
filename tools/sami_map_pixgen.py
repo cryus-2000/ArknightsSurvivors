@@ -5,7 +5,7 @@
 - 族树 2、苔原斑块 4、冰岩 / 焦黑枯树 / 冰晶花簇 / 雪下石块 / 枯灌丛 / 雪堆 3；雪地底砖 2（协调人选，风纹最轻）。
 - 地砖：底砖原图 → 64 格亮度场 → 4 个 16 格裁片各自做周期化（Moisan 周期 + 平滑分解），
   再环绕高通（去掉每块一团的低频明暗）、统一均值与幅度 → 每块自身无缝，块间只剩细风纹、看不出格子；按亮度分位映射到 SHADE + SNOWG 五档。
-- 地形块：雪堆 3、苔原 4、冰湖（程序生成，未被否）三种，128 格横排。
+- 地形块：雪堆 3、苔原 4（提亮）、雪堆 4 三种，128 格横排（程序冰湖在游戏里像深色污渍，已换掉）。
 """
 import os, sys
 import numpy as np
@@ -22,6 +22,11 @@ PICK = {  # 目标贴图名: (tag, 文件序号)
     "sami_iceflower": ("sami_icecrystal", 2),
     "sami_stones": ("sami_stones", 2),
     "sami_shrub": ("sami_shrub", 2),
+    # 11-20 第二轮（协调人代选）：远雾 2、近雪线 4、远山剪影 2、山脊景物 2；像素化见 docs/396 §9（雾双向无缝、雪线 / 剪影横向无缝）
+    "terrain_sami_ridge": ("sami_ridge", 1),
+    "sami_fogfar": ("sami_fogfar", 1),
+    "sami_fognear": ("sami_fognear", 3),
+    "sami_ridgesil": ("sami_ridgesil", 1),
 }
 
 
@@ -88,8 +93,8 @@ def brighten_tundra(a, v_mul=1.45, s_mul=1.35):
 def patches():
     drift = np.array(Image.open(os.path.join(G, "sami_drift", "pix_2.png")).convert("RGBA"))
     tundra = brighten_tundra(np.array(Image.open(os.path.join(G, "sami_tundra", "pix_3.png")).convert("RGBA")))
-    ice = S.patch_ice(203)
-    return np.concatenate([drift, tundra, ice], axis=1)
+    drift2 = np.array(Image.open(os.path.join(G, "sami_drift", "pix_3.png")).convert("RGBA"))   # 雪堆候选 4 补第三种（程序冰湖在游戏里像深色污渍，11-20 换掉）
+    return np.concatenate([drift, tundra, drift2], axis=1)
 
 
 def main():
