@@ -237,7 +237,7 @@ class Canon(StyleA):
 
 
 # ---------------------------------------------------------------- 背景
-def bright_snow(w, h, s, seed=3, dim=0.86):
+def bright_snow(w, h, s, seed=3, dim=0.86, rock_thr=0.84):
     """亮雪原占位：冷白雪 + 低频阴影 + 稀疏岩块；选卡时压暗按 dim 近似（不去饱和）。"""
     rng = np.random.default_rng(seed)
     pix = 2 * s
@@ -252,7 +252,7 @@ def bright_snow(w, h, s, seed=3, dim=0.86):
     hi, lo = np.array([0xe4, 0xe9, 0xee], np.float32), np.array([0xb4, 0xbe, 0xc9], np.float32)
     t = np.clip((n - 0.3) / 0.4, 0, 1)[..., None]
     base_ = lo * (1 - t) + hi * t + rng.random((gh, gw, 1)) * 6 - 3
-    rock = (lowfreq(10) > 0.84) & (t[..., 0] < 0.6)
+    rock = (lowfreq(10) > rock_thr) & (t[..., 0] < 0.6)
     base_[rock] = np.array([0x3a, 0x40, 0x48])
     base_ = base_ * dim
     img = Image.fromarray(np.clip(base_, 0, 255).astype(np.uint8), "RGB").resize((gw * pix, gh * pix), Image.NEAREST)
