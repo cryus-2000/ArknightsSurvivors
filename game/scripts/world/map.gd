@@ -461,7 +461,7 @@ func _big_prop(cx: int, cy: int) -> Array:
 				var p := Vector2(cx * cell + float((h / 7) % 380) + 90.0, cy * cell + float((h / 3001) % 380) + 90.0)
 				if p.length() > float(bd.get("clear_radius", 420)):
 					var rxk: Dictionary = bd.get("base_rx", {"default": 0.3, "terrain": 0.36})
-					var rx: float = tx.get_width() * px * float(rxk.get("terrain", 0.36) if name.begins_with("terrain") else rxk.get("default", 0.3))
+					var rx: float = tx.get_width() * px * float(rxk.get(name, rxk.get("terrain", 0.36) if name.begins_with("terrain") else rxk.get("default", 0.3)))   # 可按贴图名单独定（docs/396 §8）
 					out = [name, p, h, rx, rx * float(bd.get("base_ry", 0.38))]
 	big_cache[key] = out
 	return out
@@ -507,7 +507,7 @@ func _po_setup() -> void:
 	for name in lst:
 		var tx: Texture2D = tex.get(name)
 		if tx != null:
-			_po_rx = maxf(_po_rx, tx.get_width() * px * float(rxk.get("terrain", 0.36) if String(name).begins_with("terrain") else rxk.get("default", 0.3)))
+			_po_rx = maxf(_po_rx, tx.get_width() * px * float(rxk.get(name, rxk.get("terrain", 0.36) if String(name).begins_with("terrain") else rxk.get("default", 0.3))))
 	_po_ry = _po_rx * float(bd.get("base_ry", 0.38))
 	_po_reach = 0.0 if lst.is_empty() or _po_rx <= 0.0 else 1.0
 	# 地形阻挡旋钮（balance terrain/*，开局 / 换主题时读一次；逐弹逐帧不查 Bal）

@@ -1,10 +1,10 @@
 {
-  "_doc": "萨米地图 A 黑苔原雪斑（docs/396，用户 11-20 选定）：雪原打底（11-20 用户改方向）+ 风吹雪堆 / 露出的苔原 / 冰湖 / 碎岩作点缀；换层只走时间关键帧（环境光 amb、地面调色 grade、飘雪 snow），地砖 / 景物 / 碰撞全程不换。amb 是主题原值（×render/ambient_mult 1.9 = 实际亮度 0.80 → 0.70，不压回黑）；grade 只乘地图贴图（在引擎去饱和之后），从微冷灰蓝到冷灰蓝，亮度不变。zone_look = 风雪边界草案（docs/396 §6，正式规则归 T-C3）。贴图由 tools/sami_map_art.py 生成。",
+  "_doc": "萨米地图 A 黑苔原雪斑（docs/396，用户 11-20 选定）：雪原打底（11-20 用户改方向）+ 风吹雪堆 / 露出的苔原 / 冰湖 / 碎岩作点缀；换层只走时间关键帧（环境光 amb、地面调色 grade、飘雪 snow），地砖 / 景物 / 碰撞全程不换。amb 是主题原值（×render/ambient_mult 1.9 = 实际亮度 0.80 → 0.70，不压回黑）；grade 只乘地图贴图（在引擎去饱和之后），从微冷灰蓝到冷灰蓝，亮度不变。zone_look = 风雪边界草案（docs/396 §6，正式规则归 T-C3）。地砖 / 地形块（雪堆、苔原）/ 族树 / 冰岩 / 枯树 / 冰晶花 / 石块 / 灌丛为用户 11-20 挑定的 pixgen 出图（tools/sami_map_pixgen.py，docs/396 §8）；其余由 tools/sami_map_art.py 生成。",
   "id": "sami",
   "name": "萨米",
   "title": "探索者的银凇止境",
   "tiles": {"tex": "sami_tiles", "size": 32, "variants": 4, "src_px": 16},
-  "patches": {"tex": "sami_patches", "size": 256, "src_px": 128, "kinds": 4, "cluster": 3, "skip_cluster_mod": 4, "density": 55},
+  "patches": {"tex": "sami_patches", "size": 256, "src_px": 128, "kinds": 3, "cluster": 3, "skip_cluster_mod": 4, "density": 55},
   "props": [
     {"tex": "sami_glint", "every": 89, "frames": 2, "fps": 1, "offset": [16, 18], "sort": false},
     {"tex": "sami_shrub", "every": 71, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
@@ -19,7 +19,7 @@
     "chance": 55,
     "clear_radius": 420,
     "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_wall", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
-    "base_rx": {"default": 0.3, "terrain": 0.36},
+    "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干"},
     "base_ry": 0.38
   },
   "ambient": [0.421, 0.421, 0.421],
