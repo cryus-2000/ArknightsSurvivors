@@ -69,9 +69,25 @@ def tiles():
     return strip
 
 
+def brighten_tundra(a, v_mul=1.45, s_mul=1.35):
+    """苔原提亮（11-20 用户：保留苔绿褐、不像污渍）：只动有色相的苔 / 土像素（饱和度 > 0.12），
+    提亮度 + 提饱和抵消引擎去饱和 0.55；雪边不动"""
+    rgb = a[..., :3].astype(float) / 255
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    m = (a[..., 3] > 0) & (sat > 0.12)
+    gray = rgb.mean(-1, keepdims=True)
+    out = gray + (rgb - gray) * s_mul
+    out = out * v_mul
+    out = np.clip(out, 0, 0.78)
+    a = a.copy()
+    a[m, :3] = (out[m] * 255).astype(np.uint8)
+    return a
+
+
 def patches():
     drift = np.array(Image.open(os.path.join(G, "sami_drift", "pix_2.png")).convert("RGBA"))
-    tundra = np.array(Image.open(os.path.join(G, "sami_tundra", "pix_3.png")).convert("RGBA"))
+    tundra = brighten_tundra(np.array(Image.open(os.path.join(G, "sami_tundra", "pix_3.png")).convert("RGBA")))
     ice = S.patch_ice(203)
     return np.concatenate([drift, tundra, ice], axis=1)
 
