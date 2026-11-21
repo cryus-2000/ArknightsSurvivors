@@ -221,10 +221,11 @@ const SAMPLE := {"texas": "pursue", "eyjafjalla": "lava", "gladiia": "gather", "
 	"lappland": "l_lappland", "specter_unchained": "l_specter", "irene": "l_irene", "mizuki": "l_mizuki", "skadi": "l_skadi", "siege": "l_siege",
 	"exusiai": "l_exusiai", "wisadel": "l_wisadel", "logos": "l_logos", "suzuran": "l_suzuran",
 	"angelina": "l_angelina",
-	"ulpianus": "l_ulpianus", "saria": "l_saria", "kaltsit": "l_kaltsit", "lumen": "l_lumen", "skalter": "l_skalter"}
+	"ulpianus": "l_ulpianus", "saria": "l_saria", "kaltsit": "l_kaltsit", "lumen": "l_lumen", "skalter": "l_skalter",
+	"typhon": "l_typhon"}   # 提丰（docs/402 §2.7、docs/404）
 ## 每人所属四类（文档 / 遥测用）
 const KIND4 := {"texas": "追击", "lappland": "追击", "skadi": "追击", "specter_unchained": "追击", "siege": "冲阵",
-	"exusiai": "附加", "eyjafjalla": "附加", "suzuran": "附加", "irene": "附加", "wisadel": "附加", "logos": "附加",
+	"exusiai": "附加", "typhon": "附加", "eyjafjalla": "附加", "suzuran": "附加", "irene": "附加", "wisadel": "附加", "logos": "附加",
 	"angelina": "聚拢", "gladiia": "聚拢", "ulpianus": "聚拢", "mizuki": "聚拢",
 	"saria": "掩护", "hoshiguma": "掩护", "kaltsit": "掩护", "lumen": "掩护", "skalter": "掩护"}
 const LAVA := Color(1.0, 0.42, 0.12)
@@ -562,7 +563,8 @@ const LINK_COL := {
 	"lappland": Color(0.78, 0.74, 0.95), "specter_unchained": Color(0.95, 0.3, 0.35), "irene": Color(1.0, 0.85, 0.45), "mizuki": Color(0.55, 0.5, 1.0),
 	"skadi": Color(0.95, 0.25, 0.3), "siege": Color(1.0, 0.72, 0.3), "exusiai": Color(1.0, 0.45, 0.35), "wisadel": Color(1.0, 0.35, 0.4),
 	"logos": Color(0.95, 0.8, 0.45), "suzuran": Color(1.0, 0.7, 0.35), "angelina": Color(0.75, 0.5, 1.0), "ulpianus": Color(0.3, 0.75, 0.8),
-	"saria": Color(1.0, 0.78, 0.35), "kaltsit": Color(0.45, 0.95, 0.6), "lumen": Color(0.6, 0.9, 1.0), "skalter": Color(0.95, 0.3, 0.4)}
+	"saria": Color(1.0, 0.78, 0.35), "kaltsit": Color(0.45, 0.95, 0.6), "lumen": Color(0.6, 0.9, 1.0), "skalter": Color(0.95, 0.3, 0.4),
+	"typhon": Color(0.7, 0.55, 0.95)}
 
 
 static func _lc(u, p) -> Color:
@@ -572,6 +574,16 @@ static func _lc(u, p) -> Color:
 static func _hit16(p, e, name: String, mult: float) -> void:
 	p.log_hit(_src(p, name), ["连携"])
 	p.deal_damage(e, _dmg(p, mult * Bal.v("ult/link16_mult", 1.0), e))
+
+
+static var _TYD = null
+
+
+## 提丰连携选目标用：enemies.json 的 heavy（同 seg_angelina._heavy，运行时取 data.gd）
+static func _ty_heavy(e: Dictionary) -> bool:
+	if _TYD == null:
+		_TYD = load("res://scripts/data.gd")
+	return bool(_TYD.ENEMIES.get(str(e.get("type", "")), {}).get("heavy", false))
 
 
 static func _cc(p, e, stun: float) -> void:
@@ -871,6 +883,32 @@ static func _step16(u, a: Dictionary) -> bool:
 			if t >= 0.1 and once.call("lt"):
 				u.light(p.pos, 120.0, cl, 0.3)
 			return t >= 0.7
+		"l_typhon":   # 狩猎灾异（docs/402 §2.7）：朝区域里最重的敌人补一支重箭（Boss → 精英 → 重型 → 生命最多），定身 1 秒（精英减半）；Boss 改为 3 秒内受到伤害 +15%
+			if once.call("go"):
+				p._set_face(1.0 if c.x >= p.pos.x else -1.0, true)
+				p.play_vis_anim("attack")
+				_beat(u)
+				var best = null
+				var bk: Array = []
+				for e in u.in_circle(c, float(a.get("r", 150.0)) + 40.0):
+					if e.dead:
+						continue
+					var key: Array = [0 if e.boss else (1 if e.elite else (2 if _ty_heavy(e) else 3)), -float(e.hp), int(e.id)]
+					if best == null or key < bk:
+						best = e
+						bk = key
+				if best != null:
+					var fp: Vector2 = p.pos + Vector2(0, -24)
+					_hit16(p, best, "狩猎灾异", Bal.v("ult/link_ty_mult", 2.0))
+					if best.boss:
+						best["frag_v"] = maxf(float(best.get("frag_v", 0.0)) if float(best.get("frag_t", 0.0)) > u.g.t else 0.0, Bal.v("ult/link_ty_vuln", 0.15))
+						best["frag_t"] = maxf(float(best.get("frag_t", 0.0)), u.g.t + 3.0)
+					else:
+						_cc(p, best, Bal.v("ult/link_ty_root", 1.0))
+					if _FXR.owns(p):
+						_FXR.ev(p, "ty_link", {"fp": fp, "tp": best.pos + Vector2(0, -10), "e": best})
+					_sfx_hit(u)
+			return t >= 0.6
 		"l_wisadel":   # 好礼（天赋）：这次技能 1 秒内在区域里打死的敌人原地留下暗红残影，0.35 秒后炸开（半径 60）；一个都没死就在主目标处补一发
 			if once.call("go"):
 				if _FXR.owns(p):

@@ -2144,7 +2144,7 @@ var _sf_wcache := {}
 ##   防疲劳：离上一次连携演出不到 link/calm（8）游戏秒，只打聚光，不压暗、不慢放、不出标识。
 ## 不加冲击帧、不白闪（用户 10-31「一直闪频不好」）。压暗 / 慢放都是画面与 time_dilation 的 fx 类：批跑不生效，同 seed TRACE 不变。
 const LINK_NAME := {"pursue": "追击", "lava": "熔岩", "gather": "钩索", "cover": "举盾", "boom_rain": "爆炸剑雨", "cross": "十字斩",
-	"l_lappland": "月牙剑气", "l_specter": "替身斩", "l_irene": "提灯一照", "l_mizuki": "小触手", "l_skadi": "拖刃冲锋", "l_siege": "冲阵",
+	"l_typhon": "狩猎灾异", "l_lappland": "月牙剑气", "l_specter": "替身斩", "l_irene": "提灯一照", "l_mizuki": "小触手", "l_skadi": "拖刃冲锋", "l_siege": "冲阵",
 	"l_exusiai": "穿透扫射", "l_wisadel": "好礼", "l_logos": "消弹", "l_suzuran": "狐火", "l_angelina": "引力环", "l_ulpianus": "掷锚",
 	"l_saria": "钙质护盾", "l_kaltsit": "Mon3tr 掩护", "l_lumen": "灯火", "l_skalter": "歌声"}
 ## 连携演出标识的名字：干员连携（l_<id>）读 data/ult_text.json 的定稿名（11-09 用户：改名后 HUD 还显示旧名「拖刃冲锋」），读不到再回退 LINK_NAME

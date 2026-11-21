@@ -309,7 +309,7 @@ static func ty_after_hit(o, e: Dictionary, bu: Dictionary, dealt: float) -> void
 		var rip := _ty_one(o, "verb.ty_ripple")
 		if not rip.is_empty():
 			_ty_splash(o, e.pos, float(rip.get("r", 60.0)), float(bu.dmg) * float(rip.get("mult", 0.35)), e, str(rip.get("src", "")))
-			ncue(o, {"p": e.pos, "shape": "ring", "r": float(rip.get("r", 60.0)), "c": TY_VIOLET, "life": 0.22})
+			_FXR.ev(o, "ty_ripple", {"at": e.pos, "r": float(rip.get("r", 60.0))})   # 转平面画断弧涟漪（docs/404）
 	var pin_b := _ty_one(o, "verb.ty_pin")
 	if not pin_b.is_empty():
 		if tyd.get("pin", false) and first and not e.dead:
