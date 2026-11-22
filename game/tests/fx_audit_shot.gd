@@ -126,7 +126,7 @@ func _probe() -> String:
 				lz["shd"] = int(lz.get("shd", 0)) + 1
 	if "squad" in g and g.squad != null:
 		for o2 in g.squad.ops:
-			lz["op_" + str(o2.id)] = 1
+			lz["op_" + str(o2.id) + "@" + str(o2.anim_state().get("kind", ""))] = 1   # 本体当前帧条（查技能期间换动作）
 			for f2 in o2.get("pfx") if o2.get("pfx") is Array else []:
 				if str(f2.get("kind", "")) == "line" and f2.get("laser", false):
 					lz["lzline_" + str(o2.id)] = int(lz.get("lzline_" + str(o2.id), 0)) + 1

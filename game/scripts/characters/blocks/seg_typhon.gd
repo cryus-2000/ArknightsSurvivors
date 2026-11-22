@@ -556,3 +556,37 @@ static func _ty_validate(b: Dictionary, p: String, ctx: Dictionary, tag: String)
 			_num(b, "hop_r", p, ctx, true, 10.0, 600.0)
 			_num(b, "spill", p, ctx, false, 0.0, 1.0)
 			_src(b, p, ctx, true)
+
+
+## 技能期间换原作动作（纯画面，data_operator.anim_state 转来；11-23 用户：二技能开了换动作、三技能有对应动作）：
+## S2「冰原秩序」生效 / 永久 → 待机 s2perm（原作 Skill_2_2_Idle 平端巨弓）、普攻 s2atk（Skill_2_2_Loop 放箭 → 举弓过顶换箭）；
+## S3「“永恒狩猎”」有弹药 → 待机 s3idle（Skill_3_Idle 半跪）、普攻 s3loop（Skill_3_Loop 斜上放箭）。帧数相同（8 帧、出手 f4），帧号照搬。
+static func ty_anim_state(o, st: Dictionary) -> Dictionary:
+	if st.is_empty() or not o.ext.has("ty"):
+		return st
+	var kind: String = str(st.get("kind", ""))
+	if kind != "idle" and kind != "attack":
+		return st
+	var swap := {}
+	var am = o.ext.get("ammo")
+	if am is Array and int(am[2]) > 0 and not (o.ext.ty.hunt as Dictionary).is_empty():
+		swap = {"idle": "s3idle", "attack": "s3loop"}
+	elif _ty_s2_on(o):
+		swap = {"idle": "s2perm", "attack": "s2atk"}
+	if swap.is_empty():
+		return st
+	var k2: String = swap[kind]
+	var tx: Texture2D = o.anim_tex(k2)
+	if tx == null:
+		return st
+	var n: int = o.anim_hframes(tx, k2)
+	var fr: int = int(st.get("frame", 0))
+	if kind == "idle":
+		fr = o.timed_frame(k2, range(n), o.anim_t, true)
+	var out := st.duplicate()
+	out["tex"] = tx
+	out["hf"] = n
+	out["frame"] = clampi(fr, 0, n - 1)
+	out["kind"] = k2
+	out["flip"] = (o.face < 0.0) != o.sprite_mirror(k2)
+	return out

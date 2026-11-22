@@ -320,9 +320,56 @@
    "s3": {
     "anim": "skill"
    }
+  },
+  "s2atk": {
+   "tex": "op_typhon_s2atk",
+   "frames": 8,
+   "fps": 8.8889,
+   "foot": [
+    48,
+    76
+   ],
+   "frame_durations": [
+    0.1,
+    0.08,
+    0.08,
+    0.09,
+    0.1,
+    0.15,
+    0.15,
+    0.15
+   ],
+   "fire": 4,
+   "fire_time": 0.35,
+   "_doc": "S2「冰原秩序」期间的普攻（原作 Skill_2_2_Loop：平端巨弓放箭 → 举弓过顶换箭）；出手帧与普攻条对齐（f4 / 0.35 秒）"
+  },
+  "s3idle": {
+   "tex": "op_typhon_s3idle",
+   "frames": 8,
+   "fps": 1.0,
+   "foot": [
+    48,
+    76
+   ],
+   "frame_durations": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "_doc": "S3 期间待机（原作 Skill_3_Idle 半跪）"
   }
  },
- "extra_sprites": [],
+ "extra_sprites": [
+  "s2perm",
+  "s2atk",
+  "s3idle",
+  "s3loop"
+ ],
  "attack": {
   "mode": "auto",
   "name": "猎矢",

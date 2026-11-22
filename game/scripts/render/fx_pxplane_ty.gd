@@ -90,6 +90,8 @@ func _s2_on(o) -> bool:
 # ================================================================ 事件
 
 func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
+	if _D() > 0 and _ev2(o, kind, d, t, R):
+		return
 	match kind:
 		"ty_fire":
 			var mz: Vector2 = d.get("mz", o.pos + Vector2(0, -24))
@@ -187,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.75, "shadow": 1.4}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -218,6 +220,8 @@ func draw_floor(o) -> void:
 				_fog(cv, it)
 			"crack":
 				_crack(cv, it)
+			"shadow":
+				_shadow(cv, it)
 	if not ty.is_empty():
 		for s in ty.get("stakes", []):
 			_stake_shadow(cv, s.p)
@@ -230,7 +234,10 @@ func draw_over(o) -> void:
 	var id: String = str(o.id)
 	var ty := _ty(o)
 	if o.pos != Vector2.INF and o.s_t[0] > 0.0:
-		_s1_shards(cv, o)
+		if _D() > 0:
+			_s1_aura(cv, o)
+		else:
+			_s1_shards(cv, o)
 	if not ty.is_empty() and ty.get("mark") != null and not (ty.get("hunt", {}) as Dictionary).is_empty():
 		var mk = ty.mark
 		if not mk.dead:
@@ -248,6 +255,8 @@ func draw_over(o) -> void:
 				_swoosh(cv, it)
 			"ushot":
 				_ushot(cv, it)
+			"ushot2":
+				_ushot2(cv, it)
 			"lshot":
 				_lshot(cv, it)
 			"upshot":
@@ -275,7 +284,7 @@ func sort_items(o, out: Array) -> void:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
 		match str(it.k):
-			"flash", "hit", "fall", "xspk", "upin":
+			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl":
 				out.append({"tyrt": str(it.k), "it": it, "o": o, "gy": float(it.get("gy", (it.p as Vector2).y + 1.0)) + (6.0 if str(it.k) == "hit" else 0.0)})
 
 
@@ -286,6 +295,9 @@ func draw_rt(ci, it: Dictionary) -> void:
 			var tyd: Dictionary = bu.get("ty", {})
 			var o = it.o
 			var t: int = r.tier(o)
+			if _D() > 0:
+				_arrow2(ci, bu.p, bu.v, o, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t})
+				return
 			_arrow(ci, bu.p, bu.v, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t})
 		"xarrow":
 			var xb: Dictionary = it.b
@@ -302,6 +314,13 @@ func draw_rt(ci, it: Dictionary) -> void:
 			_xspk(ci, it.it)
 		"upin":
 			_upin(ci, it.it)
+		"hit2":
+			_hit2(ci, it.it)
+		"rain2":
+			_rain2(ci, it.it)
+		"icecl":
+			var ic: Dictionary = it.it
+			_icecl(ci, Pxp._snap(ic.p), _fr(ic), int(ic.get("lvl", 2)), float(ic.sd) * 17.0)
 
 
 # ================================================================ 画法
@@ -781,3 +800,764 @@ func _upshot(ci, it: Dictionary) -> void:
 	for i in 8:
 		_P(ci, p + Vector2(i * 0.25 * px, y0 + float(i) * px), WH if i < 2 else (V4 if i < 5 else V3))
 	r._glow(p + Vector2(0, y0), V4)
+
+
+# ================================================================ 11-23 重做样张：三个方向（fx/ty_dir：1 = A 白羽紫晕 / 2 = B 黑矢影猎 / 3 = C 冰原寒星；0 = 被否的第一版）
+# 用户 11-23：各技能之间区别不大；二技能换动作（seg_typhon.ty_anim_state）；三技能射出一阵剑雨。docs/404 §8。
+# 每招主形不同：A 普攻白箭白拖尾 / S1 蓝紫火苗 + 冷蓝拖尾 / S2 锯齿头 + 两道白弓弧 / S3 一片白箭斜落、沿途甩黑箭头 / 终结技白色巨箭 + 纤维拖尾 + 黑箭头；
+#              B 普攻黑箭 + 紫色残影 / S1 黑羽上飘 + 残影加长 / S2 箭头两侧黑翼 / S3 黑箭垂直落下插成一片箭林 / 终结技黑色巨箭 + 地上长影 + 沿线箭林；
+#              C 普攻冰棱箭 + 下坠霜点 / S1 雪点上飘 + 霜尾加长 / S2 三叉冰棱、命中地面冒冰刺 / S3 天上先亮星、星化流矢坠落 + 冰刺 / 终结技冰白巨箭 + 沿线冰刺隆起。
+
+const BL0 := Color("#b9c4ff")
+const BL1 := Color("#7f86f5")
+const BL2 := Color("#4b3fc4")
+const BL3 := Color("#2a1f78")
+const IC0 := Color("#f4fbff")
+const IC1 := Color("#c4e6ff")
+const IC2 := Color("#86b8ee")
+const IC3 := Color("#4a74b8")
+const IC4 := Color("#22325e")
+const SHW := Color("#e4dfee")   # A 白箭杆（略灰，箭头纯白更亮）
+
+var _dfr := -1
+var _dv := 0
+var _R = null
+
+
+func _D() -> int:
+	var fr: int = Engine.get_process_frames()
+	if fr != _dfr:
+		_dfr = fr
+		_dv = int(Bal.v("fx/ty_dir", 0.0))
+	return _dv
+
+
+func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
+	_R = R
+	var D: int = _D()
+	match kind:
+		"ty_fire":
+			var mz: Vector2 = d.get("mz", o.pos + Vector2(0, -24))
+			_add(o, {"k": "flash", "p": mz, "big": d.get("heavy", false), "dir": d.get("d", Vector2.RIGHT)})
+			R._light(o, mz, 60.0, 0.25, 0.1, IC1 if D == 3 else V3)
+		"exu_hit":
+			if _beat_n(o, "hit") > HIT_CAP:
+				return true
+			var e = d.get("e")
+			var at: Vector2 = d.get("at", e.pos if e != null else o.pos)
+			var gy: float = (e.pos.y if e != null else at.y) + 2.0
+			var s: int = 2 if (_s2_on(o) and t >= 1) else (1 if o.s_t[0] > 0.0 else 0)
+			_add(o, {"k": "hit2", "p": at, "gy": gy, "s": s, "dark": _fang_full(o) and t >= 1, "life": 0.36})
+			if _beat_n(o, "tw") <= 1:
+				match D:
+					1: R._grains(o, at, gy, "twinkle", 2, {"c0": WH, "c1": BL0 if s == 1 else V4})
+					2: R._grains(o, at, gy, "tri", 1 + (1 if s == 2 else 0), {"c0": BK, "c1": V1, "grain_sz": [4, 4, 6]})
+					_: R._grains(o, at, gy, "shard", 2 + (1 if s == 2 else 0), {"c0": IC0, "c1": IC2})
+			if _beat_n(o, "hl") <= 1:
+				R._light(o, at, 45.0, 0.18, 0.08, IC1 if D == 3 else (BL1 if s == 1 and D == 1 else V3))
+		"ty_rain":
+			var pts: Array = d.get("pts", [])
+			if pts.is_empty():
+				return true
+			var cen := Vector2.ZERO
+			for q in pts:
+				cen += q
+			cen /= float(pts.size())
+			var pre: float = 0.24 if D == 3 else 0.0
+			var stay: float = [0.0, 0.5, 0.95, 0.5][D]
+			for i in mini(RAIN_CAP, pts.size()):
+				var q2: Vector2 = pts[i]
+				_add(o, {"k": "rain2", "p": q2, "real": true, "t0": g.t + 0.055 * i, "pre": pre, "life": pre + 0.16 + stay, "sd": _h(q2.x * 0.13 + q2.y * 0.07 + g.t)})
+			for j in 9:   # 剑雨：标记周围再落一片（纯画面，真伤害仍是上面 5 支）
+				var a: float = TAU * _h(g.t * 3.7 + float(j) * 1.9)
+				var rr: float = 26.0 + 92.0 * _h(g.t * 5.1 + float(j) * 2.3)
+				var q3: Vector2 = cen + Vector2(cos(a) * rr, sin(a) * rr * 0.55)
+				_add(o, {"k": "rain2", "p": q3, "real": false, "t0": g.t + 0.012 + 0.034 * j, "pre": pre, "life": pre + 0.16 + stay * 0.8, "sd": _h(q3.x * 0.17 + float(j))})
+			R._light(o, cen, 90.0, 0.25, 0.25, IC1 if D == 3 else V4)
+		"skill":
+			var i: int = int(d.get("i", 0))
+			var bow: Vector2 = o.pos + Vector2(14.0 * float(o.face), -26)
+			match i:
+				0:
+					match D:
+						1: R._grains(o, o.pos + Vector2(0, -14), float(o.pos.y) + 2.0, "rise", 10, {"c0": BL0, "c1": BL1})
+						2: R._grains(o, o.pos + Vector2(0, -14), float(o.pos.y) + 2.0, "rise", 8, {"c0": BK, "c1": V1, "grain_sz": [2, 4]})
+						_: R._grains(o, o.pos + Vector2(0, -14), float(o.pos.y) + 2.0, "rise", 12, {"c0": IC0, "c1": IC1})
+					R._light(o, o.pos + Vector2(0, -16), 70.0, 0.3, 0.3, IC1 if D == 3 else BLUE)
+					_add(o, {"k": "flash", "p": bow, "big": true, "dir": Vector2(o.face, 0)})
+				1:
+					_add(o, {"k": "flash", "p": bow, "big": true, "dir": Vector2(o.face, 0)})
+					match D:
+						1: _add(o, {"k": "swoosh", "p": bow, "d": Vector2(o.face, 0), "life": 0.4})
+						2: R._grains(o, bow, float(o.pos.y) + 2.0, "tri", 4, {"c0": BK, "c1": V1, "grain_sz": [4, 6]})
+						_: _add(o, {"k": "icecl", "p": o.pos + Vector2(10.0 * float(o.face), 2), "gy": o.pos.y + 2.0, "lvl": 2, "life": 0.45})
+					R._light(o, bow, 70.0, 0.3, 0.2, IC1 if D == 3 else V3)
+				2:
+					_add(o, {"k": "charge", "p": bow, "life": 0.5})
+					if D == 1:
+						_add(o, {"k": "fog", "p": o.pos, "R": 34.0, "life": 0.5})
+					_add(o, {"k": "upshot", "p": bow, "t0": g.t + 0.3})
+					R._light(o, bow, 70.0, 0.3, 0.3, IC1 if D == 3 else V3)
+		"ty_ult_draw":
+			var org: Vector2 = d.org
+			_add(o, {"k": "charge", "p": org + (d.d as Vector2) * 10.0, "life": 0.45, "big": true})
+			if D == 1:
+				_add(o, {"k": "fog", "p": o.pos, "R": 46.0, "life": 0.6})
+			_add(o, {"k": "swoosh", "p": org, "d": d.d, "life": 0.45})
+			R._light(o, org, 90.0, 0.35, 0.4, IC1 if D == 3 else V3)
+		"ty_ult_shot":
+			var a2: Vector2 = d.a
+			var b2: Vector2 = d.b
+			var dd: Vector2 = d.d
+			_add(o, {"k": "ushot2", "a": a2, "b": b2, "d": dd, "life": 0.75})
+			var L: float = a2.distance_to(b2)
+			match D:
+				2:
+					_add(o, {"k": "shadow", "a": a2 + Vector2(0, 24), "b": b2 + Vector2(0, 24), "life": 1.4})
+					var m: int = int(L / 64.0)
+					for k in m:
+						var q4: Vector2 = a2 + dd * (64.0 * float(k + 1) + 20.0 * (_h(float(k) * 2.7) - 0.5)) + Vector2(0, 22.0 + 10.0 * (_h(float(k) * 1.3) - 0.5))
+						_add(o, {"k": "upin", "p": q4, "life": 1.4, "sd": _h(float(k) * 0.71), "t0": g.t + 0.15 * float(k + 1) * 64.0 / L})
+					for e5 in d.get("es", []):
+						_add(o, {"k": "upin", "p": e5.pos, "life": 1.5, "sd": _h(float(e5.id) * 0.71)})
+				3:
+					var m2: int = int(L / 42.0)
+					for k in m2:
+						var q5: Vector2 = a2 + dd * (42.0 * float(k + 1)) + Vector2(0, 22.0 + 14.0 * (_h(float(k) * 1.7) - 0.5))
+						_add(o, {"k": "icecl", "p": q5, "gy": q5.y, "lvl": 2 + (1 if k % 3 == 1 else 0), "life": 0.6, "t0": g.t + 0.15 * float(k + 1) * 42.0 / L, "sd": _h(float(k) * 0.93)})
+			R._light(o, a2.lerp(b2, 0.3), 120.0, 0.4, 0.2, IC0 if D == 3 else V4)
+		"ty_ult_rip":
+			var c: Vector2 = d.c
+			_add(o, {"k": "hit2", "p": c + Vector2(0, -14), "gy": c.y, "s": 3, "life": 0.4, "sd": _h(c.x * 0.31 + float(d.get("i", 0)))})
+			match D:
+				1:
+					R._grains(o, c + Vector2(0, -12), c.y, "streak", 4, {"c0": BK, "c1": VD})
+					R._grains(o, c + Vector2(0, -12), c.y, "twinkle", 2, {"c0": V4, "c1": V3})
+				2: R._grains(o, c + Vector2(0, -10), c.y, "tri", 3, {"c0": BK, "c1": V1, "grain_sz": [4, 6]})
+				_: R._grains(o, c + Vector2(0, -10), c.y, "shard", 5, {"c0": IC0, "c1": IC2})
+			R._light(o, c, 80.0, 0.35, 0.1, IC1 if D == 3 else V4)
+		_:
+			return false
+	return true
+
+
+# ---------------------------------------------------------------- 箭
+
+func _arrow2(ci, pos: Vector2, vel: Vector2, o, st: Dictionary) -> void:
+	var ai: int = posmod(int(round(vel.angle() / TAU * 32.0)), 32)
+	var d: Vector2 = Vector2.from_angle(float(ai) * TAU / 32.0)
+	var n := Vector2(-d.y, d.x)
+	var head: Vector2 = Pxp._snap(pos)
+	var s1: bool = o != null and o.s_t[0] > 0.0
+	var sd: float = float(ai) * 0.37 + floor(g.t * 15.0) * 0.11
+	match _D():
+		1: _arrA(ci, head, d, n, s1, st, sd)
+		2: _arrB(ci, head, d, n, s1, st, sd)
+		_: _arrC(ci, head, d, n, s1, st, sd)
+
+
+## A：白色长箭（黑羽）+ 前半段一侧紫白光罩 + 白色拖尾带（S1 冷蓝）；S2 锯齿头 + 两道白色弓弧
+func _arrA(ci, head: Vector2, d: Vector2, n: Vector2, s1: bool, st: Dictionary, sd: float) -> void:
+	var px: float = g.PX
+	var s2: bool = st.get("s2", false)
+	var dark: bool = st.get("dark", false) or st.get("pin", false)
+	var L: int = 23 if st.get("heavy", false) else 20
+	_P(ci, head + d * px, WH)
+	for i in 6:
+		var q: Vector2 = head - d * float(i) * px
+		var hw: int = [0, 1, 1, 2, 2, 3][i]
+		for k in range(-hw, hw + 1):
+			var c: Color = WH if (absi(k) < hw or i < 2) else V4
+			if s2 and absi(k) == hw and i >= 2:
+				c = V3
+			_P(ci, q + n * float(k) * px, c)
+	if s2:
+		for zz in [7.0, 9.0]:
+			_P(ci, head - d * zz * px + n * 3.0 * px, V4)
+			_P(ci, head - d * zz * px - n * 3.0 * px, V4)
+	for i in range(6, L):
+		var q2: Vector2 = head - d * float(i) * px
+		var tail: bool = i >= L - 3
+		_P(ci, q2, (BK if not tail else V2) if dark else (SHW if not tail else BK))
+		if tail:
+			var tw: float = float(i - (L - 4))
+			_P(ci, q2 + n * tw * px, BK)
+			_P(ci, q2 - n * tw * px, BK)
+		elif dark:
+			_P(ci, q2 + n * px, V4 if i % 2 == 0 else V3)
+		else:
+			_P(ci, q2 + n * px, (BL1 if s1 else V3) if i < 12 else SHW.darkened(0.25))
+	r._glow(head, WH)
+	var T: int = 18 + (8 if s1 else 0) + (3 if s2 else 0)
+	var cols: Array = [BL0, BL1, BL2, BL3] if s1 else [WH, V4, V3, V2]
+	for j in T:
+		var u: float = float(j) / float(T)
+		if j > 3 and _h(sd + float(j)) < u * 0.7:
+			continue
+		var q3: Vector2 = head - d * float(L + j) * px
+		_P(ci, q3, cols[mini(3, int(u * 4.0))])
+		if u < 0.6:
+			_P(ci, q3 - n * px, cols[mini(3, int(u * 4.0) + 1)])
+		if u < 0.3:
+			_P(ci, q3 + n * px, cols[mini(3, int(u * 4.0) + 1)])
+	if s2:
+		for side in [-1.0, 1.0]:
+			for k in 15:
+				var v: float = float(k) / 14.0
+				var q4: Vector2 = head - d * (4.0 + v * 20.0) * px + n * side * (2.0 + sin(v * PI * 0.9) * 6.0) * px
+				_P(ci, Pxp._snap(q4), WH if v < 0.35 else (V4 if v < 0.7 else V3))
+
+
+## B：黑箭（白热箭尖、一侧紫边、两格宽）+ 身后几道错位的紫色残影（S1 更多）；S2 箭头两侧一对黑翼
+func _arrB(ci, head: Vector2, d: Vector2, n: Vector2, s1: bool, st: Dictionary, sd: float) -> void:
+	var px: float = g.PX
+	var s2: bool = st.get("s2", false)
+	var dark: bool = st.get("dark", false) or st.get("pin", false)
+	var L: int = 21 if st.get("heavy", false) else 18
+	_P(ci, head + d * px, WH)
+	_P(ci, head, WH)
+	_P(ci, head - d * px, WH)
+	_P(ci, head - d * 2.0 * px, V4)
+	for k in [-1.0, 1.0]:
+		_P(ci, head - d * px + n * k * px, BK)
+		_P(ci, head - d * 2.0 * px + n * k * px, BK)
+		_P(ci, head - d * 3.0 * px + n * k * px, BK)
+		_P(ci, head - d * 3.0 * px + n * k * 2.0 * px, BK)
+		_P(ci, head - d * 4.0 * px + n * k * 3.0 * px, V3 if k > 0.0 else BK)
+	for i in range(3, L):
+		var q: Vector2 = head - d * float(i) * px
+		if i >= L - 3:
+			_P(ci, q, V1)
+			var w: float = float(i - (L - 4))
+			_P(ci, q + n * w * px, V2)
+			_P(ci, q - n * w * px, V2)
+			continue
+		_P(ci, q, BK)
+		_P(ci, q + n * px, WH if (dark and i % 2 == 0) else V3)
+		_P(ci, q - n * px, BK)
+	r._glow(head, WH)
+	var na: int = 5 if s1 else 3
+	var ac: Array = [V3, V2, V1, VD, VD]
+	for k in range(1, na + 1):
+		var off: float = float(L + (k - 1) * 7)
+		for i in 10:
+			if k >= 2 and (i + k) % 2 == 1:
+				continue
+			_P(ci, head - d * (off + float(i)) * px + n * float(k % 2) * px, ac[k - 1])
+	if s2:
+		for side in [-1.0, 1.0]:
+			for k in 10:
+				var q2: Vector2 = Pxp._snap(head - d * float(4 + k) * px + n * side * (3.0 + float(k) * 0.9) * px)
+				_P(ci, q2, BK)
+				if k % 2 == 0:
+					_P(ci, q2 + n * side * px, V3)
+
+
+## C：冰棱箭（菱形白头、浅冰蓝杆、背光一侧深蓝）+ 下坠的霜点拖尾（S1 更长）；S2 两侧各一枚小冰棱并飞（三叉）
+func _arrC(ci, head: Vector2, d: Vector2, n: Vector2, s1: bool, st: Dictionary, sd: float) -> void:
+	var px: float = g.PX
+	var s2: bool = st.get("s2", false)
+	var dark: bool = st.get("dark", false) or st.get("pin", false)
+	var L: int = 21 if st.get("heavy", false) else 18
+	var hw: Array = [0, 1, 2, 2, 3, 2, 1]
+	for i in 7:
+		var q: Vector2 = head - d * float(i) * px
+		for k in range(-int(hw[i]), int(hw[i]) + 1):
+			var c: Color = IC0 if absi(k) == 0 else (IC1 if absi(k) == 1 else IC2)
+			if k < 0 and absi(k) == int(hw[i]) and i > 0:
+				c = IC3
+			_P(ci, q + n * float(k) * px, c)
+	for i in range(7, L):
+		var q2: Vector2 = head - d * float(i) * px
+		if i >= L - 2:
+			_P(ci, q2, IC2)
+			_P(ci, q2 + n * px, IC2)
+			_P(ci, q2 - n * px, IC3)
+			continue
+		_P(ci, q2, V3 if dark else IC1)
+		_P(ci, q2 - n * px, V2 if dark else IC3)
+		if i < 12:
+			_P(ci, q2 + n * px, IC0)
+	r._glow(head, IC0)
+	var T: int = 16 + (9 if s1 else 0)
+	for j in T:
+		var u: float = float(j) / float(T)
+		if _h(sd + float(j) * 1.3) < 0.15 + u * 0.4:
+			continue
+		var q3: Vector2 = head - d * (float(L) + float(j) * 1.6) * px + Vector2(0, float(j * j) * 0.05 * px)
+		_P(ci, q3, [IC0, IC1, IC2, IC3][mini(3, int(u * 4.0))])
+	if s2:
+		for side in [-1.0, 1.0]:
+			var p: Vector2 = Pxp._snap(head - d * 4.0 * px + n * side * 5.0 * px)
+			_P(ci, p, IC0)
+			_P(ci, p - d * px, IC1)
+			_P(ci, p - d * px + n * side * px, IC2)
+			_P(ci, p - d * 2.0 * px, IC2)
+			for j in 4:
+				if j % 2 == 0:
+					_P(ci, p - d * float(4 + j) * px, IC3)
+
+
+# ---------------------------------------------------------------- 命中
+
+func _hit2(ci, it: Dictionary) -> void:
+	var f: int = _fr(it)
+	var p: Vector2 = Pxp._snap(it.p)
+	var s: int = int(it.get("s", 0))
+	var sd: float = float(it.sd) * 31.0
+	match _D():
+		1: _hitA(ci, p, f, s, sd, it.get("dark", false))
+		2: _hitB(ci, p, f, s, sd)
+		_:
+			_hitC(ci, p, f, s, sd)
+			if s >= 2:
+				_icecl(ci, Vector2(p.x, float(it.get("gy", p.y + 10.0))), f, s, sd)
+
+
+## A：白色锐角爆星压在暗紫底刺上（亮的先没、暗的多留一拍）+ 原作 typhon_spike 白紫刺片往外飞；S2 叠一层小星，终结技 / 箭雨更大更多
+func _hitA(ci, p: Vector2, f: int, s: int, sd: float, dark: bool) -> void:
+	if f > 3:
+		return
+	var px: float = g.PX
+	var k0: float = 1.4 + 0.3 * float(mini(s, 3))
+	var nsp: int = 4 + mini(s, 2)
+	var tip: Color = BL0 if s == 1 else V4
+	for sp in nsp:
+		var ang: float = TAU * (float(sp) + 0.55 * _h(sd + float(sp))) / float(nsp)
+		var dv := Vector2(cos(ang), sin(ang) * 0.75)
+		var nv := Vector2(-dv.y, dv.x)
+		var ln: int = int((4.0 + 5.0 * _h(sd + 7.0 + float(sp))) * k0)
+		if f <= 2:
+			for k in range(2, ln + 3 - f):
+				_P(ci, p + dv * float(k) * px + nv * px, VD)
+		if f <= 1:
+			var lw: int = ln if f == 0 else maxi(2, ln * 2 / 3)
+			for k in range(1, lw + 1):
+				var c: Color = (BK if dark and k > 1 and k < lw - 1 else WH) if k < lw - 1 else tip
+				if f == 1:
+					c = tip if k < lw - 1 else V3
+				_P(ci, p + dv * float(k) * px, c)
+				if k <= lw / 2 and f == 0:
+					_P(ci, p + dv * float(k) * px + nv * px, WH if not dark else V4)
+		elif f == 2:
+			for k in range(1, maxi(2, ln / 3) + 1):
+				_P(ci, p + dv * float(k) * px, V3)
+	if f == 0:
+		for q in [Vector2.ZERO, Vector2(px, 0), Vector2(0, px), Vector2(px, px)]:
+			_P(ci, p + q, WH)
+		r._glow(p, WH)
+	elif f == 1:
+		_P(ci, p, V4)
+	var ns: int = 3 + (1 if s >= 2 else 0) + (3 if s >= 3 else 0)
+	for j in ns:
+		var a2: float = TAU * _h(sd + 40.0 + float(j) * 1.7)
+		var dv2 := Vector2(cos(a2), sin(a2) * 0.75)
+		var c0: Vector2 = p + dv2 * (4.0 + float(f) * 4.5) * k0 * px
+		_P(ci, c0, WH if f < 2 else V3)
+		_P(ci, c0 - dv2 * px, tip if f < 2 else V2)
+		if f < 2:
+			_P(ci, c0 - dv2 * 2.0 * px, V3)
+	if s >= 2 and f <= 1:
+		for q2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			for k in range(2, 4 + s):
+				_P(ci, p + q2 * float(k) * px * 0.75, V4 if f == 0 else V3)
+
+
+## B：墨刺爆裂——黑色尖刺（刺根两格宽、刺尖紫），第 0 拍白芯十字一闪；S2 / 箭雨 / 终结技刺更多更长
+func _hitB(ci, p: Vector2, f: int, s: int, sd: float) -> void:
+	if f > 3:
+		return
+	var px: float = g.PX
+	var k0: float = 1.4 + 0.3 * float(mini(s, 3))
+	var nsp: int = 5 + mini(s, 3)
+	for sp in nsp:
+		var ang: float = TAU * (float(sp) + 0.6 * _h(sd + float(sp))) / float(nsp)
+		var dv := Vector2(cos(ang), sin(ang) * 0.78)
+		var nv := Vector2(-dv.y, dv.x)
+		var ln: int = int((4.0 + 6.0 * _h(sd + 7.0 + float(sp))) * k0)
+		if f == 2:
+			ln = maxi(2, ln / 2)
+		elif f == 3:
+			ln = maxi(1, ln / 3)
+		for k in range(1, ln + 1):
+			var c: Color = BK if k < ln else (V4 if f == 0 else V3)
+			if f == 3:
+				c = VD
+			_P(ci, p + dv * float(k) * px, c)
+			if k <= ln / 2 and f < 2:
+				_P(ci, p + dv * float(k) * px + nv * px, BK)
+	if f == 0:
+		for q in [Vector2.ZERO, Vector2(px, 0), Vector2(0, px), Vector2(px, px), Vector2(-px, 0), Vector2(2.0 * px, 0), Vector2(0, -px), Vector2(px, 2.0 * px)]:
+			_P(ci, p + q, WH)
+		r._glow(p, WH)
+	elif f == 1:
+		_P(ci, p, V3)
+		_P(ci, p + Vector2(px, px), V3)
+	if s >= 2 and f >= 1 and f <= 2:
+		for sp2 in nsp:
+			var a2: float = TAU * (float(sp2) + 0.5 + 0.3 * _h(sd + 50.0 + float(sp2))) / float(nsp)
+			var dv2 := Vector2(cos(a2), sin(a2) * 0.78)
+			for k in range(2, 4 + s):
+				_P(ci, p + dv2 * float(k) * px, V1)
+
+
+## C：冰晶碎裂——白芯十字 + 几片菱形冰片往外飞，逐拍冷却（白 → 冰蓝 → 深蓝）
+func _hitC(ci, p: Vector2, f: int, s: int, sd: float) -> void:
+	if f > 4:
+		return
+	var px: float = g.PX
+	var nf: int = 4 + mini(s, 3)
+	var k0: float = 1.4 + 0.25 * float(mini(s, 3))
+	for j in nf:
+		var a: float = TAU * (float(j) + 0.6 * _h(sd + float(j))) / float(nf)
+		var dv := Vector2(cos(a), sin(a) * 0.75)
+		var nv := Vector2(-dv.y, dv.x)
+		var c: Vector2 = Pxp._snap(p + dv * (2.0 + float(f) * 3.0) * k0 * px + Vector2(0, float(f * f) * 0.5 * px))
+		var col: Color = [IC0, IC1, IC2, IC3, IC3][f]
+		_P(ci, c, col)
+		_P(ci, c - dv * px, IC2 if f < 3 else IC4)
+		if f <= 1:
+			_P(ci, c + dv * px, IC1)
+			_P(ci, c + nv * px, IC2)
+	if f == 0:
+		for q in [Vector2.ZERO, Vector2(px, 0), Vector2(-px, 0), Vector2(0, px), Vector2(0, -px), Vector2(2.0 * px, 0), Vector2(-2.0 * px, 0)]:
+			_P(ci, p + q, IC0)
+		r._glow(p, IC0)
+	elif f == 1:
+		_P(ci, p, IC1)
+
+
+## C 的地面冰刺簇：几根不规整的冰刺从地里顶出（第 0 拍长到 2/3），亮 → 冷却 → 缩短碎掉
+func _icecl(ci, base: Vector2, f: int, lvl: int, sd: float) -> void:
+	if f > 5:
+		return
+	var px: float = g.PX
+	var ns: int = 2 + lvl
+	for i in ns:
+		var x: float = (_h(sd + float(i) * 1.7) - 0.5) * (10.0 + 7.0 * float(lvl))
+		var hc: int = int((3.0 + 5.0 * _h(sd + float(i) * 2.9)) * (0.8 + 0.25 * float(lvl)))
+		if f == 0:
+			hc = maxi(2, hc * 2 / 3)
+		elif f >= 4:
+			hc = maxi(1, hc / 2)
+		var tilt: float = (_h(sd + float(i) * 4.1) - 0.5) * 0.6
+		for k in hc:
+			var u: float = float(k) / float(maxi(1, hc))
+			var q: Vector2 = Pxp._snap(base + Vector2(x + tilt * float(k) * px, -float(k) * px))
+			var c: Color
+			if f <= 1:
+				c = IC0 if u > 0.65 else IC1
+			elif f <= 3:
+				c = IC1 if u > 0.65 else IC2
+			else:
+				c = IC3
+			_P(ci, q, c)
+			if u < 0.45:
+				_P(ci, q + Vector2(px, 0), IC3 if f < 4 else IC4)
+		if f <= 1 and i == 0:
+			r._glow(base + Vector2(x, -float(hc) * px), IC0)
+
+
+# ---------------------------------------------------------------- S1 常驻
+
+func _s1_aura(cv, o) -> void:
+	var px: float = g.PX
+	var b: int = int(floor(g.t * 15.0))
+	match _D():
+		1:   # 蓝紫火苗（原作 skill_01_buff 的 fire_01 #3610ff）：身体两侧四簇，逐拍跳动
+			var xs: Array = [-12.0, -5.0, 6.0, 12.0]
+			var ys: Array = [-6.0, -30.0, -26.0, -8.0]
+			for k in 4:
+				var hh: int = 2 + int(_h(float(b) * 0.7 + float(k) * 3.1) * 4.0)
+				var p0: Vector2 = Pxp._snap(o.pos + Vector2(xs[k], ys[k]))
+				for i in hh:
+					var u: float = float(i) / float(hh)
+					var sw: float = round(sin(g.t * 9.0 + float(k) + float(i) * 0.8) * 0.6)
+					_P(cv, p0 + Vector2(sw * px, -float(i) * px), BL2 if u < 0.34 else (BL1 if u < 0.67 else BL0))
+					if i == 0:
+						_P(cv, p0 + Vector2(px, 0), BL3)
+				if hh >= 4:
+					_P(cv, p0 + Vector2(0, -float(hh) * px), WH)
+					r._glow(p0 + Vector2(0, -float(hh) * px), BL0)
+		2:   # 黑羽：身体两侧三片黑色羽毛错拍上飘、左右摆
+			for k in 3:
+				var ph: float = fmod(g.t * 0.6 + float(k) / 3.0, 1.0)
+				if ph > 0.88:
+					continue
+				var side: float = -1.0 if k != 1 else 1.0
+				if k == 2:
+					side = 1.0 if int(g.t * 0.6) % 2 == 0 else -1.0
+				var tl: float = sin(g.t * 3.0 + float(k) * 2.0) * 0.5
+				var v := Vector2(sin(tl), -cos(tl))
+				var pn := Vector2(-v.y, v.x)
+				var p: Vector2 = o.pos + Vector2(side * (20.0 + 5.0 * sin(float(k) + g.t)), -6.0 - ph * 46.0)
+				for i in 6:
+					var q: Vector2 = Pxp._snap(p + v * float(i) * px)
+					_P(cv, q, BK if i < 5 else V3)
+					if i >= 1 and i <= 4:
+						_P(cv, Pxp._snap(q + pn * px - v * px * 0.5), V3 if (i + k) % 2 == 0 else V1)
+						_P(cv, Pxp._snap(q - pn * px - v * px * 0.5), BK)
+		_:   # 雪点：身边一圈白色 / 冰蓝雪点慢慢上飘，偶尔闪一下
+			for k in 9:
+				var ph2: float = fmod(g.t * 0.55 + float(k) / 9.0, 1.0)
+				if ph2 > 0.9:
+					continue
+				var x: float = (_h(float(k) * 3.3) - 0.5) * 44.0 + sin(g.t * 2.0 + float(k)) * 3.0
+				var q2: Vector2 = Pxp._snap(o.pos + Vector2(x, -4.0 - ph2 * 58.0))
+				_P(cv, q2, IC0 if k % 3 == 0 else IC1)
+				if (b + k) % 6 == 0:
+					for dv in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+						_P(cv, q2 + dv * px, IC1)
+					r._glow(q2, IC0)
+
+
+# ---------------------------------------------------------------- S3 剑雨
+
+func _rain2(ci, it: Dictionary) -> void:
+	var D: int = _D()
+	var el: float = g.t - float(it.t0) - float(it.get("pre", 0.0))
+	var to: Vector2 = Pxp._snap(it.p)
+	var real: bool = it.get("real", false)
+	var px: float = g.PX
+	var sd: float = float(it.sd) * 29.0
+	var FT := 0.16
+	var from: Vector2 = to + ([Vector2.ZERO, Vector2(-70, -230), Vector2(0, -260), Vector2(-50, -230)][D] as Vector2)
+	if el < 0.0:   # C：天上先亮一颗星
+		var lit: bool = int(floor(g.t * 15.0 + sd)) % 3 != 0
+		_P(ci, from, IC0)
+		if lit:
+			for dv in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				_P(ci, from + dv * px, IC1)
+			r._glow(from, IC1)
+		return
+	var d: Vector2 = (to - from).normalized()
+	var n := Vector2(-d.y, d.x)
+	if el < FT:
+		var u: float = el / FT
+		var hp: Vector2 = Pxp._snap(from.lerp(to, u))
+		match D:
+			1:
+				for i in 18:
+					var q: Vector2 = hp - d * float(i) * px
+					_P(ci, q, WH if i < 15 else BK)
+					if i >= 1 and i <= 3:
+						_P(ci, q + n * px, WH)
+						_P(ci, q - n * px, V4)
+					elif i < 15 and i % 2 == 0:
+						_P(ci, q + n * px, V3)
+				for fb in [-1.0, 1.0, 2.0]:   # 白色纤维拖尾（原作 trail169 / 94）
+					var ln: int = 12 + int(8.0 * _h(sd + fb))
+					for j in ln:
+						if (j + int(fb)) % 2 == 1:
+							continue
+						var v: float = float(j) / float(ln)
+						_P(ci, hp - d * float(18 + j) * px + n * fb * px, V4 if v < 0.4 else (V3 if v < 0.75 else V2))
+				var trav: float = from.distance_to(hp)
+				var m: int = int(trav / 46.0)
+				for k in range(1, m + 1):   # 沿途甩出的黑色小箭头（原作 typhon_arrowup）
+					var c0: Vector2 = Pxp._snap(from + d * (46.0 * float(k)) + n * (_h(sd + float(k)) - 0.5) * 10.0)
+					_P(ci, c0, BK)
+					_P(ci, c0 - d * px + n * px, BK)
+					_P(ci, c0 - d * px - n * px, BK)
+					_P(ci, c0 + d * px, V2)
+				r._glow(hp, WH)
+			2:
+				for i in 16:
+					var q2: Vector2 = hp - d * float(i) * px
+					_P(ci, q2, WH if i < 2 else BK)
+					if i >= 2:
+						_P(ci, q2 + n * px, V3)
+						_P(ci, q2 - n * px, BK)
+				for j in 18:
+					if j % 2 == 1:
+						continue
+					_P(ci, hp - d * float(18 + j) * px, V2 if j < 8 else V1)
+				r._glow(hp, WH)
+			_:
+				for j in 20:
+					var v2: float = float(j) / 20.0
+					if j > 3 and _h(sd + float(j)) < v2 * 0.5:
+						continue
+					var q3: Vector2 = hp - d * float(j) * px
+					_P(ci, q3, [IC0, IC1, IC2, IC3][mini(3, int(v2 * 4.0))])
+					if v2 < 0.35:
+						_P(ci, q3 + n * px, IC1 if j > 0 else IC0)
+				_P(ci, hp + Vector2(px, 0), IC0)
+				_P(ci, hp + Vector2(0, px), IC0)
+				r._glow(hp, IC0)
+		return
+	var f: int = int((el - FT) * 15.0)
+	if not it.has("gr") and _R != null and real:
+		it["gr"] = 1
+		var o = _owner(it)
+		if o != null:
+			match D:
+				1:
+					_R._grains(o, to + Vector2(0, -6), to.y + 2.0, "streak", 2, {"c0": BK, "c1": VD})
+					_R._grains(o, to + Vector2(0, -6), to.y + 2.0, "twinkle", 1, {"c0": V4, "c1": V3})
+				2: _R._grains(o, to + Vector2(0, -6), to.y + 2.0, "tri", 1, {"c0": BK, "c1": V1, "grain_sz": [4, 6]})
+				_: _R._grains(o, to + Vector2(0, -6), to.y + 2.0, "shard", 2, {"c0": IC0, "c1": IC2})
+	match D:
+		1:
+			if f <= 6:
+				var col: Color = [WH, WH, V4, V4, V3, V3, V2][f]
+				for i in 13:
+					_P(ci, Pxp._snap(to - d * float(i) * px), col if i < 11 else BK)
+					if i < 4:
+						_P(ci, Pxp._snap(to - d * float(i) * px + n * px), col)
+			if real:
+				_hitA(ci, to + Vector2(0, -4), f, 2, sd, false)
+			elif f <= 1:
+				_hitA(ci, to + Vector2(0, -2), f + 1, 0, sd, false)
+		2:
+			var life: float = float(it.get("life", 1.0)) - float(it.get("pre", 0.0)) - FT
+			var left: float = life - (el - FT)
+			var drop: float = clampf(1.0 - left / 0.3, 0.0, 1.0)
+			var tl: float = (_h(sd + 3.0) - 0.5) * 0.3
+			var up := Vector2(sin(tl), -cos(tl))
+			for i in 14:
+				if drop > 0.0 and _h(sd + float(i) * 1.9) < drop:
+					continue
+				var q4: Vector2 = Pxp._snap(to + up * float(i) * px)
+				_P(ci, q4, (BK if i < 12 else V2) if drop < 0.5 else V2)
+				if i < 12 and drop < 0.5:
+					_P(ci, q4 + Vector2(px, 0), V3 if i % 3 != 2 else V1)
+			for k in range(-1, 2):
+				_P(ci, to + Vector2(float(k) * px, px), VD)
+			if real:
+				_hitB(ci, to + Vector2(0, -4), f, 2, sd)
+			elif f == 0:
+				_P(ci, to + Vector2(0, -2), WH)
+		_:
+			_icecl(ci, to, f, 2 if real else 1, sd)
+			if real:
+				_hitC(ci, to + Vector2(0, -6), f, 1, sd)
+
+
+func _owner(it: Dictionary):
+	if g.squad == null:
+		return null
+	for o in g.squad.ops:
+		if str(o.id) == str(it.oid):
+			return o
+	return null
+
+
+# ---------------------------------------------------------------- 终结技
+
+func _ushot2(ci, it: Dictionary) -> void:
+	var D: int = _D()
+	var el: float = g.t - float(it.t0)
+	var a: Vector2 = it.a
+	var b: Vector2 = it.b
+	var d: Vector2 = it.d
+	var n := Vector2(-d.y, d.x)
+	var L: float = a.distance_to(b)
+	var px: float = g.PX
+	var hu: float = clampf(el / 0.15, 0.0, 1.0)
+	var head: Vector2 = a.lerp(b, hu)
+	var fade: float = clampf((el - 0.15) / 0.45, 0.0, 1.0)
+	var steps: int = int(hu * L / px)
+	var sd: float = float(it.sd) * 13.0
+	var hot: bool = el < 0.12
+	match D:
+		1:
+			for s in steps:
+				if fade > 0.0 and _h(sd + float(s) * 0.37) < fade:
+					continue
+				var q: Vector2 = a + d * float(s) * px
+				var w: int = 2 if fade < 0.2 else (1 if fade < 0.5 else 0)
+				for k in range(-w, w + 1):
+					_P(ci, q + n * float(k) * px, (WH if (hot or k == 0) else V4) if fade < 0.3 else (V3 if k == 0 else V2))
+			if el < 0.5:   # 一束 4 条白色纤维拖尾（原作 S3 天降箭）
+				for fb in [-4.0, -2.0, 2.0, 4.0]:
+					var ln: float = L * hu * (0.25 + 0.25 * _h(sd + fb))
+					var m: int = int(ln / px)
+					for j in m:
+						if (j + int(fb)) % 2 == 0 or _h(sd + fb + float(j) * 0.1) < fade:
+							continue
+						var v: float = float(j) / float(maxi(1, m))
+						_P(ci, head - d * (12.0 * px + float(j) * px) + n * fb * px * (1.0 + v * 0.6), V4 if v < 0.35 else (V3 if v < 0.7 else V2))
+			var mm: int = int(L * hu / 34.0)
+			for k in range(1, mm + 1):   # 沿途甩出的黑色小箭头：留 0.6 秒、慢慢往后飘
+				var age: float = el - 0.15 * float(k) * 34.0 / L
+				if age < 0.0 or age > 0.6:
+					continue
+				var c0: Vector2 = Pxp._snap(a + d * (34.0 * float(k) - age * 40.0) + n * (_h(sd + float(k)) - 0.5) * 30.0)
+				_P(ci, c0, BK)
+				if age < 0.4:
+					_P(ci, c0 - d * px + n * px, BK)
+					_P(ci, c0 - d * px - n * px, BK)
+					_P(ci, c0 - d * 2.0 * px + n * 2.0 * px, BK)
+					_P(ci, c0 - d * 2.0 * px - n * 2.0 * px, BK)
+					_P(ci, c0 + d * px, V2)
+			if el < 0.35:
+				for i in 14:
+					var hw: int = maxi(0, 6 - i / 2)
+					var q2: Vector2 = head - d * float(i) * px
+					for k in range(-hw, hw + 1):
+						_P(ci, q2 + n * float(k) * px, WH if absi(k) < hw else V4)
+					if i % 3 == 2:
+						_P(ci, q2 + n * float(hw + 1) * px, V3)
+						_P(ci, q2 - n * float(hw + 1) * px, V3)
+				r._glow(head, WH)
+		2:
+			for s in steps:
+				if fade > 0.6 and s % 2 == 1:
+					continue
+				var q3: Vector2 = a + d * float(s) * px
+				var w2: int = 3 if fade < 0.35 else (1 if fade < 0.7 else 0)
+				for k in range(-w2, w2 + 1):
+					var c: Color = BK
+					if hot and absi(k) <= 1:
+						c = WH
+					elif fade >= 0.35:
+						c = V1
+					_P(ci, q3 + n * float(k) * px, c)
+				if fade < 0.5 and (s + int(sd)) % 3 != 0:
+					_P(ci, q3 + n * float(w2 + 1) * px, V3)
+					_P(ci, q3 - n * float(w2 + 1) * px, V2)
+			if el < 0.35:
+				for i in 16:
+					var hw2: int = maxi(0, 7 - i / 2)
+					var q4: Vector2 = head - d * float(i) * px
+					for k in range(-hw2, hw2 + 1):
+						_P(ci, q4 + n * float(k) * px, WH if i < 2 else (V4 if absi(k) == hw2 else BK))
+				r._glow(head, WH)
+		_:
+			for s in steps:
+				if fade > 0.0 and _h(sd + float(s) * 0.41) < fade * 0.8:
+					continue
+				var q5: Vector2 = a + d * float(s) * px
+				var w3: int = 1 if fade < 0.4 else 0
+				for k in range(-w3, w3 + 1):
+					_P(ci, q5 + n * float(k) * px, (IC0 if k == 0 else IC1) if fade < 0.3 else (IC2 if k == 0 else IC3))
+				if fade < 0.6 and s % 5 == 0:
+					_P(ci, q5 + Vector2(0, (2.0 + 6.0 * fade) * px), IC1)
+			if el < 0.35:
+				for i in 16:
+					var hw3: int = i if i < 5 else maxi(0, 9 - (i - 5) / 2)
+					var q6: Vector2 = head - d * float(i) * px
+					for k in range(-hw3, hw3 + 1):
+						_P(ci, q6 + n * float(k) * px, IC0 if absi(k) < hw3 - 1 else (IC1 if absi(k) < hw3 else IC2))
+				r._glow(head, IC0)
+
+
+## B：巨箭在地上留下的一道长影（按段淡掉，不铺实心带）
+func _shadow(cv, it: Dictionary) -> void:
+	var u: float = (g.t - float(it.t0)) / float(it.get("life", 1.4))
+	if u > 1.0:
+		return
+	var a: Vector2 = it.a
+	var b: Vector2 = it.b
+	var px: float = g.PX
+	var m: int = int(a.distance_to(b) / px)
+	var d: Vector2 = (b - a).normalized()
+	var sd: float = float(it.sd) * 7.0
+	for s in mini(m, int(m * minf(1.0, (g.t - float(it.t0)) / 0.15))):
+		if _h(sd + float(s) * 0.23) < u * 1.1:
+			continue
+		var q: Vector2 = a + d * float(s) * px
+		_P(cv, q, BK if u < 0.4 else VD)
+		if (s % 3) != 0 and u < 0.6:
+			_P(cv, q + Vector2(0, px), VD)

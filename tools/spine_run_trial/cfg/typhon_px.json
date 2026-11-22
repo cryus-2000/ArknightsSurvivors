@@ -143,6 +143,46 @@
     "end": 1.125
    },
    "note": "Start 全程"
+  },
+  "s2atk": {
+   "sample": {
+    "anim": "Skill_2_2_Loop",
+    "times": [
+     1.6,
+     1.9,
+     2.1,
+     2.3,
+     0.034,
+     0.5,
+     0.9,
+     1.2
+    ],
+    "end": 1.4
+   },
+   "fire": 4,
+   "note": "S2 期间普攻（原作 Skill_2_2_Loop：平端巨弓放箭 → 举弓过顶换箭 → 再端平；OnAttack 0.033）"
+  },
+  "s2begin": {
+   "sample": {
+    "anim": "Skill_2_2_Begin",
+    "range": [
+     0,
+     0.667,
+     4
+    ]
+   },
+   "note": "S2 开启：换成平端巨弓的架势"
+  },
+  "s3idle": {
+   "sample": {
+    "anim": "Skill_3_Idle",
+    "range": [
+     0,
+     8.0,
+     8
+    ]
+   },
+   "note": "S3 期间待机（半跪）"
   }
  }
 }
