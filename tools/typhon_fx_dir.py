@@ -20,6 +20,8 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(GR.common_root(), "build", "typhon_fx2")
+SHEET_NAME = ["dir_A"]
+ZOOM = [0.68]   # 图鉴演示镜头缩放（缺省 0.68 ≈ 实机的 0.57 倍）；full 用 1.2 ≈ 实机战斗尺寸
 NAMES = {1: "A 白羽紫晕", 2: "B 黑矢影猎", 3: "C 冰原寒星"}
 TAG = {1: "A", 2: "B", 3: "C"}
 # (模式, 精英阶段, 起录秒, 时长, 标签, 拼图取帧（段内秒）)
@@ -29,6 +31,16 @@ SEGS = [
     (1, 1, 1.6, 2.0, "S2「冰原秩序」（换原作动作）", [0.6, 1.0, 1.5]),
     (2, 2, 2.0, 2.6, "S3「“永恒狩猎”」剑雨", [0.8, 0.95, 1.1]),
     (4, 2, 3.3, 2.0, "终结技「冰原的影子」", [0.5, 0.7, 0.95]),
+]
+# 定 A 后的全招式演示（11-23）：普攻分精零 / 精一（满层黑箭）/ 精二（钉影），技能各录一段
+FULL = [
+    (3, 0, 1.0, 2.0, "普攻「猎矢」· 精零", []),
+    (3, 1, 6.5, 2.5, "普攻 · 精一「锐如兽牙」1–4 层紫倒刺、满层黑箭", []),
+    (3, 2, 2.0, 3.0, "普攻 · 精二「钉影」每第 3 箭插地黑箭", []),
+    (0, 0, 1.2, 2.6, "S1「迅捷打击·γ型」蓝紫火苗、冷蓝箭", []),
+    (1, 1, 1.4, 3.0, "S2「冰原秩序」换原作动作、双箭弓弧、白弓弧罩身", []),
+    (2, 2, 2.0, 3.6, "S3「“永恒狩猎”」斜上放箭 → 剑雨 + 范围圈", []),
+    (4, 2, 3.0, 2.6, "终结技「冰原的影子」", []),
 ]
 
 
@@ -58,7 +70,7 @@ def clip(mode, stage, start, secs, tag, dv):
     args = [GR.find_godot(), "--audio-driver", "Dummy", "--fixed-fps", "30", "--path", GAME, "res://tests/fx_audit_shot.tscn", "--",
             "--shot_op=typhon", "--shot_stage=%d" % stage, "--shot_mode=%d" % mode, "--shot_dir=" + fdir.replace("\\", "/"),
             "--shot_start=%g" % start, "--shot_every=1", "--shot_n=%d" % int(round(secs * 30)), "--shot_w=1280", "--shot_h=720",
-            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--seed=11"]
+            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--bal=gallery/demo_zoom=%g" % ZOOM[0], "--seed=11"]
     out, err, to = GR.run_godot(args, 1800)
     open(os.path.join(OUT, tag + ".log"), "w", encoding="utf-8").write((out or "") + "\n" + (err or ""))
     errs = GR.script_errors(out or "", err or "")
@@ -66,7 +78,7 @@ def clip(mode, stage, start, secs, tag, dv):
     return fdir, errs
 
 
-CROP = (430, 205, 830, 430)   # 干员 + 前方敌群（图鉴演示镜头固定），2 倍放大
+CROP = (430, 205, 830, 430) if False else (360, 250, 880, 500)   # 干员 + 前方敌群（图鉴演示镜头固定），2 倍放大
 
 
 def pick(fdir, n, secs):
@@ -105,7 +117,7 @@ def sheet(dv, fdirs):
         for c, fi in enumerate(pick(fdir, 3, seg[3])):
             im = Image.open(os.path.join(fdir, "raw_%04d.png" % fi)).convert("RGB")
             out.paste(im.crop(CROP).resize((cw * sc, ch * sc), Image.NEAREST), (c * cw * sc, y0 + 36))
-    pth = os.path.join(OUT, "dir_%s_sheet.png" % TAG[dv])
+    pth = os.path.join(OUT, "%s_sheet.png" % SHEET_NAME[0])
     out.save(pth)
     return pth
 
@@ -115,7 +127,11 @@ def enc(fdir, mp4):
                     "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", mp4], check=True)
 
 
-def run_dir(dv, jobs):
+def run_dir(dv, jobs, segs=None, name=None):
+    global SEGS
+    if segs is not None:
+        SEGS = segs
+    SHEET_NAME[0] = name or ("dir_%s" % TAG[dv])
     tags = ["d%s_%d" % (TAG[dv], i) for i in range(len(SEGS))]
     with ThreadPoolExecutor(jobs) as pool:
         res = list(pool.map(lambda i: clip(SEGS[i][0], SEGS[i][1], SEGS[i][2], SEGS[i][3], tags[i], dv), range(len(SEGS))))
@@ -134,7 +150,7 @@ def run_dir(dv, jobs):
     with open(lst, "w", encoding="utf-8") as f:
         for p in parts:
             f.write("file '%s'\n" % p.replace("\\", "/"))
-    mp4 = os.path.join(OUT, "dir_%s.mp4" % TAG[dv])
+    mp4 = os.path.join(OUT, "%s.mp4" % SHEET_NAME[0])
     subprocess.run([FF, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", mp4], check=True)
     os.remove(lst)
     for p in parts:
@@ -147,17 +163,22 @@ def run_dir(dv, jobs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["probe", "dir", "all"])
+    ap.add_argument("cmd", choices=["probe", "dir", "all", "full"])
     ap.add_argument("--d", type=int, default=1)
     ap.add_argument("--mode", type=int, default=3)
     ap.add_argument("--stage", type=int, default=2)
     ap.add_argument("--start", type=float, default=0.6)
     ap.add_argument("--secs", type=float, default=5.0)
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--zoom", type=float, default=1.2)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if a.cmd == "probe":
+        ZOOM[0] = a.zoom
         clip(a.mode, a.stage, a.start, a.secs, "probe_m%d_d%d" % (a.mode, a.d), a.d)
+    elif a.cmd == "full":
+        ZOOM[0] = a.zoom
+        run_dir(1, a.jobs, FULL, "typhon_A_full")
     elif a.cmd == "dir":
         run_dir(a.d, a.jobs)
     else:
