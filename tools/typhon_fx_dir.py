@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(GR.common_root(), "build", "typhon_fx2")
 SHEET_NAME = ["dir_A"]
+EXTRA = []   # 额外 --bal=…（对照用）
 ZOOM = [0.68]   # 图鉴演示镜头缩放（缺省 0.68 ≈ 实机的 0.57 倍）；full 用 1.2 ≈ 实机战斗尺寸
 NAMES = {1: "A 白羽紫晕", 2: "B 黑矢影猎", 3: "C 冰原寒星"}
 TAG = {1: "A", 2: "B", 3: "C"}
@@ -70,7 +71,7 @@ def clip(mode, stage, start, secs, tag, dv):
     args = [GR.find_godot(), "--audio-driver", "Dummy", "--fixed-fps", "30", "--path", GAME, "res://tests/fx_audit_shot.tscn", "--",
             "--shot_op=typhon", "--shot_stage=%d" % stage, "--shot_mode=%d" % mode, "--shot_dir=" + fdir.replace("\\", "/"),
             "--shot_start=%g" % start, "--shot_every=1", "--shot_n=%d" % int(round(secs * 30)), "--shot_w=1280", "--shot_h=720",
-            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--bal=gallery/demo_zoom=%g" % ZOOM[0], "--bal=fx/hit_flash_mul=0", "--seed=11"]
+            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--bal=gallery/demo_zoom=%g" % ZOOM[0], "--bal=fx/hit_flash_mul=0", "--seed=11"] + EXTRA
     out, err, to = GR.run_godot(args, 1800)
     open(os.path.join(OUT, tag + ".log"), "w", encoding="utf-8").write((out or "") + "\n" + (err or ""))
     errs = GR.script_errors(out or "", err or "")

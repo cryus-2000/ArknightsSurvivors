@@ -87,10 +87,74 @@ vec3 wave_fx(vec3 c, vec2 uv, vec2 px) {
 	return mix(c, clamp(vec3(1.0) - c, 0.0, 1.0), band * 0.85 * wave.w);
 }
 
+// 空间冲击波 + 沿裂纹错位（11-23 提丰终结技「冰原的影子」，fx_pxplane_ty._post_tick 写 g.post，optical.gd 每帧转进来；光学开着时 post 层的扭曲会被这一层盖掉，所以两层都要有；docs/404 §8.6）：
+// shock[i] xy 屏幕 uv 圆心、z 半径（屏高为单位）、w 推开量（屏高为单位）——一圈透明的波往外扩，经过的地方背景被往外推一下（折射），波峰略提亮；
+// slip[i] xy 屏幕 uv 上一点、z 裂纹方向（弧度）、w 错位像素——裂纹一侧 slip_band 宽内的画面顺着裂纹滑开（镜子碎了的错位）
+uniform vec4 shock[8];
+uniform int shock_n = 0;
+uniform vec4 slip[6];
+uniform int slip_n = 0;
+uniform float slip_band = 0.22;
+
+vec2 shock_uv(vec2 uv, vec2 px, out float crest) {
+	float asp = px.y / px.x;
+	vec2 o = vec2(0.0);
+	crest = 0.0;
+	for (int i = 0; i < 8; i++) {
+		if (i >= shock_n) {
+			break;
+		}
+		vec4 s = shock[i];
+		vec2 d = vec2((uv.x - s.x) * asp, uv.y - s.y);
+		float r = length(d);
+		float th = atan(d.y, d.x);
+		float fi = float(i);
+		float rz = s.z * (1.0 + 0.07 * sin(th * 3.0 + fi * 1.7) + 0.045 * sin(th * 7.0 - fi * 2.3));   // 半径随角度抖：不是一个正圆
+		float band = s.z * 0.22 + 0.012;
+		float x = (r - rz) / band;
+		if (abs(x) < 1.0 && r > 0.0001) {
+			float f = sin(x * 3.14159) * (1.0 - abs(x));
+			vec2 n = d / r;
+			o -= n * f * s.w;
+			float seg = step(0.5, fract(sin(floor(th * 2.6 + fi * 3.1) * 12.9898 + fi) * 43758.5453));   // 波峰提亮只留一半的角度段，断开
+			crest += max(0.0, 1.0 - abs(x + 0.25) * 2.5) * s.w * 7.0 * seg;
+		}
+	}
+	return uv + vec2(o.x / asp, o.y);
+}
+
+vec2 slip_uv(vec2 uv, vec2 px) {
+	float asp = px.y / px.x;
+	vec2 o = vec2(0.0);
+	for (int i = 0; i < 6; i++) {
+		if (i >= slip_n) {
+			break;
+		}
+		vec4 s = slip[i];
+		vec2 dir = vec2(cos(s.z), sin(s.z));
+		vec2 nrm = vec2(-dir.y, dir.x);
+		vec2 d = vec2((uv.x - s.x) * asp, uv.y - s.y);
+		float side = dot(d, nrm);
+		float along = dot(d, dir);
+		if (side > 0.0 && side < slip_band && abs(along) < 0.5) {
+			float k = (1.0 - side / slip_band) * (1.0 - smoothstep(0.3, 0.5, abs(along)));
+			o += vec2(dir.x / asp, dir.y) * s.w * px.y * step(0.15, k);
+		}
+	}
+	return uv + o;
+}
+
 void fragment() {
 	vec2 res = 1.0 / SCREEN_PIXEL_SIZE;
-	vec2 p = SCREEN_UV * res;
 	vec2 uv = SCREEN_UV;
+	float shock_crest = 0.0;
+	if (shock_n > 0) {
+		uv = shock_uv(uv, SCREEN_PIXEL_SIZE, shock_crest);
+	}
+	if (slip_n > 0) {
+		uv = slip_uv(uv, SCREEN_PIXEL_SIZE);
+	}
+	vec2 p = uv * res;
 	if (pixel_on > 0.5 && cell > 1.01) {
 		vec2 q = floor((p - grid_origin) / cell) * cell + grid_origin + cell * 0.5;
 		uv = clamp(q, vec2(0.5), res - 0.5) * SCREEN_PIXEL_SIZE;
@@ -191,6 +255,9 @@ void fragment() {
 	}
 	if (wave.z > 0.0) {
 		base = wave_fx(base, SCREEN_UV, SCREEN_PIXEL_SIZE);
+	}
+	if (shock_crest > 0.001) {
+		base += vec3(0.78, 0.7, 1.0) * min(shock_crest, 0.18);   // 冲击波波峰一线冷紫白
 	}
 	if (zone_amt > 0.001 && zone_r > 0.0001) {
 		float asp = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
