@@ -975,7 +975,7 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			_add(o, {"k": "charge", "p": org + (d.d as Vector2) * 10.0, "life": 0.45, "big": true})
 			if D == 1:
 				_add(o, {"k": "uwarp", "p": org + (d.d as Vector2) * 6.0, "life": 0.5})
-				_add(o, {"k": "ushade", "a": org + Vector2(0, 24), "d": d.d, "L": float(d.get("L", 900.0)), "life": 1.45})
+				_add(o, {"k": "ushade", "a": org + Vector2(0, 24), "d": d.d, "L": float(d.get("L", 900.0)), "life": 1.9})
 			_add(o, {"k": "swoosh", "p": org, "d": d.d, "life": 0.45})
 			R._light(o, org, 90.0, 0.35, 0.4, IC1 if D == 3 else V3)
 		"ty_ult_shot":
@@ -1021,8 +1021,14 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var cc: Vector2 = d.c + Vector2(0, -20)
 			var sdv: float = _h(cc.x * 0.07 + g.t)
 			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
-			_add(o, {"k": "gshard", "p": cc, "R": 320.0, "life": 3.0, "sd": sdv, "arm": true, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
 			_add(o, {"k": "pshock", "p": cc, "R": 820.0, "amp": 0.055, "life": 0.7, "arm": true, "t0": g.t + 99.0, "ct": g.t})
+		"ty_ult_crack":
+			if D != 1:
+				return true
+			var ccr: Vector2 = (d.c as Vector2) + Vector2(0, -20)
+			# 冲击点一片画面先裂（白缝、碎片不动），冲击帧第一拍才炸开（后期层 shard；_arm 起算）
+			_add(o, {"k": "gshard", "p": ccr, "R": 320.0, "life": 3.0, "sd": _h(ccr.x * 0.07 + g.t), "arm": true, "ct": g.t})
+			R._light(o, ccr, 120.0, 0.35, 0.25, V4)
 		"ty_ult_rip":
 			var c: Vector2 = d.c
 			if D == 1:
@@ -2390,7 +2396,7 @@ func _arm(id: String, wait: float) -> void:
 	for it in _fx:
 		if not it.get("arm", false) or str(it.oid) != id:
 			continue
-		if wait > 0.0 and g.t - float(it.get("ct", g.t)) < wait:
+		if wait > 0.0 and g.t - float(it.get("ct", g.t)) < wait + (0.3 if str(it.k) == "gshard" else 0.0):   # 碎片比炸开提前 0.22 秒就裂了，保底多等一点
 			continue
 		it["arm"] = false
 		if str(it.k) == "gshard":
