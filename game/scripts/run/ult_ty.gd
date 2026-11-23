@@ -37,7 +37,7 @@ static func start(u, o, _aim: Vector2, dir: Vector2) -> Dictionary:
 	o.play_vis_anim("skill")
 	Fxr.ev(o, "ty_ult_draw", {"org": org, "d": d, "L": L})
 	return {"id": "typhon", "k": "ty", "no_ring": true, "org": org, "d": d, "L": L, "w": Bal.v("ult/ty_w", 70.0), "n": n, "gap": gap,
-		"shot": false, "rip": 0, "seg": {}, "rseg": {}, "no_debris": Bal.v("fx/ty_dir", 0.0) > 0.0}   # 重做样张：不要共用灰褐碎石（11-22 嫌脏），炸点由转平面自己画
+		"shot": false, "rip": 0, "seg": {}, "rseg": {}, "no_debris": Bal.v("fx/ty_dir", 1.0) > 0.0}   # 重做样张：不要共用灰褐碎石（11-22 嫌脏），炸点由转平面自己画
 
 
 static func step(u, a: Dictionary, _dt: float) -> bool:

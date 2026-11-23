@@ -35,7 +35,7 @@
   "first_cd": 0.3,
   "idle_cd": 0.3,
   "range": 440,
-  "arrow_speed": 560,
+  "arrow_speed": 1500,
   "pierce": 4,
   "kb": 120,
   "guard_r": 200,
@@ -323,25 +323,16 @@
   },
   "s2atk": {
    "tex": "op_typhon_s2atk",
-   "frames": 8,
-   "fps": 8.8889,
+   "frames": 12,
+   "fps": 12.0,
    "foot": [
     48,
     76
    ],
-   "frame_durations": [
-    0.1,
-    0.08,
-    0.08,
-    0.09,
-    0.1,
-    0.15,
-    0.15,
-    0.15
-   ],
+   "frame_durations": [0.1, 0.08, 0.08, 0.09, 0.08, 0.08, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
    "fire": 4,
    "fire_time": 0.35,
-   "_doc": "S2「冰原秩序」期间的普攻（原作 Skill_2_2_Loop：平端巨弓放箭 → 举弓过顶换箭）；出手帧与普攻条对齐（f4 / 0.35 秒）"
+   "_doc": "S2「冰原秩序」期间的普攻（原作 Skill_2_2_Loop）：0–3 平端巨弓瞄准、4 放箭（与普攻条出手帧对齐）、5–11 收弓 → 巨弓甩过头顶换箭 → 再端平；放箭后按时间播完（seg_typhon.ty_anim_state），不被待机打断"
   },
   "s3idle": {
    "tex": "op_typhon_s3idle",

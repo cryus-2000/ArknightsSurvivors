@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -275,6 +275,10 @@ func draw_over(o) -> void:
 				_s1burst(cv, it)
 			"s2burst":
 				_s2burst(cv, it)
+			"mzs1":
+				_mzs1(cv, it)
+			"mzs2":
+				_mzs2(cv, it)
 			"lshot":
 				_lshot(cv, it)
 			"upshot":
@@ -302,7 +306,7 @@ func sort_items(o, out: Array) -> void:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
 		match str(it.k):
-			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl":
+			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl", "halo":
 				out.append({"tyrt": str(it.k), "it": it, "o": o, "gy": float(it.get("gy", (it.p as Vector2).y + 1.0)) + (6.0 if str(it.k) == "hit" else 0.0)})
 
 
@@ -314,7 +318,7 @@ func draw_rt(ci, it: Dictionary) -> void:
 			var o = it.o
 			var t: int = r.tier(o)
 			if _D() > 0:
-				_arrow2(ci, bu.p, bu.v, o, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t})
+				_arrow2(ci, bu.p, bu.v, o, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t, "p0": tyd.get("p0", bu.p)})
 				return
 			_arrow(ci, bu.p, bu.v, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t})
 		"xarrow":
@@ -334,6 +338,8 @@ func draw_rt(ci, it: Dictionary) -> void:
 			_upin(ci, it.it)
 		"hit2":
 			_hit2(ci, it.it)
+		"halo":
+			_halo(ci, it.it)
 		"rain2":
 			_rain2(ci, it.it)
 		"icecl":
@@ -859,8 +865,16 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 	match kind:
 		"ty_fire":
 			var mz: Vector2 = d.get("mz", o.pos + Vector2(0, -24))
-			_add(o, {"k": "flash", "p": mz, "big": d.get("heavy", false), "dir": d.get("d", Vector2.RIGHT)})
-			R._light(o, mz, 60.0, 0.25, 0.1, IC1 if D == 3 else V3)
+			var dv0: Vector2 = d.get("d", Vector2.RIGHT)
+			if D == 1 and _s2_on(o):   # S2：弓口白色大十字星 + 两缕白羽往后甩
+				_add(o, {"k": "mzs2", "p": mz, "d": dv0, "life": 0.24})
+				R._light(o, mz, 90.0, 0.35, 0.12, V4)
+			elif D == 1 and o.s_t[0] > 0.0:   # S1：弓口喷一团蓝紫火舌
+				_add(o, {"k": "mzs1", "p": mz, "d": dv0, "life": 0.26})
+				R._light(o, mz, 70.0, 0.3, 0.12, BLUE)
+			else:
+				_add(o, {"k": "flash", "p": mz, "big": d.get("heavy", false), "dir": dv0})
+				R._light(o, mz, 60.0, 0.25, 0.1, IC1 if D == 3 else V3)
 		"exu_hit":
 			if _beat_n(o, "hit") > HIT_CAP:
 				return true
@@ -869,6 +883,9 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var gy: float = (e.pos.y if e != null else at.y) + 2.0
 			var s: int = 2 if (_s2_on(o) and t >= 1) else (1 if o.s_t[0] > 0.0 else 0)
 			_add(o, {"k": "hit2", "p": at, "gy": gy, "s": s, "dark": _fang_full(o) and t >= 1, "life": 0.36})
+			if D == 1 and s == 2 and _beat_n(o, "halo") <= 2:
+				_add(o, {"k": "halo", "p": at, "gy": gy, "life": 0.42})
+				R._light(o, at, 75.0, 0.3, 0.3, V3)
 			if _beat_n(o, "tw") <= 1:
 				match D:
 					1: R._grains(o, at, gy, "twinkle", 2, {"c0": WH, "c1": BL0 if s == 1 else V4})
@@ -1052,13 +1069,31 @@ func _arrA(ci, head: Vector2, d: Vector2, n: Vector2, s1: bool, st: Dictionary, 
 		else:
 			_P(ci, q2 + n * px, (BL1 if s1 else V3) if i < 12 else SHW.darkened(0.25))
 	r._glow(head, WH)
-	var T: int = 18 + (8 if s1 else 0) + (3 if s2 else 0) + (8 if dark else 0)
+	if s1 and not s2:   # S1：箭头裹一团往后舔的蓝紫火舌（逐拍换形）
+		for k in 6:
+			var side: float = 1.0 if k % 2 == 0 else -1.0
+			var b0: float = 2.0 + float(k) * 1.6
+			var fl: int = 2 + int(_h(sd * 3.0 + float(k)) * 3.0)
+			for i in fl:
+				var w: float = side * (1.0 + float(i) * 0.6 + _h(sd + float(k * 7 + i)) * 1.2)
+				_P(ci, Pxp._snap(head - d * (b0 + float(i) * 1.3) * px + n * w * px), [WH, BL0, BL1, BL2, BL3][mini(4, i + int(k / 3))])
+		r._glow(head - d * 4.0 * px, BL0)
+	var room: int = int((head - (st.get("p0", head) as Vector2)).length() / px) - L   # 拖尾不越过弓口
+	var T: int = mini(maxi(0, room), 26 + (8 if s1 else 0) + (18 if s2 else 0) + (8 if dark else 0))
 	var cols: Array = [BL0, BL1, BL2, BL3] if s1 else ([V4, V3, V1, BK] if dark else [WH, V4, V3, V2])
+	if s2 and not dark:
+		cols = [WH, WH, V4, V3]
 	for j in T:
 		var u: float = float(j) / float(T)
 		if j > 3 and _h(sd + float(j)) < u * 0.7:
 			continue
 		var q3: Vector2 = head - d * float(L + j) * px
+		if s2 and u < 0.55:   # S2：更宽更亮的白羽拖尾（两侧各一格，尾段错落）
+			_P(ci, q3 + n * 2.0 * px, V4 if u < 0.3 else V3)
+			if j % 3 != 1:
+				_P(ci, q3 - n * 2.0 * px, V4 if u < 0.3 else V3)
+		if s1 and j % 3 == 0 and u > 0.15:   # S1：火星往上飘
+			_P(ci, Pxp._snap(q3 + Vector2(0, -float(j) * 0.22 * px) + n * (_h(sd + float(j) * 2.3) - 0.5) * 3.0 * px), BL1 if u < 0.5 else BL2)
 		_P(ci, q3, cols[mini(3, int(u * 4.0))])
 		if u < 0.6:
 			_P(ci, q3 - n * px, cols[mini(3, int(u * 4.0) + 1)])
@@ -1187,7 +1222,7 @@ func _hitA(ci, p: Vector2, f: int, s: int, sd: float, dark: bool) -> void:
 	if f > 3:
 		return
 	var px: float = g.PX
-	var k0: float = 1.4 + 0.3 * float(mini(s, 3)) + (0.8 if s >= 4 else 0.0)
+	var k0: float = 1.4 + 0.3 * float(mini(s, 3)) + (0.8 if s >= 4 else 0.0) + (0.5 if s == 2 else 0.0)
 	var nsp: int = 4 + mini(s, 2) + (1 if dark else 0) + (2 if s >= 4 else 0)
 	var tip: Color = BL0 if s == 1 else V4
 	for sp in nsp:
@@ -1865,3 +1900,88 @@ func _stakeA(ci, s: Dictionary) -> void:
 		_P(ci, base + Vector2(float(k) * px, px), V3 if lit else V2)
 	if lit:
 		r._glow(base, V4)
+
+
+## S1 每发普攻：弓口喷一团蓝紫火舌（顺着射向往前窜、两拍后收成几点火星）
+func _mzs1(cv, it: Dictionary) -> void:
+	var f: int = _fr(it)
+	if f > 3:
+		return
+	var px: float = g.PX
+	var d: Vector2 = (it.d as Vector2).normalized()
+	var n := Vector2(-d.y, d.x)
+	var p: Vector2 = it.p
+	var sd: float = float(it.sd) * 23.0
+	var sc: float = [1.0, 1.25, 0.8, 0.4][f]
+	for k in 7:
+		var a: float = (float(k) - 3.0) * 0.22 + (_h(sd + float(k)) - 0.5) * 0.2
+		var dv: Vector2 = d.rotated(a)
+		var ln: int = int((5.0 + 6.0 * _h(sd + 9.0 + float(k)) * (1.0 - absf(float(k) - 3.0) / 4.0)) * sc)
+		for i in ln:
+			var u: float = float(i) / float(maxi(1, ln))
+			var c: Color
+			if f == 0:
+				c = WH if u < 0.25 else (BL0 if u < 0.5 else (BL1 if u < 0.8 else BL2))
+			else:
+				c = BL0 if u < 0.3 else (BL1 if u < 0.6 else (BL2 if u < 0.85 else BL3))
+			var wob: float = round(sin(float(i) * 1.1 + sd + float(f) * 2.0) * 0.6)
+			_P(cv, Pxp._snap(p + dv * float(i + f) * px + n * wob * px), c)
+	if f <= 1:
+		r._glow(p + d * 4.0 * px, BL0)
+
+
+## S2 每发普攻：弓口白色大十字星（顺射向的一臂最长）+ 两缕白羽往后甩
+func _mzs2(cv, it: Dictionary) -> void:
+	var f: int = _fr(it)
+	if f > 3:
+		return
+	var px: float = g.PX
+	var d: Vector2 = (it.d as Vector2).normalized()
+	var n := Vector2(-d.y, d.x)
+	var p: Vector2 = Pxp._snap(it.p)
+	if f <= 1:
+		var arms: Array = [[d, 14], [-d, 6], [n, 7], [-n, 7]]
+		for am in arms:
+			var av: Vector2 = am[0]
+			var an := Vector2(-av.y, av.x)
+			var ln: int = int(am[1]) - f * int(int(am[1]) / 2)
+			for k in range(1, ln + 1):
+				var c: Color = WH if (k < ln - 2 and f == 0) else (V4 if f == 0 else V3)
+				_P(cv, p + av * float(k) * px, c)
+				if k < 3 and f == 0:
+					_P(cv, p + av * float(k) * px + an * px, WH)
+		for dg in [d + n, d - n]:
+			for k in range(1, 4 - f):
+				_P(cv, Pxp._snap(p + (dg as Vector2).normalized() * float(k) * 1.4 * px), V4)
+		_P(cv, p, WH)
+		r._glow(p, WH)
+		r._glow(p + d * 6.0 * px, V4)
+	for side in [-1.0, 1.0]:
+		for k in 9:
+			if f >= 2 and k % 2 == 0:
+				continue
+			var v: float = float(k) / 8.0
+			var q: Vector2 = p - d * (2.0 + v * 12.0 + float(f) * 2.0) * px + n * side * (2.0 + v * v * 7.0 + float(f)) * px
+			_P(cv, Pxp._snap(q), WH if v < 0.4 and f < 2 else (V4 if v < 0.75 else V3))
+
+
+## S2 命中紫晕余波：一圈断续、半径抖动的紫色碎点往外散（不画整圈；亮紫 → 暗紫）
+func _halo(ci, it: Dictionary) -> void:
+	var u: float = (g.t - float(it.t0)) / float(it.get("life", 0.42))
+	if u < 0.0 or u > 1.0:
+		return
+	var px: float = g.PX
+	var p: Vector2 = it.p
+	var sd: float = float(it.sd) * 41.0
+	var rr: float = 10.0 + 30.0 * sqrt(u)
+	var c: Color = V4 if u < 0.3 else (V3 if u < 0.65 else V2)
+	for k in 22:
+		if _h(sd + float(k) * 1.37) < 0.38 + u * 0.3:
+			continue
+		var a: float = TAU * (float(k) + 0.6 * _h(sd + 5.0 + float(k))) / 22.0
+		var r0: float = rr + (_h(sd + 11.0 + float(k)) - 0.5) * 7.0
+		var dv := Vector2(cos(a), sin(a) * 0.62)
+		var q: Vector2 = Pxp._snap(p + dv * r0)
+		_P(ci, q, c)
+		if u < 0.5:
+			_P(ci, Pxp._snap(q - dv * px * 1.2), V3 if u < 0.25 else V2)

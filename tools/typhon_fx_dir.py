@@ -70,7 +70,7 @@ def clip(mode, stage, start, secs, tag, dv):
     args = [GR.find_godot(), "--audio-driver", "Dummy", "--fixed-fps", "30", "--path", GAME, "res://tests/fx_audit_shot.tscn", "--",
             "--shot_op=typhon", "--shot_stage=%d" % stage, "--shot_mode=%d" % mode, "--shot_dir=" + fdir.replace("\\", "/"),
             "--shot_start=%g" % start, "--shot_every=1", "--shot_n=%d" % int(round(secs * 30)), "--shot_w=1280", "--shot_h=720",
-            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--bal=gallery/demo_zoom=%g" % ZOOM[0], "--seed=11"]
+            "--bal=fx/px_plane=1", "--bal=fx/ty_dir=%d" % dv, "--bal=gallery/demo_zoom=%g" % ZOOM[0], "--bal=fx/hit_flash_mul=0", "--seed=11"]
     out, err, to = GR.run_godot(args, 1800)
     open(os.path.join(OUT, tag + ".log"), "w", encoding="utf-8").write((out or "") + "\n" + (err or ""))
     errs = GR.script_errors(out or "", err or "")

@@ -138,7 +138,7 @@ static func ty_fire(o, p: Dictionary, main: bool) -> void:
 		if st.bul.size() >= EXU_BULLET_MAX:
 			break
 		var k: int = int(s[2])
-		var tyd: Dictionary = {"fang": stacks, "s2": not s2b.is_empty() and n == 2}
+		var tyd: Dictionary = {"fang": stacks, "s2": not s2b.is_empty() and n == 2, "p0": mz}   # p0 只给画面（拖尾不越过弓口）
 		var m: float = float(s[1])
 		var src: String = str(p.get("src", ""))
 		if k == 0 and pin_now:
@@ -157,6 +157,7 @@ static func ty_fire(o, p: Dictionary, main: bool) -> void:
 		ty.fang = 0
 	else:
 		_ty_fang_add(o, fang_b)
+	ty["fire_t"] = o.g.t   # 只给画面：S2 普攻动作放箭后按时间播完（ty_anim_state）
 	_FXR.ev(o, "ty_fire", {"mz": mz, "d": d0, "n": shots.size(), "fang": stacks, "heavy": heavy, "pin": pin_now})
 	o._sfx_op("atk", 1.5 if heavy else 0.0, 0.85 if heavy else 1.0)
 
@@ -560,7 +561,8 @@ static func _ty_validate(b: Dictionary, p: String, ctx: Dictionary, tag: String)
 
 ## 技能期间换原作动作（纯画面，data_operator.anim_state 转来；11-23 用户：二技能开了换动作、三技能有对应动作）：
 ## S2「冰原秩序」生效 / 永久 → 待机 s2perm（原作 Skill_2_2_Idle 平端巨弓）、普攻 s2atk（Skill_2_2_Loop 放箭 → 举弓过顶换箭）；
-## S3「“永恒狩猎”」有弹药 → 待机 s3idle（Skill_3_Idle 半跪）、普攻 s3loop（Skill_3_Loop 斜上放箭）。帧数相同（8 帧、出手 f4），帧号照搬。
+## S3「“永恒狩猎”」有弹药 → 待机 s3idle（Skill_3_Idle 半跪）、普攻 s3loop（Skill_3_Loop 斜上放箭）。帧数相同（8 帧、出手 f4），帧号照搬；
+## S2 的 s2atk 12 帧：放箭前照搬攻击帧号 0–3，放箭后按 fire_t 计时播 4–11（收弓 → 甩弓换箭 → 再端平），切回待机也不打断。
 static func ty_anim_state(o, st: Dictionary) -> Dictionary:
 	if st.is_empty() or not o.ext.has("ty"):
 		return st
@@ -576,12 +578,19 @@ static func ty_anim_state(o, st: Dictionary) -> Dictionary:
 	if swap.is_empty():
 		return st
 	var k2: String = swap[kind]
+	var fr: int = int(st.get("frame", 0))
+	var after := false   # S2 放箭后：收弓 → 巨弓甩过头顶换箭 → 再端平，按时间播完（攻击条播完切回待机也不打断）
+	if swap.attack == "s2atk":
+		var since: float = o.g.t - float((o.ext.ty as Dictionary).get("fire_t", -99.0))
+		if since >= 0.0 and since < 0.78 and (kind == "idle" or fr >= 4):
+			k2 = "s2atk"
+			fr = 4 + int(since / 0.09)
+			after = true
 	var tx: Texture2D = o.anim_tex(k2)
 	if tx == null:
 		return st
 	var n: int = o.anim_hframes(tx, k2)
-	var fr: int = int(st.get("frame", 0))
-	if kind == "idle":
+	if kind == "idle" and not after:
 		fr = o.timed_frame(k2, range(n), o.anim_t, true)
 	var out := st.duplicate()
 	out["tex"] = tx

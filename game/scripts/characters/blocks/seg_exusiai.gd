@@ -479,9 +479,14 @@ static func _exu_bullets(o, dt: float) -> void:
 			bu.life = 0.0
 			bu["_die"] = "rock"   # 消失原因（只给画面，render/bullet_fx.gd）
 			continue
-		for j in o.query_ids(q, 32.0):
+		var sw: float = (bu.v as Vector2).length() * dt if bu.has("ty") else 0.0   # 提丰快箭（1500）：按本帧扫过的线段判定，免得一步跨过判定点（能天使照旧点判定）
+		var q0: Vector2 = q - bu.v * dt
+		for j in o.query_ids(q if sw <= 0.0 else (q + q0) * 0.5, 32.0 + sw * 0.5):
 			var e: Dictionary = g.enemies[j]
-			if e.dead or bu.hit.has(e.id) or e.pos.distance_to(q) > float(e.r) + EXU_HIT_PAD:
+			if e.dead or bu.hit.has(e.id):
+				continue
+			var ep: Vector2 = e.pos
+			if (ep.distance_to(q) if sw <= 0.0 else ep.distance_to(Geometry2D.get_closest_point_to_segment(ep, q0, q))) > float(e.r) + EXU_HIT_PAD:
 				continue
 			var pm: float = o.atk_pierce_mult(bu.hit.size()) if bu.get("main", false) else 1.0   # 穿甲弹：每穿过一名 −15%（10-23）
 			bu.hit[e.id] = true
