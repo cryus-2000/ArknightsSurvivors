@@ -7,6 +7,9 @@
 ## 确定性：S2 眩晕概率、S3 箭雨落点取 g.rng_op（玩法随机，同能天使跳弹）；只在对应技能生效时才取，别的干员一个随机数都不多取。画面只发 _FXR.ev 事件 + 占位程序图形。
 extends "res://scripts/characters/blocks/seg_ling.gd"
 
+const TY_RAIN_PRE := 0.06    # 箭雨：弓口斜上放箭 → 天上落箭的间隔（秒）
+const TY_RAIN_FALL := 0.1    # 下落时长
+const TY_RAIN_GAP := 0.015   # 每支错开；出手到最后一支落地 = 0.06 + 0.1 + 0.015 × 4 = 0.22 秒（协调人 11-23：≤ 0.25）
 const TY_SUSTAIN := ["verb.ty_hunter", "verb.ty_fang", "verb.ty_mire", "verb.ty_pin", "verb.ty_ripple", "verb.ty_volley", "verb.ty_headhunt", "verb.ty_herd", "verb.ty_hh2", "verb.ty_trap"]
 const TY_INSTANT := ["verb.ty_s2", "verb.ty_hunt"]
 const TY_STAKE_MAX := 6      # 黑箭硬上限（积木 max 另限）
@@ -236,27 +239,49 @@ static func _ty_rain(o, rr: float) -> bool:
 	var ve: float = o.vs_elite()
 	var stacks: int = int(ty.fang)
 	var pts: Array = []
+	var es: Array = []
 	var spill: float = float(h.get("spill", 1.0))
+	if not ty.has("rain_q"):
+		ty["rain_q"] = []
 	for pi in picks.size():
 		var e: Dictionary = picks[pi]
 		if e.dead:
 			continue
 		var dm: float = dmg * (spill if pi >= n - spill_n else 1.0)   # 多出来落在标记身上的箭（敌人不够 n 名）
-		var bu := {"ty": {"fang": stacks, "rain": true}, "hit": {}, "dmg": dm, "v": Vector2(0, 1)}
+		# 11-23 协调人定：伤害改在箭落地那一刻结算（跳字、命中闪跟落地走）；画面同一套时刻（fx_pxplane_ty._rain2 读事件里的 land）
+		ty.rain_q.append({"t": g.t + TY_RAIN_PRE + TY_RAIN_FALL + TY_RAIN_GAP * float(pts.size()), "e": e, "dm": dm, "ve": ve, "fang": stacks,
+			"src": str(h.get("src", "")), "stun": float(h.get("stun", 0.4))})
+		pts.append(e.pos)
+		es.append(e)
+	_FXR.ev(o, "ty_rain", {"mark": mk.pos, "pts": pts, "es": es, "pre": TY_RAIN_PRE, "fall": TY_RAIN_FALL, "gap": TY_RAIN_GAP})
+	ty["rain_fx"] = {"t": g.t, "pts": pts, "mark": mk.pos}
+	o._sfx_op("hit")
+	return true
+
+
+## 箭雨落地结算（ty_tick 每帧调）：到时刻的箭打在它挑中的敌人身上；那名敌人已死 = 这支落空（原来同一帧结算也打不到死人）
+static func _ty_rain_land(o) -> void:
+	var g = o.g
+	var ty := ty_st(o)
+	var keep: Array = []
+	for q in ty.rain_q:
+		if g.t < float(q.t):
+			keep.append(q)
+			continue
+		var e: Dictionary = q.e
+		if e.dead:
+			continue
+		var bu := {"ty": {"fang": int(q.fang), "rain": true}, "hit": {}, "dmg": float(q.dm), "v": Vector2(0, 1)}
 		var m: float = ty_hit_mult(o, e, bu)
-		var dealt: float = dm * (ve if e.elite or e.boss else 1.0) * m
-		o.log_hit(str(h.get("src", "")), ["skill", "area"])
+		var dealt: float = float(q.dm) * (float(q.ve) if e.elite or e.boss else 1.0) * m
+		o.log_hit(str(q.src), ["skill", "area"])
 		o.deal_damage(e, dealt)
-		var stn: float = float(h.get("stun", 0.4))
+		var stn: float = float(q.stun)
 		if stn > 0.0 and not e.dead and not e.boss:
 			o.add_cc(e, stn * (0.5 if e.elite else 1.0))
 		bu.hit[e.id] = true
 		ty_after_hit(o, e, bu, dealt)
-		pts.append(e.pos)
-	_FXR.ev(o, "ty_rain", {"mark": mk.pos, "pts": pts})
-	ty["rain_fx"] = {"t": g.t, "pts": pts, "mark": mk.pos}
-	o._sfx_op("hit")
-	return true
+	ty.rain_q = keep
 
 
 # ---------------------------------------------------------------- 命中挂钩（_exu_bullets / _ty_rain 调）
@@ -393,6 +418,8 @@ static func _ty_stake_of(o, e: Dictionary):
 static func ty_tick(o, dt: float) -> void:
 	var g = o.g
 	var ty := ty_st(o)
+	if not (ty.get("rain_q", _EA) as Array).is_empty():
+		_ty_rain_land(o)
 	var fang_b := _ty_one(o, "verb.ty_fang")
 	if int(ty.fang) > 0 and (fang_b.is_empty() or g.t - float(ty.fang_t) > float(fang_b.get("keep", 4.0))):
 		ty.fang = 0

@@ -901,20 +901,23 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			for q in pts:
 				cen += q
 			cen /= float(pts.size())
-			var pre: float = (0.24 if D == 3 else 0.0) + 0.2
+			var pre: float = float(d.get("pre", 0.06))   # 与结算同一套时刻（seg_typhon TY_RAIN_*）：落地那一帧 = 伤害那一帧
+			var fall: float = float(d.get("fall", 0.1))
+			var gap: float = float(d.get("gap", 0.015))
+			var ees: Array = d.get("es", [])
 			var stay: float = [0.0, 0.5, 0.95, 0.5][D]
 			var bw: Vector2 = o.pos + Vector2(12.0 * float(o.face), -24)
-			_add(o, {"k": "upshot2", "p": bw, "f": float(o.face), "life": 0.24})
+			_add(o, {"k": "upshot2", "p": bw, "f": float(o.face), "life": 0.16})
 			_add(o, {"k": "flash", "p": bw, "big": true, "dir": Vector2(o.face, -1)})
-			_add(o, {"k": "rring", "life": 0.5, "t0": g.t + 0.2})
+			_add(o, {"k": "rring", "life": 0.5, "t0": g.t + pre + fall})
 			for i in mini(RAIN_CAP, pts.size()):
 				var q2: Vector2 = pts[i]
-				_add(o, {"k": "rain2", "p": q2, "real": true, "t0": g.t + 0.055 * i, "pre": pre, "life": pre + 0.16 + stay, "sd": _h(q2.x * 0.13 + q2.y * 0.07 + g.t)})
+				_add(o, {"k": "rain2", "p": q2, "e": ees[i] if i < ees.size() else null, "real": true, "t0": g.t + gap * i, "pre": pre, "ft": fall, "life": pre + fall + stay, "sd": _h(q2.x * 0.13 + q2.y * 0.07 + g.t)})
 			for j in 9:   # 剑雨：标记周围再落一片（纯画面，真伤害仍是上面 5 支）
 				var a: float = TAU * _h(g.t * 3.7 + float(j) * 1.9)
 				var rr: float = 26.0 + 92.0 * _h(g.t * 5.1 + float(j) * 2.3)
 				var q3: Vector2 = cen + Vector2(cos(a) * rr, sin(a) * rr * 0.55)
-				_add(o, {"k": "rain2", "p": q3, "real": false, "t0": g.t + 0.012 + 0.034 * j, "pre": pre, "life": pre + 0.16 + stay * 0.8, "sd": _h(q3.x * 0.17 + float(j))})
+				_add(o, {"k": "rain2", "p": q3, "real": false, "t0": g.t + 0.008 + 0.012 * j, "pre": pre, "ft": fall, "life": pre + fall + stay * 0.8, "sd": _h(q3.x * 0.17 + float(j))})
 			R._light(o, cen, 90.0, 0.25, 0.25, IC1 if D == 3 else V4)
 		"skill":
 			var i: int = int(d.get("i", 0))
@@ -1409,11 +1412,14 @@ func _s1_aura(cv, o) -> void:
 func _rain2(ci, it: Dictionary) -> void:
 	var D: int = _D()
 	var el: float = g.t - float(it.t0) - float(it.get("pre", 0.0))
+	var ee = it.get("e")
+	if ee != null and not ee.dead and el < float(it.get("ft", 0.16)):   # 真箭落向它挑中的敌人（落地前跟着走；落地后钉在原地）
+		it.p = ee.pos
 	var to: Vector2 = Pxp._snap(it.p)
 	var real: bool = it.get("real", false)
 	var px: float = g.PX
 	var sd: float = float(it.sd) * 29.0
-	var FT := 0.16
+	var FT: float = float(it.get("ft", 0.16))
 	var from: Vector2 = to + ([Vector2.ZERO, Vector2(-120, -200), Vector2(0, -260), Vector2(-50, -230)][D] as Vector2)
 	if el < 0.0:   # C：天上先亮一颗星
 		var lit: bool = int(floor(g.t * 15.0 + sd)) % 3 != 0
