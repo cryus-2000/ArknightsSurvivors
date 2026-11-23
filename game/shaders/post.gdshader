@@ -58,7 +58,7 @@ uniform vec4 shock[8];
 uniform int shock_n = 0;
 uniform vec4 slip[6];
 uniform int slip_n = 0;
-uniform float slip_band = 0.22;
+uniform float slip_band = 0.14;
 
 vec2 shock_uv(vec2 uv, vec2 px, out float crest) {
 	float asp = px.y / px.x;
@@ -81,7 +81,7 @@ vec2 shock_uv(vec2 uv, vec2 px, out float crest) {
 			vec2 n = d / r;
 			o -= n * f * s.w;
 			float seg = step(0.5, fract(sin(floor(th * 2.6 + fi * 3.1) * 12.9898 + fi) * 43758.5453));   // 波峰提亮只留一半的角度段，断开
-			crest += max(0.0, 1.0 - abs(x + 0.25) * 2.5) * s.w * 7.0 * seg;
+			crest += max(0.0, 1.0 - abs(x + 0.3) * 7.0) * min(s.w, 0.03) * 5.0 * seg;   // 只描一条细边
 		}
 	}
 	return uv + vec2(o.x / asp, o.y);
@@ -100,8 +100,8 @@ vec2 slip_uv(vec2 uv, vec2 px) {
 		vec2 d = vec2((uv.x - s.x) * asp, uv.y - s.y);
 		float side = dot(d, nrm);
 		float along = dot(d, dir);
-		if (side > 0.0 && side < slip_band && abs(along) < 0.5) {
-			float k = (1.0 - side / slip_band) * (1.0 - smoothstep(0.3, 0.5, abs(along)));
+		if (side > 0.0 && side < slip_band && abs(along) < 0.28) {
+			float k = (1.0 - side / slip_band) * (1.0 - smoothstep(0.16, 0.28, abs(along)));
 			o += vec2(dir.x / asp, dir.y) * s.w * px.y * step(0.15, k);
 		}
 	}
@@ -209,7 +209,7 @@ void fragment() {
 		col = mix(col, clamp(vec3(l) * 1.35 + vec3(0.06), 0.0, 1.0) * vec3(0.84, 0.93, 1.08), f * zone_amt);   // 冷银偏蓝（用户 10-25）：去色 + 提亮 + 冷调
 	}
 	if (shock_crest > 0.001) {
-		col += vec3(0.78, 0.7, 1.0) * min(shock_crest, 0.18);   // 波峰一线冷紫白（空间被推开的那条边）
+		col += vec3(0.78, 0.7, 1.0) * min(shock_crest, 0.12);   // 波峰一线冷紫白（空间被推开的那条边）
 	}
 	if (hurt > 0.001) {
 		float edge = smoothstep(0.12, 0.5, r2);

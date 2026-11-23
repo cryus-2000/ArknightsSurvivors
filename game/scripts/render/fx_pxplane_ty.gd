@@ -255,6 +255,7 @@ func draw_over(o) -> void:
 	if o.pos != Vector2.INF and _D() == 1 and _s2_on(o):
 		_s2_aura(cv, o)
 	if _D() == 1:
+		_arm(str(o.id), 0.35)
 		_post_tick(o)
 	if not ty.is_empty() and ty.get("mark") != null and not (ty.get("hunt", {}) as Dictionary).is_empty():
 		var mk = ty.mark
@@ -1015,17 +1016,23 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 				nst += 1
 				if nst <= 10:
 					_add(o, {"k": "hit2", "p": (st3.p as Vector2) + Vector2(0, -2), "gy": (st3.p as Vector2).y + 3.0, "s": 2, "dark": true, "life": 0.36})
-				if nst <= 6:   # 每支黑矢根往上裂开一小片空气
-					_add(o, {"k": "acrack", "p": (st3.p as Vector2) + Vector2(0, -4), "life": 0.6, "sd": _h(float(nst) * 3.7 + g.t)})
-			var cc: Vector2 = d.c
-			_add(o, {"k": "acrack", "p": cc + Vector2(0, -20), "big": true, "life": 0.8})   # 冲击点：空气像玻璃一样往四周裂开
-			_add(o, {"k": "pshock", "p": cc, "R": 620.0, "amp": 0.03, "life": 0.6})
-			var sd5: float = _h(cc.x * 0.07 + g.t)
-			_add(o, {"k": "slip", "life": 0.4, "lines": [[cc + Vector2(-30, -20), -1.05 + 0.3 * sd5], [cc + Vector2(40, -10), 0.35 - 0.4 * sd5], [cc + Vector2(-10, -40), 2.2 + 0.3 * sd5]]})
+				if nst <= 6:   # 每支黑矢根往上裂开一片空气
+					_add(o, {"k": "acrack", "p": (st3.p as Vector2) + Vector2(0, -4), "life": 0.85, "sd": _h(float(nst) * 3.7 + g.t), "arm": true, "t0": g.t + 99.0, "ct": g.t})
+			var cc: Vector2 = d.c + Vector2(0, -20)
+			var sdv: float = _h(cc.x * 0.07 + g.t)
+			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
+			_add(o, {"k": "acrack", "p": cc, "big": true, "life": 1.1, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})
+			_add(o, {"k": "pshock", "p": cc, "R": 820.0, "amp": 0.055, "life": 0.7, "arm": true, "t0": g.t + 99.0, "ct": g.t})
+			var lines: Array = []
+			for k5 in 6:   # 画面错位沿冲击点的主裂纹走（和 _acrack 同一套哈希定方向）
+				var ak: float = TAU * (float(k5) + 0.6 * _h(sdv * 61.0 + float(k5) * 1.3)) / 6.0
+				if k5 % 3 != 2:
+					lines.append([cc + Vector2(cos(ak), sin(ak) * 0.85) * 60.0, atan2(sin(ak) * 0.85, cos(ak))])
+			_add(o, {"k": "slip", "life": 0.5, "k2": 1.0, "lines": lines, "arm": true, "t0": g.t + 99.0, "ct": g.t})
 		"ty_ult_rip":
 			var c: Vector2 = d.c
 			if D == 1:
-				_add(o, {"k": "warc", "p": c, "R": float(d.get("r", 360.0)), "amp": 0.02, "life": 0.55, "sd": _h(c.x * 0.31 + float(d.get("i", 0)) * 1.7)})
+				_add(o, {"k": "warc", "p": c, "R": float(d.get("r", 360.0)), "amp": 0.034, "life": 0.6, "sd": _h(c.x * 0.31 + float(d.get("i", 0)) * 1.7)})
 				var oid: String = str(o.id)
 				for st2 in _fx:   # 涟漪滚到哪支黑矢，那支矢根就荡开一圈（只认这名干员的、还没荡过的）
 					if str(st2.k) != "ustake" or str(st2.oid) != oid or st2.get("rp", false) or g.t < float(st2.t0):
@@ -2241,6 +2248,7 @@ func draw_hf(uv, w, fg: Color) -> void:
 	if uv.caster == null:
 		return
 	var id: String = str(uv.caster.id)
+	_arm(id, 0.0)
 	_hfc = Color(fg, 1.0)
 	for it in _fx:
 		if str(it.oid) != id or g.t < float(it.t0):
@@ -2275,24 +2283,24 @@ func _acrack(cv, it: Dictionary) -> void:
 	var sd: float = float(it.sd) * 61.0
 	var grow: float = clampf(el / 0.08, 0.0, 1.0)
 	var u: float = el / life
-	var col: Color = WH if el < 0.07 else (V4 if el < 0.2 else (V3 if el < 0.42 else V2))
+	var col: Color = WH if el < 0.22 else (V4 if el < 0.4 else (V3 if el < 0.65 else V2))
 	var dis: float = clampf((u - 0.6) / 0.4, 0.0, 1.0)
-	var nb: int = 5 if big else 2
+	var nb: int = 6 if big else 2
 	for k in nb:
 		var a: float
 		if big:
 			a = TAU * (float(k) + 0.6 * _h(sd + float(k) * 1.3)) / float(nb)
 		else:
 			a = -PI * 0.5 + (_h(sd + float(k) * 2.1) - 0.5) * 1.9
-		var m: int = (7 if big else 5) + int(_h(sd + float(k) * 3.7) * 3.0)
+		var m: int = (10 if big else 5) + int(_h(sd + float(k) * 3.7) * 3.0)
 		var p: Vector2 = base
 		var shown: int = int(ceil(grow * float(m)))
 		for j in shown:
 			a += (_h(sd + float(k) * 7.0 + float(j) * 1.9) - 0.5) * 0.9
-			var ln: float = (10.0 + 9.0 * _h(sd + float(k) * 5.0 + float(j))) if big else (6.0 + 5.0 * _h(sd + float(k) * 5.0 + float(j)))
+			var ln: float = (18.0 + 14.0 * _h(sd + float(k) * 5.0 + float(j))) if big else (9.0 + 7.0 * _h(sd + float(k) * 5.0 + float(j)))
 			var q: Vector2 = p + Vector2(cos(a), sin(a) * 0.85) * ln
-			_cline(cv, p, q, col, 2 if (big and j < 3) else 1, dis, sd + float(k * 31 + j))
-			if j >= 1 and j <= 4 and _h(sd + float(k) * 11.0 + float(j) * 2.3) < 0.45:   # 分叉：从折点斜出去一两段
+			_cline(cv, p, q, col, (3 if j < 3 else (2 if j < 7 else 1)) if big else (2 if j < 2 else 1), dis, sd + float(k * 31 + j))
+			if j >= 1 and j <= 7 and _h(sd + float(k) * 11.0 + float(j) * 2.3) < 0.55:   # 分叉：从折点斜出去一两段
 				var b2: float = a + (0.7 + 0.5 * _h(sd + float(j))) * (1.0 if _h(sd + float(k + j) * 4.1) < 0.5 else -1.0)
 				var q2: Vector2 = p
 				for jj in 1 + int(_h(sd + float(j) * 6.7) * 2.0):
@@ -2318,6 +2326,8 @@ func _cline(cv, a: Vector2, b: Vector2, col: Color, thick: int, dis: float, sd: 
 		_P(cv, q, col)
 		if thick > 1:
 			_P(cv, q + nn * px, col if col != WH else V4)
+		if thick > 2:
+			_P(cv, q - nn * px, V3 if col == WH else col)
 
 
 ## 每帧把这名提丰的冲击波 / 错位写进后期层（g.post.shock / slip，post.gdshader）；减少动态效果开着不写
@@ -2351,7 +2361,7 @@ func _post_tick(o) -> void:
 				sh.append(Vector4(sp.x / maxf(1.0, vs.x), sp.y / maxf(1.0, vs.y), rr * sk, amp))
 			"slip":
 				var f: int = _fr(it)
-				var amt: float = [7.0, 7.0, 5.0, 4.0, 2.0, 1.0][mini(5, f)] * float(it.get("k", 1.0))
+				var amt: float = [14.0, 14.0, 11.0, 8.0, 5.0, 3.0, 1.0][mini(6, f)] * float(it.get("k2", 1.0))
 				for ln in it.lines:
 					if sl.size() >= 6:
 						break
@@ -2363,3 +2373,14 @@ func _post_tick(o) -> void:
 	g.post.shock = sh
 	g.post.slip = sl
 	g.post.shock_ttl = 0.12
+
+
+## 「上膛」的高潮件（空中裂纹 / 大冲击波 / 错位）起算：wait = 0 立刻（冲击帧第一拍，裂纹当拍就已长满），否则只放过创建后超过 wait 秒的（保底）
+func _arm(id: String, wait: float) -> void:
+	for it in _fx:
+		if not it.get("arm", false) or str(it.oid) != id:
+			continue
+		if wait > 0.0 and g.t - float(it.get("ct", g.t)) < wait:
+			continue
+		it["arm"] = false
+		it["t0"] = g.t - (0.09 if str(it.k) == "acrack" else 0.0)
