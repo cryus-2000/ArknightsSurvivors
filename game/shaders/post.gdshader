@@ -194,15 +194,19 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 		return uv;   // 炸开前：裂纹从中心往外长，长到哪裂到哪
 	}
 	float fx = clamp((t - 0.1) / 0.8, 0.0, 1.0);
-	float fly = 1.0 - pow(1.0 - fx, 2.2);   // 炸开：起步最快（冲击帧那一拍），越飞越慢
-	float back = smoothstep(0.6, 0.95, t);   // 末段淡回原画面（空间合上）
-	vec2 pc = sh_P(d, R);
+	float fly = 1.0 - pow(1.0 - fx, 2.2);
+	float burst = 1.0 - exp(-fx * 10.0);   // 冲击帧那一拍猛地崩开（前 10% 就到位）
+	vec2 G = vec2(0.0, 0.32 * fx * fx);    // 之后重力接管：越落越快（有分量，不飘）
+	float back = smoothstep(0.7, 1.0, t);   // 末段淡回原画面（空间合上）
+	vec2 dn = r > 0.00001 ? d / r : vec2(1.0, 0.0);
+	vec2 pc = sh_P(d - G - dn * 0.045 * burst * (1.2 - 0.5 * min(r / R, 1.0)), R);   // 按大致位移反查，碎片落远了也找得到
 	vec2 gc = floor(pc);
 	bool hit = false;
 	vec2 q = d;
 	vec2 hc = gc;
 	float hh = 0.0;
 	float hrot = 0.0;
+	float bev = 0.0;
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			if (hit) {
@@ -215,9 +219,9 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 			vec2 hv = vor_h(vcell + 37.0);
 			float rc = length(c) / R;
 			vec2 dir = length(c) > 0.00001 ? c / length(c) : vec2(1.0, 0.0);
-			vec2 T = (dir * fly * (0.02 + 0.06 * hv.x) * (1.2 - 0.5 * rc) + vec2(0.0, 0.05 * fly * fly) + dir * 0.004 * (1.0 - fly)) * live;
-			float rot = (hv.y - 0.5) * 2.4 * fly * live;
-			float sc = 1.0 - (0.12 + 0.28 * hv.x) * fly * live;
+			vec2 T = (dir * burst * (0.025 + 0.045 * hv.x) * (1.2 - 0.5 * rc) + G * (0.85 + 0.3 * hv.y) + dir * 0.004 * (1.0 - burst)) * live;
+			float rot = (hv.y - 0.5) * 3.0 * fx * live;   // 一直在翻
+			float sc = 1.0 - 0.1 * hv.x * fx * live;      // 几乎不缩：碎片是实的
 			vec2 v = (d - c - T) / max(sc, 0.05);
 			float cr = cos(-rot);
 			float sr = sin(-rot);
@@ -235,8 +239,12 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 				float k = 4.5 * 0.55 * pow(rq, -0.45) / R;
 				float epx = e0 / max(k, 0.0001) / px.y;
 				float crack = (1.0 - smoothstep(0.6, 1.6, epx)) * (1.0 - smoothstep(0.08, 0.25, t));   // 刚裂那几拍：每条缝都是白线
-				float glint = (1.0 - smoothstep(0.6, 2.2, epx)) * smoothstep(0.08, 0.2, t) * max(0.0, sin(rot * 2.0 + hv.y * 6.28)) * 0.8;   // 飞起来后：转到朝光那面的棱一闪
-				edge = max(crack, glint) * live;
+				float on = smoothstep(0.08, 0.14, t) * live;
+				float rim1 = 1.0 - smoothstep(0.8, 1.4, epx);                  // 厚度：外沿一格亮边
+				float rim2 = (1.0 - smoothstep(2.2, 3.2, epx)) * (1.0 - rim1);  // 往里一格暗边
+				float glint = max(0.0, sin(rot * 2.0 + hv.y * 6.28));          // 转到朝光那面更亮
+				edge = max(crack * live, rim1 * (0.45 + 0.45 * glint) * on);
+				bev = rim2 * 0.45 * on;
 			}
 		}
 	}
@@ -246,7 +254,7 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 		}
 		return uv;
 	}
-	tint = ((hh - 0.5) * 0.22 + 0.3 * sin(hrot * 1.7 + hh * 4.0) * fly) * (1.0 - back);
+	tint = ((hh - 0.5) * 0.22 + 0.3 * sin(hrot * 1.7 + hh * 4.0) * fly - bev) * (1.0 - back);
 	edge *= 1.0 - back;
 	vec2 res = mix(d, q, 1.0 - back);
 	return vec2(shard.x + res.x / asp, shard.y + res.y);

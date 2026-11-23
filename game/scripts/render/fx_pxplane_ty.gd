@@ -2379,7 +2379,7 @@ func _post_tick(o) -> void:
 			continue
 		var ug: float = 0.099 * clampf((g.t - float(it.get("ct", g.t))) / maxf(0.01, float(it.get("grow", 0.17))), 0.02, 1.0)   # 上膛期间：只裂、白缝从中心往外长，不动
 		if not it.get("arm", false):   # 冲击帧第一拍起：碎片炸开飞散，按真实时间走（顿帧 / 慢放期间也在飞）
-			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 0.9
+			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 1.1
 			if rp > 1.0:
 				continue
 			ug = 0.1 + 0.9 * rp
@@ -2405,6 +2405,12 @@ func _arm(id: String, wait: float) -> void:
 		it["arm"] = false
 		if str(it.k) == "gshard":
 			it["rt0"] = _rt()   # 碎片：冲击帧这一拍炸开（真实时间起算）
+			var ow = _owner(it)
+			if ow != null and _R != null:   # 崩开那一拍：一蓬玻璃碎粒带重力喷出去 + 黑紫碎屑
+				var gp: Vector2 = it.p
+				_R._grains(ow, gp, gp.y + 60.0, "shard", 18, {"c0": WH, "c1": V4})
+				_R._grains(ow, gp, gp.y + 60.0, "streak", 10, {"c0": BK, "c1": V2})
+				_R._light(ow, gp, 260.0, 0.6, 0.12, V4)
 			continue
 		it["t0"] = g.t - (0.09 if str(it.k) == "acrack" else 0.0)
 
