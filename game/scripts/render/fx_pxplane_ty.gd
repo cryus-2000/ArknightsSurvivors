@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.55, "acrack": 0.8, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.55, "acrack": 0.8, "gshard": 0.85, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -1021,14 +1021,8 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var cc: Vector2 = d.c + Vector2(0, -20)
 			var sdv: float = _h(cc.x * 0.07 + g.t)
 			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
-			_add(o, {"k": "acrack", "p": cc, "big": true, "life": 1.1, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})
+			_add(o, {"k": "gshard", "p": cc, "R": 330.0, "life": 0.7, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
 			_add(o, {"k": "pshock", "p": cc, "R": 820.0, "amp": 0.055, "life": 0.7, "arm": true, "t0": g.t + 99.0, "ct": g.t})
-			var lines: Array = []
-			for k5 in 6:   # 画面错位沿冲击点的主裂纹走（和 _acrack 同一套哈希定方向）
-				var ak: float = TAU * (float(k5) + 0.6 * _h(sdv * 61.0 + float(k5) * 1.3)) / 6.0
-				if k5 % 3 != 2:
-					lines.append([cc + Vector2(cos(ak), sin(ak) * 0.85) * 60.0, atan2(sin(ak) * 0.85, cos(ak))])
-			_add(o, {"k": "slip", "life": 0.5, "k2": 1.0, "lines": lines, "arm": true, "t0": g.t + 99.0, "ct": g.t})
 		"ty_ult_rip":
 			var c: Vector2 = d.c
 			if D == 1:
@@ -2368,10 +2362,23 @@ func _post_tick(o) -> void:
 					var sp2: Vector2 = ct * (ln[0] as Vector2)
 					var sg: float = 1.0 if (f % 2 == 0 or f > 2) else -0.6   # 头两拍来回抖一下再定住
 					sl.append(Vector4(sp2.x / maxf(1.0, vs.x), sp2.y / maxf(1.0, vs.y), float(ln[1]), amt * sg))
-	if sh.is_empty() and sl.is_empty():
+	var gsh := Vector4(0.5, 0.5, 0.0, -1.0)
+	var gseed := 0.0
+	for it in _fx:
+		if str(it.k) != "gshard" or str(it.oid) != id or g.t < float(it.t0):
+			continue
+		var ug: float = (g.t - float(it.t0)) / float(it.get("life", 0.85))
+		if ug < 0.0 or ug > 1.0:
+			continue
+		var sp3: Vector2 = ct * (it.p as Vector2)
+		gsh = Vector4(sp3.x / maxf(1.0, vs.x), sp3.y / maxf(1.0, vs.y), float(it.R) * sk, ug)
+		gseed = float(it.sd) * 9.7
+	if sh.is_empty() and sl.is_empty() and gsh.w < 0.0:
 		return
 	g.post.shock = sh
 	g.post.slip = sl
+	g.post.shard = gsh
+	g.post.shard_seed = gseed
 	g.post.shock_ttl = 0.12
 
 

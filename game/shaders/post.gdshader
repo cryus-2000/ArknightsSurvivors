@@ -108,6 +108,79 @@ vec2 slip_uv(vec2 uv, vec2 px) {
 	return uv + o;
 }
 
+// 玻璃碎片（11-23 提丰终结技「空间碎裂」第三版）：冲击点周围一片画面按角度切 7 刀、按距离切 3 圈（刀口角度 / 半径随机抖），
+// 每块碎片各自错开、亮度冷暖略不同，缝是白色细亮线（冷却转紫）；shard.xy 屏幕 uv 中心、z 半径（屏高）、w 进度 0..1（< 0 关）；shard_seed 每次不同
+uniform vec4 shard = vec4(0.5, 0.5, 0.0, -1.0);
+uniform float shard_seed = 0.0;
+
+float shard_h(float x) {
+	return fract(sin(x * 12.9898 + shard_seed * 78.233) * 43758.5453);
+}
+
+vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint) {
+	edge = 0.0;
+	tint = 0.0;
+	float asp = px.y / px.x;
+	vec2 d = vec2((uv.x - shard.x) * asp, uv.y - shard.y);
+	float r = length(d);
+	float R = shard.z;
+	float t = shard.w;
+	if (t < 0.0 || R <= 0.0 || r > R) {
+		return uv;
+	}
+	// 扇形刀口：7 条直线（过中心附近、间距不等），按角度落在第几刀之间
+	float th = atan(d.y, d.x) + 3.14159265;
+	float N = 7.0;
+	float sec = 0.0;
+	float lo = 0.0;
+	float hi = 6.2831853;
+	float b0 = (0.0 + 0.7 * (shard_h(0.5) - 0.5)) / N * 6.2831853;
+	for (int k = 0; k < 7; k++) {
+		float bk = (float(k) + 0.7 * (shard_h(float(k) + 0.5) - 0.5)) / N * 6.2831853;
+		float bn = (float(k + 1) + 0.7 * (shard_h(float(k + 1) + 0.5) - 0.5)) / N * 6.2831853;
+		if (k == 6) {
+			bn = b0 + 6.2831853;
+		}
+		float tt = th < b0 ? th + 6.2831853 : th;
+		if (tt >= bk && tt < bn) {
+			sec = float(k);
+			lo = bk;
+			hi = bn;
+		}
+	}
+	int klo = int(sec);
+	int khi = klo == 6 ? 0 : klo + 1;
+	float thx = th < b0 ? th + 6.2831853 : th;
+	// 每条刀口只裂到半径的 55–100%，到头就不再是缝（相邻两块在外圈连成一块）
+	float elo = r / R < 0.55 + 0.45 * shard_h(float(klo) + 90.0) ? (thx - lo) * r : 1.0;
+	float ehi = r / R < 0.55 + 0.45 * shard_h(float(khi) + 90.0) ? (hi - thx) * r : 1.0;
+	float e1 = min(elo, ehi);
+	// 圈界：沿这一扇的中线方向投影，切成直的弦（每扇高低不同）
+	float mid = (lo + hi) * 0.5 - 3.14159265 + (shard_h(sec + 60.0) - 0.5) * 1.1;   // 弦斜着切，不垂直于中线
+	float proj = dot(d, vec2(cos(mid), sin(mid))) / R;
+	float rf = proj * (1.6 + 1.8 * shard_h(sec + 70.0)) + 0.6 * (shard_h(sec + 40.0) - 0.5);   // 每扇 1–3 条弦
+	float ring = clamp(floor(rf), 0.0, 2.0);
+	float fr = fract(rf);
+	float e2 = (rf < 1.0 && rf > 0.0 && ring < 0.5) ? min(fr, 1.0 - fr) * R / 3.0 : min(fr, 1.0 - fr) * R / 3.0;
+	if (rf < 0.6) {
+		e2 = 1.0;   // 中心那块不切
+	}
+	float id = sec * 3.0 + ring + 1.0;
+	float a = shard_h(id) * 6.2831853;
+	float m = (0.008 + 0.024 * shard_h(id + 17.0)) * (1.3 - 0.3 * ring);
+	float fly = smoothstep(0.35, 1.0, t);
+	vec2 dir = r > 0.0001 ? d / r : vec2(1.0, 0.0);
+	vec2 off = vec2(cos(a), sin(a)) * m + (dir * 0.018 + vec2(0.0, 0.016)) * fly * (0.5 + shard_h(id + 3.0));
+	float fade = 1.0 - smoothstep(0.55, 1.0, t);
+	float rim = 1.0 - smoothstep(0.78, 1.0, r / R);   // 外缘慢慢收回原位，不在边上拖出亮斑
+	off *= fade * rim;
+	float ew = px.y * 1.5;
+	edge = (1.0 - smoothstep(ew * 0.5, ew, min(e1, e2))) * (1.0 - smoothstep(0.3, 0.65, t)) * rim * (0.45 + 0.55 * shard_h(id + 50.0));
+	tint = (shard_h(id + 31.0) - 0.5) * 0.34 * fade * rim;
+	return uv + vec2(off.x / asp, off.y);
+}
+
+
 vec3 sample_rgb(vec2 uv) {
 	return texture(screen_tex, uv).rgb;
 }
@@ -133,6 +206,11 @@ void fragment() {
 	}
 	if (slip_n > 0) {
 		uv = slip_uv(uv, SCREEN_PIXEL_SIZE);
+	}
+	float sh_e = 0.0;
+	float sh_t = 0.0;
+	if (shard.w >= 0.0) {
+		uv = shard_uv(uv, SCREEN_PIXEL_SIZE, sh_e, sh_t);
 	}
 	vec2 c = uv - 0.5;
 	float r2 = dot(c, c);
@@ -207,6 +285,11 @@ void fragment() {
 		}
 		float l = dot(col, vec3(0.299, 0.587, 0.114));
 		col = mix(col, clamp(vec3(l) * 1.35 + vec3(0.06), 0.0, 1.0) * vec3(0.84, 0.93, 1.08), f * zone_amt);   // 冷银偏蓝（用户 10-25）：去色 + 提亮 + 冷调
+	}
+	if (sh_e > 0.001 || abs(sh_t) > 0.001) {   // 玻璃碎片：每块明暗冷暖略不同，缝是白亮线（冷却转紫）
+		col *= 1.0 + sh_t;
+		col.b += sh_t * 0.25;
+		col = mix(col, mix(vec3(1.0, 0.97, 1.0), vec3(0.72, 0.58, 1.0), clamp(shard.w * 2.2, 0.0, 1.0)), sh_e);
 	}
 	if (shock_crest > 0.001) {
 		col += vec3(0.78, 0.7, 1.0) * min(shock_crest, 0.12);   // 波峰一线冷紫白（空间被推开的那条边）

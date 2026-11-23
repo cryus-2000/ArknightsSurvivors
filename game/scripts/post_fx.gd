@@ -23,6 +23,8 @@ var lens_ttl := 0.0    # 写入方每帧续 0.15 秒；没人续（招式中断 
 var shock := PackedVector4Array()   # 空间冲击波（提丰终结技，fx_pxplane_ty._post_tick 每帧整组写）：xy 屏幕 uv、z 半径（屏高）、w 推开量（屏高），至多 8 圈
 var slip := PackedVector4Array()    # 沿裂纹错位：xy 屏幕 uv、z 方向（弧度）、w 错位像素，至多 6 条
 var shock_ttl := 0.0   # 同 lens_ttl：没人续就清空
+var shard := Vector4(0.5, 0.5, 0.0, -1.0)   # 玻璃碎片（提丰终结技）：xy 屏幕 uv、z 半径（屏高）、w 进度 0..1（< 0 关）
+var shard_seed := 0.0
 var zone_mask: SubViewport
 var mask_canvas: Node2D
 var mask_game
@@ -170,6 +172,9 @@ func _process(delta: float) -> void:
 	if shock_ttl <= 0.0:
 		shock.clear()
 		slip.clear()
+		shard.w = -1.0
+	mat.set_shader_parameter("shard", shard)
+	mat.set_shader_parameter("shard_seed", shard_seed)
 	var sh := PackedVector4Array(shock)
 	sh.resize(8)
 	var sl := PackedVector4Array(slip)
@@ -180,7 +185,7 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("slip", sl)
 	apply_zone_guards(mat)
 	# 全关时整层隐藏，省一次全屏采样
-	rect.visible = ((Cfg.bloom or Cfg.water_filter) and not crisp) or absf(br - 1.0) > 0.01 or hurt > 0.001 or desat > 0.001 or wave.z > 0.0 or zone_amt > 0.001 or lens.w > 0.001 or not shock.is_empty() or not slip.is_empty() or _curve
+	rect.visible = ((Cfg.bloom or Cfg.water_filter) and not crisp) or absf(br - 1.0) > 0.01 or hurt > 0.001 or desat > 0.001 or wave.z > 0.0 or zone_amt > 0.001 or lens.w > 0.001 or not shock.is_empty() or not slip.is_empty() or shard.w >= 0.0 or _curve
 	# 图鉴开着时，手机网页 / 苹果 WebKit 不叠后期（不读屏，亮度不乘）：iOS 上这一层会把整屏盖成图鉴中途拷屏时的画面（Cfg.screen_copy_ok）
 	if crisp and not Cfg.screen_copy_ok():
 		rect.visible = false
