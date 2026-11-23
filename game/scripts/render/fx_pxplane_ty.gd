@@ -923,6 +923,21 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 					_: R._grains(o, at, gy, "shard", 2 + (1 if s == 2 else 0), {"c0": IC0, "c1": IC2})
 			if _beat_n(o, "hl") <= 1:
 				R._light(o, at, 45.0, 0.18, 0.08, IC1 if D == 3 else (BL1 if s == 1 and D == 1 else V3))
+		"ty_rain_hit":   # 箭雨每支落地（11-24 用户嫌三技能打击感弱）：地面碎裂 + 冰屑往上崩；每轮最后一支是收尾重箭（大白星 + 大裂 + 轻震）
+			if D != 1:
+				return false
+			var e8 = d.get("e")
+			var at8: Vector2 = e8.pos if e8 != null and not e8.dead else d.get("at", o.pos)
+			var big: bool = d.get("last", false)
+			_add(o, {"k": "crack", "p": at8, "R": 84.0 if big else 44.0, "sd": _h(at8.x * 0.29 + at8.y * 0.13 + g.t)})
+			R._grains(o, at8 + Vector2(0, -4), at8.y + 2.0, "shard", 9 if big else 3, {"c0": WH, "c1": V4, "grain_sz": [4, 6] if big else [2, 4]})
+			if big:
+				_add(o, {"k": "hit2", "p": at8 + Vector2(0, -8), "gy": at8.y + 2.0, "s": 2, "life": 0.36})
+				R._grains(o, at8 + Vector2(0, -4), at8.y + 2.0, "streak", 4, {"c0": BK, "c1": V3, "grain_sz": [4, 6]})
+				R._light(o, at8, 120.0, 0.4, 0.18, V4)
+				g.shake = maxf(g.shake, 3.0)   # 轻震（同星熊重斩量级，用户 10-31 同意）
+			else:
+				R._light(o, at8, 55.0, 0.25, 0.08, V4)
 		"ty_rain":
 			var pts: Array = d.get("pts", [])
 			if pts.is_empty():
@@ -1494,6 +1509,15 @@ func _rain2(ci, it: Dictionary) -> void:
 			for dv in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				_P(ci, from + dv * px, IC1)
 			r._glow(from, IC1)
+		return
+	if D == 1 and real and el < FT:   # 落点预兆：脚下一小撮白点，箭越近越亮越开（落下 → 砸中有个拍子）
+		var w0: int = 1 + int(maxf(0.0, el) / FT * 3.0)
+		var cg: Color = V3 if el < FT * 0.5 else WH
+		for k in range(-w0, w0 + 1):
+			if k != 0 and absi(k) % 2 == 0:
+				continue
+			_P(ci, to + Vector2(float(k) * px, 0.0), cg)
+	if el < 0.0:
 		return
 	var d: Vector2 = (to - from).normalized()
 	var n := Vector2(-d.y, d.x)

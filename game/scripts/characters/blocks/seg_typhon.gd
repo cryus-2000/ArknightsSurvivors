@@ -264,9 +264,11 @@ static func _ty_rain(o, rr: float) -> bool:
 			"src": str(h.get("src", "")), "stun": float(h.get("stun", 0.4))})
 		pts.append(e.pos)
 		es.append(e)
+	if not es.is_empty():
+		ty.rain_q[-1]["last"] = true   # 每轮最后一支 = 收尾重箭（只给画面 / 音效：大落地 + 轻震；11-24 用户嫌三技能打击感弱）
 	_FXR.ev(o, "ty_rain", {"mark": mk.pos, "pts": pts, "es": es, "pre": TY_RAIN_PRE, "fall": TY_RAIN_FALL, "gap": TY_RAIN_GAP})
 	ty["rain_fx"] = {"t": g.t, "pts": pts, "mark": mk.pos}
-	o._sfx_op("hit")
+	o._sfx_op("atk")   # 放箭声在出手；命中声挪到落地那一下（_ty_rain_land）
 	return true
 
 
@@ -292,6 +294,9 @@ static func _ty_rain_land(o) -> void:
 			o.add_cc(e, stn * (0.5 if e.elite else 1.0))
 		bu.hit[e.id] = true
 		ty_after_hit(o, e, bu, dealt)
+		var last: bool = q.get("last", false)
+		_FXR.ev(o, "ty_rain_hit", {"e": e, "at": e.pos, "last": last})   # 落地这一下的画面（跟着敌人当前位置）
+		o._sfx_op("hit", 2.0 if last else -2.0, 0.8 if last else 1.1)
 	ty.rain_q = keep
 
 
