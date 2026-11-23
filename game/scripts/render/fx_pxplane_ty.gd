@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.55, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -226,6 +226,8 @@ func draw_floor(o) -> void:
 				_lcrack(cv, it)
 			"ushade":
 				_ushade(cv, it)
+			"warc":
+				_warc(cv, it)
 			"ustake":
 				_stake_shadow(cv, it.p)
 			"rring":
@@ -357,7 +359,15 @@ func draw_rt(ci, it: Dictionary) -> void:
 
 # ================================================================ 画法
 
+var _hfc = null   # 冲击帧剪影色（draw_hf 期间所有像素画成这一色）
+
+
 func _P(ci, p: Vector2, c: Color) -> void:
+	if _hfc != null:   # 冲击帧：world 是 RefCounted，走它的批量四边形
+		var q: Vector2 = Pxp._snap(p)
+		var e: float = g.PX
+		ci.tb_quad(q, q + Vector2(e, 0), q + Vector2(e, e), q + Vector2(0, e), _hfc)
+		return
 	r._px(ci, p, c)
 
 
@@ -989,10 +999,22 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 						var q5: Vector2 = a2 + dd * (42.0 * float(k + 1)) + Vector2(0, 22.0 + 14.0 * (_h(float(k) * 1.7) - 0.5))
 						_add(o, {"k": "icecl", "p": q5, "gy": q5.y, "lvl": 2 + (1 if k % 3 == 1 else 0), "life": 0.6, "t0": g.t + 0.15 * float(k + 1) * 42.0 / L, "sd": _h(float(k) * 0.93)})
 			R._light(o, a2.lerp(b2, 0.3), 120.0, 0.4, 0.2, IC0 if D == 3 else V4)
+		"ty_ult_peak":
+			if D != 1:
+				return true
+			var oid2: String = str(o.id)
+			var nst := 0
+			for st3 in _fx:   # 冲击帧那一刻：每支黑矢矢根一起爆亮（白星 + 一盏小灯），之后冷却
+				if str(st3.k) != "ustake" or str(st3.oid) != oid2:
+					continue
+				st3["pulse"] = g.t
+				nst += 1
+				if nst <= 10:
+					_add(o, {"k": "hit2", "p": (st3.p as Vector2) + Vector2(0, -2), "gy": (st3.p as Vector2).y + 3.0, "s": 2, "dark": true, "life": 0.36})
 		"ty_ult_rip":
 			var c: Vector2 = d.c
 			if D == 1:
-				_add(o, {"k": "halo", "p": c + Vector2(0, -6), "gy": c.y, "R": float(d.get("r", 90.0)) * 0.8, "life": 0.5, "sd": _h(c.x * 0.31 + float(d.get("i", 0)))})
+				_add(o, {"k": "warc", "p": c, "R": float(d.get("r", 360.0)), "life": 0.55, "sd": _h(c.x * 0.31 + float(d.get("i", 0)) * 1.7)})
 				var oid: String = str(o.id)
 				for st2 in _fx:   # 涟漪滚到哪支黑矢，那支矢根就荡开一圈（只认这名干员的、还没荡过的）
 					if str(st2.k) != "ustake" or str(st2.oid) != oid or st2.get("rp", false) or g.t < float(st2.t0):
@@ -2171,3 +2193,54 @@ func _ustake(ci, it: Dictionary) -> void:
 			for k in range(1, 4):
 				_P(ci, bp + dv * float(k) * px, WH if k < 3 else V4)
 		r._glow(bp, WH)
+
+
+## 终结技空间涟漪（每处判定一处）：三段不规整的断弧从中心往外扩到判定半径附近（白尖 → 紫 → 暗紫），段长 / 角度 / 半径按哈希错开，
+## 两段之间留大缺口，七处叠起来是一片抖动的空间波纹，不是一串同心圈（用户否过规整同心圈）
+func _warc(cv, it: Dictionary) -> void:
+	var u: float = (g.t - float(it.t0)) / float(it.get("life", 0.55))
+	if u < 0.0 or u > 1.0:
+		return
+	var px: float = g.PX
+	var c: Vector2 = it.p
+	var R: float = float(it.get("R", 360.0))
+	var sd: float = float(it.sd) * 53.0
+	for k in 3:
+		var a0: float = TAU * _h(sd + float(k) * 2.9)
+		var span: float = 0.5 + 0.7 * _h(sd + float(k) * 4.3)
+		var rk: float = R * (0.35 + 0.55 * _h(sd + float(k) * 6.1)) * (0.45 + 0.55 * sqrt(u))
+		var n: int = int(span * rk / (px * 1.2))
+		for j in n:
+			if _h(sd + float(k) * 9.0 + float(j) * 0.71) < 0.15 + u * 0.45:
+				continue
+			var v: float = float(j) / float(maxi(1, n - 1))
+			var a: float = a0 + span * v
+			var wob: float = (_h(sd + float(j) * 0.37 + floor(g.t * 15.0)) - 0.5) * 3.0
+			var dv := Vector2(cos(a), sin(a))
+			var q: Vector2 = Pxp._snap(c + dv * (rk + wob))
+			var edge: bool = v < 0.12 or v > 0.88
+			var col: Color = (WH if u < 0.2 and not edge else V4) if u < 0.35 else (V3 if u < 0.7 else V2)
+			_P(cv, q, col)
+			if u < 0.6 and not edge:
+				_P(cv, Pxp._snap(q - dv * px), V2 if u < 0.3 else V1)
+
+
+## 冲击帧剪影（ult_draw._draw_hit_frame 调）：巨箭 + 地上的影子 + 沿线黑矢，全部画成剪影色
+func draw_hf(uv, w, fg: Color) -> void:
+	if uv.caster == null:
+		return
+	var id: String = str(uv.caster.id)
+	_hfc = Color(fg, 1.0)
+	for it in _fx:
+		if str(it.oid) != id or g.t < float(it.t0):
+			continue
+		match str(it.k):
+			"ushade":
+				_ushade(w, it)
+			"ushot2":   # 巨箭这时已飞出屏外：剪影里把它钉在箭道看得见的那一段（离出手点 ≤ 560）
+				var dd: Vector2 = it.d
+				var L2: float = (it.a as Vector2).distance_to(it.b)
+				_bigarrow(w, Pxp._snap((it.a as Vector2) + dd * minf(L2, 560.0)), dd, Vector2(-dd.y, dd.x), 999, 0.0, float(it.sd) * 13.0)
+			"ustake":
+				_ustake(w, it)
+	_hfc = null

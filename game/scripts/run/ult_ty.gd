@@ -22,7 +22,7 @@ static func aim_kind(_id: String) -> String:
 
 
 static func aim_r(_id: String) -> float:
-	return Bal.v("ult/ty_len", 900.0)
+	return Bal.v("ult/ty_len", 1100.0)
 
 
 static func start(u, o, _aim: Vector2, dir: Vector2) -> Dictionary:
@@ -30,14 +30,15 @@ static func start(u, o, _aim: Vector2, dir: Vector2) -> Dictionary:
 		return {}
 	var d: Vector2 = dir.normalized() if dir != Vector2.ZERO else Vector2(1.0 if float(o.face) >= 0.0 else -1.0, 0.0)
 	o.face_to(d.angle())
-	var L: float = Bal.v("ult/ty_len", 900.0)
+	var L: float = Bal.v("ult/ty_len", 1100.0)
 	var org: Vector2 = o.pos + Vector2(0, -22)
-	var gap: float = Bal.v("ult/ty_rip_gap", 120.0)
+	var gap: float = Bal.v("ult/ty_rip_gap", 150.0)
 	var n: int = maxi(1, int(L / gap))
 	o.play_vis_anim("skill")
 	Fxr.ev(o, "ty_ult_draw", {"org": org, "d": d, "L": L})
-	return {"id": "typhon", "k": "ty", "no_ring": true, "org": org, "d": d, "L": L, "w": Bal.v("ult/ty_w", 70.0), "n": n, "gap": gap,
-		"shot": false, "rip": 0, "seg": {}, "rseg": {}, "no_debris": Bal.v("fx/ty_dir", 1.0) > 0.0}   # 重做样张：不要共用灰褐碎石（11-22 嫌脏），炸点由转平面自己画
+	return {"id": "typhon", "k": "ty", "no_ring": true, "org": org, "d": d, "L": L, "w": Bal.v("ult/ty_w", 160.0), "n": n, "gap": gap,
+		"shot": false, "rip": 0, "seg": {}, "rseg": {}, "no_debris": Bal.v("fx/ty_dir", 1.0) > 0.0,
+		"peak": false}   # 重做样张：不要共用灰褐碎石（11-22 嫌脏），炸点由转平面自己画
 
 
 static func step(u, a: Dictionary, _dt: float) -> bool:
@@ -53,23 +54,28 @@ static func step(u, a: Dictionary, _dt: float) -> bool:
 		var root: float = Bal.v("ult/ty_root", 1.5)
 		var pinned: Array = []
 		for e in es:
-			if u.hit(o, e, Bal.v("ult/ty_shot_frac", 0.55), {"src": "冰原的影子"}) >= 0.0 and not e.dead:
+			if u.hit(o, e, Bal.v("ult/ty_shot_frac", 0.55), {"src": "冰原的影子", "pre": true}) >= 0.0 and not e.dead:   # pre：冲击帧不落在这一下，等巨箭飞完
 				if e.boss:
 					o.add_cc(e, -INF, 2.0)   # Boss 不定身，减速
 				else:
 					o.add_cc(e, root * (0.5 if e.elite else 1.0))
 				if pinned.size() < 16:
 					pinned.append(e)
-		u.impact(org + d * minf(L, 260.0))
-		u.shake(3.0, 0.12)
 		Fxr.ev(o, "ty_ult_shot", {"a": org, "b": b, "d": d, "es": pinned})
+	if a.shot and not a.peak and t >= DRAW_T + SHOT_T:
+		a.peak = true   # 最大的那一下（docs/280 §6.1）：巨箭钉穿整条箭道 → 吸气 → 冲击帧两拍 → 顿帧 / 慢放 / 轰鸣（ult.gd 收尾加强）
+		a["hf"] = true   # 冲击帧（docs/199 §7.10）：到这一刻才标（起手就标会被 ult_draw 当成「高潮全是 pre」立刻补 impact）；剪影 = 巨箭 + 影子 + 黑矢（fx_pxplane_ty.draw_hf）
+		u.act["hf"] = true
+		u.impact(org + d * minf(L * 0.45, 520.0))
+		u.shake(3.0, 0.12)
+		Fxr.ev(o, "ty_ult_peak", {"c": org + d * minf(L * 0.45, 520.0)})
 	var want: int = 0
 	if t >= RIP_T0:
 		want = mini(int(a.n), int((t - RIP_T0) / RIP_DT) + 1)
 	while int(a.rip) < want:
 		var i: int = int(a.rip)
 		var c: Vector2 = org + d * (float(a.gap) * (i + 1)) + Vector2(0, 22)
-		var r: float = Bal.v("ult/ty_rip_r", 90.0)
+		var r: float = Bal.v("ult/ty_rip_r", 360.0)
 		for e in u.in_circle(c, r):
 			var k: int = int(e.id)
 			if a.rseg.has(k):
