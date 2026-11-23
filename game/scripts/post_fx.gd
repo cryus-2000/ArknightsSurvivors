@@ -25,6 +25,7 @@ var slip := PackedVector4Array()    # 沿裂纹错位：xy 屏幕 uv、z 方向�
 var shock_ttl := 0.0   # 同 lens_ttl：没人续就清空
 var shard := Vector4(0.5, 0.5, 0.0, -1.0)   # 玻璃碎片（提丰终结技）：xy 屏幕 uv、z 半径（屏高）、w 进度 0..1（< 0 关）
 var shard_seed := 0.0
+var shard_grid := Vector3(0.0, 0.0, 2.0)   # 美术像素格（窗口像素）：xy 世界原点、z 一格宽
 var zone_mask: SubViewport
 var mask_canvas: Node2D
 var mask_game
@@ -175,6 +176,7 @@ func _process(delta: float) -> void:
 		shard.w = -1.0
 	mat.set_shader_parameter("shard", shard)
 	mat.set_shader_parameter("shard_seed", shard_seed)
+	mat.set_shader_parameter("shard_grid", shard_grid)
 	var sh := PackedVector4Array(shock)
 	sh.resize(8)
 	var sl := PackedVector4Array(slip)

@@ -801,6 +801,7 @@ func _process(_dt: float) -> void:
 			mat.set_shader_parameter("slip", sl)
 			mat.set_shader_parameter("shard", g.post.shard)
 			mat.set_shader_parameter("shard_seed", g.post.shard_seed)
+			mat.set_shader_parameter("shard_grid", g.post.shard_grid)
 		mat.set_shader_parameter("wave_desat", g.post.wave_desat)
 		mat.set_shader_parameter("zone_amt", g.post.zone_amt)
 		mat.set_shader_parameter("zone_c", g.post.zone_c)

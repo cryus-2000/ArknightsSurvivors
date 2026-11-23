@@ -1028,7 +1028,7 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var ccr: Vector2 = (d.c as Vector2) + Vector2(0, -20)
 			# 冲击点一片画面先裂（白缝、碎片不动），冲击帧第一拍才炸开（后期层 shard；_arm 起算）
 			var lead: float = float(d.get("lead", 0.17))
-			_add(o, {"k": "gshard", "p": ccr, "R": 320.0, "life": 3.0, "sd": _h(ccr.x * 0.07 + g.t), "arm": true, "ct": g.t, "grow": lead})   # 裂纹在 lead 秒内从中心长到边
+			_add(o, {"k": "gshard", "p": ccr, "R": 220.0, "life": 3.0, "sd": _h(ccr.x * 0.07 + g.t), "arm": true, "ct": g.t, "grow": lead})   # 裂纹在 lead 秒内从中心长到边
 			_add(o, {"k": "suck", "p": ccr, "R": 700.0, "amp": 0.03, "life": lead + 0.05})   # 预备动作：一圈波从外往冲击点收（空间往里吸）
 			R._light(o, ccr, 120.0, 0.35, 0.25, V4)
 		"ty_ult_rip":
@@ -2379,7 +2379,7 @@ func _post_tick(o) -> void:
 			continue
 		var ug: float = 0.099 * clampf((g.t - float(it.get("ct", g.t))) / maxf(0.01, float(it.get("grow", 0.17))), 0.02, 1.0)   # 上膛期间：只裂、白缝从中心往外长，不动
 		if not it.get("arm", false):   # 冲击帧第一拍起：碎片炸开飞散，按真实时间走（顿帧 / 慢放期间也在飞）
-			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 1.1
+			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 0.85
 			if rp > 1.0:
 				continue
 			ug = 0.1 + 0.9 * rp
@@ -2392,6 +2392,8 @@ func _post_tick(o) -> void:
 	g.post.slip = sl
 	g.post.shard = gsh
 	g.post.shard_seed = gseed
+	var o0: Vector2 = ct * Vector2.ZERO
+	g.post.shard_grid = Vector3(o0.x, o0.y, g.PX * ct.get_scale().x)
 	g.post.shock_ttl = 0.12
 
 
@@ -2408,8 +2410,8 @@ func _arm(id: String, wait: float) -> void:
 			var ow = _owner(it)
 			if ow != null and _R != null:   # 崩开那一拍：一蓬玻璃碎粒带重力喷出去 + 黑紫碎屑
 				var gp: Vector2 = it.p
-				_R._grains(ow, gp, gp.y + 60.0, "shard", 18, {"c0": WH, "c1": V4})
-				_R._grains(ow, gp, gp.y + 60.0, "streak", 10, {"c0": BK, "c1": V2})
+				_R._grains(ow, gp, gp.y + 60.0, "shard", 32, {"c0": WH, "c1": V4, "grain_sz": [4, 6]})
+				_R._grains(ow, gp, gp.y + 60.0, "streak", 14, {"c0": BK, "c1": V3, "grain_sz": [4, 6]})
 				_R._light(ow, gp, 260.0, 0.6, 0.12, V4)
 			continue
 		it["t0"] = g.t - (0.09 if str(it.k) == "acrack" else 0.0)
