@@ -1021,7 +1021,7 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var cc: Vector2 = d.c + Vector2(0, -20)
 			var sdv: float = _h(cc.x * 0.07 + g.t)
 			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
-			_add(o, {"k": "gshard", "p": cc, "R": 320.0, "life": 0.9, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
+			_add(o, {"k": "gshard", "p": cc, "R": 320.0, "life": 3.0, "sd": sdv, "arm": true, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
 			_add(o, {"k": "pshock", "p": cc, "R": 820.0, "amp": 0.055, "life": 0.7, "arm": true, "t0": g.t + 99.0, "ct": g.t})
 		"ty_ult_rip":
 			var c: Vector2 = d.c
@@ -2367,9 +2367,12 @@ func _post_tick(o) -> void:
 	for it in _fx:
 		if str(it.k) != "gshard" or str(it.oid) != id or g.t < float(it.t0):
 			continue
-		var ug: float = (g.t - float(it.t0)) / float(it.get("life", 0.85))
-		if ug < 0.0 or ug > 1.0:
-			continue
+		var ug: float = 0.04   # 上膛期间（巨箭钉穿 → 吸气）：只裂、白缝，不动
+		if not it.get("arm", false):   # 冲击帧第一拍起：碎片炸开飞散，按真实时间走（顿帧 / 慢放期间也在飞）
+			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 0.9
+			if rp > 1.0:
+				continue
+			ug = 0.1 + 0.9 * rp
 		var sp3: Vector2 = ct * (it.p as Vector2)
 		gsh = Vector4(sp3.x / maxf(1.0, vs.x), sp3.y / maxf(1.0, vs.y), float(it.R) * sk, ug)
 		gseed = float(it.sd) * 9.7
@@ -2390,4 +2393,17 @@ func _arm(id: String, wait: float) -> void:
 		if wait > 0.0 and g.t - float(it.get("ct", g.t)) < wait:
 			continue
 		it["arm"] = false
+		if str(it.k) == "gshard":
+			it["rt0"] = _rt()   # 碎片：冲击帧这一拍炸开（真实时间起算）
+			continue
 		it["t0"] = g.t - (0.09 if str(it.k) == "acrack" else 0.0)
+
+
+## 真实时间（ui_motion 的时钟：录像 --fixed-fps 时按帧走，和冲击帧同一个钟）；运行时 load，render 里不直接引用（-s 契约测试会编译失败）
+var _umo = null
+
+
+func _rt() -> float:
+	if _umo == null:
+		_umo = load("res://scripts/ui_motion.gd")
+	return float(_umo.now())

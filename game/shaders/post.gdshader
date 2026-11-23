@@ -190,8 +190,9 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 	if (t < 0.0 || R <= 0.0 || r > R * 1.6) {
 		return uv;
 	}
-	float fly = smoothstep(0.1, 0.85, t);
-	float back = smoothstep(0.78, 1.0, t);   // 末段淡回原画面（空间合上）
+	float fx = clamp((t - 0.1) / 0.8, 0.0, 1.0);
+	float fly = 1.0 - pow(1.0 - fx, 2.2);   // 炸开：起步最快（冲击帧那一拍），越飞越慢
+	float back = smoothstep(0.6, 0.95, t);   // 末段淡回原画面（空间合上）
 	vec2 pc = sh_P(d, R);
 	vec2 gc = floor(pc);
 	bool hit = false;
@@ -211,9 +212,9 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 			vec2 hv = vor_h(vcell + 37.0);
 			float rc = length(c) / R;
 			vec2 dir = length(c) > 0.00001 ? c / length(c) : vec2(1.0, 0.0);
-			vec2 T = (dir * fly * (0.03 + 0.09 * hv.x) * (1.2 - 0.5 * rc) + vec2(0.0, 0.07 * fly * fly) + dir * 0.004 * (1.0 - fly)) * live;
+			vec2 T = (dir * fly * (0.02 + 0.06 * hv.x) * (1.2 - 0.5 * rc) + vec2(0.0, 0.05 * fly * fly) + dir * 0.004 * (1.0 - fly)) * live;
 			float rot = (hv.y - 0.5) * 2.4 * fly * live;
-			float sc = 1.0 - (0.25 + 0.4 * hv.x) * fly * live;
+			float sc = 1.0 - (0.12 + 0.28 * hv.x) * fly * live;
 			vec2 v = (d - c - T) / max(sc, 0.05);
 			float cr = cos(-rot);
 			float sr = sin(-rot);
