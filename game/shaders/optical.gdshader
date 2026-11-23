@@ -226,6 +226,9 @@ vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 	if (t < 0.0 || R <= 0.0 || r > R * 1.6) {
 		return uv;
 	}
+	if (t < 0.1 && r > R * t / 0.099) {
+		return uv;   // 炸开前：裂纹从中心往外长，长到哪裂到哪
+	}
 	float fx = clamp((t - 0.1) / 0.8, 0.0, 1.0);
 	float fly = 1.0 - pow(1.0 - fx, 2.2);   // 炸开：起步最快（冲击帧那一拍），越飞越慢
 	float back = smoothstep(0.6, 0.95, t);   // 末段淡回原画面（空间合上）

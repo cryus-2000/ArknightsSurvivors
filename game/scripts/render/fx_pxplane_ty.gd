@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.55, "acrack": 0.8, "gshard": 0.85, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.4, "suck": 0.25, "acrack": 0.8, "gshard": 0.85, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -975,21 +975,21 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			_add(o, {"k": "charge", "p": org + (d.d as Vector2) * 10.0, "life": 0.45, "big": true})
 			if D == 1:
 				_add(o, {"k": "uwarp", "p": org + (d.d as Vector2) * 6.0, "life": 0.5})
-				_add(o, {"k": "ushade", "a": org + Vector2(0, 24), "d": d.d, "L": float(d.get("L", 900.0)), "life": 1.9})
+				_add(o, {"k": "ushade", "a": org + Vector2(0, 24), "d": d.d, "L": float(d.get("L", 900.0)), "life": 2.4})
 			_add(o, {"k": "swoosh", "p": org, "d": d.d, "life": 0.45})
 			R._light(o, org, 90.0, 0.35, 0.4, IC1 if D == 3 else V3)
 		"ty_ult_shot":
 			var a2: Vector2 = d.a
 			var b2: Vector2 = d.b
 			var dd: Vector2 = d.d
-			_add(o, {"k": "ushot2", "a": a2, "b": b2, "d": dd, "life": 0.9})
+			_add(o, {"k": "ushot2", "a": a2, "b": b2, "d": dd, "life": 1.5})
 			var L: float = a2.distance_to(b2)
 			match D:
 				1:
 					var ang: float = 0.32 * (1.0 if dd.x >= 0.0 else -1.0)   # 黑矢顺着射向斜插
 					for e6 in d.get("es", []):
 						var al: float = clampf((e6.pos - a2).dot(dd), 0.0, L)
-						_add(o, {"k": "ustake", "p": e6.pos, "e": e6, "al": al, "ang": ang, "t0": g.t + 0.15 * al / maxf(1.0, L), "life": 1.25 - 0.15 * al / maxf(1.0, L), "gy": e6.pos.y + 10.0})
+						_add(o, {"k": "ustake", "p": e6.pos, "e": e6, "al": al, "ang": ang, "t0": g.t + 0.15 * al / maxf(1.0, L), "life": 1.75 - 0.15 * al / maxf(1.0, L), "gy": e6.pos.y + 10.0})
 				2:
 					_add(o, {"k": "shadow", "a": a2 + Vector2(0, 24), "b": b2 + Vector2(0, 24), "life": 1.4})
 					var m: int = int(L / 64.0)
@@ -1027,12 +1027,14 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 				return true
 			var ccr: Vector2 = (d.c as Vector2) + Vector2(0, -20)
 			# 冲击点一片画面先裂（白缝、碎片不动），冲击帧第一拍才炸开（后期层 shard；_arm 起算）
-			_add(o, {"k": "gshard", "p": ccr, "R": 320.0, "life": 3.0, "sd": _h(ccr.x * 0.07 + g.t), "arm": true, "ct": g.t})
+			var lead: float = float(d.get("lead", 0.17))
+			_add(o, {"k": "gshard", "p": ccr, "R": 320.0, "life": 3.0, "sd": _h(ccr.x * 0.07 + g.t), "arm": true, "ct": g.t, "grow": lead})   # 裂纹在 lead 秒内从中心长到边
+			_add(o, {"k": "suck", "p": ccr, "R": 700.0, "amp": 0.03, "life": lead + 0.05})   # 预备动作：一圈波从外往冲击点收（空间往里吸）
 			R._light(o, ccr, 120.0, 0.35, 0.25, V4)
 		"ty_ult_rip":
 			var c: Vector2 = d.c
 			if D == 1:
-				_add(o, {"k": "warc", "p": c, "R": float(d.get("r", 360.0)), "amp": 0.034, "life": 0.6, "sd": _h(c.x * 0.31 + float(d.get("i", 0)) * 1.7)})
+				_add(o, {"k": "warc", "p": c, "R": float(d.get("r", 360.0)), "amp": 0.034, "life": 0.4, "sd": _h(c.x * 0.31 + float(d.get("i", 0)) * 1.7)})
 				var oid: String = str(o.id)
 				for st2 in _fx:   # 涟漪滚到哪支黑矢，那支矢根就荡开一圈（只认这名干员的、还没荡过的）
 					if str(st2.k) != "ustake" or str(st2.oid) != oid or st2.get("rp", false) or g.t < float(st2.t0):
@@ -2352,11 +2354,13 @@ func _post_tick(o) -> void:
 		if u < 0.0 or u > 1.0:
 			continue
 		match str(it.k):
-			"warc", "pshock":
+			"warc", "pshock", "suck":
 				if sh.size() >= 8:
 					continue
 				var sp: Vector2 = ct * (it.p as Vector2)
 				var rr: float = float(it.get("R", 360.0)) * (0.12 + 0.88 * sqrt(u))
+				if str(it.k) == "suck":
+					rr = float(it.R) * (1.0 - u * u)   # 从外往里收，越收越快
 				var amp: float = float(it.get("amp", 0.022)) * pow(1.0 - u, 1.5)
 				sh.append(Vector4(sp.x / maxf(1.0, vs.x), sp.y / maxf(1.0, vs.y), rr * sk, amp))
 			"slip":
@@ -2373,7 +2377,7 @@ func _post_tick(o) -> void:
 	for it in _fx:
 		if str(it.k) != "gshard" or str(it.oid) != id or g.t < float(it.t0):
 			continue
-		var ug: float = 0.04   # 上膛期间（巨箭钉穿 → 吸气）：只裂、白缝，不动
+		var ug: float = 0.099 * clampf((g.t - float(it.get("ct", g.t))) / maxf(0.01, float(it.get("grow", 0.17))), 0.02, 1.0)   # 上膛期间：只裂、白缝从中心往外长，不动
 		if not it.get("arm", false):   # 冲击帧第一拍起：碎片炸开飞散，按真实时间走（顿帧 / 慢放期间也在飞）
 			var rp: float = (_rt() - float(it.get("rt0", 0.0))) / 0.9
 			if rp > 1.0:

@@ -10,8 +10,9 @@ const DRAW_T := 0.45       # 拉弓
 const SHOT_T := 0.15       # 巨箭飞完全程
 const RIP_T0 := 0.62       # 第一圈涟漪（11-23 由 0.9 提前：先涟漪、后炸开）
 const RIP_DT := 0.06       # 相邻两圈间隔
-const PEAK_GAP := 0.12     # 最后一圈涟漪之后多久炸开（冲击帧）
-const CRACK_LEAD := 0.22   # 炸开前多久冲击点先裂（只裂不碎）
+const RIP_LIFE := 0.4     # 每圈涟漪画面多久散完（fx_pxplane_ty warc）
+const STILL_T := 0.15      # 涟漪全散完后静一下再炸（蓄力 → 停顿 → 释放）
+const CRACK_LEAD := 0.17   # 炸开前多久：静止里冲击点裂纹从中心长出 + 空间往里吸
 const END_T := 1.45        # 至少演到这；炸开后再留 POST_T
 const POST_T := 0.4
 
@@ -65,10 +66,10 @@ static func step(u, a: Dictionary, _dt: float) -> bool:
 				if pinned.size() < 16:
 					pinned.append(e)
 		Fxr.ev(o, "ty_ult_shot", {"a": org, "b": b, "d": d, "es": pinned})
-	var pk: float = RIP_T0 + RIP_DT * float(int(a.n) - 1) + PEAK_GAP
+	var pk: float = RIP_T0 + RIP_DT * float(int(a.n) - 1) + RIP_LIFE + STILL_T   # 最后一圈涟漪散完 + 静一下 = 炸开
 	if a.shot and not a.get("crk", false) and t >= pk - CRACK_LEAD:
 		a["crk"] = true   # 涟漪滚到一半，冲击点的空间先裂开（画面：只裂、白缝）
-		Fxr.ev(o, "ty_ult_crack", {"c": org + d * minf(L * 0.45, 520.0)})
+		Fxr.ev(o, "ty_ult_crack", {"c": org + d * minf(L * 0.45, 520.0), "lead": CRACK_LEAD})
 	if a.shot and not a.peak and t >= pk:
 		a.peak = true   # 最大的那一下（docs/280 §6.1）：巨箭钉穿整条箭道 → 吸气 → 冲击帧两拍 → 顿帧 / 慢放 / 轰鸣（ult.gd 收尾加强）
 		a["hf"] = true   # 冲击帧（docs/199 §7.10）：到这一刻才标（起手就标会被 ult_draw 当成「高潮全是 pre」立刻补 impact）；剪影 = 巨箭 + 影子 + 黑矢（fx_pxplane_ty.draw_hf）
