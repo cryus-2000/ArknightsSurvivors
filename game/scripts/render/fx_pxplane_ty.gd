@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -224,6 +224,10 @@ func draw_floor(o) -> void:
 				_shadow(cv, it)
 			"lcrack":
 				_lcrack(cv, it)
+			"ushade":
+				_ushade(cv, it)
+			"ustake":
+				_stake_shadow(cv, it.p)
 			"rring":
 				var mk0 = ty.get("mark") if not ty.is_empty() else null
 				if mk0 != null and not mk0.dead:
@@ -277,6 +281,8 @@ func draw_over(o) -> void:
 				_s2burst(cv, it)
 			"mzs1":
 				_mzs1(cv, it)
+			"uwarp":
+				_uwarp(cv, it)
 			"mzs2":
 				_mzs2(cv, it)
 			"lshot":
@@ -306,7 +312,7 @@ func sort_items(o, out: Array) -> void:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
 		match str(it.k):
-			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl", "halo":
+			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl", "halo", "ustake":
 				out.append({"tyrt": str(it.k), "it": it, "o": o, "gy": float(it.get("gy", (it.p as Vector2).y + 1.0)) + (6.0 if str(it.k) == "hit" else 0.0)})
 
 
@@ -340,6 +346,8 @@ func draw_rt(ci, it: Dictionary) -> void:
 			_hit2(ci, it.it)
 		"halo":
 			_halo(ci, it.it)
+		"ustake":
+			_ustake(ci, it.it)
 		"rain2":
 			_rain2(ci, it.it)
 		"icecl":
@@ -951,9 +959,8 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var org: Vector2 = d.org
 			_add(o, {"k": "charge", "p": org + (d.d as Vector2) * 10.0, "life": 0.45, "big": true})
 			if D == 1:
-				_add(o, {"k": "gather", "p": org + (d.d as Vector2) * 10.0, "life": 0.45})
-			if D == 1:
-				_add(o, {"k": "fog", "p": o.pos, "R": 46.0, "life": 0.6})
+				_add(o, {"k": "uwarp", "p": org + (d.d as Vector2) * 6.0, "life": 0.5})
+				_add(o, {"k": "ushade", "a": org + Vector2(0, 24), "d": d.d, "L": float(d.get("L", 900.0)), "life": 1.45})
 			_add(o, {"k": "swoosh", "p": org, "d": d.d, "life": 0.45})
 			R._light(o, org, 90.0, 0.35, 0.4, IC1 if D == 3 else V3)
 		"ty_ult_shot":
@@ -964,10 +971,10 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var L: float = a2.distance_to(b2)
 			match D:
 				1:
-					_add(o, {"k": "lcrack", "a": a2 + Vector2(0, 22), "b": b2 + Vector2(0, 22), "life": 1.1})
-					for k in 6:
-						var qq: Vector2 = a2.lerp(b2, 0.12 + 0.15 * float(k)) + Vector2(0, 4)
-						R._grains(o, qq, qq.y + 18.0, "streak", 2, {"c0": BK, "c1": VD}, dd.rotated(-0.5 if k % 2 == 0 else 0.5))
+					var ang: float = 0.32 * (1.0 if dd.x >= 0.0 else -1.0)   # 黑矢顺着射向斜插
+					for e6 in d.get("es", []):
+						var al: float = clampf((e6.pos - a2).dot(dd), 0.0, L)
+						_add(o, {"k": "ustake", "p": e6.pos, "e": e6, "al": al, "ang": ang, "t0": g.t + 0.15 * al / maxf(1.0, L), "life": 1.25 - 0.15 * al / maxf(1.0, L), "gy": e6.pos.y + 10.0})
 				2:
 					_add(o, {"k": "shadow", "a": a2 + Vector2(0, 24), "b": b2 + Vector2(0, 24), "life": 1.4})
 					var m: int = int(L / 64.0)
@@ -984,11 +991,21 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			R._light(o, a2.lerp(b2, 0.3), 120.0, 0.4, 0.2, IC0 if D == 3 else V4)
 		"ty_ult_rip":
 			var c: Vector2 = d.c
-			_add(o, {"k": "hit2", "p": c + Vector2(0, -14), "gy": c.y, "s": 4 if D == 1 else 3, "life": 0.4, "sd": _h(c.x * 0.31 + float(d.get("i", 0)))})
+			if D == 1:
+				_add(o, {"k": "halo", "p": c + Vector2(0, -6), "gy": c.y, "R": float(d.get("r", 90.0)) * 0.8, "life": 0.5, "sd": _h(c.x * 0.31 + float(d.get("i", 0)))})
+				var oid: String = str(o.id)
+				for st2 in _fx:   # 涟漪滚到哪支黑矢，那支矢根就荡开一圈（只认这名干员的、还没荡过的）
+					if str(st2.k) != "ustake" or str(st2.oid) != oid or st2.get("rp", false) or g.t < float(st2.t0):
+						continue
+					if (st2.p as Vector2).distance_to(c) <= float(d.get("r", 90.0)):
+						st2["rp"] = true
+						st2["pulse"] = g.t
+						_add(o, {"k": "halo", "p": (st2.p as Vector2) + Vector2(0, -2), "gy": (st2.p as Vector2).y + 3.0, "R": 34.0, "life": 0.42})
+				R._grains(o, c + Vector2(0, -10), c.y, "twinkle", 2, {"c0": V4, "c1": V3})
+				R._light(o, c, 80.0, 0.35, 0.1, V3)
+				return true
+			_add(o, {"k": "hit2", "p": c + Vector2(0, -14), "gy": c.y, "s": 3, "life": 0.4, "sd": _h(c.x * 0.31 + float(d.get("i", 0)))})
 			match D:
-				1:
-					R._grains(o, c + Vector2(0, -12), c.y, "streak", 4, {"c0": BK, "c1": VD})
-					R._grains(o, c + Vector2(0, -12), c.y, "twinkle", 2, {"c0": V4, "c1": V3})
 				2: R._grains(o, c + Vector2(0, -10), c.y, "tri", 3, {"c0": BK, "c1": V1, "grain_sz": [4, 6]})
 				_: R._grains(o, c + Vector2(0, -10), c.y, "shard", 5, {"c0": IC0, "c1": IC2})
 			R._light(o, c, 80.0, 0.35, 0.1, IC1 if D == 3 else V4)
@@ -1540,12 +1557,6 @@ func _ushot2(ci, it: Dictionary) -> void:
 	match D:
 		1:
 			# 箭道：不再铺整条白带（11-23 协调人：像进度条）——只留一根断续细芯 + 沿途碎羽，巨箭本体单独画
-			for s in steps:
-				if _h(sd + float(s) * 0.37) < 0.25 + fade:
-					continue
-				var q: Vector2 = a + d * float(s) * px
-				var v0: float = float(s) / float(maxi(1, steps))
-				_P(ci, q, (WH if v0 > 0.6 else V4) if fade < 0.3 else (V3 if fade < 0.6 else V2))
 			var nf: int = int(L * hu / 14.0)
 			for k in range(1, nf + 1):   # 碎羽：巨箭飞过时从羽尾掉下的白紫羽片，斜着往两侧飘、慢慢变暗
 				var age: float = el - 0.15 * float(k) * 14.0 / L
@@ -1949,18 +1960,31 @@ func _halo(ci, it: Dictionary) -> void:
 	var px: float = g.PX
 	var p: Vector2 = it.p
 	var sd: float = float(it.sd) * 41.0
-	var rr: float = 10.0 + 30.0 * sqrt(u)
+	var R0: float = float(it.get("R", 40.0))
+	var rr: float = 10.0 + (R0 - 10.0) * sqrt(u)
 	var c: Color = V4 if u < 0.3 else (V3 if u < 0.65 else V2)
-	for k in 22:
-		if _h(sd + float(k) * 1.37) < 0.38 + u * 0.3:
+	var big: bool = R0 > 45.0
+	var nk: int = 22 if not big else 56
+	if big:   # 大圈（终结技空间涟漪）：后面再跟一圈暗紫的、半径抖得更厉害
+		var r2: float = rr * 0.72
+		for k3 in 36:
+			if _h(sd + 70.0 + float(k3) * 1.13) < 0.45 + u * 0.3:
+				continue
+			var a3: float = TAU * (float(k3) + 0.5 * _h(sd + 80.0 + float(k3))) / 36.0
+			var q5: Vector2 = Pxp._snap(p + Vector2(cos(a3), sin(a3) * 0.62) * (r2 + (_h(sd + 90.0 + float(k3)) - 0.5) * 10.0))
+			_P(ci, q5, V2 if u < 0.5 else V1)
+	for k in nk:
+		if _h(sd + float(k) * 1.37) < (0.38 if not big else 0.22) + u * 0.3:
 			continue
-		var a: float = TAU * (float(k) + 0.6 * _h(sd + 5.0 + float(k))) / 22.0
+		var a: float = TAU * (float(k) + 0.6 * _h(sd + 5.0 + float(k))) / float(nk)
 		var r0: float = rr + (_h(sd + 11.0 + float(k)) - 0.5) * 7.0
 		var dv := Vector2(cos(a), sin(a) * 0.62)
 		var q: Vector2 = Pxp._snap(p + dv * r0)
 		_P(ci, q, c)
-		if u < 0.5:
+		if u < 0.5 or big:
 			_P(ci, Pxp._snap(q - dv * px * 1.2), V3 if u < 0.25 else V2)
+		if big and u < 0.35:
+			_P(ci, Pxp._snap(q + dv * px * 1.2), WH)
 
 
 ## 终结技巨箭（A）：倒钩箭头（白芯、紫边、黑描）→ 渐细箭杆（白芯紫边）→ 三对斜张白羽（紫边、黑羽尖）；
@@ -2050,3 +2074,100 @@ func _rarrow(ci, hp: Vector2, d: Vector2, n: Vector2, sink: int, dis: float, coo
 			for side in [-1.0, 1.0]:
 				for t2 in range(1, sp + 1):
 					_P(ci, Pxp._snap(q + n * side * float(t2) * px - d * float(t2) * 0.5 * px), BK if (j >= 5 and t2 == sp) else (WH if t2 == 1 and cool < 2 else V4))
+
+
+# ---------------------------------------------------------------- 终结技「冰原的影子」：影子陷阱版（11-23 用户定，docs/404 §8.3）
+# 拉弓：黑弓的污染外溢（弓身周围黑丝剥落 + 空间抖动的断弧）+ 她的影子沿箭道先窜出去铺到底 →
+# 白巨箭飞过，沿线被打中的敌人影子上各钉一支黑长矢 → 涟漪沿箭道滚过，滚到哪支黑矢，那支矢根就荡开一圈断续的紫色空间涟漪。
+
+## 拉弓 0.45 秒：弓身往外剥黑丝（邪魔「覆写」的黑色往外渗），身边一两段空间抖动的断弧
+func _uwarp(cv, it: Dictionary) -> void:
+	var u: float = (g.t - float(it.t0)) / float(it.get("life", 0.5))
+	if u < 0.0 or u > 1.0:
+		return
+	var px: float = g.PX
+	var p: Vector2 = it.p
+	var b: int = int(floor(g.t * 15.0))
+	var sd: float = float(it.sd) * 19.0
+	var n0: int = 7 + int(u * 8.0)
+	for k in n0:   # 黑丝：从弓身往外、往上飘，越往外越淡（黑 → 暗紫）
+		var a: float = TAU * _h(sd + float(k) * 1.7)
+		var ph: float = fmod(u * 1.6 + _h(sd + float(k) * 3.1), 1.0)
+		var dv := Vector2(cos(a), sin(a) * 0.7 - 0.35).normalized()
+		var q0: Vector2 = p + dv * (8.0 + ph * 30.0)
+		var nn := Vector2(-dv.y, dv.x)
+		for i in 6:
+			var q: Vector2 = Pxp._snap(q0 - dv * float(i) * px + Vector2(sin(float(b) * 0.9 + float(k)) * px * 0.6, 0))
+			_P(cv, q, BK if (i < 3 and ph < 0.7) else VD)
+			if i < 4:
+				_P(cv, Pxp._snap(q + nn * px), V2 if ph < 0.5 else V1)
+	for s in 2:   # 空间抖动：两段断弧，每拍换半径和位置（不闭合、不规整）
+		var a0: float = TAU * _h(sd + float(b) * 0.37 + float(s) * 5.0)
+		var rr: float = 22.0 + 10.0 * _h(sd + float(b) * 0.71 + float(s)) + u * 8.0
+		for k2 in 9:
+			if k2 % 3 == 2:
+				continue
+			var a1: float = a0 + float(k2) * 0.09
+			var q2: Vector2 = Pxp._snap(p + Vector2(cos(a1) * rr, sin(a1) * rr * 0.8))
+			_P(cv, q2, V3 if u < 0.7 else V4)
+			_P(cv, Pxp._snap(q2 + Vector2(cos(a1), sin(a1)) * px), V2)
+			_P(cv, Pxp._snap(q2 + Vector2(cos(a1), sin(a1)) * px * 2.0), BK)
+
+
+## 她的影子沿箭道窜出去：拉弓 0.4 秒内从脚下铺到箭道尽头（地面一条参差的黑带 + 箭形的影子尖），放完再按段散掉
+func _ushade(cv, it: Dictionary) -> void:
+	var el: float = g.t - float(it.t0)
+	var life: float = float(it.get("life", 1.45))
+	if el < 0.0 or el > life:
+		return
+	var px: float = g.PX
+	var a: Vector2 = it.a
+	var d: Vector2 = it.d
+	var n := Vector2(-d.y, d.x)
+	var L: float = float(it.L)
+	var gr: float = clampf(el / 0.4, 0.0, 1.0)
+	gr = 1.0 - (1.0 - gr) * (1.0 - gr)
+	var fade: float = clampf((el - (life - 0.45)) / 0.45, 0.0, 1.0)
+	var sd: float = float(it.sd) * 37.0
+	var steps: int = int(gr * L / px)
+	for s in steps:
+		if fade > 0.0 and _h(sd + float(s) * 0.29) < fade:
+			continue
+		var q: Vector2 = a + d * float(s) * px
+		var w: float = 2.0 + 2.5 * _h(sd + float(int(s / 3)) * 0.53) + 1.5 * sin(float(s) * 0.11 + sd)
+		var wi: int = maxi(1, int(w))
+		for k in range(-wi, wi + 1):
+			_P(cv, q + n * float(k) * px * 0.75, BK if absi(k) < wi - 1 else (VD if absi(k) < wi else V1))
+		if s % 5 == 2:   # 两侧往外伸的影丝
+			var sg: float = 1.0 if s % 2 == 0 else -1.0
+			for j in 3:
+				_P(cv, q + n * sg * (float(wi) + 1.0 + float(j)) * px * 0.75 - d * float(j) * px, VD if j < 2 else V1)
+	if gr < 1.0 or el < 0.5:   # 影子尖：一枚箭形的黑尖跑在最前面
+		var h: Vector2 = a + d * float(steps) * px
+		for i in 10:
+			var hw: int = [0, 1, 2, 2, 3, 4, 5, 4, 3, 3][i]
+			for k2 in range(-hw, hw + 1):
+				_P(cv, h - d * float(i) * px + n * float(k2) * px * 0.75, BK if absi(k2) < hw else V2)
+
+
+## 钉影：敌人的影子上斜插一支黑长矢（同精二钉影的黑箭），插入那一拍矢根一闪白
+func _ustake(ci, it: Dictionary) -> void:
+	var el: float = g.t - float(it.t0)
+	var life: float = float(it.get("life", 1.2))
+	if el < 0.0 or el > life:
+		return
+	var e = it.get("e")
+	if e != null and not e.dead:
+		it.p = e.pos
+	var fade: float = clampf((el - (life - 0.3)) / 0.3, 0.0, 1.0)
+	if fade > 0.0 and _h(float(it.sd) * 7.0 + floor(g.t * 15.0)) < fade:
+		return
+	var base: Vector2 = (it.p as Vector2) + Vector2(0, 2)
+	_stakeA(ci, {"p": base, "ang": float(it.ang), "pulse": float(it.get("pulse", -9.0))})
+	if el < 0.14:
+		var px: float = g.PX
+		var bp: Vector2 = Pxp._snap(base)
+		for dv in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP]:
+			for k in range(1, 4):
+				_P(ci, bp + dv * float(k) * px, WH if k < 3 else V4)
+		r._glow(bp, WH)
