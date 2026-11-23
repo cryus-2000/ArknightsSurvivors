@@ -23,6 +23,7 @@ func _ready() -> void:
 	var mode := -1
 	var w := 1280
 	var h := 720
+	var walk := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot_op="):
 			op = a.substr(10)
@@ -42,6 +43,8 @@ func _ready() -> void:
 			w = int(a.substr(9))
 		elif a.begins_with("--shot_h="):
 			h = int(a.substr(9))
+		elif a == "--shot_walk=1":
+			walk = true   # 技能期间也上下来回走（同 elite_demo_shot，验收边跑边射）
 	DirAccess.make_dir_recursive_absolute(dir)
 	vp = SubViewport.new()
 	vp.size = Vector2i(w, h)
@@ -52,6 +55,7 @@ func _ready() -> void:
 	game.demo_op = op
 	game.demo_nodes = -1
 	game.demo_sys.configure(stage, mode)
+	game.demo_sys.walk_force = walk
 	vp.add_child(game)
 	_emit_a = float(preload("res://scripts/core/balance.gd").v("fx/px_plane_emit", 0.8))
 

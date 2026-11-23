@@ -187,6 +187,56 @@
     ]
    },
    "note": "S3 期间待机（半跪）"
+  },
+  "move_s2atk": {
+   "mode": "move_attack",
+   "sample": {
+    "anim": "Skill_2_2_Loop",
+    "times": [
+     1.75,
+     1.95,
+     2.1,
+     2.25,
+     0.034,
+     0.2,
+     0.45,
+     0.62,
+     0.8,
+     0.98,
+     1.18,
+     1.4
+    ],
+    "end": 1.4
+   },
+   "dens": [
+    1
+   ],
+   "fire": 4,
+   "mouth_ref": "s2atk",
+   "note": "S2 期间边跑边射（11-24 用户：技能期间要跑动动作；只出 @1x，同 move_attack 口径）"
+  },
+  "move_s3loop": {
+   "mode": "move_attack",
+   "sample": {
+    "anim": "Skill_3_Loop",
+    "times": [
+     3.6,
+     4.0,
+     4.4,
+     4.75,
+     0.034,
+     0.3,
+     0.7,
+     1.1
+    ],
+    "end": 1.2
+   },
+   "dens": [
+    1
+   ],
+   "fire": 4,
+   "mouth_ref": "s3loop",
+   "note": "S3 期间边跑边射（11-24 用户：S3 也做跑动）"
   }
  }
 }

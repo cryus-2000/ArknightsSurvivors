@@ -532,7 +532,7 @@ static func _exu_bullets(o, dt: float) -> void:
 				_exu_mark(o, e, bu.tr)
 			o._sfx_op("hit")
 			o.spawn_fx_sprite(str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), e.pos + Vector2(0, EXU_AIM_Y), g.PX * 0.8)
-			_FXR.ev(o, "exu_hit", {"e": e, "at": e.pos + Vector2(0, EXU_AIM_Y), "fx": str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), "tr": not bu.get("tr", {}).is_empty(), "v": bu.v})   # 转平面（docs/262）：只画
+			_FXR.ev(o, "exu_hit", {"e": e, "at": e.pos + Vector2(0, EXU_AIM_Y), "fx": str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), "tr": not bu.get("tr", {}).is_empty(), "v": bu.v, "tyd": bu.get("ty", _ED)})   # 转平面（docs/262）：只画（tyd：提丰箭的画面参数，补画贴脸命中那一箭）
 			if bu.ric and not ric.is_empty() and g.rng_op.randf() < float(ric.get("chance", 0.0)):
 				var nx = _exu_next(o, e, float(ric.get("r", 120.0)))
 				if nx != null:

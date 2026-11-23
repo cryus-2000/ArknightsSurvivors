@@ -290,6 +290,22 @@
    "fire": 4,
    "_note": "只有 @1x（同现有 20 人 move_attack 口径）"
   },
+  "move_s2atk": {
+   "tex": "op_typhon_move_s2atk",
+   "frames": 12,
+   "fps": 12.0,
+   "foot": [48, 76],
+   "fire": 4,
+   "_note": "S2 期间边跑边射（11-24 用户：技能期间要跑动动作）：上半身同 s2atk 逐帧、腿是跑步步态；只有 @1x；seg_typhon.ty_anim_state 在移动时换上"
+  },
+  "move_s3loop": {
+   "tex": "op_typhon_move_s3loop",
+   "frames": 8,
+   "fps": 8.0,
+   "foot": [48, 76],
+   "fire": 4,
+   "_note": "S3 期间边跑边射（11-24 用户：S3 也做跑动）：上半身同 s3loop 逐帧；只有 @1x"
+  },
   "s3loop": {
    "tex": "op_typhon_s3loop",
    "frames": 8,

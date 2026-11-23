@@ -189,7 +189,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 # ================================================================ 生命周期
 
 const LIFE := {"flash": 0.14, "hit": 0.2, "mire": 0.34, "rip": 0.28, "trapin": 0.3, "markin": 0.27, "fall": 0.42, "xspk": 0.27,
-	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.4, "suck": 0.25, "acrack": 0.8, "gshard": 0.85, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1}
+	"upshot": 0.2, "ushot": 0.55, "upin": 1.5, "crack": 0.34, "lshot": 0.3, "mzs1": 0.26, "mzs2": 0.24, "halo": 0.42, "warc": 0.4, "suck": 0.25, "acrack": 0.8, "gshard": 0.85, "pshock": 0.6, "slip": 0.4, "uwarp": 0.5, "ushade": 1.45, "ustake": 1.25, "hit2": 0.36, "icecl": 0.45, "ushot2": 0.9, "shadow": 1.4, "upshot2": 0.24, "rring": 0.7, "lcrack": 1.1, "garr": 0.07}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -319,7 +319,7 @@ func sort_items(o, out: Array) -> void:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
 		match str(it.k):
-			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl", "halo", "ustake":
+			"flash", "hit", "fall", "xspk", "upin", "hit2", "rain2", "icecl", "halo", "ustake", "garr":
 				out.append({"tyrt": str(it.k), "it": it, "o": o, "gy": float(it.get("gy", (it.p as Vector2).y + 1.0)) + (6.0 if str(it.k) == "hit" else 0.0)})
 
 
@@ -334,6 +334,10 @@ func draw_rt(ci, it: Dictionary) -> void:
 				_arrow2(ci, bu.p, bu.v, o, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t, "p0": tyd.get("p0", bu.p)})
 				return
 			_arrow(ci, bu.p, bu.v, {"dark": int(tyd.get("fang", 0)) >= 5 and t >= 1, "s2": tyd.get("s2", false), "heavy": tyd.has("root"), "pin": tyd.get("pin", false), "t": t})
+		"garr":
+			var gi: Dictionary = it.it
+			var gd: Dictionary = gi.tyd
+			_arrow2(ci, gi.p, gi.v, it.o, {"dark": int(gd.get("fang", 0)) >= 5 and r.tier(it.o) >= 1, "s2": gd.get("s2", false), "heavy": gd.has("root"), "pin": gd.get("pin", false), "t": r.tier(it.o), "p0": gd.get("p0", gi.p)})
 		"xarrow":
 			var xb: Dictionary = it.b
 			_arrow(ci, (xb.p as Vector2) + Vector2(0, -18.0), xb.v, {"small": true, "t": 0})
@@ -906,6 +910,9 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var gy: float = (e.pos.y if e != null else at.y) + 2.0
 			var s: int = 2 if (_s2_on(o) and t >= 1) else (1 if o.s_t[0] > 0.0 else 0)
 			_add(o, {"k": "hit2", "p": at, "gy": gy, "s": s, "dark": _fang_full(o) and t >= 1, "life": 0.36})
+			var tyd: Dictionary = d.get("tyd", {})
+			if D == 1 and tyd.has("p0") and at.distance_to(tyd.p0) < 70.0:   # 贴脸命中：箭出弓当帧就打中、一帧都没画过（11-24 用户「空挥」）→ 在命中点补画两拍箭身
+				_add(o, {"k": "garr", "p": at, "v": d.get("v", Vector2.RIGHT), "tyd": tyd, "gy": gy + 22.0, "life": 0.07})
 			if D == 1 and s == 2 and _beat_n(o, "halo") <= 2:
 				_add(o, {"k": "halo", "p": at, "gy": gy, "life": 0.42})
 				R._light(o, at, 75.0, 0.3, 0.3, V3)

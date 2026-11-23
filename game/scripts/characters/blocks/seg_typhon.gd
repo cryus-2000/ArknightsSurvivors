@@ -105,12 +105,19 @@ static func ty_fire(o, p: Dictionary, main: bool) -> void:
 		if int(ty.vn) % maxi(2, int(vb.get("every", 3))) == 0:
 			fan = 3
 	var ts: Array = ty_targets(o, n, rr)
-	if ts.is_empty():
-		return
-	var aim0: Vector2 = ts[0].pos + Vector2(0, EXU_AIM_Y)
-	o.face_to((aim0 - o.pos).angle())
-	var mz := _exu_muzzle(o, p)
-	var d0: Vector2 = (aim0 - mz).normalized() if aim0.distance_to(mz) > 1.0 else Vector2(o.face, 0.0)
+	var mz: Vector2
+	var d0: Vector2
+	if ts.is_empty():   # 拉弓时目标已死（11-24 用户「空挥」：动作做完没出箭）：照上一箭的方向照样放出去
+		mz = _exu_muzzle(o, p)
+		d0 = ty.get("aim_d", Vector2(o.face, 0.0))
+		fan = 0
+		n = 1
+	else:
+		var aim0: Vector2 = ts[0].pos + Vector2(0, EXU_AIM_Y)
+		o.face_to((aim0 - o.pos).angle())
+		mz = _exu_muzzle(o, p)
+		d0 = (aim0 - mz).normalized() if aim0.distance_to(mz) > 1.0 else Vector2(o.face, 0.0)
+	ty["aim_d"] = d0
 	var speed: float = maxf(60.0, float(p.get("speed", 900.0)))
 	var base_dmg: float = o.base(str(p.get("atk_key", "atk")), 0.0) * float(p.get("mult", 1.0)) * float(o.loc.dmg) * o._dmg_bonus()
 	if p.get("power", false):
@@ -120,16 +127,20 @@ static func ty_fire(o, p: Dictionary, main: bool) -> void:
 	var pin_now: bool = not pin_b.is_empty() and int(ty.n) % maxi(2, int(pin_b.get("every", 3))) == 0
 	var heavy := false   # 节点 5A 破甲重矢：满层且头号目标是精英 / Boss
 	var hh2 := _ty_one(o, "verb.ty_hh2")
-	if not hh2.is_empty() and not fang_b.is_empty() and int(ty.fang) >= int(fang_b.get("max", 5)) and (ts[0].elite or ts[0].boss):
+	if not hh2.is_empty() and not fang_b.is_empty() and int(ty.fang) >= int(fang_b.get("max", 5)) and not ts.is_empty() and (ts[0].elite or ts[0].boss):
 		heavy = true
 	var s2b := _ty_s2_block(o)
 	var shots: Array = []   # [方向, 伤害倍率, 第几支]
 	if fan > 0:
 		var sp: float = deg_to_rad(float(vb.get("spread", 24.0))) * 0.5
-		for k in fan:
-			shots.append([d0.rotated(lerpf(-sp, sp, float(k) / float(fan - 1))), 1.0, k])
+		for k in fan:   # 第 0 支（钉影黑箭 / 破甲重矢挂在它上面）走正中，两侧的往外斜（11-24 用户：黑箭斜着射出去很怪）
+			var j: int = ((fan - 1) >> 1) + (0 if k == 0 else ((k + 1) >> 1) * (1 if k % 2 == 1 else -1))
+			shots.append([d0.rotated(lerpf(-sp, sp, float(j) / float(fan - 1))), 1.0, k])
 	else:
 		for k in n:
+			if ts.is_empty():
+				shots.append([d0, 1.0, k])
+				continue
 			var e: Dictionary = ts[k % ts.size()]
 			var to: Vector2 = e.pos + Vector2(0, EXU_AIM_Y) - mz
 			var dir: Vector2 = to.normalized() if to.length() > 1.0 else d0
@@ -397,7 +408,7 @@ static func _ty_pin(o, e: Dictionary, pb: Dictionary) -> void:
 			s.t = g.t + dur
 			s.p = e.pos
 			return
-	stakes.append({"e": e, "p": e.pos, "t": g.t + dur, "t0": g.t, "pulse": -9.0, "ang": g.vrng.randf_range(-0.35, 0.35)})
+	stakes.append({"e": e, "p": e.pos, "t": g.t + dur, "t0": g.t, "pulse": -9.0, "ang": -signf(e.pos.x - o.pos.x + 0.01) * g.vrng.randf_range(0.12, 0.3)})   # 箭尾朝提丰那边斜（顺着射来的方向插进影子；11-24 用户嫌乱斜）
 	var cap: int = mini(TY_STAKE_MAX, int(pb.get("max", 3)))
 	while stakes.size() > cap:
 		var old: Dictionary = stakes.pop_front()
@@ -619,6 +630,10 @@ static func ty_anim_state(o, st: Dictionary) -> Dictionary:
 	var n: int = o.anim_hframes(tx, k2)
 	if kind == "idle" and not after:
 		fr = o.timed_frame(k2, range(n), o.anim_t, true)
+	if kind == "attack" and o.mv > o.RUN_ENTER:   # 技能期间边跑边射（11-24 用户）：同 character._move_swap，换上半身同帧、腿跑步的 move_ 条
+		var mtx: Texture2D = o.anim_tex("move_" + k2)
+		if mtx != null and o.anim_hframes(mtx, "move_" + k2) == n:
+			tx = mtx
 	var out := st.duplicate()
 	out["tex"] = tx
 	out["hf"] = n
