@@ -1414,7 +1414,7 @@ func _rain2(ci, it: Dictionary) -> void:
 	var px: float = g.PX
 	var sd: float = float(it.sd) * 29.0
 	var FT := 0.16
-	var from: Vector2 = to + ([Vector2.ZERO, Vector2(-70, -230), Vector2(0, -260), Vector2(-50, -230)][D] as Vector2)
+	var from: Vector2 = to + ([Vector2.ZERO, Vector2(-120, -200), Vector2(0, -260), Vector2(-50, -230)][D] as Vector2)
 	if el < 0.0:   # C：天上先亮一颗星
 		var lit: bool = int(floor(g.t * 15.0 + sd)) % 3 != 0
 		_P(ci, from, IC0)
@@ -1430,29 +1430,11 @@ func _rain2(ci, it: Dictionary) -> void:
 		var hp: Vector2 = Pxp._snap(from.lerp(to, u))
 		match D:
 			1:
-				for i in 18:
-					var q: Vector2 = hp - d * float(i) * px
-					_P(ci, q, WH if i < 15 else BK)
-					if i >= 1 and i <= 3:
-						_P(ci, q + n * px, WH)
-						_P(ci, q - n * px, V4)
-					elif i < 15 and i % 2 == 0:
-						_P(ci, q + n * px, V3)
-				for fb in [-1.0, 1.0, 2.0]:   # 白色纤维拖尾（原作 trail169 / 94）
-					var ln: int = 12 + int(8.0 * _h(sd + fb))
-					for j in ln:
-						if (j + int(fb)) % 2 == 1:
-							continue
-						var v: float = float(j) / float(ln)
-						_P(ci, hp - d * float(18 + j) * px + n * fb * px, V4 if v < 0.4 else (V3 if v < 0.75 else V2))
-				var trav: float = from.distance_to(hp)
-				var m: int = int(trav / 46.0)
-				for k in range(1, m + 1):   # 沿途甩出的黑色小箭头（原作 typhon_arrowup）
-					var c0: Vector2 = Pxp._snap(from + d * (46.0 * float(k)) + n * (_h(sd + float(k)) - 0.5) * 10.0)
-					_P(ci, c0, BK)
-					_P(ci, c0 - d * px + n * px, BK)
-					_P(ci, c0 - d * px - n * px, BK)
-					_P(ci, c0 + d * px, V2)
+				_rarrow(ci, hp, d, n, 0, 0.0, 0, sd)
+				for j in 8:   # 短拖尾：只交代下落方向
+					if j % 2 == 1 and j > 3:
+						continue
+					_P(ci, hp - d * float(30 + j) * px, V4 if j < 3 else (V3 if j < 6 else V2))
 				r._glow(hp, WH)
 			2:
 				for i in 16:
@@ -1492,12 +1474,8 @@ func _rain2(ci, it: Dictionary) -> void:
 				_: _R._grains(o, to + Vector2(0, -6), to.y + 2.0, "shard", 2, {"c0": IC0, "c1": IC2})
 	match D:
 		1:
-			if f <= 6:
-				var col: Color = [WH, WH, V4, V4, V3, V3, V2][f]
-				for i in 13:
-					_P(ci, Pxp._snap(to - d * float(i) * px), col if i < 11 else BK)
-					if i < 4:
-						_P(ci, Pxp._snap(to - d * float(i) * px + n * px), col)
+			if f <= 7:   # 插地：箭头埋进地里 3 格，白 → 紫冷却，最后两拍逐格散掉
+				_rarrow(ci, to + d * 3.0 * px, d, n, 3, 0.0 if f < 6 else 0.5 * float(f - 5), f / 2, sd)
 			if real:
 				_hitA(ci, to + Vector2(0, -4), f, 2, sd, false)
 			elif f <= 1:
@@ -2033,3 +2011,36 @@ func _bigarrow(ci, head: Vector2, d: Vector2, n: Vector2, room: int, dis: float,
 		for z in [2.0, 7.0, 13.0, 22.0, 34.0, 48.0]:
 			if int(z) < tot:
 				r._glow(head - d * z * px, WH if z < 14.0 else V4)
+
+
+## S3 箭雨的箭（A，11-23 统一）：5 支真箭和 9 支画面箭同一种箭形，约普攻箭 1.5 倍——
+## 锯齿白箭头（原作 typhon_arrowhead01 的紫白锯齿头）→ 白杆紫边 → 白羽尾（羽尖黑）；sink = 插进地里的格数（落地后箭头埋进去），dis = 收尾逐格散掉
+func _rarrow(ci, hp: Vector2, d: Vector2, n: Vector2, sink: int, dis: float, cool: int, sd: float) -> void:
+	var px: float = g.PX
+	var HW: Array = [0, 1, 2, 3, 2, 3, 4, 2, 1]   # 锯齿：张开 → 收一格 → 再张开（两道齿）→ 收到杆
+	var cw: Array = [WH, V4, V3, V2]
+	var hot: Color = cw[mini(3, cool)]
+	for i in 30:
+		if i < sink:
+			continue
+		if dis > 0.0 and _h(sd + float(i) * 0.61) < dis:
+			continue
+		var q: Vector2 = hp - d * float(i) * px
+		if i < HW.size():
+			var hw: int = HW[i]
+			for k in range(-hw, hw + 1):
+				var ak: int = absi(k)
+				_P(ci, q + n * float(k) * px, hot if ak <= 1 else (V4 if ak < hw else V3))
+			if hw >= 3:
+				_P(ci, q + n * float(hw + 1) * px, BK)
+				_P(ci, q - n * float(hw + 1) * px, BK)
+		elif i < 23:
+			_P(ci, q, hot)
+			_P(ci, q + n * px, V3 if i % 2 == 0 else V2)
+		else:
+			var j: int = i - 23
+			_P(ci, q, V4)
+			var sp: int = 1 + int(float(j) * 0.5)
+			for side in [-1.0, 1.0]:
+				for t2 in range(1, sp + 1):
+					_P(ci, Pxp._snap(q + n * side * float(t2) * px - d * float(t2) * 0.5 * px), BK if (j >= 5 and t2 == sp) else (WH if t2 == 1 and cool < 2 else V4))
