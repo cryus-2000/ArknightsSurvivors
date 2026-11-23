@@ -1555,50 +1555,42 @@ func _ushot2(ci, it: Dictionary) -> void:
 	var hot: bool = el < 0.12
 	match D:
 		1:
+			# 箭道：不再铺整条白带（11-23 协调人：像进度条）——只留一根断续细芯 + 沿途碎羽，巨箭本体单独画
 			for s in steps:
-				if fade > 0.0 and _h(sd + float(s) * 0.37) < fade:
+				if _h(sd + float(s) * 0.37) < 0.25 + fade:
 					continue
 				var q: Vector2 = a + d * float(s) * px
-				var w: int = 4 if fade < 0.15 else (2 if fade < 0.4 else (1 if fade < 0.65 else 0))
-				for k in range(-w, w + 1):
-					var cc: Color = (WH if (hot or absi(k) <= 1) else (V4 if absi(k) < w else V3)) if fade < 0.3 else (V3 if absi(k) <= 1 else V2)
-					_P(ci, q + n * float(k) * px, cc)
-			if el < 0.6:   # 一束白色纤维拖尾（原作 S3 天降箭）
-				for fb in [-9.0, -7.0, -5.0, 5.0, 7.0, 9.0]:
-					var ln: float = L * hu * (0.25 + 0.25 * _h(sd + fb))
-					var m: int = int(ln / px)
-					for j in m:
-						if (j + int(fb)) % 2 == 0 or _h(sd + fb + float(j) * 0.1) < fade:
-							continue
-						var v: float = float(j) / float(maxi(1, m))
-						_P(ci, head - d * (12.0 * px + float(j) * px) + n * fb * px * (1.0 + v * 0.6), V4 if v < 0.35 else (V3 if v < 0.7 else V2))
+				var v0: float = float(s) / float(maxi(1, steps))
+				_P(ci, q, (WH if v0 > 0.6 else V4) if fade < 0.3 else (V3 if fade < 0.6 else V2))
+			var nf: int = int(L * hu / 14.0)
+			for k in range(1, nf + 1):   # 碎羽：巨箭飞过时从羽尾掉下的白紫羽片，斜着往两侧飘、慢慢变暗
+				var age: float = el - 0.15 * float(k) * 14.0 / L
+				if age < 0.0 or age > 0.75:
+					continue
+				var side: float = 1.0 if _h(sd + float(k) * 3.1) < 0.5 else -1.0
+				var c0: Vector2 = Pxp._snap(a + d * (14.0 * float(k) - age * 26.0) + n * side * (6.0 + 46.0 * age + 10.0 * _h(sd + float(k))) + Vector2(0, age * 14.0))
+				var fd: Vector2 = (-d + n * side * 0.8).normalized()
+				var col: Color = WH if age < 0.15 else (V4 if age < 0.35 else (V3 if age < 0.55 else V2))
+				for i in 3:
+					_P(ci, Pxp._snap(c0 + fd * float(i) * px), col if i < 2 else V3)
+				if age < 0.3:
+					_P(ci, Pxp._snap(c0 + fd * px + n * side * px), V3)
 			var mm: int = int(L * hu / 22.0)
 			for k in range(1, mm + 1):   # 沿途甩出的黑色小箭头：留 0.7 秒、往两侧飞散
-				var age: float = el - 0.15 * float(k) * 22.0 / L
-				if age < 0.0 or age > 0.7:
+				var age2: float = el - 0.15 * float(k) * 22.0 / L
+				if age2 < 0.0 or age2 > 0.7:
 					continue
-				var side: float = 1.0 if k % 2 == 0 else -1.0
-				var c0: Vector2 = Pxp._snap(a + d * (22.0 * float(k) - age * 30.0) + n * side * (12.0 + 60.0 * age + 14.0 * _h(sd + float(k))))
-				_P(ci, c0, BK)
-				if age < 0.4:
-					_P(ci, c0 - d * px + n * px, BK)
-					_P(ci, c0 - d * px - n * px, BK)
-					_P(ci, c0 - d * 2.0 * px + n * 2.0 * px, BK)
-					_P(ci, c0 - d * 2.0 * px - n * 2.0 * px, BK)
-					_P(ci, c0 + d * px, V2)
-			if el < 0.4:
-				for i in 26:
-					var hw: int = maxi(0, 11 - i / 2) if i >= 4 else i * 2
-					var q2: Vector2 = head - d * float(i) * px
-					for k in range(-hw, hw + 1):
-						_P(ci, q2 + n * float(k) * px, WH if absi(k) < hw else V4)
-					if i % 3 == 2:
-						_P(ci, q2 + n * float(hw + 1) * px, V3)
-						_P(ci, q2 - n * float(hw + 1) * px, V3)
-						_P(ci, q2 + n * float(hw + 2) * px - d * px, V2)
-						_P(ci, q2 - n * float(hw + 2) * px - d * px, V2)
-				r._glow(head, WH)
-				r._glow(head - d * 10.0 * px, WH)
+				var side2: float = 1.0 if k % 2 == 0 else -1.0
+				var c1: Vector2 = Pxp._snap(a + d * (22.0 * float(k) - age2 * 30.0) + n * side2 * (12.0 + 60.0 * age2 + 14.0 * _h(sd + float(k))))
+				_P(ci, c1, BK)
+				if age2 < 0.4:
+					_P(ci, c1 - d * px + n * px, BK)
+					_P(ci, c1 - d * px - n * px, BK)
+					_P(ci, c1 - d * 2.0 * px + n * 2.0 * px, BK)
+					_P(ci, c1 - d * 2.0 * px - n * 2.0 * px, BK)
+					_P(ci, c1 + d * px, V2)
+			if el < 0.42:
+				_bigarrow(ci, head, d, n, int(hu * L / px), clampf((el - 0.28) / 0.14, 0.0, 1.0), sd)
 		2:
 			for s in steps:
 				if fade > 0.6 and s % 2 == 1:
@@ -1985,3 +1977,59 @@ func _halo(ci, it: Dictionary) -> void:
 		_P(ci, q, c)
 		if u < 0.5:
 			_P(ci, Pxp._snap(q - dv * px * 1.2), V3 if u < 0.25 else V2)
+
+
+## 终结技巨箭（A）：倒钩箭头（白芯、紫边、黑描）→ 渐细箭杆（白芯紫边）→ 三对斜张白羽（紫边、黑羽尖）；
+## room = 已飞过的格数（箭身不画到弓后面），dis = 收尾时逐格散掉的比例
+func _bigarrow(ci, head: Vector2, d: Vector2, n: Vector2, room: int, dis: float, sd: float) -> void:
+	var px: float = g.PX
+	var HEAD: int = 16
+	var SHAFT: int = 46
+	var FL: int = 18
+	var tot: int = mini(room, HEAD + SHAFT + FL)
+	for i in tot:
+		var q: Vector2 = head - d * float(i) * px
+		if dis > 0.0 and _h(sd + float(i) * 0.53) < dis:
+			continue
+		if i < HEAD:
+			# 箭头：0–11 格张开（白色刃线 + 紫腹 + 黑描），12–15 格两枚倒钩往后拖、中间镂空只留箭杆
+			if i < 12:
+				var hw: int = 0 if i == 0 else 1 + int(float(i - 1) * 0.72)
+				for k in range(-hw, hw + 1):
+					var ak: int = absi(k)
+					var c: Color = WH if (ak <= 1 or ak == hw) else (V4 if ak < hw - 2 else V3)
+					_P(ci, q + n * float(k) * px, c)
+				_P(ci, q + n * float(hw + 1) * px, BK)
+				_P(ci, q - n * float(hw + 1) * px, BK)
+			else:
+				var bw: int = 8
+				for k in [-bw, -bw + 1, -2, -1, 0, 1, 2, bw - 1, bw]:
+					var ak2: int = absi(k)
+					var c3: Color = WH if ak2 <= 1 else (V4 if ak2 == 2 else (WH if ak2 == bw and i < 14 else V3))
+					_P(ci, q + n * float(k) * px, c3)
+				_P(ci, q + n * float(bw + 1) * px, BK)
+				_P(ci, q - n * float(bw + 1) * px, BK)
+		elif i < HEAD + SHAFT:
+			var u: float = float(i - HEAD) / float(SHAFT)
+			var w: int = 3 if u < 0.3 else (2 if u < 0.7 else 1)
+			for k in range(-w, w + 1):
+				var ak2: int = absi(k)
+				_P(ci, q + n * float(k) * px, WH if ak2 < w - 1 or (w == 1 and k == 0) else (V4 if ak2 < w else V3))
+			_P(ci, q + n * float(w + 1) * px, V2 if (i % 4) < 2 else V1)
+			_P(ci, q - n * float(w + 1) * px, V1)
+		else:
+			# 羽尾：三对白羽往后斜张（每对 6 格），羽根白、羽尖紫转黑
+			var j: int = i - HEAD - SHAFT
+			_P(ci, q, V4)
+			var seg: int = j % 6
+			var sp: float = 2.0 + float(seg) * 1.1
+			for side in [-1.0, 1.0]:
+				for t2 in int(sp) + 1:
+					var c2: Color = WH if t2 < 2 else (V4 if t2 < 4 else (V3 if t2 < 6 else BK))
+					if seg == 5:
+						c2 = V2 if t2 < 4 else BK
+					_P(ci, Pxp._snap(q + n * side * float(t2 + 1) * px - d * float(t2) * 0.45 * px), c2)
+	if dis < 0.5:   # 终结技压暗时白芯会发灰：沿箭身挂几盏光
+		for z in [2.0, 7.0, 13.0, 22.0, 34.0, 48.0]:
+			if int(z) < tot:
+				r._glow(head - d * z * px, WH if z < 14.0 else V4)
