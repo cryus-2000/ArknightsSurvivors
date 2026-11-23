@@ -1021,7 +1021,7 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 			var cc: Vector2 = d.c + Vector2(0, -20)
 			var sdv: float = _h(cc.x * 0.07 + g.t)
 			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
-			_add(o, {"k": "gshard", "p": cc, "R": 330.0, "life": 0.7, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
+			_add(o, {"k": "gshard", "p": cc, "R": 320.0, "life": 0.9, "sd": sdv, "arm": true, "t0": g.t + 99.0, "ct": g.t})   # 冲击点一片画面碎成玻璃片（后期层 shard）
 			_add(o, {"k": "pshock", "p": cc, "R": 820.0, "amp": 0.055, "life": 0.7, "arm": true, "t0": g.t + 99.0, "ct": g.t})
 		"ty_ult_rip":
 			var c: Vector2 = d.c

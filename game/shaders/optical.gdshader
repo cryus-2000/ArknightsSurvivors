@@ -153,68 +153,137 @@ float shard_h(float x) {
 	return fract(sin(x * 12.9898 + shard_seed * 78.233) * 43758.5453);
 }
 
-vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint) {
+// 玻璃碎片 v4（11-23 用户「太规整，参考 AE 的碎裂」）：泰森多边形碎片，越靠冲击点越碎（极坐标压缩：p = 方向 × (r/R)^0.55 × 4.5），
+// 先裂（白缝）→ 每块各自往外飞、转、缩（像往镜头外翻）→ 碎片之间露出背后的虚空（深紫黑）→ 末段淡回原画面。
+// shard.xy 屏幕 uv 中心、z 半径（屏高）、w 进度 0..1（< 0 关）；shard_seed 每次不同
+vec2 vor_h(vec2 c) {
+	return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3))) + shard_seed * 13.1) * 43758.5453);
+}
+
+vec2 sh_P(vec2 d, float R) {
+	float r = length(d);
+	if (r < 0.00001) {
+		return vec2(0.0);
+	}
+	return d / r * pow(r / R, 0.55) * 4.5;
+}
+
+vec2 sh_D(vec2 p, float R) {
+	float l = length(p);
+	if (l < 0.00001) {
+		return vec2(0.0);
+	}
+	return p / l * pow(l / 4.5, 1.0 / 0.55) * R;
+}
+
+// 点 p（碎片空间）落在哪一格，返回格坐标；e = 离最近边的距离（碎片空间）
+vec2 vor_cell(vec2 p, out float e) {
+	vec2 g = floor(p);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 best = g;
+	vec2 bs = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = g + vec2(float(x), float(y));
+			vec2 s = c + 0.1 + 0.8 * vor_h(c);
+			float dd = dot(p - s, p - s);
+			if (dd < d1) {
+				d2 = d1;
+				d1 = dd;
+				best = c;
+				bs = s;
+			} else if (dd < d2) {
+				d2 = dd;
+			}
+		}
+	}
+	e = 9.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = g + vec2(float(x), float(y));
+			if (c == best) {
+				continue;
+			}
+			vec2 s = c + 0.1 + 0.8 * vor_h(c);
+			vec2 m = (bs + s) * 0.5;
+			vec2 n = normalize(s - bs);
+			e = min(e, dot(m - p, n));
+		}
+	}
+	return best;
+}
+
+vec2 shard_uv(vec2 uv, vec2 px, out float edge, out float tint, out float gap) {
 	edge = 0.0;
 	tint = 0.0;
+	gap = 0.0;
 	float asp = px.y / px.x;
 	vec2 d = vec2((uv.x - shard.x) * asp, uv.y - shard.y);
-	float r = length(d);
 	float R = shard.z;
 	float t = shard.w;
-	if (t < 0.0 || R <= 0.0 || r > R) {
+	float r = length(d);
+	if (t < 0.0 || R <= 0.0 || r > R * 1.6) {
 		return uv;
 	}
-	// 扇形刀口：7 条直线（过中心附近、间距不等），按角度落在第几刀之间
-	float th = atan(d.y, d.x) + 3.14159265;
-	float N = 7.0;
-	float sec = 0.0;
-	float lo = 0.0;
-	float hi = 6.2831853;
-	float b0 = (0.0 + 0.7 * (shard_h(0.5) - 0.5)) / N * 6.2831853;
-	for (int k = 0; k < 7; k++) {
-		float bk = (float(k) + 0.7 * (shard_h(float(k) + 0.5) - 0.5)) / N * 6.2831853;
-		float bn = (float(k + 1) + 0.7 * (shard_h(float(k + 1) + 0.5) - 0.5)) / N * 6.2831853;
-		if (k == 6) {
-			bn = b0 + 6.2831853;
-		}
-		float tt = th < b0 ? th + 6.2831853 : th;
-		if (tt >= bk && tt < bn) {
-			sec = float(k);
-			lo = bk;
-			hi = bn;
+	float fly = smoothstep(0.1, 0.85, t);
+	float back = smoothstep(0.78, 1.0, t);   // 末段淡回原画面（空间合上）
+	vec2 pc = sh_P(d, R);
+	vec2 gc = floor(pc);
+	bool hit = false;
+	vec2 q = d;
+	vec2 hc = gc;
+	float hh = 0.0;
+	float hrot = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			if (hit) {
+				continue;
+			}
+			vec2 vcell = gc + vec2(float(x), float(y));
+			vec2 sp = vcell + 0.1 + 0.8 * vor_h(vcell);
+			float live = length(sp) > 4.5 ? 0.0 : 1.0;   // 半径外那圈格子不碎、不动（只当边框），免得外缘一开始就露出虚空
+			vec2 c = sh_D(sp, R);
+			vec2 hv = vor_h(vcell + 37.0);
+			float rc = length(c) / R;
+			vec2 dir = length(c) > 0.00001 ? c / length(c) : vec2(1.0, 0.0);
+			vec2 T = (dir * fly * (0.03 + 0.09 * hv.x) * (1.2 - 0.5 * rc) + vec2(0.0, 0.07 * fly * fly) + dir * 0.004 * (1.0 - fly)) * live;
+			float rot = (hv.y - 0.5) * 2.4 * fly * live;
+			float sc = 1.0 - (0.25 + 0.4 * hv.x) * fly * live;
+			vec2 v = (d - c - T) / max(sc, 0.05);
+			float cr = cos(-rot);
+			float sr = sin(-rot);
+			vec2 qq = c + vec2(cr * v.x - sr * v.y, sr * v.x + cr * v.y);
+			float e0;
+			vec2 qc = vor_cell(sh_P(qq, R), e0);
+			if (qc == vcell) {
+				hit = true;
+				q = qq;
+				hc = vcell;
+				hh = hv.x;
+				hrot = rot;
+				// 缝 / 棱光：碎片空间的边距换成屏幕像素（极坐标压缩的导数）
+				float rq = max(length(qq) / R, 0.02);
+				float k = 4.5 * 0.55 * pow(rq, -0.45) / R;
+				float epx = e0 / max(k, 0.0001) / px.y;
+				float crack = (1.0 - smoothstep(0.6, 1.6, epx)) * (1.0 - smoothstep(0.08, 0.25, t));   // 刚裂那几拍：每条缝都是白线
+				float glint = (1.0 - smoothstep(0.6, 2.2, epx)) * smoothstep(0.08, 0.2, t) * max(0.0, sin(rot * 2.0 + hv.y * 6.28)) * 0.8;   // 飞起来后：转到朝光那面的棱一闪
+				edge = max(crack, glint) * live;
+			}
 		}
 	}
-	int klo = int(sec);
-	int khi = klo == 6 ? 0 : klo + 1;
-	float thx = th < b0 ? th + 6.2831853 : th;
-	// 每条刀口只裂到半径的 55–100%，到头就不再是缝（相邻两块在外圈连成一块）
-	float elo = r / R < 0.55 + 0.45 * shard_h(float(klo) + 90.0) ? (thx - lo) * r : 1.0;
-	float ehi = r / R < 0.55 + 0.45 * shard_h(float(khi) + 90.0) ? (hi - thx) * r : 1.0;
-	float e1 = min(elo, ehi);
-	// 圈界：沿这一扇的中线方向投影，切成直的弦（每扇高低不同）
-	float mid = (lo + hi) * 0.5 - 3.14159265 + (shard_h(sec + 60.0) - 0.5) * 1.1;   // 弦斜着切，不垂直于中线
-	float proj = dot(d, vec2(cos(mid), sin(mid))) / R;
-	float rf = proj * (1.6 + 1.8 * shard_h(sec + 70.0)) + 0.6 * (shard_h(sec + 40.0) - 0.5);   // 每扇 1–3 条弦
-	float ring = clamp(floor(rf), 0.0, 2.0);
-	float fr = fract(rf);
-	float e2 = (rf < 1.0 && rf > 0.0 && ring < 0.5) ? min(fr, 1.0 - fr) * R / 3.0 : min(fr, 1.0 - fr) * R / 3.0;
-	if (rf < 0.6) {
-		e2 = 1.0;   // 中心那块不切
+	if (!hit) {
+		if (r < R * 1.02) {
+			gap = 1.0 - back;   // 碎片飞开后露出背后的虚空
+		}
+		return uv;
 	}
-	float id = sec * 3.0 + ring + 1.0;
-	float a = shard_h(id) * 6.2831853;
-	float m = (0.008 + 0.024 * shard_h(id + 17.0)) * (1.3 - 0.3 * ring);
-	float fly = smoothstep(0.35, 1.0, t);
-	vec2 dir = r > 0.0001 ? d / r : vec2(1.0, 0.0);
-	vec2 off = vec2(cos(a), sin(a)) * m + (dir * 0.018 + vec2(0.0, 0.016)) * fly * (0.5 + shard_h(id + 3.0));
-	float fade = 1.0 - smoothstep(0.55, 1.0, t);
-	float rim = 1.0 - smoothstep(0.78, 1.0, r / R);   // 外缘慢慢收回原位，不在边上拖出亮斑
-	off *= fade * rim;
-	float ew = px.y * 1.5;
-	edge = (1.0 - smoothstep(ew * 0.5, ew, min(e1, e2))) * (1.0 - smoothstep(0.3, 0.65, t)) * rim * (0.45 + 0.55 * shard_h(id + 50.0));
-	tint = (shard_h(id + 31.0) - 0.5) * 0.34 * fade * rim;
-	return uv + vec2(off.x / asp, off.y);
+	tint = ((hh - 0.5) * 0.22 + 0.3 * sin(hrot * 1.7 + hh * 4.0) * fly) * (1.0 - back);
+	edge *= 1.0 - back;
+	vec2 res = mix(d, q, 1.0 - back);
+	return vec2(shard.x + res.x / asp, shard.y + res.y);
 }
+
 
 
 void fragment() {
@@ -229,8 +298,9 @@ void fragment() {
 	}
 	float sh_e = 0.0;
 	float sh_t = 0.0;
+	float sh_g = 0.0;
 	if (shard.w >= 0.0) {
-		uv = shard_uv(uv, SCREEN_PIXEL_SIZE, sh_e, sh_t);
+		uv = shard_uv(uv, SCREEN_PIXEL_SIZE, sh_e, sh_t, sh_g);
 	}
 	vec2 p = uv * res;
 	if (pixel_on > 0.5 && cell > 1.01) {
@@ -333,6 +403,9 @@ void fragment() {
 	}
 	if (wave.z > 0.0) {
 		base = wave_fx(base, SCREEN_UV, SCREEN_PIXEL_SIZE);
+	}
+	if (sh_g > 0.001) {   // 碎片飞开后露出的虚空：深紫黑
+		base = mix(base, vec3(0.03, 0.018, 0.07), sh_g);
 	}
 	if (sh_e > 0.001 || abs(sh_t) > 0.001) {   // 玻璃碎片：每块明暗冷暖略不同，缝是白亮线（冷却转紫）
 		base *= 1.0 + sh_t;
