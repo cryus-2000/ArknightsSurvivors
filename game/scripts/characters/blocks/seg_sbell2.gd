@@ -595,6 +595,20 @@ static func sb_draw_ground(o) -> void:
 	if not w.is_empty() and not _FXR.owns(o):   # 转平面接管时霜涛由 fx_pxplane_sb 画断续冰浪峰，这里不再整圈提亮
 		wr = float(st.b.get("wave_r", 240.0)) * o.stat(&"op_range") * clampf(float(w.t) / float(st.b.get("wave_t", 0.6)), 0.0, 1.0)
 	var cells: Dictionary = st.cells
+	# 显示层数慢慢追上真实层数（原作 ground_0x：加一层是新旧两层 0.8 秒交叉渐变）；只画，不进玩法
+	var disp: Dictionary = st.get("disp", {})
+	var now: float = float(o.g.t)
+	var dt: float = clampf(now - float(st.get("disp_t", now)), 0.0, 0.1)
+	st["disp_t"] = now
+	var rate: float = dt / 0.8
+	for k in disp.keys():
+		if not cells.has(k):
+			disp.erase(k)
+	for k in st.order:
+		var n0: int = int(cells.get(k, 0))
+		var dv: float = float(disp.get(k, 0.0))
+		disp[k] = minf(float(n0), dv + rate) if dv < float(n0) else maxf(float(n0), dv - rate * 2.0)
+	st["disp"] = disp
 	# 一：外沿压暗（只在雪区边界格，往缺雪那一侧偏一点），垫在雪团下面
 	for k in st.order:
 		if int(cells.get(k, 0)) <= 0:
@@ -607,7 +621,7 @@ static func sb_draw_ground(o) -> void:
 			continue
 		var h: int = _sb_hash(k.x, k.y, 3)
 		var c := sb_center(o, k) + out.normalized() * cs * 0.45 + _sb_jit(h, cs)
-		cv.draw_texture_rect_region(tx[3 + h % 3], Rect2(c - bs * 0.5, bs), src, Color(1, 1, 1, 0.32))
+		cv.draw_texture_rect_region(tx[3 + h % 3], Rect2(c - bs * 0.5, bs), src, Color(1, 1, 1, 0.32 * clampf(float(disp.get(k, 1.0)), 0.0, 1.0)))
 	# 二：雪团（层数越多越亮、越不透明）
 	var bells: Array = []
 	for k in st.order:
@@ -616,9 +630,13 @@ static func sb_draw_ground(o) -> void:
 			continue
 		var h: int = _sb_hash(k.x, k.y, 1)
 		var c := sb_center(o, k) + _sb_jit(h, cs)
-		var li: int = clampi(n, 1, 5) - 1
-		var br: float = 0.92 + 0.06 * float(li)
-		var mod := Color(br, br, br, float(_SB_ALPHA[li]))
+		var dv2: float = clampf(float(disp.get(k, float(n))), 0.0, 5.0)   # 显示层数（带小数：正在变厚 / 变薄）
+		var lo: int = clampi(int(floor(dv2)), 0, 4)
+		var fr: float = dv2 - float(lo)
+		var a_lo: float = float(_SB_ALPHA[lo - 1]) if lo >= 1 else 0.0
+		var a_hi: float = float(_SB_ALPHA[mini(lo, 4)])
+		var br: float = 0.92 + 0.06 * maxf(0.0, dv2 - 1.0)
+		var mod := Color(br, br, br, lerpf(a_lo, a_hi, fr) if dv2 < 5.0 else float(_SB_ALPHA[4]))
 		if wr >= 0.0 and absf(c.distance_to(w.c) - wr) < cs * 0.7:   # 霜涛经过的雪提亮（没雪处圈是断的）
 			mod = Color(1.3, 1.35, 1.45, minf(1.0, mod.a + 0.2))
 		cv.draw_texture_rect_region(tx[h % 3], Rect2(c - bs * 0.5, bs), src, mod)   # o.cv 是合批画布（batch_canvas），只有 region 版

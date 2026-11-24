@@ -1749,7 +1749,8 @@ func impact(pos: Vector2) -> void:
 	g.vfx.stop(_imp_fr(), "ult_imp", true)
 	if not (_hf_on() or act.get("hf_done", false) or act.get("soft", false)):   # soft：温柔型招式（流明）不闪白
 		flash_rt = _imp_rt   # 冲击帧招式不叠共用白闪：白闪会把冲击帧和拖影一起盖掉（用户 10-31「看不出区别」）
-	light(pos, 320.0, _col(caster), 0.6)   # 冲击帧：一盏大灯照亮地面（光学观感）
+	if not act.get("no_light", false):   # 招式自己控制照地光（圣聆初雪：冲击帧不铺大光盘，docs/407 F18）
+		light(pos, 320.0, _col(caster), 0.6)   # 冲击帧：一盏大灯照亮地面（光学观感）
 	if not act.get("no_debris", false):   # 招式自己画炸点（提丰重做样张）时不撒共用碎石
 		debris(pos, _col(caster), 3)
 	g.hurt_duck = maxf(float(g.hurt_duck), Bal.v("ult/imp_duck", 0.8))   # 配乐低通：冲击前一瞬压下去
