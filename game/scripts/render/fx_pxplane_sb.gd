@@ -100,7 +100,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, _p: Dictionary) -> void:
 			var bp: Vector2 = o.pos + Vector2(10.0 * (1.0 if float(o.face) >= 0.0 else -1.0), -30)
 			_add(o, {"k": "ring_b", "p": bp, "gy": float(o.pos.y) + 1.0, "t": t})
 			if o.s_t[2] > 0.0:   # S3：一圈锯齿冰爪绕着她旋转、往外扫开到攻击范围（原作技能演示 69–70 秒）
-				_add(o, {"k": "whirl", "p": o.pos, "r": float(o.base("open_r", 140.0)) * o.stat(&"op_range") * (1.0 + float(o.base("s3_range", 0.45))), "dir": 1.0 if _h(g.t * 3.7) < 0.5 else -1.0})
+				_add(o, {"k": "whirl", "p": o.pos, "r": float(o.base("open_r", 140.0)) * o.stat(&"op_range"), "dir": 1.0 if _h(g.t * 3.7) < 0.5 else -1.0})   # 实际开阵半径（S3 期间 op_range 已含 +45%，别再乘一次）
 			R._light(o, o.pos, 120.0 if t < 2 else 150.0, 0.32, 0.18, IC)
 			if t >= 2:
 				R._grains(o, bp, float(o.pos.y) + 2.0, "twinkle", 2, {"c0": WH, "c1": IC})
