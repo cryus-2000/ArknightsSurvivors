@@ -99,6 +99,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R, _p: Dictionary) -> void:
 				_add(o, {"k": "xb", "p": e.pos + Vector2(0, -float(e.r) * 0.4), "gy": float(e.pos.y) + 2.0, "t": t, "s3": o.s_t[2] > 0.0, "sd": _h(float(e.id) * 0.71 + g.t)})
 			var bp: Vector2 = o.pos + Vector2(10.0 * (1.0 if float(o.face) >= 0.0 else -1.0), -30)
 			_add(o, {"k": "ring_b", "p": bp, "gy": float(o.pos.y) + 1.0, "t": t})
+			if o.s_t[2] > 0.0:   # S3：一圈锯齿冰爪绕着她旋转、往外扫开到攻击范围（原作技能演示 69–70 秒）
+				_add(o, {"k": "whirl", "p": o.pos, "r": float(o.base("open_r", 140.0)) * o.stat(&"op_range") * (1.0 + float(o.base("s3_range", 0.45))), "dir": 1.0 if _h(g.t * 3.7) < 0.5 else -1.0})
 			R._light(o, o.pos, 120.0 if t < 2 else 150.0, 0.32, 0.18, IC)
 			if t >= 2:
 				R._grains(o, bp, float(o.pos.y) + 2.0, "twinkle", 2, {"c0": WH, "c1": IC})
@@ -171,7 +173,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, _p: Dictionary) -> void:
 
 # ================================================================ 生命周期
 
-const LIFE := {"xb": 0.55, "ring_b": 0.27, "bell": 0.45, "gust": 0.7, "s2go": 1.1, "curl": 0.9, "shell": 2.6, "ishard": 0.4}
+const LIFE := {"whirl": 0.5, "xb": 0.55, "ring_b": 0.27, "bell": 0.45, "gust": 0.7, "s2go": 1.1, "curl": 0.9, "shell": 2.6, "ishard": 0.4}
 
 
 func _alive(it: Dictionary) -> bool:
@@ -228,13 +230,14 @@ func draw_over(o) -> void:
 			_s3.erase(id)
 		else:
 			_pendants(cv, o, float(_s3[id]))
-			_frost_claws(cv, o, float(_s3[id]))
 	for it in _fx:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
 		match str(it.k):
 			"gust":
 				_gust(cv, it)
+			"whirl":
+				_whirl(cv, it)
 			"shell":
 				_shell(cv, it)
 	var u: Dictionary = _ult.get(id, {})
@@ -370,27 +373,19 @@ func _xb(ci, it: Dictionary) -> void:
 				_L(ci, p, p + Vector2.from_angle(a) * ln * 0.55, WH, 2)
 				_L(ci, p + Vector2.from_angle(a) * ln * 0.55, p + Vector2.from_angle(a) * ln, IC, 1)
 		return
-	if f <= 3:
-		var k2: float = 1.0 if f >= 2 else 0.8
-		var pts := _crystal_pts(p, s * 0.55 * k2, 6, sd, 1.15)
-		_poly(ci, pts, Color(IC.r, IC.g, IC.b, 1.0 if f < 3 else 0.75))
-		var core := PackedVector2Array([pts[5], pts[0], pts[1], p + Vector2(-px, px)])   # 左上受光面（银白）
-		_poly(ci, core, WH)
-		_poly(ci, PackedVector2Array([pts[2], pts[3], pts[4], p + Vector2(px, 0)]), SA)   # 右下背光面（宝蓝）
-		_outline(ci, pts, NV, 2)
-		if f <= 2 and t < 2 or f == 1:
-			_star4(ci, pts[1] + Vector2(px, 0), 3 if t < 2 else 4, WH, IC)
+	if f <= 1:   # 白色星芒闪（不规则 6–7 根，长短不一，原作命中那一下白爆）
+		for k in 7:
+			var a: float = TAU * (float(k) + 0.6 * (_h(sd * 7.7 + k) - 0.5)) / 7.0 + sd * 5.0
+			var ln: float = s * (0.35 + 0.5 * _h(sd * 2.3 + k)) * (1.0 if f == 0 else 0.6)
+			_L(ci, p, p + Vector2.from_angle(a) * ln, WH if f == 0 else _fade(IC, 0.8), 2 if k % 2 == 0 else 1)
+		_P(ci, p, WH)
 		return
-	if f <= 7:
-		var k3: float = float(f - 3) / 4.0
-		for j in 3:
-			var a2: float = TAU * (float(j) / 3.0 + 0.25 * _h(sd * 4.4 + j)) - PI * 0.5
-			var d: float = s * (0.3 + 0.9 * (1.0 - (1.0 - k3) * (1.0 - k3)))
-			var q2: Vector2 = p + Vector2.from_angle(a2) * d + Vector2(0, k3 * k3 * 6.0)
-			var w: float = s * 0.28 * (1.0 - 0.4 * k3)
-			var c: Color = IC.lerp(NV, k3)
-			var pl := PackedVector2Array([q2 + Vector2(-w, 0), q2 + Vector2(0, -w * 0.5), q2 + Vector2(w, 0), q2 + Vector2(0, w * 0.5)])
-			_poly(ci, pl, _fade(c, 1.0 - k3 * 0.6))
+	if f <= 5:   # 雪粉：一小团白雪点往外散开、往下落、变淡
+		var k3: float = float(f - 1) / 4.0
+		for j2 in 9:
+			var a2: float = TAU * _h(sd * 4.4 + j2)
+			var d2: float = s * (0.15 + 0.55 * k3) * (0.5 + 0.5 * _h(sd * 6.1 + j2))
+			_P(ci, p + Vector2.from_angle(a2) * d2 + Vector2(0, 6.0 * k3 * k3), _fade(WH if j2 % 3 else IC, 1.0 - k3 * 0.8))
 
 
 ## 互扣结纹（原作 sbell2_005：两个直角三角互扣成菱形结），2 格线
@@ -567,58 +562,64 @@ func _crest(cv, o, st: Dictionary) -> void:
 
 # ================================================================ S1 铃音吹雪（原作 skill_01_start_01：「∩」是正弦风带 trail_180 露出的一段 → 蛇行风带 + 横飞雪雾）
 
-## 2–3 条风带从铃口抽出、错开相位往前蛇行（头亮尾淡、边缘羽化、带雪粒），下面横飞一层雪雾；精二风带加粗、风头带冰晶闪
+## 一整片雪雾带从铃口往前横扫（扇形里一团团雪雾，前沿最浓、尾部散开），里面横向拖长的风痕 + 雪花；两道淡风带（原作 ∩）在雾里蛇行；
+## 精零窄、精二宽且雪雾更密、雾头带冰晶闪
 func _gust(cv, it: Dictionary) -> void:
 	var age: float = g.t - float(it.t0)
 	var t: int = int(it.t)
 	var R: float = float(it.r)
+	var half: float = float(it.half)
 	var ang: float = float(it.ang)
 	var sd: float = float(it.sd)
-	var p: Vector2 = it.p + Vector2(0, -16)
+	var p: Vector2 = it.p + Vector2(0, -14)
 	var dir: Vector2 = Vector2.from_angle(ang)
 	var nrm: Vector2 = dir.orthogonal()
 	var px: float = g.PX
-	var kh: float = clampf(age / 0.42, 0.0, 1.0)
+	var kh: float = clampf(age / 0.45, 0.0, 1.0)
 	var keh: float = 1.0 - (1.0 - kh) * (1.0 - kh)
-	var fade: float = 1.0 - clampf((age - 0.42) / 0.26, 0.0, 1.0)
+	var fade: float = 1.0 - clampf((age - 0.4) / 0.3, 0.0, 1.0)
 	if fade <= 0.0:
 		return
-	var n_rib: int = 2 if t == 0 else 3
-	var th: int = 1 if t == 0 else (2 if t == 1 else 3)   # 风带半宽（格）：精零细、精二粗
-	for i in n_rib:
-		var hi: float = _h(sd * 2.0 + float(i) * 1.37)
-		var lat: float = ((float(i) + 0.5) / float(n_rib) - 0.5) * 2.0   # -1..1：往两侧散开
-		var amp: float = (7.0 + 2.0 * t) * (0.8 + 0.4 * hi)
-		var ph: float = hi * 6.0 + float(i) * 2.1 - age * 10.0   # 波往前走
-		var head: float = R * (0.08 + 0.97 * keh) * (0.85 + 0.25 * hi)
-		var tail: float = maxf(0.0, head - R * (0.45 + 0.25 * kh))
-		var s: float = tail
-		while s <= head:
-			var tpos: float = (s - tail) / maxf(1.0, head - tail)   # 0 尾 → 1 头
-			var q: Vector2 = p + dir * s + nrm * (lat * s * 0.32 + sin(s * 0.07 + ph) * amp * minf(1.0, s / 24.0))
-			var al: float = fade * (0.25 + 0.75 * tpos)
-			var wdt: int = maxi(1, int(round(float(th) * (0.5 + 0.5 * tpos))))
-			for z in range(-wdt, wdt + 1):
-				if absf(z) == wdt and _h(s * 0.37 + z + hi) < 0.5:
-					continue   # 外沿羽化：一半像素空着
-				_P(cv, q + nrm * px * float(z), _fade(WH if absf(z) < wdt or wdt == 1 else IC, al))
-			if _h(s * 0.21 + hi * 7.0) < 0.1:   # 风带甩起的雪粒
-				_P(cv, q - nrm * px * float(wdt + 1 + int(3.0 * _h(s))), _fade(WH, al))
-			s += px
-		if t >= 2 and kh < 1.0:   # 精二：风头一颗冰晶闪
-			var hq: Vector2 = p + dir * head + nrm * (lat * head * 0.32 + sin(head * 0.07 + ph) * amp)
-			_star4(cv, hq, 2, _fade(WH, fade), _fade(IC, fade))
-	# 横飞雪雾（原作 flow_269_2）：贴着风带横飞的短雪线，越飞越淡
-	var kk: float = clampf(age / 0.6, 0.0, 1.0)
-	for k in 10 + 4 * t:
-		var off2: float = (2.0 * _h(sd * 11.0 + k) - 1.0) * 0.45
-		var d0: float = R * (0.05 + 0.3 * _h(sd * 13.0 + k))
-		var d1: float = d0 + R * 0.9 * kk * (0.6 + 0.5 * _h(sd * 17.0 + k))
-		var q0: Vector2 = p + dir * d1 + nrm * off2 * d1 * 0.8
-		var al2: float = (1.0 - kk) * 0.8
-		if al2 <= 0.05:
-			continue
-		_L(cv, q0, q0 - dir * (4.0 + 6.0 * kk), _fade(WH if k % 3 == 0 else IC, al2), 1)
+	var head: float = R * (0.1 + 0.95 * keh)
+	var spread: float = tan(minf(half, 1.2)) * (0.3 + 0.08 * t)
+	# 雪雾团：沿前沿一带撒开的一团团抖点，越靠前沿越浓
+	var nc: int = 18 + 6 * t
+	for c in nc:
+		var hc: float = _h(sd * 3.1 + float(c) * 1.7)
+		var dd: float = head * (0.3 + 0.7 * (float(c) + 0.5 * _h(sd * 5.3 + c)) / float(nc))   # 沿推进方向连成一条，不散成块
+		var lat: float = (hc * 2.0 - 1.0) * dd * spread
+		var cc: Vector2 = p + dir * dd + nrm * lat
+		var rad: float = (7.0 + 5.0 * _h(sd * 7.7 + c)) * (1.0 + 0.3 * t) * (0.6 + 0.6 * keh)
+		var dens: float = (0.3 + 0.4 * (dd / maxf(1.0, head))) * fade
+		var my: int = maxi(1, int(rad * 0.6 / px))
+		var mx: int = maxi(1, int(rad * 1.3 / px))   # 横向拉长的雾团，逐格画（不留空隙出条纹）
+		for yy in range(-my, my + 1):
+			for xx in range(-mx, mx + 1):
+				var rq: float = Vector2(float(xx) / float(mx), float(yy) / float(my)).length()
+				if rq > 1.0:
+					continue
+				if _h(_h(float(xx) * 0.371 + float(c) * 1.93 + sd) * 91.3 + float(yy) * 7.31 + floor(g.t * 15.0) * 0.53) > dens * (1.0 - 0.7 * rq):
+					continue
+				_P(cv, cc + dir * float(xx) * px + nrm * float(yy) * px, _fade(WH if (xx + yy + c) % 3 else IC, 0.75 * fade))
+	# 横向拖长的风痕：雾里一道道短白线，越往前越长
+	for k in 12 + 5 * t:
+		var hk: float = _h(sd * 11.0 + k)
+		var d0: float = head * (0.25 + 0.75 * _h(sd * 13.0 + k))
+		var q0: Vector2 = p + dir * d0 + nrm * (hk * 2.0 - 1.0) * d0 * spread
+		_L(cv, q0, q0 - dir * (8.0 + 14.0 * keh * _h(sd * 17.0 + k)), _fade(WH if k % 2 == 0 else IC, 0.85 * fade), 1)
+	# 两道淡风带（原作 ∩ 的正弦风带）在雾里蛇行
+	for i in 2:
+		var ph: float = float(i) * 2.6 + sd * 6.0 - age * 9.0
+		var off: float = (float(i) - 0.5) * 0.6
+		var s0: float = maxf(0.0, head - R * 0.6)
+		var sv: float = s0
+		while sv <= head:
+			var q: Vector2 = p + dir * sv + nrm * (off * sv * spread + sin(sv * 0.06 + ph) * 8.0)
+			_P(cv, q, _fade(WH, 0.55 * fade * (sv - s0) / maxf(1.0, head - s0)))
+			sv += px
+	if t >= 2 and kh < 1.0:   # 精二：雾头两颗冰晶闪
+		for j in 2:
+			_star4(cv, p + dir * head + nrm * (float(j) - 0.5) * head * spread, 2, _fade(WH, fade), _fade(IC, fade))
 
 
 # ================================================================ S2 霜涛覆岭（原作 skill_02_buff_01：斜向冰风；常驻：斜飘雪点）
@@ -744,6 +745,39 @@ func _frost_claws(cv, o, t0: float) -> void:
 		var ph: float = fmod(g.t * 0.9 + _h(float(m) * 3.3), 1.0)
 		var q2: Vector2 = p + Vector2((_h(float(m) * 7.1) - 0.5) * 34.0, -4.0 - ph * 70.0)
 		_P(cv, q2, _fade(WH if m % 2 == 0 else CY, sin(ph * PI)))
+
+
+## S3 攻击：三道锯齿冰爪绕着她旋转、往外扫开（半径 30 → 攻击范围，转约 1.6 弧度），爪的外沿一排冰牙，尾部变淡
+func _whirl(cv, it: Dictionary) -> void:
+	var k: float = clampf((g.t - float(it.t0)) / 0.45, 0.0, 1.0)
+	var ke: float = 1.0 - (1.0 - k) * (1.0 - k)
+	var p: Vector2 = it.p + Vector2(0, -8)
+	var R: float = float(it.r)
+	var sd: float = float(it.sd)
+	var dirs: float = float(it.dir)
+	var px: float = g.PX
+	var rr: float = lerpf(30.0, R, ke)
+	var al: float = 1.0 - maxf(0.0, k - 0.6) / 0.4
+	for c in 3:
+		var a0: float = TAU * float(c) / 3.0 + sd * 6.0 + dirs * ke * 1.6
+		var span: float = 0.6
+		var n: int = maxi(8, int(span * rr / px))
+		for i in n + 1:
+			var u: float = float(i) / float(n)   # 0 爪尖（前）→ 1 爪尾
+			var a: float = a0 - dirs * span * u
+			var wdt: float = pow(1.0 - u, 0.7) * 16.0 + 2.0   # 爪头厚、尾细（月牙爪）
+			var r0: float = rr * (1.0 - 0.12 * u)
+			var q: Vector2 = p + Vector2(cos(a) * r0, sin(a) * r0 * 0.6)
+			var nrm: Vector2 = Vector2(cos(a), sin(a) * 0.6).normalized()
+			var la: float = al * (1.0 - 0.7 * u)
+			var m: int = int(wdt / px)
+			for z in m + 1:
+				_P(cv, q - nrm * float(z) * px, _fade(WH if z <= 1 else (CY if z < m else SA), la))
+			if i % 2 == 0 and u < 0.85:   # 外沿冰牙
+				var tl: float = (7.0 + 8.0 * _h(sd * 9.0 + i + c * 31.0)) * (1.0 - u * 0.8)
+				_L(cv, q, q + nrm * tl + Vector2(cos(a + PI * 0.5 * dirs), sin(a + PI * 0.5 * dirs) * 0.6) * tl * 0.6, _fade(WH, la), 2)
+			if u > 0.5 and _h(sd * 3.0 + i + c * 7.0) < 0.25:   # 尾部甩出的雪粒
+				_P(cv, q + nrm * px * 2.0, _fade(WH, la))
 
 
 ## S3 期间：一圈谢拉格菱形吊饰（原作 skill_03_start_01）挂在她身边，逐个从上方垂下、落定后轻晃
