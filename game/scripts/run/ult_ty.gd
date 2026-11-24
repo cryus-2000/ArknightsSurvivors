@@ -66,17 +66,22 @@ static func step(u, a: Dictionary, _dt: float) -> bool:
 				if pinned.size() < 16:
 					pinned.append(e)
 		Fxr.ev(o, "ty_ult_shot", {"a": org, "b": b, "d": d, "es": pinned})
+		var al := 0.0   # 炸点落在被钉敌人中间（11-24：原来固定在箭道 45% 处，敌群近时高潮炸在空地上）
+		for e in pinned:
+			al += (e.pos - org).dot(d)
+		al = al / float(pinned.size()) if not pinned.is_empty() else L * 0.45
+		a["pc"] = org + d * clampf(al, 140.0, minf(L * 0.45, 520.0))
 	var pk: float = RIP_T0 + RIP_DT * float(int(a.n) - 1) + RIP_LIFE + STILL_T   # 最后一圈涟漪散完 + 静一下 = 炸开
 	if a.shot and not a.get("crk", false) and t >= pk - CRACK_LEAD:
 		a["crk"] = true   # 涟漪滚到一半，冲击点的空间先裂开（画面：只裂、白缝）
-		Fxr.ev(o, "ty_ult_crack", {"c": org + d * minf(L * 0.45, 520.0), "lead": CRACK_LEAD})
+		Fxr.ev(o, "ty_ult_crack", {"c": (a.get("pc", org + d * minf(L * 0.45, 520.0)) as Vector2), "lead": CRACK_LEAD})
 	if a.shot and not a.peak and t >= pk:
 		a.peak = true   # 最大的那一下（docs/280 §6.1）：巨箭钉穿整条箭道 → 吸气 → 冲击帧两拍 → 顿帧 / 慢放 / 轰鸣（ult.gd 收尾加强）
 		a["hf"] = true   # 冲击帧（docs/199 §7.10）：到这一刻才标（起手就标会被 ult_draw 当成「高潮全是 pre」立刻补 impact）；剪影 = 巨箭 + 影子 + 黑矢（fx_pxplane_ty.draw_hf）
 		u.act["hf"] = true
-		u.impact(org + d * minf(L * 0.45, 520.0))
+		u.impact((a.get("pc", org + d * minf(L * 0.45, 520.0)) as Vector2))
 		u.shake(3.0, 0.12)
-		Fxr.ev(o, "ty_ult_peak", {"c": org + d * minf(L * 0.45, 520.0)})
+		Fxr.ev(o, "ty_ult_peak", {"c": (a.get("pc", org + d * minf(L * 0.45, 520.0)) as Vector2)})
 	var want: int = 0
 	if t >= RIP_T0:
 		want = mini(int(a.n), int((t - RIP_T0) / RIP_DT) + 1)

@@ -1039,7 +1039,7 @@ func _ev2(o, kind: String, d: Dictionary, t: int, R) -> bool:
 				if nst <= 10:
 					_add(o, {"k": "hit2", "p": (st3.p as Vector2) + Vector2(0, -2), "gy": (st3.p as Vector2).y + 3.0, "s": 2, "dark": true, "life": 0.36})
 				if nst <= 6:   # 每支黑矢根往上裂开一片空气
-					_add(o, {"k": "acrack", "p": (st3.p as Vector2) + Vector2(0, -4), "life": 0.85, "sd": _h(float(nst) * 3.7 + g.t), "arm": true, "t0": g.t + 99.0, "ct": g.t})
+					_add(o, {"k": "acrack", "p": (st3.p as Vector2) + Vector2(0, -4), "life": 0.5, "sd": _h(float(nst) * 3.7 + g.t), "arm": true, "t0": g.t + 99.0, "ct": g.t})
 			var cc: Vector2 = d.c + Vector2(0, -20)
 			var sdv: float = _h(cc.x * 0.07 + g.t)
 			# 冲击点：空气像玻璃一样往四周裂开（11-23 加强：更大更粗、白芯多停一拍）；这几件「上膛」，冲击帧第一拍才起算（draw_hf / _arm）
@@ -2325,22 +2325,14 @@ func _acrack(cv, it: Dictionary) -> void:
 			a = TAU * (float(k) + 0.6 * _h(sd + float(k) * 1.3)) / float(nb)
 		else:
 			a = -PI * 0.5 + (_h(sd + float(k) * 2.1) - 0.5) * 1.9
-		var m: int = (10 if big else 5) + int(_h(sd + float(k) * 3.7) * 3.0)
+		var m: int = (6 + int(_h(sd + float(k) * 3.7) * 3.0)) if big else (3 + int(_h(sd + float(k) * 3.7) * 2.0))   # 箭根：三四折短硬裂口（11-24：原来五到八折还分叉，像树枝 / 闪电）
 		var p: Vector2 = base
 		var shown: int = int(ceil(grow * float(m)))
 		for j in shown:
-			a += (_h(sd + float(k) * 7.0 + float(j) * 1.9) - 0.5) * 0.9
+			a += (_h(sd + float(k) * 7.0 + float(j) * 1.9) - 0.5) * (0.9 if big else 0.6)
 			var ln: float = (18.0 + 14.0 * _h(sd + float(k) * 5.0 + float(j))) if big else (9.0 + 7.0 * _h(sd + float(k) * 5.0 + float(j)))
 			var q: Vector2 = p + Vector2(cos(a), sin(a) * 0.85) * ln
 			_cline(cv, p, q, col, (3 if j < 3 else (2 if j < 7 else 1)) if big else (2 if j < 2 else 1), dis, sd + float(k * 31 + j))
-			if j >= 1 and j <= 7 and _h(sd + float(k) * 11.0 + float(j) * 2.3) < 0.55:   # 分叉：从折点斜出去一两段
-				var b2: float = a + (0.7 + 0.5 * _h(sd + float(j))) * (1.0 if _h(sd + float(k + j) * 4.1) < 0.5 else -1.0)
-				var q2: Vector2 = p
-				for jj in 1 + int(_h(sd + float(j) * 6.7) * 2.0):
-					var q3: Vector2 = q2 + Vector2(cos(b2), sin(b2) * 0.85) * ln * 0.6
-					_cline(cv, q2, q3, col if el > 0.07 else V4, 1, dis, sd + float(k * 17 + j * 5 + jj))
-					q2 = q3
-					b2 += (_h(sd + float(jj) * 3.3 + float(j)) - 0.5) * 0.8
 			p = q
 	if el < 0.1:
 		r._glow(base, WH)
