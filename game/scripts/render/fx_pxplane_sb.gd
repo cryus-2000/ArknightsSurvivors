@@ -15,6 +15,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const WH := Color("#dcecff")      # 银白亮芯（亮度封顶 0.9 以内）
 const IC := Color("#9fd8ff")      # 斗篷浅蓝
 const SA := Color("#3a78d8")      # 斗篷宝蓝
+const CY := Color("#7fd4f2")      # 冰封块冰体（原作 bingkuai 青蓝，半透明）
 const NV := Color("#16234a")      # 内衬海军蓝（冷却 / 暗边）
 const BE := Color("#a07a4a")      # 铃铛暗铜（点缀）
 const BE2 := Color("#d2a964")     # 铃铛高光（一拍）
@@ -141,12 +142,18 @@ func ev(o, kind: String, d: Dictionary, t: int, R, _p: Dictionary) -> void:
 				return
 			var id: int = int(e4.id)
 			var secs: float = float(d.get("s", 1.0))
+			e4["sb_ice"] = maxf(float(e4.get("sb_ice", -1.0)), g.t + secs)   # 只画：world.gd 据此给本体叠结霜
 			if _ice.has(id):
 				_ice[id].t1 = maxf(float(_ice[id].t1), g.t + secs)
 				return
+			e4["sb_ice0"] = g.t
 			if _ice.size() >= ICE_CAP:
 				return
-			_ice[id] = {"e": e4, "t0": g.t, "t1": g.t + secs, "sd": _h(float(id) * 0.913), "oid": str(o.id)}
+			_ice[id] = {"e": e4, "t0": g.t, "t1": g.t + secs, "sd": _h(float(id) * 0.913), "oid": str(o.id), "k": float(d.get("k", 1.0))}
+		"sb_cold":   # 寒冷：本体糊一层雪（原作 S1 命中后敌人变白），最长 1.5 秒
+			var e5 = d.get("e")
+			if e5 != null and not e5.dead and not e5.boss:
+				e5["sb_coat"] = maxf(float(e5.get("sb_coat", -1.0)), g.t + minf(float(d.get("s", 1.0)), 1.5))
 		"sb_bless":   # 天赋免死：冰壳包住队长 bless_self 秒，到点碎开
 			var dur: float = float(d.get("dur", 2.0))
 			_add(o, {"k": "shell", "life": dur + 0.6, "dur": dur})
@@ -221,6 +228,7 @@ func draw_over(o) -> void:
 			_s3.erase(id)
 		else:
 			_pendants(cv, o, float(_s3[id]))
+			_frost_claws(cv, o, float(_s3[id]))
 	for it in _fx:
 		if str(it.oid) != id or g.t < float(it.t0):
 			continue
@@ -341,8 +349,8 @@ func _xb(ci, it: Dictionary) -> void:
 	var p: Vector2 = it.p
 	var s: float = (20.0 if t < 2 else 28.0) * (0.75 if it.get("small", false) else 1.0) * (1.2 if it.get("s3", false) else 1.0)
 	var px: float = g.PX
-	if f <= 0:
-		if t >= 2 and not it.get("small", false):   # 精二：三道弯爪痕（原作 hit_01 首帧的白色弯刺）
+	if f <= (2 if it.get("s3", false) else 0):
+		if (t >= 2 or it.get("s3", false)) and not it.get("small", false):   # 精二 / S3：三道弯冰爪（原作 hit 首帧的白色弯刺；S3 大一号、多留 2 拍）
 			for k in 3:
 				var a0: float = -0.9 + 0.45 * k + 0.2 * (_h(sd * 3.0 + k) - 0.5)
 				var c0: Vector2 = p + Vector2(-s * 0.3, s * 0.2)
@@ -350,8 +358,10 @@ func _xb(ci, it: Dictionary) -> void:
 				for j in 7:
 					var u: float = float(j) / 6.0
 					var q: Vector2 = c0 + Vector2.from_angle(a0 + (u - 0.5) * 1.3) * (s * 0.95) + Vector2(u * s * 0.5, -u * s * 0.4)
+					if it.get("s3", false):   # S3：爪痕从敌人脚下往上撕开，拍数越后越淡
+						q += Vector2(0, -4.0 * f)
 					if prev != Vector2.INF:
-						_L(ci, prev, q, WH if j < 5 else IC, 2 if j > 1 and j < 5 else 1)
+						_L(ci, prev, q, _fade(WH if j < 5 else CY, 1.0 - 0.3 * f), 3 if (it.get("s3", false) and j > 1 and j < 5) else (2 if j > 1 and j < 5 else 1))
 					prev = q
 		else:   # 白色羽刺 4 根（角度、长度按哈希错开，不放射规整）
 			for k in 4:
@@ -381,6 +391,18 @@ func _xb(ci, it: Dictionary) -> void:
 			var c: Color = IC.lerp(NV, k3)
 			var pl := PackedVector2Array([q2 + Vector2(-w, 0), q2 + Vector2(0, -w * 0.5), q2 + Vector2(w, 0), q2 + Vector2(0, w * 0.5)])
 			_poly(ci, pl, _fade(c, 1.0 - k3 * 0.6))
+
+
+## 互扣结纹（原作 sbell2_005：两个直角三角互扣成菱形结），2 格线
+func _knot(ci, c: Vector2, s: float, col: Color) -> void:
+	var N := c + Vector2(0, -s)
+	var E := c + Vector2(s, 0)
+	var S2 := c + Vector2(0, s)
+	var Wp := c + Vector2(-s, 0)
+	var t1 := PackedVector2Array([N, E, c + Vector2(-s * 0.5, s * 0.5)])
+	var t2 := PackedVector2Array([S2, Wp, c + Vector2(s * 0.5, -s * 0.5)])
+	_outline(ci, t1, col, 2)
+	_outline(ci, t2, col, 2)
 
 
 ## 手上铃铛一闪：暗铜铃身 + 一拍高光 + 小四芒星
@@ -448,53 +470,48 @@ static func _row_span(pts: PackedVector2Array, y: float) -> Vector2:
 	return Vector2(lo, hi) if lo <= hi else Vector2(INF, INF)
 
 
+## 冻结（照原作技能演示）：本体结霜由 world.gd 叠色；这里画身上往外、往上支出的一圈锯齿冰棱（冰爪），
+## 两侧先长、顶上后长，0.333 秒长满（原作 frozen 的节奏）；脚下一圈薄冰 0.53 秒漫开；长满后偶尔一颗青白小星
 func _iceblock(ci, ic: Dictionary) -> void:
 	var e = ic.e
 	var er: float = float(e.r)
 	var sd: float = float(ic.sd)
+	var k: float = float(ic.get("k", 1.0))
 	var age: float = g.t - float(ic.t0)
-	var w: float = maxf(10.0, er * 1.15)
-	var hgt: float = maxf(14.0, er * 1.7)
-	var base: Vector2 = e.pos + Vector2(0, er * 0.35)
-	var top: Vector2 = base + Vector2(0, -hgt)
-	var pts := PackedVector2Array([
-		base + Vector2(-w * (0.85 + 0.2 * _h(sd)), 0), base + Vector2(-w, -hgt * (0.45 + 0.15 * _h(sd * 2.0))),
-		top + Vector2(-w * 0.4, hgt * 0.05), top + Vector2(w * (0.1 + 0.2 * _h(sd * 3.0)), 0),
-		base + Vector2(w * 0.95, -hgt * (0.6 + 0.15 * _h(sd * 4.0))), base + Vector2(w * (0.8 + 0.2 * _h(sd * 5.0)), 0)])
-	var mid: Vector2 = base + Vector2(-w * 0.1, -hgt * 0.5)
-	if age < ICE_GROW:   # 慢慢结冰：逐行按冰泡遮罩长，最上沿一排亮像素是正在长的前沿
-		var amt: float = 1.0 - age / ICE_GROW
-		var thr: float = amt * 1.25 - 0.1
-		var px: float = g.PX
-		var rows: int = int(ceil(hgt / px)) + 1
-		var x_mid: float = base.x
-		for iy in rows:
-			var y: float = base.y - float(iy) * px - px * 0.5
-			var v: float = float(iy) / float(rows)
-			var sp: Vector2 = _row_span(pts, y)
-			if sp.x == INF:
-				continue
-			var x: float = sp.x
-			while x <= sp.y:
-				var u: float = (x - x_mid) / w
-				if _imask(u, v, sd) > thr:
-					var front: bool = _imask(u, v + 1.0 / float(rows), sd) <= thr
-					var edge: bool = x - sp.x < px or sp.y - x < px
-					var c: Color = WH if front else (NV if edge else (Color(IC.r, IC.g, IC.b, 0.55) if u < -0.1 else Color(SA.r, SA.g, SA.b, 0.5)))
-					_P(ci, Vector2(x, y), c)
-				x += px
-		return
-	var deep: float = clampf((age - ICE_GROW) / ICE_DEEP, 0.0, 1.0)
-	_poly(ci, pts, Color(SA.r, SA.g, SA.b, 0.42 + 0.14 * deep))
-	_poly(ci, PackedVector2Array([pts[1], pts[2], pts[3], mid]), Color(IC.r, IC.g, IC.b, 0.42 - 0.1 * deep))   # 受光面
-	if deep > 0.3:   # 内部加深：右下一块海军蓝暗面（原作暗底 0.33 → 0.67 秒升起）
-		_poly(ci, PackedVector2Array([mid, pts[4], pts[5], base + Vector2(0, 0)]), Color(NV.r, NV.g, NV.b, 0.3 * deep))
-	_L(ci, pts[2], mid, WH)
-	_L(ci, mid, pts[5], IC)
-	_outline(ci, pts, IC)
+	var grow: float = clampf(age / ICE_GROW, 0.0, 1.0)
+	var px: float = g.PX
+	# 脚下薄冰：从脚边往外漫开（不规则，抖点）
+	var gk: float = clampf(age / 0.533, 0.0, 1.0)
+	var gr: float = er * 1.3 * k * gk
+	if gr > 2.0:
+		for q in 18:
+			var a0: float = TAU * float(q) / 18.0
+			var rr: float = gr * (0.75 + 0.3 * _h(sd * 9.0 + q))
+			_P(ci, e.pos + Vector2(cos(a0) * rr, er * 0.35 + sin(a0) * rr * 0.4), _fade(CY if q % 3 else WH, 0.7))
+	var ctr: Vector2 = e.pos + Vector2(0, -er * 0.35)
+	var n: int = 7
+	for i in n:
+		var u: float = (float(i) + 0.5) / float(n)   # 0 左 → 1 右
+		var a: float = PI + PI * u + 0.22 * (_h(sd * 3.0 + i) - 0.5)
+		var root: Vector2 = ctr + Vector2(cos(a) * er * 0.75, sin(a) * er * 0.6)
+		var side: float = absf(u - 0.5) * 2.0   # 1 两侧 → 0 顶上
+		var gi: float = clampf((grow - (1.0 - side) * 0.45) / 0.55, 0.0, 1.0)
+		if gi <= 0.0:
+			continue
+		var ln: float = (9.0 + 10.0 * _h(sd * 5.0 + i)) * (0.7 + 0.5 * (1.0 - side)) * k * (gi * (2.0 - gi))
+		var dir: Vector2 = Vector2(cos(a) * 0.9, sin(a) - 0.5).normalized()
+		var tip: Vector2 = root + dir * ln
+		var wv: Vector2 = dir.orthogonal() * (2.5 + 2.0 * _h(sd * 7.0 + i)) * k
+		_poly(ci, PackedVector2Array([root - wv, tip, root + wv]), Color(CY.r, CY.g, CY.b, 0.7))
+		_L(ci, root - wv, tip, WH)                          # 受光边
+		_L(ci, tip, root + wv, _fade(SA, 0.85))             # 背光边
+		if gi < 1.0:
+			_P(ci, tip, WH)                                 # 正在长的尖
 	var left: float = float(ic.t1) - g.t
-	if left < 0.25 and int(floor(g.t * 15.0)) % 2 == 0:   # 快碎：边一闪一闪
-		_outline(ci, pts, WH)
+	if grow >= 1.0 and fmod(g.t * 1.7 + sd * 5.0, 1.0) < 0.15:
+		_star4(ci, ctr + Vector2(er * 0.3, -er * 0.9), 2, WH, CY)
+	if left < 0.25 and int(floor(g.t * 15.0)) % 2 == 0:   # 快碎：冰棱一闪
+		_P(ci, ctr + Vector2(0, -er), WH)
 
 
 ## 冰封碎：3–4 片扁冰片往外落
@@ -697,6 +714,38 @@ func _curl(cv, it: Dictionary) -> void:
 		_P(cv, q + Vector2(4, 0) * px, _fade(BE, al * 0.8))
 
 
+## S3 期间：她身上的冰爪霜焰（原作 skill_03_buff_01）：脚下一团冷光霜焰，往上翘起三道带钩的冰爪（左、中、右），一直轻轻摆动、往上冒雪粒
+func _frost_claws(cv, o, t0: float) -> void:
+	var p: Vector2 = o.pos
+	var px: float = g.PX
+	var k: float = clampf((g.t - t0) / 0.3, 0.0, 1.0)
+	if o.s_t[2] <= 0.0:
+		return
+	for j in 3:
+		var side: float = float(j - 1)
+		var root: Vector2 = p + Vector2(side * 12.0, -6.0)
+		var ln: float = (52.0 + 14.0 * (1.0 - absf(side))) * k
+		var sway: float = sin(g.t * 3.0 + j * 1.9) * 3.0
+		var n: int = maxi(4, int(ln / px))
+		for i in n:
+			var u: float = float(i) / float(n)
+			var bend: float = side * 10.0 * u + sway * u * u + side * 14.0 * pow(u, 3.0)   # 往外翘、顶端带钩
+			var q: Vector2 = root + Vector2(bend, -ln * u)
+			var hk: float = maxf(0.0, (u - 0.75) / 0.25)
+			q += Vector2(-side * 8.0 * hk * hk if side != 0.0 else sway * hk, hk * 4.0)
+			var wdt: int = 2 if u < 0.6 else 1
+			var al: float = 0.9 - 0.5 * u
+			for z in range(-wdt, wdt + 1):
+				_P(cv, q + Vector2(float(z) * px, 0), _fade(WH if absf(z) < wdt else CY, al))
+		var tip: Vector2 = root + Vector2(side * 24.0 + sway, -ln)
+		if fmod(g.t * 2.0 + j * 0.37, 1.0) < 0.3:
+			_P(cv, tip + Vector2(0, -px * 2.0), _fade(WH, 0.9))
+	for m in 6:   # 霜焰里往上冒的雪粒
+		var ph: float = fmod(g.t * 0.9 + _h(float(m) * 3.3), 1.0)
+		var q2: Vector2 = p + Vector2((_h(float(m) * 7.1) - 0.5) * 34.0, -4.0 - ph * 70.0)
+		_P(cv, q2, _fade(WH if m % 2 == 0 else CY, sin(ph * PI)))
+
+
 ## S3 期间：一圈谢拉格菱形吊饰（原作 skill_03_start_01）挂在她身边，逐个从上方垂下、落定后轻晃
 func _pendants(cv, o, t0: float) -> void:
 	var p: Vector2 = o.pos
@@ -808,11 +857,11 @@ func _ult_go(o, d: Dictionary) -> void:
 	var R: float = float(d.R)
 	var sd: float = _h(g.t * 3.1 + c.x * 0.013)
 	var lights: Array = []
-	for i in 40:
+	for i in 64:
 		var u: float = sqrt(_h(sd * 17.0 + float(i) * 1.618))
 		var a: float = TAU * _h(sd * 29.0 + float(i) * 2.399)
 		var at: Vector2 = c + Vector2(cos(a) * R * 0.95 * u, sin(a) * R * 0.95 * u * 0.62)
-		lights.append({"p": at, "u": u, "w": _h(sd * 37.0 + i), "s": 2 + int(3.0 * _h(sd * 43.0 + i))})
+		lights.append({"p": at, "u": u, "w": _h(sd * 37.0 + i), "s": 3 + int(3.0 * _h(sd * 43.0 + i)), "fa": TAU * _h(sd * 47.0 + i)})
 	_ult[str(o.id)] = {"c": c, "R": R, "t0": g.t, "lights": lights, "ts": -1.0, "sd": sd}
 
 
@@ -830,6 +879,12 @@ func _fly_age(u: Dictionary) -> float:
 		f0 = ts + 0.1
 		u["fly"] = f0
 	return maxf(0.0, g.t - f0)
+
+
+## 喷泉最高点：往这片雪要落的方向走一半、再抬高（雪片朝四面八方喷开，不挤在头顶）
+func _fountain_top(u: Dictionary, L: Dictionary) -> Vector2:
+	var ch: Vector2 = _chest(u)
+	return ch.lerp(L.p as Vector2, 0.55) + Vector2(0, -110.0 - 60.0 * float(L.w))
 
 
 func _chest(u: Dictionary) -> Vector2:
@@ -887,14 +942,18 @@ func _ult_over(cv, u: Dictionary) -> void:
 			var al: float = clampf((t - t_on) / 0.15, 0.0, 1.0)
 			_P(cv, q2, _fade(BE, al * 0.4))   # 身后两粒余光
 			_P(cv, q1, _fade(BE2, al * 0.7))
-			for o3 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:   # 2 × 2 暖芯 + 一圈暗铜光晕（雪地上也看得见）
+			var rise_k: float = clampf((t - t_on) / 0.3, 0.0, 1.0)
+			if rise_k < 1.0:   # 升起时拖一截短光柱
+				for z in range(1, 6):
+					_P(cv, q + Vector2(0, float(z) * px * 1.5 * (1.0 - rise_k) + float(z) * px * 0.3), _fade(BE2, al * (0.6 - 0.1 * z)))
+			for o3 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, -1), Vector2(1, -1)]:   # 暖芯 + 一圈暗铜光晕（雪地上也看得见）
 				_P(cv, q + o3 * px, _fade(LT, al))
 			for o4 in [Vector2(-1, 0), Vector2(2, 0), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(2, 1), Vector2(0, 2), Vector2(1, 2)]:
 				_P(cv, q + o4 * px, _fade(BE2, al * 0.75))
-		var gk: float = clampf((t - 0.75) / (ULT_CLIMAX - 0.75), 0.0, 1.0)   # 胸前聚成一团暖光（越聚越大）
+		var gk: float = clampf((t - 0.7) / (ULT_CLIMAX - 0.7), 0.0, 1.0)   # 胸前聚成一团暖光（越聚越大，最后一拍抖）
 		if gk > 0.0:
-			var ch: Vector2 = _chest(u)
-			var rr: int = 1 + int(3.0 * gk)
+			var ch: Vector2 = _chest(u) + (Vector2(px * (1 if int(g.t * 30.0) % 2 == 0 else -1), 0) if gk > 0.85 else Vector2.ZERO)
+			var rr: int = 1 + int(6.0 * gk)
 			for yy in range(-rr, rr + 1):
 				for xx in range(-rr, rr + 1):
 					if xx * xx + yy * yy <= rr * rr:
@@ -902,13 +961,33 @@ func _ult_over(cv, u: Dictionary) -> void:
 			_P(cv, ch, LT)
 		return
 	var fa: float = _fly_age(u)
-	for L in u.lights:   # 暖光化成大雪：从上方落回各自升起的地方
-		var dur: float = ULT_FALL * (0.6 + 0.4 * float(L.w))
-		var k: float = clampf(fa / dur, 0.0, 1.0)
-		if k >= 1.0:
+	var ch2: Vector2 = _chest(u)
+	for L in u.lights:   # 胸前那团光往上喷出雪片（喷泉，0.25 秒），再化成大雪落回各自升起的地方
+		var up: float = 0.25
+		var dur: float = up + ULT_FALL * (0.7 + 0.5 * float(L.w))
+		if fa >= dur:
 			continue
-		var q: Vector2 = (L.p as Vector2) + Vector2(sin(fa * 6.0 + float(L.w) * 7.0) * 3.0, -90.0 * (1.0 - k * k))
+		var q: Vector2
+		if fa < up:
+			var ku: float = fa / up
+			var kue: float = 1.0 - (1.0 - ku) * (1.0 - ku)
+			q = ch2.lerp(_fountain_top(u, L), kue)
+		else:
+			var kd: float = (fa - up) / (dur - up)
+			var top: Vector2 = _fountain_top(u, L)
+			var land: Vector2 = L.p
+			q = top.lerp(land, kd * kd) + Vector2(sin(fa * 6.0 + float(L.w) * 7.0) * 4.0, -40.0 * sin(kd * PI) * (1.0 - kd))
 		_flake(cv, q, int(L.s), float(L.w), 1.0)
+	if fa < 0.9:   # 暴雪：整片大颗雪斜着砸下来（0.9 秒），越往后越稀
+		for j in 90:
+			var hx: float = _h(float(u.sd) * 61.0 + j)
+			var ph2: float = fmod(fa * 1.6 + _h(float(u.sd) * 67.0 + j), 1.0)
+			var q4: Vector2 = u.c + Vector2((hx - 0.5) * 2.2 * float(u.R) - ph2 * 60.0, -float(u.R) * 0.7 + ph2 * float(u.R) * 1.2)
+			var al4: float = minf(1.0, 1.4 * (1.0 - fa / 0.9) * sin(ph2 * PI))
+			_P(cv, q4, _fade(WH, al4))
+			_P(cv, q4 + Vector2(px, -px), _fade(CY, al4 * 0.7))
+			if j % 5 == 0:
+				_P(cv, q4 + Vector2(-px, px), _fade(WH, al4 * 0.8))
 	if fa < 1.2:   # 整片细雪：从上往下飘
 		for j in 36:
 			var hx: float = _h(float(u.sd) * 51.0 + j)
@@ -935,12 +1014,12 @@ func draw_hf(_uv, w, col: Color) -> void:
 		if float(u.get("fly", -1.0)) < 0.0:
 			u["fly"] = g.t   # 雪从冲击帧这一拍起开始落
 		_hfc = col
-		for L in u.lights:
-			var q: Vector2 = (L.p as Vector2) + Vector2(0, -90.0)
-			_flake(w, q, int(L.s) + 1, float(L.w), 1.0)
 		var ch: Vector2 = _chest(u)
-		for yy in range(-3, 4):
-			for xx in range(-3, 4):
-				if xx * xx + yy * yy <= 9:
+		for L in u.lights:   # 剪影：雪片刚从胸前喷出、悬在半空的那一瞬
+			var q: Vector2 = ch.lerp(_fountain_top(u, L), 0.3 + 0.25 * float(L.w))
+			_flake(w, q, int(L.s) + 1, float(L.w), 1.0)
+		for yy in range(-6, 7):
+			for xx in range(-6, 7):
+				if xx * xx + yy * yy <= 36:
 					_P(w, ch + Vector2(xx, yy) * g.PX, col)
 		_hfc = null

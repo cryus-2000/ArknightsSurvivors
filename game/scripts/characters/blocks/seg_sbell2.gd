@@ -121,6 +121,8 @@ static func sb_cold(o, e: Dictionary, secs: float) -> void:
 	if e.dead or e.boss or secs <= 0.0:
 		return
 	o.add_cc(e, -INF, secs * (0.5 if e.elite else 1.0))
+	if _FXR.owns(o):
+		_FXR.ev(o, "sb_cold", {"e": e, "s": secs * (0.5 if e.elite else 1.0)})   # 只画：寒冷的敌人糊一层雪
 
 
 static func _sb_ground_enemy(e: Dictionary) -> bool:

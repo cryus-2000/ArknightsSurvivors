@@ -2296,6 +2296,8 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false
 	if e.wind > 0.0 or e.dash_w > 0.0 or e.dash_t > 0.0 or e.enraged or e.wake_t > 0.0:
 		return false
+	if float(e.get("sb_ice", -1.0)) > g.t or float(e.get("sb_coat", -1.0)) > g.t:   # 圣聆初雪结霜 / 糊雪叠层（fx_pxplane_sb 写的画面时刻）：不进画法缓存
+		return false
 	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
 		return false
 	if (e.squash > 0.0 or e.air > 0.0) and (g.opt_old & 8589934592):
@@ -3008,6 +3010,12 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	_espr(name, frames, frame, bpos, sc, flip, col, anc, sq)
 	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
+	var sbi: float = float(e.get("sb_ice", -1.0))
+	if (sbi > g.t or float(e.get("sb_coat", -1.0)) > g.t) and g.tex.has(name + "_white") and not e.boss:
+		# 圣聆初雪（docs/403 §9.7，照原作技能演示）：冻结 = 整只结霜变浅冰蓝（0.333 秒慢慢结上）；寒冷 = 糊一层雪
+		var k0: float = clampf((g.t - float(e.get("sb_ice0", g.t - 1.0))) / 0.333, 0.0, 1.0) if sbi > g.t else 1.0
+		var fc: Color = Color(0.7, 0.92, 1.0, 0.62 * k0) if sbi > g.t else Color(0.94, 0.97, 1.0, 0.4)
+		_espr(name + "_white", frames, frame, bpos, sc, flip, fc, anc, sq)
 	if e.flash > 0.0:
 		# 受击白闪：普通怪随 ecrowd 降到 declutter flash_a（缺省 0.9 = 不变）；精英 / Boss 照旧
 		var hit_a: float = g.vfx.boss_flash_alpha(e, Bal.v("fx/flash_boss", 0.5)) if e.boss else (0.9 if e.elite else flash_a)   # Boss 白闪 50%（docs/127 C3：大体型整块变白刺眼）、限频淡出（docs/137）
