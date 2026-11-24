@@ -81,6 +81,5 @@
  },
  "skipAdditive": true,
  "canvas": 192,
- "_doc": "提丰（11-21，docs/402，照 docs/365 B 方案）：rig + 跑步步态；巨弓 C_Weapon_01（左手持弓）；tools/spine_px.py typhon 按 cfg/typhon_px.json 出动作",
- "boneScale": {}
+ "_doc": "提丰（11-21，docs/402，照 docs/365 B 方案）：rig + 跑步步态；巨弓 C_Weapon_01（左手持弓）；tools/spine_px.py typhon 按 cfg/typhon_px.json 出动作"
 }
