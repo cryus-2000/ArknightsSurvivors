@@ -50,6 +50,7 @@ const VOICE_LANGS := ["zh", "ja", "en", "ko"]
 var dmg_numbers := false   # 11-05 用户「把字什么的都缩小吧，并且默认关闭」：新档缺省关；老档里存过的值照旧读
 var hitstop := true
 var boss_intro := true   # Boss 登场演出（黑边 + 名片，纯画面；screens/boss_intro.gd，用户 10-10）
+var fx_show := 1   # 特效显示（docs/398）：0 完整 / 1 精简（缺省）/ 2 最少；Bal.set_fx_show 切一组 render/* 旋钮，局内即时生效
 var reduce_motion := false   # 减少动态效果（docs/58 §9 / §11）：界面位移 / 缩放 / 扫入 / 浪幕直接到终态，只留 ≤ 120 ms 淡入淡出
 var outline := true      # Boss 轮廓光（10-13 起普通怪 / 精英不画描边，docs/50 §12 A；部件另有自己的描边）
 var dof := true          # 2.5D 景深与前景
@@ -736,6 +737,8 @@ func _ready() -> void:
 ## 没写的键沿用当前值；版本迁移都在这里：难度 diff_ver（_migrate_progress）、观感 look_ver、旧倍速、旧券、没有 [roster] 段的老存档
 func _read_cfg(c: ConfigFile) -> void:
 	cover_character_id = str(c.get_value("display", "cover_character", "mizuki"))
+	if preload("res://scripts/characters/operator_defs.gd").hidden(cover_character_id):
+		cover_character_id = "mizuki"   # 11-23 暂不上线的干员（operator_defs.HIDDEN）：老存档选过的退回缺省
 	play_speed = float(c.get_value("game", "play_speed", 1.0))
 	if play_speed == 2.0:   # 10-22 删 2× 倍速：旧存档回落到最接近的 1.5×
 		play_speed = 1.5
@@ -762,6 +765,8 @@ func _read_cfg(c: ConfigFile) -> void:
 	hitstop = c.get_value("game", "hitstop", hitstop)
 	boss_intro = c.get_value("game", "boss_intro", boss_intro)
 	reduce_motion = c.get_value("game", "reduce_motion", reduce_motion)
+	fx_show = clampi(int(c.get_value("game", "fx_show", fx_show)), 0, 2)
+	apply_fx_show()
 	outline = c.get_value("game", "outline", outline)
 	dof = c.get_value("video", "dof", dof)
 	bloom = c.get_value("video", "bloom", bloom)
@@ -807,6 +812,8 @@ func _read_cfg(c: ConfigFile) -> void:
 	roster_spare = c.get_value("roster", "spare", roster_spare)
 	roster_tiers = c.get_value("roster", "tiers", roster_tiers)
 	roster_wish = str(c.get_value("roster", "wish", roster_wish))
+	if preload("res://scripts/characters/operator_defs.gd").hidden(roster_wish):
+		roster_wish = ""   # 意向干员是暂不上线的（operator_defs.HIDDEN）：清掉，免得保底指向抽不到的人
 	roster_pity = int(c.get_value("roster", "pity", roster_pity))
 	roster_draws = int(c.get_value("roster", "draws", roster_draws))
 	roster_seed = int(c.get_value("roster", "seed", roster_seed))
@@ -876,6 +883,12 @@ func theme_switch(tid: String) -> void:
 	theme_cur = tid
 	if unlock_all:
 		_unlock_display()
+
+
+## 特效显示档（docs/398）：改 Bal 里的一组画面旋钮并清降噪缓存
+func apply_fx_show() -> void:
+	preload("res://scripts/core/balance.gd").set_fx_show(fx_show)
+	preload("res://scripts/render/declutter.gd").reset()
 
 
 func apply() -> void:
@@ -1153,6 +1166,7 @@ func save() -> void:
 	c.set_value("game", "hitstop", hitstop)
 	c.set_value("game", "boss_intro", boss_intro)
 	c.set_value("game", "reduce_motion", reduce_motion)
+	c.set_value("game", "fx_show", fx_show)
 	c.set_value("game", "outline", outline)
 	c.set_value("video", "dof", dof)
 	c.set_value("video", "bloom", bloom)
@@ -1338,7 +1352,7 @@ func cloud_apply(body: Dictionary) -> void:
 		cam_zoom_pct = -1 if z <= 0 else clampi(z / 5 * 5, ZOOM_PCT_MIN, ZOOM_PCT_MAX)
 	if (d.get("play_speed") is float or d.get("play_speed") is int) and float(d.play_speed) in [1.0, 1.5, 2.0]:
 		play_speed = 1.5 if float(d.play_speed) == 2.0 else float(d.play_speed)   # 旧云存档的 2.0 回落 1.5（10-22 删 2×）
-	if d.get("cover_character_id") is String and FileAccess.file_exists("res://data/characters/%s.json" % d.cover_character_id):
+	if d.get("cover_character_id") is String and FileAccess.file_exists("res://data/characters/%s.json" % d.cover_character_id) 			and not preload("res://scripts/characters/operator_defs.gd").hidden(d.cover_character_id):
 		cover_character_id = d.cover_character_id
 	if d.get("touch_layout") is Dictionary:
 		touch_layout = TouchLayout.sanitize(d.touch_layout)
@@ -1390,6 +1404,8 @@ func cloud_apply(body: Dictionary) -> void:
 			roster_spare = (st0.sp as Dictionary).duplicate()
 		if st0.get("wish") is String:
 			roster_wish = st0.wish
+			if preload("res://scripts/characters/operator_defs.gd").hidden(roster_wish):
+				roster_wish = ""
 		for k in ["pity", "draws", "seed"]:
 			if st0.get(k) is float or st0.get(k) is int:
 				set("roster_" + k, int(st0[k]))

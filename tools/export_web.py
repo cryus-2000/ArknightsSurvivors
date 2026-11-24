@@ -10,6 +10,11 @@
   2. 分片文件名不用 .gz 后缀（Toy 只发布白名单后缀的文件，.pck / .wasm 是 Godot 包必有的后缀，.gz 不确定）：
      index.pck.00.gz → index.00.pck、index.wasm.00.gz → index.00.wasm，内容仍是 gzip，加载器按魔数识别，不改加载器。
 
+--theme <id>（docs/391 T-R1，11-19 用户定「一主题一 Toy、itch 一个包带全部主题」）：打包副本里只留 game/themes/<id>/，
+build.json 写 theme = <id>（scripts/core/theme_pack.gd ThemePack.id() 读）。Toy 包一律只带一个主题：--toy 不给 --theme 时按 deep_sea；
+--toy-out（itch + Toy 共用导入）时 --theme 只管 Toy 那份，itch 那份照旧带全部主题。非 deep_sea 主题的 Toy zip 文件名加 _<id>。
+现在只剔主题包目录本身；标题 / 配乐 / 地面这些还在 game/art、game/audio 下的主题素材按主题剔除是 T-D1 的事（docs/391）。
+
 构建信息：和 Windows 包一样往打包副本的 data/build.json 写 commit / built / audience（public 或 --ea 时 internal）/ encrypted=false，
 --ea 另写 channel=EA。游戏里 Boss 演练入口与「全部解锁」都按 audience 判断（settings.gd，docs/33 §双版本）。
 网页存档在浏览器 IndexedDB、按网站源（协议 + 域名 + 端口）隔离：对内网页版要放在和对外版不同的域名 / 端口下，否则两版共用存档。
@@ -132,6 +137,18 @@ def toy_strip(src, binfo):
     print(TOY_VOICE_MSG % (vl_b / 1048576), flush=True)
 
 
+def theme_only(src, binfo, theme):
+    """只留一个主题包（docs/391 T-R1）：删掉副本里 game/themes/ 下别的主题目录，build.json 写 theme（binfo 就地改，写文件由调用方做）"""
+    td = os.path.join(src, "game", "themes")
+    gone = []
+    for t in sorted(os.listdir(td)):
+        if t != theme and os.path.isdir(os.path.join(td, t)):
+            shutil.rmtree(os.path.join(td, t))
+            gone.append(t)
+    binfo["theme"] = theme
+    print("[主题] 只带 %s%s" % (theme, ("（去掉 %s）" % "、".join(gone)) if gone else ""), flush=True)
+
+
 def toy_assert_src(src):
     bj = os.path.join(src, "game", "data", "build.json")
     chk_b = json.load(open(bj, encoding="utf-8"))
@@ -162,8 +179,11 @@ def main():
     ap.add_argument("--no-lossless", action="store_true", help="关掉无损瘦身（字体 WOFF2 + WebP 无损最高档，docs/285（原 187）），对照用")
     ap.add_argument("--ea", action="store_true", help="对内网页版：build.json audience = internal（演练开、全部解锁）")
     ap.add_argument("--god", action="store_true", help="无敌测试包：build.json test_god=true（队长生命归零回满，Cfg.test_god）；Toy zip 文件名加 _god。只给真机测内存用，不要提交审核 / 对外发布")
+    ap.add_argument("--toy-music", default="A", choices=["off", "A", "B"], help="Toy 包配乐档（tools/web_music.py TOY_TIERS，11-19）：A 单声道 ×0.75 码率（约 −5.4 MB）、B 单声道 ×0.55 码率 16 kHz（约 −9.2 MB）、off 同 itch；只在 --toy 时生效")
+    ap.add_argument("--toy-fx-half", action="store_true", help="Toy 包特效 @2x 不进包、电脑也读半分辨率（tools/web_half.py，约 −1.5 MB；11-19 候选，待用户点头再设为缺省）")
     ap.add_argument("--toy", action="store_true", help="B站 Toy 包：一律加载 Toy SDK、分片不带 .gz 后缀、另打 zip（缺省输出 build/toy/web）")
     ap.add_argument("--toy-out", help="同一次导入再出一份 Toy 包到这个目录（itch 网页版导出后改源码再导出一次，翻译表 / 外语语音 / 斯卡蒂原图在第二次导出前删掉；zip 在它的上一级目录），产物与单独跑 --toy 相同（11-17 发版提速）")
+    ap.add_argument("--theme", help="只打这一个主题（game/themes/<id>），build.json 写 theme；Toy 包缺省 deep_sea，--toy-out 时只管 Toy 那份（docs/391 T-R1）")
     ap.add_argument("--timing", action="store_true", help="每步打印耗时")
     a = ap.parse_args()
     if a.toy and a.toy_out:
@@ -186,6 +206,9 @@ def main():
     os.makedirs(src)
     data = subprocess.run(["git", "archive", "--format=tar", a.ref, "game", "art/source/voice", "tools"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
     tarfile.open(fileobj=io.BytesIO(data)).extractall(src, filter="data")
+    toy_theme = a.theme or "deep_sea"
+    if not os.path.isfile(os.path.join(src, "game", "themes", toy_theme, "theme.json")):
+        sys.exit("--theme %s：%s 里没有 game/themes/%s/theme.json" % (toy_theme, a.ref, toy_theme))
     import asset_index
     asset_index.write(os.path.join(src, "game", "art"))   # 运行时贴图索引不进 git（docs/364 §5）：解出来先按副本里的贴图重建（瘦身 / 半分辨率 / Toy 都读它）
     import godot_runner
@@ -226,6 +249,10 @@ def main():
         toy_strip(src, binfo)
     else:
         binfo.pop("lang_lock", None)
+    if a.toy or (a.theme and not a.toy_out):
+        theme_only(src, binfo, toy_theme)   # 一个包只带一个主题（Toy 一律；itch 只在单独给 --theme 时）
+    else:
+        binfo.pop("theme", None)
     with open(bj, "w", encoding="utf-8") as fh:
         json.dump(binfo, fh, ensure_ascii=False, indent=1)
     if a.toy:   # 导出断言：Toy 包切不到英文
@@ -243,7 +270,9 @@ def main():
     lap("解源码 + 发布检查")
     # 半分辨率贴图（tools/web_half.py，docs/319 §16）：整 2 倍放大的 @2x 换 1 倍；有细节的特效另出 @h、斯卡蒂终结技图集出半分辨率给手机。
     # 只动 art/fx、art/enemies、art/index.json、data/pxp_*.json，和下面的字体 / 音频步骤不碰同一批文件：放到子进程里同时做（11-17 发版提速，约省 50 秒）
-    half_job = _pool().submit(_web_half_job, gpath, a.toy)   # Toy 包：斯卡蒂终结技只留半分辨率版（约 −2.1 MB）
+    if a.toy_out and a.toy_fx_half:
+        sys.exit("--toy-fx-half 只支持单独跑 --toy（共用导入时新出的 1 倍特效图要重导入）")
+    half_job = _pool().submit(_web_half_job, gpath, a.toy, a.toy and a.toy_fx_half)   # Toy 包：斯卡蒂终结技只留半分辨率版（约 −2.1 MB）
     # 字体按实际用字子集化（release_slim，docs/33 §包体瘦身）：只换打包副本里的字体，仓库原字体不动
     font_rows = release_slim.subset_fonts(gpath)
     release_slim.print_font_rows(font_rows)
@@ -269,10 +298,15 @@ def main():
     os.makedirs(tmp)
     # 长配乐出包（tools/web_music.py，docs/319 §12）：不进 index.pck，单独 AAC 由浏览器解码（不在 WASM 堆里整段解码）
     import web_music
-    print("[瘦身] " + web_music.report(web_music.externalize(gpath, tmp)), flush=True)
+    # Toy 包配乐另出一档（tools/web_music.py TOY_TIERS，11-19 Toy 50 MB 线给新干员腾地方）：--toy 时 out/ 里直接是 Toy 档；
+    # --toy-out 时 out/ 是 itch 现行档，另编一份 Toy 档到 out_toy_music/，Toy 那次导出前换进去
+    toy_mus = a.toy_music if (a.toy or a.toy_out) and a.toy_music != "off" else None
+    toy_mus_dir = os.path.join(WORK, "out_toy_music") if a.toy_out and toy_mus else None
+    print("[瘦身] " + web_music.report(web_music.externalize(gpath, tmp, toy_mus, toy_mus_dir)) + ("（Toy 配乐 %s 档：全单声道）" % toy_mus if toy_mus else ""), flush=True)
     lap("配乐出包")
     print("[瘦身] " + half_job.result(), flush=True)
     lap("等半分辨率贴图")
+    print("[瘦身] " + pxp_no_alpha_border(gpath), flush=True)
     pack_px_metadata(gpath)
     cache_keys, _ = import_cache.restore(gpath, "web", GODOT)   # 导入缓存复用（tools/import_cache.py，docs/33 §发版提速）
     import_cache.prewarm_tree(gpath, "导入前")   # 瘦身步骤新写的文件
@@ -292,6 +326,7 @@ def main():
         bj = os.path.join(src, "game", "data", "build.json")
         binfo = json.load(open(bj, encoding="utf-8"))
         toy_strip(src, binfo)
+        theme_only(src, binfo, toy_theme)
         with open(bj, "w", encoding="utf-8") as fh:
             json.dump(binfo, fh, ensure_ascii=False, indent=1)
         toy_assert_src(src)
@@ -300,7 +335,14 @@ def main():
         tmp2 = os.path.join(WORK, "out_toy")
         os.makedirs(tmp2)
         for f in extra:
+            if toy_mus_dir and f.endswith(".m4a"):
+                continue   # 配乐用 Toy 档（下面拷）
             shutil.copy2(os.path.join(a.out, f), os.path.join(tmp2, f))   # itch 那份已拷到 a.out，内容没动过
+        if toy_mus_dir:
+            tb = web_music.use_toy_meta(gpath, toy_mus_dir)   # Toy 档的 web_music.json 换进副本（json 原样进 pck，不用重导入）
+            for f in os.listdir(toy_mus_dir):
+                shutil.copy2(os.path.join(toy_mus_dir, f), os.path.join(tmp2, f))
+            print("[瘦身] Toy 配乐 %s 档：%.2f MiB（itch 档 %.2f MiB）" % (toy_mus, tb / 1048576, sum(os.path.getsize(os.path.join(a.out, f)) for f in extra if f.endswith(".m4a")) / 1048576), flush=True)
         godot_export(gpath, tmp2)
         lap("Godot 导出（Toy）")
         finish(a, tmp2, a.toy_out, True, commit, src)
@@ -309,10 +351,10 @@ def main():
         _POOL.shutdown()
 
 
-def _web_half_job(gpath, toy):
-    """子进程里跑 web_half.make（见 main 里 half_job）；返回报告行"""
+def _web_half_job(gpath, toy, fx_half=False):
+    """子进程里跑 web_half.make（见 main 里 half_job）；返回报告行。fx_half：Toy 特效 @2x 不进包（--toy-fx-half）"""
     import web_half
-    return web_half.report(web_half.make(gpath, sd_half_only=toy))
+    return web_half.report(web_half.make(gpath, sd_half_only=toy, fx_half_only=fx_half))
 
 
 def godot_export(gpath, tmp):
@@ -358,6 +400,8 @@ def finish(a, tmp, out_dir, toy, commit, src):
         js = fh.read() + "\n"
     if toy:
         js += "\nwindow.__SY_TOY = 1;\n"
+    if toy and a.toy_music != "off":
+        js += "window.__SY_MUS_MONO = 1;\n"   # 配乐全单声道、没有偏执泡影 p1 的 _mono 副本（tools/web/web_music.js）
     # 页面隐藏时挂起音频（tools/web/power.js，docs/50 §33）：也要在引擎建 AudioContext 之前
     with open(os.path.join(WEB, "power.js"), encoding="utf-8") as fh:
         js += fh.read() + "\n"
@@ -427,7 +471,8 @@ def finish(a, tmp, out_dir, toy, commit, src):
     if big > LIMIT:
         sys.exit("有文件超过 25 MB 上限")
     if toy:
-        make_toy_zip(out_dir, commit + ("_god" if a.god else ""))
+        th = a.theme or "deep_sea"
+        make_toy_zip(out_dir, commit + ("" if th == "deep_sea" else "_" + th) + ("_god" if a.god else ""))
 
 
 def pck_paths(pk):
@@ -510,6 +555,25 @@ def strip_line_comments(src):
                 continue
             i += 1
     return "\n".join(out)
+
+
+def pxp_no_alpha_border(gpath):
+    """转平面帧条（art/fx/pxp，含斯卡蒂终结技半分辨率图集）导入时不做 fix_alpha_border（11-19，docs/33 §Toy 包 50 MB 线）。
+    源 PNG 的透明像素本来就是 RGB 0；fix_alpha_border 会把邻近颜色填进 alpha=0 的像素，WebP 无损压不动（实测 6.65 → 4.09 MB）。
+    画布缺省最近邻采样（project.godot default_texture_filter=0），帧条不在线性采样的节点上画；actor_light.gdshader 只读邻域 alpha，
+    所以透明像素的颜色看不到，可见像素不变。itch 与 Toy 两个网页包都生效（共用一次导入）；桌面包不动"""
+    n = 0
+    for dp, _, fs in os.walk(os.path.join(gpath, "art", "fx", "pxp")):
+        for f in fs:
+            if f.endswith(".png.import"):
+                p = os.path.join(dp, f)
+                with open(p, encoding="utf-8") as fh:
+                    t = fh.read()
+                if "process/fix_alpha_border=true" in t:
+                    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+                        fh.write(t.replace("process/fix_alpha_border=true", "process/fix_alpha_border=false"))
+                    n += 1
+    return "转平面帧条 %d 张导入不填透明底色（fix_alpha_border=false，可见像素不变，约 -2.6 MB）" % n
 
 
 def pack_px_metadata(gpath):
