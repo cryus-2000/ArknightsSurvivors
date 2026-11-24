@@ -23,6 +23,7 @@ func _ready() -> void:
 	var mode := -1
 	var w := 1280
 	var h := 720
+	var hold := -1.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot_op="):
 			op = a.substr(10)
@@ -42,6 +43,8 @@ func _ready() -> void:
 			w = int(a.substr(9))
 		elif a.begins_with("--shot_h="):
 			h = int(a.substr(9))
+		elif a.begins_with("--shot_hold="):   # 技能放出后停多久再重置（看永续技能常驻样子）
+			hold = float(a.substr(12))
 	DirAccess.make_dir_recursive_absolute(dir)
 	vp = SubViewport.new()
 	vp.size = Vector2i(w, h)
@@ -52,6 +55,8 @@ func _ready() -> void:
 	game.demo_op = op
 	game.demo_nodes = -1
 	game.demo_sys.configure(stage, mode)
+	if hold > 0.0:
+		game.demo_sys.hold_s = hold
 	vp.add_child(game)
 	_emit_a = float(preload("res://scripts/core/balance.gd").v("fx/px_plane_emit", 0.8))
 

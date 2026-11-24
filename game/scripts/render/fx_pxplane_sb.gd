@@ -756,16 +756,20 @@ func _whirl(cv, it: Dictionary) -> void:
 	var sd: float = float(it.sd)
 	var dirs: float = float(it.dir)
 	var px: float = g.PX
-	var rr: float = lerpf(30.0, R, ke)
 	var al: float = 1.0 - maxf(0.0, k - 0.6) / 0.4
-	for c in 3:
-		var a0: float = TAU * float(c) / 3.0 + sd * 6.0 + dirs * ke * 1.6
-		var span: float = 0.6
+	var nc: int = 9   # 一整圈冰爪围着全身：9 道，长短、远近、起步各不相同（不排成规整圆环）
+	for c in nc:
+		var hc: float = _h(sd * 2.7 + float(c) * 1.31)
+		var kc: float = clampf((k - 0.12 * hc) / 0.88, 0.0, 1.0)
+		var kce: float = 1.0 - (1.0 - kc) * (1.0 - kc)
+		var rr: float = lerpf(24.0, R * (0.75 + 0.3 * _h(hc * 7.0)), kce)
+		var a0: float = TAU * (float(c) + 0.35 * (hc - 0.5)) / float(nc) + sd * 6.0 + dirs * kce * 1.4
+		var span: float = 0.3 + 0.25 * _h(hc * 3.0)
 		var n: int = maxi(8, int(span * rr / px))
 		for i in n + 1:
 			var u: float = float(i) / float(n)   # 0 爪尖（前）→ 1 爪尾
 			var a: float = a0 - dirs * span * u
-			var wdt: float = pow(1.0 - u, 0.7) * 16.0 + 2.0   # 爪头厚、尾细（月牙爪）
+			var wdt: float = pow(1.0 - u, 0.7) * (9.0 + 6.0 * hc) + 2.0   # 爪头厚、尾细（月牙爪）
 			var r0: float = rr * (1.0 - 0.12 * u)
 			var q: Vector2 = p + Vector2(cos(a) * r0, sin(a) * r0 * 0.6)
 			var nrm: Vector2 = Vector2(cos(a), sin(a) * 0.6).normalized()
