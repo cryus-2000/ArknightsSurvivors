@@ -224,7 +224,8 @@ func _teardown() -> void:
 # ---------------------------------------------------------------- 版式
 
 func _k() -> float:
-	return maxf(0.58, minf(size.x / 1280.0, size.y / 720.0))
+	var k := minf(size.x / 1280.0, size.y / 720.0)
+	return maxf(k, 0.95 if size.y < 640.0 else 0.58)   # 手机横屏（逻辑高约 514）字放大到接近桌面，否则缩到窗口里太小（DESIGN.md 手机样张）
 
 
 ## 斜线在高度 y 处的 x
