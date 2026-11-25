@@ -16,11 +16,11 @@ const MENU := [
 	{"id": 6, "cn": "认知塑造", "en": "COGNITION", "slot": "list", "icon": "cognition", "tier": 0},
 	{"id": 1, "cn": "图鉴", "en": "ARCHIVE", "slot": "list", "icon": "gallery", "tier": 1},
 	{"id": 8, "cn": "蚀刻章", "en": "MEDALS", "slot": "list", "icon": "medals", "tier": 1},   # 10-25 蚀刻章「深蓝之下」（screens/medals_ui.gd）
-	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "list", "icon": "theme", "tier": 1},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）
 	# B站 Toy「支持作者」奖励（docs/313）：只在 Toy 版、有奖励项时出现（title._menu_ids）。11-08 用户嫌底部一行太隐蔽，提到左侧入口，
 	# 还有没领的奖励时带「领 N 张」角标（N = 没领的项 × 每项张数，st.sup_badge）
 	{"id": 10, "cn": "支持作者", "en": "SUPPORT", "slot": "list", "icon": "support", "tier": 1},
 	{"id": 2, "cn": "Boss 演练", "en": "TRIAL", "slot": "list", "icon": "trial", "tier": 2, "tag": "测试版"},
+	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "foot"},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）；放底部一行，不挤左侧列表与集结出发
 	{"id": 4, "cn": "设置", "en": "SETTINGS", "slot": "foot"},
 	{"id": 3, "cn": "操作说明", "en": "GUIDE", "slot": "foot"},
 	{"id": 9, "cn": "意见反馈", "en": "FEEDBACK", "slot": "foot"},   # 11-07 用户：标题页底部一行（docs/311）；没配反馈目标时 title._menu_ids 去掉

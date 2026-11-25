@@ -435,6 +435,11 @@ func _ready() -> void:
 					sup_view.check())   # 截图：标题页盖上「支持作者」浮层（--supcheck 顺手点一次检查并领取）
 		if Cfg.dev_args().has("--fbopen"):
 			get_tree().create_timer(1.4).timeout.connect(open_feedback)   # 截图：标题页盖上意见反馈浮层
+		if Cfg.dev_args().has("--themeopen"):
+			get_tree().create_timer(1.4).timeout.connect(func():
+				open_theme_pick()   # 截图：标题页盖上「切换主题」浮层（docs/416）；--themeconfirm 再选第二张出确认行
+				if Cfg.dev_args().has("--themeconfirm"):
+					theme_view.pick(1))
 		get_tree().create_timer(2.0).timeout.connect(func():
 			get_viewport().get_texture().get_image().save_png(_shot_dir() + "/shot_title.png")
 			get_tree().quit())
