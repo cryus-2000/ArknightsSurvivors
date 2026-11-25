@@ -19,6 +19,7 @@ const KINGS := ["khan", "lion"]
 const ARENA_R := 520.0
 const CELL := 160.0                       # 顶点网格（世界像素）：贴图 2080 × 1280 = 13 × 8 格，镜像缝对齐格线
 const INTRO := 4.0
+const CLEAR_R := 1700.0                   # 清大景物的半径：场地 520 + 队长在场边时的半屏视野
 const STREAKS := [6, 12, 18]              # 风沙条 / 屏（一幕 / 二幕 / 三幕）
 const GRAINS := [40, 70, 110]
 const WIND := [36.0, 58.0, 84.0]          # 世界像素 / 秒，自西向东
@@ -58,6 +59,24 @@ var demo := "?"                           # --sanddemo 的胜者；"" = 不演�
 func _init(game) -> void:
 	g = game
 	id = "sand"
+
+
+## 模拟挂钩：两王一出场就清掉场地附近的大景物（雪地的树 / 冰岩不该立在沙漠里；画面与阻挡一起去掉，无头局一致）。
+## 场地冻结后按场地中心再清一次（冻结前先按队长位置清）
+var _cleared := Vector2.INF
+
+
+func on_world_tick(_dt: float) -> void:
+	if _cleared != Vector2.INF and not g.zone_frozen:
+		return
+	var c0: Vector2 = g.zone_next_c if g.zone_frozen else g.ppos
+	if c0 == _cleared:
+		return
+	for e in g.bosses:
+		if e != null and not e.dead and KINGS.has(str(e.type)):
+			_cleared = c0
+			g.map.clear_big_props(c0, CLEAR_R)
+			return
 
 
 func _kings() -> Array:
@@ -165,6 +184,8 @@ func draw_floor(w) -> void:
 		_tex = load(TEX)
 		if _tex == null:
 			return
+	if g.lamp_light != null:
+		g.lamp_light.energy = 0.0   # 沙地不要灯火圈：中间一大圈白晕会把沙地冲淡（萨米雪原同理，docs/396 §7）
 	var cv = g.wcv
 	var vr: Rect2 = w.view_rect(CELL)
 	var tw: float = _tex.get_width() * 2.0

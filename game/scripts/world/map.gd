@@ -17,6 +17,8 @@ var _props_by_name := {}           # 同名条目取主题里第一条，与生�
 const _NO_PROP: Dictionary = {}    # 只在 big_props 里的大景物使用单帧缺省值
 var sort_props: Array = []         # 2.5D：需要与人物前后遮挡的道具 [tex_name, pos, hash]
 var big_cache := {}
+var big_clear_c := Vector2.ZERO    # 清空大景物的圆（主题机制换场地时设，例：萨米结局四时光之沙；big_clear_r = 0 = 不清）
+var big_clear_r := 0.0
 var fg_tex: Array = []             # 前景虚化剪影
 var fg_px: Array = []              # 前景像素剪影（光学观感下用，docs/130 A3）：原图第一帧的硬边剪影，整数倍放大、最近邻
 var snow: Array = []
@@ -399,12 +401,19 @@ func _big_prop(cx: int, cy: int) -> Array:
 			var tx: Texture2D = tex.get(name)
 			if tx != null:
 				var p := Vector2(cx * cell + float((h / 7) % 380) + 90.0, cy * cell + float((h / 3001) % 380) + 90.0)
-				if p.length() > float(bd.get("clear_radius", 420)):
+				if p.length() > float(bd.get("clear_radius", 420)) and (big_clear_r <= 0.0 or p.distance_to(big_clear_c) > big_clear_r):
 					var rxk: Dictionary = bd.get("base_rx", {"default": 0.3, "terrain": 0.36})
 					var rx: float = tx.get_width() * px * float(rxk.get("terrain", 0.36) if name.begins_with("terrain") else rxk.get("default", 0.3))
 					out = [name, p, h, rx, rx * float(bd.get("base_ry", 0.38))]
 	big_cache[key] = out
 	return out
+
+
+## 清掉圆内的大景物（画面与阻挡一起去掉）：换场地时由主题机制在模拟挂钩里调，无头 / 有界面一致
+func clear_big_props(c: Vector2, r: float) -> void:
+	big_clear_c = c
+	big_clear_r = r
+	big_cache.clear()
 
 
 func collect_big_props(vs: Vector2) -> void:
