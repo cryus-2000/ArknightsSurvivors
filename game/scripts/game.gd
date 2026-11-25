@@ -1433,7 +1433,7 @@ func _ready() -> void:
 		Sfx.vol_target = -4.0
 		vfx.show_banner(TT.t("run.open", "深海的潮水正在涌来……"))   # docs/412 B20
 	RunSetup.apply_difficulty(self)   # 难度预设 / 批跑难度参数（run/run_setup.gd）
-	perf_context.configured(str(D.DIFF_PRESETS[preset].name) if preset >= 0 else "", tier, diff, meta_cells)
+	perf_context.configured(D.diff_name(preset) if preset >= 0 else "", tier, diff, meta_cells)
 	sync_stats()
 	hp = max_hp
 	hp_trail = hp

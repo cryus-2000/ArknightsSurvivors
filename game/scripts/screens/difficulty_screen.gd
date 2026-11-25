@@ -6,6 +6,18 @@ const UI = preload("res://scripts/ui.gd")   # 按键牌（UI.btn_key，10-31 TA 
 const Ocean = preload("res://scripts/screens/difficulty_ocean.gd")
 const Settle = preload("res://scripts/screens/settlement_screen.gd")   # 评级用时线 GRADE_FAST
 const COLORS := [Color("38d6f0"), Color("ffce00"), Color("ef727d")]
+
+
+## 档位色（主题清单 ui.difficulty_colors 覆盖；萨米霜白 / 冷灰 / 淡坍缩紫，docs/413；水月没写 = COLORS）
+static func tier_col(i: int) -> Color:
+	var cs: Array = (preload("res://scripts/core/theme_pack.gd").manifest().get("ui", {}) as Dictionary).get("difficulty_colors", []) as Array
+	return Color(str(cs[i])) if i < cs.size() else COLORS[clampi(i, 0, COLORS.size() - 1)]
+
+
+## 左栏未选档位的小方块（水月青 347e8a；主题 ui.difficulty_mark 覆盖）
+static func mark_col() -> Color:
+	var m := str((preload("res://scripts/core/theme_pack.gd").manifest().get("ui", {}) as Dictionary).get("difficulty_mark", ""))
+	return Color(m) if m != "" else Color("347e8a")
 const BG := Color("13171e")
 const INK := Color("111318")
 const WHITE := Color("dfe2e6")
@@ -37,6 +49,8 @@ static func condition_lines(selected: int) -> Array:
 	var lines := D.dmod_lines(mods)
 	# Existing summary omits beneficial beacon modifiers and late-game caps.
 	for row in [["beacon_every", "灯标刷新间隔"]]:
+		if not preload("res://scripts/core/theme_pack.gd").has_mechanic("beacon"):
+			continue   # 没有灯标机制的主题（萨米）不列（docs/413）
 		var value := float(mods[row[0]])
 		if not is_equal_approx(value, 1.0):
 			lines.append("%s %+d%%" % [row[1], roundi((value - 1.0) * 100.0)])
@@ -110,7 +124,7 @@ func draw(host: Control, vs: Vector2) -> void:
 	var k: float = g.scale
 	var offset: Vector2 = g.offset
 	var font: Font = host.font
-	var col: Color = COLORS[tier]
+	var col: Color = tier_col(tier)
 	var preset: Dictionary = D.DIFF_PRESETS[tier]
 	var locked := tier > Cfg.diff_unlocked
 	host.draw_rect(Rect2(Vector2.ZERO,vs),BG)
@@ -122,8 +136,8 @@ func draw(host: Control, vs: Vector2) -> void:
 	# 11-01 docs/211 D2 / D13：「返回」只留底栏左端，顶栏右上只放档位页码
 	text(host,font,1176,14,"%02d / %02d" % [tier+1, D.DIFF_PRESETS.size()],15,MUTED)
 	rect(host,Rect2(0,48,267,606),WHITE)
-	text(host,font,30,78,"探索深度",36,INK)
-	text(host,font,32,132,"DEPTH / SELECT",12,Color("5c616a"))
+	text(host,font,30,78,preload("res://scripts/core/theme_text.gd").t("diff.page","探索深度"),36,INK)   # 萨米：挑战自然（原作难度体系名）
+	text(host,font,32,132,preload("res://scripts/core/theme_text.gd").t("diff.page_sub","DEPTH / SELECT"),12,Color("5c616a"))   # 萨米：原作挑战自然·0 原文
 	text(host,font,32,185,"难度档位",13,Color("5c616a"))
 	host.draw_line(Vector2(58,239),Vector2(58,559),Color("9da5ae"),2)
 	for y in range(239,560,10):
@@ -136,30 +150,30 @@ func draw(host: Control, vs: Vector2) -> void:
 		hits["tier%d" % i] = Rect2(20,y-35,230,110)
 		if active:
 			rect(host,Rect2(20,y-35,230,110),INK)
-			rect(host,Rect2(20,y-35,4,110),COLORS[i])
-			text(host,font,38,y-17,"%02d" % (i+1),40,COLORS[i])
-			text(host,font,106,y-13,D.DIFF_PRESETS[i].name,29)
-			text(host,font,108,y+26,D.DIFF_PRESETS[i].en,11,COLORS[i])
+			rect(host,Rect2(20,y-35,4,110),tier_col(i))
+			text(host,font,38,y-17,"%02d" % (i+1),40,tier_col(i))
+			text(host,font,106,y-13,D.diff_name(i),29)
+			text(host,font,108,y+26,D.diff_en(i),11,tier_col(i))
 		else:
-			rect(host,Rect2(51,y-4,14,14),Color("887177") if unavailable else Color("347e8a"))
-			text(host,font,90,y-18,D.DIFF_PRESETS[i].name,27,Color("5c616a"))
-			text(host,font,92,y+20,D.DIFF_PRESETS[i].en,10,Color("7c828b"))
+			rect(host,Rect2(51,y-4,14,14),Color("887177") if unavailable else mark_col())
+			text(host,font,90,y-18,D.diff_name(i),27,Color("5c616a"))
+			text(host,font,92,y+20,D.diff_en(i),10,Color("7c828b"))
 		if unavailable:
 			for stripe in 5:
 				host.draw_line(Vector2(214+stripe*6,y-26),Vector2(202+stripe*6,y-14),Color(0.55,0.57,0.6,0.3),1)
-			text(host,font,94,y+48,"LOCKED / 通关%s" % D.DIFF_PRESETS[i-1].name,11,MUTED if active else Color("5c616a"))
+			text(host,font,94,y+48,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"))
 	text(host,font,32,617,Pad.hint("↑ ↓  选择档位", "十字键  选择档位", "点击档位切换"),13,Color("5c616a"))
 	text(host,font,302,82,"%02d" % (tier+1),17,col)
-	text(host,font,346,77,preset.name,33)
-	text(host,font,304,130,preset.en+" / OPERATION CONDITIONS",11,MUTED)
+	text(host,font,346,77,D.diff_name(tier),33)
+	text(host,font,304,130,D.diff_en(tier)+" / OPERATION CONDITIONS",11,MUTED)
 	text(host,font,738,66,"%02d" % (tier+1),88,Color("2b3542"))
 	rule(host,169,302,865)
-	text(host,font,305,188,preload("res://scripts/core/theme_text.gd").t("diff.profile","海域剖面"),11,MUTED)
-	text(host,font,688,188,preload("res://scripts/core/theme_text.gd").t("diff.layer%d" % tier, ["海面 / SURFACE","深水 / DEEP WATER","海渊 / ABYSS"][tier]),10,MUTED)
+	text(host,font,305,188,"海域剖面",11,MUTED)
+	text(host,font,688,188,["海面 / SURFACE","深水 / DEEP WATER","海渊 / ABYSS"][tier],10,MUTED)
 	host.draw_set_transform(offset+Vector2(302,218)*k,0,Vector2(k*2,k*2))
 	ocean.draw(host,tier,depth,0.0 if Cfg.reduce_motion else clock,change,col)
 	host.draw_set_transform(offset,0,Vector2(k,k))
-	var hint: String = "通关「%s」后解锁" % D.DIFF_PRESETS[maxi(0,tier-1)].name if locked else ["没有额外规则。","通关「%s」后解锁%s" % [D.DIFF_PRESETS[1].name, D.DIFF_PRESETS[2].name],preload("res://scripts/core/theme_text.gd").t("diff.hint2", "Boss 在场时大群照常来袭。")][tier]
+	var hint: String = "通关「%s」后解锁" % D.diff_name(tier-1) if locked else ["没有额外规则。","通关「%s」后解锁%s" % [D.diff_name(1), D.diff_name(2)],preload("res://scripts/core/theme_text.gd").t("diff.hint2", "Boss 在场时大群照常来袭。")][tier]
 	text(host,font,305,562,hint,15,MUTED)
 	text(host,font,305,602,"结算系数",13,MUTED)
 	text(host,font,410,586,"×%.2f" % float(preset.factor),29,col)
@@ -201,7 +215,7 @@ func draw(host: Control, vs: Vector2) -> void:
 		text(host,font,304,678,"认知塑造",19)
 	UI.btn_key(host,font,Rect2(78,679,48,24),"" if Pad.using else "ESC", MUTED, 10, 0.0)
 	UI.btn_key(host,font,Rect2(392,679,40,24),"" if Pad.using else "X", MUTED, 10, 0.0)
-	rect(host,hits.go,Color("39414e") if locked else COLORS[0])
+	rect(host,hits.go,Color("39414e") if locked else tier_col(0))
 	text(host,font,942,676,"未解锁" if locked else "确认难度",22,MUTED if locked else INK)
 	if not ph_ft:
 		text(host,font,1196,684,"›",14,MUTED if locked else INK)

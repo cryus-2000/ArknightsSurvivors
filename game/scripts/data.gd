@@ -111,10 +111,21 @@ static func dmod_for_tide(tide: int) -> Dictionary:
 
 
 ## 潮位 → 界面档名：三档预设的潮位显示档名，其余（批跑 --tide）显示潮位名
+## 难度档名 / 英文名（主题文案 diff.<档>.name / en；萨米「高寒 / 冻土 / 极地」，水月没有覆盖 = 原名）
+static func diff_name(i: int) -> String:
+	var k: int = clampi(i, 0, DIFF_PRESETS.size() - 1)
+	return preload("res://scripts/core/theme_text.gd").t("diff.%d.name" % k, str(DIFF_PRESETS[k].name))
+
+
+static func diff_en(i: int) -> String:
+	var k: int = clampi(i, 0, DIFF_PRESETS.size() - 1)
+	return preload("res://scripts/core/theme_text.gd").t("diff.%d.en" % k, str(DIFF_PRESETS[k].en))
+
+
 static func tier_name(tide: int) -> String:
-	for p in DIFF_PRESETS:
-		if int(p.tide) == tide:
-			return str(p.name)
+	for i in DIFF_PRESETS.size():
+		if int(DIFF_PRESETS[i].tide) == tide:
+			return diff_name(i)
 	return str(DIFFICULTY_TIERS[clampi(tide, 0, DIFFICULTY_TIERS.size() - 1)].name)
 
 

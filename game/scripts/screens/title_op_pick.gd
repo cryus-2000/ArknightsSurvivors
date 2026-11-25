@@ -780,7 +780,7 @@ func _op_draw_desk(od: Dictionary) -> void:
 		_cover_name_id = Cfg.cover_character_id   # 每帧读盘解析 JSON 只为一个名字（10-25 帧率审计）：封面干员变了才重读
 		_cover_name = Character.load_def(_cover_name_id).get("name", _cover_name_id) if _cover_name_id != "" else ""
 	var cover_name: String = _cover_name
-	for chip in [["封面干员 " + cover_name, UI.PURPLE], ["难度 " + str(D.DIFF_PRESETS[clampi(Cfg.difficulty, 0, D.DIFF_PRESETS.size() - 1)].name), UI.STEEL]]:
+	for chip in [["封面干员 " + cover_name, UI.PURPLE], ["难度 " + D.diff_name(Cfg.difficulty), UI.STEEL]]:
 		if chip[0].ends_with(" "):
 			continue
 		px -= UI.pill_width(font, chip[0], 11)
