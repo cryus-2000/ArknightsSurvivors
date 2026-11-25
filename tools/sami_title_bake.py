@@ -116,6 +116,68 @@ def leap_frames(src):
     return out
 
 
+SWAY_N = 6           # 雪枝 / 枯草摆动帧数（一个完整来回）
+SWAY_BOUGH = 2.4     # 枝梢最大竖向位移（美术像素）
+SWAY_GRASS = 2.2     # 草梢最大横移
+TRUNK_X, REACH = -40.0, 440.0   # 画外树干位置、到最远枝梢的水平距离（层坐标）
+GRASS_X0, GRASS_Y0 = 0.55, 0.45
+
+
+def front_frames(img):
+    """前景逐帧摆动（11-25 第二次退回：着色器逐像素取整位移像扫描仪）：在 4 倍分辨率上做平滑形变（枝以画外树干为根、离根越远位移越大；
+    草以下沿为根、越高越大），再各自像素化、统一用第 0 帧的调色板 → 每帧都是干净的像素图，帧间只有枝梢附近在变。
+    输出 front.png（第 0 帧整张）+ front_sway.png：只放会变的矩形（各帧同一矩形，横排 SWAY_N 格），矩形位置写进 front_sway.json"""
+    import json
+    from scipy.ndimage import map_coordinates
+    S = 4
+    big = np.asarray(fit(img, LW * S, LH * S)).astype(float)
+    H, W = big.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    xl, yl = xx / S, yy / S                                   # 层坐标
+    wb = np.clip((xl - TRUNK_X) / REACH, 0, 1) ** 1.7
+    hg = np.clip((LH - yl) / (LH * (1 - GRASS_Y0)), 0, 1) ** 2
+    grass = (xl > LW * GRASS_X0) & (yl > LH * GRASS_Y0)
+    # 草区边缘软过渡（避免枝 / 草两种形变在交界处撕开）
+    gk = np.clip((xl - LW * GRASS_X0) / 12, 0, 1) * np.clip((yl - LH * GRASS_Y0) / 12, 0, 1)
+    pm = big.copy()
+    pm[..., :3] *= pm[..., 3:4] / 255
+    frames = []
+    pal = None
+    for k in range(SWAY_N):
+        ph = 2 * np.pi * k / SWAY_N
+        dyb = SWAY_BOUGH * np.sin(ph) * wb
+        dxb = -SWAY_BOUGH * 0.3 * np.sin(ph) * wb * wb
+        dxg = SWAY_GRASS * np.sin(ph + 0.8) * hg
+        dx = (dxb * (1 - gk) + dxg * gk) * S
+        dy = (dyb * (1 - gk)) * S
+        out = np.stack([map_coordinates(pm[..., c], [yy - dy, xx - dx], order=1, mode="nearest") for c in range(4)], -1)
+        al = out[..., 3:4]
+        out[..., :3] = np.where(al > 0, out[..., :3] * 255 / np.maximum(al, 1), 0)
+        im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+        sm = np.asarray(im.resize((LW, LH), Image.BOX)).astype(float)
+        keep = sm[..., 3] > 110
+        rgb = Image.fromarray(sm[..., :3].astype(np.uint8))
+        if pal is None:
+            q = rgb.quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+            pal = q
+        else:
+            q = rgb.quantize(palette=pal, dither=Image.Dither.NONE)
+        frames.append(np.dstack([np.asarray(q.convert("RGB")), keep * 255]).astype(np.uint8))
+    Image.fromarray(frames[0], "RGBA").save(os.path.join(OUT, "front.png"), optimize=True)
+    diff = np.zeros((LH, LW), bool)
+    for f in frames[1:]:
+        diff |= (f != frames[0]).any(-1)
+    ys, xs = np.nonzero(diff)
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    strip = Image.new("RGBA", ((x1 - x0) * SWAY_N, y1 - y0))
+    for k, f in enumerate(frames):
+        strip.paste(Image.fromarray(f[y0:y1, x0:x1], "RGBA"), (k * (x1 - x0), 0))
+    strip.save(os.path.join(OUT, "front_sway.png"), optimize=True)
+    with open(os.path.join(OUT, "front_sway.json"), "w", encoding="utf-8") as fh:
+        json.dump({"n": SWAY_N, "rect": [x0, y0, x1 - x0, y1 - y0]}, fh)
+    print("front sway rect", (x0, y0, x1 - x0, y1 - y0), "changed px", int(diff.sum()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=os.path.join(ROOT, "build", "imagegen"))
@@ -125,8 +187,7 @@ def main():
     pix(far, (LW, LH)).save(os.path.join(OUT, "far.png"), optimize=True)
     mid = sky_key(fit(Image.fromarray(cut(raw(a.src, "t1_mid"))), LW, LH), 0.5, 0.7)
     pix(mid, (LW, LH)).save(os.path.join(OUT, "mid.png"), optimize=True)
-    front = fit(Image.fromarray(cut(raw(a.src, "t1_front"))), LW, LH)
-    pix(front, (LW, LH)).save(os.path.join(OUT, "front.png"), optimize=True)
+    front_frames(Image.fromarray(cut(raw(a.src, "t1_front"))))
     frs = leap_frames(a.src)
     k = BODY_H / max(f.height for f in frs)   # 6 帧同一比例
     strip = Image.new("RGBA", (FW * 6, FH))

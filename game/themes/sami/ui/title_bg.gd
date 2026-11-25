@@ -5,12 +5,13 @@ extends Control
 ## 图层（tools/sami_title_bake.py 烘焙，Gemini 出图 → 656×372、≤32 色）由后往前：
 ##   _back  远天山 far → 远雪 → 远雾带 → 中雪原林线 mid → 中雪 → 角兽影子 / 冷光
 ##   _deer  角兽（title_deer.gdshader：乘中景色调、亮度封顶、混大气色——融进中景景深）
-##   _haze  贴地雾带（挡住角兽腿脚）→ 雪尘 / 抖落的雪 → 近雾带
-##   _front 雪枝 + 枯草（title_bend.gdshader：以枝根为锚弯曲，整层不平移；慢摆 + 随机阵风）
-##   _top   近雪
-## 视差：鼠标偏离屏幕中心时 far 0.15 / mid 0.4 / front 1.0（最大 ±6 美术像素），触屏不动。
+##   _haze  贴地雾带（挡住角兽腿脚）→ 雪粉 → 近雾带
+##   _front 雪枝 + 枯草：逐帧摆动（front_sway.png 6 帧一个来回，帧间交叉淡入；离线在 4 倍分辨率上以枝根为锚平滑形变后
+##          各自像素化、共用调色板——11-25 第二次退回：着色器逐像素位移像扫描仪）；平时一个来回 5 秒，阵风时加快
+##   _top   枝梢抖落的雪 → 近雪
+## 视差：鼠标偏离屏幕中心时 far 0.15 / mid 0.4（林线、雪原、角兽、贴地雾同速）/ 近雾 0.7 / front 1.0（最大 ±6 美术像素），触屏不动。
 ## 角兽（deer_leap.png，6 帧横排、每格 64×48、朝右、脚底贴格底）：进标题 3 秒后第一次，之后每 14–20 秒一次，从右侧雪脊前跃出，
-##   向左连跳 3 次没入林线雾中（每跳 0.6 秒、6 帧，起跳 / 落地踢起雪粉，脚下有贴地影子）。帧条现为 Gemini 试做占位，
+##   沿中景雪原的雪面（雪脊脚下，不上岩石）向左连跳 3 次没入林线雾中（每跳 0.6 秒、6 帧，起跳 / 落地踢起雪粉，脚下有贴地影子）。帧条现为 Gemini 试做占位，
 ##   Codex 正式帧条同格式替换（Claude outputs/codex_brief_sami_title_deer_1125.md）。
 ## 减少动态效果：只画一次静帧（不出角兽、枝不动）。标题被别的界面整屏盖住时（paused）不再更新。
 
@@ -27,9 +28,11 @@ const HOP := 0.6                            # 每跳秒数
 const HOPS := 3
 const HOP_DX := 58.0                        # 每跳水平距离（美术像素，向左）
 const HOP_H := 9.0                          # 每跳腾空高度
-const DEER_X0 := 500.0                      # 起跳点（右侧雪脊前的雪原）
-const DEER_Y0 := 238.0                      # 起跳点脚底（屏幕坐标，未加视差）
-const DEER_Y1 := 232.0                      # 终点脚底（林线脚下，更远）
+const DEER_X0 := 468.0                      # 起跳点（雪脊脚下的雪原）；整条路线 468→294 落在前景枯草（左缘 ~501）与雪枝梢（右缘 ~265）之间的空当，角兽不会从前景物件后面穿出来
+const DEER_Y0 := 262.0                      # 起跳点脚底（屏幕坐标，未加视差）：雪脊下沿在 ~246，这里在它下面的雪面上
+const DEER_Y1 := 251.0                      # 终点脚底（林线前的雪原，更远）
+const FOG_PAR := [0.25, 0.4, 0.7]           # 三条雾带的视差：远雾 / 贴地雾（与中景同速）/ 近雾
+const SWAY_CYCLE := 5.0                     # 雪枝一个来回的秒数（阵风时缩到约 2.3 秒）
 const SNOW := [[70, 1.0, 9.0], [50, 1.0, 17.0], [26, 2.0, 32.0]]   # 三层落雪：粒数、像素大小、下落速度（美术像素 / 秒）
 const SLANT := 0.36                         # 斜 20°：横向速度 = 下落速度 × tan20°
 const FOG_COL := Color(0.78, 0.83, 0.88)
@@ -44,10 +47,13 @@ var _vp: SubViewport
 var _back: Node2D
 var _deer_ci: Node2D
 var _haze: Node2D
-var _front: Sprite2D
+var _front: Node2D
+var _sway: Texture2D
+var _sway_rect := Rect2(0, 0, 656, 372)
+var _sway_n := 6
+var _sway_ph := 0.0
 var _top: Node2D
 var _view: TextureRect
-var _bend: ShaderMaterial
 var _deer_mat: ShaderMaterial
 var _far: Texture2D
 var _mid: Texture2D
@@ -97,14 +103,16 @@ func _ready() -> void:
 	_haze = Node2D.new()
 	_haze.draw.connect(_draw_haze)
 	_vp.add_child(_haze)
-	_front = Sprite2D.new()
-	_front.texture = load(DIR + "front.png")
-	_front.centered = false
-	_bend = ShaderMaterial.new()
-	_bend.shader = load("res://themes/sami/ui/title_bend.gdshader")
-	_bend.set_shader_parameter("size", LAYER)
-	_front.material = _bend
+	_front = Node2D.new()
+	_front.draw.connect(_draw_front)
 	_vp.add_child(_front)
+	_sway = load(DIR + "front_sway.png")
+	var jf := FileAccess.open(DIR + "front_sway.json", FileAccess.READ)
+	if jf != null:
+		var j: Dictionary = JSON.parse_string(jf.get_as_text())
+		var r: Array = j.get("rect", [0, 0, 656, 372])
+		_sway_rect = Rect2(r[0], r[1], r[2], r[3])
+		_sway_n = int(j.get("n", 6))
 	_top = Node2D.new()
 	_top.draw.connect(_draw_top)
 	_vp.add_child(_top)
@@ -141,14 +149,7 @@ func _process(delta: float) -> void:
 
 
 func _apply() -> void:
-	var still: bool = _still > 0.5
-	_front.position = _layer_pos(2)
-	var t := _clock
-	# 雪枝：两层慢摆（周期约 6.5 / 3.9 秒）叠阵风；静帧时不动
-	var sway := 0.0 if still else (0.9 * sin(t * TAU / 6.5) + 0.45 * sin(t * TAU / 3.9 + 1.3)) * (1.0 + 1.8 * _gust) + 1.6 * _gust
-	_bend.set_shader_parameter("bough", sway)
-	_bend.set_shader_parameter("grass", 0.0 if still else (1.2 * sin(t * TAU / 4.7 + 0.6) + 2.2 * _gust))
-	for ci in [_back, _deer_ci, _haze, _top]:
+	for ci in [_back, _deer_ci, _haze, _front, _top]:
 		(ci as CanvasItem).queue_redraw()
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -160,6 +161,8 @@ func _step(dt: float) -> void:
 	if vr.x > 0.0 and not Cfg.touch_device():
 		m = (get_viewport().get_mouse_position() / vr - Vector2(0.5, 0.5)).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
 	_par = _par.lerp(-m * 2.0 * PAR_MAX, minf(1.0, dt * 3.0))
+	# 雪枝逐帧：平时一个来回 SWAY_CYCLE 秒，阵风时最多快 1.2 倍
+	_sway_ph = fmod(_sway_ph + dt / SWAY_CYCLE * (1.0 + 1.2 * _gust), 1.0)
 	# 阵风：每 6–14 秒一阵，起 0.6 秒、落 2.2 秒；阵风顶点时枝梢抖落积雪
 	if _gust_t < 0.0 and _clock >= _gust_next:
 		_gust_t = 0.0
@@ -238,7 +241,7 @@ func _draw_back() -> void:
 	var still: bool = _still > 0.5
 	ci.draw_texture(_far, _layer_pos(0))
 	_draw_snow(ci, 0, t, still)
-	_draw_fog(ci, 214.0, 0.05, t, 0.6, 14, 34.0)
+	_draw_fog(ci, 214.0 + _par.y * float(FOG_PAR[0]), 0.05, t, 0.6, 14, 34.0, _par.x * float(FOG_PAR[0]))
 	ci.draw_texture(_mid, _layer_pos(1))
 	_draw_snow(ci, 1, t, still)
 	if _deer_t >= 0.0 and not still:
@@ -270,16 +273,38 @@ func _draw_deer() -> void:
 func _draw_haze() -> void:
 	var t := _clock
 	# 贴地雾带：在角兽脚下那一线，挡住腿脚（越往左越浓）
-	_draw_fog(_haze, DEER_Y1 + 1.0 + _par.y * float(PAR[1]), 0.1, t, 0.8, 16, 22.0)
-	for b in _bits:
-		var a: float = 1.0 - float(b[2]) / float(b[3])
-		var c: Color = SNOW_COL * float(b[5])
-		ci_rect(_haze, b[0], b[4], Color(c.r, c.g, c.b, 0.85 * a))
-	_draw_fog(_haze, 266.0, 0.07, t, 1.0, 14, 34.0)
+	_draw_fog(_haze, DEER_Y1 + 4.0 + _par.y * float(FOG_PAR[1]), 0.1, t, 0.8, 16, 22.0, _par.x * float(FOG_PAR[1]))
+	_draw_bits(_haze, false)
+	_draw_fog(_haze, 290.0 + _par.y * float(FOG_PAR[2]), 0.07, t, 1.0, 14, 34.0, _par.x * float(FOG_PAR[2]))
+
+
+## 前景雪枝 / 枯草：第 k 帧打底，下一帧按相位小数交叉淡入
+func _draw_front() -> void:
+	var p := _layer_pos(2) + _sway_rect.position
+	var w := _sway_rect.size.x
+	var still: bool = _still > 0.5
+	var f := 0.0 if still else _sway_ph * float(_sway_n)
+	var k := int(f) % _sway_n
+	var k2 := (k + 1) % _sway_n
+	var fr := f - floorf(f)
+	_front.draw_texture_rect_region(_sway, Rect2(p, _sway_rect.size), Rect2(k * w, 0, w, _sway_rect.size.y))
+	if fr > 0.02:
+		_front.draw_texture_rect_region(_sway, Rect2(p, _sway_rect.size), Rect2(k2 * w, 0, w, _sway_rect.size.y), Color(1, 1, 1, fr))
 
 
 func _draw_top() -> void:
+	_draw_bits(_top, true)
 	_draw_snow(_top, 2, _clock, _still > 0.5)
+
+
+## 雪点：front = true 画枝梢抖落的雪（在雪枝前面），false 画角兽踢起的雪粉（在中景）
+func _draw_bits(ci: CanvasItem, front: bool) -> void:
+	for b in _bits:
+		if (float(b[5]) >= 0.99) != front:
+			continue
+		var a: float = 1.0 - float(b[2]) / float(b[3])
+		var c: Color = SNOW_COL * float(b[5])
+		ci_rect(ci, b[0], b[4], Color(c.r, c.g, c.b, 0.85 * a))
 
 
 func ci_rect(ci: CanvasItem, p: Vector2, s: float, c: Color) -> void:
@@ -301,11 +326,11 @@ func _draw_snow(ci: CanvasItem, layer: int, t: float, still: bool) -> void:
 
 
 ## 低雾带：一串压扁的软圆团沿 y 排开、向右横移（约 8 美术像素 / 秒），在 SubViewport 里自然成像素块
-func _draw_fog(ci: CanvasItem, y: float, a: float, t: float, spd: float, n: int, r0: float) -> void:
+func _draw_fog(ci: CanvasItem, y: float, a: float, t: float, spd: float, n: int, r0: float, px := 0.0) -> void:
 	var span := float(GRID.x) + 240.0
 	for i in n:
 		var h := float((i * 7919) % 997) / 997.0
-		var x := fposmod(h * span + t * 8.0 * spd, span) - 120.0
+		var x := fposmod(h * span + t * 8.0 * spd, span) - 120.0 + px
 		var r := r0 + r0 * 0.75 * float((i * 104729) % 13) / 13.0
 		var yy := y + (h - 0.5) * r0 * 0.5
 		ci.draw_set_transform(Vector2(x, yy), 0.0, Vector2(1.0, 0.34))
