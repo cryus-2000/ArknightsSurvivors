@@ -831,6 +831,8 @@ func open_theme_pick() -> void:
 		add_child(tl)
 		theme_view = preload("res://scripts/screens/theme_pick_view.gd").new()
 		tl.add_child(theme_view)
+	var csf: float = get_tree().root.content_scale_factor   # 触屏整体放大 1.15（settings.gd）：CanvasLayer 不跟着缩放，自己乘上
+	(theme_view.get_parent() as CanvasLayer).transform = Transform2D.IDENTITY.scaled(Vector2(csf, csf))
 	theme_view.size = size
 	theme_view.open()
 
