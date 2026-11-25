@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cugmqqyjs8wwo"
-path="res://.godot/imported/deer_leap.png-c681ff83048c214ad52ae87e1c85b771.ctex"
+uid="uid://cutlfco16qvsp"
+path="res://.godot/imported/deer_graze.png-817f55635f4ac5418f02483ac5396653.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/deer_leap.png"
-dest_files=["res://.godot/imported/deer_leap.png-c681ff83048c214ad52ae87e1c85b771.ctex"]
+source_file="res://themes/sami/ui/title/deer_graze.png"
+dest_files=["res://.godot/imported/deer_graze.png-817f55635f4ac5418f02483ac5396653.ctex"]
 
 [params]
 

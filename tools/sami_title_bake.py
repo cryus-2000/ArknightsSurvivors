@@ -178,6 +178,43 @@ def front_frames(img):
     print("front sway rect", (x0, y0, x1 - x0, y1 - y0), "changed px", int(diff.sum()))
 
 
+GW, GH = 64, 64      # 吃草帧格
+GRAZE_H = 56         # 抬头站姿（含角）高；其余帧同一比例
+
+
+def graze_frames(src):
+    """原地吃草占位帧（11-25 用户：鹿常驻原地吃草）：Gemini 4 帧（低头吃 / 低头嚼 / 抬头张望 / 抬头甩耳），朝右。
+    按列空隙切帧 → 抠洋红底 → 同一比例缩到抬头帧高 GRAZE_H → 以后蹄（底部 15% 行里最左的不透明像素）对齐、脚底贴格底"""
+    import scipy.ndimage as ndi
+    sheet = Image.open(raw(src, "t_graze_sheet")).convert("RGB")
+    sa = np.asarray(sheet).astype(float) / 255
+    fg = ~ndi.binary_dilation(magenta_mask(sa), iterations=2)
+    # 每只鹿是一块连通区（角会伸进相邻帧的列范围，不能按列切）：取最大的 4 块、按 x 排序
+    lab, n = ndi.label(fg)
+    sizes = ndi.sum(np.ones(fg.shape), lab, range(1, n + 1))
+    big = sorted((np.argsort(sizes)[::-1][:4] + 1).tolist(), key=lambda k: ndi.center_of_mass(lab == k)[1])
+    frames = []
+    for k in big:
+        m = lab == k
+        ys, xs = np.nonzero(m)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        al = ndi.binary_dilation(m, iterations=2)[y0:y1, x0:x1].astype(float)
+        rgba = defringe(np.dstack([sa[y0:y1, x0:x1] * 255, al * 255]).astype(np.uint8))
+        frames.append(Image.fromarray(rgba, "RGBA"))
+    k = GRAZE_H / max(f.height for f in frames)
+    pf = [pix(f, (max(1, round(f.width * k)), max(1, round(f.height * k))), 20) for f in frames]
+    def rear(p):
+        a = np.asarray(p)[..., 3] > 0
+        h = a.shape[0]
+        xs = np.nonzero(a[int(h * 0.85):].any(0))[0]
+        return int(xs.min())
+    strip = Image.new("RGBA", (GW * len(pf), GH))
+    for i, p in enumerate(pf):
+        strip.alpha_composite(p, (i * GW + 6 - rear(p) + 0, GH - p.height))
+    strip.save(os.path.join(OUT, "deer_graze.png"), optimize=True)
+    print("graze frames", len(pf), [p.size for p in pf])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=os.path.join(ROOT, "build", "imagegen"))
@@ -187,7 +224,9 @@ def main():
     pix(far, (LW, LH)).save(os.path.join(OUT, "far.png"), optimize=True)
     mid = sky_key(fit(Image.fromarray(cut(raw(a.src, "t1_mid"))), LW, LH), 0.5, 0.7)
     pix(mid, (LW, LH)).save(os.path.join(OUT, "mid.png"), optimize=True)
-    front_frames(Image.fromarray(cut(raw(a.src, "t1_front"))))
+    front = fit(Image.fromarray(cut(raw(a.src, "t1_front"))), LW, LH)   # 11-25 用户：画面静止，雪枝不摆
+    pix(front, (LW, LH)).save(os.path.join(OUT, "front.png"), optimize=True)
+    graze_frames(a.src)
     frs = leap_frames(a.src)
     k = BODY_H / max(f.height for f in frs)   # 6 帧同一比例
     strip = Image.new("RGBA", (FW * 6, FH))
