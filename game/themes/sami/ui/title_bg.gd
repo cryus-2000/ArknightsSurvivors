@@ -8,8 +8,8 @@ extends Control
 ##   · 角兽常驻中景雪面原地吃草：低头吃 / 嚼交替 → 偶尔抬头张望（其间甩一两下耳朵）→ 再低头。
 ## 图层（tools/sami_title_bake.py 烘焙，Gemini 出图 → 656×372、≤32 色）由后往前：远天山 far → 中雪原林线 mid → 角兽影子 → 角兽（title_deer.gdshader）
 ##   → 贴地薄雾（只盖蹄下）→ 雪枝枯草 front → 积雪缺口 / 抖落的雪 → 空中落雪。
-## 角兽帧（deer_graze.png，4 帧横排、每格 64×64、朝右、后蹄对齐、脚底贴格底）：0 低头吃、1 低头嚼、2 抬头张望、3 抬头甩耳。现为 Gemini 占位，
-##   Codex 正式帧条同格式替换（Claude outputs/codex_brief_sami_title_deer_1125.md）。
+## 角兽帧（deer_graze.png，4 帧横排、每格 64×64、朝右、脚底贴格底）：0 低头吃、1 低头嚼、2 抬头张望、3 抬头甩耳。
+##   GCP（Vertex Gemini）用同一张底图局部重绘、只动头颈，身体后半与四蹄逐像素相同、一套调色板（tools/sami_title_bake.py graze_frames；11-25 用户：不交 Codex）。
 ## 减少动态效果：只画一次静帧（角兽停在低头吃草）。标题被别的界面整屏盖住时（paused）不再更新。
 
 const HZ := 30.0
