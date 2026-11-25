@@ -23,6 +23,9 @@ var has_cp := false
 func _init(ctl: Control, f: Font) -> void:
 	c = ctl
 	font = f
+	var acc: String = preload("res://scripts/screens/loading_tips.gd").accent()
+	if acc != "":
+		P_ACC = Color.html(acc)
 
 
 # ================================================================ 共用小件
@@ -763,7 +766,7 @@ func _log_light(r: Rect2, lines: Array, t: float, sz: int, lh: float) -> void:
 const P_BG := Color(0.059, 0.063, 0.075)      # #0F1013
 const P_TXT := Color(0.925, 0.933, 0.941)     # #ECEEF0（同指挥台 WHITE）
 const P_SUB := Color(0.573, 0.592, 0.627)     # #9297A0
-const P_ACC := Color(0.212, 0.886, 0.863)     # #36E2DC
+var P_ACC := Color(0.212, 0.886, 0.863)       # #36E2DC；萨米主题换霜白 #C8D6DE（loading_tips.json boot_accent，_init 里读；水月不变）
 const P_RULE := Color(0.208, 0.224, 0.263)    # #353943
 const RhodesLogo = preload("res://scripts/screens/rhodes_logo.gd")
 const UIMo = preload("res://scripts/ui_motion.gd")

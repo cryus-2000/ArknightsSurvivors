@@ -148,6 +148,9 @@ func _ready() -> void:
 		var d = JSON.parse_string(f.get_as_text())
 		if d is Dictionary:
 			items = d.get("items", [])
+			for it in items:   # 类别名按主题改写（萨米 loading_tips.json boot_labels：海嗣 → 敌人；水月不变）
+				if it is Array and it.size() > 1:
+					it[1] = Tips.label(str(it[1]))
 	# 网页：干员脚本（data_operator.gd 连带全部积木，20 名干员共用）放在启动页最先编译（docs/319 §15）。原来在出发后的载入页编译，
 	# 编译时的临时内存叠在标题页 + 选人页之后约 255 MB 的在用堆上，把 WASM 容量从 286 撑到 343（只涨不缩）；这里叠在约 100 MB 上。
 	# 编完挂在场景树上留住（同 title.gd 的 op_script_ 键），载入页直接命中
@@ -158,7 +161,7 @@ func _ready() -> void:
 			if operator_items is Array:
 				_operator_end = operator_items.size()
 				items = operator_items + items
-	tip_i = randi() % Tips.TIPS.size()
+	tip_i = randi() % Tips.tips().size()
 	_threads = OS.has_feature("threads") and not OS.has_feature("web")
 	_v = clampi(Bal.vi("ui/boot_v", 0), 0, 4)
 	if _v == 4:
@@ -201,7 +204,7 @@ func _process(delta: float) -> void:
 	_hv = move_toward(_hv, 1.0 if hov and _press < 0.0 else 0.0, delta / 0.12)
 	if tip_t >= 4.0:
 		tip_t = 0.0
-		tip_i = (tip_i + 1) % Tips.TIPS.size()
+		tip_i = (tip_i + 1) % Tips.tips().size()
 	if out_t >= 0.0:
 		# 淡出：标题页已在下面画稳了，本页渐隐露出它（标题开场从头播）
 		out_t += delta
@@ -532,7 +535,7 @@ func _view_state() -> Dictionary:
 	var label: String = "进入标题页" if out_t >= 0.0 else (cur_label if _opened else "编译 · " + cur_label)
 	var file: String = cur_file if out_t < 0.0 else ""
 	return {"p": _progress(), "label": label, "ready": _await >= 0.0 or out_t >= 0.0, "file": file, "n": mini(idx, items.size()), "total": items.size(),
-		"lines": lines, "t": t, "tip": Tips.TIPS[tip_i], "tip_a": ta, "u": _await}
+		"lines": lines, "t": t, "tip": Tips.tips()[tip_i], "tip_a": ta, "u": _await}
 
 
 func _txt(pos: Vector2, s: String, sz: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
@@ -690,4 +693,4 @@ func _draw_panels(vs: Vector2, compact: bool) -> void:
 	var ta := 1.0 if Cfg.reduce_motion else clampf(tip_t / 0.22, 0.0, 1.0) * clampf((4.0 - tip_t) / 0.22, 0.0, 1.0)
 	# 网页包没有中文断词数据（只按空格断，整句不换行冲出面板）：允许按字断（ADAPTIVE：放得下的词不拆）
 	var brk := Loc.brk(TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND | TextServer.BREAK_ADAPTIVE)   # 韩文按词断（docs/276 §14）
-	draw_multiline_string(font, Vector2(vs.x - mx - pw + 12, by + 26 + lh), Loc.words(Loc.s(Tips.TIPS[tip_i])), HORIZONTAL_ALIGNMENT_LEFT, pw - 24, fs, -1, Color(0.71, 0.78, 0.8, ta), brk)
+	draw_multiline_string(font, Vector2(vs.x - mx - pw + 12, by + 26 + lh), Loc.words(Loc.s(Tips.tips()[tip_i])), HORIZONTAL_ALIGNMENT_LEFT, pw - 24, fs, -1, Color(0.71, 0.78, 0.8, ta), brk)
