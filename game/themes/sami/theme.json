@@ -11,7 +11,7 @@
     "meta_tree": "res://data/meta_tree.json",
     "meta_roots": "res://data/meta_roots.json",
     "guide": "res://themes/sami/data/guide.json",
-    "onboard": "res://themes/deep_sea/data/onboard.json",
+    "onboard": "res://themes/sami/data/onboard.json",
     "lore": "res://themes/deep_sea/data/lore.json",
     "medals": "res://themes/deep_sea/data/medals.json",
     "medals_layout": "res://themes/deep_sea/data/medals_layout.json",
