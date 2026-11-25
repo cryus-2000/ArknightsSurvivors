@@ -406,7 +406,7 @@ static func _h4_bigfox_tick(o, sz: Dictionary, a: Dictionary, dt: float) -> void
 			if not e.dead:
 				o.add_cc(e, -INF, 1.0, "stop")
 			o.fx({"kind": "ring", "pos": e.pos, "r": 26.0, "r0": 6.0, "life": 0.22, "col": H4_FOX, "w": 2.5})
-			_S(&"seg_irene")._h3_vsparks(o, e.pos, H4_FOX, 4, 180.0, 0.3, 2.5)
+			_h3_vsparks(o, e.pos, H4_FOX, 4, 180.0, 0.3, 2.5)
 			_FXR.ev(o, "sz_bhit", {"e": e})   # 转平面（docs/271）：只画
 			_h4_fox_hit(o, a, e)   # 精英化第 4 批（狐火灼印）的挂点
 	sz.bigfox = sz.bigfox.filter(func(f): return f.life > 0.0)

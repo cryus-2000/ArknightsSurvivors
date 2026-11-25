@@ -84,7 +84,7 @@ static func _wcap(c: Color) -> Color:
 static func _wsparks(o, p: Vector2, c: Color, n: int, spd: float, life := 0.4, sz := 3.0, grav := 0.0, floor_layer := false) -> void:
 	if not _calm():
 		_wstat(o, "spark", int(round(n * (1.0 + 0.2 * o.node_lv))))
-		_S(&"seg_irene")._h3_vsparks(o, p, c, n, spd, life, sz, grav, floor_layer)
+		_h3_vsparks(o, p, c, n, spd, life, sz, grav, floor_layer)
 		return
 	var g = o.g
 	for k in _n(o, int(round(n * (1.0 + 0.2 * o.node_lv)))):

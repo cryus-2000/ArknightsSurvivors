@@ -1176,8 +1176,8 @@ func test_blocks_handwritten() -> void:
 		bd[2].call(d2)
 		ok(not Ch.validate_operator(bd[0], d2), "手写迁移积木校验应拒绝（%s）：%s" % [bd[0], bd[1]])
 	# mult 数组 = 依次乘；条件 timer: / armed:
-	near(OB._S(&"seg_logos").hw_mul(2.0, [3.0, 0.5]), 3.0, "mult 数组依次乘")
-	near(OB._S(&"seg_logos").hw_mul(2.0, 1.5), 3.0, "mult 数字")
+	near(OB.hw_mul(2.0, [3.0, 0.5]), 3.0, "mult 数组依次乘")
+	near(OB.hw_mul(2.0, 1.5), 3.0, "mult 数字")
 	var c: Dictionary = OB.parse_cond("!timer:haste", {})
 	ok(str(c.get("k", "")) == "timer" and str(c.get("a", "")) == "haste" and bool(c.get("neg", false)), "条件 timer:<key> 解析（含取反）")
 	c = OB.parse_cond("elite >= 2 && armed:blood", {"x": 1})

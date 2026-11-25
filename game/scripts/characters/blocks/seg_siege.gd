@@ -67,7 +67,7 @@ static func _h4_hammer_release(o, a: Dictionary) -> void:
 		o.fx({"kind": "glow", "pos": land + Vector2(0, -4), "r": 24.0, "life": 0.14, "col": Color(2.0, 1.5, 0.8), "alpha": 0.8})
 		o.fx({"kind": "ring", "pos": land + Vector2(0, 6), "r": 58.0, "r0": 8.0, "life": 0.3, "col": H4_FLAME, "floor": true, "w": 3.0})
 		o.fx({"kind": "crack", "pos": land + Vector2(0, 6), "r": 56.0, "life": 0.7, "col": H4_FLAME, "floor": true, "n": 6})
-		_S(&"seg_irene")._h3_vsparks(o, land, Color(1.0, 0.8, 0.35), 8, 220.0, 0.35, 2.5, 320.0)
+		_h3_vsparks(o, land, Color(1.0, 0.8, 0.35), 8, 220.0, 0.35, 2.5, 320.0)
 		o.impact_pause(0.04)
 	Fxr.ev(o, "swing", {"ang": ang, "reach": reach, "land": land, "heavy": heavy, "patch": not patch.is_empty(), "es": hits})   # 配方（docs/245）/ 转平面（docs/264）：只画
 	_MI.hit(o, str(a.get("src", "")), ["skill"] if heavy or not patch.is_empty() else a.get("tags", []), hits)   # 近战打击感包（docs/246 §11，fx/melee_impact）：只画
@@ -175,7 +175,7 @@ static func _h4_crash_fx(o, p: Vector2, dir: Vector2) -> void:
 	o.fx({"kind": "glow", "pos": p + Vector2(0, -8), "r": 15.0, "life": 0.16, "col": Color(2.0, 1.6, 0.8), "alpha": 0.85})
 	o.fx({"kind": "ring", "pos": p + Vector2(0, 2), "r": 22.0, "r0": 4.0, "life": 0.2, "col": H4_GOLD, "floor": true, "w": 2.5})
 	o.fx({"kind": "line", "pos": p + Vector2(0, -8) - dir * 12.0, "to": p + Vector2(0, -8) + dir * 12.0, "life": 0.14, "col": Color(2.0, 1.7, 1.0), "w": 3.0})
-	_S(&"seg_irene")._h3_vsparks(o, p + Vector2(0, -6), H4_GOLD, 6, 200.0, 0.3, 2.5, 200.0)
+	_h3_vsparks(o, p + Vector2(0, -6), H4_GOLD, 6, 200.0, 0.3, 2.5, 200.0)
 	_h3_sfx(o, "hit", 1.0, 0.9)
 
 
@@ -233,7 +233,7 @@ static func _h4_breach(o, br: Dictionary, p: Vector2, ang: float, mult: float) -
 	sg.fissures.append({"pts": pts, "t": life, "max": life, "w": w, "a": a, "dir": dir, "len": L, "b": br})
 	Fxr.ev(o, "breach", {"pts": pts, "life": life, "spikes": br.has("spikes")})   # spikes：精二破阵（锤击）有岩刺，再跃队长版地裂没有（只画）
 	for k in 4:
-		_S(&"seg_irene")._h3_vsparks(o, a + dir * L * (0.25 + 0.25 * k), Color(1.0, 0.8, 0.35), 2, 140.0, 0.3, 2.0, 280.0, true)
+		_h3_vsparks(o, a + dir * L * (0.25 + 0.25 * k), Color(1.0, 0.8, 0.35), 2, 140.0, 0.3, 2.0, 280.0, true)
 	_h4_breach_after(o, br, a, dir, L)   # 精英化第 4 批的追加（岩刺）；迁移时没有
 
 
@@ -325,7 +325,7 @@ static func _h4_slam(o, b: Dictionary, second: bool) -> void:
 	# 10-14 用户「推进之王二技能打中地面的火焰效果删除，只保留裂地效果」：去掉落地火圈与一圈火焰（fx_fire_aura / fx_flames / 程序 h4_blaze），
 	# 留裂地（crack）、冲击环、光柱、火星与扬尘；纯画面
 	o.ground_dust(pos, r * 0.6, 10)
-	_S(&"seg_irene")._h3_vsparks(o, pos + Vector2(0, -4), Color(1.0, 0.8, 0.35), 12, 260.0, 0.4, 2.5, 320.0)
+	_h3_vsparks(o, pos + Vector2(0, -4), Color(1.0, 0.8, 0.35), 12, 260.0, 0.4, 2.5, 320.0)
 	o.impact_pause(0.07)
 	if second:
 		pass
@@ -459,7 +459,7 @@ static func _h4sg_tick(o, sg: Dictionary, dt: float) -> bool:
 				o.deal_damage(e, w.dmg)
 				if not e.dead and not e.boss and not e.elite:
 					o.apply_kb(e, (e.pos - w.pos).normalized() * float(b.get("kb", 380.0)))
-				_S(&"seg_irene")._h3_vsparks(o, e.pos, H4_GOLD, 2, 140.0, 0.3, 2.0)
+				_h3_vsparks(o, e.pos, H4_GOLD, 2, 140.0, 0.3, 2.0)
 			_h4_wave_purge(o, w, b)
 		sg.waves = sg.waves.filter(func(w): return w.t < float(w.b.get("dur", 0.4)) + 0.25)
 	_h4_flights_tick(o, sg, dt)
@@ -604,7 +604,7 @@ static func _h4_draw_fissure_tex(o, fs: Dictionary) -> bool:
 	var fr: int = mini(frames - 1, int((1.0 - a) * frames))
 	var e: Vector2 = fs.a + fs.dir * fs.len * grow
 	o.cv.draw_line(fs.a, e, Color(1.0, 0.7, 0.3, 0.16 * a), fs.w)   # 外光底（同程序版），帧条盖在上面
-	_S(&"seg_logos")._hw_draw_tiled(o, tn, fs.a, e, g.PX * float(b.get("tile_scale", 1.0)), 0.0, 0, Color(1, 1, 1, minf(1.0, a * 1.6)), fr)
+	_hw_draw_tiled(o, tn, fs.a, e, g.PX * float(b.get("tile_scale", 1.0)), 0.0, 0, Color(1, 1, 1, minf(1.0, a * 1.6)), fr)
 	return true
 
 

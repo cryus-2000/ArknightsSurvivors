@@ -312,14 +312,14 @@ func update(dt: float) -> void:
 		return
 	var ready := charge_skills(dt)
 	if ready >= 0:
-		if not hw.is_empty() and _cast_instant(ready) and ObCore._S(&"seg_eyjafjalla").hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
+		if not hw.is_empty() and _cast_instant(ready) and ObCore.hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
 			return
 		start_skill(ObSummon.mf_skill_aim(self, ready), ready)   # blocks.skills[i].aim（§15.9）；没写 = INF 不转身
 		return
 	if AttackPhases.attack_locked(self):
 		return
 	if str(cur_attack().get("shape", "")) in ObHw.H3_ATTACKS:   # 手写迁移段第 3 批：刺击 / 环斩 / 荧光的起手（荧光要先累计治疗计时）
-		ObCore._S(&"seg_irene").h3_attack_start(self, cur_attack(), dt)
+		ObCore.h3_attack_start(self, cur_attack(), dt)
 		return
 	if str(cur_attack().get("shape", "")) in ObHw.H4_ATTACKS:   # 手写迁移段第 4 批：锤击 / 狐火 / 炮击 / 拳击的起手
 		ObHw.h4_attack_start(self, cur_attack(), dt)
@@ -850,7 +850,7 @@ func _release_body() -> void:
 			atk_live = false
 			return
 	elif str(a.get("shape", "")) in ObHw.H3_ATTACKS:   # 手写迁移段第 3 批：刺击……
-		ObCore._S(&"seg_irene").h3_attack_fire(self, a)
+		ObCore.h3_attack_fire(self, a)
 	elif str(a.get("shape", "")) in ObHw.H4_ATTACKS:   # 手写迁移段第 4 批：锤击 / 狐火 / 炮击 / 拳击（音效由形状自己播）
 		ObHw.h4_attack_fire(self, a)
 	elif not far_fp.is_empty():   # attack.far（docs/61 §21.3，拉普兰德「领主」）：远处这一下改用远程形状
@@ -1931,7 +1931,7 @@ func _draw_skill_over() -> void:
 	if Fxr.owns(self):
 		Fxr.of(g).draw_over(self)   # 配方接管（docs/245）：投射弹 / 光束 / 锁链 / 主形 / 颗粒
 		if hw.has("links"):
-			ObCore._S(&"seg_logos").hw_draw_runes(self)   # 安魂叠层的头顶符文是状态提示，不属于攻击特效，照画
+			ObCore.hw_draw_runes(self)   # 安魂叠层的头顶符文是状态提示，不属于攻击特效，照画
 	elif not hw.is_empty():
 		ObHw.hw_draw_over(self)   # 手写迁移段：法术弹 / 抛射火团 / 咒文 / 锚……（第 3 批：浮空影环、锯弧、光弹、水母……）
 	_draw_hold_strips(cv, "over")   # 常驻跟随帧条的 over 层（精英化段：能天使祝福光环挂在队友头顶）
@@ -1955,7 +1955,7 @@ func deal_damage(e: Dictionary, dmg: float) -> void:
 	if not sm.is_empty() and not sm.get("mark_b", _ED).is_empty():
 		ObSummon.mark_hit(self, e)   # 召唤 / 封印段：verb.mark 叠层（拉普兰德 S3）
 	if hw.has("links"):
-		ObCore._S(&"seg_logos").hw_dealt(self, e, dmg)
+		ObCore.hw_dealt(self, e, dmg)
 
 
 # ---------------------------------------------------------------- 召唤 / 封印段（docs/61 §15）：召唤物参与 2.5D 排序（同凯尔希 Mon3tr 的 extra_bodies）

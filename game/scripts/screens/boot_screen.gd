@@ -151,7 +151,9 @@ func _ready() -> void:
 	# 网页：干员脚本（data_operator.gd 连带全部积木，20 名干员共用）放在启动页最先编译（docs/319 §15）。原来在出发后的载入页编译，
 	# 编译时的临时内存叠在标题页 + 选人页之后约 255 MB 的在用堆上，把 WASM 容量从 286 撑到 343（只涨不缩）；这里叠在约 100 MB 上。
 	# 编完挂在场景树上留住（同 title.gd 的 op_script_ 键），载入页直接命中
-	if Bal.vi("web/boot_op_script", 1) > 0:   # 11-08 用户口径：全平台（桌面在后台线程编译，进局时同样直接命中）
+	# docs/415（11-26 协调人同意）：干员积木按编队读之后，网页缺省不在启动页预编译——载入页只编编队用到的（约 8 MB），
+	# 启动页先编反而把标题页在用量推到 239、WASM 容量停在 286；关掉后局内约 220、容量 238。桌面在后台线程编译，照旧开
+	if Bal.vi("web/boot_op_script", 0 if OS.has_feature("web") else 1) > 0:   # --bal=web/boot_op_script=1 退回
 		items.insert(0, [OP_SCRIPT, "干员", "heavy"])
 		if OS.has_feature("web"):
 			var operator_items = JSON.parse_string(FileAccess.get_file_as_string("res://data/boot_operator_order.json"))

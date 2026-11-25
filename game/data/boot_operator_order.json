@@ -146,6 +146,10 @@
 "干员积木"
 ],
 [
+"res://scripts/characters/magma_projectile.gd",
+"干员"
+],
+[
 "res://scripts/characters/blocks/ob_hw.gd",
 "干员积木"
 ],

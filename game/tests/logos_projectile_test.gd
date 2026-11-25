@@ -106,7 +106,7 @@ func _ready() -> void:
 	check(o.cv.has_method("draw_colored_polygon"), "real render adapter supports textured rune geometry")
 	var tile := TileOperator.new()
 	tile.g = {"tex": g.tex, "V6_FRAMES": Art.V6_FRAMES, "draw_off": Vector2.ZERO, "t": 0.0}
-	OB._S(&"seg_logos")._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0, 0, Color.WHITE, 0, true)
+	OB._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0, 0, Color.WHITE, 0, true)
 	var draws: Array = tile.cv.draws
 	check(not draws.is_empty() and draws[0].dst.position.x == 0.0, "tiled rune packet clips exactly at its start")
 	check(draws[0].col.a < draws.back().end_col.a and draws[0].col.r < draws.back().end_col.r, "rune chain smoothly brightens from caster tail to target head")
@@ -114,7 +114,7 @@ func _ready() -> void:
 		check(absf(draws[i - 1].dst.end.x - draws[i].dst.position.x) < 0.0001, "gradient subdivisions do not open gaps")
 		check(draws[i].col.r >= draws[i - 1].col.r and draws[i].col.r - draws[i - 1].col.r < 0.06, "gradient advances smoothly across tile seams")
 	tile.cv.draws.clear()
-	OB._S(&"seg_logos")._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0, 0, Color.WHITE, 0, true, 12.0)
+	OB._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0, 0, Color.WHITE, 0, true, 12.0)
 	var curved: Array = tile.cv.draws
 	var start: Vector2 = (curved[0].points[0] + curved[0].points[3]) * 0.5
 	var end: Vector2 = (curved.back().points[1] + curved.back().points[2]) * 0.5
@@ -130,7 +130,7 @@ func _ready() -> void:
 			check(curved[i - 1].points[1].distance_to(curved[i].points[0]) < 0.001, "slightly different rune curves remain joined at their edges")
 	check(curve_difference > 0.35 and curve_difference <= 1.51, "adjacent runes vary gently within one and a half world pixels of the shared curve")
 	tile.cv.draws.clear()
-	OB._S(&"seg_logos")._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0)
+	OB._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, 17.0)
 	for draw in tile.cv.draws:
 		check(draw.col == Color.WHITE, "existing tile callers retain uniform color")
 	var pulse := {"t": 5.0, "n": 0, "tick": 0.125, "b": {"tick": 0.25}}
@@ -151,7 +151,7 @@ func _ready() -> void:
 	if first_train.size() == 4 and next_train.size() == 4:
 		check(absf(next_train[3] - first_train[3] + 60.0) < 0.001, "runes advance sixty pixels towards the target every quarter-second")
 	tile.cv.draws.clear()
-	OB._S(&"seg_logos")._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, -17.0)
+	OB._hw_draw_tiled(tile, "fx_logos_s1_chain", Vector2.ZERO, Vector2(230, 0), 2.0, -17.0)
 	check(tile.cv.draws[0].dst.position.x == 0.0 and absf(tile.cv.draws.back().dst.end.x - 230.0) < 0.001, "forward scrolling never leaves a gap at either endpoint")
 	pulse.t = 0.0
 	check(OB._S(&"seg_logos").hw_s1_train_pose(pulse, Vector2.ZERO, Vector2(230, 0)).is_empty(), "expired S1 leaves no persistent rune stream")

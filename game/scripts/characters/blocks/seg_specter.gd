@@ -20,18 +20,6 @@ static func h3_saw_r(o, a: Dictionary) -> float:
 	return _h3_mults(o, float(a.get("r", 120.0)) * o.stat(&"op_range"), a.get("r_mults", []))
 
 
-## 普攻间隔（data_operator 起手）：every ÷ 攻速，再按 cd_div / cd_mult（同手写的除乘顺序），× 局部 interval
-static func h3_attack_cd(o, a: Dictionary) -> float:
-	var cdv: float = float(a.get("every", 1.0)) / o.stat(&"op_aspd")
-	for m in a.get("cd_div", _EA):
-		if cond_true(o, m.get("cond", _ED)):
-			cdv /= float(m.get("value", 1.0))
-	for m in a.get("cd_mult", _EA):
-		if cond_true(o, m.get("cond", _ED)):
-			cdv *= float(m.get("value", 1.0))
-	return cdv * float(o.loc.interval)
-
-
 static func _h3_any_skill(o) -> bool:
 	return o.s_t[0] > 0.0 or o.s_t[1] > 0.0 or o.s_t[2] > 0.0
 
@@ -83,7 +71,7 @@ static func _h3_spin(o, a: Dictionary, dmg: float, kind: int) -> void:
 	var heavy: bool = _h3_heavy(o, a)
 	var src: String = str(a.get("src", ""))
 	var kb: float = float(a.get("kb", 70.0))
-	var cm: float = _S(&"seg_irene").IrVg.crowd_mult(o, hits, a.get("tags", []))   # 老近卫军之锋 #56：一圈命中 ≥ 3 名
+	var cm: float = IrVg.crowd_mult(o, hits, a.get("tags", []))   # 老近卫军之锋 #56：一圈命中 ≥ 3 名
 	for e in hits:
 		var d: float = dmg * cm
 		if low_on and e.hp < e.maxhp * float(lh.get("below", 0.5)):
@@ -168,7 +156,7 @@ static func _h3_rings_tick(o, sp: Dictionary, dt: float) -> void:
 					continue
 				o.log_hit(str(rg.b.get("src", "")), rg.b.get("tags", []))
 				o.deal_damage(e, rg.dmg)
-			_S(&"seg_irene")._h3_vsparks(o, rg.pos + Vector2(0, 2), Color(1.1, 0.3, 0.4), 3, 60.0, 0.35, 2.0, 0.0, true)
+			_h3_vsparks(o, rg.pos + Vector2(0, 2), Color(1.1, 0.3, 0.4), 3, 60.0, 0.35, 2.0, 0.0, true)
 	sp.rings = sp.rings.filter(func(rg): return rg.t > 0.0)
 
 
@@ -399,7 +387,7 @@ static func _h3_fall(o, sp: Dictionary) -> void:
 	o.float_text(o.pos + Vector2(0, -60), str(b.get("text", "替身")), H3_GHOST, 15)
 	_FXR.ev(o, "su_fall", {"at": sp.doll_pos})   # 转平面（docs/268）：只画
 	o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -24), "r": 30.0, "life": 0.5, "col": H3_GHOST, "alpha": 0.6})
-	_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -20), H3_GHOST, 10, 120.0, 0.5, 2.5)
+	_h3_vsparks(o, o.pos + Vector2(0, -20), H3_GHOST, 10, 120.0, 0.5, 2.5)
 
 
 ## 替身光环半径（画面圈与判定同用这里；10-29 用户「替身范围太小」：json doll_r 120 → 168）
@@ -469,7 +457,7 @@ static func _h3_doll_tick(o, sp: Dictionary, dt: float) -> void:
 		o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -24), "r": 24.0, "life": 0.4, "col": H3_GHOST, "alpha": 0.5})
 		if o.is_leader:   # 队长：操控回到本体，回归要看得出来——替身碎成光尘、地面一圈冷光环
 			o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 2), "r": 70.0, "r0": 12.0, "life": 0.5, "col": H3_GHOST, "floor": true, "w": 3.0, "alpha": 0.8})
-			_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -24), H3_GHOST, 16, 160.0, 0.6, 2.5)
+			_h3_vsparks(o, o.pos + Vector2(0, -24), H3_GHOST, 16, 160.0, 0.6, 2.5)
 
 
 ## 第 3 批幽灵鲨段每帧（h3_tick 转来，手写 update 的先后：技能结束 → 倒下 → 替身 → 血痕 → 气焰 → 第二圈 / 持续旋转）。返回 true = 本帧不起手

@@ -1,6 +1,5 @@
 ## 干员积木 · seg_irene（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
 extends "res://scripts/characters/blocks/ob_hw.gd"
-const IrVg = preload("res://scripts/characters/blocks/vis_growth.gd")   # 老近卫军之锋 #56（docs/163D）：刺击 / 环斩命中 ≥ 3 名
 
 
 # ---------------------------------------------------------------- shape.thrust
@@ -11,56 +10,6 @@ static func h3_thrust_len(o, a: Dictionary) -> float:
 
 static func h3_thrust_w(o, a: Dictionary) -> float:
 	return _h3_mults(o, float(a.get("w", 26.0)), a.get("w_mults", []))
-
-
-## 普攻起手（data_operator.update，按住瞄准 A 类）
-static func h3_attack_aim(o, a: Dictionary) -> Vector2:
-	match str(a.get("shape", "")):
-		"thrust":
-			var L: float = h3_thrust_len(o, a)
-			return o.atk_point(o.nearest_enemies(1, L + float(a.get("aim_pad", 20.0)), o.pos), L)
-		"saw":
-			var r: float = _S(&"seg_specter").h3_saw_r(o, a)
-			return o.atk_point(o.nearest_enemies(1, r + float(a.get("aim_pad", 30.0)), o.pos), r)
-	return Vector2.INF
-
-
-## 普攻起手（data_operator.update：技能判定之后）：荧光先累计计时；其余同数据干员的起手（冷却、闸门、replace 帧条），间隔按 h3_attack_cd
-static func h3_attack_start(o, a: Dictionary, dt: float) -> void:
-	if str(a.get("shape", "")) == "umbrella":
-		_S(&"seg_mizuki").h3_umbrella_start(o, a)
-		return
-	if str(a.get("shape", "")) == "lantern":
-		_S(&"seg_lumen")._h3_lantern_start(o, a, dt)
-		return
-	if o.no_attack or o.cd > 0.0 or el_attack_locked(o) or _S(&"seg_ulpianus").hw_attack_locked(o):
-		return
-	var at: Vector2 = h3_attack_aim(o, a)
-	if at == Vector2.INF:
-		o.cd = float(a.get("idle", 0.2))
-		return
-	o.cd = _S(&"seg_specter").h3_attack_cd(o, a)
-	var rp: Dictionary = o._replace_trig(o.atk_n + 1)
-	var an: String = str(rp.get("anim", ""))
-	if an == "" and a.has("anim"):
-		an = str(a.anim)
-	o.start_attack(at if a.get("turn", true) else Vector2.INF, 0.5, 0.25, an)
-	if str(a.get("shape", "")) == "thrust" and o.ammo.size() > 0 and int(o.ammo[0]) > 0:   # 转平面（docs/272）：起风那一刺的蓄光，只画（只读弹药）
-		_FXR.ev(o, "ir_charge", {"ang": (at - o.pos).angle()})
-	_e3_windup(o)   # 精英化第 3 批：trig.on_windup（卷刃）
-	if str(a.get("shape", "")) == "saw":
-		_FXR.ev(o, "su_windup", {})   # 转平面（docs/268）：卷刃水纹，只画
-
-
-## 普攻出手（data_operator._release）
-static func h3_attack_fire(o, a: Dictionary) -> void:
-	match str(a.get("shape", "")):
-		"thrust":
-			_h3_thrust_release(o, a)
-		"saw":
-			_S(&"seg_specter")._h3_saw_release(o, a)
-		"lantern":
-			_S(&"seg_lumen")._h3_lantern_release(o, a)
 
 
 static func _h3_thrust_release(o, a: Dictionary) -> void:
@@ -196,7 +145,7 @@ static func _h3_thrust(o, a: Dictionary, ang: float, mult: float, patch: Diction
 		o.deal_damage(e, dmg * h3_ctrl_mult(o, e, a))
 		if pursue:
 			ir.pcd = float(pu.get("cd", 0.4))
-			_h3_cannon(o, pu, e.pos, _S(&"seg_logos").hw_mul(o.base(str(pu.get("atk_key", "atk")), 0.0), pu.get("mult", 1.0)) * o._dmg_bonus(), e)
+			_h3_cannon(o, pu, e.pos, hw_mul(o.base(str(pu.get("atk_key", "atk")), 0.0), pu.get("mult", 1.0)) * o._dmg_bonus(), e)
 		o.fx({"kind": "spark", "pos": e.pos + Vector2(0, -e.r * 0.5), "vel": d * 120.0 + Vector2(g.vrng.randf_range(-40, 40), -60), "life": 0.25, "col": _mf_col(lk.get("spark", []), H3_SILVER), "sz": 2.0, "drag": 3.0})
 		if first.is_empty():
 			first = e
@@ -360,16 +309,16 @@ static func h3_cleave(o, b: Dictionary, at: Vector2) -> Array:
 		r = h3_thrust_len(o, o.B.get("attack", {}))
 	else:
 		r = float(b.get("r", 100.0)) * o.stat(&"op_range")
-	r = _S(&"seg_logos").hw_mul(r, b.get("r_mult", 1.0))
+	r = hw_mul(r, b.get("r_mult", 1.0))
 	var org: Vector2 = o.pos + hw_off(b)
 	var hits: Array = o.arc_targets(org, ang, float(b.get("half", PI)), r)
 	if str(b.get("order", "")) == "near":
 		var p0: Vector2 = o.pos
 		hits.sort_custom(func(x, y): return x.pos.distance_squared_to(p0) < y.pos.distance_squared_to(p0))
-	var dmg: float = _S(&"seg_logos").hw_mul(o.base(str(b.get("atk_key", "atk")), 0.0), b.get("mult", 1.0)) * o._dmg_bonus()
+	var dmg: float = hw_mul(o.base(str(b.get("atk_key", "atk")), 0.0), b.get("mult", 1.0)) * o._dmg_bonus()
 	if b.get("power", false):
 		dmg *= o.skill_power()
-	dmg = _S(&"seg_logos").hw_mul(dmg, b.get("post", 1.0))
+	dmg = hw_mul(dmg, b.get("post", 1.0))
 	var n: int = mini(int(b.max_n), hits.size()) if b.has("max_n") else hits.size()
 	var src: String = str(b.get("src", ""))
 	var out: Array = []
@@ -403,15 +352,6 @@ static func _h3_cleave_fx(o, b: Dictionary, ang: float, r: float) -> void:
 	_h3_vsparks(o, o.pos + Vector2.from_angle(ang) * r * 0.5, H3_SILVER, 10, 200.0, 0.4, 2.5, 200.0)
 	if second:
 		_h3_sfx(o, "atk", 2.0, 0.9)
-
-
-## 同 character.gd fx_sparks，散布用 g.vrng（纯画面）
-static func _h3_vsparks(o, p: Vector2, c: Color, n: int, spd: float, life := 0.4, sz := 3.0, grav := 0.0, floor_layer := false) -> void:
-	var g = o.g
-	n = int(round(n * (1.0 + 0.2 * o.node_lv)))
-	for k in n:
-		o.fx({"kind": "spark", "pos": p, "vel": Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(spd * 0.4, spd), "life": life * g.vrng.randf_range(0.7, 1.2),
-			"col": c, "sz": sz, "drag": 2.0, "grav": grav, "floor": floor_layer})
 
 
 # ---------------------------------------------------------------- verb.barrage / verb.followup
@@ -449,7 +389,7 @@ static func _h3_strikes_tick(o, ir: Dictionary, dt: float) -> void:
 			if o.face != prev_face:
 				ir.spin_t = 0.12
 			var cb: Dictionary = b.get("cannon", {})
-			var dmg: float = _S(&"seg_logos").hw_mul(o.base(str(cb.get("atk_key", "atk")), 0.0), cb.get("mult", 1.0)) * o._dmg_bonus()
+			var dmg: float = hw_mul(o.base(str(cb.get("atk_key", "atk")), 0.0), cb.get("mult", 1.0)) * o._dmg_bonus()
 			if cb.get("power", false):
 				dmg *= o.skill_power()
 			_h3_cannon(o, cb, c, dmg, e)
@@ -529,7 +469,7 @@ static func _e3_ir_tick(o, ir: Dictionary, dt: float) -> void:
 		var cb: Dictionary = b.duplicate()
 		if not cb.has("muzzle"):
 			cb["muzzle"] = "fx_irene_gun_burst"
-		_h3_cannon(o, cb, e.pos, _S(&"seg_logos").hw_mul(o.base(str(b.get("atk_key", "atk")), 0.0), b.get("mult", 1.0)) * o._dmg_bonus(), e)
+		_h3_cannon(o, cb, e.pos, hw_mul(o.base(str(b.get("atk_key", "atk")), 0.0), b.get("mult", 1.0)) * o._dmg_bonus(), e)
 
 
 ## 收尾动作帧条（anim_state 转来）

@@ -127,7 +127,7 @@ static func _h4_suit_blast(o, a: Dictionary, su: Dictionary) -> void:
 	o.fx({"kind": "ring", "pos": o.pos, "r": r, "r0": 16.0, "life": 0.35, "col": H4_AMBER, "floor": true, "w": 4.0})
 	o.fx({"kind": "ring", "pos": o.pos, "r": r * 0.7, "r0": 8.0, "life": 0.45, "col": Color(1.6, 1.3, 0.8), "floor": true, "w": 2.0})
 	o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -26), "r": 26.0, "life": 0.25, "col": H4_AMBER, "alpha": 0.6})
-	_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -16), H4_AMBER, 12, 260.0, 0.4, 2.5, 160.0)
+	_h3_vsparks(o, o.pos + Vector2(0, -16), H4_AMBER, 12, 260.0, 0.4, 2.5, 160.0)
 	if not hits.is_empty():
 		o.impact_pause(0.05)
 	_h3_sfx(o, "hit", 4.0, 0.8)

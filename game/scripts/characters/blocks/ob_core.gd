@@ -63,6 +63,10 @@ const SEG_MANIFEST := "res://data/op_segs.json"
 static var _seg_man = null
 
 static func seg_plan(ids: Array) -> Array:
+	if _seglog < 0:
+		_seglog = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--seglog") else 0
+	if _seglog == 1:
+		return []   # 量清单 / 快检 seg_lazy（--seglog）：不按旧清单预读，只记真正用到的段
 	if _seg_man == null:
 		_seg_man = {}
 		var f := FileAccess.open(SEG_MANIFEST, FileAccess.READ)

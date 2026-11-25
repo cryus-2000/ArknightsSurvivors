@@ -1366,7 +1366,7 @@ static func hw_draw_hooks(o) -> void:
 		var taut: bool = str(hk.phase) != "fly"
 		if tile != "" and g.tex.get(tile) != null:
 			var shake: Vector2 = Vector2(0, sin(float(g.t) * 60.0) * 2.0) if str(hk.phase) == "taut" else Vector2.ZERO
-			_S(&"seg_logos")._hw_draw_tiled(o, tile, hand, p + shake, g.PX, 0.0, 0, Color.WHITE, 1 if taut else 0)
+			_hw_draw_tiled(o, tile, hand, p + shake, g.PX, 0.0, 0, Color.WHITE, 1 if taut else 0)
 		else:
 			_hw_draw_chain(o, hand, p, 1.0, bool(b.get("thin_chain", false)))
 		for dg in hk.drag:

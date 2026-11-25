@@ -5,7 +5,6 @@ const HW_BOLT_MAX := 12
 
 const HW_INK := Color(0.55, 0.6, 1.0)
 
-const HW_PALE := Color(0.85, 0.9, 1.0)
 
 ## 咒文笔画（同手写 logos RUNES：单位坐标 -1..1，每条 = 起点 → 终点）
 const HW_RUNES := [
@@ -32,15 +31,6 @@ static func hw_range(o) -> float:
 		if cond_true(o, m.get("cond", _ED)):
 			v *= float(m.get("mult", 1.0))
 	return v
-
-
-## mult：数字，或数组（依次乘）
-static func hw_mul(v: float, m) -> float:
-	if m is Array:
-		for x in m:
-			v *= float(x)
-		return v
-	return v * float(m)
 
 
 # ---------------------------------------------------------------- shape.bolt
@@ -859,73 +849,6 @@ static func hw_native_body_state(o, st: Dictionary) -> Dictionary:
 	return st
 
 
-static func _hw_tile_curve(x: float, length: float, bend: float, offset: float, variation: float) -> Vector2:
-	var t: float = x / length
-	var curve := Vector2(-4.0 * bend * t * (1.0 - t), -4.0 * bend * (1.0 - 2.0 * t) / length)
-	if variation > 0.0:
-		# 局部曲线随符文前进，两端衰减为零以固定手部和命中点。
-		var phase: float = (x + offset) * TAU / 64.0
-		var wave: float = 0.75 * sin(phase) + 0.25 * sin(phase * 0.73 + 1.2)
-		var slope: float = (0.75 * cos(phase) + 0.1825 * cos(phase * 0.73 + 1.2)) * TAU / 64.0
-		var envelope: float = 4.0 * t * (1.0 - t)
-		curve.x += variation * envelope * wave
-		curve.y += variation * (4.0 * (1.0 - 2.0 * t) * wave / length + envelope * slope)
-	return curve
-
-
-## 沿 a→b 平铺一张横向帧条（每段一帧宽），offset 为沿方向的滚动位移；最后一段按端点裁剪
-static func _hw_draw_tiled(o, tn: String, a: Vector2, b: Vector2, sc: float, offset: float, frame_off: int = 0, col := Color.WHITE, fixed := -1, fade_to_target := false, bend := 0.0) -> void:
-	var g = o.g
-	var tx: Texture2D = g.tex.get(tn)
-	if tx == null or not g.V6_FRAMES.has(tn):
-		return
-	o._cv_flush()
-	var cv = o.cv
-	var frames: int = g.V6_FRAMES[tn][0]
-	var fw: float = tx.get_width() / frames
-	var fh: float = tx.get_height()
-	var k: float = sc / ArtS.hires_of(tx)
-	var seg: float = fw * k
-	var L: float = a.distance_to(b)
-	if L < 2.0:
-		return
-	var fr: int = (int(g.t * float(g.V6_FRAMES[tn][1])) + frame_off) % frames if fixed < 0 else fixed % frames   # fixed：停在这一帧（锁链松 / 绷直）
-	var variation: float = 1.5 if tn == "fx_logos_s1_chain" and bend != 0.0 else 0.0
-	cv.draw_set_transform(a + g.draw_off, (b - a).angle(), Vector2(k, k))
-	var x: float = -fposmod(offset, seg)
-	while x < L:
-		var x0: float = maxf(x, 0.0)
-		var x1: float = minf(x + seg, L)
-		if x1 > x0:
-			var u0: float = (x0 - x) / k
-			var u1: float = (x1 - x) / k
-			if fade_to_target or bend != 0.0:
-				# 小段沿同一浅弧线排布，明暗按整条法术进度计算。
-				var parts: int = maxi(1, ceili((x1 - x0) / (4.0 if variation > 0.0 else 8.0)))
-				for j in parts:
-					var lo: float = lerpf(x0, x1, float(j) / parts)
-					var hi: float = lerpf(x0, x1, float(j + 1) / parts)
-					var t0: float = lo / L
-					var t1: float = hi / L
-					var c0 := _hw_tile_curve(lo, L, bend, offset, variation)
-					var c1 := _hw_tile_curve(hi, L, bend, offset, variation)
-					var p0 := Vector2(lo, c0.x) / k
-					var p1 := Vector2(hi, c1.x) / k
-					var n0 := Vector2(-c0.y, 1).normalized() * fh / 2.0
-					var n1 := Vector2(-c1.y, 1).normalized() * fh / 2.0
-					var tint: Color = col
-					if fade_to_target:
-						tint *= Color(0.55, 0.55, 0.55, 0.55).lerp(Color(1.15, 1.15, 1.15, 1.0), smoothstep(0.0, 1.0, (t0 + t1) * 0.5))
-					var uv0: float = (fw * fr + (lo - x) / k) / tx.get_width()
-					var uv1: float = (fw * fr + (hi - x) / k) / tx.get_width()
-					cv.draw_colored_polygon(PackedVector2Array([p0 - n0, p1 - n1, p1 + n1, p0 + n0]), tint,
-						PackedVector2Array([Vector2(uv0, 0), Vector2(uv1, 0), Vector2(uv1, 1), Vector2(uv0, 1)]), tx)
-			else:
-				cv.draw_texture_rect_region(tx, Rect2(Vector2(x0 / k, -fh / 2.0), Vector2(u1 - u0, fh)), Rect2(fw * fr + u0, 0, u1 - u0, fh), col)
-		x += seg
-	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 static func hw3_status_items(o) -> Array:
 	var out: Array = []
 	var h: Dictionary = o.hw
@@ -1033,137 +956,3 @@ static func _hw5_links(o, dt: float) -> void:
 	h.links = h.links.filter(func(lk): return float(lk.t) > 0.0 and lk.m.filter(func(q): return not q.dead).size() >= 2)
 
 
-## 本干员造成伤害之后（data_operator.deal_damage 转来）：链上传递
-static func hw_dealt(o, e: Dictionary, dmg: float) -> void:
-	var h: Dictionary = o.hw
-	if not h.has("links") or h.links.is_empty() or h.link_busy or dmg <= 0.0:
-		return
-	var g = o.g
-	var src: String = str(g.hit.get("src", ""))
-	var hs: Dictionary = o.def.get("hit_sources", _ED).get(src, {})
-	var keep = g.hit
-	h.link_busy = true
-	for lk in h.links:
-		var b: Dictionary = lk.b
-		if src in b.get("exclude", []) or not str(hs.get("kind", "")) in b.get("kinds", ["法术"]):
-			continue
-		var at: int = -1
-		for i in lk.m.size():
-			if is_same(lk.m[i], e):
-				at = i
-				break
-		if at < 0:
-			continue
-		for i in lk.m.size():
-			var q: Dictionary = lk.m[i]
-			if i == at or q.dead:
-				continue
-			o.log_hit(str(b.get("src", "")), b.get("tags", []))
-			o.deal_damage(q, dmg * float(b.get("share", 0.3)))
-			lk.pulse[i] = 0.2
-		lk.pulse[at] = 0.2
-	h.link_busy = false
-	g.hit = keep
-
-
-static func hw_draw_links(o) -> void:
-	var g = o.g
-	var h: Dictionary = o.hw
-	if not h.has("links"):
-		return
-	for lk in h.links:
-		var b: Dictionary = lk.b
-		var al: float = clampf(float(lk.t) / 0.25, 0.0, 1.0) * clampf((float(lk.dur) - float(lk.t)) / 0.12, 0.0, 1.0)
-		var m: Array = lk.m
-		var a0: Dictionary = m[0]
-		if a0.dead:
-			continue
-		var pa: Vector2 = a0.pos + Vector2(0, -float(a0.r) * 0.6)
-		for i in range(1, m.size()):
-			var q: Dictionary = m[i]
-			if q.dead:
-				continue
-			var pb: Vector2 = q.pos + Vector2(0, -float(q.r) * 0.6)
-			var tile: String = str(b.get("tile", ""))
-			if tile != "" and g.tex.get(tile) != null:
-				_hw_draw_tiled(o, tile, pa, pb, g.PX, fmod(g.t * 40.0, 16.0 * g.PX), i, Color(1, 1, 1, al))
-				var pl: String = str(b.get("pulse", ""))
-				if pl != "" and g.tex.get(pl) != null and (float(lk.pulse.get(i, 0.0)) > 0.0 or float(lk.pulse.get(0, 0.0)) > 0.0):
-					var k: float = clampf(float(lk.pulse.get(i, lk.pulse.get(0, 0.0))) / 0.2, 0.0, 1.0)
-					_hw_draw_tiled(o, pl, pa, pb, g.PX, 0.0, 0, Color(1, 1, 1, al * k))
-			else:
-				o.cv.draw_line(pa, pb, Color(0.03, 0.03, 0.08, 0.6 * al), 3.0)
-				o.cv.draw_line(pa, pb, Color(HW_PALE.r * 1.4, HW_PALE.g * 1.4, HW_PALE.b * 1.5, 0.8 * al), 1.0)
-		var an: String = str(b.get("anchor", ""))
-		for q in m:
-			if q.dead:
-				continue
-			var p: Vector2 = q.pos + Vector2(0, -float(q.r) * 0.6)
-			if an != "" and g.tex.get(an) != null and g.V6_FRAMES.has(an):
-				var spec: Array = g.V6_FRAMES[an]
-				fx_frame(o.cv, g, an, int(spec[0]), int(g.t * float(spec[1])), p, g.PX, Color(1, 1, 1, al))
-			else:
-				o.cv.draw_arc(p, 6.0, 0.0, TAU, 12, Color(HW_PALE.r, HW_PALE.g, HW_PALE.b, 0.8 * al), 1.5)
-
-
-## 叠层安魂的头顶符文（look：[1 层, 2 层, 3 层] 帧条，n 层横排 n 枚）
-static func hw_draw_runes(o) -> void:
-	var g = o.g
-	var h: Dictionary = o.hw
-	if not h.has("rq_list") or h.rq_list.is_empty():
-		return
-	h.rq_list = h.rq_list.filter(func(e): return not e.dead and float(e.get("requiem", 0.0)) > 0.0)
-	var rq: Dictionary = h.get("rq", {})
-	var look: Array = rq.get("look", [])
-	for e in h.rq_list:
-		var n: int = clampi(int(e.get("requiem_n", 1)), 1, 3)
-		var al: float = clampf(float(e.requiem) / 0.4, 0.0, 1.0)
-		var tn: String = str(look[n - 1]) if look.size() >= n else ""
-		var top: Vector2 = e.pos + Vector2(0, -float(e.r) * 2.0 - 12.0)
-		for i in n:
-			var p: Vector2 = top + Vector2((i - (n - 1) * 0.5) * 9.0, 0)
-			if tn != "" and g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
-				var spec: Array = g.V6_FRAMES[tn]
-				fx_frame(o.cv, g, tn, int(spec[0]), int(g.t * float(spec[1])) + i, p, g.PX, Color(1, 1, 1, al))
-			else:
-				o.cv.draw_rect(Rect2(p - Vector2(2, 3), Vector2(4, 6)), Color(1.3, 1.1, 0.5, 0.9 * al))
-
-
-## 熔蚀：被打中的敌人脚下暗红裂纹（st.fragile kind arts 的 look 帧条：前三成出现、中段停在中间帧、最后 0.3 秒淡出）
-static func hw_melt_mark(o, e: Dictionary, s: Dictionary) -> void:
-	var h := _hw5(o)
-	for m in h.melt_list:
-		if is_same(m.e, e):
-			m.until = float(e.melt_t)
-			m.tn = str(s.get("look", ""))
-			return
-	h.melt_list.append({"e": e, "t0": float(o.g.t), "until": float(e.melt_t), "tn": str(s.get("look", ""))})
-	if h.melt_list.size() > 96:
-		h.melt_list.pop_front()
-
-
-static func hw_draw_melt(o) -> void:
-	var g = o.g
-	var h: Dictionary = o.hw
-	if not h.has("melt_list") or h.melt_list.is_empty():
-		return
-	h.melt_list = h.melt_list.filter(func(m): return not m.e.dead and float(m.until) > float(g.t))
-	for m in h.melt_list:
-		var tn: String = str(m.tn)
-		var e: Dictionary = m.e
-		var el: float = float(g.t) - float(m.t0)
-		var left: float = float(m.until) - float(g.t)
-		if tn != "" and g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
-			var spec: Array = g.V6_FRAMES[tn]
-			var nf: int = int(spec[0])
-			var fps: float = float(spec[1])
-			var fr: int = mini(int(el * fps), nf / 2)
-			if left < 0.3:
-				fr = clampi(nf - 1 - int(left / 0.3 * (nf - 1 - nf / 2)), nf / 2, nf - 1)
-			fx_frame(o.cv, g, tn, nf, fr, e.pos + Vector2(0, float(e.r) * 0.6), g.PX * clampf(float(e.r) / 10.0, 1.0, 2.2), Color(1, 1, 1, 0.9))
-		else:
-			o.cv.draw_set_transform(e.pos + Vector2(0, float(e.r) * 0.6), 0.0, Vector2(1.0, 0.45))
-			for q in 3:
-				var a: float = q * TAU / 3.0 + float(e.id) * 0.7
-				o.cv.draw_arc(Vector2.ZERO, float(e.r) + 3.0, a, a + 0.8, 4, Color(0.9, 0.3, 0.1, 0.7 * clampf(left / 0.5, 0.0, 1.0)), 2.0)
-			o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
