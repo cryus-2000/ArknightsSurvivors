@@ -23,11 +23,18 @@ static var _seglog := -1   # --seglog（tools/seg_manifest.py）：第一次 loa
 
 static var _seglog_seen := {}
 
+static var _segft := -1   # --ftrec（网页测量）：每读一个段打印 PF SEGLOAD_T <段> <毫秒>（docs/415 §8）
+
 static func _S(seg: StringName):
 	var s = _segs.get(seg)
 	if s == null:
+		if _segft < 0:
+			_segft = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--ftrec") else 0
+		var t0 := Time.get_ticks_usec()
 		s = load(_SEG_DIR + seg + ".gd")
 		_segs[seg] = s
+		if _segft == 1:
+			print("PF SEGLOAD_T %s %.0f ms" % [seg, (Time.get_ticks_usec() - t0) / 1000.0])
 		if _seglog < 0:
 			_seglog = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--seglog") else 0
 	if _seglog == 1:   # 每个新调用处打一行（只在 --seglog 时走这里）
@@ -74,8 +81,12 @@ static func seg_plan(ids: Array) -> Array:
 
 ## 入队（招募卡选定的那一刻，界面上、不在战斗帧）：把新人的段读进来
 static func seg_warm(ids: Array) -> void:
+	var t0 := Time.get_ticks_usec()
+	var n := _segs.size()
 	for s in seg_plan(ids):
 		_S(s)
+	if _segft == 1:
+		print("PF SEGWARM %s 新读 %d 段 %.0f ms" % [str(ids), _segs.size() - n, (Time.get_ticks_usec() - t0) / 1000.0])
 
 ## 只读的空缺省值：.get(k, _EA / _ED) 不每次新建空容器（docs/101 S9）；只用在只读的地方（for 遍历、条件、链式 .get）
 const _EA: Array = []
