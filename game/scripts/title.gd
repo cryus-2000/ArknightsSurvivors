@@ -654,7 +654,8 @@ func _process_main(delta: float) -> void:
 	# 背景：开场黑幕；被整屏界面盖住时停更（省网页帧时）；手机版式右下压暗（集结出发在那儿）
 	if title_bg != null:
 		title_bg.fade = (1.0 - _ease((intro - 0.1) / 1.1)) if intro < INTRO_LEN else 0.0
-		title_bg.paused = gallery.visible or meta_ui.visible or hunt_ui.visible or medals_ui.visible or diff_pick or op_pick or guide or credits or leaving >= 0.0
+		title_bg.paused = gallery.visible or meta_ui.visible or hunt_ui.visible or medals_ui.visible or diff_pick or op_pick or guide or credits or leaving >= 0.0 \
+			or (theme_view != null and theme_view.visible)   # 切换主题浮层自己画两张会动的缩略图（docs/416），标题背景先停
 		title_bg.corner = 1.0 if menu_lay.get("compact", false) else 0.0
 	if logo_ci != null:
 		logo_ci.size = size
