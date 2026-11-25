@@ -13,8 +13,8 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "sami", "ui", "title")
 LW, LH = 656, 372
-FW, FH = 64, 48      # 帧格（美术像素）
-BODY_H = 34          # 6 帧里最高一帧的高（含角）：按中景透视，约林线边树高的七成（11-25 退回：原 60 太大、像贴上去的）
+FW, FH = 96, 64      # 帧格（美术像素）
+BODY_H = 52          # 6 帧里最高一帧的高（含角）：中景靠前的雪面上（11-25 第三次：34 太小太淡、几乎看不见）
 
 
 def raw(src, tag):

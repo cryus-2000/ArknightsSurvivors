@@ -10,7 +10,7 @@ extends Control
 ##          各自像素化、共用调色板——11-25 第二次退回：着色器逐像素位移像扫描仪）；平时一个来回 5 秒，阵风时加快
 ##   _top   枝梢抖落的雪 → 近雪
 ## 视差：鼠标偏离屏幕中心时 far 0.15 / mid 0.4（林线、雪原、角兽、贴地雾同速）/ 近雾 0.7 / front 1.0（最大 ±6 美术像素），触屏不动。
-## 角兽（deer_leap.png，6 帧横排、每格 64×48、朝右、脚底贴格底）：进标题 3 秒后第一次，之后每 14–20 秒一次，从右侧雪脊前跃出，
+## 角兽（deer_leap.png，6 帧横排、每格 96×64、身高 52、朝右、脚底贴格底）：进标题 2.5 秒后第一次，之后每 8–10 秒一次（一段连跳 1.8 秒），
 ##   沿中景雪原的雪面（雪脊脚下，不上岩石）向左连跳 3 次没入林线雾中（每跳 0.6 秒、6 帧，起跳 / 落地踢起雪粉，脚下有贴地影子）。帧条现为 Gemini 试做占位，
 ##   Codex 正式帧条同格式替换（Claude outputs/codex_brief_sami_title_deer_1125.md）。
 ## 减少动态效果：只画一次静帧（不出角兽、枝不动）。标题被别的界面整屏盖住时（paused）不再更新。
@@ -21,16 +21,16 @@ const DIR := "res://themes/sami/ui/title/"
 const LAYER := Vector2(656, 372)            # 图层尺寸：比屏幕大出 16×12 给视差
 const PAR := [0.15, 0.4, 1.0]               # 远 / 中 / 前景视差系数
 const PAR_MAX := 6.0                        # 前景最大偏移（美术像素）
-const FW := 64                              # 角兽帧格
-const FH := 48
+const FW := 96                              # 角兽帧格
+const FH := 64
 const FRAMES := 6
 const HOP := 0.6                            # 每跳秒数
 const HOPS := 3
-const HOP_DX := 58.0                        # 每跳水平距离（美术像素，向左）
-const HOP_H := 9.0                          # 每跳腾空高度
-const DEER_X0 := 468.0                      # 起跳点（雪脊脚下的雪原）；整条路线 468→294 落在前景枯草（左缘 ~501）与雪枝梢（右缘 ~265）之间的空当，角兽不会从前景物件后面穿出来
-const DEER_Y0 := 262.0                      # 起跳点脚底（屏幕坐标，未加视差）：雪脊下沿在 ~246，这里在它下面的雪面上
-const DEER_Y1 := 251.0                      # 终点脚底（林线前的雪原，更远）
+const HOP_DX := 52.0                        # 每跳水平距离（美术像素，向左）
+const HOP_H := 13.0                         # 每跳腾空高度
+const DEER_X0 := 420.0                      # 起跳点；路线 420→264 在中景靠前的雪面上（雪脊与前景枯草之间），落在雪枝梢（右缘 ~190）与枯草（左缘 ~455）之间的空当，角兽不从前景物件后面穿出来
+const DEER_Y0 := 290.0                      # 起跳点脚底（屏幕坐标，未加视差）：下方雪原，枯草雪丘上沿之上
+const DEER_Y1 := 286.0                      # 终点脚底（略远）
 const FOG_PAR := [0.25, 0.4, 0.7]           # 三条雾带的视差：远雾 / 贴地雾（与中景同速）/ 近雾
 const SWAY_CYCLE := 5.0                     # 雪枝一个来回的秒数（阵风时缩到约 2.3 秒）
 const SNOW := [[70, 1.0, 9.0], [50, 1.0, 17.0], [26, 2.0, 32.0]]   # 三层落雪：粒数、像素大小、下落速度（美术像素 / 秒）
@@ -63,7 +63,7 @@ var _acc := 0.0
 var _still := -1.0
 var _par := Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
-var _deer_next := 3.0
+var _deer_next := 2.5
 var _deer_t := -1.0
 var _gust := 0.0              # 阵风 0–1：起 0.6 秒、落 2.2 秒
 var _gust_t := -1.0
@@ -187,10 +187,10 @@ func _step(dt: float) -> void:
 		_deer_t += dt
 		var hop1 := int(_deer_t / HOP)
 		if hop1 != hop0 and hop0 < HOPS:   # 每跳落地：踢起雪粉（最后一跳在雾里，少一点）
-			_kick(_deer_ground(float(hop1) * HOP - 0.001), 12 if hop1 < HOPS else 6, 1.0)
+			_kick(_deer_ground(float(hop1) * HOP - 0.001), 16 if hop1 < HOPS else 8, 1.2)
 		if _deer_t >= HOP * HOPS:
 			_deer_t = -1.0
-			_deer_next = _clock + _rng.randf_range(14.0, 20.0)
+			_deer_next = _clock + _rng.randf_range(8.0, 10.0)   # 11-25：每次停留标题页都能看到几次
 	var keep: Array = []
 	for b in _bits:
 		b[2] += dt
@@ -225,9 +225,9 @@ func _deer_lift(t: float) -> float:
 
 func _deer_alpha(t: float) -> float:
 	var ph := fmod(t, HOP) / HOP
-	var a := clampf(t / 0.25, 0.0, 1.0)                                  # 雪脊前跃出：头 0.25 秒淡入
+	var a := clampf(t / 0.2, 0.0, 1.0)                                   # 头 0.2 秒淡入
 	if int(t / HOP) >= HOPS - 1:
-		a *= 1.0 - clampf((ph - 0.3) / 0.7, 0.0, 1.0)                    # 最后一跳没入林线雾中
+		a *= 1.0 - clampf((ph - 0.6) / 0.4, 0.0, 1.0)                    # 最后一跳的后半段才没入雾中：整段连跳都看得清
 	return a
 
 
@@ -250,9 +250,10 @@ func _draw_back() -> void:
 		var a := _deer_alpha(_deer_t)
 		var k := 1.0 - 0.45 * h / HOP_H   # 腾空时影子变小变淡
 		ci.draw_set_transform(g + Vector2(1, 0), 0.0, Vector2(1.0, 0.28))
-		ci.draw_circle(Vector2.ZERO, 11.0 * k, Color(0.16, 0.2, 0.26, 0.38 * k * a))
+		ci.draw_circle(Vector2.ZERO, 17.0 * k, Color(0.16, 0.2, 0.26, 0.34 * k * a))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		ci.draw_circle(g + Vector2(0, -16 - h).round(), 16.0, Color(0.72, 0.86, 0.95, 0.035 * a))   # 克制的冷光
+		ci.draw_circle(g + Vector2(0, -26 - h).round(), 26.0, Color(0.74, 0.88, 0.97, 0.05 * a))   # 微弱冷光（不比 Logo 亮）
+		ci.draw_circle(g + Vector2(0, -26 - h).round(), 16.0, Color(0.78, 0.9, 0.98, 0.05 * a))
 
 
 func _draw_deer() -> void:
@@ -263,7 +264,7 @@ func _draw_deer() -> void:
 	var p := (g - Vector2(0, _deer_lift(t))).round()
 	var f := clampi(int(fmod(t, HOP) / HOP * FRAMES), 0, FRAMES - 1)
 	var u := clampf(t / (HOP * HOPS), 0.0, 1.0)
-	_deer_mat.set_shader_parameter("haze_amt", lerpf(0.28, 0.5, u))   # 越往林线越远：越灰越淡
+	_deer_mat.set_shader_parameter("haze_amt", lerpf(0.1, 0.2, u))   # 中景靠前：大气透视很轻，往左略远
 	# 帧条朝右；向左跑 → 水平翻转
 	_deer_ci.draw_set_transform(p, 0.0, Vector2(-1.0, 1.0))
 	_deer_ci.draw_texture_rect_region(_deer, Rect2(Vector2(-FW / 2.0, -FH), Vector2(FW, FH)), Rect2(f * FW, 0, FW, FH), Color(1, 1, 1, _deer_alpha(t)))
@@ -273,7 +274,7 @@ func _draw_deer() -> void:
 func _draw_haze() -> void:
 	var t := _clock
 	# 贴地雾带：在角兽脚下那一线，挡住腿脚（越往左越浓）
-	_draw_fog(_haze, DEER_Y1 + 4.0 + _par.y * float(FOG_PAR[1]), 0.1, t, 0.8, 16, 22.0, _par.x * float(FOG_PAR[1]))
+	_draw_fog(_haze, DEER_Y1 + 1.0 + _par.y * float(FOG_PAR[1]), 0.11, t, 0.8, 18, 15.0, _par.x * float(FOG_PAR[1]))   # 只盖腿部和脚下
 	_draw_bits(_haze, false)
 	_draw_fog(_haze, 290.0 + _par.y * float(FOG_PAR[2]), 0.07, t, 1.0, 14, 34.0, _par.x * float(FOG_PAR[2]))
 
