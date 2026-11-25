@@ -28,6 +28,10 @@ LAT_S = os.path.join(ROOT, "game", "fonts", "montserrat_semibold.ttf")
 INK, SUB, WHITE = M.INK, M.SUB, M.WHITE
 FAM = M.FAM
 SYN = M.SYN
+RUNE_FONT = "E:/ArknightsSurvivors/build/sami_script_ref/fonts/official/FarNorthRunes-Heavy.4369c7.ttf"  # 鹰角官方萨米文字字体（官网 CDN，样张参照用，进包待用户定）
+# 原作宣告界面分组头右侧的萨米文字（字形比对低清截图得出：布局旁 KVAMA、本因旁 AESTAR，docs/397 §8.6；词义未查证）
+HEAD_RUNE = {"布局": "KVAMA", "本因": "AESTAR"}
+ALIGN = False   # True = 对齐事件面板语言（撕边墨条分组头 + 行左端撕边 + 原作式「✓开始宣告」无底板按钮），出 totem_A_L1v2
 STEEL_T = np.array([30, 38, 44])
 STEEL_B = np.array([10, 14, 17])
 
@@ -166,6 +170,16 @@ def socket(img, d, cx, cy, r, ref, sel, L, fam):
 def row(img, x, y, w, idx, b, kind_en, state, L, seed):
     h = 64
     lay = plate_layer(w, h, b["col"], state, L, seed)
+    if ALIGN:
+        import sami_event_mock as EV
+        a = np.array(lay.split()[3]).astype(np.float32)
+        H2 = a.shape[0]
+        edge = (P(10) + EV.fbm1d(H2, seed, 5, P(7))).astype(int)
+        for yy_ in range(H2):
+            e = max(0, edge[yy_])
+            a[yy_, :e] = 0
+            a[yy_, e:e + P(6)] *= np.linspace(0.4, 1, P(6))[:max(0, min(P(6), a.shape[1] - e))]
+        lay.putalpha(Image.fromarray(a.astype(np.uint8)))
     img.alpha_composite(lay, (P(x), P(y)))
     d = ImageDraw.Draw(img, "RGBA")
     off = state == "off"
@@ -203,12 +217,17 @@ def row(img, x, y, w, idx, b, kind_en, state, L, seed):
 
 
 def group_head(img, d, x, y, w, cn, sub, en, top_filled, L, seed):
+    if ALIGN:
+        import sami_event_mock as EV
+        img.alpha_composite(EV.torn_strip(w * 0.62, 32, 70 + seed, 1), (P(x - 22), P(y)))
     M.half_diamond(d, x + 12, y + 16, 9, top_filled)
     text(d, (x + 30, y + 2), cn, F(CJK_B, 19), INK)
     cx = x + 30 + tw(d, cn, F(CJK_B, 19)) + 10
     text(d, (cx, y + 4), sub, F(CJK, 11), SUB)
     text(d, (cx, y + 19), en, lat(8, False), (200, 206, 210, 150))
-    rx = rune_strip(d, x + 190, y + 8, 14, 6 if L == 1 else 8, seed, (225, 230, 232, 150), 1.3)
+    rs = HEAD_RUNE.get(cn, "")
+    if rs:
+        d.text((P(x + 196), P(y + 6)), rs, font=ImageFont.truetype(RUNE_FONT, P(17)), fill=(225, 230, 232, 190))
     # 细线 + 刻度
     d.line([(P(x), P(y + 34)), (P(x + w), P(y + 34))], fill=(255, 255, 255, 80), width=P(1))
     d.line([(P(x), P(y + 34)), (P(x + 60), P(y + 34))], fill=(255, 255, 255, 230), width=P(2))
@@ -225,7 +244,7 @@ def top_bar(img, d, L):
     text(d, (38, 8), "密文宣告", F(CJK_B, 18), INK)
     text(d, (122, 12), "TOTEM", lat(10), (255, 255, 255, 200))
     text(d, (122, 25), "DECLARATION", lat(7, False), SUB)
-    rune_strip(d, 214, 15, 13, 9, 3, (225, 230, 232, 110), 1.2)
+    # 原作宣告页顶栏有没有萨米文字、写什么：未查到 → 不放
     # 坍缩值：7 格紫菱，宣告后熄 1 格
     x = W - 330
     text(d, (x, 8), "坍缩值", F(CJK_B, 13), INK)
@@ -256,7 +275,6 @@ def map_bg(img, d, L):
     faint(img, lambda dd: tri_motif(dd, 900, 360, 230, (255, 255, 255, 255), 2), 0.07 if L == 1 else 0.1)
     if L >= 2:
         faint(img, lambda dd: tri_motif(dd, 1170, 150, 90, (255, 255, 255, 255), 1.2), 0.09)
-        faint(img, lambda dd: rune_strip(dd, 470, 560, 30, 14, 11, (255, 255, 255, 255), 2), 0.08)
 
 
 def node(img, d, x, y, w, h, label, en, state, L, seed):
@@ -321,7 +339,7 @@ def bottom_bar(img, d, L):
     bar = plate_layer(W, 84, None, "normal", L, 77, chamfer=0)
     img.alpha_composite(bar, (0, P(y)))
     d.line([(0, P(y)), (P(W), P(y))], fill=(255, 255, 255, 110), width=P(1))
-    rune_strip(d, W - 520, y + 8, 9, 18, 5, (255, 255, 255, 60), 1)
+    # 原作底栏右下弧形那串萨米文字：截图太糊未能辨认 → 不放
     # 拼合槽：布局上 / 本因下两枚菱形顶点相接（同宣告演出），中间小四菱形符
     cx = 50
     for (ref, cy) in [("lieshou", y + 22), ("gechang", y + 62)]:
@@ -339,6 +357,14 @@ def bottom_bar(img, d, L):
     text(d, (tx + tw(d, "【柯瓦狄协语】", F(CJK_B, 13)), y + 38), "全队攻速 +50%，斗志昂扬无人机助战", F(CJK, 13), INK)
     if L >= 2:
         text(d, (tx, y + 60), "引弓捕影风声切，逐猎无终日  ◆  弹弦高唱声回环，千羽驻林间", F(CJK, 11), (220, 226, 228, 150))
+    if ALIGN:
+        # 原作：右下「✓开始宣告」无底板——白色圆形对勾 + 大字（tap_combine.jpg），同事件面板「确定这么做？」的圆钮
+        cx2, cy2 = W - 214, y + 42
+        d.ellipse([P(cx2 - 20), P(cy2 - 20), P(cx2 + 20), P(cy2 + 20)], fill=(232, 238, 242, 250))
+        d.line([(P(cx2 - 9), P(cy2)), (P(cx2 - 2), P(cy2 + 7)), (P(cx2 + 10), P(cy2 - 7))], fill=(5, 7, 9, 255), width=P(3))
+        text(d, (cx2 + 30, cy2 - 18), "开始宣告", F(CJK_B, 26), INK)
+        text(d, (cx2 + 32, cy2 + 14), "坍缩值 −1", F(CJK, 10), M.SUB)
+        return
     # 按钮：浅色霜面切角板 + 斜向光泽
     bx, bw, bh = W - 250, 228, 52
     by = y + 16
@@ -399,3 +425,5 @@ if __name__ == "__main__":
         M.REF[k] = Image.open(os.path.join(refdir, v + ".png")).convert("RGBA")
     render(shot, os.path.join(od, "totem_A_L1.png"), 1)
     render(shot, os.path.join(od, "totem_A_L2.png"), 2)
+    ALIGN = True
+    render(shot, os.path.join(od, "totem_A_L1v2.png"), 1)
