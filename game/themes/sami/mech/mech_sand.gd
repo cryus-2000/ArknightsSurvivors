@@ -186,6 +186,9 @@ func draw_floor(w) -> void:
 			return
 	if g.lamp_light != null:
 		g.lamp_light.energy = 0.0   # 沙地不要灯火圈：中间一大圈白晕会把沙地冲淡（萨米雪原同理，docs/396 §7）
+	if not g.map.sort_props.is_empty():
+		var fx0: float = INF if clampf((vt - t0) / INTRO, 0.0, 1.0) >= 1.0 else lerpf(c.x - 1800.0, c.x + 1800.0, clampf((vt - t0) / INTRO, 0.0, 1.0)) - 200.0
+		g.map.sort_props = g.map.sort_props.filter(func(sp): return float(sp[1].x) > fx0)   # 雪地小景物（冰晶花 / 灌丛）随沙地前沿一起没掉；只是画面，没有阻挡
 	var cv = g.wcv
 	var vr: Rect2 = w.view_rect(CELL)
 	var tw: float = _tex.get_width() * 2.0
