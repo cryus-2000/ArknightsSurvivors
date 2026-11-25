@@ -10,7 +10,7 @@ extends Control
 ##          各自像素化、共用调色板——11-25 第二次退回：着色器逐像素位移像扫描仪）；平时一个来回 5 秒，阵风时加快
 ##   _top   枝梢抖落的雪 → 近雪
 ## 视差：鼠标偏离屏幕中心时 far 0.15 / mid 0.4（林线、雪原、角兽、贴地雾同速）/ 近雾 0.7 / front 1.0（最大 ±6 美术像素），触屏不动。
-## 角兽（deer_leap.png，6 帧横排、每格 96×64、身高 52、朝右、脚底贴格底）：进标题 2.5 秒后第一次，之后每 8–10 秒一次（一段连跳 1.8 秒），
+## 角兽（deer_leap.png，6 帧横排、每格 96×64、身高 52、朝右、脚底贴格底）：进标题 4 秒后第一次，之后每 8–10 秒一次（一段连跳 1.8 秒），
 ##   沿中景雪原的雪面（雪脊脚下，不上岩石）向左连跳 3 次没入林线雾中（每跳 0.6 秒、6 帧，起跳 / 落地踢起雪粉，脚下有贴地影子）。帧条现为 Gemini 试做占位，
 ##   Codex 正式帧条同格式替换（Claude outputs/codex_brief_sami_title_deer_1125.md）。
 ## 减少动态效果：只画一次静帧（不出角兽、枝不动）。标题被别的界面整屏盖住时（paused）不再更新。
@@ -63,7 +63,7 @@ var _acc := 0.0
 var _still := -1.0
 var _par := Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
-var _deer_next := 2.5
+var _deer_next := 4.0   # 标题开场黑幕约 1.2 秒，等它完全亮起再出
 var _deer_t := -1.0
 var _gust := 0.0              # 阵风 0–1：起 0.6 秒、落 2.2 秒
 var _gust_t := -1.0
@@ -264,7 +264,7 @@ func _draw_deer() -> void:
 	var p := (g - Vector2(0, _deer_lift(t))).round()
 	var f := clampi(int(fmod(t, HOP) / HOP * FRAMES), 0, FRAMES - 1)
 	var u := clampf(t / (HOP * HOPS), 0.0, 1.0)
-	_deer_mat.set_shader_parameter("haze_amt", lerpf(0.1, 0.2, u))   # 中景靠前：大气透视很轻，往左略远
+	_deer_mat.set_shader_parameter("haze_amt", lerpf(0.04, 0.1, u))   # 中景靠前：大气透视很轻，往左略远
 	# 帧条朝右；向左跑 → 水平翻转
 	_deer_ci.draw_set_transform(p, 0.0, Vector2(-1.0, 1.0))
 	_deer_ci.draw_texture_rect_region(_deer, Rect2(Vector2(-FW / 2.0, -FH), Vector2(FW, FH)), Rect2(f * FW, 0, FW, FH), Color(1, 1, 1, _deer_alpha(t)))
