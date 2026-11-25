@@ -1,0 +1,147 @@
+# 415 干员代码按编队加载（方案，11-25）
+
+> 状态：方案，待协调人审。11-25 用户拍板「干员会加到约 28 人，早改早好」。接 docs/319 §15.4 / §16.4。
+> 分支：`claude/amazing-swartz-3552cc`。合入等用户说「合」。
+
+## 0. 结论先说
+
+- 现在只上场 3 人也要编译全部干员代码：积木链 **1.10 MB** 源码（公用 ob_* 0.36 + 各人 seg_* 0.74）、fx_pxplane 的 12 个干员文件 0.35 MB（另 7 个已经是运行时读）、终结技各人招式约 0.45 MB。
+- 拆完后常驻只剩公用部分 + 编队 3 人（约 3 × 60–90 KB），按 docs/319 §15.4 的比例估 **WASM 在用 −20 MB 上下**，人数到 28 也不再涨。实测数字在 §8 量完补上。
+- 做法的核心只有一条：**每个 seg 文件从「继承上一个 seg」改成「继承公用链尾 ob_hw」**。这样 seg 里调公用函数照旧不加前缀，一行不用改；只有「公用 → seg」「seg → 别的 seg」「data_operator → seg」这三类跨文件调用改成经一个按需加载的入口。改法是脚本按「函数定义在哪个文件」机械替换，不手改逻辑。
+- 行为、数值、画面不变；每步过 blocks_eq、theme_parity、--auto、同种子 1 局。
+
+## 1. 现状（读代码核实）
+
+| 部分 | 文件 | 源码 | 现在怎么编译 |
+|---|---|---|---|
+| 公用积木 | ob_geom → ob_core → ob_check → ob_fx → ob_vortex → ob_summon → ob_elite → ob_hw | 360 KB | 链头 |
+| 各人积木 | seg_hoshiguma → seg_angelina → … → seg_skalter → seg_lappland → seg_gladiia → seg_ling（20 个） | 737 KB | 接在 ob_hw 后面，一条链 |
+| 门面 | op_blocks.gd（extends seg_ling） | — | 链尾 |
+| 数据干员 | data_operator.gd（extends character.gd） | 97 KB | `preload(seg_skalter)`，其余 19 个名字是它的别名 |
+| 基类 | character.gd | 140 KB | `preload(seg_angelina)`（带出链的前 10 节） |
+| 平面特效 | fx_pxplane.gd + 19 个 fx_pxplane_<人>.gd | 64 + 590 KB | 12 个 const preload，7 个已运行时 load |
+| 终结技 | ult_moves.gd（公用 + 德克萨斯 / 能天使 / 乌尔比安 / 浊心斯卡蒂 / 凯尔希）、ult_moves_b（7 人）、ult_moves_c（8 人）+ ult_px_* 7 个 | 115 + 116 + 143 + 120 KB | ult.gd 全部 preload |
+
+跨文件调用的现状（脚本统计，不含注释）：
+- 链上靠前的文件调靠后文件的函数，一律经 `_F()`（运行时 `load(op_blocks.gd)` 再调静态函数），共约 260 处：ob_hw 140、ob_core 59、ob_check 25、ob_summon 12、ob_fx 8、几个 seg 二十来处。
+- 靠后的文件调靠前的，**不加前缀**直接调（继承链可见）。
+- data_operator 用 `ObCore.` / `SegTexas.` … 调，约 230 处；这些名字全是 SegSkalter 的别名，**别名名不一定等于函数真正所在的文件**，替换时按实际定义位置。
+- 外部按路径运行时 load 某个 seg 再调：fx_pxplane / _ey / _gl / _lg / _mz / _sa / _sz / _ul、fx_recipe，共 10 处。
+- 链上没有同名函数（已查），没有非静态函数；有 `static var` 的 seg：angelina、exusiai、saria、ulpianus（缓存 / 计时用）。
+
+## 2. 拆完的结构
+
+### 2.1 公用基类留什么
+
+- **ob_geom → … → ob_hw 原样不动**，仍是一条链、启动页预编译。它们是所有干员共用的积木执行器、校验器、召唤 / 精英化 / 手写迁移的框架。
+- 判断「是不是公用」只看一条：**不靠 seg 也能编译**。ob_* 本来就满足（它们调 seg 都走 `_F()`）。
+- 新增一个小入口（放 ob_core，替掉 `_F()`）：
+  ```gdscript
+  static var _segs := {}                     # 段名 → 已加载的脚本
+  static func _S(name: StringName):          # 用到才 load；同一段只 load 一次
+      var s = _segs.get(name)
+      if s == null:
+          s = load("res://scripts/characters/blocks/%s.gd" % name)
+          _segs[name] = s
+      return s
+  static func seg_release(keep: Dictionary) -> void   # 跨局：只留 keep 里的段
+  ```
+- seg 里的 4 处 `static var` 挪进 ob_core 的一个公用字典（按段名分键），否则 Godot 4.4 会把带静态变量的脚本永久留在 GDScriptCache（`static_gdscript_cache`），卸不掉。行为不变（都是缓存 / 计时）。
+
+### 2.2 每名干员一个独立的类
+
+- `seg_<人>.gd` 第一行改成 `extends "res://scripts/characters/blocks/ob_hw.gd"`。编译一个 seg 只编它自己（ob_hw 链已编好、共用），调公用函数照旧不加前缀。
+- 文件名、函数名、函数体都不改，只改跨段调用（§2.3）。所以 diff 基本是一行一行的前缀替换，便于审。
+- **seg_ling 照旧**：按任务要求暂不动它的加载方式（HIDDEN 6 人导出排除是 refactor-theme-1 的单子）。它也改继承 ob_hw（不然它继承的 seg_gladiia 会把半条链拖回来），但由门面开局常驻 load，不走按编队，等那边定了再并入。
+- 平面特效：fx_pxplane.gd 剩下 12 个 const preload 改成和另外 7 个一样的运行时 load（已有现成写法 `_exm` / `_anm`…），按干员 id 取。
+- 终结技：ult_moves_b / c 和 ult_moves.gd 里各人的段，按「公用 / 每人」拆成 `run/ult_op/<id>.gd`（每人一个，接口沿用现有 `handles / aim_kind / aim_r / start / step`），三个文件里「公用」节合进 `ult_moves_common.gd`；ult_px_*（各一人专用）跟着各人的文件 load。ult.gd 里那 7 个 ult_px_* 的 preload 也改运行时取。ult_pixfx / ult_fx_c 是多人共用，留常驻。
+
+### 2.3 积木间互相调用怎么改
+
+全部由脚本 `tools/seg_split.py` 机械替换，规则只有三条（依据：每个名字实际定义在哪个文件）：
+
+| 原写法 | 定义在 | 改成 |
+|---|---|---|
+| `_F().foo(...)` | 公用 ob_* | `foo(...)`（seg 里）/ 保留类名（ob 里本来就能直接调） |
+| `_F().foo(...)` | seg_x | `_S(&"seg_x").foo(...)` |
+| seg_y 里不加前缀的 `foo(...)` / 常量 `FOO` | 另一个 seg_x | `_S(&"seg_x").foo(...)` / `_S(&"seg_x").FOO` |
+| data_operator 里 `SegTexas.foo` / `ObCore.foo` | seg_x / 公用 | `ObCore._S(&"seg_x").foo` / 公用照旧（别名改指 ob_hw） |
+| 外部 `load(".../seg_x.gd").foo` | 若 foo 实际在别的段 / 公用 | 改到真正的文件 |
+
+替换后 Godot 编译期就会抓出所有漏网的跨段不加前缀调用（不再继承就找不到名字），不会静默出错；只有外部那 10 处运行时 load 是动态调用，逐条人工核对。
+
+### 2.4 关键难点：公用里「每帧无条件」调到 seg
+
+例：ob_hw 的绘制每帧都 `_F().hw_draw_waves(o)`，函数一进去看 `o.hw` 没有浪墙就返回。按需加载后，这种调用会让**每个干员都把那个 seg load 进来**，等于白拆。
+
+处理：把函数入口的「我不管这个干员」判断提到调用处（同一个条件，原样搬），条件不成立就不进 seg。不改任何会执行到的逻辑。
+
+找全它们的办法（不靠读代码猜）：调试版 `_S` 第一次 load 一个段时打印 `SEGLOAD <段> by <干员>` 和调用栈；20 人各单人跑一局 --auto，凡是「段不属于本人」的加载就是要提的条件。最后固化成快检项 `seg_lazy`：单人局只许出现本人用到的段（清单 = `data/op_segs.json`，脚本从单人局生成并入库，新干员同样生成）。
+
+### 2.5 加载、卸载的时机
+
+| 时机 | 做什么 |
+|---|---|
+| 启动页 | 照旧预编译公用（data_operator + ob 链 + character），不再带出 seg |
+| 开局（载入页） | `seg_release({})` 清掉上一局 / 图鉴留下的段，再按编队 3 人的 `op_segs.json` 预 load 全部要用的段（seg + fx_pxplane_<人> + ult_op/<id>）。避免局内第一次出招时才编译卡一下 |
+| 入队 | 招募卡选定那一刻（局内暂停中）预 load 新人的段；漏的也会在第一次调用时按需 load，不会出错，只是可能卡一帧 |
+| 离队 | **不卸**。离队后其召唤物 / 场上特效 / 延迟队列可能还在跑；WASM 只涨不缩，中途卸也降不了容量 |
+| 跨局 | 下一局开局时统一 `seg_release`。手机网页本来就整页重载（docs/319 §14），这一步主要给电脑网页 / 桌面 |
+| 图鉴演示 | 演示到谁就按需 load 谁；回标题 / 开局时一并释放 |
+
+### 2.6 和启动页预编译 `web/boot_op_script` 的关系
+
+- 开关保留、含义不变：启动页先编译「干员公用脚本」（现在是全部干员）。拆完后这一项编的量变小（约 0.46 MB 而不是 1.56 MB），编译时的临时内存也跟着小。
+- `boot_operator_order.json`（网页启动页按顺序读的干员文件清单）去掉 seg / 各人特效文件，改成载入页按编队读。
+- `--bal=web/boot_op_script=0` 退回的旧路径照旧可用（只是编译点挪到载入页）。
+
+## 3. 新干员以后怎么接
+
+1. 新段 `seg_<人>.gd` 写 `extends ".../ob_hw.gd"`，调公用函数不加前缀；调别人的段用 `_S(&"seg_x").foo`（尽量别调，公用的东西往 ob_* 挪）。
+2. 公用代码要调新段 → 写 `_S(&"seg_<人>").foo(o)`，且**调用处先判断是不是这个人的积木**（§2.4）。
+3. 终结技写 `run/ult_op/<id>.gd`，平面特效写 `fx_pxplane_<缩写>.gd` 并在 fx_pxplane 的 id 表登记。
+4. 跑 `tools/seg_split.py --manifest` 重生成 `data/op_segs.json`，快检 `seg_lazy` 会抓「别人的局 load 了你的段」。
+5. new-operator 技能清单（.claude/skills）加这四条。
+
+## 4. 分几步提交（每步都过 blocks_eq / theme_parity / --auto / 同种子 1 局）
+
+| 步 | 内容 | 风险 |
+|---|---|---|
+| 0 | 改前量：网页 `perf_web.py --memlive` 两组编队 + 启动编译耗时（§8），记进本文 | 无 |
+| 1 | `_S` 入口 + 静态变量挪进公用；`_F()` 暂时仍指门面。纯加法 | 低 |
+| 2 | `seg_split.py` 一次性改：各 seg 继承 ob_hw、跨段调用全部改 `_S`、data_operator / character / operator_validate 的 preload 改指 ob_hw、门面 op_blocks.gd 删（或留空壳给测试）。此步之后链已经断开，但开局仍 load 全部段（行为最保守） | 中：机械替换面大，靠编译 + blocks_eq 兜底 |
+| 3 | §2.4 提条件 + `SEGLOAD` 调试输出 + `op_segs.json` + 快检 `seg_lazy`；开局 / 入队按编队预 load，`seg_release` | 中 |
+| 4 | fx_pxplane 剩余 12 个改运行时 load | 低 |
+| 5 | 终结技拆 `ult_op/<id>.gd` + `ult_moves_common.gd`，ult.gd 的 ult_px_* 改运行时取 | 中：文件大，但接口已经是按 id 分派 |
+| 6 | 启动页 / boot_operator_order 调整；改后量（§8）；本文补数字；new-operator 技能加 §3 | 低 |
+
+每步一个提交；第 2 步单独一个提交只含机械替换，方便协调人对着脚本审。
+
+## 5. 测试口径
+
+- blocks_eq（手写与积木同 seed 逐字节）：每步。
+- theme_parity 零差异：每步。
+- --auto 快检：本机只跑相关项；全量走云端（docs/41 现行做法）。
+- 同种子对照：每步 1 局（改的是局内代码加载结构）。
+- 新快检 `seg_lazy`（第 3 步起）：20 人各单人短局，只许 load 清单内的段；外加一局 3 人编队 + 中途入队。
+
+## 6. 不在本单内
+
+- HIDDEN 6 人的导出排除（refactor-theme-1）；seg_ling 的按编队加载等那边合入后补一步。
+- character.gd（140 KB）本身里的各人代码：先不动，量完看占比再说。
+- 贴图 / 音频：早已按需，不动。
+
+## 7. 待协调人定
+
+1. 第 2 步删掉 op_blocks.gd 门面（测试脚本若引用就改指 ob_hw），还是留一个空壳？建议删，免得以后又有人 preload 它把全部段带回来。
+2. 「离队不卸、跨局统一卸」是否同意。
+3. 终结技拆分（第 5 步）量最大、收益约 0.45 MB 源码，可以排在积木之后单独评审。
+
+## 8. 实测（第 0 步 / 第 6 步填）
+
+| | 改前 | 改后 |
+|---|---|---|
+| 启动页编译干员脚本耗时 | | |
+| 网页 WASM 在用（标题页 / 局内） | | |
+| 网页 WASM 容量（局内） | | |
+| 3 人编队载入页额外编译 | — | |
