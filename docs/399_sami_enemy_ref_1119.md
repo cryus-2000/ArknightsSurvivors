@@ -260,3 +260,14 @@
 - 对照：`F:/ArknightsSurvivors_build/px_density/mid_boss_before_after.png`（改前 / 改后整体同大小，放大块：改前 1 或 2 格、改后 1 美术像素 = 1 格）；探针落格率 99.7–99.9%。
 - 坑：改了已有 png 的内容后 `godot_runner.ensure_imported` 只补缺失导入、不认源文件变了，测试仍读旧贴图（第一次对照图改后反而变小）；改图后先 `Godot --headless --path game --import` 一次。
 - theme_parity 7 局一致；data_lint / asset_lint / px_lint 通过。
+
+### 11.2 萨米 Boss 特效像素格体检（11-25，协调人追加；只量不改）
+- 对象：`claude/sami-enemy-fx` dbb33e88d 的 `tests/sami_fx_demo.tscn`（利刃组 + `--final` 结局四 Boss 组），`--z1 --nokingdomdraw --bal=render/optical_int_zoom=1`，
+  `--write-movie` PNG 序列 30 帧（临时只读工作树 F 盘，量完已删；样帧与脚本留 `F:/ArknightsSurvivors_build/px_density/fx/keep`、`fxmeasure.py`）。
+- 结果（落格 = 跳变落在地面像素格线上的比例，严格同色；同帧地面基线 97–98.5%）：
+  预警虚线圈 99.0% · 碎冰 98.2% · 黑烟 99.3% · 刃雨 98.1% · 弹 + 拖尾 97.8% · 圈预警 + 光晕 96.8%（框里带了高清干员层）· 光柱 99.2% · 程序粒子（日晷）88.7%（同帧地面也是 89.4%）。
+  每块的 2×2 格内色差 99 分位都是 1（格内没有渐变）→ 特效、程序粒子（fx_grains 同世界可见层）、光学拖尾 / 光晕 / 光池全部按 1 美术像素 = 1 格量化，
+  没有高分辨率细线、没有抗锯齿糊边、没有非整数缩放。
+- 唯一偏低的日晷帧是**全屏一致**的：镜头跟随移动时低分辨率世界层按亚像素补偿平移（optical.gd ①「滚动不顿挫」），最近邻放大后整屏出现 1 / 3 像素宽的格，地面同样受影响；
+  不是特效问题，也不是萨米独有。桌面非整数镜头同理（用户定暂不改）。
+- 对照图：`F:/ArknightsSurvivors_build/px_density/fx/fx_grid_cmp.png`（每块 36×36 格 ×5，灰线 = 地面像素格）。
