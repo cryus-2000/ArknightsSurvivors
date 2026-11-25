@@ -424,12 +424,11 @@ static func _pf_threat(o, rr: float):
 
 
 ## --exupf 量测（docs/298）：受控目标出现频率、主弹命中受控目标的次数与伤害占比；每 60 秒打一行 EXUPF，不取随机数、不改状态以外的东西
-static var _pf_flag := -1
 static func _pf_on(o) -> bool:
-	if _pf_flag < 0:
+	if _SV.exu_pf < 0:
 		var cfg = o.g.get_node_or_null("/root/Cfg")
-		_pf_flag = 1 if cfg != null and cfg.dev_args().has("--exupf") else 0
-	return _pf_flag == 1
+		_SV.exu_pf = 1 if cfg != null and cfg.dev_args().has("--exupf") else 0
+	return _SV.exu_pf == 1
 
 
 static func _pf_hit(o, e: Dictionary, d: float) -> void:

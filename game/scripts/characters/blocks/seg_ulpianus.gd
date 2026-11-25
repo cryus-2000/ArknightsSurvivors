@@ -1313,7 +1313,6 @@ static func _hw5_hook_impact(o, hk: Dictionary) -> void:
 	hk.head = c
 
 
-static var _HD = null
 
 
 ## 拖回落点离本干员的距离：front；当队长且写了 front_leader 时用它（歌蕾蒂娅当队长不把怪拖到脸上，docs/196 §3.2）
@@ -1327,9 +1326,9 @@ static func _hook_front_d(o, b: Dictionary) -> float:
 static func _hook_heavy(e: Dictionary) -> bool:
 	if e.elite or e.has("burst_at"):
 		return true
-	if _HD == null:
-		_HD = load("res://scripts/data.gd")
-	return str(_HD.ENEMIES.get(e.get("type", ""), {}).get("pattern", "")) == "blast"
+	if _SV.HD == null:
+		_SV.HD = load("res://scripts/data.gd")
+	return str(_SV.HD.ENEMIES.get(e.get("type", ""), {}).get("pattern", "")) == "blast"
 
 
 static func _hw5_hook_drag_start(o, hk: Dictionary) -> void:

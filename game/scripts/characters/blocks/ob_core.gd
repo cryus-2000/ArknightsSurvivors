@@ -13,6 +13,26 @@ static func _F():
 		_facade = load("res://scripts/characters/op_blocks.gd")
 	return _facade
 
+## 干员段按需加载（docs/415）：seg_<人>.gd 用到才 load、同一段只 load 一次；跨局 seg_release 放掉。
+## seg 里不许写 static var（Godot 把带静态变量的脚本永久留在 GDScriptCache，卸不掉），状态放下面 _SV。
+const _SEG_DIR := "res://scripts/characters/blocks/"
+static var _segs := {}
+static var _SV := {"D": null, "exu_pf": -1, "pperf": null, "HD": null}
+
+static func _S(seg: StringName):
+	var s = _segs.get(seg)
+	if s == null:
+		s = load(_SEG_DIR + seg + ".gd")
+		_segs[seg] = s
+	return s
+
+
+## 跨局：只留 keep 里的段（段名 → true），其余放掉引用（没有别处引用时脚本随即释放）
+static func seg_release(keep: Dictionary = {}) -> void:
+	for k in _segs.keys():
+		if not keep.has(k):
+			_segs.erase(k)
+
 ## 只读的空缺省值：.get(k, _EA / _ED) 不每次新建空容器（docs/101 S9）；只用在只读的地方（for 遍历、条件、链式 .get）
 const _EA: Array = []
 

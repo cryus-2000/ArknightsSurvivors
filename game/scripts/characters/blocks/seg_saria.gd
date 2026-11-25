@@ -280,7 +280,6 @@ static func _h4sa_tick_e(o, sa: Dictionary, dt: float) -> void:
 		_h4_pillars_tick(o, sa, dt)
 
 
-static var _h4_pperf = null   # --pillarperf（只计时、不改玩法）：[开着晶柱的帧数, 总微秒, 单帧最大微秒, 查到的敌人数合计]
 
 
 ## 晶柱环每帧：敌人碰到柱子或柱间的墙就沿法线推出去（精英一帧至多推回 elite_push × 自身移速 × dt，所以能慢慢挤过去；Boss / 定点单位不挡，队长和队友不受影响），
@@ -296,9 +295,9 @@ static func _h4_pillars_tick(o, sa: Dictionary, dt: float) -> void:
 		return
 	if float(cr.t) < float(pc.get("arm", 0.08)):   # 拔起 arm 秒后才挡（10-15 起 --perfab 的 /b 桶也照常挡：量帧开关只许影响绘制，docs/101 S4）
 		return
-	if _h4_pperf == null:
-		_h4_pperf = [0, 0, 0, 0] if OS.is_debug_build() and OS.get_cmdline_user_args().has("--pillarperf") else []
-	var perf: bool = not _h4_pperf.is_empty()
+	if _SV.pperf == null:
+		_SV.pperf = [0, 0, 0, 0] if OS.is_debug_build() and OS.get_cmdline_user_args().has("--pillarperf") else []
+	var perf: bool = not _SV.pperf.is_empty()
 	var t0: int = Time.get_ticks_usec() if perf else 0
 	var posts: Array = cr.posts
 	var n: int = posts.size()
@@ -372,12 +371,12 @@ static func _h4_pillars_tick(o, sa: Dictionary, dt: float) -> void:
 		o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -float(e.r) * 0.5), "r": 8.0, "life": 0.14, "col": H4_AMBER, "alpha": 0.55})
 	if perf:
 		var us: int = Time.get_ticks_usec() - t0
-		_h4_pperf[0] += 1
-		_h4_pperf[1] += us
-		_h4_pperf[2] = maxi(int(_h4_pperf[2]), us)
-		_h4_pperf[3] += ids.size()
-		if int(_h4_pperf[0]) % 600 == 0:
-			print("PILLAR_PERF frames=%d total_us=%d avg_us=%.1f max_us=%d avg_checked=%.1f enemies=%d" % [_h4_pperf[0], _h4_pperf[1], float(_h4_pperf[1]) / _h4_pperf[0], _h4_pperf[2], float(_h4_pperf[3]) / _h4_pperf[0], g.enemies.size()])
+		_SV.pperf[0] += 1
+		_SV.pperf[1] += us
+		_SV.pperf[2] = maxi(int(_SV.pperf[2]), us)
+		_SV.pperf[3] += ids.size()
+		if int(_SV.pperf[0]) % 600 == 0:
+			print("PILLAR_PERF frames=%d total_us=%d avg_us=%.1f max_us=%d avg_checked=%.1f enemies=%d" % [_SV.pperf[0], _SV.pperf[1], float(_SV.pperf[1]) / _SV.pperf[0], _SV.pperf[2], float(_SV.pperf[3]) / _SV.pperf[0], g.enemies.size()])
 
 
 ## 晶柱参与 2.5D 排序（data_operator.extra_bodies 转来）

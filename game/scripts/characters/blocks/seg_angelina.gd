@@ -10,13 +10,12 @@ const AIR_FALL := 0.2
 const _BalA = preload("res://scripts/core/balance.gd")   # docs/202 成长节点：控制递减（growth/cc_dr_*）与 op_api.add_cc_growth 同一旋钮
 const GRAV_C := Color(0.7, 0.5, 0.95)                       # 重力紫（同 data_operator.GRAV）
 
-static var _D = null
 
 
 static func _heavy(e: Dictionary) -> bool:
-	if _D == null:
-		_D = load("res://scripts/data.gd")
-	return _D.ENEMIES.get(e.get("type", ""), {}).get("heavy", false)
+	if _SV.D == null:
+		_SV.D = load("res://scripts/data.gd")
+	return _SV.D.ENEMIES.get(e.get("type", ""), {}).get("heavy", false)
 
 
 ## 失重（st.weightless）期间受到的击退倍率；没有失重 = 1.0（character.gd melee_hit 的击退乘它，老干员乘 1.0 逐字节不变）
