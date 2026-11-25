@@ -809,12 +809,21 @@ func _close_info() -> void:
 
 ## 盖在标题上的界面（各自处理 Esc、关掉时 visible = false）：开着时标题不收输入，关掉那一帧 reveal_page。新的局外界面登记在这里
 func _overlays() -> Array:
-	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view]
+	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view, theme_view]
 
 
 ## 意见反馈浮层（docs/311）：标题页的反馈码只带版本号；第一次点时建
 var fb_view: Control = null
 var sup_view: Control = null
+var theme_view: Control = null
+func open_theme_pick() -> void:
+	if theme_view == null:
+		theme_view = preload("res://scripts/screens/theme_pick_view.gd").new()
+		add_child(theme_view)
+	move_child(theme_view, -1)
+	theme_view.open()
+
+
 func open_support() -> void:
 	if sup_view == null:
 		sup_view = preload("res://scripts/screens/support_view.gd").new()
@@ -849,6 +858,8 @@ func _menu_ids() -> Array:
 		ids.erase(9)   # 意见反馈（docs/311）：当前平台没配反馈目标（balance feedback 留空）不显示
 	if not preload("res://scripts/core/toy_support.gd").enabled():
 		ids.erase(10)   # 支持作者（docs/313）：只在 B站 Toy 版出现
+	if preload("res://scripts/core/theme_pack.gd").selectable_ids().size() < 2:
+		ids.erase(11)   # 切换主题（docs/416）：包里能选的主题不到 2 个（Toy 包、萨米还没标 selectable）不显示
 	return ids
 
 
@@ -908,6 +919,8 @@ func _activate(i: int) -> void:
 			get_tree().quit()
 		10:
 			open_support()   # 支持作者（docs/313）：浮层，不走转场
+		11:
+			open_theme_pick()   # 切换主题（docs/416）：二选一卡片浮层，确认后存档 + 重启
 		9:
 			open_feedback()   # 不走转场：复制反馈码要紧跟玩家点按（浏览器剪贴板 / 跳转都认用户手势）
 		6:

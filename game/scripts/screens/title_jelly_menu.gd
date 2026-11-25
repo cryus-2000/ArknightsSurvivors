@@ -16,6 +16,7 @@ const MENU := [
 	{"id": 6, "cn": "认知塑造", "en": "COGNITION", "slot": "list", "icon": "cognition", "tier": 0},
 	{"id": 1, "cn": "图鉴", "en": "ARCHIVE", "slot": "list", "icon": "gallery", "tier": 1},
 	{"id": 8, "cn": "蚀刻章", "en": "MEDALS", "slot": "list", "icon": "medals", "tier": 1},   # 10-25 蚀刻章「深蓝之下」（screens/medals_ui.gd）
+	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "list", "icon": "theme", "tier": 1},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）
 	# B站 Toy「支持作者」奖励（docs/313）：只在 Toy 版、有奖励项时出现（title._menu_ids）。11-08 用户嫌底部一行太隐蔽，提到左侧入口，
 	# 还有没领的奖励时带「领 N 张」角标（N = 没领的项 × 每项张数，st.sup_badge）
 	{"id": 10, "cn": "支持作者", "en": "SUPPORT", "slot": "list", "icon": "support", "tier": 1},
@@ -404,6 +405,9 @@ static func _icon(ci: CanvasItem, c: Vector2, kind: String, col: Color, k: float
 			ci.draw_arc(c + Vector2(0, 4) * s, 3.5 * s, 0.0, TAU, 16, col, lw, true)
 		"support":   # 心形（支持作者）
 			ln.call([[0, 11], [-11, 0], [-12, -6], [-9, -10], [-4, -11], [0, -6], [4, -11], [9, -10], [12, -6], [11, 0], [0, 11]])
+		"theme":   # 两枚交叠的菱形徽记（切换主题，docs/416）
+			ln.call([[-5, -11], [4, -2], [-5, 7], [-14, -2], [-5, -11]])
+			ln.call([[5, -7], [14, 2], [5, 11], [-4, 2]])
 		"trial":
 			ln.call([[-11, -10], [11, 10]])
 			ln.call([[-11, 10], [11, -10]])
