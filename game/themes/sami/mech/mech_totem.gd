@@ -837,6 +837,9 @@ func choice_pick(i: int) -> void:
 	var o: Dictionary = g.choices[i]
 	var oid: String = str(o.get("id", ""))
 	if oid == "auto":   # 自绘面板开着时机器人选「自动宣告」：关面板，按机器人策略宣告
+		if _demo_done and _pn != null and is_instance_valid(_pn) and _pn.visible and _pn._ready_to_declare():
+			_pn._declare()   # 演示录像（--totemdemo）：按面板里已选的组合宣告，放宣告演出（演出结束面板自己关）
+			return
 		if _pn != null and is_instance_valid(_pn):
 			_pn.visible = false
 		_end_panel()
