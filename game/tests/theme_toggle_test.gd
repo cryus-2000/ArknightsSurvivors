@@ -64,7 +64,7 @@ func _ready() -> void:
 	var v = load("res://scripts/screens/theme_pick_view.gd").new()
 	add_child(v)
 	v.open()
-	v.ids = ["deep_sea", "sami"]   # 不依赖萨米是否已 selectable
+	v.set_ids(["deep_sea", "sami"])   # 不依赖萨米是否已 selectable
 	v.pick(0)
 	check(not v.confirm, "选当前主题不出确认行")
 	v.pick(1)

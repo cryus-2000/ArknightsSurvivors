@@ -27,5 +27,15 @@
     "default": "deep_sea"
   },
   "assets": {},
-  "modules": {}
+  "modules": {},
+  "pick": {
+    "_doc": "切换主题界面（docs/416 §9，方向 A 斜切双幕，build/theme_pick_mock/DESIGN.md）：en_pre 小字前缀、en 英文名（原作字标写法）、name_font serif / heavy、en_font serif / montserrat、emblem 徽记、accent 强调色、fx 过场招牌效果 snow（宣告菱形 + 风雪白屏）/ ripple（水纹 + 沉入深蓝）",
+    "en_pre": "EXPEDITIONER'S",
+    "en": "JOKLUMARKAR",
+    "name_font": "heavy",
+    "en_font": "montserrat",
+    "emblem": "res://themes/sami/ui/emblem.png",
+    "accent": "#C8D6DE",
+    "fx": "snow"
+  }
 }
