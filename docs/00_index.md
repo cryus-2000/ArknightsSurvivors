@@ -434,6 +434,7 @@
 | [368_theme_step5_1118](368_theme_step5_1118.md) | 主题包重构 · 第五步：渲染 / 图鉴 / HUD 写死点、Boss 钩子、主题模块、混合文件拆分（11-18） | 进行中 | boss_ai 转发改 BossBase 钩子；伊莎玛拉遭遇 / 鸭爵 / 骑士同伴进 themes/deep_sea/mod；lore / guide / onboard 拆共享 + 主题（ThemePack.load_merged，ui.csv 62 键同步）；图鉴说明 / 血条纹样 / 结局顺序 / 信物表改读数据；核心敌种 id 404 处；theme_shot_diff 画面对照 43 组；只扫 scripts 的工具补扫主题包 |
 | [369_new_theme_checklist_1118](369_new_theme_checklist_1118.md) | 新主题接入清单（11-18） | 现行规范 | 新主题包要提供的文件、theme.json 段、数据字段、机制 / 模块 / Boss 接口、测试；还挡着第二主题的核心项；傀影样例填表 |
 | [395_theme_switch_1119](395_theme_switch_1119.md) | 主题开关与无灯火主题的空引用（T-R1，11-19） | 现行规范 | ThemePack.id() 读 --theme / build.json theme；export_web --theme（Toy 一包一主题）；无灯火主题 g.lamp 钉 50、灯光增伤关；空骑士 knight_none；萨米占位包 |
+| [416_theme_toggle_plan_1125](416_theme_toggle_plan_1125.md) | itch / Windows 包内切换主题方案（11-25） | 方案待定 | 一包带水月 + 萨米，标题页徽记二选一；切换走重启（桌面重启进程 / 网页整页重载）；存档共用 / 分开清单（名册 A / B 待用户定）；包体增量估算 |
 
 ### 傀影（第二主题）
 
