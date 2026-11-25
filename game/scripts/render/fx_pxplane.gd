@@ -156,7 +156,10 @@ static func _HSG():
 	return _p_HSG
 
 
+const _ULTOPS = preload("res://scripts/run/ult_ops.gd")
+
 static func px_warm(ids: Array) -> void:
+	_ULTOPS.warm(ids)   # 各人终结技招式文件（docs/415 第 5 步）跟着一起读 / 放
 	for cid in ids:
 		match str(cid):
 			"gladiia":
@@ -191,6 +194,7 @@ static func px_warm(ids: Array) -> void:
 
 ## 跨局：放掉不在 keep（干员 id → true）里的各人文件（实例里缓存的 _exm 等随对局一起销毁）
 static func px_release(keep: Dictionary) -> void:
+	_ULTOPS.release(keep)
 	if not keep.has("gladiia"):
 		_p_GL = null
 	if not keep.has("ulpianus"):
