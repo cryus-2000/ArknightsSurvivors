@@ -61,6 +61,10 @@ func _ready() -> void:
 		var cd = JSON.parse_string(cf.get_as_text())
 		if cd is Dictionary:
 			credits_data = cd
+	# 主题自己的致谢条目（themes/<id>/data/credits_extra.json 的 sections 接在后面；水月没有这个文件 = 不变）
+	var cx = JSON.parse_string(FileAccess.get_file_as_string("res://themes/%s/data/credits_extra.json" % preload("res://scripts/core/theme_pack.gd").id())) if FileAccess.file_exists("res://themes/%s/data/credits_extra.json" % preload("res://scripts/core/theme_pack.gd").id()) else null
+	if cx is Dictionary and credits_data is Dictionary and credits_data.has("sections"):
+		(credits_data.sections as Array).append_array(cx.get("sections", []))
 	_op_layers()   # 选人页的信息面板 / 正文 / 浪幕子层（画在标题页自己的 _draw 之上）
 	cr_view = Control.new()
 	cr_view.clip_contents = true
