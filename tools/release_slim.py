@@ -256,17 +256,30 @@ def drop_hidden_ops(gpath):
             freed += os.path.getsize(p)
             os.remove(p)
 
+    # 独立脚本只删「这 6 人专用」的：文件名带他们的 id（op_surtr.gd），且没有任何留下的干员 JSON 用它——
+    # 大部分干员（含隐藏的）写的是共用的 data_operator.gd，11-25 第一版误删过它，云端 / 本机冒烟抓到
+    chars = os.path.join(gpath, "data", "characters")
+    keep_scripts = set()
+    for f in os.listdir(chars):
+        if f.endswith(".json") and f[:-5] not in ids:
+            d = json.load(open(os.path.join(chars, f), encoding="utf-8"))
+            keep_scripts.add(str(d.get("script", "")))
+    own = hidden_ops_rx(ids)
     for cid in ids:
-        jp = os.path.join(gpath, "data", "characters", cid + ".json")
+        jp = os.path.join(chars, cid + ".json")
         if os.path.isfile(jp):
             d = json.load(open(jp, encoding="utf-8"))
             sp = str(d.get("script", ""))
-            if sp.startswith("res://") and sp[len("res://"):] not in HIDDEN_KEEP_SCRIPTS:
-                p = os.path.join(gpath, sp[len("res://"):].replace("/", os.sep))
+            rel = sp[len("res://"):] if sp.startswith("res://") else ""
+            if rel and sp not in keep_scripts and rel not in HIDDEN_KEEP_SCRIPTS and own.search(rel):
+                p = os.path.join(gpath, rel.replace("/", os.sep))
                 rm(p)
                 rm(p + ".uid")
         rm(jp)
         rm(os.path.join(gpath, "art", "operators", cid))
+    for sp in sorted(keep_scripts):   # 留下的干员用到的脚本一个都不能少
+        if sp.startswith("res://") and not os.path.isfile(os.path.join(gpath, sp[len("res://"):].replace("/", os.sep))):
+            raise SystemExit("drop_hidden_ops 之后留下的干员脚本缺失：" + sp)
     cp = os.path.join(gpath, "l10n", "ops.csv")
     if os.path.isfile(cp):
         raw = open(cp, encoding="utf-8", newline="").read()
