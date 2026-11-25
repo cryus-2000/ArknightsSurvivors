@@ -38,6 +38,8 @@ def A(anim, n, dur, loop=True, at=None):
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
+# 中期 Boss（萨米 waves_full.json mid_pool：利刃 / 游荡者 / 雪祀 / 空洞雪祀 / 藤蔓 / 古老藤蔓）11-25 起 scale、canvas 已乘 1.35（docs/399 §11 方案 A）：
+# 体型靠多画像素变大，运行时 render/mid_boss_scale_<id> = 1.0 不再放大像素格
 ENEMIES = {
     "husk": {"src": "sami_shell", "name": "染污躯壳", "tier": "normal", "scale": 0.141, "canvas": 192,
              "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 4, 2.0), "rush": A("Run", 4, 0.6667),
@@ -61,11 +63,11 @@ ENEMIES = {
                 "acts": {"disguised": A("Idle", 4, 2.0), "reveal": A("Start", 6, 1.1, False), "idle": A("Move", 1, 0, at=0.0),
                          "move": A("Move", 6, 1.3333), "attack": A("Attack", 6, 1.0, False), "death": A("Die", 6, 1.0, False),
                          "wound": A("Die", 1, 0, at=0.1)}},
-    "blade": {"src": "sami_blade", "name": "“邪魔的利刃”", "tier": "boss", "scale": 0.194, "canvas": 256, "keep": ["#a9eddc", "#62b7a6"],
+    "blade": {"src": "sami_blade", "name": "“邪魔的利刃”", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#a9eddc", "#62b7a6"],
               "eyes_from": ["wanderer", {"#ff2a6e": "#a9eddc", "#f02a75": "#62b7a6"}],
               "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 1.3333), "attack": A("Attack", 8, 2.1667, False),
                        "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "wanderer": {"src": "sami_blade2", "name": "“邪魔的利刃”，游荡者", "tier": "boss", "scale": 0.194, "canvas": 256, "keep": ["#ff2a6e", "#f02a75"],
+    "wanderer": {"src": "sami_blade2", "name": "“邪魔的利刃”，游荡者", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#ff2a6e", "#f02a75"],
                  "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 1.3333), "attack": A("Attack", 8, 2.1667, False),
                           "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "will": {"src": "sami_will", "name": "“萨米的意志”", "tier": "boss", "scale": 0.135, "canvas": 448, "colors": 96,
@@ -98,13 +100,13 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 4, 1.6667), "move": A("Move", 4, 1.6667), "attack": A("Attack", 6, 1.3333, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "uamord": {"src": "ursus_amord", "name": "乌萨斯高级着铠术师", "tier": "elite", "scale": 0.202, "canvas": 256,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move_Loop", 6, 1.0), "attack": A("Attack", 8, 1.2, False), "death": A("Die", 8, 0.8333, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "shaman": {"src": "sami_shaman", "name": "陷落雪祀", "tier": "boss", "scale": 0.189, "canvas": 256,
+    "shaman": {"src": "sami_shaman", "name": "陷落雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "shaman2": {"src": "sami_shaman2", "name": "空洞雪祀", "tier": "boss", "scale": 0.189, "canvas": 256,
+    "shaman2": {"src": "sami_shaman2", "name": "空洞雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "vine": {"src": "sami_vine", "name": "纠缠藤蔓", "tier": "boss", "scale": 0.167, "canvas": 320,
+    "vine": {"src": "sami_vine", "name": "纠缠藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448,
         "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.167, "canvas": 320,
+    "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448,
         "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384,
         "acts": {"idle": A("Idle", 6, 3.3333), "move": A("Move_A", 6, 1.3333), "rush": A("Move_B", 6, 0.8667), "attack": A("Attack", 8, 2.5, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},

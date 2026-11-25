@@ -2,8 +2,8 @@
  "id": "sami_shaman2",
  "rig": "sami_shaman2.json",
  "tex_prefix": "e_sami_shaman2",
- "scale": 0.189,
- "canvas": 256,
+ "scale": 0.2552,
+ "canvas": 352,
  "dens": [
   2,
   1

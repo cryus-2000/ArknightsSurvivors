@@ -38,7 +38,7 @@ def patch_art_gd(deaths: dict) -> None:
     blk = s[i:j]
     if BEGIN in blk:
         a = blk.index(BEGIN)
-        b = blk.index(END) + len(END)
+        b = blk.index(END.strip()) + len(END.strip())   # 段尾标记是 V6_FRAMES 最后一行，后面没有换行
         blk = blk[:a].rstrip("\n") + blk[b:]
     ks = sorted(deaths)
     lines = [BEGIN]

@@ -252,3 +252,11 @@
 - B 水月 6 只中期 Boss：手绘帧条要按 1.35 倍重画（Codex 单，量大），或保持现状（平涂不显）；建议另行决定。
 - C（可选）萨米帧条降色到约 24 色（`colors` 参数）贴近水月平涂感，先出 2–3 只样张再定。
 - D（可选，全局）桌面整数镜头：开 `optical_int_zoom` 会改视野，需用户看实机。
+
+### 11.1 方案 A 已做（11-25，协调人按用户意见派）
+- `tools/spine_px_enemy.py`：利刃 / 游荡者 / 陷落雪祀 / 空洞雪祀 / 纠缠藤蔓 / 古老藤蔓 scale ×1.35（0.194→0.2619、0.189→0.2552、0.167→0.2254），canvas 256→352、320→448；
+  全部帧条（本体 / move / attack / death / wound + Boss 1 倍）重渲重装，1 倍本体高 53→71、59→78、51→68。
+- `balance.json render/mid_boss_scale_<上述 6 个 id> = 1.0`：画面不再放大像素格；水月中期 Boss 仍 1.35（用户定不修）。
+- 对照：`F:/ArknightsSurvivors_build/px_density/mid_boss_before_after.png`（改前 / 改后整体同大小，放大块：改前 1 或 2 格、改后 1 美术像素 = 1 格）；探针落格率 99.7–99.9%。
+- 坑：改了已有 png 的内容后 `godot_runner.ensure_imported` 只补缺失导入、不认源文件变了，测试仍读旧贴图（第一次对照图改后反而变小）；改图后先 `Godot --headless --path game --import` 一次。
+- theme_parity 7 局一致；data_lint / asset_lint / px_lint 通过。

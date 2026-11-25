@@ -24,7 +24,7 @@ SHOT = 72
 # (主题, 敌人 id, 档)
 CASES = [
     ("sami", "husk", "普通"), ("sami", "hound", "普通"), ("sami", "frostd", "精英"), ("sami", "uamord", "精英"),
-    ("sami", "blade", "中期 Boss"), ("sami", "shaman", "中期 Boss（3:30）"),
+    ("sami", "blade", "中期 Boss"), ("sami", "shaman", "中期 Boss（3:30）"), ("sami", "vine", "中期 Boss"), ("sami", "shaman2", "中期 Boss（7:00）"),
     ("sami", "will", "结局 Boss"), ("sami", "lead", "结局 Boss"), ("sami", "cresson", "结局 Boss"), ("sami", "khan", "结局 Boss（双王）"),
     ("deep_sea", "bone", "普通"), ("deep_sea", "runner", "普通"), ("deep_sea", "pocket", "精英"), ("deep_sea", "mother", "精英"),
     ("deep_sea", "carmen", "中期 Boss"), ("deep_sea", "path", "中期 Boss"), ("deep_sea", "ishar", "结局 Boss"), ("deep_sea", "izumik", "结局 Boss"),
@@ -159,13 +159,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--sheet-only", action="store_true")
+    ap.add_argument("ids", nargs="*", help="只重截这些 主题:id（缺省全部）")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if not a.sheet_only:
         game = os.path.join(ROOT, "game")
         GR.ensure_imported(game)
         with ThreadPoolExecutor(a.jobs) as ex:
-            list(ex.map(lambda c: shoot(game, c[0], c[1]), CASES))
+            todo = [c for c in CASES if not a.ids or "%s:%s" % (c[0], c[1]) in a.ids]
+            list(ex.map(lambda c: shoot(game, c[0], c[1]), todo))
     res = analyse()
     for r in res:
         if r.get("missing"):
