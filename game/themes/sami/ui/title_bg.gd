@@ -6,7 +6,8 @@ extends Control
 ##   · 枝叶轻摆：4 处枝梢（3 根掉雪枝 + 1 根只摆的）、右下枯草各自一段 12 帧循环，慢、幅度小（枝梢 ±1.6、草梢 ±2.2 美术像素）、周期和相位各不相同；
 ##     根部不动——每处只在自己的区域里离线形变后像素化（sway_*.png），前景其余部分（front.png，摆动区已挖空）完全静止；
 ##   · 雪枝掉雪（3 根枝轮流，间隔 6–12 秒）：等这根枝摆回静止位那一帧开始——积雪松动下坠 → 压弯 → 回弹 → 余振 → 回到静止位，
-##     接着按秃枝的轻摆帧继续摆；雪块在空中散开成雪团和雪粉，落到下方雪面溅起一小团雪雾再散掉；秃枝几秒后在同一相位上淡回有雪的帧。
+##     接着按秃枝的轻摆帧继续摆；雪块在下落中散成雪团和雪粉，越落越快、越来越淡，从画面下沿出去（雪枝是近景、镜头在中段高度：
+##     雪不落到远处雪面上、下落时不缩小，11-25 用户）；秃枝几秒后在同一相位上淡回有雪的帧。
 ##     去雪是 GCP Gemini 以前景原图做的局部重绘；所有帧与前景同一套调色板（tools/sami_title_bake.py）；
 ##   · 空中零星落雪：很少、很慢；
 ##   · 角兽在中景雪面一小块区域里「走走路，再吃草」：慢步走几步 → 停下 → 低头吃草（吃 / 嚼交替）→ 抬头张望（甩耳）→ 换方向再走。
@@ -32,10 +33,8 @@ const SWAY_PHASE := [0.0, 0.37, 0.71, 0.55, 0.2]
 const DROP_GAP := [6.0, 12.0]
 const RELEASE := 0.25                       # 掉雪开始后多久雪块离枝
 const GRAV := 520.0
-const GROUND := [300.0, 302.0, 340.0]       # 每根枝下方雪面（屏幕 y）
 const HOLD := 4.0                           # 枝梢秃着保持几秒
 const REGROW := 5.0                         # 再用几秒长回
-const SPLASH_FPS := 10.0
 ## 摆动区（tools/sami_title_bake.py 烘焙时打印；导出只带清单里的 json，所以写成常量）：rect = 帧在前景层里的矩形，tip = 枝梢（层坐标），
 ## drop = 会掉雪（帧条：0–11 有雪轻摆、12–23 秃枝轻摆、24–30 掉雪 7 帧）；grass = 右下枯草（12 帧轻摆）
 const SWAY := [
@@ -61,7 +60,6 @@ var _front: Texture2D
 var _graze: Texture2D
 var _walk: Texture2D
 var _clump: Texture2D
-var _splash: Texture2D
 var _sw_tex: Array = []
 var _clock := 0.0
 var _acc := 0.0
@@ -76,7 +74,6 @@ var _sw_t0: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _drop_next := 3.0
 var _drop_i := 0
 var _falls: Array = []        # [pos, vel, age, ground_y]
-var _splashes: Array = []     # [pos, age]
 var _bits: Array = []         # 雪粉：[pos, vel, age, life]
 # 角兽
 enum D { WALK, STOP, GRAZE, LOOK }
@@ -99,7 +96,6 @@ func _ready() -> void:
 	_graze = load(DIR + "deer_graze.png")
 	_walk = load(DIR + "deer_walk.png")
 	_clump = load(DIR + "fx_clump.png")
-	_splash = load(DIR + "fx_splash.png")
 	for i in SWAY.size():
 		_sw_tex.append(load(DIR + ("sway_grass.png" if SWAY[i].get("grass", false) else "sway_%d.png" % i)))
 	for i in SWAY.size():
@@ -195,7 +191,7 @@ func _step_snow(dt: float) -> void:
 			2:
 				if _br_t[i] - dt < RELEASE and _br_t[i] >= RELEASE:   # 雪块离枝
 					var tip: Vector2 = Vector2(SWAY[i].tip[0], SWAY[i].tip[1]) + _layer_off()
-					_falls.append([tip + Vector2(-2, 2), Vector2(_rng.randf_range(-3, 4), 18.0), 0.0, float(GROUND[i])])
+					_falls.append([tip + Vector2(-2, 2), Vector2(_rng.randf_range(-3, 4), 18.0), 0.0, tip.y])
 					for k in 6:
 						_bits.append([tip + Vector2(_rng.randf_range(-5, 4), _rng.randf_range(-2, 3)), Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-4, 10)), 0.0, _rng.randf_range(0.9, 1.6)])
 				if _br_t[i] >= 6.0 / BRANCH_FPS:   # 掉雪 6 帧放完，回到静止位：秃枝从第 0 帧接着摆
@@ -211,23 +207,16 @@ func _step_snow(dt: float) -> void:
 		var v: Vector2 = f[1] + Vector2(0, GRAV) * dt
 		f[1] = v
 		f[0] += v * dt
-		if _rng.randf() < 0.5:   # 下落时拖出雪粉
-			_bits.append([f[0] + Vector2(_rng.randf_range(-3, 3), -2), Vector2(_rng.randf_range(-8, 8), v.y * 0.25), 0.0, _rng.randf_range(0.5, 1.0)])
-		if (f[0] as Vector2).y >= float(f[3]):
-			_splashes.append([Vector2((f[0] as Vector2).x, float(f[3])), 0.0])
-		else:
+		# 下落中散成雪粉：越落越快、散得越多；雪粉跟着往下掉（近景，不往远处缩、不落地），慢慢淡掉
+		if _rng.randf() < clampf(0.3 + v.y / 400.0, 0.3, 0.9):
+			_bits.append([f[0] + Vector2(_rng.randf_range(-4, 4), _rng.randf_range(-3, 1)), Vector2(_rng.randf_range(-10, 10), v.y * _rng.randf_range(0.5, 0.8)), 0.0, _rng.randf_range(0.5, 0.9)])
+		if (f[0] as Vector2).y < float(GRID.y) + 16.0:   # 从画面下沿出去为止
 			keep.append(f)
 	_falls = keep
-	var sk: Array = []
-	for s in _splashes:
-		s[1] += dt
-		if s[1] < 5.0 / SPLASH_FPS:
-			sk.append(s)
-	_splashes = sk
 	var bk: Array = []
 	for b in _bits:
 		b[2] += dt
-		var v2: Vector2 = b[1] + Vector2(1.0, 14.0) * dt   # 雪粉飘得慢
+		var v2: Vector2 = b[1] + Vector2(1.0, 90.0) * dt   # 雪粉跟着往下掉
 		v2.x *= 1.0 - 0.8 * dt
 		b[1] = v2
 		b[0] += v2 * dt
@@ -334,16 +323,12 @@ func _draw_top() -> void:
 					ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2((12 + k) * w, 0, w, r[3]), Color(1, 1, 1, a))
 					continue
 		ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2(k * w, 0, w, r[3]))
-	# 下落的雪块：5 帧散开（按已落的时间）
+	# 下落的雪块：5 帧散开（按已落的时间），尺寸不变（近景），越往下越淡，从画面下沿出去
 	for f in _falls:
 		var fi: int = mini(int(float(f[2]) / 0.16), 4)
 		var p: Vector2 = (f[0] as Vector2).round()
-		ci.draw_texture_rect_region(_clump, Rect2(p - Vector2(12, 12), Vector2(24, 24)), Rect2(fi * 24, 0, 24, 24))
-	# 落地雪雾：5 帧，底贴地
-	for s in _splashes:
-		var si: int = mini(int(float(s[1]) * SPLASH_FPS), 4)
-		var sp: Vector2 = (s[0] as Vector2).round()
-		ci.draw_texture_rect_region(_splash, Rect2(sp - Vector2(20, 22), Vector2(40, 24)), Rect2(si * 40, 0, 40, 24))
+		var fa := 1.0 - 0.75 * clampf((p.y - float(f[3])) / maxf(1.0, float(GRID.y) - float(f[3])), 0.0, 1.0)
+		ci.draw_texture_rect_region(_clump, Rect2(p - Vector2(12, 12), Vector2(24, 24)), Rect2(fi * 24, 0, 24, 24), Color(1, 1, 1, fa))
 	for b in _bits:
 		var a2: float = (1.0 - float(b[2]) / float(b[3])) * 0.6
 		ci.draw_rect(Rect2((b[0] as Vector2).round(), Vector2.ONE), Color(0.88, 0.91, 0.95, a2))

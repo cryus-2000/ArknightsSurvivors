@@ -361,7 +361,7 @@ def front_and_branches(src):
 
 
 def fx_frames(src, pal):
-    """雪块散开 / 落地雪雾特效帧（GCP Gemini 特效图集）：上排 5 帧雪块下坠散开，下排取前 3 帧溅起的雪雾、再按稀疏度做 2 帧消散；
+    """雪块散开特效帧（GCP Gemini 特效图集）：上排 5 帧雪块下坠散开（11-25 用户：雪从近景枝上直接掉出画面，不落地，所以不要落地雪雾）；
     同一比例缩到美术像素、用前景调色板量化（颜色与枝上积雪一致）"""
     import scipy.ndimage as ndi
     sh = np.asarray(Image.open(raw(src, "snowfx_sheet")).convert("RGB"))
@@ -396,20 +396,7 @@ def fx_frames(src, pal):
     clumps = slices(0.08, 0.45, 0.0, 1.0, 5)
     cs, _ = shrink(clumps, 9, (24, 24))
     cs.save(os.path.join(OUT, "fx_clump.png"), optimize=True)
-    splash = slices(0.6, 0.88, 0.0, 0.58, 3)
-    ss, res = shrink(splash, 22, (40, 24))
-    # 消散 2 帧：第 3 帧随机稀疏掉一半、再掉到四分之一
-    last = res[-1]
-    strip = Image.new("RGBA", (40 * 5, 24))
-    strip.paste(ss, (0, 0))
-    for j, keepfrac in enumerate([0.5, 0.25]):
-        r = last.copy()
-        drop = np.random.default_rng(7 + j).random(r.shape[:2]) > keepfrac   # 随机稀疏（固定种子），不出条纹
-        r[drop, 3] = 0
-        im = Image.fromarray(r, "RGBA")
-        strip.paste(im, ((3 + j) * 40 + (40 - im.width) // 2, 24 - im.height))
-    strip.save(os.path.join(OUT, "fx_splash.png"), optimize=True)
-    print("fx clump", [c.shape[:2] for c in clumps], "splash cells 5")
+    print("fx clump", [c.shape[:2] for c in clumps])
 
 
 def main():
