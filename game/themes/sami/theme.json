@@ -21,6 +21,11 @@
     "ult_text": "res://data/ult_text.json",
     "ult_audio": "res://data/ult_audio.json"
   },
+  "ui": {
+    "_doc": "萨米主题界面皮肤（docs/397）：event_skin = 事件面板 E1（choice_panel.ev_skin 读）；loading_skin = 进局载入页（loading_screen 读）",
+    "event_skin": "res://themes/sami/ui/event_skin.gd",
+    "loading_skin": "res://themes/sami/ui/loading_skin.gd"
+  },
   "mechanics": [
     {
       "id": "cold",
