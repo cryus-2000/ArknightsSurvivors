@@ -825,9 +825,13 @@ var sup_view: Control = null
 var theme_view: Control = null
 func open_theme_pick() -> void:
 	if theme_view == null:
+		# 放在自己的 CanvasLayer（70）：在全屏后期层（post_fx，layer 6）之上，不吃边缘色散 / 暗角；载入页（80）与转场（90）仍在它上面
+		var tl := CanvasLayer.new()
+		tl.layer = 70
+		add_child(tl)
 		theme_view = preload("res://scripts/screens/theme_pick_view.gd").new()
-		add_child(theme_view)
-	move_child(theme_view, -1)
+		tl.add_child(theme_view)
+	theme_view.size = size
 	theme_view.open()
 
 

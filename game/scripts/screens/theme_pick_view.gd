@@ -62,7 +62,8 @@ func _ready() -> void:
 
 func open() -> void:
 	position = Vector2.ZERO
-	size = (get_parent() as Control).size if get_parent() is Control and (get_parent() as Control).size.x > 0.0 else Cfg.ui_size()
+	if size.x <= 0.0:   # 标题页挂在 CanvasLayer 下、打开前会给 size；测试里没给就按界面尺寸
+		size = Cfg.ui_size()
 	ids = ThemePack.selectable_ids().slice(0, 2)
 	info = ids.map(func(t): return _info(t))
 	hover = -1
@@ -401,7 +402,12 @@ func _draw_panel(i: int, pn: Control) -> void:
 	var sc := maxf(size.x / ts.x, size.y / ts.y) * 1.04
 	var rs := ts * sc
 	var rp := Vector2(cx - rs.x * 0.5, (size.y - rs.y) * 0.5)
-	rp.x = clampf(rp.x, size.x - rs.x, 0.0)
+	var x0 := INF
+	var x1 := -INF
+	for p in poly:
+		x0 = minf(x0, p.x)
+		x1 = maxf(x1, p.x)
+	rp.x = clampf(rp.x, x1 - rs.x, x0)   # 画面中心对准这一幕的中心（水母 / 角兽在幕里），只保证盖满这一幕（不是整屏）
 	var uvs := PackedVector2Array()
 	for p in poly:
 		uvs.append((p - rp) / rs)
