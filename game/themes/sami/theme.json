@@ -10,7 +10,7 @@
     "relic_effects": "res://themes/deep_sea/data/relic_effects.json",
     "meta_tree": "res://data/meta_tree.json",
     "meta_roots": "res://data/meta_roots.json",
-    "guide": "res://themes/deep_sea/data/guide.json",
+    "guide": "res://themes/sami/data/guide.json",
     "onboard": "res://themes/deep_sea/data/onboard.json",
     "lore": "res://themes/deep_sea/data/lore.json",
     "medals": "res://themes/deep_sea/data/medals.json",
