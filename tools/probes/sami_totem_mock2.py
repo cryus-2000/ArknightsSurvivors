@@ -284,7 +284,7 @@ def node(img, d, x, y, w, h, label, en, state, L, seed):
 
 def timing_map(img, d, x0, y0, L):
     cols = [("现在", "NOW", [("立刻 45 秒", "IMMEDIATE")]),
-            ("战斗", "COMBAT", [("下一场精英", "NEXT ELITE"), ("大群来袭", "SWARM")]),
+            ("战斗", "COMBAT", [("下一场精英", "NEXT ELITE"), ("敌群来袭", "ENEMY WAVE")]),
             ("路口", "CROSSING", [("下一个路口", "NEXT CROSSING"), ("之后的路口", "LATER")]),
             ("首领", "BOSS", [("下一个 Boss", "NEXT BOSS")])]
     lit = {"下一场精英"}
@@ -302,7 +302,7 @@ def timing_map(img, d, x0, y0, L):
             st = "chosen" if it == chosen else ("lit" if it in lit else "normal")
             node(img, d, x, y, cw, nh, it, en, st, L, 300 + i * 10 + j)
             pos[it] = (x, y)
-    order = [["立刻 45 秒"], ["下一场精英", "大群来袭"], ["下一个路口", "之后的路口"], ["下一个 Boss"]]
+    order = [["立刻 45 秒"], ["下一场精英", "敌群来袭"], ["下一个路口", "之后的路口"], ["下一个 Boss"]]
     for a, bb in zip(order, order[1:]):
         for p in a:
             for q in bb:
