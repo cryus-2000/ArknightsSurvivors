@@ -49,7 +49,9 @@ func _ready() -> void:
 	var bg_layer := CanvasLayer.new()
 	bg_layer.layer = -1
 	add_child(bg_layer)
-	title_bg = preload("res://scripts/title_deep.gd").new()
+	# 主题可换背景（清单 assets.title_bg_script：水月 = title_deep.gd 原样，萨米 = 暴风雪原 docs/396 §12）；没写就是深海水母
+	var tbg := str((preload("res://scripts/core/theme_pack.gd").manifest().get("assets", {}) as Dictionary).get("title_bg_script", ""))
+	title_bg = (load(tbg) if tbg != "" and ResourceLoader.exists(tbg) else preload("res://scripts/title_deep.gd")).new()
 	bg_layer.add_child(title_bg)
 	logo_ci = Control.new()   # Logo 单独一层：线性 + 多级纹理取样（标题页其余贴图沿用项目缺省的最近邻）
 	logo_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -52,6 +52,8 @@
     "dir": "res://themes/deep_sea/data/maps",
     "default": "deep_sea"
   },
-  "assets": {},
+  "assets": {
+    "title_bg_script": "res://themes/sami/ui/title_bg.gd"
+  },
   "modules": {}
 }
