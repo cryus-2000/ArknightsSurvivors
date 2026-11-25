@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2j50147qgjmw"
-path="res://.godot/imported/branch_0.png-cdd1ab7c55ca17a779992964c74b4f4b.ctex"
+uid="uid://cygbrhsjsys7w"
+path="res://.godot/imported/sway_grass.png-09a4959fdbc6df834fa7d8674ca718d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/branch_0.png"
-dest_files=["res://.godot/imported/branch_0.png-cdd1ab7c55ca17a779992964c74b4f4b.ctex"]
+source_file="res://themes/sami/ui/title/sway_grass.png"
+dest_files=["res://.godot/imported/sway_grass.png-09a4959fdbc6df834fa7d8674ca718d4.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmlk1nambkjog"
-path="res://.godot/imported/branch_1.png-ba5544e1bf085c3fdc03a44b466e0280.ctex"
+uid="uid://bkl4qo478kus8"
+path="res://.godot/imported/sway_1.png-156d5680fd6f81e3fadeb1635973ab83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/branch_1.png"
-dest_files=["res://.godot/imported/branch_1.png-ba5544e1bf085c3fdc03a44b466e0280.ctex"]
+source_file="res://themes/sami/ui/title/sway_1.png"
+dest_files=["res://.godot/imported/sway_1.png-156d5680fd6f81e3fadeb1635973ab83.ctex"]
 
 [params]
 

@@ -2,10 +2,12 @@ extends Control
 ## 萨米标题页背景·暴风雪原（11-25 用户定方向 1；docs/396 §12）。title.gd 按主题清单 assets.title_bg_script 用它代替深海水母（title_deep.gd），
 ## 对外接口相同：paused / fade / corner 三个字段由 title.gd 每帧给；屏幕空间压暗（菜单衬底、暗角、开场黑幕、手机右下）沿用 title_deep_view.gdshader。
 ## 场景画进 640×360 的 SubViewport（1 美术像素 = 2 逻辑像素 = 1080p 的 3 屏幕像素，与萨米载入页同格），最多每秒 30 次，最近邻铺满屏幕。
-## 11-25 用户定：画面整体不晃（没有视差、雾不动、雪枝整层不动）。会动的：
-##   · 雪枝掉雪（3 根枝轮流，间隔 6–12 秒）：逐帧动画——积雪松动下坠 → 枝梢被压后回弹、余振（只这一根枝的局部）→ 雪块在空中散开成雪团和雪粉 →
-##     落到下方雪面溅起一小团雪雾再散掉；之后枝梢少了积雪，几秒后慢慢长回来。帧都是 GCP Gemini 以前景原图做局部重绘（去雪）+ 离线局部弯曲，
-##     像素化后与前景同一套调色板（branch_*.png、fx_clump.png、fx_splash.png，tools/sami_title_bake.py）；
+## 11-25 用户定：画面整体不动（镜头、视差、整层都不动），里面的细节多动一点。会动的：
+##   · 枝叶轻摆：4 处枝梢（3 根掉雪枝 + 1 根只摆的）、右下枯草各自一段 12 帧循环，慢、幅度小（枝梢 ±1.6、草梢 ±2.2 美术像素）、周期和相位各不相同；
+##     根部不动——每处只在自己的区域里离线形变后像素化（sway_*.png），前景其余部分（front.png，摆动区已挖空）完全静止；
+##   · 雪枝掉雪（3 根枝轮流，间隔 6–12 秒）：等这根枝摆回静止位那一帧开始——积雪松动下坠 → 压弯 → 回弹 → 余振 → 回到静止位，
+##     接着按秃枝的轻摆帧继续摆；雪块在空中散开成雪团和雪粉，落到下方雪面溅起一小团雪雾再散掉；秃枝几秒后在同一相位上淡回有雪的帧。
+##     去雪是 GCP Gemini 以前景原图做的局部重绘；所有帧与前景同一套调色板（tools/sami_title_bake.py）；
 ##   · 空中零星落雪：很少、很慢；
 ##   · 角兽在中景雪面一小块区域里「走走路，再吃草」：慢步走几步 → 停下 → 低头吃草（吃 / 嚼交替）→ 抬头张望（甩耳）→ 换方向再走。
 ##     走路 12 帧（deer_walk.png）与吃草 4 帧（deer_graze.png）同一张底图、同一体型、同一落位和脚底基线（身体以上逐像素相同，只换腿 / 头颈）。
@@ -24,6 +26,9 @@ const WALK_SPEED := 10.0                    # 美术像素 / 秒（慢步）
 const AIR_SNOW := 22
 const AIR_SPEED := 6.0
 const BRANCH_FPS := 8.0
+const SWAY_N := 12                          # 轻摆一个来回的帧数
+const SWAY_PERIOD := [6.2, 7.0, 5.6, 6.6, 4.8]   # 各处一个来回的秒数（最后一个是草）：错开
+const SWAY_PHASE := [0.0, 0.37, 0.71, 0.55, 0.2]
 const DROP_GAP := [6.0, 12.0]
 const RELEASE := 0.25                       # 掉雪开始后多久雪块离枝
 const GRAV := 520.0
@@ -31,12 +36,16 @@ const GROUND := [300.0, 302.0, 340.0]       # 每根枝下方雪面（屏幕 y�
 const HOLD := 4.0                           # 枝梢秃着保持几秒
 const REGROW := 5.0                         # 再用几秒长回
 const SPLASH_FPS := 10.0
-## 三根掉雪枝（tools/sami_title_bake.py 烘焙时打印；导出只带清单里的 json，所以写成常量）：rect = 帧在前景层里的矩形，tip = 枝梢（层坐标），n = 帧数
-const BRANCHES := [
-	{"rect": [302, 54, 62, 89], "tip": [354.0, 96.0], "n": 7},
-	{"rect": [210, 145, 77, 109], "tip": [277.0, 230.0], "n": 7},
-	{"rect": [134, 238, 79, 98], "tip": [203.0, 298.5], "n": 7},
+## 摆动区（tools/sami_title_bake.py 烘焙时打印；导出只带清单里的 json，所以写成常量）：rect = 帧在前景层里的矩形，tip = 枝梢（层坐标），
+## drop = 会掉雪（帧条：0–11 有雪轻摆、12–23 秃枝轻摆、24–30 掉雪 7 帧）；grass = 右下枯草（12 帧轻摆）
+const SWAY := [
+	{"rect": [313, 62, 76, 71], "tip": [354.0, 96.0], "drop": true},
+	{"rect": [221, 158, 91, 107], "tip": [277.0, 230.0], "drop": true},
+	{"rect": [145, 251, 92, 82], "tip": [203.0, 298.5], "drop": true},
+	{"rect": [316, 0, 69, 63], "tip": [350.0, 28.0], "drop": false},
+	{"rect": [360, 150, 296, 221], "grass": true},
 ]
+const DROP_N := 3                           # 前 3 个是掉雪枝
 
 var paused := false
 var fade := 0.0               # 开场黑幕 0–1（title.gd 每帧给）
@@ -53,15 +62,17 @@ var _graze: Texture2D
 var _walk: Texture2D
 var _clump: Texture2D
 var _splash: Texture2D
-var _br_tex: Array = []
-var _br: Array = BRANCHES
+var _sw_tex: Array = []
 var _clock := 0.0
 var _acc := 0.0
 var _still := -1.0
 var _rng := RandomNumberGenerator.new()
 var _air: Array = []
-# 掉雪事件：每根枝 {t: 事件开始后秒数（<0 = 没有）}；空中雪块 / 雪粉 / 雪雾另记
-var _br_t: Array = [-1.0, -1.0, -1.0]
+# 掉雪：每根枝的状态 0 有雪轻摆、1 等摆回静止位、2 掉雪中、3 秃枝轻摆（HOLD 后淡回有雪）；_br_t = 进入当前状态后的秒数；
+# _sw_t0 = 该处轻摆的时间零点（掉完雪时重置，让秃枝从静止位接着摆）
+var _br_s: Array = [0, 0, 0]
+var _br_t: Array = [0.0, 0.0, 0.0]
+var _sw_t0: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _drop_next := 3.0
 var _drop_i := 0
 var _falls: Array = []        # [pos, vel, age, ground_y]
@@ -89,8 +100,10 @@ func _ready() -> void:
 	_walk = load(DIR + "deer_walk.png")
 	_clump = load(DIR + "fx_clump.png")
 	_splash = load(DIR + "fx_splash.png")
-	for i in _br.size():
-		_br_tex.append(load(DIR + "branch_%d.png" % i))
+	for i in SWAY.size():
+		_sw_tex.append(load(DIR + ("sway_grass.png" if SWAY[i].get("grass", false) else "sway_%d.png" % i)))
+	for i in SWAY.size():
+		_sw_t0[i] = -float(SWAY_PHASE[i]) * float(SWAY_PERIOD[i])
 	for i in AIR_SNOW:
 		_air.append([_rng.randf() * GRID.x, _rng.randf() * GRID.y, _rng.randf_range(0.7, 1.3)])
 	_vp = SubViewport.new()
@@ -160,25 +173,38 @@ func _step(dt: float) -> void:
 	_step_deer(dt)
 
 
+func _sway_k(i: int) -> int:
+	return int(fposmod((_clock - float(_sw_t0[i])) / float(SWAY_PERIOD[i]), 1.0) * SWAY_N) % SWAY_N
+
+
 func _step_snow(dt: float) -> void:
-	if _br.size() > 0 and _clock >= _drop_next:
+	if _clock >= _drop_next:
 		_drop_next = _clock + _rng.randf_range(DROP_GAP[0], DROP_GAP[1])
-		var i := _drop_i % _br.size()
-		_drop_i += 1 + (_rng.randi() % 2 if _br.size() > 2 else 0)   # 轮流，偶尔跳一根
-		if _br_t[i] < 0.0 or _br_t[i] > HOLD + REGROW:
+		var i := _drop_i % DROP_N
+		_drop_i += 1 + (_rng.randi() % 2)   # 轮流，偶尔跳一根
+		if _br_s[i] == 0:
+			_br_s[i] = 1
 			_br_t[i] = 0.0
-	for i in _br_t.size():
-		if _br_t[i] < 0.0:
-			continue
-		var t0: float = _br_t[i]
+	for i in DROP_N:
 		_br_t[i] += dt
-		if t0 < RELEASE and _br_t[i] >= RELEASE:   # 雪块离枝
-			var tip: Vector2 = Vector2(_br[i].tip[0], _br[i].tip[1]) + _layer_off()
-			_falls.append([tip + Vector2(-2, 2), Vector2(_rng.randf_range(-3, 4), 18.0), 0.0, float(GROUND[min(i, GROUND.size() - 1)])])
-			for k in 6:
-				_bits.append([tip + Vector2(_rng.randf_range(-5, 4), _rng.randf_range(-2, 3)), Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-4, 10)), 0.0, _rng.randf_range(0.9, 1.6)])
-		if _br_t[i] > HOLD + REGROW:
-			_br_t[i] = -1.0
+		match int(_br_s[i]):
+			1:   # 等这根枝摆回静止位（第 0 帧）再开始，压弯 / 回弹与摆动接得上
+				if _sway_k(i) == 0:
+					_br_s[i] = 2
+					_br_t[i] = 0.0
+			2:
+				if _br_t[i] - dt < RELEASE and _br_t[i] >= RELEASE:   # 雪块离枝
+					var tip: Vector2 = Vector2(SWAY[i].tip[0], SWAY[i].tip[1]) + _layer_off()
+					_falls.append([tip + Vector2(-2, 2), Vector2(_rng.randf_range(-3, 4), 18.0), 0.0, float(GROUND[i])])
+					for k in 6:
+						_bits.append([tip + Vector2(_rng.randf_range(-5, 4), _rng.randf_range(-2, 3)), Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-4, 10)), 0.0, _rng.randf_range(0.9, 1.6)])
+				if _br_t[i] >= 6.0 / BRANCH_FPS:   # 掉雪 6 帧放完，回到静止位：秃枝从第 0 帧接着摆
+					_br_s[i] = 3
+					_br_t[i] = 0.0
+					_sw_t0[i] = _clock
+			3:
+				if _br_t[i] >= HOLD + REGROW:
+					_br_s[i] = 0
 	var keep: Array = []
 	for f in _falls:
 		f[2] += dt
@@ -289,19 +315,25 @@ func _draw_top() -> void:
 	ci.draw_circle(Vector2.ZERO, 30.0, Color(0.78, 0.83, 0.88, 0.12))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	ci.draw_texture(_front, o)
-	# 雪枝逐帧：事件中按 8 帧 / 秒放 1–6 帧，之后停在秃枝（第 6 帧），HOLD 秒后在 REGROW 秒内淡回原图
-	for i in _br_t.size():
-		if i >= _br.size() or float(_br_t[i]) < 0.0:
-			continue
-		var t: float = _br_t[i]
-		var r: Array = _br[i].rect
-		var n: int = int(_br[i].n)
-		var k: int = mini(1 + int(t * BRANCH_FPS), n - 1)
-		var a := 1.0
-		if t > HOLD:
-			a = 1.0 - clampf((t - HOLD) / REGROW, 0.0, 1.0)
+	var still: bool = _still > 0.5
+	for i in SWAY.size():
+		var r: Array = SWAY[i].rect
+		var w := float(r[2])
 		var dst := Rect2(Vector2(r[0], r[1]) + o, Vector2(r[2], r[3]))
-		ci.draw_texture_rect_region(_br_tex[i], dst, Rect2(k * float(r[2]), 0, r[2], r[3]), Color(1, 1, 1, a))
+		var k := 0 if still else _sway_k(i)
+		if i < DROP_N and not still:
+			match int(_br_s[i]):
+				2:
+					var ek := 24 + mini(1 + int(float(_br_t[i]) * BRANCH_FPS), 6)
+					ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2(ek * w, 0, w, r[3]))
+					continue
+				3:
+					# 秃枝轻摆；HOLD 秒后在 REGROW 秒内淡回同一相位的有雪帧
+					var a := 1.0 - clampf((float(_br_t[i]) - HOLD) / REGROW, 0.0, 1.0)
+					ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2(k * w, 0, w, r[3]))
+					ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2((12 + k) * w, 0, w, r[3]), Color(1, 1, 1, a))
+					continue
+		ci.draw_texture_rect_region(_sw_tex[i], dst, Rect2(k * w, 0, w, r[3]))
 	# 下落的雪块：5 帧散开（按已落的时间）
 	for f in _falls:
 		var fi: int = mini(int(float(f[2]) / 0.16), 4)

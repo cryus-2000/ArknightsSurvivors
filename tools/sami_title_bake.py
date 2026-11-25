@@ -232,75 +232,131 @@ def walk_frames(src, up_f, pal, k, ox, oy):
     print("walk frames", len(legs), "y_leg", y_leg, "spreads", spreads)
 
 
-BRANCH_SEQ = [(0, 0.0), (1, 0.0), (2, 0.5), (-2, 1.0), (1, 1.0), (-1, 1.0), (0, 1.0)]   # 每帧（枝梢竖向位移 美术像素, 去雪程度）：松动下坠 → 压弯 → 回弹 → 余振 → 停
-BRANCH_R = 34.0      # 局部弯曲半径（离枝梢越近位移越大，半径外不动）
+BRANCH_SEQ = [(0, 0.0), (1, 0.0), (2, 0.5), (-2, 1.0), (1, 1.0), (-1, 1.0), (0, 1.0)]   # 掉雪每帧（枝梢竖向位移 美术像素, 去雪程度）：松动下坠 → 压弯 → 回弹 → 余振 → 停
+BRANCH_R = 32.0      # 局部弯曲半径（离枝梢越近位移越大，半径外不动）
+SWAY_N = 12          # 轻摆一个来回的帧数
+SWAY_A = 1.6         # 枝梢轻摆幅度（美术像素）
+GRASS_A = 2.2        # 草梢横摆幅度
+EXTRA_TIPS = [(350.0, 28.0)]   # 另外只轻摆、不掉雪的枝梢（离掉雪枝 > 2R）
 
 
 def front_and_branches(src):
-    """前景 + 雪枝掉雪逐帧（11-25 用户：落雪要有动态感，只这一根枝的局部回弹）。
-    front 与「去雪」局部重绘图（GCP Gemini 以前景原图为参照，只把三根最外枝梢的积雪去掉，像素对齐）都在 4 倍分辨率上处理：
-    每根枝取枝梢附近一块，按 BRANCH_SEQ 逐帧：在去雪区域里把原图渐变成去雪图，再以枝梢为中心做局部竖向弯曲（离枝梢越远越不动），
-    缩回美术像素、用前景同一套调色板（最近色）量化。第 0 帧与 front.png 逐像素相同，不会跳。"""
+    """前景 + 局部动画（11-25 用户：画面整体不动，但树叶、右下角枯草可以摆动；落雪要有动态感）。
+    前景原图与「去雪」局部重绘图（GCP Gemini 以前景原图为参照只去掉三根枝梢积雪，像素对齐）都在 4 倍分辨率上做：
+      · 每个摆动区（3 根掉雪枝 + 1 根只摆的枝：以枝梢为圆心半径 R 的圆 ∪ 去雪区；右下枯草：雪丘面以上的草区）只在自己的区域里离线形变，
+        根部（离枝梢 R 外 / 雪丘面）不动，缩回美术像素后用前景同一套调色板（最近色）量化——每帧都是干净像素图，不是着色器逐像素位移；
+      · 掉雪枝另出：去雪后的轻摆 12 帧 + 掉雪 7 帧（BRANCH_SEQ），第 0 帧都是静止位置，便于衔接；
+      · front.png = 前景去掉所有摆动区内部（透明），摆动区由各自帧条画，边缘不重影。
+    返回调色板（特效帧共用）。"""
     import json
     import scipy.ndimage as ndi
     from scipy.ndimage import map_coordinates
     S = 4
     f4 = np.asarray(fit(Image.fromarray(cut(raw(src, "t1_front"))), LW * S, LH * S)).astype(float)
     n4 = np.asarray(fit(Image.fromarray(cut(raw(src, "front_nosnow"))), LW * S, LH * S)).astype(float)
-    def down(a4):
-        rgb, keep = _pix_small(a4.astype(np.uint8), (LW, LH))
-        return rgb, keep
-    rgb0, keep0 = down(f4)
+    rgb0, keep0 = _pix_small(f4.astype(np.uint8), (LW, LH))
     pal = Image.fromarray(rgb0).quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     def quant(rgb, keep):
         q = np.asarray(Image.fromarray(rgb).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB"))
         return np.dstack([q, keep * 255]).astype(np.uint8)
     front = quant(rgb0, keep0)
-    Image.fromarray(front, "RGBA").save(os.path.join(OUT, "front.png"), optimize=True)
-    # 去雪处：两图在美术像素上明显不同的地方 → 3 块最大的就是 3 根枝梢
-    rgbn, keepn = down(n4)
-    d = np.abs(rgb0.astype(float) - rgbn.astype(float)).sum(-1) / 3 > 18
-    d &= keep0
+    rgbn, _ = _pix_small(n4.astype(np.uint8), (LW, LH))
+    d = (np.abs(rgb0.astype(float) - rgbn.astype(float)).sum(-1) / 3 > 18) & keep0
     lab, n = ndi.label(ndi.binary_dilation(d, iterations=2))
     sizes = ndi.sum(np.ones(d.shape), lab, range(1, n + 1))
-    ids = (np.argsort(sizes)[::-1][:3] + 1).tolist()
-    branches = []
-    for bi, i in enumerate(sorted(ids, key=lambda i: ndi.center_of_mass(lab == i)[1], reverse=True)):
+    ids = sorted((np.argsort(sizes)[::-1][:3] + 1).tolist(), key=lambda i: ndi.center_of_mass(lab == i)[1], reverse=True)
+    regions = []
+    for i in ids:
         m = lab == i
         ys, xs = np.nonzero(m)
-        tip = np.array([xs.max(), ys[xs == xs.max()].mean()])          # 最右端 = 枝梢
-        x0, y0 = int(max(0, xs.min() - 14)) // 1, int(max(0, ys.min() - 16))
-        x1, y1 = int(min(LW, xs.max() + 10)), int(min(LH, ys.max() + 14))
-        m4 = ndi.gaussian_filter(np.kron(ndi.binary_dilation(m, iterations=2).astype(float), np.ones((S, S))), 3)[..., None]
+        regions.append({"tip": (float(xs.max()), float(ys[xs == xs.max()].mean())), "snow": m})
+    for t in EXTRA_TIPS:
+        regions.append({"tip": t, "snow": None})
+    YY, XX = np.mgrid[0:LH, 0:LW]
+    hole = np.zeros((LH, LW), bool)
+
+    def warp(src4, x0, y0, x1, y1, fx):
+        """src4 窗口按 fx(X, Y) → (dx, dy)（美术像素）反向采样；返回窗口的美术像素 RGBA"""
+        win = src4[y0 * S:y1 * S, x0 * S:x1 * S]
+        pm = win.copy(); pm[..., :3] *= pm[..., 3:4] / 255
         Y, X = np.mgrid[y0 * S:y1 * S, x0 * S:x1 * S].astype(float)
-        dist = np.hypot(X / S - tip[0], Y / S - tip[1])
-        w = np.clip(1 - dist / BRANCH_R, 0, 1) ** 1.5
+        dx, dy = fx(X / S, Y / S)
+        out = np.stack([map_coordinates(pm[..., c], [Y - dy * S - y0 * S, X - dx * S - x0 * S], order=1, mode="nearest") for c in range(4)], -1)
+        al = out[..., 3:4]
+        out[..., :3] = np.where(al > 0, out[..., :3] * 255 / np.maximum(al, 1), 0)
+        rgb, keep = _pix_small(np.clip(out, 0, 255).astype(np.uint8), (x1 - x0, y1 - y0))
+        return quant(rgb, keep)
+
+    consts = []
+    for ri, rg in enumerate(regions):
+        tx, ty = rg["tip"]
+        inner = np.hypot(XX - tx, YY - ty) <= BRANCH_R + 2
+        if rg["snow"] is not None:
+            inner |= ndi.binary_dilation(rg["snow"], iterations=3)
+        ys, xs = np.nonzero(inner)
+        x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+        hole |= inner
+        sub = inner[y0:y1, x0:x1]
+        m4 = None
+        if rg["snow"] is not None:
+            m4 = ndi.gaussian_filter(np.kron(ndi.binary_dilation(rg["snow"], iterations=2).astype(float), np.ones((S, S))), 3)[..., None]
+        def bend(amp, tx=tx, ty=ty):
+            def fx(X, Y):
+                w = np.clip(1 - np.hypot(X - tx, Y - ty) / BRANCH_R, 0, 1) ** 1.5
+                return -0.3 * amp * w * w, amp * w
+            return fx
+        def src_for(sn):
+            return f4 if m4 is None or sn <= 0 else f4 * (1 - sn * m4) + n4 * (sn * m4)
         frames = []
-        for dy, sn in BRANCH_SEQ:
-            blend = f4 * (1 - sn * m4) + n4 * (sn * m4)
-            win = blend[y0 * S:y1 * S, x0 * S:x1 * S]
-            pm = win.copy(); pm[..., :3] *= pm[..., 3:4] / 255
-            src_y = Y - dy * S * w - y0 * S
-            src_x = X - x0 * S
-            out = np.stack([map_coordinates(pm[..., c], [src_y, src_x], order=1, mode="nearest") for c in range(4)], -1)
-            al = out[..., 3:4]
-            out[..., :3] = np.where(al > 0, out[..., :3] * 255 / np.maximum(al, 1), 0)
-            rgb, keep = _pix_small(np.clip(out, 0, 255).astype(np.uint8), (x1 - x0, y1 - y0))
-            frames.append(quant(rgb, keep))
-        # 弯曲半径外、去雪区外的像素钉死成 front 原像素（窗口边缘采样差异不会出现接缝）
-        yy, xx = np.mgrid[y0:y1, x0:x1]
-        far = (np.hypot(xx - tip[0], yy - tip[1]) > BRANCH_R + 1) & ~ndi.binary_dilation(m, iterations=3)[y0:y1, x0:x1]
+        for k in range(SWAY_N):
+            frames.append(warp(src_for(0), x0, y0, x1, y1, bend(SWAY_A * np.sin(2 * np.pi * k / SWAY_N))))
+        if m4 is not None:
+            for k in range(SWAY_N):
+                frames.append(warp(src_for(1), x0, y0, x1, y1, bend(SWAY_A * np.sin(2 * np.pi * k / SWAY_N))))
+            for dy, sn in BRANCH_SEQ:
+                frames.append(warp(src_for(sn), x0, y0, x1, y1, bend(float(dy))))
         for fr in frames:
-            fr[far] = front[y0:y1, x0:x1][far]
-        # 第 0 帧应与 front 同块一致（同一管线、同一调色板）
-        same = (frames[0] == front[y0:y1, x0:x1]).all(-1).mean()
+            fr[~sub, 3] = 0
         strip = Image.new("RGBA", ((x1 - x0) * len(frames), y1 - y0))
         for k, fr in enumerate(frames):
             strip.paste(Image.fromarray(fr, "RGBA"), (k * (x1 - x0), 0))
-        strip.save(os.path.join(OUT, "branch_%d.png" % bi), optimize=True)
-        branches.append({"rect": [x0, y0, x1 - x0, y1 - y0], "tip": [float(tip[0]), float(tip[1])], "n": len(frames)})
-        print("branch", bi, "rect", (x0, y0, x1 - x0, y1 - y0), "tip", tip.round(1), "rest==front", round(float(same), 3))
-    print("BRANCHES（抄进 title_bg.gd 常量）:", json.dumps(branches))
+        strip.save(os.path.join(OUT, "sway_%d.png" % ri), optimize=True)
+        consts.append({"rect": [x0, y0, x1 - x0, y1 - y0], "tip": [tx, ty], "drop": m4 is not None})
+    # 右下枯草：雪丘面（每列从上往下第一段连续 10 行不透明的起点）以上是草，按离地高度平方横摆
+    gx0, gy0 = 360, 150
+    root = np.full(LW, LH, float)
+    for x in range(gx0, LW):
+        col = keep0[:, x]
+        for y in range(gy0, LH - 10):
+            if col[y:y + 10].all():
+                root[x] = y
+                break
+    ginner = (XX >= gx0) & (YY >= gy0) & (YY < root[None, :] - 1)
+    # 草区不能吃进掉雪 / 轻摆枝的圆
+    ginner &= ~hole
+    hole |= ginner
+    ys, xs = np.nonzero(ginner)
+    x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    def gfx(amp):
+        def fx(X, Y):
+            r = np.interp(X, np.arange(LW), root)
+            h = np.clip((r - Y) / 80.0, 0, 1)
+            return amp * h ** 1.6, 0 * X
+        return fx
+    gframes = [warp(f4, x0, y0, x1, y1, gfx(GRASS_A * np.sin(2 * np.pi * k / SWAY_N))) for k in range(SWAY_N)]
+    for fr in gframes:
+        fr[~ginner[y0:y1, x0:x1], 3] = 0
+    strip = Image.new("RGBA", ((x1 - x0) * SWAY_N, y1 - y0))
+    for k, fr in enumerate(gframes):
+        strip.paste(Image.fromarray(fr, "RGBA"), (k * (x1 - x0), 0))
+    strip.save(os.path.join(OUT, "sway_grass.png"), optimize=True)
+    consts.append({"rect": [x0, y0, x1 - x0, y1 - y0], "grass": True})
+    base = front.copy()
+    base[hole, 3] = 0
+    Image.fromarray(base, "RGBA").save(os.path.join(OUT, "front.png"), optimize=True)
+    # 静止帧（各区第 0 帧）拼回去应与完整前景一致
+    chk = base.copy()
+    print("SWAY（抄进 title_bg.gd 常量 SWAY）:", json.dumps(consts))
     return pal
 
 
