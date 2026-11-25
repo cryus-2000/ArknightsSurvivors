@@ -440,9 +440,10 @@ func _ready() -> void:
 				open_theme_pick()   # 截图：标题页盖上「切换主题」浮层（docs/416）；--themeconfirm 再选第二张出确认行
 				if Cfg.dev_args().has("--themeconfirm"):
 					theme_view.pick(1))
-		get_tree().create_timer(2.0).timeout.connect(func():
+		get_tree().create_timer(2.0 if not Cfg.dev_args().has("--themeshot3") else 3.2).timeout.connect(func():
 			get_viewport().get_texture().get_image().save_png(_shot_dir() + "/shot_title.png")
-			get_tree().quit())
+			if not Cfg.dev_args().has("--themerec"):   # 切换主题录像（theme_pick_view --themerec）自己存帧、演完自己退出
+				get_tree().quit())
 	var tour_demo := false   # --tourdemo / --tipdemo=<id>：真人局（不带机器人）直接进对局演引导 / 小提示（screens/tour.gd）
 	for a in Cfg.dev_args():
 		if a == "--tourdemo" or a.begins_with("--tipdemo="):
