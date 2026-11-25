@@ -77,6 +77,19 @@ window.__syRL = {
   // 主题（用户 11-25：一主题一 Toy，启动 / 载入各一套）：export_web.py 按 build.json theme 写入；萨米换自己的提示与局间重载页
   var THEME = /*SHUIYUE_THEME*/'deep_sea';
   var TIPS_TH = /*SHUIYUE_TIPS*/null;
+  // 一包多主题（itch / 桌面网页，docs/416）：包里每个主题的名字与提示 {id: {name, tips}}（export_web.py 写入）。
+  // 用哪个主题：局间重载标记里的目标主题（切换主题时写，core/theme_restart.gd）→ localStorage sy_theme（玩家上次选的）→ 打包主题；
+  // 只认包里有的主题，Toy 包只带一个主题，等于不变。这样切到萨米时重载页和启动页不会先闪一下水月
+  var THEMES = /*SHUIYUE_THEMES*/{};
+  (function () {
+    var want = '';
+    try { var rl0 = window.__syRL.peek(); if (rl0 && rl0.theme) want = String(rl0.theme); } catch (e) {}
+    if (!want) { try { want = localStorage.getItem('sy_theme') || ''; } catch (e) {} }
+    if (want && want !== THEME && THEMES[want]) {
+      THEME = want;
+      TIPS_TH = THEMES[want].tips || null;
+    }
+  })();
   if (TIPS_TH && TIPS_TH.length) TIPS = TIPS_TH;
   var R = 192, C = 2 * Math.PI * R;
   function mb(x) { return (x / 1048576).toFixed(1); }
@@ -630,7 +643,7 @@ window.__syRL = {
     d.appendChild(cv);
     var lg = new Image(); lg.src = 'loader_logo.png';
     var t0 = performance.now(), ti0 = Math.floor(Math.random() * TIPS.length), shown = 0;
-    var GO = T({ meta: '正在返回认知塑造…', hunt: '正在前往寻访…', restart: '正在准备下一局…', title: '正在返回主界面…' }[act] || '正在返回…');
+    var GO = T({ meta: '正在返回认知塑造…', hunt: '正在前往寻访…', restart: '正在准备下一局…', title: '正在返回主界面…', theme: '正在前往 ' + ((THEMES[THEME] || {}).name || '') + '…' }[act] || '正在返回…');
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function ridge(seed, n, amp) {
       var out = [], v = 0, s2 = seed;
@@ -698,7 +711,7 @@ window.__syRL = {
       d.appendChild(jelly);
     });
     var t0 = performance.now(), ti = Math.floor(Math.random() * TIPS.length), tt = 0, shown = 0;
-    var GO = T({ meta: '正在返回认知塑造…', hunt: '正在前往寻访…', restart: '正在准备下一局…', title: '正在返回主界面…' }[act] || '正在返回…');
+    var GO = T({ meta: '正在返回认知塑造…', hunt: '正在前往寻访…', restart: '正在准备下一局…', title: '正在返回主界面…', theme: '正在前往 ' + ((THEMES[THEME] || {}).name || '') + '…' }[act] || '正在返回…');
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var LAY = [[-8, 2.5, 0.2, 0.9, [158, 230, 240], [82, 110, 133], [26, 77, 102], 0.16], [-4, 3, 0.13, -1.3, [92, 224, 230], [64, 89, 112], [13, 51, 71], 0.4],
                [0, 2, 0.09, 1.7, [46, 184, 199], [46, 69, 89], [5, 23, 36], 0.92]];

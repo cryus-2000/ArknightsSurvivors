@@ -9,7 +9,7 @@ signal closed
 const UI = preload("res://scripts/ui.gd")
 const ThemePack = preload("res://scripts/core/theme_pack.gd")
 const Restart = preload("res://scripts/core/theme_restart.gd")
-const DIFF_NAMES := ["常规", "高压", "深潮"]
+const D = preload("res://scripts/data.gd")
 
 var font: Font
 var ids: Array = []
@@ -53,6 +53,18 @@ func progress(tid: String) -> Dictionary:
 		return {"diff": int(Cfg.diff_unlocked), "end": (Cfg.endings_cleared as Array).size()}
 	var d: Dictionary = Cfg.theme_saves.get(tid, {})
 	return {"diff": int(d.get("diff_unlocked", 0)), "end": (d.get("endings_cleared", []) as Array).size()}
+
+
+## 某个主题的难度档名：那个主题自己的文案表 themes/<id>/data/strings.json 的 diff.<档>.name（萨米「高寒 / 冻土 / 极地」，claude/sami-term-clean 21279a56b、docs/413），
+## 没有就用 DIFF_PRESETS 原名（水月）。卡片要同时显示两个主题，所以不走只认当前主题的 theme_text
+func diff_name(tid: String, k: int) -> String:
+	k = clampi(k, 0, D.DIFF_PRESETS.size() - 1)
+	var p := "res://themes/%s/data/strings.json" % tid
+	if FileAccess.file_exists(p):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if j is Dictionary and str(j.get("diff.%d.name" % k, "")) != "":
+			return str(j["diff.%d.name" % k])
+	return str(D.DIFF_PRESETS[k].name)
 
 
 func theme_name(tid: String) -> String:
@@ -144,7 +156,7 @@ func _draw() -> void:
 		if cur:
 			UI.text(self, font, r.position + Vector2(20, 72), "当前主题", 14, Color(0.616, 0.898, 0.937))
 		var pg := progress(tid)
-		UI.text(self, font, r.position + Vector2(20, ch - 52), "最高难度：%s" % DIFF_NAMES[clampi(int(pg.diff), 0, DIFF_NAMES.size() - 1)], 15, Color(0.635, 0.725, 0.784))
+		UI.text(self, font, r.position + Vector2(20, ch - 52), "最高难度：%s" % diff_name(tid, int(pg.diff)), 15, Color(0.635, 0.725, 0.784))
 		UI.text(self, font, r.position + Vector2(20, ch - 26), "已达成结局：%d" % int(pg.end), 15, Color(0.635, 0.725, 0.784))
 	var by := y0 + ch + 34.0
 	if confirm and sel < ids.size():

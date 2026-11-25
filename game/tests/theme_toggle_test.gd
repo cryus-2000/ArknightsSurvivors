@@ -72,5 +72,6 @@ func _ready() -> void:
 	v.go()
 	check(v.going and Cfg.theme_next == "sami", "确认后记下目标主题（theme_next=%s）" % Cfg.theme_next)
 	Cfg.theme_next = ""
+	check(v.diff_name("deep_sea", 2) == "深潮" and v.diff_name("deep_sea", 9) == "深潮", "水月难度名用原名、越界夹住")
 	print("THEME TOGGLE failures=%d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)

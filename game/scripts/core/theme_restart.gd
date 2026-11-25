@@ -14,7 +14,9 @@ static func go(node: Node, tid: String) -> void:
 	if Cfg.dev_args().has("--themenorestart"):
 		return   # 测试：只验证存档写了什么，不真的重启
 	if OS.has_feature("web"):
-		load("res://scripts/core/run_reload.gd").go(node, "theme")
+		# 加载器在引擎起来之前就要画启动页 / 重载页：目标主题写进重载标记（本次）和 localStorage sy_theme（以后每次打开），不闪水月（tools/web/loader.js）
+		JavaScriptBridge.eval("try{localStorage.setItem('sy_theme', %s)}catch(e){}" % JSON.stringify(tid), true)
+		load("res://scripts/core/run_reload.gd").go(node, "theme", {"theme": tid})
 		return
 	OS.set_restart_on_exit(true, OS.get_cmdline_args())
 	node.get_tree().quit()
