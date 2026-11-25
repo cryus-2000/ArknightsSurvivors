@@ -108,7 +108,19 @@ def graze_frames(src):
     eat[:480, 520:] = mag
     up_flick = base.copy()
     up_flick[330:440, 500:610] = flick[330:440, 500:610]
-    raws = [eat, base, up_flick]
+    # 11-25 用户嫌突兀（「没有鹿活着的感觉」）：再加 3 帧，同一底图局部重绘——
+    #   半低头（低头 / 抬头的过渡，也用作吃草时半抬头）：同吃草帧处理（左半身换回底图、清残角）；
+    #   头转向镜头（张望、转身的中间帧）：只取头颈区；甩尾：只取尾巴区
+    mid = np.asarray(Image.open(raw(src, "deer_mid")).convert("RGB").resize((1024, 1024))).copy()
+    mid[:, :520] = base[:, :520]
+    mid[:480, 520:] = mag
+    face_e = np.asarray(Image.open(raw(src, "deer_face")).convert("RGB").resize((1024, 1024)))
+    face = base.copy()
+    face[:640, 440:] = face_e[:640, 440:]
+    tail_e = np.asarray(Image.open(raw(src, "deer_tail")).convert("RGB").resize((1024, 1024)))
+    tail = base.copy()
+    tail[480:720, 180:330] = tail_e[480:720, 180:330]
+    raws = [eat, base, up_flick, mid, face, tail]
     alphas = []
     for im in raws:
         fg = ~ndi.binary_dilation(magenta_mask(im.astype(float) / 255), iterations=2)
@@ -133,12 +145,12 @@ def graze_frames(src):
         smalls.append((np.clip(rgb, 0, 255).astype(np.uint8), al2 > 110))
     # 一套调色板：三张拼起来一起量化
     cat = Image.fromarray(np.concatenate([r for r, _ in smalls], 1))
-    pal = cat.quantize(colors=20, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = cat.quantize(colors=24, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     frames = []
     for rgb, keep in smalls:
         q = np.asarray(Image.fromarray(rgb).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB"))
         frames.append(np.dstack([q, keep * 255]).astype(np.uint8))
-    eat_f, up_f, flick_f = frames
+    eat_f, up_f, flick_f, mid_f, face_f, tail_f = frames
     # 嚼：嘴部（最右下角的不透明像素附近 6×4）上移 1 像素
     chew = eat_f.copy()
     op = eat_f[..., 3] > 0
@@ -149,8 +161,8 @@ def graze_frames(src):
     bx0, bx1, by0, by1 = max(0, mx - 5), mx + 1, max(1, yb - 3), yb + 1
     chew[by0 - 1:by1 - 1, bx0:bx1] = eat_f[by0:by1, bx0:bx1]
     chew[by1 - 1, bx0:bx1, 3] = 0
-    out = [eat_f, chew, up_f, flick_f]
-    strip = Image.new("RGBA", (GW * 4, GH))
+    out = [eat_f, chew, up_f, flick_f, mid_f, face_f, tail_f]   # 0 吃 1 嚼 2 抬头 3 甩耳 4 半低头 5 看镜头 6 甩尾
+    strip = Image.new("RGBA", (GW * len(out), GH))
     w, h = out[0].shape[1], out[0].shape[0]
     for i, f in enumerate(out):
         strip.alpha_composite(Image.fromarray(f, "RGBA"), (i * GW + (GW - w) // 2, GH - h))

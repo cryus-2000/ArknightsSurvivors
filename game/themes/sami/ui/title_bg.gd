@@ -76,14 +76,26 @@ var _drop_i := 0
 var _falls: Array = []        # [pos, vel, age, ground_y]
 var _bits: Array = []         # 雪粉：[pos, vel, age, life]
 # 角兽
-enum D { WALK, STOP, GRAZE, LOOK }
-var _ds := D.WALK
-var _dt := 0.0
-var _dlen := 3.5
+# 吃草帧条（deer_graze.png）里的帧号
+const F_EAT := 0
+const F_CHEW := 1
+const F_UP := 2
+const F_EAR := 3
+const F_MID := 4                            # 半低头：低头 / 抬头的过渡，也用作吃草时半抬头
+const F_FACE := 5                           # 头转向镜头：张望、转身的中间帧
+const F_TAIL := 6
+const WALK_STRIDE := 1.15                   # 走路每帧对应的前进距离（美术像素）：腿帧按走过的距离推进，脚不打滑
+const ACCEL := 0.7                          # 起步 / 停步的缓冲秒数
 var _dx := 370.0
 var _dir := -1.0
-var _walk_left := 36.0
-var _flick_at: Array = []
+var _walking := true
+var _walk_len := 36.0         # 这一段要走的距离
+var _walk_done := 0.0
+var _walk_t := 0.0
+var _walk_dist := 0.0         # 累计走过的距离（推腿帧用）
+var _seq: Array = []          # 动作片段队列：[帧号, 秒数, 叠在上面半透明的帧号（-1 无）, 片段开始时换方向（0 / ±1）]
+var _seg_t := 0.0
+var _plan := 0                # 下一步：0 吃草一轮，1 张望后走
 
 
 func _ready() -> void:
@@ -225,36 +237,86 @@ func _step_snow(dt: float) -> void:
 	_bits = bk
 
 
-## 角兽：走（WALK）→ 停（STOP，抬头站一下）→ 吃草（GRAZE：吃 / 嚼交替）→ 张望（LOOK，甩耳）→ 换方向再走
+## 角兽（11-25 用户嫌突兀）：走路有起步 / 停步缓冲、腿帧按距离推进；停下后抬头站一下 → 低头（半低头过渡 + 一帧半透明叠帧当动势）→
+## 不规律地吃草（每口嚼的次数、停顿随机，偶尔半抬头停一下）→ 抬头（同样过渡）→ 张望（有时转头看镜头、甩耳、甩尾）→
+## 要换方向就先转头看镜头、在这一帧上翻面、再转回侧面 → 再走
 func _step_deer(dt: float) -> void:
-	_dt += dt
-	match _ds:
-		D.WALK:
-			var mv: float = minf(WALK_SPEED * dt, _walk_left)
-			_dx += _dir * mv
-			_walk_left -= mv
-			if _walk_left <= 0.01 or _dx <= DEER_X[0] or _dx >= DEER_X[1]:
-				_dx = clampf(_dx, DEER_X[0], DEER_X[1])
-				_go(D.STOP, 0.6)
-		D.STOP:
-			if _dt >= _dlen:
-				_go(D.GRAZE, _rng.randf_range(4.5, 6.5))
-		D.GRAZE:
-			if _dt >= _dlen:
-				_go(D.LOOK, _rng.randf_range(1.6, 2.6))
-				_flick_at = [_rng.randf_range(0.4, _dlen - 0.4)]
-		D.LOOK:
-			if _dt >= _dlen:
-				# 换方向：离哪头近就往另一头走，几步（24–44 像素）
-				_dir = -1.0 if _dx > (DEER_X[0] + DEER_X[1]) * 0.5 else 1.0
-				_walk_left = _rng.randf_range(24.0, 44.0)
-				_go(D.WALK, 0.0)
+	if _walking:
+		_walk_t += dt
+		var left := _walk_len - _walk_done
+		# 速度：起步 ACCEL 秒内从 0 升到全速，剩最后一段时按剩余距离降速
+		var v := WALK_SPEED * minf(1.0, _walk_t / ACCEL) * clampf(left / (WALK_SPEED * ACCEL * 0.5), 0.15, 1.0)
+		var mv := minf(v * dt, left)
+		var nx := clampf(_dx + _dir * mv, DEER_X[0], DEER_X[1])
+		mv = absf(nx - _dx)
+		_dx = nx
+		_walk_done += mv
+		_walk_dist += mv
+		if left - mv <= 0.05 or (nx <= DEER_X[0] or nx >= DEER_X[1]) and mv < 0.001:
+			_walking = false
+			_plan = 0
+			_queue([[F_UP, _rng.randf_range(0.4, 0.9), -1, 0]])
+			if _rng.randf() < 0.4:
+				_queue([[F_TAIL, 0.18, -1, 0], [F_UP, 0.3, -1, 0]])
+		return
+	_seg_t += dt
+	while not _seq.is_empty() and _seg_t >= float(_seq[0][1]):
+		_seg_t -= float(_seq[0][1])
+		_seq.pop_front()
+		if not _seq.is_empty() and int(_seq[0][3]) != 0:
+			_dir = float(_seq[0][3])
+	if _seq.is_empty():
+		_seg_t = 0.0
+		if _plan == 2:
+			_walking = true
+			_walk_t = 0.0
+			_walk_done = 0.0
+			_walk_len = _rng.randf_range(24.0, 44.0)
+		else:
+			_next_action()
 
 
-func _go(s: int, len: float) -> void:
-	_ds = s
-	_dt = 0.0
-	_dlen = len
+func _queue(steps: Array) -> void:
+	for st in steps:
+		_seq.append(st)
+
+
+func _lower() -> void:
+	_queue([[F_UP, 0.07, F_MID, 0], [F_MID, 0.14, -1, 0], [F_MID, 0.07, F_EAT, 0]])
+
+
+func _raise() -> void:
+	_queue([[F_EAT, 0.07, F_MID, 0], [F_MID, 0.14, -1, 0], [F_MID, 0.07, F_UP, 0]])
+
+
+func _next_action() -> void:
+	if _plan == 0:
+		# 吃草一轮：低头 → 若干口（每口嚼 1–3 下、停顿随机）→ 偶尔半抬头张一下再低头 → 抬头
+		_lower()
+		for bite in _rng.randi_range(2, 4):
+			_queue([[F_EAT, _rng.randf_range(0.35, 1.1), -1, 0]])
+			for c in _rng.randi_range(1, 3):
+				_queue([[F_CHEW, _rng.randf_range(0.18, 0.3), -1, 0], [F_EAT, _rng.randf_range(0.15, 0.3), -1, 0]])
+			if _rng.randf() < 0.25:
+				_queue([[F_EAT, 0.08, F_MID, 0], [F_MID, _rng.randf_range(0.6, 1.3), -1, 0], [F_MID, 0.08, F_EAT, 0]])
+		_raise()
+		_plan = 1
+		return
+	# 张望：抬头站着，有时转头看镜头、甩耳、甩尾
+	_queue([[F_UP, _rng.randf_range(0.5, 1.0), -1, 0]])
+	if _rng.randf() < 0.6:
+		_queue([[F_UP, 0.1, F_FACE, 0], [F_FACE, _rng.randf_range(0.8, 1.8), -1, 0], [F_FACE, 0.1, F_UP, 0]])
+	if _rng.randf() < 0.7:
+		_queue([[F_UP, _rng.randf_range(0.3, 0.7), -1, 0], [F_EAR, 0.15, -1, 0]])
+	if _rng.randf() < 0.5:
+		_queue([[F_UP, _rng.randf_range(0.2, 0.5), -1, 0], [F_TAIL, 0.2, -1, 0]])
+	_queue([[F_UP, _rng.randf_range(0.3, 0.6), -1, 0]])
+	# 下一段往哪走：离哪头近就往另一头；要换方向先转身（侧 → 看镜头 → 翻面 → 侧）
+	var nd := -1.0 if _dx > (DEER_X[0] + DEER_X[1]) * 0.5 else 1.0
+	if nd != _dir:
+		_queue([[F_UP, 0.1, F_FACE, 0], [F_FACE, 0.22, -1, 0], [F_FACE, 0.22, -1, int(nd)], [F_FACE, 0.1, F_UP, 0], [F_UP, 0.25, -1, 0]])
+	_queue([[-1, 0.0, -1, 0]])   # 哨兵：走完这串就开始走
+	_plan = 2
 
 
 # ------------------------------------------------------------------ 绘制
@@ -272,27 +334,26 @@ func _draw_back() -> void:
 func _draw_deer() -> void:
 	var still: bool = _still > 0.5
 	var tex: Texture2D = _graze
-	var f := 0
-	if still:
-		f = 0
-	else:
-		match _ds:
-			D.WALK:
-				tex = _walk
-				f = int(_dt * WALK_FPS) % 12
-			D.STOP:
-				f = 2
-			D.GRAZE:
-				f = int(_dt / 0.55) % 2
-			D.LOOK:
-				f = 2
-				for ft in _flick_at:
-					if _dt >= float(ft) and _dt < float(ft) + 0.15:
-						f = 3
+	var f := F_EAT
+	var f2 := -1
+	var a2 := 0.0
+	if not still:
+		if _walking:
+			tex = _walk
+			f = int(_walk_dist / WALK_STRIDE) % 12
+		elif not _seq.is_empty() and int(_seq[0][0]) >= 0:
+			f = int(_seq[0][0])
+			f2 = int(_seq[0][2])
+			a2 = 0.5
+		else:
+			f = F_UP
 	# 帧条朝右；往左时以格子中线水平翻转
 	var cx := roundf(_dx) + GW * 0.5
 	_deer_ci.draw_set_transform(Vector2(cx, DEER_Y), 0.0, Vector2(_dir if not still else -1.0, 1.0))
-	_deer_ci.draw_texture_rect_region(tex, Rect2(Vector2(-GW * 0.5, -GH), Vector2(GW, GH)), Rect2(f * GW, 0, GW, GH))
+	var dst := Rect2(Vector2(-GW * 0.5, -GH), Vector2(GW, GH))
+	_deer_ci.draw_texture_rect_region(tex, dst, Rect2(f * GW, 0, GW, GH))
+	if f2 >= 0:   # 过渡：下一帧半透明叠上，当作动势
+		_deer_ci.draw_texture_rect_region(_graze, dst, Rect2(f2 * GW, 0, GW, GH), Color(1, 1, 1, a2))
 	_deer_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
