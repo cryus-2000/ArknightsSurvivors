@@ -23,6 +23,10 @@
   },
   "mechanics": [
     {
+      "id": "sand",
+      "script": "res://themes/sami/mech/mech_sand.gd"
+    },
+    {
       "id": "cold",
       "script": "res://themes/sami/mech/mech_cold.gd"
     },
