@@ -31,19 +31,7 @@ const META_BAKED_PREFIX := {"hsg": "hoshiguma", "mz": "mizuki", "sg": "siege", "
 const MI = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §11）：斩痕 / 照地光提亮
 const ART := "res://art/fx/pxp/pxp_%s.png"
 const IDS := {"logos": true, "skadi": true, "hoshiguma": true, "lumen": true, "eyjafjalla": true, "siege": true, "exusiai": true, "mizuki": true, "angelina": true, "saria": true, "texas": true, "gladiia": true, "ulpianus": true, "suzuran": true, "irene": true, "kaltsit": true, "wisadel": true, "skalter": true, "specter_unchained": true, "lappland": true}
-const GL = preload("res://scripts/render/fx_pxplane_gl.gd")   # 歌蕾蒂娅一节（docs/263）单独成文件
-const UL = preload("res://scripts/render/fx_pxplane_ul.gd")   # 乌尔比安一节（docs/266）单独成文件
-const KA = preload("res://scripts/render/fx_pxplane_kal.gd")   # 凯尔希一节（docs/265）单独成文件
-const SU = preload("res://scripts/render/fx_pxplane_su.gd")
 const CUE = preload("res://scripts/render/fx_pxplane_cue.gd")   # 成长节点通用提示（docs/310 §2）   # 归溟幽灵鲨一节（docs/268）单独成文件
-const TX = preload("res://scripts/render/fx_pxplane_tx.gd")   # 德克萨斯一节（docs/286 §4 拆出）
-const SK = preload("res://scripts/render/fx_pxplane_sk.gd")   # 浊心斯卡蒂一节（docs/286 §4 拆出）
-const MZ = preload("res://scripts/render/fx_pxplane_mz.gd")   # 水月一节（docs/286 §4 拆出）
-const SG = preload("res://scripts/render/fx_pxplane_sg.gd")   # 推进之王一节（docs/286 §4 拆出）
-const EY = preload("res://scripts/render/fx_pxplane_ey.gd")   # 艾雅法拉一节（docs/286 §4 拆出）
-const LG = preload("res://scripts/render/fx_pxplane_lg.gd")   # 逻各斯一节（docs/286 §4 拆出）
-const LM = preload("res://scripts/render/fx_pxplane_lm.gd")   # 流明一节（docs/286 §4 拆出）
-const HSG = preload("res://scripts/render/fx_pxplane_hsg.gd")   # 星熊一节（docs/286 §4 拆出）
 ## 接管时仍照画的原 pfx 帧条（状态提示，不属于攻击特效）：星熊格挡闪光、反击架势盾沿光
 const KEEP_PFX := {"hoshiguma": {"fx_hoshiguma_block": true, "fx_hoshiguma_guard_glow": true}, "gladiia": {"fx_gladiia_water_glide": true}}   # 歌蕾蒂娅水滑行是跑动拖尾，不属攻击特效
 const DIRS := [-90, -45, 0, 45, 90]
@@ -102,6 +90,136 @@ static func owns_id(game, oid: String) -> bool:
 
 
 ## 能天使一节（docs/262，单独文件 fx_pxplane_exu.gd；运行时 load 避免循环 preload）
+## docs/415 第 4 步：各人的转平面文件按需读（原来 12 个 const preload 随本文件一起编译）。取用函数缓存在静态变量里（热路径不查字典）；
+## 载入页 / 招募面板按编队预读（px_warm），跨局放掉不在编队里的（px_release）。exu / ang / sa / sz / ir / wd / lp 七个本来就是用到时 new，这里只预编译脚本。
+const PX_OF := {"gladiia": "gl", "ulpianus": "ul", "kaltsit": "kal", "specter_unchained": "su", "texas": "tx", "skalter": "sk", "mizuki": "mz", "siege": "sg", "eyjafjalla": "ey", "logos": "lg", "lumen": "lm", "hoshiguma": "hsg", "exusiai": "exu", "angelina": "ang", "saria": "sa", "suzuran": "sz", "irene": "ir", "wisadel": "wd", "lappland": "lp"}
+static var _px_hold := {}   # 预读的七个「用到时 new」文件：id → 脚本（只为留住编译结果）
+static var _p_GL = null
+static func _GL():
+	if _p_GL == null:
+		_p_GL = load("res://scripts/render/fx_pxplane_gl.gd")
+	return _p_GL
+static var _p_UL = null
+static func _UL():
+	if _p_UL == null:
+		_p_UL = load("res://scripts/render/fx_pxplane_ul.gd")
+	return _p_UL
+static var _p_KA = null
+static func _KA():
+	if _p_KA == null:
+		_p_KA = load("res://scripts/render/fx_pxplane_kal.gd")
+	return _p_KA
+static var _p_SU = null
+static func _SU():
+	if _p_SU == null:
+		_p_SU = load("res://scripts/render/fx_pxplane_su.gd")
+	return _p_SU
+static var _p_TX = null
+static func _TX():
+	if _p_TX == null:
+		_p_TX = load("res://scripts/render/fx_pxplane_tx.gd")
+	return _p_TX
+static var _p_SK = null
+static func _SK():
+	if _p_SK == null:
+		_p_SK = load("res://scripts/render/fx_pxplane_sk.gd")
+	return _p_SK
+static var _p_MZ = null
+static func _MZ():
+	if _p_MZ == null:
+		_p_MZ = load("res://scripts/render/fx_pxplane_mz.gd")
+	return _p_MZ
+static var _p_SG = null
+static func _SG():
+	if _p_SG == null:
+		_p_SG = load("res://scripts/render/fx_pxplane_sg.gd")
+	return _p_SG
+static var _p_EY = null
+static func _EY():
+	if _p_EY == null:
+		_p_EY = load("res://scripts/render/fx_pxplane_ey.gd")
+	return _p_EY
+static var _p_LG = null
+static func _LG():
+	if _p_LG == null:
+		_p_LG = load("res://scripts/render/fx_pxplane_lg.gd")
+	return _p_LG
+static var _p_LM = null
+static func _LM():
+	if _p_LM == null:
+		_p_LM = load("res://scripts/render/fx_pxplane_lm.gd")
+	return _p_LM
+static var _p_HSG = null
+static func _HSG():
+	if _p_HSG == null:
+		_p_HSG = load("res://scripts/render/fx_pxplane_hsg.gd")
+	return _p_HSG
+
+
+static func px_warm(ids: Array) -> void:
+	for cid in ids:
+		match str(cid):
+			"gladiia":
+				_GL()
+			"ulpianus":
+				_UL()
+			"kaltsit":
+				_KA()
+			"specter_unchained":
+				_SU()
+			"texas":
+				_TX()
+			"skalter":
+				_SK()
+			"mizuki":
+				_MZ()
+			"siege":
+				_SG()
+			"eyjafjalla":
+				_EY()
+			"logos":
+				_LG()
+			"lumen":
+				_LM()
+			"hoshiguma":
+				_HSG()
+			_:
+				var ab: String = PX_OF.get(str(cid), "")
+				if ab != "" and not _px_hold.has(str(cid)):
+					_px_hold[str(cid)] = load("res://scripts/render/fx_pxplane_%s.gd" % ab)
+
+
+## 跨局：放掉不在 keep（干员 id → true）里的各人文件（实例里缓存的 _exm 等随对局一起销毁）
+static func px_release(keep: Dictionary) -> void:
+	if not keep.has("gladiia"):
+		_p_GL = null
+	if not keep.has("ulpianus"):
+		_p_UL = null
+	if not keep.has("kaltsit"):
+		_p_KA = null
+	if not keep.has("specter_unchained"):
+		_p_SU = null
+	if not keep.has("texas"):
+		_p_TX = null
+	if not keep.has("skalter"):
+		_p_SK = null
+	if not keep.has("mizuki"):
+		_p_MZ = null
+	if not keep.has("siege"):
+		_p_SG = null
+	if not keep.has("eyjafjalla"):
+		_p_EY = null
+	if not keep.has("logos"):
+		_p_LG = null
+	if not keep.has("lumen"):
+		_p_LM = null
+	if not keep.has("hoshiguma"):
+		_p_HSG = null
+	for k in _px_hold.keys():
+		if not keep.has(k):
+			_px_hold.erase(k)
+
+
 var _exm = null
 
 
@@ -369,40 +487,40 @@ func ev(o, kind: String, d: Dictionary) -> void:
 	var R = load("res://scripts/render/fx_recipe.gd").of(g)
 	var p: Dictionary = R.pal(o)
 	if str(o.id) == "hoshiguma":
-		HSG._ev_hsg(self, o, kind, d, raw, t, R, p)
+		_HSG()._ev_hsg(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "lumen":
-		LM._ev_lumen(self, o, kind, d, raw, t, R, p)
+		_LM()._ev_lumen(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "skalter":
-		SK._ev_skalter(self, o, kind, d, raw, t, R, p)
+		_SK()._ev_skalter(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "gladiia":
-		GL.ev(self, o, kind, d, raw, t, R, p)
+		_GL().ev(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "ulpianus":
-		UL.ev(self, o, kind, d, raw, t, R, p)
+		_UL().ev(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "eyjafjalla":
-		EY._ev_ey(self, o, kind, d, raw, t, R, p)
+		_EY()._ev_ey(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "kaltsit":
-		KA.ev(self, o, kind, d, t, R, p)
+		_KA().ev(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "specter_unchained":
-		SU.ev(self, o, kind, d, raw, t, R, p)
+		_SU().ev(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "siege":
-		SG._ev_sg(self, o, kind, d, raw, t, R, p)
+		_SG()._ev_sg(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "exusiai":
 		_ex().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "texas":
-		TX._ev_tx(self, o, kind, d, raw, t, R, p)
+		_TX()._ev_tx(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "mizuki":
-		MZ._ev_mz(self, o, kind, d, raw, t, R, p)
+		_MZ()._ev_mz(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "angelina":   # docs/267：没有「旧做法原样贴」对照，2 时同 1 不画（owns_id 只在 1 接管）
 		_an().ev(o, kind, d, t, R, p)
@@ -411,7 +529,7 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		_sa().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "logos":
-		LG._ev_logos(self, o, kind, d, raw, t, R, p)
+		_LG()._ev_logos(self, o, kind, d, raw, t, R, p)
 		return
 	if str(o.id) == "suzuran":
 		_szx().ev(o, kind, d, t, R, p)
@@ -753,44 +871,44 @@ func _life(k: String, fps_cap: float) -> float:
 func draw_floor(o) -> void:
 	_step()
 	if str(o.id) == "mizuki" and o.hw.has("mz"):
-		MZ._smz(self)._h3mz_draw_keep(o)   # 缠住标记 / 触手桩范围 / 灯火圈：状态件，接管时照画（docs/261）
+		_MZ()._smz(self)._h3mz_draw_keep(o)   # 缠住标记 / 触手桩范围 / 灯火圈：状态件，接管时照画（docs/261）
 	if mode() != 1:
 		return
 	var cv = o.cv
 	var id: String = str(o.id)
 	CUE.floor_layer(self, o)
 	if id == "hoshiguma":
-		HSG._floor_hsg(self, o)
+		_HSG()._floor_hsg(self, o)
 		return
 	if id == "lumen":
-		LM._lm_draw_floor(self, o)
+		_LM()._lm_draw_floor(self, o)
 		return
 	if id == "skalter":
-		SK._sk_draw_floor(self, o)
+		_SK()._sk_draw_floor(self, o)
 		return
 	if id == "gladiia":
-		GL.floor_layer(self, o)
+		_GL().floor_layer(self, o)
 		return
 	if id == "eyjafjalla":
-		EY._ey_floor(self, o)
+		_EY()._ey_floor(self, o)
 		return
 	if id == "kaltsit":
-		KA.floor_layer(self, o)
+		_KA().floor_layer(self, o)
 		return
 	if id == "specter_unchained":
-		SU.floor_layer(self, o)
+		_SU().floor_layer(self, o)
 		return
 	if id == "siege":
-		SG._floor_sg(self, o)
+		_SG()._floor_sg(self, o)
 		return
 	if id == "exusiai":
 		_ex().draw_floor(o)
 		return
 	if id == "texas":
-		TX._floor_tx(self, o)
+		_TX()._floor_tx(self, o)
 		return
 	if id == "mizuki":
-		MZ._mz_draw_floor(self, o)
+		_MZ()._mz_draw_floor(self, o)
 		return
 	if id == "angelina":
 		_an().draw_floor(o)
@@ -799,10 +917,10 @@ func draw_floor(o) -> void:
 		_sa().draw_floor(o)
 		return
 	if id == "logos":
-		LG._lg_draw_floor(self, o)
+		_LG()._lg_draw_floor(self, o)
 		return
 	if id == "ulpianus":
-		UL.floor_layer(self, o)
+		_UL().floor_layer(self, o)
 		return
 	if id == "suzuran":
 		_szx().draw_floor(o)
@@ -830,23 +948,23 @@ func draw_floor(o) -> void:
 ## 上层（_draw_skill_over → fx_recipe.draw_over 转来）：旧做法（2）的整张贴图都画在这里（盖在所有单位上）
 func draw_over(o) -> void:
 	if str(o.id) == "specter_unchained":
-		SU.over(self, o)   # 火星、连携斩线；旧做法对照（2）的整张贴图
+		_SU().over(self, o)   # 火星、连携斩线；旧做法对照（2）的整张贴图
 		return
 	if str(o.id) == "lumen" and o.hw.has("lm"):
 		_sl()._h3lm_draw_units(o)   # 发光单元是本体附属物（不是攻击特效），接管时照画
 	if str(o.id) == "gladiia":
 		_step()
-		GL.over(self, o)   # 链 + 钩头（转平面版、旧做法对照都画）；旧做法的整张贴图
+		_GL().over(self, o)   # 链 + 钩头（转平面版、旧做法对照都画）；旧做法的整张贴图
 		return
 	if str(o.id) == "siege" and mode() == 1:
-		SG._sg_draw_motes(self, o)   # 冲锋号令 / 跃空锤的全队技力粒子（状态提示：技力飞向队友）
+		_SG()._sg_draw_motes(self, o)   # 冲锋号令 / 跃空锤的全队技力粒子（状态提示：技力飞向队友）
 	if str(o.id) == "saria":
 		if mode() == 1:
 			_sa().draw_over(o)   # 状态提示 + 钙化斑（docs/269）
 		return
 	if str(o.id) == "ulpianus":
 		_step()
-		UL.over(self, o)   # 锁链 + 锚（转平面版、旧做法对照都画）
+		_UL().over(self, o)   # 锁链 + 锚（转平面版、旧做法对照都画）
 		return
 	if str(o.id) == "wisadel":
 		if mode() == 1:
@@ -861,20 +979,20 @@ func draw_over(o) -> void:
 	var cv = o.cv
 	var id: String = str(o.id)
 	if id == "lumen":
-		LM._lm_draw_raw(self, o)
+		_LM()._lm_draw_raw(self, o)
 		return
 	if id == "skalter":
-		SK._sk_draw_raw(self, o)
+		_SK()._sk_draw_raw(self, o)
 		return
 	if id == "eyjafjalla":
-		EY._ey_draw_raw(self, o)
+		_EY()._ey_draw_raw(self, o)
 		return
 	if id == "texas":
 		_tx_draw_raw_lines(o)
 	if id == "mizuki" and o.hw.has("mz"):
-		MZ._smz(self)._h3mz_draw_jellies(o)   # 旧做法对照：深蓝之籽照原画法
+		_MZ()._smz(self)._h3mz_draw_jellies(o)   # 旧做法对照：深蓝之籽照原画法
 	if id == "logos":
-		LG._lg_draw_raw(self, o)
+		_LG()._lg_draw_raw(self, o)
 	for it in items_for(id):
 		if str(it.ly) != "raw":
 			continue
@@ -882,8 +1000,8 @@ func draw_over(o) -> void:
 	if id == "logos":
 		return
 	if id == "hoshiguma":   # 般若回旋的锯盾：旧做法整张贴（正圆、光晕烤进颜色、盖在上面）
-		for bm in HSG._booms(self, o):
-			_draw_raw(cv, "hsg_raw_saw", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(_meta("hsg_raw_saw").get("n", 1))), o.pos + bm.dir * HSG._boom_d(bm) + Vector2(0, -22), 0.0, g.PX)
+		for bm in _HSG()._booms(self, o):
+			_draw_raw(cv, "hsg_raw_saw", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(_meta("hsg_raw_saw").get("n", 1))), o.pos + bm.dir * _HSG()._boom_d(bm) + Vector2(0, -22), 0.0, g.PX)
 		return
 	if id == "skadi" and o.get("vg") is Dictionary and not o.vg.is_empty():   # 斯卡蒂剑气（docs/246 §9）；星熊走上面自己的
 		for q in o.vg.get("qi", []):
@@ -911,31 +1029,31 @@ static func sort_items(game) -> Array:
 	for o in game.squad.ops:
 		if IDS.has(str(o.id)) and o.pos != Vector2.INF:
 			if str(o.id) == "lumen":
-				LM._lm_sort_items(r, o, out)
+				_LM()._lm_sort_items(r, o, out)
 				continue
 			if str(o.id) == "skalter":
-				SK._sk_sort_items(r, o, out)
+				_SK()._sk_sort_items(r, o, out)
 				continue
 			if str(o.id) == "gladiia":
-				GL.sort_items(r, o, out)
+				_GL().sort_items(r, o, out)
 				continue
 			if str(o.id) == "eyjafjalla":
-				EY._ey_sort_items(r, o, out)
+				_EY()._ey_sort_items(r, o, out)
 				continue
 			if str(o.id) == "kaltsit":
-				KA.sort_items(r, o, out)
+				_KA().sort_items(r, o, out)
 				continue
 			if str(o.id) == "specter_unchained":
-				SU.sort_items(r, o, out)
+				_SU().sort_items(r, o, out)
 				continue
 			if str(o.id) == "mizuki":
-				MZ._mz_sort_items(r, o, out)
+				_MZ()._mz_sort_items(r, o, out)
 				continue
 			if str(o.id) == "exusiai":
 				r._ex().sort_items(o, out)
 				continue
 			if str(o.id) == "texas":
-				TX._tx_sort_items(r, o, out)
+				_TX()._tx_sort_items(r, o, out)
 				continue
 			if str(o.id) == "angelina":
 				r._an().sort_items(o, out)
@@ -944,10 +1062,10 @@ static func sort_items(game) -> Array:
 				r._sa().sort_items(o, out)
 				continue
 			if str(o.id) == "logos":
-				LG._lg_sort_items(r, o, out)
+				_LG()._lg_sort_items(r, o, out)
 				continue
 			if str(o.id) == "ulpianus":
-				UL.sort_items(r, o, out)
+				_UL().sort_items(r, o, out)
 				continue
 			if str(o.id) == "suzuran":
 				r._szx().sort_items(o, out)
@@ -967,9 +1085,9 @@ static func sort_items(game) -> Array:
 				for qw in r._qis(o):
 					out.append({"wave": qw})
 			elif str(o.id) == "hoshiguma":   # 星熊锯盾 + 剑气齐射（docs/254）
-				for bm in HSG._booms(r, o):
-					out.append({"k": "hsg_saw_up", "t0": 0.0, "gp": HSG._boom_gp(r, o, bm), "flip": false, "loop": true})
-				for qv in HSG._qi_volleys(r, o):
+				for bm in _HSG()._booms(r, o):
+					out.append({"k": "hsg_saw_up", "t0": 0.0, "gp": _HSG()._boom_gp(r, o, bm), "flip": false, "loop": true})
+				for qv in _HSG()._qi_volleys(r, o):
 					out.append({"k": qv.k + "_up_d%d" % qv.d, "fi": qv.f, "gp": qv.gp, "flip": qv.flip})
 	return out
 
@@ -980,13 +1098,13 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		CUE.draw_up(r, ci, it.cue)
 		return
 	if it.has("skr"):   # 浊心斯卡蒂（docs/260）：运行时立起件
-		SK._sk_draw_up(r, ci, it)
+		_SK()._sk_draw_up(r, ci, it)
 		return
 	if it.has("skr_s"):
-		SK._sk_draw_state_up(r, ci, it)
+		_SK()._sk_draw_state_up(r, ci, it)
 		return
 	if it.has("surt"):   # 归溟幽灵鲨运行时件（docs/268）
-		SU.draw_rt(r, ci, it)
+		_SU().draw_rt(r, ci, it)
 		return
 	if it.has("lp"):   # 拉普兰德运行时件（docs/273）
 		r._lp().draw_rt(ci, it)
@@ -1005,7 +1123,7 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		r._draw_core(ci, it)
 		return
 	if it.has("ln"):   # 德克萨斯：运行时直线刀光（冲刺 / 次元斩 / 连携）
-		TX._tx_draw_line(r, ci, it, false)
+		_TX()._tx_draw_line(r, ci, it, false)
 		return
 	if it.has("fi"):   # 星熊剑气：帧号按剑气年龄 / 剩余寿命挑
 		r._draw_strip(ci, str(it.k), int(it.fi), r._gp(it), it.flip, true)
@@ -1017,7 +1135,7 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		r._sa().draw_rt(ci, it)
 		return
 	if it.has("ulrt"):   # 乌尔比安运行时件（docs/266）
-		UL.draw_rt(r, ci, it)
+		_UL().draw_rt(r, ci, it)
 		return
 	if it.has("sz"):   # 铃兰运行时件（docs/271）
 		r._szx().draw_rt(ci, it)
@@ -1029,25 +1147,25 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		r._wd().draw_rt(ci, it)
 		return
 	if it.has("ert"):   # 艾雅法拉运行时件（docs/259）
-		EY._ey_draw_rt(r, ci, it)
+		_EY()._ey_draw_rt(r, ci, it)
 		return
 	if it.has("rt"):
-		LM._lm_draw_rt(r, ci, it)
+		_LM()._lm_draw_rt(r, ci, it)
 		return
 	if it.has("glrt"):
-		GL.draw_rt(r, ci, it)
+		_GL().draw_rt(r, ci, it)
 		return
 	if it.has("mzj"):
-		MZ._mz_draw_jelly(r, ci, it)
+		_MZ()._mz_draw_jelly(r, ci, it)
 		return
 	if it.has("lrt"):
-		LG._lg_draw_rt(r, ci, it)
+		_LG()._lg_draw_rt(r, ci, it)
 		return
 	if it.has("loopk"):
 		r._draw_strip(ci, str(it.loopk), r.frame_of(0.0), r._gp(it), false, false)
 		return
 	if it.get("loop", false) and it.has("life"):   # 循环一次性件（艾雅法拉连携熔岩泡）：带淡入淡出
-		r._draw_strip(ci, str(it.k), r.frame_of(0.0), r._gp(it), false, false, Color(1, 1, 1, EY._ey_loop_a(r, it)))
+		r._draw_strip(ci, str(it.k), r.frame_of(0.0), r._gp(it), false, false, Color(1, 1, 1, _EY()._ey_loop_a(r, it)))
 		return
 	r._draw_strip(ci, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, not it.get("loop", false))
 
@@ -1415,7 +1533,7 @@ func _ey_strip_rot(ci, k: String, fi: int, gp: Vector2, flip: bool, ang: float, 
 	if flip:
 		xf = xf * Transform2D(0.0, Vector2(-1.0, 1.0), 0.0, Vector2.ZERO)
 	if ln < 1.0:   # 帧条局部坐标里沿火体主轴（vis 角）压短，锚点（弹头）不动
-		xf = xf * EY._ey_squash(deg_to_rad(vis), ln)
+		xf = xf * _EY()._ey_squash(deg_to_rad(vis), ln)
 	var tl := Vector2(-float(m.ox) * px, -float(m.oy) * px)
 	var rect := Rect2(tl, Vector2(w * px, h * px))
 	if _strip_in_view(ci, xf * rect):

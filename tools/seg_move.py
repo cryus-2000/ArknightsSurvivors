@@ -75,11 +75,22 @@ def main():
         blocks.append((n, owner[n], blk))
     # 挪过去的块里仍引用原段的名字
     moved = set(names)
-    for n, o, blk in blocks:
+    prefix_left = "--prefix-left" in sys.argv   # 挪过去的块里仍引用留在段里的名字：加 _S(&"seg_x"). 前缀（只改被挪的块）
+    for k, (n, o, blk) in enumerate(blocks):
         body_ids = set(re.findall(r"(?<![.\w])([A-Za-z_]\w*)", re.sub(r'"[^"\n]*"|#[^\n]*', "", blk)))
         left = sorted(x for x in body_ids if SS.OWNER.get(x) in SS.SEGS and x not in moved and x != n)
         if left:
-            print("! %s（%s）里还引用留在段里的：%s" % (n, o, ", ".join("%s@%s" % (x, SS.OWNER[x]) for x in left)))
+            print("! %s（%s）里还引用留在段里的：%s%s" % (n, o, ", ".join("%s@%s" % (x, SS.OWNER[x]) for x in left), "（加前缀）" if prefix_left else ""))
+            if prefix_left:
+                lines = blk.split("\n")
+                for i, ln in enumerate(lines):
+                    if ln.startswith(("static func", "func", "const", "var", "##")) and i == 0:
+                        continue
+                    code, sep, com = ln.partition("#")
+                    for x in left:
+                        code = re.sub(r'(?<![.\w"])%s\b' % re.escape(x), '_S(&"%s").%s' % (SS.OWNER[x], x), code)
+                    lines[i] = code + sep + com
+                blocks[k] = (n, o, "\n".join(lines))
     hw = rd(HW)
     if MARK.strip() not in hw:
         hw = hw.rstrip("\n") + MARK

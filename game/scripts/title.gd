@@ -661,6 +661,11 @@ func _process_main(delta: float) -> void:
 			for sn in _seg_q:
 				keep[sn] = true
 			obc.seg_release(keep)
+			var pxk := {}
+			for cid in _op_ids():
+				pxk[str(cid)] = true
+				_seg_q.append("px:" + str(cid))   # 各人的转平面文件（docs/415 第 4 步）
+			load("res://scripts/render/fx_pxplane.gd").px_release(pxk)
 			for cid in _op_ids():
 				var sp: String = Character.script_path(cid)
 				if not _op_scripts.has(sp) and ResourceLoader.load_threaded_request(sp) == OK:
@@ -684,7 +689,11 @@ func _process_main(delta: float) -> void:
 					get_tree().set_meta("op_script_" + sp.get_file().get_basename(), ResourceLoader.load_threaded_get(sp))   # 挂在场景树上留住缓存，切场景后对局 load() 直接命中
 				_op_scripts.erase(sp)
 		if _op_scripts.is_empty() and not _seg_q.is_empty():   # 干员脚本编完后，每帧读一个编队要用的积木段（docs/415）
-			load("res://scripts/characters/blocks/ob_core.gd")._S(_seg_q.pop_front())
+			var sq = _seg_q.pop_front()
+			if sq is String and sq.begins_with("px:"):
+				load("res://scripts/render/fx_pxplane.gd").px_warm([sq.substr(3)])
+			else:
+				load("res://scripts/characters/blocks/ob_core.gd")._S(sq)
 			A.memlive("载入页·积木段")
 		if not _seg_q.is_empty():
 			_op_warm_more = true

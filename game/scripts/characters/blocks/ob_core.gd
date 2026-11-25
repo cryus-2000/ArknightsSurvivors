@@ -85,6 +85,7 @@ static func seg_warm(ids: Array) -> void:
 	var n := _segs.size()
 	for s in seg_plan(ids):
 		_S(s)
+	load("res://scripts/render/fx_pxplane.gd").px_warm(ids)   # 各人的转平面文件（docs/415 第 4 步）
 	if _segft == 1:
 		print("PF SEGWARM %s 新读 %d 段 %.0f ms" % [str(ids), _segs.size() - n, (Time.get_ticks_usec() - t0) / 1000.0])
 

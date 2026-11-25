@@ -892,6 +892,9 @@ func prefetch_ops(ids: Array) -> void:
 	for sn in obc.seg_plan(ids):
 		if not obc._segs.has(sn) and not _seg_pf.has(sn):
 			_seg_pf.append(sn)
+	for cid in ids:
+		if not _seg_pf.has("px:" + str(cid)):
+			_seg_pf.append("px:" + str(cid))   # 各人的转平面文件（docs/415 第 4 步）
 	if Cfg.mobile_web():
 		return
 	for cid in ids:
@@ -924,7 +927,10 @@ func _seg_pf_step() -> void:
 		if not _seg_pf.is_empty():
 			var sn = _seg_pf.pop_front()
 			var obc = _obc()
-			if not obc._segs.has(sn):
+			if sn is String and sn.begins_with("px:"):
+				load("res://scripts/render/fx_pxplane.gd").px_warm([sn.substr(3)])
+				_seg_pf_new.append(sn)
+			elif not obc._segs.has(sn):
 				obc._S(sn)
 				_seg_pf_new.append(sn)
 		return
@@ -935,10 +941,16 @@ func _seg_pf_step() -> void:
 	var keep := {}
 	for sn in obc.seg_plan(squad.ops.map(func(o): return str(o.id))):
 		keep[sn] = true
+	var pxk := {}
+	for o in squad.ops:
+		pxk[str(o.id)] = true
 	for sn in _seg_pf_new:
+		if sn is String and sn.begins_with("px:"):
+			continue
 		if not keep.has(sn):
 			obc._segs.erase(sn)
 	_seg_pf_new.clear()
+	load("res://scripts/render/fx_pxplane.gd").px_release(pxk)
 
 
 func _op_pf_step() -> void:
