@@ -21,7 +21,9 @@ var rules: Array = []
 
 func tick(dt: float, selected: int, reduce: bool) -> void:
 	if ocean == null:
-		ocean = Ocean.new()
+		# 主题可换剖面画（清单 assets.difficulty_scene_script：萨米 = 冰湖剖面）；没写就是水月海域剖面
+		var sp := str((preload("res://scripts/core/theme_pack.gd").manifest().get("assets", {}) as Dictionary).get("difficulty_scene_script", ""))
+		ocean = (load(sp) if sp != "" and ResourceLoader.exists(sp) else Ocean).new()
 	if tier != selected:
 		from_depth = float(selected) if tier < 0 else depth
 		tier = selected
@@ -154,8 +156,9 @@ func draw(host: Control, vs: Vector2) -> void:
 	text(host,font,304,130,preset.en+" / OPERATION CONDITIONS",11,MUTED)
 	text(host,font,738,66,"%02d" % (tier+1),88,Color("2b3542"))
 	rule(host,169,302,865)
-	text(host,font,305,188,"海域剖面",11,MUTED)
-	text(host,font,688,188,["海面 / SURFACE","深水 / DEEP WATER","海渊 / ABYSS"][tier],10,MUTED)
+	var labs: Array = ocean.labels() if ocean.has_method("labels") else ["海域剖面", ["海面 / SURFACE","深水 / DEEP WATER","海渊 / ABYSS"]]
+	text(host,font,305,188,labs[0],11,MUTED)
+	text(host,font,688,188,labs[1][tier],10,MUTED)
 	host.draw_set_transform(offset+Vector2(302,218)*k,0,Vector2(k*2,k*2))
 	ocean.draw(host,tier,depth,0.0 if Cfg.reduce_motion else clock,change,col)
 	host.draw_set_transform(offset,0,Vector2(k,k))

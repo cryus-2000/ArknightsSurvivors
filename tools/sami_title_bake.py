@@ -411,6 +411,21 @@ def fx_frames(src, pal):
     print("fx clump", [c.shape[:2] for c in clumps])
 
 
+def difficulty_scene(src):
+    """选难度页冰湖剖面（11-25 用户定方向 B）：GCP Gemini 出图 → 282×160 美术像素（与原海域剖面同格），
+    调色板取标题页远 / 中 / 前景三层的全部颜色再压到 48 色 → game/themes/sami/ui/difficulty_lake.png"""
+    cols = set()
+    for nm in ["far", "mid", "front"]:
+        a = np.asarray(Image.open(os.path.join(OUT, nm + ".png")).convert("RGBA"))
+        cols |= set(map(tuple, a[a[..., 3] > 0][:, :3].tolist()))
+    cols = np.array(sorted(cols), np.uint8)
+    pal = Image.fromarray(cols.reshape(1, -1, 3)).quantize(colors=min(48, len(cols)), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    im = fit(Image.open(raw(src, "diff_b")).convert("RGBA"), 282, 160)
+    rgb, _ = _pix_small(np.asarray(im), (282, 160))
+    Image.fromarray(rgb).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB").save(
+        os.path.join(ROOT, "game", "themes", "sami", "ui", "difficulty_lake.png"), optimize=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=os.path.join(ROOT, "build", "imagegen"))
@@ -423,6 +438,7 @@ def main():
     pal = front_and_branches(a.src)   # 11-25 用户：画面静止，只有雪枝掉雪时局部回弹
     fx_frames(a.src, pal)
     graze_frames(a.src)
+    difficulty_scene(a.src)
     print("ok ->", OUT)
 
 

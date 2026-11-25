@@ -53,7 +53,8 @@
     "default": "deep_sea"
   },
   "assets": {
-    "title_bg_script": "res://themes/sami/ui/title_bg.gd"
+    "title_bg_script": "res://themes/sami/ui/title_bg.gd",
+    "difficulty_scene_script": "res://themes/sami/ui/difficulty_scene.gd"
   },
   "modules": {}
 }
