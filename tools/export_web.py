@@ -41,6 +41,22 @@ TYPES = {"index.pck": "application/octet-stream", "index.wasm": "application/was
 
 
 
+def _web_theme(src):
+    """包里的主题（build.json theme，Toy 包由 theme_only 写入；没有 = deep_sea）与它的网页加载提示（themes/<id>/data/loading_tips.json 的 tips，没有 = None 用 loader.js 原样）"""
+    th = "deep_sea"
+    try:
+        with open(os.path.join(src, "game", "data", "build.json"), encoding="utf-8") as fh:
+            th = str(json.load(fh).get("theme", "") or "deep_sea")
+    except (OSError, ValueError):
+        pass
+    tips = None
+    p = os.path.join(src, "game", "themes", th, "data", "loading_tips.json")
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as fh:
+            tips = json.load(fh).get("tips") or None
+    return th, tips
+
+
 def _boot_v(src):
     """启动加载页方向（balance.json ui/boot_v，0 = 现行声呐测绘；10-30 原型）"""
     try:
@@ -418,7 +434,7 @@ def finish(a, tmp, out_dir, toy, commit, src):
     with open(os.path.join(WEB, "lzma_dec.js"), encoding="utf-8") as fh:
         js += fh.read() + "\n"
     with open(os.path.join(WEB, "loader.js"), encoding="utf-8") as fh:
-        js += fh.read().replace("/*SHUIYUE_MANIFEST*/null", json.dumps(manifest, separators=(",", ":"))).replace("/*SHUIYUE_BOOT_V*/0", str(_boot_v(src)))   # 启动页方向（balance ui/boot_v）
+        js += fh.read().replace("/*SHUIYUE_MANIFEST*/null", json.dumps(manifest, separators=(",", ":"))).replace("/*SHUIYUE_BOOT_V*/0", str(_boot_v(src))).replace("/*SHUIYUE_THEME*/'deep_sea'", json.dumps(_web_theme(src)[0])).replace("/*SHUIYUE_TIPS*/null", json.dumps(_web_theme(src)[1], ensure_ascii=False))   # 启动页方向（balance ui/boot_v）；主题与加载提示（萨米单独一套，用户 11-25）
     # 网页容器适配（B站 Toy 横屏 / 安全区，tools/web/container.js）：接在加载器后面，同一个 <script>
     with open(os.path.join(WEB, "container.js"), encoding="utf-8") as fh:
         js += "\n" + fh.read()

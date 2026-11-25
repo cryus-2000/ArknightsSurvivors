@@ -74,6 +74,10 @@ window.__syRL = {
     '同一件藏品再次拿到会升级。',
     '精英一解锁二技能与天赋，精英二解锁三技能。'
   ];
+  // 主题（用户 11-25：一主题一 Toy，启动 / 载入各一套）：export_web.py 按 build.json theme 写入；萨米换自己的提示与局间重载页
+  var THEME = /*SHUIYUE_THEME*/'deep_sea';
+  var TIPS_TH = /*SHUIYUE_TIPS*/null;
+  if (TIPS_TH && TIPS_TH.length) TIPS = TIPS_TH;
   var R = 192, C = 2 * Math.PI * R;
   function mb(x) { return (x / 1048576).toFixed(1); }
   // 多语言（11-16）：boot_l10n.js 在 head 最前选好语言（window.__syL）、给 __syT 查字典；这里按中文原文查，查不到 / 那段没跑就用中文。
@@ -309,7 +313,7 @@ window.__syRL = {
       fx.classList.add('on');   // 淡入（CSS transition）
     };
     img.src = 'loader_rhodes.png';
-    var BG = '#0f1013', TX = '#eceef0', SUB = '#9297a0', ACC = '#36e2dc', RULE = '#353943';
+    var BG = '#0f1013', TX = '#eceef0', SUB = '#9297a0', ACC = THEME === 'sami' ? '#c8d6de' : '#36e2dc', RULE = '#353943';   // 萨米强调色霜白（不用水月的青）
     var clamp = function (x) { return Math.max(0, Math.min(1, x)); }, ease = function (x) { return 1 - Math.pow(1 - clamp(x), 3); };
     function box(x, y, w, h, c, a) { ctx.globalAlpha = a === undefined ? 1 : a; ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); ctx.globalAlpha = 1; }
     function lab(s, x, y, sz, c, al) { ctx.fillStyle = c; ctx.font = Math.round(sz) + 'px Consolas,' + CJK_FONT + '"Microsoft YaHei","PingFang SC",monospace'; ctx.textAlign = al || 'left'; ctx.fillText(s, Math.round(x), Math.round(y)); }
@@ -517,7 +521,7 @@ window.__syRL = {
       var sweepT0 = performance.now();
       d.__sweepT0 = sweepT0;
     }
-    d.className = 'sv sv' + BV;
+    d.className = 'sv sv' + BV + (THEME === 'sami' ? ' th-sami' : '');   // 萨米：强调色由青换霜白（loader.css .th-sami）
     d.innerHTML = BV === 4 ? h : h + FOOT;   // 方向 4 的页脚在安全区框 .p4box 里
     var q = function (s) { return d.querySelector(s); };
     if (BV === 4) return p4Init(d);
@@ -618,7 +622,69 @@ window.__syRL = {
   // 局间整页重载回来（window.__syRL 有标记，core/run_reload.gd）：盖一层「潮汐航标」—— 同对局出发时的载入页（screens/loading_screen.gd）：
   // 深海底图压暗 + 暗角、三只水母浮沉、居中标志、左上同人声明、三层像素浪线（进度点亮）、百分比 / 阶段、提示轮换（11-09 用户：别出开机那套加载页）。
   // 只是画面：进度读 window.__syPct（本加载器 upd 写），撤页跟着加载器根节点一起撤
+  // 萨米的局间重载页（同 themes/sami/ui/loading_skin.gd）：冷灰蓝夜空、淡紫极光、两层雪山脊线、斜落的雪、霜线进度 + 菱形航标
+  function rlPageSami(d, act) {
+    var cv = document.createElement('canvas');
+    cv.id = 'sy-rlpage';
+    cv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:30;background:#12171e';
+    d.appendChild(cv);
+    var lg = new Image(); lg.src = 'loader_logo.png';
+    var t0 = performance.now(), ti0 = Math.floor(Math.random() * TIPS.length), shown = 0;
+    var GO = T({ meta: '正在返回认知塑造…', hunt: '正在前往寻访…', restart: '正在准备下一局…', title: '正在返回主界面…' }[act] || '正在返回…');
+    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function ridge(seed, n, amp) {
+      var out = [], v = 0, s2 = seed;
+      function rnd() { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; }
+      for (var i = 0; i <= n; i++) { v = Math.max(-1, Math.min(1, v + (rnd() - 0.5) * 0.56)); out.push(v * amp + (i % 7 === 3 ? amp * 0.6 * rnd() : 0)); }
+      return out;
+    }
+    var RF = ridge(11, 48, 1), RN = ridge(23, 48, 1);
+    function frame() {
+      if (!cv.isConnected) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      var x = cv.getContext('2d'), t = (performance.now() - t0) / 1000, k = Math.min(W / 1280, H / 720);
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#12171f'); g.addColorStop(1, '#212933'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (var b = 0; b < 3; b++) {   // 极光
+        x.beginPath();
+        for (var i = 0; i <= 40; i++) { var px = W * i / 40, py = H * (0.2 + 0.05 * b) + Math.sin(i * 0.35 + (rm ? 0 : t * 0.25) + b) * 18 * k; if (i) x.lineTo(px, py); else x.moveTo(px, py); }
+        x.lineWidth = 46 * k; x.strokeStyle = 'rgba(112,69,194,' + (0.05 * (1 - 0.25 * b)) + ')'; x.stroke();
+      }
+      [[RF, 0.62, 70, '#2b333d'], [RN, 0.72, 48, '#1a1f26']].forEach(function (r) {
+        x.beginPath(); x.moveTo(0, H);
+        for (var i = 0; i <= 48; i++) x.lineTo(W * i / 48, H * r[1] - r[0][i] * r[2] * k);
+        x.lineTo(W, H); x.closePath(); x.fillStyle = r[3]; x.fill();
+      });
+      x.fillStyle = 'rgba(51,59,69,0.55)'; x.fillRect(0, H * 0.8, W, H * 0.2);
+      for (var j = 0; j < 140; j++) {   // 雪
+        var sx = ((j * 7919 % 1000) / 1000 * W + (rm ? 0 : t * (18 + (j % 5) * 6) * k)) % W;
+        var sy = ((j * 104729 % 1000) / 1000 * H + (rm ? 0 : t * (30 + (j % 7) * 9) * k)) % H;
+        x.fillStyle = 'rgba(230,237,245,' + (0.25 + 0.1 * (j % 4)) + ')'; x.beginPath(); x.arc(sx, sy, (0.6 + (j % 3) * 0.5) * k, 0, 6.283); x.fill();
+      }
+      if (lg.complete && lg.naturalWidth) x.drawImage(lg, W / 2 - 241 * k, H * 0.42, 482 * k, 86 * k);
+      x.font = Math.max(9, 11 * k) + 'px sans-serif'; x.fillStyle = 'rgba(158,173,184,1)'; x.textAlign = 'left';
+      x.fillText(LANG === 'zh' ? 'ARKNIGHTS FAN GAME   明日方舟同人作品 · 非商业' : T('明日方舟同人作品 · 非商业'), 24 * k, 33 * k + 8);
+      var f = Math.max(0, Math.min(1, Number(window.__syPct || 0)));
+      shown += (f - shown) * (rm ? 1 : 0.12);
+      var x0 = W * 0.16, x1 = W * 0.84, y = H * 0.84, xe = x0 + (x1 - x0) * shown, dd = 7 * k;
+      x.strokeStyle = 'rgba(255,255,255,0.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke();
+      x.strokeStyle = 'rgba(224,235,242,0.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0, y); x.lineTo(xe, y); x.stroke();
+      x.fillStyle = 'rgba(224,235,242,' + (rm ? 1 : 0.8 + 0.2 * Math.sin(t * 4)) + ')';
+      x.beginPath(); x.moveTo(xe, y - dd); x.lineTo(xe + dd, y); x.lineTo(xe, y + dd); x.lineTo(xe - dd, y); x.closePath(); x.fill();
+      x.font = Math.max(11, 14 * k) + 'px sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(200,212,220,1)';
+      x.fillText(GO + '  ' + Math.floor(f * 100) + '%', W / 2, y + 28 * k);
+      var tt = t - Math.floor(t / 3.5) * 3.5, ti = (Math.floor(t / 3.5) + ti0) % TIPS.length;
+      x.globalAlpha = Math.max(0, rm ? 1 : Math.min(1, tt / 0.25, (3.5 - tt) / 0.25)); x.fillText('TIPS   ' + T(TIPS[ti]), W / 2, H * 0.935 + 6);
+      x.globalAlpha = 1; x.textAlign = 'left';
+      frameId = requestAnimationFrame(frame);
+    }
+    var frameId = requestAnimationFrame(frame);
+    return function () { cancelAnimationFrame(frameId); };
+  }
+
   function rlPage(d, act) {
+    if (THEME === 'sami') return rlPageSami(d, act);
     var cv = document.createElement('canvas');
     cv.id = 'sy-rlpage';
     cv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;background:#000308';
