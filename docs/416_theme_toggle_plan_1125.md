@@ -145,10 +145,10 @@
 |---|---|---|
 | T-D1 | `eb435ccdf` | 以下几处改为读主题清单：标题背景 `assets.title_bg_script`、载入页 `ui.loading_skin`、启动页 / 载入页提示与强调色 `themes/<id>/data/loading_tips.json`、致谢 `credits_extra.json`、网页加载器提示（`export_web` 注入）、配乐曲目表 `assets.music_layers`。前五项的钩子与萨米分支 `2cd3abf30` / `c0fcfb73e` / `d8a155d25` 的核心改动**逐字相同**，以后合萨米分支不冲突；萨米素材本身不在这里。 |
 | 存档 | `48e67f3ed` | `ThemePack.id()` 解析顺序：开发参数 → build.json → 存档 `[theme] current` → 水月（测试局不读存档键）。`ThemeSave.FIELDS` 加认知塑造 / 生机细胞 / 开场 / 解锁演出，规则：<br>- 旧位置 `[meta]` / `[progress]` 仍写水月那一份；<br>- 认知塑造按 `meta_shape_t` 较新的一份整组合并，重置过的节点不复活；<br>- 名册、寻访凭证、设备号、封面共用。 |
-| 入口 | `352786d7b` | 标题页左侧列表加「切换主题」（交叠菱形图标，档案组）。能选的主题 ≥ 2 才出现：水月恒在，别的主题清单要写 `"selectable": true`；现在萨米占位包没写，所以不显示。二选一卡片浮层 `screens/theme_pick_view.gd`：主题名、最高难度、已达成结局数，当前主题标「当前主题」，选另一张出确认行。确认后 `core/theme_restart.gd`：存档写 `theme_next` → 桌面 `OS.set_restart_on_exit` + quit；网页走 `run_reload.go(node, "theme")` 整页重载，回来停在标题页。 |
+| 入口 | `352786d7b`、`dd4447c49` | 标题页底部一行加「切换主题」（`dd4447c49` 从左侧列表挪下来：列表多一项会压到 Boss 演练 / 集结出发；手机横屏底栏也放得下）。能选的主题 ≥ 2 才出现：水月恒在，别的主题清单要写 `"selectable": true`；现在萨米占位包没写，所以不显示。二选一卡片浮层 `screens/theme_pick_view.gd`：主题名、最高难度、已达成结局数，当前主题标「当前主题」，选另一张出确认行。确认后 `core/theme_restart.gd`：存档写 `theme_next` → 桌面 `OS.set_restart_on_exit` + quit；网页走 `run_reload.go(node, "theme")` 整页重载，回来停在标题页。 |
 
 **和方案的出入**：
-- 入口没做成左上角徽记，做成了左侧菜单里的一项。这样键鼠、手柄、触屏导航都是现成的，标题页版式也不用改。
+- 入口没做成左上角徽记，做成了标题页底部一行（设置 / 操作说明 / 退出 前面）的一项。这样键鼠、手柄、触屏导航都是现成的，标题页版式也不用改。验收截图：桌面 1280×720、手机横屏 780×360（`--titleshot --themeopen --themeconfirm`，萨米临时标 selectable）。
 - 网页重载时盖的底图（`rl_bg.png`）和加载器提示，还是按打包时的主题来；一包多主题时总是水月的。要按目标主题换，需要加载器在引擎起来之前先读 localStorage 里的选择，留作后续。
 - 难度名「常规 / 高压 / 深潮」带水月味，萨米的难度名要另定（memory `theme-terms-no-crossover`）。卡片里暂时沿用。
 
