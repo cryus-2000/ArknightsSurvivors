@@ -1021,6 +1021,42 @@ def golden_record(gid, name, extra, trace, core):
             "trace": trace, "balance": core}
 
 
+SEG_ALWAYS = {"seg_texas", "seg_exusiai", "seg_angelina", "seg_hoshiguma", "seg_ling"}   # 常驻公用段（同 tools/seg_manifest.py ALWAYS）
+SEG_LAZY_CASE = ["irene", "mizuki", "saria"]   # 一局三人：艾丽妮段被流明 / 塞雷娅 / 推进之王共用，水月 / 塞雷娅各自的段
+
+
+def check_seg_lazy(godot):
+    """干员积木段按编队读（docs/415）：① data/op_segs.json 覆盖全部干员；② 一局三人（--seglog --novalidate，发布版口径）
+    只许读到这三人清单里的段 + 常驻公用段。读到别人的段 = 公用代码又无条件调进了某人的段（docs/415 §2.4），按 SEGLOAD 的调用处修"""
+    errs = []
+    man_p = os.path.join(GAME, "data", "op_segs.json")
+    try:
+        man = json.load(open(man_p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"name": "积木段按编队读 seg_lazy", "ok": False, "detail": "读不到 game/data/op_segs.json（tools/seg_manifest.py --write 生成）", "errors": []}
+    miss = [op for op in op_ids() if op not in man]
+    if miss:
+        errs.append("op_segs.json 缺这些干员（跑 tools/seg_manifest.py --write）：" + "、".join(miss))
+    lead, mates = SEG_LAZY_CASE[0], SEG_LAZY_CASE[1:]
+    out, err, to, log = _run(godot_args(godot, ["--balance", "--seed=1", "--op=" + lead, "--squad=" + ",".join(mates), "--norecruit", "--bot=expert",
+                                              "--maxt=60", "--relics=all", "--maxprog", "--sptest", "--seglog", "--novalidate"]), 300, "seg_lazy")
+    se = GR.script_errors(out, err)
+    if to or se:
+        errs.append("超时" if to else se[0][:200])
+    allow = set(SEG_ALWAYS)
+    for op in SEG_LAZY_CASE:
+        allow.update(man.get(op, []))
+    got = {}
+    for m in re.finditer(r"^SEGLOAD (\S+)(?: (.*))?$", out, re.M):
+        got.setdefault(m.group(1), (m.group(2) or "").strip())
+    extra = sorted(s for s in got if s not in allow)
+    for s in extra:
+        errs.append("读到了编队以外的段 %s（调用处 %s）" % (s, got[s]))
+    detail = "%d 名干员有清单；%s 一局读了 %d 个段（常驻 %d），编队外 %d" % (len(man) - (1 if "_base" in man else 0), "+".join(SEG_LAZY_CASE),
+                                                                     len(got), len([s for s in got if s in SEG_ALWAYS]), len(extra))
+    return {"name": "积木段按编队读 seg_lazy", "ok": not errs, "detail": detail, "errors": errs[:6], "log": log}
+
+
 def check_blocks_eq(godot):
     """积木干员 vs 金样（见上）"""
     jobs = [(gid, name, extra) for gid, cases, _ in EQ_GROUPS for name, extra in (cases if EQ_ALL else cases[:1])]
@@ -1440,7 +1476,7 @@ def main():
     ap.add_argument("--ab", metavar="REF", help="与某个提交做 A/B 对比（机器人标准矩阵）")
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="A/B 结束后保留临时工作树")
-    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
+    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
     ap.add_argument("--jobs", type=int, default=GR.MAX_PROCS,
                     help="本次快检最多同时开几个 Godot（缺省 = 全机上限）；全机总数另受 GODOT_MAX_PROCS 限制")
     ap.add_argument("--bal", action="append", default=[], metavar="段/键=值",
@@ -1538,6 +1574,7 @@ def main():
             print("    注意：分级只用于改的过程中；合入 main 的全量在协调人 / 云端 CI 跑", flush=True)
             if "core" in plan["groups"]:
                 jobs.append(lambda: check_core(godot))
+                jobs.append(lambda: check_seg_lazy(godot))   # 积木段按编队读（docs/415）
             if ops:
                 jobs += [(lambda c=c: run_case(godot, c[0], c[1])) for c in smoke_cases() if c[0].split(" · ")[-1] in ops]
                 jobs.append(lambda: check_nodes(godot, ops))
@@ -1584,6 +1621,8 @@ def main():
             jobs.append(lambda: check_native_eq(godot))
         if a.only in (None, "blocks_eq") and not branch_full:
             jobs.append(lambda: check_blocks_eq(godot))
+        if a.only in (None, "seg_lazy"):
+            jobs.append(lambda: check_seg_lazy(godot))   # 一局三人，约 1 分钟（docs/415）
         if a.only in (None, "onboard_reload"):
             jobs.append(lambda: check_onboard_reload(godot))
         if a.only in (None, "opening_transport"):

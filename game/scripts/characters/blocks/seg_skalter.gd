@@ -14,21 +14,6 @@ static func e5_ids(hits: Array) -> Dictionary:
 	return out
 
 
-## blocks 里有没有写 among 的积木（data_operator._init 查一次；没有就不记命中表）
-static func e5_scan(n) -> bool:
-	if n is Dictionary:
-		if n.has("among"):
-			return true
-		for k in n:
-			if e5_scan(n[k]):
-				return true
-	elif n is Array:
-		for x in n:
-			if e5_scan(x):
-				return true
-	return false
-
-
 ## shape.circle 的 band / among：伤害口径同 area_hit（× vs_elite、log_hit、命中特效），多两道筛选；不击退、不眩晕
 static func e5_area(o, b: Dictionary, c: Vector2, r: float, dmg: float) -> Array:
 	var bd = b.get("band", [0.0, 1.0])

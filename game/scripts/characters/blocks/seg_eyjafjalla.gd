@@ -305,37 +305,6 @@ static func hw_affect(o, b: Dictionary, at: Vector2) -> void:
 			apply_status(o, e, s, c)
 
 
-## apply_status 转来：本段的状态（Boss 也吃，所以在「Boss 缺省不受」之前截下）。返回 true = 已处理
-static func hw_status(o, e: Dictionary, s: Dictionary) -> bool:
-	match "st." + str(s.get("st", "")):
-		"st.burn":
-			var dps: float = hw_basis(o, str(s.get("basis", "hit"))) * float(s.get("mult", 0.1))
-			_hw2(o).burns.append({"e": e, "t": float(s.dur), "dps": dps, "ft": 0.0, "s": s})
-			return true
-		"st.requiem":   # 逻各斯段：安魂（直接覆盖剩余时间，同手写）
-			e["requiem_v"] = float(o.base("requiem_bonus", 0.15))   # 安魂增伤读 base.requiem_bonus（10-14 起不再写死 15%）
-			if o.hw.has("rq") and hw_requiem_stack(o, e, s):   # 精英化第 2 批段：叠层安魂（剜魂）
-				return true
-			e["requiem"] = float(s.dur)
-			return true
-		"st.fragile":
-			if str(s.get("kind", "")) == "arts":
-				var g = o.g
-				var mv: float = float(e.get("melt_v", 0.0)) if float(e.get("melt_t", 0.0)) > float(g.t) else 0.0
-				e["melt_t"] = maxf(float(e.get("melt_t", 0.0)), float(g.t) + float(s.dur))
-				e["melt_v"] = maxf(mv, float(s.get("value", 0.08)))
-				if s.has("fx"):
-					fx_play(o, s.fx, e.pos, float(e.r), [e])
-				if s.has("look"):   # 精英化第 2 批段：脚下裂纹（熔蚀）
-					_S(&"seg_logos").hw_melt_mark(o, e, s)
-					if mv <= 0.0:   # 新挂上熔蚀：暗红火星迸一下（docs/310 §4.2，只画）
-						ncue(o, {"p": e.pos, "shape": "burst", "r": float(e.r) + 14.0, "r0": float(e.r) * 0.5, "c": Color("#d2330f"), "n": 7, "life": 0.35, "tag": "熔蚀"})
-			else:
-				e["aura_weak"] = maxf(float(e.get("aura_weak", 0.0)), float(s.dur))
-			return true
-	return false
-
-
 static func hw_pool(o, b: Dictionary, at: Vector2) -> void:
 	var h := _hw2(o)
 	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
@@ -574,20 +543,6 @@ static func hw_pulse_start(o, i: int, sb: Dictionary) -> void:
 	o.s_dur[i] = float(int(dv.get("pulses", 10))) * float(dv.get("every", 0.2))
 
 
-## 技能剩余（data_operator.skill_active_left 转来）：喷发序列 = 剩余次数 × every；-1 = 本段不管
-static func hw_active_left(o, i: int) -> float:
-	if not hw_on(o):
-		return -1.0
-	var pu = o.hw.get("pulse", {})
-	if pu is Dictionary and not pu.is_empty() and int(pu.i) == i:
-		return float(int(pu.n)) * float(pu.every)
-	if o.hw.has("bolts"):
-		return _S(&"seg_logos")._hw3_left(o, i)
-	if o.hw.has("anchor"):
-		return _S(&"seg_ulpianus")._hw4_left(o, i)
-	return -1.0
-
-
 ## cast: instant 的技能（data_operator.update 充满当帧）：扣技力、次数型技能装填、画面 / 飘字。返回 true = 已处理
 static func hw_instant(o, i: int) -> bool:
 	var sk: Array = o.B.get("skills", [])
@@ -796,23 +751,6 @@ static func hw_draw_pfx(o, f: Dictionary, a: float) -> bool:
 			cv.draw_circle(p + Vector2(0, -hh), w * 0.35, Color(2.4, 1.9, 1.2, 0.8 * a))
 			return true
 	return false
-
-
-## 状态条：次数型技能（status 里的 %d = 剩余发数）、喷发序列
-static func hw_status_items(o) -> Array:
-	var out: Array = _S(&"seg_logos").hw3_status_items(o) if o.hw.has("bolts") else []
-	if o.hw.has("anchor"):
-		out += _S(&"seg_ulpianus").hw4_status_items(o)
-	if h3_on(o):   # 手写迁移段第 3 批
-		out += h3_status_items(o)
-	if h4_on(o):   # 手写迁移段第 4 批
-		out += h4_status_items(o)
-	var sk: Array = o.B.get("skills", [])
-	for i in mini(3, sk.size()):
-		var st: String = str(sk[i].get("status", ""))
-		if st != "" and "%d" in st and o.ammo[i] > 0:
-			out.append([st % o.ammo[i], _mf_col(sk[i].get("status_col", []), o.col())])
-	return out
 
 
 # ---------------------------------------------------------------- 本段的校验
@@ -1073,7 +1011,6 @@ static func hw_draw_lobs(o) -> void:
 				o.cv.draw_circle(p, 2.5 * float(s.sz), Color(2.8, 2.3, 1.4))
 
 
-
 ## S2 点燃改版（10-24 用户「二技能有点突兀」，docs/138 §14；旧开关 fx/eyja_s2_v2 10-29 已删，低画质 / 关光学观感时随材质颗粒关）：只对带 big_tex 的火焰弹（S2 点燃弹）
 static func _s2v2(o, bl: Dictionary) -> bool:
 	return bl.hw_b.get("look", {}).has("big_tex") and MagmaProjectile.material_on(o)
@@ -1092,7 +1029,6 @@ static func _s2v2_tick(o, bl: Dictionary, dt: float) -> void:
 		for i in 16:
 			gr.push("fire", bl.pos, Vector2.from_angle(float(i) * TAU / 16.0), MagmaProjectile.HOT)
 		gr.light(bl.pos, 48.0, MagmaProjectile.HOT, 0.1)
-
 
 
 ## 艾雅其余特效颗粒化（10-24 用户「艾雅法拉的所有特效也需要粒子画一下」，docs/138 §14；旧开关 fx/eyja_grains 10-29 已删）：颗粒池可用时返回它，否则 null（照原画法）

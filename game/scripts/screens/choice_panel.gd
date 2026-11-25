@@ -1728,6 +1728,7 @@ func _op_idle(cid: String) -> Dictionary:
 func load_op_tex(cid: String) -> void:
 	g.load_op_fx(cid)   # 手机网页开局没读的专属特效帧条（docs/287 §3 ①）
 	Sfx.warm_op(cid)   # 手机网页开局只注册了编队的专属音效（sfx.warm_begin，docs/319 §15）
+	load("res://scripts/characters/blocks/ob_core.gd").seg_warm([cid])   # 干员积木段按编队读（docs/415）：选卡这一刻在界面上编译，不落在战斗帧
 	g.load_op_sprites(cid)   # 与开局同一份槽表（含受击 / 倒下 / 无盾条）
 
 

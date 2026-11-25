@@ -655,6 +655,12 @@ func _process_main(delta: float) -> void:
 			Sfx.warm_begin(_op_ids())   # 选人 / 难度菜单切曲后，在实际载入页排队，避免菜单取消首段预热
 			A.warm_begin(_op_fx_names(), [])
 			_wl_pending = true   # 对局贴图名单要 game.gd：桌面后台还在编译就先等（载入页照常动），编完再取（下面）
+			var obc = load("res://scripts/characters/blocks/ob_core.gd")   # 干员积木段按编队读（docs/415）：先放掉上一局 / 图鉴留下的段，再排编队要用的
+			_seg_q = obc.seg_plan(_op_ids())
+			var keep := {}
+			for sn in _seg_q:
+				keep[sn] = true
+			obc.seg_release(keep)
 			for cid in _op_ids():
 				var sp: String = Character.script_path(cid)
 				if not _op_scripts.has(sp) and ResourceLoader.load_threaded_request(sp) == OK:
@@ -677,6 +683,11 @@ func _process_main(delta: float) -> void:
 				if ResourceLoader.load_threaded_get_status(sp) == ResourceLoader.THREAD_LOAD_LOADED:
 					get_tree().set_meta("op_script_" + sp.get_file().get_basename(), ResourceLoader.load_threaded_get(sp))   # 挂在场景树上留住缓存，切场景后对局 load() 直接命中
 				_op_scripts.erase(sp)
+		if _op_scripts.is_empty() and not _seg_q.is_empty():   # 干员脚本编完后，每帧读一个编队要用的积木段（docs/415）
+			load("res://scripts/characters/blocks/ob_core.gd")._S(_seg_q.pop_front())
+			A.memlive("载入页·积木段")
+		if not _seg_q.is_empty():
+			_op_warm_more = true
 		if not _op_warm_more and not _grow_strips.is_empty():
 			# 扩散帧条的每帧半径（ob_fx.warm_frame_r，同一张贴图、同一算式）：一帧算一张
 			var sn: String = _grow_strips.pop_back()
@@ -1097,6 +1108,7 @@ func _draw_leaving(vs: Vector2) -> void:
 
 ## 开局干员（选人 / --op；测试的 --squad 一并）JSON 里写到的帧条名（"tex" / "strip"）：出发后的等待里先读进 A.tex 缓存
 var _op_warm_begun := false
+var _seg_q: Array = []   # 载入页待读的干员积木段（docs/415）
 var _game_warm: Node   # 载入页里的着色器预热视口（光学粒子）
 var _wl_pending := false   # 对局贴图名单还没取（等 game.gd 编译完）
 ## 载入页每帧预读预算（读图 + 注册音频合计）：原来 24 + 12 毫秒，载入页动画只有 20–25 帧；10-25「帧率稳定优先」压到 12 毫秒（加一帧渲染不超 16.7），

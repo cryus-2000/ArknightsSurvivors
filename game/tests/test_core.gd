@@ -1397,7 +1397,7 @@ func test_blocks_e5() -> void:
 		bd[1].call(d2)
 		ok(not Ch.validate_operator("skalter", d2), "精英化第 5 批积木校验应拒绝：" + bd[0])
 	var B: Dictionary = OB.compile(sk)
-	ok(OB._S(&"seg_skalter").e5_scan(B) and not OB._S(&"seg_skalter").e5_scan(OB.compile(Ch.load_def("texas"))), "among 扫描：浊心斯卡蒂有，德克萨斯没有")
+	ok(OB.e5_scan(B) and not OB.e5_scan(OB.compile(Ch.load_def("texas"))), "among 扫描：浊心斯卡蒂有，德克萨斯没有")
 	# 召唤物区域半径：r × op_range × (1 + (区域倍率 − 1) × share)，mode: false 先除掉 verb.mode 的放大
 	var o := FakeE5.new()
 	var kd := {"zone": {"r": 120.0, "share": 0.5, "mode": false}}

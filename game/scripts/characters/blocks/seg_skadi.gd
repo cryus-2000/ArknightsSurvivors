@@ -198,14 +198,6 @@ static func hw_draw_waves(o, front := false) -> void:
 
 # ---------------------------------------------------------------- 程序 fx 条目
 
-static func hw_fx_is(f) -> bool:
-	if not (f is Dictionary):
-		return false
-	for k in HW_FX_KINDS:
-		if f.has(k):
-			return true
-	return false
-
 
 ## 一次性程序条目：blade（刀光帧条 + 程序回退 + 水珠）。ctx：c / r / ang
 static func hw_fx_spawn(o, f: Dictionary, ctx: Dictionary) -> void:
@@ -252,37 +244,6 @@ static func _hw_blade(o, bl: Dictionary, r: float, ang: float) -> void:
 		for k in int(mo.get("n", 5)):
 			o.fx({"kind": "mote", "pos": sp + Vector2(g.vrng.randf_range(-12, 12), g.vrng.randf_range(-8, 8)), "vel": Vector2.from_angle(ang + g.vrng.randf_range(-0.8, 0.8)) * g.vrng.randf_range(40, 110) + Vector2(0, -60),
 				"life": float(mo.get("life", 0.4)), "col": mc, "sz": float(mo.get("sz", 2.0)), "grav": float(mo.get("grav", 260.0))})
-
-
-## 常驻程序圈（aura_ring：挂在常驻积木上，生效期间在 at 画一圈地面椭圆）：r = attack（当前普攻半径）/ 数字；col、a（透明度）、w（线宽）、
-## pulse（呼吸幅度）、hz（呼吸频率）、fill（实心底透明度）、sy（压扁，缺省 0.55）。draw_auras 调
-static func hw_draw_rings(o) -> void:
-	if o.pos == Vector2.INF:
-		return
-	var g = o.g
-	for u in o._fxb:
-		var e: Dictionary = o._fxb[u]
-		for f in e.b.get("fx", _EA):
-			if not (f is Dictionary) or not f.has("aura_ring") or not fx_on(o, f):
-				continue
-			var rv: Dictionary = f.aura_ring
-			var r: float
-			if str(rv.get("r", "attack")) == "attack":
-				r = shape_radius(o, o.cur_attack())
-			else:
-				r = float(rv.r)
-			var c: Vector2 = o.lead_pos() if str(f.get("at", "self")) == "leader" else o.pos
-			var ov = f.get("off", [0, 4])
-			c += Vector2(float(ov[0]), float(ov[1])) if ov is Array and ov.size() == 2 else Vector2.ZERO
-			var al: float = fx_hold_alpha(f, e)
-			var col: Color = _mf_col(rv.get("col", []), o.col())
-			var hz: float = float(rv.get("hz", 5.0))
-			var pul: float = float(rv.get("pulse", 0.1)) * sin(g.t * hz)
-			o.cv.draw_set_transform(c, 0.0, Vector2(1.0, float(rv.get("sy", 0.55))))
-			if float(rv.get("fill", 0.0)) > 0.0:
-				o.cv.draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, (float(rv.fill) + pul * 0.5) * al))
-			o.cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, (float(rv.get("a", 0.3)) + pul) * al), float(rv.get("w", 2.0)))
-			o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # ---------------------------------------------------------------- 本段的校验

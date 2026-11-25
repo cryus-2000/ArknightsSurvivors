@@ -43,15 +43,6 @@ static func _hw4(o) -> Dictionary:
 	return h
 
 
-static func hw_parse_cond(s: String) -> Dictionary:
-	var neg := s.begins_with("!")
-	var t := s.substr(1).strip_edges() if neg else s
-	for k in ["timer", "armed"]:
-		if t.begins_with(k + ":") and t.length() > k.length() + 1:
-			return {"neg": neg, "k": k, "a": t.substr(k.length() + 1), "op": "", "v": 0.0}
-	return {}
-
-
 static func hw_cond(o, c: Dictionary) -> bool:
 	if not hw_on(o) or not o.hw.has("anchor"):
 		return false
@@ -795,11 +786,6 @@ static func _hw4_tick(o, dt: float) -> void:
 		_hw4_leash_tick(o, dt)
 
 
-## 锚在外面：不起手（hw_busy 转来）
-static func hw4_busy(o) -> bool:
-	return o.hw.has("anchor") and not o.hw.anchor.is_empty()
-
-
 ## 技能剩余：active_timer（hw_active_left 转来）
 static func _hw4_left(o, i: int) -> float:
 	var sk: Array = o.B.get("skills", [])
@@ -1056,60 +1042,6 @@ static func hw4_draw_pfx(o, f: Dictionary, a: float) -> bool:
 	return false
 
 
-## blocks.look 里的轮廓光（outline，draw_body 前）：当前帧贴图的白色剪影向 8 个方向偏移、染色，两圈（rings [[偏移, 透明度倍率]…]），呼吸
-static func hw_draw_outline(o, f: Dictionary) -> void:
-	var g = o.g
-	var ol: Dictionary = f.outline
-	var st: Dictionary = o.anim_state()
-	if st.is_empty():
-		return
-	var hz: float = float(ol.get("hz", 2.5))
-	var pul: float = 0.5 + 0.5 * sin(g.t * hz)
-	var av = ol.get("a", [0.3, 0.2])
-	var al: float = float(av[0]) + float(av[1]) * pul
-	var fo: float = o.foot_off(st.tex, st.get("kind", ""))
-	var sil: Dictionary = _hw4(o).sil
-	var wt: Texture2D = sil.get(st.tex)
-	if wt == null:
-		wt = ArtS.white_of(st.tex)
-		sil[st.tex] = wt
-	var cc: Color = _mf_col(ol.get("col", []), Color(1.0, 0.45, 0.5))
-	for ring in ol.get("rings", [[4.0, 0.3], [2.0, 0.9]]):
-		var c := Color(cc.r, cc.g, cc.b, al * float(ring[1]))
-		for i in 8:
-			var off: Vector2 = Vector2.from_angle(i * TAU / 8.0) * float(ring[0])
-			o.draw_sprite_at(o.pos + off + Vector2(o.foot_dx(st), 0), st.flip, c, st.frame, wt, st.hf, fo)
-
-
-## blocks.look：按 cond 常驻的画面（aura_ring 在区域层、outline 在本体后）
-static func hw_draw_look(o, layer: String) -> void:
-	if o.pos == Vector2.INF:
-		return
-	for f in o.B.get("look", _EA):
-		if not (f is Dictionary) or not fx_on(o, f):
-			continue
-		if layer == "body" and f.has("outline"):
-			hw_draw_outline(o, f)
-		elif layer == "auras" and f.has("aura_ring"):
-			_hw_ring_one(o, f, 1.0)
-
-
-static func _hw_ring_one(o, f: Dictionary, al: float) -> void:
-	var g = o.g
-	var rv: Dictionary = f.aura_ring
-	var r: float = shape_radius(o, o.cur_attack()) if str(rv.get("r", "attack")) == "attack" else float(rv.r)
-	var c: Vector2 = o.lead_pos() if str(f.get("at", "self")) == "leader" else o.pos
-	var ov = f.get("off", [0, 4])
-	c += Vector2(float(ov[0]), float(ov[1])) if ov is Array and ov.size() == 2 else Vector2.ZERO
-	var col: Color = _mf_col(rv.get("col", []), o.col())
-	var pul: float = 0.5 + 0.5 * sin(g.t * float(rv.get("hz", 5.0)))
-	o.cv.draw_set_transform(c, 0.0, Vector2(1.0, float(rv.get("sy", 0.55))))
-	if float(rv.get("fill", 0.0)) > 0.0:
-		o.cv.draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, (float(rv.fill) + float(rv.get("fill_pulse", 0.0)) * pul) * al))
-	o.cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col.r * float(rv.get("arc_k", 1.0)), col.g, col.b, float(rv.get("a", 0.3)) * (1.0 - float(rv.get("pulse", 0.0)) + float(rv.get("pulse", 0.0)) * pul) * al), float(rv.get("w", 2.0)))
-	o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 static func hw4_status_items(o) -> Array:
 	var out: Array = []
 	var h: Dictionary = o.hw
@@ -1313,8 +1245,6 @@ static func _hw5_hook_impact(o, hk: Dictionary) -> void:
 	hk.head = c
 
 
-
-
 ## 拖回落点离本干员的距离：front；当队长且写了 front_leader 时用它（歌蕾蒂娅当队长不把怪拖到脸上，docs/196 §3.2）
 static func _hook_front_d(o, b: Dictionary) -> float:
 	if o.is_leader and b.has("front_leader"):
@@ -1451,18 +1381,3 @@ static func hw_draw_hooks(o) -> void:
 			_hw_draw_anchor(o, p, -dirv if str(hk.phase) == "drag" else dirv, 1.0)
 
 
-## 原生动作信号（native_motion.gd 按 json native_motion.states / exits 取用，docs/108 §3.5）：
-## tether.<阶段> / zip.<阶段> = 掷锚（mode zip 的掷锚归 zip），hook.<阶段> = 最后一条钩索，whirl = 甩锚；值为该阶段进度 0–1
-static func hw_native_signals(o, out: Dictionary) -> void:
-	var an: Dictionary = o.hw.get("anchor", {})
-	if not an.is_empty() and str(an.get("phase", "")) != "":
-		var fam := "zip" if str(an.phase) == "zip" or str(an.get("b", {}).get("mode", "")) == "zip" else "tether"
-		out[fam + "." + str(an.phase)] = clampf(float(an.t) / maxf(float(an.dur), 0.001), 0.0, 1.0)
-	var hooks: Array = o.hw.get("hooks", [])
-	if not hooks.is_empty():
-		var hk: Dictionary = hooks[-1]
-		out["hook." + str(hk.phase)] = clampf(float(hk.t) / maxf(float(hk.dur), .001), 0.0, 1.0)
-	for f in o.pfx:
-		if str(f.get("kind", "")) == "whirl":
-			out["whirl"] = 1.0 - float(f.life) / float(f.max)
-			break

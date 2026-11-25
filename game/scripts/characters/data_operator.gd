@@ -22,6 +22,10 @@ const VisGrowth = preload("res://scripts/characters/blocks/vis_growth.gd")   # �
 const LateShape = preload("res://scripts/characters/blocks/late_shape.gd")   # 后期形状随成长（docs/248，开关 growth/late_shape）
 const SegSkalter = preload("res://scripts/characters/blocks/ob_hw.gd")
 const SegLing = preload("res://scripts/characters/blocks/seg_ling.gd")   # docs/415：令暂常驻（同旧链）
+## docs/415 §2.2：常驻公用段——冲刺（德克萨斯段）/ 弹体与次数型技能（能天使段）/ 悬浮与重力弹（安洁莉娜段）/ 线形与留场（星熊段）
+## 是所有干员都走的框架，随本文件一起编译、常驻；其余各人的段按编队读（ObCore.seg_plan / seg_warm，载入页与招募时）
+const _SEG_ALWAYS := [preload("res://scripts/characters/blocks/seg_texas.gd"), preload("res://scripts/characters/blocks/seg_exusiai.gd"),
+		preload("res://scripts/characters/blocks/seg_angelina.gd"), preload("res://scripts/characters/blocks/seg_hoshiguma.gd")]
 const FxGlS3 = preload("res://scripts/characters/blocks/fx_gladiia_s3.gd")   # 歌蕾蒂娅 S3 漩涡画面（pixfx，用户 10-31；区域 pix: gl_s3）
 const ObCore = SegSkalter
 const ObElite = SegSkalter
@@ -112,7 +116,7 @@ func _init(game, def_: Dictionary) -> void:
 	B["_mf_deploy"] = dep
 	B["_el_mate"] = mate   # 精英化段：有没有 trig.on_mate_attack（队友出手时才查）
 	B["_el_mate_hook"] = mhook   # 联动段（docs/123 §2.7）：有没有 trig.on_mate_hook（队友钩索拖回到位时才查）
-	B["_e5_among"] = ObCore._S(&"seg_skalter").e5_scan(B)   # 精英化第 5 批段：有 among 的积木才记普攻命中表
+	B["_e5_among"] = ObCore.e5_scan(B)   # 精英化第 5 批段：有 among 的积木才记普攻命中表
 
 
 ## 成长节点的积木：一块，或数组（§15.9）
@@ -156,7 +160,7 @@ func in_zone(p: Vector2) -> bool:
 
 
 func skill_on(i: int) -> bool:
-	return s_t[i] > 0.0 or perm_on[i] or ammo[i] > 0 or SkillLifecycle.left(self, i) > 0.0 or (not hw.is_empty() and ObCore._S(&"seg_eyjafjalla").hw_active_left(self, i) > 0.0)
+	return s_t[i] > 0.0 or perm_on[i] or ammo[i] > 0 or SkillLifecycle.left(self, i) > 0.0 or (not hw.is_empty() and ObCore.hw_active_left(self, i) > 0.0)
 
 
 func skill_active_left(i: int) -> float:
@@ -167,7 +171,7 @@ func skill_active_left(i: int) -> float:
 	if left >= 0.0:
 		return left
 	if not hw.is_empty():
-		var hl: float = ObCore._S(&"seg_eyjafjalla").hw_active_left(self, i)   # 手写迁移段：连续喷发 / 锁定 / 咒域按自己的计时
+		var hl: float = ObCore.hw_active_left(self, i)   # 手写迁移段：连续喷发 / 锁定 / 咒域按自己的计时
 		if hl >= 0.0:
 			return hl
 	return maxf(s_t[i], ObCore._S(&"seg_exusiai").exu_ammo_left(self, i))   # 次数型（dur.ammo）返回剩余发数
@@ -296,7 +300,8 @@ func update(dt: float) -> void:
 	ObCore._S(&"seg_exusiai").exu_tick(self, dt)   # 能天使段：技能 end、普攻锁、连射队列、弹体
 	ObSummon.sm_tick(self, dt)    # 召唤 / 封印段：召唤物、护盾计时、封印标记（sm 为空时直接返回）
 	ObElite.el_tick(self, dt)    # 精英化段：往返弹体（el 为空时直接返回）
-	ObCore._S(&"seg_skalter").sk_gn_tick(self, dt)   # 成长节点（docs/202）：浊心斯卡蒂的潮声层数（其余干员第一行就返回）
+	if id == "skalter":   # docs/415：sk_gn_tick 第一行就是 id != "skalter" 返回
+		ObCore._S(&"seg_skalter").sk_gn_tick(self, dt)   # 成长节点（docs/202）：浊心斯卡蒂的潮声层数
 	if ObCore._S(&"seg_texas").tx_update(self, dt):   # 德克萨斯段：冲刺中不起手
 		return
 	if hw_busy or (not hw.is_empty() and ObHw.hw_busy(self)):   # 手写迁移段：喷发序列 / 锚在外面时不起手（同手写的 return）
@@ -307,7 +312,7 @@ func update(dt: float) -> void:
 		return
 	var ready := charge_skills(dt)
 	if ready >= 0:
-		if not hw.is_empty() and ObCore._S(&"seg_eyjafjalla").hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
+		if not hw.is_empty() and _cast_instant(ready) and ObCore._S(&"seg_eyjafjalla").hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
 			return
 		start_skill(ObSummon.mf_skill_aim(self, ready), ready)   # blocks.skills[i].aim（§15.9）；没写 = INF 不转身
 		return
@@ -319,7 +324,7 @@ func update(dt: float) -> void:
 	if str(cur_attack().get("shape", "")) in ObHw.H4_ATTACKS:   # 手写迁移段第 4 批：锤击 / 狐火 / 炮击 / 拳击的起手
 		ObHw.h4_attack_start(self, cur_attack(), dt)
 		return
-	if no_attack or cd > 0.0 or ObElite.el_attack_locked(self) or (not hw.is_empty() and ObCore._S(&"seg_ulpianus").hw_attack_locked(self)):   # 精英化段：往返弹体 / 掷锚（lock）在外面时不普攻
+	if no_attack or cd > 0.0 or ObElite.el_attack_locked(self) or (hw.has("hooks") and ObCore._S(&"seg_ulpianus").hw_attack_locked(self)):   # 精英化段：往返弹体 / 掷锚（lock）在外面时不普攻
 		return
 	var a: Dictionary = cur_attack()
 	var at := Vector2.INF
@@ -816,7 +821,7 @@ func _release_body() -> void:
 	if str(a.get("shape", "")) == "support":   # 召唤物扩展段（§15.9）：出手帧执行 do（音效由 do 里的积木自己播）
 		_exec_list(a.get("do", []), g.ppos)
 		return
-	if not hw.is_empty() and ObCore._S(&"seg_ulpianus").hw_armed_release(self, a):   # 手写迁移段：蓄势（attack.armed）的这一下整个换掉，不计普攻次数、不走 every_n
+	if hw.has("armed") and ObCore._S(&"seg_ulpianus").hw_armed_release(self, a):   # 手写迁移段：蓄势（attack.armed）的这一下整个换掉，不计普攻次数、不走 every_n
 		_sfx_op("atk")
 		return
 	var far_fp: Dictionary = _far_pick(a) if a.get("far", null) != null and atk_far != 0 else {}
@@ -975,7 +980,7 @@ func demo_hurt() -> void:
 
 
 func _release_skill() -> void:
-	if not hw.is_empty() and ObCore._S(&"seg_irene").h3_release_skill(self):   # 手写迁移段第 3 批：verb.followup 起的那一下（不走技能本体）
+	if hw.has("ir") and ObCore._S(&"seg_irene").h3_release_skill(self):   # 手写迁移段第 3 批：verb.followup 起的那一下（不走技能本体）
 		return
 	if not hw.is_empty() and ObHw.h4_release_skill(self):   # 手写迁移段第 4 批：碎颅期间用技能动作起手的那一锤
 		return
@@ -1058,7 +1063,7 @@ func follow_target(slot_pos: Vector2) -> Vector2:
 	if ta != Vector2.INF:
 		return ta
 	var fw: Dictionary = B.get("follow", {})
-	if fw.is_empty() or (not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self)):   # 手写迁移段第 3 批：本体离场（替身在场）时回编队位
+	if fw.is_empty() or (hw.has("sp") and ObCore._S(&"seg_specter").h3_away(self)):   # 手写迁移段第 3 批：本体离场（替身在场）时回编队位
 		return slot_pos
 	if fw.has("side"):   # 手写迁移段第 4 批：护卫站位（队长朝向一侧的固定偏移，不前压）
 		return g.ppos + Vector2(float(fw.side[0]) * g.facing, float(fw.side[1]))
@@ -1105,7 +1110,7 @@ func draw_auras() -> void:
 	_draw_fields()
 	if not hw.is_empty():
 		if not Fxr.Pxp.owns_id(g, str(id)):   # 转平面试验（docs/246）接管时不画常驻程序圈
-			ObCore._S(&"seg_skadi").hw_draw_rings(self)   # 手写迁移段：常驻程序圈（aura_ring）、喷发热浪环……
+			ObCore.hw_draw_rings(self)   # 手写迁移段：常驻程序圈（aura_ring）、喷发热浪环……
 		if Fxr.owns(self):
 			Fxr.of(g).draw_auras(self)   # 配方接管（docs/245）：持续技能的场改画实心主形
 		else:
@@ -1159,9 +1164,9 @@ func draw_auras() -> void:
 func draw_body() -> void:
 	if ObCore._S(&"seg_texas").tx_rift_draw_body(self):   # 德克萨斯次元斩：闪现序列里本体隐去
 		return
-	if not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self):   # 手写迁移段第 3 批：本体离场（替身在场）不画
+	if hw.has("sp") and ObCore._S(&"seg_specter").h3_away(self):   # 手写迁移段第 3 批：本体离场（替身在场）不画
 		return
-	if not hw.is_empty() and ObCore._S(&"seg_siege").h4_draw_body(self):   # 手写迁移段第 4 批：跃空锤在空中（翻转的本体 + 扫光）
+	if hw.has("sg") and ObCore._S(&"seg_siege").h4_draw_body(self):   # 手写迁移段第 4 批：跃空锤在空中（翻转的本体 + 扫光）
 		return
 	_draw_body_fx(false)
 	if not hw.is_empty() and (not Fxr.owns(self) or hw.has("wd")):   # 转平面（docs/274）：维什戴尔的魂灵之影是召唤物本体（不是攻击特效），接管时照画
@@ -1304,8 +1309,9 @@ func native_signals() -> Dictionary:
 	if not tx.is_empty():
 		ObCore._S(&"seg_texas").tx_native_signals(self, out)   # 德克萨斯段：冲刺 / 回马剑等待
 	if not hw.is_empty():
-		ObCore._S(&"seg_siege").h4_native_signals(self, out)
-		ObCore._S(&"seg_ulpianus").hw_native_signals(self, out)
+		if hw.has("sg"):
+			ObCore._S(&"seg_siege").h4_native_signals(self, out)
+		ObCore.hw_native_signals(self, out)
 	return out
 
 
@@ -1315,7 +1321,7 @@ func anim_state() -> Dictionary:
 		st = ObCore._S(&"seg_logos").hw_native_body_state(self, st)
 	if not hw.is_empty() and hw.has("ir") and not seq_locked():
 		st = ObCore._S(&"seg_irene").e3_ir_anim(self, st)   # 精英化第 3 批：收尾斩的帧条
-	st = ObCore._S(&"seg_ulpianus").hw_anim_state(self, st) if not hw.is_empty() else st
+	st = ObCore._S(&"seg_ulpianus").hw_anim_state(self, st) if hw.has("anchor") else st
 	st = NativeMotion.state(self, st)
 	if not hw.is_empty() and hw.has("sp"):
 		st = ObCore._S(&"seg_specter").h3_anim_state(self, st)   # 手写迁移段第 3 批：倒下帧条；S3 重锯 / 反向第二圈换条（在原生动作覆盖之后，10-20）
@@ -1336,12 +1342,12 @@ func prevent_death() -> bool:
 
 ## 圣域 {pos, r}（verb.tower 灯塔在场）
 func sanctuary() -> Dictionary:
-	return ObCore._S(&"seg_lumen").h3_sanctuary(self) if not hw.is_empty() else {}
+	return ObCore._S(&"seg_lumen").h3_sanctuary(self) if hw.has("lm") else {}
 
 
 ## 主控照亮半径倍率（verb.lamp radius_mult）
 func light_radius_mult() -> float:
-	return ObCore._S(&"seg_lumen").h3_light_mult(self) if not hw.is_empty() else 1.0
+	return ObCore._S(&"seg_lumen").h3_light_mult(self) if hw.has("lm") else 1.0
 
 
 ## 触手颜色（world.gd 巨型触手破土）
@@ -1361,7 +1367,7 @@ func stat_defs() -> Dictionary:
 
 
 func sync_stats(st) -> void:
-	if not hw.is_empty():
+	if hw.has("mz"):
 		ObCore._S(&"seg_mizuki").h3_sync_stats(self, st)
 
 
@@ -1932,7 +1938,7 @@ func _draw_skill_over() -> void:
 
 
 func status_items() -> Array:
-	return ObSummon.mf_status_items(self) + ObCore._S(&"seg_exusiai").exu_status_items(self) + ObSummon.sm_status_items(self) + (ObCore._S(&"seg_eyjafjalla").hw_status_items(self) if not hw.is_empty() else [])
+	return ObSummon.mf_status_items(self) + ObCore._S(&"seg_exusiai").exu_status_items(self) + ObSummon.sm_status_items(self) + (ObCore.hw_status_items(self) if not hw.is_empty() else [])
 
 
 ## 手写迁移段：自己的法术弹（shape.shell，game 的 fire 子弹）爆炸后由 weapons.gd 回调
@@ -1948,14 +1954,14 @@ func deal_damage(e: Dictionary, dmg: float) -> void:
 		LateShape.on_hit(self, e, dmg, h0)   # 升级卡「扩散」「连锁」（docs/248）
 	if not sm.is_empty() and not sm.get("mark_b", _ED).is_empty():
 		ObSummon.mark_hit(self, e)   # 召唤 / 封印段：verb.mark 叠层（拉普兰德 S3）
-	if not hw.is_empty():
+	if hw.has("links"):
 		ObCore._S(&"seg_logos").hw_dealt(self, e, dmg)
 
 
 # ---------------------------------------------------------------- 召唤 / 封印段（docs/61 §15）：召唤物参与 2.5D 排序（同凯尔希 Mon3tr 的 extra_bodies）
 
 func extra_bodies() -> Array:
-	return ObSummon.sm_bodies(self) + (ObHw.h3_extra_bodies(self) + ObCore._S(&"seg_saria").h4_extra_bodies(self) if not hw.is_empty() else [])   # 手写迁移段第 3 批：替身 / 灯塔；第 4 批：晶柱
+	return ObSummon.sm_bodies(self) + (ObHw.h3_extra_bodies(self) + (ObCore._S(&"seg_saria").h4_extra_bodies(self) if hw.has("sa") else []) if not hw.is_empty() else [])   # 手写迁移段第 3 批：替身 / 灯塔；第 4 批：晶柱
 
 
 func draw_extra(it: Dictionary) -> void:
@@ -2042,3 +2048,9 @@ func phase_skill_end(i: int) -> void:
 				ObSummon.mf_fire_at(self, t, ObSummon.mf_at_point(self, str(t.at)))
 			else:
 				_exec_list(t.get("do", []), tx.get("last_to", pos))
+
+
+## docs/415：cast: instant 的技能（hw_instant 开头同一条件），不是的就不进艾雅法拉段
+func _cast_instant(i: int) -> bool:
+	var sk: Array = B.get("skills", [])
+	return i >= 0 and i < sk.size() and str(sk[i].get("cast", "")) == "instant"

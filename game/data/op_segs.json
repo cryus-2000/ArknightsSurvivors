@@ -1,0 +1,102 @@
+{
+ "angelina": [
+  "seg_eyjafjalla"
+ ],
+ "dusk": [
+  "seg_eyjafjalla",
+  "seg_skalter",
+  "seg_ulpianus"
+ ],
+ "exusiai": [],
+ "eyjafjalla": [
+  "seg_eyjafjalla",
+  "seg_logos",
+  "seg_ulpianus"
+ ],
+ "fiammetta": [
+  "seg_eyjafjalla"
+ ],
+ "gladiia": [
+  "seg_eyjafjalla",
+  "seg_logos",
+  "seg_ulpianus"
+ ],
+ "hoshiguma": [],
+ "irene": [
+  "seg_eyjafjalla",
+  "seg_irene",
+  "seg_logos",
+  "seg_specter",
+  "seg_ulpianus"
+ ],
+ "kaltsit": [],
+ "lappland": [
+  "seg_eyjafjalla",
+  "seg_lappland",
+  "seg_skadi"
+ ],
+ "ling": [
+  "seg_skalter"
+ ],
+ "logos": [
+  "seg_eyjafjalla",
+  "seg_logos",
+  "seg_ulpianus"
+ ],
+ "lumen": [
+  "seg_irene",
+  "seg_logos",
+  "seg_lumen"
+ ],
+ "mizuki": [
+  "seg_eyjafjalla",
+  "seg_irene",
+  "seg_mizuki"
+ ],
+ "phantom": [],
+ "saria": [
+  "seg_irene",
+  "seg_saria"
+ ],
+ "shu": [
+  "seg_eyjafjalla",
+  "seg_skalter"
+ ],
+ "siege": [
+  "seg_irene",
+  "seg_siege"
+ ],
+ "skadi": [
+  "seg_skadi"
+ ],
+ "skalter": [
+  "seg_eyjafjalla",
+  "seg_skalter"
+ ],
+ "specter_unchained": [
+  "seg_irene",
+  "seg_specter",
+  "seg_ulpianus"
+ ],
+ "surtr": [
+  "seg_eyjafjalla",
+  "seg_irene",
+  "seg_ulpianus"
+ ],
+ "suzuran": [
+  "seg_eyjafjalla",
+  "seg_suzuran"
+ ],
+ "texas": [],
+ "ulpianus": [
+  "seg_eyjafjalla",
+  "seg_logos",
+  "seg_skadi",
+  "seg_ulpianus"
+ ],
+ "wisadel": [
+  "seg_specter",
+  "seg_wisadel"
+ ],
+ "_base": []
+}

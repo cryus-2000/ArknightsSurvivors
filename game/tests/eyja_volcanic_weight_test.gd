@@ -67,7 +67,7 @@ func check_pulse() -> void:
 	check(o.events.filter(func(e): return e.actions[0].test == "impact").size() == 3, "each pulse resolves one landing without duplicate damage")
 	check(o.hw.erupts.is_empty() and o.hw.pulse.is_empty(), "projectiles and channel clear after their last event")
 	o.hw.pulse = {"i": 2, "n": 0, "t": 0.0, "every": 0.2, "sp": {"recovery": 0.28}}
-	check(Blocks._S(&"seg_eyjafjalla").hw_active_left(o, 2) == 0.0, "last launch ends floating loop immediately")
+	check(Blocks.hw_active_left(o, 2) == 0.0, "last launch ends floating loop immediately")
 	check(Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 0.05), "short descent completes before another attack can interrupt it")
 	for i in 6: Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 0.05)
 	check(o.hw.pulse.is_empty(), "descent does not leave the operator busy")

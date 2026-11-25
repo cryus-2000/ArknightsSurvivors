@@ -24,16 +24,6 @@ static func _hw3(o) -> Dictionary:
 	return h
 
 
-## 攻击值（basis atk）：base(atk) × 加成 × atk_mults
-static func hw_atk(o) -> float:
-	var a: Dictionary = o.B.get("attack", {})
-	var v: float = o.base(str(a.get("atk_key", "atk")), 0.0) * o._dmg_bonus()
-	for m in a.get("atk_mults", _EA):
-		if cond_true(o, m.get("cond", _ED)):
-			v *= float(m.get("mult", 1.0))
-	return v
-
-
 ## 攻击距离：attack.range × op_range × range_mults
 static func hw_range(o) -> float:
 	var a: Dictionary = o.B.get("attack", {})

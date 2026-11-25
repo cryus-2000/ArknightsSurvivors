@@ -19,11 +19,27 @@ const _SEG_DIR := "res://scripts/characters/blocks/"
 static var _segs := {}
 static var _SV := {"D": null, "exu_pf": -1, "pperf": null, "HD": null}
 
+static var _seglog := -1   # --seglog（tools/seg_manifest.py）：第一次 load 某段时打印 SEGLOAD <段> <调用处>
+
+static var _seglog_seen := {}
+
 static func _S(seg: StringName):
 	var s = _segs.get(seg)
 	if s == null:
 		s = load(_SEG_DIR + seg + ".gd")
 		_segs[seg] = s
+		if _seglog < 0:
+			_seglog = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--seglog") else 0
+	if _seglog == 1:   # 每个新调用处打一行（只在 --seglog 时走这里）
+		var st := get_stack()
+		if st.size() > 1:
+			var k := "%s %s:%d" % [seg, str(st[1].source).get_file(), int(st[1].line)]
+			if not _seglog_seen.has(k):
+				_seglog_seen[k] = true
+				var w := ""
+				for i in range(1, mini(st.size(), 4)):
+					w += "%s:%d<" % [str(st[i].source).get_file(), int(st[i].line)]
+				print("SEGLOAD %s %s" % [seg, w])
 	return s
 
 
@@ -32,6 +48,34 @@ static func seg_release(keep: Dictionary = {}) -> void:
 	for k in _segs.keys():
 		if not keep.has(k):
 			_segs.erase(k)
+
+
+## 每名干员要用到的段（data/op_segs.json，tools/seg_manifest.py --write 生成）；常驻公用段（冲刺 / 弹体 / 悬浮 / 线形与留场框架 + 令）
+## 由 data_operator.gd 预读，不在清单里。没登记的干员返回空：照样能玩，用到时 _S 现读（可能卡一帧）
+const SEG_MANIFEST := "res://data/op_segs.json"
+static var _seg_man = null
+
+static func seg_plan(ids: Array) -> Array:
+	if _seg_man == null:
+		_seg_man = {}
+		var f := FileAccess.open(SEG_MANIFEST, FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_seg_man = d
+	var out: Array = []
+	for cid in ids:
+		for s in _seg_man.get(str(cid), _EA):
+			var sn := StringName(str(s))
+			if not out.has(sn):
+				out.append(sn)
+	return out
+
+
+## 入队（招募卡选定的那一刻，界面上、不在战斗帧）：把新人的段读进来
+static func seg_warm(ids: Array) -> void:
+	for s in seg_plan(ids):
+		_S(s)
 
 ## 只读的空缺省值：.get(k, _EA / _ED) 不每次新建空容器（docs/101 S9）；只用在只读的地方（for 遍历、条件、链式 .get）
 const _EA: Array = []
@@ -155,7 +199,7 @@ static func parse_cond(s: String, base: Dictionary) -> Dictionary:
 	var ec = _F().el_parse_cond(s)   # 精英化段：buff:<key>
 	if not ec.is_empty():
 		return ec
-	var hc = _S(&"seg_ulpianus").hw_parse_cond(s)   # 手写迁移段：timer:<key> / armed:<key>
+	var hc = _F().hw_parse_cond(s)   # 手写迁移段：timer:<key> / armed:<key>
 	if not hc.is_empty():
 		return hc
 	if s.begins_with("!"):
@@ -458,7 +502,7 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 	if str(s.get("st", "")) == "seal":   # 召唤 / 封印段：Boss 有自己的规则（缩短 + 免疫），不走下面的「Boss 缺省不受」
 		_F().seal_apply(o, e, s)
 		return
-	if _F().hw_on(o) and _S(&"seg_eyjafjalla").hw_status(o, e, s):   # 手写迁移段：点燃 / 易伤（Boss 也吃）
+	if _F().hw_on(o) and _F().hw_status(o, e, s):   # 手写迁移段：点燃 / 易伤（Boss 也吃）
 		return
 	if e.boss and not (s.get("boss", false) or s.get("boss_only", false)):
 		return

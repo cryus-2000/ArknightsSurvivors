@@ -53,7 +53,7 @@ static func fx_play(o, entries, c: Vector2, r: float, hits: Array = [], ang := 0
 	if not (entries is Array):
 		return
 	for f in entries:
-		if _S(&"seg_skadi").hw_fx_is(f):   # 手写迁移段的程序条目（blade 刀光；常驻的 aura_ring / outline 在画的时候按积木生效画）
+		if _F().hw_fx_is(f):   # 手写迁移段的程序条目（blade 刀光；常驻的 aura_ring / outline 在画的时候按积木生效画）
 			if float(f.get("every", 0.0)) <= 0.0 and not fx_is_hold(f) and fx_on(o, f):
 				_S(&"seg_skadi").hw_fx_spawn(o, f, {"c": c, "r": r, "hits": hits, "ang": ang})
 			continue

@@ -56,6 +56,18 @@
 - 平面特效：fx_pxplane.gd 剩下 12 个 const preload 改成和另外 7 个一样的运行时 load（已有现成写法 `_exm` / `_anm`…），按干员 id 取。
 - 终结技：ult_moves_b / c 和 ult_moves.gd 里各人的段，按「公用 / 每人」拆成 `run/ult_op/<id>.gd`（每人一个，接口沿用现有 `handles / aim_kind / aim_r / start / step`），三个文件里「公用」节合进 `ult_moves_common.gd`；ult_px_*（各一人专用）跟着各人的文件 load。ult.gd 里那 7 个 ult_px_* 的 preload 也改运行时取。ult_pixfx / ult_fx_c 是多人共用，留常驻。
 
+### 2.2a 第 3 步实测后的调整：4 个段改为常驻公用（11-26）
+
+`--seglog` 全员单人局（tools/seg_manifest.py）显示：德克萨斯段（冲刺 / 回马剑 / trig.on_leader_dash / dash_mod，每帧 `tx_update` / `tx_sustain` 给**所有**干员写状态）、能天使段（弹体与次数型技能：`attack.shape = projectile` 就要用）、安洁莉娜段（悬浮 / 重力弹 `airborne_tick`）、星熊段（`shape.line` / `verb.field` 的落点）其实是全员共用的框架。
+硬拆要把几十个函数挪走并改执行顺序，收益只有 158 KB，所以这 4 段**常驻**：data_operator.gd 直接 preload（`_SEG_ALWAYS`），启动页随公用一起编。
+其余 15 段（另加令段常驻不变）按编队读。
+
+公用代码里「每名干员都走到」的调用按两种方式处理，都不改执行到的逻辑：
+- **挪进 ob_hw**（tools/seg_move.py，函数体原样剪过去）：`e5_scan`、`hw_active_left`、`hw_status_items`、`hw_draw_rings`、`hw_native_signals`、`hw4_busy`、`hw_draw_look` / `_hw_ring_one` / `hw_draw_outline`、`hw_parse_cond`、`hw_status`、`hw_fx_is`、`hw_atk`（谁都会走到的通用小函数）；
+- **调用处先判断**：条件照抄被调函数开头的「不是我就返回」（如 `hw.has("sg")`、`id == "skalter"`、`pools` 非空），判断不成立就不进那个段。
+
+全员清单结果（game/data/op_segs.json）：每人 0–5 段，常见是「自己的段 + 艾雅法拉段」。艾雅法拉段被 9 人带进来，因为 `verb.affect` / `st.fragile` / `st.burn` 这几个通用状态积木的状态与计时（`_hw2` / `_hw2_tick`，174 行，和她的弹体 / 熔岩混在一起）在她的段里；拆开要动执行顺序，列为后续可选项（§7.4）。
+
 ### 2.3 积木间互相调用怎么改
 
 全部由脚本 `tools/seg_split.py` 机械替换，规则只有三条（依据：每个名字实际定义在哪个文件）：
@@ -100,7 +112,7 @@
 1. 新段 `seg_<人>.gd` 写 `extends ".../ob_hw.gd"`，调公用函数不加前缀；调别人的段用 `_S(&"seg_x").foo`（尽量别调，公用的东西往 ob_* 挪）。
 2. 公用代码要调新段 → 写 `_S(&"seg_<人>").foo(o)`，且**调用处先判断是不是这个人的积木**（§2.4）。
 3. 终结技写 `run/ult_op/<id>.gd`，平面特效写 `fx_pxplane_<缩写>.gd` 并在 fx_pxplane 的 id 表登记。
-4. 跑 `tools/seg_split.py --manifest` 重生成 `data/op_segs.json`，快检 `seg_lazy` 会抓「别人的局 load 了你的段」。
+4. 跑 `python tools/seg_manifest.py --write` 重生成 `data/op_segs.json`（全员各跑一局单人短局，约 30 分钟；打印每个「读到别人的段」的调用处），快检 `seg_lazy` 会抓「别人的局 load 了你的段」。`python tools/gen_boot_order.py --operators` 重生成启动页干员预读表。
 5. new-operator 技能清单（.claude/skills）加这四条。
 
 ## 4. 分几步提交（每步都过 blocks_eq / theme_parity / --auto / 同种子 1 局）
@@ -136,6 +148,10 @@
 1. 第 2 步删掉 op_blocks.gd 门面（测试脚本若引用就改指 ob_hw），还是留一个空壳？建议删，免得以后又有人 preload 它把全部段带回来。
 2. 「离队不卸、跨局统一卸」是否同意。
 3. 终结技拆分（第 5 步）量最大、收益约 0.45 MB 源码，可以排在积木之后单独评审。
+
+（11-25 协调人：三条都按建议；另加入队预读不落战斗帧、热路径别每帧查字典、§8 填完再进下一步。）
+
+4. 后续可选：把艾雅法拉段里通用状态积木（affect / fragile / burn 的状态与计时）拆进公用，9 名干员可少读一个 56 KB 的段。要改 `_hw2_tick` 的分段，单独一步、单独审。
 
 ## 8. 实测（第 0 步 / 第 6 步填）
 
