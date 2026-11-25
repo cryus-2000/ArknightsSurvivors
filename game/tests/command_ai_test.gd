@@ -258,10 +258,10 @@ func _ready() -> void:
 	izu["invuln"] = true
 	izu.pos = Vector2(0, 0)
 	izu["id"] = 900
-	var k1 := enemy(Vector2(500, 0))
+	var k1 := enemy(Vector2(280, 0))   # 截击半径 command/intercept_r 11-19 由 1200 收到 320（从队长量）：两只都放在半径内
 	k1["feed"] = true
 	k1["feed_to_id"] = 900
-	var k2 := enemy(Vector2(-300, 0))
+	var k2 := enemy(Vector2(-200, 0))
 	k2["feed"] = true
 	k2["feed_to_id"] = 900
 	g.enemies = [izu, k1, k2]
