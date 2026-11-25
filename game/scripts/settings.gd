@@ -143,6 +143,7 @@ var medals := {}                  # 已获得的蚀刻章 {key: 获得时刻 Uni
 ## 存档按主题分开（docs/366，core/theme_save.gd）：上面主题相关的字段（结局、图鉴、藏品、事件图鉴、难度解锁 / 最佳、首通赏金、蚀刻章）
 ## 始终是当前主题 theme_cur 那一份；别的主题的进度在 theme_saves {id: {字段: 值}}。存档里每个主题一段 [theme_<id>]，旧位置写水月镜像
 var theme_cur := "deep_sea"
+var theme_next := ""   # 标题页选了另一个主题、还没重启（docs/416）：save() 把它写进 [theme] current，重启后 ThemePack 读到
 var theme_saves := {}
 var medal_best := {}              # 蚀刻章的历史最好进度 {key: 数}（协同晋升：一次探索里同时精英二的人数）
 ## 对内包（用户 10-22：要在对内包里测寻访；10-24 开局 10 人 + 20 张；10-26 改：与新玩家同一流程——名册为空 + 新手 10 张、
@@ -1224,6 +1225,7 @@ func save() -> void:
 	c.set_value("medals", "got", medals)
 	c.set_value("medals", "best", medal_best)
 	_theme_write(c)
+	c.set_value("theme", "current", theme_next if theme_next != "" else theme_cur)   # 记住主题（docs/416 §5）；Toy 包不读它（build.json 锁主题）
 	var ss := _settings_sig()
 	if ss != _set_sig:
 		_set_sig = ss

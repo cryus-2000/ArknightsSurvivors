@@ -79,6 +79,23 @@ func canon(v) -> String:
 	return Pack.canon(v)
 
 
+## 旧位置对比（旧版本读得到的值不变）：样本里有的键逐个相同；11-25 起旧位置多写的认知塑造 / 细胞 / 开场键（docs/416 §3），样本没有的只要是缺省值就算不变
+func legacy_same(after: ConfigFile, before: ConfigFile) -> bool:
+	var a: Dictionary = ThemeSave.read_legacy(after)
+	var b: Dictionary = ThemeSave.read_legacy(before)
+	var df: Dictionary = ThemeSave.defaults()
+	for k in a:
+		if b.has(k):
+			if canon(a[k]) != canon(b[k]):
+				return false
+		elif canon(a[k]) != canon(df.get(k)):
+			return false
+	for k in b:
+		if not a.has(k):
+			return false
+	return true
+
+
 ## 读一份旧存档再写出（迁移后的第一次存档）
 func migrate(c0: ConfigFile) -> ConfigFile:
 	read(c0)
@@ -133,7 +150,7 @@ func _ready() -> void:
 		var c2 := write(c1)
 		read(c2)
 		check(canon(visible()) == canon(v0), "%s：第二轮写出再读仍一致（幂等）" % name)
-		check(canon(ThemeSave.read_legacy(c2)) == canon(ThemeSave.read_legacy(c0)), "%s：旧位置的值不变（旧版本读得到）" % name)
+		check(legacy_same(c2, c0), "%s：旧位置的值不变（旧版本读得到）" % name)
 		check(canon(ThemeSave.read_section(c2, ThemeSave.LEGACY)) == canon(ThemeSave.snapshot(Cfg)), "%s：主题段 = 当前进度" % name)
 
 	# ---- 2. 降级再升级：旧版本只改旧位置
@@ -152,7 +169,7 @@ func _ready() -> void:
 	var ds_before := ThemeSave.snapshot(Cfg)
 	Cfg.theme_switch("phantom")
 	check(Cfg.endings_cleared.is_empty() and Cfg.diff_unlocked == 0 and Cfg.seen_relics.is_empty() and Cfg.medals.is_empty(), "切到新主题从空开始")
-	check(Cfg.roster_unlocked.has("skadi") and not Cfg.meta_shape.is_empty(), "切主题时名册 / 认知塑造（全局）不变")
+	check(Cfg.roster_unlocked.has("skadi") and Cfg.meta_shape.is_empty(), "切主题时名册共用不变、认知塑造按主题从空开始（11-25 用户定，docs/416 §3）")
 	check(Cfg.roster_tiers.is_empty() and Cfg.theme_saves.deep_sea.roster_tiers == [0, 1, 2], "已首通档按主题（11-18）：新主题从空开始，水月的留着")
 	Cfg.roster_tiers.append(0)
 	Cfg.endings_cleared.append("ph_ball")
