@@ -1,7 +1,7 @@
 extends Node
 const SkillSeq = preload("res://scripts/characters/op_skill_seq.gd")   # 多段技能序列（docs/286 §8 从 character.gd 拆出）
 
-const Blocks = preload("res://scripts/characters/op_blocks.gd")
+const Blocks = preload("res://scripts/characters/blocks/ob_hw.gd")
 var failures := 0
 
 class PulseOwner extends RefCounted:
@@ -25,25 +25,25 @@ func check(ok: bool, why: String) -> void:
 func _ready() -> void:
 	var lob := {"from": Vector2(10, -20), "to": Vector2(210, -20), "dur": 0.6, "h": 60.0,
 		"b": {"look": {"weighted": true, "apex_k": 1.0, "arc_pow": 0.55}}}
-	check(Blocks._hw_lob_pos_at(lob, 0.0).is_equal_approx(lob.from), "launch remains at its actual source")
-	check(Blocks._hw_lob_pos_at(lob, lob.dur).is_equal_approx(lob.to), "landing remains at actual damage position")
+	check(Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, 0.0).is_equal_approx(lob.from), "launch remains at its actual source")
+	check(Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, lob.dur).is_equal_approx(lob.to), "landing remains at actual damage position")
 	var last: Vector2 = lob.from
 	var peak := 0
 	var top := 0.0
 	for i in 21:
-		var p: Vector2 = Blocks._hw_lob_pos_at(lob, lob.dur * i / 20.0)
+		var p: Vector2 = Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, lob.dur * i / 20.0)
 		check(p.x >= last.x, "flight never reverses horizontally")
 		if p.y < top:
 			top = p.y
 			peak = i
 		last = p
 	check(peak < 10, "rock crests before half flight and commits to descent")
-	check(Blocks._hw_lob_pos_at(lob, lob.dur * 0.001).distance_to(lob.from) < 2.0,
+	check(Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, lob.dur * 0.001).distance_to(lob.from) < 2.0,
 		"finite launch velocity avoids the initial visual hop")
-	check(Blocks._hw_lob_pos_at(lob, lob.dur * 0.999).distance_to(lob.to) < 2.0,
+	check(Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, lob.dur * 0.999).distance_to(lob.to) < 2.0,
 		"finite landing velocity avoids a final position snap")
 	lob.b.look = {"arc_pow": 0.55, "apex_k": 1.0}
-	check(Blocks._hw_lob_pos_at(lob, 0.3).is_equal_approx(Vector2(110, -80)), "unweighted legacy appearance remains available")
+	check(Blocks._S(&"seg_eyjafjalla")._hw_lob_pos_at(lob, 0.3).is_equal_approx(Vector2(110, -80)), "unweighted legacy appearance remains available")
 	check_pulse()
 	await check_runtime()
 	print("EYJA VOLCANIC WEIGHT failures=", failures)
@@ -55,21 +55,21 @@ func check_pulse() -> void:
 	var sb := {"dur": {"pulses": 3, "every": 0.2}, "pulse": {"r": 300.0, "recovery": 0.28,
 		"projectile": {"tip": [0, -54], "speed": 300.0, "min_flight": 0.3, "max_flight": 0.8, "apex": 24.0, "size": 1.2},
 		"launch": [{"test": "launch"}], "do": [{"test": "impact"}]}}
-	Blocks.hw_pulse_start(o, 2, sb)
-	Blocks._hw2_tick(o, 1.0 / 60.0)
+	Blocks._S(&"seg_eyjafjalla").hw_pulse_start(o, 2, sb)
+	Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 1.0 / 60.0)
 	check(o.hw.erupts.size() == 1 and o.hw.erupts[0].has("shot"), "S3 sends a visible body projectile for each pulse")
 	if o.hw.erupts.size() == 1 and o.hw.erupts[0].has("shot"):
 		check(o.hw.erupts[0].shot.from == o.pos + Vector2(0, -54), "S3 starts at the airborne body socket")
-	for i in 10: Blocks._hw2_tick(o, 1.0 / 60.0)
+	for i in 10: Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 1.0 / 60.0)
 	check(not o.events.any(func(e): return e.actions[0].test == "impact"), "S3 cannot damage before projectile arrival")
-	for i in 90: Blocks._hw2_tick(o, 1.0 / 60.0)
+	for i in 90: Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 1.0 / 60.0)
 	check(o.events.filter(func(e): return e.actions[0].test == "launch").size() == 3, "every airborne pulse launches its payload once")
 	check(o.events.filter(func(e): return e.actions[0].test == "impact").size() == 3, "each pulse resolves one landing without duplicate damage")
 	check(o.hw.erupts.is_empty() and o.hw.pulse.is_empty(), "projectiles and channel clear after their last event")
 	o.hw.pulse = {"i": 2, "n": 0, "t": 0.0, "every": 0.2, "sp": {"recovery": 0.28}}
-	check(Blocks.hw_active_left(o, 2) == 0.0, "last launch ends floating loop immediately")
-	check(Blocks._hw2_tick(o, 0.05), "short descent completes before another attack can interrupt it")
-	for i in 6: Blocks._hw2_tick(o, 0.05)
+	check(Blocks._S(&"seg_eyjafjalla").hw_active_left(o, 2) == 0.0, "last launch ends floating loop immediately")
+	check(Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 0.05), "short descent completes before another attack can interrupt it")
+	for i in 6: Blocks._S(&"seg_eyjafjalla")._hw2_tick(o, 0.05)
 	check(o.hw.pulse.is_empty(), "descent does not leave the operator busy")
 
 func check_runtime() -> void:
@@ -146,7 +146,7 @@ func check_runtime() -> void:
 	check(bonus == total * per_volley, "runtime preserves bonus fireball count (%d vs %d)" % [bonus, total * per_volley])
 	check(target.hp < target.max_hp, "slower projectiles still resolve actual damage")
 	op.face = -1.0
-	Blocks.hw_lob(op, op.B.skills[2].pulse.launch[0], target.pos)
+	Blocks._S(&"seg_eyjafjalla").hw_lob(op, op.B.skills[2].pulse.launch[0], target.pos)
 	check(not op.hw.lobs.is_empty() and (op.hw.lobs[-1].from as Vector2).distance_to(op.pos + Vector2(-8, -54)) < 1.0,
 		"left-facing body launches mirror their socket")
 	check_impact(game, op, target)
@@ -201,26 +201,26 @@ func check_growth(game, op, at: Vector2) -> void:
 			if node_index == 0 and game.bullets.size() == 1: initial = game.bullets[0].duplicate()
 			if twin and game.bullets.size() == 1:
 				var vt0: Vector2 = game.bullets[0].vt
-				Blocks._hw2_tick(op, 0.13)
+				Blocks._S(&"seg_eyjafjalla")._hw2_tick(op, 0.13)
 				check(game.bullets.size() == 2 and is_equal_approx(float(game.bullets[-1].dmg), raw * 0.6), "E0 twin-cast second shot is 0.6 damage")
 				check(game.bullets.size() == 2 and Vector2(game.bullets[-1].vt).distance_to(vt0) < 1.0, "E0 twin-cast second shot aims at the same target")
 		elif op.elite == 1:
 			check(is_equal_approx(float(op.loc.atk), 1.0), "E1 removes E0-only single-shot multiplier")
 			check(game.bullets.size() == 1 and op.hw.shells.size() == 1, "E1 retains the second magma projectile")
 			check(game.bullets.size() == 1 and is_equal_approx(float(game.bullets[0].dmg), raw), "E1 first shot keeps its original damage")
-			Blocks._hw2_tick(op, 0.13)
+			Blocks._S(&"seg_eyjafjalla")._hw2_tick(op, 0.13)
 			check(game.bullets.size() == 2 and is_equal_approx(float(game.bullets[-1].dmg), raw * 0.6), "E1 delayed second shot keeps 0.6 damage")
 		else:
 			check(game.bullets.is_empty() and op.hw.lobvol.size() == 1 and op.hw.lobvol[0].shots.size() == 3, "E2 retains three low-arc projectiles")
 			if op.hw.lobvol.size() == 1:
-				Blocks._hw5_lobs(op, 0.25)
+				Blocks._S(&"seg_eyjafjalla")._hw5_lobs(op, 0.25)
 				for i in 3:
 					check(is_equal_approx(float(op.hw.lobvol[0].shots[i].dmg), raw * (1.0 if i == 0 else 1.4)), "E2 keeps original per-shot damage")
 		op.update(0.0)
 	if not initial.is_empty():
 		op.pfx.clear()
 		initial.hw_oe = []
-		Blocks.hw_shell_boom(op, initial)
+		Blocks._S(&"seg_eyjafjalla").hw_shell_boom(op, initial)
 		check(op.pfx.any(func(f): return f.kind == "fireball_burst") and not op.pfx.any(func(f): return f.get("mass", false)), "E0 projectile landing after promotion keeps its fire burst, not rock debris")
 	game.bullets.clear()
 	op.hw.shells.clear()

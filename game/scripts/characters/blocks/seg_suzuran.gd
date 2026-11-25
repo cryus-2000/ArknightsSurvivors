@@ -1,5 +1,5 @@
 ## 干员积木 · seg_suzuran（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_siege.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 
 # ---------------------------------------------------------------- 铃兰段（第 4 批续，SZ_TAGS）
@@ -406,7 +406,7 @@ static func _h4_bigfox_tick(o, sz: Dictionary, a: Dictionary, dt: float) -> void
 			if not e.dead:
 				o.add_cc(e, -INF, 1.0, "stop")
 			o.fx({"kind": "ring", "pos": e.pos, "r": 26.0, "r0": 6.0, "life": 0.22, "col": H4_FOX, "w": 2.5})
-			_h3_vsparks(o, e.pos, H4_FOX, 4, 180.0, 0.3, 2.5)
+			_S(&"seg_irene")._h3_vsparks(o, e.pos, H4_FOX, 4, 180.0, 0.3, 2.5)
 			_FXR.ev(o, "sz_bhit", {"e": e})   # 转平面（docs/271）：只画
 			_h4_fox_hit(o, a, e)   # 精英化第 4 批（狐火灼印）的挂点
 	sz.bigfox = sz.bigfox.filter(func(f): return f.life > 0.0)

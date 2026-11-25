@@ -1,5 +1,5 @@
 ## 干员积木 · seg_lumen（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_specter.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const H3_WARM := Color(1.0, 0.85, 0.55)
 
@@ -189,7 +189,7 @@ static func _h3_bolts_tick(o, lm: Dictionary, dt: float) -> void:
 			_FXR.ev(o, "lm_hit", {"e": e, "at": e.pos + Vector2(0, -e.r * 0.5), "unit": src == str(o.B.get("attack", _ED).get("units", _ED).get("src", "发光单元"))})   # 转平面试验（docs/255）：只画
 			if not o.spawn_fx_sprite("fx_holy_impact_lantern", e.pos + Vector2(0, -e.r * 0.5), g.PX * 0.7):
 				o.fx({"kind": "glow", "pos": e.pos + Vector2(0, -e.r * 0.5), "r": 12.0, "life": 0.25, "col": H3_WARM, "alpha": 0.6})
-			_h3_vsparks(o, e.pos + Vector2(0, -e.r * 0.5), H3_WARM, 4, 120.0, 0.3, 2.0)
+			_S(&"seg_irene")._h3_vsparks(o, e.pos + Vector2(0, -e.r * 0.5), H3_WARM, 4, 120.0, 0.3, 2.0)
 			break
 	lm.bolts = lm.bolts.filter(func(b): return b.life > 0.0)
 
@@ -256,7 +256,7 @@ static func _h3_light_burst(o, lm: Dictionary, b: Dictionary) -> void:
 	var r: float = float(b.get("r", 220.0))
 	var bu: Dictionary = b.get("burst", {})
 	var tp: Vector2 = lm.tower_pos
-	var dmg: float = hw_mul(o.base(str(bu.get("atk_key", "atk")), 0.0), bu.get("mult", 3.0)) * o._dmg_bonus()
+	var dmg: float = _S(&"seg_logos").hw_mul(o.base(str(bu.get("atk_key", "atk")), 0.0), bu.get("mult", 3.0)) * o._dmg_bonus()
 	if bu.get("power", false):
 		dmg *= o.skill_power()
 	o.area_hit(str(bu.get("src", "")), tp, r, dmg, float(bu.get("kb", 160.0)), float(bu.get("stun", 0.6)))
@@ -267,7 +267,7 @@ static func _h3_light_burst(o, lm: Dictionary, b: Dictionary) -> void:
 		_FXR.ev(o, "lm_burst", {"at": tp, "r": r})   # 转平面试验（docs/255）：只画
 	else:
 		g.fx.append({"kind": "rays", "pos": tp + Vector2(0, -40), "life": 0.6, "max": 0.6, "col": H3_WARM, "op_spoke": true})
-	_h3_vsparks(o, tp + Vector2(0, -30), H3_WARM, 18, 240.0, 0.5, 3.0, 160.0)
+	_S(&"seg_irene")._h3_vsparks(o, tp + Vector2(0, -30), H3_WARM, 18, 240.0, 0.5, 3.0, 160.0)
 	o.float_text(tp + Vector2(0, -90), str(bu.get("src", "")), H3_WARM, 18)
 	g.shake = maxf(g.shake, 4.0)
 	_h3_sfx(o, "big")
@@ -363,7 +363,7 @@ static func _h3_units_tick(o, lm: Dictionary, dt: float) -> void:
 					lm.charge_n = 0
 					lm.empowered = int(ch.get("shots", 8))
 					o.fx({"kind": "ring", "pos": o.pos + Vector2(0, -94), "r": 22.0, "r0": 4.0, "life": 0.4, "col": H3_WARM, "keep": true})
-					_h3_vsparks(o, o.pos + Vector2(0, -94), H3_WARM, 8, 120.0, 0.4, 2.0)
+					_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -94), H3_WARM, 8, 120.0, 0.4, 2.0)
 		lm.unit_fire[k] = g.t
 		lm.unit_fdir[k] = -1.0 if d.x < 0.0 else 1.0
 		lm.bolts.append({"pos": up, "vel": d * (float(ch.get("speed", 340.0)) if big else float(un.get("speed", 400.0))), "dmg": dmg, "life": float(bt.get("life", 1.4)),
@@ -723,7 +723,7 @@ static func _e3_beam_shot(o, lm: Dictionary, from: Vector2, to_pt: Vector2, dmg:
 		lm.charge_n = 0
 		lm.empowered = int(bm.get("shots", 8))
 		o.fx({"kind": "ring", "pos": o.pos + Vector2(0, -94), "r": 22.0, "r0": 4.0, "life": 0.4, "col": H3_WARM, "keep": true})
-		_h3_vsparks(o, o.pos + Vector2(0, -94), H3_WARM, 8, 120.0, 0.4, 2.0)
+		_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -94), H3_WARM, 8, 120.0, 0.4, 2.0)
 	return false
 
 
@@ -772,7 +772,7 @@ static func _e3_draw_beam(o, f: Dictionary, a: float) -> void:
 	var tn: String = str(f.get("tile", "fx_lumen_beam"))
 	if g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
 		var nfr: int = int(g.V6_FRAMES[tn][0])
-		_hw_draw_tiled(o, tn, p0, p1, g.PX, 0.0, 0, Color(1, 1, 1, clampf(a * 1.4, 0.0, 1.0)), mini(int((1.0 - a) * nfr), nfr - 1))
+		_S(&"seg_logos")._hw_draw_tiled(o, tn, p0, p1, g.PX, 0.0, 0, Color(1, 1, 1, clampf(a * 1.4, 0.0, 1.0)), mini(int((1.0 - a) * nfr), nfr - 1))
 		return
 	var w: float = float(f.get("w", 10.0)) * (0.35 + 0.65 * a)
 	cv.draw_line(p0, p1, Color(1.0, 0.85, 0.5, 0.55 * a), w)

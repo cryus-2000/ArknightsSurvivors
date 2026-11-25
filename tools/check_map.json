@@ -799,7 +799,6 @@
   "game/scripts/characters/doctor.gd",
   "game/scripts/characters/data_operator.gd",
   "game/scripts/characters/operator_defs.gd",
-  "game/scripts/characters/op_blocks.gd",
   "game/scripts/game.gd",
   "game/scripts/run/combat.gd",
   "game/scripts/core/balance.gd",

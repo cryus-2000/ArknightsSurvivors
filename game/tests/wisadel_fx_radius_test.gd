@@ -3,7 +3,7 @@ extends Node
 ##   实心边（帧条缩放 × H4_BOOM_CORE）= 判定半径 × fill（普通 1.0 / 轻型 0.82）±3%；半径更小的更小；旧取整档下 66 和 78 同大（对照）
 ## godot --headless --path game res://tests/wisadel_fx_radius_test.tscn -- --balance --seed=1 --op=wisadel
 ## 全部通过时打印 "WISADEL FX RADIUS checks=N failures=0"；--capture 时存对比图 build/wisadel_fx_radius/<配置>.png 和 log.json（叠判定圈由 tools/probes/wisadel_fx_radius.py 做）
-const Seg = preload("res://scripts/characters/blocks/seg_wisadel.gd")
+const Seg = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 var g
 var checks := 0
@@ -24,11 +24,11 @@ func sprites() -> Array:
 func solid(r: float, light: bool) -> float:
 	var o = g.squad.get_op("wisadel")
 	g.fx.clear()
-	Seg.h4_impact_fx(o, g.ppos + Vector2(200.0, 0.0), r, light)
+	Seg._S(&"seg_wisadel").h4_impact_fx(o, g.ppos + Vector2(200.0, 0.0), r, light)
 	var sp: Array = sprites()
 	if sp.is_empty():
 		return -1.0
-	return float(sp[0].scale) * Seg.H4_BOOM_CORE
+	return float(sp[0].scale) * Seg._S(&"seg_wisadel").H4_BOOM_CORE
 
 
 func _ready() -> void:
@@ -40,7 +40,7 @@ func _ready() -> void:
 	g.state = g.S.PLAY
 	g.sandbox = true
 	g.t = 60.0
-	var cap_px: float = floorf(g.vfx.FX_SCALE_MAX) * Seg.H4_BOOM_CORE
+	var cap_px: float = floorf(g.vfx.FX_SCALE_MAX) * Seg._S(&"seg_wisadel").H4_BOOM_CORE
 	for r in [54.0, 66.0, 78.0, 90.0]:
 		var s: float = solid(r, false)
 		ok(s > 0.0 and absf(s - r) <= r * 0.03, "r=%.0f：实心边 %.1f 对齐判定圈（±3%%）" % [r, s])
@@ -74,7 +74,7 @@ func capture_shots() -> void:
 		Bal._data["fx"]["boom_scale_exact"] = float(cfg[2])
 		g.fx.clear()
 		o.pfx.clear()
-		Seg.h4_impact_fx(o, c, float(cfg[1]), false)
+		Seg._S(&"seg_wisadel").h4_impact_fx(o, c, float(cfg[1]), false)
 		for f in sprites():
 			f.life = f.max * (1.0 - 2.2 / 4.0)   # 最亮那一帧
 		for k in 3:
@@ -87,7 +87,7 @@ func capture_shots() -> void:
 		var tf: Transform2D = get_viewport().get_canvas_transform() * get_viewport().get_final_transform().affine_inverse()
 		var p0: Vector2 = tf * c
 		var p1: Vector2 = tf * (c + Vector2(float(cfg[1]), 0.0))
-		log.cfgs.append({"name": cfg[0], "r": cfg[1], "centre": [p0.x, p0.y], "r_screen": p1.x - p0.x, "solid": float(sprites()[0].scale) * Seg.H4_BOOM_CORE})
+		log.cfgs.append({"name": cfg[0], "r": cfg[1], "centre": [p0.x, p0.y], "r_screen": p1.x - p0.x, "solid": float(sprites()[0].scale) * Seg._S(&"seg_wisadel").H4_BOOM_CORE})
 		get_viewport().get_texture().get_image().save_png(out_dir.path_join("%s.png" % cfg[0]))
 	Bal._data["fx"]["boom_scale_exact"] = 1.0
 	log["size"] = [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y]

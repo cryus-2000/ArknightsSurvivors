@@ -1,5 +1,5 @@
 ## 干员积木 · seg_ulpianus（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_logos.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const UlpImpact = preload("res://scripts/characters/ulpianus_impact.gd")
 const UlpCharge = preload("res://scripts/characters/ulpianus_charge_fx.gd")
@@ -1280,7 +1280,7 @@ static func _hw5_hooks(o, dt: float) -> void:
 					e.kb = Vector2.ZERO
 					o.add_cc(e, 0.15)
 					if hk.gl:
-						_F().gl_drag_tick(o, hk, dg, dt)   # docs/202 歌蕾蒂娅「倒钩」：拖拽路径迸火星
+						_S(&"seg_gladiia").gl_drag_tick(o, hk, dg, dt)   # docs/202 歌蕾蒂娅「倒钩」：拖拽路径迸火星
 					dg.dust = float(dg.get("dust", 0.0)) - dt
 					if float(dg.dust) <= 0.0 and b.has("dust_fx"):
 						dg.dust = 0.07
@@ -1347,7 +1347,7 @@ static func _hw5_hook_drag_start(o, hk: Dictionary) -> void:
 	var got: Array = []
 	for j in o.query_ids((a + c) * 0.5, L * 0.5 + w + 30.0):
 		var e: Dictionary = g.enemies[j]
-		if e.dead or not _movable(e) or not line_contains(a, d, L, w, e.pos, float(e.r)):
+		if e.dead or not _S(&"seg_angelina")._movable(e) or not line_contains(a, d, L, w, e.pos, float(e.r)):
 			continue
 		if e.pos.distance_to(a) <= fd and not bool(b.get("push_out", false)):
 			continue   # 已经在身前的不拖（push_out：比落点近的也推到落点去——歌蕾蒂娅「别拉到面前」，docs/123 §2.1 第 8 轮）
@@ -1355,7 +1355,7 @@ static func _hw5_hook_drag_start(o, hk: Dictionary) -> void:
 			continue   # 歌蕾蒂娅（docs/123 §2.1，10-22）：只把远程怪拖回身前，近战怪本来就会贴上来，拉过来只会把队长埋进怪堆
 		got.append(e)
 	var te: Dictionary = hk.get("tgt", {})
-	if not te.is_empty() and int(te.get("id", -1)) >= 0 and not te.dead and _movable(te) and not got.has(te) and str(b.get("drag_only", "all")) != "ranged" and (te.pos.distance_to(a) > fd or bool(b.get("push_out", false))):
+	if not te.is_empty() and int(te.get("id", -1)) >= 0 and not te.dead and _S(&"seg_angelina")._movable(te) and not got.has(te) and str(b.get("drag_only", "all")) != "ranged" and (te.pos.distance_to(a) > fd or bool(b.get("push_out", false))):
 		got.append(te)   # 钩中的那一名：落地后 0.12–0.34 秒里队长位置 / 敌人位置变了、掉出一线的窄走廊也照样拖（10-24 歌蕾蒂娅「拉不动人」）
 	got.sort_custom(func(x, y): return x.pos.distance_squared_to(a) < y.pos.distance_squared_to(a) if x.pos.distance_squared_to(a) != y.pos.distance_squared_to(a) else int(x.id) < int(y.id))
 	var mx: int = int(b.get("max_n", 12))
@@ -1404,7 +1404,7 @@ static func _hw5_hook_arrive(o, hk: Dictionary) -> void:
 		_FXR.ev(o, "gl_arrive", {"hk": hk, "es": hits, "src": src})   # 歌蕾蒂娅转平面（docs/263）：只画
 		_MI.hit(o, src, b.get("tags", []), hits)   # 近战打击感包（docs/246 §11）：只画
 	if hk.gl and not hits.is_empty():
-		_F().gl_arrive(o, hk)   # docs/202 歌蕾蒂娅成长节点：倒钩结算 / 回收斩 / 锁链沉底（seg_gladiia）
+		_S(&"seg_gladiia").gl_arrive(o, hk)   # docs/202 歌蕾蒂娅成长节点：倒钩结算 / 回收斩 / 锁链沉底（seg_gladiia）
 	if not hits.is_empty() and o.has_method("notify_mate_hook"):   # 联动段（docs/123 §2.7「钩与锚」）：告诉队友「我把人拖到 front 了」
 		o.notify_mate_hook(hk.front, hits)
 
@@ -1436,7 +1436,7 @@ static func hw_draw_hooks(o) -> void:
 		var taut: bool = str(hk.phase) != "fly"
 		if tile != "" and g.tex.get(tile) != null:
 			var shake: Vector2 = Vector2(0, sin(float(g.t) * 60.0) * 2.0) if str(hk.phase) == "taut" else Vector2.ZERO
-			_hw_draw_tiled(o, tile, hand, p + shake, g.PX, 0.0, 0, Color.WHITE, 1 if taut else 0)
+			_S(&"seg_logos")._hw_draw_tiled(o, tile, hand, p + shake, g.PX, 0.0, 0, Color.WHITE, 1 if taut else 0)
 		else:
 			_hw_draw_chain(o, hand, p, 1.0, bool(b.get("thin_chain", false)))
 		for dg in hk.drag:

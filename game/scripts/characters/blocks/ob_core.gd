@@ -5,12 +5,12 @@
 ## 本文件也被 -s 测试脚本（tests/test_core.gd，经 character.gd 的 validate_operator）加载：不许引用 Sfx 等自动加载。
 extends "res://scripts/characters/blocks/ob_geom.gd"   # B6 ⑤：几何判定在链的最底层
 
-## 门面（op_blocks.gd = 链尾）：链上早的文件调用晚的文件里的函数时经 _F() 运行时转发（B6 ② 直连 / ③ 单播后去掉）
+## 公用链上早的文件调用晚的公用文件里的函数时经 _F() 运行时转发到公用链尾 ob_hw（docs/415：原 op_blocks.gd 门面已删，调 seg 一律走 _S）
 static var _facade = null
 
 static func _F():
 	if _facade == null:
-		_facade = load("res://scripts/characters/op_blocks.gd")
+		_facade = load("res://scripts/characters/blocks/ob_hw.gd")
 	return _facade
 
 ## 干员段按需加载（docs/415）：seg_<人>.gd 用到才 load、同一段只 load 一次；跨局 seg_release 放掉。
@@ -155,7 +155,7 @@ static func parse_cond(s: String, base: Dictionary) -> Dictionary:
 	var ec = _F().el_parse_cond(s)   # 精英化段：buff:<key>
 	if not ec.is_empty():
 		return ec
-	var hc = _F().hw_parse_cond(s)   # 手写迁移段：timer:<key> / armed:<key>
+	var hc = _S(&"seg_ulpianus").hw_parse_cond(s)   # 手写迁移段：timer:<key> / armed:<key>
 	if not hc.is_empty():
 		return hc
 	if s.begins_with("!"):
@@ -296,9 +296,9 @@ static func cond_true(o, c) -> bool:
 			elif str(c.k) == "buff":   # 精英化段：限时增益 buff:<key> 生效中
 				r = _F().el_buff_on(o, str(c.a))
 			elif str(c.k) in ["timer", "armed"]:   # 手写迁移段
-				r = _F().hw_cond(o, c)
+				r = _S(&"seg_ulpianus").hw_cond(o, c)
 			else:
-				r = _F().ext_cond_true(o, str(c.k))
+				r = _S(&"seg_hoshiguma").ext_cond_true(o, str(c.k))
 	return r != bool(c.neg)
 
 
@@ -320,9 +320,9 @@ static func _cmp(a: float, op: String, b: float) -> bool:
 ## 编队里除自己以外满足 who（faction:<阵营> / class:<职业>）的人数
 static func count_others(o, who: String) -> int:
 	if who.begins_with("stack:"):   # 手写迁移段：本干员 verb.stack 的层数
-		return _F().hw_stack_n(o, who.substr(6))
+		return _S(&"seg_ulpianus").hw_stack_n(o, who.substr(6))
 	if who.begins_with("gn:"):   # 成长节点（docs/202）：本干员 gn 状态里的层数（浊心斯卡蒂 gn:tide）
-		return _F().gn_n(o, who.substr(3))
+		return _S(&"seg_skalter").gn_n(o, who.substr(3))
 	var n := 0
 	for m in o.g.squad.ops:
 		if m != o and member_is(m, who):
@@ -369,7 +369,7 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			var c: Vector2 = shape_center(o, b, at)
 			var r: float = shape_radius(o, b)
 			if str(b.get("center", "")) == "front":   # 手写迁移段：锚击砸在身前（朝最近敌人转身）
-				var fr: Array = _F().hw_front(o, b, r)
+				var fr: Array = _S(&"seg_ulpianus").hw_front(o, b, r)
 				c = fr[0]
 				fx_a = fr[1]
 			if c == Vector2.INF:
@@ -377,7 +377,7 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			if b.has("only"):   # 精英化段：只打处于某些状态的敌人（安洁莉娜失重井）
 				hits = _F().el_area_only(o, b, c, r, dmg)
 			elif b.has("band") or b.has("among"):   # 精英化第 5 批段：环带 / 只打上一次普攻命中的敌人（浊心斯卡蒂余音）
-				hits = _F().e5_area(o, b, c, r, dmg)
+				hits = _S(&"seg_skalter").e5_area(o, b, c, r, dmg)
 			else:
 				hits = o.area_hit(src, c, r, dmg, kb, stun, tags, max_n)
 			if b.get("ring", true):   # ring: false = 不画缺省地面环（fx 里自己画，§15.9）
@@ -415,11 +415,11 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			fx_a = ang
 			_F().hw_record(o, dmg, ang, r2, org)
 		"dash_line":
-			return _F().tx_dash_start(o, b, dmg)   # 德克萨斯段：命中逐帧结算，这里只起冲
+			return _S(&"seg_texas").tx_dash_start(o, b, dmg)   # 德克萨斯段：命中逐帧结算，这里只起冲
 		"projectile":   # 能天使段：弹体自推进，命中在 exu_tick 里结算，这里返回空
-			_F().exu_fire(o, b)
+			_S(&"seg_exusiai").exu_fire(o, b)
 	if b.has("resonate") and not hits.is_empty():   # 成长节点（docs/202）：浊心斯卡蒂「深海的回响」叠共振
-		_F().gn_resonate(o, b, hits)
+		_S(&"seg_skalter").gn_resonate(o, b, hits)
 	for s in b.get("on_hit", _EA):
 		var hs: Array = hits
 		if s.has("nearest_n"):   # st.* 的 nearest_n：序号按离本干员由近到远排（同距按 id），只给最近的 n 名（德克萨斯「阻挡」）
@@ -458,7 +458,7 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 	if str(s.get("st", "")) == "seal":   # 召唤 / 封印段：Boss 有自己的规则（缩短 + 免疫），不走下面的「Boss 缺省不受」
 		_F().seal_apply(o, e, s)
 		return
-	if _F().hw_on(o) and _F().hw_status(o, e, s):   # 手写迁移段：点燃 / 易伤（Boss 也吃）
+	if _F().hw_on(o) and _S(&"seg_eyjafjalla").hw_status(o, e, s):   # 手写迁移段：点燃 / 易伤（Boss 也吃）
 		return
 	if e.boss and not (s.get("boss", false) or s.get("boss_only", false)):
 		return
@@ -476,9 +476,9 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 		"st.slow":
 			o.add_cc(e, -INF, float(s.dur) * (1.0 if e.boss else k), str(o.def.get("slow_kind", "")))   # slow_kind：干员 json（铃兰 stop = 定住式减速）
 		"st.airborne":
-			_F().lift(o, e, float(s.dur), float(s.get("h", 26.0)), s)
+			_S(&"seg_angelina").lift(o, e, float(s.dur), float(s.get("h", 26.0)), s)
 		"st.weightless":
-			if _F()._movable(e):
+			if _S(&"seg_angelina")._movable(e):
 				var was: float = float(e.get("wl_kb", 1.0)) if float(e.get("wl_t", 0.0)) > g.t else 1.0
 				e["wl_t"] = maxf(float(e.get("wl_t", 0.0)), g.t + float(s.dur))
 				e["wl_kb"] = maxf(was, float(s.kb_mult))
@@ -489,7 +489,7 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 			if not e.elite:
 				o.add_cc(e, float(s.dur) * k)
 		"st.launch":   # 手写迁移段第 3 批：浮空（艾丽妮式：精英减半在里面算）
-			_F().h3_launch(o, e, float(s.dur), float(s.get("h", 26.0)))
+			_S(&"seg_irene").h3_launch(o, e, float(s.dur), float(s.get("h", 26.0)))
 
 
 ## 自动技能的放出门槛（10-25 用户「范围内没有敌人就不开技能」）：返回「周围这个半径（未乘 op_range）内要有敌人才放」，0 = 推不出来（校验报错）。
@@ -553,7 +553,7 @@ static func shape_radius(o, b: Dictionary) -> float:
 	var r = b.get("r", 0.0)
 	if r is String and r == "zone":
 		if str(b.get("center", "")).begins_with("summon:"):   # 精英化第 5 批段：以召唤物为心 = 那个召唤物自带区域的半径
-			return _F().e5_summon_zr(o, str(b.center).substr(7))
+			return _S(&"seg_skalter").e5_summon_zr(o, str(b.center).substr(7))
 		return o.zone_r()
 	if b.get("r_abs", false):   # 召唤物扩展段：r_abs = 半径不吃 op_range（凯尔希熔毁 130）
 		return float(r) * float(b.r_mult) if b.has("r_mult") else float(r)
@@ -719,7 +719,7 @@ const DISPLACE_CENTERS := ["self", "leader", "target", "zone", "last_hit"]
 
 ## verb.displace 执行（瞬时）：返回半径内的敌人（on_hit 的对象）
 static func displace_at(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
-	var c: Vector2 = _F().field_center(o, b, at)
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
 	if c == Vector2.INF:
 		return []
 	var g = o.g
@@ -743,8 +743,8 @@ static func displace_at(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			continue   # r_in 内的（这一下已经打到的）不拉
 		hits.append(e)
 		if by_dist:
-			_F().displace_one(o, e, c, b, sc)
-		elif kb != 0.0 and _F()._movable(e):
+			_S(&"seg_angelina").displace_one(o, e, c, b, sc)
+		elif kb != 0.0 and _S(&"seg_angelina")._movable(e):
 			var dv: Vector2 = e.pos - c
 			o.apply_kb(e, (dv.normalized() if dv.length() > 0.5 else Vector2.RIGHT) * kb * (0.3 if e.elite else 1.0))
 	for s in b.get("on_hit", _EA):

@@ -4,7 +4,7 @@ extends Node
 ##   B 实战：敌人挤成一团，放 S2（饱和复仇，4 连发打随机目标）+ S1，逐帧记炮击动画的位置 / 时间，开着去重时没有「0.2 秒内 24 以内」的两个；关掉去重时有（证明测得出）
 ## godot --headless --path game res://tests/wisadel_boom_test.tscn -- --balance --seed=1 --op=wisadel
 ## 全部通过时打印 "WISADEL BOOM checks=N failures=0"；--capture 时逐帧存图到 build/wisadel_boom_<on|off>/（录前后对比用）
-const Seg = preload("res://scripts/characters/blocks/seg_wisadel.gd")
+const Seg = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 var g
 var checks := 0
@@ -63,39 +63,39 @@ func unit_part(o, a: Dictionary) -> void:
 	g.enemies_sys.build_grid()
 	g.fx.clear()
 	o.pfx.clear()
-	var wd: Dictionary = Seg._h4wd(o)
+	var wd: Dictionary = Seg._S(&"seg_wisadel")._h4wd(o)
 	wd.booms = []
 	wd.qbooms = []
 	wd.dup_skipped = 0
 	var hp0: float = foes[0].hp
-	Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)   # 先炸一次，量出一发的伤害（含倍率）
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)   # 先炸一次，量出一发的伤害（含倍率）
 	var one: float = hp0 - foes[0].hp
 	ok(one > 0.0 and sprites().size() == 1, "第一发：有伤害、画 1 个（%.1f）" % one)
 	hp0 = foes[0].hp
 	for k in 2:
-		Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
+		Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
 	ok(sprites().size() == 1, "同一点同一帧再炸 2 次：动画仍只 1 个（%d）" % sprites().size())
 	ok(absf((hp0 - foes[0].hp) - 2.0 * one) < 0.01, "伤害照打（%.1f ≈ %.1f）" % [hp0 - foes[0].hp, 2.0 * one])
 	ok(int(wd.dup_skipped) == 2, "记了 2 次去重（%d）" % int(wd.dup_skipped))
-	Seg._h4_explode(o, a, p + Vector2(20.0, 0.0), 10.0, 60.0, "src", 0, 0.0)
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p + Vector2(20.0, 0.0), 10.0, 60.0, "src", 0, 0.0)
 	ok(sprites().size() == 1, "半径 24 以内不再画")
-	Seg._h4_explode(o, a, p + Vector2(40.0, 0.0), 10.0, 60.0, "src", 0, 0.0)
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p + Vector2(40.0, 0.0), 10.0, 60.0, "src", 0, 0.0)
 	ok(sprites().size() == 2, "半径 24 以外画一个（%d）" % sprites().size())
 	g.t += 0.25
-	Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
 	ok(sprites().size() == 3, "0.2 秒之后同一处再画（%d）" % sprites().size())
 	var rings0: int = o.pfx.filter(func(f): return f.get("kind", "") == "ring").size()
-	Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0, false, false, "quake")
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0, false, false, "quake")
 	var rings1: int = o.pfx.filter(func(f): return f.get("kind", "") == "ring").size()
 	ok(rings1 > rings0, "余震圈和爆炸动画各记各的：同处刚炸完，余震圈照画")
-	Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0, false, false, "quake")
+	Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0, false, false, "quake")
 	ok(o.pfx.filter(func(f): return f.get("kind", "") == "ring").size() == rings1, "同处两次余震，圈只画一次")
 	# 旋钮关掉：恢复每发都画
 	Bal._data["fx"]["boom_dedup_t"] = 0.0
 	g.t += 1.0
 	g.fx.clear()
 	for k in 3:
-		Seg._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
+		Seg._S(&"seg_wisadel")._h4_explode(o, a, p, 10.0, 60.0, "src", 0, 0.0)
 	ok(sprites().size() == 3, "fx/boom_dedup_t = 0：每发都画（%d）" % sprites().size())
 	Bal._data["fx"]["boom_dedup_t"] = 0.2
 	clear_enemies()
@@ -115,7 +115,7 @@ func scene_part(o, dedup: bool, capture: bool) -> int:
 		e.maxhp = 1.0e9
 		e.spd = 0.0
 		foes.append(e)
-	var wd: Dictionary = Seg._h4wd(o)
+	var wd: Dictionary = Seg._S(&"seg_wisadel")._h4wd(o)
 	wd.booms = []
 	wd.qbooms = []
 	wd.dup_skipped = 0

@@ -1,5 +1,5 @@
 ## 干员积木 · seg_logos（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_eyjafjalla.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const HW_BOLT_MAX := 12
 
@@ -90,7 +90,7 @@ static func hw_bolt_fire(o, b: Dictionary, is_atk: bool) -> bool:
 				d = hw_mul(d, ex[k - n].get("mult", 1.0)) if k >= n else d * 1.0
 				_hw_word(o, ts[k], d, src, b, variant)
 		"random":
-			if b.has("chance") and not roll(g, float(b.chance)):
+			if b.has("chance") and not _S(&"seg_hoshiguma").roll(g, float(b.chance)):
 				return false
 			var pool: Array = o.nearest_enemies(int(b.get("pool", 8)), rng_r, o.pos)
 			for q in int(b.get("count", 1)):
@@ -254,7 +254,7 @@ static func hw_execute(o, b: Dictionary) -> bool:
 	var e: Dictionary = h.get("hit_e", {})
 	if e.is_empty() or e.dead or e.elite or e.boss:
 		return false
-	if not (e.hp < hw_atk(o) * float(b.get("thr", 1.5)) * kill_weight(g, e)):   # 密度缩放过的普通怪血量 × 1/k，阈值同比（docs/50 §16.8）
+	if not (e.hp < hw_atk(o) * float(b.get("thr", 1.5)) * _S(&"seg_exusiai").kill_weight(g, e)):   # 密度缩放过的普通怪血量 × 1/k，阈值同比（docs/50 §16.8）
 		return false
 	var dmg: float = float(h.hit_dmg)
 	var over: float = maxf(0.0, dmg - e.hp)

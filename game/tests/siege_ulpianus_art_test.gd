@@ -49,7 +49,7 @@ func _ready() -> void:
 			check(absf(o.fire_t - 2.5 / 12.0) < 0.000000001, "S1 command event unchanged")
 			o.hw.sg = {"leap_t": 0.2, "leap_b": {"t": 0.42}}
 			check(o.anim_state().kind == "leap_native", "leap body follows actual leap phase")
-			check(not o.SegSiege.h4_draw_body(o), "legacy whole-body flip is disabled for native leap")
+			check(not load("res://scripts/characters/blocks/seg_siege.gd").h4_draw_body(o), "legacy whole-body flip is disabled for native leap")
 		else:
 			for phase in ["throw", "reel", "hold", "zip"]:
 				o.hw.anchor = {"phase": phase, "t": 0.05, "dur": 0.2, "b": {"mode": "reel"}}
@@ -89,11 +89,11 @@ func _ready() -> void:
 	get_tree().quit(1 if fails else 0)
 
 func check_impact(o) -> void:
-	var rules = load("res://scripts/characters/op_blocks.gd")
+	var rules = load("res://scripts/characters/blocks/ob_hw.gd")
 	var before: Array = o.g.rng_states()
 	o.pfx.clear()
 	o.g.fx.clear()
-	rules._hw_slam_fx(o, o.pos + Vector2(80, 0), 180.0, 1.6)
+	load("res://scripts/characters/blocks/seg_ulpianus.gd")._hw_slam_fx(o, o.pos + Vector2(80, 0), 180.0, 1.6)
 	var waves := 0
 	var water := 0
 	var fractures := 0

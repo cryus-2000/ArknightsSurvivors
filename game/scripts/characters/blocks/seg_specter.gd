@@ -1,5 +1,5 @@
 ## 干员积木 · seg_specter（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_irene.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const H3_GHOST := Color(0.75, 0.85, 0.95)
 
@@ -83,7 +83,7 @@ static func _h3_spin(o, a: Dictionary, dmg: float, kind: int) -> void:
 	var heavy: bool = _h3_heavy(o, a)
 	var src: String = str(a.get("src", ""))
 	var kb: float = float(a.get("kb", 70.0))
-	var cm: float = IrVg.crowd_mult(o, hits, a.get("tags", []))   # 老近卫军之锋 #56：一圈命中 ≥ 3 名
+	var cm: float = _S(&"seg_irene").IrVg.crowd_mult(o, hits, a.get("tags", []))   # 老近卫军之锋 #56：一圈命中 ≥ 3 名
 	for e in hits:
 		var d: float = dmg * cm
 		if low_on and e.hp < e.maxhp * float(lh.get("below", 0.5)):
@@ -168,7 +168,7 @@ static func _h3_rings_tick(o, sp: Dictionary, dt: float) -> void:
 					continue
 				o.log_hit(str(rg.b.get("src", "")), rg.b.get("tags", []))
 				o.deal_damage(e, rg.dmg)
-			_h3_vsparks(o, rg.pos + Vector2(0, 2), Color(1.1, 0.3, 0.4), 3, 60.0, 0.35, 2.0, 0.0, true)
+			_S(&"seg_irene")._h3_vsparks(o, rg.pos + Vector2(0, 2), Color(1.1, 0.3, 0.4), 3, 60.0, 0.35, 2.0, 0.0, true)
 	sp.rings = sp.rings.filter(func(rg): return rg.t > 0.0)
 
 
@@ -301,7 +301,7 @@ static func _g202_whirl_end(o, a: Dictionary, sp: Dictionary) -> void:
 		o.log_hit("锯鸣·震地")
 		o.deal_damage(e, d)
 		if not e.dead:
-			displace_one(o, e, o.pos, {"dir": "push", "dist": float(rs.get("push", 60.0)), "elite_mult": 0.5})
+			_S(&"seg_angelina").displace_one(o, e, o.pos, {"dir": "push", "dist": float(rs.get("push", 60.0)), "elite_mult": 0.5})
 	_FXR.ev(o, "su_quake", {"r": r})   # 转平面（docs/268）：只画
 	o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 4), "r": r, "r0": r * 0.25, "life": 0.45, "col": Color(1.7, 0.4, 0.5), "floor": true, "w": 4.0, "alpha": 0.95})
 	o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 4), "r": r * 0.7, "r0": r * 0.1, "life": 0.35, "col": H3_GHOST, "floor": true, "w": 2.5, "alpha": 0.8})
@@ -399,7 +399,7 @@ static func _h3_fall(o, sp: Dictionary) -> void:
 	o.float_text(o.pos + Vector2(0, -60), str(b.get("text", "替身")), H3_GHOST, 15)
 	_FXR.ev(o, "su_fall", {"at": sp.doll_pos})   # 转平面（docs/268）：只画
 	o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -24), "r": 30.0, "life": 0.5, "col": H3_GHOST, "alpha": 0.6})
-	_h3_vsparks(o, o.pos + Vector2(0, -20), H3_GHOST, 10, 120.0, 0.5, 2.5)
+	_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -20), H3_GHOST, 10, 120.0, 0.5, 2.5)
 
 
 ## 替身光环半径（画面圈与判定同用这里；10-29 用户「替身范围太小」：json doll_r 120 → 168）
@@ -469,7 +469,7 @@ static func _h3_doll_tick(o, sp: Dictionary, dt: float) -> void:
 		o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -24), "r": 24.0, "life": 0.4, "col": H3_GHOST, "alpha": 0.5})
 		if o.is_leader:   # 队长：操控回到本体，回归要看得出来——替身碎成光尘、地面一圈冷光环
 			o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 2), "r": 70.0, "r0": 12.0, "life": 0.5, "col": H3_GHOST, "floor": true, "w": 3.0, "alpha": 0.8})
-			_h3_vsparks(o, o.pos + Vector2(0, -24), H3_GHOST, 16, 160.0, 0.6, 2.5)
+			_S(&"seg_irene")._h3_vsparks(o, o.pos + Vector2(0, -24), H3_GHOST, 16, 160.0, 0.6, 2.5)
 
 
 ## 第 3 批幽灵鲨段每帧（h3_tick 转来，手写 update 的先后：技能结束 → 倒下 → 替身 → 血痕 → 气焰 → 第二圈 / 持续旋转）。返回 true = 本帧不起手

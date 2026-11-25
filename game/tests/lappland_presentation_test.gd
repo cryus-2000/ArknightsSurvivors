@@ -1,7 +1,7 @@
 extends Node
 const Ch = preload("res://scripts/characters/character.gd")
 const Op = preload("res://scripts/characters/data_operator.gd")
-const Wave = preload("res://scripts/characters/blocks/seg_skadi.gd")
+const Wave = preload("res://scripts/characters/blocks/ob_hw.gd")
 const NM = preload("res://scripts/characters/native_motion.gd")
 const Fx = preload("res://scripts/characters/blocks/ob_fx.gd")
 class CanvasProbe extends RefCounted:
@@ -50,7 +50,7 @@ func _ready():
 	o.s_t[2] = 8.0
 	o.sq_i = 2
 	o.sq_ph = 2
-	Wave.hw_wave_start(o,b)
+	Wave._S(&"seg_skadi").hw_wave_start(o,b)
 	ok(o.hw.waves.size()==3, "one event launches three blades")
 	o.hw.waves[0].hit[123] = true
 	ok(o.hw.waves[2].hit.has(123), "fan shares hit registry")
@@ -66,15 +66,15 @@ func _ready():
 				w.dist = age*500.0
 				if w.has("ez"): w.t = age   # 非线性剑气（docs/170）按飞行时间取帧
 			probe.frames.clear()
-			Wave.hw_draw_waves(view)
+			Wave._S(&"seg_skadi").hw_draw_waves(view)
 			ok(probe.frames.size()==3 and probe.frames.all(func(fr):return fr==(0 if age<0.0625 else 1)), "blade holds local flight pose age=%s clock=%s" % [age,global_time])
 	ok(probe.alphas.all(func(a): return is_equal_approx(a,1.0)), "flight never fades before terminal frames")
 	ok(probe.ghosts > 0, "sword ease draws burst afterimages")
 	b["proj_front"]=true
 	probe.frames.clear()
-	Wave.hw_draw_waves(view)
+	Wave._S(&"seg_skadi").hw_draw_waves(view)
 	ok(probe.frames.is_empty(), "front blades are excluded from floor pass")
-	Wave.hw_draw_waves(view,true)
+	Wave._S(&"seg_skadi").hw_draw_waves(view,true)
 	ok(probe.frames.size()==3, "front blades drawn once in over pass")
 	var fallback = {"kind":"idle","frame":0}
 	ok(NM.state(o,fallback).get("frame")==3, "actual wave event starts at release pose")
@@ -114,7 +114,7 @@ func _ready():
 		w.pos=o.pos+w.dir*219.0
 		if w.has("ez"): w.t = w.T - 0.005
 	o.pfx.clear()
-	Wave._hw_waves(o,0.01)
+	Wave._S(&"seg_skadi")._hw_waves(o,0.01)
 	ok(o.hw.waves.is_empty(), "range completion removes damaging waves")
 	ok(o.pfx.size()==3, "range completion emits visual tails")
 	for f in o.pfx:
@@ -127,7 +127,7 @@ func _ready():
 	# 新一轮先播起手，不继承旧事件；站定后下一轮实际发射才恢复掷刃。
 	o.s_t[2]=8.0
 	o.sq_ph=1
-	Wave.hw_wave_start(o,b)
+	Wave._S(&"seg_skadi").hw_wave_start(o,b)
 	ok(not o.native_motion.has("wave_pose"), "new startup never inherits old event")
 	o.hw.waves.clear()
 	o.sq_ph=2
@@ -137,7 +137,7 @@ func _ready():
 	g.enemies_sys.build_grid()
 	b["aim"]="nearest"
 	b["aim_r"]=260.0
-	Wave.hw_wave_start(o,b)
+	Wave._S(&"seg_skadi").hw_wave_start(o,b)
 	ok(cos(o.native_motion.wave_pose.angle)<0.0 and o.face==1.0, "event records opposite aim without changing logic facing")
 	ok(NM.state(o,fallback).flip != o.sprite_mirror("throw"), "release pose faces opposite target")
 	o.act_kind="skill"

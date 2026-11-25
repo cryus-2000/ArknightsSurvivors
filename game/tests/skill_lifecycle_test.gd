@@ -172,7 +172,7 @@ func integration():
  # Instant next-attack path must register, including a refresh after depletion.
  moved.B.skills[2] = {"cast":"instant","dur":{"next_attacks":3},"do":[]}
  for repeat in 2:
-  adapter.hw_instant(moved,2)
+  load("res://scripts/characters/blocks/seg_eyjafjalla.gd").hw_instant(moved,2)
   ok(moved.skill_effect_status(2)[0].remaining==3.0,"instant duration binding")
   moved.ammo[2] = 0
   LC.tick(moved)

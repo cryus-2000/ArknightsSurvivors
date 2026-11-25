@@ -133,11 +133,11 @@ func test_hoshiguma(g, o) -> void:
 func test_eyja(g, o) -> void:
 	var a: Dictionary = o.B.attack
 	g.leader_still_t = 0.0
-	var r0: float = o.SegEyjafjalla.hw_aoe(o, a)
+	var r0: float = load("res://scripts/characters/blocks/seg_eyjafjalla.gd").hw_aoe(o, a)
 	g.leader_still_t = 0.7
-	var r1: float = o.SegEyjafjalla.hw_aoe(o, a)
+	var r1: float = load("res://scripts/characters/blocks/seg_eyjafjalla.gd").hw_aoe(o, a)
 	g.leader_still_t = 3.0
-	var r3: float = o.SegEyjafjalla.hw_aoe(o, a)
+	var r3: float = load("res://scripts/characters/blocks/seg_eyjafjalla.gd").hw_aoe(o, a)
 	ok(absf(r1 / r0 - 1.15) < 0.001 and absf(r3 / r0 - 1.15 * 1.15 * 1.15) < 0.001, "艾雅法拉：站定 0.6 / 2.6 秒爆炸范围 ×1.15 / ×1.15³（%.1f → %.1f → %.1f）" % [r0, r1, r3])
 	g.leader_still_t = 0.0
 
@@ -202,7 +202,7 @@ func test_exusiai(g, o) -> void:
 	dash(g, true, o)
 	var n: int = o.ext.bul.size()
 	var dealt: float = hp0 - hp_sum(g)   # 10-23 起普攻子弹不穿透：贴脸的目标当帧命中、子弹当帧消失，所以按「弹体还在 或 已造成伤害」算补射
-	var ts: Array = o.SegExusiai._exu_behind(o, 1, 300.0)
+	var ts: Array = load("res://scripts/characters/blocks/seg_exusiai.gd")._exu_behind(o, 1, 300.0)
 	ok((n >= 1 or dealt > 0.0) and not ts.is_empty() and (ts[0].pos - g.ppos).x < 0.0, "能天使：队长冲刺（向右）起步 → 补射 %d 发 / 命中 %.0f，目标在队长身后（左）" % [n, dealt])
 	o.ext.bul = []
 	hp0 = hp_sum(g)
@@ -255,8 +255,8 @@ func test_lumen(g, o) -> void:
 		g.corrode_pool = 0.0
 		g.nerve = 0.0
 		g.lamp = 10.0
-		o.SegLumen._h3lm(o).heal_t = 99.0
-		o.SegLumen._h3_lantern_release(o, a)
+		load("res://scripts/characters/blocks/seg_lumen.gd")._h3lm(o).heal_t = 99.0
+		load("res://scripts/characters/blocks/seg_lumen.gd")._h3_lantern_release(o, a)
 		res.append([g.hp - g.max_hp * 0.5, g.lamp - 10.0])
 	g.leader_still_t = 0.0
 	ok(res[0][0] > 0.0 and absf(res[1][0] / res[0][0] - 1.5) < 0.01 and absf(res[1][1] - res[0][1] - 3.0) < 0.01,
@@ -294,7 +294,7 @@ func test_skalter(g, o) -> void:
 
 ## 塞雷娅：队长站定 0.6 秒 → 队长身边升起晶柱环；站满 4 秒再升一次；移动后重新计
 func test_saria(g, o) -> void:
-	var sa: Dictionary = o.SegSaria._h4sa(o)
+	var sa: Dictionary = load("res://scripts/characters/blocks/seg_saria.gd")._h4sa(o)
 	sa.crystals = {}
 	g.leader_still_t = 0.3
 	tick(o)
@@ -402,21 +402,21 @@ func test_mizuki(g, o) -> void:
 	var a: Dictionary = o.B.attack
 	tick(o)
 	o.rsp["last"] = g.t - 10.0
-	var r0: float = o.SegMizuki.h3_umb_radius(o, a)
+	var r0: float = load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umb_radius(o, a)
 	g.squad.set_stance(1)
 	tick(o)
-	var r1: float = o.SegMizuki.h3_umb_radius(o, a)
+	var r1: float = load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umb_radius(o, a)
 	g.squad.set_stance(0)
 	tick(o)
 	ok(absf(r1 / r0 - 1.5) < 0.001, "水月：切到突击 → 伞击范围 ×1.5（%.1f → %.1f）" % [r0, r1])
 	o.rsp["last"] = g.t - 3.5
-	ok(absf(o.SegMizuki.h3_umb_radius(o, a) - r0) < 0.001, "水月：3 秒后恢复")
+	ok(absf(load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umb_radius(o, a) - r0) < 0.001, "水月：3 秒后恢复")
 
 
 ## 归溟幽灵鲨：切到突击 → 替身闪现；归队集合完毕 → 环斩一圈
 func test_specter_unchained(g, o) -> void:
 	tick(o)
-	var sp: Dictionary = o.SegSpecter._h3sp(o)
+	var sp: Dictionary = load("res://scripts/characters/blocks/seg_specter.gd")._h3sp(o)
 	sp["flash"] = {}
 	g.squad.set_stance(1)
 	tick(o)

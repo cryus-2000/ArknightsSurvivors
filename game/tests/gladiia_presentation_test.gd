@@ -1,7 +1,7 @@
 extends Node
 const Ch = preload("res://scripts/characters/character.gd")
 const Op = preload("res://scripts/characters/data_operator.gd")
-const Ob = preload("res://scripts/characters/op_blocks.gd")
+const Ob = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Fx = preload("res://scripts/characters/blocks/ob_fx.gd")
 class CanvasProbe extends RefCounted:
  var alpha := -1.0

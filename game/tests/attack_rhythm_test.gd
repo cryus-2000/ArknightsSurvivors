@@ -3,7 +3,7 @@ const Ch = preload("res://scripts/characters/character.gd")
 const Op = preload("res://scripts/characters/data_operator.gd")
 const NM = preload("res://scripts/characters/native_motion.gd")
 const Contract = preload("res://scripts/characters/operator_contract.gd")
-const Irene = preload("res://scripts/characters/blocks/seg_irene.gd")
+const Irene = preload("res://scripts/characters/blocks/ob_hw.gd")
 class ClockOp extends "res://scripts/characters/data_operator.gd":
 	var attacks := 0
 	var casts := 0
@@ -57,7 +57,7 @@ func _ready() -> void:
 					ok(o.attacks==0, "%s no early event" % id)
 			ok(o.attacks==1 and o.fire_t<0.0, "%s exactly one attack event" % id)
 			if id=="irene":
-				ok(near(Irene._h3_stage_gap(o,o.B.attack), (2.0/12.0)*duration/float(expected.duration)), "Irene follow-up scales with its attack")
+				ok(near(Irene._S(&"seg_irene")._h3_stage_gap(o,o.B.attack), (2.0/12.0)*duration/float(expected.duration)), "Irene follow-up scales with its attack")
 			if id=="lumen":
 				o.cd=float(expected.cycle)/rate
 				o.start_attack(o.pos+Vector2(80,0),0.5,0.25,"attack_beam")
@@ -147,7 +147,7 @@ func _ready() -> void:
 			else:
 				ok(got_f<=2+stab*2 and got_f>=2,"Irene each stab matches its pose (skips beyond anim_k_cap)")
 		for tick in int(ceil(swordswoman.attack_dur*60)):
-			Irene._h3_stage_tick(swordswoman,swordswoman.hw.ir,1.0/60.0)
+			Irene._S(&"seg_irene")._h3_stage_tick(swordswoman,swordswoman.hw.ir,1.0/60.0)
 			swordswoman.follow(1.0/60.0,swordswoman.pos)
 		ok(swordswoman.hw.ir.st_i==3 and swordswoman.hw.ir.st_t<0.0,"Irene real third stab completes within action")
 	var dasher = ClockOp.new(g,Ch.load_def("texas").duplicate(true))

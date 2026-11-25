@@ -46,7 +46,7 @@ func _ready() -> void:
 		enemy.hp = 1000000.0
 		enemy.max_hp = 1000000.0
 	g.enemies_sys.build_grid()
-	var S = o.SegSkalter
+	var S = load("res://scripts/characters/blocks/seg_wisadel.gd")   # docs/415：段独立后按定义所在文件取
 	var evidence := []
 	var seen := {}
 	var fired_at := -1.0

@@ -145,7 +145,7 @@ static func sm_spawn(o, b: Dictionary, at: Vector2) -> void:
 				"pend": [], "pidx": -1, "pt": 0.0, "pout": 0.0, "pold": -1, "pcur": {}, "ghost": {}, "fxt": {}, "swing": 1.0})
 			M3.init(o, s, kd)   # 血条：写了 hp_k 且开关开才有血量（否则仍无敌）
 		elif kd.has("anim") or kd.has("zone"):   # 精英化第 5 批段：非随行召唤物的帧条状态（浮现 / 待机 / 移动 / 施放）、自带区域
-			_F().e5_spawn_state(o, s, kd)
+			_S(&"seg_skalter").e5_spawn_state(o, s, kd)
 		st.list.append(s)
 		o.fx({"kind": "ring", "pos": p, "r": float(kd.get("r", 10.0)) * 2.4, "r0": 4.0, "life": 0.35, "col": _sm_col(o, kd), "floor": true, "w": 2.0, "alpha": 0.8, "keep": true})
 		if b.has("fx"):
@@ -399,7 +399,7 @@ static func sm_tick(o, dt: float) -> void:
 				continue   # 倒地中：不移动不出手（读秒、复活都在 M3.tick）
 			mf_step(o, s, kd, dt)   # 召唤物扩展段（§15.9）：随行召唤物
 		elif s.has("e5"):
-			_F().e5_step(o, s, kd, i, int(cnt.get(s.kind, 1)), dt)   # 精英化第 5 批段：带帧条 / 区域的召唤物（内部照样走 _sm_step）
+			_S(&"seg_skalter").e5_step(o, s, kd, i, int(cnt.get(s.kind, 1)), dt)   # 精英化第 5 批段：带帧条 / 区域的召唤物（内部照样走 _sm_step）
 		else:
 			_sm_step(o, s, kd, i, int(cnt.get(s.kind, 1)), dt)
 	for en in ends:
@@ -427,7 +427,7 @@ static func _uh_tick(o, s: Dictionary, kd: Dictionary, k: int) -> bool:
 	if _uh_active(o):
 		if not s.has("uh"):
 			if float(s.get("fire", -1.0)) >= 0.0 and s.has("e5"):
-				_F().e5_cast_fire(o, s)   # 正在施放、还没到出手帧的那一下先结算（不丢也不白送）
+				_S(&"seg_skalter").e5_cast_fire(o, s)   # 正在施放、还没到出手帧的那一下先结算（不丢也不白送）
 			SummonVisual.cancel(s)
 			s["uh"] = {"t0": float(g.t), "p": s.pos, "zr": float(s.get("zr", 0.0)), "face": float(s.face), "fr": _mf_frame(o, s, kd, str(s.get("ak", "idle")), float(s.get("at", 0.0))) if kd.has("anim") else []}
 			s.act = 0.0
@@ -1163,7 +1163,7 @@ static func _sm_kinds(blocks: Dictionary, ctx: Dictionary) -> void:
 				if str(a.shape) == "circle" and not str(a.get("center", "self")) in ["self", "target"]:
 					errs.append(p + ".attack.center：召唤物的圆形判定只能以自身（self）或目标（target）为心")
 		_mf_kind(kd, p, ctx)   # 召唤物扩展段（§15.9）：escort / anim / patch / fx …
-		_F()._e5_kind(kd, p, ctx)   # 精英化第 5 批段：zone / move.repick / 非随行召唤物的 anim
+		_S(&"seg_skalter")._e5_kind(kd, p, ctx)   # 精英化第 5 批段：zone / move.repick / 非随行召唤物的 anim
 		for lk in ["on_spawn", "on_expire"]:
 			if kd.has(lk):
 				_list(kd[lk], "%s.%s" % [p, lk], "instant", ctx)
@@ -1495,10 +1495,10 @@ static func mf_skill_aim(o, i: int) -> Vector2:
 	if a == "tether":   # 手写迁移段：这个技能的 verb.tether 选的落点
 		for tb in sk[i].get("do", _EA):
 			if str(tb.get("_tag", "")) == "verb.tether":
-				return _F().hw_tether_target(o, tb)
+				return _S(&"seg_ulpianus").hw_tether_target(o, tb)
 		return Vector2.INF
 	if a == "range":   # 手写迁移段：攻击距离（逻各斯段 hw_range）内最近的敌人
-		var tr: Array = o.nearest_enemies(1, _F().hw_range(o), o.pos)
+		var tr: Array = o.nearest_enemies(1, _S(&"seg_logos").hw_range(o), o.pos)
 		return tr[0].pos if not tr.is_empty() else Vector2.INF
 	if a == "elite" or a == "cluster":   # 手写迁移段第 4 批：凋零处刑（精英 / Boss 优先）/ 饱和炮击（离队长最近、相仿挑最密）
 		return _F().h4_skill_aim(o, i, a)
@@ -2254,7 +2254,7 @@ static func mf_draw_pfx(o, f: Dictionary, a: float) -> bool:
 	var P := func(v: Vector2) -> Vector2: return (v / 2.0).round() * 2.0
 	match str(f.kind):
 		"sk_song":
-			return _F().sk_song_draw(o, f, a)   # 浊心斯卡蒂歌声命中（seg_skalter）
+			return _S(&"seg_skalter").sk_song_draw(o, f, a)   # 浊心斯卡蒂歌声命中（seg_skalter）
 		"crescent":
 			var u: float = 1.0 - a
 			var rev: float = minf(1.0, u / 0.4)

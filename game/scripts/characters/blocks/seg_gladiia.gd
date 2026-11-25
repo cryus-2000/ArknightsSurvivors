@@ -4,7 +4,7 @@
 ## 新实体：沉没的锁链 o.hw.glc（至多 chain_cap 条，到期 / 暗涌喷完即清）。没带 hook_nodes 的干员（乌尔比安）一律不走本文件。
 ## 控制统一走 o.add_cc_growth（同一敌人 3 秒内第二次受控时长减半，docs/202）；减速（lite_slow）不递减。
 ## 确定性：不取随机数；画面只用 g.vrng。
-extends "res://scripts/characters/blocks/seg_lappland.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const GL_COL := Color(0.6, 0.55, 1.0)
 const GL_BLUE := Color(0.35, 0.65, 0.95)
@@ -149,7 +149,7 @@ static func _gl_geyser(o, gz: Dictionary, p: Vector2) -> void:
 
 ## 浮空：同 seg_angelina.lift（精英减半、Boss / 部件 / 箱子不动），但控制时长走 add_cc_growth（3 秒内第二次减半）
 static func _gl_lift(o, e: Dictionary, dur: float) -> void:
-	if not _movable(e) or dur <= 0.0:
+	if not _S(&"seg_angelina")._movable(e) or dur <= 0.0:
 		return
 	if e.elite:
 		dur *= 0.5
@@ -174,5 +174,5 @@ static func gl_draw_floor(o) -> void:
 		var a: Vector2 = (ch.a as Vector2) + Vector2(0, 2)
 		var c: Vector2 = (ch.c as Vector2) + Vector2(0, 2)
 		cv.draw_line(a, c, Color(GL_BLUE.r, GL_BLUE.g, GL_BLUE.b, 0.16 * al), float(ch.w))
-		_hw_draw_chain(o, a, c, al, true)
+		_S(&"seg_ulpianus")._hw_draw_chain(o, a, c, al, true)
 		cv.draw_circle(c, 3.5, Color(0.58, 0.65, 0.68, 0.9 * al))

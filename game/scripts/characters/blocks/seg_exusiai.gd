@@ -1,5 +1,5 @@
 ## 干员积木 · seg_exusiai（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_texas.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 # ================================================================ 能天使 exusiai（docs/61 §14，2026-10-11 第三批第四人）
 # 本段只追加。积木：弹道 shape.projectile、技能外壳 dur.ammo（次数型）+ attack_patch（技能生效期间改普攻）+ end（技能结束时执行）、

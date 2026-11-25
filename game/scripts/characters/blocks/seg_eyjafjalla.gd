@@ -1,5 +1,5 @@
 ## 干员积木 · seg_eyjafjalla（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_skadi.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const MagmaProjectile = preload("res://scripts/characters/magma_projectile.gd")
 
@@ -65,7 +65,7 @@ static func hw_shell_fire(o, b: Dictionary, is_atk: bool) -> void:
 				break
 	var pre: float = o.base(str(b.get("atk_key", "atk")), 0.0) * float(b.get("mult", 1.0))
 	if is_atk:
-		pre *= _F().el_atk_mult(o)
+		pre *= el_atk_mult(o)
 	if b.get("power", false) or patch.get("power", false):
 		pre *= o.skill_power()
 	var aoe: float = hw_aoe(o, b) * float(b.get("aoe_mult", 1.0))
@@ -291,7 +291,7 @@ static func _hw_lob_burst(o, at: Vector2, sz: float) -> void:
 
 
 static func hw_affect(o, b: Dictionary, at: Vector2) -> void:
-	var c: Vector2 = field_center(o, b, at)
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
 	if c == Vector2.INF:
 		return
 	var rv = b.get("r", "hit")
@@ -327,7 +327,7 @@ static func hw_status(o, e: Dictionary, s: Dictionary) -> bool:
 				if s.has("fx"):
 					fx_play(o, s.fx, e.pos, float(e.r), [e])
 				if s.has("look"):   # 精英化第 2 批段：脚下裂纹（熔蚀）
-					_F().hw_melt_mark(o, e, s)
+					_S(&"seg_logos").hw_melt_mark(o, e, s)
 					if mv <= 0.0:   # 新挂上熔蚀：暗红火星迸一下（docs/310 §4.2，只画）
 						ncue(o, {"p": e.pos, "shape": "burst", "r": float(e.r) + 14.0, "r0": float(e.r) * 0.5, "c": Color("#d2330f"), "n": 7, "life": 0.35, "tag": "熔蚀"})
 			else:
@@ -338,7 +338,7 @@ static func hw_status(o, e: Dictionary, s: Dictionary) -> bool:
 
 static func hw_pool(o, b: Dictionary, at: Vector2) -> void:
 	var h := _hw2(o)
-	var c: Vector2 = field_center(o, b, at)
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
 	if c == Vector2.INF:
 		return
 	var grp: String = str(b.get("group", ""))
@@ -582,9 +582,9 @@ static func hw_active_left(o, i: int) -> float:
 	if pu is Dictionary and not pu.is_empty() and int(pu.i) == i:
 		return float(int(pu.n)) * float(pu.every)
 	if o.hw.has("bolts"):
-		return _F()._hw3_left(o, i)
+		return _S(&"seg_logos")._hw3_left(o, i)
 	if o.hw.has("anchor"):
-		return _F()._hw4_left(o, i)
+		return _S(&"seg_ulpianus")._hw4_left(o, i)
 	return -1.0
 
 
@@ -755,10 +755,10 @@ static func hw_draw_pfx(o, f: Dictionary, a: float) -> bool:
 		return h4_draw_pfx(o, f, a)
 	match str(f.kind):
 		"whirl", "chain", "rift", "ulp_wave", "ulp_fracture", "ulp_burst":   # 乌尔比安段
-			return _F().hw4_draw_pfx(o, f, a)
+			return _S(&"seg_ulpianus").hw4_draw_pfx(o, f, a)
 		"s1link":   # 逻各斯湮灭余伤传递：黑色咒文链从起点铺向目标
 			var grow: float = minf(1.0, (1.0 - a) / 0.3)
-			_F()._hw_draw_tiled(o, "fx_logos_s1_link", f.pos, f.pos.lerp(f.to, grow), o.g.PX * 0.8, 0.0)
+			_S(&"seg_logos")._hw_draw_tiled(o, "fx_logos_s1_link", f.pos, f.pos.lerp(f.to, grow), o.g.PX * 0.8, 0.0)
 			return true
 		"lava_spout":   # 熔岩块喷起的一小股喷射（10-14）：底宽上尖的火柱，很快缩回
 			var hk: float = sin(a * PI * 0.5)
@@ -800,9 +800,9 @@ static func hw_draw_pfx(o, f: Dictionary, a: float) -> bool:
 
 ## 状态条：次数型技能（status 里的 %d = 剩余发数）、喷发序列
 static func hw_status_items(o) -> Array:
-	var out: Array = _F().hw3_status_items(o) if o.hw.has("bolts") else []
+	var out: Array = _S(&"seg_logos").hw3_status_items(o) if o.hw.has("bolts") else []
 	if o.hw.has("anchor"):
-		out += _F().hw4_status_items(o)
+		out += _S(&"seg_ulpianus").hw4_status_items(o)
 	if h3_on(o):   # 手写迁移段第 3 批
 		out += h3_status_items(o)
 	if h4_on(o):   # 手写迁移段第 4 批

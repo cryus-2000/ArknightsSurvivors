@@ -4,11 +4,9 @@
 extends "res://scripts/characters/character.gd"
 
 ## B6 ②（docs/101 §7.3.6）：积木按定义所在的 blocks 文件直连（原 const OB = preload(op_blocks.gd) 门面）；ObCheck、SegAngelina 已在父类 character.gd 声明，这里不重复（GDScript 不许子类重名）
-## 发版排查（10-16，bisect 到 dada5e32）：这 20 个名字原来各自单开一次 preload，其实全在同一条单继承链上
-## （ob_core → ob_elite → … → seg_ulpianus → … → seg_skalter，见 character.gd 顶部注释）；链上最靠后的 SegSkalter
-## 早就 transitively 带出其余全部 19 个，21 条并行路径（含 character.gd 的 2 条）同时解析同一条链，是 Godot 退出报
-## resources still in use 的根（verbose 指向 enemy_db / balance / data / art / look）。真正 preload 只留 SegSkalter 一个，
-## 其余全改成别名（GDScript 继承链上不加前缀就能互相访问，和原来逐个 preload 时的调用结果完全一样，不是功能改动）
+## docs/415（11-25）：积木拆成「公用链 ob_geom → … → ob_hw」+ 各人独立的 seg_<人>.gd（都 extends ob_hw）。这里只 preload 公用链尾，
+## 下面这些旧名字全是它的别名（只用来调公用函数）；调某人段里的函数一律写 ObCore._S(&"seg_<人>").函数，用到才 load（docs/415 §2.3）。
+## seg_ling 暂按旧口径常驻（HIDDEN 6 人导出排除另单），由 SegLing 预读。
 const AttackPhases = preload("res://scripts/characters/blocks/attack_phases.gd")
 var phases: Dictionary = {}
 const SkillLifecycle = preload("res://scripts/characters/blocks/skill_lifecycle.gd")
@@ -22,7 +20,8 @@ var native_motion: Dictionary = {}
 
 const VisGrowth = preload("res://scripts/characters/blocks/vis_growth.gd")   # 可见成长藏品（docs/163）
 const LateShape = preload("res://scripts/characters/blocks/late_shape.gd")   # 后期形状随成长（docs/248，开关 growth/late_shape）
-const SegSkalter = preload("res://scripts/characters/blocks/seg_skalter.gd")
+const SegSkalter = preload("res://scripts/characters/blocks/ob_hw.gd")
+const SegLing = preload("res://scripts/characters/blocks/seg_ling.gd")   # docs/415：令暂常驻（同旧链）
 const FxGlS3 = preload("res://scripts/characters/blocks/fx_gladiia_s3.gd")   # 歌蕾蒂娅 S3 漩涡画面（pixfx，用户 10-31；区域 pix: gl_s3）
 const ObCore = SegSkalter
 const ObElite = SegSkalter
@@ -113,7 +112,7 @@ func _init(game, def_: Dictionary) -> void:
 	B["_mf_deploy"] = dep
 	B["_el_mate"] = mate   # 精英化段：有没有 trig.on_mate_attack（队友出手时才查）
 	B["_el_mate_hook"] = mhook   # 联动段（docs/123 §2.7）：有没有 trig.on_mate_hook（队友钩索拖回到位时才查）
-	B["_e5_among"] = SegSkalter.e5_scan(B)   # 精英化第 5 批段：有 among 的积木才记普攻命中表
+	B["_e5_among"] = ObCore._S(&"seg_skalter").e5_scan(B)   # 精英化第 5 批段：有 among 的积木才记普攻命中表
 
 
 ## 成长节点的积木：一块，或数组（§15.9）
@@ -153,11 +152,11 @@ func in_zone(p: Vector2) -> bool:
 	var c := zone_c()
 	if c != Vector2.INF and p != Vector2.INF and p.distance_to(c) <= zr:
 		return true
-	return not sm.is_empty() and p != Vector2.INF and SegSkalter.e5_in_zone(self, p)   # 精英化第 5 批段：召唤物自带的区域（并集，不叠加）
+	return not sm.is_empty() and p != Vector2.INF and ObCore._S(&"seg_skalter").e5_in_zone(self, p)   # 精英化第 5 批段：召唤物自带的区域（并集，不叠加）
 
 
 func skill_on(i: int) -> bool:
-	return s_t[i] > 0.0 or perm_on[i] or ammo[i] > 0 or SkillLifecycle.left(self, i) > 0.0 or (not hw.is_empty() and SegEyjafjalla.hw_active_left(self, i) > 0.0)
+	return s_t[i] > 0.0 or perm_on[i] or ammo[i] > 0 or SkillLifecycle.left(self, i) > 0.0 or (not hw.is_empty() and ObCore._S(&"seg_eyjafjalla").hw_active_left(self, i) > 0.0)
 
 
 func skill_active_left(i: int) -> float:
@@ -168,10 +167,10 @@ func skill_active_left(i: int) -> float:
 	if left >= 0.0:
 		return left
 	if not hw.is_empty():
-		var hl: float = SegEyjafjalla.hw_active_left(self, i)   # 手写迁移段：连续喷发 / 锁定 / 咒域按自己的计时
+		var hl: float = ObCore._S(&"seg_eyjafjalla").hw_active_left(self, i)   # 手写迁移段：连续喷发 / 锁定 / 咒域按自己的计时
 		if hl >= 0.0:
 			return hl
-	return maxf(s_t[i], SegExusiai.exu_ammo_left(self, i))   # 次数型（dur.ammo）返回剩余发数
+	return maxf(s_t[i], ObCore._S(&"seg_exusiai").exu_ammo_left(self, i))   # 次数型（dur.ammo）返回剩余发数
 
 
 func skill_effect_status(i: int) -> Array:
@@ -227,9 +226,9 @@ func on_leave() -> void:
 			perm[i] = false
 	SkillLifecycle.cancel(self)
 	if hw.has("mz"):
-		SegMizuki.h3_cancel(self)
-	SegAngelina.airborne_clear(self)
-	SegSkalter.h4_souls_leave(self)   # 魂灵之影离场画面（seg_wisadel，纯画面；积木链末端 SegSkalter 可调全链静态函数）
+		ObCore._S(&"seg_mizuki").h3_cancel(self)
+	ObCore._S(&"seg_angelina").airborne_clear(self)
+	ObCore._S(&"seg_wisadel").h4_souls_leave(self)   # 魂灵之影离场画面（seg_wisadel，纯画面；积木链末端 SegSkalter 可调全链静态函数）
 	ObSummon.sm_clear(self)   # 召唤 / 封印段
 	g.stats.remove_source(_src_tag())
 	_mods = []
@@ -289,16 +288,16 @@ func update(dt: float) -> void:
 	_sustain(dt)
 	_run_fx(dt)
 	if hw.has("mz"):
-		SegMizuki.h3_tick_effects(self, dt)
+		ObCore._S(&"seg_mizuki").h3_tick_effects(self, dt)
 	_tick_shots(dt)
 	if LateShape.on(g):
 		LateShape.tick(self)   # 后期形状随成长：档位变了才重挂属性（docs/248）
 	VisGrowth.tick(self, dt)   # 可见成长：额外弹 / 连发队列 / 剑气（vg 为空时直接返回）
-	SegExusiai.exu_tick(self, dt)   # 能天使段：技能 end、普攻锁、连射队列、弹体
+	ObCore._S(&"seg_exusiai").exu_tick(self, dt)   # 能天使段：技能 end、普攻锁、连射队列、弹体
 	ObSummon.sm_tick(self, dt)    # 召唤 / 封印段：召唤物、护盾计时、封印标记（sm 为空时直接返回）
 	ObElite.el_tick(self, dt)    # 精英化段：往返弹体（el 为空时直接返回）
-	SegSkalter.sk_gn_tick(self, dt)   # 成长节点（docs/202）：浊心斯卡蒂的潮声层数（其余干员第一行就返回）
-	if SegTexas.tx_update(self, dt):   # 德克萨斯段：冲刺中不起手
+	ObCore._S(&"seg_skalter").sk_gn_tick(self, dt)   # 成长节点（docs/202）：浊心斯卡蒂的潮声层数（其余干员第一行就返回）
+	if ObCore._S(&"seg_texas").tx_update(self, dt):   # 德克萨斯段：冲刺中不起手
 		return
 	if hw_busy or (not hw.is_empty() and ObHw.hw_busy(self)):   # 手写迁移段：喷发序列 / 锚在外面时不起手（同手写的 return）
 		return
@@ -308,19 +307,19 @@ func update(dt: float) -> void:
 		return
 	var ready := charge_skills(dt)
 	if ready >= 0:
-		if not hw.is_empty() and SegEyjafjalla.hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
+		if not hw.is_empty() and ObCore._S(&"seg_eyjafjalla").hw_instant(self, ready):   # 手写迁移段：cast: instant（充满当帧生效、不播技能动作）
 			return
 		start_skill(ObSummon.mf_skill_aim(self, ready), ready)   # blocks.skills[i].aim（§15.9）；没写 = INF 不转身
 		return
 	if AttackPhases.attack_locked(self):
 		return
 	if str(cur_attack().get("shape", "")) in ObHw.H3_ATTACKS:   # 手写迁移段第 3 批：刺击 / 环斩 / 荧光的起手（荧光要先累计治疗计时）
-		SegIrene.h3_attack_start(self, cur_attack(), dt)
+		ObCore._S(&"seg_irene").h3_attack_start(self, cur_attack(), dt)
 		return
 	if str(cur_attack().get("shape", "")) in ObHw.H4_ATTACKS:   # 手写迁移段第 4 批：锤击 / 狐火 / 炮击 / 拳击的起手
 		ObHw.h4_attack_start(self, cur_attack(), dt)
 		return
-	if no_attack or cd > 0.0 or ObElite.el_attack_locked(self) or (not hw.is_empty() and SegUlpianus.hw_attack_locked(self)):   # 精英化段：往返弹体 / 掷锚（lock）在外面时不普攻
+	if no_attack or cd > 0.0 or ObElite.el_attack_locked(self) or (not hw.is_empty() and ObCore._S(&"seg_ulpianus").hw_attack_locked(self)):   # 精英化段：往返弹体 / 掷锚（lock）在外面时不普攻
 		return
 	var a: Dictionary = cur_attack()
 	var at := Vector2.INF
@@ -332,7 +331,7 @@ func update(dt: float) -> void:
 			return
 		"circle":
 			if str(a.get("center", "")) == "front":   # 手写迁移段：锚击砸在身前（按住瞄准 A 类）
-				at = SegUlpianus.hw_front_aim(self, a)
+				at = ObCore._S(&"seg_ulpianus").hw_front_aim(self, a)
 			else:
 				var c: Vector2 = ObCore.shape_center(self, a)
 				if not phases.is_empty() and str(a.get("center", "")) == "target":
@@ -354,17 +353,17 @@ func update(dt: float) -> void:
 			var rl: float = float(a.get("len", 0.0)) * stat(&"op_range")
 			at = atk_point(nearest_enemies(1, rl, pos), rl)   # 按住瞄准 A 类
 		"point_aoe":
-			var tp: Vector2 = SegAngelina.point_aoe_target(self, a)
+			var tp: Vector2 = ObCore._S(&"seg_angelina").point_aoe_target(self, a)
 			atk_to = tp
 			at = atk_point([{"pos": tp}] if tp != Vector2.INF else [], float(a.get("range", 300.0)) * stat(&"op_range"))   # 按住瞄准 A 类（落点 aim_land）
 		"dash_line":
-			at = SegTexas.tx_attack_point(self, a)   # 德克萨斯段
+			at = ObCore._S(&"seg_texas").tx_attack_point(self, a)   # 德克萨斯段
 		"projectile":   # 能天使段：按住瞄准 B 类
-			at = SegExusiai.exu_aim(self, a)
+			at = ObCore._S(&"seg_exusiai").exu_aim(self, a)
 		"shell":   # 手写迁移段：法术弹（按住瞄准 A 类，落点 aim_land）
-			at = SegEyjafjalla.hw_shell_aim(self, a)
+			at = ObCore._S(&"seg_eyjafjalla").hw_shell_aim(self, a)
 		"bolt":   # 手写迁移段：飘飞咒文弹（按住瞄准 B 类）
-			at = SegLogos.hw_bolt_aim(self, a)
+			at = ObCore._S(&"seg_logos").hw_bolt_aim(self, a)
 	if at == Vector2.INF:
 		atk_far = -1
 		cd = float(B.get("attack", _ED).get("idle", 0.2))   # 手写迁移段：attack.idle（缺省 0.2）
@@ -493,7 +492,7 @@ func _sustain(dt: float, stats_only := false) -> void:
 						if b.get("exclude_self", false) and m == self:
 							continue
 						want.append([ObCore.AURA_STAT[str(b.aura)], "add", v, m.op_key])
-	SegTexas.tx_sustain(self, act, want)   # 德克萨斯段：冲刺长度 / 宽度、主控属性
+	ObCore._S(&"seg_texas").tx_sustain(self, act, want)   # 德克萨斯段：冲刺长度 / 宽度、主控属性
 	if want != _mods:
 		g.stats.remove_source(_src_tag())
 		for m in want:
@@ -543,7 +542,7 @@ func _sustain(dt: float, stats_only := false) -> void:
 				seen[u] = true
 				if not _state.has(u):
 					_state[u] = {}
-				SegAngelina.field_tick(self, b, _state[u], dt)
+				ObCore._S(&"seg_angelina").field_tick(self, b, _state[u], dt)
 	# 这一帧没生效的累计器 / 状态清零（技能结束、条件不成立时重新计时）
 	for u in _acc.keys():
 		if not seen.has(u):
@@ -741,7 +740,7 @@ func _exec_list(arr: Array, at: Vector2 = Vector2.INF) -> void:
 				if not b.get("exclude_self", true):
 					gain_sp(sp_pct, effect_skill)   # 含自身（推进之王 S1，用户 10-29）：自己刚放的技能不回充，其余技能照加
 				if b.has("motes"):
-					SegSiege.h4_sp_motes(self, int(b.motes))   # 第 4 批：金色技力粒子飞向每名队友（画面）
+					ObCore._S(&"seg_siege").h4_sp_motes(self, int(b.motes))   # 第 4 批：金色技力粒子飞向每名队友（画面）
 			"verb.displace":
 				ObCore.displace_at(self, b, at)
 			"custom":
@@ -756,9 +755,9 @@ func _exec_list(arr: Array, at: Vector2 = Vector2.INF) -> void:
 					0:
 						_ext_exec(b, at)       # 星熊段
 					1:
-						SegTexas.tx_exec(self, b, at)   # 德克萨斯段
+						ObCore._S(&"seg_texas").tx_exec(self, b, at)   # 德克萨斯段
 					2:
-						SegExusiai.exu_exec(self, b, at)  # 能天使段
+						ObCore._S(&"seg_exusiai").exu_exec(self, b, at)  # 能天使段
 					3:
 						ObSummon.sm_exec(self, b, at)   # 召唤 / 封印段
 					4:
@@ -817,7 +816,7 @@ func _release_body() -> void:
 	if str(a.get("shape", "")) == "support":   # 召唤物扩展段（§15.9）：出手帧执行 do（音效由 do 里的积木自己播）
 		_exec_list(a.get("do", []), g.ppos)
 		return
-	if not hw.is_empty() and SegUlpianus.hw_armed_release(self, a):   # 手写迁移段：蓄势（attack.armed）的这一下整个换掉，不计普攻次数、不走 every_n
+	if not hw.is_empty() and ObCore._S(&"seg_ulpianus").hw_armed_release(self, a):   # 手写迁移段：蓄势（attack.armed）的这一下整个换掉，不计普攻次数、不走 every_n
 		_sfx_op("atk")
 		return
 	var far_fp: Dictionary = _far_pick(a) if a.get("far", null) != null and atk_far != 0 else {}
@@ -836,17 +835,17 @@ func _release_body() -> void:
 	elif str(a.get("shape", "")) == "point_aoe":
 		_fire_point_aoe(a)
 	elif str(a.get("shape", "")) == "shell":   # 手写迁移段：法术弹
-		SegEyjafjalla.hw_shell_fire(self, a, true)
+		ObCore._S(&"seg_eyjafjalla").hw_shell_fire(self, a, true)
 	elif str(a.get("shape", "")) == "bolt":   # 手写迁移段：飘飞咒文弹；没有目标 = 这一下没出手（不算次数、不走 every_n，同手写的 return）
-		if not SegLogos.hw_bolt_fire(self, a, true):
+		if not ObCore._S(&"seg_logos").hw_bolt_fire(self, a, true):
 			atk_live = false
 			return
 	elif str(a.get("shape", "")) == "umbrella":
-		if not SegMizuki.h3_umbrella_release(self, a):
+		if not ObCore._S(&"seg_mizuki").h3_umbrella_release(self, a):
 			atk_live = false
 			return
 	elif str(a.get("shape", "")) in ObHw.H3_ATTACKS:   # 手写迁移段第 3 批：刺击……
-		SegIrene.h3_attack_fire(self, a)
+		ObCore._S(&"seg_irene").h3_attack_fire(self, a)
 	elif str(a.get("shape", "")) in ObHw.H4_ATTACKS:   # 手写迁移段第 4 批：锤击 / 狐火 / 炮击 / 拳击（音效由形状自己播）
 		ObHw.h4_attack_fire(self, a)
 	elif not far_fp.is_empty():   # attack.far（docs/61 §21.3，拉普兰德「领主」）：远处这一下改用远程形状
@@ -976,7 +975,7 @@ func demo_hurt() -> void:
 
 
 func _release_skill() -> void:
-	if not hw.is_empty() and SegIrene.h3_release_skill(self):   # 手写迁移段第 3 批：verb.followup 起的那一下（不走技能本体）
+	if not hw.is_empty() and ObCore._S(&"seg_irene").h3_release_skill(self):   # 手写迁移段第 3 批：verb.followup 起的那一下（不走技能本体）
 		return
 	if not hw.is_empty() and ObHw.h4_release_skill(self):   # 手写迁移段第 4 批：碎颅期间用技能动作起手的那一锤
 		return
@@ -992,9 +991,9 @@ func _release_skill() -> void:
 	if dv is String and dv == "permanent":
 		perm_on[i] = true
 	elif dv is Dictionary and dv.has("ammo"):   # 能天使段：dur.ammo（N 发子弹）
-		SegExusiai.exu_skill_shell(self, i, dv)
+		ObCore._S(&"seg_exusiai").exu_skill_shell(self, i, dv)
 	elif dv is Dictionary and dv.has("pulses"):   # 手写迁移段：连续喷发（dur.pulses）
-		SegEyjafjalla.hw_pulse_start(self, i, sb)
+		ObCore._S(&"seg_eyjafjalla").hw_pulse_start(self, i, sb)
 	elif dv is Dictionary:
 		load_skill_attacks(i, int(dv.get("next_attacks", 0)))   # 安洁莉娜段：dur.next_n，接下来 N 次普攻带 attack_patch
 	elif float(dv) > 0.0:
@@ -1006,7 +1005,7 @@ func _release_skill() -> void:
 	_exec_list(sb.get("do", []))
 	effect_skill = -1
 	bind_skill_duration(i)
-	SegTexas.tx_skill_start(self, i)   # 德克萨斯段：trig.on_skill_start
+	ObCore._S(&"seg_texas").tx_skill_start(self, i)   # 德克萨斯段：trig.on_skill_start
 	if not hw.is_empty() and perm_on[i]:
 		_restat()   # 手写迁移段：永久技能出手当下就改属性（同手写，不等下一帧）
 	fx({"kind": "ring", "pos": pos, "r": 70.0, "r0": 10.0, "life": 0.5, "col": col(), "floor": true})
@@ -1035,12 +1034,12 @@ func on_kill(e: Dictionary) -> void:
 	if not hw.is_empty():
 		hw["kill_e"] = e   # 手写迁移段：verb.stack 看是不是 Boss
 		ObHw.h4_on_kill(self, e)   # 手写迁移段第 4 批：残影标记殉爆
-	kill_w = SegExusiai.kill_weight(g, e)
+	kill_w = ObCore._S(&"seg_exusiai").kill_weight(g, e)
 	for t in _trigs():
 		if str(t.get("_tag", "")) != "trig.on_kill" or not ObCore.cond_true(self, t.get("cond", _ED)):
 			continue
 		var f: String = str(t.get("filter", "any"))
-		if f == "any" or (f == "elite" and (e.elite or e.boss)) or (f == "boss" and e.boss) or (f == "zone_ally" and SegSkalter.gn_zone_ally_kill(self, e)) or (f == "marked" and float(e.get("tr_t", 0.0)) > g.t and str(e.get("tr_op", "")) == id):   # marked：被本干员曳光弹标记的敌人（docs/202 能天使）
+		if f == "any" or (f == "elite" and (e.elite or e.boss)) or (f == "boss" and e.boss) or (f == "zone_ally" and ObCore._S(&"seg_skalter").gn_zone_ally_kill(self, e)) or (f == "marked" and float(e.get("tr_t", 0.0)) > g.t and str(e.get("tr_op", "")) == id):   # marked：被本干员曳光弹标记的敌人（docs/202 能天使）
 			_exec_list(t.get("do", []), e.pos)
 	kill_w = 1.0
 
@@ -1059,7 +1058,7 @@ func follow_target(slot_pos: Vector2) -> Vector2:
 	if ta != Vector2.INF:
 		return ta
 	var fw: Dictionary = B.get("follow", {})
-	if fw.is_empty() or (not hw.is_empty() and SegSpecter.h3_away(self)):   # 手写迁移段第 3 批：本体离场（替身在场）时回编队位
+	if fw.is_empty() or (not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self)):   # 手写迁移段第 3 批：本体离场（替身在场）时回编队位
 		return slot_pos
 	if fw.has("side"):   # 手写迁移段第 4 批：护卫站位（队长朝向一侧的固定偏移，不前压）
 		return g.ppos + Vector2(float(fw.side[0]) * g.facing, float(fw.side[1]))
@@ -1106,7 +1105,7 @@ func draw_auras() -> void:
 	_draw_fields()
 	if not hw.is_empty():
 		if not Fxr.Pxp.owns_id(g, str(id)):   # 转平面试验（docs/246）接管时不画常驻程序圈
-			SegSkadi.hw_draw_rings(self)   # 手写迁移段：常驻程序圈（aura_ring）、喷发热浪环……
+			ObCore._S(&"seg_skadi").hw_draw_rings(self)   # 手写迁移段：常驻程序圈（aura_ring）、喷发热浪环……
 		if Fxr.owns(self):
 			Fxr.of(g).draw_auras(self)   # 配方接管（docs/245）：持续技能的场改画实心主形
 		else:
@@ -1126,10 +1125,10 @@ func draw_auras() -> void:
 	if str(B.zone.get("look", "")) == "particles":   # 10-29 浊心斯卡蒂：领域改粒子勾边、内部稀疏，不画实心圆；画面半径缓动 + 波纹（seg_skalter）
 		var pxs: int = _px_sk()   # 转平面（docs/260）：1 = 歌域 / 小歌域 / 漩涡全由 fx_pxplane 画；2 = 旧做法对照只去掉漩涡与常驻帧条
 		if pxs != 1:
-			SegSkalter.sk_draw_domain(self, c, SegSkalter.sk_vis_r(self, "self", c, zr, SegSkalter.SK_DOM), SegSkalter.SK_DOM, on, 0.0)
-		SegSkalter.sk_gn_draw(self)   # 成长节点（docs/202）：潮声音符 / 共振层
+			ObCore._S(&"seg_skalter").sk_draw_domain(self, c, ObCore._S(&"seg_skalter").sk_vis_r(self, "self", c, zr, ObCore._S(&"seg_skalter").SK_DOM), ObCore._S(&"seg_skalter").SK_DOM, on, 0.0)
+		ObCore._S(&"seg_skalter").sk_gn_draw(self)   # 成长节点（docs/202）：潮声音符 / 共振层
 		if not sm.is_empty() and pxs != 1:
-			SegSkalter.e5_draw_zones(self, cc, on)
+			ObCore._S(&"seg_skalter").e5_draw_zones(self, cc, on)
 		if pxs == 0:
 			_draw_hold_strips(cv, "floor")
 			_draw_vortex(cv, "floor")
@@ -1142,7 +1141,7 @@ func draw_auras() -> void:
 		cv.draw_arc(Vector2.ZERO, zr, 0.0, TAU, 48, Color(cc.r, cc.g, cc.b, 0.5 * zf * rm * zring), 2.0)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not sm.is_empty():
-		SegSkalter.e5_draw_zones(self, cc, on)   # 精英化第 5 批段：召唤物自带的区域椭圆
+		ObCore._S(&"seg_skalter").e5_draw_zones(self, cc, on)   # 精英化第 5 批段：召唤物自带的区域椭圆
 	_draw_hold_strips(cv, "floor")
 	_draw_vortex(cv, "floor")
 	for u in _state:
@@ -1158,11 +1157,11 @@ func draw_auras() -> void:
 
 ## 贴身层（docs/61 §5.6 layer = behind / front）：本体前后各画一遍
 func draw_body() -> void:
-	if SegTexas.tx_rift_draw_body(self):   # 德克萨斯次元斩：闪现序列里本体隐去
+	if ObCore._S(&"seg_texas").tx_rift_draw_body(self):   # 德克萨斯次元斩：闪现序列里本体隐去
 		return
-	if not hw.is_empty() and SegSpecter.h3_away(self):   # 手写迁移段第 3 批：本体离场（替身在场）不画
+	if not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self):   # 手写迁移段第 3 批：本体离场（替身在场）不画
 		return
-	if not hw.is_empty() and SegSiege.h4_draw_body(self):   # 手写迁移段第 4 批：跃空锤在空中（翻转的本体 + 扫光）
+	if not hw.is_empty() and ObCore._S(&"seg_siege").h4_draw_body(self):   # 手写迁移段第 4 批：跃空锤在空中（翻转的本体 + 扫光）
 		return
 	_draw_body_fx(false)
 	if not hw.is_empty() and (not Fxr.owns(self) or hw.has("wd")):   # 转平面（docs/274）：维什戴尔的魂灵之影是召唤物本体（不是攻击特效），接管时照画
@@ -1215,22 +1214,22 @@ func draw_ground_fx() -> void:
 		return
 	_draw_hold_strips(cv, "ground")
 	if not sm.is_empty():
-		SegSkalter.e5_draw_zone_ground(self)   # 精英化第 5 批段：召唤物区域的地面帧条
+		ObCore._S(&"seg_skalter").e5_draw_zone_ground(self)   # 精英化第 5 批段：召唤物区域的地面帧条
 
 
 ## 画面帧条粒子（docs/61 §5.6）：地面 / 上层在这里画，加色层（add）留给 draw_fx_add
 ## 德克萨斯段的冲刺剑光 / 旧剑雨（kind = tx_strip：横向拉伸、延迟起播）交给 SegTexas.tx_draw_pfx；剑雨编排（kind = tx_rain，verb.fx_rain）交给 SegTexas.tx_rain_draw
 func _draw_pfx(f: Dictionary, a: float) -> bool:
 	if str(f.kind) == "tx_strip":
-		return SegTexas.tx_draw_pfx(self, f, a)
+		return ObCore._S(&"seg_texas").tx_draw_pfx(self, f, a)
 	if str(f.kind) == "tx_scar":
-		return SegTexas.tx_scar_draw(self, f, a)
+		return ObCore._S(&"seg_texas").tx_scar_draw(self, f, a)
 	if str(f.kind) == "tx_rain":   # verb.fx_rain（docs/61 §13.5）：加色层的在 draw_fx_add 画
 		if not f.get("add", false):
-			SegTexas.tx_rain_draw(cv, self, f)
+			ObCore._S(&"seg_texas").tx_rain_draw(cv, self, f)
 		return true
 	if str(f.kind) != "strip":
-		return ObSummon.mf_draw_pfx(self, f, a) or SegEyjafjalla.hw_draw_pfx(self, f, a)   # 召唤物扩展段的程序粒子（crescent / impact / core / qshard / beamray）；手写迁移段（熔岩柱……）
+		return ObSummon.mf_draw_pfx(self, f, a) or ObCore._S(&"seg_eyjafjalla").hw_draw_pfx(self, f, a)   # 召唤物扩展段的程序粒子（crescent / impact / core / qshard / beamray）；手写迁移段（熔岩柱……）
 	if not f.get("add", false):
 		ObFx.fx_draw(cv, g, f, g.world.fx_dim, self)
 	return true
@@ -1249,7 +1248,7 @@ func draw_fx_add(ci: CanvasItem, loop: int) -> void:
 		if str(f.kind) == "strip" and f.get("add", false):
 			ObFx.fx_draw(ci, g, f, g.world.fx_dim, self)
 		elif str(f.kind) == "tx_rain" and f.get("add", false):
-			SegTexas.tx_rain_draw(ci, self, f)
+			ObCore._S(&"seg_texas").tx_rain_draw(ci, self, f)
 
 
 ## 转平面（docs/260）接管浊心斯卡蒂时的模式：0 没接管 / 1 转平面 / 2 旧做法对照
@@ -1271,7 +1270,7 @@ func _find_uid(u: int) -> Dictionary:
 
 func stats_rows() -> Array:
 	if not hw.is_empty():
-		return SegUlpianus.hw_stats_rows(self)   # 手写迁移段：没有区域的干员不显示区域半径
+		return ObCore._S(&"seg_ulpianus").hw_stats_rows(self)   # 手写迁移段：没有区域的干员不显示区域半径
 	var rows: Array = [["区域半径", "%d" % int(zr)]] if zr > 0.0 else []   # 没有区域的干员（凯尔希、能天使等）不显示「区域半径 0」
 	rows.append(["伤害倍率", "×%.2f" % float(loc.dmg)])
 	return rows
@@ -1280,19 +1279,19 @@ func stats_rows() -> Array:
 # ---------------------------------------------------------------- 手写迁移段：手动技能（掷锚落点）、动作停帧
 
 func manual_ready(i: int, dir: Vector2 = Vector2.ZERO) -> bool:
-	return not skills_occupied() and super(i, dir) and (hw.is_empty() or SegUlpianus.hw_manual_ready(self, i, dir))
+	return not skills_occupied() and super(i, dir) and (hw.is_empty() or ObCore._S(&"seg_ulpianus").hw_manual_ready(self, i, dir))
 
 
 func manual_block_reason(i: int, dir: Vector2 = Vector2.ZERO) -> String:
-	return SegUlpianus.hw_manual_block_reason(self, i, dir) if not hw.is_empty() else ""
+	return ObCore._S(&"seg_ulpianus").hw_manual_block_reason(self, i, dir) if not hw.is_empty() else ""
 
 
 func manual_aim_point(i: int, dir: Vector2 = Vector2.ZERO) -> Vector2:
-	return SegUlpianus.hw_manual_aim_point(self, i, dir) if not hw.is_empty() else Vector2.INF
+	return ObCore._S(&"seg_ulpianus").hw_manual_aim_point(self, i, dir) if not hw.is_empty() else Vector2.INF
 
 
 func bot_wants_manual(i: int) -> bool:
-	if not hw.is_empty() and not SegUlpianus.hw_tether_of(self, i).is_empty():
+	if not hw.is_empty() and not ObCore._S(&"seg_ulpianus").hw_tether_of(self, i).is_empty():
 		return true   # 进攻型手动技能：就绪即放（同手写乌尔比安）
 	return super(i)
 
@@ -1303,23 +1302,23 @@ func native_signals() -> Dictionary:
 	if prop_out():
 		out["prop"] = 1.0   # 往返弹体（星熊盾）在外面；结束 = 盾回手（json native_motion.exits 播接盾）
 	if not tx.is_empty():
-		SegTexas.tx_native_signals(self, out)   # 德克萨斯段：冲刺 / 回马剑等待
+		ObCore._S(&"seg_texas").tx_native_signals(self, out)   # 德克萨斯段：冲刺 / 回马剑等待
 	if not hw.is_empty():
-		SegSiege.h4_native_signals(self, out)
-		SegUlpianus.hw_native_signals(self, out)
+		ObCore._S(&"seg_siege").h4_native_signals(self, out)
+		ObCore._S(&"seg_ulpianus").hw_native_signals(self, out)
 	return out
 
 
 func anim_state() -> Dictionary:
 	var st := super()
 	if hw.has("bolts"):
-		st = SegLogos.hw_native_body_state(self, st)
+		st = ObCore._S(&"seg_logos").hw_native_body_state(self, st)
 	if not hw.is_empty() and hw.has("ir") and not seq_locked():
-		st = SegIrene.e3_ir_anim(self, st)   # 精英化第 3 批：收尾斩的帧条
-	st = SegUlpianus.hw_anim_state(self, st) if not hw.is_empty() else st
+		st = ObCore._S(&"seg_irene").e3_ir_anim(self, st)   # 精英化第 3 批：收尾斩的帧条
+	st = ObCore._S(&"seg_ulpianus").hw_anim_state(self, st) if not hw.is_empty() else st
 	st = NativeMotion.state(self, st)
 	if not hw.is_empty() and hw.has("sp"):
-		st = SegSpecter.h3_anim_state(self, st)   # 手写迁移段第 3 批：倒下帧条；S3 重锯 / 反向第二圈换条（在原生动作覆盖之后，10-20）
+		st = ObCore._S(&"seg_specter").h3_anim_state(self, st)   # 手写迁移段第 3 批：倒下帧条；S3 重锯 / 反向第二圈换条（在原生动作覆盖之后，10-20）
 	return _noshield(st)   # 原生覆盖层换了槽，盾在外面时照样换无盾画面
 
 
@@ -1327,27 +1326,27 @@ func anim_state() -> Dictionary:
 
 ## 本体离场（替身在场）：不出手、不放技能、不画本体
 func away() -> bool:
-	return not hw.is_empty() and SegSpecter.h3_away(self)
+	return not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self)
 
 
 ## 主控本该倒下时阻止（verb.undying 所在技能生效中）
 func prevent_death() -> bool:
-	return not hw.is_empty() and SegSpecter.h3_prevent_death(self)
+	return not hw.is_empty() and ObCore._S(&"seg_specter").h3_prevent_death(self)
 
 
 ## 圣域 {pos, r}（verb.tower 灯塔在场）
 func sanctuary() -> Dictionary:
-	return SegLumen.h3_sanctuary(self) if not hw.is_empty() else {}
+	return ObCore._S(&"seg_lumen").h3_sanctuary(self) if not hw.is_empty() else {}
 
 
 ## 主控照亮半径倍率（verb.lamp radius_mult）
 func light_radius_mult() -> float:
-	return SegLumen.h3_light_mult(self) if not hw.is_empty() else 1.0
+	return ObCore._S(&"seg_lumen").h3_light_mult(self) if not hw.is_empty() else 1.0
 
 
 ## 触手颜色（world.gd 巨型触手破土）
 func tentacle_col(bright := 1.0) -> Color:
-	return SegMizuki.h3_tentacle_col(self, bright) if not hw.is_empty() else Color(1.3, 1.1, 1.6)
+	return ObCore._S(&"seg_mizuki").h3_tentacle_col(self, bright) if not hw.is_empty() else Color(1.3, 1.1, 1.6)
 
 
 ## 专属属性定义（JSON stat_defs：{属性名: {base, min, max, name}}）
@@ -1363,13 +1362,13 @@ func stat_defs() -> Dictionary:
 
 func sync_stats(st) -> void:
 	if not hw.is_empty():
-		SegMizuki.h3_sync_stats(self, st)
+		ObCore._S(&"seg_mizuki").h3_sync_stats(self, st)
 
 
 ## 伤害加成：写了 blocks.dmg_bonus 时按它算（水月：不吃同伴倍率、附近有半血敌人时 ×1.22），否则同 character.gd
 func _dmg_bonus() -> float:
 	if B.has("dmg_bonus"):
-		return SegMizuki.h3_dmg_bonus(self)
+		return ObCore._S(&"seg_mizuki").h3_dmg_bonus(self)
 	return super()
 
 
@@ -1485,13 +1484,13 @@ func cur_attack() -> Dictionary:
 
 ## 执行一个伤害形状（circle / cone 走 op_blocks.exec_shape，line 走 exec_line）；is_attack = 普攻出手，记下第一个命中点
 func exec_any_shape(b: Dictionary, at: Vector2 = Vector2.INF, is_attack := false) -> Array:
-	var hits: Array = SegHoshiguma.exec_line(self, b) if str(b.get("shape", "")) == "line" else ObCore.exec_shape(self, b, at)
+	var hits: Array = ObCore._S(&"seg_hoshiguma").exec_line(self, b) if str(b.get("shape", "")) == "line" else ObCore.exec_shape(self, b, at)
 	if is_attack:
 		last_hit_pos = hits[0].pos if not hits.is_empty() else Vector2.INF
 		if not hits.is_empty() and tags_all.has("trig.on_hit_n"):   # docs/202：命中 ≥ n 触发（星熊 / 德克萨斯成长节点）
-			SegHoshiguma.gm_hit_n(self, hits)
+			ObCore._S(&"seg_hoshiguma").gm_hit_n(self, hits)
 		if B.get("_e5_among", false):   # 精英化第 5 批段：记下这一次普攻命中的敌人（shape.circle among: attack）
-			e5["ah"] = SegSkalter.e5_ids(hits)
+			e5["ah"] = ObCore._S(&"seg_skalter").e5_ids(hits)
 		if b.get("slash", false) and not hits.is_empty() and str(b.get("shape", "")) == "cone":
 			slash_fx(pos, (hits[0].pos - pos).angle(), deg_to_rad(float(b.get("half_deg", 45.0))), ObCore.shape_radius(self, b), col())
 	return hits
@@ -1520,7 +1519,7 @@ func _ext_sustain(act: Array, dt: float) -> void:
 	if not taunt.is_empty():
 		_taunt_tick()
 	if not gm.is_empty():
-		SegHoshiguma.gm_tick(self)   # docs/202：阻挡标记到期 / 近战杂兵改追她
+		ObCore._S(&"seg_hoshiguma").gm_tick(self)   # docs/202：阻挡标记到期 / 近战杂兵改追她
 	# 技能结束仍没挨打：negate_next 执行 on_miss（不白放）
 	if not neg_armed.is_empty():
 		var ks: Array = neg_armed.keys()
@@ -1570,15 +1569,15 @@ func _end_field_visual(f: Dictionary) -> void:
 func _ext_exec(b: Dictionary, at: Vector2) -> void:
 	match str(b.get("_tag", "")):
 		"shape.line":
-			SegHoshiguma.exec_line(self, b)
+			ObCore._S(&"seg_hoshiguma").exec_line(self, b)
 		"verb.ll_dial_arm", "verb.ll_dial_swing", "verb.ll_riposte", "verb.ll_seal_spread":   # docs/202 拉普兰德成长节点（blocks/seg_lappland.gd）
-			ObCore._F().ll_exec(self, b)
+			ObCore._S(&"seg_lappland").ll_exec(self, b)
 		"verb.lg_summon", "verb.lg_drink", "verb.lg_decay", "verb.lg_lit", "verb.lg_ming", "verb.lg_merge", "verb.lg_split", "verb.lg_ink", "verb.lg_tune", "verb.lg_grow", "verb.lg_ev", "verb.lg_lure":   # docs/367 令（blocks/seg_ling.gd）
-			ObCore._F().lg_exec(self, b, at)
+			ObCore._S(&"seg_ling").lg_exec(self, b, at)
 		"verb.field":
 			if b.has("tick"):   # 常驻力场（安洁莉娜）在 _sustain 里，这里只管瞬时留场
 				return
-			var c: Vector2 = SegHoshiguma.field_center(self, b, at)
+			var c: Vector2 = ObCore._S(&"seg_hoshiguma").field_center(self, b, at)
 			if c == Vector2.INF:
 				return
 			var ev: float = float(b.every)
@@ -1614,13 +1613,13 @@ func _ext_exec(b: Dictionary, at: Vector2) -> void:
 				if b.has("visual_end"):
 					field["visual_particles"] = pfx.slice(fx_start)
 		"verb.block_mark":   # docs/202 成长节点（执行在各干员段：seg_hoshiguma / seg_texas）
-			SegHoshiguma.gm_block_mark(self, b)
+			ObCore._S(&"seg_hoshiguma").gm_block_mark(self, b)
 		"verb.force_block":
-			SegHoshiguma.gm_force_block(self, b)
+			ObCore._S(&"seg_hoshiguma").gm_force_block(self, b)
 		"verb.boil_sand":
-			SegHoshiguma.gm_boil_sand(self, b)
+			ObCore._S(&"seg_hoshiguma").gm_boil_sand(self, b)
 		"verb.dash_cd_cut", "verb.break_windup":
-			SegTexas.gm_exec(self, b)
+			ObCore._S(&"seg_texas").gm_exec(self, b)
 		"verb.negate_next":
 			if cur_skill >= 0:
 				neg_armed[cur_skill] = b
@@ -1633,7 +1632,7 @@ func _ext_exec(b: Dictionary, at: Vector2) -> void:
 				if b.has("fx"):
 					ObFx.fx_play(self, b.fx, pos, 30.0)
 				if not Fxr.owns(self):   # 转平面（docs/254）接管时下劈 / 裂网由 fx_pxplane 画
-					SegHoshiguma.s1_slash_fx(self, b)   # 重斩画面（用户 10-31）：弧光 + 裂网 + 碎石，纯画面
+					ObCore._S(&"seg_hoshiguma").s1_slash_fx(self, b)   # 重斩画面（用户 10-31）：弧光 + 裂网 + 碎石，纯画面
 				float_text(pos + Vector2(0, -88), str(b.get("text", "嘲讽")), Color(1.0, 0.85, 0.4), 16)
 				_sfx_op("big")
 
@@ -1652,7 +1651,7 @@ func _taunt_tick() -> void:
 				continue   # 精英只被拉 dur × elite_x 秒
 			set_aggro(e, pos)
 			if not taunt.ids.has(e.id):
-				SegHoshiguma.s1_taunt_mark(self, e.pos)   # 嘲讽信号：刚被拉过来的敌人头上闪一下「!」（纯画面，代替原来的圈）
+				ObCore._S(&"seg_hoshiguma").s1_taunt_mark(self, e.pos)   # 嘲讽信号：刚被拉过来的敌人头上闪一下「!」（纯画面，代替原来的圈）
 			taunt.ids[e.id] = true
 		return
 	var n: int = taunt.ids.size()
@@ -1683,7 +1682,7 @@ func taunt_anchor() -> Vector2:
 func dmg_taken_mult(src: Dictionary, dmg: float) -> float:
 	var boss: bool = src.get("boss", false)
 	var negated := false
-	if not gm.is_empty() and SegHoshiguma.gm_force_take(self):   # docs/202 星熊「般若之重」：武装后队长的下一次受击必定格挡
+	if not gm.is_empty() and ObCore._S(&"seg_hoshiguma").gm_force_take(self):   # docs/202 星熊「般若之重」：武装后队长的下一次受击必定格挡
 		negated = true
 		_negate_fx({"text": "般若之重"})
 	if not neg_armed.is_empty():
@@ -1705,7 +1704,7 @@ func dmg_taken_mult(src: Dictionary, dmg: float) -> float:
 		var u: int = int(t.get("_uid", 0))
 		if float(_hurt_cd.get(u, -INF)) > g.t:
 			continue
-		if not SegHoshiguma.roll(g, SegHoshiguma.hurt_chance(t, boss, neg_add, neg_mul)):
+		if not ObCore._S(&"seg_hoshiguma").roll(g, ObCore._S(&"seg_hoshiguma").hurt_chance(t, boss, neg_add, neg_mul)):
 			continue
 		if t.has("cd"):
 			_hurt_cd[u] = g.t + float(t.cd)
@@ -1761,7 +1760,7 @@ func draw_entities_floor() -> void:
 			cv.draw_arc(Vector2.ZERO, tr, 0.0, TAU, 48, Color(1.0, 0.82, 0.35, ka), 2.0)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not gm.is_empty():
-		SegHoshiguma.gm_draw(self)   # docs/202：阻挡盾印 / 般若之重金环
+		ObCore._S(&"seg_hoshiguma").gm_draw(self)   # docs/202：阻挡盾印 / 般若之重金环
 	if not neg_armed.is_empty() and g.ppos != Vector2.INF:
 		var k: float = 0.8 * ring_flash("negate")   # 10-31 TA H1：待命开始那一瞬亮一下
 		cv.draw_set_transform(g.ppos + Vector2(0, 4), 0.0, Vector2(1.0, 0.55))
@@ -1789,7 +1788,7 @@ func _fire_point_aoe(a: Dictionary) -> void:
 	if not lp.is_empty():
 		to = lp.pos
 	else:
-		to = SegAngelina.point_aoe_target(self, a)
+		to = ObCore._S(&"seg_angelina").point_aoe_target(self, a)
 	if to == Vector2.INF:
 		to = atk_to
 	if to == Vector2.INF:
@@ -1802,11 +1801,11 @@ func _fire_point_aoe(a: Dictionary) -> void:
 			ammo[i] -= 1
 			patch = sk[i].get("attack_patch", {})
 			break
-	SegAngelina.point_aoe_fire(self, a, to, patch)
+	ObCore._S(&"seg_angelina").point_aoe_fire(self, a, to, patch)
 
 
 func _tick_shots(dt: float) -> void:
-	SegAngelina.airborne_tick(self, dt)
+	ObCore._S(&"seg_angelina").airborne_tick(self, dt)
 	if shots.is_empty():
 		return
 	var a: Dictionary = B.get("attack", {})
@@ -1817,7 +1816,7 @@ func _tick_shots(dt: float) -> void:
 			landed.append(s)
 	shots = shots.filter(func(s): return s.t < s.dur)
 	for s in landed:
-		SegAngelina.point_aoe_land(self, a, s)
+		ObCore._S(&"seg_angelina").point_aoe_land(self, a, s)
 		_sfx_op("hit")
 		fx({"kind": "ring", "pos": s.p1, "r": float(a.get("r", 60.0)) * float(loc.area), "r0": 6.0, "life": 0.3, "col": GRAV, "floor": true, "w": 2.0, "alpha": 0.7})
 
@@ -1903,7 +1902,7 @@ func _draw_shots() -> void:
 		var k: float = clampf(s.t / maxf(0.01, s.dur), 0.0, 1.0)
 		var p: Vector2 = s.p0.lerp(s.p1, k) + Vector2(0, -sin(k * PI) * 26.0)
 		var big: bool = not s.patch.is_empty()
-		SegAngelina.lens_draw(self, s, p)   # docs/202 重力透镜：弹道亮线（没选节点直接返回）
+		ObCore._S(&"seg_angelina").lens_draw(self, s, p)   # docs/202 重力透镜：弹道亮线（没选节点直接返回）
 		cv.draw_circle(p, 11.0 if big else 8.0, Color(GRAV.r, GRAV.g, GRAV.b, 0.25))
 		if _fx_tex("proj_angelina_orb") != null:
 			draw_spr_rot("proj_angelina_orb", int(g.t * 12.0) % 4, p, 0.0, g.PX * (1.35 if big else 1.0))
@@ -1917,7 +1916,7 @@ func _draw_shots() -> void:
 
 func _draw_skill_over() -> void:
 	_draw_shots()      # 安洁莉娜段：重力弹
-	SegExusiai.exu_draw(self)  # 能天使段：弹体
+	ObCore._S(&"seg_exusiai").exu_draw(self)  # 能天使段：弹体
 	VisGrowth.draw(self)       # 可见成长：额外弹 / 剑气
 	ObSummon.sm_draw_over(self)   # 召唤 / 封印段：封印标记、护盾
 	ObSummon.mf_draw_guards(self)  # 召唤物扩展段：限时减伤护壳
@@ -1926,19 +1925,19 @@ func _draw_skill_over() -> void:
 	if Fxr.owns(self):
 		Fxr.of(g).draw_over(self)   # 配方接管（docs/245）：投射弹 / 光束 / 锁链 / 主形 / 颗粒
 		if hw.has("links"):
-			SegLogos.hw_draw_runes(self)   # 安魂叠层的头顶符文是状态提示，不属于攻击特效，照画
+			ObCore._S(&"seg_logos").hw_draw_runes(self)   # 安魂叠层的头顶符文是状态提示，不属于攻击特效，照画
 	elif not hw.is_empty():
 		ObHw.hw_draw_over(self)   # 手写迁移段：法术弹 / 抛射火团 / 咒文 / 锚……（第 3 批：浮空影环、锯弧、光弹、水母……）
 	_draw_hold_strips(cv, "over")   # 常驻跟随帧条的 over 层（精英化段：能天使祝福光环挂在队友头顶）
 
 
 func status_items() -> Array:
-	return ObSummon.mf_status_items(self) + SegExusiai.exu_status_items(self) + ObSummon.sm_status_items(self) + (SegEyjafjalla.hw_status_items(self) if not hw.is_empty() else [])
+	return ObSummon.mf_status_items(self) + ObCore._S(&"seg_exusiai").exu_status_items(self) + ObSummon.sm_status_items(self) + (ObCore._S(&"seg_eyjafjalla").hw_status_items(self) if not hw.is_empty() else [])
 
 
 ## 手写迁移段：自己的法术弹（shape.shell，game 的 fire 子弹）爆炸后由 weapons.gd 回调
 func bullet_exploded(b: Dictionary) -> void:
-	SegEyjafjalla.hw_shell_boom(self, b)
+	ObCore._S(&"seg_eyjafjalla").hw_shell_boom(self, b)
 
 
 ## 精英化第 2 批段：本干员造成伤害之后（咒文链上的传递）
@@ -1950,18 +1949,18 @@ func deal_damage(e: Dictionary, dmg: float) -> void:
 	if not sm.is_empty() and not sm.get("mark_b", _ED).is_empty():
 		ObSummon.mark_hit(self, e)   # 召唤 / 封印段：verb.mark 叠层（拉普兰德 S3）
 	if not hw.is_empty():
-		SegLogos.hw_dealt(self, e, dmg)
+		ObCore._S(&"seg_logos").hw_dealt(self, e, dmg)
 
 
 # ---------------------------------------------------------------- 召唤 / 封印段（docs/61 §15）：召唤物参与 2.5D 排序（同凯尔希 Mon3tr 的 extra_bodies）
 
 func extra_bodies() -> Array:
-	return ObSummon.sm_bodies(self) + (ObHw.h3_extra_bodies(self) + SegSaria.h4_extra_bodies(self) if not hw.is_empty() else [])   # 手写迁移段第 3 批：替身 / 灯塔；第 4 批：晶柱
+	return ObSummon.sm_bodies(self) + (ObHw.h3_extra_bodies(self) + ObCore._S(&"seg_saria").h4_extra_bodies(self) if not hw.is_empty() else [])   # 手写迁移段第 3 批：替身 / 灯塔；第 4 批：晶柱
 
 
 func draw_extra(it: Dictionary) -> void:
 	if it.has("h4"):   # 手写迁移段第 4 批：晶柱
-		SegSaria.h4_draw_extra(self, it)
+		ObCore._S(&"seg_saria").h4_draw_extra(self, it)
 		return
 	if it.has("h3"):
 		ObHw.h3_draw_body_extra(self, it)
@@ -2004,7 +2003,7 @@ func start_attack(aim: Vector2, dur: float = 0.5, fire_at: float = 0.25, anim :=
 func phase_shot(round_: Dictionary, shot: int) -> void:
 	var a: Dictionary = round_.attack
 	if str(a.shape) == "cannon":
-		SegSkalter.h4_phase_shot(self, a, round_, shot)
+		ObCore._S(&"seg_wisadel").h4_phase_shot(self, a, round_, shot)
 		return
 	var at := Vector2.INF
 	if round_.target == "random" or str(a.get("center", "")) == "target":

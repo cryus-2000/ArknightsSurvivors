@@ -1,5 +1,5 @@
 ## 干员积木 · seg_wisadel（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_suzuran.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const WdVg = preload("res://scripts/characters/blocks/vis_growth.gd")   # 可见成长 #129 / #130（docs/163 §5）：魂灵之影副体与体型
 
@@ -84,7 +84,7 @@ static func _wcap(c: Color) -> Color:
 static func _wsparks(o, p: Vector2, c: Color, n: int, spd: float, life := 0.4, sz := 3.0, grav := 0.0, floor_layer := false) -> void:
 	if not _calm():
 		_wstat(o, "spark", int(round(n * (1.0 + 0.2 * o.node_lv))))
-		_h3_vsparks(o, p, c, n, spd, life, sz, grav, floor_layer)
+		_S(&"seg_irene")._h3_vsparks(o, p, c, n, spd, life, sz, grav, floor_layer)
 		return
 	var g = o.g
 	for k in _n(o, int(round(n * (1.0 + 0.2 * o.node_lv)))):

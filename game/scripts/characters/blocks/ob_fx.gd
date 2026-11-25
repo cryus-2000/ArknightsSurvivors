@@ -53,9 +53,9 @@ static func fx_play(o, entries, c: Vector2, r: float, hits: Array = [], ang := 0
 	if not (entries is Array):
 		return
 	for f in entries:
-		if _F().hw_fx_is(f):   # 手写迁移段的程序条目（blade 刀光；常驻的 aura_ring / outline 在画的时候按积木生效画）
+		if _S(&"seg_skadi").hw_fx_is(f):   # 手写迁移段的程序条目（blade 刀光；常驻的 aura_ring / outline 在画的时候按积木生效画）
 			if float(f.get("every", 0.0)) <= 0.0 and not fx_is_hold(f) and fx_on(o, f):
-				_F().hw_fx_spawn(o, f, {"c": c, "r": r, "hits": hits, "ang": ang})
+				_S(&"seg_skadi").hw_fx_spawn(o, f, {"c": c, "r": r, "hits": hits, "ang": ang})
 			continue
 		if _F().mf_is(f):   # 召唤物扩展段的程序条目
 			if float(f.get("every", 0.0)) <= 0.0 and fx_on(o, f):
@@ -158,7 +158,7 @@ static func fx_spawn(o, f: Dictionary, c: Vector2, r: float, hits: Array, ang: f
 		pts = [o.zone_c()]   # grow_to = zone：从区域中心扩到区域半径（画的时候每帧跟着区域中心 / 半径走）
 	var sumk: String = str(f.get("grow_to", "")).substr(7) if ease != "" and str(f.get("grow_to", "")).begins_with("summon:") else ""
 	if sumk != "":   # 精英化第 5 批段：grow_to = summon:<种类>，从那个召唤物扩到它的区域半径（画的时候每帧跟着它走）
-		var sp: Dictionary = _F().e5_summon(o, sumk)
+		var sp: Dictionary = _S(&"seg_skalter").e5_summon(o, sumk)
 		if sp.is_empty():
 			return
 		pts = [sp.pos]
@@ -382,7 +382,7 @@ static func fx_draw_grow(ci, g, f: Dictionary, dim: float) -> void:
 			c = zc + f.off
 			R = float(o.zr) * float(f.zmul)
 	elif f.has("sumk") and o != null and is_instance_valid(o):   # 精英化第 5 批段：跟着召唤物与它的区域半径走（召唤物没了就停在最后的位置）
-		var sp: Dictionary = _F().e5_summon(o, str(f.sumk))
+		var sp: Dictionary = _S(&"seg_skalter").e5_summon(o, str(f.sumk))
 		if not sp.is_empty():
 			c = sp.pos + f.off
 			R = float(sp.get("zr", R)) * float(f.zmul)

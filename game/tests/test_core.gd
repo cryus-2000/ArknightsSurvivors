@@ -507,7 +507,7 @@ func test_voice_interrupt() -> void:
 ## 星熊的新积木（docs/61「星熊」节，op_blocks.gd 末尾「星熊 hoshiguma」段）：校验正反例、编译结果、线段判定、格挡概率、随机数只在需要时取
 func test_hoshiguma_blocks() -> void:
 	var Ch = load("res://scripts/characters/character.gd")
-	var OB = load("res://scripts/characters/op_blocks.gd")
+	var OB = load("res://scripts/characters/blocks/ob_hw.gd")
 	var hd: Dictionary = Ch.load_def("hoshiguma")
 	ok(hd.has("blocks") and Ch.validate_operator("hoshiguma", hd), "星熊（数据干员）通过校验")
 	var bads := {
@@ -544,25 +544,25 @@ func test_hoshiguma_blocks() -> void:
 	ok(OB.line_contains(Vector2.ZERO, R, 220.0, 50.0, Vector2(225, 0), 8.0), "直线斩：末端擦边")
 	# 格挡概率：Boss 用 boss_chance；negate 触发器吃 add / mult，夹到 max_chance；非 negate 触发器不吃
 	var t := {"chance": 0.2, "boss_chance": 0.1, "negate": true, "max_chance": 0.8}
-	near(OB.hurt_chance(t, false, 0.0, 1.0), 0.2, "格挡概率：普通")
-	near(OB.hurt_chance(t, true, 0.0, 1.0), 0.1, "格挡概率：Boss")
-	near(OB.hurt_chance(t, false, 0.15, 2.0), 0.7, "格挡概率：灯标 +0.15、荆棘 ×2")
-	near(OB.hurt_chance(t, false, 0.5, 2.0), 0.8, "格挡概率：封顶 max_chance")
-	near(OB.hurt_chance({}, false, 0.5, 2.0), 1.0, "非 negate 触发器：概率恒为 1，不吃加成")
+	near(OB._S(&"seg_hoshiguma").hurt_chance(t, false, 0.0, 1.0), 0.2, "格挡概率：普通")
+	near(OB._S(&"seg_hoshiguma").hurt_chance(t, true, 0.0, 1.0), 0.1, "格挡概率：Boss")
+	near(OB._S(&"seg_hoshiguma").hurt_chance(t, false, 0.15, 2.0), 0.7, "格挡概率：灯标 +0.15、荆棘 ×2")
+	near(OB._S(&"seg_hoshiguma").hurt_chance(t, false, 0.5, 2.0), 0.8, "格挡概率：封顶 max_chance")
+	near(OB._S(&"seg_hoshiguma").hurt_chance({}, false, 0.5, 2.0), 1.0, "非 negate 触发器：概率恒为 1，不吃加成")
 	# 随机数：概率 0 / 1 不取数（不改变 g.rng_op 序列），(0, 1) 取一次
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var fake := {"rng_op": rng}   # 积木随机走 rng_op（docs/101 B7）
 	var st0: int = rng.state
-	ok(OB.roll(fake, 1.0) and not OB.roll(fake, 0.0) and rng.state == st0, "roll：概率 0 / 1 不取随机数")
-	OB.roll(fake, 0.5)
+	ok(OB._S(&"seg_hoshiguma").roll(fake, 1.0) and not OB._S(&"seg_hoshiguma").roll(fake, 0.0) and rng.state == st0, "roll：概率 0 / 1 不取随机数")
+	OB._S(&"seg_hoshiguma").roll(fake, 0.5)
 	ok(rng.state != st0, "roll：概率 (0, 1) 取一次随机数")
 
 
 ## 安洁莉娜段的积木（docs/61 §12）：校验接受 angelina.json、拒绝放错位置 / 参数越界；位移反解、失重倍率、悬浮高度的数学
 func test_blocks_angelina() -> void:
 	var Ch = load("res://scripts/characters/character.gd")
-	var OB = load("res://scripts/characters/op_blocks.gd")
+	var OB = load("res://scripts/characters/blocks/ob_hw.gd")
 	var an: Dictionary = Ch.load_def("angelina")
 	ok(an.has("blocks") and Ch.validate_operator("angelina", an), "安洁莉娜通过积木校验")
 	var bads := {
@@ -586,22 +586,22 @@ func test_blocks_angelina() -> void:
 	# 位移反解（enemies.gd：位移按 e.kb × m 走，e.kb 每秒衰减 900）：60 帧步进模拟，实际位移与目标差 < 3% + 2 像素（先移动后衰减，离散步多走约半帧）
 	for m in [1.0, 0.3, 1.4]:
 		for want in [15.0, 40.0, 80.0]:
-			var kb: float = OB.kb_for(want, m)
+			var kb: float = OB._S(&"seg_angelina").kb_for(want, m)
 			var moved := 0.0
 			var dt := 1.0 / 60.0
 			while kb > 0.0:
 				moved += kb * m * dt
-				kb = move_toward(kb, 0.0, OB.KB_DECAY * dt)
+				kb = move_toward(kb, 0.0, OB._S(&"seg_angelina").KB_DECAY * dt)
 			ok(absf(moved - want) < 0.03 * want + 2.0, "位移反解：m=%.1f 目标 %.0f 实际 %.1f" % [m, want, moved])
-	ok(OB.kb_for(10.0, 0.0) == 0.0 and OB.kb_for(0.0, 1.0) == 0.0, "位移反解：m 或距离为 0 时不推")
+	ok(OB._S(&"seg_angelina").kb_for(10.0, 0.0) == 0.0 and OB._S(&"seg_angelina").kb_for(0.0, 1.0) == 0.0, "位移反解：m 或距离为 0 时不推")
 	# 失重：期间返回 wl_kb，过期 / 没有 = 1.0（melee_hit 乘它，老干员逐字节不变）
-	ok(OB.kb_taken({}, 5.0) == 1.0, "没失重 = 1.0")
-	ok(is_equal_approx(OB.kb_taken({"wl_t": 6.0, "wl_kb": 1.3}, 5.0), 1.3), "失重期间 = wl_kb")
-	ok(OB.kb_taken({"wl_t": 6.0, "wl_kb": 1.3}, 6.5) == 1.0, "失重过期 = 1.0")
+	ok(OB._S(&"seg_angelina").kb_taken({}, 5.0) == 1.0, "没失重 = 1.0")
+	ok(is_equal_approx(OB._S(&"seg_angelina").kb_taken({"wl_t": 6.0, "wl_kb": 1.3}, 5.0), 1.3), "失重期间 = wl_kb")
+	ok(OB._S(&"seg_angelina").kb_taken({"wl_t": 6.0, "wl_kb": 1.3}, 6.5) == 1.0, "失重过期 = 1.0")
 	# 悬浮高度：起跳 0 → 中段满高 → 落地 0
-	near(OB.air_height({"t": 0.0, "dur": 1.0, "h": 30.0}), 0.0, "悬浮起点高度 0")
-	near(OB.air_height({"t": 0.5, "dur": 1.0, "h": 30.0}), 30.0, "悬浮中段满高")
-	near(OB.air_height({"t": 1.0, "dur": 1.0, "h": 30.0}), 0.0, "悬浮终点高度 0")
+	near(OB._S(&"seg_angelina").air_height({"t": 0.0, "dur": 1.0, "h": 30.0}), 0.0, "悬浮起点高度 0")
+	near(OB._S(&"seg_angelina").air_height({"t": 0.5, "dur": 1.0, "h": 30.0}), 30.0, "悬浮中段满高")
+	near(OB._S(&"seg_angelina").air_height({"t": 1.0, "dur": 1.0, "h": 30.0}), 0.0, "悬浮终点高度 0")
 
 
 ## 德克萨斯段积木（docs/61 §13，op_blocks.gd 末尾）：texas.json 通过校验；改坏一处就不通过；冲刺长度 / 宽度倍率与主控属性修正的累计
@@ -623,7 +623,7 @@ func test_need_enemy_data() -> void:
 ## 推进之王跃空锤只在周围 s2_r 内有敌人时放（不再是泛泛 150）。GATE_TABLE=1 时打印全表
 func test_skill_gate() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var table := OS.get_environment("GATE_TABLE") == "1"
 	for id in Ch.list_ids():
 		var d: Dictionary = Ch.load_def(id)
@@ -646,7 +646,7 @@ func test_skill_gate() -> void:
 
 func test_blocks_texas() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var tx: Dictionary = Ch.load_def("texas")
 	ok(tx.has("blocks") and Ch.validate_operator("texas", tx), "德克萨斯 texas.json 通过积木校验")
 	var bads := {
@@ -699,21 +699,21 @@ func test_blocks_texas() -> void:
 	# 常驻累计：S2 冲刺长度 +40%；不写主控属性（docs/202：节点「阔剑」已换成「居合」，宽度不再变）
 	var fake := {"tx": {}}
 	var want: Array = []
-	OB.tx_sustain(fake, [B.skills[1].do[0], B.skills[1].do[1]], want)
+	OB._S(&"seg_texas").tx_sustain(fake, [B.skills[1].do[0], B.skills[1].do[1]], want)
 	near(float(fake.tx.len), 1.4, "冲刺长度倍率 (1 + 0.4)")
 	near(float(fake.tx.get("w", 1.0)), 1.0, "冲刺宽度倍率不变（节点 1 已换成居合）")
 	ok(str(B.progression.wide[0].get("_tag", "")) == "trig.on_hit_n" and str(B.progression.wide[0].do[0].get("_tag", "")) == "verb.dash_cd_cut" and str(B.progression.sharp[0].do[0].get("_tag", "")) == "verb.break_windup", "docs/202：节点 1 居合 = 命中缩短冲刺冷却，节点 2 破绽 = 打断前摇")
 	ok(want.is_empty(), "主控属性修正不在 tx_sustain 里写（verb.buff_leader 归共用段，data_operator._sustain 统一写）：%s" % str(want))
 	fake.tx = {}
 	want = []
-	OB.tx_sustain(fake, [], want)
+	OB._S(&"seg_texas").tx_sustain(fake, [], want)
 	ok(float(fake.tx.len) == 1.0 and float(fake.tx.w) == 1.0 and want.is_empty(), "没有常驻积木时倍率回到 1、不写主控属性")
 
 
 ## 常驻跟随帧条 hold / 进出淡入淡出 fade / if_tex / ground 层（docs/61 §5.6，10-12 浊心斯卡蒂 S3 地面漩涡接入）：校验正反例 + 淡入淡出与贴图取舍
 func test_fx_hold() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var sk: Dictionary = Ch.load_def("skalter")   # S3 do[0].fx：[0] 地面漩涡 hold 帧条、[1] 程序漩涡（10-21 删了贴身两条后的下标）
 	ok(sk.has("blocks") and Ch.validate_operator("skalter", sk), "浊心斯卡蒂（含 S3 地面漩涡 hold 帧条）通过校验")
 	var bads := {
@@ -856,7 +856,7 @@ class FakeOp:
 
 func test_blocks_summon_seal() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var d: Dictionary = Ch.load_def("sstest")
 	ok(d.has("blocks") and Ch.validate_operator("sstest", d), "测试专用干员 sstest（召唤 / 封印 / 护盾 / 治疗光环）通过校验")
 	var bads := {
@@ -951,7 +951,7 @@ class FakeMf:
 
 func test_blocks_summon_ext() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var d: Dictionary = Ch.load_def("kaltsit")
 	ok(d.has("blocks") and not d.has("script") and Ch.validate_operator("kaltsit", d), "凯尔希是数据干员（blocks，无 script）并通过校验")
 	var bads := {
@@ -1018,7 +1018,7 @@ func test_blocks_summon_ext() -> void:
 ## 精英化第 1 批（docs/91 §19 批 1，op_blocks.gd 末尾「精英化」段）：五名积木干员通过校验、改坏一处就不通过；叠层 / 冷却闸门 / 路径落点 / 往返弹体的数学
 func test_blocks_elite1() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var defs := {}
 	for id in ["texas", "exusiai", "hoshiguma", "angelina", "kaltsit", "ulpianus"]:
 		defs[id] = Ch.load_def(id)
@@ -1085,7 +1085,7 @@ func test_blocks_elite1() -> void:
 	var full_at := -1
 	for i in 12:
 		fake.g.t = 20.0 + i * 0.1
-		var r: Array = OB.el_stack_hit(fake, e, "速射")
+		var r: Array = OB._S(&"seg_exusiai").el_stack_hit(fake, e, "速射")
 		ms.append(float(r[0]))
 		if str(r[1]) != "" and full_at < 0:
 			full_at = i
@@ -1094,9 +1094,9 @@ func test_blocks_elite1() -> void:
 	near(ms[10], 1.2, "叠层：封顶 +20%")
 	near(ms[11], 1.2, "叠层：封顶后不再涨")
 	ok(full_at == 9, "叠层：第 10 发叠满给满层火花（实际第 %d 发）" % (full_at + 1))
-	ok(float(OB.el_stack_hit(fake, e, "冲锋模式")[0]) == 1.0, "叠层：不是 src 列表里的来源不加也不叠")
+	ok(float(OB._S(&"seg_exusiai").el_stack_hit(fake, e, "冲锋模式")[0]) == 1.0, "叠层：不是 src 列表里的来源不加也不叠")
 	fake.g.t = 25.0
-	near(float(OB.el_stack_hit(fake, e, "速射")[0]), 1.0, "叠层：1.5 秒没打中清零")
+	near(float(OB._S(&"seg_exusiai").el_stack_hit(fake, e, "速射")[0]), 1.0, "叠层：1.5 秒没打中清零")
 	# 往返弹体：去程先快后慢到头、停 hold、回程收回到 0
 	var bm := {"t": 0.3, "to": 0.3, "hold": 0.1, "tb": 0.3, "L": 220.0}
 	near(float(OB._el_boom_d(bm)[0]), 220.0, "往返：去程到头")
@@ -1117,7 +1117,7 @@ func test_blocks_elite1() -> void:
 ## 手写迁移段（docs/61 §17，10-14）：逻各斯 / 艾雅法拉 / 斯卡蒂 / 乌尔比安迁积木的新积木 / 参数——校验、反例、几个纯函数
 func test_blocks_handwritten() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var defs := {}
 	for id in ["logos", "eyjafjalla", "skadi", "ulpianus"]:
 		defs[id] = Ch.load_def(id)
@@ -1176,8 +1176,8 @@ func test_blocks_handwritten() -> void:
 		bd[2].call(d2)
 		ok(not Ch.validate_operator(bd[0], d2), "手写迁移积木校验应拒绝（%s）：%s" % [bd[0], bd[1]])
 	# mult 数组 = 依次乘；条件 timer: / armed:
-	near(OB.hw_mul(2.0, [3.0, 0.5]), 3.0, "mult 数组依次乘")
-	near(OB.hw_mul(2.0, 1.5), 3.0, "mult 数字")
+	near(OB._S(&"seg_logos").hw_mul(2.0, [3.0, 0.5]), 3.0, "mult 数组依次乘")
+	near(OB._S(&"seg_logos").hw_mul(2.0, 1.5), 3.0, "mult 数字")
 	var c: Dictionary = OB.parse_cond("!timer:haste", {})
 	ok(str(c.get("k", "")) == "timer" and str(c.get("a", "")) == "haste" and bool(c.get("neg", false)), "条件 timer:<key> 解析（含取反）")
 	c = OB.parse_cond("elite >= 2 && armed:blood", {"x": 1})
@@ -1205,7 +1205,7 @@ func test_blocks_handwritten() -> void:
 ## 手写迁移段第 3 批（docs/61 §19）：归溟幽灵鲨 / 水月 / 艾丽妮 / 流明 通过校验、用数据干员脚本；常见写错的被拒绝
 func test_blocks_hw3() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var defs := {}
 	for id in ["specter_unchained", "mizuki", "irene", "lumen"]:
 		defs[id] = Ch.load_def(id)
@@ -1267,7 +1267,7 @@ func test_blocks_hw3() -> void:
 ## 手写迁移第 4 批（docs/61 §21）：推进之王 / 铃兰 / 维什戴尔 / 塞雷娅迁积木，校验通过 + 反例
 func test_blocks_hw4() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var defs := {}
 	for id in ["siege", "suzuran", "wisadel", "saria"]:
 		defs[id] = Ch.load_def(id)
@@ -1358,7 +1358,7 @@ class FakeE5:
 
 func test_blocks_e5() -> void:
 	var Ch = preload("res://scripts/characters/character.gd")
-	var OB = preload("res://scripts/characters/op_blocks.gd")
+	var OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 	var sk: Dictionary = Ch.load_def("skalter")
 	ok(Ch.validate_operator("skalter", sk), "精英化第 5 批：浊心斯卡蒂通过积木校验")
 	var pg: Dictionary = sk.blocks.progression
@@ -1397,23 +1397,23 @@ func test_blocks_e5() -> void:
 		bd[1].call(d2)
 		ok(not Ch.validate_operator("skalter", d2), "精英化第 5 批积木校验应拒绝：" + bd[0])
 	var B: Dictionary = OB.compile(sk)
-	ok(OB.e5_scan(B) and not OB.e5_scan(OB.compile(Ch.load_def("texas"))), "among 扫描：浊心斯卡蒂有，德克萨斯没有")
+	ok(OB._S(&"seg_skalter").e5_scan(B) and not OB._S(&"seg_skalter").e5_scan(OB.compile(Ch.load_def("texas"))), "among 扫描：浊心斯卡蒂有，德克萨斯没有")
 	# 召唤物区域半径：r × op_range × (1 + (区域倍率 − 1) × share)，mode: false 先除掉 verb.mode 的放大
 	var o := FakeE5.new()
 	var kd := {"zone": {"r": 120.0, "share": 0.5, "mode": false}}
 	o.loc.zone = 1.5
-	near(OB.e5_zone_r(o, kd), 150.0, "小歌域吃一半歌域扩张（×1.5 → ×1.25）")
+	near(OB._S(&"seg_skalter").e5_zone_r(o, kd), 150.0, "小歌域吃一半歌域扩张（×1.5 → ×1.25）")
 	o.loc.zone = 3.0
 	o.zmode = 2.0
-	near(OB.e5_zone_r(o, kd), 150.0, "S3 的 ×2 不传给小歌域")
+	near(OB._S(&"seg_skalter").e5_zone_r(o, kd), 150.0, "S3 的 ×2 不传给小歌域")
 	kd.zone["mode"] = true
-	near(OB.e5_zone_r(o, kd), 240.0, "mode: true 时技能模式的放大也算（一半）")
-	near(OB.e5_zone_r(o, {}), 0.0, "没写 zone 半径为 0")
+	near(OB._S(&"seg_skalter").e5_zone_r(o, kd), 240.0, "mode: true 时技能模式的放大也算（一半）")
+	near(OB._S(&"seg_skalter").e5_zone_r(o, {}), 0.0, "没写 zone 半径为 0")
 	# 并集：召唤物区域里的点算在区域内；离开就不算
 	o.sm = {"list": [{"pos": Vector2(100, 0), "zr": 50.0, "gone": false}]}
-	ok(OB.e5_in_zone(o, Vector2(130, 0)) and not OB.e5_in_zone(o, Vector2(200, 0)), "召唤物区域：半径内算、半径外不算")
+	ok(OB._S(&"seg_skalter").e5_in_zone(o, Vector2(130, 0)) and not OB._S(&"seg_skalter").e5_in_zone(o, Vector2(200, 0)), "召唤物区域：半径内算、半径外不算")
 	o.sm.list[0].gone = true
-	ok(not OB.e5_in_zone(o, Vector2(130, 0)), "召唤物消失后它的区域不算")
+	ok(not OB._S(&"seg_skalter").e5_in_zone(o, Vector2(130, 0)), "召唤物消失后它的区域不算")
 	# band / among：只打上一次普攻命中的、外圈（80%–100%）的敌人
 	o.pool = [
 		{"id": 1, "pos": Vector2(50, 0), "r": 6.0, "dead": false, "elite": false, "boss": false},
@@ -1423,12 +1423,12 @@ func test_blocks_e5() -> void:
 		{"id": 5, "pos": Vector2(0, -150), "r": 6.0, "dead": false, "elite": false, "boss": false},
 	]
 	o.e5 = {"ah": {1: true, 2: true, 4: true, 5: true}}
-	var hits: Array = OB.e5_area(o, {"band": [0.8, 1.0], "among": "attack"}, Vector2.ZERO, 190.0, 10.0)
+	var hits: Array = OB._S(&"seg_skalter").e5_area(o, {"band": [0.8, 1.0], "among": "attack"}, Vector2.ZERO, 190.0, 10.0)
 	var ids: Array = hits.map(func(e): return int(e.id))
 	ids.sort()
 	ok(ids == [2, 4, 5], "余音：外圈（按敌人边缘 ≥ 152）且被这圈声浪打中的（%s）" % str(ids))
 	ok(o.dealt.any(func(x): return x[0] == 4 and absf(x[1] - 20.0) < 0.001), "余音对精英 × vs_elite")
 	o.e5 = {}
-	ok(OB.e5_area(o, {"band": [0.8, 1.0], "among": "attack"}, Vector2.ZERO, 190.0, 10.0).is_empty(), "没有普攻命中表时余音不打")
-	ok(OB.e5_area(o, {"band": [0.8, 1.0]}, Vector2.ZERO, 190.0, 10.0).size() == 4, "只写 band：外圈全部")
-	ok(OB.e5_area(o, {"band": [0.8, 1.0], "max_n": 2}, Vector2.ZERO, 190.0, 10.0).size() == 2, "band 也认 max_n")
+	ok(OB._S(&"seg_skalter").e5_area(o, {"band": [0.8, 1.0], "among": "attack"}, Vector2.ZERO, 190.0, 10.0).is_empty(), "没有普攻命中表时余音不打")
+	ok(OB._S(&"seg_skalter").e5_area(o, {"band": [0.8, 1.0]}, Vector2.ZERO, 190.0, 10.0).size() == 4, "只写 band：外圈全部")
+	ok(OB._S(&"seg_skalter").e5_area(o, {"band": [0.8, 1.0], "max_n": 2}, Vector2.ZERO, 190.0, 10.0).size() == 2, "band 也认 max_n")
