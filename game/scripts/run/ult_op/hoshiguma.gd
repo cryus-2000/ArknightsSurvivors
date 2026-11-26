@@ -1,6 +1,8 @@
 ## docs/415 第 5 步：hoshiguma 的终结技招式（由 ult_moves_c.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves_c.gd"
 
+const HOP = preload("res://scripts/run/ult_px_ho.gd")   # 星熊终结技配色对齐 + 转平面加强（docs/254 §9，ult/px_plane_hoshiguma，只画）   # docs/415：只有她用，跟着这个文件读
+
 
 const COL_RED := Color(0.95, 0.25, 0.18)
 

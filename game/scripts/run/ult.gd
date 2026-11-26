@@ -16,14 +16,9 @@ const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
 const Aim = preload("res://scripts/run/ult_aim.gd")
 const PF = preload("res://scripts/run/ult_pixfx.gd")   # 收尾加强的余震碎屑 / 烟尘（docs/216 §5）
-const IRP = preload("res://scripts/run/ult_px_ir.gd")   # 艾丽妮「宣判」转平面画面（docs/275，ult/px_plane_irene；只画）
-const SDP = preload("res://scripts/run/ult_px_sd.gd")   # 斯卡蒂「斩浪」转平面画面（docs/246 §16，同开关；只画）
-const HOP = preload("res://scripts/run/ult_px_ho.gd")   # 星熊终结技配色对齐 + 崩解（docs/254 §9）
-const GLP = preload("res://scripts/run/ult_px_gl.gd")   # 歌蕾蒂娅终结技转平面叠加层（docs/263 §9，ult/px_plane_gladiia；只画）
-const ANF = preload("res://scripts/run/ult_an_fine.gd")   # 安洁莉娜终结技精细版旋臂 / 奇点（ult/an_fine，11-06；kind = "an_fine"）
-const MZP = preload("res://scripts/run/ult_px_mz.gd")   # 水月「水母群」转平面画面（docs/261 §8，ult/px_plane_mizuki；只画）
 const Bond = preload("res://scripts/run/link_bond.gd")   # 羁绊连携（link/bond，docs/217）
 const LinkV2 = preload("res://scripts/run/link_v2.gd")   # 连携 v2（link/v2，docs/209 §2）：全自动、只由队长触发、按姿态挑人   # 慢动作瞄准 v2（ult/aim，docs/209 §3）
+const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人专用的转平面画面（ult_px_*）跟着各人招式文件按编队读；这里只在那人的状态在场（meta）时取
 const UltDraw = preload("res://scripts/run/ult_draw.gd")   # 终结技画面层的绘制细节（舞台 / 冲击帧 / 像素形 / 定格白 / 连携闪 / 吸气 / 起手，docs/286 §4 第三批拆出）
 var _dbg_noult: bool = preload("res://scripts/render/declutter.gd").dbg("noult")   # 特效预算量测（docs/368）：发布版恒 false
 
@@ -1317,18 +1312,18 @@ func draw_world_back(w) -> void:
 				UPX.draw(g, s, dim)
 			elif str(s.kind) == "an_fine":
 				w.tb_flush()
-				ANF.draw(self, s, dim)
+				UltOps.px("angelina").draw(self, s, dim)   # an_fine 图形只由安洁莉娜的招式放
 			elif str(s.kind) == "strip":
 				_draw_strip(w, s, dim)
 			else:
 				UltDraw._px_shape(self, w, s, 1.0 - s.age / maxf(0.001, s.max), s.get("col", Color.WHITE), dim)   # 灼地 / 影子等地面图形（一律像素画法）
 	w.tb_flush()
-	if IRP.on():
-		IRP.of(g).draw_back(self, w)   # 艾丽妮「宣判」转平面：纹章 + 裂缝（docs/275）
-	if SDP.on():
-		SDP.of(g).draw_back(self, w)   # 斯卡蒂「斩浪」转平面：贴地层（docs/246 §16）
-	if GLP.on():
-		GLP.of(g).draw_back(self, w)   # 歌蕾蒂娅：冲击环 / 地面闪 / 湿环 / 水滴影子（docs/263 §9）
+	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():   # docs/415：状态（meta）只在她的招式里建；没建过 = 新建的空状态，原来也什么都不画
+		g.get_meta("ult_px_ir").draw_back(self, w)   # 艾丽妮「宣判」转平面：纹章 + 裂缝（docs/275）
+	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+		g.get_meta("ult_px_sd").draw_back(self, w)   # 斯卡蒂「斩浪」转平面：贴地层（docs/246 §16）
+	if g.has_meta("ult_px_gl") and UltOps.px("gladiia").on():
+		g.get_meta("ult_px_gl").draw_back(self, w)   # 歌蕾蒂娅：冲击环 / 地面闪 / 湿环 / 水滴影子（docs/263 §9）
 
 
 # ================================================================ 舞台（技能连携样片，用户 10-29；之后终结技也用）
@@ -1447,8 +1442,10 @@ func time_scale() -> float:
 		s = minf(s, Bal.v("ult/link_slow", 0.6))   # 技能连携出手瞬间的轻微放慢（比终结技弱一档）
 	if UM.now() - _prep_rt < _prep_t:
 		s = minf(s, _prep_s)   # 招式自己要的预备式慢动作（prep_slow；铃兰忍冬拔刀蓄势，用户 10-31）
-	s = minf(s, SDP.slow_scale(g))   # 斯卡蒂转平面：劈浪后浪被劈开的慢动作（docs/246 §16.4，ult/px_plane 开着才有）
-	s = minf(s, GLP.slow_scale(g))   # 歌蕾蒂娅转平面：潮水爆开后的慢动作（docs/263 §9）
+	if g.has_meta("ult_px_sd"):   # slow_scale 没有状态时恒为 1
+		s = minf(s, UltOps.px("skadi").slow_scale(g))   # 斯卡蒂转平面：劈浪后浪被劈开的慢动作（docs/246 §16.4，ult/px_plane 开着才有）
+	if g.has_meta("ult_px_gl"):
+		s = minf(s, UltOps.px("gladiia").slow_scale(g))   # 歌蕾蒂娅转平面：潮水爆开后的慢动作（docs/263 §9）
 	return s
 
 
@@ -1531,16 +1528,16 @@ func draw_world(w) -> void:
 			var r2: float = Moves.aim_r(str(caster.id)) if kind != "cult" else VIEW.x * 0.5
 			UltDraw._px_disc(self, w, caster.pos, r2 + 1.5, r2 - 1.5, _pc(c, 0.8))
 	w.tb_flush()
-	if IRP.on():
-		IRP.of(g).draw_front(self, w)   # 艾丽妮「宣判」转平面：光链 / 斩线 / 爆 / 收尾斩击（docs/275）
-	if HOP.on() and g.has_meta("ult_px_ho"):
-		HOP.of(g).draw_front(self, w)   # 星熊「般若反震」：怪物崩解喷散（docs/254 §9）
-	if SDP.on():
-		SDP.of(g).draw_front(self, w)   # 斯卡蒂「斩浪」转平面：立起层（docs/246 §16）
-	if GLP.on():
-		GLP.of(g).draw_front(self, w)   # 歌蕾蒂娅：亮核 / 水滴 / 崩解（docs/263 §9）
-	if MZP.on():
-		MZP.of(g).draw_front(self, w)   # 水月「水母群」转平面：海月水母 / 压缩环 / 炸开亮核与冲击环 / 崩解 / 缠绕（docs/261 §8）
+	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():
+		g.get_meta("ult_px_ir").draw_front(self, w)   # 艾丽妮「宣判」转平面：光链 / 斩线 / 爆 / 收尾斩击（docs/275）
+	if g.has_meta("ult_px_ho") and UltOps.px("hoshiguma").on():
+		g.get_meta("ult_px_ho").draw_front(self, w)   # 星熊「般若反震」：怪物崩解喷散（docs/254 §9）
+	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+		g.get_meta("ult_px_sd").draw_front(self, w)   # 斯卡蒂「斩浪」转平面：立起层（docs/246 §16）
+	if g.has_meta("ult_px_gl") and UltOps.px("gladiia").on():
+		g.get_meta("ult_px_gl").draw_front(self, w)   # 歌蕾蒂娅：亮核 / 水滴 / 崩解（docs/263 §9）
+	if g.has_meta("ult_px_mz") and UltOps.px("mizuki").on():
+		g.get_meta("ult_px_mz").draw_front(self, w)   # 水月「水母群」转平面：海月水母 / 压缩环 / 炸开亮核与冲击环 / 崩解 / 缠绕（docs/261 §8）
 	UltDraw._draw_inhale(self, w)
 	UltDraw._draw_hit_frame(self, w)
 
@@ -1768,7 +1765,7 @@ func _imp_scale() -> float:
 	var t: float = _imp_age() - _imp_fr()
 	var st: float = _imp_st()
 	var et: float = Bal.v("ult/imp_ease", 0.35)
-	if MZP.on() and caster != null and str(caster.id) == "mizuki":
+	if caster != null and str(caster.id) == "mizuki" and UltOps.px("mizuki").on():
 		et = Bal.v("ult/px_mz_ease", 0.15)   # 水月转平面（docs/261 §8，终结技任务单：慢放后 0.15 秒加速回正常）；只缩真实时间，批跑不缩、TRACE 不受影响
 	var lo: float = Bal.v("ult/imp_slow", 0.25)
 	if t < 0.0 or t >= st + et:

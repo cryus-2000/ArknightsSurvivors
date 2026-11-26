@@ -5,11 +5,9 @@ extends RefCounted
 const U = preload("res://scripts/run/ult.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const UPX = preload("res://scripts/run/ult_px_exusiai.gd")   # 转平面终结技画面（docs/262 §11，ult/px_plane）：kind = "pxfn" 的图形交给它画
+const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人的转平面画面按编队读
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
-const IRP = preload("res://scripts/run/ult_px_ir.gd")   # 艾丽妮「宣判」转平面画面（docs/275，ult/px_plane_irene；只画）
-const SDP = preload("res://scripts/run/ult_px_sd.gd")   # 斯卡蒂「斩浪」转平面画面（docs/246 §16，同开关；只画）
-const MZP = preload("res://scripts/run/ult_px_mz.gd")   # 水月「水母群」转平面画面（docs/261 §8，ult/px_plane_mizuki；只画）
 
 
 static func _draw_stage(uv: U, w) -> void:
@@ -100,12 +98,12 @@ static func _draw_hit_frame(uv: U, w) -> void:
 			s3["glow"] = Color(fg, 1.0)
 			_px_shape(uv, w, s3, 1.0, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE, 1.0)
 	w.tb_flush()
-	if IRP.on():
-		IRP.of(g).draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/275）：收尾斩击 + 主裂缝的剪影
-	if SDP.on():
-		SDP.of(g).draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 斯卡蒂：劈浪那一拍的立起层剪影
-	if MZP.on():
-		MZP.of(g).draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/261 §8）：9 只海月水母剪影
+	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():
+		g.get_meta("ult_px_ir").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/275）：收尾斩击 + 主裂缝的剪影
+	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+		g.get_meta("ult_px_sd").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 斯卡蒂：劈浪那一拍的立起层剪影
+	if g.has_meta("ult_px_mz") and UltOps.px("mizuki").on():
+		g.get_meta("ult_px_mz").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/261 §8）：9 只海月水母剪影
 
 
 static func _span(uv: U, w, y: float, x0: float, x1: float, G: float, col: Color) -> void:
@@ -383,11 +381,11 @@ static func _draw_windup(uv: U, w) -> void:
 	if uv.phase != "windup" or uv.caster == null or uv.caster.pos == Vector2.INF:
 		return
 	var wk: float = uv._wu_k()
-	if IRP.on() and str(uv.caster.id) == "irene":   # 转平面（docs/275）：光点螺旋收进举起的提灯 + 脚下细光圈收紧
-		IRP.of(g).draw_windup(uv, w, uv.caster, wk)
+	if str(uv.caster.id) == "irene" and UltOps.px("irene").on():   # 转平面（docs/275）：光点螺旋收进举起的提灯 + 脚下细光圈收紧
+		UltOps.px("irene").of(g).draw_windup(uv, w, uv.caster, wk)
 		return
-	if SDP.on() and str(uv.caster.id) == "skadi":   # 转平面（docs/246 §16）：头顶冰蓝细光长到星芒、水珠往里收
-		SDP.of(g).draw_windup(uv, w, uv.caster, wk)
+	if str(uv.caster.id) == "skadi" and UltOps.px("skadi").on():   # 转平面（docs/246 §16）：头顶冰蓝细光长到星芒、水珠往里收
+		UltOps.px("skadi").of(g).draw_windup(uv, w, uv.caster, wk)
 		return
 	var col: Color = U._col(uv.caster)
 	var c: Vector2 = uv.caster.pos

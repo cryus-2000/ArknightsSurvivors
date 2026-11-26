@@ -1,6 +1,8 @@
 ## docs/415 第 5 步：irene 的终结技招式（由 ult_moves_c.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves_c.gd"
 
+const IRP = preload("res://scripts/run/ult_px_ir.gd")   # 艾丽妮「宣判」转平面画面（docs/275，ult/px_plane_irene；只画）   # docs/415：只有她用，跟着这个文件读
+
 
 const COL_WIND := Color(0.9, 0.95, 1.0)
 

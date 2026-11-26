@@ -1,6 +1,8 @@
 ## docs/415 第 5 步：angelina 的终结技招式（由 ult_moves_b.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves_b.gd"
 
+const ANF = preload("res://scripts/run/ult_an_fine.gd")   # 安洁莉娜终结技精细版（ult/an_fine）   # docs/415：只有她用，跟着这个文件读
+
 
 # ================================================================ 安洁莉娜（§4.8）：重力奇点把圈内小怪吸起悬空 → 停半拍 → 全部砸向地面
 

@@ -1,6 +1,8 @@
 ## docs/415 第 5 步：skadi 的终结技招式（由 ult_moves_b.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves_b.gd"
 
+const SDP = preload("res://scripts/run/ult_px_sd.gd")   # 斯卡蒂「斩浪」转平面画面（docs/246 §16，ult/px_plane；只画）   # docs/415：只有她用，跟着这个文件读
+
 
 # ================================================================ 斯卡蒂（§4.6）：下劈 → 劈开处立起大浪，0.8 秒推过屏幕
 

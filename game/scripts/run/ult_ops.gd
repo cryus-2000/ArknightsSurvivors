@@ -8,6 +8,11 @@ const DIR := "res://scripts/run/ult_op/"
 const IDS: Array = ["skadi", "gladiia", "angelina", "eyjafjalla", "wisadel", "specter_unchained", "mizuki",
 		"saria", "suzuran", "logos", "hoshiguma", "siege", "irene", "lappland", "lumen"]
 
+## 各人专用的转平面画面脚本（由她的 ult_op 文件 preload，跟着一起读 / 放）；公用的 ult.gd / ult_draw / ult_fx_c 只在她的状态在场时经 px() 取
+const PX := {"irene": "res://scripts/run/ult_px_ir.gd", "skadi": "res://scripts/run/ult_px_sd.gd", "gladiia": "res://scripts/run/ult_px_gl.gd",
+		"mizuki": "res://scripts/run/ult_px_mz.gd", "hoshiguma": "res://scripts/run/ult_px_ho.gd", "angelina": "res://scripts/run/ult_an_fine.gd",
+		"wisadel": "res://scripts/run/ult_wd_proto.gd"}
+
 static var _ops := {}
 static var _ft := -1
 
@@ -39,3 +44,8 @@ static func release(keep: Dictionary) -> void:
 	for k in _ops.keys():
 		if not keep.has(k):
 			_ops.erase(k)
+
+
+static func px(id: String):
+	get_op(id)   # 她的招式文件在，画面脚本就在资源缓存里（下面 load 直接命中）
+	return load(PX[id])

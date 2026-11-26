@@ -1,6 +1,8 @@
 ## docs/415 第 5 步：wisadel 的终结技招式（由 ult_moves_b.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves_b.gd"
 
+const WDP = preload("res://scripts/run/ult_wd_proto.gd")   # 维什戴尔终结技更华丽（ult/wd_proto，缺省 3 = A + B；docs/353）   # docs/415：只有她用，跟着这个文件读
+
 
 # ================================================================ 维什戴尔（§4.10）：架炮后仰，向指定方向一排排地毯式炮击（6 排 × 3 发），每处 0.35 秒后余震
 

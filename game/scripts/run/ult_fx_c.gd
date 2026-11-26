@@ -6,7 +6,7 @@ extends RefCounted
 const Bal = preload("res://scripts/core/balance.gd")
 const PF = preload("res://scripts/run/ult_pixfx.gd")
 const A = preload("res://scripts/art.gd")
-const MZP = preload("res://scripts/run/ult_px_mz.gd")   # 水月水母群转平面画面（docs/261 §8，ult/px_plane_mizuki；只画）
+const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：水月的转平面画面（ult_px_mz）跟着她的招式文件读；下面水月那几段函数开头取一次（局部变量 MZP）
 const NOCOL := Color(0, 0, 0, 0)   # 转平面开着时：原版里「出声」的图形照常生成（音效按图形种类 / 半径挂，docs/205 §4），只是不画
 
 
@@ -449,6 +449,7 @@ static func mz_jelly(u) -> bool:
 
 
 static func mz_jelly_start(u, a: Dictionary, c: Vector2, a0: float, span: float, R: float) -> void:
+	var MZP = UltOps.px("mizuki")
 	var px: bool = MZP.on()
 	var vs: float = PF.vseed(u, c)
 	a["jl"] = []
@@ -484,6 +485,7 @@ static func mz_jelly_start(u, a: Dictionary, c: Vector2, a0: float, span: float,
 
 ## 每帧：水母缓升 + 上下漂 + 伞盖一张一缩；炸开前 0.45 秒各自压缩、全屏渐暗
 static func mz_jelly_step(u, a: Dictionary, t: float) -> void:
+	var MZP = UltOps.px("mizuki")
 	var bt: float = float(a.get("jl_burst", -1.0))
 	if a.has("jl_dim") and bt < 0.0:
 		var kd: float = clampf((t - (float(a.jl_c1) - 0.45)) / 0.45, 0.0, 1.0)
@@ -582,6 +584,7 @@ static func mz_jelly_hit(u, a: Dictionary, p: Vector2, t: float) -> void:
 ## 抓漏网那一刻：所有水母在各自位置同时炸开（用户 10-31「水母一起炸开」）——伞盖一鼓进冲击帧剪影 → 每只一团青紫粒子爆 + 碎环 + 水沫，
 ## 中心大灯；顿帧 / 冲击帧由框架 impact 给（调用方先把 hf 打开、横扫标 pre，冲击落在这一下）
 static func mz_jelly_burst(u, a: Dictionary, c: Vector2, t: float) -> void:
+	var MZP = UltOps.px("mizuki")
 	var px: bool = MZP.on()   # 转平面（docs/261 §8）：粒子云体量照旧、换本人配色；爆闪 / 碎环由 ult_px_mz 画像素版；出声的图形透明保留；水雾（烟）不要
 	var cA: Color = MZP.CY if px else Color(0.38, 0.62, 0.68)
 	var cB: Color = MZP.AC if px else Color(0.48, 0.4, 0.7)
