@@ -111,9 +111,9 @@
 
 1. 新段 `seg_<人>.gd` 写 `extends ".../ob_hw.gd"`，调公用函数不加前缀；调别人的段用 `_S(&"seg_x").foo`（尽量别调，公用的东西往 ob_* 挪）。
 2. 公用代码要调新段 → 写 `_S(&"seg_<人>").foo(o)`，且**调用处先判断是不是这个人的积木**（§2.4）。
-3. 终结技写 `run/ult_op/<id>.gd`，平面特效写 `fx_pxplane_<缩写>.gd` 并在 fx_pxplane 的 id 表登记。
+3. 终结技写 `run/ult_op/<id>.gd`（`extends` ult_moves_c.gd，分派里 `_OP("<id>")._xx_start / _xx_step`，`ult_ops.gd IDS` 登记；只她用的 `ult_px_*` 由这个文件 preload，ult.gd / ult_draw 经 `UltOps.px(id)` 且先判断 `g.has_meta("ult_px_…")`）；平面特效写 `fx_pxplane_<缩写>.gd` 并在 fx_pxplane 的 `PX_OF` 登记。
 4. 跑 `python tools/seg_manifest.py --write` 重生成 `data/op_segs.json`（全员各跑一局单人短局，约 30 分钟；打印每个「读到别人的段」的调用处），快检 `seg_lazy` 会抓「别人的局 load 了你的段」。`python tools/gen_boot_order.py --operators` 重生成启动页干员预读表。
-5. new-operator 技能清单（.claude/skills）加这四条。
+5. new-operator 技能清单（.claude/skills/new-operator/SKILL.md ③ / ④ / 终结技一条）已加（第 6 步）。
 
 ## 4. 分几步提交（每步都过 blocks_eq / theme_parity / --auto / 同种子 1 局）
 

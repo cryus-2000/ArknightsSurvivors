@@ -36,6 +36,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 - **成长节点**（docs/202 §0）：节点 1、2 只落在普攻 / 已有天赋式行为 / S1；节点 4、5 可落在 S1 / S2，不依赖 S3；不做纯数值（倍率 / 半径 / 冷却 / 层数 +1），要新触发 / 新形状 / 新目标规则 / 引爆 / 标记 / 残留；普通节点自带 +6% 攻击（`NODE_ATK`）不动；不许第 7 个节点、不许 >20% 的单节点（docs/27 §9.5）。
 - **每个节点玩家选了以后 1 倍像素能看出变化**（docs/310 标准）：设计稿里每个节点写「画面：……」一列。
 - 终结技 Q / 连携 E（docs/198 / 199、280 §6；现行口径见 docs/407 §1 O9–O10）：新干员也要一个终结技、一个连携效果，名字与说明进 `ult_text.json`；连携不和已有的重复。
+  招式代码写 `game/scripts/run/ult_op/<id>.gd`（`extends "res://scripts/run/ult_moves_c.gd"`，接口 `_xx_start / _xx_step`，公用伤害 / 画法不加前缀直接用），在 `ult_moves_c.gd` 的 `IDS` / `start` / `step` 分派里写 `_OP("<id>")._xx_start(...)`，`run/ult_ops.gd IDS` 加她；只她用的终结技画面脚本（`ult_px_*`）由她的 ult_op 文件 preload，公用 ult.gd / ult_draw 只在她的状态（meta）在场时经 `UltOps.px("<id>")` 取（`ult_ops.PX` 登记），docs/415 §3。
 - 不改 `balance.json enemy / xp / levelup` 来适配她；不新增只对她生效的全局属性（用 `op:<id>` 作用域）。
 
 **完成标准**：协调人 / 用户审过设计稿（新机制先给方案再做，memory self-tune-authority）；00_index 已加一行；docs/407 §1「交付前自查（干员）」逐条勾过。
@@ -71,11 +72,12 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 | `tools/balance_run.py OPS` | 加 id（solo / pairs 预设自动覆盖） |
 
 **积木不够才写 `seg_<id>.gd`**，并在设计稿 §3 写明「为什么积木不够」。写法（照 `seg_lappland.gd`）：
-1. `game/scripts/characters/blocks/seg_<id>.gd`：`extends` 当前链尾（现在是 `seg_gladiia.gd`），`op_blocks.gd` 的 `extends` 改指向新文件，op_blocks.gd 文首继承链注释同步。
+1. `game/scripts/characters/blocks/seg_<id>.gd`：`extends "res://scripts/characters/blocks/ob_hw.gd"`（公用链尾；docs/415 起各人段不再串成一条链、按编队运行时读），调公用函数不加前缀；调别人的段写 `_S(&"seg_x").foo`（尽量别调，公用的往 ob_* 挪）。公用代码（data_operator / ob_*）要调新段 → `ObCore._S(&"seg_<id>").foo(o)`，**调用处先判断是不是她的积木**（`o.hw.has(…)` / `id == …`，docs/415 §2.4），别让别人的局 load 她的段。段里不写 `static var`（会一直留在缓存，放进 `ob_core._SV`）。
 2. 新瞬时积木 `verb.<前缀>_*`：登记 `seg_hoshiguma.gd EXT_BLOCKS` 与 `data_operator.gd EXEC_SEG`（+ `_ext_exec` 的 match），校验表（ob_check）认得它；docs/61 末尾加一节写参数。
 3. 只走 op_api / 公共状态；玩法随机只用 `g.rng`，画面用 `g.vrng`；不在 .gd 里写裸平衡数。
 4. 本链也被 `-s` 契约测试加载：**不许直接引用自动加载**（Sfx / Cfg / Pad / ui_motion 等；平衡值用 `preload("res://scripts/core/balance.gd")` 的 `Bal.v`，单例要用时 `get_node_or_null` + 运行时 load，memory no-autoload-in-render）。
-5. `seg_<id>.gd.uid` 由 Godot 生成后**随脚本同一提交**；`.import` 文件别手写 uid（让 Godot `--import` 生成，GCP 上自动）。
+5. 跑 `python tools/seg_manifest.py --write` 重生成 `data/op_segs.json`（每名干员要读的段；全员各一局短局约 30 分钟，打印每个「读到别人的段」的调用处），`python tools/gen_boot_order.py --operators` 重生成启动页干员预读表；快检 `seg_lazy` 抓「别人的局 load 了你的段」。
+6. `seg_<id>.gd.uid` 由 Godot 生成后**随脚本同一提交**；`.import` 文件别手写 uid（让 Godot `--import` 生成，GCP 上自动）。
 
 **完成标准**：`python tools/check.py --only core` 0 失败（validate_operator：积木族名在表里、`$key` 都在 base、`src` 都在 hit_sources、`custom` ≤ 2、夹紧通过）；`--only data_lint` 通过。
 
@@ -85,7 +87,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 
 0. **先对特效预算（docs/368 开头速查表）**：从设计稿的「特效需求要点」出发，每招定好元素种类（≤ 3）、覆盖面积档、持续时间，写进转平面文档的自查表；`game/data/characters/<id>.json` 加 `fx_elements`（每招列出元素名，如 `{"atk": ["墨笔触", "云气"], "s1": [...], "ult": [...]}`），快检 `fx_budget` 没有它会报错。帧条登记进 `tools/fx_budget_map.json`（`codes` 加键前缀 → 干员、`stems` 加键干 → 招）。
 1. 写转平面文档（docs 新号，照 docs/273）：配色表（依据原作）、每招拆法（立起层 / 贴地层 / E0 / E1 / E2 各多一个新元素）、范围档、实现、自查表。同一招元素 ≤ 3，红色只给危险。
-2. 代码：`game/scripts/render/fx_pxplane_<短名>.gd`（本人一节）；`fx_pxplane.gd` 的 `IDS` / `METAS`（键前缀）加她，`ev / draw_floor / draw_over / sort_items / draw_sorted` 各一行转发；需要保留的旧粒子进 `KEEP_PFX`。
+2. 代码：`game/scripts/render/fx_pxplane_<短名>.gd`（本人一节，**按编队运行时读**，别在 fx_pxplane.gd 里 preload，docs/415 第 4 步）；`fx_pxplane.gd` 的 `PX_OF`（id → 短名）、`IDS` / `METAS`（键前缀）加她，`ev / draw_floor / draw_over / sort_items / draw_sorted` 各一行转发；需要保留的旧粒子进 `KEEP_PFX`。
 3. 帧条：`tools/pxplane_bake_<id>.py`（图形 `pxplane_<id>_art.py`）烤 `game/art/fx/pxp/pxp_<前缀>_*.png` + `game/data/pxp_<id>.json`；Noita 颗粒 / 照地光参数 `game/data/fx_pxplane/<id>.json`；旧式 `fx_<id>_*` / `proj_<id>_*` 帧条（`game/art/fx/`、`fx/proj/`）登记 `art.gd` 帧数 / fps 表，并跑 `python -X utf8 tools/optical_fx_quant.py` 出光学观感压阶版（`game/art/fx/_optical/`，同名同密度）。
    GCP 三栏 / 三档截图照 `tools/pxplane_shots_<id>.py`（本机不开 Godot 时用）。
 4. 成长节点：**每个节点 / 精英化 / 分支 / 路线都有一个转平面事件**（docs/310 建议的通用 `node_cue` 或本人专属件）；精英化另有 `growth/elite_show` 定格横幅（docs/249）。
@@ -187,7 +189,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 
 | 位置 | 现在怎么写死 | 补全后可纯数据化的做法 |
 |---|---|---|
-| `characters/blocks/seg_<id>.gd` + `op_blocks.gd` 继承链 | 每人一个段文件串成一条继承链，新段要改链尾；新瞬时积木要登记 `EXT_BLOCKS` / `EXEC_SEG` | 段文件改成按 id 注册的插件表（不靠继承）；常见专属时序（格挡后强化下一击、死亡扩散、追踪剑气）收成通用积木 |
+| `characters/blocks/seg_<id>.gd` | docs/415 起各段 extends 公用链尾 ob_hw、按编队运行时读（op_blocks.gd 已删）；新瞬时积木仍要登记 `EXT_BLOCKS` / `EXEC_SEG`，公用调新段要 `_S` + 判断 | 常见专属时序（格挡后强化下一击、死亡扩散、追踪剑气）收成通用积木 |
 | `render/fx_pxplane.gd` `IDS / METAS / KEEP_PFX` + `fx_pxplane_<短名>.gd` + 各处 `if id == "<id>"` | 转平面接管名单、帧条前缀、每人一节画法都是代码 | `data/fx_pxplane/<id>.json` 扩成「事件 → 件表」描述（帧条、层、跟随、颗粒、灯），通用解释器画；节点提示统一 `node_cue` 事件（docs/310 §2） |
 | `ob_summon.gd` 封印 / 观察画法 `if id == "lappland"` | 状态标记外观按 id 分支 | `st.*` 的 `look` 参数扩成数据（形状 / 色 / 位置） |
 | `run/combo.gd` 精英读招表、`run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携 / 读招全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `synergy.json` / `ult_text.json` |
