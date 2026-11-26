@@ -22,10 +22,16 @@
     "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干"},
     "base_ry": 0.38
   },
+  "relief": {"tex": "sami_drift", "src_px": 256, "_": "docs/396 §12：风吹雪堆起伏（顺风长条明暗，程序周期噪声，tools/sami_snow_atmos_bake.py），平铺烘进地面区块"},
+  "decals": [
+    {"tex": "sami_detail", "size": 192, "src_px": 96, "kinds": 9, "cell": 300, "chance": 55, "salt": 0, "_": "风蚀雪纹 / 浅坑（GCP，tools/sami_snow_detail.py）"},
+    {"tex": "sami_ice", "size": 224, "src_px": 112, "kinds": 4, "cell": 820, "chance": 40, "salt": 5, "glint": 0.85, "_": "冻湖冰面（GCP，tools/sami_snow_atmos_bake.py），glint = 反光闪点亮度"}
+  ],
+  "atmos": {"wind": [-1.0, 0.45], "veil": [0.95, 0.97, 1.0], "veil_a": 0.5, "cloud_cell": 80, "cloud_scale": 520, "cloud_speed": 26, "shade": [0.55, 0.7, 0.88], "shade_a": 0.22, "light": [1.0, 1.0, 1.0], "light_a": 0.12, "fog_tex": "sami_fogfar", "fog_col": [0.84, 0.9, 1.0], "fog_a": 0.3, "fog_speed": 46, "fog_band": 620, "drift_col": [0.6, 0.72, 0.88], "drift_a": 0.38, "drift_speed": 110, "drift_n": 3, "grains": 90, "grain_a": 0.45, "edge_a": 0.0, "near_n": 40, "near_parallax": 0.45, "near_col": [0.7, 0.8, 0.94], "near_a": 0.45, "_": "docs/396 §12 雪原氛围层（render/world_snow_atmos.gd）：11-26 高调白雪版——雪面提白（veil，只罩地面）、很淡的浅冰蓝云影、流动雪雾带、浅冰蓝贴地吹雪 / 雪粒、近景雪片、冰面反光；不压暗、无暗角；强度随关键帧 snow 走"},
   "ambient": [0.463, 0.463, 0.463],
   "grade": [0.98, 1.0, 1.05],
   "ambient_keys": [
-    {"t": 0, "amb": [0.463, 0.463, 0.463], "grade": [0.98, 1.0, 1.05], "snow": 0.2, "_": "初霜湖泽 0.88，微冷灰蓝"},
+    {"t": 0, "amb": [0.463, 0.463, 0.463], "grade": [0.98, 1.0, 1.05], "snow": 0.2, "_": "初霜湖泽 0.88；grade 11-26 压暗约一成 + 冷灰（11-26 用户嫌 v2 太暗，回提到 v1 / v2 之间偏亮）（亮雪上白芯弹看不清，docs/396 §12）"},
     {"t": 75, "amb": [0.453, 0.453, 0.453], "grade": [0.97, 1.0, 1.07], "snow": 0.25, "_": "密静林地 0.86"},
     {"t": 170, "amb": [0.442, 0.442, 0.442], "grade": [0.96, 0.99, 1.09], "snow": 0.3, "_": "昧明冻土 0.84"},
     {"t": 280, "amb": [0.432, 0.432, 0.432], "grade": [0.95, 0.99, 1.11], "snow": 0.45, "_": "积冰岩骸 0.82，风雪最大"},

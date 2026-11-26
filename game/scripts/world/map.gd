@@ -68,6 +68,7 @@ func load_theme(theme_id: String) -> void:
 	ground_cache.clear()
 	_tile_img = null
 	_patch_img = null
+	_decal_imgs.clear()
 	var amb: Array = theme.get("ambient", [0.16, 0.22, 0.32])
 	ambient = _amb_of(amb)
 	# 环境光时间关键帧（docs/359 §7、docs/396 §4）：[{"t": 秒, "amb": [r,g,b], "snow": 飘雪可见比例}, …]，按局内时间线性插值；没有就是常量
@@ -82,6 +83,10 @@ func load_theme(theme_id: String) -> void:
 	_load(theme.tiles.tex)
 	if theme.has("patches"):
 		_load(theme.patches.tex)
+	for dd in _decal_list():
+		_load(dd.tex)
+	if theme.has("relief"):
+		_load(theme.relief.tex)
 	_props_by_name.clear()
 	for pr in theme.get("props", []):
 		if not _props_by_name.has(pr.tex):
@@ -330,9 +335,72 @@ func _ground_chunk(k: Vector2i) -> Array:
 					break
 	if img != null and theme.has("patches"):
 		_bake_patches(img, k, sc)
+	if img != null and (theme.has("decals") or theme.has("relief")):
+		_bake_decals(img, k, sc)
 	var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
 	ground_cache[k] = [t2, props]
 	return ground_cache[k]
+
+
+## 地面细节（萨米雪原，docs/396 §12）：只用哈希不抽随机数，烘进区块（在小景物之下）。
+## relief = {"tex", "src_px"}：周期贴图（风吹雪堆起伏）在贴图分辨率上平铺 alpha 叠进区块。
+## decals = [{"tex", "size"（世界像素）, "src_px", "kinds", "cell"（世界像素）, "chance"（0–100）, "salt"}, …]：按世界格哈希挑格、挑种类、随机镜像（风蚀雪纹 / 冻湖冰面）。
+var _decal_imgs: Dictionary = {}
+
+func _decal_list() -> Array:
+	var d = theme.get("decals", [])
+	return d if d is Array else [d]
+
+
+func _dimg(name: String) -> Image:
+	if not _decal_imgs.has(name):
+		var t: Texture2D = tex.get(name)
+		_decal_imgs[name] = _rgba(t) if t != null else null
+	return _decal_imgs[name]
+
+
+## 格 (cx, cy) 上这一组贴花的中心与种类；没有就返回 []（反光闪点也按它找冰面）
+func decal_at(dd: Dictionary, cx: int, cy: int) -> Array:
+	var cell: int = int(dd.get("cell", 320))
+	var h: int = abs(hash(Vector2i(cx, cy) + Vector2i(311 + int(dd.get("salt", 0)), 47)))
+	if h % 100 >= int(dd.get("chance", 50)):
+		return []
+	return [Vector2(cx * cell + float((h / 100) % cell), cy * cell + float((h / 7919) % cell)), (h / 13) % int(dd.get("kinds", 1)), (h / 3) % 2 == 0]
+
+
+func _bake_decals(img: Image, k: Vector2i, sc: float) -> void:
+	var rl: Dictionary = theme.get("relief", {})
+	if not rl.is_empty():
+		var ri: Image = _dimg(str(rl.tex))
+		if ri != null:
+			var rs: int = int(rl.get("src_px", 256))
+			var csz: int = img.get_width()
+			var ox: int = posmod(int(k.x * CHUNK * sc), rs)
+			var oy: int = posmod(int(k.y * CHUNK * sc), rs)
+			for y in range(-oy, csz, rs):
+				for x in range(-ox, csz, rs):
+					img.blend_rect(ri, Rect2i(0, 0, rs, rs), Vector2i(x, y))
+	for dd in _decal_list():
+		var di: Image = _dimg(str(dd.tex))
+		if di == null:
+			continue
+		var src: int = int(dd.get("src_px", 96))
+		var cell: int = int(dd.get("cell", 320))
+		var size_w: float = float(dd.get("size", 192))
+		# 贴花中心落在格内任意处，可能跨区块：把和本区块相交的格都试一遍
+		var c0 := Vector2i(floori((k.x * CHUNK - size_w) / cell), floori((k.y * CHUNK - size_w) / cell))
+		var c1 := Vector2i(floori(((k.x + 1) * CHUNK + size_w) / cell), floori(((k.y + 1) * CHUNK + size_w) / cell))
+		for cx in range(c0.x, c1.x + 1):
+			for cy in range(c0.y, c1.y + 1):
+				var at: Array = decal_at(dd, cx, cy)
+				if at.is_empty():
+					continue
+				var wp: Vector2 = at[0]
+				var reg: Image = di.get_region(Rect2i(int(at[1]) * src, 0, src, src))
+				if at[2]:
+					reg.flip_x()
+				var dst := Vector2i(roundi((wp.x - size_w / 2.0 - k.x * CHUNK) * sc), roundi((wp.y - size_w / 2.0 - k.y * CHUNK) * sc))
+				img.blend_rect(reg, Rect2i(0, 0, src, src), dst)
 
 
 ## 地形区域块合成进区块：规则同 _draw_patches（聚簇、跳簇、密度、种类、随机镜像），在贴图分辨率上 alpha 叠放

@@ -337,3 +337,39 @@
   - 改 `themes/sami/ui/loading_skin.gd`：底图挂成载入页的子节点，画在父节点之后（`show_behind_parent`），只有它用最近邻。
   - 程序夜空 / 极光 / 脊线去掉，加底部渐暗，落雪减到 90 粒。
   - 截图：`F:\ArknightsSurvivors_build\sami-map-art\loading\shot\ls_1920x1080_p035.png`。
+
+## 12. 雪原氛围加强（11-26，用户嫌雪原氛围不如沙地；分支 `claude/sami-snow-atmos`，从 `claude/sami-map-art-wip` 开出）
+
+第一版只压暗了地面，协调人退回（前后几乎看不出差别）。第二版按沙地那次的强度重做。全部只对萨米生效：开关在地图 json 的 `atmos` / `decals` / `relief`，水月 `world.atmos` 为 null，不抽随机数。
+
+- **地面压暗**：grade 各关键帧整体乘约 0.8、偏冷灰。只乘地图贴图，干员 / 怪物 / 弹幕不变。
+- **地面细节**（全部烘进地面区块，在小景物之下，只用哈希）：
+  - `relief`：风吹雪堆起伏。程序周期噪声在频域按风向做各向异性滤波，顺风长、横风短，256 美术像素无缝平铺（`sami_drift.png`）。
+  - `decals` 第 1 组：GCP 风蚀雪纹 / 浅坑，9 块（`tools/sami_snow_detail.py` → `sami_detail.png`）。
+  - `decals` 第 2 组：GCP 冻湖冰面，4 块，112 美术像素，每 820 格 40%（`sami_ice.png`）。
+- **氛围层** `render/world_snow_atmos.gd`：
+  - 地面层（单位之下）：
+    - 冷蓝薄暮罩。
+    - 云影：冷暗斑 0.45 + 暖光斑 0.16，顺风飘。
+    - 流动雪雾带：pixgen 远雾贴图两层，速度不同，按带状噪声忽浓忽淡。
+    - 贴地吹雪带 + 雪粒。
+    - 冰面十字反光闪点。
+  - 最上层：
+    - 四边冷深蓝压暗渐隐。
+    - 上下边缘 GCP 雪松林 / 冰崖剪影（`sami_pinesil.png`）：下边是前景林梢，比地面快；上边倒挂远林，比地面慢。
+    - 近景大雪片：冷灰蓝软方块，不用白芯。
+  - 强度跟关键帧飘雪比例走。自带时钟，bosstest 里也动。
+- **素材脚本**：`tools/sami_snow_atmos_bake.py`（剪影、冰面、雪堆起伏）、`tools/sami_snow_detail.py`（雪纹）。
+- **审阅文件**（`F:\ArknightsSurvivors_build\sami-map-art\snow_atmos\`）：
+  - 同种子同帧、1 倍实机：`cmp2_will_1x.jpg`、`cmp2_run_1x.jpg`、`cmp2_will_full.jpg`（整屏）。
+  - `sami_snow_atmos_v2_will_15s_1126.mp4`（意志 bossacts）、`sami_snow_atmos_v2_run_15s_1126.mp4`（普通局 0:20 起）。
+  - 录时临时合了 `claude/sami-enemy-data`、`claude/sami-enemy-sprites`、`claude/sami-term-clean`、`claude/sami-enemy-fx`（740d979c9，萨米新子弹 / 预警），没进本分支。改前帧用 `claude/sami-map-art-wip` 的地图 json，同样合了这些分支。
+- **三版（11-26 用户看 v2 后定）**：v2 太暗，亮度回提到 v1 和 v2 之间、偏亮（地面 grade [0.9, 0.92, 0.98] → 最深处 [0.85, 0.89, 1.04]）。薄暮 0.2 → 0.1、云影暗斑 0.45 → 0.3、暗角 0.5 → 0.25、暖光斑 0.16 → 0.12。边缘雪松林剪影按用户意见删掉，素材和代码一并删。雪痕、雪雾流动、地面贴花、云影保留。对照（改前 = v2，同帧）：`snow_atmos\cmp3_will_1x.jpg`、`cmp3_will_full.jpg`；录像 `sami_snow_atmos_v3_will_15s_1126.mp4`。
+- **四版 · 高调白雪（11-26 用户：v3 缺雪原感，和萨米封面 / 标题页的白色不搭）**：
+  - 地面 grade 回原值，不再整体压暗。新增 `atmos.veil` 雪面提白（白 0.5，只罩地面），去掉薄暮和暗角。
+  - 云影改成很淡的浅冰蓝影（0.22）。贴地吹雪、雪粒、近景雪片改浅冰蓝。
+  - 地面贴花和雪堆起伏的暗部从深蓝灰改成浅冰蓝，冻湖冰面不再压暗。
+  - 实测地面约 RGB (171, 179, 196)：环境光 0.88 封顶，所以到不了纯白。
+  - 弹幕：萨米彩色弹体在白底上清楚。意志的冰蓝雪花弹白芯和地面接近，靠深一档的冰蓝切面和描边撑住，能读清，但对比比暗地面时弱。
+  - 小景物（冰晶花、石块）和苔原斑块被提白层一起罩淡。
+  - 文件：`snow_atmos\cmp4_title_vs_ground.jpg`（标题页并排）、`cmp4_will_1x.jpg`（改前 v3 / 改后同帧）、`sami_snow_white_will_15s_1126.mp4`。

@@ -29,11 +29,13 @@ const FxDraw = preload("res://scripts/render/world_fx_draw.gd")   # g.fx 特效�
 const AuraDraw = preload("res://scripts/render/world_aura_draw.gd")   # 巢穴 / 光环 / 灯标地面层绘制（docs/286 §4 第三批拆出）
 const TellsDraw = preload("res://scripts/render/world_tells_draw.gd")   # 敌人出招前摇提示（draw_enemy_tells 一族，docs/286 §4 第三批拆出）
 const ShieldDraw = preload("res://scripts/render/world_shield_draw.gd")   # 队长护盾气泡绘制（docs/286 §4 第三批拆出）
-const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")   # 缩圈（溟痕带）绘制（docs/286 §4 第三批拆出）
+const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")
+const SnowAtmos = preload("res://scripts/render/world_snow_atmos.gd")   # 萨米雪原氛围层（地图 json atmos，docs/396 §12）   # 缩圈（溟痕带）绘制（docs/286 §4 第三批拆出）
 const EbDraw = preload("res://scripts/render/world_ebullet_draw.gd")   # 敌方弹幕 / 抛射碎石 / 冲击环绘制（docs/286 §4 第三批拆出）
 
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
+var atmos = null   # 地图 json 有 atmos 时建（萨米雪原），否则 null，水月不变
 var p_turn := 0.0                # 转身瞬间
 var p_was_moving := false
 var p_last_facing := 1.0
@@ -274,6 +276,7 @@ func update_visuals(dt: float) -> void:
 	g.map.update_env(g.t)
 	_dev_env_hooks()
 	g.map.update_snow(dt, g.view_size())
+	_atmos_tick(dt)
 	_enemy_act_fx()
 	# 特效密度 → 友方特效降噪（图鉴演示不降，演示本来就是看特效的）
 	var nfx: int = g.fx.size()
@@ -493,6 +496,8 @@ func draw_world() -> void:
 			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
 		if env_dim < 0.999:
 			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
+		if atmos != null:
+			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
 		if ZoneDraw.storm_on(g):
 			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
 	if g.ult != null:
@@ -540,7 +545,19 @@ func draw_world() -> void:
 	ZoneDraw.draw_zone(self)
 	_pk("zone")
 	g.map.draw_snow()
+	if atmos != null:
+		atmos.draw_top(self)   # 萨米雪原：近景大雪片
 	_pk("snow_tail")
+
+
+func _atmos_tick(dt: float) -> void:
+	var ac = g.map.theme.get("atmos", null)
+	if ac == null:
+		atmos = null
+		return
+	if atmos == null or not is_same(atmos.cfg, ac):
+		atmos = SnowAtmos.new(g, ac)
+	atmos.tick(dt)
 
 
 ## 开发参数（只 debug / 测试参数下生效，docs/396 §7 地图对照截图用）：
