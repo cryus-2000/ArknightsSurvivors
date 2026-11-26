@@ -399,28 +399,28 @@
 
 实测：带 `game/.godot` 导入缓存的工作树约 1.0 GB（amazing-swartz 1043 MB、bold-lewin 960 MB），不带的约 0.7 GB（只算跟踪文件）。应用统计 `.claude/worktrees` 下应用建的 16 个共 13.1 GB。
 
-### 5.1 `.claude/worktrees/`（18 个，约 17 GB）
+### 5.1 `.claude/worktrees/`（18 个，实测共 19.2 GB）
 
 | 工作树 | 分支 | 约 | 会话 | 分支类 | 建议 |
 |---|---|---|---|---|---|
-| amazing-swartz-3552cc | claude/amazing-swartz-3552cc | 1.0 GB | 干员代码拆分（在用） | c #17 | 留到合入 |
-| bold-lewin-e009b9 | claude/deepsea-hard-1126 | 1.0 GB | 水月难度加强（空闲） | 已在 main | **可删**（分支已进 main） |
-| confident-ramanujan-c25a81 | 本会话 | 0.8 GB | 本会话 | — | 本会话结束后删 |
-| happy-mclaren-03f2ae | claude/happy-mclaren-03f2ae | 1.0 GB | 令 特效（空闲） | d | 等用户定令特效 |
-| hidden-ops | claude/hidden-ops | 1.0 GB | 无在用会话 | c #1 | 合后删 |
-| kind-dijkstra-f3682b | claude/sami-enemy-sprites | 1.0 GB | 新干员美术（空闲） | c #11 | 合后删 |
-| mystifying-bartik-640677 | tmp/sami-fx-rec8 | 1.0 GB | 画面减负（**在跑**） | c #12 | 留 |
-| sami-boss-design-499a9f | claude/sami-midboss-v2 | 1.0 GB | 萨米 Boss（**在跑**） | c #6 | 留 |
-| sami-canon-names | claude/sami-canon-names | 0.75 GB | 无在用会话 | c #7 | 合后删 |
-| sami-map-art-b5888f | claude/sami-snow-atmos | 1.0 GB | 萨米地图美术（空闲） | c #13 | 合后删 |
-| sami-ui-design-ed2eca | claude/sami-term-clean | 1.0 GB | 萨米界面（空闲） | c #8 | 合后删 |
-| sbell2-fx-334712 | claude/sbell2-fx-334712 | 1.0 GB | 无在用会话 | c #16 | 合后删 |
-| sleepy-margulis-287fe6 | claude/op-typhon | 1.0 GB | 提丰设计（空闲） | c（⊂ typhon-fx-redo） | **可删**：分支已被 typhon-fx-redo 包含，会话确认无未提交改动即可 |
-| stoic-joliot-55c51a | claude/auto-red-fix | 1.0 GB | 玩家反馈 11-19（空闲） | c #2 | 合后删 |
-| theme-toggle | claude/theme-toggle | 1.0 GB | 无在用会话 | c #3 | 合后删 |
-| typhon-fx-redo-aff7cf | claude/typhon-fx-redo-aff7cf | 1.0 GB | 无在用会话 | c #15 | 合后删 |
-| upbeat-khorana-a82ad7 | claude/op-sbell2 | 1.0 GB | 圣聆初雪设计（空闲） | c（⊂ sbell2-fx） | **可删**（同 sleepy-margulis） |
-| upbeat-montalcini-b732a9 | claude/sami-enemy-data | 1.0 GB | 萨米调研（空闲） | c（⊂ sami-night-integ） | **可删**（同上） |
+| amazing-swartz-3552cc | claude/amazing-swartz-3552cc | 1.02 GB | 干员代码拆分（在用） | c #17 | 留到合入 |
+| bold-lewin-e009b9 | claude/deepsea-hard-1126 | 0.94 GB | 水月难度加强（空闲） | 已在 main | **可删**（分支已进 main） |
+| confident-ramanujan-c25a81 | 本会话 | 0.79 GB | 本会话 | — | 本会话结束后删 |
+| happy-mclaren-03f2ae | claude/happy-mclaren-03f2ae | 0.96 GB | 令 特效（空闲） | d | 等用户定令特效 |
+| hidden-ops | claude/hidden-ops | 1.38 GB | 无在用会话 | c #1 | 合后删 |
+| kind-dijkstra-f3682b | claude/sami-enemy-sprites | 0.94 GB | 新干员美术（空闲） | c #11 | 合后删 |
+| mystifying-bartik-640677 | tmp/sami-fx-rec8 | 0.95 GB | 画面减负（**在跑**） | c #12 | 留 |
+| sami-boss-design-499a9f | claude/sami-midboss-v2 | 0.94 GB | 萨米 Boss（**在跑**） | c #6 | 留 |
+| sami-canon-names | claude/sami-canon-names | 0.79 GB | 无在用会话 | c #7 | 合后删 |
+| sami-map-art-b5888f | claude/sami-snow-atmos | 1.14 GB | 萨米地图美术（空闲） | c #13 | 合后删 |
+| sami-ui-design-ed2eca | claude/sami-term-clean | 0.94 GB | 萨米界面（空闲） | c #8 | 合后删 |
+| sbell2-fx-334712 | claude/sbell2-fx-334712 | 1.45 GB | 无在用会话 | c #16 | 合后删 |
+| sleepy-margulis-287fe6 | claude/op-typhon | 1.87 GB | 提丰设计（空闲） | c（⊂ typhon-fx-redo） | **可删**：分支已被 typhon-fx-redo 包含，会话确认无未提交改动即可 |
+| stoic-joliot-55c51a | claude/auto-red-fix | 0.93 GB | 玩家反馈 11-19（空闲） | c #2 | 合后删 |
+| theme-toggle | claude/theme-toggle | 0.95 GB | 无在用会话 | c #3 | 合后删 |
+| typhon-fx-redo-aff7cf | claude/typhon-fx-redo-aff7cf | 1.37 GB | 无在用会话 | c #15 | 合后删 |
+| upbeat-khorana-a82ad7 | claude/op-sbell2 | 0.94 GB | 圣聆初雪设计（空闲） | c（⊂ sbell2-fx） | **可删**（同 sleepy-margulis） |
+| upbeat-montalcini-b732a9 | claude/sami-enemy-data | 0.94 GB | 萨米调研（空闲） | c（⊂ sami-night-integ） | **可删**（同上） |
 
 另有约 20 个散落文件（`ai.log / cen*.py / exp*.log …`，各 < 1 MB）和一个指向 F 盘的 `Claude outputs` 链接，可顺手清。
 
@@ -444,25 +444,25 @@
 
 ## 6. E 盘其他大户
 
-E 盘 334 GB，已用 282 GB、剩 53 GB。项目以外的个人目录（游戏、照片、下载等）没量、不动。项目内：
+E 盘 334 GB，已用 282 GB、剩 53 GB。`E:\ArknightsSurvivors` 整个 77.3 GB。项目以外最大的是个人目录（`xwechat_files` 129 GB、`download_cake` 16 GB、`python` 11 GB、`修好` 10 GB、`desktop` 9 GB、`tmp` 4.5 GB …），不属本项目、不动，只供用户参考。项目内：
 
 | 位置 | 大小 | 说明 |
 |---|---|---|
 | `.git` | 29.5 GB | 主包 22.9 GB；**11-12 的 cruft 包 7.6 GB**（全是不可达对象）；松散对象 0.29 GB。`gc.pid` 是 11-20 遗留，现在没有 gc 在跑 |
-| `.claude/worktrees/` | 约 17 GB | §5.1 |
+| `.claude/worktrees/` | 19.2 GB | §5.1 |
 | `.worktrees/` | 约 8.5 GB | §5.2 |
 | `build/` | 7.2 GB | 121 个子目录，见 §6.2 |
 | `dist/` | 0.15 GB | |
 | `E:\ArknightsSurvivors_archive` | 0.29 GB | 10-24 的旧归档 |
 | `Claude outputs` | 0 | 已是指向 `F:\ArknightsSurvivors_outputs` 的链接 |
 
-### 6.1 现在就能清（预计约 12 GB）
+### 6.1 现在就能清（预计约 13 GB）
 
 | 项 | 省 | 风险 |
 |---|---|---|
 | `git prune --expire=1.day.ago` | 0.3 GB | 无（规矩允许） |
 | 删 bold-lewin（分支已进 main） | 1.0 GB | 无 |
-| 删 sleepy-margulis / upbeat-khorana / upbeat-montalcini（分支被别的分支包含） | 3.0 GB | 先问对应会话有无未提交改动 |
+| 删 sleepy-margulis / upbeat-khorana / upbeat-montalcini（分支被别的分支包含） | 3.8 GB | 先问对应会话有无未提交改动 |
 | 删 codex 的 a / b 类 8 个工作树 | 6.4 GB | 先 status；b 类先打标签 |
 | `build/` 一次性产物：`_perfweb` 0.92、`fx_read` 0.46、`totem_rec` 0.30、`theme_pick_mock` 0.29、`typhon_fx2` 0.29、`totem_impl` 0.27、`sami_impl_shots` 0.04 等 | 约 2.6 GB | 都是录像 / 量测 / 样张；属在途会话的（totem_* 萨米、typhon_fx2 提丰）先问会话 |
 | `build/check_cache` 0.43、`build/parity_cache` 0.08 | 0.5 GB | 缓存，删了下次重建 |
