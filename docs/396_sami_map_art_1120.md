@@ -381,3 +381,27 @@
 - v3：亮度回提到一二版之间，去掉剪影。用户嫌缺雪原感，和萨米白色封面不搭。
 - v4：高调白雪，定稿。
 - 审阅文件：`F:\ArknightsSurvivors_build\sami-map-art\snow_atmos\`。定稿对照为 `cmp4_title_vs_ground.jpg`、`cmp4_will_1x.jpg`、`sami_snow_white_will_15s_1126.mp4`。录时临时合了 enemy-data / enemy-sprites / term-clean / enemy-fx，没进本分支。
+
+## 13. 程序占位景物换 GCP 出图（11-26，协调人派单）
+
+- 范围：`tools/sami_map_art.py` 生成的 4 种小景物 + 1 种大景物，全换成 GCP（`tools/imagegen/pixgen.py`）出图。
+  - 参照冰晶花、灌丛、冰岩的画风，像素化 12 色、自动描边。
+  - 接入脚本 `tools/sami_props_v2.py`，原图在 `build/imagegen/<tag>/`。
+
+| 贴图 | 换成 | 原作意象（docs/396 §1.2 预览图） | 尺寸（美术像素） |
+|---|---|---|---|
+| `sami_snowtuft` | 风压雪包 + 几根枯草 | Ⅲ层开阔雪原 | 22 × 16 |
+| `sami_antler` | 半埋雪里的脱落鹿角 | Ⅱ层兽角 | 32 × 28 |
+| `sami_mushroom` | 雪里三朵红菇 | Ⅰ层红菇 | 22 × 22 |
+| `sami_glint` | 冰晶碎簇，2 帧（第 2 帧最亮的面提亮 = 一闪） | Ⅴ层尖冰棱 | 12 × 10 每帧 |
+| `prop_sami_scaffold`（替 `prop_sami_wall`） | 风化木栈架残骸：原木立柱 + 交叉木板 + 绳绑，顶上和脚下积雪 | Ⅴ层无瑕花园地图边的木栈架（n_5_2、b_4、n_5_3） | 64 × 58 |
+
+- 「雪顶砖墙」在原作萨米各层里找不到对应景物。原作Ⅴ层地图边缘的木栈架有据可查，就用它替换。
+  - 碰撞：`base_rx` 0.34，挡底部三分之一。
+  - 程序砖墙 `prop_sami_wall.png` 已删。
+- 雪丛、鹿角、红菇改成参与排序（`sort: true`）。它们画在雪面提白层之上，不会被罩淡。冰晶闪点仍画在地面里。
+- 样板（`F:\ArknightsSurvivors_build\sami-map-art\snow_atmos\`）：
+  - `props_sheet_1x_3x.png`：白雪地上 1 倍 / 3 倍，带冰晶花、冰岩参照。
+  - `props_ingame_1x.png`、`props_ingame_3x.png`：实机裁切。
+  - `sami_props_run_15s_1126.mp4`：普通局 15 秒。
+- 不归地图的：意志 Boss 的「银凇」是 `claude/sami-enemy-fx` 的 `mech_fx.gd` 程序画的，归 Boss 会话。

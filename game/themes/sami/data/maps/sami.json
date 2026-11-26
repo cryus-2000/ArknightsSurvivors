@@ -8,18 +8,18 @@
   "props": [
     {"tex": "sami_glint", "every": 89, "frames": 2, "fps": 1, "offset": [16, 18], "sort": false},
     {"tex": "sami_shrub", "every": 71, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
-    {"tex": "sami_snowtuft", "every": 97, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+    {"tex": "sami_snowtuft", "every": 97, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_stones", "every": 139, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
     {"tex": "sami_iceflower", "every": 223, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
-    {"tex": "sami_antler", "every": 211, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
-    {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false}
+    {"tex": "sami_antler", "every": 211, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
+    {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true}
   ],
   "big_props": {
     "cell": 560,
     "chance": 55,
     "clear_radius": 420,
-    "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_wall", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
-    "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干"},
+    "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_scaffold", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
+    "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "prop_sami_scaffold": 0.34, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干、木栈架（11-26 替掉程序砖墙，原作Ⅴ层木栈架）挡底部三分之一"},
     "base_ry": 0.38
   },
   "relief": {"tex": "sami_drift", "src_px": 256, "_": "docs/396 §12：风吹雪堆起伏（顺风长条明暗，程序周期噪声，tools/sami_snow_atmos_bake.py），平铺烘进地面区块"},

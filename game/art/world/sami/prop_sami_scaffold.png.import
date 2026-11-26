@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mofpj2305tu5"
-path="res://.godot/imported/prop_sami_wall.png-318621374ffb77f89a5491c8615c67c2.ctex"
+uid="uid://dpovbehnuehcu"
+path="res://.godot/imported/prop_sami_scaffold.png-eef97c8a74d6aa56b46e4fbac12427a0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/world/sami/prop_sami_wall.png"
-dest_files=["res://.godot/imported/prop_sami_wall.png-318621374ffb77f89a5491c8615c67c2.ctex"]
+source_file="res://art/world/sami/prop_sami_scaffold.png"
+dest_files=["res://.godot/imported/prop_sami_scaffold.png-eef97c8a74d6aa56b46e4fbac12427a0.ctex"]
 
 [params]
 
