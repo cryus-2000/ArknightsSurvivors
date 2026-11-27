@@ -2395,6 +2395,9 @@ func _perf_summary() -> Dictionary:
 	perf_slow.sort_custom(func(a, b): return a.ft > b.ft)
 	out["slow_top"] = perf_slow.slice(0, 25)
 	out["realtime"] = g.realtime
+	out["mem"] = {"static_peak_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, 0.1),
+		"vram_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"tex_mb": snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1)}   # 内存峰值（docs/396 §14 实测）
 	var bf = g.world.bulfx
 	out["bulfx"] = {"spawn": bf.stat_spawn, "die": bf.stat_die, "why": bf.stat_why, "grains": bf.stat_grains}   # 子弹出现 / 消失画面计数（render/bullet_fx.gd）
 	out["hitstop"] = g.vfx.stop_stat   # 顿帧：kind -> [请求, 实给, 实给秒数]（docs/50 §10）
