@@ -492,3 +492,11 @@ c 类合入 main 后，§5.1 里 13 个「合后删」工作树全部可删。
 
 - `tools/elite_moment_shots.py`、`late_game_diag*.py`、`late_read*.py` 缺省输出 `docs/assets/`（已删目录），改缺省到 `build/`。
 - `docs/41` §4.6 历史待派队列已过时，可删。
+
+## 9. 执行记录（11-27，用户经协调人授权）
+
+- 删本地分支 243 条（a 类 + b 类，排除 `claude/sami-*`、`codex/*`、`ci/*`、theme-toggle、hidden-ops、amazing-swartz、本会话、所有挂着工作树的）；不打标签、远端未动。留底 `build/branch_tombstone_1127.txt`（分支名 + 提交号，找回：`git branch <名> <提交号>`）。
+- 删工作树 5 个：bold-lewin（deepsea-hard 已进 main）、sleepy-margulis（op-typhon ⊂ typhon-fx-redo）、upbeat-khorana（op-sbell2 ⊂ sbell2-fx；未跟踪的 `tools/sbell2_solo_report.py` 备份在 `F:\ArknightsSurvivors_outputs\worktree_leftovers_1127\`）、codex-midboss-atlas、codex-mobile-type-settlement（a 类）。分支本身保留。
+- build/：删 `fx_read`、`check_cache`；`typhon_fx2 / totem_rec / totem_impl / theme_pick_mock / sami_impl_shots` 校验后移到 `F:\ArknightsSurvivors_outputs\build_moved_1127\`。`_perfweb`（全是 11-25 后的）、`ak_src / ark_ref / arkvoice* / parity_cache`（工具按路径读）保留。
+- `git prune --expire=1.day.ago` + `git worktree prune`；没跑 gc / repack。
+- E 盘可用 52.7 → 60.3 GB（释放约 7.6 GB）。没达到 13 GB：Codex b 类 6 个工作树（codex/* 不动）和萨米合完后的工作树还没清，`.git` cruft 包 7.6 GB 要重新打包。
