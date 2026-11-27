@@ -1233,6 +1233,7 @@ func _ready() -> void:
 			foot_anchor[n] = true
 		if n.begins_with("e_") and tex[n] != null:
 			tex[n + "_white"] = A.white_of(tex[n]) if A.has_override(n) else A.tex(n + "_white")
+	map.apply_shadow()   # 主题软影（萨米 A1，docs/396 §14）：基础贴图读完后换上
 	A.mark("tex_base")
 	# 可选素材：有图就用，没有就用程序效果
 	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]

@@ -496,7 +496,7 @@ func draw_world() -> void:
 			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
 		if env_dim < 0.999:
 			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
-		if atmos != null:
+		if atmos != null and not g.map.look_off:
 			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
 		if ZoneDraw.storm_on(g):
 			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
@@ -545,7 +545,7 @@ func draw_world() -> void:
 	ZoneDraw.draw_zone(self)
 	_pk("zone")
 	g.map.draw_snow()
-	if atmos != null:
+	if atmos != null and not g.map.look_off:
 		atmos.draw_top(self)   # 萨米雪原：近景大雪片
 	_pk("snow_tail")
 
@@ -1358,7 +1358,6 @@ func _draw_shadows(evr: Rect2) -> void:
 			var sc2: float = Game.PX * er / 10.0 * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0)
 			var size := dims * sc2
 			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, er * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
-	g.map.draw_prop_shadows()   # 萨米景物接地阴影（地图 json prop_shadow；没有就不画）
 	g.squad.draw_shadows()
 	if g.knight.alive:
 		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)

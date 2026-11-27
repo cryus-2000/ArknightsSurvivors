@@ -120,7 +120,7 @@ func _grid(cv: CanvasItem, cols: Array, nx: int, ny: int, x0: float, y0: float, 
 ## 雪雾带：雪雾贴图按格铺（每格正好一块贴图，uv 0–1，不靠 repeat），整体顺风滚动；每个顶点按顺风漂移的带状噪声取透明度 → 一条条浓淡不一的雾带流过
 func _draw_fog(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var tx: Texture2D = _t(str(cfg.get("fog_tex", "sami_fogfar")))
-	if tx == null:
+	if tx == null or _fog_off():
 		return
 	var fc: Array = cfg.get("fog_col", [0.82, 0.88, 1.0])
 	for layer in 2:
@@ -159,6 +159,17 @@ func _draw_fog(cv: CanvasItem, vr: Rect2, k: float) -> void:
 				pts[0] = Vector2(x, y); pts[1] = Vector2(x + tw, y); pts[2] = Vector2(x + tw, y + th); pts[3] = Vector2(x, y + th)
 				pc[0] = _col(fc, a0); pc[1] = _col(fc, a1); pc[2] = _col(fc, a2); pc[3] = _col(fc, a3)
 				cv.draw_polygon(pts, pc, uv, tx)
+
+
+## 雾带交给画质自动档（docs/396 §14）：画质「低」，或手机网页已经因掉帧自动降过档（optical.auto_mask ≠ 0）就不画。
+## 不直接引用自动加载（render 脚本规矩），按节点取
+func _fog_off() -> bool:
+	var cf = g.get_node_or_null("/root/Cfg")
+	if cf == null:
+		return false
+	if str(cf.quality) == "low":
+		return true
+	return cf.mobile_web() and g.optical != null and int(g.optical.auto_mask) != 0
 
 
 # ---------- 贴地吹雪 ----------
