@@ -10,7 +10,7 @@
     {"tex": "sami_shrub", "every": 71, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_snowtuft", "every": 97, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_stones", "every": 139, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
-    {"tex": "sami_iceflower", "every": 223, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
+    {"tex": "sami_grass", "every": 223, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_antler", "every": 211, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true}
   ],
@@ -18,8 +18,8 @@
     "cell": 560,
     "chance": 55,
     "clear_radius": 420,
-    "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_scaffold", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
-    "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "prop_sami_scaffold": 0.34, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干、木栈架（11-26 替掉程序砖墙，原作Ⅴ层木栈架）挡底部三分之一"},
+    "list": ["prop_sami_tree", "prop_sami_tree", "prop_sami_logs", "prop_sami_icerock", "prop_sami_icerock", "prop_sami_deadtree", "terrain_sami_ridge"],
+    "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "prop_sami_logs": 0.36, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干、倒伏原木 + 木桩（11-27 替木栈架）挡大半个底"},
     "base_ry": 0.38
   },
   "prop_shadow": {"k": 0.8, "lift": 0.3, "shift": 0.1, "skip": ["sami_glint"], "_": "docs/396 §14：景物接地阴影，同单位影子贴图 / 不透明度，宽 = 景物底宽 × k，往右下偏（主光左上）"},
