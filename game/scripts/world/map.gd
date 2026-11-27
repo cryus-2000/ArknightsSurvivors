@@ -580,6 +580,15 @@ func _bake_one_shadow(img: Image, origin: Vector2, sc: float, nm: String, pos: V
 	if si == null:
 		si = shadow_img.duplicate()
 		si.resize(tw, maxi(2, roundi(float(tw) * shadow_img.get_height() / shadow_img.get_width())), Image.INTERPOLATE_NEAREST)
+		# 烘进地面后还要被雪面提白层（atmos.veil）罩一遍，对比度会掉一半：烘的时候按 bake_a 加浓，叠完与单位影子接近
+		var ba: float = float(ps.get("bake_a", 1.0))
+		if ba != 1.0:
+			for y in si.get_height():
+				for x in si.get_width():
+					var c0: Color = si.get_pixel(x, y)
+					if c0.a > 0.0:
+						c0.a = minf(1.0, c0.a * ba)
+						si.set_pixel(x, y, c0)
 		_shadow_sc[tw] = si
 	var c: Vector2 = (pos - origin) * sc - Vector2(0.0, si.get_height() * float(ps.get("lift", 0.3)) * 0.5)
 	img.blend_rect(si, Rect2i(Vector2i.ZERO, si.get_size()), Vector2i(roundi(c.x - si.get_width() / 2.0), roundi(c.y - si.get_height() / 2.0)))

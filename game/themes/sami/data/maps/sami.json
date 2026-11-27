@@ -23,7 +23,7 @@
     "base_ry": 0.38
   },
   "shadow": {"rx": 8, "ry": 3, "off": [4, 1], "core": 0.68, "col": [0.118, 0.204, 0.275], "a_core": 0.55, "a_rim": 0.28, "_": "docs/396 §14 A1 均匀月光：主光左上，所有单位 / 景物共用一张冷色两档软影（往右下偏的位置画在贴图里），替换 g.tex.shadow"},
-  "prop_shadow": {"k": 0.8, "lift": 0.3, "skip": ["sami_glint"], "_": "docs/396 §14：景物接地软影烘进地面区块（每帧不画），宽 = 景物底宽 × k"},
+  "prop_shadow": {"k": 1.0, "lift": 0.0, "bake_a": 1.7, "skip": ["sami_glint"], "_": "docs/396 §14：景物接地软影烘进地面区块（每帧不画），宽 = 景物底宽 × k"},
   "relief": {"tex": "sami_drift", "src_px": 256, "_": "docs/396 §12：风吹雪堆起伏（顺风长条明暗，程序周期噪声，tools/sami_snow_atmos_bake.py），平铺烘进地面区块"},
   "decals": [
     {"tex": "sami_detail", "size": 192, "src_px": 96, "kinds": 9, "cell": 300, "chance": 55, "salt": 0, "glint": 0.5, "_": "风蚀雪纹 / 浅坑（GCP，tools/sami_snow_detail.py）"},
