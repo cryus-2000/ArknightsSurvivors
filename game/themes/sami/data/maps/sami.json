@@ -43,6 +43,8 @@
   "foreground": {"tex": ["sami_shrub", "sami_snowtuft"], "cell": 520, "parallax": 1.35, "color": [0.16, 0.17, 0.19]},
   "snow": {"count": 150, "color": [0.82, 0.85, 0.9], "fall": [-0.45, 1.0], "speed": [5.0]},
   "lamp_energy": 0.0,
+  "merchant_light": 0.0,
+  "_merchant_light": "商人身前暖光（PointLight2D）在雪地上冲成一块圆形追光；A1 均匀月光不要（docs/396 §14）",
   "warn_tint": [0.16, 0.22, 0.4],
   "_warn_tint": "受伤 / 低血 / 寂灭 / 暗淡的屏幕边与受伤边改冷深蓝：红边叠在白雪上会染成粉色（docs/396 §10）",
   "optical": {"vignette": 0.05, "sea": 0.0, "sea_depth": 0.0, "caustics": 0.0, "emissive_th": 0.93, "_": "雪原不要深海青蓝滤镜 / 水纹；亮雪（亮度 0.72–0.93）不当发光体"},

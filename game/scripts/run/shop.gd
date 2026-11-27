@@ -25,7 +25,9 @@ func update(dt: float) -> void:
 	if g.merchant.life <= 15.0 and not g.merchant.get("warned", false):
 		g.merchant.warned = true
 		Sfx.play("ui_move", -2.0, 0.8)
-	g.merchant_light.visible = true
+	var mle: float = float(g.map.theme.get("merchant_light", 1.0))   # 主题覆盖商人暖光（萨米 A1 均匀月光不要圆形追光，docs/396 §14）
+	g.merchant_light.visible = mle > 0.0
+	g.merchant_light.energy = mle
 	g.merchant_light.position = g.merchant.pos + g.vfx.merchant_goods()   # 暖光在身前货物上（10-21 新商人没有提灯）
 	var d: float = g.merchant.pos.distance_to(g.ppos)
 	if d < 46.0 and not g.merchant.near:
