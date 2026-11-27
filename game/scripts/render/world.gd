@@ -1358,6 +1358,7 @@ func _draw_shadows(evr: Rect2) -> void:
 			var sc2: float = Game.PX * er / 10.0 * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0)
 			var size := dims * sc2
 			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, er * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
+	g.map.draw_prop_shadows()   # 萨米景物接地阴影（地图 json prop_shadow；没有就不画）
 	g.squad.draw_shadows()
 	if g.knight.alive:
 		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)

@@ -9,7 +9,7 @@
     {"tex": "sami_glint", "every": 89, "frames": 2, "fps": 1, "offset": [16, 18], "sort": false},
     {"tex": "sami_shrub", "every": 71, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_snowtuft", "every": 97, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
-    {"tex": "sami_stones", "every": 139, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+    {"tex": "sami_stones", "every": 139, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_iceflower", "every": 223, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_antler", "every": 211, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true}
@@ -22,6 +22,7 @@
     "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "prop_sami_scaffold": 0.34, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干、木栈架（11-26 替掉程序砖墙，原作Ⅴ层木栈架）挡底部三分之一"},
     "base_ry": 0.38
   },
+  "prop_shadow": {"k": 0.8, "lift": 0.3, "shift": 0.1, "skip": ["sami_glint"], "_": "docs/396 §14：景物接地阴影，同单位影子贴图 / 不透明度，宽 = 景物底宽 × k，往右下偏（主光左上）"},
   "relief": {"tex": "sami_drift", "src_px": 256, "_": "docs/396 §12：风吹雪堆起伏（顺风长条明暗，程序周期噪声，tools/sami_snow_atmos_bake.py），平铺烘进地面区块"},
   "decals": [
     {"tex": "sami_detail", "size": 192, "src_px": 96, "kinds": 9, "cell": 300, "chance": 55, "salt": 0, "_": "风蚀雪纹 / 浅坑（GCP，tools/sami_snow_detail.py）"},

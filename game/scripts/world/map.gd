@@ -490,6 +490,34 @@ func draw_sort_prop(pr: Array) -> void:
 		_spr(pr[0], 1, 0, pr[1], pr[2] % 2 == 0, true)
 
 
+## 景物接地阴影（萨米，地图 json prop_shadow，docs/396 §14）：参与排序的景物（含大型景物）脚下画单位同一张影子贴图、同一不透明度，
+## 宽按景物底宽 × k，往主光反方向（右下）略偏；在单位影子那一遍画（world._draw_shadows），压在景物之下。没有 prop_shadow 的主题不画
+func draw_prop_shadows() -> void:
+	var ps: Dictionary = theme.get("prop_shadow", {})
+	if ps.is_empty():
+		return
+	var stx: Texture2D = g.tex.get("shadow")
+	if stx == null:
+		return
+	var dims: Vector2 = stx.get_size()
+	var k: float = float(ps.get("k", 0.8))
+	var lift: float = float(ps.get("lift", 0.3))
+	var shift: float = float(ps.get("shift", 0.1))
+	var skip: Array = ps.get("skip", [])
+	for pr in sort_props:
+		var nm: String = pr[0]
+		if skip.has(nm):
+			continue
+		var tx: Texture2D = tex.get(nm)
+		if tx == null:
+			continue
+		var fr: int = int(_prop_def(nm).get("frames", 1))
+		var w: float = float(tx.get_width()) / maxf(1.0, float(fr)) * px * k
+		var size: Vector2 = dims * (w / dims.x)
+		var c: Vector2 = pr[1] + g.draw_off + Vector2(w * shift, -size.y * lift)
+		g.wcv.draw_texture_rect(stx, Rect2((c - size * 0.5).round(), size), false)
+
+
 func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_in_front := false) -> void:
 	var tx: Texture2D = tex.get(name)
 	if tx == null:
