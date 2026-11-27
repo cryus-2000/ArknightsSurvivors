@@ -147,6 +147,7 @@
 | [65_relic_audit](65_relic_audit.md) | 藏品描述与数值审计（2026-10-11） | 旧稿（仍被引用） | relic_effects.json；docs/35 |
 | [68_contracts](68_contracts.md) | 潮汐合约：危机合约式自选难度（设计 + 概念，2026-10-12） | 旧稿（仍被引用） |  |
 | [71_is3_levels](71_is3_levels.md) | 潮位阶梯：水月肉鸽式逐级难度（设计 + 概念，2026-10-12） | 待定（方案待审） | 16 级逐级难度方案；用户 10-12 定暂缓，等局外成长一起做 |
+| [425_contingency_contract](425_contingency_contract.md) | 危机合约：自选条目难度 + Toy 排行榜（设计稿，2026-11-27） | 待定（方案待审） | 通用 18 条 + 主题各 3 条、危机等级回归校准、Toy 榜位 1/2、只给荣誉；代码等萨米合入 main |
 | [74_relic_late_value_and_lifesteal](74_relic_late_value_and_lifesteal.md) | 藏品后期价值审计 + 吸血藏品设计（2026-10-12） | 记录 | 熔铸规则与「藏品不设上限」的唯一成文处；§7 第 3 条、L3 未做 |
 | [77_run_stats](77_run_stats.md) | 作战记录（局终统计界面） | 现行 | 局终统计界面与计数口径 |
 | [82_sustain_gap](82_sustain_gap.md) | 无医疗编队 6–9 分钟暴毙：诊断与修复（2026-10-13） | 记录 | §1 遥测字段（dsrc / hsrc / curve_tail）说明；§3.1 已作废，见 83 |
