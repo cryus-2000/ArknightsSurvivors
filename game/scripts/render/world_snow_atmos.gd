@@ -88,6 +88,8 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var cs: Array = cfg.get("cloud_shade_th", [0.46, 0.76])   # 噪声 → 冷影区阈值
 	var cl: Array = cfg.get("cloud_light_th", [0.32, 0.14])   # 噪声 → 月光亮区阈值
 	var st: float = float(cfg.get("cloud_stretch", 1.0))
+	var mx: float = float(cfg.get("cloud_mix", 0.0))
+	var s2: float = float(cfg.get("cloud_scale2", 0.55))
 	var ld: Array = cfg.get("light_dir", [-0.62, -0.62])
 	var sdir: Vector2 = Vector2(float(ld[0]), float(ld[1])).normalized()
 	var x0: float = floorf(vr.position.x / cell) * cell
@@ -108,6 +110,8 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 			if st != 1.0:
 				q = Vector2(q.dot(sdir) / st, q.dot(Vector2(-sdir.y, sdir.x)))   # 沿月光方向拉长成大块（docs/396 §14）
 			var n: float = _fbm(q)
+			if mx > 0.0:   # 第二层不拉长、尺度不同的噪声叠上去 → 不规则大团，不成等宽平行带（11-28 协调人）
+				n = lerpf(n, _fbm((v - drift * 0.6) / (sc * s2) + Vector2(41.0, 23.0)), mx)
 			var s: float = smoothstep(cs[0], cs[1], n)
 			var c: Color = _col(sh, s * sa) if s > 0.0 else _col(li, smoothstep(cl[0], cl[1], n) * la)
 			var vi: int = j * (nx + 1) + i
