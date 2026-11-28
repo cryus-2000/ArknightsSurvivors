@@ -77,6 +77,11 @@ func draw_floor(w) -> void:
 	_draw_glints(cv, vr)
 
 
+var _cimg: Image
+var _ctex: ImageTexture
+var _cct: CanvasTexture
+
+
 func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var cell: float = float(cfg.get("cloud_cell", 80.0)) * (2.0 if _lite() else 1.0)
 	var sc: float = float(cfg.get("cloud_scale", 520.0))
@@ -96,15 +101,14 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var y0: float = floorf(vr.position.y / cell) * cell
 	var nx: int = int(ceil(vr.size.x / cell)) + 2
 	var ny: int = int(ceil(vr.size.y / cell)) + 2
-	var nv: int = (nx + 1) * (ny + 1)
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	pts.resize(nv)
-	cols.resize(nv)
-	var ca := PackedFloat32Array()
-	ca.resize(nv)
-	for j in ny + 1:
-		for i in nx + 1:
+	# 低分辨率格写进小贴图、线性过滤铺满（11-28：逐格三角形插值在亮区边缘出多边形棱角）；每格一个像素，像素中心对齐格点
+	var w: int = nx + 1
+	var h: int = ny + 1
+	var data := PackedByteArray()
+	data.resize(w * h * 4)
+	var o: int = 0
+	for j in h:
+		for i in w:
 			var v := Vector2(x0 + i * cell, y0 + j * cell)
 			var q: Vector2 = (v - drift) / sc
 			if st != 1.0:
@@ -114,31 +118,18 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 				n = lerpf(n, _fbm((v - drift * 0.6) / (sc * s2) + Vector2(41.0, 23.0)), mx)
 			var s: float = smoothstep(cs[0], cs[1], n)
 			var c: Color = _col(sh, s * sa) if s > 0.0 else _col(li, smoothstep(cl[0], cl[1], n) * la)
-			var vi: int = j * (nx + 1) + i
-			pts[vi] = v
-			cols[vi] = c
-			ca[vi] = c.a
-	_tris(cv, pts, cols, ca, nx, ny)
-
-
-## 整层网格一次提交（11-28 实测逐格 draw_polygon 云影约 2 ms / 帧，改批量）；四角都几乎透明的格跳过
-func _tris(cv: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray, ca: PackedFloat32Array, nx: int, ny: int) -> void:
-	var idx := PackedInt32Array()
-	idx.resize(nx * ny * 6)
-	var m: int = 0
-	for j in ny:
-		for i in nx:
-			var v0: int = j * (nx + 1) + i
-			var v3: int = v0 + nx + 1
-			if ca[v0] + ca[v0 + 1] + ca[v3 + 1] + ca[v3] < 0.004:
-				continue
-			idx[m] = v0; idx[m + 1] = v0 + 1; idx[m + 2] = v3 + 1
-			idx[m + 3] = v0; idx[m + 4] = v3 + 1; idx[m + 5] = v3
-			m += 6
-	if m == 0:
-		return
-	idx.resize(m)
-	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx, pts, cols)
+			data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0); data[o + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
+			o += 4
+	if _cimg == null or _cimg.get_width() != w or _cimg.get_height() != h:
+		_cimg = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
+		_ctex = ImageTexture.create_from_image(_cimg)
+		_cct = CanvasTexture.new()
+		_cct.diffuse_texture = _ctex
+		_cct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		_cimg.set_data(w, h, false, Image.FORMAT_RGBA8, data)
+		_ctex.update(_cimg)
+	cv.draw_texture_rect(_cct, Rect2(x0 - cell * 0.5, y0 - cell * 0.5, w * cell, h * cell), false)
 
 
 ## 雪雾带：雪雾贴图按格铺（每格正好一块贴图，uv 0–1，不靠 repeat），整体顺风滚动；每个顶点按顺风漂移的带状噪声取透明度 → 一条条浓淡不一的雾带流过
