@@ -144,7 +144,7 @@ func _tris(cv: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray, ca: 
 ## 雪雾带：雪雾贴图按格铺（每格正好一块贴图，uv 0–1，不靠 repeat），整体顺风滚动；每个顶点按顺风漂移的带状噪声取透明度 → 一条条浓淡不一的雾带流过
 func _draw_fog(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var tx: Texture2D = _t(str(cfg.get("fog_tex", "sami_fogfar")))
-	if tx == null or _fog_off():
+	if tx == null or _lite():
 		return
 	var fc: Array = cfg.get("fog_col", [0.82, 0.88, 1.0])
 	var fth: Array = cfg.get("fog_th", [0.42, 0.72])
@@ -199,8 +199,14 @@ func _fog_off() -> bool:
 
 
 ## 减负档（11-28 手机网页实测氛围层 +14 ms / 节流 4 倍）：同雾带的条件，再把云影格放粗一倍、停画贴地吹雪 / 雪粒
+var _lite_arg := -1
+
+
 func _lite() -> bool:
-	return _fog_off()
+	if _lite_arg < 0:
+		var cf = g.get_node_or_null("/root/Cfg")
+		_lite_arg = 1 if cf != null and cf.dev_args().has("--atmoslite") else 0   # 测量用：强制减负档（tools/perf_web.py 手机同局轮换）
+	return _lite_arg == 1 or _fog_off()
 
 
 # ---------- 贴地吹雪 ----------
