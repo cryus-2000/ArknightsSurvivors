@@ -72,12 +72,13 @@ func draw_floor(w) -> void:
 	cv.draw_rect(vr, _col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4))))
 	_draw_clouds(cv, vr, k)
 	_draw_fog(cv, vr, k)
-	_draw_drift(cv, vr, k)
+	if not _lite():
+		_draw_drift(cv, vr, k)
 	_draw_glints(cv, vr)
 
 
 func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
-	var cell: float = float(cfg.get("cloud_cell", 80.0))
+	var cell: float = float(cfg.get("cloud_cell", 80.0)) * (2.0 if _lite() else 1.0)
 	var sc: float = float(cfg.get("cloud_scale", 520.0))
 	var drift: Vector2 = wind * vt * float(cfg.get("cloud_speed", 26.0))
 	var sh: Array = cfg.get("shade", [0.06, 0.09, 0.2])
@@ -191,6 +192,11 @@ func _fog_off() -> bool:
 	if str(cf.quality) == "low":
 		return true
 	return cf.mobile_web() and g.optical != null and int(g.optical.auto_mask) != 0
+
+
+## 减负档（11-28 手机网页实测氛围层 +14 ms / 节流 4 倍）：同雾带的条件，再把云影格放粗一倍、停画贴地吹雪 / 雪粒
+func _lite() -> bool:
+	return _fog_off()
 
 
 # ---------- 贴地吹雪 ----------
