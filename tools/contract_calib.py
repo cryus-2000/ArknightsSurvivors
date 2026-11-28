@@ -57,6 +57,18 @@ S1_SEED0 = 1001     # S1 的 seed 从这里起，一个 seed 一张合约（7 �
 BASE_EXTRA = "--maxt=1000 --theme=deep_sea --meta=0"
 S0_ARMS = {"normal": "--tier=0", "high": "--tide=3", "deep": "--tide=10"}   # 常规 / 高压 / 深潮
 
+# S2（docs/425 §3.4）：白给分档改效果 + 复核档，各在常规上跑 seed 1–16 × 7 开局，和 S0 常规同 seed 配对。
+# 值同 ENTRIES 写绝对值。后期强化（dmg_late_cap）在 10:00 内够不到上限，现有键修不了，不进 S2（移到 P1 新旋钮）。
+S2_ARMS: dict[str, dict] = {
+    "buxi2":  {"name": "不息（改：终局杂兵生命 +60%）", "kv": {"final_stop_mobs": 0, "boss_fight_enemy_hp": STD_ENEMY_HP * 1.6}},
+    "duox2":  {"name": "源石环境：惰性 Ⅱ（改：2:00 起、寒霜 2 层冻结）", "kv": {"ctrl_start": 120, "frost_max": 2}},
+    "elite1": {"name": "精英频出 Ⅰ（替深度渗透：精英间隔 −25%）", "kv": {"elite_interval": 0.75}},
+    "elite2": {"name": "精英频出 Ⅱ（精英间隔 −50%）", "kv": {"elite_interval": 0.5}},
+    "mg1":    {"name": "漫灌 Ⅰ（改：只开 Boss 在场时大群照常来袭）", "kv": {"horde_in_boss": 1}},
+    "boss1":  {"name": "Boss 强化 Ⅰ（复核：Boss 生命 +15%）", "kv": {"boss_hp": 1.15}},
+}
+S0X_SEEDS = (17, 21, 25, 29)   # S2 同时给三档锚点补 seed 17–32（tag 仍是 cc-s0-*，fit 自动并入）
+
 
 def contract_for_seed(seed: int) -> dict:
     """seed → {条目 id: 档(1 起)}；可复现。"""
@@ -104,6 +116,17 @@ def do_gen(a) -> None:
             s0.append(cmd_line(f"cc-s0-{arm}{q}", s, 4, f"{BASE_EXTRA} {ex}", f"build/cloud/cc-s0/{arm}{q}"))
     chunks["s0p0"] = s0[:6]
     chunks["s0p1"] = s0[6:]
+    # S2：6 个改档 × seed 1–16 + 三档锚点补 seed 17–32，每条 28 局 → 36 条，每份 6 条
+    s2 = []
+    for arm, d in S2_ARMS.items():
+        kv = " ".join(f"--bal=difficulty/standard/{k}={_fmt(x)}" for k, x in sorted(d["kv"].items()))
+        for q, s in enumerate((1, 5, 9, 13)):
+            s2.append(cmd_line(f"cc-s2-{arm}{q}", s, 4, f"{BASE_EXTRA} --tier=0 {kv}", f"build/cloud/cc-s2/{arm}{q}"))
+    for arm, ex in S0_ARMS.items():
+        for q, s in enumerate(S0X_SEEDS, start=4):
+            s2.append(cmd_line(f"cc-s0-{arm}{q}", s, 4, f"{BASE_EXTRA} {ex}", f"build/cloud/cc-s0x/{arm}{q}"))
+    for i in range(0, len(s2), 6):
+        chunks[f"s2p{i // 6}"] = s2[i:i + 6]
     manifest = {}
     n = a.contracts
     per = a.per
@@ -183,7 +206,7 @@ def do_fit(a) -> None:
     lines = [f"# 危机合约校准 P0（docs/425 §3）\n", f"读入 S0 {len(s0)} 局、S1 {len(s1)} 局。\n"]
     # S0 三档
     arm_p = {}
-    lines.append("## S0 三档（高手机器人、无认知、seed 1–16 × 7 开局）\n\n| 档 | 局数 | 胜率 |\n|---|---|---|")
+    lines.append("## S0 三档（高手机器人、无认知、7 开局 × 全部 seed）\n\n| 档 | 局数 | 胜率 |\n|---|---|---|")
     for arm in S0_ARMS:
         rs = [r for r in s0 if r["tag"].startswith(f"cc-s0-{arm}")]
         if rs:
@@ -210,36 +233,53 @@ def do_fit(a) -> None:
     b, se = logit_fit(X, y)
     off = 1 + len(ops) - 1
     beta = {cols[i]: (-b[off + i], se[off + i]) for i in range(len(cols))}   # 取负：难度效应为正
-    # 单位：常规 → 深潮 的 logit 差 ÷ 18
+    # 单位：两种锚点各算一次（锚点待用户定，docs/425 §0 第 5 条）
+    #   A：u = (logit 常规 − logit 深潮) ÷ 18；B：u = (logit 常规 − logit 高压) ÷ 6
+    #   u 的标准误按二项 logit 方差 1/(n p (1−p)) 合成
     def lg(p):
         p = min(max(p, 1e-3), 1 - 1e-3)
         return math.log(p / (1 - p))
-    u = None
-    if "normal" in arm_p and "deep" in arm_p:
-        u = (lg(arm_p["normal"][0]) - lg(arm_p["deep"][0])) / 18.0
-    lines.append(f"## 单位\n\nu = (logit 常规 − logit 深潮) ÷ 18 = {u:.4f} logit / 级\n" if u else "## 单位\n\n缺 S0，无法定单位\n")
-    if arm_p.get("high") and u:
-        lines.append(f"高压折合 {(lg(arm_p['normal'][0]) - lg(arm_p['high'][0])) / u:.1f} 级。\n")
-    lines.append("## 每档效应与危机等级（累计）\n")
-    lines.append("| 合约 | 档 | 增量 β（logit，±1 标准误） | 累计 β | 累计折级 | 初版危机等级 | 初始猜测 |")
-    lines.append("|---|---|---|---|---|---|---|")
+
+    def lvar(arm):
+        p, n = arm_p[arm]
+        p = min(max(p, 1e-3), 1 - 1e-3)
+        return 1.0 / (n * p * (1 - p))
+    anchors = {}
+    for key, arm, lvls in (("深潮=18", "deep", 18.0), ("高压=6", "high", 6.0)):
+        if "normal" in arm_p and arm in arm_p:
+            uu = (lg(arm_p["normal"][0]) - lg(arm_p[arm][0])) / lvls
+            anchors[key] = (uu, math.sqrt(lvar("normal") + lvar(arm)) / lvls)
+    u = anchors.get("深潮=18", (None,))[0]
+    lines.append("## 单位（两种锚点）\n\n| 锚点 | u（logit / 级） | ±1 标准误 | 相对误差 | 另一档折合 |\n|---|---|---|---|---|")
+    for key, (uu, us) in anchors.items():
+        other = ("高压", "high") if key.startswith("深潮") else ("深潮", "deep")
+        o = (lg(arm_p["normal"][0]) - lg(arm_p[other[1]][0])) / uu
+        lines.append(f"| {key} | {uu:.4f} | {us:.4f} | {us / uu * 100:.0f}% | {other[0]} ≈ {o:.1f} 级 |")
+    lines.append("")
+    lines.append("## 每档效应与危机等级（累计；级数 ± 含 β 与 u 两部分误差）\n")
+    hdr = "| 合约 | 档 | 增量 β（logit ±1 SE） | 累计 β |"
+    for key in anchors:
+        hdr += f" 折级（{key}） | 初版等级（{key}） |"
+    lines.append(hdr + " 初始猜测 |")
+    lines.append("|---|---|---|---|" + "---|---|" * len(anchors) + "---|")
     table = {}
+    tables = {key: {} for key in anchors}
     for e in ENTRIES:
-        cum = 0.0; cvar = 0.0; prev = 0
+        cum = 0.0; cvar = 0.0; prev = {key: 0 for key in anchors}
         for t in range(len(e["tiers"])):
             bb, ss = beta[(e["id"], t + 1)]
             cum += bb; cvar += ss * ss
-            lv = cum / u if u else float("nan")
-            # 初版定分：四舍五入，至少 1，档间至少 +1
-            score = max(prev + 1, int(round(lv))) if u else 0
-            if u and lv <= 0:
-                score_txt = f"{score}（实测 ≤ 0，白给分嫌疑）"
-            else:
-                score_txt = str(score)
-            prev = score
-            table.setdefault(e["id"], []).append(score)
-            lines.append(f"| {e['name']} | {'ⅠⅡⅢ'[t]} | {bb:+.3f} ± {ss:.3f} | {cum:+.3f} ± {math.sqrt(cvar):.3f} | "
-                         f"{lv:.1f} | {score_txt} | {e['guess'][t]} |")
+            row = f"| {e['name']} | {'ⅠⅡⅢ'[t]} | {bb:+.3f} ± {ss:.3f} | {cum:+.3f} ± {math.sqrt(cvar):.3f} |"
+            for key, (uu, us) in anchors.items():
+                lv = cum / uu
+                lse = math.sqrt(cvar / uu ** 2 + (cum * us / uu ** 2) ** 2)
+                # 初版定分：四舍五入，至少 1，档间至少 +1
+                score = max(prev[key] + 1, int(round(lv)))
+                prev[key] = score
+                tables[key].setdefault(e["id"], []).append(score)
+                row += f" {lv:.1f} ± {lse:.1f} | {score}{'（实测 ≤ 0，白给分嫌疑）' if lv <= 0 else ''} |"
+            lines.append(row + f" {e['guess'][t]} |")
+    table = tables.get("深潮=18", {})
     lines.append("")
     # 复核：所有 S1 合约的预测 vs 实测（按初版分数分桶）
     if u:
@@ -252,12 +292,47 @@ def do_fit(a) -> None:
             v = buckets[k]
             lines.append(f"| {k}–{k + 3}{'+' if k == 28 else ''} | {len(v)} | {sum(v) / len(v) * 100:.1f}% |")
         lines.append("")
+    # S2：改档 / 复核档，与 S0 常规 seed 1–16 同 seed 配对；开局 + seed 固定效应
+    s2 = [r for r in recs if r["tag"].startswith("cc-s2-")]
+    if s2 and anchors:
+        base = [r for r in s0 if r["tag"].startswith("cc-s0-normal") and r["seed"] <= 16]
+        arms = [a2 for a2 in S2_ARMS if any(r["tag"].startswith(f"cc-s2-{a2}") for r in s2)]
+        seeds = sorted({r["seed"] for r in base + s2})
+        ops2 = sorted({r["op"] for r in base + s2})
+        X2, y2 = [], []
+        for r in base + s2:
+            arm = next((a2 for a2 in arms if r["tag"].startswith(f"cc-s2-{a2}")), None)
+            x = [1.0] + [1.0 if r["op"] == o else 0.0 for o in ops2[1:]] + [1.0 if r["seed"] == s else 0.0 for s in seeds[1:]]
+            x += [1.0 if arm == a2 else 0.0 for a2 in arms]
+            X2.append(x); y2.append(1.0 if r["win"] else 0.0)
+        b2, se2 = logit_fit(X2, y2)
+        off2 = len(ops2) + len(seeds) - 1
+        lines.append(f"## S2 改档 / 复核（常规底板，seed 1–16 × 7 开局，与 S0 常规配对；开局 + seed 固定效应）\n")
+        hdr = "| 档 | 局数 | 胜率（常规 seed 1–16：" + f"{sum(r['win'] for r in base) / max(1, len(base)) * 100:.1f}%） | β（logit ±1 SE） |"
+        for key in anchors:
+            hdr += f" 折级（{key}） |"
+        lines.append(hdr)
+        lines.append("|---|---|---|---|" + "---|" * len(anchors))
+        s2out = {}
+        for i, a2 in enumerate(arms):
+            rs = [r for r in s2 if r["tag"].startswith(f"cc-s2-{a2}")]
+            bb, ss = -b2[off2 + i], se2[off2 + i]
+            row = f"| {S2_ARMS[a2]['name']} | {len(rs)} | {sum(r['win'] for r in rs) / len(rs) * 100:.1f}% | {bb:+.3f} ± {ss:.3f} |"
+            for key, (uu, us) in anchors.items():
+                lv = bb / uu
+                lse = math.sqrt(ss * ss / uu ** 2 + (bb * us / uu ** 2) ** 2)
+                row += f" {lv:.1f} ± {lse:.1f} |"
+            lines.append(row)
+            s2out[a2] = (bb, ss)
+        lines.append("")
+    else:
+        s2out = {}
     rep = "\n".join(lines)
     print(rep)
     if a.out:
         os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         open(a.out, "w", encoding="utf-8").write(rep)
-        json.dump({"u": u, "s0": arm_p, "table": table,
+        json.dump({"u": u, "anchors": anchors, "s0": arm_p, "table": table, "tables": tables, "s2": s2out,
                    "beta": {f"{k[0]}:{k[1]}": v for k, v in beta.items()}},
                   open(os.path.splitext(a.out)[0] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
