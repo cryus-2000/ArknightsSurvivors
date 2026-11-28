@@ -84,37 +84,56 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var sa: float = float(cfg.get("shade_a", 0.45)) * k
 	var li: Array = cfg.get("light", [1.0, 0.84, 0.6])
 	var la: float = float(cfg.get("light_a", 0.16))
+	var cs: Array = cfg.get("cloud_shade_th", [0.46, 0.76])   # 噪声 → 冷影区阈值
+	var cl: Array = cfg.get("cloud_light_th", [0.32, 0.14])   # 噪声 → 月光亮区阈值
+	var st: float = float(cfg.get("cloud_stretch", 1.0))
+	var ld: Array = cfg.get("light_dir", [-0.62, -0.62])
+	var sdir: Vector2 = Vector2(float(ld[0]), float(ld[1])).normalized()
 	var x0: float = floorf(vr.position.x / cell) * cell
 	var y0: float = floorf(vr.position.y / cell) * cell
 	var nx: int = int(ceil(vr.size.x / cell)) + 2
 	var ny: int = int(ceil(vr.size.y / cell)) + 2
-	var cols: Array = []
-	cols.resize((nx + 1) * (ny + 1))
+	var nv: int = (nx + 1) * (ny + 1)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	pts.resize(nv)
+	cols.resize(nv)
+	var ca := PackedFloat32Array()
+	ca.resize(nv)
 	for j in ny + 1:
 		for i in nx + 1:
-			var n: float = _fbm((Vector2(x0 + i * cell, y0 + j * cell) - drift) / sc)
-			var s: float = smoothstep(0.46, 0.76, n)
-			var l: float = smoothstep(0.32, 0.14, n)
-			cols[j * (nx + 1) + i] = _col(sh, s * sa) if s > 0.0 else _col(li, l * la)
-	_grid(cv, cols, nx, ny, x0, y0, cell)
+			var v := Vector2(x0 + i * cell, y0 + j * cell)
+			var q: Vector2 = (v - drift) / sc
+			if st != 1.0:
+				q = Vector2(q.dot(sdir) / st, q.dot(Vector2(-sdir.y, sdir.x)))   # 沿月光方向拉长成大块（docs/396 §14）
+			var n: float = _fbm(q)
+			var s: float = smoothstep(cs[0], cs[1], n)
+			var c: Color = _col(sh, s * sa) if s > 0.0 else _col(li, smoothstep(cl[0], cl[1], n) * la)
+			var vi: int = j * (nx + 1) + i
+			pts[vi] = v
+			cols[vi] = c
+			ca[vi] = c.a
+	_tris(cv, pts, cols, ca, nx, ny)
 
 
-func _grid(cv: CanvasItem, cols: Array, nx: int, ny: int, x0: float, y0: float, cell: float) -> void:
-	var pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-	var pc := PackedColorArray([Color(), Color(), Color(), Color()])
+## 整层网格一次提交（11-28 实测逐格 draw_polygon 云影约 2 ms / 帧，改批量）；四角都几乎透明的格跳过
+func _tris(cv: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray, ca: PackedFloat32Array, nx: int, ny: int) -> void:
+	var idx := PackedInt32Array()
+	idx.resize(nx * ny * 6)
+	var m: int = 0
 	for j in ny:
 		for i in nx:
-			var c0: Color = cols[j * (nx + 1) + i]
-			var c1: Color = cols[j * (nx + 1) + i + 1]
-			var c2: Color = cols[(j + 1) * (nx + 1) + i + 1]
-			var c3: Color = cols[(j + 1) * (nx + 1) + i]
-			if c0.a + c1.a + c2.a + c3.a < 0.004:
+			var v0: int = j * (nx + 1) + i
+			var v3: int = v0 + nx + 1
+			if ca[v0] + ca[v0 + 1] + ca[v3 + 1] + ca[v3] < 0.004:
 				continue
-			var x: float = x0 + i * cell
-			var y: float = y0 + j * cell
-			pts[0] = Vector2(x, y); pts[1] = Vector2(x + cell, y); pts[2] = Vector2(x + cell, y + cell); pts[3] = Vector2(x, y + cell)
-			pc[0] = c0; pc[1] = c1; pc[2] = c2; pc[3] = c3
-			cv.draw_polygon(pts, pc)
+			idx[m] = v0; idx[m + 1] = v0 + 1; idx[m + 2] = v3 + 1
+			idx[m + 3] = v0; idx[m + 4] = v3 + 1; idx[m + 5] = v3
+			m += 6
+	if m == 0:
+		return
+	idx.resize(m)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx, pts, cols)
 
 
 ## 雪雾带：雪雾贴图按格铺（每格正好一块贴图，uv 0–1，不靠 repeat），整体顺风滚动；每个顶点按顺风漂移的带状噪声取透明度 → 一条条浓淡不一的雾带流过
@@ -123,11 +142,13 @@ func _draw_fog(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	if tx == null or _fog_off():
 		return
 	var fc: Array = cfg.get("fog_col", [0.82, 0.88, 1.0])
+	var fth: Array = cfg.get("fog_th", [0.42, 0.72])
 	for layer in 2:
 		var spd: float = float(cfg.get("fog_speed", 46.0)) * (1.0 if layer == 0 else 1.9)
 		var fa: float = float(cfg.get("fog_a", 0.34)) * (1.0 if layer == 0 else 0.6) * k
-		var tw: float = tx.get_width() * (2.0 if layer == 0 else 3.0)
-		var th: float = tx.get_height() * (2.0 if layer == 0 else 3.0)
+		var fs: float = float(cfg.get("fog_scale", 2.0)) * (1.0 if layer == 0 else 1.5)   # 贴图放大倍数（细雾带贴图 128 像素 ×4）
+		var tw: float = tx.get_width() * fs
+		var th: float = tx.get_height() * fs
 		var off: Vector2 = wind * vt * spd + Vector2(0.0, 0.0 if layer == 0 else 97.0)
 		var bs: float = float(cfg.get("fog_band", 620.0)) * (1.0 if layer == 0 else 0.7)
 		var x0: float = floorf((vr.position.x - off.x) / tw) * tw + off.x
@@ -142,7 +163,7 @@ func _draw_fog(cv: CanvasItem, vr: Rect2, k: float) -> void:
 				var p := Vector2(x0 + i * tw, y0 + j * th) - off
 				# 横风方向变化快、顺风方向慢 → 成带
 				var q := Vector2(p.dot(wind) / (bs * 2.4), p.dot(nrm) / bs) + Vector2(layer * 31.0, 0.0)
-				al[j * (nx + 1) + i] = smoothstep(0.42, 0.72, _fbm(q)) * fa
+				al[j * (nx + 1) + i] = smoothstep(fth[0], fth[1], _fbm(q)) * fa
 		var pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 		var pc := PackedColorArray([Color(), Color(), Color(), Color()])
 		var uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]) if layer == 0 else PackedVector2Array([Vector2(1, 1), Vector2(0, 1), Vector2(0, 0), Vector2(1, 0)])
@@ -184,10 +205,9 @@ func _draw_drift(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var cy0 := floori(vr.position.y / CELL)
 	var ncx := int(ceil(vr.size.x / CELL)) + 1
 	var ncy := int(ceil(vr.size.y / CELL)) + 1
-	var line := PackedVector2Array()
-	var lc := PackedColorArray()
-	line.resize(14)
-	lc.resize(14)
+	var NP := 10   # 每条吹雪 10 点（11-28 由 14 点减，批量提交）
+	var seg := [PackedVector2Array(), PackedVector2Array()]   # [细, 粗] 两档线宽各一次 draw_multiline_colors
+	var sc := [PackedColorArray(), PackedColorArray()]
 	var nper: int = int(cfg.get("drift_n", 3))
 	for cy in range(cy0, cy0 + ncy):
 		for cx in range(cx0, cx0 + ncx):
@@ -204,12 +224,23 @@ func _draw_drift(cv: CanvasItem, vr: Rect2, k: float) -> void:
 				var p0: Vector2 = base + wind * (ph * spd * life * 0.6)
 				var fade: float = sin(ph * PI)
 				var wid: float = 2.0 if (hc / 17) % 3 else 4.0
-				for q in 14:
-					var u: float = float(q) / 13.0
+				if fade < 0.05:
+					continue
+				var wi: int = 1 if wid > 2.0 else 0
+				var sa2: float = da * fade * (0.6 if wid > 2.0 else 1.0)
+				var prev := Vector2.ZERO
+				for q in NP:
+					var u: float = float(q) / float(NP - 1)
 					var p: Vector2 = p0 + wind * (u * sl) + nrm * (sin(u * 5.0 + vt * 2.2 + float(hc % 7)) * amp)
-					line[q] = Vector2(round(p.x / 2.0) * 2.0, round(p.y / 2.0) * 2.0)
-					lc[q] = _col(dcol, da * fade * sin(u * PI) * (0.6 if wid > 2.0 else 1.0))
-				cv.draw_polyline_colors(line, lc, wid)
+					p = Vector2(round(p.x / 2.0) * 2.0, round(p.y / 2.0) * 2.0)
+					if q > 0:
+						seg[wi].append(prev)
+						seg[wi].append(p)
+						sc[wi].append(_col(dcol, sa2 * sin((u - 0.5 / float(NP - 1)) * PI)))
+					prev = p
+	for wi in 2:
+		if seg[wi].size() > 0:
+			cv.draw_multiline_colors(seg[wi], sc[wi], 4.0 if wi == 1 else 2.0)
 	# 贴地雪粒：顺风快跑的 2 像素颗粒（视口内循环）
 	var gn: int = int(float(cfg.get("grains", 90)) * k)
 	var W2: float = vr.size.x

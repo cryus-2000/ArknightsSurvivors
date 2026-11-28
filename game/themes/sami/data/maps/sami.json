@@ -22,23 +22,23 @@
     "base_rx": {"default": 0.3, "terrain": 0.36, "prop_sami_tree": 0.2, "prop_sami_icerock": 0.4, "prop_sami_deadtree": 0.18, "prop_sami_logs": 0.36, "_": "按图重定：族树只挡树干与根、冰岩挡大半个底、枯树只挡树干、倒伏原木 + 木桩（11-27 替木栈架）挡大半个底"},
     "base_ry": 0.38
   },
-  "shadow": {"rx": 8, "ry": 3, "off": [4, 1], "core": 0.68, "col": [0.118, 0.204, 0.275], "a_core": 0.55, "a_rim": 0.28, "_": "docs/396 §14 A1 均匀月光：主光左上，所有单位 / 景物共用一张冷色两档软影（往右下偏的位置画在贴图里），替换 g.tex.shadow"},
+  "shadow": {"rx": 8, "ry": 3, "off": [4, 1], "core": 0.68, "col": [0.118, 0.204, 0.275], "a_core": 0.62, "a_rim": 0.34, "_": "docs/396 §14 A1 均匀月光：主光左上，所有单位 / 景物共用一张冷色两档软影（往右下偏的位置画在贴图里），替换 g.tex.shadow"},
   "prop_shadow": {"k": 1.0, "lift": 0.0, "bake_a": 1.7, "skip": ["sami_glint"], "_": "docs/396 §14：景物接地软影烘进地面区块（每帧不画），宽 = 景物底宽 × k"},
   "relief": {"tex": "sami_drift", "src_px": 256, "_": "docs/396 §12：风吹雪堆起伏（顺风长条明暗，程序周期噪声，tools/sami_snow_atmos_bake.py），平铺烘进地面区块"},
   "decals": [
     {"tex": "sami_detail", "size": 192, "src_px": 96, "kinds": 9, "cell": 300, "chance": 55, "salt": 0, "glint": 0.5, "_": "风蚀雪纹 / 浅坑（GCP，tools/sami_snow_detail.py）"},
     {"tex": "sami_ice", "size": 224, "src_px": 112, "kinds": 4, "cell": 820, "chance": 40, "salt": 5, "glint": 0.85, "_": "冻湖冰面（GCP，tools/sami_snow_atmos_bake.py），glint = 反光闪点亮度"}
   ],
-  "atmos": {"wind": [-1.0, 0.12], "veil": [0.82, 0.93, 1.0], "veil_a": 0.5, "cloud_cell": 80, "cloud_scale": 520, "cloud_speed": 26, "shade": [0.37, 0.53, 0.64], "shade_a": 0.22, "light": [1.0, 1.0, 1.0], "light_a": 0.12, "fog_tex": "sami_fogfar", "fog_col": [0.82, 0.9, 0.94], "fog_a": 0.3, "fog_speed": 40, "fog_band": 300, "drift_col": [0.58, 0.74, 0.84], "drift_a": 0.38, "drift_speed": 110, "drift_n": 3, "grains": 90, "grain_a": 0.45, "edge_a": 0.0, "near_n": 40, "near_parallax": 0.45, "near_col": [0.74, 0.86, 0.94], "near_a": 0.45, "_": "docs/396 §12 雪原氛围层（render/world_snow_atmos.gd）：11-26 高调白雪版——雪面提白（veil，只罩地面）、很淡的浅冰蓝云影、流动雪雾带、浅冰蓝贴地吹雪 / 雪粒、近景雪片、冰面反光；不压暗、无暗角；强度随关键帧 snow 走"},
+  "atmos": {"wind": [-1.0, 0.12], "veil": [0.82, 0.93, 1.0], "veil_a": 0.3, "cloud_cell": 128, "cloud_scale": 480, "cloud_stretch": 1.7, "light_dir": [-0.62, -0.62], "cloud_shade_th": [0.41, 0.55], "cloud_light_th": [0.41, 0.28], "cloud_speed": 26, "shade": [0.22, 0.38, 0.5], "shade_a": 0.6, "light": [0.9, 0.97, 1.0], "light_a": 0.62, "fog_tex": "sami_fogband", "fog_scale": 4.0, "fog_col": [0.82, 0.9, 0.94], "fog_a": 0.5, "fog_th": [0.3, 0.55], "fog_speed": 40, "fog_band": 300, "drift_col": [0.58, 0.74, 0.84], "drift_a": 0.38, "drift_speed": 110, "drift_n": 2, "grains": 90, "grain_a": 0.45, "edge_a": 0.0, "edge_col": [0.06, 0.14, 0.21], "edge_h": 0.4, "edge_w": 0.3, "near_n": 40, "near_parallax": 0.45, "near_col": [0.74, 0.86, 0.94], "near_a": 0.45, "_": "docs/396 §12 雪原氛围层（render/world_snow_atmos.gd）：11-26 高调白雪版——雪面提白（veil，只罩地面）、很淡的浅冰蓝云影、流动雪雾带、浅冰蓝贴地吹雪 / 雪粒、近景雪片、冰面反光；不压暗、无暗角；强度随关键帧 snow 走"},
   "ambient": [0.463, 0.463, 0.463],
-  "grade": [0.86, 1.00, 1.05],
+  "grade": [0.83, 1.07, 1.14],
   "ambient_keys": [
-    {"t": 0, "amb": [0.463, 0.463, 0.463], "grade": [0.86, 1.00, 1.05], "snow": 0.2, "_": "初霜湖泽 0.88；grade 11-26 压暗约一成 + 冷灰（11-26 用户嫌 v2 太暗，回提到 v1 / v2 之间偏亮）（亮雪上白芯弹看不清，docs/396 §12）"},
-    {"t": 75, "amb": [0.453, 0.453, 0.453], "grade": [0.85, 1.00, 1.07], "snow": 0.25, "_": "密静林地 0.86"},
-    {"t": 170, "amb": [0.442, 0.442, 0.442], "grade": [0.84, 0.99, 1.09], "snow": 0.3, "_": "昧明冻土 0.84"},
-    {"t": 280, "amb": [0.432, 0.432, 0.432], "grade": [0.83, 0.99, 1.11], "snow": 0.45, "_": "积冰岩骸 0.82，风雪最大"},
-    {"t": 400, "amb": [0.421, 0.421, 0.421], "grade": [0.82, 0.98, 1.11], "snow": 0.35, "_": "无瑕花园 0.80，转冷"},
-    {"t": 520, "amb": [0.411, 0.411, 0.411], "grade": [0.81, 0.98, 1.13], "snow": 0.4, "_": "深处 0.78，最冷"}
+    {"t": 0, "amb": [0.463, 0.463, 0.463], "grade": [0.83, 1.07, 1.14], "snow": 0.2, "_": "初霜湖泽 0.88；grade 11-26 压暗约一成 + 冷灰（11-26 用户嫌 v2 太暗，回提到 v1 / v2 之间偏亮）（亮雪上白芯弹看不清，docs/396 §12）"},
+    {"t": 75, "amb": [0.453, 0.453, 0.453], "grade": [0.83, 1.07, 1.17], "snow": 0.25, "_": "密静林地 0.86"},
+    {"t": 170, "amb": [0.442, 0.442, 0.442], "grade": [0.82, 1.06, 1.19], "snow": 0.3, "_": "昧明冻土 0.84"},
+    {"t": 280, "amb": [0.432, 0.432, 0.432], "grade": [0.80, 1.06, 1.21], "snow": 0.45, "_": "积冰岩骸 0.82，风雪最大"},
+    {"t": 400, "amb": [0.421, 0.421, 0.421], "grade": [0.79, 1.05, 1.21], "snow": 0.35, "_": "无瑕花园 0.80，转冷"},
+    {"t": 520, "amb": [0.411, 0.411, 0.411], "grade": [0.78, 1.05, 1.23], "snow": 0.4, "_": "深处 0.78，最冷"}
   ],
   "foreground": {"tex": ["sami_shrub", "sami_snowtuft"], "cell": 520, "parallax": 1.35, "color": [0.16, 0.17, 0.19]},
   "snow": {"count": 150, "color": [0.82, 0.85, 0.9], "fall": [-0.45, 1.0], "speed": [5.0]},
@@ -47,6 +47,6 @@
   "_merchant_light": "商人身前暖光（PointLight2D）在雪地上冲成一块圆形追光；A1 均匀月光不要（docs/396 §14）",
   "warn_tint": [0.16, 0.22, 0.4],
   "_warn_tint": "受伤 / 低血 / 寂灭 / 暗淡的屏幕边与受伤边改冷深蓝：红边叠在白雪上会染成粉色（docs/396 §10）",
-  "optical": {"vignette": 0.05, "sea": 0.0, "sea_depth": 0.0, "caustics": 0.0, "emissive_th": 0.93, "_": "雪原不要深海青蓝滤镜 / 水纹；亮雪（亮度 0.72–0.93）不当发光体"},
+  "optical": {"vignette": 0.9, "vignette_pow": 2.0, "sea": 0.0, "sea_depth": 0.0, "caustics": 0.0, "emissive_th": 0.93, "_": "雪原不要深海青蓝滤镜 / 水纹；亮雪（亮度 0.72–0.93）不当发光体"},
   "zone_look": {"kind": "storm", "wall": [0.8, 0.83, 0.88], "far": [0.9, 0.92, 0.95], "shade": [0.36, 0.4, 0.48], "shade_a": 0.0, "veil_a": 0.4, "streak": [[1.0, 1.0, 1.0], [0.5, 0.56, 0.68]], "fog_col": [1.0, 1.0, 1.02], "far_speed": 70, "near_a": 0.3, "sil_col": [0.92, 0.94, 0.97], "tex": {"far": "sami_fogfar", "near": "sami_fognear", "sil": "sami_ridgesil"}, "_": "docs/396 §9：软边能见度衰减 + pixgen 雪雾 / 雪线 / 远山剪影按风向滚动（远慢近快）+ 斜飞雪线圈边由疏到密"}
 }

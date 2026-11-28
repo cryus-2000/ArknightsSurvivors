@@ -789,6 +789,7 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
 	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))
 	mat.set_shader_parameter("vignette", _tv("vignette", "render/optical_vignette", 0.12))   # 主题可关暗角（萨米雪原：暗角在白雪上像脏边，docs/396 §10）
+	mat.set_shader_parameter("vignette_pow", _tv("vignette_pow", "render/optical_vignette_pow", 1.0))
 	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
 	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
 	mat.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
