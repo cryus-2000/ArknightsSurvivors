@@ -77,7 +77,6 @@ func draw_floor(w) -> void:
 	_draw_glints(cv, vr)
 
 
-var _cimg: Image
 var _ctex: ImageTexture
 var _cct: CanvasTexture
 
@@ -120,15 +119,16 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 			var c: Color = _col(sh, s * sa) if s > 0.0 else _col(li, smoothstep(cl[0], cl[1], n) * la)
 			data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0); data[o + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
 			o += 4
-	if _cimg == null or _cimg.get_width() != w or _cimg.get_height() != h:
-		_cimg = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
-		_ctex = ImageTexture.create_from_image(_cimg)
+	# 双三次放大 4 倍（引擎内 C++，不走 GDScript 逐像素）：线性过滤在阈值陡处出横平竖直的直边
+	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
+	img.resize(w * 4, h * 4, Image.INTERPOLATE_CUBIC)
+	if _ctex == null or _ctex.get_width() != w * 4 or _ctex.get_height() != h * 4:
+		_ctex = ImageTexture.create_from_image(img)
 		_cct = CanvasTexture.new()
 		_cct.diffuse_texture = _ctex
 		_cct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	else:
-		_cimg.set_data(w, h, false, Image.FORMAT_RGBA8, data)
-		_ctex.update(_cimg)
+		_ctex.update(img)
 	cv.draw_texture_rect(_cct, Rect2(x0 - cell * 0.5, y0 - cell * 0.5, w * cell, h * cell), false)
 
 
