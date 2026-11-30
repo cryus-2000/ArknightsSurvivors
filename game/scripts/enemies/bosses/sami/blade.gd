@@ -270,7 +270,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			later(e, 0.35, func(): _wave(e, sp, (g.ppos - sp).angle(), deg_to_rad(15.0), 9, 30.0, 320.0))
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
 	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)):
-		e.kd_hit = g.t + (2.0 if p2 else 2.6)
+		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
 		var ks: Array = _mine(e, km)
 		ks.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
 		var used := 0

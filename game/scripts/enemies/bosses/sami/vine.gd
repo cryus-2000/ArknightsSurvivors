@@ -27,6 +27,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if not _old(e):
 		_vents_follow(e)
 	else:
+		_root_surge(e)
 		if not e.has("bug_t"):
 			e.bug_t = g.t + 4.0
 		if g.t >= float(e.bug_t):
@@ -426,6 +427,22 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 	w.cb = func(_ww):
 		e.under = false
 		_chips(e, to, (g.ppos - to).angle(), 4, PI * 0.6)
+
+
+## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
+## 每 1.2 秒（二幕 1.0）古老根系在队长 0.4 秒后的位置周围破土 5 处（0–110 内，r 45，预警 1.0 / 锁定 ≥0.6），破土时各溅 4 块土块（飞 150）。
+## 单发：破土 8%、土块 5%（都不吃 pat_x）。压力来源 = 场地
+func _root_surge(e: Dictionary) -> void:
+	if e.get("coma", false) or e.get("under", false) or g.t < float(e.get("rs_t", 0.0)):
+		return
+	e.rs_t = g.t + (1.0 if act_i(e) >= 1 else 1.2)
+	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
+	for k in 5:
+		var q: Vector2 = g.combat.arena_clamp(pp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 110.0), 40.0)
+		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
+		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI)
 
 
 ## ---- 熔岩口跟着藤蔓走（11-30 用户定，docs/393 §15.10；关卡「自然之怒」：「萨米的地表迸出熔岩」；图鉴：「很容易受到火焰影响」）：
