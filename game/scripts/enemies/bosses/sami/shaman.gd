@@ -109,7 +109,7 @@ func _beat(e: Dictionary) -> void:
 		return
 	var hpf: float = float(e.hp) / maxf(1.0, float(e.maxhp))
 	var seg: int = 0 if hpf > 0.66 else (1 if hpf > 0.33 else 2)
-	e.beat_t = g.t + (1.8 if _hol(e) else 2.0)
+	e.beat_t = g.t + (1.5 if _hol(e) else 1.6)   # 11-30 云端：陷落 100% / 密度 21 → 鼓点 2.0 / 1.8 → 1.6 / 1.5
 	e.beat_n = int(e.get("beat_n", 0)) + 1
 	pose(e, 0.2)
 	var ms: Array = []
@@ -132,7 +132,7 @@ func _beat(e: Dictionary) -> void:
 		e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
 		return
 	if int(e.beat_n) % 2 == 1 or ms.is_empty():
-		var na: int = [5, 7, 9][seg]
+		var na: int = [7, 9, 11][seg]
 		later(e, 0.2, func(): _icicles(e, e.pos, a, deg_to_rad(25.0), na, 30.0))
 		return
 	var path2: Array = [e.pos]

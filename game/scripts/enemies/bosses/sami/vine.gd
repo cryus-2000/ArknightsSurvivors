@@ -435,7 +435,7 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 func _root_surge(e: Dictionary) -> void:
 	if e.get("coma", false) or e.get("under", false) or g.t < float(e.get("rs_t", 0.0)):
 		return
-	e.rs_t = g.t + (1.0 if act_i(e) >= 1 else 1.2)
+	e.rs_t = g.t + (1.2 if act_i(e) >= 1 else 1.5)   # 11-30 云端：古老 47% 偏难 → 1.2 / 1.0 → 1.5 / 1.2
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
@@ -502,7 +502,7 @@ func _vents_follow(e: Dictionary) -> void:
 	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.2 秒一轮，从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
 	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
 	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
-		e.lob_t = g.t + 1.2
+		e.lob_t = g.t + 1.0   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒
 		var order: Array = vs.duplicate()
 		order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
 		var rng: RandomNumberGenerator = g.rng_enemy
