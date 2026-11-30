@@ -862,18 +862,31 @@ func _blade_ground(w, now: float) -> void:
 			continue
 		match t.shape:
 			"cone":
-				# 斩击：扇区里 7 道裂缝从它脚下往外裂，外弧一排刃尖冒头（r130 的边就是这排刃尖）
+				# 斩击预警（协调人 11-30：细红弧 + 细波浪裂纹读成乱涂细线）：扇形范围内地面整体压暗（两档台阶），
+				# 粗像素裂缝网（主裂 6 道 + 分叉，宽 ≥3 美术格）从脚下往外裂到判定边、后段缝里透暗红；刀刃上起一道白光（读「要挥了」）
 				var r3: float = float(t.r)
 				var a0: float = float(t.ang) - float(t.half)
 				var a1: float = float(t.ang) + float(t.half)
-				for i in 7:
-					_crack(w, t.pos, lerpf(a0 + 0.08, a1 - 0.08, float(i) / 6.0), r3 - 8.0, k, sd + i * 17, 4.0)
-				_scar_arc(w, t.pos, r3 - 6.0, a0, a1, k)
-				if k > 0.7 and t.get("owner") is Dictionary:
+				var nseg: int = clampi(int((a1 - a0) * r3 / 30.0), 8, 40)
+				for i in nseg:
+					var b0: float = lerpf(a0, a1, float(i) / float(nseg))
+					var b1: float = lerpf(a0, a1, float(i + 1) / float(nseg))
+					w.tb_poly(PackedVector2Array([t.pos, t.pos + Vector2.from_angle(b0) * r3, t.pos + Vector2.from_angle(b1) * r3]), Color(0.1, 0.06, 0.1, 0.16 + 0.16 * k))
+					w.tb_poly(PackedVector2Array([t.pos, t.pos + Vector2.from_angle(b0) * r3 * 0.62, t.pos + Vector2.from_angle(b1) * r3 * 0.62]), Color(0.1, 0.06, 0.1, 0.1 + 0.1 * k))
+				for i in 6:
+					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
+				if k > 0.55 and t.get("owner") is Dictionary:
 					var oe: Dictionary = t.owner
-					var gl: Vector2 = oe.pos + Vector2(0, -40) + Vector2.from_angle(float(t.ang) - PI * 0.6) * 18.0
-					w.tb_poly(PackedVector2Array([gl + Vector2(0, -9), gl + Vector2(3, 0), gl + Vector2(0, 9), gl + Vector2(-3, 0)]), Color(1, 0.95, 0.92))   # 举刃：刃尖一点白光
-					w.tb_poly(PackedVector2Array([gl + Vector2(-9, 0), gl + Vector2(0, -2), gl + Vector2(9, 0), gl + Vector2(0, 2)]), Color(1, 0.95, 0.92))
+					var fxs: float = -1.0 if cos(float(t.ang)) < 0.0 else 1.0
+					var gk: float = clampf((k - 0.55) / 0.45, 0.0, 1.0)
+					var bb: Vector2 = oe.pos + Vector2(fxs * 10.0, -34.0)
+					var be: Vector2 = bb + Vector2(fxs * 64.0 * gk, 6.0)
+					w.tb_line(_snap(bb), _snap(be), Color(1, 0.97, 0.94), 4.0)   # 刀刃白光：沿刀身从护手往刀尖走一道白
+					w.tb_line(_snap(bb + Vector2(0, -2)), _snap(be + Vector2(0, -2)), Color(1, 0.6, 0.5, 0.8), 2.0)
+					var gl: Vector2 = be
+					var gs: float = 6.0 + 10.0 * gk
+					w.tb_poly(PackedVector2Array([gl + Vector2(0, -gs), gl + Vector2(3, 0), gl + Vector2(0, gs), gl + Vector2(-3, 0)]), Color(1, 0.97, 0.94))   # 刃尖十字闪
+					w.tb_poly(PackedVector2Array([gl + Vector2(-gs, 0), gl + Vector2(0, -3), gl + Vector2(gs, 0), gl + Vector2(0, 3)]), Color(1, 0.97, 0.94))
 				if rng.randf() < 0.5 + k:
 					var aa: float = rng.randf_range(a0, a1)
 					_fog(t.pos + Vector2.from_angle(aa) * rng.randf_range(20.0, r3 * maxf(0.3, k)), 1, 0.7, 0.0, true, 0.8, Vector2.from_angle(aa) * 30.0)
@@ -5269,7 +5282,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 	var tx: Texture2D = _slash_tex(nm)
 	if tx == null:
 		return
-	var hold_end: float = sweep + 0.35
+	var hold_end: float = sweep + 0.15   # 协调人 11-30：挥完的残光短一点，不要整弧停太久挡视线
 	var fi: int
 	if age < sweep * 0.4:
 		fi = 0 if age < sweep * 0.15 else 1
@@ -5279,9 +5292,9 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		fi = 3
 	elif age < hold_end:
 		fi = 4
-	elif age < hold_end + 0.14:
+	elif age < hold_end + 0.1:
 		fi = 5
-	elif age < hold_end + 0.28:
+	elif age < hold_end + 0.2:
 		fi = 6
 	else:
 		return
@@ -5318,6 +5331,34 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
+
+
+## 粗像素裂缝（宽 ≥3 美术格）：锯齿折线（点按 2 世界像素取整）+ 每 40 一根分叉；暗槽 6–8 + 受光唇 + 后段缝里透暗红
+func _pcrack(w, a: Vector2, ang: float, L: float, k: float, sd: int) -> void:
+	var lim: float = L * clampf(k * 1.25, 0.0, 1.0)
+	if lim < 4.0:
+		return
+	var d := Vector2.from_angle(ang)
+	var nv := d.orthogonal()
+	var prev: Vector2 = a
+	var x := 0.0
+	var i := 0
+	while x < lim:
+		x = minf(lim, x + 18.0 + float(absi(hash(Vector2i(sd, i))) % 10))
+		var j: float = (float(absi(hash(Vector2i(sd + 5, i))) % 100) / 50.0 - 1.0) * 9.0
+		var q: Vector2 = _snap(a + d * x + nv * j)
+		var wd: float = 8.0 - 3.0 * x / L
+		w.tb_line(prev, q, Color(0.08, 0.04, 0.07, 0.95), wd)
+		w.tb_line(prev + Vector2(1, wd * 0.5), q + Vector2(1, wd * 0.5), Color(A1_LIT, 0.7), 2.0)
+		if k > 0.5 and x < lim - 20.0:
+			w.tb_line(prev, q, Color(BLOOD[1].lerp(BLOOD[2], (k - 0.5) * 2.0), 0.9), 2.0)
+		if i % 2 == 1 and x > 30.0:
+			var sg: float = 1.0 if absi(hash(Vector2i(sd + 9, i))) % 2 == 0 else -1.0
+			var bl: float = (24.0 + float(absi(hash(Vector2i(sd + 11, i))) % 30)) * clampf((lim - x) / 40.0 + 0.3, 0.0, 1.0)
+			var bq: Vector2 = _snap(q + Vector2.from_angle(ang + sg * 0.75) * bl)
+			w.tb_line(q, bq, Color(0.08, 0.04, 0.07, 0.9), 6.0)
+		prev = q
+		i += 1
 
 
 ## 地上弧形斩痕：黑底 + 暗红芯，锯齿边，1.5 秒淡掉
