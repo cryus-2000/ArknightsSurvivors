@@ -2271,7 +2271,14 @@ func _final_ground(w, now: float) -> void:
 		if age > 0.9:
 			continue
 		keep.append(tr)
-		_band_tex(cv, teal_band, tr[0], tr[1], 16.0, 0.9 * (1.0 - age / 0.9))
+		# 11-30 协调人（木裂 v2）：淡糊烟带 → 硬边宽窄起伏的裂地痕（同利刃刑道）：外圈灰黑压暗、中间暗红缝，随时间收窄消失
+		var tl: float = (tr[0] as Vector2).distance_to(tr[1])
+		if tl > 4.0:
+			var td: Vector2 = ((tr[1] as Vector2) - (tr[0] as Vector2)) / tl
+			var tk: float = 1.0 - age / 0.9
+			var tsd: int = absi(hash(Vector2i(int((tr[0] as Vector2).x), int((tr[1] as Vector2).y)))) % 997
+			_dark_strip(g.world, tr[0], td, tl, tl, 30.0 * tk, tsd, Color(0.24, 0.25, 0.3), false)
+			_dark_strip(g.world, tr[0], td, tl, tl, 12.0 * tk, tsd + 3, TEALC[3], false)
 	trails = keep
 
 
@@ -2979,7 +2986,7 @@ var gold_band: Texture2D
 var gold_puff: Texture2D
 const PAL := {
 	"will": [Color(0.12, 0.16, 0.28), Color(0.6, 0.74, 0.92), Color(1.0, 1.0, 1.0)],
-	"lead": [Color(0.02, 0.06, 0.05), Color(0.1, 0.44, 0.31), Color(0.55, 0.85, 0.72)],
+	"lead": [Color(0.05, 0.05, 0.07), Color(0.44, 0.47, 0.54), Color(0.88, 0.92, 0.97)],   # 11-30：木裂灰黑 + 冷白（原深青读成亮绿小锥）
 	"cresson": [Color(0.3, 0.16, 0.45), Color(0.7, 0.46, 0.95), Color(0.95, 0.88, 1.0)],
 	"khan": [Color(0.24, 0.16, 0.08), Color(0.66, 0.53, 0.37), Color(0.9, 0.8, 0.62)],
 	"lion": [Color(0.3, 0.2, 0.08), Color(1.0, 0.62, 0.15), Color(1.0, 1.0, 0.75)],
@@ -3280,7 +3287,10 @@ const ICI_PROF := [4, 4, 3, 3, 3, 2, 2, 1, 1, 1]
 const ICI_COL := [Color(0.34, 0.5, 0.76), Color(0.46, 0.64, 0.88), Color(0.66, 0.82, 0.97), Color(0.93, 0.98, 1.0)]
 
 
-func _fall_icicle(cv, c: Vector2, d: Vector2) -> void:
+const LEAD_ICI := [Color(0.24, 0.27, 0.34), Color(0.36, 0.41, 0.5), Color(0.52, 0.58, 0.68), Color(0.9, 0.94, 0.98)]   # 木裂冰棱：灰蓝 → 冷白尖
+
+
+func _fall_icicle(cv, c: Vector2, d: Vector2, pal: Array = ICI_COL) -> void:
 	var nv := d.orthogonal()
 	var n: int = ICI_PROF.size()
 	for t in 2:   # 拖尾
@@ -3298,10 +3308,10 @@ func _fall_icicle(cv, c: Vector2, d: Vector2) -> void:
 				cv.draw_rect(Rect2(c + (q + d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))   # 尖端前一格描边：亮尖在雪地上也有轮廓
 	for i in n:
 		var wd2: int = int(ICI_PROF[i])
-		var col: Color = ICI_COL[3] if i >= n - 2 else (ICI_COL[0] if i < 2 else (ICI_COL[1] if i < 6 else ICI_COL[2]))
+		var col: Color = pal[3] if i >= n - 2 else (pal[0] if i < 2 else (pal[1] if i < 6 else pal[2]))
 		for j in wd2:
 			var q2: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd2 - 1) * 0.5)).round()
-			cv.draw_rect(Rect2(c + q2 * PX, Vector2(PX, PX)), ICI_COL[3] if (j == wd2 - 1 and wd2 > 1 and i >= 3) else col)
+			cv.draw_rect(Rect2(c + q2 * PX, Vector2(PX, PX)), pal[3] if (j == wd2 - 1 and wd2 > 1 and i >= 3) else col)
 
 
 func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
@@ -3319,8 +3329,10 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 			# 冰屑：沿飞行方向 4 格长的小菱片，深青 / 暗描边，头一格亮青
 			var d := Vector2.from_angle(a)
 			# 11-30 协调人：小黑点看不见 → 小冰棱（8 格 = 16 px，尾宽尖细），灰身 + 冷白受光列 + 尖端冷白，深描边全包
-			_press_icicle(cv, c, d, [2, 2, 2, 2, 1, 1, 1, 1], Color(0.4, 0.42, 0.48), TEALC[4], OLC)
-			cv.draw_rect(Rect2(c + (d * 3.0).round() * PX, Vector2(PX, PX)), TEALC[4])
+			# 11-30 v2 意见：订书钉 → 尖锥（同意志下落冰锥做法，灰蓝身、冷白尖、深描边），每颗角度 / 位置按种子抖一点，不排成完美同心圆
+			var jh: int = absi(hash(Vector2i(int(float(b.v0.x) * 10.0), int(float(b.v0.y) * 10.0))))
+			var dj: Vector2 = Vector2.from_angle(a + float(jh % 9 - 4) * 0.05)
+			_fall_icicle(cv, c + Vector2(float(jh % 5 - 2), float((jh / 5) % 5 - 2)) * PX, dj, LEAD_ICI)
 		"lion":
 			# 刻度：沿径向的短刻线（4 格长、2 格宽），金黄 / 深褐描边——历盘的刻度，不是圆弹
 			var d2 := Vector2.from_angle(a)
