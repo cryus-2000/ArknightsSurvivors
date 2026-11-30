@@ -5724,14 +5724,17 @@ func _kd_ink(cv, km, now: float) -> void:
 				var q: Vector2 = (k.pos as Vector2).lerp(k.b, float(i) / float(n2))
 				if not vr.has_point(q):
 					continue
-				var s2: float = r * 2.2 * (0.85 + 0.25 * sin(now * 0.7 + float(i)))
-				cv.draw_texture_rect(fog_puff[(i + sd) % 4], Rect2(_snap(q - Vector2(s2, s2 * 0.75) * 0.5), Vector2(s2, s2 * 0.75)), false, Color(1, 1, 1, 0.35 * KD_WISP * al))
-				if i % 2 == 0:
-					cv.draw_texture_rect(_glow_tex(), Rect2(_snap(q - Vector2(s2 * 0.7, s2 * 0.45) * 0.5), Vector2(s2 * 0.7, s2 * 0.45)), false, Color(0.04, 0.025, 0.05, 0.85 * al))   # 黑毯：隔一团一个实墨芯
+				# 11-30 协调人：模糊黑斑像污渍 → 硬边像素烟团、不透明、隔一个画一团（数量减半），出现 / 消散按体积缩放
+				if (i + sd) % 2 == 1:
+					continue
+				var s2: float = r * 2.0 * (0.85 + 0.2 * sin(now * 0.7 + float(i))) * al
+				if s2 < 6.0:
+					continue
+				cv.draw_texture_rect(fog_puff[(i + sd) % 4], Rect2(_snap(q - Vector2(s2, s2 * 0.75) * 0.5), Vector2(s2, s2 * 0.75)), false)
 			continue
 		if not vr.grow(r).has_point(k.pos):
 			continue
-		var n: int = clampi(int(r * r / 3200.0), 2, 9)
+		var n: int = clampi(int(r * r / 6400.0), 1, 5)   # 11-30：数量减半
 		for i in n:
 			var hs: int = absi(hash(Vector2i(sd, i)))
 			var a: float = float(hs % 628) / 100.0 + now * (0.1 + 0.05 * float(hs % 3)) * (1.0 if hs % 2 == 0 else -1.0)
@@ -5740,26 +5743,31 @@ func _kd_ink(cv, km, now: float) -> void:
 			var s: float = r * (1.0 + 0.3 * float((hs / 62800) % 100) / 100.0) * (0.92 + 0.12 * sin(now * 0.9 + float(i) * 1.3))
 			if km._in_cut(q2):
 				continue
-			cv.draw_texture_rect(fog_puff[hs % 4], Rect2(_snap(q2 - Vector2(s, s * 0.75) * 0.5), Vector2(s, s * 0.75)), false, Color(1, 1, 1, 0.5 * KD_WISP * al))
-			var sc2: float = s * 0.8   # 团心：一团柔边的实黑墨（平滑径向，不带颗粒），外面才是颗粒烟
-			cv.draw_texture_rect(_glow_tex(), Rect2(_snap(q2 - Vector2(sc2, sc2 * 0.7) * 0.5), Vector2(sc2, sc2 * 0.7)), false, Color(0.04, 0.025, 0.05, 0.92 * al))
+			s *= al   # 11-30：硬边烟团不透明，出现 / 消散按体积；去掉柔边黑墨芯（读成模糊污渍）
+			if s < 6.0:
+				continue
+			cv.draw_texture_rect(fog_puff[hs % 4], Rect2(_snap(q2 - Vector2(s, s * 0.75) * 0.5), Vector2(s, s * 0.75)), false)
 		# 边缘烟丝：小雾团从边上往外飘、变淡（循环）
-		var m: int = clampi(int(TAU * r / 22.0), 8, 40)
+		var m: int = clampi(int(TAU * r / 44.0), 4, 20)   # 11-30：数量减半
 		for i in m:
 			var hs2: int = absi(hash(Vector2i(sd + 9, i)))
 			var ph: float = fmod(now * (0.35 + float(hs2 % 20) / 100.0) + float(hs2 % 100) / 100.0, 1.0)
 			var a2: float = TAU * float(i) / float(m) + float(hs2 % 50) / 100.0
 			var q3: Vector2 = (k.pos as Vector2) + Vector2(cos(a2), sin(a2) * 0.75) * r * (0.8 + 0.35 * ph) * rev + Vector2(0, -16.0 * ph)
-			var s3: float = (26.0 + float(hs2 % 20)) * (1.0 - 0.4 * ph)
-			cv.draw_texture_rect(fog_puff[(hs2 / 3) % 4], Rect2(_snap(q3 - Vector2(s3, s3 * 0.8) * 0.5), Vector2(s3, s3 * 0.8)), false, Color(1, 1, 1, 0.38 * KD_WISP * al * (1.0 - ph)))
+			var s3: float = (26.0 + float(hs2 % 20)) * (1.0 - ph) * al   # 11-30：往外飘时缩小散掉（不透明，不靠淡出）
+			if s3 < 6.0:
+				continue
+			cv.draw_texture_rect(fog_puff[(hs2 / 3) % 4], Rect2(_snap(q3 - Vector2(s3, s3 * 0.8) * 0.5), Vector2(s3, s3 * 0.8)), false)
 	for l in km.links:
 		var a3: Vector2 = l[0].pos
 		var b3: Vector2 = l[1].pos
 		var n3: int = maxi(2, int(a3.distance_to(b3) / 50.0))
 		for i in n3:
+			if i % 2 == 1:
+				continue   # 11-30：数量减半
 			var q4: Vector2 = a3.lerp(b3, (float(i) + 0.5) / float(n3))
 			var s4: float = float(l[2]) * 2.0
-			cv.draw_texture_rect(fog_puff[i % 4], Rect2(_snap(q4 - Vector2(s4, s4 * 0.75) * 0.5), Vector2(s4, s4 * 0.75)), false, Color(1, 1, 1, 0.45 * KD_WISP))
+			cv.draw_texture_rect(fog_puff[i % 4], Rect2(_snap(q4 - Vector2(s4, s4 * 0.75) * 0.5), Vector2(s4, s4 * 0.75)), false)
 
 
 func _ice_peak(w, p: Vector2, h: float, wd: float) -> void:
