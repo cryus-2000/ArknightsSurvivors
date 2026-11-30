@@ -5456,7 +5456,7 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				for i in 7:
 					var a: float = TAU * float(i) / 7.0 + float(sd % 5)
 					var dv := Vector2(cos(a), sin(a) * gy)
-					_crack_col(w, c, dv.angle(), r * dv.length(), clampf(k * 1.2, 0.0, 1.0), sd + i * 3, EMBER, SOIL[0], 4.0)
+					_crack_col(w, c, dv.angle(), r * (0.4 + 0.12 * float((sd + i * 7) % 3)) * dv.length(), clampf(k * 1.2, 0.0, 1.0), sd + i * 3, EMBER, SOIL[0], 6.0)   # 短粗（细长读成蜘蛛腿）
 				return
 			if float(t.get("dmg", 0.0)) <= 0.0:
 				_mound_ridge(w, c - Vector2(14, 0), c + Vector2(14, 0), 1.0, sd, 0.0)   # 根头土包
