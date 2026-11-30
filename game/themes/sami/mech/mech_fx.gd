@@ -92,7 +92,7 @@ func _init(game: Game) -> void:
 		if t != null:
 			tex[k] = t
 	for i in 4:
-		fog_puff.append(_fog_tex(32, 32, 911 + i, true))
+		fog_puff.append(_smoke_tex(32, 911 + i))   # 11-30 协调人：模糊黑斑像屏幕污渍 → 硬边像素烟团
 	fog_band = _fog_tex(128, 32, 977, false)
 	for i in 3:
 		ice_puff.append(_fog_tex(32, 32, 1301 + i, true, Color(0.78, 0.92, 0.98), Color(1.0, 1.0, 1.0)))   # 浓处白、稀处浅青   # 亮雪地上要读得出：浓处纯白（比雪亮）、稀处冰蓝
@@ -132,6 +132,47 @@ func _fog_tex(w: int, h: int, seed: int, radial: bool, c_lo := Color(0.2, 0.13, 
 			a = floorf(a * 5.0) / 5.0
 			var c: Color = c_lo.lerp(c_hi, clampf(v * 1.3 - 0.1, 0.0, 1.0))
 			img.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 FOG[2] / 身 FOG[1] / 下沿暗 FOG[0]）+ 1 格深描边；1 纹素 = 2 世界像素
+func _smoke_tex(sz: int, seed: int) -> Texture2D:
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.frequency = 0.16
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var m := PackedByteArray()
+	m.resize(sz * sz)
+	var c: float = float(sz) * 0.5
+	for y in sz:
+		for x in sz:
+			var d: float = Vector2(float(x) - c + 0.5, (float(y) - c + 0.5) * 1.15).length() / (c - 2.0)
+			if d + n.get_noise_2d(x, y) * 0.45 < 0.82:
+				m[y * sz + x] = 1
+	for y in sz:
+		for x in sz:
+			if m[y * sz + x] == 0:
+				continue
+			var up: bool = y > 0 and m[(y - 1) * sz + x] == 0
+			var up2: bool = y > 1 and m[(y - 2) * sz + x] == 0
+			var dn: bool = y < sz - 1 and m[(y + 1) * sz + x] == 0
+			var dn2: bool = y < sz - 2 and m[(y + 2) * sz + x] == 0
+			var col: Color = FOG[1]
+			if up or (up2 and (x + y) % 2 == 0):
+				col = FOG[2]
+			elif dn or dn2:
+				col = FOG[0]
+			img.set_pixel(x, y, col)
+	for y in sz:
+		for x in sz:
+			if m[y * sz + x] == 1:
+				continue
+			for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var xx: int = x + dd.x
+				var yy: int = y + dd.y
+				if xx >= 0 and yy >= 0 and xx < sz and yy < sz and m[yy * sz + xx] == 1:
+					img.set_pixel(x, y, Color(0.02, 0.01, 0.03))
+					break
 	return ImageTexture.create_from_image(img)
 
 
@@ -616,7 +657,10 @@ func _sami_bullet(cv, b: Dictionary, st: String) -> void:
 	var a: float = v.angle()
 	var crescent: bool = st == "blade" or st == "wanderer"
 	if crescent:
-		_wave_bullet(cv, b, v)
+		if b.has("wv"):
+			_long_wave(cv, b, v)
+		else:
+			_wave_bullet(cv, b, v)
 		return
 	var sz: int = 22 if crescent else (19 if (b.get("sfx_small", false) or int(b.get("tier", 1)) == 0) else 24)
 	var tx: ImageTexture = bul.tex(st, sz, a)
@@ -669,6 +713,84 @@ func _wave_bullet(cv, b: Dictionary, v: Vector2) -> void:
 	cv.draw_set_transform(bp, a, Vector2(PX, PX))
 	cv.draw_texture_rect_region(tx, Rect2(-FS * 0.5, -FS * 0.5, FS, FS), Rect2(FS * float(fi), 0, FS, FS))
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 长斩波（11-30 协调人：小月牙排成整齐弧 = 被否过的等距月牙弹幕）：每刀 3–5 道又长又薄、沿挥刀方向弯的刀气；
+## 一道 = blade._wave 沿弧排的一串小判定弹（同速同向），b.wv 共享 {a, L, bow, th, f}，b.wv_s / wv_f = 这颗在弧上的位置；
+## 每帧只由这道里第一颗活着的弹画一次。硬边多边形分层：深描边 / 黑刀身 / 暗红 / 亮红 / 白热刃口（前沿），两头收尖；
+## hold 期从中间往两头长、白热；飞行带一道暗红拖影 + 火星；寿命末段断成像素块散掉
+func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
+	var gp: Dictionary = b.wv
+	var fr: int = Engine.get_process_frames()
+	if int(gp.get("f", -1)) == fr:
+		return
+	gp["f"] = fr
+	var a: float = float(gp.a)
+	var dir := Vector2.from_angle(a)
+	var nv: Vector2 = dir.orthogonal()
+	var L: float = float(gp.L)
+	var bow: float = float(gp.bow)
+	var th: float = float(gp.th)
+	var c: Vector2 = b.pos - nv * float(b.wv_s) - dir * float(b.wv_f) + Vector2(0, -16)
+	var age: float = float(b.get("age", 0.0))
+	var hold: float = float(gp.get("hold", 0.25))
+	var hot := false
+	var lk: float = 1.0
+	if age < hold:
+		var u: float = age / hold
+		lk = 0.25 + 0.75 * u
+		hot = u > 0.6
+	elif age < hold + 0.05:
+		hot = true
+	var life: float = float(b.life)
+	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
+	var seed0: int = int(gp.get("sd", 0))
+	if age >= hold + 0.05 and brk <= 0.0:
+		_long_wave_shape(cv, c - dir * (th + 8.0), dir, nv, L * 0.86, bow, th * 0.55, 0.0, true, false, seed0)   # 拖影
+		if rng.randf() < 0.35:
+			var sq: float = rng.randf_range(-0.45, 0.45) * L
+			_add(c + nv * sq - dir * 6.0, -dir * 50.0 + Vector2(0, -16), 0.3, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
+	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, seed0)
+
+
+func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: float, th: float, brk: float, ghost: bool, hot: bool, sd: int) -> void:
+	var N: int = maxi(8, int(L / 10.0))
+	# 层：[后沿系数, 前沿系数, 颜色]（以中线为 0，前 = +dir；乘本处厚度的一半）
+	var layers: Array
+	if ghost:
+		layers = [[-1.0, 1.0, Color(0.15, 0.055, 0.08)], [0.2, 1.0, BLOOD[1]]]
+	elif hot:
+		layers = [[-1.0, 1.0, Color(0.02, 0.01, 0.03)], [-0.7, 0.85, Color(1.0, 0.77, 0.59)], [0.1, 0.85, Color(1, 0.96, 0.91)]]
+	else:
+		layers = [[-1.0, 1.0, Color(0.02, 0.01, 0.03)], [-0.7, 0.8, Color(0.06, 0.035, 0.06)], [-0.15, 0.8, Color(0.59, 0.07, 0.09)], [0.3, 0.8, Color(0.91, 0.2, 0.15)], [0.58, 0.8, Color(1, 0.96, 0.91)]]
+	for ly in layers:
+		var fwd := PackedVector2Array()
+		var bwd := PackedVector2Array()
+		var lo: float = float(ly[0])
+		var hi: float = float(ly[1])
+		for i in N + 1:
+			var f: float = float(i) / float(N) * 2.0 - 1.0
+			var taper: float = pow(maxf(0.0, 1.0 - f * f), 0.7)
+			var hw: float = th * 0.5 * taper + (1.5 if ly == layers[0] else 0.0)
+			var q: Vector2 = c + nv * (f * L * 0.5) + dir * bow * (1.0 - f * f)
+			fwd.append(_snap(q + dir * hw * hi))
+			bwd.append(_snap(q + dir * hw * lo))
+		if brk > 0.0:
+			# 断开：每 2 段一块，按种子留一部分、往后飘
+			for i in range(0, N, 2):
+				if float(absi(hash(Vector2i(sd, i))) % 100) / 100.0 < brk * 0.8:
+					continue
+				var j: int = mini(i + 2, N)
+				var off: Vector2 = -dir * brk * float(6 + absi(hash(Vector2i(sd + 3, i))) % 10)
+				var pts := PackedVector2Array([fwd[i] + off, fwd[j] + off, bwd[j] + off, bwd[i] + off])
+				if Geometry2D.triangulate_polygon(pts).size() > 0:
+					cv.draw_colored_polygon(pts, ly[2])
+			continue
+		var poly := PackedVector2Array(fwd)
+		for i in range(N, -1, -1):
+			poly.append(bwd[i])
+		if Geometry2D.triangulate_polygon(poly).size() > 0:
+			cv.draw_colored_polygon(poly, ly[2])
 
 
 ## 月牙片：前凸后凹，d 朝前、nrm 朝凸面
@@ -752,6 +874,7 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 ## 雾团：柔边雾贴图往外翻卷、慢慢胀大淡出（ground = 压在单位之下）
 func _fog(p: Vector2, n: int, life := 0.7, delay := 0.0, ground := false, sz := 1.0, v := Vector2.INF) -> void:
 	var arr: Array = gpuffs if ground else puffs
+	n = n / 2 + (1 if n % 2 == 1 and rng.randf() < 0.5 else 0)   # 11-30 协调人：黑雾数量减半
 	for i in n:
 		if arr.size() >= PUFF_MAX:
 			arr.pop_front()
@@ -781,6 +904,11 @@ func _draw_puffs(cv, arr: Array, now: float) -> Array:
 		var pos: Vector2 = q[0] + q[1] * age * (1.0 - 0.45 * u)
 		var sz: float = lerpf(float(q[4]), float(q[5]), 1.0 - (1.0 - u) * (1.0 - u))
 		var al: float = float(q[7]) * pow(1.0 - u, 1.4) * minf(1.0, age * 12.0)
+		if int(q[8]) == 0:
+			al = 1.0   # 11-30：黑雾烟团不透明（半透明会读成模糊污渍），收尾按体积缩小散掉
+			sz *= clampf((1.0 - u) / 0.4, 0.0, 1.0) * minf(1.0, 0.4 + age * 6.0)
+			if sz < 6.0:
+				continue
 		var r := Rect2(((pos - Vector2(sz, sz) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.8))
 		var tx: Texture2D = ice_puff[int(q[6]) % 3] if int(q[8]) == 1 else (lil_puff[int(q[6]) % 3] if int(q[8]) == 2 else fog_puff[int(q[6])])
 		cv.draw_texture_rect(tx, r, false, Color(1, 1, 1, al))
@@ -974,8 +1102,14 @@ func _blade_ground(w, now: float) -> void:
 				var L: float = float(t.len)
 				var hw: float = float(t.wid)
 				if str(t.get("name", "")) == "黑毯" or (t.get("fx_carpet", false)):
-					# 黑毯预警：雾先沿线渗出（窄、淡），铺到 k
-					_band(cv, t.pos, t.pos + d * L * k, hw * 0.55, 0.55)
+					# 黑毯预警（11-30 协调人：细雾带拼成的大黑十字太突兀）：从本体往外裂开的粗像素裂地（主缝 + 一侧副缝错开，宽窄不一），
+					# 裂口前端崩起碎块
+					var sdc: int = absi(hash(Vector2i(int(t.pos.x) + int(float(t.ang) * 100.0), int(t.pos.y))))
+					_pcrack(w, t.pos, float(t.ang), L, k, sdc)
+					_pcrack(w, t.pos + d.orthogonal() * (6.0 + float(sdc % 7)), float(t.ang) + 0.04 * (1.0 if sdc % 2 == 0 else -1.0), L * 0.7, k * 0.9, sdc + 31)
+					if rng.randf() < 0.35 and k < 0.95:
+						var tip: Vector2 = t.pos + d * L * clampf(k * 1.25, 0.0, 1.0)
+						_add(tip + Vector2(rng.randf_range(-8, 8), -4), Vector2(rng.randf_range(-60, 60), -rng.randf_range(80, 160)), rng.randf_range(0.35, 0.55), [BK, FOG[1], Color(0.33, 0.45, 0.54)][rng.randi() % 3], rng.randf_range(4.0, 6.0), 3, 520.0)
 					continue
 				# 投刃 / 追猎 / 猎斩：沿线一条连续黑雾带往前铺到 k（宽 = 判定宽，不画两侧刻痕——会读成虚线），中线一道暗红裂缝
 				_band(cv, t.pos, t.pos + d * L * k, hw * 0.75, 0.35 + 0.4 * k)
@@ -5408,12 +5542,14 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 	var gs: float = 64.0 if age < sweep else 112.0
 	if age < hold_end:
 		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5))
+	# 11-30 协调人：命中那两帧（满弧 / 残留）刀光是一大块红黑腰子把队长盖住 → 降到 60% 不透明，看得见自己
+	var fa: float = 0.6 if (fi == 3 or fi == 4) else 1.0
 	cv.draw_set_transform(p, ca, Vector2(scl, scl))
-	cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * float(fi), 0, FW, FH))
+	cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * float(fi), 0, FW, FH), Color(1, 1, 1, fa))
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if fi == 3 and not full:
 		cv.draw_set_transform(p, ca, Vector2(scl, scl))
-		cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * 3.0, 0, FW, FH), Color(1.6, 1.5, 1.4, 0.35))   # 爆亮一拍：同一帧叠一层提亮（硬边，不加柔光）
+		cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * 3.0, 0, FW, FH), Color(1.6, 1.5, 1.4, 0.2))   # 爆亮一拍：同一帧叠一层提亮（硬边，不加柔光）
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var R: float = SR
 	var hp: Vector2 = p + Vector2.from_angle(hd) * (R - 20.0)

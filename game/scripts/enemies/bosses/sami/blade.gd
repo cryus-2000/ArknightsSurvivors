@@ -168,16 +168,40 @@ func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
 ## ---- 刃波（11-30 水月框架，docs/393 §15.2）：刀走过的弧上排出 n 枚剑气月牙（中弹，可见半径 7），hold 0.25 秒显形后朝外飞；
 ## half = 弧的半角，r0 = 从离刀心多远处排出；life 按飞到 reach 算。所有刃波都从「本体的一刀」长出来（挥刃 / 横斩 / 旋身 / 猎斩）
 func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 620.0, gaps: Array = []) -> void:
-	for i in n:
-		var u: float = 0.0 if n == 1 else float(i) / float(n - 1)
-		var a: float = ang + lerpf(-half, half, u) if half < PI - 0.01 else ang + TAU * float(i) / float(n)
+	# 11-30 协调人（画面）：小月牙排成整齐弧 / 整圈 = 被否过的等距月牙弹幕 → 每刀 3–5 道又长又薄的弯斩波（长 120–180、宽窄 / 长短 / 间距错开），
+	# 压力靠覆盖面不靠颗数。判定：每道沿弧排一串小弹（间距 22，同速同向，画面由 mech_fx._long_wave 画成一整道）；
+	# 同一帧碰到多颗只扣一次（受击无敌）。n 只决定道数（n / 3 取 3–5），原 n 颗等距弹改成 nw 道长斩波——判定弹数和覆盖都变了，等 Boss 设计按长斩波重算
+	var full: bool = half >= PI - 0.01
+	var nw: int = clampi(roundi(float(n) / 3.0), 3, 5) if not full else 5
+	var sd0: int = absi(hash(Vector2i(int(g.t * 60.0), int(c.x))))
+	for i in nw:
+		var h0: int = absi(hash(Vector2i(sd0, i)))
+		var jit: float = (float(h0 % 100) / 100.0 - 0.5) * 0.5
+		var a: float = (ang + TAU * (float(i) + 0.5 + jit) / float(nw)) if full else (ang + lerpf(-half, half, (float(i) + 0.5 + jit) / float(nw)))
 		var skip := false
 		for ga in gaps:
-			if absf(angle_difference(a, float(ga))) < 0.3:
+			if absf(angle_difference(a, float(ga))) < 0.35:
 				skip = true
 		if skip:
 			continue
-		shot(e, c + Vector2.from_angle(a) * r0, a, WAVE_SPD, 1, _wpct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / WAVE_SPD)})
+		var L: float = 120.0 + float((h0 >> 4) % 61)
+		var spd: float = WAVE_SPD * (0.88 + float((h0 >> 9) % 25) / 100.0)
+		var rr: float = r0 + float((h0 >> 12) % 30)
+		var grp := {"a": a, "L": L, "bow": 16.0 + float((h0 >> 15) % 14), "th": 8.0 + float((h0 >> 18) % 5), "hold": 0.25, "sd": h0 % 9973}
+		var dir := Vector2.from_angle(a)
+		var nv: Vector2 = dir.orthogonal()
+		var k: int = int(ceil(L / 22.0)) + 1
+		for j in k:
+			var f: float = float(j) / float(k - 1) * 2.0 - 1.0
+			var sp: float = f * L * 0.5
+			var fw: float = float(grp.bow) * (1.0 - f * f)
+			var n0: int = g.ebullets.size()
+			shot(e, c + dir * rr + nv * sp + dir * fw, a, spd, 1, _wpct(e), {"hold": 0.25, "life": maxf(0.6, (reach - rr) / spd)})
+			if g.ebullets.size() > n0:
+				var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
+				bb["wv"] = grp
+				bb["wv_s"] = sp
+				bb["wv_f"] = fw
 
 
 ## 刃波单发：不吃招式倍率 pat_x（那是给招式的；弹体照水月中期单发约 5–6%）
