@@ -369,6 +369,7 @@ func _ground_chunk(k: Vector2i) -> Array:
 	var sc: float = float(src) / T            # 世界像素 → 贴图像素
 	var defs: Array = theme.get("props", [])
 	var props: Array = []
+	var baked: Array = []
 	var img: Image = null
 	var tx: Texture2D = tex.get(tt.tex)
 	if tx != null:
@@ -385,19 +386,92 @@ func _ground_chunk(k: Vector2i) -> Array:
 				img.blit_rect(_tile_img, Rect2i(v * src, 0, src, src), Vector2i(ix * src, iy * src))
 			var hh := h / 7
 			for pr in defs:
-				if hh % int(pr.every) == 0:
+				var cl: Dictionary = pr.get("cluster", {})
+				var hit: bool
+				if cl.is_empty():
+					hit = hh % int(pr.every) == 0
+				else:
+					# 成簇（docs/396 §14.5，11-30 用户：小景物均匀撒像贴纸）：低频噪声定一片地的疏密，簇里密、簇外稀；整体按 boost 调总量
+					var f: float = smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
+					hit = float(hh % 10007) / 10007.0 < f * float(cl.get("boost", 3.0)) / float(pr.every)
+				if hit:
 					var off: Array = pr.get("offset", [16, 20])
-					props.append([pr.tex, Vector2(cx * T, cy * T) + Vector2(off[0], off[1]), h, cx, cy])
+					var pos := Vector2(cx * T, cy * T) + Vector2(off[0], off[1])
+					if not cl.is_empty():
+						var jit: float = float(cl.get("jitter", 12))
+						pos += Vector2(float((h / 31) % 1000) / 1000.0 - 0.5, float((h / 997) % 1000) / 1000.0 - 0.5) * 2.0 * jit
+						pos = pos.round()
+					if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
+						baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
+					else:
+						props.append([pr.tex, pos, h, cx, cy])
 					break
 	if img != null and theme.has("patches"):
 		_bake_patches(img, k, sc)
 	if img != null and (theme.has("decals") or theme.has("relief")):
 		_bake_decals(img, k, sc)
 	if img != null and shadow_img != null and theme.has("prop_shadow"):
-		_bake_prop_shadows(img, k, sc, props)
+		_bake_prop_shadows(img, k, sc, props + baked)
+	if img != null and not baked.is_empty():
+		_bake_small_props(img, k, sc, baked)
 	var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
 	ground_cache[k] = [t2, props]
 	return ground_cache[k]
+
+
+## 成簇噪声：每 cell 格一个哈希值，双线性 + smoothstep 插值（0–1），只用哈希、同一位置永远一样
+func _cl_noise(cx: int, cy: int, cell: float, salt: int) -> float:
+	var fx: float = float(cx) / cell
+	var fy: float = float(cy) / cell
+	var ix: int = floori(fx)
+	var iy: int = floori(fy)
+	var tx: float = fx - ix
+	var ty: float = fy - iy
+	tx = tx * tx * (3.0 - 2.0 * tx)
+	ty = ty * ty * (3.0 - 2.0 * ty)
+	var a: float = lerpf(_ch(ix, iy, salt), _ch(ix + 1, iy, salt), tx)
+	var b: float = lerpf(_ch(ix, iy + 1, salt), _ch(ix + 1, iy + 1, salt), tx)
+	return lerpf(a, b, ty)
+
+
+func _ch(ix: int, iy: int, salt: int) -> float:
+	return float(abs(hash(Vector2i(ix * 5 + 977 + salt, iy * 11 + 131))) % 10007) / 10007.0
+
+
+## 烘进地面块的小景物（成簇的草 / 雪丛）：贴图颜色按 bake_mix 往地砖平均色压（降对比、贴近雪地），1 贴图像素 = 区块 px·sc 像素；随机镜像
+var _bake_imgs: Dictionary = {}
+var _tile_mean := Color(-1, 0, 0)
+
+
+func _bake_small_props(img: Image, k: Vector2i, sc: float, baked: Array) -> void:
+	if _tile_mean.r < 0.0:
+		var ti: Image = _tile_img.duplicate()
+		ti.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+		_tile_mean = ti.get_pixel(0, 0)
+	var origin := Vector2(k.x, k.y) * CHUNK
+	for b in baked:
+		var flip: bool = int(b[2]) % 2 == 0
+		var key: String = "%s:%d" % [b[0], int(flip)]
+		var pi: Image = _bake_imgs.get(key)
+		if pi == null:
+			var t: Texture2D = tex.get(b[0])
+			if t == null:
+				continue
+			pi = _rgba(t).duplicate()
+			var mix: float = float(_prop_def(b[0]).get("bake_mix", 0.35))
+			for y in pi.get_height():
+				for x in pi.get_width():
+					var c: Color = pi.get_pixel(x, y)
+					if c.a > 0.0:
+						pi.set_pixel(x, y, Color(lerpf(c.r, _tile_mean.r, mix), lerpf(c.g, _tile_mean.g, mix), lerpf(c.b, _tile_mean.b, mix), c.a))
+			var s2: float = px * sc
+			if absf(s2 - 1.0) > 0.01:
+				pi.resize(maxi(1, roundi(pi.get_width() * s2)), maxi(1, roundi(pi.get_height() * s2)), Image.INTERPOLATE_NEAREST)
+			if flip:
+				pi.flip_x()
+			_bake_imgs[key] = pi
+		var c0: Vector2 = (b[1] - origin) * sc - Vector2(pi.get_width() * 0.5, pi.get_height())   # 脚底锚点，同 _spr
+		img.blend_rect(pi, Rect2i(0, 0, pi.get_width(), pi.get_height()), Vector2i(roundi(c0.x), roundi(c0.y)))
 
 
 ## 地面细节（萨米雪原，docs/396 §12）：只用哈希不抽随机数，烘进区块（在小景物之下）。
