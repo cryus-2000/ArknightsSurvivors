@@ -237,14 +237,6 @@ itch App 里扣掉标题栏 / 底栏后画面在 2.2:1 到 2.6:1 以上。根因
 - **本次改动**：`loader.js` 内核检查改为直接测引擎要的 wasm 特性——三段几十字节的小 wasm（SIMD：`i8x16.splat` + `popcnt`；异常：`try` + `catch_all`；BigInt：同步实例化一个 i64 恒等导出并用 `BigInt(3)` 调用，字节同 wasm-feature-detect 的检测模块），缺任一项就不下载资源、给「内核版本过旧」失败卡，文案改为「需要 Chrome 95 / iOS 16.4 以上」，诊断卡「报错」行写缺哪项（`WASM SIMD` / `WASM 异常处理` / `WASM BigInt`）。原来 Chrome 85–94、iOS 15–16.3 会过检查、下完 30 MB 才在编译时失败。
 - 验证：当前 Chromium 正常进到「开始游戏」；注入脚本让 SIMD 检测模块校验失败（模拟 Chrome 90）→ 2 秒内出失败卡，分片一个都没下。**没有在真正的旧内核（Chrome 83–94）上跑过**（本机没有旧版浏览器，下载旧版 Chromium 需用户同意）。
 
-## 部署（EdgeOne Pages）
-
-> 2026-10-14：本节已作废，留作记录。现行发布走 itch（docs/33「itch.io」「一键发版」）；阿里云 OSS + CDN 骨架见 docs/33，未接通。
-
-- 匿名试部署（无需登录，1 小时内须认领）：`npx -y edgeone makers deploy build/web --anonymous --site china --json`
-- 正式部署：`npx -y edgeone makers deploy build/web -n shuiyue-survivors -t <Pages API Token>`（token 放 `.edgeone_token`，已在 .gitignore）
-- 2026-09-25 第一次匿名部署成功（项目 makers-rz3tfzqiuxr1）。
-
 ## 构建
 
 ```

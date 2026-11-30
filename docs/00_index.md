@@ -1,7 +1,8 @@
 # 00 · 文档索引
 
-> 2026-11-26 重建（用户：「规格太多，是文档本身就太多了；过期的不需要了，该整合的整合」）。盘点与逐篇处理见 [420_docs_audit_1126](420_docs_audit_1126.md)。
-> **动手前先读 [spec/](spec/) 里对应的规格卡**：一页一张、只写现行口径、注明来源篇号；与来源文档冲突时以规格卡为准。原 407 设计规范总表已拆进规格卡。
+> **11-30 全领域规范整理**（用户：「把项目所有规范整理一遍，不要的全部删掉」）：**[规范总目录 spec/README](spec/README.md)**——14 张规格卡、每张一句话、删除清单、待你定清单。
+> **动手前先读 [spec/](spec/) 里对应的规格卡**：一页一张、只写现行口径、每条带来源；与来源文档冲突时以规格卡为准。
+> 11-26 重建本索引时删了 220 篇过期文档；11-30 又删 17、420 并删了 22 / 23 / 27 / 29 / 41 / 98 的过期小节（清单见 spec/README §2）。
 
 ## 规矩
 
@@ -14,30 +15,26 @@
 
 | 谁 | 先读 |
 |---|---|
-| 全部会话 | 本索引 → [spec/process](spec/process.md) → 06 → 41 §1–§3 → 36 §1–§3 → 39 → [spec/text](spec/text.md)（76） |
+| 全部会话 | 本索引 → [spec/README](spec/README.md) → [spec/process](spec/process.md) → [spec/test](spec/test.md) → 06 → 41 §1–§3 → 36 §1–§3 → 39 → [spec/text](spec/text.md)（76） |
 | 干员 | [spec/operator](spec/operator.md) → [spec/art](spec/art.md) → [spec/fx](spec/fx.md) → 61 → 26 → 23 → 91 → 108；改数值加 [spec/balance](spec/balance.md)、79；加新干员用技能 `new-operator` |
-| Boss与怪物 | [spec/boss](spec/boss.md) → [spec/bullets](spec/bullets.md) → 359 → 95 → 142b → 165 → 49c；加新怪用技能 `new-enemy` |
-| 数值 / 藏品 | [spec/balance](spec/balance.md) → 80 → 27 → 83 → 35 |
-| 界面与美术 | [spec/ui](spec/ui.md) → [spec/art](spec/art.md) → 37 → 98 → 87 → 104 → 62 |
-| 特效 | [spec/fx](spec/fx.md) → 368 → 270 → 280 §6 → 199 → 技能 `pixfx` / `vreview` |
+| Boss与怪物 | [spec/boss](spec/boss.md) → [spec/bullets](spec/bullets.md) → [spec/theme](spec/theme.md) → [spec/review](spec/review.md) → 359 → 95 → 142b → 165 → 49c；萨米看 393（分支）；加新怪用技能 `new-enemy` |
+| 数值 / 藏品 | [spec/balance](spec/balance.md) → [spec/contract](spec/contract.md) → 80 → 27 → 83 → 35 |
+| 界面与美术 | [spec/ui](spec/ui.md) → [spec/art](spec/art.md) → [spec/theme](spec/theme.md) → 37 → 98 → 87 → 104 → 62 |
+| 特效 | [spec/fx](spec/fx.md) → [spec/review](spec/review.md) → 368 → 270 → 280 §6 → 199 → 技能 `pixfx` / `vreview` |
+| 性能 / 部署 | [spec/perf](spec/perf.md) → 33 → 22 → 89 / 99 → 285 → 50 |
 | 音频 | 21 → 53 → 28 |
-| 部署 | 33 → 22 → 89 / 99 → 285 |
 | 文案 / 本地化 | [spec/text](spec/text.md) → 76 → 49 / 49a → 276 |
-| 主题 | 357 → 359 → 364 → 369 → 395；傀影 358 → 361 → 362 → 363 |
+| 主题 | [spec/theme](spec/theme.md) → 357 → 359 → 364 → 369 → 395；傀影 358 → 361 → 362 → 363 |
 
-## 规格卡（docs/spec/）
+## 规格卡（docs/spec/，一句话说明见 [README](spec/README.md)）
 
-| 卡 | 内容 |
+| 领域 | 卡 |
 |---|---|
-| [bullets](spec/bullets.md) | 弹体与预警：弹型、颜色、五种预警样式、公平上限、威慑下限 |
-| [boss](spec/boss.md) | Boss 与敌人设计：定位、结构、主轴、卡点、不弹提示 |
-| [fx](spec/fx.md) | 技能与终结技特效：观感、冲击帧、亮度与预算、审片 |
-| [art](spec/art.md) | 美术与精灵尺度：@2x、78 @2x 干员尺度、与立绘一致、B 方案 |
-| [ui](spec/ui.md) | 界面：风格、指挥台 HUD、硬规则、测试 |
-| [text](spec/text.md) | 文案：口吻、原作资料、术语、例外 |
-| [balance](spec/balance.md) | 数值口径：难度目标、对照方法、改数原则 |
-| [process](spec/process.md) | 测试与合入流程：角色、工作树与分支、测试、合入、磁盘 |
-| [operator](spec/operator.md) | 干员设计：技能结构、数据、成长 |
+| 战斗内容 | [bullets](spec/bullets.md) 弹体、预警与密度 · [boss](spec/boss.md) Boss 与敌人 · [contract](spec/contract.md) 危机合约 |
+| 角色与画面 | [operator](spec/operator.md) 干员 · [fx](spec/fx.md) 特效 · [art](spec/art.md) 美术 · [theme](spec/theme.md) 主题 |
+| 界面与文字 | [ui](spec/ui.md) 界面 · [text](spec/text.md) 文案 |
+| 数值与技术 | [balance](spec/balance.md) 数值与难度 · [perf](spec/perf.md) 性能与包体 |
+| 流程 | [test](spec/test.md) 测试与验收 · [review](spec/review.md) 审片 · [process](spec/process.md) 协作与发版 |
 
 ## 其他目录
 
@@ -47,7 +44,7 @@
 | [plans/](plans/) | 10-20 Spine 跑步试做等计划 |
 | img/398/ | 398 的截图 |
 
-## 文档一览（现行规格 / 在用设计稿 / 参考，共 111 篇）
+## 文档一览（现行细则 / 在用设计稿 / 参考，共 111 篇）
 
 
 ### 协作与流程
@@ -59,7 +56,6 @@
 | [41_agent_team](41_agent_team.md) | 多会话协作：协调人 + 工作会话 | 现行规格 | 入口文件引用；§4.6 历史队列可删 |
 | [106_codebase_overview_for_codex](106_codebase_overview_for_codex.md) | 106 代码架构总览（给 Codex 改代码用，2026-10-17） | 现行规格 | 入口文件引用（Codex 改代码） |
 | [409_handoff_1125](409_handoff_1125.md) | 409 交接页（2026-11-25，协调人写） | 现行规格 | 当前交接页 |
-| [420_docs_audit_1126](420_docs_audit_1126.md) | docs 盘点与删除清单（11-26） | 记录 | 331 篇逐篇处理；规格卡来源 |
 | [421_branch_triage_1126](421_branch_triage_1126.md) | 分支清理与磁盘清单（11-26） | 记录 | 未进 main 分支四分类、萨米合入顺序与冲突点、工作树与磁盘可清项 |
 
 ### 发布与平台
@@ -94,7 +90,6 @@
 
 | 文档 | 标题 | 类别 | 说明 |
 |---|---|---|---|
-| [17_combat_contract](17_combat_contract.md) | 战斗契约：伤害描述符、三技能制、能力标签（v1.8；§2 已被 docs/23 §4.2 v2.1 / docs/26 取代：三技能按精英化 | 现行规格 | 伤害描述符 / 能力标签 |
 | [27_balance_framework](27_balance_framework.md) | 数值平衡框架（P5） | 现行规格 | §2 分层、§3 档位与预算、§9 新干员流程在用；§1 目标看 38 §8.12，§6 口径看 80，§4 以 balance.json 为准 |
 | [35_relic_lanes](35_relic_lanes.md) | 藏品流派重做方案 | 现行规格 | 流派划分、职业门槛、流派加权；部分数值已被 65 §6 改（以 relic_effects.json 为准） |
 | [40_run_telemetry](40_run_telemetry.md) | 局内数据记录 | 现行规格 | runs.jsonl 格式，按包类型决定写不写 |
@@ -230,4 +225,4 @@
 
 ## 已删文档
 
-11-26 删 220 篇（清单见 [420](420_docs_audit_1126.md) §3「处理」列为「归档」的行，实际执行为 `git rm`）；更早 11-18 删的见 git 历史。查原文：`git log --all --oneline -- 'docs/<号>*'`。
+11-26 删 220 篇（清单在提交 fdf954091 的 docs/420）、11-30 删 17 / 420（见 [spec/README](spec/README.md) §2）；更早 11-18 删的见 git 历史。查原文：`git log --all --oneline -- 'docs/<号>*'`。
