@@ -3256,6 +3256,24 @@ func _press_px(cv, c: Vector2, cells: Array, col: Color, ol: Color) -> void:
 		cv.draw_rect(Rect2(c + (q as Vector2) * PX, Vector2(PX, PX)), col)
 
 
+## 沿方向 d 的一根尖棱（prof = 从尾到尖每格的宽度，单位美术格）：先描边、再本体、受光一列在法线正侧
+func _press_icicle(cv, c: Vector2, d: Vector2, prof: Array, body: Color, lit: Color, ol: Color) -> void:
+	var nv := d.orthogonal()
+	var n: int = prof.size()
+	var cells: Array = []
+	var lits: Array = []
+	for i in n:
+		var wd: int = int(prof[i])
+		for j in wd:
+			var q: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd - 1) * 0.5)).round()
+			cells.append(q)
+			if j == wd - 1 and wd > 1:
+				lits.append(q)
+	_press_px(cv, c, cells, body, ol)
+	for q in lits:
+		cv.draw_rect(Rect2(c + (q as Vector2) * PX, Vector2(PX, PX)), lit)
+
+
 func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 	var c: Vector2 = _snap(b.pos + Vector2(0, -16))
 	var age: float = float(b.get("age", 0.0))
@@ -3265,9 +3283,8 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 	match st:
 		"will":
 			# 雪片：十字 + 中心（5 格），浅冰蓝 / 深蓝灰描边；随落下慢慢转 45°（两种朝向交替）
-			var diag: bool = int(age * 3.0 + float(int(float(b.v0.x)) % 7)) % 2 == 0
-			var cells: Array = [Vector2(0, 0), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)] if diag else [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
-			_press_px(cv, c, cells, Color(0.72, 0.86, 0.97), Color(0.16, 0.24, 0.38))
+			# 11-30 协调人：小点 1× 下看不见 → 下落的冰锥（长 9 格 = 18 px、宽 3 格，尖朝下落方向），中间调冰蓝 + 一列受光 + 深蓝灰描边，无白芯
+			_press_icicle(cv, c, Vector2.from_angle(a), [1, 2, 3, 3, 3, 2, 2, 1, 1], Color(0.5, 0.68, 0.86), Color(0.74, 0.87, 0.97), Color(0.14, 0.21, 0.34))
 		"lead":
 			# 冰屑：沿飞行方向 4 格长的小菱片，深青 / 暗描边，头一格亮青
 			var d := Vector2.from_angle(a)
@@ -3528,7 +3545,7 @@ func _fin_front(w, cv, now: float) -> void:
 				embers(o.pos + Vector2(0, -20), 4, ICEL[3], 120.0, 300.0, 0.5, 5.0)
 			var r: float = float(o.r)
 			if r <= 18.0:
-				_icicle_stake(w, o.pos, up)
+				_ice_cluster(w, o.pos, up)   # 11-30 协调人：整排同形冰凌像栅栏桩 → 冰柱破土那套像素冰簇，按位置错落
 				if left < 0.12 and not o.get("fx_shat", false):
 					o["fx_shat"] = true
 					_shatter("icicle", o.pos, 1.0, 160.0)
@@ -3810,6 +3827,22 @@ func _draw_white_flash(w, now: float) -> void:
 
 
 ## 冰凌林冰桩：像素冰凌上下翻（尖朝上）插在地里，按 up 从地里顶出（只露出尖那一段），脚下一圈碎雪
+## 冰凌林冰桩（r≤18）：冰柱破土同一套像素冰柱贴图（5 档受光、多变体），按位置哈希缩放 0.45–0.7、左右错开 ±6、
+## 旁边再顶出 1–2 颗小冰晶（0.25–0.4），同一排读成一簇簇冰，不是等距同形的桩
+func _ice_cluster(w, p: Vector2, up: float) -> void:
+	w.tb_flush()
+	var hs: int = absi(hash(Vector2i(int(p.x) * 5, int(p.y) * 3)))
+	var main_s: float = 0.45 + 0.25 * float(hs % 11) / 10.0
+	var jx: float = float(hs % 13 - 6)
+	var ang: float = PI * 0.5 + float((hs / 13) % 7 - 3) * 0.06
+	var nsat: int = 1 + (hs / 91) % 2
+	for i in nsat:
+		var hs2: int = absi(hash(Vector2i(hs, i)))
+		var off := Vector2((10.0 + float(hs2 % 10)) * (1.0 if (hs2 / 10) % 2 == 0 else -1.0), float(hs2 % 5))
+		_pillar_draw(p + off, ang + (0.2 if off.x > 0.0 else -0.2), 0.25 + 0.15 * float(hs2 % 5) / 4.0, clampf(up * 1.3 - 0.3, 0.0, 1.0))
+	_pillar_draw(p + Vector2(jx, 0), ang, main_s, up)
+
+
 func _icicle_stake(w, p: Vector2, up: float) -> void:
 	w.tb_flush()
 	var tx: Texture2D = _wt("icicle")
