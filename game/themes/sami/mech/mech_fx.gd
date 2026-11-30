@@ -64,7 +64,7 @@ const KHAN := [Color(0.16, 0.02, 0.02), Color(0.45, 0.05, 0.04), Color(0.72, 0.1
 const LUKA := Color(0.95, 1.0, 0.3)          # 路加弹环 / 日晷：金黄 64°（docs/393 §11.11）
 const LUKA_D := Color(0.3, 0.2, 0.08)        # 路加暗边：深褐
 const LUKA_O := Color(1.0, 0.62, 0.15)       # 路加本体 / 出手火光：金橙
-const TEALC := [Color(0.0, 0.04, 0.025), Color(0.0, 0.15, 0.11), Color(0.04, 0.29, 0.21), Color(0.1, 0.44, 0.31), Color(0.29, 0.64, 0.48)]   # 木裂原作 smlead_buff 深青
+const TEALC := [Color(0.03, 0.03, 0.04), Color(0.13, 0.13, 0.16), Color(0.32, 0.33, 0.38), Color(0.52, 0.1, 0.1), Color(0.88, 0.93, 0.98)]   # 11-30 协调人：木裂 = 灰黑 + 冷白 + 暗红（原深青读成绿色根线，不在木裂配色里）；[黑, 深灰, 中灰, 暗红, 冷白]
 const LIL := [Color(0.3, 0.16, 0.45), Color(0.54, 0.28, 0.8), Color(0.7, 0.46, 0.95), Color(0.85, 0.7, 1.0), Color(1.0, 0.96, 1.0)]   # 克雷松淡紫 270°
 const WILLC := [Color(0.3, 0.22, 0.45), Color(0.62, 0.62, 0.8), Color(0.86, 0.86, 0.98), Color(1.0, 1.0, 1.0)]   # 意志冰白低饱和 + 暗紫边
 var flakes: Array = []       # 木裂剥落片 [p0, v, t0, 寿命, 尺寸, 转速, 色]
@@ -98,7 +98,7 @@ func _init(game: Game) -> void:
 	for i in 3:
 		ice_puff.append(_fog_tex(32, 32, 1301 + i, true, Color(0.78, 0.92, 0.98), Color(1.0, 1.0, 1.0)))   # 浓处白、稀处浅青   # 亮雪地上要读得出：浓处纯白（比雪亮）、稀处冰蓝
 		grey_puff.append(_fog_tex(32, 32, 1401 + i, true, Color(0.5, 0.5, 0.54), Color(0.7, 0.7, 0.74)))
-	teal_band = _fog_tex(128, 32, 1601, false, Color(0.04, 0.29, 0.21), Color(0.0, 0.06, 0.04))
+	teal_band = _fog_tex(128, 32, 1601, false, Color(0.3, 0.08, 0.08), Color(0.05, 0.05, 0.06))   # 木裂冲刺地痕：暗红 → 灰黑
 	for i in 3:
 		lil_puff.append(_fog_tex(32, 32, 1701 + i, true, Color(0.54, 0.28, 0.8), Color(0.85, 0.7, 1.0)))
 	grey_band = _fog_tex(128, 32, 1501, false, Color(0.5, 0.5, 0.54), Color(0.68, 0.68, 0.72))
@@ -3318,11 +3318,9 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 		"lead":
 			# 冰屑：沿飞行方向 4 格长的小菱片，深青 / 暗描边，头一格亮青
 			var d := Vector2.from_angle(a)
-			var cells2: Array = []
-			for i in 4:
-				cells2.append(((d * (float(i) - 1.5)).round()))
-			_press_px(cv, c, cells2, TEALC[3], OLC)
-			cv.draw_rect(Rect2(c + (d * 1.5).round() * PX, Vector2(PX, PX)), TEALC[4])
+			# 11-30 协调人：小黑点看不见 → 小冰棱（8 格 = 16 px，尾宽尖细），灰身 + 冷白受光列 + 尖端冷白，深描边全包
+			_press_icicle(cv, c, d, [2, 2, 2, 2, 1, 1, 1, 1], Color(0.4, 0.42, 0.48), TEALC[4], OLC)
+			cv.draw_rect(Rect2(c + (d * 3.0).round() * PX, Vector2(PX, PX)), TEALC[4])
 		"lion":
 			# 刻度：沿径向的短刻线（4 格长、2 格宽），金黄 / 深褐描边——历盘的刻度，不是圆弹
 			var d2 := Vector2.from_angle(a)

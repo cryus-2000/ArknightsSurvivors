@@ -19,6 +19,7 @@ var RAMP := {
 	"cresson": _ramp(Color8(176, 120, 236), Color8(104, 60, 166), Color8(226, 196, 255)),
 	"khan": _ramp(Color8(196, 40, 30), Color8(110, 14, 10), Color8(250, 120, 92)),
 	"lion": _ramp(Color8(244, 172, 36), Color8(164, 98, 12), Color8(255, 230, 124)),
+	"lead_k": [Color.WHITE, Color8(232, 238, 246), Color8(176, 186, 198), Color8(128, 26, 30), Color8(40, 12, 16)],   # 11-30 木裂刃片：冷白受光 / 暗红 / 黑红背光（原淡粉白叶形弹环）
 	"will_ice": [Color.WHITE, Color8(214, 236, 252), Color8(170, 210, 244), Color8(84, 140, 210), Color8(36, 58, 140)],   # 11-30 意志碎冰：冰白 / 中蓝 / 深靛
 	"shaman": _ramp(Color8(150, 172, 250), Color8(64, 86, 196), Color8(214, 226, 255)),   # 11-28 冰屑：冰白 + 浅靛
 	"vine": _ramp(Color8(96, 62, 38), Color8(54, 34, 22), Color8(142, 100, 64)),           # 11-28 土块：深褐 + 浅褐
@@ -26,7 +27,7 @@ var RAMP := {
 ## 敌人种类 → [配色, 形状, 是否对称, 尘]
 const KIND := {
 	"blade": ["blade", "crescent", false, "smoke"], "wanderer": ["blade", "crescent", false, "smoke"],
-	"will": ["will_ice", "shard", false, "snow"], "lead": ["lead", "leaf", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
+	"will": ["will_ice", "shard", false, "snow"], "lead": ["lead_k", "shard", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
 	"khan": ["khan", "lance", false, "sand"], "lion": ["lion", "sun", true, "sand"],
 	"shaman": ["shaman", "shard", false, "snow"], "shaman2": ["shaman", "shard", false, "snow"],   # 11-28：水滴形 → 不规则棱角碎冰
 	"vine": ["vine", "clod", false, "snow"], "vine2": ["vine", "clod", false, "snow"],             # 11-28：绿叶片 → 棱角土块
