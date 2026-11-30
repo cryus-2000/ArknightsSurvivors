@@ -2897,10 +2897,8 @@ func _wdraw(nm: String, base: Vector2, s := 1.0, col := Color.WHITE, sil := fals
 	g.wcv.draw_texture_rect(tx, Rect2(_snap(base - Vector2(sz.x * 0.5, sz.y - 2.0 * s)), sz), false, col)
 
 
-## 银凇「可以躲」的提示（11-30 用户：金色描边像贴纸，和 A1 场景不融）：去掉金边，改成场景里的光；两个方向待选（--treecue=1 / 2，缺省 1）
-##   1 = 树脚一圈受光积雪：不规则雪堆（左上受光冷白、右下背光冷蓝），随心跳亮一档
-##   2 = 树冠受光：整棵提亮一档 + 左上 1 像素冷白受光边（同 A1 光向）随心跳明暗，树脚几颗冷闪点
-var _tree_cue := -1
+## 银凇「可以躲」的提示（11-30 用户：金色描边像贴纸，和 A1 场景不融）：去掉金边，改成树脚一圈受光积雪——
+## 不规则雪堆（左上受光冷白、右下背光冷蓝），随心跳亮一档（11-30 用户在两方向里选定这一个）
 const SNOW_LIT := Color(0.902, 0.949, 0.973)    # #E6F2F8 受光雪（docs/396 §14.1）
 const SNOW_MID := Color(0.655, 0.804, 0.867)    # #A7CDDD
 const SNOW_BACK := Color(0.369, 0.525, 0.635)   # #5E86A2 背光冷面
@@ -2908,27 +2906,8 @@ const SNOW_BACK := Color(0.369, 0.525, 0.635)   # #5E86A2 背光冷面
 
 func _rime_tree(w, tp: Vector2, now: float, cracked: bool) -> void:
 	w.tb_flush()
-	if _tree_cue < 0:
-		_tree_cue = 1
-		for a in Cfg.dev_args():
-			if a.begins_with("--treecue="):
-				_tree_cue = int(a.substr(10))
-	var hb: float = _beat(now)
-	var nm: String = "rime_tree_cracked" if cracked else "rime_tree"
-	if _tree_cue == 2:
-		_wdraw(nm, tp + Vector2(-2, -2), 1.0, Color(SNOW_LIT.r, SNOW_LIT.g, SNOW_LIT.b, 0.45 + 0.4 * hb), true)   # 左上受光边
-		var k: float = 1.1 + 0.08 * hb
-		_wdraw(nm, tp, 1.0, Color(k, k * 1.02, k * 1.04))
-		for i in 3:
-			var ph: float = fposmod(now * 1.3 + float(i) * 0.37 + tp.x * 0.01, 1.0)
-			var a: float = pow(maxf(0.0, sin(ph * PI)), 6.0)
-			if a > 0.05:
-				var q: Vector2 = _snap(tp + Vector2(-16.0 + 14.0 * float(i), 4.0 - 3.0 * float(i % 2)))
-				g.wcv.draw_rect(Rect2(q - Vector2(1, 3), Vector2(2, 6)), Color(1, 1, 1, a * 0.9))
-				g.wcv.draw_rect(Rect2(q - Vector2(3, 1), Vector2(6, 2)), Color(1, 1, 1, a * 0.9))
-		return
-	_snow_skirt(tp, hb)
-	_wdraw(nm, tp)
+	_snow_skirt(tp, _beat(now))
+	_wdraw("rime_tree_cracked" if cracked else "rime_tree", tp)
 
 
 ## 树脚积雪：像素块拼的不规则雪堆（左宽右窄、上缘起伏），三层色按 A1 光向分受光 / 中间 / 背光
