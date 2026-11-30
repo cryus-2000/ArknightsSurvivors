@@ -476,11 +476,11 @@ func _vents_follow(e: Dictionary) -> void:
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
 		if g.t >= float(e.vent_spit[i]):
-			e.vent_spit[i] = g.t + 1.2
+			e.vent_spit[i] = g.t + 1.0   # 11-30 协调人：熔岩团加密（1.2 秒 4 团 → 1.0 秒 5 团），引火打破绽必须做、不是白送
 			if p.distance_to(g.ppos) > 90.0:
 				var a: float = (g.ppos - p).angle()
-				for sd in [-0.36, -0.12, 0.12, 0.36]:
-					shot(e, p, a + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4})
+				for sd in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+					shot(e, p, a + sd, 150.0, 1, 0.08 / ppx, {"hold": 0.2, "life": 2.4})   # 熔岩团单发 8%（11-30：5% 时承伤只有 22%）
 
 
 ## 熔岩口喷发（11-28 r4：每 7 秒 3 个、先喷离队长最近的口、r85）：依次（间隔 0.6），① 预警 1.2；二幕再沿相邻两口之间的裂缝烧一道 ②；喷发点连着的藤痕一起着火
@@ -514,12 +514,12 @@ func _erupt(e: Dictionary) -> void:
 
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
 func _erupt_one(e: Dictionary, p: Vector2) -> void:
-	var w := w_circle(e, p, 110.0, 1.3, 0.15, "")   # 11-30：r85 → 110（锁定 ≥1.26）
+	var w := w_circle(e, p, 130.0, 1.5, 0.15, "")   # 11-30：r85 → 130（锁定 ≥1.45）
 	w.cb = func(_ww):
-		_ignite(e, p, 110.0)
+		_ignite(e, p, 130.0)
 		_chips(e, p, (g.ppos - p).angle(), 6, PI)
 		if g.foe != null:
-			g.foe.env_blast(p, 110.0, 10.0)
+			g.foe.env_blast(p, 130.0, 10.0)
 
 
 ## 环境伤害打到它：脆弱 dur 秒、受伤 ×2.0（古老的结晶 6 秒由 on_crystal 传）
