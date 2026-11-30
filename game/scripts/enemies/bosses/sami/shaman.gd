@@ -12,6 +12,11 @@
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 
+const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：冰链甩出的冰棱，中弹，hold 0.25 秒显形后飞
+const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
+const BEAT := [2.4, 1.8]  # 压力层「甩链」节拍：一幕 / 二幕
+
+
 func _hol(e: Dictionary) -> bool:
 	return e.type == "shaman2"
 
@@ -51,7 +56,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.relo_t = g.t + 10.0
 		var side: Vector2 = dir.orthogonal() * (1.0 if int(g.t) % 2 == 0 else -1.0)
 		_hop(e, side, 340.0)
-		later(e, 0.6, func(): _chips(e, e.pos, dir.angle() + PI, 4, PI * 0.5))   # 11-28：落地 8 粒弹圈 → 4 片冰屑
+		later(e, 0.6, func(): _icicles(e, e.pos, dir.angle() + PI, PI, 8, 30.0, 320.0, [(g.ppos - e.pos).angle()]))   # 11-30：落地甩一圈 8 枚冰棱（朝队长那侧不出）
 	# 馈赠
 	if float(e.get("gift_cd", 0.0)) == 0.0:
 		e.gift_cd = g.t + 6.0
@@ -59,6 +64,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.gift_cd = g.t + 15.0
 		_gift(e)
 	_balls(e, dt)
+	_beat(e)
 	_group_pick(e, ready, dir, dist)
 
 
@@ -66,7 +72,61 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, 1, 0.05, {"life": 1.0})
+		shot(e, p, ang + u * spread, 150.0, 1, _ipct(e), {"life": 1.0})
+
+
+## 冰棱 / 冰屑单发：不吃招式倍率 pat_x（11-30 修：原来冰屑 0.05 × pat_x 7.7 每片都顶到 25% 封顶）
+func _ipct(e: Dictionary) -> float:
+	return ICE_PCT / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+
+
+## ---- 冰棱（11-30 水月框架，docs/393 §15.4）：从 c 处沿 ang ±half 排出 n 枚冰棱，hold 0.25 秒显形后以 200 px/秒飞到 reach；
+## half ≥ π 时绕一圈均分；gaps 里的方向 ±0.3 弧度不出（缺口）
+func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 520.0, gaps: Array = []) -> void:
+	for i in n:
+		var u: float = 0.0 if n == 1 else float(i) / float(n - 1)
+		var a: float = ang + lerpf(-half, half, u) if half < PI - 0.01 else ang + TAU * float(i) / float(n)
+		var skip := false
+		for ga in gaps:
+			if absf(angle_difference(a, float(ga))) < 0.3:
+				skip = true
+		if skip:
+			continue
+		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, 1, _ipct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)})
+
+
+## ---- 压力层「甩链」（不算招，不占出招令牌）：每 2.4 秒（二幕 1.8，空洞 ×0.9）雪祀甩一下冰链。
+## 单拍 A：雪祀朝队长甩出 50° 冰棱 5 枚（二幕 7）；双拍 B：冰链抽中离队长最近的 2 只小怪（队长 120 内的不算），每只身上崩出 40° 冰棱 3 枚朝队长
+## （冰链在小怪间弹跳 → 小怪就是压力层的出弹点）；场上没小怪时 B 拍改回 A。本体动作：抬杖 0.2 秒（pose）→ 甩出 → 收杖 0.15
+func _beat(e: Dictionary) -> void:
+	if e.get("coma", false):
+		return
+	if not e.has("beat_t"):
+		e.beat_t = g.t + 2.0
+	if g.t < float(e.beat_t):
+		return
+	var p2: bool = act_i(e) >= 1
+	e.beat_t = g.t + float(BEAT[1 if p2 else 0]) * (0.9 if _hol(e) else 1.0)
+	e.beat_n = int(e.get("beat_n", 0)) + 1
+	pose(e, 0.2)
+	var ms: Array = []
+	if int(e.beat_n) % 2 == 0:
+		for m in g.enemies:
+			if not m.dead and not m.boss and not m.get("chest", false) and (m.pos as Vector2).distance_to(g.ppos) >= 120.0 and (m.pos as Vector2).distance_to(e.pos) < 520.0:
+				ms.append(m)
+		ms.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
+	if ms.is_empty():
+		var a: float = (g.ppos - e.pos).angle()
+		later(e, 0.2, func(): _icicles(e, e.pos, a, deg_to_rad(25.0), 7 if p2 else 5, 30.0))
+		return
+	var path: Array = [e.pos]
+	for m in ms.slice(0, 2):
+		var mp: Vector2 = m.pos
+		path.append(mp)
+		later(e, 0.2, func(): _icicles(e, mp, (g.ppos - mp).angle(), deg_to_rad(20.0), 3, 16.0, 420.0))
+	if not e.has("links"):
+		e["links"] = []
+	e.links.append({"path": path, "until": g.t + 0.5, "t0": g.t})
 
 
 ## 跳步：按击退写法自推 ln（初速 √(1800·ln)，900/s² 减速）
@@ -153,6 +213,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 ## （r 85，11-28 r3 从 70 放大；1.05 / 锁定 1.02），到点炸开（小怪落点 12%、队长落点 16%，空洞每跳 ×0.9），炸开处崩 2 片冰屑。没有小怪就直接一跳打队长。
 ## 链本身是空中的弧（只画），伤人的是每个落点的冰晶；离小怪远就安全
 func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	pose(e, 0.3)   # 本体动作（11-30，docs/393 §15.4）：抬杖 0.3 → 冰链射出
 	var hop: float = 300.0 if _hol(e) else 240.0
 	var jumps: int = 4 if _hol(e) else 3
 	var cur: Vector2 = e.pos
@@ -185,7 +246,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var q: Vector2 = g.ppos if last else p
 			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "track_pos": "leader" if last else "", "track": 0.2 if last else 0.0})
 			w.cb = func(ww):
-				_chips(e, ww.pos, (ww.pos - e.pos).angle(), 2, 0.8))
+				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
 	var full: Array = path.duplicate()
 	full.append(g.ppos)
 	if not e.has("links"):
@@ -196,6 +257,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70、半宽 8）0.6 秒长满
 func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	pose(e, 0.9)   # 本体动作（11-30，docs/393 §15.4）：杖尖指地 0.9 → 落点结晶
 	var p: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 60.0)
 	var w := w_circle(e, p, 45.0, 0.9, 0.20, "霜陷·冰晶")
 	w.cb = func(_ww):
@@ -204,7 +266,7 @@ func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p})
 		later(e, 0.6, func():
 			for k in 6:
-				_chips(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 1))   # 11-28：12 发弹圈 → 6 根冰枝末端各掉 1 片
+				_icicles(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 0.0, 1, 0.0, 360.0))   # 11-30：6 根冰枝末端各射出 1 枚冰棱
 	return 1.2
 
 
@@ -215,6 +277,7 @@ const CAGE_R1 := 120.0
 
 
 func _d_hex(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	pose(e, 0.9)   # 本体动作（11-30，docs/393 §15.4）：杖插地 0.9 → 冰柱立起、开始收
 	var c: Vector2 = g.ppos
 	var a0: float = (c - e.pos).angle()
 	var gaps: Array = [a0, a0 + TAU / 3.0]   # 断口方向（段中点）：背对雪祀那段 + 偏 120°
@@ -251,7 +314,7 @@ func _tick_cage(e: Dictionary) -> void:
 				if absf(angle_difference(mid, float(ga))) < PI / 6.0:
 					broken = true
 			if not broken:
-				_chips(e, (cg.c as Vector2) + Vector2.from_angle(mid) * r, mid, 2, 0.3)
+				_icicles(e, (cg.c as Vector2) + Vector2.from_angle(mid) * r, mid, 0.35, 3, 0.0, 420.0)   # 11-30：链崩断每段外甩 3 枚
 		e.erase("cage")
 
 
@@ -259,6 +322,7 @@ func _tick_cage(e: Dictionary) -> void:
 ## 链上留 1 个断口（宽 120，11-28 r3 从 140 收窄）；两道，间隔 1.2 秒，断口错开约 140；断口预先画 1.0 秒。整招 1.0 + 1.2 + 2.8 = 5.0 秒结束。
 ## 扫速超过步行（150），只能靠断口躲：断口离队长最远约 100，预警 1.0 + 链走到队长 1.4 秒 = 2.4 秒够走到；扫到 10%，每道一次
 func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	pose(e, 1.0)   # 本体动作（11-30，docs/393 §15.4）：举杖 1.0 → 链扫开始
 	var wv: Vector2 = _wind(e)
 	var nrm: Vector2 = wv.orthogonal()
 	var c: Vector2 = g.ppos
@@ -306,6 +370,7 @@ func _tick_sweep(e: Dictionary) -> void:
 ## ---- F 踏雪·收屑（二幕 ②）：沿一条穿过队长身边的直线跳 420（半宽 30，0.8 / 0.6），留 6 个冰脚印；
 ## 11-28：脚印连成冰链（0.6 秒）再崩断，不再飞回冰屑弹
 func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
+	pose(e, 0.8)   # 本体动作（11-30，docs/393 §15.4）：蹲身 0.8 → 跳出
 	var a: float = dir.rotated(0.25).angle()
 	var from: Vector2 = e.pos
 	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "踏雪·收屑")
@@ -318,13 +383,18 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 		e["prints"] = {"pts": prints, "until": g.t + 1.2}
 		# 11-28 改连链：6 个冰脚印连成一条冰链（半宽 14，0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
 		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from})
-		w2.cb = func(_ww): _chips(e, from.lerp(land, 0.5), dv.angle() + PI * 0.5, 2, 0.4)
+		w2.cb = func(_ww):
+			for kk in 4:   # 11-30：冰链崩断，沿链 4 处向两侧各甩 1 枚冰棱
+				var q: Vector2 = from.lerp(land, 0.2 + 0.2 * kk)
+				_icicles(e, q, dv.angle() + PI * 0.5, 0.0, 1, 0.0, 300.0)
+				_icicles(e, q, dv.angle() - PI * 0.5, 0.0, 1, 0.0, 300.0)
 	return 1.8
 
 
 ## ---- G 虚无道标（11-28 改四边形围笼）：4 个道标落成以队长为心、外接半径 300 的正方形（边长约 424），道标之间连冰链 2 秒；
 ## 四条边按顺时针每 0.5 秒亮一条结算（0.9 + 0.5k 秒，链宽 16），往还没亮的那条边外走；最后一条结算处迸 2 片冰屑
 func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	pose(e, 0.4)   # 本体动作（11-30，docs/393 §15.4）：抛道标 0.4
 	var c: Vector2 = g.ppos
 	var a0: float = (e.pos - c).angle() + PI / 4.0
 	var vs: Array = []
@@ -335,8 +405,7 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = vs[k]
 		var q: Vector2 = vs[(k + 1) % 4]
 		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.5 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p})
-		if k == 3:
-			w.cb = func(_ww): _chips(e, p.lerp(q, 0.5), (p.lerp(q, 0.5) - c).angle(), 2, 0.4)
+		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
 	return 2.6
 
 
