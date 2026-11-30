@@ -2915,7 +2915,6 @@ func _rime_tree(w, tp: Vector2, now: float, cracked: bool) -> void:
 				_tree_cue = int(a.substr(10))
 	var hb: float = _beat(now)
 	var nm: String = "rime_tree_cracked" if cracked else "rime_tree"
-	g.vfx.spr("shadow", 1, 0, tp + Vector2(10, 3), PX * 2.2)   # A1 接地影（右下）
 	if _tree_cue == 2:
 		_wdraw(nm, tp + Vector2(-2, -2), 1.0, Color(SNOW_LIT.r, SNOW_LIT.g, SNOW_LIT.b, 0.45 + 0.4 * hb), true)   # 左上受光边
 		var k: float = 1.1 + 0.08 * hb
@@ -2938,16 +2937,16 @@ func _snow_skirt(tp: Vector2, hb: float) -> void:
 	var k: float = 1.0 + 0.07 * hb
 	var lit := Color(minf(1.0, SNOW_LIT.r * k), minf(1.0, SNOW_LIT.g * k), minf(1.0, SNOW_LIT.b * k))
 	var seed: int = int(absf(tp.x) * 7.0 + absf(tp.y) * 13.0)
-	for row in 7:   # 每行 2 世界像素（1 美术像素），自上而下变宽
-		var y: float = -4.0 + float(row) * 2.0
-		var hw: float = 12.0 + float(row) * 4.0 + float((seed >> row) % 3) * 2.0
+	for row in 8:   # 每行 2 世界像素（1 美术像素），自上而下变宽
+		var y: float = -8.0 + float(row) * 2.0
+		var hw: float = 14.0 + float(row) * 5.0 + float((seed >> row) % 3) * 2.0
 		var x0: float = -hw - 2.0
 		var x1: float = hw - 4.0 + float((seed >> (row + 2)) % 2) * 2.0
 		var p0: Vector2 = _snap(tp + Vector2(x0, y))
 		var wdt: float = x1 - x0
 		cv.draw_rect(Rect2(p0, Vector2(wdt, 2)), SNOW_MID)
 		var lw: float = wdt * (0.55 - float(row) * 0.04)
-		cv.draw_rect(Rect2(p0, Vector2(round(lw / 2.0) * 2.0, 2)), lit if row < 5 else SNOW_MID)
+		cv.draw_rect(Rect2(p0, Vector2(round(lw / 2.0) * 2.0, 2)), lit if row < 6 else SNOW_MID)
 		var bw: float = round(wdt * (0.18 + float(row) * 0.04) / 2.0) * 2.0
 		cv.draw_rect(Rect2(p0 + Vector2(wdt - bw, 0), Vector2(bw, 2)), SNOW_BACK if row > 2 else SNOW_MID)
 
