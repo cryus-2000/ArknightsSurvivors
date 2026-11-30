@@ -136,7 +136,17 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if role == "solo" and g.t >= float(e.get("final_t", 0.0)) and float(e.get("final_t", 0.0)) > 0.0:
 		_final_ult(e)
 		return
+	# 11-30 角色节奏「二重奏」（docs/393 §15.8）：二 / 三幕两王都在场时一问一答——轮到谁谁出招，出完把话头交给对方，
+	# 间隔二幕 1.8 秒、三幕 1.4 秒（逐渐加快；11-30 试跑 2.5 / 2.0 时空窗 3.5 秒偏长）；一幕本来就是主攻 / 牵制轮换，决胜只剩一王，不受限。
+	# 原作：征服初始 10、敕令初始 25，两招天生错开 15 秒
+	var duet: bool = m != null and int(c.phase) >= 1 and role != "solo"
+	if duet and (g.t < float(c.get("turn_t", 0.0)) or (str(c.get("turn", "khan")) != _nm(e) and g.t < float(c.get("turn_t", 0.0)) + 3.0)):   # 轮到的那位 3 秒都出不了招，就让给对方
+		return
+	var b0: float = float(e.get("busy_t", 0.0))
 	pick(e, ready, dir, dist)
+	if duet and float(e.get("busy_t", 0.0)) != b0:
+		c.turn = _nm(m)
+		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8)
 	if _khan(e) and role != "support" and dist > 380.0 and g.t >= float(e.get("ride_t", 0.0)):
 		e.ride_t = g.t + 7.0
 		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.2, "fit_len": true})   # 纵马（不算招）

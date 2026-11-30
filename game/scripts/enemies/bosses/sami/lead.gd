@@ -13,7 +13,8 @@ const STOP_R := 60.0
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
 	obst_tick(e)
-	ambient(e, dt, "shard")
+	e.cd_k = pow(0.8, float(act_i(e)))   # 11-30 角色节奏「英雄」（docs/393 §15.8）：每过一道卡点招式冷却 ×0.8（一幕 1.0 → 末段 0.51）
+	_shard_ring(e, dt)
 	var c: Vector2 = center(e)
 	if not e.has("stops"):
 		e["stops"] = []
@@ -54,6 +55,18 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			for k in 4:
 				shot(e, o.pos, TAU * k / 4.0 + PI / 4.0, 220.0, 2, 0.08, {"life": 2.5})
 	pick(e, ready and float(e.get("annihil_t", 0.0)) <= g.t, dir, dist)
+
+
+## ---- 压力层「冰屑环」（11-30，替换公共 ambient shard）：周身冰屑环朝队长留缺口；间隔随卡点加速 1.3 × 0.85^幕（一幕 1.3 → 末段 0.8 秒）
+func _shard_ring(e: Dictionary, dt: float) -> void:
+	if e.get("coma", false) or e.get("invuln", false):
+		return
+	e["amb_acc"] = float(e.get("amb_acc", 0.0)) + dt
+	var iv: float = 1.3 * pow(0.85, float(act_i(e)))
+	while float(e.amb_acc) >= iv:
+		e.amb_acc = float(e.amb_acc) - iv
+		e["amb_n"] = int(e.get("amb_n", 0)) + 1
+		ring(e, e.pos, 14, 80.0, 1, 0.04, [(g.ppos - e.pos).angle()], float(e.amb_n) * 0.26, {"life": 6.0, "small": true})
 
 
 func moves(e: Dictionary) -> Array:
@@ -99,13 +112,25 @@ func on_gate(e: Dictionary) -> void:
 
 
 func _annihilate(e: Dictionary) -> void:
-	e.annihil_t = g.t + 3.0
+	# 11-30「冲成一片」：每过一道卡点多冲一段（一次 4 段、二次 5 段、三次 6 段），段间 0.75 秒（原 1.0），每段沿冲线两侧崩冰屑
+	var n: int = 3 + clampi(act_i(e), 1, 3)
+	var dur: float = 0.15 + 0.75 * float(n) + 0.3
+	e.annihil_t = g.t + dur
 	e.move_name = "自我泯灭"
 	e.move_t = g.t
 	_pulse(e)
-	for k in 3:
-		later(e, 0.15 + 1.0 * k, func(): w_stab(e, (g.ppos - e.pos).angle(), clampf(e.pos.distance_to(g.ppos) + 80.0, 200.0, 460.0), 60.0, 0.6, 0.20, ""))
-	later(e, 3.0, _annihil_end.bind(e))
+	pose(e, 0.75)
+	for k in n:
+		later(e, 0.15 + 0.75 * k, func():
+			var w := w_stab(e, (g.ppos - e.pos).angle(), clampf(e.pos.distance_to(g.ppos) + 80.0, 200.0, 460.0), 60.0, 0.6, 0.20, "")
+			var from: Vector2 = e.pos
+			w.cb = func(ww):
+				var dv: Vector2 = Vector2.from_angle(float(ww.ang))
+				for j in 4:
+					var q: Vector2 = from + dv * float(ww.len) * (0.2 + 0.2 * j)
+					for sd in [-1.0, 1.0]:
+						shot(e, q, dv.angle() + sd * PI * 0.5, 150.0, 1, 0.05, {"hold": 0.15, "life": 1.6, "small": true}))
+	later(e, dur, _annihil_end.bind(e))
 	if act_i(e) >= 3:
 		for s in e.stops:
 			s.gone = true
