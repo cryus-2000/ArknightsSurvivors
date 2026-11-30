@@ -19,8 +19,8 @@ const SWEEP_T := 1.5      # A 预警总长 1.5（水月大招 1.0–1.5）：冲
 const CHIP_SPD := 190.0   # 刀口碎屑：短程（约 200 px）、低伤，只是余波
 const GLIDE := 700.0      # 雾下黑影滑行速度
 const WAVE_SPD := 220.0   # 刃波（剑气月牙）速度；hold 0.25 秒先排出弧形再飞（东方式「先显形后放」，本身就是预警）
-const WAVE_PCT := 0.06    # 刃波单发（中弹，bul_cap 另封顶）
-const BEAT := [2.4, 1.8]  # 压力层「挥刃」节拍：一幕 / 二幕（水月塑路者 2.6–3.6，利刃更快）
+const WAVE_PCT := 0.035   # 刃波单发（11-30 长斩波：一道一串小弹、受击无敌 0.45 秒内只扣一次；覆盖面比月牙大，6% → 4.5%）
+const BEAT := [3.2, 2.4]  # 压力层「挥刃」节拍：一幕 / 二幕（11-30 长斩波后 2.4 / 1.8 → 3.2 / 2.4；水月塑路者 2.6–3.6）
 
 
 func _wand(e: Dictionary) -> bool:
@@ -167,7 +167,7 @@ func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
 
 ## ---- 刃波（11-30 水月框架，docs/393 §15.2）：刀走过的弧上排出 n 枚剑气月牙（中弹，可见半径 7），hold 0.25 秒显形后朝外飞；
 ## half = 弧的半角，r0 = 从离刀心多远处排出；life 按飞到 reach 算。所有刃波都从「本体的一刀」长出来（挥刃 / 横斩 / 旋身 / 猎斩）
-func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 620.0, gaps: Array = []) -> void:
+func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 450.0, gaps: Array = []) -> void:   # 11-30 长斩波：缺省射程 620 → 450
 	# 11-30 协调人（画面）：小月牙排成整齐弧 / 整圈 = 被否过的等距月牙弹幕 → 每刀 3–5 道又长又薄的弯斩波（长 120–180、宽窄 / 长短 / 间距错开），
 	# 压力靠覆盖面不靠颗数。判定：每道沿弧排一串小弹（间距 22，同速同向，画面由 mech_fx._long_wave 画成一整道）；
 	# 同一帧碰到多颗只扣一次（受击无敌）。n 只决定道数（n / 3 取 3–5），原 n 颗等距弹改成 nw 道长斩波——判定弹数和覆盖都变了，等 Boss 设计按长斩波重算
@@ -504,7 +504,7 @@ func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			_lay(e, c, Vector2.from_angle(a0 + PI * 0.5 * j), 330.0, 150.0, 45.0, 4.0))
 	w.cb = func(_ww):
 		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
-		_wave(e, c, a0, PI, 20, 60.0, 620.0, [a0, a0 + PI])
+		_wave(e, c, a0, PI, 20, 60.0, 450.0, [a0, a0 + PI])
 	return 1.8
 
 
