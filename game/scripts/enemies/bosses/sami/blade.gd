@@ -657,6 +657,10 @@ func on_kingdom_break(e: Dictionary) -> void:
 ## ---- 占位画面（fx-declutter 换正式特效）：黑毯 = 铺开的暗带；大刃片 = 旋转的黑菱形；刀光 = 暗红月牙；红漩 = 暗红螺旋；
 ## 沉入 = 黑影椭圆 + 一截刃尖；呼吸 = 国度半径本身在胀缩（mech_kingdom 照常画）
 func draw(e: Dictionary, cv) -> void:
+	var fxm = g.mech("fx")
+	if fxm != null:
+		fxm.blade_draw(e)   # 正式特效（themes/sami/mech/mech_fx.gd，docs/401 §11；同行者残影也在那边画）；没有 fx 机制时画下面的占位
+		return
 	for sh in e.get("shades", []):   # 同行者（占位：半透明黑影 + 刃尖；举刀时刃尖发红）
 		var sp: Vector2 = sh.pos
 		cv.draw_set_transform(sp, 0.0, Vector2(1.0, 1.4))
@@ -664,10 +668,6 @@ func draw(e: Dictionary, cv) -> void:
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var hot: bool = float(sh.get("swing", 0.0)) > g.t
 		cv.draw_line(sp + Vector2(6, -6), sp + Vector2(16, -26), Color(0.85, 0.1, 0.15, 0.95) if hot else Color(0.75, 0.78, 0.85, 0.6), 2.0)
-	var fxm = g.mech("fx")
-	if fxm != null:
-		fxm.blade_draw(e)   # 正式特效（themes/sami/mech/mech_fx.gd，docs/401 §11）；没有 fx 机制时画下面的占位
-		return
 	var cb: Color = col(e)
 	var red := Color(0.62, 0.08, 0.12)
 	for c in e.get("cps", []):
