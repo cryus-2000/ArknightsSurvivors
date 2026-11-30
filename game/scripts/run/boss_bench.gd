@@ -179,6 +179,28 @@ func _tick_fights() -> void:
 		f.bul_sum = float(f.get("bul_sum", 0.0)) + nb
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
+		# 空窗（11-30 协调人：水月框架「两次威胁之间没有任何危险物」的时长）：这一帧场上既没有 Boss 的预警（未结算），也没有 Boss 的弹 → 算空窗；
+		# 连续空窗段结束时记一段长度（秒）。只在 Boss 可受伤时计（登场无敌 / 撤走不算）
+		var ids: Array = f.targets.map(func(x): return int(x.id))
+		var danger: bool = nb > 0
+		if not danger:
+			for w in g.warns:
+				if not w.done and w.owner is Dictionary and ids.has(int(w.owner.get("id", -1))):
+					danger = true
+					break
+		if not danger:
+			for x in f.targets:
+				if not (x.get("ents", []) as Array).is_empty() or x.has("swave") or not (x.get("bands", []) as Array).is_empty() or x.has("cage") or not (x.get("sweeps", []) as Array).is_empty():
+					danger = true   # 脚本自己结算的场上实体（大刃片、雪浪、苗圃环、围笼、链扫）
+					break
+		if danger:
+			if float(f.get("gap_run", 0.0)) > 0.0:
+				var gl: Array = f.get("gaps", [])
+				gl.append(float(f.gap_run))
+				f["gaps"] = gl
+			f.gap_run = 0.0
+		else:
+			f.gap_run = float(f.get("gap_run", 0.0)) + dt
 		var fin: bool = int(f.slot) == D.BOSS_TIMES.size()
 		var all_dead: bool = f.targets.all(func(x): return x.dead)
 		var res := ""
@@ -208,6 +230,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"taken": snappedf(f.taken, 0.1), "taken_pct": snappedf(f.taken / maxf(1.0, float(f.maxhp0)), 0.001),
 		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
+		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
