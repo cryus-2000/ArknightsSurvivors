@@ -18,9 +18,9 @@ import scipy.ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "art", "world", "sami")
-OLD, NEW = "8a8eae472", "366e7c5cb"
+OLD, NEW = "8a8eae472", "366e7c5cb"   # 灌丛 11-30 起由 tools/sami_shrub_gen.py 生成，不在这里重打光
 SRC = {"prop_sami_tree": OLD, "prop_sami_deadtree": OLD, "prop_sami_icerock": OLD, "terrain_sami_ridge": OLD,
-       "sami_stones": OLD, "sami_shrub": OLD, "sami_antler": OLD, "sami_glint": OLD,
+       "sami_stones": OLD, "sami_antler": OLD, "sami_glint": OLD,
        "prop_sami_logs": NEW, "sami_grass": NEW, "sami_snowtuft": NEW, "sami_mushroom": NEW}
 RIM = {"prop_sami_tree", "prop_sami_deadtree", "prop_sami_icerock", "terrain_sami_ridge", "sami_stones", "prop_sami_logs", "sami_antler"}
 FRAMES = {"sami_glint": 2}

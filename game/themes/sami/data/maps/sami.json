@@ -7,7 +7,7 @@
   "patches": {"tex": "sami_patches", "size": 256, "src_px": 128, "kinds": 3, "cluster": 3, "skip_cluster_mod": 4, "density": 55},
   "props": [
     {"tex": "sami_glint", "every": 89, "frames": 2, "fps": 1, "offset": [16, 18], "sort": false},
-    {"tex": "sami_shrub", "every": 71, "cluster": {"cell": 10, "th": [0.55, 0.85], "boost": 2.2, "jitter": 14, "salt": 3}, "bake": 0.4, "bake_mix": 0.3, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
+    {"tex": "sami_shrub_l", "every": 260, "cluster": {"cell": 10, "th": [0.55, 0.85], "boost": 2.2, "jitter": 16, "salt": 3}, "bake": 0.3, "bake_mix": 0.2, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true, "_": "11-30 灌丛重画（tools/sami_shrub_gen.py：枝杈 + 雪顶、A1 冷灰绿 / 冷蓝）大中小三种同簇"}, {"tex": "sami_shrub", "every": 150, "cluster": {"cell": 10, "th": [0.55, 0.85], "boost": 2.2, "jitter": 16, "salt": 3}, "bake": 0.5, "bake_mix": 0.25, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true}, {"tex": "sami_shrub_s", "every": 110, "cluster": {"cell": 10, "th": [0.55, 0.85], "boost": 2.2, "jitter": 16, "salt": 3}, "bake": 0.7, "bake_mix": 0.3, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_snowtuft", "every": 97, "cluster": {"cell": 12, "th": [0.5, 0.82], "boost": 2.4, "jitter": 14, "salt": 7}, "bake": 0.8, "bake_mix": 0.4, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_stones", "every": 139, "cluster": {"cell": 14, "th": [0.55, 0.85], "boost": 2.2, "jitter": 12, "salt": 11}, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_grass", "every": 120, "cluster": {"cell": 9, "th": [0.58, 0.86], "boost": 2.6, "jitter": 14, "salt": 3}, "bake": 0.7, "bake_mix": 0.4, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
