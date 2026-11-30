@@ -307,14 +307,26 @@ func _tick_curtain(e: Dictionary) -> void:
 
 
 ## 冰凌林：队长周围 12 根冰凌落地插成两排交错冰桩（间距 ≥80），立 5 秒：挡路、挡冰凌
+## 11-30 协调人：等距成排像栅栏 → 打散。两排前后交错（后排起点错半格），排内间距 100 ± 30%（相邻两根最近 70，扣掉冰桩半径 16 后缝 ≥38，仍能钻），
+## 排的纵向位置 ±25 抖动、每根再随机偏 ±18；落下次序也打乱（每根 0.05–0.11 秒）。仍是 12 根、立 5 秒
 func _m_forest(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var base: Vector2 = g.ppos
-	var k := 0
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var pts: Array = []
 	for row in 2:
+		var x: float = -250.0 + 50.0 * row + rng.randf_range(-20.0, 20.0)
+		var y: float = -90.0 + 180.0 * row + rng.randf_range(-25.0, 25.0)
 		for i in 6:
-			var p: Vector2 = base + Vector2(-250.0 + 100.0 * i + 50.0 * row, -90.0 + 180.0 * row)
-			later(e, 0.08 * k, _stake.bind(e, p, k == 0))
-			k += 1
+			pts.append(base + Vector2(x, y) + Vector2(rng.randf_range(-18.0, 18.0), rng.randf_range(-18.0, 18.0)))
+			x += 100.0 * rng.randf_range(0.7, 1.3)
+	var t := 0.0
+	var first := true
+	while not pts.is_empty():
+		var j: int = rng.randi() % pts.size()
+		later(e, t, _stake.bind(e, pts[j], first))
+		pts.remove_at(j)
+		first = false
+		t += rng.randf_range(0.05, 0.11)
 	return 1.8
 
 
