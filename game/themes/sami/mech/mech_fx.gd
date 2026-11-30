@@ -5098,14 +5098,14 @@ func _vent_draw(w, cv, p: Vector2, now: float, hot: float) -> void:
 		var jag: float = 1.0 + (0.12 if i % 3 == 0 else -0.05)
 		wet.append(p + Vector2(cos(a0), sin(a0) * 0.6) * 78.0 * float(rw[i]) * jag)
 		wet2.append(p + Vector2(cos(a0), sin(a0) * 0.6) * 54.0 * float(rw[(i + 7) % 40]))
-	w.tb_polygon(wet, Color(0.45, 0.52, 0.6, 0.55))
-	w.tb_polygon(wet2, Color(0.33, 0.38, 0.46, 0.6))
+	w.tb_polygon(wet, Color(0.3, 0.25, 0.24, 0.5))     # 11-30：化雪露出的湿土（原蓝灰斑读成「蓝色的东西」）
+	w.tb_polygon(wet2, Color(0.2, 0.15, 0.14, 0.6))
 	for i in 5:
 		var hs: int = absi(hash(Vector2i(int(p.x) + i, int(p.y))))
 		var aa: float = float(hs % 628) / 100.0
 		var q: Vector2 = p + Vector2(cos(aa), sin(aa) * 0.6) * (88.0 + float(hs % 20))
 		var ss: float = 6.0 + float((hs / 7) % 6)
-		w.tb_poly(PackedVector2Array([q + Vector2(-ss, 0), q + Vector2(-ss * 0.3, -ss * 0.5), q + Vector2(ss, -ss * 0.2), q + Vector2(ss * 0.4, ss * 0.5)]), Color(0.45, 0.52, 0.6, 0.5))
+		w.tb_poly(PackedVector2Array([q + Vector2(-ss, 0), q + Vector2(-ss * 0.3, -ss * 0.5), q + Vector2(ss, -ss * 0.2), q + Vector2(ss * 0.4, ss * 0.5)]), Color(0.3, 0.25, 0.24, 0.45))
 	w.tb_flush()
 	for i in 4:
 		var hs2: int = absi(hash(Vector2i(int(p.y) + i * 13, int(p.x))))
@@ -5146,7 +5146,16 @@ func _vine_moves(w, cv, now: float) -> void:
 			vine_list.erase(id)
 			continue
 		for v in e.get("vents", []):
-			_vent_draw(w, cv, v, now, 0.0)
+			var vk := Vector2i(int((v as Vector2).x), int((v as Vector2).y))
+			if not vent_born.has(vk):
+				vent_born[vk] = now
+			var va: float = now - float(vent_born[vk])
+			if va < 0.9:
+				_vent_open(w, cv, v, va)
+			else:
+				_vent_draw(w, cv, v, now, 0.0)
+				if rng.randf() < 0.12:   # 待机：热气往上冒（浅灰方块慢升）+ 偶尔一粒火星
+					_add(v + Vector2(rng.randf_range(-14, 14), -6), Vector2(rng.randf_range(-8, 8), -rng.randf_range(22, 40)), rng.randf_range(0.7, 1.1), Color(0.78, 0.8, 0.82, 0.7), 4.0, 0, -10.0)
 		var ms: Array = e.get("mounds", [])
 		for i in range(1, ms.size()):
 			var a: Dictionary = ms[i - 1]
@@ -5174,6 +5183,7 @@ func _vine_ground(w, cv, now: float) -> void:
 
 
 func _vine_front(w, now: float) -> void:
+	_lava_front(w, now)
 	var keep: Array = []
 	for rt in vroots2:
 		if now - float(rt[1]) > 1.12:
@@ -5183,6 +5193,153 @@ func _vine_front(w, now: float) -> void:
 	for rt in keep:
 		_root2_draw(w, rt, now)
 	vroots2 = keep
+	w.tb_flush()
+
+
+## ==== 纠缠藤蔓 11-30 重写（docs/393 §15.10 / §15.13）：熔岩口跟着藤蔓走、喷发柱、抛物线熔岩团
+var vent_born := {}      # 熔岩口坐标 → 开口 t
+var verupts: Array = []  # 喷发柱 [位置, t0, r, 种子]
+var vsplats: Array = []  # 熔岩团落地 [位置, t0, r, 种子]
+
+
+## 开口（0.9 秒）：先是 6 道熔红裂缝从中心往外爬（0–0.45），然后岩唇和熔芯从中间涨出来（0.3–0.9），裂缝里喷几粒火星
+func _vent_open(w, cv, p: Vector2, age: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(int(p.x * 7.0 + p.y)) % 997
+	var kc: float = clampf(age / 0.45, 0.0, 1.0)
+	for i in 6:
+		var a: float = TAU * float(i) / 6.0 + float(sd % 5) * 0.3
+		var dv := Vector2(cos(a), sin(a) * gy)
+		_crack_col(w, p, dv.angle(), 56.0 * dv.length(), kc, sd + i * 3, EMBER, SOIL[0], 4.0)
+	var ko: float = clampf((age - 0.3) / 0.6, 0.0, 1.0)
+	if ko > 0.0:
+		ko = 1.0 - (1.0 - ko) * (1.0 - ko)
+		var rs: Array = _organic_rs(sd, 16)
+		var ring := PackedVector2Array()
+		var core := PackedVector2Array()
+		for i in 16:
+			var a2: float = TAU * float(i) / 16.0
+			ring.append(p + Vector2(cos(a2), sin(a2) * 0.6) * 36.0 * ko * float(rs[i]))
+			core.append(p + Vector2(cos(a2), sin(a2) * 0.6) * 21.0 * ko * float(rs[i]) + Vector2(1, 1))
+		w.tb_polygon(_shift(ring, Vector2(2, 7)), Color(0.1, 0.07, 0.07))
+		w.tb_polygon(ring, Color(0.24, 0.18, 0.17))
+		w.tb_polygon(core, Color(1.0, 0.55, 0.2))
+	if rng.randf() < 0.4:
+		_add(p + Vector2(rng.randf_range(-20, 20), -2), Vector2(rng.randf_range(-40, 40), -rng.randf_range(80, 160)), 0.45, EMBER, 4.0, 3, 400.0)
+
+
+## 熔岩团落点（预警 1.0 秒）：地上一块往外长的焦黑影（硬边，越落越大）+ 判定边上 10 粒熔红点（后 40% 变亮、闪），
+## 读成「熔岩要落在这」；不画圆环描边 / 雪包。熔岩团本身在顶层沿抛物线从口飞过来（_lava_front）
+func _lob_mark(w, cv, t: Dictionary, k: float, sd: int) -> void:
+	var c: Vector2 = t.pos
+	var r: float = float(t.r)
+	var gy: float = g.combat.GROUND_Y
+	var rr: float = r * (0.3 + 0.62 * k)
+	var rs: Array = _organic_rs(sd, 14)
+	var sh := PackedVector2Array()
+	for i in 14:
+		var a: float = TAU * float(i) / 14.0
+		sh.append(_snap(c + Vector2(cos(a), sin(a) * gy) * rr * float(rs[i])))
+	w.tb_polygon(sh, Color(0.14, 0.08, 0.07, 0.35 + 0.3 * k))
+	if k > 0.75:
+		w.tb_polygon(_shrink(sh, c, 0.45), Color(0.6, 0.18, 0.06, (k - 0.75) * 3.0))
+	var hot: bool = k > 0.6 and int(g.t * 16.0) % 2 == 0
+	for i in 10:
+		var a2: float = TAU * float(i) / 10.0 + float(sd % 7) * 0.2
+		var q: Vector2 = _snap(c + Vector2(cos(a2), sin(a2) * gy) * r)
+		var col: Color = Color(1.0, 0.85, 0.5) if hot else (EMBER if k > 0.4 else Color(0.6, 0.2, 0.08))
+		_trect(w, Rect2(q - Vector2(3, 3), Vector2(6, 6)), SOIL[0])
+		_trect(w, Rect2(q - Vector2(1, 1), Vector2(2, 2)) if k < 0.4 else Rect2(q - Vector2(2, 2), Vector2(4, 4)), col)
+
+
+## 熔岩团：口 → 落点的抛物线（高 = 70 + 距离 × 0.3），黑壳熔块（暗壳 + 熔红裂纹 + 亮点，转着飞），身后拖火星和黑烟
+func _lava_blob(w, q: Vector2, s: float, rot: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 7:
+		var a: float = rot + TAU * float(i) / 7.0
+		pts.append(_snap(q + Vector2.from_angle(a) * s * (0.8 + 0.25 * float((i * 5) % 3))))
+	w.tb_polygon(_shift(pts, Vector2(0, 2)), OLC)
+	w.tb_polygon(pts, Color(0.22, 0.1, 0.07))
+	w.tb_polygon(_shrink(pts, q + Vector2(-1, -1), 0.6), Color(0.85, 0.3, 0.08))
+	_trect(w, Rect2(_snap(q + Vector2(-3, -3)), Vector2(4, 4)), Color(1.0, 0.85, 0.45))
+
+
+func _lava_front(w, now: float) -> void:
+	# 飞行中的熔岩团（直接读落点预警：w.src → w.pos，k = t / dur）
+	for t in g.warns:
+		if t.done or not t.get("lob", false):
+			continue
+		var src: Vector2 = t.get("src", t.pos)
+		var k: float = clampf(float(t.t) / maxf(0.01, float(t.dur)), 0.0, 1.0)
+		var dist: float = src.distance_to(t.pos)
+		var H: float = 70.0 + dist * 0.3
+		var q: Vector2 = src.lerp(t.pos, k) + Vector2(0, -H * 4.0 * k * (1.0 - k) - 10.0 * (1.0 - k))
+		_lava_blob(w, q, 9.0, now * 9.0 + float(t.pos.x))
+		if rng.randf() < 0.45:
+			_add(q + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)), Vector2(rng.randf_range(-20, 20), rng.randf_range(-10, 20)), 0.35, EMBER if rng.randf() < 0.6 else Color(0.25, 0.2, 0.2), 4.0, 3, 120.0)
+	# 喷发柱：0.08 秒冲到顶（高 150–190，宽 = r × 0.4）→ 停 0.3 秒（边缘抖、往上冒熔块）→ 0.35 秒从顶往下塌，塌下的熔块往外溅到判定边
+	var keep: Array = []
+	for ev in verupts:
+		var age: float = now - float(ev[1])
+		if age > 0.8:
+			continue
+		keep.append(ev)
+		var c: Vector2 = ev[0]
+		var r: float = float(ev[2])
+		var sd: int = ev[3]
+		var H: float = 150.0 + float(sd % 40)
+		var up: float = clampf(age / 0.08, 0.0, 1.0)
+		var dn: float = clampf((age - 0.38) / 0.35, 0.0, 1.0)
+		var top: float = H * up * (1.0 - dn * 0.85)
+		var bot: float = H * dn * 0.5
+		var hw: float = r * 0.2 * (1.0 - 0.5 * dn)
+		if top - bot > 4.0:
+			var n := 8
+			var Lp := PackedVector2Array()
+			var Rp := PackedVector2Array()
+			for i in n + 1:
+				var f: float = float(i) / float(n)
+				var y: float = -lerpf(bot, top, f)
+				var wob: float = 4.0 * sin(now * 30.0 + float(i) * 1.7 + float(sd))
+				var wf: float = hw * (1.0 - 0.45 * f) + wob
+				Lp.append(_snap(c + Vector2(-wf, y)))
+				Rp.append(_snap(c + Vector2(wf, y)))
+			var outer := PackedVector2Array(Lp)
+			for i in range(n, -1, -1):
+				outer.append(Rp[i])
+			w.tb_polygon(outer, Color(0.3, 0.08, 0.04))
+			w.tb_polygon(_shrink(outer, c + Vector2(0, -(top + bot) * 0.5), 0.75), EMBER)
+			w.tb_polygon(_shrink(outer, c + Vector2(0, -(top + bot) * 0.5), 0.35), Color(1.0, 0.9, 0.6))
+			# 柱顶熔块帽
+			_lava_blob(w, c + Vector2(0, -top), hw * 0.9, now * 6.0)
+		if not ev.size() > 4 and age > 0.3:
+			ev.append(true)
+			for j in 10:   # 塌下：熔块往外甩到判定边（读喷发范围）
+				var aj: float = TAU * float(j) / 10.0 + float(sd % 5) * 0.2
+				var tgt := Vector2(cos(aj), sin(aj) * g.combat.GROUND_Y) * r * rng.randf_range(0.7, 1.0)
+				_add(c + Vector2(0, -top * 0.6), Vector2(tgt.x / 0.55, tgt.y / 0.55 - 220.0), 0.55, EMBER if j % 2 == 0 else Color(0.85, 0.3, 0.08), 6.0, 3, 800.0)
+			smoke(c + Vector2(0, -top), 4, Color(0.12, 0.1, 0.1, 0.85), 18.0, 40.0, 1.0)
+	verupts = keep
+	# 落地溅：熔岩摊开成一滩（0.1 秒摊到 r × 0.7）→ 结壳变暗、缩小（1.2 秒）
+	var keep2: Array = []
+	for ev in vsplats:
+		var age2: float = now - float(ev[1])
+		if age2 > 1.3:
+			continue
+		keep2.append(ev)
+		var c2: Vector2 = ev[0]
+		var r2: float = float(ev[2]) * 0.7 * clampf(age2 / 0.1, 0.3, 1.0) * (1.0 - 0.4 * clampf((age2 - 0.5) / 0.8, 0.0, 1.0))
+		var rs2: Array = _organic_rs(int(ev[3]), 12)
+		var pool := PackedVector2Array()
+		for i in 12:
+			var a3: float = TAU * float(i) / 12.0
+			pool.append(_snap(c2 + Vector2(cos(a3), sin(a3) * g.combat.GROUND_Y) * r2 * float(rs2[i])))
+		var cool: float = clampf((age2 - 0.2) / 0.8, 0.0, 1.0)
+		w.tb_polygon(pool, Color(0.22, 0.1, 0.07))
+		w.tb_polygon(_shrink(pool, c2, 0.7), EMBER.lerp(Color(0.35, 0.1, 0.05), cool))
+		if cool < 0.6:
+			w.tb_polygon(_shrink(pool, c2 + Vector2(-2, -1), 0.3), Color(1.0, 0.85, 0.5))
+	vsplats = keep2
 	w.tb_flush()
 
 
@@ -5196,6 +5353,9 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 		for v in ow.get("vents", []):
 			if (v as Vector2).distance_to(c) < 4.0:
 				is_vent = true
+	if t.get("lob", false):
+		_lob_mark(w, cv, t, k, sd)   # 熔岩团落点（11-30 抛物线落点弹，docs/393 §15.10.2）
+		return
 	match t.shape:
 		"circle":
 			var r: float = float(t.r)
@@ -5220,27 +5380,37 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				if rng.randf() < 0.3 + 0.5 * k:
 					_add(c + Vector2(rng.randf_range(-r, r) * 0.5, 0), Vector2(rng.randf_range(-20, 20), -rng.randf_range(40, 100)), 0.4, EMBER, 3.0, 3, 0.0)
 				return
-			# 破土：地面拱起（背光冷面 + 受光雪顶）、土缝里透火光、雪土往上蹦
-			var hv: float = 4.0 + 12.0 * k
-			var bump := PackedVector2Array()
-			var top := PackedVector2Array()
-			for i in 14:
-				var a2: float = TAU * float(i) / 14.0
-				var q := Vector2(cos(a2), sin(a2) * gy) * r * (0.55 + 0.25 * k)
-				bump.append(_snap(c + q))
-				top.append(_snap(c + q * 0.7 + Vector2(-q.x * 0.1, -hv)))
-			w.tb_polygon(_shift(bump, Vector2(3, 4)), Color(A1_SH, 0.5))
-			w.tb_polygon(bump, A1_BACK)
-			w.tb_polygon(top, A1_LIT)
-			for i in 4:
-				var a3: float = float(sd % 6) + TAU * float(i) / 4.0
-				var q0: Vector2 = c + Vector2(0, -hv)
-				var q1: Vector2 = q0 + Vector2(cos(a3), sin(a3) * gy) * r * 0.5 * k
-				w.tb_line(_snap(q0), _snap(q1), SOIL[0], 6.0)
-				w.tb_line(_snap(q0), _snap(q1), EMBER, 2.0)
+			# 破土 / 根涌（11-30 用户：蓝灰雪包 + 十字缝「看不出是什么」→ 土色）：5–6 道不规则土缝从中心往外裂到判定边，
+			# 中间一团黑土顶起（暗土身 + 受光土顶），后 45% 土缝里探出 3 根根尖，雪屑 / 土块往上蹦
+			var hv: float = 2.0 + 8.0 * k
+			var nc: int = 5 + sd % 2
+			for i in nc:
+				var a3: float = float(sd % 6) + TAU * (float(i) + 0.3 * float(absi(hash(Vector2i(sd, i))) % 3)) / float(nc)
+				var dv3 := Vector2(cos(a3), sin(a3) * gy)
+				_crack_col(w, c, dv3.angle(), r * dv3.length(), clampf(k * 1.3, 0.0, 1.0), sd + i * 5, SOIL[0], SOIL[2], 4.0)
+			var dome := PackedVector2Array()
+			var dtop := PackedVector2Array()
+			var dr: float = r * (0.25 + 0.2 * k)
+			for i in 10:
+				var a2: float = TAU * float(i) / 10.0
+				var q := Vector2(cos(a2), sin(a2) * gy) * dr * (0.85 + 0.3 * float(absi(hash(Vector2i(sd + 3, i))) % 10) / 10.0)
+				dome.append(_snap(c + q))
+				dtop.append(_snap(c + q * 0.65 + Vector2(-q.x * 0.15, -hv)))
+			w.tb_polygon(_shift(dome, Vector2(2, 3)), Color(A1_SH, 0.5))
+			w.tb_polygon(dome, SOIL[0])
+			w.tb_polygon(dtop, SOIL[1])
+			w.tb_polygon(_shrink(dtop, c + Vector2(-dr * 0.2, -hv - 2.0), 0.45), SOIL[2])
+			if k > 0.55:
+				var up: float = clampf((k - 0.55) / 0.45, 0.0, 1.0)
+				for j in 3:
+					var aj: float = float(sd % 7) + TAU * float(j) / 3.0
+					var bq: Vector2 = c + Vector2(cos(aj), sin(aj) * gy) * r * 0.45
+					var hh: float = (8.0 + 4.0 * float(j)) * up
+					w.tb_poly(PackedVector2Array([_snap(bq + Vector2(-4, 0)), _snap(bq + Vector2(cos(aj) * 3.0, -hh)), _snap(bq + Vector2(4, 0))]), ROOT[0])
+					w.tb_line(_snap(bq + Vector2(-1, -1)), _snap(bq + Vector2(cos(aj) * 2.0, -hh * 0.7)), ROOT[2], 2.0)
 			w.tb_flush()
 			if rng.randf() < 0.3 + 0.6 * k:
-				_add(c + Vector2(rng.randf_range(-r, r) * 0.4, -hv), Vector2(rng.randf_range(-30, 30), -rng.randf_range(60, 140)), 0.4, A1_LIT if rng.randf() < 0.5 else SOIL[1], 5.0, 3, 600.0)
+				_add(c + Vector2(rng.randf_range(-r, r) * 0.4, -hv), Vector2(rng.randf_range(-30, 30), -rng.randf_range(60, 140)), 0.4, A1_LIT if rng.randf() < 0.4 else SOIL[1], 4.0, 3, 600.0)
 		"line":
 			if float(t.get("dmg", 0.0)) > 0.0:
 				_rootline_warn(w, t, k, sd)
@@ -5249,6 +5419,12 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 func _vine_wburst(t: Dictionary) -> void:
 	var c: Vector2 = t.pos
 	var ow = t.get("owner")
+	if t.get("lob", false):
+		vsplats.append([c, g.t, float(t.r), absi(hash(Vector2i(int(c.x), int(c.y)))) % 997])
+		embers(c, 6, EMBER, 150.0, 420.0, 0.45, 4.0)
+		sparks(c + Vector2(0, -6), -PI * 0.5, 1.2, 8, 260.0, [Color(1, 0.9, 0.6), EMBER, Color(0.85, 0.3, 0.1), SOIL[0]], true, 0.3)
+		smoke(c + Vector2(0, -8), 2, Color(0.12, 0.1, 0.1, 0.8), 10.0, 26.0, 0.7)
+		return
 	if t.shape == "circle":
 		var is_vent := false
 		if ow is Dictionary:
@@ -5260,6 +5436,7 @@ func _vine_wburst(t: Dictionary) -> void:
 				embers(c, 6, EMBER, 160.0, 300.0, 0.5, 4.0)   # 和破土同一刻：只放小火星
 				return
 			vine_big_t = g.t
+			verupts.append([c, g.t, float(t.r), absi(hash(Vector2i(int(c.x), int(c.y)))) % 997])   # 喷发柱（_vine_front 画）
 			# 熔岩喷发：熔红火柱一冲（火星 + 熔块 + 一下亮光）
 			embers(c, 18, EMBER, 260.0, 360.0, 0.8, 5.0)
 			embers(c, 8, Color(1.0, 0.85, 0.5), 200.0, 300.0, 0.6, 4.0)
@@ -5873,7 +6050,8 @@ func _kblade(w, ev: Array, age: float) -> void:
 ## 利刃本体走路帧缩小一号（0.8）、压成 3 档暗色剪影（刃口红、眼睛换红），下摆按像素散成黑雾；半透明。
 ## 从黑毯里先头后脚地升起（0.8 秒，脚下黑雾翻涌）；走着时脚下拖黑雾；举刀 0.35 秒：描边换暗红；挥刀出一道 30° 小刀光
 const SHADE_N := 6
-const SHADE_C := [Color(0.05, 0.04, 0.08), Color(0.13, 0.12, 0.19), Color(0.27, 0.28, 0.36)]
+const SHADE_C := [Color(0.06, 0.05, 0.1), Color(0.2, 0.19, 0.28), Color(0.42, 0.42, 0.52)]   # 暗 / 中 / 亮三档拉开（v1 三档太近读成一团黑）
+const SHADE_RIM := Color(0.66, 0.7, 0.8)   # 左上冷色边光：亡魂的轮廓
 var shade_tex: Array = []    # 0..5 平常、6..11 举刀（暗红描边）
 var shade_ok := true
 
@@ -5918,6 +6096,10 @@ func _shade_bake() -> void:
 						var lum: float = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
 						col = SHADE_C[2] if lum > 0.5 else (SHADE_C[1] if lum > 0.22 else SHADE_C[0])
 					out.set_pixel(x, y, col)
+			for y in nh:
+				for x in nw:
+					if m[y * nw + x] == 1 and ((y > 0 and m[(y - 1) * nw + x] == 0) or (x > 0 and m[y * nw + x - 1] == 0)) and y < int(float(nh) * 0.6):
+						out.set_pixel(x, y, SHADE_RIM)
 			var oc: Color = BLOOD[2] if hot == 1 else OLC
 			for y in nh:
 				for x in nw:
@@ -5973,11 +6155,30 @@ func _draw_shades(w, e: Dictionary, now: float) -> void:
 		var feet: Vector2 = _snap(sp + Vector2(0, bob))
 		var fx: float = SHADE_FLIP * (1.0 if g.ppos.x >= sp.x else -1.0)
 		cv.draw_set_transform(feet, 0.0, Vector2(PX * fx, PX))
-		cv.draw_texture_rect_region(tx, Rect2(-ax, -vis + (H - ay) * hk, W, vis), Rect2(0, 0, W, vis), Color(1, 1, 1, 0.82))
+		cv.draw_texture_rect_region(tx, Rect2(-ax, -vis + (H - ay) * hk, W, vis), Rect2(0, 0, W, vis), Color(1, 1, 1, 0.85))
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if hk < 0.95:
+			continue
+		# 一截刃（读「同僚 / 内卫」）：平时刀尖朝前下垂；举刀时举过头、刃口亮红；红眼一点
+		var f2: float = 1.0 if g.ppos.x >= sp.x else -1.0
+		var hand: Vector2 = feet + Vector2(f2 * 12.0, -34.0)
+		var bd: Vector2 = Vector2(f2 * 0.85, 0.55).normalized() if not hot else Vector2(f2 * 0.35, -0.95).normalized()
+		var tip: Vector2 = hand + bd * 34.0
+		var bn: Vector2 = bd.orthogonal()
+		w.tb_poly(PackedVector2Array([_snap(hand - bn * 5.0), _snap(tip), _snap(hand + bn * 5.0)]), OLC)
+		w.tb_poly(PackedVector2Array([_snap(hand - bn * 3.0), _snap(tip - bd * 2.0), _snap(hand + bn * 3.0)]), SHADE_C[2] if not hot else BLOOD[1])
+		w.tb_line(_snap(hand + bn * 2.0), _snap(tip - bd * 4.0), BLOOD[2] if hot else Color(0.85, 0.88, 0.95), 2.0)
+		var eye: Vector2 = feet + Vector2(f2 * 6.0, -64.0)
+		_trect(w, Rect2(_snap(eye), Vector2(4, 2)), BLOOD[2] if not hot else Color(1, 0.9, 0.8))
+	w.tb_flush()
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 const SHADE_FLIP := 1.0   # 精灵缺省朝向（1 = 原图朝右）
+
+
+func _trect(w, r: Rect2, col: Color) -> void:
+	w.tb_quad(r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), col)
 
 
 ## 国度：成团墨状黑雾（fm_b1）——每块国度几团大雾缓慢翻涌（位置转、大小呼吸），边缘烟丝往外飘散；黑毯 / 连片沿线铺雾团
