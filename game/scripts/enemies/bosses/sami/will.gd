@@ -99,6 +99,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		_sigh(e)
 	if kneeling or e.pos.distance_to(home) > 4.0:
 		return   # 震落 / 回山途中不出新招（已排好的冰凌照落）
+	if not _storm(e):
+		_drizzle(e)
+		return   # 平静段：不出招，只落零星冰凌
 	pick(e, ready, dir, dist)
 
 
@@ -168,7 +171,41 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 
 
 func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
-	w_circle(e, p, COL_W * 0.5, 0.8, pct, nm, {"skin": "ice_lance", "lock": nm != ""})
+	var w := w_circle(e, p, COL_W * 0.5, 0.8, pct, nm, {"skin": "ice_lance", "lock": nm != ""})
+	if _storm(e) and not e.get("drizzling", false):
+		w.cb = func(_ww):   # 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；平静段不崩
+			for sd in [-1.0, 1.0]:
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0, 1, 0.05, {"life": 1.9, "hold": 0.2})
+
+
+## ---- 呼吸（11-30 角色节奏「风雪」，docs/393 §15.7）：平静段 → 风暴段交替。平静段只落零星冰凌、不出招；风暴段招式连着出（冷却在平静段照常走完，
+## 一进风暴就猛扑），冰柱碎出冰锥。一 / 二 / 三幕：平静 6 / 5 / 4 秒、风暴 5 / 6 / 7 秒；叹息段一直是风暴。
+## 原作依据：攻击间隔 6.0（全场最慢）、自然涌动冷却 60；深寒造像「暴风雪装置」周期启动
+func _storm(e: Dictionary) -> bool:
+	var ai: int = act_i(e)
+	if ai >= 3:
+		return true
+	if not e.has("br_end"):
+		e["br_storm"] = false
+		e["br_end"] = g.t + 3.0
+	if g.t >= float(e.br_end):
+		e.br_storm = not bool(e.br_storm)
+		e.br_end = g.t + ([5.0, 6.0, 7.0][ai] if e.br_storm else [6.0, 5.0, 4.0][ai])
+		if e.br_storm:
+			e.move_name = "风暴"
+			e.move_t = g.t
+			pose(e, 0.3)
+	return bool(e.br_storm)
+
+
+## 平静段的零星冰凌：每 2.0 秒一列，瞄队长（主轴照常：引冰凌砸银凇）
+func _drizzle(e: Dictionary) -> void:
+	if g.t < float(e.get("drz_t", 0.0)) or e.get("coma", false):
+		return
+	e.drz_t = g.t + 2.0
+	e.drizzling = true
+	_column(e, g.ppos.x, "", 0.0, 0.10, true)
+	e.drizzling = false
 
 
 func _tree_hit(e: Dictionary, t: Dictionary) -> void:

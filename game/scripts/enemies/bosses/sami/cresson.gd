@@ -50,13 +50,48 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_jump(e)
 	_tick_bands(e)
 	_tick_implode(e)
+	_stardust(e)
 	_tick_scissor(e)
 	_tick_hex(e, dt)
 	_tick_tomb(e)
 	_tick_devs(e)
 	if e.has("jump"):
 		return   # 空中不出招
+	if not _offbeat(e):
+		return   # 错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
 	pick(e, ready, dir, dist)
+
+
+## ---- 错拍（11-30 角色节奏「虚空」：主拍 = 闪现落地，招式只落在两次落地之间的半拍上，再由回荡 0.8 秒后重放 → 主拍 / 半拍 / 回声三层错开）。
+## 窗口：离下一次落地还剩 gap × (0.35–0.75) 的那一段；回荡段（echo）不限。本作拟，取「无垠回荡」之名
+func _offbeat(e: Dictionary) -> bool:
+	if e.get("echo", false):
+		return true
+	var gap: float = _gap(e)
+	var left: float = float(e.blink_t) - g.t
+	return left >= gap * 0.35 and left <= gap * 0.75
+
+
+## ---- 压力层「星屑」（不算招）：离队长最近的 4 块它的苗圃，每 1.6 秒（三幕 1.2）各冒 2 枚星屑，慢慢飘向队长当时的位置（90 px/秒，飞 4 秒），
+## 落地前一直在场 → 苗圃越多场上星屑越多（压力来源 = 场地）。单发 5%（结局 Boss 弹体口径）
+func _stardust(e: Dictionary) -> void:
+	if e.get("coma", false) or e.has("jump"):
+		return
+	if g.t < float(e.get("sd_t", 0.0)):
+		return
+	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6)
+	var km = kingdoms()
+	if km == null:
+		return
+	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
+	ns.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
+	var i := 0
+	for k in ns.slice(0, 4):
+		var kp: Vector2 = k.pos
+		var a: float = (g.ppos - kp).angle()
+		for sd in [-0.25, 0.25]:
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.05, {"life": 4.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})
+		i += 1
 
 
 ## ---- 跳：落点眼纹提前 2.7 秒亮（落击圈 r250），落地前 0.9 秒起跳（0.4 起跳 + 0.5 空中）
