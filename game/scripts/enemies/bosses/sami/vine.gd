@@ -25,14 +25,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	e.cd_k = (0.9 if _old(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
 	var c: Vector2 = center(e)
 	if not _old(e):
-		if not e.has("vents"):
-			e["vents"] = []
-			for k in 2:   # 11-30 角色节奏（docs/393 §15.6 大地）：开场只有 2 个口，每轮喷发后多开一个（最多 7 个），场地越往后越危险
-				e.vents.append(c + Vector2.from_angle(PI * k + 0.4) * 230.0)
-			e.vent_t = g.t + 5.0
-		if g.t >= float(e.vent_t):
-			e.vent_t = g.t + maxf(4.0, 7.0 - 0.6 * float((e.vents as Array).size() - 2))   # 11-30 大地：口越多喷得越勤（2 口 7 秒 → 7 口 4 秒）
-			_erupt(e)
+		_vents_follow(e)
 	else:
 		if not e.has("bug_t"):
 			e.bug_t = g.t + 4.0
@@ -86,7 +79,7 @@ func _h() -> Array:
 
 
 func moves(e: Dictionary) -> Array:
-	var a: Array = [_h(), _a(), _b(), _c(), _d()]
+	var a: Array = [_h(), _a(), _b(), _d()]   # 11-30：食草花删掉（原作没有依据，用户看不懂那个蓝色圆盘）
 	if act_i(e) >= 1:
 		a = [_e()] + a
 		if _old(e):
@@ -95,7 +88,7 @@ func moves(e: Dictionary) -> Array:
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_h(), _a(), ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _c(), _d(), _e()]
+	var a: Array = [_h(), _a(), ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _d(), _e()]
 	if _old(e):
 		a.append(_g())
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
@@ -104,8 +97,8 @@ func all_moves(e: Dictionary) -> Array:
 ## 出招组：每 9 秒（古老 ×0.9）起一组，组里按顺序放（跳过放不出的），组外照常按表挑（同利刃）
 func _groups(e: Dictionary) -> Array:
 	if act_i(e) < 1:
-		return [[_h(), _b()], [_c(), _d(), _a()]]
-	return [[_h(), _e(), _b()], [_g(), _e()] if _old(e) else [_d(), _c(), _a()]]
+		return [[_h(), _b()], [_d(), _a()]]
+	return [[_h(), _e(), _b()], [_g(), _e()] if _old(e) else [_d(), _b(), _a()]]
 
 
 func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
@@ -170,6 +163,8 @@ func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 			return
 		var w2 := w_cone(e, (g.ppos - e.pos).angle(), deg_to_rad(50.0), LASH_R, 1.7, 0.18, "", {"track": 0.1})
 		w2.cb = func(ww2):
+			if not e.has("thorns"):
+				e["thorns"] = []   # 11-30 修：第一抽没结算（钻地打断）时这里没有 thorns，脚本报错
 			e.thorns.append({"pos": e.pos, "ang": float(ww2.ang), "until": g.t + 2.0, "next": g.t + 0.5}))
 	return 2.4
 
@@ -431,6 +426,61 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 	w.cb = func(_ww):
 		e.under = false
 		_chips(e, to, (g.ppos - to).angle(), 4, PI * 0.6)
+
+
+## ---- 熔岩口跟着藤蔓走（11-30 用户定，docs/393 §15.10；关卡「自然之怒」：「萨米的地表迸出熔岩」；图鉴：「很容易受到火焰影响」）：
+## 藤蔓走过的地面裂开熔岩口——每 3.5 秒，在它 4.5 秒前站过的位置开一个新口（离别的口 ≥120、离队长 ≥110），最多 6 个，多了先封最老的。
+## 每个口开出 3.5 秒后第一次喷发，之后每 6 秒喷一次（① r110，预警 1.3）；口一直在往外吐熔岩团：每 1.2 秒朝队长甩 4 团（±0.36 弧度，150 px/秒，飞 360）。
+## 藤蔓追着队长走，熔岩口就一路铺在队长身后和身边——打不到人的问题由场地解决；把藤蔓引到正在喷的口上，它照样脆弱（火焰弱点）。
+## 二幕：口喷发时顺着裂缝烧到上一个口（② 直线，半宽 24）
+func _vents_follow(e: Dictionary) -> void:
+	if not e.has("vents"):
+		e["vents"] = []
+		e["vent_next"] = []
+		e["vent_spit"] = []
+		e["vpath"] = []
+		e["vent_new_t"] = g.t + 2.0
+	if g.t >= float(e.get("vpath_t", 0.0)):
+		e.vpath_t = g.t + 0.3
+		e.vpath.append(e.pos)
+		if (e.vpath as Array).size() > 15:   # 4.5 秒前的位置（藤蔓 30 px/秒，离它约 135；首喷时它已走开约 240，不会自己站在火里）
+			e.vpath.pop_front()
+	var vs: Array = e.vents
+	if g.t >= float(e.vent_new_t) and not (e.vpath as Array).is_empty() and not e.get("under", false):
+		e.vent_new_t = g.t + 3.5
+		var np: Vector2 = e.vpath[0]
+		var ok: bool = np.distance_to(g.ppos) >= 110.0
+		for v in vs:
+			if (v as Vector2).distance_to(np) < 120.0:
+				ok = false
+		if ok:
+			if vs.size() >= 6:
+				vs.pop_front()
+				e.vent_next.pop_front()
+				e.vent_spit.pop_front()
+			vs.append(np)
+			e.vent_next.append(g.t + 3.5)
+			e.vent_spit.append(g.t + 1.0)
+			g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
+	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+	for i in vs.size():
+		var p: Vector2 = vs[i]
+		if g.t >= float(e.vent_next[i]):
+			e.vent_next[i] = g.t + 6.0
+			_erupt_one(e, p)
+			if act_i(e) >= 1 and i > 0:
+				var q: Vector2 = vs[i - 1]
+				later(e, 1.3, func():
+					var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true})
+					w2.cb = func(_ww):
+						if g.foe != null:
+							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
+		if g.t >= float(e.vent_spit[i]):
+			e.vent_spit[i] = g.t + 1.2
+			if p.distance_to(g.ppos) > 90.0:
+				var a: float = (g.ppos - p).angle()
+				for sd in [-0.36, -0.12, 0.12, 0.36]:
+					shot(e, p, a + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4})
 
 
 ## 熔岩口喷发（11-28 r4：每 7 秒 3 个、先喷离队长最近的口、r85）：依次（间隔 0.6），① 预警 1.2；二幕再沿相邻两口之间的裂缝烧一道 ②；喷发点连着的藤痕一起着火
