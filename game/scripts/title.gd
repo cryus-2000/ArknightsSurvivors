@@ -84,6 +84,12 @@ func _ready() -> void:
 		sel = 7   # 新手开局（名册为空）：缺省选中寻访，Enter 直接去做新手十连
 	medals_ui = preload("res://scripts/screens/medals_ui.gd").new()
 	add_child(medals_ui)
+	for a in Cfg.dev_args():
+		if a.begins_with("--ccdemo="):   # 危机合约三屏原型（docs/425 §10，screens/contract_demo.gd）：盖在标题之上
+			var cc_layer := CanvasLayer.new()
+			cc_layer.layer = 95
+			add_child(cc_layer)
+			cc_layer.add_child(load("res://scripts/screens/contract_demo.gd").new())
 	if get_tree().has_meta("settlement_open_meta"):
 		get_tree().remove_meta("settlement_open_meta")
 		meta_ui.open.call_deferred()
