@@ -489,6 +489,8 @@ func draw_front(w) -> void:
 	_draw_ice_front(w, now)
 	_final_front(w, cv, now)
 	_fin_front(w, cv, now)
+	_will_weather(w, cv, now)
+	_twin_turn(w, cv, now)
 	_obj_front(w, now)
 	# 帧条（旋转要换画布变换，画完复位，后面的合批三角形要求单位矩阵）
 	var keep: Array = []
@@ -667,6 +669,9 @@ func _sami_bullet(cv, b: Dictionary, st: String) -> void:
 			_long_wave(cv, b, v)
 		else:
 			_wave_bullet(cv, b, v)
+		return
+	if st in PRESS_ST and (b.get("sfx_small", false) or (st == "cresson" and b.has("turn"))):
+		_press_bullet(cv, b, st, v)   # 11-30 结局压力层：小而统一、和主招明暗 / 形状分开
 		return
 	var sz: int = 22 if crescent else (19 if (b.get("sfx_small", false) or int(b.get("tier", 1)) == 0) else 24)
 	var tx: ImageTexture = bul.tex(st, sz, a)
@@ -3235,6 +3240,140 @@ func _fin_bullet(cv, b: Dictionary, kind: String, now: float) -> void:
 			if now - float(b.get("sfx_tt", -9.0)) > 0.08:
 				b["sfx_tt"] = now
 				_add(bp, -v * 0.1 + Vector2(rng.randf_range(-15, 15), rng.randf_range(-15, 15)), 0.35, LIL[3], 2.0, 0)
+
+
+## ==== 结局 Boss 压力层弹（11-30，docs/393 §15.13；协调人：最终 Boss 同屏 100+，压力层的弹要小而统一、主招要大而醒目，两层明暗和形状分开）
+## 主招弹 = 24 号贴图（白芯、亮）；压力层 = 美术像素直接画的小件（可见 8–14 px，中间调、无白芯、深描边），一眼就是「底色」：
+## 意志「风雪」雪片 = 浅冰蓝小十字；木裂「冰屑环」= 深青小菱片；路加「刻度」= 金色短刻线（沿径向，历盘刻度）；克雷松「星屑」= 淡紫四角小星（从苗圃边冒出）
+const PRESS_ST := ["will", "lead", "lion", "cresson"]
+
+
+func _press_px(cv, c: Vector2, cells: Array, col: Color, ol: Color) -> void:
+	# cells：美术格坐标（以 c 为原点、1 格 = 2 px）；先画一圈描边再画本体
+	for q in cells:
+		cv.draw_rect(Rect2(c + (q as Vector2) * PX - Vector2(PX, PX), Vector2(PX * 3.0, PX * 3.0)), ol)
+	for q in cells:
+		cv.draw_rect(Rect2(c + (q as Vector2) * PX, Vector2(PX, PX)), col)
+
+
+func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
+	var c: Vector2 = _snap(b.pos + Vector2(0, -16))
+	var age: float = float(b.get("age", 0.0))
+	var hold: float = float(b.get("hold", 0.0))
+	var grow: float = clampf(age / maxf(0.1, hold), 0.0, 1.0) if hold > 0.0 else clampf(age / 0.08, 0.0, 1.0)
+	var a: float = v.angle()
+	match st:
+		"will":
+			# 雪片：十字 + 中心（5 格），浅冰蓝 / 深蓝灰描边；随落下慢慢转 45°（两种朝向交替）
+			var diag: bool = int(age * 3.0 + float(int(float(b.v0.x)) % 7)) % 2 == 0
+			var cells: Array = [Vector2(0, 0), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)] if diag else [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
+			_press_px(cv, c, cells, Color(0.72, 0.86, 0.97), Color(0.16, 0.24, 0.38))
+		"lead":
+			# 冰屑：沿飞行方向 4 格长的小菱片，深青 / 暗描边，头一格亮青
+			var d := Vector2.from_angle(a)
+			var cells2: Array = []
+			for i in 4:
+				cells2.append(((d * (float(i) - 1.5)).round()))
+			_press_px(cv, c, cells2, TEALC[3], OLC)
+			cv.draw_rect(Rect2(c + (d * 1.5).round() * PX, Vector2(PX, PX)), TEALC[4])
+		"lion":
+			# 刻度：沿径向的短刻线（4 格长、2 格宽），金黄 / 深褐描边——历盘的刻度，不是圆弹
+			var d2 := Vector2.from_angle(a)
+			var n2 := d2.orthogonal()
+			var cells3: Array = []
+			for i in 4:
+				for j in 2:
+					cells3.append((d2 * (float(i) - 1.5) + n2 * (float(j) - 0.5)).round())
+			_press_px(cv, c, cells3, LUKA_O, LUKA_D)
+			cv.draw_rect(Rect2(c + (d2 * 1.5).round() * PX, Vector2(PX, PX)), LUKA)
+		"cresson":
+			# 星屑：四角小星（中心 + 四个尖，尖随闪烁伸缩 1 格），淡紫 / 暗紫描边；显形期从苗圃边由点长成星（不是凭空出现）
+			var tw: int = 1 + int(age * 6.0 + float(int(float(b.v0.y)) % 5)) % 2
+			var k: int = int(round(float(tw) * grow))
+			var cells4: Array = [Vector2(0, 0)]
+			for i in range(1, k + 1):
+				cells4.append_array([Vector2(i, 0), Vector2(-i, 0), Vector2(0, i), Vector2(0, -i)])
+			_press_px(cv, c, cells4, LIL[2], LIL[0])
+			cv.draw_rect(Rect2(c, Vector2(PX, PX)), LIL[4] if grow >= 1.0 else LIL[3])
+			if age < 0.06 and not b.get("fx_born", false):
+				b["fx_born"] = true
+				for j in 3:   # 冒出来那一下：苗圃边溅几粒紫色
+					_add(b.pos + Vector2(rng.randf_range(-6, 6), -12), Vector2(rng.randf_range(-40, 40), -rng.randf_range(30, 80)), 0.35, LIL[3], 2.0, 0)
+
+
+## 意志呼吸（docs/393 §15.7）：风暴段 = 天色压暗（屏幕冷灰蓝叠一层，0.6 秒渐入）+ 横扫的风向线（白色短线成排斜掠）+ 大雪点；
+## 平静段只零星飘雪。读 e.br_storm / e.br_end（will.gd）
+var storm_k := 0.0
+var storm_last := 0.0
+
+
+func _will_weather(w, cv, now: float) -> void:
+	var e = null
+	for b in g.bosses:
+		if not b.dead and str(b.type) == "will":
+			e = b
+			break
+	var want: float = 1.0 if (e != null and bool(e.get("br_storm", false))) else 0.0
+	storm_k = move_toward(storm_k, want, clampf(now - storm_last, 0.0, 0.1) / 0.6)
+	storm_last = now
+	if e == null and storm_k <= 0.0:
+		return
+	var half: Vector2 = get_viewport_half()
+	var tl: Vector2 = g.cam.position - half
+	if storm_k > 0.0:
+		w.tb_flush()
+		cv.draw_rect(Rect2(tl, half * 2.0), Color(0.18, 0.24, 0.36, 0.22 * storm_k))
+		# 风向线：西北风往东南斜掠，成排、长短不一，硬边 2 px
+		var n: int = int(26.0 * storm_k)
+		for i in n:
+			var hs: int = absi(hash(Vector2i(i, 77)))
+			var sp: float = 900.0 + float(hs % 400)
+			var ph: float = fmod(now * sp / 1600.0 + float(hs % 1000) / 1000.0, 1.0)
+			var y0: float = float((hs / 1000) % 1000) / 1000.0 * (half.y * 2.0 + 200.0) - 200.0
+			var p0: Vector2 = tl + Vector2(-200.0 + ph * (half.x * 2.0 + 400.0), y0 + ph * 160.0)
+			var L: float = 24.0 + float(hs % 40)
+			cv.draw_line(_snap(p0), _snap(p0 + Vector2(L, L * 0.18)), Color(0.92, 0.96, 1.0, 0.55 * storm_k), 2.0)
+	# 雪点：平静段 6 粒、风暴段 40 粒，往东南飘（2 / 4 px 白点）
+	var ns: int = int(lerpf(6.0, 40.0, storm_k))
+	for i in ns:
+		var hs2: int = absi(hash(Vector2i(i, 131)))
+		var spd: float = lerpf(40.0, 260.0, storm_k) * (0.7 + 0.6 * float(hs2 % 10) / 10.0)
+		var ph2: float = fmod(now * spd / 800.0 + float(hs2 % 997) / 997.0, 1.0)
+		var x0: float = float((hs2 / 997) % 1000) / 1000.0 * (half.x * 2.0 + 300.0) - 150.0
+		var q: Vector2 = tl + Vector2(x0 + ph2 * 300.0 * storm_k, -40.0 + ph2 * (half.y * 2.0 + 80.0))
+		var sz: float = 4.0 if hs2 % 3 == 0 else 2.0
+		cv.draw_rect(Rect2(_snap(q), Vector2(sz, sz)), Color(0.95, 0.98, 1.0, 0.85))
+
+
+## 双王问答（docs/393 §15.8）：轮到谁出招，谁的武器光亮着——身边一圈本色硬边火星慢慢往上飘 + 脚下一圈本色地光；
+## 换手瞬间：交出话头的一方光暗下去（火星停），接手的一方「亮起」（一下火星迸开）。读 g.meta twin_ctl.turn
+var twin_turn := ""
+
+
+func _twin_turn(w, cv, now: float) -> void:
+	if not g.has_meta("twin_ctl"):
+		return
+	var c = g.get_meta("twin_ctl")
+	if not (c is Dictionary) or int(c.get("phase", 0)) < 1:
+		return
+	var who: String = str(c.get("turn", "khan"))
+	var act = null
+	for b in g.bosses:
+		if not b.dead and str(b.type) == who:
+			act = b
+	if act == null:
+		return
+	var col: Color = KHAN[3] if who == "khan" else LUKA
+	var dk: Color = KHAN[1] if who == "khan" else LUKA_D
+	if who != twin_turn:
+		twin_turn = who
+		sparks(act.pos + Vector2(0, -40), -PI * 0.5, PI, 14, 260.0, [Color(1, 1, 0.92), col, dk], true, 0.35)
+	if rng.randf() < 0.35:
+		_add(act.pos + Vector2(rng.randf_range(-22, 22), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 60)), 0.5, col if rng.randf() < 0.6 else dk, 2.0, 0)
+	w.tb_flush()
+	cv.draw_set_transform(act.pos, 0.0, Vector2(1.0, g.combat.GROUND_Y))
+	cv.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 24, Color(col, 0.55 + 0.2 * sin(now * 6.0)), 2.0)
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 地面层：冰面 / 冻原 / 河道 / 沙河 / 沙痕 / 苗圃标记 / 花墓 / 场地标记
