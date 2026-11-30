@@ -19,13 +19,14 @@ var RAMP := {
 	"cresson": _ramp(Color8(176, 120, 236), Color8(104, 60, 166), Color8(226, 196, 255)),
 	"khan": _ramp(Color8(196, 40, 30), Color8(110, 14, 10), Color8(250, 120, 92)),
 	"lion": _ramp(Color8(244, 172, 36), Color8(164, 98, 12), Color8(255, 230, 124)),
+	"will_ice": [Color.WHITE, Color8(214, 236, 252), Color8(170, 210, 244), Color8(84, 140, 210), Color8(36, 58, 140)],   # 11-30 意志碎冰：冰白 / 中蓝 / 深靛
 	"shaman": _ramp(Color8(150, 172, 250), Color8(64, 86, 196), Color8(214, 226, 255)),   # 11-28 冰屑：冰白 + 浅靛
 	"vine": _ramp(Color8(96, 62, 38), Color8(54, 34, 22), Color8(142, 100, 64)),           # 11-28 土块：深褐 + 浅褐
 }
 ## 敌人种类 → [配色, 形状, 是否对称, 尘]
 const KIND := {
 	"blade": ["blade", "crescent", false, "smoke"], "wanderer": ["blade", "crescent", false, "smoke"],
-	"will": ["shaman", "shard", false, "snow"], "lead": ["lead", "leaf", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
+	"will": ["will_ice", "shard", false, "snow"], "lead": ["lead", "leaf", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
 	"khan": ["khan", "lance", false, "sand"], "lion": ["lion", "sun", true, "sand"],
 	"shaman": ["shaman", "shard", false, "snow"], "shaman2": ["shaman", "shard", false, "snow"],   # 11-28：水滴形 → 不规则棱角碎冰
 	"vine": ["vine", "clod", false, "snow"], "vine2": ["vine", "clod", false, "snow"],             # 11-28：绿叶片 → 棱角土块
@@ -175,20 +176,23 @@ func _shape(kind: String, sz: float, u: float, v: float) -> float:
 				return 0.0
 			return 0.3 + 0.7 * absf(v) / maxf(0.5, wm5)
 		"shard":
-			# 不规则棱角碎块：五边形（各顶点半径不同），按面分明暗（一面亮一面暗），中心一点白芯
-			var R7: float = sz * 0.48
-			var r7: float = Vector2(u, v).length()
-			var a7: float = fposmod(atan2(v, u), TAU)
-			var vr: Array = [1.0, 0.6, 0.86, 0.52, 0.76]
-			var fa: float = a7 / (TAU / 5.0)
-			var i7: int = int(fa) % 5
-			var rr7: float = R7 * lerpf(float(vr[i7]), float(vr[(i7 + 1) % 5]), fa - floorf(fa))
-			if r7 > rr7:
-				return -1.0
-			if r7 < rr7 * 0.22:
-				return 0.0
-			var shade: Array = [0.38, 0.55, 0.78, 0.7, 0.4]   # 受光面冰白 → 背光面浅靛（不到最深那档）
-			return float(shade[i7])
+			# 碎冰（11-30 协调人：极坐标插值的五边形放大后被抹圆，1× 下像淡紫圆蛋 / 叶片）→ 硬折角不规则五边形，真直边（同 clod 按边半平面判定）：
+			# 尖角朝飞行方向，两条长直边夹出尖；上两面冰白受光、左面 / 右下面中蓝、左下背光深靛，三档分明，无白芯；外沿深色描边全包（_make）
+			var vs7: Array = [Vector2(0.56, 0.0), Vector2(0.02, -0.3), Vector2(-0.44, -0.16), Vector2(-0.36, 0.22), Vector2(0.08, 0.27)]
+			var p7 := Vector2(u, v) / float(sz)
+			var face7 := -1
+			var best7 := -INF
+			for e7 in 5:
+				var b0: Vector2 = vs7[e7]
+				var b1: Vector2 = vs7[(e7 + 1) % 5]
+				var ed7: Vector2 = b1 - b0
+				if ed7.x * (p7.y - b0.y) - ed7.y * (p7.x - b0.x) > 0.0:
+					return -1.0
+				var dd7: float = p7.dot(((b0 + b1) * 0.5).normalized())
+				if dd7 > best7:
+					best7 = dd7
+					face7 = e7
+			return [0.1, 0.1, 0.75, 0.95, 0.75][face7]
 		"clod":
 			# 棱角土块（协调人 11-28：1× 下仍像圆蛋）：压扁的不规则凸五边形，真直边（按边做半平面判定，不按极坐标插值），
 			# 上两面浅褐（受光）、下三面深褐，无白芯
