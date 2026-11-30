@@ -25,7 +25,7 @@ var RAMP := {
 ## 敌人种类 → [配色, 形状, 是否对称, 尘]
 const KIND := {
 	"blade": ["blade", "crescent", false, "smoke"], "wanderer": ["blade", "crescent", false, "smoke"],
-	"will": ["will", "snow", true, "snow"], "lead": ["lead", "leaf", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
+	"will": ["shaman", "shard", false, "snow"], "lead": ["lead", "leaf", false, "snow"], "cresson": ["cresson", "petal", false, "snow"],
 	"khan": ["khan", "lance", false, "sand"], "lion": ["lion", "sun", true, "sand"],
 	"shaman": ["shaman", "shard", false, "snow"], "shaman2": ["shaman", "shard", false, "snow"],   # 11-28：水滴形 → 不规则棱角碎冰
 	"vine": ["vine", "clod", false, "snow"], "vine2": ["vine", "clod", false, "snow"],             # 11-28：绿叶片 → 棱角土块

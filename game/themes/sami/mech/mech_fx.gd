@@ -3274,6 +3274,34 @@ func _press_icicle(cv, c: Vector2, d: Vector2, prof: Array, body: Color, lit: Co
 		cv.draw_rect(Rect2(c + (q as Vector2) * PX, Vector2(PX, PX)), lit)
 
 
+## 下落冰锥（意志「风雪」）：尾钝（3 格）→ 尖（1 格），共 10 格 = 20 px；颜色从尾深蓝渐到身冰蓝、尖端两格亮冰白；
+## 描边只在背光一侧（法线负侧）和尾端；尾后 2 格淡冰蓝短拖尾（读「在往下落」）
+const ICI_PROF := [3, 3, 3, 3, 2, 2, 2, 1, 1, 1]
+const ICI_COL := [Color(0.22, 0.34, 0.56), Color(0.36, 0.52, 0.74), Color(0.52, 0.7, 0.88), Color(0.86, 0.95, 1.0)]
+
+
+func _fall_icicle(cv, c: Vector2, d: Vector2) -> void:
+	var nv := d.orthogonal()
+	var n: int = ICI_PROF.size()
+	for t in 2:   # 拖尾
+		var q0: Vector2 = (d * (-float(n) * 0.5 - 1.0 - float(t))).round()
+		cv.draw_rect(Rect2(c + q0 * PX, Vector2(PX, PX)), Color(0.7, 0.82, 0.95, 0.55 - 0.25 * float(t)))
+	for i in n:
+		var wd: int = int(ICI_PROF[i])
+		for j in wd:
+			var q: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd - 1) * 0.5)).round()
+			if j == 0:
+				cv.draw_rect(Rect2(c + (q - nv.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
+			if i == 0:
+				cv.draw_rect(Rect2(c + (q - d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
+	for i in n:
+		var wd2: int = int(ICI_PROF[i])
+		var col: Color = ICI_COL[3] if i >= n - 2 else (ICI_COL[0] if i < 2 else (ICI_COL[1] if i < 5 else ICI_COL[2]))
+		for j in wd2:
+			var q2: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd2 - 1) * 0.5)).round()
+			cv.draw_rect(Rect2(c + q2 * PX, Vector2(PX, PX)), ICI_COL[3] if (j == wd2 - 1 and wd2 > 1 and i >= 3) else col)
+
+
 func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 	var c: Vector2 = _snap(b.pos + Vector2(0, -16))
 	var age: float = float(b.get("age", 0.0))
@@ -3284,7 +3312,7 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 		"will":
 			# 雪片：十字 + 中心（5 格），浅冰蓝 / 深蓝灰描边；随落下慢慢转 45°（两种朝向交替）
 			# 11-30 协调人：小点 1× 下看不见 → 下落的冰锥（长 9 格 = 18 px、宽 3 格，尖朝下落方向），中间调冰蓝 + 一列受光 + 深蓝灰描边，无白芯
-			_press_icicle(cv, c, Vector2.from_angle(a), [1, 2, 3, 3, 3, 2, 2, 1, 1], Color(0.5, 0.68, 0.86), Color(0.74, 0.87, 0.97), Color(0.14, 0.21, 0.34))
+			_fall_icicle(cv, c, Vector2.from_angle(a))   # 11-30 意志 v2 意见：胶囊 → 一头钝一头尖的冰锥
 		"lead":
 			# 冰屑：沿飞行方向 4 格长的小菱片，深青 / 暗描边，头一格亮青
 			var d := Vector2.from_angle(a)
