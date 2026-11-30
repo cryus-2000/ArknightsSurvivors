@@ -116,6 +116,11 @@ def strip(name, Rt, half, full):
     print(name, W, H)
 
 
+# 11-30 新节奏表（docs/393 §15）：大横斩 / 接斩 / 收尾斩统一 90°（r180 / r150 共用 r180），旋身 r130 / r90 / r50；挥刃空挥 r70
 strip("slash_r300", 150, math.pi / 3 + 0.12, False)
-strip("slash_r180", 90, math.pi / 3 + 0.12, False)
+strip("slash_r180", 90, math.pi / 4 + 0.12, False)
+strip("slash_r70", 35, math.pi / 4 + 0.12, False)
 strip("spin_r200", 100, math.pi + 0.12, True)
+strip("spin_r130", 65, math.pi + 0.12, True)
+strip("spin_r90", 45, math.pi + 0.12, True)
+strip("spin_r50", 25, math.pi + 0.12, True)

@@ -614,6 +614,9 @@ func _sami_bullet(cv, b: Dictionary, st: String) -> void:
 		v = b.get("v0", Vector2.RIGHT)
 	var a: float = v.angle()
 	var crescent: bool = st == "blade" or st == "wanderer"
+	if crescent:
+		_wave_bullet(cv, b, v)
+		return
 	var sz: int = 22 if crescent else (19 if (b.get("sfx_small", false) or int(b.get("tier", 1)) == 0) else 24)
 	var tx: ImageTexture = bul.tex(st, sz, a)
 	var k: float = 1.0
@@ -626,6 +629,45 @@ func _sami_bullet(cv, b: Dictionary, st: String) -> void:
 	var sz2: Vector2 = Vector2(tx.get_width(), tx.get_height()) * PX * k
 	var bp: Vector2 = b.pos + Vector2(0, -16)
 	cv.draw_texture_rect(tx, Rect2(_snap(bp - sz2 * 0.5), sz2), false, Color(1, 1, 1, al))
+
+
+## 刃波（剑气月牙，11-30 协调人：像素多帧、同一套 7 色、硬边、有拖影和碎散）：帧条 wave.png（tools/sami_wavepix_gen.py）9 帧，
+## 1 美术格 = 2 世界像素、凸面朝飞行方向；hold 期 0 细缝 → 1 长到 3/4 → 2 满形白热；飞行 3 / 4 交替 + 身后两道拖影（7 实 / 8 棋盘虚）
+## + 暗红像素火星；剩 0.12 秒寿命换 5 / 6 碎散
+func _wave_bullet(cv, b: Dictionary, v: Vector2) -> void:
+	var tx: Texture2D = _slash_tex("wave")
+	if tx == null:
+		return
+	var a: float = v.angle()
+	var dir: Vector2 = Vector2.from_angle(a)
+	var age: float = float(b.get("age", 0.0))
+	var hold: float = float(b.get("hold", 0.0))
+	var fi: int
+	var flying := false
+	if hold > 0.0 and age < hold:
+		var u: float = age / hold
+		fi = 0 if u < 0.35 else (1 if u < 0.7 else 2)
+	elif float(b.life) < 0.06:
+		fi = 6
+	elif float(b.life) < 0.12:
+		fi = 5
+	elif age < hold + 0.05:
+		fi = 2
+	else:
+		fi = 3 + (int(age * 16.0) % 2)
+		flying = true
+	var FS: float = float(tx.get_height())
+	var bp: Vector2 = _snap(b.pos + Vector2(0, -16))
+	if flying:
+		for gi in 2:
+			var gp: Vector2 = _snap(bp - dir * (14.0 + 14.0 * float(gi)))
+			cv.draw_set_transform(gp, a, Vector2(PX, PX))
+			cv.draw_texture_rect_region(tx, Rect2(-FS * 0.5, -FS * 0.5, FS, FS), Rect2(FS * float(7 + gi), 0, FS, FS))
+		if rng.randf() < 0.18:
+			_add(bp - dir * 12.0 + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), -dir * 40.0 + Vector2(0, -20), 0.3, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
+	cv.draw_set_transform(bp, a, Vector2(PX, PX))
+	cv.draw_texture_rect_region(tx, Rect2(-FS * 0.5, -FS * 0.5, FS, FS), Rect2(FS * float(fi), 0, FS, FS))
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 月牙片：前凸后凹，d 朝前、nrm 朝凸面
@@ -667,6 +709,18 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0) -> void:
 			sparks(p + Vector2.from_angle(a) * sr * 0.6, a, 1.0, 16, 360.0, BLOOD)
 		"spin", "dash":
 			bevents.append([kind, p, a, g.t, false, b])
+		"beat":
+			# 压力层「挥刃」（docs/393 §15.2）：举刃 0.2 秒后空挥一刀 r70（刀出刃波）；b = 1 从国度里斩出：先黑雾翻涌（往上卷、往外翻、越翻越大）
+			bevents.append(["beat", p, a, g.t + 0.2, false, b])
+			if b > 0.5:
+				var gy3: float = g.combat.GROUND_Y
+				_fog(p, 5, 0.9, 0.0, true, 1.6)
+				for j in 12:
+					var aa: float = a + rng.randf_range(-1.3, 1.3)
+					var q: Vector2 = p + Vector2(cos(aa), sin(aa) * gy3) * rng.randf_range(6.0, 30.0)
+					var vv: Vector2 = Vector2(cos(aa), sin(aa) * gy3) * rng.randf_range(40.0, 120.0) + Vector2(0, -rng.randf_range(30.0, 80.0))
+					_fog(q, 1, 0.75, 0.025 * float(j), false, 1.2 + 0.06 * float(j), vv)
+				embers(p, 5, FOG[2], 110.0, 200.0, 0.45, 4.0)
 		"erupt", "rain":
 			bevents.append([kind, p, a, g.t + b, false])
 		"flake", "lash":
@@ -1090,6 +1144,18 @@ func _blade_front(w, now: float) -> void:
 			keep.append(ev)
 			_draw_dial(w, ev, age)
 			continue
+		if ev[0] == "beat":
+			if age > 0.6:
+				continue
+			keep.append(ev)
+			if age >= 0.0:
+				if not ev[4]:
+					ev[4] = true
+					sparks(p + Vector2.from_angle(float(ev[2])) * 40.0, float(ev[2]), 0.7, 8, 300.0, BLOOD, true, 0.25)
+					if float(ev[5]) > 0.5:
+						_fog(p, 4, 0.6, 0.0, false, 1.3, Vector2.from_angle(float(ev[2])) * 140.0 + Vector2(0, -30))   # 刀从雾里斩出：雾被刀带着往前冲
+				_big_slash2(w, g.wcv, p, float(ev[2]), 70.0, age, PI * 35.0 / 180.0, 0.1)
+			continue
 		if ev[0] == "slash" or ev[0] == "spin":
 			# 国度 + 横斩（fm_b1）：刀带扫过后残留 0.35 秒再碎散，地上留弧形斩痕；spin = 旋身斩一整圈
 			var spin: bool = ev[0] == "spin"
@@ -1097,7 +1163,7 @@ func _blade_front(w, now: float) -> void:
 				continue
 			keep.append(ev)
 			var sr: float = float(ev[5]) if ev.size() > 5 else 170.0
-			var hf: float = PI if spin else PI / 3.0
+			var hf: float = PI if spin else (PI / 3.0 if sr >= 240.0 else PI / 4.0)   # 11-30：横斩 / 接斩 / 收尾斩统一 90°
 			if not ev[4]:
 				ev[4] = true
 				if not spin:   # 旋身斩一整圈的斩痕读成细环（协调人 11-28），只给扇形斩留斩痕
@@ -5293,7 +5359,12 @@ func _slash_tex(nm: String) -> Texture2D:
 ## 帧时：起光 → 扫 45% → 扫 85% →（扫完）满弧爆亮 0.08 秒 → 残留到 sweep+0.35 → 碎散 → 余烬；粒子（黑雾 / 火星 / 碎片）和像素照地光另加
 func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float) -> void:
 	var full: bool = half >= 3.0
-	var nm: String = "spin_r200" if full else ("slash_r300" if SR >= 240.0 else "slash_r180")
+	# 11-30 新节奏表：扇形 r300（游荡者 120°）/ r180（90°，r150 共用）/ r70（挥刃空挥）；整圈 r200 / r130 / r90 / r50，按半径挑最近一套（缩放不出 ±25%）
+	var nm: String
+	if full:
+		nm = "spin_r200" if SR >= 165.0 else ("spin_r130" if SR >= 110.0 else ("spin_r90" if SR >= 70.0 else "spin_r50"))
+	else:
+		nm = "slash_r300" if SR >= 240.0 else ("slash_r180" if SR >= 110.0 else "slash_r70")
 	var tx: Texture2D = _slash_tex(nm)
 	if tx == null:
 		return

@@ -212,13 +212,14 @@ func _beat(e: Dictionary, km) -> void:
 				continue   # 队长脚下的国度不冒（不在脚边生弹）
 			var kp: Vector2 = k.pos
 			later(e, 0.2, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(25.0), 5, 20.0))
-			_fx("beat", kp, (g.ppos - kp).angle(), 0.0)
+			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)   # 画面：b = 1 从国度里斩出（黑雾翻涌）
 			used += 1
 			if used >= 2:
 				break
 		if used == 0:
 			var a2: float = (g.ppos - e.pos).angle()
 			later(e, 0.2, func(): _wave(e, e.pos, a2, deg_to_rad(35.0), 7, 40.0))
+			_fx("beat", e.pos, a2, 0.0)
 
 
 ## ---- 沉入 / 雾下滑行 / 钻出：e.glide = {pts: [途经点…], spd}；滑行期间每帧直接改 e.pos（同克雷松闪现的写法），
