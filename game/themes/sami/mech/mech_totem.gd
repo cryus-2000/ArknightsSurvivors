@@ -39,6 +39,7 @@ var guards: Array = []           # 友方盾卫 {pos, hp, maxhp, end, w}
 var log_decl: Array = []         # [时刻, 布局, 本因, 协语]
 var drops := 0
 var uses: Dictionary = {}        # 板名 → 用过几次
+var _marks: Array = []           # 被盾卫吸引的敌人「!」提示 [敌人, 时刻]（只画）
 var _shots: Array = []           # 无人机射击闪线 [目标点, 时刻]（只画）
 
 
@@ -658,13 +659,17 @@ func _tick_allies(dt: float) -> void:
 			var e: Dictionary = g.enemies[j]
 			if e.dead or e.boss or e.pos.distance_to(gd.pos) > tr:
 				continue
+			if not e.get("_tt", false):
+				e["_tt"] = true   # 第一次被盾卫吸引：头顶冒一下「!」（只画，11-30 协调人：范围本是本作拟，不画圆盘）
+				_marks.append([e, g.t])
 			var off: Vector2 = gd.pos - e.pos
 			var dd: float = off.length()
 			if dd > 20.0:
 				e.pos += off / dd * minf(dd - 20.0, 60.0 * dt)   # 吸引：往盾卫身上靠
 			else:
 				gd.hp = float(gd.hp) - float(e.dmg) * dt
-				gd.hurt_t = g.t   # 只画：受击闪白
+				if g.t - float(gd.get("hurt_t", -9.0)) > 0.6:
+					gd.hurt_t = g.t   # 只画：受击闪白（持续挨打时最多每 0.6 秒闪一下，不整个发白）
 	guards = guards.filter(func(d): return g.t < float(d.end) and float(d.hp) > 0.0)
 
 
@@ -874,7 +879,7 @@ func _end_panel() -> void:
 # ---------- 画面 ----------
 # 协语友军用原作精灵（tools/sami_totem_px.py：PRTS Spine 像素化 + A1 月光，11-30）：
 #   友方盾卫 = 原作装置「盾卫」（trap_024_npcsld），斗志昂扬无人机 = 原作敌人「斗志昂扬无人机」（enemy_1106_byokai）。
-# 盾卫吸引范围（本作拟，原作盾卫只有「列阵！」更易被攻击）画成贴地平涂冷色圆盘（不用细环，docs/37）；接地影统一用 g.tex.shadow（A1 右下软影）。
+# 盾卫吸引范围（本作拟，原作盾卫只有「列阵！」更易被攻击）不画范围，被吸引的敌人头顶冒「!」；接地影统一用 g.tex.shadow（A1 右下软影）。
 const ArtLib = preload("res://scripts/art.gd")
 const GUARD_FPS := 2.0     # 原作 Idle 2 秒 4 帧
 const DRONE_FPS := 3.16    # 原作 Idle 1.27 秒 4 帧
@@ -898,14 +903,11 @@ func draw_ground(_w) -> void:
 	var dpos: Vector2 = g.ppos + Vector2(-52, -98) + Vector2(0, sin(g.t * 4.0) * 3.0)   # 悬停在队长左上、头顶之外（不压干员）
 	for sh in _shots:
 		cv.draw_line(dpos + Vector2(0, 8), sh[0], Color(1.0, 0.85, 0.5, 0.9), 2.0)
-	var tr: float = float(T.get("allies", {}).get("guard", {}).get("taunt_r", 180))
 	for gd in guards:
-		cv.draw_circle(gd.pos, tr, Color(0.36, 0.58, 0.78, 0.10))   # 吸引范围：平涂薄盘
-		cv.draw_circle(gd.pos, tr * 0.55, Color(0.36, 0.58, 0.78, 0.07))   # 内圈再叠一层，靠近更浓（无描边环）
 		g.vfx.spr("shadow", 1, 0, gd.pos + Vector2(2, 2), Game.PX * 1.5)
 		var fr: int = int(g.t * GUARD_FPS) % 4
 		var hit: bool = float(gd.get("hurt_t", -9.0)) > g.t - 0.08
-		_spr("totem_guard", fr, gd.pos, Vector2(0.5, 1.0), Color(1.4, 1.4, 1.4) if hit else Color.WHITE)
+		_spr("totem_guard", fr, gd.pos, Vector2(0.5, 1.0), Color(1.25, 1.25, 1.25) if hit else Color.WHITE)
 		var hp: float = clampf(float(gd.hp) / maxf(1.0, float(gd.maxhp)), 0.0, 1.0)
 		var top: Vector2 = gd.pos + Vector2(-16, -88)   # 头顶上方（盾卫约 78 世界像素高）
 		cv.draw_rect(Rect2(top - Vector2(1, 1), Vector2(34, 5)), Color(0.07, 0.11, 0.16, 0.85))
@@ -913,6 +915,23 @@ func draw_ground(_w) -> void:
 	for d in drones:
 		g.vfx.spr("shadow", 1, 0, g.ppos + Vector2(-46, -10), Game.PX * 1.0)   # 悬停机的影子落在正下方偏右的地面
 		_spr("totem_drone", int(g.t * DRONE_FPS) % 4, dpos, Vector2(0.5, 0.5))
+	_marks = _marks.filter(func(x): return g.t - float(x[1]) < 0.7 and not x[0].dead)
+	for mk in _marks:   # 最后画：不被盾卫精灵盖住；抬到敌人头顶之上
+		_bang(cv, mk[0].pos + Vector2(0, -float(mk[0].get("r", 14.0)) - 46.0), (g.t - float(mk[1])) / 0.7)
+
+
+## 被吸引的敌人头顶的「!」：像素块拼的感叹号（暖白 + 深冷描边），先弹起再淡出
+func _bang(cv, p: Vector2, k: float) -> void:
+	var a: float = 1.0 - smoothstep(0.6, 1.0, k)
+	var up: float = -6.0 * minf(1.0, k * 5.0)
+	var o: Vector2 = (p + Vector2(0, up)).round()
+	var dark := Color(0.11, 0.15, 0.2, a)
+	var lite := Color(1.0, 0.93, 0.72, a)
+	# 1 美术像素 = 2 世界像素：亮芯 2×5 + 2×2 点，外包 1 像素深描边
+	cv.draw_rect(Rect2(o + Vector2(-4, -16), Vector2(8, 14)), dark)
+	cv.draw_rect(Rect2(o + Vector2(-4, 0), Vector2(8, 8)), dark)
+	cv.draw_rect(Rect2(o + Vector2(-2, -14), Vector2(4, 10)), lite)
+	cv.draw_rect(Rect2(o + Vector2(-2, 2), Vector2(4, 4)), lite)
 
 
 func _draw_debug(cv) -> void:
