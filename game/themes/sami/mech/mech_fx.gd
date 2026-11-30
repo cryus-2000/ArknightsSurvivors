@@ -5210,7 +5210,15 @@ func _vent_open(w, cv, p: Vector2, age: float) -> void:
 	for i in 6:
 		var a: float = TAU * float(i) / 6.0 + float(sd % 5) * 0.3
 		var dv := Vector2(cos(a), sin(a) * gy)
-		_crack_col(w, p, dv.angle(), 56.0 * dv.length(), kc, sd + i * 3, EMBER, SOIL[0], 4.0)
+		_crack_col(w, p, dv.angle(), (26.0 + float((sd + i * 7) % 14)) * dv.length(), kc, sd + i * 3, EMBER, SOIL[0], 6.0)   # 短粗（长细读成蜘蛛腿）
+	# 中心先渗出一团熔光（不是黑芯）
+	var kg: float = clampf(age / 0.3, 0.0, 1.0)
+	var gl := PackedVector2Array()
+	for i in 10:
+		var ag: float = TAU * float(i) / 10.0
+		gl.append(_snap(p + Vector2(cos(ag), sin(ag) * 0.6) * (8.0 + 12.0 * kg) * (0.85 + 0.3 * float((sd + i) % 3) / 2.0)))
+	w.tb_polygon(gl, Color(0.85, 0.3, 0.08))
+	w.tb_polygon(_shrink(gl, p, 0.5), Color(1.0, 0.75, 0.35))
 	var ko: float = clampf((age - 0.3) / 0.6, 0.0, 1.0)
 	if ko > 0.0:
 		ko = 1.0 - (1.0 - ko) * (1.0 - ko)
@@ -5962,9 +5970,13 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
 				if hk <= 0.0:
 					continue
 				hk = 1.0 - (1.0 - hk) * (1.0 - hk)
-				var x: float = 70.0 + (L - 110.0) * (float(i) + (0.5 if sg > 0.0 else 0.0)) / float(n)
-				var base: Vector2 = p + d * x + nv * sg * (hw * 0.85 + 12.0)
-				_rise_blade(w, base, 24.0 * hk, -nv * sg, 0.3, 8.0)
+				# 预审 11-30：等距同形读成拼接 → 每把位置 / 高矮 / 宽窄 / 倾角 / 离线距离按哈希错开，偶尔缺一把
+				var hs: int = absi(hash(Vector2i(sd + int(sg * 3.0), i)))
+				if hs % 7 == 0:
+					continue
+				var x: float = 70.0 + (L - 110.0) * (float(i) + (0.5 if sg > 0.0 else 0.0) + float(hs % 40 - 20) / 100.0) / float(n)
+				var base: Vector2 = p + d * x + nv * sg * (hw * 0.75 + 8.0 + float((hs / 40) % 14))
+				_rise_blade(w, base, (16.0 + float((hs / 7) % 16)) * hk, -nv * sg + d * float((hs / 3) % 5 - 2) * 0.15, 0.15 + 0.1 * float((hs / 11) % 4), 6.0 + 2.0 * float((hs / 13) % 3))
 
 
 ## 处刑斩光：一整道红色刀光从刃尖劈到 900 外（0.06 秒伸满）→ 满宽停 0.12 秒（白芯最粗，命中顿帧冻住的就是这一帧）→ 从远端往回碎成一截截、
