@@ -475,12 +475,30 @@ func _vents_follow(e: Dictionary) -> void:
 					w2.cb = func(_ww):
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
-		if g.t >= float(e.vent_spit[i]):
-			e.vent_spit[i] = g.t + 1.0   # 11-30 协调人：熔岩团加密（1.2 秒 4 团 → 1.0 秒 5 团），引火打破绽必须做、不是白送
+		if g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
+			e.vent_spit[i] = g.t + 1.6
 			if p.distance_to(g.ppos) > 90.0:
-				var a: float = (g.ppos - p).angle()
-				for sd in [-0.5, -0.25, 0.0, 0.25, 0.5]:
-					shot(e, p, a + sd, 150.0, 1, 0.08 / ppx, {"hold": 0.2, "life": 2.4})   # 熔岩团单发 8%（11-30：5% 时承伤只有 22%）
+				var a0: float = (g.ppos - p).angle()
+				for sd in [-0.3, 0.0, 0.3]:
+					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4})
+	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.2 秒一轮，从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
+	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
+	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
+		e.lob_t = g.t + 1.2
+		var order: Array = vs.duplicate()
+		order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
+		var rng: RandomNumberGenerator = g.rng_enemy
+		var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
+		var side: Vector2 = (pp - (order[0] as Vector2)).orthogonal().normalized()
+		var pts: Array = []
+		for k in 3:
+			pts.append(pp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 80.0))
+		pts.append(pp + side * 140.0)
+		pts.append(pp - side * 140.0)
+		for k in pts.size():
+			var src: Vector2 = order[k % mini(order.size(), 3)]
+			var q: Vector2 = g.combat.arena_clamp(pts[k], 40.0)
+			w_circle(e, q, 45.0, 1.0, 0.10 / ppx, "", {"lock": false, "src": src, "lob": true})
 
 
 ## 熔岩口喷发（11-28 r4：每 7 秒 3 个、先喷离队长最近的口、r85）：依次（间隔 0.6），① 预警 1.2；二幕再沿相邻两口之间的裂缝烧一道 ②；喷发点连着的藤痕一起着火

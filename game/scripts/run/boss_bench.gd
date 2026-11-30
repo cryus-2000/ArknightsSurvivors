@@ -176,6 +176,10 @@ func _tick_fights() -> void:
 		for b in g.ebullets:
 			if b.life > 0.0 and b.get("boss", false):
 				nb += 1
+		# 11-30：「Boss 弹 / 判定物」——再加上这场 Boss 未结算的伤害预警（落点圈、线、扇形；只画不判的 tell 不算）
+		for w in g.warns:
+			if not w.done and float(w.get("dmg", 0.0)) > 0.0 and w.owner is Dictionary and f.targets.has(w.owner):
+				nb += 1
 		f.bul_sum = float(f.get("bul_sum", 0.0)) + nb
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
