@@ -5362,7 +5362,7 @@ func _dither_poly(cv, pts: PackedVector2Array, lvl: int) -> void:
 					var col := Color(0.2, 0.29, 0.42) if rng.randf() < 0.6 else Color(0.14, 0.21, 0.33)
 					img.set_pixel(i, j, col if r < dens else Color(0, 0, 0, 0))
 			dither_tex.append(ImageTexture.create_from_image(img))
-	var org: Vector2 = (pts[0] / DITHER_W).floor() * DITHER_W - Vector2(DITHER_W, DITHER_W) * 0.5
+	var org: Vector2 = ((pts[0] - Vector2(DITHER_W, DITHER_W) * 0.5) * 0.5).floor() * 2.0   # 扇心居中（UV 不出 0–1，纹理不重复会夹边拉成竖条），对齐 2 像素美术格
 	var uv := PackedVector2Array()
 	for q in pts:
 		uv.append((q - org) / DITHER_W)
