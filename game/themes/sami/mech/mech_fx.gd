@@ -6711,9 +6711,17 @@ func _winter_front(w, wi: Dictionary, now: float) -> void:
 				gap = true
 		if gap:
 			continue
-		var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * r
-		_crystal(w, q, 8.0 + 3.0 * float(i % 3))
-		_crystal(w, c + Vector2(cos(a + 0.05), sin(a + 0.05) * gy) * (r - 14.0), 5.0)
+		# 11-30 协调人（木裂）：一圈淡粉白小三角 = 老弹幕样子 → 冰柱破土那套像素冰簇压成灰冷白（木裂 = 灰黑 + 冷白 + 暗红），
+		# 每根大小 / 倾角 / 前后按哈希错开、偶尔并一颗小冰晶；脚下沿推进前沿一道暗红裂口
+		var hs: int = absi(hash(Vector2i(i, int(r / 40.0))))
+		var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * (r + float(hs % 11 - 5))
+		var q2: Vector2 = c + Vector2(cos(a + TAU / float(n)), sin(a + TAU / float(n)) * gy) * r
+		w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), OLC, 6.0)
+		w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), TEALC[3], 2.0)
+		w.tb_flush()
+		_pillar_draw(q, PI * 0.5 + cos(a) * 0.25 + float(hs % 5 - 2) * 0.05, 0.28 + 0.14 * float(hs % 7) / 6.0, 1.0, 1.0, 0.0, Color(0.78, 0.8, 0.86))
+		if hs % 3 == 0:
+			_pillar_draw(q + Vector2(cos(a) * 8.0, 4.0), PI * 0.5 + cos(a) * 0.4, 0.16, 1.0, 1.0, 0.0, Color(0.7, 0.72, 0.78))
 		if rng.randf() < 0.08:
 			_icefog(q, Vector2(cos(a), sin(a) * gy) * 60.0, 0.6, 34.0, 0.75)
 
