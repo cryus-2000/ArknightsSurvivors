@@ -686,45 +686,32 @@ func _sami_bullet(cv, b: Dictionary, st: String) -> void:
 ## 1 美术格 = 2 世界像素、凸面朝飞行方向；hold 期 0 细缝 → 1 长到 3/4 → 2 满形白热；飞行 3 / 4 交替 + 身后两道拖影（7 实 / 8 棋盘虚）
 ## + 暗红像素火星；剩 0.12 秒寿命换 5 / 6 碎散
 func _wave_bullet(cv, b: Dictionary, v: Vector2) -> void:
-	var tx: Texture2D = _slash_tex("wave")
-	if tx == null:
-		return
+	# 11-30 协调人（利刃 v2）：单发刃片（碎屑 / 投刃切口碎刃 / 冲斩两侧）原 wave.png 小月牙读成「等距一圈红色转刃」→
+	# 和长斩波同一套硬边 7 色（_long_wave_shape），按弹的种子大小错开（长 26–46、厚 6–10、弯 6–12），hold 期从细缝长出并白热，末段断开
+	var sd: int = absi(hash(Vector2i(int(b.get("source_id", 0)), int(float(b.v0.x) * 13.0 + float(b.v0.y) * 7.0))))
 	var a: float = v.angle()
-	var dir: Vector2 = Vector2.from_angle(a)
+	var dir := Vector2.from_angle(a)
+	var nv: Vector2 = dir.orthogonal()
+	var L: float = 26.0 + float(sd % 21)
+	var th: float = 6.0 + float((sd / 21) % 5)
+	var bow: float = 6.0 + float((sd / 105) % 7)
 	var age: float = float(b.get("age", 0.0))
 	var hold: float = float(b.get("hold", 0.0))
-	var fi: int
-	var flying := false
+	var lk: float = 1.0
+	var hot := false
 	if hold > 0.0 and age < hold:
 		var u: float = age / hold
-		fi = 0 if u < 0.35 else (1 if u < 0.7 else 2)
-	elif float(b.life) < 0.06:
-		fi = 6
-	elif float(b.life) < 0.12:
-		fi = 5
+		lk = 0.3 + 0.7 * u
+		hot = u > 0.6
 	elif age < hold + 0.05:
-		fi = 2
-	else:
-		fi = 3 + (int(age * 16.0) % 2)
-		flying = true
-	var FS: float = float(tx.get_height())
-	var bp: Vector2 = _snap(b.pos + Vector2(0, -16))
-	if flying:
-		for gi in 2:
-			var gp: Vector2 = _snap(bp - dir * (14.0 + 14.0 * float(gi)))
-			cv.draw_set_transform(gp, a, Vector2(PX, PX))
-			cv.draw_texture_rect_region(tx, Rect2(-FS * 0.5, -FS * 0.5, FS, FS), Rect2(FS * float(7 + gi), 0, FS, FS))
-		if rng.randf() < 0.18:
-			_add(bp - dir * 12.0 + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), -dir * 40.0 + Vector2(0, -20), 0.3, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
-	cv.draw_set_transform(bp, a, Vector2(PX, PX))
-	cv.draw_texture_rect_region(tx, Rect2(-FS * 0.5, -FS * 0.5, FS, FS), Rect2(FS * float(fi), 0, FS, FS))
-	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		hot = true
+	var brk: float = clampf((0.12 - float(b.life)) / 0.12, 0.0, 1.0)
+	var c: Vector2 = b.pos + Vector2(0, -16)
+	if not hot and brk <= 0.0 and rng.randf() < 0.2:
+		_add(c - dir * 8.0 + nv * rng.randf_range(-L, L) * 0.3, -dir * 40.0 + Vector2(0, -14), 0.25, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
+	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, sd)
 
 
-## 长斩波（11-30 协调人：小月牙排成整齐弧 = 被否过的等距月牙弹幕）：每刀 3–5 道又长又薄、沿挥刀方向弯的刀气；
-## 一道 = blade._wave 沿弧排的一串小判定弹（同速同向），b.wv 共享 {a, L, bow, th, f}，b.wv_s / wv_f = 这颗在弧上的位置；
-## 每帧只由这道里第一颗活着的弹画一次。硬边多边形分层：深描边 / 黑刀身 / 暗红 / 亮红 / 白热刃口（前沿），两头收尖；
-## hold 期从中间往两头长、白热；飞行带一道暗红拖影 + 火星；寿命末段断成像素块散掉
 func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var gp: Dictionary = b.wv
 	var fr: int = Engine.get_process_frames()
@@ -1453,10 +1440,10 @@ func _blade_front(w, now: float) -> void:
 func _thrown(w, x: Dictionary, t: float, hold: float) -> void:
 	# 投刃大刃片（用户 11-26 样板 v3）：月牙刃 32 贴图（白刃口 + 暗红刃身 + 身后黑烟 + 霜点），朝飞行方向
 	var dv: Vector2 = x.vel.normalized() if x.vel.length() > 1.0 else Vector2.from_angle(float(x.get("ang", 0.0)))
-	var tx: ImageTexture = bul.tex("blade", 32, dv.angle())
-	var sz2 := Vector2(tx.get_width(), tx.get_height()) * PX
+	# 11-30 协调人：和刃波同一套硬边 7 色——一道大弯刃（长 64、厚 16），出手前在本体手边从细缝长出
 	w.tb_flush()
-	g.wcv.draw_texture_rect(tx, Rect2(_snap(x.pos + Vector2(0, -12) - sz2 * 0.5), sz2), false)
+	var lk: float = clampf(t / maxf(0.08, hold), 0.0, 1.0) if hold > 0.0 else 1.0
+	_long_wave_shape(g.wcv, x.pos + Vector2(0, -12), dv, dv.orthogonal(), 64.0 * (0.4 + 0.6 * lk), 18.0 * lk, 16.0, 0.0, false, t < hold + 0.05, 4242)
 	if t >= hold:
 		_fog(x.pos - dv * 30.0, 1, 0.55, 0.0, true, 0.9, -x.vel * 0.15)
 
@@ -4907,45 +4894,71 @@ func _mound_ridge(w, a: Vector2, b: Vector2, al: float, sd: int, crack: float) -
 
 ## 破土坑：不规则翻土（有机外形）——深土芯 + 土面受光（左上）+ 一条连续翻起的雪唇（北半边亮）+ 坑边几块大土块、一圈碎屑（无逐块描边，明暗分前后）
 func _crater_draw(w, cv, cr: Array, now: float) -> void:
+	# 11-30 协调人（藤蔓 v1）：大块单色硬边多边形 → 三档翻土：外圈碎边雪唇（受光 + 背光）、翻土面（湿暗土 / 中间土 / 受光土块拼起来）、
+	# 坑口往下一层更暗的湿土（北侧坑壁一条暗影 = 深度），边上散土块（受光面 + 暗面）和雪块，不留大面积单色
 	var age: float = now - float(cr[1])
 	var al: float = clampf((2.6 - age) / 0.6, 0.0, 1.0)
 	var c: Vector2 = cr[0]
 	var r: float = float(cr[2]) * clampf(age / 0.1, 0.3, 1.0)
 	var sd: int = cr[3]
 	var gy: float = g.combat.GROUND_Y
-	var rs: Array = _organic_rs(sd, 32)
-	var outer := PackedVector2Array()
+	var N := 40
+	var rs: Array = _organic_rs(sd, N)
 	var lip := PackedVector2Array()
-	var core := PackedVector2Array()
-	for i in 32:
-		var a: float = TAU * float(i) / 32.0
+	var lip_sh := PackedVector2Array()
+	var soil := PackedVector2Array()
+	var wet := PackedVector2Array()
+	var pit := PackedVector2Array()
+	for i in N:
+		var a: float = TAU * float(i) / float(N)
+		var jag: float = 1.0 + 0.1 * float(absi(hash(Vector2i(sd, i))) % 5 - 2) / 2.0   # 碎边
 		var q := Vector2(cos(a), sin(a) * gy) * r * float(rs[i])
-		outer.append(c + q)   # 不取整：小坑取整后相邻点重合，三角化失败整块不画
-		lip.append(c + q * 1.22 + Vector2(0, -2))
-		core.append(c + q * 0.55 + Vector2(2, 3))
-	w.tb_polygon(lip, Color(A1_LIT, 0.95 * al))   # 连续雪唇（整圈翻起；南半边被土面压住只剩北侧露亮）
-	w.tb_polygon(outer, Color(SOIL[1], al))
-	w.tb_polygon(core, Color(SOIL[0], al))
-	# 受光土面：左上一片亮
-	var litp := PackedVector2Array()
-	for i in range(18, 30):
-		litp.append(outer[i])
-	litp.append(c + Vector2(-r * 0.2, -r * 0.15 * gy))
-	w.tb_polygon(litp, Color(SOIL[2], al))
-	# 坑边大土块（少，2–3 块）+ 碎屑（多）
-	for i in 3:
+		lip.append(_snap(c + q * 1.2 * jag + Vector2(0, -2)))
+		lip_sh.append(_snap(c + q * 1.12 * jag + Vector2(0, 2)))
+		soil.append(_snap(c + q * jag))
+		wet.append(_snap(c + q * 0.66 * (2.0 - jag) + Vector2(1, 2)))
+		pit.append(_snap(c + q * 0.36 + Vector2(2, 4)))
+	w.tb_polygon(lip, Color(A1_LIT, al))
+	w.tb_polygon(lip_sh, Color(A1_MID, al))
+	w.tb_polygon(soil, Color(SOIL[1], al))
+	w.tb_polygon(wet, Color(SOIL[0], al))
+	w.tb_polygon(pit, Color(0.06, 0.04, 0.03, al))
+	# 坑壁：北侧（上沿）一道暗影 + 南侧受光边，读出深度
+	var wall := PackedVector2Array()
+	for i in range(N / 2 + 2, N - 1):
+		wall.append(wet[i])
+	for i in range(N - 2, N / 2 + 1, -1):
+		wall.append(c + (wet[i] - c) * 0.72 + Vector2(0, 4))
+	if wall.size() >= 3:
+		w.tb_polygon(wall, Color(0.04, 0.025, 0.02, al))
+	for i in range(3, N / 2 - 2):
+		if i % 2 == 0:
+			w.tb_line(_snap(wet[i]), _snap(wet[i + 1]), Color(SOIL[2], al), 2.0)
+	# 翻土面上的受光土块（打破大面积单色）：大小不一，暗面 + 受光面
+	var nch: int = clampi(int(r / 7.0), 6, 16)
+	for i in nch:
 		var hs: int = absi(hash(Vector2i(sd + 11, i)))
 		var a2: float = float(hs % 628) / 100.0
-		var q2: Vector2 = c + Vector2(cos(a2), sin(a2) * gy) * r * 1.15
-		var s: float = r * (0.22 + float((hs / 628) % 10) / 100.0)
-		w.tb_poly(PackedVector2Array([_snap(q2 + Vector2(-s, s * 0.3)), _snap(q2 + Vector2(-s * 0.6, -s * 0.6)), _snap(q2 + Vector2(s * 0.5, -s * 0.7)), _snap(q2 + Vector2(s, s * 0.2)), _snap(q2 + Vector2(s * 0.3, s * 0.6))]), Color(SOIL[1], al))
-		w.tb_poly(PackedVector2Array([_snap(q2 + Vector2(-s * 0.6, -s * 0.6)), _snap(q2 + Vector2(s * 0.5, -s * 0.7)), _snap(q2 + Vector2(s * 0.2, -s * 0.1)), _snap(q2 + Vector2(-s * 0.4, -s * 0.05))]), Color(SOIL[2], al))
-	for i in 18:
+		var rr: float = r * (0.7 + 0.45 * float((hs / 628) % 100) / 100.0)
+		var q2: Vector2 = c + Vector2(cos(a2), sin(a2) * gy) * rr
+		var s2: float = r * (0.07 + 0.08 * float((hs / 7) % 10) / 10.0)
+		w.tb_poly(PackedVector2Array([_snap(q2 + Vector2(-s2, s2 * 0.4)), _snap(q2 + Vector2(-s2 * 0.5, -s2 * 0.6)), _snap(q2 + Vector2(s2 * 0.6, -s2 * 0.5)), _snap(q2 + Vector2(s2, s2 * 0.3)), _snap(q2 + Vector2(s2 * 0.2, s2 * 0.7))]), Color(SOIL[0], al))
+		w.tb_poly(PackedVector2Array([_snap(q2 + Vector2(-s2 * 0.5, -s2 * 0.6)), _snap(q2 + Vector2(s2 * 0.6, -s2 * 0.5)), _snap(q2 + Vector2(s2 * 0.3, 0)), _snap(q2 + Vector2(-s2 * 0.6, s2 * 0.1))]), Color(SOIL[2] if hs % 3 != 0 else SOIL[1], al))
+	# 雪块：坑边几块翻起的积雪（受光顶 + 背光侧）
+	for i in 5:
+		var hs3: int = absi(hash(Vector2i(sd + 37, i)))
+		var a3: float = float(hs3 % 628) / 100.0
+		var q3: Vector2 = c + Vector2(cos(a3), sin(a3) * gy) * r * (1.1 + float((hs3 / 628) % 30) / 100.0)
+		var s3: float = 4.0 + float(hs3 % 5) * 1.5
+		w.tb_poly(PackedVector2Array([_snap(q3 + Vector2(-s3, 0)), _snap(q3 + Vector2(-s3 * 0.4, -s3 * 0.7)), _snap(q3 + Vector2(s3 * 0.7, -s3 * 0.5)), _snap(q3 + Vector2(s3, s3 * 0.3)), _snap(q3 + Vector2(0, s3 * 0.5))]), Color(A1_BACK, al))
+		w.tb_poly(PackedVector2Array([_snap(q3 + Vector2(-s3 * 0.4, -s3 * 0.7)), _snap(q3 + Vector2(s3 * 0.7, -s3 * 0.5)), _snap(q3 + Vector2(s3 * 0.2, -s3 * 0.05)), _snap(q3 + Vector2(-s3 * 0.6, -s3 * 0.1))]), Color(A1_LIT, al))
+	# 碎屑
+	for i in 16:
 		var hs2: int = absi(hash(Vector2i(sd + 23, i)))
-		var a3: float = float(hs2 % 628) / 100.0
-		var q3: Vector2 = c + Vector2(cos(a3), sin(a3) * gy) * r * (1.1 + float((hs2 / 628) % 60) / 100.0)
-		var s3: float = 2.0 + float(hs2 % 3) * 2.0
-		cv.draw_rect(Rect2(_snap(q3), Vector2(s3, s3 * 0.8)), Color(SOIL[(hs2 / 7) % 3], al))
+		var a4: float = float(hs2 % 628) / 100.0
+		var q4: Vector2 = c + Vector2(cos(a4), sin(a4) * gy) * r * (1.15 + float((hs2 / 628) % 60) / 100.0)
+		var s4: float = 2.0 + float(hs2 % 2) * 2.0
+		cv.draw_rect(Rect2(_snap(q4), Vector2(s4, s4)), Color(SOIL[(hs2 / 7) % 3], al))
 
 
 ## 根须：0.12 秒顶出、停 0.6、0.4 秒缩回；粗身 + 树皮纹 + 疙瘩 + 尖头压暗 + 一根分叉；扭转 = 受光条左右来回
@@ -5043,60 +5056,115 @@ func vine_surface(p: Vector2, r: float, big: bool) -> void:
 
 ## 地面根线（缠绕 / 根网的线）：预警时一条褐色根沿线往前爬（越来越粗，节上冒刺），结算时根线整条一绷、崩土
 func _rootline_warn(w, t: Dictionary, k: float, sd: int) -> void:
-	# 一整条根按节收细：靠根部（第 0 节）粗、往外端细；每节内也连续收细，表面起伏，偶尔分叉；节间搭接 + 圆节，无分段感
+	# 11-30 协调人（藤蔓 v1）：6 根等宽平褐木板 → 扭曲的根：根部粗、尖端细（收到 15%），中线两种频率扭动，
+	# 表面受光条随扭转左右换边、树皮纹是不等距的短斜纹、几个疙瘩；1–2 根侧枝长短不一；正在往外钻的那一头翻起土块和雪屑，两侧压一道翻土边
 	var a: Vector2 = t.pos
 	var d := Vector2.from_angle(float(t.ang))
-	var L: float = float(t.len) * clampf(k * 1.25, 0.0, 1.0)
+	var Lfull: float = float(t.len)
+	var L: float = Lfull * clampf(k * 1.25, 0.0, 1.0)
 	if L < 3.0:
 		return
 	var nv := d.orthogonal()
 	var vi: float = float(t.get("vseg", 0))
 	var vn: float = maxf(1.0, float(t.get("vn", 1)))
-	var base: float = float(t.wid) * (0.55 + 0.45 * k)
-	var n: int = maxi(4, int(L / 10.0))
+	var base: float = float(t.wid) * (0.6 + 0.4 * k)
+	var ph1: float = float(sd % 97) * 0.13
+	var ph2: float = float(sd % 61) * 0.21
+	var n: int = maxi(6, int(L / 9.0))
 	var lp := PackedVector2Array()
 	var rp := PackedVector2Array()
 	var cp := PackedVector2Array()
+	var ws := PackedFloat32Array()
 	for i in n + 1:
 		var f: float = float(i) / float(n)
-		var along: float = (vi + f * (L / float(t.len))) / vn
-		var wd: float = base * (1.0 - 0.78 * along) * (1.0 + 0.12 * sin(f * 13.0 + float(sd)))
-		var q: Vector2 = a - d * 6.0 + d * (L + 6.0) * f + nv * sin(f * 5.0 + float(sd) + vi) * 7.0
+		var xa: float = L * f
+		var along: float = (vi + xa / Lfull) / vn
+		var wd: float = base * maxf(0.15, 1.0 - 0.85 * along)
+		for kn in 3:   # 疙瘩：3 处局部鼓起
+			var kx: float = Lfull * (0.18 + 0.27 * float(kn) + 0.06 * float((sd / (kn + 3)) % 5 - 2))
+			wd *= 1.0 + 0.28 * exp(-pow((xa - kx) / 10.0, 2.0))
+		var sway: float = sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0
+		var q: Vector2 = a - d * 4.0 + d * (xa + 4.0) + nv * sway * minf(1.0, xa / 40.0)
 		cp.append(q)
 		lp.append(q + nv * wd * 0.5)
 		rp.append(q - nv * wd * 0.5)
+		ws.append(wd)
+	# 两侧翻土边（压在根下）：断续的土色碎边
+	for i in range(1, n, 2):
+		var hs: int = absi(hash(Vector2i(sd + 41, i)))
+		if hs % 3 == 0:
+			continue
+		var side: float = 1.0 if hs % 2 == 0 else -1.0
+		var q0: Vector2 = cp[i] + nv * side * (ws[i] * 0.5 + 2.0)
+		var q1: Vector2 = cp[mini(n, i + 2)] + nv * side * (ws[mini(n, i + 2)] * 0.5 + 2.0)
+		var hh: float = 3.0 + float(hs % 4)
+		w.tb_poly(PackedVector2Array([_snap(q0), _snap(q1), _snap(q1 + nv * side * hh), _snap(q0 + nv * side * (hh + 2.0))]), SOIL[(hs / 3) % 2])
 	var outl := PackedVector2Array()
 	for q in lp:
 		outl.append(q + nv * 2.0)
+	outl.append(cp[n] + d * 4.0)
 	for i in range(n, -1, -1):
 		outl.append(rp[i] - nv * 2.0)
+	w.tb_polygon(_shift(outl, Vector2(2, 4)), Color(A1_SH, 0.45))
 	w.tb_polygon(outl, ROOT[0])
 	var body := PackedVector2Array(lp)
+	body.append(cp[n] + d * 2.0)
 	for i in range(n, -1, -1):
 		body.append(rp[i])
 	w.tb_polygon(body, ROOT[1])
+	# 受光条：随扭转在两侧之间换边
 	var lit := PackedVector2Array()
+	var lit2 := PackedVector2Array()
 	for i in n + 1:
-		lit.append(lp[i].lerp(cp[i], 0.15))
+		var s0: float = 0.5 + 0.38 * sin(float(i) * 0.35 + ph1)
+		lit.append(rp[i].lerp(lp[i], clampf(s0 + 0.12, 0.0, 1.0)))
+		lit2.append(rp[i].lerp(lp[i], clampf(s0 + 0.38, 0.0, 1.0)))
+	var lpoly := PackedVector2Array(lit)
 	for i in range(n, -1, -1):
-		lit.append(lp[i].lerp(cp[i], 0.6))
-	w.tb_polygon(lit, ROOT[2])
-	var w0: float = base * (1.0 - 0.78 * vi / vn)
-	w.tb_circle(a, w0 * 0.5 + 2.0, ROOT[0], 1.0, 10)
-	w.tb_circle(a, w0 * 0.5, ROOT[1], 1.0, 10)
-	for i in range(2, n - 1):   # 树皮纹：按哈希不等距、斜向、长短不一（预审 11-30：等距横纹读成木板拼接）
+		lpoly.append(lit2[i])
+	w.tb_polygon(lpoly, ROOT[2])
+	# 树皮纹：不等距短斜纹（只占半宽）
+	for i in range(1, n - 1):
 		var hb: int = absi(hash(Vector2i(sd + 5, i)))
-		if hb % 4 != 0:
+		if hb % 3 != 0:
 			continue
-		var sk: int = mini(n, i + 1 + hb % 2)
-		w.tb_line(_snap(lp[i].lerp(cp[i], 0.1 + 0.2 * float((hb / 4) % 3) / 2.0)), _snap(rp[sk].lerp(cp[sk], 0.2 + 0.3 * float((hb / 12) % 3) / 2.0)), ROOT[0], 2.0)
-	if int(vi) % 2 == 1 and k > 0.5:
-		var bi: int = n / 2
-		var sg: float = 1.0 if sd % 2 == 0 else -1.0
-		var bw: float = base * (1.0 - 0.78 * (vi + 0.5) / vn) * 0.45
-		var bt: Vector2 = cp[bi] + nv * sg * 46.0 + d * 26.0
-		w.tb_poly(PackedVector2Array([cp[bi] - d * bw, bt, cp[bi] + d * bw]), ROOT[0])
-		w.tb_poly(PackedVector2Array([cp[bi] - d * bw * 0.6, bt - nv * sg * 2.0, cp[bi] + d * bw * 0.6]), ROOT[1])
+		var t0: float = 0.15 + 0.4 * float((hb / 3) % 5) / 4.0
+		var q0: Vector2 = rp[i].lerp(lp[i], t0)
+		var q1: Vector2 = rp[mini(n, i + 1)].lerp(lp[mini(n, i + 1)], t0 + 0.25) + d * float(hb % 5 - 2)
+		w.tb_line(_snap(q0), _snap(q1), ROOT[0], 2.0)
+	# 疙瘩：暗芯 + 上沿一点受光
+	for kn in 3:
+		var kx: float = Lfull * (0.18 + 0.27 * float(kn) + 0.06 * float((sd / (kn + 3)) % 5 - 2))
+		if kx > L - 6.0:
+			continue
+		var ki: int = clampi(int(kx / L * float(n)), 0, n)
+		var kc: Vector2 = cp[ki] + nv * ws[ki] * 0.12
+		w.tb_circle(_snap(kc), maxf(3.0, ws[ki] * 0.2), ROOT[0], 0.7, 8)
+		w.tb_line(_snap(kc + Vector2(-3, -3)), _snap(kc + Vector2(2, -4)), ROOT[2], 2.0)
+	# 侧枝：1–2 根，长短不一，往外弯
+	var nb: int = 1 + sd % 2
+	for bi in nb:
+		var bf: float = 0.3 + 0.32 * float(bi) + 0.05 * float((sd / 7) % 3)
+		var bx: int = clampi(int(bf * float(n)), 1, n - 1)
+		if float(bx) / float(n) * L > L - 10.0:
+			continue
+		var sg: float = 1.0 if (sd + bi) % 2 == 0 else -1.0
+		var bl: float = (34.0 + float((sd / (bi + 5)) % 40)) * clampf((L - bf * L) / 60.0, 0.2, 1.0)
+		var bw: float = ws[bx] * 0.42
+		var b0: Vector2 = cp[bx] + nv * sg * ws[bx] * 0.3
+		var bm: Vector2 = b0 + nv * sg * bl * 0.6 + d * bl * 0.35
+		var bt: Vector2 = bm + nv * sg * bl * 0.25 + d * bl * 0.4
+		w.tb_poly(PackedVector2Array([_snap(b0 - d * (bw + 2.0)), _snap(bm - d * bw * 0.5), _snap(bt), _snap(bm + d * bw * 0.5), _snap(b0 + d * (bw + 2.0))]), ROOT[0])
+		w.tb_poly(PackedVector2Array([_snap(b0 - d * bw), _snap(bm - d * bw * 0.3), _snap(bt - nv * sg * 2.0), _snap(bm + d * bw * 0.3), _snap(b0 + d * bw)]), ROOT[1])
+		w.tb_line(_snap(b0), _snap(bm), ROOT[2], 2.0)
+	# 钻出的那一头：翻起的小土堆 + 土块 / 雪屑往上蹦
+	if k < 0.8:
+		var tip: Vector2 = cp[n] + d * 6.0
+		var mw: float = maxf(10.0, ws[n] * 2.2)
+		w.tb_poly(PackedVector2Array([_snap(tip - nv * mw), _snap(tip + d * 6.0 - nv * mw * 0.3 + Vector2(0, -6)), _snap(tip + d * 10.0), _snap(tip + d * 6.0 + nv * mw * 0.3 + Vector2(0, -5)), _snap(tip + nv * mw)]), SOIL[1])
+		w.tb_poly(PackedVector2Array([_snap(tip + d * 6.0 - nv * mw * 0.3 + Vector2(0, -6)), _snap(tip + d * 10.0), _snap(tip + d * 2.0 + Vector2(0, -2))]), SOIL[2])
+		if rng.randf() < 0.5:
+			_add(tip + nv * rng.randf_range(-mw, mw) * 0.5, d * rng.randf_range(20.0, 60.0) + Vector2(rng.randf_range(-30, 30), -rng.randf_range(80, 160)), 0.4, [SOIL[0], SOIL[1], A1_LIT][rng.randi() % 3], rng.randf_range(3.0, 6.0), 3, 600.0)
 	w.tb_flush()
 
 
