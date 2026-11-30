@@ -5332,17 +5332,17 @@ func _lava_front(w, now: float) -> void:
 	var keep2: Array = []
 	for ev in vsplats:
 		var age2: float = now - float(ev[1])
-		if age2 > 1.3:
+		if age2 > 0.8:
 			continue
 		keep2.append(ev)
 		var c2: Vector2 = ev[0]
-		var r2: float = float(ev[2]) * 0.7 * clampf(age2 / 0.1, 0.3, 1.0) * (1.0 - 0.4 * clampf((age2 - 0.5) / 0.8, 0.0, 1.0))
+		var r2: float = float(ev[2]) * 0.5 * clampf(age2 / 0.1, 0.3, 1.0) * (1.0 - 0.7 * clampf((age2 - 0.35) / 0.45, 0.0, 1.0))
 		var rs2: Array = _organic_rs(int(ev[3]), 12)
 		var pool := PackedVector2Array()
 		for i in 12:
 			var a3: float = TAU * float(i) / 12.0
 			pool.append(_snap(c2 + Vector2(cos(a3), sin(a3) * g.combat.GROUND_Y) * r2 * float(rs2[i])))
-		var cool: float = clampf((age2 - 0.2) / 0.8, 0.0, 1.0)
+		var cool: float = clampf((age2 - 0.15) / 0.45, 0.0, 1.0)
 		w.tb_polygon(pool, Color(0.22, 0.1, 0.07))
 		w.tb_polygon(_shrink(pool, c2, 0.7), EMBER.lerp(Color(0.35, 0.1, 0.05), cool))
 		if cool < 0.6:
