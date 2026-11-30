@@ -3276,8 +3276,8 @@ func _press_icicle(cv, c: Vector2, d: Vector2, prof: Array, body: Color, lit: Co
 
 ## 下落冰锥（意志「风雪」）：尾钝（3 格）→ 尖（1 格），共 10 格 = 20 px；颜色从尾深蓝渐到身冰蓝、尖端两格亮冰白；
 ## 描边只在背光一侧（法线负侧）和尾端；尾后 2 格淡冰蓝短拖尾（读「在往下落」）
-const ICI_PROF := [3, 3, 3, 3, 2, 2, 2, 1, 1, 1]
-const ICI_COL := [Color(0.22, 0.34, 0.56), Color(0.36, 0.52, 0.74), Color(0.52, 0.7, 0.88), Color(0.86, 0.95, 1.0)]
+const ICI_PROF := [4, 4, 3, 3, 3, 2, 2, 1, 1, 1]
+const ICI_COL := [Color(0.34, 0.5, 0.76), Color(0.46, 0.64, 0.88), Color(0.66, 0.82, 0.97), Color(0.93, 0.98, 1.0)]
 
 
 func _fall_icicle(cv, c: Vector2, d: Vector2) -> void:
@@ -3294,9 +3294,11 @@ func _fall_icicle(cv, c: Vector2, d: Vector2) -> void:
 				cv.draw_rect(Rect2(c + (q - nv.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
 			if i == 0:
 				cv.draw_rect(Rect2(c + (q - d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
+			if i == n - 1:
+				cv.draw_rect(Rect2(c + (q + d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))   # 尖端前一格描边：亮尖在雪地上也有轮廓
 	for i in n:
 		var wd2: int = int(ICI_PROF[i])
-		var col: Color = ICI_COL[3] if i >= n - 2 else (ICI_COL[0] if i < 2 else (ICI_COL[1] if i < 5 else ICI_COL[2]))
+		var col: Color = ICI_COL[3] if i >= n - 2 else (ICI_COL[0] if i < 2 else (ICI_COL[1] if i < 6 else ICI_COL[2]))
 		for j in wd2:
 			var q2: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd2 - 1) * 0.5)).round()
 			cv.draw_rect(Rect2(c + q2 * PX, Vector2(PX, PX)), ICI_COL[3] if (j == wd2 - 1 and wd2 > 1 and i >= 3) else col)
