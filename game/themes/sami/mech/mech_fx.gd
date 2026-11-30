@@ -867,21 +867,27 @@ func _blade_ground(w, now: float) -> void:
 				var r3: float = float(t.r)
 				var a0: float = float(t.ang) - float(t.half)
 				var a1: float = float(t.ang) + float(t.half)
-				# 压暗（协调人 11-30：半透明扇面读成灰白界面遮罩——半透明在这层会透出雪面提白）：改成不透明的像素抖动点
-				# （深蓝灰，随机噪点 70% / 内圈 90%），等效正片叠底变深、雪地纹理从空格里透出来；外沿按角度起伏，裂缝两侧再加一条
+				# 压暗（协调人 11-30 第三版：噪点满面太花、像缀亮片的扇子）：成片 3 档色带，从脚下往外由深变浅
+				# （雪地色 × 深蓝灰，约 60% / 50% / 40% 压暗，不透明平涂），只在色带交界留一窄条 50% 棋盘抖动；
+				# 每档外沿各按角度起伏（不同种子，不画同心规整弧）
 				w.tb_flush()
 				var nseg: int = clampi(int((a1 - a0) * r3 / 22.0), 10, 56)
 				var gr: float = clampf(k * 1.4, 0.3, 1.0)
-				var outer := PackedVector2Array([t.pos])
-				var inner := PackedVector2Array([t.pos])
-				for i in nseg + 1:
-					var bb: float = lerpf(a0, a1, float(i) / float(nseg))
-					var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd, i))) % 100) / 100.0
-					outer.append(t.pos + Vector2.from_angle(bb) * r3 * jj * gr)
-					inner.append(t.pos + Vector2.from_angle(bb) * r3 * jj * gr * 0.6)
-				_dither_poly(cv, outer, 0)
-				if k > 0.35:
-					_dither_poly(cv, inner, 1)
+				var bands := [[1.0, BAND_COL[0], 0], [0.7, BAND_COL[1], 3], [0.42, BAND_COL[2], 7]]
+				for bi in 3:
+					var bf: float = float(bands[bi][0])
+					if bi > 0 and k < 0.2 + 0.2 * float(bi):
+						break
+					var solid := PackedVector2Array([t.pos])
+					var edge := PackedVector2Array([t.pos])
+					for i in nseg + 1:
+						var bb: float = lerpf(a0, a1, float(i) / float(nseg))
+						var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
+						var rr: float = r3 * jj * gr * bf
+						edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
+						solid.append(t.pos + Vector2.from_angle(bb) * rr)
+					_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
+					cv.draw_colored_polygon(solid, bands[bi][1])
 				for i in 6:
 					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
 				if k > 0.55 and t.get("owner") is Dictionary:
@@ -5342,31 +5348,26 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
 
 
-## 不透明像素噪点压暗：0 = 70%、1 = 90% 覆盖；1 美术格 = 2 世界像素；纹理按世界坐标贴（UV = 世界 / 纹理世界尺寸）
-var dither_tex: Array = []
+## 色带压暗（雪地色约 (0.57,0.73,0.80) 乘深蓝灰）：外 40% / 中 50% / 内 60%
+const BAND_COL := [Color(0.33, 0.45, 0.54), Color(0.27, 0.38, 0.48), Color(0.21, 0.3, 0.4)]
+## 交界抖动：白色 50% 棋盘纹理（1 美术格 = 2 世界像素），按世界坐标贴、乘色带颜色
+var dither_tex: ImageTexture = null
 const DITHER_W := 1024.0   # 纹理覆盖的世界像素（512 美术格）
 
 
-func _dither_poly(cv, pts: PackedVector2Array, lvl: int) -> void:
-	if dither_tex.is_empty():
-		for l in 2:
-			var n := 512
-			var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-			# 随机噪点抖动（11-30：棋盘在非整数缩放 / 视频编码下打成竖条摩尔纹）；两种深蓝灰混着点，带一点颗粒
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 9137 + l
-			var dens: float = 0.7 if l == 0 else 0.9
-			for j in n:
-				for i in n:
-					var r: float = rng.randf()
-					var col := Color(0.2, 0.29, 0.42) if rng.randf() < 0.6 else Color(0.14, 0.21, 0.33)
-					img.set_pixel(i, j, col if r < dens else Color(0, 0, 0, 0))
-			dither_tex.append(ImageTexture.create_from_image(img))
+func _dither_poly(cv, pts: PackedVector2Array, col: Color) -> void:
+	if dither_tex == null:
+		var n := 512
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for j in n:
+			for i in n:
+				img.set_pixel(i, j, Color.WHITE if (i + j) % 2 == 0 else Color(0, 0, 0, 0))
+		dither_tex = ImageTexture.create_from_image(img)
 	var org: Vector2 = ((pts[0] - Vector2(DITHER_W, DITHER_W) * 0.5) * 0.5).floor() * 2.0   # 扇心居中（UV 不出 0–1，纹理不重复会夹边拉成竖条），对齐 2 像素美术格
 	var uv := PackedVector2Array()
 	for q in pts:
 		uv.append((q - org) / DITHER_W)
-	cv.draw_colored_polygon(pts, Color.WHITE, uv, dither_tex[lvl])
+	cv.draw_colored_polygon(pts, col, uv, dither_tex)
 
 
 ## 粗像素裂缝（宽 ≥3 美术格）：锯齿折线（点按 2 世界像素取整）+ 每 40 一根分叉；暗槽 6–8 + 受光唇 + 后段缝里透暗红
