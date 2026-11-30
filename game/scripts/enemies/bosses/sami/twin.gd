@@ -90,6 +90,12 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	tick(e, dt)
 	if _khan(e):
 		ambient(e, dt, "sand")
+	elif not e.has("ult") and not e.get("coma", false) and not e.get("invuln", false) and g.t >= float(e.get("tick_t", 0.0)):
+		# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
+		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
+		e.tick_t = g.t + (1.0 if e.get("decisive", false) else 1.6)
+		e["tick_n"] = int(e.get("tick_n", 0)) + 1
+		ring(e, e.pos, 12, 70.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.tick_n) * PI / 12.0, {"life": 5.0, "small": true})
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:

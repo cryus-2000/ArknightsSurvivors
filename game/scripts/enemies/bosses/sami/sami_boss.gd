@@ -165,6 +165,8 @@ func later(e: Dictionary, delay: float, f: Callable) -> void:
 
 
 func tick(e: Dictionary, dt: float) -> void:
+	if str(e.type) in ["will", "lead", "cresson", "khan", "lion"]:
+		e["shot_cap"] = 320   # 11-30 结局 Boss 密度目标：均值 ≥60、峰值 ≥200（docs/393 §15.11）
 	MC.step_shots(g, e, dt)
 	if e.has("sq") and not e.sq.is_empty():
 		var due: Array = []

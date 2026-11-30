@@ -91,6 +91,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_river(e, dt)
 	_tick_swave(e)
 	_tick_curtain(e)
+	_snowfall(e, dt)
 	if act_i(e) >= 3 and not e.get("fell", false):
 		e.fell = true
 		_fall(e)
@@ -747,3 +748,20 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 		if dv2.length() < 600.0 + pad and absf(angle_difference(dv2.angle(), float(br.a))) < half + 0.1:
 			return true
 	return false
+
+
+## ---- 压力层「风雪」（11-30 结局密度目标：均值 ≥60、峰值 ≥200，docs/393 §15.11）：北边整排落雪（小弹，130 px/秒，飞到场地南边），
+## 跟着呼吸走——平静段每秒 3 片，风暴段每秒 22 片（叹息段 30）；银凇照样挡（前面的挡弹循环）。单发 2%（密度上去，单发压低）
+func _snowfall(e: Dictionary, dt: float) -> void:
+	if e.get("coma", false) or e.get("invuln", false):
+		return
+	var rate: float = (30.0 if act_i(e) >= 3 else 22.0) if _storm(e) else 3.0
+	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt * rate
+	var c: Vector2 = center(e)
+	var ar: float = _ar(e)
+	while float(e.sf_acc) >= 1.0:
+		e.sf_acc = float(e.sf_acc) - 1.0
+		e["sf_n"] = int(e.get("sf_n", 0)) + 1
+		var k: int = int(e.sf_n)
+		var x: float = c.x + (float((k * 7919) % 1000) / 1000.0 * 2.0 - 1.0) * ar
+		shot(e, Vector2(x, _north(e) - 20.0), PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05, 130.0, 0, 0.02, {"life": (_south(e) - _north(e) + 40.0) / 130.0, "small": true})

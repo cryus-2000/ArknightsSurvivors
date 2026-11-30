@@ -66,7 +66,7 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
-		ring(e, e.pos, 14, 80.0, 1, 0.04, [(g.ppos - e.pos).angle()], float(e.amb_n) * 0.26, {"life": 6.0, "small": true})
+		ring(e, e.pos, 20, 80.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.amb_n) * 0.26, {"life": 6.0, "small": true})   # 11-30 结局密度：14 → 20 枚、单发 4% → 3%
 
 
 func moves(e: Dictionary) -> Array:

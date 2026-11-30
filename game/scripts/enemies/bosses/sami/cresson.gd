@@ -79,18 +79,18 @@ func _stardust(e: Dictionary) -> void:
 		return
 	if g.t < float(e.get("sd_t", 0.0)):
 		return
-	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6)
+	e.sd_t = g.t + (0.9 if act_i(e) >= 2 else 1.2)   # 11-30 结局密度：1.6 / 1.2 → 1.2 / 0.9 秒
 	var km = kingdoms()
 	if km == null:
 		return
 	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
 	ns.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
 	var i := 0
-	for k in ns.slice(0, 4):
+	for k in ns.slice(0, 10):   # 最近 4 块 → 10 块
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
-		for sd in [-0.25, 0.25]:
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.05, {"life": 4.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})
+		for sd in [-0.3, 0.0, 0.3]:   # 每块 2 → 3 枚，单发 5% → 3.5%
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 4.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})
 		i += 1
 
 
