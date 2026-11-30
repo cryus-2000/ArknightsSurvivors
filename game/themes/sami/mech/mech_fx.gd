@@ -868,7 +868,7 @@ func _blade_ground(w, now: float) -> void:
 				var a0: float = float(t.ang) - float(t.half)
 				var a1: float = float(t.ang) + float(t.half)
 				# 压暗（协调人 11-30：半透明扇面读成灰白界面遮罩——半透明在这层会透出雪面提白）：改成不透明的像素抖动点
-				# （深蓝灰，随机噪点 55% / 内圈 80%），等效正片叠底变深、雪地纹理从空格里透出来；外沿按角度起伏，裂缝两侧再加一条
+				# （深蓝灰，随机噪点 70% / 内圈 90%），等效正片叠底变深、雪地纹理从空格里透出来；外沿按角度起伏，裂缝两侧再加一条
 				w.tb_flush()
 				var nseg: int = clampi(int((a1 - a0) * r3 / 22.0), 10, 56)
 				var gr: float = clampf(k * 1.4, 0.3, 1.0)
@@ -5342,7 +5342,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
 
 
-## 不透明像素噪点压暗：0 = 55%、1 = 80% 覆盖；1 美术格 = 2 世界像素；纹理按世界坐标贴（UV = 世界 / 纹理世界尺寸）
+## 不透明像素噪点压暗：0 = 70%、1 = 90% 覆盖；1 美术格 = 2 世界像素；纹理按世界坐标贴（UV = 世界 / 纹理世界尺寸）
 var dither_tex: Array = []
 const DITHER_W := 1024.0   # 纹理覆盖的世界像素（512 美术格）
 
@@ -5355,7 +5355,7 @@ func _dither_poly(cv, pts: PackedVector2Array, lvl: int) -> void:
 			# 随机噪点抖动（11-30：棋盘在非整数缩放 / 视频编码下打成竖条摩尔纹）；两种深蓝灰混着点，带一点颗粒
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 9137 + l
-			var dens: float = 0.55 if l == 0 else 0.8
+			var dens: float = 0.7 if l == 0 else 0.9
 			for j in n:
 				for i in n:
 					var r: float = rng.randf()
