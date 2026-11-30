@@ -867,12 +867,20 @@ func _blade_ground(w, now: float) -> void:
 				var r3: float = float(t.r)
 				var a0: float = float(t.ang) - float(t.half)
 				var a1: float = float(t.ang) + float(t.half)
-				var nseg: int = clampi(int((a1 - a0) * r3 / 30.0), 8, 40)
+				# 压暗（协调人 11-30：灰白半透明扇面读成界面遮罩）：深蓝灰（保留雪地冷色相，叠上去变深而不是变灰），
+				# 外沿按角度起伏（不是整齐弧边），越靠裂缝越深（沿每道裂缝一条宽暗带）；不画浅色、不画整块几何扇
+				var nseg: int = clampi(int((a1 - a0) * r3 / 22.0), 10, 56)
+				var dk := Color(0.1, 0.17, 0.29)
 				for i in nseg:
 					var b0: float = lerpf(a0, a1, float(i) / float(nseg))
 					var b1: float = lerpf(a0, a1, float(i + 1) / float(nseg))
-					w.tb_poly(PackedVector2Array([t.pos, t.pos + Vector2.from_angle(b0) * r3, t.pos + Vector2.from_angle(b1) * r3]), Color(0.1, 0.06, 0.1, 0.16 + 0.16 * k))
-					w.tb_poly(PackedVector2Array([t.pos, t.pos + Vector2.from_angle(b0) * r3 * 0.62, t.pos + Vector2.from_angle(b1) * r3 * 0.62]), Color(0.1, 0.06, 0.1, 0.1 + 0.1 * k))
+					var j0: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd, i))) % 100) / 100.0
+					var j1: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd, i + 1))) % 100) / 100.0
+					var gr: float = clampf(k * 1.4, 0.3, 1.0)   # 压暗从脚下往外铺
+					w.tb_poly(PackedVector2Array([t.pos, t.pos + Vector2.from_angle(b0) * r3 * j0 * gr, t.pos + Vector2.from_angle(b1) * r3 * j1 * gr]), Color(dk, 0.14 + 0.18 * k))
+				for i in 6:
+					var ai: float = lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025
+					w.tb_line(t.pos, t.pos + Vector2.from_angle(ai) * r3 * 0.95 * clampf(k * 1.25, 0.0, 1.0), Color(dk, 0.2 * k), 34.0)
 				for i in 6:
 					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
 				if k > 0.55 and t.get("owner") is Dictionary:
