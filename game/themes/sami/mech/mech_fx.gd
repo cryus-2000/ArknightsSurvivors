@@ -698,12 +698,17 @@ func blade_draw(e: Dictionary) -> void:
 		e["sfx_sink"] = clampf(1.0 - (now - float(e.get("fx_up0", -9.0))) / 0.15, 0.0, 1.0)
 
 
-func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0) -> void:
+func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> void:
 	match kind:
 		"slash":
 			# 斩击·横扫挥刃（§11.2 A，r170）：大月牙刀光 + 扇区腾起黑雾 + 深红火花；b = 半径（缺省 170）
 			var sr: float = b if b > 0.0 else 170.0
-			bevents.append(["slash", p, a, g.t - 0.12, false, sr])   # 11-30：从满弧爆亮那一拍起算（结算 = 命中顿帧冻住的那一帧，冻住时画面是整条白热刀弧，不是刀还没出）
+			# 11-30：预警剩 lead 秒时提前起扫（扫 0.12 秒，扫完正好落在结算）；结算时实体再触发一次就跳过（同处 0.3 秒内已有刀光）
+			if lead < 0.0:
+				for ev0 in bevents:
+					if ev0[0] == "slash" and (ev0[1] as Vector2).distance_to(p) < 40.0 and absf(g.t - float(ev0[3])) < 0.3:
+						return
+			bevents.append(["slash", p, a, g.t + maxf(0.0, lead) - 0.12, false, sr])
 			for i in 30:
 				var q: Vector2 = p + Vector2.from_angle(a + rng.randf_range(-PI / 3.0, PI / 3.0)) * rng.randf_range(40.0, sr)
 				_fog(q, 1, 0.5, 0.15 * float(i % 5) / 5.0)
@@ -912,6 +917,10 @@ func _blade_ground(w, now: float) -> void:
 			t["fx_posed"] = true
 			_tl("pose", "%s rel=%.2f" % [ot, float(t.dur) - float(t.t)])
 			t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}   # 11-30：本体出招动作对齐结算（刀挥到哪刀光到哪）
+		# 11-30 顿帧：命中顿帧期间世界画布不重画，冻住的是结算前一帧——扇形斩的刀光提前起扫，扫完（满弧爆亮）正好落在结算，冻住的画面就是整条刀弧
+		if (ot == "blade" or ot == "wanderer") and str(t.shape) == "cone" and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.12:
+			t["fx_pre"] = true
+			blade_event("slash", t.pos, float(t.ang), float(t.r), float(t.dur) - float(t.t))
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
