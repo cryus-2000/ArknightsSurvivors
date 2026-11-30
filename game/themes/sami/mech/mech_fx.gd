@@ -746,7 +746,7 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
 	var seed0: int = int(gp.get("sd", 0))
 	if age >= hold + 0.05 and brk <= 0.0:
-		_long_wave_shape(cv, c - dir * (th + 8.0), dir, nv, L * 0.86, bow, th * 0.55, 0.0, true, false, seed0)   # 拖影
+		_long_wave_shape(cv, c - dir * (th + 6.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
 		if rng.randf() < 0.35:
 			var sq: float = rng.randf_range(-0.45, 0.45) * L
 			_add(c + nv * sq - dir * 6.0, -dir * 50.0 + Vector2(0, -16), 0.3, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
@@ -1105,6 +1105,19 @@ func _blade_ground(w, now: float) -> void:
 					# 黑毯预警（11-30 协调人：细雾带拼成的大黑十字太突兀）：从本体往外裂开的粗像素裂地（主缝 + 一侧副缝错开，宽窄不一），
 					# 裂口前端崩起碎块
 					var sdc: int = absi(hash(Vector2i(int(t.pos.x) + int(float(t.ang) * 100.0), int(t.pos.y))))
+					# 裂口底下一条地面压暗带（宽窄起伏，跟大横斩同一套深蓝灰），裂缝压在上面
+					var lim2: float = L * clampf(k * 1.25, 0.0, 1.0)
+					var nvc: Vector2 = d.orthogonal()
+					var x0 := 0.0
+					var wprev: float = hw * 0.25
+					while x0 < lim2:
+						var x1: float = minf(lim2, x0 + 16.0)
+						var wn: float = hw * (0.22 + 0.4 * float(absi(hash(Vector2i(sdc, int(x1)))) % 100) / 100.0) * (1.0 - 0.5 * x1 / L)
+						var pa: Vector2 = t.pos + d * x0
+						var pb: Vector2 = t.pos + d * x1
+						w.tb_quad(_snap(pa + nvc * wprev), _snap(pb + nvc * wn), _snap(pb - nvc * wn), _snap(pa - nvc * wprev), BAND_COL[2])
+						wprev = wn
+						x0 = x1
 					_pcrack(w, t.pos, float(t.ang), L, k, sdc)
 					_pcrack(w, t.pos + d.orthogonal() * (6.0 + float(sdc % 7)), float(t.ang) + 0.04 * (1.0 if sdc % 2 == 0 else -1.0), L * 0.7, k * 0.9, sdc + 31)
 					if rng.randf() < 0.35 and k < 0.95:
