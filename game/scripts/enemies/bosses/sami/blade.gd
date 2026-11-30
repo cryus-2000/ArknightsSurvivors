@@ -246,7 +246,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		e["sh_hit"] = g.t + 2.5
 		e["sh_i"] = 0
 	var p2: bool = act_i(e) >= 1
-	var cap: int = (4 if p2 else 3) if _wand(e) else (6 if p2 else 4)
+	var cap: int = (3 if p2 else 2) if _wand(e) else (6 if p2 else 4)   # 11-30 云端：游荡者 47% 偏难 → 同行者 3 / 4 → 2 / 3
 	if g.t >= float(e.sh_rise) and (e.shades as Array).size() < cap:
 		e.sh_rise = g.t + 7.0
 		var k: Dictionary = _near_kingdom(e, e.pos, km)
@@ -278,7 +278,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue
 			var kp: Vector2 = k2.pos
-			later(e, 0.3, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 12, 20.0, 340.0))
+			later(e, 0.3, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 9, 20.0, 340.0))   # 4 → 3 道
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
 			used += 1
 			if used >= 2:
