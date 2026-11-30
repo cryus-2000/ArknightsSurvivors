@@ -3291,13 +3291,13 @@ const ICI_PROF := [4, 4, 3, 3, 3, 2, 2, 1, 1, 1]
 const ICI_COL := [Color(0.34, 0.5, 0.76), Color(0.46, 0.64, 0.88), Color(0.66, 0.82, 0.97), Color(0.93, 0.98, 1.0)]
 
 
-const LEAD_ICI := [Color(0.24, 0.27, 0.34), Color(0.36, 0.41, 0.5), Color(0.52, 0.58, 0.68), Color(0.9, 0.94, 0.98)]   # 木裂冰棱：灰蓝 → 冷白尖
+const LEAD_ICI := [Color(0.6, 0.66, 0.76), Color(0.72, 0.78, 0.87), Color(0.84, 0.89, 0.95), Color(0.98, 0.99, 1.0)]   # 木裂冰棱（11-30 v2 意见：深色大头读成蝌蚪 → 浅灰蓝 → 冷白尖为主）
 
 
-func _fall_icicle(cv, c: Vector2, d: Vector2, pal: Array = ICI_COL) -> void:
+func _fall_icicle(cv, c: Vector2, d: Vector2, pal: Array = ICI_COL, trail := true) -> void:
 	var nv := d.orthogonal()
 	var n: int = ICI_PROF.size()
-	for t in 2:   # 拖尾
+	for t in (2 if trail else 0):   # 拖尾
 		var q0: Vector2 = (d * (-float(n) * 0.5 - 1.0 - float(t))).round()
 		cv.draw_rect(Rect2(c + q0 * PX, Vector2(PX, PX)), Color(0.7, 0.82, 0.95, 0.55 - 0.25 * float(t)))
 	for i in n:
@@ -3306,7 +3306,7 @@ func _fall_icicle(cv, c: Vector2, d: Vector2, pal: Array = ICI_COL) -> void:
 			var q: Vector2 = (d * (float(i) - float(n) * 0.5) + nv * (float(j) - float(wd - 1) * 0.5)).round()
 			if j == 0:
 				cv.draw_rect(Rect2(c + (q - nv.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
-			if i == 0:
+			if i == 0 and trail:
 				cv.draw_rect(Rect2(c + (q - d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))
 			if i == n - 1:
 				cv.draw_rect(Rect2(c + (q + d.round()) * PX, Vector2(PX, PX)), Color(0.12, 0.18, 0.3))   # 尖端前一格描边：亮尖在雪地上也有轮廓
@@ -3336,7 +3336,7 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 			# 11-30 v2 意见：订书钉 → 尖锥（同意志下落冰锥做法，灰蓝身、冷白尖、深描边），每颗角度 / 位置按种子抖一点，不排成完美同心圆
 			var jh: int = absi(hash(Vector2i(int(float(b.v0.x) * 10.0), int(float(b.v0.y) * 10.0))))
 			var dj: Vector2 = Vector2.from_angle(a + float(jh % 9 - 4) * 0.05)
-			_fall_icicle(cv, c + Vector2(float(jh % 5 - 2), float((jh / 5) % 5 - 2)) * PX, dj, LEAD_ICI)
+			_fall_icicle(cv, c + Vector2(float(jh % 5 - 2), float((jh / 5) % 5 - 2)) * PX, dj, LEAD_ICI, false)   # 不拖尾、尾端不描边：只剩背光侧一条深描边 + 尖端
 		"lion":
 			# 刻度：沿径向的短刻线（4 格长、2 格宽），金黄 / 深褐描边——历盘的刻度，不是圆弹
 			var d2 := Vector2.from_angle(a)
