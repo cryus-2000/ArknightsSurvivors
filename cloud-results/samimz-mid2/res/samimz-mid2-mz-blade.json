@@ -1,0 +1,2699 @@
+{
+ "tag": "samimz-mid2-mz-blade",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 19.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.709,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.2,
+   "bul_peak": 118,
+   "dmg": 12419.0,
+   "fight_t": 99.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:irene|op:irene\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 130.151 -> 126.36"
+   ],
+   "gaps": [
+    1.9,
+    0.4,
+    0.15
+   ],
+   "hit_log": [
+    {
+     "thrown": 0.279729154795821
+    }
+   ],
+   "hit_max": {
+    "boss_blade/blade/thrown": 0.279729154795821,
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/斩击·横扫": 0.339129154795821,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0553418803418803,
+    "contact_blade": 0.0,
+    "contact_drone": 0.0719850952013021,
+    "contact_husk": 0.0780970169566706,
+    "contact_uterer": 0.0729857745625576
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.835,
+   "leader": "kaltsit",
+   "level": 15,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m0_s1_slot1",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/thrown": 0.279729154795821,
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/斩击·横扫": 0.339129154795821,
+    "boss_blade/blade/追猎·折返": 0.68,
+    "bullet_blade": 0.293311965811966,
+    "contact_blade": 0.0,
+    "contact_drone": 0.138967660715228,
+    "contact_husk": 0.469099481832851,
+    "contact_uterer": 0.216120322908116
+   },
+   "taken": 357.4,
+   "taken_pct": 2.828,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 12.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.259,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.916,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.7,
+   "bul_peak": 110,
+   "dmg": 9202.0,
+   "fight_t": 28.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.75|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:ulpianus|op:ulpianus\",\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0498076923076923,
+    "shock_breaker": 0.134964932510824
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 13,
+   "max_hp": 140.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 2,
+    "blade:斩击·横扫": 3,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "kaltsit_m0_s2_slot1",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.68,
+    "bullet_blade": 0.387752884615385,
+    "shock_breaker": 0.134964932510824
+   },
+   "taken": 225.0,
+   "taken_pct": 1.603,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 17.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.634,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 48.1,
+   "bul_peak": 117,
+   "dmg": 12419.0,
+   "fight_t": 83.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    1.3,
+    0.15
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.273626239316239,
+    "bullet_blade": 0.0672403846153846,
+    "contact_breaker": 0.113244733323721,
+    "contact_drone": 0.0666328628229187,
+    "contact_husk": 0.0266007454629798,
+    "contact_uterer": 0.0614570127882725
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.55,
+   "leader": "kaltsit",
+   "level": 15,
+   "max_hp": 126.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m0_s3_slot1",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.547252478632479,
+    "bullet_blade": 0.392733653846154,
+    "contact_breaker": 0.226489466647441,
+    "contact_drone": 0.202435248555005,
+    "contact_husk": 0.0532014909259597,
+    "contact_uterer": 0.0614570127882725
+   },
+   "taken": 208.3,
+   "taken_pct": 1.484,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 16.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.322,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.724,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 38.8,
+   "bul_peak": 113,
+   "dmg": 8418.0,
+   "fight_t": 75.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 151.843 -> 147.42"
+   ],
+   "gaps": [
+    1.9,
+    0.85,
+    0.2,
+    0.85,
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.35135498982499,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.0474358974358974,
+    "contact_blade": 0.209385429385429,
+    "contact_breaker": 0.173922313367167,
+    "contact_drone": 0.0629606006379539,
+    "contact_snsbr": 0.0297563089392495
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 14,
+   "max_hp": 152.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "kaltsit_m0_s4_slot1",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.669566666666667,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.168397435897436,
+    "contact_blade": 0.209385429385429,
+    "contact_breaker": 0.173922313367167,
+    "contact_drone": 0.0629606006379539,
+    "contact_snsbr": 0.0297563089392495
+   },
+   "taken": 254.4,
+   "taken_pct": 1.726,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 16.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.104,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.758,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.0,
+   "bul_peak": 121,
+   "dmg": 11122.0,
+   "fight_t": 81.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:specter_unchained|op:specter_unchained\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_2|\"]"
+   ],
+   "gaps": [
+    1.9,
+    0.2,
+    0.85,
+    0.75,
+    1.05,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0553418803418803,
+    "contact_husk": 0.0673528117802731,
+    "contact_rockback": 0.0952011209704486,
+    "contact_uterer": 0.064088198369653
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 14,
+   "max_hp": 126.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "kaltsit_m0_s5_slot1",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.739129154795821,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.434433760683761,
+    "contact_husk": 0.342657493510428,
+    "contact_rockback": 0.0952011209704486,
+    "contact_uterer": 0.064088198369653
+   },
+   "taken": 262.3,
+   "taken_pct": 2.076,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 16.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.831,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.2,
+   "bul_peak": 127,
+   "dmg": 12419.0,
+   "fight_t": 73.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:exusiai|op:exusiai\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:ulpianus\"] 多 []",
+    "stats.max_hp: 162.356 -> 153.036"
+   ],
+   "gaps": [
+    1.9,
+    0.25,
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.384824615306202,
+    "boss_blade/blade/追猎·折返": 0.351728384693798,
+    "bullet_blade": 0.0685426958362738,
+    "contact_blade": 0.21932682506077,
+    "contact_breaker": 0.0718540988016508,
+    "contact_husk": 0.0480302778580287
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.472,
+   "leader": "kaltsit",
+   "level": 14,
+   "max_hp": 158.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 5,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m0_s6_slot1",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.0521283846938,
+    "boss_blade/blade/追猎·折返": 0.351728384693798,
+    "bullet_blade": 0.262061573747354,
+    "contact_blade": 0.21932682506077,
+    "contact_breaker": 0.0718540988016508,
+    "contact_husk": 0.0480302778580287
+   },
+   "taken": 306.9,
+   "taken_pct": 2.005,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 13.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.7,
+   "bul_peak": 124,
+   "dmg": 12419.0,
+   "fight_t": 37.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.75|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 161.965 -> 157.248"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_blade": 0.19629884004884
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 13,
+   "max_hp": 157.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s1_slot1",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "contact_blade": 0.19629884004884
+   },
+   "taken": 30.9,
+   "taken_pct": 0.196,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 14.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.909,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.3,
+   "bul_peak": 117,
+   "dmg": 12419.0,
+   "fight_t": 55.1,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.12|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|0.75|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.25|lshape:suzuran|op:suzuran\",\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.341915169486598,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0423534798534798,
+    "contact_blade": 0.20328761846619
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.287,
+   "leader": "kaltsit",
+   "level": 13,
+   "max_hp": 165.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s2_slot1",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.47671238153381,
+    "boss_blade/blade/追猎·折返": 1.36,
+    "bullet_blade": 0.192708333333333,
+    "contact_blade": 0.20328761846619
+   },
+   "taken": 368.6,
+   "taken_pct": 2.233,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 18.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.3,
+   "bul_peak": 124,
+   "dmg": 12419.0,
+   "fight_t": 97.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:texas|op:texas\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.2,
+    0.2,
+    0.9,
+    0.15
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.388653322039072,
+    "bullet_blade": 0.0352211538461538
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.791,
+   "leader": "kaltsit",
+   "level": 15,
+   "max_hp": 157.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 7,
+    "blade:斩击·横扫": 9,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 6,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s3_slot1",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.23624678388278,
+    "boss_blade/blade/追猎·折返": 0.65710625,
+    "bullet_blade": 0.257897115384615
+   },
+   "taken": 338.3,
+   "taken_pct": 2.151,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 17.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.875,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.6,
+   "bul_peak": 118,
+   "dmg": 12419.0,
+   "fight_t": 75.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.75|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 161.965 -> 157.248"
+   ],
+   "gaps": [
+    1.9,
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.332106777960928,
+    "boss_blade/blade/追猎·折返": 0.4326,
+    "bullet_blade": 0.0400240384615385,
+    "contact_breaker": 0.14109143299533,
+    "contact_uterer": 0.0300163651330819
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.205,
+   "leader": "kaltsit",
+   "level": 14,
+   "max_hp": 175.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 5,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s4_slot1",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.664213555921856,
+    "boss_blade/blade/追猎·折返": 0.8652,
+    "bullet_blade": 0.293576322115385,
+    "contact_breaker": 0.229462189228619,
+    "contact_uterer": 0.0300163651330819
+   },
+   "taken": 327.5,
+   "taken_pct": 2.082,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 18.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.812,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.8,
+   "bul_peak": 121,
+   "dmg": 12419.0,
+   "fight_t": 105.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\",\"1|0.3|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:mizuki\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.18|lshape:kaltsit|op:kaltsit\",\"1|0.18|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:mizuki\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.6,
+    1.1,
+    1.05,
+    0.55,
+    0.35,
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4578,
+    "bullet_blade": 0.0444711538461538,
+    "contact_breaker": 0.0705295787395277,
+    "contact_husk": 0.0472726623220457,
+    "contact_uterer": 0.0279759015371406,
+    "shock_breaker": 0.0960823809343197
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 15,
+   "max_hp": 180.0,
+   "moves": {
+    "blade:国度猎斩": 3,
+    "blade:投刃·切雾": 7,
+    "blade:斩击·横扫": 9,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 6,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s5_slot1",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.752244375,
+    "bullet_blade": 0.410024038461538,
+    "contact_breaker": 0.0705295787395277,
+    "contact_husk": 0.0472726623220457,
+    "contact_uterer": 0.0559518030742812,
+    "shock_breaker": 0.0960823809343197
+   },
+   "taken": 225.2,
+   "taken_pct": 1.432,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 19.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.769,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.7,
+   "bul_peak": 122,
+   "dmg": 12419.0,
+   "fight_t": 99.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.18|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 123.331 -> 116.251"
+   ],
+   "gaps": [
+    1.9,
+    0.6,
+    0.05,
+    0.15
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.0822070011889628,
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.0601542177629134,
+    "contact_blade": 0.296461455881746,
+    "contact_drone": 0.0500728296236645,
+    "contact_mhshep": 0.0579082272248042,
+    "contact_rockback": 0.0983227188061234
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.606,
+   "leader": "kaltsit",
+   "level": 14,
+   "max_hp": 120.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "kaltsit_m18_s6_slot1",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "atk_icebug": 0.0822070011889628,
+    "boss_blade/blade/国度猎斩": 1.08586948838853,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.610703784631901,
+    "contact_blade": 0.296461455881746,
+    "contact_drone": 0.100145659247329,
+    "contact_mhshep": 0.0579082272248042,
+    "contact_rockback": 0.0983227188061234
+   },
+   "taken": 318.9,
+   "taken_pct": 2.744,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 13.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.3,
+   "bul_peak": 118,
+   "dmg": 12419.0,
+   "fight_t": 48.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 125.33 -> 121.68"
+   ],
+   "gaps": [
+    1.9,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0574704142011834
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.729,
+   "leader": "skadi",
+   "level": 14,
+   "max_hp": 122.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m0_s1_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.229881656804734
+   },
+   "taken": 125.3,
+   "taken_pct": 1.03,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 13.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.425,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.813,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.0,
+   "bul_peak": 116,
+   "dmg": 7137.0,
+   "fight_t": 50.9,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:irene|op:irene\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0656804733727811,
+    "contact_blade": 0.212667104974797,
+    "contact_uterer": 0.0541804711631722
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 13,
+   "max_hp": 160.0,
+   "moves": {
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "skadi_m0_s2_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/追猎·折返": 0.68,
+    "bullet_blade": 0.481656804733728,
+    "contact_blade": 0.212667104974797,
+    "contact_uterer": 0.0541804711631722
+   },
+   "taken": 228.1,
+   "taken_pct": 1.429,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 19.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 43.2,
+   "bul_peak": 123,
+   "dmg": 12419.0,
+   "fight_t": 117.7,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|1.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.03|sami_altar|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.15|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.3|totem_3|\"] 多 []",
+    "stats.armor: 3.0 -> 2.0",
+    "stats.dmg_mult: 1.03 -> 1.0"
+   ],
+   "gaps": [
+    1.9,
+    0.45,
+    0.4,
+    0.05,
+    1.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.362467612584824,
+    "bullet_blade": 0.0431400370141888
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 16,
+   "max_hp": 147.0,
+   "moves": {
+    "blade:国度猎斩": 3,
+    "blade:投刃·切雾": 9,
+    "blade:斩击·横扫": 14,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 7,
+    "blade:黑毯·回旋": 7
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m0_s3_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.362467612584824,
+    "bullet_blade": 0.517680444170265
+   },
+   "taken": 142.7,
+   "taken_pct": 0.88,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 13.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.377,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 38.2,
+   "bul_peak": 118,
+   "dmg": 7742.0,
+   "fight_t": 47.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 156.663 -> 152.1"
+   ],
+   "gaps": [
+    1.9,
+    0.2
+   ],
+   "hit_log": [
+    {
+     "thrown": 0.311841660731877
+    }
+   ],
+   "hit_max": {
+    "boss_blade/blade/thrown": 0.337256756081525,
+    "boss_blade/blade/追猎·折返": 0.4326,
+    "bullet_blade": 0.0459763313609467
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 13,
+   "max_hp": 164.0,
+   "moves": {
+    "blade:投刃·切雾": 3,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "skadi_m0_s4_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "boss_blade/blade/thrown": 0.337256756081525,
+    "boss_blade/blade/追猎·折返": 1.16802,
+    "bullet_blade": 0.13792899408284
+   },
+   "taken": 249.9,
+   "taken_pct": 1.643,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 18.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.812,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.6,
+   "bul_peak": 122,
+   "dmg": 12419.0,
+   "fight_t": 105.4,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:saria|op:saria\",\"1|0.15|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_2|\"]"
+   ],
+   "gaps": [
+    1.9,
+    0.05,
+    0.85,
+    0.6
+   ],
+   "hit_log": [
+    {
+     "thrown": 0.272596910553834
+    }
+   ],
+   "hit_max": {
+    "boss_blade/blade/thrown": 0.272596910553834,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0577988165680473,
+    "contact_blade": 0.185644281644282,
+    "shock_breaker": 0.15671662938624
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.757,
+   "leader": "skadi",
+   "level": 14,
+   "max_hp": 160.0,
+   "moves": {
+    "blade:国度猎斩": 5,
+    "blade:投刃·切雾": 7,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 7,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m0_s5_slot1",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_blade/blade/thrown": 0.272596910553834,
+    "boss_blade/blade/追猎·折返": 0.494355718355718,
+    "bullet_blade": 0.712852071005917,
+    "contact_blade": 0.185644281644282,
+    "shock_breaker": 0.15671662938624
+   },
+   "taken": 291.0,
+   "taken_pct": 1.822,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 14.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.6,
+   "bul_peak": 124,
+   "dmg": 12419.0,
+   "fight_t": 46.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 167.011 -> 157.424"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/追猎·折返": 0.471534,
+    "bullet_blade": 0.0444215761941514
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.633,
+   "leader": "skadi",
+   "level": 13,
+   "max_hp": 186.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m0_s6_slot1",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/追猎·折返": 0.471534,
+    "bullet_blade": 0.133264728582454
+   },
+   "taken": 95.2,
+   "taken_pct": 0.605,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 18.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 47.4,
+   "bul_peak": 121,
+   "dmg": 12419.0,
+   "fight_t": 104.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 129.717 -> 125.939"
+   ],
+   "gaps": [
+    1.9,
+    2.05,
+    0.4,
+    0.15,
+    0.85
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.083290455364034
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 14,
+   "max_hp": 126.0,
+   "moves": {
+    "blade:国度猎斩": 6,
+    "blade:投刃·切雾": 5,
+    "blade:斩击·横扫": 9,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m18_s1_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.8,
+    "bullet_blade": 0.749614098276305
+   },
+   "taken": 245.5,
+   "taken_pct": 1.95,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 17.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.1,
+   "bul_peak": 121,
+   "dmg": 12419.0,
+   "fight_t": 92.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.15,
+    0.65,
+    0.2
+   ],
+   "hit_log": [
+    {
+     "thrown": 0.314118343274319
+    }
+   ],
+   "hit_max": {
+    "boss_blade/blade/thrown": 0.342388994169008,
+    "boss_blade/blade/追猎·折返": 0.436,
+    "bullet_blade": 0.0376608218880625
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.699,
+   "leader": "skadi",
+   "level": 14,
+   "max_hp": 252.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 9,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m18_s2_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_blade/blade/thrown": 0.342388994169008,
+    "boss_blade/blade/追猎·折返": 1.14001100583099,
+    "bullet_blade": 0.15064328755225
+   },
+   "taken": 303.2,
+   "taken_pct": 1.633,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 19.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.773,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.3,
+   "bul_peak": 118,
+   "dmg": 12419.0,
+   "fight_t": 112.9,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:lappland|op:lappland\",\"1|0.15|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.75,
+    1.25,
+    0.4,
+    0.05,
+    1.1,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.0558356089789076,
+    "boss_blade/blade/国度猎斩": 0.4,
+    "bullet_blade": 0.0390955198647506,
+    "contact_breaker": 0.0766484268611593,
+    "contact_husk": 0.0461938535882981,
+    "contact_mhshep": 0.0534930207283375
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.674,
+   "leader": "skadi",
+   "level": 15,
+   "max_hp": 179.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 8,
+    "blade:斩击·横扫": 12,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 8,
+    "blade:黑毯·回旋": 5
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m18_s3_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "atk_icebug": 0.0558356089789076,
+    "boss_blade/blade/国度猎斩": 0.4,
+    "bullet_blade": 0.390955198647506,
+    "contact_breaker": 0.0766484268611593,
+    "contact_husk": 0.0461938535882981,
+    "contact_mhshep": 0.0534930207283375
+   },
+   "taken": 183.0,
+   "taken_pct": 1.023,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 16.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.289,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.854,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.1,
+   "bul_peak": 113,
+   "dmg": 8825.0,
+   "fight_t": 73.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:mizuki\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:mizuki\"] 多 []",
+    "stats.max_hp: 175.463 -> 170.352"
+   ],
+   "gaps": [
+    1.9,
+    0.25,
+    0.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.0373557692307692,
+    "contact_blade": 0.180374988259604,
+    "contact_mhshep": 0.0543087144805648
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 13,
+   "max_hp": 175.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 5,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 5
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "skadi_m18_s4_slot1",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.663044230769231,
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.298846153846154,
+    "contact_blade": 0.180374988259604,
+    "contact_mhshep": 0.0543087144805648
+   },
+   "taken": 274.0,
+   "taken_pct": 1.609,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 19.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.6,
+   "bul_peak": 125,
+   "dmg": 12419.0,
+   "fight_t": 102.2,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:saria|op:saria\",\"1|0.15|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_2|\"]"
+   ],
+   "gaps": [
+    1.9,
+    0.45,
+    0.9,
+    1.1
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0344040574809805
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 14,
+   "max_hp": 268.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m18_s5_slot1",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.8,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.275232459847844
+   },
+   "taken": 263.9,
+   "taken_pct": 1.475,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 13.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.797,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 43.5,
+   "bul_peak": 119,
+   "dmg": 12419.0,
+   "fight_t": 43.6,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.375|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    1.9,
+    1.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "bullet_blade": 0.0410502958579882,
+    "contact_blade": 0.199375410913872
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.178,
+   "leader": "skadi",
+   "level": 13,
+   "max_hp": 175.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "skadi_m18_s6_slot1",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.659349704142012,
+    "bullet_blade": 0.123150887573964,
+    "contact_blade": 0.199375410913872
+   },
+   "taken": 167.3,
+   "taken_pct": 0.982,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 13.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.318,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.2,
+   "bul_peak": 114,
+   "dmg": 8465.0,
+   "fight_t": 44.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.18|lshape:kaltsit|op:kaltsit\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.9,
+    0.35,
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0461853146853147
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s1_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.68,
+    "bullet_blade": 0.304823076923077
+   },
+   "taken": 178.2,
+   "taken_pct": 1.385,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 16.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.78,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.0,
+   "bul_peak": 124,
+   "dmg": 12419.0,
+   "fight_t": 72.9,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.4,
+    0.6
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.0461853146853147,
+    "contact_blade": 0.267785547785548,
+    "contact_husk": 0.0706256110353238
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.646,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s2_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "boss_blade/blade/追猎·折返": 1.07196420780032,
+    "bullet_blade": 0.355626923076923,
+    "contact_blade": 0.267785547785548,
+    "contact_husk": 0.13573094887922
+   },
+   "taken": 235.7,
+   "taken_pct": 1.831,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 18.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.972,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 47.0,
+   "bul_peak": 126,
+   "dmg": 12419.0,
+   "fight_t": 91.7,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.18|lshape:kaltsit|op:kaltsit\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    1.3,
+    0.4,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 0.4,
+    "bullet_blade": 0.069277972027972,
+    "contact_drone": 0.0557700679184922
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.379,
+   "leader": "wisadel",
+   "level": 15,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 5,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s3_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/追猎·折返": 1.31381468531469,
+    "bullet_blade": 0.207833916083916,
+    "contact_drone": 0.0557700679184922
+   },
+   "taken": 254.5,
+   "taken_pct": 1.977,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 14.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.1,
+   "bul_peak": 118,
+   "dmg": 12419.0,
+   "fight_t": 47.3,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.9,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.3708,
+    "bullet_blade": 0.145641633356641
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.639,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 123.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 3,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s4_slot1",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.3708,
+    "bullet_blade": 0.3303828920979
+   },
+   "taken": 90.2,
+   "taken_pct": 0.701,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 19.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.886,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.2,
+   "bul_peak": 121,
+   "dmg": 12419.0,
+   "fight_t": 100.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.35,
+    0.85,
+    0.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.436,
+    "boss_blade/blade/追猎·折返": 0.436,
+    "bullet_blade": 0.0560501391812071,
+    "contact_blade": 0.324982460904791
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.59,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:国度猎斩": 4,
+    "blade:投刃·切雾": 6,
+    "blade:斩击·横扫": 10,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s5_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.872,
+    "boss_blade/blade/追猎·折返": 0.852217539095209,
+    "bullet_blade": 0.807122004209383,
+    "contact_blade": 0.324982460904791
+   },
+   "taken": 302.9,
+   "taken_pct": 2.856,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 17.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.802,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 43.4,
+   "bul_peak": 126,
+   "dmg": 12419.0,
+   "fight_t": 67.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\",\"2|1.5|command|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [
+    1.9,
+    0.75,
+    1.3
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.44908,
+    "boss_blade/blade/追猎·折返": 0.44908,
+    "bullet_blade": 0.0423718483351511,
+    "contact_blade": 0.245674814482154,
+    "contact_husk": 0.0782737673709458,
+    "contact_mhshep": 0.0708638434904528
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.484,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 157.0,
+   "moves": {
+    "blade:国度猎斩": 3,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s6_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.44908,
+    "boss_blade/blade/追猎·折返": 0.89816,
+    "bullet_blade": 0.254231090010906,
+    "contact_blade": 0.245674814482154,
+    "contact_husk": 0.0782737673709458,
+    "contact_mhshep": 0.0708638434904528
+   },
+   "taken": 280.0,
+   "taken_pct": 1.996,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 23.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.779,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.9,
+   "bul_peak": 119,
+   "dmg": 12419.0,
+   "fight_t": 140.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:siege|op:siege\"] 多 []",
+    "stats.max_hp: 133.621 -> 129.73"
+   ],
+   "gaps": [
+    1.9,
+    0.05,
+    1.6,
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "bullet_blade": 0.0458187645687645,
+    "contact_drone": 0.0770204037882176,
+    "contact_husk": 0.0833317693758351,
+    "contact_icebug": 0.0818489503691084,
+    "contact_uterer": 0.105922530181779
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.715,
+   "leader": "wisadel",
+   "level": 16,
+   "max_hp": 137.0,
+   "moves": {
+    "blade:国度猎斩": 6,
+    "blade:投刃·切雾": 8,
+    "blade:斩击·横扫": 14,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 8,
+    "blade:黑毯·回旋": 6
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s1_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.35498123543124,
+    "bullet_blade": 0.490260780885781,
+    "contact_drone": 0.0770204037882176,
+    "contact_husk": 0.0833317693758351,
+    "contact_icebug": 0.163697900738217,
+    "contact_uterer": 0.200096556189129
+   },
+   "taken": 307.4,
+   "taken_pct": 2.369,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 15.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.159,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.958,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.1,
+   "bul_peak": 118,
+   "dmg": 10449.0,
+   "fight_t": 54.1,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:hoshiguma|op:hoshiguma\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.25,
+    0.05,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.398571428571429,
+    "boss_blade/blade/追猎·折返": 0.398571428571429,
+    "bullet_blade": 0.0412368881118881,
+    "contact_husk": 0.0363760724051657
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s2_slot1",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.398571428571429,
+    "boss_blade/blade/追猎·折返": 1.07614285714286,
+    "bullet_blade": 0.193813374125874,
+    "contact_husk": 0.0727521448103314
+   },
+   "taken": 251.0,
+   "taken_pct": 1.741,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 17.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 0.787,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.0,
+   "bul_peak": 122,
+   "dmg": 12419.0,
+   "fight_t": 70.9,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9,
+    0.55
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/追猎·折返": 0.36,
+    "bullet_blade": 0.0618553321678322,
+    "contact_blade": 0.239094239094239,
+    "contact_mhshep": 0.0758927914482461
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.512,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 4,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s3_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_blade/blade/追猎·折返": 0.574886800699301,
+    "bullet_blade": 0.585563811188811,
+    "contact_blade": 0.239094239094239,
+    "contact_mhshep": 0.0758927914482461
+   },
+   "taken": 212.7,
+   "taken_pct": 1.475,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 14.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 43.5,
+   "bul_peak": 132,
+   "dmg": 12419.0,
+   "fight_t": 38.7,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 148.468 -> 144.144"
+   ],
+   "gaps": [
+    1.9,
+    0.6
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/追猎·折返": 0.412,
+    "bullet_blade": 0.0412368881118881
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.387,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 153.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s4_slot1",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_blade/blade/追猎·折返": 0.7004,
+    "bullet_blade": 0.164947552447552
+   },
+   "taken": 124.7,
+   "taken_pct": 0.865,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 15.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.463,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.4,
+   "bul_peak": 117,
+   "dmg": 6671.0,
+   "fight_t": 48.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.436,
+    "boss_blade/blade/追猎·折返": 0.436,
+    "bullet_blade": 0.0487392514619192
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 133.0,
+   "moves": {
+    "blade:国度猎斩": 1,
+    "blade:投刃·切雾": 3,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s5_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.692460748538081,
+    "boss_blade/blade/追猎·折返": 0.7412,
+    "bullet_blade": 0.321679059648667
+   },
+   "taken": 214.1,
+   "taken_pct": 1.755,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 13.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12419.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.7,
+   "bul_peak": 114,
+   "dmg": 12419.0,
+   "fight_t": 38.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|1.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.03|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.armor: 2.5 -> 1.5",
+    "stats.dmg_mult: 1.03 -> 1.0",
+    "stats.max_hp: 166.685 -> 157.117"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_blade": 0.0567480111631488
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 162.0,
+   "moves": {
+    "blade:国度猎斩": 2,
+    "blade:投刃·切雾": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s6_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "bullet_blade": 0.189160037210496
+   },
+   "taken": 29.7,
+   "taken_pct": 0.189,
+   "win": true
+  }
+ ]
+}
