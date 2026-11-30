@@ -181,6 +181,7 @@ func on_player_hit(dmg: float, src: Dictionary) -> void:
 	var ang: float = (g.ppos - sp).angle() if sp.distance_to(g.ppos) > 1.0 else -PI * 0.5
 	var hp: Vector2 = g.ppos + Vector2(0, -14)
 	hits[t] = int(hits.get(t, 0)) + 1
+	_tl("player_hit", "%s dmg=%.1f" % [t, dmg])
 	_mark(g.ppos + Vector2(0, 8) - Vector2.from_angle(ang) * 26.0, ang, 0 if t == "husk" else 1)   # 落在队长和来袭方之间，别被队长身子挡住
 	match t:
 		"husk":
@@ -849,8 +850,12 @@ func _blade_ground(w, now: float) -> void:
 		var k: float = clampf(float(t.t) / maxf(0.01, float(t.dur)), 0.0, 1.0)
 		var sd: int = absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973
 		var ot: String = str(t.owner.get("type", "")) if t.get("owner") is Dictionary else ""
+		if fx_tl and ot != "" and not t.get("fx_tl", false):
+			t["fx_tl"] = true
+			_tl("warn", "%s %s %s dur=%.2f dmg=%d" % [ot, str(t.get("name", "")) if str(t.get("name", "")) != "" else "-", str(t.shape), float(t.dur), 1 if float(t.get("dmg", 0.0)) > 0.0 else 0])
 		if (ot == "blade" or ot == "wanderer") and not t.get("fx_posed", false) and float(t.get("dmg", 0.0)) > 0.0 and float(t.dur) - float(t.t) > 0.25:
 			t["fx_posed"] = true
+			_tl("pose", "%s rel=%.2f" % [ot, float(t.dur) - float(t.t)])
 			t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}   # 11-30：本体出招动作对齐结算（刀挥到哪刀光到哪）
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
@@ -1442,6 +1447,9 @@ func kingdom_draw(km) -> void:
 		for l in km.links:
 			_band_tex(cv, grey_band, l[0].pos, l[1].pos, float(l[2]) * 0.9, 0.55)
 	for k in km.list:
+		if fx_tl and not k.get("fx_tl", false):
+			k["fx_tl"] = true
+			_tl("layer", "%s %s r=%d" % [str(k.get("owner_type", "")), str(k.kind), int(float(k.r))])
 		if k.kind == "nursery":
 			_void_draw(cv, g.world, k, now, gy)   # 苗圃吞地（11-28，fm_c3）
 			continue
@@ -2515,6 +2523,13 @@ var shards: Array = []   # 碎块 [贴图, 位置, 速度, 出生 t, 寿命, 转
 ## 打光（用户 11-27：新东西没有打光和阴影，和画面割裂）：贴图用重打光版 *_lit（左上主光、深冷色描边、背光面冷暗），
 ## 立在地上的东西画接地影子（同干员 / 怪物的 shadow 贴图与比例），子弹在雪地上投一小团冷色柔光。--sfx_flat = 旧画法（对照用）
 var sfx_flat: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--sfx_flat")
+## --fxtl（只开发版）：逐帧时间轴日志 FXTL <t> <事件> …（预警出现 / 结算 / 命中 / 压力层出现），tools/sami_fx_timeline.py 画时间轴图
+var fx_tl: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--fxtl")
+
+
+func _tl(ev: String, info: String) -> void:
+	if fx_tl:
+		print("FXTL %.3f %s %s" % [float(Engine.get_process_frames()) / 30.0, ev, info])   # 按渲染帧计时（--fixed-fps 30 下 = 录像秒数；顿帧时 g.t 停但录像照走）
 
 
 func _wt(nm: String) -> Texture2D:
@@ -3066,6 +3081,7 @@ func _fin_front(w, cv, now: float) -> void:
 		if not (ow is Dictionary):
 			continue
 		var ot: String = str(ow.get("type", ""))
+		_tl("hit_t", "%s %s %s" % [ot, str(t.get("name", "")) if str(t.get("name", "")) != "" else "-", str(t.shape)])
 		if str(t.get("skin0", "")) == "vine_burrow":
 			_vine_burst(t)
 			continue
