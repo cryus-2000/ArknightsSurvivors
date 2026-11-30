@@ -2580,7 +2580,11 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			var btx: Texture2D = {"will": ice_band, "lead": teal_band, "cresson": lil_band, "khan": sand_band, "lion": gold_band}.get(ot, fog_band)
 			var d0 := Vector2.from_angle(float(t.ang))
 			var harm: bool = float(t.get("dmg", 0.0)) > 0.0
-			if not (ot == "cresson" and harm):
+			if ot == "lead" and harm:
+				# 11-30 协调人（木裂 v2）：软边雾带偏淡偏糊 → 硬边宽窄起伏的裂地痕（同利刃刑道）：外圈灰黑压暗 + 中间暗红缝
+				_dark_strip(w, c, d0, L, L * clampf(k * 1.4, 0.0, 1.0), hw * 1.1, sd, Color(0.24, 0.25, 0.3), false)
+				_dark_strip(w, c + d0 * 10.0, d0, L, maxf(0.0, L * clampf(k * 1.4, 0.0, 1.0) - 20.0), hw * 0.42, sd + 5, TEALC[3], false)
+			elif not (ot == "cresson" and harm):
 				_band_tex(cv, btx, c, c + d0 * L * k, hw * 0.8, (0.35 + 0.4 * k) if harm else 0.3)
 			if not harm:
 				return   # 不伤人的出口 / 标记线：只铺一条淡纹理带，不画裂缝
