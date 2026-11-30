@@ -703,7 +703,7 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0) -> void:
 		"slash":
 			# 斩击·横扫挥刃（§11.2 A，r170）：大月牙刀光 + 扇区腾起黑雾 + 深红火花；b = 半径（缺省 170）
 			var sr: float = b if b > 0.0 else 170.0
-			bevents.append(["slash", p, a, g.t, false, sr])
+			bevents.append(["slash", p, a, g.t - 0.12, false, sr])   # 11-30：从满弧爆亮那一拍起算（结算 = 命中顿帧冻住的那一帧，冻住时画面是整条白热刀弧，不是刀还没出）
 			for i in 30:
 				var q: Vector2 = p + Vector2.from_angle(a + rng.randf_range(-PI / 3.0, PI / 3.0)) * rng.randf_range(40.0, sr)
 				_fog(q, 1, 0.5, 0.15 * float(i % 5) / 5.0)
