@@ -191,6 +191,11 @@ func on_player_hit(dmg: float, src: Dictionary) -> void:
 			sparks(hp, ang, 0.7, 10, 260.0, ICE)
 			embers(hp, 6, Color(0.85, 0.93, 1.0), 170.0, 260.0, 0.5, 4.0)
 		"blade", "wanderer":
+			g.vfx.stop(0.07, "boss_hit")                          # 11-30 打击感：命中顿帧
+			g.world.kick(Vector2.from_angle(ang), 3, 0.12)        # 轻震 3 px 0.12 秒（用户批过同量级）
+			for j in 10:
+				var aj: float = ang + rng.randf_range(-0.9, 0.9)
+				_add(hp, Vector2.from_angle(aj) * rng.randf_range(160, 320), 0.18, Color(1.6, 1.6, 1.6), 4.0, 3, 0.0)   # 白闪：一圈白像素迸开
 			play("blade_pop", hp, ang)
 			sparks(hp, ang, 0.6, 9, 320.0, BLOOD)
 			smoke(hp, 3, Color(0.0, 0.0, 0.0, 0.4), 9.0, 14.0, 0.6)
@@ -844,6 +849,9 @@ func _blade_ground(w, now: float) -> void:
 		var k: float = clampf(float(t.t) / maxf(0.01, float(t.dur)), 0.0, 1.0)
 		var sd: int = absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973
 		var ot: String = str(t.owner.get("type", "")) if t.get("owner") is Dictionary else ""
+		if (ot == "blade" or ot == "wanderer") and not t.get("fx_posed", false) and float(t.get("dmg", 0.0)) > 0.0 and float(t.dur) - float(t.t) > 0.25:
+			t["fx_posed"] = true
+			t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}   # 11-30：本体出招动作对齐结算（刀挥到哪刀光到哪）
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -5205,75 +5213,95 @@ var barcs: Array = []   # 地上弧形斩痕 [圆心, a0, a1, R, 出生 t]
 
 
 ## 刀带（大横斩 / 收尾斩 / 旋身斩共用）：half = 半张角（旋身斩 PI = 一整圈），sweep = 扫过用时
+var slash_px := {}   # 帧条名 → Texture2D（fx/blade/*.png，7 帧横排）
+var glow_px: Texture2D
+
+
+## 像素照地光：三档台阶 + 棋盘抖动边（不用大面积平滑渐变），16×16，按 4 世界像素一格画
+func _glow_px_tex() -> Texture2D:
+	if glow_px == null:
+		var n := 16
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for j in n:
+			for i in n:
+				var d: float = Vector2(float(i) + 0.5 - n * 0.5, float(j) + 0.5 - n * 0.5).length() / (n * 0.5)
+				var a := 0.0
+				if d < 0.4:
+					a = 0.9
+				elif d < 0.62:
+					a = 0.55 if (i + j) % 2 == 0 or d < 0.5 else 0.9
+				elif d < 0.85:
+					a = 0.3 if (i + j) % 2 == 0 else 0.0
+				elif d < 1.0:
+					a = 0.3 if (i + j) % 4 == 0 else 0.0
+				img.set_pixel(i, j, Color(1, 1, 1, a))
+		glow_px = ImageTexture.create_from_image(img)
+	return glow_px
+
+
+func _slash_tex(nm: String) -> Texture2D:
+	if not slash_px.has(nm):
+		slash_px[nm] = load("res://themes/sami/fx/blade/%s.png" % nm)
+	return slash_px[nm]
+
+
+## 刀带（大横斩 r300 / 收尾斩 r180 / 旋身斩一整圈 r200）：像素手绘 7 帧斩击帧条（tools: slashpix_gen.py），1 美术格 = 2 世界像素；
+## 帧时：起光 → 扫 45% → 扫 85% →（扫完）满弧爆亮 0.08 秒 → 残留到 sweep+0.35 → 碎散 → 余烬；粒子（黑雾 / 火星 / 碎片）和像素照地光另加
 func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float) -> void:
+	var full: bool = half >= 3.0
+	var nm: String = "spin_r200" if full else ("slash_r300" if SR >= 240.0 else "slash_r180")
+	var tx: Texture2D = _slash_tex(nm)
+	if tx == null:
+		return
+	var hold_end: float = sweep + 0.35
+	var fi: int
+	if age < sweep * 0.4:
+		fi = 0 if age < sweep * 0.15 else 1
+	elif age < sweep:
+		fi = 2
+	elif age < sweep + 0.08:
+		fi = 3
+	elif age < hold_end:
+		fi = 4
+	elif age < hold_end + 0.14:
+		fi = 5
+	elif age < hold_end + 0.28:
+		fi = 6
+	else:
+		return
+	var FW: float = float(tx.get_width()) / 7.0
+	var FH: float = float(tx.get_height())
+	var piv := Vector2(FW * 0.5, FH * 0.5) if full else Vector2(6.0, floorf(FH * 0.5))
+	var scl: float = SR / ((FW - 12.0) * 0.5 if full else (FW - 12.0))   # 帧条半径（美术格）→ 判定半径（世界像素），r300 / r180 / r200 都是 2 = PX
+	w.tb_flush()
+	# 照地光：刀头（扫动中）/ 整条弧中点（爆亮那一拍）下面一团暗红像素光
+	var gt: Texture2D = _glow_px_tex()
 	var e0: float = ca - half - 0.12
 	var e1: float = ca + half + 0.12
-	var hd: float = lerpf(e0, e1, 1.0 - pow(1.0 - clampf(age / sweep, 0.0, 1.0), 2.0))
-	var hold_end: float = sweep + 0.35
-	var tl: float = lerpf(e0, e1, clampf((age - hold_end) / 0.25, 0.0, 1.0))
-	if hd - tl < 0.03:
-		return
-	var R: float = SR
-	var fade: float = clampf((age - hold_end) / 0.3, 0.0, 1.0)
-	var hp: Vector2 = p + Vector2.from_angle(hd) * (R - 20.0)
-	var gt: Texture2D = _glow_tex()
+	var hd: float = lerpf(e0, e1, clampf(age / sweep, 0.0, 1.0))
+	var gp: Vector2 = p + Vector2.from_angle(hd if age < sweep else ca) * SR * 0.8
+	var gs: float = 64.0 if age < sweep else 112.0
 	if age < hold_end:
-		cv.draw_texture_rect(gt, Rect2(((hp - Vector2(80, 46)) / PX).floor() * PX, Vector2(160, 92)), false, Color(1.0, 0.32, 0.26, 0.24))
-	var ns: int = clampi(int((e1 - e0) * 14.0), 26, 90)
-	var tm: float = 0.42 * R / 0.47
-	for pass_i in 4:
-		for j in ns:
-			var f0: float = float(j) / float(ns)
-			var f1: float = float(j + 1) / float(ns)
-			var b0: float = lerpf(e0, e1, f0)
-			var b1: float = lerpf(e0, e1, f1)
-			if b1 < tl or b0 > hd:
-				continue
-			b0 = maxf(b0, tl)
-			b1 = minf(b1, hd)
-			var t0: float = (4.0 + tm * pow(f0, 1.2) * pow(1.0 - f0, 0.3)) if half < 3.0 else (tm * 0.55)
-			var t1: float = (4.0 + tm * pow(f1, 1.2) * pow(1.0 - f1, 0.3)) if half < 3.0 else (tm * 0.55)
-			if half >= 3.0:   # 一整圈：刀头附近厚、往后渐薄
-				var dh0: float = clampf((hd - b0) / 2.2, 0.0, 1.0)
-				var dh1: float = clampf((hd - b1) / 2.2, 0.0, 1.0)
-				t0 = 4.0 + tm * 0.6 * (1.0 - dh0)
-				t1 = 4.0 + tm * 0.6 * (1.0 - dh1)
-			t0 *= 1.0 - 0.6 * fade
-			t1 *= 1.0 - 0.6 * fade
-			var ro: float = R
-			var r0i: float = R - t0
-			var r1i: float = R - t1
-			var cc: Color
-			match pass_i:
-				0:
-					ro = R + 3.0
-					r0i -= 3.0
-					r1i -= 3.0
-					cc = OLC
-				1:
-					cc = BK
-				2:
-					r0i = R - t0 * 0.3
-					r1i = R - t1 * 0.3
-					cc = BLOOD[1].lerp(BLOOD[2], f0)
-				_:
-					r0i = R - 4.0 - 5.0 * f0
-					r1i = R - 4.0 - 5.0 * f1
-					cc = Color(1.0, 1.0, 0.97)
-			if fade > 0.0:
-				cc.a = 1.0 - fade
-			w.tb_quad(p + Vector2.from_angle(b0) * ro, p + Vector2.from_angle(b1) * ro, p + Vector2.from_angle(b1) * r1i, p + Vector2.from_angle(b0) * r0i, cc)
+		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5))
+	cv.draw_set_transform(p, ca, Vector2(scl, scl))
+	cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * float(fi), 0, FW, FH))
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if fi == 3 and not full:
+		cv.draw_set_transform(p, ca, Vector2(scl, scl))
+		cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * 3.0, 0, FW, FH), Color(1.6, 1.5, 1.4, 0.35))   # 爆亮一拍：同一帧叠一层提亮（硬边，不加柔光）
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var R: float = SR
+	var hp: Vector2 = p + Vector2.from_angle(hd) * (R - 20.0)
 	if age < sweep + 0.1:
 		for i in 3:
-			var bq: float = lerpf(tl, hd, rng.randf() * 0.8)
-			_fog(p + Vector2.from_angle(bq) * (R - 30.0), 1, 0.8, 0.0, false, 2.2, Vector2.from_angle(bq) * 60.0 + Vector2.from_angle(bq - PI * 0.5) * 40.0)
+			var bq: float = lerpf(e0, hd, rng.randf() * 0.8)
+			_fog(p + Vector2.from_angle(bq) * (R - 30.0), 1, 0.8, 0.0, false, 2.0, Vector2.from_angle(bq) * 60.0 + Vector2.from_angle(bq - PI * 0.5) * 40.0)
 		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]], true, 0.3)
 	elif age > hold_end and age < hold_end + 0.25:
-		# 碎散：尾巴追上时刀带一段段崩成黑红碎片往外落
 		for i in 4:
-			var bq2: float = tl + rng.randf_range(-0.05, 0.15)
-			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, tm * 0.4))
-			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(5.0, 10.0), 3, 500.0)
+			var bq2: float = lerpf(e0, e1, rng.randf())
+			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
+			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
 
 
 ## 地上弧形斩痕：黑底 + 暗红芯，锯齿边，1.5 秒淡掉
