@@ -1,0 +1,2671 @@
+{
+ "tag": "samimz-r2mid-mz-shaman2",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 21.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.273,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.108,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 21.4,
+   "bul_peak": 56,
+   "dmg": 24973.0,
+   "fight_t": 70.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:irene|op:irene\",\"1|0.24|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 117.136 -> 113.724"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.181505722769006,
+    "boss_shaman2/shaman2/lob": 0.229000171995357,
+    "bullet_shaman2": 0.150712250712251,
+    "contact_drone": 0.241122934104644,
+    "contact_hound": 0.202284590637493,
+    "contact_husk": 0.1360045488757,
+    "contact_icebug": 0.171040139474783,
+    "contact_uterer": 0.156134060861451,
+    "shock_breaker": 0.462932414101368
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 114.0,
+   "moves": {
+    "shaman2:冰柱寒链": 4,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 12,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_icebug": 0.181505722769006,
+    "boss_shaman2/shaman2/lob": 0.229000171995357,
+    "bullet_shaman2": 0.150712250712251,
+    "contact_drone": 0.510983915668924,
+    "contact_hound": 1.09514085279328,
+    "contact_husk": 0.224565854119716,
+    "contact_icebug": 0.491136743256298,
+    "contact_uterer": 0.156134060861451,
+    "shock_breaker": 0.462932414101368
+   },
+   "taken": 398.3,
+   "taken_pct": 3.502,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 22.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.5,
+   "bul_peak": 71,
+   "dmg": 34355.0,
+   "fight_t": 81.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.054648
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 22,
+   "max_hp": 152.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 5,
+    "shaman2:寒链·弹射": 12,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 5
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "bullet_shaman2": 0.109296
+   },
+   "taken": 15.3,
+   "taken_pct": 0.109,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 19.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.611,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 21.6,
+   "bul_peak": 82,
+   "dmg": 34355.0,
+   "fight_t": 47.4,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:suzuran|op:suzuran\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.301742165242165,
+    "contact_hound": 0.11966797038058,
+    "contact_husk": 0.0363180998899288
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.731,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 157.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 3,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 6,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.49008433048433,
+    "contact_hound": 0.23933594076116,
+    "contact_husk": 0.0726361997798576
+   },
+   "taken": 126.1,
+   "taken_pct": 0.802,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 13.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.996,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 11.5,
+   "bul_peak": 37,
+   "dmg": 132.0,
+   "fight_t": 5.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 156.398 -> 147.42"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.248607084664264
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 22,
+   "max_hp": 166.0,
+   "moves": {
+    "shaman2:寒链·弹射": 1,
+    "shaman2:霜陷·冰晶": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "contact_hound": 1.24303542332132
+   },
+   "taken": 183.2,
+   "taken_pct": 1.243,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 20.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.163,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 39.2,
+   "bul_peak": 81,
+   "dmg": 34355.0,
+   "fight_t": 61.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_10|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.max_hp: 144.981 -> 132.678",
+    "stats.shield_max: 1.0 -> 0.0"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.096043956043956,
+    "contact_breaker": 0.190724693548256,
+    "contact_hound": 0.124551189354407
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.86,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 133.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "bullet_shaman2": 0.165409035409035,
+    "contact_breaker": 0.263398621713937,
+    "contact_hound": 0.584875230255592
+   },
+   "taken": 134.5,
+   "taken_pct": 1.014,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 21.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.1,
+   "bul_peak": 70,
+   "dmg": 34355.0,
+   "fight_t": 63.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 172.243 -> 153.036"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.101183934047333,
+    "contact_husk": 0.0783705355590371
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 162.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 11,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 2
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "contact_hound": 0.259912654789007,
+    "contact_husk": 0.0783705355590371
+   },
+   "taken": 51.8,
+   "taken_pct": 0.338,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 19.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.21,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.052,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.6,
+   "bul_peak": 87,
+   "dmg": 27149.0,
+   "fight_t": 48.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 198.118 -> 192.348"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.0458321167883212,
+    "contact_drone": 0.0458862177454055,
+    "contact_hound": 0.0901156571117803,
+    "contact_husk": 0.0687063715283866,
+    "contact_rockback": 0.302309989653374,
+    "shock_rockback": 0.372130026139168
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 202.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 3,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 8,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "bullet_shaman2": 0.0916642335766423,
+    "contact_drone": 0.0458862177454055,
+    "contact_hound": 0.577841803298109,
+    "contact_husk": 0.11029830922638,
+    "contact_rockback": 0.575342857304342,
+    "shock_rockback": 0.372130026139168
+   },
+   "taken": 341.1,
+   "taken_pct": 1.773,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.3,
+   "bul_peak": 70,
+   "dmg": 34355.0,
+   "fight_t": 85.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 115.0,
+   "moves": {
+    "shaman2:冰柱寒链": 5,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 5,
+    "shaman2:寒链·弹射": 13,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 3,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 33.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.741,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.8,
+   "bul_peak": 80,
+   "dmg": 34355.0,
+   "fight_t": 151.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:texas\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:texas|op:texas\",\"1|0.45|lshape:saria|op:saria\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:texas\"] 多 []",
+    "stats.max_hp: 166.824 -> 157.248"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.308855371916972,
+    "boss_shaman2/shaman2/寒链·弹射": 0.268452927960928,
+    "bullet_shaman2": 0.0750659340659341,
+    "contact_hound": 0.10185364864809,
+    "shock_rockback": 0.392824877704817
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.921,
+   "leader": "kaltsit",
+   "level": 22,
+   "max_hp": 195.0,
+   "moves": {
+    "shaman2:冰柱寒链": 9,
+    "shaman2:反自然馈赠": 10,
+    "shaman2:寒灾": 7,
+    "shaman2:寒链·弹射": 27,
+    "shaman2:虚无道标": 4,
+    "shaman2:踏雪·收屑": 3,
+    "shaman2:霜陷·冰晶": 10,
+    "shaman2:齐鸣": 5
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.753341616410256,
+    "boss_shaman2/shaman2/寒链·弹射": 0.268452927960928,
+    "bullet_shaman2": 0.394096153846154,
+    "contact_hound": 0.10185364864809,
+    "shock_rockback": 0.392824877704817
+   },
+   "taken": 300.4,
+   "taken_pct": 1.911,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 20.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.2,
+   "bul_peak": 74,
+   "dmg": 34355.0,
+   "fight_t": 60.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.3|totem_5|\"] 多 []",
+    "stats.max_hp: 150.142 -> 141.523"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.184627231067698,
+    "bullet_shaman2": 0.0853021978021978
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.899,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 150.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.184627231067698,
+    "bullet_shaman2": 0.0853021978021978
+   },
+   "taken": 38.2,
+   "taken_pct": 0.27,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 28.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.197,
+   "brk_dmg_share": 0.028,
+   "brk_time_share": 0.012,
+   "bul_avg": 20.1,
+   "bul_peak": 77,
+   "dmg": 34355.0,
+   "fight_t": 123.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:mizuki|op:mizuki\",\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.36|lshape:mizuki|op:mizuki\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    2.25,
+    1.45,
+    0.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.316201634537401,
+    "bullet_shaman2": 0.077484559236384,
+    "contact_drone": 0.0495645586399819,
+    "contact_hound": 0.245053034339675,
+    "contact_husk": 0.0446831446078028,
+    "contact_uterer": 0.0895668951703595
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 24,
+   "max_hp": 173.0,
+   "moves": {
+    "shaman2:冰柱寒链": 6,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 5,
+    "shaman2:寒链·弹射": 19,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 7,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.480884669074802,
+    "bullet_shaman2": 0.147995508141494,
+    "contact_drone": 0.0495645586399819,
+    "contact_hound": 2.29118345973308,
+    "contact_husk": 0.0446831446078028,
+    "contact_uterer": 0.176005452482673
+   },
+   "taken": 613.7,
+   "taken_pct": 3.19,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 21.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.555,
+   "brk_dmg_share": 0.024,
+   "brk_time_share": 0.023,
+   "bul_avg": 21.9,
+   "bul_peak": 72,
+   "dmg": 34355.0,
+   "fight_t": 67.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_aspd: 缺 [\"1|0.13|sami_gold|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 147.264 -> 116.251"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.320816907386762,
+    "bullet_shaman2": 0.128205128205128,
+    "contact_drone": 0.116377549195159,
+    "contact_hound": 0.104672966870825,
+    "contact_uterer": 0.141775121184707,
+    "shock_breaker": 0.531628433963292
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 120.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 10,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 1.37048053693381,
+    "bullet_shaman2": 0.128205128205128,
+    "contact_drone": 0.116377549195159,
+    "contact_hound": 0.413822983598029,
+    "contact_uterer": 0.141775121184707,
+    "shock_breaker": 0.531628433963292
+   },
+   "taken": 314.1,
+   "taken_pct": 2.702,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 23.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.336,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 39.5,
+   "bul_peak": 114,
+   "dmg": 34355.0,
+   "fight_t": 92.3,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 125.33 -> 121.68"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.242820057856673,
+    "boss_shaman2/shaman2/寒链·弹射": 0.4,
+    "contact_hound": 0.22464407280642
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.976,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 125.0,
+   "moves": {
+    "shaman2:冰柱寒链": 7,
+    "shaman2:反自然馈赠": 6,
+    "shaman2:寒灾": 2,
+    "shaman2:寒链·弹射": 21,
+    "shaman2:虚无道标": 1,
+    "shaman2:霜陷·冰晶": 9,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s1_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.242820057856673,
+    "boss_shaman2/shaman2/寒链·弹射": 0.8,
+    "contact_hound": 2.05792748668864
+   },
+   "taken": 377.3,
+   "taken_pct": 3.101,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 23.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.232,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.038,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.0,
+   "bul_peak": 64,
+   "dmg": 26371.0,
+   "fight_t": 81.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:irene\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.103691180614258,
+    "contact_breaker": 0.205424395513174,
+    "contact_hound": 0.212193026193203,
+    "contact_rockback": 0.261364528534283
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 22,
+   "max_hp": 129.0,
+   "moves": {
+    "shaman2:冰柱寒链": 5,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 15,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 6,
+    "shaman2:齐鸣": 2
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m0_s2_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "bullet_shaman2": 0.103691180614258,
+    "contact_breaker": 0.205424395513174,
+    "contact_hound": 2.15407278481109,
+    "contact_rockback": 0.261364528534283
+   },
+   "taken": 391.6,
+   "taken_pct": 2.725,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 22.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.879,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.9,
+   "bul_peak": 75,
+   "dmg": 34355.0,
+   "fight_t": 78.8,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|3.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.09|sami_altar|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:lappland|op:lappland\",\"1|0.24|lshape:lumen|op:lumen\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "stats.armor: 5.0 -> 2.0",
+    "stats.dmg_mult: 1.09 -> 1.0"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.268922640345466,
+    "bullet_shaman2": 0.091943244910549,
+    "contact_icebug": 0.0863103099436979
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 23,
+   "max_hp": 147.0,
+   "moves": {
+    "shaman2:冰柱寒链": 5,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 15,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 6,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s3_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.537845280690932,
+    "bullet_shaman2": 0.091943244910549,
+    "contact_icebug": 0.0863103099436979
+   },
+   "taken": 116.1,
+   "taken_pct": 0.716,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 14.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 1.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 12.3,
+   "bul_peak": 37,
+   "dmg": 0.0,
+   "fight_t": 5.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.5|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 161.363 -> 152.1"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.306610526293016
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 20,
+   "max_hp": 157.0,
+   "moves": {
+    "shaman2:冰柱寒链": 1,
+    "shaman2:寒链·弹射": 1,
+    "shaman2:霜陷·冰晶": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m0_s4_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "contact_hound": 1.26193558802898
+   },
+   "taken": 191.9,
+   "taken_pct": 1.262,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 23.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.846,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.8,
+   "bul_peak": 55,
+   "dmg": 34355.0,
+   "fight_t": 89.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.12|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:saria|op:saria\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.126733665195204,
+    "contact_hound": 0.161140733955014
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 103.0,
+   "moves": {
+    "shaman2:冰柱寒链": 7,
+    "shaman2:反自然馈赠": 6,
+    "shaman2:寒灾": 2,
+    "shaman2:寒链·弹射": 21,
+    "shaman2:虚无道标": 1,
+    "shaman2:霜陷·冰晶": 9,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s5_slot2",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "bullet_shaman2": 0.887135656366425,
+    "contact_hound": 0.161140733955014
+   },
+   "taken": 108.5,
+   "taken_pct": 1.048,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 18.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.892,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.3,
+   "bul_peak": 139,
+   "dmg": 34355.0,
+   "fight_t": 45.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 189.085 -> 178.231"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.277905187372462,
+    "bullet_shaman2": 0.0836219198502077,
+    "contact_hound": 0.0878407510672961
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.604,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 165.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 3,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 6,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 2,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s6_slot2",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.555810374744924,
+    "bullet_shaman2": 0.167243839700415,
+    "contact_hound": 0.0878407510672961
+   },
+   "taken": 144.5,
+   "taken_pct": 0.811,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 24.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.436,
+   "brk_dmg_share": 0.191,
+   "brk_time_share": 0.018,
+   "bul_avg": 21.8,
+   "bul_peak": 72,
+   "dmg": 34355.0,
+   "fight_t": 86.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.12|lshape:lumen|op:lumen\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 129.717 -> 125.939"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.308119270629861,
+    "bullet_shaman2": 0.118343195266272,
+    "contact_hound": 0.234552198917894
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.696,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 126.0,
+   "moves": {
+    "shaman2:冰柱寒链": 6,
+    "shaman2:反自然馈赠": 6,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 15,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 6,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s1_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.308119270629861,
+    "bullet_shaman2": 0.236686390532544,
+    "contact_hound": 0.705037728653858
+   },
+   "taken": 157.4,
+   "taken_pct": 1.25,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 18.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.264,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.411,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 20.9,
+   "bul_peak": 46,
+   "dmg": 25298.0,
+   "fight_t": 50.6,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.279632215743343,
+    "contact_breaker": 0.0966446793707485,
+    "contact_hound": 0.153721448168773
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 20,
+   "max_hp": 150.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 3,
+    "shaman2:寒灾": 2,
+    "shaman2:寒链·弹射": 11,
+    "shaman2:虚无道标": 1,
+    "shaman2:霜陷·冰晶": 5
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m18_s2_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.519422222174531,
+    "contact_breaker": 0.0966446793707485,
+    "contact_hound": 0.646786555453917
+   },
+   "taken": 211.0,
+   "taken_pct": 1.263,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 26.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.143,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.4,
+   "bul_peak": 74,
+   "dmg": 34355.0,
+   "fight_t": 101.3,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:lumen|op:lumen\",\"1|0.45|lshape:lappland|op:lappland\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.0833232701364569,
+    "contact_breaker": 0.164493099799138,
+    "contact_hound": 0.153496535909007
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 22,
+   "max_hp": 179.0,
+   "moves": {
+    "shaman2:冰柱寒链": 6,
+    "shaman2:反自然馈赠": 7,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 19,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 8,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s3_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "bullet_shaman2": 0.249969810409371,
+    "contact_breaker": 0.601172432019155,
+    "contact_hound": 0.89417393079022
+   },
+   "taken": 312.2,
+   "taken_pct": 1.745,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 37.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.549,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.0,
+   "bul_peak": 78,
+   "dmg": 29062.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:mizuki\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:lumen|op:lumen\",\"1|0.27|lshape:mizuki|op:mizuki\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:mizuki\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00678529169227478,
+    "boss_shaman2/shaman2/lob": 0.332616928644219,
+    "boss_shaman2/shaman2/寒链·弹射": 0.467178571428571,
+    "bullet_shaman2": 0.0796153846153846,
+    "contact_hound": 0.170019287749145,
+    "contact_uterer": 0.0826802187636609
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.978,
+   "leader": "skadi",
+   "level": 23,
+   "max_hp": 205.0,
+   "moves": {
+    "shaman2:冰柱寒链": 9,
+    "shaman2:反自然馈赠": 11,
+    "shaman2:寒灾": 9,
+    "shaman2:寒链·弹射": 30,
+    "shaman2:虚无道标": 5,
+    "shaman2:踏雪·收屑": 4,
+    "shaman2:霜陷·冰晶": 10,
+    "shaman2:齐鸣": 7
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "retreat",
+   "slot": 2,
+   "snap": "skadi_m18_s4_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00678529169227478,
+    "boss_shaman2/shaman2/lob": 0.997850785932657,
+    "boss_shaman2/shaman2/寒链·弹射": 0.467178571428571,
+    "bullet_shaman2": 0.557307692307692,
+    "contact_hound": 1.57282837527711,
+    "contact_uterer": 0.0826802187636609
+   },
+   "taken": 627.7,
+   "taken_pct": 3.685,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 24.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.3,
+   "bul_peak": 74,
+   "dmg": 34355.0,
+   "fight_t": 88.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"1|0.13|sami_gold|\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.16|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/寒链·弹射": 0.4,
+    "bullet_shaman2": 0.0733244777200821
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 179.0,
+   "moves": {
+    "shaman2:冰柱寒链": 6,
+    "shaman2:反自然馈赠": 6,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 18,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 7,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s5_slot2",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/寒链·弹射": 0.4,
+    "bullet_shaman2": 0.439946866320493
+   },
+   "taken": 150.2,
+   "taken_pct": 0.84,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 21.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.041,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.495,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 35.9,
+   "bul_peak": 91,
+   "dmg": 32945.0,
+   "fight_t": 59.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.321979603644219,
+    "contact_breaker": 0.110863994812622,
+    "contact_hound": 0.11048453040446
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 175.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 2
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m18_s6_slot2",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.643959207288438,
+    "contact_breaker": 0.110863994812622,
+    "contact_hound": 0.54716310314818
+   },
+   "taken": 221.8,
+   "taken_pct": 1.302,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 20.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.259,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 24.2,
+   "bul_peak": 72,
+   "dmg": 34355.0,
+   "fight_t": 55.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.0575836363636364,
+    "contact_hound": 0.080274115730334,
+    "contact_husk": 0.104795471565362,
+    "contact_uterer": 0.0637951707103754
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 129.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s1_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "bullet_shaman2": 0.115167272727273,
+    "contact_hound": 0.160548231460668,
+    "contact_husk": 0.104795471565362,
+    "contact_uterer": 0.0637951707103754
+   },
+   "taken": 57.2,
+   "taken_pct": 0.444,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 22.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.499,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.0,
+   "bul_peak": 68,
+   "dmg": 34355.0,
+   "fight_t": 79.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"1|0.15|sami_ode|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:gladiia|op:gladiia\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 119.884 -> 104.247"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2": 0.2,
+    "boss_shaman2/shaman2/lob": 0.277211096722208,
+    "bullet_shaman2": 0.109370629370629,
+    "contact_drone": 0.136831718229401,
+    "contact_hound": 0.222110015946823
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.806,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 107.0,
+   "moves": {
+    "shaman2:冰柱寒链": 6,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 16,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 6,
+    "shaman2:齐鸣": 1
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s2_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "boss_shaman2": 0.2,
+    "boss_shaman2/shaman2/lob": 0.473422193444416,
+    "bullet_shaman2": 0.381156643356643,
+    "contact_drone": 0.136831718229401,
+    "contact_hound": 0.92047604371975
+   },
+   "taken": 220.2,
+   "taken_pct": 2.112,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 22.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.367,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.187,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.3,
+   "bul_peak": 48,
+   "dmg": 21734.0,
+   "fight_t": 82.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/霜陷·冰晶": 0.4,
+    "bullet_shaman2": 0.0984335664335664,
+    "contact_hound": 0.24001341190945
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 129.0,
+   "moves": {
+    "shaman2:冰柱寒链": 7,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 2,
+    "shaman2:寒链·弹射": 18,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 7
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s3_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/霜陷·冰晶": 0.4,
+    "bullet_shaman2": 0.0984335664335664,
+    "contact_hound": 2.17409861488525
+   },
+   "taken": 344.0,
+   "taken_pct": 2.673,
+   "win": false
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 21.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.68,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.8,
+   "bul_peak": 59,
+   "dmg": 34355.0,
+   "fight_t": 69.4,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 136.538 -> 128.7"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2": 0.221540015540016,
+    "boss_shaman2/shaman2/lob": 0.306524972804973,
+    "contact_hound": 0.132894657214993
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.805,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 147.0,
+   "moves": {
+    "shaman2:冰柱寒链": 5,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 3,
+    "shaman2:寒链·弹射": 12,
+    "shaman2:虚无道标": 1,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 2
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s4_slot2",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_shaman2": 0.221540015540016,
+    "boss_shaman2/shaman2/lob": 0.613049945609946,
+    "contact_hound": 0.392120087057487
+   },
+   "taken": 157.9,
+   "taken_pct": 1.227,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 28.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.533,
+   "brk_dmg_share": 0.027,
+   "brk_time_share": 0.013,
+   "bul_avg": 23.6,
+   "bul_peak": 69,
+   "dmg": 34355.0,
+   "fight_t": 121.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.240891964866489,
+    "boss_shaman2/shaman2/寒链·弹射": 0.4,
+    "boss_shaman2/shaman2/踏雪·收屑": 0.262275964866489,
+    "bullet_shaman2": 0.11680358476475,
+    "contact_hound": 0.262647966944753,
+    "shock_rockback": 0.657641516051754
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.265,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 95.0,
+   "moves": {
+    "shaman2:冰柱寒链": 7,
+    "shaman2:反自然馈赠": 8,
+    "shaman2:寒灾": 6,
+    "shaman2:寒链·弹射": 20,
+    "shaman2:虚无道标": 4,
+    "shaman2:踏雪·收屑": 3,
+    "shaman2:霜陷·冰晶": 7,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.240891964866489,
+    "boss_shaman2/shaman2/寒链·弹射": 1.32455192973298,
+    "boss_shaman2/shaman2/踏雪·收屑": 0.262275964866489,
+    "bullet_shaman2": 0.555401045556385,
+    "contact_hound": 1.42969571298977,
+    "shock_rockback": 0.657641516051754
+   },
+   "taken": 426.7,
+   "taken_pct": 4.47,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 21.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.391,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 52.3,
+   "bul_peak": 123,
+   "dmg": 34355.0,
+   "fight_t": 68.5,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:saria|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.29766460875687,
+    "bullet_shaman2": 0.079469301340861,
+    "contact_rockback": 0.156801658079398,
+    "shock_breaker": 0.430765351262733
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.749,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 152.0,
+   "moves": {
+    "shaman2:冰柱寒链": 4,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s6_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.29766460875687,
+    "bullet_shaman2": 0.079469301340861,
+    "contact_rockback": 0.156801658079398,
+    "shock_breaker": 0.430765351262733
+   },
+   "taken": 135.3,
+   "taken_pct": 0.965,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 19.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.456,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 24.2,
+   "bul_peak": 82,
+   "dmg": 34355.0,
+   "fight_t": 56.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:siege\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:kaltsit|op:kaltsit\",\"1|0.45|lshape:siege|op:siege\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:siege\"] 多 []",
+    "stats.max_hp: 120.259 -> 116.757"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.176692764930543,
+    "boss_shaman2/shaman2/寒链·弹射": 0.36,
+    "bullet_shaman2": 0.108502608502608,
+    "contact_drone": 0.125198787275713,
+    "contact_hound": 0.199537059937523,
+    "contact_husk": 0.116402330307586
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.348,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 108.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 9,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s1_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.353385529861086,
+    "boss_shaman2/shaman2/寒链·弹射": 0.631462764930543,
+    "bullet_shaman2": 0.179029304029304,
+    "contact_drone": 0.375596361827138,
+    "contact_hound": 0.896232199967719,
+    "contact_husk": 0.116402330307586
+   },
+   "taken": 298.0,
+   "taken_pct": 2.552,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 21.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.358,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.8,
+   "bul_peak": 81,
+   "dmg": 34355.0,
+   "fight_t": 71.7,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\",\"1|0.45|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/寒链·弹射": 0.31453819959374,
+    "contact_hound": 0.135683520921855
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.898,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 130.0,
+   "moves": {
+    "shaman2:冰柱寒链": 3,
+    "shaman2:反自然馈赠": 4,
+    "shaman2:寒灾": 4,
+    "shaman2:寒链·弹射": 12,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s2_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/寒链·弹射": 0.31453819959374,
+    "contact_hound": 0.563178249395216
+   },
+   "taken": 126.5,
+   "taken_pct": 0.878,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 26.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.141,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 24.6,
+   "bul_peak": 82,
+   "dmg": 34355.0,
+   "fight_t": 115.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 214.749 -> 208.494"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.284405548361104,
+    "bullet_shaman2": 0.0355454545454545,
+    "contact_breaker": 0.05445313910762,
+    "contact_drone": 0.0670951684804677,
+    "contact_hound": 0.261885272268897,
+    "contact_husk": 0.0398926750443292,
+    "contact_icebug": 0.085253160998206,
+    "contact_uterer": 0.0414101751555689,
+    "shock_breaker": 0.12645659640311
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.845,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 208.0,
+   "moves": {
+    "shaman2:冰柱寒链": 7,
+    "shaman2:反自然馈赠": 8,
+    "shaman2:寒灾": 5,
+    "shaman2:寒链·弹射": 22,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 9,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s3_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.284405548361104,
+    "bullet_shaman2": 0.0355454545454545,
+    "contact_breaker": 0.10890627821524,
+    "contact_drone": 0.0670951684804677,
+    "contact_hound": 1.41444466459721,
+    "contact_husk": 0.0398926750443292,
+    "contact_icebug": 0.085253160998206,
+    "contact_uterer": 0.0414101751555689,
+    "shock_breaker": 0.1972658147886
+   },
+   "taken": 474.2,
+   "taken_pct": 2.274,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 23.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.602,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.5,
+   "bul_peak": 80,
+   "dmg": 34355.0,
+   "fight_t": 88.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.32331373959374,
+    "boss_shaman2/shaman2/寒链·弹射": 0.412,
+    "bullet_shaman2": 0.135535619843973,
+    "contact_hound": 0.13196516690546
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.54,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 153.0,
+   "moves": {
+    "shaman2:冰柱寒链": 4,
+    "shaman2:反自然馈赠": 6,
+    "shaman2:寒灾": 6,
+    "shaman2:寒链·弹射": 14,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 2,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 3
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s4_slot2",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.646627479187479,
+    "boss_shaman2/shaman2/寒链·弹射": 0.412,
+    "bullet_shaman2": 0.302521134329488,
+    "contact_hound": 0.898743185177624
+   },
+   "taken": 325.7,
+   "taken_pct": 2.26,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.1,
+   "bul_peak": 66,
+   "dmg": 34355.0,
+   "fight_t": 89.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_shaman2/shaman2/lob": 0.242941882492599,
+    "bullet_shaman2": 0.091411501120239
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 110.0,
+   "moves": {
+    "shaman2:冰柱寒链": 5,
+    "shaman2:反自然馈赠": 5,
+    "shaman2:寒灾": 5,
+    "shaman2:寒链·弹射": 13,
+    "shaman2:虚无道标": 3,
+    "shaman2:踏雪·收屑": 3,
+    "shaman2:霜陷·冰晶": 5,
+    "shaman2:齐鸣": 4
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_shaman2/shaman2/lob": 0.485883764985199,
+    "bullet_shaman2": 0.21024645257655
+   },
+   "taken": 76.4,
+   "taken_pct": 0.696,
+   "win": true
+  },
+  {
+   "boss": "shaman2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 17.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 34355.0,
+   "boss_src_share": 0.43,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.7,
+   "bul_peak": 106,
+   "dmg": 34355.0,
+   "fight_t": 46.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|3.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.09|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.armor: 4.5 -> 1.5",
+    "stats.dmg_mult: 1.09 -> 1.0",
+    "stats.max_hp: 175.02 -> 164.973"
+   ],
+   "gaps": [
+    2.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_shaman2": 0.0614941022280472,
+    "contact_hound": 0.0814320742447101
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 144.0,
+   "moves": {
+    "shaman2:冰柱寒链": 2,
+    "shaman2:反自然馈赠": 3,
+    "shaman2:寒灾": 2,
+    "shaman2:寒链·弹射": 8,
+    "shaman2:虚无道标": 2,
+    "shaman2:踏雪·收屑": 1,
+    "shaman2:霜陷·冰晶": 3,
+    "shaman2:齐鸣": 2
+   },
+   "phases": [
+    [
+     "shaman2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s6_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "bullet_shaman2": 0.0614941022280472,
+    "contact_hound": 0.0814320742447101
+   },
+   "taken": 23.6,
+   "taken_pct": 0.143,
+   "win": true
+  }
+ ]
+}
