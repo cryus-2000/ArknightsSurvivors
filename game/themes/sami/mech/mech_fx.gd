@@ -1106,18 +1106,7 @@ func _blade_ground(w, now: float) -> void:
 					# 裂口前端崩起碎块
 					var sdc: int = absi(hash(Vector2i(int(t.pos.x) + int(float(t.ang) * 100.0), int(t.pos.y))))
 					# 裂口底下一条地面压暗带（宽窄起伏，跟大横斩同一套深蓝灰），裂缝压在上面
-					var lim2: float = L * clampf(k * 1.25, 0.0, 1.0)
-					var nvc: Vector2 = d.orthogonal()
-					var x0 := 0.0
-					var wprev: float = hw * 0.25
-					while x0 < lim2:
-						var x1: float = minf(lim2, x0 + 16.0)
-						var wn: float = hw * (0.22 + 0.4 * float(absi(hash(Vector2i(sdc, int(x1)))) % 100) / 100.0) * (1.0 - 0.5 * x1 / L)
-						var pa: Vector2 = t.pos + d * x0
-						var pb: Vector2 = t.pos + d * x1
-						w.tb_quad(_snap(pa + nvc * wprev), _snap(pb + nvc * wn), _snap(pb - nvc * wn), _snap(pa - nvc * wprev), BAND_COL[2])
-						wprev = wn
-						x0 = x1
+					_dark_strip(w, t.pos, d, L, L * clampf(k * 1.25, 0.0, 1.0), hw, sdc, BAND_COL[2], true)
 					_pcrack(w, t.pos, float(t.ang), L, k, sdc)
 					_pcrack(w, t.pos + d.orthogonal() * (6.0 + float(sdc % 7)), float(t.ang) + 0.04 * (1.0 if sdc % 2 == 0 else -1.0), L * 0.7, k * 0.9, sdc + 31)
 					if rng.randf() < 0.35 and k < 0.95:
@@ -1125,7 +1114,8 @@ func _blade_ground(w, now: float) -> void:
 						_add(tip + Vector2(rng.randf_range(-8, 8), -4), Vector2(rng.randf_range(-60, 60), -rng.randf_range(80, 160)), rng.randf_range(0.35, 0.55), [BK, FOG[1], Color(0.33, 0.45, 0.54)][rng.randi() % 3], rng.randf_range(4.0, 6.0), 3, 520.0)
 					continue
 				# 投刃 / 追猎 / 猎斩：沿线一条连续黑雾带往前铺到 k（宽 = 判定宽，不画两侧刻痕——会读成虚线），中线一道暗红裂缝
-				_band(cv, t.pos, t.pos + d * L * k, hw * 0.75, 0.35 + 0.4 * k)
+				# 11-30：软边雾带 → 硬边宽窄起伏的深蓝灰压暗带（和大横斩 / 黑毯同一套），中线裂缝
+				_dark_strip(w, t.pos, d, L, L * k, hw, sd, BAND_COL[1], false)
 				_crack(w, t.pos, float(t.ang), L, k, sd, 4.0)
 				if rng.randf() < 0.4:
 					_fog(t.pos + d * rng.randf_range(0.0, L * k), 1, 0.6, 0.0, true, 0.7)
@@ -1193,8 +1183,10 @@ func _blade_ground(w, now: float) -> void:
 			var nv2 := dv.orthogonal()
 			var hw2: float = float(c.hw)
 			var hd: Vector2 = c.a + dv * float(c.front)
-			_band(cv, c.a, hd, hw2, 0.95)
-			_band(cv, c.a + dv * 10.0, hd - dv * 6.0, hw2 * 0.55, 0.8)
+			# 11-30 协调人：软边雾带拼的大黑十字突兀 → 硬边：外圈深蓝灰压暗带（宽窄起伏）+ 中间一条更窄的黑雾芯带，毯头翻硬边烟团
+			var sdp: int = absi(hash(Vector2i(int(c.a.x), int(c.a.y)))) % 9973
+			_dark_strip(w, c.a, dv, float(c.front), float(c.front), hw2 * 1.4, sdp, BAND_COL[2], false)
+			_dark_strip(w, c.a + dv * 10.0, dv, float(c.front), maxf(0.0, float(c.front) - 16.0), hw2 * 0.7, sdp + 7, FOG[1], false)
 			for sg in [-1.0, 1.0]:
 				if rng.randf() < 0.55:
 					_fog(hd - dv * rng.randf_range(0.0, 30.0) + nv2 * hw2 * 0.7 * sg, 1, 0.7, 0.0, true, 0.9, nv2 * sg * 45.0 + dv * 20.0)
@@ -5576,6 +5568,21 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
+
+
+## 硬边地面压暗带：沿 d 从 p 铺到 lim（每 16 一段，半宽在 hw × 0.22–0.62 之间起伏；taper = 越远越窄）
+func _dark_strip(w, p: Vector2, d: Vector2, L: float, lim: float, hw: float, sd: int, col: Color, taper: bool) -> void:
+	var nvc: Vector2 = d.orthogonal()
+	var x0 := 0.0
+	var wprev: float = hw * 0.25
+	while x0 < lim:
+		var x1: float = minf(lim, x0 + 16.0)
+		var wn: float = hw * (0.22 + 0.4 * float(absi(hash(Vector2i(sd, int(x1)))) % 100) / 100.0) * ((1.0 - 0.5 * x1 / maxf(1.0, L)) if taper else 1.0)
+		var pa: Vector2 = p + d * x0
+		var pb: Vector2 = p + d * x1
+		w.tb_quad(_snap(pa + nvc * wprev), _snap(pb + nvc * wn), _snap(pb - nvc * wn), _snap(pa - nvc * wprev), col)
+		wprev = wn
+		x0 = x1
 
 
 ## 色带压暗（雪地色约 (0.57,0.73,0.80) 乘深蓝灰）：外 40% / 中 50% / 内 60%
