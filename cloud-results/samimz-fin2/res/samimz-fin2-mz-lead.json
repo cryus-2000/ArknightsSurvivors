@@ -1,0 +1,2971 @@
+{
+ "tag": "samimz-fin2-mz-lead",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 32.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.708,
+   "brk_time_share": 0.215,
+   "bul_avg": 122.0,
+   "bul_peak": 199,
+   "dmg": 67395.0,
+   "fight_t": 111.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 117.136 -> 113.724"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.140462949773135,
+    "boss_lead/lead/sami_blade": 0.390893742745595,
+    "boss_lead/lead/树痕劈": 0.223199060884246,
+    "bullet_lead": 0.242450142450142
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 117.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 3,
+    "lead:冻土": 1,
+    "lead:劈山": 2,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 7,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 2,
+    "lead:追迹": 2,
+    "lead:长冬": 2,
+    "lead:霜息": 8
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.140462949773135,
+    "boss_lead/lead/sami_blade": 1.72103780204706,
+    "boss_lead/lead/树痕劈": 0.223199060884246,
+    "bullet_lead": 0.404083570750237
+   },
+   "taken": 283.0,
+   "taken_pct": 2.489,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 35.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.862,
+   "brk_dmg_share": 0.637,
+   "brk_time_share": 0.154,
+   "bul_avg": 112.1,
+   "bul_peak": 189,
+   "dmg": 67395.0,
+   "fight_t": 153.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.156377625153011,
+    "bullet_lead": 0.0980071988483032,
+    "contact_lead": 0.156377625153011
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 215.0,
+   "moves": {
+    "lead:冬夜": 5,
+    "lead:冰痕": 5,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 11,
+    "lead:树痕阵": 4,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 3,
+    "lead:追迹": 3,
+    "lead:长冬": 4,
+    "lead:霜息": 14
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.805139305815786,
+    "bullet_lead": 0.173595250960057,
+    "contact_lead": 0.156377625153011
+   },
+   "taken": 244.4,
+   "taken_pct": 1.135,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 24.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.747,
+   "brk_time_share": 0.267,
+   "bul_avg": 118.0,
+   "bul_peak": 184,
+   "dmg": 65373.0,
+   "fight_t": 55.9,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|9.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.27|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.armor: 10.5 -> 1.5",
+    "stats.dmg_mult: 1.837 -> 1.567"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.201066001360853,
+    "bullet_lead": 0.0566454978453164
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 176.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:冰痕": 1,
+    "lead:冻土": 1,
+    "lead:劈山": 1,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 3,
+    "lead:树痕阵": 1,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 1,
+    "lead:霜息": 7
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.54823769562259,
+    "bullet_lead": 0.0566454978453164
+   },
+   "taken": 106.7,
+   "taken_pct": 0.605,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 28.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.668,
+   "brk_dmg_share": 0.601,
+   "brk_time_share": 0.196,
+   "bul_avg": 118.4,
+   "bul_peak": 182,
+   "dmg": 65373.0,
+   "fight_t": 96.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 156.398 -> 147.42"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.233781033781034,
+    "bullet_lead": 0.060989010989011,
+    "contact_lead": 0.260887260887261
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 152.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:冰痕": 1,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 5,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 3,
+    "lead:追迹": 2,
+    "lead:长冬": 3,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.764354904354904,
+    "bullet_lead": 0.060989010989011,
+    "contact_lead": 0.409283679283679
+   },
+   "taken": 182.0,
+   "taken_pct": 1.235,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 32.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.484,
+   "brk_dmg_share": 0.426,
+   "brk_time_share": 0.087,
+   "bul_avg": 189.1,
+   "bul_peak": 324,
+   "dmg": 65373.0,
+   "fight_t": 99.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_12|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.max_hp: 140.151 -> 136.36",
+    "stats.shield_max: 1.0 -> 0.0"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.112812408330889,
+    "boss_lead/lead/sami_blade": 0.282047521267234,
+    "bullet_lead": 0.175828688765034,
+    "contact_hound": 0.29386455329973,
+    "contact_lead": 0.179480786154297,
+    "contact_rockback": 0.367309266354125,
+    "shock_breaker": 0.237794580379891
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.863,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 136.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 3,
+    "lead:冻土": 2,
+    "lead:劈山": 2,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 7,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 2,
+    "lead:追迹": 2,
+    "lead:长冬": 2,
+    "lead:霜息": 10
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.225624816661778,
+    "boss_lead/lead/sami_blade": 1.46223159284248,
+    "bullet_lead": 0.507705338809035,
+    "contact_hound": 1.39487244555649,
+    "contact_lead": 0.33991346435905,
+    "contact_rockback": 0.367309266354125,
+    "shock_breaker": 0.237794580379891
+   },
+   "taken": 618.5,
+   "taken_pct": 4.535,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 30.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.246,
+   "brk_dmg_share": 0.525,
+   "brk_time_share": 0.177,
+   "bul_avg": 113.3,
+   "bul_peak": 199,
+   "dmg": 65373.0,
+   "fight_t": 109.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 177.411 -> 153.036"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.212133092867038,
+    "bullet_lead": 0.141002117148906,
+    "contact_breaker": 0.221609513050237,
+    "contact_hound": 0.221609513050237,
+    "contact_lead": 0.188632740008887,
+    "shock_breaker": 0.287137952670401,
+    "shock_rockback": 0.242701912773693
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.847,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 162.0,
+   "moves": {
+    "lead:冬夜": 2,
+    "lead:冰痕": 1,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 7,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 3,
+    "lead:追迹": 2,
+    "lead:长冬": 4,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.212133092867038,
+    "bullet_lead": 0.193349153140438,
+    "contact_breaker": 0.221609513050237,
+    "contact_hound": 0.30323443163979,
+    "contact_lead": 0.188632740008887,
+    "shock_breaker": 0.287137952670401,
+    "shock_rockback": 0.242701912773693
+   },
+   "taken": 252.3,
+   "taken_pct": 1.649,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 33.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.292,
+   "brk_dmg_share": 0.637,
+   "brk_time_share": 0.168,
+   "bul_avg": 154.8,
+   "bul_peak": 302,
+   "dmg": 67395.0,
+   "fight_t": 127.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 270.193 -> 243.408"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.0909433543679748,
+    "boss_lead/lead/霜息": 0.0326798461841846,
+    "bullet_lead": 0.0373484026819168,
+    "contact_rockback": 0.171861585939824,
+    "shock_rockback": 0.356048157089667
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 250.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 3,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 8,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 3,
+    "lead:追迹": 2,
+    "lead:长冬": 3,
+    "lead:霜息": 12
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.147899662295405,
+    "boss_lead/lead/霜息": 0.0326798461841846,
+    "bullet_lead": 0.0373484026819168,
+    "contact_rockback": 0.171861585939824,
+    "shock_rockback": 0.356048157089667
+   },
+   "taken": 181.5,
+   "taken_pct": 0.746,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 29.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.588,
+   "brk_dmg_share": 0.759,
+   "brk_time_share": 0.309,
+   "bul_avg": 117.6,
+   "bul_peak": 193,
+   "dmg": 67395.0,
+   "fight_t": 105.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.194183493503221,
+    "bullet_lead": 0.0304253569559692,
+    "contact_lead": 0.2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.8,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 173.0,
+   "moves": {
+    "lead:冬夜": 5,
+    "lead:冰痕": 5,
+    "lead:冻土": 1,
+    "lead:劈山": 2,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 9,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 2,
+    "lead:霜息": 7
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.673763147912808,
+    "bullet_lead": 0.10831427076325,
+    "contact_lead": 0.547799844398484
+   },
+   "taken": 230.6,
+   "taken_pct": 1.33,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 39.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.465,
+   "brk_dmg_share": 0.744,
+   "brk_time_share": 0.269,
+   "bul_avg": 117.7,
+   "bul_peak": 201,
+   "dmg": 67395.0,
+   "fight_t": 158.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:texas|op:texas\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 165.357 -> 160.54"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.0739465996031653,
+    "boss_lead/lead/sami_blade": 0.11879508445165,
+    "bullet_caster": 0.0318613728871415,
+    "bullet_lead": 0.032034632034632,
+    "contact_breaker": 0.218529481675558,
+    "contact_hound": 0.195742189139314,
+    "contact_uterer": 0.0633687352242264,
+    "shock_rockback": 0.226215667723436
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 161.0,
+   "moves": {
+    "lead:冬夜": 5,
+    "lead:冰痕": 5,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 9,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 3,
+    "lead:追迹": 3,
+    "lead:长冬": 3,
+    "lead:霜息": 11
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.0739465996031653,
+    "boss_lead/lead/sami_blade": 0.593975422258251,
+    "bullet_caster": 0.0318613728871415,
+    "bullet_lead": 0.032034632034632,
+    "contact_breaker": 0.357303439474263,
+    "contact_hound": 0.195742189139314,
+    "contact_uterer": 0.0633687352242264,
+    "shock_rockback": 0.226215667723436
+   },
+   "taken": 252.8,
+   "taken_pct": 1.574,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 34.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.381,
+   "brk_dmg_share": 0.688,
+   "brk_time_share": 0.235,
+   "bul_avg": 121.9,
+   "bul_peak": 195,
+   "dmg": 67395.0,
+   "fight_t": 130.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 123.331 -> 116.251"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.168075168256328,
+    "bullet_lead": 0.0417642140468228,
+    "contact_hound": 0.308936453465909,
+    "contact_lead": 0.168075168256328,
+    "contact_rockback": 0.226721078512963
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 120.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 3,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 8,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 2,
+    "lead:追迹": 3,
+    "lead:长冬": 3,
+    "lead:霜息": 12
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.672300673025311,
+    "bullet_lead": 0.0719272575250836,
+    "contact_hound": 0.308936453465909,
+    "contact_lead": 0.672300673025311,
+    "contact_rockback": 0.226721078512963
+   },
+   "taken": 226.9,
+   "taken_pct": 1.952,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 23.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.849,
+   "brk_time_share": 0.276,
+   "bul_avg": 112.7,
+   "bul_peak": 239,
+   "dmg": 65373.0,
+   "fight_t": 54.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\",\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:mizuki\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:mizuki\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.208733065875923
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 165.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:劈山": 1,
+    "lead:树痕劈": 2,
+    "lead:树痕阵": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 1,
+    "lead:霜息": 4
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.757951770451771
+   },
+   "taken": 125.1,
+   "taken_pct": 0.758,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 18.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.836,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.072,
+   "brk_dmg_share": 0.99,
+   "brk_time_share": 0.73,
+   "bul_avg": 54.5,
+   "bul_peak": 98,
+   "dmg": 11078.0,
+   "fight_t": 10.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 147.264 -> 116.251"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.132326375985796,
+    "contact_hound": 0.344696403030259,
+    "shock_rockback": 0.546151956982794
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 120.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:冰痕": 1,
+    "lead:树痕劈": 3,
+    "lead:霜息": 2
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "kaltsit_m18_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.132326375985796,
+    "contact_hound": 0.621453462055296,
+    "shock_rockback": 1.09230391396559
+   },
+   "taken": 214.6,
+   "taken_pct": 1.846,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 41.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.436,
+   "brk_dmg_share": 0.681,
+   "brk_time_share": 0.143,
+   "bul_avg": 205.3,
+   "bul_peak": 328,
+   "dmg": 67395.0,
+   "fight_t": 133.7,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|6.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.18|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 13.0 -> 7.0",
+    "stats.dmg_mult: 1.213 -> 1.033",
+    "stats.max_hp: 116.181 -> 109.512"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.131278763971072,
+    "boss_lead/lead/sami_blade": 0.237088172985609,
+    "bullet_lead": 0.197041420118343,
+    "contact_breaker": 0.421153391032345,
+    "contact_lead": 0.246219592373438
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 113.0,
+   "moves": {
+    "lead:冬夜": 2,
+    "lead:冰痕": 2,
+    "lead:冻土": 3,
+    "lead:劈山": 3,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 9,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 3,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 3,
+    "lead:追迹": 3,
+    "lead:长冬": 3,
+    "lead:霜息": 13
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.131278763971072,
+    "boss_lead/lead/sami_blade": 0.674738841405508,
+    "bullet_lead": 0.197041420118343,
+    "contact_breaker": 0.421153391032345,
+    "contact_lead": 0.875301336839798
+   },
+   "taken": 251.8,
+   "taken_pct": 2.3,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 37.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.021,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.761,
+   "brk_dmg_share": 0.808,
+   "brk_time_share": 0.322,
+   "bul_avg": 118.5,
+   "bul_peak": 217,
+   "dmg": 65961.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.150114273191196,
+    "boss_lead/lead/sami_blade": 0.237688237688238,
+    "boss_lead/lead/树痕阵": 0.162624839547916,
+    "bullet_lead": 0.150126796280642,
+    "contact_lead": 0.237688237688238
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 160.0,
+   "moves": {
+    "lead:冬夜": 9,
+    "lead:冰痕": 9,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 4,
+    "lead:树痕劈": 15,
+    "lead:树痕阵": 4,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 4,
+    "lead:追迹": 2,
+    "lead:长冬": 4,
+    "lead:霜息": 10
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.300228546382393,
+    "boss_lead/lead/sami_blade": 0.52540621771391,
+    "boss_lead/lead/树痕阵": 0.162624839547916,
+    "bullet_lead": 0.525443786982248,
+    "contact_lead": 0.475376475376475
+   },
+   "taken": 317.7,
+   "taken_pct": 1.989,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 39.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.003,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.406,
+   "brk_dmg_share": 0.531,
+   "brk_time_share": 0.127,
+   "bul_avg": 119.8,
+   "bul_peak": 193,
+   "dmg": 67226.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 12.0 -> 2.0",
+    "stats.dmg_mult: 1.331 -> 1.031"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.147896360271437,
+    "boss_lead/lead/sami_blade": 0.234176434299815,
+    "bullet_lead": 0.0369771745835904,
+    "contact_hound": 0.244117029537022,
+    "contact_lead": 0.221838371375694
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 162.0,
+   "moves": {
+    "lead:冬夜": 5,
+    "lead:冰痕": 5,
+    "lead:冻土": 3,
+    "lead:劈山": 5,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 13,
+    "lead:树痕阵": 5,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 5,
+    "lead:追迹": 3,
+    "lead:长冬": 6,
+    "lead:霜息": 13
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.295792720542875,
+    "boss_lead/lead/sami_blade": 0.456014805675509,
+    "bullet_lead": 0.0369771745835904,
+    "contact_hound": 0.488234059074043,
+    "contact_lead": 0.665515114127082
+   },
+   "taken": 314.9,
+   "taken_pct": 1.943,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 37.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.237,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.595,
+   "brk_dmg_share": 0.661,
+   "brk_time_share": 0.204,
+   "bul_avg": 116.4,
+   "bul_peak": 193,
+   "dmg": 51393.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 129.09 -> 121.68"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.295545693622617,
+    "bullet_lead": 0.187189349112426,
+    "contact_breaker": 0.470407650767016,
+    "shock_breaker": 0.389475364532087
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 122.0,
+   "moves": {
+    "lead:冬夜": 6,
+    "lead:冰痕": 6,
+    "lead:冻土": 4,
+    "lead:劈山": 5,
+    "lead:树痕劈": 16,
+    "lead:树痕阵": 5,
+    "lead:横踢冰屑": 4,
+    "lead:自我泯灭": 2,
+    "lead:英雄之誓": 4,
+    "lead:连息": 5,
+    "lead:追迹": 4,
+    "lead:长冬": 6,
+    "lead:霜息": 21
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.793042406311637,
+    "bullet_lead": 0.467973372781065,
+    "contact_breaker": 0.470407650767016,
+    "shock_breaker": 0.389475364532087
+   },
+   "taken": 258.1,
+   "taken_pct": 2.121,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 31.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.803,
+   "brk_dmg_share": 0.632,
+   "brk_time_share": 0.168,
+   "bul_avg": 121.8,
+   "bul_peak": 196,
+   "dmg": 67395.0,
+   "fight_t": 124.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:wisadel\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.286488088957225,
+    "bullet_lead": 0.0764534610688457,
+    "shock_breaker": 0.381774793414911
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 103.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 2,
+    "lead:冻土": 2,
+    "lead:劈山": 3,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 7,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 3,
+    "lead:长冬": 4,
+    "lead:霜息": 12
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 1.35598698371728,
+    "bullet_lead": 0.198778998778999,
+    "shock_breaker": 0.381774793414911
+   },
+   "taken": 200.4,
+   "taken_pct": 1.937,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 35.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.612,
+   "brk_dmg_share": 0.511,
+   "brk_time_share": 0.121,
+   "bul_avg": 191.1,
+   "bul_peak": 323,
+   "dmg": 67395.0,
+   "fight_t": 126.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 180.081 -> 169.744"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.223631406427105,
+    "bullet_lead": 0.141248329833938,
+    "contact_lead": 0.223631406427105
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 180.0,
+   "moves": {
+    "lead:冬夜": 2,
+    "lead:冰痕": 2,
+    "lead:冻土": 1,
+    "lead:劈山": 4,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 8,
+    "lead:树痕阵": 4,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 4,
+    "lead:追迹": 2,
+    "lead:长冬": 4,
+    "lead:霜息": 11
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.447262812854211,
+    "bullet_lead": 0.258955271362219,
+    "contact_lead": 0.447262812854211
+   },
+   "taken": 195.8,
+   "taken_pct": 1.153,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 34.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.576,
+   "brk_dmg_share": 0.707,
+   "brk_time_share": 0.246,
+   "bul_avg": 125.7,
+   "bul_peak": 193,
+   "dmg": 67395.0,
+   "fight_t": 139.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 135.971 -> 124.433"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.192665917187087,
+    "boss_lead/lead/sami_blade": 0.305063744741046,
+    "bullet_lead": 0.0802841625385418,
+    "contact_lead": 0.305063744741046
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 128.0,
+   "moves": {
+    "lead:冬夜": 2,
+    "lead:冰痕": 2,
+    "lead:冻土": 1,
+    "lead:劈山": 4,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 8,
+    "lead:树痕阵": 4,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 4,
+    "lead:追迹": 2,
+    "lead:长冬": 5,
+    "lead:霜息": 11
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.192665917187087,
+    "boss_lead/lead/sami_blade": 1.22025497896418,
+    "bullet_lead": 0.2464976681027,
+    "contact_lead": 1.22025497896418
+   },
+   "taken": 358.3,
+   "taken_pct": 2.88,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 40.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.239,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.708,
+   "brk_dmg_share": 0.638,
+   "brk_time_share": 0.202,
+   "bul_avg": 114.5,
+   "bul_peak": 189,
+   "dmg": 51291.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.525|lshape:ulpianus|op:ulpianus\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\",\"2|1.5|command|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.114737339839615,
+    "boss_lead/lead/sami_blade": 0.181673038304487,
+    "boss_lead/lead/劈山": 0.162548553028809,
+    "boss_lead/lead/追迹": 0.133861825115292,
+    "boss_lead/lead/霜息": 0.0669261266504201,
+    "bullet_lead": 0.114746911654067,
+    "contact_breaker": 0.18938490796677,
+    "contact_hound": 0.18938490796677,
+    "contact_lead": 0.181673038304487
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 176.0,
+   "moves": {
+    "lead:冬夜": 7,
+    "lead:冰痕": 6,
+    "lead:冻土": 4,
+    "lead:劈山": 5,
+    "lead:树痕劈": 15,
+    "lead:树痕阵": 6,
+    "lead:横踢冰屑": 3,
+    "lead:自我泯灭": 2,
+    "lead:英雄之誓": 4,
+    "lead:连息": 5,
+    "lead:追迹": 1,
+    "lead:长冬": 6,
+    "lead:霜息": 16
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.114737339839615,
+    "boss_lead/lead/sami_blade": 0.860553978333241,
+    "boss_lead/lead/劈山": 0.162548553028809,
+    "boss_lead/lead/追迹": 0.267723650230585,
+    "boss_lead/lead/霜息": 0.0669261266504201,
+    "bullet_lead": 0.344240734962201,
+    "contact_breaker": 0.378769815933541,
+    "contact_hound": 0.18938490796677,
+    "contact_lead": 0.181673038304487
+   },
+   "taken": 536.3,
+   "taken_pct": 2.567,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 35.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.347,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.468,
+   "brk_dmg_share": 0.259,
+   "brk_time_share": 0.056,
+   "bul_avg": 101.7,
+   "bul_peak": 187,
+   "dmg": 43950.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.127648191489112,
+    "boss_lead/lead/sami_blade": 0.202115848374352,
+    "bullet_lead": 0.127658840374696,
+    "contact_hound": 0.210695498353742,
+    "contact_lead": 0.202115848374352,
+    "contact_rockback": 0.411917665569393
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 188.0,
+   "moves": {
+    "lead:冬夜": 14,
+    "lead:冰痕": 14,
+    "lead:冻土": 3,
+    "lead:劈山": 1,
+    "lead:树痕劈": 19,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 4,
+    "lead:自我泯灭": 2,
+    "lead:英雄之誓": 5,
+    "lead:连息": 1,
+    "lead:追迹": 5,
+    "lead:长冬": 2,
+    "lead:霜息": 22
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.638240957445562,
+    "boss_lead/lead/sami_blade": 0.499965178144142,
+    "bullet_lead": 0.127658840374696,
+    "contact_hound": 0.421390996707484,
+    "contact_lead": 0.606347545123055,
+    "contact_rockback": 0.411917665569393
+   },
+   "taken": 508.1,
+   "taken_pct": 2.706,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 34.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.897,
+   "brk_dmg_share": 0.73,
+   "brk_time_share": 0.225,
+   "bul_avg": 122.7,
+   "bul_peak": 192,
+   "dmg": 67395.0,
+   "fight_t": 167.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.3|totem_8|\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.201721142105757,
+    "bullet_lead": 0.128076923076923,
+    "contact_lead": 0.201721142105757
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 175.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 4,
+    "lead:冻土": 2,
+    "lead:劈山": 2,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 8,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 2,
+    "lead:追迹": 2,
+    "lead:长冬": 2,
+    "lead:霜息": 8
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 1.35868261012492,
+    "bullet_lead": 0.394903846153846,
+    "contact_lead": 0.201721142105757
+   },
+   "taken": 333.1,
+   "taken_pct": 1.955,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 31.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.622,
+   "brk_dmg_share": 0.708,
+   "brk_time_share": 0.237,
+   "bul_avg": 121.0,
+   "bul_peak": 196,
+   "dmg": 67395.0,
+   "fight_t": 117.4,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.185413284314383,
+    "bullet_lead": 0.0491486535442579,
+    "contact_lead": 0.185413284314383
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 179.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 2,
+    "lead:冻土": 1,
+    "lead:劈山": 3,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 7,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 3,
+    "lead:追迹": 2,
+    "lead:长冬": 3,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.865413284314383,
+    "bullet_lead": 0.0491486535442579,
+    "contact_lead": 0.556239852943149
+   },
+   "taken": 263.1,
+   "taken_pct": 1.471,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 24.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.533,
+   "brk_time_share": 0.151,
+   "bul_avg": 135.9,
+   "bul_peak": 268,
+   "dmg": 65373.0,
+   "fight_t": 53.6,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 295.294 -> 278.343"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_lead": 0.129193117843811
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.997,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 295.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:冰痕": 1,
+    "lead:冻土": 1,
+    "lead:劈山": 1,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 2,
+    "lead:树痕阵": 1,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 2,
+    "lead:霜息": 6
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "contact_lead": 0.129193117843811
+   },
+   "taken": 36.0,
+   "taken_pct": 0.129,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 29.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.558,
+   "brk_dmg_share": 0.643,
+   "brk_time_share": 0.206,
+   "bul_avg": 124.1,
+   "bul_peak": 194,
+   "dmg": 67395.0,
+   "fight_t": 119.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.365 -> 135.135"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.284604284604285,
+    "boss_lead/lead/冰痕": 0.142666222666223,
+    "boss_lead/lead/追迹": 0.133055833055833,
+    "bullet_lead": 0.135728271728272,
+    "contact_breaker": 0.296528438139277,
+    "contact_drone": 0.156697324848692,
+    "contact_lead": 0.255033855033855,
+    "contact_rockback": 0.380427106113628
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 139.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 2,
+    "lead:冻土": 2,
+    "lead:劈山": 2,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 6,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 2,
+    "lead:追迹": 3,
+    "lead:长冬": 3,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 1.15451082251082,
+    "boss_lead/lead/冰痕": 0.142666222666223,
+    "boss_lead/lead/追迹": 0.133055833055833,
+    "bullet_lead": 0.173430569430569,
+    "contact_breaker": 0.296528438139277,
+    "contact_drone": 0.156697324848692,
+    "contact_lead": 0.436141636141636,
+    "contact_rockback": 0.380427106113628
+   },
+   "taken": 388.3,
+   "taken_pct": 2.873,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 27.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.602,
+   "brk_dmg_share": 0.776,
+   "brk_time_share": 0.268,
+   "bul_avg": 122.6,
+   "bul_peak": 191,
+   "dmg": 67395.0,
+   "fight_t": 103.4,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.106408624708625,
+    "boss_lead/lead/sami_blade": 0.298834498834499,
+    "boss_lead/lead/冰痕": 0.133654079254079,
+    "bullet_lead": 0.0593811188811189,
+    "contact_lead": 0.19016317016317,
+    "shock_rockback": 0.443991750920267
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 129.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 3,
+    "lead:冻土": 1,
+    "lead:劈山": 1,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 6,
+    "lead:树痕阵": 1,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 2,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s2_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.106408624708625,
+    "boss_lead/lead/sami_blade": 0.658979020979021,
+    "boss_lead/lead/冰痕": 0.133654079254079,
+    "bullet_lead": 0.0593811188811189,
+    "contact_lead": 0.19016317016317,
+    "shock_rockback": 0.443991750920267
+   },
+   "taken": 205.0,
+   "taken_pct": 1.593,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 28.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.649,
+   "brk_dmg_share": 0.671,
+   "brk_time_share": 0.166,
+   "bul_avg": 122.7,
+   "bul_peak": 193,
+   "dmg": 67395.0,
+   "fight_t": 122.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.106408624708625,
+    "boss_lead/lead/sami_blade": 0.298834498834499,
+    "bullet_lead": 0.142514685314685,
+    "contact_breaker": 0.198301404950803,
+    "contact_hound": 0.311354860046241,
+    "contact_husk": 0.149849924195615
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 129.0,
+   "moves": {
+    "lead:冬夜": 6,
+    "lead:冰痕": 6,
+    "lead:冻土": 1,
+    "lead:劈山": 2,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 10,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 1,
+    "lead:连息": 2,
+    "lead:追迹": 1,
+    "lead:长冬": 3,
+    "lead:霜息": 9
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.212817249417249,
+    "boss_lead/lead/sami_blade": 1.38010722610723,
+    "bullet_lead": 0.201895804195804,
+    "contact_breaker": 0.198301404950803,
+    "contact_hound": 0.622709720092482,
+    "contact_husk": 0.149849924195615
+   },
+   "taken": 355.9,
+   "taken_pct": 2.766,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 23.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.523,
+   "brk_dmg_share": 0.747,
+   "brk_time_share": 0.317,
+   "bul_avg": 121.8,
+   "bul_peak": 198,
+   "dmg": 65373.0,
+   "fight_t": 69.4,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 109.23 -> 102.96"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.193051670551671,
+    "boss_lead/lead/sami_blade": 0.315306915306915,
+    "bullet_lead": 0.2,
+    "contact_hound": 0.329392321670125,
+    "contact_lead": 0.315306915306915
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.805,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 106.0,
+   "moves": {
+    "lead:冬夜": 2,
+    "lead:冰痕": 2,
+    "lead:冻土": 1,
+    "lead:劈山": 1,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 4,
+    "lead:树痕阵": 1,
+    "lead:横踢冰屑": 1,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 1,
+    "lead:追迹": 1,
+    "lead:长冬": 2,
+    "lead:霜息": 8
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.193051670551671,
+    "boss_lead/lead/sami_blade": 0.630613830613831,
+    "bullet_lead": 0.244535839160839,
+    "contact_hound": 0.65878464334025,
+    "contact_lead": 0.315306915306915
+   },
+   "taken": 210.3,
+   "taken_pct": 2.042,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 36.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.4,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.864,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 100.5,
+   "bul_peak": 149,
+   "dmg": 40437.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 112.507 -> 106.049"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.201389548962364,
+    "boss_lead/lead/sami_blade": 0.179836150904112,
+    "bullet_lead": 0.0989300970873786,
+    "contact_lead": 0.284287233801797
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 106.0,
+   "moves": {
+    "lead:冬夜": 13,
+    "lead:冰痕": 13,
+    "lead:冻土": 7,
+    "lead:树痕劈": 20,
+    "lead:横踢冰屑": 7,
+    "lead:自我泯灭": 2,
+    "lead:英雄之誓": 7,
+    "lead:追迹": 1,
+    "lead:霜息": 28
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m0_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.896890691832439,
+    "boss_lead/lead/sami_blade": 0.76339434675357,
+    "bullet_lead": 0.151143203883495,
+    "contact_lead": 0.284287233801797
+   },
+   "taken": 222.2,
+   "taken_pct": 2.096,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 33.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.459,
+   "brk_time_share": 0.075,
+   "bul_avg": 180.1,
+   "bul_peak": 305,
+   "dmg": 65373.0,
+   "fight_t": 99.7,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.239977759243814,
+    "boss_lead/lead/泯灭冲": 0.239977759243814,
+    "bullet_lead": 0.0532674664784757
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 149.0,
+   "moves": {
+    "lead:冬夜": 3,
+    "lead:冰痕": 2,
+    "lead:冻土": 2,
+    "lead:劈山": 2,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 6,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 2,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 2,
+    "lead:连息": 2,
+    "lead:追迹": 2,
+    "lead:长冬": 3,
+    "lead:霜息": 8
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.479955518487629,
+    "boss_lead/lead/泯灭冲": 0.239977759243814,
+    "bullet_lead": 0.170455892731122
+   },
+   "taken": 124.9,
+   "taken_pct": 0.89,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 19.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.49,
+   "brk_dmg_share": 0.932,
+   "brk_time_share": 0.585,
+   "bul_avg": 98.2,
+   "bul_peak": 143,
+   "dmg": 67395.0,
+   "fight_t": 42.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.184 -> 139.013"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.276664027028565,
+    "bullet_lead": 0.0952911189131661,
+    "contact_hound": 0.28825550514171,
+    "contact_lead": 0.176055002535026
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 139.0,
+   "moves": {
+    "lead:冬夜": 1,
+    "lead:冰痕": 1,
+    "lead:冻土": 2,
+    "lead:树痕劈": 4,
+    "lead:横踢冰屑": 2,
+    "lead:自我泯灭": 1,
+    "lead:英雄之誓": 2,
+    "lead:追迹": 2,
+    "lead:霜息": 5
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.804829034633642,
+    "bullet_lead": 0.0952911189131661,
+    "contact_hound": 0.76010047359199,
+    "contact_lead": 0.176055002535026
+   },
+   "taken": 255.3,
+   "taken_pct": 1.836,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 35.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.764,
+   "brk_dmg_share": 0.676,
+   "brk_time_share": 0.201,
+   "bul_avg": 119.8,
+   "bul_peak": 194,
+   "dmg": 67395.0,
+   "fight_t": 134.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:irene\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:irene\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/sami_blade": 0.228065761399095,
+    "bullet_lead": 0.127245254745255,
+    "contact_lead": 0.156653173986507
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 130.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 3,
+    "lead:冻土": 3,
+    "lead:劈山": 2,
+    "lead:坍缩": 3,
+    "lead:树痕劈": 9,
+    "lead:树痕阵": 2,
+    "lead:横踢冰屑": 3,
+    "lead:泯灭冲": 3,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 3,
+    "lead:连息": 2,
+    "lead:追迹": 3,
+    "lead:长冬": 3,
+    "lead:霜息": 10
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s2_slot3",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_lead/lead/sami_blade": 0.749034274367607,
+    "bullet_lead": 0.233282967032967,
+    "contact_lead": 0.303104549771216
+   },
+   "taken": 166.8,
+   "taken_pct": 1.285,
+   "win": true
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 36.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.608,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.803,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 99.0,
+   "bul_peak": 148,
+   "dmg": 26403.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 244.703 -> 223.938"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.109289178254696,
+    "boss_lead/lead/sami_blade": 0.153899740106637,
+    "boss_lead/lead/冰痕": 0.13605551536586,
+    "bullet_lead": 0.081904991560164,
+    "contact_hound": 0.160375789009262,
+    "contact_rockback": 0.116160226634273,
+    "shock_breaker": 0.144797528693665
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 224.0,
+   "moves": {
+    "lead:冬夜": 19,
+    "lead:冰痕": 19,
+    "lead:冻土": 3,
+    "lead:树痕劈": 23,
+    "lead:横踢冰屑": 3,
+    "lead:自我泯灭": 1,
+    "lead:英雄之誓": 3,
+    "lead:追迹": 3,
+    "lead:霜息": 25
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 1.00668408220132,
+    "boss_lead/lead/sami_blade": 0.394783377541998,
+    "boss_lead/lead/冰痕": 0.13605551536586,
+    "bullet_lead": 0.183262418615867,
+    "contact_hound": 0.160375789009262,
+    "contact_rockback": 0.116160226634273,
+    "shock_breaker": 0.144797528693665
+   },
+   "taken": 479.7,
+   "taken_pct": 2.142,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 17.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.754,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.07,
+   "brk_dmg_share": 0.89,
+   "brk_time_share": 0.474,
+   "bul_avg": 82.5,
+   "bul_peak": 109,
+   "dmg": 16559.0,
+   "fight_t": 31.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.11759232275392,
+    "contact_hound": 0.277995410755572,
+    "shock_rockback": 0.660702010298017
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 144.0,
+   "moves": {
+    "lead:冬夜": 4,
+    "lead:冰痕": 4,
+    "lead:树痕劈": 5,
+    "lead:霜息": 2
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "wisadel_m18_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.11759232275392,
+    "contact_hound": 0.277995410755572,
+    "shock_rockback": 1.29008628737526
+   },
+   "taken": 243.0,
+   "taken_pct": 1.686,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 39.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.071,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 0.558,
+   "brk_dmg_share": 0.296,
+   "brk_time_share": 0.056,
+   "bul_avg": 113.3,
+   "bul_peak": 214,
+   "dmg": 62608.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.0809423520525251,
+    "boss_lead/lead/sami_blade": 0.259640926589006,
+    "boss_lead/lead/霜息": 0.0751034716420955,
+    "bullet_lead": 0.0238961587167581,
+    "contact_lead": 0.259640926589006
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.879,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 122.0,
+   "moves": {
+    "lead:冬夜": 5,
+    "lead:冰痕": 4,
+    "lead:冻土": 4,
+    "lead:劈山": 5,
+    "lead:坍缩": 1,
+    "lead:树痕劈": 13,
+    "lead:树痕阵": 5,
+    "lead:横踢冰屑": 4,
+    "lead:泯灭冲": 1,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 5,
+    "lead:连息": 5,
+    "lead:追迹": 5,
+    "lead:长冬": 5,
+    "lead:霜息": 20
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.0809423520525251,
+    "boss_lead/lead/sami_blade": 0.730031109549894,
+    "boss_lead/lead/霜息": 0.0751034716420955,
+    "bullet_lead": 0.0238961587167581,
+    "contact_lead": 0.721254825096108
+   },
+   "taken": 198.9,
+   "taken_pct": 1.631,
+   "win": false
+  },
+  {
+   "boss": "lead",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 45.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.008,
+   "boss_maxhp": 67395.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 165.4,
+   "bul_peak": 325,
+   "dmg": 66828.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.armor: 11.5 -> 1.5",
+    "stats.dmg_mult: 1.343 -> 1.043",
+    "stats.max_hp: 175.02 -> 164.973"
+   ],
+   "gaps": [
+    1.2
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_lead/lead/lob": 0.116988850671682,
+    "boss_lead/lead/sami_blade": 0.184878758928562,
+    "boss_lead/lead/冰痕": 0.146084525638916,
+    "bullet_lead": 0.0247313237221494
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 27,
+   "max_hp": 175.0,
+   "moves": {
+    "lead:冬夜": 9,
+    "lead:冰痕": 9,
+    "lead:冻土": 4,
+    "lead:劈山": 3,
+    "lead:坍缩": 2,
+    "lead:树痕劈": 15,
+    "lead:树痕阵": 3,
+    "lead:横踢冰屑": 4,
+    "lead:泯灭冲": 2,
+    "lead:自我泯灭": 3,
+    "lead:英雄之誓": 4,
+    "lead:连息": 3,
+    "lead:追迹": 4,
+    "lead:长冬": 4,
+    "lead:霜息": 22
+   },
+   "phases": [
+    [
+     "lead",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_lead/lead/lob": 0.350966552015045,
+    "boss_lead/lead/sami_blade": 1.7117953741807,
+    "boss_lead/lead/冰痕": 0.146084525638916,
+    "bullet_lead": 0.0494626474442988
+   },
+   "taken": 372.6,
+   "taken_pct": 2.258,
+   "win": false
+  }
+ ]
+}

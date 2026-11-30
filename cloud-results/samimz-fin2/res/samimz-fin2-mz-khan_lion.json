@@ -1,0 +1,3133 @@
+{
+ "tag": "samimz-fin2-mz-khan_lion",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 39.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.673,
+   "brk_dmg_share": 0.575,
+   "brk_time_share": 0.145,
+   "bul_avg": 89.7,
+   "bul_peak": 236,
+   "dmg": 108402.0,
+   "fight_t": 173.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 117.136 -> 113.724"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.26988709507228,
+    "boss_khan/khan/决胜·征服": 0.412,
+    "boss_khan/khan/征服": 0.327550912736098,
+    "boss_khan/khan/鞭扫": 0.168538567057086,
+    "boss_khan/khan/鞭梢": 0.157180542365727,
+    "boss_lion/lion/敕令": 0.412,
+    "bullet_khan": 0.0817777777777778,
+    "bullet_lion": 0.147654320987654,
+    "contact_hound": 0.407188245762934,
+    "contact_khan": 0.191254616439802,
+    "contact_rockback": 0.521836811335909
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.973,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 117.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 1,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.26988709507228,
+    "boss_khan/khan/决胜·征服": 0.412,
+    "boss_khan/khan/征服": 0.327550912736098,
+    "boss_khan/khan/鞭扫": 0.168538567057086,
+    "boss_khan/khan/鞭梢": 0.157180542365727,
+    "boss_lion/lion/敕令": 0.739550912736098,
+    "bullet_khan": 0.0817777777777778,
+    "bullet_lion": 0.147654320987654,
+    "contact_hound": 0.407188245762934,
+    "contact_khan": 0.191254616439802,
+    "contact_rockback": 0.521836811335909
+   },
+   "taken": 389.4,
+   "taken_pct": 3.424,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 38.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.107,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.943,
+   "brk_dmg_share": 0.739,
+   "brk_time_share": 0.139,
+   "bul_avg": 96.8,
+   "bul_peak": 231,
+   "dmg": 96828.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.107462320502596,
+    "boss_lion/lion/lob": 0.0508830294917922,
+    "boss_lion/lion/敕令": 0.183749005011546,
+    "bullet_khan": 0.0706358189897681,
+    "bullet_lion": 0.0918265646866984,
+    "contact_khan": 0.067411811135398
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 215.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 5,
+    "khan:对决": 1,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 4,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 9,
+    "lion:日晷": 5,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m0_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.174874131637994,
+    "boss_lion/lion/lob": 0.0508830294917922,
+    "boss_lion/lion/敕令": 0.534743473210191,
+    "bullet_khan": 0.237195080167641,
+    "bullet_lion": 0.116619737152107,
+    "contact_khan": 0.067411811135398
+   },
+   "taken": 254.4,
+   "taken_pct": 1.182,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 23.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.279,
+   "brk_dmg_share": 0.467,
+   "brk_time_share": 0.116,
+   "bul_avg": 72.7,
+   "bul_peak": 221,
+   "dmg": 108402.0,
+   "fight_t": 47.9,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|9.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.27|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.armor: 10.5 -> 1.5",
+    "stats.dmg_mult: 1.837 -> 1.567"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.157781809934225,
+    "contact_hound": 0.203641604894285
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 176.0,
+   "moves": {
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 1,
+    "khan:征服": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 1,
+    "lion:日晷": 1,
+    "lion:王令": 1
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.157781809934225,
+    "contact_hound": 0.40728320978857
+   },
+   "taken": 99.7,
+   "taken_pct": 0.565,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 33.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.656,
+   "brk_dmg_share": 0.606,
+   "brk_time_share": 0.167,
+   "bul_avg": 86.9,
+   "bul_peak": 229,
+   "dmg": 108402.0,
+   "fight_t": 117.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 156.398 -> 147.42"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.174402059368563,
+    "boss_khan/khan/sami_blade": 0.1797150997151,
+    "bullet_lion": 0.152380952380952
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 152.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 2,
+    "khan:可汗冲阵": 2,
+    "khan:征服": 5,
+    "khan:战意鞭笞": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 4,
+    "lion:日晷": 2,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "atk_icebug": 0.174402059368563,
+    "boss_khan/khan/sami_blade": 0.1797150997151,
+    "bullet_lion": 0.152380952380952
+   },
+   "taken": 74.7,
+   "taken_pct": 0.506,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 17.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 1.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 10.9,
+   "bul_peak": 43,
+   "dmg": 8.0,
+   "fight_t": 3.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_12|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.max_hp: 140.151 -> 136.36",
+    "stats.shield_max: 1.0 -> 0.0"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.29386455329973
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 136.0,
+   "moves": {
+    "khan:鞭扫": 1
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "kaltsit_m0_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "contact_hound": 1.17545821319892
+   },
+   "taken": 160.3,
+   "taken_pct": 1.175,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 35.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.622,
+   "brk_time_share": 0.195,
+   "bul_avg": 91.6,
+   "bul_peak": 226,
+   "dmg": 108402.0,
+   "fight_t": 142.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 177.411 -> 153.036"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.0841387385974542,
+    "boss_khan/khan/可汗冲阵": 0.141759063226953,
+    "boss_khan/khan/征服": 0.155478188138739,
+    "boss_lion/lion/敕令": 0.155478188138739,
+    "bullet_khan": 0.0812985179957657
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 158.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 1,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.0841387385974542,
+    "boss_khan/khan/可汗冲阵": 0.225897801824407,
+    "boss_khan/khan/征服": 0.155478188138739,
+    "boss_lion/lion/敕令": 0.310956376277477,
+    "bullet_khan": 0.0812985179957657
+   },
+   "taken": 131.3,
+   "taken_pct": 0.858,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 46.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.011,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.353,
+   "brk_dmg_share": 0.731,
+   "brk_time_share": 0.183,
+   "bul_avg": 140.5,
+   "bul_peak": 332,
+   "dmg": 107195.0,
+   "fight_t": 156.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 270.193 -> 243.408"
+   ],
+   "gaps": [
+    2.75
+   ],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.03582922500493,
+    "boss_khan/khan/征服": 0.0742144218760271,
+    "bullet_khan": 0.0230013803983435,
+    "contact_hound": 0.133713569108789,
+    "contact_khan": 0.110122263853283
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 250.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 3,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.03582922500493,
+    "boss_khan/khan/征服": 0.0742144218760271,
+    "bullet_khan": 0.0230013803983435,
+    "contact_hound": 0.133713569108789,
+    "contact_khan": 0.110122263853283
+   },
+   "taken": 91.7,
+   "taken_pct": 0.377,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 35.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.056,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.574,
+   "brk_time_share": 0.148,
+   "bul_avg": 84.0,
+   "bul_peak": 237,
+   "dmg": 102366.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.254486002785322,
+    "boss_lion/lion/sami_blade": 0.101865833838623,
+    "boss_lion/lion/敕令": 0.145283640521736,
+    "bullet_khan": 0.2,
+    "bullet_lion": 0.102623906705539
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 173.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 2,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 1,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.254486002785322,
+    "boss_lion/lion/sami_blade": 0.101865833838623,
+    "boss_lion/lion/敕令": 0.145283640521736,
+    "bullet_khan": 0.345252298721687,
+    "bullet_lion": 0.102623906705539
+   },
+   "taken": 164.6,
+   "taken_pct": 0.95,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 40.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.339,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.702,
+   "brk_dmg_share": 0.74,
+   "brk_time_share": 0.162,
+   "bul_avg": 93.6,
+   "bul_peak": 230,
+   "dmg": 71691.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:texas|op:texas\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 165.357 -> 160.54"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.0682323138888796,
+    "boss_khan/khan/征服": 0.156890322546888,
+    "boss_lion/lion/敕令": 0.274816840473406,
+    "bullet_lion": 0.072034632034632,
+    "shock_rockback": 0.313221693770912
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 161.0,
+   "moves": {
+    "khan:可汗冲阵": 6,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 5,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 9,
+    "lion:日晷": 6,
+    "lion:沙漏": 5,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.160367937337634,
+    "boss_khan/khan/征服": 0.156890322546888,
+    "boss_lion/lion/敕令": 0.274816840473406,
+    "bullet_lion": 0.144069264069264,
+    "shock_rockback": 0.313221693770912
+   },
+   "taken": 168.5,
+   "taken_pct": 1.049,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 40.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.08,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.7,
+   "brk_dmg_share": 0.422,
+   "brk_time_share": 0.132,
+   "bul_avg": 92.2,
+   "bul_peak": 234,
+   "dmg": 99696.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 123.331 -> 116.251"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.203819315413518,
+    "boss_khan/khan/征服": 0.247966472604154,
+    "boss_lion/lion/lob": 0.0810099508650234,
+    "boss_lion/lion/敕令": 0.348300920764689,
+    "bullet_khan": 0.120401337792642,
+    "bullet_lion": 0.101739130434783,
+    "contact_hound": 0.308936453465909,
+    "contact_khan": 0.203819315413518,
+    "shock_breaker": 0.251034845941734
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 116.0,
+   "moves": {
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 4,
+    "khan:征服": 8,
+    "khan:战意鞭笞": 3,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.35947809570998,
+    "boss_khan/khan/征服": 0.469845988686568,
+    "boss_lion/lion/lob": 0.162019901730047,
+    "boss_lion/lion/敕令": 0.570180436847104,
+    "bullet_khan": 0.120401337792642,
+    "bullet_lion": 0.101739130434783,
+    "contact_hound": 0.308936453465909,
+    "contact_khan": 0.203819315413518,
+    "shock_breaker": 0.251034845941734
+   },
+   "taken": 296.1,
+   "taken_pct": 2.547,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 33.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.279,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.727,
+   "brk_dmg_share": 0.595,
+   "brk_time_share": 0.185,
+   "bul_avg": 100.9,
+   "bul_peak": 228,
+   "dmg": 78155.0,
+   "fight_t": 73.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\",\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:mizuki\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:mizuki\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.174588638874353,
+    "boss_lion/lion/lob": 0.12278330135473,
+    "boss_lion/lion/敕令": 0.174588638874353,
+    "contact_hound": 0.242694406215182
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 165.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 1,
+    "khan:征服": 4,
+    "khan:战意鞭笞": 1,
+    "khan:鞭扫": 1,
+    "khan:鞭梢": 1,
+    "lion:历盘": 1,
+    "lion:敕令": 3,
+    "lion:日晷": 1,
+    "lion:沙漏": 1,
+    "lion:瞬身": 1
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.174588638874353,
+    "boss_lion/lion/lob": 0.12278330135473,
+    "boss_lion/lion/敕令": 0.349177277748706,
+    "contact_hound": 0.242694406215182
+   },
+   "taken": 146.8,
+   "taken_pct": 0.889,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 35.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.581,
+   "brk_dmg_share": 0.635,
+   "brk_time_share": 0.192,
+   "bul_avg": 91.9,
+   "bul_peak": 231,
+   "dmg": 108402.0,
+   "fight_t": 151.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 147.264 -> 116.251"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.254655435814856,
+    "boss_lion/lion/lob": 0.165469259672158,
+    "boss_lion/lion/敕令": 0.42436,
+    "bullet_khan": 0.0386473429951691,
+    "bullet_lion": 0.11304347826087,
+    "contact_hound": 0.344696403030259,
+    "contact_khan": 0.254655435814856,
+    "contact_rockback": 0.601517858992406
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 123.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 2,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.482555018786903,
+    "boss_lion/lion/lob": 0.330938519344316,
+    "boss_lion/lion/敕令": 0.701311979850531,
+    "bullet_khan": 0.0386473429951691,
+    "bullet_lion": 0.11304347826087,
+    "contact_hound": 0.344696403030259,
+    "contact_khan": 0.254655435814856,
+    "contact_rockback": 0.601517858992406
+   },
+   "taken": 333.3,
+   "taken_pct": 2.867,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 40.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.048,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.407,
+   "brk_dmg_share": 0.792,
+   "brk_time_share": 0.181,
+   "bul_avg": 171.4,
+   "bul_peak": 359,
+   "dmg": 103226.0,
+   "fight_t": 138.4,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|6.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.18|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 13.0 -> 7.0",
+    "stats.dmg_mult: 1.213 -> 1.033",
+    "stats.max_hp: 116.181 -> 109.512"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_lion/lion/lob": 0.0882314266929651,
+    "boss_lion/lion/敕令": 0.343852728468113,
+    "bullet_lion": 0.184615384615385,
+    "contact_hound": 0.277725120892287,
+    "contact_warrior": 0.411463452449242,
+    "shock_breaker": 0.361399059777411
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 29,
+   "max_hp": 113.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 2,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_lion/lion/lob": 0.0882314266929651,
+    "boss_lion/lion/敕令": 0.687705456936226,
+    "bullet_lion": 0.227218934911243,
+    "contact_hound": 0.277725120892287,
+    "contact_warrior": 0.822926904898483,
+    "shock_breaker": 0.361399059777411
+   },
+   "taken": 270.0,
+   "taken_pct": 2.465,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 38.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.671,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.605,
+   "brk_time_share": 0.134,
+   "bul_avg": 111.6,
+   "bul_peak": 235,
+   "dmg": 35670.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_lion/lion/敕令": 0.312075388998466,
+    "boss_lion/lion/王令": 0.138956200494662,
+    "bullet_khan": 0.108199492814877
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 160.0,
+   "moves": {
+    "khan:征服": 7,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "boss_lion/lion/敕令": 0.936226166995398,
+    "boss_lion/lion/王令": 0.138956200494662,
+    "bullet_khan": 0.216398985629755
+   },
+   "taken": 206.3,
+   "taken_pct": 1.292,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 33.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.108,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.815,
+   "brk_dmg_share": 0.728,
+   "brk_time_share": 0.204,
+   "bul_avg": 92.5,
+   "bul_peak": 227,
+   "dmg": 96689.0,
+   "fight_t": 163.2,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 12.0 -> 2.0",
+    "stats.dmg_mult: 1.331 -> 1.031"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.179543491671808,
+    "boss_khan/khan/可汗冲阵": 0.179543491671808,
+    "boss_lion/lion/敕令": 0.307464528069093,
+    "bullet_khan": 0.159901295496607,
+    "bullet_lion": 0.138581122763726,
+    "contact_rockback": 0.31405932748097
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 162.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 5,
+    "khan:对决": 2,
+    "khan:征服": 8,
+    "khan:战意鞭笞": 4,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 5,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.179543491671808,
+    "boss_khan/khan/可汗冲阵": 0.179543491671808,
+    "boss_lion/lion/敕令": 0.614929056138186,
+    "bullet_khan": 0.266502159161012,
+    "bullet_lion": 0.138581122763726,
+    "contact_rockback": 0.31405932748097
+   },
+   "taken": 274.5,
+   "taken_pct": 1.693,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 39.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.609,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.649,
+   "brk_time_share": 0.21,
+   "bul_avg": 110.3,
+   "bul_peak": 236,
+   "dmg": 42355.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 129.09 -> 121.68"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/可汗冲阵": 0.226403681788297,
+    "boss_khan/khan/征服": 0.388297172912557,
+    "boss_khan/khan/鞭扫": 0.199421433267587,
+    "boss_lion/lion/敕令": 0.388297172912557,
+    "bullet_khan": 0.13491124260355,
+    "bullet_lion": 0.13491124260355
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 122.0,
+   "moves": {
+    "khan:可汗冲阵": 1,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 1,
+    "lion:沙漏": 1,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "boss_khan/khan/可汗冲阵": 0.226403681788297,
+    "boss_khan/khan/征服": 0.388297172912557,
+    "boss_khan/khan/鞭扫": 0.199421433267587,
+    "boss_lion/lion/敕令": 0.776594345825115,
+    "bullet_khan": 0.13491124260355,
+    "bullet_lion": 0.175384615384615
+   },
+   "taken": 231.3,
+   "taken_pct": 1.901,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 38.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.182,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.92,
+   "brk_dmg_share": 0.622,
+   "brk_time_share": 0.127,
+   "bul_avg": 98.7,
+   "bul_peak": 231,
+   "dmg": 88709.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:wisadel\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:wisadel\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.218713128874572,
+    "boss_khan/khan/征服": 0.377405718336392,
+    "boss_lion/lion/lob": 0.165815599053966,
+    "boss_lion/lion/敕令": 0.377405718336393,
+    "bullet_khan": 0.198365736827275,
+    "contact_khan": 0.218713128874572
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.815,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 103.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 2,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 4,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.218713128874572,
+    "boss_khan/khan/征服": 0.754811436672785,
+    "boss_lion/lion/lob": 0.165815599053966,
+    "boss_lion/lion/敕令": 0.754811436672785,
+    "bullet_khan": 0.634770357847281,
+    "contact_khan": 0.218713128874572
+   },
+   "taken": 284.3,
+   "taken_pct": 2.748,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 43.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.054,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.635,
+   "brk_time_share": 0.158,
+   "bul_avg": 157.4,
+   "bul_peak": 389,
+   "dmg": 102568.0,
+   "fight_t": 159.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 180.081 -> 169.744"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.293619317606083,
+    "boss_lion/lion/lob": 0.130738360680462,
+    "boss_lion/lion/敕令": 0.293619317606083,
+    "bullet_khan": 0.101800598078514,
+    "bullet_lion": 0.101800598078514
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.838,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 175.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 3,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.293619317606083,
+    "boss_lion/lion/lob": 0.130738360680462,
+    "boss_lion/lion/敕令": 1.17447727042433,
+    "bullet_khan": 0.366482153082649,
+    "bullet_lion": 0.101800598078514
+   },
+   "taken": 350.9,
+   "taken_pct": 2.067,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 38.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.665,
+   "brk_dmg_share": 0.695,
+   "brk_time_share": 0.203,
+   "bul_avg": 94.7,
+   "bul_peak": 230,
+   "dmg": 108402.0,
+   "fight_t": 175.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 135.971 -> 124.433"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.233892919571744,
+    "boss_lion/lion/敕令": 0.400536802894987,
+    "bullet_khan": 0.111095922215496,
+    "bullet_lion": 0.18053087360018,
+    "shock_rockback": 0.739216877767711
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 128.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 2,
+    "khan:征服": 8,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.233892919571744,
+    "boss_lion/lion/敕令": 0.800536802894987,
+    "bullet_khan": 0.166643883323244,
+    "bullet_lion": 0.263852815261802,
+    "shock_rockback": 0.739216877767711
+   },
+   "taken": 274.3,
+   "taken_pct": 2.204,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 42.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.337,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.618,
+   "brk_dmg_share": 0.76,
+   "brk_time_share": 0.176,
+   "bul_avg": 100.0,
+   "bul_peak": 235,
+   "dmg": 71817.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.525|lshape:ulpianus|op:ulpianus\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\",\"2|1.5|command|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.139289043909742,
+    "boss_khan/khan/征服": 0.238529616151097,
+    "boss_lion/lion/敕令": 0.238529616151097,
+    "bullet_khan": 0.082700476867796,
+    "bullet_lion": 0.107510619928135,
+    "contact_hound": 0.18938490796677,
+    "contact_khan": 0.139289043909742
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 209.0,
+   "moves": {
+    "khan:可汗冲阵": 5,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 4,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 5,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.139289043909742,
+    "boss_khan/khan/征服": 0.238529616151097,
+    "boss_lion/lion/敕令": 0.238529616151097,
+    "bullet_khan": 0.115780667614914,
+    "bullet_lion": 0.107510619928135,
+    "contact_hound": 0.378769815933541,
+    "contact_khan": 0.139289043909742
+   },
+   "taken": 283.7,
+   "taken_pct": 1.358,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 40.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.082,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.564,
+   "brk_dmg_share": 0.713,
+   "brk_time_share": 0.179,
+   "bul_avg": 93.7,
+   "bul_peak": 227,
+   "dmg": 99528.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.154962583010725,
+    "bullet_khan": 0.138009557161833,
+    "bullet_lion": 0.119608282873589,
+    "contact_hound": 0.210695498353742
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 188.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 4,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.154962583010725,
+    "bullet_khan": 0.211614654314811,
+    "bullet_lion": 0.450831220061989,
+    "contact_hound": 0.632086495061226
+   },
+   "taken": 272.2,
+   "taken_pct": 1.449,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 42.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.444,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.698,
+   "brk_dmg_share": 0.623,
+   "brk_time_share": 0.154,
+   "bul_avg": 96.1,
+   "bul_peak": 226,
+   "dmg": 60244.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.3|totem_8|\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_lion/lion/lob": 0.117490372874988,
+    "boss_lion/lion/敕令": 0.265182680567296,
+    "bullet_khan": 0.0923076923076923,
+    "bullet_lion": 0.12,
+    "contact_lion": 0.135951911336527
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 170.0,
+   "moves": {
+    "khan:可汗冲阵": 5,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 5,
+    "khan:鞭扫": 2,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 9,
+    "lion:日晷": 5,
+    "lion:沙漏": 5,
+    "lion:王令": 1,
+    "lion:瞬身": 1
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "boss_lion/lion/lob": 0.315548041701888,
+    "boss_lion/lion/敕令": 0.265182680567296,
+    "bullet_khan": 0.0923076923076923,
+    "bullet_lion": 0.267692307692308,
+    "contact_lion": 0.40785573400958
+   },
+   "taken": 229.7,
+   "taken_pct": 1.349,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 33.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.642,
+   "brk_time_share": 0.149,
+   "bul_avg": 85.2,
+   "bul_peak": 229,
+   "dmg": 108402.0,
+   "fight_t": 141.9,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.141843667118392,
+    "boss_lion/lion/敕令": 0.24386033177242
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 179.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 4,
+    "khan:对决": 1,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.141843667118392,
+    "boss_lion/lion/敕令": 0.731580995317259
+   },
+   "taken": 156.2,
+   "taken_pct": 0.873,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.466,
+   "brk_time_share": 0.127,
+   "bul_avg": 119.6,
+   "bul_peak": 317,
+   "dmg": 108402.0,
+   "fight_t": 52.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 295.294 -> 278.343"
+   ],
+   "gaps": [
+    2.75
+   ],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.941,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 287.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 1,
+    "khan:征服": 3,
+    "khan:战意鞭笞": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 1,
+    "lion:敕令": 1,
+    "lion:日晷": 1,
+    "lion:沙漏": 1,
+    "lion:王令": 1
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 42.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.905,
+   "brk_dmg_share": 0.56,
+   "brk_time_share": 0.135,
+   "bul_avg": 93.3,
+   "bul_peak": 235,
+   "dmg": 108402.0,
+   "fight_t": 153.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.365 -> 135.135"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.12354933954934,
+    "boss_khan/khan/征服": 0.213315573315573,
+    "boss_lion/lion/敕令": 0.238250638250638,
+    "boss_lion/lion/瞬身": 0.219069819069819,
+    "bullet_lion": 0.141298701298701,
+    "contact_drone": 0.156697324848692
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 139.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 2,
+    "khan:可汗冲阵": 2,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 1,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 2,
+    "lion:沙漏": 1,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.247098679098679,
+    "boss_khan/khan/征服": 0.213315573315573,
+    "boss_lion/lion/敕令": 0.664881784881785,
+    "boss_lion/lion/瞬身": 0.219069819069819,
+    "bullet_lion": 0.141298701298701,
+    "contact_drone": 0.156697324848692
+   },
+   "taken": 221.9,
+   "taken_pct": 1.642,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 40.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.673,
+   "brk_time_share": 0.199,
+   "bul_avg": 96.9,
+   "bul_peak": 238,
+   "dmg": 108402.0,
+   "fight_t": 172.5,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.223981351981352,
+    "boss_lion/lion/敕令": 0.350862470862471,
+    "boss_lion/lion/瞬身": 0.129726806526807,
+    "bullet_khan": 0.102713286713287,
+    "bullet_lion": 0.133527272727273
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 129.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 2,
+    "khan:对决": 2,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 2,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s2_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.447962703962704,
+    "boss_lion/lion/敕令": 0.798825174825175,
+    "boss_lion/lion/瞬身": 0.129726806526807,
+    "bullet_khan": 0.358469370629371,
+    "bullet_lion": 0.133527272727273
+   },
+   "taken": 240.5,
+   "taken_pct": 1.869,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 41.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.234,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.78,
+   "brk_dmg_share": 0.71,
+   "brk_time_share": 0.185,
+   "bul_avg": 97.1,
+   "bul_peak": 233,
+   "dmg": 83030.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.223981351981352,
+    "boss_khan/khan/鞭扫": 0.114017715617716,
+    "boss_lion/lion/lob": 0.0825995337995338,
+    "boss_lion/lion/敕令": 0.391142191142191,
+    "bullet_khan": 0.15406993006993,
+    "bullet_lion": 0.148363636363636,
+    "contact_husk": 0.149849924195615,
+    "contact_khan": 0.205855477855478
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 129.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 5,
+    "khan:对决": 1,
+    "khan:征服": 9,
+    "khan:战意鞭笞": 4,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 9,
+    "lion:日晷": 5,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m0_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.223981351981352,
+    "boss_khan/khan/鞭扫": 0.114017715617716,
+    "boss_lion/lion/lob": 0.165199067599068,
+    "boss_lion/lion/敕令": 0.391142191142191,
+    "bullet_khan": 0.438585734265734,
+    "bullet_lion": 0.38352,
+    "contact_husk": 0.149849924195615,
+    "contact_khan": 0.335582284382284
+   },
+   "taken": 283.4,
+   "taken_pct": 2.202,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 29.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.436,
+   "brk_time_share": 0.136,
+   "bul_avg": 88.0,
+   "bul_peak": 238,
+   "dmg": 108402.0,
+   "fight_t": 93.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 109.23 -> 102.96"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan": 0.2,
+    "boss_khan/khan/征服": 0.4,
+    "boss_lion/lion/lob": 0.177474747474748,
+    "bullet_khan": 0.128391608391608,
+    "bullet_lion": 0.166909090909091
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.805,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 106.0,
+   "moves": {
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 2,
+    "khan:征服": 4,
+    "khan:战意鞭笞": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 3,
+    "lion:日晷": 2,
+    "lion:沙漏": 1,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_khan": 0.4,
+    "boss_khan/khan/征服": 0.4,
+    "boss_lion/lion/lob": 0.177474747474748,
+    "bullet_khan": 0.231104895104895,
+    "bullet_lion": 0.166909090909091
+   },
+   "taken": 141.6,
+   "taken_pct": 1.375,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 32.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.627,
+   "brk_time_share": 0.141,
+   "bul_avg": 84.2,
+   "bul_peak": 228,
+   "dmg": 108402.0,
+   "fight_t": 149.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 112.507 -> 106.049"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.237506053816733,
+    "boss_lion/lion/sami_blade": 0.186602394369385
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 106.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 2,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 2,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 6,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.237506053816733,
+    "boss_lion/lion/sami_blade": 0.186602394369385
+   },
+   "taken": 45.0,
+   "taken_pct": 0.424,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 30.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.503,
+   "brk_time_share": 0.095,
+   "bul_avg": 159.2,
+   "bul_peak": 314,
+   "dmg": 108402.0,
+   "fight_t": 103.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/可汗冲阵": 0.184423771946708,
+    "boss_lion/lion/sami_blade": 0.141064562348966,
+    "boss_lion/lion/敕令": 0.314501400739933,
+    "bullet_khan": 0.0921383203952011
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 144.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 2,
+    "khan:对决": 1,
+    "khan:征服": 5,
+    "khan:战意鞭笞": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 3,
+    "lion:日晷": 2,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_khan/khan/可汗冲阵": 0.184423771946708,
+    "boss_lion/lion/sami_blade": 0.141064562348966,
+    "boss_lion/lion/敕令": 0.314501400739933,
+    "bullet_khan": 0.0921383203952011
+   },
+   "taken": 102.7,
+   "taken_pct": 0.732,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 31.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.783,
+   "brk_dmg_share": 0.577,
+   "brk_time_share": 0.14,
+   "bul_avg": 87.3,
+   "bul_peak": 228,
+   "dmg": 108402.0,
+   "fight_t": 151.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.184 -> 139.013"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.20736422019595,
+    "boss_lion/lion/敕令": 0.20736422019595,
+    "bullet_khan": 0.0927156832668643,
+    "contact_hound": 0.28825550514171
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 143.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 3,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.414728440391899,
+    "boss_lion/lion/敕令": 0.414728440391899,
+    "bullet_khan": 0.210155548738226,
+    "contact_hound": 0.28825550514171
+   },
+   "taken": 184.6,
+   "taken_pct": 1.328,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 34.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.114,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.833,
+   "brk_dmg_share": 0.666,
+   "brk_time_share": 0.199,
+   "bul_avg": 93.1,
+   "bul_peak": 228,
+   "dmg": 96080.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:irene\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:irene\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.131837989171323,
+    "boss_khan/khan/征服": 0.270803024136357,
+    "boss_lion/lion/敕令": 0.303889937223271,
+    "bullet_khan": 0.0407592407592407,
+    "bullet_lion": 0.105974025974026,
+    "contact_khan": 0.171542284875618
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 130.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 4,
+    "khan:征服": 8,
+    "khan:战意鞭笞": 3,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 3,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s2_slot3",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.131837989171323,
+    "boss_khan/khan/征服": 0.270803024136357,
+    "boss_lion/lion/敕令": 0.303889937223271,
+    "bullet_khan": 0.0407592407592407,
+    "bullet_lion": 0.105974025974026,
+    "contact_khan": 0.171542284875618
+   },
+   "taken": 132.9,
+   "taken_pct": 1.025,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 38.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.401,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.785,
+   "brk_dmg_share": 0.68,
+   "brk_time_share": 0.168,
+   "bul_avg": 101.3,
+   "bul_peak": 233,
+   "dmg": 64960.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 244.703 -> 223.938"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.128724914931811,
+    "boss_lion/lion/敕令": 0.224794362725397,
+    "bullet_lion": 0.0852664576802508,
+    "contact_hound": 0.101899863959897,
+    "contact_lion": 0.104418187176808
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 224.0,
+   "moves": {
+    "khan:可汗冲阵": 4,
+    "khan:征服": 8,
+    "khan:战意鞭笞": 4,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 8,
+    "lion:日晷": 4,
+    "lion:沙漏": 4,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 0.128724914931811,
+    "boss_lion/lion/敕令": 0.42643946092222,
+    "bullet_lion": 0.196112852664577,
+    "contact_hound": 0.101899863959897,
+    "contact_lion": 0.104418187176808
+   },
+   "taken": 214.4,
+   "taken_pct": 0.958,
+   "win": false
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 32.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.83,
+   "brk_dmg_share": 0.654,
+   "brk_time_share": 0.191,
+   "bul_avg": 90.7,
+   "bul_peak": 233,
+   "dmg": 108402.0,
+   "fight_t": 162.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/征服": 0.349234099234099,
+    "boss_lion/lion/敕令": 0.349234099234099,
+    "bullet_khan": 0.152847152847153,
+    "contact_khan": 0.205377955377955
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 148.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 2,
+    "khan:可汗冲阵": 2,
+    "khan:对决": 2,
+    "khan:征服": 6,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 5,
+    "lion:日晷": 2,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_khan/khan/征服": 1.3969363969364,
+    "boss_lion/lion/敕令": 0.349234099234099,
+    "bullet_khan": 0.254745254745255,
+    "contact_khan": 0.410755910755911
+   },
+   "taken": 347.6,
+   "taken_pct": 2.412,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 35.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 0.851,
+   "brk_dmg_share": 0.655,
+   "brk_time_share": 0.158,
+   "bul_avg": 94.5,
+   "bul_peak": 227,
+   "dmg": 108402.0,
+   "fight_t": 159.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.12840736487845,
+    "boss_khan/khan/征服": 0.190127662310018,
+    "boss_lion/lion/敕令": 0.190127662310018,
+    "bullet_khan": 0.0930012663571127,
+    "bullet_lion": 0.12400168847615,
+    "contact_lion": 0.0880086247414234
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 122.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:决胜·征服": 1,
+    "khan:可汗冲阵": 3,
+    "khan:对决": 3,
+    "khan:征服": 7,
+    "khan:战意鞭笞": 2,
+    "khan:流沙": 2,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 7,
+    "lion:日晷": 3,
+    "lion:沙漏": 2,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.12840736487845,
+    "boss_khan/khan/征服": 0.190127662310018,
+    "boss_lion/lion/敕令": 0.380255324620035,
+    "bullet_khan": 0.179802448290418,
+    "bullet_lion": 0.12400168847615,
+    "contact_lion": 0.176017249482847
+   },
+   "taken": 143.7,
+   "taken_pct": 1.179,
+   "win": true
+  },
+  {
+   "boss": "khan+lion",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 31.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.131,
+   "boss_maxhp": 108402.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.712,
+   "brk_time_share": 0.192,
+   "bul_avg": 175.8,
+   "bul_peak": 347,
+   "dmg": 94175.0,
+   "fight_t": 103.6,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.armor: 11.5 -> 1.5",
+    "stats.dmg_mult: 1.343 -> 1.043",
+    "stats.max_hp: 175.02 -> 164.973"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {},
+    {}
+   ],
+   "hit_max": {
+    "boss_khan/khan/sami_blade": 0.0747870158092963,
+    "boss_khan/khan/可汗冲阵": 0.141890554472468,
+    "boss_lion/lion/lob": 0.0915629004750892,
+    "boss_lion/lion/敕令": 0.242545862467225,
+    "bullet_khan": 0.0712975098296199,
+    "bullet_lion": 0.0926867627785058
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 27,
+   "max_hp": 170.0,
+   "moves": {
+    "khan:两军": 1,
+    "khan:可汗冲阵": 2,
+    "khan:对决": 1,
+    "khan:征服": 5,
+    "khan:战意鞭笞": 1,
+    "khan:流沙": 1,
+    "khan:鞭扫": 3,
+    "khan:鞭梢": 2,
+    "lion:历盘": 2,
+    "lion:敕令": 5,
+    "lion:日晷": 2,
+    "lion:沙漏": 1,
+    "lion:王令": 1,
+    "lion:瞬身": 2
+   },
+   "phases": [
+    [
+     "khan",
+     1,
+     0.0
+    ],
+    [
+     "lion",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_khan/khan/sami_blade": 0.0747870158092963,
+    "boss_khan/khan/可汗冲阵": 0.141890554472468,
+    "boss_lion/lion/lob": 0.0915629004750892,
+    "boss_lion/lion/敕令": 0.727637587401676,
+    "bullet_khan": 0.0712975098296199,
+    "bullet_lion": 0.0926867627785058
+   },
+   "taken": 197.9,
+   "taken_pct": 1.2,
+   "win": true
+  }
+ ]
+}

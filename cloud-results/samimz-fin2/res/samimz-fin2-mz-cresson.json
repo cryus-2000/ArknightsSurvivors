@@ -1,0 +1,3071 @@
+{
+ "tag": "samimz-fin2-mz-cresson",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 21.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.306,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.215,
+   "brk_dmg_share": 0.739,
+   "brk_time_share": 0.174,
+   "bul_avg": 56.2,
+   "bul_peak": 125,
+   "dmg": 11033.0,
+   "fight_t": 34.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 117.136 -> 113.724"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/sami_blade": 0.0749768386620238,
+    "boss_cresson/cresson/双击": 0.0896712831064683,
+    "bullet_cresson": 0.0439577397910731,
+    "contact_rockback": 0.705457681063061,
+    "shock_rockback": 0.520045893439017
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 24,
+   "max_hp": 114.0,
+   "moves": {
+    "cresson:双击": 2,
+    "cresson:回荡": 2,
+    "cresson:播种": 2,
+    "cresson:无之花": 1,
+    "cresson:花瓣风": 2,
+    "cresson:闪现落击": 2,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "kaltsit_m0_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_cresson": 0.02574,
+    "boss_cresson/cresson/sami_blade": 0.0749768386620238,
+    "boss_cresson/cresson/双击": 0.0896712831064683,
+    "bullet_cresson": 0.146163288224122,
+    "contact_rockback": 0.705457681063061,
+    "shock_rockback": 0.522025893439017
+   },
+   "taken": 177.9,
+   "taken_pct": 1.564,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 41.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.537,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.848,
+   "brk_dmg_share": 0.434,
+   "brk_time_share": 0.074,
+   "bul_avg": 144.1,
+   "bul_peak": 243,
+   "dmg": 19101.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0590326371077367,
+    "boss_cresson/cresson/sami_blade": 0.0554026182224657,
+    "boss_cresson/cresson/双击": 0.0554026182224657,
+    "boss_cresson/cresson/闪现落击": 0.0844173845571846,
+    "bullet_cresson": 0.0380771211741718,
+    "shock_breaker": 0.275290106338454
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 215.0,
+   "moves": {
+    "cresson:三跳": 9,
+    "cresson:剪枝": 2,
+    "cresson:双击": 25,
+    "cresson:回荡": 6,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 5,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 8,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 5,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 41,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m0_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "boss_cresson": 0.11286,
+    "boss_cresson/cresson/lob": 0.202140371596136,
+    "boss_cresson/cresson/sami_blade": 0.0554026182224657,
+    "boss_cresson/cresson/双击": 0.0554026182224657,
+    "boss_cresson/cresson/闪现落击": 0.0844173845571846,
+    "bullet_cresson": 1.02718621292716,
+    "shock_breaker": 0.275290106338454
+   },
+   "taken": 390.2,
+   "taken_pct": 1.813,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.981,
+   "brk_dmg_share": 0.431,
+   "brk_time_share": 0.163,
+   "bul_avg": 84.5,
+   "bul_peak": 165,
+   "dmg": 23370.0,
+   "fight_t": 56.6,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|9.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.27|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.armor: 10.5 -> 1.5",
+    "stats.dmg_mult: 1.837 -> 1.567"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0717056021773645,
+    "boss_cresson/cresson/sami_blade": 0.0295919709684736,
+    "bullet_cresson": 0.0144193411204355,
+    "contact_cresson": 0.00198
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 176.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 1,
+    "cresson:双击": 4,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 1,
+    "cresson:无之花": 2,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 10,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "boss_cresson": 0.0297,
+    "boss_cresson/cresson/lob": 0.126016443638013,
+    "boss_cresson/cresson/sami_blade": 0.0295919709684736,
+    "bullet_cresson": 0.0203593411204355,
+    "contact_cresson": 0.00396
+   },
+   "taken": 37.0,
+   "taken_pct": 0.21,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 36.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.737,
+   "brk_dmg_share": 0.25,
+   "brk_time_share": 0.073,
+   "bul_avg": 133.9,
+   "bul_peak": 215,
+   "dmg": 23847.0,
+   "fight_t": 142.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 156.398 -> 147.42"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0808140008140008,
+    "boss_cresson/cresson/sami_blade": 0.113039275539276,
+    "boss_cresson/cresson/双击": 0.10482498982499,
+    "boss_cresson/cresson/闪现落击": 0.242572242572243,
+    "bullet_cresson": 0.0663461538461538,
+    "contact_hound": 0.271817734961004
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.894,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 152.0,
+   "moves": {
+    "cresson:三跳": 7,
+    "cresson:剪枝": 1,
+    "cresson:双击": 21,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 3,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 2,
+    "cresson:维度回荡": 3,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 42,
+    "cresson:阖眼": 3
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "boss_cresson": 0.05148,
+    "boss_cresson/cresson/lob": 0.128297381630715,
+    "boss_cresson/cresson/sami_blade": 0.206364265364265,
+    "boss_cresson/cresson/双击": 0.302974969474969,
+    "boss_cresson/cresson/闪现落击": 0.242572242572243,
+    "bullet_cresson": 1.35210538461539,
+    "contact_hound": 0.815453204883012
+   },
+   "taken": 456.9,
+   "taken_pct": 3.099,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 16.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.946,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.084,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 0.3,
+   "bul_peak": 2,
+   "dmg": 862.0,
+   "fight_t": 4.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_12|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.max_hp: 140.151 -> 136.36",
+    "stats.shield_max: 1.0 -> 0.0"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson/cresson/lob": 0.107406864183045,
+    "contact_hound": 0.29386455329973
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 136.0,
+   "moves": {
+    "cresson:回荡": 1,
+    "cresson:播种": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "kaltsit_m0_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "boss_cresson/cresson/lob": 0.107406864183045,
+    "contact_hound": 1.17545821319892
+   },
+   "taken": 174.9,
+   "taken_pct": 1.283,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 32.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.99,
+   "brk_dmg_share": 0.446,
+   "brk_time_share": 0.11,
+   "bul_avg": 120.7,
+   "bul_peak": 218,
+   "dmg": 23370.0,
+   "fight_t": 131.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 177.411 -> 153.036"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.0020394,
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.0625882798818578,
+    "boss_cresson/cresson/sami_blade": 0.115178258710369,
+    "boss_cresson/cresson/双击": 0.130517002535351,
+    "boss_cresson/cresson/闪现落击": 0.174341984892444,
+    "bullet_": 0.0020394,
+    "bullet_cresson": 0.0383468595624559
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 158.0,
+   "moves": {
+    "cresson:三跳": 7,
+    "cresson:剪枝": 2,
+    "cresson:双击": 18,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 3,
+    "cresson:播种·终": 6,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 34,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m0_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "": 0.020394,
+    "boss_cresson": 0.030591,
+    "boss_cresson/cresson/lob": 0.0625882798818578,
+    "boss_cresson/cresson/sami_blade": 0.303627136752137,
+    "boss_cresson/cresson/双击": 0.207348401683264,
+    "boss_cresson/cresson/闪现落击": 0.279659622572467,
+    "bullet_": 0.0040788,
+    "bullet_cresson": 1.04888206905434
+   },
+   "taken": 299.5,
+   "taken_pct": 1.957,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 29.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.596,
+   "brk_time_share": 0.146,
+   "bul_avg": 132.5,
+   "bul_peak": 258,
+   "dmg": 23370.0,
+   "fight_t": 95.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 270.193 -> 243.408"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0481642920528495,
+    "boss_cresson/cresson/sami_blade": 0.0815961595346086,
+    "boss_cresson/cresson/双击": 0.0572187561624926,
+    "boss_cresson/cresson/闪现落击": 0.0753276843817788,
+    "bullet_cresson": 0.0219396630349044
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.973,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 243.0,
+   "moves": {
+    "cresson:三跳": 3,
+    "cresson:剪枝": 1,
+    "cresson:双击": 11,
+    "cresson:回荡": 4,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 3,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 18,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "boss_cresson": 0.02376,
+    "boss_cresson/cresson/lob": 0.0481642920528495,
+    "boss_cresson/cresson/sami_blade": 0.108029737724315,
+    "boss_cresson/cresson/双击": 0.0572187561624926,
+    "boss_cresson/cresson/闪现落击": 0.0753276843817788,
+    "bullet_cresson": 0.178282929648984
+   },
+   "taken": 119.5,
+   "taken_pct": 0.491,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 30.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.647,
+   "brk_dmg_share": 0.33,
+   "brk_time_share": 0.063,
+   "bul_avg": 107.4,
+   "bul_peak": 218,
+   "dmg": 23847.0,
+   "fight_t": 124.3,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.2,
+    "boss_cresson/cresson/lob": 0.0733043726241005,
+    "boss_cresson/cresson/sami_blade": 0.123739198569131,
+    "boss_cresson/cresson/闪现落击": 0.104826138839744,
+    "bullet_cresson": 0.0193622448979592,
+    "shock_breaker": 0.00198,
+    "shock_rockback": 0.435074521066993
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.8,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 173.0,
+   "moves": {
+    "cresson:三跳": 2,
+    "cresson:剪枝": 4,
+    "cresson:双击": 10,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 3,
+    "cresson:播种": 3,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 4,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 4,
+    "cresson:闪现落击": 23,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {
+    "boss_cresson": 0.34652,
+    "boss_cresson/cresson/lob": 0.112596759501521,
+    "boss_cresson/cresson/sami_blade": 0.301239274708662,
+    "boss_cresson/cresson/闪现落击": 0.206815318720081,
+    "bullet_cresson": 0.122880975056689,
+    "shock_breaker": 0.0198,
+    "shock_rockback": 0.573674521066992
+   },
+   "taken": 291.9,
+   "taken_pct": 1.684,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 33.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.741,
+   "brk_time_share": 0.222,
+   "bul_avg": 137.9,
+   "bul_peak": 248,
+   "dmg": 23370.0,
+   "fight_t": 112.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:texas|op:texas\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 165.357 -> 160.54"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0424314480880137,
+    "boss_cresson/cresson/sami_blade": 0.0742929199494856,
+    "boss_cresson/cresson/双击": 0.0742929199494856,
+    "boss_cresson/cresson/回荡·双击": 0.0641830298395955,
+    "bullet_cresson": 0.0357420357420357
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.98,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 161.0,
+   "moves": {
+    "cresson:三跳": 6,
+    "cresson:剪枝": 2,
+    "cresson:双击": 18,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 3,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 31,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_cresson": 0.03168,
+    "boss_cresson/cresson/lob": 0.0424314480880137,
+    "boss_cresson/cresson/sami_blade": 0.0742929199494856,
+    "boss_cresson/cresson/双击": 0.148585839898971,
+    "boss_cresson/cresson/回荡·双击": 0.0641830298395955,
+    "bullet_cresson": 0.50726763014763
+   },
+   "taken": 139.4,
+   "taken_pct": 0.868,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 30.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.926,
+   "brk_dmg_share": 0.631,
+   "brk_time_share": 0.106,
+   "bul_avg": 118.7,
+   "bul_peak": 211,
+   "dmg": 23370.0,
+   "fight_t": 122.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 123.331 -> 116.251"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0995969073867625,
+    "boss_cresson/cresson/sami_blade": 0.189019984309839,
+    "boss_cresson/cresson/双击": 0.168827676617532,
+    "boss_cresson/cresson/闪现落击": 0.275558445848301,
+    "bullet_cresson": 0.0757211538461538,
+    "contact_breaker": 0.175373041843063
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 120.0,
+   "moves": {
+    "cresson:三跳": 6,
+    "cresson:剪枝": 1,
+    "cresson:双击": 18,
+    "cresson:回荡": 4,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 4,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 27,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "": 0.04752,
+    "boss_cresson": 0.12672,
+    "boss_cresson/cresson/lob": 0.295978222160287,
+    "boss_cresson/cresson/sami_blade": 0.243616891696602,
+    "boss_cresson/cresson/双击": 0.168827676617532,
+    "boss_cresson/cresson/闪现落击": 0.883483783393204,
+    "bullet_cresson": 1.06870538461538,
+    "contact_breaker": 0.175373041843063
+   },
+   "taken": 349.9,
+   "taken_pct": 3.01,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 30.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.989,
+   "brk_dmg_share": 0.192,
+   "brk_time_share": 0.083,
+   "bul_avg": 118.7,
+   "bul_peak": 213,
+   "dmg": 23847.0,
+   "fight_t": 118.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\",\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:mizuki\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:mizuki\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0481218021396593,
+    "boss_cresson/cresson/sami_blade": 0.0833258837723123,
+    "boss_cresson/cresson/闪现落击": 0.137598842955986,
+    "bullet_cresson": 0.0355425824175824,
+    "contact_hound": 0.00198
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.941,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 165.0,
+   "moves": {
+    "cresson:三跳": 4,
+    "cresson:剪枝": 1,
+    "cresson:双击": 11,
+    "cresson:回荡": 1,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 1,
+    "cresson:播种·环": 3,
+    "cresson:播种·终": 4,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 2,
+    "cresson:维度回荡": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 32,
+    "cresson:阖眼": 3
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "boss_cresson": 0.07326,
+    "boss_cresson/cresson/lob": 0.0481218021396593,
+    "boss_cresson/cresson/sami_blade": 0.0833258837723123,
+    "boss_cresson/cresson/闪现落击": 0.263914326414326,
+    "bullet_cresson": 0.742535913461538,
+    "contact_hound": 0.01386
+   },
+   "taken": 202.3,
+   "taken_pct": 1.225,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 27.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.582,
+   "brk_dmg_share": 0.593,
+   "brk_time_share": 0.079,
+   "bul_avg": 114.2,
+   "bul_peak": 248,
+   "dmg": 23847.0,
+   "fight_t": 115.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 147.264 -> 116.251"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.002100582,
+    "boss_cresson/cresson/lob": 0.115302035591891,
+    "boss_cresson/cresson/sami_blade": 0.0620969073867624,
+    "bullet_cresson": 0.0560897435897436,
+    "contact_hound": 0.344696403030259,
+    "shock_breaker": 0.429119394772195
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.986,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 123.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:双击": 5,
+    "cresson:回荡": 3,
+    "cresson:播种": 3,
+    "cresson:播种·环": 5,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 4,
+    "cresson:维度回荡": 4,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 24,
+    "cresson:阖眼": 5
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "boss_cresson": 0.012603492,
+    "boss_cresson/cresson/lob": 0.115302035591891,
+    "boss_cresson/cresson/sami_blade": 0.0620969073867624,
+    "bullet_cresson": 0.887120911333333,
+    "contact_hound": 0.344696403030259,
+    "shock_breaker": 0.429119394772195
+   },
+   "taken": 215.2,
+   "taken_pct": 1.851,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 42.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.586,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.944,
+   "brk_dmg_share": 0.546,
+   "brk_time_share": 0.094,
+   "bul_avg": 169.4,
+   "bul_peak": 321,
+   "dmg": 19189.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|6.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.18|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 13.0 -> 7.0",
+    "stats.dmg_mult: 1.213 -> 1.033",
+    "stats.max_hp: 116.181 -> 109.512"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.0505095332018409,
+    "boss_cresson/cresson/sami_blade": 0.0403024326101249,
+    "boss_cresson/cresson/双击": 0.132166337935569,
+    "boss_cresson/cresson/闪现落击": 0.224030243261012,
+    "bullet_cresson": 0.0803809171597633,
+    "contact_cresson": 0.0811308349769888
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 28,
+   "max_hp": 113.0,
+   "moves": {
+    "cresson:三跳": 6,
+    "cresson:剪枝": 1,
+    "cresson:双击": 17,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 6,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 6,
+    "cresson:维度回荡": 6,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 51,
+    "cresson:阖眼": 6
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "": 0.01584,
+    "boss_cresson": 0.054648,
+    "boss_cresson/cresson/lob": 0.0505095332018409,
+    "boss_cresson/cresson/sami_blade": 0.0403024326101249,
+    "boss_cresson/cresson/双击": 0.660831689677843,
+    "boss_cresson/cresson/闪现落击": 0.224030243261012,
+    "bullet_cresson": 1.15716661775148,
+    "contact_cresson": 0.114790834976989
+   },
+   "taken": 253.9,
+   "taken_pct": 2.318,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 35.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.811,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.854,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.011,
+   "bul_avg": 121.3,
+   "bul_peak": 189,
+   "dmg": 3007.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson/cresson/lob": 0.0885758116527347,
+    "boss_cresson/cresson/双击": 0.0963526501988041,
+    "bullet_cresson": 0.0272189349112426
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 160.0,
+   "moves": {
+    "cresson:双击": 15,
+    "cresson:回荡": 15,
+    "cresson:播种": 15,
+    "cresson:花瓣风": 15
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "": 0.07524,
+    "boss_cresson/cresson/lob": 0.177151623305469,
+    "boss_cresson/cresson/双击": 0.0963526501988041,
+    "bullet_cresson": 0.165293609467456
+   },
+   "taken": 82.1,
+   "taken_pct": 0.514,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 40.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.028,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.528,
+   "brk_dmg_share": 0.488,
+   "brk_time_share": 0.037,
+   "bul_avg": 141.9,
+   "bul_peak": 230,
+   "dmg": 15449.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 12.0 -> 2.0",
+    "stats.dmg_mult: 1.331 -> 1.031"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/sami_blade": 0.0796051819864281,
+    "bullet_": 0.00198,
+    "bullet_cresson": 0.0402251696483652,
+    "contact_cresson": 0.110252930289944,
+    "contact_rockback": 0.477258022683515
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.995,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 162.0,
+   "moves": {
+    "cresson:双击": 2,
+    "cresson:回荡": 3,
+    "cresson:播种": 3,
+    "cresson:播种·环": 10,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 10,
+    "cresson:维度回荡": 10,
+    "cresson:花瓣风": 2,
+    "cresson:闪现落击": 41,
+    "cresson:阖眼": 10
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "": 0.00792,
+    "boss_cresson": 0.02376,
+    "boss_cresson/cresson/sami_blade": 0.0796051819864281,
+    "bullet_": 0.06336,
+    "bullet_cresson": 0.500626526835287,
+    "contact_cresson": 0.110252930289944,
+    "contact_rockback": 0.477258022683515
+   },
+   "taken": 204.7,
+   "taken_pct": 1.263,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 36.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.987,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.678,
+   "brk_time_share": 0.087,
+   "bul_avg": 119.7,
+   "bul_peak": 227,
+   "dmg": 16000.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 129.09 -> 121.68"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.109621137409599,
+    "boss_cresson/cresson/sami_blade": 0.119317882971729,
+    "boss_cresson/cresson/双击": 0.119317882971729,
+    "boss_cresson/cresson/回荡·双击": 0.0999243918474687,
+    "boss_cresson/cresson/闪现落击": 0.17749835634451,
+    "bullet_cresson": 0.0339386094674556
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 122.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 3,
+    "cresson:双击": 12,
+    "cresson:回荡": 9,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 9,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 3,
+    "cresson:眼中之园": 2,
+    "cresson:维度回荡": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 8,
+    "cresson:裂隙": 3,
+    "cresson:闪现落击": 20,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "boss_cresson": 0.01188,
+    "boss_cresson/cresson/lob": 0.648030078895463,
+    "boss_cresson/cresson/sami_blade": 0.119317882971729,
+    "boss_cresson/cresson/双击": 0.238635765943458,
+    "boss_cresson/cresson/回荡·双击": 0.0999243918474687,
+    "boss_cresson/cresson/闪现落击": 0.17749835634451,
+    "bullet_cresson": 0.221451656804734
+   },
+   "taken": 184.6,
+   "taken_pct": 1.517,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 38.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.452,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.593,
+   "brk_time_share": 0.123,
+   "bul_avg": 134.6,
+   "bul_peak": 217,
+   "dmg": 19775.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:wisadel\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.104239568247166,
+    "boss_cresson/cresson/sami_blade": 0.280082528705511,
+    "boss_cresson/cresson/双击": 0.180279767364288,
+    "boss_cresson/cresson/闪现落击": 0.26582499137105,
+    "bullet_cresson": 0.0748520710059171
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.539,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 103.0,
+   "moves": {
+    "cresson:三跳": 12,
+    "cresson:剪枝": 2,
+    "cresson:双击": 36,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 3,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 54,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m0_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_cresson": 0.07524,
+    "boss_cresson/cresson/lob": 0.312718704741497,
+    "boss_cresson/cresson/sami_blade": 0.749634144126072,
+    "boss_cresson/cresson/双击": 0.901398836821439,
+    "boss_cresson/cresson/闪现落击": 0.436599733845698,
+    "bullet_cresson": 1.8087176331361
+   },
+   "taken": 443.4,
+   "taken_pct": 4.284,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 30.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.542,
+   "brk_dmg_share": 0.486,
+   "brk_time_share": 0.077,
+   "bul_avg": 140.1,
+   "bul_peak": 288,
+   "dmg": 23847.0,
+   "fight_t": 123.5,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 180.081 -> 169.744"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.130897424114959,
+    "boss_cresson/cresson/双击": 0.0906543751870468,
+    "bullet_cresson": 0.0384138194311891,
+    "contact_cresson": 0.105288211160833,
+    "contact_hound": 0.233124373984947
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.027,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 175.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 2,
+    "cresson:双击": 8,
+    "cresson:回荡": 6,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 6,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 5,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 15,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m0_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_cresson": 0.112167,
+    "boss_cresson/cresson/lob": 0.345132305430072,
+    "boss_cresson/cresson/双击": 0.0906543751870468,
+    "bullet_cresson": 0.700922216631675,
+    "contact_cresson": 0.105288211160833,
+    "contact_hound": 0.948812695939787
+   },
+   "taken": 390.9,
+   "taken_pct": 2.303,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 38.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.569,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.999,
+   "brk_dmg_share": 0.501,
+   "brk_time_share": 0.061,
+   "bul_avg": 104.0,
+   "bul_peak": 230,
+   "dmg": 19321.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 135.971 -> 124.433"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.113683659987008,
+    "boss_cresson/cresson/双击": 0.193533854079396,
+    "boss_cresson/cresson/闪现落击": 0.183552579817847,
+    "bullet_cresson": 0.0524016898731293,
+    "contact_cresson": 0.00198
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 128.0,
+   "moves": {
+    "cresson:三跳": 3,
+    "cresson:剪枝": 3,
+    "cresson:双击": 16,
+    "cresson:回荡": 7,
+    "cresson:回荡·双击": 3,
+    "cresson:播种": 7,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 4,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 6,
+    "cresson:裂隙": 3,
+    "cresson:闪现落击": 29,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s1_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "boss_cresson": 0.01386,
+    "boss_cresson/cresson/lob": 0.227367319974017,
+    "boss_cresson/cresson/双击": 0.193533854079396,
+    "boss_cresson/cresson/闪现落击": 0.183552579817847,
+    "bullet_cresson": 1.18593881771633,
+    "contact_cresson": 0.00198
+   },
+   "taken": 224.8,
+   "taken_pct": 1.806,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 39.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.269,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.755,
+   "brk_dmg_share": 0.427,
+   "brk_time_share": 0.041,
+   "bul_avg": 126.1,
+   "bul_peak": 244,
+   "dmg": 11614.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.525|lshape:ulpianus|op:ulpianus\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\",\"2|1.5|command|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0677014436210557,
+    "boss_cresson/cresson/sami_blade": 0.0617573468461828,
+    "boss_cresson/cresson/双击": 0.0736455403959285,
+    "boss_cresson/cresson/播种": 0.0974219274954198,
+    "boss_cresson/cresson/闪现落击": 0.109310121045166,
+    "bullet_cresson": 0.0208043387120549,
+    "contact_breaker": 0.18938490796677,
+    "contact_hound": 0.18938490796677
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 24,
+   "max_hp": 209.0,
+   "moves": {
+    "cresson:剪枝": 6,
+    "cresson:双击": 11,
+    "cresson:回荡": 6,
+    "cresson:回荡·双击": 5,
+    "cresson:播种": 6,
+    "cresson:播种·环": 2,
+    "cresson:无之花": 6,
+    "cresson:眼中之园": 2,
+    "cresson:维度回荡": 2,
+    "cresson:花瓣风": 6,
+    "cresson:裂隙": 6,
+    "cresson:闪现落击": 25,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s2_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_cresson": 0.12276,
+    "boss_cresson/cresson/lob": 0.47391010534739,
+    "boss_cresson/cresson/sami_blade": 0.0617573468461828,
+    "boss_cresson/cresson/双击": 0.0736455403959285,
+    "boss_cresson/cresson/播种": 0.0974219274954198,
+    "boss_cresson/cresson/闪现落击": 0.109310121045166,
+    "bullet_cresson": 0.229823387120549,
+    "contact_breaker": 0.18938490796677,
+    "contact_hound": 0.18938490796677
+   },
+   "taken": 323.3,
+   "taken_pct": 1.547,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 17.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.934,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.11,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 29.4,
+   "bul_peak": 91,
+   "dmg": 1053.0,
+   "fight_t": 18.8,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0753195677319173,
+    "contact_hound": 0.210695498353742,
+    "contact_rockback": 0.271062148518437
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 188.0,
+   "moves": {
+    "cresson:双击": 1,
+    "cresson:回荡": 2,
+    "cresson:播种": 2,
+    "cresson:花瓣风": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "skadi_m18_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "boss_cresson": 0.0396,
+    "boss_cresson/cresson/lob": 0.150639135463835,
+    "contact_hound": 0.421390996707484,
+    "contact_rockback": 1.11394859407375
+   },
+   "taken": 324.1,
+   "taken_pct": 1.726,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 40.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.091,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.812,
+   "brk_time_share": 0.171,
+   "bul_avg": 136.7,
+   "bul_peak": 235,
+   "dmg": 22646.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.3|totem_8|\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson/cresson/lob": 0.074509603644219,
+    "boss_cresson/cresson/sami_blade": 0.0678749882596036,
+    "boss_cresson/cresson/双击": 0.127586526721142,
+    "boss_cresson/cresson/闪现落击": 0.120951911336527,
+    "bullet_cresson": 0.0348317307692308
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 170.0,
+   "moves": {
+    "cresson:三跳": 11,
+    "cresson:剪枝": 2,
+    "cresson:双击": 32,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 4,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 54,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s4_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "boss_cresson/cresson/lob": 0.149019207288438,
+    "boss_cresson/cresson/sami_blade": 0.0678749882596036,
+    "boss_cresson/cresson/双击": 0.510346106884568,
+    "boss_cresson/cresson/闪现落击": 0.120951911336527,
+    "bullet_cresson": 1.23238961538461
+   },
+   "taken": 354.4,
+   "taken_pct": 2.081,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 35.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.941,
+   "brk_dmg_share": 0.699,
+   "brk_time_share": 0.154,
+   "bul_avg": 119.4,
+   "bul_peak": 260,
+   "dmg": 23370.0,
+   "fight_t": 157.8,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0682535210007737,
+    "boss_cresson/cresson/sami_blade": 0.195043763725082,
+    "boss_cresson/cresson/双击": 0.117136506147495,
+    "boss_cresson/cresson/闪现落击": 0.111026133004155,
+    "bullet_": 0.00198,
+    "bullet_cresson": 0.0481191885038039,
+    "contact_cresson": 0.0865846404307943,
+    "shock_breaker": 0.00198
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.941,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 179.0,
+   "moves": {
+    "cresson:三跳": 6,
+    "cresson:剪枝": 1,
+    "cresson:双击": 23,
+    "cresson:回荡": 6,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 6,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 6,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 30,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s5_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "boss_cresson": 0.21384,
+    "boss_cresson/cresson/lob": 0.210351227933645,
+    "boss_cresson/cresson/sami_blade": 0.447647895450093,
+    "boss_cresson/cresson/双击": 0.542909918734094,
+    "boss_cresson/cresson/闪现落击": 0.111026133004155,
+    "bullet_": 0.00396,
+    "bullet_cresson": 0.665936838546069,
+    "contact_cresson": 0.122224640430794,
+    "shock_breaker": 0.01584
+   },
+   "taken": 417.4,
+   "taken_pct": 2.334,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 20.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.251,
+   "brk_time_share": 0.038,
+   "bul_avg": 82.2,
+   "bul_peak": 226,
+   "dmg": 23370.0,
+   "fight_t": 46.5,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 295.294 -> 278.343"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.0659474102097053,
+    "bullet_cresson": 0.0156174216703851
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.849,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 287.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 1,
+    "cresson:双击": 2,
+    "cresson:回荡": 1,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 1,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 1,
+    "cresson:无之花": 1,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 8,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "skadi_m18_s6_slot3",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_cresson": 0.0183546,
+    "boss_cresson/cresson/lob": 0.0659474102097053,
+    "bullet_cresson": 0.0176568216703851
+   },
+   "taken": 28.4,
+   "taken_pct": 0.102,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 30.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.528,
+   "brk_dmg_share": 0.488,
+   "brk_time_share": 0.098,
+   "bul_avg": 115.2,
+   "bul_peak": 233,
+   "dmg": 23370.0,
+   "fight_t": 114.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.365 -> 135.135"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0964324564324564,
+    "boss_cresson/cresson/双击": 0.181906981906982,
+    "boss_cresson/cresson/闪现落击": 0.264624264624265,
+    "bullet_cresson": 0.041013986013986,
+    "contact_drone": 0.156697324848692,
+    "contact_rockback": 0.370638928183287,
+    "shock_breaker": 0.332238725178431,
+    "shock_rockback": 0.274852036283975
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 139.0,
+   "moves": {
+    "cresson:三跳": 5,
+    "cresson:剪枝": 2,
+    "cresson:双击": 17,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 3,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 26,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_cresson": 0.0297,
+    "boss_cresson/cresson/lob": 0.0964324564324564,
+    "boss_cresson/cresson/双击": 0.181906981906982,
+    "boss_cresson/cresson/闪现落击": 0.264624264624265,
+    "bullet_cresson": 0.697437523676326,
+    "contact_drone": 0.156697324848692,
+    "contact_rockback": 0.370638928183287,
+    "shock_breaker": 0.332238725178431,
+    "shock_rockback": 0.274852036283975
+   },
+   "taken": 324.9,
+   "taken_pct": 2.405,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 23.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.664,
+   "brk_dmg_share": 0.786,
+   "brk_time_share": 0.314,
+   "bul_avg": 120.9,
+   "bul_peak": 218,
+   "dmg": 23370.0,
+   "fight_t": 64.4,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/双击": 0.170736596736597,
+    "bullet_cresson": 0.0387582167832168,
+    "contact_hound": 0.311354860046241,
+    "shock_rockback": 0.00198
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.992,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 129.0,
+   "moves": {
+    "cresson:三跳": 3,
+    "cresson:双击": 9,
+    "cresson:回荡": 2,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:闪现落击": 16,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s2_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "boss_cresson": 0.06336,
+    "boss_cresson/cresson/双击": 0.277636130536131,
+    "bullet_cresson": 0.321074685314685,
+    "contact_hound": 0.311354860046241,
+    "shock_rockback": 0.02376
+   },
+   "taken": 128.3,
+   "taken_pct": 0.997,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 39.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.697,
+   "brk_dmg_share": 0.562,
+   "brk_time_share": 0.075,
+   "bul_avg": 136.3,
+   "bul_peak": 240,
+   "dmg": 23847.0,
+   "fight_t": 147.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0925687645687645,
+    "boss_cresson/cresson/sami_blade": 0.106899533799534,
+    "bullet_cresson": 0.0387582167832168,
+    "contact_hound": 0.311354860046241,
+    "contact_husk": 0.149849924195615
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.998,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 129.0,
+   "moves": {
+    "cresson:三跳": 3,
+    "cresson:剪枝": 1,
+    "cresson:双击": 10,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 3,
+    "cresson:播种·环": 5,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:眼中之园": 4,
+    "cresson:维度回荡": 5,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 35,
+    "cresson:阖眼": 5
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_cresson": 0.04554,
+    "boss_cresson/cresson/lob": 0.23234965034965,
+    "boss_cresson/cresson/sami_blade": 0.106899533799534,
+    "bullet_cresson": 0.676899886363635,
+    "contact_hound": 0.311354860046241,
+    "contact_husk": 0.149849924195615
+   },
+   "taken": 196.0,
+   "taken_pct": 1.523,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 22.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.754,
+   "brk_dmg_share": 0.714,
+   "brk_time_share": 0.294,
+   "bul_avg": 92.8,
+   "bul_peak": 189,
+   "dmg": 23847.0,
+   "fight_t": 57.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 109.23 -> 102.96"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.10714257964258,
+    "boss_cresson/cresson/sami_blade": 0.161425796425796,
+    "boss_cresson/cresson/闪现落击": 0.183139083139083,
+    "bullet_cresson": 0.2,
+    "contact_hound": 0.329392321670125
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.805,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 106.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 1,
+    "cresson:双击": 3,
+    "cresson:回荡": 2,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 1,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 8,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "boss_cresson": 0.04752,
+    "boss_cresson/cresson/lob": 0.214285159285159,
+    "boss_cresson/cresson/sami_blade": 0.161425796425796,
+    "boss_cresson/cresson/闪现落击": 0.183139083139083,
+    "bullet_cresson": 0.403691083916084,
+    "contact_hound": 0.329392321670125
+   },
+   "taken": 137.9,
+   "taken_pct": 1.339,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 41.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.556,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 139.7,
+   "bul_peak": 246,
+   "dmg": 19429.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 112.507 -> 106.049"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson/cresson/双击": 0.202285740149818,
+    "bullet_cresson": 0.0459914115011202
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 106.0,
+   "moves": {
+    "cresson:三跳": 6,
+    "cresson:剪枝": 2,
+    "cresson:双击": 21,
+    "cresson:回荡": 4,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 3,
+    "cresson:播种·环": 4,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 3,
+    "cresson:眼中之园": 3,
+    "cresson:维度回荡": 4,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 3,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 45,
+    "cresson:阖眼": 4
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m0_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_cresson/cresson/双击": 0.787499943422273,
+    "bullet_cresson": 0.443436788648245
+   },
+   "taken": 130.5,
+   "taken_pct": 1.231,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 28.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.369,
+   "brk_time_share": 0.064,
+   "bul_avg": 159.9,
+   "bul_peak": 316,
+   "dmg": 23847.0,
+   "fight_t": 87.6,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.129547272299566,
+    "boss_cresson/cresson/双击": 0.152920596223349,
+    "bullet_cresson": 0.0496683133380381
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 144.0,
+   "moves": {
+    "cresson:三跳": 3,
+    "cresson:剪枝": 1,
+    "cresson:双击": 7,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 1,
+    "cresson:眼中之园": 2,
+    "cresson:维度回荡": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 1,
+    "cresson:闪现落击": 21,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m0_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_cresson": 0.0958517999999999,
+    "boss_cresson/cresson/lob": 0.129547272299566,
+    "boss_cresson/cresson/双击": 0.152920596223349,
+    "bullet_cresson": 0.51886734114326
+   },
+   "taken": 125.9,
+   "taken_pct": 0.897,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 32.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.76,
+   "brk_dmg_share": 0.198,
+   "brk_time_share": 0.055,
+   "bul_avg": 125.2,
+   "bul_peak": 231,
+   "dmg": 23847.0,
+   "fight_t": 119.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 143.184 -> 139.013"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.05715572353076,
+    "boss_cresson/cresson/sami_blade": 0.119875156328933,
+    "boss_cresson/cresson/双击": 0.270643023632233,
+    "boss_cresson/cresson/闪现落击": 0.257241435427495,
+    "bullet_cresson": 0.039869724909095,
+    "contact_hound": 0.28825550514171,
+    "contact_rockback": 0.236602133847433
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.884,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 143.0,
+   "moves": {
+    "cresson:三跳": 5,
+    "cresson:剪枝": 2,
+    "cresson:双击": 17,
+    "cresson:回荡": 2,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 2,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 1,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 1,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 33,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s1_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "boss_cresson": 0.0713789999999999,
+    "boss_cresson/cresson/lob": 0.11431144706152,
+    "boss_cresson/cresson/sami_blade": 0.239750312657866,
+    "boss_cresson/cresson/双击": 1.16089822709829,
+    "boss_cresson/cresson/闪现落击": 0.664442542541113,
+    "bullet_cresson": 0.579985053606353,
+    "contact_hound": 0.65543443175885,
+    "contact_rockback": 0.236602133847433
+   },
+   "taken": 517.5,
+   "taken_pct": 3.723,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 33.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.627,
+   "brk_time_share": 0.11,
+   "bul_avg": 112.8,
+   "bul_peak": 237,
+   "dmg": 23370.0,
+   "fight_t": 139.3,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:irene\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:irene\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0657675596008929,
+    "boss_cresson/cresson/sami_blade": 0.115708119041452,
+    "boss_cresson/cresson/双击": 0.222723603556937,
+    "boss_cresson/cresson/闪现落击": 0.131562264895598,
+    "bullet_cresson": 0.0392196241258741
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 130.0,
+   "moves": {
+    "cresson:三跳": 4,
+    "cresson:剪枝": 2,
+    "cresson:双击": 16,
+    "cresson:回荡": 6,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 6,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 5,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 23,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s2_slot3",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_cresson": 0.05148,
+    "boss_cresson/cresson/lob": 0.0657675596008929,
+    "boss_cresson/cresson/sami_blade": 0.270073208273208,
+    "boss_cresson/cresson/双击": 0.462582174307174,
+    "boss_cresson/cresson/闪现落击": 0.250124130190797,
+    "bullet_cresson": 0.630604943181817
+   },
+   "taken": 224.5,
+   "taken_pct": 1.731,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 37.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.977,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 100.7,
+   "bul_peak": 218,
+   "dmg": 16081.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 244.703 -> 223.938"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.0654020309192723,
+    "boss_cresson/cresson/sami_blade": 0.0631835597352839,
+    "boss_cresson/cresson/双击": 0.0631835597352839,
+    "bullet_cresson": 0.0164998794309139
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 224.0,
+   "moves": {
+    "cresson:三跳": 1,
+    "cresson:剪枝": 3,
+    "cresson:双击": 10,
+    "cresson:回荡": 7,
+    "cresson:回荡·双击": 2,
+    "cresson:播种": 7,
+    "cresson:播种·环": 4,
+    "cresson:播种·终": 1,
+    "cresson:无之花": 3,
+    "cresson:眼中之园": 3,
+    "cresson:维度回荡": 3,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 7,
+    "cresson:裂隙": 3,
+    "cresson:闪现落击": 24,
+    "cresson:阖眼": 4
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s3_slot3",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "boss_cresson": 0.02574,
+    "boss_cresson/cresson/lob": 0.188996061409855,
+    "boss_cresson/cresson/sami_blade": 0.0631835597352839,
+    "boss_cresson/cresson/双击": 0.126367119470568,
+    "bullet_cresson": 0.081262079816735
+   },
+   "taken": 108.7,
+   "taken_pct": 0.486,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 19.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.922,
+   "boss_maxhp": 15898.0,
+   "boss_src_share": 0.223,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.5,
+   "bul_peak": 114,
+   "dmg": 1246.0,
+   "fight_t": 22.6,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson": 0.00198,
+    "boss_cresson/cresson/lob": 0.15761322011322,
+    "boss_cresson/cresson/sami_blade": 0.144688644688645,
+    "bullet_cresson": 0.0256337412587413,
+    "contact_rockback": 0.54017874817542
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 144.0,
+   "moves": {
+    "cresson:双击": 2,
+    "cresson:回荡": 2,
+    "cresson:播种": 2,
+    "cresson:花瓣风": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 3,
+   "snap": "wisadel_m18_s4_slot3",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "": 0.01188,
+    "boss_cresson": 0.03564,
+    "boss_cresson/cresson/lob": 0.15761322011322,
+    "boss_cresson/cresson/sami_blade": 0.144688644688645,
+    "bullet_cresson": 0.0256337412587413,
+    "contact_rockback": 1.25232174671576
+   },
+   "taken": 234.6,
+   "taken_pct": 1.628,
+   "win": false
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 30.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 0.997,
+   "brk_dmg_share": 0.534,
+   "brk_time_share": 0.119,
+   "bul_avg": 113.4,
+   "bul_peak": 222,
+   "dmg": 23368.0,
+   "fight_t": 99.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "": 0.00198,
+    "boss_cresson/cresson/lob": 0.0394564930402837,
+    "boss_cresson/cresson/sami_blade": 0.0813982406130992,
+    "boss_cresson/cresson/双击": 0.140681287663137,
+    "boss_cresson/cresson/闪现落击": 0.150539390725123,
+    "bullet_cresson": 0.0359932785660941
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.976,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 122.0,
+   "moves": {
+    "cresson:三跳": 4,
+    "cresson:剪枝": 2,
+    "cresson:双击": 14,
+    "cresson:回荡": 3,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 2,
+    "cresson:播种·环": 1,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 2,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 24,
+    "cresson:阖眼": 1
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "": 0.00396,
+    "boss_cresson/cresson/lob": 0.0394564930402837,
+    "boss_cresson/cresson/sami_blade": 0.0813982406130992,
+    "boss_cresson/cresson/双击": 0.303477768889335,
+    "boss_cresson/cresson/闪现落击": 0.150539390725123,
+    "bullet_cresson": 0.910923405526512
+   },
+   "taken": 181.7,
+   "taken_pct": 1.49,
+   "win": true
+  },
+  {
+   "boss": "cresson",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 36.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 7949.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 122.9,
+   "bul_peak": 305,
+   "dmg": 23847.0,
+   "fight_t": 160.3,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "stats.armor: 11.5 -> 1.5",
+    "stats.dmg_mult: 1.343 -> 1.043",
+    "stats.max_hp: 175.02 -> 164.973"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_cresson": 0.0020394,
+    "boss_cresson/cresson/lob": 0.069282428653333,
+    "boss_cresson/cresson/sami_blade": 0.117513097067488,
+    "boss_cresson/cresson/双击": 0.117513097067488,
+    "bullet_cresson": 0.0269036697247706
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 27,
+   "max_hp": 170.0,
+   "moves": {
+    "cresson:三跳": 7,
+    "cresson:剪枝": 2,
+    "cresson:双击": 22,
+    "cresson:回荡": 4,
+    "cresson:回荡·双击": 1,
+    "cresson:播种": 4,
+    "cresson:播种·环": 2,
+    "cresson:播种·终": 2,
+    "cresson:无之花": 2,
+    "cresson:眼中之园": 1,
+    "cresson:维度回荡": 2,
+    "cresson:花墓": 1,
+    "cresson:花瓣风": 4,
+    "cresson:裂隙": 2,
+    "cresson:闪现落击": 38,
+    "cresson:阖眼": 2
+   },
+   "phases": [
+    [
+     "cresson",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s6_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "boss_cresson": 0.010197,
+    "boss_cresson/cresson/lob": 0.277129714613332,
+    "boss_cresson/cresson/sami_blade": 0.235026194134975,
+    "boss_cresson/cresson/双击": 0.587565485337438,
+    "bullet_cresson": 0.266605827522936
+   },
+   "taken": 227.1,
+   "taken_pct": 1.377,
+   "win": true
+  }
+ ]
+}
