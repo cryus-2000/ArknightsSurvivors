@@ -1,0 +1,2543 @@
+{
+ "tag": "samimz-r3mid-mz-vine2",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 15.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.988,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.0,
+   "bul_peak": 52,
+   "dmg": 317.0,
+   "fight_t": 4.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:irene|op:irene\",\"1|0.24|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 130.151 -> 126.36"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.290041598774975
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 19,
+   "max_hp": 126.0,
+   "moves": {
+    "vine2:大地之怒": 1,
+    "vine2:缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "contact_hound": 1.26614143583491
+   },
+   "taken": 160.0,
+   "taken_pct": 1.266,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 23.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.723,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 26.5,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 60.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/致幻缠绕": 0.432,
+    "contact_breaker": 0.165565326407077
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 152.0,
+   "moves": {
+    "vine2:大地之怒": 7,
+    "vine2:抽击·荆地": 2,
+    "vine2:根网": 4,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 3,
+    "vine2:致幻缠绕": 5
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "saria"
+   ],
+   "src": {
+    "boss_vine2/vine2/致幻缠绕": 0.432,
+    "contact_breaker": 0.165565326407077
+   },
+   "taken": 83.9,
+   "taken_pct": 0.598,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 24.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.105,
+   "brk_time_share": 0.09,
+   "bul_avg": 26.0,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 66.6,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:suzuran|op:suzuran\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.55
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.175657309670748,
+    "contact_hound": 0.11238766915231,
+    "contact_husk": 0.0644361648436909
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 157.0,
+   "moves": {
+    "vine2:大地之怒": 6,
+    "vine2:抽击·荆地": 1,
+    "vine2:根网": 4,
+    "vine2:盘根": 4,
+    "vine2:缠绕": 3,
+    "vine2:致幻缠绕": 5
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "wisadel"
+   ],
+   "src": {
+    "atk_icebug": 0.175657309670748,
+    "contact_hound": 0.424649160257969,
+    "contact_husk": 0.0644361648436909
+   },
+   "taken": 104.5,
+   "taken_pct": 0.665,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 15.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.995,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.9,
+   "bul_peak": 52,
+   "dmg": 126.0,
+   "fight_t": 4.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 140.758 -> 132.678"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.355262070947465
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 137.0,
+   "moves": {
+    "vine2:大地之怒": 1,
+    "vine2:缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "irene"
+   ],
+   "src": {
+    "contact_hound": 1.19550573196003
+   },
+   "taken": 158.6,
+   "taken_pct": 1.196,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 20.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.165,
+   "brk_time_share": 0.111,
+   "bul_avg": 11.6,
+   "bul_peak": 67,
+   "dmg": 26219.0,
+   "fight_t": 54.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_10|\",\"2|1.03|totem_perm_8|\",\"2|1.03|totem_perm_9|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.max_hp: 144.981 -> 132.678",
+    "stats.shield_max: 1.0 -> 0.0"
+   ],
+   "gaps": [
+    0.25,
+    0.6,
+    4.2,
+    0.25,
+    7.15,
+    0.55,
+    7.45
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.148492376702129,
+    "shock_breaker": 0.151345792741386
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.879,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 133.0,
+   "moves": {
+    "vine2:大地之怒": 3,
+    "vine2:抽击·荆地": 1,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 2
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "logos"
+   ],
+   "src": {
+    "contact_hound": 0.393472603787859,
+    "shock_breaker": 0.151345792741386
+   },
+   "taken": 72.3,
+   "taken_pct": 0.545,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 16.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.98,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 20.6,
+   "bul_peak": 45,
+   "dmg": 513.0,
+   "fight_t": 5.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\",\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:ulpianus|op:ulpianus\",\"1|0.24|lshape:exusiai|op:exusiai\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:exusiai\",\"2|1.5|command|op:ulpianus\"] 多 []",
+    "stats.max_hp: 162.356 -> 153.036"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.239483888896768
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 19,
+   "max_hp": 158.0,
+   "moves": {
+    "vine2:大地之怒": 1,
+    "vine2:缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "exusiai"
+   ],
+   "src": {
+    "contact_hound": 1.19741944448384
+   },
+   "taken": 183.2,
+   "taken_pct": 1.197,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 15.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.931,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.0,
+   "bul_peak": 47,
+   "dmg": 1801.0,
+   "fight_t": 6.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:logos|op:logos\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 161.965 -> 157.248"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_drone": 0.122792681003739,
+    "contact_hound": 0.233069141872748,
+    "contact_icebug": 0.0956071355276872,
+    "contact_rockback": 0.299235018394153
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 157.0,
+   "moves": {
+    "vine2:大地之怒": 1,
+    "vine2:缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "lappland"
+   ],
+   "src": {
+    "contact_drone": 0.122792681003739,
+    "contact_hound": 0.623941032360888,
+    "contact_icebug": 0.0956071355276872,
+    "contact_rockback": 0.299235018394153
+   },
+   "taken": 179.5,
+   "taken_pct": 1.142,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 25.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.235,
+   "brk_dmg_share": 0.208,
+   "brk_time_share": 0.081,
+   "bul_avg": 24.2,
+   "bul_peak": 53,
+   "dmg": 26219.0,
+   "fight_t": 73.8,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []"
+   ],
+   "gaps": [
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0358695652173913,
+    "contact_hound": 0.112766308126588
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 115.0,
+   "moves": {
+    "vine2:大地之怒": 6,
+    "vine2:抽击·荆地": 3,
+    "vine2:根网": 3,
+    "vine2:盘根": 1,
+    "vine2:缠绕": 6,
+    "vine2:致幻缠绕": 6
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "saria"
+   ],
+   "src": {
+    "bullet_vine2": 0.0681521739130435,
+    "contact_hound": 0.221857962977409
+   },
+   "taken": 39.3,
+   "taken_pct": 0.29,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 26.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.152,
+   "brk_dmg_share": 0.295,
+   "brk_time_share": 0.145,
+   "bul_avg": 22.7,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 82.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:texas\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:texas|op:texas\",\"1|0.45|lshape:saria|op:saria\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:texas\"] 多 []",
+    "stats.max_hp: 166.824 -> 157.248"
+   ],
+   "gaps": [
+    0.75
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0309375,
+    "contact_hound": 0.149684163538561
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 157.0,
+   "moves": {
+    "vine2:大地之怒": 7,
+    "vine2:抽击·荆地": 5,
+    "vine2:根网": 1,
+    "vine2:盘根": 1,
+    "vine2:缠绕": 7,
+    "vine2:致幻缠绕": 6
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "bullet_vine2": 0.061875,
+    "contact_hound": 0.345710625934738
+   },
+   "taken": 64.1,
+   "taken_pct": 0.408,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 18.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.493,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.144,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.3,
+   "bul_peak": 53,
+   "dmg": 13282.0,
+   "fight_t": 36.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.3|totem_5|\"] 多 []",
+    "stats.max_hp: 150.142 -> 141.523"
+   ],
+   "gaps": [
+    0.85
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/缠绕": 0.350931031067698,
+    "contact_drone": 0.098206888006046,
+    "contact_hound": 0.117672441035132,
+    "contact_rockback": 0.141567090057044
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 146.0,
+   "moves": {
+    "vine2:大地之怒": 5,
+    "vine2:抽击·荆地": 2,
+    "vine2:缠绕": 4,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "wisadel"
+   ],
+   "src": {
+    "boss_vine2/vine2/缠绕": 0.350931031067698,
+    "contact_drone": 0.098206888006046,
+    "contact_hound": 1.62393744163808,
+    "contact_rockback": 0.371443149524862
+   },
+   "taken": 346.0,
+   "taken_pct": 2.445,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 19.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.587,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.013,
+   "brk_dmg_share": 0.046,
+   "brk_time_share": 0.128,
+   "bul_avg": 19.8,
+   "bul_peak": 53,
+   "dmg": 10827.0,
+   "fight_t": 40.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:mizuki|op:mizuki\",\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.36|lshape:mizuki|op:mizuki\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0491297024143739,
+    "contact_breaker": 0.170704612364492,
+    "contact_drone": 0.0840088809825553,
+    "contact_hound": 0.371478734240812,
+    "contact_husk": 0.0394827798692428,
+    "contact_rockback": 0.274590675134759,
+    "contact_uterer": 0.0895668951703595
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 192.0,
+   "moves": {
+    "vine2:大地之怒": 3,
+    "vine2:抽击·荆地": 1,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 2
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "exusiai",
+    "mizuki"
+   ],
+   "src": {
+    "bullet_vine2": 0.0491297024143739,
+    "contact_breaker": 0.170704612364492,
+    "contact_drone": 0.294961430870219,
+    "contact_hound": 2.66605556308363,
+    "contact_husk": 0.0394827798692428,
+    "contact_rockback": 0.274590675134759,
+    "contact_uterer": 0.179133790340719
+   },
+   "taken": 706.7,
+   "taken_pct": 3.674,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 14.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.739,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 21.4,
+   "bul_peak": 45,
+   "dmg": 6832.0,
+   "fight_t": 12.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 143.641 -> 127.624"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_breaker": 0.114718069547529,
+    "contact_hound": 0.191196782579215,
+    "contact_rockback": 0.218342194342511,
+    "shock_breaker": 0.290553361928453,
+    "shock_rockback": 0.36979518790894
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 131.0,
+   "moves": {
+    "vine2:大地之怒": 2,
+    "vine2:缠绕": 1,
+    "vine2:致幻缠绕": 2
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "contact_breaker": 0.114718069547529,
+    "contact_hound": 0.681898884896551,
+    "contact_rockback": 0.218342194342511,
+    "shock_breaker": 0.290553361928453,
+    "shock_rockback": 0.36979518790894
+   },
+   "taken": 213.8,
+   "taken_pct": 1.675,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 1,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.13,
+   "brk_dmg_share": 0.259,
+   "brk_time_share": 0.137,
+   "bul_avg": 35.1,
+   "bul_peak": 128,
+   "dmg": 26219.0,
+   "fight_t": 87.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 125.33 -> 121.68"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/大地之怒": 0.4,
+    "contact_hound": 0.245547453490459,
+    "contact_husk": 0.126354506435138
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 122.0,
+   "moves": {
+    "vine2:大地之怒": 8,
+    "vine2:抽击·荆地": 5,
+    "vine2:根网": 2,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 7,
+    "vine2:致幻缠绕": 8
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s1_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_vine2/vine2/大地之怒": 0.4,
+    "contact_hound": 2.41550841766146,
+    "contact_husk": 0.25187368555674
+   },
+   "taken": 373.2,
+   "taken_pct": 3.067,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 2,
+   "wall": 24.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.279,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.04,
+   "brk_dmg_share": 0.106,
+   "brk_time_share": 0.105,
+   "bul_avg": 25.1,
+   "bul_peak": 61,
+   "dmg": 18904.0,
+   "fight_t": 77.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:irene\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0657462195923734,
+    "contact_breaker": 0.133803519163712,
+    "contact_drone": 0.167514415023124,
+    "contact_hound": 0.209307680251854,
+    "contact_rockback": 0.323889589294454,
+    "shock_rockback": 0.302529961384654
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 22,
+   "max_hp": 129.0,
+   "moves": {
+    "vine2:大地之怒": 8,
+    "vine2:抽击·荆地": 3,
+    "vine2:根网": 3,
+    "vine2:盘根": 3,
+    "vine2:缠绕": 6,
+    "vine2:致幻缠绕": 7
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m0_s2_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "irene"
+   ],
+   "src": {
+    "bullet_vine2": 0.131492439184747,
+    "contact_breaker": 0.261976465186158,
+    "contact_drone": 0.167514415023124,
+    "contact_hound": 1.56571541910586,
+    "contact_rockback": 0.856463126084037,
+    "shock_rockback": 0.302529961384654
+   },
+   "taken": 472.3,
+   "taken_pct": 3.286,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 3,
+   "wall": 18.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.839,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.237,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.9,
+   "bul_peak": 53,
+   "dmg": 4229.0,
+   "fight_t": 26.1,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|3.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.09|sami_altar|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:lappland|op:lappland\",\"1|0.24|lshape:lumen|op:lumen\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.armor: 5.0 -> 2.0",
+    "stats.dmg_mult: 1.09 -> 1.0"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.105481955752673,
+    "boss_vine2/vine2/缠绕": 0.4,
+    "bullet_vine2": 0.0643338552658452,
+    "contact_hound": 0.166872346569345,
+    "contact_husk": 0.109434462595159
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 19,
+   "max_hp": 147.0,
+   "moves": {
+    "vine2:大地之怒": 3,
+    "vine2:抽击·荆地": 1,
+    "vine2:缠绕": 3,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m0_s3_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "atk_icebug": 0.105481955752673,
+    "boss_vine2/vine2/缠绕": 0.4,
+    "bullet_vine2": 0.0643338552658452,
+    "contact_hound": 1.28212924212572,
+    "contact_husk": 0.109434462595159
+   },
+   "taken": 288.1,
+   "taken_pct": 1.961,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 4,
+   "wall": 15.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.962,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.223,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.6,
+   "bul_peak": 53,
+   "dmg": 988.0,
+   "fight_t": 13.6,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.5|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 161.363 -> 152.1"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/缠绕": 0.35751997420925,
+    "bullet_vine2": 0.0621301775147929,
+    "contact_hound": 0.306610526293016,
+    "shock_rockback": 0.383069886962081
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 20,
+   "max_hp": 157.0,
+   "moves": {
+    "vine2:大地之怒": 2,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m0_s4_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "suzuran"
+   ],
+   "src": {
+    "boss_vine2/vine2/缠绕": 0.35751997420925,
+    "bullet_vine2": 0.0621301775147929,
+    "contact_hound": 1.07796927225317,
+    "shock_rockback": 0.383069886962081
+   },
+   "taken": 286.1,
+   "taken_pct": 1.881,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 5,
+   "wall": 24.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.138,
+   "brk_time_share": 0.085,
+   "bul_avg": 23.9,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 70.8,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 169.0,
+   "moves": {
+    "vine2:大地之怒": 6,
+    "vine2:抽击·荆地": 3,
+    "vine2:根网": 2,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 6,
+    "vine2:致幻缠绕": 6
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s5_slot2",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 0,
+   "seed": 6,
+   "wall": 18.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.263,
+   "brk_dmg_share": 0.306,
+   "brk_time_share": 0.156,
+   "bul_avg": 39.1,
+   "bul_peak": 121,
+   "dmg": 26219.0,
+   "fight_t": 38.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 189.085 -> 178.231"
+   ],
+   "gaps": [
+    0.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0530211448325592,
+    "contact_hound": 0.148843739199329
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.788,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 165.0,
+   "moves": {
+    "vine2:大地之怒": 4,
+    "vine2:抽击·荆地": 1,
+    "vine2:根网": 2,
+    "vine2:盘根": 1,
+    "vine2:缠绕": 3,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m0_s6_slot2",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "bullet_vine2": 0.0530211448325592,
+    "contact_hound": 0.148843739199329
+   },
+   "taken": 36.0,
+   "taken_pct": 0.202,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 20.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.669,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.178,
+   "brk_dmg_share": 0.174,
+   "brk_time_share": 0.121,
+   "bul_avg": 23.7,
+   "bul_peak": 53,
+   "dmg": 8679.0,
+   "fight_t": 49.8,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.12|lshape:wisadel|op:wisadel\",\"1|0.24|lshape:lumen|op:lumen\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 129.717 -> 125.939"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.13391680330404,
+    "boss_vine2/vine2/缠绕": 0.4,
+    "boss_vine2/vine2/致幻缠绕": 0.0882968552979701,
+    "bullet_vine2": 0.0750364462739045,
+    "contact_breaker": 0.119482574634065,
+    "contact_hound": 0.354421838616596,
+    "contact_rockback": 0.307207603857534,
+    "shock_rockback": 0.780811917493704
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 20,
+   "max_hp": 126.0,
+   "moves": {
+    "vine2:大地之怒": 6,
+    "vine2:抽击·荆地": 3,
+    "vine2:缠绕": 7,
+    "vine2:致幻缠绕": 4
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m18_s1_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "wisadel"
+   ],
+   "src": {
+    "atk_icebug": 0.264104383195432,
+    "boss_vine2/vine2/缠绕": 0.57659371059594,
+    "boss_vine2/vine2/致幻缠绕": 0.0882968552979701,
+    "bullet_vine2": 0.150072892547809,
+    "contact_breaker": 0.119482574634065,
+    "contact_hound": 1.82773116720119,
+    "contact_rockback": 0.307207603857534,
+    "shock_rockback": 1.24345670851071
+   },
+   "taken": 576.4,
+   "taken_pct": 4.577,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 24.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.264,
+   "brk_dmg_share": 0.137,
+   "brk_time_share": 0.071,
+   "bul_avg": 22.8,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 84.7,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0565477806127065,
+    "contact_hound": 0.163201715273364
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.955,
+   "leader": "skadi",
+   "level": 22,
+   "max_hp": 181.0,
+   "moves": {
+    "vine2:大地之怒": 9,
+    "vine2:抽击·荆地": 4,
+    "vine2:根网": 1,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 7,
+    "vine2:致幻缠绕": 7
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s2_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "bullet_vine2": 0.169643341838119,
+    "contact_hound": 0.473262685781173
+   },
+   "taken": 107.4,
+   "taken_pct": 0.643,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 33.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.228,
+   "brk_time_share": 0.064,
+   "bul_avg": 14.6,
+   "bul_peak": 53,
+   "dmg": 26219.0,
+   "fight_t": 145.6,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    4.4,
+    4.2,
+    2.3,
+    4.9,
+    7.35,
+    10.75,
+    0.4,
+    0.85
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.120067071980862,
+    "contact_breaker": 0.0974474690344766,
+    "contact_drone": 0.0616079209628281,
+    "contact_hound": 0.17992146168298,
+    "contact_husk": 0.0859756775039468,
+    "contact_vine2": 0.151511364158652,
+    "shock_breaker": 0.136289132824382
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 23,
+   "max_hp": 248.0,
+   "moves": {
+    "vine2:大地之怒": 10,
+    "vine2:抽击·荆地": 6,
+    "vine2:缠绕": 11,
+    "vine2:致幻缠绕": 8
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s3_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "lappland"
+   ],
+   "src": {
+    "atk_icebug": 0.120067071980862,
+    "contact_breaker": 0.0974474690344766,
+    "contact_drone": 0.0616079209628281,
+    "contact_hound": 1.4569397141541,
+    "contact_husk": 0.0859756775039468,
+    "contact_vine2": 0.151511364158652,
+    "shock_breaker": 0.136289132824382
+   },
+   "taken": 523.3,
+   "taken_pct": 2.11,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 21.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.893,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.051,
+   "brk_time_share": 0.11,
+   "bul_avg": 22.2,
+   "bul_peak": 57,
+   "dmg": 2804.0,
+   "fight_t": 54.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:mizuki\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:lumen|op:lumen\",\"1|0.27|lshape:mizuki|op:mizuki\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:mizuki\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.152940845178837,
+    "contact_rockback": 0.331259960339445,
+    "shock_breaker": 0.244549079623114
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "skadi",
+   "level": 19,
+   "max_hp": 175.0,
+   "moves": {
+    "vine2:大地之怒": 6,
+    "vine2:抽击·荆地": 2,
+    "vine2:缠绕": 6,
+    "vine2:致幻缠绕": 4
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "skadi_m18_s4_slot2",
+   "squad": [
+    "skadi",
+    "lumen",
+    "mizuki"
+   ],
+   "src": {
+    "contact_hound": 2.00325305521063,
+    "contact_rockback": 0.591192274614647,
+    "shock_breaker": 0.244549079623114
+   },
+   "taken": 483.6,
+   "taken_pct": 2.839,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 23.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.328,
+   "brk_dmg_share": 0.528,
+   "brk_time_share": 0.171,
+   "bul_avg": 24.5,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 81.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.12|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:saria|op:saria\",\"1|0.45|lshape:skadi|op:skadi\"] 多 []"
+   ],
+   "gaps": [
+    0.8
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0464919695688926,
+    "contact_hound": 0.0883044675275882,
+    "contact_husk": 0.0649135774414386
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "skadi",
+   "level": 20,
+   "max_hp": 193.0,
+   "moves": {
+    "vine2:大地之怒": 8,
+    "vine2:抽击·荆地": 3,
+    "vine2:根网": 3,
+    "vine2:盘根": 3,
+    "vine2:缠绕": 5,
+    "vine2:致幻缠绕": 7
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s5_slot2",
+   "squad": [
+    "skadi",
+    "saria",
+    "wisadel"
+   ],
+   "src": {
+    "bullet_vine2": 0.238164133558749,
+    "contact_hound": 0.422370053993697,
+    "contact_husk": 0.0649135774414386
+   },
+   "taken": 129.8,
+   "taken_pct": 0.725,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 20.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.263,
+   "brk_dmg_share": 0.392,
+   "brk_time_share": 0.111,
+   "bul_avg": 10.3,
+   "bul_peak": 82,
+   "dmg": 26219.0,
+   "fight_t": 54.2,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 180.726 -> 170.352"
+   ],
+   "gaps": [
+    2.45,
+    0.2,
+    7.8,
+    8.0,
+    7.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/缠绕": 0.0770170000939231,
+    "bullet_vine2": 0.0554733727810651,
+    "contact_hound": 0.159193350822952
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.991,
+   "leader": "skadi",
+   "level": 21,
+   "max_hp": 175.0,
+   "moves": {
+    "vine2:大地之怒": 2,
+    "vine2:缠绕": 1,
+    "vine2:致幻缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "skadi_m18_s6_slot2",
+   "squad": [
+    "skadi",
+    "logos",
+    "irene"
+   ],
+   "src": {
+    "boss_vine2/vine2/缠绕": 0.0770170000939231,
+    "bullet_vine2": 0.0554733727810651,
+    "contact_hound": 0.371843950062182
+   },
+   "taken": 85.9,
+   "taken_pct": 0.504,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 17.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.117,
+   "brk_dmg_share": 0.444,
+   "brk_time_share": 0.247,
+   "bul_avg": 21.3,
+   "bul_peak": 67,
+   "dmg": 26219.0,
+   "fight_t": 24.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    0.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0365113636363636,
+    "contact_hound": 0.124343605049369
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.818,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 129.0,
+   "moves": {
+    "vine2:大地之怒": 3,
+    "vine2:抽击·荆地": 1,
+    "vine2:根网": 1,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 2
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s1_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "bullet_vine2": 0.0365113636363636,
+    "contact_hound": 0.27617744993501
+   },
+   "taken": 40.2,
+   "taken_pct": 0.313,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 15.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.943,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.7,
+   "bul_peak": 54,
+   "dmg": 1490.0,
+   "fight_t": 10.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"1|0.15|sami_ode|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:gladiia|op:gladiia\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 119.884 -> 104.247"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.258537365236056,
+    "contact_rockback": 0.404795316461859
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 104.0,
+   "moves": {
+    "vine2:大地之怒": 2,
+    "vine2:缠绕": 1,
+    "vine2:致幻缠绕": 1
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s2_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "gladiia"
+   ],
+   "src": {
+    "contact_hound": 0.973264361593202,
+    "contact_rockback": 0.404795316461859
+   },
+   "taken": 143.7,
+   "taken_pct": 1.378,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 20.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.609,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.3,
+   "bul_peak": 54,
+   "dmg": 10245.0,
+   "fight_t": 56.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.284768115160884,
+    "contact_uterer": 0.16551820692622,
+    "shock_breaker": 0.119967907609608
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 129.0,
+   "moves": {
+    "vine2:大地之怒": 7,
+    "vine2:抽击·荆地": 3,
+    "vine2:缠绕": 6,
+    "vine2:致幻缠绕": 4
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s3_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "contact_hound": 2.37619634112169,
+    "contact_uterer": 0.538051574698018,
+    "shock_breaker": 0.119967907609608
+   },
+   "taken": 390.5,
+   "taken_pct": 3.034,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 18.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.304,
+   "brk_time_share": 0.198,
+   "bul_avg": 24.4,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 45.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 136.538 -> 128.7"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00777000777000777,
+    "contact_hound": 0.269228099620869,
+    "contact_husk": 0.0951453864282739,
+    "contact_rockback": 0.538703669453502
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.763,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 137.0,
+   "moves": {
+    "vine2:大地之怒": 5,
+    "vine2:抽击·荆地": 2,
+    "vine2:根网": 2,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s4_slot2",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00777000777000777,
+    "contact_hound": 0.641374373748373,
+    "contact_husk": 0.285436159284822,
+    "contact_rockback": 0.733303682221988
+   },
+   "taken": 214.7,
+   "taken_pct": 1.668,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 25.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.215,
+   "brk_dmg_share": 0.298,
+   "brk_time_share": 0.034,
+   "bul_avg": 23.7,
+   "bul_peak": 57,
+   "dmg": 26219.0,
+   "fight_t": 85.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/根网": 0.0658373629247416,
+    "bullet_vine2": 0.0740602439631566,
+    "contact_hound": 0.156725679681918,
+    "shock_breaker": 0.422091183815515
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 95.0,
+   "moves": {
+    "vine2:大地之怒": 8,
+    "vine2:抽击·荆地": 4,
+    "vine2:根网": 2,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 7,
+    "vine2:致幻缠绕": 7
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_vine2/vine2/根网": 0.0658373629247416,
+    "bullet_vine2": 0.184039706248444,
+    "contact_hound": 0.302979850401332,
+    "shock_breaker": 0.607018291294395
+   },
+   "taken": 110.7,
+   "taken_pct": 1.16,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 19.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.521,
+   "brk_time_share": 0.188,
+   "bul_avg": 40.4,
+   "bul_peak": 91,
+   "dmg": 26219.0,
+   "fight_t": 43.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\",\"2|1.5|command|op:saria\"] 多 []",
+    "stats.max_hp: 148.826 -> 140.283"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_breaker": 0.136420427861491,
+    "contact_hound": 0.17880563856421,
+    "shock_breaker": 0.220669648656931
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.505,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "vine2:大地之怒": 4,
+    "vine2:抽击·荆地": 1,
+    "vine2:根网": 3,
+    "vine2:盘根": 1,
+    "vine2:缠绕": 2,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s6_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "contact_breaker": 0.272840855722982,
+    "contact_hound": 0.448875900449246,
+    "shock_breaker": 0.220669648656931
+   },
+   "taken": 132.2,
+   "taken_pct": 0.942,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 18.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.773,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.027,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.0,
+   "bul_peak": 53,
+   "dmg": 5957.0,
+   "fight_t": 33.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\",\"1|0.525|lshape:siege|op:siege\"] 多 []",
+    "stats.max_hp: 120.259 -> 116.757"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0447180134680134,
+    "contact_hound": 0.158161899257442,
+    "contact_husk": 0.12321875729364,
+    "contact_uterer": 0.136006530555389
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 115.0,
+   "moves": {
+    "vine2:大地之怒": 4,
+    "vine2:抽击·荆地": 2,
+    "vine2:缠绕": 3,
+    "vine2:致幻缠绕": 3
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s1_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "siege"
+   ],
+   "src": {
+    "bullet_vine2": 0.0447180134680134,
+    "contact_hound": 1.07782628566224,
+    "contact_husk": 0.12321875729364,
+    "contact_uterer": 0.403928594883148
+   },
+   "taken": 192.6,
+   "taken_pct": 1.65,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 23.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.416,
+   "brk_dmg_share": 0.196,
+   "brk_time_share": 0.092,
+   "bul_avg": 24.8,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 65.6,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\",\"1|0.45|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.85
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/缠绕": 0.29542381959374,
+    "bullet_vine2": 0.0476453234265734,
+    "contact_hound": 0.0808216550981973,
+    "contact_icebug": 0.0826282603677024,
+    "contact_uterer": 0.0923552548954178
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.883,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 130.0,
+   "moves": {
+    "vine2:大地之怒": 5,
+    "vine2:抽击·荆地": 2,
+    "vine2:根网": 3,
+    "vine2:盘根": 3,
+    "vine2:缠绕": 4,
+    "vine2:致幻缠绕": 5
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s2_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_vine2/vine2/缠绕": 0.29542381959374,
+    "bullet_vine2": 0.0476453234265734,
+    "contact_hound": 0.233392584091186,
+    "contact_icebug": 0.155953068658008,
+    "contact_uterer": 0.0923552548954178
+   },
+   "taken": 118.9,
+   "taken_pct": 0.825,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 23.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.076,
+   "brk_dmg_share": 0.137,
+   "brk_time_share": 0.075,
+   "bul_avg": 11.6,
+   "bul_peak": 54,
+   "dmg": 26219.0,
+   "fight_t": 80.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 148.468 -> 144.144"
+   ],
+   "gaps": [
+    0.05,
+    1.05,
+    8.0,
+    8.6,
+    10.05
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0325994318181818,
+    "contact_hound": 0.18,
+    "contact_icebug": 0.110221500189318,
+    "contact_uterer": 0.06138596353065
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.8,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 130.0,
+   "moves": {
+    "vine2:大地之怒": 5,
+    "vine2:抽击·荆地": 2,
+    "vine2:缠绕": 4,
+    "vine2:致幻缠绕": 4
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s3_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "lumen"
+   ],
+   "src": {
+    "bullet_vine2": 0.0651988636363636,
+    "contact_hound": 0.622166515067857,
+    "contact_icebug": 0.110221500189318,
+    "contact_uterer": 0.06138596353065
+   },
+   "taken": 123.8,
+   "taken_pct": 0.859,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 22.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.147,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.03,
+   "brk_dmg_share": 0.074,
+   "brk_time_share": 0.057,
+   "bul_avg": 24.8,
+   "bul_peak": 61,
+   "dmg": 22360.0,
+   "fight_t": 69.6,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.5|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.126204986546297,
+    "bullet_vine2": 0.0529392482517482,
+    "contact_breaker": 0.124994405011439,
+    "contact_drone": 0.106363493734005,
+    "contact_hound": 0.197141562165475,
+    "contact_rockback": 0.466421664982392
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 148.0,
+   "moves": {
+    "vine2:大地之怒": 8,
+    "vine2:抽击·荆地": 3,
+    "vine2:根网": 2,
+    "vine2:盘根": 2,
+    "vine2:缠绕": 5,
+    "vine2:致幻缠绕": 5
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s4_slot2",
+   "squad": [
+    "wisadel",
+    "suzuran",
+    "lumen"
+   ],
+   "src": {
+    "atk_icebug": 0.126204986546297,
+    "bullet_vine2": 0.105878496503496,
+    "contact_breaker": 0.124994405011439,
+    "contact_drone": 0.212726987468009,
+    "contact_hound": 2.37551952804379,
+    "contact_rockback": 0.63171481629297
+   },
+   "taken": 515.6,
+   "taken_pct": 3.577,
+   "win": false
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 26.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.411,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 25.4,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 104.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_vine2/vine2/缠绕": 0.295213882492599,
+    "bullet_vine2": 0.0644002121418753,
+    "contact_drone": 0.121799018429372,
+    "contact_hound": 0.130233939829372,
+    "contact_husk": 0.0822990034805126,
+    "contact_uterer": 0.0760352338884624,
+    "shock_breaker": 0.121298758364865
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 110.0,
+   "moves": {
+    "vine2:大地之怒": 9,
+    "vine2:抽击·荆地": 4,
+    "vine2:根网": 6,
+    "vine2:盘根": 4,
+    "vine2:缠绕": 5,
+    "vine2:致幻缠绕": 8
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_vine2/vine2/缠绕": 0.295213882492599,
+    "bullet_vine2": 0.0762802121418753,
+    "contact_drone": 0.121799018429372,
+    "contact_hound": 0.130233939829372,
+    "contact_husk": 0.0822990034805126,
+    "contact_uterer": 0.0760352338884624,
+    "shock_breaker": 0.121298758364865
+   },
+   "taken": 99.1,
+   "taken_pct": 0.903,
+   "win": true
+  },
+  {
+   "boss": "vine2",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 21.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 26219.0,
+   "boss_src_share": 0.11,
+   "brk_dmg_share": 0.232,
+   "brk_time_share": 0.096,
+   "bul_avg": 25.6,
+   "bul_peak": 61,
+   "dmg": 26219.0,
+   "fight_t": 62.5,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|3.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.09|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.12|lshape:logos|op:logos\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\"] 多 []",
+    "stats.armor: 4.5 -> 1.5",
+    "stats.dmg_mult: 1.09 -> 1.0",
+    "stats.max_hp: 150.017 -> 141.405"
+   ],
+   "gaps": [
+    1.0
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_vine2": 0.0499882380616325,
+    "contact_hound": 0.120295267927716,
+    "shock_breaker": 0.284897719089109
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.961,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 153.0,
+   "moves": {
+    "vine2:大地之怒": 5,
+    "vine2:抽击·荆地": 2,
+    "vine2:根网": 4,
+    "vine2:盘根": 4,
+    "vine2:缠绕": 1,
+    "vine2:致幻缠绕": 5
+   },
+   "phases": [
+    [
+     "vine2",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s6_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "logos"
+   ],
+   "src": {
+    "bullet_vine2": 0.0499882380616325,
+    "contact_hound": 0.120295267927716,
+    "shock_breaker": 0.284897719089109
+   },
+   "taken": 64.4,
+   "taken_pct": 0.455,
+   "win": true
+  }
+ ]
+}
