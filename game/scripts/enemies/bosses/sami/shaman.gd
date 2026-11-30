@@ -14,7 +14,6 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：冰链甩出的冰棱，中弹，hold 0.25 秒显形后飞
 const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
-const BEAT := [2.4, 1.8]  # 压力层「甩链」节拍：一幕 / 二幕
 
 
 func _hol(e: Dictionary) -> bool:
@@ -95,9 +94,12 @@ func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: fl
 		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, 1, _ipct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)})
 
 
-## ---- 压力层「甩链」（不算招，不占出招令牌）：每 2.4 秒（二幕 1.8，空洞 ×0.9）雪祀甩一下冰链。
-## 单拍 A：雪祀朝队长甩出 50° 冰棱 5 枚（二幕 7）；双拍 B：冰链抽中离队长最近的 2 只小怪（队长 120 内的不算），每只身上崩出 40° 冰棱 3 枚朝队长
-## （冰链在小怪间弹跳 → 小怪就是压力层的出弹点）；场上没小怪时 B 拍改回 A。本体动作：抬杖 0.2 秒（pose）→ 甩出 → 收杖 0.15
+## ---- 压力层「甩链」（不算招，不占出招令牌；11-30 角色节奏，docs/393 §15.6：祭司 = 固定节拍像打鼓、逐段加密、末段齐鸣）。
+## 鼓点固定：每 2.0 秒一拍（空洞 1.8），一幕二幕都不变速——变的是每拍的密度，按 Boss 剩余生命分三段：
+##   生命 >66%：单拍 A（雪祀朝队长甩 50° 冰棱 5 枚）/ 双拍 B（冰链抽中最近 2 只小怪，每只崩 40° 3 枚）；
+##   33–66%：A 7 枚、B 抽 3 只小怪；
+##   <33%：A 9 枚、B 抽 4 只小怪，且每第 4 拍「齐鸣」：雪祀本体一圈 12 枚 + 520 内最多 6 只小怪同时各崩一圈 6 枚（冰链同时连上所有小怪）。
+## 场上没小怪时 B 拍改回 A。本体动作：抬杖 0.2 秒（pose）→ 甩出 → 收杖 0.15
 func _beat(e: Dictionary) -> void:
 	if e.get("coma", false):
 		return
@@ -105,28 +107,42 @@ func _beat(e: Dictionary) -> void:
 		e.beat_t = g.t + 2.0
 	if g.t < float(e.beat_t):
 		return
-	var p2: bool = act_i(e) >= 1
-	e.beat_t = g.t + float(BEAT[1 if p2 else 0]) * (0.9 if _hol(e) else 1.0)
+	var hpf: float = float(e.hp) / maxf(1.0, float(e.maxhp))
+	var seg: int = 0 if hpf > 0.66 else (1 if hpf > 0.33 else 2)
+	e.beat_t = g.t + (1.8 if _hol(e) else 2.0)
 	e.beat_n = int(e.get("beat_n", 0)) + 1
 	pose(e, 0.2)
 	var ms: Array = []
-	if int(e.beat_n) % 2 == 0:
-		for m in g.enemies:
-			if not m.dead and not m.boss and not m.get("chest", false) and (m.pos as Vector2).distance_to(g.ppos) >= 120.0 and (m.pos as Vector2).distance_to(e.pos) < 520.0:
-				ms.append(m)
-		ms.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
-	if ms.is_empty():
-		var a: float = (g.ppos - e.pos).angle()
-		later(e, 0.2, func(): _icicles(e, e.pos, a, deg_to_rad(25.0), 7 if p2 else 5, 30.0))
+	for m in g.enemies:
+		if not m.dead and not m.boss and not m.get("chest", false) and (m.pos as Vector2).distance_to(g.ppos) >= 120.0 and (m.pos as Vector2).distance_to(e.pos) < 520.0:
+			ms.append(m)
+	ms.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
+	var a: float = (g.ppos - e.pos).angle()
+	if seg == 2 and int(e.beat_n) % 4 == 0:   # 齐鸣
+		e.move_name = "齐鸣"
+		e.move_t = g.t
+		later(e, 0.2, func(): _icicles(e, e.pos, a + PI / 12.0, PI, 12, 30.0, 460.0))
+		var path: Array = [e.pos]
+		for m in ms.slice(0, 6):
+			var mp: Vector2 = m.pos
+			path.append(mp)
+			later(e, 0.2, func(): _icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, 6, 16.0, 360.0))
+		if not e.has("links"):
+			e["links"] = []
+		e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
 		return
-	var path: Array = [e.pos]
-	for m in ms.slice(0, 2):
-		var mp: Vector2 = m.pos
-		path.append(mp)
-		later(e, 0.2, func(): _icicles(e, mp, (g.ppos - mp).angle(), deg_to_rad(20.0), 3, 16.0, 420.0))
+	if int(e.beat_n) % 2 == 1 or ms.is_empty():
+		var na: int = [5, 7, 9][seg]
+		later(e, 0.2, func(): _icicles(e, e.pos, a, deg_to_rad(25.0), na, 30.0))
+		return
+	var path2: Array = [e.pos]
+	for m in ms.slice(0, [2, 3, 4][seg]):
+		var mp2: Vector2 = m.pos
+		path2.append(mp2)
+		later(e, 0.2, func(): _icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(20.0), 3, 16.0, 420.0))
 	if not e.has("links"):
 		e["links"] = []
-	e.links.append({"path": path, "until": g.t + 0.5, "t0": g.t})
+	e.links.append({"path": path2, "until": g.t + 0.5, "t0": g.t})
 
 
 ## 跳步：按击退写法自推 ln（初速 √(1800·ln)，900/s² 减速）

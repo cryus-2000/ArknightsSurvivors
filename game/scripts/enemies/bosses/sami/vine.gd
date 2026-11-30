@@ -27,11 +27,11 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if not _old(e):
 		if not e.has("vents"):
 			e["vents"] = []
-			for k in 4:
-				e.vents.append(c + Vector2.from_angle(TAU * k / 4.0 + 0.4) * 230.0)
+			for k in 2:   # 11-30 角色节奏（docs/393 §15.6 大地）：开场只有 2 个口，每轮喷发后多开一个（最多 7 个），场地越往后越危险
+				e.vents.append(c + Vector2.from_angle(PI * k + 0.4) * 230.0)
 			e.vent_t = g.t + 5.0
 		if g.t >= float(e.vent_t):
-			e.vent_t = g.t + 7.0   # 11-28 r4 节奏：10 → 7 秒一轮
+			e.vent_t = g.t + maxf(4.0, 7.0 - 0.6 * float((e.vents as Array).size() - 2))   # 11-30 大地：口越多喷得越勤（2 口 7 秒 → 7 口 4 秒）
 			_erupt(e)
 	else:
 		if not e.has("bug_t"):
@@ -81,8 +81,12 @@ func _g() -> Array:
 	return ["盘根", 11.0, 0.0, 9999.0, _g_track]
 
 
+func _h() -> Array:
+	return ["大地之怒", 11.0, 0.0, 9999.0, _h_quake]
+
+
 func moves(e: Dictionary) -> Array:
-	var a: Array = [_a(), _b(), _c(), _d()]
+	var a: Array = [_h(), _a(), _b(), _c(), _d()]
 	if act_i(e) >= 1:
 		a = [_e()] + a
 		if _old(e):
@@ -91,7 +95,7 @@ func moves(e: Dictionary) -> Array:
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_a(), ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _c(), _d(), _e()]
+	var a: Array = [_h(), _a(), ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _c(), _d(), _e()]
 	if _old(e):
 		a.append(_g())
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
@@ -100,8 +104,8 @@ func all_moves(e: Dictionary) -> Array:
 ## 出招组：每 9 秒（古老 ×0.9）起一组，组里按顺序放（跳过放不出的），组外照常按表挑（同利刃）
 func _groups(e: Dictionary) -> Array:
 	if act_i(e) < 1:
-		return [[_a(), _b()], [_c(), _d(), _a()]]
-	return [[_e(), _b(), _a()], [_g(), _e()] if _old(e) else [_d(), _c()]]
+		return [[_h(), _b()], [_c(), _d(), _a()]]
+	return [[_h(), _e(), _b()], [_g(), _e()] if _old(e) else [_d(), _c(), _a()]]
 
 
 func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
@@ -130,6 +134,25 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 
 func _count(e: Dictionary) -> void:
 	e["atk_n"] = int(e.get("atk_n", 0)) + 1
+
+
+## ---- H 大地之怒（11-30 角色节奏「大地」：长蓄力、少而巨大的爆发；本作拟，取关卡「自然之怒」「大地醒转」）：
+## 本体蓄力 1.5 秒（扎根、身体压低，pose 标在 1.5 秒出手）→ 一次爆发：自身圈 r 130（锁定 ≥1.34）+ 6 道放射根线（长 520、半宽 22，
+## 同时结算；线与线之间是安全道）；爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块土块。冷却 14，每幕连段打头
+func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	_count(e)
+	pose(e, 1.5)
+	var a0: float = (g.ppos - e.pos).angle() + PI / 6.0
+	var c: Vector2 = e.pos
+	var w := w_self(e, 130.0, 1.5, 0.24, "大地之怒")
+	for k in 6:
+		w_line(e, a0 + TAU * k / 6.0, 520.0, 44.0, 1.5, 0.16, "", {"lock": false, "pos": c})
+	w.cb = func(_ww):
+		_chips(e, c, a0, 12, PI)
+		for v in e.get("vents", []):
+			if (v as Vector2).distance_to(c) <= 300.0:
+				_erupt_one(e, v)
+	return 1.9
 
 
 ## ---- A 抽击·荆地（③）：100° 扇形 r 200（1.7 / 1.67），横抽一记，0.6 秒后回手再抽一记（11-28 r4）；抽过的扇区长出荆棘 2 秒（每 0.5 秒站在里面 2%）
@@ -231,7 +254,7 @@ func _vent_near(e: Dictionary, p: Vector2, rr: float) -> void:
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, 1, 0.05, {"life": 1.0})
+		shot(e, p, ang + u * spread, 150.0, 1, 0.05 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0)), {"life": 1.0})   # 11-30 修：余波不吃 pat_x（原来 0.05 × 19.2 每块都顶到 25% 封顶）
 
 
 func _tick_roots(e: Dictionary) -> void:
@@ -413,30 +436,40 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 ## 熔岩口喷发（11-28 r4：每 7 秒 3 个、先喷离队长最近的口、r85）：依次（间隔 0.6），① 预警 1.2；二幕再沿相邻两口之间的裂缝烧一道 ②；喷发点连着的藤痕一起着火
 func _erupt(e: Dictionary) -> void:
 	var vs: Array = e.vents
-	var i0: int = 0   # 11-28 r4：先喷离队长最近的口（原来按时间轮转），再喷对角那个、再喷第三个
-	for j in vs.size():
-		if (vs[j] as Vector2).distance_to(g.ppos) < (vs[i0] as Vector2).distance_to(g.ppos):
-			i0 = j
-	for k in 3:
-		var p: Vector2 = vs[(i0 + k * 2 + (1 if k == 2 else 0)) % vs.size()]
+	# 11-30：这一轮喷 2 + 口数 / 3 个（2 口时 2 个、7 口时 4 个），离队长最近的先喷，间隔 0.6
+	var order: Array = vs.duplicate()
+	order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
+	var n: int = mini(order.size(), 2 + order.size() / 3)
+	for k in n:
+		var p: Vector2 = order[k]
 		later(e, 0.6 * k, _erupt_one.bind(e, p))
-		if act_i(e) >= 1:
-			var q: Vector2 = vs[(i0 + k * 2 + 1) % vs.size()]
+		if act_i(e) >= 1 and k + 1 < order.size():
+			var q: Vector2 = order[k + 1]
 			later(e, 0.6 * k + 1.2, func():
 				var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true})
 				w2.cb = func(_ww):
 					if g.foe != null:
 						g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
+	# 每轮之后地表再裂开一个新口（最多 7 个）：沿场地圈按 2.4 弧度步进、半径 170 / 250 / 320 轮换，离队长 150 内的位置跳过
+	if vs.size() < 7:
+		var c: Vector2 = center(e)
+		for tries in 6:
+			var i: int = vs.size() + tries
+			var np: Vector2 = c + Vector2.from_angle(0.4 + 2.4 * float(i)) * [170.0, 250.0, 320.0][i % 3]
+			if np.distance_to(g.ppos) >= 150.0:
+				vs.append(np)
+				g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
+				break
 
 
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
 func _erupt_one(e: Dictionary, p: Vector2) -> void:
-	var w := w_circle(e, p, 85.0, 1.2, 0.15, "")   # 11-28 r4：r70 → 85（锁定 ≥1.02，1.2 够）
+	var w := w_circle(e, p, 110.0, 1.3, 0.15, "")   # 11-30：r85 → 110（锁定 ≥1.26）
 	w.cb = func(_ww):
-		_ignite(e, p, 85.0)
+		_ignite(e, p, 110.0)
 		_chips(e, p, (g.ppos - p).angle(), 6, PI)
 		if g.foe != null:
-			g.foe.env_blast(p, 85.0, 10.0)
+			g.foe.env_blast(p, 110.0, 10.0)
 
 
 ## 环境伤害打到它：脆弱 dur 秒、受伤 ×2.0（古老的结晶 6 秒由 on_crystal 传）

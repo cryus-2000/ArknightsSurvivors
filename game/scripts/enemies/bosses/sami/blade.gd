@@ -28,7 +28,7 @@ func _wand(e: Dictionary) -> bool:
 
 
 func _kr(e: Dictionary) -> float:
-	return 90.0 if _wand(e) else 70.0
+	return 120.0 if _wand(e) else 70.0   # 11-30 角色节奏（docs/393 §15.6）：游荡者国度 r 90 → 120（PRTS：在更大范围生成国度）
 
 
 ## 队长 s 秒后的位置（冲刺速度按步行 1.5 倍封顶，同 telegraph 的 lead）
@@ -49,10 +49,10 @@ func _sunk(e: Dictionary) -> bool:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
-	e.cd_k = (0.9 if _wand(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
+	e.cd_k = (1.15 if _wand(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
 	var km = kingdoms()
 	if km != null and g.t >= float(e.get("lay_t", 0.0)) and not _sunk(e):
-		e.lay_t = g.t + 4.0
+		e.lay_t = g.t + (3.0 if _wand(e) else 4.0)   # 游荡者铺得更勤，连片封走位
 		km.add(e.pos + Vector2.from_angle(float(int(g.t * 7.0) % 628) / 100.0) * _kr(e) * 0.5, _kr(e), "boss", e, 40.0)
 	if act_i(e) >= 1 and g.t >= float(e.get("call_t", 0.0)):
 		e.call_t = g.t + 12.0
@@ -220,12 +220,15 @@ func _beat(e: Dictionary, km) -> void:
 	if g.t < float(e.beat_t):
 		return
 	var p2: bool = act_i(e) >= 1
-	e.beat_t = g.t + float(BEAT[1 if p2 else 0]) * float(e.get("cd_k", 1.0)) / maxf(0.5, Bal.v("boss/cd_x_" + str(e.type), 1.0))
+	e.beat_t = g.t + float(BEAT[1 if p2 else 0]) * (1.5 if _wand(e) else 1.0)   # 11-30：游荡者慢半拍（×1.5），每拍范围更大（见下）
 	e.beat_n = int(e.get("beat_n", 0)) + 1
 	pose(e, 0.2)
 	if int(e.beat_n) % 2 == 1:
 		var a: float = (g.ppos - e.pos).angle()
-		later(e, 0.2, func(): _wave(e, e.pos, a, deg_to_rad(35.0), 9 if p2 else 7, 40.0))
+		if _wand(e):
+			later(e, 0.2, func(): _wave(e, e.pos, a, deg_to_rad(55.0), 12, 40.0))   # 游荡者：110° 弧 4 道
+		else:
+			later(e, 0.2, func(): _wave(e, e.pos, a, deg_to_rad(35.0), 9 if p2 else 7, 40.0))
 		_fx("beat", e.pos, a, 0.0)
 	else:
 		var ks: Array = _mine(e, km)
@@ -235,10 +238,10 @@ func _beat(e: Dictionary, km) -> void:
 			if (k.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue   # 队长脚下的国度不冒（不在脚边生弹）
 			var kp: Vector2 = k.pos
-			later(e, 0.2, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(25.0), 5, 20.0))
+			later(e, 0.2, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(35.0 if _wand(e) else 25.0), 9 if _wand(e) else 5, 20.0))
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)   # 画面：b = 1 从国度里斩出（黑雾翻涌）
 			used += 1
-			if used >= 2:
+			if used >= (3 if _wand(e) else 2):   # 游荡者从 3 块国度里同时斩出（压力来源 = 场地）
 				break
 		if used == 0:
 			var a2: float = (g.ppos - e.pos).angle()
