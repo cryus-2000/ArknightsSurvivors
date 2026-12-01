@@ -3,7 +3,7 @@
  "src": "sami_vine.src.json",
  "name": "纠缠藤蔓",
  "pack": {
-  "scale": 0.167,
+  "scale": 0.2255,
   "root": [
    64,
    120

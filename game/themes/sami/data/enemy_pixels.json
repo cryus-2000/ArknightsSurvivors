@@ -3056,132 +3056,132 @@
  },
  "e_sami_blade": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_blade_move": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_blade_attack": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_blade_death": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_blade_wound": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_wanderer": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_wanderer_move": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_wanderer_attack": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_wanderer_death": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_wanderer_wound": {
   "anchor": [
-   0.5352,
-   0.9245
+   0.5312,
+   0.9155
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   142,
-   106
+   192,
+   142
   ]
  },
  "e_sami_will": {
@@ -3875,262 +3875,262 @@
  },
  "e_sami_shaman": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman_move": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman_attack": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman_death": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman_wound": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_vine": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine_move": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine_attack": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine_death": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine_wound": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_shaman2": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman2_move": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman2_attack": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman2_death": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_shaman2_wound": {
   "anchor": [
-   0.4091,
-   0.8983
+   0.4045,
+   0.9103
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   132,
-   118
+   178,
+   156
   ]
  },
  "e_sami_vine2": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine2_move": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine2_attack": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine2_death": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_vine2_wound": {
   "anchor": [
-   0.4328,
-   0.9412
+   0.4333,
+   0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   134,
-   102
+   180,
+   136
   ]
  },
  "e_sami_lead": {

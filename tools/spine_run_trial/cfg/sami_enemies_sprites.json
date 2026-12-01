@@ -1188,197 +1188,6 @@
    },
    "src_anim": "Die"
   },
-  "e_sami_wanderer": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.3333,
-     0.6667,
-     1.0,
-     1.3333,
-     1.6667
-    ],
-    "loop": true,
-    "duration": 2.0
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_wanderer_move": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2222,
-     0.4444,
-     0.6666,
-     0.8889,
-     1.1111
-    ],
-    "loop": true,
-    "duration": 1.3333
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_wanderer_attack": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     4
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.3095,
-     0.6191,
-     0.9286,
-     1.2381,
-     1.5476,
-     1.8572,
-     2.1657
-    ],
-    "loop": false,
-    "duration": 2.1667
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_wanderer_combat": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     4
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2619,
-     0.5238,
-     0.7857,
-     1.0476,
-     1.3095,
-     1.5714,
-     1.8323
-    ],
-    "loop": false,
-    "duration": 1.8333
-   },
-   "src_anim": "Combat"
-  },
-  "e_sami_wanderer_death": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.1429,
-     0.2857,
-     0.4286,
-     0.5714,
-     0.7143,
-     0.8571,
-     0.999
-    ],
-    "loop": false,
-    "duration": 1.0
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_wanderer_wound": {
-   "pixels": {
-    "anchor": [
-     0.5352,
-     0.9245
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     142,
-     106
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
   "e_sami_will": {
    "pixels": {
     "anchor": [
@@ -3368,770 +3177,6 @@
    },
    "src_anim": "Die"
   },
-  "e_sami_shaman": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.3333,
-     0.6667,
-     1.0,
-     1.3333,
-     1.6667
-    ],
-    "loop": true,
-    "duration": 2.0
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_shaman_move": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.1333,
-     0.2667,
-     0.4,
-     0.5333,
-     0.6667
-    ],
-    "loop": true,
-    "duration": 0.8
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_shaman_attack": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     2
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2143,
-     0.4286,
-     0.6429,
-     0.8571,
-     1.0714,
-     1.2857,
-     1.499
-    ],
-    "loop": false,
-    "duration": 1.5
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_shaman_skill": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     2
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2381,
-     0.4762,
-     0.7143,
-     0.9524,
-     1.1905,
-     1.4286,
-     1.6657
-    ],
-    "loop": false,
-    "duration": 1.6667
-   },
-   "src_anim": "Skill"
-  },
-  "e_sami_shaman_death": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2571,
-     0.5143,
-     0.7714,
-     1.0286,
-     1.2857,
-     1.5429,
-     1.799
-    ],
-    "loop": false,
-    "duration": 1.8
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_shaman_wound": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_shaman2": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.3333,
-     0.6667,
-     1.0,
-     1.3333,
-     1.6667
-    ],
-    "loop": true,
-    "duration": 2.0
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_shaman2_move": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.1333,
-     0.2667,
-     0.4,
-     0.5333,
-     0.6667
-    ],
-    "loop": true,
-    "duration": 0.8
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_shaman2_attack": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     2
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2143,
-     0.4286,
-     0.6429,
-     0.8571,
-     1.0714,
-     1.2857,
-     1.499
-    ],
-    "loop": false,
-    "duration": 1.5
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_shaman2_skill": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     2
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2381,
-     0.4762,
-     0.7143,
-     0.9524,
-     1.1905,
-     1.4286,
-     1.6657
-    ],
-    "loop": false,
-    "duration": 1.6667
-   },
-   "src_anim": "Skill"
-  },
-  "e_sami_shaman2_death": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2571,
-     0.5143,
-     0.7714,
-     1.0286,
-     1.2857,
-     1.5429,
-     1.799
-    ],
-    "loop": false,
-    "duration": 1.8
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_shaman2_wound": {
-   "pixels": {
-    "anchor": [
-     0.4091,
-     0.8983
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     132,
-     118
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_vine": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.4445,
-     0.8889,
-     1.3334,
-     1.7778,
-     2.2223
-    ],
-    "loop": true,
-    "duration": 2.6667
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_vine_move": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.4445,
-     0.8889,
-     1.3334,
-     1.7778,
-     2.2223
-    ],
-    "loop": true,
-    "duration": 2.6667
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_vine_attack": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     3
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2619,
-     0.5238,
-     0.7857,
-     1.0476,
-     1.3095,
-     1.5714,
-     1.8323
-    ],
-    "loop": false,
-    "duration": 1.8333
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_vine_skill": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     3
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2619,
-     0.5238,
-     0.7857,
-     1.0476,
-     1.3095,
-     1.5714,
-     1.8323
-    ],
-    "loop": false,
-    "duration": 1.8333
-   },
-   "src_anim": "Skill"
-  },
-  "e_sami_vine_death": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2857,
-     0.5714,
-     0.8571,
-     1.1429,
-     1.4286,
-     1.7143,
-     1.999
-    ],
-    "loop": false,
-    "duration": 2.0
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_vine_wound": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_vine2": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.4445,
-     0.8889,
-     1.3334,
-     1.7778,
-     2.2223
-    ],
-    "loop": true,
-    "duration": 2.6667
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_vine2_move": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.4445,
-     0.8889,
-     1.3334,
-     1.7778,
-     2.2223
-    ],
-    "loop": true,
-    "duration": 2.6667
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_vine2_attack": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     3
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2619,
-     0.5238,
-     0.7857,
-     1.0476,
-     1.3095,
-     1.5714,
-     1.8323
-    ],
-    "loop": false,
-    "duration": 1.8333
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_vine2_skill": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [
-     3
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2619,
-     0.5238,
-     0.7857,
-     1.0476,
-     1.3095,
-     1.5714,
-     1.8323
-    ],
-    "loop": false,
-    "duration": 1.8333
-   },
-   "src_anim": "Skill"
-  },
-  "e_sami_vine2_death": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 8,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 8,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2857,
-     0.5714,
-     0.8571,
-     1.1429,
-     1.4286,
-     1.7143,
-     1.999
-    ],
-    "loop": false,
-    "duration": 2.0
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_vine2_wound": {
-   "pixels": {
-    "anchor": [
-     0.4328,
-     0.9412
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     134,
-     102
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
   "e_sami_lead": {
    "pixels": {
     "anchor": [
@@ -5121,18 +4166,973 @@
    },
    "src_anim": "Die"
   },
-  "e_sami_blade": {
+  "e_sami_wanderer": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     142,
-     106
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0,
+     1.3333,
+     1.6667
+    ],
+    "loop": true,
+    "duration": 2.0
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_wanderer_move": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2222,
+     0.4444,
+     0.6666,
+     0.8889,
+     1.1111
+    ],
+    "loop": true,
+    "duration": 1.3333
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_wanderer_attack": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     4
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3095,
+     0.6191,
+     0.9286,
+     1.2381,
+     1.5476,
+     1.8572,
+     2.1657
+    ],
+    "loop": false,
+    "duration": 2.1667
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_wanderer_combat": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     4
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2619,
+     0.5238,
+     0.7857,
+     1.0476,
+     1.3095,
+     1.5714,
+     1.8323
+    ],
+    "loop": false,
+    "duration": 1.8333
+   },
+   "src_anim": "Combat"
+  },
+  "e_sami_wanderer_death": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.1429,
+     0.2857,
+     0.4286,
+     0.5714,
+     0.7143,
+     0.8571,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_wanderer_wound": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     192,
+     142
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_shaman": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0,
+     1.3333,
+     1.6667
+    ],
+    "loop": true,
+    "duration": 2.0
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_shaman_move": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.1333,
+     0.2667,
+     0.4,
+     0.5333,
+     0.6667
+    ],
+    "loop": true,
+    "duration": 0.8
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_shaman_attack": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2143,
+     0.4286,
+     0.6429,
+     0.8571,
+     1.0714,
+     1.2857,
+     1.499
+    ],
+    "loop": false,
+    "duration": 1.5
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_shaman_skill": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2381,
+     0.4762,
+     0.7143,
+     0.9524,
+     1.1905,
+     1.4286,
+     1.6657
+    ],
+    "loop": false,
+    "duration": 1.6667
+   },
+   "src_anim": "Skill"
+  },
+  "e_sami_shaman_death": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2571,
+     0.5143,
+     0.7714,
+     1.0286,
+     1.2857,
+     1.5429,
+     1.799
+    ],
+    "loop": false,
+    "duration": 1.8
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_shaman_wound": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_shaman2": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0,
+     1.3333,
+     1.6667
+    ],
+    "loop": true,
+    "duration": 2.0
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_shaman2_move": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.1333,
+     0.2667,
+     0.4,
+     0.5333,
+     0.6667
+    ],
+    "loop": true,
+    "duration": 0.8
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_shaman2_attack": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2143,
+     0.4286,
+     0.6429,
+     0.8571,
+     1.0714,
+     1.2857,
+     1.499
+    ],
+    "loop": false,
+    "duration": 1.5
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_shaman2_skill": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2381,
+     0.4762,
+     0.7143,
+     0.9524,
+     1.1905,
+     1.4286,
+     1.6657
+    ],
+    "loop": false,
+    "duration": 1.6667
+   },
+   "src_anim": "Skill"
+  },
+  "e_sami_shaman2_death": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2571,
+     0.5143,
+     0.7714,
+     1.0286,
+     1.2857,
+     1.5429,
+     1.799
+    ],
+    "loop": false,
+    "duration": 1.8
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_shaman2_wound": {
+   "pixels": {
+    "anchor": [
+     0.4045,
+     0.9103
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     178,
+     156
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_vine": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.4445,
+     0.8889,
+     1.3334,
+     1.7778,
+     2.2223
+    ],
+    "loop": true,
+    "duration": 2.6667
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_vine_move": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.4445,
+     0.8889,
+     1.3334,
+     1.7778,
+     2.2223
+    ],
+    "loop": true,
+    "duration": 2.6667
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_vine_attack": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2619,
+     0.5238,
+     0.7857,
+     1.0476,
+     1.3095,
+     1.5714,
+     1.8323
+    ],
+    "loop": false,
+    "duration": 1.8333
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_vine_skill": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2619,
+     0.5238,
+     0.7857,
+     1.0476,
+     1.3095,
+     1.5714,
+     1.8323
+    ],
+    "loop": false,
+    "duration": 1.8333
+   },
+   "src_anim": "Skill"
+  },
+  "e_sami_vine_death": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2857,
+     0.5714,
+     0.8571,
+     1.1429,
+     1.4286,
+     1.7143,
+     1.999
+    ],
+    "loop": false,
+    "duration": 2.0
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_vine_wound": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_vine2": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.4445,
+     0.8889,
+     1.3334,
+     1.7778,
+     2.2223
+    ],
+    "loop": true,
+    "duration": 2.6667
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_vine2_move": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.4445,
+     0.8889,
+     1.3334,
+     1.7778,
+     2.2223
+    ],
+    "loop": true,
+    "duration": 2.6667
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_vine2_attack": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2619,
+     0.5238,
+     0.7857,
+     1.0476,
+     1.3095,
+     1.5714,
+     1.8323
+    ],
+    "loop": false,
+    "duration": 1.8333
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_vine2_skill": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2619,
+     0.5238,
+     0.7857,
+     1.0476,
+     1.3095,
+     1.5714,
+     1.8323
+    ],
+    "loop": false,
+    "duration": 1.8333
+   },
+   "src_anim": "Skill"
+  },
+  "e_sami_vine2_death": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 8,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 8,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2857,
+     0.5714,
+     0.8571,
+     1.1429,
+     1.4286,
+     1.7143,
+     1.999
+    ],
+    "loop": false,
+    "duration": 2.0
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_vine2_wound": {
+   "pixels": {
+    "anchor": [
+     0.4333,
+     0.9559
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     180,
+     136
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_blade": {
+   "pixels": {
+    "anchor": [
+     0.5312,
+     0.9155
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5155,15 +5155,15 @@
   "e_sami_blade_move": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     142,
-     106
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5186,15 +5186,15 @@
   "e_sami_blade_attack": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     142,
-     106
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5221,15 +5221,15 @@
   "e_sami_blade_combat": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     142,
-     106
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5256,15 +5256,15 @@
   "e_sami_blade_death": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     142,
-     106
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5289,15 +5289,15 @@
   "e_sami_blade_wound": {
    "pixels": {
     "anchor": [
-     0.5352,
-     0.9245
+     0.5312,
+     0.9155
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     142,
-     106
+     192,
+     142
     ]
    },
    "redraw": {
@@ -5432,14 +5432,14 @@
    "src": "sami_blade",
    "tier": "boss",
    "frame_size_2x": [
-    142,
-    106
+    192,
+    142
    ],
    "idle_body_2x": [
-    81,
-    89
+    110,
+    120
    ],
-   "top_to_foot_2x": 90,
+   "top_to_foot_2x": 121,
    "clipped": []
   },
   "wanderer": {
@@ -5448,14 +5448,14 @@
    "src": "sami_blade2",
    "tier": "boss",
    "frame_size_2x": [
-    142,
-    106
+    192,
+    142
    ],
    "idle_body_2x": [
-    81,
-    89
+    110,
+    120
    ],
-   "top_to_foot_2x": 90,
+   "top_to_foot_2x": 121,
    "clipped": []
   },
   "will": {
@@ -5672,14 +5672,14 @@
    "src": "sami_shaman",
    "tier": "boss",
    "frame_size_2x": [
-    132,
-    118
+    178,
+    156
    ],
    "idle_body_2x": [
-    90,
-    90
+    122,
+    121
    ],
-   "top_to_foot_2x": 92,
+   "top_to_foot_2x": 124,
    "clipped": []
   },
   "shaman2": {
@@ -5688,14 +5688,14 @@
    "src": "sami_shaman2",
    "tier": "boss",
    "frame_size_2x": [
-    132,
-    118
+    178,
+    156
    ],
    "idle_body_2x": [
-    90,
-    90
+    122,
+    121
    ],
-   "top_to_foot_2x": 92,
+   "top_to_foot_2x": 124,
    "clipped": []
   },
   "vine": {
@@ -5704,14 +5704,14 @@
    "src": "sami_vine",
    "tier": "boss",
    "frame_size_2x": [
-    134,
-    102
+    180,
+    136
    ],
    "idle_body_2x": [
-    87,
-    93
+    117,
+    126
    ],
-   "top_to_foot_2x": 93,
+   "top_to_foot_2x": 126,
    "clipped": []
   },
   "vine2": {
@@ -5720,14 +5720,14 @@
    "src": "sami_vine2",
    "tier": "boss",
    "frame_size_2x": [
-    134,
-    102
+    180,
+    136
    ],
    "idle_body_2x": [
-    87,
-    93
+    117,
+    126
    ],
-   "top_to_foot_2x": 93,
+   "top_to_foot_2x": 126,
    "clipped": []
   },
   "lead": {

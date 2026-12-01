@@ -2,8 +2,8 @@
  "id": "sami_vine",
  "rig": "sami_vine.json",
  "tex_prefix": "e_sami_vine",
- "scale": 0.167,
- "canvas": 320,
+ "scale": 0.2255,
+ "canvas": 448,
  "dens": [
   2,
   1
