@@ -1,7 +1,7 @@
 {
   "_doc": "萨米主题包占位（docs/391 T-R1，11-19）：只为验证主题开关（--theme=sami / build.json theme）和无灯火 / 灯标主题能进局。数据与地图暂时全指向水月（themes/deep_sea/data），没有机制、没有模块（g.knight 用 scripts/core/knight_none.gd，g.ishar / g.duck 为 null）。T-B1 起由主题会话换成萨米自己的 data / maps / mech / mod（docs/369 清单）。",
   "id": "sami",
-  "name": "萨米的意志",
+  "name": "探索者的银凇止境",
   "data": {
     "waves": "res://themes/deep_sea/data/waves.json",
     "enemies": "res://themes/deep_sea/data/enemies.json",
@@ -27,5 +27,15 @@
     "default": "deep_sea"
   },
   "assets": {},
-  "modules": {}
+  "modules": {},
+  "pick": {
+    "_doc": "切换主题界面（docs/416 §9，方向 A 斜切双幕，build/theme_pick_mock/DESIGN.md）：en_pre 小字前缀、en 英文名（原作字标写法）、name_font serif / heavy、en_font serif / montserrat、emblem 徽记、accent 强调色、fx 过场招牌效果 snow（宣告菱形 + 风雪白屏）/ ripple（水纹 + 沉入深蓝）",
+    "en_pre": "EXPEDITIONER'S",
+    "en": "JOKLUMARKAR",
+    "name_font": "heavy",
+    "en_font": "montserrat",
+    "emblem": "res://themes/sami/ui/emblem.png",
+    "accent": "#C8D6DE",
+    "fx": "snow"
+  }
 }

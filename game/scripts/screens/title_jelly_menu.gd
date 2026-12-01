@@ -20,6 +20,7 @@ const MENU := [
 	# 还有没领的奖励时带「领 N 张」角标（N = 没领的项 × 每项张数，st.sup_badge）
 	{"id": 10, "cn": "支持作者", "en": "SUPPORT", "slot": "list", "icon": "support", "tier": 1},
 	{"id": 2, "cn": "Boss 演练", "en": "TRIAL", "slot": "list", "icon": "trial", "tier": 2, "tag": "测试版"},
+	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "foot"},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）；放底部一行，不挤左侧列表与集结出发
 	{"id": 4, "cn": "设置", "en": "SETTINGS", "slot": "foot"},
 	{"id": 3, "cn": "操作说明", "en": "GUIDE", "slot": "foot"},
 	{"id": 9, "cn": "意见反馈", "en": "FEEDBACK", "slot": "foot"},   # 11-07 用户：标题页底部一行（docs/311）；没配反馈目标时 title._menu_ids 去掉
@@ -404,6 +405,9 @@ static func _icon(ci: CanvasItem, c: Vector2, kind: String, col: Color, k: float
 			ci.draw_arc(c + Vector2(0, 4) * s, 3.5 * s, 0.0, TAU, 16, col, lw, true)
 		"support":   # 心形（支持作者）
 			ln.call([[0, 11], [-11, 0], [-12, -6], [-9, -10], [-4, -11], [0, -6], [4, -11], [9, -10], [12, -6], [11, 0], [0, 11]])
+		"theme":   # 两枚交叠的菱形徽记（切换主题，docs/416）
+			ln.call([[-5, -11], [4, -2], [-5, 7], [-14, -2], [-5, -11]])
+			ln.call([[5, -7], [14, 2], [5, 11], [-4, 2]])
 		"trial":
 			ln.call([[-11, -10], [11, 10]])
 			ln.call([[-11, 10], [11, -10]])

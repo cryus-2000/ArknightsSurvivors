@@ -473,15 +473,22 @@ func _now() -> float:
 ## 层的含义：battle 三段 = [底层 平静, 打击乐 交战, 驱动 激战]；boss = [全曲]；final* = [p1 一阶段, p2 二阶段叠加]
 ## final = 结局一最终 Boss；final_knight / final_ishar / final_izumik = 结局二 / 三 / 四最终 Boss 各自的曲子（10-28，docs/164 §7；缺文件时 music_director 退回 final）
 const SUNO_TRACKS := ["battle1", "battle2", "battle3", "boss", "final", "final_knight", "final_ishar", "final_izumik"]
-const SUNO_META := "res://audio/music/suno_layers.json"
+const SUNO_META := "res://audio/music/suno_layers.json"   # 水月（缺省）；别的主题由清单 assets.music_layers 指向自己的曲目表（docs/416 §1，T-D1）
+
+
+## 当前主题的分层曲目表路径（清单 assets.music_layers，没写 = SUNO_META；曲目名同 SUNO_TRACKS，文件仍按名字在 res://audio/music/ 找）
+static func suno_meta_path() -> String:
+	var p := str((preload("res://scripts/core/theme_pack.gd").manifest().get("assets", {}) as Dictionary).get("music_layers", ""))
+	return p if p != "" and FileAccess.file_exists(p) else SUNO_META
 
 
 func _suno_init() -> void:
-	if not FileAccess.file_exists(SUNO_META):
+	var meta_p := suno_meta_path()
+	if not FileAccess.file_exists(meta_p):
 		return
 	if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--nomusic"):
 		return   # 测量：不建配乐（量配乐注册对 WASM 堆高水位的贡献，docs/319 §10）
-	var meta = JSON.parse_string(FileAccess.get_file_as_string(SUNO_META))
+	var meta = JSON.parse_string(FileAccess.get_file_as_string(meta_p))
 	if not meta is Dictionary:
 		return
 	for tname in SUNO_TRACKS:

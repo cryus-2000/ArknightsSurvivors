@@ -8,6 +8,8 @@ extends Control
 const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")
 const Tips = preload("res://scripts/screens/loading_tips.gd")
+const ThemePack = preload("res://scripts/core/theme_pack.gd")
+var skin = null   # 主题的载入页（清单 ui.loading_skin，萨米）；null = 下面的深海水母原样
 const DIR := "res://art/ui/title_deep/"
 
 var font: Font
@@ -63,7 +65,10 @@ func _ready() -> void:
 	glow_ci.draw.connect(_draw_glow)
 	add_child(glow_ci)   # 一建好就挂上（在 _draw 之后画：辉光叠在底图与水母上）。以前到 begin() 才挂：没出发就退出时它是孤儿节点，
 	                     # 连同叠加材质的着色器一起泄漏，打包校验报 RID leaked（10-25）
-	tip_i = randi() % Tips.TIPS.size()
+	tip_i = randi() % Tips.tips().size()
+	var sp := str((ThemePack.manifest().get("ui", {}) as Dictionary).get("loading_skin", ""))
+	if sp != "" and ResourceLoader.exists(sp):
+		skin = load(sp).new()
 	visible = false
 
 
@@ -81,7 +86,7 @@ func begin() -> void:
 ## 真实进度（0–1）、阶段文字、阶段计数（done / total；total 0 = 不显示计数）
 func set_progress(f: float, what: String, n: Vector2i) -> void:
 	target = maxf(target, clampf(f, 0.0, 1.0))
-	stage = what
+	stage = Tips.label(what)   # 阶段名按主题改写（萨米：海嗣 → 敌人；水月不变）
 	count = n
 
 
@@ -135,7 +140,7 @@ func _process(delta: float) -> void:
 	tip_t += delta
 	if tip_t >= TIP_EVERY:
 		tip_t = 0.0
-		tip_i = (tip_i + 1) % Tips.TIPS.size()
+		tip_i = (tip_i + 1) % Tips.tips().size()
 	queue_redraw()
 	glow_ci.queue_redraw()
 
@@ -171,6 +176,14 @@ func _draw() -> void:
 	var vs := size
 	var a := _alpha()
 	var k := _k(vs)
+	if skin != null:
+		var sta := a
+		if not Cfg.reduce_motion:
+			sta *= clampf(tip_t / UM.T2, 0.0, 1.0) * clampf((TIP_EVERY - tip_t) / UM.T2, 0.0, 1.0)
+		skin.draw(self, vs, a, k, Tips.tips()[tip_i], sta)
+		if out_t >= 0.0:
+			draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0.01, 0.03, OUT_DIM * clampf(out_t / OUT_LEN, 0.0, 1.0)))
+		return
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0.01, 0.03))
 	# 深海底图（428×240 像素图，铺满后压暗）
 	var bk := maxf(vs.x / 428.0, vs.y / 240.0)
@@ -193,7 +206,7 @@ func _draw() -> void:
 	var ta := a
 	if not Cfg.reduce_motion:
 		ta *= clampf(tip_t / UM.T2, 0.0, 1.0) * clampf((TIP_EVERY - tip_t) / UM.T2, 0.0, 1.0)
-	var tip: String = Tips.TIPS[tip_i]
+	var tip: String = Tips.tips()[tip_i]
 	var tw: float = font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 52.0
 	var tx := vs.x / 2.0 - tw / 2.0
 	var ty := vs.y * 0.935
@@ -319,6 +332,8 @@ func draw_glow_rect(r: Rect2, col: Color) -> void:
 
 
 func _draw_glow() -> void:
+	if skin != null:
+		return
 	var vs := size
 	var a := _alpha()
 	if out_t >= 0.0:

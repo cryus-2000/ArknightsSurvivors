@@ -49,7 +49,9 @@ func _ready() -> void:
 	var bg_layer := CanvasLayer.new()
 	bg_layer.layer = -1
 	add_child(bg_layer)
-	title_bg = preload("res://scripts/title_deep.gd").new()
+	# 主题可换背景（清单 assets.title_bg_script：水月 = title_deep.gd 原样，萨米 = 暴风雪原 docs/396 §12）；没写就是深海水母
+	var tbg := str((preload("res://scripts/core/theme_pack.gd").manifest().get("assets", {}) as Dictionary).get("title_bg_script", ""))
+	title_bg = (load(tbg) if tbg != "" and ResourceLoader.exists(tbg) else preload("res://scripts/title_deep.gd")).new()
 	bg_layer.add_child(title_bg)
 	logo_ci = Control.new()   # Logo 单独一层：线性 + 多级纹理取样（标题页其余贴图沿用项目缺省的最近邻）
 	logo_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -61,6 +63,10 @@ func _ready() -> void:
 		var cd = JSON.parse_string(cf.get_as_text())
 		if cd is Dictionary:
 			credits_data = cd
+	# 主题自己的致谢条目（themes/<id>/data/credits_extra.json 的 sections 接在后面；水月没有这个文件 = 不变）
+	var cx = JSON.parse_string(FileAccess.get_file_as_string("res://themes/%s/data/credits_extra.json" % preload("res://scripts/core/theme_pack.gd").id())) if FileAccess.file_exists("res://themes/%s/data/credits_extra.json" % preload("res://scripts/core/theme_pack.gd").id()) else null
+	if cx is Dictionary and credits_data is Dictionary and credits_data.has("sections"):
+		(credits_data.sections as Array).append_array(cx.get("sections", []))
 	_op_layers()   # 选人页的信息面板 / 正文 / 浪幕子层（画在标题页自己的 _draw 之上）
 	cr_view = Control.new()
 	cr_view.clip_contents = true
@@ -429,9 +435,15 @@ func _ready() -> void:
 					sup_view.check())   # 截图：标题页盖上「支持作者」浮层（--supcheck 顺手点一次检查并领取）
 		if Cfg.dev_args().has("--fbopen"):
 			get_tree().create_timer(1.4).timeout.connect(open_feedback)   # 截图：标题页盖上意见反馈浮层
-		get_tree().create_timer(2.0).timeout.connect(func():
+		if Cfg.dev_args().has("--themeopen"):
+			get_tree().create_timer(1.4).timeout.connect(func():
+				open_theme_pick()   # 截图：标题页盖上「切换主题」浮层（docs/416）；--themeconfirm 再选第二张出确认行
+				if Cfg.dev_args().has("--themeconfirm"):
+					theme_view.pick(1))
+		get_tree().create_timer(2.0 if not Cfg.dev_args().has("--themeshot3") else 3.2).timeout.connect(func():
 			get_viewport().get_texture().get_image().save_png(_shot_dir() + "/shot_title.png")
-			get_tree().quit())
+			if not Cfg.dev_args().has("--themerec"):   # 切换主题录像（theme_pick_view --themerec）自己存帧、演完自己退出
+				get_tree().quit())
 	var tour_demo := false   # --tourdemo / --tipdemo=<id>：真人局（不带机器人）直接进对局演引导 / 小提示（screens/tour.gd）
 	for a in Cfg.dev_args():
 		if a == "--tourdemo" or a.begins_with("--tipdemo="):
@@ -643,7 +655,8 @@ func _process_main(delta: float) -> void:
 	# 背景：开场黑幕；被整屏界面盖住时停更（省网页帧时）；手机版式右下压暗（集结出发在那儿）
 	if title_bg != null:
 		title_bg.fade = (1.0 - _ease((intro - 0.1) / 1.1)) if intro < INTRO_LEN else 0.0
-		title_bg.paused = gallery.visible or meta_ui.visible or hunt_ui.visible or medals_ui.visible or diff_pick or op_pick or guide or credits or leaving >= 0.0
+		title_bg.paused = gallery.visible or meta_ui.visible or hunt_ui.visible or medals_ui.visible or diff_pick or op_pick or guide or credits or leaving >= 0.0 \
+			or (theme_view != null and theme_view.visible)   # 切换主题浮层自己画两张会动的缩略图（docs/416），标题背景先停
 		title_bg.corner = 1.0 if menu_lay.get("compact", false) else 0.0
 	if logo_ci != null:
 		logo_ci.size = size
@@ -803,12 +816,27 @@ func _close_info() -> void:
 
 ## 盖在标题上的界面（各自处理 Esc、关掉时 visible = false）：开着时标题不收输入，关掉那一帧 reveal_page。新的局外界面登记在这里
 func _overlays() -> Array:
-	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view]
+	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view, theme_view]
 
 
 ## 意见反馈浮层（docs/311）：标题页的反馈码只带版本号；第一次点时建
 var fb_view: Control = null
 var sup_view: Control = null
+var theme_view: Control = null
+func open_theme_pick() -> void:
+	if theme_view == null:
+		# 放在自己的 CanvasLayer（70）：在全屏后期层（post_fx，layer 6）之上，不吃边缘色散 / 暗角；载入页（80）与转场（90）仍在它上面
+		var tl := CanvasLayer.new()
+		tl.layer = 70
+		add_child(tl)
+		theme_view = preload("res://scripts/screens/theme_pick_view.gd").new()
+		tl.add_child(theme_view)
+	var csf: float = get_tree().root.content_scale_factor   # 触屏整体放大 1.15（settings.gd）：CanvasLayer 不跟着缩放，自己乘上
+	(theme_view.get_parent() as CanvasLayer).transform = Transform2D.IDENTITY.scaled(Vector2(csf, csf))
+	theme_view.size = size
+	theme_view.open()
+
+
 func open_support() -> void:
 	if sup_view == null:
 		sup_view = preload("res://scripts/screens/support_view.gd").new()
@@ -843,6 +871,8 @@ func _menu_ids() -> Array:
 		ids.erase(9)   # 意见反馈（docs/311）：当前平台没配反馈目标（balance feedback 留空）不显示
 	if not preload("res://scripts/core/toy_support.gd").enabled():
 		ids.erase(10)   # 支持作者（docs/313）：只在 B站 Toy 版出现
+	if preload("res://scripts/core/theme_pack.gd").selectable_ids().size() < 2:
+		ids.erase(11)   # 切换主题（docs/416）：包里能选的主题不到 2 个（Toy 包、萨米还没标 selectable）不显示
 	return ids
 
 
@@ -902,6 +932,8 @@ func _activate(i: int) -> void:
 			get_tree().quit()
 		10:
 			open_support()   # 支持作者（docs/313）：浮层，不走转场
+		11:
+			open_theme_pick()   # 切换主题（docs/416）：二选一卡片浮层，确认后存档 + 重启
 		9:
 			open_feedback()   # 不走转场：复制反馈码要紧跟玩家点按（浏览器剪贴板 / 跳转都认用户手势）
 		6:
