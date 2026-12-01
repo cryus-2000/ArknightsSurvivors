@@ -258,12 +258,17 @@ func _ready() -> void:
 	izu["invuln"] = true
 	izu.pos = Vector2(0, 0)
 	izu["id"] = 900
-	var k1 := enemy(Vector2(500, 0))
-	k1["feed"] = true
-	k1["feed_to_id"] = 900
+	# 截击半径按现行数据读（12-01：原来写死 k1 在 500 外，11-19 command/intercept_r 1200 → 320 后被排除）。
+	# k2 离本体 300（站位检查照旧）；队长站在 k2 外侧半个截击半径，k1 再往外半个半径——两只都在半径内，k2 离本体更近
+	var icr: float = preload("res://scripts/core/balance.gd").v("command/intercept_r", 1200.0)
+	var ppos0: Vector2 = g.ppos
 	var k2 := enemy(Vector2(-300, 0))
 	k2["feed"] = true
 	k2["feed_to_id"] = 900
+	g.ppos = k2.pos + Vector2(-0.5 * icr, 0)
+	var k1 := enemy(g.ppos + Vector2(-0.5 * icr, 0))
+	k1["feed"] = true
+	k1["feed_to_id"] = 900
 	g.enemies = [izu, k1, k2]
 	rp.slot = 0
 	g.frame_n += 1
@@ -282,6 +287,7 @@ func _ready() -> void:
 	k2.dead = true
 	g.frame_n += 1
 	check(rp._izu_intercept() == null, "intercept: stops when all offspring are cleared")
+	g.ppos = ppos0
 	rp.slot = 0
 	# 队长普攻照打无敌目标、技能暂缓（10-28 用户：「面对无敌的敌人可以继续普通攻击，但是可以不放技能，等不无敌了再放」）
 	var lp := RealProbe.new(g, {"id":"lp", "class":"狙击"})
