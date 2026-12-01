@@ -11,7 +11,8 @@ const Character = preload("res://scripts/characters/character.gd")
 const Affects = preload("res://scripts/run/affects.gd")
 const Bond = preload("res://scripts/run/link_bond.gd")   # 招募卡羁绊标签（docs/217）
 const CardMotion = preload("res://scripts/screens/card_motion.gd")   # 各种面板的入场动效分派（docs/62 第一批）
-const NodeIcons = preload("res://scripts/screens/node_icons.gd")   # 节点卡图标（docs/154）
+const NodeIcons = preload("res://scripts/screens/node_icons.gd")
+const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 节点卡图标（docs/154）
 const NodeCardsUI = preload("res://scripts/screens/node_cards_ui.gd")   # 翻节点卡卡面与演出（docs/154）
 const UM = preload("res://scripts/ui_motion.gd")
 const Bal = preload("res://scripts/core/balance.gd")
@@ -630,7 +631,24 @@ func check_event_panel(now := false) -> bool:
 	return false
 
 
+## 主题的事件面板外观（清单 ui.event_skin，萨米 docs/397 §9）：有就整块交给它画，没有（水月）= 下面原来的画法
+var _ev_skin = null
+var _ev_skin_done := false
+
+func ev_skin():
+	if not _ev_skin_done:
+		_ev_skin_done = true
+		var sp := str((ThemePack.manifest().get("ui", {}) as Dictionary).get("event_skin", ""))
+		if sp != "" and ResourceLoader.exists(sp):
+			_ev_skin = load(sp).new()
+	return _ev_skin
+
+
 func draw_event_bg(vs: Vector2) -> void:
+	var sk = ev_skin()
+	if sk != null:
+		sk.draw_bg(self, vs)
+		return
 	check_event_panel()
 	var F := ev_frame()
 	if lay().touch:
@@ -1580,6 +1598,10 @@ func draw_icon_fit(ci: CanvasItem, tx: Texture2D, c: Vector2, target: float, mod
 ## 事件选项条（C 版式）：左端撕边的暗条 + 墨圈里的图标 + 衬线标题 + 效果小牌 + 说明（Label）+ 右侧序号；
 ## 选中：浅色底 + 左侧蓝色竖条 + 蓝色序号
 func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
+	var sk = ev_skin()
+	if sk != null:
+		sk.draw_bar(self, card, o, i)
+		return
 	var hov: bool = card_on(card, i) and not o.get("disabled", false)   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
 	var hint_hov: bool = card_hover_only(card, i) and not o.get("disabled", false)
 	card.self_modulate.a = 0.45 if o.get("disabled", false) else 1.0   # 买不起的选项（深蓝之心的房间）整条压暗

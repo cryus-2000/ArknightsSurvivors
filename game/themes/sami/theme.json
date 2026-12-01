@@ -28,7 +28,9 @@
   "ui": {
     "_doc": "萨米界面主题项（docs/413）：difficulty_colors = 选难度页三档档位色（霜白 / 冷灰 / 淡坍缩紫，不用水月的青 / 黄 / 红），difficulty_mark = 左栏未选档位小方块",
     "difficulty_colors": ["#dfe6ec", "#a9b8c6", "#b4a3dd"],
-    "difficulty_mark": "#8fa0ad"
+    "difficulty_mark": "#8fa0ad",
+    "event_skin": "res://themes/sami/ui/event_skin.gd",
+    "loading_skin": "res://themes/sami/ui/loading_skin.gd"
   },
   "mechanics": [
     {
@@ -64,7 +66,10 @@
     "dir": "res://themes/deep_sea/data/maps",
     "default": "deep_sea"
   },
-  "assets": {},
+  "assets": {
+    "title_bg_script": "res://themes/sami/ui/title_bg.gd",
+    "difficulty_scene_script": "res://themes/sami/ui/difficulty_scene.gd"
+  },
   "modules": {},
   "pick": {
     "_doc": "切换主题界面（docs/416 §9，方向 A 斜切双幕，build/theme_pick_mock/DESIGN.md）：en_pre 小字前缀、en 英文名（原作字标写法）、name_font serif / heavy、en_font serif / montserrat、emblem 徽记、accent 强调色、fx 过场招牌效果 snow（宣告菱形 + 风雪白屏）/ ripple（水纹 + 沉入深蓝）",
