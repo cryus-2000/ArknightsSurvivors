@@ -52,6 +52,9 @@ var top_atlases := {}
 var _next_atlas_sweep := 0.0
 var parts := []       # [pos(地面) Vector2, z, vel Vector2, vz, age, life, kind(int), ph, type]
 var flashes := []     # [type, kind, pos(屏上，已含高度), frame 计时]
+var ghosts := []      # 消失余影（12-01 用户：弹别瞬间没掉）[type, 弹体格键, 芯格键（-1 无）, pos(地面), vel, age, dur, 缩放终值]；纯画面，判定早已随弹删掉
+const GROW_T := 0.12  # 出现：从出手点 0.12 秒展开（0.35 → 1.12 → 1）
+const GHOST_CAP := 160
 var _last_t := -1.0
 var _dt := 0.0
 var _hooked := false
@@ -103,6 +106,16 @@ func frame(bulfx) -> void:
 	_dt = clampf(t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = t
 	_flash_n = 0
+	if not ghosts.is_empty():
+		var gk := 0
+		for gh in ghosts:
+			gh[5] = float(gh[5]) + _dt
+			if float(gh[5]) < float(gh[6]):
+				gh[3] = (gh[3] as Vector2) + (gh[4] as Vector2) * _dt
+				gh[4] = (gh[4] as Vector2) * maxf(0.0, 1.0 - 8.0 * _dt)
+				ghosts[gk] = gh
+				gk += 1
+		ghosts.resize(gk)
 	if _on:
 		for e in g.bosses:
 			if not e.dead:
@@ -576,17 +589,95 @@ func draw(w, pre = null) -> void:
 			continue
 		var submitted: Dictionary = world_atlases if g.wcv == g else top_atlases
 		submitted[t] = tex
+		var nowt: float = float(g.t)
 		for it in items:
-			_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
+			var gs: float = _grow(it[0], nowt)
+			it.append(gs)
+			if gs < 0.0:
+				_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
+			else:
+				_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)))
 		if need_core and items.size() > 1:
 			for it in items:
 				if it[6] != Rect2():
-					_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+					if float(it[7]) < 0.0:
+						_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+					else:
+						_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[6], float(it[7]), lerpf(0.45, 1.0, minf(1.0, float(it[7]))))
+	_draw_ghosts(vr)
 	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
 	_draw_parts(w, vr)
 	w.tb_flush()
 	if pf: g.prof_add("bb_parts_draw", t0)
+
+
+## 出现展开缩放：出生 GROW_T 秒内 0.35 → 1.12（前 70%）→ 1；之后返回 -1（照常画）
+func _grow(b: Dictionary, nowt: float) -> float:
+	var t0 = b.get("_bv2t")
+	if t0 == null:
+		return -1.0
+	var u: float = (nowt - float(t0)) / GROW_T
+	if u >= 1.0 or u < 0.0:
+		b.erase("_bv2t")
+		return -1.0
+	return lerpf(0.35, 1.12, u / 0.7) if u < 0.7 else lerpf(1.12, 1.0, (u - 0.7) / 0.3)
+
+
+## 按缩放 / 透明度画一格（缩放后仍吸附 2 像素格、最近邻）
+func _blit_k(tex: Texture2D, center: Vector2, rc: Rect2, k: float, a: float) -> void:
+	var sz: Vector2 = (rc.size * PX * k / PX).round() * PX
+	if sz.x < PX or sz.y < PX:
+		return
+	var tl: Vector2 = ((center - sz * 0.5) / PX).floor() * PX
+	g.wcv.draw_texture_rect_region(tex, Rect2(tl + g.draw_off, sz), rc, Color(_mod.r, _mod.g, _mod.b, a))
+
+
+## 消失余影：弹体原样按自己的方向继续滑一点、缩小 / 放大并淡出（GHOST 0.1–0.15 秒）
+func _draw_ghosts(vr: Rect2) -> void:
+	for gh in ghosts:
+		var t: String = gh[0]
+		var A: Dictionary = _atlas.get(t, {})
+		if A.is_empty() or not A.cells.has(int(gh[1])):
+			continue
+		var p: Vector2 = (gh[3] as Vector2) + LIFT
+		if not vr.has_point(p):
+			continue
+		var tex := _tex(t)
+		if tex == null:
+			continue
+		var u: float = clampf(float(gh[5]) / float(gh[6]), 0.0, 1.0)
+		var k: float = lerpf(1.0, float(gh[7]), u)
+		var a: float = (1.0 - u) * (1.0 - u * 0.4)
+		_blit_k(tex, p, A.cells[int(gh[1])], k, a)
+		if int(gh[2]) >= 0 and A.cells.has(int(gh[2])) and u < 0.5:
+			_blit_k(tex, p, A.cells[int(gh[2])], k, a * (1.0 - u * 2.0))
+
+
+func _add_ghost(b: Dictionary, reason: String) -> void:
+	var kr = b.get("_bv2k")
+	if kr == null or ghosts.size() >= GHOST_CAP:
+		return   # 没被本模块画过（显形期走 mid_card 等）：不留余影
+	var t: String = str(b.get("src_type", ""))
+	var sh: String = kr[0]
+	var di := 0
+	if _directional(sh):
+		di = posmod(int(round(float(b.get("_bv2a", 0.0)) / (TAU / DIRS))), DIRS)
+	var ph := 0
+	if sh == "crescent":
+		ph = int(g.t * 6.0 + int(b.get("_bid", 0))) % 3
+	var kb: int = _key(sh, float(kr[1]), di, ph, false)
+	if not _has(t, kb):
+		return
+	var kc: int = kb + 1 if sh != "shell" and sh != "crescent" and _has(t, kb + 1) else -1
+	var vel: Vector2 = b.get("vel", Vector2.ZERO)
+	match reason:
+		"hit":
+			ghosts.append([t, kb, kc, b.pos, vel * 0.15, 0.0, 0.10, 1.35])
+		"expire":
+			ghosts.append([t, kb, kc, b.pos, vel * 0.6, 0.0, 0.15, 0.55])
+		_:
+			ghosts.append([t, kb, kc, b.pos, vel * 0.3, 0.0, 0.12, 0.6])
 
 
 var _mod := Color.WHITE
@@ -1011,6 +1102,7 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 		return false
 	var t: String = str(b.get("src_type", ""))
 	warm(t)
+	b["_bv2t"] = float(g.t)   # 出现展开（draw 里 _grow）
 	var vel: Vector2 = b.get("vel", b.get("v0", Vector2.ZERO))
 	var a := vel.angle()
 	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）
@@ -1033,9 +1125,11 @@ func _on_die(b: Dictionary, reason: String, p: Vector2) -> bool:
 	if not _on:
 		return false
 	var t: String = str(b.get("src_type", ""))
-	if reason == "expire":
-		for i in 2:
-			_emit(t, b.pos, 16.0, Vector2(rng.randfn(0, 30), rng.randfn(0, 30)), 10.0, 0.4, KINDS.find("debris"))
+	_add_ghost(b, reason)
+	if reason == "expire":   # 到时限：余影淡出 + 两三点火星顺着飞行方向散开（判定已随弹删掉）
+		var fv: Vector2 = (b.get("vel", Vector2.ZERO) as Vector2) * 0.35
+		for i in 2 + rng.randi() % 2:
+			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("ember"))
 		return true
 	if _flash_n < 8:
 		_flash_n += 1
