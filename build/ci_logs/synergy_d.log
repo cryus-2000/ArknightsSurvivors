@@ -5,7 +5,7 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 ulpianus n=7 ms=3
+PF FXLAZY t=0.0 ulpianus n=7 ms=7
 SYNERGY checks=9 failures=0
 PF RUNRELEASE tex=0 audio=0
 

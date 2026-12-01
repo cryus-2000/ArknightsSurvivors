@@ -5,8 +5,8 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 eyjafjalla n=26 ms=13
-PF FXLAZY t=0.0 logos n=27 ms=14
+PF FXLAZY t=0.0 eyjafjalla n=26 ms=14
+PF FXLAZY t=0.0 logos n=27 ms=17
 THREE OPERATOR ART failures=0
 PF RUNRELEASE tex=0 audio=0
 
