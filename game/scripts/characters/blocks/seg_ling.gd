@@ -267,6 +267,7 @@ static func _lg_ming(o, b: Dictionary) -> void:
 			got += 1
 			_lg_ming_hit(o, e, dmg, bind, ve, str(sr[1]), bool(sr[2]))
 			_lg_fx(o, "lg_ming", {"from": from, "e": e, "bind": bind, "summon": bool(sr[2])})
+			o.fx({"kind": "ring", "pos": e.pos, "r": float(e.r) + 8.0, "r0": float(e.r), "life": 0.35, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 			o.fx({"kind": "line", "pos": from, "to": e.pos + Vector2(0, -float(e.r)), "life": 0.25, "col": LG_INK, "w": 2.0})
 			if chain and not e.dead:   # 节点「鸣瑟·连」：再跳向近旁一名没被鸣瑟打中的敌人
 				for e2 in o.nearest_enemies(4, float(b.get("chain_r", 120.0)), e.pos):
@@ -274,6 +275,8 @@ static func _lg_ming(o, b: Dictionary) -> void:
 						continue
 					hit[int(e2.id)] = true
 					_lg_ming_hit(o, e2, dmg * float(b.get("chain_mult", 0.6)), bind, ve, str(sr[1]), bool(sr[2]))
+					_lg_fx(o, "lg_ming", {"from": e.pos + Vector2(0, -float(e.r)), "e": e2, "bind": bind, "summon": bool(sr[2]), "chain": true})   # 鸣瑟·连 跳一下：转平面下也画
+					o.fx({"kind": "ring", "pos": e2.pos, "r": float(e2.r) + 8.0, "r0": float(e2.r), "life": 0.35, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 					o.fx({"kind": "line", "pos": e.pos + Vector2(0, -float(e.r)), "to": e2.pos + Vector2(0, -float(e2.r)), "life": 0.25, "col": LG_INK, "w": 1.5})
 					break
 
@@ -286,7 +289,6 @@ static func _lg_ming_hit(o, e: Dictionary, dmg: float, bind: float, ve: float, s
 	o.deal_damage(e, dmg * (ve if e.elite or e.boss else 1.0))
 	if not e.dead and not e.boss and bind > 0.0:
 		o.add_cc(e, bind * (0.5 if e.elite else 1.0))
-	o.fx({"kind": "ring", "pos": e.pos, "r": float(e.r) + 8.0, "r0": float(e.r), "life": 0.35, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 
 
 # ---------------------------------------------------------------- S3「宁作吾」：弦惊吞下在场的龙，合成第二形态
@@ -340,5 +342,6 @@ static func _lg_ink(o, b: Dictionary) -> void:
 		if first:
 			o.last_hit_pos = e.pos
 			first = false
+		_lg_fx(o, "lg_ink", {"c": e.pos, "e": e, "r": r})   # 泼墨：转平面下由令一节画（各一个小「点」）
 		o.fx({"kind": "ring", "pos": e.pos, "r": r, "r0": 4.0, "life": 0.25, "col": LG_INK, "floor": true, "w": 2.0, "alpha": 0.8})
 		o.fx({"kind": "line", "pos": o.pos + Vector2(0, -30), "to": e.pos + Vector2(0, -float(e.r)), "life": 0.18, "col": LG_INK, "w": 1.0})
