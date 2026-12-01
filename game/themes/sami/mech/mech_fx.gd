@@ -1352,7 +1352,7 @@ func _blade_front(w, now: float) -> void:
 				_:
 					_thrown(w, x, t, hold)
 		# 呼吸：它的国度往外胀时，边上一圈雾块往外涌（不画细环）
-		if float(e.get("br_until", 0.0)) > now:
+		if false and float(e.get("br_until", 0.0)) > now:   # 12-02 原作：国度不呼吸，边上不再往外涌雾
 			var km = g.mech("kingdom")
 			if km != null:
 				var sw: float = (35.0 if e.type == "wanderer" else 20.0) * sin(PI * (1.0 - (float(e.br_until) - now) / 0.6))
@@ -1980,7 +1980,7 @@ func _kd_grid(cv, km, now: float) -> void:
 			fade = clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
 		if fade <= 0.0:
 			continue
-		var r: float = float(k.r)
+		var r: float = float(k.get("r0", k.r))   # 12-02 原作：国度静止铺地，不跟「呼吸」胀缩（判定侧 _breath 另由 Boss 会话处理）
 		if k.has("b"):
 			_kd_seg(cells, k.pos, k.b, r, age, fade, 900.0)
 			continue
