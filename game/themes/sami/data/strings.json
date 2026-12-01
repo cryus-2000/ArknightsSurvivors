@@ -1,5 +1,5 @@
 {
- "_doc": "萨米主题文案覆盖表（scripts/core/theme_text.gd TT.t 读；docs/412，用户 11-25 定）。键 = 公用代码里的文案位置，值 = 萨米下显示的文字；空串 = 萨米下不显示这句。水月没有这个文件 = 全部代码原文。萨米原作没有对应叫法的一律用中性描述（「大群」→「敌群」），本作拟的写法在 docs/412 §清理记录里逐条列出；文风过 docs/76。",
+ "_doc": "萨米主题文案覆盖表（scripts/core/theme_text.gd TT.t 读；docs/412，用户 11-25 定）。键 = 公用代码里的文案位置，值 = 萨米下显示的文字；空串 = 萨米下不显示这句。水月没有这个文件 = 全部代码原文。萨米原作没有对应叫法的一律用中性描述（「大群」→「敌群」），本作拟的写法在 docs/412 §清理记录里逐条列出；文风过 docs/76。 难度（用户 11-25 定方案 A，docs/413 §7.1）：页名「挑战自然」= 原作萨米难度体系名；副标题「冰原侵蚀冻土，阴影不见尽头」= 原作挑战自然·0 原文；三档「高寒 / 冻土 / 极地」取自原作收藏品强化名；英文 COLD / PERMAFROST / POLAR 为本作拟（原作英文版未查到）。剖面说明（地形 / 层名）不在这里，由 map-art 的萨米剖面脚本给（claude/sami-difficulty-bg）。dmod.frost_max 置空：萨米不用水月的寒霜层数（mech_cold 换成寒冷值）。dmod.ctrl_start 置空：「普通敌人的寒霜、束缚、创口提前到 5:00」是水月敌人特质（cold_hit / root_hit / wound_hit），萨米敌人表一条都没有，这档旋钮在萨米下不起作用；萨米的寒冷 / 冻结来自风雪圈外与 mech_cold，和 ctrl_start 无关，写成寒冷 / 冻结也不对，所以不显示（协调人 11-25）。分享卡三连框名「雪原」用户 11-25 定。",
  "zone.status": "风雪",
  "zone.out": "身处风雪！返回安全区",
  "zone.soon": "",
@@ -18,10 +18,6 @@
  "dmod.mire_dmg": "",
  "dmod.horde": "敌群规模 +%d%%",
  "dmod.horde_in_boss": "Boss 在场时敌群照常来袭",
- "diff.profile": "地形剖面",
- "diff.layer0": "雪原 / SNOWFIELD",
- "diff.layer1": "冰川 / GLACIER",
- "diff.layer2": "深谷 / CHASM",
  "diff.hint2": "Boss 在场时敌群照常来袭。",
  "title.guide_foot": "编队、指挥、藏品、商人：见开局指南",
  "gallery.hide": "OIL|WRECK|RIDGE|PEAK|MIRE|BEACON",
@@ -29,5 +25,16 @@
  "gallery.desc.MAGNET": "拾取后吸取全场的经验结晶与源石锭。小怪低概率掉落，精英与 Boss 必掉磁铁或回复药剂。",
  "gallery.desc.CHEST": "地图上定期出现，打开后获得藏品。",
  "gallery.desc.MERCHANT": "每次探索出现 3 次，每次停留 60 秒。靠近即可交易：藏品、回复与刷新。",
- "gallery.doctor_chips": "随行|指挥"
+ "gallery.doctor_chips": "随行|指挥",
+ "diff.page": "挑战自然",
+ "diff.page_sub": "冰原侵蚀冻土，阴影不见尽头",
+ "diff.0.name": "高寒",
+ "diff.1.name": "冻土",
+ "diff.2.name": "极地",
+ "diff.0.en": "COLD",
+ "diff.1.en": "PERMAFROST",
+ "diff.2.en": "POLAR",
+ "dmod.frost_max": "",
+ "dmod.ctrl_start": "",
+ "share.frame_triple": "雪原"
 }

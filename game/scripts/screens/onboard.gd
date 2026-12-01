@@ -108,6 +108,7 @@ var ev := {}                 # 事件计数：oil / wheel
 var ev0 := {}                # 当前卡开始时的事件计数
 var recruit_t := -1.0        # 第一次编队 ≥ 2 人的局内时刻
 var beacons0 := 0
+var decl0 := 0           # 萨米「密文板」一步开始时已宣告的次数（docs/413 §4）
 var lv0 := 1                 # 当前卡开始时的等级（「经验与升级」：升过一级才算）
 var skip_rect := Rect2()
 var now := 0.0               # 真实秒（演示动画用）
@@ -381,6 +382,12 @@ func _trigger(id: String) -> bool:
 			return g.ult != null and g.ult.full()
 		"link":
 			return g.ult != null and int(g.ult.stats.get("v2_links", 0)) > 0
+		"cold":   # 萨米：寒冷积到三成以上才提示（docs/413 §4）
+			var cm = g.mech("cold")
+			return cm != null and float(cm.cold) > 30.0
+		"totem":   # 萨米：手里第一次凑出能宣告的一对密文板
+			var tm = g.mech("totem")
+			return tm != null and not (tm.pairs() as Array).is_empty()
 		"mire":
 			if g.in_mire > 0.05:
 				return true
@@ -410,7 +417,31 @@ func _moot(id: String) -> bool:
 			return drill and (g.squad.size() < 2 or not g.squad.cmd_on() or g.wheel.item_index("focus") < 0 or _skip_focus)
 		"beacon":
 			return drill and (Bal.v("beacon/enabled", 1.0) <= 0.0 or _skip_beacon)
+		"cold":
+			return g.mech("cold") == null
+		"totem":
+			return g.mech("totem") == null
 	return false
+
+
+## 萨米演示局：发一对同色、能配的密文板（先找手里已有的；没有就挑第一块不带前置的布局 + 同色本因）
+func _give_totem_pair(tm) -> void:
+	if not (tm.pairs() as Array).is_empty():
+		return
+	for lid in tm.boards:
+		var L: Dictionary = tm.boards[lid]
+		if str(L.get("pos", "")) != "LOCATION" or L.has("needs") or str(L.get("color", "")) == "NONE":
+			continue
+		for eid in tm.boards:
+			var E: Dictionary = tm.boards[eid]
+			if str(E.get("pos", "")) != "EFFECT" or E.has("needs") or str(E.get("color", "")) != str(L.get("color", "")):
+				continue
+			tm.give(str(lid), true)
+			tm.give(str(eid), true)
+			if tm.why_not(str(lid), str(eid)) == "":
+				return
+			tm.hand.erase(str(lid))
+			tm.hand.erase(str(eid))
 
 
 ## 当前卡做完了吗
@@ -445,6 +476,9 @@ func _done(id: String) -> bool:
 			return _skip_focus or (_focus_given and (focus_tgt == null or bool(focus_tgt.dead) or cur_t - _focus_t >= FOCUS_SHOW))
 		"lamp":
 			return not drill or g.lamp > lamp0 + 1.0 or cur_t >= LAMP_WAIT
+		"totem":   # 宣告过一次就算做完；演示局等太久也放行
+			var tm = g.mech("totem")
+			return tm == null or (tm.log_decl as Array).size() > decl0 or (drill and cur_t > 25.0) or not drill
 	return cur_t >= INFO_SECS
 
 
@@ -613,6 +647,15 @@ func _show(id: String) -> void:
 				_focus_given = false
 				_focus_t = -1.0
 				_place_focus()
+			"cold":   # 萨米：队长寒冷先涨到七成，看得见减速（docs/413 §4）
+				var cm = g.mech("cold")
+				if cm != null:
+					cm.cold = maxf(float(cm.cold), 70.0)
+			"totem":   # 萨米：发一对同色、能配的布局 + 本因，教一次宣告
+				var tm = g.mech("totem")
+				if tm != null:
+					decl0 = (tm.log_decl as Array).size()
+					_give_totem_pair(tm)
 			"lamp":
 				# 灯火先降一截（看得见），身边两份灯油走过去捡
 				if g.lamp > LAMP_SET:
@@ -767,6 +810,12 @@ func _dev_act() -> void:
 				g.pick._goal = g.hud_ct() * (g.ppos + pack_dir * float(_dev_arg("--onboarddeploy=", "220"))) - g.pick._offset()   # --onboarddeploy=<距离>：录片用，部署点放远一点（撤回时触发瞬回）
 				if g.pick.t >= 1.3:
 					g.pick.confirm()
+		"totem":   # 机器人不会开面板：到点代为宣告手里第一对
+			var tm = g.mech("totem")
+			if tm != null and (tm.log_decl as Array).size() <= decl0:
+				var ps: Array = tm.pairs()
+				if not ps.is_empty():
+					tm.declare(ps[0][0], ps[0][1], tm._bot_picks(ps[0][0]))
 		"beacon":
 			# 机器人不会踩灯标：队长挪到灯标上，光圈自己读条点燃
 			if demo_beacon != null and not bool(demo_beacon.lit) and not bool(demo_beacon.dead):

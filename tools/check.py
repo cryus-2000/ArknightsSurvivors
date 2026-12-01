@@ -1256,6 +1256,7 @@ SCENE_REGRESSIONS = {
         ["--balance", "--seed=1", "--op=wisadel", "--metanodes=sh1,reg3,atk5,hp5,def4,xp4,disp1,disp2,disp3,disp4,dodge1,dodge2,dodge3"]),
     "roster": ("干员解锁（docs/109 §12）：开局 5 人、随机寻访先补齐职业、不重复、定向寻访 2 张、旧券折算、局终通关 1 张 / 未通关 0 张、满员折细胞、云存档并集", "roster_test", r"ROSTER failures=0", ["--roster=start5"]),
     "onboard_forced": ("新手引导强制部分（docs/219 §6）：第一次进游戏问题框无跳过、Esc 不选、两条线都走演示局（招募 / 连携 / 终结技 / 指挥）、连携一步到点直接触发、onboard_done 存档与云存档取或", "onboard_forced_test", r"ONBOARD FORCED failures=0", ["--balance", "--seed=1", "--op=mizuki", "--onboard=ask"]),
+    "sami_onboard": ("萨米新手引导与指南（docs/413 §4）：指南合并后无水月词、第 0 页生命与寒冷；演示局两条线有寒冷 / 密文板、无灯火 / 灯标；寒冷一步拉高寒冷值；密文板一步发一对能配的板、宣告即完成", "sami_onboard_test", r"SAMI ONBOARD failures=0", ["--balance", "--seed=1", "--op=mizuki", "--onboard=ask", "--theme=sami"]),
     "tour": ("首局聚光框引导 + 到点小提示（screens/tour.gd）：小提示每样只弹一次并记存档 / 排队、老存档不再弹、TIPS 与 Cfg.TIP_IDS 一致", "tour_test", r"TOUR failures=0", ["--roster=new"]),
     "theme_save": ("存档按主题分开（docs/366）：典型旧存档迁移前后可见进度一致、写出再读幂等、旧位置给旧版本、降级再升级不丢、第二主题各存各的、云存档 th 兼容与冲突合并", "theme_save_test", r"THEME SAVE checks=\d+ failures=0", []),
     "hidden_ops_save": ("暂不上线干员的老存档兜底（11-25）：封面 / 意向 / 刚解锁里的 HIDDEN id 退回缺省、名册 id 留档但名册 / 寻访看不到；打包副本里 load_def 静默", "hidden_ops_save_test", r"HIDDEN OPS SAVE failures=0", ["--roster=keep"]),

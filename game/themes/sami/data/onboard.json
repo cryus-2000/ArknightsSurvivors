@@ -1,0 +1,35 @@
+{
+ "_doc": "萨米主题的新手引导部分（docs/413 §4，11-25 协调人派；ThemePack.load_merged：cards 与共享卡片合并，drill / drill_vet / tips 整段用本主题的，text_replace 改写共享卡片里的水月句子）。演示局去掉水月的「灯火」「引航灯标」两步，换成「寒冷」「密文板」：寒冷一步开场把队长寒冷值拉到七成、看得见减速；密文板一步发一对同色能配的板、宣告一次即完成（onboard.gd）。卡片小动画在 onboard_demos.gd _cold / _totem。规则口径 docs/394，术语照原作。",
+ "cards": {
+  "cold": {
+   "title": "寒冷",
+   "en": "COLD",
+   "text": "安全区外会积累寒冷，移动越来越慢；寒冷积满即冻结，无法移动、攻击与冲刺。回到安全区立刻解冻。",
+   "hint": "看看寒冷条",
+   "toast": "安全区外会积累寒冷，积满即冻结；回到安全区立刻解冻。"
+  },
+  "totem": {
+   "title": "密文板",
+   "en": "TOTEM",
+   "text": "按 T 打开密文板：选一块布局、一块本因组成一句宣告，两块消耗，坍缩值 −1。同色组合会触发柯瓦狄协语。",
+   "touch": "点「密文」键打开密文板：选一块布局、一块本因组成一句宣告，两块消耗，坍缩值 −1。同色组合会触发柯瓦狄协语。",
+   "hint": "宣告一次",
+   "toast": "手里的密文板凑成一对了：按 T 打开，选布局与本因宣告，坍缩值 −1。",
+   "toast_touch": "手里的密文板凑成一对了：点「密文」键打开，选布局与本因宣告，坍缩值 −1。"
+  },
+  "final": {
+   "title": "最终 Boss",
+   "en": "FINAL",
+   "text": "最终 Boss 登场后不再刷新其他敌人，击败它即完成探索。",
+   "hint": "",
+   "toast_only": true
+  }
+ },
+ "drill": ["move", "xp", "recruit", "link", "ult", "deploy", "regroup", "cold", "totem", "focus", "drill_end"],
+ "drill_vet": ["recruit", "link", "ult", "deploy", "regroup", "cold", "totem", "focus", "drill_end"],
+ "tips": ["cold", "merchant", "boss", "final", "squad", "command", "ult", "link", "totem"],
+ "text_replace": {
+  "_doc": "共享 data/onboard.json 里的水月句子 → 萨米写法（docs/412 B53）",
+  "小队、灯火、指挥都讲完了": "小队、密文板、指挥都讲完了"
+ }
+}

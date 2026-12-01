@@ -154,6 +154,8 @@ static func load_merged(key: String) -> Dictionary:
 	for k in th:
 		if str(k) == "_doc":
 			continue
+		if str(k) == "text_replace":
+			continue   # 最后统一处理（见下）
 		if str(k) == "pages_insert":
 			var ins: Array = (th[k] as Array).duplicate()
 			ins.sort_custom(func(a, b): return int(a.at) < int(b.at))
@@ -165,7 +167,35 @@ static func load_merged(key: String) -> Dictionary:
 			(out[k] as Dictionary).merge(th[k], true)
 		else:
 			out[k] = th[k]
+	# text_replace（docs/413，萨米清水月内容）：主题部分写 {"旧串": "新串"}，合并后对共享部分的所有文字逐串替换；
+	# 整句被替换成空串的行从数组里去掉。水月主题部分没有这个键 = 内容不变
+	var rep = th.get("text_replace", null)
+	if rep is Dictionary and not (rep as Dictionary).is_empty():
+		out = _replace_all(out, rep)
 	return out
+
+
+static func _replace_all(x, rep: Dictionary):
+	if x is String:
+		var s: String = x
+		for k in rep:
+			if str(k) != "_doc":
+				s = s.replace(str(k), str(rep[k]))
+		return s
+	if x is Array:
+		var arr: Array = []
+		for v in x:
+			var r = _replace_all(v, rep)
+			if v is String and str(v) != "" and str(r) == "":
+				continue
+			arr.append(r)
+		return arr
+	if x is Dictionary:
+		var d: Dictionary = {}
+		for k in x:
+			d[k] = x[k] if str(k) == "_doc" else _replace_all(x[k], rep)
+		return d
+	return x
 
 
 static func _read_json(p: String) -> Dictionary:
