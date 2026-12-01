@@ -1,6 +1,6 @@
 # theme_toggle
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/theme_toggle_test.tscn -- --regression --seed=1 --themenorestart
-# 用时 3 秒；结束时全机 Godot 3 个
+# 用时 3 秒；结束时全机 Godot 4 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -688,8 +688,8 @@ ERROR: Drawing is only allowed inside this node's `_draw()`, functions connected
    GDScript backtrace (most recent call first):
        [0] _draw_transition (res://scripts/screens/theme_pick_view.gd:570)
        [1] _draw_fg (res://scripts/screens/theme_pick_view.gd:470)
-WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
-ERROR: 4 resources still in use at exit (run with --verbose for details).
+ERROR: 3 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)
 

@@ -5,7 +5,7 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 mizuki n=8 ms=7
+PF FXLAZY t=0.0 mizuki n=8 ms=6
 PF FXLAZY t=0.0 specter_unchained n=5 ms=2
 5 checks, 0 failed
 RESPONSE failures=0

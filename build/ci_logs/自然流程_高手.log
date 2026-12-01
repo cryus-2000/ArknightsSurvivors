@@ -1,6 +1,6 @@
 # 自然流程 · 高手
 # 参数：--headless --path /home/user/ArknightsSurvivors/game -- --balance --seed=2 --op=angelina --bot=expert --maxt=150 --dccheck
-# 用时 21 秒；结束时全机 Godot 3 个
+# 用时 20 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -10,7 +10,7 @@ ENDEV flip 0 incident homecoming t=55.0 cur=standard relics=[]
 ENDEV open homecoming t=55.0 cur=standard relics=[]
 ENDEV pick homecoming:2 t=55.0 cur=standard relics=[]
 BEACON mires t=60.1 mires=0
-PF FXLAZY t=78.6 kaltsit n=6 ms=10
+PF FXLAZY t=78.6 kaltsit n=6 ms=11
 PF FXLAZY t=110.6 lumen n=6 ms=1
 ENDEV deal m2 ["wish/", "elite/", "rest/"] t=115.0 cur=standard relics=[]
 ENDEV flip 2 rest  t=115.0 cur=standard relics=[]

@@ -1,12 +1,12 @@
 # onboard_forced
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/onboard_forced_test.tscn -- --regression --seed=1 --balance --seed=1 --op=mizuki --onboard=ask
-# 用时 12 秒；结束时全机 Godot 3 个
+# 用时 11 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 skadi n=14 ms=8
-ONBOARD card=link t=0.0 real=0.2
+PF FXLAZY t=0.0 skadi n=14 ms=12
+ONBOARD card=link t=0.0 real=0.3
 ONBOARD card=deploy t=0.0 real=0.3
 ONBOARD card=regroup t=0.0 real=0.3
 ONBOARD card=lamp t=0.0 real=0.3

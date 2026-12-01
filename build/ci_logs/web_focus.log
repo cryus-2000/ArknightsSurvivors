@@ -1,12 +1,12 @@
 # web_focus
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/web_focus_test.tscn -- --regression --seed=1 --touch --focustest --focuspause --op=mizuki --squad=hoshiguma,exusiai
-# 用时 13 秒；结束时全机 Godot 4 个
+# 用时 11 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF FXLAZY t=0.0 hoshiguma n=9 ms=4
-PF FXLAZY t=0.0 exusiai n=23 ms=5
+PF FXLAZY t=0.0 exusiai n=23 ms=4
 WEB FOCUS failures=0
 PF RUNRELEASE tex=0 audio=0
 

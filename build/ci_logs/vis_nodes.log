@@ -5,8 +5,8 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 exusiai n=23 ms=9
-PF FXLAZY t=0.0 kaltsit n=6 ms=11
+PF FXLAZY t=0.0 exusiai n=23 ms=6
+PF FXLAZY t=0.0 kaltsit n=6 ms=10
 24 checks, 0 failed
 VIS NODES failures=0
 PF RUNRELEASE tex=0 audio=0

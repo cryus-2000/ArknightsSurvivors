@@ -5,9 +5,9 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 hoshiguma n=9 ms=6
-PF FXLAZY t=0.0 exusiai n=23 ms=7
-PF FXLAZY t=60.0 lumen n=6 ms=2
+PF FXLAZY t=0.0 hoshiguma n=9 ms=8
+PF FXLAZY t=0.0 exusiai n=23 ms=9
+PF FXLAZY t=60.0 lumen n=6 ms=3
 SQUAD V2 checks=35 failures=0
 PF RUNRELEASE tex=0 audio=0
 

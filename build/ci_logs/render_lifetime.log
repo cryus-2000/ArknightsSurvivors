@@ -1,12 +1,46 @@
 # render_lifetime
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/render_lifetime_test.tscn -- --regression --seed=1 --lifetime-test
-# 用时 11 秒；结束时全机 Godot 3 个
+# 用时 11 秒；结束时全机 Godot 4 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-RENDER LIFETIME failures=0
+RENDER LIFETIME failures=3
 
 
 ## stderr
+SCRIPT ERROR: Invalid access to property or key 'prof_on' on a base object of type 'RefCounted (Run)'.
+          at: draw (res://scripts/render/boss_bullet_draw.gd:482)
+          GDScript backtrace (most recent call first):
+              [0] draw (res://scripts/render/boss_bullet_draw.gd:482)
+              [1] run (res://tests/boss_atlas_lifetime.gd:50)
+              [2] _ready (res://tests/render_lifetime_test.gd:165)
+FAIL: boss projectile submits one shell
+SCRIPT ERROR: Invalid access to property or key 'prof_on' on a base object of type 'RefCounted (Run)'.
+          at: draw (res://scripts/render/boss_bullet_draw.gd:482)
+          GDScript backtrace (most recent call first):
+              [0] draw (res://scripts/render/boss_bullet_draw.gd:482)
+              [1] run (res://tests/boss_atlas_lifetime.gd:60)
+              [2] _ready (res://tests/render_lifetime_test.gd:165)
+SCRIPT ERROR: Invalid access to property or key 'prof_on' on a base object of type 'RefCounted (Run)'.
+          at: draw (res://scripts/render/boss_bullet_draw.gd:482)
+          GDScript backtrace (most recent call first):
+              [0] draw (res://scripts/render/boss_bullet_draw.gd:482)
+              [1] run (res://tests/boss_atlas_lifetime.gd:63)
+              [2] _ready (res://tests/render_lifetime_test.gd:165)
+FAIL: unfinished world canvas retains atlas
+SCRIPT ERROR: Invalid access to property or key 'prof_on' on a base object of type 'RefCounted (Run)'.
+          at: draw (res://scripts/render/boss_bullet_draw.gd:482)
+          GDScript backtrace (most recent call first):
+              [0] draw (res://scripts/render/boss_bullet_draw.gd:482)
+              [1] run (res://tests/boss_atlas_lifetime.gd:70)
+              [2] _ready (res://tests/render_lifetime_test.gd:165)
+FAIL: unfinished upper canvas retains atlas
+SCRIPT ERROR: Invalid access to property or key 'carmen' on a base object of type 'Dictionary'.
+          at: run (res://tests/boss_atlas_lifetime.gd:76)
+          GDScript backtrace (most recent call first):
+              [0] run (res://tests/boss_atlas_lifetime.gd:76)
+              [1] _ready (res://tests/render_lifetime_test.gd:165)
+WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
 

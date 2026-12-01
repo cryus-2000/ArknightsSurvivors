@@ -6,7 +6,7 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF FXLAZY t=0.0 texas n=9 ms=6
-PF FXLAZY t=0.0 eyjafjalla n=26 ms=17
+PF FXLAZY t=0.0 eyjafjalla n=26 ms=16
 12 checks, 0 failed
 RESPONSE failures=0
 PF RUNRELEASE tex=0 audio=0

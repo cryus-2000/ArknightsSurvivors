@@ -1,14 +1,14 @@
 # render_perf
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/render_perf_test.tscn -- --regression --seed=1
-# 用时 9 秒；结束时全机 Godot 3 个
+# 用时 8 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-CIRCLE_US_10000=221998
-CIRCLE_US_10000=223499
-CIRCLE_US_10000=222104
-CIRCLE_US_10000=223787
+CIRCLE_US_10000=211803
+CIRCLE_US_10000=215755
+CIRCLE_US_10000=212123
+CIRCLE_US_10000=208911
 GPU_BEFORE=0
 GPU_ACTIVE=0 SIZE=(1280, 1280)
 GPU_IDLE=0

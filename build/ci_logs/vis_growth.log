@@ -5,9 +5,9 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 lappland n=10 ms=13
-PF FXLAZY t=0.0 wisadel n=6 ms=8
-PF FXLAZY t=60.0 kaltsit n=6 ms=12
+PF FXLAZY t=0.0 lappland n=10 ms=16
+PF FXLAZY t=0.0 wisadel n=6 ms=7
+PF FXLAZY t=60.0 kaltsit n=6 ms=11
 ENDEV deal m1 ["incident/craft", "incident/expedition"] t=60.0 cur=standard relics=[]
 93 checks, 0 failed
 VIS GROWTH failures=0

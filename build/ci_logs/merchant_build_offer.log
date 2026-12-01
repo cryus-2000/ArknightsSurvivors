@@ -1,11 +1,11 @@
 # merchant_build_offer
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/merchant_build_offer_test.tscn -- --regression --seed=1 --balance --op=skadi --squad=kaltsit
-# 用时 12 秒；结束时全机 Godot 2 个
+# 用时 11 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 kaltsit n=6 ms=13
+PF FXLAZY t=0.0 kaltsit n=6 ms=10
 SHOP ["热水壶", "“多功能”发夹", "贵族刺剑", "急救包", "灯油"]
 SHOP ["热水壶", "“多功能”发夹", "贵族刺剑", "急救包", "灯油"]
 SHOP ["折戟-突破  (可升级)", "支援急救包", "皇帝的恩宠", "急救包", "灯油"]

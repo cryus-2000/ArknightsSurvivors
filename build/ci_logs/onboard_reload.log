@@ -1,12 +1,12 @@
 # onboard_reload
 # 参数：--headless --audio-driver Dummy --fixed-fps 30 --path /home/user/ArknightsSurvivors/game -- --balance --realtime --seed=3 --op=mizuki --bot=master --nodeath --onboard=ask --onboardpick=0 --onboardreload --maxt=60
-# 用时 24 秒；结束时全机 Godot 3 个
+# 用时 23 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 ONBOARD card=recruit t=0.0 real=2.4
-PF FXLAZY t=0.1 irene n=21 ms=18
+PF FXLAZY t=0.1 irene n=21 ms=15
 ONBOARD card=link t=5.3 real=7.7
 ONBOARD card=ult t=10.6 real=13.0
 ONBOARD card=deploy t=14.9 real=18.3
@@ -15,7 +15,7 @@ ONBOARD card=lamp t=23.3 real=31.4
 ONBOARD card=beacon t=28.6 real=36.7
 BEACON lit cleared=3 in_s=1.8 min_d=0 hold_s=2.9 via=ring t=32.0 mires=3
 ONBOARD card=focus t=33.9 real=42.0
-PF FXLAZY t=45.4 saria n=9 ms=4
+PF FXLAZY t=45.4 saria n=9 ms=5
 ENDEV deal m1 ["incident/meeting", "incident/flame"] t=55.0 cur=standard relics=[]
 ENDEV flip 0 incident meeting t=55.0 cur=standard relics=[]
 ENDEV open meeting t=55.0 cur=standard relics=[]
