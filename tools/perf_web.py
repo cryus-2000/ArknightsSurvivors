@@ -25,6 +25,7 @@ BASE = os.path.join(gr.common_root(), "build", "_perfweb")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ARGS_RE = re.compile(r"OS\.get_cmdline_user_args\(\) if OS\.is_debug_build\(\) else PackedStringArray\(\)")
 RAF_JS = """<script>
+if(new URLSearchParams(location.search).get("gldepth")==="1")window.__syGLDepth=1;
 (function(){var ch=new MessageChannel(),q=[];ch.port1.onmessage=function(){var t=performance.now(),a=q;q=[];for(var i=0;i<a.length;i++)a[i](t);};
 window.requestAnimationFrame=function(cb){q.push(cb);if(q.length===1)ch.port2.postMessage(0);return q.length;};window.cancelAnimationFrame=function(){};
 var buf=[],send=function(){if(!buf.length)return;var b=buf.join("\\n");buf=[];fetch("/log",{method:"POST",body:b}).catch(function(){});};
