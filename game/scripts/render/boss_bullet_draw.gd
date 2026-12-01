@@ -136,8 +136,6 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
-	if b.has("wv"):
-		return false   # 利刃长斩波（一串判定弹画成一整道）仍由 mech_fx._long_wave 画
 	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)) and not _hold_own.has(str(b.get("src_type", ""))):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
