@@ -598,7 +598,7 @@ func _bb_on() -> bool:
 	if not _bb_reg:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7])   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true)   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 	return w.bbv2.on()
 
 
@@ -1149,25 +1149,27 @@ func _blade_ground(w, now: float) -> void:
 						solid = cc[1]
 						edge = cc[2]
 					else:
-						solid = PackedVector2Array([t.pos])
-						edge = PackedVector2Array([t.pos])
+						# 12-01：本体周围留空（扇心 46 px 内不压暗，黑色本体不和压暗糊成一团）；顶点对齐 2 px 像素格
+						solid = PackedVector2Array()
+						edge = PackedVector2Array()
 						for i in nseg + 1:
 							var bb: float = lerpf(a0, a1, float(i) / float(nseg))
 							var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
-							var rr: float = r3 * jj * gr * bf
-							edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
-							solid.append(t.pos + Vector2.from_angle(bb) * rr)
+							var rr: float = maxf(HOLE + 8.0, r3 * jj * gr * bf)
+							edge.append(_snap(t.pos + Vector2.from_angle(bb) * (rr + 10.0)))
+							solid.append(_snap(t.pos + Vector2.from_angle(bb) * rr))
+						for i in range(nseg, -1, -1):
+							var bb2: float = lerpf(a0, a1, float(i) / float(nseg))
+							solid.append(_snap(t.pos + Vector2.from_angle(bb2) * HOLE))
+							edge.append(_snap(t.pos + Vector2.from_angle(bb2) * HOLE))
 						if gr >= 1.0:
 							t.fx_cone_c[bi] = [ckey, solid, edge]
-					if alt:
-						_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
-						cv.draw_colored_polygon(solid, bands[bi][1])
-					else:
-						_dither_fan(cv, edge, bands[bi][1])
-						_fan_fill(cv, solid, bands[bi][1])
+					_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
+					cv.draw_colored_polygon(solid, bands[bi][1])   # 环扇（中间留空）不是星形，走任意多边形三角化
 				if pfc: g.prof_add(_pk("fxg_cone"), tc0)
-				for i in 6:
-					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
+				for i in 6:   # 12-01：裂缝从留空圈外起
+					var ai: float = lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025
+					_pcrack(w, t.pos + Vector2.from_angle(ai) * HOLE, ai, r3 * 0.97 - HOLE, k, sd + i * 17, 0.6)
 				if k > 0.55 and t.get("owner") is Dictionary:
 					var oe: Dictionary = t.owner
 					var fxs: float = -1.0 if cos(float(t.ang)) < 0.0 else 1.0
@@ -1425,15 +1427,13 @@ func _blade_front(w, now: float) -> void:
 		if ev[0] == "slash" or ev[0] == "spin":
 			# 国度 + 横斩（fm_b1）：刀带扫过后残留 0.35 秒再碎散，地上留弧形斩痕；spin = 旋身斩一整圈
 			var spin: bool = ev[0] == "spin"
-			if age > 0.95:
+			if age > 0.25:   # 12-01：刀光只留 0.25 秒
 				continue
 			keep.append(ev)
 			var sr: float = float(ev[5]) if ev.size() > 5 else 170.0
 			var hf: float = PI if spin else (PI / 3.0 if sr >= 240.0 else PI / 4.0)   # 11-30：横斩 / 接斩 / 收尾斩统一 90°
 			if not ev[4]:
-				ev[4] = true
-				if not spin:   # 旋身斩一整圈的斩痕读成细环（协调人 11-28），只给扇形斩留斩痕
-					barcs.append([p, float(ev[2]) - hf - 0.12, float(ev[2]) + hf + 0.12, sr, now])
+				ev[4] = true   # 12-01：不再留地上弧形斩痕（和细红斩线叠在一起太满）
 			_big_slash2(w, g.wcv, p, float(ev[2]), sr, age, hf, 0.2 if spin else 0.12)
 			continue
 		if ev[0] == "dash":
@@ -1934,10 +1934,35 @@ func _kd_seg(cells: Dictionary, a: Vector2, b: Vector2, hw: float, age: float, f
 			_kd_put(cells, Vector2i(ix, iy), rev * fade, d / hw)
 
 
+var ink_blob: Array = []
+
+
+## 软边墨团：噪声边缘的圆团，中心浓、往外按 4 档变淡（像素画的「软」：分档 + 边缘噪声，不用平滑渐变）
+func _ink_blob_bake(seed: int) -> Texture2D:
+	var sz := 24
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.frequency = 0.18
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var c: float = float(sz) * 0.5
+	for y in sz:
+		for x in sz:
+			var d: float = Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length() / c
+			var v: float = 1.0 - d + n.get_noise_2d(float(x), float(y)) * 0.35
+			if v <= 0.05:
+				continue
+			var a: float = floorf(clampf(v * 1.6, 0.0, 1.0) * 4.0) / 4.0 * 0.55
+			if a <= 0.0:
+				continue
+			img.set_pixel(x, y, Color(KD_INK.r, KD_INK.g, KD_INK.b, a))
+	return ImageTexture.create_from_image(img)
+
+
 func _kd_grid(cv, km, now: float) -> void:
 	if wisp_tex.is_empty():
 		for i in 4:
 			wisp_tex.append(_wisp_bake(2101 + i * 13))
+			ink_blob.append(_ink_blob_bake(3301 + i * 17))
 	var cells := {}
 	for k in km.list:
 		if k.kind == "nursery":
@@ -1981,13 +2006,11 @@ func _kd_grid(cv, km, now: float) -> void:
 			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
-		# 墨底：内部格子铺满不留缝（连成一片墨，不读成一格格窗）；靠边的格（edge > 0.65）四角按哈希缩进成参差烟边
-		var ink := Color(KD_INK.r, KD_INK.g, KD_INK.b, KD_FLOOR * al * (1.0 - 0.35 * edge))
-		if edge < 0.65:
-			cv.draw_rect(Rect2(o, Vector2(KC_W, KC_H)), ink)
-		else:
-			var ins := Vector4(float(hs % 9), float((hs >> 4) % 7), float((hs >> 8) % 9), float((hs >> 12) % 7)) * (edge - 0.3) * 1.6
-			cv.draw_colored_polygon(PackedVector2Array([_snap(o + Vector2(ins.x, ins.y)), _snap(o + Vector2(KC_W - ins.z, ins.y * 0.5)), _snap(o + Vector2(KC_W - ins.w * 0.6, KC_H - ins.x * 0.5)), _snap(o + Vector2(ins.z * 0.5, KC_H - ins.w))]), ink)
+		# 12-01 协调人（硬边黑方格读成马赛克）：每格画一团软边墨团（噪声边缘、4 档透明度，约 2.3 倍格子大、互相叠），
+		# 内部叠得多就浓、边缘只叠一两层就淡；浓淡按哈希错开 ±20%；格子只当铺设单位，画面上看不出方格
+		var bs := Vector2(KC_W * 2.3, KC_H * 2.5) * (0.85 + 0.3 * float(hs % 11) / 10.0)
+		var bc := o + Vector2(KC_W, KC_H) * 0.5 + Vector2(float((hs >> 5) % 9) - 4.0, float((hs >> 9) % 7) - 3.0)
+		cv.draw_texture_rect(ink_blob[hs % 4], Rect2(_snap(bc - bs * 0.5), bs), false, Color(1, 1, 1, KD_FLOOR * al * (0.8 + 0.4 * float((hs >> 3) % 5) / 4.0) * (1.0 - 0.3 * edge)))
 		for j in 1:
 			var hj: int = (hs >> (j * 5)) & 1023
 			var ph: float = fmod(now * 0.3 + float(hj) / 1023.0, 1.0)   # 每道烟丝 3.3 秒一个循环：慢慢升起、淡出、底下再冒
@@ -6262,7 +6285,10 @@ func _dither_poly(cv, pts: PackedVector2Array, col: Color) -> void:
 
 
 ## 粗像素裂缝（宽 ≥3 美术格）：锯齿折线（点按 2 世界像素取整）+ 每 40 一根分叉；暗槽 6–8 + 受光唇 + 后段缝里透暗红
-func _pcrack(w, a: Vector2, ang: float, L: float, k: float, sd: int) -> void:
+const HOLE := 46.0   # 扇形预警在本体周围留空的半径
+
+
+func _pcrack(w, a: Vector2, ang: float, L: float, k: float, sd: int, wk := 1.0) -> void:
 	var lim: float = L * clampf(k * 1.25, 0.0, 1.0)
 	if lim < 4.0:
 		return
@@ -6275,7 +6301,7 @@ func _pcrack(w, a: Vector2, ang: float, L: float, k: float, sd: int) -> void:
 		x = minf(lim, x + 18.0 + float(absi(hash(Vector2i(sd, i))) % 10))
 		var j: float = (float(absi(hash(Vector2i(sd + 5, i))) % 100) / 50.0 - 1.0) * 9.0
 		var q: Vector2 = _snap(a + d * x + nv * j)
-		var wd: float = 8.0 - 3.0 * x / L
+		var wd: float = (8.0 - 3.0 * x / L) * wk
 		w.tb_line(prev, q, Color(0.08, 0.04, 0.07, 0.95), wd)
 		w.tb_line(prev + Vector2(1, wd * 0.5), q + Vector2(1, wd * 0.5), Color(A1_LIT, 0.7), 2.0)
 		if k > 0.5 and x < lim - 20.0:

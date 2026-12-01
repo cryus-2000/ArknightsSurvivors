@@ -72,13 +72,18 @@ func on() -> bool:
 
 ## 主题登记（docs/spec/bullets.md §1：萨米也用这一套弹，按各 Boss 专属色）：src_type → 色带 6 色（白 → 淡 → 亮 → 主 → 深 + 暗边）、
 ## [小弹弹形, 中大弹弹形]、环境粒子 [种类, 发射率, 寿命下限, 上限]。只登记一次；登记后下一帧重挂出现 / 消失钩子
-func register(t: String, ramp: Array, shape: Array, amb: Array) -> void:
+var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：显形期不走 mid_card 的方块点环，12-01 协调人）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false) -> void:
 	if RAMP.has(t):
 		return
 	RAMP[t] = ramp
 	SHAPE[t] = shape
 	AMB[t] = amb
 	TYPES.append(t)
+	if hold_own:
+		_hold_own[t] = true
 	_hooked = false
 
 
@@ -133,7 +138,7 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if b.has("wv"):
 		return false   # 利刃长斩波（一串判定弹画成一整道）仍由 mech_fx._long_wave 画
-	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)):
+	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)) and not _hold_own.has(str(b.get("src_type", ""))):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
 
@@ -544,7 +549,7 @@ func draw(w) -> void:
 			var di := 0
 			var vel: Vector2 = b.get("vel", Vector2.ZERO)
 			if _directional(sh):
-				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", 0.0))
+				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", (b.get("v0", Vector2.RIGHT) as Vector2).angle()))   # 显形期 vel = 0：朝出发方向
 				b["_bv2a"] = va
 				di = posmod(int(round(va / (TAU / DIRS))), DIRS)
 			var ph := 0
