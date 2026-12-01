@@ -97,12 +97,25 @@ func price(id: String, mult: float = 1.0) -> int:
 	return maxi(1, int(round(PRICE.get(items[id].price_class, 14) * mult)))
 
 
+var _excl = null
+
+
+func _excluded() -> Dictionary:
+	if _excl == null:
+		_excl = {}
+		for x in ((ThemePack.manifest().get("relic_exclude", {}) as Dictionary).get("ids", []) as Array):
+			_excl[str(int(x))] = true
+	return _excl
+
+
 ## 候选池：已实装、未拥有、满足前置、不冲突
 func pool(owned: Array, filter: Callable = Callable()) -> Array:
 	var out: Array = []
 	for r in items.values():
 		if not r.implemented or owned.has(r.id):
 			continue
+		if _excluded().has(str(int(float(str(r.id))))):
+			continue   # 主题清单 relic_exclude：这个主题不进池的藏品（萨米剔除水月专属，docs/413 §4；水月没有这段 = 不变）
 		var ok := true
 		for q in r.requirements:
 			if not owned.has(str(q)):

@@ -95,10 +95,23 @@ const HF_ELITE := 32
 const HF_CHEST := 64
 const HF_FEED := 128
 const HF_IZUMIK1 := 256   # 一阶段伊祖米克（子代碰到就被吸收）
+const HF_PASS := 512      # 穿大型景物（enemies.json pass_props，萨米坍缩构造体）：不做景物推出；原生运动核心不认这一位（只在 GDScript 路径生效）
 var _hp := PackedVector2Array()
 var _hr := PackedFloat64Array()
 var _hz := PackedFloat64Array()   # Boss 的场地留边（骑士按整个画幅顶角算，其余 = r）
 var _hf := PackedInt32Array()
+
+
+## 带 pass_props 的种类（萨米坍缩构造体；水月没有 = 空表）
+var _pass: Dictionary = _build_pass()
+
+
+static func _build_pass() -> Dictionary:
+	var out := {}
+	for k in D.ENEMIES:
+		if D.ENEMIES[k].get("pass_props", false):
+			out[k] = true
+	return out
 
 
 func _hot_gather(n: int) -> void:
@@ -117,6 +130,8 @@ func _hot_gather(n: int) -> void:
 			f |= HF_FRIENDLY
 		if e.ai == "static":
 			f |= HF_STATIC
+		if _pass.has(e.type):
+			f |= HF_PASS
 		if e.boss:
 			f |= HF_BOSS
 			var margin := float(e.r)
@@ -273,7 +288,7 @@ func _motion_core(n: int, dt: float) -> void:
 			var offset: Vector2 = p - zc
 			if offset.length_squared() > limit * limit:
 				p = zc + offset.normalized() * limit
-		if not (fi & HF_BOSS) and not (fi & HF_STATIC) and (i + fn) % 2 == 0:
+		if not (fi & (HF_BOSS | HF_STATIC | HF_PASS)) and (i + fn) % 2 == 0:
 			p = g.map.push_out(p, ri * 0.8)
 		_hp[i] = p
 
@@ -302,6 +317,7 @@ static func _build_drain() -> Dictionary:
 
 func update(dt: float) -> void:
 	var dark_mod: float = Bal.v("lamp/dark_enemy", 1.1) if g.lamp < 30.0 else 1.0   # 灯火暗淡时敌人移速 / 接触伤害倍率（docs/88 旋钮，缺省 1.2 不变）
+	var mob_spd_k: float = g.spawner.mid_knob("mid_boss_mob_spd") if g.spawner.mid_boss_up() else 1.0   # 中期 Boss 在场时普通怪移速倍率（11-26 萨米 0.6，水月无 _sami 键 = 1.0）
 	# 敌人更新分三段（docs/101 B7 ③，10-15 起换基线）：
 	#   A 决策（逐只：计时、持续伤害、远距回收、进化、Boss 步、AI 意图 → 本帧速度 v）
 	#   B 运动（逐只：分离、积分、场地约束、景物推出；不抽随机数、不回调——将来的原生 EnemyCore.step）
@@ -414,8 +430,10 @@ func update(dt: float) -> void:
 
 		# ---- 移动
 		# 重型怪只削外来击退；自己冲锋 / 突刺（kb_self，boss_ai 的 dash / stab）不削，否则骑士冲锋只冲出 1/3（用户实机反馈 9/27）
-		var v: Vector2 = e.kb * (0.3 if D.ENEMIES[e.type].get("heavy", false) and not e.get("kb_self", false) else 1.0)
+		var v: Vector2 = e.kb * (0.3 if (D.ENEMIES[e.type].get("heavy", false) or e.get("heavy", false)) and not e.get("kb_self", false) else 1.0)
 		var spd: float = e.spd * dark_mod * (0.65 if e.slow > 0.0 else 1.0)
+		if not e.boss:
+			spd *= mob_spd_k
 		if float(e.get("lite_slow_t", 0.0)) > g.t:
 			spd *= 1.0 - float(e.lite_slow)   # 轻减速（lite_slow，铃兰狐火命中，10-29）：与普通减速乘算
 		if e.get("lead_charge", false) and dist < Bal.v("enemy/horde_lead_charge_r", 320.0) and e.get("wake_t", 0.0) <= 0.0 and e.get("depart_t", 0.0) <= 0.0 and e.stun <= 0.0 and not g.eai.busy(e):
@@ -438,6 +456,8 @@ func update(dt: float) -> void:
 			spd = 0.0
 		if e.get("haste", 0.0) > 0.0:
 			spd *= 1.4
+		if g.foe != null:
+			spd = g.foe.enemy_spd(e, spd, dist, dt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
 		var move_dir := dir
 		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_target；不突击时不调用、不抽随机数）
 		var ag = _sq.aggro_target(e) if _sq != null and _sq.stance == 1 else null

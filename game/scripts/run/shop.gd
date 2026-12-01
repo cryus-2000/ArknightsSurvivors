@@ -25,7 +25,9 @@ func update(dt: float) -> void:
 	if g.merchant.life <= 15.0 and not g.merchant.get("warned", false):
 		g.merchant.warned = true
 		Sfx.play("ui_move", -2.0, 0.8)
-	g.merchant_light.visible = true
+	var mle: float = float(g.map.theme.get("merchant_light", 1.0))   # 主题覆盖商人暖光（萨米 A1 均匀月光不要圆形追光，docs/396 §14）
+	g.merchant_light.visible = mle > 0.0
+	g.merchant_light.energy = mle
 	g.merchant_light.position = g.merchant.pos + g.vfx.merchant_goods()   # 暖光在身前货物上（10-21 新商人没有提灯）
 	var d: float = g.merchant.pos.distance_to(g.ppos)
 	if d < 46.0 and not g.merchant.near:
@@ -164,7 +166,8 @@ func roll(first := false) -> void:
 	for it in g.shop_items:
 		ingot_desc(it)
 	g.shop_items.append({"kind": "heal", "id": "heal", "name": "急救包", "desc": "回复 40% 最大生命", "price": price("heal"), "sold": false})
-	g.shop_items.append({"kind": "oil", "id": "oil", "name": "灯油", "desc": oil_desc(), "price": price("oil"), "sold": false})
+	if g.has_lamp:   # 无灯火主题不上架灯油（docs/412 B27）
+		g.shop_items.append({"kind": "oil", "id": "oil", "name": "灯油", "desc": oil_desc(), "price": price("oil"), "sold": false})
 
 
 ## 商人灯油：灯火 + shop/oil_amount × 灯油效果（夜阳草，docs/240）；11-05 用户「5块钱+50会不会太多了，可以价格不变但是少加点」→ 50 改 30，价格不变

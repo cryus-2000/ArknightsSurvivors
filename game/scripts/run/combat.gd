@@ -56,6 +56,8 @@ func enemy_hit(dmg: float, src: Dictionary, ignore_armor := false, no_dodge := f
 		g.in_type = in_type
 	if dmg_src != "":
 		g.dmg_src = dmg_src
+	if not bool(src.get("boss", false)) and g.spawner.mid_boss_up():
+		dmg *= g.spawner.mid_knob("mid_boss_mob_dmg")   # 中期 Boss 在场时普通怪伤害倍率（11-26 萨米 0.5，水月无 _sami 键 = 1.0）
 	if g.demo_op != "" and g.demo_enemy == "":
 		return
 	if g.ult != null and not src.is_empty():
@@ -92,6 +94,8 @@ func enemy_hit(dmg: float, src: Dictionary, ignore_armor := false, no_dodge := f
 		dmg *= g.elite_taken_mult   # 王庭盟约（docs/57 P7）：精英来源对主控的伤害
 	if boss:
 		dmg *= final_boss_hit_x()
+	if g.foe != null:
+		dmg *= g.foe.player_hit_mult(src)   # 主题（萨米）：打冻结 / 寒冷目标加伤、站在国度里挨 Boss 招 ×1.5（docs/394 §8.4、docs/393 §1.3）
 	one_cap = float(src.get("hit_cap", 0.0))   # 来源自带的单次上限（玩法系统「围猎」事件敌人 e.hit_cap，其子弹 / 抛石照带）
 	# 认知塑造「自我保护」末节：连续 meta/calm_t 秒未受伤后，下一次受到的伤害 × meta/calm_mult（受击后 rfx.on_hurt 归零计时）
 	if g.rfx.rule("calm_guard") > 0 and g.rfx.calm_t >= Bal.v("meta/calm_t", 5.0):
@@ -507,7 +511,9 @@ func hurt(amount: float, ignore_armor := false, boss := false) -> float:
 		Sfx.duck_music(Bal.v("fx/hurt_duck_hz", 900.0))
 	Pad.rumble(0.25 + 0.35 * sev, 0.1 + 0.6 * sev, 0.12 + 0.12 * sev)
 	g.vfx.sparks(g.ppos + Vector2(0, -24), Vector2.UP, Color(1.0, 0.3, 0.35), 6 + int(8 * sev), 220.0)
-	g.fx.append({"kind": "ring", "pos": g.ppos + Vector2(0, -10), "r": 40.0 + 30.0 * sev, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.3, 0.35)})
+	var hfx = g.mech("fx")
+	if hfx == null or not hfx.get("own_hurt"):   # 萨米 mech_fx 自己画受击（地面爪痕 / 雪块，docs/401 §10），不要通用细红环
+		g.fx.append({"kind": "ring", "pos": g.ppos + Vector2(0, -10), "r": 40.0 + 30.0 * sev, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.3, 0.35)})
 	if amount >= 1.0 or not boss:   # Boss 这一击被主控保护截到不足 1 点（2 秒合计已满、满血保护）时不飘「-0」
 		g.vfx.add_text(g.ppos + Vector2(randf_range(-14, 14), -84), "-%d" % int(amount), Color(1.0, 0.3, 0.3), int(20 + 10 * sev))
 	# 首次跌破 30%：时间短暂变慢 + 警告
@@ -963,7 +969,7 @@ func gate_pass(e: Dictionary) -> void:
 	if e.gate_final:
 		# 最终 Boss 每过一道卡点：回复道具与灯油各一个（boss/gate_drop_*，小数部分按概率）
 		for kd in [["heal", "boss/gate_drop_heal", 1.0], ["oil", "boss/gate_drop_oil", 15.0]]:
-			var n: float = Bal.v(kd[1], 1.0)
+			var n: float = float(D.GATE_DROP.get(kd[0], Bal.v(kd[1], 1.0)))   # 主题 waves gate_drop 覆盖（萨米 oil 0）
 			var cnt := int(n) + (1 if g.rng_drop.randf() < n - floorf(n) else 0)
 			for k in cnt:
 				g.pickups.drop(e.pos + Vector2.from_angle(g.rng_drop.randf() * TAU) * 40.0, kd[0], kd[2])
@@ -1218,6 +1224,8 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if e.dead:
 		return
 	e.dead = true
+	if g.foe != null:
+		g.foe.on_enemy_killed(e)   # 主题敌人行为（萨米：冰爆、国度裂纹、坍缩值，docs/392 §13）
 	if g.ult != null:
 		g.ult.on_kill(e)   # 终结技能量：击杀来源
 	# 补给箱被打碎
@@ -1228,7 +1236,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 		for k in g.rng_drop.randi_range(3, 6):
 			g.pickups.drop(e.pos + Vector2.from_angle(g.rng_drop.randf() * TAU) * g.rng_drop.randf_range(4.0, 18.0), "ingot", 1.0)
 		if g.rng_drop.randf() < 0.3:
-			g.pickups.drop(e.pos + Vector2(10, 6), "oil", 15.0)
+			if g.has_lamp: g.pickups.drop(e.pos + Vector2(10, 6), "oil", 15.0)   # 无灯火主题不掉灯油（docs/412 B26）
 		# 补给箱回血（docs/133，用户 10-24：参照吸血鬼幸存者靠打可破坏道具回血）：箱子里主要是应急补给（回 crate/pack_pct 最大生命，不吃 heal_mult），
 		# 少量磁铁 / 临时护盾；伪装箱形恐鱼（现形）和祭坛不走这里。crate/pack_p 0 = 关（旧行为：只有源石锭 / 灯油）
 		var cpk: float = Bal.v("crate/pack_p", 0.9)
@@ -1260,7 +1268,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	var q: bool = quiet and not e.elite and not e.boss   # 静默：下面的画面 / 音效整段跳过（纯表现，掉落与结算照常）
 	if not q:
 		g.vfx.kill_burst(e, col, g.crit_hit, lean)   # 击杀爆点 / 击杀音按体型分档 + 大体型或暴击击杀的短顿帧（docs/53，纯画面与音效）
-	var body_on: bool = not q and (not g.optical_on or lean or Bal.v("render/optical_kill_body", 1.0) > 0.0)
+	var body_on: bool = not q and not e.get("no_body", false) and (not g.optical_on or lean or Bal.v("render/optical_kill_body", 1.0) > 0.0)
 	var shattered := false   # 碎屑已交给死亡帧条最后一帧（vfx.update 到点喷）
 	if not body_on:
 		pass
@@ -1285,7 +1293,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 		pass   # 光学 + 新击杀：没有死亡帧条的怪不画溶解，下面当帧碎
 	else:
 		g.vfx.fx_sprite("fx_death_dissolve", e.pos, g.PX * max(1.0, e.r / 12.0))
-	if not q and not shattered and g.optical_on and g.optical.particles != null and (lean or Bal.v("render/optical_kill_debris", 1.0) > 0.0):
+	if not q and not shattered and not e.get("no_body", false) and g.optical_on and g.optical.particles != null and (lean or Bal.v("render/optical_kill_debris", 1.0) > 0.0):
 		g.optical.particles.kill_burst(e)   # 光学观感原型：击杀碎屑（纯画面，GPU 随机，不碰模拟随机数）
 	if e.elite:
 		g.elites_killed += 1
@@ -1325,7 +1333,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if e.xp > 0.0:
 		g.pickups.drop(e.pos, "xp", e.xp * g.xp_mult)
 	if g.rng_drop.randf() < Bal.v("lamp/oil_kill_chance", 0.006) * float(g.dmod.oil_drop):
-		g.pickups.drop(e.pos + Vector2(8, 0), "oil", 15.0 * dk)
+		if g.has_lamp: g.pickups.drop(e.pos + Vector2(8, 0), "oil", 15.0 * dk)
 	# 特殊道具：磁铁 / 回复（小怪低概率，精英与 Boss 必掉其一）；旋钮在 balance.json pickup 段
 	if e.elite or e.boss:
 		var mag: bool = g.rng_drop.randf() < Bal.v("pickup/elite_magnet_share", 0.5)
@@ -1372,7 +1380,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 		if elite_drops_relic():
 			g.pickups.drop(e.pos, "chest", 1.0, "elite")
 		if g.rng_drop.randf() < Bal.v("lamp/elite_oil_chance", 0.65):
-			g.pickups.drop(e.pos + Vector2(20, 10), "oil", Bal.v("lamp/elite_oil_amount", 25.0))
+			if g.has_lamp: g.pickups.drop(e.pos + Vector2(20, 10), "oil", Bal.v("lamp/elite_oil_amount", 25.0))
 	if float(e.get("scream_t1", INF)) > g.t and D.ENEMIES.get(e.type, {}).has("scream_ingot_mult"):
 		ing = int(round(ing * float(D.ENEMIES[e.type].scream_ingot_mult)))   # 箱形恐鱼尖叫结束前击倒（含还没尖叫）：源石锭 ×1.5（docs/145 §4 A，原作宝箱恐鱼）
 	if e.boss:

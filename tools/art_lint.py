@@ -580,11 +580,30 @@ def _body(act, cfg):
     return act in MAIN_ACTS or bool(cfg.get("_body"))
 
 
+
+def hidden_ops(game_dir):
+    """暂不上线的干员（game/scripts/characters/operator_defs.gd 的 const HIDDEN，11-23 起）：素材缺口在 lint 里降级为提示 / 豁免，
+    上线（从 HIDDEN 移出）那一刻自动恢复硬检查——上线前必须补齐（docs/87 §豁免、graph_lint R9）"""
+    import os, re
+    p = os.path.join(game_dir, "scripts", "characters", "operator_defs.gd")
+    try:
+        m = re.search(r"const HIDDEN\s*:?=\s*\[([^\]]*)\]", open(p, encoding="utf-8").read())
+    except OSError:
+        return set()
+    return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+
+
+HIDDEN_OPS = hidden_ops(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "game"))
+
+
 def lint_op(op, acts, art=ART, prev=None):
     R = []
 
     def add(check, level, value, detail, waiver=None):
         w = WAIVERS.get((op, check)) or waiver
+        if not w and level == "FAIL" and op in HIDDEN_OPS:
+            # 暂不上线的干员（operator_defs.HIDDEN）：只在 FAIL 时挂豁免（通过了不报「豁免可删」）；移出 HIDDEN 即恢复硬检查
+            w = "暂不上线（operator_defs.HIDDEN），上线前必须补齐"
         R.append({"op": op, "check": check, "level": level, "value": value, "detail": detail,
                   "waiver": w if (w and level == "FAIL") else None, "stale_waiver": bool(w and level != "FAIL")})
 

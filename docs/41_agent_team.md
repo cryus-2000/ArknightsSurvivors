@@ -82,18 +82,7 @@
 6. 推送与自动派发（用户 2026-09-26 要求）：
    - 协调人收到【完成】【卡住】或整理出【需决定】时，给用户手机推一条通知（一行，先说要他做什么）。
    - 收到【完成】并核对提交后，立即从下面的待派队列挑对口、且符合第 5 条可直接派的任务派给该会话；要用户决定的留在队列里等。
-   - 待派队列（协调人维护）：当前进行中 / 待合 / 待决见协调人状态快照（2026-10-29）。09-26 – 10-11 的旧条目（EA 冻结、出包、旧派单）已全部完成或被取代，10-29 删除；历史见 git log。
-     - 对内包：`claude/integ-1029` aeef41137（云端全量 161/0，难度未校准）；main / itch 未推，推送要用户点头。
-     - 美术：20 名干员 1 倍新帧条已全部接入；只剩维什戴尔特效条 `fx_wisadel_soul` 是旧特效。
-     - 待合第一组：skalter-domain-fx 99f9be671、logos-s3-slim 937cbfe70、op-fx-audit、ally-hpbar-guide 76018ba6e、ishar-a3-move、command-target d74eacac8、op-feel-audit（只摘推进之王 630b3622a + 歌蕾蒂娅 148f99c4a）、afflict-prep 5319b9de6、bullet-core-hit dcb51d521、dmg-curve c9374ee8d。
-     - 待合第二组（云端结果回来后与第一组一起合 → 云端全量 → 对内包）：hp-flat-after ae78723d2、bal-audit c5739ef67、build-guide d542033c1 + bot 配对、test-gaps 15c761f4d、telemetry-plan 129254bf2。
-     - 深夜新增待合：recruit-intro 6dc5755e5、siege-no-dash-slam aa3c82722、event-fix-1029 883dad099（零选项兜底；CG 顺序 5912dd624）、kaltsit-melt-s1 491024b33、texas-s3-lines 3ad396995、mire-cap 6fb850b1f、m3-leap-front c0fee2c54。
-     - Boss 加难：final-boss-dmg 07f6acec1（三 Boss 弹幕加密）+ 伊祖米克调度 izumik-sched 52d9dd536；弹速统一做完再合。
-     - 在飞：Mon3tr 血条 m3-hp（拉仇恨、S3 不无敌、精二后倒下爆、庇护算、复活 18 秒）；技能连携样片（claude/ult-proto 上）；成长机制 growth-mechanics 976a18746（docs/202 初稿，20 人做了 6 人）。
-     - 故意不合：终结技原型 claude/ult-proto（含德克萨斯终结技 113ef9018）、乌尔比安新 S3（随终结技合）、指点原型、docs/198 + Codex 单（claude/ultimate-design）、中期 Boss 刷怪。
-     - Codex：终结技第一批完整动画（单 975cfaf31）、第二批（cb4c74aec）。
-     - 待用户决：连携终结技通用演出（推荐「合围」）；Lappland S3 颜色；危机感Ⅲ（docs/190）；中期 Boss 刷怪方向；艾雅 / 铃兰玩法改版；docs/189 入口文件措辞；擦弹开关；Boss 加难方案。
-     - 待用户答：传统技术「两件都要」−50–80% 按当前还是最大生命；「再喂喂看」；5 处精一软错位；6 件事件缺新图。
+   - 待派队列：协调人维护在自己的状态快照里，不写进本文（10-29 前的旧队列见 git 历史）。
 7. 机器资源（用户 2026-09-26 确认；**2026-10-14 起按 docs/36 §1.1：全机合计 ≤ `GODOT_MAX_PROCS`，单会话 `--jobs ≤ 3`**，下面的 ≤16 / ≤4 是旧值）：全机 Godot 进程总数 ≤16；各会话批跑用 GODOT_MAX_PROCS / --jobs，默认 ≤4；关键路径上的任务优先，协调人可请其他会话临时降到 ≤2；测试结束务必确认进程已退出。
 8. 云端请求分工（**2026-10-30 起纯命令行批跑优先用 GCP 虚拟机**：`python tools/gcp/batch.py run <tag> --cmd …`，不花 Claude 额度，结果同样推 `cloud-results/<tag>`，见 docs/36 §7.7；2026-09-26 定；**2026-10-14 起按 docs/36 §7.5.1**：「测试与验收」会话已不存在，角色会话不推分支，在【完成】里报提交号，由协调人核对后代推并建一次性例行任务；下面是旧做法）：各会话的云端请求一律发「测试与验收」；单份 ≤112 局由它直接发「云端对话」；需要多台并行时，它写好拆分命令，由协调人用一次性例行任务（RemoteTrigger，用户已授权）开机器；协调人若直接开了例行任务，必须先告诉测试与验收，避免重复派发。
    云端批跑（用户 2026-09-26 同意试点）：推送 GitHub 后，由测试与验收在云端配好 Godot 试跑一次流派批跑，对比耗时与结果；可行则大批量测试放云端，开发 / 看画面 / 协作留本地。

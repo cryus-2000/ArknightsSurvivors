@@ -20,10 +20,10 @@ const DIRS := 16
 const GRAV := 320.0
 
 ## 用这套画法的 Boss（最后的骑士不改；接潮蔑死体没有弹幕）
-const TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
-const RAMP := {
+var RAMP := {
 	"path": [Color8(255, 255, 255), Color8(222, 230, 246), Color8(194, 208, 238), Color8(150, 178, 230), Color8(76, 95, 143), Color8(27, 36, 51)],
 	"bishop": [Color8(255, 255, 255), Color8(212, 216, 253), Color8(157, 169, 251), Color8(92, 112, 250), Color8(38, 59, 155), Color8(12, 15, 55)],
 	"immortal": [Color8(255, 255, 255), Color8(238, 232, 255), Color8(206, 196, 248), Color8(160, 146, 226), Color8(98, 84, 168), Color8(34, 26, 66)],
@@ -34,10 +34,10 @@ const RAMP := {
 	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
 }
 ## [小弹弹形, 中大弹弹形]
-const SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
+var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
 	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"]}
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
-const AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
+var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
 	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
@@ -68,6 +68,23 @@ func _init(game) -> void:
 
 func on() -> bool:
 	return _on
+
+
+## 主题登记（docs/spec/bullets.md §1：萨米也用这一套弹，按各 Boss 专属色）：src_type → 色带 6 色（白 → 淡 → 亮 → 主 → 深 + 暗边）、
+## [小弹弹形, 中大弹弹形]、环境粒子 [种类, 发射率, 寿命下限, 上限]。只登记一次；登记后下一帧重挂出现 / 消失钩子
+var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：显形期不走 mid_card 的方块点环，12-01 协调人）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false) -> void:
+	if RAMP.has(t):
+		return
+	RAMP[t] = ramp
+	SHAPE[t] = shape
+	AMB[t] = amb
+	TYPES.append(t)
+	if hold_own:
+		_hold_own[t] = true
+	_hooked = false
 
 
 ## 每帧一次（world.draw_world 开头，bullet_fx.frame 之前）：推进时钟、注册钩子
@@ -119,7 +136,7 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
-	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)):
+	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)) and not _hold_own.has(str(b.get("src_type", ""))):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
 
@@ -144,7 +161,7 @@ func _kind(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -200,6 +217,47 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = minf(e, maxf(0.0, 0.5 * (u - tip) / (0.0 - tip)))
 			var sp := 1.0 if Vector2(x + R * 0.3, y + R * 0.3).length() < maxf(0.75, R * 0.15) else 0.0
 			return [sdf, e, sp, 1.0]
+		"qi":
+			# 刃光 / 剑气（12-01 用户：要读成「一道刃」）：月牙形锋口，凸面朝飞行方向，两头收尖；白芯沿弧中线拉成一道弧形刃光，
+			# 锋口（外弧）一侧亮一档、内弧一侧压一档
+			var Rc := 1.35 * R
+			var cx := Rc - 0.55 * R                       # 弧心在后方：弧顶落在 u ≈ +0.55R
+			var ru := u + cx
+			var rr := sqrt(ru * ru + v * v)
+			var th := atan2(v, ru)
+			var tm := 1.05                                 # 半张角（弧长约 2.8R）
+			var tk := clampf(1.0 - absf(th) / tm, 0.0, 1.0)
+			var hw := R * 0.55 * pow(tk, 0.7)
+			var dr := rr - Rc
+			var sdf := absf(dr) - hw
+			if absf(th) > tm or ru < 0.0:
+				sdf = maxf(sdf, 1.0 + (absf(th) - tm) * Rc)
+			var ad := absf(dr) / maxf(0.6, hw)
+			var e := 0.3 - 0.22 * minf(1.0, ad)            # 刃身：主色 → 深色（白芯外才亮）
+			if dr > 0.0:
+				e += 0.06                                    # 锋口一侧略亮
+			if absf(dr) < maxf(0.55, hw * 0.22) and tk > 0.18:
+				e = 1.0                                      # 白芯刃光
+			return [sdf, e, 0.0, 1.0]
+		"edge":
+			# 刃片（12-01 用户：利刃弹三档都做成断刃 / 飞刀）：细长、尖端朝飞行方向、尾端斜切钝口、中线略带弧；
+			# 白芯沿中线拉成一道刃光（尾 1/4 不亮），刃背一侧压一档
+			var L := 1.6 * R
+			var xk := u / R
+			var hw := 0.0
+			if xk < -0.6:
+				hw = R * lerpf(0.3, 0.5, (xk + 1.6) / 1.0)
+			else:
+				hw = R * 0.5 * maxf(0.0, (1.6 - xk) / 2.2)
+			var v0 := R * 0.22 * (1.0 - pow(xk / 1.6, 2.0))
+			var dv := v - v0
+			var sdf := maxf(absf(dv) - hw, maxf(-L - u, u - L))
+			var e := 0.62 - 0.4 * minf(1.0, absf(dv) / maxf(0.6, hw))
+			if dv < 0.0:
+				e += 0.12
+			if absf(dv) < 0.62 and xk > -1.1 and xk < 1.35:
+				e = 1.0
+			return [sdf, e, 0.0, 1.0]
 		"diamond":
 			var a := R
 			var bb := R * 0.62
@@ -250,7 +308,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var glow := 2 if R >= 5.0 else 1
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" else 1.0))) + glow + 1.5
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -335,7 +393,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -439,17 +497,22 @@ func _tex(t: String) -> Texture2D:
 
 
 ## ---- 绘制（world._draw_ebullets_lobs_shocks 开头调用）
-func draw(w) -> void:
+## pre：调用方已按 `life > 0 and mine(b)` 挑好的弹（world_ebullet_draw 的单遍整理，docs/50 §45）；null = 自己扫 g.ebullets
+func draw(w, pre = null) -> void:
 	if not _on:
 		return
 	# 光学观感下世界层受光照 / 暗角压暗：弹体按 HDR 提亮（旧画法的弹也是过曝色），弹在暗处照样亮（Noita 的自发光）
 	var hk: float = Bal.v("render/danmaku_v2_hdr", 1.2) if g.optical_on else 1.0
 	_mod = Color(hk, hk, hk, 1.0)
-	var list := []
-	for b in g.ebullets:
-		if b.life > 0.0 and mine(b):
-			list.append(b)
+	var list: Array = pre if pre != null else []
+	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）
+	var t0: int = Time.get_ticks_usec() if pf else 0
+	if pre == null:
+		for b in g.ebullets:
+			if b.life > 0.0 and mine(b):
+				list.append(b)
 	_step_parts(list)
+	if pf: t0 = g.prof_add("bb_parts_step", t0)
 	var vr: Rect2 = w.view_rect(48.0)
 	w.tb_flush()
 	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）
@@ -486,7 +549,7 @@ func draw(w) -> void:
 			var di := 0
 			var vel: Vector2 = b.get("vel", Vector2.ZERO)
 			if _directional(sh):
-				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", 0.0))
+				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", (b.get("v0", Vector2.RIGHT) as Vector2).angle()))   # 显形期 vel = 0：朝出发方向
 				b["_bv2a"] = va
 				di = posmod(int(round(va / (TAU / DIRS))), DIRS)
 			var ph := 0
@@ -519,9 +582,11 @@ func draw(w) -> void:
 			for it in items:
 				if it[6] != Rect2():
 					_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
 	_draw_parts(w, vr)
 	w.tb_flush()
+	if pf: g.prof_add("bb_parts_draw", t0)
 
 
 var _mod := Color.WHITE
@@ -681,7 +746,10 @@ func _px(w, p: Vector2, c: Color) -> void:
 
 func _draw_parts(w, vr: Rect2) -> void:
 	if g.world.wd_new(1):
-		_draw_parts_fast(w, vr)
+		if g.opt_old & 274877906944:   # OPT_BBPART（仅 --optab 对照）
+			_draw_parts_fast(w, vr)
+		else:
+			_draw_parts_pk(w, vr)
 	else:
 		_draw_parts_old(w, vr)
 	_draw_flashes(w, vr)
@@ -742,6 +810,108 @@ func _draw_parts_fast(w, vr: Rect2) -> void:
 			for d in [dx, -dx, dy, -dy]:
 				var a3: Vector2 = ((p + d) / PX).floor() * PX
 				tb.quad(a3, a3 + dx, a3 + dxy, a3 + dy, cg)
+
+
+## 直写顶点版（docs/50 §45，12-01；萨米利刃 / 游荡者弹的余烬尾焰走这里）：同 _draw_parts_fast 逐粒同一判定 / 颜色 / 抽样次序，
+## 方块顶点与颜色按下标直接写进本地 Packed 数组（不再每个方块建临时数组、查填色缓存），整段一次追加进 world 批，顶点与次序同 tb.quad。
+## OPT_BBPART 置位（仅 --optab 对照）走 _draw_parts_fast
+func _draw_parts_pk(w, vr: Rect2) -> void:
+	var tb = w._tbb
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	P.resize(parts.size() * 6 + 30)
+	C.resize(P.size())
+	var n := 0
+	var dx := Vector2(PX, 0)
+	var dy := Vector2(0, PX)
+	var dxy := Vector2(PX, PX)
+	for q in parts:
+		var p: Vector2 = (q[0] as Vector2) + Vector2(0, -float(q[1]))
+		if not vr.has_point(p):
+			continue
+		if n + 30 > P.size():
+			P.resize(P.size() * 2 + 60)
+			C.resize(P.size())
+		var ki: int = int(q[6])
+		var ka: float = float(q[4]) / float(q[5])
+		if _FLICK[ki] and rng.randf() < 0.18:
+			continue   # 闪烁
+		var ramp: Array = RAMP[q[8]]
+		var c: Color
+		var hdr := 1.0
+		if ki == _K_BIOLUM:
+			var a := 0.5 + 0.5 * sin(float(q[4]) * 7.0 + float(q[7]))
+			c = ramp[1] if a > 0.6 else ramp[2]
+			c.a = (0.4 + 0.6 * a) * (1.0 - ka)
+			hdr = 1.3
+		elif ki == _K_EMBER:
+			c = ramp[mini(4, int(clampf(0.25 + ka * 0.75, 0.0, 0.999) * 5.0))]
+			c.a = clampf(1.2 - ka, 0.0, 1.0)
+			hdr = 2.0
+		elif ki == _K_BUBBLE:
+			c = ramp[1]
+			c.a = 0.8 * (1.0 - ka)
+		elif ki == _K_GLINT:
+			c = ramp[0] if ka < 0.4 else ramp[2]
+			c.a = clampf(1.1 - ka, 0.0, 1.0)
+			hdr = 2.2
+		else:
+			c = ramp[mini(4, int(clampf(ka, 0.0, 0.999) * 5.0))]
+			c.a = clampf(1.15 - 0.6 * ka, 0.0, 1.0)
+			hdr = 2.0
+		c = Color(c.r * hdr, c.g * hdr, c.b * hdr, c.a)
+		if ki == _K_BUBBLE and ka < 0.7:
+			var cb := Color(c.r, c.g, c.b, c.a * 0.7)
+			for d in [dx, -dx, dy, -dy]:
+				var a2: Vector2 = ((p + d) / PX).floor() * PX
+				P[n] = a2
+				P[n + 1] = a2 + dx
+				P[n + 2] = a2 + dxy
+				P[n + 3] = a2
+				P[n + 4] = a2 + dxy
+				P[n + 5] = a2 + dy
+				C[n] = cb
+				C[n + 1] = cb
+				C[n + 2] = cb
+				C[n + 3] = cb
+				C[n + 4] = cb
+				C[n + 5] = cb
+				n += 6
+			continue
+		var a0: Vector2 = (p / PX).floor() * PX
+		P[n] = a0
+		P[n + 1] = a0 + dx
+		P[n + 2] = a0 + dxy
+		P[n + 3] = a0
+		P[n + 4] = a0 + dxy
+		P[n + 5] = a0 + dy
+		C[n] = c
+		C[n + 1] = c
+		C[n + 2] = c
+		C[n + 3] = c
+		C[n + 4] = c
+		C[n + 5] = c
+		n += 6
+		if ki == _K_GLINT and ka < 0.35:
+			var cg := Color(c.r, c.g, c.b, c.a * 0.55)
+			for d in [dx, -dx, dy, -dy]:
+				var a3: Vector2 = ((p + d) / PX).floor() * PX
+				P[n] = a3
+				P[n + 1] = a3 + dx
+				P[n + 2] = a3 + dxy
+				P[n + 3] = a3
+				P[n + 4] = a3 + dxy
+				P[n + 5] = a3 + dy
+				C[n] = cg
+				C[n + 1] = cg
+				C[n + 2] = cg
+				C[n + 3] = cg
+				C[n + 4] = cg
+				C[n + 5] = cg
+				n += 6
+	P.resize(n)
+	C.resize(n)
+	tb.tris(P, C)
 
 
 func _draw_parts_old(w, vr: Rect2) -> void:

@@ -29,12 +29,57 @@ static func _resolve() -> String:
 	if want == "":
 		var b = _read_json("res://data/build.json")
 		want = str(b.get("theme", ""))
+	# 玩家上次选的主题（docs/416 §2、§5：itch / Windows 一包多主题，标题页徽记切换后重启生效）：存档 [theme] current。
+	# Toy 包 build.json 已锁主题，走不到这里；测试局（带 -- 参数）不读，免得开发机存档里选了别的主题让同种子对照跑偏
+	if want == "" and not _test_run():
+		want = saved_choice()
 	if want == "" or want == DEFAULT_ID:
 		return DEFAULT_ID
 	if not FileAccess.file_exists(ROOT + want + "/theme.json"):
 		push_error("theme not found: %s（退回 %s）" % [want, DEFAULT_ID])
 		return DEFAULT_ID
 	return want
+
+
+## 存档里记的主题（user://settings.cfg [theme] current；没有 = ""）。ThemePack 自己读，不依赖 Cfg 的加载顺序
+static func saved_choice() -> String:
+	var c := ConfigFile.new()
+	if c.load("user://settings.cfg") != OK:
+		return ""
+	return str(c.get_value("theme", "current", ""))
+
+
+static func _test_run() -> bool:
+	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
+		if a.begins_with("--"):
+			return true
+	return false
+
+
+## 包里的全部主题 id（res://themes/<id>/theme.json 存在的；水月排第一）。标题页徽记在这里多于 1 个时才显示
+static func all_ids() -> Array:
+	var out: Array = []
+	var d := DirAccess.open(ROOT)
+	if d != null:
+		for t in d.get_directories():
+			if FileAccess.file_exists(ROOT + t + "/theme.json"):
+				out.append(t)
+	out.sort()
+	if out.has(DEFAULT_ID):
+		out.erase(DEFAULT_ID)
+		out.push_front(DEFAULT_ID)
+	return out
+
+
+## 标题页「切换主题」里能选的主题（docs/416）：水月恒在；别的主题清单写了 "selectable": true 才算（占位 / 做到一半的主题包不出现）。
+## 少于 2 个时标题页不显示这一项（Toy 包只带一个主题，自然没有）
+static func selectable_ids() -> Array:
+	return all_ids().filter(func(t): return t == DEFAULT_ID or bool(manifest_of(t).get("selectable", false)))
+
+
+## 某个主题的清单（不切当前主题；标题页二选一卡片读名字 / 徽记用）
+static func manifest_of(tid: String) -> Dictionary:
+	return _read_json(ROOT + tid + "/theme.json")
 
 
 ## 本主题清单里有没有这个机制（lamp / beacon / …）。game 未建好时（-s 契约测试、界面）也能问
@@ -109,6 +154,8 @@ static func load_merged(key: String) -> Dictionary:
 	for k in th:
 		if str(k) == "_doc":
 			continue
+		if str(k) == "text_replace":
+			continue   # 最后统一处理（见下）
 		if str(k) == "pages_insert":
 			var ins: Array = (th[k] as Array).duplicate()
 			ins.sort_custom(func(a, b): return int(a.at) < int(b.at))
@@ -120,7 +167,35 @@ static func load_merged(key: String) -> Dictionary:
 			(out[k] as Dictionary).merge(th[k], true)
 		else:
 			out[k] = th[k]
+	# text_replace（docs/413，萨米清水月内容）：主题部分写 {"旧串": "新串"}，合并后对共享部分的所有文字逐串替换；
+	# 整句被替换成空串的行从数组里去掉。水月主题部分没有这个键 = 内容不变
+	var rep = th.get("text_replace", null)
+	if rep is Dictionary and not (rep as Dictionary).is_empty():
+		out = _replace_all(out, rep)
 	return out
+
+
+static func _replace_all(x, rep: Dictionary):
+	if x is String:
+		var s: String = x
+		for k in rep:
+			if str(k) != "_doc":
+				s = s.replace(str(k), str(rep[k]))
+		return s
+	if x is Array:
+		var arr: Array = []
+		for v in x:
+			var r = _replace_all(v, rep)
+			if v is String and str(v) != "" and str(r) == "":
+				continue
+			arr.append(r)
+		return arr
+	if x is Dictionary:
+		var d: Dictionary = {}
+		for k in x:
+			d[k] = x[k] if str(k) == "_doc" else _replace_all(x[k], rep)
+		return d
+	return x
 
 
 static func _read_json(p: String) -> Dictionary:

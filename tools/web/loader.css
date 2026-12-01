@@ -405,3 +405,9 @@ input, textarea, [contenteditable]:not([contenteditable="false"]), #status-notic
   #sy-load.sv4 .p4fx * { animation: none !important; }
   #sy-load.sv4.sy-out { transition-duration: .12s; }
 }
+
+/* 萨米主题（用户 11-25 一主题一套启动页）：方向 4 的青色强调换霜白（同 boot_views.gd 萨米 P_ACC） */
+#sy-load.sv4.th-sami .p4glow { background: radial-gradient(closest-side, rgba(200, 214, 222, .1), rgba(200, 214, 222, .04) 60%, transparent); }
+#sy-load.sv4.th-sami .p4rot.b circle { stroke: rgba(200, 214, 222, .55); }
+#sy-load.sv4.th-sami .p4run b { background: rgba(200, 214, 222, .8); }
+#sy-load.sv4.th-sami .p4halo { background: radial-gradient(closest-side, rgba(200, 214, 222, .07), rgba(200, 214, 222, .025) 55%, transparent); }

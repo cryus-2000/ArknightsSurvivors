@@ -34,6 +34,7 @@ var shop_visits := 0
 var shop_hold := false   # --shopids：截卡面前机器人不买（docs/240）
 var lv_marks := {}
 var bosstest := false
+var _spawn_hold: Array = []   # --spawnhold 刷出的敌人（只截图用）
 var bossintro_kill_at := -1   # --bossintro：登场演完后击杀 Boss 的帧号（之后 90 帧退出）
 # --bossmoves=<type>[2][+<搭档>]（docs/95 §12 验收开关）：在主控旁刷出该 Boss（后缀 2 = 二阶段；+搭档 = 接潮组另一具，停在左上不出招），按 bosses/<type>.gd demo_moves 的顺序
 # 逐招 force_move，预警进度 60% 截 shot_bossmove_<type>_<招>.png、结算后 8 帧截 _hit.png；全部放完退出
@@ -88,6 +89,7 @@ var fx1ab := 0                # --fx1ab=N（docs/50 §25.2）：每 N 帧轮换�
 var partab := 0               # --partab=N（docs/136 §2 排查）：每 N 帧轮换光学 GPU 粒子开 / 关（--perf 分 /p1 /p0 两桶）
 var matab := 0                # --matab=N：每 N 帧轮换材质颗粒开 / 关（--perf 分 /m1 /m0）
 var iceab := 0                # --iceab=N：每 N 帧轮换骑士冰颗粒开 / 关（--perf 分 /i1 /i0）
+var samiab := 0               # --samiab=N：每 N 帧轮换萨米雪原氛围层 + 软影开 / 关（docs/396 §14；--perf 分 /w1 /w0）
 var grainab := 0              # --grainab=N：每 N 帧轮换刀光第四版（粒子）开 / 关（--perf 分 /g1 /g0）
 var shdemo_full_t := INF      # --shielddemo：护盾充满的时刻
 var bulfxab := 0              # --bulfxab=N：每 N 帧轮换子弹出现 / 消失画面开 / 关（render/bullet_fx.gd；--perf 分 /b1 /b0）
@@ -318,6 +320,8 @@ func _stats_shot() -> bool:
 func bot_pick() -> int:
 	if g.choices.is_empty():
 		return 0
+	if g.choice_kind == "mech" and g.mech(str(g.choices[0].get("mech", ""))) != null:
+		return g.mech(str(g.choices[0].get("mech", ""))).choice_bot()   # 主题机制面板（萨米密文板）
 	if g.choice_kind == "swap":
 		return g.progression.auto_swap_pick()   # 更换队友画面（bot/swap 缺省 0 = 不替换）
 	if g.choice_kind == "branch":
@@ -884,6 +888,8 @@ func step() -> void:
 				grainab = int(a.substr(10))
 			if a.begins_with("--iceab="):
 				iceab = int(a.substr(8))
+			if a.begins_with("--samiab="):
+				samiab = int(a.substr(9))
 			if a.begins_with("--bulfxab="):
 				bulfxab = int(a.substr(10))
 			if a.begins_with("--stackab="):
@@ -919,6 +925,9 @@ func step() -> void:
 		g.optical.particles.set_active(not g.optical.particles.active)   # --partab=N：同局轮换 GPU 粒子（--perf 分 /p1 /p0）
 	if iceab > 0 and g.at_frames % iceab == 0:
 		IceGrains.ice_off = not IceGrains.ice_off   # --iceab=N：同局轮换骑士冰颗粒
+	if samiab > 0 and g.at_frames % samiab == 0 and g.map != null:
+		g.map.look_off = not g.map.look_off   # --samiab=N：同局轮换萨米雪原氛围层 + 软影
+		g.map.apply_shadow()
 	if grainab > 0 and g.at_frames % grainab == 0 and g.optical != null and g.optical.grains != null:
 		g.optical.grains.off = not g.optical.grains.off   # --grainab=N：同局轮换刀光第四版
 	if stackab > 0 and g.at_frames % stackab == 0 and g.optical != null:
@@ -1057,11 +1066,26 @@ func step() -> void:
 				g.ppos = Vector2(1500, 900)
 				g.max_hp = 900.0
 				g.hp = 900.0
+				var hold: bool = Cfg.dev_args().has("--spawnhold")
 				for st in a.substr(12).split(","):
-					var se: Dictionary = g.spawner.spawn_enemy(st, g.ppos + Vector2(230, -40))
+					var se: Dictionary = g.spawner.spawn_enemy(st, g.ppos + (Vector2(560, 40) if hold else Vector2(230, -40)))
 					se.age = 5.0
+					if hold:
+						# --spawnhold（萨米帧条对照截图，tools/sami_enemy_shots.py）：刷远一点、不动、打不死，每张截图打印它在屏幕上的脚底位置
+						se.spd = 0.0
+						se.busy_t = 1.0e9   # 萨米 Boss 选招（sami_boss.pick）一直「占用中」：不出招，预警圈不盖本体
+						se.hp = 1.0e9
+						se.maxhp = 1.0e9
+						se["stops"] = []   # 木裂停驻点（lead.gd）：空表 = 不建停驻点，不会走去停驻、开破绽圈盖住本体
+						se["hold_pos"] = se.pos
+						_spawn_hold.append(se)
+			for se in _spawn_hold:
+				se.pos = se.hold_pos   # 每帧钉回原位（Boss 脚本自己的位移 / 击退不算）
 			if g.at_frames > 20 and g.at_frames % 6 == 0 and g.at_frames <= 320 and DisplayServer.get_name() != "headless":
 				g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_spawn_%s_%03d.png" % [a.substr(12).replace(",", "_"), g.at_frames])
+				for se in _spawn_hold:
+					var sp: Vector2 = g.get_viewport().get_canvas_transform() * Vector2(se.pos)
+					print("SPAWNPOS %d %s %.1f %.1f" % [g.at_frames, se.type, sp.x, sp.y])
 			if g.at_frames > 330:
 				g.get_tree().quit()
 		if a.begins_with("--bosstest="):
@@ -1691,6 +1715,8 @@ func step() -> void:
 				g.progression.pick(g.endg.bot_choice())   # 翻节点卡与事件：按路线选（docs/154，--route）
 			elif g.choice_kind == "swap":
 				g.progression.pick(g.progression.auto_swap_pick())
+			elif g.choice_kind == "mech":
+				g.progression.pick(bot_pick())
 			elif not deep.is_empty() and g.rng.randf() < 0.7:
 				g.progression.pick(deep[g.rng.randi() % deep.size()])
 			else:
@@ -2300,6 +2326,8 @@ func _perf_sample() -> void:
 			w += "/g0" if g.optical.grains.off else "/g1"
 		if iceab > 0:
 			w += "/i0" if IceGrains.ice_off else "/i1"
+		if samiab > 0:
+			w += "/w0" if g.map.look_off else "/w1"
 		if stackab > 0:
 			w += "/sx" if g.at_frames - stack_sw <= 3 else "/s%d" % (g.optical.ab_mask | (128 if Cfg.render_scaled else 0))   # 采样在轮换之前：记的是上一帧所用掩码
 		if bulfxab > 0:
@@ -2397,6 +2425,9 @@ func _perf_summary() -> Dictionary:
 	perf_slow.sort_custom(func(a, b): return a.ft > b.ft)
 	out["slow_top"] = perf_slow.slice(0, 25)
 	out["realtime"] = g.realtime
+	out["mem"] = {"static_peak_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, 0.1),
+		"vram_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"tex_mb": snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1)}   # 内存峰值（docs/396 §14 实测）
 	var bf = g.world.bulfx
 	out["bulfx"] = {"spawn": bf.stat_spawn, "die": bf.stat_die, "why": bf.stat_why, "grains": bf.stat_grains}   # 子弹出现 / 消失画面计数（render/bullet_fx.gd）
 	out["hitstop"] = g.vfx.stop_stat   # 顿帧：kind -> [请求, 实给, 实给秒数]（docs/50 §10）

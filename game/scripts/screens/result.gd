@@ -279,7 +279,7 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 		if g.ending_new:
 			UI.chip(g.hud, g.font, Vector2(r.position.x + 30, r.position.y + 30), "新结局达成", col, 12)
 	if allow_unlocks and g.diff_new and g.state == Game.S.WIN:
-		var ul: String = "解锁难度「%s」" % D.DIFF_PRESETS[mini(g.preset + 1, D.DIFF_PRESETS.size() - 1)].name
+		var ul: String = "解锁难度「%s」" % D.diff_name(g.preset + 1)
 		var ulw: float = g.font.get_string_size(ul, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(13)).x + 20.0
 		# 结局结算下面有尾声和统计，放不下：挪到面板右上角（左上角是「新结局达成」）；普通结算按字宽居中在标题下
 		var ulp := Vector2(r.end.x - 20.0 - ulw, r.position.y + 10) if ending_panel else Vector2(r.get_center().x - ulw / 2.0, r.position.y + 118)

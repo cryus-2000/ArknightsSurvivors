@@ -1,0 +1,42 @@
+# lifecycle_cycle
+# 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/lifecycle_cycle_test.tscn -- --regression --seed=1 --op=skadi --squad=kaltsit
+# 用时 32 秒；结束时全机 Godot 3 个
+
+## stdout
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  1 nodes=68 orphans=0 objects=2825 resources=548 art=0 mem=378.6MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=4
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  2 nodes=68 orphans=0 objects=2832 resources=548 art=0 mem=378.9MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=5
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  3 nodes=68 orphans=0 objects=2863 resources=548 art=0 mem=382.1MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=6
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  4 nodes=68 orphans=0 objects=2865 resources=548 art=0 mem=382.3MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=4
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  5 nodes=68 orphans=0 objects=2872 resources=548 art=0 mem=382.5MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=5
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  6 nodes=68 orphans=0 objects=2874 resources=548 art=0 mem=382.8MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=4
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  7 nodes=68 orphans=0 objects=2876 resources=548 art=0 mem=382.9MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=5
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  8 nodes=68 orphans=0 objects=2876 resources=548 art=0 mem=383.1MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=6
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle  9 nodes=68 orphans=0 objects=2876 resources=548 art=0 mem=383.3MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1143 audio=0
+LIFECYCLE cycle 10 nodes=68 orphans=0 objects=2881 resources=548 art=0 mem=383.6MiB tex=0.0MiB
+LIFECYCLE CYCLE failures=0
+
+
+## stderr
+
