@@ -1201,8 +1201,7 @@ func _blade_ground(w, now: float) -> void:
 					# 裂口前端崩起碎块
 					var sdc: int = absi(hash(Vector2i(int(t.pos.x) + int(float(t.ang) * 100.0), int(t.pos.y))))
 					# 裂口底下一条地面压暗带（宽窄起伏，跟大横斩同一套深蓝灰），裂缝压在上面
-					_dark_strip(w, t.pos, d, L, L * clampf(k * 1.25, 0.0, 1.0), hw, sdc, BAND_COL[2], true)
-					_pcrack(w, t.pos, float(t.ang), L, k, sdc)
+					_pcrack(w, t.pos, float(t.ang), L, k, sdc)   # 12-01：去掉底下的压暗带（读成粗黑锯齿条），只留裂缝
 					_pcrack(w, t.pos + d.orthogonal() * (6.0 + float(sdc % 7)), float(t.ang) + 0.04 * (1.0 if sdc % 2 == 0 else -1.0), L * 0.7, k * 0.9, sdc + 31)
 					if rng.randf() < 0.35 and k < 0.95:
 						var tip: Vector2 = t.pos + d * L * clampf(k * 1.25, 0.0, 1.0)
@@ -1281,8 +1280,7 @@ func _blade_ground(w, now: float) -> void:
 			var hd: Vector2 = c.a + dv * float(c.front)
 			# 11-30 协调人：软边雾带拼的大黑十字突兀 → 硬边：外圈深蓝灰压暗带（宽窄起伏）+ 中间一条更窄的黑雾芯带，毯头翻硬边烟团
 			var sdp: int = absi(hash(Vector2i(int(c.a.x), int(c.a.y)))) % 9973
-			_dark_strip(w, c.a, dv, float(c.front), float(c.front), hw2 * 0.93, sdp, KD_COL[0], false)   # 11-30 意见：压暗减半、宽度收窄 1/3
-			_dark_strip(w, c.a + dv * 10.0, dv, float(c.front), maxf(0.0, float(c.front) - 16.0), hw2 * 0.47, sdp + 7, KD_COL[1], false)
+			pass   # 12-01：铺开的毯身改由国度墨烟格画（_kd_grid），这里只留毯头翻烟
 			for sg in [-1.0, 1.0]:
 				if rng.randf() < 0.55:
 					_fog(hd - dv * rng.randf_range(0.0, 30.0) + nv2 * hw2 * 0.7 * sg, 1, 0.7, 0.0, true, 0.9, nv2 * sg * 45.0 + dv * 20.0)
@@ -1889,7 +1887,7 @@ func _kingdom_draw(km) -> void:
 ## 不冒刃、不发光。新铺的国度从圆心往外一格格冒出来（0.35 秒一圈），到期 0.6 秒淡掉；投刃切开的口子里烟丝压下去
 const KC_W := 64.0
 const KC_H := 48.0
-const KD_FLOOR := 0.62       # 12-01：每格近黑墨底（#0c0c12，原作「黑压在亮地面上」；原浅灰 0.28 被说没看到）
+const KD_FLOOR := 0.78       # 12-01：每格近黑墨底（#0c0c12，原作「黑压在亮地面上」；原浅灰 0.28 被说没看到）
 const KD_WISP := 1.0         # 竖笔触墨烟
 const KD_INK := Color(0.047, 0.047, 0.07)
 var kd_trail := {}           # 本体脚印拖尾 id → [[位置, t]...]（纯画面，判定仍只看国度块）
@@ -1972,6 +1970,10 @@ func _kd_grid(cv, km, now: float) -> void:
 				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / r)
 	for l in km.links:
 		_kd_seg(cells, l[0].pos, l[1].pos, float(l[2]), 9.0, 1.0, -1.0)
+	for id in blade_list:   # 黑毯铺开中（毯头往前推）：同一套墨烟格沿路铺出
+		for c in blade_list[id][0].get("cps", []):
+			if float(c.front) > 0.0 and c.get("k") == null:
+				_kd_seg(cells, c.a, (c.a as Vector2) + (c.dir as Vector2) * float(c.front), float(c.hw), 9.0, 1.0, -1.0)
 	# 本体脚印拖尾（纯画面，393 §15.15：本体走到哪黑烟铺到哪）：最近 2 秒的足迹按格留淡墨，比国度淡一档，2 秒散掉
 	var trail_cells := {}
 	for id in kd_trail.keys():
@@ -2001,10 +2003,13 @@ func _kd_grid(cv, km, now: float) -> void:
 			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
-		# 墨底：参差烟边（每格四角按哈希缩进，不是规整方块）
-		var ins := Vector4(float(hs % 7), float((hs >> 3) % 7), float((hs >> 6) % 7), float((hs >> 9) % 7)) * (0.5 + edge)
-		var poly := PackedVector2Array([_snap(o + Vector2(ins.x, ins.y)), _snap(o + Vector2(KC_W - ins.z, ins.x * 0.6)), _snap(o + Vector2(KC_W - ins.w * 0.7, KC_H - ins.y)), _snap(o + Vector2(ins.z * 0.6, KC_H - ins.w))])
-		cv.draw_colored_polygon(poly, Color(KD_INK.r, KD_INK.g, KD_INK.b, KD_FLOOR * al * (1.0 - 0.45 * edge)))
+		# 墨底：内部格子铺满不留缝（连成一片墨，不读成一格格窗）；靠边的格（edge > 0.65）四角按哈希缩进成参差烟边
+		var ink := Color(KD_INK.r, KD_INK.g, KD_INK.b, KD_FLOOR * al * (1.0 - 0.35 * edge))
+		if edge < 0.65:
+			cv.draw_rect(Rect2(o, Vector2(KC_W, KC_H)), ink)
+		else:
+			var ins := Vector4(float(hs % 13), float((hs >> 4) % 11), float((hs >> 8) % 13), float((hs >> 12) % 11)) * (edge - 0.3) * 1.6
+			cv.draw_colored_polygon(PackedVector2Array([_snap(o + Vector2(ins.x, ins.y)), _snap(o + Vector2(KC_W - ins.z, ins.y * 0.5)), _snap(o + Vector2(KC_W - ins.w * 0.6, KC_H - ins.x * 0.5)), _snap(o + Vector2(ins.z * 0.5, KC_H - ins.w))]), ink)
 		for j in 2:
 			var hj: int = (hs >> (j * 5)) & 1023
 			var ph: float = fmod(now * 0.3 + float(hj) / 1023.0, 1.0)   # 每道烟丝 3.3 秒一个循环：慢慢升起、淡出、底下再冒
