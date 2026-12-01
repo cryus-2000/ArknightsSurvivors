@@ -394,8 +394,10 @@ func _ground_chunk(k: Vector2i) -> Array:
 					hit = hh % int(pr.every) == 0
 				else:
 					# 成簇（docs/396 §14.5，11-30 用户：小景物均匀撒像贴纸）：低频噪声定一片地的疏密，簇里密、簇外稀；整体按 boost 调总量
-					var f: float = smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
-					hit = float(hh % 10007) / 10007.0 < f * float(cl.get("boost", 3.0)) / float(pr.every)
+					# 先按最大概率（f = 1）用哈希筛：绝大多数格到这里就落选，不算噪声（12-01：逐格逐种算噪声让区块生成慢到每帧几毫秒）
+					var r: float = float(hh % 10007) / 10007.0
+					var pmax: float = float(cl.get("boost", 3.0)) / float(pr.every)
+					hit = r < pmax and r < pmax * smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
 				if hit:
 					var off: Array = pr.get("offset", [16, 20])
 					var pos := Vector2(cx * T, cy * T) + Vector2(off[0], off[1])
@@ -413,7 +415,7 @@ func _ground_chunk(k: Vector2i) -> Array:
 	if img != null and (theme.has("decals") or theme.has("relief")):
 		_bake_decals(img, k, sc)
 	if img != null and shadow_img != null and theme.has("prop_shadow"):
-		_bake_prop_shadows(img, k, sc, props + baked)
+		_bake_prop_shadows(img, k, sc, props)   # 烘进地面的草 / 雪丛 / 小灌丛是平贴的，不另烘影子
 	if img != null and not baked.is_empty():
 		_bake_small_props(img, k, sc, baked)
 	var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null

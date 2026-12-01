@@ -81,8 +81,18 @@ var _ctex: ImageTexture
 var _cct: CanvasTexture
 
 
+var _crect := Rect2()
+var _cframe := -99
+
+
 func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var cell: float = float(cfg.get("cloud_cell", 80.0)) * (2.0 if _lite() else 1.0)
+	# 云影漂得慢：小贴图每 4 帧重建一次，中间帧照旧画上次的（世界坐标锚定，镜头移动不错位）；镜头走出上次覆盖范围就立即重建（12-01 减负）
+	var fr: int = Engine.get_process_frames()
+	if _cct != null and fr - _cframe < 4 and _crect.encloses(vr):
+		cv.draw_texture_rect(_cct, _crect, false)
+		return
+	_cframe = fr
 	var sc: float = float(cfg.get("cloud_scale", 520.0))
 	var drift: Vector2 = wind * vt * float(cfg.get("cloud_speed", 26.0))
 	var sh: Array = cfg.get("shade", [0.06, 0.09, 0.2])
@@ -129,7 +139,8 @@ func _draw_clouds(cv: CanvasItem, vr: Rect2, k: float) -> void:
 		_cct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	else:
 		_ctex.update(img)
-	cv.draw_texture_rect(_cct, Rect2(x0 - cell * 0.5, y0 - cell * 0.5, w * cell, h * cell), false)
+	_crect = Rect2(x0 - cell * 0.5, y0 - cell * 0.5, w * cell, h * cell)
+	cv.draw_texture_rect(_cct, _crect, false)
 
 
 ## 雪雾带：雪雾贴图按格铺（每格正好一块贴图，uv 0–1，不靠 repeat），整体顺风滚动；每个顶点按顺风漂移的带状噪声取透明度 → 一条条浓淡不一的雾带流过
