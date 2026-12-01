@@ -11,6 +11,14 @@ const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类
 
 
 static func _draw_ebullets_lobs_shocks(wv: W) -> void:
+	if wv.g.opt_old & Game.OPT_EBPREP:
+		_draw_eb_old(wv)   # --optab 对照：旧写法（四遍各自扫 g.ebullets、逐遍重算 mine / 位置 / 出现缩放 / 弹体贴图）
+	else:
+		_draw_eb_new(wv)
+	_draw_tail(wv)
+
+
+static func _draw_eb_old(wv: W) -> void:
 	var g: Game = wv.g
 	# 敌方弹幕分三遍画（性能 9/30：原来每颗子弹影子 / 底圈 / 光晕 / 贴图 / 描边交替，有贴图和无贴图来回切，每颗约 5 次绘制调用；
 	# 分遍后同类连续提交能合批）：① 无贴图：影子椭圆、深色底圈、光晕；② 贴图：弹体；③ 无贴图：弹芯、亮描边
@@ -113,6 +121,142 @@ static func _draw_ebullets_lobs_shocks(wv: W) -> void:
 		else:
 			wv.tb_ring(bp, br + 2.0, 1.5, Color(2.4, 0.8, 1.8, 0.9))
 	wv.tb_flush()
+	_draw_blades_mcs(wv, blades, mcs)
+
+
+## 新写法（docs/50 §45）：先单遍整理 g.ebullets —— 每颗只判一次 own_draw / mine，第二版画法的弹直接交给 bbv2.draw；
+## 其余活弹记下种类、画面位置 _ebp、出现缩放 bulfx.k、专属弹体贴图、光学弹色，后面三遍只读这几张表。几何与提交次序同旧写法（逐位相同）
+static func _draw_eb_new(wv: W) -> void:
+	var g: Game = wv.g
+	# 敌方弹幕分三遍画（性能 9/30：原来每颗子弹影子 / 底圈 / 光晕 / 贴图 / 描边交替，有贴图和无贴图来回切，每颗约 5 次绘制调用；
+	# 分遍后同类连续提交能合批）：① 无贴图：影子椭圆、深色底圈、光晕；② 贴图：弹体；③ 无贴图：弹芯、亮描边
+	var blades: Array = []
+	var mcs: Array = []   # 中期 Boss 分级弹（docs/170，render/mid_card_draw 单独画）
+	var v2: Array = []   # 第二版画法的 Boss 弹
+	var L: Array = []    # 其余要画的活弹（含刀刃 / 分级弹）
+	var kds := PackedStringArray()
+	var bps := PackedVector2Array()
+	var vks := PackedFloat64Array()
+	var texs := PackedStringArray()
+	var ecs := PackedColorArray()
+	var opt: bool = g.optical_on
+	for b in g.ebullets:
+		if b.life <= 0.0 or b.get("own_draw", false):
+			continue   # 命中 / 到期、还没被回收的敌弹不画（同我方子弹；正式局 _cleanup 每帧回收，图鉴演示由 enemy_demo 回收）；own_draw = 弹体由 Boss 自己画（偏执泡影二阶段，docs/170）
+		if wv.bbv2.mine(b):
+			v2.append(b)
+			continue
+		L.append(b)
+		kds.append(b.get("kind", "orb"))
+		bps.append(_ebp(wv, b))
+		vks.append(wv.bulfx.k(b))
+		var tx: String = wv._bullet_tex(b)
+		texs.append(tx)
+		ecs.append(g.optical.eb_col(b) if opt and tx == "" else Color.BLACK)
+	wv.bbv2.draw(wv, v2)   # 第二版画法的 Boss 弹（影子 / 地面光 / 弹体 / 粒子）先画，下面各遍跳过这些弹
+	var n: int = L.size()
+	for i in n:
+		var b: Dictionary = L[i]
+		if kds[i] == "boss_blade":
+			blades.append(b)
+			continue
+		if b.get("mc", false):
+			mcs.append(b)
+			continue
+		# 2.5D：子弹在离地约 16px 的高度飞行，影子落在判定位置（椭圆直接算顶点，不切画布变换）
+		var vk: float = vks[i]   # 出现动画缩放（只画面，判定半径 b.r 不变）
+		wv.tb_circle(b.pos + Vector2(0, 2), (b.r + 1.0) * vk, Color(0, 0, 0, 0.4), 0.45, 10)
+		if texs[i] != "":
+			continue   # 专属弹体帧条（docs/96：漂移体侵蚀弹）自带 #080E18 描边，不垫底圈、不描洋红边
+		var bp: Vector2 = bps[i]
+		# 敌方弹幕高对比：深色外圈垫底，画完再描一圈亮洋红边，压在友方特效上也一眼看得出
+		wv.tb_circle(bp, (b.r + 3.0) * vk, Color(0.02, 0.0, 0.05, 0.85))
+		if g.optical_on:
+			var ec: Color = ecs[i]   # 光学观感颜色语言：杂兵弹敌弹色、Boss 弹危险色（docs/139 §6.7 / §7.3）
+			wv.tb_circle(bp, (b.r + 4.0) * vk, Color(ec.r, ec.g, ec.b, 0.3))
+			continue
+		match kds[i]:
+			"acid":
+				wv.tb_circle(bp, (b.r + 5.0) * vk, Color(0.5, 1.4, 0.3, 0.3))
+			"nova":
+				wv.tb_circle(bp, (b.r + 5.0) * vk, Color(1.2, 0.4, 1.8, 0.3))
+			"nerve":
+				wv.tb_circle(bp, (b.r + 5.0) * vk, Color(1.0, 0.9, 0.3, 0.25))
+			_:
+				wv.tb_circle(bp, (b.r + 4.0) * vk, Color(1.0, 0.3, 0.6, 0.25))
+	wv.tb_flush()
+	for i in n:
+		var b: Dictionary = L[i]
+		if b.get("mc", false):
+			continue
+		var kd: String = kds[i]
+		var bp: Vector2 = bps[i]
+		var btex: String = texs[i]
+		var vk: float = vks[i]
+		if btex != "":
+			# 小怪专属弹体（enemies.json shot_tex，docs/96 第 1 批：漂移体 proj_skimmer_corrode）：朝右绘制、按速度方向旋转，帧率按 V6_FRAMES
+			var bspec: Array = Game.V6_FRAMES[btex]
+			g.vfx.spr_rot(btex, int(g.t * float(bspec[1]) + b.pos.x * 0.01) % int(bspec[0]), bp, b.vel.angle(), Game.PX * vk)
+		elif kd == "nerve" and g.tex.get("proj_floater_nerve") != null:
+			# 浮海飘航者神经弹（V8 proj_floater_nerve，朝右绘制按速度方向旋转）
+			g.vfx.spr_rot(_eb_tex(wv, b, "proj_floater_nerve"), int(g.t * 12.0 + b.pos.x * 0.01) % 4, bp, b.vel.angle(), Game.PX * vk, _eb_mod(wv, b, Color.WHITE))
+		elif kd == "acid" and g.tex.get("proj_acid") != null:
+			g.vfx.spr("proj_acid", 2, int(g.t * 8.0 + b.pos.x * 0.01) % 2, bp, wv._hpx("proj_acid") * vk, false, Color(1.5, 1.5, 1.5))   # Codex v14 酸团（暗橄榄，避开友方黄绿）；×1.5 提亮，压过地图暗环境光（原程序圆也是过曝色）
+		elif kd == "nova" and g.tex.get("proj_nova") != null:
+			g.vfx.spr(_eb_tex(wv, b, "proj_nova"), 4, int(g.t * 10.0 + b.pos.x * 0.01) % 4, bp, wv._hpx("proj_nova") * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color(1.5, 1.5, 1.5)))   # Codex v14 新星弹；×1.5 提亮同上；Boss 弹 = 专属色
+		elif kd != "acid" and kd != "nova" and kd != "nerve" and kd != "boss_blade":
+			g.vfx.spr(_eb_tex(wv, b, "ebullet"), 1, 0, bp, Game.PX * b.r / 5.0 * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color.WHITE))
+	var eb_ow: float = Bal.v("render/ebullet_outline", 0.0) if g.optical_on else 0.0
+	for i in n:
+		var kd: String = kds[i]
+		if kd == "boss_blade" or kd == "mc":
+			continue
+		var b: Dictionary = L[i]
+		var bp: Vector2 = bps[i]
+		var vk: float = vks[i]
+		var br: float = b.r * vk   # 出现动画缩放后的画面半径（判定仍是 b.r）
+		if texs[i] != "":
+			if eb_ow > 0.0:   # 专属弹体（漂移体侵蚀弹）也加同一圈外描边
+				var dc0: Color = g.optical.col_danger
+				wv.tb_ring(bp, br + 3.0 + eb_ow * 0.5, eb_ow, Color(dc0.r, dc0.g, dc0.b, 1.0))
+			continue
+		match kd:
+			"acid":
+				if g.tex.get("proj_acid") == null:
+					wv.tb_circle(bp, br, Color(0.6, 1.8, 0.4))
+					wv.tb_circle(bp + Vector2(-1.5, -1.5), 1.5, Color(2.2, 2.4, 1.6), 1.0, 6)
+			"nova":
+				if g.tex.get("proj_nova") == null:
+					wv.tb_circle(bp, br, b.get("col", Color(1.5, 0.6, 2.0)))
+			"nerve":
+				if g.tex.get("proj_floater_nerve") == null:
+					wv.tb_circle(bp, br, Color(1.8, 1.6, 0.5))
+		if b.has("core_r"):
+			wv.tb_circle(bp, float(b.core_r) * vk, b.get("core_col", Color(1.8, 1.7, 1.5)))   # 弹体分级：大弹发光核心（圣徒符卡，docs/171）
+		if g.optical_on:
+			var ebc: Color = ecs[i]
+			var bk: float = 1.3 if b.get("boss", false) else 2.0   # Boss 弹专属色亮描边只提到 ×1.3（×2 叠辉光后色相偏）
+			wv.tb_ring(bp, br + 2.0, 1.5, Color(ebc.r * bk, ebc.g * bk, ebc.b * bk, 0.9))   # 亮描边改敌弹色（原亮洋红）；Boss 弹 = 专属色
+			var ow: float = eb_ow
+			if ow > 0.0:
+				# docs/139 §7 敌弹外描边（用户 10-24「敌方子弹加一个描边看一下」）：危险色、不闪，宽 ow 世界像素（2 = 1 个低分辨率格），压在亮描边外侧
+				var dc: Color = g.optical.col_danger
+				wv.tb_ring(bp, br + 3.0 + ow * 0.5, ow, Color(dc.r, dc.g, dc.b, 1.0))
+			_eb_boss_outline(wv, b, bp, br)
+			if wv.bfx_grains != null and b.get("boss", false) and g.vrng.randf() < 0.08 and BossBeam.take(g, 1) > 0:
+				wv.bfx_grains.push("mote_shed", bp, -b.vel.normalized(), ebc)   # 沿途散颗粒（拖尾之外的「活」，走预算）
+		elif b.get("boss", false):
+			var bc: Color = g.vfx.boss_color(str(b.get("src_type", "")))
+			wv.tb_ring(bp, br + 2.0, 1.5, Color(bc.r * 1.3, bc.g * 1.3, bc.b * 1.3, 0.9))   # Boss 弹亮描边 = 专属色（不加危险色外圈，用户 10-25「描边不要加」）
+			_eb_boss_outline(wv, b, bp, br)
+		else:
+			wv.tb_ring(bp, br + 2.0, 1.5, Color(2.4, 0.8, 1.8, 0.9))
+	wv.tb_flush()
+	_draw_blades_mcs(wv, blades, mcs)
+
+
+static func _draw_blades_mcs(wv: W, blades: Array, mcs: Array) -> void:
+	var g: Game = wv.g
 	for b in blades:
 		g.vfx.boss_blade(b, b.pos + Vector2(0, -16))
 	if not mcs.is_empty():
@@ -120,6 +264,10 @@ static func _draw_ebullets_lobs_shocks(wv: W) -> void:
 		MidCardDraw.bullets(wv, g, mcs)
 		if g.prof_on:
 			g.prof_add("eb_midcard", tmc)
+
+
+static func _draw_tail(wv: W) -> void:
+	var g: Game = wv.g
 	# 抛射碎石 / 投嗣弹：落点预警 + 空中石块（投嗣育母投出的拟嗣：低弧，弹体 proj_mother_brood，缺图时 e_brood 基础帧缩小旋转）
 	for l in g.lobs:
 		var k: float = l.t / l.dur

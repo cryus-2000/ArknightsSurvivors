@@ -472,18 +472,20 @@ func _tex(t: String) -> Texture2D:
 
 
 ## ---- 绘制（world._draw_ebullets_lobs_shocks 开头调用）
-func draw(w) -> void:
+## pre：调用方已按 `life > 0 and mine(b)` 挑好的弹（world_ebullet_draw 的单遍整理，docs/50 §45）；null = 自己扫 g.ebullets
+func draw(w, pre = null) -> void:
 	if not _on:
 		return
 	# 光学观感下世界层受光照 / 暗角压暗：弹体按 HDR 提亮（旧画法的弹也是过曝色），弹在暗处照样亮（Noita 的自发光）
 	var hk: float = Bal.v("render/danmaku_v2_hdr", 1.2) if g.optical_on else 1.0
 	_mod = Color(hk, hk, hk, 1.0)
-	var list := []
+	var list: Array = pre if pre != null else []
 	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）
 	var t0: int = Time.get_ticks_usec() if pf else 0
-	for b in g.ebullets:
-		if b.life > 0.0 and mine(b):
-			list.append(b)
+	if pre == null:
+		for b in g.ebullets:
+			if b.life > 0.0 and mine(b):
+				list.append(b)
 	_step_parts(list)
 	if pf: t0 = g.prof_add("bb_parts_step", t0)
 	var vr: Rect2 = w.view_rect(48.0)
@@ -719,7 +721,10 @@ func _px(w, p: Vector2, c: Color) -> void:
 
 func _draw_parts(w, vr: Rect2) -> void:
 	if g.world.wd_new(1):
-		_draw_parts_fast(w, vr)
+		if g.opt_old & 274877906944:   # OPT_BBPART（仅 --optab 对照）
+			_draw_parts_fast(w, vr)
+		else:
+			_draw_parts_pk(w, vr)
 	else:
 		_draw_parts_old(w, vr)
 	_draw_flashes(w, vr)
@@ -780,6 +785,108 @@ func _draw_parts_fast(w, vr: Rect2) -> void:
 			for d in [dx, -dx, dy, -dy]:
 				var a3: Vector2 = ((p + d) / PX).floor() * PX
 				tb.quad(a3, a3 + dx, a3 + dxy, a3 + dy, cg)
+
+
+## 直写顶点版（docs/50 §45，12-01；萨米利刃 / 游荡者弹的余烬尾焰走这里）：同 _draw_parts_fast 逐粒同一判定 / 颜色 / 抽样次序，
+## 方块顶点与颜色按下标直接写进本地 Packed 数组（不再每个方块建临时数组、查填色缓存），整段一次追加进 world 批，顶点与次序同 tb.quad。
+## OPT_BBPART 置位（仅 --optab 对照）走 _draw_parts_fast
+func _draw_parts_pk(w, vr: Rect2) -> void:
+	var tb = w._tbb
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	P.resize(parts.size() * 6 + 30)
+	C.resize(P.size())
+	var n := 0
+	var dx := Vector2(PX, 0)
+	var dy := Vector2(0, PX)
+	var dxy := Vector2(PX, PX)
+	for q in parts:
+		var p: Vector2 = (q[0] as Vector2) + Vector2(0, -float(q[1]))
+		if not vr.has_point(p):
+			continue
+		if n + 30 > P.size():
+			P.resize(P.size() * 2 + 60)
+			C.resize(P.size())
+		var ki: int = int(q[6])
+		var ka: float = float(q[4]) / float(q[5])
+		if _FLICK[ki] and rng.randf() < 0.18:
+			continue   # 闪烁
+		var ramp: Array = RAMP[q[8]]
+		var c: Color
+		var hdr := 1.0
+		if ki == _K_BIOLUM:
+			var a := 0.5 + 0.5 * sin(float(q[4]) * 7.0 + float(q[7]))
+			c = ramp[1] if a > 0.6 else ramp[2]
+			c.a = (0.4 + 0.6 * a) * (1.0 - ka)
+			hdr = 1.3
+		elif ki == _K_EMBER:
+			c = ramp[mini(4, int(clampf(0.25 + ka * 0.75, 0.0, 0.999) * 5.0))]
+			c.a = clampf(1.2 - ka, 0.0, 1.0)
+			hdr = 2.0
+		elif ki == _K_BUBBLE:
+			c = ramp[1]
+			c.a = 0.8 * (1.0 - ka)
+		elif ki == _K_GLINT:
+			c = ramp[0] if ka < 0.4 else ramp[2]
+			c.a = clampf(1.1 - ka, 0.0, 1.0)
+			hdr = 2.2
+		else:
+			c = ramp[mini(4, int(clampf(ka, 0.0, 0.999) * 5.0))]
+			c.a = clampf(1.15 - 0.6 * ka, 0.0, 1.0)
+			hdr = 2.0
+		c = Color(c.r * hdr, c.g * hdr, c.b * hdr, c.a)
+		if ki == _K_BUBBLE and ka < 0.7:
+			var cb := Color(c.r, c.g, c.b, c.a * 0.7)
+			for d in [dx, -dx, dy, -dy]:
+				var a2: Vector2 = ((p + d) / PX).floor() * PX
+				P[n] = a2
+				P[n + 1] = a2 + dx
+				P[n + 2] = a2 + dxy
+				P[n + 3] = a2
+				P[n + 4] = a2 + dxy
+				P[n + 5] = a2 + dy
+				C[n] = cb
+				C[n + 1] = cb
+				C[n + 2] = cb
+				C[n + 3] = cb
+				C[n + 4] = cb
+				C[n + 5] = cb
+				n += 6
+			continue
+		var a0: Vector2 = (p / PX).floor() * PX
+		P[n] = a0
+		P[n + 1] = a0 + dx
+		P[n + 2] = a0 + dxy
+		P[n + 3] = a0
+		P[n + 4] = a0 + dxy
+		P[n + 5] = a0 + dy
+		C[n] = c
+		C[n + 1] = c
+		C[n + 2] = c
+		C[n + 3] = c
+		C[n + 4] = c
+		C[n + 5] = c
+		n += 6
+		if ki == _K_GLINT and ka < 0.35:
+			var cg := Color(c.r, c.g, c.b, c.a * 0.55)
+			for d in [dx, -dx, dy, -dy]:
+				var a3: Vector2 = ((p + d) / PX).floor() * PX
+				P[n] = a3
+				P[n + 1] = a3 + dx
+				P[n + 2] = a3 + dxy
+				P[n + 3] = a3
+				P[n + 4] = a3 + dxy
+				P[n + 5] = a3 + dy
+				C[n] = cg
+				C[n + 1] = cg
+				C[n + 2] = cg
+				C[n + 3] = cg
+				C[n + 4] = cg
+				C[n + 5] = cg
+				n += 6
+	P.resize(n)
+	C.resize(n)
+	tb.tris(P, C)
 
 
 func _draw_parts_old(w, vr: Rect2) -> void:
