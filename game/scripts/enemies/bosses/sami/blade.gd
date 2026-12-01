@@ -1,6 +1,6 @@
 ## “邪魔的利刃”（3:30）/ “邪魔的利刃”，游荡者（7:00）：招式按 docs/393 §11.2（11-26 改写：伤人的都是 Boss 本体，国度只做场地）+ §12.4 威慑改数。
 ## 原作（PRTS）：远程、攻击范围 2.4 / 2.0 格；对国度里的单位攻击倍率 250%；国度本身只让我方攻速 −50。B 站 BV1ru41157cJ 166.6–167.2 秒：本体聚暗红漩涡 → 红色斩光。
-## 主轴「裂国度」不变：它一路在身边铺国度（利刃 r 70、游荡者 r 90，每 4 秒一块；国度里的队员攻速 −50%、挨它的招 ×1.5——mech_foes.player_hit_mult）；
+## 主轴「裂国度」不变：它沿脚印按格铺国度（12-01：利刃格 110 / r 70、游荡者格 200 / r 170；国度里的队员攻速 −50%、挨它的招 ×1.5——mech_foes.player_hit_mult）；
 ## 二幕起每 12 秒召 3 只染污躯壳；在国度里 / 边缘击杀让裂纹长，6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5。游荡者国度连片 220、碎一块相连的裂纹 +50%（mech_kingdom）。
 ## 国度里不冒刃、不爆、不扫边：所有伤害都从本体（挥刃、投刃、冲斩、从雾里钻出来斩、红漩斩光）出来。
 ## 招：一幕 A 斩击·横扫 ③ / B 投刃·切雾 ② / C 雾中突袭 ① / D 黑毯·回旋 ④；二幕加 E 追猎·折返 ② ×2 / F 国度猎斩 ② ×3；游荡者再加 G 皇帝的猎杀 ② 折线，整体冷却 ×0.9。
@@ -51,9 +51,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	tick(e, dt)
 	e.cd_k = (1.5 if _wand(e) else 1.3) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
 	var km = kingdoms()
-	if km != null and g.t >= float(e.get("lay_t", 0.0)) and not _sunk(e):
-		e.lay_t = g.t + (3.0 if _wand(e) else 4.0)   # 游荡者铺得更勤，连片封走位
-		km.add(e.pos + Vector2.from_angle(float(int(g.t * 7.0) % 628) / 100.0) * _kr(e) * 0.5, _kr(e), "boss", e, 40.0)
+	if km != null and not _sunk(e):
+		_footprint(e, km)
 	if act_i(e) >= 1 and g.t >= float(e.get("call_t", 0.0)):
 		e.call_t = g.t + 12.0
 		summon(e, "husk", 3, 70.0)
@@ -66,6 +65,34 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_shades(e, km, dt)
 	_danmaku(e, km)
 	_group_pick(e, ready, dir, dist)
+
+
+## ---- 国度沿脚印铺格（12-01 原作对照，docs/393 §15.15：原作「本体走到哪，黑烟铺到哪」，按格铺、连成大片）：
+## 场地按 _cell 划格，本体所在格还没有它的国度就在格心铺一块（r = _kr，存活 40 秒，上限仍是 mech_kingdom 的 12 块、超出删最旧 = 拖尾尾巴散掉）；
+## 原地站着不重复铺。地块带 foot / cell / gx / gy 给特效按格画黑烟（fx-declutter 新画法；born 可用来画 0.4 秒渗出）
+## 脚印格距：本体每走进一个新格就在格心铺一块国度（利刃 110 / 游荡者 200，都小于连片距离 150 / 220 → 自动连成拖尾）
+func _cell(e: Dictionary) -> float:
+	return 200.0 if _wand(e) else 110.0
+
+
+func _footprint(e: Dictionary, km) -> void:
+	var c: float = _cell(e)
+	var gx: int = floori(e.pos.x / c)
+	var gy: int = floori(e.pos.y / c)
+	if int(e.get("ft_gx", 1 << 30)) == gx and int(e.get("ft_gy", 1 << 30)) == gy:
+		return
+	e.ft_gx = gx
+	e.ft_gy = gy
+	for k in km.list:
+		if k.get("foot", false) and int(k.owner_id) == int(e.id) and int(k.gx) == gx and int(k.gy) == gy:
+			k.life = g.t - float(k.born) + 40.0   # 走回旧格：续命（从现在再算 40 秒），不新铺；born 不动（特效按 born 画渗出）
+			return
+	var p := Vector2((float(gx) + 0.5) * c, (float(gy) + 0.5) * c)
+	var k2: Dictionary = km.add(p, _kr(e), "boss", e, 40.0)
+	k2["foot"] = true
+	k2["cell"] = c
+	k2["gx"] = gx
+	k2["gy"] = gy
 
 
 ## ---- 招式表 [名, 冷却, 最近, 最远, 函数]
@@ -222,6 +249,7 @@ func _beat(e: Dictionary, km) -> void:
 	if g.t < float(e.beat_t) or g.t < float(e.get("busy_t", 0.0)) - 0.6:
 		return
 	e.beat_t = g.t + (4.8 if _wand(e) else 4.0)
+	e.beat_at = g.t
 	pose(e, 0.9)
 	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
 	var p: Vector2 = e.pos
@@ -229,6 +257,14 @@ func _beat(e: Dictionary, km) -> void:
 	w.cb = func(ww):
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": 900.0, "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
+
+
+## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒（起手 0.9 + 0.2），
+## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍
+func _quiet(e: Dictionary) -> bool:
+	if g.t >= float(e.get("beat_t", INF)) - 0.6:
+		return true
+	return g.t < float(e.get("beat_at", -INF)) + 1.1
 
 
 ## ---- 同行者（11-30，docs/393 §15.9；关卡「利刃所指」：「它为死亡铺就了黑色的地毯，杀不死它的，都将与它同行」）：
@@ -241,15 +277,14 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		return
 	if not e.has("shades"):
 		e["shades"] = []
-		for i in 2:
-			e.shades.append({"a": TAU * float(i) / 2.0, "r": 180.0, "pos": e.pos})
-		e["sh_rise"] = g.t + 7.0
+		e.shades.append({"a": 0.0, "r": 180.0, "pos": e.pos})   # 12-01：开场 2 → 1（别抢本体）
+		e["sh_rise"] = g.t + 10.0
 		e["sh_hit"] = g.t + 2.5
 		e["sh_i"] = 0
 	var p2: bool = act_i(e) >= 1
-	var cap: int = (3 if p2 else 2) if _wand(e) else (6 if p2 else 4)   # 11-30 云端：游荡者 47% 偏难 → 同行者 3 / 4 → 2 / 3
+	var cap: int = (2 if p2 else 1) if _wand(e) else (3 if p2 else 2)   # 12-01 原作对照：利刃 4 / 6 → 2 / 3、游荡者 2 / 3 → 1 / 2（别抢本体）
 	if g.t >= float(e.sh_rise) and (e.shades as Array).size() < cap:
-		e.sh_rise = g.t + 7.0
+		e.sh_rise = g.t + 10.0
 		var k: Dictionary = _near_kingdom(e, e.pos, km)
 		var from: Vector2 = (k.pos as Vector2) if not k.is_empty() else e.pos
 		e.shades.append({"a": (from - e.pos).angle(), "r": 200.0, "pos": from, "rise": g.t})
@@ -261,7 +296,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		sh.r = 150.0 + 80.0 * (0.5 + 0.5 * sin(g.t * 0.7 + float(i)))
 		var tgt: Vector2 = e.pos + Vector2.from_angle(float(sh.a) + TAU * float(i) / float(n)) * float(sh.r)
 		sh.pos = (sh.pos as Vector2).move_toward(tgt, 260.0 * dt)
-	if g.t >= float(e.sh_hit) and n > 0 and not _sunk(e):
+	if g.t >= float(e.sh_hit) and n > 0 and not _sunk(e) and not _quiet(e):
 		e.sh_hit = g.t + (1.8 if p2 else 2.2)
 		var sh2: Dictionary = e.shades[int(e.sh_i) % n]
 		e.sh_i = int(e.sh_i) + 1
@@ -270,7 +305,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			sh2["swing"] = g.t + 0.35
 			later(e, 0.35, func(): aim(e, sp, 3, deg_to_rad(12.0), 200.0, 1, _bpct(e), {"life": 2.2}))   # 12-01：同行者斩出 3 枚米粒弹（水月弹），不再是长斩波
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
-	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)):
+	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)) and not _quiet(e):
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
 		var ks: Array = _mine(e, km)
 		ks.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
@@ -665,7 +700,7 @@ func _danmaku(e: Dictionary, km) -> void:
 		return
 	if not e.has("dm_t"):
 		e.dm_t = g.t + 3.0
-	if g.t < float(e.dm_t):
+	if g.t < float(e.dm_t) or _quiet(e):
 		return
 	var p2: bool = act_i(e) >= 1
 	e.dm_t = g.t + float(DM_BEAT[1 if p2 else 0]) * (1.25 if _wand(e) else 1.0)
