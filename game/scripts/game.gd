@@ -684,7 +684,7 @@ func _wants_foot(n: String) -> bool:
 	for k in D.ENEMIES:
 		if str(D.ENEMIES[k].get("anchor", "")) == "foot" and D.ENEMIES[k].get("tex", "") == n:
 			return true
-	return A.has_override(n) and tex[n].get_height() / A.hires_of(tex[n]) >= 32
+	return A.has_override(n) and A.uncropped_height(tex[n]) / A.hires_of(tex[n]) >= 32   # 原帧高（手机网页敌人帧条裁了透明边，art.gd _crop_enemy）
 
 
 ## 一个敌人贴图名的整套加载：本体 + 白色剪影 + 脚底锚点 + ENEMY_SUFFIXES 帧条（_death 不要剪影）。_ready 的预载与网页版按需加载共用

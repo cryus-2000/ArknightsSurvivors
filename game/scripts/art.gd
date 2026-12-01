@@ -129,6 +129,10 @@ static func enemy_remap_frame(name: String, legacy: int, f: int) -> int:
 	return clampi(int(float(f) * n / legacy), 0, n - 1)
 
 static func enemy_pixel_anchor(name: String, fallback: Vector2) -> Vector2:
+	if not _crop_anc.is_empty():
+		var ca = _crop_anc.get(name.trim_suffix("_white"))
+		if ca != null:
+			return ca
 	var spec := enemy_pixel_spec(name)
 	var a = spec.get("anchor")
 	return Vector2(float(a[0]), float(a[1])) if a is Array and a.size() == 2 else fallback
@@ -425,6 +429,123 @@ static func half_enemy_on() -> bool:
 	return _half_e == 1
 
 
+## 手机网页敌人帧条裁透明边（12-01，docs/50 §45）：帧条每帧都留着整副骨架的透明空间（敌人本体帧条按各帧紧框只占 40% 面积）。
+## 读进来时按「各帧非透明并集」（连同同名 _emit 发光层）统一裁掉四周透明边，帧数不变、每帧变小；锚点按裁掉的量换算成新的帧内比例
+## （enemy_pixel_anchor 先查 _crop_anc），所以绘制处「位置 − 锚点 × 帧尺寸 × 缩放」得到的每个像素落点和裁前一样（取整处至多差 1 个设备像素）。
+## 白剪影 / 轮廓 / 碎屑取色都从裁后的帧条派生，跟着变小。只裁 enemy_pixels.json 有锚点、帧宽能整除的；_emit 用本体的裁法（尺寸不同就两边都不裁）。
+## --bal=web/mobile_enemy_crop=0 退回；桌面 --enemycrop 试
+static var _crop_e := -1
+static var _crop_anc := {}    # 帧条名 → 裁后锚点（帧内比例）
+static var _crop_rect := {}   # 本体名 → [原图宽, 原图高, 帧数, 左, 上, 帧宽, 帧高]（_emit 按它裁）
+static var _crop_block := {}  # _emit 先于本体读、没裁：本体也不裁
+static var crop_saved := 0.0  # 裁掉的像素（MB，按 RGBA8；--memlog 打印）
+
+## 帧条裁边前的高（像素）：没裁过就是贴图本身的高
+static func uncropped_height(t: Texture2D) -> int:
+	return int(t.get_meta(&"_crop_h0", t.get_height())) if t != null else 0
+
+
+static func enemy_crop_on() -> bool:
+	if _crop_e < 0:
+		var ml = Engine.get_main_loop()
+		var cfg = ml.root.get_node_or_null("/root/Cfg") if ml is SceneTree else null
+		if cfg == null:
+			return false
+		var on: bool = cfg.mobile_web() and cfg.mobile_knob("mobile_enemy_crop", 1.0)
+		if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--enemycrop"):
+			on = true
+		_crop_e = 1 if on else 0
+	return _crop_e == 1
+
+
+static func _rgba_of(t: Texture2D) -> Image:
+	var img: Image = t.get_image()
+	if img == null or img.is_empty():
+		return null
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+static func _crop_enemy(name: String, t: Texture2D) -> Texture2D:
+	if t == null or not name.begins_with("e_") or name.ends_with("_white"):
+		return t
+	var emit := name.ends_with("_emit")
+	var base := name.trim_suffix("_emit")
+	if emit:
+		var r = _crop_rect.get(base)
+		if r == null:
+			_crop_block[base] = true
+			return t
+		if t.get_width() != int(r[0]) or t.get_height() != int(r[1]):
+			return t   # 本体已裁、发光层尺寸对不上：发光点表按它自己的帧尺寸算，锚点却是本体换算过的——这种情况不该出现（199 条全同尺寸，12-01 离线核过）
+		var ei := _rgba_of(t)
+		if ei == null:
+			return t
+		var out_e := Image.create(int(r[5]) * int(r[2]), int(r[6]), false, Image.FORMAT_RGBA8)
+		var fw_e: int = int(r[0]) / int(r[2])
+		for i in int(r[2]):
+			out_e.blit_rect(ei, Rect2i(i * fw_e + int(r[3]), int(r[4]), int(r[5]), int(r[6])), Vector2i(i * int(r[5]), 0))
+		return ImageTexture.create_from_image(out_e)
+	if _crop_block.has(base):
+		return t
+	var spec := enemy_pixel_spec(base)
+	var a = spec.get("anchor")
+	if not (a is Array and a.size() == 2):
+		return t
+	var frames: int = enemy_frames(base, int(spec.get("frames", 0)))
+	var w := t.get_width()
+	var h := t.get_height()
+	if frames <= 0 or w % frames != 0:
+		return t
+	var fw: int = w / frames
+	var img := _rgba_of(t)
+	if img == null:
+		return t
+	var ei2: Image = null
+	var ep := _packed_path(base + "_emit")
+	if ep == "" and USE_HIRES:
+		ep = _packed_path(base + "_emit@2x")
+	if ep != "":
+		var et = load(ep)
+		if et is Texture2D:
+			ei2 = _rgba_of(et)
+			if ei2 != null and ei2.get_width() == w * 2 and ei2.get_height() == h * 2:
+				ei2 = _halve(ei2)   # 本体是 @2x 减半读的：发光层读进来时也会同样减半（tex 对 e_ 一视同仁），按减半后的比
+			if ei2 == null or ei2.get_width() != w or ei2.get_height() != h:
+				# 发光层与本体对不上（减不了半等）：不裁，免得两边对不上
+				_crop_block[base] = true
+				return t
+	var u := Rect2i()
+	for i in frames:
+		for src in [img, ei2]:
+			if src == null:
+				continue
+			var ur: Rect2i = src.get_region(Rect2i(i * fw, 0, fw, h)).get_used_rect()
+			if ur.size.x > 0:
+				u = ur if u.size.x == 0 else u.merge(ur)
+	if u.size.x <= 0 or (u.size.x == fw and u.size.y == h):
+		return t
+	if float(u.size.x * u.size.y) > 0.92 * float(fw * h):
+		return t   # 省不到多少，不动
+	var out := Image.create(u.size.x * frames, u.size.y, false, Image.FORMAT_RGBA8)
+	for i in frames:
+		out.blit_rect(img, Rect2i(i * fw + u.position.x, u.position.y, u.size.x, u.size.y), Vector2i(i * u.size.x, 0))
+	var ct := ImageTexture.create_from_image(out)
+	ct.set_meta(&"_crop_h0", h)   # 原帧高：按贴图高度做判断的地方（game._wants_foot 的「≥ 32 美术像素」）用它，不受裁边影响
+	var ax := float(a[0]) * fw
+	var ay := float(a[1]) * h
+	_crop_anc[base] = Vector2((ax - u.position.x) / float(u.size.x), (ay - u.position.y) / float(u.size.y))
+	_crop_rect[base] = [w, h, frames, u.position.x, u.position.y, u.size.x, u.size.y]
+	crop_saved += float(w * h - out.get_width() * out.get_height()) * 4.0 / 1048576.0
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--enemycrop"):
+		print("PF CROP %s %dx%d -> %dx%d" % [name, w, h, out.get_width(), out.get_height()])
+	return ct
+
+
 ## 整 2 倍放大的图缩回 1 倍（img 会被转成 RGBA8）；不是整 2 倍放大返回 null
 static func _halve(img: Image) -> Image:
 	if img == null or img.is_empty():
@@ -580,6 +701,8 @@ static func tex(name: String, keep_cached := true) -> Texture2D:
 		if not ph.is_empty():
 			t = ph[0]
 			density = ph[1]
+	if t != null and name.begins_with("e_") and enemy_crop_on() and not normal_maps:
+		t = _crop_enemy(name, t)   # 密度不变（只裁透明边，像素没缩放）
 	if t != null and not name.begins_with("fx_"):   # 特效帧条不缩：调用处的锚点 / 截取写死在原图像素上，手机网页本来就读半分辨率 @h（都在 4096 内）；寻访光层只取 CPU 像素切帧
 		var fit: Array = web_fit(t, density)
 		t = fit[0]
