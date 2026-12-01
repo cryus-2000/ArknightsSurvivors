@@ -1,6 +1,6 @@
 # event_trade
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/event_trade_test.tscn -- --regression --seed=1
-# 用时 13 秒；结束时全机 Godot 4 个
+# 用时 13 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -12,16 +12,16 @@ ET step 4
 ET step 5
 ET step 6
 ET step 7
-PF FXLAZY t=252.0 lappland n=10 ms=12
+PF FXLAZY t=252.0 lappland n=10 ms=11
 ET step 8
 ET step 9
-PF FXLAZY t=200.0 hoshiguma n=9 ms=5
+PF FXLAZY t=200.0 hoshiguma n=9 ms=4
 ET options run: 40
 ET step 10
 ET step 12
 ET step 13
-PF FXLAZY t=261.0 angelina n=11 ms=6
-PF FXLAZY t=261.0 eyjafjalla n=26 ms=17
+PF FXLAZY t=261.0 angelina n=11 ms=5
+PF FXLAZY t=261.0 eyjafjalla n=26 ms=14
 ET step13 bad: []
 ET step 14
 ET step 15
