@@ -479,10 +479,13 @@ func draw(w) -> void:
 	var hk: float = Bal.v("render/danmaku_v2_hdr", 1.2) if g.optical_on else 1.0
 	_mod = Color(hk, hk, hk, 1.0)
 	var list := []
+	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）
+	var t0: int = Time.get_ticks_usec() if pf else 0
 	for b in g.ebullets:
 		if b.life > 0.0 and mine(b):
 			list.append(b)
 	_step_parts(list)
+	if pf: t0 = g.prof_add("bb_parts_step", t0)
 	var vr: Rect2 = w.view_rect(48.0)
 	w.tb_flush()
 	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）
@@ -552,9 +555,11 @@ func draw(w) -> void:
 			for it in items:
 				if it[6] != Rect2():
 					_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
 	_draw_parts(w, vr)
 	w.tb_flush()
+	if pf: g.prof_add("bb_parts_draw", t0)
 
 
 var _mod := Color.WHITE

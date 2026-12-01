@@ -116,7 +116,10 @@ static func _draw_ebullets_lobs_shocks(wv: W) -> void:
 	for b in blades:
 		g.vfx.boss_blade(b, b.pos + Vector2(0, -16))
 	if not mcs.is_empty():
+		var tmc: int = Time.get_ticks_usec() if g.prof_on else 0
 		MidCardDraw.bullets(wv, g, mcs)
+		if g.prof_on:
+			g.prof_add("eb_midcard", tmc)
 	# 抛射碎石 / 投嗣弹：落点预警 + 空中石块（投嗣育母投出的拟嗣：低弧，弹体 proj_mother_brood，缺图时 e_brood 基础帧缩小旋转）
 	for l in g.lobs:
 		var k: float = l.t / l.dur
