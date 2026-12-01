@@ -52,7 +52,12 @@ func _ready() -> void:
 	g.doctor.sim_atk = false
 	ok(not g.doctor.aim_held() and not o.held_aim(), "%s E 松手后不再按住瞄准" % id)
 	r = await run_case(true, Vector2.ZERO, false, 150)
-	ok(r.dmg_r > 0.0, "%s E 松手后回到自动：右边木桩掉血（%.0f）" % [id, r.dmg_r])
+	if is_support:
+		# 召唤物持续索敌（040f65666，11-19）：换目标取离召唤物自己最近的——Mon3tr 刚扑到左边木桩，松手后接着打身边那只是设计行为；
+		# 这里只验「回到自动后照常出手」（左右任一掉血），瞄准状态已由上一条 E 验过
+		ok(r.dmg_r + r.dmg_l > 0.0, "%s E 松手后回到自动：Mon3tr 照常出手（右 %.0f / 左 %.0f）" % [id, r.dmg_r, r.dmg_l])
+	else:
+		ok(r.dmg_r > 0.0, "%s E 松手后回到自动：右边木桩掉血（%.0f）" % [id, r.dmg_r])
 	print("%d checks, %d failed" % [n, fails])
 	print("HOLD AIM %s failures=%d" % [id, fails])
 	get_tree().quit(1 if fails > 0 else 0)
