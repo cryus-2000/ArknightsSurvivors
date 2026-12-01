@@ -21,6 +21,7 @@
 - 小手感改动（单个怪移速这类）不专门开配对，随下一轮批跑带上（用户 10-21）。
 - 角色分支上金样过期就忽略，不在分支上重录（10-22）。
 - 已知红登记在 `tools/known_red.json`（owner / reason / due，≤ 14 天）。
+- 给绘制 / 逻辑代码加 `g.prof_on` / `g.prof_add` 这类新的 `g.` 字段（如 `--prof` 分段计时）时，同步补测试里的假 Game 桩（如 `game/tests/boss_atlas_lifetime.gd` 的 `Run`），否则 `render_lifetime` 等契约测试报脚本错（协调人 12-01；ci/a5f52c07a 唯一红项）。
 
 ## 3. 本机规矩
 
