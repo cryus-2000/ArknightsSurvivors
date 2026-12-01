@@ -219,13 +219,13 @@ func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float
 		var grp := {"a": a, "L": L, "bow": 16.0 + float((h0 >> 15) % 14), "th": 8.0 + float((h0 >> 18) % 5), "hold": 0.25, "sd": h0 % 9973}
 		var dir := Vector2.from_angle(a)
 		var nv: Vector2 = dir.orthogonal()
-		var k: int = int(ceil(L / 22.0)) + 1
+		var k: int = int(ceil(L / 32.0)) + 1   # 12-01 合并（docs/393 §15.16）：串珠 22 px 一颗中弹 → 32 px 一颗重弹（r12），珠间净缝 8 不变
 		for j in k:
 			var f: float = float(j) / float(k - 1) * 2.0 - 1.0
 			var sp: float = f * L * 0.5
 			var fw: float = float(grp.bow) * (1.0 - f * f)
 			var n0: int = g.ebullets.size()
-			shot(e, c + dir * rr + nv * sp + dir * fw, a, spd, 1, _wpct(e), {"hold": 0.25, "life": maxf(0.6, (reach - rr) / spd)})
+			shot(e, c + dir * rr + nv * sp + dir * fw, a, spd, 3, _wpct(e), {"hold": 0.25, "life": maxf(0.6, (reach - rr) / spd)})
 			if g.ebullets.size() > n0:
 				var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
 				bb["wv"] = grp
@@ -303,7 +303,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		var sp: Vector2 = sh2.pos
 		if sp.distance_to(g.ppos) > 110.0:
 			sh2["swing"] = g.t + 0.35
-			later(e, 0.35, func(): aim(e, sp, 3, deg_to_rad(12.0), 200.0, 1, _bpct(e), {"life": 2.2}))   # 12-01：同行者斩出 3 枚米粒弹（水月弹），不再是长斩波
+			later(e, 0.35, func(): aim(e, sp, 1, 0.0, 200.0, 2, _bpct(e), {"life": 2.2}))   # 12-01 合并：3 中 → 1 大   # 12-01：同行者斩出 3 枚米粒弹（水月弹），不再是长斩波
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
 	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)) and not _quiet(e):
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
@@ -314,7 +314,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue
 			var kp: Vector2 = k2.pos
-			later(e, 0.3, func(): fan(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 5, 190.0, 1, _bpct(e), {"life": 2.2}))   # 12-01：黑毯之刃改 40° 5 枚米粒弹
+			later(e, 0.3, func(): fan(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 3, 190.0, 2, _bpct(e), {"life": 2.2}))   # 12-01：黑毯之刃改 40° 5 枚米粒弹
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
 			used += 1
 			if used >= 2:
@@ -710,25 +710,25 @@ func _danmaku(e: Dictionary, km) -> void:
 	var pc: float = _bpct(e)
 	pose(e, 0.25)
 	if not p2 and odd:   # A 刃雨
-		var rot: float = float(e.dm_n) * PI / 16.0
+		var rot: float = float(e.dm_n) * PI / 12.0   # 12-01 合并（§15.16）：16 小 → 12 大（每拍仍转半格，r150 处角向净缝 49 → 58），自机狙 3 中 → 1 重
 		later(e, 0.25, func():
-			ring(e, e.pos, 16, 150.0, 0, pc, [], rot, {"life": 4.0, "hold": 0.25})
-			aim(e, e.pos, 3, deg_to_rad(8.0), 230.0, 1, pc, {"life": 3.0}))
+			ring(e, e.pos, 12, 150.0, 2, pc, [], rot, {"life": 4.0, "hold": 0.25})
+			aim(e, e.pos, 1, 0.0, 230.0, 3, pc, {"life": 3.0}))
 	elif not p2:   # B 停刃
 		var a: float = (g.ppos - c).angle()
 		later(e, 0.25, func():
-			for i in 8:
-				var aa: float = a + lerpf(-deg_to_rad(35.0), deg_to_rad(35.0), float(i) / 7.0)
-				shot(e, e.pos, aa, 220.0, 1, pc, {"life": 0.55})
+			for i in 5:   # 12-01 合并：8 中 → 5 大（扇角不变）
+				var aa: float = a + lerpf(-deg_to_rad(35.0), deg_to_rad(35.0), float(i) / 4.0)
+				shot(e, e.pos, aa, 220.0, 2, pc, {"life": 0.55})
 				var stop: Vector2 = e.pos + Vector2.from_angle(aa) * 220.0 * 0.55
 				later(e, 0.55, func():   # 原处定住 0.5 秒（显形），再朝队长当下位置射出
-					shot(e, stop, (g.ppos - stop).angle(), 240.0, 1, pc, {"hold": 0.5, "life": 3.0})))
+					shot(e, stop, (g.ppos - stop).angle(), 240.0, 2, pc, {"hold": 0.5, "life": 3.0})))
 	elif odd:   # C 刃雨·双
-		var rot2: float = float(e.dm_n) * PI / 16.0
+		var rot2: float = float(e.dm_n) * PI / 12.0   # 12-01 合并：两层 16 小 → 两层 12 大，自机狙 5 中 → 2 重
 		later(e, 0.25, func():
-			ring(e, e.pos, 16, 170.0, 0, pc, [], rot2, {"life": 3.8, "hold": 0.25})
-			ring(e, e.pos, 16, 110.0, 0, pc, [], -rot2 + PI / 16.0, {"life": 5.0, "hold": 0.25})
-			aim(e, e.pos, 5, deg_to_rad(7.0), 240.0, 1, pc, {"life": 3.0}))
+			ring(e, e.pos, 12, 170.0, 2, pc, [], rot2, {"life": 3.8, "hold": 0.25})
+			ring(e, e.pos, 12, 110.0, 2, pc, [], -rot2 + PI / 12.0, {"life": 5.0, "hold": 0.25})
+			aim(e, e.pos, 2, deg_to_rad(10.0), 240.0, 3, pc, {"life": 3.0}))
 	else:   # D 刃墙
 		var src: Vector2 = c
 		if _wand(e) and km != null:
@@ -743,9 +743,9 @@ func _danmaku(e: Dictionary, km) -> void:
 		e.move_t = g.t
 		var x := -300.0
 		while x <= 300.0:
-			if absf(x - gap) > 50.0:
-				shot(e, mid + nrm * x, dirv.angle(), 130.0, 0, pc, {"hold": 0.6, "life": 6.0})
-			x += 34.0
+			if absf(x - gap) > 55.0:   # 12-01 合并：间距 34 小弹 → 48 大弹（墙内净缝 24 → 28）；缺口排除区 ±50 → ±55，净宽不比原来窄
+				shot(e, mid + nrm * x, dirv.angle(), 130.0, 2, pc, {"hold": 0.6, "life": 6.0})
+			x += 48.0
 
 
 ## 主轴：它的国度碎掉（mech_kingdom._break 通知）；6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5

@@ -173,16 +173,21 @@ func _tick_fights() -> void:
 			f.brk_t += dt
 		# 同屏敌弹（11-26 加：弹幕密度对照）：Boss 来源（b.boss）存活弹数，按帧取均值与峰值
 		var nb := 0
+		var tw := 0.0   # 12-01「威胁宽度当量」（docs/393 §15.16）：每颗 Boss 弹按拦截宽度计 r / 5（小 1、中 1.4、大 2、重 2.4），每个未结算伤害预警计 3
 		for b in g.ebullets:
 			if b.life > 0.0 and b.get("boss", false):
 				nb += 1
+				tw += float(b.get("r", 5.0)) / 5.0
 		# 11-30：「Boss 弹 / 判定物」——再加上这场 Boss 未结算的伤害预警（落点圈、线、扇形；只画不判的 tell 不算）
 		for w in g.warns:
 			if not w.done and float(w.get("dmg", 0.0)) > 0.0 and w.owner is Dictionary and f.targets.has(w.owner):
 				nb += 1
+				tw += 3.0
 		f.bul_sum = float(f.get("bul_sum", 0.0)) + nb
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
+		f.thr_sum = float(f.get("thr_sum", 0.0)) + tw
+		f.thr_peak = maxf(float(f.get("thr_peak", 0.0)), tw)
 		# 空窗（11-30 协调人：水月框架「两次威胁之间没有任何危险物」的时长）：这一帧场上既没有 Boss 的预警（未结算），也没有 Boss 的弹 → 算空窗；
 		# 连续空窗段结束时记一段长度（秒）。只在 Boss 可受伤时计（登场无敌 / 撤走不算）
 		var ids: Array = f.targets.map(func(x): return int(x.id))
@@ -234,6 +239,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"taken": snappedf(f.taken, 0.1), "taken_pct": snappedf(f.taken / maxf(1.0, float(f.maxhp0)), 0.001),
 		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
+		"thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
