@@ -478,7 +478,8 @@ func _vents_follow(e: Dictionary) -> void:
 			vs.append(np)
 			e.vent_next.append(g.t + 3.5)
 			e.vent_spit.append(g.t + 1.0)
-			g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
+			if g.mech("fx") == null:   # 有萨米特效机制时开口动画由 mech_fx._vent_open 画（细橙裂纹读成蜘蛛）
+				g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 	for i in vs.size():
 		var p: Vector2 = vs[i]

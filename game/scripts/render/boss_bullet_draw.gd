@@ -20,10 +20,10 @@ const DIRS := 16
 const GRAV := 320.0
 
 ## 用这套画法的 Boss（最后的骑士不改；接潮蔑死体没有弹幕）
-const TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
-const RAMP := {
+var RAMP := {
 	"path": [Color8(255, 255, 255), Color8(222, 230, 246), Color8(194, 208, 238), Color8(150, 178, 230), Color8(76, 95, 143), Color8(27, 36, 51)],
 	"bishop": [Color8(255, 255, 255), Color8(212, 216, 253), Color8(157, 169, 251), Color8(92, 112, 250), Color8(38, 59, 155), Color8(12, 15, 55)],
 	"immortal": [Color8(255, 255, 255), Color8(238, 232, 255), Color8(206, 196, 248), Color8(160, 146, 226), Color8(98, 84, 168), Color8(34, 26, 66)],
@@ -34,10 +34,10 @@ const RAMP := {
 	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
 }
 ## [小弹弹形, 中大弹弹形]
-const SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
+var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
 	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"]}
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
-const AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
+var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
 	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
@@ -68,6 +68,18 @@ func _init(game) -> void:
 
 func on() -> bool:
 	return _on
+
+
+## 主题登记（docs/spec/bullets.md §1：萨米也用这一套弹，按各 Boss 专属色）：src_type → 色带 6 色（白 → 淡 → 亮 → 主 → 深 + 暗边）、
+## [小弹弹形, 中大弹弹形]、环境粒子 [种类, 发射率, 寿命下限, 上限]。只登记一次；登记后下一帧重挂出现 / 消失钩子
+func register(t: String, ramp: Array, shape: Array, amb: Array) -> void:
+	if RAMP.has(t):
+		return
+	RAMP[t] = ramp
+	SHAPE[t] = shape
+	AMB[t] = amb
+	TYPES.append(t)
+	_hooked = false
 
 
 ## 每帧一次（world.draw_world 开头，bullet_fx.frame 之前）：推进时钟、注册钩子

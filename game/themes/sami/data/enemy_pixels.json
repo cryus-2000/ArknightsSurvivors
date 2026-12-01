@@ -2604,7 +2604,7 @@
    0.4,
    0.9032
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -2617,7 +2617,7 @@
    0.4,
    0.9032
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -2630,7 +2630,7 @@
    0.4,
    0.9032
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -2643,7 +2643,7 @@
    0.4,
    0.9032
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -2656,7 +2656,7 @@
    0.4,
    0.9032
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -2667,9 +2667,9 @@
  "e_sami_drone": {
   "anchor": [
    0.4688,
-   0.8235
+   1.6078
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -2680,9 +2680,9 @@
  "e_sami_drone_move": {
   "anchor": [
    0.4688,
-   0.8235
+   1.6078
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -2693,9 +2693,9 @@
  "e_sami_drone_attack": {
   "anchor": [
    0.4688,
-   0.8235
+   1.6078
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -2708,7 +2708,7 @@
    0.4688,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -2719,9 +2719,9 @@
  "e_sami_drone_wound": {
   "anchor": [
    0.4688,
-   0.8235
+   1.6078
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -2734,7 +2734,7 @@
    0.4839,
    0.9118
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -2747,7 +2747,7 @@
    0.4839,
    0.9118
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -2760,7 +2760,7 @@
    0.4839,
    0.9118
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -2773,7 +2773,7 @@
    0.4839,
    0.9118
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -2786,7 +2786,7 @@
    0.4839,
    0.9118
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -3241,7 +3241,7 @@
    0.475,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -3254,7 +3254,7 @@
    0.475,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -3267,7 +3267,7 @@
    0.475,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -3280,7 +3280,7 @@
    0.475,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -3293,7 +3293,7 @@
    0.475,
    0.8235
   ],
-  "scale": 1.0,
+  "scale": 1.5,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
@@ -3501,7 +3501,7 @@
    0.5676,
    0.8824
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -3514,7 +3514,7 @@
    0.5676,
    0.8824
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
@@ -3527,7 +3527,7 @@
    0.5676,
    0.8824
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -3540,7 +3540,7 @@
    0.5676,
    0.8824
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
@@ -3553,7 +3553,7 @@
    0.5676,
    0.8824
   ],
-  "scale": 1.0,
+  "scale": 1.25,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
