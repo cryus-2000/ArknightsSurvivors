@@ -665,7 +665,7 @@ static func preload_tex_names() -> Array:
 		names.append(n)
 		for suffix in ENEMY_SUFFIXES:
 			names.append(n + suffix)
-	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Cfg.map_id)))
+	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Map.resolve_id(Cfg.map_id))))
 	if mj is Dictionary:
 		for pr in mj.get("props", []):
 			names.append(pr.tex)
@@ -1165,7 +1165,7 @@ func _ready() -> void:
 	tele = Telegraph.new(self)
 	shots = ShotPool.new(self)
 	eai = EnemyAI.new(self)
-	map = Map.new(self, Cfg.map_id)
+	map = Map.new(self, Map.resolve_id(Cfg.map_id))
 	stats = StatBlock.new()
 	stats.define_all(StatDefs.PLAYER)
 	stats.define_all(StatDefs.ENEMY)
@@ -1238,6 +1238,7 @@ func _ready() -> void:
 			foot_anchor[n] = true
 		if n.begins_with("e_") and tex[n] != null:
 			tex[n + "_white"] = A.white_of(tex[n]) if A.has_override(n) else A.tex(n + "_white")
+	map.apply_shadow()   # 主题软影（萨米 A1，docs/396 §14）：基础贴图读完后换上
 	A.mark("tex_base")
 	# 可选素材：有图就用，没有就用程序效果
 	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
@@ -1314,6 +1315,7 @@ func _ready() -> void:
 	var cm := CanvasModulate.new()
 	cm.color = map.ambient
 	add_child(cm)
+	map.cm = cm   # 环境光时间关键帧（map.update_env）
 
 	cam = Camera2D.new()
 	add_child(cam)

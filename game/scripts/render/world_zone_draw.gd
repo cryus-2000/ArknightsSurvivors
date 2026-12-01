@@ -4,6 +4,7 @@ extends RefCounted
 
 const W = preload("res://scripts/render/world.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const A = preload("res://scripts/art.gd")
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 
 
@@ -16,6 +17,9 @@ static func draw_zone(wv: W) -> void:
 	var seg := 96
 	var outer := g.zone_r + far + g.ppos.distance_to(g.zone_c)
 	var pulse := 0.5 + 0.5 * sin(g.t * 2.5)
+	if storm_on(g):
+		_storm_top(wv, outer)
+		return
 	_zone_dark_fast(wv, seg, far, outer)
 	draw_zone_band(wv, pulse)
 	_zone_next_ring(wv)
@@ -302,3 +306,198 @@ static func _zone_crest(wv: W, pts: PackedVector2Array, pulse: float) -> void:
 	var g: Game = wv.g
 	g.wcv.draw_polyline(pts, Color(0.02, 0.0, 0.04, 0.75), 5.0)
 	g.wcv.draw_polyline(pts, Color(0.35, 0.95, 0.95, 0.55 + 0.25 * pulse), 2.0)
+
+
+# ------------------------------------------------------------------ 萨米风雪边界（美术试做，docs/396 §6–7；正式规则归 T-C3，docs/391 §7.3）
+## 主题 map json 的 zone_look = {"kind": "storm", "wall": 风墙内沿色, "far": 远处白茫茫色, "shade": 墙脚冷影色, "streak": [亮雪线, 暗雪线], "crest": 内沿亮线}。
+## 颜色都按「屏幕上」给：除以当前环境光，环境光关键帧变化时风墙在屏幕上不变（比雪地更亮、更白）。
+## 分层：地面层（单位 / 弹幕之下）= 墙脚冷影 + 风墙（内沿硬边）+ 往外渐白的能见度衰减；
+##       顶层（draw_zone）= 薄纱压住圈外的单位和弹幕（读得清）+ 横飘雪线（两种亮度、两种速度）+ 内沿亮线。
+
+static func storm_on(g) -> bool:
+	return str(g.map.theme.get("zone_look", {}).get("kind", "")) == "storm"
+
+
+static func _scr(g, arr: Array, a: float) -> Color:
+	var amb: float = maxf(0.05, g.map.ambient.r)
+	return Color(float(arr[0]) / amb, float(arr[1]) / amb, float(arr[2]) / amb, a)
+
+
+static func _outer(g) -> float:
+	return g.zone_r + g.view_size().length() + 200.0 + g.ppos.distance_to(g.zone_c)
+
+
+## 地面层（world.gd 在地面 / 降噪纱之后调）：墙脚冷影 → 渐白底（软边能见度衰减）→ 远山剪影（最慢）→ 远层雪雾（慢滚）
+## 贴图层（docs/396 §9）：zone_look.tex = {"far": 远雾, "near": 近雪线, "sil": 远山剪影}，pixgen 出图像素化；按风向滚动，远慢近快（视差 f）
+static func _stex(name: String) -> Texture2D:
+	return A.tex(name) if name != "" else null   # art.gd 自带缓存
+
+
+static func draw_storm_ground(wv: W) -> void:
+	var g: Game = wv.g
+	if g.zone_state == 0:
+		return
+	var zl: Dictionary = g.map.theme.zone_look
+	var wall: Array = zl.get("wall", [0.8, 0.83, 0.88])
+	var far: Array = zl.get("far", [0.9, 0.92, 0.95])
+	var shade: Array = zl.get("shade", [0.36, 0.4, 0.48])
+	var outer: float = _outer(g)
+	var tx: Dictionary = zl.get("tex", {})
+	# 墙脚冷影：缺省关（shade_a 0）。11-20 协调人：圈内到风墙之间不能有暗环，雪地直接过渡到白茫茫
+	var sha: float = float(zl.get("shade_a", 0.0))
+	if sha > 0.0:
+		_storm_ring(wv, g.wcv, [[-40.0, _scr(g, shade, 0.0)], [-6.0, _scr(g, shade, sha)], [6.0, _scr(g, shade, 0.0)]])
+	# 渐白底：没有硬线，往外越来越白（能见度衰减）
+	# 11-20：圈内 120 像素起就开始泛白（雪地直接过渡到白茫茫，不出现「灰地 + 白墙」的对比环）
+	_storm_ring(wv, g.wcv, [[-120.0, _scr(g, wall, 0.0)], [-40.0, _scr(g, wall, 0.22)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
+	var wd: Vector2 = Vector2(1.0, -0.12)   # 贴图坐标随时间正向走 = 画面上向左（略向下）横扫
+	# 远山剪影：只在风雪深处若隐若现（圈外 120 像素起渐显，最多 0.5）
+	_storm_tex(wv, _stex(str(tx.get("sil", ""))), 0.45, wd * 6.0, 760.0, _scr(g, zl.get("sil_col", [0.92, 0.94, 0.97]), 1.0), [[120.0, 0.0], [420.0, 0.5]])
+	# 远层雪雾：圈边 20 像素起渐显，越往外越实
+	_storm_tex(wv, _stex(str(tx.get("far", ""))), 0.75, wd * float(zl.get("far_speed", 70.0)), 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-10.0, 0.0], [50.0, 0.7], [200.0, 0.95]])
+
+
+## 顶层（单位 / 弹幕之上）：薄纱（圈外单位读得清）+ 近层雪线贴图（快滚）+ 斜飞雪线粒子（圈边由疏到密）
+static func _storm_top(wv: W, _outer_r: float) -> void:
+	var g: Game = wv.g
+	var zl: Dictionary = g.map.theme.zone_look
+	var c: Vector2 = g.zone_c
+	var r: float = g.zone_r
+	var t: float = g.t
+	var vs: Vector2 = g.view_size()
+	var vc: Vector2 = g.cam.position
+	var farc: Array = zl.get("far", [0.9, 0.92, 0.95])
+	var va: float = float(zl.get("veil_a", 0.4))
+	_storm_ring(wv, g.wcv, [[0.0, _scr(g, farc, 0.0)], [70.0, _scr(g, farc, va)], [_outer(g) - r, _scr(g, farc, va)]])
+	var tx: Dictionary = zl.get("tex", {})
+	_storm_tex(wv, _stex(str(tx.get("near", ""))), 1.3, Vector2(1.0, -0.14) * 150.0, 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-20.0, 0.0], [60.0, float(zl.get("near_a", 0.3))], [240.0, float(zl.get("near_a", 0.3))]])
+	# 斜飞雪：雪粒（2–4 像素方块，大小 / 快慢 / 角度各不同）+ 断续短线（亮、暗两种，暗的让白底上看得出在动）。
+	# 圈内 180 像素起出现，越近墙越密、越白；圈外满密度。11-20 协调人：水平细线像扫描线，改成斜飞雪粒
+	var sts: Array = zl.get("streak", [[1.0, 1.0, 1.0], [0.55, 0.6, 0.7]])
+	var W2: float = vs.x + 160.0
+	var H2: float = vs.y + 160.0
+	var ox: float = vc.x - W2 / 2.0
+	var oy: float = vc.y - H2 / 2.0
+	var white: Color = _scr(g, sts[0], 1.0)
+	var dark: Color = _scr(g, sts[1], 1.0)
+	for j in 460:
+		var h: int = abs(hash(j * 7919 + 13))
+		var kind: int = 0 if j < 300 else (1 if j < 400 else 2)   # 0 雪粒、1 亮短线、2 暗短线
+		var sp: float = 150.0 + float(h % 330) + (120.0 if kind > 0 else 0.0)
+		var dir := Vector2(-1.0, 0.38 + float((h / 31) % 40) / 100.0).normalized()   # 斜向下 21°–35°，每粒不同
+		var p0 := Vector2(float(h % 1009) / 1009.0 * W2, float((h / 1009) % 997) / 997.0 * H2) + dir * (t * sp)
+		var p := Vector2(ox + fposmod(p0.x, W2), oy + fposmod(p0.y, H2)).round()
+		var d: float = p.distance_to(c) - r
+		var dens: float = clampf((d + 180.0) / 220.0, 0.0, 1.0)
+		if float((h / 13) % 1000) / 1000.0 >= dens * dens:
+			continue
+		var a: float = clampf(0.3 + 0.7 * dens, 0.0, 1.0)
+		if kind == 0:
+			var sz: float = 2.0 + float((h / 97) % 3)
+			g.wcv.draw_rect(Rect2(p, Vector2(sz, sz)), Color(white.r, white.g, white.b, a * 0.95))
+		else:
+			var ln: float = 6.0 + float((h / 7) % 11)
+			var col: Color = white if kind == 1 else dark
+			g.wcv.draw_line(p, p + dir * ln, Color(col.r, col.g, col.b, a * (0.85 if kind == 1 else 0.6)), 2.0)
+
+
+## 贴图层：在视口上铺按贴图格对齐的小网格（每格只落在一块贴图内，不靠 repeat 采样），
+## 每个顶点按到圈边距离取透明度 stops = [[圈边偏移, alpha], …]（线性，两端外延）→ 软边能见度衰减。
+## f = 视差（<1 比地面慢，>1 比地面快）；vel = 贴图坐标速度（世界像素 / 秒）；period_y > 贴图高 = 竖向条带间隔（剪影用），0 = 竖向也平铺。
+static func _storm_tex(wv: W, tx: Texture2D, f: float, vel: Vector2, period_y: float, col: Color, stops: Array) -> void:
+	if tx == null:
+		return
+	var g: Game = wv.g
+	var c: Vector2 = g.zone_c
+	var r: float = g.zone_r
+	var vs: Vector2 = g.view_size()
+	var vc: Vector2 = g.cam.position
+	var tw: float = tx.get_width() * 2.0
+	var th: float = tx.get_height() * 2.0
+	var py: float = period_y if period_y > th else th
+	var nx: int = maxi(1, ceili(tw / 64.0))
+	var ny: int = maxi(1, ceili(th / 56.0))
+	var cw: float = tw / nx
+	var chh: float = th / ny
+	var off: Vector2 = -vc * (1.0 - f) + vel * g.t   # 世界点 p 对应贴图坐标 q = p + off
+	var x0: float = vc.x - vs.x * 0.5 - cw
+	var y0: float = vc.y - vs.y * 0.5 - chh
+	var x1: float = vc.x + vs.x * 0.5 + cw
+	var y1: float = vc.y + vs.y * 0.5 + chh
+	# 视口完全在圈内、离圈边比第一档还远：整层不画
+	var dmax: float = (Vector2(maxf(absf(x0 - c.x), absf(x1 - c.x)), maxf(absf(y0 - c.y), absf(y1 - c.y)))).length() - r
+	if dmax < float(stops[0][0]):
+		return
+	var qx0: float = floorf((x0 + off.x) / cw) * cw
+	var qy0: float = floorf((y0 + off.y) / chh) * chh
+	var pts := PackedVector2Array()
+	var cs := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var qy: float = qy0
+	while qy - off.y < y1:
+		var ly: float = fposmod(qy, py)
+		if ly < th - 0.5:
+			var v0: float = ly / th
+			var v1: float = minf(1.0, (ly + chh) / th)
+			var qx: float = qx0
+			while qx - off.x < x1:
+				var u0: float = fposmod(qx, tw) / tw
+				var u1: float = u0 + cw / tw
+				var p0 := Vector2(qx - off.x, qy - off.y)
+				var ps := [p0, p0 + Vector2(cw, 0.0), p0 + Vector2(cw, chh), p0 + Vector2(0.0, chh)]
+				var al := PackedFloat32Array()
+				var any := false
+				for q in ps:
+					var a: float = _stop_a(stops, (q as Vector2).distance_to(c) - r)
+					al.append(a)
+					any = any or a > 0.003
+				if any:
+					var b: int = pts.size()
+					var uv := [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]
+					for i in 4:
+						pts.append(ps[i])
+						cs.append(Color(col.r, col.g, col.b, col.a * al[i]))
+						uvs.append(uv[i])
+					ix.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+				qx += cw
+		qy += chh
+	if ix.is_empty():
+		return
+	wv.tb_flush()
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), ix, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+static func _stop_a(stops: Array, d: float) -> float:
+	if d <= float(stops[0][0]):
+		return float(stops[0][1])
+	for i in range(1, stops.size()):
+		var d1: float = float(stops[i][0])
+		if d <= d1:
+			var d0: float = float(stops[i - 1][0])
+			return lerpf(float(stops[i - 1][1]), float(stops[i][1]), (d - d0) / maxf(1.0, d1 - d0))
+	return float(stops[stops.size() - 1][1])
+
+
+## 一整圈按半径分段渐变：stops = [[相对 zone_r 的半径偏移, 颜色], …]（偏移从小到大）
+static func _storm_ring(wv: W, ci: CanvasItem, stops: Array) -> void:
+	var g: Game = wv.g
+	var seg := 128
+	var c: Vector2 = g.zone_c
+	var r: float = g.zone_r
+	var ns: int = stops.size()
+	var pts := PackedVector2Array()
+	var cs := PackedColorArray()
+	var ix := PackedInt32Array()
+	for i in seg + 1:
+		var d := Vector2.from_angle(TAU * i / seg)
+		for st in stops:
+			pts.append(c + d * maxf(0.0, r + float(st[0])))
+			cs.append(st[1])
+	for i in seg:
+		var b0: int = i * ns
+		var b1: int = (i + 1) * ns
+		for k in ns - 1:
+			ix.append_array([b0 + k, b1 + k, b1 + k + 1, b0 + k, b1 + k + 1, b0 + k + 1])
+	wv.tb_flush()
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ix, pts, cs)

@@ -32,12 +32,26 @@ const CHUNK := 512.0
 var ground_cache := {}             # Vector2i -> [Texture2D, props]
 var _tile_img: Image = null
 var _patch_img: Image = null
+## 主题软影（萨米 A1 均匀月光，docs/396 §14）：地图 json "shadow" 有就生成一张冷色两档软影（往右下偏的位置直接画在贴图里），
+## 替换 g.tex.shadow——干员 / 敌人 / 博士 / 骑士 / 商人画影子的地方都不改；景物影子用同一张图烘进地面区块。没有 "shadow" 的主题用原图
+static var _shadow0: Texture2D = null
+var shadow_img: Image = null       # 生成的软影（RGBA8），烘景物影子用
+var _shadow_tex: Texture2D = null
+var _shadow_sc: Dictionary = {}    # 景物影子：目标宽（贴图像素）→ 缩放好的 Image
+var look_off := false              # --samiab：同局轮换「雪原氛围层 + 软影」开 / 关（只测帧时用）
 
 
 func _init(game, theme_id := "deep_sea") -> void:
 	g = game
 	px = g.PX
 	load_theme(theme_id)
+
+
+## 本主题实际用的地图 id：want（设置里的 map_id）在本主题地图目录里有就用它，否则用主题清单 maps.default（萨米等新主题，docs/396）
+static func resolve_id(want: String) -> String:
+	if FileAccess.file_exists(ThemePack.map_path(want)):
+		return want
+	return str(ThemePack.manifest().get("maps", {}).get("default", want))
 
 
 static func list_ids() -> Array:
@@ -63,17 +77,25 @@ func load_theme(theme_id: String) -> void:
 	ground_cache.clear()
 	_tile_img = null
 	_patch_img = null
+	_decal_imgs.clear()
 	var amb: Array = theme.get("ambient", [0.16, 0.22, 0.32])
-	# render/ambient_mult：灯火圈外的环境光（CanvasModulate）整体倍率，角色受光同一份（Look 读 map.ambient）；1 = 主题原值（用户 10-21 定亮度 B：缺省 1.3，见 balance render/_bright_b_doc）
-	var am: float = Bal.v("render/ambient_mult", 1.9)
-	ambient = Color(amb[0] * am, amb[1] * am, amb[2] * am)
-	# 不用蓝色环境光（docs/139 §6.6，用户 10-24）：环境光换成同亮度的中性灰，暗部不再一片高饱和青蓝（旧旋钮 render/ambient_desat 10-29 已删，固定全去色）
-	var lu: float = ambient.r * 0.2126 + ambient.g * 0.7152 + ambient.b * 0.0722
-	ambient = Color(lu, lu, lu)
+	ambient = _amb_of(amb)
+	# 环境光时间关键帧（docs/359 §7、docs/396 §4）：[{"t": 秒, "amb": [r,g,b], "snow": 飘雪可见比例}, …]，按局内时间线性插值；没有就是常量
+	amb_keys = theme.get("ambient_keys", [])
+	grade = _grade_of(theme.get("grade", [1.0, 1.0, 1.0]))
+	snow_k = 1.0
+	_env_t = -1.0
+	var sn0: Dictionary = theme.get("snow", {})
+	var fall: Array = sn0.get("fall", [0.0, -1.0])
+	snow_fall = Vector2(float(fall[0]), float(fall[1]))
 	tex.clear()
 	_load(theme.tiles.tex)
 	if theme.has("patches"):
 		_load(theme.patches.tex)
+	for dd in _decal_list():
+		_load(dd.tex)
+	if theme.has("relief"):
+		_load(theme.relief.tex)
 	_props_by_name.clear()
 	for pr in theme.get("props", []):
 		if not _props_by_name.has(pr.tex):
@@ -95,8 +117,107 @@ func load_theme(theme_id: String) -> void:
 	var sn: Dictionary = theme.get("snow", {})
 	for i in int(sn.get("count", 0)):
 		snow.append({"p": Vector2(g.rng.randf_range(-700, 700), g.rng.randf_range(-400, 400)), "v": g.rng.randf_range(4, 14), "s": g.rng.randf_range(0.0, TAU)})
+	var sv: Array = sn.get("speed", [])   # 主题可放大飘雪速度（萨米斜飘雪），只改已抽好的 v，不多抽随机数（同种子玩法不变）
+	if sv.size() == 1:
+		for s in snow:
+			s.v *= float(sv[0])
 	big_cache.clear()
 	_po_reach = -1.0
+	_shadow_sc.clear()
+	shadow_img = _make_shadow(theme.get("shadow", {}))
+	_shadow_tex = ImageTexture.create_from_image(shadow_img) if shadow_img != null else null
+	apply_shadow()
+
+
+## 换上 / 换回影子贴图（look_off = 轮换测帧时的「关」）
+func apply_shadow() -> void:
+	if g.tex == null:
+		return
+	if _shadow0 == null:
+		_shadow0 = g.tex.get("shadow")
+		if _shadow0 == null:
+			return   # 基础贴图还没读（地图比 BASE_TEX 先建）：game 读完基础贴图后再调一次
+	g.tex["shadow"] = _shadow_tex if _shadow_tex != null and not look_off else _shadow0
+
+
+## 软影：外圈椭圆（半轴 rx × ry，α a1）+ 内核（半轴 × core，α a0），整体往 off（像素）偏；画布按偏移对称加边，
+## 这样各处「贴图中心对准脚底」的画法不用改就自动往右下偏。两档硬边，保持像素感
+static func _make_shadow(sd: Dictionary) -> Image:
+	if sd.is_empty():
+		return null
+	var rx: float = float(sd.get("rx", 8.0))
+	var ry: float = float(sd.get("ry", 3.0))
+	var off: Array = sd.get("off", [4, 1])
+	var ox: int = int(off[0])
+	var oy: int = int(off[1])
+	var w: int = 2 * (ox + int(ceil(rx)))
+	var h: int = 2 * (oy + int(ceil(ry)))
+	var cc: Array = sd.get("col", [0.12, 0.2, 0.27])
+	var a0: float = float(sd.get("a_core", 0.55))
+	var a1: float = float(sd.get("a_rim", 0.28))
+	var ck: float = float(sd.get("core", 0.68))
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var cx: float = w / 2.0 + ox
+	var cy: float = h / 2.0 + oy
+	for y in h:
+		for x in w:
+			var dx: float = (x + 0.5 - cx) / rx
+			var dy: float = (y + 0.5 - cy) / ry
+			var d: float = dx * dx + dy * dy
+			var a := 0.0
+			if d <= ck * ck:
+				a = a0
+			elif d <= 1.0:
+				a = a1
+			if a > 0.0:
+				img.set_pixel(x, y, Color(float(cc[0]), float(cc[1]), float(cc[2]), a))
+	return img
+
+
+## 主题环境光原值 → 实际用的环境光（倍率 + 去色）
+func _amb_of(amb: Array) -> Color:
+	# render/ambient_mult：灯火圈外的环境光（CanvasModulate）整体倍率，角色受光同一份（Look 读 map.ambient）；1 = 主题原值（用户 10-21 定亮度 B：缺省 1.3，见 balance render/_bright_b_doc）
+	var am: float = Bal.v("render/ambient_mult", 1.9)
+	var c := Color(amb[0] * am, amb[1] * am, amb[2] * am)
+	# 不用蓝色环境光（docs/139 §6.6，用户 10-24）：环境光换成同亮度的中性灰，暗部不再一片高饱和青蓝（旧旋钮 render/ambient_desat 10-29 已删，固定全去色）
+	var lu: float = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+	return Color(lu, lu, lu)
+
+
+static func _grade_of(gr: Array) -> Color:
+	return Color(float(gr[0]), float(gr[1]), float(gr[2]))
+
+
+## 环境光 / 飘雪按局内时间走关键帧（每帧由 world 调；没有 ambient_keys 的主题什么都不做）。cm = 场景的 CanvasModulate（game 建好后挂上）
+var amb_keys: Array = []
+var snow_k := 1.0                  # 飘雪可见比例（关键帧给）
+var grade := Color.WHITE           # 地面调色（只乘地图贴图：地砖区块 / 小景物 / 大型景物；干员、怪物、特效不受影响，docs/396 §6）
+var snow_fall := Vector2(0.0, -1.0)  # 飘雪方向（主题 snow.fall；缺省向上漂 = 水月海中颗粒）
+var cm: CanvasModulate = null
+var _env_t := -1.0
+
+func update_env(t: float) -> void:
+	if amb_keys.is_empty() or absf(t - _env_t) < 0.25:
+		return
+	_env_t = t
+	var a: Dictionary = amb_keys[0]
+	var b: Dictionary = amb_keys[0]
+	for k in amb_keys:
+		if float(k.t) <= t:
+			a = k
+			b = k
+		else:
+			b = k
+			break
+	var f: float = 0.0 if float(b.t) <= float(a.t) else clampf((t - float(a.t)) / (float(b.t) - float(a.t)), 0.0, 1.0)
+	f = smoothstep(0.0, 1.0, f)
+	var ca: Color = _amb_of(a.amb)
+	var cb: Color = _amb_of(b.amb)
+	ambient = ca.lerp(cb, f)
+	snow_k = lerpf(float(a.get("snow", 1.0)), float(b.get("snow", 1.0)), f)
+	grade = _grade_of(a.get("grade", [1.0, 1.0, 1.0])).lerp(_grade_of(b.get("grade", [1.0, 1.0, 1.0])), f)
+	if cm != null:
+		cm.color = ambient
 
 
 func _load(n: String) -> void:
@@ -129,7 +250,7 @@ func draw_ground(vs: Vector2) -> void:
 		for ky in range(floori(float(y0) / tpc), floori(float(y0 + ny - 1) / tpc) + 1):
 			var ch: Array = _ground_chunk(Vector2i(kx, ky))
 			if ch[0] != null:
-				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false)
+				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false, grade)
 			for pr in ch[1]:
 				# 只收原来逐格范围内的道具（和原来画出的集合一样）
 				if pr[3] >= x0 and pr[3] < x0 + nx and pr[4] >= y0 and pr[4] < y0 + ny:
@@ -202,7 +323,7 @@ func _draw_ground_noise(vs: Vector2, cp: Vector2) -> void:
 	var y0 := floori((cp.y - vs.y / 2.0) / S) - 1
 	for ix in range(x0, x0 + int(vs.x / S) + 3):
 		for iy in range(y0, y0 + int(vs.y / S) + 3):
-			g.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(1, 1, 1, a))
+			g.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(grade.r, grade.g, grade.b, a))
 
 
 ## 地面的平均色（后期降噪 render/declutter ground_veil 用：拥挤时在地面上盖一层同色薄纱，压地砖 / 小道具的纹理对比，不改明暗）。
@@ -250,6 +371,7 @@ func _ground_chunk(k: Vector2i) -> Array:
 	var sc: float = float(src) / T            # 世界像素 → 贴图像素
 	var defs: Array = theme.get("props", [])
 	var props: Array = []
+	var baked: Array = []
 	var img: Image = null
 	var tx: Texture2D = tex.get(tt.tex)
 	if tx != null:
@@ -266,15 +388,153 @@ func _ground_chunk(k: Vector2i) -> Array:
 				img.blit_rect(_tile_img, Rect2i(v * src, 0, src, src), Vector2i(ix * src, iy * src))
 			var hh := h / 7
 			for pr in defs:
-				if hh % int(pr.every) == 0:
+				var cl: Dictionary = pr.get("cluster", {})
+				var hit: bool
+				if cl.is_empty():
+					hit = hh % int(pr.every) == 0
+				else:
+					# 成簇（docs/396 §14.5，11-30 用户：小景物均匀撒像贴纸）：低频噪声定一片地的疏密，簇里密、簇外稀；整体按 boost 调总量
+					var f: float = smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
+					hit = float(hh % 10007) / 10007.0 < f * float(cl.get("boost", 3.0)) / float(pr.every)
+				if hit:
 					var off: Array = pr.get("offset", [16, 20])
-					props.append([pr.tex, Vector2(cx * T, cy * T) + Vector2(off[0], off[1]), h, cx, cy])
+					var pos := Vector2(cx * T, cy * T) + Vector2(off[0], off[1])
+					if not cl.is_empty():
+						var jit: float = float(cl.get("jitter", 12))
+						pos += Vector2(float((h / 31) % 1000) / 1000.0 - 0.5, float((h / 997) % 1000) / 1000.0 - 0.5) * 2.0 * jit
+						pos = pos.round()
+					if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
+						baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
+					else:
+						props.append([pr.tex, pos, h, cx, cy])
 					break
 	if img != null and theme.has("patches"):
 		_bake_patches(img, k, sc)
+	if img != null and (theme.has("decals") or theme.has("relief")):
+		_bake_decals(img, k, sc)
+	if img != null and shadow_img != null and theme.has("prop_shadow"):
+		_bake_prop_shadows(img, k, sc, props + baked)
+	if img != null and not baked.is_empty():
+		_bake_small_props(img, k, sc, baked)
 	var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
 	ground_cache[k] = [t2, props]
 	return ground_cache[k]
+
+
+## 成簇噪声：每 cell 格一个哈希值，双线性 + smoothstep 插值（0–1），只用哈希、同一位置永远一样
+func _cl_noise(cx: int, cy: int, cell: float, salt: int) -> float:
+	var fx: float = float(cx) / cell
+	var fy: float = float(cy) / cell
+	var ix: int = floori(fx)
+	var iy: int = floori(fy)
+	var tx: float = fx - ix
+	var ty: float = fy - iy
+	tx = tx * tx * (3.0 - 2.0 * tx)
+	ty = ty * ty * (3.0 - 2.0 * ty)
+	var a: float = lerpf(_ch(ix, iy, salt), _ch(ix + 1, iy, salt), tx)
+	var b: float = lerpf(_ch(ix, iy + 1, salt), _ch(ix + 1, iy + 1, salt), tx)
+	return lerpf(a, b, ty)
+
+
+func _ch(ix: int, iy: int, salt: int) -> float:
+	return float(abs(hash(Vector2i(ix * 5 + 977 + salt, iy * 11 + 131))) % 10007) / 10007.0
+
+
+## 烘进地面块的小景物（成簇的草 / 雪丛）：贴图颜色按 bake_mix 往地砖平均色压（降对比、贴近雪地），1 贴图像素 = 区块 px·sc 像素；随机镜像
+var _bake_imgs: Dictionary = {}
+var _tile_mean := Color(-1, 0, 0)
+
+
+func _bake_small_props(img: Image, k: Vector2i, sc: float, baked: Array) -> void:
+	if _tile_mean.r < 0.0:
+		var ti: Image = _tile_img.duplicate()
+		ti.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+		_tile_mean = ti.get_pixel(0, 0)
+	var origin := Vector2(k.x, k.y) * CHUNK
+	for b in baked:
+		var flip: bool = int(b[2]) % 2 == 0
+		var key: String = "%s:%d" % [b[0], int(flip)]
+		var pi: Image = _bake_imgs.get(key)
+		if pi == null:
+			var t: Texture2D = tex.get(b[0])
+			if t == null:
+				continue
+			pi = _rgba(t).duplicate()
+			var mix: float = float(_prop_def(b[0]).get("bake_mix", 0.35))
+			for y in pi.get_height():
+				for x in pi.get_width():
+					var c: Color = pi.get_pixel(x, y)
+					if c.a > 0.0:
+						pi.set_pixel(x, y, Color(lerpf(c.r, _tile_mean.r, mix), lerpf(c.g, _tile_mean.g, mix), lerpf(c.b, _tile_mean.b, mix), c.a))
+			var s2: float = px * sc
+			if absf(s2 - 1.0) > 0.01:
+				pi.resize(maxi(1, roundi(pi.get_width() * s2)), maxi(1, roundi(pi.get_height() * s2)), Image.INTERPOLATE_NEAREST)
+			if flip:
+				pi.flip_x()
+			_bake_imgs[key] = pi
+		var c0: Vector2 = (b[1] - origin) * sc - Vector2(pi.get_width() * 0.5, pi.get_height())   # 脚底锚点，同 _spr
+		img.blend_rect(pi, Rect2i(0, 0, pi.get_width(), pi.get_height()), Vector2i(roundi(c0.x), roundi(c0.y)))
+
+
+## 地面细节（萨米雪原，docs/396 §12）：只用哈希不抽随机数，烘进区块（在小景物之下）。
+## relief = {"tex", "src_px"}：周期贴图（风吹雪堆起伏）在贴图分辨率上平铺 alpha 叠进区块。
+## decals = [{"tex", "size"（世界像素）, "src_px", "kinds", "cell"（世界像素）, "chance"（0–100）, "salt"}, …]：按世界格哈希挑格、挑种类、随机镜像（风蚀雪纹 / 冻湖冰面）。
+var _decal_imgs: Dictionary = {}
+
+func _decal_list() -> Array:
+	var d = theme.get("decals", [])
+	return d if d is Array else [d]
+
+
+func _dimg(name: String) -> Image:
+	if not _decal_imgs.has(name):
+		var t: Texture2D = tex.get(name)
+		_decal_imgs[name] = _rgba(t) if t != null else null
+	return _decal_imgs[name]
+
+
+## 格 (cx, cy) 上这一组贴花的中心与种类；没有就返回 []（反光闪点也按它找冰面）
+func decal_at(dd: Dictionary, cx: int, cy: int) -> Array:
+	var cell: int = int(dd.get("cell", 320))
+	var h: int = abs(hash(Vector2i(cx, cy) + Vector2i(311 + int(dd.get("salt", 0)), 47)))
+	if h % 100 >= int(dd.get("chance", 50)):
+		return []
+	return [Vector2(cx * cell + float((h / 100) % cell), cy * cell + float((h / 7919) % cell)), (h / 13) % int(dd.get("kinds", 1)), (h / 3) % 2 == 0]
+
+
+func _bake_decals(img: Image, k: Vector2i, sc: float) -> void:
+	var rl: Dictionary = theme.get("relief", {})
+	if not rl.is_empty():
+		var ri: Image = _dimg(str(rl.tex))
+		if ri != null:
+			var rs: int = int(rl.get("src_px", 256))
+			var csz: int = img.get_width()
+			var ox: int = posmod(int(k.x * CHUNK * sc), rs)
+			var oy: int = posmod(int(k.y * CHUNK * sc), rs)
+			for y in range(-oy, csz, rs):
+				for x in range(-ox, csz, rs):
+					img.blend_rect(ri, Rect2i(0, 0, rs, rs), Vector2i(x, y))
+	for dd in _decal_list():
+		var di: Image = _dimg(str(dd.tex))
+		if di == null:
+			continue
+		var src: int = int(dd.get("src_px", 96))
+		var cell: int = int(dd.get("cell", 320))
+		var size_w: float = float(dd.get("size", 192))
+		# 贴花中心落在格内任意处，可能跨区块：把和本区块相交的格都试一遍
+		var c0 := Vector2i(floori((k.x * CHUNK - size_w) / cell), floori((k.y * CHUNK - size_w) / cell))
+		var c1 := Vector2i(floori(((k.x + 1) * CHUNK + size_w) / cell), floori(((k.y + 1) * CHUNK + size_w) / cell))
+		for cx in range(c0.x, c1.x + 1):
+			for cy in range(c0.y, c1.y + 1):
+				var at: Array = decal_at(dd, cx, cy)
+				if at.is_empty():
+					continue
+				var wp: Vector2 = at[0]
+				var reg: Image = di.get_region(Rect2i(int(at[1]) * src, 0, src, src))
+				if at[2]:
+					reg.flip_x()
+				var dst := Vector2i(roundi((wp.x - size_w / 2.0 - k.x * CHUNK) * sc), roundi((wp.y - size_w / 2.0 - k.y * CHUNK) * sc))
+				img.blend_rect(reg, Rect2i(0, 0, src, src), dst)
 
 
 ## 地形区域块合成进区块：规则同 _draw_patches（聚簇、跳簇、密度、种类、随机镜像），在贴图分辨率上 alpha 叠放
@@ -364,6 +624,52 @@ func draw_sort_prop(pr: Array) -> void:
 		_spr(pr[0], 1, 0, pr[1], pr[2] % 2 == 0, true)
 
 
+## 景物接地阴影（萨米，地图 json prop_shadow，docs/396 §14）：参与排序的景物（小景物 + 大型景物）脚下烘一块软影进地面区块
+## （区块生成时一次，每帧不再画）。宽 = 景物底宽 × k，中心从脚底往上提 lift × 影高；往右下的偏移在软影贴图里。skip 里的不烘
+func _bake_prop_shadows(img: Image, k: Vector2i, sc: float, props: Array) -> void:
+	var ps: Dictionary = theme.prop_shadow
+	var skip: Array = ps.get("skip", [])
+	var origin := Vector2(k.x, k.y) * CHUNK
+	for pr in props:
+		if not skip.has(pr[0]) and _prop_def(pr[0]).get("sort", false):
+			_bake_one_shadow(img, origin, sc, pr[0], pr[1], ps)
+	var bd := _big()
+	if bd.get("list", []).is_empty():
+		return
+	var cell: float = float(bd.get("cell", 560))
+	var reach := 260.0   # 大景物影子最宽约 2 × 128 世界像素
+	for cx in range(floori((origin.x - reach) / cell), floori((origin.x + CHUNK + reach) / cell) + 1):
+		for cy in range(floori((origin.y - reach) / cell), floori((origin.y + CHUNK + reach) / cell) + 1):
+			var bp := _big_prop(cx, cy)
+			if not bp.is_empty() and not skip.has(bp[0]):
+				_bake_one_shadow(img, origin, sc, bp[0], bp[1], ps)
+
+
+func _bake_one_shadow(img: Image, origin: Vector2, sc: float, nm: String, pos: Vector2, ps: Dictionary) -> void:
+	var tx: Texture2D = tex.get(nm)
+	if tx == null:
+		return
+	var fr: int = int(_prop_def(nm).get("frames", 1))
+	var w_world: float = float(tx.get_width()) / maxf(1.0, float(fr)) * px * float(ps.get("k", 0.8))
+	var tw: int = maxi(4, roundi(w_world * sc * shadow_img.get_width() / (2.0 * float(theme.get("shadow", {}).get("rx", 8.0)))))
+	var si: Image = _shadow_sc.get(tw)
+	if si == null:
+		si = shadow_img.duplicate()
+		si.resize(tw, maxi(2, roundi(float(tw) * shadow_img.get_height() / shadow_img.get_width())), Image.INTERPOLATE_NEAREST)
+		# 烘进地面后还要被雪面提白层（atmos.veil）罩一遍，对比度会掉一半：烘的时候按 bake_a 加浓，叠完与单位影子接近
+		var ba: float = float(ps.get("bake_a", 1.0))
+		if ba != 1.0:
+			for y in si.get_height():
+				for x in si.get_width():
+					var c0: Color = si.get_pixel(x, y)
+					if c0.a > 0.0:
+						c0.a = minf(1.0, c0.a * ba)
+						si.set_pixel(x, y, c0)
+		_shadow_sc[tw] = si
+	var c: Vector2 = (pos - origin) * sc - Vector2(0.0, si.get_height() * float(ps.get("lift", 0.3)) * 0.5)
+	img.blend_rect(si, Rect2i(Vector2i.ZERO, si.get_size()), Vector2i(roundi(c.x - si.get_width() / 2.0), roundi(c.y - si.get_height() / 2.0)))
+
+
 func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_in_front := false) -> void:
 	var tx: Texture2D = tex.get(name)
 	if tx == null:
@@ -371,7 +677,7 @@ func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_
 	var width := tx.get_width()
 	var fh: int = tx.get_height()
 	var fw: int = width / frames
-	var col := Color.WHITE
+	var col := grade
 	if fade_in_front:
 		var ppos: Vector2 = g.ppos
 		var pw := width / float(frames) * px * 0.5
@@ -403,7 +709,7 @@ func _big_prop(cx: int, cy: int) -> Array:
 				var p := Vector2(cx * cell + float((h / 7) % 380) + 90.0, cy * cell + float((h / 3001) % 380) + 90.0)
 				if p.length() > float(bd.get("clear_radius", 420)) and (big_clear_r <= 0.0 or p.distance_to(big_clear_c) > big_clear_r):
 					var rxk: Dictionary = bd.get("base_rx", {"default": 0.3, "terrain": 0.36})
-					var rx: float = tx.get_width() * px * float(rxk.get("terrain", 0.36) if name.begins_with("terrain") else rxk.get("default", 0.3))
+					var rx: float = tx.get_width() * px * float(rxk.get(name, rxk.get("terrain", 0.36) if name.begins_with("terrain") else rxk.get("default", 0.3)))   # 可按贴图名单独定（docs/396 §8）
 					out = [name, p, h, rx, rx * float(bd.get("base_ry", 0.38))]
 	big_cache[key] = out
 	return out
@@ -456,7 +762,7 @@ func _po_setup() -> void:
 	for name in lst:
 		var tx: Texture2D = tex.get(name)
 		if tx != null:
-			_po_rx = maxf(_po_rx, tx.get_width() * px * float(rxk.get("terrain", 0.36) if String(name).begins_with("terrain") else rxk.get("default", 0.3)))
+			_po_rx = maxf(_po_rx, tx.get_width() * px * float(rxk.get(name, rxk.get("terrain", 0.36) if String(name).begins_with("terrain") else rxk.get("default", 0.3))))
 	_po_ry = _po_rx * float(bd.get("base_ry", 0.38))
 	_po_reach = 0.0 if lst.is_empty() or _po_rx <= 0.0 else 1.0
 	# 地形阻挡旋钮（balance terrain/*，开局 / 换主题时读一次；逐弹逐帧不查 Bal）
@@ -610,8 +916,9 @@ func bullet_blocked(b: Dictionary, p: Vector2, enemy := false) -> bool:
 ## 海中浮游颗粒：跟随视口循环
 func update_snow(dt: float, vs: Vector2) -> void:
 	var ppos: Vector2 = g.ppos
+	var fv: Vector2 = snow_fall
 	for s in snow:
-		s.p.y -= s.v * dt
+		s.p += fv * s.v * dt
 		s.s += dt
 		var rel: Vector2 = s.p - ppos
 		if rel.y < -vs.y * 0.6:
@@ -628,7 +935,9 @@ func draw_snow() -> void:
 	var sc: Array = theme.get("snow", {}).get("color", [0.8, 0.9, 1.0])
 	# 后期降噪（render/declutter snow_k，缺省 1 = 不变）：拥挤时浮游颗粒变淡；--clutterdbg=noamb 量测时不显示
 	var sk: float = 0.0 if g.world._dbg_amb else Dc.at("snow_k", g.world.dcrowd) * g.world.env_dim   # env_dim：docs/251 V10 环境颗粒压暗
-	for s in snow:
+	var nvis: int = int(round(snow.size() * snow_k))
+	for i in nvis:
+		var s: Dictionary = snow[i]
 		var c := Color(sc[0], sc[1], sc[2], (0.25 + 0.15 * sin(s.s * 2.0)) * sk)
 		g.draw_rect(Rect2((s.p + Vector2(sin(s.s) * 6.0, 0)).round(), Vector2(2, 2)), c)
 

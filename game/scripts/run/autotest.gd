@@ -89,6 +89,7 @@ var fx1ab := 0                # --fx1ab=N（docs/50 §25.2）：每 N 帧轮换�
 var partab := 0               # --partab=N（docs/136 §2 排查）：每 N 帧轮换光学 GPU 粒子开 / 关（--perf 分 /p1 /p0 两桶）
 var matab := 0                # --matab=N：每 N 帧轮换材质颗粒开 / 关（--perf 分 /m1 /m0）
 var iceab := 0                # --iceab=N：每 N 帧轮换骑士冰颗粒开 / 关（--perf 分 /i1 /i0）
+var samiab := 0               # --samiab=N：每 N 帧轮换萨米雪原氛围层 + 软影开 / 关（docs/396 §14；--perf 分 /w1 /w0）
 var grainab := 0              # --grainab=N：每 N 帧轮换刀光第四版（粒子）开 / 关（--perf 分 /g1 /g0）
 var shdemo_full_t := INF      # --shielddemo：护盾充满的时刻
 var bulfxab := 0              # --bulfxab=N：每 N 帧轮换子弹出现 / 消失画面开 / 关（render/bullet_fx.gd；--perf 分 /b1 /b0）
@@ -887,6 +888,8 @@ func step() -> void:
 				grainab = int(a.substr(10))
 			if a.begins_with("--iceab="):
 				iceab = int(a.substr(8))
+			if a.begins_with("--samiab="):
+				samiab = int(a.substr(9))
 			if a.begins_with("--bulfxab="):
 				bulfxab = int(a.substr(10))
 			if a.begins_with("--stackab="):
@@ -922,6 +925,9 @@ func step() -> void:
 		g.optical.particles.set_active(not g.optical.particles.active)   # --partab=N：同局轮换 GPU 粒子（--perf 分 /p1 /p0）
 	if iceab > 0 and g.at_frames % iceab == 0:
 		IceGrains.ice_off = not IceGrains.ice_off   # --iceab=N：同局轮换骑士冰颗粒
+	if samiab > 0 and g.at_frames % samiab == 0 and g.map != null:
+		g.map.look_off = not g.map.look_off   # --samiab=N：同局轮换萨米雪原氛围层 + 软影
+		g.map.apply_shadow()
 	if grainab > 0 and g.at_frames % grainab == 0 and g.optical != null and g.optical.grains != null:
 		g.optical.grains.off = not g.optical.grains.off   # --grainab=N：同局轮换刀光第四版
 	if stackab > 0 and g.at_frames % stackab == 0 and g.optical != null:
@@ -2320,6 +2326,8 @@ func _perf_sample() -> void:
 			w += "/g0" if g.optical.grains.off else "/g1"
 		if iceab > 0:
 			w += "/i0" if IceGrains.ice_off else "/i1"
+		if samiab > 0:
+			w += "/w0" if g.map.look_off else "/w1"
 		if stackab > 0:
 			w += "/sx" if g.at_frames - stack_sw <= 3 else "/s%d" % (g.optical.ab_mask | (128 if Cfg.render_scaled else 0))   # 采样在轮换之前：记的是上一帧所用掩码
 		if bulfxab > 0:
@@ -2417,6 +2425,9 @@ func _perf_summary() -> Dictionary:
 	perf_slow.sort_custom(func(a, b): return a.ft > b.ft)
 	out["slow_top"] = perf_slow.slice(0, 25)
 	out["realtime"] = g.realtime
+	out["mem"] = {"static_peak_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, 0.1),
+		"vram_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"tex_mb": snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1)}   # 内存峰值（docs/396 §14 实测）
 	var bf = g.world.bulfx
 	out["bulfx"] = {"spawn": bf.stat_spawn, "die": bf.stat_die, "why": bf.stat_why, "grains": bf.stat_grains}   # 子弹出现 / 消失画面计数（render/bullet_fx.gd）
 	out["hitstop"] = g.vfx.stop_stat   # 顿帧：kind -> [请求, 实给, 实给秒数]（docs/50 §10）

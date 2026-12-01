@@ -67,8 +67,8 @@
     }
   ],
   "maps": {
-    "dir": "res://themes/deep_sea/data/maps",
-    "default": "deep_sea"
+    "dir": "res://themes/sami/data/maps",
+    "default": "sami"
   },
   "assets": {
     "title_bg_script": "res://themes/sami/ui/title_bg.gd",
