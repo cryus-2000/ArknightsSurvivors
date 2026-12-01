@@ -38,6 +38,8 @@ func cue_cat(w: Dictionary) -> String:
 ##   gaps       缺口角度数组（与 gap_ang / gap_half 并存；多缺口环：大群之歌、环射）；circle 的 hits_leader 排除缺口弧
 ##   slow_t / slow_mult / slow_kind  命中后移速减速（秒 / 倍率，缺省 0.7；呼号）；chill  命中后寒冷秒数（走 frost_leader，骑士）
 ##   b_owner    直线另一端跟随的敌人（接潮「统一」双端跟随）
+##   aim_len    line：判定长度 = 刃尖到队长投影的距离 + 40（下限 60、上限 aim_len = 原射程），track 秒内跟着算、锁定后冻结；
+##              画面直接读 w.len（利刃处刑，12-02：画多长判多长，看不见的地方不伤人）
 ##   spawn_after / spawn_r / spawn_cap / spawn_life  sweep 结算后在扇形轴线 spawn_r 处生成该敌人（分形塑路：fractal、r140、本体所属 <8、20 秒自灭；docs/95 §5.2 C）
 ##   cone_fx    sweep 结算时扇形里放的特效帧条（缺图只有刀光）
 func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary:
@@ -63,6 +65,8 @@ func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary
 		w.gap_ang = float(w.gaps[0])   # 画面 / 判定都先看 gap_ang；多缺口再看 gaps
 	if w.get("track_pos", "") != "" and w.track > 0.0:
 		w.pos = g.combat.arena_clamp(e.pos if str(w.track_pos) == "self" else g.ppos, 90.0)
+	if shape == "line" and w.has("aim_len"):
+		w.len = aim_len(w)
 	# Boss 激光蓄力加快（用户 10-29，docs/201）：带 kp（Kanpelle 光束）的预警，蓄力与追踪段 × boss/laser_tell_k，
 	# 不低于 boss/laser_tell_min（0.6 秒，下面的通用下限也兜底）；开火后的保持 / 扫速不在这里，不变
 	if e.boss and w.has("kp"):
@@ -126,6 +130,13 @@ func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary
 
 
 
+## aim_len：刃尖到目标（队长 + 脚底到判定点的 14 px）在线方向上的投影 + 40，夹在 [60, aim_len]
+func aim_len(w: Dictionary, target := Vector2.INF) -> float:
+	if target == Vector2.INF:
+		target = g.ppos + Vector2(0, -14)
+	return clampf((target - (w.pos as Vector2)).dot(Vector2.from_angle(float(w.ang))) + 40.0, 60.0, float(w.aim_len))
+
+
 func update_warns(dt: float) -> void:
 	for w in g.warns:
 		w.t += dt
@@ -166,6 +177,8 @@ func update_warns(dt: float) -> void:
 				if w.get("aim_extend", false):
 					w.len = maxf(w.len, w.pos.distance_to(target) + 40.0)
 				w.ang = lerp_angle(w.ang, want, minf(1.0, dt * 10.0))
+				if w.has("aim_len"):
+					w.len = aim_len(w, target)
 			elif w.get("track_pos", "") != "":
 				# 落点圈追踪（叠影跟主控、寒冷跟本体）：track 秒内跟着走，之后冻结在锁定时刻的位置
 				w.pos = g.combat.arena_clamp(e.pos if str(w.track_pos) == "self" else g.ppos, 90.0)
