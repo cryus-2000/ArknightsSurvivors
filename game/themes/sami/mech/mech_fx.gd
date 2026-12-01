@@ -584,6 +584,9 @@ func _tick_rush(now: float) -> void:
 ## 色带（白 → 淡 → 亮 → 主 → 深 + 暗边）/ [小弹, 中大弹弹形] / 环境粒子。利刃 / 游荡者：暗红柔光 + 白芯 + 深描边（12-01 协调人：
 ## 墨黑无彩版在雪地上读成黑方珠，没有本色柔光；和处刑斩线 / 刑道同一色系），小弹尖刃（菱）、中大弹米粒（泪滴），沿途掉暗红余烬
 const BB_RAMP := {
+	# A（12-01 待用户选）：墨黑刃身 + 白芯 + 浅色描边
+	"blade_a": [Color8(255, 255, 255), Color8(232, 236, 244), Color8(150, 156, 172), Color8(52, 54, 66), Color8(24, 24, 32), Color8(206, 212, 226)],
+	# B：暗红柔光 + 白芯
 	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],
 }
 var _bb_reg := false
@@ -595,8 +598,11 @@ func _bb_on() -> bool:
 		return false
 	if not _bb_reg:
 		_bb_reg = true
+		var ml = Engine.get_main_loop()
+		var cfg = ml.root.get_node_or_null("Cfg") if ml is SceneTree else null
+		var pal: Array = BB_RAMP.blade_a if cfg != null and cfg.dev_args().has("--bladepal=a") else BB_RAMP.blade   # 选色对照：--bladepal=a 墨黑版
 		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["edge", "edge"], ["ember", 0.15, 0.3, 0.7])   # 12-01 减负：余烬 0.3 → 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+			w.bbv2.register(t, pal, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7])   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 	return w.bbv2.on()
 
 
