@@ -34,6 +34,7 @@ const Telemetry = preload("res://scripts/run/telemetry.gd")
 const PerfReport = preload("res://scripts/core/perf_report.gd")
 const CrashBox = preload("res://scripts/core/crash_box.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
+var pause_fonts = preload("res://scripts/core/pause_fonts.gd").new()   # 手机网页暂停时清字形缓存 + 分帧补回（docs/50 §47）
 const WorldView = preload("res://scripts/render/world.gd")
 const HudView = preload("res://scripts/screens/hud.gd")
 const ShopScreen = preload("res://scripts/screens/shop_screen.gd")
@@ -1916,6 +1917,7 @@ func _process(delta: float) -> void:
 	wheel.update(delta)   # 指挥圆盘：真实帧间隔（悬停 / 松开判定 / 测试计划）
 	var dt: float = min(delta, 0.05 * Cfg.test_speed())   # 无敌测试包倍速：time_scale 放大了 delta，封顶同乘（正式包 test_speed 恒 1）
 	var simulated_dt := 0.0
+	pause_fonts.step(self)
 	if state != _last_state:
 		_last_state = state
 		if trial.active and (state == S.WIN or state == S.DEAD):
