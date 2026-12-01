@@ -568,23 +568,13 @@ func _tick_rush(now: float) -> void:
 
 ## 专属弹体：施法者黑针（原作 smwiz bullet：黑菱形 0.02 + 冰蓝白淡晕 0.87,0.91,0.99 α0.22 + 身后白 → 钢蓝 → 黑火花）；
 ## 利刃刃片（原作 smgrd bullet01 黑 + bullet02 红 1,0.1,0.1：黑刃身、红刃口、白芯线，沿飞行方向）
-## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时登记专属色带 / 弹形 / 环境粒子
-## 利刃 / 游荡者：暗红（393 §11.11），小弹圆、中大弹月牙刃，沿途掉暗红余烬
-const BB_RAMP := {
-	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],   # 12-01：亮档压暗（雪地 + HDR 下原色带读成粉红）
-}
-var _bb_reg := false
-
-
+## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格）：利刃 / 游荡者的色带 / 弹形已登记在 render/boss_bullet_draw.gd
+## （393 §11.11：墨黑环 + 白芯 + 苍白外描、无彩；小弹尖刃、中大弹米粒）；这里只判断那套画法开着没有，开着就不自画
 func _bb_on() -> bool:
 	var w = g.get("world")
 	if w == null or w.get("bbv2") == null:
 		return false
-	if not _bb_reg:
-		_bb_reg = true
-		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["orb", "crescent"], ["ember", 0.35, 0.3, 0.7])
-	return w.bbv2.on()
+	return w.bbv2.on() and w.bbv2.RAMP.has("blade")
 
 
 func _own_bullets(cv, now: float) -> void:

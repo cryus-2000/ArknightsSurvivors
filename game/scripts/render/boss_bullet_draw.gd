@@ -20,7 +20,7 @@ const DIRS := 16
 const GRAV := 320.0
 
 ## 用这套画法的 Boss（最后的骑士不改；接潮蔑死体没有弹幕）
-var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "blade", "wanderer"]   # 12-01：萨米利刃 / 游荡者（标准 Boss 样张）
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
 var RAMP := {
@@ -32,13 +32,18 @@ var RAMP := {
 	"izumik": [Color8(255, 255, 255), Color8(222, 242, 255), Color8(172, 220, 255), Color8(112, 178, 250), Color8(52, 104, 200), Color8(14, 32, 78)],
 	"ishar": [Color8(255, 255, 255), Color8(199, 251, 227), Color8(140, 246, 197), Color8(64, 240, 160), Color8(8, 148, 94), Color8(4, 52, 33)],
 	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
+	# 萨米利刃 / 游荡者（393 §1.2 / 392 §6.0：墨黑芯 + 白芯 + 苍白 / 灰蓝白外描，无彩；游荡者略偏灰蓝）
+	"blade": [Color8(255, 255, 255), Color8(228, 232, 242), Color8(186, 194, 212), Color8(96, 100, 116), Color8(40, 42, 54), Color8(10, 10, 16)],
+	"wanderer": [Color8(255, 255, 255), Color8(224, 232, 246), Color8(176, 190, 216), Color8(88, 100, 124), Color8(36, 44, 60), Color8(10, 12, 20)],
 }
 ## [小弹弹形, 中大弹弹形]
 var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
-	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"]}
+	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"],
+	"blade": ["diamond", "drop"], "wanderer": ["diamond", "drop"]}   # 小弹尖刃（菱）、中大弹米粒（泪滴，有朝向）
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
 var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
-	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0]}
+	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0],
+	"blade": ["mote", 0.15, 0.2, 0.5], "wanderer": ["mote", 0.15, 0.2, 0.5]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
 
@@ -131,6 +136,8 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
+	if b.has("wv"):
+		return false   # 利刃长斩波（一串判定弹画成一整道）仍由 mech_fx._long_wave 画
 	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
