@@ -584,7 +584,7 @@ func _bb_on() -> bool:
 	if not _bb_reg:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["diamond", "drop"], ["ember", 0.3, 0.3, 0.7])
+			w.bbv2.register(t, BB_RAMP.blade, ["edge", "edge"], ["ember", 0.3, 0.3, 0.7])   # 12-01 用户：三档都是刃片
 	return w.bbv2.on()
 
 

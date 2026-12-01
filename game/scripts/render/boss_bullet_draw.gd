@@ -158,7 +158,7 @@ func _kind(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -214,6 +214,25 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = minf(e, maxf(0.0, 0.5 * (u - tip) / (0.0 - tip)))
 			var sp := 1.0 if Vector2(x + R * 0.3, y + R * 0.3).length() < maxf(0.75, R * 0.15) else 0.0
 			return [sdf, e, sp, 1.0]
+		"edge":
+			# 刃片（12-01 用户：利刃弹三档都做成断刃 / 飞刀）：细长、尖端朝飞行方向、尾端斜切钝口、中线略带弧；
+			# 白芯沿中线拉成一道刃光（尾 1/4 不亮），刃背一侧压一档
+			var L := 1.6 * R
+			var xk := u / R
+			var hw := 0.0
+			if xk < -0.6:
+				hw = R * lerpf(0.3, 0.5, (xk + 1.6) / 1.0)
+			else:
+				hw = R * 0.5 * maxf(0.0, (1.6 - xk) / 2.2)
+			var v0 := R * 0.22 * (1.0 - pow(xk / 1.6, 2.0))
+			var dv := v - v0
+			var sdf := maxf(absf(dv) - hw, maxf(-L - u, u - L))
+			var e := 0.62 - 0.4 * minf(1.0, absf(dv) / maxf(0.6, hw))
+			if dv < 0.0:
+				e += 0.12
+			if absf(dv) < 0.62 and xk > -1.1 and xk < 1.35:
+				e = 1.0
+			return [sdf, e, 0.0, 1.0]
 		"diamond":
 			var a := R
 			var bb := R * 0.62
@@ -264,7 +283,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var glow := 2 if R >= 5.0 else 1
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" else 1.0))) + glow + 1.5
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else 1.0))) + glow + 1.5
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -349,7 +368,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
