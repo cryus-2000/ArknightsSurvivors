@@ -28,7 +28,7 @@ func _wand(e: Dictionary) -> bool:
 
 
 func _kr(e: Dictionary) -> float:
-	return 120.0 if _wand(e) else 70.0   # 11-30 角色节奏（docs/393 §15.6）：游荡者国度 r 90 → 120（PRTS：在更大范围生成国度）
+	return 170.0 if _wand(e) else 70.0   # 12-01 协调人（393 §15.15）：游荡者国度面积再大一倍（120 → 170，面积 ×2）   # 11-30 角色节奏（docs/393 §15.6）：游荡者国度 r 90 → 120（PRTS：在更大范围生成国度）
 
 
 ## 队长 s 秒后的位置（冲刺速度按步行 1.5 倍封顶，同 telegraph 的 lead）
