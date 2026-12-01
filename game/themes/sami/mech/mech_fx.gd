@@ -837,12 +837,6 @@ func _crescent(c: Vector2, d: Vector2, nrm: Vector2, L: float, W: float) -> Pack
 ## ---- 邪魔的利刃 / 游荡者
 func blade_draw(e: Dictionary) -> void:
 	blade_list[int(e.id)] = [e, g.t]
-	var tr: Array = kd_trail.get(int(e.id), [])
-	if tr.is_empty() or (tr.back()[0] as Vector2).distance_to(e.pos) > 26.0:   # 约 1 个身位留一脚
-		tr.append([e.pos, g.t])
-		while tr.size() > 24:
-			tr.pop_front()
-		kd_trail[int(e.id)] = tr
 	# 沉进国度 / 钻出（§11.2 C、雾行、国度猎斩）：e.sfx_sink 0–1 给 world.gd 画本体时往下沉、变淡（纯画面）；
 	# 沉下 0.3 秒、钻出 0.15 秒；沉下去翻起黑雾，钻出时黑雾往上冲 + 深红火花 + 碎屑
 	var now: float = g.t
@@ -1889,7 +1883,6 @@ const KC_H := 24.0
 const KD_FLOOR := 0.95       # 12-01：每格近黑墨底（#0c0c12，原作「黑压在亮地面上」；原浅灰 0.28 被说没看到）
 const KD_WISP := 1.0         # 竖笔触墨烟
 const KD_INK := Color(0.047, 0.047, 0.07)
-var kd_trail := {}           # 本体脚印拖尾 id → [[位置, t]...]（纯画面，判定仍只看国度块）
 var wisp_tex: Array = []
 
 
@@ -1973,20 +1966,6 @@ func _kd_grid(cv, km, now: float) -> void:
 		for c in blade_list[id][0].get("cps", []):
 			if float(c.front) > 0.0 and c.get("k") == null:
 				_kd_seg(cells, c.a, (c.a as Vector2) + (c.dir as Vector2) * float(c.front), float(c.hw), 9.0, 1.0, -1.0)
-	# 本体脚印拖尾（纯画面，393 §15.15：本体走到哪黑烟铺到哪）：最近 2 秒的足迹按格留淡墨，比国度淡一档，2 秒散掉
-	var trail_cells := {}
-	for id in kd_trail.keys():
-		var tr: Array = kd_trail[id]
-		for q in tr:
-			var ag: float = now - float(q[1])
-			if ag > 2.0:
-				continue
-			var tk: float = clampf(ag / 0.3, 0.0, 1.0) * clampf((2.0 - ag) / 0.8, 0.0, 1.0)
-			var tkey := Vector2i(int(floorf((q[0] as Vector2).x / KC_W)), int(floorf((q[0] as Vector2).y / KC_H)))
-			if not cells.has(tkey):
-				trail_cells[tkey] = maxf(float(trail_cells.get(tkey, 0.0)), tk * 0.5)
-	for tk2 in trail_cells:
-		cells[tk2] = [trail_cells[tk2], 0.6]
 	if cells.is_empty():
 		return
 	var vr: Rect2 = Rect2(g.cam.position - get_viewport_half() - Vector2(80, 120), get_viewport_half() * 2.0 + Vector2(160, 200))
