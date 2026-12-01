@@ -72,13 +72,18 @@ func on() -> bool:
 
 ## 主题登记（docs/spec/bullets.md §1：萨米也用这一套弹，按各 Boss 专属色）：src_type → 色带 6 色（白 → 淡 → 亮 → 主 → 深 + 暗边）、
 ## [小弹弹形, 中大弹弹形]、环境粒子 [种类, 发射率, 寿命下限, 上限]。只登记一次；登记后下一帧重挂出现 / 消失钩子
-func register(t: String, ramp: Array, shape: Array, amb: Array) -> void:
+var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：显形期不走 mid_card 的方块点环，12-01 协调人）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false) -> void:
 	if RAMP.has(t):
 		return
 	RAMP[t] = ramp
 	SHAPE[t] = shape
 	AMB[t] = amb
 	TYPES.append(t)
+	if hold_own:
+		_hold_own[t] = true
 	_hooked = false
 
 
@@ -131,9 +136,7 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
-	if b.has("wv"):
-		return false   # 利刃长斩波（一串判定弹画成一整道）仍由 mech_fx._long_wave 画
-	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)):
+	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)) and not _hold_own.has(str(b.get("src_type", ""))):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
 
@@ -158,7 +161,7 @@ func _kind(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -214,6 +217,28 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = minf(e, maxf(0.0, 0.5 * (u - tip) / (0.0 - tip)))
 			var sp := 1.0 if Vector2(x + R * 0.3, y + R * 0.3).length() < maxf(0.75, R * 0.15) else 0.0
 			return [sdf, e, sp, 1.0]
+		"qi":
+			# 刃光 / 剑气（12-01 用户：要读成「一道刃」）：月牙形锋口，凸面朝飞行方向，两头收尖；白芯沿弧中线拉成一道弧形刃光，
+			# 锋口（外弧）一侧亮一档、内弧一侧压一档
+			var Rc := 1.35 * R
+			var cx := Rc - 0.55 * R                       # 弧心在后方：弧顶落在 u ≈ +0.55R
+			var ru := u + cx
+			var rr := sqrt(ru * ru + v * v)
+			var th := atan2(v, ru)
+			var tm := 1.05                                 # 半张角（弧长约 2.8R）
+			var tk := clampf(1.0 - absf(th) / tm, 0.0, 1.0)
+			var hw := R * 0.55 * pow(tk, 0.7)
+			var dr := rr - Rc
+			var sdf := absf(dr) - hw
+			if absf(th) > tm or ru < 0.0:
+				sdf = maxf(sdf, 1.0 + (absf(th) - tm) * Rc)
+			var ad := absf(dr) / maxf(0.6, hw)
+			var e := 0.3 - 0.22 * minf(1.0, ad)            # 刃身：主色 → 深色（白芯外才亮）
+			if dr > 0.0:
+				e += 0.06                                    # 锋口一侧略亮
+			if absf(dr) < maxf(0.55, hw * 0.22) and tk > 0.18:
+				e = 1.0                                      # 白芯刃光
+			return [sdf, e, 0.0, 1.0]
 		"edge":
 			# 刃片（12-01 用户：利刃弹三档都做成断刃 / 飞刀）：细长、尖端朝飞行方向、尾端斜切钝口、中线略带弧；
 			# 白芯沿中线拉成一道刃光（尾 1/4 不亮），刃背一侧压一档
@@ -283,7 +308,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var glow := 2 if R >= 5.0 else 1
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else 1.0))) + glow + 1.5
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -368,7 +393,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -522,7 +547,7 @@ func draw(w) -> void:
 			var di := 0
 			var vel: Vector2 = b.get("vel", Vector2.ZERO)
 			if _directional(sh):
-				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", 0.0))
+				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", (b.get("v0", Vector2.RIGHT) as Vector2).angle()))   # 显形期 vel = 0：朝出发方向
 				b["_bv2a"] = va
 				di = posmod(int(round(va / (TAU / DIRS))), DIRS)
 			var ph := 0
