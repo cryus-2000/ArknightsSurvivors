@@ -244,6 +244,7 @@ func draw_ground(vs: Vector2) -> void:
 	var ny := int(vs.y / T) + 3
 	var tpc: int = int(CHUNK / T)   # 每块的格数
 	var props: Array = []
+	var made0: int = _chunks_made
 	for kx in range(floori(float(x0) / tpc), floori(float(x0 + nx - 1) / tpc) + 1):
 		for ky in range(floori(float(y0) / tpc), floori(float(y0 + ny - 1) / tpc) + 1):
 			var ch: Array = _ground_chunk(Vector2i(kx, ky))
@@ -253,6 +254,8 @@ func draw_ground(vs: Vector2) -> void:
 				# 只收原来逐格范围内的道具（和原来画出的集合一样）
 				if pr[3] >= x0 and pr[3] < x0 + nx and pr[4] >= y0 and pr[4] < y0 + ny:
 					props.append(pr)
+	if _chunks_made == made0 and bool(theme.get("chunk_prefetch", false)):
+		_prefetch_chunk(x0, y0, nx, ny, tpc)   # 这帧没生成新块：预生成视野外一圈里最近的一块（12-01：新块进视野那帧生成开销中位 5 ms、最长 18 ms）
 	# 地形区域块已合成进区块贴图；区块贴图缺失（没有地砖图）时退回逐块画
 	if tex.get(theme.tiles.tex) == null:
 		_draw_patches(vs)
@@ -355,70 +358,135 @@ func _ground_evict(k: Vector2i, cap: int) -> void:
 
 
 ## 生成 / 取一块地面缓存：[贴图, 道具列表 [tex, pos, hash, cx, cy]]
+## 12-01 起分阶段（_gc_new / _gc_step）：视野里缺块时同步一次做完；预生成（_prefetch_chunk）每帧只推进一段，免得新块那一帧卡几毫秒到十几毫秒
 func _ground_chunk(k: Vector2i) -> Array:
 	if ground_cache.has(k):
 		return ground_cache[k]
-	var cap: int = 20 if Cfg.mobile_web() else 96   # 手机网页少留（docs/50 §30：走得越远区块越多，一块按地砖原分辨率合成，九分钟能攒几十到上百 MB）
-	if ground_cache.size() >= cap:
-		_ground_evict(k, cap)
-	var T := tile_size
+	var job: Dictionary = _gc_job if (not _gc_job.is_empty() and _gc_job.k == k) else _gc_new(k)
+	while not _gc_step(job, 9999):
+		pass
+	if job == _gc_job:
+		_gc_job = {}
+	return ground_cache[k]
+
+
+var _gc_job: Dictionary = {}
+
+
+func _gc_new(k: Vector2i) -> Dictionary:
 	var tt: Dictionary = theme.tiles
 	var src: int = int(tt.get("src_px", 16))
-	var nvar: int = int(tt.get("variants", 4))
-	var tpc: int = int(CHUNK / T)
-	var sc: float = float(src) / T            # 世界像素 → 贴图像素
-	var defs: Array = theme.get("props", [])
-	var props: Array = []
-	var baked: Array = []
+	var sc: float = float(src) / tile_size            # 世界像素 → 贴图像素
 	var img: Image = null
 	var tx: Texture2D = tex.get(tt.tex)
 	if tx != null:
 		if _tile_img == null:
 			_tile_img = _rgba(tx)
 		img = Image.create(int(CHUNK * sc), int(CHUNK * sc), false, Image.FORMAT_RGBA8)
-	for ix in tpc:
-		for iy in tpc:
-			var cx: int = k.x * tpc + ix
-			var cy: int = k.y * tpc + iy
-			var h: int = abs(hash(Vector2i(cx, cy)))
-			var v := h % nvar
-			if img != null:
-				img.blit_rect(_tile_img, Rect2i(v * src, 0, src, src), Vector2i(ix * src, iy * src))
-			var hh := h / 7
-			for pr in defs:
-				var cl: Dictionary = pr.get("cluster", {})
-				var hit: bool
-				if cl.is_empty():
-					hit = hh % int(pr.every) == 0
-				else:
-					# 成簇（docs/396 §14.5，11-30 用户：小景物均匀撒像贴纸）：低频噪声定一片地的疏密，簇里密、簇外稀；整体按 boost 调总量
-					# 先按最大概率（f = 1）用哈希筛：绝大多数格到这里就落选，不算噪声（12-01：逐格逐种算噪声让区块生成慢到每帧几毫秒）
-					var r: float = float(hh % 10007) / 10007.0
-					var pmax: float = float(cl.get("boost", 3.0)) / float(pr.every)
-					hit = r < pmax and r < pmax * smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
-				if hit:
-					var off: Array = pr.get("offset", [16, 20])
-					var pos := Vector2(cx * T, cy * T) + Vector2(off[0], off[1])
-					if not cl.is_empty():
-						var jit: float = float(cl.get("jitter", 12))
-						pos += Vector2(float((h / 31) % 1000) / 1000.0 - 0.5, float((h / 997) % 1000) / 1000.0 - 0.5) * 2.0 * jit
-						pos = pos.round()
-					if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
-						baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
-					else:
-						props.append([pr.tex, pos, h, cx, cy])
-					break
-	if img != null and theme.has("patches"):
-		_bake_patches(img, k, sc)
-	if img != null and (theme.has("decals") or theme.has("relief")):
-		_bake_decals(img, k, sc)
-	if img != null and shadow_img != null and theme.has("prop_shadow"):
-		_bake_prop_shadows(img, k, sc, props)   # 烘进地面的草 / 雪丛 / 小灌丛是平贴的，不另烘影子
-	if img != null and not baked.is_empty():
-		_bake_small_props(img, k, sc, baked)
-	var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
-	ground_cache[k] = [t2, props]
-	return ground_cache[k]
+	return {"k": k, "img": img, "sc": sc, "props": [], "baked": [], "ix": 0, "stage": 0}
+
+
+## 推进一段；做完（贴图进缓存）返回 true。cols = 这一步最多铺几列地砖
+func _gc_step(job: Dictionary, cols: int) -> bool:
+	var k: Vector2i = job.k
+	var img: Image = job.img
+	var sc: float = job.sc
+	match int(job.stage):
+		0:
+			var T := tile_size
+			var tt: Dictionary = theme.tiles
+			var src: int = int(tt.get("src_px", 16))
+			var nvar: int = int(tt.get("variants", 4))
+			var tpc: int = int(CHUNK / T)
+			var defs: Array = theme.get("props", [])
+			var props: Array = job.props
+			var baked: Array = job.baked
+			var ix_end: int = mini(tpc, int(job.ix) + cols)
+			for ix in range(int(job.ix), ix_end):
+				for iy in tpc:
+					var cx: int = k.x * tpc + ix
+					var cy: int = k.y * tpc + iy
+					var h: int = abs(hash(Vector2i(cx, cy)))
+					var v := h % nvar
+					if img != null:
+						img.blit_rect(_tile_img, Rect2i(v * src, 0, src, src), Vector2i(ix * src, iy * src))
+					var hh := h / 7
+					for pr in defs:
+						var cl: Dictionary = pr.get("cluster", {})
+						var hit: bool
+						if cl.is_empty():
+							hit = hh % int(pr.every) == 0
+						else:
+							# 成簇（docs/396 §14.5，11-30 用户：小景物均匀撒像贴纸）：低频噪声定一片地的疏密，簇里密、簇外稀；整体按 boost 调总量
+							# 先按最大概率（f = 1）用哈希筛：绝大多数格到这里就落选，不算噪声（12-01：逐格逐种算噪声让区块生成慢到每帧几毫秒）
+							var r: float = float(hh % 10007) / 10007.0
+							var pmax: float = float(cl.get("boost", 3.0)) / float(pr.every)
+							hit = r < pmax and r < pmax * smoothstep(float(cl.th[0]), float(cl.th[1]), _cl_noise(cx, cy, float(cl.get("cell", 12)), int(cl.get("salt", 0))))
+						if hit:
+							var off: Array = pr.get("offset", [16, 20])
+							var pos := Vector2(cx * T, cy * T) + Vector2(off[0], off[1])
+							if not cl.is_empty():
+								var jit: float = float(cl.get("jitter", 12))
+								pos += Vector2(float((h / 31) % 1000) / 1000.0 - 0.5, float((h / 997) % 1000) / 1000.0 - 0.5) * 2.0 * jit
+								pos = pos.round()
+							if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
+								baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
+							else:
+								props.append([pr.tex, pos, h, cx, cy])
+							break
+			job.ix = ix_end
+			if ix_end >= tpc:
+				job.stage = 1
+		1:
+			if img != null and theme.has("patches"):
+				_bake_patches(img, k, sc)
+			job.stage = 2
+		2:
+			if img != null and (theme.has("decals") or theme.has("relief")):
+				_bake_decals(img, k, sc)
+			job.stage = 3
+		3:
+			if img != null and shadow_img != null and theme.has("prop_shadow"):
+				_bake_prop_shadows(img, k, sc, job.props)   # 烘进地面的草 / 雪丛 / 小灌丛是平贴的，不另烘影子
+			if img != null and not (job.baked as Array).is_empty():
+				_bake_small_props(img, k, sc, job.baked)
+			job.stage = 4
+		4:
+			var cap: int = 20 if Cfg.mobile_web() else 96   # 手机网页少留（docs/50 §30：走得越远区块越多，一块按地砖原分辨率合成，九分钟能攒几十到上百 MB）
+			if ground_cache.size() >= cap:
+				_ground_evict(k, cap)
+			var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
+			ground_cache[k] = [t2, job.props]
+			_chunks_made += 1
+			return true
+	return false
+
+
+var _chunks_made := 0
+
+
+func _prefetch_chunk(x0: int, y0: int, nx: int, ny: int, tpc: int) -> void:
+	if not _gc_job.is_empty():
+		if _gc_step(_gc_job, 4):   # 每帧推进一段（地砖每段 4 列）
+			_gc_job = {}
+		return
+	if ground_cache.size() >= (20 if Cfg.mobile_web() else 96) - 2:
+		return   # 缓存将满时不预生成（免得预生成 → 淘汰 → 再生成来回抖）
+	var k0 := Vector2i(floori(float(x0) / tpc) - 1, floori(float(y0) / tpc) - 1)
+	var k1 := Vector2i(floori(float(x0 + nx - 1) / tpc) + 1, floori(float(y0 + ny - 1) / tpc) + 1)
+	var c := (Vector2(k0) + Vector2(k1) + Vector2.ONE) * 0.5
+	var best := Vector2i.ZERO
+	var bd := INF
+	for kx in range(k0.x, k1.x + 1):
+		for ky in range(k0.y, k1.y + 1):
+			var k := Vector2i(kx, ky)
+			if not ground_cache.has(k):
+				var d: float = (Vector2(k) + Vector2(0.5, 0.5)).distance_squared_to(c)
+				if d < bd:
+					bd = d
+					best = k
+	if bd < INF:
+		_gc_job = _gc_new(best)
 
 
 ## 成簇噪声：每 cell 格一个哈希值，双线性 + smoothstep 插值（0–1），只用哈希、同一位置永远一样

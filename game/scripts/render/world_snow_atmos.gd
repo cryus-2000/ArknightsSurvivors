@@ -84,123 +84,192 @@ var _ctex: ImageTexture
 var _cct: CanvasTexture
 
 
-# ---------- 烘焙版（12-01）：每块地面（map.CHUNK = 512 世界像素）一张覆盖贴图 ----------
-# 1 贴图像素 = 2 世界像素（= 1 美术像素）。内容 = 提白层 veil + 静止云影（同 _draw_clouds 的噪声与阈值，drift = 0、k = 1）+ 静止雾丝（sami_fogband 平铺）。
-# 云影在全局网格上每 32 世界像素取一个样（含两圈外沿），引擎内双三次放大后裁出本块：相邻块共享边上样本，接缝处一致。
-# 只在新块进视野时生成一次（GDScript 约 21×21 次噪声 + 几次 C++ 贴图运算），缓存按距离淘汰。
-const BK_STEP := 32.0
+# ---------- 烘焙版（12-01）：每块地面（512 世界像素）一张覆盖贴图 ----------
+# 云影贴图 1 像素 = 8 世界像素（线性过滤，柔边）。内容 = 提白层 veil 与静止云影（同 _draw_clouds 的噪声与阈值，drift = 0、k = 1）在低分辨率上预先合成，
+# 引擎内双三次放大后裁出本块（全局网格每 32 世界像素一个样本、含两圈外沿，相邻块共享边上样本，没有接缝）。
+# 雾丝（sami_fogband 平铺）每块都一样（块边长是雾贴图世界尺寸的整数倍），只生成一张，每块多画一次（同贴图合批）。
+# 生成开销（12-01 实测原版每块中位 31 ms）：改低分辨率合成后每块 13×13 个样本；分帧算（每帧最多 BK_PER_FRAME 个样本，一块约 4 帧），
+# 没算完的块先画纯提白色；空闲时预生成视野外一圈。缓存按「不在视野里、离得最远」淘汰。
+const BK_STEP := 64.0   # 云影样本间距（世界像素）；云块尺度 480，双三次放大后与 32 看不出差别
+const BK_CH := 512.0
 var _ovl: Dictionary = {}
-var _fog_img: Image = null
+var _fog_tex: Texture2D = null
+var _fog_tried := false
+var _cp: Dictionary = {}
+
+
+const BK_PER_FRAME := 48
+var _job: Dictionary = {}   # 正在算的块 {key, data, i, ns, o}
 
 
 func _draw_baked(cv: CanvasItem, vr: Rect2) -> void:
-	var ch: float = 512.0
-	for kx in range(floori(vr.position.x / ch), floori(vr.end.x / ch) + 1):
-		for ky in range(floori(vr.position.y / ch), floori(vr.end.y / ch) + 1):
+	if _ovl.is_empty() and _job.is_empty():   # 开局第一帧（载入中）：把视野里的块一次算完，不让开场露出纯提白
+		for kx in range(floori(vr.position.x / BK_CH), floori(vr.end.x / BK_CH) + 1):
+			for ky in range(floori(vr.position.y / BK_CH), floori(vr.end.y / BK_CH) + 1):
+				_job_start(Vector2i(kx, ky))
+				while not _job.is_empty():
+					_job_step()
+	var vis: Dictionary = {}
+	var veil: Color = _col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4)))
+	var fog: Texture2D = _fog_chunk_tex()
+	var want = null   # 视野里缺的块（最先补）
+	for kx in range(floori(vr.position.x / BK_CH), floori(vr.end.x / BK_CH) + 1):
+		for ky in range(floori(vr.position.y / BK_CH), floori(vr.end.y / BK_CH) + 1):
 			var key := Vector2i(kx, ky)
+			vis[key] = true
+			var r := Rect2(Vector2(kx, ky) * BK_CH, Vector2(BK_CH, BK_CH))
 			var t: Texture2D = _ovl.get(key)
-			if t == null:
-				t = _bake_chunk(key, ch)
-				_ovl[key] = t
-				if _ovl.size() > (12 if _lite() else 40):
-					_ovl_evict(key)
-			cv.draw_texture_rect(t, Rect2(Vector2(kx, ky) * ch, Vector2(ch, ch)), false)
+			if t != null:
+				cv.draw_texture_rect(t, r, false)
+			else:
+				cv.draw_rect(r, veil)   # 还没算完：先画纯提白
+				if want == null:
+					want = key
+			if fog != null:
+				cv.draw_texture_rect(fog, r, false)
+	var cap: int = 36 if _lite() else 56   # 要大于「视野 + 外圈」块数，免得预生成 / 淘汰来回抖
+	if _job.is_empty():
+		if want == null and _ovl.size() < cap - 1:
+			var c: Vector2 = vr.get_center() / BK_CH
+			var bd := INF
+			for kx in range(floori(vr.position.x / BK_CH) - 1, floori(vr.end.x / BK_CH) + 2):
+				for ky in range(floori(vr.position.y / BK_CH) - 1, floori(vr.end.y / BK_CH) + 2):
+					var key := Vector2i(kx, ky)
+					if not _ovl.has(key):
+						var d: float = (Vector2(kx, ky) + Vector2(0.5, 0.5)).distance_squared_to(c)
+						if d < bd:
+							bd = d
+							want = key
+		if want != null:
+			_job_start(want)
+	elif want != null and _job.key != want and not vis.has(_job.key):
+		_job_start(want)   # 正在算的是预生成块、视野里又缺了：先算视野里的
+	if not _job.is_empty():
+		_job_step()
+	while _ovl.size() > cap:
+		var far = null
+		var fd := -1.0
+		var c2: Vector2 = vr.get_center() / BK_CH
+		for k2 in _ovl.keys():
+			if vis.has(k2):
+				continue
+			var d2: float = (Vector2(k2) + Vector2(0.5, 0.5)).distance_squared_to(c2)
+			if d2 > fd:
+				fd = d2
+				far = k2
+		if far == null:
+			break
+		_ovl.erase(far)
 
 
-func _ovl_evict(keep: Vector2i) -> void:
-	var far: Vector2i = keep
-	var fd := -1
-	for k2 in _ovl.keys():
-		var d: int = absi(k2.x - keep.x) + absi(k2.y - keep.y)
-		if d > fd:
-			fd = d
-			far = k2
-	_ovl.erase(far)
+func _cloud_params() -> Dictionary:
+	if _cp.is_empty():
+		var ld: Array = cfg.get("light_dir", [-0.62, -0.62])
+		var cs: Array = cfg.get("cloud_shade_th", [0.46, 0.76])
+		var cl: Array = cfg.get("cloud_light_th", [0.32, 0.14])
+		_cp = {"sc": float(cfg.get("cloud_scale", 520.0)), "st": float(cfg.get("cloud_stretch", 1.0)), "mx": float(cfg.get("cloud_mix", 0.0)),
+			"s2": float(cfg.get("cloud_scale2", 0.55)), "sdir": Vector2(float(ld[0]), float(ld[1])).normalized(),
+			"cs0": float(cs[0]), "cs1": float(cs[1]), "cl0": float(cl[0]), "cl1": float(cl[1]),
+			"sh": _col(cfg.get("shade", [0.06, 0.09, 0.2]), float(cfg.get("shade_a", 0.45))),
+			"li": _col(cfg.get("light", [1.0, 0.84, 0.6]), float(cfg.get("light_a", 0.16))),
+			"veil": _col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4)))}
+	return _cp
 
 
-func _cloud_col(v: Vector2) -> Color:
-	var sc: float = float(cfg.get("cloud_scale", 520.0))
-	var st: float = float(cfg.get("cloud_stretch", 1.0))
-	var mx: float = float(cfg.get("cloud_mix", 0.0))
-	var s2: float = float(cfg.get("cloud_scale2", 0.55))
-	var ld: Array = cfg.get("light_dir", [-0.62, -0.62])
-	var sdir: Vector2 = Vector2(float(ld[0]), float(ld[1])).normalized()
-	var cs: Array = cfg.get("cloud_shade_th", [0.46, 0.76])
-	var cl: Array = cfg.get("cloud_light_th", [0.32, 0.14])
-	var q: Vector2 = v / sc
-	if st != 1.0:
-		q = Vector2(q.dot(sdir) / st, q.dot(Vector2(-sdir.y, sdir.x)))
-	var n: float = _fbm(q)
-	if mx > 0.0:
-		n = lerpf(n, _fbm(v / (sc * s2) + Vector2(41.0, 23.0)), mx)
-	var s: float = smoothstep(float(cs[0]), float(cs[1]), n)
-	if s > 0.0:
-		return _col(cfg.get("shade", [0.06, 0.09, 0.2]), s * float(cfg.get("shade_a", 0.45)))
-	return _col(cfg.get("light", [1.0, 0.84, 0.6]), smoothstep(float(cl[0]), float(cl[1]), n) * float(cfg.get("light_a", 0.16)))
-
-
-func _bake_chunk(key: Vector2i, ch: float) -> Texture2D:
-	var px := 2.0
-	var n_in: int = int(ch / BK_STEP)          # 16
-	var m := 2                                   # 外沿样本圈数（双三次要两圈）
-	var ns: int = n_in + 1 + 2 * m              # 21
-	var o: Vector2 = Vector2(key) * ch - Vector2(m, m) * BK_STEP
+func _job_start(key: Vector2i) -> void:
+	var m := 2                                       # 外沿样本圈数（双三次要两圈）
+	var ns: int = int(BK_CH / BK_STEP) + 1 + 2 * m   # 13
 	var data := PackedByteArray()
 	data.resize(ns * ns * 4)
-	var i := 0
-	for j in ns:
-		for ii in ns:
-			var c: Color = _cloud_col(o + Vector2(ii, j) * BK_STEP)
-			data[i] = int(c.r * 255.0); data[i + 1] = int(c.g * 255.0); data[i + 2] = int(c.b * 255.0); data[i + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
-			i += 4
-	var lo := Image.create_from_data(ns, ns, false, Image.FORMAT_RGBA8, data)
-	# 样本 i 在世界 o + i·STEP；放大后每样本 STEP/px 个贴图像素，样本 i 落在像素中心 (i + 0.5)·r → 本块左上角（样本 m）在 (m + 0.5)·r
-	var r: int = int(BK_STEP / px)               # 16
-	lo.resize(ns * r, ns * r, Image.INTERPOLATE_CUBIC)
-	var sz: int = int(ch / px)                   # 256
-	var off: int = int((float(m) + 0.5) * r)
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	img.fill(_col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4))))
-	img.blend_rect(lo, Rect2i(off, off, sz, sz), Vector2i.ZERO)
-	_bake_fog(img, key, ch, px)
-	if _lite():
-		img.resize(sz / 2, sz / 2, Image.INTERPOLATE_BILINEAR)   # 手机网页减负档：半分辨率（显存 1/4）
-	return ImageTexture.create_from_image(img)
+	_job = {"key": key, "data": data, "i": 0, "ns": ns, "m": m, "o": Vector2(key) * BK_CH - Vector2(m, m) * BK_STEP}
 
 
-## 静止雾丝：sami_fogband（128×64，世界里 ×fog_scale）按世界网格平铺，透明度按 fog_a 一次烘进；只在画质不降档时有
-func _bake_fog(img: Image, key: Vector2i, ch: float, px: float) -> void:
-	if _fog_off():
+func _job_step() -> void:
+	var P: Dictionary = _cloud_params()
+	var sc: float = P.sc
+	var st: float = P.st
+	var mx: float = P.mx
+	var s2: float = P.s2
+	var sdir: Vector2 = P.sdir
+	var nrm := Vector2(-sdir.y, sdir.x)
+	var sh: Color = P.sh
+	var li: Color = P.li
+	var vl: Color = P.veil
+	var ns: int = _job.ns
+	var o: Vector2 = _job.o
+	var data: PackedByteArray = _job.data
+	var i0: int = _job.i
+	var i1: int = mini(ns * ns, i0 + BK_PER_FRAME)
+	for idx in range(i0, i1):
+		var v: Vector2 = o + Vector2(idx % ns, idx / ns) * BK_STEP
+		var q: Vector2 = v / sc
+		if st != 1.0:
+			q = Vector2(q.dot(sdir) / st, q.dot(nrm))
+		var n: float = _fbm(q)
+		if mx > 0.0:
+			n = lerpf(n, _fbm(v / (sc * s2) + Vector2(41.0, 23.0)), mx)
+		var s: float = smoothstep(P.cs0, P.cs1, n)
+		var c: Color = sh if s > 0.0 else li
+		var ca: float = c.a * (s if s > 0.0 else smoothstep(P.cl0, P.cl1, n))
+		# 云影 over 提白（预先合成，放大后直接当整块用，不再逐像素混合）
+		var oa: float = ca + vl.a * (1.0 - ca)
+		var w1: float = ca / maxf(oa, 0.0001)
+		var b: int = idx * 4
+		data[b] = int(lerpf(vl.r, c.r, w1) * 255.0)
+		data[b + 1] = int(lerpf(vl.g, c.g, w1) * 255.0)
+		data[b + 2] = int(lerpf(vl.b, c.b, w1) * 255.0)
+		data[b + 3] = int(clampf(oa, 0.0, 1.0) * 255.0)
+	_job.data = data
+	_job.i = i1
+	if i1 < ns * ns:
 		return
-	if _fog_img == null:
-		var tx: Texture2D = _t(str(cfg.get("fog_tex", "sami_fogfar")))
-		if tx == null:
-			return
-		var src: Image = tx.get_image()
-		if src.is_compressed():
-			src.decompress()
-		src.convert(Image.FORMAT_RGBA8)
-		var fs: float = float(cfg.get("fog_scale", 2.0))
-		src.resize(int(src.get_width() * fs / px), int(src.get_height() * fs / px), Image.INTERPOLATE_NEAREST)
-		var fc: Array = cfg.get("fog_col", [0.82, 0.88, 1.0])
-		var fa: float = float(cfg.get("fog_a", 0.34)) * float(cfg.get("fog_bake_k", 0.6))
-		for y in src.get_height():
-			for x in src.get_width():
-				var a: float = src.get_pixel(x, y).a * fa
-				src.set_pixel(x, y, Color(float(fc[0]), float(fc[1]), float(fc[2]), a))
-		_fog_img = src
-	var fw: int = _fog_img.get_width()
-	var fh: int = _fog_img.get_height()
-	var ox: int = posmod(int(key.x * ch / px), fw)
-	var oy: int = posmod(int(key.y * ch / px), fh)
-	var sz: int = img.get_width()
-	var y0: int = -oy
+	var lo := Image.create_from_data(ns, ns, false, Image.FORMAT_RGBA8, data)
+	# 云影是柔边：1 贴图像素 = 8 世界像素（减负档 16），线性过滤铺满（12-01：按美术像素 2 世界像素放大那一步约 9–27 ms）
+	var tp: float = 16.0 if _lite() else 8.0
+	var r: int = int(BK_STEP / tp)                   # 每样本多少贴图像素；样本 i 中心在 (i + 0.5)·r → 本块左上角（样本 m）在 (m + 0.5)·r
+	lo.resize(ns * r, ns * r, Image.INTERPOLATE_CUBIC)
+	var sz: int = int(BK_CH / tp)
+	var off: int = int((float(_job.m) + 0.5) * r)
+	var ct := CanvasTexture.new()
+	ct.diffuse_texture = ImageTexture.create_from_image(lo.get_region(Rect2i(off, off, sz, sz)))
+	ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_ovl[_job.key] = ct
+	_job = {}
+
+
+## 雾丝整块贴图（每块一样）：sami_fogband 按 fog_scale 放大、着 fog_col、透明度乘 fog_a·fog_bake_k，平铺成 256×256；画质降档时没有
+func _fog_chunk_tex() -> Texture2D:
+	if _fog_off():
+		return null
+	if _fog_tried:
+		return _fog_tex
+	_fog_tried = true
+	var tx: Texture2D = _t(str(cfg.get("fog_tex", "sami_fogfar")))
+	if tx == null:
+		return null
+	var px := 2.0
+	var src: Image = tx.get_image()
+	if src.is_compressed():
+		src.decompress()
+	src.convert(Image.FORMAT_RGBA8)
+	var fs: float = float(cfg.get("fog_scale", 2.0))
+	src.resize(int(src.get_width() * fs / px), int(src.get_height() * fs / px), Image.INTERPOLATE_NEAREST)
+	var fc: Array = cfg.get("fog_col", [0.82, 0.88, 1.0])
+	var fa: float = float(cfg.get("fog_a", 0.34)) * float(cfg.get("fog_bake_k", 0.6))
+	for y in src.get_height():
+		for x in src.get_width():
+			src.set_pixel(x, y, Color(float(fc[0]), float(fc[1]), float(fc[2]), src.get_pixel(x, y).a * fa))
+	var sz: int = int(BK_CH / px)
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var y0 := 0
 	while y0 < sz:
-		var x0: int = -ox
+		var x0 := 0
 		while x0 < sz:
-			img.blend_rect(_fog_img, Rect2i(0, 0, fw, fh), Vector2i(x0, y0))
-			x0 += fw
-		y0 += fh
+			img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i(x0, y0))
+			x0 += src.get_width()
+		y0 += src.get_height()
+	_fog_tex = ImageTexture.create_from_image(img)
+	return _fog_tex
 
 
 var _crect := Rect2()
