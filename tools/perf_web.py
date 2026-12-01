@@ -25,6 +25,7 @@ BASE = os.path.join(gr.common_root(), "build", "_perfweb")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ARGS_RE = re.compile(r"OS\.get_cmdline_user_args\(\) if OS\.is_debug_build\(\) else PackedStringArray\(\)")
 RAF_JS = """<script>
+if(new URLSearchParams(location.search).get("gldepth")==="1")window.__syGLDepth=1;
 (function(){var ch=new MessageChannel(),q=[];ch.port1.onmessage=function(){var t=performance.now(),a=q;q=[];for(var i=0;i<a.length;i++)a[i](t);};
 window.requestAnimationFrame=function(cb){q.push(cb);if(q.length===1)ch.port2.postMessage(0);return q.length;};window.cancelAnimationFrame=function(){};
 var buf=[],send=function(){if(!buf.length)return;var b=buf.join("\\n");buf=[];fetch("/log",{method:"POST",body:b}).catch(function(){});};
@@ -34,11 +35,11 @@ wrap("log");wrap("error");wrap("warn");})();
 (function(){if(new URLSearchParams(location.search).get("glcount")!=="1")return;var P=WebGL2RenderingContext.prototype,c={},f=0,t0=performance.now();
 ["createVertexArray","drawElements","drawArrays","drawElementsInstanced","drawArraysInstanced","bufferData","bufferSubData","texSubImage2D","texImage2D","useProgram","uniform4fv","uniformMatrix4fv","bindTexture","copyTexSubImage2D","generateMipmap","readPixels"].forEach(function(k){var o=P[k];if(!o)return;P[k]=function(){c[k]=(c[k]||0)+1;return o.apply(this,arguments);};});
 var rr=window.requestAnimationFrame;window.requestAnimationFrame=function(cb){return rr(function(t){f++;var n=performance.now();if(n-t0>=5000){var s=[];for(var k in c)s.push(k+"="+(c[k]/f).toFixed(1));console.log("PF GLC frames="+f+" "+s.join(" "));c={};f=0;t0=n;}cb(t);});};})();
-// 逐秒帧数 + wasm 线性内存峰值（10-30 加：手机网页逐项帧时表要「最低 1 秒」「内存峰值」）；输出 PF W <本秒帧数> <内存 MB>
-(function(){var OM=WebAssembly.Memory,mems=[],mx=0,cnt=0,t0=performance.now();
-WebAssembly.Memory=function(d){var m=new OM(d);mems.push(m);return m;};WebAssembly.Memory.prototype=OM.prototype;
+// 逐秒帧数 + wasm 线性内存（12-01 改：原来钩 WebAssembly.Memory 构造函数恒为 0——Godot 的 wasm 内存是模块自己导出的、不经 JS 构造；
+// 改读 perf_probe.js 在实例化时记下的 window.__syWasm）；输出 PF W <本秒帧数> <当前容量 MB> <峰值 MB>
+(function(){var mx=0,cnt=0,t0=performance.now();
 var rr=window.requestAnimationFrame;window.requestAnimationFrame=function(cb){return rr(function(t){cnt++;var n=performance.now();
-if(n-t0>=1000){var f=cnt*1000/(n-t0);cnt=0;t0=n;for(var i=0;i<mems.length;i++)mx=Math.max(mx,mems[i].buffer.byteLength);console.log("PF W "+f.toFixed(1)+" "+(mx/1048576).toFixed(0));}cb(t);});};})();
+if(n-t0>=1000){var f=cnt*1000/(n-t0);cnt=0;t0=n;var m=window.__syWasm,c=m&&m.buffer?m.buffer.byteLength:0;mx=Math.max(mx,c);console.log("PF W "+f.toFixed(1)+" "+(c/1048576).toFixed(0)+" "+(mx/1048576).toFixed(0));}cb(t);});};})();
 </script>"""
 
 
@@ -115,7 +116,8 @@ def export(ref):
     import engine_patch
     engine_patch.patch_index_js(os.path.join(tmp, "index.js"))   # 同发布包（docs/50 §40）
     html = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
-    gl = open(os.path.join(TOOLS, "web", "gl_state.js"), encoding="utf-8").read()
+    gl = open(os.path.join(TOOLS, "web", "gl_mem.js"), encoding="utf-8").read() + "\n"   # 显存估算（只测量副本，docs/50 §45）：先于 gl_state 钩原型
+    gl += open(os.path.join(TOOLS, "web", "gl_state.js"), encoding="utf-8").read()
     gl += "\n" + open(os.path.join(TOOLS, "web", "power.js"), encoding="utf-8").read()   # 页面隐藏挂起音频（同发布版，docs/50 §33）
     gl += "\n" + open(os.path.join(TOOLS, "web", "web_music.js"), encoding="utf-8").read()   # 出包配乐（同发布版，docs/319 §12）
     gl += "\n" + open(os.path.join(TOOLS, "web", "perf_probe.js"), encoding="utf-8").read()   # 性能自检浮层的 WASM 内存读数（同发布版）
@@ -424,6 +426,8 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
     print("[网页] %s：%d 行，PERF %d，用时 %.0f 秒%s" % (tag, len(lines), len(perf), time.time() - t0, "" if done.is_set() else "（超时）"))
     if perf:
         summarize(json.loads(perf[-1][5:]))
+    if "--memlog" in game_args:
+        memsum(log_p)
     return log_p
 
 
@@ -466,6 +470,61 @@ def summarize(pf):
                 k, v["n"], v["ft_mean"], v["ft_med"], v["ft_p95"], v["ft_p99"], v["over16_pct"], v["en_med"], v["dc_med"]))
 
 
+def memsum(log_p):
+    """--memlog 局的内存摘要（12-01，docs/50 §45）：游戏自身的 wasm 堆（容量 / 摸过的页）+ 引擎显存统计（显存合计 / 其中贴图）+ 网页音频样本估算，
+    取「进局 5 秒」「后期（late 标记 = 快进结束）」两个时刻与全局峰值。不含浏览器自身与 GPU 进程（那是 PF EDGEMEM，整棵 Edge 树）"""
+    rows = {}
+    peak = {}
+    def put(tag, k, v):
+        rows.setdefault(tag, {})[k] = v
+        peak[k] = max(peak.get(k, 0.0), v)
+    for ln in open(log_p, encoding="utf-8", errors="replace").read().splitlines():
+        m = re.match(r"PF MEM (\S+) heap=([\d.]+)MB tex=([\d.]+)MB buf=([\d.]+)MB vid=([\d.]+)MB audio=([\d.]+)MB.* q=(\S+)", ln)
+        if m:
+            t = m.group(1)
+            for k, i in (("tex", 3), ("vid", 5), ("aud", 6)):
+                put(t, k, float(m.group(i)))
+            rows[t]["q"] = m.group(7)
+            continue
+        m = re.match(r"PF MEMJS (\S+) wasm=([\d.]+)MB js=([\d.]+)MB", ln)
+        if m:
+            put(m.group(1), "wasm", float(m.group(2)))
+            continue
+        m = re.match(r"PF WASMTOUCH (\S+) touched=(-?[\d.]+)MB", ln)
+        if m:
+            put(m.group(1), "touch", float(m.group(2)))
+            continue
+        m = re.match(r"PF GLMEM (\S+) (\{.*\})$", ln)
+        if m:
+            try:
+                gj = json.loads(m.group(2))
+                put(m.group(1), "gl", float(gj["mb"]))
+                put(m.group(1), "glc", float(gj.get("canvas", 0)))
+                rows[m.group(1)]["gltop"] = gj.get("top", [])
+            except (ValueError, KeyError):
+                pass
+            continue
+        m = re.match(r"PF W [\d.]+ (\d+)(?: (\d+))?$", ln)
+        if m:
+            peak["wasm"] = max(peak.get("wasm", 0.0), float(m.group(2) or m.group(1)))
+            continue
+        m = re.match(r"PF EDGEMEM peak_mb=(\d+)", ln)
+        if m:
+            peak["edge"] = float(m.group(1))
+    def fmt(d):
+        return "wasm %4.0f（摸过 %4.0f） 浏览器显存 %4.0f（+画布 %3.0f）  引擎显存 %4.0f（贴图 %4.0f） 音频 %3.0f  引擎显存+音频 %4.0f  画质 %s" % (
+            d.get("wasm", -1), d.get("touch", -1), d.get("gl", -1), d.get("glc", 0), d.get("vid", -1), d.get("tex", -1), d.get("aud", -1), d.get("vid", 0) + d.get("aud", 0), d.get("q", "-"))
+    out = []
+    for t in ("game+5s", "late"):
+        if t in rows:
+            out.append("  %-8s %s" % (t, fmt(rows[t])))
+            if rows[t].get("gltop"):
+                out.append("           浏览器显存前列：" + "  ".join("%s ×%d %.1f" % (k, n, mb) for k, n, mb in rows[t]["gltop"][:8]))
+    out.append("  %-8s %s" % ("峰值", fmt(peak)) + ("  Edge 树 %.0f" % peak["edge"] if "edge" in peak else ""))
+    print("[内存] %s（MB）\n%s" % (os.path.basename(log_p), "\n".join(out)))
+    return rows, peak
+
+
 def main():
     argv = sys.argv[1:]
     game_args = []
@@ -473,7 +532,7 @@ def main():
         i = argv.index("--")
         argv, game_args = argv[:i], argv[i + 1:]
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["export", "run"])
+    ap.add_argument("cmd", choices=["export", "run", "memsum"])
     ap.add_argument("--ref", default="HEAD")
     ap.add_argument("--tag", default="run")
     ap.add_argument("--timeout", type=float, default=1800)
@@ -490,6 +549,8 @@ def main():
     a = ap.parse_args(argv)
     if a.cmd == "export":
         print(export(a.ref))
+    elif a.cmd == "memsum":   # python tools/perf_web.py memsum --ref <提交> --tag <tag>（或 --tag 给 out_*.txt 路径）
+        memsum(a.tag if os.path.isfile(a.tag) else os.path.join(BASE, commit_of(a.ref), "out_%s.txt" % a.tag))
     else:
         run(a.ref, a.tag, game_args, a.timeout, a.throttle, a.mobile, a.lowgpu, a.dpr, a.win, a.scale, a.jsgc, [float(x) for x in a.jssnap.split(",") if x],
             [int(x) for x in a.desk.split("x")] if a.desk else None,

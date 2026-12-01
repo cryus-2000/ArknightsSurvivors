@@ -16,6 +16,9 @@
    一局下来计数器到两百多万，五六张表各 17 MB 的空槽常驻 JS 堆（网页仿真强制 GC 后 9.7 → 100 MB，台阶式上涨，iOS 报告看不到这一栏）。
    改成删掉的编号按表回收（每张表一个空闲栈，glGen* 先从栈里取），新编号仍走共用计数器，跨表唯一不变；着色器 / 程序表不回收（GL 里两者同一命名空间）。
    window.__syGLN() 返回 [计数器, 五张表总槽数]（crash_box 高频采样读）。
+10. 游戏画布不要深度缓冲（12-01 docs/50 §45）：Godot 建 WebGL 上下文时用 emscripten 的缺省属性，depth = true，浏览器给画布多分配
+   一份与画布同大的深度缓冲（iPhone 2532×1170 约 11 MB，颜色 + 深度共 23 MB）。Godot 兼容渲染器先画进自己的渲染目标（自带深度模板），
+   最后才拷到画布，画布的深度从来不用。改成 depth:false；window.__syGLDepth === 1 时照旧要深度（测量页 ?gldepth=1 对照用）。
 3. WASM 堆增长记录：每次 emscripten_resize_heap 记 [秒, 原容量 MB, 请求 MB, 阶段] 到 window.__syWasmGrows（崩溃前快照 / --memlog 读；阶段 = window.__syPhase，游戏在开机 / 标题 / 建局各段写）。
 """
 
@@ -63,6 +66,8 @@ FSS_B = ("_syncing:false,_syFs:(window.__syFsSync=function(){return Promise.reso
 GROW_B = GROW_A + "if(window.__syNoGrow)return false;(window.__syWasmGrows=window.__syWasmGrows||[]).push([Math.round(performance.now()/1000),HEAPU8.length>>>20,(requestedSize>>>0)>>>20,String(window.__syPhase||'')]);"   # 第 4 项：当时的阶段（crash_box.phase 写）
 
 
+DEPTH_A = "depth:!!HEAP8[attributes+1],"
+DEPTH_B = "depth:window.__syGLDepth===1&&!!HEAP8[attributes+1],"
 GLID_A = "getNewId:table=>{var ret=GL.counter++;for(var i=table.length;i<ret;i++){table[i]=null}return ret}"
 GLID_B = "getNewId:table=>{var f=table.__syFree;if(f&&f.length)return f.pop();var ret=GL.counter++;for(var i=table.length;i<ret;i++){table[i]=null}return ret}"
 GLN_A = "counter:1,"
@@ -89,7 +94,7 @@ def patch_index_js(path: str) -> None:
             raise SystemExit("index.js 带有未知版本的音频补丁")
         s = s.replace(ANCHOR, ANCHOR + INJECT, 1)
     s = s.replace(COPY, SHARE, 1)
-    pairs = [(FS_COPY, FS_OWN), (FETCH_A, FETCH_B), (GROW_A, GROW_B), (REG_A, REG_B), (CH_A, CH_B), (FSS_A, FSS_B), (DPR_A, DPR_B), (GLID_A, GLID_B)]
+    pairs = [(FS_COPY, FS_OWN), (FETCH_A, FETCH_B), (GROW_A, GROW_B), (REG_A, REG_B), (CH_A, CH_B), (FSS_A, FSS_B), (DPR_A, DPR_B), (GLID_A, GLID_B), (DEPTH_A, DEPTH_B)]
     if GLN_B not in s and s.count(GLN_A) != 1:
         raise SystemExit("index.js GL 编号补丁锚点不匹配：counter:1（docs/332 §4）")
     pairs.append((GLN_A, GLN_B))
