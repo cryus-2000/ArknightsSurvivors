@@ -571,7 +571,7 @@ func _tick_rush(now: float) -> void:
 ## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时登记专属色带 / 弹形 / 环境粒子
 ## 利刃 / 游荡者：暗红（393 §11.11），小弹圆、中大弹月牙刃，沿途掉暗红余烬
 const BB_RAMP := {
-	"blade": [Color8(255, 250, 246), Color8(255, 208, 200), Color8(244, 112, 96), Color8(196, 30, 40), Color8(112, 10, 18), Color8(40, 4, 8)],
+	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],   # 12-01：亮档压暗（雪地 + HDR 下原色带读成粉红）
 }
 var _bb_reg := false
 
