@@ -422,10 +422,14 @@ func _mark(pos: Vector2, ang: float, kind: int) -> void:
 func draw_ground(w) -> void:
 	if sand_floor:
 		_draw_sand_floor(w)
+	var pf: bool = g.prof_on
+	var t0: int = Time.get_ticks_usec() if pf else 0
 	_draw_ice_ground(w, g.t)
 	_final_ground(w, g.t)
 	_fin_ground(w, g.wcv, g.t)
+	if pf: t0 = g.prof_add("fx_final_ground", t0)
 	_blade_ground(w, g.t)
+	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
 	var now: float = g.t
@@ -481,17 +485,24 @@ func _gouge(w, a: Vector2, b: Vector2, l: Vector2, r: Vector2, fade: float, n: V
 func draw_front(w) -> void:
 	var cv = g.wcv
 	var now: float = g.t
+	_ab_tick()
+	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）：只在测量时打点
+	var t0: int = Time.get_ticks_usec() if pf else 0
 	_tick_rush(now)
 	bul.tick()
 	_own_bullets(cv, now)
+	if pf: t0 = g.prof_add(_pk("fx_own_bul"), t0)
 	puffs = _draw_puffs(cv, puffs, now)
+	if pf: t0 = g.prof_add("fx_puffs", t0)
 	_blade_front(w, now)
+	if pf: t0 = g.prof_add("fx_blade_front", t0)
 	_draw_ice_front(w, now)
 	_final_front(w, cv, now)
 	_fin_front(w, cv, now)
 	_will_weather(w, cv, now)
 	_twin_turn(w, cv, now)
 	_obj_front(w, now)
+	if pf: t0 = g.prof_add("fx_final_front", t0)
 	# 帧条（旋转要换画布变换，画完复位，后面的合批三角形要求单位矩阵）
 	var keep: Array = []
 	for s in strips:
@@ -542,6 +553,7 @@ func draw_front(w) -> void:
 				w.tb_quad(q, q + Vector2(sz, 0), q + Vector2(sz, sz), q + Vector2(0, sz), c3)
 	parts = live
 	w.tb_flush()
+	if pf: g.prof_add("fx_parts", t0)
 
 
 func _snap(p: Vector2) -> Vector2:
@@ -568,10 +580,11 @@ func _tick_rush(now: float) -> void:
 
 ## 专属弹体：施法者黑针（原作 smwiz bullet：黑菱形 0.02 + 冰蓝白淡晕 0.87,0.91,0.99 α0.22 + 身后白 → 钢蓝 → 黑火花）；
 ## 利刃刃片（原作 smgrd bullet01 黑 + bullet02 红 1,0.1,0.1：黑刃身、红刃口、白芯线，沿飞行方向）
-## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时登记专属色带 / 弹形 / 环境粒子
-## 利刃 / 游荡者：暗红（393 §11.11），小弹圆、中大弹月牙刃，沿途掉暗红余烬
+## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时向 render/boss_bullet_draw.gd 登记
+## 色带（白 → 淡 → 亮 → 主 → 深 + 暗边）/ [小弹, 中大弹弹形] / 环境粒子。利刃 / 游荡者：暗红柔光 + 白芯 + 深描边（12-01 协调人：
+## 墨黑无彩版在雪地上读成黑方珠，没有本色柔光；和处刑斩线 / 刑道同一色系），小弹尖刃（菱）、中大弹米粒（泪滴），沿途掉暗红余烬
 const BB_RAMP := {
-	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],   # 12-01：亮档压暗（雪地 + HDR 下原色带读成粉红）
+	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],
 }
 var _bb_reg := false
 
@@ -583,16 +596,17 @@ func _bb_on() -> bool:
 	if not _bb_reg:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["orb", "crescent"], ["ember", 0.35, 0.3, 0.7])
+			w.bbv2.register(t, BB_RAMP.blade, ["edge", "edge"], ["ember", 0.15, 0.3, 0.7])   # 12-01 减负：余烬 0.3 → 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 	return w.bbv2.on()
 
 
 func _own_bullets(cv, now: float) -> void:
+	var bb_on: bool = _bb_on() if not _alt() else false   # 12-01 减负：每帧查一次（原每颗弹查一次）
 	for b in g.ebullets:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
-		if (st == "blade" or st == "wanderer") and b.get("boss", false) and _bb_on():
+		if (st == "blade" or st == "wanderer") and b.get("boss", false) and (bb_on if not _alt() else _bb_on()):
 			continue   # 12-01 用户定（docs/spec/bullets.md §1）：利刃弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
@@ -1059,10 +1073,19 @@ func _crack(w, a: Vector2, ang: float, L: float, k: float, sd: int, wd := 3.0) -
 
 func _blade_ground(w, now: float) -> void:
 	var cv = g.wcv
+	var pf: bool = g.prof_on
+	var t0: int = Time.get_ticks_usec() if pf else 0
 	gpuffs = _draw_puffs(cv, gpuffs, now)
+	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
 	_draw_bscars(w, cv, now)
 	_draw_barcs(w, now)
+	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
+	if pf:
+		for t in g.warns:   # --prof：同屏萨米预警按形状 / 名字计数（找预警段耗时来源）
+			if not t.done and str(t.get("skin", "")) == "sami_blade":
+				var wk: String = "fxw_" + str(t.shape) + ("_exec" if str(t.get("name", "")) == "处刑" else ("_carpet" if str(t.get("name", "")) == "黑毯" else ""))
+				g.prof[wk] = int(g.prof.get(wk, 0)) + 1000
 	for t in g.warns:
 		if t.done or str(t.get("skin", "")) != "sami_blade":
 			continue
@@ -1101,20 +1124,41 @@ func _blade_ground(w, now: float) -> void:
 				var nseg: int = clampi(int((a1 - a0) * r3 / 22.0), 10, 56)
 				var gr: float = clampf(k * 1.4, 0.3, 1.0)
 				var bands := [[1.0, BAND_COL[0], 0], [0.7, BAND_COL[1], 3], [0.42, BAND_COL[2], 7]]
+				var pfc: bool = g.prof_on
+				var tc0: int = Time.get_ticks_usec() if pfc else 0
+				var alt: bool = _alt()
 				for bi in 3:
 					var bf: float = float(bands[bi][0])
 					if bi > 0 and k < 0.2 + 0.2 * float(bi):
 						break
-					var solid := PackedVector2Array([t.pos])
-					var edge := PackedVector2Array([t.pos])
-					for i in nseg + 1:
-						var bb: float = lerpf(a0, a1, float(i) / float(nseg))
-						var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
-						var rr: float = r3 * jj * gr * bf
-						edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
-						solid.append(t.pos + Vector2.from_angle(bb) * rr)
-					_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
-					cv.draw_colored_polygon(solid, bands[bi][1])
+					# 12-01 减负：范围长满后（gr = 1）顶点按预警缓存；扇形从刀心出发是星形，按扇形三角化（不走任意多边形三角化），像素不变
+					var ckey := Vector3(float(t.ang), gr, float(bi))
+					if not t.has("fx_cone_c"):
+						t["fx_cone_c"] = {}
+					var cc = t.fx_cone_c.get(bi)
+					var solid: PackedVector2Array
+					var edge: PackedVector2Array
+					if not alt and cc is Array and cc[0] == ckey:
+						solid = cc[1]
+						edge = cc[2]
+					else:
+						solid = PackedVector2Array([t.pos])
+						edge = PackedVector2Array([t.pos])
+						for i in nseg + 1:
+							var bb: float = lerpf(a0, a1, float(i) / float(nseg))
+							var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
+							var rr: float = r3 * jj * gr * bf
+							edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
+							solid.append(t.pos + Vector2.from_angle(bb) * rr)
+						if gr >= 1.0:
+							t.fx_cone_c[bi] = [ckey, solid, edge]
+					if alt:
+						_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
+						cv.draw_colored_polygon(solid, bands[bi][1])
+					else:
+						_dither_fan(cv, edge, bands[bi][1])
+						_fan_fill(cv, solid, bands[bi][1])
+				if pfc: g.prof_add(_pk("fxg_cone"), tc0)
 				for i in 6:
 					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
 				if k > 0.55 and t.get("owner") is Dictionary:
@@ -1190,6 +1234,7 @@ func _blade_ground(w, now: float) -> void:
 					var aa3: float = rng.randf() * TAU
 					_fog(t.pos + Vector2(cos(aa3), sin(aa3) * gy) * rng.randf_range(r * 0.6, r), 1, 0.7, 0.0, true, 0.8, Vector2(cos(aa3), sin(aa3) * gy) * -20.0)
 	w.tb_flush()
+	if pf: t0 = g.prof_add(_pk("fxg_warns"), t0)
 	for id in blade_list.keys():
 		var it: Array = blade_list[id]
 		var e: Dictionary = it[0]
@@ -1741,6 +1786,13 @@ func _stand_blade(cv, base: Vector2, h: float, wd: float, d: Vector2, lean: floa
 ## 方向二 连续烟墙：边上两排黑烟团交错叠成一道翻卷的烟墙，中间浅灰雾更浓
 ## 不画描边圈 / 平涂圆盘；苗圃（克雷松）仍用占位
 func kingdom_draw(km) -> void:
+	var pf: bool = g.prof_on
+	var t0: int = Time.get_ticks_usec() if pf else 0
+	_kingdom_draw(km)
+	if pf: g.prof_add(_pk("fx_kingdom"), t0)
+
+
+func _kingdom_draw(km) -> void:
 	var cv = g.wcv
 	var now: float = g.t
 	var gy: float = g.combat.GROUND_Y
@@ -6158,6 +6210,35 @@ var dither_tex: ImageTexture = null
 const DITHER_W := 1024.0   # 纹理覆盖的世界像素（512 美术格）
 
 
+## 扇形（pts[0] = 扇心，其余沿弧）按扇形三角化提交：同 draw_colored_polygon 的像素，不跑 Geometry2D 三角化（12-01 减负）
+func _fan_idx(n: int) -> PackedInt32Array:
+	var idx := PackedInt32Array()
+	for q in range(1, n - 1):
+		idx.append_array([0, q, q + 1])
+	return idx
+
+
+func _fan_fill(cv, pts: PackedVector2Array, col: Color) -> void:
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), _fan_idx(pts.size()), pts, cols)
+
+
+func _dither_fan(cv, pts: PackedVector2Array, col: Color) -> void:
+	if dither_tex == null:
+		_dither_poly(cv, pts, col)   # 首次生成棋盘贴图
+		return
+	var org: Vector2 = ((pts[0] - Vector2(DITHER_W, DITHER_W) * 0.5) * 0.5).floor() * 2.0
+	var uv := PackedVector2Array()
+	for q in pts:
+		uv.append((q - org) / DITHER_W)
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), _fan_idx(pts.size()), pts, cols, uv, PackedInt32Array(), PackedFloat32Array(), dither_tex.get_rid())
+
+
 func _dither_poly(cv, pts: PackedVector2Array, col: Color) -> void:
 	if dither_tex == null:
 		var n := 512
@@ -6560,6 +6641,32 @@ func _trect(w, r: Rect2, col: Color) -> void:
 
 ## 国度（11-30 利刃 v1 意见：黑烟团铺地读成满地黑棉花、淹没同行者）：地面压暗——外圈 / 内圈两档色带（和刑道 / 斩击预警同一套深蓝灰，
 ## 但只压一半，比预警浅，招式预警在上面仍然更深），边缘宽窄起伏；里面几缕黑烟丝（2 px 竖丝，底浓顶淡、轻轻摆）。黑毯 / 连片 = 同色压暗带
+## 减负同局对照（--sfxab=N：每 N 帧在新 / 旧写法间轮换，--prof 分段名后缀 _a 新 / _b 旧；不碰 g.perf_alt，那个会连带切别的系统）
+var _ab_n := -1
+var _ab_alt := false
+
+
+func _alt() -> bool:
+	return _ab_alt
+
+
+func _ab_tick() -> void:
+	if _ab_n < 0:
+		_ab_n = 0
+		var ml = Engine.get_main_loop()
+		var cfg = ml.root.get_node_or_null("Cfg") if ml is SceneTree else null   # 别直接引用自动加载（-s 契约测试编译不过）
+		for a in (cfg.dev_args() if cfg != null else []):
+			if a.begins_with("--sfxab="):
+				_ab_n = int(a.substr(8))
+	if _ab_n > 0:
+		_ab_alt = (Engine.get_process_frames() / _ab_n) % 2 == 1
+
+
+func _pk(k: String) -> String:
+	return k + ("_b" if _ab_alt else "_a") if _ab_n > 0 else k
+
+
+var _kd_cache := {}   # 国度压暗扇形顶点缓存 Vector3i(种子, 档, 半径) → [圆心, 顶点]
 const KD_COL := [Color(0.45, 0.59, 0.67), Color(0.39, 0.52, 0.61)]   # 雪地色与 BAND_COL[0 / 1] 各取一半
 
 
@@ -6590,16 +6697,32 @@ func _kd_ink(cv, km, now: float) -> void:
 			continue
 		for band in 2:
 			var rr: float = r * (1.0 if band == 0 else 0.62) * rev
-			if rr < 6.0:
+			if rr < 6.0 or km._in_cut(k.pos):
 				continue
-			var nseg: int = clampi(int(TAU * rr / 18.0), 10, 48)
-			var pts := PackedVector2Array()
-			for i in nseg:
-				var aa: float = TAU * float(i) / float(nseg)
-				var jit: float = 1.0 + 0.09 * float(absi(hash(Vector2i(sd + band * 31, i))) % 5 - 2) / 2.0
-				pts.append(_snap((k.pos as Vector2) + Vector2(cos(aa), sin(aa) * gy) * rr * jit))
-			if not km._in_cut(k.pos):
-				w.tb_polygon(pts, KD_COL[band])
+			if _alt():   # --sfxab 同局对照：旧写法（每帧重算顶点 + 任意多边形三角化）
+				var nseg0: int = clampi(int(TAU * rr / 18.0), 10, 48)
+				var pts0 := PackedVector2Array()
+				for i in nseg0:
+					var aa0: float = TAU * float(i) / float(nseg0)
+					var jit0: float = 1.0 + 0.09 * float(absi(hash(Vector2i(sd + band * 31, i))) % 5 - 2) / 2.0
+					pts0.append(_snap((k.pos as Vector2) + Vector2(cos(aa0), sin(aa0) * gy) * rr * jit0))
+				w.tb_polygon(pts0, KD_COL[band])
+				continue
+			# 12-01 减负：近圆星形（抖动 ±9%），从中心扇形填充（不三角化）；顶点按（国度, 档, 半径）缓存，铺开 / 消散时半径在变才重算
+			var ck := Vector3i(sd, band, int(rr))
+			var fan = _kd_cache.get(ck)
+			if fan == null or (fan[0] as Vector2) != (k.pos as Vector2):
+				var nseg: int = clampi(int(TAU * rr / 18.0), 10, 48)
+				var pts := PackedVector2Array([_snap(k.pos)])
+				for i in nseg + 1:
+					var aa: float = TAU * float(i % nseg) / float(nseg)
+					var jit: float = 1.0 + 0.09 * float(absi(hash(Vector2i(sd + band * 31, i % nseg))) % 5 - 2) / 2.0
+					pts.append(_snap((k.pos as Vector2) + Vector2(cos(aa), sin(aa) * gy) * rr * jit))
+				fan = [k.pos, pts]
+				if _kd_cache.size() > 256:
+					_kd_cache.clear()
+				_kd_cache[ck] = fan
+			w.tb_poly(fan[1], KD_COL[band])
 		# 烟丝：几缕 2 px 黑丝从地面往上飘（底浓顶淡用两段色）
 		var m: int = clampi(int(r / 30.0), 2, 5)
 		for i in m:

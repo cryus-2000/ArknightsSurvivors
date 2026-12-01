@@ -20,7 +20,7 @@ const DIRS := 16
 const GRAV := 320.0
 
 ## 用这套画法的 Boss（最后的骑士不改；接潮蔑死体没有弹幕）
-var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
 var RAMP := {
@@ -131,6 +131,8 @@ func mine(b: Dictionary) -> bool:
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
+	if b.has("wv"):
+		return false   # 利刃长斩波（一串判定弹画成一整道）仍由 mech_fx._long_wave 画
 	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)):
 		return false   # 中期 Boss 显形期（点环收缩 = 预警）仍走 mid_card_draw
 	return true
@@ -156,7 +158,7 @@ func _kind(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -212,6 +214,25 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = minf(e, maxf(0.0, 0.5 * (u - tip) / (0.0 - tip)))
 			var sp := 1.0 if Vector2(x + R * 0.3, y + R * 0.3).length() < maxf(0.75, R * 0.15) else 0.0
 			return [sdf, e, sp, 1.0]
+		"edge":
+			# 刃片（12-01 用户：利刃弹三档都做成断刃 / 飞刀）：细长、尖端朝飞行方向、尾端斜切钝口、中线略带弧；
+			# 白芯沿中线拉成一道刃光（尾 1/4 不亮），刃背一侧压一档
+			var L := 1.6 * R
+			var xk := u / R
+			var hw := 0.0
+			if xk < -0.6:
+				hw = R * lerpf(0.3, 0.5, (xk + 1.6) / 1.0)
+			else:
+				hw = R * 0.5 * maxf(0.0, (1.6 - xk) / 2.2)
+			var v0 := R * 0.22 * (1.0 - pow(xk / 1.6, 2.0))
+			var dv := v - v0
+			var sdf := maxf(absf(dv) - hw, maxf(-L - u, u - L))
+			var e := 0.62 - 0.4 * minf(1.0, absf(dv) / maxf(0.6, hw))
+			if dv < 0.0:
+				e += 0.12
+			if absf(dv) < 0.62 and xk > -1.1 and xk < 1.35:
+				e = 1.0
+			return [sdf, e, 0.0, 1.0]
 		"diamond":
 			var a := R
 			var bb := R * 0.62
@@ -262,7 +283,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var glow := 2 if R >= 5.0 else 1
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" else 1.0))) + glow + 1.5
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else 1.0))) + glow + 1.5
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -347,7 +368,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -458,10 +479,13 @@ func draw(w) -> void:
 	var hk: float = Bal.v("render/danmaku_v2_hdr", 1.2) if g.optical_on else 1.0
 	_mod = Color(hk, hk, hk, 1.0)
 	var list := []
+	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）
+	var t0: int = Time.get_ticks_usec() if pf else 0
 	for b in g.ebullets:
 		if b.life > 0.0 and mine(b):
 			list.append(b)
 	_step_parts(list)
+	if pf: t0 = g.prof_add("bb_parts_step", t0)
 	var vr: Rect2 = w.view_rect(48.0)
 	w.tb_flush()
 	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）
@@ -531,9 +555,11 @@ func draw(w) -> void:
 			for it in items:
 				if it[6] != Rect2():
 					_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
 	_draw_parts(w, vr)
 	w.tb_flush()
+	if pf: g.prof_add("bb_parts_draw", t0)
 
 
 var _mod := Color.WHITE

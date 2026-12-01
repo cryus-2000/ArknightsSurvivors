@@ -64,6 +64,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_mistwalk(e, ready, km)
 	_beat(e, km)
 	_shades(e, km, dt)
+	_danmaku(e, km)
 	_group_pick(e, ready, dir, dist)
 
 
@@ -267,7 +268,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		var sp: Vector2 = sh2.pos
 		if sp.distance_to(g.ppos) > 110.0:
 			sh2["swing"] = g.t + 0.35
-			later(e, 0.35, func(): _wave(e, sp, (g.ppos - sp).angle(), deg_to_rad(15.0), 9, 30.0, 320.0))
+			later(e, 0.35, func(): aim(e, sp, 3, deg_to_rad(12.0), 200.0, 1, _bpct(e), {"life": 2.2}))   # 12-01：同行者斩出 3 枚米粒弹（水月弹），不再是长斩波
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
 	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)):
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
@@ -278,7 +279,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue
 			var kp: Vector2 = k2.pos
-			later(e, 0.3, func(): _wave(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 9, 20.0, 340.0))   # 4 → 3 道
+			later(e, 0.3, func(): fan(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 5, 190.0, 1, _bpct(e), {"life": 2.2}))   # 12-01：黑毯之刃改 40° 5 枚米粒弹
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
 			used += 1
 			if used >= 2:
@@ -640,6 +641,76 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		prev = q
 	later(e, 0.9, func(): _glide_to(e, pts, 800.0))
 	return 1.2 + acc
+
+
+## ---- 东方感压力层（12-01 标准 Boss 样张，docs/spec/bullets.md §4、docs/393 §10.3 利刃那行 / §15.14）：
+## 图案弹幕，规律可学，用水月现行弹（小 = 尖刃菱、中 = 米粒，`boss_bullet_draw` 利刃色带）；不占出招令牌，和处刑 / 同行者 / 国度叠成两层。
+## 一幕两种图案逐拍交替（2.6 秒一拍）：
+##   A「刃雨」：本体周身 16 枚尖刃对称环（每拍转半格）+ 朝队长 3 连米粒（自机狙）；
+##   B「停刃」：本体朝队长甩出 70° 扇 8 枚米粒，飞 0.55 秒后定住（停刃）0.5 秒，再各自重新瞄准队长射出（停滞再瞄准）。
+## 二幕两种（2.1 秒一拍）：
+##   C「刃雨·双」：两层环反向错位（16 + 16，一层快一层慢）+ 自机狙 5 连；
+##   D「刃墙」：队长前方 360 处横着排一堵 600 宽的尖刃墙（间距 34），墙上一个 100 宽的缝（离队长投影位置 ±120 随机），显形 0.6 秒后朝队长推进（130 px/秒）。
+## 游荡者：同一套图案，节拍 ×1.25（它靠铺场），刃墙改从离队长最近的国度一侧推过来。
+## 单发 4%（不吃 pat_x）；画面：`move_name` 记图案名，起手 `pose(e, 0.25)`（挥刃）
+const DM_BEAT := [2.6, 2.1]
+
+
+func _bpct(e: Dictionary) -> float:
+	return 0.04 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+
+
+func _danmaku(e: Dictionary, km) -> void:
+	if _sunk(e) or e.get("coma", false):
+		return
+	if not e.has("dm_t"):
+		e.dm_t = g.t + 3.0
+	if g.t < float(e.dm_t):
+		return
+	var p2: bool = act_i(e) >= 1
+	e.dm_t = g.t + float(DM_BEAT[1 if p2 else 0]) * (1.25 if _wand(e) else 1.0)
+	e.dm_n = int(e.get("dm_n", 0)) + 1
+	var odd: bool = int(e.dm_n) % 2 == 1
+	var c: Vector2 = e.pos
+	var pc: float = _bpct(e)
+	pose(e, 0.25)
+	if not p2 and odd:   # A 刃雨
+		var rot: float = float(e.dm_n) * PI / 16.0
+		later(e, 0.25, func():
+			ring(e, e.pos, 16, 150.0, 0, pc, [], rot, {"life": 4.0, "hold": 0.25})
+			aim(e, e.pos, 3, deg_to_rad(8.0), 230.0, 1, pc, {"life": 3.0}))
+	elif not p2:   # B 停刃
+		var a: float = (g.ppos - c).angle()
+		later(e, 0.25, func():
+			for i in 8:
+				var aa: float = a + lerpf(-deg_to_rad(35.0), deg_to_rad(35.0), float(i) / 7.0)
+				shot(e, e.pos, aa, 220.0, 1, pc, {"life": 0.55})
+				var stop: Vector2 = e.pos + Vector2.from_angle(aa) * 220.0 * 0.55
+				later(e, 0.55, func():   # 原处定住 0.5 秒（显形），再朝队长当下位置射出
+					shot(e, stop, (g.ppos - stop).angle(), 240.0, 1, pc, {"hold": 0.5, "life": 3.0})))
+	elif odd:   # C 刃雨·双
+		var rot2: float = float(e.dm_n) * PI / 16.0
+		later(e, 0.25, func():
+			ring(e, e.pos, 16, 170.0, 0, pc, [], rot2, {"life": 3.8, "hold": 0.25})
+			ring(e, e.pos, 16, 110.0, 0, pc, [], -rot2 + PI / 16.0, {"life": 5.0, "hold": 0.25})
+			aim(e, e.pos, 5, deg_to_rad(7.0), 240.0, 1, pc, {"life": 3.0}))
+	else:   # D 刃墙
+		var src: Vector2 = c
+		if _wand(e) and km != null:
+			var k: Dictionary = _near_kingdom(e, g.ppos, km)
+			if not k.is_empty():
+				src = k.pos
+		var dirv: Vector2 = (g.ppos - src).normalized() if g.ppos.distance_to(src) > 1.0 else Vector2.RIGHT
+		var nrm: Vector2 = dirv.orthogonal()
+		var mid: Vector2 = g.ppos - dirv * 360.0
+		var gap: float = g.rng_enemy.randf_range(-120.0, 120.0)
+		e.move_name = "刃墙"
+		e.move_t = g.t
+		var x := -300.0
+		while x <= 300.0:
+			if absf(x - gap) > 50.0:
+				shot(e, mid + nrm * x, dirv.angle(), 130.0, 0, pc, {"hold": 0.6, "life": 6.0})
+			x += 34.0
 
 
 ## 主轴：它的国度碎掉（mech_kingdom._break 通知）；6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5
