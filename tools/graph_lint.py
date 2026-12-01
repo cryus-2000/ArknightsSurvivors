@@ -286,10 +286,12 @@ def check_characters():
                     if m.group(1) not in known:
                         hit("R5", f, path, "%s：引用 $%s，base 里没有这个键" % (cid, m.group(1)))
             k = path[-1]
+            # 暂不上线的干员（operator_defs.HIDDEN）缺图只记 R9 提示；上线前必须补（移出 HIDDEN 即恢复 R5 硬命中）
+            rr, pre = ("R9", "暂不上线，上线前必须补：") if cid in HIDDEN_OPS else ("R5", "")
             if k == "icon" and v and not art_has(v):
-                hit("R5", f, path, "%s：icon「%s」在 art 索引里找不到" % (cid, v))
+                hit(rr, f, path, "%s%s：icon「%s」在 art 索引里找不到" % (pre, cid, v))
             elif k == "tex" and v and not v.startswith("res://") and not art_has(v):
-                hit("R5", f, path, "%s：tex「%s」在 art 索引里找不到" % (cid, v))
+                hit(rr, f, path, "%s%s：tex「%s」在 art 索引里找不到" % (pre, cid, v))
             elif k == "sfx" and v and "op_%s_%s" % (cid, v) not in SFX and v not in SFX:   # Sfx.op(id, kind) → op_<干员>_<kind>
                 hit("R5", f, path, "%s：sfx「%s」没有 audio/sfx/op_%s_%s.wav" % (cid, v, cid, v))
             elif v.startswith("res://") and not os.path.exists(os.path.join(GAME, v[6:])):
@@ -480,12 +482,30 @@ def check_misc():
                     hit("R5", f, path, "%s 文件不存在" % v)
 
 
+
+def hidden_ops(game_dir):
+    """暂不上线的干员（game/scripts/characters/operator_defs.gd 的 const HIDDEN，11-23 起）：素材缺口在 lint 里降级为提示 / 豁免，
+    上线（从 HIDDEN 移出）那一刻自动恢复硬检查——上线前必须补齐（docs/87 §豁免、graph_lint R9）"""
+    import os, re
+    p = os.path.join(game_dir, "scripts", "characters", "operator_defs.gd")
+    try:
+        m = re.search(r"const HIDDEN\s*:?=\s*\[([^\]]*)\]", open(p, encoding="utf-8").read())
+    except OSError:
+        return set()
+    return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+
+
+HIDDEN_OPS = set()
+
+
 def run(root=None):
     """跑全部规则，返回 {规则: [(文件, 键路径, 说明)]}（每次调用重新计算）；R6 / R9 是提示，不算硬命中"""
     if root:
         configure(root)
     HITS.clear()
     _posmaps.clear()
+    HIDDEN_OPS.clear()
+    HIDDEN_OPS.update(hidden_ops(GAME))
     check_characters()
     check_meta()
     check_events()
