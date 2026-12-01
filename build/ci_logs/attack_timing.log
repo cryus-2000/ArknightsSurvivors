@@ -1,18 +1,20 @@
 # attack_timing
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/attack_timing_test.tscn -- --regression --seed=1 --balance --seed=1 --op=wisadel --squad=saria,suzuran
-# 用时 10 秒；结束时全机 Godot 3 个
+# 用时 15 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-ATTACK TIMING checks=186 failures=0
-ERROR: 5 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+PF FXLAZY t=0.0 saria n=9 ms=4
+PF FXLAZY t=0.0 suzuran n=3 ms=1
+ATTACK TIMING checks=187 failures=0
+PF RUNRELEASE tex=0 audio=0
 
 
 ## stderr
-WARNING: 82 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
-ERROR: 51 resources still in use at exit (run with --verbose for details).
+ERROR: 28 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)
 ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketSmallE
    at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
