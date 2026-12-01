@@ -49,7 +49,7 @@ func _print_mem(tag: String) -> void:
 		var gr = JavaScriptBridge.eval("JSON.stringify((window.__syWasmGrows||[]).splice(0))", true)
 		var rg = JavaScriptBridge.eval("JSON.stringify((window.__syAudioRegs||[]).filter(function(x){return x[1]>=10}).splice(0))", true)
 		JavaScriptBridge.eval("window.__syAudioRegs=[]", true)
-		var gm = JavaScriptBridge.eval("window.__syGLMem?JSON.stringify(window.__syGLMem(24)):''", true)   # 浏览器侧显存估算（tools/web/gl_mem.js，只测量副本有；docs/50 §45）
+		var gm = JavaScriptBridge.eval("window.__syGLMem?JSON.stringify(window.__syGLMem(24)):''", true)   # 浏览器侧显存估算（tools/web/gl_mem.js，只测量副本有；docs/50 §46）
 		if gm != null and str(gm) != "":
 			print("PF GLMEM %s %s" % [tag, str(gm)])
 		print("PF WASMTOUCH %s touched=%.0fMB grows=%s longregs=%s" % [tag, float(tw) if tw != null else -1.0, str(gr), str(rg)])   # WASM 容量（只涨不缩）与 JS 堆：引擎显存统计看不到的那部分（docs/319 §7）   # 网页样本按来源分组（docs/287 §3 ③）
@@ -322,7 +322,7 @@ func _print_tex_breakdown() -> void:
 	var fmb := 0.0
 	var fpages := 0
 	var fsizes := 0
-	var fby: Array = []   # 按字体：字号数 / 页数 / 页面积（MB，按 LA8 两字节；docs/50 §45 网页上字体页是 LUMINANCE_ALPHA）
+	var fby: Array = []   # 按字体：字号数 / 页数 / 页面积（MB，按 LA8 两字节；docs/50 §46 网页上字体页是 LUMINANCE_ALPHA）
 	for fp in ["res://fonts/ui.ttf", "res://fonts/ui_fallback.otf", "res://fonts/serif.ttf"]:
 		var ff = load(fp)
 		if not (ff is FontFile):

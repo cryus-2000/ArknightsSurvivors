@@ -116,7 +116,7 @@ def export(ref):
     import engine_patch
     engine_patch.patch_index_js(os.path.join(tmp, "index.js"))   # 同发布包（docs/50 §40）
     html = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
-    gl = open(os.path.join(TOOLS, "web", "gl_mem.js"), encoding="utf-8").read() + "\n"   # 显存估算（只测量副本，docs/50 §45）：先于 gl_state 钩原型
+    gl = open(os.path.join(TOOLS, "web", "gl_mem.js"), encoding="utf-8").read() + "\n"   # 显存估算（只测量副本，docs/50 §46）：先于 gl_state 钩原型
     gl += open(os.path.join(TOOLS, "web", "gl_state.js"), encoding="utf-8").read()
     gl += "\n" + open(os.path.join(TOOLS, "web", "power.js"), encoding="utf-8").read()   # 页面隐藏挂起音频（同发布版，docs/50 §33）
     gl += "\n" + open(os.path.join(TOOLS, "web", "web_music.js"), encoding="utf-8").read()   # 出包配乐（同发布版，docs/319 §12）
@@ -471,7 +471,7 @@ def summarize(pf):
 
 
 def memsum(log_p):
-    """--memlog 局的内存摘要（12-01，docs/50 §45）：游戏自身的 wasm 堆（容量 / 摸过的页）+ 引擎显存统计（显存合计 / 其中贴图）+ 网页音频样本估算，
+    """--memlog 局的内存摘要（12-01，docs/50 §46）：游戏自身的 wasm 堆（容量 / 摸过的页）+ 引擎显存统计（显存合计 / 其中贴图）+ 网页音频样本估算，
     取「进局 5 秒」「后期（late 标记 = 快进结束）」两个时刻与全局峰值。不含浏览器自身与 GPU 进程（那是 PF EDGEMEM，整棵 Edge 树）"""
     rows = {}
     peak = {}

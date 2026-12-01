@@ -2450,7 +2450,7 @@ late 场景（seed 13 浊心斯卡蒂 + 德克萨斯 + 能天使，9:00–10:00�
 
 新写法的差异都不超过旧对旧基线；同种子模拟不受影响（只改绘制，不碰 `g.rng`，粒子闪烁的 `rng` 抽样次序不变）。
 
-## 45. 手机网页内存：量法修好 + 贴图 / 画布减负（12-01，分支 claude/funny-chaplygin-f4d2fb，基于 claude/sami-integ-1201）
+## 46. 手机网页内存：量法修好 + 贴图 / 画布减负（12-01，分支 claude/funny-chaplygin-f4d2fb，基于 claude/sami-integ-1201）
 
 ### 45.1 量法
 

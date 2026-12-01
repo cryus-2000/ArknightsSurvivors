@@ -747,7 +747,7 @@ static func loading_warm_lists() -> Array:
 				base = base.trim_suffix(suffix)
 				break
 		if V6_FRAMES.has(n) and base.begins_with("e_"):
-			base = v6_enemy_base(str(n))   # V6 附加帧条（休眠 / 唤醒 …）按所属本体判推迟，不靠后缀表（docs/50 §45）
+			base = v6_enemy_base(str(n))   # V6 附加帧条（休眠 / 唤醒 …）按所属本体判推迟，不靠后缀表（docs/50 §46）
 		if not skip.has(base) and not skip_fx.has(n):
 			names.append(n)
 	return [names, whites]
@@ -1004,7 +1004,7 @@ func _prefetch_step() -> void:
 
 
 ## e_saint_dark 是另一位 Boss。最终 Boss 的派生形态仍随主体一起预读。
-## V6 附加帧条（A.V6_FRAMES：e_*_death / 休眠 / 唤醒 …）属于本主题哪种敌人（docs/50 §45）。V6_FRAMES 是两个主题的合表，
+## V6 附加帧条（A.V6_FRAMES：e_*_death / 休眠 / 唤醒 …）属于本主题哪种敌人（docs/50 §46）。V6_FRAMES 是两个主题的合表，
 ## 以前不分主题全读：水月局读进萨米全部死亡帧条、萨米局读进水月的。返回本主题里最长的匹配本体名；"" = 不是本主题的敌人帧条（或不是 e_）
 ## --bal=web/v6_theme_only=0 退回全读（不改画面：别的主题的敌人本局不会刷出来；漏网的照旧走 tex_deferred_miss 补读）
 static func v6_enemy_base(v: String) -> String:
@@ -1326,7 +1326,7 @@ func _ready() -> void:
 		if str(n).begins_with("e_"):
 			var vb := v6_enemy_base(str(n))
 			if vb == "" or (not v6_early.is_empty() and not v6_early.has(vb)):
-				tex_deferred[n] = true   # 别的主题（vb 为空）永远刷不出；本体推迟的随 ensure_enemy_tex 一起读（docs/50 §45）
+				tex_deferred[n] = true   # 别的主题（vb 为空）永远刷不出；本体推迟的随 ensure_enemy_tex 一起读（docs/50 §46）
 				continue
 		tex[n] = A.tex(n)
 		# 敌人的附加帧条（休眠 / 唤醒 / 狂暴）也要白色剪影：受击闪白与轮廓光用
