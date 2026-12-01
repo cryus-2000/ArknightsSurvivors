@@ -655,7 +655,9 @@ static func preload_tex_names() -> Array:
 		var nsa = csp.get("noshield", {}).get("art", {}) if csp.get("noshield", {}) is Dictionary else {}
 		for kind in nsa:   # 星熊无盾帧条（_ready 也加载）：以前漏在名单外，开局 / 演示时当场算法线 100–230 ms 一张
 			names.append(str(nsa[kind]))
-	names.append_array(V6_FRAMES.keys())
+	for v in V6_FRAMES:
+		if v6_enemy_base(str(v)) != "":
+			names.append(v)
 	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
@@ -728,7 +730,8 @@ static func loading_warm_lists() -> Array:
 				if suffix != "_death":
 					whites.append(tn + suffix)
 	for n in V6_FRAMES:
-		if str(n).begins_with("e_") and not skip.has(str(n)):
+		var vb := v6_enemy_base(str(n))
+		if str(n).begins_with("e_") and vb != "" and not skip.has(vb) and not skip.has(str(n)):
 			whites.append(n)   # V6 敌人附加帧条（休眠 / 唤醒 / 狂暴）的白色剪影，_ready 的 tex_v6 段也要
 	var names: Array = []
 	var skip_fx := _deferred_start_fx(_lazy_fx_enabled())
@@ -740,6 +743,8 @@ static func loading_warm_lists() -> Array:
 			if base.ends_with(suffix):
 				base = base.trim_suffix(suffix)
 				break
+		if V6_FRAMES.has(n) and base.begins_with("e_"):
+			base = v6_enemy_base(str(n))   # V6 附加帧条（休眠 / 唤醒 …）按所属本体判推迟，不靠后缀表（docs/50 §45）
 		if not skip.has(base) and not skip_fx.has(n):
 			names.append(n)
 	return [names, whites]
@@ -996,6 +1001,29 @@ func _prefetch_step() -> void:
 
 
 ## e_saint_dark 是另一位 Boss。最终 Boss 的派生形态仍随主体一起预读。
+## V6 附加帧条（A.V6_FRAMES：e_*_death / 休眠 / 唤醒 …）属于本主题哪种敌人（docs/50 §45）。V6_FRAMES 是两个主题的合表，
+## 以前不分主题全读：水月局读进萨米全部死亡帧条、萨米局读进水月的。返回本主题里最长的匹配本体名；"" = 不是本主题的敌人帧条（或不是 e_）
+## --bal=web/v6_theme_only=0 退回全读（不改画面：别的主题的敌人本局不会刷出来；漏网的照旧走 tex_deferred_miss 补读）
+static func v6_enemy_base(v: String) -> String:
+	if not v.begins_with("e_") or not Cfg.mobile_knob("v6_theme_only", 1.0):
+		return v
+	var best := ""
+	for b in _theme_enemy_bases():
+		var bs := str(b)
+		if bs.length() > best.length() and v.begins_with(bs) and not (bs == "e_saint" and v.begins_with("e_saint_dark")):
+			best = bs
+	return best
+
+
+static func _theme_enemy_bases() -> Array:
+	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]
+	for k in D.ENEMIES:
+		var tn: String = D.ENEMIES[k].tex
+		if not etex.has(tn):
+			etex.append(tn)
+	return etex
+
+
 func _enemy_strip_of(strip: String, base: String) -> bool:
 	return strip.begins_with(base) and not (base == "e_saint" and strip.begins_with("e_saint_dark"))
 
@@ -1283,6 +1311,7 @@ func _ready() -> void:
 		fx_ids[str(o.id)] = true
 	if demo_op != "":
 		fx_ids[demo_op] = true
+	var v6_early := _web_early_enemy_tex() if (OS.has_feature("web") or Cfg.dev_args().has("--bossprefetch")) and demo_op == "" and Cfg.mobile_knob("v6_theme_only", 1.0) else {}
 	for n in V6_FRAMES:
 		if lazy_fx:
 			var ow: String = A.fx_owner(n)
@@ -1290,6 +1319,11 @@ func _ready() -> void:
 				if not tex_lazy_fx.has(ow):
 					tex_lazy_fx[ow] = []
 				tex_lazy_fx[ow].append(n)
+				continue
+		if str(n).begins_with("e_"):
+			var vb := v6_enemy_base(str(n))
+			if vb == "" or (not v6_early.is_empty() and not v6_early.has(vb)):
+				tex_deferred[n] = true   # 别的主题（vb 为空）永远刷不出；本体推迟的随 ensure_enemy_tex 一起读（docs/50 §45）
 				continue
 		tex[n] = A.tex(n)
 		# 敌人的附加帧条（休眠 / 唤醒 / 狂暴）也要白色剪影：受击闪白与轮廓光用
