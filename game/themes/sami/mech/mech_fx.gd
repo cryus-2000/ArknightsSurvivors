@@ -1113,8 +1113,8 @@ func _blade_ground(w, now: float) -> void:
 		# 处刑（11-30 原作设定重写）：斩光比结算早 0.08 秒出手（0.06 秒伸满），命中顿帧冻住的是整道斩光
 		if (ot == "blade" or ot == "wanderer") and str(t.get("name", "")) == "处刑" and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
 			t["fx_pre"] = true
-			var hit_l: float = clampf((g.ppos - (t.pos as Vector2)).dot(Vector2.from_angle(float(t.ang))) + 6.0, 60.0, float(t.len))   # 12-02 原作：红线从刃尖连到落点就停（不贯穿整屏）
-			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), hit_l, float(t.get("fx_lh", t.len))])
+			# 12-02 原作：红线从刃尖连到落点就停；判定长度 t.len 已由 Boss 侧算成「刃尖到队长投影 + 40」（eed13152f），画面直接用同一个数
+			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), float(t.len), float(t.len)])
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -1352,7 +1352,7 @@ func _blade_front(w, now: float) -> void:
 				_:
 					_thrown(w, x, t, hold)
 		# 呼吸：它的国度往外胀时，边上一圈雾块往外涌（不画细环）
-		if float(e.get("br_until", 0.0)) > now:
+		if false and float(e.get("br_until", 0.0)) > now:   # 12-02 原作：国度不呼吸，边上不再往外涌雾
 			var km = g.mech("kingdom")
 			if km != null:
 				var sw: float = (35.0 if e.type == "wanderer" else 20.0) * sin(PI * (1.0 - (float(e.br_until) - now) / 0.6))
@@ -1980,7 +1980,7 @@ func _kd_grid(cv, km, now: float) -> void:
 			fade = clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
 		if fade <= 0.0:
 			continue
-		var r: float = float(k.r)
+		var r: float = float(k.get("r0", k.r))   # 12-02 原作：国度静止铺地，不跟「呼吸」胀缩（判定侧 _breath 另由 Boss 会话处理）
 		if k.has("b"):
 			_kd_seg(cells, k.pos, k.b, r, age, fade, 900.0)
 			continue
@@ -6428,6 +6428,8 @@ const TIP_Y := -40.0
 func _exec_blades(p: Vector2, d: Vector2, L: float, hw: float, sd: int) -> Array:
 	var nv := d.orthogonal()
 	var out: Array = []
+	if L < 140.0:
+		return out   # 12-02：贴脸处刑（判定很短）不排竖刃
 	var n: int = maxi(3, int(L / 130.0))
 	for i in n:
 		for sg in [-1.0, 1.0]:
@@ -6448,12 +6450,8 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
 	var L: float = float(t.len)
 	var hw: float = float(t.wid)
 	var rem: float = float(t.dur) - float(t.t)
-	# 12-02：刑道缝 / 竖刃只铺到队长身后一点（不拉到屏外，读成激光）；锁定后（竖刃升起）长度冻结，出手碎刃用同一长度
-	var Lw: float = clampf((g.ppos - (t.pos as Vector2)).dot(d) + 40.0, 160.0, L)
-	if rem <= 0.46:
-		if not t.has("fx_lh"):
-			t["fx_lh"] = Lw
-		Lw = float(t.fx_lh)
+	# 12-02：刑道缝 / 竖刃按判定长度铺（t.len = 刃尖到队长投影 + 40，锁定后冻结，Boss 侧 eed13152f），不拉到屏外
+	var Lw: float = L
 	var reach: float = Lw * clampf(k * 2.0, 0.0, 1.0)
 	var p: Vector2 = t.pos
 	# 12-01 原作对照：去掉粗黑压暗带（读成粗黑锯齿条），只留一道细暗红缝 + 两侧竖刃
