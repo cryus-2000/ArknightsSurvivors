@@ -498,6 +498,7 @@ def memsum(log_p):
             try:
                 gj = json.loads(m.group(2))
                 put(m.group(1), "gl", float(gj["mb"]))
+                put(m.group(1), "glc", float(gj.get("canvas", 0)))
                 rows[m.group(1)]["gltop"] = gj.get("top", [])
             except (ValueError, KeyError):
                 pass
@@ -510,8 +511,8 @@ def memsum(log_p):
         if m:
             peak["edge"] = float(m.group(1))
     def fmt(d):
-        return "wasm %4.0f（摸过 %4.0f） 浏览器显存 %4.0f  引擎显存 %4.0f（贴图 %4.0f） 音频 %3.0f  引擎显存+音频 %4.0f  画质 %s" % (
-            d.get("wasm", -1), d.get("touch", -1), d.get("gl", -1), d.get("vid", -1), d.get("tex", -1), d.get("aud", -1), d.get("vid", 0) + d.get("aud", 0), d.get("q", "-"))
+        return "wasm %4.0f（摸过 %4.0f） 浏览器显存 %4.0f（+画布 %3.0f）  引擎显存 %4.0f（贴图 %4.0f） 音频 %3.0f  引擎显存+音频 %4.0f  画质 %s" % (
+            d.get("wasm", -1), d.get("touch", -1), d.get("gl", -1), d.get("glc", 0), d.get("vid", -1), d.get("tex", -1), d.get("aud", -1), d.get("vid", 0) + d.get("aud", 0), d.get("q", "-"))
     out = []
     for t in ("game+5s", "late"):
         if t in rows:

@@ -68,6 +68,22 @@
   P.renderbufferStorageMultisample = function (tg, s, ifmt, w, h) { rbSet(rbBound, w, h, ifmt, s); return oRM.apply(this, arguments); };
   var oDR = P.deleteRenderbuffer;
   P.deleteRenderbuffer = function (rb) { var r = live.get(rb); if (r) { total -= r.b; rbTot -= r.b; live.delete(rb); } return oDR.apply(this, arguments); };
+  // 画布自带的绘制缓冲（颜色 + 深度模板 + 多重采样）由浏览器直接分配，不经过上面的钩子：记下上下文属性，按画布像素估算
+  // 只认游戏画布（#canvas）：GPU 名字探测、支持检测也会在临时画布上建上下文
+  var oGC = HTMLCanvasElement.prototype.getContext, ctxAttr = null, ctxCanvas = null;
+  HTMLCanvasElement.prototype.getContext = function (kind, attrs) {
+    var c = oGC.apply(this, arguments);
+    if (c && /webgl/.test(String(kind)) && this.id === "canvas" && ctxCanvas !== this) {
+      ctxCanvas = this;
+      try { ctxAttr = c.getContextAttributes(); console.log("PF GLCTX " + this.width + "x" + this.height + " " + JSON.stringify(ctxAttr)); } catch (e) {}
+    }
+    return c;
+  };
+  function drawBufMB() {
+    if (!ctxCanvas || !ctxAttr) return 0;
+    var px = ctxCanvas.width * ctxCanvas.height, per = 4 + (ctxAttr.depth || ctxAttr.stencil ? 4 : 0);
+    return Math.round(px * per * (ctxAttr.antialias ? 4 : 1) / 104857.6) / 10;   // 多重采样按 4 倍估（浏览器常用值）
+  }
   window.__syGLMem = function (topn) {
     var g = {};
     live.forEach(function (r) {
@@ -77,7 +93,7 @@
     });
     var a = Object.keys(g).map(function (k) { return g[k]; }).sort(function (x, y) { return y[2] - x[2]; }).slice(0, topn || 15);
     a.forEach(function (e) { e[2] = Math.round(e[2] / 104857.6) / 10; });
-    // 按尺寸档：≥ 画布一半的大图（渲染目标 / 后台缓冲类）、其余
-    return { mb: Math.round(total / 104857.6) / 10, n: live.size, rb: Math.round(rbTot / 104857.6) / 10, top: a };
+
+    return { mb: Math.round(total / 104857.6) / 10, n: live.size, rb: Math.round(rbTot / 104857.6) / 10, canvas: drawBufMB(), top: a };
   };
 })();
