@@ -1,11 +1,11 @@
 # skalter_specter_anim
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/skalter_specter_anim_test.tscn -- --regression --seed=1 --balance --op=specter_unchained --squad=skalter
-# 用时 13 秒；结束时全机 Godot 3 个
+# 用时 11 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 skalter n=15 ms=47
+PF FXLAZY t=0.0 skalter n=15 ms=35
 25 checks, 0 failed
 SKALTER SPECTER ANIM failures=0
 PF RUNRELEASE tex=0 audio=0

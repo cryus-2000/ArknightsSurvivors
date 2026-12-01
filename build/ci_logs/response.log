@@ -1,12 +1,12 @@
 # response
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/response_test.tscn -- --regression --seed=1 --bal=ult/on=0 --balance --seed=1 --op=hoshiguma --squad=texas,eyjafjalla
-# 用时 13 秒；结束时全机 Godot 3 个
+# 用时 11 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 texas n=9 ms=6
-PF FXLAZY t=0.0 eyjafjalla n=26 ms=16
+PF FXLAZY t=0.0 texas n=9 ms=5
+PF FXLAZY t=0.0 eyjafjalla n=26 ms=12
 12 checks, 0 failed
 RESPONSE failures=0
 PF RUNRELEASE tex=0 audio=0

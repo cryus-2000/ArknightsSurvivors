@@ -1,40 +1,40 @@
 # lifecycle_cycle
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/lifecycle_cycle_test.tscn -- --regression --seed=1 --op=skadi --squad=kaltsit
-# 用时 36 秒；结束时全机 Godot 4 个
+# 用时 35 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 kaltsit n=6 ms=10
+PF FXLAZY t=0.0 kaltsit n=6 ms=8
 PF RUNRELEASE tex=1171 audio=0
 LIFECYCLE cycle  1 nodes=68 orphans=0 objects=2849 resources=548 art=0 mem=380.6MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF FXLAZY t=0.0 kaltsit n=6 ms=6
 PF RUNRELEASE tex=1171 audio=0
 LIFECYCLE cycle  2 nodes=68 orphans=0 objects=2856 resources=548 art=0 mem=380.8MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF FXLAZY t=0.0 kaltsit n=6 ms=30
 PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  3 nodes=68 orphans=0 objects=2857 resources=548 art=0 mem=381.0MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=6
-PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  4 nodes=68 orphans=0 objects=2859 resources=548 art=0 mem=381.2MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=6
-PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  5 nodes=68 orphans=0 objects=2862 resources=548 art=0 mem=381.4MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=6
-PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  6 nodes=68 orphans=0 objects=2864 resources=548 art=0 mem=381.7MiB tex=0.0MiB
+LIFECYCLE cycle  3 nodes=68 orphans=0 objects=2859 resources=548 art=0 mem=381.0MiB tex=0.0MiB
 PF FXLAZY t=0.0 kaltsit n=6 ms=7
 PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  7 nodes=68 orphans=0 objects=2887 resources=548 art=0 mem=382.5MiB tex=0.0MiB
-PF FXLAZY t=0.0 kaltsit n=6 ms=5
-PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  8 nodes=68 orphans=0 objects=2897 resources=548 art=0 mem=382.7MiB tex=0.0MiB
+LIFECYCLE cycle  4 nodes=68 orphans=0 objects=2862 resources=548 art=0 mem=381.2MiB tex=0.0MiB
 PF FXLAZY t=0.0 kaltsit n=6 ms=6
 PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle  9 nodes=68 orphans=0 objects=2897 resources=548 art=0 mem=383.0MiB tex=0.0MiB
+LIFECYCLE cycle  5 nodes=68 orphans=0 objects=2864 resources=548 art=0 mem=381.4MiB tex=0.0MiB
 PF FXLAZY t=0.0 kaltsit n=6 ms=5
 PF RUNRELEASE tex=1171 audio=0
-LIFECYCLE cycle 10 nodes=68 orphans=0 objects=2904 resources=548 art=0 mem=383.2MiB tex=0.0MiB
+LIFECYCLE cycle  6 nodes=68 orphans=0 objects=2865 resources=548 art=0 mem=381.7MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=5
+PF RUNRELEASE tex=1171 audio=0
+LIFECYCLE cycle  7 nodes=68 orphans=0 objects=2865 resources=548 art=0 mem=381.8MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=6
+PF RUNRELEASE tex=1171 audio=0
+LIFECYCLE cycle  8 nodes=68 orphans=0 objects=2885 resources=548 art=0 mem=382.7MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=6
+PF RUNRELEASE tex=1171 audio=0
+LIFECYCLE cycle  9 nodes=68 orphans=0 objects=2894 resources=548 art=0 mem=383.0MiB tex=0.0MiB
+PF FXLAZY t=0.0 kaltsit n=6 ms=5
+PF RUNRELEASE tex=1171 audio=0
+LIFECYCLE cycle 10 nodes=68 orphans=0 objects=2894 resources=548 art=0 mem=383.2MiB tex=0.0MiB
 LIFECYCLE CYCLE failures=0
 
 
