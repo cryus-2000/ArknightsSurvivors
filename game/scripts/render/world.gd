@@ -489,6 +489,8 @@ func draw_world() -> void:
 		g.wcv.draw_rect(view_rect(0.0), Color(0.16, 0.17, 0.2))   # --clutterdbg=noground（量测）：地面 / 地形道具换成平涂底色
 	else:
 		g.map.draw_ground(g.view_size())
+		for m in g.mechs:
+			m.draw_floor(self)   # 主题机制换地面（萨米结局四时光之沙）：紧贴地砖，在薄纱 / 压暗 / 终结技地面层之下
 		# 后期降噪（render/declutter ground_veil，缺省 0 = 不画）：拥挤时地面盖一层地面平均色的薄纱，压地砖 / 小道具纹理的对比，
 		# 让敌人、弹幕和预警从地上浮出来；在溟痕 / 地面预警 / 掉落之下，灯火照常照在上面
 		var gv: float = Dc.p("ground_veil") * dcrowd

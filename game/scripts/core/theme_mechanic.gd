@@ -11,6 +11,7 @@ extends RefCounted
 ##   on_spawn_tick()         spawner._horde_tail_rest：补给箱之后、商人之前（自然溟痕刷新）
 ##   on_world_tick(dt)       game 杂项段：结局箱之后、骑士之前（引航灯标）
 ##   on_arena_freeze(fresh)  run/arena.gd 最终 Boss 场地冻结末尾（缩圈重置阶段、溟痕清掉场地里的）
+##   draw_floor(w)           render/world 地砖之后、地面薄纱 / 压暗之前（换整片地面：萨米结局四时光之沙；纯画面）
 ##   draw_ground(w)          render/world 溟痕层之后（萨米国度 / Boss 地面件的占位画法；w = world 渲染器，画到 w.g.wcv）
 ##   draw_front(w)           render/world 敌方顶层、敌弹之后（萨米敌人攻击特效 mech_fx，docs/401）；只画
 ## 机器人挂钩（docs/364 §6；批跑的机器人按主题机制走位，不认具体机制）：
@@ -49,6 +50,10 @@ func on_world_tick(_dt: float) -> void:
 
 ## 最终 Boss 场地冻结那一刻（run/arena.gd freeze 末尾；fresh = 冻结前圈还没开始）
 func on_arena_freeze(_fresh: bool) -> void:
+	pass
+
+
+func draw_floor(_w) -> void:
 	pass
 
 

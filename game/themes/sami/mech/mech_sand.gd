@@ -1,0 +1,308 @@
+extends "res://scripts/core/theme_mechanic.gd"
+## 萨米主题 · 结局四「时光之沙」双王场地的地面层（docs/393 §13.6；地面贴图 11-25 用户认可 B2 方向，tools/sami_sand_bake.py 烘出）。
+## 只画画面、不改模拟、不取随机数（时钟用本地帧时间，不读 g.t：Boss 测试台里 g.t 是冻结的）。
+## 哈兰 / 路加任一在场就生效：
+##   进场：沙地自西向东 4 秒盖过原来的雪地（风沙前沿带一层更密的沙条），环境色冷灰蓝 → 暖米黄；
+##   一幕：黄昏暖色，风 1 档（风沙条 6 条 / 屏，慢）；
+##   二幕：两色光——按两王连线把地面分成两半，哈兰那半微红、路加那半微金（随两王移动慢慢转）；风 2 档 12 条 / 屏，约 7 秒一阵横扫；
+##   三幕：地面压暗到 85%，场边（半径 560 外）沙暴墙更暗更密；风 3 档 18 条 / 屏；
+##   一王倒下：风停、沙粒悬停 1.2 秒，地面褪掉倒下那位的颜色；
+##   决胜：只剩胜者的颜色（哈兰 → 红褐，路加 → 金，沙粒逆着风向往回飘 −0.4）；
+##   两王都倒：回到进场的米黄，风停、沙粒慢慢落下。
+## 可读性红线（§13.6）：只压地面层（弹、预警、单位不受影响），地面亮度变化 ≤15%；风沙画在地面层、全在弹幕之下。
+## --sanddemo=khan|lion（调试，录像 / 截图用）：不看两王真实状态，按本地时钟走一遍 进场 → 一幕 10 秒 → 二幕 18 秒 → 三幕 26 秒 → 倒下 + 决胜 36 秒 → 两王都倒（胜者 = 参数）。
+## 地面贴图画在 draw_floor（地砖之后、终结技地面层 / 干员地面特效 / 溟痕之前），风沙条与沙粒同层画在贴图之上。
+
+const Game = preload("res://scripts/game.gd")
+const TEX := "res://art/world/sami/sand_arena.png"
+const KINGS := ["khan", "lion"]
+const ARENA_R := 520.0
+const CELL := 160.0                       # 顶点网格（世界像素）：贴图 2080 × 1280 = 13 × 8 格，镜像缝对齐格线
+const INTRO := 4.0
+const CLEAR_R := 1700.0                   # 清大景物的半径：场地 520 + 队长在场边时的半屏视野
+const STREAKS := [6, 12, 18]              # 风沙条 / 屏（一幕 / 二幕 / 三幕）
+const GRAINS := [40, 70, 110]
+const WIND := [36.0, 58.0, 84.0]          # 世界像素 / 秒，自西向东
+const K_COL := Color(1.0, 0.86, 0.82)     # 哈兰那半（微红）
+const L_COL := Color(1.0, 0.96, 0.80)     # 路加那半（微金）
+const T_IN := Color(0.84, 0.9, 1.0)       # 进场起点：冷灰蓝（接雪地）
+const T_WARM := Color(1.0, 0.97, 0.92)    # 黄昏暖色（贴图本身已是沙色，这里只轻压一点蓝）
+const T_DARK := 0.85
+const T_KHAN := Color(0.97, 0.82, 0.76)   # 决胜 · 哈兰：暗红天、红褐风沙
+const T_LION := Color(1.0, 0.93, 0.74)    # 决胜 · 路加：金色天
+const STREAK_COL := Color(0.30, 0.22, 0.15)
+
+var g: Game
+var _tex: Texture2D
+var on := false
+var c := Vector2.ZERO                     # 场地中心（贴到 2 世界像素格）
+var vt := 0.0                             # 本地时钟（只在局内推进）
+var t0 := 0.0                             # 进场那一刻
+var seen := {}                            # 见过的王：type → id
+var phase := 0                            # 0 一幕 / 1 二幕 / 2 三幕 / 3 决胜 / 4 两王都倒
+var winner := ""
+var fall_t := -99.0                       # 一王倒下那一刻（定格 1.2 秒）
+var end_t := -99.0                        # 两王都倒那一刻
+var tint := T_IN                          # 当前整体色（平滑跟到目标）
+var split := 0.0                          # 二幕两色光强度 0–1
+var split_dir := Vector2.RIGHT            # 哈兰 → 路加
+var split_mid := Vector2.ZERO
+var wind := 0.0                           # 当前风速（平滑）
+var drift := 1.0                          # 沙粒速度倍率（定格 0、路加决胜 −0.4）
+var dens := 0.0                           # 风沙条 / 沙粒数量（平滑，浮点）
+var wall := 0.0                           # 三幕沙暴墙强度
+var grains_x := 0.0                       # 沙粒累计位移（逆飘时往回走）
+var streak_x := 0.0                       # 风沙条累计位移（风速变了不跳位）
+var demo := "?"                           # --sanddemo 的胜者；"" = 不演示
+
+
+func _init(game) -> void:
+	g = game
+	id = "sand"
+
+
+## 模拟挂钩：两王一出场就清掉场地附近的大景物（雪地的树 / 冰岩不该立在沙漠里；画面与阻挡一起去掉，无头局一致）。
+## 场地冻结后按场地中心再清一次（冻结前先按队长位置清）
+var _cleared := Vector2.INF
+
+
+func on_world_tick(_dt: float) -> void:
+	if _cleared != Vector2.INF and not g.zone_frozen:
+		return
+	var c0: Vector2 = g.zone_next_c if g.zone_frozen else g.ppos
+	if c0 == _cleared:
+		return
+	for e in g.bosses:
+		if e != null and not e.dead and KINGS.has(str(e.type)):
+			_cleared = c0
+			g.map.clear_big_props(c0, CLEAR_R)
+			return
+
+
+func _kings() -> Array:
+	var a: Array = []
+	for e in g.bosses:
+		if e != null and not e.dead and KINGS.has(str(e.type)):
+			a.append(e)
+	return a
+
+
+## 每帧在画之前更新一次状态（画面专用，不碰模拟）
+func _update(dt: float) -> void:
+	var ks := _kings()
+	for e in ks:
+		seen[str(e.type)] = int(e.id)
+	if not on:
+		if ks.is_empty():
+			return
+		on = true
+		t0 = vt
+		c = (g.zone_next_c if g.zone_frozen else ks[0].pos).snapped(Vector2(2, 2))
+		wind = WIND[0]
+	if g.zone_frozen:
+		c = g.zone_next_c.snapped(Vector2(2, 2))
+	# 阶段
+	var prev := phase
+	if demo == "?":
+		demo = ""
+		for a in _dev_args():
+			if a.begins_with("--sanddemo="):
+				demo = a.substr(11)
+	if demo != "":
+		var dt0: float = vt - t0
+		phase = 0 if dt0 < 10.0 else (1 if dt0 < 18.0 else (2 if dt0 < 26.0 else (3 if dt0 < 36.0 else 4)))
+		if phase == 3 and prev != 3:
+			winner = demo
+			fall_t = vt
+	elif seen.size() >= 2 and ks.size() == 1 and phase < 3:
+		phase = 3
+		winner = str(ks[0].type)
+		fall_t = vt
+	elif seen.size() >= 1 and ks.is_empty():
+		phase = 4
+	elif ks.size() == 2:
+		phase = clampi(maxi(int(ks[0].get("gates_passed", 0)), int(ks[1].get("gates_passed", 0))), 0, 2)
+	if phase != prev and phase == 4:
+		end_t = vt
+	# 目标
+	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
+	var tgt: Color = T_WARM
+	var w_tgt: float = WIND[mini(phase, 2)]
+	var d_tgt := 1.0
+	var n_tgt: float = float(STREAKS[mini(phase, 2)])
+	var wall_tgt := 0.0
+	var split_tgt := 0.0
+	var frozen: bool = phase >= 3 and vt - fall_t < 1.2
+	match phase:
+		1:
+			split_tgt = 1.0
+			if fposmod(vt - t0, 7.0) < 1.4:
+				w_tgt *= 2.2   # 一阵横扫
+		2:
+			tgt = T_WARM * T_DARK
+			wall_tgt = 1.0
+		3:
+			tgt = (T_KHAN if winner == "khan" else T_LION) * 0.92
+			n_tgt = float(STREAKS[2])
+			wall_tgt = 0.6
+			if winner == "lion":
+				d_tgt = -0.4
+		4:
+			w_tgt = 0.0
+			n_tgt = 0.0
+	if frozen:
+		w_tgt = 0.0
+		d_tgt = 0.0
+	if intro_k < 1.0:
+		tgt = T_IN.lerp(tgt, intro_k)
+	tint = tint.lerp(tgt, clampf(dt * 1.2, 0.0, 1.0))
+	split = lerpf(split, split_tgt, clampf(dt * 0.8, 0.0, 1.0))
+	wall = lerpf(wall, wall_tgt, clampf(dt * 0.6, 0.0, 1.0))
+	dens = lerpf(dens, n_tgt, clampf(dt * 0.8, 0.0, 1.0))
+	wind = 0.0 if frozen else lerpf(wind, w_tgt, clampf(dt * 1.5, 0.0, 1.0))
+	drift = d_tgt if frozen else lerpf(drift, d_tgt, clampf(dt * 1.0, 0.0, 1.0))
+	if ks.size() == 2:
+		var kh: Dictionary = ks[0] if ks[0].type == "khan" else ks[1]
+		var li: Dictionary = ks[1] if ks[0].type == "khan" else ks[0]
+		var d: Vector2 = li.pos - kh.pos
+		if d.length() > 1.0:
+			split_dir = split_dir.slerp(d.normalized(), clampf(dt * 0.7, 0.0, 1.0))
+		split_mid = split_mid.lerp((kh.pos + li.pos) * 0.5, clampf(dt * 0.7, 0.0, 1.0)) if split > 0.01 else (kh.pos + li.pos) * 0.5
+	grains_x += wind * drift * dt
+	streak_x += wind * dt
+
+
+## 地面贴图：场地中心一张，四周镜像平铺；逐顶点乘环境色（进场前沿 alpha、二幕两色、场边压暗）
+func draw_floor(w) -> void:
+	var dt: float = g.get_process_delta_time()
+	if g.state == g.S.PLAY and not g.get_tree().paused:
+		vt += dt
+	_update(dt)
+	if not on:
+		return
+	if _tex == null:
+		_tex = load(TEX)
+		if _tex == null:
+			return
+	if g.lamp_light != null:
+		g.lamp_light.energy = 0.0   # 沙地不要灯火圈：中间一大圈白晕会把沙地冲淡（萨米雪原同理，docs/396 §7）
+	if not g.map.sort_props.is_empty():
+		var fx0: float = INF if clampf((vt - t0) / INTRO, 0.0, 1.0) >= 1.0 else lerpf(c.x - 1800.0, c.x + 1800.0, clampf((vt - t0) / INTRO, 0.0, 1.0)) - 200.0
+		g.map.sort_props = g.map.sort_props.filter(func(sp): return float(sp[1].x) > fx0)   # 雪地小景物（冰晶花 / 灌丛）随沙地前沿一起没掉；只是画面，没有阻挡
+	var cv = g.wcv
+	var vr: Rect2 = w.view_rect(CELL)
+	var tw: float = _tex.get_width() * 2.0
+	var th: float = _tex.get_height() * 2.0
+	var org: Vector2 = c - Vector2(tw, th) * 0.5
+	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
+	var front: float = lerpf(c.x - 1800.0, c.x + 1800.0, intro_k) if intro_k < 1.0 else INF
+	var ix0: int = floori((vr.position.x - org.x) / CELL)
+	var ix1: int = ceili((vr.end.x - org.x) / CELL)
+	var iy0: int = floori((vr.position.y - org.y) / CELL)
+	var iy1: int = ceili((vr.end.y - org.y) / CELL)
+	var nx: int = int(roundf(tw / CELL))
+	var ny: int = int(roundf(th / CELL))
+	var pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var cols := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var corner := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
+	for iy in range(iy0, iy1):
+		for ix in range(ix0, ix1):
+			for k in 4:
+				var gx: int = ix + corner[k].x
+				var gy: int = iy + corner[k].y
+				var p: Vector2 = org + Vector2(gx, gy) * CELL
+				pts[k] = p
+				uvs[k] = Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny))
+				cols[k] = _col(p, front)
+			if cols[0].a + cols[1].a + cols[2].a + cols[3].a <= 0.0:
+				continue
+			cv.draw_polygon(pts, cols, uvs, _tex)
+	_draw_wind(cv, vr, front)
+
+
+## 镜像平铺：第 i 块（奇数块翻转）里，格线 gx 对应的贴图 u
+func _mirror(gv: int, cell_i: int, n: int) -> float:
+	var tile: int = floori(float(cell_i) / n)
+	var local: float = float(gv - tile * n) / n
+	return 1.0 - local if posmod(tile, 2) == 1 else local
+
+
+func _col(p: Vector2, front: float) -> Color:
+	var col: Color = tint
+	if split > 0.01:
+		var s: float = clampf((p - split_mid).dot(split_dir) / 260.0, -1.0, 1.0) * 0.5 + 0.5
+		col = col * Color(1, 1, 1).lerp(K_COL.lerp(L_COL, s), split)
+	var r: float = p.distance_to(c)
+	var edge: float = clampf((r - ARENA_R - 20.0) / 220.0, 0.0, 1.0)
+	col = col * (1.0 - 0.14 * edge)                                   # 场地边外：沙丘脊压暗一档
+	if wall > 0.01:
+		col = col * (1.0 - 0.12 * wall * clampf((r - 560.0) / 160.0, 0.0, 1.0))
+	col.a = 1.0 if front == INF else clampf((front - p.x) / 420.0, 0.0, 1.0)
+	return col
+
+
+## 风沙条（深色细长、顺风缓慢流动）与沙粒；按世界坐标锚定、只在视野内绕回
+func _draw_wind(cv, vr: Rect2, front: float) -> void:
+	var span := vr.size + Vector2(600, 0)
+	var n: int = int(roundf(dens))
+	var nw: int = int(roundf(10.0 * wall))
+	var intro: bool = front != INF
+	if intro:
+		n = maxi(n, 14)   # 进场：风沙前沿更密
+	var pl := PackedVector2Array()
+	pl.resize(10)
+	var pc := PackedColorArray()
+	pc.resize(10)
+	for i in n + nw:
+		var h1: float = _h(i, 1.7)
+		var h2: float = _h(i, 5.3)
+		var sk: float = 0.8 + 0.5 * h2
+		var ln: float = 150.0 + 140.0 * h1
+		var x: float = vr.position.x - 300.0 + fposmod(h1 * 7919.0 + streak_x * sk - vr.position.x, span.x)
+		var y: float = vr.position.y + fposmod(h2 * 6007.0 - vr.position.y, span.y)
+		var is_wall: bool = i >= n
+		var a: float = 0.10 + 0.06 * h2
+		if is_wall:
+			# 沙暴墙：取场地外一圈的方向放条子
+			var ang: float = h1 * TAU
+			var rr: float = 600.0 + 220.0 * h2
+			var q: Vector2 = c + Vector2.from_angle(ang) * rr
+			x = q.x - 260.0 + fposmod(streak_x * sk * 1.4 + h2 * 300.0, 520.0)
+			y = q.y
+			a = 0.16 * wall
+		if intro:
+			a *= clampf(1.0 - absf(x - front + 200.0) / 700.0, 0.25, 1.0) * 1.6
+		var amp: float = 3.0 + 5.0 * h2
+		for k in 10:
+			var u: float = float(k) / 9.0
+			var px: float = x + u * ln
+			pl[k] = Vector2(px, y + sin(u * 3.0 + h1 * 9.0 + vt * 0.4) * amp).snapped(Vector2(2, 2))
+			var fade: float = sin(u * PI)
+			pc[k] = Color(STREAK_COL.r, STREAK_COL.g, STREAK_COL.b, a * fade)
+		cv.draw_polyline_colors(pl, pc, 2.0)
+	# 沙粒：1 美术像素（2 × 2），浅 / 深两色
+	var ng: int = int(roundf(dens / float(STREAKS[2]) * GRAINS[2]))
+	if intro:
+		ng = maxi(ng, 50)
+	var gspan := vr.size
+	var fall: float = (vt - end_t) if phase == 4 else 0.0
+	for i in ng:
+		var h1: float = _h(i, 11.1)
+		var h2: float = _h(i, 13.7)
+		var x: float = vr.position.x + fposmod(h1 * 9973.0 + grains_x * (1.2 + 1.6 * h2) - vr.position.x, gspan.x)
+		var y: float = vr.position.y + fposmod(h2 * 8111.0 + sin(vt * 0.9 + h1 * 20.0) * 4.0 * absf(drift) + fall * 18.0 - vr.position.y, gspan.y)
+		var al: float = 0.35 + 0.25 * h1
+		if phase == 4:
+			al *= clampf(1.0 - fall / 4.0, 0.0, 1.0)
+		var gc: Color = Color(0.98, 0.9, 0.74, al) if i % 3 != 0 else Color(0.36, 0.26, 0.18, al * 0.8)
+		cv.draw_rect(Rect2(Vector2(x, y).snapped(Vector2(2, 2)), Vector2(2, 2)), gc)
+
+
+func _dev_args() -> PackedStringArray:
+	var cfg = g.get_node_or_null("/root/Cfg")
+	return cfg.dev_args() if cfg != null else PackedStringArray()
+
+
+func _h(i: int, s: float) -> float:
+	return fposmod(sin(float(i) * 12.9898 + s * 78.233) * 43758.5453, 1.0)
