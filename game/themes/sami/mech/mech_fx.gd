@@ -568,11 +568,32 @@ func _tick_rush(now: float) -> void:
 
 ## 专属弹体：施法者黑针（原作 smwiz bullet：黑菱形 0.02 + 冰蓝白淡晕 0.87,0.91,0.99 α0.22 + 身后白 → 钢蓝 → 黑火花）；
 ## 利刃刃片（原作 smgrd bullet01 黑 + bullet02 红 1,0.1,0.1：黑刃身、红刃口、白芯线，沿飞行方向）
+## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时登记专属色带 / 弹形 / 环境粒子
+## 利刃 / 游荡者：暗红（393 §11.11），小弹圆、中大弹月牙刃，沿途掉暗红余烬
+const BB_RAMP := {
+	"blade": [Color8(255, 250, 246), Color8(255, 208, 200), Color8(244, 112, 96), Color8(196, 30, 40), Color8(112, 10, 18), Color8(40, 4, 8)],
+}
+var _bb_reg := false
+
+
+func _bb_on() -> bool:
+	var w = g.get("world")
+	if w == null or w.get("bbv2") == null:
+		return false
+	if not _bb_reg:
+		_bb_reg = true
+		for t in ["blade", "wanderer"]:
+			w.bbv2.register(t, BB_RAMP.blade, ["orb", "crescent"], ["ember", 0.35, 0.3, 0.7])
+	return w.bbv2.on()
+
+
 func _own_bullets(cv, now: float) -> void:
 	for b in g.ebullets:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
+		if (st == "blade" or st == "wanderer") and b.get("boss", false) and _bb_on():
+			continue   # 12-01 用户定（docs/spec/bullets.md §1）：利刃弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
 			continue
