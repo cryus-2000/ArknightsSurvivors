@@ -1209,8 +1209,7 @@ func _blade_ground(w, now: float) -> void:
 					continue
 				# 投刃 / 追猎 / 猎斩：沿线一条连续黑雾带往前铺到 k（宽 = 判定宽，不画两侧刻痕——会读成虚线），中线一道暗红裂缝
 				# 11-30：软边雾带 → 硬边宽窄起伏的深蓝灰压暗带（和大横斩 / 黑毯同一套），中线裂缝
-				_dark_strip(w, t.pos, d, L, L * k, hw, sd, BAND_COL[1], false)
-				_crack(w, t.pos, float(t.ang), L, k, sd, 4.0)
+				_crack(w, t.pos, float(t.ang), L, k, sd, 4.0)   # 12-01：去压暗带（读成粗黑锯齿条），只留一道裂缝
 				if rng.randf() < 0.4:
 					_fog(t.pos + d * rng.randf_range(0.0, L * k), 1, 0.6, 0.0, true, 0.7)
 			"circle":
@@ -1885,9 +1884,9 @@ func _kingdom_draw(km) -> void:
 ## 每格地面一层浅灰、格里 2 道黑烟丝往上飘（底浓顶淡、轻轻左右摆），丝与丝、格与格之间透出地面；整体低透明度，
 ## 画在地面层（单位 / 弹 / 预警之下）。只表示「站在里面攻速 −50%、挨本体招 ×1.5」，不画边线 / 描边圈 / 平涂圆盘，
 ## 不冒刃、不发光。新铺的国度从圆心往外一格格冒出来（0.35 秒一圈），到期 0.6 秒淡掉；投刃切开的口子里烟丝压下去
-const KC_W := 64.0
-const KC_H := 48.0
-const KD_FLOOR := 0.78       # 12-01：每格近黑墨底（#0c0c12，原作「黑压在亮地面上」；原浅灰 0.28 被说没看到）
+const KC_W := 32.0          # 12-01：格子缩一半（64×48 块感太重）
+const KC_H := 24.0
+const KD_FLOOR := 0.95       # 12-01：每格近黑墨底（#0c0c12，原作「黑压在亮地面上」；原浅灰 0.28 被说没看到）
 const KD_WISP := 1.0         # 竖笔触墨烟
 const KD_INK := Color(0.047, 0.047, 0.07)
 var kd_trail := {}           # 本体脚印拖尾 id → [[位置, t]...]（纯画面，判定仍只看国度块）
@@ -2008,16 +2007,16 @@ func _kd_grid(cv, km, now: float) -> void:
 		if edge < 0.65:
 			cv.draw_rect(Rect2(o, Vector2(KC_W, KC_H)), ink)
 		else:
-			var ins := Vector4(float(hs % 13), float((hs >> 4) % 11), float((hs >> 8) % 13), float((hs >> 12) % 11)) * (edge - 0.3) * 1.6
+			var ins := Vector4(float(hs % 9), float((hs >> 4) % 7), float((hs >> 8) % 9), float((hs >> 12) % 7)) * (edge - 0.3) * 1.6
 			cv.draw_colored_polygon(PackedVector2Array([_snap(o + Vector2(ins.x, ins.y)), _snap(o + Vector2(KC_W - ins.z, ins.y * 0.5)), _snap(o + Vector2(KC_W - ins.w * 0.6, KC_H - ins.x * 0.5)), _snap(o + Vector2(ins.z * 0.5, KC_H - ins.w))]), ink)
-		for j in 2:
+		for j in 1:
 			var hj: int = (hs >> (j * 5)) & 1023
 			var ph: float = fmod(now * 0.3 + float(hj) / 1023.0, 1.0)   # 每道烟丝 3.3 秒一个循环：慢慢升起、淡出、底下再冒
 			var env: float = 0.55 + 0.45 * sin(ph * PI)
 			var s: float = (0.8 + 0.4 * float(hj % 37) / 36.0) * (1.0 - 0.45 * edge)
-			var bx: float = o.x + 16.0 + 30.0 * float(j) + float(hj % 9) - 4.0 + sin(now * 0.8 + float(hj)) * 2.0
+			var bx: float = o.x + KC_W * 0.5 + float(hj % 9) - 4.0 + sin(now * 0.8 + float(hj)) * 2.0
 			var by: float = o.y + KC_H - 4.0 - ph * 10.0 - (1.0 - al) * 26.0   # 消散时整体往上飘
-			var sz := Vector2(24.0, 72.0 * s)
+			var sz := Vector2(16.0, 48.0 * s)
 			cv.draw_texture_rect(wisp_tex[(hj + j) % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, KD_WISP * al * env * (1.0 - 0.35 * edge)))
 
 
