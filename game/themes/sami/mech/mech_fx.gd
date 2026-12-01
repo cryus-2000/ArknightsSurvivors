@@ -2918,12 +2918,37 @@ func _wdraw(nm: String, base: Vector2, s := 1.0, col := Color.WHITE, sil := fals
 	g.wcv.draw_texture_rect(tx, Rect2(_snap(base - Vector2(sz.x * 0.5, sz.y - 2.0 * s)), sz), false, col)
 
 
+## 银凇「可以躲」的提示（11-30 用户：金色描边像贴纸，和 A1 场景不融）：去掉金边，改成树脚一圈受光积雪——
+## 不规则雪堆（左上受光冷白、右下背光冷蓝），随心跳亮一档（11-30 用户在两方向里选定这一个）
+const SNOW_LIT := Color(0.902, 0.949, 0.973)    # #E6F2F8 受光雪（docs/396 §14.1）
+const SNOW_MID := Color(0.655, 0.804, 0.867)    # #A7CDDD
+const SNOW_BACK := Color(0.369, 0.525, 0.635)   # #5E86A2 背光冷面
+
+
 func _rime_tree(w, tp: Vector2, now: float, cracked: bool) -> void:
 	w.tb_flush()
-	var hb: float = _beat(now)
-	var gs: float = 1.08 + 0.05 * hb
-	_wdraw("rime_tree", tp + Vector2(0, 2.0 * gs), gs, Color(GOLD.r * (1.0 + 0.3 * hb), GOLD.g * (1.0 + 0.3 * hb), GOLD.b * (1.0 + 0.2 * hb)), true)
+	_snow_skirt(tp, _beat(now))
 	_wdraw("rime_tree_cracked" if cracked else "rime_tree", tp)
+
+
+## 树脚积雪：像素块拼的不规则雪堆（左宽右窄、上缘起伏），三层色按 A1 光向分受光 / 中间 / 背光
+func _snow_skirt(tp: Vector2, hb: float) -> void:
+	var cv = g.wcv
+	var k: float = 1.0 + 0.07 * hb
+	var lit := Color(minf(1.0, SNOW_LIT.r * k), minf(1.0, SNOW_LIT.g * k), minf(1.0, SNOW_LIT.b * k))
+	var seed: int = int(absf(tp.x) * 7.0 + absf(tp.y) * 13.0)
+	for row in 8:   # 每行 2 世界像素（1 美术像素），自上而下变宽
+		var y: float = -8.0 + float(row) * 2.0
+		var hw: float = 14.0 + float(row) * 5.0 + float((seed >> row) % 3) * 2.0
+		var x0: float = -hw - 2.0
+		var x1: float = hw - 4.0 + float((seed >> (row + 2)) % 2) * 2.0
+		var p0: Vector2 = _snap(tp + Vector2(x0, y))
+		var wdt: float = x1 - x0
+		cv.draw_rect(Rect2(p0, Vector2(wdt, 2)), SNOW_MID)
+		var lw: float = wdt * (0.55 - float(row) * 0.04)
+		cv.draw_rect(Rect2(p0, Vector2(round(lw / 2.0) * 2.0, 2)), lit if row < 6 else SNOW_MID)
+		var bw: float = round(wdt * (0.18 + float(row) * 0.04) / 2.0) * 2.0
+		cv.draw_rect(Rect2(p0 + Vector2(wdt - bw, 0), Vector2(bw, 2)), SNOW_BACK if row > 2 else SNOW_MID)
 
 
 ## 整体碎成 Voronoi 碎块：每块带重力往外翻滚飞，落到脚底高度停住、0.4 秒淡掉
