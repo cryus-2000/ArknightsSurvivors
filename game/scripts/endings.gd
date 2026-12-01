@@ -164,6 +164,9 @@ func _show_deck(title: String) -> void:
 	flipped = -1
 	for m in g.mechs:
 		m.on_deck(deck)   # 主题机制改卡（萨米密文板，docs/411）；其余主题空操作
+	if deck.is_empty():
+		_log("deal %s empty, skipped" % slot)   # 12-01：卡组一张都凑不出（如萨米途中一只许不期而遇、不期而遇权重 0）时不弹空面板
+		return
 	var opts: Array = []
 	for i in deck.size():
 		opts.append({"kind": "node", "id": str(i), "name": NodeIcons.NAMES[deck[i].type], "desc": "", "node": deck[i]})
