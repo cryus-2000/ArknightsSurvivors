@@ -1701,7 +1701,7 @@ func step() -> void:
 		if choice_wait == 40 and not choice_shot and DisplayServer.get_name() != "headless" and (g.choice_kind == "relic" or not Cfg.dev_args().has("--relicshot")):
 			choice_shot = true
 			g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_choice.png")
-		if choice_wait > (95 if cshots else _choice_hold()):
+		if choice_wait > (95 if cshots else 45):
 			choice_wait = 0
 			# 机器人像真人一样偏好干员深度 / 精英化卡（70%），其余均匀随机（满员招募卡按 bot/swap，缺省不选；更换画面选「不替换」）
 			var ok_i: Array = g.progression.auto_choices()
@@ -2652,11 +2652,3 @@ func _prof_dump() -> void:
 	_pd_us = now
 	_pd_last = g.prof.duplicate()
 	_pd_fr = 0
-
-
-## 机器人在选卡画面停多少帧再选（缺省 45）；--choicehold=<帧> 让它像真人一样停久一点（docs/50 §47 暂停清字形测量）
-func _choice_hold() -> int:
-	for a in Cfg.dev_args():
-		if a.begins_with("--choicehold="):
-			return int(a.substr(13))
-	return 45
