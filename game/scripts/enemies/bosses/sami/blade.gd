@@ -4,7 +4,7 @@
 ## 二幕起每 12 秒召 3 只染污躯壳；在国度里 / 边缘击杀让裂纹长，6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5。游荡者国度连片 220、碎一块相连的裂纹 +50%（mech_kingdom）。
 ## 国度里不冒刃、不爆、不扫边：所有伤害都从本体（挥刃、投刃、冲斩、从雾里钻出来斩、红漩斩光）出来。
 ## 招：一幕 A 斩击·横扫 ③ / B 投刃·切雾 ② / C 雾中突袭 ① / D 黑毯·回旋 ④；二幕加 E 追猎·折返 ② ×2 / F 国度猎斩 ② ×3；游荡者再加 G 皇帝的猎杀 ② 折线，整体冷却 ×0.9。
-## 持续压力「呼吸」：它的国度每 3 秒（二幕 2.4）往外胀一圈（利刃 +40、游荡者 +60），0.6 秒后缩回，不伤人——胀进来就是站进了国度。
+## （12-02 删）国度「呼吸」胀缩：原作国度静止铺地，判定和画面都按铺下时的半径。
 ## 11-28 表现改版（docs/393 §14.4）：主要表现 = 国度 + 斩击；常驻「碎刃」与各招的月牙弹扇 / 弹圈全部删掉，只在刀口 / 斩光尽头溅 2–3 片短程碎屑（chips）。
 ## A 大横斩按概念图 fm_b1 放大到 r 300，出招前先沉进国度、从黑雾里冲出来再斩（国度是出招起点）；E 改三段突进斩；D 改旋身斩 r 200。
 ## 位移「雾行」：每 9 秒沉进国度、雾下黑影滑到另一处（离队长 ≥250、跨度 ≥300）钻出，原地旋斩 r 90。
@@ -57,7 +57,6 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.call_t = g.t + 12.0
 		summon(e, "husk", 3, 70.0)
 	_glide(e, dt)
-	_breath(e, km)
 	_ents(e, dt, km)
 	_carpets(e, km)
 	_mistwalk(e, ready, km)
@@ -239,7 +238,7 @@ func _wpct(e: Dictionary) -> float:
 
 
 ## ---- 本体节拍「处刑」（11-30 用户定：按原作改成远程、出手慢、每一下很重，docs/393 §15.9）：每 4.0 秒（原作攻击间隔 4.0；游荡者 4.8）一记重击，
-## 不占出招令牌。刃尖先聚暗红漩涡（0.9 秒，锁定 ≥0.46）→ 一道红色斩光（长 900、半宽 26），伤害 26%；斩光打在国度里的人身上 ×1.5（国度规则照旧）。
+## 不占出招令牌。刃尖先聚暗红漩涡（0.9 秒，锁定 ≥0.46）→ 一道红色斩光（长 = 锁定时到队长投影 + 40，上限 900；半宽 26），伤害 26%；斩光打在国度里的人身上 ×1.5（国度规则照旧）。
 ## 原作依据：BV1ru41157cJ 166.6–167.2 秒「暗红漩涡 → 红色斩光」；攻击范围 2.4 格（远程）
 func _beat(e: Dictionary, km) -> void:
 	if _sunk(e) or e.get("coma", false):
@@ -253,9 +252,10 @@ func _beat(e: Dictionary, km) -> void:
 	pose(e, 0.9)
 	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
 	var p: Vector2 = e.pos
-	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.26, "处刑", {"track": 0.4, "pos": p})
+	# 12-02：判定长度 = 锁定时刃尖到队长投影 + 40（上限原射程 900），和红线 / 刑道缝同一个字段 w.len（telegraph aim_len）
+	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.26, "处刑", {"track": 0.4, "pos": p, "aim_len": 900.0})
 	w.cb = func(ww):
-		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": 900.0, "life": 0.25})
+		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
 
 
@@ -446,23 +446,7 @@ func _lay(e: Dictionary, a: Vector2, dir: Vector2, ln: float, spd: float, hw: fl
 	e.cps.append({"a": a, "dir": dir, "len": ln, "spd": spd, "hw": hw, "t0": g.t, "front": 0.0, "k": null, "stay": stay})
 
 
-## ---- 持续压力「呼吸」：它的国度每 3 秒（二幕 2.4）往外胀一圈（利刃 +40、游荡者 +60），0.6 秒后缩回；不伤人，
-## 胀的时候真的把国度半径加大（攻速惩罚、×1.5 跟着变），缩回原半径 r0
-func _breath(e: Dictionary, km) -> void:
-	if km == null:
-		return
-	if not e.has("br_t"):
-		e.br_t = g.t + 3.0
-	if g.t >= float(e.br_t):
-		e.br_t = g.t + (2.4 if act_i(e) >= 1 else 3.0)
-		e.br_until = g.t + 0.6
-	var sw := 0.0
-	if float(e.get("br_until", 0.0)) > g.t:
-		sw = (60.0 if _wand(e) else 40.0) * sin(PI * (1.0 - (float(e.br_until) - g.t) / 0.6))
-	for k in _mine(e, km):
-		if not k.has("r0"):
-			k.r0 = k.r
-		k.r = float(k.r0) + sw
+## 12-02 原作对照：国度静止铺地 → 删掉「呼吸」胀缩（原每 3 / 2.4 秒把它的国度 r 胀 40 / 60 再缩回）；k.r 恒为铺下时的半径，画面按同一半径画
 
 
 ## ---- 位移「雾行」（不算招，§12.4）：每 9 秒沉进国度 0.4 秒，黑影滑到另一处（离队长 ≥250、离自己 ≥300；优先它自己的国度），
@@ -648,7 +632,7 @@ func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.3 + 1.0 * n
 
 
-## ---- G 皇帝的猎杀（游荡者，② 折线）：「呼吸」一次，在队长前进方向铺 4 块国度（r 140，场地）；然后本体沿 4 块中心一路冲斩过去
+## ---- G 皇帝的猎杀（游荡者，② 折线）：在队长前进方向铺 4 块国度（r 140，场地）；然后本体沿 4 块中心一路冲斩过去
 ## （800/秒，整条折线一起预警，半宽 40；每段的结算时刻 = 本体走到这段末端的时刻，锁定 ≥0.6）
 func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
@@ -661,7 +645,6 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in 4:
 		var p: Vector2 = pts[k]
 		later(e, 0.15 * k, func(): km.add(p, 140.0, "boss", e, 12.0))
-	e.br_t = g.t
 	var prev: Vector2 = e.pos
 	var acc := 0.0
 	for k in 4:
@@ -761,7 +744,7 @@ func on_kingdom_break(e: Dictionary) -> void:
 
 
 ## ---- 占位画面（fx-declutter 换正式特效）：黑毯 = 铺开的暗带；大刃片 = 旋转的黑菱形；刀光 = 暗红月牙；红漩 = 暗红螺旋；
-## 沉入 = 黑影椭圆 + 一截刃尖；呼吸 = 国度半径本身在胀缩（mech_kingdom 照常画）
+## 沉入 = 黑影椭圆 + 一截刃尖
 func draw(e: Dictionary, cv) -> void:
 	var fxm = g.mech("fx")
 	if fxm != null:
