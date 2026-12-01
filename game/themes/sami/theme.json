@@ -3,25 +3,54 @@
   "id": "sami",
   "name": "探索者的银凇止境",
   "data": {
-    "waves": "res://themes/deep_sea/data/waves.json",
-    "enemies": "res://themes/deep_sea/data/enemies.json",
-    "events_v2": "res://themes/deep_sea/data/events_v2.json",
-    "relics": "res://themes/deep_sea/data/relics.json",
-    "relic_effects": "res://themes/deep_sea/data/relic_effects.json",
+    "waves": "res://themes/sami/data/waves_full.json",
+    "enemies": "res://themes/sami/data/enemies.json",
+    "events_v2": "res://themes/sami/data/events_v2.json",
+    "relics": "res://themes/sami/data/relics.json",
+    "relic_effects": "res://themes/sami/data/relic_effects.json",
     "meta_tree": "res://data/meta_tree.json",
     "meta_roots": "res://data/meta_roots.json",
     "guide": "res://themes/deep_sea/data/guide.json",
     "onboard": "res://themes/deep_sea/data/onboard.json",
-    "lore": "res://themes/deep_sea/data/lore.json",
+    "lore": "res://themes/sami/data/lore.json",
     "medals": "res://themes/deep_sea/data/medals.json",
     "medals_layout": "res://themes/deep_sea/data/medals_layout.json",
     "doctor": "res://data/doctor.json",
-    "enemy_pixels": "res://themes/deep_sea/data/enemy_pixels.json",
-    "enemy_redraw": "res://themes/deep_sea/data/enemy_redraw.json",
+    "enemy_pixels": "res://themes/sami/data/enemy_pixels.json",
+    "enemy_redraw": "res://themes/sami/data/enemy_redraw.json",
     "ult_text": "res://data/ult_text.json",
     "ult_audio": "res://data/ult_audio.json"
   },
-  "mechanics": [],
+  "mechanics": [
+    {
+      "id": "cold",
+      "script": "res://themes/sami/mech/mech_cold.gd"
+    },
+    {
+      "id": "collapse",
+      "script": "res://themes/sami/mech/mech_collapse.gd"
+    },
+    {
+      "id": "kingdom",
+      "script": "res://themes/sami/mech/mech_kingdom.gd"
+    },
+    {
+      "id": "foes",
+      "script": "res://themes/sami/mech/mech_foes.gd"
+    },
+    {
+      "id": "fx",
+      "script": "res://themes/sami/mech/mech_fx.gd"
+    },
+    {
+      "id": "totem",
+      "script": "res://themes/sami/mech/mech_totem.gd"
+    },
+    {
+      "id": "relics",
+      "script": "res://themes/sami/mech/mech_relics.gd"
+    }
+  ],
   "maps": {
     "dir": "res://themes/deep_sea/data/maps",
     "default": "deep_sea"

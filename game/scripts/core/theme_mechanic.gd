@@ -11,6 +11,8 @@ extends RefCounted
 ##   on_spawn_tick()         spawner._horde_tail_rest：补给箱之后、商人之前（自然溟痕刷新）
 ##   on_world_tick(dt)       game 杂项段：结局箱之后、骑士之前（引航灯标）
 ##   on_arena_freeze(fresh)  run/arena.gd 最终 Boss 场地冻结末尾（缩圈重置阶段、溟痕清掉场地里的）
+##   draw_ground(w)          render/world 溟痕层之后（萨米国度 / Boss 地面件的占位画法；w = world 渲染器，画到 w.g.wcv）
+##   draw_front(w)           render/world 敌方顶层、敌弹之后（萨米敌人攻击特效 mech_fx，docs/401）；只画
 ## 机器人挂钩（docs/364 §6；批跑的机器人按主题机制走位，不认具体机制）：
 ##   bot_return_dir(p, margin) -> Vector2  手残机器人：要不要先往回走（ZERO = 不用）
 ##   bot_score(q, s) -> float              高手：候选落点打分，传入当前分、返回改后的分（照原来的加减顺序做，浮点结果不变）
@@ -50,6 +52,14 @@ func on_arena_freeze(_fresh: bool) -> void:
 	pass
 
 
+func draw_ground(_w) -> void:
+	pass
+
+
+func draw_front(_w) -> void:
+	pass
+
+
 func bot_return_dir(_p: Vector2, _margin: float) -> Vector2:
 	return Vector2.ZERO
 
@@ -76,3 +86,43 @@ func bot_pull(pull: Vector2) -> Vector2:
 
 func bot_steer(_at, mv: Vector2) -> Vector2:
 	return mv
+
+
+## ---- 主题自有面板 / 输入 / 路口（11-25 萨米密文板，docs/411）：没实现的主题全是空操作 ----
+## on_deck(deck)          endings._show_deck 发牌前：改卡（萨米布局「下一个路口」）
+## on_key(k) -> bool      game._unhandled_input 对局中（PLAY）未绑定的按键：返回 true = 已处理
+## touch_btn() -> String  触屏终结技键左上角的主题按钮文字（"" = 不画）；on_touch_btn() 点了它
+## choice_pick(i)         progression.pick 在 choice_kind == "mech" 且选项 mech == 本机制 id 时转来
+## choice_bot() -> int    自动模式 / 测试选 "mech" 面板的哪一项
+## report() -> Dictionary 批跑遥测（非空才进 BALANCE 行的 mech_<id>）
+func on_deck(_deck: Array) -> void:
+	pass
+
+
+func on_key(_k: int) -> bool:
+	return false
+
+
+func touch_btn() -> String:
+	return ""
+
+
+func on_touch_btn() -> void:
+	pass
+
+
+func choice_pick(_i: int) -> void:
+	pass
+
+
+func choice_bot() -> int:
+	return 0
+
+
+func report() -> Dictionary:
+	return {}
+
+
+## event_op(d)            事件选项里的 {"mech": d}（endings._apply_op，docs/414）：各机制认自己的键，其余忽略
+func event_op(_d: Dictionary) -> void:
+	pass

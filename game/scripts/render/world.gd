@@ -502,6 +502,8 @@ func draw_world() -> void:
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
 	_pk("ground")
 	_draw_mires()
+	for m in g.mechs:
+		m.draw_ground(self)   # 主题机制地面件（萨米国度、Boss 场上实体的占位画法）
 	var ground_count := g.fx.size()
 	_draw_ground_sprites()
 	_pk("mire")
@@ -653,6 +655,8 @@ func _draw_foe_upper() -> void:
 		bulfx.draw_grounds()   # Boss 落地迸散（docs/206 §4）
 		bulfx.draw_trails()   # Boss 弹拖尾光粒（压在弹体之下，docs/206 §2）
 		EbDraw._draw_ebullets_lobs_shocks(self)
+		for m in g.mechs:
+			m.draw_front(self)   # 主题机制敌方特效（萨米 mech_fx，docs/401）
 	bulfx.draw_top()   # 新弹亮芯闪 + 消失残影（压在弹体之上）
 	_draw_hit_dot()
 	_pk("ebullets_lobs_shocks")
@@ -2102,6 +2106,39 @@ func final_boss_animation(e: Dictionary) -> Dictionary:
 	return {}
 
 
+## 出招动作（萨米结局 Boss 等，docs/401 §17）：脚本写 e.sfx_pose = {t0, rel}（纯画面字段），按 <tex>_attack 帧条的出手帧（enemy_redraw event_frames）
+## 对齐 rel：预警比原作出手前时长长就先停在 f0、最后一段按原速播；短就把出手前段压缩进预警；出手后按原速播完收势
+func _sfx_pose(e: Dictionary) -> Dictionary:
+	var sp = e.get("sfx_pose")
+	if not (sp is Dictionary) or e.get("dead", false) or e.get("stun", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
+		return {}
+	var strip: String = str(e.get("tex", "")) + "_attack"
+	if _lazy_tex(strip) == null:
+		return {}
+	var rd := A.enemy_redraw(strip)
+	var times: Array = rd.get("sample_times", [])
+	var n: int = int(rd.get("frames", 0))
+	if times.is_empty() or n < 2:
+		return {}
+	var ev: Array = rd.get("event_frames", [])
+	var event: int = clampi(int(ev[0]) if not ev.is_empty() else n / 2, 1, n - 1)
+	var et: float = float(times[event])
+	var rel: float = float(sp.rel)
+	var at: float
+	if g.t < rel:
+		var wind: float = maxf(0.01, rel - float(sp.t0))
+		at = et - (rel - g.t) * (et / wind if wind < et else 1.0)
+	else:
+		at = et + (g.t - rel)
+		if at >= float(rd.get("duration", times[n - 1])):
+			return {}
+	var frame := 0
+	for i in n:
+		if float(times[i]) <= at:
+			frame = i
+	return {"name": strip, "frames": n, "frame": frame}
+
+
 ## 重画新增动作（10-23）的一次性画面：现形 reveal / 复苏 revive / 落地变身 change / 扎根收势 root_end，由触发点写 e.vis_act / e.vis_t0（纯画面字段）。
 ## 条名 = 基础帧条名 + "_" + 动作；时长取原作动画时长，播完清掉。没有这条帧条返回 {}
 func _vis_anim(e: Dictionary) -> Dictionary:
@@ -2938,6 +2975,11 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		name = final_pose.name
 		frames = final_pose.frames
 		frame = final_pose.frame
+	var sp := _sfx_pose(e)
+	if not sp.is_empty():
+		name = sp.name
+		frames = sp.frames
+		frame = sp.frame
 	var va := _vis_anim(e)
 	if not va.is_empty():
 		name = va.name
@@ -2977,6 +3019,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		g.draw_off.y -= e.air + alk.y
+	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
+	if snk > 0.0:
+		if snk >= 0.98:
+			g.draw_off = Vector2.ZERO
+			return
+		g.draw_off.y += snk * 34.0
+		col.a *= 1.0 - snk
 	# 轮廓光：深色怪物在灯光外也能看清（颜色 >1，抵消环境暗色）
 	if e.get("part", false):
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
@@ -2985,9 +3034,14 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
 		if not Cfg.outline and g.tex.has(name + "_white"):
 			_spr_outline(name, frames, frame, bpos, sc, flip, Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.8), anc, sq)
+	var srim = e.get("sfx_rim")   # 主题机制要求的本体描边（萨米意志震落跪地：金色描边 + 心跳 = 现在去打，themes/sami/mech/mech_fx._will_quake 写，纯画面）
+	if srim is Color and g.tex.has(name + "_white"):
+		for off in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:   # 四向各偏 1 美术像素，描边加粗到约 2 格
+			_espr_outline(name, frames, frame, bpos + off, sc, flip, srim, anc, sq)
 	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
-	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false))) or _rim_on(e)):
+	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
+	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
 		var oc := Color(2.2, 2.0, 2.6, 0.5) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL

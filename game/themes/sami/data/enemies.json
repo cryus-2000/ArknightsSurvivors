@@ -1,0 +1,1062 @@
+{
+ "_doc": "萨米主题敌人表（docs/392 §5、§11，11-20 落数据）。字段口径同 themes/deep_sea/data/enemies.json 的 _doc。贴图：11-25 起 tex = tex_final = e_sami_<本作 id>（萨米像素帧条，tools/install_sami_enemies.py 装进 art/enemies/sami/，规格在 themes/sami/data/enemy_pixels.json / enemy_redraw.json，docs/399 §10）；接了契约里的本体 / _move / _attack / _death / _wound，rush / attack_b / disguised / reveal / combat / surge_* / sigh / skill 等原作专属轨已出（tools/spine_px_enemy.py）但代码不读，没装。以 _todo 开头的字段 / 下列新字段代码还没读（T-B2 / T-B3 再接）：hurt_rush 受击暴冲、idle_rush 停火加速、pass_props 穿大型景物、death_blast 死亡冰爆、frosted_mult 打冰霜减速中的队长加伤、collapse 坍缩体（坍缩范式「非线性移动」与国度撑持体候选）、prop_ok 可当国度撑持体、flee_t 稀有逃跑时限。Boss 的 script 先借水月蔑视体 archon.gd 当占位（不刷小怪），招式与数值由 docs/393 定，T-B4 / T-B5 换成 scripts/enemies/bosses/blade.gd / will.gd。 带 full: true 的条目是全量敌人（docs/392 §11），只在 waves_full.json 里刷；样例 waves.json 不用它们。新字段：chill_aura 寒霜光环（范围内队员攻速）、horde_only 只随大群出现（代码未读，T-C 接）。",
+ "enemies": {
+  "husk": {
+   "gallery": "近战杂兵。受到伤害后短时间大幅加速冲向队长。",
+   "name": "染污躯壳",
+   "hp": 10.0,
+   "hp_late": 2.0,
+   "spd": 64.0,
+   "dmg": 5.5,
+   "r": 10.0,
+   "xp": 1.0,
+   "tex": "e_sami_husk",
+   "tex_final": "e_sami_husk",
+   "anchor": "foot",
+   "ai": "melee",
+   "atk_anim": true,
+   "hurt_rush": {
+    "mult": 2.0,
+    "dur": 1.5,
+    "cd": 3.0
+   },
+   "collapse": true,
+   "prop_ok": true,
+   "extra": {
+    "name": "残躯扑击",
+    "mode": "swipe",
+    "range": 80,
+    "cd": 15.0,
+    "damage_mult": 0.2,
+    "min_time": 400.0
+   },
+   "desc": "受到伤害后 1.5 秒内移动速度大幅提升。",
+   "ecol": [
+    0.62,
+    0.6,
+    0.72
+   ]
+  },
+  "drone": {
+   "gallery": "飞行，越过大型景物从侧面包抄；生命很低。",
+   "name": "坍缩构造体",
+   "hp": 6.0,
+   "hp_late": 2.0,
+   "spd": 118.0,
+   "dmg": 6.0,
+   "r": 9.0,
+   "xp": 1.0,
+   "tex": "e_sami_drone",
+   "tex_final": "e_sami_drone",
+   "anchor": "foot",
+   "ai": "melee",
+   "hover": true,
+   "pass_props": true,
+   "cap": 10,
+   "collapse": true,
+   "prop_ok": true,
+   "desc": "飞行单位，可越过大型景物。",
+   "ecol": [
+    0.35,
+    0.3,
+    0.45
+   ]
+  },
+  "caster": {
+   "gallery": "远程法术。一段时间没有出手后移动速度大幅提升，出手后恢复。",
+   "name": "歪曲施法者",
+   "hp": 30.0,
+   "spd": 42.0,
+   "dmg": 7.0,
+   "r": 12.0,
+   "xp": 2.0,
+   "tex": "e_sami_caster",
+   "tex_final": "e_sami_caster",
+   "anchor": "foot",
+   "ai": "ranged",
+   "range": 260.0,
+   "cd": 2.6,
+   "shot_spd": 170,
+   "atk": "法术",
+   "atk_anim": true,
+   "cap": 6,
+   "idle_rush": {
+    "after": 4.0,
+    "mult": 2.0
+   },
+   "collapse": true,
+   "prop_ok": true,
+   "desc": "4 秒没有出手时移动速度翻倍，出手后恢复。",
+   "ecol": [
+    0.55,
+    0.45,
+    0.8
+   ]
+  },
+  "icebug": {
+   "gallery": "借用敌人。死亡时爆炸，对周围造成物理伤害并使队长冰霜减速。",
+   "name": "冰爆源石虫·α",
+   "hp": 14.0,
+   "hp_late": 1.5,
+   "spd": 52.0,
+   "dmg": 6.0,
+   "r": 10.0,
+   "xp": 1.0,
+   "tex": "e_sami_icebug",
+   "tex_final": "e_sami_icebug",
+   "anchor": "foot",
+   "ai": "melee",
+   "cap": 8,
+   "death_blast": {
+    "r": 55.0,
+    "mult": 1.2,
+    "frost": 1.0,
+    "ice_t": 2.0
+   },
+   "desc": "死亡时爆炸（范围 55），命中队长附带 1 秒冰霜减速。",
+   "ecol": [
+    0.75,
+    0.9,
+    1.0
+   ],
+   "cold_add": 40.0,
+   "_cold": "原作「死亡时对周围我方造成物理伤害，并施加寒冷」；死亡爆炸范围内每人 +40"
+  },
+  "breaker": {
+   "gallery": "借用敌人（高阶）。缓慢、厚实，靠近后蓄力砸地；队长处于冰霜减速时伤害更高。",
+   "name": "雪怪小队破冰者",
+   "hp": 220.0,
+   "spd": 34.0,
+   "dmg": 11.0,
+   "r": 17.0,
+   "xp": 5.0,
+   "tex": "e_sami_breaker",
+   "tex_final": "e_sami_breaker",
+   "anchor": "foot",
+   "ai": "melee",
+   "heavy": true,
+   "pattern": "stomp",
+   "prepare_range": 300,
+   "stomp_range": 180,
+   "stomp_r": 140,
+   "stomp_cd": 4.5,
+   "atk_anim": true,
+   "cap": 6,
+   "tier_cap": true,
+   "frosted_mult": 1.5,
+   "desc": "靠近后蓄力砸地；攻击处于冰霜减速的队长时伤害 ×1.5。",
+   "ecol": [
+    0.8,
+    0.85,
+    0.95
+   ],
+   "frozen_mult": 2.0,
+   "_cold": "原作「攻击被冻结的目标时攻击力大幅提升」：目标冻结中 ×2.0；frosted_mult 1.5 改为目标寒冷值 ≥50 时生效（本作拟）"
+  },
+  "warrior": {
+   "gallery": "精英。蓄力后直线突进劈砍，收招后短暂硬直。",
+   "name": "木裂战士",
+   "hp": 42.0,
+   "spd": 70.0,
+   "dmg": 12.0,
+   "r": 18.0,
+   "xp": 2.0,
+   "tex": "e_sami_warrior",
+   "tex_final": "e_sami_warrior",
+   "anchor": "foot",
+   "ai": "melee",
+   "role": "elite",
+   "pattern": "dash",
+   "dash_range": 260,
+   "dash_wind": 0.6,
+   "dash_speed": 3.8,
+   "elite_after": 60,
+   "atk_anim": true,
+   "collapse": true,
+   "desc": "蓄力 0.6 秒后直线突进劈砍，收招后硬直 1.2 秒。",
+   "ecol": [
+    0.55,
+    0.42,
+    0.35
+   ]
+  },
+  "vinebox": {
+   "name": "巨壳藤蔓",
+   "hp": 120.0,
+   "spd": 90.0,
+   "dmg": 0.0,
+   "r": 16.0,
+   "xp": 4.0,
+   "tex": "e_sami_vinebox",
+   "tex_final": "e_sami_vinebox",
+   "anchor": "foot",
+   "ai": "melee",
+   "role": "rare",
+   "ingots": 10,
+   "no_contact": true,
+   "no_spawn": true,
+   "flee_t": 8.0,
+   "desc": "平时伪装成宝箱；受到攻击后起身逃跑，8 秒内没被击破就钻入地下。击破得 10 源石锭。",
+   "ecol": [
+    0.55,
+    0.5,
+    0.35
+   ]
+  },
+  "blade": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（3:30）。",
+   "name": "\"邪魔的利刃\"",
+   "hp": 2400.0,
+   "spd": 50.0,
+   "dmg": 18.0,
+   "r": 24.0,
+   "xp": 60.0,
+   "tex": "e_sami_blade",
+   "tex_final": "e_sami_blade",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/blade",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪；path.gd 会刷水月的分形，11-20 冒烟报错）；T-B4 换 blade.gd（docs/392 §6.1）",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.16,
+    0.16,
+    0.19
+   ],
+   "bcol_core": [
+    0.96,
+    0.97,
+    1.0
+   ],
+   "bcol_trail": [
+    0.55,
+    0.57,
+    0.62
+   ],
+   "bcol_outline": [
+    0.86,
+    0.88,
+    0.92
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "THE BLADE",
+    "sub": "邪魔的尖兵",
+    "line": ""
+   },
+   "ecol": [
+    0.3,
+    0.3,
+    0.35
+   ],
+   "person": "sami_mid_body",
+   "family": "blade"
+  },
+  "wanderer": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（7:00）。",
+   "name": "\"邪魔的利刃\"，游荡者",
+   "hp": 2800.0,
+   "spd": 40.0,
+   "dmg": 18.0,
+   "r": 26.0,
+   "xp": 60.0,
+   "tex": "e_sami_wanderer",
+   "tex_final": "e_sami_wanderer",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/blade",
+   "_script_ph": "占位：借蔑视体 archon.gd（同上）；T-B4 换 blade.gd（与利刃共用，游荡者多 G 招，docs/392 §6.1）",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.2,
+    0.22,
+    0.28
+   ],
+   "bcol_core": [
+    0.92,
+    0.95,
+    1.0
+   ],
+   "bcol_trail": [
+    0.5,
+    0.55,
+    0.65
+   ],
+   "bcol_outline": [
+    0.72,
+    0.78,
+    0.88
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "THE WANDERER",
+    "sub": "邪魔的尖兵",
+    "line": ""
+   },
+   "ecol": [
+    0.32,
+    0.34,
+    0.42
+   ],
+   "family": "blade",
+   "kingdom_link": {
+    "dist": 220.0,
+    "crack_spread": 0.5
+   },
+   "_kingdom_link": "游荡者强化连片（用户 11-20，docs/393 §2.2，取代上次「中心距 <150 + 裂纹 +50%」）：连片距离放宽到 220；碎一块时相连各块裂纹一起 +50%。其余同 mechanics.json kingdom.link；代码未接"
+  },
+  "will": {
+   "bossbar_motif": "ice",
+   "gallery": "结局一「越过群山」的最终 Boss。",
+   "name": "\"萨米的意志\"",
+   "hp": 7100.0,
+   "spd": 0.0,
+   "dmg": 16.0,
+   "r": 40.0,
+   "xp": 0.0,
+   "tex": "e_sami_will",
+   "tex_final": "e_sami_will",
+   "ai": "melee",
+   "range": 360.0,
+   "cd": 1.5,
+   "role": "boss",
+   "script": "sami/will",
+   "_script_ph": "占位：借蔑视体 archon.gd（不刷小怪；paranoia.gd 会刷水月骨海漂流体）；spd 0 不移动；T-B5 换 will.gd（docs/392 §6.2）",
+   "hover": true,
+   "arena_r": 520.0,
+   "gates": [
+    0.66,
+    0.33,
+    0.1
+   ],
+   "act_min": [
+    13.0,
+    13.0,
+    13.0,
+    13.0
+   ],
+   "bcol": [
+    0.86,
+    0.8,
+    1.0
+   ],
+   "bcol_core": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "bcol_trail": [
+    0.8,
+    0.74,
+    0.98
+   ],
+   "bcol_outline": [
+    0.3,
+    0.22,
+    0.45
+   ],
+   "draw_full": true,
+   "intro": {
+    "cn": "「萨米的意志」",
+    "en": "WILL OF SAMI",
+    "sub": "最终 · 越过群山",
+    "line": ""
+   },
+   "ecol": [
+    0.8,
+    0.75,
+    1.0
+   ]
+  },
+  "snsbr": {
+   "gallery": "借用敌人。近战；攻击处于冰霜减速的队长时伤害更高。",
+   "name": "雪怪小队",
+   "hp": 10.0,
+   "hp_late": 1.5,
+   "spd": 70.0,
+   "dmg": 6.0,
+   "r": 10.0,
+   "xp": 1.0,
+   "tex": "e_sami_snsbr",
+   "tex_final": "e_sami_snsbr",
+   "anchor": "foot",
+   "ai": "melee",
+   "atk_anim": true,
+   "frosted_mult": 1.5,
+   "full": true,
+   "desc": "攻击处于冰霜减速的队长时伤害 ×1.5。",
+   "ecol": [
+    0.75,
+    0.8,
+    0.9
+   ],
+   "frozen_mult": 2.0,
+   "_cold": "原作「擅长攻击我方被冻结的干员」：同破冰者口径"
+  },
+  "uterer": {
+   "gallery": "借用敌人。成群疾行的作战生物。",
+   "name": "乌萨斯裂兽",
+   "hp": 10.0,
+   "hp_late": 2.0,
+   "spd": 100.0,
+   "dmg": 6.0,
+   "r": 9.0,
+   "xp": 1.0,
+   "tex": "e_sami_uterer",
+   "tex_final": "e_sami_uterer",
+   "anchor": "foot",
+   "ai": "melee",
+   "cap": 12,
+   "full": true,
+   "desc": "移动迅速，常成群出现。",
+   "ecol": [
+    0.6,
+    0.45,
+    0.4
+   ]
+  },
+  "uterer2": {
+   "gallery": "借用敌人。裂兽群的领头。",
+   "name": "乌萨斯裂兽族母",
+   "hp": 16.0,
+   "hp_late": 2.0,
+   "spd": 100.0,
+   "dmg": 8.0,
+   "r": 11.0,
+   "xp": 2.0,
+   "tex": "e_sami_uterer2",
+   "tex_final": "e_sami_uterer2",
+   "anchor": "foot",
+   "ai": "melee",
+   "cap": 3,
+   "full": true,
+   "horde_only": true,
+   "desc": "裂兽群的领头，只随敌群来袭出现。",
+   "ecol": [
+    0.65,
+    0.45,
+    0.4
+   ]
+  },
+  "mhshep": {
+   "gallery": "借用敌人。低头蓄力后用尖角冲撞。",
+   "name": "角兽",
+   "hp": 24.0,
+   "spd": 46.0,
+   "dmg": 7.0,
+   "r": 12.0,
+   "xp": 2.0,
+   "tex": "e_sami_mhshep",
+   "tex_final": "e_sami_mhshep",
+   "anchor": "foot",
+   "ai": "melee",
+   "pattern": "dash",
+   "dash_range": 200,
+   "dash_wind": 0.7,
+   "dash_speed": 3.2,
+   "atk_anim": true,
+   "full": true,
+   "desc": "蓄力 0.7 秒后直线冲撞。",
+   "ecol": [
+    0.8,
+    0.75,
+    0.65
+   ]
+  },
+  "snmage": {
+   "gallery": "借用敌人。远程法术，命中使队长冰霜减速。",
+   "name": "雪怪术师组长",
+   "hp": 50.0,
+   "spd": 40.0,
+   "dmg": 9.0,
+   "r": 13.0,
+   "xp": 3.0,
+   "tex": "e_sami_snmage",
+   "tex_final": "e_sami_snmage",
+   "anchor": "foot",
+   "ai": "ranged",
+   "range": 250.0,
+   "cd": 3.2,
+   "shot_spd": 150,
+   "atk": "法术",
+   "cap": 6,
+   "atk_anim": true,
+   "full": true,
+   "desc": "法术弹命中时附带 0.8 秒冰霜减速。",
+   "ecol": [
+    0.7,
+    0.85,
+    1.0
+   ],
+   "cold_add": 35.0,
+   "_cold": "原作「让我方干员陷入寒冷」；每发法术弹 +35（约 3 发顶满）"
+  },
+  "rockback": {
+   "gallery": "借用敌人（高阶）。厚甲缓行，靠近后重击地面。",
+   "name": "坚岩冠兽",
+   "hp": 360.0,
+   "spd": 30.0,
+   "dmg": 14.0,
+   "r": 18.0,
+   "xp": 8.0,
+   "tex": "e_sami_rockback",
+   "tex_final": "e_sami_rockback",
+   "anchor": "foot",
+   "ai": "melee",
+   "heavy": true,
+   "armor": 0.7,
+   "pattern": "stomp",
+   "prepare_range": 300,
+   "stomp_range": 180,
+   "stomp_r": 140,
+   "stomp_cd": 5.0,
+   "atk_anim": true,
+   "cap": 4,
+   "tier_cap": true,
+   "full": true,
+   "desc": "受到的非真实伤害 −30%，难以击退；靠近后重击地面。",
+   "ecol": [
+    0.6,
+    0.6,
+    0.62
+   ]
+  },
+  "hound": {
+   "gallery": "主题敌人（高阶）。高速扑击的兽亲。",
+   "name": "王者友伴",
+   "hp": 150.0,
+   "spd": 135.0,
+   "dmg": 11.0,
+   "r": 16.0,
+   "xp": 4.0,
+   "tex": "e_sami_hound",
+   "tex_final": "e_sami_hound",
+   "anchor": "foot",
+   "ai": "melee",
+   "pattern": "dash",
+   "dash_range": 260,
+   "dash_wind": 0.5,
+   "dash_speed": 3.6,
+   "atk_anim": true,
+   "cap": 4,
+   "tier_cap": true,
+   "collapse": true,
+   "full": true,
+   "desc": "高速接近后扑击。",
+   "ecol": [
+    0.85,
+    0.7,
+    0.4
+   ]
+  },
+  "shadow": {
+   "gallery": "主题敌人。随双王出现的魂影，不进普通刷怪池。",
+   "name": "可汗片影",
+   "hp": 18.0,
+   "spd": 80.0,
+   "dmg": 8.0,
+   "r": 9.0,
+   "xp": 1.0,
+   "tex": "e_sami_shadow",
+   "tex_final": "e_sami_shadow",
+   "anchor": "foot",
+   "ai": "melee",
+   "no_spawn": true,
+   "collapse": true,
+   "full": true,
+   "desc": "只由结局四 Boss 召唤。",
+   "ecol": [
+    0.5,
+    0.45,
+    0.6
+   ]
+  },
+  "frostd": {
+   "gallery": "精英（借用）。周围低温，范围内队员攻击速度降低。",
+   "name": "寒霜",
+   "hp": 34.0,
+   "spd": 50.0,
+   "dmg": 6.0,
+   "r": 16.0,
+   "xp": 2.0,
+   "tex": "e_sami_frostd",
+   "tex_final": "e_sami_frostd",
+   "anchor": "foot",
+   "ai": "ranged",
+   "range": 220.0,
+   "cd": 2.5,
+   "role": "elite",
+   "elite_after": 240,
+   "hover": true,
+   "chill_aura": {
+    "r": 150.0,
+    "atk_spd": -0.3
+   },
+   "full": true,
+   "desc": "半径 150 内的队员攻击速度 −30%。",
+   "ecol": [
+    0.7,
+    0.9,
+    1.0
+   ],
+   "cold_aura": {
+    "r": 150.0,
+    "per_sec": 15.0
+   },
+   "_cold": "光环内每秒 +15（站满约 6.7 秒顶满），同时保留原攻速光环 chill_aura"
+  },
+  "uamord": {
+   "gallery": "精英（借用）。披甲的术师，远程法术。",
+   "name": "乌萨斯高级着铠术师",
+   "hp": 32.0,
+   "spd": 46.0,
+   "dmg": 9.0,
+   "r": 16.0,
+   "xp": 2.0,
+   "tex": "e_sami_uamord",
+   "tex_final": "e_sami_uamord",
+   "anchor": "foot",
+   "ai": "ranged",
+   "range": 250.0,
+   "cd": 2.2,
+   "atk": "法术",
+   "role": "elite",
+   "elite_after": 120,
+   "armor": 0.8,
+   "atk_anim": true,
+   "full": true,
+   "desc": "受到的非真实伤害 −20%。",
+   "ecol": [
+    0.55,
+    0.5,
+    0.45
+   ]
+  },
+  "shaman": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（3:30）。",
+   "name": "陷落雪祀",
+   "hp": 2700.0,
+   "spd": 70.0,
+   "dmg": 16.0,
+   "r": 22.0,
+   "xp": 60.0,
+   "tex": "e_sami_shaman",
+   "tex_final": "e_sami_shaman",
+   "ai": "ranged",
+   "range": 300.0,
+   "cd": 99.0,
+   "role": "boss",
+   "script": "sami/shaman",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §2.3，Boss 会话的脚本单子换成 shaman.gd",
+   "person": "sami_mid_body",
+   "family": "shaman",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "bcol_core": [
+    0.95,
+    0.96,
+    1.0
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "cold_add": 30.0,
+   "_cold": "原作普攻附寒冷 4.5 秒并跳 3 个目标；寒链每根针 +30、链跳每跳同样加（Boss 来源最多加到 90）"
+  },
+  "vine": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（3:30）。",
+   "name": "纠缠藤蔓",
+   "hp": 2700.0,
+   "spd": 30.0,
+   "dmg": 22.0,
+   "r": 30.0,
+   "xp": 60.0,
+   "tex": "e_sami_vine",
+   "tex_final": "e_sami_vine",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/vine",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §2.5，Boss 会话的脚本单子换成 vine.gd",
+   "person": "sami_mid_body",
+   "family": "vine",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.45,
+    0.85,
+    0.35
+   ],
+   "bcol_core": [
+    0.96,
+    1.0,
+    0.92
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.45,
+    0.85,
+    0.35
+   ]
+  },
+  "shaman2": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（7:00）。",
+   "name": "空洞雪祀",
+   "hp": 2700.0,
+   "spd": 70.0,
+   "dmg": 18.0,
+   "r": 24.0,
+   "xp": 60.0,
+   "tex": "e_sami_shaman2",
+   "tex_final": "e_sami_shaman2",
+   "ai": "ranged",
+   "range": 300.0,
+   "cd": 99.0,
+   "role": "boss",
+   "script": "sami/shaman",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §2.4，Boss 会话的脚本单子换成 shaman.gd",
+   "family": "shaman",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.45,
+    0.48,
+    0.95
+   ],
+   "bcol_core": [
+    0.95,
+    0.96,
+    1.0
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.45,
+    0.48,
+    0.95
+   ],
+   "cold_add": 30.0,
+   "_cold": "同陷落雪祀，链跳 4 次"
+  },
+  "vine2": {
+   "bossbar_motif": "ice",
+   "gallery": "中期 Boss（7:00）。",
+   "name": "古老藤蔓",
+   "hp": 3400.0,
+   "spd": 30.0,
+   "dmg": 22.0,
+   "r": 32.0,
+   "xp": 60.0,
+   "tex": "e_sami_vine2",
+   "tex_final": "e_sami_vine2",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/vine",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §2.6，Boss 会话的脚本单子换成 vine.gd",
+   "family": "vine",
+   "gates": [
+    0.5
+   ],
+   "act_min": [
+    6.0,
+    6.0
+   ],
+   "bcol": [
+    0.38,
+    0.7,
+    0.42
+   ],
+   "bcol_core": [
+    0.96,
+    1.0,
+    0.92
+   ],
+   "draw_full": true,
+   "intro": {
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.38,
+    0.7,
+    0.42
+   ]
+  },
+  "lead": {
+   "bossbar_motif": "ice",
+   "gallery": "结局二「直至冬夜降临」的最终 Boss。",
+   "name": "「木裂」埃克提尔尼尔",
+   "hp": 6000.0,
+   "spd": 90.0,
+   "dmg": 20.0,
+   "r": 26.0,
+   "xp": 0.0,
+   "tex": "e_sami_lead",
+   "tex_final": "e_sami_lead",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/lead",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §3.2，Boss 会话的脚本单子换成 lead.gd",
+   "gates": [
+    0.7,
+    0.4,
+    0.1
+   ],
+   "act_min": [
+    13.0,
+    13.0,
+    13.0,
+    13.0
+   ],
+   "bcol": [
+    0.9,
+    0.92,
+    0.97
+   ],
+   "bcol_core": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "draw_full": true,
+   "intro": {
+    "cn": "",
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.9,
+    0.92,
+    0.97
+   ],
+   "bcol_trail": [
+    0.55,
+    0.2,
+    0.2
+   ],
+   "_frost": "原作攻击附寒冷 4.5 秒；本作按 docs/393 §1.4 压到 1.0–1.5 秒，走现成 frost 减速",
+   "cold_add": 30.0,
+   "cold_pulse": 40.0,
+   "_cold": "原作攻击附寒冷、每 5 秒对周围施加寒冷；普攻 +30、霜息脉冲 +40（Boss 来源最多加到 90）"
+  },
+  "cresson": {
+   "bossbar_motif": "ice",
+   "gallery": "结局三「自深处的一瞥」的最终 Boss。",
+   "name": "无垠回荡克雷松",
+   "hp": 4600.0,
+   "spd": 0.0,
+   "dmg": 16.0,
+   "r": 34.0,
+   "xp": 0.0,
+   "tex": "e_sami_cresson",
+   "tex_final": "e_sami_cresson",
+   "ai": "melee",
+   "range": 340.0,
+   "cd": 1.5,
+   "role": "boss",
+   "script": "sami/cresson",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §3.3，Boss 会话的脚本单子换成 cresson.gd",
+   "gates": [
+    0.66,
+    0.33
+   ],
+   "act_min": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "bcol": [
+    0.75,
+    0.6,
+    0.95
+   ],
+   "bcol_core": [
+    1.0,
+    0.96,
+    1.0
+   ],
+   "draw_full": true,
+   "intro": {
+    "cn": "",
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.75,
+    0.6,
+    0.95
+   ],
+   "hover": true,
+   "phys_taken": 0.2,
+   "arts_taken": 0.2,
+   "stab_taken": 3.5,
+   "_taken": "用户 11-20 定（docs/393 §8 第 4 条）：不做真无敌，平时受伤 ×0.5（phys_taken / arts_taken，代码已读），空间稳定场里 ×1.0（stab_taken，代码未读，等稳定场单子）",
+   "echo_hp_frac": 0.5,
+   "echo_dmg_k": 1.5,
+   "_echo": "回荡段（形态变化）：额外生命 = 出场生命 × 0.5（约 16.1 千），伤害再 ×1.5；代码未读"
+  },
+  "khan": {
+   "bossbar_motif": "ice",
+   "gallery": "结局四「终始」的最终 Boss 之一，与路加萨尔古斯同时登场。",
+   "name": "哈兰杜汗，大地之鞭",
+   "hp": 3600.0,
+   "spd": 54.0,
+   "dmg": 18.0,
+   "r": 28.0,
+   "xp": 0.0,
+   "tex": "e_sami_khan",
+   "tex_final": "e_sami_khan",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/twin",
+   "twin": "lion",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §3.4，Boss 会话的脚本单子换成 khan.gd",
+   "gates": [],
+   "act_min": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "bcol": [
+    0.9,
+    0.35,
+    0.3
+   ],
+   "bcol_core": [
+    1.0,
+    0.94,
+    0.9
+   ],
+   "draw_full": true,
+   "intro": {
+    "cn": "",
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.9,
+    0.35,
+    0.3
+   ],
+   "pair_gates": "sum",
+   "decisive": {
+    "spd_k": 2.0,
+    "cd_k": 0.6,
+    "taken": 1.0,
+    "spd": 100.0
+   },
+   "first_down_reward": false,
+   "_pair": "双王：卡点按两王合计生命算；任一方倒下另一方进决胜（移速 ×2、冷却 ×0.6、受伤 ×0.7）；先倒下的不掉额外奖励（用户 11-20 定，docs/393 §8 第 7 条）。代码未读，等双王单子"
+  },
+  "lion": {
+   "bossbar_motif": "ice",
+   "gallery": "结局四「终始」的最终 Boss 之一，与哈兰杜汗同时登场。",
+   "name": "路加萨尔古斯，历法之王",
+   "hp": 3600.0,
+   "spd": 54.0,
+   "dmg": 16.0,
+   "r": 26.0,
+   "xp": 0.0,
+   "tex": "e_sami_lion",
+   "tex_final": "e_sami_lion",
+   "ai": "melee",
+   "role": "boss",
+   "script": "sami/twin",
+   "twin": "khan",
+   "_script_ph": "占位：借蔑视体 archon.gd 的招式（不刷小怪）；招式见 docs/393 §3.4，Boss 会话的脚本单子换成 lion.gd",
+   "gates": [],
+   "act_min": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "bcol": [
+    0.66,
+    0.58,
+    1.0
+   ],
+   "bcol_core": [
+    0.96,
+    0.95,
+    1.0
+   ],
+   "draw_full": true,
+   "intro": {
+    "cn": "",
+    "en": "",
+    "sub": "",
+    "line": ""
+   },
+   "ecol": [
+    0.66,
+    0.58,
+    1.0
+   ],
+   "pair_gates": "sum",
+   "decisive": {
+    "spd_k": 2.0,
+    "cd_k": 0.6,
+    "taken": 1.0,
+    "spd": 100.0
+   },
+   "first_down_reward": false
+  }
+ }
+}

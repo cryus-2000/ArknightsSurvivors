@@ -94,8 +94,15 @@ func on_lose(amount: float, boss := false) -> void:
 	for f in fights:
 		if not f.done:
 			f.taken += amount
-			if boss:
-				f.taken_boss += amount   # Boss 来源（敌弹 / 招式 src.boss，11-26 加：Boss 本体承伤占比）
+			var sk: String = str(g.dmg_src) + ("/" + str(g.trial.move) if g.trial.move != "" else "")
+			if str(g.dmg_src) == "bullet":
+				sk = "bullet_" + str(g.telemetry.hit_type)   # 敌弹按发射者分开记（11-26：原来 Boss 弹和普通怪弹都记成 bullet）
+			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
+			if str(g.dmg_src).begins_with("boss_") or str(g.dmg_src) == "bullet":
+				f["taken_boss"] = float(f.get("taken_boss", 0.0)) + amount   # Boss 来源（招式 + 敌弹）
+			if not f.has("hit_max"):
+				f["hit_max"] = {}
+			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, float(f.maxhp0)))   # 单发最大（查单发上限 40%）
 
 
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
@@ -126,7 +133,7 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "taken_boss": 0.0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp})
+		"taken": 0.0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}})
 	if on:
 		stage = 2
 	return group
@@ -148,6 +155,10 @@ func _tick_fights() -> void:
 		for e in f.targets:
 			if e.dead:
 				continue
+			if float(e.get("move_t", -1.0)) > float(e.get("bench_mt", -1.0)):
+				e["bench_mt"] = float(e.move_t)   # 招式出手计数（预警带名字的那一下，telegraph 写 move_name / move_t）
+				var mk: String = str(e.type) + ":" + str(e.get("move_name", ""))
+				f.moves[mk] = int(f.moves.get(mk, 0)) + 1
 			var bh = g.bai.boss(e.type)
 			if float(e.get("break_t", 0.0)) > 0.0 or (bh != null and bh.taken_mult(e) > 1.0):
 				bh_any = true
@@ -165,9 +176,35 @@ func _tick_fights() -> void:
 		for b in g.ebullets:
 			if b.life > 0.0 and b.get("boss", false):
 				nb += 1
+		# 11-30：「Boss 弹 / 判定物」——再加上这场 Boss 未结算的伤害预警（落点圈、线、扇形；只画不判的 tell 不算）
+		for w in g.warns:
+			if not w.done and float(w.get("dmg", 0.0)) > 0.0 and w.owner is Dictionary and f.targets.has(w.owner):
+				nb += 1
 		f.bul_sum = float(f.get("bul_sum", 0.0)) + nb
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
+		# 空窗（11-30 协调人：水月框架「两次威胁之间没有任何危险物」的时长）：这一帧场上既没有 Boss 的预警（未结算），也没有 Boss 的弹 → 算空窗；
+		# 连续空窗段结束时记一段长度（秒）。只在 Boss 可受伤时计（登场无敌 / 撤走不算）
+		var ids: Array = f.targets.map(func(x): return int(x.id))
+		var danger: bool = nb > 0
+		if not danger:
+			for w in g.warns:
+				if not w.done and w.owner is Dictionary and ids.has(int(w.owner.get("id", -1))):
+					danger = true
+					break
+		if not danger:
+			for x in f.targets:
+				if not (x.get("ents", []) as Array).is_empty() or x.has("swave") or not (x.get("bands", []) as Array).is_empty() or x.has("cage") or not (x.get("sweeps", []) as Array).is_empty():
+					danger = true   # 脚本自己结算的场上实体（大刃片、雪浪、苗圃环、围笼、链扫）
+					break
+		if danger:
+			if float(f.get("gap_run", 0.0)) > 0.0:
+				var gl: Array = f.get("gaps", [])
+				gl.append(float(f.gap_run))
+				f["gaps"] = gl
+			f.gap_run = 0.0
+		else:
+			f.gap_run = float(f.get("gap_run", 0.0)) + dt
 		var fin: bool = int(f.slot) == D.BOSS_TIMES.size()
 		var all_dead: bool = f.targets.all(func(x): return x.dead)
 		var res := ""
@@ -195,12 +232,13 @@ func _finish(f: Dictionary, res: String) -> void:
 		hp_max += float(e.maxhp)
 	var r := {"result": res, "win": res == "win", "slot": f.slot, "boss": "+".join(f.group), "fight_t": snappedf(ft, 0.1),
 		"taken": snappedf(f.taken, 0.1), "taken_pct": snappedf(f.taken / maxf(1.0, float(f.maxhp0)), 0.001),
-		"boss_src_share": snappedf(float(f.taken_boss) / maxf(1.0, float(f.taken)), 0.001),
+		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
+		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases,
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))
@@ -314,6 +352,10 @@ func _restore() -> void:
 		g.squad.swap_leader(ld)
 	var slot := int(snap.get("slot", 1))
 	g.spawner.boss_idx = slot - 1
+	# 快照在登场那一刻写，mid_used 已含这一场的抽签；复原后 spawner 会对同一位置再抽一次，
+	# 不退掉就会把这一位的候选全排除（萨米 3:30 三个本体共用 person，池空 → spawner 除以零，11-25）
+	if slot < D.BOSS_TIMES.size() and not g.spawner.mid_used.is_empty():
+		g.spawner.mid_used.pop_back()
 	g.t = float(D.BOSS_TIMES[slot - 1]) - 0.02
 	g.rng.state = int(str(snap.get("rng", "0")))
 	g.rng_spawn.state = int(str(snap.get("rng_spawn", "0")))

@@ -26,7 +26,7 @@ static func shot(g, e: Dictionary, pos: Vector2, ang: float, spd: float, tier: i
 			total += 1
 			if int(b.get("source_id", -1)) == int(e.id):
 				own += 1
-	if own >= OWNER_CAP or total >= TOTAL_CAP:
+	if own >= int(e.get("shot_cap", OWNER_CAP)) or total >= TOTAL_CAP:   # shot_cap：单只 Boss 可覆盖（11-30 萨米结局 Boss 320，水月不设 = 原样 150）
 		return false
 	_add(g, e, pos, ang, spd, tier, o)
 	return true
