@@ -131,7 +131,8 @@ func draw_bar(cp, card: Button, o: Dictionary, i: int) -> void:
 		UI.draw_fit(card, g.font, base + Vector2(tx0, 50.0), fb, INK if sel else SUBC)
 	if sel:
 		# 原作：右侧「确定这么做？」+ 圆形对勾（再点这一条生效）
-		UI.text(card, g.font, base + Vector2(w - 16.0, 60.0), "确定这么做？", 15, INK, HORIZONTAL_ALIGNMENT_RIGHT, -1)
+		var qw: float = g.font.get_string_size("确定这么做？", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(15)).x
+		UI.text(card, g.font, base + Vector2(w - 16.0 - qw, 60.0), "确定这么做？", 15, INK)
 		var cc := base + Vector2(w - 44.0, maxf(80.0, h - 28.0))
 		card.draw_circle(cc, 17.0, Color(0.91, 0.93, 0.95, 0.97))
 		card.draw_arc(cc, 21.0, 0, TAU, 40, Color(1, 1, 1, 0.25), 1.0)

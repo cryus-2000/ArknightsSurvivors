@@ -724,12 +724,32 @@ func on_touch_btn() -> void:
 const PAGE := 2   # 面板一行最多 4 张卡：不超过 3 块全放 +「取消」；超过 3 块每页 2 块 +「下一页」+「取消」
 
 
+var _pn = null   # 密文宣告面板（themes/sami/ui/totem_panel.gd，docs/397 §8 方向 A 精修 v2，用户 11-25 认可）
+
+
 func open_panel() -> void:
 	if layouts().is_empty():
 		g.vfx.show_banner("手里没有布局密文板")
 		return
+	if not Cfg.dev_args().has("--totemcards"):   # --totemcards：退回旧的三选一卡片面板（对照用）
+		_open_overlay()
+		return
 	_ui = {"step": "L", "picks": [], "page": 0}
 	_show_layouts()
+
+
+## 自绘面板：暂停沿用选卡状态；g.choices 只放一项 "auto"（机器人 / 自动模式按 choice_bot → choice_pick 走自动宣告），玩家输入全在面板里
+func _open_overlay() -> void:
+	if _pn == null or not is_instance_valid(_pn):
+		_pn = load("res://themes/sami/ui/totem_panel.gd").new(self)
+		g.panel.get_parent().add_child(_pn)
+	_pn.get_parent().move_child(_pn, -1)
+	_ui = {"step": "A"}
+	g.choices = [{"kind": "mech", "mech": id, "id": "auto", "name": "自动宣告", "desc": "", "icon": "e_event", "chips": []}]
+	g.choice_kind = "mech"
+	g.panel.visible = false
+	g.state = g.S.CHOICE
+	_pn.open()
 
 
 ## 同一块板合并成一张卡（名字后写 ×n）；能配的排前面
@@ -818,6 +838,16 @@ func _pick_panel(of: Array) -> void:
 func choice_pick(i: int) -> void:
 	var o: Dictionary = g.choices[i]
 	var oid: String = str(o.get("id", ""))
+	if oid == "auto":   # 自绘面板开着时机器人选「自动宣告」：关面板，按机器人策略宣告
+		if _demo_done and _pn != null and is_instance_valid(_pn) and _pn.visible and _pn._ready_to_declare():
+			_pn._declare()   # 演示录像（--totemdemo）：按面板里已选的组合宣告，放宣告演出（演出结束面板自己关）
+			return
+		if _pn != null and is_instance_valid(_pn):
+			_pn.visible = false
+		_end_panel()
+		_bot_t = 0.0
+		_bot_tick(0.0)
+		return
 	if oid == "back":
 		_end_panel()
 		return
