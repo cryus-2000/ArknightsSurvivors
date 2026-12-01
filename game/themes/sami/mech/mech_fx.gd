@@ -1114,7 +1114,7 @@ func _blade_ground(w, now: float) -> void:
 		if (ot == "blade" or ot == "wanderer") and str(t.get("name", "")) == "处刑" and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
 			t["fx_pre"] = true
 			var hit_l: float = clampf((g.ppos - (t.pos as Vector2)).dot(Vector2.from_angle(float(t.ang))) + 6.0, 60.0, float(t.len))   # 12-02 原作：红线从刃尖连到落点就停（不贯穿整屏）
-			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), hit_l])
+			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), hit_l, float(t.get("fx_lh", t.len))])
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -6448,7 +6448,13 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
 	var L: float = float(t.len)
 	var hw: float = float(t.wid)
 	var rem: float = float(t.dur) - float(t.t)
-	var reach: float = L * clampf(k * 2.0, 0.0, 1.0)
+	# 12-02：刑道缝 / 竖刃只铺到队长身后一点（不拉到屏外，读成激光）；锁定后（竖刃升起）长度冻结，出手碎刃用同一长度
+	var Lw: float = clampf((g.ppos - (t.pos as Vector2)).dot(d) + 40.0, 160.0, L)
+	if rem <= 0.46:
+		if not t.has("fx_lh"):
+			t["fx_lh"] = Lw
+		Lw = float(t.fx_lh)
+	var reach: float = Lw * clampf(k * 2.0, 0.0, 1.0)
 	var p: Vector2 = t.pos
 	# 12-01 原作对照：去掉粗黑压暗带（读成粗黑锯齿条），只留一道细暗红缝 + 两侧竖刃
 	var seam: Color = BLOOD[1]
@@ -6466,7 +6472,7 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
 		x0 = x1
 	if rem <= 0.46:
 		var u: float = clampf((0.46 - rem) / 0.32, 0.0, 1.0)
-		for bl in _exec_blades(p, d, L, hw, sd):
+		for bl in _exec_blades(p, d, Lw, hw, sd):
 			var hk: float = clampf((u - float(bl[6]) * 0.85) / 0.15, 0.0, 1.0)
 			if hk <= 0.0:
 				continue
@@ -6491,7 +6497,7 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 		sparks(o, a, 0.3, 10, 480.0, [Color(1, 0.95, 0.92), BLOOD[3], BLOOD[2], BLOOD[1]], true, 0.3)
 		g.world.kick(d, 2, 0.1)
 		_tl("exec", "release")
-		for bl in _exec_blades(p, d, L, hw, sd):   # 两侧竖刃一齐碎飞
+		for bl in _exec_blades(p, d, float(ev[9]) if ev.size() > 9 else L, hw, sd):   # 两侧竖刃一齐碎飞（和预警同一长度）
 			var bp: Vector2 = (bl[0] as Vector2) + Vector2(0, -float(bl[1]) * 0.5)
 			var out: Vector2 = -(bl[3] as Vector2).normalized()
 			for j in 3:
