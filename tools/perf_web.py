@@ -115,7 +115,8 @@ def export(ref):
     import engine_patch
     engine_patch.patch_index_js(os.path.join(tmp, "index.js"))   # 同发布包（docs/50 §40）
     html = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
-    gl = open(os.path.join(TOOLS, "web", "gl_state.js"), encoding="utf-8").read()
+    gl = open(os.path.join(TOOLS, "web", "gl_mem.js"), encoding="utf-8").read() + "\n"   # 显存估算（只测量副本，docs/50 §45）：先于 gl_state 钩原型
+    gl += open(os.path.join(TOOLS, "web", "gl_state.js"), encoding="utf-8").read()
     gl += "\n" + open(os.path.join(TOOLS, "web", "power.js"), encoding="utf-8").read()   # 页面隐藏挂起音频（同发布版，docs/50 §33）
     gl += "\n" + open(os.path.join(TOOLS, "web", "web_music.js"), encoding="utf-8").read()   # 出包配乐（同发布版，docs/319 §12）
     gl += "\n" + open(os.path.join(TOOLS, "web", "perf_probe.js"), encoding="utf-8").read()   # 性能自检浮层的 WASM 内存读数（同发布版）
@@ -492,6 +493,15 @@ def memsum(log_p):
         if m:
             put(m.group(1), "touch", float(m.group(2)))
             continue
+        m = re.match(r"PF GLMEM (\S+) (\{.*\})$", ln)
+        if m:
+            try:
+                gj = json.loads(m.group(2))
+                put(m.group(1), "gl", float(gj["mb"]))
+                rows[m.group(1)]["gltop"] = gj.get("top", [])
+            except (ValueError, KeyError):
+                pass
+            continue
         m = re.match(r"PF W [\d.]+ (\d+)(?: (\d+))?$", ln)
         if m:
             peak["wasm"] = max(peak.get("wasm", 0.0), float(m.group(2) or m.group(1)))
@@ -500,12 +510,14 @@ def memsum(log_p):
         if m:
             peak["edge"] = float(m.group(1))
     def fmt(d):
-        return "wasm %4.0f（摸过 %4.0f） 显存 %4.0f（贴图 %4.0f） 音频 %3.0f  显存+音频 %4.0f  画质 %s" % (
-            d.get("wasm", -1), d.get("touch", -1), d.get("vid", -1), d.get("tex", -1), d.get("aud", -1), d.get("vid", 0) + d.get("aud", 0), d.get("q", "-"))
+        return "wasm %4.0f（摸过 %4.0f） 浏览器显存 %4.0f  引擎显存 %4.0f（贴图 %4.0f） 音频 %3.0f  引擎显存+音频 %4.0f  画质 %s" % (
+            d.get("wasm", -1), d.get("touch", -1), d.get("gl", -1), d.get("vid", -1), d.get("tex", -1), d.get("aud", -1), d.get("vid", 0) + d.get("aud", 0), d.get("q", "-"))
     out = []
     for t in ("game+5s", "late"):
         if t in rows:
             out.append("  %-8s %s" % (t, fmt(rows[t])))
+            if rows[t].get("gltop"):
+                out.append("           浏览器显存前列：" + "  ".join("%s ×%d %.1f" % (k, n, mb) for k, n, mb in rows[t]["gltop"][:8]))
     out.append("  %-8s %s" % ("峰值", fmt(peak)) + ("  Edge 树 %.0f" % peak["edge"] if "edge" in peak else ""))
     print("[内存] %s（MB）\n%s" % (os.path.basename(log_p), "\n".join(out)))
     return rows, peak
