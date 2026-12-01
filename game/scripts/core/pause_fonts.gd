@@ -2,7 +2,6 @@
 ## 暂停期间按每帧预算把各字号的数字和常用符号分帧补回。重新画字的成本落在暂停画面里，回到对局时伤害数字、计时等已经在缓存，不卡。
 ## 暂停画面里的 HUD 本身照常在画，它用到的字会自然补回。
 ## 补字靠真的画一遍（界面层和世界层各挂一个看不见的画笔节点）：屏上的字按窗口过采样倍数栅格化，FontFile.render_glyph 只补基础字号那份，补了也用不上。
-## web/pause_font_warm_all（缺省 0）：1 = 清之前各字号用过的字全部补回（不只数字），测量用
 ## 开关：web/pause_font_clear（缺省 1，只在手机网页生效；--bal=web/pause_font_clear=0 退回）；--pausefontclear 任何平台都开（测量用）。
 ## 两次清至少隔 web/pause_font_gap 秒（缺省 60）：前期升级很密，每次都清只会反复重画字。
 ## 测量：有开发参数时每次暂停结束后打印 PF PAUSEFONT（暂停画面里最长一帧、回到对局 1 秒内最长一帧），不清时也打印，当对照。
@@ -121,25 +120,13 @@ func _on_open(g) -> void:
 	_last_clear_ms = Time.get_ticks_msec()
 	var c0 := Time.get_ticks_usec()
 	# 清之前记下各字体用过的字号（基础字号缓存里有登记），清完把这些字号的数字和常用符号画一遍
-	var all: bool = Bal.v("web/pause_font_warm_all", 0.0) > 0.0
-	var ts := TextServerManager.get_primary_interface()
 	var plan: Array = []
 	for fp in Cfg.FONT_PATHS:
 		var ff = load(fp)
 		if not ff is FontFile or ff.get_cache_count() == 0:
 			continue
 		for sz in ff.get_size_cache_list(0):
-			var txt := WARM_CHARS
-			if all:
-				txt = ""
-				for gi in ff.get_glyph_list(0, sz):
-					var ch: int = ts.font_get_char_from_glyph_index(ff.get_rid(), sz.x, gi)
-					if ch > 32:
-						txt += String.chr(ch)
-			var i := 0
-			while i < txt.length():
-				plan.append([ff, sz.x, sz.y, txt.substr(i, 24)])
-				i += 24
+			plan.append([ff, sz.x, sz.y, WARM_CHARS])
 	Cfg.slim_fonts(true)
 	_ensure_painters(g)
 	_warm.clear()
