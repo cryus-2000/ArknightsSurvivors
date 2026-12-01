@@ -1076,11 +1076,16 @@ func _blade_ground(w, now: float) -> void:
 	var pf: bool = g.prof_on
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	gpuffs = _draw_puffs(cv, gpuffs, now)
-	if pf: t0 = g.prof_add("fxg_puffs", t0)
+	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
 	_draw_bscars(w, cv, now)
 	_draw_barcs(w, now)
-	if pf: t0 = g.prof_add("fxg_scars", t0)
+	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
+	if pf:
+		for t in g.warns:   # --prof：同屏萨米预警按形状 / 名字计数（找预警段耗时来源）
+			if not t.done and str(t.get("skin", "")) == "sami_blade":
+				var wk: String = "fxw_" + str(t.shape) + ("_exec" if str(t.get("name", "")) == "处刑" else ("_carpet" if str(t.get("name", "")) == "黑毯" else ""))
+				g.prof[wk] = int(g.prof.get(wk, 0)) + 1000
 	for t in g.warns:
 		if t.done or str(t.get("skin", "")) != "sami_blade":
 			continue
@@ -1119,20 +1124,41 @@ func _blade_ground(w, now: float) -> void:
 				var nseg: int = clampi(int((a1 - a0) * r3 / 22.0), 10, 56)
 				var gr: float = clampf(k * 1.4, 0.3, 1.0)
 				var bands := [[1.0, BAND_COL[0], 0], [0.7, BAND_COL[1], 3], [0.42, BAND_COL[2], 7]]
+				var pfc: bool = g.prof_on
+				var tc0: int = Time.get_ticks_usec() if pfc else 0
+				var alt: bool = _alt()
 				for bi in 3:
 					var bf: float = float(bands[bi][0])
 					if bi > 0 and k < 0.2 + 0.2 * float(bi):
 						break
-					var solid := PackedVector2Array([t.pos])
-					var edge := PackedVector2Array([t.pos])
-					for i in nseg + 1:
-						var bb: float = lerpf(a0, a1, float(i) / float(nseg))
-						var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
-						var rr: float = r3 * jj * gr * bf
-						edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
-						solid.append(t.pos + Vector2.from_angle(bb) * rr)
-					_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
-					cv.draw_colored_polygon(solid, bands[bi][1])
+					# 12-01 减负：范围长满后（gr = 1）顶点按预警缓存；扇形从刀心出发是星形，按扇形三角化（不走任意多边形三角化），像素不变
+					var ckey := Vector3(float(t.ang), gr, float(bi))
+					if not t.has("fx_cone_c"):
+						t["fx_cone_c"] = {}
+					var cc = t.fx_cone_c.get(bi)
+					var solid: PackedVector2Array
+					var edge: PackedVector2Array
+					if not alt and cc is Array and cc[0] == ckey:
+						solid = cc[1]
+						edge = cc[2]
+					else:
+						solid = PackedVector2Array([t.pos])
+						edge = PackedVector2Array([t.pos])
+						for i in nseg + 1:
+							var bb: float = lerpf(a0, a1, float(i) / float(nseg))
+							var jj: float = 0.84 + 0.14 * float(absi(hash(Vector2i(sd + int(bands[bi][2]), i))) % 100) / 100.0
+							var rr: float = r3 * jj * gr * bf
+							edge.append(t.pos + Vector2.from_angle(bb) * (rr + 10.0))
+							solid.append(t.pos + Vector2.from_angle(bb) * rr)
+						if gr >= 1.0:
+							t.fx_cone_c[bi] = [ckey, solid, edge]
+					if alt:
+						_dither_poly(cv, edge, bands[bi][1])   # 交界抖动（含最外圈与雪地交界）：这一档颜色按棋盘伸出 10 像素
+						cv.draw_colored_polygon(solid, bands[bi][1])
+					else:
+						_dither_fan(cv, edge, bands[bi][1])
+						_fan_fill(cv, solid, bands[bi][1])
+				if pfc: g.prof_add(_pk("fxg_cone"), tc0)
 				for i in 6:
 					_pcrack(w, t.pos, lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025, r3 * 0.97, k, sd + i * 17)
 				if k > 0.55 and t.get("owner") is Dictionary:
@@ -1208,7 +1234,7 @@ func _blade_ground(w, now: float) -> void:
 					var aa3: float = rng.randf() * TAU
 					_fog(t.pos + Vector2(cos(aa3), sin(aa3) * gy) * rng.randf_range(r * 0.6, r), 1, 0.7, 0.0, true, 0.8, Vector2(cos(aa3), sin(aa3) * gy) * -20.0)
 	w.tb_flush()
-	if pf: t0 = g.prof_add("fxg_warns", t0)
+	if pf: t0 = g.prof_add(_pk("fxg_warns"), t0)
 	for id in blade_list.keys():
 		var it: Array = blade_list[id]
 		var e: Dictionary = it[0]
@@ -6157,6 +6183,35 @@ const BAND_COL := [Color(0.33, 0.45, 0.54), Color(0.27, 0.38, 0.48), Color(0.21,
 ## 交界抖动：白色 50% 棋盘纹理（1 美术格 = 2 世界像素），按世界坐标贴、乘色带颜色
 var dither_tex: ImageTexture = null
 const DITHER_W := 1024.0   # 纹理覆盖的世界像素（512 美术格）
+
+
+## 扇形（pts[0] = 扇心，其余沿弧）按扇形三角化提交：同 draw_colored_polygon 的像素，不跑 Geometry2D 三角化（12-01 减负）
+func _fan_idx(n: int) -> PackedInt32Array:
+	var idx := PackedInt32Array()
+	for q in range(1, n - 1):
+		idx.append_array([0, q, q + 1])
+	return idx
+
+
+func _fan_fill(cv, pts: PackedVector2Array, col: Color) -> void:
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), _fan_idx(pts.size()), pts, cols)
+
+
+func _dither_fan(cv, pts: PackedVector2Array, col: Color) -> void:
+	if dither_tex == null:
+		_dither_poly(cv, pts, col)   # 首次生成棋盘贴图
+		return
+	var org: Vector2 = ((pts[0] - Vector2(DITHER_W, DITHER_W) * 0.5) * 0.5).floor() * 2.0
+	var uv := PackedVector2Array()
+	for q in pts:
+		uv.append((q - org) / DITHER_W)
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), _fan_idx(pts.size()), pts, cols, uv, PackedInt32Array(), PackedFloat32Array(), dither_tex.get_rid())
 
 
 func _dither_poly(cv, pts: PackedVector2Array, col: Color) -> void:
