@@ -78,7 +78,10 @@ func on() -> bool:
 var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：显形期不走 mid_card 的方块点环，12-01 协调人）
 
 
-func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false) -> void:
+var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半径；水月未登记 = 和大弹同档（原样）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0) -> void:
 	if RAMP.has(t):
 		return
 	RAMP[t] = ramp
@@ -87,6 +90,8 @@ func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := fals
 	TYPES.append(t)
 	if hold_own:
 		_hold_own[t] = true
+	if heavy_r > 0.0:
+		_heavy_r[t] = heavy_r
 	_hooked = false
 
 
@@ -157,9 +162,11 @@ func mine(b: Dictionary) -> bool:
 ## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
 func _kind(t: String, b: Dictionary) -> Array:
 	var r: float = float(b.get("r", 6.0))
-	if b.get("mc", false):
-		r = [6.0, 7.0, 11.0][clampi(int(b.get("tier", 0)), 0, 2)]
 	var sh: Array = SHAPE[t]
+	if b.get("mc", false):
+		if int(b.get("tier", 0)) >= 3 and _heavy_r.has(t):
+			return [sh[1], float(_heavy_r[t])]
+		r = [6.0, 7.0, 11.0][clampi(int(b.get("tier", 0)), 0, 2)]
 	if t == "immortal" or str(b.get("kind", "")) == "boss_blade":
 		return ["crescent", 9.0 * maxf(0.75, r / 12.0)]
 	if r <= 6.0:
