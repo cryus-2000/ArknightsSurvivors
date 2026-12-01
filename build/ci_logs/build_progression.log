@@ -1,20 +1,17 @@
 # build_progression
-# 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/build_progression_test.tscn -- --regression --seed=1 --balance --seed=1 --op=texas --squad=hoshiguma,eyjafjalla
-# 用时 11 秒；结束时全机 Godot 3 个
+# 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/build_progression_test.tscn -- --regression --seed=1 --bal=ult/rework=0 --bal=growth/late_shape=0 --bal=growth/visible_nodes=0 --bal=growth/elite_show=0 --balance --seed=1 --op=texas --squad=hoshiguma,eyjafjalla
+# 用时 13 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
+PF FXLAZY t=0.0 hoshiguma n=9 ms=5
+PF FXLAZY t=0.0 eyjafjalla n=26 ms=16
+PF FXLAZY t=2.1 suzuran n=3 ms=1
 170 checks, 0 failed
 BUILD PROGRESSION failures=0
-ERROR: 5 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+PF RUNRELEASE tex=0 audio=0
 
 
 ## stderr
-WARNING: 51 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)
-ERROR: 23 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:822)
-ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketSmallE
-   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
 
