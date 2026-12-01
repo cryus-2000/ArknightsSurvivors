@@ -598,7 +598,7 @@ func _bb_on() -> bool:
 	if not _bb_reg:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true)   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 	return w.bbv2.on()
 
 
@@ -1113,7 +1113,8 @@ func _blade_ground(w, now: float) -> void:
 		# 处刑（11-30 原作设定重写）：斩光比结算早 0.08 秒出手（0.06 秒伸满），命中顿帧冻住的是整道斩光
 		if (ot == "blade" or ot == "wanderer") and str(t.get("name", "")) == "处刑" and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
 			t["fx_pre"] = true
-			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid)])
+			var hit_l: float = clampf((g.ppos - (t.pos as Vector2)).dot(Vector2.from_angle(float(t.ang))) + 6.0, 60.0, float(t.len))   # 12-02 原作：红线从刃尖连到落点就停（不贯穿整屏）
+			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), hit_l])
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -1205,9 +1206,15 @@ func _blade_ground(w, now: float) -> void:
 					continue
 				# 投刃 / 追猎 / 猎斩：沿线一条连续黑雾带往前铺到 k（宽 = 判定宽，不画两侧刻痕——会读成虚线），中线一道暗红裂缝
 				# 11-30：软边雾带 → 硬边宽窄起伏的深蓝灰压暗带（和大横斩 / 黑毯同一套），中线裂缝
-				_crack(w, t.pos, float(t.ang), L, k, sd, 4.0)   # 12-01：去压暗带（读成粗黑锯齿条），只留一道裂缝
-				if rng.randf() < 0.4:
-					_fog(t.pos + d * rng.randf_range(0.0, L * k), 1, 0.6, 0.0, true, 0.7)
+				# 12-02 原作对照：黑锯齿长线 + 墨团读成黑色闪电 / 激光 → 删掉；只在结算前 0.6 秒画一道淡红虚线，结算即消失
+				var rem_l: float = float(t.dur) - float(t.t)
+				if rem_l <= 0.6 and float(t.get("dmg", 0.0)) > 0.0:
+					var fa: float = clampf((0.6 - rem_l) / 0.15, 0.0, 1.0) * 0.45
+					var xd := 10.0
+					while xd < L:
+						var xe: float = minf(L, xd + 10.0)
+						w.tb_line(_snap(t.pos + d * xd), _snap(t.pos + d * xe), Color(BLOOD[2], fa), 2.0)
+						xd = xe + 8.0
 			"circle":
 				var r: float = float(t.r)
 				var gy: float = g.combat.GROUND_Y
@@ -1531,8 +1538,8 @@ func _thrown(w, x: Dictionary, t: float, hold: float) -> void:
 	w.tb_flush()
 	var lk: float = clampf(t / maxf(0.08, hold), 0.0, 1.0) if hold > 0.0 else 1.0
 	_long_wave_shape(g.wcv, x.pos + Vector2(0, -12), dv, dv.orthogonal(), 64.0 * (0.4 + 0.6 * lk), 18.0 * lk, 16.0, 0.0, false, t < hold + 0.05, 4242)
-	if t >= hold:
-		_fog(x.pos - dv * 30.0, 1, 0.55, 0.0, true, 0.9, -x.vel * 0.15)
+	if t >= hold:   # 12-02：去掉身后黑烟（一路留下墨团读成黑线），只留一截淡拖影（≤ 2 个刃身长）
+		_long_wave_shape(g.wcv, x.pos + Vector2(0, -12) - dv * 40.0, dv, dv.orthogonal(), 64.0 * 0.55, 18.0 * 0.55, 10.0, 0.0, true, false, 4242)
 
 
 ## 预警外弧：一道连续的暗红斩痕弧（暗边 + 深红芯，中间厚两头尖），k 0→1 从中间往两头长
@@ -6490,22 +6497,23 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 			for j in 3:
 				var vv: Vector2 = (out * rng.randf_range(120.0, 260.0) + d * rng.randf_range(-60.0, 120.0)) + Vector2(0, -rng.randf_range(80.0, 200.0))
 				_add(bp + Vector2(rng.randf_range(-4, 4), rng.randf_range(-6, 6)), vv, rng.randf_range(0.4, 0.6), [BK, STEEL[2], BLOOD[2]][j], rng.randf_range(4.0, 6.0), 3, 700.0)
-	# 斩线：两端尖、中段最宽（白芯半宽 2.5、红边半宽 5、暗描边半宽 7）
-	if age < 0.3:   # 12-01 原作：细亮红线 0.1 秒拉满全长、0.2 秒淡出
-		var ext: float = clampf(age / 0.1, 0.0, 1.0)
-		var thin: float = 1.0 - clampf((age - 0.1) / 0.2, 0.0, 1.0)
-		var n := 16
-		for i in n:
-			var f0: float = float(i) / float(n)
-			if f0 >= ext:
-				break
-			var f1: float = minf(float(i + 1) / float(n), ext)
-			var w0: float = sqrt(sin(PI * f0)) * thin
-			var w1: float = sqrt(sin(PI * f1)) * thin
-			var a0: Vector2 = o + d * L * f0
-			var a1: Vector2 = o + d * L * f1
-			w.tb_quad(_snap(a0 + nv * 3.0 * w0), _snap(a1 + nv * 3.0 * w1), _snap(a1 - nv * 3.0 * w1), _snap(a0 - nv * 3.0 * w0), BLOOD[2])
-			w.tb_quad(_snap(a0 + nv * 1.2 * w0), _snap(a1 + nv * 1.2 * w1), _snap(a1 - nv * 1.2 * w1), _snap(a0 - nv * 1.2 * w0), Color(1.0, 0.86, 0.8))
+	# 斩线（12-02 原作对照）：一道细红光线（约 3 px）从刃尖 0.06 秒「劈」到落点（队长投影处，不越过目标、不拉到屏外），
+	# 之后 0.24 秒淡出；落点一颗红十字星同时淡掉。不画全长、不画粗光柱
+	var Lh: float = float(ev[8]) if ev.size() > 8 else L
+	if age < 0.3:
+		var ext: float = clampf(age / 0.06, 0.0, 1.0)
+		ext = 1.0 - (1.0 - ext) * (1.0 - ext)
+		var al: float = 1.0 - clampf((age - 0.06) / 0.24, 0.0, 1.0)
+		var tip: Vector2 = o + d * Lh * ext
+		w.tb_line(_snap(o), _snap(tip), Color(BLOOD[2], al), 3.0)
+		w.tb_line(_snap(o + d * 4.0), _snap(tip - d * 4.0 * ext), Color(1.0, 0.86, 0.8, al), 1.0)
+		if ext >= 1.0:
+			var cs: float = 14.0 * (0.6 + 0.4 * al)
+			for dd in [Vector2(1, 0), Vector2(0, 1)]:
+				var vv: Vector2 = dd * cs
+				var tt: Vector2 = Vector2(-dd.y, dd.x) * 2.0
+				w.tb_poly(PackedVector2Array([tip - vv, tip + tt, tip + vv, tip - tt]), Color(BLOOD[2], al))
+				w.tb_poly(PackedVector2Array([tip - vv * 0.5, tip + tt * 0.5, tip + vv * 0.5, tip - tt * 0.5]), Color(1.0, 0.9, 0.85, al))
 	# 刃尖出手点：一个小的红白十字闪（0.1 秒）
 	if age < 0.1:
 		var cs: float = 22.0 * (1.0 - age / 0.1)
