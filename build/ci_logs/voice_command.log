@@ -2094,8 +2094,4 @@ ERROR: Can't use get_node() with absolute paths from outside the active scene tr
        [3] _pool_rules (res://tests/voice_command_cases.gd:260)
        [4] run (res://tests/voice_command_cases.gd:128)
        [5] _ready (res://tests/voice_command_test.gd:7)
-WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:822)
 
