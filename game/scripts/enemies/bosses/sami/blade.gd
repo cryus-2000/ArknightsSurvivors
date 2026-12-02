@@ -253,6 +253,34 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 	pick(e, ready, dir, dist)
 
 
+## 大斩冲击波（12-03 协调人选「大斩只甩 1 道宽冲击波」）：大斩结算时从本体朝队长甩出一道宽而慢的斩波——一道，不散；
+## 判定照长斩波写法沿弧排一串重弹（r12，间距 32，受击无敌内只扣一次），弧长 300、弓高 34，hold 0.3 显形后 150/秒飞到 560。
+## 画面：bb.wv 组字段同 _wave（mech_fx._long_wave 画成一整道），grp.big = true 给 fx 认作大档
+const SHOCK_L := 300.0
+const SHOCK_SPD := 150.0
+const SHOCK_REACH := 560.0
+
+
+func _shock(e: Dictionary) -> void:
+	var c: Vector2 = e.pos
+	var a: float = (g.ppos - c).angle()
+	var dir := Vector2.from_angle(a)
+	var nv: Vector2 = dir.orthogonal()
+	var grp := {"a": a, "L": SHOCK_L, "bow": 34.0, "th": 14.0, "hold": 0.3, "sd": absi(hash(Vector2i(int(g.t * 60.0), int(c.x)))) % 9973, "big": true}
+	var k: int = int(ceil(SHOCK_L / 32.0)) + 1
+	for j in k:
+		var f: float = float(j) / float(k - 1) * 2.0 - 1.0
+		var sp: float = f * SHOCK_L * 0.5
+		var fw: float = 34.0 * (1.0 - f * f)
+		var n0: int = g.ebullets.size()
+		shot(e, c + dir * 60.0 + nv * sp + dir * fw, a, SHOCK_SPD, 3, _wpct(e), {"hold": 0.3, "life": (SHOCK_REACH - 60.0) / SHOCK_SPD})
+		if g.ebullets.size() > n0:
+			var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
+			bb["wv"] = grp
+			bb["wv_s"] = sp
+			bb["wv_f"] = fw
+
+
 ## ---- 余波碎屑（11-28，docs/393 §14.1）：刀口 / 斩光尽头溅出 n 片短程碎刃，沿 ang 两侧 ±spread 散开；不瞄队长，飞约 200 就消失
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.5) -> void:
 	for i in n:
@@ -592,6 +620,7 @@ func _a_sweep(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	w.cb = func(ww):
 		_recover(e, 0.6 + FOLLOW_T)
 		_ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": SWEEP_R, "life": 0.35})
+		_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 		_follow(e, 0.15)   # 12-03：刃波 → 收尾小斩
 	return SWEEP_T + 0.15 + FOLLOW_T + 0.45
 
@@ -621,6 +650,7 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		e.pos = p
 		_recover(e, 0.7 + FOLLOW_T)
 		_ent(e, {"k": "slam", "pos": p, "r": SLAM_R, "life": 0.4})
+		_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 		_follow(e, 0.2)   # 12-03：背向 200° 扇 7 道刃波 → 收尾小斩
 	return 0.8 + LEAP_T + 0.2 + FOLLOW_T + 0.5
 
@@ -636,6 +666,7 @@ func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	w.cb = func(_ww):
 		_recover(e, 0.5 + FOLLOW_T)
 		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
+		_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 		_follow(e, 0.15)   # 12-03：一圈 5 道刃波 → 收尾小斩
 	return 1.5 + 0.15 + FOLLOW_T + 0.4
 
@@ -668,6 +699,7 @@ func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, ts, func():
 			e.erase("charge")
 			_ent(e, {"k": "brake", "pos": e.pos, "ang": dv.angle(), "r": 60.0, "life": 0.4})
+			_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 			_follow(e, 0.1))   # 12-03：刹地 60° 扇 5 道刃波 → 收尾小斩（刹地回身补一刀）
 	return CHARGE_T + ts + CHARGE_REC + FOLLOW_T
 
@@ -702,6 +734,7 @@ func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 				if last:   # 12-03：每块的 40° 刃波删掉；最后一块斩光后补收尾小斩
 					_recover(e, 0.1 + FOLLOW_T + 0.3)
+					_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 					_follow(e, 0.1))
 	_sink(e, 0.3)
 	return 0.3 + 1.0 * n + FOLLOW_T
@@ -738,6 +771,7 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			e.pos = qq
 			_ent(e, {"k": "spin", "pos": qq, "r": 50.0, "life": 0.25})
 			if last:   # 12-03：每段 60° 刃波 5 道删掉；冲完最后一段补收尾小斩
+				_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 				_follow(e, 0.1)
 			_recover(e, 0.6 + FOLLOW_T if last else HUNT_PAUSE)
 		later(e, t, func(): _glide_to(e, [qq], 800.0))
