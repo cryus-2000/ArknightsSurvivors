@@ -803,7 +803,7 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var life: float = float(b.life)
 	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
 	var seed0: int = int(gp.get("sd", 0))
-	var ink: bool = gp.get("big", false)
+	var ink: bool = gp.get("big", false) or float(gp.L) <= 150.0   # 12-03：同行者短弧刃（弧长 90）也走墨棕——一排红色短弧读成「红色小月牙」
 	if age >= hold + 0.05 and brk <= 0.0:
 		_long_wave_shape(cv, c - dir * (th + 6.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0, ink)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
 		if rng.randf() < (0.6 if ink else 0.35):
