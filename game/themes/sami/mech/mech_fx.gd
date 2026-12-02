@@ -595,7 +595,7 @@ const BB_RAMP := {
 	"vine": [Color8(246, 255, 234), Color8(206, 242, 192), Color8(160, 228, 140), Color8(115, 217, 89), Color8(56, 128, 36), Color8(30, 20, 12)],      # 藤绿 104°，暗边土褐
 	"vine2": [Color8(246, 255, 234), Color8(196, 228, 198), Color8(150, 206, 156), Color8(97, 179, 107), Color8(48, 108, 58), Color8(30, 20, 12)],     # 苔绿 130°
 	"will": [Color8(255, 255, 255), Color8(214, 210, 244), Color8(160, 150, 222), Color8(104, 92, 184), Color8(58, 46, 124), Color8(22, 12, 46)],     # 冰白低饱和 + 暗紫边（§10.6）
-	"lead": [Color8(255, 255, 255), Color8(214, 218, 236), Color8(150, 156, 190), Color8(96, 100, 138), Color8(52, 50, 76), Color8(40, 6, 12)],     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
+	"lead": [Color8(255, 236, 226), Color8(232, 176, 160), Color8(190, 96, 78), Color8(140, 44, 36), Color8(84, 30, 22), Color8(30, 12, 8)],   # 12-03 协调人：浅白圆弹在雪地上又淡又碎 → 木裂专属深木褐 / 暗红     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
 	"cresson": [Color8(255, 245, 255), Color8(236, 216, 255), Color8(217, 179, 255), Color8(179, 117, 242), Color8(124, 64, 196), Color8(40, 16, 64)],  # 淡紫 270°
 	"khan": [Color8(255, 240, 230), Color8(246, 170, 160), Color8(230, 89, 77), Color8(199, 56, 46), Color8(140, 24, 20), Color8(46, 6, 6)],           # 暗红 4°
 	"lion": [Color8(255, 255, 230), Color8(250, 255, 170), Color8(242, 255, 77), Color8(209, 219, 51), Color8(150, 158, 24), Color8(77, 51, 20)],      # 金黄 64°，暗边深褐（§11.11 bcol_outline）
@@ -3391,6 +3391,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 					var sz: float = r * 1.6 * (0.4 + 0.6 * k)
 					cv.draw_texture_rect(fog_puff[sd % 4], Rect2(((c - Vector2(sz, sz * 0.6) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.6)), false, Color(1, 1, 1, 0.12 + 0.2 * k))   # 12-03：冰雾压淡，不盖统一实底
 				"lead":
+					if float(t.get("dmg", 0.0)) > 0.0:
+						return   # 12-03 协调人：伤人圈只要不规则圈边 + 裂缝（_big_rim_warn），圈边刻痕环 = 又一层同心圈
 					# 地面刻痕：圈边一道道深青斜刻痕按进度划开，圈里三道裂缝
 					var nn2: int = clampi(int(TAU * r / 26.0), 6, 24)
 					for i in nn2:
@@ -8265,8 +8267,8 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 	var p: Vector2 = t.pos
 	var rem: float = float(t.dur) - float(t.t)
 	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
-	if r >= 250.0:
-		_big_rim_warn(w, cv, t, k, sd, now, fl)   # 12-03 协调人：r250 以上的大预警不铺实底（docs/spec/bullets.md §3）
+	if r >= 250.0 or wpal == 5:
+		_big_rim_warn(w, cv, t, k, sd, now, fl, 0.15 if r >= 250.0 else 0.55)   # 12-03 协调人：r250 以上的大预警不铺实底（docs/spec/bullets.md §3）；木裂圈不画收缩内圈线
 		return
 	_ink_disc(cv, p, r, clampf(k * 4.0, 0.0, 1.0), 0.45 + 0.35 * k, sd + 3)
 	var n := 32
@@ -8293,7 +8295,7 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 
 ## 大预警（r ≥ 250，12-03 协调人审克雷松闪现落击）：只画不规则圈边（半径按噪声起伏 ±10%、有几处断续，专属色判定边 + 深衬线），
 ## 6–9 道裂缝从圈边往圆心爬（进度 = k，宽窄不一、带分叉），内部只留很淡的暗化（≤ 0.15，按 k 从 0.05 升到 0.15）；最后 0.15 秒圈边闪
-func _big_rim_warn(w, cv, t: Dictionary, k: float, sd: int, now: float, fl: bool) -> void:
+func _big_rim_warn(w, cv, t: Dictionary, k: float, sd: int, now: float, fl: bool, fill_max := 0.15) -> void:
 	var r: float = float(t.r)
 	var gy: float = g.combat.GROUND_Y
 	var p: Vector2 = t.pos
@@ -8306,7 +8308,8 @@ func _big_rim_warn(w, cv, t: Dictionary, k: float, sd: int, now: float, fl: bool
 	var poly := PackedVector2Array()
 	for q in pts:
 		poly.append(_snap(q))
-	w.tb_polygon(poly, Color(0.03, 0.02, 0.05, 0.05 + 0.1 * k))
+	var fc: Color = Color(0.03, 0.02, 0.05) if fill_max <= 0.15 or wpal == 0 else (WPAL[wpal][0] as Color)
+	w.tb_polygon(poly, Color(fc, fill_max * (0.35 + 0.65 * k)))
 	for i in N:
 		var hs: int = absi(hash(Vector2i(sd + 3, i)))
 		if hs % 9 == 0:
@@ -8778,46 +8781,40 @@ func _bz_gap(e: Dictionary, bz: Dictionary, x: float, y: float) -> bool:
 ## 霜线外 = 结霜区（伤人）：冷灰蓝压一层 + 斜飞雪；霜线本身不画规整圆——半径按两层噪声起伏 ±7%、每段一簇木裂冷白冰晶、
 ## 有几处断续（不是开口，判定是整圈），线内侧一道灰黑影（木裂色）。t0 前 0.3 秒淡入、t1 后 0.4 秒淡出，不突然冒出
 func _winter2(w, e: Dictionary, wi: Dictionary, now: float) -> void:
+	# 12-03 协调人二审：±18% 起伏的连续霜线仍读成正圆 → 不画线。霜区边界 = 一圈断续的冰霜块（每块位置在 r 前后 ±60 错开、大小 / 深浅各不同、
+	# 约 1/4 位置空着），块后（外侧）铺一层冷灰霜面（边界跟着块走、锯齿状），块随 r 收拢往里推；t0 前 0.3 秒淡入、t1 后 0.4 秒淡出
 	var gy: float = g.combat.GROUND_Y
 	var c: Vector2 = e.pos
 	var r: float = float(wi.r)
 	var fa: float = clampf((now - float(wi.t0) + 0.3) / 0.3, 0.0, 1.0) * (1.0 - clampf((now - float(wi.t1)) / 0.4, 0.0, 1.0))
 	if fa <= 0.0:
 		return
-	var N := 72
-	var pts: Array = []
-	for i in N:
-		var a: float = TAU * float(i) / float(N)
-		var nz: float = 0.09 * sin(a * 2.0 + 1.3) + 0.06 * sin(a * 5.0 + now * 0.6) + 0.03 * sin(a * 11.0 + 2.1)   # 12-03 演示：±7% 仍读成规整圆 → ±18%
-		pts.append(c + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz))
-	# 霜线外结霜区：每段一块四边形铺到外面 900
-	var p5: Array = WPAL[5]
-	for i in N:
-		var q0: Vector2 = pts[i]
-		var q1: Vector2 = pts[(i + 1) % N]
-		var o0: Vector2 = c + (q0 - c) * ((r + 900.0) / maxf(1.0, r))
-		var o1: Vector2 = c + (q1 - c) * ((r + 900.0) / maxf(1.0, r))
-		w.tb_quad(_snap(q0), _snap(q1), _snap(o1), _snap(o0), Color(0.42, 0.48, 0.6, 0.3 * fa))
-	# 霜线：外侧冷白粗边 + 内侧灰黑影，按哈希断开几段
+	var N := 40
+	var rad: Array = []
 	for i in N:
 		var hs: int = absi(hash(Vector2i(i, 811)))
-		if hs % 11 == 0:
-			continue
-		var q0: Vector2 = pts[i]
-		var q1: Vector2 = pts[(i + 1) % N]
-		var inw0: Vector2 = c + (q0 - c) * 0.96
-		var inw1: Vector2 = c + (q1 - c) * 0.96
-		w.tb_line(_snap(inw0), _snap(inw1), Color(p5[0], 0.75 * fa), 6.0)
-		w.tb_line(_snap(q0), _snap(q1), Color(0.9, 0.94, 1.0, 0.95 * fa), 3.0)
+		rad.append(r + float(hs % 121) - 60.0)
+	# 外侧霜面：锯齿内缘
+	for i in N:
+		var a0: float = TAU * float(i) / float(N)
+		var a1: float = TAU * float(i + 1) / float(N)
+		var q0: Vector2 = c + Vector2(cos(a0), sin(a0) * gy) * float(rad[i])
+		var q1: Vector2 = c + Vector2(cos(a1), sin(a1) * gy) * float(rad[(i + 1) % N])
+		var o0: Vector2 = c + Vector2(cos(a0), sin(a0) * gy) * (r + 900.0)
+		var o1: Vector2 = c + Vector2(cos(a1), sin(a1) * gy) * (r + 900.0)
+		w.tb_quad(_snap(q0), _snap(q1), _snap(o1), _snap(o0), Color(0.42, 0.48, 0.6, 0.26 * fa))
 	w.tb_flush()
-	# 冰晶簇：每隔 3–5 段一簇，大小错开
-	var i2 := 0
-	while i2 < N:
-		var hs2: int = absi(hash(Vector2i(i2, 977)))
-		var q: Vector2 = pts[i2]
-		if fa > 0.6:
-			_pillar_draw(q, PI * 0.5 + float(hs2 % 7 - 3) * 0.08, 0.14 + 0.12 * float(hs2 % 5) / 4.0, 1.0, 1.0, 0.0, Color(0.78, 0.8, 0.86))
-		i2 += 3 + hs2 % 3
+	# 冰霜块：大小 10–26、三种深浅，空 1/4
+	for i in N:
+		var hs2: int = absi(hash(Vector2i(i, 977)))
+		if hs2 % 4 == 0:
+			continue
+		var a: float = TAU * (float(i) + float(hs2 % 50) / 100.0) / float(N)
+		var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * float(rad[i])
+		var sz: float = 10.0 + float((hs2 >> 4) % 17)
+		_ice_chunk(w, q, q.y, sz, float(hs2 % 628) / 100.0, fa * [1.0, 0.85, 0.65][(hs2 >> 9) % 3])
+		if (hs2 >> 6) % 3 == 0:
+			_ice_chunk(w, q + Vector2(cos(a), sin(a) * gy) * (sz + 6.0), q.y + 4.0, sz * 0.6, float(hs2 % 300) / 100.0, fa * 0.7)
 	if rng.randf() < 0.5 * fa:
 		var aa: float = rng.randf() * TAU
 		_add(c + Vector2(cos(aa), sin(aa) * gy) * (r + rng.randf_range(20.0, 300.0)), Vector2(-60, 30), 0.8, SNOW_DUST, 2.0, 0)
