@@ -859,7 +859,7 @@ func _contract_closed() -> void:
 	pass
 
 
-## --ccdemo=res 截图用的示例结果：上次组合（没有就拿前几条各一级）+ 当前队长
+## --ccdemo=res 截图用的示例结果：上次组合（没有就拿前几条各一级）+ 当前队长；prev 取真实纪录，和主页对得上
 func _cc_demo_result() -> Dictionary:
 	var CDm = preload("res://scripts/screens/contract_data.gd")
 	var Cm = preload("res://scripts/core/contract.gd")
@@ -868,7 +868,7 @@ func _cc_demo_result() -> Dictionary:
 		for e in CDm.entries(Cm.cur_theme()).slice(0, 7):
 			pk[e.id] = 1
 	var lv: int = CDm.total(Cm.cur_theme(), pk)
-	return {"won": true, "lv": lv, "pick": pk, "cid": Cfg.character_id, "t": 648.0, "prev": maxi(0, lv - 5), "hp": 0.41,
+	return {"won": true, "lv": lv, "pick": pk, "cid": Cfg.character_id, "t": 648.0, "prev": int(Cm.record().get("top", 0)), "hp": 0.41,
 		"squad": [Cfg.character_id, "skadi", "gladiia", "exusiai", "lappland", "saria"], "date": "2026/12/03 22:41"}
 
 

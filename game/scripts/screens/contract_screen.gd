@@ -493,14 +493,25 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 	var gy := r.end.y - 22 * CD.GROUPS.size() - 12
 	if pick.is_empty():
 		CU.txt(self, font, Vector2(r.get_center().x, y + 20), "不选任何条目也能出发（算一局常规）", 14, CU.GREY2, 1)
+	# 放不下时先收紧行距（12 → 4），仍放不下就在末尾写「另 N 条」（左侧条目卡仍可看全）
+	var gap := 12
+	var need := 0
+	for e in CD.entries(theme_id):
+		var t0 := int(pick.get(e.id, 0))
+		if t0 > 0:
+			need += 21 * _wrap(str(e.fx[t0 - 1]), r.size.x - 96, 15).size() + 12
+	if y + need > gy - 20:
+		gap = 4
+	var shown := 0
 	for e in CD.entries(theme_id):
 		var tier := int(pick.get(e.id, 0))
 		if tier <= 0:
 			continue
 		var lines := _wrap(str(e.fx[tier - 1]), r.size.x - 96, 15)
 		if y + 21 * lines.size() > gy - 20:
-			CU.txt(self, font, Vector2(r.position.x + 74, y), "……", 15, CU.GREY)
+			CU.txt(self, font, Vector2(r.position.x + 74, y), "另 %d 条（见左侧条目）" % (pick.size() - shown), 14, CU.GREY)
 			break
+		shown += 1
 		var lv: int = e.lv[tier - 1]
 		var tag := Rect2(r.position.x + 14, y - 12, 48, 24)
 		CU.panel(self, c, tag, 1, CU.WHITE)
@@ -508,7 +519,7 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 		TUI.ptext(self, c, Vector2(tag.end.x - 6, tag.get_center().y), str(lv), 1.5, Color8(20, 20, 24), 1, 2)
 		for li in lines.size():
 			CU.txt(self, font, Vector2(r.position.x + 74, y + li * 21), lines[li], 15, CU.WHITE)
-		y += 21 * lines.size() + 12
+		y += 21 * lines.size() + gap
 	# 分组小计
 	var gs := CD.group_sums(theme_id, pick)
 	CU.bar_h(self, c, r.position.x + 14, r.end.x - 14, gy - 14, 2, CU.PANEL3)
