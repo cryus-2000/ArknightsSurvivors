@@ -275,7 +275,7 @@ const AI_GROUPS := {
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "vine", "twin"]
-const AI_SKIP := {"wanderer": ["斩击·横扫", "投刃·切雾", "雾中突袭", "黑毯·回旋", "追猎·折返", "国度猎斩"]}   # 游荡者只演和利刃不同的招
+const AI_SKIP := {"wanderer": ["斩击·横扫", "雾中突袭", "黑毯·回旋", "追猎·折返", "国度猎斩"]}   # 游荡者只演和利刃不同的招
 
 
 func _ai_run() -> void:
