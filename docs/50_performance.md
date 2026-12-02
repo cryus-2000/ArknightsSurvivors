@@ -2587,9 +2587,11 @@ wasm 堆只涨不缩，每次约 ×1.2（138 → 165 → 198 → 238 → 286 →
 | 局中 live | 249–265 | 248–260 | 235–247 | 176–193 |
 | 局终容量（水月） | 344 | 286 | 286 | **198** |
 | 局终容量（萨米，到 t=540） | 286 | — | — | **238** |
+| 水月到 t=600 的容量 | 没量到（t=240 卡住） | — | — | **238** |
 
-- **水月**：出发后容量 198，到 t=240 不再涨，live 峰值 193。
+- **水月**：出发后容量 198，到 t=240 不再涨，live 峰值 193；后段见下。
 - **萨米**：t≈180 起萨米敌人贴图陆续读入（e_sami_shaman 等），live 涨到 211，容量 198 → 238，之后到 t=540 不再涨。这是正常内容占用，不是临时峰值。
-- **测量局限**：水月这条测量局（--realtime --rtfrom=540）在本分支和基线上都停在 t=240，局时不再推进、到点超时，原因未查。所以水月只量到 4:00，后段容量没量到。
+- **水月停在 t=240 的原因**：不是游戏的问题，是 `--heapprobe` 的量法。它在每个检查点把 game.gd 的数组 / 字典成员 `duplicate(true)` 深拷一份量差量。水月 4:00 起 enemies / fx / boss / warns 里有互相引用（成环），深拷不断撞 `Max recursion reached`，一局打了 22 万行错误，网页主线程卡死、局时不再推进。基线同样卡。d2cb2a727 改为深拷前先限深（24 层）、限量（40 万项）走一遍，走不完就跳过，并在 `scene_skip=` 列出跳过了哪些。
+- **补量到 10:00**（d2cb2a727，水月，--rtfrom=600 --maxt=620）：出发后容量 198；t≈300 读入后段敌人贴图（e_duck_run、骑士、主教……），live 涨到 198，容量 → 238；之后到 t=600 不再涨，live 峰值 208。基线水月后段一直没量到，所以没有 10:00 的前后对照。
 - **检查**：core / memory_pressure / theme_parity / ui_smoke / card_desc / touch_layout / title_menu / run_stats / settlement / gallery_demo / enemy_demo / boss_trial / boss_trial_ui / mid_boss / final_boss_completion / flow_sweep / onboard_forced / tour / render_perf / hud_lifetime / smoke（29 项）全过。
 - **以后加模块**：别在 game.gd 里 preload 会 preload game.gd 的脚本。成员用 `load(...).new(self)`，它的返回值不要用 `:=` 推断。改完重跑 `python tools/gen_boot_order.py`。
