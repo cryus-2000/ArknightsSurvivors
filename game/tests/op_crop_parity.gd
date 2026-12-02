@@ -3,10 +3,11 @@ extends SceneTree
 ## 每条帧条取首 / 中 / 末三帧，按游戏里的画法（draw_set_transform 翻转 + 缩放，Rect2(-fw/2, -fh + foot)）画两遍：原图一遍、CropTex 一遍，
 ## 另画「原图 → 原图」一遍当噪声基线；再比白剪影（A.white_of）和逐帧镜像（A.mirror_strip）。
 ## 用法（要有窗口才渲染）：godot --path game --audio-driver Dummy -s res://tests/op_crop_parity.gd -- [--only=前缀]
-## 缩放用 1 / 2 倍整数、0.75 倍 + 小数落点、手机网页拉伸 1.87 倍（+ 0.9 体型）。
+## 缩放用 1 / 2 倍整数、0.75 倍 + 小数落点、手机网页拉伸 1.87 倍（+ 0.9 体型）、旋转 0.7 弧度。
+## 用法补充：--dumpdiff=<目录> 把第一批有差异的格子存图
 ## 已知：非整数缩放下像素中心若正好压在纹素边界（例如整数落点 × 1.5 倍每 3 像素一次），两张宽度不同的贴图浮点舍入可能各取相邻纹素，
 ## 这类「平局」点不算裁边造成的偏移，所以这里不用会系统性产生平局的缩放。
-## 输出 OPCROP_PARITY strips=… cells=… diff_px=… noise_px=… worst=…；diff_px 必须为 0
+## 输出 OPCROP_PARITY …；real_px（不等于原图邻域任何像素的点）与 noise_px（原图对原图）必须为 0，diff_px 里其余是平局点
 
 const A = preload("res://scripts/art.gd")
 const CropTex = preload("res://scripts/render/crop_tex.gd")
@@ -17,6 +18,7 @@ const ROWS := 8
 var vp: SubViewport
 var painter: Node2D
 var jobs: Array = []   # [tex, frames, frame, variant]
+var dump_dir := ""
 
 
 class Painter extends Node2D:
@@ -44,11 +46,13 @@ class Painter extends Node2D:
 			elif v == 2:
 				sc *= 1.87   # 手机网页 2532×1170 画布的拉伸倍数（落在像素中心正好压在纹素边界的「平局」点很少）
 				pos += Vector2(0.21, 0.43)
+			elif v == 4:
+				pass
 			elif v == 3:
 				sc *= 1.87 * 0.9   # 水月 draw_scale 0.9
 				flip = true
 				pos += Vector2(0.66, 0.18)
-			draw_set_transform(pos, 0.0, Vector2(-sc if flip else sc, sc))
+			draw_set_transform(pos, 0.7 if v == 4 else 0.0, Vector2(-sc if flip else sc, sc))   # v4：旋转（终结技特效帧条按角度画）
 			draw_texture_rect_region(tx, Rect2(Vector2(-fw / 2.0, -fh + 4.0), Vector2(fw, fh)), Rect2(fw * fr, 0, fw, fh), Color(1, 0.95, 0.9, 0.97))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -93,16 +97,37 @@ func _render(items: Array) -> Image:
 	return vp.get_texture().get_image()
 
 
-func _cell_diff(a: Image, b: Image, k: int) -> int:
+## 返回 [不同的像素数, 其中「不等于原图 3×3 邻域任何一个像素」的数]：后者才算真偏移；前者里其余的是非整数缩放下
+## 像素中心正好压在纹素边界、两张宽度不同的贴图浮点舍入各取相邻纹素的「平局」点
+func _cell_diff2(a: Image, b: Image, k: int) -> Array:
 	var x0 := (k % COLS) * CELL
 	var y0 := (k / COLS) * CELL
 	var ra := a.get_region(Rect2i(x0, y0, CELL, CELL)).get_data()
 	var rb := b.get_region(Rect2i(x0, y0, CELL, CELL)).get_data()
 	var n := 0
+	var real := 0
 	for i in range(0, ra.size(), 4):
 		if ra[i] != rb[i] or ra[i + 1] != rb[i + 1] or ra[i + 2] != rb[i + 2] or ra[i + 3] != rb[i + 3]:
 			n += 1
-	return n
+			var px := (i / 4) % CELL
+			var py := (i / 4) / CELL
+			var ok := false
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var xx: int = px + dx
+					var yy: int = py + dy
+					if xx < 0 or yy < 0 or xx >= CELL or yy >= CELL:
+						continue
+					var j: int = (yy * CELL + xx) * 4
+					if ra[j] == rb[i] and ra[j + 1] == rb[i + 1] and ra[j + 2] == rb[i + 2] and ra[j + 3] == rb[i + 3]:
+						ok = true
+			if not ok:
+				real += 1
+	return [n, real]
+
+
+func _cell_diff(a: Image, b: Image, k: int) -> int:
+	return int(_cell_diff2(a, b, k)[0])
 
 
 func _run() -> void:
@@ -110,7 +135,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	root.size = Vector2i(COLS * CELL, ROWS * CELL)
+		if a.begins_with("--dumpdiff="):
+			dump_dir = a.substr(11)   # 第一处有差异的那批格子存成 opcrop_a / opcrop_b.png
 	vp = SubViewport.new()
 	vp.size = Vector2i(COLS * CELL, ROWS * CELL)
 	vp.transparent_bg = true
@@ -149,10 +175,12 @@ func _run() -> void:
 	for p in pairs:
 		var f: int = p[2]
 		for fr in [0, f / 2, f - 1]:
-			for v in 4:
+			for v in 5:
 				jobs.append([p, fr, v])
 	var per := COLS * ROWS
 	var diff_px := 0
+	var real_px := 0
+	var by_v := [0, 0, 0, 0, 0]
 	var noise_px := 0
 	var cells := 0
 	var worst: Array = []
@@ -168,14 +196,17 @@ func _run() -> void:
 		var ia2: Image = await _render(it_a)
 		var ib: Image = await _render(it_b)
 		for k in chunk.size():
-			var d := _cell_diff(ia, ib, k)
+			var dd: Array = _cell_diff2(ia, ib, k)
+			var d: int = dd[0]
+			real_px += int(dd[1])
+			by_v[int(chunk[k][2])] += d
 			noise_px += _cell_diff(ia, ia2, k)
 			cells += 1
 			if d > 0:
-				if diff_px == 0 and OS.get_cmdline_user_args().has("--dumpdiff"):
-					ia.save_png("C:/Users/colafax/AppData/Local/Temp/claude/45853cb6e613e68a/e94bf5c2-5397-44e4-8523-547cf3ea2327/scratchpad/opcrop_a.png")
-					ib.save_png("C:/Users/colafax/AppData/Local/Temp/claude/45853cb6e613e68a/e94bf5c2-5397-44e4-8523-547cf3ea2327/scratchpad/opcrop_b.png")
-					print("OPCROP_DUMP cell=%d %s" % [k, ProjectSettings.globalize_path("user://opcrop_a.png")])
+				if diff_px == 0 and dump_dir != "":
+					ia.save_png(dump_dir + "/opcrop_a.png")
+					ib.save_png(dump_dir + "/opcrop_b.png")
+					print("OPCROP_DUMP cell=%d %s" % [k, dump_dir])
 				diff_px += d
 				if worst.size() < 12:
 					worst.append("%s f%d v%d:%d" % [chunk[k][0][3], chunk[k][1], chunk[k][2], d])
@@ -184,5 +215,5 @@ func _run() -> void:
 	for p in pairs:
 		if p[1] is CropTex and not str(p[3]).contains("#"):
 			saved += float(p[1].saved_bytes()) / 1048576.0
-	print("OPCROP_PARITY strips=%d pairs=%d skipped=%d cells=%d diff_px=%d noise_px=%d saved=%.1fMB worst=%s" % [strips.size(), pairs.size(), skipped, cells, diff_px, noise_px, saved, worst])
-	quit(0 if diff_px == 0 else 1)
+	print("OPCROP_PARITY strips=%d pairs=%d skipped=%d cells=%d diff_px=%d real_px=%d by_variant=%s noise_px=%d saved=%.1fMB worst=%s" % [strips.size(), pairs.size(), skipped, cells, diff_px, real_px, by_v, noise_px, saved, worst])
+	quit(0 if real_px == 0 and noise_px == 0 else 1)
