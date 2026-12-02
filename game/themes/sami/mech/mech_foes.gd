@@ -46,8 +46,8 @@ func _cm():
 ## k = 1 / √(1 − 0.35²) 补回按距离推相时的平均速度损失（整步平均仍是 v0）；停下超过 0.1 秒再走时 0.2 秒从 0 加速。判定不变，只是位置随曲线走；
 ## 步相 e.gait_ph 画面可读（落脚 = 步相过整数）
 const GAIT := ["blade", "wanderer"]
-const GAIT_A := 0.35
-const GAIT_L := 26.0
+const GAIT_A := 0.45   # 12-03 重骑士（fx 会话）：0.35 → 0.45，每步顿一下再蹬出
+const GAIT_L := 36.0   # 12-03 重骑士：落脚间距 26 → 36，同移速每秒步数约 −28%
 
 func _gait(e: Dictionary, spd: float, dt: float) -> float:
 	if spd <= 0.0 or dt <= 0.0:
@@ -64,6 +64,8 @@ func _gait(e: Dictionary, spd: float, dt: float) -> float:
 
 func enemy_spd(e: Dictionary, spd: float, _dist: float, dt: float) -> float:
 	if e.boss:
+		if e.type in GAIT and (float(e.get("plant_until", 0.0)) > g.t or float(e.get("recover_until", 0.0)) > g.t):
+			return 0.0   # 12-03 重骑士（docs/393 §15.26）：起手站定 / 收招硬直期间不走
 		return _gait(e, spd, dt) if e.type in GAIT else spd
 	var d: Dictionary = D.ENEMIES.get(e.type, {})
 	var hr = d.get("hurt_rush", null)
