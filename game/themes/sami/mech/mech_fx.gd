@@ -594,8 +594,8 @@ const BB_RAMP := {
 	"shaman2": [Color8(244, 245, 255), Color8(186, 188, 246), Color8(130, 132, 232), Color8(66, 66, 199), Color8(34, 32, 128), Color8(10, 10, 46)],    # 深靛 238°
 	"vine": [Color8(246, 255, 234), Color8(206, 242, 192), Color8(160, 228, 140), Color8(115, 217, 89), Color8(56, 128, 36), Color8(30, 20, 12)],      # 藤绿 104°，暗边土褐
 	"vine2": [Color8(246, 255, 234), Color8(196, 228, 198), Color8(150, 206, 156), Color8(97, 179, 107), Color8(48, 108, 58), Color8(30, 20, 12)],     # 苔绿 130°
-	"will": [Color8(255, 255, 255), Color8(226, 224, 248), Color8(176, 170, 228), Color8(122, 112, 196), Color8(68, 56, 134), Color8(26, 16, 50)],     # 冰白低饱和 + 暗紫边（§10.6）
-	"lead": [Color8(255, 255, 255), Color8(222, 226, 240), Color8(170, 176, 204), Color8(116, 120, 156), Color8(64, 62, 88), Color8(46, 8, 14)],     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
+	"will": [Color8(255, 255, 255), Color8(214, 210, 244), Color8(160, 150, 222), Color8(104, 92, 184), Color8(58, 46, 124), Color8(22, 12, 46)],     # 冰白低饱和 + 暗紫边（§10.6）
+	"lead": [Color8(255, 255, 255), Color8(214, 218, 236), Color8(150, 156, 190), Color8(96, 100, 138), Color8(52, 50, 76), Color8(40, 6, 12)],     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
 	"cresson": [Color8(255, 245, 255), Color8(236, 216, 255), Color8(217, 179, 255), Color8(179, 117, 242), Color8(124, 64, 196), Color8(40, 16, 64)],  # 淡紫 270°
 	"khan": [Color8(255, 240, 230), Color8(246, 170, 160), Color8(230, 89, 77), Color8(199, 56, 46), Color8(140, 24, 20), Color8(46, 6, 6)],           # 暗红 4°
 	"lion": [Color8(255, 255, 230), Color8(250, 255, 170), Color8(242, 255, 77), Color8(209, 219, 51), Color8(150, 158, 24), Color8(77, 51, 20)],      # 金黄 64°，暗边深褐（§11.11 bcol_outline）
@@ -605,7 +605,7 @@ const BB_RAMP := {
 const BB_SHAPE := {
 	"shaman": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]], "shaman2": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]],
 	"vine": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]], "vine2": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]],
-	"will": [["orb", "drop"], ["glint", 0.08, 0.15, 0.35]], "lead": [["orb", "diamond"], ["glint", 0.08, 0.15, 0.35]],
+	"will": [["orb", "drop"], ["glint", 0.08, 0.15, 0.35]], "lead": [["orb", "orb"], ["glint", 0.08, 0.15, 0.35]],
 	"cresson": [["orb", "drop"], ["mote", 0.15, 0.3, 0.7]], "khan": [["orb", "drop"], ["ember", 0.15, 0.3, 0.7]],
 	"lion": [["orb", "orb"], ["glint", 0.15, 0.2, 0.45]], "caster": [["drop", "drop"], ["glint", 0.05, 0.15, 0.3]],
 }
@@ -3103,14 +3103,15 @@ func _final_front(w, cv, now: float) -> void:
 		if t.done:
 			if not t.get("fx_hit", false):
 				t["fx_hit"] = true
+				_fin_impact(p, float(t.r), 4)   # 12-03 协调人：落点攻击 = 标准预警圈 + 落地冲击（同水月）
 				_shatter("icicle", p + Vector2(0, 2), 1.0, 220.0)
 				_glints(p, 6, 20.0)
 				glows.append([p, g.t, 90.0])
 				for j in 2:
 					_icefog(p + Vector2(rng.randf_range(-10, 10), 0), Vector2(rng.randf_range(-50, 50), rng.randf_range(-12, 4)), 0.8, 34.0, 0.8)
 			continue
-		if k < 0.62:
-			continue
+		if k < 2.0:
+			continue   # 12-03 协调人：天上落下的半透明细冰凌不画了（读成淡冰条、不明显），落点只看统一预警圈
 		var f: float = (k - 0.62) / 0.38
 		var y: float = -200.0 * (1.0 - f * f)
 		var tip: Vector2 = p + Vector2(0, y)
@@ -3332,7 +3333,11 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			"circle":
 				_blast_warn(w, cv, t, k, sd, g.t)
 			"line":
-				_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
+				if ot == "will" and absf(float(t.wid) - 24.0) < 0.5:   # 鹿角冰枝（will.gd _branch_go，宽 24）：一节节矩形框连成折线方框很难看（12-03 协调人）
+					t["mark_rim"] = false
+					_root_band_warn(w, cv, t, k, sd, 0.25)
+				else:
+					_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
 			"cone":
 				_area_warn(w, cv, t, "cone", k, sd, g.t)
 		wpal = 0
@@ -3347,6 +3352,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 						_pillar_warn(w, cv, t, k, sd)
 						return
 					# 落影 + 冰雾（11-26：细裂纹读成平面矢量 → 去掉）：中间一团落影越来越浓，大圈再加圈边冰带（冰凌另画在顶层）
+					if float(t.get("dmg", 0.0)) > 0.0:
+						return   # 12-03 协调人：伤人的圈只留统一预警（冰带 / 冰雾盖上去把暗紫实底洗淡）
 					if rng.randf() < 0.15 + 0.3 * k:
 						_icefog(c + Vector2(rng.randf_range(-r, r) * 0.6, rng.randf_range(-r, r) * 0.3), Vector2(0, -12), 0.6, 26.0, 0.5)
 					_fin_tex()
@@ -3415,7 +3422,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			if ot == "cresson":
 				_rift_warn(w, t, k, sd)   # 11-28：双击 / 裂隙 = 空间被切开（暗缝撕开、品红亮边）
 				return
-			else:
+			elif t.get("mark_rim", true) != false:
 				_crack_col(w, c, float(t.ang), L, k, sd, cc, ce, 5.0)
 		"cone":
 			var r3: float = float(t.r)
@@ -3611,9 +3618,9 @@ func _will_lightpass(w, cv, now: float) -> void:
 		if t.done or str(t.get("skin0", t.get("skin", ""))) != "ice_lance":
 			continue
 		var k: float = clampf(float(t.t) / maxf(0.01, float(t.dur)), 0.0, 1.0)
-		if k >= 0.62:
+		if k >= 2.0:   # 12-03：冰凌不画了，落影也不画
 			var f: float = (k - 0.62) / 0.38
-			_ground_shadow(t.pos + Vector2(2, 2), 3.0 + 7.0 * f, 0.4 + 0.6 * f)   # 冰凌越落越近，影子越实越大
+			_ground_shadow(t.pos + Vector2(2, 2), 3.0 + 7.0 * f, 0.4 + 0.6 * f)
 	for d in shards:
 		var q: Vector2 = _shard_pos(d, now)
 		_ground_shadow(Vector2(q.x + 2, float(d[6]) + 2), 3.5, 0.7)
@@ -3927,6 +3934,8 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		return
 	var gy: float = g.combat.GROUND_Y
 	var pal: Array = PAL.get(ot, PAL.will)
+	# 12-03 协调人：落地后冒出的一簇簇元素尖刺（双王沙刺、木裂 / 克雷松同款）是装饰、读成地上的东西 → 有落点冲击（_fin_impact）的伤人预警不再出尖刺
+	var fin_imp: bool = ot in ["lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0
 	if ot == "will":
 		_will_burst(t)   # 意志：像素冰凌碎块 + 冰雾 + 亮点（用户 11-26：平面矢量尖刺 → pixelfx 主形 + Noita 粒子）
 		return
@@ -3937,8 +3946,8 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			for i in n:
 				var a: float = TAU * float(i) / float(n) + float(i % 3) * 0.2
 				var rr: float = r * (0.45 + 0.4 * float((i * 7) % 5) / 4.0)
-				_spike(c + Vector2(cos(a), sin(a) * gy) * rr, clampf(r * 0.5, 34.0, 60.0) * (0.7 + 0.3 * float(i % 3) / 2.0), clampf(r * 0.16, 14.0, 20.0), ot, cos(a) * 0.25)
-			_spike(c, clampf(r * 0.75, 44.0, 76.0), clampf(r * 0.24, 18.0, 26.0), ot)
+				if not fin_imp: _spike(c + Vector2(cos(a), sin(a) * gy) * rr, clampf(r * 0.5, 34.0, 60.0) * (0.7 + 0.3 * float(i % 3) / 2.0), clampf(r * 0.16, 14.0, 20.0), ot, cos(a) * 0.25)
+			if not fin_imp: _spike(c, clampf(r * 0.75, 44.0, 76.0), clampf(r * 0.24, 18.0, 26.0), ot)
 			sparks(c + Vector2(0, -16), -PI * 0.5, 1.4, clampi(int(r / 6.0), 6, 18), 300.0, [pal[2], pal[1], pal[1], pal[0]], true, 0.32)
 		"line":
 			var d := Vector2.from_angle(float(t.ang))
@@ -3948,7 +3957,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			var i := 0
 			while x < L:
 				var off: float = (float((i * 5) % 3) - 1.0) * hw * 0.4
-				_spike(c + d * x + d.orthogonal() * off, clampf(hw * 1.6, 22.0, 52.0), clampf(hw * 0.7, 10.0, 22.0), ot, d.x * 0.3)
+				if not fin_imp: _spike(c + d * x + d.orthogonal() * off, clampf(hw * 1.6, 22.0, 52.0), clampf(hw * 0.7, 10.0, 22.0), ot, d.x * 0.3)
 				x += 34.0
 				i += 1
 			sparks(c + d * L * 0.5, float(t.ang), 0.6, 10, 260.0, [pal[2], pal[1], pal[1], pal[0]], true, 0.3)
@@ -3966,9 +3975,9 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 					embers(c + Vector2.from_angle(as0) * r3 * 0.9, 2, SANDC[2], 120.0, 260.0, 0.5, 4.0)
 			for i in n3 + 1:
 				var aa: float = lerpf(a0, a1, float(i) / float(n3))
-				_spike(c + Vector2.from_angle(aa) * r3 * 0.92, 34.0, 14.0, ot, cos(aa) * 0.3)
+				if not fin_imp: _spike(c + Vector2.from_angle(aa) * r3 * 0.92, 34.0, 14.0, ot, cos(aa) * 0.3)
 				if inner <= 0.0 and i % 2 == 0:
-					_spike(c + Vector2.from_angle(aa) * r3 * 0.55, 26.0, 12.0, ot, cos(aa) * 0.3)
+					if not fin_imp: _spike(c + Vector2.from_angle(aa) * r3 * 0.55, 26.0, 12.0, ot, cos(aa) * 0.3)
 			sparks(c + Vector2.from_angle(float(t.ang)) * r3 * 0.7, float(t.ang), 0.8, 12, 280.0, [pal[2], pal[1], pal[1], pal[0]], true, 0.3)
 	match ot:
 		"will":
@@ -4474,9 +4483,14 @@ func _fin_front(w, cv, now: float) -> void:
 							if float(t2.dead_t) <= 0.0 and absf(x - (t2.pos as Vector2).x) < 46.0 and y > (t2.pos as Vector2).y:
 								shade = true
 						if not shade:
-							_crystal(w, Vector2(x, y + float(idx % 2) * 6.0), 9.0 + 3.0 * float(idx % 3))
-							if rng.randf() < 0.05:
-								_icefog(Vector2(x, y), Vector2(0, 20), 0.6, 26.0, 0.6)
+							# 12-03 协调人：一排横向小菱形看不清 → 一条地面预警带（宽 28，意志暗紫实底、往南推进的前沿一道亮边、背后一道暗边）
+							var p4: Array = WPAL[4]
+							var yj: float = float(absi(hash(Vector2i(int(x), 17))) % 5) - 2.0
+							w.tb_quad(_snap(Vector2(x, y - 14.0 + yj)), _snap(Vector2(x + 20.0, y - 14.0 + yj)), _snap(Vector2(x + 20.0, y + 14.0)), _snap(Vector2(x, y + 14.0)), Color(p4[0], 0.9))
+							w.tb_line(_snap(Vector2(x, y + 14.0)), _snap(Vector2(x + 20.0, y + 14.0)), p4[2], 3.0)
+							w.tb_line(_snap(Vector2(x, y - 14.0 + yj)), _snap(Vector2(x + 20.0, y - 14.0 + yj)), p4[4], 2.0)
+							if rng.randf() < 0.03:
+								_icefog(Vector2(x, y), Vector2(0, 20), 0.6, 26.0, 0.5)
 						x += 20.0
 						idx += 1
 				var bz = e.get("blizz")
@@ -6855,7 +6869,7 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 ## 根形统一预警（12-03 协调人：根鞭 / 根网不要套直角矩形）：中线 = 和 _rootline_warn 同一条扭动的根线（同相位），
 ## 半宽 = 判定半宽 × 收尖（根部 1 → 梢 0.35，最后 15% 收到 0）× 疙瘩；实底（土褐软团）沿中线铺、按 k 往外铺开；
 ## 判定边沿根两侧走、梢上收拢成尖；收缩边 = 半宽 ×（1 − 0.85k）贴着根往中线收；最后 0.15 秒闪。多节根每节各画一段，节点处自然跟着弯
-func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
+func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int, sway_k := 1.0) -> void:
 	var a: Vector2 = t.pos
 	var d := Vector2.from_angle(float(t.ang))
 	var nv := d.orthogonal()
@@ -6881,7 +6895,7 @@ func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
 		if vi + 1.0 >= vn and f > 0.85:   # 最后一节的末 15%：收成尖
 			tp *= 1.0 - (f - 0.85) / 0.15
 		var kb: float = 1.0 + 0.18 * sin(xa * 0.09 + float(sd % 13))
-		var sway: float = sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0
+		var sway: float = (sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0) * sway_k
 		cp.append(a - d * 4.0 + d * (xa + 4.0) + nv * sway * minf(1.0, xa / 40.0))
 		hs.append(maxf(0.0, hw * tp * kb))
 	# 实底：沿中线每格一团土褐软团（大小随半宽），按 k 从根部往梢铺开
