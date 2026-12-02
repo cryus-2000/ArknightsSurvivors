@@ -408,7 +408,7 @@ func _draw_ice_front(w, now: float) -> void:
 func rush(e: Dictionary) -> void:
 	if not rushers.has(e):
 		rushers.append(e)
-	smoke(e.pos, 3, Color(0.02, 0.05, 0.08, 0.45), 8.0, 20.0, 0.6)
+	smoke(e.pos, 2, Color(0.86, 0.92, 0.97, 0.35), 7.0, 20.0, 0.35)   # 12-03：原作 smsbr_buff 暗烟一群叠成大团灰墨 → 浅冰雾、快散
 
 
 ## 受击地面痕：爪痕（躯壳）= 三道斜划深槽 + 翻起的雪唇；其他 = 一圈被踩碎的雪块压痕（不画细环，docs/401 §10）
@@ -571,10 +571,10 @@ func _tick_rush(now: float) -> void:
 		if e.dead or now >= float(e.get("hr_until", 0.0)):
 			continue
 		keep.append(e)
-		if now - float(e.get("sfx_rt", -9.0)) >= 0.07:
+		if now - float(e.get("sfx_rt", -9.0)) >= 0.12:
 			e["sfx_rt"] = now
-			var back: Vector2 = e.pos + Vector2(rng.randf_range(-5, 5), rng.randf_range(-12, 0))
-			_add(back, Vector2(0, -10), 0.5, Color(0.02, 0.05, 0.08, 0.5), 7.0, 1)
+			var back: Vector2 = e.pos + Vector2(rng.randf_range(-5, 5), rng.randf_range(-4, 4) + float(e.r) * 0.6)
+			_add(back, Vector2(0, -14), 0.3, Color(0.86, 0.92, 0.97, 0.4), 5.0, 1)   # 12-03：贴地踢起的浅冰雾（原暗烟 0.07 秒一团、留 0.5 秒）
 			if rng.randf() < 0.5:
 				_add(e.pos + Vector2(rng.randf_range(-10, 10), -rng.randf_range(4, 24)), Vector2(0, -60), 0.35, Color(0.75, 0.8, 0.86), 2.0, 2)
 	rushers = keep
@@ -2283,6 +2283,42 @@ var ink_blob: Array = []
 
 
 ## 软边墨团：噪声边缘的圆团，中心浓、往外按 4 档变淡（像素画的「软」：分档 + 边缘噪声，不用平滑渐变）
+## 统一预警配色（12-03 协调人：雪祀等 Boss 沿用利刃那套「实底 + 收缩边 + 判定边 + 结算前闪」，但换自己的专属色）：
+## wpal 0 = 利刃墨黑暗红（缺省）；1 = 雪祀冰靛。调用方画前设、画完复位 0
+var wpal := 0
+var ice_blob: Array = []
+
+func _wblob(i: int) -> Texture2D:
+	if wpal == 0:
+		return ink_blob[i % ink_blob.size()]
+	if ice_blob.is_empty():
+		for j in 4:
+			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, Color(0.2, 0.24, 0.62, c.a * 0.85))
+			ice_blob.append(ImageTexture.create_from_image(img))
+	return ice_blob[i % ice_blob.size()]
+
+
+func _wsh() -> Color:   # 收缩边底下的深色衬线
+	return Color(0.05, 0.0, 0.02, 0.6) if wpal == 0 else Color(0.03, 0.04, 0.2, 0.65)
+
+
+func _wedge(k: float, fl: bool) -> Color:   # 收缩边（越接近结算越亮；最后 0.15 秒闪）
+	if wpal == 0:
+		return Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
+	return IND[3] if fl else IND[1].lerp(IND[2], clampf(k * 1.2, 0.0, 1.0))
+
+
+func _wout(k: float, fl: bool) -> Color:   # 判定边（外沿）
+	if wpal == 0:
+		return Color(BLOOD[2], 0.9) if fl else Color(0.08, 0.02, 0.05, 0.55 + 0.3 * k)
+	return Color(IND[3], 0.95) if fl else Color(IND[0], 0.6 + 0.3 * k)
+
+
 ## 暗红软墨团（刑道带芯用）：同墨团的形状与透明度台阶，颜色换成暗红（墨团本色近黑，调制色压不出红）
 var blood_blob: Array = []
 
@@ -5287,6 +5323,9 @@ func _sham_body(e: Dictionary, now: float) -> void:
 		var eh: float = pow(1.0 - lh / 0.18, 2.0)
 		sq *= Vector2(1.0 + 0.04 * eh, 1.0 - 0.06 * eh)
 	e["sfx_sq"] = sq
+	if fx_tl and _fxbpos:
+		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
+		print("FXBP %.3f %.1f %.1f 0" % [float(Engine.get_process_frames()) / 30.0, sc.x, sc.y])
 
 
 func _sham_snow(p: Vector2, dir: Vector2, n: int, k: float) -> void:
@@ -5640,6 +5679,49 @@ func _ichain(w, cv, a: Vector2, b: Vector2, h: float, wid: float, al: float, sd:
 		w.tb_poly(PackedVector2Array([q2 + Vector2(0, -s * 1.6), q2 + Vector2(-s, 0), q2]), Color(IND[3], al))
 
 
+## 冰锁的墙（寒灾链扫）：a→b 一段，沿风向 wv 推进。判定带（±22）+ 前方 30 px 铺冰靛实底，前后深靛边；
+## 墙顶一排冰牙（不等高、略往前倾，按哈希起伏），pre 0–1 = 从地里顶起来的进度
+func _wall_strip(w, cv, a: Vector2, b: Vector2, wv: Vector2, pre: float, sd: int) -> void:
+	var L: float = a.distance_to(b)
+	if L < 8.0:
+		return
+	var d: Vector2 = (b - a) / L
+	var st := 22.0
+	var n: int = int(ceil(L / st))
+	for i in n + 1:
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		var q: Vector2 = a + d * minf(L, float(i) * st + float(hs % 9) - 4.0)
+		for j in 3:
+			var hs2: int = absi(hash(Vector2i(sd + 17, i * 3 + j)))
+			var off: float = -22.0 + float(j) * 26.0 + float(hs2 % 9) - 4.0   # 判定半宽 22 往后 → 前方 30
+			var sz: float = 30.0 + float((hs2 >> 4) % 12)
+			var qq: Vector2 = q + wv * off
+			cv.draw_texture_rect(_wblob(hs2), Rect2(_snap(qq - Vector2(sz, sz * 0.6) * 0.5), Vector2(sz, sz * 0.6)), false, Color(1, 1, 1, (0.5 + 0.35 * float(j == 0)) * pre))
+	for sgn in [-1.0, 1.0]:   # 前后边
+		var off2: float = 34.0 if sgn > 0.0 else -24.0
+		var prev := Vector2.INF
+		for i in n + 1:
+			var hs3: int = absi(hash(Vector2i(sd + 3, i)))
+			var q3: Vector2 = _snap(a + d * minf(L, float(i) * st) + wv * (off2 + float(hs3 % 5) - 2.0))
+			if prev != Vector2.INF and hs3 % 9 != 0:
+				w.tb_line(prev, q3, Color(IND[0], 0.75 * pre), 3.0 if sgn > 0.0 else 2.0)
+			prev = q3
+	for i in range(0, n + 1):   # 冰牙：深靛底 + 冰靛身 + 白亮面，往前倾
+		var hs4: int = absi(hash(Vector2i(sd + 7, i)))
+		if hs4 % 4 == 0:
+			continue
+		var base: Vector2 = a + d * minf(L, float(i) * st + float(hs4 % 11) - 5.0)
+		var h: float = (16.0 + float((hs4 >> 3) % 16)) * pre
+		var wd: float = 6.0 + float((hs4 >> 7) % 5)
+		var tip: Vector2 = base + Vector2(0, -h) + wv * h * 0.25
+		var l0: Vector2 = base - d * wd
+		var r0: Vector2 = base + d * wd
+		w.tb_poly(PackedVector2Array([_snap(l0 - d * 2.0), _snap(tip + Vector2(0, -2)), _snap(r0 + d * 2.0)]), Color(IND[0], 0.9))
+		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(r0)]), IND[1])
+		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(base)]), IND[2])
+		w.tb_line(_snap(base.lerp(tip, 0.3)), _snap(tip), IND[3], 2.0)
+
+
 ## 靛色冰柱（围笼 / 链扫 / 道标的桩）：意志冰柱簇贴图缩小、染靛
 func _ipost(p: Vector2, s: float, up := 1.0) -> void:
 	_ground_shadow(p + Vector2(10, 4) * s, 18.0 * s, 0.8)
@@ -5680,29 +5762,38 @@ func _sham_moves(w, cv, e: Dictionary, now: float) -> void:
 			if not broken and now >= float(cg.t0) - 0.3:
 				_ichain(w, cv, vs[k] + Vector2(0, -20), vs[(k + 1) % 6] + Vector2(0, -20), 10.0, 11.0, 1.0, sd0 + k, clampf((now - (float(cg.t0) - 0.3)) / 0.3, 0.0, 1.0))
 		w.tb_flush()
+		if now >= float(cg.t0):
+			wpal = 1
+			_ann_fill(cv, cg.c, 120.0, r + 10.0, cg.gaps, 0.5, sd0 + 77)
+			wpal = 0
 		for k in 6:
 			_ipost(vs[k], 0.5, up)
-	# E 链扫：两头冰柱 + 横贯的冰链顺风扫过，断口不连
+	# E 寒灾链扫（12-03 v3，协调人「像栅栏装饰，看不出危险」）：链墙就是判定前沿（_tick_sweep：200 px/秒，|前沿距| < 22 且不在断口里就中），
+	# 横跨 ±700。扫前 1.0 秒：墙在起始线上从地里顶起来（冰牙长高 + 实底渐浓）；扫动中：冰靛实底带 + 深靛边 + 一排冰牙（冰锁住的墙），
+	# 断口两头亮白冰柱 + 断口里一条安全通道（亮白虚边 + 箭头）一直标到扫完
 	for sw in e.get("sweeps", []):
-		if now < float(sw.t0):
+		var pre: float = clampf(1.0 - (float(sw.t0) - now), 0.0, 1.0)
+		if pre <= 0.0:
 			continue
-		var ctr: Vector2 = (sw.p0 as Vector2) + (sw.w as Vector2) * (now - float(sw.t0)) * 90.0
+		var fr2: float = maxf(0.0, now - float(sw.t0)) * 200.0
+		var ctr: Vector2 = (sw.p0 as Vector2) + (sw.w as Vector2) * fr2
 		var nn: Vector2 = sw.n
 		var g0: float = float(sw.gap)
-		var sway: float = sin(now * 3.0 + float(sd0)) * 18.0
-		var lift := Vector2(0, -22)
-		# 链身两段，各自下垂成弧（h 取负 = 往下垂）并随风摆；断口两头各立一根冰柱拴住链
-		var back: Vector2 = -(sw.w as Vector2)   # 链被风拖着扫：中段往后（逆风）弯成弧，随风摆
-		_ichain(w, cv, ctr - nn * 700.0 + lift, ctr + nn * (g0 - 60.0) + lift, 70.0 + sway, 12.0, 1.0, sd0 + 3, 1.0, back)
-		_ichain(w, cv, ctr + nn * (g0 + 60.0) + lift, ctr + nn * 700.0 + lift, 70.0 - sway, 12.0, 1.0, sd0 + 5, 1.0, back)
+		var wv2: Vector2 = sw.w
+		wpal = 1
+		for seg in [[-700.0, g0 - 60.0], [g0 + 60.0, 700.0]]:
+			var a: Vector2 = ctr + nn * float(seg[0])
+			var b: Vector2 = ctr + nn * float(seg[1])
+			_wall_strip(w, cv, a, b, wv2, pre, sd0 + int(seg[0]))
+		wpal = 0
 		w.tb_flush()
-		_ipost(ctr - nn * 700.0, 0.6)
-		_ipost(ctr + nn * 700.0, 0.6)
-		_ipost(ctr + nn * (g0 - 60.0), 0.6)
-		_ipost(ctr + nn * (g0 + 60.0), 0.6)
+		_ipost(ctr + nn * (g0 - 60.0), 0.6, pre)
+		_ipost(ctr + nn * (g0 + 60.0), 0.6, pre)
+		var lane := {"pos": ctr - wv2 * 60.0 + nn * g0, "ang": wv2.angle(), "len": 560.0 - fr2 + 60.0, "wid": 54.0}
+		_safe_lane(w, cv, lane, 1.0)
 		for s2 in [-1.0, 1.0]:
 			if rng.randf() < 0.5:
-				_add(ctr + nn * (g0 + s2 * 60.0), Vector2(rng.randf_range(-30, 30), -rng.randf_range(30, 80)), 0.4, IND[2], 4.0, 3, 200.0)
+				_add(ctr + nn * (g0 + s2 * 60.0), Vector2(rng.randf_range(-30, 30), -rng.randf_range(30, 80)), 0.4, IND[3], 4.0, 3, 200.0)
 	# F 踏雪：冰脚印之间连成冰链
 	var pr = e.get("prints")
 	if pr is Dictionary and float(pr.until) > now:
@@ -5724,29 +5815,121 @@ func _sham_moves(w, cv, e: Dictionary, now: float) -> void:
 
 ## 预警（雪祀，11-28 起挂 sami_blade）：落点 = 地上一团靛光 + 冰裂纹往外爬到判定边 + 中心冰晶冒头；线 = 一条冰霜带；不伤人的出口线只铺淡带
 func _sham_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
-	var c: Vector2 = t.pos
-	var gy: float = g.combat.GROUND_Y
-	var gt: Texture2D = _glow_tex()
+	# 12-03 v3（协调人：用户要加预警）：伤人的落点 / 冰棱线 / 踏雪线 = 利刃同一套统一预警（实底 + 收缩边 + 判定边 + 结算前闪），冰靛配色；
+	# 冰柱寒链外圈（不伤人、锁定）= 将要收拢扫过的环带（220 → 120，断口挖掉）；不伤人的线 = 断口 / 安全通道（亮白虚边 + 往外的箭头）
+	var now: float = g.t
 	var harm: bool = float(t.get("dmg", 0.0)) > 0.0
+	wpal = 1
 	match t.shape:
 		"circle":
-			var r: float = float(t.r)
-			if not harm:
-				return   # 围笼的外圈只是提示（链本身就是读法）
-			var gsz := Vector2(r * 2.6, r * 2.6 * gy)
-			cv.draw_texture_rect(gt, Rect2(((c - gsz * 0.5) / PX).floor() * PX, gsz), false, Color(0.45, 0.5, 1.0, 0.2 + 0.35 * k))
-			for i in 6:
-				var a: float = TAU * float(i) / 6.0 + float(sd % 7) * 0.3
-				var dv := Vector2(cos(a), sin(a) * gy)
-				_crack_col(w, c, dv.angle(), r * dv.length(), clampf(k * 1.3, 0.0, 1.0), sd + i * 7, IND[2].lerp(Color.WHITE, k * 0.4), IND[0], 4.0)
-			if k > 0.6:
-				_crystal(w, c, 6.0 + 10.0 * (k - 0.6) / 0.4)
-		"line":
-			var d0 := Vector2.from_angle(float(t.ang))
-			var L: float = float(t.len)
-			_band_tex(cv, ice_band, c, c + d0 * L * (1.0 if not harm else k), float(t.wid) * 0.8, (0.4 + 0.4 * k) if harm else 0.3)
 			if harm:
-				_crack_col(w, c, float(t.ang), L, k, sd, IND[2], IND[0], 4.0)
+				_blast_warn(w, cv, t, k, sd, now)
+			else:
+				_cage_warn(w, cv, t, k, sd, now)
+		"line":
+			if harm:
+				_area_warn(w, cv, t, "line", k, sd, now, float(t.len))
+			else:
+				_safe_lane(w, cv, t, k)
+		"cone":
+			_area_warn(w, cv, t, "cone", k, sd, now)
+	wpal = 0
+
+
+## 冰柱寒链的外圈预警：找到同一雪祀的 cage（gaps / 半径从 e.cage 读），环带 120–220 铺冰靛实底（断口扇区挖掉），
+## 外沿判定边 + 内沿 120 边，收缩边从 220 往 120 走（读成「这一圈会往里收」）
+func _cage_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
+	var o = t.get("owner")
+	var cg = o.get("cage") if o is Dictionary else null
+	var gaps: Array = cg.gaps if cg is Dictionary else []
+	var r0: float = float(t.r)
+	var r1: float = r0 * 120.0 / 220.0
+	var rem: float = float(t.dur) - float(t.t)
+	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
+	_ann_fill(cv, t.pos, r1, r0, gaps, (0.45 + 0.35 * k) * clampf(k * 4.0, 0.0, 1.0), sd)
+	_ann_edge(w, t.pos, r0, gaps, _wout(k, fl), 2.0, sd + 9)
+	_ann_edge(w, t.pos, r1, gaps, Color(IND[0], 0.5 + 0.3 * k), 2.0, sd + 11)
+	var rr: float = lerpf(r0, r1, k)
+	_ann_edge(w, t.pos, rr, gaps, _wsh(), 5.0, sd + 5)
+	_ann_edge(w, t.pos, rr, gaps, Color(_wedge(k, fl), 0.75 + 0.25 * k), 3.0, sd + 5)
+
+
+func _in_gap(a: float, gaps: Array) -> bool:
+	for ga in gaps:
+		if absf(angle_difference(a, float(ga))) < PI / 6.0:
+			return true
+	return false
+
+
+## 环带实底（地面透视 gy）：r_in–r_out 之间撒冰靛软团，断口扇区挖掉
+func _ann_fill(cv, c: Vector2, r_in: float, r_out: float, gaps: Array, al: float, sd: int) -> void:
+	if al <= 0.0 or r_out <= r_in:
+		return
+	var gy: float = g.combat.GROUND_Y
+	var st := 26.0
+	var n: int = int(ceil(r_out / st))
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
+			var off := Vector2(float(ix) * st + float(hs % 11) - 5.0, float(iy) * st + float((hs >> 4) % 11) - 5.0)
+			var d: float = off.length()
+			if d < r_in or d > r_out or _in_gap(off.angle(), gaps):
+				continue
+			var sz: float = minf(st * (2.0 + float((hs >> 8) % 40) / 100.0), (minf(d - r_in, r_out - d) + 8.0) * 2.0)
+			if sz < 8.0:
+				continue
+			var q: Vector2 = c + Vector2(off.x, off.y * gy)
+			cv.draw_texture_rect(_wblob(hs), Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
+
+
+## 环线（断口不画；按哈希起伏 ±2、偶尔缺一段，不是规整圆）
+func _ann_edge(w, c: Vector2, r: float, gaps: Array, col: Color, wd: float, sd: int) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var n := 40
+	var prev := Vector2.INF
+	for i in n + 1:
+		var a: float = TAU * float(i) / float(n)
+		if _in_gap(a, gaps):
+			prev = Vector2.INF
+			continue
+		var hs: int = absi(hash(Vector2i(sd, i % n)))
+		var q: Vector2 = _snap(c + Vector2(cos(a), sin(a) * gy) * (r + float(hs % 5) - 2.0))
+		if prev != Vector2.INF and hs % 11 != 0:
+			w.tb_line(prev, q, col, wd)
+		prev = q
+
+
+## 安全通道（断口 / 不伤人的线）：两侧亮白虚边（深靛衬底，雪地上看得见）+ 中线一串往外的箭头 —— 读成「从这里走」，不是危险
+func _safe_lane(w, cv, t: Dictionary, k: float) -> void:
+	var p: Vector2 = t.pos
+	var d := Vector2.from_angle(float(t.ang))
+	var nv := d.orthogonal()
+	var L: float = float(t.len)
+	var hw: float = float(t.wid)
+	var al: float = 0.55 + 0.4 * k
+	var x := 0.0
+	var i := 0
+	while x < L:
+		var x1: float = minf(L, x + 16.0)
+		if i % 2 == 0:
+			for sgn in [-1.0, 1.0]:
+				var a: Vector2 = _snap(p + d * x + nv * sgn * hw)
+				var b: Vector2 = _snap(p + d * x1 + nv * sgn * hw)
+				w.tb_line(a, b, Color(IND[0], 0.55 * al), 5.0)
+				w.tb_line(a, b, Color(IND[3], al), 2.0)
+		x += 16.0
+		i += 1
+	var ph: float = fposmod(g.t * 60.0, 48.0)   # 箭头顺通道往外走
+	var u := 24.0 + ph
+	while u < L - 12.0:
+		var q: Vector2 = p + d * u
+		var s1: float = minf(hw * 0.5, 12.0)
+		var tip: Vector2 = _snap(q + d * s1)
+		w.tb_line(_snap(q - d * s1 * 0.2 + nv * s1), tip, Color(IND[0], 0.6 * al), 5.0)
+		w.tb_line(_snap(q - d * s1 * 0.2 - nv * s1), tip, Color(IND[0], 0.6 * al), 5.0)
+		w.tb_line(_snap(q - d * s1 * 0.2 + nv * s1), tip, Color(IND[3], al), 2.0)
+		w.tb_line(_snap(q - d * s1 * 0.2 - nv * s1), tip, Color(IND[3], al), 2.0)
+		u += 48.0
 
 
 func _sham_wburst(t: Dictionary) -> void:
@@ -7264,7 +7447,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 					var sz: float = minf(st * (2.1 + float((hs >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / r), edge * 2.0 + 14.0)
 					if sz < 8.0:
 						continue
-					cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(p + off - Vector2(sz, sz) * 0.5), Vector2(sz, sz)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
+					cv.draw_texture_rect(_wblob(hs), Rect2(_snap(p + off - Vector2(sz, sz) * 0.5), Vector2(sz, sz)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
 		else:
 			var hw: float = float(t.wid)
 			var nu: int = int(ceil(L / st))
@@ -7284,7 +7467,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 					var ea: float = 1.0
 					if soft:   # 两端渐隐（各 30%，最多 20 px）；横向越靠边越淡（没有硬边）
 						ea = clampf(minf(uu, L - uu) / maxf(1.0, minf(L * 0.3, 20.0)), 0.0, 1.0) * (1.0 - 0.55 * absf(vv) / maxf(1.0, hw))
-					cv.draw_texture_rect(ink_blob[hs2 % ink_blob.size()], Rect2(_snap(p + d * uu + nv * vv - Vector2(sz2, sz2) * 0.5), Vector2(sz2, sz2)), false, Color(1, 1, 1, al * ea * (0.75 + 0.5 * float((hs2 >> 12) % 5) / 4.0)))
+					cv.draw_texture_rect(_wblob(hs2), Rect2(_snap(p + d * uu + nv * vv - Vector2(sz2, sz2) * 0.5), Vector2(sz2, sz2)), false, Color(1, 1, 1, al * ea * (0.75 + 0.5 * float((hs2 >> 12) % 5) / 4.0)))
 	if soft:
 		# 暗红带芯（12-02：刑道落在国度墨烟上墨叠墨看不见）：中线每 16 px 一团暗红软墨团（宽约半宽的 0.9 倍），两端同样渐隐，不画边线
 		var cw: float = float(t.wid) * 0.9
@@ -7300,7 +7483,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 			_add(p + d * uq + nv * rng.randf_range(-0.5, 0.5) * float(t.wid), Vector2(rng.randf_range(-15, 15), -rng.randf_range(40, 90)), rng.randf_range(0.3, 0.5), BLOOD[rng.randi_range(1, 2)], 3.0, 3, 0.0)
 		return
 	# 收缩边 + 判定边（边缘按哈希起伏、偶尔缺一段，不是规整几何线）
-	var ec: Color = Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
+	var ec: Color = _wedge(k, fl)
 	var sh: float = 1.0 - 0.85 * k
 	for pass_i in 2:
 		var outer: bool = pass_i == 0
@@ -7333,9 +7516,9 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 			var q0: Vector2 = _snap(pts[i - 1])
 			var q1: Vector2 = _snap(pts[i])
 			if outer:
-				w.tb_line(q0, q1, Color(BLOOD[2], 0.9) if fl else Color(0.08, 0.02, 0.05, 0.55 + 0.3 * k), 2.0)
+				w.tb_line(q0, q1, _wout(k, fl), 2.0)
 			else:
-				w.tb_line(q0, q1, Color(0.05, 0.0, 0.02, 0.6), 5.0)
+				w.tb_line(q0, q1, _wsh(), 5.0)
 				w.tb_line(q0, q1, Color(ec, 0.75 + 0.25 * k), 3.0)
 
 
@@ -7357,7 +7540,7 @@ func _ink_disc(cv, p: Vector2, r: float, k: float, al: float, sd: int) -> void:
 			var sz: float = st * (2.1 + float((hs >> 8) % 40) / 100.0) * (1.0 - 0.35 * d)
 			var q: Vector2 = p + Vector2(off.x, off.y * gy)
 			var edge_a: float = clampf((k - d) / 0.25, 0.0, 1.0)
-			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, al * edge_a * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
+			cv.draw_texture_rect(_wblob(hs), Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, al * edge_a * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
 
 
 ## 预警（12-02 v8 退回：太淡看不见）：软边墨色半透明实心盘铺满 r（浓度随倒计时 0.45 → 0.8）+ 一道醒目的暗红收缩边
@@ -7371,14 +7554,14 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 	_ink_disc(cv, p, r, clampf(k * 4.0, 0.0, 1.0), 0.45 + 0.35 * k, sd + 3)
 	var n := 32
 	var rr: float = r * (1.0 - 0.85 * k)
-	var ec: Color = Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
+	var ec: Color = _wedge(k, fl)
 	var prev := Vector2.INF
 	for i in n + 1:
 		var a: float = TAU * float(i) / float(n)
 		var hs2: int = absi(hash(Vector2i(sd + 5, i % n)))
 		var q: Vector2 = _snap(p + Vector2(cos(a), sin(a) * gy) * (rr + float(hs2 % 5) - 2.0))
 		if prev != Vector2.INF and hs2 % 11 != 0:
-			w.tb_line(prev, q, Color(0.05, 0.0, 0.02, 0.6), 5.0)
+			w.tb_line(prev, q, _wsh(), 5.0)
 			w.tb_line(prev, q, Color(ec, 0.75 + 0.25 * k), 3.0)
 		prev = q
 	prev = Vector2.INF
@@ -7387,7 +7570,7 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 		var hs3: int = absi(hash(Vector2i(sd + 9, i % n)))
 		var q2: Vector2 = _snap(p + Vector2(cos(a2), sin(a2) * gy) * (r + float(hs3 % 5) - 2.0))
 		if prev != Vector2.INF and hs3 % 7 != 0:
-			w.tb_line(prev, q2, Color(BLOOD[2], 0.9) if fl else Color(0.08, 0.02, 0.05, 0.55 + 0.3 * k), 2.0)
+			w.tb_line(prev, q2, _wout(k, fl), 2.0)
 		prev = q2
 
 
