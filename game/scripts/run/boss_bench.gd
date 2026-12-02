@@ -153,6 +153,7 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), int(e.get("phase", 1)), 0.0])
 		var dt: float = g.t - float(f.last_t)
 		f.last_t = g.t
+		_beat_stat(f, g.t - dt)
 		if f.targets.is_empty():
 			continue
 		var bh_any := false
@@ -231,6 +232,37 @@ func _tick_fights() -> void:
 			_finish(f, res)
 
 
+## 12-03 雪祀祭鼓验收（docs/393 §16.1）：Boss 有拍网格（e.bar0）时统计
+##   bt_off：带招名的伤害预警结算时刻到最近重拍（小节第 1 拍）的偏差（秒）；
+##   bt_rest / bt_new：落在空拍窗口（第 4 拍起一拍长，前移 0.05）里新生成的 Boss 弹 / 全部新生成的 Boss 弹；bt_rest_q 是其中齐鸣小节（生命 <33% 的奇数小节）的
+func _beat_stat(f: Dictionary, t_prev: float) -> void:
+	for e in f.targets:
+		if e.dead or not e.has("bar0"):
+			continue
+		var bt: float = 1.5 if str(e.type) == "shaman2" else 1.6
+		var b0: float = float(e.bar0)
+		for w in g.warns:
+			if w.owner is Dictionary and is_same(w.owner, e) and not w.done and str(w.get("name", "")) != "" and not w.get("bt_seen", false) and float(w.get("dmg", 0.0)) > 0.0:
+				w["bt_seen"] = true
+				var x: float = (g.t - float(w.t) + float(w.dur) - b0) / (4.0 * bt)
+				var ol: Array = f.get("bt_off", [])
+				ol.append(snappedf(absf(x - roundf(x)) * 4.0 * bt, 0.01))
+				f["bt_off"] = ol
+		for b in g.ebullets:
+			var bn: float = float(b.get("born", -1.0))
+			if bn <= t_prev or bn > g.t or int(b.get("source_id", -1)) != int(e.id):
+				continue
+			f.bt_new = int(f.get("bt_new", 0)) + 1
+			var q: float = fposmod((bn - b0) / bt + 0.05, 4.0)
+			if q >= 3.0:
+				var bar: int = int(floor((bn - b0) / bt + 0.05)) / 4
+				var hpf: float = float(e.hp) / maxf(1.0, float(e.maxhp))
+				if hpf <= 0.33 and bar % 2 == 1:
+					f.bt_rest_q = int(f.get("bt_rest_q", 0)) + 1
+				else:
+					f.bt_rest = int(f.get("bt_rest", 0)) + 1
+
+
 func _finish(f: Dictionary, res: String) -> void:
 	f.done = true
 	var ft: float = g.t - float(f.t0)
@@ -248,7 +280,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))

@@ -49,6 +49,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	o2["mult"] = dv / maxf(0.01, e.dmg) / maxf(0.01, Bal.v("boss/mid_pattern_dmg", 0.7) * Bal.v("enemy/bullet_dmg_mult", 0.75))
 	var n0: int = g.ebullets.size()
 	MC.shot(g, e, pos, ang, spd, tier, o2)
+	if g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["born"] = g.t   # 测试台拍点统计用（boss_bench.gd _beat_stat）
 	if o.get("small", false) and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
 
