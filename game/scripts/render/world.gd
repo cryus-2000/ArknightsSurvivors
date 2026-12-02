@@ -511,6 +511,9 @@ func draw_world() -> void:
 		if atmos != null and not g.map.look_off:
 			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
 		if ZoneDraw.storm_on(g):
+			var gdim: float = float(g.map.theme.zone_look.get("ground_dim", 0.0))
+			if gdim > 0.0:
+				g.wcv.draw_rect(view_rect(8.0), Color(0.04, 0.05, 0.08, gdim))   # 12-03：最终 Boss 战圈内地面降一档（弹的暗边咬得住地面），主题 zone_look.ground_dim
 			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
