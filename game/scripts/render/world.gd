@@ -12,6 +12,7 @@ const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Fxr = preload("res://scripts/render/fx_recipe.gd")
+const ThemePackW = preload("res://scripts/core/theme_pack.gd")   # 主题清单 boss_outline（萨米 Boss 深色描边，12-02）
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")   # 转平面试验（docs/246）
 const MeleeImpact = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §12）：画面击退   # 配方受击反应（docs/245 §5.9，fx/recipe_hitreact）：闪本人色 + 被打那只的局部打击停顿，只改画面
 const Look = preload("res://scripts/render/look.gd")   # 观感预设：角色本体受光封顶（render/look ≥ 1）
@@ -3091,7 +3092,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
 	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
-		var oc := Color(2.2, 2.0, 2.6, 0.5) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
+		var oc := _boss_ol() if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
 		if e.get("part", false):
@@ -3641,6 +3642,20 @@ func _outline_tex(name: String, frames: int) -> Texture2D:
 		out_t = ImageTexture.create_from_image(out)
 	_ol_cache[key] = out_t
 	return out_t
+
+
+## Boss 描边色：缺省 HDR 冷白轮廓光（水月）；主题清单 theme.json 的 boss_outline [r, g, b, a] 覆盖
+## （萨米 12-02 用户：白描边像浮在图层上、和普通怪 / 场景画风不一 → 1 像素深冷色描边，只把剪影和雪地分开）
+var _boc_tid := ""
+var _boc := Color(2.2, 2.0, 2.6, 0.5)
+
+func _boss_ol() -> Color:
+	var tid: String = ThemePackW.id()
+	if tid != _boc_tid:
+		_boc_tid = tid
+		var a = ThemePackW.manifest().get("boss_outline")
+		_boc = Color(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a is Array and a.size() >= 4 else Color(2.2, 2.0, 2.6, 0.5)
+	return _boc
 
 
 ## 画一帧描边：定位 / 翻转 / 压扁与 vfx.spr 相同，只是贴图每帧四周多 1 像素边距
