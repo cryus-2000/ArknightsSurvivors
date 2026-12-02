@@ -4,6 +4,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 ##   on_enemy_spawned(e)          spawner.spawn_enemy：范式改生命（非线性移动 / 情绪实体 / 睁眼瞎）、光环敌人登记
 ##   on_enemy_killed(e)           combat.kill：冰爆 death_blast、国度裂纹 / 撑持体、坍缩值（坍缩体精英 −0.5、中期 Boss −2）
 ##   player_hit_mult(src)         combat.enemy_hit：打冻结目标 frozen_mult、打寒冷 ≥50 目标 frosted_mult、站在国度里挨 Boss 招 ×1.5
+##   mob_hit_cap()                combat.enemy_hit：普通怪单下上限（队长最大生命 40%，12-02）
 ##   on_player_hit(dmg, src)      主题挂钩：命中加寒冷 cold_add（Boss 来源封顶 90）
 ##   on_world_tick(dt)            寒霜光环 cold_aura；补给箱 20% 换成巨壳藤蔓（2:00 后、每局最多 2 次）
 
@@ -175,6 +176,12 @@ func env_blast(pos: Vector2, r: float, dur: float) -> void:
 func hit_mult(e: Dictionary) -> float:
 	var rm = g.mech("relics")
 	return rm.hit_mult(e) if rm != null else 1.0
+
+
+## 普通怪（非 Boss 来源）单下上限：队长最大生命的比例（12-02 协调人：单发 40% 对萨米所有来源都适用，docs/393 §15.23）。
+## 截在护甲之后、Boss 保护之前（combat.lose_hp 的 one_cap）；Boss 来源仍走 _boss_clamp 的 boss/leader_hit_cap
+func mob_hit_cap() -> float:
+	return Bal.v("boss/leader_hit_cap", 0.40)
 
 
 func player_hit_mult(src: Dictionary) -> float:
