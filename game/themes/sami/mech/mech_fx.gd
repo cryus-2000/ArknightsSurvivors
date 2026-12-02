@@ -1170,7 +1170,7 @@ func _blade_ground(w, now: float) -> void:
 				if pfc: g.prof_add(_pk("fxg_cone"), tc0)
 				for i in 6:   # 12-01：裂缝从留空圈外起
 					var ai: float = lerpf(a0 + 0.1, a1 - 0.1, float(i) / 5.0) + float((sd + i * 7) % 9 - 4) * 0.025
-					_pcrack(w, t.pos + Vector2.from_angle(ai) * HOLE, ai, r3 * 0.97 - HOLE, k, sd + i * 17, 0.6)
+					_icrack(w, t.pos + Vector2.from_angle(ai) * HOLE, ai, (r3 * 0.97 - HOLE) * (0.5 + 0.1 * float(i % 4)) * clampf(k * 1.25, 0.0, 1.0), sd + i * 17, 1.0, clampf((k - 0.5) * 2.0, 0.0, 1.0), 0)   # 12-02：黑粗裂缝读成触手 → 细暗红裂纹、长短不一
 				if k > 0.55 and t.get("owner") is Dictionary:
 					var oe: Dictionary = t.owner
 					var fxs: float = -1.0 if cos(float(t.ang)) < 0.0 else 1.0
@@ -2036,10 +2036,12 @@ func _kd_grid(cv, km, now: float) -> void:
 			var ph: float = fmod(now * 0.3 + float(hj) / 1023.0, 1.0)   # 每道烟丝 3.3 秒一个循环：慢慢升起、淡出、底下再冒
 			var env: float = 0.55 + 0.45 * sin(ph * PI)
 			var s: float = (0.8 + 0.4 * float(hj % 37) / 36.0) * (1.0 - 0.45 * edge)
-			var bx: float = o.x + KC_W * 0.5 + float(hj % 9) - 4.0 + sin(now * 0.8 + float(hj)) * 2.0
-			var by: float = o.y + KC_H - 4.0 - ph * 10.0 - (1.0 - al) * 26.0   # 消散时整体往上飘
-			var sz := Vector2(16.0, 48.0 * s)
-			cv.draw_texture_rect(wisp_tex[(hj + j) % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, KD_WISP * al * env * (1.0 - 0.35 * edge)))
+			# 12-02 用户（一缕缕黑烟像触手）：竖向细长笔触 → 短团状墨烟：格底冒出一团，3.3 秒里往上飘约 22 px、由小变大、淡掉（长宽比 ≤ 2:1）
+			var bx: float = o.x + KC_W * 0.5 + float(hj % 9) - 4.0
+			var by: float = o.y + KC_H * 0.5 - ph * 22.0 - (1.0 - al) * 18.0
+			var pw: float = (12.0 + 10.0 * ph) * s
+			var sz := Vector2(pw, pw * 0.8)
+			cv.draw_texture_rect(ink_blob[(hj + j) % 4], Rect2(_snap(Vector2(bx, by) - sz * 0.5), sz), false, Color(1, 1, 1, KD_WISP * 1.4 * al * (1.0 - ph) * env * (1.0 - 0.35 * edge)))
 
 
 func get_viewport_half() -> Vector2:
