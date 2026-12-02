@@ -1474,6 +1474,7 @@ func _blade_ground(w, now: float) -> void:
 	_draw_bscars(w, cv, now)
 	_draw_furrows(cv, now)
 	_draw_craters(cv, now)
+	_draw_fimps(w, now)
 	_draw_barcs(w, now)
 	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
@@ -2307,6 +2308,59 @@ var ink_blob: Array = []
 ## 统一预警配色（12-03 协调人：雪祀等 Boss 沿用利刃那套「实底 + 收缩边 + 判定边 + 结算前闪」，但换自己的专属色）：
 ## wpal 0 = 利刃墨黑暗红（缺省）；1 = 雪祀冰靛。调用方画前设、画完复位 0
 var wpal := 0
+
+## 结局 Boss 落点冲击（12-03）：[位置, r, 出生 t, 种子, 配色 id]。结算瞬间：一圈不规整的尘团往外推（有缺口、远近起伏）+ 碎块翻起
+## （专属色实底 / 雪两色）+ 轻震（r ≥ 90 2 px，否则 1 px，同一帧多处只震一次）；地上 5–7 道专属色裂纹 0.08 秒长满、0.5 秒淡掉
+var fimps: Array = []
+var fimp_kick_t := -9.0
+
+func _fin_impact(p: Vector2, r: float, pid: int) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(hash(Vector2i(int(p.x), int(p.y)))) % 9973
+	var pal: Array = WPAL[pid]
+	var rr: float = clampf(r, 24.0, 220.0)
+	for i in 14:
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		if hs % 5 == 0:
+			continue   # 缺口
+		var aa: float = TAU * (float(i) + float(hs % 70) / 100.0) / 14.0
+		var o := Vector2(cos(aa), sin(aa) * gy)
+		var q: Vector2 = p + o * rr * (0.3 + float((hs >> 4) % 40) / 100.0)
+		for j in 2:
+			_add(q, o * (90.0 + float((hs >> 9) % 80)) * (0.6 + 0.4 * float(j)) + Vector2(0, -rng.randf_range(20.0, 60.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if (i + j) % 3 != 0 else (pal[0] as Color), 3.0 if j == 0 else 2.0, 3, 260.0)
+	for i in clampi(int(rr / 8.0), 6, 16):
+		var a2: float = rng.randf() * TAU
+		var o2 := Vector2(cos(a2), sin(a2) * gy)
+		_add(p + o2 * rr * rng.randf_range(0.1, 0.5), o2 * rng.randf_range(60.0, 150.0) + Vector2(0, -rng.randf_range(90.0, 180.0)), rng.randf_range(0.4, 0.6), [pal[0], SNOW_DUST, pal[1]][i % 3], rng.randf_range(3.0, 5.0), 3, 560.0)
+	if g.t - fimp_kick_t > 0.05:
+		fimp_kick_t = g.t
+		g.world.kick(Vector2.from_angle(rng.randf() * TAU), 2 if rr >= 90.0 else 1, 0.08)
+	fimps.append([p, rr, g.t, sd, pid])
+
+
+func _draw_fimps(w, now: float) -> void:
+	if fimps.is_empty():
+		return
+	var keep: Array = []
+	var gy: float = g.combat.GROUND_Y
+	for f in fimps:
+		var age: float = now - float(f[2])
+		if age > 0.5:
+			continue
+		keep.append(f)
+		var al: float = 1.0 - clampf((age - 0.2) / 0.3, 0.0, 1.0)
+		var gr: float = clampf(age / 0.08, 0.0, 1.0)
+		var pal: Array = WPAL[int(f[4])]
+		var sd: int = int(f[3])
+		var nc: int = 5 + sd % 3
+		for i in nc:
+			var hs: int = absi(hash(Vector2i(sd + 7, i)))
+			var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / float(nc)
+			var dv := Vector2(cos(aa), sin(aa) * gy)
+			var L: float = float(f[1]) * dv.length() * (0.5 + float((hs >> 5) % 50) / 100.0)
+			_crack_col(w, f[0], dv.angle(), L, gr, sd + i * 13, Color(pal[2], al), Color(pal[4], 0.8 * al), 3.0)
+	fimps = keep
+
 
 ## 墨团 / 烟丝贴图按需烤（12-03：原来只在国度网格里烤，没有国度的场次——结局 Boss——统一预警的实底整片不画）
 func _ensure_blobs() -> void:
@@ -3771,6 +3825,15 @@ func _draw_spikes(w, now: float) -> void:
 ## 预警结算爆点（各 Boss 通用，按元素）：圈 = 圈里一圈 + 中心尖刺；线 = 沿线每 34 一根；扇 = 沿外弧 + 中间一排
 func _warn_burst(t: Dictionary, ot: String) -> void:
 	var c: Vector2 = t.pos
+	# 12-03 协调人：结局 Boss 落点冲击按利刃那套补（不规整尘环 + 专属色裂纹 + 轻震），各自原有的元素爆点照旧叠在上面
+	if ot in ["will", "lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0:
+		match str(t.shape):
+			"circle":
+				_fin_impact(c, float(t.r), int(WPAL_OF[ot]))
+			"line":
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]))
+			"cone":
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]))
 	if ot == "cresson" and t.shape == "circle" and absf(float(t.r) - 250.0) < 1.0:
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
@@ -6668,8 +6731,9 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				_add(c + Vector2(rng.randf_range(-r, r) * 0.4, -hv), Vector2(rng.randf_range(-30, 30), -rng.randf_range(60, 140)), 0.4, A1_LIT if rng.randf() < 0.4 else SOIL[1], 4.0, 3, 600.0)
 		"line":
 			if float(t.get("dmg", 0.0)) > 0.0:
+				t["mark_rim"] = false   # 12-03 协调人：根的预警不要直角矩形框（look-unify 外缘描边按此跳过）
 				_vpal(t)
-				_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))   # 12-03 统一预警（底）
+				_root_band_warn(w, cv, t, k, sd)   # 12-03 统一预警（底）沿根的实际路径：宽窄起伏、末端收尖、收缩边贴着根走
 				wpal = 0
 				_rootline_warn(w, t, k, sd)   # 根从地里往外钻（实物先冒头，盖在上面）
 		"cone":   # 12-03：抽击·荆地原来走到这里没有分支 → 不画预警
@@ -6677,6 +6741,66 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				_vpal(t)
 				_area_warn(w, cv, t, "cone", k, sd, g.t)
 				wpal = 0
+
+
+## 根形统一预警（12-03 协调人：根鞭 / 根网不要套直角矩形）：中线 = 和 _rootline_warn 同一条扭动的根线（同相位），
+## 半宽 = 判定半宽 × 收尖（根部 1 → 梢 0.35，最后 15% 收到 0）× 疙瘩；实底（土褐软团）沿中线铺、按 k 往外铺开；
+## 判定边沿根两侧走、梢上收拢成尖；收缩边 = 半宽 ×（1 − 0.85k）贴着根往中线收；最后 0.15 秒闪。多节根每节各画一段，节点处自然跟着弯
+func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
+	var a: Vector2 = t.pos
+	var d := Vector2.from_angle(float(t.ang))
+	var nv := d.orthogonal()
+	var Lf: float = float(t.len)
+	if Lf < 6.0:
+		return
+	var vi: float = float(t.get("vseg", 0))
+	var vn: float = maxf(1.0, float(t.get("vn", 1)))
+	var hw: float = float(t.wid)
+	var ph1: float = float(sd % 97) * 0.13
+	var ph2: float = float(sd % 61) * 0.21
+	var rem: float = float(t.dur) - float(t.t)
+	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
+	var rev: float = clampf(k * 4.0, 0.0, 1.0)
+	var n: int = maxi(6, int(Lf / 10.0))
+	var cp := PackedVector2Array()
+	var hs := PackedFloat32Array()
+	for i in n + 1:
+		var f: float = float(i) / float(n)
+		var xa: float = Lf * f
+		var along: float = (vi + f) / vn
+		var tp: float = lerpf(1.0, 0.35, clampf(along, 0.0, 1.0))
+		if vi + 1.0 >= vn and f > 0.85:   # 最后一节的末 15%：收成尖
+			tp *= 1.0 - (f - 0.85) / 0.15
+		var kb: float = 1.0 + 0.18 * sin(xa * 0.09 + float(sd % 13))
+		var sway: float = sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0
+		cp.append(a - d * 4.0 + d * (xa + 4.0) + nv * sway * minf(1.0, xa / 40.0))
+		hs.append(maxf(0.0, hw * tp * kb))
+	# 实底：沿中线每格一团土褐软团（大小随半宽），按 k 从根部往梢铺开
+	var al: float = 0.45 + 0.35 * k
+	for i in n + 1:
+		if float(i) / float(n) > rev or hs[i] < 3.0:
+			continue
+		var hh: int = absi(hash(Vector2i(sd + 3, i)))
+		var sz := Vector2(hs[i] * 2.2, hs[i] * 1.7) * (0.9 + 0.2 * float(hh % 5) / 4.0)
+		cv.draw_texture_rect(_wblob(hh), Rect2(_snap(cp[i] - sz * 0.5), sz), false, Color(1, 1, 1, al * (0.8 + 0.4 * float((hh >> 4) % 5) / 4.0)))
+	# 判定边 + 收缩边：沿根两侧的折线（局部法线），梢上两侧收拢
+	var sh: float = 1.0 - 0.85 * k
+	var ec: Color = _wedge(k, fl)
+	for side in [1.0, -1.0]:
+		var prev_o := Vector2.INF
+		var prev_i := Vector2.INF
+		for i in n + 1:
+			var tn: Vector2 = (cp[mini(n, i + 1)] - cp[maxi(0, i - 1)]).normalized().orthogonal()
+			var qo: Vector2 = _snap(cp[i] + tn * side * hs[i])
+			var qi: Vector2 = _snap(cp[i] + tn * side * hs[i] * sh)
+			var hj: int = absi(hash(Vector2i(sd + 9 + int(side), i)))
+			if prev_o != Vector2.INF and hj % 9 != 0:
+				w.tb_line(prev_o, qo, _wout(k, fl), 2.0)
+			if prev_i != Vector2.INF and hj % 11 != 0:
+				w.tb_line(prev_i, qi, _wsh(), 5.0)
+				w.tb_line(prev_i, qi, Color(ec, 0.75 + 0.25 * k), 3.0)
+			prev_o = qo
+			prev_i = qi
 
 
 func _vpal(t: Dictionary) -> void:
