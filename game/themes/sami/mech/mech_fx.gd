@@ -631,7 +631,7 @@ func _own_bullets(cv, now: float) -> void:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
-		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer"):
+		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer") and not (b.has("wv") and (b.wv as Dictionary).get("big", false)):
 			continue   # 12-01 / 12-03 用户定（docs/spec/bullets.md §1）：萨米全部 Boss 弹 + 施法者弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
@@ -803,19 +803,33 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var life: float = float(b.life)
 	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
 	var seed0: int = int(gp.get("sd", 0))
+	var ink: bool = gp.get("big", false)
 	if age >= hold + 0.05 and brk <= 0.0:
-		_long_wave_shape(cv, c - dir * (th + 6.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
-		if rng.randf() < 0.35:
+		_long_wave_shape(cv, c - dir * (th + 6.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0, ink)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
+		if rng.randf() < (0.6 if ink else 0.35):
 			var sq: float = rng.randf_range(-0.45, 0.45) * L
-			_add(c + nv * sq - dir * 6.0, -dir * 50.0 + Vector2(0, -16), 0.3, BLOOD[rng.randi_range(1, 2)], 2.0, 0)
-	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, seed0)
+			_add(c + nv * sq - dir * 6.0 + (Vector2(0, 16) if ink else Vector2.ZERO), -dir * 50.0 + Vector2(0, -16), 0.3, (SNOW_DUST if rng.randf() < 0.6 else Color(0.41, 0.3, 0.21)) if ink else BLOOD[rng.randi_range(1, 2)], 2.0 if not ink else 3.0, 0)
+	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, seed0, ink)
+	if ink and not gp.get("fx_lift", false) and age >= hold:
+		gp["fx_lift"] = true   # 12-03 冲击波出手：整道弧下翻起一排雪尘 + 墨棕碎块（往前冲）
+		for j in 12:
+			var sq2: float = (float(j) / 11.0 - 0.5) * L
+			var q2: Vector2 = c + nv * sq2 + dir * bow * (1.0 - pow(sq2 / (L * 0.5), 2.0)) + Vector2(0, 16)
+			_add(q2, dir * rng.randf_range(80.0, 160.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.35, 0.55), [SNOW_DUST, Color(0.41, 0.3, 0.21), SNOW_DUST][j % 3], 3.0, 3, 420.0)
 
 
-func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: float, th: float, brk: float, ghost: bool, hot: bool, sd: int) -> void:
+func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: float, th: float, brk: float, ghost: bool, hot: bool, sd: int, ink := false) -> void:
 	var N: int = maxi(8, int(L / 10.0))
 	# 层：[后沿系数, 前沿系数, 颜色]（以中线为 0，前 = +dir；乘本处厚度的一半）
 	var layers: Array
-	if ghost:
+	if ink:   # 12-03 利刃大斩冲击波（grp.big）：墨棕 / 雪灰，不要红色激光感；外沿深墨边、刃口雪白一线
+		if ghost:
+			layers = [[-1.0, 1.0, Color(0.12, 0.09, 0.07, 0.8)], [0.2, 1.0, Color(0.41, 0.3, 0.21, 0.8)]]
+		elif hot:
+			layers = [[-1.0, 1.0, Color(0.03, 0.025, 0.02)], [-0.7, 0.85, Color(0.82, 0.84, 0.88)], [0.1, 0.85, Color(0.96, 0.97, 1.0)]]
+		else:
+			layers = [[-1.0, 1.0, Color(0.03, 0.025, 0.02)], [-0.7, 0.8, Color(0.16, 0.11, 0.08)], [-0.15, 0.8, Color(0.41, 0.3, 0.21)], [0.3, 0.8, Color(0.64, 0.62, 0.6)], [0.58, 0.8, Color(0.94, 0.95, 0.98)]]
+	elif ghost:
 		layers = [[-1.0, 1.0, Color(0.15, 0.055, 0.08)], [0.2, 1.0, BLOOD[1]]]
 	elif hot:
 		layers = [[-1.0, 1.0, Color(0.02, 0.01, 0.03)], [-0.7, 0.85, Color(1.0, 0.77, 0.59)], [0.1, 0.85, Color(1, 0.96, 0.91)]]
