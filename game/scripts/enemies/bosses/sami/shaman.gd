@@ -147,14 +147,14 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	var moving: bool = g.t < float(e.get("mv_until", 0.0))
 	var ms: Array = _relay(e)
 	if pos == 1 or ms.is_empty():
-		var na: int = [7, 9, 11][seg]
+		var na: int = 13   # 12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
 		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0)
 		return
 	var path2: Array = [e.pos]
 	for m in ms.slice(0, [2, 3, 4][seg]):
 		var mp2: Vector2 = m.pos
 		path2.append(mp2)
-		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(20.0), 3, 16.0, 420.0)
+		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), 5, 16.0, 420.0)   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": path2, "until": g.t + 0.5, "t0": g.t})
