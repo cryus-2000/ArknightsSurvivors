@@ -38,6 +38,7 @@ func cue_cat(w: Dictionary) -> String:
 ##   gaps       缺口角度数组（与 gap_ang / gap_half 并存；多缺口环：大群之歌、环射）；circle 的 hits_leader 排除缺口弧
 ##   slow_t / slow_mult / slow_kind  命中后移速减速（秒 / 倍率，缺省 0.7；呼号）；chill  命中后寒冷秒数（走 frost_leader，骑士）
 ##   b_owner    直线另一端跟随的敌人（接潮「统一」双端跟随）
+##   no_kingdom 萨米国度「站在国度里挨 Boss 招 ×1.5」不算这一招（利刃处刑 / 追猎，12-02）；mute  结算不伤人（只剩画面）
 ##   aim_len    line：判定长度 = 刃尖到队长投影的距离 + 40（下限 60、上限 aim_len = 原射程），track 秒内跟着算、锁定后冻结；
 ##              画面直接读 w.len（利刃处刑，12-02：画多长判多长，看不见的地方不伤人）
 ##   spawn_after / spawn_r / spawn_cap / spawn_life  sweep 结算后在扇形轴线 spawn_r 处生成该敌人（分形塑路：fractal、r140、本体所属 <8、20 秒自灭；docs/95 §5.2 C）
@@ -249,12 +250,14 @@ func warn_damage(w: Dictionary, stun_t := 0.0, slow := false) -> void:
 		it = ["远程" if w.act in ["ishar_strike", "ishar_line", "ishar_volley", "ishar_echo"] else "近战", "真实"]
 	if w.has("hit_range"):
 		it[0] = str(w.hit_range)
+	if w.get("mute", false):
+		return   # 12-02：招式自己判定这一下不伤人（利刃追猎：同一次突进已经中过一段，后面几段只剩画面）
 	if g.invuln <= 0.0:
 		var hp_before: float = g.hp
 		if g.trial.active or g.bench.on:
 			g.trial.move = g.trial.move_tag(w)   # Boss 演练记录：这一下的承伤记到招式名下（enemy_hit 结算完清空）
 		g.combat.enemy_hit(w.dmg, {"corrode": w.corrode, "boss": e.boss, "nerve": float(w.get("nerve", 0.0)),
-			"frost": maxf(float(e.get("frost", 0.0)), float(w.get("frost", 0.0))), "hit_cap": e.get("hit_cap", 0.0), "src_type": e.type, "warn": true}, true_damage, true, it, dsrc)   # 预警系统精英也在用（钻地咬击、踏地），按放招的敌人算
+			"frost": maxf(float(e.get("frost", 0.0)), float(w.get("frost", 0.0))), "hit_cap": e.get("hit_cap", 0.0), "src_type": e.type, "warn": true, "no_kingdom": w.get("no_kingdom", false)}, true_damage, true, it, dsrc)   # 预警系统精英也在用（钻地咬击、踏地），按放招的敌人算
 		g.trial.move = ""
 		if not e.boss and g.hp < hp_before and float(w.get("stun", 0.0)) > 0.0 and g.t >= g.combat.enemy_stun_next:
 			g.combat.enemy_stun_next = g.t + 8.0
