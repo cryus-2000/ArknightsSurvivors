@@ -1,0 +1,3496 @@
+{
+ "tag": "kperm-wisadel-wanderer",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 10,
+   "wall": 13.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.552,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.262,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 68.9,
+   "bul_peak": 148,
+   "dmg": 8229.0,
+   "fight_t": 19.5,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:logos\"] 多 [\"2|1.5|totem_1|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:hoshiguma|op:hoshiguma\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:logos\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.142618894725625,
+    "boss_wanderer/wanderer/处刑": 0.239444988344988,
+    "bullet_wanderer": 0.0319552447552447,
+    "contact_drone": 0.184868229513549
+   },
+   "hits": 8,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 2,
+    "contact_drone": 4
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 2,
+   "k_merge": 7,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 129.0,
+   "moves": {
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s10_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "logos"
+   ],
+   "src": {
+    "atk_icebug": 0.142618894725625,
+    "boss_wanderer/wanderer/处刑": 0.239444988344988,
+    "bullet_wanderer": 0.0639104895104895,
+    "contact_drone": 0.71090165293042
+   },
+   "taken": 148.9,
+   "taken_pct": 1.157,
+   "thr_avg": 160.3,
+   "thr_peak": 339.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 11,
+   "wall": 17.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.175,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.5,
+   "bul_peak": 122,
+   "dmg": 18353.0,
+   "fight_t": 34.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:exusiai|op:exusiai\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0399440559440559,
+    "contact_hound": 0.235829733833915,
+    "contact_husk": 0.135167028267065,
+    "contact_wanderer": 0.27997668997669
+   },
+   "hits": 12,
+   "hn": {
+    "bullet_wanderer": 6,
+    "contact_hound": 4,
+    "contact_husk": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 6,
+   "k_merge": 37,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 103.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s11_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "exusiai"
+   ],
+   "src": {
+    "bullet_wanderer": 0.16708027972028,
+    "contact_hound": 0.457648070761103,
+    "contact_husk": 0.108133622613652,
+    "contact_wanderer": 0.223981351981352
+   },
+   "taken": 123.1,
+   "taken_pct": 0.957,
+   "thr_avg": 100.3,
+   "thr_peak": 276.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 12,
+   "wall": 17.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.747,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.8,
+   "bul_peak": 130,
+   "dmg": 18353.0,
+   "fight_t": 61.7,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:siege\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\",\"1|0.45|lshape:siege|op:siege\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:siege\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.290955062635718,
+    "boss_wanderer/wanderer/处刑": 0.165761462635718,
+    "bullet_wanderer": 0.0230218182807695,
+    "contact_breaker": 0.0500338605961465,
+    "contact_wanderer": 0.123917354159297
+   },
+   "hits": 17,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 10,
+    "contact_breaker": 2,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.169,
+   "k_evict": 16,
+   "k_merge": 55,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 184.0,
+   "moves": {
+    "wanderer:刃墙": 6,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 11,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s12_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.770894563576064,
+    "boss_wanderer/wanderer/处刑": 0.219595096986301,
+    "bullet_wanderer": 0.224774053929344,
+    "contact_breaker": 0.132566282844109,
+    "contact_wanderer": 0.2792203074261
+   },
+   "taken": 225.7,
+   "taken_pct": 1.627,
+   "thr_avg": 101.0,
+   "thr_peak": 289.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 13,
+   "wall": 15.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.339,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.433,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 54.3,
+   "bul_peak": 151,
+   "dmg": 12133.0,
+   "fight_t": 34.2,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:lumen|op:lumen\",\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.188748085796234,
+    "bullet_wanderer": 0.0760839160839161,
+    "contact_hound": 0.192273127446644
+   },
+   "hits": 12,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 3,
+    "contact_hound": 6
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 8,
+   "k_merge": 24,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 104.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s13_slot2",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.509619831649832,
+    "bullet_wanderer": 0.132386013986014,
+    "contact_hound": 0.839271756658714
+   },
+   "taken": 171.6,
+   "taken_pct": 1.481,
+   "thr_avg": 121.2,
+   "thr_peak": 348.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 14,
+   "wall": 15.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.4,
+   "bul_peak": 119,
+   "dmg": 18353.0,
+   "fight_t": 32.1,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []",
+    "stats.max_hp: 130.042 -> 126.255"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.145072214196456
+   },
+   "hits": 2,
+   "hn": {
+    "contact_hound": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.752,
+   "k_evict": 8,
+   "k_merge": 40,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 126.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s14_slot2",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "contact_hound": 0.290144428392913
+   },
+   "taken": 36.6,
+   "taken_pct": 0.29,
+   "thr_avg": 100.0,
+   "thr_peak": 269.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 15,
+   "wall": 14.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.556,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.289,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.6,
+   "bul_peak": 87,
+   "dmg": 8145.0,
+   "fight_t": 24.7,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.06 -> 1.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.270606043648573,
+    "bullet_wanderer": 0.0230142137660884,
+    "contact_drone": 0.0860926112045202,
+    "contact_hound": 0.205090410862931,
+    "contact_husk": 0.0739430240887921,
+    "contact_icebug": 0.0847416866992252,
+    "shock_breaker": 0.166517806427199
+   },
+   "hits": 14,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 1,
+    "contact_drone": 3,
+    "contact_hound": 3,
+    "contact_husk": 2,
+    "contact_icebug": 2,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 2,
+   "k_merge": 15,
+   "leader": "wisadel",
+   "level": 19,
+   "max_hp": 179.0,
+   "moves": {
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s15_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.443562087297146,
+    "bullet_wanderer": 0.0230142137660884,
+    "contact_drone": 0.225207534968979,
+    "contact_hound": 0.452012030177799,
+    "contact_husk": 0.135804526229828,
+    "contact_icebug": 0.16948337339845,
+    "shock_breaker": 0.166517806427199
+   },
+   "taken": 288.7,
+   "taken_pct": 1.616,
+   "thr_avg": 73.4,
+   "thr_peak": 204.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 16,
+   "wall": 20.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.725,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 48.2,
+   "bul_peak": 121,
+   "dmg": 18353.0,
+   "fight_t": 71.6,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.12|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer": 0.0996417401331168,
+    "boss_wanderer/wanderer/国度猎斩": 0.383062193444416,
+    "boss_wanderer/wanderer/处刑": 0.216742193444416,
+    "bullet_wanderer": 0.0425103785103785,
+    "contact_wanderer": 0.308804611026833
+   },
+   "hits": 18,
+   "hn": {
+    "boss_wanderer": 1,
+    "boss_wanderer/wanderer/国度猎斩": 4,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 8,
+    "contact_wanderer": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.399,
+   "k_evict": 28,
+   "k_merge": 61,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 122.0,
+   "moves": {
+    "wanderer:刃墙": 7,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 13,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s16_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_wanderer": 0.104623827139773,
+    "boss_wanderer/wanderer/国度猎斩": 1.11621530311664,
+    "boss_wanderer/wanderer/处刑": 0.455158606233273,
+    "bullet_wanderer": 0.263351794871795,
+    "contact_wanderer": 0.736426832426832
+   },
+   "taken": 309.9,
+   "taken_pct": 2.676,
+   "thr_avg": 105.9,
+   "thr_peak": 274.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 17,
+   "wall": 17.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.164,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.576,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.4,
+   "bul_peak": 122,
+   "dmg": 15349.0,
+   "fight_t": 53.3,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.26859373959374,
+    "bullet_wanderer": 0.0285314685314685,
+    "contact_hound": 0.133762863586928,
+    "contact_wanderer": 0.313270063270063
+   },
+   "hits": 14,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 5,
+    "bullet_wanderer": 3,
+    "contact_hound": 4,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 17,
+   "k_merge": 47,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s17_slot2",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "gladiia"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 1.3429686979687,
+    "bullet_wanderer": 0.0855944055944056,
+    "contact_hound": 0.535051454347713,
+    "contact_wanderer": 0.518648018648019
+   },
+   "taken": 357.8,
+   "taken_pct": 2.482,
+   "thr_avg": 98.0,
+   "thr_peak": 276.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 18,
+   "wall": 14.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.433,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.094,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.1,
+   "bul_peak": 88,
+   "dmg": 10414.0,
+   "fight_t": 33.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\",\"1|0.525|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.3|totem_8|\"] 多 []",
+    "stats.max_hp: 136.216 -> 204.324"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0388183245326102,
+    "contact_drone": 0.114963548785588,
+    "contact_hound": 0.208166072720985,
+    "contact_icebug": 0.0688537773234029,
+    "contact_uterer": 0.117305003587398
+   },
+   "hits": 17,
+   "hn": {
+    "bullet_wanderer": 6,
+    "contact_drone": 1,
+    "contact_hound": 8,
+    "contact_icebug": 1,
+    "contact_uterer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 6,
+   "k_merge": 21,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 136.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s18_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "kaltsit"
+   ],
+   "src": {
+    "bullet_wanderer": 0.098742315885173,
+    "contact_drone": 0.0766423658570585,
+    "contact_hound": 0.750421688134713,
+    "contact_icebug": 0.0459025182156019,
+    "contact_uterer": 0.0782033357249318
+   },
+   "taken": 214.5,
+   "taken_pct": 1.05,
+   "thr_avg": 71.1,
+   "thr_peak": 206.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 19,
+   "wall": 17.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.303,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.487,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.4,
+   "bul_peak": 103,
+   "dmg": 12795.0,
+   "fight_t": 60.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:mizuki|op:mizuki\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 136.538 -> 128.7"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00804313881827177,
+    "boss_wanderer/wanderer/国度猎斩": 0.302132134703872,
+    "boss_wanderer/wanderer/处刑": 0.222263254703872,
+    "bullet_wanderer": 0.0423484554280671,
+    "contact_breaker": 0.120359276037436,
+    "contact_drone": 0.0773953361035445,
+    "contact_hound": 0.151055815433432,
+    "contact_husk": 0.0854778752758701
+   },
+   "hits": 28,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 5,
+    "contact_breaker": 1,
+    "contact_drone": 2,
+    "contact_hound": 10,
+    "contact_husk": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 9,
+   "k_merge": 46,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 133.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 12,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 4,
+    "wanderer:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s19_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "mizuki"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00828443298281993,
+    "boss_wanderer/wanderer/国度猎斩": 0.622392197489977,
+    "boss_wanderer/wanderer/处刑": 0.855578068379953,
+    "bullet_wanderer": 0.146850327272727,
+    "contact_breaker": 0.12397005431856,
+    "contact_drone": 0.159434392373302,
+    "contact_hound": 1.17211540979743,
+    "contact_husk": 0.248112153255722
+   },
+   "taken": 429.4,
+   "taken_pct": 3.337,
+   "thr_avg": 76.8,
+   "thr_peak": 231.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 15.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.283,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.5,
+   "bul_peak": 118,
+   "dmg": 18353.0,
+   "fight_t": 34.6,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:irene|op:irene\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.06 -> 1.0",
+    "stats.max_hp: 139.189 -> 135.135"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.0243826031362619,
+    "boss_wanderer/wanderer/处刑": 0.267899988899989,
+    "bullet_wanderer": 0.0434765234765235,
+    "contact_hound": 0.134904332312532,
+    "contact_husk": 0.166313060081354,
+    "contact_wanderer": 0.219069819069819
+   },
+   "hits": 11,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 4,
+    "contact_husk": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.135,
+   "k_evict": 5,
+   "k_merge": 28,
+   "leader": "wisadel",
+   "level": 19,
+   "max_hp": 135.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s1_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.0243826031362619,
+    "boss_wanderer/wanderer/处刑": 0.267899988899989,
+    "bullet_wanderer": 0.104343656343656,
+    "contact_hound": 0.531558477146136,
+    "contact_husk": 0.166313060081354,
+    "contact_wanderer": 0.219069819069819
+   },
+   "taken": 177.5,
+   "taken_pct": 1.314,
+   "thr_avg": 89.4,
+   "thr_peak": 266.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 20,
+   "wall": 14.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.782,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 59.9,
+   "bul_peak": 139,
+   "dmg": 18353.0,
+   "fight_t": 34.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.398889987049987,
+    "boss_wanderer/wanderer/处刑": 0.232569987049987,
+    "bullet_wanderer": 0.0312451282051282,
+    "contact_hound": 0.20259906042869
+   },
+   "hits": 6,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 7,
+   "k_merge": 46,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 116.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s20_slot2",
+   "squad": [
+    "wisadel",
+    "logos",
+    "saria"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.359000988344988,
+    "boss_wanderer/wanderer/处刑": 0.209312988344988,
+    "bullet_wanderer": 0.0843618461538461,
+    "contact_hound": 0.182339154385821
+   },
+   "taken": 107.5,
+   "taken_pct": 0.835,
+   "thr_avg": 131.9,
+   "thr_peak": 321.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 17.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.601,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.5,
+   "bul_peak": 119,
+   "dmg": 18353.0,
+   "fight_t": 45.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.271976899019291,
+    "bullet_wanderer": 0.0192556573448696,
+    "contact_drone": 0.112822190929095,
+    "contact_hound": 0.171596158636287,
+    "contact_husk": 0.064972505682341
+   },
+   "hits": 17,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 3,
+    "contact_drone": 1,
+    "contact_hound": 8,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.283,
+   "k_evict": 6,
+   "k_merge": 29,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 225.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s2_slot2",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.940857931034483,
+    "boss_wanderer/wanderer/处刑": 0.622555121855156,
+    "bullet_wanderer": 0.0661142994936098,
+    "contact_drone": 0.129124997518349,
+    "contact_hound": 0.879511811057591,
+    "contact_husk": 0.0743610327534392
+   },
+   "taken": 506.2,
+   "taken_pct": 2.713,
+   "thr_avg": 92.0,
+   "thr_peak": 269.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 19.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.653,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.031,
+   "bul_avg": 45.7,
+   "bul_peak": 117,
+   "dmg": 18353.0,
+   "fight_t": 79.7,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.6|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.36|lshape:kaltsit|op:kaltsit\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\"] 多 []",
+    "stats.max_hp: 139.189 -> 135.135"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.359555988899989,
+    "bullet_wanderer": 0.0382593406593407,
+    "contact_wanderer": 0.292724164724165
+   },
+   "hits": 12,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "bullet_wanderer": 8,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 12,
+   "k_merge": 87,
+   "leader": "wisadel",
+   "level": 22,
+   "max_hp": 135.0,
+   "moves": {
+    "wanderer:刃墙": 8,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 15,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 6,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s3_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.709845577799978,
+    "bullet_wanderer": 0.192540131868132,
+    "contact_wanderer": 0.479109867909868
+   },
+   "taken": 186.7,
+   "taken_pct": 1.381,
+   "thr_avg": 98.6,
+   "thr_peak": 264.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 14.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.729,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.2,
+   "bul_peak": 118,
+   "dmg": 18353.0,
+   "fight_t": 25.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.5|totem_7|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "stats.max_hp: 254.807 -> 178.7"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.126816673368409,
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.258327237427859,
+    "bullet_wanderer": 0.024291322932768,
+    "contact_wanderer": 0.163043125154677
+   },
+   "hits": 9,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 5,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.086,
+   "k_evict": 4,
+   "k_merge": 38,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 173.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s4_slot2",
+   "squad": [
+    "wisadel",
+    "lappland",
+    "specter_unchained"
+   ],
+   "src": {
+    "atk_icebug": 0.120149324023341,
+    "boss_wanderer/wanderer/国度猎斩": 0.378970117515389,
+    "boss_wanderer/wanderer/处刑": 0.244745758813654,
+    "bullet_wanderer": 0.115071068830442,
+    "contact_wanderer": 0.15447118074986
+   },
+   "taken": 181.1,
+   "taken_pct": 1.013,
+   "thr_avg": 97.1,
+   "thr_peak": 267.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 19.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.618,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.3,
+   "bul_peak": 123,
+   "dmg": 18353.0,
+   "fight_t": 63.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.225|lshape:saria|op:saria\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:texas|op:texas\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.232569987049987,
+    "bullet_wanderer": 0.0468676923076923,
+    "contact_hound": 0.138560758530349,
+    "contact_rockback": 0.35593210042088,
+    "shock_rockback": 0.335288171433249
+   },
+   "hits": 20,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 14,
+    "contact_hound": 1,
+    "contact_rockback": 1,
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.969,
+   "k_evict": 20,
+   "k_merge": 53,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 116.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.465139974099974,
+    "bullet_wanderer": 0.479835897435897,
+    "contact_hound": 0.138560758530349,
+    "contact_rockback": 0.35593210042088,
+    "shock_rockback": 0.335288171433249
+   },
+   "taken": 251.9,
+   "taken_pct": 2.175,
+   "thr_avg": 102.9,
+   "thr_peak": 278.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 17.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.136,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.736,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 43.3,
+   "bul_peak": 113,
+   "dmg": 15858.0,
+   "fight_t": 52.5,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\",\"1|0.45|lshape:irene|op:irene\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.06 -> 1.0",
+    "stats.max_hp: 122.884 -> 115.83"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.36183150829179,
+    "boss_wanderer/wanderer/处刑": 0.21919194829179,
+    "bullet_wanderer": 0.0389459829557859,
+    "contact_breaker": 0.101739898458098,
+    "contact_husk": 0.0948483767599163,
+    "contact_wanderer": 0.161577968429593
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 7,
+    "contact_breaker": 1,
+    "contact_husk": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 14,
+   "k_merge": 50,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 147.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s6_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "irene"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.460640456576112,
+    "boss_wanderer/wanderer/处刑": 0.544945110543024,
+    "bullet_wanderer": 0.265371062004662,
+    "contact_breaker": 0.129523029929035,
+    "contact_husk": 0.120749571485514,
+    "contact_wanderer": 0.205701680048347
+   },
+   "taken": 200.0,
+   "taken_pct": 1.727,
+   "thr_avg": 95.7,
+   "thr_peak": 255.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 7,
+   "wall": 15.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.314,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.566,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.1,
+   "bul_peak": 86,
+   "dmg": 12589.0,
+   "fight_t": 26.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.144155053244757,
+    "boss_wanderer/wanderer/处刑": 0.267344988344988,
+    "contact_hound": 0.284768115160884,
+    "contact_husk": 0.0671504527901131,
+    "contact_icebug": 0.118186709094796
+   },
+   "hits": 7,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "contact_hound": 1,
+    "contact_husk": 1,
+    "contact_icebug": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 5,
+   "k_merge": 13,
+   "leader": "wisadel",
+   "level": 19,
+   "max_hp": 129.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s7_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_icebug": 0.144155053244757,
+    "boss_wanderer/wanderer/处刑": 0.802034965034965,
+    "contact_hound": 0.284768115160884,
+    "contact_husk": 0.0671504527901131,
+    "contact_icebug": 0.118186709094796
+   },
+   "taken": 182.3,
+   "taken_pct": 1.416,
+   "thr_avg": 73.6,
+   "thr_peak": 201.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 8,
+   "wall": 15.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.093,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.816,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.7,
+   "bul_peak": 119,
+   "dmg": 16653.0,
+   "fight_t": 22.8,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:siege|op:siege\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.06 -> 1.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.267488877377766,
+    "bullet_wanderer": 0.0315607355607356,
+    "contact_wanderer": 0.227183516072405
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 4,
+   "k_merge": 23,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 130.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m0_s8_slot2",
+   "squad": [
+    "wisadel",
+    "specter_unchained",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.648439264439264,
+    "boss_wanderer/wanderer/处刑": 0.267488877377766,
+    "bullet_wanderer": 0.0946822066822067,
+    "contact_wanderer": 0.227183516072405
+   },
+   "taken": 161.3,
+   "taken_pct": 1.238,
+   "thr_avg": 95.1,
+   "thr_peak": 268.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 9,
+   "wall": 16.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.485,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 73.2,
+   "bul_peak": 151,
+   "dmg": 18353.0,
+   "fight_t": 39.8,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "bullet_wanderer": 0.157979659091427,
+    "contact_hound": 0.316409016845427,
+    "contact_wanderer": 0.38984718984719
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "bullet_wanderer": 4,
+    "contact_hound": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.632,
+   "k_evict": 9,
+   "k_merge": 35,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 116.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m0_s9_slot2",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.36,
+    "bullet_wanderer": 0.238047427448018,
+    "contact_hound": 0.284768115160884,
+    "contact_wanderer": 0.350862470862471
+   },
+   "taken": 158.8,
+   "taken_pct": 1.234,
+   "thr_avg": 156.2,
+   "thr_peak": 344.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 10,
+   "wall": 16.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.696,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 82.4,
+   "bul_peak": 151,
+   "dmg": 18353.0,
+   "fight_t": 24.2,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_1|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.245117488437488,
+    "bullet_wanderer": 0.0452880452880453,
+    "contact_breaker": 0.0928418178007742
+   },
+   "hits": 8,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 5,
+    "contact_breaker": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.445,
+   "k_evict": 3,
+   "k_merge": 30,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 130.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s10_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.245117488437488,
+    "bullet_wanderer": 0.179340659340659,
+    "contact_breaker": 0.185683635601548
+   },
+   "taken": 79.2,
+   "taken_pct": 0.61,
+   "thr_avg": 188.3,
+   "thr_peak": 350.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 11,
+   "wall": 17.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.418,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.542,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.7,
+   "bul_peak": 113,
+   "dmg": 10676.0,
+   "fight_t": 39.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:exusiai|op:exusiai\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.171802972104348,
+    "bullet_wanderer": 0.0392634888047732,
+    "contact_hound": 0.116440037762857,
+    "contact_uterer": 0.0993495762127868,
+    "contact_wanderer": 0.188420142548583
+   },
+   "hits": 22,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 9,
+    "contact_hound": 6,
+    "contact_uterer": 2,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 7,
+   "k_merge": 44,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 157.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s11_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "exusiai"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.497273916313045,
+    "bullet_wanderer": 0.238460255340989,
+    "contact_hound": 0.572247383780514,
+    "contact_uterer": 0.198699152425574,
+    "contact_wanderer": 0.188420142548583
+   },
+   "taken": 329.2,
+   "taken_pct": 2.095,
+   "thr_avg": 84.1,
+   "thr_peak": 258.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 12,
+   "wall": 15.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.6,
+   "bul_peak": 121,
+   "dmg": 18353.0,
+   "fight_t": 43.7,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:siege|op:siege\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.29959693959374,
+    "boss_wanderer/wanderer/处刑": 0.0808061208125207,
+    "bullet_wanderer": 0.0326073926073926
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 3,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.507,
+   "k_evict": 6,
+   "k_merge": 41,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s12_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.898790818781219,
+    "boss_wanderer/wanderer/处刑": 0.0808061208125207,
+    "bullet_wanderer": 0.0816815184815185
+   },
+   "taken": 153.0,
+   "taken_pct": 1.061,
+   "thr_avg": 90.3,
+   "thr_peak": 273.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 13,
+   "wall": 18.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.625,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 47.2,
+   "bul_peak": 127,
+   "dmg": 18353.0,
+   "fight_t": 70.2,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:ulpianus|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.256337477337477,
+    "bullet_wanderer": 0.0570629370629371,
+    "contact_hound": 0.11159910386066,
+    "contact_husk": 0.085751606760207,
+    "contact_wanderer": 0.279435379435379
+   },
+   "hits": 27,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 13,
+    "contact_hound": 6,
+    "contact_husk": 2,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.491,
+   "k_evict": 21,
+   "k_merge": 62,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 154.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 13,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s13_slot2",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 1.02534990934991,
+    "bullet_wanderer": 0.388027972027972,
+    "contact_hound": 0.649002332503548,
+    "contact_husk": 0.161225544493326,
+    "contact_wanderer": 0.279435379435379
+   },
+   "taken": 448.3,
+   "taken_pct": 2.903,
+   "thr_avg": 104.3,
+   "thr_peak": 284.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 14,
+   "wall": 14.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.186,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.557,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 38.5,
+   "bul_peak": 95,
+   "dmg": 14937.0,
+   "fight_t": 33.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []",
+    "stats.max_hp: 109.761 -> 106.564"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.270777769555547,
+    "contact_hound": 0.194522438386676,
+    "contact_wanderer": 0.247522025299803
+   },
+   "hits": 8,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "contact_hound": 4,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 6,
+   "k_merge": 28,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 182.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s14_slot2",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.684782608695652,
+    "boss_wanderer/wanderer/处刑": 0.742433667499972,
+    "contact_hound": 0.711536793330119,
+    "contact_wanderer": 0.423746945486076
+   },
+   "taken": 273.1,
+   "taken_pct": 2.563,
+   "thr_avg": 83.7,
+   "thr_peak": 206.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 15,
+   "wall": 15.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.632,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.2,
+   "bul_peak": 115,
+   "dmg": 18353.0,
+   "fight_t": 44.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:eyjafjalla\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:eyjafjalla\"] 多 []",
+    "stats.max_hp: 148.468 -> 144.144"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00693750693750694,
+    "boss_wanderer/wanderer/处刑": 0.17094373959374,
+    "bullet_wanderer": 0.0285314685314685,
+    "contact_hound": 0.254257245679361
+   },
+   "hits": 9,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 5,
+    "contact_hound": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 11,
+   "k_merge": 26,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s15_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00693750693750694,
+    "boss_wanderer/wanderer/处刑": 0.323752479187479,
+    "bullet_wanderer": 0.124111888111888,
+    "contact_hound": 0.254257245679361
+   },
+   "taken": 102.2,
+   "taken_pct": 0.709,
+   "thr_avg": 92.9,
+   "thr_peak": 259.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 16,
+   "wall": 13.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.627,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.506,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.1,
+   "bul_peak": 91,
+   "dmg": 6846.0,
+   "fight_t": 37.4,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:eyjafjalla\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.12|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.225|lshape:saria|op:saria\",\"1|0.24|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:eyjafjalla\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.233957488437488,
+    "bullet_wanderer": 0.0278974358974359,
+    "contact_hound": 0.123062417767834,
+    "contact_husk": 0.0978569702747565,
+    "contact_rockback": 0.150718860492204,
+    "contact_wanderer": 0.199426499426499,
+    "shock_breaker": 0.155771800302556
+   },
+   "hits": 17,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 6,
+    "contact_hound": 1,
+    "contact_husk": 1,
+    "contact_rockback": 2,
+    "contact_wanderer": 2,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 12,
+   "k_merge": 16,
+   "leader": "wisadel",
+   "level": 18,
+   "max_hp": 130.0,
+   "moves": {
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:雾中突袭": 5,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s16_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.935829953749954,
+    "bullet_wanderer": 0.167384615384615,
+    "contact_hound": 0.123062417767834,
+    "contact_husk": 0.0978569702747565,
+    "contact_rockback": 0.301437720984408,
+    "contact_wanderer": 0.398852998852999,
+    "shock_breaker": 0.155771800302556
+   },
+   "taken": 282.8,
+   "taken_pct": 2.18,
+   "thr_avg": 84.1,
+   "thr_peak": 213.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 17,
+   "wall": 14.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.478,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.158,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 32.1,
+   "bul_peak": 79,
+   "dmg": 9586.0,
+   "fight_t": 28.8,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:logos\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.207981139409439,
+    "bullet_wanderer": 0.0201292880347998,
+    "contact_hound": 0.354806895241405,
+    "contact_husk": 0.0871763585860028,
+    "contact_uterer": 0.0722610173700536,
+    "shock_breaker": 0.328539522288233
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 2,
+    "contact_hound": 4,
+    "contact_husk": 4,
+    "contact_uterer": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 7,
+   "k_merge": 20,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 147.0,
+   "moves": {
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s17_slot2",
+   "squad": [
+    "wisadel",
+    "logos",
+    "hoshiguma"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.207981139409439,
+    "bullet_wanderer": 0.0402585760695997,
+    "contact_hound": 0.626500468547788,
+    "contact_husk": 0.293275700557837,
+    "contact_uterer": 0.0722610173700536,
+    "shock_breaker": 0.328539522288233
+   },
+   "taken": 230.8,
+   "taken_pct": 1.569,
+   "thr_avg": 73.7,
+   "thr_peak": 187.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 18,
+   "wall": 17.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.659,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 39.2,
+   "bul_peak": 118,
+   "dmg": 18353.0,
+   "fight_t": 68.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:irene|op:irene\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "stats.max_hp: 129.73 -> 194.594"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.267437488437488,
+    "bullet_wanderer": 0.0452880452880453,
+    "contact_hound": 0.282508050754846,
+    "contact_uterer": 0.122964930324894,
+    "contact_wanderer": 0.228197728197728
+   },
+   "hits": 17,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 7,
+    "bullet_wanderer": 4,
+    "contact_hound": 3,
+    "contact_uterer": 2,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.907,
+   "k_evict": 20,
+   "k_merge": 49,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 130.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 12,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 4,
+    "wanderer:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s18_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "mizuki"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 1.24804161270828,
+    "bullet_wanderer": 0.0935952935952936,
+    "contact_hound": 0.377809519494117,
+    "contact_uterer": 0.163788128453006,
+    "contact_wanderer": 0.152131818798485
+   },
+   "taken": 396.1,
+   "taken_pct": 2.035,
+   "thr_avg": 87.4,
+   "thr_peak": 266.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 19,
+   "wall": 19.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.691,
+   "brk_dmg_share": 0.068,
+   "brk_time_share": 0.037,
+   "bul_avg": 45.4,
+   "bul_peak": 126,
+   "dmg": 18353.0,
+   "fight_t": 68.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.27|lshape:mizuki|op:mizuki\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 169.307 -> 159.588"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.0779906492516559,
+    "boss_wanderer/wanderer/国度猎斩": 0.343503200245058,
+    "boss_wanderer/wanderer/处刑": 0.169562342245058,
+    "boss_wanderer/wanderer/斩击·横扫": 0.230662035445058,
+    "bullet_wanderer": 0.041470261651909,
+    "contact_husk": 0.0691591422584981,
+    "contact_uterer": 0.0816855661968637
+   },
+   "hits": 17,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "boss_wanderer/wanderer/斩击·横扫": 1,
+    "bullet_wanderer": 8,
+    "contact_husk": 3,
+    "contact_uterer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 17,
+   "k_merge": 65,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 169.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s19_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "mizuki"
+   ],
+   "src": {
+    "atk_icebug": 0.0803303687292056,
+    "boss_wanderer/wanderer/国度猎斩": 0.35380829625241,
+    "boss_wanderer/wanderer/处刑": 0.17464921251241,
+    "boss_wanderer/wanderer/斩击·横扫": 0.23758189650841,
+    "bullet_wanderer": 0.191963401759531,
+    "contact_husk": 0.192495910418016,
+    "contact_uterer": 0.155742587984347
+   },
+   "taken": 221.3,
+   "taken_pct": 1.387,
+   "thr_avg": 100.2,
+   "thr_peak": 285.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 13.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.412,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 37.5,
+   "bul_peak": 119,
+   "dmg": 10783.0,
+   "fight_t": 20.3,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:specter_unchained\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:irene|op:irene\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:specter_unchained\"] 多 []",
+    "stats.max_hp: 176.84 -> 171.689"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_drone": 0.136516234691279,
+    "contact_hound": 0.274539756447542,
+    "shock_rockback": 0.4
+   },
+   "hits": 6,
+   "hn": {
+    "contact_drone": 4,
+    "contact_hound": 1,
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 7,
+   "k_merge": 19,
+   "leader": "wisadel",
+   "level": 19,
+   "max_hp": 172.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 3,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s1_slot2",
+   "squad": [
+    "wisadel",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "contact_drone": 0.546064938765114,
+    "contact_hound": 0.274539756447542,
+    "shock_rockback": 0.4
+   },
+   "taken": 209.6,
+   "taken_pct": 1.221,
+   "thr_avg": 83.5,
+   "thr_peak": 270.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 20,
+   "wall": 13.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 61.8,
+   "bul_peak": 140,
+   "dmg": 18353.0,
+   "fight_t": 23.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.397763898967377,
+    "bullet_wanderer": 0.050943143812709
+   },
+   "hits": 3,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "bullet_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.748,
+   "k_evict": 3,
+   "k_merge": 22,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 107.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s20_slot2",
+   "squad": [
+    "wisadel",
+    "logos",
+    "saria"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.294061168165168,
+    "bullet_wanderer": 0.0627692307692308
+   },
+   "taken": 51.4,
+   "taken_pct": 0.357,
+   "thr_avg": 137.2,
+   "thr_peak": 324.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 15.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.482,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.3,
+   "bul_peak": 106,
+   "dmg": 18353.0,
+   "fight_t": 32.3,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|5.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.24|lshape:skalter|op:skalter\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.15|sami_altar|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.5|lshape:skalter|op:skalter\"] 多 []",
+    "stats.armor: 6.5 -> 1.5",
+    "stats.dmg_mult: 1.15 -> 1.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.268722211944434,
+    "bullet_wanderer": 0.0603840603840604,
+    "contact_breaker": 0.121783861906407,
+    "contact_hound": 0.119892058377353,
+    "contact_wanderer": 0.202842425064647
+   },
+   "hits": 8,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 4,
+    "contact_breaker": 1,
+    "contact_hound": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.449,
+   "k_evict": 10,
+   "k_merge": 24,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 146.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s2_slot2",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.268722211944434,
+    "bullet_wanderer": 0.144921744921745,
+    "contact_breaker": 0.121783861906407,
+    "contact_hound": 0.119892058377353,
+    "contact_wanderer": 0.202842425064647
+   },
+   "taken": 125.2,
+   "taken_pct": 0.858,
+   "thr_avg": 91.7,
+   "thr_peak": 239.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 16.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.261,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.66,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.5,
+   "bul_peak": 106,
+   "dmg": 13562.0,
+   "fight_t": 44.4,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:irene|op:irene\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.233957488437488,
+    "bullet_wanderer": 0.0398534798534799,
+    "contact_hound": 0.197661553409988,
+    "shock_breaker": 0.310538513807129
+   },
+   "hits": 11,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 4,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 2,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 9,
+   "k_merge": 33,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 130.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s3_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "irene"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.937683681544809,
+    "boss_wanderer/wanderer/处刑": 0.21056173959374,
+    "bullet_wanderer": 0.0860835164835165,
+    "contact_hound": 0.355790796137979,
+    "shock_breaker": 0.279484662426416
+   },
+   "taken": 269.5,
+   "taken_pct": 1.87,
+   "thr_avg": 88.8,
+   "thr_peak": 240.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 16.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.115,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.772,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 37.1,
+   "bul_peak": 112,
+   "dmg": 16236.0,
+   "fight_t": 34.3,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"1|0.18|sami_ode|\",\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.5|totem_7|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "stats.max_hp: 313.861 -> 171.689"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.270517741199657,
+    "contact_breaker": 0.207247913805551,
+    "contact_hound": 0.100581673954145,
+    "contact_wanderer": 0.167405859683573
+   },
+   "hits": 8,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 3,
+    "contact_breaker": 1,
+    "contact_hound": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 7,
+   "k_merge": 35,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 177.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "wisadel_m18_s4_slot2",
+   "squad": [
+    "wisadel",
+    "lappland",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.824,
+    "boss_wanderer/wanderer/处刑": 0.83589982030694,
+    "contact_breaker": 0.213465351219718,
+    "contact_hound": 0.103599124172769,
+    "contact_wanderer": 0.17242803547408
+   },
+   "taken": 369.0,
+   "taken_pct": 2.149,
+   "thr_avg": 79.1,
+   "thr_peak": 255.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 19.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.813,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.8,
+   "bul_peak": 107,
+   "dmg": 18353.0,
+   "fight_t": 52.6,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.225|lshape:saria|op:saria\",\"1|0.24|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:texas|op:texas\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.23511373959374,
+    "bullet_wanderer": 0.0376615384615385,
+    "contact_hound": 0.109173343249028,
+    "shock_breaker": 0.279484662426416
+   },
+   "hits": 17,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 10,
+    "contact_hound": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 8,
+   "k_merge": 56,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s5_slot2",
+   "squad": [
+    "wisadel",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.68,
+    "boss_wanderer/wanderer/处刑": 0.705341218781219,
+    "bullet_wanderer": 0.306672527472527,
+    "contact_hound": 0.109173343249028,
+    "shock_breaker": 0.279484662426416
+   },
+   "taken": 299.9,
+   "taken_pct": 2.081,
+   "thr_avg": 92.3,
+   "thr_peak": 240.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 18.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.656,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.8,
+   "bul_peak": 115,
+   "dmg": 18353.0,
+   "fight_t": 53.1,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|1.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:exusiai|op:exusiai\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\"] 多 []",
+    "stats.max_hp: 173.403 -> 163.449"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.247770121814073,
+    "bullet_wanderer": 0.028031987888268,
+    "contact_hound": 0.0961673118061744
+   },
+   "hits": 6,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.772,
+   "k_evict": 13,
+   "k_merge": 44,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 168.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 10,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s6_slot2",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "exusiai"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.255203225468495,
+    "bullet_wanderer": 0.0756196244700182,
+    "contact_hound": 0.173492032033549
+   },
+   "taken": 82.4,
+   "taken_pct": 0.504,
+   "thr_avg": 94.6,
+   "thr_peak": 259.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 7,
+   "wall": 17.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.454,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.6,
+   "bul_peak": 129,
+   "dmg": 18353.0,
+   "fight_t": 48.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 160.399 -> 155.727"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.129661935226691,
+    "boss_wanderer/wanderer/处刑": 0.2693677589628,
+    "bullet_wanderer": 0.039613939779229,
+    "contact_hound": 0.118867207034249,
+    "contact_wanderer": 0.107212236799014
+   },
+   "hits": 15,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 6,
+    "contact_hound": 5,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.53,
+   "k_evict": 13,
+   "k_merge": 52,
+   "leader": "wisadel",
+   "level": 21,
+   "max_hp": 156.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s7_slot2",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_icebug": 0.129661935226691,
+    "boss_wanderer/wanderer/处刑": 0.441085517925601,
+    "bullet_wanderer": 0.146175437785355,
+    "contact_hound": 0.470104923770104,
+    "contact_wanderer": 0.107212236799014
+   },
+   "taken": 201.5,
+   "taken_pct": 1.294,
+   "thr_avg": 92.3,
+   "thr_peak": 293.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 8,
+   "wall": 19.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.729,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.5,
+   "bul_peak": 118,
+   "dmg": 18353.0,
+   "fight_t": 59.9,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.3|lshape:specter_unchained|op:specter_unchained\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.243979275803562,
+    "bullet_wanderer": 0.052987012987013,
+    "contact_husk": 0.138472045128357,
+    "contact_wanderer": 0.177102262816549
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 5,
+    "contact_husk": 3,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.462,
+   "k_evict": 21,
+   "k_merge": 49,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 151.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 11,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s8_slot2",
+   "squad": [
+    "wisadel",
+    "specter_unchained",
+    "lumen"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.84,
+    "boss_wanderer/wanderer/处刑": 0.512356479187479,
+    "bullet_wanderer": 0.159490909090909,
+    "contact_husk": 0.377135025202988,
+    "contact_wanderer": 0.185957375957376
+   },
+   "taken": 299.1,
+   "taken_pct": 2.075,
+   "thr_avg": 102.6,
+   "thr_peak": 267.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 9,
+   "wall": 16.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.575,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 61.5,
+   "bul_peak": 154,
+   "dmg": 18353.0,
+   "fight_t": 48.7,
+   "fp_diff": [
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "bullet_wanderer": 0.0407592407592408,
+    "contact_hound": 0.124268813128499,
+    "contact_wanderer": 0.205377955377955
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 3,
+    "bullet_wanderer": 3,
+    "contact_hound": 5,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.059,
+   "k_evict": 16,
+   "k_merge": 23,
+   "leader": "wisadel",
+   "level": 20,
+   "max_hp": 144.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "wisadel_m18_s9_slot2",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 1.03924075924076,
+    "bullet_wanderer": 0.0978221778221778,
+    "contact_hound": 0.621344065642494,
+    "contact_wanderer": 0.220146246126911
+   },
+   "taken": 285.2,
+   "taken_pct": 1.979,
+   "thr_avg": 134.4,
+   "thr_peak": 345.6,
+   "win": true
+  }
+ ]
+}
