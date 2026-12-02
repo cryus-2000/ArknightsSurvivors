@@ -6545,10 +6545,6 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 			w.tb_poly(PackedVector2Array([o - v, o + t2, o + v, o - t2]), Color(1.0, 0.95, 0.9))
 
 
-func _trect(w, r: Rect2, c: Color) -> void:
-	w.tb_quad(r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), c)
-
-
 ## 处刑蓄力（出手前 0.12 秒）：刃尖处几粒暗红 / 白点从不规整的远处往里吸、越收越亮（不画圈）
 func _exec_charge(w, ev: Array, age: float) -> void:
 	var o: Vector2 = (ev[1] as Vector2) + Vector2(0, -12) + Vector2.from_angle(float(ev[2])) * 18.0
