@@ -2842,6 +2842,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			if e.enraged:
 				fps *= float(D.ENEMIES.get(e.type, _NO_DEF).get("rage_move_fps_mult", 1.0))   # 收割者狂奔时腿更快（enemies.json）
 			frame = int(vt * fps + e.id * 0.37) % frames
+			if e.has("sfx_mf"):
+				frame = int(e.sfx_mf) % frames   # 主题机制按走过的距离推的走路帧（萨米利刃 / 游荡者迈步，mech_fx._blade_gait 写，纯画面）
 	# 冲刺帧条（V9 骑士）：蓄力用前 2 帧，冲出去用后 2 帧
 	if e.get("tex_charge", false) and (e.get("dash_w", 0.0) > 0.0 or e.get("dash_t", 0.0) > 0.0):
 		name = e.tex + "_charge"
