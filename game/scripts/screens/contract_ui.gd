@@ -47,15 +47,6 @@ const ICONS := {
 	"lock": ["...........", "...#####...", "..##...##..", "..#.....#..", "..#.....#..", ".#########.", ".#########.", ".####.####.", ".####.####.", ".#########.", "..........."],
 }
 
-## 赛季徽章母题（放在三角里）
-const MOTIFS := {
-	"jelly": ["....#######....", "..###########..", ".#############.", "###############", "###############", "#.#.#.#.#.#.#.#",
-		"..#..#...#..#..", "..#..#...#..#..", ".#...#...#...#.", ".#..#.....#..#.", "#...#.....#...#", "....#.....#....", "...#.......#..."],
-	"peak": [".......#.......", "......###......", ".....#####.....", "....###.###....", "...###...###...", "..###..#..###..", ".###..###..###.",
-		"###..#####..###", "##..#######..##", "#..#########..#", "###############"],
-}
-
-
 static func ctx(ci: CanvasItem) -> Dictionary:
 	return TUI.ctx(ci)
 
@@ -162,44 +153,132 @@ static func tier_glyph(ci: CanvasItem, c: Dictionary, top_left: Vector2, tier: i
 	tri_bar(ci, c, top_left, tier, tier, 5, unit, col, col)
 
 
-## 赛季徽章：粗三角外框 + 内三角细框 + 母题（主题点缀色）；size = 外三角宽（本地单位）
-static func emblem(ci: CanvasItem, c: Dictionary, center: Vector2, size: float, theme: Dictionary, bg := BG) -> void:
+## 赛季徽章（12-03 用户嫌旧三角水母不好看，改为程序栅格化的硬朗几何徽记，三个方向待审）：
+##   A 警示菱：粗菱形框 + 内细框 + 几何水母（平顶伞盖 + 下半截外折一次的直触须）+ 左右红色刻痕 + 底部红斜纹；
+##   B 六角盾：粗六角框 + 内细框 + 小伞盖压三道下沉 V 形（最下一道红）+ 框下红底条；
+##   C 刻印三角：实心主题色三角 + 负形水母（挖空）+ 底部红斜纹带 + 右下错位红影（套印感）。
+## 形状在 W×W 格里逐格求值（u, v ∈ ±1.15），按行合并成色段后缓存；颜色序号 1 主题色 / 2 红 / 3 底色（挖空）/ 4 暗主题色。
+const EMBLEM_STYLE := "A"
+const EMBLEM_STYLES := {"A": "警示菱", "B": "六角盾", "C": "刻印三角"}
+static var _em_cache := {}
+
+
+## size = 徽记外框宽（本地单位）；style 空 = theme.emblem 或 EMBLEM_STYLE
+static func emblem(ci: CanvasItem, c: Dictionary, center: Vector2, size: float, theme: Dictionary, bg := BG, style := "") -> void:
 	var p := P(c)
 	var W := int(round(size / p))
 	if W % 2 == 0:
 		W += 1
-	var H := int(round(W * 0.87))
+	var st := style if style != "" else str(theme.get("emblem", EMBLEM_STYLE))
+	var motif := str(theme.get("motif", "jelly"))
+	var key := "%s/%s/%d" % [st, motif, W]
+	if not _em_cache.has(key):
+		_em_cache[key] = _em_runs(st, motif, W)
 	var acc: Color = theme.accent
-	var tl := center - Vector2(W * p * 0.5, H * p * 0.55)
-	_tri_fill(ci, c, tl, W, H, acc)
-	_tri_fill_inset(ci, c, tl, W, H, 3, bg)
-	_tri_fill_inset(ci, c, tl, W, H, 5, Color(acc, 0.85))
-	_tri_fill_inset(ci, c, tl, W, H, 6, bg)
-	var rows: Array = MOTIFS.get(theme.get("motif", "jelly"), MOTIFS.jelly)
-	var unit := maxf(1.0, floor(W / 40.0))
-	var ms := bitmap_size(c, rows, unit)
-	bitmap(ci, c, rows, center + Vector2(-ms.x * 0.5, H * p * 0.16 - ms.y * 0.5), unit, acc)
+	var cols := [Color(0, 0, 0, 0), acc, RED, bg, Color(acc.darkened(0.45), acc.a)]
+	var o := snap(c, center - Vector2(W, W) * p * 0.5)
+	for run in _em_cache[key]:
+		ci.draw_rect(Rect2(o.x + int(run[1]) * p, o.y + int(run[0]) * p, (int(run[2]) - int(run[1])) * p, p), cols[int(run[3])])
 
 
-static func _tri_fill(ci: CanvasItem, c: Dictionary, tl: Vector2, W: int, H: int, col: Color) -> void:
-	var p := P(c)
-	var o := snap(c, tl)
-	for r in H:
-		var rw := int(round((r + 1.0) / H * W))
-		if rw % 2 != W % 2:
-			rw += 1
-		rw = mini(rw, W)
-		ci.draw_rect(Rect2(o.x + (W - rw) * 0.5 * p, o.y + r * p, rw * p, p), col)
+static func _em_runs(st: String, motif: String, W: int) -> Array:
+	var out := []
+	for y in W:
+		var v := ((y + 0.5) / W * 2.0 - 1.0) * 1.15
+		var x0 := 0
+		var cur := 0
+		for x in W + 1:
+			var col := 0
+			if x < W:
+				col = _em_px(st, motif, ((x + 0.5) / W * 2.0 - 1.0) * 1.15, v)
+			if col != cur:
+				if cur != 0:
+					out.append([y, x0, x, cur])
+				cur = col
+				x0 = x
+	return out
 
 
-## 往里缩 k 格的同形三角（底边上移 k 格，两斜边各内收约 2k 格）
-static func _tri_fill_inset(ci: CanvasItem, c: Dictionary, tl: Vector2, W: int, H: int, k: int, col: Color) -> void:
-	var p := P(c)
-	var w2 := W - 4 * k
-	var h2 := H - 3 * k
-	if w2 <= 2 or h2 <= 2:
-		return
-	_tri_fill(ci, c, tl + Vector2(2 * k * p, 2 * k * p), w2, h2, col)
+static func _hex_in(u: float, v: float, s: float) -> bool:
+	var hx := absf(u)
+	var hy := absf(v)
+	return hx <= s and hy <= 0.866 * s and hy <= 1.732 * (s - hx)
+
+
+static func _tri_in(u: float, v: float) -> bool:
+	return v >= -0.95 and v <= 0.8 and absf(u) <= (v + 0.95) / 1.75 * 1.02
+
+
+static func _em_px(st: String, motif: String, u: float, v: float) -> int:
+	match st:
+		"B":
+			if not _hex_in(u, v, 1.0):
+				return 2 if v >= 0.93 and v <= 1.03 and absf(u) <= 0.46 else 0
+			if not _hex_in(u, v, 0.87):
+				return 1
+			if not _hex_in(u, v, 0.80):
+				return 3
+			if not _hex_in(u, v, 0.76):
+				return 4
+			var m := _motif(motif, "B", u, v)
+			return m if m != 0 else 3
+		"C":
+			if not _tri_in(u, v):
+				return 2 if _tri_in(u - 0.08, v - 0.07) else 0
+			if v >= 0.56:
+				return 2 if posmod(int(floor((u + v) * 7.0)), 2) == 0 else 3
+			return 3 if _motif(motif, "C", u, v + 0.08) != 0 else 1
+		_:
+			var d := absf(u) + absf(v)
+			if d > 1.0:
+				return 2 if absf(v) <= 0.045 and absf(u) >= 1.05 and absf(u) <= 1.14 else 0
+			if d >= 0.87:
+				return 1
+			if d >= 0.80:
+				return 3
+			if d >= 0.76:
+				return 4
+			if v >= 0.48 and v <= 0.6 and d <= 0.7:
+				return 2 if posmod(int(floor((u - v) * 9.0)), 2) == 0 else 3
+			var m := _motif(motif, "A", u, v + 0.06)
+			return m if m != 0 else 3
+
+
+## 母题：水母 / 雪山；返回 0 空、1 主题色、2 红
+static func _motif(motif: String, st: String, u: float, v: float) -> int:
+	if motif == "peak":
+		var x := u / 0.5
+		var y := (v + 0.05) / 0.5
+		if y >= -0.9 + 1.5 * absf(x) and y <= 0.7:
+			return 0 if (y >= -0.15 and y <= -0.02) else 1
+		return 0
+	if st == "B":
+		var x := u / 0.3
+		var y := (v + 0.28) / 0.3
+		if y <= 0.0 and x * x + y * y <= 1.0:
+			return 0 if (y >= -0.42 and y <= -0.24) else 1
+		if y >= 0.0 and y <= 0.22 and absf(x) <= 1.08:
+			return 1
+		for k in 3:
+			var yk := 0.02 + k * 0.2
+			var line := yk + 0.55 * (0.34 - absf(u))
+			if absf(u) <= 0.34 and v >= line and v <= line + 0.085:
+				return 2 if k == 2 else 1
+		return 0
+	# 水月：平顶伞盖（中间一道挖空横线）+ 五根折线触须（中间最长）
+	var x := u / 0.4
+	var y := (v + 0.12) / 0.4
+	if y <= 0.0 and x * x + y * y <= 1.0:
+		return 0 if (y >= -0.4 and y <= -0.24) else 1
+	if y >= 0.0 and y <= 0.16 and absf(x) <= 1.1:
+		return 1
+	var lens := [0.95, 1.35, 1.7, 1.35, 0.95]
+	for i in 5:
+		var cx := -0.76 + i * 0.38
+		var zig := (0.16 if y > 0.16 + float(lens[i]) * 0.5 else 0.0) * (-1.0 if i < 2 else (1.0 if i > 2 else 0.0))   # 下半截向外折一次（硬折线）
+		if y >= 0.16 and y <= 0.16 + float(lens[i]) and absf(x - cx - zig) <= 0.1:
+			return 1
+	return 0
 
 
 ## 中文字：以 (x, 中线 y) 定位；align 0 左 / 1 中 / 2 右
@@ -225,3 +304,54 @@ static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: Strin
 		txt(ci, font, Vector2(r.position.x + 22.0, ky), s, size, WHITE, 0)
 	else:
 		txt(ci, font, r.get_center(), s, size, WHITE, 1)
+
+
+## 六维雷达（12-03 用户：分组得分不用条形）：六轴从正上方顺时针（成长 / 续航 / 构筑 / 敌人 / Boss / 主题）；
+## 每轴按 maxs（本组满选分）归一；三道六边形底环 + 辐条 + 红色半透明面 + 亮红描边与顶点方块；轴端写「组名 分数」。
+## grow 0–1 = 展开动画；alpha = 整体淡入
+static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13) -> void:
+	var p := P(c)
+	var n := vals.size()
+	var dirs := []
+	for i in n:
+		var a := -PI * 0.5 + TAU * i / n
+		dirs.append(Vector2(cos(a), sin(a)))
+	for ring in [1.0 / 3.0, 2.0 / 3.0, 1.0]:
+		var pts := PackedVector2Array()
+		for i in n + 1:
+			pts.append(center + dirs[i % n] * R * ring)
+		ci.draw_polyline(pts, Color(PANEL3, alpha), p if ring < 1.0 else 2.0 * p)
+	for i in n:
+		ci.draw_line(center, center + dirs[i] * R, Color(PANEL3, alpha), p)
+	var poly := PackedVector2Array()
+	var any := false
+	for i in n:
+		var f := clampf(float(vals[i]) / maxf(1.0, float(maxs[i])), 0.0, 1.0) * grow
+		any = any or float(vals[i]) > 0.0
+		poly.append(center + dirs[i] * R * maxf(f, 0.04))
+	if any:
+		ci.draw_colored_polygon(poly, Color(RED, 0.38 * alpha))
+		var loop := poly.duplicate()
+		loop.append(poly[0])
+		ci.draw_polyline(loop, Color(RED_HI, alpha), 2.0 * p)
+		for i in n:
+			if float(vals[i]) > 0.0:
+				ci.draw_rect(Rect2(snap(c, poly[i]) - Vector2(2, 2) * p, Vector2(4, 4) * p), Color(WHITE, alpha))
+	for i in n:
+		var d: Vector2 = dirs[i]
+		var lp: Vector2 = center + d * (R + 14.0 + lab_size * 0.4)
+		var al := 1
+		if d.x > 0.3:
+			al = 0
+		elif d.x < -0.3:
+			al = 2
+		else:
+			lp.y += signf(d.y) * lab_size * 0.4
+		var on := float(vals[i]) > 0.0
+		var s1 := str(labels[i])
+		var s2 := " %d" % int(vals[i])
+		var w1 := txt_w(font, s1, lab_size)
+		var w2 := txt_w(font, s2, lab_size + 2)
+		var x0: float = lp.x - (0.0 if al == 0 else ((w1 + w2) * 0.5 if al == 1 else w1 + w2))
+		txt(ci, font, Vector2(x0, lp.y), s1, lab_size, Color(GREY if on else GREY2, alpha))
+		txt(ci, font, Vector2(x0 + w1, lp.y), s2, lab_size + 2, Color(WHITE if on else GREY2, alpha))

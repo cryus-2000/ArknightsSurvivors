@@ -137,6 +137,16 @@ static func clean(theme: String, pick: Dictionary) -> Dictionary:
 	return out
 
 
+## 每组满选分（雷达各轴的满格）
+static func group_max(theme: String) -> Array:
+	var out := []
+	out.resize(GROUPS.size())
+	out.fill(0)
+	for e in entries(theme):
+		out[int(e.group)] += int(e.lv[e.lv.size() - 1])
+	return out
+
+
 ## 满选：每条取最高级（§12.9 口径；互斥随第二批再扣）
 static func max_total(theme: String) -> int:
 	var t := 0
