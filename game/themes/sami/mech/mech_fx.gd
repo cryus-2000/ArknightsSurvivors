@@ -881,7 +881,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		e["fx_wd"] = step.normalized()
 		var ph: float
 		if walking and e.has("gait_ph"):
-			ph = float(e.gait_ph)
+			ph = float(e.gait_ph) + 0.5   # Boss 侧速度在步相整数处最快（cos 峰）：落脚放在最慢处（半步后），着地是「踩实了再蹬出去」，不是落脚时往前冲
 		else:
 			if not e.get("fx_walk", false) and not e.get("fx_dash", false):
 				e["fx_ph"] = floor(float(e.get("fx_ph", 0.0))) + 0.65   # 起步：第一步很快落下（读成「迈出去」，不是滑出去）
@@ -953,7 +953,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 func _footfall(e: Dictionary, now: float, k: float) -> void:
 	e["fx_ff"] = now
 	e["fx_ffk"] = k
-	_tl("step", "k=%.1f gp=%s mf=%d" % [k, "%.2f" % float(e.gait_ph) if e.has("gait_ph") else "-", int(floor(fposmod(float(e.get("gait_ph", e.get("fx_ph", 0.0))), 2.0) * 4.0))])
+	_tl("step", "k=%.1f gp=%s mf=%d" % [k, "%.2f" % float(e.gait_ph) if e.has("gait_ph") else "-", int(e.get("sfx_mf", -1))])
 	var side: float = 1.0 if int(e.get("fx_fn", 0)) % 2 == 0 else -1.0
 	e["fx_fn"] = int(e.get("fx_fn", 0)) + 1
 	var d: Vector2 = e.get("fx_wd", Vector2.RIGHT)
