@@ -82,13 +82,16 @@ var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半�
 
 
 var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
+var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
 
 
-func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0, any_src := false) -> void:
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0, any_src := false, bold := false) -> void:
 	if RAMP.has(t):
 		return
 	if any_src:
 		_any_src[t] = true
+	if bold:
+		_bold[t] = true
 	RAMP[t] = ramp
 	SHAPE[t] = shape
 	AMB[t] = amb
@@ -334,7 +337,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ang := TAU * di / DIRS
 	var ca := cos(ang)
 	var sa := sin(ang)
-	var glow := 2 if R >= 5.0 else 1
+	var bold: bool = _bold.has(t)
+	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
@@ -372,7 +376,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			var a: float = s[3]
 			var edge := false
 			if a >= 0.999:
-				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
 					var qx: int = px + d.x
 					var qy: int = py + d.y
 					if qx < 0 or qy < 0 or qx >= n or qy >= n or inside[qy * n + qx] == 0:
@@ -389,6 +393,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			else:
 				var f := (1.0 - clampf(float(s[1]), 0.0, 1.0)) * 4.0
 				var idx := mini(4, int(floor(f + 0.32 + 0.36 * BAYER[py % 2][px % 2])))
+				if bold:
+					idx = maxi(0, idx - 1)   # 芯亮一档（近白）
 				col = ramp[idx]
 				if float(s[2]) > 0.8:
 					col = ramp[0]
@@ -405,6 +411,9 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var cur := solid
 	var lv := [0.5, 0.26, 0.12]
 	var main: Color = ramp[3]
+	if bold:
+		lv = [0.75, 0.45, 0.2]
+		main = ramp[1]   # 浅色光晕：蓝灰雪地上把弹托出来
 	for gi in glow:
 		var grow := cur.duplicate()
 		for py in n:
