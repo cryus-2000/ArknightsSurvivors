@@ -895,12 +895,14 @@ func _draw_end(vs: Vector2) -> void:
 	var e: float = Demos._e(clampf(end_t / 0.3, 0.0, 1.0))
 	var v3on: bool = g.hud_view.v3 != null and g.hud_view.v3.on()
 	hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.008, 0.012, 0.018, 0.6 * e))
-	var w: float = minf(vs.x - 32.0, 480.0)
+	var w: float = minf(vs.x - 32.0, 520.0 if touch else 480.0)   # 触屏多一行设置路径，放宽到一行放得下
 	var fsz: int = 16
 	var lines: PackedStringArray = UI.wrap_lines(font, text_of("drill_end", touch), fsz, w - 64.0)
 	var lh: float = font.get_height(UI.fs(fsz)) + 4.0
 	var bh: float = 48.0 if touch else 40.0
-	var h: float = 92.0 + lines.size() * lh + 30.0 + bh + 28.0
+	# 触屏多一行：按键位置 / 大小可在设置里自定义（12-03 用户；只在触屏设备出现）
+	var subt: PackedStringArray = UI.wrap_lines(font, str(c.get("sub_touch", "")), 13, w - 64.0) if touch and str(c.get("sub_touch", "")) != "" else PackedStringArray()
+	var h: float = 92.0 + lines.size() * lh + 30.0 + subt.size() * 20.0 + bh + 28.0
 	var pr := Rect2(Vector2((vs.x - w) / 2.0, (vs.y - h) / 2.0 + (1.0 - e) * 24.0), Vector2(w, h))
 	if v3on:
 		hud.draw_rect(pr, Color(0.008, 0.012, 0.018, 0.96 * e))
@@ -916,6 +918,8 @@ func _draw_end(vs: Vector2) -> void:
 		hud.draw_string(font, Vector2(pr.position.x + 32.0, y + asc + i * lh), UI.Loc.s(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fsz), _ca(W3, 0.9 * e))
 	y += lines.size() * lh + 8.0
 	UI.text(hud, font, Vector2(pr.position.x + 32.0, y + 14.0), str(c.get("sub", "")), 13, _ca(G3, e))
+	for i in subt.size():
+		UI.text(hud, font, Vector2(pr.position.x + 32.0, y + 34.0 + i * 20.0), subt[i], 13, _ca(G3, e))
 	var bw: float = minf(w - 64.0, 220.0)
 	end_rect = Rect2(Vector2(pr.position.x + (w - bw) / 2.0, pr.end.y - 24.0 - bh), Vector2(bw, bh))
 	var pulse: float = 0.75 + 0.25 * sin(end_t * 4.0)
