@@ -3989,6 +3989,8 @@ func _warn_dash_arc(r: float, a0: float, a1: float, col: Color, wdt: float) -> v
 ## 各 Boss 补充招式（final_attack，含伊祖米克 / 骑士圆形）、萨米自画预警（skin sami_*）——在这个共用入口补外缘描边，不改各自的画面文件。
 ## 不补：dmg 为 0 的预警（安全口缺口线、预告），杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点预警（mc_*，本身已是暗底亮点）、整屏级预警（半径 > 700，描边在屏外）
 func _mark_exclusive(w: Dictionary) -> bool:
+	if w.get("mark_rim", true) == false:
+		return false   # 放招方自己声明不要外缘描边（萨米藤蔓根形预警：矩形外缘会套在弯曲的根上，fx-declutter 12-03）
 	if float(w.get("dmg", 1.0)) <= 0.0:
 		return false   # 不伤人的预警（萨米寒灾 / 冰柱寒链的安全口缺口线等，dmg 0）不描成危险（fx-declutter 12-03 报）
 	if str(w.get("skin", "")).begins_with("mc_"):
