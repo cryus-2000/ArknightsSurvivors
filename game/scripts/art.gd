@@ -162,7 +162,7 @@ static func mark(n: String) -> void:
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--loadprof"):
 		marks.append([n, Time.get_ticks_msec()])
 	if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--memlog"):
-		print("PF MEMSTAGE %s tex=%.1fMB vid=%.1fMB" % [n, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])   # docs/50 §30：建局各段的贴图增量
+		print("PF MEMSTAGE %s tex=%.1fMB vid=%.1fMB static=%.1fMB" % [n, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, OS.get_static_memory_usage() / 1048576.0])   # docs/50 §30：建局各段的贴图增量；static 只有调试版模板有数（§50）
 
 ## --memlive（网页测量，docs/319 §15）：堆里实际在用的 MB（engine_patch §7 __syLiveMB）与容量；比上次涨了 ≥ 1 MB（或 always）就打印一行。
 ## 读贴图之间的其他分配（JSON / 脚本 / 字形）会算在下一次量到的名字上，看「阶段」行分开

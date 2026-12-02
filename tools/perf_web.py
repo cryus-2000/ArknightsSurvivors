@@ -49,13 +49,17 @@ def commit_of(ref):
 
 def export(ref):
     c = commit_of(ref)
+    # PERFWEB_DEBUG=1：用调试版网页模板导出（引擎 Memory 记账 OS.get_static_memory_usage 只有调试版有数，wasm 堆分项用，docs/50 §50），
+    # 放在 <提交>_dbg，和发布版测量副本分开
+    if os.environ.get("PERFWEB_DEBUG") == "1":
+        c = c + "_dbg"
     out = os.path.join(BASE, c)
     if os.path.exists(os.path.join(out, "index.pck")):
         return out
     work = os.path.join(BASE, "_src_" + c)
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
-    data = subprocess.run(["git", "archive", "--format=tar", ref, "game", "art/incoming"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
+    data = subprocess.run(["git", "archive", "--format=tar", commit_of(ref), "game", "art/incoming"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
     tarfile.open(fileobj=io.BytesIO(data)).extractall(work, filter="data")
     n = 0
     for dp, _, fs in os.walk(os.path.join(work, "game", "scripts")):
@@ -108,7 +112,7 @@ def export(ref):
         shutil.copytree(os.path.join(gpath, ".godot"), icache)
     except OSError as e:
         print("[副本] 导入缓存没存上：%s" % e)
-    p = subprocess.run([exe, "--headless", "--path", gpath, "--export-release", "Web", os.path.join(tmp, "index.html")], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    p = subprocess.run([exe, "--headless", "--path", gpath, "--export-debug" if os.environ.get("PERFWEB_DEBUG") == "1" else "--export-release", "Web", os.path.join(tmp, "index.html")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if not os.path.exists(os.path.join(tmp, "index.pck")):
         print(p.stdout[-3000:], p.stderr[-3000:])
         sys.exit("导出失败")
