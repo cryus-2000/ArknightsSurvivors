@@ -621,7 +621,7 @@ func _bb_on() -> bool:
 		for t in ["blade", "wanderer"]:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 		for t in BB_SHAPE:
-			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster")   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
+			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 	return w.bbv2.on()
 
 
@@ -5522,6 +5522,11 @@ func _sham_beat(e: Dictionary, k: int) -> void:
 		_sham_snow(tip, Vector2.UP, 3, 0.5)
 		return
 	if k == 0:   # 重拍
+		sripples.append([e.pos + Vector2(0, 4), g.t, absi(hash(Vector2i(int(g.t * 30.0), int(e.id)))) % 997])   # 12-03 协调人「看见节拍」：地面一圈短促不规则震纹
+		var sfx = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
+		if sfx != null:
+			sfx.ensure(["sami_drum_heavy", "sami_drum_light"])
+			sfx.play_at("sami_drum_heavy", e.pos, -4.0, 1.0, 0.03)   # 原作 bighammer 击中声降调低通（鼓面闷响）
 		for i in 4:
 			var a: float = PI * (float(i) + 0.5) / 4.0 + rng.randf_range(-0.2, 0.2)
 			_spike(tip + Vector2(cos(a) * 14.0, sin(a) * 5.0 - 2.0), rng.randf_range(14.0, 24.0), rng.randf_range(6.0, 9.0), "shaman", -cos(a) * 0.5)
@@ -5531,6 +5536,44 @@ func _sham_beat(e: Dictionary, k: int) -> void:
 	else:
 		_spike(tip, rng.randf_range(12.0, 16.0), 6.0, "shaman", fx * 0.3)
 		_sham_snow(tip, Vector2.UP, 6, 0.9)
+		var sfx2 = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
+		if sfx2 != null:
+			sfx2.ensure(["sami_drum_heavy", "sami_drum_light"])
+			sfx2.play_at("sami_drum_light", e.pos, -9.0, 1.0, 0.04)   # 原作 blunt 击中声降调截短（轻拍）
+
+
+## 重拍震纹（12-03）：[中心, t0, 种子]；0.3 秒内从 r30 推到 r150，一圈断续的冰靛短弧（每段半径 / 长短按种子起伏、有 4–5 处断口），
+## 前 0.08 秒亮白、之后沉成冰靛并淡掉；不是整齐的同心圈（只一圈、不规则、很短促）
+var sripples: Array = []
+
+func _draw_sripples(w, now: float) -> void:
+	if sripples.is_empty():
+		return
+	var gy: float = g.combat.GROUND_Y
+	var keep: Array = []
+	for rp in sripples:
+		var age: float = now - float(rp[1])
+		if age > 0.3:
+			continue
+		keep.append(rp)
+		var u: float = age / 0.3
+		var rr: float = lerpf(30.0, 150.0, 1.0 - (1.0 - u) * (1.0 - u))
+		var al: float = 1.0 - u
+		var col: Color = Color(1, 1, 1, al) if age < 0.08 else Color(IND[2], al)
+		var sd: int = int(rp[2])
+		var N := 26
+		for i in N:
+			var hs: int = absi(hash(Vector2i(sd, i)))
+			if hs % 6 == 0:
+				continue
+			var a0: float = TAU * float(i) / float(N)
+			var a1: float = a0 + TAU / float(N) * 0.8
+			var r0: float = rr * (0.9 + 0.2 * float(hs % 10) / 10.0)
+			var q0: Vector2 = rp[0] + Vector2(cos(a0), sin(a0) * gy) * r0
+			var q1: Vector2 = rp[0] + Vector2(cos(a1), sin(a1) * gy) * r0
+			w.tb_line(_snap(q0), _snap(q1), Color(IND[0], al * 0.8), 6.0)
+			w.tb_line(_snap(q0), _snap(q1), col, 3.0)
+	sripples = keep
 
 
 func _arc_pts(a: Vector2, b: Vector2, h: float, sd: int, jit: float) -> PackedVector2Array:
@@ -5650,6 +5693,7 @@ func _sham_front(w, now: float) -> void:
 			continue
 		_sham_moves(w, g.wcv, e, now)
 		_sham_trees(w, e, now)
+		_draw_sripples(w, now)
 		for b in e.get("balls", []):
 			var path: Array = b.path
 			var seg: int = int(b.seg)
@@ -5945,8 +5989,13 @@ func _wall_strip(w, cv, a: Vector2, b: Vector2, wv: Vector2, pre: float, sd: int
 
 ## 靛色冰柱（围笼 / 链扫 / 道标的桩）：意志冰柱簇贴图缩小、染靛
 func _ipost(p: Vector2, s: float, up := 1.0) -> void:
-	_ground_shadow(p + Vector2(10, 4) * s, 18.0 * s, 0.8)
-	_pillar_draw(p, PI * 0.5, s, up, 1.0, 0.0, Color(0.72, 0.78, 1.0))
+	# 12-03 协调人（雪祀演示）：细小冰晶簇读成「冰柱问题又回来了」→ 粗实靛冰柱：宽 48（≥ 中档弹直径 2 倍），从地里顶出（先快后慢）
+	var u: float = clampf(up, 0.0, 1.0)
+	u = 1.0 - (1.0 - u) * (1.0 - u)
+	if u <= 0.02:
+		return
+	_ground_shadow(p + Vector2(12, 4), 30.0 * u, 0.85)
+	_ice_pillar(g.world, p, 84.0 * s / 0.5 * 0.5 * u + 20.0 * u, 48.0, true)
 
 
 func _sham_moves(w, cv, e: Dictionary, now: float) -> void:
@@ -8435,7 +8484,7 @@ func _ice_peak(w, p: Vector2, h: float, wd: float) -> void:
 
 
 ## 长冬冰柱（木裂）：深青冰柱（六棱，两面明暗 + 冰白棱线），顶上积雪
-func _ice_pillar(w, p: Vector2, h: float, wd: float) -> void:
+func _ice_pillar(w, p: Vector2, h: float, wd: float, indigo := false) -> void:
 	if h < 2.0:
 		return
 	var hw: float = wd * 0.5
@@ -8450,11 +8499,11 @@ func _ice_pillar(w, p: Vector2, h: float, wd: float) -> void:
 	outl.append(p + Vector2(hw + 4, 3))
 	w.tb_poly(outl, OLC)
 	# 木芯暗面（左）/ 冰壳亮面（右）
-	w.tb_poly(PackedVector2Array([p + Vector2(-hw, 0), p + Vector2(-hw, -h + 2), p + Vector2(-hw * 0.5, -h - 8), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(-hw * 0.05, 0)]), Color(0.16, 0.2, 0.2))
-	w.tb_poly(PackedVector2Array([p + Vector2(-hw * 0.05, 0), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(hw * 0.45, -h - 12), p + Vector2(hw, -h), p + Vector2(hw, 0)]), TEALC[3])
-	w.tb_poly(PackedVector2Array([p + Vector2(hw * 0.45, -2), p + Vector2(hw * 0.45, -h - 10), p + Vector2(hw, -h), p + Vector2(hw, -2)]), Color(0.55, 0.85, 0.78))
-	# 木纹竖线（暗面）
-	for i in 2:
+	w.tb_poly(PackedVector2Array([p + Vector2(-hw, 0), p + Vector2(-hw, -h + 2), p + Vector2(-hw * 0.5, -h - 8), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(-hw * 0.05, 0)]), Color(0.16, 0.18, 0.46) if indigo else Color(0.16, 0.2, 0.2))
+	w.tb_poly(PackedVector2Array([p + Vector2(-hw * 0.05, 0), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(hw * 0.45, -h - 12), p + Vector2(hw, -h), p + Vector2(hw, 0)]), Color(0.4, 0.46, 0.92) if indigo else TEALC[3])
+	w.tb_poly(PackedVector2Array([p + Vector2(hw * 0.45, -2), p + Vector2(hw * 0.45, -h - 10), p + Vector2(hw, -h), p + Vector2(hw, -2)]), Color(0.74, 0.78, 1.0) if indigo else Color(0.55, 0.85, 0.78))
+	# 木纹竖线（暗面；雪祀靛冰柱不画）
+	for i in (0 if indigo else 2):
 		var xx: float = -hw * (0.75 - 0.35 * float(i))
 		w.tb_line(_snap(p + Vector2(xx, -4)), _snap(p + Vector2(xx + 1.0, -h + 6)), Color(0.08, 0.1, 0.1), 2.0)
 	# 横向冰裂（按种子错开高度）
