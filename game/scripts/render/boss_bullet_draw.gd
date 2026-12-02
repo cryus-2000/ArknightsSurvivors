@@ -599,11 +599,13 @@ func draw(w, pre = null) -> void:
 		var nowt: float = float(g.t)
 		for it in items:
 			var gs: float = _grow(it[0], nowt)
+			if _hold_own.has(t) and float(it[0].get("hold", 0.0)) > 0.0 and float(it[0].get("age", 0.0)) < float(it[0].get("hold", 0.0)):
+				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
 			it.append(gs)
 			if gs < 0.0:
 				_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
 			else:
-				_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)))
+				_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(it[0].get("hold", 0.0)) > 0.0 else 1.0))
 		if need_core and items.size() > 1:
 			for it in items:
 				if it[6] != Rect2():
