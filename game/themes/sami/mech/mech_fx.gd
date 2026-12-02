@@ -2299,58 +2299,56 @@ var ink_blob: Array = []
 ## 统一预警配色（12-03 协调人：雪祀等 Boss 沿用利刃那套「实底 + 收缩边 + 判定边 + 结算前闪」，但换自己的专属色）：
 ## wpal 0 = 利刃墨黑暗红（缺省）；1 = 雪祀冰靛。调用方画前设、画完复位 0
 var wpal := 0
-var ice_blob: Array = []
 
-var soil_blob: Array = []
+## 各 Boss 的预警配色表（id → [实底, 收缩边起, 收缩边止, 结算前闪, 判定边, 收缩边衬线]）；0 = 利刃（走墨团 + 原配色，不进表）。
+## 实底一律取深、满不透明：雪面罩层会把浅色洗白（12-03 雪祀 v3 冰靛实底看不见）
+const WPAL := {
+	1: [Color(0.1, 0.12, 0.48), Color(0.28, 0.32, 0.87), Color(0.67, 0.71, 1.0), Color(0.93, 0.95, 1.0), Color(0.094, 0.11, 0.44), Color(0.03, 0.04, 0.2, 0.65)],   # 雪祀冰靛
+	2: [Color(0.2, 0.12, 0.06), Color(0.35, 0.62, 0.22), Color(0.45, 0.85, 0.35), Color(0.96, 1.0, 0.92), Color(0.13, 0.085, 0.06), Color(0.06, 0.04, 0.02, 0.7)],   # 纠缠藤蔓：土褐 + 焦绿 → 藤绿
+	3: [Color(0.2, 0.12, 0.06), Color(0.25, 0.5, 0.3), Color(0.38, 0.7, 0.42), Color(0.96, 1.0, 0.92), Color(0.13, 0.085, 0.06), Color(0.06, 0.04, 0.02, 0.7)],   # 古老藤蔓：苔绿
+	4: [Color(0.24, 0.2, 0.38), Color(0.62, 0.62, 0.8), Color(0.86, 0.86, 0.98), Color(1.0, 1.0, 1.0), Color(0.3, 0.22, 0.45), Color(0.12, 0.08, 0.2, 0.7)],   # 意志：落影暗紫灰实底 + 冰白边（docs/393 §10.6 冰白低饱和 + 暗紫边）
+	5: [Color(0.13, 0.13, 0.16), Color(0.52, 0.1, 0.1), Color(0.88, 0.93, 0.98), Color(1.0, 1.0, 1.0), Color(0.03, 0.03, 0.04), Color(0.02, 0.02, 0.03, 0.7)],   # 木裂：灰黑实底 + 暗红 → 冷白边
+	6: [Color(0.26, 0.12, 0.4), Color(0.54, 0.28, 0.8), Color(0.85, 0.7, 1.0), Color(1.0, 0.96, 1.0), Color(0.3, 0.16, 0.45), Color(0.12, 0.05, 0.2, 0.7)],   # 克雷松淡紫 270°
+	7: [Color(0.3, 0.05, 0.04), Color(0.72, 0.1, 0.06), Color(0.95, 0.32, 0.2), Color(1.0, 0.94, 0.9), Color(0.16, 0.02, 0.02), Color(0.08, 0.0, 0.0, 0.7)],   # 哈兰杜汗暗红 4°
+	8: [Color(0.34, 0.23, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],   # 路加萨尔古斯：深铜实底 + 金橙 → 金黄 64°
+}
+const WPAL_OF := {"shaman": 1, "shaman2": 1, "vine": 2, "vine2": 3, "will": 4, "lead": 5, "cresson": 6, "khan": 7, "lion": 8}
+var wblobs := {}
 
 func _wblob(i: int) -> Texture2D:
 	if wpal == 0:
 		return ink_blob[i % ink_blob.size()]
-	if wpal >= 2:   # 藤蔓：翻起的土色软团
-		if soil_blob.is_empty():
-			for j in 4:
-				var img2: Image = _ink_blob_bake(3301 + j * 17).get_image()
-				for y in img2.get_height():
-					for x in img2.get_width():
-						var c2: Color = img2.get_pixel(x, y)
-						if c2.a > 0.0:
-							img2.set_pixel(x, y, Color(0.2, 0.12, 0.06, c2.a))   # 雪面罩层会洗淡，取深土色满不透明
-				soil_blob.append(ImageTexture.create_from_image(img2))
-		return soil_blob[i % soil_blob.size()]
-	if ice_blob.is_empty():
+	if not wblobs.has(wpal):
+		var arr: Array = []
+		var fc: Color = WPAL[wpal][0]
 		for j in 4:
 			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
 			for y in img.get_height():
 				for x in img.get_width():
 					var c: Color = img.get_pixel(x, y)
 					if c.a > 0.0:
-						img.set_pixel(x, y, Color(0.1, 0.12, 0.48, c.a))   # 12-03 v3：浅靛被雪面罩层洗白看不见 → 深饱和靛、满不透明
-			ice_blob.append(ImageTexture.create_from_image(img))
-	return ice_blob[i % ice_blob.size()]
+						img.set_pixel(x, y, Color(fc, c.a))
+			arr.append(ImageTexture.create_from_image(img))
+		wblobs[wpal] = arr
+	return wblobs[wpal][i % 4]
 
 
 func _wsh() -> Color:   # 收缩边底下的深色衬线
-	if wpal >= 2:
-		return Color(0.06, 0.04, 0.02, 0.7)
-	return Color(0.05, 0.0, 0.02, 0.6) if wpal == 0 else Color(0.03, 0.04, 0.2, 0.65)
+	return Color(0.05, 0.0, 0.02, 0.6) if wpal == 0 else WPAL[wpal][5]
 
 
 func _wedge(k: float, fl: bool) -> Color:   # 收缩边（越接近结算越亮；最后 0.15 秒闪）
 	if wpal == 0:
 		return Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
-	if wpal == 2:   # 纠缠藤蔓：焦绿 → 藤绿（docs/393 §1.2），闪 = 芯色淡绿白
-		return Color(0.96, 1.0, 0.92) if fl else Color(0.35, 0.62, 0.22).lerp(Color(0.45, 0.85, 0.35), clampf(k * 1.2, 0.0, 1.0))
-	if wpal == 3:   # 古老藤蔓：苔绿
-		return Color(0.96, 1.0, 0.92) if fl else Color(0.25, 0.5, 0.3).lerp(Color(0.38, 0.7, 0.42), clampf(k * 1.2, 0.0, 1.0))
-	return IND[3] if fl else IND[1].lerp(IND[2], clampf(k * 1.2, 0.0, 1.0))
+	var p: Array = WPAL[wpal]
+	return p[3] if fl else (p[1] as Color).lerp(p[2], clampf(k * 1.2, 0.0, 1.0))
 
 
 func _wout(k: float, fl: bool) -> Color:   # 判定边（外沿）
 	if wpal == 0:
 		return Color(BLOOD[2], 0.9) if fl else Color(0.08, 0.02, 0.05, 0.55 + 0.3 * k)
-	if wpal >= 2:
-		return Color(0.96, 1.0, 0.92, 0.95) if fl else Color(SOIL[0], 0.65 + 0.3 * k)
-	return Color(IND[3], 0.95) if fl else Color(IND[0], 0.6 + 0.3 * k)
+	var p: Array = WPAL[wpal]
+	return Color(p[3], 0.95) if fl else Color(p[4], 0.6 + 0.3 * k)
 
 
 ## 暗红软墨团（刑道带芯用）：同墨团的形状与透明度台阶，颜色换成暗红（墨团本色近黑，调制色压不出红）
@@ -3215,6 +3213,17 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if ot.begins_with("vine"):
 		_vine_warn2(w, cv, t, k, sd)   # 藤蔓破土 / 根线 / 熔岩口预警（11-28 新判定）
 		return
+	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
+	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot) and str(t.get("skin0", "")) != "will_pillar":
+		wpal = int(WPAL_OF[ot])
+		match str(t.shape):
+			"circle":
+				_blast_warn(w, cv, t, k, sd, g.t)
+			"line":
+				_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
+			"cone":
+				_area_warn(w, cv, t, "cone", k, sd, g.t)
+		wpal = 0
 	var gy: float = g.combat.GROUND_Y
 	var c: Vector2 = t.pos
 	match t.shape:
@@ -6721,7 +6730,7 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 
 func _vpal(t: Dictionary) -> void:
 	var ow = t.get("owner")
-	wpal = 3 if ow is Dictionary and str(ow.get("type", "")) == "vine2" else 2
+	wpal = int(WPAL_OF.get(str(ow.get("type", "vine")), 2)) if ow is Dictionary else 2
 
 
 func _vine_wburst(t: Dictionary) -> void:
