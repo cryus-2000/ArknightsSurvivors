@@ -214,16 +214,17 @@ func on_revive(e: Dictionary) -> void:
 
 func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
-		return [["三跳", 12.0, 0.0, 9999.0, _triple], ["播种·终", 12.0, 0.0, 9999.0, _sow_all], ["双击", 4.0, 0.0, 9999.0, _double]]
+		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
+		return [["三跳", 12.0, 0.0, 9999.0, _triple], ["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
 				["花瓣风", 6.0, 0.0, 9999.0, _petal_wind], ["双击", 4.0, 0.0, 9999.0, _double]]
 		1:
 			return [["无之花", 10.0, 0.0, 9999.0, _flower], ["裂隙", 8.0, 0.0, 9999.0, _rift], ["剪枝", 8.0, 0.0, 9999.0, _scissor],
-				["回荡·双击", 7.0, 0.0, 9999.0, _echo_double]]   # 12-03 节奏卡（docs/393 §16.5）：每幕 4 招；二幕删单独的双击（回荡·双击已含双击）
+				["播种", 8.0, 0.0, 9999.0, _sow]]   # 12-03 §16.7：回荡·双击删（直线第 3 招），播种补进二幕
 	return [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
-		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["眼中之园", 9.0, 0.0, 9999.0, _eye_garden]]
+		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double]]   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
 
 
 func all_moves(e: Dictionary) -> Array:
@@ -315,14 +316,11 @@ func _echo_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.8
 
 
+## 12-03 §16.7：回荡从「找缺口」改「卡时机」——删掉对着稳定设施的出口（和意志 / 雪祀的前沿 + 找缺口撞型）。
+## 环带整圈外推，躲法：起手 0.9 秒内跑进落点 r60 里（环从 60 起推，里面安全），或冲刺穿过环带；第二道回声 0.8 秒后从上一个落点再推一次
 func _bloom(e: Dictionary, p: Vector2, nm: String) -> void:
 	var gaps: Array = []
-	for d in e.devs:
-		gaps.append((d.pos - p).angle())
-	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != ""})
-	for ga in gaps:
-		var w := w_line(e, float(ga), 660.0, 30.0, 0.9, 0.0, "", {"lock": false})
-		w.pos = p
+	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core"})
 	if not e.has("bands"):
 		e["bands"] = []
 	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false})

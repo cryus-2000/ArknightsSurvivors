@@ -300,16 +300,15 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 		if g.t >= float(c.combo_t):
 			c.combo_t = g.t + 8.0
 			c.combo_i = int(c.combo_i) + 1
-			if int(c.combo_i) % 2 == 1:
-				_dial(m, Vector2.ZERO, 0.0)
+			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
+				_edict(m, Vector2.ZERO, 0.0)
 				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, 0.0))
 			else:
 				_hourglass(m, Vector2.ZERO, 0.0)
 				later(e, 0.8, func(): _lash3(e, Vector2.ZERO, 0.0))
 	elif ph == 2:
-		if not c.armies_done:
+		if not c.armies_done:   # 12-03 §16.7：三幕开场的「两军」删（和可汗冲阵同读法），只留开场延时
 			c.armies_done = true
-			_armies(e)
 			c.duel_t = g.t + 6.0
 			return
 		if g.t >= float(c.duel_t):
@@ -337,7 +336,8 @@ func moves(e: Dictionary) -> Array:
 			return [["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
 		if ph == 1:
 			return [["战意鞭笞", 9.0, 0.0, 9999.0, _lash3], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
-		return [["鞭影", 7.0, 0.0, 9999.0, _shadow_whip], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
+		# 12-03 §16.7：鞭影删（哈兰近战第 3 招），三幕换可汗冲阵（召唤片影骑，找缝）
+		return [["可汗冲阵", 12.0, 0.0, 9999.0, _cavalry], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
 	if ph == 0:
 		return [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict]]
 	if ph == 1:
@@ -349,10 +349,10 @@ func all_moves(e: Dictionary) -> Array:
 	var a: Array
 	if _khan(e):
 		a = [["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip], ["可汗冲阵", 12.0, 0.0, 9999.0, _cavalry], ["战意鞭笞", 9.0, 0.0, 9999.0, _lash3],
-			["鞭影", 7.0, 0.0, 9999.0, _shadow_whip], ["天途", 10.0, 0.0, 9999.0, _skyway], ["两军", 12.0, 0.0, 9999.0, _m_armies], ["流沙", 14.0, 0.0, 9999.0, _m_river],
+			["天途", 10.0, 0.0, 9999.0, _skyway], ["流沙", 14.0, 0.0, 9999.0, _m_river],
 			["对决", 12.0, 0.0, 9999.0, _m_duel], ["征服", 12.0, 0.0, 9999.0, _m_ult]]
 	else:
-		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict], ["日晷", 11.0, 0.0, 9999.0, _dial],
+		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
 			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
 	return a
 
@@ -508,6 +508,7 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, gap * k, func():
 			var a: float = (g.ppos - e.pos).angle() + (0.4 if k % 2 == 0 else -0.4)
 			var w := w_cone(e, a, deg_to_rad(25.0), 220.0, 0.8, 0.14, "战意鞭笞" if k == 0 else "", {"lock": k == 0})
+			w.dmg = float(w.dmg) * (1.0 + 0.03 * float(e.get("fervor", 0)))   # 12-03 §16.7：补原作战意「攻击 +30%」（每层 +3%，10 层 +30%）
 			pose(e, 0.8)
 			w.cb = func(ww):
 				_fx("whip", e.pos, float(ww.ang), deg_to_rad(25.0))
