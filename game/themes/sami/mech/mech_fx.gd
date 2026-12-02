@@ -6633,7 +6633,77 @@ func _vine_ground(w, cv, now: float) -> void:
 		_crater_draw(w, cv, cr, now)
 	vcraters = keep
 	w.tb_flush()
+	for id in vine_list.keys():
+		var e0: Dictionary = vine_list[id][0]
+		if not e0.dead and e0.has("ori"):
+			_ori_draw(w, cv, e0, now)
 	_vine_moves(w, cv, now)
+
+
+## 古老藤蔓主轴「活性源石」（12-03，vine.gd e.ori 地块中心 r70、e.ori_on 藤蔓踩着、e.ori_p 队长踩着）：
+## 原作感染地块的样子——不规则暗色腐地（噪声边，不画圆环）+ 5–7 簇橙黄源石结晶（大小 / 朝向错开，暗描边，慢慢呼吸）；
+## 队长踩上：这块地亮起（结晶转亮金黄、地面一团暖光），队员身上冒金色增益光点；藤蔓踩上：这块转危险橙红、结晶闪，藤蔓本体泛橙红光、冒火星
+const ORI_CRY := [Color(1.0, 0.68, 0.18), Color(0.98, 0.84, 0.36), Color(0.62, 0.34, 0.08)]
+
+func _ori_draw(w, cv, e: Dictionary, now: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var gt: Texture2D = _glow_tex()
+	var er: float = float(e.get("r", 40.0))
+	for p in e.ori:
+		var pv: Vector2 = p
+		var sd: int = absi(hash(Vector2i(int(pv.x), int(pv.y)))) % 9973
+		var pon: bool = pv.distance_to(g.ppos) < 70.0
+		var von: bool = pv.distance_to(e.pos) < 70.0 + er * 0.5
+		var poly := PackedVector2Array()
+		var rim := PackedVector2Array()
+		for i in 18:
+			var a: float = TAU * float(i) / 18.0
+			var hs: int = absi(hash(Vector2i(sd, i)))
+			var rr: float = 70.0 * (0.82 + 0.26 * float(hs % 100) / 100.0)
+			poly.append(_snap(pv + Vector2(cos(a), sin(a) * gy) * rr))
+			rim.append(_snap(pv + Vector2(cos(a), sin(a) * gy) * (rr + 6.0)))
+		w.tb_polygon(rim, Color(0.05, 0.04, 0.04, 0.55))
+		w.tb_polygon(poly, Color(0.16, 0.1, 0.08, 0.9) if not von else Color(0.3, 0.08, 0.04, 0.92))
+		w.tb_flush()
+		if pon or von:
+			var gc: Color = Color(1.0, 0.82, 0.35, 0.55) if pon and not von else Color(1.0, 0.36, 0.12, 0.6)
+			cv.draw_texture_rect(gt, Rect2(((pv - Vector2(110, 62)) / PX).floor() * PX, Vector2(220, 124)), false, gc)
+		var nc: int = 5 + sd % 3
+		for j in nc:
+			var hj: int = absi(hash(Vector2i(sd + 31, j)))
+			var aj: float = TAU * (float(j) + float(hj % 50) / 100.0) / float(nc)
+			var dj: float = 18.0 + float(hj % 40)
+			var q: Vector2 = pv + Vector2(cos(aj), sin(aj) * gy) * dj
+			var hgt: float = (10.0 + float((hj >> 6) % 12)) * (1.0 + 0.08 * sin(now * 2.0 + float(j)))
+			var wd: float = 4.0 + float((hj >> 3) % 4)
+			var lean: float = float((hj >> 9) % 7 - 3) * 0.12
+			var up := Vector2(lean, -1.0).normalized()
+			var nv := up.orthogonal()
+			var body := PackedVector2Array([_snap(q - nv * wd), _snap(q + up * hgt * 0.6 - nv * wd * 0.8), _snap(q + up * hgt), _snap(q + up * hgt * 0.6 + nv * wd * 0.8), _snap(q + nv * wd)])
+			var big := PackedVector2Array()
+			for v in body:
+				big.append(q + (v - q) * 1.25 + Vector2(0, 1))
+			var cc: Color = ORI_CRY[0]
+			if von:
+				cc = Color(1.0, 0.3, 0.12) if int(now * 8.0 + j) % 3 != 0 else Color(1.0, 0.85, 0.6)
+			elif pon:
+				cc = ORI_CRY[1]
+			w.tb_poly(big, OLC)
+			w.tb_poly(body, cc)
+			w.tb_line(_snap(q + up * 2.0), _snap(q + up * hgt * 0.8), Color(1.0, 0.95, 0.8, 0.9), 2.0)
+		if von and rng.randf() < 0.35:
+			_add(pv + Vector2(rng.randf_range(-50, 50), rng.randf_range(-20, 20)), Vector2(rng.randf_range(-20, 20), -rng.randf_range(60, 140)), 0.5, EMBER, 3.0, 0)
+	w.tb_flush()
+	# 藤蔓踩着：本体泛橙红光
+	if e.get("ori_on", false):
+		cv.draw_texture_rect(gt, Rect2(((e.pos - Vector2(er * 2.2, er * 1.3)) / PX).floor() * PX, Vector2(er * 4.4, er * 2.6)), false, Color(1.0, 0.4, 0.12, 0.55 + 0.15 * sin(now * 6.0)))
+		if rng.randf() < 0.5:
+			_add(e.pos + Vector2(rng.randf_range(-er, er), -rng.randf_range(0, er * 1.6)), Vector2(0, -rng.randf_range(40, 100)), 0.6, EMBER, 3.0, 0)
+	# 队长踩着：全队冒金色增益光点
+	if e.get("ori_p", false):
+		for op in g.squad.ops:
+			if op.pos != Vector2.INF and rng.randf() < 0.3:
+				_add(op.pos + Vector2(rng.randf_range(-10, 10), -rng.randf_range(4, 30)), Vector2(rng.randf_range(-8, 8), -rng.randf_range(40, 80)), 0.6, [Color(1.0, 0.9, 0.4), Color(1, 1, 0.85)][rng.randi() % 2], 3.0, 0)
 
 
 ## 根鞭抽出（12-03）：[起点, 角, 长, 结算 t, 种子, 类型]。0–0.1 秒根从本体脚下沿线抽到梢（先快后慢），停 0.08 秒，0.35 秒缩回地里；
