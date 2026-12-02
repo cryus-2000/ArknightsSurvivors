@@ -613,7 +613,6 @@ static func _step_dash(u, a: Dictionary, dt: float) -> bool:
 		_strike(u, a)
 		if not p.acting():
 			p.play_vis_anim("attack")
-		p.screen_shake(0.1)
 		a.ph = 2
 		a.tp0 = a.age
 		return false
@@ -1028,7 +1027,6 @@ static func _step_linger(u, a: Dictionary, dt: float) -> bool:
 				a["hit"] = true
 				_area(o, a.c, 150.0, 0.4, 160.0)
 				_ring(u, a.c, 150.0, o.col(), 0.35)
-				o.screen_shake(0.08)
 		"pillars":   # 琥珀晶柱：队长身边 r 内的普通敌人被推出去
 			var r: float = float(a.r)
 			for e in u.in_circle(g.ppos, r):

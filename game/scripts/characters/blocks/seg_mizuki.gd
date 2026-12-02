@@ -370,7 +370,6 @@ static func _h3_run_delayed(o, dl: Dictionary) -> void:
 static func h3_cast_push(o, b: Dictionary) -> void:
 	var g = o.g
 	var big: bool = b.get("big", false)
-	o.screen_shake(0.8 if big else 0.5)
 	var pxo: bool = _MZFX.owns(o)   # 转平面（docs/261）接管时整屏闪 / 圆环 / 放射线不生成，起手由 fx_pxplane 画（skill 事件）
 	if not pxo:
 		g.flash = maxf(g.flash, 0.25)

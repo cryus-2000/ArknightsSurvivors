@@ -315,11 +315,7 @@ export function create(o) {
             const yh = d.y - d.h * (1 - u), xh = d.x - 0.22 * d.h * (1 - u);
             for (let s = 0; s <= d.len; s += 0.5) D(p, xh - 0.22 * s, yh - s, s < 2 ? C[6] : s < d.len * 0.6 ? C[5] : C[4], s < d.len * 0.6 ? 1 : 1.4 - s / d.len);
           }
-          for (const g of S.glints) {
-            const a = t - g.d;
-            if (a <= 0 || a > g.life) continue;
-            cross(p, g.x, g.y - 6 - a * g.v, Math.round(g.s * Math.sin((a / g.life) * Math.PI)), C);
-          }
+          // docs/429 第 5 项：浮起的十字星（S.glints）不再画（沐雨 = 涟漪法阵 + 斜细雨，精二 + 灯塔光柱）；S.glints 照旧生成，保持随机序列不变
         }
       }
       // ================================================================ rainloop（光雨雨区，循环）

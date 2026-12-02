@@ -448,7 +448,11 @@ func ev(o, kind: String, d: Dictionary) -> void:
 					_add_pair(o, "swell_e%d" % t, c)
 				else:
 					_add_gd(o, "pulse_e%d" % t, c, raw, "raw_ring_e%d" % t, r, 60.0)
-				_burst(o, R, p, c + Vector2(0, -10), c.y + 4.0, d.get("es", []), 4 + 2 * t, 120.0, 0.45)
+				if src == "涌潮":   # docs/429 第 5 项（斯卡蒂 S3）：涌潮 / 怒涛不再撒水滴颗粒，只留照地光（同 _burst 无命中时的灯）
+					if mode() == 1:
+						R._light(o, c + Vector2(0, -10), 120.0 * 0.8, 0.45 * 0.6 * MI.lit_k(g), 0.1, p.light)
+				else:
+					_burst(o, R, p, c + Vector2(0, -10), c.y + 4.0, d.get("es", []), 4 + 2 * t, 120.0, 0.45)
 				return
 			var ang: float = float(d.get("ang", 0.0))
 			var r2: float = float(d.get("r", 112.0))
@@ -469,7 +473,8 @@ func ev(o, kind: String, d: Dictionary) -> void:
 					_add(o, "s1_e%d" % t, o.pos, ang, r2, raw, "raw_s1_e%d" % t, 73.0)
 					_cuts(o, es, t, 4)
 					_burst(o, R, p, o.pos + dv * r2 * 0.6 + Vector2(0, -14), o.pos.y + dv.y * r2 * 0.6 * 0.72, es, 4 + 2 * t, 140.0, 0.5)
-					_s1_land(o, R, p, o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.55)
+					if mode() == 1:   # docs/429 第 5 项（斯卡蒂 S1）：十字亮芯（_s1_land 的 core）不画，只留落点照地光
+						R._light(o, o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.55, Bal.v("fx/px_plane_s1_light_r", 160.0), minf(0.88, Bal.v("fx/px_plane_s1_light_i", 0.65) * MI.lit_k(g)), 0.15, p.light)
 				"跃浪击":
 					# 跃浪击（11-05 用户「每个技能要做出视觉上的区别」）：不用月牙，前方立起一道弧形水墙、往前卷倒拍下
 					var at: Vector2 = o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.56
@@ -500,8 +505,7 @@ func ev(o, kind: String, d: Dictionary) -> void:
 			if int(d.get("i", -1)) == 2:   # 涌潮悲歌起手：身边冲起一柱大水 + 脚下一圈贴地水环
 				_add_gd(o, "s3cast", o.pos, raw, "raw_ring_e2", 185.0, 92.0)
 				_add_up(o, "s3cast", o.pos + Vector2(0, 2), raw, "raw_splash_e2", 185.0, 75.0, 0.0, true)
-				if mode() == 1:
-					R._grains(o, o.pos + Vector2(0, -60), o.pos.y, "ink", 8, {"tier": 2})
+				# docs/429 第 5 项（斯卡蒂 S3）：起手水滴颗粒删掉，留水柱 + 涌潮环 + 积水
 				R._light(o, o.pos + Vector2(0, -10), 150.0, 0.6, 0.15, p.light)
 
 

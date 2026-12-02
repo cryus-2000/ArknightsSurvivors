@@ -102,7 +102,7 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false})
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "shake": 2.5 if e.has("tri_q") else 0.0})   # 三跳落地轻震（docs/429 第 6 项 C2）
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
 	if e.has("jump"):
@@ -618,7 +618,7 @@ func _triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 2:
-		w_circle(e, e.cps[int(q[k + 1])], LAND_R, 2.7 + 1.9 * (k + 1), 0.15, "", {"lock": false, "seq_no": k + 2})
+		w_circle(e, e.cps[int(q[k + 1])], LAND_R, 2.7 + 1.9 * (k + 1), 0.15, "", {"lock": false, "seq_no": k + 2, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 

@@ -330,12 +330,8 @@ static func _sa_start(u, o, d: Vector2) -> Dictionary:
 	for k in 12:
 		var dv := Vector2.from_angle(k * TAU / 12.0 + 0.3)
 		u.shape({"kind": "line", "a": fist + dv * 150.0, "b": fist + dv * 105.0, "w": 3.0, "col": COL_AMBER, "life": ch, "v": -dv * 480.0})
-	u.shape({"kind": "dots", "c": fist, "r": 100.0, "n": 16, "col": COL_AMBER.lerp(Color.WHITE, 0.4), "life": ch})
 	u.shape({"kind": "circle", "c": fist, "r": 26.0, "col": COL_AMBER.lerp(Color.WHITE, 0.3), "fill": 0.8, "life": ch})
-	u.light(fist, 140.0, COL_AMBER, ch)
-	for k in 8:
-		var dq := Vector2.from_angle(k * TAU / 8.0)
-		u.grain("mote_in", fist + dq * 120.0, -dq, COL_AMBER, 2)
+	u.light(fist, 140.0, COL_AMBER, ch)   # docs/429 第 5 项：拳头处的碎点（dots）和吸入细光点（grain mote_in）删了
 	u.shake(2.0, 0.15)
 	var v2: bool = _sa_v2(u)
 	if v2:   # 举拳那一下脚下一大片压暗
@@ -361,10 +357,7 @@ static func _sa_step(u, a: Dictionary, o) -> bool:
 		# 砸地：落点白闪 + 拳风冲击环（白芯 + 两道琥珀，生长段 = 冲击环走到 R 的时间）+ 往外飞的拳风速度线
 		u.shape({"kind": "circle", "c": org, "r": 110.0, "col": COL_AMBER.lerp(Color.WHITE, 0.25 if a.get("v2", false) else 0.45), "fill": 0.7 if a.get("v2", false) else 0.95, "life": 0.07 if a.get("v2", false) else 0.1})   # v2 压白闪（预审 1/3 报发白）
 		u.shape({"kind": "ellipse", "c": org + Vector2(0, 8), "rx": 150.0, "ry": 70.0, "col": COL_ROCK.darkened(0.45), "fill": 0.6, "life": 1.2, "layer": "back"})   # 砸出的浅坑
-		u.light(org, 380.0, COL_AMBER, 0.45)
-		u.debris(org, COL_AMBER, 3)
-		u.debris(org, COL_ROCK, 2)
-		u.spark(org, COL_AMBER, 10, 30.0)
+		u.light(org, 380.0, COL_AMBER, 0.45)   # docs/429 第 5 项：砸地迸的碎屑 / 火星（debris / spark）删了
 		if a.v2:
 			_sa_punch_v2(u, a, org, R, tr)
 	if not a.punched2 and not a.v2:
@@ -408,11 +401,7 @@ static func _sa_step(u, a: Dictionary, o) -> bool:
 			continue   # 朝前打：扇形外（脚边 70 内照打）不吃拳风
 		var dv: Vector2 = off.normalized() if off.length() > 1.0 else Vector2.RIGHT
 		_once(u, a, o, a.wseg, e, float(a.wf), {"src": "拳风", "edge": off.length() > hc, "kb": dv * kb, "stun": 0.3})
-	# 拳风扫地扬尘：波前所到的半径上撒一圈尘（颗粒拼出往外推的环）
-	if f < R and int(t * 60.0) % 2 == 0:
-		for k in 14:
-			var dq := Vector2.from_angle(float(k) * TAU / 14.0 + t * 3.0)
-			u.grain("bfx_dust", org + dq * f, dq, Color(0.62, 0.6, 0.56) if a.v2 else COL_ROCK.lerp(COL_AMBER, 0.5), 2)
+	# docs/429 第 5 项：拳风波前撒的一圈尘点颗粒（grain bfx_dust）删了
 	# 沿裂纹接连爆开
 	for b in a.booms:
 		if b.done or t < float(b.t):
@@ -425,18 +414,13 @@ static func _sa_step(u, a: Dictionary, o) -> bool:
 			var hb: float = PF.h(float(a.booms.find(b)) + PF.vseed(u, org))
 			if hb < 0.3:   # 爆点沿判定裂纹等距，每处都崩碎石会排成一串方块（预审报），只给约三成、一块
 				PF.rock(u, p, Vector2.from_angle(TAU * hb) * 70.0, 200.0 + 90.0 * PF.h(hb), PF.h(hb * 7.0), 0.45, 0.0)
-			u.grain("bfx_dust", p, Vector2.UP, Color(0.62, 0.6, 0.56), 5)
 		else:
 			u.shape({"kind": "circle", "c": p, "r": 54.0, "col": COL_AMBER.lerp(Color.WHITE, 0.2), "fill": 0.7, "life": 0.14})
 			_ring(u, p, 92.0, 16.0, COL_AMBER.lerp(Color.WHITE, 0.3), 0.26, 6.0)
 			u.strip("fx_saria_pillar_break", p + Vector2(0, -16), {"sc": 1.4})
-		var bi: int = a.booms.find(b)
-		u.grain("sh_shard", p, Vector2.UP, Color(0.7, 0.68, 0.64) if a.v2 else COL_AMBER, 5)
-		u.grain("bfx_dust", p, Vector2.UP, COL_ROCK, 3)
-		if bi % 3 == 0 and not a.v2:   # 灯只有 16 盏、碎屑也抽稀
+		var bi: int = a.booms.find(b)   # docs/429 第 5 项：爆点的碎片 / 尘点颗粒、碎屑、火星删了
+		if bi % 3 == 0 and not a.v2:   # 灯只有 16 盏
 			u.light(p, 130.0, COL_AMBER, 0.2)
-			u.debris(p, COL_AMBER, 1)
-			u.spark(p, COL_AMBER, 3, 18.0)
 	if t >= float(a.end_t):
 		if a.heal and not a.healed:
 			a.healed = true
@@ -469,8 +453,7 @@ static func _sa_punch_v2(u, a: Dictionary, org: Vector2, R: float, tr: float) ->
 	var half: float = float(a.get("half", 0.55))
 	var ks: float = float(a.get("ks", 1.0))   # 裂地蔓延时间倍率：撕开 / 拳风 / 烟尘 / 隆起的延迟都乘它
 	u.g.vfx.stop(Bal.v("ult/sa_hitstop", 0.2), "ult", true)
-	u.light(org + fw * R * 0.4, R * 0.7, Color(1.0, 0.92, 0.75), 0.4)
-	u.debris(org + fw * 60.0, Color(0.85, 0.8, 0.7), 3)
+	u.light(org + fw * R * 0.4, R * 0.7, Color(1.0, 0.92, 0.75), 0.4)   # docs/429 第 5 项：出拳处碎屑（debris）删了
 	u.shape({"kind": "ellipse", "c": org + Vector2(0, 6), "rx": 80.0, "ry": 38.0, "col": Color(0.08, 0.07, 0.06), "fill": 0.6, "life": 1.8, "layer": "back"})
 	var v3: bool = Bal.v("ult/sa_fx_v3", 1.0) > 0.0
 	var n0: int = u.shapes.size()
@@ -1013,12 +996,9 @@ static func _lo_implode_v4(u, a: Dictionary) -> void:
 			s["sc1"] = float(s.sc) * 0.12
 			s["scd"] = 0.1
 			s.erase("delay")
-		if i < 30:
-			u.grain("mote_in", p, Vector2.ZERO, _lo_c(LO_VIO, "vio"), 3)
+		if i < 30:   # docs/429 第 5 项：咒印处吸入的细光点（grain mote_in）和飘落的暗紫余烬（ult_ember）删了
 			PF.particles(u, p, 60, "ult_burst_s", [_lo_c(LO_VIO, "vio"), _lo_c(Color(0.85, 0.8, 1.0), "pale")], 0.1, float(a.vs) + i * 3.0, 55.0)
 			u.shape({"kind": "ring", "c": p, "r": 46.0, "r1": 6.0, "w": 3.0, "col": _lo_c(Color(0.5, 0.42, 0.85), "ring_dk"), "life": 0.3, "delay": 0.1})
-			if i % 3 == 0:   # 余韵：慢慢飘落的暗紫余烬
-				PF.particles(u, p, 40, "ult_ember", [_lo_c(Color(0.42, 0.36, 0.7), "ember")], 0.25, float(a.vs) + i * 5.0, 45.0)
 		i += 1
 	# 用户 10-31「logos 缺一个爆发的感觉」：咒印缩完那一下整片同时爆——冲击帧（顿帧 + 慢放）+ 圆心一团大紫白爆 + 一圈暗紫冲击环推到圆边 +
 	# 每只咒印处一团大号紫粒子（不只是小撮）+ 去色在爆的瞬间收回（颜色一下回来 = 时间重新流动）
@@ -1147,8 +1127,7 @@ static func _ho_step(u, a: Dictionary, o) -> bool:
 				var ang: float = j * 2.39996 + i * 0.7
 				var dv := Vector2.from_angle(ang)
 				u.shape({"kind": "line", "a": c + dv * 60.0, "b": c + dv * (90.0 + 40.0 * i), "w": 3.0, "col": col.lerp(hot, k), "life": hold - t + 0.15})
-			_hex(u, c, 110.0, 0.0, col.lerp(hot, k), 6.0, 0.12)
-			o.sparks(c + Vector2(0, -16), Vector2.UP, hot.lerp(col, 0.5), 6, 260.0)
+			_hex(u, c, 110.0, 0.0, col.lerp(hot, k), 6.0, 0.12)   # docs/429 第 5 项：格挡每跳盾上迸的火星（o.sparks）删了
 		return false
 	if float(a.boom) < 0.0:
 		a.boom = t
@@ -1167,8 +1146,7 @@ static func _ho_step(u, a: Dictionary, o) -> bool:
 					var hq: float = PF.h(vs2 * 3.0 + q)
 					var dq := Vector2.from_angle(TAU * (q + hq * 0.7) / 8.0)
 					PF.dust(u, c + dq * R * (0.55 + 0.25 * hq), 200.0 + 80.0 * hq, 0.05 + 0.03 * (q % 3), vs2 + q, dq * (70.0 + 50.0 * hq), HOP.STONE if px else Color.WHITE)
-			PF.particles(u, c, 300, "ult_burst", [HOP.JADE_L, HOP.AMBER] if px else [Color(0.95, 0.9, 0.85), Color(1.0, 0.55, 0.45)], 0.0, vs2, R * 0.8)
-			a["vs"] = vs2
+			a["vs"] = vs2   # docs/429 第 5 项：反震时的灰白粒子爆（PF.particles）删了
 			a["beats"] = [[t, R * 0.3, 0], [t + 0.18, R * 0.55, 1], [t + 0.36, R * 0.8, 2], [t + 0.54, R, 3]]
 			PF.aftershock(u, c, R, vs2 + 9.0, 0.84, 10, HOP.STONE if px else Color.WHITE)
 		else:
@@ -1204,8 +1182,7 @@ static func _ho_step(u, a: Dictionary, o) -> bool:
 		while int(a.et) < 3 and el >= 0.6 * (int(a.et) + 1):
 			var i: int = int(a.et)
 			a.et = i + 1
-			u.shape({"kind": "circle", "c": c, "r": R, "col": Color(1.0, 0.5, 0.2), "fill": 0.12, "life": 0.6})
-			u.shape({"kind": "dots", "c": c, "r": R * 0.95, "n": 30, "col": Color(1.0, 0.6, 0.25), "life": 0.6})
+			u.shape({"kind": "circle", "c": c, "r": R, "col": Color(1.0, 0.5, 0.2), "fill": 0.12, "life": 0.6})   # docs/429 第 5 项：热砂上的碎点（dots）删了
 			for e in u.in_circle(c, R):
 				_once(u, a, o, a.eseg[i], e, 0.04, {"src": "热砂", "edge": e.pos.distance_to(c) > rc})
 		return int(a.et) >= 3
@@ -1231,8 +1208,7 @@ static func _sg_start(u, o, aim: Vector2, d: Vector2) -> Dictionary:
 	var R: float = Bal.v("ult/sg_r", 540.0) * (450.0 / 480.0 if rt == "leap" else 1.0)
 	var col: Color = u._col(o)
 	# 起跳尘 + 落点预兆（影子在落点由大缩小、越来越深）
-	_ring(u, o.pos, 110.0, 30.0, COL_ROCK.lerp(Color.WHITE, 0.3), 0.3, 5.0)
-	u.shape({"kind": "dots", "c": o.pos, "r": 80.0, "n": 10, "col": COL_ROCK, "life": 0.35})
+	_ring(u, o.pos, 110.0, 30.0, COL_ROCK.lerp(Color.WHITE, 0.3), 0.3, 5.0)   # docs/429 第 5 项：起跳碎点（dots）删了
 	_ring(u, c, 50.0, R, Color(col, 0.7), T, 3.0)
 	o.play_vis_anim("attack")
 	return {"p0": o.pos, "c": c, "T": T, "R": R, "H": Bal.v("ult/sg_h", 170.0), "landed": false, "mseg": {}, "fseg": {}, "air": [], "still": [],
@@ -1271,9 +1247,7 @@ static func _sg_smash(u, a: Dictionary, o, c: Vector2, R: float, frac: float, se
 				u.strip("fx_siege_rock_spike", p, {"o": Vector2(16, 54), "sc": 1.5, "delay": 0.05 * ri})
 			else:
 				u.strip("fx_rock_burst", p, {"sc": 1.6, "delay": 0.05 * ri})
-	for j in (0 if v2 else 16):   # 碎石块往外飞
-		var dv := Vector2.from_angle(j * 2.39996)
-		u.shape({"kind": "blade", "a": c + dv * 50.0, "b": c + dv * 64.0, "w": 6.0, "col": COL_ROCK.lerp(Color.WHITE, 0.2), "glow": COL_ROCK, "life": 0.45, "v": dv * (500.0 + 120.0 * float(j % 3))})
+	# docs/429 第 5 项：往外飞的 16 颗小碎石块（blade）删了（只在非 v2 / 再跃小砸时画）
 	for e in u.in_circle(c, R):
 		if seg.has(int(e.id)):
 			continue
@@ -1336,8 +1310,7 @@ static func _sg_step(u, a: Dictionary, o) -> bool:
 				if _sg_v3() and _sg_v2(u):   # 浮空的落地：前 8 只各扬一小团逐帧烟尘（有重量）
 					if n <= 8:
 						PF.dust(u, ar.e.pos, 90.0, 0.0, float(e.id) * 0.37, Vector2.ZERO)
-				else:
-					u.shape({"kind": "dots", "c": ar.e.pos, "r": 20.0, "n": 5, "col": COL_ROCK, "life": 0.3})
+				# docs/429 第 5 项：其余落地的碎点（dots）删了
 		for e in a.still:
 			if not e.dead:
 				_once(u, a, o, a.fseg, e, Bal.v("ult/sg_fall", 0.25), {"src": "落地", "edge": bool(e.get("_sg_edge", false))})
@@ -2103,7 +2076,7 @@ static func _la_hit_fx(u, a: Dictionary, e: Dictionary, t: float) -> void:
 		var dv := Vector2.from_angle(ang + q * (0.9 + 0.9 * PF.h(sd + 2.0)))
 		var L: float = (36.0 if q == 0 else 22.0) * (0.6 + 0.8 * PF.h(sd + q * 1.3))
 		u.shape({"kind": "blade", "a": p - dv * L, "b": p + dv * L, "w": 3.0 - q, "col": Color(0.9, 0.9, 0.88), "glow": Color(0.35, 0.35, 0.4), "grow": 0.0, "life": 0.05 + 0.04 * PF.h(sd + 7.0), "fo": 0.04, "delay": 0.01 * q + 0.02 * PF.h(sd + 8.0)})
-	PF.particles(u, p, 20, "ult_burst_s", [Color(0.46, 0.47, 0.5), LA_ICE.darkened(0.45)], 0.0, sd, 34.0)
+	# docs/429 第 5 项：刀口旁的一小撮压暗碎屑（PF.particles）删了
 
 
 ## ---- 拉普兰德 pixfx（docs/199 §7.10，开关 ult/la_fx_v2 缺省 1；0 = 程序白刃十字版）
@@ -2164,9 +2137,7 @@ static func _la_fly_wave(u, a: Dictionary, dv: Vector2, sd: float, pr: float, i:
 	if _la_r3():   # 第三轮：刀身细一档 + 细亮刀芯，边缘干净；不画厚残影、不叠冷蓝十字刃
 		_la_cut(u, p0, ang, ln, sd, life, Color(col.darkened(0.12), 0.85), th * 0.45, true, dv * spd)
 		_la_cut(u, p0, ang, ln * 0.92, sd, life * 0.85, Color(0.97, 0.97, 0.95, 0.95), th * 0.16, true, dv * spd)
-		if i % 4 == 0:
-			PF.particles(u, p0, 30, "ult_burst_s", [Color(0.5, 0.5, 0.53), LA_ICE.darkened(0.3)], 0.0, sd, 40.0)
-		return
+		return   # docs/429 第 5 项：出手处每 4 道一撮碎屑（PF.particles）删了
 	_la_cut(u, p0, ang, ln * 0.95, sd + 0.5, life, Color(0.4, 0.4, 0.43, 0.55), th * 1.25, true, dv * spd, 0.03)   # 残影
 	_la_cut(u, p0, ang, ln, sd, life, Color(col, 0.95), th, true, dv * spd)
 	if PF.h(sd + 7.0) < 0.18:
@@ -2248,7 +2219,8 @@ static func _la_wave_v3(u, a: Dictionary, o, i: int, c: Vector2, R: float) -> vo
 				{"seed": vs + q * 5.0, "r0": 4.0, "rev": 0.06, "rev0": 0.0, "delay": 0.0, "life": 1.3, "fade": 0.7, "small": 0.4, "big": 0.5,
 				"col": Color(0.9, 0.9, 0.92), "col1": Color(0.16, 0.16, 0.19, 0.9), "cold": 0.12})
 	u.light(c, R * 1.2, LA_ICE, 0.3 if not (a.get("fwd", false) and Bal.v("ult/la_r2", 1.0) > 0.0) else 0.15)
-	PF.particles(u, c, 200 if not a.get("fwd", false) else 60, "ult_burst_s", [LA_ICE, LA_SILVER] if not a.get("fwd", false) else [LA_ICE.darkened(0.3), LA_ICE.darkened(0.5)], 0.04, vs + 3.0, 140.0)   # 11-01：朝前版叠上空气爆破成一团白，压暗减量
+	if not (_la_r3() and a.get("fwd", false)):   # docs/429 第 5 项：第三轮朝前版不再撒收尾银蓝粒子
+		PF.particles(u, c, 200 if not a.get("fwd", false) else 60, "ult_burst_s", [LA_ICE, LA_SILVER] if not a.get("fwd", false) else [LA_ICE.darkened(0.3), LA_ICE.darkened(0.5)], 0.04, vs + 3.0, 140.0)   # 11-01：朝前版叠上空气爆破成一团白，压暗减量
 	if a.get("fwd", false):   # 用户 10-31：最后接一个空气爆破——横斩之后 0.12 秒，斩线中点一圈冷白气浪炸开（尘浪环三种挑一）+ 一大团银蓝粒子 + 尘
 		var bc: Vector2 = c
 		var br: float = float(a.R) * 0.55
@@ -2258,8 +2230,7 @@ static func _la_wave_v3(u, a: Dictionary, o, i: int, c: Vector2, R: float) -> vo
 		u.shape({"kind": "ring", "c": bc, "r": br, "r1": br * 0.12, "w": 6.5, "col": Color(0.78, 0.8, 0.82) if not r2 else Color(0.6, 0.62, 0.66), "life": 0.32, "delay": 0.12})
 		u.shape({"kind": "ring", "c": bc, "r": br * 0.7, "r1": br * 0.1, "w": 3.0, "col": Color(0.55, 0.58, 0.62), "life": 0.45, "delay": 0.18})
 		if r2:   # 11-01 第二轮：录像里中心还是一团白点 → 碎屑只往斩线两侧（垂直斩向）甩、颜色再压一档；烟尘改成沿刀口两侧各一排往外推（气压撕开）
-			for sg in [-1.0, 1.0]:
-				PF.particles(u, bc + dv.orthogonal() * sg * br * 0.25, 30, "ult_burst_s", [Color(0.38, 0.39, 0.42), LA_ICE.darkened(0.6)], 0.12, vs + 9.0 + sg, br * 0.5)
+			for sg in [-1.0, 1.0]:   # docs/429 第 5 项：斩线两侧甩出的银灰碎屑（PF.particles）删了，留烟尘
 				for q in 3:
 					var pq: Vector2 = bc + dv * (q - 1.0) * br * 0.55 + dv.orthogonal() * sg * 30.0
 					PF.dust(u, pq, 130.0 + 50.0 * PF.h(vs + q * 2.0 + sg), 0.13 + 0.04 * q, vs + q + sg * 5.0, dv.orthogonal() * sg * 120.0, Color(0.42, 0.44, 0.48))
@@ -2407,8 +2378,7 @@ static func _lu_step(u, a: Dictionary, o, dt: float) -> bool:
 		if a.has("v2"):
 			FC.lu_tick(u, a, c, R, i)
 		else:
-			_ring(u, c, R, R * 0.75, Color(col.lerp(Color.WHITE, 0.5), 0.8), 0.3, 5.0)
-			u.shape({"kind": "dots", "c": c, "r": R * 0.9, "n": 20, "col": lc, "life": 0.35})
+			_ring(u, c, R, R * 0.75, Color(col.lerp(Color.WHITE, 0.5), 0.8), 0.3, 5.0)   # docs/429 第 5 项：每跳一圈碎点（dots）删了
 		for e in u.in_circle(c, R):
 			_once(u, a, o, a.tseg[i], e, 0.05, {"src": "光柱", "edge": e.pos.distance_to(c) > rc})
 	if a.rain:   # 光雨：光圈内落 2 秒光雨（每秒 5%）
@@ -2435,14 +2405,7 @@ static func _lu_step(u, a: Dictionary, o, dt: float) -> bool:
 			for gs in [a.glow_s, a.glow_r]:
 				gs.age = 0.0
 				gs.max = 2.0
-		if el >= dur * 0.4 and el < dur and t >= float(a.get("mote_t", 0.0)):   # 光点：每 0.12 秒在暖光里两处各升起几颗小光点，慢慢往上飘（迸开的粒子像放烟花，用户 10-31）
-			a["mote_t"] = t + 0.12
-			var mi: int = int(a.get("mote_n", 0))
-			a["mote_n"] = mi + 1
-			for q in 2:
-				var vs: float = PF.h(float(mi * 2 + q) * 0.71 + c.x * 0.01)
-				var pm: Vector2 = c + Vector2.from_angle(vs * TAU) * R * 0.8 * sqrt(PF.h(vs * 13.0))
-				u.grain("mote_up", pm, Vector2.UP, _luc(Color(1.0, 0.82, 0.48), LU_S_HI), 2)
+		# docs/429 第 5 项：余辉后半段往上飘的细光点（grain mote_up）删了
 	if el >= dur + 0.05 and a.has("v2"):
 		FC.lu_end(u, a)
 	return el >= dur + 0.05

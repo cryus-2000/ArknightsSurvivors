@@ -183,8 +183,9 @@ function chop(p, t, o, C, ACC, ST, AM, DU) {
   }
   if (raw) { p.light(cx + Rv * 0.7, -zc, C[n - 2], 0.6 * (1 - cool)); return; }
   // 碎石：从落点和冲击环边顶起的地块（2–3 格，受重力落回）；精一加尘墙（环边一圈往上冒的尘团）
+  // docs/429 第 5 项（同招元素 ≤3）：精零 / 精一 = 下劈弧 + 冲击环 + 碎石；精二熔金裂缝替掉碎石；精一尘墙删去
   const R = +o.R, u = t - 0.04;
-  if (u > 0) {
+  if (u > 0 && el < 2) {
     const N = 10 + 4 * el;
     for (let i = 0; i < N; i++) {
       const a = TAU * nz(i * 2.3, o.seed + 601), rr = R * (0.25 + 0.6 * nz(i * 1.9, o.seed + 603));
@@ -196,20 +197,7 @@ function chop(p, t, o, C, ACC, ST, AM, DU) {
       for (let dx = 0; dx < sz; dx++) for (let dy = 0; dy < sz - (dx === sz - 1 ? 1 : 0); dy++) p.px(X + dx, Y + dy, dy === 0 ? DU[4] : DU[2]);
     }
   }
-  if (el >= 1 && u > 0 && u < 0.45) {   // 精一起：尘墙——环边一圈尘团往上冒、慢慢散（团块，不撒细点）
-    const m = 12 + 4 * el;
-    for (let j = 0; j < m; j++) {
-      const a = TAU * (j + nz(j * 1.3, o.seed + 611) * 0.7) / m;
-      const h = (5 + 7 * nz(j * 2.1, o.seed + 613)) * ease.outCubic(clamp(u / 0.2));
-      const gx = Math.cos(a) * R * (0.9 + 0.1 * nz(j, o.seed + 615)), gy = Math.sin(a) * R * SY;
-      const rr = 2 + (nz(j * 3.7, o.seed + 619) > 0.5 ? 1 : 0) - (u > 0.3 ? 1 : 0);
-      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
-        if (dx * dx + dy * dy > rr * rr + 0.5) continue;
-        if (u > 0.25 && ((dx + dy + j) & 1)) continue;                 // 散掉前抖动变稀
-        p.px(Math.round(gx + dx), Math.round(gy - h + dy), dy < 0 ? DU[4] : DU[3]);
-      }
-    }
-  }
+  // 精一尘墙删去（docs/429 第 5 项）
 }
 
 // 裂网冲击环（贴地）：环边（断续、不规整）+ 一圈深色内边；落点往外跑不规整分叉裂缝，先亮后冷；精二裂缝芯熔成暖金、冷得慢
@@ -245,7 +233,7 @@ function quake(p, t, o, C, ACC, ST, AM, DU) {
   if (o.view === "raw") return;
   const grow = clamp(t / 0.12), fade = smooth(0.2, 0.6, t);
   if (fade >= 0.99) return;
-  for (const pts of crackPaths(o)) {
+  for (const pts of (el >= 2 ? crackPaths(o) : [])) {   // docs/429 第 5 项：裂缝只给精二（熔金，替掉碎石）
     for (const [x, y, f] of pts) {
       if (f > grow * 1.05) break;
       if (nz(f * 40 + x, o.seed + 715) < fade * 0.9) continue;   // 冷了以后断成一节节

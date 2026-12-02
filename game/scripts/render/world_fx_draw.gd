@@ -587,7 +587,7 @@ static func _draw_fx(wv: W) -> void:
 				var nf: int = f.get("frames", 4)
 				var fr := clampi(int((1.0 - a) * float(nf)), 0, nf - 1)
 				var tn: String = f.get("tex", "slash")
-				g.wcv.draw_set_transform(f.pos, f.ang, Vector2.ONE)
+				g.wcv.draw_set_transform(f.pos, A.qang(f.ang), Vector2.ONE)   # 角度吸附（docs/429 第 4 项）
 				var sc_col: Color = f.col if (tn == "slash" or tn.begins_with("fx_umbrella_slash")) else Color.WHITE
 				var ssc: float = f.scale
 				if f.has("grow") and LateRead.on("v5"):   # docs/247 V5：刀光按精英化 / 节点放大（取整、上限同帧条）

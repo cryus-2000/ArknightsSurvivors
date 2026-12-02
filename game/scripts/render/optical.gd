@@ -79,6 +79,20 @@ func _tv(key: String, bal_key: String, def: float) -> float:
 	return float(o[key]) if o.has(key) else Bal.v(bal_key, def)
 
 
+## 主题调色表（docs/429 第 2 项）：map json optical.lut_tex 指定每主题一张 16³ LUT（256×16），换掉缺省 optical_lut.png；
+## 同一次采样、不加绘制步骤。render/theme_lut = 0 换回缺省表（同局轮换量帧 / 对照用）
+var _lut_path := ""
+
+func _theme_lut() -> void:
+	var o: Dictionary = g.map.theme.get("optical", {}) if g.map != null else {}
+	var p: String = str(o.get("lut_tex", "")) if Bal.v("render/theme_lut", 1.0) > 0.0 and not (g.opt_old & 549755813888) else ""   # 2^39：--optab 轮换的「旧」
+	if p == "":
+		p = "res://shaders/optical_lut.png"
+	if p != _lut_path:
+		_lut_path = p
+		mat.set_shader_parameter("lut", load(p))
+
+
 func _hsv(key: String, h: float, s: float, v: float) -> Color:
 	return Color.from_hsv(Bal.v("render/optical_col_%s_h" % key, h), Bal.v("render/optical_col_%s_s" % key, s), Bal.v("render/optical_col_%s_v" % key, v))
 
@@ -436,6 +450,8 @@ func _attach_glow() -> void:
 		lo_vp.canvas_cull_mask = VIS_LO
 		lo_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		lo_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		lo_vp.snap_2d_transforms_to_pixel = Bal.v("render/lo_snap", 1.0) > 0.0   # 像素格统一（docs/429 第 4 项）：根视口在 project.godot 开了，SubViewport 缺省关；
+		lo_vp.snap_2d_vertices_to_pixel = Bal.v("render/lo_snap", 1.0) > 0.0     # 开了以后变换 / 顶点吸到美术像素，小数坐标不再逐帧抖、多边形圆边不爬行（GPU 侧，零脚本开销）
 		lo_layer.add_child(lo_vp)
 		lo_rect = TextureRect.new()
 		lo_rect.texture = lo_vp.get_texture()
@@ -785,6 +801,7 @@ func _process(_dt: float) -> void:
 	pt = _pt("op_trails", pt)
 	mat.set_shader_parameter("emissive_th", _tv("emissive_th", "render/optical_emissive_th", 0.72))
 	mat.set_shader_parameter("lut_on", _tv("lut", "render/optical_lut", 1.0))
+	_theme_lut()
 	mat.set_shader_parameter("sat", Bal.v("render/optical_sat", 1.0))
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
 	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))

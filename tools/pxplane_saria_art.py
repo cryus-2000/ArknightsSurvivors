@@ -225,7 +225,7 @@ def bash_up(R, tier, deg):
             if tier >= 1 and k in (1, 2) and i % 4 == 2:   # 精一：外缘琥珀晶点（钙化拳）
                 x, y = _gpt(rr + 1.5, a + t, WAIST)
                 b.put(x, y, AMB[5] if k == 1 else AMB[4])
-        if k <= 1:   # 速度纹：身后 3 道
+        if False:   # docs/429 第 5 项：身后速度纹删掉（一招 ≤3 种元素），留盾面 + 擦痕尘 + 碎晶
             for s in (-0.55, 0.0, 0.55):
                 t = s * half
                 r0, r1 = rr * (0.25 if k == 0 else 0.45), rr * (0.7 if k == 0 else 0.8)
@@ -314,7 +314,7 @@ def cbash_up(R, deg):
     half = 1.1 * 0.75
     fr = [Buf() for _ in range(5)]
     cx, cy = _gpt(9, a, WAIST + 1)
-    for dx in range(-3, 4):
+    for dx in []:   # docs/429 第 5 项：拳头热白删掉，只留晶片喷射
         for dy in range(-3, 4):
             if abs(dx) + abs(dy) <= 3:
                 fr[0].put(cx + dx, cy + dy, AMB[6] if abs(dx) + abs(dy) <= 1 else AMB[5] if abs(dx) + abs(dy) <= 2 else AMB[4])
@@ -787,7 +787,7 @@ def s1_up(tier):
     E1 再加 6 粒绿光点从脚下往上升（新元素）；E2 再加一道细绿白光柱从头顶落下（新元素）。8 拍"""
     fr = [Buf() for _ in range(8)]
     cy = -22
-    for i in range(8):   # 星芒
+    for i in range(0):   # 星芒：docs/429 第 5 项删掉（留双环 + 「+」 + 光点 / 光柱）
         a = i / 8 * math.tau + 0.2
         L = 7 if i % 2 == 0 else 4
         d = (math.cos(a), math.sin(a))
@@ -800,7 +800,7 @@ def s1_up(tier):
             fr[0].put(x, cy + y, HEAL[6])
     for k in range(1, 8):   # 大「+」往上飘、变暗
         _cross(fr[k], 0, cy - 6 - k * 2, HEAL[6] if k < 3 else HEAL[5] if k < 6 else HEAL[3], edge=HEAL[2], big=True)
-    if tier >= 1:
+    if tier == 1:   # docs/429 第 5 项：E2 光柱换掉 E1 光点（不叠加）
         for i in range(6):
             x = -10 + i * 4 + (hsh(i, 1, 1) % 3) - 1
             for k in range(8):

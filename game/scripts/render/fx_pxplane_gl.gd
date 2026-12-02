@@ -107,7 +107,8 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				_raw(r, o, "raw_s1hit" if heavy else "raw_hit", c, 0.0, g.PX * ra / (35.0 if heavy else 38.0))
 				return
 			if heavy:
-				_strip_pair(r, o, "s1hit_r%d_e%d" % [_bucket(ra, S1_R), t], c)
+				if o.pos.distance_to(c) < 60.0:   # docs/429 第 5 项：有翻卷浪时浪起点代替大冠水花；太近没有浪才补一冠
+					_strip_pair(r, o, "s1hit_r%d_e%d" % [_bucket(ra, S1_R), t], c)
 				_parting(r, o, o.pos, c, t)
 				_burst(r, o, R, p, c, d.get("es", []), 8 + 3 * t, S1_LIGHT_R, S1_LIGHT_I)   # docs/270 爆发档：灯取标准中段（半径 140–240 / 强度 0.6–0.9）
 				if o.pos.distance_to(c) >= 60.0:   # 翻卷浪掀到一半处再挂一盏（浪身本身也是爆发的一部分，照亮钩线）
@@ -116,12 +117,8 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			else:
 				_strip_pair(r, o, "hit_r%d_e%d" % [_bucket(ra, HIT_R), t], c)
 				_burst(r, o, R, p, c, d.get("es", []), 3 + t, 110.0, 0.4)
-		"gl_drag":
-			if raw:
-				return
-			var hk2: Dictionary = d.hk
-			for dg in hk2.drag:
-				r._push({"glrt": "wake", "e": dg.e, "from": dg.from, "t0": g.t, "t1": g.t + float(hk2.dur), "life": float(hk2.dur) + WAKE_TAIL, "ly": "gd", "oid": str(o.id), "k": "", "gp": dg.from, "sd": float(dg.e.get("id", 0)) * 0.37})
+		"gl_drag":   # 被拖的 V 字拖痕删去（docs/429 第 5 项：普攻 = 钩链 + 水花 + 水沫）
+			pass
 		"gl_arrive":
 			if raw:
 				return
@@ -132,9 +129,9 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				if n >= 3:
 					break
 				n += 1
-				_strip_pair(r, o, ("s1arr_e%d" if heavy2 else "arr_e%d") % t, e.pos)
-				if t >= 1:   # 精一「锚定」（眩晕延长）：被拖到位的敌人套一个青色锁定角标，停满眩晕时长（docs/310 §4.2，只画）
-					CUE.push(r, o, {"p": e.pos, "fe": e, "shape": "mark", "c": CYAN, "life": 1.2, "tag": "锚定"})
+				if not heavy2:   # 大洋裂断到位不另拍水（翻卷浪塌在这里，docs/429 第 5 项）
+					_strip_pair(r, o, "arr_e%d" % t, e.pos)
+				# 精一「锚定」锚印角标删去（docs/429 第 5 项）：眩晕由通用眩晕标表示
 			if n > 0:
 				var e0: Dictionary = d.es[0]
 				R._grains(o, e0.pos + Vector2(0, -6), float(e0.pos.y) + 2.0, "ink", 2 + n + (3 if heavy2 else 0), {"tier": t, "grain_spd": 1.0})
@@ -148,17 +145,14 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				"冲撞":   # 精二：拖回到位那一刻身前一圈往外走的碎浪
 					if raw:
 						_raw(r, o, "raw_ram", c2, 0.0, g.PX * float(d.get("r", 80.0)) * 0.5 / 40.0)
-					else:
-						_ring3(r, o, "ram", c2, 40.0)
+					else:   # 贴地碎浪涟漪删去（docs/429 第 5 项：精二只靠帧条里深渊紫水花区分），留水沫 + 照地
 						_burst(r, o, R, p, c2, d.get("es", []), 5, 150.0, 0.5)
 				"反震":
 					if not raw:
 						_ring3(r, o, "pop", c2, 60.0)
 						_burst(r, o, R, p, c2, [], 6, 160.0, 0.45)
-				"碎漩狂舞":   # S3 每跳：地上四段浪沫弧往里收（拉扯）
-					if not raw:
-						_strip(r, o, "s3tick_gd", c2, "gd")
-						R._grains(o, c2 + Vector2(0, -20), c2.y + 2.0, "ink", 3, {"tier": 2, "grain_spd": 1.0})
+				"碎漩狂舞":   # S3 每跳：浪沫弧与水沫删去（docs/429 第 5 项：碎漩狂舞 = 龙卷 + 收尾小水爆）
+					pass
 		"gl_slash":   # 回收斩（成长节点）：腰高刀痕，挂在人身上
 			if raw:
 				return
@@ -179,18 +173,11 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				_ring3(r, o, "splash", es.pos, 30.0)
 		"skill":
 			var i: int = int(d.get("i", -1))
-			if i == 1 and not raw:   # 掌握怒海起手：倾斜水环（远半圈排在她身后）+ 脚下一柱
-				var tt: int = maxi(t, 1)
-				_strip(r, o, "s2cast_e%d_bk" % tt, o.pos, "up", true, -66.0)
-				_strip(r, o, "s2cast_e%d_up" % tt, o.pos, "up", true)
-				_strip(r, o, "s2cast_e%d_gd" % tt, o.pos, "gd", true)
-				R._grains(o, o.pos + Vector2(0, -30), o.pos.y, "ink", 6, {"tier": tt})
+			if i == 1 and not raw:   # 掌握怒海起手：倾斜水环 / 脚下水柱 / 水沫删去（docs/429 第 5 项：留脚下浪沫圈 + 掷钩倒卷），只照地一亮
 				R._light(o, o.pos + Vector2(0, -16), 140.0, 0.5, 0.15, p.light)
 		"gl_s3":
 			var f: Dictionary = d.f
-			R._light(o, f.pos + Vector2(0, -30), 220.0, 0.55, 0.15, p.light)
-			if not raw:
-				R._grains(o, f.pos + Vector2(0, -40), float(f.pos.y), "ink", 8, {"tier": 2})
+			R._light(o, f.pos + Vector2(0, -30), 220.0, 0.55, 0.15, p.light)   # 起手水沫删去（docs/429 第 5 项）
 		"gl_s3end":
 			var f2: Dictionary = d.f
 			var pop: bool = not raw and Bal.v("fx/gl_s3_pop", 0.0) > 0.0   # 11-07 用户「S3 最后缺一个漩涡压缩之后小型爆炸」
@@ -202,8 +189,8 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				if pop:   # 收拢的水墙只放前 4 拍（细白水柱那几拍换成压缩亮点 + 小水爆）
 					r.items[-1]["life"] = 3.0 / 15.0 - 0.025   # 存活判断带 0.02 余量、帧号按全局拍：这样第 4 拍（细白水柱）一定不画
 					r._push({"glrt": "pop", "c": r._snap(f2.pos), "t0": g.t, "life": POP_LIFE, "ly": "up", "oid": str(o.id), "k": "", "gp": f2.pos, "gy": float(f2.pos.y) + 2.0, "sd": fposmod(f2.pos.x * 0.37 + f2.pos.y * 0.11, 97.0)})
-				_strip(r, o, "s3close_gd", f2.pos, "gd")
-				R._grains(o, f2.pos + Vector2(0, -50), float(f2.pos.y) + 2.0, "ink", 12, {"tier": 2})
+				if not pop:   # 小水爆关着时才留地面外推环；水沫颗粒删去（docs/429 第 5 项）
+					_strip(r, o, "s3close_gd", f2.pos, "gd")
 			R._light(o, f2.pos + Vector2(0, -30), 240.0, 0.7, 0.15, p.light)
 			if g.ult != null:
 				g.ult.shake(3.0, 0.15)   # 用户同意的量级（同 fx_gladiia_s3 收尾）
@@ -211,9 +198,7 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			if raw:
 				return
 			var pull: Array = d.get("pull", [])
-			r._push({"glrt": "lchain", "es": pull, "t0": g.t, "life": 1.0, "ly": "ov", "oid": str(o.id), "k": "", "gp": o.pos})
-			for e in pull:
-				r._push({"glrt": "wake", "e": e, "from": e.pos, "t0": g.t + 0.14, "t1": g.t + 0.5, "life": 0.5 + WAKE_TAIL, "ly": "gd", "oid": str(o.id), "k": "", "gp": e.pos, "sd": float(e.get("id", 0)) * 0.37})
+			r._push({"glrt": "lchain", "es": pull, "t0": g.t, "life": 1.0, "ly": "ov", "oid": str(o.id), "k": "", "gp": o.pos})   # 拖痕删去（docs/429 第 5 项：连携 = 钩链 + 汇柱 + 水沫）
 		"gl_lland":
 			var c3: Vector2 = d.c
 			if not raw:
@@ -334,13 +319,7 @@ static func floor_layer(r, o) -> void:
 	var id: String = str(o.id)
 	if o.skill_active_left(1) > 0.0:
 		r._draw_strip(cv, "gl_s2aura_e%d_gd" % maxi(r.tier(o), 1), r.frame_of(0.0), r._snap(o.pos + Vector2(0, 2)), false, false)
-	for f in o.fields:
-		if f.get("pxp", false):
-			var born: float = g.t - float(f.t)
-			if float(f.t) < 0.33:
-				r._draw_strip(cv, "gl_s3open_gd", r.frame_of(born), r._snap(f.pos), false, true)
-			else:
-				r._draw_strip(cv, "gl_s3loop_gd", r.frame_of(0.0), r._snap(f.pos), false, false)
+	# S3 龙卷的地面圈（s3open_gd / s3loop_gd）删去：docs/429 第 5 项，碎漩狂舞 = 龙卷 + 收尾小水爆
 	if o.hw.has("glc"):
 		for ch in o.hw.glc:
 			_draw_sunk(r, cv, ch)
@@ -593,7 +572,7 @@ static func _draw_trench(r, cv, it: Dictionary) -> void:
 	var a: Vector2 = it.a
 	var d: Vector2 = it.d
 	var nrm := Vector2(-d.y, d.x * SY).normalized()
-	var w: float = 8.0 + 6.0 * (1.0 - pow(1.0 - clampf(u / 0.15, 0.0, 1.0), 3.0)) + 14.0 * clampf((u - 0.5) / 0.45, 0.0, 1.0)   # 两侧白沫往外推开；浪塌后继续外扩成细涟漪
+	var w: float = 8.0 + 6.0 * (1.0 - pow(1.0 - clampf(u / 0.15, 0.0, 1.0), 3.0))   # 两侧白沫往外推开（浪塌后外扩细涟漪删去，docs/429 第 5 项）
 	var s: float = 28.0
 	while s < float(it.L) - 8.0:
 		var base: Vector2 = a + d * s + Vector2(0, 2)

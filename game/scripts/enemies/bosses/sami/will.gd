@@ -228,7 +228,7 @@ func _tree_hit(e: Dictionary, t: Dictionary) -> void:
 
 ## 银凇塌落（自动，二 / 三幕）：树周 8 个小落点 r20 原地塌下
 func _collapse_tree(e: Dictionary, t: Dictionary) -> void:
-	g.fx.append({"kind": "ring", "pos": t.pos, "r": 40.0, "life": 0.5, "max": 0.5, "col": Color(0.85, 0.9, 1.0)})
+	# docs/429 第 5 项：塌落白环删掉（银凇塌落 = 碎块 + 冰雾）
 	if act_i(e) < 1:
 		return
 	for i in 8:
@@ -258,7 +258,7 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	w_self(e, 230.0, 2.3, 0.25, "雪震")
+	w_self(e, 230.0, 2.3, 0.25, "雪震", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	for t in _trees_alive(e):
 		later(e, 1.3, func(): w_circle(e, t.pos, 60.0, 1.0, 0.12, "", {"lock": false}))
 	return 2.5
@@ -579,7 +579,7 @@ func _m_fall(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for t in e.trees:
 		var src: Vector2 = t.orig
 		var a: float = (g.ppos - src).angle()
-		var w := w_line(e, a, 160.0, 30.0, 1.0, 0.15, "崩落" if not any else "", {"lock": not any})
+		var w := w_line(e, a, 160.0, 30.0, 1.0, 0.15, "崩落" if not any else "", {"lock": not any, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = src
 		t.dead_t = g.t
 		any = true

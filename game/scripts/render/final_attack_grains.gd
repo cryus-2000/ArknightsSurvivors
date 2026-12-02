@@ -344,8 +344,7 @@ static func pillar_crash(g, at: Vector2) -> void:
 	var count: int = Beam.take(g, 30)
 	for i in count:
 		if i % 3 == 2:
-			var v := Vector2.from_angle(TAU * float(i) / maxf(1.0, count))
-			pool.push("frost_mist", at + Vector2(v.x * 26.0, v.y * 12.0), Vector2.UP, ice_tint)
+			continue   # 根部冷雾去掉（docs/429 第 5 项：撞柱冲锋只留碎冰一种颗粒）
 		else:
 			var dir := Vector2(g.vrng.randf_range(-1.0, 1.0), -g.vrng.randf_range(0.6, 1.4)).normalized()
 			var p: Vector2 = at + Vector2(g.vrng.randf_range(-10.0, 10.0), -g.vrng.randf_range(10.0, 60.0))

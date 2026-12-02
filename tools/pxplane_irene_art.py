@@ -155,22 +155,7 @@ def lance_gd(L, d, f, tier, gust=False):
     if 1 <= f <= hot_f:
         for i in range(int(n * 0.15), int(n * 0.9)):
             out.append((dx * i, dy * i, SHADOW, 0.5))
-    if gust and f <= 5:
-        gx, gy = -dy, dx * SQ
-        gl = math.hypot(gx, gy) or 1.0
-        gx, gy = gx / gl, gy / gl
-        cols = [TIDE[5], TIDE[5], TIDE[4], TIDE[3], TIDE[3], TIDE[2]]
-        for side in (-1, 1):
-            for i in range(int(n * 0.28), n):
-                u = i / n
-                if u > 0.3 + 0.7 * min(1.0, (f + 1) / 2.0):
-                    continue
-                if hsh(i // 3, side, 41 + f // 2) % 4 == 0:
-                    continue
-                if f >= 4 and (i + f) % 2:
-                    continue
-                off = 3.5 + 2.0 * u + 0.6 * f + (1 if (i // 4) % 2 else 0)
-                out.append((dx * i + gx * off * side, dy * i + gy * off * side, cols[f], 1.0))
+    # docs/429 第 5 项：起风潮痕删掉（起风 = 光刃 + 水旋 + 追斩光刺）
     return out
 
 
@@ -441,12 +426,7 @@ def s2_gd(R, deg):
                         continue
                     x, y = _gpt(R + 1 + j, t)
                     b.put(x, y, TIDE[6] if j < spread * 0.4 and f <= 4 else TIDE[5] if f <= 5 else TIDE[4])
-            for rr, cc in ((R + spread + 2, TIDE[4]), (R - 6, TIDE[3])):
-                for i in range(n):
-                    if (i // 3 + f) % 3 == 0:
-                        continue
-                    x, y = _gpt(rr + (1 if (i // 5) % 2 else 0), a - half * 0.9 + 1.8 * half * i / n)
-                    b.put_if_empty(x, y, cc)
+            # docs/429 第 5 项：两道压扁细水纹删掉（月牙 + 水花 / 白沫两种就够）
         fr.append(b)
     return fr
 
@@ -563,18 +543,7 @@ def s3_up(R):
                 b.put(x0, y0 - y, c)
                 if u < 0.9 and age <= 3:   # 光矛 2 格：左亮右暗，矛尖收成 1 格
                     b.put(x0 + 1, y0 - y, LT[3] if age <= 2 else LT[2])
-            if age <= 1:
-                b.put(x0 - 1, y0, TIDE[5])
-                b.put(x0 + 1, y0, TIDE[6] if age == 0 else TIDE[4])
-        if f <= 5:   # 提灯光柱（她头顶）
-            top = [46, 46, 46, 38, 24, 10][f]
-            for y in range(28, 28 + top):
-                if f >= 3 and y % 3 == 0:
-                    continue
-                b.put(0, -y, LT[6] if f <= 2 else LT[5])
-                if f <= 3:
-                    b.put(-1, -y, LT[4])
-                    b.put(1, -y, LT[4] if f <= 2 else LT[3])
+        # docs/429 第 5 项：光矛根部水沫、她头顶提灯光柱删掉（判决 = 光环 + 光矛两种）
         fr.append(b)
     return fr
 
@@ -603,7 +572,7 @@ def boom_up():
                 a = q / 6 * math.tau + 0.3
                 rr = 6 + 3 * f
                 b.put(round(math.cos(a) * rr), round(cy - f + math.sin(a) * rr * 0.8), LT[5] if f == 1 else LT[4])
-        if f >= 2:   # 暗烟
+        if False and f >= 2:   # 暗烟（docs/429 第 5 项删：手炮 = 枪口火光 + 弹道 + 小爆）
             for q in range(5):
                 a = q / 5 * math.tau + 0.9
                 rr = 2 + (f - 2) * 1.5
@@ -851,9 +820,7 @@ def tide3_gd(R):
                     continue
                 x, y = _gpt(R + j, t)
                 b.put(x, y, TIDE[6] if f <= 2 else TIDE[5] if f <= 5 else TIDE[4])
-            if (q // 4 + f) % 3:
-                x, y = _gpt(R - 3, t)
-                b.put_if_empty(x, y, TIDE[3])
+            # docs/429 第 5 项：环内压扁细水纹删掉
         fr.append(b)
     return fr
 

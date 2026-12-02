@@ -252,6 +252,8 @@ static func fx_frame(ci, g, name: String, frames: int, fr: int, pos: Vector2, sc
 	var fw: int = tx.get_width() / frames
 	var fh: int = tx.get_height()
 	var an: Vector2 = anc * h if anc.x >= 0.0 else Vector2(fw, fh) / 2.0
+	sc = g.vfx.int_scale(sc)   # 整数倍缩放 + 角度吸附（docs/429 第 4 项）
+	ang = ArtS.qang(ang)
 	ci.draw_set_transform(pos, ang, Vector2(sc * stretch / h, sc / h))   # stretch：沿朝向拉长（剑气猛冲段，sword_ease.gd）
 	ci.draw_texture_rect_region(tx, Rect2(-an, Vector2(fw, fh)), Rect2(fw * (fr % frames), 0, fw, fh), col)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

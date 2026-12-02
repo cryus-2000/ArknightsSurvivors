@@ -684,6 +684,9 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 	e.izu_emit = em
 	e.move_name = kind
 	e.move_t = g.t
+	if float(e.get("pose", 0.0)) <= 0.0:
+		e.pose = 0.5   # 起手出招姿态（docs/429 第 6 项 A③）：pose 只有画面读，出弹时刻不变
+		e.pose_max = 0.5
 	Sfx.play("tentacle", -8.0, 1.15)
 	return true
 

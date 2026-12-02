@@ -624,12 +624,7 @@ static func _crash(g, f: Dictionary) -> void:
 	var gy: float = g.combat.GROUND_Y
 	var p: Vector2 = f.pos
 	var salt: int = (int(absf(p.x)) * 7 + int(absf(p.y)) * 3) & 1023
-	var disc := _t(Color(0.4, 0.6, 0.72, 0.22 * fade)) if age > 0.06 else _t(Color(0.85, 0.96, 1.0, 0.5))
-	for i in 20:
-		var a0: float = TAU * i / 20.0
-		var a1: float = TAU * (i + 1) / 20.0
-		var rr: float = 46.0 * k * (0.8 + 0.25 * _noise(i, salt))
-		r.tb_quad(p, p, p + Vector2(cos(a0), sin(a0) * gy) * rr, p + Vector2(cos(a1), sin(a1) * gy) * rr, disc)
+	# 冰霜圆盘去掉（docs/429 第 5 项：撞柱冲锋 = 星形冰裂 + 碎柱 + 碎冰；冰棱阵列 = 冰裂 + 冰棱弹）
 	var crack := _t(Color(0.88, 0.97, 1.0, 0.9)) if age < 0.12 else (_t(Color(0.58, 0.82, 0.94, 0.75 * fade)) if age < 0.6 else _t(Color(0.25, 0.4, 0.56, 0.6 * fade)))
 	for j in 8:
 		var ang: float = TAU * (j + _noise(j, salt + 3) * 0.6) / 8.0

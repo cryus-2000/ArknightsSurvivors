@@ -563,12 +563,10 @@ static func _ex_start(u, o) -> Dictionary:
 		if not UPX.on():   # 转平面：两道斜举光刃（一对翅膀）换成头顶大光环（UPX.halo，循环到扫射结束）
 			u.shape({"kind": "blade", "a": mz - up * 10.0, "b": mz + up * 120.0, "w": 10.0, "col": _exg().lerp(Color.WHITE, 0.3), "glow": _exr(), "grow": 0.08, "life": 0.4})
 		u.shape({"kind": "circle", "c": mz, "r": 30.0, "col": _exg(), "fill": 0.9, "life": 0.25})
-		u.grain("bul_spawn", mz, up, _exg(), 10)
-		u.light(mz, 150.0, _exg(), 0.4)
+		u.light(mz, 150.0, _exg(), 0.4)   # docs/429 第 5 项：枪口迸的细颗粒（grain bul_spawn）删了
 	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 60.0, "col": _exr(), "fill": 0.35, "life": 0.35})
 	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 24.0, "col": _exg(), "fill": 0.7, "life": 0.25})
-	u.grain("mote_up", c, Vector2.UP, _exg(), 14)
-	_ring(u, c, R, 40.0, _exr(), 0.5, 8.0)
+	_ring(u, c, R, 40.0, _exr(), 0.5, 8.0)   # docs/429 第 5 项：脚下上飘的细光点（grain mote_up）删了
 	if UPX.on():
 		UPX.halo(u, o, dur)
 	_ring(u, c, R, 60.0, _exg(), 0.6, 4.0, 0.06)
@@ -645,8 +643,7 @@ static func _ex_break(u, lk: Dictionary) -> void:
 		s.col = _exg()
 	_ex_drop(lk.fr[4], 0.12)
 	lk.fr[4].col = _exg().lerp(Color.WHITE, 0.3)
-	u.grain("sh_shard", p, Vector2.UP, _exr(), 5)
-	lk.fr = []
+	lk.fr = []   # docs/429 第 5 项：框碎时的碎片颗粒（grain sh_shard）删了
 
 
 ## 爆裂弹爆点（fx_ult_exusiai_burst_front 放大 + 金色闪光 + 红色冲击环）：同一时刻在场超过 ult/ex_burst_fx（48）个就跳过这一个（只少画、不少打）
@@ -659,18 +656,11 @@ static func _ex_burst(u, a: Dictionary, p: Vector2, sc: float) -> void:
 		return
 	bt.append(t)
 	u.strip("fx_ult_exusiai_burst_front", p, {"o": Vector2(64, 64), "sc": sc * 1.5})
-	if UPX.on():   # 转平面（docs/262 §11）：原爆点照旧，上面叠一层闪烁粒子云（朱橙 / 金，加强原版的粒子云）
-		UPX.cloud(u, p + Vector2(0, -12), int(a.fired) * 7 + bt.size(), 30.0, 30)
-	if not UPX.on():   # 转平面：平涂实心圆去掉（docs/280），体量交给粒子云
+	# docs/429 第 5 项：爆点上叠的闪烁粒子云（UPX.cloud）、红色碎环、迸溅颗粒（grain bul_pop）、火星 / 碎屑（spark / debris）都删了，只留爆点帧条 + 照地灯
+	if not UPX.on():   # 转平面：平涂实心圆去掉（docs/280）
 		u.shape({"kind": "circle", "c": p, "r": 46.0 * sc, "col": _exg(), "fill": 0.4 if _ex_v3() else 0.7, "life": 0.1})
-	u.shape({"kind": "ring", "c": p, "r": 92.0 * sc, "r1": 20.0, "w": 6.0, "col": _exr(), "life": 0.24})   # 缺省碎裂：一圈红色碎块往外崩
-	var i: int = bt.size()
-	u.grain("bul_pop", p, Vector2.from_angle(float(int(a.fired)) * 2.39996), _exg() if i % 2 == 0 else _exr(), 7)
-	if int(a.fired) % 3 == 0:   # 灯只有 16 盏：每 3 发一盏，火星 / 碎屑同样抽稀
+	if int(a.fired) % 3 == 0:   # 灯只有 16 盏：每 3 发一盏
 		u.light(p, 150.0 * sc, _exr().lerp(_exg(), 0.5), 0.18)
-		u.spark(p, _exg(), 3, 20.0)
-	if int(a.fired) % 5 == 0:
-		u.debris(p, _exr(), 1)
 
 
 ## 连锁闪线：红色外层 + 金白芯
@@ -821,18 +811,12 @@ static func _ex_shoot(u, a: Dictionary, o, dest: Vector2, tg, info: Dictionary) 
 	var mz: Vector2 = o.pos + EX_MZ[k]
 	var d: Vector2 = (dest - mz).normalized() if dest.distance_to(mz) > 1.0 else Vector2.RIGHT
 	u.shape({"kind": "blade", "a": mz - d * 4.0, "b": mz + d * 30.0, "w": 8.0, "col": _exg().lerp(Color.WHITE, 0.3), "glow": _exr(), "life": 0.05})
-	u.grain("bul_spawn", mz + d * 14.0, d, _exg(), 2)
 	var mf: Dictionary = a.mzf[k]
 	mf.r = 30.0
-	if _ex_v3():   # 火药烟（每把枪每 3 发一小团逐帧烟尘）+ 弹壳（每 2 发往外侧后方抛一枚黄铜壳，带重力落地）
+	if _ex_v3():   # 火药烟（每把枪每 3 发一小团逐帧烟尘）；docs/429 第 5 项：弹壳和枪口细颗粒（grain bul_spawn）删了
 		var nf: int = int(a.fired)
-		var side: Vector2 = Vector2(-1.0 if k == 0 else 1.0, 0.0)
 		if nf % 3 == k:
 			PF.dust(u, mz + d * 26.0, 70.0, 0.0, float(nf) * 0.37, d * 40.0 + Vector2(0, -30), Color(0.85, 0.82, 0.78))
-		if nf % 2 == 0:
-			var hs: float = PF.h(float(nf) * 0.61)
-			u.shape({"kind": "rock", "c": mz + Vector2(0, 6), "r": 3.0, "col": Color(0.85, 0.65, 0.25), "glow": Color(1.0, 0.85, 0.4), "seed": float(nf), "rot": hs * TAU,
-				"spin": 18.0 * (hs - 0.5), "v": side * (120.0 + 80.0 * hs) + Vector2(0, -260.0 - 80.0 * hs), "grav": 1500.0, "hold": true, "life": 0.55})
 	info["n"] = int(a.fired)
 	info["from"] = mz + d * 16.0
 	_ex_bullet(u, a, mz + d * 16.0, dest, tg, k, info)
@@ -1096,9 +1080,7 @@ static func _sk_trail_particles(u, a: Dictionary, p: Vector2, i: int, vis_only: 
 	u.shape({"kind": "circle", "c": p, "r": 26.0 * k, "col": Color(1.0, 0.86, 0.9), "fill": 0.85, "life": 0.06})   # 一拍白芯闪
 	PF.particles(u, p, 600, "ult_burst", [COL_SK_RED, COL_SK_RED.lerp(COL_SK_TEAL, 0.35)], 0.0, seed0, 150.0 * k)
 	PF.particles(u, p, 40, "ult_burst_s", [COL_SK_TEAL.lerp(Color.WHITE, 0.4)], 0.02, seed0 + 7.0, 60.0 * k)
-	PF.particles(u, p, 30, "ult_ember", [COL_SK_RED.lerp(Color(1.0, 0.5, 0.4), 0.3)], 0.12, seed0 + 13.0, 70.0 * k)
-	u.grain("bfx_burst", p, Vector2.from_angle(float(i) * 2.39996), COL_SK_RED if i % 2 == 0 else COL_SK_TEAL, int(round(8.0 * k)))
-	u.grain("lava", p, Vector2.UP, COL_SK_RED, 3)
+	# docs/429 第 5 项：余烬（ult_ember）和火星颗粒（grain bfx_burst / lava）删了
 	u.light(p, 160.0 * k, COL_SK_RED.lerp(COL_SK_TEAL, 0.25 if i % 2 == 0 else 0.0), 0.24)
 	if not vis_only:
 		u.shake(3.0, 0.12)
@@ -1283,10 +1265,7 @@ static func _sk_step(u, a: Dictionary, o, dt: float) -> bool:
 		if t >= float(a.ci_t):
 			a.ci_t = t + 0.08
 			var j: int = int(t * 100.0)
-			_ring(u, org, 12.0, 150.0, COL_SK_RED if j % 2 == 0 else COL_SK_TEAL, 0.16, 4.0)
-			for m in 6:   # 光点往口里收
-				var dv := Vector2.from_angle(float(m) * TAU / 6.0 + float(j) * 0.7)
-				u.grain("mote_in", org + dv * 110.0, -dv, COL_SK_TEAL if m % 2 == 0 else COL_SK_RED, 2)
+			_ring(u, org, 12.0, 150.0, COL_SK_RED if j % 2 == 0 else COL_SK_TEAL, 0.16, 4.0)   # docs/429 第 5 项：往口里收的细光点（grain mote_in）删了
 			u.light(org, lerpf(60.0, 200.0, kc), COL_SK_TEAL, 0.1)
 		if a.get("v2", false):   # 口中爆闪贴图跟着长大
 			a.rf.c = org
@@ -1393,12 +1372,7 @@ static func _sk_step(u, a: Dictionary, o, dt: float) -> bool:
 			_sk_beam_v2(u, a, org, tip, imp, bw * ramp * pul, t)
 		u.shake(3.5, 0.2)   # 吐息全程小幅持续震
 		var fr2: int = int(a.fr2)
-		var side: Vector2 = dir.orthogonal()
-		for m in 3:   # 沿线颗粒：往两侧迸 + 顺着光束冲出去
-			var bp: Vector2 = org.lerp(tip, 0.2 + 0.27 * float(m) + 0.08 * float(fr2 % 3))
-			u.grain("bfx_flash", bp, side * (1.0 if (fr2 + m) % 2 == 0 else -1.0), COL_SK_TEAL if m == 1 else COL_SK_RED, 2)
-		u.grain("lava", imp, -dir, COL_SK_RED, 2)
-		u.grain("bfx_burst", imp, Vector2.from_angle(cur + PI + 0.6 * sin(t * 23.0)), COL_SK_TEAL if fr2 % 2 == 0 else COL_SK_RED, 2)
+		var side: Vector2 = dir.orthogonal()   # docs/429 第 5 项：沿线 / 命中点迸的火星颗粒（grain bfx_flash / lava / bfx_burst）删了
 		if fr2 % 4 == 0:
 			u.light(imp, 200.0, COL_SK_RED, 0.1)
 			u.light(org.lerp(tip, 0.45), 220.0, COL_SK_TEAL, 0.1)
@@ -1481,18 +1455,9 @@ static func _sk_step(u, a: Dictionary, o, dt: float) -> bool:
 				_sk_final_v2(u, c, L)
 		else:
 			u.shape({"kind": "rock", "c": c, "r": 90.0, "col": COL_SK_RED, "glow": COL_SK_RED.lerp(COL_SK_TEAL, 0.4), "core": COL_SK_TEAL, "seed": 5.0, "fill": 0.9, "hold": false, "life": 0.22})
-		for m2 in 16:
-			var dm: Vector2 = Vector2.from_angle(TAU * float(m2) / 16.0 + 0.2)
-			u.grain("bfx_burst", c + dm * L * 0.3, dm, COL_SK_RED if m2 % 2 == 0 else COL_SK_TEAL, 6)
-			u.grain("lava", c + dm * L * 0.6, dm, COL_SK_RED, 3)
-		u.debris(c, COL_SK_RED, 3)
+		# docs/429 第 5 项：收尾大爆一圈圈的火星颗粒（grain bfx_burst / lava）和碎屑（debris）删了
 		_ring(u, c, L, 40.0, COL_SK_RED.lerp(Color.WHITE, 0.3), 0.5, 18.0)
 		u.light(c, L, COL_SK_RED, 0.5)
-		u.debris(c, COL_SK_RED, 3)
-		for m in 8:
-			var dq := Vector2.from_angle(float(m) * TAU / 8.0 + 0.3)
-			u.debris(c + dq * L * 0.6, COL_SK_TEAL if m % 2 == 0 else COL_SK_RED, 2)
-			u.grain("bfx_burst", c + dq * L * 0.35, dq, COL_SK_RED, 8)
 		_ring(u, c, L * 0.92, 30.0, COL_SK_TEAL, 0.55, 10.0, 0.04)
 		_ring(u, c, L * 0.7, 20.0, COL_SK_RED.lerp(Color.WHITE, 0.3), 0.5, 6.0, 0.08)
 		for m in (0 if a.get("v2", false) else 16):
@@ -1593,7 +1558,7 @@ static func _ka_step(u, a: Dictionary, o) -> bool:
 		u.shape({"kind": "line", "a": Vector2(a.prev) + Vector2(0, -40.0), "b": p + hy, "w": 9.0, "col": KA_COL, "life": 0.22})
 		if not _ka_alive(a):
 			u.shape({"kind": "circle", "c": p, "r": 20.0, "col": KA_COL, "fill": 0.9, "life": 0.05})
-		u.grain("mote_up", p + hy, (Vector2(a.prev) - p).normalized(), KA_COL, 2)
+		# docs/429 第 5 项：拖尾上飘的细光点（grain mote_up）删了
 		# 落点预警从起跳就开始淡淡亮起（让人先看见「要砸到哪」）
 		if not a.has("warn"):
 			a["warn"] = _ka_keep(u, a, {"kind": "ring", "c": c, "r": R, "w": 6.0, "col": KA_COL, "solid": true, "life": 9.0, "layer": "back"})
@@ -1611,8 +1576,7 @@ static func _ka_step(u, a: Dictionary, o) -> bool:
 			a["charged"] = true
 			# 落地：一圈尘、轻震，熔毁蓄力帧条（fx_ult_kaltsit_melt_front charge 0–2）铺满蓄力时长
 			u.strip("fx_ult_kaltsit_melt_front", c, {"o": Vector2(192, 192), "seg": [0, 2], "fps": 3.0 / wind, "life": t1 - t, "sc": float(a.sc)})
-			_ring(u, c, 150.0, 30.0, KA_COL.lerp(Color.WHITE, 0.4), 0.3, 8.0)
-			u.grain("bfx_dust", c, Vector2.UP, Color(0.75, 0.8, 0.8), 10)
+			_ring(u, c, 150.0, 30.0, KA_COL.lerp(Color.WHITE, 0.4), 0.3, 8.0)   # docs/429 第 5 项：落地尘点颗粒（grain bfx_dust）删了
 			u.shake(3.0, 0.15)
 			a["aura"] = _ka_keep(u, a, {"kind": "ring", "c": core, "r": 40.0, "w": 4.0, "col": KA_COL.lerp(Color.WHITE, 0.3), "solid": true, "life": 9.0})   # 罩住 Mon3tr 本体的聚能圈（不盖住它）
 			a["glow"] = _ka_keep(u, a, {"kind": "circle", "c": core, "r": 8.0, "col": KA_COL, "fill": 0.45, "life": 9.0})
@@ -1634,14 +1598,11 @@ static func _ka_step(u, a: Dictionary, o) -> bool:
 		if a.has("dark"):
 			a.dark.fill = 0.65 * kw
 			a.dark.age = 0.0
-		# 收光：越到后面越密（0.14 → 0.06 秒一道），外圈往落点收的光圈 + 光点
+		# 收光：越到后面越密（0.14 → 0.06 秒一道），外圈往落点收的光圈（docs/429 第 5 项：往里收的细光点删了）
 		if t >= float(a.ci_t):
 			a.ci_t = t + lerpf(0.14, 0.06, kw)
 			var j: int = int(t * 100.0)
 			u.shape({"kind": "ring", "c": c, "r": 24.0, "r1": R * lerpf(0.95, 0.6, kw), "w": 6.0, "col": KA_COL.lerp(Color.WHITE, 0.3 if j % 2 == 0 else 0.0), "solid": true, "life": 0.3, "layer": "back"})
-			for m in 8:
-				var dv := Vector2.from_angle(float(m) * TAU / 8.0 + float(j) * 0.37)
-				u.grain("mote_in", c + dv * R * 0.8, -dv, KA_COL if m % 2 == 0 else Color(0.9, 1.0, 0.97), 2)
 			u.light(core, lerpf(80.0, 260.0, kw), KA_COL, 0.16)
 		u.shake(1.0 + 3.0 * kw, 0.12)
 		return false
@@ -1774,16 +1735,12 @@ static func _ka_blast_v2(u, c: Vector2, core: Vector2, R: float) -> void:
 	for l in 3:
 		PF.particles(u, core, 300, "ult_burst", [reds[l]], 0.05 * l, vs + l * 11.0, R * (0.9 - 0.18 * l))
 	PF.particles(u, core, 100, "ult_burst_s", [Color(1.0, 0.2, 0.16)], 0.02, vs + 40.0, 150.0)
-	u.shape({"kind": "ring", "c": c, "r": R, "r1": 40.0, "w": 8.0, "col": Color(0.95, 0.3, 0.22), "life": 0.5})
-	u.spark(core, Color(1.0, 0.18, 0.14), 14, 40.0)
+	u.shape({"kind": "ring", "c": c, "r": R, "r1": 40.0, "w": 8.0, "col": Color(0.95, 0.3, 0.22), "life": 0.5})   # docs/429 第 5 项：核心迸的火星（spark）删了
 	u.light(core, R * 0.9, KA_RED, 0.5)
 
 
 ## 每圈：v2 不再沿圈散小爆（像烟花），只在圈上扬一圈尘（尘土墙预审报拼接感，去掉）
-static func _ka_ring_v2(u, c: Vector2, r: float, i: int, R: float) -> void:
-	for q in 8:
-		var dq := Vector2.from_angle(TAU * (q + PF.h(q + i)) / 8.0)
-		u.grain("bfx_dust", c + dq * r, dq, Color(0.5, 0.42, 0.4), 3)
+static func _ka_ring_v2(u, c: Vector2, r: float, i: int, R: float) -> void:   # docs/429 第 5 项：每圈扬的尘点颗粒（grain bfx_dust）删了
 	if i == 0:
 		u.light(c, R * 0.7, KA_RED, 0.4)
 
@@ -1865,9 +1822,7 @@ static func _sk_zones(u) -> void:
 			if float(e.get("frag_t", 0.0)) <= g.t or float(e.get("frag_v", 0.0)) <= amp:
 				e["frag_v"] = amp if float(e.get("frag_t", 0.0)) <= g.t else maxf(float(e.get("frag_v", 0.0)), amp)
 				e["frag_t"] = maxf(float(e.get("frag_t", 0.0)), g.t + 0.25)
-		if int(g.t * 10.0) % 4 == 0:
-			u.grain("mote_up", p, Vector2.UP, COL_SK_TEAL, 1)
-	if zs.is_empty():
+	if zs.is_empty():   # docs/429 第 5 项：共鸣地带上飘的细光点（grain mote_up）删了
 		u.remove_meta("sk_zones")
 
 
@@ -2068,10 +2023,7 @@ static func _ul_crack_v2(u, a: Dictionary, lc: Vector2, i: int, r: float, r0: fl
 		var p: Vector2 = lc + dirv * r * (0.86 + 0.16 * hh)
 		var high: bool = q % 4 == 0
 		var vy: float = (260.0 + 160.0 * hh + 30.0 * i) if high else (110.0 + 60.0 * hh)
-		_ul_rock(u, p, dirv * ((60.0 + 80.0 * hh) if high else 25.0), vy, hh, (0.55 if high else 0.45) + 0.06 * i, 0.02 * (q % 3))
-		if q % 3 == 0:
-			u.debris(p, Color(0.35, 0.8, 0.95), 2 if i < 3 else 3)
-			u.grain("bfx_dust", p, dirv, Color(0.55, 0.6, 0.62), 3)
+		_ul_rock(u, p, dirv * ((60.0 + 80.0 * hh) if high else 25.0), vy, hh, (0.55 if high else 0.45) + 0.06 * i, 0.02 * (q % 3))   # docs/429 第 5 项：地块旁迸的青色碎屑（debris）和尘点颗粒（grain bfx_dust）删了
 	if i == 3:
 		# 尘土墙（同张截段排一圈）改逐帧烟尘：外圈 7 团、延迟错开、往外推（pixfx §6.6 烟尘；预审曾报尘土墙拼接）；ult/ul_fx_v3 0 = 旧尘土墙
 		if not _ul_v3():

@@ -134,6 +134,7 @@ func force_move(e: Dictionary, name: String, dir: Vector2, dist: float) -> bool:
 				"双螺潮":
 					e.spiral_t0 = g.t
 					e.spiral_until = g.t + 1.6
+					_spiral_pose(e, m)
 			return true
 	return false
 
@@ -233,6 +234,7 @@ func _pat_beat(e: Dictionary, mate: Dictionary) -> void:
 			e.pat_beat = g.t + 2.5
 			e.spiral_t0 = g.t
 			e.spiral_until = g.t + 1.6
+			_spiral_pose(e, mate)
 
 
 ## 镜潮（一幕 A）：lead 朝队长放 5 向扇（出弹点离本体中心 28，两具一致才镜像得准）（间隔 0.2 弧度，120 px/s，中弹，0.25 秒显形）；0.6 秒后 other 放它的镜像（关于两体中垂线）
@@ -291,6 +293,14 @@ func _link_wall(e: Dictionary, mate: Dictionary) -> void:
 			MC.shot(g, src, at, (nrm * s).angle(), 60.0, 1, {"hold": 0.6, "mult": 0.4, "col": _shot_col(src), "acc": 70.0, "vmax": 115.0, "life": 4.0})
 	e.move_name = "换位潮墙"
 	e.move_t = g.t
+
+
+## 双螺潮起手：两具都摆出招姿态（docs/429 第 6 项 A③；pose 只有画面读，出弹时刻不变）
+func _spiral_pose(e: Dictionary, mate) -> void:
+	for b in [e, mate]:
+		if b is Dictionary and not b.dead and float(b.get("pose", 0.0)) <= 0.0:
+			b.pose = 0.5
+			b.pose_max = 0.5
 
 
 ## 双螺潮（二幕 B）：放的 1.6 秒里每 0.24 秒两具各出两臂小弹（100 px/s），主教的臂每秒转 +1.1 弧度、搭档的是它的镜像

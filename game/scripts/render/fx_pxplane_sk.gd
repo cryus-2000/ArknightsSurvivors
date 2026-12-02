@@ -497,8 +497,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 						break
 				R._light(o, hp2, 90.0, 0.42, 0.12, SK_T[5] if src == "海嗣" else p.light)
 				R._grains(o, hp2, gy2, "ink", 2, {"tier": t})
-				if not es.is_empty() and _sk_count(pv, o, "pop") < 8:   # 命中点白芯（同音符的起音），头两拍进发光层
-					_sk_push(pv, o, {"skr": "pop", "c": hp2, "sea": src == "海嗣", "ly": "up", "gy": gy2, "life": 2.0 / 15.0})
+				# docs/429 第 5 项：命中点白芯（pop）不画——音符起音那一下已经够亮；普攻 / 伊莎玛拉各少一种
 		"sk_burst":   # 深海的回响：满层爆开（酒红小爆环 + 几颗碎光）
 			var at: Vector2 = d.at
 			if raw:
@@ -592,7 +591,7 @@ static func _sk_draw_floor(pv: P, o) -> void:
 		var R = load("res://scripts/render/fx_recipe.gd").of(g)
 		R._light(o, o.zone_c() + Vector2(0, -20), minf(float(o.zr), 220.0), 0.8, 0.15, SK_B[4])
 		R._light(o, o.zone_c() + Vector2(0, -60), 120.0, 0.6, 0.15, SK_R[4])
-		R._grains(o, o.zone_c() + Vector2(0, -30), o.zone_c().y, "ink", 10, {"tier": 2})
+		# docs/429 第 5 项：潮涌不再撒 10 颗水滴，留环 + 色带 + 红光柱
 	elif s3 <= 0.0:
 		st.s3_next = -1.0
 	if o.pos != Vector2.INF and o.B.has("zone"):
@@ -750,14 +749,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 				_sk_grad(pv, cv, c, 0.0, Rs * 0.98, SK_B[2], 0.35 * fill_k, 0.5 * fill_k)
 			else:
 				_sk_surge_fill(pv, cv, c, Rs, f)
-			var nl: int = 8
-			for j in nl:   # 旋转向心笔触线
-				var a0: float = TAU * float(j) / float(nl) + float(f) * 0.32
-				var lc: Color = SK_B[5] if f < 3 else SK_B[4]
-				lc.a = fa2 * 0.9
-				for s in 2:
-					var rr2: float = Rs * (0.42 + 0.26 * float(s))
-					_sk_arc(pv, cv, c, rr2, a0 + 0.35 * float(s), a0 + 0.35 * float(s) + 0.55, 2.0, lc, Color(0, 0, 0, 0), Color(0, 0, 0, 0), float(j) + float(s) * 5.0)
+			# docs/429 第 5 项：8 道旋转向心笔触线删掉（环 + 色带 + 红光柱共 3 种）
 			var mc: Color = SK_B[6] if f == 0 else (SK_B[5] if f <= 2 else SK_B[4])
 			mc.a = fa2
 			var w8: float = 8.0 * [1.0, 1.0, 0.95, 0.85, 0.7, 0.55, 0.4][f]
@@ -813,15 +805,7 @@ static func _sk_surge_fill(pv: P, cv, c: Vector2, Rs: float, f: int) -> void:
 		r -= w * px
 		if r < Rs * 0.42:
 			break
-	# 水纹：色带里 14 道短亮线，按拍转、成团分布
-	if f <= 4:
-		var gc: Color = SK_B[5] if f <= 1 else SK_B[4]
-		gc.a = [0.95, 0.9, 0.8, 0.6, 0.35][f]
-		for j in 14:
-			var rr: float = Rs * (0.5 + 0.42 * _sk_h(pv, j, 7.0))
-			var a0: float = TAU * _sk_h(pv, j + 20, 7.0) + float(f) * (0.22 if j % 2 == 0 else -0.16)
-			var ln: float = (6.0 + 8.0 * _sk_h(pv, j + 40, 7.0)) * px / maxf(rr, 1.0)
-			_sk_arc(pv, cv, c, rr, a0, a0 + ln, 1.0, gc, Color(0, 0, 0, 0), Color(0, 0, 0, 0), float(j) + 90.0)
+	# docs/429 第 5 项：色带里 14 道水纹短亮线删掉（细线不碎）
 
 
 ## 立起层（排序项 kind 7）

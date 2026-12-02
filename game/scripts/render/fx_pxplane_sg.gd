@@ -27,10 +27,7 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var imp: Vector2 = o.pos + Vector2(dv.x, dv.y * 0.72) * reach * 0.7   # 锤弧落点（平面里压扁的那一点）
 			var dk: Array = pv.pick_dir(ang)
 			pv._sg_imp[id] = imp   # 这一锤的落点（破阵地裂从这里裂出去；只画）
-			if pv.mode() == 1:   # 落点亮芯稳定进发光层（docs/270：普攻命中帧核心辉光 ≥ 30；帧条 emit 是均匀抽点，大多落在四散的火星上）
-				if pv._sg_cores.size() >= 6:
-					pv._sg_cores.pop_front()
-				pv._sg_cores.append({"at": pv._snap(imp + Vector2(0, -6)), "t0": g.t, "big": bool(d.get("heavy", false)) or bool(d.get("patch", false))})
+			# docs/429 第 5 项：落点亮芯（_sg_cores，发光层十字）不再排，亮由帧条自己的白闪给
 			if raw:
 				var rk: String = "sg_raw_s3" if heavy else "sg_raw_imp_e%d" % t
 				pv._push({"k": rk, "t0": g.t, "gp": imp + Vector2(0, -6), "ly": "raw", "rot": ang, "sc": g.PX * (reach * 0.5) / 46.0, "oid": id})
@@ -52,15 +49,18 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				var keep_t: float = float(sl[sl.size() - 1])
 				pv.items = pv.items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == id and float(it.t0) < keep_t))
 			pv._push({"k": ak, "t0": g.t, "gp": pv._snap(o.pos), "flip": dk[1], "ly": "up", "oid": id, "slash": true, "fo": Vector2.ZERO})   # 锤弧挂在人身上：跟人走
-			if heavy:
-				pv._push({"k": "sg_s3_up", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "up", "oid": id})
+			if heavy:   # docs/429 第 5 项：碎颅不画 sg_s3_up（横向扁白闪 + 火星 + 碎石 + 尘墙），留锤弧 + 地裂扇（sg_s3_gd）+ 炭火边
 				pv._push({"k": "sg_s3_gd_d%d" % dk[0], "t0": g.t, "gp": pv._snap(imp), "flip": dk[1], "ly": "gd", "oid": id})
 			else:
 				var ik: String = "sg_imp_%s_e%d" % ["s1" if patch else "atk", t]
 				pv._push({"k": ik + "_up", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "up", "oid": id})
 				pv._push({"k": ik + "_gd", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "gd", "oid": id})
 			var big: bool = heavy or patch
-			pv._burst_m(o, R, p, imp + Vector2(0, -8), imp.y + 2.0, d.get("es", []), (2 + mini(t, 1)) + (4 if big else 0), "rock", 100.0 + (60.0 if big else 0.0), 0.4 + (0.3 if big else 0.0))   # docs/270：普攻颗粒中位 10 → 压回 3–8
+			if heavy:   # docs/429 第 5 项：碎颅不撒碎石颗粒，只留照地光
+				if pv.mode() == 1:
+					R._light(o, imp + Vector2(0, -8), 160.0, 0.7, 0.12, p.light)
+			else:
+				pv._burst_m(o, R, p, imp + Vector2(0, -8), imp.y + 2.0, d.get("es", []), (2 + mini(t, 1)) + (4 if big else 0), "rock", 100.0 + (60.0 if big else 0.0), 0.4 + (0.3 if big else 0.0))   # docs/270：普攻颗粒中位 10 → 压回 3–8
 		"crush":   # 精一「粉碎」：击倒处碎石迸开（强制低档画面时不画）
 			if t < 1 or raw:
 				return
@@ -106,13 +106,11 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 		"leap":   # 跃空锤起跳：脚下一小圈 + 起跳点 → 落点一道金色残影弧（她在空中抡锤转一圈）
 			if raw:
 				return
-			pv._push({"k": "sg_crash_gd", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": id})
+			# docs/429 第 5 项：起跳小冲击环（sg_crash_gd）和起跳碎石颗粒删掉，留残影弧
 			var to: Vector2 = d.get("to", o.pos)
 			if to.distance_to(o.pos) > 8.0:
 				var dk3: Array = pv.pick_dir((to - o.pos).angle())
 				pv._push({"k": "sg_trail_l%d_e%d_up_d%d" % [pv._bucket(to.distance_to(o.pos) * 0.5, [24, 45]), maxi(t, 1), dk3[0]], "t0": g.t, "gp": pv._snap(o.pos), "flip": dk3[1], "ly": "up", "oid": id})
-			if pv.mode() == 1:
-				R._grains(o, o.pos + Vector2(0, -4), o.pos.y, "rock", 3, {"tier": t})
 		"slam":   # 跃空锤落地（含再跃第二下）
 			_sg_slam(pv, o, R, p, d.get("at", o.pos), float(d.get("r", 110.0)), d.get("es", []), raw, maxi(t, 1), "slam")
 			_sg_motes(pv, o, 1)
@@ -124,17 +122,14 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			if raw:
 				return
 			if i == 0:   # 冲锋号令：身后战旗 + 身前狮头剪影与狮吼声波环（朝她面向，跟人走）+ 脚下淡金涟漪 + 技力粒子飞向队友 + 轻震
-				pv._push({"k": "sg_s1cast_e%d_up" % t, "t0": g.t, "gp": pv._snap(o.pos), "flip": float(o.face) < 0.0, "ly": "up", "oid": id, "fo": Vector2.ZERO})
+				# docs/429 第 5 项：战旗 + 吹开的尘（sg_s1cast_e*_up）和脚下金色涟漪（sg_s1cast_e*_gd）不画；号令只留狮头，号令一锤落点自带声浪
 				pv._push({"k": "sg_lion_e%d_up" % t, "t0": g.t, "gp": pv._snap(o.pos), "flip": float(o.face) < 0.0, "ly": "up", "oid": id, "fo": Vector2.ZERO})   # 狮头（生图转帧条，docs/264 §8）
 				if pv.mode() == 1 and g.ult != null:
 					g.ult.shake(2.0, 0.12)   # 狮吼：轻微震屏（用户同意的 3px / 0.12s 量级以内，按真实时间）
-				pv._push({"k": "sg_s1cast_e%d_gd" % t, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": id})
 				_sg_motes(pv, o, 2)
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -30), 130.0, 0.5, 0.15, p.light)
-			elif i == 2:   # 碎颅击起手：腰高横向光带（跟人走）+ 脚下冲击环
-				pv._push({"k": "sg_s3cast_up", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": id, "fo": Vector2.ZERO})
-				pv._push({"k": "sg_s3cast_gd", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": id})
+			elif i == 2:   # 碎颅击起手：docs/429 第 5 项删掉腰高横向光带（sg_s3cast_up）+ 脚下冲击环（sg_s3cast_gd），起手由脚下炭火边（sg_s3aura_gd）亮起表现
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -24), 150.0, 0.6, 0.15, p.light)
 		"link_dash":   # 技能连携 v2「冲阵」冲刺途中：脚下扬起的碎土（代替通用拖影 / 尘）
@@ -152,7 +147,7 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 
 
 ## S2 落地 = 环形尘浪（slam，不开裂）；路线「再跃·裂地」= 冲柱 + 裂网（rift）
-static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, es: Array, raw: bool, t: int, kind: String) -> void:
+static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, _es: Array, raw: bool, t: int, kind: String) -> void:
 	var g = pv.g
 	if raw:
 		pv._push({"k": "sg_raw_slam_e%d" % t, "t0": g.t, "gp": at, "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 55.0, "oid": str(o.id)})
@@ -160,7 +155,8 @@ static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, es: Arra
 	var sk: String = ("sg_rift_r70_e%d" % t) if kind == "rift" else ("sg_slam_r55_e%d" % t)
 	pv._push({"k": sk + "_up", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "up", "oid": str(o.id)})
 	pv._push({"k": sk + "_gd", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
-	pv._burst_m(o, R, p, at + Vector2(0, -10), at.y + 2.0, es, 8 + 3 * t, "rock", 200.0, 0.85)
+	if pv.mode() == 1:   # docs/429 第 5 项：跃空锤落地不再另撒碎石颗粒（尘浪帧条里已有碎石），只留照地光
+		R._light(o, at + Vector2(0, -10), 200.0, 0.85, 0.12, p.light)
 
 
 ## 技力粒子：从她飞向每名队友（状态提示，原程序 h4_spmote 接管时不画，这里按美术像素格画）

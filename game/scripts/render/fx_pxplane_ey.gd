@@ -70,8 +70,7 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 						_ey_rawi(pv, o, "raw_ignite", at, 0.0, px * r * 0.5 / 47.0)
 						return
 					var b2: int = pv._bucket(r * 0.5, EY_IG_R)
-					_ey_push(pv, o, "ignite_r%d_e%d_up" % [b2, tt], at, "up")
-					_ey_push(pv, o, "ignite_r%d_e%d_gd" % [b2, tt], at, "gd")
+					_ey_push(pv, o, "ignite_r%d_e%d_up" % [b2, tt], at, "up")   # 焦痕（_gd）删去：docs/429 第 5 项，点燃 = 点燃弹 + 火柱 + 火星线
 					if pv.mode() == 1:
 						R._grains(o, at + Vector2(0, -50), at.y, "streak", 5 + 3 * tt, {"tier": tt})
 					R._light(o, at + Vector2(0, -40), r * 1.8, 0.65, 0.15, p.light)
@@ -80,10 +79,7 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 						_ey_rawi(pv, o, "raw_s1boom", at, 0.0, px * r * 0.5 / 44.0)
 						return
 					var b1: int = pv._bucket(r * 0.5, EY_S1_R)
-					_ey_push(pv, o, "s1boom_r%d_e%d_up" % [b1, t], at, "up")
-					_ey_push(pv, o, "s1boom_r%d_e%d_gd" % [b1, t], at, "gd")
-					if pv.mode() == 1:
-						R._grains(o, at + Vector2(0, -30), at.y, "ember", 4 + 2 * t, {"tier": t})
+					_ey_push(pv, o, "s1boom_r%d_e%d_up" % [b1, t], at, "up")   # 焦边（_gd）、余烬颗粒删去：docs/429 第 5 项，二重咏唱 = 强化弹 + 二段爆团 + 火苗 / 火柱圈
 					R._light(o, at + Vector2(0, -24), 160.0, 0.7, 0.15, p.light)   # docs/270 补齐（爆发类下限）：每发爆点一盏 160 / 0.7
 					pv._push({"ert": "core", "at": at + Vector2(0, -float(b1) * 0.45 * g.PX), "rr": 5.0 + 0.5 * t, "t0": g.t, "life": 4.0 / 15.0, "ly": "up", "gy": at.y + 1.0, "oid": str(o.id), "k": ""})   # 爆心进 emit
 				_:
@@ -94,10 +90,9 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 						_ey_rawi(pv, o, "raw_boom_e%d" % t, at, 0.0, px * r * 0.5 / 30.0)
 						return
 					var b0: int = pv._bucket(r * 0.5, EY_BOOM_R)
-					_ey_push(pv, o, "boom_r%d_e%d_up" % [b0, t], at, "up")
-					_ey_push(pv, o, "boom_r%d_e%d_gd" % [b0, t], at, "gd")
-					if pv.mode() == 1:
-						R._grains(o, at + Vector2(0, -20), at.y, "ember", 2 + t, {"tier": t})
+					_ey_push(pv, o, "boom_r%d_e%d_up" % [b0, t], at, "up")   # 焦痕（_gd）删去：docs/429 第 5 项
+					if pv.mode() == 1 and t == 0:   # 余烬只给精零（与帧条里的火星线同一种）；精一熔岩块、精二小火柱替掉火星
+						R._grains(o, at + Vector2(0, -20), at.y, "ember", 2, {"tier": t})
 		"ey_splash", "ey_xhit":   # 抛射熔岩落地（火星迸溅 / 星火燎原 / 熔岩天降）、后期额外弹命中：小一号
 			var at2: Vector2 = d.at
 			var r2: float = float(d.get("r", 30.0))
@@ -123,15 +118,13 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				_ey_rawi(pv, o, "raw_s3boom", at3, 0.0, px * r3 * 0.5 / 38.0)
 				return
 			var b3: int = pv._bucket(r3 * 0.5, EY_S3_R)
-			_ey_push(pv, o, "s3boom_r%d_up" % b3, at3, "up")
-			_ey_push(pv, o, "s3boom_r%d_gd" % b3, at3, "gd")
+			_ey_push(pv, o, "s3boom_r%d_up" % b3, at3, "up")   # 焦边（_gd）、碎岩颗粒删去：docs/429 第 5 项，火山 = 熔岩弹 + 大爆团 + 火星线
 			if pv.mode() == 1:
 				R._grains(o, at3 + Vector2(0, -40), at3.y, "streak", 6, {"tier": 2})
-				R._grains(o, at3 + Vector2(0, -20), at3.y, "rock", 3, {"tier": 2})
 		"ey_fire":   # 出手：杖头两拍火光
 			if raw:
 				return
-			pv._push({"ert": "muz", "at": pv._snap(d.at), "big": d.get("big", false), "t0": g.t, "life": 2.0 / 15.0, "ly": "up", "gy": o.pos.y + 1.0, "oid": str(o.id), "k": "", "fopo": o, "foff": (d.at as Vector2) - o.pos})
+			# 杖头火光删去（docs/429 第 5 项：普攻 = 火球 + 爆团 + 火星），只留照地一亮
 			R._light(o, d.at, 60.0, 0.35, 0.08, p.light)
 		"ey_chain":   # 「连锁」弹射：一道 1 美术像素的火线（3 拍）
 			if pv._lm_beat_n(o, "eych") >= 3 or raw:
@@ -155,43 +148,24 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			_ey_push(pv, o, "s3boom_r46_up", c, "up")
 			_ey_push(pv, o, "s3boom_r46_gd", c, "gd")
 			_ey_push(pv, o, "lava_r36_gd", c, "gd", {"loop": true, "life": dur})
-			_ey_push(pv, o, "lavaup_l36_up", c, "up", {"loop": true, "life": dur})
-			if pv.mode() == 1:
-				R._grains(o, c + Vector2(0, -40), c.y, "streak", 10, {"tier": 2})
-				R._grains(o, c + Vector2(0, -20), c.y, "rock", 6, {"tier": 2})
-		"ey_link_burn":   # 连携两跳点燃：被烧的那几只身上冒火星
-			if pv.mode() != 1:
-				return
-			var n := 0
-			for e in d.get("es", []):
-				if e.dead or n >= 6:
-					continue
-				n += 1
-				R._grains(o, e.pos + Vector2(0, -float(e.r) * 0.6), float(e.pos.y), "ember", 2, {"tier": 1})
+			_ey_push(pv, o, "lavaup_l36_up", c, "up", {"loop": true, "life": dur})   # 火星线、碎岩颗粒删去：docs/429 第 5 项，连携 = 熔岩巨块 + 爆团 + 熔岩池
+		"ey_link_burn":   # 连携两跳点燃：敌身余烬删去（docs/429 第 5 项，火星并进爆团）
+			pass
 		"skill":
 			var i: int = int(d.get("i", -1))
 			if i == 0:   # 二重咏唱起手：火缕绕身旋上杖头
 				if raw:
 					_ey_rawi(pv, o, "raw_s1cast", o.pos, 0.0, px * 1.13)
 					return
-				_ey_push(pv, o, "s1cast_e%d_up" % t, o.pos, "up", {"fopo": o, "foff": Vector2.ZERO})
-				if t >= 2:
-					_ey_push(pv, o, "s1cast_e2_gd", o.pos, "gd", {"fopo": o, "foff": Vector2.ZERO})
-				# docs/270 补齐：起手本身也按爆发档——杖头一盏 160 / 0.7、杖头热芯进发光层、迸几颗火星（强化弹要等下一次普攻约 1.2 秒后才落地）
+				# docs/429 第 5 项（同招元素 ≤3）：二重咏唱只留 强化弹 + 二段爆团 + 火苗 / 火柱圈；起手火缕、咏唱火环边、杖头热芯、火星删去，只留杖头照地一亮
 				R._light(o, o.pos + Vector2(0, -100), 160.0, 0.7, 0.15, p.light)
-				pv._push({"ert": "core", "at": o.pos + Vector2(0, -110), "rr": 6.0 + 0.5 * t, "t0": g.t, "life": 4.0 / 15.0, "ly": "up", "gy": o.pos.y + 1.0, "oid": str(o.id), "k": "", "fop": o, "foff": Vector2(0, -110)})
-				if pv.mode() == 1:
-					R._grains(o, o.pos + Vector2(0, -110), o.pos.y, "ember", 6 + t, {"tier": t})
 			elif i == 2:   # 火山起手：身后熔岩喷柱 + 脚下裂缝圈
 				var fl: bool = float(o.face) < 0.0
 				if raw:
 					_ey_rawi(pv, o, "raw_s3cast", o.pos, 0.0, px * 1.13)
 					return
-				_ey_push(pv, o, "s3cast_up", o.pos, "up", {"flip": fl, "sk": -6.0, "fopo": o, "foff": Vector2.ZERO})
-				_ey_push(pv, o, "s3cast_gd", o.pos, "gd", {"flip": fl, "fopo": o, "foff": Vector2.ZERO})
-				R._light(o, o.pos + Vector2(0, -60), 170.0, 0.7, 0.15, p.light)
-				if pv.mode() == 1:
-					R._grains(o, o.pos + Vector2(0, -40), o.pos.y, "rock", 5, {"tier": 2})
+				_ey_push(pv, o, "s3cast_up", o.pos, "up", {"flip": fl, "sk": -6.0, "fopo": o, "foff": Vector2.ZERO})   # 喷柱与落点爆团同一种火柱 / 熔岩块
+				R._light(o, o.pos + Vector2(0, -60), 170.0, 0.7, 0.15, p.light)   # 脚下裂缝圈（_gd）、碎岩颗粒删去：docs/429 第 5 项
 
 
 ## 地面层：一次性贴地件、循环熔岩（连携 / 旧连携技）、熔岩池 / 熔池（读 o.hw.pools）、熔蚀裂纹、抛射物影子、火山期间脚下热圈
@@ -200,8 +174,7 @@ static func _ey_floor(pv: P, o) -> void:
 	var cv = o.cv
 	var id: String = str(o.id)
 	var px: float = g.PX
-	if not o.hw.is_empty() and o.hw.has("pulse") and not (o.hw.pulse as Dictionary).is_empty():
-		pv._draw_strip(cv, "ey_aura_gd", pv.frame_of(0.0), pv._snap(o.pos + Vector2(0, 2)), false, false)
+	# 火山期间脚下热圈删去（docs/429 第 5 项）
 	for l in o.hw.get("pools", []):
 		var key: String = _ey_pool_key(pv, l, "gd")
 		if key == "":

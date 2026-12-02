@@ -595,7 +595,10 @@ func _configure_phone_glyphs() -> void:
 		factor = 1.5
 	elif dev_args().has("--phone-ink-test"):
 		preload("res://scripts/ui.gd").phone_ink = true
-	if factor > 1.0:
+	# 手机网页字形过采样倍率（12-02 docs/50 §46 方案 A 测量）：web/glyph_os（缺省 1 = 按画布倍数）；< 1 时字形按更小的尺寸栅格化再放大
+	var gos: float = load("res://scripts/core/balance.gd").v("web/glyph_os", 1.0) if mobile_web() or dev_args().has("--glyphostest") else 1.0
+	factor *= gos
+	if factor != 1.0:
 		var win := get_window()
 		var refresh := func() -> void:
 			# 仅提高根视口字形图集采样；世界、HUD 的最终画布大小仍跟随原 DPR 上限。

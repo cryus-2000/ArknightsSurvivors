@@ -490,7 +490,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var first := true
 	for off in [-165.0, -55.0, 55.0, 165.0]:
 		var p: Vector2 = g.ppos - Vector2.from_angle(a) * 640.0 + nrm * (off + shift)
-		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first})
+		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = p
 		w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 1280.0)
 		first = false

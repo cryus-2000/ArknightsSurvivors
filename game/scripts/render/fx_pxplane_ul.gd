@@ -97,7 +97,7 @@ static func _burst(r, o, R, p: Dictionary, at: Vector2, es: Array, n: int, lr: f
 	if not es.is_empty():
 		var e: Dictionary = es[0]
 		hp = e.pos + Vector2(0, -float(e.r) * 0.5)
-	R._grains(o, hp, at.y + 2.0, "ink", mini(n, 2 + es.size() + n / 2), m)
+	# docs/429 第 5 项：水滴颗粒删掉（水冠帧条里已有水团），只留照地光
 	R._light(o, hp, lr, li * MI.lit_k(r.g), 0.12, p.light)
 
 
@@ -127,26 +127,22 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 					_trim_slams(r, o)
 					_pair(r, o, "atk_r%d_e%d" % [_bucket(ra, ATK_R), t], c, false, {"ulslam": true})
 					_burst(r, o, R, p, c, es, 3 + t, 120.0, 0.45)
-				"撼地":
-					_strip(r, o, "quake_r%d_gd" % _bucket(ra, QUAKE_R), c, "gd")
+				"撼地":   # docs/429 第 5 项：撼地 1 像素细涟漪删掉（普攻只留水冠 + 锚印）
+					pass
 				"定点爆破":
 					_pair(r, o, "echo_r%d" % _bucket(ra, ECHO_R), c)
 					_burst(r, o, R, p, c, es, 3, 90.0, 0.3)
 				"锁链回旋":
-					_strip(r, o, "whirl_r%d_gd" % _bucket(ra, WHIRL_R), c, "gd", true)
-					R._grains(o, c + Vector2(0, -16), c.y + 2.0, "ink", 4, {"tier": t, "grain_spd": 1.3})
+					_strip(r, o, "whirl_r%d_gd" % _bucket(ra, WHIRL_R), c, "gd", true)   # docs/429 第 5 项：水滴颗粒删掉
 		"ul_breach":   # S3 虎鲸（docs/266 §8）掷锚出手：身前破水
 			var fr: Vector2 = d.from
 			var dv0: Vector2 = ((d.to as Vector2) - fr).normalized() if (d.to as Vector2).distance_to(fr) > 1.0 else Vector2(o.face, 0)
-			_pair(r, o, "bite_r22", fr + dv0 * 20.0)
-			R._grains(o, fr + dv0 * 20.0 + Vector2(0, -10), fr.y + 2.0, "ink", 4, {"tier": 2})
-			_rt(r, o, "swing", "up", SWING_LIFE, {"c": fr, "dv": dv0, "gp": fr, "gy": fr.y + 1.5})   # 挥锚：锚尖从地上抡起一道带水的弧（docs/266 §10）
+			_pair(r, o, "bite_r22", fr + dv0 * 20.0)   # docs/429 第 5 项：破水只留这一记小水冠；颗粒、挥锚水弧（swing）删掉
 		"ul_orca":   # 虎鲸出发（docs/266 §9：不再画整条拖痕，免得读成他冲出去；尾后白沫与水滴在 _draw_orca 里）
 			pass
 		"ul_bite":   # 锚咬地（S1 掷锚落点；S3 旧冲锋版。S3 虎鲸不经过这里）
 			var at: Vector2 = d.at
-			_pair(r, o, "bite_r%d" % (22 if d.get("big", false) else 14), at)
-			R._grains(o, at + Vector2(0, -8), at.y + 2.0, "ink", 3, {"tier": t})
+			_pair(r, o, "bite_r%d" % (22 if d.get("big", false) else 14), at)   # docs/429 第 5 项：水滴颗粒删掉
 		"ul_reel":   # S1 钩住开始往回拽：精一起被拽的怪身后一道 V 字水沟
 			if t >= 1:
 				var an: Dictionary = d.an
@@ -157,8 +153,8 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			_trim_slams(r, o)
 			_pair(r, o, "s1_r%d_e%d" % [_bucket(float(d.r) * 0.5, S1_R), t], c1, false, {"ulslam": true})
 			_burst(r, o, R, p, c1, d.get("es", []), 8 + 2 * t, 170.0, 0.65)
-		"ul_zip":   # S3 冲锋开始：身后一道深海拖痕（落地后一拍一拍冷下去）；虎鲸按实际冲锋时长校正到点时刻
-			_rt(r, o, "zip", "gd", float(d.dur) + TRAIL_COOL, {"a": d.a, "b": d.b, "dur": float(d.dur), "gp": d.a})
+		"ul_zip":   # S3 冲锋开始：docs/429 第 5 项删掉深海拖痕（S3 只留虎鲸 + 预兆环 + 水冠）
+			pass
 		"ul_land":
 			var c2: Vector2 = d.c
 			if d.get("s3", false):
@@ -166,7 +162,7 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 					g.ult.shake(3.0, 0.12)
 				var an6: Dictionary = o.hw.get("anchor", {})
 				var dv6: Vector2 = ((an6.land as Vector2) - (an6.S as Vector2)).normalized() if an6.has("S") and (an6.land as Vector2).distance_to(an6.S) > 1.0 else Vector2(o.face, 0)
-				_rt(r, o, "shatter", "up", 2.0 / 15.0 + 0.02, {"gp": c2, "gy": c2.y + 2.0, "dv": dv6, "t0": _beat_t0(g)})
+				# docs/429 第 5 项：鲸身碎开水花（shatter）并进落地水冠，不另画
 				var bt0: float = _beat_t0(g)   # 爆点第 1 帧（最亮）要占满一拍
 				var s3k: String = "s3_r%d" % _bucket(float(d.r) * 0.5, [70, 85])
 				_strip(r, o, s3k + "_up", c2, "up", false, {"t0": bt0})
@@ -192,19 +188,14 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			_strip(r, o, "small_r25_gd", d.p, "gd")
 		"ul_hook_hit":   # 精二掷锚 / 锚链应答落地
 			var c3: Vector2 = d.c
-			_pair(r, o, "bite_r22", c3)
-			_strip(r, o, "echo_r%d_gd" % _bucket(float(d.r) * 0.5, ECHO_R), c3, "gd")
+			_pair(r, o, "bite_r22", c3)   # docs/429 第 5 项：外圈细涟漪 echo_gd 删掉
 			_burst(r, o, R, p, c3, d.get("es", []), 5, 130.0, 0.5)
 		"ul_hook_drag":   # 拖回：沿线被拖的怪身后 V 字水沟
-			var hk2: Dictionary = d.hk
-			for dg in hk2.get("drag", []):
-				_rt(r, o, "wake", "gd", float(hk2.dur) + WAKE_TAIL, {"e": dg.e, "from": dg.from, "t1": g.t + float(hk2.dur), "gp": dg.from, "w": 2})
+			pass   # docs/429 第 5 项：精二掷锚的拖拽水沟删掉（锁链本身就表现了拖回）
 		"ul_hook_arrive":
 			var es2: Array = d.get("es", [])
-			if not es2.is_empty():
-				var e0: Dictionary = es2[0]
-				_strip(r, o, "small_r16_gd", e0.pos, "gd")
-				R._grains(o, e0.pos + Vector2(0, -6), float(e0.pos.y) + 2.0, "ink", 2 + mini(3, es2.size()), {"tier": t})
+			if not es2.is_empty():   # docs/429 第 5 项：到位小涟漪和颗粒删掉
+				pass
 		"skill":
 			if int(d.get("i", -1)) == 1:   # S2 必须维系的界限：实心链环从脚下扩到锚击半径（跟着人走），之后脚下常驻一圈慢慢转（floor_layer）
 				_rt(r, o, "s2ring", "gd", S2_OPEN, {"gp": o.pos, "fo": Vector2.ZERO, "tier": maxi(t, 1)})
@@ -217,7 +208,7 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			_pair(r, o, "bite_r22", tp)
 			for e in d.get("pull", []):
 				_rt(r, o, "wake", "gd", 0.5 + WAKE_TAIL, {"e": e, "from": e.pos, "t1": g.t + 0.5, "gp": e.pos, "w": 1})
-			R._grains(o, tp + Vector2(0, -12), tp.y + 2.0, "ink", 6, {"tier": 1})
+			# docs/429 第 5 项：水滴颗粒删掉
 			R._light(o, tp + Vector2(0, -10), 160.0, 0.5, 0.14, p.light)
 
 
@@ -267,12 +258,7 @@ static func over(r, o) -> void:
 	if h.has("anchor") and not h.anchor.is_empty() and h.anchor.get("orca", false):   # S3 虎鲸：不画锚和锁链；虎鲸贴水游时每拍身边甩两颗水滴
 		var an3: Dictionary = h.anchor
 		if str(an3.phase) == "orca" and r.mode() == 1 and float(an3.t) < float(an3.dur) - SU.ORCA_LEAP:
-			var beat3: int = int(floor(g.t * 15.0))
-			if int(an3.get("_pxb", -1)) != beat3:
-				an3["_pxb"] = beat3
-				var R3 = load("res://scripts/render/fx_recipe.gd").of(g)
-				var hp3: Vector2 = an3.head
-				R3._grains(o, hp3 + Vector2(0, -8), hp3.y + 2.0, "ink", 2, {"tier": 2, "grain_spd": 0.8}, -(((an3.land as Vector2) - (an3.S as Vector2)).normalized()))
+			pass   # docs/429 第 5 项：贴水游时每拍甩的水滴颗粒删掉（尾流水珠 _draw_trail 已经有了）
 	elif h.has("anchor") and not h.anchor.is_empty():
 		var an: Dictionary = h.anchor
 		var k: float = clampf(float(an.t) / maxf(0.001, float(an.dur)), 0.0, 1.0)
@@ -293,11 +279,7 @@ static func over(r, o) -> void:
 				var pz: Vector2 = (an.to as Vector2) + Vector2(0, -6)
 				chain(r, o.cv, hand, pz, 3 if float(an.t) < 0.1 else 2, t, false)   # 咬地后头两拍锁链绷直一闪
 				SU._hw_draw_anchor(o, pz, d, 1.0)
-				var beat: int = int(floor(g.t * 15.0))
-				if r.mode() == 1 and int(an.get("_pxb", -1)) != beat:   # 画面专用键：每拍脚下甩两颗水滴（玩法不读）
-					an["_pxb"] = beat
-					var R = load("res://scripts/render/fx_recipe.gd").of(g)
-					R._grains(o, o.pos + Vector2(0, -6), o.pos.y + 2.0, "ink", 2, {"tier": 2, "grain_spd": 0.8}, -(((an.land as Vector2) - (an.start as Vector2)).normalized()))
+				# docs/429 第 5 项：冲锋时每拍脚下甩的水滴颗粒删掉
 	for hk in h.get("hooks", []):
 		var p: Vector2 = (hk.head as Vector2) + Vector2(0, -6)
 		if o.def.has("native_motion") and str(hk.phase) == "fly":
@@ -329,7 +311,7 @@ static func sort_items(r, o, out: Array) -> void:
 	var an: Dictionary = o.hw.get("anchor", {})
 	if not an.is_empty() and an.get("orca", false):
 		var tq: float = floorf(float(an.t) * 15.0) / 15.0   # 按 15 fps 节拍取姿势
-		for gi in [2, 1, 0]:   # 身后 2 帧残影（逐帧变淡）+ 本体
+		for gi in [0]:   # docs/429 第 5 项：身后 2 帧残影删掉，只画本体
 			var pose: Array = _orca_pose_t(o, an, tq - float(gi) / 15.0)
 			if not pose.is_empty():
 				var oi := {"ulrt": "orca", "gp": pose[0], "z": pose[1], "pitch": pose[2], "dv": pose[3], "clip": pose[4], "ghost": gi, "skey": (pose[0] as Vector2).y + 1.0 - 0.01 * float(gi), "oid": str(o.id)}
@@ -898,8 +880,7 @@ static func _draw_orca(r, ci, it: Dictionary) -> void:
 	var ghost: int = int(it.get("ghost", 0))
 	var beat: int = int(floor(g.t * 15.0))
 	if it.clip:   # 破水：地面拉起一段水柱，鲸在柱子上方、头朝上
-		if ghost == 0:
-			_breach_column(r, ci, gpos, clampf((z + 22.0) / 26.0, 0.0, 1.0), beat)
+		# docs/429 第 5 项：破水水柱（_breach_column）删掉，出水点由 bite_r22 小水冠表现
 		z += 6.0
 		pitch = -0.8
 	var e0 := Vector2(dv.x, dv.y * SY).normalized()

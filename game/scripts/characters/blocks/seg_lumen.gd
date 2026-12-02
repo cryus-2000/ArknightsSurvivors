@@ -269,7 +269,9 @@ static func _h3_light_burst(o, lm: Dictionary, b: Dictionary) -> void:
 		g.fx.append({"kind": "rays", "pos": tp + Vector2(0, -40), "life": 0.6, "max": 0.6, "col": H3_WARM, "op_spoke": true})
 	_h3_vsparks(o, tp + Vector2(0, -30), H3_WARM, 18, 240.0, 0.5, 3.0, 160.0)
 	o.float_text(tp + Vector2(0, -90), str(bu.get("src", "")), H3_WARM, 18)
-	g.shake = maxf(g.shake, 4.0)
+	o.impact_pause(0.04)   # 塔爆顿帧 40 ms（docs/429 第 6 项 B4，只在玩家局走）
+	if g.ult != null:
+		g.ult.shake(3.0, 0.12)   # 原 g.shake 没人读（docs/429 第 6 项 C3），改走 ult.shake
 	_h3_sfx(o, "big")
 	lm.tower_pos = Vector2.INF
 

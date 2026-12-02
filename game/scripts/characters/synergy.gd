@@ -391,7 +391,6 @@ static func _step_dash(a: Dictionary, dt: float) -> bool:
 		p.sparks(tp, a.dir, c, 6, 160.0)
 		if not p.acting():
 			p.play_vis_anim("attack")
-		p.screen_shake(0.12)
 		a.phase = 2
 		a.t_phase = a.age
 		return false

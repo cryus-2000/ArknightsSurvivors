@@ -319,8 +319,9 @@ export function create(o) {
     fireBurst(4, 0, Y * k, R * 0.15, R * 1.5, 0.26, R * 0.36 * k, 10);
     if (E >= 1 && !sm) { fireBurst(5, -R * 0.55, Y * 0.8, R * 0.2, R * 2.5, 0.3, R * 0.24, 30, 1 / 15); fireBurst(5, R * 0.55, Y * 0.85, R * 0.2, R * 2.5, 0.3, R * 0.24, 30, 1 / 15); }
     if (E >= 2 && !sm) for (const x of [-0.45, 0, 0.45]) column(x * R, R * 0.13, R * 0.9, 0.3, 0.04, 6);
-    sparkBurst(sm ? 6 : 10 + 4 * E, 0, Y * k, R * 9 * k, 0.28);
-    if (E >= 1 || sm) chunkBurst(sm ? 2 : 3 + E, 0, Y * k * 0.6, R * 4.5 * k, 0.9, 1.6, 0.55, 1.3);
+    // docs/429 第 5 项（同招元素 ≤3）：每档只留一种点缀——E0 火星线、E1 熔岩块（替掉火星）、E2 三股小火柱（替掉熔岩块）
+    if (sm || E === 0) sparkBurst(sm ? 6 : 10 + 4 * E, 0, Y * k, R * 9 * k, 0.28);
+    if (sm || E === 1) chunkBurst(sm ? 2 : 3 + E, 0, Y * k * 0.6, R * 4.5 * k, 0.9, 1.6, 0.55, 1.3);
     S.segs = segsOf(Rg, sm ? 3 : 4, 0.7);
     S.cr = crk(E >= 1 && !sm ? 5 : 3, R * 0.25, R * 0.45, R * 0.7);
   }
@@ -335,8 +336,7 @@ export function create(o) {
       column(Math.cos(a) * R * 0.8, R * (E >= 2 ? 0.12 : 0.09), R * (E >= 2 ? 0.75 : 0.5), 0.3, 0.03 + Rg.range(0, 0.05), E >= 2 ? 5 : 3);
     }
     S.ring = Array.from({ length: nT }, (_, i) => i * TAU / nT);
-    sparkBurst(12 + 4 * E, 0, Y, R * 8, 0.3);
-    if (E >= 1) chunkBurst(3 + E, 0, Y * 0.6, R * 4, 1, 1.8, 0.6);
+    sparkBurst(12 + 4 * E, 0, Y, R * 8, 0.3);   // 熔岩块删去（docs/429 第 5 项：留 强化弹 + 二段爆团 + 火苗 / 火柱圈）
     S.segs = segsOf(Rg, 5, 0.72);
     S.embers = Array.from({ length: 10 + 3 * E }, () => { const a = Rg.range(0, TAU), r = R * Rg.range(0.55, 1.0); return { x: Math.cos(a) * r, y: Math.sin(a) * r, d: Rg.range(0.1, 0.5) }; });
     S.cr = E >= 2 ? crk(6, R * 0.2, R * 0.55, R * 0.85) : [];
@@ -349,7 +349,7 @@ export function create(o) {
     if (E >= 2) {
       column(-R * 0.6, R * 0.16, R * 1.25, 0.38, 1 / 15, 18);
       column(R * 0.62, R * 0.16, R * 1.35, 0.38, 1 / 15, 18);
-      for (let i = 0; i < 8; i++) column(Math.cos(i * TAU / 8) * R * 0.8, R * 0.08, R * 0.45, 0.28, 0.08, 3);
+      // E2 柱脚火苗圈删去（docs/429 第 5 项：三柱已够区分精二）
     }
     sparkBurst(14 + 6 * E, 0, -R * 0.6, R * 7, 0.34, 0.9);
     emberBurst(6 + 2 * E, 0, -R * 0.8, R * 3, 0.7);
@@ -366,7 +366,7 @@ export function create(o) {
     sparkBurst(26, 0, Y, R * 9.5, 0.32);
     emberBurst(8, 0, Y, R * 3, 0.7);
     chunkBurst(6, 0, Y * 0.5, R * 4.2, 1.2, 2.2, 0.7, 1.4);
-    S.petals = flyers(9, 1.8, 2.8, 1.4, 2.2, 0.55).map((f) => ({ ...f, s: f.s * Math.max(3, R * 0.11) }));
+    S.petals = [];   // 花瓣碎片删去（docs/429 第 5 项：火山落点留 火团 + 火星线，熔岩块已在爆团里）
     S.segs = segsOf(Rg, 5, 0.74);
     S.cr = crk(7, R * 0.2, R * 0.6, R * 0.95);
   }

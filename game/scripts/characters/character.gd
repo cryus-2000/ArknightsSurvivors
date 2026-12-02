@@ -2882,7 +2882,7 @@ func _fx_strip(name: String, frames: int, frame: int, p: Vector2, anchor := Vect
 		if gs[1] and _LateRead.thick_of(self) > 0:
 			_cv_flush()
 			_LateRead.thick_under(g.wcv, tx, Rect2(fw * (frame % frames), 0, fw, fh), Rect2(-Vector2(fw, fh) * anchor, Vector2(fw, fh)), p.round(), ang, Vector2(-k if flip else k, k), col)
-	cv.draw_set_transform(p.round(), ang, Vector2(-k if flip else k, k))
+	cv.draw_set_transform(p.round(), A.qang(ang), Vector2(-k if flip else k, k))   # 角度吸附（docs/429 第 4 项）
 	cv.draw_texture_rect_region(tx, Rect2(-Vector2(fw, fh) * anchor, Vector2(fw, fh)), Rect2(fw * (frame % frames), 0, fw, fh), col)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true

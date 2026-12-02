@@ -88,10 +88,7 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			if raw:
 				_lg_raw(pv, "raw_start_e%d" % t, hand, (d.get("dir", Vector2.RIGHT) as Vector2).angle(), px)
 				return
-			_lg_up(pv, o, "fire_e%d_up" % t, o.pos, o.pos.y + 2.0, float(o.face) < 0.0, true)
-			R._light(o, hand, 60.0, 0.3, 0.1, p.light)
-			if t >= 1:
-				R._grains(o, hand, o.pos.y + 2.0, "twinkle", 1 + t, {"tier": t}, d.get("dir", Vector2.RIGHT))
+			R._light(o, hand, 60.0, 0.3, 0.1, p.light)   # docs/429 第 5 项：出手笔光 + 字环（fire_up）、笔尖闪烁颗粒删掉（普攻 = 彗星 + 命中星芒 + 墨点）
 		"hit":   # 「言」命中（原作 hit_01）：白色星芒 + 不规整长碎刺，冷成深蓝 → 墨；地上一圈墨环
 			var e: Dictionary = d.e
 			var at: Vector2 = d.get("at", e.pos)
@@ -99,11 +96,9 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				_lg_raw(pv, "raw_hit_e%d" % t, at, (at - o.pos).angle(), px)
 				return
 			_lg_up(pv, o, "hit_e%d_up" % t, at, float(e.pos.y) + 1.0)
-			_lg_gd(pv, "hit_e%d_gd" % t, e.pos + Vector2(0, 2))
+			# docs/429 第 5 项：地面墨环（hit_gd）删掉
 			R._light(o, at, 90.0 + 20.0 * t, 0.5 + 0.1 * t, 0.12, p.light)
-			R._grains(o, at, float(e.pos.y) + 2.0, "ink", 1 + t, {"tier": t}, (at - o.pos).normalized())
-			if t >= 1:
-				R._grains(o, at, float(e.pos.y) + 2.0, "twinkle", t, {"tier": t})
+			R._grains(o, at, float(e.pos.y) + 2.0, "ink", 1 + t, {"tier": t}, (at - o.pos).normalized())   # docs/429 第 5 项：精一起的闪烁颗粒删掉，只留墨点
 		"exec":   # 殁亡处决（原作 hit_03）：交叉细字咒文链 + 竖墨柱；溢出伤害跳转 = 一笔墨（白笔头）写到下一只
 			var e2: Dictionary = d.e
 			var tt: int = maxi(t, 1)
@@ -117,11 +112,11 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			_lg_up(pv, o, "exec_e%d_up" % tt, foot, foot.y + 1.0)
 			_lg_gd(pv, "exec_e%d_gd" % tt, foot + Vector2(0, 2))
 			R._light(o, foot + Vector2(0, -40), 150.0, 0.75, 0.14, p.light)
-			R._grains(o, foot + Vector2(0, -30), foot.y + 2.0, "ink", 3 + tt, {"tier": tt})
+			# docs/429 第 5 项：墨点颗粒删掉（殁亡 = 咒文链 + 墨柱 + 墨笔跳转）
 			if d.has("to"):
 				var b: Vector2 = d.to
 				pv._push({"lrt": "jump", "a": d.at, "b": b, "t0": g.t + 0.05, "life": 4.0 / 15.0, "ly": "up", "gy": b.y + 12.0, "oid": "logos", "k": ""})
-				pv._push({"k": "lg_hits_e%d_up" % t, "t0": g.t + 0.05 + 2.0 / 15.0, "gp": pv._snap(b), "gy": b.y + 12.0, "flip": false, "ly": "up", "oid": "logos"})
+				# docs/429 第 5 项：跳转落点小星芒删掉（墨笔写到即止）
 		"lock_tick":   # 提喻每一跳：目标身上一颗小星芒 + 碎刺（白 → 冷）
 			var pts: Array = d.get("pts", [])
 			if pts.is_empty():
@@ -199,16 +194,14 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				if raw:
 					_lg_raw(pv, "raw_start_e%d" % maxi(t, 1), _lg_tip(pv, o), 0.0, px * 1.2)
 					return
-				_lg_up(pv, o, "fire_e%d_up" % maxi(t, 1), o.pos, o.pos.y + 2.0, float(o.face) < 0.0, true)
+				# docs/429 第 5 项：起手字环（fire_up）删掉
 				R._light(o, o.pos + Vector2(0, -30), 110.0, 0.5, 0.14, p.light)
 			elif si == 2:   # 延异视阈起手：双层字环 → 笔尖蓄势 → 开域爆亮
 				if raw:
 					_lg_raw(pv, "raw_seal", o.pos + Vector2(0, -20), 0.0, px)
 					return
-				_lg_up(pv, o, "s3open_up", o.pos, o.pos.y + 2.0, float(o.face) < 0.0, true)
-				var tip2: Vector2 = _lg_tip(pv, o)
+				var tip2: Vector2 = _lg_tip(pv, o)   # docs/429 第 5 项：起手双层字环 / 开域爆亮（s3open_up）、闪烁颗粒删掉（延异视阈 = 咒域 + 彗星 + 落点星芒）
 				R._light(o, tip2, 160.0, 0.8, 0.15, p.light)
-				R._grains(o, tip2, o.pos.y + 2.0, "twinkle", 5, {"tier": 2})
 
 
 ## 贴地层：一次性件 + 运行时贴地件 + 状态件（咒域、提喻目标脚下墨环、铭文 / 墓志铭）
@@ -230,13 +223,7 @@ static func _lg_draw_floor(pv: P, o) -> void:
 		for l in h.pools:
 			if str(l.b.get("look", "")) == "rune":
 				_lg_pool(pv, cv, l)
-	var lk = h.get("lock", {})
-	if lk is Dictionary and not lk.is_empty() and float(lk.get("t", 0.0)) > 0.0 and lk.e != null and not lk.e.dead:
-		var ramp: float = clampf(int(lk.n) / float(lk.b.get("ramp_n", 12.0)), 0.0, 1.0)
-		var rr: float = 11.0 + 5.0 * ramp
-		_lg_ell(pv, cv, lk.e.pos + Vector2(0, 3), rr, 1.0, 1, 7)
-		if pv.tier(o) >= 1:
-			_lg_ell(pv, cv, lk.e.pos + Vector2(0, 3), rr + 5.0, 0.8, 0, 11)
+	# docs/429 第 5 项：提喻目标脚下墨环（_lg_ell 两圈）删掉（提喻 = 咒文行 + 每跳小星芒）
 	var fn = h.get("fan", {})
 	if fn is Dictionary and not fn.is_empty() and float(fn.get("t", 0.0)) > 0.0:
 		_lg_fan(pv, cv, o, fn)

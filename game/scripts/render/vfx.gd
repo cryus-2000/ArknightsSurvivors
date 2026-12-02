@@ -1055,7 +1055,8 @@ func spr_rot(name: String, frame: int, pos: Vector2, ang: float, scale := Game.P
 	var fw: int = tx.get_width() / frames
 	var fh: int = tx.get_height()
 	var an := anchor_px if anchor_px.x >= 0.0 else Vector2(fw, fh) / 2.0
-	scale /= A.hires_of(tx)   # @2x 高清帧条（Codex fx30）：同一逻辑尺寸，像素密度加倍
+	scale = int_scale(scale) / A.hires_of(tx)   # 整数倍缩放（docs/429 第 4 项）；@2x 高清帧条（Codex fx30）：同一逻辑尺寸，像素密度加倍
+	ang = A.qang(ang)
 	if thick > 0:   # docs/247 V5：精一起主形加厚 1 格（同帧四向错 1 格、同色 55% 先垫一遍）
 		LateRead.thick_under(g.wcv, tx, Rect2(fw * (frame % frames), 0, fw, fh), Rect2(-an, Vector2(fw, fh)), pos + g.draw_off, ang, Vector2(-scale if flip else scale, scale), FD.capc(col))
 	g.wcv.draw_set_transform(pos + g.draw_off, ang, Vector2(-scale if flip else scale, scale))
@@ -1190,7 +1191,11 @@ const BOSS_STYLE := {
 func boss_color(type: String) -> Color:
 	return D.ENEMIES.get(type, {}).get("bcol", Color(1.0, 0.3, 0.65))
 
+## 同招元素 ≤3（docs/429 第 5 项 G1）：签名层缺省不画。r40 细环（连同它迸出的 bfx 颗粒圈）去掉；签名贴图在每招落点都和该招自己的主形
+## （刀光 / 水柱 / 炸点贴图 / 枪口火舌 / 命中冰花）重复，按 429b 逐招建议一并去掉。fx/boss_signature 1 = 恢复旧画法（贴图 + 环）
 func boss_signature(w: Dictionary) -> void:
+	if Bal.v("fx/boss_signature", 0.0) <= 0.0:
+		return
 	var e: Dictionary = w.owner
 	if e.type == "knight_boss" and w.get("skin", "") in ["ice_wave","ice_thrust","ice_field","ice_lance","ice_javelin","ice_wall"]: return
 	if not BOSS_STYLE.has(e.type):
@@ -1226,7 +1231,7 @@ func boss_pattern(w: Dictionary) -> void:
 				fx_sprite("fx_water_splash", w.pos, 2.5)
 			Sfx.play("tentacle", -7.0, 0.9)
 		_:
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": 40.0, "life": 0.3, "max": 0.3, "col": w.col})
+			# 弹幕招（ring / fan …）弹体本身就是主形，出弹点不再叠 r40 环（docs/429 第 5 项 G4）
 			Sfx.enemy("spit", w.pos.distance_to(g.ppos))
 	for i in range(start, g.fx.size()):
 		g.fx[i]["enemy"] = true

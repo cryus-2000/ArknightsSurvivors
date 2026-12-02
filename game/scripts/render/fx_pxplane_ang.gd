@@ -88,14 +88,17 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			var s1: bool = d.get("s1", false)
 			var z: int = _zi(float(d.get("r", 75.0)) / (75.0 * (1.4 if s1 else 1.0)))
 			var m: String = "s1" if s1 else "n"
-			_up(o, "land_%s_e%d_z%d_up" % [m, t, z], c, {"sk": 24.0})   # 星芒在身体高度，排序往前补，压在落点附近的敌人上
-			_gd(o, "land_%s_e%d_z%d_gd" % [m, t, z], c)
-			if t >= 1 and not s1:   # 精一「重力停顿」：落点一圈亮紫环往里收（docs/310 §4.2：原来只是落点帧条换变体，只画）
-				CUE.push(r, o, {"p": c, "shape": "in", "r": float(d.get("r", 75.0)) * 0.85, "c": V[5], "n": 6, "life": 0.35})
+			# docs/429 第 5 项（同招元素 ≤3）：普攻 = 重力弹 + 碎片内爆 + 星芒，精二失重井替掉星芒；
+			# 速充模式 = 重力弹 + 光刺（钉地星芒）+ 弹药珠，不再出贴地碎片与 tri 颗粒；精一断弧（原 CUE 收紧环）删去，改为帧条里碎片多 2 枚
+			if s1 or t < 2:
+				_up(o, "land_%s_e%d_z%d_up" % [m, t, z], c, {"sk": 24.0})   # 星芒在身体高度，排序往前补，压在落点附近的敌人上
+			if not s1:
+				_gd(o, "land_%s_e%d_z%d_gd" % [m, t, z], c)
 			# docs/270 补齐（11-05）：落点一盏照地灯（普攻 130–150 / 0.6–0.68，S1 爆发 160–180 / 0.8–0.88，0.15 秒）；
-			# 颗粒改成黑紫三角碎块 tri（6–10 px，有重量、落地会弹）：普攻 4 颗、S1 12 颗
+			# 颗粒改成黑紫三角碎块 tri（6–10 px，有重量、落地会弹）：普攻 4 颗（与帧条碎片同一种元素）
 			R._light(o, c + Vector2(0, -10), (160.0 if s1 else 130.0) + 10.0 * t, (0.8 if s1 else 0.6) + 0.04 * t, 0.15, p.light)
-			R._grains(o, c + Vector2(0, -10), c.y + 2.0, "tri", 12 if s1 else 4, {"tier": t})   # S1 12 颗：拥挤降噪（fx_dim）后约 7 颗
+			if not s1:
+				R._grains(o, c + Vector2(0, -10), c.y + 2.0, "tri", 4, {"tier": t})
 		"shape":   # 双重 / 三重引力的第二、三次拉：往里收的断续环 + 小星芒（回响）
 			if d.get("circle", false) and str(d.get("src", "")) == "双重引力":
 				if _beat_n(o, "echo") >= 2:
@@ -118,24 +121,18 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			_gd(o, "rib_e%d_z%d_r%d_gd" % [maxi(1, t), z2, int(RIB_ROT[rn % 4])], c2, ex)
 		"skill":
 			var si: int = int(d.get("i", -1))
-			if si == 0:   # 速充模式：杖头一记星芒（跟她），头顶的弹药珠是状态件
+			if si == 0:   # 速充模式：头顶的弹药珠是状态件；杖头星芒删去（docs/429 第 5 项），只留照地一亮
 				var mz: Vector2 = _muzzle(o)
-				_up(o, "s1cast_up", mz, {"fo": mz - o.pos, "sk": maxf(0.0, o.pos.y - mz.y)})
 				R._light(o, mz, 90.0, 0.5, 0.12, p.light)
 			elif si == 1:   # 微粒模式：场外一圈短划收到环带
 				var st: Dictionary = _field_state(o, "ring")
 				var c3: Vector2 = st.get("c", g.ppos if g.demo_op == "" else o.pos)
 				if c3 != Vector2.INF:
 					_gd(o, "bandop_z%d_gd" % _zi(float(st.get("ring", 110.0)) / 110.0), c3, _field_follow(o, c3))
-			elif si == 2:   # 反重力模式：场边从外往里收亮一下 + 头顶一圈亮点收成重力核心
-				var st2: Dictionary = _field_state(o, "lift")
-				var c4: Vector2 = st2.get("c", g.ppos if g.demo_op == "" else o.pos)
-				if c4 != Vector2.INF:
-					_gd(o, "liftop_z%d_gd" % _zi(float(st2.get("r", 220.0)) / 220.0), c4, _field_follow(o, c4))
+			elif si == 2:   # 反重力模式：头顶收成重力核心（场边点线、起手闪烁颗粒删去，docs/429 第 5 项：留核心 + 波纹 + 大碎石）
 				var cp: Vector2 = o.pos + Vector2(0, CORE_Y)
 				_up(o, "gcore_cast_up", cp, {"fo": cp - o.pos, "sk": -CORE_Y + 1.0})
 				R._light(o, cp + Vector2(0, 40), 160.0, 0.7, 0.15, p.light)
-				R._grains(o, cp, o.pos.y + 2.0, "twinkle", 5, {"tier": 2})
 		"ang_splash":   # 升级卡「扩散」：往里收的断续环（每拍至多 2）
 			if _beat_n(o, "sp") >= 2:
 				return
@@ -158,10 +155,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				_links.pop_front()
 		"ang_link_land":
 			var c5: Vector2 = d.c
-			_up(o, "lk_land_up", c5)
-			_gd(o, "lk_land_gd", c5)
+			_up(o, "lk_land_up", c5)   # docs/429 第 5 项：连携只留 大碎片 + 落定星芒（暗凹、tri 颗粒、碎片尾迹删去）
 			R._light(o, c5 + Vector2(0, -12), 150.0, 0.7, 0.15, p.light)
-			R._grains(o, c5 + Vector2(0, -10), c5.y + 2.0, "tri", 4, {"tier": 2})
 
 
 func _field_state(o, look: String) -> Dictionary:
@@ -333,19 +328,10 @@ func draw_rt(ci, it: Dictionary) -> void:
 					renderer._glow(head + c0 * px, V[7])
 				for dd in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 					renderer._px(ci, head + (c0 + dd) * px, V[5] if front else V[4])
-		"lks":   # 连携碎片 + 尾迹（同 pxplane_ang_art.link_trail）
+		"lks":   # 连携碎片（1 像素尾迹删去，docs/429 第 5 项）
 			var L: Dictionary = it.L
 			var age: float = g.t - float(L.t0)
 			var j2: int = int(it.j)
-			for q2 in [[1, 5], [2, 5], [3, 4], [4, 4], [5, 3], [6, 2]]:   # 每 0.01 秒一个采样点，相邻两点连成 1 像素线
-				var a2: float = age - 0.01 * float(q2[0])
-				if a2 <= 0.0:
-					break
-				var pa: Vector2 = _link_pos(L, a2 + 0.01, j2)
-				var pb: Vector2 = _link_pos(L, a2, j2)
-				var ns: int = maxi(1, int(pa.distance_to(pb) / px))
-				for s in ns + 1:
-					renderer._px(ci, pa.lerp(pb, float(s) / float(ns)), V[int(q2[1])])
 			renderer._draw_strip(ci, "an_lk_shard_up", renderer.frame_of(float(j2) / 15.0), Pxp._snap(_link_pos(L, age, j2)), false, false)
 		"lens":   # 致密的重力透镜：弹道两侧往弹头收拢的 1 像素点线（只在选了节点时）
 			var s2: Dictionary = it.s

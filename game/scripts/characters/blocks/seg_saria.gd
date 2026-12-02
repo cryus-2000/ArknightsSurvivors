@@ -872,7 +872,8 @@ static func h4_calc_start(o, b: Dictionary) -> void:
 	o.spawn_fx_sprite("fx_circle_amber", g.ppos + Vector2(0, 6), g.PX * 3.0)
 	if b.has("banner"):
 		o.show_banner(str(b.banner))
-	g.shake = maxf(g.shake, 3.0)
+	if g.ult != null:
+		g.ult.shake(3.0, 0.12)   # 钙质化：原 g.shake 没人读（docs/429 第 6 项 C3），改走 ult.shake
 
 
 # ---------------------------------------------------------------- 塞雷娅：画面

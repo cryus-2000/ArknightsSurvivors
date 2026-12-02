@@ -5,7 +5,7 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 skadi n=14 ms=9
+PF FXLAZY t=0.0 skadi n=14 ms=7
 DOCTOR RUN note: death f0 != idle f0（倒下条待 Codex 第二批）
 DOCTOR RUN failures=0
 PF RUNRELEASE tex=0 audio=0

@@ -61,6 +61,8 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			if bl.is_empty():
 				return
 			var path: bool = d.get("path", false)
+			if path:   # docs/429 第 5 项：精二余像消散时沿路落剑不再画（S2 只留光柱 + 刀光 + 焦痕）
+				return
 			var sw: Array = [14, 2] if path else TX_SW[t]
 			var cap: int = 12 if path else TX_RAIN_CAP[t]
 			var lst2: Array = bl.slice(0, cap)
@@ -88,8 +90,7 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			if pv.mode() == 1:
 				R._light(o, b0 + Vector2(0, -20), 120.0, 0.35, 0.1, p.light)
 		"tx_trail":   # 精二余像：地上两道残像边线，life 秒内淡掉（消散时的落剑走 tx_rain path）
-			if not raw:
-				pv._push({"tr": true, "a": d.get("from", o.pos), "b": d.get("to", o.pos), "w": float(d.get("w", 44.0)), "t0": g.t, "life": float(d.get("life", 0.6)), "ly": "gd2", "oid": str(o.id), "k": ""})
+			pass   # docs/429 第 5 项：精二余像的残像边线删掉
 		"tx_scar":   # 次元斩：一道腰高细长直线刀痕（判定线两端外延），scar 秒后碎开
 			var hold: int = maxi(1, int(round(float(d.get("life", 0.22)) * 15.0)))
 			if d.get("one", false):   # 一刀一道（fx/texas_s3_single_slash；11-06 用户「不要太粗，但是要亮」）：芯 2 格（末刀 3 格）近白 + 两侧一格淡琥珀，命中两拍过曝白 + 每格辉光，到点一拍断掉
@@ -123,7 +124,12 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				pv._push({"k": "tx_xcut_up_d%d" % dk[0], "t0": g.t, "gp": pv._snap(mid), "flip": dk[1], "ly": "up", "oid": str(o.id)})
 				pv._push({"k": "tx_xcut_gd_d%d" % dk[0], "t0": g.t, "gp": pv._snap(mid), "flip": dk[1], "ly": "gd", "oid": str(o.id)})
 			_tx_cuts(pv, o, d.get("es", []), 1, 3)
-			pv._burst_m(o, R, p, mid + Vector2(0, -20), mid.y + 2.0, d.get("es", []), 8, "shard", 200.0, 0.8)
+			if pv.mode() == 1:   # docs/429 第 5 项：碎晶颗粒删掉，只留照地光（同 _burst_m 的灯）
+				var les: Array = d.get("es", [])
+				if les.is_empty():
+					R._light(o, mid + Vector2(0, -20), 160.0, 0.48, 0.1, p.light)
+				else:
+					R._light(o, les[0].pos + Vector2(0, -float(les[0].r) * 0.5), 200.0, 0.8, 0.12, p.light)
 		"skill":
 			var i: int = int(d.get("i", -1))
 			if i == 1:   # 冲锋号令·γ型起手：琥珀光柱 + 脚下断续环
@@ -132,18 +138,15 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 					pv._push({"k": "tx_raw_spin_e%d" % tt, "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": 0.0, "sc": g.PX * 0.6, "oid": str(o.id)})
 				else:
 					pv._push({"k": "tx_order_e%d_up" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": float(o.face) < 0.0, "ly": "up", "oid": str(o.id), "fo": Vector2.ZERO})
-					pv._push({"k": "tx_order_e%d_gd" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id), "fo": Vector2.ZERO})
+					# docs/429 第 5 项：脚下断续环（order_gd）和碎晶颗粒删掉，起手只留光柱
 				if pv.mode() == 1:
-					R._grains(o, o.pos + Vector2(0, -30), o.pos.y, "shard", 5 + 2 * tt, {"tier": tt})
 					R._light(o, o.pos + Vector2(0, -30), 140.0, 0.6, 0.15, p.light)
 			elif i == 2:   # 剑雨滂沱起手：身边一圈 8 柄剑依次落下 + 剑阵
 				var ring: Array = []
 				for k in 8:
 					var a: float = TAU * float(k) / 8.0 + 0.2
 					ring.append({"p": o.pos + Vector2(cos(a), sin(a) * 0.72) * 104.0, "d": 0.035 * float(k), "a": 0.0, "fl": k % 2 == 1})
-				_tx_rain(pv, o, ring, "tx_sw_s22_e2", raw, 2)
-				if not raw:
-					pv._push({"k": "tx_array_r56_gd", "t0": g.t + 0.1, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id)})
+				_tx_rain(pv, o, ring, "tx_sw_s22_e2", raw, 2)   # docs/429 第 5 项：剑阵 tx_array_r56 删掉
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -20), 180.0, 0.6, 0.15, p.light)
 
@@ -396,9 +399,8 @@ static func _floor_tx(pv: P, o) -> void:
 				pv._draw_strip(cv, str(it.k), pv.frame_of(float(it.t0)), pv._gp(it), it.flip, true)   # 挂在人身上的件（fo）按施放者当前位置
 			"gd2":
 				_tx_draw_trail(pv, cv, it)
-			"rain":
-				for s in _tx_rain_items(pv, it, true):
-					pv._draw_strip(cv, str(s.k), pv.frame_of(float(s.t0)), s.gp, s.flip, true)
+			"rain":   # docs/429 第 5 项：落剑落点的贴地冲击 / 焦痕（_gd）不再画，落剑只留剑本体 + 碎晶
+				pass
 			"up":
 				if it.has("ln") and it.gs:
 					_tx_draw_line(pv, cv, it, true)
