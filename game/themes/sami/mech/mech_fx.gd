@@ -5171,6 +5171,67 @@ var ctrails: Array = []   # 已跳过的链段 [a, b, 出生 t, 种子]
 
 func shaman_draw(e: Dictionary) -> void:
 	sham_list[int(e.id)] = [e, g.t]
+	_sham_body(e, g.t)
+
+
+## ---- 祭鼓节拍（12-03，Boss 侧 shaman.gd：4 拍一小节，e.drum = {t 落拍, k 拍位 0–3, bar, heavy}，拍前 0.2 秒写入并 pose）。
+## 本体动作是原作攻击条（举杖 → 杖头前击，出手帧 f2 对齐落拍，world.gd._sfx_pose）；本作补的是落拍那一下的反馈：
+## 杖头点地处（本体朝向前 26 px、脚底）—— 重拍：本体往下一坐顿 2 帧、地里顶出 3–4 根小冰棱、雪沫往上喷、1 px 轻震；
+## 第 2 / 3 拍：轻一档（一根冰棱 + 少量雪沫）；第 4 拍空拍：只溅几粒雪（压力层停，不出新东西）。不画地面圆环。
+## 跳步（_hop，kb_self）：起跳往身后踢一点雪、落地溅一圈雪沫（施法者，不震）
+func _sham_body(e: Dictionary, now: float) -> void:
+	var sq := Vector2.ONE
+	var dr = e.get("drum")
+	if dr is Dictionary and now >= float(dr.t) and float(e.get("fx_drum_t", -1.0)) != float(dr.t):
+		e["fx_drum_t"] = float(dr.t)
+		e["fx_drum_k"] = int(dr.k)
+		_sham_beat(e, int(dr.k))
+	var u: float = now - float(e.get("fx_drum_t", -9.0))
+	if u >= 0.0 and u < 0.3:
+		var kk: int = int(e.get("fx_drum_k", 1))
+		var amp: float = 1.0 if kk == 0 else (0.45 if kk < 3 else 0.2)
+		var hold: float = 0.067 if kk == 0 else 0.0
+		var env: float = 1.0 if u < hold else pow(1.0 - (u - hold) / (0.3 - hold), 2.0)
+		sq *= Vector2(1.0 + 0.05 * amp * env, 1.0 - 0.08 * amp * env)
+	var hopping: bool = e.get("kb_self", false) and e.get("kb") is Vector2 and (e.kb as Vector2).length() > 60.0
+	if hopping and not e.get("fx_hop", false):
+		e["fx_hop"] = true
+		_sham_snow(e.pos + Vector2(0, float(e.r) * 0.8), -(e.kb as Vector2).normalized(), 6, 0.9)
+	elif not hopping and e.get("fx_hop", false):
+		e["fx_hop"] = false
+		e["fx_hland"] = now
+		for i in 8:
+			_sham_snow(e.pos + Vector2(0, float(e.r) * 0.8), Vector2.from_angle(TAU * float(i) / 8.0 + rng.randf_range(-0.3, 0.3)), 1, 0.7)
+	var lh: float = now - float(e.get("fx_hland", -9.0))
+	if lh < 0.18:
+		var eh: float = pow(1.0 - lh / 0.18, 2.0)
+		sq *= Vector2(1.0 + 0.04 * eh, 1.0 - 0.06 * eh)
+	e["sfx_sq"] = sq
+
+
+func _sham_snow(p: Vector2, dir: Vector2, n: int, k: float) -> void:
+	for i in n:
+		var aa: float = dir.angle() + rng.randf_range(-0.6, 0.6)
+		_add(p + Vector2(rng.randf_range(-5, 5), rng.randf_range(-2, 2)), Vector2.from_angle(aa) * rng.randf_range(40.0, 110.0) * k + Vector2(0, -rng.randf_range(30.0, 80.0) * k), rng.randf_range(0.25, 0.45), SNOW_DUST if i % 3 != 2 else IND[2], 2.0 if i % 2 == 0 else 3.0, 3, 320.0)
+
+
+func _sham_beat(e: Dictionary, k: int) -> void:
+	var fx: float = 1.0 if float(e.get("fx", 1.0)) >= 0.0 else -1.0
+	var tip: Vector2 = e.pos + Vector2(fx * 26.0, float(e.r) * 0.8)
+	_tl("beat", "k=%d bar=%d" % [k, int((e.drum as Dictionary).get("bar", -1))])
+	if k == 3:   # 空拍：杖头轻点，几粒雪
+		_sham_snow(tip, Vector2.UP, 3, 0.5)
+		return
+	if k == 0:   # 重拍
+		for i in 4:
+			var a: float = PI * (float(i) + 0.5) / 4.0 + rng.randf_range(-0.2, 0.2)
+			_spike(tip + Vector2(cos(a) * 14.0, sin(a) * 5.0 - 2.0), rng.randf_range(14.0, 24.0), rng.randf_range(6.0, 9.0), "shaman", -cos(a) * 0.5)
+		_sham_snow(tip, Vector2.UP, 14, 1.3)
+		sparks(tip + Vector2(0, -4), -PI * 0.5, 1.4, 6, 220.0, [IND[3], IND[2], IND[1]], true, 0.25)
+		g.world.kick(Vector2(0, 1), 1, 0.08)
+	else:
+		_spike(tip, rng.randf_range(12.0, 16.0), 6.0, "shaman", fx * 0.3)
+		_sham_snow(tip, Vector2.UP, 6, 0.9)
 
 
 func _arc_pts(a: Vector2, b: Vector2, h: float, sd: int, jit: float) -> PackedVector2Array:
