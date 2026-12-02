@@ -437,9 +437,21 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 无之花：落点开一朵巨花（r360）：5 片花瓣是 5 个窄扇区，瓣间是安全道，按顺序凋落（0.3 秒一片）
 func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var a0: float = (g.ppos - e.pos).angle() + PI / 5.0
-	for k in 5:
-		var w := w_cone(e, a0 + TAU * k / 5.0, deg_to_rad(18.0), 360.0, 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
+	# 12-03 去风车（fx 录克雷松 v4：5 片等角扇形 = 规整放射）：3–4 片；第 1 片指向队长 ±15°，其余随机角，
+	# 两两 ≥40° 且不正对（180° ± 25°）；各片半角 14–24°、半径 260 / 310 / 360 / 410 打乱（相差 ≥40）
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var angs: Array = [(g.ppos - e.pos).angle() + rng.randf_range(-deg_to_rad(15.0), deg_to_rad(15.0))]
+	var want: int = rng.randi_range(3, 4)
+	for t in 60:
+		if angs.size() >= want:
+			break
+		var a: float = rng.randf() * TAU
+		if angs.all(func(b): var d: float = absf(angle_difference(a, float(b))); return d >= deg_to_rad(40.0) and d <= PI - deg_to_rad(25.0)):
+			angs.append(a)
+	var rs: Array = [260.0, 310.0, 360.0, 410.0]
+	rs.shuffle()
+	for k in angs.size():
+		var w := w_cone(e, float(angs[k]), deg_to_rad(rng.randf_range(14.0, 24.0)), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
 	return 2.4
 
@@ -628,7 +640,7 @@ func _sow_all(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for wv in 3:
 		later(e, 0.6 * wv, func():
 			for k in 4:
-				var core: Vector2 = c + Vector2.from_angle(TAU * k / 4.0 + wv * 0.8) * (150.0 + 90.0 * ((k + wv) % 3))
+				var core: Vector2 = c + Vector2.from_angle(TAU * k / 4.0 + wv * 0.8 + g.rng_enemy.randf_range(-0.4, 0.4)) * (150.0 + 90.0 * ((k + wv) % 3) + g.rng_enemy.randf_range(-30.0, 30.0))   # 12-03：簇位加偏角，不再正十字
 				var a0: float = g.rng_enemy.randf() * TAU
 				for j in 3:
 					var p: Vector2 = core + (Vector2.ZERO if j == 0 else Vector2.from_angle(a0 + j * TAU / 3.0) * g.rng_enemy.randf_range(55.0, 65.0))
