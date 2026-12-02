@@ -7767,12 +7767,7 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 		sparks(o, a, 0.3, 10, 480.0, [Color(1, 0.95, 0.92), BLOOD[3], BLOOD[2], BLOOD[1]], true, 0.3)
 		g.world.kick(d, 2, 0.1)
 		_tl("exec", "release")
-		for bl in _exec_blades(p, d, float(ev[9]) if ev.size() > 9 else L, hw, sd):   # 两侧竖刃一齐碎飞（和预警同一长度）
-			var bp: Vector2 = (bl[0] as Vector2) + Vector2(0, -float(bl[1]) * 0.5)
-			var out: Vector2 = -(bl[3] as Vector2).normalized()
-			for j in 3:
-				var vv: Vector2 = (out * rng.randf_range(120.0, 260.0) + d * rng.randf_range(-60.0, 120.0)) + Vector2(0, -rng.randf_range(80.0, 200.0))
-				_add(bp + Vector2(rng.randf_range(-4, 4), rng.randf_range(-6, 6)), vv, rng.randf_range(0.4, 0.6), [BK, STEEL[2], BLOOD[2]][j], rng.randf_range(4.0, 6.0), 3, 700.0)
+		# 12-03 协调人：两侧竖刃出手时一齐碎飞（一串红色小碎刃）读成「又散又碎的小斩击」→ 删掉，竖刃随预警结束直接收掉
 	# 12-02 用户拍板（处刑仍像激光）：Boss 和队长之间不再有任何连线——落点处凭空劈出一道月牙斩痕：弦长 140、弦沿刑道方向，
 	# 0.05 秒从一端劈到另一端，白热一帧（≤ 1/30 秒）后冷却成亮红、再沉成暗红，0.3 秒淡掉；冲击（v7 裂纹 / 墨烟 / 余震）在落点同时起
 	var Lh: float = float(ev[8]) if ev.size() > 8 else L
