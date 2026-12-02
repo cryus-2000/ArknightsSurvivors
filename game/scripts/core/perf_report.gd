@@ -12,7 +12,7 @@ extends RefCounted
 ##   （普通 / 精英 / Boss / 补给箱 / 事件与召唤）、内存峰值那一刻的构成（贴图 / 缓冲区 / 其余显存 / 音频）、最慢的 SLOW_N 个 1 秒（对局时间、
 ##   帧数、最长一帧、那一秒里发生了什么：Boss 登场 / 大群 / 精英 / 读贴图 N 张 / 升级 / 刷怪 N 只 / 护栏…）
 ## 存档：user://perf_reports.json（网页落在浏览器本地存储里）。测试运行（带命令行参数）只有加 --perfreport 才记，且写到 _test 文件，不碰玩家的
-const Game = preload("res://scripts/game.gd")
+## 不 preload game.gd：标题页设置面板经这里带出整个对局脚本圈，启动时整圈一起编译，临时峰值把 WASM 容量撑大（docs/50 §51）；g 不标类型，S.PLAY 进局时现取
 const CrashBox = preload("res://scripts/core/crash_box.gd")
 const PerfContext = preload("res://scripts/core/perf_context.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
@@ -27,7 +27,8 @@ const LATE_T := 420.0    # 「后期」：对局时间 7 分钟以后
 const WARM := 3.0        # 开局前 3 秒（建局、预热）不算
 const MEM_EVERY := 5.0
 
-var g: Game
+var g   # game.gd（不标类型，见上）
+static var _S_PLAY := -1
 var on := false
 var h_all := PackedInt32Array()
 var h_late := PackedInt32Array()
@@ -65,8 +66,10 @@ var wasm_max := 0.0
 var _sec_boss := false
 
 
-func _init(game: Game) -> void:
+func _init(game) -> void:
 	g = game
+	if _S_PLAY < 0:
+		_S_PLAY = int(load("res://scripts/game.gd").S.PLAY)
 	on = Cfg.dev_args().is_empty() or Cfg.dev_args().has("--perfreport")
 	h_all.resize(NB + 1)
 	h_late.resize(NB + 1)
@@ -82,7 +85,7 @@ func tick(delta: float) -> void:
 	_last_us = now
 	if q0 == "":
 		q0 = Cfg.quality
-	if g.state != Game.S.PLAY or g.t < WARM or last == 0:
+	if g.state != _S_PLAY or g.t < WARM or last == 0:
 		_sec_t0 = 0
 		return
 	var ms := (now - last) / 1000.0
