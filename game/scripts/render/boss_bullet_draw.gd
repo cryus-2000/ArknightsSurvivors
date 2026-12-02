@@ -542,6 +542,8 @@ func draw(w, pre = null) -> void:
 			continue
 		var t: String = str(b.src_type)
 		var m: Color = RAMP[t][3]
+		if float(b.get("hold", 0.0)) > 0.0 and _hold_own.has(t):
+			continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
 		var r: float = float(b.r)
 		w.tb_circle(p + Vector2(0, 2), r + 1.0, Color(0, 0, 0, 0.35), 0.45, 10)
 		w.tb_circle(p, r * 2.4, Color(m.r, m.g, m.b, 0.07), 0.5, 12)
