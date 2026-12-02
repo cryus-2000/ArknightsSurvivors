@@ -15,7 +15,6 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 const LEAD := 0.35        # 预判秒数（落点类）
 const SWEEP_R := 180.0    # A 大横斩（11-30 水月框架重排，docs/393 §15）：90° r 180，半宽 127 → 锁定 ≥1.43；远处由刀出的刃波补（飞到 620）
 const SWEEP_T := 1.75     # A 预警总长（12-03 重骑士 1.5 → 1.75，原地举刃、不再冲出国度）
-const CHIP_SPD := 190.0   # 刀口碎屑：短程（约 200 px）、低伤，只是余波
 const GLIDE := 700.0      # 雾下黑影滑行速度
 const WAVE_SPD := 220.0   # 刃波（剑气月牙）速度；hold 0.25 秒先排出弧形再飞（东方式「先显形后放」，本身就是预警）
 const WAVE_PCT := 0.028   # 刃波单发（11-30 长斩波：一道一串小弹、受击无敌 0.45 秒内只扣一次；覆盖面比月牙大，6% → 4.5%）
@@ -406,13 +405,6 @@ func _spread(e: Dictionary, _dt: float) -> void:
 		e.erase("spread")
 
 
-## ---- 余波碎屑（11-28，docs/393 §14.1）：刀口 / 斩光尽头溅出 n 片短程碎刃，沿 ang 两侧 ±spread 散开；不瞄队长，飞约 200 就消失
-func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.5) -> void:
-	for i in n:
-		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, CHIP_SPD, 1, 0.05, {"life": 1.05})
-
-
 ## 离点 p 最近的一块国度（它自己的优先，其次混沌国度）；没有就返回 {}
 func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
 	if km == null:
@@ -600,7 +592,8 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		var sp: Vector2 = sh2.pos
 		if sp.distance_to(g.ppos) > 110.0:
 			sh2["swing"] = g.t + 0.35
-			later(e, 0.35, func(): aim(e, sp, 1, 0.0, 200.0, 2, _bpct(e), {"life": 2.2}))   # 12-01 合并：3 中 → 1 大   # 12-01：同行者斩出 3 枚米粒弹（水月弹），不再是长斩波
+			# 12-03 协调人：利刃 / 游荡者不再出单颗小月牙（画面按单弹画成红月牙）→ 同行者挥刀改 1 道短弧刃（_arc，弧长 90、中档，画成一整道）
+			later(e, 0.35, func(): _arc(e, sp - (g.ppos - sp).normalized() * 60.0, (g.ppos - sp).angle(), 90.0, 14.0, 8.0, 200.0, 500.0, 2, 0.15))
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
 	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)) and not _quiet(e):
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
