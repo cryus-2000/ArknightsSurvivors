@@ -1223,6 +1223,9 @@ func _blade_ground(w, now: float) -> void:
 					for i in 5:
 						_crack(w, t.pos, TAU * float(i) / 5.0 + float(sd % 7), r, k, sd + i, 2.0)
 					continue
+				if t.get("blast", false):
+					_blast_warn(w, cv, t, k, sd, now)
+					continue
 				# 雾中突袭 / 雾行旋斩（§11.2，11-26：伤人的只有本体，地上不冒刃）：圈里星形裂缝往外爬、圈边一圈低亮度黑雾慢慢加浓；
 				# 本体沉在雾下滑过来时，后 40% 圆心先顶出它自己的一截刃尖（黑刃 + 红刃口），读成「它要从这里钻出来」
 				var sdk: int = absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 997
@@ -1339,6 +1342,10 @@ func _blade_front(w, now: float) -> void:
 						sparks(x.pos + Vector2(0, -20), float(x.get("ang", 0.0)), 0.8, 12, 320.0, BLOOD, true, 0.35)
 				"upslash":
 					_upslash(w, x, u, first)
+				"orb":
+					_orb(w, x, t, life, e)
+				"blast":
+					_blast_fx(w, x, t, life, first)
 				"spin":
 					if first:
 						var gy2: float = g.combat.GROUND_Y
@@ -2006,7 +2013,7 @@ func _kd_grid(cv, km, now: float) -> void:
 				var d: float = c.distance_to(k.pos)
 				if d >= r:
 					continue
-				var rev: float = clampf((age - (1.0 - d / r) * 0.25) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出
+				var rev: float = clampf((age - ((d / r) * 0.3 if k.get("blast", false) else (1.0 - d / r) * 0.25)) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出；12-02 定点引爆留下的从中心往外炸开铺出
 				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / r)
 	for l in km.links:
 		_kd_seg(cells, l[0].pos, l[1].pos, float(l[2]), 9.0, 1.0, -1.0)
@@ -6632,6 +6639,108 @@ func _icrack(w, a: Vector2, ang: float, L: float, sd: int, al: float, hot: float
 			_icrack(w, q, ca + sg * (0.5 + float(hb % 50) / 100.0), (L - x) * (0.45 + float((hb >> 5) % 25) / 100.0), sd * 7 + i, al, 0.0, depth + 1)
 		prev = q
 		i += 1
+
+
+## ---- 定点引爆（12-02，docs/393 §15.18）
+## 抬手光团：跟着本体举刀的手（刃尖位置），前 0.3 秒四周墨点 / 暗红点从不规整的远处吸进来、团子由小到大凝成；
+## 凝成后墨黑外壳 + 暗红芯 + 一点白热，轻微起伏（不画圈）；最后 0.1 秒（引爆）散掉
+func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
+	var bp: Vector2 = e.pos if not e.is_empty() else x.pos
+	var fs: float = 1.0 if g.ppos.x >= bp.x else -1.0
+	var c: Vector2 = bp + Vector2(TIP_X * 0.7 * fs, TIP_Y - 14.0)
+	var R: float = float(x.get("r", 18.0))
+	var gk: float = clampf(t / 0.3, 0.0, 1.0)
+	gk = 1.0 - (1.0 - gk) * (1.0 - gk)
+	var fade: float = clampf((life - t) / 0.1, 0.0, 1.0)
+	if fade <= 0.0:
+		return
+	var sd: int = int(x.get("_sd", 0))
+	if sd == 0:
+		sd = 1 + rng.randi() % 9973
+		x["_sd"] = sd
+	if t < 0.35:   # 吸聚
+		for i in 9:
+			var hs: int = absi(hash(Vector2i(sd, i)))
+			var aa: float = float(hs % 628) / 100.0
+			var rr: float = (R * 1.4 + float((hs >> 7) % 30)) * (1.0 - clampf(t / 0.35, 0.0, 1.0))
+			var q: Vector2 = _snap(c + Vector2(cos(aa), sin(aa) * 0.85) * rr)
+			_trect(w, Rect2(q - Vector2(2, 2), Vector2(4, 4)) if i % 3 == 0 else Rect2(q - Vector2(1, 1), Vector2(2, 2)), BK if i % 2 == 0 else BLOOD[1])
+	var br: float = 1.0 + 0.06 * sin(t * 13.0)
+	var rr0: float = R * gk * br * fade
+	if rr0 < 2.0:
+		return
+	# 墨黑外壳（像素格、边缘按哈希缺口，不是正圆）→ 暗红芯 → 白热点
+	var n := 14
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in n:
+		var a: float = TAU * float(i) / float(n)
+		var jj: float = 0.82 + 0.22 * float(absi(hash(Vector2i(sd + int(t * 12.0), i))) % 100) / 100.0
+		outer.append(_snap(c + Vector2(cos(a), sin(a)) * rr0 * jj))
+		inner.append(_snap(c + Vector2(cos(a), sin(a)) * rr0 * 0.55 * jj))
+	w.tb_poly(outer, Color(0.04, 0.02, 0.04, 0.92))
+	w.tb_poly(inner, Color(BLOOD[1].lerp(BLOOD[2], 0.4 + 0.3 * sin(t * 17.0)), 0.95))
+	var cs: float = maxf(2.0, rr0 * 0.22)
+	_trect(w, Rect2(_snap(c) - Vector2(cs, cs) * 0.5, Vector2(cs, cs)), Color(1.0, 0.9, 0.85, 0.8))
+	if rng.randf() < 0.25 * gk:
+		embers(c, 1, BLOOD[1], 30.0, 60.0, 0.4, 3.0)
+
+
+## 预警：地上墨色淡圈（软边墨团贴图、浓度随倒计时加深）+ 一圈暗红断续边从外往里收（倒计时；半径 r → 0.2 r，边缘按哈希起伏、带缺口，不画规整同心圈）
+func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
+	var r: float = float(t.r)
+	var gy: float = g.combat.GROUND_Y
+	var p: Vector2 = t.pos
+	if not ink_blob.is_empty():
+		for i in 5:
+			var hs: int = absi(hash(Vector2i(sd + 61, i)))
+			var off: Vector2 = Vector2(float(hs % 40) - 20.0, (float((hs >> 6) % 30) - 15.0) * gy) * (0.0 if i == 0 else 1.0)
+			var sz: Vector2 = Vector2(r * 2.1, r * 2.1 * gy) * (1.0 if i == 0 else 0.55 + float((hs >> 11) % 30) / 100.0)
+			cv.draw_texture_rect(ink_blob[(hs + i) % ink_blob.size()], Rect2(_snap(p + off - sz * 0.5), sz), false, Color(1, 1, 1, (0.12 + 0.3 * k) * (1.0 if i == 0 else 0.6)))
+	var rr: float = r * (1.0 - 0.8 * k)
+	var n := 28
+	var prev := Vector2.INF
+	for i in n + 1:
+		var a: float = TAU * float(i) / float(n)
+		var hs2: int = absi(hash(Vector2i(sd + 5, i % n)))
+		var q: Vector2 = _snap(p + Vector2(cos(a), sin(a) * gy) * (rr + float(hs2 % 7) - 3.0))
+		if prev != Vector2.INF and hs2 % 6 != 0:   # 约 1/6 的段留缺口
+			w.tb_line(prev, q, Color(BLOOD[2] if k > 0.8 and int(now * 20.0) % 2 == 0 else BLOOD[1].lerp(BLOOD[2], k), 0.55 + 0.4 * k), 2.0)
+		prev = q
+	# 外沿淡淡一圈判定边（墨色、断续），让玩家知道圈有多大
+	prev = Vector2.INF
+	for i in n + 1:
+		var a2: float = TAU * float(i) / float(n)
+		var hs3: int = absi(hash(Vector2i(sd + 9, i % n)))
+		var q2: Vector2 = _snap(p + Vector2(cos(a2), sin(a2) * gy) * (r + float(hs3 % 5) - 2.0))
+		if prev != Vector2.INF and hs3 % 4 != 0:
+			w.tb_line(prev, q2, Color(0.06, 0.03, 0.06, 0.25 + 0.25 * k), 2.0)
+		prev = q2
+
+
+## 引爆：墨烟从中心炸开（墨团贴图 0.3 秒由小到大翻出再交给国度格子）+ 落点裂纹 / 墨烟 / 余震（同 v7 _impact）+ 2 px 轻震
+func _blast_fx(w, x: Dictionary, t: float, life: float, first: bool) -> void:
+	var p: Vector2 = x.pos
+	var r: float = float(x.r)
+	if first:
+		bevents.append(["imp", p, rng.randf() * TAU, g.t, 0, 1 + rng.randi() % 9973])
+		for i in 6:
+			var aa: float = rng.randf() * TAU
+			var out := Vector2(cos(aa), sin(aa) * 0.7)
+			_fog(p + out * rng.randf_range(4.0, r * 0.4), 2, rng.randf_range(0.5, 0.8), 0.02 * float(i % 3), false, rng.randf_range(0.6, 1.2), out * rng.randf_range(90.0, 180.0) + Vector2(0, -rng.randf_range(40.0, 90.0)))
+		sparks(p + Vector2(0, -8), -PI * 0.5, PI, 8, 300.0, BLOOD, true, 0.3)
+		g.world.kick(Vector2.from_angle(rng.randf() * TAU), 2, 0.1)
+	if ink_blob.is_empty():
+		return
+	var u: float = clampf(t / maxf(0.05, life), 0.0, 1.0)
+	var gy: float = g.combat.GROUND_Y
+	var gr: float = 1.0 - pow(1.0 - clampf(u / 0.6, 0.0, 1.0), 2.0)
+	var al: float = 1.0 - clampf((u - 0.6) / 0.4, 0.0, 1.0)
+	var sz: Vector2 = Vector2(r * 2.3, r * 2.3 * gy) * (0.25 + 0.75 * gr)
+	g.wcv.draw_texture_rect(ink_blob[0], Rect2(_snap(p - sz * 0.5), sz), false, Color(1, 1, 1, 0.9 * al))
+	if u < 0.15:   # 炸开第一帧中心一点暗红热光（不发白、不画环）
+		var cs: float = 10.0 * (1.0 - u / 0.15)
+		_trect(w, Rect2(_snap(p) - Vector2(cs, cs * 0.6), Vector2(cs * 2.0, cs * 1.2)), Color(BLOOD[2], 0.8))
 
 
 ## 游荡者「黑毯之刃」：国度黑雾里一前两后竖起 3 把黑刃（0–0.2 秒冒头），0.3 秒时一起朝队长倒下斩出（r70 小刀光，同刃波 40°），之后沉回雾里
