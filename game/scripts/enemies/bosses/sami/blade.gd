@@ -22,6 +22,15 @@ const WAVE_PCT := 0.028   # 刃波单发（11-30 长斩波：一道一串小弹�
 const BEAT := [3.2, 2.4]  # 压力层「挥刃」节拍：一幕 / 二幕（11-30 长斩波后 2.4 / 1.8 → 3.2 / 2.4；水月塑路者 2.6–3.6）
 
 
+## 12-02 强度（docs/393 §15.22）：中期 Boss 招式倍率 pat_x_blade 7.2 / wanderer 9.1，处刑 / 追猎名义 % 乘完都远超 40%，
+## 实际每下都顶在 combat 的单发上限 40%（测试台每击均 36–38%），只降名义 % 不起作用 → 这两招按队长最大生命直接封顶到原实际的约 2/3
+const HIT_EXEC := 0.26    # 处刑（原实际 ≈ 38–40%）
+const HIT_CHASE := 0.24   # 追猎·折返每段 / 收尾横斩（原实际 ≈ 36%）
+
+func _hpcap(w: Dictionary, k: float) -> void:
+	w.dmg = minf(float(w.dmg), k * g.max_hp)
+
+
 func _wand(e: Dictionary) -> bool:
 	return e.type == "wanderer"
 
@@ -287,6 +296,7 @@ func _beat(e: Dictionary, km) -> void:
 	# 12-02：判定长度 = 锁定时刃尖到队长投影 + 40（上限原射程 900），和红线 / 刑道缝同一个字段 w.len（telegraph aim_len）
 	# 12-02 强度（docs/393 §15.22）：26% → 17%（约 2/3），不吃国度 ×1.5
 	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.17, "处刑", {"track": 0.4, "pos": p, "aim_len": 900.0, "no_kingdom": true})
+	_hpcap(w, HIT_EXEC)
 	w.cb = func(ww):
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
@@ -569,6 +579,7 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 	var ln: float = clampf(e.pos.distance_to(tgt) + 60.0, 300.0, 420.0)
 	# 12-02 强度（docs/393 §15.22）：22 / 16% → 15 / 11%（约 2/3），不吃国度 ×1.5；同一次突进里中过一段，后面几段（含收尾横斩）不再伤人，命中后保护 0.5 秒
 	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.15 if i == 0 else 0.11, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})
+	_hpcap(w, HIT_CHASE)
 	var from: Vector2 = e.pos
 	w.cb = func(ww):
 		if not ww.get("mute", false) and g.tele.hits_leader(ww):
@@ -593,6 +604,7 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 			later(e, 0.35, func():
 				pose(e, 1.3)
 				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.12, "", {"track": 0.1, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})   # 11-30：90° r 150，锁定 ≥1.23；12-02：18% → 12%
+				_hpcap(w2, HIT_CHASE)
 				w2.cb = func(ww2):
 					_ent(e, {"k": "slash", "pos": e.pos, "ang": float(ww2.ang), "r": 150.0, "life": 0.3})
 					_wave(e, e.pos, float(ww2.ang), PI / 4.0, 7, 120.0))
