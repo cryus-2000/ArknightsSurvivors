@@ -887,6 +887,11 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		e["fx_dstride"] = 40.0
 		if not hidden:
 			_footfall(e, now, 1.6)
+		e["fx_quiet"] = now + 0.35   # 刹地那一步之后 0.35 秒内减速段不再补走路的起步 / 收脚步
+		e["fx_walk"] = false
+	if walking and now < float(e.get("fx_quiet", -9.0)):
+		walking = false
+		e["fx_walk"] = false
 	if walking:
 		e["fx_wd"] = step.normalized()
 		e["fx_still"] = 0.0
