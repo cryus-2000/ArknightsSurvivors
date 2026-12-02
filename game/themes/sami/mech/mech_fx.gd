@@ -2067,44 +2067,166 @@ func _ink_blob_bake(seed: int) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## ---- 国度地块（12-02 用户批：国度不再按时间消散，越铺越大）：铺下后一直保持浓度；离场三种各有表现（画面按「这一帧不在 km.list 里了」认出，
+## 判定侧 mech_kingdom 不用改）——
+##   被挤掉（面积 / 块数上限）：1 秒里从边缘往里一圈圈稀薄散开（外沿先没，剩下的变淡）
+##   被打碎（裂纹满）：裂纹白热一帧爆亮 → 墨块碎片往外崩、几团墨烟扬起、1 px 轻震，地块 0.35 秒内碎散（玩家知道是自己打碎的）
+##   Boss 倒下：它的全部地块一起往上散（1.4 秒上飘约 60 px、淡掉，底下冒墨烟），作收场
+## 裂纹进度：地块里清怪时 k.crack 往上涨，从中心往外长细暗红裂纹（同 v7 落点裂纹 _icrack），越接近碎越长越亮
+var kd_seq := 0
+var kd_prev := {}       # _fxid → 上一帧的地块
+var kd_ghosts: Array = []   # [地块快照, 离场时刻, 方式 "evict" / "break" / "rise"]
+
+func _kd_reason(k: Dictionary) -> String:
+	if float(k.get("crack", 0.0)) >= 0.999 or (k.kind == "chaos" and (k.get("props", []) as Array).is_empty() and k.get("_fx_props", false)):
+		return "break"
+	var oid: int = int(k.get("owner_id", -1))
+	if oid >= 0:
+		var ob = g.enemies_sys.by_id(oid)
+		if ob == null or ob.dead:
+			return "rise"
+	return "evict"
+
+
+func _kd_track(km, now: float) -> void:
+	var cur := {}
+	for k in km.list:
+		if k.kind == "nursery":
+			continue
+		if not k.has("_fxid"):
+			kd_seq += 1
+			k["_fxid"] = kd_seq
+		if not (k.get("props", []) as Array).is_empty():
+			k["_fx_props"] = true
+		cur[int(k._fxid)] = k
+	for id in kd_prev:
+		if cur.has(id):
+			continue
+		var k0: Dictionary = kd_prev[id]
+		var why: String = _kd_reason(k0)
+		kd_ghosts.append([k0, now, why])
+		_tl("kgone", "%s r=%d" % [why, int(float(k0.get("r0", k0.r)))])
+		if why == "break":
+			_kd_shatter(k0)
+		elif why == "rise":
+			var r0: float = float(k0.get("r0", k0.r))
+			for i in 4:
+				var aa: float = rng.randf() * TAU
+				_fog(k0.pos + Vector2(cos(aa), sin(aa) * 0.6) * rng.randf_range(0.0, r0 * 0.7), 1, 1.2, 0.08 * float(i), false, 1.0, Vector2(0, -50.0))
+	kd_prev = cur
+	var keep: Array = []
+	for gh in kd_ghosts:
+		var dur: float = 1.0 if gh[2] == "evict" else (0.35 if gh[2] == "break" else 1.4)
+		if now - float(gh[1]) < dur:
+			keep.append(gh)
+	kd_ghosts = keep
+
+
+## 打碎一下：墨块碎片往外崩（黑 / 墨灰 / 暗红方块、受重力落回）+ 几团墨烟 + 暗红火星 + 1 px 轻震
+func _kd_shatter(k: Dictionary) -> void:
+	var r: float = float(k.get("r0", k.r))
+	var gy: float = g.combat.GROUND_Y
+	var n: int = clampi(int(r / 4.0), 10, 30)
+	for i in n:
+		var aa: float = rng.randf() * TAU
+		var q: Vector2 = k.pos + Vector2(cos(aa), sin(aa) * gy) * rng.randf_range(0.1, 0.9) * r
+		var out: Vector2 = Vector2(cos(aa), sin(aa) * gy)
+		_add(q, out * rng.randf_range(80.0, 200.0) + Vector2(0, -rng.randf_range(80.0, 180.0)), rng.randf_range(0.4, 0.65), [BK, FOG[1], BLOOD[1], BK][i % 4], rng.randf_range(4.0, 7.0), 3, 520.0)
+	for i in 3:
+		var a2: float = rng.randf() * TAU
+		_fog(k.pos + Vector2(cos(a2), sin(a2) * gy) * r * 0.4, 1, 0.7, 0.03 * float(i), false, 0.9, Vector2(cos(a2), sin(a2) * gy) * 60.0 + Vector2(0, -30))
+	sparks(k.pos + Vector2(0, -6), -PI * 0.5, PI, 10, 260.0, BLOOD, true, 0.3)
+	g.world.kick(Vector2.from_angle(rng.randf() * TAU), 1, 0.08)
+
+
+## 一块地块的格子进 cells；mul = 整体浓度系数，cut = 外沿收进去的比例（被挤掉时从边缘往里没）
+func _kd_cells(cells: Dictionary, k: Dictionary, now: float, mul: float, cut: float) -> void:
+	var age: float = now - float(k.born)
+	var r: float = float(k.get("r0", k.r))   # 12-02 原作：国度静止铺地，不跟「呼吸」胀缩
+	if k.has("b"):
+		_kd_seg(cells, k.pos, k.b, r * (1.0 - cut), age, mul, 900.0)
+		return
+	var kh: int = absi(hash(Vector2i(int(k.pos.x), int(k.pos.y))))
+	for iy in range(int(floorf((k.pos.y - r * 1.12) / KC_H)), int(floorf((k.pos.y + r * 1.12) / KC_H)) + 1):
+		for ix in range(int(floorf((k.pos.x - r * 1.12) / KC_W)), int(floorf((k.pos.x + r * 1.12) / KC_W)) + 1):
+			var c := Vector2((float(ix) + 0.5) * KC_W, (float(iy) + 0.5) * KC_H)
+			var d: float = c.distance_to(k.pos)
+			var re: float = r
+			if r >= 80.0:   # 12-02 游荡者大国度（r 140 / 100）读成规整灰圆盘：外沿按角度低频起伏 ±12%（三个正弦叠加、相位按地块位置哈希）
+				var ca: float = (c - k.pos).angle()
+				re = r * (1.0 + 0.06 * sin(ca * 2.0 + float(kh % 628) / 100.0) + 0.04 * sin(ca * 3.0 + float((kh >> 10) % 628) / 100.0) + 0.03 * sin(ca * 5.0 + float((kh >> 20) % 628) / 100.0) - 0.01)
+			if cut > 0.0:   # 外沿先没：按格哈希错开一点，不是整圈齐刷刷收
+				re *= 1.0 - cut * (0.85 + 0.3 * float(absi(hash(Vector2i(ix, iy))) % 100) / 100.0)
+			if d >= re:
+				continue
+			var rev: float = clampf((age - ((d / re) * 0.3 if k.get("blast", false) else (1.0 - d / re) * 0.25)) / 0.4, 0.0, 1.0)   # 0.4 秒从地面渗出；定点引爆留下的从中心往外
+			_kd_put(cells, Vector2i(ix, iy), rev * mul, d / re)
+
+
+## 裂纹进度（k.crack 0–1）：从中心往外 5–7 道细暗红裂纹，长度 = 外沿 × (0.15 + 0.8 × crack)，越接近碎越亮；碎的那一下（hot = 白热）整条爆亮
+func _kd_cracks(w, k: Dictionary, crack: float, hot: float, al: float) -> void:
+	if crack <= 0.0 or al <= 0.0:
+		return
+	var r: float = float(k.get("r0", k.r))
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(hash(Vector2i(int(k.pos.x) + 7, int(k.pos.y)))) % 9973
+	var nc: int = 5 + sd % 3
+	for i in nc:
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / float(nc)
+		var dv := Vector2(cos(aa), sin(aa) * gy)
+		var L: float = r * dv.length() * (0.15 + 0.8 * clampf(crack, 0.0, 1.0)) * (0.7 + float((hs >> 6) % 30) / 100.0)
+		_icrack(w, k.pos + dv * 4.0, dv.angle(), L, sd + i * 13, al, clampf(maxf(hot, (crack - 0.4) / 0.6), 0.0, 1.0), 0)
+
+
 func _kd_grid(cv, km, now: float) -> void:
 	if wisp_tex.is_empty():
 		for i in 4:
 			wisp_tex.append(_wisp_bake(2101 + i * 13))
 			ink_blob.append(_ink_blob_bake(3301 + i * 17))
+	_kd_track(km, now)
 	var cells := {}
 	for k in km.list:
 		if k.kind == "nursery":
 			continue
-		var age: float = now - float(k.born)
-		var fade: float = 1.0
-		if float(k.life) > 0.0:
-			fade = clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
-		if fade <= 0.0:
-			continue
-		var r: float = float(k.get("r0", k.r))   # 12-02 原作：国度静止铺地，不跟「呼吸」胀缩（判定侧 _breath 另由 Boss 会话处理）
-		if k.has("b"):
-			_kd_seg(cells, k.pos, k.b, r, age, fade, 900.0)
-			continue
-		for iy in range(int(floorf((k.pos.y - r) / KC_H)), int(floorf((k.pos.y + r) / KC_H)) + 1):
-			for ix in range(int(floorf((k.pos.x - r) / KC_W)), int(floorf((k.pos.x + r) / KC_W)) + 1):
-				var c := Vector2((float(ix) + 0.5) * KC_W, (float(iy) + 0.5) * KC_H)
-				var d: float = c.distance_to(k.pos)
-				var re: float = r
-				if r >= 80.0:   # 12-02 游荡者大国度（r 140 / 100）读成规整灰圆盘：外沿按角度低频起伏 ±12%（三个正弦叠加、相位按地块位置哈希）
-					var kh: int = absi(hash(Vector2i(int(k.pos.x), int(k.pos.y))))
-					var ca: float = (c - k.pos).angle()
-					re = r * (1.0 + 0.06 * sin(ca * 2.0 + float(kh % 628) / 100.0) + 0.04 * sin(ca * 3.0 + float((kh >> 10) % 628) / 100.0) + 0.03 * sin(ca * 5.0 + float((kh >> 20) % 628) / 100.0) - 0.01)
-				if d >= re:
-					continue
-				var rev: float = clampf((age - ((d / re) * 0.3 if k.get("blast", false) else (1.0 - d / re) * 0.25)) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出；12-02 定点引爆留下的从中心往外炸开铺出
-				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / re)
+		_kd_cells(cells, k, now, 1.0, 0.0)   # 12-02 用户批：不再按时间淡出，铺下就一直保持浓度
+	var rise: Array = []
+	for gh in kd_ghosts:
+		var u: float = now - float(gh[1])
+		match str(gh[2]):
+			"evict":   # 1 秒从边缘往里稀薄散开
+				var ue: float = clampf(u / 1.0, 0.0, 1.0)
+				_kd_cells(cells, gh[0], now, 1.0 - 0.6 * ue, ue)
+			"break":   # 0.35 秒碎散：缩一圈 + 变淡
+				var ub: float = clampf(u / 0.35, 0.0, 1.0)
+				_kd_cells(cells, gh[0], now, 1.0 - ub, 0.35 * ub)
+			"rise":
+				rise.append(gh)
 	for l in km.links:
 		_kd_seg(cells, l[0].pos, l[1].pos, float(l[2]), 9.0, 1.0, -1.0)
 	for id in blade_list:   # 黑毯铺开中（毯头往前推）：同一套墨烟格沿路铺出
 		for c in blade_list[id][0].get("cps", []):
 			if float(c.front) > 0.0 and c.get("k") == null:
 				_kd_seg(cells, c.a, (c.a as Vector2) + (c.dir as Vector2) * float(c.front), float(c.hw), 9.0, 1.0, -1.0)
+	_kd_draw(cv, cells, now, Vector2.ZERO)
+	for gh in rise:   # Boss 倒下：全部地块一起往上散（ease-out 上飘约 60 px、淡掉）
+		var ur: float = clampf((now - float(gh[1])) / 1.4, 0.0, 1.0)
+		var rc := {}
+		_kd_cells(rc, gh[0], now, 1.0 - ur, 0.2 * ur)
+		_kd_draw(cv, rc, now, Vector2(0, -60.0 * (1.0 - (1.0 - ur) * (1.0 - ur))))
+	# 裂纹：活着的地块按 crack 长；刚碎的那块白热一帧 → 红 → 淡
+	var w = g.world
+	for k in km.list:
+		if k.kind != "nursery" and k.kind != "carpet" and not k.has("b"):
+			_kd_cracks(w, k, float(k.get("crack", 0.0)), 0.0, 0.9)
+	for gh in kd_ghosts:
+		if gh[2] == "break":
+			var u2: float = now - float(gh[1])
+			_kd_cracks(w, gh[0], 1.0, 1.0 if u2 < 0.034 else 0.0, 1.0 - clampf(u2 / 0.35, 0.0, 1.0))
+	w.tb_flush()
+
+
+func _kd_draw(cv, cells: Dictionary, now: float, off: Vector2) -> void:
 	if cells.is_empty():
 		return
 	var vr: Rect2 = Rect2(g.cam.position - get_viewport_half() - Vector2(80, 120), get_viewport_half() * 2.0 + Vector2(160, 200))
@@ -2113,7 +2235,7 @@ func _kd_grid(cv, km, now: float) -> void:
 		var al: float = float(it[0])
 		if al <= 0.01:
 			continue
-		var o := Vector2(float(key.x) * KC_W, float(key.y) * KC_H)
+		var o := Vector2(float(key.x) * KC_W, float(key.y) * KC_H) + off
 		if not vr.has_point(o):
 			continue
 		var edge: float = float(it[1])
