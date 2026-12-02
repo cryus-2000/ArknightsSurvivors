@@ -69,6 +69,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_ents(e, dt, km)
 	_trim_cover(e, km)
 	_beat(e, km)
+	_hounds(e)
+	_spread(e, dt)
 	_shades(e, km, dt)
 	_danmaku(e, km)
 	_group_pick(e, ready, dir, dist)
@@ -206,24 +208,41 @@ func _g() -> Array:
 	return ["皇帝的猎杀", 12.0, 0.0, 9999.0, _g_hunt]
 
 
+func _k() -> Array:
+	return ["放猎犬", 12.0, 0.0, 9999.0, _k_hounds]
+
+
+func _s() -> Array:
+	return ["国度蔓延", 11.0, 0.0, 9999.0, _s_spread]
+
+
+## 12-03 招式类型表（docs/393 §16.7，协调人审过）：利刃「贴身反打」、游荡者「风筝远离」，一贴一放。
+## 利刃：一幕 横扫 / 雾中突袭 / 放猎犬 / 定点引爆，二幕 追猎·冲锋 / 国度猎斩 / 横扫 / 定点引爆（黑毯·回旋挪给游荡者）；
+## 游荡者：一幕 雾中突袭 / 黑毯·回旋 / 皇帝的猎杀 / 国度蔓延，二幕 国度猎斩 / 皇帝的猎杀 / 国度蔓延 / 雾中突袭（不带横扫、冲锋）
 func moves(e: Dictionary) -> Array:
-	var x: Array = _g() if _wand(e) else _h()   # 第 4 招：游荡者 G 皇帝的猎杀，利刃 H 定点引爆
+	if _wand(e):
+		if act_i(e) >= 1:
+			return [_f(), _g(), _s(), _c()]
+		return [_c(), _d(), _g(), _s()]
 	if act_i(e) >= 1:
-		return [_e(), _f(), _a(), x]
-	return [_a(), _c(), _d(), x]
+		return [_e(), _f(), _a(), _h()]
+	return [_a(), _c(), _k(), _h()]
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_a(), _c(), _d(), _e(), _f(), _g() if _wand(e) else _h()]
+	var a: Array = [_c(), _d(), _f(), _g(), _s()] if _wand(e) else [_a(), _c(), _k(), _e(), _f(), _h()]
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
 
 
 ## 出招组：每 9 秒（游荡者 ×0.9）起一组，组里按顺序放（跳过放不出的），组外照常按表挑
 func _groups(e: Dictionary) -> Array:
-	var x: Array = _g() if _wand(e) else _h()
+	if _wand(e):
+		if act_i(e) < 1:
+			return [[_s(), _d()], [_c(), _g()]]
+		return [[_s(), _g()], [_c(), _f()]]
 	if act_i(e) < 1:
-		return [[_a(), x], [_c(), _d()]]
-	return [[_e(), _f(), _a()], [_g(), _f(), _e()] if _wand(e) else [_e(), x]]
+		return [[_a(), _h()], [_k(), _c()]]
+	return [[_e(), _f(), _a()], [_e(), _h()]]
 
 
 func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
@@ -279,6 +298,108 @@ func _shock(e: Dictionary) -> void:
 			bb["wv"] = grp
 			bb["wv_s"] = sp
 			bb["wv_f"] = fw
+
+
+## ---- 放猎犬（利刃，12-03 招式类型表 §16.7：召唤 + 打掉；原作「利刃所指」同场敌人乌萨斯裂兽）：
+## 本体举刃 0.6 秒，从离队长最近的国度（没有就本体身边）窜出 2 只裂兽（现成敌人 uterer，生命 ×4）；
+## 裂兽照常追人，另外每 2.2 秒各扑一次：短线预警 0.5 秒（长 180、半宽 20，8%）→ 朝预警方向扑出。
+## 8 秒内没全清掉 → 下一记处刑伤害 ×1.3（本作拟）。猎犬不回收，留到被打死
+const HOUND_N := 2
+const HOUND_HP := 4.0
+const HOUND_T := 8.0
+
+
+func _k_hounds(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var km = kingdoms()
+	var at: Vector2 = e.pos
+	var k: Dictionary = _near_kingdom(e, g.ppos, km)
+	if not k.is_empty() and (k.pos as Vector2).distance_to(g.ppos) > 160.0:
+		at = k.pos
+	pose(e, 0.6)
+	_plant(e, 0.6)
+	e.move_name = "放猎犬"
+	e.move_t = g.t
+	later(e, 0.6, func():
+		var hs: Array = summon(e, "uterer", HOUND_N, 50.0, at)
+		for h in hs:
+			if h is Dictionary and h.has("hp"):
+				h.hp = float(h.hp) * HOUND_HP
+				h.maxhp = float(h.maxhp) * HOUND_HP
+				h["pounce_t"] = g.t + 1.2
+		e["hounds"] = hs
+		e["hound_t"] = g.t + HOUND_T
+		_fx("rise", at, 0.0, 0.0))
+	return 1.0
+
+
+func _hounds(e: Dictionary) -> void:
+	var hs: Array = e.get("hounds", [])
+	if hs.is_empty():
+		return
+	var live: Array = hs.filter(func(h): return h is Dictionary and not h.get("dead", false) and float(h.get("hp", 0.0)) > 0.0)
+	e.hounds = live
+	if live.is_empty():
+		e.erase("hound_t")
+		return
+	if e.has("hound_t") and g.t >= float(e.hound_t):
+		e.erase("hound_t")
+		e.exec_buff = true
+	if e.get("coma", false):
+		return
+	for h in live:
+		if g.t < float(h.get("pounce_t", 0.0)) or (h.pos as Vector2).distance_to(g.ppos) > 420.0:
+			continue
+		h.pounce_t = g.t + 2.2
+		var hp: Vector2 = h.pos
+		var w := w_line(e, (g.ppos - hp).angle(), 180.0, 40.0, 0.5, 0.08, "", {"pos": hp, "track": 0.2, "fx": "pounce"})
+		var hh: Dictionary = h
+		w.cb = func(ww):
+			if not hh.get("dead", false):
+				hh.kb = Vector2.from_angle(float(ww.ang)) * 520.0
+
+
+## ---- 国度蔓延（游荡者，12-03 §16.7：地形 + 远离；原作「在更大范围生成国度」，关卡「呼吸」描述「国度随之扩散」）：
+## 本体站定 1.0 秒（预警：身周 3 块国度边缘亮起）→ 这 3 块每秒向外长 60（最大 r 360），持续 4 秒，期间本体照常缓步逼近；
+## 之后 1.0 秒缩回铺下时的半径。国度规则照旧（里面攻速 −50%、挨招 ×1.5）
+const SPREAD_V := 60.0
+const SPREAD_MAX := 360.0
+const SPREAD_T := 4.0
+
+
+func _s_spread(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var km = kingdoms()
+	if km == null:
+		return -1.0
+	var ks: Array = _mine(e, km)
+	if ks.is_empty():
+		return -1.0
+	ks.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(e.pos) < (y.pos as Vector2).distance_to(e.pos))
+	ks = ks.slice(0, 3)
+	pose(e, 1.0)
+	_plant(e, 1.0)
+	for k in ks:
+		w_circle(e, k.pos, float(k.r), 1.0, 0.0, "国度蔓延" if k == ks[0] else "", {"lock": true, "fx": "spread"})
+	e["spread"] = {"t0": g.t + 1.0, "ks": ks.map(func(k): return {"k": k, "r0": float(k.r)})}
+	return 1.4
+
+
+func _spread(e: Dictionary, _dt: float) -> void:
+	var sp = e.get("spread")
+	if not (sp is Dictionary) or g.t < float(sp.t0):
+		return
+	var u: float = g.t - float(sp.t0)
+	for it in sp.ks:
+		var k: Dictionary = it.k
+		var r0: float = float(it.r0)
+		var top: float = minf(SPREAD_MAX, r0 + SPREAD_V * SPREAD_T)
+		if u < SPREAD_T:
+			k.r = minf(top, r0 + SPREAD_V * u)
+		elif u < SPREAD_T + 1.0:
+			k.r = lerpf(top, r0, u - SPREAD_T)
+		else:
+			k.r = r0
+	if u >= SPREAD_T + 1.0:
+		e.erase("spread")
 
 
 ## ---- 余波碎屑（11-28，docs/393 §14.1）：刀口 / 斩光尽头溅出 n 片短程碎刃，沿 ang 两侧 ±spread 散开；不瞄队长，飞约 200 就消失
@@ -371,6 +492,10 @@ func _beat(e: Dictionary, km) -> void:
 	# 12-03 重骑士（§15.26）：起手 0.9 → 1.15、追踪 0.4 → 0.55（锁定段仍 0.6）；出手后收招硬直 0.45 秒（站定不走）
 	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, EXEC_T, 0.17, "处刑", {"track": 0.55, "pos": p, "aim_len": 900.0, "no_kingdom": true})
 	_hpcap(w, HIT_EXEC)
+	if e.get("exec_buff", false):   # 12-03 放猎犬：猎犬 8 秒没清掉 → 这一记处刑 ×1.3（单下仍受 40% 上限）
+		e.exec_buff = false
+		w.dmg = float(w.dmg) * 1.3
+		w["buff"] = true
 	w.cb = func(ww):
 		_recover(e, 0.45)
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})

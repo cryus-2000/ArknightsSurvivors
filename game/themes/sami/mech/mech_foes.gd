@@ -220,6 +220,8 @@ func player_hit_mult(src: Dictionary) -> float:
 		var km = g.mech("kingdom")
 		if km != null and km.inside(g.ppos):
 			m *= 1.5
+	if float(src.get("gift_until", 0.0)) > g.t:
+		m *= 2.0   # 12-03 §16.7：反自然馈赠补原作「攻速 +100」——小怪没有统一攻速，按同时间输出 ×2 折成伤害
 	return m
 
 

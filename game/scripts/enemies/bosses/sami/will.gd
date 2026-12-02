@@ -773,6 +773,9 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
 	var rate: float = (30.0 if act_i(e) >= 3 else 22.0) if _storm(e) else 3.0
+	# 12-03 弹密度（协调人：小紫弹满屏均匀点阵太散）：片数砍半、tier 0 小弹 → tier 1 中弹（不带 small），3 片一簇（横向相隔 22、前后错 14）一起落；
+	# 簇数 = 原片数 / 5（片数约原来 60%；/ 6 时均值 78 差一点到最终 Boss 线 80）
+	rate /= 5.0
 	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt * rate
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
@@ -781,4 +784,6 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		e["sf_n"] = int(e.get("sf_n", 0)) + 1
 		var k: int = int(e.sf_n)
 		var x: float = c.x + (float((k * 7919) % 1000) / 1000.0 * 2.0 - 1.0) * ar
-		shot(e, Vector2(x, _north(e) - 20.0), PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05, 130.0, 0, 0.02, {"life": (_south(e) - _north(e) + 40.0) / 130.0, "small": true})
+		var ang: float = PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05
+		for j in 3:
+			shot(e, Vector2(x + 22.0 * float(j - 1), _north(e) - 20.0 - 14.0 * float(j % 2)), ang, 130.0, 1, 0.02, {"life": (_south(e) - _north(e) + 54.0) / 130.0})
