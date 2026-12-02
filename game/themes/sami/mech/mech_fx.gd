@@ -1517,6 +1517,13 @@ func _blade_ground(w, now: float) -> void:
 			t["fx_pre"] = true
 			# 12-02 原作：红线从刃尖连到落点就停；判定长度 t.len 已由 Boss 侧算成「刃尖到队长投影 + 40」（eed13152f），画面直接用同一个数
 			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, _hunt_len(t) if hunt else float(t.len), sd, float(t.wid), _hunt_len(t) if hunt else float(t.len), 0.0 if hunt else float(t.len)])
+		# 12-03 结局 Boss 本体出招动作：判定侧只在个别招上 pose（意志 / 木裂各 1 处、克雷松没有），大多数招本体站着不动、节拍读不出 →
+		# 伤人预警一开就给本体挂原作攻击条（出手帧对齐结算，world.gd._sfx_pose）；正在播的不打断
+		if ot in ["will", "lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_posed", false) and float(t.dur) - float(t.t) > 0.25:
+			t["fx_posed"] = true
+			var sp0 = t.owner.get("sfx_pose")
+			if not (sp0 is Dictionary) or now > float(sp0.rel) + 0.3:
+				t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
