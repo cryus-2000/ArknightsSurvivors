@@ -81,9 +81,14 @@ var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：�
 var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半径；水月未登记 = 和大弹同档（原样）
 
 
-func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0) -> void:
+var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0, any_src := false) -> void:
 	if RAMP.has(t):
 		return
+	if any_src:
+		_any_src[t] = true
 	RAMP[t] = ramp
 	SHAPE[t] = shape
 	AMB[t] = amb
@@ -150,7 +155,9 @@ func _release_idle_atlases() -> void:
 
 ## 这颗弹归本模块画吗（world 各遍据此跳过旧画法）
 func mine(b: Dictionary) -> bool:
-	if not _on or not b.get("boss", false) or b.get("own_draw", false) or b.get("hidden", false):
+	if not _on or b.get("own_draw", false) or b.get("hidden", false):
+		return false
+	if not b.get("boss", false) and not _any_src.has(str(b.get("src_type", ""))):
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
@@ -169,7 +176,7 @@ func _kind(t: String, b: Dictionary) -> Array:
 		r = [6.0, 7.0, 11.0][clampi(int(b.get("tier", 0)), 0, 2)]
 	if t == "immortal" or str(b.get("kind", "")) == "boss_blade":
 		return ["crescent", 9.0 * maxf(0.75, r / 12.0)]
-	if r <= 6.0:
+	if r <= 6.0 or b.get("sfx_small", false):   # sfx_small = 萨米结局压力层（成片铺的小弹）：一律小档
 		return [sh[0], 5.0 if sh[0] == "diamond" else 4.5]
 	var big := Vector2(6.0, 9.0)
 	if sh[1] == "drop":

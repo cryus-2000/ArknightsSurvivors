@@ -585,9 +585,29 @@ func _tick_rush(now: float) -> void:
 ## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时向 render/boss_bullet_draw.gd 登记
 ## 色带（白 → 淡 → 亮 → 主 → 深 + 暗边）/ [小弹, 中大弹弹形] / 环境粒子。利刃 / 游荡者：暗红柔光 + 白芯 + 深描边（12-01 协调人：
 ## 墨黑无彩版在雪地上读成黑方珠，没有本色柔光；和处刑斩线 / 刑道同一色系），小弹尖刃（菱）、中大弹米粒（泪滴），沿途掉暗红余烬
+## 12-03 协调人返工（用户：冰柱弹不明显、双王弹丑、为什么又改回去）：十只 Boss + 施法者全部并回水月现行弹（docs/spec/bullets.md §1），
+## sami_bul 立体贴图 / _press_px 小件 / 冰锥 / 刻度 / 星屑 / 圆盘弹作废。色带按 docs/393 §11 专属色；低饱和的意志 / 木裂靠深暗边 + 中间调本体在雪地上读
 const BB_RAMP := {
 	# 12-01 用户定 B：暗红柔光 + 白芯刃光
 	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],
+	"shaman": [Color8(244, 245, 255), Color8(196, 202, 252), Color8(150, 160, 246), Color8(84, 92, 230), Color8(40, 44, 150), Color8(12, 12, 54)],     # 冰靛 235°
+	"shaman2": [Color8(244, 245, 255), Color8(186, 188, 246), Color8(130, 132, 232), Color8(66, 66, 199), Color8(34, 32, 128), Color8(10, 10, 46)],    # 深靛 238°
+	"vine": [Color8(246, 255, 234), Color8(206, 242, 192), Color8(160, 228, 140), Color8(115, 217, 89), Color8(56, 128, 36), Color8(30, 20, 12)],      # 藤绿 104°，暗边土褐
+	"vine2": [Color8(246, 255, 234), Color8(196, 228, 198), Color8(150, 206, 156), Color8(97, 179, 107), Color8(48, 108, 58), Color8(30, 20, 12)],     # 苔绿 130°
+	"will": [Color8(255, 255, 255), Color8(226, 224, 248), Color8(176, 170, 228), Color8(122, 112, 196), Color8(68, 56, 134), Color8(26, 16, 50)],     # 冰白低饱和 + 暗紫边（§10.6）
+	"lead": [Color8(255, 255, 255), Color8(222, 226, 240), Color8(170, 176, 204), Color8(116, 120, 156), Color8(64, 62, 88), Color8(46, 8, 14)],     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
+	"cresson": [Color8(255, 245, 255), Color8(236, 216, 255), Color8(217, 179, 255), Color8(179, 117, 242), Color8(124, 64, 196), Color8(40, 16, 64)],  # 淡紫 270°
+	"khan": [Color8(255, 240, 230), Color8(246, 170, 160), Color8(230, 89, 77), Color8(199, 56, 46), Color8(140, 24, 20), Color8(46, 6, 6)],           # 暗红 4°
+	"lion": [Color8(255, 255, 230), Color8(250, 255, 170), Color8(242, 255, 77), Color8(209, 219, 51), Color8(150, 158, 24), Color8(77, 51, 20)],      # 金黄 64°，暗边深褐（§11.11 bcol_outline）
+	"caster": [Color8(255, 255, 255), Color8(206, 236, 252), Color8(150, 212, 246), Color8(60, 170, 230), Color8(24, 96, 150), Color8(8, 24, 48)],     # 小怪冰蓝 194°（主题小怪色，Boss 不用）
+}
+## [小弹, 中大弹] 弹形（只用小圆弹 orb / 米粒 drop / 尖刃 diamond）+ 环境粒子；双王同场：哈兰米粒、路加圆弹，形状也分开
+const BB_SHAPE := {
+	"shaman": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]], "shaman2": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]],
+	"vine": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]], "vine2": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]],
+	"will": [["orb", "drop"], ["glint", 0.08, 0.15, 0.35]], "lead": [["orb", "diamond"], ["glint", 0.08, 0.15, 0.35]],
+	"cresson": [["orb", "drop"], ["mote", 0.15, 0.3, 0.7]], "khan": [["orb", "drop"], ["ember", 0.15, 0.3, 0.7]],
+	"lion": [["orb", "orb"], ["glint", 0.15, 0.2, 0.45]], "caster": [["drop", "drop"], ["glint", 0.05, 0.15, 0.3]],
 }
 var _bb_reg := false
 
@@ -600,17 +620,19 @@ func _bb_on() -> bool:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+		for t in BB_SHAPE:
+			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster")   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 	return w.bbv2.on()
 
 
 func _own_bullets(cv, now: float) -> void:
-	var bb_on: bool = _bb_on() if not _alt() else false   # 12-01 减负：每帧查一次（原每颗弹查一次）
+	var bb_on: bool = _bb_on()   # 12-01 减负：每帧查一次（原每颗弹查一次）
 	for b in g.ebullets:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
-		if (st == "blade" or st == "wanderer") and b.get("boss", false) and (bb_on if not _alt() else _bb_on()):
-			continue   # 12-01 用户定（docs/spec/bullets.md §1）：利刃弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
+		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer"):
+			continue   # 12-01 / 12-03 用户定（docs/spec/bullets.md §1）：萨米全部 Boss 弹 + 施法者弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
 			continue
@@ -3644,6 +3666,8 @@ func _bullet_glows(cv) -> void:
 	if sfx_flat:
 		return
 	var tx: Texture2D = _glow_tex()
+	if _bb_on():
+		return   # 12-03：意志弹并回水月弹，地面光由 boss_bullet_draw 画
 	for b in g.ebullets:
 		if b.life <= 0.0 or str(b.get("src_type", "")) != "will" or not b.get("mc", false):
 			continue
