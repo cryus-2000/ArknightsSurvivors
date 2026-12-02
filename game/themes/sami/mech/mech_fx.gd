@@ -585,9 +585,29 @@ func _tick_rush(now: float) -> void:
 ## 萨米 Boss 弹并入水月现行弹（docs/spec/bullets.md §1，三档半径 4.5 / 6 / 9 美术格、本色柔光 + 白芯）：首次用到时向 render/boss_bullet_draw.gd 登记
 ## 色带（白 → 淡 → 亮 → 主 → 深 + 暗边）/ [小弹, 中大弹弹形] / 环境粒子。利刃 / 游荡者：暗红柔光 + 白芯 + 深描边（12-01 协调人：
 ## 墨黑无彩版在雪地上读成黑方珠，没有本色柔光；和处刑斩线 / 刑道同一色系），小弹尖刃（菱）、中大弹米粒（泪滴），沿途掉暗红余烬
+## 12-03 协调人返工（用户：冰柱弹不明显、双王弹丑、为什么又改回去）：十只 Boss + 施法者全部并回水月现行弹（docs/spec/bullets.md §1），
+## sami_bul 立体贴图 / _press_px 小件 / 冰锥 / 刻度 / 星屑 / 圆盘弹作废。色带按 docs/393 §11 专属色；低饱和的意志 / 木裂靠深暗边 + 中间调本体在雪地上读
 const BB_RAMP := {
 	# 12-01 用户定 B：暗红柔光 + 白芯刃光
 	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],
+	"shaman": [Color8(244, 245, 255), Color8(196, 202, 252), Color8(150, 160, 246), Color8(84, 92, 230), Color8(40, 44, 150), Color8(12, 12, 54)],     # 冰靛 235°
+	"shaman2": [Color8(244, 245, 255), Color8(186, 188, 246), Color8(130, 132, 232), Color8(66, 66, 199), Color8(34, 32, 128), Color8(10, 10, 46)],    # 深靛 238°
+	"vine": [Color8(246, 255, 234), Color8(206, 242, 192), Color8(160, 228, 140), Color8(115, 217, 89), Color8(56, 128, 36), Color8(30, 20, 12)],      # 藤绿 104°，暗边土褐
+	"vine2": [Color8(246, 255, 234), Color8(196, 228, 198), Color8(150, 206, 156), Color8(97, 179, 107), Color8(48, 108, 58), Color8(30, 20, 12)],     # 苔绿 130°
+	"will": [Color8(255, 255, 255), Color8(226, 224, 248), Color8(176, 170, 228), Color8(122, 112, 196), Color8(68, 56, 134), Color8(26, 16, 50)],     # 冰白低饱和 + 暗紫边（§10.6）
+	"lead": [Color8(255, 255, 255), Color8(222, 226, 240), Color8(170, 176, 204), Color8(116, 120, 156), Color8(64, 62, 88), Color8(46, 8, 14)],     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
+	"cresson": [Color8(255, 245, 255), Color8(236, 216, 255), Color8(217, 179, 255), Color8(179, 117, 242), Color8(124, 64, 196), Color8(40, 16, 64)],  # 淡紫 270°
+	"khan": [Color8(255, 240, 230), Color8(246, 170, 160), Color8(230, 89, 77), Color8(199, 56, 46), Color8(140, 24, 20), Color8(46, 6, 6)],           # 暗红 4°
+	"lion": [Color8(255, 255, 230), Color8(250, 255, 170), Color8(242, 255, 77), Color8(209, 219, 51), Color8(150, 158, 24), Color8(77, 51, 20)],      # 金黄 64°，暗边深褐（§11.11 bcol_outline）
+	"caster": [Color8(255, 255, 255), Color8(206, 236, 252), Color8(150, 212, 246), Color8(60, 170, 230), Color8(24, 96, 150), Color8(8, 24, 48)],     # 小怪冰蓝 194°（主题小怪色，Boss 不用）
+}
+## [小弹, 中大弹] 弹形（只用小圆弹 orb / 米粒 drop / 尖刃 diamond）+ 环境粒子；双王同场：哈兰米粒、路加圆弹，形状也分开
+const BB_SHAPE := {
+	"shaman": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]], "shaman2": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]],
+	"vine": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]], "vine2": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]],
+	"will": [["orb", "drop"], ["glint", 0.08, 0.15, 0.35]], "lead": [["orb", "diamond"], ["glint", 0.08, 0.15, 0.35]],
+	"cresson": [["orb", "drop"], ["mote", 0.15, 0.3, 0.7]], "khan": [["orb", "drop"], ["ember", 0.15, 0.3, 0.7]],
+	"lion": [["orb", "orb"], ["glint", 0.15, 0.2, 0.45]], "caster": [["drop", "drop"], ["glint", 0.05, 0.15, 0.3]],
 }
 var _bb_reg := false
 
@@ -600,17 +620,19 @@ func _bb_on() -> bool:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+		for t in BB_SHAPE:
+			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster")   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 	return w.bbv2.on()
 
 
 func _own_bullets(cv, now: float) -> void:
-	var bb_on: bool = _bb_on() if not _alt() else false   # 12-01 减负：每帧查一次（原每颗弹查一次）
+	var bb_on: bool = _bb_on()   # 12-01 减负：每帧查一次（原每颗弹查一次）
 	for b in g.ebullets:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
-		if (st == "blade" or st == "wanderer") and b.get("boss", false) and (bb_on if not _alt() else _bb_on()):
-			continue   # 12-01 用户定（docs/spec/bullets.md §1）：利刃弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
+		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer"):
+			continue   # 12-01 / 12-03 用户定（docs/spec/bullets.md §1）：萨米全部 Boss 弹 + 施法者弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
 			continue
@@ -3614,6 +3636,8 @@ func _bullet_glows(cv) -> void:
 	if sfx_flat:
 		return
 	var tx: Texture2D = _glow_tex()
+	if _bb_on():
+		return   # 12-03：意志弹并回水月弹，地面光由 boss_bullet_draw 画
 	for b in g.ebullets:
 		if b.life <= 0.0 or str(b.get("src_type", "")) != "will" or not b.get("mc", false):
 			continue
@@ -7101,9 +7125,43 @@ func _slash_tex(nm: String) -> Texture2D:
 	return slash_px[nm]
 
 
+## 12-03 协调人（利刃大斩 + 小斩）：同一套斩击帧条换成墨棕 / 雪灰（不要红色激光感）。帧条只有 7 种颜色，按色逐一换：
+## 近黑 → 墨黑、暗紫黑 → 墨、暗红褐 → 深棕、血红 → 墨棕、亮红 → 雪灰、橙白 → 浅雪、白 → 雪白
+var SLASH_INK := {
+	Color8(6, 3, 8): Color8(8, 6, 5), Color8(16, 9, 15): Color8(24, 18, 13), Color8(38, 14, 20): Color8(56, 40, 28),
+	Color8(150, 18, 24): Color8(104, 76, 54), Color8(232, 52, 38): Color8(160, 158, 156), Color8(255, 196, 150): Color8(208, 210, 214),
+	Color8(255, 246, 232): Color8(238, 241, 245),
+}
+
+func _slash_tex_ink(nm: String) -> Texture2D:
+	var key: String = nm + "#ink"
+	if not slash_px.has(key):
+		var src: Texture2D = _slash_tex(nm)
+		if src == null:
+			return null
+		var img: Image = src.get_image()
+		if img.is_compressed():
+			img.decompress()
+		for y in img.get_height():
+			for x in img.get_width():
+				var c: Color = img.get_pixel(x, y)
+				if c.a <= 0.0:
+					continue
+				var best: Color = c
+				var bd := 9.0
+				for k in SLASH_INK:
+					var d: float = absf(c.r - k.r) + absf(c.g - k.g) + absf(c.b - k.b)
+					if d < bd:
+						bd = d
+						best = SLASH_INK[k]
+				img.set_pixel(x, y, Color(best, c.a))
+		slash_px[key] = ImageTexture.create_from_image(img)
+	return slash_px[key]
+
+
 ## 刀带（大横斩 r300 / 收尾斩 r180 / 旋身斩一整圈 r200）：像素手绘 7 帧斩击帧条（tools: slashpix_gen.py），1 美术格 = 2 世界像素；
 ## 帧时：起光 → 扫 45% → 扫 85% →（扫完）满弧爆亮 0.08 秒 → 残留到 sweep+0.35 → 碎散 → 余烬；粒子（黑雾 / 火星 / 碎片）和像素照地光另加
-func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float) -> void:
+func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float, ink := false) -> void:
 	var full: bool = half >= 3.0
 	# 11-30 新节奏表：扇形 r300（游荡者 120°）/ r180（90°，r150 共用）/ r70（挥刃空挥）；整圈 r200 / r130 / r90 / r50，按半径挑最近一套（缩放不出 ±25%）
 	var nm: String
@@ -7111,7 +7169,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		nm = "spin_r200" if SR >= 165.0 else ("spin_r130" if SR >= 110.0 else ("spin_r90" if SR >= 70.0 else "spin_r50"))
 	else:
 		nm = "slash_r300" if SR >= 240.0 else ("slash_r180" if SR >= 110.0 else "slash_r70")
-	var tx: Texture2D = _slash_tex(nm)
+	var tx: Texture2D = _slash_tex_ink(nm) if ink else _slash_tex(nm)
 	if tx == null:
 		return
 	var hold_end: float = sweep + 0.15   # 协调人 11-30：挥完的残光短一点，不要整弧停太久挡视线
@@ -7143,7 +7201,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 	var gp: Vector2 = p + Vector2.from_angle(hd if age < sweep else ca) * SR * 0.8
 	var gs: float = 64.0 if age < sweep else 112.0
 	if age < hold_end:
-		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5))
+		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, (Color(0.82, 0.84, 0.88, 0.22 if fi != 3 else 0.36) if ink else Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5)))
 	# 11-30 协调人：命中那两帧（满弧 / 残留）刀光是一大块红黑腰子把队长盖住 → 降到 60% 不透明，看得见自己
 	var fa: float = 0.6 if (fi >= 2 and fi <= 4) else 1.0   # 第 2 帧（扫到 85%）就是命中顿帧冻住的那一帧
 	cv.draw_set_transform(p, ca, Vector2(scl, scl))
@@ -7159,12 +7217,12 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		if rng.randf() < 0.35:   # 12-02 v8 退回：每帧 3 团 ×2 大小的雾堆在刀头同一处，叠成贴着队长的一大块黑方块 → 每帧至多 1 团、正常大小、沿已扫过的弧散开
 			var bq: float = lerpf(e0, hd, rng.randf())
 			_fog(p + Vector2.from_angle(bq) * (R - rng.randf_range(20.0, 60.0)), 1, 0.6, 0.0, false, rng.randf_range(0.7, 1.1), Vector2.from_angle(bq) * 60.0 + Vector2.from_angle(bq - PI * 0.5) * 40.0)
-		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]], true, 0.3)
+		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, ([Color(0.95, 0.96, 0.98), SNOW_DUST, Color(0.62, 0.6, 0.58), Color(0.41, 0.3, 0.21)] if ink else [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]]), true, 0.3)
 	elif age > hold_end and age < hold_end + 0.25:
 		for i in 4:
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
-			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
+			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), ([BK, Color(0.41, 0.3, 0.21), SNOW_DUST, BK] if ink else [BK, BK, BLOOD[1], BLOOD[2]])[i], rng.randf_range(4.0, 8.0), 3, 500.0)
 
 
 ## 硬边地面压暗带：沿 d 从 p 铺到 lim（每 16 一段，半宽在 hw × 0.22–0.62 之间起伏；taper = 越远越窄）
