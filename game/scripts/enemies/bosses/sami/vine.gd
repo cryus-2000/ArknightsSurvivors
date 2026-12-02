@@ -26,18 +26,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	var c: Vector2 = center(e)
 	if not _old(e):
 		_vents_follow(e)
-		_bugs(e, 14.0, 2 if act_i(e) < 1 else 3)   # 12-03 §16.7 协调人：高能源石虫按原作（关卡「自然之怒」）对调到纠缠；古老的主轴候选待定，暂留原样
+		_bugs(e, 14.0, 2 if act_i(e) < 1 else 3)   # 12-03 §16.7 协调人：高能源石虫按原作（关卡「自然之怒」）对调到纠缠
 	else:
 		_root_surge(e)
-		if not e.has("bug_t"):
-			e.bug_t = g.t + 4.0
-		if g.t >= float(e.bug_t):
-			e.bug_t = g.t + 12.0
-			var n: int = 5 if act_i(e) >= 1 else 3
-			for k in n:
-				var p: Vector2 = g.ppos + Vector2.from_angle(TAU * k / float(n) + g.t) * 420.0
-				var m: Dictionary = g.spawner.spawn_enemy("husk", p)
-				m["crystal_of"] = int(e.id)
+		_ori(e, dt)   # 12-03 §16.7 协调人选 ①：古老主轴改「活性源石」（结晶虫移除）
 	# F 焚根：脆弱结束自动放（不占出招）
 	if e.get("burning", false) and float(e.get("vuln_until", 0.0)) <= g.t:
 		e.burning = false
@@ -50,6 +42,54 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_roots(e)
 	_vbeat(e, ready, dist)
 	_group_pick(e, ready, dir, dist)
+
+
+## ---- 活性源石（古老主轴，12-03 §16.7 协调人选 ①）。
+## 原作依据：PRTS「ISW-NO 大地醒转」特殊地形「活性源石」——部署在上面的我方干员和经过的敌方单位，每秒受 150 真实伤害，攻击力 +50%、攻速 +50（300 秒）。
+## （PRTS 页面没写内部代码；它对应 §1.5 的 tile_infection 是按关卡和效果推断的。）
+## 本作：开场在场上铺 4 块活性源石（r 70，两两 ≥220，离藤蔓 / 队长出场点 ≥160），一直在。
+##   队长站在上面：全队攻击 ×1.5、攻速 ×1.5，每秒掉 2.5% 最大生命（不致死，最低留 1 点）——站上去换输出；
+##   藤蔓站在上面：它的招伤害 ×1.5（dmg_k），每秒掉 0.3% 最大生命——别让它踩着源石打你。
+## 数值换算（2.5% / 0.3% / ×1.5 攻速）和「不致死」是本作拟；反应 = 取舍（站上去换输出）+ 把藤蔓从源石上引开
+const ORI_R := 70.0
+const ORI_N := 4
+
+
+func _ori(e: Dictionary, dt: float) -> void:
+	if not e.has("ori"):
+		var rng: RandomNumberGenerator = g.rng_enemy
+		var c: Vector2 = center(e)
+		var out: Array = []
+		for t in 80:
+			if out.size() >= ORI_N:
+				break
+			var p: Vector2 = g.combat.arena_clamp(c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(140.0, 380.0), 80.0)
+			if p.distance_to(e.pos) < 160.0 or p.distance_to(g.ppos) < 160.0:
+				continue
+			if out.all(func(q): return (q as Vector2).distance_to(p) >= 220.0):
+				out.append(p)
+		e["ori"] = out
+	var me_on := false
+	var p_on := false
+	for p in e.ori:
+		if (p as Vector2).distance_to(e.pos) < ORI_R + float(e.r) * 0.5:
+			me_on = true
+		if (p as Vector2).distance_to(g.ppos) < ORI_R:
+			p_on = true
+	e.dmg_k = 1.5 if me_on else 1.0
+	e["ori_on"] = me_on   # 画面：藤蔓身上泛源石光
+	if me_on and not e.get("coma", false):
+		e.hp = maxf(1.0, float(e.hp) - float(e.maxhp) * 0.003 * dt)
+	if p_on:
+		g.hp = maxf(1.0, g.hp - g.max_hp * 0.025 * dt)
+	if p_on != bool(e.get("ori_p", false)):
+		e["ori_p"] = p_on
+		if p_on:
+			g.rfx._apply_stat("op_atk", "mult", 1.5, "vine_ori")
+			g.rfx._apply_stat("op_aspd", "mult", 1.5, "vine_ori")
+		else:
+			g.stats.remove_source("vine_ori")
+			g.sync_stats()
 
 
 ## 高能源石虫（纠缠，12-03 §16.7：原作「自然之怒」同场敌人）：每 iv 秒从队长身边 420 处来 n 只（占位：染污躯壳带结晶标记 crystal_of），
@@ -722,6 +762,9 @@ func on_crystal(e: Dictionary, pos: Vector2) -> void:
 
 ## 占位画法：熔岩口、藤痕（着火变橙）、荆棘地、食草花（抖动时变红）、钻地时的土包
 func draw(e: Dictionary, cv) -> void:
+	for p in e.get("ori", []):   # 活性源石（占位，fx 换正式画面）：暗金结晶地块
+		cv.draw_circle(p, ORI_R, Color(0.55, 0.45, 0.15, 0.35))
+		cv.draw_arc(p, ORI_R, 0.0, TAU, 32, Color(1.0, 0.8, 0.3, 0.6), 2.0)
 	var fxm = g.mech("fx")
 	if fxm != null:
 		fxm.vine_draw(e)   # 根须钻地 / 破土坑 / 根簇 / 地面根线 / 熔岩口（11-28，fm_v1；themes/sami/mech/mech_fx.gd）

@@ -243,6 +243,9 @@ func on_player_hit(dmg: float, src: Dictionary) -> void:
 			c.add_cold(ca, bool(src.get("boss", false)))
 
 
+var _ori_chk := 0.0
+
+
 func on_world_tick(dt: float) -> void:
 	_aura_t += dt
 	if _aura_t >= 0.2:
@@ -255,6 +258,12 @@ func on_world_tick(dt: float) -> void:
 			if c != null and ca is Dictionary and g.ppos.distance_to(a.pos) < float(ca.get("r", 150.0)):
 				c.add_cold(float(ca.get("per_sec", 15.0)) * step, false)
 	_vinebox_swap()
+	# 12-03 古老藤蔓「活性源石」：加成由 vine.gd 每帧维护（来源 vine_ori）；藤蔓倒下 / 撤离后 step 不再跑，这里兜底撤掉，免得加成残留
+	if float(_ori_chk) <= g.t:
+		_ori_chk = g.t + 0.5
+		if not g.bosses.any(func(b): return not b.dead and b.type == "vine2" and b.get("ori_p", false)):
+			if g.stats.remove_source("vine_ori") > 0:
+				g.sync_stats()
 	if not ices.is_empty():
 		ices = ices.filter(func(x): return float(x[2]) > g.t)
 		for x in ices:
