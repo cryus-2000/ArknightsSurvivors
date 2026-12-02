@@ -8218,30 +8218,46 @@ func _bz_gap(e: Dictionary, bz: Dictionary, x: float, y: float) -> bool:
 ## 冬夜：寒冷光环外扩成冰雾前沿（一圈翻卷的冰雾团 + 两排冰晶从地里顶出），停驻点方向留出口
 func _winter_front(w, wi: Dictionary, now: float) -> void:
 	var c: Vector2 = wi.c
-	var r: float = float(wi.r)
+	var arcs = wi.get("arcs")
+	if arcs is Array and not arcs.is_empty():   # 12-03 Boss 1f63fec75：冬夜前沿 = 2–3 段弧（各自半径 / 出发延迟），按段画，不再一整圈
+		for ai in arcs.size():
+			var ar: Dictionary = arcs[ai]
+			if float(ar.get("r", 0.0)) > 4.0:
+				_winter_seg(w, c, float(ar.r), float(ar.a0), float(ar.a1), [], ai * 7 + 1)
+		return
+	_winter_seg(w, c, float(wi.r), 0.0, TAU, wi.get("gaps", []), 0)
+
+
+## 冬夜前沿一段（a0 → a1 弧，按弧长约每 22–34 px 一根冰簇，间距 / 大小 / 倾角按哈希错开），gaps = 整圈模式下的开口
+func _winter_seg(w, c: Vector2, r: float, a0: float, a1: float, gaps: Array, sd: int) -> void:
 	var gy: float = g.combat.GROUND_Y
-	var n: int = maxi(12, int(TAU * r / 28.0))
-	for i in n:
-		var a: float = TAU * float(i) / float(n)
+	var span: float = a1 - a0
+	if span < 0.0:
+		span += TAU
+	var a: float = a0
+	var i := 0
+	while a < a0 + span:
+		var hs: int = absi(hash(Vector2i(i + sd * 97, int(r / 40.0))))
+		var step: float = (22.0 + float(hs % 13)) / maxf(40.0, r)
 		var gap := false
-		for ga in wi.gaps:
+		for ga in gaps:
 			if absf(angle_difference(a, float(ga))) < atan2(50.0, maxf(40.0, r)):
 				gap = true
-		if gap:
-			continue
-		# 11-30 协调人（木裂）：一圈淡粉白小三角 = 老弹幕样子 → 冰柱破土那套像素冰簇压成灰冷白（木裂 = 灰黑 + 冷白 + 暗红），
-		# 每根大小 / 倾角 / 前后按哈希错开、偶尔并一颗小冰晶；脚下沿推进前沿一道暗红裂口
-		var hs: int = absi(hash(Vector2i(i, int(r / 40.0))))
-		var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * (r + float(hs % 11 - 5))
-		var q2: Vector2 = c + Vector2(cos(a + TAU / float(n)), sin(a + TAU / float(n)) * gy) * r
-		w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), OLC, 6.0)
-		w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), TEALC[3], 2.0)
-		w.tb_flush()
-		_pillar_draw(q, PI * 0.5 + cos(a) * 0.25 + float(hs % 5 - 2) * 0.05, 0.28 + 0.14 * float(hs % 7) / 6.0, 1.0, 1.0, 0.0, Color(0.78, 0.8, 0.86))
-		if hs % 3 == 0:
-			_pillar_draw(q + Vector2(cos(a) * 8.0, 4.0), PI * 0.5 + cos(a) * 0.4, 0.16, 1.0, 1.0, 0.0, Color(0.7, 0.72, 0.78))
-		if rng.randf() < 0.08:
-			_icefog(q, Vector2(cos(a), sin(a) * gy) * 60.0, 0.6, 34.0, 0.75)
+		if not gap:
+			# 11-30 协调人（木裂）：冰柱破土那套像素冰簇压成灰冷白（木裂 = 灰黑 + 冷白 + 暗红），每根大小 / 倾角 / 前后按哈希错开、偶尔并一颗小冰晶；脚下沿推进前沿一道暗红裂口
+			var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * (r + float(hs % 11 - 5))
+			var an: float = minf(a + step, a0 + span)
+			var q2: Vector2 = c + Vector2(cos(an), sin(an) * gy) * r
+			w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), OLC, 6.0)
+			w.tb_line(_snap(q + Vector2(0, 2)), _snap(q2 + Vector2(0, 2)), TEALC[3], 2.0)
+			w.tb_flush()
+			_pillar_draw(q, PI * 0.5 + cos(a) * 0.25 + float(hs % 5 - 2) * 0.05, 0.22 + 0.2 * float(hs % 7) / 6.0, 1.0, 1.0, 0.0, Color(0.78, 0.8, 0.86))
+			if hs % 3 == 0:
+				_pillar_draw(q + Vector2(cos(a) * 8.0, 4.0), PI * 0.5 + cos(a) * 0.4, 0.16, 1.0, 1.0, 0.0, Color(0.7, 0.72, 0.78))
+			if rng.randf() < 0.08:
+				_icefog(q, Vector2(cos(a), sin(a) * gy) * 60.0, 0.6, 34.0, 0.75)
+		a += step
+		i += 1
 
 
 ## 坍缩点：地上一个暗紫黑的洞，深青旋臂往里卷，周围的雪粒 / 冰屑被吸进去（读成「往这里拉」）
