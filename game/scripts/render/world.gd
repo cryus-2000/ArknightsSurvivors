@@ -3112,6 +3112,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)
 	# 囊海爬行者破膜（Codex docs/96 §1.3）：back（本体后）→ 本体 → front（本体前），两层同原点 (24,28)、同起播时间与帧号；
 	# 原点对齐脚底 bpos，按本体缩放；只有 enemies.gd 写了 burst_fx_t（爆发那一刻）的 0.375 秒内画，缺图就不画（判定不变）
+	var trl = e.get("sfx_trail")   # 主题机制要求的冲刺残影（萨米利刃 / 游荡者突进，mech_fx._blade_gait 写 [[位置, 不透明度]…]，纯画面）：白剪影染暗红墨色
+	if trl is Array and _rec == null and g.tex.has(name + "_white"):
+		for it in trl:
+			_espr(name + "_white", frames, frame, bpos + ((it[0] as Vector2) - (e.pos as Vector2)), sc, flip, Color(0.3, 0.03, 0.06, float(it[1])), anc, sq)
 	var bfx: int = _burst_fx_frame(e)
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)

@@ -872,7 +872,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	e["fx_gp"] = e.pos
 	var step: Vector2 = e.pos - lp
 	var sp: float = step.length() / dt if dt > 0.0 else 0.0
-	var hidden: bool = float(e.get("sfx_sink", 0.0)) > 0.0 or e.has("glide") or float(e.get("sunk_until", 0.0)) > now
+	var hidden: bool = float(e.get("sfx_sink", 0.0)) > 0.0 or float(e.get("sunk_until", 0.0)) > now   # 12-02：皇帝的猎杀走 glide 但不沉，照样算突进
 	var walking: bool = not hidden and sp > 6.0 and sp < 180.0
 	var dashing: bool = not hidden and sp >= 180.0 and sp < 3000.0
 	# 12-02 走路帧条换成迈步（8 帧，spine_px_enemy BLADE_WALK：上半身原作 Move + 腿按步态表；第 0 / 4 帧左右脚各着地一次）：
@@ -896,11 +896,37 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	else:
 		e.erase("sfx_mf")
 	if dashing:   # 突进（追猎等 700–900 px/秒）：大步蹬地（尘往身后踢），冲完补一步重的刹地
+		var dv0: Vector2 = step.normalized()
+		if not e.get("fx_dash", false):
+			e["fx_d0"] = now
+			e["fx_tr"] = []
+			e["fx_trt"] = -9.0
+			dfurrows.append([lp, e.pos, -1.0, absi(hash(Vector2i(int(lp.x), int(lp.y)))) % 9973, e])
+			_dash_dust(e, -dv0, 8, 1.2)
+		else:
+			for fr0 in dfurrows:
+				if is_same(fr0[4], e) and float(fr0[2]) < 0.0:
+					fr0[1] = e.pos
+		_dash_dust(e, -dv0, 2, 1.0)   # 每帧往身后扇形踢雪尘 / 墨尘
+		if now - float(e.get("fx_trt", -9.0)) >= 0.066:   # 残影：约 2 帧一个，最多留 4 个
+			e["fx_trt"] = now
+			var tr: Array = e.get("fx_tr", [])
+			tr.append([e.pos, now])
+			if tr.size() > 4:
+				tr.pop_front()
+			e["fx_tr"] = tr
 		e["fx_dash"] = true
 	elif e.get("fx_dash", false):
 		e["fx_dash"] = false
+		for fr1 in dfurrows:
+			if is_same(fr1[4], e) and float(fr1[2]) < 0.0:
+				fr1[1] = e.pos
+				fr1[2] = now
 		if not hidden:
 			_footfall(e, now, 1.6)
+			e["fx_brake"] = now
+			_dash_dust(e, e.get("fx_wd", Vector2.RIGHT), 14, 1.6)   # 刹地：往前喷一片尘浪
+			g.world.kick(e.get("fx_wd", Vector2.RIGHT), 2, 0.1)
 		e["fx_quiet"] = now + 0.35   # 刹地那一步之后 0.35 秒内减速段不再补走路的起步 / 收脚步
 		e["fx_walk"] = false
 	if walking and now < float(e.get("fx_quiet", -9.0)):
@@ -939,6 +965,30 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 			else:
 				var r2: float = 1.0 - (u2 - 0.125) / 0.875
 				sq *= Vector2(1.0 + 0.04 * r2, 1.0 - 0.05 * r2)
+	var wd0: Vector2 = e.get("fx_wd", Vector2.RIGHT)
+	var wnd: float = float(e.get("fx_wind", -9.0))
+	if now < wnd:   # 起冲前蓄力：重心猛压低（0.15 秒内压到底）
+		var kw: float = clampf(1.0 - (wnd - now) / 0.15, 0.0, 1.0)
+		sq *= Vector2(1.0 + 0.1 * kw, 1.0 - 0.15 * kw)
+	if e.get("fx_dash", false):
+		var dd: float = now - float(e.get("fx_d0", -9.0))
+		if dd < 0.067:   # 起冲头 2 帧沿方向拉长约 15%
+			sq *= Vector2(1.0 + 0.15 * absf(wd0.x) - 0.06 * absf(wd0.y), 1.0 + 0.15 * absf(wd0.y) - 0.06 * absf(wd0.x))
+		else:   # 冲刺中压低前冲
+			sq *= Vector2(1.05, 0.95)
+	var lb: float = now - float(e.get("fx_brake", -9.0))
+	if lb < 0.2:   # 刹地：身体往前一冲后顿住——压扁 2 帧不动再缓回
+		var envb: float = 1.0 if lb < 0.067 else pow(1.0 - (lb - 0.067) / 0.133, 2.0)
+		sq *= Vector2(1.0 + 0.08 * envb, 1.0 - 0.1 * envb)
+	var trs: Array = []
+	for it in e.get("fx_tr", []):
+		var ta: float = now - float(it[1])
+		if ta < 0.24:
+			trs.append([it[0], 0.55 * (1.0 - ta / 0.24)])
+	if trs.is_empty():
+		e.erase("sfx_trail")
+	else:
+		e["sfx_trail"] = trs
 	var la: float = now - float(e.get("fx_land", -9.0))
 	if la < 0.24:   # 落地：头 2 帧（0.067 秒）压到底不动（顿），再缓回
 		var env3: float = 1.0 if la < 0.067 else pow(1.0 - (la - 0.067) / 0.173, 2.0)
@@ -949,6 +999,48 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	if fx_tl and _fxbpos:
 		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
 		print("FXBP %.3f %.1f %.1f %.1f" % [float(Engine.get_process_frames()) / 30.0, sc.x, sc.y, (kb as Vector2).length() if kb is Vector2 else 0.0])
+
+
+## 冲刺踢尘：脚下往 dir 方向成扇形踢起雪尘（多）/ 墨尘（少），k 放大速度与数量感
+func _dash_dust(e: Dictionary, dir: Vector2, n: int, k: float) -> void:
+	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
+	for i in n:
+		var aa: float = dir.angle() + rng.randf_range(-0.7, 0.7)
+		var v: Vector2 = Vector2.from_angle(aa) * rng.randf_range(70.0, 170.0) * k + Vector2(0, -rng.randf_range(40.0, 110.0) * k)
+		_add(foot + Vector2(rng.randf_range(-6, 6), rng.randf_range(-2, 2)), v, rng.randf_range(0.25, 0.45), SNOW_DUST if i % 4 != 3 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 420.0)
+
+
+## 犁地墨痕：[起点, 终点, 冲完时刻（-1 = 还在冲）, 种子, 本体]；沿路径一串软边墨团（大小 / 间距按哈希起伏，不成等宽光带），冲完 0.5 秒散掉
+var dfurrows: Array = []
+
+func _draw_furrows(cv, now: float) -> void:
+	if ink_blob.is_empty() or dfurrows.is_empty():
+		return
+	var keep: Array = []
+	for fr in dfurrows:
+		var te: float = float(fr[2])
+		var al: float = 1.0 if te < 0.0 else 1.0 - (now - te) / 0.5
+		if al <= 0.0:
+			continue
+		keep.append(fr)
+		var a: Vector2 = fr[0]
+		var b: Vector2 = fr[1]
+		var L: float = a.distance_to(b)
+		if L < 4.0:
+			continue
+		var d: Vector2 = (b - a) / L
+		var nv: Vector2 = d.orthogonal()
+		var x := 6.0
+		var i := 0
+		while x < L:
+			var hs: int = absi(hash(Vector2i(int(fr[3]), i)))
+			var sz: float = 14.0 + float(hs % 10)
+			var q: Vector2 = a + d * x + nv * (float((hs >> 4) % 7) - 3.0) + Vector2(0, 14.0)
+			var tail: float = clampf(x / maxf(1.0, L) * 1.4, 0.3, 1.0)   # 起点淡、越靠前越浓
+			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.55) * 0.5), Vector2(sz, sz * 0.55)), false, Color(1, 1, 1, 0.85 * al * tail))
+			x += 9.0 + float((hs >> 8) % 6)
+			i += 1
+	dfurrows = keep
 
 
 ## 落一步：本体压一下（fx_ff / fx_ffk）、脚下溅雪尘 + 一小团墨尘（左右脚交替，偏在前进方向前面一点）
@@ -1217,6 +1309,7 @@ func _blade_ground(w, now: float) -> void:
 	gpuffs = _draw_puffs(cv, gpuffs, now)
 	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
 	_draw_bscars(w, cv, now)
+	_draw_furrows(cv, now)
 	_draw_barcs(w, now)
 	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
@@ -1234,6 +1327,12 @@ func _blade_ground(w, now: float) -> void:
 		if fx_tl and ot != "" and not t.get("fx_tl", false):
 			t["fx_tl"] = true
 			_tl("warn", "%s %s %s dur=%.2f dmg=%d" % [ot, str(t.get("name", "")) if str(t.get("name", "")) != "" else "-", str(t.shape), float(t.dur), 1 if float(t.get("dmg", 0.0)) > 0.0 else 0])
+		if (ot == "blade" or ot == "wanderer") and str(t.get("act", "")) == "stab" and not t.get("fx_wind", false) and float(t.dur) - float(t.t) <= 0.15:
+			t["fx_wind"] = true   # 12-02 冲刺力量感：起冲前 0.15 秒蓄力（压低 + 脚下溅雪尘），算在预警时间里
+			t.owner["fx_wind"] = now + float(t.dur) - float(t.t)
+			var wdv: Vector2 = Vector2.from_angle(float(t.ang))
+			t.owner["fx_wd"] = wdv
+			_dash_dust(t.owner, -wdv, 6, 0.8)
 		if (ot == "blade" or ot == "wanderer") and not t.get("fx_posed", false) and float(t.get("dmg", 0.0)) > 0.0 and float(t.dur) - float(t.t) > 0.25:
 			t["fx_posed"] = true
 			_tl("pose", "%s rel=%.2f" % [ot, float(t.dur) - float(t.t)])
