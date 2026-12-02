@@ -2300,9 +2300,22 @@ var ink_blob: Array = []
 var wpal := 0
 var ice_blob: Array = []
 
+var soil_blob: Array = []
+
 func _wblob(i: int) -> Texture2D:
 	if wpal == 0:
 		return ink_blob[i % ink_blob.size()]
+	if wpal >= 2:   # 藤蔓：翻起的土色软团
+		if soil_blob.is_empty():
+			for j in 4:
+				var img2: Image = _ink_blob_bake(3301 + j * 17).get_image()
+				for y in img2.get_height():
+					for x in img2.get_width():
+						var c2: Color = img2.get_pixel(x, y)
+						if c2.a > 0.0:
+							img2.set_pixel(x, y, Color(0.27, 0.18, 0.11, c2.a * 0.9))
+				soil_blob.append(ImageTexture.create_from_image(img2))
+		return soil_blob[i % soil_blob.size()]
 	if ice_blob.is_empty():
 		for j in 4:
 			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
@@ -2316,18 +2329,26 @@ func _wblob(i: int) -> Texture2D:
 
 
 func _wsh() -> Color:   # 收缩边底下的深色衬线
+	if wpal >= 2:
+		return Color(0.06, 0.04, 0.02, 0.7)
 	return Color(0.05, 0.0, 0.02, 0.6) if wpal == 0 else Color(0.03, 0.04, 0.2, 0.65)
 
 
 func _wedge(k: float, fl: bool) -> Color:   # 收缩边（越接近结算越亮；最后 0.15 秒闪）
 	if wpal == 0:
 		return Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
+	if wpal == 2:   # 纠缠藤蔓：焦绿 → 藤绿（docs/393 §1.2），闪 = 芯色淡绿白
+		return Color(0.96, 1.0, 0.92) if fl else Color(0.35, 0.62, 0.22).lerp(Color(0.45, 0.85, 0.35), clampf(k * 1.2, 0.0, 1.0))
+	if wpal == 3:   # 古老藤蔓：苔绿
+		return Color(0.96, 1.0, 0.92) if fl else Color(0.25, 0.5, 0.3).lerp(Color(0.38, 0.7, 0.42), clampf(k * 1.2, 0.0, 1.0))
 	return IND[3] if fl else IND[1].lerp(IND[2], clampf(k * 1.2, 0.0, 1.0))
 
 
 func _wout(k: float, fl: bool) -> Color:   # 判定边（外沿）
 	if wpal == 0:
 		return Color(BLOOD[2], 0.9) if fl else Color(0.08, 0.02, 0.05, 0.55 + 0.3 * k)
+	if wpal >= 2:
+		return Color(0.96, 1.0, 0.92, 0.95) if fl else Color(SOIL[0], 0.65 + 0.3 * k)
 	return Color(IND[3], 0.95) if fl else Color(IND[0], 0.6 + 0.3 * k)
 
 
@@ -6318,8 +6339,55 @@ func _vine_ground(w, cv, now: float) -> void:
 	_vine_moves(w, cv, now)
 
 
+## 根鞭抽出（12-03）：[起点, 角, 长, 结算 t, 种子, 类型]。0–0.1 秒根从本体脚下沿线抽到梢（先快后慢），停 0.08 秒，0.35 秒缩回地里；
+## 根身 = 扭曲锥形（根部宽 16、梢 3），往一侧甩出弧度（抽打感），深褐身 + 受光条 + 古老 / 纠缠各自的叶脉色点缀
+var vwhips: Array = []
+
+func _draw_whips(w, now: float) -> void:
+	var keep: Array = []
+	for wp in vwhips:
+		var age: float = now - float(wp[3])
+		if age > 0.55 or age < 0.0:
+			continue
+		keep.append(wp)
+		var ext: float = 1.0 - pow(1.0 - clampf(age / 0.1, 0.0, 1.0), 2.0)
+		if age > 0.18:
+			ext *= 1.0 - clampf((age - 0.18) / 0.35, 0.0, 1.0)
+		var L: float = float(wp[2]) * ext
+		if L < 6.0:
+			continue
+		var a: Vector2 = wp[0]
+		var d := Vector2.from_angle(float(wp[1]))
+		var nv := d.orthogonal() * (1.0 if int(wp[4]) % 2 == 0 else -1.0)
+		var bow: float = 26.0 * (1.0 - clampf(age / 0.12, 0.0, 1.0)) + 6.0   # 抽出时往侧面甩，落定后几乎拉直
+		var n: int = maxi(6, int(L / 12.0))
+		var lp := PackedVector2Array()
+		var rp := PackedVector2Array()
+		var lit := PackedVector2Array()
+		for i in n + 1:
+			var f: float = float(i) / float(n)
+			var q: Vector2 = a + d * L * f + nv * bow * sin(PI * f) + Vector2(0, -6.0)
+			var wd: float = lerpf(8.0, 1.5, f)
+			lp.append(_snap(q + nv * wd))
+			rp.append(_snap(q - nv * wd))
+			lit.append(_snap(q + nv * wd * 0.35 + Vector2(0, -1)))
+		var poly := PackedVector2Array(lp)
+		for i in range(n, -1, -1):
+			poly.append(rp[i])
+		w.tb_polygon(_shift(poly, Vector2(3, 4)), Color(A1_SH, 0.45))
+		w.tb_polygon(poly, ROOT[0])
+		for i in n:
+			w.tb_line(lit[i], lit[i + 1], ROOT[2], 2.0)
+		var leaf: Color = Color(0.45, 0.85, 0.35) if str(wp[5]) != "vine2" else Color(0.55, 0.3, 0.7)   # 原作纠缠藤蔓青绿条 / 古老藤蔓紫条
+		for i in range(2, n, 3):
+			var lq: Vector2 = _snap(lit[i])
+			w.tb_quad(lq, lq + Vector2(2, 0), lq + Vector2(2, 2), lq + Vector2(0, 2), leaf)
+	vwhips = keep
+
+
 func _vine_front(w, now: float) -> void:
 	_lava_front(w, now)
+	_draw_whips(w, now)
 	var keep: Array = []
 	for rt in vroots2:
 		if now - float(rt[1]) > 1.12:
@@ -6524,6 +6592,9 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				if rng.randf() < 0.3 + 0.5 * k:
 					_add(c + Vector2(rng.randf_range(-r, r) * 0.5, 0), Vector2(rng.randf_range(-20, 20), -rng.randf_range(40, 100)), 0.4, EMBER, 3.0, 3, 0.0)
 				return
+			_vpal(t)
+			_blast_warn(w, cv, t, k, sd, g.t)   # 12-03 统一预警（底）：土褐实底 + 藤绿收缩边 + 判定边 + 结算前闪
+			wpal = 0
 			# 破土 / 根涌（11-30 用户：蓝灰雪包 + 十字缝「看不出是什么」→ 土色）：5–6 道不规则土缝从中心往外裂到判定边，
 			# 中间一团黑土顶起（暗土身 + 受光土顶），后 45% 土缝里探出 3 根根尖，雪屑 / 土块往上蹦
 			var hv: float = 2.0 + 8.0 * k
@@ -6557,7 +6628,20 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				_add(c + Vector2(rng.randf_range(-r, r) * 0.4, -hv), Vector2(rng.randf_range(-30, 30), -rng.randf_range(60, 140)), 0.4, A1_LIT if rng.randf() < 0.4 else SOIL[1], 4.0, 3, 600.0)
 		"line":
 			if float(t.get("dmg", 0.0)) > 0.0:
-				_rootline_warn(w, t, k, sd)
+				_vpal(t)
+				_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))   # 12-03 统一预警（底）
+				wpal = 0
+				_rootline_warn(w, t, k, sd)   # 根从地里往外钻（实物先冒头，盖在上面）
+		"cone":   # 12-03：抽击·荆地原来走到这里没有分支 → 不画预警
+			if float(t.get("dmg", 0.0)) > 0.0:
+				_vpal(t)
+				_area_warn(w, cv, t, "cone", k, sd, g.t)
+				wpal = 0
+
+
+func _vpal(t: Dictionary) -> void:
+	var ow = t.get("owner")
+	wpal = 3 if ow is Dictionary and str(ow.get("type", "")) == "vine2" else 2
 
 
 func _vine_wburst(t: Dictionary) -> void:
@@ -6591,6 +6675,14 @@ func _vine_wburst(t: Dictionary) -> void:
 		vine_surface(c, float(t.r), float(t.r) >= 55.0)
 	elif t.shape == "line":
 		var d := Vector2.from_angle(float(t.ang))
+		if str(t.get("fx", "")) == "whip":
+			vwhips.append([c, float(t.ang), float(t.len), g.t, absi(hash(Vector2i(int(c.x), int(c.y)))) % 997, str((t.get("owner", {}) as Dictionary).get("type", "vine"))])
+			var tipw: Vector2 = c + d * float(t.len)
+			for i in 10:
+				var aw: float = float(t.ang) + rng.randf_range(-1.2, 1.2)
+				_add(tipw, Vector2.from_angle(aw) * rng.randf_range(60.0, 160.0) + Vector2(0, -rng.randf_range(80.0, 180.0)), rng.randf_range(0.4, 0.6), SOIL[rng.randi() % 3], rng.randf_range(3.0, 6.0), 3, 700.0)
+			_fog(tipw, 2, 0.5, 0.0, true, 0.6)
+			g.world.kick(d, 1, 0.08)
 		for i in 6:
 			var q: Vector2 = c + d * float(t.len) * rng.randf()
 			_add(q, Vector2(rng.randf_range(-80, 80), -rng.randf_range(80, 180)), 0.5, SOIL[rng.randi() % 3], rng.randf_range(4.0, 9.0), 3, 900.0)
