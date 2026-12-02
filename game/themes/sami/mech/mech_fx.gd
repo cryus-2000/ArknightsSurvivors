@@ -1260,11 +1260,17 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 				for ev0 in bevents:
 					if ev0[0] == "slash" and (ev0[1] as Vector2).distance_to(p) < 40.0 and absf(g.t - float(ev0[3])) < 0.3:
 						return
-			bevents.append(["slash", p, a, g.t + maxf(0.0, lead) - 0.12, false, sr])
+			bevents.append(["slash", p, a, g.t + maxf(0.0, lead) - 0.12, false, sr, false])
 			for i in 30:
 				var q: Vector2 = p + Vector2.from_angle(a + rng.randf_range(-PI / 3.0, PI / 3.0)) * rng.randf_range(40.0, sr)
 				_fog(q, 1, 0.5, 0.15 * float(i % 5) / 5.0)
-			sparks(p + Vector2.from_angle(a) * sr * 0.6, a, 1.0, 16, 360.0, BLOOD)
+			sparks(p + Vector2.from_angle(a) * sr * 0.6, a, 1.0, 16, 360.0, SLASH_SPK)   # 12-03 协调人：墨棕 / 雪灰，不要红
+		"fslash":
+			# 12-03 收尾小斩（blade.gd _follow，半角 18° r150）：短促、窄，比大斩快一倍（扫 0.06 秒），读得出是第二刀
+			for ev0 in bevents:
+				if ev0[0] == "fslash" and (ev0[1] as Vector2).distance_to(p) < 40.0 and absf(g.t - float(ev0[3])) < 0.3:
+					return
+			bevents.append(["fslash", p, a, g.t + maxf(0.0, lead) - 0.06, false, b if b > 0.0 else 150.0])
 		"spin", "dash":
 			bevents.append([kind, p, a, g.t, false, b])
 		"beat":
@@ -1529,9 +1535,9 @@ func _blade_ground(w, now: float) -> void:
 			_tl("pose", "%s rel=%.2f" % [ot, float(t.dur) - float(t.t)])
 			t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}   # 11-30：本体出招动作对齐结算（刀挥到哪刀光到哪）
 		# 11-30 顿帧：命中顿帧期间世界画布不重画，冻住的是结算前一帧——扇形斩的刀光提前起扫，扫完（满弧爆亮）正好落在结算，冻住的画面就是整条刀弧
-		if (ot == "blade" or ot == "wanderer") and str(t.shape) == "cone" and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.12:
+		if (ot == "blade" or ot == "wanderer") and str(t.shape) == "cone" and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= (0.06 if str(t.get("fx", "")) == "follow" else 0.12):
 			t["fx_pre"] = true
-			blade_event("slash", t.pos, float(t.ang), float(t.r), float(t.dur) - float(t.t))
+			blade_event("fslash" if str(t.get("fx", "")) == "follow" else "slash", t.pos, float(t.ang), float(t.r), float(t.dur) - float(t.t))
 		# 处刑（11-30 原作设定重写）：斩光比结算早 0.08 秒出手（0.06 秒伸满），命中顿帧冻住的是整道斩光
 		# 12-02 用户截图（猎斩没预警、没落点爆炸、红线射出屏外）：国度猎斩同一套刑道缝 / 斩线 / 落点冲击，只是不竖两侧小黑刃（处刑专属仪式感）
 		var hunt: bool = _is_hunt(t)
@@ -1700,7 +1706,7 @@ func _blade_front(w, now: float) -> void:
 					_rise_blade(w, x.pos, 38.0 * hk * sink, ld, lean)
 				"slash":
 					if first:
-						blade_event("slash", x.pos, float(x.ang), float(x.r))   # 大横斩刀带（11-28 新判定 r300 / 收尾斩 r180）：刀带本身就是读法，不再另画暗红斩痕
+						blade_event("fslash" if x.get("small", false) else "slash", x.pos, float(x.ang), float(x.r))   # 大横斩刀带（11-28 新判定 r300 / 收尾斩 r180）：刀带本身就是读法，不再另画暗红斩痕
 				"burst":
 					if first:
 						# 从国度黑雾里冲出（大横斩第 1.8 秒）：脚下黑雾整团往冲出方向翻涌 + 暗红火星，地上压一圈黑雾
@@ -1842,7 +1848,21 @@ func _blade_front(w, now: float) -> void:
 			var hf: float = PI if spin else (PI / 3.0 if sr >= 240.0 else PI / 4.0)   # 11-30：横斩 / 接斩 / 收尾斩统一 90°
 			if not ev[4]:
 				ev[4] = true   # 12-01：不再留地上弧形斩痕（和细红斩线叠在一起太满）
-			_big_slash2(w, g.wcv, p, float(ev[2]), sr, age, hf, 0.2 if spin else 0.12)
+			var swp: float = 0.2 if spin else 0.12
+			if not spin and ev.size() > 6 and not ev[6] and age >= swp:
+				ev[6] = true   # 12-03 大斩落地冲击：刀弧中段一圈不规整尘环 + 墨棕 / 雪块翻起 + 裂纹 + 轻震
+				_fin_impact(p + Vector2.from_angle(float(ev[2])) * sr * 0.7, sr * 0.38, 9)
+			_big_slash2(w, g.wcv, p, float(ev[2]), sr, age, hf, swp, true)
+			continue
+		if ev[0] == "fslash":
+			if age > 0.22:
+				continue
+			keep.append(ev)
+			if age >= 0.0:
+				if not ev[4]:
+					ev[4] = true
+					sparks(p + Vector2.from_angle(float(ev[2])) * float(ev[5]) * 0.75, float(ev[2]), 0.4, 6, 300.0, SLASH_SPK, true, 0.2)
+				_small_slash(w, p, float(ev[2]), float(ev[5]), age)
 			continue
 		if ev[0] == "dash":
 			continue   # 12-03 协调人：全程暗红斩痕读成激光（用户否过）；冲刺画面全由 _blade_gait 出（残影 2 个 + 犁沟 + 尘浪）
@@ -2402,8 +2422,10 @@ const WPAL := {
 	5: [Color(0.13, 0.13, 0.16), Color(0.52, 0.1, 0.1), Color(0.88, 0.93, 0.98), Color(1.0, 1.0, 1.0), Color(0.03, 0.03, 0.04), Color(0.02, 0.02, 0.03, 0.7)],   # 木裂：灰黑实底 + 暗红 → 冷白边
 	6: [Color(0.26, 0.12, 0.4), Color(0.54, 0.28, 0.8), Color(0.85, 0.7, 1.0), Color(1.0, 0.96, 1.0), Color(0.3, 0.16, 0.45), Color(0.12, 0.05, 0.2, 0.7)],   # 克雷松淡紫 270°
 	7: [Color(0.3, 0.05, 0.04), Color(0.72, 0.1, 0.06), Color(0.95, 0.32, 0.2), Color(1.0, 0.94, 0.9), Color(0.16, 0.02, 0.02), Color(0.08, 0.0, 0.0, 0.7)],   # 哈兰杜汗暗红 4°
-	8: [Color(0.34, 0.23, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],   # 路加萨尔古斯：深铜实底 + 金橙 → 金黄 64°
+	8: [Color(0.34, 0.23, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],
+	9: [Color(0.41, 0.3, 0.21), Color(0.24, 0.17, 0.12), Color(0.2, 0.14, 0.1), Color(0.82, 0.84, 0.88), Color(0.62, 0.6, 0.58), Color(0.06, 0.04, 0.03, 0.7)],   # 12-03 利刃大斩落地：墨棕碎块 / 深棕裂纹 / 雪灰裂边   # 路加萨尔古斯：深铜实底 + 金橙 → 金黄 64°
 }
+const WPAL_EXTRA := 9   # 9 = 利刃大斩落地冲击（墨棕实底 / 雪灰裂纹），见 WPAL[9]
 const WPAL_OF := {"shaman": 1, "shaman2": 1, "vine": 2, "vine2": 3, "will": 4, "lead": 5, "cresson": 6, "khan": 7, "lion": 8}
 var wblobs := {}
 
@@ -7204,6 +7226,11 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, (Color(0.82, 0.84, 0.88, 0.22 if fi != 3 else 0.36) if ink else Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5)))
 	# 11-30 协调人：命中那两帧（满弧 / 残留）刀光是一大块红黑腰子把队长盖住 → 降到 60% 不透明，看得见自己
 	var fa: float = 0.6 if (fi >= 2 and fi <= 4) else 1.0   # 第 2 帧（扫到 85%）就是命中顿帧冻住的那一帧
+	if ink and fi >= 1 and fi <= 4:
+		# 12-03 大斩拖尾：前一帧往回转 9° / 18° 两层，35% / 18%，读成一刀抡过去的余势（墨棕，不是红光）
+		for tj in 2:
+			cv.draw_set_transform(p, ca - 0.16 * float(tj + 1), Vector2(scl, scl))
+			cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * float(maxi(0, fi - 1 - tj)), 0, FW, FH), Color(1, 1, 1, 0.35 if tj == 0 else 0.18))
 	cv.draw_set_transform(p, ca, Vector2(scl, scl))
 	cv.draw_texture_rect_region(tx, Rect2(-piv, Vector2(FW, FH)), Rect2(FW * float(fi), 0, FW, FH), Color(1, 1, 1, fa))
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -7223,6 +7250,39 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), ([BK, Color(0.41, 0.3, 0.21), SNOW_DUST, BK] if ink else [BK, BK, BLOOD[1], BLOOD[2]])[i], rng.randf_range(4.0, 8.0), 3, 500.0)
+
+
+## 收尾小斩（12-03）：从本体往外一道窄月牙（半角 18°，r × 0.45 → r），0.06 秒扫过、0.06 秒满弧、0.1 秒碎散；
+## 墨棕刀身 + 雪白刃口一线，像素格按 PX 落格；只有一层、没有照地光，和大斩的厚重拉开
+const SLASH_SPK := [Color(0.95, 0.96, 0.98), Color(0.82, 0.87, 0.93), Color(0.62, 0.6, 0.58), Color(0.41, 0.3, 0.21)]
+
+func _small_slash(w, p: Vector2, ca: float, R: float, age: float) -> void:
+	var half := 0.314 + 0.06
+	var sw := 0.06
+	var u: float = clampf(age / sw, 0.0, 1.0)
+	var fade: float = 1.0 - clampf((age - sw - 0.06) / 0.1, 0.0, 1.0)
+	if fade <= 0.0:
+		return
+	var a0: float = ca - half
+	var a1: float = lerpf(ca - half, ca + half, u)
+	var n := 10
+	var prev_o := Vector2.INF
+	var prev_i := Vector2.INF
+	for i in n + 1:
+		var f: float = float(i) / float(n)
+		var aa: float = lerpf(a0, a1, f)
+		var th: float = sin(f * PI) * 13.0 * (0.6 + 0.4 * u)   # 中间厚、两头尖
+		var po: Vector2 = _snap(p + Vector2.from_angle(aa) * R)
+		var pi_: Vector2 = _snap(p + Vector2.from_angle(aa) * (R - th - 2.0))
+		if prev_o != Vector2.INF:
+			w.tb_quad(prev_o, po, pi_, prev_i, Color(0.16, 0.11, 0.08, 0.92 * fade))
+			w.tb_line(prev_o, po, Color(0.93, 0.95, 0.98, fade), 2.0)
+		prev_o = po
+		prev_i = pi_
+	if age >= sw and age < sw + 0.05:
+		var hp: Vector2 = p + Vector2.from_angle(ca + half) * R
+		w.tb_line(_snap(hp), _snap(hp + Vector2.from_angle(ca + half + PI * 0.5) * 10.0), Color(1, 1, 1, 0.9), 2.0)
+	w.tb_flush()
 
 
 ## 硬边地面压暗带：沿 d 从 p 铺到 lim（每 16 一段，半宽在 hw × 0.22–0.62 之间起伏；taper = 越远越窄）
