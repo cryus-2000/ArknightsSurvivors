@@ -1140,7 +1140,9 @@ func _draw_flashes(w, vr: Rect2) -> void:
 
 ## ---- bullet_fx 钩子：这几个 Boss 的弹出现 / 消失由本模块画（返回 true = 旧的通用出现 / 消失画面不画）
 func _on_spawn(b: Dictionary, p: Vector2) -> bool:
-	if not _on or b.has("wv"):   # 12-03：萨米弧形刃组（wv）由主题整道画，出现闪光 / 消失余影不逐颗出（否则一串小月牙）
+	if b.has("wv"):
+		return true   # 12-03：萨米弧形刃组（wv）由主题整道画，出现闪光 / 消失余影不逐颗出（否则一串小月牙）；true = 通用画法也不出
+	if not _on:
 		return false
 	var t: String = str(b.get("src_type", ""))
 	warm(t)
@@ -1164,7 +1166,9 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 
 
 func _on_die(b: Dictionary, reason: String, p: Vector2) -> bool:
-	if not _on or b.has("wv"):
+	if b.has("wv"):
+		return true
+	if not _on:
 		return false
 	var t: String = str(b.get("src_type", ""))
 	_add_ghost(b, reason)
