@@ -1111,10 +1111,12 @@ func _blade_ground(w, now: float) -> void:
 			t["fx_pre"] = true
 			blade_event("slash", t.pos, float(t.ang), float(t.r), float(t.dur) - float(t.t))
 		# 处刑（11-30 原作设定重写）：斩光比结算早 0.08 秒出手（0.06 秒伸满），命中顿帧冻住的是整道斩光
-		if (ot == "blade" or ot == "wanderer") and str(t.get("name", "")) == "处刑" and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
+		# 12-02 用户截图（猎斩没预警、没落点爆炸、红线射出屏外）：国度猎斩同一套刑道缝 / 斩线 / 落点冲击，只是不竖两侧小黑刃（处刑专属仪式感）
+		var hunt: bool = _is_hunt(t)
+		if (ot == "blade" or ot == "wanderer") and (str(t.get("name", "")) == "处刑" or hunt) and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
 			t["fx_pre"] = true
 			# 12-02 原作：红线从刃尖连到落点就停；判定长度 t.len 已由 Boss 侧算成「刃尖到队长投影 + 40」（eed13152f），画面直接用同一个数
-			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, float(t.len), sd, float(t.wid), float(t.len), float(t.len)])
+			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, _hunt_len(t) if hunt else float(t.len), sd, float(t.wid), _hunt_len(t) if hunt else float(t.len), 0.0 if hunt else float(t.len)])
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -1190,8 +1192,8 @@ func _blade_ground(w, now: float) -> void:
 				var d := Vector2.from_angle(float(t.ang))
 				var L: float = float(t.len)
 				var hw: float = float(t.wid)
-				if str(t.get("name", "")) == "处刑":
-					_exec_warn(w, t, k, sd, now)
+				if str(t.get("name", "")) == "处刑" or _is_hunt(t):
+					_exec_warn(w, t, k, sd, now, not _is_hunt(t))
 					continue
 				if str(t.get("name", "")) == "黑毯" or (t.get("fx_carpet", false)):
 					# 黑毯预警（11-30 协调人：细雾带拼成的大黑十字太突兀）：从本体往外裂开的粗像素裂地（主缝 + 一侧副缝错开，宽窄不一），
@@ -6460,16 +6462,30 @@ func _exec_blades(p: Vector2, d: Vector2, L: float, hw: float, sd: int) -> Array
 	return out
 
 
+## 国度猎斩（blade.gd _f_hunt）：Boss 侧给 3 块预警都挂 fx = "hunt"（只有第 1 块带名字「国度猎斩」）
+func _is_hunt(t: Dictionary) -> bool:
+	return str(t.get("fx", "")) == "hunt" or str(t.get("name", "")) == "国度猎斩"
+
+
+## 猎斩画面长度：Boss 侧带 aim_len 后 t.len 已是「刃尖到队长投影 + 40」；旧版 900 判定时画面自己截到队长投影 + 40（不拉到屏外）
+func _hunt_len(t: Dictionary) -> float:
+	var L: float = float(t.len)
+	if t.has("aim_len"):
+		return L
+	var d := Vector2.from_angle(float(t.ang))
+	return clampf((g.ppos - (t.pos as Vector2)).dot(d) + 40.0, 60.0, L)
+
+
 ## 处刑预警「刑道」：前一半时间从本体往队长铺开一条深色压暗带（外宽内窄两层，宽窄起伏），中线一道暗红缝跟着往前裂；
 ## 锁定后（后 0.46 秒）两侧从近到远依次竖起一排小黑刃（仪式感，和黑毯 / 猎斩分开）；最后 0.15 秒中缝闪亮红
-func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
+func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float, blades := true) -> void:
 	var d := Vector2.from_angle(float(t.ang))
 	var nv := d.orthogonal()
 	var L: float = float(t.len)
 	var hw: float = float(t.wid)
 	var rem: float = float(t.dur) - float(t.t)
 	# 12-02：刑道缝 / 竖刃按判定长度铺（t.len = 刃尖到队长投影 + 40，锁定后冻结，Boss 侧 eed13152f），不拉到屏外
-	var Lw: float = L
+	var Lw: float = L if blades else _hunt_len(t)
 	var reach: float = Lw * clampf(k * 2.0, 0.0, 1.0)
 	var p: Vector2 = t.pos
 	# 12-01 原作对照：去掉粗黑压暗带（读成粗黑锯齿条），只留一道细暗红缝 + 两侧竖刃
@@ -6486,7 +6502,7 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float) -> void:
 		w.tb_line(_snap(prev), _snap(q), seam, 2.0)
 		prev = q
 		x0 = x1
-	if rem <= 0.46:
+	if rem <= 0.46 and blades:
 		var u: float = clampf((0.46 - rem) / 0.32, 0.0, 1.0)
 		for bl in _exec_blades(p, d, Lw, hw, sd):
 			var hk: float = clampf((u - float(bl[6]) * 0.85) / 0.15, 0.0, 1.0)
