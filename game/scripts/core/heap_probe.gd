@@ -18,7 +18,33 @@ static func meter() -> float:
 	return -1.0
 
 
+## 深拷前先限深、限量走一遍：带环（字典互相引用，比如敌人记着目标）的深拷会撞「Max recursion reached」，
+## 每次打一行错误，网页上整局卡死在那个检查点（12-03 水月测量局停在 t=240 就是这个，docs/50 §51）；走不完就跳过、记 -1
+const WALK_DEPTH := 24
+const WALK_BUDGET := 400000
+
+
+static func _walk_ok(v, depth: int, left: Array) -> bool:
+	if depth > WALK_DEPTH:
+		return false
+	left[0] -= 1
+	if left[0] < 0:
+		return false
+	if v is Dictionary:
+		for k in v:
+			var x = v[k]
+			if (x is Array or x is Dictionary) and not _walk_ok(x, depth + 1, left):
+				return false
+	elif v is Array:
+		for x in v:
+			if (x is Array or x is Dictionary) and not _walk_ok(x, depth + 1, left):
+				return false
+	return true
+
+
 static func _deep_mb(v) -> float:
+	if not _walk_ok(v, 0, [WALK_BUDGET]):
+		return -1.0
 	var m0 := meter()
 	var c = v.duplicate(true)
 	var m1 := meter()
@@ -80,6 +106,7 @@ static func report(tag: String, tree: SceneTree, last := false) -> void:
 	var sc = tree.current_scene
 	var rows: Array = []
 	var tot := 0.0
+	var skipped: Array = []   # 带环 / 太大没深拷的
 	if sc != null:
 		for pr in sc.get_property_list():
 			if not (pr.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
@@ -87,11 +114,15 @@ static func report(tag: String, tree: SceneTree, last := false) -> void:
 			var v = sc.get(pr.name)
 			if (v is Array or v is Dictionary) and v.size() > 0:
 				var mb := _deep_mb(v)
-				if mb > 0.05:
+				if mb < 0.0:
+					skipped.append(str(pr.name))
+				elif mb > 0.05:
 					rows.append([mb, str(pr.name), v.size()])
 					tot += mb
 	rows.sort_custom(func(a, b): return a[0] > b[0])
 	parts.append("scene_vars=%.1f" % tot)
+	if not skipped.is_empty():
+		parts.append("scene_skip=%s" % ",".join(skipped))
 	var top: Array = []
 	for r in rows.slice(0, 12):
 		top.append("%s(%d)=%.1f" % [r[1], r[2], r[0]])
