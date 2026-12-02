@@ -1097,7 +1097,7 @@ func step() -> void:
 				g.hp = 900.0
 				g.t = 150.0
 				for bt in a.substr(11).split(","):
-					var b := g.spawner.spawn_enemy(bt.trim_suffix("2"), g.ppos + Vector2(230, -40))
+					var b = g.spawner.spawn_enemy(bt.trim_suffix("2"), g.ppos + Vector2(230, -40))
 					b.age = 5.0
 					if bt.ends_with("2"):
 						g.bai.setup_preview_phase2(b)   # 与演练 / 图鉴使用同一阵营、形态和技能初始化。
@@ -1133,7 +1133,7 @@ func step() -> void:
 				g.t = 150.0
 				var grp: Array = []
 				for bt in a.substr(12).split(","):
-					var b := g.spawner.spawn_enemy(bt, g.ppos + Vector2(230 + 90 * grp.size(), -40))
+					var b = g.spawner.spawn_enemy(bt, g.ppos + Vector2(230 + 90 * grp.size(), -40))
 					b.age = 5.0
 					if not b.boss:
 						continue
@@ -1172,7 +1172,7 @@ func step() -> void:
 				g.t = 600.0
 				g.ending = eid
 				g.endg.cur = eid
-				var b := g.spawner.spawn_enemy(str(D.ENDINGS[eid].boss), g.ppos + Vector2(230, -40))
+				var b = g.spawner.spawn_enemy(str(D.ENDINGS[eid].boss), g.ppos + Vector2(230, -40))
 				b.age = 5.0
 				g.bosses.append(b)
 				g.boss = b
@@ -1885,7 +1885,7 @@ func _bossacts_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(parts[0].trim_suffix("2"), g.ppos + Vector2(260, -40))
+		var b = g.spawner.spawn_enemy(parts[0].trim_suffix("2"), g.ppos + Vector2(260, -40))
 		b.age = 5.0
 		g.bosses.append(b)
 		g.boss = b
@@ -1894,7 +1894,7 @@ func _bossacts_step(spec: String) -> void:
 		if parts[0] == "knight_boss2":
 			g.bai.setup_preview_phase2(b)   # 骑士直接二阶段（同 --bossmoves 的「2」后缀）：一阶段到半血卡点会入潮离场
 		if parts.size() > 1:
-			var m := g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-260, -60))
+			var m = g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-260, -60))
 			m.age = 5.0
 			b.partner = m
 			m.partner = b
@@ -1973,7 +1973,7 @@ func _hardendemo_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(parts[0], g.ppos + Vector2(260, -40))
+		var b = g.spawner.spawn_enemy(parts[0], g.ppos + Vector2(260, -40))
 		b.age = 5.0
 		g.bosses.append(b)
 		g.boss = b
@@ -2085,7 +2085,7 @@ func _bossmoves_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(type, g.ppos + Vector2(230, -40))
+		var b = g.spawner.spawn_enemy(type, g.ppos + Vector2(230, -40))
 		b.age = 5.0
 		if parts[0].ends_with("2"):
 			g.bai.setup_preview_phase2(b)
@@ -2097,7 +2097,7 @@ func _bossmoves_step(spec: String) -> void:
 			g.final_boss = b
 		bm_boss = b
 		if parts.size() > 1:
-			var m := g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-200, -60))
+			var m = g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-200, -60))
 			m.age = 5.0
 			b.partner = m
 			m.partner = b

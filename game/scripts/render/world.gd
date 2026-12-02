@@ -1252,7 +1252,7 @@ func _pq_item(g_item: Dictionary, pos: Vector2, gz: float, kind: String, t: floa
 		MagnetDraw.draw(self, g_item, pos, gz, t, Game.PX)   # 磁铁双色马蹄 + 铁屑 + 像素脉冲（docs/284 §2 A，render/magnet_v2）
 		return
 	if g_item.special:
-		var ic := g.pickups.item_col(kind)
+		var ic = g.pickups.item_col(kind)
 		var age: float = g_item.age
 		if age < 0.9:
 			var ba := (1.0 - age / 0.9) * 0.55
@@ -4095,7 +4095,7 @@ func update_player_feel(dt: float) -> void:
 	# 受击：向后坐一下，微微后仰
 	if g.hurt_flash > 0.12 and p_hurt_prev <= 0.12:
 		var away := Vector2(-g.facing, 0.0)
-		var nn := g.enemies_sys.nearest(1, 160.0)
+		var nn = g.enemies_sys.nearest(1, 160.0)
 		if not nn.is_empty():
 			away = (g.ppos - nn[0].pos).normalized()
 		g.p_off = away * 9.0
