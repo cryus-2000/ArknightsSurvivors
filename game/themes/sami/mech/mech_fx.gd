@@ -2105,7 +2105,7 @@ func _kd_track(km, now: float) -> void:
 		var k0: Dictionary = kd_prev[id]
 		var why: String = _kd_reason(k0)
 		kd_ghosts.append([k0, now, why])
-		_tl("kgone", "%s r=%d" % [why, int(float(k0.get("r0", k0.r)))])
+		_tl("kgone", "%s r=%d kind=%s own=%s" % [why, int(float(k0.get("r0", k0.r))), str(k0.kind), str(k0.get("owner_type", ""))])
 		if why == "break":
 			_kd_shatter(k0)
 		elif why == "rise":
@@ -2176,7 +2176,7 @@ func _kd_cracks(w, k: Dictionary, crack: float, hot: float, al: float) -> void:
 		var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / float(nc)
 		var dv := Vector2(cos(aa), sin(aa) * gy)
 		var L: float = r * dv.length() * (0.15 + 0.8 * clampf(crack, 0.0, 1.0)) * (0.7 + float((hs >> 6) % 30) / 100.0)
-		_icrack(w, k.pos + dv * 4.0, dv.angle(), L, sd + i * 13, al, clampf(maxf(hot, (crack - 0.4) / 0.6), 0.0, 1.0), 0)
+		_icrack(w, k.pos + dv * 4.0, dv.angle(), L, sd + i * 13, al, clampf(maxf(hot, 0.35 + 0.65 * crack), 0.0, 1.0), 0)   # 12-02：墨烟上细暗红看不出 → 一出现就带点亮红，越接近碎越亮
 
 
 func _kd_grid(cv, km, now: float) -> void:
