@@ -41,6 +41,9 @@ CASES = {
     "resolve_p1": ["--seed=22", "--op=mizuki", "--preset=1", "--route=memory", "--god"],
     "boss": ["--seed=15", "--op=mizuki", "--bosstest=ishar2", "--parity=5"],
     "short": ["--seed=3", "--op=logos", "--maxt=180", "--squad=lappland"],
+    # 萨米主题（docs/415 合入复验，12-02 协调人要求水月 + 萨米都比）
+    "sami_p0": ["--seed=11", "--op=mizuki", "--preset=0", "--route=none", "--theme=sami"],
+    "sami_short": ["--seed=3", "--op=irene", "--maxt=180", "--squad=ulpianus,specter_unchained", "--theme=sami"],
 }
 DROP_BAL = ("prof",)
 DROP_BOT = ("peak", "peak_min")

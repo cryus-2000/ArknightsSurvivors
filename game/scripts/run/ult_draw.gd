@@ -4,7 +4,6 @@ extends RefCounted
 
 const U = preload("res://scripts/run/ult.gd")
 const Bal = preload("res://scripts/core/balance.gd")
-const UPX = preload("res://scripts/run/ult_px_exusiai.gd")   # 转平面终结技画面（docs/262 §11，ult/px_plane）：kind = "pxfn" 的图形交给它画
 const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人的转平面画面按编队读
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
@@ -85,7 +84,7 @@ static func _draw_hit_frame(uv: U, w) -> void:
 			continue
 		if str(s.kind) == "pxfn":   # 转平面终结技画面（docs/262 §11）：按剪影色画
 			w.tb_flush()
-			UPX.draw(g, s, 1.0, Color(fg, 1.0))
+			UltOps.px("exusiai").draw(g, s, 1.0, Color(fg, 1.0))
 			continue
 		if str(s.kind) == "strip":
 			var s2: Dictionary = s.duplicate()

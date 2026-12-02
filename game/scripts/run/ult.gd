@@ -8,7 +8,6 @@ extends RefCounted
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
 const Bal = preload("res://scripts/core/balance.gd")
-const UPX = preload("res://scripts/run/ult_px_exusiai.gd")   # 转平面终结技画面（docs/262 §11，ult/px_plane）：kind = "pxfn" 的图形交给它画
 const Moves = preload("res://scripts/run/ult_moves.gd")
 const Combo = preload("res://scripts/run/combo.gd")
 const Link = preload("res://scripts/run/skill_link.gd")   # 技能连携（combo/skill_link，10-30 起缺省开）
@@ -1309,7 +1308,7 @@ func draw_world_back(w) -> void:
 		if s.age >= 0.0 and str(s.get("layer", "front")) == "back":
 			if str(s.kind) == "pxfn":   # 转平面终结技画面（docs/262 §11）：贴地件
 				w.tb_flush()
-				UPX.draw(g, s, dim)
+				UltOps.px("exusiai").draw(g, s, dim)
 			elif str(s.kind) == "an_fine":
 				w.tb_flush()
 				UltOps.px("angelina").draw(self, s, dim)   # an_fine 图形只由安洁莉娜的招式放
@@ -1470,7 +1469,7 @@ func draw_world(w) -> void:
 			continue
 		if str(s.kind) == "pxfn":   # 转平面终结技画面（docs/262 §11）
 			w.tb_flush()
-			UPX.draw(g, s, dim)
+			UltOps.px("exusiai").draw(g, s, dim)
 			continue
 		if str(s.kind) == "strip":
 			w.tb_flush()

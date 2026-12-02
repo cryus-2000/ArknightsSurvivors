@@ -19,7 +19,7 @@ RUN = os.path.join(ROOT, "game", "scripts", "run")
 OPDIR = os.path.join(RUN, "ult_op")
 RES = "res://scripts/run/"
 
-ENTRY = ["handles", "aim_kind", "aim_r", "start", "step"]
+ENTRY_DEF = ["handles", "aim_kind", "aim_r", "start", "step"]
 SEEDS = {
     "ult_moves_b": {"skadi": ["_sd_start", "_sd_step"], "gladiia": ["_gl_start", "_gl_step"], "angelina": ["_an_start", "_an_step"],
                     "eyjafjalla": ["_ey_start", "_ey_step"], "wisadel": ["_wd_start", "_wd_step"],
@@ -28,7 +28,12 @@ SEEDS = {
                     "hoshiguma": ["_ho_start", "_ho_step"], "siege": ["_sg_start", "_sg_step"],
                     "irene": ["_irv_start", "_irv_step", "_ir_start", "_ir_step"], "lappland": ["_la_start", "_la_step"],
                     "lumen": ["_lu_start", "_lu_step"]},
+    # 第 5 步补（协调人 12-02）：ult_moves.gd 自己的 5 人
+    "ult_moves": {"texas": ["_tx_start", "_tx_step"], "exusiai": ["_ex_start", "_ex_step"], "skalter": ["_sk_start", "_sk_step"],
+                  "kaltsit": ["_ka_start", "_ka_step"], "ulpianus": ["_ul_start", "_ul_step"]},
 }
+## 各文件被外部调用的入口（ult.gd / ult_aim 经 Moves.* 调）
+ENTRY_OF = {"ult_moves": ["aim_kind", "aim_r", "start", "step", "start_cult", "step_cult", "tick_bg"]}
 DEF_RE = re.compile(r"^(?:static\s+func|func|const|static\s+var|var)\s+([A-Za-z_]\w*)")
 
 
@@ -107,6 +112,7 @@ def plan(base):
             st.extend(g.get(x, ()))
         return seen
 
+    ENTRY = ENTRY_OF.get(base, ENTRY_DEF)
     head_refs = refs(head) & names
     seed_all = {x for s in SEEDS[base].values() for x in s}
     for e in ("start", "step"):
@@ -136,7 +142,8 @@ def plan(base):
 
 def main():
     apply = "--apply" in sys.argv
-    for base in SEEDS:
+    only = [a[7:] for a in sys.argv[1:] if a.startswith("--base=")]   # 只拆这几个文件（已拆过的别再跑）
+    for base in (only or SEEDS):
         path, head, blocks, common, own, left = plan(base)
         print("== %s：公用 %d 个定义，各人 %d，没人用到 %d" % (base, len(common), len(own), len(left)))
         if left:
