@@ -911,7 +911,7 @@
   "hp_per_member": 0.15,
   "hp_member_cap": 3,
   "regen_per_member": 0.15,
-  "leader_speed_mult": 1.1,
+  "leader_speed_mult": 1.2,
   "op_atk_base": 0.9,
   "_base_trim": "基础砍（docs/109 §14 v4，用户 10-22「局外树满点数值太碎，砍干员基础数值，把差值留给树」）：leader_hp_mult 乘队长最大生命的基础值（JSON leader 段 / 博士），op_atk_base 是干员攻击倍率 op_atk 的基础值（全员攻击同比）；入队回复 0.6 → 0.2（r3，用户 10-22：基础砍优先放在入队回复和攻击，队长生命 ×0.85 偏多回到 ×0.9；攻击不砍超 10%）。都是基础值，不在属性面板里另列来源",
   "leader_dodge": 0.0,

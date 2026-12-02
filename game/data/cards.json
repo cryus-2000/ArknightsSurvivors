@@ -70,12 +70,12 @@
   },
   "speed": {
    "name": "轻盈",
-   "desc": "队长移动速度 +10%",
+   "desc": "队长移动速度 +7%",
    "max": 5,
    "cat": "mobility",
    "stat": "move_speed",
    "op": "mult",
-   "value": 1.1
+   "value": 1.07
   },
   "dash_cd": {
    "name": "迅捷",
