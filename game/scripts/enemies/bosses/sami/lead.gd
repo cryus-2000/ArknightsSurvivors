@@ -8,6 +8,7 @@
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const STOP_R := 60.0
+const TIER_SH := 2   # 冰屑成组弹的档位（12-03 弹密度：中档时当量 54 / 109 掉出最终 Boss 线 → 大档）
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
@@ -76,7 +77,27 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
-		_arc_shards(e, e.pos, 80.0, 0.03, {"life": 6.0, "small": true})
+		_shard_groups(e, e.pos, 80.0, 0.03, {"life": 6.0})
+
+
+## 12-03 弹密度（协调人：浅白小圆弹均匀撒满全屏，同双王 / 意志）：冰屑环每次约 13 枚小弹 → 2 组 × 4 枚大档（不带 small），
+## 组内相隔 7°、起点离本体 30–105 前后错开（一股一股往外飞），两组组心 ≥60° 且朝队长 ±20° 不出；颗数约 60%
+func _shard_groups(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var pa: float = (g.ppos - c).angle()
+	var cs: Array = []
+	for t in 30:
+		if cs.size() >= 2:
+			break
+		var a: float = rng.randf() * TAU
+		if absf(angle_difference(a, pa)) < deg_to_rad(20.0) + deg_to_rad(7.0):
+			continue
+		if cs.all(func(b): return absf(angle_difference(a, float(b))) >= deg_to_rad(60.0)):
+			cs.append(a)
+	for cm in cs:
+		for j in 4:   # 一组 4 枚（大档补当量）
+			var a2: float = float(cm) + deg_to_rad(7.0) * (float(j) - 1.5)
+			shot(e, c + Vector2.from_angle(a2) * (30.0 + 25.0 * float(j)), a2, spd, TIER_SH, pct, o)
 
 
 func _arc_shards(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:
@@ -206,10 +227,11 @@ func _annihilate(e: Dictionary) -> void:
 			var from: Vector2 = e.pos
 			w.cb = func(ww):
 				var dv: Vector2 = Vector2.from_angle(float(ww.ang))
-				for j in 4:
-					var q: Vector2 = from + dv * float(ww.len) * (0.2 + 0.2 * j)
-					for sd in [-1.0, 1.0]:
-						shot(e, q, dv.angle() + sd * PI * 0.5, 150.0, 1, 0.05, {"hold": 0.15, "life": 1.6, "small": true}))
+				# 12-03 弹密度：沿冲线 4 处 × 两侧 8 枚小弹 → 中段 1 处两侧各 2 枚一股（共 4 枚中档）
+				var q: Vector2 = from + dv * float(ww.len) * 0.5
+				for sd in [-1.0, 1.0]:
+					for j in 2:
+						shot(e, q + dv * (14.0 * float(j)), dv.angle() + sd * PI * 0.5, 150.0, TIER_SH, 0.05, {"hold": 0.15, "life": 1.6}))
 	later(e, dur, _annihil_end.bind(e))
 	if act_i(e) >= 3:
 		for s in e.stops:
