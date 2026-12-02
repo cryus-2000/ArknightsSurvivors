@@ -3318,6 +3318,9 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if ot.begins_with("vine"):
 		_vine_warn2(w, cv, t, k, sd)   # 藤蔓破土 / 根线 / 熔岩口预警（11-28 新判定）
 		return
+	if str(t.get("fx", "")) == "echo_core":
+		_safe_patch(w, cv, t, k, sd)   # 12-03 协调人：回荡安全点不画同心双圈 → 亮的不规则雪斑
+		return
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
 	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot) and str(t.get("skin0", "")) != "will_pillar":
 		wpal = int(WPAL_OF[ot])
@@ -3380,7 +3383,9 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 						else:
 							var q0: Vector2 = c + dv2 * r
 							_crack_col(w, q0, (c - q0).angle(), r * dv2.length() * 0.55, k, sd + i * 7, Color(0.3, 0.22, 0.42), A1_SH, 4.0)
-					var sg: float = (r if r < 120.0 else 60.0) * (0.5 + 0.5 * k)
+					if r >= 120.0:
+						return   # 12-03：大圈（闪现落击 r250）只要圈边 + 裂缝，圆心不再压一小团下陷（读成同心圈）
+					var sg: float = r * (0.5 + 0.5 * k)
 					var sag := PackedVector2Array()
 					for i in 12:
 						var aa2: float = TAU * float(i) / 12.0
@@ -5203,6 +5208,37 @@ func _void_draw(cv, w, k: Dictionary, now: float, gy: float) -> void:
 			_void_island(w, d.pos, open, gy, clampf(r * open * 0.62, 18.0, DEV_SAFE * 0.6))
 
 
+## 安全点（回荡落点 r60，12-03）：一块亮的不规则雪斑（受光冷白 + 中间调雪，边缘噪声起伏），接地一圈断续亮边 + 外侧淡冷影，
+## 按 k 从中心长满（0.2 秒）后轻轻呼吸——读「站这里」，不是圈
+func _safe_patch(w, cv, t: Dictionary, k: float, sd: int) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var p: Vector2 = t.pos
+	var r: float = float(t.r) * clampf(k * 5.0, 0.2, 1.0) * (1.0 + 0.03 * sin(g.t * 5.0))
+	var N := 20
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	var rim: Array = []
+	for i in N:
+		var a: float = TAU * float(i) / float(N)
+		var hs: int = absi(hash(Vector2i(sd + 41, i)))
+		var rr: float = r * (0.82 + 0.3 * float(hs % 100) / 100.0)
+		var q: Vector2 = p + Vector2(cos(a), sin(a) * gy) * rr
+		rim.append(q)
+		outer.append(_snap(p + Vector2(cos(a), sin(a) * gy) * (rr + 8.0)))
+		inner.append(_snap(p + Vector2(cos(a), sin(a) * gy) * rr * 0.6 + Vector2(-4, -2)))
+	w.tb_polygon(outer, Color(0.3, 0.36, 0.5, 0.35))
+	var body := PackedVector2Array()
+	for q in rim:
+		body.append(_snap(q))
+	w.tb_polygon(body, Color(0.82, 0.87, 0.95, 0.92))
+	w.tb_polygon(inner, Color(0.97, 0.99, 1.0, 0.95))
+	for i in N:
+		if absi(hash(Vector2i(sd + 43, i))) % 5 == 0:
+			continue
+		w.tb_line(_snap(rim[i]), _snap(rim[(i + 1) % N]), Color(1, 1, 1, 0.95), 2.0)
+	w.tb_flush()
+
+
 ## 苗圃环沟（回荡）：同一套洞的画法，按缺口分成几段弧形沟，沟宽沿弧不均（48–72）
 func _band_draw(w, cv, e: Dictionary, now: float, gy: float) -> void:
 	for b in e.get("bands", []):
@@ -5240,12 +5276,25 @@ func _band_draw(w, cv, e: Dictionary, now: float, gy: float) -> void:
 				var taper: float = clampf(minf(float(j), float(ns - j)) / 3.0, 0.35, 1.0)   # 两头收成崩口
 				op.append(c + Vector2(cos(a), sin(a) * gy) * (fr + hw * taper))
 				ip.append(c + Vector2(cos(a), sin(a) * gy) * (fr - hw * taper * 0.8))
-			var poly := PackedVector2Array(op)
-			for j in range(ns, -1, -1):
-				poly.append(ip[j])
-			var am: float = (a0 + a1) * 0.5
-			var mid: Vector2 = c + Vector2(cos(am), sin(am) * gy) * fr
-			_void_render(w, cv, poly, mid, 40.0, sd + int(a0 * 100.0), now, gy, false)
+			# 12-03 协调人：内外两道正圆线 = 同心双圈 → 裂地纹：前沿一条锯齿暗裂（宽窄起伏）+ 每 3–4 格一道往外斜伸的短裂、
+			# 后沿不画线，只沿途翻起淡紫碎屑；整体是一圈断续、远近起伏的裂地在往外推
+			var prvq := Vector2.INF
+			for j in ns + 1:
+				var a: float = lerpf(a0, a1, float(j) / float(ns))
+				var hj: int = absi(hash(Vector2i(sd + j, int(fr / 30.0))))
+				var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * (fr + float(hj % 21) - 10.0)
+				if prvq != Vector2.INF and hj % 7 != 0:
+					var wd: float = 4.0 + float(hj % 4) * 2.0
+					w.tb_line(_snap(prvq), _snap(q), Color(0.12, 0.05, 0.2, 0.95), wd + 3.0)
+					w.tb_line(_snap(prvq), _snap(q), Color(LIL[2], 0.9), maxf(2.0, wd - 3.0))
+				if hj % 4 == 0:
+					var ob: Vector2 = Vector2(cos(a + 0.15 * float(hj % 3 - 1)), sin(a) * gy).normalized()
+					w.tb_line(_snap(q), _snap(q + ob * (10.0 + float(hj % 16))), Color(0.12, 0.05, 0.2, 0.9), 3.0)
+				prvq = q
+			if rng.randf() < 0.3:
+				var ar: float = lerpf(a0, a1, rng.randf())
+				_add(c + Vector2(cos(ar), sin(ar) * gy) * fr, Vector2(cos(ar), sin(ar) * gy) * 60.0 + Vector2(0, -50), 0.4, [LIL[1], LIL[0], SNOW_DUST][rng.randi() % 3], 3.0, 3, 300.0)
+			w.tb_flush()
 
 
 ## 无之花：扇区先发裂（预警），结算后扇区被吃成洞 0.9 秒再合上
@@ -8138,6 +8187,9 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 	var p: Vector2 = t.pos
 	var rem: float = float(t.dur) - float(t.t)
 	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
+	if r >= 250.0:
+		_big_rim_warn(w, cv, t, k, sd, now, fl)   # 12-03 协调人：r250 以上的大预警不铺实底（docs/spec/bullets.md §3）
+		return
 	_ink_disc(cv, p, r, clampf(k * 4.0, 0.0, 1.0), 0.45 + 0.35 * k, sd + 3)
 	var n := 32
 	var rr: float = r * (1.0 - 0.85 * k)
@@ -8159,6 +8211,40 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 		if prev != Vector2.INF and hs3 % 7 != 0:
 			w.tb_line(prev, q2, _wout(k, fl), 2.0)
 		prev = q2
+
+
+## 大预警（r ≥ 250，12-03 协调人审克雷松闪现落击）：只画不规则圈边（半径按噪声起伏 ±10%、有几处断续，专属色判定边 + 深衬线），
+## 6–9 道裂缝从圈边往圆心爬（进度 = k，宽窄不一、带分叉），内部只留很淡的暗化（≤ 0.15，按 k 从 0.05 升到 0.15）；最后 0.15 秒圈边闪
+func _big_rim_warn(w, cv, t: Dictionary, k: float, sd: int, now: float, fl: bool) -> void:
+	var r: float = float(t.r)
+	var gy: float = g.combat.GROUND_Y
+	var p: Vector2 = t.pos
+	var N := 48
+	var pts: Array = []
+	for i in N:
+		var a: float = TAU * float(i) / float(N)
+		var nz: float = 0.06 * sin(a * 3.0 + float(sd % 11)) + 0.03 * sin(a * 7.0 + float(sd % 5)) + float(absi(hash(Vector2i(sd, i))) % 5 - 2) / 100.0
+		pts.append(p + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz))
+	var poly := PackedVector2Array()
+	for q in pts:
+		poly.append(_snap(q))
+	w.tb_polygon(poly, Color(0.03, 0.02, 0.05, 0.05 + 0.1 * k))
+	for i in N:
+		var hs: int = absi(hash(Vector2i(sd + 3, i)))
+		if hs % 9 == 0:
+			continue
+		var q0: Vector2 = _snap(pts[i])
+		var q1: Vector2 = _snap(pts[(i + 1) % N])
+		w.tb_line(q0, q1, _wsh(), 6.0)
+		w.tb_line(q0, q1, _wout(k, fl) if not fl else _wedge(k, fl), 3.0)
+	var nc: int = 6 + sd % 4
+	for i in nc:
+		var hs2: int = absi(hash(Vector2i(sd + 17, i)))
+		var j: int = int(float(N) * (float(i) + float(hs2 % 60) / 100.0) / float(nc)) % N
+		var q: Vector2 = pts[j]
+		var L: float = (q - p).length() * (0.55 + 0.3 * float((hs2 >> 6) % 10) / 10.0)
+		_crack_col(w, q, (p - q).angle(), L, k, sd + i * 7, Color(_wedge(k, fl), 0.85), _wsh(), 4.0)
+	w.tb_flush()
 
 
 ## 引爆（12-02 v8 退回：只冒一小团）：白热一帧（圈心不规整的亮块）→ 墨团 0.25 秒从圈心炸满整个 r → 墨烟四面扇起上扬 →
