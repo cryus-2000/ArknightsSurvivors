@@ -95,7 +95,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
 		e.tick_t = g.t + (1.0 if e.get("decisive", false) else 1.6)
 		e["tick_n"] = int(e.get("tick_n", 0)) + 1
-		ring(e, e.pos, 12, 70.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.tick_n) * PI / 12.0, {"life": 5.0, "small": true})
+		_spiral(e, 12, 70.0, 0.03, float(e.tick_n) * PI / 12.0, 0.05, {"life": 5.0, "small": true})   # 12-03 协调人审 v3：正圆 → 螺旋
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -275,7 +275,7 @@ func _support(e: Dictionary) -> void:
 		for k in 5:
 			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0})   # 鞭梢单发
 	else:
-		ring(e, e.pos, 24, 150.0, 1, 0.10, [(g.ppos - e.pos).angle()], 0.0, {"hold": 0.6, "life": 4.0})   # 历盘小件
+		_spiral(e, 24, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.025, {"hold": 0.6, "life": 4.0})   # 历盘小件（12-03：正圆 → 螺旋）
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）
@@ -552,10 +552,12 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_fx("flash", e.pos, 0.0, PI)
 	for k in 6:
 		var ga: float = a0 + TAU / 24.0 * k
+		var off: float = g.rng_enemy.randf_range(0.2, 0.8) * TAU / 24.0   # 12-03 错位环：每层起始角错开（不对齐上一层）
+		var g2: float = ga + g.rng_enemy.randf_range(PI * 0.45, PI * 0.8) * (1.0 if k % 2 == 0 else -1.0)   # 第二个缺口，每层位置不同、不和时针缺口正对
 		later(e, 0.5 * k, func():
 			for i in 24:
-				var a: float = TAU * i / 24.0
-				if absf(angle_difference(a, ga)) < TAU / 48.0 + 0.01:
+				var a: float = TAU * i / 24.0 + off
+				if absf(angle_difference(a, ga)) < TAU / 48.0 + 0.01 or absf(angle_difference(a, g2)) < TAU / 48.0 + 0.01:
 					continue
 				_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.8, "small": true}))
 	return 2.4
@@ -773,7 +775,11 @@ func _duel(e: Dictionary, m) -> void:
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
-		ring(e, x, 56, 200.0, 2, 0.15, gaps, 0.0, {"life": 1.9, "small": true})
+		for i in 56:   # 12-03 错位环：两层快慢交错（200 / 165）、慢层起始角错开半格
+			var aa: float = TAU * float(i) / 56.0 + (TAU / 112.0 if i % 2 == 1 else 0.0)
+			if gaps.any(func(ga): return absf(angle_difference(aa, float(ga))) < GAP):
+				continue
+			shot(e, x, aa, 200.0 if i % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if i % 2 == 0 else 2.3, "small": true})
 		vuln(e, 1.5, 1.3 / GUARD)
 		vuln(m, 1.5, 1.3 / GUARD)
 		g.combat.start_break(e, 1.5)
@@ -869,3 +875,14 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 			if Geometry2D.get_closest_point_to_segment(q, pts[k], pts[k + 1]).distance_to(q) < 50.0 + pad * 0.5:
 				return true
 	return false
+
+
+## 螺旋（12-03 协调人审 v3：金星环正圆 → 螺旋）：n 枚，第 i 枚晚 i × step 秒、角度 a0 + i × 2π / n（发射时刻错开，飞出去就是一条旋臂）；
+## 朝队长那一格空着（同原来 ring 的缺口）
+func _spiral(e: Dictionary, n: int, spd: float, pct: float, a0: float, step: float, o: Dictionary) -> void:
+	for i in n:
+		var a: float = a0 + TAU * float(i) / float(n)
+		later(e, step * float(i), func():
+			if absf(angle_difference(a, (g.ppos - e.pos).angle())) < GAP:
+				return
+			shot(e, e.pos, a, spd, 1, pct, o))
