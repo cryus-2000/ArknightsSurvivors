@@ -6462,9 +6462,11 @@ func _exec_blades(p: Vector2, d: Vector2, L: float, hw: float, sd: int) -> Array
 	return out
 
 
-## 国度猎斩（blade.gd _f_hunt）：Boss 侧给 3 块预警都挂 fx = "hunt"（只有第 1 块带名字「国度猎斩」）
+## 国度猎斩（blade.gd _f_hunt）：只有第 1 块预警带名字「国度猎斩」，第 2、3 块名字空、mv（测试台对账：最近一次有名字的招）= 国度猎斩
 func _is_hunt(t: Dictionary) -> bool:
-	return str(t.get("fx", "")) == "hunt" or str(t.get("name", "")) == "国度猎斩"
+	if str(t.get("shape", "")) != "line":
+		return false
+	return str(t.get("fx", "")) == "hunt" or str(t.get("name", "")) == "国度猎斩" or (str(t.get("name", "")) == "" and str(t.get("mv", "")) == "国度猎斩")
 
 
 ## 猎斩画面长度：Boss 侧带 aim_len 后 t.len 已是「刃尖到队长投影 + 40」；旧版 900 判定时画面自己截到队长投影 + 40（不拉到屏外）
