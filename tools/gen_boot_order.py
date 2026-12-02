@@ -5,8 +5,12 @@
 所以进度是真实的，还能说清当前在读哪一类。GDScript 的 ResourceLoader.get_dependencies 不列 preload（实测为空），
 导出包里又没有源码可扫，所以离线生成。表过期只会让进度粗一点：漏掉的脚本在最后读 main.tscn 时一并编译。
 
-  python tools/gen_boot_order.py          # 重写 game/data/boot_order.json
+  python tools/gen_boot_order.py          # 重写 game/data/boot_order.json 与 boot_game_order.json
   python tools/gen_boot_order.py --check  # 只比对，过期时退出码 1
+
+boot_game_order.json（12-03，docs/50 §51）：game.gd 那一圈之外、标题页还没读过的对局脚本，同样叶子在前。
+载入页出发时逐个读（title.gd _game_pre_step），最后才读 game.gd 整圈；以前全在 game.gd 那一次 load() 里一起编译，
+网页 wasm 堆的临时峰值把容量撑到 286 MB。
 """
 import json, os, re, sys
 
@@ -117,11 +121,32 @@ def build():
     return {"_doc": "启动页预读顺序（tools/gen_boot_order.py 生成，叶子在前、互相引用的一圈合成一项；勿手改）", "items": items}
 
 
+GAME_OUT = os.path.join(GAME, "data", "boot_game_order.json")
+GAME_HUB = "res://scripts/game.gd"
+
+
+def build_game(boot):
+    """对局这一圈之外、启动页（boot_order + 干员表）没读过的依赖，叶子在前；game.gd 整圈本身不列（最后由 _game() 读）。"""
+    have = set(i[0] for i in boot["items"])
+    op = os.path.join(GAME, "data", "boot_operator_order.json")
+    if os.path.exists(op):
+        have |= set(i[0] for i in json.load(open(op, encoding="utf-8")))
+    items = [i[:2] for i in ordered_dependencies(GAME_HUB) if i[0] not in have]
+    return {"_doc": "出发时载入页逐个预读的对局脚本（tools/gen_boot_order.py 生成，叶子在前、game.gd 整圈不列；勿手改）", "items": items}
+
+
 def main():
-    operator_only = "--operators" in sys.argv
-    path = os.path.join(GAME, "data", "boot_operator_order.json") if operator_only else OUT
-    data = ordered_dependencies("res://scripts/characters/data_operator.gd") if operator_only else build()
-    count = len(data if operator_only else data['items'])
+    if "--operators" in sys.argv:
+        data = ordered_dependencies("res://scripts/characters/data_operator.gd")
+        _emit(os.path.join(GAME, "data", "boot_operator_order.json"), data, len(data))
+        return
+    boot = build()
+    _emit(OUT, boot, len(boot["items"]))
+    gm = build_game(boot)
+    _emit(GAME_OUT, gm, len(gm["items"]))
+
+
+def _emit(path, data, count):
     text = json.dumps(data, ensure_ascii=False, indent=0) + "\n"
     if "--check" in sys.argv:
         cur = open(path, encoding="utf-8").read() if os.path.exists(path) else ""

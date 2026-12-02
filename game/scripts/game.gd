@@ -39,16 +39,11 @@ const WorldView = preload("res://scripts/render/world.gd")
 const HudView = preload("res://scripts/screens/hud.gd")
 const ShopScreen = preload("res://scripts/screens/shop_screen.gd")
 const ChoicePanel = preload("res://scripts/screens/choice_panel.gd")
-const ResultScreen = preload("res://scripts/screens/result.gd")
 const RunStatsScreen = preload("res://scripts/screens/run_stats_screen.gd")
 const HeadhuntScreen = preload("res://scripts/screens/headhunt.gd")
 const Roster = preload("res://scripts/core/roster.gd")
 const Meta = preload("res://scripts/core/meta.gd")
-const StatsScreen = preload("res://scripts/screens/stats_panel.gd")
-const EliteShowScreen = preload("res://scripts/screens/elite_show.gd")
 const EliteMoment = preload("res://scripts/run/elite_moment.gd")   # 精英化时刻演出（docs/249 §2，growth/elite_show）
-const IntroScreen = preload("res://scripts/screens/intro.gd")
-const BossIntro = preload("res://scripts/screens/boss_intro.gd")
 const Vfx = preload("res://scripts/render/vfx.gd")
 const Combat = preload("res://scripts/run/combat.gd")
 const Afflict = preload("res://scripts/run/afflict.gd")
@@ -61,12 +56,7 @@ const WeaponsSys = preload("res://scripts/run/weapons.gd")
 const ShopSys = preload("res://scripts/run/shop.gd")
 const Spawner = preload("res://scripts/run/spawner.gd")
 const PlayClock = preload("res://scripts/run/play_clock.gd")
-const BossTrial = preload("res://scripts/run/boss_trial.gd")
 const BossBench = preload("res://scripts/run/boss_bench.gd")
-const VictoryFlow = preload("res://scripts/run/victory_flow.gd")
-const EnemyDemo = preload("res://scripts/run/enemy_demo.gd")
-const GalleryProgress = preload("res://scripts/run/gallery_progress.gd")
-const DemoRun = preload("res://scripts/run/demo.gd")
 ## 伤害描述符：每次造成伤害前用 _hit(src) 设置，_damage 与藏品规则只读它，不认角色。
 ##   src      来源名（统计与显示）        emitter  operator / summon / support / relic
 ##   origin   core / talent / skill / route / support / relic
@@ -99,17 +89,37 @@ const MERCHANT_TIMES := [120.0, 300.0, 480.0]   # 每次都在 Boss（3:30 / 7:0
 
 var ishar = ThemePack.make_module(self, "ishar")   # 伊莎玛拉遭遇（主题模块 themes/deep_sea/mod/ishar_encounter.gd，docs/368 §3）；没有的主题为 null
 var duck = ThemePack.make_module(self, "duck")   # 鸭爵（稀有敌人，docs/216 §11；主题模块 themes/deep_sea/mod/duck_lord.gd）；没有的主题为 null
-var trial = BossTrial.new(self)
+var trial:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_trial == null:
+			_lz_trial = load("res://scripts/run/boss_trial.gd").new(self)
+		return _lz_trial
+var _lz_trial
 var bench = BossBench.new(self)   # Boss 单场测试台（--benchsnap 录制 / --bossbench 开打，docs/170；只在 --balance）
-var victory = VictoryFlow.new(self)
-var defeat_outro = preload("res://scripts/run/defeat_outro.gd").new(self)   # 失败退场演出（docs/62 §3.21c）
+var victory:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_victory == null:
+			_lz_victory = load("res://scripts/run/victory_flow.gd").new(self)
+		return _lz_victory
+var _lz_victory
+var defeat_outro:   # 失败退场演出（docs/62 §3.21c）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_defeat_outro == null:
+			_lz_defeat_outro = load("res://scripts/run/defeat_outro.gd").new(self)
+		return _lz_defeat_outro
+var _lz_defeat_outro
 var vis_t := 0.0   # 只给画面用的时钟偏移：失败慢放里敌人走路帧照常走（g.t 已停）；平时恒为 0
 var speed_btn := Rect2()
 var state: int = S.PLAY
 ## 自动测试 / 平衡机器人（docs/29、docs/36）。只在开发版加载（11-06 docs/285：正式包不静态引用 autotest.gd，网页包可以把它和
 ## 它预载的 outwin_probe / ak_mock 一起排除）；正式包 Cfg.dev_args() 恒空、mode 恒为 PLAY，下面各调用点都在 mode != PLAY 之后
 var autotest_sys = load("res://scripts/run/autotest.gd").new(self) if OS.is_debug_build() else null
-var demo_sys = DemoRun.new(self)   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tscn 以 demo_op 模式放进 SubViewport）
+var demo_sys:   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tscn 以 demo_op 模式放进 SubViewport）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_demo_sys == null:
+			_lz_demo_sys = load("res://scripts/run/demo.gd").new(self)
+		return _lz_demo_sys
+var _lz_demo_sys
 var spawner = Spawner.new(self)   # 刷怪
 var shop_sys = ShopSys.new(self)   # 商人与商店（逻辑）
 var web_focus = preload("res://scripts/web_focus.gd").new()   # 失焦保护（docs/317）：清按住状态、网页版自动暂停、回来把焦点还给画布
@@ -133,17 +143,47 @@ var combat = Combat.new(self)   # 战斗结算
 var arena = preload("res://scripts/run/arena.gd").new(self)   # 最终 Boss 场地（通用，docs/364 §7）：冻结 / 插值 / 约束 / 禁生成
 var afflict = Afflict.new(self)   # 负面状态门面（神经损伤 / 侵蚀 / 创口，run/afflict.gd）
 var vfx = Vfx.new(self)   # 特效与提示
-var intro_screen = IntroScreen.new(self)   # 界面 · 开场与教程
+var intro_screen:   # 界面 · 开场与教程；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_intro_screen == null:
+			_lz_intro_screen = load("res://scripts/screens/intro.gd").new(self)
+		return _lz_intro_screen
+var _lz_intro_screen
 var onboard = preload("res://scripts/screens/onboard.gd").new(self)   # 新手引导：问一次 + 两条线的提示卡与实时小演示（docs/219）
 var tour = preload("res://scripts/screens/tour.gd").new(self)   # 界面 · 首局聚光框引导 + 到点小提示（取代开局自动弹出的翻页指南）
-var boss_intro = BossIntro.new(self)   # 界面 · Boss 登场 / 击破演出（纯覆盖层，不影响模拟；用户 10-10）
-var show_screen = EliteShowScreen.new(self)   # 界面 · 精英化 / 解锁演出（state SHOW）
+var boss_intro:   # 界面 · Boss 登场 / 击破演出（纯覆盖层，不影响模拟；用户 10-10）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_boss_intro == null:
+			_lz_boss_intro = load("res://scripts/screens/boss_intro.gd").new(self)
+		return _lz_boss_intro
+var _lz_boss_intro
+var show_screen:   # 界面 · 精英化 / 解锁演出（state SHOW）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_show_screen == null:
+			_lz_show_screen = load("res://scripts/screens/elite_show.gd").new(self)
+		return _lz_show_screen
+var _lz_show_screen
 var elite_moment = EliteMoment.new(self)   # 精英化时刻：定格 + 横幅 + 爆亮 + 常驻脚下光池（docs/249 §2；开关关时不入队，什么都不做）
-var stats_screen = StatsScreen.new(self)   # 界面 · 属性面板（Tab，state STATS）
+var stats_screen:   # 界面 · 属性面板（Tab，state STATS）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_stats_screen == null:
+			_lz_stats_screen = load("res://scripts/screens/stats_panel.gd").new(self)
+		return _lz_stats_screen
+var _lz_stats_screen
 var settlement = preload("res://scripts/screens/settlement_screen.gd").new(self)
-var result_screen = ResultScreen.new(self)   # 界面 · 结算（state DEAD / WIN）
+var result_screen:   # 界面 · 结算（state DEAD / WIN）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_result_screen == null:
+			_lz_result_screen = load("res://scripts/screens/result.gd").new(self)
+		return _lz_result_screen
+var _lz_result_screen
 var run_stats = RunStatsScreen.new(self)   # 界面 · 作战记录（结算上的「作战记录」按钮 / Tab 打开，docs/77）
-var run_log = preload("res://scripts/screens/run_log_screen.gd").new(self)   # 界面 · 对局记录（结算「对局记录」，对内包；点一局进它的作战记录）
+var run_log:   # 界面 · 对局记录（结算「对局记录」，对内包；点一局进它的作战记录）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_run_log == null:
+			_lz_run_log = load("res://scripts/screens/run_log_screen.gd").new(self)
+		return _lz_run_log
+var _lz_run_log
 var headhunt = HeadhuntScreen.new(self)   # 界面 · 寻访（结算上有待用的券时盖在上面，docs/109 §12）
 var roster_new := {}                       # 本局结算发的券（Roster.on_run_end）
 var meta_cells := 0                        # 本局带入的认知塑造（已点生机细胞数，core/meta.gd）
@@ -487,7 +527,12 @@ var floor_times: Array = []
 # ---------- 图鉴演示（gallery.gd 把本场景放进 SubViewport，demo_op 为要演示的干员 id）----------
 # 不刷怪、不掉落、不升级、没有 HUD 与音乐；按技能分段循环，每段重置干员与右侧怪海（见 _demo_step）
 var demo_enemy := ""
-var enemy_demo = EnemyDemo.new(self)
+var enemy_demo:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_enemy_demo == null:
+			_lz_enemy_demo = load("res://scripts/run/enemy_demo.gd").new(self)
+		return _lz_enemy_demo
+var _lz_enemy_demo
 var demo_op := ""
 var dbg_offer := {}              # 平衡输出：各干员深度卡被提供 / 被选中的次数
 var dbg_pick := {}
@@ -2521,7 +2566,7 @@ func _update(dt: float) -> void:
 	_pm("")
 	upd_n += 1
 	if int(t + dt) != int(t):
-		GalleryProgress.observe(self)
+		load("res://scripts/run/gallery_progress.gd").observe(self)   # 用到时才读（docs/50 §51）
 	t += dt
 	if demo_enemy != "":
 		enemy_demo.step(dt)

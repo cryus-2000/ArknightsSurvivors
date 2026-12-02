@@ -452,6 +452,7 @@ func _ready() -> void:
 		if A.prewarm_busy() or Sfx.warm_busy() or Cfg.dev_args().has("--loadprof"):
 			auto_go = true   # 开窗口的自测：等法线图预热完（同玩家路径），黑屏时长才有可比性；--loadprof 一律走载入页（量玩家路径）
 		else:
+			game_pre()   # 对局脚本逐个先读，game.gd 整圈最后编译（docs/50 §51）
 			A.mark("title_leave")
 			get_tree().change_scene_to_file.call_deferred("res://game.tscn")
 	load("res://scripts/core/run_reload.gd").mark_stage("title_ready")
