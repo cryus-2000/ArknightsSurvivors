@@ -1942,11 +1942,18 @@ func _kd_seg(cells: Dictionary, a: Vector2, b: Vector2, hw: float, age: float, f
 		for ix in range(int(floorf(lo.x / KC_W)), int(floorf(hi.x / KC_W)) + 1):
 			var c := Vector2((float(ix) + 0.5) * KC_W, (float(iy) + 0.5) * KC_H)
 			var q: Vector2 = Geometry2D.get_closest_point_to_segment(c, a, b)
-			var d: float = q.distance_to(c)
-			if d >= hw:
+			# 12-02 v10 退回（整齐长条臂读成十字黑线）：沿路径的墨团带——中线随距离摆动、宽窄起伏、边缘按格哈希破碎、末端 30% 渐细渐散
+			var sl: float = q.distance_to(a)
+			var u: float = sl / maxf(1.0, a.distance_to(b))
+			var sdg: float = float(absi(hash(Vector2i(int(a.x), int(a.y)))) % 628) / 100.0
+			var nv := (b - a).normalized().orthogonal() if a.distance_to(b) > 1.0 else Vector2.ZERO
+			var off: float = sin(sl * 0.021 + sdg) * hw * 0.35 + sin(sl * 0.057 + sdg * 2.0) * hw * 0.15
+			var hwl: float = hw * (0.7 + 0.3 * sin(sl * 0.035 + sdg * 3.0)) * (1.0 - 0.75 * clampf((u - 0.7) / 0.3, 0.0, 1.0))
+			var d: float = (q + nv * off).distance_to(c)
+			if d >= hwl or (d > hwl * 0.6 and absi(hash(Vector2i(ix, iy))) % 3 == 0):
 				continue
-			var rev: float = 1.0 if spd < 0.0 else clampf((age - q.distance_to(a) / spd) / 0.35, 0.0, 1.0)
-			_kd_put(cells, Vector2i(ix, iy), rev * fade, d / hw)
+			var rev: float = 1.0 if spd < 0.0 else clampf((age - sl / spd) / 0.35, 0.0, 1.0)
+			_kd_put(cells, Vector2i(ix, iy), rev * fade * (1.0 - 0.5 * clampf((u - 0.75) / 0.25, 0.0, 1.0)), d / maxf(1.0, hwl))
 
 
 var ink_blob: Array = []
