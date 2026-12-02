@@ -1858,7 +1858,7 @@ func _blade_front(w, now: float) -> void:
 				if not ev[4]:
 					ev[4] = true
 					sparks(p + Vector2.from_angle(float(ev[2])) * 30.0, float(ev[2]), 0.6, 5, 260.0, BLOOD, true, 0.22)
-				_big_slash2(w, g.wcv, p, float(ev[2]), 70.0, age, PI * 15.0 / 180.0, 0.1)
+				_big_slash2(w, g.wcv, p, float(ev[2]), 70.0, age, PI * 15.0 / 180.0, 0.1, true)   # 12-03：同行者挥刀小刀光改墨棕（红色小月牙读成碎斩击）
 			continue
 		if ev[0] == "slash" or ev[0] == "spin":
 			# 国度 + 横斩（fm_b1）：刀带扫过后残留 0.35 秒再碎散，地上留弧形斩痕；spin = 旋身斩一整圈
@@ -7838,7 +7838,7 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float, blades := true)
 	var Lw: float = L if blades else _hunt_len(t)
 	var p: Vector2 = t.pos
 	# 12-02 用户「像激光」：中缝细红线删掉（刑道只剩软边墨色带 + 处刑两侧竖刃）
-	if rem <= 0.46 and blades:
+	if rem <= 0.46 and blades and false:   # 12-03 协调人 / Boss 会话核对：刑道两侧那一排红刃口小竖刃读成「一串红色小月牙」→ 不再竖
 		var u: float = clampf((0.46 - rem) / 0.32, 0.0, 1.0)
 		for bl in _exec_blades(p, d, Lw, hw, sd):
 			var hk: float = clampf((u - float(bl[6]) * 0.85) / 0.15, 0.0, 1.0)
