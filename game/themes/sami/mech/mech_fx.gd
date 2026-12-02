@@ -898,11 +898,17 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		if not e.get("fx_walk", false):
 			e["fx_walk"] = true
 			e["fx_stride"] = STRIDE * 0.65   # 起步：第一步很快落下（读成「迈出去」，不是滑出去）
-		var s: float = float(e.get("fx_stride", 0.0)) + step.length()
-		if s >= STRIDE:
-			s = fmod(s, STRIDE)
-			_footfall(e, now, 1.0)
-		e["fx_stride"] = s
+		if e.has("gait_ph"):   # Boss 侧步伐速度曲线（mech_foes.enemy_spd）：步相过整数 = 落脚，和实际加减速对齐
+			var gi: int = int(floor(float(e.gait_ph)))
+			if gi != int(e.get("fx_gi", gi)):
+				_footfall(e, now, 1.0)
+			e["fx_gi"] = gi
+		else:
+			var s: float = float(e.get("fx_stride", 0.0)) + step.length()
+			if s >= STRIDE:
+				s = fmod(s, STRIDE)
+				_footfall(e, now, 1.0)
+			e["fx_stride"] = s
 	elif e.get("fx_walk", false) and dt > 0.0:
 		e["fx_still"] = float(e.get("fx_still", 0.0)) + dt
 		if float(e.fx_still) > 0.08 or hidden:   # 停稳了（不是某一帧没动）：补一步重的收脚；沉下去就不补
