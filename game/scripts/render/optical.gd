@@ -85,7 +85,7 @@ var _lut_path := ""
 
 func _theme_lut() -> void:
 	var o: Dictionary = g.map.theme.get("optical", {}) if g.map != null else {}
-	var p: String = str(o.get("lut_tex", "")) if Bal.v("render/theme_lut", 1.0) > 0.0 else ""
+	var p: String = str(o.get("lut_tex", "")) if Bal.v("render/theme_lut", 1.0) > 0.0 and not (g.opt_old & 549755813888) else ""   # 2^39：--optab 轮换的「旧」
 	if p == "":
 		p = "res://shaders/optical_lut.png"
 	if p != _lut_path:

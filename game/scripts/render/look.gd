@@ -177,7 +177,7 @@ static func enemy_k() -> Color:
 static func actor_mod_begin(g) -> int:
 	if _cap < 0.0:
 		_read()
-	_ek = float(g.map.theme.get("enemy_value", 1.0)) if g.map != null else 1.0
+	_ek = float(g.map.theme.get("enemy_value", 1.0)) if g.map != null and not (g.opt_old & 549755813888) else 1.0   # 2^39：--optab 轮换的「旧」
 	if _cap <= 0.0 and _tint <= 0.0 and _neu <= 0.0:
 		return 1
 	_fc_fill(g)

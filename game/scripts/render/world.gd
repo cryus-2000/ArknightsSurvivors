@@ -2404,8 +2404,8 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false
 	if e.tex_attack and (g.t < e.atk_until or float(e.get("shot_wind_until", 0.0)) > g.t):
 		return false   # 举肢准备（attack_preparing）进缓存（签名 [6]，_dc_prep）：高阶四种在 300 像素内几乎一直处在准备态，原来六七成走原路径（docs/158 §7）
-	if float(e.get("shot_wind_until", -9.0)) > g.t - 0.3:
-		return false   # 远程开火前摇 + 出手后 0.3 秒（docs/429 第 6 项 A①②：出手前闪白、无帧条的后仰 → 前冲）：没有攻击帧条的也走原路径
+	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3 and not (g.opt_old & 549755813888):
+		return false   # 远程开火前摇 + 出手后 0.3 秒（docs/429 第 6 项 A①②：出手前闪白、无帧条的后仰 → 前冲）：只有没有攻击帧条、靠兜底姿态的怪才退出缓存（有帧条的上一行已覆盖前摇；12-02 帧时收窄）
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
 	return true
@@ -2829,10 +2829,21 @@ var _wl_col := Color.WHITE
 var _wl_dx := 0.0
 
 
+var _wl_lean: bool = Bal.v("render/lean_fallback", 1.0) > 0.0   # 旋钮开局读一次（逐只每帧调，别查表，docs/429 帧时）
+var _wl_wt: float = Bal.v("render/wind_white_t", 0.1)
+
 func _wind_look(e: Dictionary, ed: Dictionary, sq: Vector2, col: Color) -> void:
 	_wl_dx = 0.0
-	var swu: float = float(e.get("shot_wind_until", -9.0))
-	if not (ed.get("atk_anim", false) and e.tex_attack) and not e.coma and e.stun <= 0.0 and float(e.get("dash_w", 0.0)) <= 0.0 and Bal.v("render/lean_fallback", 1.0) > 0.0:
+	_wl_sq = sq
+	_wl_col = col
+	if g.opt_old & 549755813888:
+		return   # --optab 同局轮换的「旧」（docs/429 帧时，位 2^39）
+	var swu: float = e.get("shot_wind_until", -9.0)
+	var dw: float = e.get("dash_w", 0.0)
+	# 快速出口：没有任何蓄力 / 出招状态（绝大多数怪的绝大多数帧）
+	if e.pose <= 0.0 and swu < g.t - 0.3 and e.wind <= 0.0 and e.blast_w <= 0.0 and e.burst_w <= 0.0 and e.nova_w <= 0.0 and dw <= 0.0:
+		return
+	if _wl_lean and not e.coma and e.stun <= 0.0 and dw <= 0.0 and not (ed.get("atk_anim", false) and e.tex_attack):
 		var lw := 0.0
 		var lr := 0.0
 		var pm: float = float(e.get("pose_max", 0.0))
@@ -2852,8 +2863,8 @@ func _wind_look(e: Dictionary, ed: Dictionary, sq: Vector2, col: Color) -> void:
 		elif lr > 0.0:
 			sq *= Vector2(1.0 + 0.11 * lr, 1.0 - 0.07 * lr)
 			_wl_dx = e.fx * 6.0 * lr
-	var wr: float = maxf(maxf(maxf(e.wind, e.blast_w), maxf(e.burst_w, e.nova_w)), maxf(float(e.get("dash_w", 0.0)), swu - g.t))
-	if wr > 0.0 and wr <= Bal.v("render/wind_white_t", 0.1) and e.stun <= 0.0:
+	var wr: float = maxf(maxf(maxf(e.wind, e.blast_w), maxf(e.burst_w, e.nova_w)), maxf(dw, swu - g.t))
+	if wr > 0.0 and wr <= _wl_wt and e.stun <= 0.0:
 		col = Color(2.6, 2.6, 2.6, col.a)
 	_wl_sq = sq
 	_wl_col = col
