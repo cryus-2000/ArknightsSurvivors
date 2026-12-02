@@ -1617,6 +1617,14 @@ func _blade_ground(w, now: float) -> void:
 				_area_warn(w, cv, t, "line", k, sd, now, L)
 			"circle":
 				var r: float = float(t.r)
+				if str(t.get("fx", "")) == "spread":
+					# 12-03 游荡者国度蔓延起手（不伤人的 tell，r = 国度当下半径）：不画圈——国度边上的黑雾往外翻涌、越来越密（读「要长大了」）
+					var gy3: float = g.combat.GROUND_Y
+					for j in (1 if k < 0.5 else 2):
+						var aq: float = rng.randf() * TAU
+						var ov := Vector2(cos(aq), sin(aq) * gy3)
+						_fog(t.pos + ov * r * rng.randf_range(0.9, 1.05), 1, 0.8, 0.0, true, 0.9 + 0.4 * k, ov * rng.randf_range(40.0, 90.0))
+					continue
 				if r <= 30.0:
 					# 刃雨小圈：落点星形裂缝 + 一点渗雾（刃从天上落，见顶层）
 					for i in 5:
