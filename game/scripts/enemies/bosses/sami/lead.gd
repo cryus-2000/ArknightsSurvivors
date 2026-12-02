@@ -41,9 +41,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 				g.combat.start_break(e, 2.5)
 	if e.get("channel", 0.0) > 0.0:
 		e.channel = maxf(0.0, e.channel - dt)
-	# 霜息每 6 秒（三幕会冻住 180 内点亮的停驻点）
-	if ready and g.t >= float(e.get("breath_t", 0.0)) and ai < 3:
-		e.breath_t = g.t + 6.0
+	# 霜息：主拍，固定每 5 秒一次（12-03 节奏卡 docs/393 §16.4；原作「每 5 秒对半径 2 格施加寒冷」），不占出招令牌、不随卡点变速；
+	# 三幕会冻住 180 内点亮的停驻点；自我泯灭狂奔中、冻僵时顺延
+	if g.t >= float(e.get("breath_t", 0.0)) and ai < 3 and float(e.get("annihil_t", 0.0)) <= g.t and not e.get("coma", false):
+		e.breath_t = g.t + 5.0
 		_breath(e)
 	_tick_ice(e, dt)
 	_tick_winter(e)
@@ -72,20 +73,19 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 func moves(e: Dictionary) -> Array:
 	match act_i(e):
 		0:
-			return [["树痕劈", 3.5, 0.0, 520.0, _cleave], ["冬夜", 8.0, 0.0, 9999.0, _winter], ["冰痕", 6.0, 120.0, 800.0, _crack]]
+			# 12-03 节奏卡（docs/393 §16.4）：每幕 4 招 + 个性（自我泯灭 / 停驻）；横踢冰屑从二幕挪来补满一幕，二幕删它、三幕删连息（和主拍霜息重复）
+			return [["树痕劈", 3.5, 0.0, 520.0, _cleave], ["冬夜", 8.0, 0.0, 9999.0, _winter], ["冰痕", 6.0, 120.0, 800.0, _crack], ["横踢冰屑", 7.0, 0.0, 520.0, _kick]]
 		1:
-			return [["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["追迹", 9.0, 0.0, 700.0, _track], ["冻土", 9.0, 0.0, 9999.0, _frostland], ["横踢冰屑", 7.0, 0.0, 520.0, _kick],
-				["树痕劈", 3.5, 0.0, 520.0, _cleave]]
+			return [["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["追迹", 9.0, 0.0, 700.0, _track], ["冻土", 9.0, 0.0, 9999.0, _frostland], ["树痕劈", 3.5, 0.0, 520.0, _cleave]]
 		2:
-			return [["长冬", 14.0, 0.0, 9999.0, _long_winter], ["树痕阵", 12.0, 0.0, 9999.0, _totem], ["连息", 11.0, 0.0, 360.0, _breaths], ["劈山", 9.0, 0.0, 9999.0, _split],
-				["树痕劈", 3.5, 0.0, 520.0, _cleave]]
+			return [["长冬", 14.0, 0.0, 9999.0, _long_winter], ["树痕阵", 12.0, 0.0, 9999.0, _totem], ["劈山", 9.0, 0.0, 9999.0, _split], ["树痕劈", 3.5, 0.0, 520.0, _cleave]]
 	return [["坍缩", 9.0, 0.0, 9999.0, _collapse], ["泯灭冲", 4.0, 0.0, 9999.0, _sprint4]]
 
 
 func all_moves(_e: Dictionary) -> Array:
-	return [["树痕劈", 3.5, 0.0, 9999.0, _cleave], ["霜息", 6.0, 0.0, 9999.0, _m_breath], ["冰痕", 6.0, 0.0, 9999.0, _crack], ["冬夜", 8.0, 0.0, 9999.0, _winter],
+	return [["树痕劈", 3.5, 0.0, 9999.0, _cleave], ["霜息", 5.0, 0.0, 9999.0, _m_breath], ["冰痕", 6.0, 0.0, 9999.0, _crack], ["冬夜", 8.0, 0.0, 9999.0, _winter],
 		["追迹", 9.0, 0.0, 9999.0, _track], ["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["横踢冰屑", 7.0, 0.0, 9999.0, _kick], ["冻土", 9.0, 0.0, 9999.0, _frostland],
-		["树痕阵", 12.0, 0.0, 9999.0, _totem], ["长冬", 14.0, 0.0, 9999.0, _long_winter], ["连息", 11.0, 0.0, 9999.0, _breaths], ["劈山", 9.0, 0.0, 9999.0, _split],
+		["树痕阵", 12.0, 0.0, 9999.0, _totem], ["长冬", 14.0, 0.0, 9999.0, _long_winter], ["劈山", 9.0, 0.0, 9999.0, _split],
 		["泯灭冲", 4.0, 0.0, 9999.0, _sprint4], ["坍缩", 9.0, 0.0, 9999.0, _collapse], ["自我泯灭", 99.0, 0.0, 9999.0, _m_annihil]]
 
 
