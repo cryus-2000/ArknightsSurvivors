@@ -1516,6 +1516,13 @@ func _blade_ground(w, now: float) -> void:
 			t["fx_pre"] = true
 			# 12-02 原作：红线从刃尖连到落点就停；判定长度 t.len 已由 Boss 侧算成「刃尖到队长投影 + 40」（eed13152f），画面直接用同一个数
 			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, _hunt_len(t) if hunt else float(t.len), sd, float(t.wid), _hunt_len(t) if hunt else float(t.len), 0.0 if hunt else float(t.len)])
+		# 12-03 结局 Boss 本体出招动作：判定侧只在个别招上 pose（意志 / 木裂各 1 处、克雷松没有），大多数招本体站着不动、节拍读不出 →
+		# 伤人预警一开就给本体挂原作攻击条（出手帧对齐结算，world.gd._sfx_pose）；正在播的不打断
+		if ot in ["will", "lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_posed", false) and float(t.dur) - float(t.t) > 0.25:
+			t["fx_posed"] = true
+			var sp0 = t.owner.get("sfx_pose")
+			if not (sp0 is Dictionary) or now > float(sp0.rel) + 0.3:
+				t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			_warn_final(w, cv, t, k, sd, ot)
 			continue
@@ -3222,7 +3229,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 						var a1w: float = -PI * 0.5 - hk + 2.0 * hk * float(i + 1) / float(nn)
 						_band_tex(cv, ice_band, _gpoly_ring(c, r - 4.0, gy, a0w), _gpoly_ring(c, r - 4.0, gy, a1w), 10.0, 0.6 + 0.35 * k)
 					var sz: float = r * 1.6 * (0.4 + 0.6 * k)
-					cv.draw_texture_rect(fog_puff[sd % 4], Rect2(((c - Vector2(sz, sz * 0.6) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.6)), false, Color(1, 1, 1, 0.25 + 0.5 * k))
+					cv.draw_texture_rect(fog_puff[sd % 4], Rect2(((c - Vector2(sz, sz * 0.6) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.6)), false, Color(1, 1, 1, 0.12 + 0.2 * k))   # 12-03：冰雾压淡，不盖统一实底
 				"lead":
 					# 地面刻痕：圈边一道道深青斜刻痕按进度划开，圈里三道裂缝
 					var nn2: int = clampi(int(TAU * r / 26.0), 6, 24)
@@ -3271,8 +3278,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 				# 11-30 协调人（木裂 v2）：软边雾带偏淡偏糊 → 硬边宽窄起伏的裂地痕（同利刃刑道）：外圈灰黑压暗 + 中间暗红缝
 				_dark_strip(w, c, d0, L, L * clampf(k * 1.4, 0.0, 1.0), hw * 1.1, sd, Color(0.24, 0.25, 0.3), false)
 				_dark_strip(w, c + d0 * 10.0, d0, L, maxf(0.0, L * clampf(k * 1.4, 0.0, 1.0) - 20.0), hw * 0.42, sd + 5, TEALC[3], false)
-			elif not (ot == "cresson" and harm):
-				_band_tex(cv, btx, c, c + d0 * L * k, hw * 0.8, (0.35 + 0.4 * k) if harm else 0.3)
+			elif not harm:   # 12-03：伤人的线由统一预警实底承担，元素纹理带（沙 / 冰 / 金）盖在上面会把专属色实底洗成灰白 → 只留给不伤人的出口线
+				_band_tex(cv, btx, c, c + d0 * L * k, hw * 0.8, 0.3)
 			if not harm:
 				return   # 不伤人的出口 / 标记线：只铺一条淡纹理带，不画裂缝
 			var cc: Color = {"will": WILLC[2], "lead": TEALC[3], "cresson": LIL[2], "khan": KHAN[2], "lion": LUKA}.get(ot, BLOOD[1])
