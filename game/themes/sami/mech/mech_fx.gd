@@ -8578,8 +8578,8 @@ func _ice_pillar(w, p: Vector2, h: float, wd: float, indigo := false) -> void:
 	w.tb_poly(outl, OLC)
 	# 木芯暗面（左）/ 冰壳亮面（右）
 	w.tb_poly(PackedVector2Array([p + Vector2(-hw, 0), p + Vector2(-hw, -h + 2), p + Vector2(-hw * 0.5, -h - 8), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(-hw * 0.05, 0)]), Color(0.16, 0.18, 0.46) if indigo else Color(0.16, 0.2, 0.2))
-	w.tb_poly(PackedVector2Array([p + Vector2(-hw * 0.05, 0), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(hw * 0.45, -h - 12), p + Vector2(hw, -h), p + Vector2(hw, 0)]), Color(0.4, 0.46, 0.92) if indigo else TEALC[3])
-	w.tb_poly(PackedVector2Array([p + Vector2(hw * 0.45, -2), p + Vector2(hw * 0.45, -h - 10), p + Vector2(hw, -h), p + Vector2(hw, -2)]), Color(0.74, 0.78, 1.0) if indigo else Color(0.55, 0.85, 0.78))
+	w.tb_poly(PackedVector2Array([p + Vector2(-hw * 0.05, 0), p + Vector2(-hw * 0.05, -h - 3), p + Vector2(hw * 0.45, -h - 12), p + Vector2(hw, -h), p + Vector2(hw, 0)]), Color(0.4, 0.46, 0.92) if indigo else TEALC[2])   # 12-03：木裂冰柱亮面暗红 → 中灰（暗红 + 薄荷绿亮面读成红绿条码）
+	w.tb_poly(PackedVector2Array([p + Vector2(hw * 0.45, -2), p + Vector2(hw * 0.45, -h - 10), p + Vector2(hw, -h), p + Vector2(hw, -2)]), Color(0.74, 0.78, 1.0) if indigo else Color(0.8, 0.84, 0.92))
 	# 木纹竖线（暗面；雪祀靛冰柱不画）
 	for i in (0 if indigo else 2):
 		var xx: float = -hw * (0.75 - 0.35 * float(i))
@@ -8702,7 +8702,7 @@ func _winter2(w, e: Dictionary, wi: Dictionary, now: float) -> void:
 	var pts: Array = []
 	for i in N:
 		var a: float = TAU * float(i) / float(N)
-		var nz: float = 0.045 * sin(a * 3.0 + 1.3) + 0.025 * sin(a * 7.0 + now * 0.6) + 0.012 * sin(a * 13.0 + 2.1)
+		var nz: float = 0.09 * sin(a * 2.0 + 1.3) + 0.06 * sin(a * 5.0 + now * 0.6) + 0.03 * sin(a * 11.0 + 2.1)   # 12-03 演示：±7% 仍读成规整圆 → ±18%
 		pts.append(c + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz))
 	# 霜线外结霜区：每段一块四边形铺到外面 900
 	var p5: Array = WPAL[5]
