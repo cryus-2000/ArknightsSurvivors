@@ -6605,13 +6605,13 @@ func _impact(w, ev: Array, age: float) -> void:
 		grow += 0.35 * clampf((age - 0.2) / 0.06, 0.0, 1.0)   # 余震：再裂长一截
 	var hot: float = clampf(1.0 - age / 0.4, 0.0, 1.0)
 	var omni: bool = ev.size() > 6 and bool(ev[6])
-	var nc: int = (7 + sd % 3) if omni else (5 + sd % 3)
+	var nc: int = (4 + sd % 3) if omni else (5 + sd % 3)
 	for i in nc:
 		var hs: int = absi(hash(Vector2i(sd + 41, i)))
 		var aa: float = a0 + (float(hs % 1000) / 1000.0 - 0.5) * 2.6 if i < nc - 1 else a0 + PI + float(hs % 80 - 40) / 100.0
-		if omni:
-			aa = TAU * (float(i) + float(hs % 70) / 100.0) / float(nc)
-		var L: float = (18.0 + float((hs >> 7) % 40)) * grow * (1.6 if omni else 1.0)
+		if omni:   # 不均匀：随机角、长短差一倍多（不读成放射线 / 蛛网）
+			aa = float(hs % 628) / 100.0
+		var L: float = (18.0 + float((hs >> 7) % 40)) * grow * ((0.8 + float((hs >> 13) % 100) / 100.0) if omni else 1.0)
 		_icrack(w, p + Vector2.from_angle(aa) * 3.0, aa, L, sd + i * 13, al, hot, 0)
 
 
@@ -6749,11 +6749,11 @@ func _blast_fx(w, x: Dictionary, t: float, life: float, first: bool) -> void:
 	var gy: float = g.combat.GROUND_Y
 	if first:
 		bevents.append(["imp", p, rng.randf() * TAU, g.t, 0, 1 + rng.randi() % 9973, true])
-		for i in 9:
+		for i in 7:
 			var hs: int = absi(hash(Vector2i(int(p.x), i)))
-			var aa: float = TAU * (float(i) + float(hs % 70) / 100.0) / 9.0
+			var aa: float = float(hs % 628) / 100.0
 			var out := Vector2(cos(aa), sin(aa) * gy)
-			_fog(p + out * r * (0.3 + float((hs >> 7) % 50) / 100.0), 2, 0.6 + float((hs >> 3) % 30) / 100.0, 0.02 * float(i % 3), false, 0.7 + float((hs >> 11) % 60) / 100.0, out * (80.0 + float((hs >> 9) % 100)) + Vector2(0, -50.0 - float((hs >> 13) % 60)))
+			_fog(p + out * r * (0.05 + float((hs >> 7) % 60) / 100.0), 2, 0.6 + float((hs >> 3) % 30) / 100.0, 0.02 * float(i % 3), false, 0.7 + float((hs >> 11) % 60) / 100.0, out * (80.0 + float((hs >> 9) % 100)) + Vector2(0, -50.0 - float((hs >> 13) % 60)))
 		sparks(p + Vector2(0, -8), -PI * 0.5, PI, 10, 320.0, BLOOD, true, 0.3)
 		g.world.kick(Vector2.from_angle(rng.randf() * TAU), 2, 0.1)
 	var u: float = clampf(t / maxf(0.05, life), 0.0, 1.0)
