@@ -155,17 +155,53 @@ func _count(e: Dictionary) -> void:
 	e["atk_n"] = int(e.get("atk_n", 0)) + 1
 
 
+## ---- 不等分的根线方向（12-03 协调人审藤蔓 v2：6 条等角放射读成「米字」，规整放射用户否过多次）：
+## 先放 first（加 ±j0 随机偏角），再按 prefer 里的方向（各加 ±jp），不够就随机补；任意两条至少相隔 gap，最多取 n 条
+func _scatter_angles(first: float, j0: float, prefer: Array, jp: float, n: int, gap: float) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var out: Array = [first + rng.randf_range(-j0, j0)]
+	var cands: Array = []
+	for a in prefer:
+		cands.append(float(a) + rng.randf_range(-jp, jp))
+	for t in 40:
+		cands.append(rng.randf() * TAU)
+	for a in cands:
+		if out.size() >= n:
+			break
+		var ok := true
+		for b in out:
+			if absf(angle_difference(float(a), float(b))) < gap:
+				ok = false
+				break
+		if ok:
+			out.append(a)
+	return out
+
+
+## 离 p 最近的几只小怪的方向（大地之怒的根线优先指向小怪群）
+func _mob_dirs(p: Vector2, k: int) -> Array:
+	var ms: Array = []
+	for m in g.enemies:
+		if not m.dead and not m.boss and not m.get("chest", false) and (m.pos as Vector2).distance_to(p) < 520.0:
+			ms.append(m)
+	ms.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(p) < (y.pos as Vector2).distance_to(p))
+	return ms.slice(0, k).map(func(m): return ((m.pos as Vector2) - p).angle())
+
+
 ## ---- H 大地之怒（11-30 角色节奏「大地」：长蓄力、少而巨大的爆发；本作拟，取关卡「自然之怒」「大地醒转」）：
-## 本体蓄力 1.5 秒（扎根、身体压低，pose 标在 1.5 秒出手）→ 一次爆发：自身圈 r 130（锁定 ≥1.34）+ 6 道放射根线（长 520、半宽 22，
-## 同时结算；线与线之间是安全道）；爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块土块。冷却 14，每幕连段打头
+## 本体蓄力 1.5 秒（扎根、身体压低，pose 标在 1.5 秒出手）→ 一次爆发：自身圈 r 130（锁定 ≥1.34）+ 3–4 道根线（半宽 22，同时结算）；
+## 12-03 去米字：第 1 条指向队长（±15°），其余指向最近的小怪方向（±25°），没有就随机，任意两条 ≥35°；长度各自 380–560 随机。
+## 爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块土块。冷却 14，每幕连段打头
 func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
 	pose(e, 1.5)
-	var a0: float = (g.ppos - e.pos).angle() + PI / 6.0
+	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = e.pos
+	var a0: float = (g.ppos - c).angle()
+	var angs: Array = _scatter_angles(a0, deg_to_rad(15.0), _mob_dirs(c, 3), deg_to_rad(25.0), rng.randi_range(3, 4), deg_to_rad(35.0))
 	var w := w_self(e, 130.0, 1.5, 0.24, "大地之怒")
-	for k in 6:
-		w_line(e, a0 + TAU * k / 6.0, 520.0, 44.0, 1.5, 0.16, "", {"lock": false, "pos": c})
+	for a in angs:
+		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, 1.5, 0.16, "", {"lock": false, "pos": c})
 	w.cb = func(_ww):
 		_chips(e, c, a0, 12, PI)
 		for v in e.get("vents", []):
@@ -325,18 +361,32 @@ func _flowers(e: Dictionary) -> void:
 	e.flowers = keep
 
 
-## ---- D 缠绕（11-28 改地面根线）：队长身边 340 处 5 个地点拱起土包（0.8 秒），每处一条根须破土、沿弯线往队长原位长（4 节 × 85，
-## 半宽 18，第 k 节 0.8 + 0.15k 秒结算，12%）；背离藤蔓那一侧不出根（缺口）。不再发根尖 / 荆棘弹
+## ---- D 缠绕（11-28 改地面根线）：队长身边 3–4 个地点拱起土包（0.8 秒），每处一条根须破土、沿弯线往队长原位长（4 节，
+## 半宽 18，第 k 节 0.8 + 0.15k 秒结算，12%）；背离藤蔓那一侧不出根（缺口）。
+## 12-03 去米字：落点角度在整圈里随机取（任意两处 ≥50°），起点半径各自 300–380 随机
 func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
+	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = g.ppos
 	var ga: float = (c - e.pos).angle()
-	var n := 0
-	for i in 6:
-		var a: float = ga + PI + TAU * float(i) / 6.0 + 0.25 * sin(float(i) * 2.3 + g.t)
+	var want: int = rng.randi_range(3, 4)
+	var angs: Array = []
+	for t in 60:
+		if angs.size() >= want:
+			break
+		var a: float = rng.randf() * TAU
 		if absf(angle_difference(a, ga)) < deg_to_rad(40.0):
-			continue
-		var st: Vector2 = c + Vector2.from_angle(a) * 340.0
+			continue   # 缺口：背离藤蔓那侧
+		var ok := true
+		for b in angs:
+			if absf(angle_difference(a, float(b))) < deg_to_rad(50.0):
+				ok = false
+				break
+		if ok:
+			angs.append(a)
+	var n := 0
+	for a in angs:
+		var st: Vector2 = c + Vector2.from_angle(float(a)) * rng.randf_range(300.0, 380.0)
 		w_circle(e, st, 30.0, 0.8, 0.0, "", {"lock": false})
 		var sg: float = 1.0 if n % 2 == 0 else -1.0
 		var prev: Vector2 = st
@@ -349,30 +399,38 @@ func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.6
 
 
-## ---- E 根网（二幕）：6 根主根从藤蔓脚下蜿蜒爬向场边（爬到 680，400/秒），根尖路线提前 1.0 秒画出；
+## ---- E 根网（二幕）：3–4 根主根从藤蔓脚下乱窜着爬出去（每节 170，400/秒），根尖路线提前 1.0 秒画出；
+## 12-03 去米字：一根朝队长，其余随机角（任意两根 ≥40°）；每根 3–5 节不等，每节在上一节方向上随机转 ±35°（不再是 sin 平滑摆动）。
 ## 根爬过一段的同时那段两侧冒刺（每段一条直线，半宽 20 + 根身）
 func _e_roots(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var a0: float = (g.ppos - e.pos).angle() + PI / 6.0
+	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = e.pos
-	for r in 6:
-		var a: float = a0 + TAU * r / 6.0
+	var angs: Array = _scatter_angles((g.ppos - c).angle(), 0.0, [], 0.0, rng.randi_range(3, 4), deg_to_rad(40.0))
+	var r := 0
+	for a0 in angs:
+		var a: float = float(a0)
 		var prev: Vector2 = c
 		var dist := 0.0
-		for k in 4:
-			var na: float = a + sin(float(k) * 1.7 + float(r)) * 0.35
-			var q: Vector2 = prev + Vector2.from_angle(na) * 170.0
+		var segs: int = rng.randi_range(3, 5)
+		for k in segs:
+			if k > 0:
+				a += rng.randf_range(-deg_to_rad(35.0), deg_to_rad(35.0))
+			var q: Vector2 = prev + Vector2.from_angle(a) * 170.0
 			dist += 170.0
-			var w := w_line(e, (q - prev).angle(), 172.0, 48.0, 1.0 + dist / 400.0, 0.10, "根网" if r == 0 and k == 0 else "", {"pos": prev, "lock": r == 0 and k == 0, "vseg": k, "vn": 4})
+			var w := w_line(e, (q - prev).angle(), 172.0, 48.0, 1.0 + dist / 400.0, 0.10, "根网" if r == 0 and k == 0 else "", {"pos": prev, "lock": r == 0 and k == 0, "vseg": k, "vn": segs})
 			var qq: Vector2 = q
 			w.cb = func(_ww): _vent_near(e, qq, 90.0)   # 11-28：根爬过熔岩口就引爆它
 			prev = q
+		r += 1
 	return 2.0
 
 
 ## ---- F 焚根（二幕，脆弱结束自动放）：抖落燃烧的树皮，身边落成 6 团火（r 30，0.8 / 0.5）
 func _f_fire(e: Dictionary) -> void:
-	for k in 6:
-		var p: Vector2 = e.pos + Vector2.from_angle(TAU * k / 6.0 + g.t) * (90.0 if k % 2 == 0 else 140.0)
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var angs: Array = _scatter_angles(rng.randf() * TAU, 0.0, [], 0.0, 6, deg_to_rad(40.0))   # 12-03：不再等角排一圈
+	for k in angs.size():
+		var p: Vector2 = e.pos + Vector2.from_angle(float(angs[k])) * rng.randf_range(90.0, 150.0)
 		w_circle(e, p, 30.0, 0.8, 0.10, "", {"lock": false})
 
 
