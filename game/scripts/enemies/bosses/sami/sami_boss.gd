@@ -312,12 +312,12 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 			while float(e.amb_acc) >= 1.6:   # 每 1.6 秒一行 7 粒，自西向东 110，行内留一个空位
 				e.amb_acc = float(e.amb_acc) - 1.6
 				k += 1
-				var gap_i: int = k % 7
-				for i in 7:
-					if i == gap_i:
-						continue
+				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
+				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
+				var i0: int = (k * 3) % 5
+				for i in range(i0, i0 + 3):
 					var y: float = c.y - ar * 0.85 + ar * 1.7 * (float(i) + 0.5) / 7.0 + float(k % 3) * 20.0
-					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 1, 0.04, {"life": 9.8, "small": true})
+					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8})   # 大档：颗数砍半后补最终 Boss 线
 	e["amb_n"] = k
 
 

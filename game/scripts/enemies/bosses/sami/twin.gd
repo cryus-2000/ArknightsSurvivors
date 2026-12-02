@@ -95,7 +95,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
 		e.tick_t = g.t + (1.0 if e.get("decisive", false) else 1.6)
 		e["tick_n"] = int(e.get("tick_n", 0)) + 1
-		_spiral(e, 12, 70.0, 0.03, float(e.tick_n) * PI / 12.0, 0.05, {"life": 5.0, "small": true})   # 12-03 协调人审 v3：正圆 → 螺旋
+		# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
+		for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
+			for j in 3:
+				shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0})   # 大档：颗数砍半后补最终 Boss 线
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -554,12 +557,16 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var ga: float = a0 + TAU / 24.0 * k
 		var off: float = g.rng_enemy.randf_range(0.2, 0.8) * TAU / 24.0   # 12-03 错位环：每层起始角错开（不对齐上一层）
 		var g2: float = ga + g.rng_enemy.randf_range(PI * 0.45, PI * 0.8) * (1.0 if k % 2 == 0 else -1.0)   # 第二个缺口，每层位置不同、不和时针缺口正对
+		# 12-03 弹密度：每层 24 枚小弹均匀一圈 → 5 组 × 3 枚大档（组内 1/24 圈，组间空约 2 格），落进两个缺口的组整组不出；
+		# 颗数约原来一半，大档补回最终 Boss 线（峰值 ≥260）
 		later(e, 0.5 * k, func():
-			for i in 24:
-				var a: float = TAU * i / 24.0 + off
-				if absf(angle_difference(a, ga)) < TAU / 48.0 + 0.01 or absf(angle_difference(a, g2)) < TAU / 48.0 + 0.01:
+			for c in 5:
+				var cm: float = TAU * float(c) / 5.0 + off + (TAU / 20.0 if k % 2 == 1 else 0.0)
+				if absf(angle_difference(cm, ga)) < TAU / 16.0 or absf(angle_difference(cm, g2)) < TAU / 16.0:
 					continue
-				_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.8, "small": true}))
+				for j in 3:
+					var a: float = cm + TAU / 24.0 * float(j - 1)
+					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 4.6}))   # life 3.8 → 4.6：颗数砍半后峰值补到最终 Boss 线
 	return 2.4
 
 
@@ -775,11 +782,13 @@ func _duel(e: Dictionary, m) -> void:
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
-		for i in 56:   # 12-03 错位环：两层快慢交错（200 / 165）、慢层起始角错开半格
-			var aa: float = TAU * float(i) / 56.0 + (TAU / 112.0 if i % 2 == 1 else 0.0)
-			if gaps.any(func(ga): return absf(angle_difference(aa, float(ga))) < GAP):
+		# 12-03 弹密度：两层 56 枚小弹 → 10 组 × 3 枚（共 30，约一半，不带 small），快慢组交替（200 / 165），落进两个缺口的组整组不出
+		for c in 10:
+			var cm: float = TAU * float(c) / 10.0 + a + TAU / 20.0
+			if gaps.any(func(ga): return absf(angle_difference(cm, float(ga))) < GAP + 0.15):
 				continue
-			shot(e, x, aa, 200.0 if i % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if i % 2 == 0 else 2.3, "small": true})
+			for j in 3:
+				shot(e, x, cm + 0.07 * float(j - 1), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
 		vuln(e, 1.5, 1.3 / GUARD)
 		vuln(m, 1.5, 1.3 / GUARD)
 		g.combat.start_break(e, 1.5)
@@ -875,6 +884,21 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 			if Geometry2D.get_closest_point_to_segment(q, pts[k], pts[k + 1]).distance_to(q) < 50.0 + pad * 0.5:
 				return true
 	return false
+
+
+## 成组弹的组心方向（12-03 弹密度）：n 个随机方向，两两 ≥ gap，且不朝队长（±GAP）
+func _cluster_dirs(e: Dictionary, n: int, gap: float) -> Array:
+	var out: Array = []
+	var pa: float = (g.ppos - e.pos).angle()
+	for t in 30:
+		if out.size() >= n:
+			break
+		var a: float = g.rng_enemy.randf() * TAU
+		if absf(angle_difference(a, pa)) < GAP + 0.15:
+			continue
+		if out.all(func(b): return absf(angle_difference(a, float(b))) >= gap):
+			out.append(a)
+	return out
 
 
 ## 螺旋（12-03 协调人审 v3：金星环正圆 → 螺旋）：n 枚，第 i 枚晚 i × step 秒、角度 a0 + i × 2π / n（发射时刻错开，飞出去就是一条旋臂）；
