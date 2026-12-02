@@ -537,6 +537,7 @@ const OPT_DCSQ := 8589934592   # 敌人画法缓存收进受击形变 / 托起�
 const OPT_EBPREP := 17179869184   # 敌弹绘制前整理（render/world_ebullet_draw，docs/50 §45，12-01）：单遍挑出第二版画法的弹 + 记下位置 / 缩放 / 贴图 / 弹色；置位走旧写法（四遍各自扫、逐遍重算）。画面相同
 const OPT_MCHOLD := 137438953472  # 中期 Boss 弹显形期点环（render/mid_card_draw.bullets，docs/50 §45）：同一帧方向表缓存、整圈点一次进批；置位走旧写法（逐点 tb_quad）。画面相同
 const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bullet_draw._draw_parts_pk，萨米弹余烬尾焰等，docs/50 §45）：方块顶点直写本地 Packed 数组、一次进批；置位走 _draw_parts_fast（逐个 tb.quad）。画面相同
+const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面代码（敌方标记：敌弹深色外描边 + 白芯、预警白芯；后期队友第二档）：置位走改前画法。只供 --optab 量净差
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）

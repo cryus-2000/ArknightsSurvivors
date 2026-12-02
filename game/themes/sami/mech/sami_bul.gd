@@ -3,6 +3,7 @@ extends RefCounted
 ## 不用圆形柔光（那是水月弹型）。运行时按美术像素逐格生成（2×2 超采样落格），有朝向的按 16 向各生成一张，对称的一张；
 ## 结果缓存，Boss 登场后每帧预生成 2 张，缺图当帧补。只画面：不碰判定、不取玩法随机数（尘点位置按种子哈希）。
 
+const Bal = preload("res://scripts/core/balance.gd")
 const SS := 2
 const FROST := Color8(232, 244, 255)
 const SNOW := [Color8(240, 248, 255), Color8(214, 232, 248), Color8(255, 255, 255)]
@@ -290,6 +291,9 @@ func _make(t: String, sz: int, d: int) -> ImageTexture:
 						break
 		return ImageTexture.create_from_image(img)
 	# 霜点：外缘 1 格棋盘抖动、2 格稀疏
+	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0
+	var mark_c: Color = Color(rp[4]).darkened(0.6)
+	mark_c.a = 0.95
 	for j in S:
 		for i in S:
 			if mask[j * S + i] == 1:
@@ -306,7 +310,13 @@ func _make(t: String, sz: int, d: int) -> ImageTexture:
 						n1 = true
 					else:
 						n2 = true
-			if n1 and (i + j) % 2 == 0:
+			if mark:
+				# 敌方标记（docs/430）：紧贴弹体 1 格深色外描边（同碎冰的本色最深一档再压暗），霜点挪到外面第二圈
+				if n1:
+					img.set_pixel(i, j, mark_c)
+				elif n2 and (i + j) % 2 == 0:
+					img.set_pixel(i, j, Color(FROST, 0.7))
+			elif n1 and (i + j) % 2 == 0:
 				img.set_pixel(i, j, Color(FROST, 0.86))
 			elif n2 and not n1 and (i + j) % 4 == 0:
 				img.set_pixel(i, j, Color(FROST, 0.55))

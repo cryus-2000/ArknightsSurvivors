@@ -9,6 +9,14 @@ const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 
+## 敌方标记（docs/430，12-03 玩家反馈「一直在躲自己的技能」）：所有敌方攻击统一 1 美术像素深色外描边 + 白芯，我方特效一律不加深色外描边——
+## 靠形状和描边语言分敌我，不只靠颜色。render/enemy_mark（缺省 1；0 = 改前）；--optab 位 Game.OPT_ENMARK 同局对照
+const MARK_DARK := Color(0.02, 0.01, 0.05, 0.95)
+const MARK_CORE := Color(1.8, 1.8, 1.75)   # >1 进光学辉光
+
+static func mark_on(g) -> bool:
+	return Bal.v("render/enemy_mark", 1.0) > 0.0 and not (g.opt_old & Game.OPT_ENMARK)
+
 
 static func _draw_ebullets_lobs_shocks(wv: W) -> void:
 	if wv.g.opt_old & Game.OPT_EBPREP:
@@ -207,6 +215,7 @@ static func _draw_eb_new(wv: W) -> void:
 		elif kd != "acid" and kd != "nova" and kd != "nerve" and kd != "boss_blade":
 			g.vfx.spr(_eb_tex(wv, b, "ebullet"), 1, 0, bp, Game.PX * b.r / 5.0 * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color.WHITE))
 	var eb_ow: float = Bal.v("render/ebullet_outline", 0.0) if g.optical_on else 0.0
+	var mk: bool = mark_on(g)
 	for i in n:
 		var kd: String = kds[i]
 		if kd == "boss_blade" or kd == "mc":
@@ -215,6 +224,11 @@ static func _draw_eb_new(wv: W) -> void:
 		var bp: Vector2 = bps[i]
 		var vk: float = vks[i]
 		var br: float = b.r * vk   # 出现动画缩放后的画面半径（判定仍是 b.r）
+		if mk and texs[i] == "" and not b.get("mc", false):
+			# 敌方标记（docs/430）：亮描边（br + 2，宽 1.5）外侧一圈 1 美术像素深色外描边 + 白芯；专属弹体帧条自带深色描边，不重复
+			wv.tb_ring(bp, br + 3.75, 2.0, MARK_DARK)
+			if not b.has("core_r"):
+				wv.tb_circle(bp, maxf(1.5, br * 0.36), MARK_CORE, 1.0, 8)
 		if texs[i] != "":
 			if eb_ow > 0.0:   # 专属弹体（漂移体侵蚀弹）也加同一圈外描边
 				var dc0: Color = g.optical.col_danger

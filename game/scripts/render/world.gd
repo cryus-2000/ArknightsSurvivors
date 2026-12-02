@@ -80,6 +80,7 @@ var mate_dim := 1.0               # 队友（非主控）特效再乘的系数�
 ## 队友整体透明度再乘 lerp(1, late_fx_mate, late_k)，队友转平面立起层也走这个系数，队友装饰颗粒按 late_fx_grains 减量；
 ## 队长不再被拥挤降噪压暗（late_fx_lead）；大面积填充变薄（late_fill_k，late_fx_fill）；队友发光点进辉光减量（lf_emit_k，late_fx_emit）。敌弹、预警不动
 var late_k := 0.0
+var late_k2 := 0.0   # 后期队友第二档（docs/430，render/late_fx_t2 起 late_fx_ramp2 秒爬满）：非队长干员再变薄、减量一档（发光点 × late_fx_emit2、装饰颗粒 × late_fx_grains2；整体亮度 late_fx_mate2 缺省 1 = 不降，沿用 A 版）
 var danger := 0.0                # 危险优先（docs/398 B 版）：0–1，_danger_want 平滑后
 var lf_emit_k := 1.0              # 当前正在画的干员的发光点系数（squad._op_dim / _pxp_sorted 设；队长恒 1，_fx_order 队长最后画，阶段结束自然回 1）
 var _lf_cv = null
@@ -305,9 +306,12 @@ func update_visuals(dt: float) -> void:
 	mate_dim = Dc.at("mate_k", dcrowd)
 	lead_dim = Dc.at("lead_k", dcrowd)
 	late_k = _late_fx_k()
+	late_k2 = _late_fx_k2() if late_k > 0.0 else 0.0
 	lf_emit_k = 1.0
 	if late_k > 0.0:
 		mate_dim *= lerpf(1.0, late_fx_v("mate", 0.55), late_k)
+		if late_k2 > 0.0:
+			mate_dim *= lerpf(1.0, late_fx_v("mate2", 1.0), late_k2)
 		if late_fx_v("lead", 1.0) > 0.0:   # 队长优先清楚：后期拥挤降噪不再压队长（declutter 3 档 lead_k 0.8）
 			lead_dim = lerpf(lead_dim, 1.0, late_k)
 	# 危险优先（docs/398 B 版，render/danger_fade）：画面里敌弹 / 地面预警 / 抛射物越多，队友特效越退后（透明度与发光点），
@@ -1532,6 +1536,13 @@ func _late_fx_k() -> float:
 	return clampf((g.t - Bal.v("render/late_fx_t0", 480.0)) / maxf(Bal.v("render/late_fx_ramp", 60.0), 0.001), 0.0, 1.0)
 
 
+## 后期队友第二档（docs/430，12-03 玩家「后期特效多到看不清怪的攻击」）：late_fx_t2 秒（缺省 6:00）起 late_fx_ramp2 秒爬满；0 = 关
+func _late_fx_k2() -> float:
+	if Bal.v("render/late_fx_t2", 360.0) <= 0.0 or (g.opt_old & Game.OPT_ENMARK):
+		return 0.0
+	return clampf((g.t - Bal.v("render/late_fx_t2", 360.0)) / maxf(Bal.v("render/late_fx_ramp2", 60.0), 0.001), 0.0, 1.0)
+
+
 ## 后期特效控制的参数：手机网页取 late_fx_<键>_mobile（没写就同桌面）
 func late_fx_v(key: String, dflt: float) -> float:
 	var v: float = Bal.v("render/late_fx_" + key, dflt)
@@ -1550,6 +1561,8 @@ func late_emit_k(leader: bool) -> float:
 	if leader:
 		return 1.0
 	var k: float = lerpf(1.0, late_fx_v("emit", 0.4), late_k) if late_k > 0.0 else 1.0
+	if late_k2 > 0.0:
+		k *= lerpf(1.0, late_fx_v("emit2", 0.5), late_k2)
 	return k * lerpf(1.0, Bal.v("render/danger_emit", 0.4), danger) if danger > 0.0 else k
 
 
@@ -3973,6 +3986,7 @@ func _warn_dash_arc(r: float, a0: float, a1: float, col: Color, wdt: float) -> v
 
 
 func draw_warn_outlines(ground := false) -> void:
+	var mk: bool = EbDraw.mark_on(g)
 	for w in g.warns:
 		if w.done or TeleDraw.quiet(w) or bool(w.get("ground", false)) != ground or w.get("saint_beam", false):   # saint_beam：圣徒光束蓄力自己画（render/saint_draw）
 			continue   # ground：小怪踏地的轮廓在地面层画（_draw_ground_foe_fx），不压在单位上
@@ -3999,6 +4013,11 @@ func draw_warn_outlines(ground := false) -> void:
 			edge.a *= da
 			lock_flash = 0.0
 		var gy: float = ground_y()
+		# 敌方标记（docs/430）：深色边加宽到亮线两侧各 1 美术像素（6 = 2 + 2 × 2），亮线往白偏成白芯（低分辨率层 1 世界像素的细线画不稳，不另加线）；
+		# 危险色留在填充 / 斜纹上
+		var ew: float = (6.0 if mk else 5.0) * tell_edge
+		if mk:
+			core = Color(lerpf(core.r, 1.0, 0.55), lerpf(core.g, 1.0, 0.55), lerpf(core.b, 1.0, 0.55), core.a)
 		match w.shape:
 			"circle":
 				# 样式按 Boss与怪物 在 _warn 里填的 w.style（c46c668）：0 预告 / 1 落点圈 / 4 缺口环 / 5 必须冲刺；
@@ -4017,7 +4036,7 @@ func draw_warn_outlines(ground := false) -> void:
 					_warn_dash_arc(w.r, 0.0, TAU, edge, 5.0)
 					_warn_dash_arc(w.r, 0.0, TAU, core, 2.0)
 				else:
-					g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, edge, 5.0 * tell_edge)
+					g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, edge, ew)
 					g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, core, 2.0 * tell_edge)
 				if must:
 					# ⑤ 必须冲刺：白色双描边
@@ -4049,7 +4068,7 @@ func draw_warn_outlines(ground := false) -> void:
 							g.wcv.draw_line(Vector2(xx, sy), Vector2(x2, sy), core, 2.0)
 						xx += 24.0
 				else:
-					g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), edge, false, 5.0 * tell_edge)
+					g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), edge, false, ew)
 					g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), core, false, 2.0 * tell_edge)
 					if lock_flash > 0.0:
 						g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), Color(1, 1, 1, 0.5 * lock_flash), true)
@@ -4079,7 +4098,7 @@ func draw_warn_outlines(ground := false) -> void:
 							g.wcv.draw_line(pts[q], pts[q + 1], edge, 5.0)
 							g.wcv.draw_line(pts[q], pts[q + 1], core, 2.0)
 				else:
-					g.wcv.draw_polyline(pts, edge, 5.0 * tell_edge)
+					g.wcv.draw_polyline(pts, edge, ew)
 					g.wcv.draw_polyline(pts, core, 2.0 * tell_edge)
 				# 扇面内一道随时间向外推的弧
 				g.wcv.draw_arc(w.pos, maxf(4.0, w.r * k), w.ang - w.half, w.ang + w.half, 20, Color(1, 1, 1, (0.3 + 0.4 * k) * da), 1.5)

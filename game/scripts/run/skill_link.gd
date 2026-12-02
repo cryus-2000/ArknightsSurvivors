@@ -560,7 +560,7 @@ static func _step_sample(u, a: Dictionary) -> bool:
 ## 每人的接法避开她 / 他自己终结技与 S1–S3 的标志元素（docs/199 §7.5 表）。全部 3 像素格画法（ult.gd 光栅化）+ 光学颗粒 / 短灯。
 const LINK_COL := {
 	"lappland": Color(0.78, 0.74, 0.95), "specter_unchained": Color(0.95, 0.3, 0.35), "irene": Color(1.0, 0.85, 0.45), "mizuki": Color(0.55, 0.5, 1.0),
-	"skadi": Color(0.95, 0.25, 0.3), "siege": Color(1.0, 0.72, 0.3), "exusiai": Color(1.0, 0.45, 0.35), "wisadel": Color(1.0, 0.35, 0.4),
+	"skadi": Color(0.95, 0.25, 0.3), "siege": Color(1.0, 0.72, 0.3), "exusiai": Color(1.0, 0.45, 0.35), "wisadel": Color(1.0, 0.64, 0.25),   # 12-03 由红偏橙金（docs/430）
 	"logos": Color(0.95, 0.8, 0.45), "suzuran": Color(1.0, 0.7, 0.35), "angelina": Color(0.75, 0.5, 1.0), "ulpianus": Color(0.3, 0.75, 0.8),
 	"saria": Color(1.0, 0.78, 0.35), "kaltsit": Color(0.45, 0.95, 0.6), "lumen": Color(0.6, 0.9, 1.0), "skalter": Color(0.95, 0.3, 0.4)}
 
@@ -900,7 +900,7 @@ static func _step16(u, a: Dictionary) -> bool:
 					elif not LFB.wd_blast(u, gp, j):
 						u.shape({"kind": "ring", "c": gp, "r": 60.0, "r1": 12.0, "w": 6.0, "col": cl, "life": 0.3})
 						u.shape({"kind": "rock", "c": gp, "r": 22.0, "col": cl, "glow": Color(1.0, 0.8, 0.55), "seed": 9.0 + j, "hold": false, "life": 0.14})
-						u.shape({"kind": "ellipse", "c": gp + Vector2(0, 4), "rx": 26.0, "ry": 11.0, "col": Color(0.12, 0.06, 0.06), "fill": 0.7, "layer": "back", "life": 0.9})
+						u.shape({"kind": "ellipse", "c": gp + Vector2(0, 4), "rx": 26.0, "ry": 11.0, "col": Color(0.12, 0.09, 0.05), "fill": 0.7, "layer": "back", "life": 0.9})
 						u.debris(gp, cl, 1)
 						if j % 3 == 0:
 							u.light(gp, 110.0, cl, 0.25)

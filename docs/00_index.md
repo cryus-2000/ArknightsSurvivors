@@ -196,6 +196,7 @@
 | [429a_pixel_grid_audit](429a_pixel_grid_audit.md) | 429a 特效像素格不合规清单（12-02） | 记录 | 只读审计：旋转 / 细线 / 半透明盘按归属分组，系统修法 |
 | [429b_fx_elements_audit](429b_fx_elements_audit.md) | 429b 同招元素种类盘点（12-02） | 记录 | 萨米 70 / 水月 60 / 干员 100 招超 3 种；公共层与逐招删减建议 |
 | [429c_hit_feel_audit](429c_hit_feel_audit.md) | 429c 动作手感覆盖盘点（12-02） | 记录 | 蓄力停顿 / 命中顿帧闪白 / 重击轻震缺口；shake_screen 是空函数 |
+| [430_friend_foe_1203](430_friend_foe_1203.md) | 430 敌我区分（12-03） | 方案 + 实施 | 敌方攻击深色外描边 + 白芯（render/enemy_mark）、维什戴尔黑红改橙金、后期队友第二档（late_fx_t2）、和敌方同色系干员清单 |
 
 ### 音频
 

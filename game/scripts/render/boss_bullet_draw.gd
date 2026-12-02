@@ -308,7 +308,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var glow := 2 if R >= 5.0 else 1
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5
+	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5 + (1.0 if mark else 0.0)
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -358,7 +359,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 				var y := py - c
 				col = ramp[0] if Vector2(x * ca + y * sa, -x * sa + y * ca).length() > R - 1.3 else ramp[4]
 			elif edge:
-				col = ramp[5]
+				col = ramp[4] if mark else ramp[5]
 			else:
 				var f := (1.0 - clampf(float(s[1]), 0.0, 1.0)) * 4.0
 				var idx := mini(4, int(floor(f + 0.32 + 0.36 * BAYER[py % 2][px % 2])))
@@ -376,7 +377,21 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 				solid[i] = 1
 	# 柔光晕：从实心弹体往外 glow 格，3 档透明度（曳光尾 / 碎光不长光晕）
 	var cur := solid
-	var lv := [0.5, 0.26, 0.12]
+	if mark:
+		# 敌方标记：实心弹体外一圈深色（只占弹体外的空格；半透明拖尾格不压），光晕从描边外再长
+		var ring := cur.duplicate()
+		var dk: Color = ramp[5].lerp(Color(0.02, 0.01, 0.05), 0.6)
+		dk.a = 0.95
+		for py in n:
+			for px in n:
+				var i := py * n + px
+				if cur[i] == 1 or inside[i] == 1:
+					continue
+				if (px > 0 and cur[i - 1] == 1) or (px < n - 1 and cur[i + 1] == 1) or (py > 0 and cur[i - n] == 1) or (py < n - 1 and cur[i + n] == 1):
+					ring[i] = 1
+					body.set_pixel(px, py, dk)
+		cur = ring
+	var lv := [0.22, 0.1, 0.05] if mark else [0.5, 0.26, 0.12]   # 敌方标记开着时光晕压淡，最外缘读成深色描边
 	var main: Color = ramp[3]
 	for gi in glow:
 		var grow := cur.duplicate()

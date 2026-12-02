@@ -312,7 +312,7 @@ static func _g202_chain_aim(o, a: Dictionary, to: Vector2) -> Vector2:
 		if out != to:
 			_FXR.ev(o, "wd_chain", {"a": to, "b": out})   # 转平面（docs/274）：只画
 			_wfx(o, {"kind": "line", "pos": to, "to": out, "life": 0.18, "col": H4_EMBER, "w": 2.0, "laser": true}, false)
-			_wfx(o, {"kind": "ring", "pos": out, "r": 34.0, "r0": 8.0, "life": 0.3, "col": Color(1.7, 0.7, 0.3), "floor": true, "w": 2.5, "alpha": 0.9}, false)
+			_wfx(o, {"kind": "ring", "pos": out, "r": 34.0, "r0": 8.0, "life": 0.3, "col": Color(1.7, 1.093, 0.3), "floor": true, "w": 2.5, "alpha": 0.9}, false)
 	wd["chain_prev"] = g.t
 	wd["chain_until"] = g.t + float(ch.get("window", 1.2))
 	return out
@@ -380,7 +380,7 @@ static func _h4_fire_giant(o, a: Dictionary, to: Vector2) -> void:
 	_h4_fire(o, a, to, o.base(str(a.get("atk_key", "atk")), 0.0) * float(gi.get("mult", 1.6)) * o.skill_power(), str(gi.get("src", "")), float(gi.get("size", 2.0)), true, 0.0, false, false, "giant")
 	var mz: Vector2 = _h4_muzzle(o, a)
 	var dir: Vector2 = (to - mz).normalized()
-	_wfx(o, {"kind": "glow", "pos": mz, "r": 26.0, "life": 0.16, "col": Color(1.8, 0.7, 0.5), "alpha": 0.8})
+	_wfx(o, {"kind": "glow", "pos": mz, "r": 26.0, "life": 0.16, "col": Color(1.8, 1.237, 0.5), "alpha": 0.8})
 	for k in _n(o, 8):
 		_wfx(o, {"kind": "spark", "pos": mz, "vel": (-dir).rotated(g.vrng.randf_range(-0.9, 0.9)) * g.vrng.randf_range(120, 260), "life": 0.3, "col": H4_EMBER, "sz": 2.5, "drag": 3.0})
 
@@ -405,7 +405,7 @@ static func _h4_fire(o, a: Dictionary, to: Vector2, base_dmg: float, src: String
 	var dir := (to - from).normalized()
 	_wfx(o, {"kind": "h4_muzzle", "pos": from, "dir": dir, "life": 0.07, "col": H4_RED, "sz": 30.0 * size})
 	if _wc("wd_muzzle_glow", 0.0, 1.0) > 0.0:   # 炮口小光团：收特效时不画（锥形炮口焰保留）
-		_wfx(o, {"kind": "glow", "pos": from, "r": 9.0 * size, "life": 0.06, "col": Color(2.0, 1.1, 0.8), "alpha": 0.8})
+		_wfx(o, {"kind": "glow", "pos": from, "r": 9.0 * size, "life": 0.06, "col": Color(2, 1.48, 0.8), "alpha": 0.8})
 	for k in _n(o, 3):
 		_wfx(o, {"kind": "spark", "pos": from, "vel": (-dir).rotated(g.vrng.randf_range(-0.6, 0.6)) * g.vrng.randf_range(60, 140), "life": 0.2, "col": H4_EMBER, "sz": 2.0, "drag": 3.0})
 	_h3_sfx(o, "atk", 2.0 if size <= 1.2 else 4.0, 1.0 if size <= 1.2 else 0.85)
@@ -496,8 +496,8 @@ static func _h4wd_tick(o, wd: Dictionary, dt: float) -> void:
 			_h4_explode(o, a, q.pos, q.dmg, q.r, str(a.get("quake_src", "")), 0, q.stun, false, q.rings, "quake")
 			if q.get("echo", false):   # 余响：第二次余震是紫灰色、向内收（区别于第一次余震，docs/310 §4.3）
 				if BalW.v("fx/wd_echo_v", 1.0) > 0.0:   # 11-08 用户 iPhone「很粗的白 / 淡紫椭圆圈」：改她的配色（外一格藏蓝、里一格炮击血红（偏橙，和敌方预警粉红拉开），不再提亮成近白），2 格宽、断口约四分之一
-					ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color("#f04a24"), "n": 6, "life": 0.4,
-						"cols": [Color("#15224e"), Color("#c41e18"), Color(0, 0, 0, 0)], "gap": 0.25, "glow": Color("#f04a24")})
+					ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color("#f09824"), "n": 6, "life": 0.4,
+						"cols": [Color("#15224e"), Color("#c46818"), Color(0, 0, 0, 0)], "gap": 0.25, "glow": Color("#f09824")})
 				else:
 					ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color(0.68, 0.55, 0.85), "n": 8, "life": 0.4})
 	if quake_expired:
@@ -601,7 +601,7 @@ static func _h4_souls_tick(o, wd: Dictionary, a: Dictionary, dt: float) -> void:
 					var to: Vector2 = tg2.pos + Vector2(0, -tg2.r - 10.0)
 					s.p = s.p.move_toward(to, spd * dt)
 					if g.vrng.randf() < dt * 30.0:
-						_wfx(o, {"kind": "mote", "pos": s.p + Vector2(g.vrng.randf_range(-4, 4), 6), "vel": Vector2(0, -20), "life": 0.35, "col": Color(0.3, 0.05, 0.08), "sz": 2.5})
+						_wfx(o, {"kind": "mote", "pos": s.p + Vector2(g.vrng.randf_range(-4, 4), 6), "vel": Vector2(0, -20), "life": 0.35, "col": Color(0.3, 0.167, 0.05), "sz": 2.5})
 					if s.p.distance_to(to) < 8.0:
 						_h4_mark(o, a, tg2)
 						_wfx(o, {"kind": "ring", "pos": tg2.pos, "r": tg2.r + 16.0, "r0": 4.0, "life": 0.3, "col": H4_RED, "floor": true, "w": 2.0})
@@ -684,7 +684,7 @@ static func _h4_soul_shot(o, a: Dictionary, fc: Dictionary, s: Dictionary, tg: D
 	else:
 		_wspr(o, "fx_muzzle_flash", from + dir * 6.0, g.PX * 0.7, dir.angle(), false, Color(0.55, 0.3, 0.75))   # 炮口一团暗紫烟（10-21 用户：魂灵之影不要攻击帧，直接出弹）
 	for q in _n(o, 3):
-		_wfx(o, {"kind": "spark", "pos": from, "vel": dir.rotated(g.vrng.randf_range(-0.6, 0.6)) * g.vrng.randf_range(60, 130), "life": 0.2, "col": Color(0.55, 0.15, 0.35), "sz": 2.0, "drag": 3.0})
+		_wfx(o, {"kind": "spark", "pos": from, "vel": dir.rotated(g.vrng.randf_range(-0.6, 0.6)) * g.vrng.randf_range(60, 130), "life": 0.2, "col": Color(0.55, 0.337, 0.15), "sz": 2.0, "drag": 3.0})
 	_h3_sfx(o, "atk", -4.0, 1.25, 0.05)
 
 
@@ -833,9 +833,9 @@ static func _h4_boom_visual(o, a: Dictionary, c: Vector2, r: float, kind: String
 		# 只在地面：双红环 + 裂纹 + 一圈向上的余烬，不闪光不冒烟
 		_wfx(o, {"kind": "ring", "pos": c, "r": r, "r0": r * 0.2, "life": 0.35, "col": H4_RED, "floor": true, "w": 3.0})
 		if _wc("wd_quake_ring2", 0.0, 1.0) > 0.0:   # 余震第二道内环（同心圈）：收特效时不画
-			_wfx(o, {"kind": "ring", "pos": c, "r": r * 0.65, "r0": r * 0.1, "life": 0.45, "col": Color(1.0, 0.45, 0.35), "floor": true, "w": 2.0})
+			_wfx(o, {"kind": "ring", "pos": c, "r": r * 0.65, "r0": r * 0.1, "life": 0.45, "col": Color(1, 0.718, 0.35), "floor": true, "w": 2.0})
 		if rings:
-			_wfx(o, {"kind": "ring", "pos": c, "r": r * 1.3, "r0": r * 0.5, "life": 0.6, "col": Color(1.6, 0.6, 0.3), "floor": true, "w": 4.0})
+			_wfx(o, {"kind": "ring", "pos": c, "r": r * 1.3, "r0": r * 0.5, "life": 0.6, "col": Color(1.6, 1.037, 0.3), "floor": true, "w": 4.0})
 			_wsparks(o, c, H4_EMBER, 6, 160.0, 0.35, 2.5, -80.0)
 		_wfx(o, {"kind": "crack", "pos": c, "r": r * 0.7, "life": 0.35, "col": H4_RED, "floor": true, "n": 7, "ang": c.x * 0.01})
 		for k in _n(o, 4 if light else 8):
@@ -972,7 +972,7 @@ static func h4_impact_fx(o, c: Vector2, r: float, light: bool) -> void:
 	_wfx(o, {"kind": "ring", "pos": c, "r": r, "r0": r * 0.3, "life": 0.3, "col": H4_RED, "w": 3.0})
 	for k in (3 if light else 7):
 		var v: Vector2 = Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(90, 210) + Vector2(0, -90)
-		_wfx(o, {"kind": "h4_ember", "pos": c, "vel": v, "life": 0.5, "col": Color(0.25, 0.16, 0.18), "sz": 5.0, "ang": g.vrng.randf() * TAU, "spin": 12.0, "grav": 420.0})
+		_wfx(o, {"kind": "h4_ember", "pos": c, "vel": v, "life": 0.5, "col": Color(0.25, 0.202, 0.16), "sz": 5.0, "ang": g.vrng.randf() * TAU, "spin": 12.0, "grav": 420.0})
 	_wsparks(o, c, H4_EMBER, 4 if light else 8, 200.0, 0.3)
 	_wfx(o, {"kind": "h4_scorch", "pos": c, "r": r * 0.8, "life": 2.0, "floor": true})
 
@@ -1029,26 +1029,26 @@ static func _h4wd_draw_pfx(o, f: Dictionary, a: float) -> bool:
 			var n: Vector2 = d.orthogonal()
 			var L: float = f.sz * (0.6 + 0.4 * a)
 			cv.draw_colored_polygon(PackedVector2Array([f.pos + n * 3.0, f.pos + d * L, f.pos - n * 3.0, f.pos - d * 2.0]), Color(H4_RED.r, H4_RED.g, H4_RED.b, 0.7 * al))
-			cv.draw_colored_polygon(PackedVector2Array([f.pos + n * 1.4, f.pos + d * L * 0.55, f.pos - n * 1.4]), Color(2.2, 1.2, 0.8, 0.9 * al))
+			cv.draw_colored_polygon(PackedVector2Array([f.pos + n * 1.4, f.pos + d * L * 0.55, f.pos - n * 1.4]), Color(2.2, 1.593, 0.8, 0.9 * al))
 			return true
 		"h4_burst":
 			var k := 1.0 - a
 			var r: float = f.r
-			cv.draw_circle(f.pos, r * (0.3 + 0.5 * k), Color(1.3, 0.1, 0.22, 0.4 * al))
+			cv.draw_circle(f.pos, r * (0.3 + 0.5 * k), Color(1.3, 0.78, 0.1, 0.4 * al))
 			var cr: float = r * 0.16 * (1.0 if k < 0.2 else maxf(0.0, 1.0 - (k - 0.2) / 0.45))
-			cv.draw_circle(f.pos, cr * 1.8, Color(1.6, 0.1, 0.12, 0.6 * al))
-			cv.draw_circle(f.pos, cr, Color(2.2, 0.5, 0.32, al))
-			cv.draw_circle(f.pos, cr * 0.45, Color(0.12, 0.02, 0.04, al))
+			cv.draw_circle(f.pos, cr * 1.8, Color(1.6, 0.95, 0.1, 0.6 * al))
+			cv.draw_circle(f.pos, cr, Color(2.2, 1.385, 0.32, al))
+			cv.draw_circle(f.pos, cr * 0.45, Color(0.12, 0.067, 0.02, al))
 			return true
 		"h4_sliver":
 			var dv: Vector2 = Vector2.from_angle(f.ang) * f.sz
 			var nv: Vector2 = dv.orthogonal().normalized() * 1.6
-			cv.draw_colored_polygon(PackedVector2Array([f.pos - dv, f.pos + nv, f.pos + dv, f.pos - nv]), Color(2.2, 0.3, 0.5, al))
-			cv.draw_line(f.pos - dv * 0.6, f.pos + dv * 0.6, Color(2.8, 1.4, 1.6, al), 1.0)
+			cv.draw_colored_polygon(PackedVector2Array([f.pos - dv, f.pos + nv, f.pos + dv, f.pos - nv]), Color(2.2, 1.377, 0.3, al))
+			cv.draw_line(f.pos - dv * 0.6, f.pos + dv * 0.6, Color(2.8, 2.193, 1.4, al), 1.0)
 			return true
 		"h4_flash":
-			cv.draw_circle(f.pos, f.r * (0.5 + 0.5 * a), Color(2.0, 0.4, 0.3, 0.75 * al))
-			cv.draw_circle(f.pos, f.r * 0.4 * a, Color(2.8, 1.6, 1.2, al))
+			cv.draw_circle(f.pos, f.r * (0.5 + 0.5 * a), Color(2, 1.263, 0.3, 0.75 * al))
+			cv.draw_circle(f.pos, f.r * 0.4 * a, Color(2.8, 2.107, 1.2, al))
 			return true
 		"h4_smoke":
 			var age: float = f.max - f.life
@@ -1056,29 +1056,29 @@ static func _h4wd_draw_pfx(o, f: Dictionary, a: float) -> bool:
 				return true
 			var k := 1.0 - a
 			var p: Vector2 = f.pos + Vector2(0, -22.0 * k)
-			cv.draw_circle(p, f.r * (0.4 + 0.8 * k), Color(0.14, 0.1, 0.12, 0.6 * al))
-			cv.draw_circle(p + Vector2(f.r * 0.25, -f.r * 0.2), f.r * (0.3 + 0.55 * k), Color(0.22, 0.15, 0.17, 0.45 * al))
-			cv.draw_circle(p + Vector2(-f.r * 0.2, -f.r * 0.1), f.r * (0.2 + 0.4 * k), Color(0.3, 0.2, 0.22, 0.3 * al))
+			cv.draw_circle(p, f.r * (0.4 + 0.8 * k), Color(0.14, 0.119, 0.1, 0.6 * al))
+			cv.draw_circle(p + Vector2(f.r * 0.25, -f.r * 0.2), f.r * (0.3 + 0.55 * k), Color(0.22, 0.183, 0.15, 0.45 * al))
+			cv.draw_circle(p + Vector2(-f.r * 0.2, -f.r * 0.1), f.r * (0.2 + 0.4 * k), Color(0.3, 0.247, 0.2, 0.3 * al))
 			return true
 		"h4_ember":
 			var sv: Vector2 = Vector2.from_angle(f.ang) * f.sz
-			cv.draw_colored_polygon(PackedVector2Array([f.pos - sv, f.pos + sv.orthogonal() * 0.45, f.pos + sv]), Color(0.16, 0.08, 0.12, al))
+			cv.draw_colored_polygon(PackedVector2Array([f.pos - sv, f.pos + sv.orthogonal() * 0.45, f.pos + sv]), Color(0.16, 0.117, 0.08, al))
 			if not f.get("cold", false):
-				cv.draw_circle(f.pos + sv, 1.6, Color(2.0, 0.9, 0.5, al))
+				cv.draw_circle(f.pos + sv, 1.6, Color(2, 1.35, 0.5, al))
 			return true
 		"h4_scorch":
 			cv.draw_set_transform(f.pos, 0.0, Vector2(1.0, 0.5))
-			cv.draw_circle(Vector2.ZERO, f.r, Color(0.04, 0.02, 0.03, 0.45 * minf(1.0, al * 2.0)))
-			cv.draw_circle(Vector2(f.r * 0.15, 0), f.r * 0.55, Color(0.02, 0.01, 0.02, 0.35 * minf(1.0, al * 2.0)))
+			cv.draw_circle(Vector2.ZERO, f.r, Color(0.04, 0.029, 0.02, 0.45 * minf(1.0, al * 2.0)))
+			cv.draw_circle(Vector2(f.r * 0.15, 0), f.r * 0.55, Color(0.02, 0.015, 0.01, 0.35 * minf(1.0, al * 2.0)))
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			return true
 		"h4_shade":
 			var p: Vector2 = f.pos + Vector2(0, -6.0 - 10.0 * (1.0 - a))
 			cv.draw_set_transform(p, 0.0, Vector2(1.0, 1.7))
-			cv.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.03, 0.05, 0.8 * al))
+			cv.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.039, 0.03, 0.8 * al))
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			cv.draw_circle(p + Vector2(-3, -7), 1.5, Color(2.0, 0.3, 0.3, al))
-			cv.draw_circle(p + Vector2(3, -7), 1.5, Color(2.0, 0.3, 0.3, al))
+			cv.draw_circle(p + Vector2(-3, -7), 1.5, Color(2, 1.263, 0.3, al))
+			cv.draw_circle(p + Vector2(3, -7), 1.5, Color(2, 1.263, 0.3, al))
 			return true
 	return false
 
@@ -1122,11 +1122,11 @@ static func _h4wd_draw_over(o) -> void:
 		if _h4_draw_shell_tex(o, s, p):
 			continue
 		if pts.size() < 2:
-			cv.draw_circle(p, 5.5 * wk, Color(0.16, 0.02, 0.04))
+			cv.draw_circle(p, 5.5 * wk, Color(0.16, 0.085, 0.02))
 			continue
-		cv.draw_colored_polygon(_h4_comet(pts, 11.0 * wk), Color(1.2, 0.08, 0.1, 0.3))
-		cv.draw_colored_polygon(_h4_comet(pts, 7.5 * wk), Color(0.34, 0.03, 0.06, 0.95))
-		cv.draw_colored_polygon(_h4_comet(pts, 4.0 * wk), Color(0.1, 0.01, 0.03, 1.0))
+		cv.draw_colored_polygon(_h4_comet(pts, 11.0 * wk), Color(1.2, 0.715, 0.08, 0.3))
+		cv.draw_colored_polygon(_h4_comet(pts, 7.5 * wk), Color(0.34, 0.175, 0.03, 0.95))
+		cv.draw_colored_polygon(_h4_comet(pts, 4.0 * wk), Color(0.1, 0.052, 0.01, 1.0))
 	_h4wd_draw_marks(o)
 	# 魂灵之影不在这里画：10-20 用户要求放在干员身后，改由本体后层 ObHw.hw_draw_body(front=false) 画
 
@@ -1139,8 +1139,8 @@ static func _h4_draw_shell_tex(o, s: Dictionary, p: Vector2) -> bool:
 	if g.tex.get("proj_wisadel_soul_shell") != null:
 		o.draw_spr_rot("proj_wisadel_soul_shell", int(g.t * 20.0) % 2, p, (s.to - s.from).angle(), g.PX)
 		return true
-	o.cv.draw_circle(p, 6.0, Color(1.0, 0.1, 0.25, 0.3))
-	o.cv.draw_circle(p, 3.5, Color(0.2, 0.02, 0.08))
+	o.cv.draw_circle(p, 6.0, Color(1, 0.61, 0.1, 0.3))
+	o.cv.draw_circle(p, 3.5, Color(0.2, 0.104, 0.02))
 	return true
 
 
@@ -1155,7 +1155,7 @@ static func _h4wd_draw_marks(o) -> void:
 		if mk.t < 0.6 and fmod(mk.t * 8.0, 1.0) < 0.35:
 			continue
 		var p: Vector2 = e.pos + Vector2(0, -e.r - 18.0 + sin(g.t * 4.0 + e.id) * 2.0)
-		cv.draw_circle(p, 9.0, Color(0.9, 0.05, 0.1, 0.18))
+		cv.draw_circle(p, 9.0, Color(0.9, 0.447, 0.05, 0.18))
 		if _h4_draw_gift(o, mk, p):
 			continue
 		if o._fx_strip("fx_wisadel_mark", 2, int(g.t * 4.0 + e.id * 0.5), p):
@@ -1186,7 +1186,7 @@ static func _h4wd_draw_souls(o) -> void:
 		var p: Vector2 = s.p
 		var native := _h4_soul_native(o, i, s)
 		if o._fx_tex("fx_wisadel_soul") != null:
-			cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+			cv.draw_circle(p, 18.0, Color(1, 0.499, 0.06, 0.2 + 0.06 * sin(g.t * 6.0)))
 			if str(s.st) == "go":
 				var tg = s.tgt
 				var fl: bool = tg != null and not tg.dead and tg.pos.x < p.x
@@ -1203,8 +1203,8 @@ static func _h4wd_draw_souls(o) -> void:
 		var tail := PackedVector2Array()
 		for q in 5:
 			tail.append(p + Vector2(sin(g.t * 5.0 + q * 0.9) * (1.0 + q), 8.0 + q * 4.0))
-		cv.draw_polyline(tail, Color(0.08, 0.03, 0.05, 0.7), 5.0)
-		cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+		cv.draw_polyline(tail, Color(0.08, 0.053, 0.03, 0.7), 5.0)
+		cv.draw_circle(p, 18.0, Color(1, 0.499, 0.06, 0.2 + 0.06 * sin(g.t * 6.0)))
 		_h4_shade_body(o, p, 9.5, 0.95)
 
 
@@ -1240,12 +1240,12 @@ static func h4_souls_leave(o) -> void:
 static func _h4_shade_body(o, p: Vector2, r: float, al: float) -> void:
 	var cv = o.cv
 	cv.draw_set_transform(p, 0.0, Vector2(1.0, 1.7))
-	cv.draw_circle(Vector2.ZERO, r, Color(0.05, 0.03, 0.05, al))
-	cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 20, Color(1.2, 0.12, 0.16, 0.8 * al), 1.2)
+	cv.draw_circle(Vector2.ZERO, r, Color(0.05, 0.039, 0.03, al))
+	cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 20, Color(1.2, 0.732, 0.12, 0.8 * al), 1.2)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var ey: float = -r * 0.75
-	cv.draw_circle(p + Vector2(-r * 0.35, ey), maxf(1.2, r * 0.18), Color(2.2, 0.3, 0.3, al))
-	cv.draw_circle(p + Vector2(r * 0.35, ey), maxf(1.2, r * 0.18), Color(2.2, 0.3, 0.3, al))
+	cv.draw_circle(p + Vector2(-r * 0.35, ey), maxf(1.2, r * 0.18), Color(2.2, 1.377, 0.3, al))
+	cv.draw_circle(p + Vector2(r * 0.35, ey), maxf(1.2, r * 0.18), Color(2.2, 1.377, 0.3, al))
 
 
 ## 彗星轮廓：pts 从尾到头；半宽按 u^1.3 从 0 平滑增到 hw，头部接半圆帽
