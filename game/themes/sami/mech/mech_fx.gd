@@ -852,7 +852,10 @@ func blade_draw(e: Dictionary) -> void:
 			e["fx_up0"] = now
 			_fog(e.pos, 4, 0.5, 0.0, false, 0.9, Vector2(0, -40))
 			sparks(e.pos + Vector2(0, -20), -PI * 0.5, 0.9, 8, 300.0, BLOOD, true, 0.3)
-			_land(e, now)
+			if e.has("leap"):
+				_takeoff(e, now)
+			else:
+				_land(e, now)
 		e["sfx_sink"] = clampf(1.0 - (now - float(e.get("fx_up0", -9.0))) / 0.05, 0.0, 1.0)   # 12-02 用户「漂浮感」：0.15 秒淡入 → 0.05 秒冒出即落地
 	_blade_gait(e, now)
 
@@ -873,6 +876,13 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	var step: Vector2 = e.pos - lp
 	var sp: float = step.length() / dt if dt > 0.0 else 0.0
 	var hidden: bool = float(e.get("sfx_sink", 0.0)) > 0.0 or float(e.get("sunk_until", 0.0)) > now   # 12-02：皇帝的猎杀走 glide 但不沉，照样算突进
+	var airb: bool = e.has("leap") or float(e.get("air", 0.0)) > 0.0
+	if airb:
+		e["fx_air"] = true
+		hidden = true   # 空中：不落脚、不踢尘、不犁地
+	elif e.get("fx_air", false):
+		e["fx_air"] = false
+		_land(e, now)
 	var walking: bool = not hidden and sp > 6.0 and sp < 180.0
 	var dashing: bool = not hidden and sp >= 180.0 and sp < 3000.0
 	# 12-02 走路帧条换成迈步（8 帧，spine_px_enemy BLADE_WALK：上半身原作 Move + 腿按步态表；第 0 / 4 帧左右脚各着地一次）：
@@ -969,6 +979,20 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 			else:
 				var r2: float = 1.0 - (u2 - 0.125) / 0.875
 				sq *= Vector2(1.0 + 0.04 * r2, 1.0 - 0.05 * r2)
+	var pl = e.get("fx_plant")
+	if pl is Array and now < float(pl[1]):
+		var kp: float = clampf((now - float(pl[0])) / maxf(0.05, float(pl[1]) - float(pl[0])), 0.0, 1.0)
+		kp = kp * kp
+		var shv: float = 0.012 * kp * (1.0 if int(now * 30.0) % 2 == 0 else -1.0) if kp > 0.4 else 0.0   # 盔甲收紧：越到后面越抖（1 帧一换）
+		sq *= Vector2(1.0 + 0.04 * kp + shv, 1.0 - 0.09 * kp)
+		if now - float(e.get("fx_plt", -9.0)) > 0.22:   # 脚下被压得冒雪沫
+			e["fx_plt"] = now
+			_dash_dust(e, Vector2.from_angle(rng.randf() * TAU), 2, 0.5 + kp)
+	var tko: float = now - float(e.get("fx_tko", -9.0))
+	if tko < 0.12:   # 起跳：往上拉长
+		sq *= Vector2(0.9, 1.14)
+	elif airb:   # 空中：收成一团（盔甲重，不舒展）
+		sq *= Vector2(1.03, 0.97)
 	var wd0: Vector2 = e.get("fx_wd", Vector2.RIGHT)
 	var wnd: float = float(e.get("fx_wind", -9.0))
 	if now < wnd:   # 起冲前蓄力：重心猛压低（0.15 秒内压到底）
@@ -1106,6 +1130,35 @@ func _land(e: Dictionary, now: float) -> void:
 		var aa2: float = rng.randf() * TAU
 		_add(foot + Vector2(cos(aa2), sin(aa2) * gy) * 8.0, Vector2(cos(aa2), sin(aa2) * gy) * rng.randf_range(60.0, 130.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if i % 3 != 0 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 380.0)
 	g.world.kick(Vector2(0, 1), 3, 0.12)
+
+
+## 起跳（跃起重砸钻出即起跳）：脚下往下蹬出一圈雪沫 + 墨尘（不留坑），本体拉长 0.12 秒
+func _takeoff(e: Dictionary, now: float) -> void:
+	e["fx_tko"] = now
+	_tl("takeoff", "")
+	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
+	for i in 10:
+		_dash_dust(e, Vector2.from_angle(TAU * float(i) / 10.0), 1, 1.1)
+	_fog(foot, 3, 0.5, 0.0, true, 0.7)
+
+
+## 重砸落地冲击：判定半径 r 上一圈不规整尘环往外推（有缺口、远近起伏）+ 雪块墨块翻起；凹坑 / 震屏由 _land 出（落地时步态先触发）
+func _slam_ring(c: Vector2, r: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(hash(Vector2i(int(c.x), int(c.y)))) % 9973
+	var n := 16
+	for i in n:
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		if hs % 6 == 0:
+			continue   # 缺口
+		var aa: float = TAU * (float(i) + float(hs % 70) / 100.0) / float(n)
+		var o := Vector2(cos(aa), sin(aa) * gy)
+		var rr: float = r * (0.45 + float((hs >> 4) % 35) / 100.0)
+		_fog(c + o * rr, 1, 0.55 + float((hs >> 9) % 25) / 100.0, 0.0, true, 0.6 + float((hs >> 3) % 40) / 100.0, o * (120.0 + float((hs >> 11) % 90)))
+	for i in 18:
+		var a2: float = rng.randf() * TAU
+		var o2 := Vector2(cos(a2), sin(a2) * gy)
+		_add(c + o2 * rng.randf_range(0.2, 0.7) * r, o2 * rng.randf_range(60.0, 160.0) + Vector2(0, -rng.randf_range(100.0, 200.0)), rng.randf_range(0.4, 0.65), [SNOW_DUST, BK, SNOW_DUST, FOG[1]][i % 4], rng.randf_range(3.0, 6.0), 3, 560.0)
 
 
 ## 刹地尘墙：前方一道不规整的雪尘墙往前推（几团大雾 + 碎雪），配深沟
@@ -1375,6 +1428,21 @@ func _crack(w, a: Vector2, ang: float, L: float, k: float, sd: int, wd := 3.0) -
 
 func _blade_ground(w, now: float) -> void:
 	var cv = g.wcv
+	for id in blade_list:   # 重冲锋站定：脚下 5 道暗红细裂纹随起手往外长（站定结束后 0.5 秒淡掉）
+		var be: Dictionary = blade_list[id][0]
+		var pl = be.get("fx_plant")
+		if not (pl is Array) or be.dead or now > float(pl[1]) + 0.5:
+			continue
+		var kc: float = clampf((now - float(pl[0])) / maxf(0.05, float(pl[1]) - float(pl[0])), 0.0, 1.0)
+		var alc: float = 1.0 if now <= float(pl[1]) else 1.0 - (now - float(pl[1])) / 0.5
+		var foot: Vector2 = (pl[3] if pl.size() > 3 else be.pos) + Vector2(0, float(be.r) * 0.8)
+		if pl.size() < 4:
+			pl.append(be.pos)
+		for i in 5:
+			var hs: int = absi(hash(Vector2i(int(pl[2]), i)))
+			var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / 5.0
+			var dv := Vector2(cos(aa), sin(aa) * g.combat.GROUND_Y)
+			_icrack(w, foot + dv * 6.0, dv.angle(), (10.0 + 38.0 * kc) * dv.length() * (0.7 + float((hs >> 6) % 30) / 100.0), int(pl[2]) + i * 13, 0.9 * alc, clampf((kc - 0.7) / 0.3, 0.0, 1.0), 0)
 	var pf: bool = g.prof_on
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	gpuffs = _draw_puffs(cv, gpuffs, now)
@@ -1399,6 +1467,10 @@ func _blade_ground(w, now: float) -> void:
 		if fx_tl and ot != "" and not t.get("fx_tl", false):
 			t["fx_tl"] = true
 			_tl("warn", "%s %s %s dur=%.2f dmg=%d" % [ot, str(t.get("name", "")) if str(t.get("name", "")) != "" else "-", str(t.shape), float(t.dur), 1 if float(t.get("dmg", 0.0)) > 0.0 else 0])
+		if (ot == "blade" or ot == "wanderer") and str(t.get("fx", "")) == "charge" and not t.get("fx_plant", false):
+			t["fx_plant"] = true   # 12-03 重冲锋起手：站定、压低、脚下雪地被压出裂纹（画在 _blade_ground）
+			t.owner["fx_plant"] = [now - float(t.t), now + float(t.dur) - float(t.t), absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973]
+			t.owner["fx_wd"] = Vector2.from_angle(float(t.ang))
 		if (ot == "blade" or ot == "wanderer") and str(t.get("act", "")) == "stab" and not t.get("fx_wind", false) and float(t.dur) - float(t.t) <= 0.15:
 			t["fx_wind"] = true   # 12-02 冲刺力量感：起冲前 0.15 秒蓄力（压低 + 脚下溅雪尘），算在预警时间里
 			t.owner["fx_wind"] = now + float(t.dur) - float(t.t)
@@ -1583,6 +1655,14 @@ func _blade_front(w, now: float) -> void:
 							_fog(x.pos + Vector2(rng.randf_range(-30, 30), rng.randf_range(-16, 16)), 1, 0.9, 0.02 * float(j % 4), false, 2.0, bd * rng.randf_range(80.0, 200.0) + Vector2(0, -rng.randf_range(10, 50)))
 						_fog(x.pos, 8, 1.2, 0.0, true, 1.8)
 						sparks(x.pos + Vector2(0, -20), float(x.get("ang", 0.0)), 0.8, 12, 320.0, BLOOD, true, 0.35)
+				"slam":
+					if first:
+						_slam_ring(x.pos, float(x.get("r", 130.0)))
+				"brake":
+					if first:
+						var bd2 := Vector2.from_angle(float(x.get("ang", 0.0)))
+						for j in 6:
+							_fog(x.pos + bd2 * 24.0 + bd2.orthogonal() * (float(j) - 2.5) * 10.0, 1, 0.6, 0.02 * float(j), true, 0.8, bd2 * rng.randf_range(90.0, 150.0) + Vector2(0, -16))
 				"upslash":
 					_upslash(w, x, u, first)
 				"orb":
