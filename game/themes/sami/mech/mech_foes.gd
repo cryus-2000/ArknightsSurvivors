@@ -42,9 +42,29 @@ func _cm():
 	return g.mech("collapse")
 
 
-func enemy_spd(e: Dictionary, spd: float, _dist: float, _dt: float) -> float:
-	if e.boss:
+## 利刃 / 游荡者走路按步伐出速度（12-02 fx：本体飘、没有战士的沉重感）：v = v0 × k ×（1 + 0.35·cos 2π·步相），步相按走过的距离推（步长 26 px），
+## k = 1 / √(1 − 0.35²) 补回按距离推相时的平均速度损失（整步平均仍是 v0）；停下超过 0.1 秒再走时 0.2 秒从 0 加速。判定不变，只是位置随曲线走；
+## 步相 e.gait_ph 画面可读（落脚 = 步相过整数）
+const GAIT := ["blade", "wanderer"]
+const GAIT_A := 0.35
+const GAIT_L := 26.0
+
+func _gait(e: Dictionary, spd: float, dt: float) -> float:
+	if spd <= 0.0 or dt <= 0.0:
 		return spd
+	if g.t - float(e.get("gait_t", -INF)) > 0.1:
+		e["gait_t0"] = g.t   # 停过：重新起步
+	e["gait_t"] = g.t
+	var ramp: float = clampf((g.t - float(e.gait_t0)) / 0.2, 0.0, 1.0)
+	var ph: float = float(e.get("gait_ph", 0.0))
+	var v: float = spd * ramp * (1.0 + GAIT_A * cos(TAU * ph)) / sqrt(1.0 - GAIT_A * GAIT_A)
+	e["gait_ph"] = ph + v * dt / GAIT_L
+	return v
+
+
+func enemy_spd(e: Dictionary, spd: float, _dist: float, dt: float) -> float:
+	if e.boss:
+		return _gait(e, spd, dt) if e.type in GAIT else spd
 	var d: Dictionary = D.ENEMIES.get(e.type, {})
 	var hr = d.get("hurt_rush", null)
 	if hr is Dictionary:
