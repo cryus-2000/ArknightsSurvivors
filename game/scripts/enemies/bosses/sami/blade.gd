@@ -195,12 +195,13 @@ func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
 
 ## ---- 刃波（11-30 水月框架，docs/393 §15.2）：刀走过的弧上排出 n 枚剑气月牙（中弹，可见半径 7），hold 0.25 秒显形后朝外飞；
 ## half = 弧的半角，r0 = 从离刀心多远处排出；life 按飞到 reach 算。所有刃波都从「本体的一刀」长出来（挥刃 / 横斩 / 旋身 / 猎斩）
-func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 450.0, gaps: Array = []) -> void:   # 11-30 长斩波：缺省射程 620 → 450
+func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 450.0, gaps: Array = [], nfull := 5) -> void:   # 11-30 长斩波：缺省射程 620 → 450
 	# 11-30 协调人（画面）：小月牙排成整齐弧 / 整圈 = 被否过的等距月牙弹幕 → 每刀 3–5 道又长又薄的弯斩波（长 120–180、宽窄 / 长短 / 间距错开），
 	# 压力靠覆盖面不靠颗数。判定：每道沿弧排一串小弹（间距 22，同速同向，画面由 mech_fx._long_wave 画成一整道）；
 	# 同一帧碰到多颗只扣一次（受击无敌）。n 只决定道数（n / 3 取 3–5），原 n 颗等距弹改成 nw 道长斩波——判定弹数和覆盖都变了，等 Boss 设计按长斩波重算
 	var full: bool = half >= PI - 0.01
-	var nw: int = clampi(roundi(float(n) / 3.0), 3, 5) if not full else 5
+	var nw: int = clampi(roundi(float(n) / 3.0), 3, 5) if not full else nfull
+	# 12-02：nfull = 整圈时的道数（缺省 5；雾中突袭钻出 3）
 	var sd0: int = absi(hash(Vector2i(int(g.t * 60.0), int(c.x))))
 	for i in nw:
 		var h0: int = absi(hash(Vector2i(sd0, i)))
@@ -538,7 +539,8 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		e.erase("glide")
 		e.sunk_until = g.t
 		_ent(e, {"k": "upslash", "pos": p, "r": 110.0, "life": 0.35})
-		_wave(e, p, (g.ppos - p).angle(), PI, 10, 30.0, 420.0)   # 11-30：钻出上撩甩一圈 10 枚刃波（飞 420）
+		# 12-02：钻出那一圈 5 道 → 3 道（叠在人身上盖满）；r0 仍 30：起点在预警圈 r110 里面，改 90 会在已经躲出圈的人身上直接显形
+		_wave(e, p, (g.ppos - p).angle(), PI, 10, 30.0, 420.0, [], 3)
 		pose(e, 0.8)
 		var w2 := w_cone(e, (g.ppos - p).angle(), PI / 4.0, 150.0, 1.3, 0.18, "", {"track": 0.1})   # 钻出后接横斩（11-30：90° r 150，锁定 ≥1.23）
 		w2.cb = func(ww2):
