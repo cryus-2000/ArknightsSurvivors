@@ -682,6 +682,8 @@ func _chip_b(tb: TriBatch, tx: Array, pos: Vector2, s: String, col: Color, size:
 ## 声呐中心：左下，触屏让开左侧刘海 / 灵动岛与底部横条（Cfg.hud_ins，桌面为 0）；hud_banners._obstacles 同一个
 func minimap_center(vs: Vector2, rad: float) -> Vector2:
 	var ins: Array = Cfg.hud_ins()
+	if preload("res://scripts/touch_layout.gd").preset() != "" and g.touch.active:
+		return Vector2(16 + rad + 8 + float(ins[0]), rad + 30 + float(ins[1]))   # 12-03 键位下移样张：声呐挪左上（上方只放信息），左下留给摇杆
 	return Vector2(16 + rad + 8 + float(ins[0]), vs.y - rad - 24 - float(ins[3]) * 0.6)
 
 
