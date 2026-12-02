@@ -61,6 +61,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_carpets(e, km)
 	_mistwalk(e, ready, km)
 	_beat(e, km)
+	_blast(e, km)
 	_shades(e, km, dt)
 	_danmaku(e, km)
 	_group_pick(e, ready, dir, dist)
@@ -250,6 +251,7 @@ func _beat(e: Dictionary, km) -> void:
 		return
 	e.beat_t = g.t + (4.8 if _wand(e) else 4.0)
 	e.beat_at = g.t
+	e.beat_n = int(e.get("beat_n", 0)) + 1
 	pose(e, 0.9)
 	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
 	var p: Vector2 = e.pos
@@ -258,6 +260,48 @@ func _beat(e: Dictionary, km) -> void:
 	w.cb = func(ww):
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
+
+
+## ---- 定点引爆（12-02 用户加，docs/393 §15.18；只利刃，游荡者不带）：每两记处刑一次（约 8 秒），排在处刑斩光落下之后：
+## 处刑起手 +1.3 秒本体抬手、手上凝一团暗红 / 墨黑光团（0.3 秒）→ 队长脚下 + 突击中离队长 ≥140 的队友脚下各一个预警圈（r 80，最多 3 个，
+## 出现即锁定、不追踪，0.9 秒）→ 引爆，伤害 16%；队长圈和第一个队友圈原地各留一块国度（r 70，12 秒，和脚印国度同一套地块 / 上限 12）。
+## 引爆在处刑起手 +2.5 秒落下，下一记处刑的静场从 +3.4 开始，大预警不重叠；抬手时有别的有伤害预警在场或本体在出招就跳过这一轮。
+const BLAST_R := 80.0     # 150 移速 0.53 秒走出圈心，预警 0.9
+const BLAST_PCT := 0.16
+const BLAST_K_LIFE := 12.0
+
+func _blast(e: Dictionary, km) -> void:
+	if _wand(e) or km == null or _sunk(e) or e.get("coma", false):
+		return
+	var t0: float = float(e.get("beat_at", -INF))
+	if int(e.get("beat_n", 0)) % 2 != 0 or float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.3 or g.t > t0 + 1.6:
+		return
+	if g.t < float(e.get("busy_t", 0.0)):
+		return
+	for w in g.warns:
+		if is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0:
+			return
+	e.bl_last = t0
+	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 1.4)   # 引爆结算前不出别的招（同屏只一个大预警）
+	pose(e, 1.2)
+	_ent(e, {"k": "orb", "pos": e.pos, "r": 18.0, "life": 1.2})   # 抬手光团（画面由 fx 画；0.3 秒凝成，引爆时散）
+	later(e, 0.3, func():
+		var pts: Array = [g.ppos]
+		if g.get("squad") != null:
+			for o in g.squad.ops:
+				if pts.size() >= 3:
+					break
+				if g.squad.roaming_op(o) and pts.all(func(q): return (q as Vector2).distance_to(o.pos) >= 140.0):
+					pts.append(o.pos)
+		for i in pts.size():
+			var p: Vector2 = pts[i]
+			var w := w_circle(e, p, BLAST_R, 0.9, BLAST_PCT, "定点引爆" if i == 0 else "", {"lock": false})
+			w["blast"] = true
+			w.cb = func(_ww):
+				_ent(e, {"k": "blast", "pos": p, "r": BLAST_R, "life": 0.4})
+				if i < 2 and kingdoms() != null:
+					var k: Dictionary = kingdoms().add(p, _kr(e), "boss", e, BLAST_K_LIFE)
+					k["blast"] = true)
 
 
 ## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒（起手 0.9 + 0.2），
