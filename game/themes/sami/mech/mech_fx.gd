@@ -1365,7 +1365,7 @@ func _blade_front(w, now: float) -> void:
 					if not x.get("fx_skip", false):
 						_redslash2(w, x, u, first)   # 国度猎斩：贴地飞行的窄斩波（11-28）
 				_:
-					_thrown(w, x, t, hold)
+					pass   # 12-02：投刃·切雾已删（Boss 19f726d5c），未知实体不再兜底画成投刃刃片
 		# 呼吸：它的国度往外胀时，边上一圈雾块往外涌（不画细环）
 		if false and float(e.get("br_until", 0.0)) > now:   # 12-02 原作：国度不呼吸，边上不再往外涌雾
 			var km = g.mech("kingdom")
@@ -1554,18 +1554,6 @@ func _blade_front(w, now: float) -> void:
 
 
 ## ---- 利刃 / 游荡者 11-26 新招画面（docs/393 §11.2：伤人的都是本体或它手里的刃）
-## 大刃片（投刃·切雾）：沿飞行方向的重刃贴地低飞，刃尖朝前，地上一道影子，身后犁出黑雾
-func _thrown(w, x: Dictionary, t: float, hold: float) -> void:
-	# 投刃大刃片（用户 11-26 样板 v3）：月牙刃 32 贴图（白刃口 + 暗红刃身 + 身后黑烟 + 霜点），朝飞行方向
-	var dv: Vector2 = x.vel.normalized() if x.vel.length() > 1.0 else Vector2.from_angle(float(x.get("ang", 0.0)))
-	# 11-30 协调人：和刃波同一套硬边 7 色——一道大弯刃（长 64、厚 16），出手前在本体手边从细缝长出
-	w.tb_flush()
-	var lk: float = clampf(t / maxf(0.08, hold), 0.0, 1.0) if hold > 0.0 else 1.0
-	_long_wave_shape(g.wcv, x.pos + Vector2(0, -12), dv, dv.orthogonal(), 64.0 * (0.4 + 0.6 * lk), 18.0 * lk, 16.0, 0.0, false, t < hold + 0.05, 4242)
-	if t >= hold:   # 12-02：去掉身后黑烟（一路留下墨团读成黑线），只留一截淡拖影（≤ 2 个刃身长）
-		_long_wave_shape(g.wcv, x.pos + Vector2(0, -12) - dv * 40.0, dv, dv.orthogonal(), 64.0 * 0.55, 18.0 * 0.55, 10.0, 0.0, true, false, 4242)
-
-
 ## 预警外弧：一道连续的暗红斩痕弧（暗边 + 深红芯，中间厚两头尖），k 0→1 从中间往两头长
 func _scar_arc(w, c: Vector2, r: float, a0: float, a1: float, k: float) -> void:
 	var m: float = (a0 + a1) * 0.5
@@ -1899,9 +1887,6 @@ func _kingdom_draw(km) -> void:
 			var e = g.enemies_sys.by_id(int(pid))
 			if e != null and not e.dead:
 				cv.draw_line(k.pos, e.pos, Color(0.6, 0.8, 1.0, 0.35), 1.5)
-	if kdir != 0:
-		for c in km.cuts:
-			_band_tex(cv, grey_band, c.a, c.b, float(c.w), 0.5 * clampf((float(c.until) - g.t) / 0.5, 0.0, 1.0))
 
 
 ## ==== 国度场地 A「按格铺」（协调人 11-26 定；原作 BV1ru41157cJ 3:10–3:32，docs/401 §18）：国度 = 按地块铺的竖向黑烟丝，
@@ -2032,8 +2017,6 @@ func _kd_grid(cv, km, now: float) -> void:
 		var o := Vector2(float(key.x) * KC_W, float(key.y) * KC_H)
 		if not vr.has_point(o):
 			continue
-		if not km.cuts.is_empty() and km._in_cut(o + Vector2(KC_W, KC_H) * 0.5):
-			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
 		# 12-01 协调人（硬边黑方格读成马赛克）：每格画一团软边墨团（噪声边缘、4 档透明度，约 2.3 倍格子大、互相叠），
