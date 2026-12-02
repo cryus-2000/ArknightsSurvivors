@@ -73,6 +73,7 @@ func swap_cards() -> Array:
 
 func open_levelup() -> void:
 	var want: int = 3 + g.rfx.rule("four_choices") + g.rfx.take_choice_extra()   # 后者：一次性「多一个选项」（docs/57 P27）
+	want = maxi(1, want - Bal.vi("levelup/pick_minus", 0))   # 危机合约「情报受限」（docs/425 #4）：少 n 个选项，缺省 0
 	if g.rfx.rule("first_choice_extra") > 0:
 		g.rfx.use_rule("first_choice_extra")   # 认知塑造「多程信息处理」：开局第一次升级多一个选项
 		want += 1
@@ -198,7 +199,7 @@ func open_relic_choice() -> void:
 		g.rfx.use_rule("chest_keys")
 		extra += 1
 		g.vfx.add_text(g.ppos + Vector2(0, -96), "钥匙 · 多一个选项", UI.GOLD, 15)
-	var shown: Array = pool.slice(0, 3 + g.rfx.rule("four_choices") + extra)
+	var shown: Array = pool.slice(0, maxi(1, 3 + g.rfx.rule("four_choices") + extra - Bal.vi("relic/pick_minus", 0)))   # 危机合约「情报受限」Ⅱ：藏品选择也少 n 个
 	g.meta_basic_pick = false
 	g.endg.wish_rare = false
 	if g.mode == g.Mode.BALANCE:

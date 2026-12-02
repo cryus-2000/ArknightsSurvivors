@@ -23,6 +23,8 @@ const OP_ART_K := 4.0
 var op_art_k := OP_ART_K
 const OP_DESK := Vector2(1280, 720)
 const OP_PHONE := Vector2(740, 360)
+var contract_ui: Control = null  # 危机合约浮层（title._ready 建，screens/contract_screen.gd）
+var cc_go := false               # 危机合约出发（title._contract_captain）：选完队长直接出发，不进难度页；返回时回到条目板
 var op_filter := ""              # 职业筛选（"" = 全部）
 var op_tab := 1                  # 信息页签：0 属性 / 1 技能 / 2 编队
 var op_skill := 2                # 技能页展开说明的那一行
@@ -400,6 +402,14 @@ func _op_page(d: int) -> void:
 func _op_back() -> void:
 	if transition.busy:
 		return
+	if cc_go:
+		cc_go = false
+		preload("res://scripts/core/contract.gd").disarm()
+		transition.switch_page(func():
+			_close_op_pick()
+			contract_ui.open("board"))
+		Sfx.play("ui_move")
+		return
 	transition.switch_page(_close_op_pick)
 	Sfx.play("ui_move")
 
@@ -469,8 +479,14 @@ func _op_tick(delta: float) -> void:
 			Cfg.character_id = op_go_id
 			Cfg.save()
 			_close_op_pick()
-			diff_pick = true
-			diff_sel = clampi(Cfg.difficulty, 0, Cfg.diff_unlocked)
+			if cc_go:   # 危机合约：底板固定常规，不进难度页，直接出发（同 title_diff_pick._diff_go，但不改玩家选的难度档）
+				cc_go = false
+				_prewarm()
+				Sfx.play("start", -8.0)
+				leaving = 0.0
+			else:
+				diff_pick = true
+				diff_sel = clampi(Cfg.difficulty, 0, Cfg.diff_unlocked)
 		if e >= 1.0:
 			op_wipe_t = -1.0
 			op_press_t = -1.0

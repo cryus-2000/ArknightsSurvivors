@@ -104,9 +104,9 @@ func record_win() -> void:
 	recorded = true
 	g.endg.on_win()
 	# 三档难度（D.DIFF_PRESETS）：通关第 i 档解锁第 i+1 档；各档最佳成绩记在 Cfg.diff_best（docs/109 §15）
-	if g.mode != g.Mode.BALANCE and g.preset >= 0:
+	if g.mode != g.Mode.BALANCE and g.preset >= 0 and g.contract_lv < 0:   # 危机合约局不算常规成绩、不推进难度解锁
 		Cfg.note_diff_best(g.preset, true, g.t)
-	if g.mode != g.Mode.BALANCE and g.preset >= Cfg.diff_unlocked and Cfg.diff_unlocked < D.DIFF_PRESETS.size() - 1:
+	if g.mode != g.Mode.BALANCE and g.contract_lv < 0 and g.preset >= Cfg.diff_unlocked and Cfg.diff_unlocked < D.DIFF_PRESETS.size() - 1:
 		Cfg.diff_unlocked = g.preset + 1
 		Cfg.save()
 		g.diff_new = true

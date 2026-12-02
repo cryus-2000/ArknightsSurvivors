@@ -215,6 +215,9 @@ static func apply_run(g) -> int:
 	var scale: float = load("res://scripts/core/balance.gd").v("meta/stat_scale", 1.0)   # 局外成长数值总旋钮（云端校准用，缺省 1）
 	if shape.is_empty() or g.demo_op != "":
 		return 0
+	if preload("res://scripts/core/contract.gd").pending():   # 在 run_setup 之前调，所以看「下一局是合约局」而不是 g.contract_lv
+		g.meta_cells = 0
+		return 0   # 危机合约局一律不带局外成长（用户 12-02，docs/425 §12.1）
 	for id in shape:
 		if not shape[id] or not nodes().has(id):
 			continue

@@ -14,8 +14,11 @@ static func settle(g) -> void:
 	g.set_meta("run_settled", true)
 	var won: bool = g.state == g.S.WIN
 	Roster.on_run_end(g, won)   # 干员解锁：发寻访凭证（docs/109 §12；不碰 g.rng）
-	Meta.on_run_end(g, won)   # 局外成长：记生机细胞（docs/109 §3.1）
+	var cc: bool = int(g.get("contract_lv")) >= 0
+	if not cc:
+		Meta.on_run_end(g, won)   # 局外成长：记生机细胞（docs/109 §3.1）；危机合约局只给荣誉、不给细胞（docs/425 §11.6）
+	preload("res://scripts/core/contract.gd").finish(g, won)   # 危机合约：记结果给结算屏，通关记纪录 / 交排行榜
 	Medals.on_run_end(g)   # 蚀刻章：补判并写盘（只读记录）
-	if g.state == g.S.DEAD and g.mode == g.Mode.PLAY and g.preset >= 0 and g.demo_op == "" and not Cfg.practice_active:
+	if not cc and g.state == g.S.DEAD and g.mode == g.Mode.PLAY and g.preset >= 0 and g.demo_op == "" and not Cfg.practice_active:
 		Cfg.note_diff_best(g.preset, false, g.t)
 	Cloud.flush("run_end")   # B站云存档：一局结算时上传（只在 B站环境生效，docs/89）

@@ -110,6 +110,11 @@ func title_part() -> void:
 		["标题·设置", func(): title.settings.open(), func(): return title.settings.visible, func(): title.settings.close()],
 		["标题·操作说明", func(): title.guide = true, func(): return title.guide, func(): title.guide = false],
 		["标题·致谢", func(): title._open_credits(), func(): return title.credits, func(): title.credits = false],
+		# 危机合约三屏（docs/425 §10，screens/contract_screen.gd）：主页 / 条目板 / 结算两段
+		["标题·危机合约主页", func(): title.contract_ui.open("hub"), func(): return title.contract_ui.visible, func(): title.contract_ui.close()],
+		["标题·危机合约条目板", func(): title.contract_ui.open("board"), func(): return title.contract_ui.visible, func(): title.contract_ui.close()],
+		["标题·危机合约结算", func(): title.contract_ui.open("res", title._cc_demo_result()), func(): return title.contract_ui.visible, func(): title.contract_ui.close()],
+		["标题·危机合约签名卡", func(): title.contract_ui.open("res2", title._cc_demo_result()), func(): return title.contract_ui.visible, func(): title.contract_ui.close()],
 	]
 	if preload("res://scripts/core/roster.gd").active():
 		entries.append(["标题·寻访", func(): title.hunt_ui.open(), func(): return title.hunt_ui.visible, func(): title.hunt_ui.hh.open = false])

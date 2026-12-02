@@ -1,0 +1,142 @@
+extends Node
+## 危机合约（docs/425 §12，core/contract.gd + screens/contract_data.gd，check.py 场景回归 contract）：
+## 条目表完整（各级递增、文字 / 效果条数对得上、图标存在、修正键都登记过）；出发 → 开局套用（常规底板 × 条目倍率、balance 覆盖层按原值乘）；
+## 覆盖层还原；局终记纪录 / 待结算、回标题取走并收起；徽记分段。不写玩家存档（测试参数下 Cfg.save 直接返回）。
+const Contract = preload("res://scripts/core/contract.gd")
+const CD = preload("res://scripts/screens/contract_data.gd")
+const CU = preload("res://scripts/screens/contract_ui.gd")
+const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
+
+
+class FakeSquad:
+	func ids() -> Array:
+		return ["mizuki", "skadi"]
+
+
+class FakeG:
+	enum Mode { PLAY, AUTOTEST, BALANCE }
+	var mode := 0
+	var preset := 2
+	var tier := 10
+	var diff := 10
+	var dmod: Dictionary = D.dmod_for_preset(2)
+	var contract_lv := -1
+	var demo_op := ""
+	var t := 640.0
+	var hp := 40.0
+	var max_hp := 100.0
+	var squad := FakeSquad.new()
+
+var failures := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		push_error("CONTRACT: " + what)
+		print("FAIL ", what)
+
+
+func _ready() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	var saved_rec = Cfg.contract_rec
+	Cfg.contract_rec = {}
+	_data()
+	_apply()
+	_finish()
+	for x in [[0, 0], [1, 1], [17, 1], [18, 2], [29, 2], [30, 3], [44, 3], [45, 4], [90, 4]]:
+		check(Contract.badge_tier(x[0]) == x[1], "徽记分段 %d → %d，实为 %d" % [x[0], x[1], Contract.badge_tier(x[0])])
+	Cfg.contract_rec = saved_rec
+	Bal.run_over({})
+	print("CONTRACT failures=%d" % failures)
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _data() -> void:
+	var seen := {}
+	for th in CD.THEMES:
+		for e in CD.entries(th):
+			var id := str(e.id)
+			check(not seen.has(th + id), "条目重复 " + id)
+			seen[th + id] = true
+			var n: int = e.lv.size()
+			check(n >= 1 and n <= 3, "%s 级数 %d" % [id, n])
+			check(e.fx.size() == n and e.eff.size() == n, "%s 效果文字 / 效果条数与级数不符" % id)
+			check(int(e.lv[0]) >= 1, "%s Ⅰ 级应 ≥ 1" % id)
+			for k in range(1, n):
+				check(int(e.lv[k]) > int(e.lv[k - 1]), "%s 等级不递增" % id)
+			check(CU.ICONS.has(str(e.icon)), "%s 图标 %s 不存在" % [id, e.icon])
+			check(int(e.group) >= 0 and int(e.group) < CD.GROUPS.size(), "%s 分组越界" % id)
+			check(["ok", "human", "code"].has(str(e.cal)), "%s 状态 %s" % [id, e.cal])
+			for t in e.get("lock", []):
+				check(int(t) >= 1 and int(t) <= n, "%s 锁的级越界" % id)
+			for ef in e.eff:
+				for key in ef.get("dm", {}):
+					check(D.DMOD_DEFAULT.has(key), "%s 的 dm 键 %s 没在 DMOD_DEFAULT 登记" % [id, key])
+				for key in ef.get("ds", {}):
+					check(D.DMOD_DEFAULT.has(key), "%s 的 ds 键 %s 没在 DMOD_DEFAULT 登记" % [id, key])
+				for path in ef.get("bm", {}).keys() + ef.get("bs", {}).keys():
+					check(str(path).count("/") == 1, "%s 的 balance 路径 %s 应是「段/键」" % [id, path])
+	check(CD.total("deep_sea", {"active": 2, "stim": 3, "nope": 1, "erosion": 9}) == 6 + 8, "合约等级只算认识的条目与合法的级")
+	check(CD.clean("deep_sea", {"active": 0, "stim": 4, "candle": 2}) == {"candle": 2}, "clean 去掉 0 级 / 越界 / 不认识的")
+
+
+func _apply() -> void:
+	var xa := Bal.v("xp/a", 24.0)
+	var spd := Bal.v("squad/leader_speed_mult", 1.1)
+	var pick := {"slowgrow": 1, "trudge": 2, "firectl": 2, "active": 2, "inert": 2, "candle": 1, "elite": 1}
+	Contract.arm(pick)
+	check(Contract.armed() and Contract.pending(), "出发后应是待开的合约局")
+	check(Contract.record().get("last", {}) == pick, "上次合约应记下组合")
+	var g := FakeG.new()
+	Contract.apply(g)
+	var base := D.dmod_for_preset(0)
+	check(g.preset == 0 and g.tier == int(D.DIFF_PRESETS[0].tide), "底板应固定常规（原来选的是深潮）")
+	check(absf(float(g.dmod.enemy_hp) - float(base.enemy_hp) * 1.45) < 1e-4, "活性 Ⅱ：敌人生命 = 常规 × 1.45，实为 %s" % g.dmod.enemy_hp)
+	check(absf(float(g.dmod.lamp_hit) - float(base.lamp_hit) * 1.3) < 1e-4, "残烛 Ⅰ：受击灯火损失 × 1.3")
+	check(float(g.dmod.ctrl_start) == 300.0 and float(g.dmod.affix_start) == 300.0, "惰性：控制 / 词条提前到 5:00")
+	check(float(g.dmod.horde) == float(base.horde), "没选的条目不动常规的值")
+	check(absf(Bal.v("xp/a", 0.0) - xa * 1.2) < 1e-4, "成长迟滞 Ⅰ：xp/a = 原值 × 1.2，实为 %s" % Bal.v("xp/a", 0.0))
+	check(absf(Bal.v("squad/leader_speed_mult", 0.0) - spd * 0.8) < 1e-4, "步履维艰 Ⅱ：队长移速倍率 × 0.8")
+	check(Bal.v("squad/player_dmg_mult", 1.0) == 0.8, "火力管制 Ⅱ：全队伤害 0.8")
+	check(Bal.v("enemy/ctrl_dur_mult", 1.0) == 1.5, "惰性 Ⅱ：控制时间 × 1.5")
+	check(absf(Bal.base_v("xp/a", 0.0) - xa) < 1e-4, "base_v 应返回不算覆盖层的原值")
+	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 4 + 5 + 6 + 6 + 4 + 3 + 1, "合约等级 %d" % g.contract_lv)
+	# 同一局再套一次（局内重开）：倍率不应乘两遍
+	Contract.apply(g)
+	check(absf(Bal.v("xp/a", 0.0) - xa * 1.2) < 1e-4, "重开再套一次不应叠乘")
+	Bal.run_over({})
+	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4 and Bal.v("squad/player_dmg_mult", 1.0) == 1.0, "run_over({}) 应还原原值、删掉新加的键")
+	check(absf(Bal.v("squad/leader_speed_mult", 0.0) - spd) < 1e-4, "还原队长移速倍率")
+
+
+func _finish() -> void:
+	var g := FakeG.new()
+	Contract.arm({"active": 1, "stim": 1})
+	Contract.apply(g)
+	check(g.contract_lv == 6, "活性 Ⅰ + 刺激 Ⅰ = 6，实为 %d" % g.contract_lv)
+	Contract.finish(g, true)
+	var rec := Contract.record()
+	check(int(rec.get("top", 0)) == 6, "通关记最高合约等级")
+	check(int((rec.get("best", {}) as Dictionary).get(str(Cfg.character_id), {}).get("lv", 0)) == 6, "通关记本队长纪录")
+	var r := Contract.take_result()
+	check(not r.is_empty() and bool(r.won) and int(r.lv) == 6 and int(r.prev) == 0, "回标题取走待结算的结果")
+	check(r.get("squad", []) == ["mizuki", "skadi"], "结果带编队")
+	check(not Contract.armed() and Contract.take_result().is_empty(), "取走后收起合约、不再重复结算")
+	# 失败：不刷新纪录，但照样有结算
+	var g2 := FakeG.new()
+	Contract.arm({"active": 3})
+	Contract.apply(g2)
+	Contract.finish(g2, false)
+	check(int(Contract.record().get("top", 0)) == 6, "失败不刷新最高合约等级")
+	var r2 := Contract.take_result()
+	check(not r2.is_empty() and not bool(r2.won) and int(r2.prev) == 6, "失败也有结算（prev = 之前的最高）")
+	# 非合约局：apply 只还原覆盖层，contract_lv = -1
+	var g3 := FakeG.new()
+	Contract.apply(g3)
+	check(g3.contract_lv == -1 and g3.preset == 2, "非合约局不动难度档")
+	Bal.run_over({})

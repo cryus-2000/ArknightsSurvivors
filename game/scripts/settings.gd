@@ -108,6 +108,7 @@ var practice_active := false
 var map_id := "deep_sea"  # 本局地图主题（data/maps/<id>.json）
 var diff_unlocked := 0   # 已解锁的最高难度档（D.DIFF_PRESETS 下标）
 var diff_best := {}      # 各档最佳成绩 {"0": {"wins": 通关次数, "best_t": 最长探索秒数, "fast_t": 最快通关秒数}}（docs/109 §15）
+var contract_rec := {}   # 危机合约纪录 {主题: {"top", "best": {队长: {lv, date, pick}}, "last"}}（core/contract.gd，docs/425 §11.6）
 var seen_shows: Array = []   # 已看过的解锁演出
 var gallery_seen: Array = []
 var seen_relics: Array = []  # 获得过的藏品 id（图鉴用）
@@ -796,6 +797,7 @@ func _read_cfg(c: ConfigFile) -> void:
 		quality_mode = "auto"
 	difficulty = c.get_value("progress", "difficulty", difficulty)
 	diff_unlocked = c.get_value("progress", "diff_unlocked", diff_unlocked)
+	contract_rec = c.get_value("progress", "contract", {})
 	seen_shows = c.get_value("progress", "seen_shows", seen_shows)
 	gallery_seen = c.get_value("progress", "gallery_seen", [])
 	seen_relics = c.get_value("progress", "seen_relics", seen_relics)
@@ -1194,6 +1196,7 @@ func save() -> void:
 	c.set_value("progress", "diff_unlocked", _real_progress.get("diff_unlocked", diff_unlocked))
 	c.set_value("progress", "diff_ver", DIFF_VER)
 	c.set_value("progress", "diff_best", diff_best)
+	c.set_value("progress", "contract", contract_rec)
 	c.set_value("progress", "gallery_seen", gallery_seen)
 	c.set_value("progress", "seen_shows", seen_shows)
 	c.set_value("progress", "seen_relics", _real_progress.get("seen_relics", seen_relics))
