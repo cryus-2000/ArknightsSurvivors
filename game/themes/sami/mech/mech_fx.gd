@@ -1266,12 +1266,12 @@ func _blade_ground(w, now: float) -> void:
 		var snk: float = float(e.get("sfx_sink", 0.0))
 		if snk > 0.05:
 			# 雾下黑影（§11.2 画面要求：黑影是实心椭圆 + 露出雾面的刃尖，穿过非国度地面也看得见）
-			var rr: float = float(e.r) * 1.5
+			var rr: float = float(e.r) * 0.8   # 12-02：雾下黑影缩小（v6 读成地上一大团黑斑）
 			var sp: Vector2 = e.pos
 			w.tb_flush()
 			cv.draw_set_transform(sp, 0.0, Vector2(1.0, 0.42))
 			cv.draw_circle(Vector2.ZERO, rr + 6.0, Color(0.03, 0.02, 0.04, 0.45 * snk))
-			cv.draw_circle(Vector2.ZERO, rr, Color(0.02, 0.01, 0.03, 0.88 * snk))
+			cv.draw_circle(Vector2.ZERO, rr, Color(0.02, 0.01, 0.03, 0.6 * snk))
 			cv.draw_circle(Vector2(-rr * 0.25, -rr * 0.2), rr * 0.45, Color(0.16, 0.04, 0.05, 0.6 * snk))
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if rng.randf() < 0.5:
