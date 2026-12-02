@@ -1057,7 +1057,7 @@ func _draw_furrows(cv, now: float) -> void:
 	var keep: Array = []
 	for fr in dfurrows:
 		var te: float = float(fr[2])
-		var al: float = 1.0 if te < 0.0 else 1.0 - (now - te) / 1.0   # 12-03 重盔甲：深沟留 1 秒
+		var al: float = 1.0 if te < 0.0 else 1.0 - (now - te) / 0.5   # 12-03 协调人：冲完 0.5 秒散
 		if al <= 0.0:
 			continue
 		keep.append(fr)
@@ -1068,21 +1068,44 @@ func _draw_furrows(cv, now: float) -> void:
 			continue
 		var d: Vector2 = (b - a) / L
 		var nv: Vector2 = d.orthogonal()
-		var x := 6.0
+		var x0: float = L * 0.4   # 只留最后约 60%（靠近本体那段），前面的已经被雪盖回去
+		var x := x0
 		var i := 0
 		while x < L:
 			var hs: int = absi(hash(Vector2i(int(fr[3]), i)))
-			var sz: float = 20.0 + float(hs % 10)
+			if hs % 5 == 0:   # 断续：约 1/5 的节空着
+				x += 12.0
+				i += 1
+				continue
+			var sz: float = (14.0 + float(hs % 14)) * (0.7 + 0.6 * float((hs >> 10) % 10) / 9.0)   # 宽窄起伏
 			var q: Vector2 = a + d * x + nv * (float((hs >> 4) % 5) - 2.0) + Vector2(0, 14.0)
-			var tail: float = clampf(x / maxf(1.0, L) * 1.4, 0.3, 1.0)   # 起点淡、越靠前越浓
-			for sdv in [-1.0, 1.0]:   # 沟两侧被犁起的雪唇（浅灰白小团，偏外）
-				var lq: Vector2 = q + nv * sdv * sz * 0.42
-				cv.draw_rect(Rect2(_snap(lq - Vector2(3, 2)), Vector2(6 + (hs >> 3) % 4, 3)), Color(SNOW_DUST, 0.7 * al * tail))
-			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.5) * 0.5), Vector2(sz, sz * 0.5)), false, Color(1, 1, 1, al * tail))
-			cv.draw_texture_rect(ink_blob[(hs >> 2) % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.5) * 0.3), Vector2(sz, sz * 0.5) * 0.6), false, Color(1, 1, 1, al * tail))   # 沟底再压一层更深
+			var tail: float = clampf((x - x0) / maxf(1.0, L - x0) * 1.6, 0.25, 1.0)   # 起点淡、越靠本体越浓
+			for sdv in [-1.0, 1.0]:   # 沟两侧被犁起的雪块（亮面 + 暗面两色，大小不一）
+				var lq: Vector2 = q + nv * sdv * (sz * 0.45 + float((hs >> 5) % 4))
+				var bw: float = 5.0 + float((hs >> 3) % 5)
+				cv.draw_rect(Rect2(_snap(lq - Vector2(bw * 0.5, 1)), Vector2(bw, 3)), Color(GOUGE[1], 0.8 * al * tail))
+				cv.draw_rect(Rect2(_snap(lq - Vector2(bw * 0.5, 3)), Vector2(bw, 2)), Color(GOUGE[2], 0.9 * al * tail))
+			cv.draw_texture_rect(_furrow_blob(hs), Rect2(_snap(q - Vector2(sz, sz * 0.45) * 0.5), Vector2(sz, sz * 0.45)), false, Color(1, 1, 1, 0.9 * al * tail))
 			x += 8.0 + float((hs >> 8) % 5)
 			i += 1
 	dfurrows = keep
+
+
+## 犁沟软团：墨团形状染墨褐 / 雪灰两种（不带红；12-03 协调人）
+var furrow_blob: Array = []
+
+func _furrow_blob(i: int) -> Texture2D:
+	if furrow_blob.is_empty():
+		for j in 4:
+			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			var col: Color = Color(0.27, 0.23, 0.21) if j % 2 == 0 else Color(0.42, 0.45, 0.5)
+			for y in img.get_height():
+				for x in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, Color(col, c.a))
+			furrow_blob.append(ImageTexture.create_from_image(img))
+	return furrow_blob[i % furrow_blob.size()]
 
 
 ## 落一步：本体压一下（fx_ff / fx_ffk）、脚下溅雪尘 + 一小团墨尘（左右脚交替，偏在前进方向前面一点）
@@ -1791,17 +1814,7 @@ func _blade_front(w, now: float) -> void:
 			_big_slash2(w, g.wcv, p, float(ev[2]), sr, age, hf, 0.2 if spin else 0.12)
 			continue
 		if ev[0] == "dash":
-			if age > 0.5:
-				continue
-			keep.append(ev)
-			if not ev[4]:
-				ev[4] = true
-				var dd := Vector2.from_angle(float(ev[2]))
-				bscars.append([p, p + dd * float(ev[5]), now, 30.0, rng.randi() % 997])
-				for j in 6:
-					_fog(p + dd * float(ev[5]) * (float(j) + 0.5) / 6.0, 1, 0.7, 0.03 * float(j), true, 1.4, dd * 40.0)
-			_dash_ghost(w, ev, age)
-			continue
+			continue   # 12-03 协调人：全程暗红斩痕读成激光（用户否过）；冲刺画面全由 _blade_gait 出（残影 2 个 + 犁沟 + 尘浪）
 		if ev[0] == "erupt":
 			# 刃林（用户 11-25 第二次退回：成片、有体积、少而大）：预警后段已冒头的 3–5 把大刃，结算时 0.14 秒从黑烟里竖到全高，
 			# 停一拍，0.3–0.46 秒一起朝外倒下砸地（落地扬黑烟 + 火星），之后沉进烟里
