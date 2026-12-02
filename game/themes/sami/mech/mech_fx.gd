@@ -922,13 +922,14 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	e["sfx_dy"] = minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0   # 抵消击退上抬
 	if fx_tl and _fxbpos:
 		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
-		print("FXBP %.3f %.1f %.1f %.1f" % [now, sc.x, sc.y, (kb as Vector2).length() if kb is Vector2 else 0.0])
+		print("FXBP %.3f %.1f %.1f %.1f" % [float(Engine.get_process_frames()) / 30.0, sc.x, sc.y, (kb as Vector2).length() if kb is Vector2 else 0.0])
 
 
 ## 落一步：本体压一下（fx_ff / fx_ffk）、脚下溅雪尘 + 一小团墨尘（左右脚交替，偏在前进方向前面一点）
 func _footfall(e: Dictionary, now: float, k: float) -> void:
 	e["fx_ff"] = now
 	e["fx_ffk"] = k
+	_tl("step", "k=%.1f" % k)
 	var side: float = 1.0 if int(e.get("fx_fn", 0)) % 2 == 0 else -1.0
 	e["fx_fn"] = int(e.get("fx_fn", 0)) + 1
 	var d: Vector2 = e.get("fx_wd", Vector2.RIGHT)
@@ -943,6 +944,7 @@ func _footfall(e: Dictionary, now: float, k: float) -> void:
 ## 重落地（雾下钻出）：本体压扁顿 2 帧（fx_land，_blade_gait 画）+ 脚下一圈不规整的雪尘 / 墨尘环往外推 + 2 px 轻震
 func _land(e: Dictionary, now: float) -> void:
 	e["fx_land"] = now
+	_tl("land", "")
 	var gy: float = g.combat.GROUND_Y
 	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
 	var sd: int = absi(hash(Vector2i(int(foot.x), int(foot.y))))
