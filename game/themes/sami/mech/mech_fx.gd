@@ -1280,7 +1280,7 @@ func _blade_ground(w, now: float) -> void:
 				var L: float = float(t.len)
 				var hw: float = float(t.wid)
 				if str(t.get("name", "")) == "处刑" or _is_hunt(t):
-					_area_warn(w, cv, t, "line", k, sd, now, _hunt_len(t) if _is_hunt(t) else L)   # 12-02：判定是半宽 52 的整条带，原来只画一道细缝——补实底
+					_area_warn(w, cv, t, "line", k, sd, now, _hunt_len(t) if _is_hunt(t) else L, true)   # 12-02：判定是半宽 52 的整条带——软边墨色带（用户：长条加亮边像激光）
 					_exec_warn(w, t, k, sd, now, not _is_hunt(t))
 					continue
 				if str(t.get("name", "")) == "黑毯" or (t.get("fx_carpet", false)):
@@ -6558,22 +6558,8 @@ func _exec_warn(w, t: Dictionary, k: float, sd: int, now: float, blades := true)
 	var rem: float = float(t.dur) - float(t.t)
 	# 12-02：刑道缝 / 竖刃按判定长度铺（t.len = 刃尖到队长投影 + 40，锁定后冻结，Boss 侧 eed13152f），不拉到屏外
 	var Lw: float = L if blades else _hunt_len(t)
-	var reach: float = Lw * clampf(k * 2.0, 0.0, 1.0)
 	var p: Vector2 = t.pos
-	# 12-01 原作对照：去掉粗黑压暗带（读成粗黑锯齿条），只留一道细暗红缝 + 两侧竖刃
-	var seam: Color = BLOOD[1]
-	if rem < 0.15:
-		seam = BLOOD[2] if int(now * 30.0) % 2 == 0 else Color(1.0, 0.95, 0.92)
-	var prev: Vector2 = p + d * 18.0
-	var x0 := 18.0
-	while x0 < reach - 4.0:
-		var x1: float = minf(reach - 4.0, x0 + 24.0)
-		var j: float = float(absi(hash(Vector2i(sd, int(x1)))) % 5 - 2) * 2.0
-		var q: Vector2 = p + d * x1 + nv * j
-		w.tb_line(_snap(prev), _snap(q), Color(OLC, 0.6), 4.0)
-		w.tb_line(_snap(prev), _snap(q), seam, 2.0)
-		prev = q
-		x0 = x1
+	# 12-02 用户「像激光」：中缝细红线删掉（刑道只剩软边墨色带 + 处刑两侧竖刃）
 	if rem <= 0.46 and blades:
 		var u: float = clampf((0.46 - rem) / 0.32, 0.0, 1.0)
 		for bl in _exec_blades(p, d, Lw, hw, sd):
@@ -6607,29 +6593,42 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 			for j in 3:
 				var vv: Vector2 = (out * rng.randf_range(120.0, 260.0) + d * rng.randf_range(-60.0, 120.0)) + Vector2(0, -rng.randf_range(80.0, 200.0))
 				_add(bp + Vector2(rng.randf_range(-4, 4), rng.randf_range(-6, 6)), vv, rng.randf_range(0.4, 0.6), [BK, STEEL[2], BLOOD[2]][j], rng.randf_range(4.0, 6.0), 3, 700.0)
-	# 斩线（12-02 原作对照）：一道细红光线（约 3 px）从刃尖 0.06 秒「劈」到落点（队长投影处，不越过目标、不拉到屏外），
-	# 之后 0.24 秒淡出；落点一颗红十字星同时淡掉。不画全长、不画粗光柱
+	# 12-02 用户拍板（处刑仍像激光）：Boss 和队长之间不再有任何连线——落点处凭空劈出一道月牙斩痕：弦长 140、弦沿刑道方向，
+	# 0.05 秒从一端劈到另一端，白热一帧（≤ 1/30 秒）后冷却成亮红、再沉成暗红，0.3 秒淡掉；冲击（v7 裂纹 / 墨烟 / 余震）在落点同时起
 	var Lh: float = float(ev[8]) if ev.size() > 8 else L
+	var tip: Vector2 = p + d * Lh
+	if ev.size() <= 10:
+		ev.append(true)
+		bevents.append(["imp", tip, a, g.t, 0, sd])
 	if age < 0.3:
-		var ext: float = clampf(age / 0.06, 0.0, 1.0)
+		var ext: float = clampf(age / 0.05, 0.0, 1.0)
 		ext = 1.0 - (1.0 - ext) * (1.0 - ext)
-		var al: float = 1.0 - clampf((age - 0.06) / 0.24, 0.0, 1.0)
-		var tip: Vector2 = o + d * Lh * ext
-		# 12-02 力量感：线不加粗；斩下瞬间整条白热一帧（≤ 1/30 秒），0.1 秒内冷却到亮红，之后再沉成暗红淡出
+		var al: float = 1.0 - clampf((age - 0.08) / 0.22, 0.0, 1.0)
 		var lc: Color = Color(1.0, 0.97, 0.92) if age < 0.034 else (Color(1.0, 0.97, 0.92).lerp(BLOOD[2], clampf((age - 0.034) / 0.07, 0.0, 1.0)) if age < 0.104 else BLOOD[2].lerp(BLOOD[1], clampf((age - 0.104) / 0.15, 0.0, 1.0)))
-		w.tb_line(_snap(o), _snap(tip), Color(lc, al), 3.0)
-		if age >= 0.034:
-			w.tb_line(_snap(o + d * 4.0), _snap(tip - d * 4.0 * ext), Color(1.0, 0.86, 0.8, al * clampf(1.0 - (age - 0.034) / 0.1, 0.0, 1.0)), 1.0)
-		if ext >= 1.0 and ev.size() <= 10:
-			ev.append(true)
-			bevents.append(["imp", o + d * Lh - Vector2(0, -12), a, g.t, 0, sd])   # 落点冲击（地面坐标：斩线画在 -12 高度）
-		if ext >= 1.0:
-			var cs: float = 14.0 * (0.6 + 0.4 * al)
-			for dd in [Vector2(1, 0), Vector2(0, 1)]:
-				var vv: Vector2 = dd * cs
-				var tt: Vector2 = Vector2(-dd.y, dd.x) * 2.0
-				w.tb_poly(PackedVector2Array([tip - vv, tip + tt, tip + vv, tip - tt]), Color(BLOOD[2], al))
-				w.tb_poly(PackedVector2Array([tip - vv * 0.5, tip + tt * 0.5, tip + vv * 0.5, tip - tt * 0.5]), Color(1.0, 0.9, 0.85, al))
+		var bs: float = 1.0 if sd % 2 == 0 else -1.0
+		var c0: Vector2 = tip + Vector2(0, -10)
+		var half: float = 70.0
+		var bow: float = 20.0
+		var n := 14
+		var outer := PackedVector2Array()
+		var inner := PackedVector2Array()
+		var dk_o := PackedVector2Array()
+		var dk_i := PackedVector2Array()
+		for i in n + 1:
+			var sp: float = -1.0 + 2.0 * float(i) / float(n) * ext
+			var base: Vector2 = c0 + d * sp * half + nv * bs * bow * (1.0 - sp * sp)
+			var th: float = 6.0 * (1.0 - sp * sp) + 0.5
+			outer.append(_snap(base + nv * bs * th))
+			inner.append(_snap(base - nv * bs * th * 0.4))
+			dk_o.append(_snap(base + nv * bs * (th + 2.0)))
+			dk_i.append(_snap(base - nv * bs * (th * 0.4 + 2.0)))
+		var dk := dk_o.duplicate()
+		var bd := outer.duplicate()
+		for i in range(n, -1, -1):
+			dk.append(dk_i[i])
+			bd.append(inner[i])
+		w.tb_poly(dk, Color(0.05, 0.0, 0.02, 0.7 * al))
+		w.tb_poly(bd, Color(lc, al))
 	# 刃尖出手点：一个小的红白十字闪（0.1 秒）
 	if age < 0.1:
 		var cs: float = 22.0 * (1.0 - age / 0.1)
@@ -6775,7 +6774,9 @@ func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
 ##   cone = 扇形（圆心 t.pos、半径 t.r、半角 t.half，不压扁，同 telegraph 扇形判定）；收缩边 = 两条半径 + 弧一起往圆心收
 ##   line = 长条（t.pos 沿 t.ang 长 L、半宽 t.wid，同判定胶囊）；收缩边 = 两条长边往中线收（长度不变，读成「越压越窄」）
 ## 圆形走 _blast_warn（椭圆，同 telegraph 地面距离判定）
-func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0) -> void:
+## soft（处刑 / 国度猎斩的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
+## 倒计时靠墨色加深，最后 0.15 秒带里冒几粒暗红余烬（不闪亮边）
+func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false) -> void:
 	var p: Vector2 = t.pos
 	var a0: float = float(t.ang)
 	var d := Vector2.from_angle(a0)
@@ -6822,7 +6823,15 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 					var sz2: float = minf(st * (2.1 + float((hs2 >> 8) % 40) / 100.0), edge2 * 2.0 + 14.0)
 					if sz2 < 8.0:
 						continue
-					cv.draw_texture_rect(ink_blob[hs2 % ink_blob.size()], Rect2(_snap(p + d * uu + nv * vv - Vector2(sz2, sz2) * 0.5), Vector2(sz2, sz2)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs2 >> 12) % 5) / 4.0)))
+					var ea: float = 1.0
+					if soft:   # 两端各 30% 渐隐；横向越靠边越淡（没有硬边）
+						ea = clampf(minf(uu, L - uu) / maxf(1.0, L * 0.3), 0.0, 1.0) * (1.0 - 0.55 * absf(vv) / maxf(1.0, hw))
+					cv.draw_texture_rect(ink_blob[hs2 % ink_blob.size()], Rect2(_snap(p + d * uu + nv * vv - Vector2(sz2, sz2) * 0.5), Vector2(sz2, sz2)), false, Color(1, 1, 1, al * ea * (0.75 + 0.5 * float((hs2 >> 12) % 5) / 4.0)))
+	if soft:
+		if rem < 0.15 and rng.randf() < 0.6:
+			var uq: float = rng.randf_range(0.2, 0.8) * L
+			_add(p + d * uq + nv * rng.randf_range(-0.5, 0.5) * float(t.wid), Vector2(rng.randf_range(-15, 15), -rng.randf_range(40, 90)), rng.randf_range(0.3, 0.5), BLOOD[rng.randi_range(1, 2)], 3.0, 3, 0.0)
+		return
 	# 收缩边 + 判定边（边缘按哈希起伏、偶尔缺一段，不是规整几何线）
 	var ec: Color = Color(1.0, 0.55, 0.45) if fl else BLOOD[1].lerp(BLOOD[2], clampf(k * 1.2, 0.0, 1.0))
 	var sh: float = 1.0 - 0.85 * k
