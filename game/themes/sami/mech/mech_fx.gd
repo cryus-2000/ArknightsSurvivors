@@ -10,6 +10,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 ##   draw_front(w)                   敌弹之上：帧条 + 颗粒 + 专属弹体（施法者黑针、利刃刃片；设 own_draw 让通用弹体不画）
 ##   rush(e)                         染污躯壳受击暴冲开始（mech_foes 调）：暴冲期间身后留暗影拖烟 + 上升细线
 
+const Art = preload("res://scripts/art.gd")   # 同行者帧条帧数（enemy_redraw）
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const FX_DIR := "res://themes/sami/fx/"
@@ -7136,7 +7137,11 @@ func _kblade(w, ev: Array, age: float) -> void:
 ## ---- 同行者（docs/393 §15.9：「它为死亡铺就了黑色的地毯，杀不死它的，都将与它同行」）：倒在它刀下的亡者残影。
 ## 利刃本体走路帧缩小一号（0.8）、压成 3 档暗色剪影（刃口红、眼睛换红），下摆按像素散成黑雾；半透明。
 ## 从黑毯里先头后脚地升起（0.8 秒，脚下黑雾翻涌）；走着时脚下拖黑雾；举刀 0.35 秒：描边换暗红；挥刀出一道 30° 小刀光
-const SHADE_N := 6
+## 同行者帧条：取利刃待机条（披风飘、不迈步——亡魂本来就是飘着的；12-02 走路条换成 8 帧迈步后，这里还按 6 帧切走路条，
+## 每帧切到两帧交界、人形跟着时钟滑动，读成「随从不断循环播放」）。帧数 / 时长从 enemy_redraw 读，不写死
+const SHADE_SRC := "e_sami_blade"
+var SHADE_N := 6
+var shade_dt := 0.333
 const SHADE_C := [Color(0.06, 0.05, 0.1), Color(0.2, 0.19, 0.28), Color(0.42, 0.42, 0.52)]   # 暗 / 中 / 亮三档拉开（v1 三档太近读成一团黑）
 const SHADE_RIM := Color(0.86, 0.9, 0.97)   # 左上冷色边光：亡魂的轮廓
 var shade_tex: Array = []    # 0..5 平常、6..11 举刀（暗红描边）
@@ -7145,7 +7150,7 @@ var shade_ok := true
 
 func _shade_bake() -> void:
 	shade_ok = false
-	var src = load("res://art/enemies/sami/e_sami_blade_move.png")
+	var src = load("res://art/enemies/sami/%s.png" % SHADE_SRC)
 	if src == null:
 		return
 	var img: Image = (src as Texture2D).get_image()
@@ -7154,6 +7159,13 @@ func _shade_bake() -> void:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	var rd: Dictionary = Art.enemy_redraw(SHADE_SRC)
+	var nfr: int = int(rd.get("frames", 6))
+	if nfr < 1 or img.get_width() % nfr != 0:
+		push_error("同行者帧条 %s 宽 %d 不能按 %d 帧整除（帧条换过帧数？）" % [SHADE_SRC, img.get_width(), nfr])
+		return
+	SHADE_N = nfr
+	shade_dt = float(rd.get("duration", 2.0)) / float(nfr)
 	var fw: int = img.get_width() / SHADE_N
 	var fh: int = img.get_height()
 	var nw: int = int(round(float(fw) * 0.8))
@@ -7229,7 +7241,7 @@ func _draw_shades(w, e: Dictionary, now: float) -> void:
 		if sh.has("swing") and now >= float(sh.swing) and float(sh.get("fx_sw", -1.0)) != float(sh.swing):
 			sh["fx_sw"] = float(sh.swing)
 			bevents.append(["beat", sp, (g.ppos - sp).angle(), now, false, 0.0])
-		var fr: int = int((now + float(i) * 0.37) / 0.222) % SHADE_N
+		var fr: int = int((now + float(i) * 0.37) / shade_dt) % SHADE_N
 		var tx: Texture2D = shade_tex[fr + (SHADE_N if hot else 0)]
 		var W: float = float(tx.get_width())
 		var H: float = float(tx.get_height())
