@@ -1,0 +1,3229 @@
+{
+ "tag": "bladestr-wisadel-blade",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 10,
+   "wall": 12.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.373,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.64,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.2,
+   "bul_peak": 50,
+   "dmg": 7830.0,
+   "fight_t": 32.7,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_1|\"]"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267684454703872,
+    "contact_blade": 0.395636725733813,
+    "contact_husk": 0.055869673514066
+   },
+   "hits": 5,
+   "hn": {
+    "boss_blade/blade/处刑": 3,
+    "contact_blade": 1,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 133.0,
+   "moves": {
+    "blade:刃墙": 1,
+    "blade:处刑": 6,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 1,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s10_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.827144965034965,
+    "contact_blade": 0.407505827505827,
+    "contact_husk": 0.057545763719488
+   },
+   "taken": 166.3,
+   "taken_pct": 1.292,
+   "thr_avg": 50.2,
+   "thr_peak": 114.8,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 11,
+   "wall": 14.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.234,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.629,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 32.1,
+   "bul_peak": 99,
+   "dmg": 9572.0,
+   "fight_t": 60.3,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:exusiai|op:exusiai\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_2|\"]"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.266049987049987,
+    "contact_blade": 0.4,
+    "contact_husk": 0.0712346798863038
+   },
+   "hits": 8,
+   "hn": {
+    "boss_blade/blade/处刑": 5,
+    "contact_blade": 2,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:处刑": 12,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s11_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "exusiai"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 1.17211494172494,
+    "contact_blade": 0.627785547785548,
+    "contact_husk": 0.0641112118976734
+   },
+   "taken": 239.9,
+   "taken_pct": 1.864,
+   "thr_avg": 70.1,
+   "thr_peak": 218.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 12,
+   "wall": 13.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.346,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.954,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 23.3,
+   "bul_peak": 60,
+   "dmg": 8165.0,
+   "fight_t": 39.8,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:hoshiguma|op:hoshiguma\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267899988899989,
+    "boss_blade/blade/定点引爆": 0.4,
+    "bullet_blade": 0.0502697302697303,
+    "contact_husk": 0.0625348684301598
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/处刑": 3,
+    "boss_blade/blade/定点引爆": 1,
+    "bullet_blade": 2,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 135.0,
+   "moves": {
+    "blade:刃墙": 1,
+    "blade:处刑": 8,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s12_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "siege"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.843884965034965,
+    "boss_blade/blade/定点引爆": 0.42,
+    "bullet_blade": 0.0860366433566433,
+    "contact_husk": 0.0656616118516678
+   },
+   "taken": 182.2,
+   "taken_pct": 1.416,
+   "thr_avg": 51.3,
+   "thr_peak": 124.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 13,
+   "wall": 13.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.236,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.69,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 27.7,
+   "bul_peak": 88,
+   "dmg": 9550.0,
+   "fight_t": 41.6,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.0369482517482517,
+    "contact_blade": 0.4,
+    "contact_mhshep": 0.0752339793735548
+   },
+   "hits": 8,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 2,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 3,
+    "contact_blade": 1,
+    "contact_mhshep": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:处刑": 8,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s13_slot1",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.68,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.110844755244755,
+    "contact_blade": 0.4,
+    "contact_mhshep": 0.0752339793735548
+   },
+   "taken": 197.4,
+   "taken_pct": 1.533,
+   "thr_avg": 60.8,
+   "thr_peak": 196.8,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 14,
+   "wall": 12.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.6,
+   "bul_peak": 95,
+   "dmg": 12493.0,
+   "fight_t": 43.8,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.12|lshape:skalter|op:skalter\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.25|lshape:skalter|op:skalter\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.26101387090276
+   },
+   "hits": 1,
+   "hn": {
+    "boss_blade/blade/处刑": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.973,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 83.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 9,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s14_slot1",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.187929987049987
+   },
+   "taken": 21.8,
+   "taken_pct": 0.188,
+   "thr_avg": 73.8,
+   "thr_peak": 209.6,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 15,
+   "wall": 15.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.339,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.962,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.2,
+   "bul_peak": 101,
+   "dmg": 8257.0,
+   "fight_t": 68.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.0369482517482517,
+    "contact_drone": 0.0612127151999384
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 2,
+    "boss_blade/blade/处刑": 3,
+    "bullet_blade": 3,
+    "contact_drone": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 14,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s15_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.68,
+    "boss_blade/blade/处刑": 0.774134965034965,
+    "bullet_blade": 0.103455104895105,
+    "contact_drone": 0.0612127151999384
+   },
+   "taken": 208.3,
+   "taken_pct": 1.619,
+   "thr_avg": 72.3,
+   "thr_peak": 224.0,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 16,
+   "wall": 17.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.789,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 37.0,
+   "bul_peak": 100,
+   "dmg": 12493.0,
+   "fight_t": 94.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:eyjafjalla\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:eyjafjalla\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.232569987049987,
+    "bullet_blade": 0.0774153846153846,
+    "contact_blade": 0.396896140896141,
+    "contact_breaker": 0.155046601089192,
+    "contact_drone": 0.0828921057170484,
+    "contact_husk": 0.0610668685334166
+   },
+   "hits": 25,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 5,
+    "boss_blade/blade/处刑": 4,
+    "bullet_blade": 11,
+    "contact_blade": 1,
+    "contact_breaker": 1,
+    "contact_drone": 2,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.332,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:刃墙": 10,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 18,
+    "blade:定点引爆": 5,
+    "blade:斩击·横扫": 9,
+    "blade:追猎·折返": 7,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s16_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.48,
+    "boss_blade/blade/处刑": 0.930279948199948,
+    "bullet_blade": 0.456750769230769,
+    "contact_blade": 0.396896140896141,
+    "contact_breaker": 0.155046601089192,
+    "contact_drone": 0.155194733607832,
+    "contact_husk": 0.0610668685334166
+   },
+   "taken": 421.1,
+   "taken_pct": 3.635,
+   "thr_avg": 78.7,
+   "thr_peak": 221.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 17,
+   "wall": 11.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.26,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.493,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 28.8,
+   "bul_peak": 77,
+   "dmg": 9247.0,
+   "fight_t": 33.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.12|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.25|lshape:gladiia|op:gladiia\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.0369482517482517,
+    "contact_blade": 0.4
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 3,
+    "contact_blade": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 7,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s17_slot1",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "gladiia"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.110844755244755,
+    "contact_blade": 0.8
+   },
+   "taken": 203.1,
+   "taken_pct": 1.578,
+   "thr_avg": 62.1,
+   "thr_peak": 170.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 18,
+   "wall": 14.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.233,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.927,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 29.9,
+   "bul_peak": 89,
+   "dmg": 9582.0,
+   "fight_t": 65.9,
+   "fp_diff": [
+    "mods.max_hp: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 135.135 -> 202.703"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267899988899989,
+    "boss_blade/blade/定点引爆": 0.4,
+    "bullet_blade": 0.0502697302697303,
+    "contact_husk": 0.062531922772648,
+    "contact_uterer": 0.0658806321445038
+   },
+   "hits": 12,
+   "hn": {
+    "boss_blade/blade/处刑": 4,
+    "boss_blade/blade/定点引爆": 1,
+    "bullet_blade": 5,
+    "contact_husk": 1,
+    "contact_uterer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 135.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 13,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s18_slot1",
+   "squad": [
+    "wisadel",
+    "irene",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.69579997039997,
+    "boss_blade/blade/定点引爆": 0.266666666666667,
+    "bullet_blade": 0.127349983349983,
+    "contact_husk": 0.0416879485150986,
+    "contact_uterer": 0.0439204214296692
+   },
+   "taken": 238.3,
+   "taken_pct": 1.175,
+   "thr_avg": 65.5,
+   "thr_peak": 195.8,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 19,
+   "wall": 16.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.851,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.8,
+   "bul_peak": 94,
+   "dmg": 12493.0,
+   "fight_t": 82.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.18|lshape:mizuki|op:mizuki\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.243113290194164,
+    "bullet_blade": 0.0444130626654898,
+    "contact_blade": 0.341915258420113
+   },
+   "hits": 17,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 3,
+    "boss_blade/blade/处刑": 4,
+    "bullet_blade": 9,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.894,
+   "leader": "wisadel",
+   "level": 15,
+   "max_hp": 143.0,
+   "moves": {
+    "blade:刃墙": 7,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 17,
+    "blade:定点引爆": 4,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s19_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "mizuki"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.73542,
+    "boss_blade/blade/处刑": 1.05170809337995,
+    "bullet_blade": 0.317016,
+    "contact_blade": 0.369781351981352
+   },
+   "taken": 318.4,
+   "taken_pct": 2.474,
+   "thr_avg": 65.5,
+   "thr_peak": 207.6,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 1,
+   "wall": 14.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.215,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.691,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.0,
+   "bul_peak": 109,
+   "dmg": 9803.0,
+   "fight_t": 57.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:specter_unchained\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:irene\",\"2|1.5|command|op:specter_unchained\"] 多 []",
+    "stats.max_hp: 139.189 -> 135.135"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.268428560857132,
+    "bullet_blade": 0.0478759335902193,
+    "contact_drone": 0.102145689809957,
+    "contact_husk": 0.0580572544168029,
+    "contact_mhshep": 0.0736677565122581,
+    "contact_snsbr": 0.0646096150154186
+   },
+   "hits": 11,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 2,
+    "contact_drone": 2,
+    "contact_husk": 2,
+    "contact_mhshep": 1,
+    "contact_snsbr": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 142.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:处刑": 11,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s1_slot1",
+   "squad": [
+    "wisadel",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.42,
+    "boss_blade/blade/处刑": 0.563699977799978,
+    "bullet_blade": 0.0854585414585415,
+    "contact_drone": 0.21450594860091,
+    "contact_husk": 0.118457196995143,
+    "contact_mhshep": 0.077351144337871,
+    "contact_snsbr": 0.0678400957661895
+   },
+   "taken": 209.1,
+   "taken_pct": 1.547,
+   "thr_avg": 67.7,
+   "thr_peak": 242.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 20,
+   "wall": 12.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.613,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.6,
+   "bul_peak": 106,
+   "dmg": 12493.0,
+   "fight_t": 41.2,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\",\"2|1.5|command|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.233864988344988,
+    "bullet_blade": 0.0325144615384615,
+    "contact_blade": 0.357206526806527
+   },
+   "hits": 6,
+   "hn": {
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 3,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.868,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 8,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s20_slot1",
+   "squad": [
+    "wisadel",
+    "logos",
+    "saria"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.467729976689977,
+    "bullet_blade": 0.0975433846153846,
+    "contact_blade": 0.357206526806527
+   },
+   "taken": 118.7,
+   "taken_pct": 0.922,
+   "thr_avg": 65.6,
+   "thr_peak": 235.6,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 2,
+   "wall": 14.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.0,
+   "bul_peak": 94,
+   "dmg": 12493.0,
+   "fight_t": 63.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.12|lshape:skalter|op:skalter\"] 多 []",
+    "mods.dmg: 缺 [\"2|1.2|link:skalter|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.25|lshape:skalter|op:skalter\"] 多 []",
+    "stats.dmg_mult: 1.2 -> 1.0"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.0527832167832168
+   },
+   "hits": 10,
+   "hn": {
+    "boss_blade/blade/处刑": 4,
+    "bullet_blade": 6
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.803,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 5,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 12,
+    "blade:定点引爆": 4,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s2_slot1",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 1.06937995337995,
+    "bullet_blade": 0.253359440559441
+   },
+   "taken": 170.2,
+   "taken_pct": 1.323,
+   "thr_avg": 70.7,
+   "thr_peak": 207.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 3,
+   "wall": 14.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.937,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.7,
+   "bul_peak": 94,
+   "dmg": 12493.0,
+   "fight_t": 60.5,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.208017987049987,
+    "bullet_blade": 0.0361271794871795,
+    "contact_mhshep": 0.0939569232567536
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 3,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 4,
+    "contact_mhshep": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.629,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:刃墙": 5,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 12,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s3_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "kaltsit"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.939485538461538,
+    "boss_blade/blade/处刑": 0.187216188344988,
+    "bullet_blade": 0.130057846153846,
+    "contact_mhshep": 0.0845612309310783
+   },
+   "taken": 172.6,
+   "taken_pct": 1.341,
+   "thr_avg": 79.0,
+   "thr_peak": 206.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 4,
+   "wall": 13.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 32.0,
+   "bul_peak": 84,
+   "dmg": 12493.0,
+   "fight_t": 50.6,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:specter_unchained|op:specter_unchained\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 132.561 -> 128.7"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267684454703872,
+    "bullet_blade": 0.0358720890759726
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 5
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.51,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 137.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 10,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m0_s4_slot1",
+   "squad": [
+    "wisadel",
+    "lappland",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/处刑": 0.275714988344988,
+    "bullet_blade": 0.184741258741259
+   },
+   "taken": 112.3,
+   "taken_pct": 0.872,
+   "thr_avg": 68.5,
+   "thr_peak": 184.2,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 5,
+   "wall": 13.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.186,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.815,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 29.9,
+   "bul_peak": 93,
+   "dmg": 10165.0,
+   "fight_t": 44.9,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267344988344988,
+    "bullet_blade": 0.0791748251748252,
+    "contact_blade": 0.4
+   },
+   "hits": 12,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 4,
+    "bullet_blade": 6,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 129.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 9,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s5_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 1.06937995337995,
+    "bullet_blade": 0.295586013986014,
+    "contact_blade": 0.4
+   },
+   "taken": 278.6,
+   "taken_pct": 2.165,
+   "thr_avg": 64.8,
+   "thr_peak": 210.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 6,
+   "wall": 14.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.244,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.674,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 28.7,
+   "bul_peak": 86,
+   "dmg": 9451.0,
+   "fight_t": 70.7,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|1.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.03|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:irene|op:irene\"] 多 []",
+    "stats.armor: 2.5 -> 1.5",
+    "stats.dmg_mult: 1.03 -> 1.0",
+    "stats.max_hp: 136.538 -> 128.7"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267684454703872,
+    "bullet_blade": 0.0461212573833933,
+    "contact_blade": 0.395636725733813,
+    "contact_husk": 0.0587240405990501,
+    "contact_uterer": 0.0659718720767789
+   },
+   "hits": 12,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 3,
+    "bullet_blade": 3,
+    "contact_blade": 1,
+    "contact_husk": 3,
+    "contact_uterer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 133.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:处刑": 13,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s6_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/处刑": 0.827144965034965,
+    "bullet_blade": 0.117706573426573,
+    "contact_blade": 0.407505827505827,
+    "contact_husk": 0.181457285451065,
+    "contact_uterer": 0.0679510282390823
+   },
+   "taken": 259.2,
+   "taken_pct": 2.014,
+   "thr_avg": 62.8,
+   "thr_peak": 192.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 7,
+   "wall": 13.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.421,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.638,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 27.1,
+   "bul_peak": 95,
+   "dmg": 7228.0,
+   "fight_t": 58.3,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267684454703872,
+    "bullet_blade": 0.0358720890759726,
+    "bullet_caster": 0.0328338463512175,
+    "contact_blade": 0.395636725733813,
+    "contact_husk": 0.0615722072942594,
+    "contact_uterer": 0.0683062493611488
+   },
+   "hits": 12,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 3,
+    "bullet_blade": 1,
+    "bullet_caster": 1,
+    "contact_blade": 1,
+    "contact_husk": 3,
+    "contact_uterer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 133.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:处刑": 11,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 5,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s7_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.412,
+    "boss_blade/blade/处刑": 0.798407965034965,
+    "bullet_blade": 0.0369482517482517,
+    "bullet_caster": 0.033818861741754,
+    "contact_blade": 0.407505827505827,
+    "contact_husk": 0.189014701949538,
+    "contact_uterer": 0.128943687018464
+   },
+   "taken": 258.3,
+   "taken_pct": 2.007,
+   "thr_avg": 61.0,
+   "thr_peak": 213.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 8,
+   "wall": 12.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.343,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.948,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 28.0,
+   "bul_peak": 68,
+   "dmg": 8205.0,
+   "fight_t": 43.5,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:specter_unchained|op:specter_unchained\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.266049987049987,
+    "bullet_blade": 0.041053613053613,
+    "contact_snsbr": 0.0702908260296215
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 3,
+    "bullet_blade": 2,
+    "contact_snsbr": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 8,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s8_slot1",
+   "squad": [
+    "wisadel",
+    "specter_unchained",
+    "siege"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.798149961149961,
+    "bullet_blade": 0.0821072261072261,
+    "contact_snsbr": 0.0702908260296215
+   },
+   "taken": 156.4,
+   "taken_pct": 1.351,
+   "thr_avg": 60.7,
+   "thr_peak": 145.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 0,
+   "seed": 9,
+   "wall": 11.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.531,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.811,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 21.4,
+   "bul_peak": 52,
+   "dmg": 5864.0,
+   "fight_t": 24.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.266049987049987,
+    "boss_blade/blade/斩击·横扫": 0.4,
+    "bullet_blade": 0.041053613053613,
+    "contact_blade": 0.297539497539497
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/处刑": 3,
+    "boss_blade/blade/斩击·横扫": 1,
+    "bullet_blade": 2,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 116.0,
+   "moves": {
+    "blade:处刑": 5,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m0_s9_slot1",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.718334965034965,
+    "boss_blade/blade/斩击·横扫": 0.36,
+    "bullet_blade": 0.0738965034965035,
+    "contact_blade": 0.267785547785548
+   },
+   "taken": 182.8,
+   "taken_pct": 1.42,
+   "thr_avg": 49.5,
+   "thr_peak": 120.2,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 10,
+   "wall": 11.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.4,
+   "bul_peak": 78,
+   "dmg": 12493.0,
+   "fight_t": 29.2,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_1|\"]",
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267437488437488
+   },
+   "hits": 1,
+   "hn": {
+    "boss_blade/blade/处刑": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.785,
+   "leader": "wisadel",
+   "level": 12,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:处刑": 6,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 2,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 1,
+    "blade:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s10_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.267437488437488
+   },
+   "taken": 34.7,
+   "taken_pct": 0.267,
+   "thr_avg": 73.0,
+   "thr_peak": 169.6,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 11,
+   "wall": 11.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.534,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.797,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 22.8,
+   "bul_peak": 52,
+   "dmg": 5825.0,
+   "fight_t": 38.1,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:exusiai\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.08|lshape:exusiai|op:exusiai\",\"1|0.08|lshape:wisadel|op:wisadel\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:exusiai\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.269452972104348,
+    "boss_blade/blade/定点引爆": 0.4,
+    "bullet_blade": 0.0408585680374671,
+    "contact_blade": 0.219352512930495,
+    "contact_mhshep": 0.0665290805658294
+   },
+   "hits": 11,
+   "hn": {
+    "boss_blade/blade/处刑": 2,
+    "boss_blade/blade/定点引爆": 1,
+    "bullet_blade": 6,
+    "contact_blade": 1,
+    "contact_mhshep": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 157.0,
+   "moves": {
+    "blade:处刑": 8,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 6,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s11_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "exusiai"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.538905944208696,
+    "boss_blade/blade/定点引爆": 0.4,
+    "bullet_blade": 0.180080355424392,
+    "contact_blade": 0.219352512930495,
+    "contact_mhshep": 0.0665290805658294
+   },
+   "taken": 220.7,
+   "taken_pct": 1.405,
+   "thr_avg": 52.4,
+   "thr_peak": 120.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 12,
+   "wall": 12.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.7,
+   "bul_peak": 102,
+   "dmg": 12493.0,
+   "fight_t": 45.1,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.15|lshape:hoshiguma|op:hoshiguma\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.26859373959374,
+    "boss_blade/blade/定点引爆": 0.4
+   },
+   "hits": 4,
+   "hn": {
+    "boss_blade/blade/处刑": 3,
+    "boss_blade/blade/定点引爆": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.508,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 8,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s12_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "siege"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.749981218781219,
+    "boss_blade/blade/定点引爆": 0.4
+   },
+   "taken": 165.8,
+   "taken_pct": 1.15,
+   "thr_avg": 65.8,
+   "thr_peak": 226.0,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 13,
+   "wall": 12.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.369,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.792,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 26.3,
+   "bul_peak": 68,
+   "dmg": 7880.0,
+   "fight_t": 47.3,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.26859373959374,
+    "bullet_blade": 0.0329895104895105,
+    "contact_blade": 0.239094239094239,
+    "contact_uterer": 0.0611523935343418
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/处刑": 5,
+    "bullet_blade": 1,
+    "contact_blade": 1,
+    "contact_uterer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:处刑": 9,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s13_slot1",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 1.3429686979687,
+    "bullet_blade": 0.0329895104895105,
+    "contact_blade": 0.239094239094239,
+    "contact_uterer": 0.122304787068684
+   },
+   "taken": 250.4,
+   "taken_pct": 1.737,
+   "thr_avg": 58.6,
+   "thr_peak": 143.8,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 14,
+   "wall": 12.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.5,
+   "bul_peak": 98,
+   "dmg": 12493.0,
+   "fight_t": 43.8,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.12|lshape:skalter|op:skalter\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.25|lshape:skalter|op:skalter\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {},
+   "hits": 0,
+   "hn": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 96.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 8,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s14_slot1",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "thr_avg": 65.4,
+   "thr_peak": 217.0,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 15,
+   "wall": 13.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.9,
+   "bul_peak": 102,
+   "dmg": 12493.0,
+   "fight_t": 48.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.18|lshape:kaltsit|op:kaltsit\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_blade": 0.0471278721278721
+   },
+   "hits": 4,
+   "hn": {
+    "bullet_blade": 4
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 9,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s15_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "bullet_blade": 0.121095067432567
+   },
+   "taken": 17.5,
+   "taken_pct": 0.121,
+   "thr_avg": 74.8,
+   "thr_peak": 226.4,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 16,
+   "wall": 15.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.7,
+   "bul_peak": 96,
+   "dmg": 12493.0,
+   "fight_t": 71.3,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade": 0.2,
+    "boss_blade/blade/处刑": 0.233957488437488,
+    "bullet_blade": 0.0322564102564102
+   },
+   "hits": 6,
+   "hn": {
+    "boss_blade": 1,
+    "boss_blade/blade/处刑": 3,
+    "bullet_blade": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.8,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 5,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 14,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s16_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade": 0.2,
+    "boss_blade/blade/处刑": 0.701872465312465,
+    "bullet_blade": 0.0645128205128205
+   },
+   "taken": 125.4,
+   "taken_pct": 0.966,
+   "thr_avg": 68.9,
+   "thr_peak": 212.2,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 17,
+   "wall": 11.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.2,
+   "bul_peak": 99,
+   "dmg": 12493.0,
+   "fight_t": 35.8,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:logos|op:logos\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {},
+   "hits": 0,
+   "hn": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 117.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:处刑": 7,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s17_slot1",
+   "squad": [
+    "wisadel",
+    "logos",
+    "hoshiguma"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "thr_avg": 71.6,
+   "thr_peak": 218.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 18,
+   "wall": 12.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.766,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.0,
+   "bul_peak": 82,
+   "dmg": 12493.0,
+   "fight_t": 58.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.3|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.18|lshape:mizuki|op:mizuki\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 144.144 -> 216.216"
+   ],
+   "gaps": [
+    1.9,
+    0.05
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.26859373959374,
+    "bullet_blade": 0.0471278721278721,
+    "contact_blade": 0.239094239094239
+   },
+   "hits": 10,
+   "hn": {
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 7,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 6,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 12,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 4,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 1,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s18_slot1",
+   "squad": [
+    "wisadel",
+    "irene",
+    "mizuki"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.358124986124986,
+    "bullet_blade": 0.163376623376623,
+    "contact_blade": 0.159396159396159
+   },
+   "taken": 147.2,
+   "taken_pct": 0.681,
+   "thr_avg": 63.2,
+   "thr_peak": 183.2,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 19,
+   "wall": 15.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.7,
+   "bul_peak": 108,
+   "dmg": 12493.0,
+   "fight_t": 76.4,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:hoshiguma|op:hoshiguma\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 148.468 -> 144.144"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.218397834557029,
+    "bullet_blade": 0.0437191085613416
+   },
+   "hits": 3,
+   "hn": {
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.845,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 153.0,
+   "moves": {
+    "blade:刃墙": 8,
+    "blade:国度猎斩": 2,
+    "blade:处刑": 16,
+    "blade:定点引爆": 4,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 5,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s19_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "mizuki"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.22494976959374,
+    "bullet_blade": 0.0720490909090909
+   },
+   "taken": 42.8,
+   "taken_pct": 0.297,
+   "thr_avg": 78.5,
+   "thr_peak": 240.4,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 13.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.058,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.548,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.3,
+   "bul_peak": 97,
+   "dmg": 11770.0,
+   "fight_t": 56.8,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:specter_unchained|op:specter_unchained\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 155.892 -> 151.351"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.269089275803562,
+    "bullet_blade": 0.0448836877408306,
+    "contact_blade": 0.346518560804275
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 5,
+    "contact_blade": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 151.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 11,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s1_slot1",
+   "squad": [
+    "wisadel",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.269089275803562,
+    "bullet_blade": 0.170558013415156,
+    "contact_blade": 0.69303712160855
+   },
+   "taken": 232.0,
+   "taken_pct": 1.533,
+   "thr_avg": 71.9,
+   "thr_peak": 214.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 20,
+   "wall": 12.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 29.2,
+   "bul_peak": 83,
+   "dmg": 12493.0,
+   "fight_t": 32.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.12|lshape:logos|op:logos\",\"1|0.225|lshape:saria|op:saria\",\"1|0.24|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_blade": 0.0322564102564102
+   },
+   "hits": 1,
+   "hn": {
+    "bullet_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 3,
+    "blade:处刑": 6,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 3,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s20_slot1",
+   "squad": [
+    "wisadel",
+    "logos",
+    "saria"
+   ],
+   "src": {
+    "bullet_blade": 0.0290307692307692
+   },
+   "taken": 4.2,
+   "taken_pct": 0.029,
+   "thr_avg": 62.7,
+   "thr_peak": 180.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 12.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.325,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.938,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 27.5,
+   "bul_peak": 106,
+   "dmg": 8435.0,
+   "fight_t": 33.9,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|1.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.03|sami_altar|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:ulpianus|op:ulpianus\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.armor: 2.5 -> 1.5",
+    "stats.dmg_mult: 1.03 -> 1.0"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.267437488437488,
+    "bullet_blade": 0.0523643023643024,
+    "contact_husk": 0.0500345016031972
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 2,
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 3,
+    "contact_husk": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 2,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 6,
+    "blade:定点引爆": 1,
+    "blade:斩击·横扫": 3,
+    "blade:追猎·折返": 2,
+    "blade:雾中突袭": 2,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s2_slot1",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "skalter"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.653182400567444,
+    "boss_blade/blade/处刑": 0.534874976874977,
+    "bullet_blade": 0.125674325674326,
+    "contact_husk": 0.0870439985813898
+   },
+   "taken": 181.7,
+   "taken_pct": 1.401,
+   "thr_avg": 60.0,
+   "thr_peak": 235.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 13.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 35.7,
+   "bul_peak": 101,
+   "dmg": 12493.0,
+   "fight_t": 64.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.23511373959374,
+    "bullet_blade": 0.0290307692307692
+   },
+   "hits": 11,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 1,
+    "boss_blade/blade/处刑": 4,
+    "bullet_blade": 6
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.898,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 6,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 13,
+    "blade:定点引爆": 4,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s3_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "irene"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.940454958374958,
+    "bullet_blade": 0.174184615384615
+   },
+   "taken": 218.3,
+   "taken_pct": 1.515,
+   "thr_avg": 76.4,
+   "thr_peak": 223.6,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 16.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.693,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 37.3,
+   "bul_peak": 108,
+   "dmg": 12493.0,
+   "fight_t": 78.3,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:lappland|op:lappland\",\"1|0.15|lshape:specter_unchained|op:specter_unchained\"] 多 []",
+    "stats.max_hp: 160.399 -> 155.727"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.27009362825964,
+    "bullet_blade": 0.0282346234364208,
+    "contact_blade": 0.311402381529959,
+    "contact_drone": 0.0557420484704817,
+    "contact_husk": 0.0494009757100149,
+    "contact_mhshep": 0.0909826657118394
+   },
+   "hits": 11,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 2,
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 2,
+    "contact_blade": 1,
+    "contact_drone": 1,
+    "contact_husk": 1,
+    "contact_mhshep": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.373,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 178.0,
+   "moves": {
+    "blade:刃墙": 8,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 15,
+    "blade:定点引爆": 4,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 6,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s4_slot1",
+   "squad": [
+    "wisadel",
+    "lappland",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.73542,
+    "boss_blade/blade/处刑": 0.584212517925601,
+    "bullet_blade": 0.0610714904929781,
+    "contact_blade": 0.336781675624651,
+    "contact_drone": 0.0602850254208259,
+    "contact_husk": 0.0534271552303811,
+    "contact_mhshep": 0.162357358764765
+   },
+   "taken": 310.5,
+   "taken_pct": 1.994,
+   "thr_avg": 79.7,
+   "thr_peak": 240.4,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 15.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.846,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 35.4,
+   "bul_peak": 99,
+   "dmg": 12493.0,
+   "fight_t": 75.0,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:wisadel|op:wisadel\",\"1|0.15|lshape:texas|op:texas\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_2|\"]"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.26859373959374,
+    "bullet_blade": 0.0471278721278721,
+    "contact_blade": 0.363844488844489,
+    "contact_husk": 0.0572745514859093
+   },
+   "hits": 14,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 2,
+    "boss_blade/blade/处刑": 5,
+    "bullet_blade": 5,
+    "contact_blade": 1,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.222,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 7,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 15,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 8,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s5_slot1",
+   "squad": [
+    "wisadel",
+    "saria",
+    "texas"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 0.8,
+    "boss_blade/blade/处刑": 1.3429686979687,
+    "bullet_blade": 0.179085914085914,
+    "contact_blade": 0.363844488844489,
+    "contact_husk": 0.0572745514859093
+   },
+   "taken": 395.4,
+   "taken_pct": 2.743,
+   "thr_avg": 76.6,
+   "thr_peak": 219.8,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 13.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.848,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.6,
+   "bul_peak": 91,
+   "dmg": 12493.0,
+   "fight_t": 55.2,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:hoshiguma|op:hoshiguma\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.max_hp: 152.922 -> 144.144"
+   ],
+   "gaps": [
+    1.9,
+    0.45
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.240996834557029,
+    "bullet_blade": 0.0320286509606898,
+    "contact_husk": 0.0489266726157866
+   },
+   "hits": 3,
+   "hn": {
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 1,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 148.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 10,
+    "blade:定点引爆": 2,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s6_slot1",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "exusiai"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.24822673959374,
+    "bullet_blade": 0.0329895104895105,
+    "contact_husk": 0.0503944727942603
+   },
+   "taken": 47.8,
+   "taken_pct": 0.332,
+   "thr_avg": 67.6,
+   "thr_peak": 204.0,
+   "win": true
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 7,
+   "wall": 13.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.181,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.871,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.4,
+   "bul_peak": 99,
+   "dmg": 10232.0,
+   "fight_t": 53.6,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.240996834557029,
+    "bullet_blade": 0.0480429764410347,
+    "contact_blade": 0.20790697975164
+   },
+   "hits": 7,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 3,
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 2,
+    "contact_blade": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 13,
+   "max_hp": 148.0,
+   "moves": {
+    "blade:刃墙": 5,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 10,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 5,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s7_slot1",
+   "squad": [
+    "wisadel",
+    "kaltsit",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.1124,
+    "boss_blade/blade/处刑": 0.24822673959374,
+    "bullet_blade": 0.0824737762237762,
+    "contact_blade": 0.214144189144189
+   },
+   "taken": 238.9,
+   "taken_pct": 1.657,
+   "thr_avg": 74.0,
+   "thr_peak": 218.4,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 8,
+   "wall": 13.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.103,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 32.2,
+   "bul_peak": 97,
+   "dmg": 11205.0,
+   "fight_t": 65.9,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/国度猎斩": 0.4,
+    "boss_blade/blade/处刑": 0.24348373959374,
+    "bullet_blade": 0.0428863636363636
+   },
+   "hits": 8,
+   "hn": {
+    "boss_blade/blade/国度猎斩": 3,
+    "boss_blade/blade/处刑": 2,
+    "bullet_blade": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 144.0,
+   "moves": {
+    "blade:刃墙": 5,
+    "blade:处刑": 13,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 7,
+    "blade:追猎·折返": 3,
+    "blade:雾中突袭": 4,
+    "blade:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 1,
+   "snap": "wisadel_m18_s8_slot1",
+   "squad": [
+    "wisadel",
+    "specter_unchained",
+    "lumen"
+   ],
+   "src": {
+    "boss_blade/blade/国度猎斩": 1.08,
+    "boss_blade/blade/处刑": 0.486967479187479,
+    "bullet_blade": 0.102927272727273
+   },
+   "taken": 240.7,
+   "taken_pct": 1.67,
+   "thr_avg": 69.9,
+   "thr_peak": 213.6,
+   "win": false
+  },
+  {
+   "boss": "blade",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 9,
+   "wall": 14.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 12493.0,
+   "boss_src_share": 0.681,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 34.4,
+   "bul_peak": 105,
+   "dmg": 12493.0,
+   "fight_t": 56.4,
+   "fp_diff": [
+    "mods.op_range: 缺 [\"1|0.08|lshape:lumen|op:lumen\",\"1|0.2|lshape:wisadel|op:wisadel\"] 多 []"
+   ],
+   "gaps": [
+    1.9
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_blade/blade/处刑": 0.267437488437488,
+    "bullet_blade": 0.0366550116550116,
+    "bullet_husk": 0.16388128896775,
+    "contact_drone": 0.0686256584838582,
+    "contact_husk": 0.0642392724069593,
+    "contact_snsbr": 0.0626566642845412
+   },
+   "hits": 9,
+   "hn": {
+    "boss_blade/blade/处刑": 1,
+    "bullet_blade": 3,
+    "bullet_husk": 1,
+    "contact_drone": 1,
+    "contact_husk": 2,
+    "contact_snsbr": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.656,
+   "leader": "wisadel",
+   "level": 14,
+   "max_hp": 130.0,
+   "moves": {
+    "blade:刃墙": 4,
+    "blade:国度猎斩": 1,
+    "blade:处刑": 11,
+    "blade:定点引爆": 3,
+    "blade:斩击·横扫": 6,
+    "blade:追猎·折返": 4,
+    "blade:雾中突袭": 3,
+    "blade:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "blade",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 1,
+   "snap": "wisadel_m18_s9_slot1",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "logos"
+   ],
+   "src": {
+    "boss_blade/blade/处刑": 0.24069373959374,
+    "bullet_blade": 0.0989685314685315,
+    "bullet_husk": 0.147493160070975,
+    "contact_drone": 0.0617630926354724,
+    "contact_husk": 0.109969971402591,
+    "contact_snsbr": 0.0563909978560871
+   },
+   "taken": 103.1,
+   "taken_pct": 0.715,
+   "thr_avg": 74.5,
+   "thr_peak": 233.2,
+   "win": true
+  }
+ ]
+}
