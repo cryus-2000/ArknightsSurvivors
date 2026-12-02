@@ -915,6 +915,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 			e["fx_still"] = 0.0
 			if not hidden:
 				_footfall(e, now, 1.5)
+				e["fx_quiet"] = now + 0.25   # 收脚步之后马上又起步：0.25 秒内不再落一步（免得两步叠在一起）
 	var sq := Vector2.ONE
 	var fa: float = now - float(e.get("fx_ff", -9.0))
 	if fa < 0.22:
