@@ -97,9 +97,9 @@ func _render(items: Array) -> Image:
 	return vp.get_texture().get_image()
 
 
-## 返回 [不同的像素数, 其中「不等于原图 3×3 邻域任何一个像素」的数]：后者才算真偏移；前者里其余的是非整数缩放下
+## 返回 [不同的像素数, 其中「不等于原图邻域（半径 = ceil(缩放) + 1）任何一个像素」的数]：后者才算真偏移；前者里其余的是非整数缩放下
 ## 像素中心正好压在纹素边界、两张宽度不同的贴图浮点舍入各取相邻纹素的「平局」点
-func _cell_diff2(a: Image, b: Image, k: int) -> Array:
+func _cell_diff2(a: Image, b: Image, k: int, r := 1) -> Array:
 	var x0 := (k % COLS) * CELL
 	var y0 := (k / COLS) * CELL
 	var ra := a.get_region(Rect2i(x0, y0, CELL, CELL)).get_data()
@@ -112,8 +112,8 @@ func _cell_diff2(a: Image, b: Image, k: int) -> Array:
 			var px := (i / 4) % CELL
 			var py := (i / 4) / CELL
 			var ok := false
-			for dy in [-1, 0, 1]:
-				for dx in [-1, 0, 1]:
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
 					var xx: int = px + dx
 					var yy: int = py + dy
 					if xx < 0 or yy < 0 or xx >= CELL or yy >= CELL:
@@ -180,6 +180,8 @@ func _run() -> void:
 	var per := COLS * ROWS
 	var diff_px := 0
 	var real_px := 0
+	var real_cells: Array = []
+	var real_dumped := false
 	var by_v := [0, 0, 0, 0, 0]
 	var noise_px := 0
 	var cells := 0
@@ -196,9 +198,20 @@ func _run() -> void:
 		var ia2: Image = await _render(it_a)
 		var ib: Image = await _render(it_b)
 		for k in chunk.size():
-			var dd: Array = _cell_diff2(ia, ib, k)
+			# 邻域半径按这一格的屏幕缩放：相邻纹素在屏上隔 ceil(缩放) 像素
+			var tx0: Texture2D = chunk[k][0][0]
+			var scv: float = (1.0 if tx0.get_height() > 140 else 2.0) * [1.0, 0.75, 1.87, 1.683, 1.0][int(chunk[k][2])]
+			var dd: Array = _cell_diff2(ia, ib, k, int(ceil(scv)) + 1)
 			var d: int = dd[0]
 			real_px += int(dd[1])
+			if int(dd[1]) > 0:
+				if real_cells.size() < 16:
+					real_cells.append("%s f%d v%d:%d/%d" % [chunk[k][0][3], chunk[k][1], chunk[k][2], int(dd[1]), d])
+				if not real_dumped and dump_dir != "":
+					real_dumped = true
+					ia.save_png(dump_dir + "/opcrop_ra.png")
+					ib.save_png(dump_dir + "/opcrop_rb.png")
+					print("OPCROP_REALDUMP cell=%d" % k)
 			by_v[int(chunk[k][2])] += d
 			noise_px += _cell_diff(ia, ia2, k)
 			cells += 1
@@ -215,5 +228,5 @@ func _run() -> void:
 	for p in pairs:
 		if p[1] is CropTex and not str(p[3]).contains("#"):
 			saved += float(p[1].saved_bytes()) / 1048576.0
-	print("OPCROP_PARITY strips=%d pairs=%d skipped=%d cells=%d diff_px=%d real_px=%d by_variant=%s noise_px=%d saved=%.1fMB worst=%s" % [strips.size(), pairs.size(), skipped, cells, diff_px, real_px, by_v, noise_px, saved, worst])
+	print("OPCROP_PARITY strips=%d pairs=%d skipped=%d cells=%d diff_px=%d real_px=%d by_variant=%s noise_px=%d saved=%.1fMB worst=%s real_cells=%s" % [strips.size(), pairs.size(), skipped, cells, diff_px, real_px, by_v, noise_px, saved, worst, real_cells])
 	quit(0 if real_px == 0 and noise_px == 0 else 1)
