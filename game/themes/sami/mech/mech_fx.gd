@@ -2074,10 +2074,15 @@ func _kd_grid(cv, km, now: float) -> void:
 			for ix in range(int(floorf((k.pos.x - r) / KC_W)), int(floorf((k.pos.x + r) / KC_W)) + 1):
 				var c := Vector2((float(ix) + 0.5) * KC_W, (float(iy) + 0.5) * KC_H)
 				var d: float = c.distance_to(k.pos)
-				if d >= r:
+				var re: float = r
+				if r >= 80.0:   # 12-02 游荡者大国度（r 140 / 100）读成规整灰圆盘：外沿按角度低频起伏 ±12%（三个正弦叠加、相位按地块位置哈希）
+					var kh: int = absi(hash(Vector2i(int(k.pos.x), int(k.pos.y))))
+					var ca: float = (c - k.pos).angle()
+					re = r * (1.0 + 0.06 * sin(ca * 2.0 + float(kh % 628) / 100.0) + 0.04 * sin(ca * 3.0 + float((kh >> 10) % 628) / 100.0) + 0.03 * sin(ca * 5.0 + float((kh >> 20) % 628) / 100.0) - 0.01)
+				if d >= re:
 					continue
-				var rev: float = clampf((age - ((d / r) * 0.3 if k.get("blast", false) else (1.0 - d / r) * 0.25)) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出；12-02 定点引爆留下的从中心往外炸开铺出
-				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / r)
+				var rev: float = clampf((age - ((d / re) * 0.3 if k.get("blast", false) else (1.0 - d / re) * 0.25)) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出；12-02 定点引爆留下的从中心往外炸开铺出
+				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / re)
 	for l in km.links:
 		_kd_seg(cells, l[0].pos, l[1].pos, float(l[2]), 9.0, 1.0, -1.0)
 	for id in blade_list:   # 黑毯铺开中（毯头往前推）：同一套墨烟格沿路铺出
