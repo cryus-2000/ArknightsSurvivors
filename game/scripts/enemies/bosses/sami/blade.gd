@@ -285,7 +285,8 @@ func _beat(e: Dictionary, km) -> void:
 	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
 	var p: Vector2 = e.pos
 	# 12-02：判定长度 = 锁定时刃尖到队长投影 + 40（上限原射程 900），和红线 / 刑道缝同一个字段 w.len（telegraph aim_len）
-	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.26, "处刑", {"track": 0.4, "pos": p, "aim_len": 900.0})
+	# 12-02 强度（docs/393 §15.22）：26% → 17%（约 2/3），不吃国度 ×1.5
+	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.17, "处刑", {"track": 0.4, "pos": p, "aim_len": 900.0, "no_kingdom": true})
 	w.cb = func(ww):
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
@@ -561,12 +562,18 @@ func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 func _dash_seg(e: Dictionary, i: int) -> void:
 	if e.get("dead", false):
 		return
+	if i == 0:
+		e.ch_hit = false
 	var tgt: Vector2 = _pred(LEAD)
 	var a: float = (tgt - e.pos).angle()
 	var ln: float = clampf(e.pos.distance_to(tgt) + 60.0, 300.0, 420.0)
-	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.22 if i == 0 else 0.16, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD})
+	# 12-02 强度（docs/393 §15.22）：22 / 16% → 15 / 11%（约 2/3），不吃国度 ×1.5；同一次突进里中过一段，后面几段（含收尾横斩）不再伤人，命中后保护 0.5 秒
+	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.15 if i == 0 else 0.11, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})
 	var from: Vector2 = e.pos
 	w.cb = func(ww):
+		if not ww.get("mute", false) and g.tele.hits_leader(ww):
+			e.ch_hit = true
+			g.invuln = maxf(g.invuln, 0.5)
 		_fx("dash", from, float(ww.ang), float(ww.len))   # 画面：冲刺黑色残影 + 地上斩痕（mech_fx）
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 		var km2 = kingdoms()
@@ -585,7 +592,7 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 		else:
 			later(e, 0.35, func():
 				pose(e, 1.3)
-				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.18, "", {"track": 0.1})   # 11-30：90° r 150，锁定 ≥1.23
+				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.12, "", {"track": 0.1, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})   # 11-30：90° r 150，锁定 ≥1.23；12-02：18% → 12%
 				w2.cb = func(ww2):
 					_ent(e, {"k": "slash", "pos": e.pos, "ang": float(ww2.ang), "r": 150.0, "life": 0.3})
 					_wave(e, e.pos, float(ww2.ang), PI / 4.0, 7, 120.0))

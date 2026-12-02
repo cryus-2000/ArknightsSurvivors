@@ -186,7 +186,7 @@ func player_hit_mult(src: Dictionary) -> float:
 		m *= float(d.frozen_mult)
 	elif c != null and c.cold >= 50.0 and d.has("frosted_mult"):
 		m *= float(d.frosted_mult)
-	if src.get("boss", false) and t in MECH_BOSS_KINGDOM:
+	if src.get("boss", false) and t in MECH_BOSS_KINGDOM and not src.get("no_kingdom", false):   # 12-02：利刃处刑 / 追猎不吃 ×1.5（docs/393 §15.22）
 		var km = g.mech("kingdom")
 		if km != null and km.inside(g.ppos):
 			m *= 1.5
