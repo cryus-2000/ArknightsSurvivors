@@ -78,6 +78,46 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 const COVER_K := 0.25
 const COVER_STEP := 40.0
 
+## 12-02 用户批（docs/393 §15.25）：它铺的国度（脚印 / 追猎路径 / 定点引爆 / 皇帝的猎杀）不再按时间消散，一直留着；只在三种情况下移除：
+## 并集超 1/4 屏从最旧挤掉、裂纹满碎（照旧）、Boss 倒下全散（mech_foes → km.clear_owner）。
+## 已到上限（12 块或 1/4 屏）时，新块离某块旧块够近（中心距 < 两块半径和 × 0.85，相邻格都算）就「并进」那块、不新铺，
+## 避免一边铺一边挤、读成一闪一闪；离得远时：脚印 / 追猎路径（evict = false）不铺，定点引爆 / 皇帝的猎杀（招式落点）才挤最旧的。返回的地块带 _new = true 表示真的新铺了（调用方读完删掉）
+const MERGE_K := 0.85
+const FAR_EVICT := 700.0   # 屏宽 1280 的一半多一点：队长看不到的旧块
+
+func _kadd(e: Dictionary, km, p: Vector2, r: float, evict := true) -> Dictionary:
+	var mine: Array = _mine(e, km)
+	var budget: float = 1280.0 * 720.0 * COVER_K
+	var full: bool = mine.size() >= 12 or _cover(mine + [{"pos": p, "r": r}]) > budget
+	if full:
+		var best: Dictionary = {}
+		var bd := INF
+		for k in mine:
+			var d: float = (k.pos as Vector2).distance_to(p) - (float(k.r) + r) * MERGE_K
+			if d < bd:
+				bd = d
+				best = k
+		if not best.is_empty() and bd < 0.0:
+			e["k_merge"] = int(e.get("k_merge", 0)) + 1
+			return best
+		# 脚印 / 追猎路径（evict = false）：只挤屏外的旧块（离队长 > 700，看不见挤掉，不闪），屏内全在就不铺；定点引爆 / 皇帝的猎杀照挤最旧的
+		var old: Dictionary = mine[0]
+		if not evict:
+			old = {}
+			for k in mine:
+				if (k.pos as Vector2).distance_to(g.ppos) > FAR_EVICT:
+					old = k
+					break
+			if old.is_empty():
+				return {}
+		if mine.size() >= 12 or not evict:
+			km._remove(old, false)
+			e["k_evict"] = int(e.get("k_evict", 0)) + 1
+	var k2: Dictionary = km.add(p, r, "boss", e, -1.0)
+	k2["_new"] = true
+	return k2
+
+
 func _trim_cover(e: Dictionary, km) -> void:
 	if km == null:
 		return
@@ -88,6 +128,7 @@ func _trim_cover(e: Dictionary, km) -> void:
 	while mine.size() > 1 and _cover(mine) > budget:
 		km._remove(mine[0], false)
 		mine.remove_at(0)
+		e["k_evict"] = int(e.get("k_evict", 0)) + 1
 	e.cov_n = mine.size()
 	e.cov_last = mine[mine.size() - 1] if not mine.is_empty() else null
 
@@ -123,10 +164,12 @@ func _footprint(e: Dictionary, km) -> void:
 	e.ft_gy = gy
 	for k in km.list:
 		if k.get("foot", false) and int(k.owner_id) == int(e.id) and int(k.gx) == gx and int(k.gy) == gy:
-			k.life = g.t - float(k.born) + 40.0   # 走回旧格：续命（从现在再算 40 秒），不新铺；born 不动（特效按 born 画渗出）
-			return
+			return   # 走回旧格：不新铺（12-02 起国度常驻，不用续命）
 	var p := Vector2((float(gx) + 0.5) * c, (float(gy) + 0.5) * c)
-	var k2: Dictionary = km.add(p, _kr(e), "boss", e, 40.0)
+	var k2: Dictionary = _kadd(e, km, p, _kr(e), false)
+	if not k2.get("_new", false):
+		return   # 并进了相邻旧块
+	k2.erase("_new")
 	k2["foot"] = true
 	k2["cell"] = c
 	k2["gx"] = gx
@@ -311,7 +354,6 @@ const BLAST_R := 120.0    # 12-02 加大：150 移速 0.8 秒走出圈心，预�
 const BLAST_T := 1.2
 const BLAST_PCT := 0.16
 const BLAST_KR := 100.0   # 留下的国度半径（脚印国度 70）
-const BLAST_K_LIFE := 12.0
 
 func _blast_ok(e: Dictionary) -> bool:
 	if _wand(e) or kingdoms() == null or _sunk(e) or e.get("coma", false):
@@ -346,8 +388,10 @@ func _h_blast(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			w.cb = func(_ww):
 				_ent(e, {"k": "blast", "pos": p, "r": BLAST_R, "life": 0.4})
 				if i < 2 and kingdoms() != null:
-					var k: Dictionary = kingdoms().add(p, BLAST_KR, "boss", e, BLAST_K_LIFE)
-					k["blast"] = true)
+					var k: Dictionary = _kadd(e, kingdoms(), p, BLAST_KR)
+					if k.get("_new", false):
+						k.erase("_new")
+						k["blast"] = true)
 	return 0.3 + BLAST_T
 
 
@@ -593,7 +637,7 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 			var cl: float = _cell(e)
 			var sx: float = cl * 0.5
 			while sx < float(ww.len):
-				km2.add(from + dv * sx, _kr(e), "boss", e, 8.0)
+				_kadd(e, km2, from + dv * sx, _kr(e), false).erase("_new")
 				sx += cl
 		for kk in 3:   # 11-30：冲斩路线两侧各甩 3 枚刃波（沿线逐枚，垂直飞出 300）
 			var q: Vector2 = from + dv * float(ww.len) * (0.25 + 0.25 * kk)
@@ -655,7 +699,7 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		pts.append(g.combat.arena_clamp(g.ppos + f * (-150.0 + 170.0 * k), 60.0))
 	for k in 4:
 		var p: Vector2 = pts[k]
-		later(e, 0.15 * k, func(): km.add(p, 140.0, "boss", e, 12.0))
+		later(e, 0.15 * k, func(): _kadd(e, km, p, 140.0).erase("_new"))
 	var prev: Vector2 = e.pos
 	var acc := 0.0
 	for k in 4:
