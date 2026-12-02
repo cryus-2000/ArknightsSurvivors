@@ -633,6 +633,14 @@ func _own_bullets(cv, now: float) -> void:
 		var st: String = str(b.get("src_type", ""))
 		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer") and not b.has("wv"):   # 12-03 弧形刃 / 冲击波（wv 组）一律走 _long_wave 画成一整道
 			continue   # 12-01 / 12-03 用户定（docs/spec/bullets.md §1）：萨米全部 Boss 弹 + 施法者弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
+		if b.has("wv") and (st == "blade" or st == "wanderer"):
+			# 12-03：弧形刃 / 冲击波一律整道画（不论 mc 标记）；之前没走到这里的组被水月弹逐颗画成一串红色小月牙
+			b["sfx_seen"] = true
+			b["own_draw"] = true
+			b["sfx_own"] = true
+			var vw: Vector2 = b.vel if (b.vel as Vector2).length_squared() >= 1.0 else b.get("v0", Vector2.RIGHT)
+			_long_wave(cv, b, vw)
+			continue
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
 			continue
