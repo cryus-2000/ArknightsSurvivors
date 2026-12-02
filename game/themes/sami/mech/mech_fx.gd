@@ -1407,10 +1407,19 @@ func _blade_front(w, now: float) -> void:
 				w.tb_poly(PackedVector2Array([p - vv, p + tt, p + vv, p - tt]), BLOOD[2])
 				w.tb_poly(PackedVector2Array([p - vv * 0.6, p + tt * 0.5, p + vv * 0.6, p - tt * 0.5]), Color(1, 0.9, 0.85))
 			continue
+		if ev[0] == "imp":   # 12-02 国度斩击落点冲击（裂地 v3 做法）：裂纹 + 墨烟尘墙 + 0.2 秒余震
+			if age > 0.9:
+				continue
+			keep.append(ev)
+			if age >= 0.0:
+				_impact(w, ev, age)
+			continue
 		if ev[0] == "exec":
 			if age > 0.62:
 				continue
 			keep.append(ev)
+			if age >= -0.12 and age < 0.0:
+				_exec_charge(w, ev, age)
 			if age >= 0.0:
 				_exec_slash(w, ev, age)
 			continue
@@ -6403,6 +6412,8 @@ func _redslash2(w, x: Dictionary, u: float, first: bool) -> void:
 	var L: float = float(x.r)
 	if first:
 		sparks(p, float(x.ang), 0.5, 10, 380.0, [Color(1, 0.95, 0.92), BLOOD[3], BLOOD[2], BLOOD[1]], true, 0.3)
+		var pj: float = clampf((g.ppos - p).dot(d), 40.0, L)   # 12-02：刃头扫过队长投影处时落点冲击（判定不动）
+		bevents.append(["imp", p + d * pj, float(x.ang), g.t + float(x.get("life", 0.25)) * pj / (1.15 * L), 0, absi(hash(p)) % 9973])
 	var hu: float = clampf(u * 1.15, 0.0, 1.0)
 	var h: Vector2 = p + d * L * hu
 	var tail: Vector2 = p + d * L * maxf(0.0, hu - 0.35)
@@ -6414,7 +6425,8 @@ func _redslash2(w, x: Dictionary, u: float, first: bool) -> void:
 	var pts := PackedVector2Array([h + nv * W - d * back, h + d * 3.0, h - nv * W - d * back, h - d * 1.0])
 	w.tb_poly(pts_o, Color(OLC, al))
 	w.tb_poly(pts, Color(BK, al))
-	w.tb_poly(PackedVector2Array([h + nv * W * 0.6 - d * back * 0.6, h + d * 2.0, h - nv * W * 0.6 - d * back * 0.6, h]), Color(BLOOD[2], al))
+	var hot: bool = u * float(x.get("life", 0.25)) < 0.034   # 12-02：出手第一帧刃口白热
+	w.tb_poly(PackedVector2Array([h + nv * W * 0.6 - d * back * 0.6, h + d * 2.0, h - nv * W * 0.6 - d * back * 0.6, h]), Color(1.0, 0.97, 0.92, al) if hot else Color(BLOOD[2], al))
 	w.tb_line(_snap(h + nv * W * 0.8 - d * back * 0.55), _snap(h + d * 3.0), Color(1, 1, 0.97, al), 2.0)
 	w.tb_line(_snap(h - nv * W * 0.8 - d * back * 0.55), _snap(h + d * 3.0), Color(1, 1, 0.97, al), 2.0)
 
@@ -6509,8 +6521,14 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 		ext = 1.0 - (1.0 - ext) * (1.0 - ext)
 		var al: float = 1.0 - clampf((age - 0.06) / 0.24, 0.0, 1.0)
 		var tip: Vector2 = o + d * Lh * ext
-		w.tb_line(_snap(o), _snap(tip), Color(BLOOD[2], al), 3.0)
-		w.tb_line(_snap(o + d * 4.0), _snap(tip - d * 4.0 * ext), Color(1.0, 0.86, 0.8, al), 1.0)
+		# 12-02 力量感：线不加粗；斩下瞬间整条白热一帧（≤ 1/30 秒），0.1 秒内冷却到亮红，之后再沉成暗红淡出
+		var lc: Color = Color(1.0, 0.97, 0.92) if age < 0.034 else (Color(1.0, 0.97, 0.92).lerp(BLOOD[2], clampf((age - 0.034) / 0.07, 0.0, 1.0)) if age < 0.104 else BLOOD[2].lerp(BLOOD[1], clampf((age - 0.104) / 0.15, 0.0, 1.0)))
+		w.tb_line(_snap(o), _snap(tip), Color(lc, al), 3.0)
+		if age >= 0.034:
+			w.tb_line(_snap(o + d * 4.0), _snap(tip - d * 4.0 * ext), Color(1.0, 0.86, 0.8, al * clampf(1.0 - (age - 0.034) / 0.1, 0.0, 1.0)), 1.0)
+		if ext >= 1.0 and ev.size() <= 10:
+			ev.append(true)
+			bevents.append(["imp", o + d * Lh - Vector2(0, -12), a, g.t, 0, sd])   # 落点冲击（地面坐标：斩线画在 -12 高度）
 		if ext >= 1.0:
 			var cs: float = 14.0 * (0.6 + 0.4 * al)
 			for dd in [Vector2(1, 0), Vector2(0, 1)]:
@@ -6525,6 +6543,87 @@ func _exec_slash(w, ev: Array, age: float) -> void:
 			var v: Vector2 = dd * cs
 			var t2: Vector2 = Vector2(-dd.y, dd.x) * 3.0
 			w.tb_poly(PackedVector2Array([o - v, o + t2, o + v, o - t2]), Color(1.0, 0.95, 0.9))
+
+
+func _trect(w, r: Rect2, c: Color) -> void:
+	w.tb_quad(r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), c)
+
+
+## 处刑蓄力（出手前 0.12 秒）：刃尖处几粒暗红 / 白点从不规整的远处往里吸、越收越亮（不画圈）
+func _exec_charge(w, ev: Array, age: float) -> void:
+	var o: Vector2 = (ev[1] as Vector2) + Vector2(0, -12) + Vector2.from_angle(float(ev[2])) * 18.0
+	var u: float = clampf(1.0 + age / 0.12, 0.0, 1.0)   # 0 → 1
+	var sd: int = int(ev[6]) if ev.size() > 6 else 0
+	for i in 7:
+		var hs: int = absi(hash(Vector2i(sd + 77, i)))
+		var aa: float = float(hs % 628) / 100.0
+		var rr: float = (14.0 + float((hs >> 8) % 18)) * (1.0 - u)
+		var q: Vector2 = _snap(o + Vector2(cos(aa), sin(aa) * 0.8) * rr)
+		_trect(w, Rect2(q - Vector2(2, 2), Vector2(4, 4)) if i % 3 == 0 else Rect2(q - Vector2(1, 1), Vector2(2, 2)), BLOOD[2] if u < 0.7 else Color(1.0, 0.9, 0.85))
+	var cs: float = 2.0 + 3.0 * u
+	_trect(w, Rect2(_snap(o) - Vector2(cs, cs) * 0.5, Vector2(cs, cs)), Color(1.0, 0.95, 0.9, 0.5 + 0.5 * u))
+
+
+## 落点冲击（裂地 v3 做法，压成细线风格）：不规整分叉裂纹 0.06 秒裂开、0.2 秒余震再裂长一截、0.9 秒淡掉；
+## 一圈不规整墨烟尘块向外隆起再落下；余震补几块碎屑 + 1 px 小震。没有放射线 / 同心圈
+func _impact(w, ev: Array, age: float) -> void:
+	var p: Vector2 = ev[1]
+	var a0: float = float(ev[2])
+	var sd: int = int(ev[5])
+	var fl: int = int(ev[4])
+	if fl & 1 == 0:
+		ev[4] = fl | 1
+		fl = ev[4]
+		for i in 13:
+			var hs: int = absi(hash(Vector2i(sd + 3, i)))
+			var aa: float = a0 + PI + float(hs % 628) / 100.0
+			var rr: float = 8.0 + float((hs >> 6) % 16)
+			var out := Vector2(cos(aa), sin(aa) * 0.7)
+			_add(p + out * rr, out * rng.randf_range(40.0, 110.0) + Vector2(0, -rng.randf_range(110.0, 210.0)), rng.randf_range(0.45, 0.65), [BK, FOG[1], FOG[2], BK][i % 4], rng.randf_range(5.0, 8.0), 3, 620.0)
+		sparks(p, a0, 0.9, 6, 260.0, BLOOD, true, 0.25)
+	if age >= 0.2 and fl & 2 == 0:
+		ev[4] = fl | 2
+		for i in 5:
+			var aa2: float = rng.randf() * TAU
+			_add(p + Vector2(cos(aa2), sin(aa2) * 0.7) * rng.randf_range(10.0, 26.0), Vector2(cos(aa2), sin(aa2) * 0.7) * 50.0 + Vector2(0, -rng.randf_range(60.0, 120.0)), 0.4, [BK, FOG[1]][i % 2], rng.randf_range(4.0, 6.0), 3, 620.0)
+		g.world.kick(Vector2.from_angle(a0), 1, 0.06)
+	var al: float = 1.0 - clampf((age - 0.5) / 0.4, 0.0, 1.0)
+	var grow: float = clampf(age / 0.06, 0.0, 1.0)
+	if age >= 0.2:
+		grow += 0.35 * clampf((age - 0.2) / 0.05, 0.0, 1.0)   # 余震：再裂长一截
+	var hotk: float = clampf(1.0 - age / 0.35, 0.0, 1.0)
+	for i in 4:
+		var hs: int = absi(hash(Vector2i(sd + 41, i)))
+		var aa: float = a0 + (float(i) - 1.5) * 0.9 + float(hs % 60 - 30) / 100.0
+		if i == 3:
+			aa = a0 + PI + float(hs % 80 - 40) / 100.0
+		var L: float = (26.0 + float((hs >> 7) % 34)) * grow
+		_icrack(w, p, aa, L, sd + i * 13, al, hotk)
+
+
+## 细裂纹（宽 3 / 2 px 交替，带一个分叉；暗槽 + 新裂时缝里透红）；al 透明度，hot 0–1 透红程度
+func _icrack(w, a: Vector2, ang: float, L: float, sd: int, al: float, hot: float) -> void:
+	if L < 3.0 or al <= 0.0:
+		return
+	var d := Vector2.from_angle(ang)
+	var nv := d.orthogonal()
+	var prev: Vector2 = _snap(a)
+	var x := 0.0
+	var i := 0
+	while x < L:
+		x = minf(L, x + 7.0 + float(absi(hash(Vector2i(sd, i))) % 7))
+		var j: float = (float(absi(hash(Vector2i(sd + 5, i))) % 100) / 50.0 - 1.0) * 4.0
+		var q: Vector2 = _snap(a + d * x + nv * j * 0.85)
+		var wd: float = 3.0 if x < L * 0.6 else 2.0
+		w.tb_line(prev, q, Color(0.07, 0.03, 0.06, 0.9 * al), wd)
+		if hot > 0.0:
+			w.tb_line(prev, q, Color(BLOOD[2].lerp(BLOOD[1], 1.0 - hot), al * hot), 1.0)
+		if i == 1 and L > 18.0:
+			var sg: float = 1.0 if absi(hash(Vector2i(sd + 9, i))) % 2 == 0 else -1.0
+			var bq: Vector2 = _snap(q + Vector2.from_angle(ang + sg * (0.6 + float(absi(hash(Vector2i(sd, 99))) % 40) / 100.0)) * L * 0.45)
+			w.tb_line(q, bq, Color(0.07, 0.03, 0.06, 0.85 * al), 2.0)
+		prev = q
+		i += 1
 
 
 ## 游荡者「黑毯之刃」：国度黑雾里一前两后竖起 3 把黑刃（0–0.2 秒冒头），0.3 秒时一起朝队长倒下斩出（r70 小刀光，同刃波 40°），之后沉回雾里
