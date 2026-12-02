@@ -2559,3 +2559,37 @@ wasm 容量两主题都是进局 286、后期 344 MB（摸过的页 273–280）
 - **开界面那一下**：多出的重新画字落在暂停画面里，比不清多约 10–80 ms，手机按 4 倍估最多约 0.3 秒。这时游戏已经停住，只是卡片动画可能顿一下。
 - **内存**：每次清约省 20 MB 字形页（§47 表）。
 - **弃用的补字办法**：试过「把清之前用过的全部字形都补回」，取字符时报 `Parameter "fd" is null`，已删掉。
+
+## 51. 手机网页 wasm 堆容量：286 → 198 MB（12-03，分支 claude/wasm-cap-1202，基于 main e1c85b5a9）
+
+wasm 堆只涨不缩，每次约 ×1.2（138 → 165 → 198 → 238 → 286 → 344）。容量由「任何一刻的 live 峰值」决定，开机 / 出发时的编译临时内存和局中一次性的大分配都会把它永久撑大。
+
+**量法**
+- `--memlive`：每次容量涨打印 `← 容量涨` 和触发处；debug 模板（`PERFWEB_DEBUG=1`）另打 grow 调用栈与 static 记账。
+- 启动页、出发预读每读一个脚本打印一行 `boot:` / `pre:`，能看出哪一项涨了多少。
+- 手机模拟 dpr3、水月 / 萨米、种子 13、斯卡蒂队长；草稿脚本 `perf_web.py run --mobile --dpr 3 -- --memlive --heapprobe ...`。
+
+**找到的四处**
+1. **局中约 4:00 那块 22 MB**：autotest 定时截整屏（`get_image` 临时一份 2532×1170 RGBA + PNG 编码）。网页存不了 PNG，改为网页不截（8ede684c1）。容量 344 → 286。
+2. **boot_order.json 过期**：74 项，很多脚本没列，读 main.tscn 时并成一批编译。重生成 153 项（2df0e8d3f）。
+3. **标题页带出 game.gd**：perf_report / run_stats_screen preload 了 game.gd，标题页一读就整圈编译。改为进局时现取（2df0e8d3f）。标题 live 247 → 140，容量 286 → 165。
+4. **出发时 game.gd 那一圈整圈编译**：game.gd 和 17 个子系统 / 界面模块互相 preload，成一圈 39 个脚本、约 1.5 MB 源码，加上 50 个没缓存的依赖，一次 `load()` 全编译，临时峰值 +95–107 MB。
+   - 8eea5d0c7：圈外依赖按 `data/boot_game_order.json`（gen_boot_order.py 生成）叶子在前逐个先读（`title_base.game_pre`，引用留在 `_pre_held`，否则被放掉、进局再编一遍）；11 个局中界面 / 流程模块改用到时才读（getter `_lz_x`）。出发 +95，容量仍 286。
+   - 29bc84322：拆圈。game.gd 不再 preload 这 17 个模块，成员初始化改 `load(...).new(self)`；退场时长 DEATH_T / DEATH_LAMP_T 挪到 game.gd。最大一批变成 world 那组 7 个、339 KB，game.gd 单独 155 KB。
+   - 6848cbee7：模块成员不再带类型，16 处 `:=` 推断改 `=`。
+
+**前后**（release 模板，单位 MB）
+
+| | e1c85b5a9 | 2df0e8d3f | 8eea5d0c7 | 6848cbee7 |
+|---|---|---|---|---|
+| 标题 live / 容量 | 247 / 286 | 140 / 165 | 140 / 165 | 140 / 165 |
+| 出发跳升 | — | +107 | +95 | +36 |
+| 局中 live | 249–265 | 248–260 | 235–247 | 176–193 |
+| 局终容量（水月） | 344 | 286 | 286 | **198** |
+| 局终容量（萨米，到 t=540） | 286 | — | — | **238** |
+
+- **水月**：出发后容量 198，到 t=240 不再涨，live 峰值 193。
+- **萨米**：t≈180 起萨米敌人贴图陆续读入（e_sami_shaman 等），live 涨到 211，容量 198 → 238，之后到 t=540 不再涨。这是正常内容占用，不是临时峰值。
+- **测量局限**：水月这条测量局（--realtime --rtfrom=540）在本分支和基线上都停在 t=240，局时不再推进、到点超时，原因未查。所以水月只量到 4:00，后段容量没量到。
+- **检查**：core / memory_pressure / theme_parity / ui_smoke / card_desc / touch_layout / title_menu / run_stats / settlement / gallery_demo / enemy_demo / boss_trial / boss_trial_ui / mid_boss / final_boss_completion / flow_sweep / onboard_forced / tour / render_perf / hud_lifetime / smoke（29 项）全过。
+- **以后加模块**：别在 game.gd 里 preload 会 preload game.gd 的脚本。成员用 `load(...).new(self)`，它的返回值不要用 `:=` 推断。改完重跑 `python tools/gen_boot_order.py`。
