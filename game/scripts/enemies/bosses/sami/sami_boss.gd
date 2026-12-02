@@ -36,6 +36,11 @@ func act_i(e: Dictionary) -> int:
 	return int(e.get("gates_passed", 0))
 
 
+## 图鉴 / --flashspawn=<类型>2 直接进二幕（12-02 fx 录像要用；同 path.gd 写法）
+func setup_preview_phase2(e: Dictionary) -> void:
+	e.gates_passed = maxi(1, int(e.get("gates_passed", 0)))
+
+
 ## ---- 弹幕（mid_cards 通用弹体：tier 0 小 / 1 中 / 2 大；o 同 MC.shot：hold 显形秒、acc、turn、split、life）
 func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
 	var o2: Dictionary = o.duplicate()

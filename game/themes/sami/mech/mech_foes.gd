@@ -10,6 +10,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 const MECH_BOSS_KINGDOM := ["blade", "wanderer", "cresson"]
 
 var g: Game

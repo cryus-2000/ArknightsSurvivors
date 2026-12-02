@@ -24,8 +24,8 @@ const BEAT := [3.2, 2.4]  # 压力层「挥刃」节拍：一幕 / 二幕（11-3
 
 ## 12-02 强度（docs/393 §15.22）：中期 Boss 招式倍率 pat_x_blade 7.2 / wanderer 9.1，处刑 / 追猎名义 % 乘完都远超 40%，
 ## 实际每下都顶在 combat 的单发上限 40%（测试台每击均 36–38%），只降名义 % 不起作用 → 这两招按队长最大生命直接封顶到原实际的约 2/3
-const HIT_EXEC := 0.26    # 处刑（原实际 ≈ 38–40%）
-const HIT_CHASE := 0.24   # 追猎·折返每段 / 收尾横斩（原实际 ≈ 36%）
+const HIT_EXEC := 0.31    # 处刑（原实际 ≈ 38–40%；12-02 回拉 26 → 31，§15.24）
+const HIT_CHASE := 0.28   # 追猎·折返每段 / 收尾横斩（原实际 ≈ 36%；12-02 回拉 24 → 28）
 
 func _hpcap(w: Dictionary, k: float) -> void:
 	w.dmg = minf(float(w.dmg), k * g.max_hp)
@@ -573,17 +573,18 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 	if e.get("dead", false):
 		return
 	if i == 0:
-		e.ch_hit = false
+		e.ch_n = 0
 	var tgt: Vector2 = _pred(LEAD)
 	var a: float = (tgt - e.pos).angle()
 	var ln: float = clampf(e.pos.distance_to(tgt) + 60.0, 300.0, 420.0)
-	# 12-02 强度（docs/393 §15.22）：22 / 16% → 15 / 11%（约 2/3），不吃国度 ×1.5；同一次突进里中过一段，后面几段（含收尾横斩）不再伤人，命中后保护 0.5 秒
-	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.15 if i == 0 else 0.11, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})
+	# 12-02 强度（docs/393 §15.22 / 15.24）：22 / 16% → 15 / 11%（约 2/3），不吃国度 ×1.5；命中后保护 0.5 秒；
+	# 同一次突进（三段 + 收尾横斩）最多吃两下：中满两下后剩下的只剩画面
+	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.15 if i == 0 else 0.11, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD, "no_kingdom": true, "mute": int(e.get("ch_n", 0)) >= 2})
 	_hpcap(w, HIT_CHASE)
 	var from: Vector2 = e.pos
 	w.cb = func(ww):
 		if not ww.get("mute", false) and g.tele.hits_leader(ww):
-			e.ch_hit = true
+			e.ch_n = int(e.get("ch_n", 0)) + 1
 			g.invuln = maxf(g.invuln, 0.5)
 		_fx("dash", from, float(ww.ang), float(ww.len))   # 画面：冲刺黑色残影 + 地上斩痕（mech_fx）
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
@@ -603,7 +604,7 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 		else:
 			later(e, 0.35, func():
 				pose(e, 1.3)
-				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.12, "", {"track": 0.1, "no_kingdom": true, "mute": bool(e.get("ch_hit", false))})   # 11-30：90° r 150，锁定 ≥1.23；12-02：18% → 12%
+				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.12, "", {"track": 0.1, "no_kingdom": true, "mute": int(e.get("ch_n", 0)) >= 2})   # 11-30：90° r 150，锁定 ≥1.23；12-02：18% → 12%
 				_hpcap(w2, HIT_CHASE)
 				w2.cb = func(ww2):
 					_ent(e, {"k": "slash", "pos": e.pos, "ang": float(ww2.ang), "r": 150.0, "life": 0.3})
@@ -633,9 +634,10 @@ func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			e.erase("glide")
 			e.sunk_until = g.t
 			_ent(e, {"k": "vortex", "pos": p, "r": 22.0, "life": 0.7})
-			var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.7, 0.14, "国度猎斩" if i == 0 else "", {"track": 0.2, "pos": p})
+			# 12-02：判定长度同处刑 = 锁定时刃尖到队长投影 + 40（上限 900，aim_len），画面沿用处刑整套；三块都带 fx = hunt 给画面认
+			var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.7, 0.14, "国度猎斩" if i == 0 else "", {"track": 0.2, "pos": p, "aim_len": 900.0, "fx": "hunt"})
 			w.cb = func(ww):
-				_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": 900.0, "life": 0.25})
+				_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 				_wave(e, p, float(ww.ang), deg_to_rad(20.0), 5, 30.0))   # 11-30：斩光出手时刀口顺手带出一道 40° 刃波
 	_sink(e, 0.3)
 	return 0.3 + 1.0 * n
