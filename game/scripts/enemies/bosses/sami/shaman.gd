@@ -51,6 +51,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	# 12-03 祭鼓（docs/393 §16.1）：主动换位、馈赠挪到小节第 4 拍（空拍），出招结算对齐第 1 拍，都在 _beat 里
 	e.ready_now = ready
 	_balls(e, dt)
+	_chop(e, dt)
 	_beat(e)
 
 
@@ -235,9 +236,14 @@ func _cast(e: Dictionary, m: Array, bar: int) -> void:
 
 ## 本幕招式轮换（每幕 4 招；个性招 = 馈赠 + 齐鸣，在空拍上，不进轮换）
 func _rotation(e: Dictionary) -> Array:
+	# 12-03 招式类型表（docs/393 §16.7）：空洞招牌「腐树 + 砍树」——一幕 A / D / C / 腐树，二幕 E / A / G 道标 / 腐树；陷落不变
+	if _hol(e):
+		if act_i(e) < 1:
+			return [_a(), _d(), _c(), _r()]
+		return [_e(), _a(), _g(), _r()]
 	if act_i(e) < 1:
 		return [_a(), _d(), _c(), _f()]
-	return [_e(), _a(), _g() if _hol(e) else _f(), _d()]
+	return [_e(), _a(), _f(), _d()]
 
 
 ## 跳步：按击退写法自推 ln（初速 √(1800·ln)，900/s² 减速）
@@ -272,14 +278,16 @@ func _g() -> Array:
 	return ["虚无道标", 12.0, 0.0, 9999.0, _g_beacon]
 
 
+func _r() -> Array:
+	return ["腐树", 14.0, 0.0, 9999.0, _r_rot]
+
+
 func moves(e: Dictionary) -> Array:
 	return _rotation(e)   # 12-03 祭鼓：每幕 4 招按小节轮换（_plan）
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_a(), _c(), _d(), _e(), _f()]
-	if _hol(e):
-		a.append(_g())
+	var a: Array = [_a(), _c(), _d(), _e(), _g(), _r()] if _hol(e) else [_a(), _c(), _d(), _e(), _f()]
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
 
 
@@ -315,7 +323,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var n: int = path.size()   # 小怪落点数 = n - 1，再加一个队长落点
 	for i in range(1, n + 1):
 		var last: bool = i == n
-		var pct: float = (0.16 if last else 0.12) * (pow(0.9, i - 1) if _hol(e) else 1.0)
+		var pct: float = (0.16 if last else 0.12) * pow(0.85, i - 1)   # 12-03 §16.7：按原作每跳 ×0.85（两只都衰减；原来只有空洞 ×0.9）
 		var p: Vector2 = Vector2.INF if last else path[i]
 		later(e, 0.3 * (i - 1), func():
 			var q: Vector2 = g.ppos if last else p
@@ -480,9 +488,55 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in 4:
 		var p: Vector2 = vs[k]
 		var q: Vector2 = vs[(k + 1) % 4]
-		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.5 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p})
+		# 12-03 §16.7：读法从「找缺口」改「卡时机」——四条边顺序结算拉开到每 0.6 秒一条，跨过已结算的那条边出去；带 seq 给画面标顺序号
+		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1})
 		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
-	return 2.6
+	return 2.9
+
+
+## ---- 腐树（空洞，12-03 招式类型表 §16.7：可破坏物 + 打掉；关卡「夺树者」：它引来躯壳，要把萨米的族树尽数腐化）：
+## 雪祀抬杖 0.4 秒，朝离队长最近的一棵完好族树甩出一颗腐化球（同馈赠球：沿链 260 px/秒，队长身体 / 冲刺可拦下，拦下同馈赠——冻僵 2.5 秒受伤 ×1.5）；
+## 球到树 → 树腐化 20 秒、每 8 秒刷 3 只躯壳（原有逻辑）。腐化中的树可以砍：队长站在树 70 内累计 3 秒（e.trees[i].chop 0–3，给画面画进度），
+## 砍倒 → 腐化结束、树倒 15 秒（这期间不能再被腐化），雪祀冻僵 2 秒。「站着砍」是本作拟（树不是敌人实体，没有生命条）
+const CHOP_R := 70.0
+const CHOP_T := 3.0
+
+
+func _r_rot(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var best = null
+	var bd := INF
+	for t in e.get("trees", []):
+		if float(t.rot) > g.t or float(t.get("fell", 0.0)) > g.t:
+			continue
+		var dd: float = (t.pos as Vector2).distance_to(g.ppos)
+		if dd < bd:
+			bd = dd
+			best = t
+	if best == null:
+		return -1.0
+	pose(e, 0.4)
+	if not e.has("balls") or (e.balls as Array).is_empty():
+		e["balls"] = []
+		e["gift_hit"] = 0
+	e.balls.append({"path": [e.pos, best.pos], "tgts": [], "tree": best, "seg": 0, "p": e.pos, "t0": g.t + 0.4, "dead": false, "rot": true})
+	e.move_name = "腐树"
+	e.move_t = g.t
+	return 1.0
+
+
+func _chop(e: Dictionary, dt: float) -> void:
+	for t in e.get("trees", []):
+		if float(t.rot) <= g.t:
+			t["chop"] = 0.0
+			continue
+		if g.ppos.distance_to(t.pos) < CHOP_R:
+			t["chop"] = float(t.get("chop", 0.0)) + dt
+			if float(t.chop) >= CHOP_T:
+				t.chop = 0.0
+				t.rot = g.t
+				t["fell"] = g.t + 15.0
+				g.combat.start_break(e, 2.0)
+				g.fx.append({"kind": "ring", "pos": t.pos, "r": 40.0, "life": 0.5, "max": 0.5, "col": Color(0.5, 0.85, 0.5)})
 
 
 ## ---- 馈赠：链路 = 雪祀 → 最近的小怪（每跳 ≤ hop），球沿链跳；二幕两条（左右各一）
@@ -517,7 +571,7 @@ func _gift(e: Dictionary) -> void:
 		var tree = null
 		if _hol(e):
 			for t in e.get("trees", []):
-				if float(t.rot) <= g.t and (c == 1 or t.pos.distance_to(cur) < hop * 2.0):
+				if float(t.rot) <= g.t and float(t.get("fell", 0.0)) <= g.t and (c == 1 or t.pos.distance_to(cur) < hop * 2.0):
 					tree = t
 					break
 			if tree != null:
@@ -581,7 +635,12 @@ func _balls(e: Dictionary, dt: float) -> void:
 ## 占位画法：链路（预画 0.8 秒）、馈赠球（金描边）、族树
 func _draw_gift(e: Dictionary, cv) -> void:
 	for t in e.get("trees", []):
+		if float(t.get("fell", 0.0)) > g.t:
+			cv.draw_line(t.pos, t.pos + Vector2(30, 8), Color(0.35, 0.3, 0.25, 0.7), 8.0)   # 倒下的树（占位）
+			continue
 		cv.draw_circle(t.pos, 26.0, Color(0.45, 0.2, 0.5, 0.7) if float(t.rot) > g.t else Color(0.3, 0.5, 0.35, 0.7))
+		if float(t.get("chop", 0.0)) > 0.0:
+			cv.draw_arc(t.pos, 34.0, -PI * 0.5, -PI * 0.5 + TAU * float(t.chop) / CHOP_T, 24, Color(0.6, 1.0, 0.6, 0.9), 3.0)
 	for b in e.get("balls", []):
 		if b.dead:
 			continue
