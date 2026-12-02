@@ -805,7 +805,7 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("sat", Bal.v("render/optical_sat", 1.0))
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
 	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))
-	mat.set_shader_parameter("vignette", _tv("vignette", "render/optical_vignette", 0.12))   # 主题可关暗角（萨米雪原：暗角在白雪上像脏边，docs/396 §10）
+	mat.set_shader_parameter("vignette", _tv("vignette", "render/optical_vignette", 0.12) * lerpf(1.0, _tv("vignette_boss", "render/optical_vignette_boss", 1.0), _tide_k))   # 12-03：主题可在最终 Boss 战（场地圈收拢）时压低暗角，弹幕可读性优先（萨米 0.9 → ×0.35）   # 主题可关暗角（萨米雪原：暗角在白雪上像脏边，docs/396 §10）
 	mat.set_shader_parameter("vignette_pow", _tv("vignette_pow", "render/optical_vignette_pow", 1.0))
 	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
 	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
