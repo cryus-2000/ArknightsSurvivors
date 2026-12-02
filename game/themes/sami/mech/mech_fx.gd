@@ -5227,7 +5227,7 @@ func _sham_beat(e: Dictionary, k: int) -> void:
 			var a: float = PI * (float(i) + 0.5) / 4.0 + rng.randf_range(-0.2, 0.2)
 			_spike(tip + Vector2(cos(a) * 14.0, sin(a) * 5.0 - 2.0), rng.randf_range(14.0, 24.0), rng.randf_range(6.0, 9.0), "shaman", -cos(a) * 0.5)
 		_sham_snow(tip, Vector2.UP, 14, 1.3)
-		sparks(tip + Vector2(0, -4), -PI * 0.5, 1.4, 6, 220.0, [IND[3], IND[2], IND[1]], true, 0.25)
+		sparks(tip + Vector2(0, -4), -PI * 0.5, 1.4, 6, 220.0, [IND[3], IND[2], IND[1], IND[0]], true, 0.25)
 		g.world.kick(Vector2(0, 1), 1, 0.08)
 	else:
 		_spike(tip, rng.randf_range(12.0, 16.0), 6.0, "shaman", fx * 0.3)
