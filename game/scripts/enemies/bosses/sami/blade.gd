@@ -57,11 +57,43 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		summon(e, "husk", 3, 70.0)
 	_glide(e, dt)
 	_ents(e, dt, km)
-	_carpets(e, km)
+	_trim_cover(e, km)
 	_beat(e, km)
 	_shades(e, km, dt)
 	_danmaku(e, km)
 	_group_pick(e, ready, dir, dist)
+
+
+## ---- 国度总覆盖封顶（12-02 协调人：v10 国度铺成十字 / 米字长臂、横贯半屏）：它自己的国度（脚印 / 引爆 / 猎杀铺的都算）并集面积
+## 超过一屏（1280×720）的 1/4 就从最旧的删起。并集按 40 px 格点估（每块只扫自己包围盒里的格，12 块约 900 次距离判断），只在块数变了时重算
+const COVER_K := 0.25
+const COVER_STEP := 40.0
+
+func _trim_cover(e: Dictionary, km) -> void:
+	if km == null:
+		return
+	var mine: Array = _mine(e, km)
+	if mine.size() == int(e.get("cov_n", -1)) and (mine.is_empty() or is_same(mine[mine.size() - 1], e.get("cov_last"))):
+		return
+	var budget: float = 1280.0 * 720.0 * COVER_K
+	while mine.size() > 1 and _cover(mine) > budget:
+		km._remove(mine[0], false)
+		mine.remove_at(0)
+	e.cov_n = mine.size()
+	e.cov_last = mine[mine.size() - 1] if not mine.is_empty() else null
+
+
+func _cover(ks: Array) -> float:
+	var seen := {}
+	for k in ks:
+		var c: Vector2 = k.pos
+		var r: float = float(k.r)
+		for ix in range(floori((c.x - r) / COVER_STEP), floori((c.x + r) / COVER_STEP) + 1):
+			for iy in range(floori((c.y - r) / COVER_STEP), floori((c.y + r) / COVER_STEP) + 1):
+				var q := Vector2((float(ix) + 0.5) * COVER_STEP, (float(iy) + 0.5) * COVER_STEP)
+				if q.distance_to(c) < r:
+					seen[Vector2i(ix, iy)] = true
+	return float(seen.size()) * COVER_STEP * COVER_STEP
 
 
 ## ---- 国度沿脚印铺格（12-01 原作对照，docs/393 §15.15：原作「本体走到哪，黑烟铺到哪」，按格铺、连成大片）：
@@ -439,29 +471,6 @@ func _ents(e: Dictionary, dt: float, km) -> void:
 	e.ents = keep
 
 
-## ---- 黑毯（D / E 共用，11-26 起只是场地）：{a, dir, len, spd, hw, t0, front, k}；铺完当临时国度
-func _carpets(e: Dictionary, km) -> void:
-	if not e.has("cps") or e.cps.is_empty():
-		return
-	var keep: Array = []
-	for c in e.cps:
-		var el: float = g.t - float(c.t0)
-		c.front = clampf(el * float(c.spd), 0.0, float(c.len))
-		if c.front >= float(c.len) and c.get("k") == null and km != null:
-			c.k = km.add_strip(c.a, c.a + c.dir * float(c.len), float(c.hw), e, float(c.stay))
-			c.done_t = g.t
-		if c.has("done_t") and g.t >= float(c.done_t) + float(c.stay):
-			continue
-		keep.append(c)
-	e.cps = keep
-
-
-func _lay(e: Dictionary, a: Vector2, dir: Vector2, ln: float, spd: float, hw: float, stay: float) -> void:
-	if not e.has("cps"):
-		e["cps"] = []
-	e.cps.append({"a": a, "dir": dir, "len": ln, "spd": spd, "hw": hw, "t0": g.t, "front": 0.0, "k": null, "stay": stay})
-
-
 ## 12-02 原作对照：国度静止铺地 → 删掉「呼吸」胀缩（原每 3 / 2.4 秒把它的国度 r 胀 40 / 60 再缩回）；k.r 恒为铺下时的半径，画面按同一半径画
 
 
@@ -526,19 +535,14 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## ---- D 黑毯·回旋（④；11-30 水月框架重排）：本体把刃插进地里原地旋身一圈：旋身斩 r 130（本体圈，预警 1.5，锁定 ≥1.34）；
-## 旋身甩出一圈 20 枚刃波（hold 0.25 后外扩到 620），缺口 2 个开在正对 / 背对队长的两条黑毯上（出口先标 0.9 秒 = 黑毯预警线）；
-## 四条黑毯（宽 90、长 330）十字铺开当场地 4 秒——从出口躲出去就站进国度，下一招挨得更重。
+## 旋身甩出一圈 20 枚刃波（hold 0.25 后外扩到 620），缺口 2 个开在正对 / 背对队长的方向。
+## 12-02：删掉十字铺开的四条黑毯和出口预警线（v10 读成原作对照里批过的十字黑线）；本体站的格本来就有脚印国度。
 ## 本体动作：0–0.6 刃插地（pose）→ 1.5 旋身结算 → 收刃 0.3
 func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (_pred(0.6) - e.pos).angle()
 	var c: Vector2 = e.pos
-	for j in 4:
-		w_line(e, a0 + PI * 0.5 * j, 330.0, 45.0, 0.9, 0.0, "", {"lock": false})
 	pose(e, 1.5)
 	var w := w_self(e, 130.0, 1.5, 0.16, "黑毯·回旋")
-	later(e, 0.9, func():
-		for j in 4:
-			_lay(e, c, Vector2.from_angle(a0 + PI * 0.5 * j), 330.0, 150.0, 45.0, 4.0))
 	w.cb = func(_ww):
 		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
 		_wave(e, c, a0, PI, 20, 60.0, 450.0, [a0, a0 + PI])
@@ -546,7 +550,7 @@ func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## ---- E 追猎·折返（11-28 改三段突进斩）：连冲三段，每段都重新瞄队长预判位置，长 300–420（半宽 36；第一段 0.8 / 锁定 0.6，后两段 0.6 / 0.6；
-## 冲速 sqrt(1800 × 长) ≈ 735–870 px/秒），段间停 0.35 秒；每段身后拖一条黑毯（场地 3 秒）；第三段冲完收尾横斩 120° r 180（锁定 ≥1.7），刀口溅 3 片
+## 冲速 sqrt(1800 × 长) ≈ 735–870 px/秒），段间停 0.35 秒；每段沿冲过的路径按格铺国度（8 秒，12-02 起不再拖直条黑毯）；第三段冲完收尾横斩 120° r 180（锁定 ≥1.7），刀口溅 3 片
 func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_dash_seg(e, 0)
 	return 0.8 + 0.6 * 2 + 0.35 * 2 + 1.4
@@ -562,8 +566,14 @@ func _dash_seg(e: Dictionary, i: int) -> void:
 	var from: Vector2 = e.pos
 	w.cb = func(ww):
 		_fx("dash", from, float(ww.ang), float(ww.len))   # 画面：冲刺黑色残影 + 地上斩痕（mech_fx）
-		_lay(e, from, Vector2.from_angle(float(ww.ang)), float(ww.len), 1600.0, 36.0, 3.0)
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
+		var km2 = kingdoms()
+		if km2 != null:   # 12-02：身后直条黑毯 → 沿实际冲过的路径按格铺国度（和脚印同一套地块，8 秒），连成不规则一片
+			var cl: float = _cell(e)
+			var sx: float = cl * 0.5
+			while sx < float(ww.len):
+				km2.add(from + dv * sx, _kr(e), "boss", e, 8.0)
+				sx += cl
 		for kk in 3:   # 11-30：冲斩路线两侧各甩 3 枚刃波（沿线逐枚，垂直飞出 300）
 			var q: Vector2 = from + dv * float(ww.len) * (0.25 + 0.25 * kk)
 			shot(e, q, dv.angle() + PI * 0.5, WAVE_SPD * 0.8, 1, _wpct(e), {"hold": 0.2, "life": 1.6})
@@ -737,10 +747,6 @@ func draw(e: Dictionary, cv) -> void:
 		cv.draw_line(sp + Vector2(6, -6), sp + Vector2(16, -26), Color(0.85, 0.1, 0.15, 0.95) if hot else Color(0.75, 0.78, 0.85, 0.6), 2.0)
 	var cb: Color = col(e)
 	var red := Color(0.62, 0.08, 0.12)
-	for c in e.get("cps", []):
-		if float(c.front) > 0.0 and c.get("k") == null:
-			var b: Vector2 = c.a + c.dir * float(c.front)
-			cv.draw_line(c.a, b, Color(0.06, 0.06, 0.08, 0.45), float(c.hw) * 2.0)
 	if _sunk(e):
 		cv.draw_set_transform(e.pos, 0.0, Vector2(1.0, 0.45))
 		cv.draw_circle(Vector2.ZERO, float(e.r) * 1.3, Color(0.03, 0.03, 0.05, 0.85))
