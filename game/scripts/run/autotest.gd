@@ -1364,7 +1364,7 @@ func step() -> void:
 		pool.off = previous
 		print("MATERIALSHOT %s particles=%d optical=%s" % [names[index], pool.pos.size(), g.optical_on])
 	# --shots 在平衡模式下也生效（平衡分支会提前 return）：特效连拍用 --balance --nodeath 跳过精英化演出
-	if g.mode == g.Mode.BALANCE and g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless":
+	if g.mode == g.Mode.BALANCE and g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless" and not OS.has_feature("web"):   # 网页存不了 PNG（/tmp 不可写），整屏 get_image 还会临时占 ~22 MB 把 WASM 容量撑到 344（docs/50 §51）
 		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_%d.png" % g.at_frames)
 		if Cfg.dev_args().has("--clutterlog"):
 			_clutter_log()
@@ -1865,7 +1865,7 @@ func step() -> void:
 	if Cfg.dev_args().has("--sptest") and g.at_frames % 120 == 0:
 		for o in g.squad.ops:
 			o.fill_sp()
-	if g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless":
+	if g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless" and not OS.has_feature("web"):   # 同上（docs/50 §51）
 		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_%d.png" % g.at_frames)
 	if bosstest and g.at_frames > 610 and bm_boss.is_empty() and ba_boss.is_empty() and hd_boss.is_empty():   # --bossmoves / --bossacts 自己数、放完才退
 		g.get_tree().quit()

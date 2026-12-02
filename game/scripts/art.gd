@@ -59,6 +59,7 @@ static func note_drop(name: String, t, bpp := 4) -> void:
 static var _ml := -1          # --memlive（网页测量）：每读一张贴图量一次堆里在用的 MB 与容量，涨了就打印（docs/319 §15）
 static var _ml_live := 0
 static var _ml_cap := 0
+static var _ml_peak := 0
 static var _outrun := {}
 static var enemy_pixels: Dictionary = {}
 static var _enemy_pixels_loaded := false
@@ -179,8 +180,10 @@ static func memlive(what: String, always := false) -> void:
 		return
 	var live := int(p[0])
 	var cap := int(p[1])
-	if always or live >= _ml_live + 1 or cap != _ml_cap:
-		var stv := OS.get_static_memory_usage()   # 调试版模板才有（引擎记账），发布版 0 不打
+	var stv := OS.get_static_memory_usage()   # 调试版模板才有（引擎记账），发布版 0 不打
+	var pkv := OS.get_static_memory_peak_usage()
+	if always or live >= _ml_live + 1 or cap != _ml_cap or pkv >= _ml_peak + 1048576:   # 记账峰值涨了也打（找编译临时峰值，docs/50 §51）
+		_ml_peak = pkv
 		print("PF MEMLIVE %s live=%d (%+d) cap=%d%s%s" % [what, live, live - _ml_live, cap, (" static=%.1f peak=%.1f" % [stv / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0]) if stv > 0 else "", "  ← 容量涨" if cap != _ml_cap and _ml_cap > 0 else ""])
 		_ml_live = live   # 只在打印时换基准：一张一张的小涨累计到 1 MB 也会报
 	_ml_cap = cap
