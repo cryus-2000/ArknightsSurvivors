@@ -58,7 +58,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	pick(e, ready and float(e.get("annihil_t", 0.0)) <= g.t, dir, dist)
 
 
-## ---- 压力层「冰屑环」（11-30，替换公共 ambient shard）：周身冰屑环朝队长留缺口；间隔随卡点加速 1.3 × 0.85^幕（一幕 1.3 → 末段 0.8 秒）
+## ---- 压力层「冰屑环」（11-30，替换公共 ambient shard）：间隔随卡点加速 1.3 × 0.85^幕（一幕 1.3 → 末段 0.8 秒）。
+## 12-03 协调人审 v3（整圈同心环 = 被否过的规整图形）：每次改成 2–3 段不完整弧（_arc_spans：每段 60–140°、开口不对齐、朝队长 ±20° 不出），
+## 各段起点离本体 10 / 55 / 100（顺序随机，相差 ≥40），同段内刺的间距 14–24° 不等。原作霜息是本体周围一圈寒冷（半径 2 格），弧段沿用「从本体往外」的走向
 func _shard_ring(e: Dictionary, dt: float) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
@@ -67,7 +69,77 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
-		ring(e, e.pos, 20, 80.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.amb_n) * 0.26, {"life": 6.0, "small": true})   # 11-30 结局密度：14 → 20 枚、单发 4% → 3%
+		_arc_shards(e, e.pos, 80.0, 0.03, {"life": 6.0, "small": true})
+
+
+func _arc_shards(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var spans: Array = _arc_spans((g.ppos - c).angle(), deg_to_rad(20.0))
+	var r0s: Array = [10.0, 55.0, 100.0]
+	r0s.shuffle()
+	for j in spans.size():
+		var a: float = float(spans[j][0]) + rng.randf_range(0.0, deg_to_rad(8.0))
+		while a <= float(spans[j][1]):
+			shot(e, c + Vector2.from_angle(a) * float(r0s[j]), a, spd, 1, pct, o)
+			a += rng.randf_range(deg_to_rad(14.0), deg_to_rad(24.0))
+
+
+## 2–3 段弧 [[起角, 止角], …]：每段 60–140°，段间开口各 ≥30° 且大小不一；avoid ± half 这一片不出（half = 0 时起角随机）。
+## 开口个数 = 段数（首尾之间那个开口在 half > 0 时就是 avoid 那片，再加上余量）
+func _arc_spans(avoid: float, half: float) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var n: int = rng.randi_range(2, 3)
+	var gmin: float = deg_to_rad(30.0)
+	var spans: Array = []
+	var tot := 0.0
+	for i in n:
+		var sp: float = rng.randf_range(deg_to_rad(60.0), deg_to_rad(140.0))
+		spans.append(sp)
+		tot += sp
+	var room: float = TAU - 2.0 * half - gmin * float(n)   # 弧 + 开口余量能用的角度
+	if tot > room:
+		for i in n:
+			spans[i] = float(spans[i]) * room / tot
+		tot = room
+	var extra: float = room - tot
+	var w: Array = []
+	var ws := 0.0
+	for i in n:
+		var x: float = rng.randf_range(0.15, 1.0)
+		w.append(x)
+		ws += x
+	var cur: float = avoid + half if half > 0.0 else rng.randf() * TAU
+	var out: Array = []
+	for i in n:
+		if i > 0 or half <= 0.0:
+			cur += gmin + extra * float(w[i]) / ws
+		out.append([cur, cur + float(spans[i])])
+		cur += float(spans[i])
+	return out
+
+
+## 指向队员 / 队长附近的方向（各加 ±20° 偏角），两两 ≥35° 且不正对（180° ± 25°），最多 n 条
+func _aim_dirs(c: Vector2, n: int) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var tg: Array = [g.ppos]
+	for o in g.squad.ops:
+		if not o.is_leader and o.pos != Vector2.INF:
+			tg.append(o.pos)
+	var out: Array = []
+	for t in 30:
+		if out.size() >= n:
+			break
+		var q: Vector2 = tg[t % tg.size()]
+		var a: float = (q - c).angle() + rng.randf_range(-deg_to_rad(20.0), deg_to_rad(20.0))
+		var ok := true
+		for b in out:
+			var d: float = absf(angle_difference(a, float(b)))
+			if d < deg_to_rad(35.0) or d > PI - deg_to_rad(25.0):
+				ok = false
+				break
+		if ok:
+			out.append(a)
+	return out
 
 
 func moves(e: Dictionary) -> Array:
@@ -201,21 +273,35 @@ func _branch(e: Dictionary, p: Vector2, a: float, ln: float) -> void:
 	w.pos = p
 
 
-## 冬夜：寒冷光环外扩成冰雾前沿（170 px/秒，到 700）；停驻点方向不起雾 = 出口（提前 0.9 秒标出）
+## 冬夜：寒冷光环外扩成冰雾前沿（170 px/秒，到 700）。
+## 12-03 协调人审 v3（整圈同心环 + 朝停驻点的等角放射线 = 被否过的规整图形）：前沿改成 2–3 段不完整的弧（_arc_spans，每段 60–140°，
+## 开口不对齐；离本体最近的停驻点方向必留开口），各段晚 0 / 0.25 / 0.5 秒出发（顺序随机，同一时刻半径相差 ≥40）；
+## 原来朝 4 个停驻点的等角提示线删掉，改成 2–3 道冰刺线指向队员 / 队长附近（±20°，长 380–620 各不相同，半宽 14，0.9 秒，12%，两两不正对）
 func _winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var gaps: Array = []
-	var first := true
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var avoid: float = rng.randf() * TAU
+	var best := INF
 	for s in e.stops:
-		if s.gone:
-			continue
-		var a: float = (s.pos - e.pos).angle()
-		gaps.append(a)
-		var w := w_line(e, a, 700.0, 40.0, 0.9, 0.0, "冬夜" if first else "", {"lock": first})
+		if not s.gone and e.pos.distance_to(s.pos) < best:
+			best = e.pos.distance_to(s.pos)
+			avoid = (s.pos - e.pos).angle()
+	var spans: Array = _arc_spans(avoid, deg_to_rad(18.0))
+	var ds: Array = [0.0, 0.25, 0.5]
+	ds.shuffle()
+	var arcs: Array = []
+	for j in spans.size():
+		arcs.append({"a0": float(spans[j][0]), "a1": float(spans[j][1]), "d": float(ds[j]), "r": 0.0, "hit": false})
+	var gaps: Array = []
+	for j in arcs.size():
+		var nx: Dictionary = arcs[(j + 1) % arcs.size()]
+		gaps.append(float(arcs[j].a1) + wrapf(float(nx.a0) - float(arcs[j].a1), 0.0, TAU) * 0.5)   # 开口中心（画面用）
+	w_self(e, 80.0, 0.9, 0.0, "冬夜")
+	var first := true
+	for a in _aim_dirs(e.pos, rng.randi_range(2, 3)):
+		var w := w_line(e, float(a), rng.randf_range(380.0, 620.0), 28.0, 0.9, 0.12, "", {"lock": first})
 		w.pos = e.pos
 		first = false
-	if first:
-		w_self(e, 80.0, 0.9, 0.0, "冬夜")
-	e["winter"] = {"t0": g.t + 0.9, "c": e.pos, "gaps": gaps, "hit": false}
+	e["winter"] = {"t0": g.t + 0.9, "c": e.pos, "arcs": arcs, "gaps": gaps, "hit": false, "r": 0.0}
 	return 1.4
 
 
@@ -223,19 +309,24 @@ func _tick_winter(e: Dictionary) -> void:
 	var wi = e.get("winter")
 	if not (wi is Dictionary) or g.t < float(wi.t0):
 		return
-	var r: float = (g.t - float(wi.t0)) * 170.0
-	if r > 700.0:
-		e.erase("winter")
-		return
-	wi["r"] = r
 	var dv: Vector2 = g.ppos - wi.c
-	if wi.hit or absf(dv.length() - r) > 14.0:
-		return
-	for a in wi.gaps:
-		if absf(angle_difference(dv.angle(), float(a))) < atan2(50.0, maxf(40.0, r)):
-			return
-	wi.hit = true
-	hit_now(e, g.ppos, 1.0, 0.13, {"chill": 1.0})
+	var live := false
+	var rmax := 0.0
+	for arc in wi.arcs:
+		var r: float = maxf(0.0, (g.t - float(wi.t0) - float(arc.d)) * 170.0)
+		arc.r = r
+		rmax = maxf(rmax, r)
+		if r <= 700.0:
+			live = true
+		if wi.hit or r <= 0.0 or r > 700.0 or absf(dv.length() - r) > 14.0:
+			continue
+		var a: float = float(arc.a0) + wrapf(dv.angle() - float(arc.a0), 0.0, TAU)
+		if a <= float(arc.a1):
+			wi.hit = true
+			hit_now(e, g.ppos, 1.0, 0.13, {"chill": 1.0})
+	wi["r"] = minf(rmax, 700.0)
+	if not live:
+		e.erase("winter")
 
 
 ## ---- 二幕
@@ -330,8 +421,16 @@ func _totem(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 长冬：场上 8 处积雪依次冻成冰柱（r50，1.0 / 0.69），立 4 秒挡路；他狂奔撞上会撞碎、溅 4 块大冰块
 func _long_winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var c: Vector2 = center(e)
-	for k in 8:
-		var p: Vector2 = c + Vector2.from_angle(TAU * k / 8.0 + 0.3) * (180.0 + 120.0 * (k % 2))
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var angs: Array = []
+	for t in 80:   # 12-03：不再等角排一圈；随机角、两两 ≥30°，半径 160–320 各不相同
+		if angs.size() >= 8:
+			break
+		var a: float = rng.randf() * TAU
+		if angs.all(func(b): return absf(angle_difference(a, float(b))) >= deg_to_rad(30.0)):
+			angs.append(a)
+	for k in angs.size():
+		var p: Vector2 = c + Vector2.from_angle(float(angs[k])) * rng.randf_range(160.0, 320.0)
 		later(e, 0.15 * k, _pillar.bind(e, p, k == 0))
 	return 2.4
 
@@ -377,7 +476,7 @@ func _sprint_one(e: Dictionary, k: int) -> void:
 	w.cb = func(_ww):
 		later(e, 0.55, func():
 			w_self(e, 120.0, 0.6, 0.08, "", {"lock": false})
-			ring(e, e.pos, 14, 180.0, 1, 0.08, gaps_at(e.pos), 0.0, {"hold": 0.6, "life": 3.0})
+			_arc_shards(e, e.pos, 180.0, 0.08, {"hold": 0.6, "life": 3.0})   # 12-03：整圈 → 不完整弧段
 			vuln(e, 1.2, 1.4))
 
 
@@ -388,7 +487,7 @@ func _collapse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var pts: Array = []
 	var a0: float = (g.ppos - c).angle()
 	for k in 3:
-		pts.append(c + Vector2.from_angle(a0 + TAU * k / 3.0 + 0.5) * ar * 0.85)
+		pts.append(c + Vector2.from_angle(a0 + TAU * k / 3.0 + 0.5 + g.rng_enemy.randf_range(-0.35, 0.35)) * ar * g.rng_enemy.randf_range(0.75, 0.9))   # 12-03：不再正三角
 	var first := true
 	for p in pts:
 		w_circle(e, p, 60.0, 1.0, 0.15, "坍缩" if first else "", {"lock": first})
@@ -431,8 +530,10 @@ func draw(e: Dictionary, cv) -> void:
 	for o in e.get("obst", []):
 		cv.draw_circle(o.pos, float(o.r), Color(0.8, 0.92, 1.0, 0.9))
 	var wi = e.get("winter")
-	if wi is Dictionary and wi.has("r"):
-		cv.draw_arc(wi.c, float(wi.r), 0.0, TAU, 64, Color(0.85, 0.92, 1.0, 0.6), 8.0)
+	if wi is Dictionary and wi.has("arcs"):
+		for arc in wi.arcs:
+			if float(arc.r) > 0.0 and float(arc.r) <= 700.0:
+				cv.draw_arc(wi.c, float(arc.r), float(arc.a0), float(arc.a1), 24, Color(0.85, 0.92, 1.0, 0.6), 8.0)
 	var pl = e.get("pull")
 	if pl is Dictionary:
 		for p in pl.pts:
@@ -478,10 +579,9 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 	var wi = e.get("winter")
 	if wi is Dictionary and g.t >= float(wi.t0) - 0.3:
 		var dv: Vector2 = q - (wi.c as Vector2)
-		var r: float = maxf(0.0, (g.t - float(wi.t0)) * 170.0)
-		if front_hit(dv.length(), r, 170.0, pad, 14.0):
-			for a in wi.gaps:
-				if absf(angle_difference(dv.angle(), float(a))) < atan2(50.0, maxf(40.0, dv.length())) * 0.8:
-					return false
-			return true
+		for arc in wi.get("arcs", []):
+			var r: float = maxf(0.0, (g.t - float(wi.t0) - float(arc.d)) * 170.0)
+			var a: float = float(arc.a0) + wrapf(dv.angle() - float(arc.a0), 0.0, TAU)
+			if a <= float(arc.a1) + 0.1 and front_hit(dv.length(), r, 170.0, pad, 14.0):
+				return true
 	return false
