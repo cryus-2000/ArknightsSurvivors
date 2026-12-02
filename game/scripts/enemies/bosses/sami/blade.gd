@@ -3,7 +3,7 @@
 ## 主轴「裂国度」不变：它沿脚印按格铺国度（12-01：利刃格 110 / r 70、游荡者格 200 / r 170；国度里的队员攻速 −50%、挨它的招 ×1.5——mech_foes.player_hit_mult）；
 ## 二幕起每 12 秒召 3 只染污躯壳；在国度里 / 边缘击杀让裂纹长，6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5。游荡者国度连片 220、碎一块相连的裂纹 +50%（mech_kingdom）。
 ## 国度里不冒刃、不爆、不扫边：所有伤害都从本体（挥刃、冲斩、引爆、从雾里钻出来斩、红漩斩光）出来。
-## 招（12-02 用户定，水月框架每幕 4 招，处刑是固定节拍不占招位）：一幕 A 斩击·横扫 / C 雾中突袭 / D 黑毯·回旋 / H 定点引爆；二幕 E 追猎·折返 / F 国度猎斩 / A / H；游荡者把 H 换成 G 皇帝的猎杀（一幕也带），整体冷却 ×0.9。B 投刃·切雾删掉。
+## 招（12-02 用户定，水月框架每幕 4 招，处刑是固定节拍不占招位）：一幕 A 斩击·横扫 / C 雾中突袭 / D 黑毯·回旋 / H 定点引爆；二幕 E 追猎·冲锋 / F 国度猎斩 / A / H；游荡者把 H 换成 G 皇帝的猎杀（一幕也带），整体冷却 ×0.9。B 投刃·切雾删掉。
 ## （12-02 删）国度「呼吸」胀缩：原作国度静止铺地，判定和画面都按铺下时的半径。
 ## 11-28 表现改版（docs/393 §14.4）：主要表现 = 国度 + 斩击；常驻「碎刃」与各招的月牙弹扇 / 弹圈全部删掉，只在刀口 / 斩光尽头溅 2–3 片短程碎屑（chips）。
 ## A 大横斩按概念图 fm_b1 放大到 r 300，出招前先沉进国度、从黑雾里冲出来再斩（国度是出招起点）；E 改三段突进斩；D 改旋身斩 r 200。
@@ -14,7 +14,7 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const LEAD := 0.35        # 预判秒数（落点类）
 const SWEEP_R := 180.0    # A 大横斩（11-30 水月框架重排，docs/393 §15）：90° r 180，半宽 127 → 锁定 ≥1.43；远处由刀出的刃波补（飞到 620）
-const SWEEP_T := 1.5      # A 预警总长 1.5（水月大招 1.0–1.5）：冲出国度 0.3 + 举刃 0.45 + 锁定段都在里面
+const SWEEP_T := 1.75     # A 预警总长（12-03 重骑士 1.5 → 1.75，原地举刃、不再冲出国度）
 const CHIP_SPD := 190.0   # 刀口碎屑：短程（约 200 px）、低伤，只是余波
 const GLIDE := 700.0      # 雾下黑影滑行速度
 const WAVE_SPD := 220.0   # 刃波（剑气月牙）速度；hold 0.25 秒先排出弧形再飞（东方式「先显形后放」，本身就是预警）
@@ -25,7 +25,7 @@ const BEAT := [3.2, 2.4]  # 压力层「挥刃」节拍：一幕 / 二幕（11-3
 ## 12-02 强度（docs/393 §15.22）：中期 Boss 招式倍率 pat_x_blade 7.2 / wanderer 9.1，处刑 / 追猎名义 % 乘完都远超 40%，
 ## 实际每下都顶在 combat 的单发上限 40%（测试台每击均 36–38%），只降名义 % 不起作用 → 这两招按队长最大生命直接封顶到原实际的约 2/3
 const HIT_EXEC := 0.31    # 处刑（原实际 ≈ 38–40%；12-02 回拉 26 → 31，§15.24）
-const HIT_CHASE := 0.28   # 追猎·折返每段 / 收尾横斩（原实际 ≈ 36%；12-02 回拉 24 → 28）
+const HIT_CHASE := 0.28   # 追猎·冲锋（12-03 起一记重冲，原三段 + 收尾横斩）（原实际 ≈ 36%；12-02 回拉 24 → 28）
 
 func _hpcap(w: Dictionary, k: float) -> void:
 	w.dmg = minf(float(w.dmg), k * g.max_hp)
@@ -65,6 +65,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.call_t = g.t + 12.0
 		summon(e, "husk", 3, 70.0)
 	_glide(e, dt)
+	_leap(e)
 	_ents(e, dt, km)
 	_trim_cover(e, km)
 	_beat(e, km)
@@ -178,7 +179,7 @@ func _footprint(e: Dictionary, km) -> void:
 
 ## ---- 招式表 [名, 冷却, 最近, 最远, 函数]
 func _a() -> Array:
-	return ["斩击·横扫", 4.0, 0.0, 700.0, _a_sweep]   # 11-28：会先潜进离队长最近的国度再冲出来，射程放到 700
+	return ["斩击·横扫", 4.0, 0.0, 520.0, _a_sweep]   # 12-03 重骑士：不再从国度冲出来，原地举刃；刃波飞 450，所以只在 520 内出
 
 
 func _h() -> Array:
@@ -194,7 +195,7 @@ func _d() -> Array:
 
 
 func _e() -> Array:
-	return ["追猎·折返", 8.0, 100.0, 700.0, _e_chase]
+	return ["追猎·冲锋", 8.0, 100.0, 700.0, _e_chase]
 
 
 func _f() -> Array:
@@ -333,14 +334,17 @@ func _beat(e: Dictionary, km) -> void:
 	e.beat_t = g.t + (4.8 if _wand(e) else 4.0)
 	e.beat_at = g.t
 	e.beat_n = int(e.get("beat_n", 0)) + 1
-	pose(e, 0.9)
-	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
+	pose(e, EXEC_T)
+	_plant(e, EXEC_T)
+	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": EXEC_T})
 	var p: Vector2 = e.pos
 	# 12-02：判定长度 = 锁定时刃尖到队长投影 + 40（上限原射程 900），和红线 / 刑道缝同一个字段 w.len（telegraph aim_len）
 	# 12-02 强度（docs/393 §15.22）：26% → 17%（约 2/3），不吃国度 ×1.5
-	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.9, 0.17, "处刑", {"track": 0.4, "pos": p, "aim_len": 900.0, "no_kingdom": true})
+	# 12-03 重骑士（§15.26）：起手 0.9 → 1.15、追踪 0.4 → 0.55（锁定段仍 0.6）；出手后收招硬直 0.45 秒（站定不走）
+	var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, EXEC_T, 0.17, "处刑", {"track": 0.55, "pos": p, "aim_len": 900.0, "no_kingdom": true})
 	_hpcap(w, HIT_EXEC)
 	w.cb = func(ww):
+		_recover(e, 0.45)
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
 	_fx("beat", p, (g.ppos - p).angle(), 0.0)
 
@@ -359,7 +363,7 @@ func _blast_ok(e: Dictionary) -> bool:
 	if _wand(e) or kingdoms() == null or _sunk(e) or e.get("coma", false):
 		return false
 	var t0: float = float(e.get("beat_at", -INF))
-	if float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.2 or g.t > t0 + 1.9:
+	if float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.6 or g.t > t0 + 2.1:   # 12-03 重骑士：处刑结算 1.15 + 硬直 0.45 之后才抬手，引爆最晚 +3.6 落下
 		return false
 	for w in g.warns:
 		if is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0:
@@ -531,128 +535,129 @@ func _ents(e: Dictionary, dt: float, km) -> void:
 ## 12-02 原作对照：国度静止铺地 → 删掉「呼吸」胀缩（原每 3 / 2.4 秒把它的国度 r 胀 40 / 60 再缩回）；k.r 恒为铺下时的半径，画面按同一半径画
 
 
-## ---- A 斩击·横扫（③；11-30 水月框架重排，docs/393 §15.3）：从离队长最近的国度黑雾里冲出来，一刀横扫 90° r 180，刀出刃波飞到 620。
-## 时序（总 1.5 秒 = 水月大招上限）：0–0.3 沉入（本体缩进雾）→ 0.3–0.6 雾里冲出到斩点 O（≥600 px/秒）→ 0.6–1.05 举刃（pose）→ 1.5 挥出结算（锁定 ≥1.43）→ 收刃 0.3。
-## 国度离队长 >450 或没有国度：不潜，原地举刃（同样 1.5）。O = 国度朝队长方向、离队长 150 处。
-## 刃波：刀弧上 9 枚（90° 弧，二幕 11 枚）hold 0.25 后飞出 → 近处是扇形一刀、远处是剑气，一刀压住小半个屏幕
+## ---- 重骑士（12-03 用户看冲刺样片：一直在冲、不厚重；原作重甲、移速 0.6、远程、出手不快 → docs/393 §15.26）：
+## 本体只走不跑（步行 50 / 游荡者 40，步频 mech_foes GAIT），起手时站定（plant_until）、出手后收招硬直站定（recover_until）——硬直是玩家的反击窗口。
+## 只有追猎·冲锋（一记直线重冲）、雾中突袭（雾下短滑 + 跃起重砸）、皇帝的猎杀（游荡者，段间停顿）三招会快速位移。
+const EXEC_T := 1.15      # 处刑起手（0.9 → 1.15）
+const CHARGE_T := 0.9     # 追猎·冲锋压身蓄力（预警，锁定段 0.6）
+const CHARGE_REC := 0.6   # 冲锋刹地后硬直
+const LEAP_T := 0.8       # 跃起 → 落地（空中）
+const SLAM_R := 130.0     # 重砸落地判定半径
+
+
+func _plant(e: Dictionary, dur: float) -> void:
+	e.plant_until = maxf(float(e.get("plant_until", 0.0)), g.t + dur)
+
+
+func _recover(e: Dictionary, dur: float) -> void:
+	e.recover_until = maxf(float(e.get("recover_until", 0.0)), g.t + dur)
+
+
+## 跃起：e.leap = {t0 起跳, t1 落地, from, to, h 弧顶高}；空中每帧按 t 插值改 e.pos，e.air = 弧高（画面抬高、空中无接触伤害）
+func _leap(e: Dictionary) -> void:
+	var lp = e.get("leap")
+	if lp == null:
+		return
+	var u: float = clampf((g.t - float(lp.t0)) / maxf(0.01, float(lp.t1) - float(lp.t0)), 0.0, 1.0)
+	e.pos = (lp.from as Vector2).lerp(lp.to, u)
+	e.kb = Vector2.ZERO
+	e.air = sin(PI * u) * float(lp.h)
+	if u >= 1.0:
+		e.air = 0.0
+		e.erase("leap")
+
+
+## ---- A 斩击·横扫（③；12-03 重骑士）：原地站定、双手举刃 1.75 秒（原 1.5，且不再潜进国度冲出来），一刀横扫 90° r 180，刀出刃波飞到 450；
+## 挥完收刃硬直 0.6 秒。刃波：刀弧上 9 枚（二幕 11 枚）hold 0.25 后飞出
 func _a_sweep(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var km = kingdoms()
-	var k: Dictionary = _near_kingdom(e, g.ppos, km)
-	var fog: Vector2 = e.pos
-	if not k.is_empty() and (k.pos as Vector2).distance_to(g.ppos) <= 450.0:
-		fog = k.pos
-	var to_p: Vector2 = g.ppos - fog
-	var o: Vector2 = fog if to_p.length() <= 150.0 else g.combat.arena_clamp(g.ppos - to_p.normalized() * 150.0, 60.0)
-	if fog == e.pos:
-		o = e.pos
+	var o: Vector2 = e.pos
 	var ang: float = (g.ppos - o).angle()
+	_plant(e, SWEEP_T)
+	pose(e, SWEEP_T)
 	var w := w_cone(e, ang, PI / 4.0, SWEEP_R, SWEEP_T, 0.24, "斩击·横扫", {"track": 0.07, "follow": false, "pos": o})
-	if fog != e.pos:
-		_sink(e, 0.3)
-		later(e, 0.0, func(): _glide_to(e, [fog], maxf(GLIDE, e.pos.distance_to(fog) / 0.28)))
-		later(e, 0.3, func():
-			e.erase("glide")
-			e.pos = fog
-			e.sunk_until = g.t
-			_ent(e, {"k": "burst", "pos": fog, "ang": (o - fog).angle(), "r": 40.0, "life": 0.35})
-			_glide_to(e, [o], maxf(600.0, fog.distance_to(o) / 0.3)))
-	later(e, 0.6, func(): pose(e, 0.9))
 	w.cb = func(ww):
-		e.erase("glide")
-		e.pos = o
+		_recover(e, 0.6)
 		_ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": SWEEP_R, "life": 0.35})
 		_wave(e, o, float(ww.ang), PI / 4.0, 11 if act_i(e) >= 1 else 9, SWEEP_R * 0.8)
-	return SWEEP_T + 0.3
+	return SWEEP_T + 0.6
 
 
-## ---- C 雾中突袭（①）：本体沉进国度 0.4 秒 → 雾下黑影朝预警圈滑（≥700/秒）→ 从地下钻出上撩一刀。
-## 圈 r 110 画在队长 1.0 秒后的预判位置，预警 1.3（锁定 ≥1.26）；滑行距离封顶 620。11-28：删钻出时的 16 发弹圈，改成钻出后接一记横斩 120° r 180
+## ---- C 雾中突袭（①；12-03 重骑士改「雾下短滑 + 跃起重砸」）：落点圈 r 130 画在队长 1.2 秒后的预判位置（锁定、不追），预警 1.6；
+## 0–0.3 沉进国度 → 0.3–0.8 雾下黑影滑到落点前 220 处（原来一路滑到圈心）→ 0.8 钻出即跃起（e.leap，空中 0.8 秒，弧顶 90）→ 1.6 重砸落地结算；
+## 落地背向队长 200° 扇甩 7 道刃波（朝队长那侧留缺口，已躲出圈的打不到），落地硬直 0.7 秒。钻出后的接续横斩删掉
 func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var p: Vector2 = _pred(1.0)
+	var p: Vector2 = _pred(1.2)
 	var off: Vector2 = p - e.pos
 	if off.length() > 620.0:
 		p = e.pos + off.normalized() * 620.0
-	var w := w_circle(e, p, 110.0, 1.3, 0.18, "雾中突袭", {"lock": false})
-	_sink(e, 1.3)
-	later(e, 0.4, func(): _glide_to(e, [p], maxf(GLIDE, e.pos.distance_to(p) / 0.85)))
-	w.cb = func(_ww):
-		e.pos = p
+	var w := w_circle(e, p, SLAM_R, 0.8 + LEAP_T, 0.18, "雾中突袭", {"lock": true, "fx": "slam"})
+	var back: Vector2 = (e.pos - p).normalized() if e.pos.distance_to(p) > 1.0 else Vector2.RIGHT
+	var q: Vector2 = p + back * minf(220.0, e.pos.distance_to(p))
+	_sink(e, 0.8)
+	later(e, 0.3, func(): _glide_to(e, [q], maxf(300.0, e.pos.distance_to(q) / 0.5)))
+	later(e, 0.8, func():
 		e.erase("glide")
+		e.pos = q
 		e.sunk_until = g.t
-		_ent(e, {"k": "upslash", "pos": p, "r": 110.0, "life": 0.35})
-		# 12-02 v2（协调人：3 道外扩 0.2 秒仍整圈压在队长身上）：整圈 → 背向队长的 200° 扇，3 道（中心约 -67° / 0 / +67° ±17°，背向为 0），
-		# 朝队长那侧留约 115° 干净缺口（道长 ≤180 在 r110 处角宽 ±39°）；r0 30 起点在预警圈里——已躲出圈的队长打不到
-		_wave(e, p, (g.ppos - p).angle() + PI, deg_to_rad(100.0), 9, 30.0, 420.0)
-		pose(e, 0.8)
-		var w2 := w_cone(e, (g.ppos - p).angle(), PI / 4.0, 150.0, 1.3, 0.18, "", {"track": 0.1})   # 钻出后接横斩（11-30：90° r 150，锁定 ≥1.23）
-		w2.cb = func(ww2):
-			_ent(e, {"k": "slash", "pos": e.pos, "ang": float(ww2.ang), "r": 150.0, "life": 0.3})
-			_wave(e, e.pos, float(ww2.ang), PI / 4.0, 7, 120.0)
-	return 2.9
+		_ent(e, {"k": "burst", "pos": q, "ang": (p - q).angle(), "r": 40.0, "life": 0.35})
+		e.leap = {"t0": g.t, "t1": g.t + LEAP_T, "from": q, "to": p, "h": 90.0})
+	w.cb = func(_ww):
+		e.erase("leap")
+		e.air = 0.0
+		e.pos = p
+		_recover(e, 0.7)
+		_ent(e, {"k": "slam", "pos": p, "r": SLAM_R, "life": 0.4})
+		_wave(e, p, (g.ppos - p).angle() + PI, deg_to_rad(100.0), 7, 30.0, 420.0)
+	return 0.8 + LEAP_T + 0.7
 
 
 ## ---- D 黑毯·回旋（④；11-30 水月框架重排）：本体把刃插进地里原地旋身一圈：旋身斩 r 130（本体圈，预警 1.5，锁定 ≥1.34）；
 ## 旋身甩出一圈 20 枚刃波（hold 0.25 后外扩到 620），缺口 2 个开在正对 / 背对队长的方向。
 ## 12-02：删掉十字铺开的四条黑毯和出口预警线（v10 读成原作对照里批过的十字黑线）；本体站的格本来就有脚印国度。
-## 本体动作：0–0.6 刃插地（pose）→ 1.5 旋身结算 → 收刃 0.3
+## 本体动作：0–0.6 刃插地（pose）→ 1.5 旋身结算 → 收刃硬直 0.5（12-03 重骑士）
 func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (_pred(0.6) - e.pos).angle()
 	var c: Vector2 = e.pos
 	pose(e, 1.5)
+	_plant(e, 1.5)
 	var w := w_self(e, 130.0, 1.5, 0.16, "黑毯·回旋")
 	w.cb = func(_ww):
+		_recover(e, 0.5)
 		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
 		_wave(e, c, a0, PI, 20, 60.0, 450.0, [a0, a0 + PI])
-	return 1.8
+	return 2.0
 
 
-## ---- E 追猎·折返（11-28 改三段突进斩）：连冲三段，每段都重新瞄队长预判位置，长 300–420（半宽 36；第一段 0.8 / 锁定 0.6，后两段 0.6 / 0.6；
-## 冲速 sqrt(1800 × 长) ≈ 735–870 px/秒），段间停 0.35 秒；每段沿冲过的路径按格铺国度（8 秒，12-02 起不再拖直条黑毯）；第三段冲完收尾横斩 120° r 180（锁定 ≥1.7），刀口溅 3 片
+## ---- E 追猎·冲锋（12-03 重骑士：三段突进 → 一记重冲锋）：压身蓄力 0.9 秒（预警线，追踪 0.3、锁定 0.6）→ 一次直线冲
+## （长 = 到队长预判位置 + 80，夹在 360–560；按击退写法冲出、900/s² 减速刹地，约 0.9–1.1 秒滑完）→ 刹地后硬直 0.6 秒。
+## 伤害 15%、按最大生命封顶 HIT_CHASE，不吃国度 ×1.5；冲过的路径按格铺国度；刹地处朝前甩 5 道刃波（60° 扇）。收尾横斩删掉
 func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	_dash_seg(e, 0)
-	return 0.8 + 0.6 * 2 + 0.35 * 2 + 1.4
-
-
-func _dash_seg(e: Dictionary, i: int) -> void:
-	if e.get("dead", false):
-		return
-	if i == 0:
-		e.ch_n = 0
 	var tgt: Vector2 = _pred(LEAD)
 	var a: float = (tgt - e.pos).angle()
-	var ln: float = clampf(e.pos.distance_to(tgt) + 60.0, 300.0, 420.0)
-	# 12-02 强度（docs/393 §15.22 / 15.24）：22 / 16% → 15 / 11%（约 2/3），不吃国度 ×1.5；命中后保护 0.5 秒；
-	# 同一次突进（三段 + 收尾横斩）最多吃两下：中满两下后剩下的只剩画面
-	var w := w_stab(e, a, ln, 72.0, 0.8 if i == 0 else 0.6, 0.15 if i == 0 else 0.11, "追猎·折返" if i == 0 else "", {"track": 0.2 if i == 0 else 0.0, "lead": LEAD, "no_kingdom": true, "mute": int(e.get("ch_n", 0)) >= 2})
+	var ln: float = clampf(e.pos.distance_to(tgt) + 80.0, 360.0, 560.0)
+	_plant(e, CHARGE_T)
+	pose(e, CHARGE_T)
+	var w := w_stab(e, a, ln, 80.0, CHARGE_T, 0.15, "追猎·冲锋", {"track": 0.3, "lead": LEAD, "no_kingdom": true, "fx": "charge"})
 	_hpcap(w, HIT_CHASE)
 	var from: Vector2 = e.pos
+	var ts: float = sqrt(1800.0 * ln) / 900.0   # 滑行时长（初速 √(1800·len)，900/s² 减速）
 	w.cb = func(ww):
-		if not ww.get("mute", false) and g.tele.hits_leader(ww):
-			e.ch_n = int(e.get("ch_n", 0)) + 1
-			g.invuln = maxf(g.invuln, 0.5)
-		_fx("dash", from, float(ww.ang), float(ww.len))   # 画面：冲刺黑色残影 + 地上斩痕（mech_fx）
+		e.charge = {"t0": g.t, "t1": g.t + ts, "from": from, "ang": float(ww.ang), "len": float(ww.len)}
+		_recover(e, ts + CHARGE_REC)
+		_fx("dash", from, float(ww.ang), float(ww.len))   # 画面：冲刺残影 + 地上斩痕（mech_fx）
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 		var km2 = kingdoms()
-		if km2 != null:   # 12-02：身后直条黑毯 → 沿实际冲过的路径按格铺国度（和脚印同一套地块，8 秒），连成不规则一片
+		if km2 != null:   # 沿冲过的路径按格铺国度（和脚印同一套地块）
 			var cl: float = _cell(e)
 			var sx: float = cl * 0.5
 			while sx < float(ww.len):
 				_kadd(e, km2, from + dv * sx, _kr(e), false).erase("_new")
 				sx += cl
-		for kk in 3:   # 11-30：冲斩路线两侧各甩 3 枚刃波（沿线逐枚，垂直飞出 300）
-			var q: Vector2 = from + dv * float(ww.len) * (0.25 + 0.25 * kk)
-			shot(e, q, dv.angle() + PI * 0.5, WAVE_SPD * 0.8, 1, _wpct(e), {"hold": 0.2, "life": 1.6})
-			shot(e, q, dv.angle() - PI * 0.5, WAVE_SPD * 0.8, 1, _wpct(e), {"hold": 0.2, "life": 1.6})
-		if i < 2:
-			later(e, 0.35, func(): _dash_seg(e, i + 1))
-		else:
-			later(e, 0.35, func():
-				pose(e, 1.3)
-				var w2 := w_cone(e, (g.ppos - e.pos).angle(), PI / 4.0, 150.0, 1.3, 0.12, "", {"track": 0.1, "no_kingdom": true, "mute": int(e.get("ch_n", 0)) >= 2})   # 11-30：90° r 150，锁定 ≥1.23；12-02：18% → 12%
-				_hpcap(w2, HIT_CHASE)
-				w2.cb = func(ww2):
-					_ent(e, {"k": "slash", "pos": e.pos, "ang": float(ww2.ang), "r": 150.0, "life": 0.3})
-					_wave(e, e.pos, float(ww2.ang), PI / 4.0, 7, 120.0))
+		later(e, ts, func():
+			e.erase("charge")
+			_ent(e, {"k": "brake", "pos": e.pos, "ang": dv.angle(), "r": 60.0, "life": 0.4})
+			_wave(e, e.pos, dv.angle(), deg_to_rad(30.0), 5, 40.0, 380.0))
+	return CHARGE_T + ts + CHARGE_REC
 
 
 ## ---- F 国度猎斩（② ×3）：沉进国度，依次从离队长最近的 3 块国度里钻出（每块 1.3 秒）：钻出时刃尖聚一团暗红漩涡（0.7 秒预警，
@@ -687,8 +692,12 @@ func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.3 + 1.0 * n
 
 
-## ---- G 皇帝的猎杀（游荡者，② 折线）：在队长前进方向铺 4 块国度（r 140，场地）；然后本体沿 4 块中心一路冲斩过去
-## （800/秒，整条折线一起预警，半宽 40；每段的结算时刻 = 本体走到这段末端的时刻，锁定 ≥0.6）
+## ---- G 皇帝的猎杀（游荡者，② 折线）：在队长前进方向铺 4 块国度（r 140，场地）；然后本体沿 4 块中心逐段冲斩过去
+## （800/秒，整条折线一起预警，半宽 40；每段的结算时刻 = 本体走到这段末端的时刻，锁定 ≥0.6）。
+## 12-03 重骑士：每到一块国度站定 0.45 秒（落刀 + 停顿）再冲下一段（原来一路不停）；冲完硬直 0.6 秒
+const HUNT_PAUSE := 0.45
+
+
 func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
 	if km == null:
@@ -701,19 +710,25 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = pts[k]
 		later(e, 0.15 * k, func(): _kadd(e, km, p, 140.0).erase("_new"))
 	var prev: Vector2 = e.pos
-	var acc := 0.0
+	var t := 0.9   # 第一段起冲时刻
 	for k in 4:
 		var q: Vector2 = pts[k]
 		var ln: float = maxf(40.0, prev.distance_to(q))
-		acc += ln / 800.0
-		var w := w_line(e, (q - prev).angle(), ln, 80.0, 0.9 + acc, 0.20, "皇帝的猎杀" if k == 0 else "", {"pos": prev, "lock": k == 0})
+		var seg_t: float = ln / 800.0
+		var w := w_line(e, (q - prev).angle(), ln, 80.0, t + seg_t, 0.20, "皇帝的猎杀" if k == 0 else "", {"pos": prev, "lock": k == 0})
 		var qq: Vector2 = q
+		var last: bool = k == 3
 		w.cb = func(_ww):
+			e.erase("glide")
+			e.pos = qq
 			_ent(e, {"k": "spin", "pos": qq, "r": 50.0, "life": 0.25})
-			_wave(e, qq, (g.ppos - qq).angle(), deg_to_rad(30.0), 5, 30.0)   # 11-30：每过一块国度横扫一刀，刀出 60° 刃波 5 枚
+			_wave(e, qq, (g.ppos - qq).angle(), deg_to_rad(30.0), 5, 30.0)   # 每过一块国度横扫一刀，刀出 60° 刃波 5 枚
+			_recover(e, 0.6 if last else HUNT_PAUSE)
+		later(e, t, func(): _glide_to(e, [qq], 800.0))
+		t += seg_t + HUNT_PAUSE
 		prev = q
-	later(e, 0.9, func(): _glide_to(e, pts, 800.0))
-	return 1.2 + acc
+	_plant(e, 0.9)
+	return t - HUNT_PAUSE + 0.6
 
 
 ## ---- 东方感压力层（12-01 标准 Boss 样张，docs/spec/bullets.md §4、docs/393 §10.3 利刃那行 / §15.14）：
@@ -726,7 +741,7 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ##   D「刃墙」：队长前方 360 处横着排一堵 600 宽的尖刃墙（间距 34），墙上一个 100 宽的缝（离队长投影位置 ±120 随机），显形 0.6 秒后朝队长推进（130 px/秒）。
 ## 游荡者：同一套图案，节拍 ×1.25（它靠铺场），刃墙改从离队长最近的国度一侧推过来。
 ## 单发 4%（不吃 pat_x）；画面：`move_name` 记图案名，起手 `pose(e, 0.25)`（挥刃）
-const DM_BEAT := [2.6, 2.1]
+const DM_BEAT := [3.4, 2.8]   # 12-03 重骑士（§15.26）：2.6 / 2.1 → 3.4 / 2.8，压力层退到底色，重招当主角
 
 
 func _bpct(e: Dictionary) -> float:
@@ -824,7 +839,7 @@ func draw(e: Dictionary, cv) -> void:
 		match str(x.k):
 			"slash":
 				cv.draw_arc(x.pos, float(x.r) * 0.85, float(x.ang) - PI / 3.0, float(x.ang) + PI / 3.0, 24, Color(red.r, red.g, red.b, 0.8 * fade), 10.0)
-			"upslash", "spin":
+			"upslash", "spin", "slam", "brake":
 				cv.draw_arc(x.pos, float(x.r) * 0.7, 0.0, TAU, 32, Color(red.r, red.g, red.b, 0.75 * fade), 8.0)
 			"vortex":
 				for j in 3:
