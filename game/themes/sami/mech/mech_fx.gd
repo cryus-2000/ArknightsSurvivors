@@ -2314,7 +2314,7 @@ func _wblob(i: int) -> Texture2D:
 					for x in img2.get_width():
 						var c2: Color = img2.get_pixel(x, y)
 						if c2.a > 0.0:
-							img2.set_pixel(x, y, Color(0.27, 0.18, 0.11, c2.a * 0.9))
+							img2.set_pixel(x, y, Color(0.2, 0.12, 0.06, c2.a))   # 雪面罩层会洗淡，取深土色满不透明
 				soil_blob.append(ImageTexture.create_from_image(img2))
 		return soil_blob[i % soil_blob.size()]
 	if ice_blob.is_empty():
@@ -2508,20 +2508,22 @@ func _kd_grid(cv, km, now: float) -> void:
 			ink_blob.append(_ink_blob_bake(3301 + i * 17))
 	_kd_track(km, now)
 	var cells := {}
+	var ccells := {}   # 12-03 协调人：坍缩范式「混沌」国度（主题机制，跟 Boss 无关）原来和利刃国度同一套墨烟，跟着小怪群读成「灰墨烟、显脏」，
+	# 和国度 / 刑道语义冲突 → 单独一遍画成浅灰蓝霜雾（判定不变）
 	for k in km.list:
 		if k.kind == "nursery":
 			continue
-		_kd_cells(cells, k, now, 1.0, 0.0)   # 12-02 用户批：不再按时间淡出，铺下就一直保持浓度
+		_kd_cells(ccells if k.kind == "chaos" else cells, k, now, 1.0, 0.0)   # 12-02 用户批：不再按时间淡出，铺下就一直保持浓度
 	var rise: Array = []
 	for gh in kd_ghosts:
 		var u: float = now - float(gh[1])
 		match str(gh[2]):
 			"evict":   # 1 秒从边缘往里稀薄散开
 				var ue: float = clampf(u / 1.0, 0.0, 1.0)
-				_kd_cells(cells, gh[0], now, 1.0 - 0.6 * ue, ue)
+				_kd_cells(ccells if gh[0].kind == "chaos" else cells, gh[0], now, 1.0 - 0.6 * ue, ue)
 			"break":   # 0.35 秒碎散：缩一圈 + 变淡
 				var ub: float = clampf(u / 0.35, 0.0, 1.0)
-				_kd_cells(cells, gh[0], now, 1.0 - ub, 0.35 * ub)
+				_kd_cells(ccells if gh[0].kind == "chaos" else cells, gh[0], now, 1.0 - ub, 0.35 * ub)
 			"rise":
 				rise.append(gh)
 	for l in km.links:
@@ -2531,6 +2533,7 @@ func _kd_grid(cv, km, now: float) -> void:
 			if float(c.front) > 0.0 and c.get("k") == null:
 				_kd_seg(cells, c.a, (c.a as Vector2) + (c.dir as Vector2) * float(c.front), float(c.hw), 9.0, 1.0, -1.0)
 	_kd_draw(cv, cells, now, Vector2.ZERO)
+	_kd_draw(cv, ccells, now, Vector2.ZERO, true)
 	for gh in rise:   # Boss 倒下：全部地块一起往上散（ease-out 上飘约 60 px、淡掉）
 		var ur: float = clampf((now - float(gh[1])) / 1.4, 0.0, 1.0)
 		var rc := {}
@@ -2548,9 +2551,21 @@ func _kd_grid(cv, km, now: float) -> void:
 	w.tb_flush()
 
 
-func _kd_draw(cv, cells: Dictionary, now: float, off: Vector2) -> void:
+var frost_blob: Array = []
+
+func _kd_draw(cv, cells: Dictionary, now: float, off: Vector2, frost := false) -> void:
 	if cells.is_empty():
 		return
+	if frost and frost_blob.is_empty():   # 混沌国度：浅灰蓝霜雾团（同墨团形状）
+		for j in 4:
+			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, Color(0.5, 0.58, 0.7, c.a * 0.55))
+			frost_blob.append(ImageTexture.create_from_image(img))
+	var tset: Array = frost_blob if frost else ink_blob
 	var vr: Rect2 = Rect2(g.cam.position - get_viewport_half() - Vector2(80, 120), get_viewport_half() * 2.0 + Vector2(160, 200))
 	for key in cells.keys():
 		var it: Array = cells[key]
@@ -2566,7 +2581,7 @@ func _kd_draw(cv, cells: Dictionary, now: float, off: Vector2) -> void:
 		# 内部叠得多就浓、边缘只叠一两层就淡；浓淡按哈希错开 ±20%；格子只当铺设单位，画面上看不出方格
 		var bs := Vector2(KC_W * 2.3, KC_H * 2.5) * (0.85 + 0.3 * float(hs % 11) / 10.0)
 		var bc := o + Vector2(KC_W, KC_H) * 0.5 + Vector2(float((hs >> 5) % 9) - 4.0, float((hs >> 9) % 7) - 3.0)
-		cv.draw_texture_rect(ink_blob[hs % 4], Rect2(_snap(bc - bs * 0.5), bs), false, Color(1, 1, 1, KD_FLOOR * al * (0.8 + 0.4 * float((hs >> 3) % 5) / 4.0) * (1.0 - 0.3 * edge)))
+		cv.draw_texture_rect(tset[hs % 4], Rect2(_snap(bc - bs * 0.5), bs), false, Color(1, 1, 1, KD_FLOOR * al * (0.8 + 0.4 * float((hs >> 3) % 5) / 4.0) * (1.0 - 0.3 * edge)))
 		for j in 1:
 			var hj: int = (hs >> (j * 5)) & 1023
 			var ph: float = fmod(now * 0.3 + float(hj) / 1023.0, 1.0)   # 每道烟丝 3.3 秒一个循环：慢慢升起、淡出、底下再冒
@@ -2577,7 +2592,7 @@ func _kd_draw(cv, cells: Dictionary, now: float, off: Vector2) -> void:
 			var by: float = o.y + KC_H * 0.5 - ph * 22.0 - (1.0 - al) * 18.0
 			var pw: float = (12.0 + 10.0 * ph) * s
 			var sz := Vector2(pw, pw * 0.8)
-			cv.draw_texture_rect(ink_blob[(hj + j) % 4], Rect2(_snap(Vector2(bx, by) - sz * 0.5), sz), false, Color(1, 1, 1, KD_WISP * 1.4 * al * (1.0 - ph) * env * (1.0 - 0.35 * edge)))
+			cv.draw_texture_rect(tset[(hj + j) % 4], Rect2(_snap(Vector2(bx, by) - sz * 0.5), sz), false, Color(1, 1, 1, KD_WISP * 1.4 * al * (1.0 - ph) * env * (1.0 - 0.35 * edge)))
 
 
 func get_viewport_half() -> Vector2:
