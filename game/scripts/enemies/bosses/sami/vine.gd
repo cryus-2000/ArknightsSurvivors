@@ -156,7 +156,7 @@ func _count(e: Dictionary) -> void:
 
 
 ## ---- 不等分的根线方向（12-03 协调人审藤蔓 v2：6 条等角放射读成「米字」，规整放射用户否过多次）：
-## 先放 first（加 ±j0 随机偏角），再按 prefer 里的方向（各加 ±jp），不够就随机补；任意两条至少相隔 gap，最多取 n 条
+## 先放 first（加 ±j0 随机偏角），再按 prefer 里的方向（各加 ±jp），不够就随机补；任意两条至少相隔 gap、且不正对（180° ± 25°），最多取 n 条
 func _scatter_angles(first: float, j0: float, prefer: Array, jp: float, n: int, gap: float) -> Array:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var out: Array = [first + rng.randf_range(-j0, j0)]
@@ -168,14 +168,18 @@ func _scatter_angles(first: float, j0: float, prefer: Array, jp: float, n: int, 
 	for a in cands:
 		if out.size() >= n:
 			break
-		var ok := true
-		for b in out:
-			if absf(angle_difference(float(a), float(b))) < gap:
-				ok = false
-				break
-		if ok:
+		if _angle_ok(float(a), out, gap):
 			out.append(a)
 	return out
+
+
+## 12-03 协调人（fx 实录：两对近似对称读成 X）：新方向和已有每条的夹角 ≥ gap，且不落在 180° ± 25°（不正对）
+func _angle_ok(a: float, out: Array, gap: float) -> bool:
+	for b in out:
+		var d: float = absf(angle_difference(a, float(b)))
+		if d < gap or d > PI - deg_to_rad(25.0):
+			return false
+	return true
 
 
 ## 离 p 最近的几只小怪的方向（大地之怒的根线优先指向小怪群）
@@ -377,12 +381,7 @@ func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var a: float = rng.randf() * TAU
 		if absf(angle_difference(a, ga)) < deg_to_rad(40.0):
 			continue   # 缺口：背离藤蔓那侧
-		var ok := true
-		for b in angs:
-			if absf(angle_difference(a, float(b))) < deg_to_rad(50.0):
-				ok = false
-				break
-		if ok:
+		if _angle_ok(a, angs, deg_to_rad(50.0)):
 			angs.append(a)
 	var n := 0
 	for a in angs:
