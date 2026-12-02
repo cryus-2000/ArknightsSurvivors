@@ -7179,9 +7179,43 @@ func _slash_tex(nm: String) -> Texture2D:
 	return slash_px[nm]
 
 
+## 12-03 协调人（利刃大斩 + 小斩）：同一套斩击帧条换成墨棕 / 雪灰（不要红色激光感）。帧条只有 7 种颜色，按色逐一换：
+## 近黑 → 墨黑、暗紫黑 → 墨、暗红褐 → 深棕、血红 → 墨棕、亮红 → 雪灰、橙白 → 浅雪、白 → 雪白
+var SLASH_INK := {
+	Color8(6, 3, 8): Color8(8, 6, 5), Color8(16, 9, 15): Color8(24, 18, 13), Color8(38, 14, 20): Color8(56, 40, 28),
+	Color8(150, 18, 24): Color8(104, 76, 54), Color8(232, 52, 38): Color8(160, 158, 156), Color8(255, 196, 150): Color8(208, 210, 214),
+	Color8(255, 246, 232): Color8(238, 241, 245),
+}
+
+func _slash_tex_ink(nm: String) -> Texture2D:
+	var key: String = nm + "#ink"
+	if not slash_px.has(key):
+		var src: Texture2D = _slash_tex(nm)
+		if src == null:
+			return null
+		var img: Image = src.get_image()
+		if img.is_compressed():
+			img.decompress()
+		for y in img.get_height():
+			for x in img.get_width():
+				var c: Color = img.get_pixel(x, y)
+				if c.a <= 0.0:
+					continue
+				var best: Color = c
+				var bd := 9.0
+				for k in SLASH_INK:
+					var d: float = absf(c.r - k.r) + absf(c.g - k.g) + absf(c.b - k.b)
+					if d < bd:
+						bd = d
+						best = SLASH_INK[k]
+				img.set_pixel(x, y, Color(best, c.a))
+		slash_px[key] = ImageTexture.create_from_image(img)
+	return slash_px[key]
+
+
 ## 刀带（大横斩 r300 / 收尾斩 r180 / 旋身斩一整圈 r200）：像素手绘 7 帧斩击帧条（tools: slashpix_gen.py），1 美术格 = 2 世界像素；
 ## 帧时：起光 → 扫 45% → 扫 85% →（扫完）满弧爆亮 0.08 秒 → 残留到 sweep+0.35 → 碎散 → 余烬；粒子（黑雾 / 火星 / 碎片）和像素照地光另加
-func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float) -> void:
+func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: float, sweep: float, ink := false) -> void:
 	var full: bool = half >= 3.0
 	# 11-30 新节奏表：扇形 r300（游荡者 120°）/ r180（90°，r150 共用）/ r70（挥刃空挥）；整圈 r200 / r130 / r90 / r50，按半径挑最近一套（缩放不出 ±25%）
 	var nm: String
@@ -7189,7 +7223,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		nm = "spin_r200" if SR >= 165.0 else ("spin_r130" if SR >= 110.0 else ("spin_r90" if SR >= 70.0 else "spin_r50"))
 	else:
 		nm = "slash_r300" if SR >= 240.0 else ("slash_r180" if SR >= 110.0 else "slash_r70")
-	var tx: Texture2D = _slash_tex(nm)
+	var tx: Texture2D = _slash_tex_ink(nm) if ink else _slash_tex(nm)
 	if tx == null:
 		return
 	var hold_end: float = sweep + 0.15   # 协调人 11-30：挥完的残光短一点，不要整弧停太久挡视线
@@ -7221,7 +7255,7 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 	var gp: Vector2 = p + Vector2.from_angle(hd if age < sweep else ca) * SR * 0.8
 	var gs: float = 64.0 if age < sweep else 112.0
 	if age < hold_end:
-		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5))
+		cv.draw_texture_rect(gt, Rect2(_snap(gp - Vector2(gs, gs * 0.55) * 0.5), Vector2(gs, gs * 0.55)), false, (Color(0.82, 0.84, 0.88, 0.22 if fi != 3 else 0.36) if ink else Color(1.0, 0.36, 0.28, 0.32 if fi != 3 else 0.5)))
 	# 11-30 协调人：命中那两帧（满弧 / 残留）刀光是一大块红黑腰子把队长盖住 → 降到 60% 不透明，看得见自己
 	var fa: float = 0.6 if (fi >= 2 and fi <= 4) else 1.0   # 第 2 帧（扫到 85%）就是命中顿帧冻住的那一帧
 	cv.draw_set_transform(p, ca, Vector2(scl, scl))
@@ -7237,12 +7271,12 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 		if rng.randf() < 0.35:   # 12-02 v8 退回：每帧 3 团 ×2 大小的雾堆在刀头同一处，叠成贴着队长的一大块黑方块 → 每帧至多 1 团、正常大小、沿已扫过的弧散开
 			var bq: float = lerpf(e0, hd, rng.randf())
 			_fog(p + Vector2.from_angle(bq) * (R - rng.randf_range(20.0, 60.0)), 1, 0.6, 0.0, false, rng.randf_range(0.7, 1.1), Vector2.from_angle(bq) * 60.0 + Vector2.from_angle(bq - PI * 0.5) * 40.0)
-		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]], true, 0.3)
+		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, ([Color(0.95, 0.96, 0.98), SNOW_DUST, Color(0.62, 0.6, 0.58), Color(0.41, 0.3, 0.21)] if ink else [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]]), true, 0.3)
 	elif age > hold_end and age < hold_end + 0.25:
 		for i in 4:
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
-			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), [BK, BK, BLOOD[1], BLOOD[2]][i], rng.randf_range(4.0, 8.0), 3, 500.0)
+			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), ([BK, Color(0.41, 0.3, 0.21), SNOW_DUST, BK] if ink else [BK, BK, BLOOD[1], BLOOD[2]])[i], rng.randf_range(4.0, 8.0), 3, 500.0)
 
 
 ## 硬边地面压暗带：沿 d 从 p 铺到 lim（每 16 一段，半宽在 hw × 0.22–0.62 之间起伏；taper = 越远越窄）
