@@ -862,7 +862,7 @@ func blade_draw(e: Dictionary) -> void:
 ## 落脚 0.22 秒压一下（先快后缓回）+ 脚下雪尘 / 墨尘；起步第一步提前落，停步多补一步重的（溅得多）；
 ## 出招预警期间重心逐渐压低（越接近出手越低），出手瞬间拔起，之后 0.35 秒收势慢慢回正（硬直感）；
 ## 钻出 = 重落地（_land）；击退把本体往上抬的那段（data.enemy_offset 按 kb 抬起，最多 14 px）抵消掉，免得被打飘起来
-const STRIDE := 26.0
+const STRIDE := 36.0   # 12-03 重盔甲：步频更慢（Boss 侧 mech_foes.GAIT_L 同步 36）
 const SNOW_DUST := Color(0.82, 0.87, 0.93)
 
 func _blade_gait(e: Dictionary, now: float) -> void:
@@ -908,11 +908,11 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 				if is_same(fr0[4], e) and float(fr0[2]) < 0.0:
 					fr0[1] = e.pos
 		_dash_dust(e, -dv0, 2, 1.0)   # 每帧往身后扇形踢雪尘 / 墨尘
-		if now - float(e.get("fx_trt", -9.0)) >= 0.066:   # 残影：约 2 帧一个，最多留 4 个
+		if now - float(e.get("fx_trt", -9.0)) >= 0.1:   # 12-03 重盔甲：残影只留 2 个、间隔 3 帧、更实（去轻快感）
 			e["fx_trt"] = now
 			var tr: Array = e.get("fx_tr", [])
 			tr.append([e.pos, now])
-			if tr.size() > 4:
+			if tr.size() > 2:
 				tr.pop_front()
 			e["fx_tr"] = tr
 		e["fx_dash"] = true
@@ -923,10 +923,12 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 				fr1[1] = e.pos
 				fr1[2] = now
 		if not hidden:
-			_footfall(e, now, 1.6)
+			_footfall(e, now, 2.0)
 			e["fx_brake"] = now
-			_dash_dust(e, e.get("fx_wd", Vector2.RIGHT), 14, 1.6)   # 刹地：往前喷一片尘浪
-			g.world.kick(e.get("fx_wd", Vector2.RIGHT), 2, 0.1)
+			e["fx_rest"] = now   # 刹住后喘一下（收招硬直，_blade_gait 画）
+			_dash_dust(e, e.get("fx_wd", Vector2.RIGHT), 26, 2.0)   # 12-03 重盔甲：刹地往前喷一大片尘浪
+			_brake_wall(e)
+			g.world.kick(e.get("fx_wd", Vector2.RIGHT), 3, 0.12)
 		e["fx_quiet"] = now + 0.35   # 刹地那一步之后 0.35 秒内减速段不再补走路的起步 / 收脚步
 		e["fx_walk"] = false
 	if walking and now < float(e.get("fx_quiet", -9.0)):
@@ -945,11 +947,13 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 				e["fx_quiet"] = now + 0.25   # 收脚步之后马上又起步：0.25 秒内不再落一步（免得两步叠在一起）
 	var sq := Vector2.ONE
 	var fa: float = now - float(e.get("fx_ff", -9.0))
-	if fa < 0.22:
-		var u: float = fa / 0.22
-		var env: float = (u / 0.2) if u < 0.2 else pow(1.0 - (u - 0.2) / 0.8, 2.0)
-		var hk: float = float(e.get("fx_ffk", 1.0)) * env
-		sq *= Vector2(1.0 + 0.018 * hk, 1.0 - 0.022 * hk)   # 帧条自带重心起伏，代码只补一点落脚的压
+	var dip := 0.0
+	if fa < 0.32:   # 12-03 重盔甲：每步下沉更多、回得更慢（踩实）
+		var u: float = fa / 0.32
+		var env: float = (u / 0.15) if u < 0.15 else pow(1.0 - (u - 0.15) / 0.85, 2.0)
+		var hk: float = minf(float(e.get("fx_ffk", 1.0)), 1.6) * env
+		sq *= Vector2(1.0 + 0.04 * hk, 1.0 - 0.06 * hk)
+		dip = 2.0 * hk
 	var spz = e.get("sfx_pose")
 	if spz is Dictionary:
 		var rel: float = float(spz.rel)
@@ -977,14 +981,24 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		else:   # 冲刺中压低前冲
 			sq *= Vector2(1.05, 0.95)
 	var lb: float = now - float(e.get("fx_brake", -9.0))
-	if lb < 0.2:   # 刹地：身体往前一冲后顿住——压扁 2 帧不动再缓回
-		var envb: float = 1.0 if lb < 0.067 else pow(1.0 - (lb - 0.067) / 0.133, 2.0)
-		sq *= Vector2(1.0 + 0.08 * envb, 1.0 - 0.1 * envb)
+	if lb < 0.3:   # 刹地：身体往前一冲后顿住——压扁 3 帧不动再缓回（12-03 重盔甲）
+		var envb: float = 1.0 if lb < 0.1 else pow(1.0 - (lb - 0.1) / 0.2, 2.0)
+		sq *= Vector2(1.0 + 0.1 * envb, 1.0 - 0.13 * envb)
+	var rcu: float = float(e.get("recover_until", float(e.get("fx_rest", -9.0)) + 0.9))
+	var rs: float = now - maxf(float(e.get("fx_rest", -9.0)), float(e.get("recover_t0", -9.0)))
+	if now < rcu and rs >= 0.0 and not walking and not e.get("fx_dash", false) and not hidden:
+		var fade: float = clampf((rcu - now) / 0.25, 0.0, 1.0)
+		var br: float = 0.5 - 0.5 * cos(TAU * rs / 0.45)   # 喘气：一次约 0.45 秒（吸 → 呼）
+		sq *= Vector2(1.0 + (0.03 + 0.02 * br) * fade, 1.0 - (0.05 + 0.035 * br) * fade)
+		if int(e.get("fx_brn", -1)) != int(rs / 0.45):   # 每次呼气，口鼻处冒一小团白气
+			e["fx_brn"] = int(rs / 0.45)
+			var fd: Vector2 = e.get("fx_wd", Vector2.RIGHT)
+			_add(e.pos + Vector2(signf(fd.x) * 8.0, -float(e.r) * 1.1), Vector2(signf(fd.x) * 18.0, -14.0), 0.5, Color(SNOW_DUST, 0.6), 3.0, 3, -10.0)
 	var trs: Array = []
 	for it in e.get("fx_tr", []):
 		var ta: float = now - float(it[1])
-		if ta < 0.24:
-			trs.append([it[0], 0.55 * (1.0 - ta / 0.24)])
+		if ta < 0.3:
+			trs.append([it[0], 0.8 * (1.0 - ta / 0.3)])
 	if trs.is_empty():
 		e.erase("sfx_trail")
 	else:
@@ -995,7 +1009,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		sq *= Vector2(1.0 + 0.1 * env3, 1.0 - 0.13 * env3)
 	e["sfx_sq"] = sq
 	var kb = e.get("kb")
-	e["sfx_dy"] = minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0   # 抵消击退上抬
+	e["sfx_dy"] = (minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0) + dip   # 抵消击退上抬 + 落脚往下坐
 	if fx_tl and _fxbpos:
 		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
 		print("FXBP %.3f %.1f %.1f %.1f" % [float(Engine.get_process_frames()) / 30.0, sc.x, sc.y, (kb as Vector2).length() if kb is Vector2 else 0.0])
@@ -1019,7 +1033,7 @@ func _draw_furrows(cv, now: float) -> void:
 	var keep: Array = []
 	for fr in dfurrows:
 		var te: float = float(fr[2])
-		var al: float = 1.0 if te < 0.0 else 1.0 - (now - te) / 0.5
+		var al: float = 1.0 if te < 0.0 else 1.0 - (now - te) / 1.0   # 12-03 重盔甲：深沟留 1 秒
 		if al <= 0.0:
 			continue
 		keep.append(fr)
@@ -1034,11 +1048,15 @@ func _draw_furrows(cv, now: float) -> void:
 		var i := 0
 		while x < L:
 			var hs: int = absi(hash(Vector2i(int(fr[3]), i)))
-			var sz: float = 14.0 + float(hs % 10)
-			var q: Vector2 = a + d * x + nv * (float((hs >> 4) % 7) - 3.0) + Vector2(0, 14.0)
+			var sz: float = 20.0 + float(hs % 10)
+			var q: Vector2 = a + d * x + nv * (float((hs >> 4) % 5) - 2.0) + Vector2(0, 14.0)
 			var tail: float = clampf(x / maxf(1.0, L) * 1.4, 0.3, 1.0)   # 起点淡、越靠前越浓
-			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.55) * 0.5), Vector2(sz, sz * 0.55)), false, Color(1, 1, 1, 0.85 * al * tail))
-			x += 9.0 + float((hs >> 8) % 6)
+			for sdv in [-1.0, 1.0]:   # 沟两侧被犁起的雪唇（浅灰白小团，偏外）
+				var lq: Vector2 = q + nv * sdv * sz * 0.42
+				cv.draw_rect(Rect2(_snap(lq - Vector2(3, 2)), Vector2(6 + (hs >> 3) % 4, 3)), Color(SNOW_DUST, 0.7 * al * tail))
+			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.5) * 0.5), Vector2(sz, sz * 0.5)), false, Color(1, 1, 1, al * tail))
+			cv.draw_texture_rect(ink_blob[(hs >> 2) % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * 0.5) * 0.3), Vector2(sz, sz * 0.5) * 0.6), false, Color(1, 1, 1, al * tail))   # 沟底再压一层更深
+			x += 8.0 + float((hs >> 8) % 5)
 			i += 1
 	dfurrows = keep
 
@@ -1050,6 +1068,10 @@ func _footfall(e: Dictionary, now: float, k: float) -> void:
 	_tl("step", "k=%.1f gp=%s mf=%d" % [k, "%.2f" % float(e.gait_ph) if e.has("gait_ph") else "-", int(e.get("sfx_mf", -1))])
 	var side: float = 1.0 if int(e.get("fx_fn", 0)) % 2 == 0 else -1.0
 	e["fx_fn"] = int(e.get("fx_fn", 0)) + 1
+	var sx = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")   # 自动加载按名取（-s 契约测试不带自动加载）
+	if sx != null:   # 12-03 重盔甲：落脚甲片碰撞（原作 heavyshield / loxmetal 击中声降调截短）
+		sx.ensure(["sami_armor_step_a", "sami_armor_step_b"])
+		sx.play_at("sami_armor_step_a" if side > 0.0 else "sami_armor_step_b", e.pos, -15.0 + 3.0 * minf(k - 1.0, 1.0), 0.95, 0.06)
 	var d: Vector2 = e.get("fx_wd", Vector2.RIGHT)
 	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8) + d * 6.0 + d.orthogonal() * side * 5.0
 	var n: int = 3 if k <= 1.0 else 6
@@ -1062,7 +1084,14 @@ func _footfall(e: Dictionary, now: float, k: float) -> void:
 ## 重落地（雾下钻出）：本体压扁顿 2 帧（fx_land，_blade_gait 画）+ 脚下一圈不规整的雪尘 / 墨尘环往外推 + 2 px 轻震
 func _land(e: Dictionary, now: float) -> void:
 	e["fx_land"] = now
+	e["fx_rest"] = now
 	_tl("land", "")
+	craters.append([e.pos + Vector2(0, float(e.r) * 0.8), now, absi(hash(Vector2i(int(e.pos.x), int(e.pos.y)))) % 9973, float(e.r)])
+	var gy0: float = g.combat.GROUND_Y
+	for i in 14:   # 翻起的雪块 / 墨块（大颗、受重力落回）
+		var a3: float = rng.randf() * TAU
+		var o3 := Vector2(cos(a3), sin(a3) * gy0)
+		_add(e.pos + Vector2(0, float(e.r) * 0.8) + o3 * rng.randf_range(10.0, 26.0), o3 * rng.randf_range(90.0, 190.0) + Vector2(0, -rng.randf_range(120.0, 220.0)), rng.randf_range(0.45, 0.7), [SNOW_DUST, BK, SNOW_DUST, FOG[1]][i % 4], rng.randf_range(4.0, 6.0), 3, 600.0)
 	var gy: float = g.combat.GROUND_Y
 	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
 	var sd: int = absi(hash(Vector2i(int(foot.x), int(foot.y))))
@@ -1076,7 +1105,49 @@ func _land(e: Dictionary, now: float) -> void:
 	for i in 10:
 		var aa2: float = rng.randf() * TAU
 		_add(foot + Vector2(cos(aa2), sin(aa2) * gy) * 8.0, Vector2(cos(aa2), sin(aa2) * gy) * rng.randf_range(60.0, 130.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if i % 3 != 0 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 380.0)
-	g.world.kick(Vector2(0, 1), 2, 0.1)
+	g.world.kick(Vector2(0, 1), 3, 0.12)
+
+
+## 刹地尘墙：前方一道不规整的雪尘墙往前推（几团大雾 + 碎雪），配深沟
+func _brake_wall(e: Dictionary) -> void:
+	var d: Vector2 = e.get("fx_wd", Vector2.RIGHT)
+	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8) + d * 10.0
+	for i in 5:
+		var off: float = (float(i) - 2.0) * 9.0 + rng.randf_range(-4, 4)
+		_fog(foot + d.orthogonal() * off, 1, 0.55 + rng.randf() * 0.2, 0.02 * float(i), true, 0.7, d * rng.randf_range(80.0, 130.0) + Vector2(0, -20))
+
+
+## 凹坑：[中心, 时刻, 种子, 本体半径]；砸下处一圈不规整的深色压痕 + 外沿翻起的雪唇，1 秒淡掉
+var craters: Array = []
+
+func _draw_craters(cv, now: float) -> void:
+	if ink_blob.is_empty() or craters.is_empty():
+		return
+	var keep: Array = []
+	var gy: float = g.combat.GROUND_Y
+	for cr in craters:
+		var u: float = (now - float(cr[1])) / 1.0
+		if u >= 1.0:
+			continue
+		keep.append(cr)
+		var al: float = 1.0 if u < 0.6 else 1.0 - (u - 0.6) / 0.4
+		var c: Vector2 = cr[0]
+		var R: float = 22.0 + float(cr[3]) * 0.6
+		var sd: int = int(cr[2])
+		for i in 7:   # 坑底：几团墨压出不规整的凹
+			var hs: int = absi(hash(Vector2i(sd, i)))
+			var aa: float = TAU * float(i) / 7.0 + float(hs % 50) / 100.0
+			var q: Vector2 = c + Vector2(cos(aa), sin(aa) * gy) * R * (0.2 + float((hs >> 6) % 40) / 100.0)
+			var sz: float = R * (0.8 + float((hs >> 3) % 30) / 100.0)
+			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, 0.9 * al))
+		for i in 11:   # 外沿雪唇：不连续的浅色小块
+			var hs2: int = absi(hash(Vector2i(sd + 5, i)))
+			if hs2 % 4 == 0:
+				continue
+			var a2: float = TAU * (float(i) + float(hs2 % 40) / 100.0) / 11.0
+			var q2: Vector2 = c + Vector2(cos(a2), sin(a2) * gy) * R * (1.0 + float((hs2 >> 5) % 20) / 100.0)
+			cv.draw_rect(Rect2(_snap(q2 - Vector2(4, 2)), Vector2(6 + (hs2 >> 9) % 5, 3)), Color(SNOW_DUST, 0.75 * al))
+	craters = keep
 
 
 func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> void:
@@ -1310,6 +1381,7 @@ func _blade_ground(w, now: float) -> void:
 	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
 	_draw_bscars(w, cv, now)
 	_draw_furrows(cv, now)
+	_draw_craters(cv, now)
 	_draw_barcs(w, now)
 	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
