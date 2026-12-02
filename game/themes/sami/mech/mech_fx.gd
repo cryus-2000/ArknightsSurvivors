@@ -3319,7 +3319,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			"line":
 				if ot == "will" and absf(float(t.wid) - 24.0) < 0.5:   # 鹿角冰枝（will.gd _branch_go，宽 24）：一节节矩形框连成折线方框很难看（12-03 协调人）
 					t["mark_rim"] = false
-					_root_band_warn(w, cv, t, k, sd, 0.25)
+					_antler_band(w, t, k)
 				else:
 					_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
 			"cone":
@@ -7278,6 +7278,36 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 			var bq2: float = lerpf(e0, e1, rng.randf())
 			var q: Vector2 = p + Vector2.from_angle(bq2) * (R - rng.randf_range(4.0, R * 0.15))
 			_add(q, Vector2.from_angle(bq2) * rng.randf_range(40, 140) + Vector2(0, -rng.randf_range(20, 80)), rng.randf_range(0.4, 0.7), ([BK, Color(0.41, 0.3, 0.21), SNOW_DUST, BK] if ink else [BK, BK, BLOOD[1], BLOOD[2]])[i], rng.randf_range(4.0, 8.0), 3, 500.0)
+
+
+## 鹿角冰枝（12-03 协调人二审：细淡紫折线 → 和冻原同一种实心暗紫带）：沿枝一条实心带，宽 34 → 梢 26（≥ 中档弹直径 24），
+## 最后 18% 收成尖；两侧暗紫判定边，中线一道亮紫收缩线随 k 从根往梢长，结算前 0.15 秒闪亮
+func _antler_band(w, t: Dictionary, k: float) -> void:
+	var p4: Array = WPAL[4]
+	var a: Vector2 = t.pos
+	var d := Vector2.from_angle(float(t.ang))
+	var nv := d.orthogonal()
+	var L: float = float(t.len)
+	var rem: float = float(t.dur) - float(t.t)
+	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
+	var n := maxi(4, int(L / 14.0))
+	var prev_l := Vector2.INF
+	var prev_r := Vector2.INF
+	for i in n + 1:
+		var f: float = float(i) / float(n)
+		var hw: float = lerpf(17.0, 13.0, f) * (1.0 if f < 0.82 else (1.0 - f) / 0.18)
+		var q: Vector2 = a + d * L * f
+		var ql: Vector2 = _snap(q + nv * hw)
+		var qr: Vector2 = _snap(q - nv * hw)
+		if prev_l != Vector2.INF:
+			w.tb_quad(prev_l, ql, qr, prev_r, Color(p4[0], 0.92))
+			w.tb_line(prev_l, ql, Color(p4[4], 0.95), 2.0)
+			w.tb_line(prev_r, qr, Color(p4[4], 0.95), 2.0)
+		prev_l = ql
+		prev_r = qr
+	var kk: float = clampf(k * 1.15, 0.0, 1.0)
+	w.tb_line(_snap(a), _snap(a + d * L * 0.9 * kk), p4[3] if fl else (p4[1] as Color).lerp(p4[2], kk), 4.0)
+	w.tb_flush()
 
 
 ## 收尾小斩（12-03）：从本体往外一道窄月牙（半角 18°，r × 0.45 → r），0.06 秒扫过、0.06 秒满弧、0.1 秒碎散；
