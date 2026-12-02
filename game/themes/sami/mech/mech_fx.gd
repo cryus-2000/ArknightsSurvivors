@@ -631,7 +631,7 @@ func _own_bullets(cv, now: float) -> void:
 		if b.life <= 0.0:
 			continue
 		var st: String = str(b.get("src_type", ""))
-		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer") and not (b.has("wv") and (b.wv as Dictionary).get("big", false)):
+		if bb_on and (b.get("boss", false) or st == "caster") and (BB_RAMP.has(st) or st == "wanderer") and not b.has("wv"):   # 12-03 弧形刃 / 冲击波（wv 组）一律走 _long_wave 画成一整道
 			continue   # 12-01 / 12-03 用户定（docs/spec/bullets.md §1）：萨米全部 Boss 弹 + 施法者弹改用水月现行弹（render/boss_bullet_draw.gd），这里不画
 		if b.get("mc", false) and bul.has_type(st):
 			_sami_bullet(cv, b, st)
