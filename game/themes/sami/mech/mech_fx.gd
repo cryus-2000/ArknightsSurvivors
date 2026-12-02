@@ -873,6 +873,20 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	var sp: float = step.length() / dt if dt > 0.0 else 0.0
 	var hidden: bool = float(e.get("sfx_sink", 0.0)) > 0.0 or e.has("glide") or float(e.get("sunk_until", 0.0)) > now
 	var walking: bool = not hidden and sp > 6.0 and sp < 180.0
+	var dashing: bool = not hidden and sp >= 180.0 and sp < 3000.0
+	if dashing:   # 突进（追猎等 700–900 px/秒）：大步蹬地，每 64 px 一步（尘往身后踢），冲完补一步重的刹地
+		e["fx_wd"] = step.normalized()
+		var s2: float = float(e.get("fx_dstride", 40.0)) + step.length()
+		if s2 >= 64.0:
+			s2 = fmod(s2, 64.0)
+			_footfall(e, now, 0.8)
+		e["fx_dstride"] = s2
+		e["fx_dash"] = true
+	elif e.get("fx_dash", false):
+		e["fx_dash"] = false
+		e["fx_dstride"] = 40.0
+		if not hidden:
+			_footfall(e, now, 1.6)
 	if walking:
 		e["fx_wd"] = step.normalized()
 		e["fx_still"] = 0.0
