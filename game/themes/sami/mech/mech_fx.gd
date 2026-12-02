@@ -2324,7 +2324,7 @@ func _wblob(i: int) -> Texture2D:
 				for x in img.get_width():
 					var c: Color = img.get_pixel(x, y)
 					if c.a > 0.0:
-						img.set_pixel(x, y, Color(0.2, 0.24, 0.62, c.a * 0.85))
+						img.set_pixel(x, y, Color(0.1, 0.12, 0.48, c.a))   # 12-03 v3：浅靛被雪面罩层洗白看不见 → 深饱和靛、满不透明
 			ice_blob.append(ImageTexture.create_from_image(img))
 	return ice_blob[i % ice_blob.size()]
 
@@ -5740,13 +5740,12 @@ func _wall_strip(w, cv, a: Vector2, b: Vector2, wv: Vector2, pre: float, sd: int
 			if prev != Vector2.INF and hs3 % 9 != 0:
 				w.tb_line(prev, q3, Color(IND[0], 0.75 * pre), 3.0 if sgn > 0.0 else 2.0)
 			prev = q3
-	for i in range(0, n + 1):   # 冰牙：深靛底 + 冰靛身 + 白亮面，往前倾
+	var nt: int = int(ceil(L / 15.0))
+	for i in range(0, nt + 1):   # 冰牙：深靛底 + 冰靛身 + 白亮面，往前倾；高低错落（12-03 v3：原来又矮又稀读成栅栏装饰）
 		var hs4: int = absi(hash(Vector2i(sd + 7, i)))
-		if hs4 % 4 == 0:
-			continue
-		var base: Vector2 = a + d * minf(L, float(i) * st + float(hs4 % 11) - 5.0)
-		var h: float = (16.0 + float((hs4 >> 3) % 16)) * pre
-		var wd: float = 6.0 + float((hs4 >> 7) % 5)
+		var base: Vector2 = a + d * minf(L, float(i) * 15.0 + float(hs4 % 7) - 3.0)
+		var h: float = (24.0 + float((hs4 >> 3) % 24)) * pre
+		var wd: float = 8.0 + float((hs4 >> 7) % 6)
 		var tip: Vector2 = base + Vector2(0, -h) + wv * h * 0.25
 		var l0: Vector2 = base - d * wd
 		var r0: Vector2 = base + d * wd
@@ -5754,6 +5753,9 @@ func _wall_strip(w, cv, a: Vector2, b: Vector2, wv: Vector2, pre: float, sd: int
 		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(r0)]), IND[1])
 		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(base)]), IND[2])
 		w.tb_line(_snap(base.lerp(tip, 0.3)), _snap(tip), IND[3], 2.0)
+	if pre >= 1.0:
+		w.tb_flush()
+		_ichain(w, cv, a + Vector2(0, -18), b + Vector2(0, -18), 6.0, 9.0, 1.0, sd + 41)   # 墙腰一条冰链：冰锁住的墙
 
 
 ## 靛色冰柱（围笼 / 链扫 / 道标的桩）：意志冰柱簇贴图缩小、染靛
