@@ -1052,7 +1052,8 @@ func _dash_dust(e: Dictionary, dir: Vector2, n: int, k: float) -> void:
 var dfurrows: Array = []
 
 func _draw_furrows(cv, now: float) -> void:
-	if ink_blob.is_empty() or dfurrows.is_empty():
+	_ensure_blobs()
+	if dfurrows.is_empty():
 		return
 	var keep: Array = []
 	for fr in dfurrows:
@@ -1197,7 +1198,8 @@ func _brake_wall(e: Dictionary) -> void:
 var craters: Array = []
 
 func _draw_craters(cv, now: float) -> void:
-	if ink_blob.is_empty() or craters.is_empty():
+	_ensure_blobs()
+	if craters.is_empty():
 		return
 	var keep: Array = []
 	var gy: float = g.combat.GROUND_Y
@@ -2299,6 +2301,14 @@ var ink_blob: Array = []
 ## wpal 0 = 利刃墨黑暗红（缺省）；1 = 雪祀冰靛。调用方画前设、画完复位 0
 var wpal := 0
 
+## 墨团 / 烟丝贴图按需烤（12-03：原来只在国度网格里烤，没有国度的场次——结局 Boss——统一预警的实底整片不画）
+func _ensure_blobs() -> void:
+	if ink_blob.is_empty():
+		for i in 4:
+			wisp_tex.append(_wisp_bake(2101 + i * 13))
+			ink_blob.append(_ink_blob_bake(3301 + i * 17))
+
+
 ## 各 Boss 的预警配色表（id → [实底, 收缩边起, 收缩边止, 结算前闪, 判定边, 收缩边衬线]）；0 = 利刃（走墨团 + 原配色，不进表）。
 ## 实底一律取深、满不透明：雪面罩层会把浅色洗白（12-03 雪祀 v3 冰靛实底看不见）
 const WPAL := {
@@ -2499,10 +2509,7 @@ func _kd_cracks(w, k: Dictionary, crack: float, hot: float, al: float) -> void:
 
 
 func _kd_grid(cv, km, now: float) -> void:
-	if wisp_tex.is_empty():
-		for i in 4:
-			wisp_tex.append(_wisp_bake(2101 + i * 13))
-			ink_blob.append(_ink_blob_bake(3301 + i * 17))
+	_ensure_blobs()
 	_kd_track(km, now)
 	var cells := {}
 	var ccells := {}   # 12-03 协调人：坍缩范式「混沌」国度（主题机制，跟 Boss 无关）原来和利刃国度同一套墨烟，跟着小怪群读成「灰墨烟、显脏」，
@@ -7480,6 +7487,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 	var rev: float = clampf(k * 4.0, 0.0, 1.0)
 	var al: float = 0.45 + 0.35 * k
 	# 实底：26 px 格撒墨团，按到边的距离缩小（不溢出判定边太多）
+	_ensure_blobs()
 	if not ink_blob.is_empty():
 		var st := 26.0
 		if kind == "cone":
@@ -7578,7 +7586,8 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 ## 软边墨团铺满一个椭圆盘（地面透视 gy）：按 26 px 格撒墨团贴图（位置 / 大小按哈希错开），叠起来浓淡不一、边缘不规整；
 ## k 0–1 = 铺到多大（从中心往外），al = 每团浓度
 func _ink_disc(cv, p: Vector2, r: float, k: float, al: float, sd: int) -> void:
-	if ink_blob.is_empty() or k <= 0.0 or al <= 0.0:
+	_ensure_blobs()
+	if k <= 0.0 or al <= 0.0:
 		return
 	var gy: float = g.combat.GROUND_Y
 	var st := 26.0
