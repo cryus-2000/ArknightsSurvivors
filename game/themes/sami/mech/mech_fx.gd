@@ -2031,6 +2031,22 @@ var ink_blob: Array = []
 
 
 ## 软边墨团：噪声边缘的圆团，中心浓、往外按 4 档变淡（像素画的「软」：分档 + 边缘噪声，不用平滑渐变）
+## 暗红软墨团（刑道带芯用）：同墨团的形状与透明度台阶，颜色换成暗红（墨团本色近黑，调制色压不出红）
+var blood_blob: Array = []
+
+func _blood_blob(i: int) -> Texture2D:
+	if blood_blob.is_empty():
+		for j in 4:
+			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, Color(0.5, 0.06, 0.08, c.a))
+			blood_blob.append(ImageTexture.create_from_image(img))
+	return blood_blob[i % blood_blob.size()]
+
+
 func _ink_blob_bake(seed: int) -> Texture2D:
 	var sz := 24
 	var n := FastNoiseLite.new()
@@ -6782,6 +6798,8 @@ func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
 ## soft（处刑 / 国度猎斩的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
 ## 倒计时靠墨色加深，最后 0.15 秒带里冒几粒暗红余烬（不闪亮边）
 func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false) -> void:
+	if soft:
+		L = maxf(L, 80.0)   # 12-02 协调人：队长贴近时刑道最短也要有约 80 px 看得见
 	var p: Vector2 = t.pos
 	var a0: float = float(t.ang)
 	var d := Vector2.from_angle(a0)
@@ -6829,10 +6847,19 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 					if sz2 < 8.0:
 						continue
 					var ea: float = 1.0
-					if soft:   # 两端各 30% 渐隐；横向越靠边越淡（没有硬边）
-						ea = clampf(minf(uu, L - uu) / maxf(1.0, L * 0.3), 0.0, 1.0) * (1.0 - 0.55 * absf(vv) / maxf(1.0, hw))
+					if soft:   # 两端渐隐（各 30%，最多 20 px）；横向越靠边越淡（没有硬边）
+						ea = clampf(minf(uu, L - uu) / maxf(1.0, minf(L * 0.3, 20.0)), 0.0, 1.0) * (1.0 - 0.55 * absf(vv) / maxf(1.0, hw))
 					cv.draw_texture_rect(ink_blob[hs2 % ink_blob.size()], Rect2(_snap(p + d * uu + nv * vv - Vector2(sz2, sz2) * 0.5), Vector2(sz2, sz2)), false, Color(1, 1, 1, al * ea * (0.75 + 0.5 * float((hs2 >> 12) % 5) / 4.0)))
 	if soft:
+		# 暗红带芯（12-02：刑道落在国度墨烟上墨叠墨看不见）：中线每 16 px 一团暗红软墨团（宽约半宽的 0.9 倍），两端同样渐隐，不画边线
+		var cw: float = float(t.wid) * 0.9
+		var uc := 8.0
+		while uc < L - 4.0:
+			var hc: int = absi(hash(Vector2i(sd + 91, int(uc))))
+			var ec2: float = clampf(minf(uc, L - uc) / minf(L * 0.3, 20.0), 0.0, 1.0)
+			var bz := Vector2(cw * (0.9 + 0.3 * float(hc % 7) / 6.0), cw * 0.8)
+			cv.draw_texture_rect(_blood_blob(hc), Rect2(_snap(p + d * uc + nv * (float(hc % 9) - 4.0) - bz * 0.5), bz), false, Color(1, 1, 1, (0.45 + 0.45 * k) * ec2))
+			uc += 16.0
 		if rem < 0.15 and rng.randf() < 0.6:
 			var uq: float = rng.randf_range(0.2, 0.8) * L
 			_add(p + d * uq + nv * rng.randf_range(-0.5, 0.5) * float(t.wid), Vector2(rng.randf_range(-15, 15), -rng.randf_range(40, 90)), rng.randf_range(0.3, 0.5), BLOOD[rng.randi_range(1, 2)], 3.0, 3, 0.0)
