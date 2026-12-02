@@ -3987,8 +3987,10 @@ func _warn_dash_arc(r: float, a0: float, a1: float, col: Color, wdt: float) -> v
 
 ## 敌方标记（docs/430，协调人 12-03）：专属画法的预警——伊莎玛拉涟漪、圣徒光束蓄力、偏执泡影凝视 / 呼号、骑士冰裂线、
 ## 各 Boss 补充招式（final_attack，含伊祖米克 / 骑士圆形）、萨米自画预警（skin sami_*）——在这个共用入口补外缘描边，不改各自的画面文件。
-## 不补：杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点预警（mc_*，本身已是暗底亮点）、整屏级预警（半径 > 700，描边在屏外）
+## 不补：dmg 为 0 的预警（安全口缺口线、预告），杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点预警（mc_*，本身已是暗底亮点）、整屏级预警（半径 > 700，描边在屏外）
 func _mark_exclusive(w: Dictionary) -> bool:
+	if float(w.get("dmg", 1.0)) <= 0.0:
+		return false   # 不伤人的预警（萨米寒灾 / 冰柱寒链的安全口缺口线等，dmg 0）不描成危险（fx-declutter 12-03 报）
 	if str(w.get("skin", "")).begins_with("mc_"):
 		return false
 	if w.get("saint_beam", false) or IsharTell.owns(w):
@@ -4062,8 +4064,9 @@ func draw_warn_outlines(ground := false) -> void:
 		var gy: float = ground_y()
 		# 敌方标记（docs/430）：深色边加宽到亮线两侧各 1 美术像素（6 = 2 + 2 × 2），亮线往白偏成白芯（低分辨率层 1 世界像素的细线画不稳，不另加线）；
 		# 危险色留在填充 / 斜纹上
-		var ew: float = (6.0 if mk else 5.0) * tell_edge
-		if mk:
+		var wmk: bool = mk and float(w.get("dmg", 1.0)) > 0.0   # dmg 0 的预警（安全口 / 预告）不加敌方标记
+		var ew: float = (6.0 if wmk else 5.0) * tell_edge
+		if wmk:
 			core = Color(lerpf(core.r, 1.0, 0.55), lerpf(core.g, 1.0, 0.55), lerpf(core.b, 1.0, 0.55), core.a)
 		match w.shape:
 			"circle":

@@ -17,7 +17,7 @@
 | 地面伤害预警（通用轮廓） | render/world.gd `draw_warn_outlines` | 深色边 5 → 6 世界像素（亮线两侧各 1 美术像素），亮线往白偏 55%（白芯）；危险色留在填充 / 斜纹上。低分辨率层 1 世界像素的细线画不稳，所以不另加白线，零新增绘制 |
 | 我方 | render/fx_pxplane_wd.gd `_draw_trail` | 维什戴尔炮弹弹道靠弹头一段原有的深蓝外缘（Trail_an）去掉 |
 
-专属预警（协调人 12-03 定：统一加敌方描边，但不碰各 Boss 专属招式画面）：在共用入口 world.draw_warn_outlines 里，凡是通用轮廓会跳过的专属预警——伊莎玛拉涟漪（ishar_tell_draw.owns）、圣徒光束蓄力（saint_beam）、偏执泡影凝视 / 呼号（skin gaze / howl）、骑士冰裂线（knight_line）、各 Boss 补充招式（act final_attack，含伊祖米克 / 骑士的圆形材质预警）、萨米自画预警（skin sami_*）——外缘补一圈同样的敌方描边（深色 6 + 白偏危险色亮线 2，透明度随进度 0.5 → 0.9），里面的专属画面一律不动（`_mark_exclusive` / `_mark_rim`）。不补：杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点（mc_*，本身就是暗底亮点）、半径 > 700 的整屏级预警。
+专属预警（协调人 12-03 定：统一加敌方描边，但不碰各 Boss 专属招式画面）：在共用入口 world.draw_warn_outlines 里，凡是通用轮廓会跳过的专属预警——伊莎玛拉涟漪（ishar_tell_draw.owns）、圣徒光束蓄力（saint_beam）、偏执泡影凝视 / 呼号（skin gaze / howl）、骑士冰裂线（knight_line）、各 Boss 补充招式（act final_attack，含伊祖米克 / 骑士的圆形材质预警）、萨米自画预警（skin sami_*）——外缘补一圈同样的敌方描边（深色 6 + 白偏危险色亮线 2，透明度随进度 0.5 → 0.9），里面的专属画面一律不动（`_mark_exclusive` / `_mark_rim`）。不补：dmg 为 0 的预警（萨米寒灾 / 冰柱寒链的安全口缺口线、预告，fx-declutter 12-03 报：安全通道不能画成危险；通用轮廓的敌方标记同样跳过）、杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点（mc_*，本身就是暗底亮点）、半径 > 700 的整屏级预警。
 
 ## 2 维什戴尔：黑红 → 金（色相约 40°）
 
