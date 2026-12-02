@@ -109,14 +109,15 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 func moves(e: Dictionary) -> Array:
 	match act_i(e):
 		0:
+			# 12-03 节奏卡（docs/393 §16.3）：每幕 4 招 + 个性；「冰凌」已是平静段主拍，不再当招
 			return [["冰凌林", 10.0, 0.0, 9999.0, _m_forest], ["冰凌连落", 9.0, 0.0, 9999.0, _m_triple], ["雪震", 8.0, 0.0, 9999.0, _m_quake],
-				["雪浪", 7.0, 0.0, 9999.0, _m_wave], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
+				["雪浪", 7.0, 0.0, 9999.0, _m_wave]]
 		1:
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["自然涌动", 14.0, 0.0, 9999.0, _m_surge], ["鹿角", 10.0, 0.0, 9999.0, _m_antler],
 				["冻原", 9.0, 0.0, 9999.0, _m_tundra], ["冰凌双列", 6.0, 0.0, 9999.0, _m_double]]   # 11-28：暴风雪挪到二幕（用户定），冰凌斜落挪到三幕
 		2:
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["冰河", 12.0, 0.0, 9999.0, _m_river], ["冰峰", 11.0, 0.0, 9999.0, _m_peaks],
-				["群山回响", 9.0, 0.0, 9999.0, _m_echo], ["冰凌斜落", 8.0, 0.0, 9999.0, _m_diag], ["冰凌交叉", 7.0, 0.0, 9999.0, _m_cross]]
+				["群山回响", 9.0, 0.0, 9999.0, _m_echo]]   # 12-03：冰凌斜落 / 冰凌交叉删出本幕（冰凌列的变体，和群山回响读法重复）
 	return [["崩落", 12.0, 0.0, 9999.0, _m_fall], ["寒息", 10.0, 0.0, 9999.0, _m_breath], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
 
 
@@ -199,13 +200,17 @@ func _storm(e: Dictionary) -> bool:
 	return bool(e.br_storm)
 
 
-## 平静段的零星冰凌：每 2.0 秒一列，瞄队长（主轴照常：引冰凌砸银凇）
+## 平静段的零星冰凌：每 2.0 秒一列，瞄队长（主轴照常：引冰凌砸银凇）。
+## 12-03（原作：半血后冰凌 2 列）：生命 ≤50% 起每拍 2 列，第二列落在队长左 / 右 160 处（逐拍交替），平静段读法变成「站在两列中间」
 func _drizzle(e: Dictionary) -> void:
 	if g.t < float(e.get("drz_t", 0.0)) or e.get("coma", false):
 		return
 	e.drz_t = g.t + 2.0
 	e.drizzling = true
 	_column(e, g.ppos.x, "", 0.0, 0.10, true)
+	if float(e.hp) <= float(e.maxhp) * 0.5:
+		e.drz_n = int(e.get("drz_n", 0)) + 1
+		_column(e, g.ppos.x + (160.0 if int(e.drz_n) % 2 == 0 else -160.0), "", 0.0, 0.10, false)   # 第二列不吸附银凇
 	e.drizzling = false
 
 
