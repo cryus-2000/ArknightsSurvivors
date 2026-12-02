@@ -1233,17 +1233,25 @@ func _blade_ground(w, now: float) -> void:
 						var dvi := Vector2(cos(ai), sin(ai) * gy)
 						_crack(w, t.pos, dvi.angle(), r * dvi.length(), k, sdk + i, 5.0)
 					continue
-				for i in 6:
-					_crack(w, t.pos, TAU * float(i) / 6.0 + float(sdk % 7) * 0.3, r * 0.92, k, sdk + i, 4.0)
-				var ne: int = clampi(int(TAU * r / 40.0), 8, 20)
+				# 12-02 v6 退回：6 道粗黑裂 + 圆心刃尖读成「黑蜘蛛」、一整圈等距灰团读成同心圈 →
+				# 细分叉裂纹（亮红随预警加深）+ 圈边数量 / 间距 / 大小都不等的几缕烟（往上飘、浓淡不一）；圆心刃尖缩小
+				var ncr: int = 6 + sdk % 3
+				for i in ncr:
+					var hc: int = absi(hash(Vector2i(sdk + 17, i)))
+					var ai: float = TAU * (float(i) + float(hc % 60) / 100.0) / float(ncr)
+					var dvi := Vector2(cos(ai), sin(ai) * gy)
+					_icrack(w, t.pos + dvi * 6.0, dvi.angle(), r * dvi.length() * (0.55 + float((hc >> 6) % 40) / 100.0) * clampf(k * 1.3, 0.0, 1.0), sdk + i * 11, 1.0, clampf((k - 0.3) / 0.7, 0.0, 1.0), 0)
+				var ne: int = 5 + sdk % 4
 				for i in ne:
-					var aa2: float = TAU * float(i) / float(ne) + 0.2 * sin(now * 0.7 + float(i))
-					var q2: Vector2 = t.pos + Vector2(cos(aa2), sin(aa2) * gy) * r * 0.95
-					var sz2: float = 40.0 * (0.8 + 0.4 * k)
-					cv.draw_texture_rect(fog_puff[(i + sdk) % 4], Rect2(((q2 - Vector2(sz2, sz2 * 0.8) * 0.5) / PX).floor() * PX, Vector2(sz2, sz2 * 0.8)), false, Color(1, 1, 1, 0.15 + 0.45 * k))
+					var he: int = absi(hash(Vector2i(sdk + 29, i)))
+					var aa2: float = TAU * (float(i) + float(he % 80) / 100.0) / float(ne)
+					var rise: float = fmod(now * 0.5 + float(he % 97) / 97.0, 1.0)
+					var q2: Vector2 = t.pos + Vector2(cos(aa2), sin(aa2) * gy) * r * (0.7 + float((he >> 7) % 35) / 100.0) + Vector2(0, -14.0 * rise)
+					var sz2: float = (22.0 + float((he >> 4) % 26)) * (0.8 + 0.4 * k)
+					cv.draw_texture_rect(fog_puff[(i + sdk) % 4], Rect2(((q2 - Vector2(sz2, sz2 * 0.8) * 0.5) / PX).floor() * PX, Vector2(sz2, sz2 * 0.8)), false, Color(1, 1, 1, (0.1 + 0.4 * k) * (0.5 + 0.5 * float((he >> 9) % 10) / 10.0) * (1.0 - rise * 0.6)))
 				var ow = t.get("owner")
 				if k > 0.6 and ow is Dictionary and float(ow.get("sunk_until", 0.0)) > now:
-					_tip(w, t.pos + Vector2(4, 2), 34.0 * (k - 0.6) / 0.4)
+					_tip(w, t.pos + Vector2(4, 2), 16.0 * (k - 0.6) / 0.4)
 				if rng.randf() < 0.3 + k * 0.5:
 					var aa3: float = rng.randf() * TAU
 					_fog(t.pos + Vector2(cos(aa3), sin(aa3) * gy) * rng.randf_range(r * 0.6, r), 1, 0.7, 0.0, true, 0.8, Vector2(cos(aa3), sin(aa3) * gy) * -20.0)
@@ -1717,20 +1725,19 @@ func _arc_band(w, c: Vector2, R: float, tl: float, hd: float, sy: float, th: flo
 func _upslash(w, x: Dictionary, u: float, first: bool) -> void:
 	var p: Vector2 = x.pos
 	var R: float = float(x.r)
-	if first:
-		for i in 10:
-			var aa: float = TAU * float(i) / 10.0
-			_fog(p + Vector2(cos(aa), sin(aa) * 0.6) * R * 0.5, 1, 0.6, 0.0, true, 1.1, Vector2(cos(aa), sin(aa) * 0.6) * 120.0)
-		sparks(p + Vector2(0, -30), -PI * 0.5, 0.5, 14, 420.0, BLOOD, true, 0.35)
-		embers(p, 8, FOG[2], 170.0, 320.0, 0.55, 4.0)
-		embers(p, 4, BLOOD[1], 140.0, 320.0, 0.5, 4.0)
-	for i in 6:
-		_crack(w, p, TAU * float(i) / 6.0 + 0.4, R * 0.9 * minf(1.0, u * 4.0), 1.0, 77 + i, 4.0)
+	if first:   # 12-02 v6 退回（钻出那帧盖满队长）：雾不排整圈、火星减半、刀光弧压到一半
+		for i in 4:
+			var aa: float = rng.randf() * TAU
+			_fog(p + Vector2(cos(aa), sin(aa) * 0.6) * R * rng.randf_range(0.2, 0.5), 2, 0.55, 0.0, true, rng.randf_range(0.6, 1.0), Vector2(cos(aa), sin(aa) * 0.6) * 90.0 + Vector2(0, -30))
+		sparks(p + Vector2(0, -30), -PI * 0.5, 0.5, 7, 380.0, BLOOD, true, 0.3)
+		embers(p, 4, FOG[2], 170.0, 320.0, 0.5, 4.0)
+	for i in 5:
+		_icrack(w, p, TAU * float(i) / 5.0 + 0.4 + float(i % 2) * 0.3, R * (0.5 + 0.1 * float(i % 3)) * minf(1.0, u * 4.0), 77 + i * 5, 1.0 - u, 1.0 - u, 0)
 	# 刀光：以腰为心、从右下往左上划过约 140°，前 35% 划完，之后尾巴追上收掉
 	var hd: float = lerpf(0.5, -2.0, 1.0 - pow(1.0 - clampf(u / 0.35, 0.0, 1.0), 2.0))
 	var tl: float = lerpf(0.5, hd, clampf((u - 0.3) / 0.7, 0.0, 1.0))
 	tl = maxf(tl, hd)
-	_arc_band(w, p + Vector2(0, -30), R * 0.85, tl, hd, 1.15, 24.0)
+	_arc_band(w, p + Vector2(0, -30), R * 0.45, tl, hd, 1.15, 12.0)
 
 
 ## 旋斩（黑毯·回旋 / 雾行钻出 / 皇帝的猎杀途经）：刃贴地旋一整圈——斩环带头扫过 360°，扬起一圈黑雾
@@ -6560,8 +6567,9 @@ func _exec_charge(w, ev: Array, age: float) -> void:
 	_trect(w, Rect2(_snap(o) - Vector2(cs, cs) * 0.5, Vector2(cs, cs)), Color(1.0, 0.95, 0.9, 0.5 + 0.5 * u))
 
 
-## 落点冲击（裂地 v3 做法，压成细线风格）：不规整分叉裂纹 0.06 秒裂开、0.2 秒余震再裂长一截、0.9 秒淡掉；
-## 一圈不规整墨烟尘块向外隆起再落下；余震补几块碎屑 + 1 px 小震。没有放射线 / 同心圈
+## 落点冲击（裂地 v3 做法，压成细线风格；12-02 v6 退回后重写）：贴地细裂纹从命中点往外长（多分叉、缝里先亮红再沉暗红，
+## 不画纯黑粗腿、中心不留黑斑）；墨烟尘偏斩击方向扇形扬起（数量 / 距离 / 大小都不等，烟贴图有浓淡、往上飘）；
+## 0.2 秒余震裂纹再长一截 + 补两三缕烟 + 1 px 小震。没有放射线 / 同心圈
 func _impact(w, ev: Array, age: float) -> void:
 	var p: Vector2 = ev[1]
 	var a0: float = float(ev[2])
@@ -6570,54 +6578,58 @@ func _impact(w, ev: Array, age: float) -> void:
 	if fl & 1 == 0:
 		ev[4] = fl | 1
 		fl = ev[4]
-		for i in 13:
+		var nd: int = 5 + sd % 4
+		for i in nd:
 			var hs: int = absi(hash(Vector2i(sd + 3, i)))
-			var aa: float = a0 + PI + float(hs % 628) / 100.0
-			var rr: float = 8.0 + float((hs >> 6) % 16)
+			var aa: float = a0 + (float(hs % 100) / 100.0 - 0.5) * 1.9   # 斩击方向 ±55°
+			var rr: float = 6.0 + float((hs >> 6) % 30)
 			var out := Vector2(cos(aa), sin(aa) * 0.7)
-			_add(p + out * rr, out * rng.randf_range(40.0, 110.0) + Vector2(0, -rng.randf_range(110.0, 210.0)), rng.randf_range(0.45, 0.65), [BK, FOG[1], FOG[2], BK][i % 4], rng.randf_range(5.0, 8.0), 3, 620.0)
-		sparks(p, a0, 0.9, 6, 260.0, BLOOD, true, 0.25)
+			_fog(p + out * rr, 2, 0.55 + float((hs >> 3) % 30) / 100.0, 0.015 * float(i % 3), false, 0.5 + float((hs >> 11) % 70) / 100.0, out * (50.0 + float((hs >> 9) % 90)) + Vector2(0, -40.0 - float((hs >> 13) % 60)))
+		sparks(p, a0, 0.7, 5, 260.0, BLOOD, true, 0.22)
 	if age >= 0.2 and fl & 2 == 0:
 		ev[4] = fl | 2
-		for i in 5:
-			var aa2: float = rng.randf() * TAU
-			_add(p + Vector2(cos(aa2), sin(aa2) * 0.7) * rng.randf_range(10.0, 26.0), Vector2(cos(aa2), sin(aa2) * 0.7) * 50.0 + Vector2(0, -rng.randf_range(60.0, 120.0)), 0.4, [BK, FOG[1]][i % 2], rng.randf_range(4.0, 6.0), 3, 620.0)
+		for i in 3:
+			var aa2: float = a0 + rng.randf_range(-0.9, 0.9)
+			_fog(p + Vector2.from_angle(aa2) * rng.randf_range(10.0, 30.0), 2, 0.5, 0.0, false, rng.randf_range(0.4, 0.8), Vector2.from_angle(aa2) * 40.0 + Vector2(0, -50))
 		g.world.kick(Vector2.from_angle(a0), 1, 0.06)
 	var al: float = 1.0 - clampf((age - 0.5) / 0.4, 0.0, 1.0)
-	var grow: float = clampf(age / 0.06, 0.0, 1.0)
+	var grow: float = 1.0 - pow(1.0 - clampf(age / 0.08, 0.0, 1.0), 2.0)
 	if age >= 0.2:
-		grow += 0.35 * clampf((age - 0.2) / 0.05, 0.0, 1.0)   # 余震：再裂长一截
-	var hotk: float = clampf(1.0 - age / 0.35, 0.0, 1.0)
-	for i in 4:
+		grow += 0.35 * clampf((age - 0.2) / 0.06, 0.0, 1.0)   # 余震：再裂长一截
+	var hot: float = clampf(1.0 - age / 0.4, 0.0, 1.0)
+	var nc: int = 5 + sd % 3
+	for i in nc:
 		var hs: int = absi(hash(Vector2i(sd + 41, i)))
-		var aa: float = a0 + (float(i) - 1.5) * 0.9 + float(hs % 60 - 30) / 100.0
-		if i == 3:
-			aa = a0 + PI + float(hs % 80 - 40) / 100.0
-		var L: float = (26.0 + float((hs >> 7) % 34)) * grow
-		_icrack(w, p, aa, L, sd + i * 13, al, hotk)
+		var aa: float = a0 + (float(hs % 1000) / 1000.0 - 0.5) * 2.6 if i < nc - 1 else a0 + PI + float(hs % 80 - 40) / 100.0
+		var L: float = (18.0 + float((hs >> 7) % 40)) * grow
+		_icrack(w, p + Vector2.from_angle(aa) * 3.0, aa, L, sd + i * 13, al, hot, 0)
 
 
-## 细裂纹（宽 3 / 2 px 交替，带一个分叉；暗槽 + 新裂时缝里透红）；al 透明度，hot 0–1 透红程度
-func _icrack(w, a: Vector2, ang: float, L: float, sd: int, al: float, hot: float) -> void:
+## 贴地细裂纹：主缝 2 px 暗红褐（不是纯黑）+ 1 px 亮红芯（hot 0–1，新裂时亮、之后沉暗），折线随机偏折，
+## 每隔一两节分出一根更细的叉（叉上还能再叉一次）
+func _icrack(w, a: Vector2, ang: float, L: float, sd: int, al: float, hot: float, depth: int) -> void:
 	if L < 3.0 or al <= 0.0:
 		return
-	var d := Vector2.from_angle(ang)
-	var nv := d.orthogonal()
+	var nv := Vector2.from_angle(ang).orthogonal()
 	var prev: Vector2 = _snap(a)
 	var x := 0.0
 	var i := 0
+	var ca := ang
+	var base := Color(0.24, 0.05, 0.07, 0.85 * al) if depth == 0 else Color(0.24, 0.05, 0.07, 0.65 * al)
 	while x < L:
-		x = minf(L, x + 7.0 + float(absi(hash(Vector2i(sd, i))) % 7))
-		var j: float = (float(absi(hash(Vector2i(sd + 5, i))) % 100) / 50.0 - 1.0) * 4.0
-		var q: Vector2 = _snap(a + d * x + nv * j * 0.85)
-		var wd: float = 3.0 if x < L * 0.6 else 2.0
-		w.tb_line(prev, q, Color(0.07, 0.03, 0.06, 0.9 * al), wd)
-		if hot > 0.0:
-			w.tb_line(prev, q, Color(BLOOD[2].lerp(BLOOD[1], 1.0 - hot), al * hot), 1.0)
-		if i == 1 and L > 18.0:
-			var sg: float = 1.0 if absi(hash(Vector2i(sd + 9, i))) % 2 == 0 else -1.0
-			var bq: Vector2 = _snap(q + Vector2.from_angle(ang + sg * (0.6 + float(absi(hash(Vector2i(sd, 99))) % 40) / 100.0)) * L * 0.45)
-			w.tb_line(q, bq, Color(0.07, 0.03, 0.06, 0.85 * al), 2.0)
+		var st: float = 5.0 + float(absi(hash(Vector2i(sd, i))) % 6)
+		x = minf(L, x + st)
+		ca += (float(absi(hash(Vector2i(sd + 5, i))) % 100) / 100.0 - 0.5) * 0.7
+		ca = ang + clampf(angle_difference(ang, ca), -0.5, 0.5)
+		var q: Vector2 = _snap(prev + Vector2.from_angle(ca) * st)
+		var wd: float = (2.0 if x < L * 0.7 else 1.0) if depth == 0 else 1.0
+		w.tb_line(prev, q, base, wd)
+		if hot > 0.0 and depth == 0:
+			w.tb_line(prev, q, Color(BLOOD[2].lerp(BLOOD[1], 1.0 - hot), al * (0.35 + 0.65 * hot)), 1.0)
+		if depth < 2 and i % 2 == 1 and x < L - 6.0:
+			var hb: int = absi(hash(Vector2i(sd + 9, i)))
+			var sg: float = 1.0 if hb % 2 == 0 else -1.0
+			_icrack(w, q, ca + sg * (0.5 + float(hb % 50) / 100.0), (L - x) * (0.45 + float((hb >> 5) % 25) / 100.0), sd * 7 + i, al, 0.0, depth + 1)
 		prev = q
 		i += 1
 
