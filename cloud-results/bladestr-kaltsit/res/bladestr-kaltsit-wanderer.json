@@ -1,0 +1,3468 @@
+{
+ "tag": "bladestr-kaltsit-wanderer",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 10,
+   "wall": 15.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.453,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.255,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.8,
+   "bul_peak": 83,
+   "dmg": 10033.0,
+   "fight_t": 27.7,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_1|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:texas|op:texas\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 119.16 -> 115.69"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.236693634460948,
+    "bullet_wanderer": 0.0464691726827649,
+    "contact_breaker": 0.258994485430036,
+    "contact_hound": 0.239147051514118,
+    "contact_icebug": 0.128039144903476,
+    "contact_uterer": 0.0928925062002189
+   },
+   "hits": 19,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 6,
+    "contact_breaker": 3,
+    "contact_hound": 6,
+    "contact_icebug": 1,
+    "contact_uterer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 104.0,
+   "moves": {
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s10_slot2",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "texas"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.346952042029707,
+    "bullet_wanderer": 0.177326362957431,
+    "contact_breaker": 0.51871279676578,
+    "contact_hound": 0.816786077448009,
+    "contact_icebug": 0.115235230413128,
+    "contact_uterer": 0.083603255580197
+   },
+   "taken": 238.2,
+   "taken_pct": 2.059,
+   "thr_avg": 71.0,
+   "thr_peak": 194.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 11,
+   "wall": 18.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.54,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 39.1,
+   "bul_peak": 117,
+   "dmg": 18353.0,
+   "fight_t": 52.7,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\",\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.263096239316239,
+    "boss_wanderer/wanderer/处刑": 0.240416239316239,
+    "bullet_wanderer": 0.0310153846153846,
+    "contact_hound": 0.261037438897477
+   },
+   "hits": 16,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 7,
+    "contact_hound": 6
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 23,
+   "max_hp": 140.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s11_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "mizuki"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.263096239316239,
+    "boss_wanderer/wanderer/处刑": 0.392947478632479,
+    "bullet_wanderer": 0.160615384615385,
+    "contact_hound": 0.695212531577402
+   },
+   "taken": 212.3,
+   "taken_pct": 1.512,
+   "thr_avg": 85.7,
+   "thr_peak": 264.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 12,
+   "wall": 20.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.259,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.403,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.8,
+   "bul_peak": 117,
+   "dmg": 13602.0,
+   "fight_t": 72.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\",\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\",\"2|1.5|totem_6|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "stats.max_hp: 216.918 -> 140.4"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.268316239316239,
+    "bullet_wanderer": 0.0738461538461539,
+    "contact_drone": 0.118642909031042,
+    "contact_hound": 0.191963993687772,
+    "contact_icebug": 0.11688109884081,
+    "contact_uterer": 0.113314324597311,
+    "contact_wanderer": 0.321623931623932,
+    "shock_breaker": 0.174508435777733
+   },
+   "hits": 41,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 4,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 7,
+    "contact_drone": 7,
+    "contact_hound": 16,
+    "contact_icebug": 1,
+    "contact_uterer": 1,
+    "contact_wanderer": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 140.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 13,
+    "wanderer:斩击·横扫": 6,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 4,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s12_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "mizuki"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 1.36,
+    "boss_wanderer/wanderer/处刑": 0.707298717948718,
+    "bullet_wanderer": 0.341415384615385,
+    "contact_drone": 0.636256769323617,
+    "contact_hound": 2.21036977245229,
+    "contact_icebug": 0.11688109884081,
+    "contact_uterer": 0.113314324597311,
+    "contact_wanderer": 0.321623931623932,
+    "shock_breaker": 0.174508435777733
+   },
+   "taken": 839.8,
+   "taken_pct": 5.982,
+   "thr_avg": 99.8,
+   "thr_peak": 260.2,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 13,
+   "wall": 20.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.02,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.792,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.2,
+   "bul_peak": 121,
+   "dmg": 17994.0,
+   "fight_t": 68.6,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.06 -> 1.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.269591761280619,
+    "bullet_wanderer": 0.0422693349184334,
+    "contact_drone": 0.0529760030001347,
+    "contact_hound": 0.0636558028192901,
+    "contact_uterer": 0.105739655345777,
+    "contact_wanderer": 0.283225618408235
+   },
+   "hits": 18,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 4,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 7,
+    "contact_drone": 2,
+    "contact_hound": 1,
+    "contact_uterer": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 159.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 12,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s13_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 1.554,
+    "boss_wanderer/wanderer/处刑": 0.463610198689301,
+    "bullet_wanderer": 0.219273800633024,
+    "contact_drone": 0.111249606300283,
+    "contact_hound": 0.0668385929602546,
+    "contact_uterer": 0.111026638113066,
+    "contact_wanderer": 0.297386899328647
+   },
+   "taken": 428.7,
+   "taken_pct": 2.823,
+   "thr_avg": 99.5,
+   "thr_peak": 274.2,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 14,
+   "wall": 21.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.411,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 49.0,
+   "bul_peak": 132,
+   "dmg": 18353.0,
+   "fight_t": 74.3,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.5|lshape:suzuran|op:suzuran\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 151.843 -> 147.42"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.367991059883327,
+    "bullet_wanderer": 0.0236544,
+    "contact_hound": 0.0977806461354276,
+    "contact_icebug": 0.0946672868684771,
+    "contact_wanderer": 0.145280659883327
+   },
+   "hits": 10,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 1,
+    "contact_icebug": 2,
+    "contact_wanderer": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 147.0,
+   "moves": {
+    "wanderer:刃墙": 7,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 14,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s14_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.55198658982499,
+    "bullet_wanderer": 0.0735914666666667,
+    "contact_hound": 0.0977806461354276,
+    "contact_icebug": 0.284001860605431,
+    "contact_wanderer": 0.51437096947497
+   },
+   "taken": 224.3,
+   "taken_pct": 1.522,
+   "thr_avg": 107.0,
+   "thr_peak": 296.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 15,
+   "wall": 16.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.073,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 72.9,
+   "bul_peak": 150,
+   "dmg": 18353.0,
+   "fight_t": 28.8,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.5|lshape:suzuran|op:suzuran\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0363021093218417,
+    "contact_breaker": 0.0937045331021372,
+    "contact_drone": 0.0852011612884428,
+    "contact_hound": 0.093919404366453,
+    "contact_husk": 0.0461280908957994,
+    "contact_uterer": 0.0835372720966646,
+    "shock_rockback": 0.150587576949267
+   },
+   "hits": 16,
+   "hn": {
+    "bullet_wanderer": 3,
+    "contact_breaker": 1,
+    "contact_drone": 6,
+    "contact_hound": 3,
+    "contact_husk": 1,
+    "contact_uterer": 1,
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.438,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 176.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s15_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "logos"
+   ],
+   "src": {
+    "bullet_wanderer": 0.0819075630252101,
+    "contact_breaker": 0.0867948080771687,
+    "contact_drone": 0.433268584210267,
+    "contact_hound": 0.260981504528377,
+    "contact_husk": 0.0427266287310041,
+    "contact_uterer": 0.0773772757718896,
+    "shock_rockback": 0.139483324951538
+   },
+   "taken": 213.7,
+   "taken_pct": 1.123,
+   "thr_avg": 162.9,
+   "thr_peak": 346.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 16,
+   "wall": 19.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.644,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.2,
+   "bul_peak": 119,
+   "dmg": 18353.0,
+   "fight_t": 45.5,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\",\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []",
+    "stats.speed: 204.93 -> 165.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.152531239316239,
+    "bullet_wanderer": 0.2,
+    "contact_wanderer": 0.321623931623932
+   },
+   "hits": 11,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 9,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.8,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 140.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s16_slot2",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "skalter"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.152531239316239,
+    "bullet_wanderer": 0.429083076923077,
+    "contact_wanderer": 0.321623931623932
+   },
+   "taken": 126.8,
+   "taken_pct": 0.903,
+   "thr_avg": 88.6,
+   "thr_peak": 269.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 17,
+   "wall": 15.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.523,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 42.9,
+   "bul_peak": 122,
+   "dmg": 18353.0,
+   "fight_t": 31.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:specter_unchained\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:irene\",\"2|1.5|command|op:specter_unchained\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00712250712250712,
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.268316239316239,
+    "bullet_wanderer": 0.0344615384615385,
+    "contact_hound": 0.233865318939354,
+    "contact_uterer": 0.113828286366522,
+    "contact_wanderer": 0.321623931623932,
+    "shock_rockback": 0.373493139788029
+   },
+   "hits": 16,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 2,
+    "contact_hound": 2,
+    "contact_uterer": 3,
+    "contact_wanderer": 1,
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.059,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 140.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s17_slot2",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "irene"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00712250712250712,
+    "boss_wanderer/wanderer/国度猎斩": 0.645538461538462,
+    "boss_wanderer/wanderer/处刑": 0.846806206386979,
+    "bullet_wanderer": 0.0689230769230769,
+    "contact_hound": 0.467730637878707,
+    "contact_uterer": 0.254766948463642,
+    "contact_wanderer": 0.321623931623932,
+    "shock_rockback": 0.373493139788029
+   },
+   "taken": 419.2,
+   "taken_pct": 2.986,
+   "thr_avg": 91.1,
+   "thr_peak": 276.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 18,
+   "wall": 12.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.954,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.028,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 8.4,
+   "bul_peak": 26,
+   "dmg": 847.0,
+   "fight_t": 5.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"1|0.03|sami_ode|\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.16|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 155.844 -> 227.448"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0319088319088319,
+    "contact_drone": 0.114150730073308,
+    "contact_hound": 0.297664484074389,
+    "shock_breaker": 0.28365784796488
+   },
+   "hits": 6,
+   "hn": {
+    "bullet_wanderer": 1,
+    "contact_drone": 1,
+    "contact_hound": 3,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 152.0,
+   "moves": {
+    "wanderer:处刑": 1,
+    "wanderer:斩击·横扫": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s18_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "ulpianus"
+   ],
+   "src": {
+    "bullet_wanderer": 0.0212725546058879,
+    "contact_drone": 0.0761004867155389,
+    "contact_hound": 0.461088917941922,
+    "shock_breaker": 0.189105231976587
+   },
+   "taken": 170.0,
+   "taken_pct": 0.748,
+   "thr_avg": 19.8,
+   "thr_peak": 60.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 19,
+   "wall": 13.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.948,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 8.0,
+   "bul_peak": 26,
+   "dmg": 956.0,
+   "fight_t": 5.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 162.356 -> 153.036"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.299087227188164,
+    "contact_icebug": 0.122497374832268
+   },
+   "hits": 5,
+   "hn": {
+    "contact_hound": 4,
+    "contact_icebug": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 158.0,
+   "moves": {
+    "wanderer:处刑": 1,
+    "wanderer:斩击·横扫": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s19_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "eyjafjalla"
+   ],
+   "src": {
+    "contact_hound": 0.977274707178247,
+    "contact_icebug": 0.126172296077236
+   },
+   "taken": 168.9,
+   "taken_pct": 1.103,
+   "thr_avg": 18.9,
+   "thr_peak": 60.6,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 1,
+   "wall": 16.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.642,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.25,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.4,
+   "bul_peak": 85,
+   "dmg": 6568.0,
+   "fight_t": 31.3,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:gladiia\",\"2|1.25|command|op:wisadel\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:gladiia\",\"2|1.5|command|op:wisadel\"] 多 []",
+    "stats.max_hp: 144.612 -> 140.4"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.268316239316239,
+    "bullet_wanderer": 0.0344615384615385,
+    "contact_breaker": 0.165935019044044,
+    "contact_hound": 0.335722657045355,
+    "contact_husk": 0.100024372490006,
+    "shock_breaker": 0.326065439497486
+   },
+   "hits": 22,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 4,
+    "contact_breaker": 3,
+    "contact_hound": 10,
+    "contact_husk": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 140.0,
+   "moves": {
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "gladiia"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.609648717948718,
+    "bullet_wanderer": 0.137846153846154,
+    "contact_breaker": 0.410955484519309,
+    "contact_hound": 1.40629779355601,
+    "contact_husk": 0.100024372490006,
+    "shock_breaker": 0.326065439497486
+   },
+   "taken": 419.9,
+   "taken_pct": 2.991,
+   "thr_avg": 77.2,
+   "thr_peak": 199.8,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 20,
+   "wall": 15.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.406,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 30.8,
+   "bul_peak": 118,
+   "dmg": 18353.0,
+   "fight_t": 25.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:skadi|op:skadi\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.165929176050287,
+    "bullet_wanderer": 0.0307692307692308,
+    "contact_hound": 0.158286568570925
+   },
+   "hits": 5,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 2,
+    "contact_hound": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 142.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 4,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s20_slot2",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "skadi"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.149336258445258,
+    "bullet_wanderer": 0.0456923076923077,
+    "contact_hound": 0.284915823427665
+   },
+   "taken": 75.5,
+   "taken_pct": 0.48,
+   "thr_avg": 66.5,
+   "thr_peak": 267.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 2,
+   "wall": 15.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.877,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.125,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 26.8,
+   "bul_peak": 83,
+   "dmg": 2266.0,
+   "fight_t": 12.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.12|lshape:wisadel|op:wisadel\",\"1|0.45|lshape:siege|op:siege\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.237745299145299,
+    "contact_hound": 0.309843060129064
+   },
+   "hits": 9,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "contact_hound": 8
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 19,
+   "max_hp": 112.0,
+   "moves": {
+    "wanderer:处刑": 2,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.190196239316239,
+    "contact_hound": 1.3265513338412
+   },
+   "taken": 213.0,
+   "taken_pct": 1.517,
+   "thr_avg": 62.2,
+   "thr_peak": 195.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 3,
+   "wall": 20.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.635,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.0,
+   "bul_peak": 114,
+   "dmg": 18353.0,
+   "fight_t": 61.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:skadi|op:skadi\",\"1|0.45|lshape:saria|op:saria\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.3|totem_3|\"] 多 []"
+   ],
+   "gaps": [
+    0.25,
+    0.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00655395180354923,
+    "boss_wanderer/wanderer/处刑": 0.211137072294676,
+    "bullet_wanderer": 0.0538174868609651,
+    "contact_breaker": 0.18819363182386,
+    "contact_drone": 0.11476291298868,
+    "shock_breaker": 0.171621284925293
+   },
+   "hits": 19,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 12,
+    "contact_breaker": 1,
+    "contact_drone": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 19,
+   "max_hp": 153.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 11,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 4,
+    "wanderer:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "skadi"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00753704457408161,
+    "boss_wanderer/wanderer/处刑": 0.657835899416633,
+    "bullet_wanderer": 0.303536605616606,
+    "contact_breaker": 0.216422676597439,
+    "contact_drone": 0.131977349936982,
+    "shock_breaker": 0.197364477664086
+   },
+   "taken": 201.0,
+   "taken_pct": 1.515,
+   "thr_avg": 92.1,
+   "thr_peak": 260.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 4,
+   "wall": 18.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.192,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 75.6,
+   "bul_peak": 151,
+   "dmg": 18353.0,
+   "fight_t": 39.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 223.426 -> 210.6"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0318645755538959,
+    "contact_hound": 0.0788000301572215,
+    "contact_husk": 0.0608328805805186,
+    "contact_wanderer": 0.113247797390192
+   },
+   "hits": 18,
+   "hn": {
+    "bullet_wanderer": 7,
+    "contact_hound": 9,
+    "contact_husk": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.79,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 235.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "suzuran"
+   ],
+   "src": {
+    "bullet_wanderer": 0.172882051282051,
+    "contact_hound": 0.537214298968119,
+    "contact_husk": 0.0657907603478309,
+    "contact_wanderer": 0.122477492877493
+   },
+   "taken": 189.2,
+   "taken_pct": 0.898,
+   "thr_avg": 163.4,
+   "thr_peak": 351.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 5,
+   "wall": 20.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.576,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.9,
+   "bul_peak": 131,
+   "dmg": 18353.0,
+   "fight_t": 68.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:ulpianus\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.3|lshape:ulpianus|op:ulpianus\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:ulpianus\"] 多 []",
+    "mods.shield_max: 缺 [\"0|1.0|relic_sprout|\"] 多 []",
+    "stats.shield_max: 2.0 -> 1.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.0878461914270766,
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.12329858982499,
+    "bullet_wanderer": 0.0423280423280423,
+    "contact_drone": 0.0384251202365599,
+    "contact_hound": 0.161242249446525,
+    "contact_husk": 0.0848154499574029,
+    "contact_uterer": 0.0940009681650896
+   },
+   "hits": 20,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/国度猎斩": 3,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 4,
+    "contact_drone": 1,
+    "contact_hound": 3,
+    "contact_husk": 4,
+    "contact_uterer": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.956,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 159.0,
+   "moves": {
+    "wanderer:刃墙": 6,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 12,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "ulpianus",
+    "hoshiguma"
+   ],
+   "src": {
+    "atk_icebug": 0.0996175810783049,
+    "boss_wanderer/wanderer/国度猎斩": 1.20367544183248,
+    "boss_wanderer/wanderer/处刑": 0.129463519316239,
+    "bullet_wanderer": 0.107921723076923,
+    "contact_drone": 0.0403463762483879,
+    "contact_hound": 0.329025469219674,
+    "contact_husk": 0.312655515363857,
+    "contact_uterer": 0.280279927701108
+   },
+   "taken": 351.4,
+   "taken_pct": 2.503,
+   "thr_avg": 102.8,
+   "thr_peak": 294.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 6,
+   "wall": 18.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.662,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.0,
+   "bul_peak": 132,
+   "dmg": 18353.0,
+   "fight_t": 51.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:ulpianus|op:ulpianus\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:ulpianus\"] 多 []",
+    "stats.max_hp: 131.076 -> 123.552"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.361677704055408,
+    "boss_wanderer/wanderer/处刑": 0.187984184055408,
+    "bullet_wanderer": 0.0338295577130528,
+    "contact_hound": 0.1157377244549,
+    "contact_wanderer": 0.313116896288417
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 5,
+    "contact_hound": 1,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.985,
+   "leader": "kaltsit",
+   "level": 22,
+   "max_hp": 115.0,
+   "moves": {
+    "wanderer:刃墙": 5,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "ulpianus"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.548954909238726,
+    "boss_wanderer/wanderer/处刑": 0.405764997742089,
+    "bullet_wanderer": 0.1466864,
+    "contact_hound": 0.107288870569692,
+    "contact_wanderer": 0.455022725718726
+   },
+   "taken": 205.6,
+   "taken_pct": 1.664,
+   "thr_avg": 95.7,
+   "thr_peak": 296.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 7,
+   "wall": 15.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.426,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.143,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.6,
+   "bul_peak": 87,
+   "dmg": 10537.0,
+   "fight_t": 26.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_3|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:irene|op:irene\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 134.055 -> 126.36"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.0127558309950509,
+    "boss_wanderer/wanderer/处刑": 0.267129154795821,
+    "bullet_wanderer": 0.0248888888888889,
+    "contact_drone": 0.119981174309945,
+    "contact_hound": 0.290041598774975,
+    "contact_husk": 0.12398975458644,
+    "contact_wanderer": 0.357359924026591
+   },
+   "hits": 11,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 1,
+    "contact_drone": 1,
+    "contact_hound": 5,
+    "contact_husk": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 126.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m0_s7_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.0127558309950509,
+    "boss_wanderer/wanderer/处刑": 0.267129154795821,
+    "bullet_wanderer": 0.0248888888888889,
+    "contact_drone": 0.119981174309945,
+    "contact_hound": 1.13231194468098,
+    "contact_husk": 0.12398975458644,
+    "contact_wanderer": 0.357359924026591
+   },
+   "taken": 257.6,
+   "taken_pct": 2.038,
+   "thr_avg": 70.2,
+   "thr_peak": 205.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 8,
+   "wall": 22.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.884,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 50.3,
+   "bul_peak": 133,
+   "dmg": 18353.0,
+   "fight_t": 80.3,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|2.0|sami_altar|\"] 多 []",
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.06|sami_altar|\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:lappland\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:lappland|op:lappland\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:lappland\"] 多 []",
+    "stats.armor: 3.5 -> 1.5",
+    "stats.dmg_mult: 1.18 -> 1.12",
+    "stats.speed: 178.2 -> 165.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.268316239316239,
+    "bullet_wanderer": 0.0344615384615385,
+    "contact_hound": 0.111521584306837
+   },
+   "hits": 9,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 2,
+    "contact_hound": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 168.0,
+   "moves": {
+    "wanderer:刃墙": 8,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 14,
+    "wanderer:斩击·横扫": 6,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s8_slot2",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "lappland"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.947714957264957,
+    "bullet_wanderer": 0.0546215384615385,
+    "contact_hound": 0.183264940756768
+   },
+   "taken": 222.6,
+   "taken_pct": 1.586,
+   "thr_avg": 110.1,
+   "thr_peak": 298.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 0,
+   "seed": 9,
+   "wall": 23.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.686,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 49.2,
+   "bul_peak": 122,
+   "dmg": 18353.0,
+   "fight_t": 92.5,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:siege\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:siege\"] 多 []",
+    "mods.xp_gain: 缺 [\"2|1.16|sami_bxp|\"] 多 []",
+    "stats.speed: 204.93 -> 165.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_icebug": 0.126433866596832,
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.171519072294676,
+    "bullet_wanderer": 0.0206119162640902,
+    "contact_wanderer": 0.26537213010643
+   },
+   "hits": 6,
+   "hn": {
+    "atk_icebug": 1,
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 153.0,
+   "moves": {
+    "wanderer:刃墙": 9,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 17,
+    "wanderer:斩击·横扫": 7,
+    "wanderer:皇帝的猎杀": 6,
+    "wanderer:追猎·折返": 6,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m0_s9_slot2",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "siege"
+   ],
+   "src": {
+    "atk_icebug": 0.126433866596832,
+    "boss_wanderer/wanderer/国度猎斩": 0.663949072294676,
+    "boss_wanderer/wanderer/处刑": 0.171519072294676,
+    "bullet_wanderer": 0.0206119162640902,
+    "contact_wanderer": 0.26537213010643
+   },
+   "taken": 190.4,
+   "taken_pct": 1.248,
+   "thr_avg": 108.3,
+   "thr_peak": 276.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 10,
+   "wall": 13.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.927,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 20.5,
+   "bul_peak": 40,
+   "dmg": 1346.0,
+   "fight_t": 9.4,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.45|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:irene|op:irene\",\"1|0.225|lshape:texas|op:texas\",\"1|0.27|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "mods.op_aspd: 多 [\"2|1.5|totem_1|\"]"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "contact_hound": 0.197520024900012,
+    "contact_husk": 0.0948309387173169
+   },
+   "hits": 10,
+   "hn": {
+    "contact_hound": 8,
+    "contact_husk": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 18,
+   "max_hp": 185.0,
+   "moves": {
+    "wanderer:处刑": 1,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s10_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "texas"
+   ],
+   "src": {
+    "contact_hound": 1.14933482447609,
+    "contact_husk": 0.189661877434634
+   },
+   "taken": 248.2,
+   "taken_pct": 1.339,
+   "thr_avg": 46.7,
+   "thr_peak": 89.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 11,
+   "wall": 18.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.1,
+   "bul_peak": 121,
+   "dmg": 18353.0,
+   "fight_t": 50.2,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.210873743873998,
+    "bullet_wanderer": 0.0257875457875458
+   },
+   "hits": 4,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 149.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s11_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "specter_unchained"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.210873743873998,
+    "bullet_wanderer": 0.0683369963369963
+   },
+   "taken": 41.5,
+   "taken_pct": 0.279,
+   "thr_avg": 89.5,
+   "thr_peak": 273.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 12,
+   "wall": 18.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.032,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.202,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 39.8,
+   "bul_peak": 94,
+   "dmg": 17769.0,
+   "fight_t": 38.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\",\"2|1.5|totem_6|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:wisadel|op:wisadel\",\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 196.788 -> 127.371"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.00785108809800168,
+    "boss_wanderer/wanderer/处刑": 0.267223367852997,
+    "bullet_wanderer": 0.056980056980057,
+    "contact_drone": 0.124650474161885,
+    "contact_hound": 0.257788049977241,
+    "contact_husk": 0.174247990225944,
+    "contact_uterer": 0.119672116894773
+   },
+   "hits": 26,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 7,
+    "contact_drone": 3,
+    "contact_hound": 7,
+    "contact_husk": 5,
+    "contact_uterer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 127.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s12_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.00785108809800168,
+    "boss_wanderer/wanderer/处刑": 0.267223367852997,
+    "bullet_wanderer": 0.229819563152896,
+    "contact_drone": 0.325953336960207,
+    "contact_hound": 0.841934896571014,
+    "contact_husk": 0.616503875004045,
+    "contact_uterer": 0.169737320256699
+   },
+   "taken": 313.2,
+   "taken_pct": 2.459,
+   "thr_avg": 87.0,
+   "thr_peak": 209.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 13,
+   "wall": 19.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.7,
+   "bul_peak": 123,
+   "dmg": 18353.0,
+   "fight_t": 49.1,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:skalter|op:skalter\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.5|lshape:skalter|op:skalter\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.361571169486598,
+    "boss_wanderer/wanderer/处刑": 0.236435169486598,
+    "bullet_wanderer": 0.0232087912087912
+   },
+   "hits": 6,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.833,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 165.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s13_slot2",
+   "squad": [
+    "kaltsit",
+    "skalter",
+    "saria"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.379649727960928,
+    "boss_wanderer/wanderer/处刑": 0.530800103882784,
+    "bullet_wanderer": 0.0487384615384615
+   },
+   "taken": 150.8,
+   "taken_pct": 0.959,
+   "thr_avg": 91.1,
+   "thr_peak": 278.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 14,
+   "wall": 16.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.724,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 31.7,
+   "bul_peak": 88,
+   "dmg": 18353.0,
+   "fight_t": 28.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\"] 多 []",
+    "stats.max_hp: 215.472 -> 209.196"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.131236073015772,
+    "bullet_wanderer": 0.022614581540756,
+    "contact_wanderer": 0.112251817009461
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 5,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 282.0,
+   "moves": {
+    "wanderer:刃墙": 2,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s14_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.177168698571292,
+    "bullet_wanderer": 0.0879981827568405,
+    "contact_wanderer": 0.101026635308515
+   },
+   "taken": 76.6,
+   "taken_pct": 0.366,
+   "thr_avg": 69.7,
+   "thr_peak": 207.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 15,
+   "wall": 17.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.915,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 64.1,
+   "bul_peak": 150,
+   "dmg": 18353.0,
+   "fight_t": 24.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:logos\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "bullet_wanderer": 0.0192312040700961,
+    "contact_hound": 0.0674982949755151
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "bullet_wanderer": 4,
+    "contact_hound": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.508,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 215.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 3,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s15_slot2",
+   "squad": [
+    "kaltsit",
+    "suzuran",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.660768795929904,
+    "bullet_wanderer": 0.0620893159977388,
+    "contact_hound": 0.0674982949755151
+   },
+   "taken": 170.0,
+   "taken_pct": 0.79,
+   "thr_avg": 146.0,
+   "thr_peak": 349.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 16,
+   "wall": 16.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 36.9,
+   "bul_peak": 89,
+   "dmg": 18353.0,
+   "fight_t": 36.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:logos|op:logos\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "stats.speed: 204.93 -> 165.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0470477534697718
+   },
+   "hits": 1,
+   "hn": {
+    "bullet_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 154.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s16_slot2",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "logos"
+   ],
+   "src": {
+    "bullet_wanderer": 0.0470477534697718
+   },
+   "taken": 7.3,
+   "taken_pct": 0.047,
+   "thr_avg": 80.1,
+   "thr_peak": 204.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 17,
+   "wall": 24.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 49.0,
+   "bul_peak": 132,
+   "dmg": 18353.0,
+   "fight_t": 89.2,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\",\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "stats.max_hp: 263.642 -> 248.508",
+    "stats.speed: 204.93 -> 165.0"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.267743977014825,
+    "boss_wanderer/wanderer/处刑": 0.272963977014824
+   },
+   "hits": 5,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 249.0,
+   "moves": {
+    "wanderer:刃墙": 8,
+    "wanderer:国度猎斩": 4,
+    "wanderer:处刑": 17,
+    "wanderer:斩击·横扫": 6,
+    "wanderer:皇帝的猎杀": 6,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s17_slot2",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.535487954029649,
+    "boss_wanderer/wanderer/处刑": 0.693341931044473
+   },
+   "taken": 305.4,
+   "taken_pct": 1.229,
+   "thr_avg": 107.1,
+   "thr_peak": 300.4,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 18,
+   "wall": 17.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.557,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.15,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 33.2,
+   "bul_peak": 86,
+   "dmg": 8131.0,
+   "fight_t": 29.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 178.308 -> 267.462"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.173338180964559,
+    "bullet_wanderer": 0.0258429234807188,
+    "contact_breaker": 0.141965125415672,
+    "contact_hound": 0.195753609971862,
+    "contact_icebug": 0.0497290570423038
+   },
+   "hits": 20,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_breaker": 1,
+    "contact_hound": 14,
+    "contact_icebug": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 187.0,
+   "moves": {
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s18_slot2",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "exusiai"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.121336726675191,
+    "bullet_wanderer": 0.0542701393095094,
+    "contact_breaker": 0.0993755877909707,
+    "contact_hound": 0.857671047276494,
+    "contact_icebug": 0.0348103399296126
+   },
+   "taken": 312.3,
+   "taken_pct": 1.167,
+   "thr_avg": 77.0,
+   "thr_peak": 202.2,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 19,
+   "wall": 18.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.658,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.0,
+   "bul_peak": 91,
+   "dmg": 18353.0,
+   "fight_t": 38.9,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:skalter\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []",
+    "stats.max_hp: 181.839 -> 171.4"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.24330500379649,
+    "bullet_wanderer": 0.0315192230488171,
+    "contact_hound": 0.0829673742714759,
+    "contact_uterer": 0.0706077222014374
+   },
+   "hits": 11,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 5,
+    "contact_hound": 3,
+    "contact_uterer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.897,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 198.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 7,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1,
+    "wanderer:黑毯·回旋": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s19_slot2",
+   "squad": [
+    "kaltsit",
+    "skalter",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.447648566024639,
+    "bullet_wanderer": 0.110353866317169,
+    "contact_hound": 0.21056367324067,
+    "contact_uterer": 0.0792712897155538
+   },
+   "taken": 145.3,
+   "taken_pct": 0.848,
+   "thr_avg": 90.6,
+   "thr_peak": 212.2,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 23.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.792,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.6,
+   "bul_peak": 150,
+   "dmg": 18353.0,
+   "fight_t": 85.5,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.25|command|op:siege\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.225|lshape:siege|op:siege\",\"1|0.45|lshape:saria|op:saria\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\",\"2|1.5|command|op:siege\"] 多 []",
+    "stats.max_hp: 179.319 -> 174.096"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.351509475477131,
+    "boss_wanderer/wanderer/处刑": 0.201821475477131,
+    "bullet_wanderer": 0.0299468273661822,
+    "contact_hound": 0.0722423383582888,
+    "contact_wanderer": 0.112245180546256
+   },
+   "hits": 31,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 3,
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 21,
+    "contact_hound": 3,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 188.0,
+   "moves": {
+    "wanderer:刃墙": 6,
+    "wanderer:国度猎斩": 3,
+    "wanderer:处刑": 14,
+    "wanderer:斩击·横扫": 7,
+    "wanderer:皇帝的猎杀": 6,
+    "wanderer:追猎·折返": 4,
+    "wanderer:雾中突袭": 4,
+    "wanderer:黑毯·回旋": 4
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s1_slot2",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "siege"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.961309047752964,
+    "boss_wanderer/wanderer/处刑": 0.342619358501976,
+    "bullet_wanderer": 0.415849131513648,
+    "contact_hound": 0.215677609026821,
+    "contact_wanderer": 0.235714879147137
+   },
+   "taken": 378.0,
+   "taken_pct": 2.171,
+   "thr_avg": 103.5,
+   "thr_peak": 338.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 20,
+   "wall": 17.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.821,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 44.2,
+   "bul_peak": 122,
+   "dmg": 18353.0,
+   "fight_t": 44.8,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:specter_unchained\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.3|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:specter_unchained\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.243195471527256,
+    "bullet_wanderer": 0.0287659070730986,
+    "contact_drone": 0.0625815037865506,
+    "contact_hound": 0.154935196046939
+   },
+   "hits": 15,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 3,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 5,
+    "contact_drone": 1,
+    "contact_hound": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.898,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 190.0,
+   "moves": {
+    "wanderer:刃墙": 4,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s20_slot2",
+   "squad": [
+    "kaltsit",
+    "specter_unchained",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 1.1772,
+    "boss_wanderer/wanderer/处刑": 0.623427041894127,
+    "bullet_wanderer": 0.127116625310174,
+    "contact_drone": 0.0682138391273401,
+    "contact_hound": 0.352257543718616
+   },
+   "taken": 408.8,
+   "taken_pct": 2.348,
+   "thr_avg": 97.1,
+   "thr_peak": 276.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 15.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.468,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 55.3,
+   "bul_peak": 130,
+   "dmg": 18353.0,
+   "fight_t": 26.7,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:skalter|op:skalter\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.5|totem_5|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:skalter|op:skalter\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/处刑": 0.242348557762319,
+    "bullet_wanderer": 0.0282286520818631,
+    "contact_hound": 0.104656762764819,
+    "shock_breaker": 0.4
+   },
+   "hits": 5,
+   "hn": {
+    "boss_wanderer/wanderer/处刑": 2,
+    "bullet_wanderer": 1,
+    "contact_hound": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.933,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 171.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 5,
+    "wanderer:斩击·横扫": 2,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 1
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s2_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "skalter"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/处刑": 0.414947115524638,
+    "bullet_wanderer": 0.0282286520818631,
+    "contact_hound": 0.104656762764819,
+    "shock_breaker": 0.4
+   },
+   "taken": 162.5,
+   "taken_pct": 0.948,
+   "thr_avg": 121.0,
+   "thr_peak": 290.6,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 16.3,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.71,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 83.6,
+   "bul_peak": 151,
+   "dmg": 18353.0,
+   "fight_t": 33.1,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.3|lshape:texas|op:texas\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.265367590012787,
+    "boss_wanderer/wanderer/处刑": 0.154802590012787,
+    "bullet_wanderer": 0.0348879466989703,
+    "contact_hound": 0.0541878075817571,
+    "contact_wanderer": 0.144658456154519
+   },
+   "hits": 7,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.805,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 178.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 3,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s3_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "texas"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.265367590012787,
+    "boss_wanderer/wanderer/处刑": 0.154802590012787,
+    "bullet_wanderer": 0.0666359781950333,
+    "contact_hound": 0.0541878075817571,
+    "contact_wanderer": 0.144658456154519
+   },
+   "taken": 122.3,
+   "taken_pct": 0.686,
+   "thr_avg": 181.0,
+   "thr_peak": 349.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 16.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.635,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 62.7,
+   "bul_peak": 125,
+   "dmg": 18353.0,
+   "fight_t": 35.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.24|lshape:suzuran|op:suzuran\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.5|lshape:suzuran|op:suzuran\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 166.824 -> 157.248"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.26973876501061,
+    "bullet_wanderer": 0.0298730395817774,
+    "contact_drone": 0.0958876571026324,
+    "contact_hound": 0.0688889547082689,
+    "contact_husk": 0.0522563382842329,
+    "contact_wanderer": 0.115565394691608,
+    "shock_breaker": 0.0971148501209348
+   },
+   "hits": 13,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 2,
+    "contact_drone": 2,
+    "contact_hound": 2,
+    "contact_husk": 1,
+    "contact_wanderer": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.46,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 167.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 1,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s4_slot2",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "suzuran"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.412,
+    "boss_wanderer/wanderer/处刑": 0.590665133882784,
+    "bullet_wanderer": 0.0615384615384615,
+    "contact_drone": 0.197528573631423,
+    "contact_hound": 0.141911246699034,
+    "contact_husk": 0.0538240284327599,
+    "contact_wanderer": 0.119032356532357,
+    "shock_breaker": 0.100028295624563
+   },
+   "taken": 263.6,
+   "taken_pct": 1.677,
+   "thr_avg": 138.7,
+   "thr_peak": 285.8,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 16.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.069,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.452,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 41.4,
+   "bul_peak": 125,
+   "dmg": 17079.0,
+   "fight_t": 44.8,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:irene\",\"2|1.25|command|op:logos\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.12|lshape:logos|op:logos\",\"1|0.45|lshape:irene|op:irene\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:irene\",\"2|1.5|command|op:logos\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.29504421213061,
+    "boss_wanderer/wanderer/处刑": 0.21404421213061,
+    "bullet_wanderer": 0.0295329093515034,
+    "contact_hound": 0.171151096885191,
+    "contact_husk": 0.0693776588635496,
+    "contact_uterer": 0.0867173485583042,
+    "contact_wanderer": 0.138930657593149
+   },
+   "hits": 16,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 1,
+    "bullet_wanderer": 3,
+    "contact_hound": 5,
+    "contact_husk": 1,
+    "contact_uterer": 3,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 164.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 1,
+    "wanderer:处刑": 8,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 3,
+    "wanderer:追猎·折返": 2,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s5_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "logos"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.619592845474282,
+    "boss_wanderer/wanderer/处刑": 0.224746422737141,
+    "bullet_wanderer": 0.0656782371068085,
+    "contact_hound": 0.644610497440845,
+    "contact_husk": 0.0728465418067271,
+    "contact_uterer": 0.237926270321481,
+    "contact_wanderer": 0.145877190472806
+   },
+   "taken": 313.8,
+   "taken_pct": 2.011,
+   "thr_avg": 91.1,
+   "thr_peak": 284.0,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 17.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.339,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.489,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 37.1,
+   "bul_peak": 108,
+   "dmg": 12136.0,
+   "fight_t": 42.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"1|0.06|sami_ode|\",\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\",\"2|1.03|totem_perm_3|\",\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.16|lshape:wisadel|op:wisadel\",\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "mods.xp_gain: 缺 [\"2|1.48|sami_bxp|\"] 多 []",
+    "stats.max_hp: 146.344 -> 122.064"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "atk_husk/husk/bite": 0.0123840363311445,
+    "boss_wanderer/wanderer/国度猎斩": 0.4,
+    "boss_wanderer/wanderer/处刑": 0.268054369260128,
+    "bullet_wanderer": 0.0529593397717989,
+    "contact_drone": 0.0696161117930559,
+    "contact_hound": 0.209581867387734,
+    "contact_uterer": 0.0695348681883748,
+    "contact_wanderer": 0.210348753306573
+   },
+   "hits": 20,
+   "hn": {
+    "atk_husk/husk/bite": 1,
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 4,
+    "bullet_wanderer": 2,
+    "contact_drone": 3,
+    "contact_hound": 7,
+    "contact_uterer": 1,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 137.0,
+   "moves": {
+    "wanderer:刃墙": 1,
+    "wanderer:处刑": 6,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 4,
+    "wanderer:追猎·折返": 1,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "dead",
+   "slot": 2,
+   "snap": "kaltsit_m18_s6_slot2",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "eyjafjalla"
+   ],
+   "src": {
+    "atk_husk/husk/bite": 0.013903557588976,
+    "boss_wanderer/wanderer/国度猎斩": 0.44908,
+    "boss_wanderer/wanderer/处刑": 1.09414690647338,
+    "bullet_wanderer": 0.0990957512696643,
+    "contact_drone": 0.234474026130191,
+    "contact_hound": 1.15160372919464,
+    "contact_uterer": 0.0780667965150884,
+    "contact_wanderer": 0.236158545337289
+   },
+   "taken": 409.7,
+   "taken_pct": 3.357,
+   "thr_avg": 85.2,
+   "thr_peak": 243.4,
+   "win": false
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 7,
+   "wall": 18.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.094,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 40.3,
+   "bul_peak": 117,
+   "dmg": 18353.0,
+   "fight_t": 47.6,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:irene|op:irene\",\"1|0.525|lshape:specter_unchained|op:specter_unchained\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_wanderer": 0.0395604395604396,
+    "contact_hound": 0.173163073945995,
+    "contact_uterer": 0.0943692958621842,
+    "contact_wanderer": 0.245232280946567
+   },
+   "hits": 23,
+   "hn": {
+    "bullet_wanderer": 8,
+    "contact_hound": 12,
+    "contact_uterer": 2,
+    "contact_wanderer": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.892,
+   "leader": "kaltsit",
+   "level": 21,
+   "max_hp": 165.0,
+   "moves": {
+    "wanderer:刃墙": 3,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 9,
+    "wanderer:斩击·横扫": 4,
+    "wanderer:皇帝的猎杀": 2,
+    "wanderer:追猎·折返": 3,
+    "wanderer:雾中突袭": 2,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s7_slot2",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "specter_unchained"
+   ],
+   "src": {
+    "bullet_wanderer": 0.276085818942962,
+    "contact_hound": 2.24041962256451,
+    "contact_uterer": 0.184306985093998,
+    "contact_wanderer": 0.245232280946567
+   },
+   "taken": 486.4,
+   "taken_pct": 2.946,
+   "thr_avg": 88.1,
+   "thr_peak": 264.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 8,
+   "wall": 21.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.598,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 45.5,
+   "bul_peak": 129,
+   "dmg": 18353.0,
+   "fight_t": 68.9,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|0.9|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.24|lshape:lumen|op:lumen\",\"1|0.45|lshape:hoshiguma|op:hoshiguma\",\"1|0.54|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.241278631067698,
+    "boss_wanderer/wanderer/处刑": 0.0975146470676978,
+    "bullet_wanderer": 0.0527472527472528,
+    "contact_hound": 0.0762723330697629,
+    "contact_uterer": 0.0464141900750517,
+    "contact_wanderer": 0.166829602496269
+   },
+   "hits": 16,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 2,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 5,
+    "contact_hound": 3,
+    "contact_uterer": 1,
+    "contact_wanderer": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "leader": "kaltsit",
+   "level": 20,
+   "max_hp": 145.0,
+   "moves": {
+    "wanderer:刃墙": 6,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 11,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 2
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s8_slot2",
+   "squad": [
+    "kaltsit",
+    "hoshiguma",
+    "lumen"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.346345878001856,
+    "boss_wanderer/wanderer/处刑": 0.252478185482784,
+    "bullet_wanderer": 0.125658901098901,
+    "contact_hound": 0.153266787266499,
+    "contact_uterer": 0.0417727710675465,
+    "contact_wanderer": 0.291421855921856
+   },
+   "taken": 190.4,
+   "taken_pct": 1.211,
+   "thr_avg": 100.2,
+   "thr_peak": 289.0,
+   "win": true
+  },
+  {
+   "boss": "wanderer",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 9,
+   "wall": 22.8,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 18353.0,
+   "boss_src_share": 0.21,
+   "brk_dmg_share": 0.0,
+   "brk_time_share": 0.0,
+   "bul_avg": 46.7,
+   "bul_peak": 123,
+   "dmg": 18353.0,
+   "fight_t": 74.3,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:gladiia\",\"2|1.25|command|op:hoshiguma\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:gladiia|op:gladiia\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.8|sami_chaos|\",\"2|1.5|command|op:gladiia\",\"2|1.5|command|op:hoshiguma\"] 多 []"
+   ],
+   "gaps": [
+    0.25
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_wanderer/wanderer/国度猎斩": 0.183147291960928,
+    "boss_wanderer/wanderer/处刑": 0.132276627960928,
+    "bullet_wanderer": 0.056043956043956,
+    "contact_hound": 0.143560335316756,
+    "shock_breaker": 0.273196257521822
+   },
+   "hits": 35,
+   "hn": {
+    "boss_wanderer/wanderer/国度猎斩": 1,
+    "boss_wanderer/wanderer/处刑": 3,
+    "bullet_wanderer": 5,
+    "contact_hound": 25,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.523,
+   "leader": "kaltsit",
+   "level": 22,
+   "max_hp": 157.0,
+   "moves": {
+    "wanderer:刃墙": 6,
+    "wanderer:国度猎斩": 2,
+    "wanderer:处刑": 14,
+    "wanderer:斩击·横扫": 5,
+    "wanderer:皇帝的猎杀": 5,
+    "wanderer:追猎·折返": 5,
+    "wanderer:雾中突袭": 3,
+    "wanderer:黑毯·回旋": 3
+   },
+   "phases": [
+    [
+     "wanderer",
+     1,
+     0.0
+    ]
+   ],
+   "result": "win",
+   "slot": 2,
+   "snap": "kaltsit_m18_s9_slot2",
+   "squad": [
+    "kaltsit",
+    "hoshiguma",
+    "gladiia"
+   ],
+   "src": {
+    "boss_wanderer/wanderer/国度猎斩": 0.183147291960928,
+    "boss_wanderer/wanderer/处刑": 0.341521760882784,
+    "bullet_wanderer": 0.123453802197802,
+    "contact_hound": 2.16789410537638,
+    "shock_breaker": 0.273196257521822
+   },
+   "taken": 485.8,
+   "taken_pct": 3.089,
+   "thr_avg": 102.5,
+   "thr_peak": 275.0,
+   "win": true
+  }
+ ]
+}
