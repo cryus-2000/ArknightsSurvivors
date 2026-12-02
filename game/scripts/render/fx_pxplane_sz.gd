@@ -84,13 +84,11 @@ func _on_lead(o, k: String, ly: String) -> void:
 ## 精二大狐火一次贯穿一串、全力以赴五发同时到，GCP 体检（render-suzuran-1105b）一簇灯 6 盏、颗粒 18–21 颗，超上限
 func _pop(o, R, p: Dictionary, e: Dictionary, li: float, gn: int) -> void:
 	var ep: Vector2 = e.pos
-	_up(o, "hit_up", ep, ep.y + 1.0)
-	_gd(o, "hit_gd", ep)
+	_up(o, "hit_up", ep, ep.y + 1.0)   # docs/429 第 5 项：贴地小火环 hit_gd 并进火苗（不另画），火粒删掉
 	var lit: bool = g.t - float(_last.get("hl", -9.0)) >= 0.12
 	if lit:
 		_last["hl"] = g.t
 		R._light(o, ep + Vector2(0, -12), 90.0, li, 0.12, p.light)
-	R._grains(o, ep + Vector2(0, -12), ep.y + 2.0, "flame", gn if lit else 1, {})
 
 
 # ================================================================ 事件
@@ -105,15 +103,11 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 					b["_pxf"] = [g.t, (b.vel as Vector2).normalized()]
 			if volley:
 				var tip: Vector2 = d.get("tip", o.pos)
-				if t >= 1:
-					_on_her(o, "s1col_up", "up", tip - o.pos, 2.0)
-				if t >= 2:
-					_on_her(o, "tails_flare", "up", Vector2.ZERO, -2.0, o.face < 0.0)
+				# docs/429 第 5 项：精一杖头火柱（s1col）、精二九尾张开（tails_flare）删掉；S1 留狐火弹 + 符阵 / 金印 + 火苗
 				R._light(o, tip, 100.0, 0.55, 0.12, p.light)
 		"sz_big":   # 三火归一：大狐火离手
 			var fp: Vector2 = d.get("from", o.pos)
-			R._light(o, fp, 120.0, 0.6, 0.12, p.light)
-			R._grains(o, fp, o.pos.y + 2.0, "flame", 3, {})
+			R._light(o, fp, 120.0, 0.6, 0.12, p.light)   # docs/429 第 5 项：火粒删掉
 		"sz_hit":   # 狐火命中（weapons.bullet_hit arcane）：小火苗炸开 + 贴地小火环；全力以赴那一发多盖一枚金印
 			if _beat_n(o, "hit") >= HIT_BEAT:
 				return
@@ -133,16 +127,16 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				return
 			var c: Vector2 = d.c
 			_gd(o, "att_gd", c)
-			R._light(o, c + Vector2(0, -10), 70.0, 0.4, 0.1, p.light)
-			R._grains(o, c + Vector2(0, -12), c.y + 2.0, "flame", 1, {})
+			R._light(o, c + Vector2(0, -10), 70.0, 0.4, 0.1, p.light)   # docs/429 第 5 项：火粒删掉
 		"sz_pass":   # 传火：两只之间一道往上拱的金线
 			if _rt.size() < 24:
 				_rt.append({"pass": true, "a": d.a, "b": d.b, "t0": g.t, "oid": str(o.id)})
 		"sz_heal":   # 祝福（暖光 / 狐火渺然每秒回复队长）：头顶落三朵小铃铛
 			if g.ppos == Vector2.INF:
 				return
-			_on_lead(o, "heal_up", "up")
-			_on_lead(o, "heal_gd", "gd")
+			if not (o.hw.has("sz") and float(o.hw.sz.get("haze_t", 0.0)) > 0.0):   # docs/429 第 5 项：狐火渺然（S3）期间不落铃铛（S3 只留尾焰 + 光域边 + 落火），只留回复照地光
+				_on_lead(o, "heal_up", "up")
+				_on_lead(o, "heal_gd", "gd")
 			R._light(o, g.ppos + Vector2(0, -24), 90.0, 0.45, 0.12, HEAL_LIGHT)
 		"sz_drop":   # 狐火渺然期间：一团狐火从上落下炸开（落地 3 拍后才照地 + 颗粒）
 			var at: Vector2 = d.at
@@ -160,17 +154,14 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 		"sz_link_hit":
 			var at2: Vector2 = d.at
 			_up(o, "hit_up", at2 + Vector2(0, 12), at2.y + 13.0)
-			_gd(o, "hit_gd", at2 + Vector2(0, 12))
-			R._light(o, at2, 100.0, 0.6, 0.12, p.light)
-			R._grains(o, at2, at2.y + 14.0, "flame", 4, {})
+			R._light(o, at2, 100.0, 0.6, 0.12, p.light)   # docs/429 第 5 项：贴地火环、火粒删掉（连携留狐火 + 命中火苗）
 		"skill":
 			var i: int = int(d.get("i", -1))
 			var fl: Dictionary = _sz()._h4_live(o, "verb.foxlight")
 			var rad: float = _sz().h4_fox_r(o, fl) if not fl.is_empty() else 170.0
 			if i == 0:   # 全力以赴：脚下金色符阵（跟她）
 				_on_her(o, "s1sig_gd", "gd", Vector2(0, 4))
-				R._light(o, o.pos + Vector2(0, -16), 140.0, 0.7, 0.15, p.light)
-				R._grains(o, o.pos + Vector2(0, -30), o.pos.y + 2.0, "flame", 6, {})
+				R._light(o, o.pos + Vector2(0, -16), 140.0, 0.7, 0.15, p.light)   # docs/429 第 5 项：火粒删掉
 				if "fox_seal2" in str(o.nodes_taken).split(","):   # 画地为牢·禁足：身边一圈金色火舌立起（定身范围）
 					var rs: float = float(o.base("aura", 85.0)) * float(o.base("seal2_r_mult", 1.5)) * 0.5
 					var Rp: int = _fit(PRAY_R, rs)
@@ -183,15 +174,13 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				_gd(o, "s2_r%d_gd" % R2, c2)
 				_up(o, "s2_r%d_b" % R2, c2, c2.y - 3.0)
 				_up(o, "s2_r%d_f" % R2, c2, c2.y + 1.0)
-				R._light(o, o.pos + Vector2(0, -16), minf(240.0, rad), 0.75, 0.15, p.light)
-				R._grains(o, o.pos + Vector2(0, -24), o.pos.y + 2.0, "flame", 10, {})
+				R._light(o, o.pos + Vector2(0, -16), minf(240.0, rad), 0.75, 0.15, p.light)   # docs/429 第 5 项：火粒删掉
 			elif i == 2:   # 狐火渺然：一条大火尾绕身扫一圈（跟她）
 				var R3: int = _fit(S3_R, rad * 0.5)
 				_on_her(o, "s3_r%d_gd" % R3, "gd", Vector2(0, 4))
 				_on_her(o, "s3_r%d_b" % R3, "up", Vector2(0, 4), -3.0)
 				_on_her(o, "s3_r%d_f" % R3, "up", Vector2(0, 4), 1.0)
-				R._light(o, o.pos + Vector2(0, -16), 220.0, 0.85, 0.15, p.light)
-				R._grains(o, o.pos + Vector2(0, -24), o.pos.y + 2.0, "flame", 14, {})
+				R._light(o, o.pos + Vector2(0, -16), 220.0, 0.85, 0.15, p.light)   # docs/429 第 5 项：火粒删掉
 		"shape":
 			if not d.get("circle", false):
 				return
@@ -203,15 +192,13 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				_gd(o, "pray_r%d_gd" % Rq, cc + Vector2(0, 4))
 				_up(o, "pray_r%d_b" % Rq, cc + Vector2(0, 4), cc.y + 1.0)
 				_up(o, "pray_r%d_f" % Rq, cc + Vector2(0, 4), cc.y + 5.0)
-				R._light(o, cc + Vector2(0, -16), minf(200.0, rr * 1.2), 0.6, 0.12, p.light)
-				R._grains(o, cc + Vector2(0, -16), cc.y + 2.0, "flame", 5, {})
+				R._light(o, cc + Vector2(0, -16), minf(200.0, rr * 1.2), 0.6, 0.12, p.light)   # docs/429 第 5 项：火粒删掉
 			elif src == "围炉":   # 围炉·添薪：脚下火环往外窜
 				var Rh: int = _fit(HB_R, rr * 0.5)
 				_gd(o, "hb_r%d_gd" % Rh, cc + Vector2(0, 4))
 				_up(o, "hb_r%d_b" % Rh, cc + Vector2(0, 4), cc.y + 1.0)
 				_up(o, "hb_r%d_f" % Rh, cc + Vector2(0, 4), cc.y + 5.0)
-				R._light(o, cc + Vector2(0, -16), minf(200.0, rr * 1.3), 0.7, 0.13, p.light)
-				R._grains(o, cc + Vector2(0, -16), cc.y + 2.0, "flame", 8, {})
+				R._light(o, cc + Vector2(0, -16), minf(200.0, rr * 1.3), 0.7, 0.13, p.light)   # docs/429 第 5 项：火粒删掉
 
 
 # ================================================================ 绘制
@@ -225,8 +212,7 @@ func draw_floor(o) -> void:
 		if g.t >= float(q.t):
 			_pend.remove_at(i)
 			if is_instance_valid(q.o):
-				R._light(q.o, (q.at as Vector2) + Vector2(0, -8), 90.0, 0.5, 0.12, p.light)
-				R._grains(q.o, (q.at as Vector2) + Vector2(0, -8), (q.at as Vector2).y + 2.0, "flame", 3, {})
+				R._light(q.o, (q.at as Vector2) + Vector2(0, -8), 90.0, 0.5, 0.12, p.light)   # docs/429 第 5 项：火粒删掉
 	if o.pos == Vector2.INF or not o.hw.has("sz"):
 		_floor_items(o)
 		return
@@ -410,6 +396,8 @@ func sort_items(o, out: Array) -> void:
 	if conv > (0.2 if n == 0 else 0.5):
 		out.append({"sz": "strip", "k": "sz_gather", "gp": Pxp._snap(tip), "flip": false, "skey": o.pos.y + 2.0, "loop": true})
 	for s2 in sz.brands:   # 精一狐火灼印：印在被打中的敌人身上（排在本体之后），出现那 0.3 秒外加一圈金色亮边
+		if r.tier(o) >= 2:   # docs/429 第 5 项：精二由九尾换掉灼印（不叠）
+			break
 		var e: Dictionary = s2.e
 		if e.get("dead", false):
 			continue
@@ -515,15 +503,7 @@ func draw_rt(ci, it: Dictionary) -> void:
 			var h: Array = x2.hist[int(it.j)]
 			var head: Vector2 = h[h.size() - 1]
 			var dv2: Vector2 = (head - (h[h.size() - 2] as Vector2)).normalized() if h.size() >= 2 and head != h[h.size() - 2] else Vector2.UP
-			for k in range(h.size() - 1):   # 追迹：身后几拍的位置连成一道浅金细线（越旧越暗）
-				var p0: Vector2 = h[k]
-				var p1: Vector2 = h[k + 1]
-				var m: int = int(maxf(absf(p1.x - p0.x), absf(p1.y - p0.y)) / px)
-				var col: Color = P[2] if k < h.size() - 3 else F[4]
-				for i in m:
-					if (i + k) % 2 == 1 and k < h.size() - 3:
-						continue
-					ci.draw_rect(Rect2(Pxp._snap(p0.lerp(p1, float(i) / float(maxi(1, m)))), Vector2(px, px)), col)
+			# 追迹细线（身后几拍位置连成的浅金线）：docs/429 第 5 项删掉，并成狐火弹本身的尾巴
 			_bolt(ci, head, dv2, bt, true)
 
 

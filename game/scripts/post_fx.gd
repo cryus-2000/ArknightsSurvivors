@@ -142,6 +142,15 @@ func _ready() -> void:
 		_curve = Look.p("shoulder") > 0.0 or Look.p("black") > 0.0 or Look.p("toe") > 1.001 or absf(Look.p("sat")) > 0.001
 
 
+## 主题调色（docs/429 第 2 项）：低画质不走 optical 的 LUT，萨米也要冷调——地图 json optical.grade_tex 是「只含主题调色、不含缺省 S 曲线」的 16³ 表
+## （tools/theme_lut.py 生成）；空 = 不调色（水月）。render/theme_lut = 0 关（同局轮换 / 对照）
+func set_grade(path: String) -> void:
+	var on: bool = world and path != "" and Bal.v("render/theme_lut", 1.0) > 0.0
+	mat.set_shader_parameter("grade_on", on)
+	if on:
+		mat.set_shader_parameter("grade_lut", load(path))
+
+
 func _process(delta: float) -> void:
 	_retire_zone_mask(delta)
 	t += delta

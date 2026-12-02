@@ -27,7 +27,7 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 				else:
 					pv._add_dir(o, "hsg_rip_l%d" % pv._bucket(L * 0.5, [110, 140]), o.pos, ang)
 				pv._cuts(o, es, 2, 3)
-				pv._burst_m(o, R, p, o.pos + dv * L * 0.9 + Vector2(0, -12), o.pos.y + dv.y * L * 0.9, es, 6, "shard", 130.0, 0.5)
+				_light_only(pv, o, R, p, o.pos + dv * L * 0.9 + Vector2(0, -12), es, 130.0, 0.5)   # 远端暖金火星删去（docs/429 第 5 项：力之锯 = 撕裂沟 + 锯线 + 齿印），照地光照旧
 				return
 			if d.get("circle", false):
 				var c: Vector2 = d.get("c", o.pos)
@@ -42,7 +42,8 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 							pv._push({"k": sk + "_up", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "up", "oid": str(o.id), "fop": true})   # 下劈弧跟人；裂网冲击环（_gd）是落在地上的，留在原地
 							pv._push({"k": sk + "_gd", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "gd", "oid": str(o.id)})
 						pv._cuts(o, es, t, 4)
-						pv._burst_m(o, R, p, c + Vector2(-30.0 if fl else 30.0, -6), c.y + 2.0, es, 8 + 3 * t, "rock", 0.0, 0.0, false)
+						if t < 2:   # 碎石颗粒与帧条碎石同一种；精二熔金裂缝替掉碎石（docs/429 第 5 项）
+							pv._burst_m(o, R, p, c + Vector2(-30.0 if fl else 30.0, -6), c.y + 2.0, es, 8 + 3 * t, "rock", 0.0, 0.0, false)
 						if pv.mode() == 1:   # 落地那一下：一盏照地灯 200 / 0.80（docs/270 §3「爆发」140–240 / 0.6–0.9；协调人 11-05 定：有没有打中都挂），打中时挂在第一只敌人身上，没打中挂在落点
 							R._light(o, (es[0].pos + Vector2(0, -float(es[0].r) * 0.5)) if not es.is_empty() else c + Vector2(-30.0 if fl else 30.0, -6), 200.0, 0.8, 0.12, p.light)
 					"热砂", "热砂沸腾":
@@ -70,7 +71,10 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 			if not raw:
 				_follow_last(pv, o, 2)   # 刀痕（立起 + 投影）跟着星熊走
 			pv._cuts(o, es, t, 2)
-			pv._burst_m(o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), o.pos.y + dv2.y * r2 * 0.6 * 0.72, es, 2 + t, "shard" if t >= 1 else "rock", 90.0, 0.35)
+			if t >= 2:   # docs/429 第 5 项：精二 = 刀痕（含暖金副刃 / 火星）+ 般若锯盾，锯盾替掉钢屑颗粒，照地光照旧
+				_light_only(pv, o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), es, 90.0, 0.35)
+			else:
+				pv._burst_m(o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), o.pos.y + dv2.y * r2 * 0.6 * 0.72, es, 2 + t, "shard" if t >= 1 else "rock", 90.0, 0.35)
 		"cover":   # 技能连携 v2「举盾」：队长身侧立起鬼面大盾 1.5 秒（盾跟着队长走：fol = 相对队长的偏移）
 			var sd2: Vector2 = d.get("side", Vector2.RIGHT)
 			var off: Vector2 = sd2 * 46.0
@@ -111,12 +115,9 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 				if pv.mode() == 1:
 					R._grains(o, o.pos + Vector2(0, -20), o.pos.y, "shard", 6 + 3 * tt, {"tier": tt})
 					R._light(o, o.pos + Vector2(0, -10), 120.0, 0.5, 0.15, p.accent)
-			elif i == 2:   # 力之锯起手：腰高三道青绿弧旋起 + 脚下冲击环
+			elif i == 2:   # 力之锯起手：起手弧旋与脚下冲击环删去（docs/429 第 5 项：由持续齿印表示开技），只照地一亮
 				if raw:
 					pv._push({"k": "hsg_raw_slam_e2", "t0": g.t, "gp": o.pos, "ly": "raw", "rot": 0.0, "sc": g.PX * 50.0 / 75.0, "oid": str(o.id)})
-				else:
-					pv._push({"k": "hsg_s3cast_up", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "fop": true})   # 身边旋起的青绿弧跟人
-					pv._push({"k": "hsg_s3cast_gd", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id)})
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -20), 140.0, 0.6, 0.15, p.light)
 
@@ -211,6 +212,17 @@ static func _qi_volleys(pv: P, o) -> Array:
 		var f: int = 0 if float(e.t) < 1.0 / 15.0 else (2 if float(e.life) < 0.07 else 1)
 		out.append({"k": "%s_qi_s%d_e%d" % ["sg" if str(o.id) == "siege" else "hsg", S, t], "d": dk[0], "flip": dk[1], "gp": pv._snap(e.p / float(n)), "f": f})
 	return out
+
+
+## 只挂照地光（同 fx_pxplane._burst_m 的灯位，不出颗粒；docs/429 第 5 项删颗粒后照地光照旧）
+static func _light_only(pv: P, o, R, p: Dictionary, at: Vector2, es: Array, lr: float, li: float) -> void:
+	if pv.mode() != 1:
+		return
+	if not es.is_empty():
+		var e: Dictionary = es[0]
+		R._light(o, e.pos + Vector2(0, -float(e.r) * 0.5), lr, li, 0.12, p.light)
+	else:
+		R._light(o, at, lr * 0.8, li * 0.6, 0.1, p.light)
 
 
 ## 最后 n 件标成「跟着出手的干员走」（fop）

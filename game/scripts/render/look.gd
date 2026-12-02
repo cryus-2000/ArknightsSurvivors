@@ -166,9 +166,18 @@ static func actor_mod(g, pos: Vector2, raw := false) -> Color:
 
 ## 敌人逐只调用的快速版（性能 docs/50 §14，OPT_EDRAW）：每帧排序层开画前 actor_mod_begin(g) 一次——判开关、填灯光缓存；
 ## 返回 1 = 恒为白（同 actor_mod 的提前返回），2 = 逐只用 actor_mod_at（算式同 actor_mod）
+## 敌人本体明度（docs/429 第 3 项）：地图 json enemy_value（缺省 1）乘在敌人受光缩放上（本体 / 白闪，描边不乘）；
+## 水月 0.85「敌人轻压」，萨米不写。每帧 actor_mod_begin 读一次
+static var _ek := 1.0
+
+static func enemy_k() -> Color:
+	return Color(_ek, _ek, _ek, 1.0)
+
+
 static func actor_mod_begin(g) -> int:
 	if _cap < 0.0:
 		_read()
+	_ek = float(g.map.theme.get("enemy_value", 1.0)) if g.map != null else 1.0
 	if _cap <= 0.0 and _tint <= 0.0 and _neu <= 0.0:
 		return 1
 	_fc_fill(g)
@@ -181,7 +190,7 @@ static func actor_mod_at(pos: Vector2) -> Color:
 	var a := _atten(_fc_ltex, d / maxf(_fc_lscale, 0.001)) * _fc_lenergy
 	if A.normal_maps:
 		a *= _fc_lh / sqrt(d * d + _fc_lh * _fc_lh)
-	return _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, _cap, false)
+	return _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, _cap, false) * enemy_k()
 
 
 ## 整屏统一算一次（docs/50 §15 D2，OPT_LIGHT）：受光封顶只跟「到灯的距离」有关（同一帧灯的位置 / 半径 / 能量 / 颜色、ambient、亮度都一样），
@@ -201,7 +210,7 @@ static func actor_mod_lut_build() -> void:
 		var a := _atten(_fc_ltex, d / maxf(_fc_lscale, 0.001)) * _fc_lenergy
 		if A.normal_maps:
 			a *= _fc_lh / sqrt(d * d + _fc_lh * _fc_lh)
-		_lt[i] = _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, _cap, false)
+		_lt[i] = _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, _cap, false) * enemy_k()
 	_lt_inv = float(LUT_N) / span
 
 

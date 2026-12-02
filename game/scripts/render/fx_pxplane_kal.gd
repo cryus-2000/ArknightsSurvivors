@@ -97,18 +97,15 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 			var Rb: int = _bucket(CLAW_R, float(d.get("reach", 109.0)))
 			var sw: int = 0 if float(s.get("swing", 1.0)) >= 0.0 else 1
 			if d.get("second", false):
-				sw = 1 - sw
-				CUE.push(r, o, {"p": at + Vector2.from_angle(ang) * 40.0, "shape": "ring", "r": 30.0, "r0": 6.0, "c": Color(0.85, 1.0, 0.4), "n": 8, "life": 0.3})   # 骨爪增生：第二爪交叉处迸一簇黄绿骨屑（docs/310 §4.3）
+				sw = 1 - sw   # 骨爪增生：第二爪反向交叉本身读得出；交叉处那圈黄绿骨屑 CUE 环 docs/429 第 5 项删掉
 			var es: Array = d.get("es", [])
 			if o.skill_active_left(2) > 0.0:   # S3 熔毁期间：墨绿实心重月牙 + 熔滴
 				_put(r, o, "mclaw_r%d_s%d_up" % [Rb, sw], at, "up", "m3", flip)
 				_put(r, o, "mclaw_r%d_s%d_gd" % [Rb, sw], at, "gd", "m3", flip)
-				_hit(r, o, R, p, es, "", 0, 110.0, 0.5, p.get("melt", p.light))
-				if not es.is_empty():   # 熔滴火星：红，几颗，快飞快落
-					_pp(r, o, _hp(es[0]), float(es[0].pos.y) + 2.0, "ember", 3, MELT_HOT, MELT_DK, (_hp(es[0]) - at).normalized())
+				_hit(r, o, R, p, es, "", 0, 110.0, 0.5, p.get("melt", p.light))   # docs/429 第 5 项：熔滴火星颗粒删掉（火星只留在结束大爆团里）
 				return
 			_put(r, o, "claw_r%d_s%d_up" % [Rb, sw], at, "up", "m3", flip)
-			_put(r, o, "claw_r%d_s%d_%s" % [Rb, sw, "gd1" if t >= 1 else "gd"], at, "gd", "", flip)   # 犁痕落地不跟走
+			_put(r, o, "claw_r%d_s%d_%s" % [Rb, sw, "gd1" if t == 1 else "gd"], at, "gd", "", flip)   # 犁痕落地不跟走；精二由黑晶刺替掉犁痕（docs/429 第 5 项）
 			if t >= 2 and not d.get("second", false):   # 精二：命中处黑晶刺（至多 3 只）
 				var n := 0
 				for e in es:
@@ -120,8 +117,7 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 			_hit(r, o, R, p, es, "", 0, 90.0, 0.35)
 			if not es.is_empty():   # 命中甩出荧光火星 + 4–6 px 墨绿碎晶屑（docs/270：平均边长 ≥ 3 px）；粒子算在爪痕主元素里
 				var hd: Vector2 = (_hp(es[0]) - at).normalized()
-				_pp(r, o, _hp(es[0]), float(es[0].pos.y) + 2.0, "ember", 1 + mini(t, 1), GR_HOT, GR_DK, hd)
-				_pp(r, o, _hp(es[0]), float(es[0].pos.y) + 2.0, "rock", 2, GR_HOT, GR_DK, hd)
+				_pp(r, o, _hp(es[0]), float(es[0].pos.y) + 2.0, "ember", 1 + mini(t, 1), GR_HOT, GR_DK, hd)   # docs/429 第 5 项：墨绿碎晶屑删掉，只留火星
 		"kal_pounce":   # 精一扑击落地（ob_elite._el_land）
 			var at2: Vector2 = d.get("at", o.pos)
 			var fl: bool = float(d.get("face", 1.0)) < 0.0
@@ -168,7 +164,7 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 				R._light(o, s3.pos + Vector2(0, -30), 100.0, 0.45, 0.15, p.light)
 			elif i == 2 and s3 != null:   # S3 熔毁起手（用户 11-05）：本体甲缝从躯干往外裂开泛红光 + 热流上蒸 + 脚下贴地红色冲击
 				_put(r, o, "s3cast_up", s3.pos, "up", "m3", float(s3.face) < 0.0, 2.0)
-				_put(r, o, "s3cast_gd", s3.pos, "gd", "m3")
+				# docs/429 第 5 项：脚下贴地红色冲击（s3cast_gd）删掉
 				R._light(o, s3.pos + Vector2(0, -40), 130.0, 0.6, 0.15, p.get("melt", p.light))
 		"shape":
 			if not d.get("circle", false):
@@ -206,7 +202,7 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 					_put(r, o, "melt_r%d_gd" % (130 if big else 70), c, "gd")
 					R._light(o, c + Vector2(0, -20), 240.0 if big else 160.0, 1.0 if big else 0.65, 0.15, p.get("melt", p.light))
 					_pp(r, o, c + Vector2(0, -30), c.y, "ember", 10 if big else 6, MELT_HOT, MELT_DK)   # 火星迸出、落地熄灭
-					_pp(r, o, c + Vector2(0, -20), c.y, "rise", 4 if big else 2, MELT_HOT, MELT_DK)
+					# docs/429 第 5 项：爆团另一种上飘光点删掉（火星并进爆团）
 		"kal_link":   # 连携「Mon3tr 掩护」（skill_link l_kaltsit）：朝敌一侧半圈骨刺墙 + 推波；队长身上治疗
 			var at3: Vector2 = d.get("at", o.pos)
 			var sd: Vector2 = d.get("side", Vector2.RIGHT)
@@ -260,8 +256,7 @@ static func floor_layer(r, o) -> void:
 	_follow(r, o)
 	var cv = o.cv
 	var s = _m3(o)
-	if s != null and o.skill_active_left(2) > 0.0:   # 熔毁期间 Mon3tr 脚下一圈淡环（循环，跟着走）
-		r._draw_strip(cv, "ka_s3aura_gd", r.frame_of(0.0), r._snap(s.pos), false, false)
+	if s != null and o.skill_active_left(2) > 0.0:   # 熔毁期间（docs/429 第 5 项：Mon3tr 脚下淡环 ka_s3aura_gd 删掉）
 		o.set_meta("ka_s3_on_t", r.g.t)   # 熔毁最后在场的时刻（收尾 0.6 秒内触发的回防也用熔毁红）
 		var bt: int = int(floor(r.g.t * 15.0))
 		if int(o.get_meta("ka_s3_bt", -1)) != bt:
@@ -269,9 +264,7 @@ static func floor_layer(r, o) -> void:
 			var R = load("res://scripts/render/fx_recipe.gd").of(r.g)
 			if bt % 2 == 0:   # 脚下常驻一圈暗红照地光（灯寿命 0.15 秒，每两拍续一盏，走光照预算）
 				R._light(o, (s.pos as Vector2) + Vector2(0, -6), 110.0, 0.35, 0.15, MELT_FLOOR)
-			if bt % 2 == 1 and r.mode() == 1:   # 火星从本体轮廓往上飘
-				var ep: Vector2 = (s.pos as Vector2) + Vector2(r.g.vrng.randf_range(-36.0, 36.0), -r.g.vrng.randf_range(30.0, 96.0))
-				_pp(r, o, ep, float(s.pos.y), "rise", 1, MELT_HOT, MELT_DK)
+			# docs/429 第 5 项：本体轮廓往上飘的火星删掉（rim 叠层里已烤有零星火星）
 	for it in r.items_for(ID):
 		if it.get("klit", false) and r.frame_of(float(it.t0)) >= 11:   # 不毁重构合拢那一拍：一盏照地光
 			it["klit"] = false
@@ -281,8 +274,6 @@ static func floor_layer(r, o) -> void:
 			r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), it.gp, it.flip, true)
 
 
-## 排序项：熔毁期间 Mon3tr 身边的竖直热流（循环，跟着走；排在 Mon3tr 前面一点）
-static func sort_items(r, o, out: Array) -> void:
-	var s = _m3(o)
-	if s != null and o.skill_active_left(2) > 0.0:
-		out.append({"loopk": "ka_s3aura_up", "gp": r._snap(s.pos), "skey": float(s.pos.y) + 2.0})
+## 排序项：原有熔毁期间 Mon3tr 身边的竖直热流（ka_s3aura_up），docs/429 第 5 项删掉（熔毁 = 甲缝染红 + 熔毁月牙 + 结束大爆团）
+static func sort_items(_r, _o, _out: Array) -> void:
+	pass

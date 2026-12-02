@@ -179,7 +179,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 						if e1 != null:
 							it["ef"] = e1
 						r._push(it)
-						_hit_fx(o, R, p, es, 6, 3, 170.0, 0.85, c + Vector2(0, -18))
+						_hit_fx(o, R, p, es, 0, 0, 170.0, 0.85, c + Vector2(0, -18))   # docs/429 第 5 项：碎屑颗粒删掉（噤声 = 观察刻痕 + 十字斩 + 封印符印），只留照地光
 				return
 			if src == "双刃":
 				var ang: float = float(d.get("ang", 0.0))
@@ -193,32 +193,26 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 		"skill":
 			match int(d.get("i", -1)):
 				0:   # 日晷：脚下刻度盘（精一加晷针、精二加上飘三角光点）
-					_on_her(o, "s1_e%d_gd" % t, "gd")
-					if t >= 2:
-						_on_her(o, "s1_up", "up")
+					_on_her(o, "s1_e%d_gd" % t, "gd")   # docs/429 第 5 项：精二上飘三角光点（s1_up）删掉，精二只靠晷针变化区分
 					R._light(o, o.pos + Vector2(0, -10), 110.0, 0.5, 0.15, p.light)
 				1:   # 狼魂：双刃左右展开（跟她）+ 脚下黑烟环（留原地）
-					_on_her(o, "s2_up", "up")
-					_stay(o, "s2_gd", o.pos, "gd")
+					_stay(o, "s2_gd", o.pos, "gd")   # docs/429 第 5 项：起手双刃展开（s2_up）、tri 碎屑删掉（狼魂 = 狼首弹 + 黑烟环 + 命中四角星）
 					R._light(o, o.pos + Vector2(0, -14), 150.0, 0.6, 0.15, p.light)
-					R._grains(o, o.pos + Vector2(0, -20), o.pos.y + 2.0, "tri", 4, {"tier": t})
 				2:   # 噤声：X 刃一闪（跟她）+ 刻痕环推到观察范围边（留原地）
-					_on_her(o, "s3_up", "up")
-					_stay(o, "s3_gd", o.pos, "gd")
+					# docs/429 第 5 项：起手 X 刃（s3_up）、刻痕环（s3_gd）删掉（噤声 = 观察刻痕 + 十字斩 + 封印符印）
 					R._light(o, o.pos + Vector2(0, -20), 170.0, 0.7, 0.15, p.light)
 		"ll_block":   # 日晷格挡：队长身前双刃交叉一闪（跟队长）
 			if g.ppos == Vector2.INF:
 				return
 			r._push({"k": "lp_block_up", "t0": g.t, "gp": Pxp._snap(g.ppos), "flip": false, "ly": "up", "oid": str(o.id), "fol": Vector2.ZERO, "sk": 2.0})
 			R._light(o, g.ppos + Vector2(0, -16), 90.0, 0.6, 0.12, p.light)
-			R._grains(o, g.ppos + Vector2(0, -16), g.ppos.y + 2.0, "shard", 3, {"tier": t})
+			# docs/429 第 5 项：格挡碎屑删掉（日晷 = 刻度盘 + 刀光）
 		"ll_arm":   # 日晷·反斩待命：脚下小刻度盘一闪
 			_on_her(o, "arm_gd", "gd")
 		"ll_riposte":   # 日晷·回敬：原地重斩（厚、亮）
 			var Rr: int = _near(ATK_R, float(d.get("r", 130.0)) * 0.5)
 			_slash(o, "lp_atk_r%d_h_up_d%%d" % Rr, "lp_atk_r%d_gd_d%%d" % Rr, float(d.get("ang", 0.0)))
-			_cuts(o, d.get("es", []), 2, HIT_N, true)
-			_hit_fx(o, R, p, d.get("es", []), 4, 2, 140.0, 0.65, o.pos + Vector2(0, -12))
+			_hit_fx(o, R, p, d.get("es", []), 0, 0, 140.0, 0.65, o.pos + Vector2(0, -12))   # docs/429 第 5 项：回敬斩痕并进刀光、碎屑删掉，只留照地光
 		"ll_spread":   # 断喝·传染：死亡处符印炸开 + 细虚线连到新被封印的
 			var at: Vector2 = d.at
 			_stay(o, "spread_up", at, "up", {"gy": at.y + 1.0})
@@ -237,7 +231,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				var wd: Vector2 = ((e.pos as Vector2) - o.pos).normalized() if (e.pos as Vector2) != o.pos else Vector2.RIGHT
 				r._push({"lp": "cut", "k": "", "life": 0.2, "e": e, "t0": g.t, "gp": e.pos + Vector2(0, -float(e.r) * 0.55), "gy": float(e.pos.y) + 1.0,
 					"d": wd.orthogonal(), "x": true, "L": 9.0, "ly": "up", "oid": str(o.id)})
-			_hit_fx(o, R, p, [e], 1, 1 if wolf else 0, 90.0 if not wolf else 120.0, 0.45 if not wolf else 0.6)
+			_hit_fx(o, R, p, [e], 0 if wolf else 1, 0, 90.0 if not wolf else 120.0, 0.45 if not wolf else 0.6)   # docs/429 第 5 项：狼首弹命中只留四角星（碎屑删掉）
 		"ll_link":   # 连携「月牙剑气」：大月牙从起点扫到终点（T 秒），扫完地上留一道斩痕
 			_links.append({"oid": str(o.id), "sp": d.sp, "ep": d.ep, "t0": g.t, "T": float(d.T), "d": d.d})
 			R._light(o, (d.sp as Vector2).lerp(d.ep, 0.5) + Vector2(0, -10), 160.0, 0.6, 0.15, p.light)
@@ -393,18 +387,7 @@ func _draw_wave(ci, it: Dictionary) -> void:
 		var dk: Array = Pxp.pick_dir(dv.angle())
 		_needle(ci, hd - dv * 8.0 * g.PX, dv, 14, 1, false)
 		r._draw_strip(ci, "lp_wolf_e%d_d%d" % [t, int(dk[0])], r.frame_of(0.0), gp, dk[1], false, fade)
-		if t >= 2:
-			var sp: float = float(b.get("speed", 500.0))
-			var trav: float = float(w.dist)
-			var k := 0
-			while k * 24.0 + 12.0 < trav:
-				var sk: float = k * 24.0 + 12.0
-				var age: float = (trav - sk) / sp * 15.0
-				if age <= 7.0:
-					var q: Vector2 = (w.p0 if w.has("p0") else gp - dv * trav) + dv * sk + Vector2((Pxp.Fxr_h(k + 31) - 0.5) * 10.0, -16.0 + age * 2.2)
-					for pc in [[0, -1, WOLF[5]], [0, 0, WOLF[4]], [-1, 0, WOLF[3]], [1, 0, WOLF[3]], [0, 1, WOLF[3]]]:
-						_px(ci, q + Vector2(pc[0], pc[1]) * g.PX, pc[2])
-				k += 1
+		# docs/429 第 5 项：精二沿途掉的菱形晶片删掉（狼魂 = 狼首弹 + 黑烟环 + 命中四角星）
 		return
 	_qi(ci, "big" if w.get("big", false) else ("twin" if src == "双生刃" else "far"), gp, dv, 0, fade)   # 11-05 用户「远掷应该是剑气」：月牙剑气贴地飞 + 残光
 	if w.has("hm"):   # 追猎：被盯上的那只四角各一点淡紫

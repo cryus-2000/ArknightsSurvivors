@@ -223,7 +223,8 @@ func update_env(t: float) -> void:
 func _load(n: String) -> void:
 	if not tex.has(n):
 		# docs/139 §6.6 试验旋钮 render/env_sat / render/env_bright（缺省 1 / 1）：只给地图贴图（地砖 / 斑块 / 道具 / 大道具）降饱和，干员 / 怪物 / 特效颜色不变
-		tex[n] = A.desat_of(A.tex(n), Bal.v("render/env_sat", 0.55), Bal.v("render/env_bright", 1.15))
+		# 地图 json env_sat / env_bright 覆盖（每主题明暗层次，docs/429 第 3 项）
+		tex[n] = A.desat_of(A.tex(n), float(theme.get("env_sat", Bal.v("render/env_sat", 0.55))), float(theme.get("env_bright", Bal.v("render/env_bright", 1.15))))
 
 
 func _frames_of(n: String) -> int:

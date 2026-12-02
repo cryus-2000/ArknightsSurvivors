@@ -212,7 +212,7 @@ func draw_front(_u, w) -> void:
 			var Rb: float = _jelly_rb(j)
 			var bc: Vector2 = Vector2(s.c) + Vector2(0, 6)
 			_pts(w, bc, _aurelia(Rb, float(j.ph) + floorf(g.t * 15.0) * 0.4, 0.85 * ke, 0.6 * kq, false))
-			if kp > 0.0:   # 压缩：往里收的压扁断续细环 + 光点吸入
+			if kp > 0.0:   # 压缩：往里收的压扁断续细环（docs/429 第 5 项：光点吸入删了）
 				var r: float = 47.0 * (1.0 - kp) + 9.0
 				var ring: Array = []
 				var n: int = int(r * 6.4) + 8
@@ -221,10 +221,6 @@ func draw_front(_u, w) -> void:
 						continue
 					var th: float = float(q) / float(n) * TAU
 					ring.append([cos(th) * r, sin(th) * r * SQ, Color(CYL.r, CYL.g, CYL.b, 0.8 * kp), false])
-				for m in 6:
-					var an: float = TAU * (m + _hf(m, i, 5)) / 6.0 + g.t * 2.0
-					var rr: float = 40.0 * (1.0 - kp) * (0.6 + 0.4 * _hf(m, i, 6)) + 4.0
-					ring.append([cos(an) * rr, sin(an) * rr * SQ, CYL, true])
 				_pts(w, bc + Vector2(0, Rb * 0.6), ring)
 	else:
 		var tb: float = g.t - bursts_t

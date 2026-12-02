@@ -450,6 +450,8 @@ func _attach_glow() -> void:
 		lo_vp.canvas_cull_mask = VIS_LO
 		lo_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		lo_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		lo_vp.snap_2d_transforms_to_pixel = Bal.v("render/lo_snap", 1.0) > 0.0   # 像素格统一（docs/429 第 4 项）：根视口在 project.godot 开了，SubViewport 缺省关；
+		lo_vp.snap_2d_vertices_to_pixel = Bal.v("render/lo_snap", 1.0) > 0.0     # 开了以后变换 / 顶点吸到美术像素，小数坐标不再逐帧抖、多边形圆边不爬行（GPU 侧，零脚本开销）
 		lo_layer.add_child(lo_vp)
 		lo_rect = TextureRect.new()
 		lo_rect.texture = lo_vp.get_texture()

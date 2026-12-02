@@ -220,6 +220,11 @@ func in_gap(w: Dictionary, a: float) -> bool:
 	return false
 
 
+## Boss 重击轻震（docs/429 第 6 项 C1）：vfx.shake_screen 是空函数，Boss 砸地 / 跃击 / 砸击改走 ult.shake（真实时间、减少动态效果时为 0，只动镜头）；小怪不震
+func _heavy_shake(e: Dictionary) -> void:
+	if e.get("boss", false) and g.ult != null:
+		g.ult.shake(Bal.v("fx/boss_shake_px", 2.5), Bal.v("fx/boss_shake_t", 0.12))
+
 
 func warn_damage(w: Dictionary, stun_t := 0.0, slow := false) -> void:
 	if not hits_leader(w):
@@ -267,6 +272,7 @@ func warn_damage(w: Dictionary, stun_t := 0.0, slow := false) -> void:
 
 func warn_resolve(w: Dictionary) -> void:
 	var n0: int = g.fx.size()
+	var ns0: int = g.shocks.size()
 	_resolve(w)
 	var e: Dictionary = w.owner
 	if str(w.get("skin", "")) == "sami_blade":
@@ -278,8 +284,22 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null:
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
+
+
+## 同招元素 ≤3（docs/429 第 5 项 G2）：落点已有地裂 / 爆团 / 水柱 / 贴图 / 冲击环 / 冰材质，或是弹幕招、最终 Boss 补充攻击，就不再叠落地迸散；
+## 全场招（伊祖米克震撼 r=2400）原来按 r×2.2 把 8 帧小贴图拉成约 5000 px 一大片，属误用，r > 320 一律不迸。只读 g.fx / g.shocks 的数量与 kind，不碰玩法
+const LAND_SHAPES := {"gcrack": true, "quake": true, "explode": true, "wpillar": true, "final_impact": true, "sprite": true, "gsprite": true, "frost": true, "frost_step": true}
+func _has_land_shape(w: Dictionary, n0: int, ns0: int) -> bool:
+	if float(w.r) > 320.0 or w.act == "final_attack" or str(w.act).begins_with("pattern_") or str(w.get("skin", "")).begins_with("ice_"):
+		return true
+	if g.shocks.size() > ns0:
+		return true
+	for i in range(n0, g.fx.size()):
+		if LAND_SHAPES.has(str(g.fx[i].get("kind", ""))):
+			return true
+	return false
 
 
 func _resolve(w: Dictionary) -> void:
@@ -307,6 +327,8 @@ func _resolve(w: Dictionary) -> void:
 	var dv := Vector2.from_angle(w.ang)
 	if w.has("cb"):
 		(w.cb as Callable).call(w)   # 主题 Boss 脚本的结算回调（萨米 sami_boss.gd：结算时补弹幕 / 铺地块）；之后照常按 act 结算
+	if float(w.get("shake", 0.0)) > 0.0 and g.ult != null:
+		g.ult.shake(float(w.shake), Bal.v("fx/boss_shake_t", 0.12))   # 脚本标了 shake 的重击（萨米砸地类大招，docs/429 第 6 项 C2）：结算轻震，只动镜头
 	if w.act == "final_attack":
 		g.bai.finals.resolve(w)
 		return
@@ -325,8 +347,7 @@ func _resolve(w: Dictionary) -> void:
 			for i in 8:
 				var pos: Vector2 = w.pos + dv * w.len * (float(i) + 0.5) / 8.0
 				g.fx.append({"kind": "frost_step", "pos": pos, "r": 13.0, "life": 0.9, "max": 0.9, "enemy": true})
-			g.vfx.fx_sprite("fx_knight_impact", w.pos + dv * w.len, g.PX * 1.2)
-			g.vfx.sparks(w.pos + dv * w.len, dv, c, 10, 180.0)
+			g.vfx.sparks(w.pos + dv * w.len, dv, c, 10, 180.0)   # 线端命中贴图去掉（docs/429 第 5 项：冰晶 + 霜痕 + 颗粒）
 			e.hunt_angle = w.ang
 			e.hunt_follow_at = g.t + 0.25
 			Sfx.play("hit", -9.0, 1.4)
@@ -343,8 +364,7 @@ func _resolve(w: Dictionary) -> void:
 				g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.2, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
 				g.fx.append({"kind": "ring", "pos": sw.pos, "r": sw.r * 2.2, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
 				Sfx.play("tentacle", -4.0, 0.7)
-			g.vfx.fx_sprite("fx_water_splash", w.pos + dv * w.len, g.PX * 1.2)
-			Sfx.play("tentacle", -8.0, 1.1)
+			Sfx.play("tentacle", -8.0, 1.1)   # 线端水花贴图去掉（docs/429 第 5 项：光束 + 换位环 + 颗粒）
 			warn_damage(w)
 		"ishar_echo":
 			if _ishar_laser(e):
@@ -371,8 +391,7 @@ func _resolve(w: Dictionary) -> void:
 			g.fx.append({"kind": "rays", "pos": w.pos, "life": 0.25, "max": 0.25, "col": c, "enemy": true})
 			Sfx.enemy("spit", e.pos.distance_to(g.ppos))
 		"ishar_strike":
-			g.fx.append({"kind": "wpillar", "pos": w.pos, "r": w.r, "life": 0.45, "max": 0.45, "col": c})   # 落点打击保留水柱（10-31 用户「三重齐击改回原版，和激光做点差异」）
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r, "life": 0.3, "max": 0.3, "col": c})
+			g.fx.append({"kind": "wpillar", "pos": w.pos, "r": w.r, "life": 0.45, "max": 0.45, "col": c})   # 落点打击保留水柱（10-31 用户「三重齐击改回原版，和激光做点差异」）；落点细环去掉（docs/429 第 5 项）
 			g.vfx.sparks(w.pos, Vector2.UP, c, 10, 230.0)
 			Sfx.play("tentacle", -6.0, 1.2)
 			g.vfx.shake_screen(0.3)
@@ -407,8 +426,7 @@ func _resolve(w: Dictionary) -> void:
 				if not g.vfx.fx_sprite("fx_slash_heavy_steel", kp, g.PX * 1.2, ka + PI * 0.5):
 					g.fx.append({"kind": "bslash", "pos": w.pos, "ang": ka, "half": 0.35, "r": w.r, "life": 0.3, "max": 0.3, "col": c})
 				g.fx[g.fx.size() - 1]["enemy"] = true
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r, "life": 0.35, "max": 0.35, "col": c, "enemy": true})
-			Sfx.play("swing", 0.0, 0.5)
+			Sfx.play("swing", 0.0, 0.5)   # 环刀光外的细环去掉（docs/429 第 5 项：环刀光 + 颗粒）
 			g.vfx.shake_screen(0.6)
 			warn_damage(w)
 		"lob":
@@ -417,14 +435,13 @@ func _resolve(w: Dictionary) -> void:
 			if not w.get("no_fx", false):
 				if not g.vfx.fx_sprite("fx_saint_shell_burst", w.pos, g.PX * 1.5, 0.0):
 					g.fx.append({"kind": "explode", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c})
-				g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r * 0.8, "life": 1.5, "max": 1.5, "col": Color(c.r * 1.2, c.g * 0.8, c.b * 0.5), "enemy": true})
+				# 1.5 秒火光环去掉，炸点贴图本身就是火光（docs/429 第 5 项：炮弹 + 炸点 + 颗粒）
 				g.vfx.sparks(w.pos, Vector2.UP, Color(1.6, 1.0, 0.5), 16, 280.0)
 			Sfx.play("boom", -2.0, 0.9, 0.0)
 			g.vfx.shake_screen(0.8)
 			warn_damage(w)
 		"pillar":
-			g.fx.append({"kind": "wpillar", "pos": w.pos, "r": w.r, "life": 0.55, "max": 0.55, "col": c})
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r, "life": 0.35, "max": 0.35, "col": c})
+			g.fx.append({"kind": "wpillar", "pos": w.pos, "r": w.r, "life": 0.55, "max": 0.55, "col": c})   # 细环去掉，水柱即主形（docs/429 第 5 项）
 			g.vfx.sparks(w.pos, Vector2.UP, Color(0.6, 1.2, 1.6), 14, 260.0)
 			Sfx.play("tentacle", -5.0, 1.1)
 			g.vfx.shake_screen(0.3)
@@ -442,7 +459,8 @@ func _resolve(w: Dictionary) -> void:
 			warn_damage(w)
 		"slam":
 			# 小怪踏地（奠基者）的冲击环与地裂画在地面层（单位之下，用户 10-24「浮在最上面」）；Boss 的仍压在单位之上
-			g.shocks.append({"pos": w.pos, "r": e.r, "maxr": w.r, "dmg": w.dmg, "hit": false, "boss": e.boss, "src_type": e.type, "ground": not e.boss})
+			g.shocks.append({"pos": w.pos, "r": e.r, "maxr": w.r, "dmg": w.dmg, "hit": false, "boss": e.boss, "src_type": e.type, "ground": not e.boss,
+				"hide": e.boss and e.type == "path"})   # 塑路者震地：二幕重弹环已是冲击波，这道环只判定不画（docs/429 第 5 项：地裂 + 重弹环 + 颗粒）
 			# 地裂（界面与美术 10-01，协调人定）：塑路者锈红、奠基者土黄暗色（起宽加粗），同干员的共用地裂画法（render/ground_crack.gd）；其他仍走旧放射线
 			var gc_col = {"path": Color(0.95, 0.38, 0.22), "founder": Color(0.62, 0.46, 0.22)}.get(e.type)
 			if gc_col != null:
@@ -452,7 +470,7 @@ func _resolve(w: Dictionary) -> void:
 				g.fx.append({"kind": "quake", "pos": w.pos, "r": w.r, "life": 0.6, "max": 0.6, "col": c})
 			g.vfx.sparks(w.pos, Vector2.UP, Color(0.8, 0.7, 0.6), 18, 300.0)
 			Sfx.play("boom", 0.0, 0.6, 0.0)
-			g.vfx.shake_screen(1.2)
+			_heavy_shake(e)
 			g.vfx.stop(0.05, "boss_slam")
 		"burst":
 			# 叠影每圈结算（docs/95 §1.2 C）：Codex fx_paranoia_stack（泡影从地面涌起破裂）优先，缺图走程序爆点；每圈一声「啵」按序号逐次升调
@@ -487,12 +505,15 @@ func _resolve(w: Dictionary) -> void:
 			g.vfx.shake_screen(0.7)
 			warn_damage(w, 0.0, true)
 		"sweep":
-			g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.3, "max": 0.3, "col": c})
+			var izu_share: bool = w.get("arts", false) and str(w.get("cone_fx", "")) == ""   # 伊祖米克分享：画面只留 izu_share 的水流喷射 + 孢子雾（docs/429 第 5 项），不叠刀光 / 喷涌贴图 / 火花
+			if not izu_share:
+				g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.3, "max": 0.3, "col": c})
 			# 扇形内的喷涌特效（Codex 第 1 批：泡影呼号 fx_paranoia_howl、伊祖米克分享 fx_izumik_share；左中原点朝右，程序按扇形旋转、按 r 缩放；缺图只有刀光）
 			var cone_fx: String = str(w.get("cone_fx", "fx_paranoia_howl" if w.get("howl", false) else ("fx_izumik_share" if w.get("arts", false) else "")))
-			if cone_fx != "" and g.vfx.fx_sprite(cone_fx, w.pos + dv * w.r * 0.5, g.PX * clampf(w.r / 160.0, 0.8, 2.2), w.ang):
+			if not izu_share and cone_fx != "" and g.vfx.fx_sprite(cone_fx, w.pos + dv * w.r * 0.5, g.PX * clampf(w.r / 160.0, 0.8, 2.2), w.ang):
 				g.fx[g.fx.size() - 1]["enemy"] = true
-			g.vfx.sparks(w.pos + dv * w.r * 0.6, dv, Color(0.8, 1.4, 1.4), 12, 260.0)
+			if not izu_share:
+				g.vfx.sparks(w.pos + dv * w.r * 0.6, dv, Color(0.8, 1.4, 1.4), 12, 260.0)
 			Sfx.play("swing", -2.0, 0.55)
 			g.vfx.shake_screen(0.5)
 			warn_damage(w, 0.25)
@@ -505,7 +526,7 @@ func _resolve(w: Dictionary) -> void:
 				g.fx[g.fx.size() - 1]["enemy"] = true
 			g.vfx.sparks(w.pos, Vector2.UP, Color(1.4, 1.1, 0.6), 14, 240.0)
 			Sfx.play("boom", -4.0, 1.1, 0.0)
-			g.vfx.shake_screen(0.6)
+			_heavy_shake(e)
 			warn_damage(w)
 		"breath":
 			# 蚀潮吐息（蔑死体，docs/95 §9.2 C）：口部射出的腐蚀流；Codex fx_archon_breath（左中原点朝右，按线长拉伸）缺图走程序光束
@@ -532,9 +553,8 @@ func _resolve(w: Dictionary) -> void:
 			# 冲击环不超过预警圆（docs/38 B0 第 5 项：原来 +40，圈外也会被打到）
 			g.shocks.append({"pos": w.pos, "r": 10.0, "maxr": w.r, "dmg": w.dmg * 0.5, "hit": false, "boss": e.boss, "src_type": e.type})
 			g.fx.append({"kind": "gcrack", "pos": w.pos, "r": w.r, "life": 0.6, "max": 0.6, "col": Color(0.85, 0.35, 0.95), "enemy": true, "opts": {"n": 9}})   # 地裂洋红紫（原青绿和友方撞色，界面与美术 10-01）
-			g.fx.append({"kind": "explode", "pos": w.pos, "r": w.r * 0.8, "life": 0.3, "max": 0.3, "col": Color(0.5, 0.9, 0.9)})
-			Sfx.play("boom", -2.0, 0.8, 0.0)
-			g.vfx.shake_screen(1.0)
+			Sfx.play("boom", -2.0, 0.8, 0.0)   # 青色爆团去掉（docs/429 第 5 项：地裂 + 冲击环 + 颗粒）
+			_heavy_shake(e)
 			warn_damage(w, 0.3)
 		"dash":
 			e.land_break = float(w.get("close_break", 0.0))
@@ -562,7 +582,7 @@ func _resolve(w: Dictionary) -> void:
 			# 震撼（原全场地波）：没有缺口、覆盖全场；冲刺无敌或站在点亮的灯柱光圈里才躲得开。伤害 ≤ 最大生命 25%，减速 1.5 秒，不僵直；
 			# 33% 后（w.burn > 0）命中者 4 秒持续法伤（izumik.gd _burn_step），地波环改双层
 			g.bai.boss(e.type).wave_fx(e, w)   # 伊祖米克全场海浪 + 颗粒（docs/170，原来两道细环）
-			g.fx.append({"kind": "gcrack", "pos": e.pos, "r": 170.0, "life": 0.9, "max": 0.9, "col": Color(0.9, 0.4, 1.15), "enemy": true, "opts": {"n": 12}})   # 地波源头：伊祖米克脚下大地裂（纯画面，界面与美术 10-01）
+			# 脚下大地裂去掉（docs/429 第 5 项：海浪环 + 泡沫颗粒 + 水膜）
 			Sfx.play("boom", -2.0, 0.5, 0.0)
 			var safe: bool = g.bai.boss(e.type).izumik_safe(e)   # 先判安全再熄灯（熄掉的灯柱这一下仍算庇护）
 			if w.get("share_all", false):

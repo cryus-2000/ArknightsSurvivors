@@ -275,12 +275,7 @@ static func share(g, f: Dictionary) -> void:
 			var a: float = float(f.ang) + (_n(i, 76) * 2.0 - 1.0) * half
 			var dd: float = reach * (0.3 + 0.7 * _n(i, 77)) + 20.0 * m
 			_dot(r, c + Vector2.from_angle(a) * dd + Vector2(0, -14.0 * m * _n(i, 78)), Color(0.55, 0.75, 1.0, 0.55 * (1.0 - m)))
-	var steps := 24
-	for i in steps:
-		var a0: float = float(f.ang) - half + 2.0 * half * i / steps
-		var a1: float = float(f.ang) - half + 2.0 * half * (i + 1) / steps
-		var rr: float = reach * minf(1.0, k / 0.45)
-		_seg(r, c + Vector2.from_angle(a0) * rr, c + Vector2.from_angle(a1) * rr, 3.0, Color(CREST.r, CREST.g, CREST.b, 0.6 * fade))
+	# 扇缘浪沫弧去掉（docs/429 第 5 项：分享只留水流喷射 + 孢子雾两种）
 
 
 ## ---- 海流牵引 · 漩涡（用户 10-28 定）
@@ -379,30 +374,10 @@ static func vortex_burst(g, f: Dictionary) -> void:
 			var sz: float = lerpf(6.0, 3.0, u)
 			_dot(r, p + Vector2(1, 2), Color(0.02, 0.05, 0.12, 0.5 * fade), sz)
 			_dot(r, p, Color(col.r, col.g, col.b, 0.95 * fade), sz)
-	# 外沿白沫圈（判定边）
-	for q in 40:
-		if _n(q, 133) < 0.3: continue
-		var a: float = TAU * (q + _n(q, 134)) / 40.0 + e * 1.5
-		_dot(r, c + Vector2(cos(a), sin(a) * gy) * reach + Vector2(0, -3.0 * _n(q, 135)), Color(0.9, 0.97, 1.0, 0.9 * fade), 3.0)
+	# 外沿白沫圈、中心水柱去掉（docs/429 第 5 项：海流牵引只留螺旋水流 + 溅水水珠 + 湿痕）
 	if low:
 		return
-	# 中心水柱：旋着涌起再落
-	var ch: float = 70.0 * (_ease(e / 0.3) if e < 0.3 else 1.0 - smoothstep(0.3, 0.75, e))
-	if ch > 2.0:
-		for L in 10:
-			var u: float = float(L) / 9.0
-			var hw: float = R * (0.3 - 0.18 * u)
-			var at: Vector2 = c + Vector2(sin(u * 6.0 + e * 12.0) * 4.0, -ch * u)
-			var col: Color = DEEP.lerp(SEA, u).lerp(Color(0.6, 0.82, 1.0), smoothstep(0.6, 1.0, u))
-			for q in 10:
-				var a0: float = TAU * q / 10.0
-				var a1: float = TAU * (q + 1) / 10.0
-				r.tb_quad(at, at + Vector2(cos(a0), sin(a0) * 0.45) * hw, at + Vector2(cos(a1), sin(a1) * 0.45) * hw, at, Color(col.r, col.g, col.b, 0.9 * fade))
-		for b in 60:
-			var u: float = _n(b, 136)
-			var a: float = TAU * _n(b, 137) + e * 8.0 + u * 4.0
-			var hw: float = R * (0.32 - 0.18 * u)
-			_dot(r, c + Vector2(cos(a) * hw, sin(a) * hw * 0.45 - ch * u), Color(0.75 + 0.25 * u, 0.9, 1.0, 0.9 * fade), 3.0)
+	var ch: float = 0.0
 	# 溅水
 	for i in 40:
 		var a: float = TAU * _n(i, 138)

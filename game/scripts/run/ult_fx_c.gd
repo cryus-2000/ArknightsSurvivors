@@ -279,9 +279,7 @@ static func sz_start(u, a: Dictionary, side: Vector2, tp: float) -> void:
 		var t: Texture2D = u._strip_tex(SZ_FIG)
 		a["sz_fig"] = u.strip(SZ_FIG, side, {"o": Vector2(t.get_width() / 2.0, t.get_height() - 3.0), "sc": 1.7, "life": tp + 0.06, "col": Color(1, 1, 1, 0.0),
 			"sx": -1.0 if Vector2(a.d).x < 0.0 else 1.0})
-	u.light(side + Vector2(0, -40), 140.0, Color(0.85, 0.82, 0.7), tp + 0.1)
-	for q in 5:
-		u.grain("mote_up", side + Vector2((PF.h(vs + q) - 0.5) * 60.0, -10.0 - 70.0 * PF.h(vs + q * 3.0)), Vector2.UP, Color(0.85, 0.75, 0.5), 2)
+	u.light(side + Vector2(0, -40), 140.0, Color(0.85, 0.82, 0.7), tp + 0.1)   # docs/429 第 5 项：现身处上飘的细光点（grain mote_up）删了
 
 
 ## 本体版每帧（现身段）：前 35% 淡入现身 → 到位顿帧停半拍 + 狐火 → 剩下的时间拔刀蓄势（逐帧 f0–f3）
@@ -297,8 +295,7 @@ static func sz_body_step(u, a: Dictionary, t: float, tp: float) -> void:
 		var side: Vector2 = a.sz_stand
 		u.g.vfx.stop(0.06, "ult", true)
 		u.prep_slow(Bal.v("ult/sz_prep_slow_t", 0.55), Bal.v("ult/sz_prep_slow", 0.3))   # 预备式慢动作：拔刀蓄势那段放慢（演出类，不改模拟）
-		u.light(side + Vector2(0, -40), 180.0, Color(0.75, 0.78, 0.85), 0.3)
-		PF.particles(u, side + Vector2(0, -30), 24, "ult_ember", [SZ_RED, SZ_ICE], 0.0, float(a.sz_vs) + 7.0, 70.0)
+		u.light(side + Vector2(0, -40), 180.0, Color(0.75, 0.78, 0.85), 0.3)   # docs/429 第 5 项：现身迸的狐火余烬（ult_ember）删了
 	a.sz_cut.f = clampi(int(clampf((t - tp * 0.35) / (tp * 0.65), 0.0, 0.999) * 4.0), 0, 3)
 
 
@@ -316,8 +313,7 @@ static func sz_appear(u, a: Dictionary, t: float, tp: float) -> void:
 		a["sz_pop"] = t
 		var side: Vector2 = a.side
 		u.g.vfx.stop(Bal.v("ult/sz_appear_stop", 0.22), "ult", true)   # 画面层顿帧，不改模拟步长
-		u.light(side + Vector2(0, -50), 200.0, Color(0.8, 0.78, 0.68), 0.3)
-		PF.particles(u, side + Vector2(0, -40), 40, "ult_ember", [SZ_FOX, Color(0.62, 0.55, 0.36)], 0.0, float(a.sz_vs) + 7.0, 80.0)
+		u.light(side + Vector2(0, -50), 200.0, Color(0.8, 0.78, 0.68), 0.3)   # docs/429 第 5 项：现身迸的狐火余烬（ult_ember）删了
 
 
 static func _sz_slash(u, name: String, p: Vector2, ang: float, L: float, opt: Dictionary) -> Dictionary:
@@ -417,8 +413,7 @@ static func _sz_rupt_chain(u, a0: Vector2, b0: Vector2, dv: Vector2, nv: Vector2
 		var big: float = (1.0 if k < N - 1 else 1.6) * (0.65 + 0.7 * hh)
 		PF.particles(u, p, 600, "ult_burst", [Color(0.66, 0.7, 0.78), Color(0.5, 0.54, 0.6)], dl, vs + k * 5.0, 170.0 * big)   # 第二轮录像里 85 太小、看着像火星 → 加大到 170、两层；颜色压一档（粒子着色 ×1.35，冷白原色会成纯白团）
 		u.shape({"kind": "circle", "c": p, "r": 34.0 * big, "col": Color(0.86, 0.89, 0.94), "fill": 0.85, "life": 0.05, "delay": dl})   # 每处爆亮一帧（≤ 0.9），随后粒子冷成钢灰
-		if k % 3 == 2:
-			PF.particles(u, p, 20, "ult_ember", [SZ_RED.darkened(0.45)], dl + 0.06, vs + k * 5.0 + 2.0, 50.0 * big)   # 狐火红只留零星几缕（红点团像血珠）
+		# docs/429 第 5 项：每三处一缕狐火红余烬（ult_ember）删了
 		var sgn: float = 1.0 if PF.h(vs + k * 1.9) < 0.5 else -1.0
 		PF.dust(u, p + nv * sgn * 14.0, 90.0 * big, dl + 0.03, vs + 60.0 + k, nv * sgn * 70.0, Color(0.46, 0.48, 0.53))
 		if k % 2 == 0 or k == N - 1:   # 刀口两侧崩出的细裂缝（斜着岔出去、长短不一）
@@ -610,9 +605,7 @@ static func mz_jelly_burst(u, a: Dictionary, c: Vector2, t: float) -> void:
 		PF.particles(u, p, 40, "ult_burst_s", [MZP.CYL if px else Color(0.55, 0.85, 0.9)], 0.0, vs + i * 7.0, 70.0, fx_end)
 		if not px:
 			PF.ring(u, LU_RINGS, p, 10.0, 130.0 + 60.0 * hh, 0.22, 0.5, {"seed": vs + i * 2.0, "layer": "front", "col": Color(0.55, 0.9, 0.95, 0.8), "col1": Color(0.3, 0.28, 0.6, 0.5), "cold": 0.3, "fade": 0.25})
-		u.grain("water", p, Vector2.from_angle(hh * TAU), Color(0.55, 0.85, 0.9), 8)
-		u.light(p, 110.0, Color(0.3, 0.55, 0.62), 0.25)
-		PF.particles(u, p, 30, "ult_ember", [MZP.C8[5] if px else Color(0.4, 0.66, 0.7)], 0.15 + 0.03 * (i % 3), vs + i * 5.0, 60.0, fx_end)
+		u.light(p, 110.0, Color(0.3, 0.55, 0.62), 0.25)   # docs/429 第 5 项：每只的水沫颗粒（grain water）和余烬（ult_ember）删了
 	var ctr: Vector2 = sum / maxf(1.0, float(a.jl.size()))
 	if a.has("jl_dim"):   # 压暗一下撤掉：暗 → 亮的反差就是冲击
 		a.jl_dim.max = 0.0
@@ -699,15 +692,14 @@ static func sb_tick(u, a: Dictionary, c: Vector2, R: float, tick: int, n: int) -
 		var tn := PF.pick(u, SZ_SLASH, vs + k * 1.7 + 3.0)
 		_sz_slash(u, tn, p - Vector2.from_angle(ta) * tl * 0.5, ta, tl, {"layer": "back", "sy": 0.45 * (-1.0 if PF.h(vs + k) < 0.5 else 1.0), "rev": 0.04, "delay": dl + 0.02,
 			"life": 0.9, "fade": 0.5, "col": Color(1.0, 0.3, 0.25, 1.0), "col1": SB_DARK, "cold": 0.35})
-		PF.particles(u, p, 40, "ult_burst_s", [SB_RED, SP_SPARK[0]], dl, vs + k * 11.0, 80.0)
+		# docs/429 第 5 项：落点的血红火花（PF.particles ult_burst_s）删了
 		# 弹到这里锯一下（用户 10-31「闪出去弹射的时候也要带锯子」）：一把小锯落在落点转一下（缓出放大、快转、淡出）+ 火星
 		var rr: float = PF.tex_w(u, SP_SAW) * 0.5
 		var sr: float = 80.0 + 24.0 * PF.h(vs + k * 6.1)   # 用户 10-31「小圆锯没看出来，画大一点」
 		u.strip(SP_SAW, p + Vector2(0, -6), {"sc": sr * 0.6 / rr, "sc1": sr / rr, "scd": 0.05, "spin": -22.0 * (1.0 if PF.h(vs + k) < 0.6 else -1.0),
 			"ang": PF.h(vs + k * 2.2) * TAU, "delay": dl, "life": maxf(0.26, dt + 0.1), "fade": 0.1, "col": Color(1.1, 1.05, 1.05, 1.0)})
 		u.strip(SP_SAW, p + Vector2(0, -6), {"sc": sr * 1.15 / rr, "spin": -22.0, "delay": dl, "life": 0.14, "fade": 0.1, "col": Color(1.4, 0.3, 0.3, 0.35)})   # 血色光晕
-		u.grain("sh_shard", p, Vector2.from_angle(ang + PI * 0.5), Color(1.0, 0.6, 0.25), 4)
-		cur = p
+		cur = p   # docs/429 第 5 项：小锯迸的火星颗粒（grain sh_shard）删了
 	a.sb_cur = cur
 	if tick == n - 1:
 		sb_warn(u, a, c, R, pts)
@@ -731,10 +723,7 @@ static func sb_warn(u, a: Dictionary, c: Vector2, R: float, pts: Array) -> void:
 		"col": Color(0.0, 0.0, 0.02, 0.55)})   # 阴影（锯的剪影压在地上，越来越大）
 	u.strip(SP_SAW, ctr + Vector2(0, -170), {"sc": r1 * 1.25 / rr, "sc1": r1 * 1.02 / rr, "scd": T, "spin": -10.0, "v": Vector2(0, 170.0 / T), "life": T,
 		"col": Color(0.8, 0.75, 0.78, 0.75)})   # 大锯从上方压下来
-	u.light(ctr, r1, Color(0.4, 0.05, 0.08), T)
-	for q in 6:
-		var hq: float = PF.h(float(a.sb_vs) + q * 4.3)
-		u.grain("sh_shard", ctr + Vector2.from_angle(hq * TAU) * r1 * 0.9 + Vector2(0, -120), Vector2.DOWN, Color(1.0, 0.55, 0.25), 2)
+	u.light(ctr, r1, Color(0.4, 0.05, 0.08), T)   # docs/429 第 5 项：锯缘往下掉的火星颗粒（grain sh_shard）删了
 
 
 ## 收尾：巨锯落地——冲击帧（剪影是这把锯）+ 顿帧 → 转一下锯开：血红分叉裂网撕开地面、碎石隆起飞溅、逐帧烟尘，0.3 秒后余震；然后消散
@@ -765,15 +754,11 @@ static func sb_finale(u, a: Dictionary, c: Vector2, R: float, pts: Array) -> voi
 		var hq: float = PF.h(vs + 90.0 + q * 2.7)
 		var pq: Vector2 = cp0 + cd * CL * (q + 0.5) / 8.0
 		var side: float = 1.0 if q % 2 == 0 else -1.0
-		PF.rock(u, pq, nv * side * (140.0 + 120.0 * hq), 150.0 + 100.0 * hq, hq, 0.34, T_CUT, Color(0.95, 0.75, 0.75))
-		PF.particles(u, pq, 40, "ult_burst_s", [SB_RED, Color(1.0, 0.55, 0.2)], T_CUT, vs + q * 7.0, 70.0)
+		PF.rock(u, pq, nv * side * (140.0 + 120.0 * hq), 150.0 + 100.0 * hq, hq, 0.34, T_CUT, Color(0.95, 0.75, 0.75))   # docs/429 第 5 项：碎石旁的火花（PF.particles）删了
 	PF.dust(u, ctr, R * 0.9, T_CUT + 0.03, vs + 13.0, Vector2.ZERO, Color(0.4, 0.28, 0.28))
 	u.strip(SP_SAW, ctr + cd * CL * 0.5, {"sc": r1 * 0.8 / rr, "spin": -26.0, "delay": T_CUT + 0.14, "life": 0.3, "sc1": r1 * 0.16 / rr, "scd": 0.3,
 		"v": (c - (ctr + cd * CL * 0.5)) / 0.3, "col": Color(1.1, 1.0, 1.0, 1.0)})   # 飞回她手里
-	for q in 10:
-		var hq: float = PF.h(float(a.sb_vs) + q * 3.9)
-		var dq: Vector2 = Vector2.from_angle(TAU * (q + hq) / 10.0)
-		PF.particles(u, ctr + dq * r1 * 0.95, 30, "ult_burst_s", [Color(1.0, 0.55, 0.2), SB_RED], 0.15 + 0.04 * q, float(a.sb_vs) + q, 60.0)
+	# docs/429 第 5 项：磨地时锯缘一圈往外甩的火星（10 撮 PF.particles）删了
 	u.light(c, 160.0, Color(0.6, 0.1, 0.12), 0.25)
 	u.g.vfx.stop(Bal.v("ult/sb_hitstop", 0.16), "ult", true)
 	u.light(ctr, r1 * 1.2, Color(0.55, 0.08, 0.1), 0.35)

@@ -788,6 +788,7 @@ static func _h4_explode(o, a: Dictionary, c: Vector2, dmg: float, r: float, src:
 				_h4_mark(o, a, e)
 			if not low_mark.is_empty() and e.hp < e.maxhp * float(low_mark.get("below", 0.3)) and not _h4wd(o).marks.has(e.id):
 				_h4_mark(o, a, e)
+	_MI.hit(o, src, ["skill"], es_hit)   # 炮击 / 饱和复仇 / 爆裂黎明：局部顿帧（docs/429 第 6 项 B2，只画；按招式名查 fx/melee_impact_op/wisadel）
 	if kind == "shade" and n_kill > 0:
 		_g202_feedback(o, a, c, n_kill)
 	var sh: Dictionary = a.get("shade", {})

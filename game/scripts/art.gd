@@ -783,6 +783,18 @@ static func hires(name: String) -> float:
 	return float(_hires.get(name, 1.0))
 
 
+## 特效旋转角吸附（docs/429 第 4 项）：旋转贴图在 1 美术像素格上最近邻重采样，角度连续变化时整片锯齿逐帧爬行；
+## 吸到 render/fx_rot_step 度（缺省 22.5 = 16 向，0 = 不吸）的整数倍，朝向分档变化、同一档内不再闪。vfx.spr_rot / ob_fx.fx_frame / 刀光 / 干员技能帧条共用
+static var _rot_step := -1.0
+
+static func qang(a: float) -> float:
+	if _rot_step < 0.0:
+		_rot_step = deg_to_rad(float(preload("res://scripts/core/balance.gd").v("render/fx_rot_step", 22.5)))
+	if _rot_step <= 0.0 or a == 0.0:
+		return a
+	return roundf(a / _rot_step) * _rot_step
+
+
 static func hires_of(t: Texture2D) -> float:
 	if t == null:
 		return 1.0

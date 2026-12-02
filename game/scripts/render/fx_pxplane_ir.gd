@@ -123,17 +123,13 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				var e0: Dictionary = es[0]
 				var hp: Vector2 = e0.pos + Vector2(0, -float(e0.r) * 0.55 - float(e0.get("air", 0.0)))
 				var gust: bool = d.get("gust", false)
-				R._light(o, hp, 130.0 if gust else 90.0, 0.7 if gust else 0.5, 0.12, p.light)
-				R._grains(o, hp, float(e0.pos.y) + 2.0, "ink", (5 if gust else 3) + mini(es.size() - 1, 2), {"tier": t}, dv)
+				R._light(o, hp, 130.0 if gust else 90.0, 0.7 if gust else 0.5, 0.12, p.light)   # docs/429 第 5 项：首中处水珠颗粒删掉
 		"ir_gust":   # S1 起风：首中那只脚下卷起水旋（跟着那只）；精一起脚下一圈细水纹
 			var e: Dictionary = d.en
 			_push_rt(o, {"k": "estrip", "e": e, "s": "ir_gust_e%d_up" % t, "oy": 0.0, "air": false, "life": 9.0 / 15.0 + 0.02, "ly": "up"})
-			if t >= 1:
-				_push_rt(o, {"k": "estrip", "e": e, "s": "ir_gust_gd", "oy": 0.0, "air": false, "life": 7.0 / 15.0 + 0.02, "ly": "gd"})
-			R._light(o, e.pos + Vector2(0, -20), 140.0, 0.75, 0.14, TIDE_LIGHT)
-			R._grains(o, e.pos + Vector2(0, -30), float(e.pos.y) + 2.0, "ink", 6 + 2 * t, {"tier": t})
-		"ir_charge":   # 起风蓄光（S1 那一刺的起手，0.2 秒）：身前光点收拢（跟她）
-			_push_rt(o, {"k": "charge", "d": Vector2.from_angle(float(d.ang)), "life": 3.0 / 15.0 + 0.02})
+			R._light(o, e.pos + Vector2(0, -20), 140.0, 0.75, 0.14, TIDE_LIGHT)   # docs/429 第 5 项：精一脚下细水纹（ir_gust_gd）、水珠颗粒删掉
+		"ir_charge":   # 起风蓄光（S1 那一刺的起手，0.2 秒）：docs/429 第 5 项删掉身前光点收拢（起风 = 光刃 + 水旋 + 追斩光刺）
+			pass
 		"ir_launch":   # 精一挑刺（高 10 的那一下）：那只身下一道往上挑的金色细弧
 			if float(d.get("h", 0.0)) <= 12.0 and not d.en.get("dead", false):
 				_push_rt(o, {"k": "estrip", "e": d.en, "s": "ir_pick_up", "oy": 0.0, "air": false, "life": 5.0 / 15.0 + 0.02, "ly": "up"})
@@ -149,22 +145,18 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			_strip(o, "muz", mz, "up", false, true, o.pos.y + 1.0)
 			_push_rt(o, {"k": "tracer", "a": mz, "b": c + Vector2(0, -10.0 - air), "life": 2.0 / 15.0 + 0.02})
 			if _beat_n(o, "boom") < 3:
-				_strip(o, "boom_up", c + Vector2(0, -air), "up", false, false, c.y + 1.0)
-				_strip(o, "boom_gd", c, "gd")
-				R._grains(o, c + Vector2(0, -10.0 - air), c.y + 2.0, "rock", 3, {"tier": t})
+				_strip(o, "boom_up", c + Vector2(0, -air), "up", false, false, c.y + 1.0)   # docs/429 第 5 项：灼痕（boom_gd）、碎石颗粒删掉；帧条里的暗烟也删了
 			R._light(o, c + Vector2(0, -10.0 - air), 110.0, 0.6, 0.12, p.light)
 		"ir_gale":   # 卷风 / 响应起风：一圈螺旋水纹往里卷 + 几道往上飘的风线（留原地）
 			var at: Vector2 = d.at
 			var Rg: int = _near(GALE_R, float(d.r) * 0.5)
-			_strip(o, "gale_r%d_gd" % Rg, at, "gd")
-			_strip(o, "gale_r%d_up" % Rg, at, "up", false, false, at.y + 1.0)
+			_strip(o, "gale_r%d_up" % Rg, at, "up", false, false, at.y + 1.0)   # docs/429 第 5 项：贴地螺旋水纹（gale_gd）删掉
 			R._light(o, at + Vector2(0, -12), float(d.r) * 1.4, 0.5, 0.12, TIDE_LIGHT)
 		"ir_link":
 			if str(d.get("ph", "")) == "go":   # 提灯一照：区域只画边 + 往上飘的金色光尘；她手里提灯亮 0.9 秒
 				var c2: Vector2 = d.c
 				var rr: float = float(d.get("r", 150.0)) * 0.5
-				_push_rt(o, {"k": "lampring", "c": c2, "r": rr, "life": 0.9})
-				_push_rt(o, {"k": "motes", "c": c2, "r": rr, "life": 0.9, "seed": fposmod(c2.x * 0.013, TAU)})
+				_push_rt(o, {"k": "lampring", "c": c2, "r": rr, "life": 0.9})   # docs/429 第 5 项：金色光尘上飘删掉（提灯 = 金边环 + 长光刃 + 贯穿）
 				_lamp[o.get_instance_id()] = g.t + 0.9
 				R._light(o, c2, rr * 2.0 + 40.0, 0.7, 0.15, p.light)
 			else:   # 补刺：一道贯穿全程的长光刃（留在出发点，不跟她冲出去）+ 贯穿
@@ -186,13 +178,11 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			match str(d.get("src", "")):
 				"起风":
 					_strip(o, "nova_up", o.pos, "up", false, true, o.pos.y + 1.0)
-					R._light(o, o.pos + Vector2(0, -20), 160.0, 0.7, 0.12, p.light)
-					R._grains(o, o.pos + Vector2(0, -20), o.pos.y + 2.0, "ink", 6, {"tier": t})
+					R._light(o, o.pos + Vector2(0, -20), 160.0, 0.7, 0.12, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 				"裂潮":
 					_strip(o, "tide3_up", c3, "up", false, false, c3.y + 1.0)
 					_strip(o, "tide3_gd", c3, "gd")
-					R._light(o, c3 + Vector2(0, -10), 180.0, 0.75, 0.14, TIDE_LIGHT)
-					R._grains(o, c3 + Vector2(0, -16), c3.y + 2.0, "ink", 10, {"tier": t})
+					R._light(o, c3 + Vector2(0, -10), 180.0, 0.75, 0.14, TIDE_LIGHT)   # docs/429 第 5 项：水珠颗粒删掉
 
 
 ## 斩：裂潮（look rose_heavy，二度裂潮同画）/ 裂潮余波（crescent）/ 判决（src 判决，整圈）
@@ -205,8 +195,7 @@ func _cleave(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 		var R3: int = _near(S3_R, rr * 0.5)
 		_strip(o, "s3_r%d_gd" % R3, o.pos, "gd")
 		_strip(o, "s3_r%d_up" % R3, o.pos, "up", false, false, o.pos.y + 1.0)
-		R._light(o, o.pos + Vector2(0, -16), minf(240.0, rr * 1.3), 0.85, 0.15, p.light)
-		R._grains(o, o.pos + Vector2(0, -24), o.pos.y + 2.0, "ink", 12, {"tier": t})
+		R._light(o, o.pos + Vector2(0, -16), minf(240.0, rr * 1.3), 0.85, 0.15, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 		return
 	var dp: Array = Pxp.pick_dir(ang)
 	var at: Vector2 = o.pos + Vector2(dv.x, dv.y * SQ) * rr * 0.6
@@ -214,14 +203,12 @@ func _cleave(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 		var Rf: int = _near(FIN_R, rr * 0.5)
 		_strip(o, "fin_r%d_up_d%d" % [Rf, int(dp[0])], o.pos, "up", bool(dp[1]), true, o.pos.y + 1.0)
 		_strip(o, "fin_r%d_gd_d%d" % [Rf, int(dp[0])], o.pos, "gd", bool(dp[1]), true)
-		R._light(o, at + Vector2(0, -14), 150.0, 0.7, 0.12, p.light)
-		R._grains(o, at + Vector2(0, -14), at.y + 2.0, "ink", 6, {"tier": t}, dv)
+		R._light(o, at + Vector2(0, -14), 150.0, 0.7, 0.12, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 		return
 	var R2: int = _near(S2_R, rr * 0.5)
 	_strip(o, "s2_r%d_e%d_up_d%d" % [R2, maxi(1, t), int(dp[0])], o.pos, "up", bool(dp[1]), true, o.pos.y + 1.0)
 	_strip(o, "s2_r%d_gd_d%d" % [R2, int(dp[0])], o.pos, "gd", bool(dp[1]), true)
-	R._light(o, at + Vector2(0, -14), 180.0, 0.75, 0.14, p.light)
-	R._grains(o, at + Vector2(0, -14), at.y + 2.0, "ink", 10 + mini(es.size(), 4), {"tier": t}, dv)
+	R._light(o, at + Vector2(0, -14), 180.0, 0.75, 0.14, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 
 
 # ================================================================ 绘制
@@ -568,21 +555,7 @@ func _lance_gd(L: float, d: Vector2, f: int, _tier: int, gust: bool) -> Array:
 	if f >= 1 and f <= hot_f:
 		for i in range(int(n * 0.15), int(n * 0.9)):
 			out.append([d.x * i, d.y * i, SHADOW, 0.5])
-	if gust and f <= 5:
-		var gv := Vector2(-d.y, d.x * SQ)
-		gv = gv.normalized() if gv != Vector2.ZERO else Vector2.UP
-		var cols: Array = [TIDE[5], TIDE[5], TIDE[4], TIDE[3], TIDE[3], TIDE[2]]
-		for side in [-1, 1]:
-			for i in range(int(n * 0.28), n):
-				var u: float = float(i) / float(n)
-				if u > 0.3 + 0.7 * minf(1.0, float(f + 1) / 2.0):
-					continue
-				if _hsh(i / 3, side, 41 + f / 2) % 4 == 0:
-					continue
-				if f >= 4 and (i + f) % 2 == 1:
-					continue
-				var off: float = 3.5 + 2.0 * u + 0.6 * f + (1.0 if (i / 4) % 2 == 1 else 0.0)
-				out.append([d.x * i + gv.x * off * side, d.y * i + gv.y * off * side, cols[f], 1.0])
+	# docs/429 第 5 项：起风潮痕删掉（起风 = 光刃 + 水旋 + 追斩光刺）
 	return out
 
 

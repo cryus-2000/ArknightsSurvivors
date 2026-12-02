@@ -154,8 +154,8 @@ def _tri(b, cx, cy, sz, rot, body, rim):
 def land(tier, mode, z):
     """重力弹落点（原点 = 落点地面）。返回 (立起层帧, 贴地层帧)。
     立起层：不规整星芒爆点（白 → 亮紫，2 拍收）；mode s1（秘杖·速充模式）= 先三根细长光刺从上往下钉进落点（原作 S3 三叉意象，立起），钉到地那一拍再爆星芒。
-    贴地层：拉拢半径边缘的三角碎片先慢后快吸向落点（带 1 像素细引线）→ 落点压出不规整暗凹（上沿一道亮唇）；
-    精一新元素「重力停顿」：三段断开的弧从落点半径往里收紧；精二另有失重井（单独件）。精二星芒八芒。全程只往里收，不画外扩环"""
+    贴地层：拉拢半径边缘的三角碎片先慢后快吸向落点（带 1 像素细引线）；暗凹与精一断弧 12-02 删去（docs/429 第 5 项），
+    精一改为碎片多 2 枚；精二另有失重井（单独件，运行时精二不再出星芒）。精二星芒八芒。全程只往里收，不画外扩环"""
     s1 = mode == "s1"
     zk = Z[z]
     pull = 50.0 * zk * 0.92            # 拉拢半径 100 世界 = 50 美术像素（碎片起点 ≤ 判定）
@@ -219,7 +219,7 @@ def land(tier, mode, z):
         up.append(f)
     # 贴地层
     gd = []
-    nsh = (5 if not s1 else 7) + (1 if tier >= 2 else 0)
+    nsh = (5 if not s1 else 7) + (2 if tier >= 1 and not s1 else 0)   # docs/429 第 5 项：精一起碎片多 2 枚（代替原断弧）
     shards = []
     gaps = [0.35 + 1.5 * hf(i, sd, 11) for i in range(nsh)]   # 角度按不等间隔累加（组长 C 11-04：不等距）
     gs = sum(gaps)
@@ -233,23 +233,7 @@ def land(tier, mode, z):
     NF = 9
     for k in range(NF):
         f = Buf()
-        # 暗凹（第 1 拍起）
-        if k >= 1:
-            fade = 0 if k < 6 else (k - 5)
-            rr = dent_r * (0.7 if k == 1 else 1.0) * (1.0 - 0.12 * fade)
-            for y in range(-int(rr) - 2, int(rr) + 3):
-                for x in range(-int(rr) - 2, int(rr) + 3):
-                    nz = 0.8 * (hf(x // 2, y // 2, 31) - 0.5)
-                    d = math.hypot(x, y / SQ) + nz * 2
-                    if d <= rr:
-                        if fade >= 2 and hsh(x, y, k) % 3 == 0:
-                            continue
-                        f.put(x, y, V[0] if d < rr - 2 else V[1])
-            if k < 7:   # 上沿亮唇
-                for i in range(-int(rr * 0.8), int(rr * 0.8) + 1):
-                    yy = -math.sqrt(max(0.0, rr * rr - i * i)) * SQ
-                    if hsh(i, k, 37) % 4:
-                        f.put(i, yy, V[4] if k < 4 else V[3])
+        # 暗凹删去（docs/429 第 5 项：同招元素 ≤3，落点只留重力弹 + 碎片内爆 + 星芒）
         # 碎片吸入（第 0–4 拍）
         for (sa, r0, dl, sz, rot) in shards:
             kk = k - dl
@@ -265,19 +249,7 @@ def land(tier, mode, z):
                     f.put_if_empty(math.cos(sa) * q, math.sin(sa) * q * SQ, V[3] if s < tl * 0.5 else V[2])
             if kk < 4:
                 _tri(f, cx, cy, sz * (1.0 - 0.3 * u), rot + kk * 0.9, V[1], V[5] if kk < 3 else V[4])
-        # 重力停顿：三段断弧往里收紧（精一起）
-        if tier >= 1 and k <= 5:
-            rr = aoe * 0.95 * (1 - ease_out(min(1.0, k / 5.0))) + 5
-            for j in range(3):
-                a0 = j * math.tau / 3 + 0.4 + 0.3 * hf(j, tier, 41)
-                span = 0.9 + 0.3 * hf(j, 5, 43)
-                n = max(6, int(rr * span))
-                for i in range(n + 1):
-                    t = a0 + span * i / n
-                    col = V[6] if k == 0 else (V[5] if k < 3 else V[4])
-                    f.put(math.cos(t) * rr, math.sin(t) * rr * SQ, col)
-                    if k < 2:
-                        f.put_if_empty(math.cos(t) * (rr - 1), math.sin(t) * (rr - 1) * SQ, V[3])
+        # 精一断弧删去（docs/429 第 5 项）：精一改成碎片更多（nsh +2），不另加元素
         gd.append(f)
     return up, gd
 

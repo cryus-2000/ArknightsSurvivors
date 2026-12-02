@@ -124,7 +124,7 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 					pv._push({"k": "mz_raw_spin3", "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 81.0, "oid": str(o.id)})
 				else:
 					_mz_slash(pv, o, "mz_spin3_r%d" % _mz_pick(r * 0.5, [81, 104]), 0.0, true)
-				nb = 3
+				nb = 0   # docs/429 第 5 项：镜花水月命中不再每挥绽开三朵水母（起手大水母浮起已给了水母）；留旋斩 + 水镜 + 粗触手
 				bk = "mz_bloom_e2_up"
 			elif d.get("emp", false):   # 唤醒强化的那一击（命中处另有三团大水母：mz_burst）
 				if raw:
@@ -136,19 +136,13 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				var r0: int = _mz_pick(r * 0.5, [56, 70])
 				if raw:
 					pv._push({"k": "mz_raw_atk_e%d" % t, "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (r * 0.5) / 56.0, "oid": str(o.id)})
-				elif d.get("s2", false):   # 囚徒困境期间
-					_mz_slash(pv, o, "mz_s2_r%d_e%d" % [r0, clampi(t, 1, 2)], ang, false)
-				else:
+				else:   # docs/429 第 5 项：囚徒困境期间不再换 mz_s2_*（帧条里烤了幻影残弧，多一种），用普通伞面；S2 靠卷须触手读出来
 					_mz_slash(pv, o, "mz_atk_r%d_e%d" % [r0, t], ang, false)
 			for i in mini(nb, lst.size()):
 				_mz_bloom(pv, o, lst[i], bk, raw, t)
 			if pv.mode() == 1 and not lst.is_empty():
 				var hp: Vector2 = lst[0].pos + Vector2(0, -float(lst[0].r) * 0.5)
-				for i in mini(2, lst.size()):   # docs/270：命中帧要量得出核心辉光——命中点一小撮白芯进 emit（4 拍）
-					var hot := {"k": "", "mzhot": true, "t0": g.t, "gp": pv._snap(lst[i].pos + Vector2(0, -float(lst[i].r) * 0.55)), "ly": "gd", "oid": str(o.id), "life": 4.0 / 15.0}
-					if i == 0:   # 颗粒等白芯第一次画的时候再撒（发光层晚一帧上屏：颗粒和辉光落在同一帧）；每次挥伞 4–5 颗（原来伞击 + 每根触手各撒，一簇 13 颗）
-						hot["gr"] = [hp, float(lst[0].pos.y) + 2.0, 4 + (1 if t >= 2 else 0), t, (hp - o.pos).normalized()]
-					pv._push(hot)
+				# docs/429 第 5 项：命中白芯（mzhot，发光层）+ 水滴颗粒删掉——水母绽开本身就是水，亮由绽开那一帧自己画；只留照地光
 				R._light(o, hp, 100.0, 0.5 * MI.lit_k(g), 0.12, p.light)   # docs/270 复测：照地亮度峰值 +42 → 0.45 时 +48（下限 +50）→ 0.5（实测约 0.68）
 		"mz_tent":
 			var e: Dictionary = d.get("e", {})
@@ -159,19 +153,17 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				_mz_bloom(pv, o, e, "mz_bloom_e0_up", raw, t)
 				return
 			var stn: float = float(d.get("stun", 0.0))
-			_mz_tent(pv, o, e, d.get("at", e.pos), _mz_tk(pv, "big", 2) if s3 else (_mz_tk(pv, "curl", t) if stn >= 0.45 else _mz_tk(pv, "slam", t)), raw, t, stn)   # 触手不再另撒颗粒（颗粒数算进伞击那一簇）
+			_mz_tent(pv, o, e, d.get("at", e.pos), _mz_tk(pv, "big", 2) if s3 else (_mz_tk(pv, "curl", t) if stn >= 0.45 else _mz_tk(pv, "slam", t)), raw, t, 0.0)   # 触手不再另撒颗粒；docs/429 第 5 项：束缚改由卷须触手自己表现，不另画缠绕圈（bind 传 0；连携仍缠）
 		"mz_burst":   # 唤醒创伤扩散：大水母绽开 + 地上冲击环
 			var at: Vector2 = d.get("at", o.pos)
 			if raw:
 				pv._push({"k": "mz_raw_bloom_e%d" % t, "t0": g.t, "gp": at + Vector2(0, -16), "ly": "raw", "rot": 0.0, "sc": g.PX * 2.2, "oid": str(o.id)})
 				return
 			pv._push({"k": "mz_burst_e%d_up" % t, "t0": g.t, "gp": pv._snap(at + Vector2(0, -16)), "gy": at.y + 3.0, "flip": false, "ly": "up", "oid": str(o.id)})
-			pv._push({"k": "mz_burst_e%d_gd" % t, "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
+			# docs/429 第 5 项：地上冲击环（mz_burst_e*_gd）不画——留伞面 + 大水母 + 触手（E1）
 			if t >= 1:   # 精一起：每团大水母下面钻出一根触手（分档加新元素，不靠换色）
 				_mz_tent(pv, o, {"pos": at, "r": 10.0, "boss": true}, at, _mz_tk(pv, "pierce", t), raw, t, 0.0)
-			if pv.mode() == 1:
-				R._grains(o, at + Vector2(0, -18), at.y, "ink", 3, {"tier": t})   # docs/270：三团合一簇 ≤ 16（伞击 4–5 + 3 × 3）
-				pv._push({"k": "", "mzhot": true, "t0": g.t, "gp": pv._snap(at + Vector2(0, -16)), "ly": "gd", "oid": str(o.id), "life": 4.0 / 15.0})
+			if pv.mode() == 1:   # docs/429 第 5 项：水滴颗粒 + 白芯删掉，只留照地光
 				R._light(o, at + Vector2(0, -14), 140.0, 0.55 * MI.lit_k(g), 0.14, p.light)
 		"mz_sting":   # 深蓝之籽蛰中：一朵紫色小水母
 			var e2: Dictionary = d.get("e", {})
@@ -208,7 +200,7 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			elif i == 2:   # 镜花水月起手：大水母浮起（跟人）+ 水镜月影
 				pv._push({"k": "mz_moon_up", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "fo": Vector2.ZERO})
 				pv._push({"k": "mz_moon_gd", "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id)})
-				R._grains(o, o.pos + Vector2(0, -40), o.pos.y, "ink", 6, {"tier": 2})
+				# docs/429 第 5 项：起手水滴颗粒删掉
 				R._light(o, o.pos + Vector2(0, -30), 170.0, 0.7, 0.15, p.light)
 
 

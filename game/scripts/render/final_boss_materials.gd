@@ -253,9 +253,7 @@ static func _ice_wave_sprites(g,w: Dictionary,age: float,alpha: float) -> void:
 static func _ice_lance(g, w: Dictionary, age: float, alpha: float) -> void:
 	var r = g.world
 	_oval(r,w.pos,w.r,w.r*.62,_c(Color(.14,.29,.39),alpha*.35))
-	for i in 9:
-		var d := Vector2.from_angle(i*TAU/9)
-		_band(r,w.pos+d*12,w.pos+Vector2(d.x,d.y*.62)*w.r*.9,1,1,_c(Color(.48,.65,.76),alpha*.6))
+	# 9 道放射冰裂去掉（docs/429 第 5 项：冰枪封径 = 霜面 + 冰晶柱 + 碎冰颗粒）
 	for j in 3:
 		_crystal(g,w.pos+Vector2((j-1)*w.r*.45,(j%2)*10),age,.47 if j!=1 else .7,alpha,_remaining(w,age))
 
@@ -276,9 +274,7 @@ static func _ice_lance_line(g, w: Dictionary, age: float, alpha: float) -> void:
 	var hot: float = clampf(1.0 - age / 0.16, 0.0, 1.0)
 	# 1. 爆亮冷却：冷光晕铺满已扫过的一段，白芯只在前 0.16 秒
 	_band(r, p, p + d * head, hw * 1.05, hw * 1.05, _c(Color(0.45, 0.75, 0.95), alpha * 0.16 * fade))
-	if hot > 0.0:
-		var core: Color = Color(0.95, 1.0, 1.0).lerp(Color(0.55, 0.85, 1.0), 1.0 - hot)
-		_band(r, p, p + d * head, 1.0 + hw * 0.5 * hot, 1.0 + hw * 0.5 * hot, _c(core, alpha * (0.3 + 0.65 * hot)))
+	# 白芯爆亮带去掉（docs/429 第 5 项：冷光 + 地缝已交代爆亮；裂地冲锋 = 地缝 + 冰刺 + 碎屑）
 	# 2. 主地缝：每两格拐一次（冰裂，不是闪电锯齿），一部分节点甩出分叉，个别分叉再分一次
 	var crack: Color = Color(0.92, 0.99, 1.0) if age < 0.12 else Color(0.58, 0.84, 0.95)
 	var steps: int = maxi(4, int(L / 14.0))
@@ -360,15 +356,7 @@ static func _javelin(g, w: Dictionary, age: float, alpha: float) -> void:
 	var r = g.world
 	var d := Vector2.from_angle(float(w.ang))
 	var n := d.orthogonal()
-	# 拖影：从枪尾往回最长 90 渐隐的三段冷色条（起手时短）+ 两条寒气细丝
-	var trail: float = minf(90.0, age * 900.0)
-	for k in 3:
-		var a0: Vector2 = w.pos - d * trail * float(k) / 3.0
-		var a1: Vector2 = w.pos - d * trail * float(k + 1) / 3.0
-		_band(r, a0, a1, 2.5 - 0.7 * k, 2.5 - 0.7 * (k + 1), _c(Color(0.55, 0.85, 1.0), alpha * (0.38 - 0.11 * k)))
-	if trail > 20.0:
-		_band(r, w.pos - n * 4.0, w.pos - d * trail * 0.6 - n * 7.0, 0.5, 0.5, _c(FOAM, alpha * 0.25))
-		_band(r, w.pos + n * 4.0, w.pos - d * trail * 0.5 + n * 6.0, 0.5, 0.5, _c(FOAM, alpha * 0.2))
+	# 拖影去掉（docs/429 第 5 项：投枪只留冰枪 + 碎冰晶 + 寒气颗粒）
 	javelin_body(r, w.pos, d, float(w.len), alpha)
 
 ## 投枪碎裂（扎中队长或飞到头）：枪尖处白光一闪、6–8 片不规整冰晶向外崩飞并旋转变淡，中心冒一簇短冰刺；碎冰 / 寒气颗粒在 final_attack_grains
@@ -380,8 +368,7 @@ static func _javelin_break(g, w: Dictionary, age: float, alpha: float) -> void:
 	var k: float = clampf(age / life, 0.0, 1.0)
 	var salt: int = (int(absf(tip.x)) * 5 + int(absf(tip.y)) * 11) & 1023
 	var flash: float = clampf(1.0 - age / 0.1, 0.0, 1.0)
-	if flash > 0.0:
-		_oval(r, tip, 18.0 + 10.0 * (1.0 - flash), 11.0 + 6.0 * (1.0 - flash), _c(Color(0.95, 1.0, 1.0), alpha * 0.75 * flash))
+	# 枪尖白光一闪去掉（docs/429 第 5 项）
 	_oval(r, tip + Vector2(0, 6), 26.0 * (0.6 + 0.4 * k), 10.0 * (0.6 + 0.4 * k), _c(Color(0.45, 0.75, 0.92), alpha * 0.22 * (1.0 - k)))
 	# 中心冰刺簇：先弹起再随 k 下沉
 	var rise: float = clampf(age / 0.05, 0.0, 1.0) * (1.0 - k * 0.8)

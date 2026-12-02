@@ -53,6 +53,14 @@ static func _lm_light_beat(pv: P, R, o, at: Vector2, r: float, inten: float, col
 		R.lights.pop_front()
 
 
+## 命中照地光（同 fx_pxplane._burst 的光，不出水珠颗粒；docs/429 第 5 项）
+static func _lm_hit_light(pv: P, R, o, p: Dictionary, e: Dictionary, lr: float, li: float) -> void:
+	if pv.mode() != 1:
+		return
+	var hp: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.5)
+	R._light(o, hp, lr, li * P.MI.lit_k(pv.g), 0.12, p.light)
+
+
 static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
 	var px: float = g.PX
@@ -65,11 +73,8 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				_lm_raw(pv, o, "raw_hit_e%d" % t, at, 0.0, px * (0.75 if small else 1.15))
 				return
 			_lm_up(pv, o, ("hits_e%d_up" if small else "hit_e%d_up") % t, at, float(e.pos.y) + 1.0, false, e)
-			if not small:
-				_lm_gd(pv, o, "hit_e%d_gd" % t, e.pos + Vector2(0, 2))
-				# 命中亮芯（光感体检 docs/270：普攻命中帧发光核心只有 14 < 30）：水花的白芯只在第 0 拍，这里在命中点另挂 3 拍亮芯进发光层，跟着被打的那只
-				pv._push({"rt": "hcore", "e": e, "a": at, "t": t, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(e.pos.y) + 1.5, "oid": str(o.id), "k": ""})
-			pv._burst(o, R, p, at, float(e.pos.y) + 2.0, [e], (1 if small else 2) + t, 60.0 + 15.0 * t, 0.3 + 0.1 * t)
+			# docs/429 第 5 项：地上湿痕（hit_gd）、命中亮芯（hcore）、水珠颗粒删掉（普攻 = 光弹 + 水花，精一折光 / 精二光柱换形），只留照地光
+			_lm_hit_light(pv, R, o, p, e, 60.0 + 15.0 * t, 0.3 + 0.1 * t)
 		"lm_refract":   # 精一折光：命中点到下一只之间一道 1 美术像素白芯细光，落点小水花
 			var a: Vector2 = d.a
 			var b: Vector2 = d.b
@@ -77,7 +82,8 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				pv._push({"rt": "rawline", "a": a, "b": b, "t0": g.t, "life": 0.12, "ly": "raw", "oid": str(o.id), "k": ""})
 				_lm_raw(pv, o, "raw_hit_e1", b, 0.0, px * 0.6)
 				return
-			pv._push({"rt": "line", "a": a, "b": b, "t0": g.t, "life": 5.0 / 15.0, "ly": "up", "gy": float(d.get("gy", b.y + 10.0)), "oid": str(o.id), "k": ""})
+			if t < 2:   # docs/429 第 5 项：精二由灯塔光柱替掉折光细线（落点小水花照留）
+				pv._push({"rt": "line", "a": a, "b": b, "t0": g.t, "life": 5.0 / 15.0, "ly": "up", "gy": float(d.get("gy", b.y + 10.0)), "oid": str(o.id), "k": ""})
 			_lm_up(pv, o, "hits_e%d_up" % t, b, float(d.get("gy", b.y + 10.0)))
 			R._light(o, b, 60.0, 0.35, 0.1, p.light)
 		"lm_pillar":   # 精二灯塔光柱：出光点一颗四芒星 + 一道实心光柱（任意方向逐格画）+ 地上一道光痕；命中的前 4 只各一团水花
@@ -92,16 +98,14 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 					_lm_raw(pv, o, "raw_hit_e2", e.pos + Vector2(0, -float(e.r) * 0.5), 0.0, px * 1.15)
 				return
 			pv._push({"rt": "beam", "a": pv._snap(from), "d": dv, "L": L, "W": float(d.get("W", 10.0)), "t0": g.t, "life": 4.0 / 15.0, "ly": "up", "gy": foot.y + 1.0, "oid": str(o.id), "k": ""})
-			pv._push({"rt": "streak", "a": pv._snap(foot), "d": dv, "L": L, "t0": g.t, "life": 3.0 / 15.0, "ly": "gd", "oid": str(o.id), "k": ""})
-			_lm_up(pv, o, "flare_up", from, foot.y + 2.0)
-			pv.items[pv.items.size() - 1]["fo"] = pv._snap(from) - o.pos   # 出光点跟着流明走
+			# docs/429 第 5 项：地上光痕（streak）、出光点四芒星（flare_up）删掉
 			R._light(o, from, 90.0, 0.55, 0.12, p.light)
 			R._light(o, foot + dv * L * 0.6, 110.0, 0.35, 0.12, p.light)
 			for e in es.slice(0, 3):   # 一线穿透：每只一团小水花（至多 3 团），不叠成一片白
 				var hp: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.5)
 				_lm_up(pv, o, "hits_e2_up", hp, float(e.pos.y) + 1.0, false, e)
-			if not es.is_empty():
-				pv._burst(o, R, p, from, foot.y, [es[0]], 3, 70.0, 0.4)
+			if not es.is_empty():   # docs/429 第 5 项：水珠颗粒删掉，只留照地光
+				_lm_hit_light(pv, R, o, p, es[0], 70.0, 0.4)
 		"lm_mend":   # 荧光治疗：队长身前一侧卷上去一缕水流
 			var at2: Vector2 = d.at
 			for it in pv.items:   # 沐雨同一拍也会回血：只画沐雨，不再叠一缕水流（同一招元素 ≤ 3）
@@ -125,7 +129,7 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			if raw:
 				_lm_raw(pv, o, "raw_burst", pc, 0.0, px * float(d.get("r", 120.0)) / 220.0 * 1.13)
 				return
-			_lm_gd(pv, o, "pulse_gd", pc)
+			# docs/429 第 5 项：判定半径边弧闪（pulse_gd）删掉，只留照地光
 			R._light(o, pc + Vector2(0, -10), float(d.get("r", 120.0)), 0.4, 0.12, p.light)
 		"lm_xhit":   # 后期额外弹命中：小一号水花；同一拍至多 3 团（弹数随档位增加，画面不跟着碎）
 			var xe: Dictionary = d.e
@@ -160,28 +164,23 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			pv._push({"rt": "cbolt", "a": la, "b": lt + Vector2(0, -30), "t0": g.t, "life": 0.13, "ly": "up", "gy": lt.y + 1.0, "oid": str(o.id), "k": ""})
 			var t1: float = g.t + 0.13
 			pv._push({"k": "lm_cleanse_up", "t0": t1, "gp": pv._snap(lt + Vector2(0, -30)), "gyo": 31.0, "fol": pv._snap(lt + Vector2(0, -30)) - g.ppos, "flip": false, "ly": "up", "oid": str(o.id)})
-			pv._push({"k": "lm_cleanse_gd", "t0": t1, "gp": pv._snap(lc), "flip": false, "ly": "gd", "oid": str(o.id)})
+			# docs/429 第 5 项：地面边弧闪（cleanse_gd）删掉（凡人之灯 = 光弹 + 水花 + 光尘）
 			pv._push({"k": "lm_lmotes_up", "t0": t1, "gp": pv._snap(lc), "gy": lc.y + 1.0, "flip": false, "ly": "up", "oid": str(o.id)})
-			R._light(o, lt + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)
-			R._grains(o, lt + Vector2(0, -30), lt.y, "ink", 4, {"tier": 1})
+			R._light(o, lt + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 		"lm_cleanse":   # 连携技落点：队长胸口一团大水花 + 灯火橙光尘上飘；地上照亮范围边弧原地闪一下
 			var ct: Vector2 = d.at
 			if raw:
 				_lm_raw(pv, o, "raw_hit_e2", ct + Vector2(0, -30), 0.0, px * 1.7)
 				return
 			_lm_up(pv, o, "cleanse_up", ct + Vector2(0, -30), ct.y + 1.0, true)
-			_lm_gd(pv, o, "cleanse_gd", ct, true)
-			R._light(o, ct + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)
-			R._grains(o, ct + Vector2(0, -30), ct.y, "ink", 4, {"tier": 1})
+			R._light(o, ct + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：边弧闪（cleanse_gd）、水珠颗粒删掉（同连携 v2）
 		"lm_burst":   # 灯火不灭结束光爆：短粗双层星芒 + 竖光柱；地上判定半径边弧原地闪一下
 			var at3: Vector2 = d.at
 			if raw:
 				_lm_raw(pv, o, "raw_burst", at3, 0.0, px * float(d.get("r", 220.0)) / 220.0 * 1.13)
 				return
-			_lm_up(pv, o, "burst_up", at3, at3.y + 1.0)
-			_lm_gd(pv, o, "burst_gd", at3)
+			_lm_up(pv, o, "burst_up", at3, at3.y + 1.0)   # docs/429 第 5 项：边弧闪（burst_gd）、水珠颗粒删掉（灯火不灭 = 光圈 + 守望光扇 + 结束光爆）
 			R._light(o, at3 + Vector2(0, -60), 240.0, 0.9, 0.15, p.light)
-			R._grains(o, at3 + Vector2(0, -60), at3.y, "ink", 8, {"tier": 2})
 		"skill":
 			var i: int = int(d.get("i", -1))
 			var lp: Vector2 = g.ppos
@@ -206,8 +205,7 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				if raw:
 					_lm_raw(pv, o, "raw_lamp", lp, 0.0, px * 1.13)
 					return
-				_lm_up(pv, o, "s3open_up", lp, lp.y + 1.0, true)
-				_lm_gd(pv, o, "s3open_gd", lp, true)
+				_lm_gd(pv, o, "s3open_gd", lp, true)   # docs/429 第 5 项：头顶四芒灯光 + 卷上水流（s3open_up）删掉，起手只亮光圈
 				_lm_light_beat(pv, R, o, lp + Vector2(0, -96), 160.0, 0.7, p.light)
 
 

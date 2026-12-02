@@ -131,7 +131,7 @@ func _fog(o, c: Vector2, rr: float, life: float, delay := 0.0) -> void:
 
 ## 红色体积雾（11-06 用户「维什戴尔的红色体积雾我觉得也还是得加上」，fx/wd_fog_v，缺省 1；0 = 11-05 第四版的淡薄雾原样）：
 ## 贴地一层偏红的底雾 + 几团慢慢外扩、上浮的雾团（各团大小 / 方向 / 浮高按落点哈希定，不抽随机数），寿命拉长 1.6 倍；手机网页雾团减半（仍画）。
-## fx/wd_smoke（缺省 0，给用户对照）：再叠第三版那种往上冒的黑红烟团，画在单位上面（draw_over）
+## fx/wd_smoke（缺省 1，11-06 用户选「体积雾 + 烟团」；docs/429 第 5 项计数时雾 + 烟算 1 种且保留）：再叠第三版那种往上冒的黑红烟团，画在单位上面（draw_over）
 const FOG5_BASE := Color(0.5, 0.07, 0.06)
 const FOG5_HI := Color(0.72, 0.13, 0.08)
 const FOG5_LO := Color(0.34, 0.05, 0.05)
@@ -275,10 +275,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				_tr.append({"fr": fr, "to": to, "t0": g.t, "dur": clampf(fr.distance_to(to) / 1500.0, 0.08, 0.3), "big": big, "oid": str(o.id)})
 				if _tr.size() > TR_MAX:
 					_tr.pop_front()
-			var ex := {"flip": bool(dp[1]), "gy": o.pos.y + 1.0}
-			if o.pos != Vector2.INF and fr.distance_to(o.pos) < 80.0:
-				ex["fo"] = Pxp._snap(fr) - Pxp._snap(o.pos)
-			_up(o, ("mzg_d%d" if big else "mz_d%d") % int(dp[0]), fr, ex)
+			# docs/429 第 5 项：炮口焰帧条（mz / mzg）删掉，并进她自己的出手帧；只留照地光
 			if big:
 				R._light(o, fr, 110.0, 0.55, 0.1, p.light)
 		"wd_boom":
@@ -300,8 +297,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				return
 			var at: Vector2 = d.at
 			_up(o, "xpop", at, {"gy": at.y + 1.0})
-			if _beat_n(o, "xhg") == 0:
-				R._grains(o, at + Vector2(0, -12), at.y + 2.0, "streak", 2, {"tier": t})
+			if _beat_n(o, "xhg") == 0:   # docs/429 第 5 项：火星颗粒删掉
 				R._light(o, at + Vector2(0, -10), 80.0, 0.4, 0.1, p.light)
 		"wd_splash":   # 升级卡「扩散」：一小团火（同 pop）
 			if _beat_n(o, "pop") >= POP_CAP:
@@ -315,33 +311,29 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			if o.pos == Vector2.INF:
 				return
 			var mz2: Vector2 = o.pos + Vector2(4.0 * float(o.face), -48.0)
-			_up(o, "mzg_d-90", mz2, {"fo": Pxp._snap(mz2) - Pxp._snap(o.pos), "gy": o.pos.y + 1.0})
+			# docs/429 第 5 项：朝天炮口焰帧条删掉，只留照地光
 			R._light(o, mz2, 100.0, 0.55, 0.1, p.light)
 		"wd_lghost":   # 连携：死者处一发炮弹从天上砸下来（0.35 秒后落地 = 玩法上残影炸开的时刻），地上先出落点准星
 			if _drops.size() >= 10:
 				return
 			_drops.append({"c": Pxp._snap(d.at), "t0": g.t, "oid": str(o.id)})
-		"wd_lblast":   # 连携：落地矮爆 + 三道余震涟漪（半径 60）
+		"wd_lblast":   # 连携：落地矮爆（docs/429 第 5 项：三道余震涟漪 lk_gd 和碎石 / 火星颗粒删掉）
 			var c: Vector2 = d.at
-			if d.get("late", false):   # 补的一发：伤害当下结算，画面等炮弹落地（DROP_T 后）再炸；不挂灯 / 颗粒
+			if d.get("late", false):   # 补的一发：伤害当下结算，画面等炮弹落地（DROP_T 后）再炸；不挂灯
 				var tl: float = g.t + DROP_T
 				_up_sp(o, "lk_up", c, {"gy": c.y + 1.0, "t0": tl, "life": DROP_T + 0.5})
 				_fog(o, c, 60.0, 0.6, DROP_T)
-				_gd(o, "lk_gd", c, {"t0": tl, "life": DROP_T + 0.7})
 				return
 			_up_sp(o, "lk_up", c, {"gy": c.y + 1.0})
 			_fog(o, c, 60.0, 0.6)
-			_gd(o, "lk_gd", c)
 			if int(d.get("j", 0)) % 2 == 0:
 				R._light(o, c + Vector2(0, -16), 130.0, 0.7, 0.13, p.light)
-			R._grains(o, c + Vector2(0, -14), c.y + 2.0, "rock", 2, {"tier": 2, "grain_spd": 1.2})
-			R._grains(o, c + Vector2(0, -10), c.y + 2.0, "streak", 3, {"tier": 2, "grain_spd": 1.2})
 		"skill":
 			var si: int = int(d.get("i", -1))
 			if si < 0 or o.pos == Vector2.INF:
 				return
 			var mz: Vector2 = _muzzle(o)
-			_up(o, "glintb" if si == 2 else "glint", mz, {"fo": Pxp._snap(mz) - Pxp._snap(o.pos), "gy": o.pos.y + 2.0})
+			# docs/429 第 5 项：技能起手星芒（glint / glintb）删掉，只留照地光
 			R._light(o, mz, 100.0 if si == 2 else 80.0, 0.55, 0.12, p.light)
 
 
@@ -362,8 +354,7 @@ func _boom(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				_gd(o, "q_r%d" % _pick(Q_R, rr), c)
 				if _beat_n(o, "ql") == 0:
 					R._light(o, c + Vector2(0, -6), clampf(rr * 0.9, 80.0, 140.0), 0.38, 0.1, p.light)
-			if _beat_n(o, "qg") == 0:
-				R._grains(o, c + Vector2(0, -4), c.y + 2.0, "rock", 2, {"tier": t})
+			# docs/429 第 5 项：余震碎石颗粒删掉
 		"shade", "soul":   # 残影殉爆 / 魂炮落点：暗红内爆 → 火舌（魂炮缩到 0.7）
 			if _beat_n(o, "sb") >= 3:
 				return
@@ -371,15 +362,14 @@ func _boom(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			_up(o, "sb_r%d" % sb, c, {"gy": c.y + 1.0})
 			if k == "shade" or _beat_n(o, "sbl") == 0:
 				R._light(o, c + Vector2(0, -16), clampf(rr * 1.4, 90.0, 140.0), 0.55, 0.12, SOUL_L)
-			R._grains(o, c + Vector2(0, -12), c.y + 2.0, "streak", 2 if k == "soul" else 3, {"tier": t})
+			# docs/429 第 5 项：殉爆 / 魂炮的火星颗粒删掉（内爆帧条自带火舌）
 		"giant":   # 爆裂黎明：照原作 skill_03_hit（fx/wd_dawn_v 1）= 贴地白热芯 + 十字白闪 + 一圈红刺 + 电弧 → 火星；0 = 11-05 自创的地平线 + 光穹；地面冲击环 + 放射裂缝 + 焦痕
 			var s3: int = _pick(S3_R, rr)
 			_up_sp(o, ("dawn2_r%d" if Bal.v("fx/wd_dawn_v", 1.0) > 0.5 else "dawn_r%d") % s3, c, {"gy": c.y + 2.0})
 			_fog(o, c, rr, 0.8)
 			_gd(o, "dawng_r%d" % s3, c, {"hold": true, "life": 7.0 / 15.0 + HOLD})
 			R._light(o, c + Vector2(0, -30), minf(230.0, rr * 1.15), 0.85, 0.15, p.light)
-			R._grains(o, c + Vector2(0, -40), c.y + 2.0, "rock", 6, {"tier": t, "grain_spd": 1.4})
-			R._grains(o, c + Vector2(0, -30), c.y + 2.0, "streak", 10, {"tier": t, "grain_spd": 1.4})
+			# docs/429 第 5 项：碎石 / 火星两种颗粒删掉（爆团帧条里已有火星）
 		"exec":   # 饱和复仇：贴地扁爆 + 放射焦星（精二焦星上留地火）
 			if _beat_n(o, "bm") >= BOOM_CAP:
 				return
@@ -389,8 +379,7 @@ func _boom(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			var stk: String = "st_r%d_e%d" % [s2, 2 if t >= 2 else 1]
 			_gd(o, stk, c, {"hold": true, "life": float(r._meta("wd_" + stk).get("n", 6)) / 15.0 + HOLD})
 			R._light(o, c + Vector2(0, -12), minf(180.0, rr * 1.6), 0.68, 0.12, p.light)
-			R._grains(o, c + Vector2(0, -14), c.y + 2.0, "rock", 2, {"tier": t, "grain_spd": 1.2})
-			R._grains(o, c + Vector2(0, -10), c.y + 2.0, "streak", 6, {"tier": t, "grain_spd": 1.2})
+			# docs/429 第 5 项：碎石 / 火星两种颗粒删掉
 		_:
 			if _beat_n(o, "bm") >= BOOM_CAP:
 				return
@@ -398,18 +387,13 @@ func _boom(o, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				var s1: int = _pick(S1_R, rr)
 				_up_sp(o, "pil_r%d_e%d" % [s1, t], c, {"gy": c.y + 2.0})
 				_fog(o, c, rr, 0.7)
-				_scorch(o, "sc_r%d" % _pick(SC_R, rr), c)
 				R._light(o, c + Vector2(0, -36), minf(190.0, rr * 1.7), 0.75, 0.14, p.light)
-				R._grains(o, c + Vector2(0, -30), c.y + 2.0, "rock", 4, {"tier": t, "grain_spd": 1.25})
-				R._grains(o, c + Vector2(0, -24), c.y + 2.0, "streak", 8, {"tier": t, "grain_spd": 1.25})
-			else:   # 普攻：实心爆团 + 焦痕（精二焦痕外圈一道热冲击环）
+				# docs/429 第 5 项：焦痕并进火柱落地帧（不另铺 sc_r）；碎石 / 火星两种颗粒删掉
+			else:   # 普攻：实心爆团（docs/429 第 5 项：焦痕 / 精二热冲击环 sc_r / sc2_r 和碎石 / 火星颗粒删掉；体积雾 + 烟团是用户选的，保留）
 				var bk: int = _pick(BOOM_R, rr)
 				_up_sp(o, "boom_r%d" % bk, c, {"gy": c.y + 1.0})
 				_fog(o, c, rr, 0.55)
-				_scorch(o, ("sc2_r%d" if t >= 2 else "sc_r%d") % bk, c)
 				R._light(o, c + Vector2(0, -20), clampf(rr * 1.6, 100.0, 150.0), 0.6, 0.12, p.light)
-				R._grains(o, c + Vector2(0, -18), c.y + 2.0, "rock", 2, {"tier": t})
-				R._grains(o, c + Vector2(0, -14), c.y + 2.0, "streak", 4, {"tier": t})
 
 
 # ================================================================ 绘制
@@ -712,26 +696,7 @@ func _draw_trail(ci, T: Dictionary) -> void:
 					renderer._px(ci, p + nv * round(off) * px, Color(TR_RIB[0].r, TR_RIB[0].g, TR_RIB[0].b, al))
 				if (not front) or absf(off) > hw:
 					renderer._px(ci, p - nv * round(off) * px, Color(TR_RIB[1].r, TR_RIB[1].g, TR_RIB[1].b, al))
-	# 碎星（lizi）：弹道上每隔 sp 格生一颗，按飞到那里的时刻起算寿命；位置 / 漂移按序号哈希定
-	var sp: float = (6.0 if big else 9.0) * (2.0 if lo else 1.0)
-	var nj: int = int(total / sp)
-	for j in nj:
-		var kj: float = (float(j) + 0.5) * sp / maxf(1.0, total)
-		if kj > kh:
-			break
-		var aj: float = age - kj * dur
-		if aj < 0.0 or aj > life:
-			continue
-		var h1: float = _fh(float(j) * 1.37 + float(T.t0) * 3.1)
-		var h2: float = _fh(float(j) * 2.71 + float(T.t0) * 1.7)
-		var uj: float = aj / life
-		var sc: Color = TR_SPK[0] if uj < 0.3 else (TR_SPK[1] if uj < 0.75 else TR_SPK[2])
-		var q: Vector2 = _tr_at(start, end, arc, kj) + nv * ((h1 * 2.0 - 1.0) * (5.0 if big else 3.0) + (h1 - 0.5) * aj * 40.0) * px * 0.5 + Vector2((h2 - 0.5) * aj * 30.0, aj * 20.0) * px * 0.5
-		var qs: Vector2 = Pxp._snap(q)
-		renderer._px(ci, qs, sc)
-		if big and h2 > 0.6 and uj < 0.5:   # 巨炮大颗：十字星
-			for dd in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-				renderer._px(ci, qs + dd * px, Color(TR_SPK[1].r, TR_SPK[1].g, TR_SPK[1].b, 0.8))
+	# 碎星（lizi）：docs/429 第 5 项删掉（尾迹本体已经够读，碎星算细碎点）
 	# 弹头：胶囊（前圆后平），粉红弹尖 → 藏蓝弹身（上沿受光）→ 白热尾口；红色辉光
 	if age < dur:
 		var hd: Vector2 = Pxp._snap(_tr_at(start, end, arc, kh))

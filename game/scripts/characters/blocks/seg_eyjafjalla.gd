@@ -140,6 +140,13 @@ static func hw_shell_boom(o, bl: Dictionary) -> void:
 		_hw_magma_impact(o, bl.pos, float(bl.aoe), float(bl.get("sz", 1.0)), b.get("boom_fx", []), bl.get("hw_fireball", false), b.get("look", {}).has("big_tex"))   # big_tex = S2 点燃弹：命中爆燃
 	elif b.has("boom_fx"):
 		fx_play(o, b.boom_fx, bl.pos, float(bl.aoe))
+	if b.get("look", {}).has("big_tex"):   # S2 点燃弹：爆炸在 weapons.gd 结算，不经 exec_shape，这里补局部顿帧（docs/429 第 6 项 B1，只画）
+		var es: Array = []
+		for k in g.enemies_sys.query(bl.pos, float(bl.aoe) + 20.0):
+			var e: Dictionary = g.enemies[k]
+			if e.pos.distance_to(bl.pos) < float(bl.aoe) + float(e.r):
+				es.append(e)
+		_MI.hit(o, str(bl.get("src", "")), ["skill"], es)
 	var keep := hw_snap(o)
 	var kr: float = float(h.hit_r)
 	h.hit_dmg = float(bl.dmg)

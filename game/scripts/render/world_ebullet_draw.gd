@@ -307,7 +307,7 @@ static func _draw_tail(wv: W) -> void:
 	# 冲击环（docs/48 全局 ④⑤、P0 伊祖米克）：原来写死成治疗同款的绿色、越扩越淡，到主控这里几乎看不见。
 	# 改成敌方危险色：深色外描边 + 洋红紫主色 + 白芯，透明度下限 0.6，扩到最大也看得清
 	for sh in (g.shocks if not wv._dbg_shock else []):   # --clutterdbg=noshock 量测（docs/139 §8）
-		if not sh.get("ground", false):
+		if not sh.get("ground", false) and not sh.get("hide", false):   # hide：只判定不画（docs/429 第 5 项，塑路者震地）
 			wv._draw_shock(sh)
 
 

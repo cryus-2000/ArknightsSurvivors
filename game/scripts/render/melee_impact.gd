@@ -292,9 +292,9 @@ static func _evo_hit(o, hits: Array, hold: float, heavy: bool, col: Color) -> vo
 		return   # 同一拍里的第二下不再重起（高频出刀不抖）
 	o.set_meta("me_ev", {"t": g.t, "hold": maxf(0.0, hold), "dir": dir, "reach": clampf(sqrt(bd), 26.0, 64.0), "col": col, "heavy": heavy, "sd": int(g.t * 997.0) % 7})
 	var n: int = int(ek("dust", 3.0))
-	if n > 0 and g.has_meta("fx_recipe"):
+	if n > 0 and heavy and g.has_meta("fx_recipe"):   # 蹬地尘只给重击（docs/429 第 5 项：普通命中不再多一种元素；颗粒走 g.vrng，不影响同种子）
 		var R = g.get_meta("fx_recipe")
-		R._grains(o, o.pos + Vector2(0, -2), o.pos.y, "dust", n + (1 if heavy else 0), {"c0": Color(0.62, 0.58, 0.52), "c1": Color(0.38, 0.35, 0.32), "grain_spd": 0.7}, -dir)
+		R._grains(o, o.pos + Vector2(0, -2), o.pos.y, "dust", n + 1, {"c0": Color(0.62, 0.58, 0.52), "c1": Color(0.38, 0.35, 0.32), "grain_spd": 0.7}, -dir)
 
 
 static func _evo_age(o) -> Array:

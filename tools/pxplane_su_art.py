@@ -685,7 +685,7 @@ def fins():
 
 
 def s2_cast():
-    """S2 起手：脚下一道横向白闪（原作 0.05 秒那一下）+ 几颗气泡往上冒"""
+    """S2 起手：几颗气泡往上冒（docs/429 第 5 项：脚下横向白闪已删）"""
     W, Hh = 61, 70
     ox, oy = 30, 66
     out = []
@@ -693,7 +693,7 @@ def s2_cast():
     bubbles = [(rnd.uniform(-14, 14), rnd.uniform(0, 3), rnd.uniform(2.5, 4.5), rnd.choice([1, 2])) for _ in range(7)]
     for f in range(9):
         cv = Cv(W, Hh)
-        if f <= 3:
+        if f <= 3 and False:   # docs/429 第 5 项（同招 ≤3 种）：横向白闪不再画，起手只剩冒泡
             w = [14, 26, 22, 12][f]
             for dx in range(-w, w + 1):
                 ad = abs(dx) / w

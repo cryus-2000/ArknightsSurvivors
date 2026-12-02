@@ -177,7 +177,7 @@ func _cleave(e: Dictionary, dir: Vector2, d: float) -> float:
 
 
 func _cleave_go(e: Dictionary) -> void:
-	var w := w_cone(e, (g.ppos - e.pos).angle(), PI / 3.0, 200.0, 1.9, 0.18, "树痕劈", {"track": 0.1})
+	var w := w_cone(e, (g.ppos - e.pos).angle(), PI / 3.0, 200.0, 1.9, 0.18, "树痕劈", {"track": 0.1, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	w.cb = func(ww):
 		for s in [-0.6, 0.0, 0.6]:
 			var a: float = float(ww.ang) + s
@@ -358,7 +358,7 @@ func _breaths(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 劈山：双手一劈，前后各刻一道长树痕（各 720、半宽 36，1.0 / 0.5）
 func _split(e: Dictionary, dir: Vector2, _d: float) -> float:
 	var a: float = dir.angle()
-	w_line(e, a, 720.0, 36.0, 1.0, 0.18, "劈山", {"track": 0.5})
+	w_line(e, a, 720.0, 36.0, 1.0, 0.18, "劈山", {"track": 0.5, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	w_line(e, a + PI, 720.0, 36.0, 1.0, 0.18, "", {"track": 0.0, "lock": false})
 	e.channel = 1.0
 	return 1.4

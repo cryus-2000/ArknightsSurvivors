@@ -389,7 +389,7 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 	pose(e, 0.8)   # 本体动作（11-30，docs/393 §15.4）：蹲身 0.8 → 跳出
 	var a: float = dir.rotated(0.25).angle()
 	var from: Vector2 = e.pos
-	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "踏雪·收屑")
+	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "踏雪·收屑", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	w.cb = func(ww):
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 		var land: Vector2 = from + dv * (float(ww.len) - float(e.r))

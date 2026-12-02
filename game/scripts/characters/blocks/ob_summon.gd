@@ -2002,6 +2002,8 @@ static func mf_draw(o, s: Dictionary, kd: Dictionary) -> bool:
 		rim = Fxr.Pxp.KA.rim(Fxr.Pxp.of(g), fr[0], int(floor(g.t * 15.0)))
 		if rim != null:
 			col = Color(1.1, 0.92, 0.9)
+	if float(s.get("flash", 0.0)) > 0.0:
+		col = col.lerp(Color(1.6, 1.6, 1.6, col.a), 0.6)   # 受击白闪（m3_hp 挨打时写 s.flash 0.15，原来随行召唤物不读；docs/429 第 6 项 B5，只画）
 	var mir: bool = (float(s.face) < 0.0) != o.sprite_mirror(str(fr[3]))
 	var foot: float = o.foot_off(fr[0], fr[3])
 	var scale_k: float = VisGrowth.summon_scale(g)

@@ -211,21 +211,18 @@ def skirt(f, fi, R, seed):
 def crown(f, fi, R, H, nj, seed, tier, flash=True):
     """锚落点水花（11-05 用户第二轮「水花有点太像触手」后改）：第 0–1 拍尖刺爆闪 + 一圈很矮的水裙，
     主体是一把短促、不规则的水团往外飞起落回（不画细长弯曲的水舌）；落地成白沫点；之后水泡往上飘"""
-    if flash:
-        star(f, fi, R, seed)
+    # docs/429 第 5 项（同招 ≤3 种）：尖刺爆闪和水泡不再画（flash 参数留着不用），水花只剩水裙 + 水团
     skirt(f, fi, R, seed)
     clumps(f, fi, R, H, nj, seed)
-    bubbles(f, fi, R, seed, int(3 + tier * 2 + R // 20))
 
 
 def column(f, fi, Wd, H, seed):
     """S1 重砸：一大团水从落点往上炸（水团都往上收成一束、个头大），不是柱子也不是细条；落回成白沫点"""
-    star(f, fi, Wd * 2.2, seed, 1.6)
+    # docs/429 第 5 项：尖刺爆闪、水泡删掉
     if fi == 0:
         return
     clumps(f, fi, Wd * 1.6, H, 14, seed + 5, cone=0.45)
     clumps(f, fi, Wd * 1.6, H * 0.6, 8, seed + 9, cone=0.8, t_delay=0.03)
-    bubbles(f, fi, Wd * 2, seed, 5, t0=3)
 
 
 def cool_spots(R, seed, n=14):
@@ -543,7 +540,7 @@ def variants():
     for R in (44, 56, 68, 84):
         for el in (0, 1, 2):
             v.append(("atk_r%d_e%d_up" % (R, el), "crown", {"R": R, "H": int(R * (0.42 + 0.06 * el)), "nj": 14 + 3 * el + R // 10, "tier": el, "seed": 11 + R + el}, 9, "up"))
-            v.append(("atk_r%d_e%d_gd" % (R, el), "splat", {"R": R, "tier": el, "pull": R * 1.43 if el >= 1 else 0.0, "seed": 21 + R}, 9, "gd"))
+            v.append(("atk_r%d_e%d_gd" % (R, el), "splat", {"R": R, "tier": el, "pull": R * 1.43 if el == 1 else 0.0, "seed": 21 + R}, 9, "gd"))   # docs/429 第 5 项：精二暗涡换掉精一白沫拖痕（不叠）
     # 撼地（每一下普攻以自身为心 quake_r 150 / 精二 180；late_shape 放大）：细涟漪
     for R in (75, 90, 105, 125):
         v.append(("quake_r%d_gd" % R, "ripple", {"R": R, "beats": 7, "r0": 0.35, "gap": 0.42, "seed": 31 + R}, 7, "gd"))
@@ -593,9 +590,7 @@ def render(kind, p, n):
     for fi in range(n):
         f = Fr(w, h, ox, oy)
         if kind == "crown":
-            crown(f, fi, p["R"], p["H"], p["nj"], p["seed"], p["tier"])
-            if p["tier"] >= 1 and p["R"] >= 40:
-                spray_low(f, fi, p["R"] * 0.9, p["seed"] + 3, 6 + 3 * p["tier"])
+            crown(f, fi, p["R"], p["H"], p["nj"], p["seed"], p["tier"])   # docs/429 第 5 项：精一起的贴地水沫 spray_low 删掉
         elif kind == "s1":
             crown(f, fi, p["R"] * 0.7, p["H"] * 0.45, 9 + p["tier"] * 2, p["seed"], p["tier"], flash=False)
             column(f, fi, 9 + p["tier"] * 2, p["H"], p["seed"] + 1)

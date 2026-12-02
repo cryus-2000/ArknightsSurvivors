@@ -2265,6 +2265,15 @@ func knight_animation(e: Dictionary) -> Dictionary:
 			"bite":
 				if since < 0.22 and la.get("thrust", false) and _lazy_tex("e_knight_thrust") != null:
 					return {"name": "e_knight_thrust", "frames": 3, "frame": 1 if since < 0.12 else 2}
+	# 走路冰屑（knight_boss._extra_shards，docs/429 第 6 项 A③，只画）：读现成的下次时刻 kn_walk_shard_at，出手前 0.25 秒举枪、出手后 0.2 秒甩出；时序不动
+	var wt: float = Bal.v("boss/knight_walk_shard_t", 0.0)
+	if wt > 0.0 and e.boss and e.has("kn_walk_shard_at") and float(e.get("wind", 0.0)) <= 0.0 and float(e.get("break_t", 0.0)) <= 0.0:
+		var nx: float = float(e.kn_walk_shard_at)
+		if nx > g.t and nx - g.t < Bal.v("render/boss_prefire_t", 0.25):
+			return {"name": "e_knight_attack", "frames": 4, "frame": 0 if nx - g.t > 0.12 else 1}
+		var ago: float = g.t - (nx - wt)
+		if ago >= 0.0 and ago < 0.2:
+			return {"name": "e_knight_attack", "frames": 4, "frame": 2 if ago < 0.1 else 3}
 	return {}
 
 
@@ -2340,9 +2349,9 @@ func draw_enemy(e: Dictionary) -> void:
 	elif _am_mode == 2:
 		_act_mod = Look.actor_mod_at(e.pos)
 	elif _am_mode == 1:
-		_act_mod = Color.WHITE
+		_act_mod = Look.enemy_k()   # 敌人本体明度（docs/429 第 3 项），缺省白
 	else:
-		_act_mod = Look.actor_mod(g, e.pos)
+		_act_mod = Look.actor_mod(g, e.pos) * Look.enemy_k()
 	if _dark_on and not e.elite and not e.boss:
 		# 灯火暗淡（docs/222）：灯圈外的普通海嗣只剩暗轮廓 + 发光眼点；圈缘 25% 半径内渐变。每帧算，不进画法缓存签名
 		var d2: float = e.pos.distance_squared_to(_dark_c)
@@ -2395,6 +2404,8 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false
 	if e.tex_attack and (g.t < e.atk_until or float(e.get("shot_wind_until", 0.0)) > g.t):
 		return false   # 举肢准备（attack_preparing）进缓存（签名 [6]，_dc_prep）：高阶四种在 300 像素内几乎一直处在准备态，原来六七成走原路径（docs/158 §7）
+	if float(e.get("shot_wind_until", -9.0)) > g.t - 0.3:
+		return false   # 远程开火前摇 + 出手后 0.3 秒（docs/429 第 6 项 A①②：出手前闪白、无帧条的后仰 → 前冲）：没有攻击帧条的也走原路径
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
 	return true
@@ -2810,6 +2821,44 @@ func _dc_verify(e: Dictionary, c: Array) -> void:
 	g.prof["dc_bad"] = int(g.prof.get("dc_bad", 0)) + bad
 
 
+## 普通怪 / 精英的蓄力观感（docs/429 第 6 项 A①②，只画、只读模拟里现成的计时，不抽随机数）：
+## ① 出手前最后 render/wind_white_t 秒整体闪白一次（原来只有冲刺有）：wind / 自爆 / 鼓胀 / 新星 / 冲刺 / 远程前摇；
+## ② 没有攻击帧条的怪：预警（pose）或远程前摇期间后仰提亮 → 出手后前冲，幅度是 Boss 版的一半。这些状态都不走画法缓存（_dc_ok）
+var _wl_sq := Vector2.ONE
+var _wl_col := Color.WHITE
+var _wl_dx := 0.0
+
+
+func _wind_look(e: Dictionary, ed: Dictionary, sq: Vector2, col: Color) -> void:
+	_wl_dx = 0.0
+	var swu: float = float(e.get("shot_wind_until", -9.0))
+	if not (ed.get("atk_anim", false) and e.tex_attack) and not e.coma and e.stun <= 0.0 and float(e.get("dash_w", 0.0)) <= 0.0 and Bal.v("render/lean_fallback", 1.0) > 0.0:
+		var lw := 0.0
+		var lr := 0.0
+		var pm: float = float(e.get("pose_max", 0.0))
+		if e.pose > 0.0 and pm > 0.3:
+			if e.pose > 0.3:
+				lw = minf(1.0, (1.0 - e.pose / pm) * 2.0)
+			else:
+				lr = e.pose / 0.3
+		elif swu > g.t:
+			lw = clampf(1.0 - (swu - g.t) / 0.35, 0.0, 1.0)
+		elif g.t - swu < 0.3 and g.t < float(e.get("atk_until", 0.0)):
+			lr = clampf((float(e.atk_until) - g.t) / 0.2, 0.0, 1.0)
+		if lw > 0.0:
+			sq *= Vector2(1.0 - 0.03 * lw, 1.0 + 0.04 * lw)
+			_wl_dx = -e.fx * 2.0 * lw
+			col = col.lerp(Color(1.8, 1.5, 1.4), 0.175 * lw)
+		elif lr > 0.0:
+			sq *= Vector2(1.0 + 0.11 * lr, 1.0 - 0.07 * lr)
+			_wl_dx = e.fx * 6.0 * lr
+	var wr: float = maxf(maxf(maxf(e.wind, e.blast_w), maxf(e.burst_w, e.nova_w)), maxf(float(e.get("dash_w", 0.0)), swu - g.t))
+	if wr > 0.0 and wr <= Bal.v("render/wind_white_t", 0.1) and e.stun <= 0.0:
+		col = Color(2.6, 2.6, 2.6, col.a)
+	_wl_sq = sq
+	_wl_col = col
+
+
 func _draw_enemy_full(e: Dictionary) -> void:
 	if float(e.get("hatch_until", 0.0)) > g.t:
 		return   # 注亡拟嗣落地展开中（enemies/shot_pool._brood_land）：本体由 fx_brood_land 帧条代画
@@ -2984,6 +3033,12 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			col = Color(2.6, 2.6, 2.6, col.a)   # 起冲前最后 render/dash_white_t 秒整体闪白一次（只这一段，不频闪）
 	var k: float = clamp(e.squash / 0.14, 0.0, 1.0)
 	var sq := Vector2(1.0 + 0.3 * k, 1.0 - 0.25 * k)
+	if not e.boss and not e.chest:
+		_wind_look(e, ed, sq, col)
+		sq = _wl_sq
+		col = _wl_col
+		bpos.x += _wl_dx
+	var shot_post: bool = str(e.get("ai", "")) == "ranged" and absf(float(e.get("pose_max", 0.0)) - 0.4) < 0.001   # Boss 普通弹出手后（enemy_ai.shoot 写 pose 0.4）
 	# Boss 攻击姿态：蓄力时后仰变亮，出手瞬间前倾拉伸；有 _attack 帧条时改用帧条
 	if e.boss and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
 		var pk: float = e.pose / e.pose_max
@@ -2991,15 +3046,29 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			name = tbase + "_attack"
 			frames = 4
 			frame = clampi(int((1.0 - pk) * 4.0), 0, 3)
-		elif e.pose > 0.3:
+		elif e.pose > 0.3 and not shot_post:
 			var wk: float = minf(1.0, (1.0 - pk) * 2.0)
 			sq *= Vector2(1.0 - 0.06 * wk, 1.0 + 0.08 * wk)
 			bpos.x -= e.fx * 4.0 * wk
 			col = col.lerp(Color(1.8, 1.5, 1.4), 0.35 * wk)   # 蓄力逐渐提亮（原来叠 sin(t×30) 约 5 Hz 明暗振荡，docs/137 去掉）
 		else:
-			var rk: float = e.pose / 0.3
+			var rk: float = minf(1.0, e.pose / 0.3)   # 普通弹出手后整段前冲（后仰已在开火前播过）
 			sq *= Vector2(1.0 + 0.22 * rk, 1.0 - 0.14 * rk)
 			bpos.x += e.fx * 12.0 * rk
+	elif e.boss and str(e.get("ai", "")) == "ranged" and not e.coma and e.stun <= 0.0 and float(e.get("wind", 0.0)) <= 0.0 and float(e.get("age", 0.0)) >= 2.0:
+		# Boss 普通弹出手前（docs/429 第 6 项 A③，只画）：读模拟里现成的开火倒数 e.cdt，最后 render/boss_prefire_t 秒先举起 / 后仰提亮，开火时刻不变
+		var pre_t: float = Bal.v("render/boss_prefire_t", 0.25)
+		var cdt: float = float(e.get("cdt", 9.0))
+		if cdt > 0.0 and cdt < pre_t and e.pos.distance_to(g.ppos) < float(e.get("range", 0.0)):
+			if (e.tex_attack or g.tex.get(tbase + "_attack") != null):
+				name = tbase + "_attack"
+				frames = 4
+				frame = 0
+			else:
+				var fk: float = 1.0 - cdt / pre_t
+				sq *= Vector2(1.0 - 0.06 * fk, 1.0 + 0.08 * fk)
+				bpos.x -= e.fx * 4.0 * fk
+				col = col.lerp(Color(1.8, 1.5, 1.4), 0.35 * fk)
 	# 最后的骑士 / 敌对骑士的专用帧条（Codex boss_p1，docs/38_boss_p1_art_handoff）：冲锋途中换 e_knight_charge_form 循环（原来被出招姿态盖成攻击帧），
 	# 寒冰领域插枪换 e_knight_plant（预警期间举枪 → 落枪，结算后枪尖触地一拍；原来用攻击帧定格）。只换画面，判定和时序不动
 	if e.tex == "e_knight":
@@ -3092,7 +3161,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
 	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
-		var oc := _boss_ol() if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
+		var oc := _boss_ol(str(e.type)) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
 		if e.get("part", false):
@@ -3646,16 +3715,22 @@ func _outline_tex(name: String, frames: int) -> Texture2D:
 
 ## Boss 描边色：缺省 HDR 冷白轮廓光（水月）；主题清单 theme.json 的 boss_outline [r, g, b, a] 覆盖
 ## （萨米 12-02 用户：白描边像浮在图层上、和普通怪 / 场景画风不一 → 1 像素深冷色描边，只把剪影和雪地分开）
+## 水月 12-02（docs/429 第 5 条拍板）：同样改深冷色，但本体深色的 Boss（boss_outline_keep 列出的 type）保留冷白，否则剪影融进暗地面
 var _boc_tid := ""
 var _boc := Color(2.2, 2.0, 2.6, 0.5)
+var _boc_keep := {}
+const _BOC_WHITE := Color(2.2, 2.0, 2.6, 0.5)
 
-func _boss_ol() -> Color:
+func _boss_ol(etype := "") -> Color:
 	var tid: String = ThemePackW.id()
 	if tid != _boc_tid:
 		_boc_tid = tid
 		var a = ThemePackW.manifest().get("boss_outline")
-		_boc = Color(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a is Array and a.size() >= 4 else Color(2.2, 2.0, 2.6, 0.5)
-	return _boc
+		_boc = Color(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a is Array and a.size() >= 4 else _BOC_WHITE
+		_boc_keep.clear()
+		for k in ThemePackW.manifest().get("boss_outline_keep", []):
+			_boc_keep[str(k)] = true
+	return _BOC_WHITE if _boc_keep.has(etype) else _boc
 
 
 ## 画一帧描边：定位 / 翻转 / 压扁与 vfx.spr 相同，只是贴图每帧四周多 1 像素边距
@@ -3692,6 +3767,11 @@ func _tide_trail(b: Dictionary) -> void:
 ## 先把圆、椭圆、圆环收集成三角形，最后一次 canvas_item_add_triangle_array 提交。提交前画布变换必须是单位矩阵
 var weak_marks: Array = []      # 本帧敌人弱点菱形 [位置, 颜色]
 var _tbb := TriBatch.new()   # 无贴图图形批（docs/101 B4 ③：几何与次序照旧，存储 / 提交统一走 TriBatch）
+var _tbb_minw := _tbb_minw_init()
+
+func _tbb_minw_init() -> bool:
+	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
+	return true
 
 func tb_circle(c: Vector2, r: float, col: Color, sy := 1.0, seg := 14) -> void:
 	_tbb.circle_n(c, r, col, sy, seg)

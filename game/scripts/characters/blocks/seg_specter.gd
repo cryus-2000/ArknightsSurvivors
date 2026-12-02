@@ -223,7 +223,6 @@ static func _g202_start_whirl(o, a: Dictionary, sp: Dictionary, hm: Dictionary, 
 	sp.whirl_dmg = dmg * float(hm.get("mult", 0.45))
 	sp.whirl_n = int(sp.whirl_n) - 1
 	_h3_spin(o, a, float(sp.whirl_dmg), 2)
-	o.screen_shake(0.4)
 
 
 ## 命中结算（_h3_spin 末尾）：主圈 / 反向圈 / 追加圈攒锯鸣；旋锯的每段命中数攒水刃
@@ -307,7 +306,8 @@ static func _g202_whirl_end(o, a: Dictionary, sp: Dictionary) -> void:
 	o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 4), "r": r * 0.7, "r0": r * 0.1, "life": 0.35, "col": H3_GHOST, "floor": true, "w": 2.5, "alpha": 0.8})
 	o.fx({"kind": "crack", "pos": o.pos + Vector2(0, 4), "r": r * 0.8, "life": 0.6, "col": H3_RED, "floor": true, "n": 8})
 	o.impact_pause(0.05)
-	o.screen_shake(0.6)
+	if g.ult != null:
+		g.ult.shake(3.0, 0.12)   # S3 地震：原 screen_shake 是空调用（docs/429 第 6 项 C3），改走 ult.shake
 	_h3_sfx(o, "quake", 0.0, 1.0, 0.1)
 
 

@@ -94,10 +94,8 @@ static func burst(u, a: Dictionary, p: Vector2, sc: float, i: int, red: Color, g
 static func big_blast(u, a: Dictionary, imp: Vector2, gold: Color, red: Color) -> void:
 	var c: Vector2 = imp + Vector2(0, -12)
 	u.shape({"kind": "pxfn", "px": "bring", "c": imp, "delay": 0.5 / 15.0, "life": 5.5 / 15.0, "layer": "back"})
-	u.shape({"kind": "pxfn", "px": "cloud", "c": c, "sd": 977, "size": RB * 0.6 / 2.0, "n": 160, "delay": 0.5 / 15.0, "life": 1.2})
-	u.light(imp, 240.0, red.lerp(gold, 0.6), 0.6)
+	u.light(imp, 240.0, red.lerp(gold, 0.6), 0.6)   # docs/429 第 5 项：160 颗闪烁粒子云和 Noita 碎石颗粒删了，留爆点帧条 + 冲击环 + 崩解
 	u.shake(3.0, 0.12)
-	grains(u, a.o, c, imp.y + 2.0, "rock", 12, Vector2.ZERO)
 	var seen := {}
 	var n := 0
 	for e in a.normals + a.eq:

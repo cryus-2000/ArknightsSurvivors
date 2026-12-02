@@ -68,7 +68,6 @@ static func gl_arrive(o, hk: Dictionary) -> void:
 			float(sl.get("kb", 0.0)), 0.0, ["follow_up", "area"])
 		fx_play(o, sl.get("fx", []), org, r, hits, ang)
 		_FXR.ev(o, "gl_slash", {"org": org, "ang": ang, "r": r, "es": hits})   # 转平面（docs/263）：只画
-		o.screen_shake(0.06)
 	var ch := _gl_on(o, "chain")
 	if not ch.is_empty() and o.pos != Vector2.INF:
 		var alive := false

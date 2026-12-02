@@ -138,7 +138,7 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 1.5)
 	var a0: float = (g.ppos - e.pos).angle() + PI / 6.0
 	var c: Vector2 = e.pos
-	var w := w_self(e, 130.0, 1.5, 0.24, "大地之怒")
+	var w := w_self(e, 130.0, 1.5, 0.24, "大地之怒", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	for k in 6:
 		w_line(e, a0 + TAU * k / 6.0, 520.0, 44.0, 1.5, 0.16, "", {"lock": false, "pos": c})
 	w.cb = func(_ww):

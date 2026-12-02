@@ -204,10 +204,7 @@ func draw_front(u, w) -> void:
 		var bp: Vector2 = b.p
 		_pts(w, bp, _boom(f2, b.big))
 		_pts(w, bp + Vector2(0, -8), _cloud(age, int(b.sd) * 3 + 1, 48.0 if b.big else 40.0, 60))   # 连环爆粒子云（11-05 用户「原本路上爆炸是有粒子效果的，这里换成烟雾了」）
-		for q in 3:
-			var gr: Array = _grain(age, int(b.sd) * 7 + q, "shard" if q < 2 else "drop")
-			if not gr.is_empty():
-				_pts(w, bp + Vector2(0, -8), [[gr[0], gr[1], gr[2], 1.0, gr[3]]])
+		# docs/429 第 5 项：每爆迸的三颗碎片 / 水滴（_grain shard / drop）删了
 	_draw_sprays(w)
 	if float(st.fin_t0) >= 0.0:
 		var fa: float = g.t - float(st.fin_t0)

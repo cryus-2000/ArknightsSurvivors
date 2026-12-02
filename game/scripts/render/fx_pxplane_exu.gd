@@ -101,12 +101,9 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			_vc[id] = vc
 			_kick[id] = g.t
 			_on_her(o, "mz_%s_e%d_v%d_d%d" % [m, tt, vc % 2, int(dp[0])], mz, bool(dp[1]), "mz")
-			if vc % 3 == 0:   # 偶尔一缕枪口烟
-				_on_her(o, "smoke_up", mz)
+			# docs/429 第 5 项（同招元素 ≤3）：枪口焰算光弹出膛的一部分；枪口烟、弹壳删去
 			if _beat_n(o, "fire") < 2:   # 枪口照地：每发都照一下（短而亮，每拍至多 2 盏，走配方灯光预算）
 				R._light(o, mz, 90.0 + 12.0 * tt + (20.0 if m != "n" else 0.0), 0.6 + 0.08 * tt, 0.07, p.light)
-			if _beat_n(o, "casing") == 0:
-				R._grains(o, mz + Vector2(-4.0 * float(o.face), 0), o.pos.y + 2.0, "shard", 2 if d.get("fan", false) else 1, {"tier": 0}, Vector2(-float(o.face), -0.4))   # 弹壳：往后上方抛出、落地弹一下
 		"exu_hit":
 			var e: Dictionary = d.e
 			var at: Vector2 = d.at
@@ -124,9 +121,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			if _beat_n(o, "hl") < 2:   # 命中照地：亮度压过受击闪色
 				var big: bool = m2 != "n" and m2 != "s2"
 				R._light(o, at, (80.0 if big else 65.0) + 12.0 * t, (0.6 if big else 0.5) + 0.08 * t, 0.1, p.light)
-			if _beat_n(o, "hg") == 0:   # 命中碎屑（Noita，docs/270 §3）：2–4 颗 4–6 px 金属碎屑往回溅、落地弹一下；每拍只给第一下，不刷屏
-				var ng: int = 2 + (1 if t >= 1 else 0) + (1 if m2 != "n" and m2 != "s2" else 0)
-				R._grains(o, at, float(e.pos.y) + 2.0, "rock", ng, {"tier": t}, -(d.get("v", Vector2.ZERO) as Vector2).normalized())
+			# 命中碎屑（rock 颗粒）删去：docs/429 第 5 项，命中只留火花
 		"exu_xhit":   # 后期额外弹 / 跳弹落点：小一号，每拍至多 3 团
 			if _beat_n(o, "xh") >= 3 or _live(o, "hit") >= HIT_LIVE:
 				return
@@ -142,8 +137,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			if _beat_n(o, "sp") >= 2:
 				return
 			_gd(o, "ring_splash_gd", d.at)
-		"exu_heat":   # 扫射模式结束枪管过热：枪口两缕烟
-			_on_her(o, "steam_up", d.mz)
+		"exu_heat":   # 扫射模式结束枪管过热：枪口两缕烟删去（docs/429 第 5 项：扫射模式只留 光弹 + 火花 + 枪管发红）
+			pass
 		"exu_bless":   # 天使的祝福：被祝福的队友出手时手边一颗金色小星芒（每拍至多 2）
 			if _beat_n(o, "bl") >= 2:
 				return
@@ -180,11 +175,9 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 				R._light(o, foot + Vector2(0, -20), 110.0, 0.45, 0.12, Color(0.55, 0.9, 1.0))
 			elif si == 1:   # 扫射模式：照地一下（持续期间枪管发红由状态件画）
 				R._light(o, foot + Vector2(0, -30), 90.0, 0.4, 0.12, Color(1.0, 0.65, 0.3))
-			elif si == 2:   # 过载模式：脚下大环 + 头顶光环亮起（持续期间常驻，状态件）
-				_gd(o, "ring_s3_gd", foot)
+			elif si == 2:   # 过载模式：头顶光环亮起（持续期间常驻，状态件）；脚下大环、起手碎片删去（docs/429 第 5 项）
 				_on_her(o, "halo_fire_up", foot + Vector2(0, -80))
 				R._light(o, foot + Vector2(0, -40), 160.0, 0.7, 0.15, p.light)
-				R._grains(o, foot + Vector2(0, -70), foot.y, "shard", 5, {"tier": 2})
 
 
 func _fresh_near(o, at: Vector2) -> bool:

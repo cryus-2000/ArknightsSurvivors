@@ -48,14 +48,7 @@ static func charge_lock(u, o, d: Vector2, shells: Array, t_fire: float) -> void:
 	for c in cores:
 		var dl: float = float(c[2])
 		u.shape({"kind": "circle", "c": mz, "r": float(c[1]), "col": c[0], "fill": 0.95, "life": t_fire - dl, "delay": dl})
-	u.light(mz, 140.0, SPARK, t_fire)
-	if not low():   # 往炮口收的火星（从外圈飞向炮口）
-		for i in 10:
-			var hq: float = PF.h(float(i) * 3.7 + mz.x * 0.01)
-			var dv := Vector2.from_angle(TAU * (float(i) + hq) / 10.0)
-			var r0: float = 70.0 + 40.0 * hq
-			var lf: float = 0.16 + 0.06 * hq
-			u.shape({"kind": "dots", "c": mz + dv * r0, "r": 6.0, "n": 2, "col": HOT, "life": lf, "delay": 0.02 * float(i % 5), "v": -dv * r0 / lf})
+	u.light(mz, 140.0, SPARK, t_fire)   # docs/429 第 5 项：往炮口收的聚能火星（dots）删了
 	# 测距光：从炮口逐排扫到每排中心（一条红光扫一下），每个落点留一枚实心锁定方块，闪两下到落地
 	for k in shells.size():
 		var sh: Dictionary = shells[k]
@@ -120,10 +113,8 @@ static func finale(u, a: Dictionary, shells: Array, rr: float, vs: float) -> voi
 
 
 ## B：每发炮弹的余烬（弹坑上冒一小团慢火星；约三分之一炮弹，预审报一格格重复）
-static func ember(u, p: Vector2, rk: float, delay: float, hp: float) -> void:
-	if low() or hp > 0.33:
-		return
-	PF.particles(u, p, 60, "ult_ember", [SPARK, HOT], delay + 0.25, hp * 91.0, 70.0 * rk)
+static func ember(u, p: Vector2, rk: float, delay: float, hp: float) -> void:   # docs/429 第 5 项：弹坑余烬（ult_ember）删了，只留空函数给调用处
+	pass
 
 
 ## 出招时先把终爆 / 余烬要用的贴图读进缓存（第一次用时现读会卡一帧：11-17 实测终爆那帧最大帧时 76 → 106 ms）

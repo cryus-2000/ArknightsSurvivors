@@ -379,7 +379,17 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 	if g.mech("fx") != null and str(e.type) in FX_WARN:
 		d["skin0"] = d.get("skin", "")
 		d["skin"] = "sami_blade"
-	return super(e, shape, dur, d)
+	var w: Dictionary = super(e, shape, dur, d)
+	# 出手帧对齐（docs/429 第 6 项 A④）：结局 Boss 带名字的招式预警自动按结算时刻 pose（只写画面字段 sfx_pose，不抽随机数）；
+	# 脚本已先手写了 pose 且还没出手的不覆盖；利刃 / 游荡者由 mech_fx 自己对齐，雪祀每招已手写
+	if str(e.type) in POSE_AUTO and str(w.get("name", "")) != "" and float(w.dur) > 0.25:
+		var sp = e.get("sfx_pose")
+		if not (sp is Dictionary and g.t < float(sp.rel)):
+			pose(e, float(w.dur))
+	return w
+
+
+const POSE_AUTO := ["will", "lead", "cresson", "khan", "lion", "vine", "vine2"]
 
 
 ## ---- 测试机器人看的危险区（11-28，docs/393 §14.15）：脚本自己结算、不进 g.warns 的东西（推进的地形前沿、环带、雪幕、围笼…）

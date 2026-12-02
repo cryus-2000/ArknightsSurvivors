@@ -872,20 +872,12 @@ static func _gl_step(u, a: Dictionary, o, dt: float) -> bool:
 					var cc: Color = a[key].col
 					cc.a *= ko
 					a[key].col = cc
-			if int(t * 60.0) % 3 == 0:   # 外圈的水沫往里吸
-				var dq := Vector2.from_angle(float(a.rot) * 1.7 + t * 9.0)
-				u.grain("mote_in", c + dq * DR * 0.9, -dq, gp.mote, 3)
-		var foam: Color = col.lerp(Color.WHITE, 0.45)
-		for j in a.arms.size():   # 旋臂上甩出的水沫（沿切向）+ 中心越转越亮
-			var arm2: Array = a.arms[j]
-			var sg: Dictionary = arm2[(int(t * 60.0) + j * 3) % arm2.size()]
-			u.grain("water", sg.b, (sg.b - sg.a).normalized(), foam, 2)
+		# docs/429 第 5 项：外圈往里吸的水沫（grain mote_in）、旋臂甩出的水沫（grain water）删了；中心越转越亮
 		if int(t * 60.0) % 8 == 0:
 			u.light(c, lerpf(120.0, 300.0, k), col, 0.14)
 		if t >= float(a.ring_t):   # 向内收的水环
 			a.ring_t = t + 0.13
-			_ring(u, c, 40.0, DR, col.lerp(Color.WHITE, 0.45), 0.26, 4.0)
-			u.shape({"kind": "dots", "c": c, "r": DR * 0.9, "n": 18, "col": col.lerp(Color.WHITE, 0.6), "life": 0.26})
+			_ring(u, c, 40.0, DR, col.lerp(Color.WHITE, 0.45), 0.26, 4.0)   # docs/429 第 5 项：跟环一起的一圈碎点（dots）删了
 		# 旋转期：分 ult/gl_ticks 跳，合计 ult/gl_spin_frac（18%），全是铺垫（pre），冲击帧留给收拢那一下
 		var nt: int = int(Bal.v("ult/gl_ticks", 5.0))
 		while int(a.tick) < nt and t >= T * float(int(a.tick) + 1) / float(nt + 1):
@@ -901,10 +893,7 @@ static func _gl_step(u, a: Dictionary, o, dt: float) -> bool:
 				_hit(u, a, o, e, Bal.v("ult/gl_crush", 0.3), {"src": "收拢", "edge": e.pos.distance_to(c) > er, "stun": H + 0.1, "pre": true})   # pre：冲击帧（顿帧 + 慢放）留给爆开那一刻（用户 10-30）
 			u.shake(Bal.v("ult/gl_shake", 7.0), 0.3)
 			_ring(u, c, 30.0, 220.0, col.lerp(Color.WHITE, 0.5), 0.12, 10.0)
-			u.light(c, 260.0, col, H + 0.1)
-			for i in 10:   # 收进来的最后一圈水沫
-				var dq := Vector2.from_angle(float(i) * TAU / 10.0)
-				u.grain("water", c + dq * 150.0, -dq, col.lerp(Color.WHITE, 0.5), 3)
+			u.light(c, 260.0, col, H + 0.1)   # docs/429 第 5 项：收进来的最后一圈水沫颗粒删了
 			a["pt"] = _keep(u, a, {"kind": "circle", "c": c, "r": 30.0, "col": col.lerp(Color.WHITE, 0.6), "fill": 0.95, "life": H + 0.3})
 			a["pg"] = _keep(u, a, {"kind": "circle", "c": c, "r": 70.0, "col": col.lerp(Color.WHITE, 0.5), "fill": 0.55 if not gp.px else 0.3, "life": H + 0.3})
 			a["pk"] = 0.5 if gp.px else 1.0   # 转平面：白光团收到一半
@@ -960,20 +949,13 @@ static func _gl_step(u, a: Dictionary, o, dt: float) -> bool:
 		_ring(u, c, R, 40.0, col.lerp(Color.WHITE, 0.5), 0.45, 18.0)
 		if not gp.px:
 			u.light(c, R, col, 0.45)
-		u.debris(c, col, 3)
 		_ring(u, c, R * 0.85, 30.0, col.lerp(Color.WHITE, 0.5), 0.45, 10.0, 0.05)
 		_ring(u, c, R * 0.6, 20.0, col.lerp(Color.WHITE, 0.3), 0.4, 6.0, 0.1)
-		# 水柱：12 道放射的水刃往外冲 + 两圈水花
+		# 水柱：12 道放射的水刃往外冲 + 两圈水花；docs/429 第 5 项：沿线水沫颗粒（grain water）、碎屑（debris）、碎点（_spray）删了
 		var foam: Color = col.lerp(Color.WHITE, 0.7) if not gp.px else gp.foam
-		for i in 12:
+		for i in (0 if v2 else 12):
 			var dv2 := Vector2.from_angle(float(i) * TAU / 12.0 + 0.13)
-			if not v2:
-				u.shape({"kind": "blade", "a": c + dv2 * 50.0, "b": c + dv2 * 230.0, "w": 14.0, "col": foam, "glow": col, "grow": 0.05, "life": 0.34, "v": dv2 * 820.0})
-			for m in 3:   # 水柱沿线的水沫（颗粒拼出放射的水柱）
-				u.grain("water", c + dv2 * R * (0.25 + 0.3 * float(m)), dv2, foam, 4)
-			if i % 3 == 0:
-				u.debris(c + dv2 * R * 0.6, col, 1)
-		_spray(u, c, 16, 60.0, 1000.0, foam, 0.45)
+			u.shape({"kind": "blade", "a": c + dv2 * 50.0, "b": c + dv2 * 230.0, "w": 14.0, "col": foam, "glow": col, "grow": 0.05, "life": 0.34, "v": dv2 * 820.0})
 		for i in (0 if v2 else 10):
 			u.strip("fx_water_splash", c + Vector2.from_angle(float(i) * TAU / 10.0 + 0.3) * R * 0.62, {"sc": 1.8, "delay": 0.03 * float(i % 3)})
 		for i in (0 if v2 else 8):
@@ -1001,14 +983,13 @@ static func _gl_burst_v2(u, c: Vector2, R: float, col: Color, gp := {}) -> void:
 		u.shape({"kind": "circle", "c": c, "r": 60.0 + 40.0 * m, "col": fc, "fill": 0.9 - 0.25 * m, "life": 0.06, "delay": 0.05 * m})
 	PF.particles(u, c, 420, "ult_burst", cols, 0.0, vs)   # 2 px 水色颗粒迸开扩散（原版的粒子云保留，转平面换深海蓝配色）
 	PF.particles(u, c, 200, "ult_burst_s", cols, 0.08, vs + 3.0)
-	PF.particles(u, c, 80, "ult_ember", [gp.get("ember", Color(0.7, 0.95, 1.0))], 0.12, vs + 5.0)
+	# docs/429 第 5 项：零星余烬（ult_ember）和九团水花上的水沫颗粒（grain water）删了
 	for q in 9:
 		var hq: float = PF.h(q + vs)
 		var p: Vector2 = c + Vector2.from_angle(TAU * (q + hq) / 9.0) * R * (0.45 + 0.3 * hq)
 		if not px:
 			u.shape({"kind": "circle", "c": p, "r": 26.0, "col": fc, "fill": 0.9, "life": 0.06, "delay": 0.06 + 0.03 * (q % 3)})
 		PF.particles(u, p, 34, "ult_burst_s", cols, 0.06 + 0.03 * (q % 3), vs + q * 5.0)
-		u.grain("water", p, Vector2.UP, gp.get("foam", Color(0.85, 1.0, 1.0)), 6)
 	for m in 3:
 		u.shape({"kind": "ring", "c": c, "r": R * (1.0 - 0.18 * m), "r1": 40.0, "w": 12.0 - 3.0 * m, "col": fc.lerp(col, 0.3 * m), "life": 0.55, "delay": 0.04 * m})
 	if not px:   # 转平面：满亮照地灯由叠加层点（docs/270 爆发档上限）
@@ -1171,8 +1152,7 @@ static func _an_step(u, a: Dictionary, o) -> bool:
 				var cr: float = PF.tex_w(u, "fx_an_crater") * 0.5
 				u.strip("fx_an_crater", c, {"layer": "back", "sc": R * 0.3 / cr, "sc1": R * 0.42 / cr, "scd": 0.1, "ang": PF.h(vs3) * TAU, "sx": -1.0 if PF.h(vs3 + 1.0) < 0.5 else 1.0,
 					"life": 1.8, "fade": 0.7, "col": _anc(Color(0.95, 0.9, 1.0)), "col1": _anc(Color(0.55, 0.5, 0.6)), "cold": 0.6})
-			PF.particles(u, c, 300, "ult_burst", [_anc(Color(0.6, 0.45, 0.85))], 0.0, vs3, R * 0.85)   # 尘环贴图预审报重复拼接，改两层紫灰粒子
-			PF.particles(u, c, 300, "ult_burst", [_anc(Color(0.62, 0.58, 0.7))], 0.06, vs3 + 5.0, R * 0.6)
+			# docs/429 第 5 项：两层紫 / 紫灰粒子爆（PF.particles）删了，冲击帧剪影由弹开的碎屑担
 			PF.heave(u, c, R * 0.45, vs3 + 2.0)
 			PF.heave(u, c, R * 0.85, vs3 + 3.0, 0.18)
 			if _an_v3() and si == 0:   # 打击感（10-31）：冲击帧（粒子 + 弹开的碎屑进剪影）+ 凹坑压深留久 + 外圈六团紫灰逐帧烟尘
@@ -1202,7 +1182,8 @@ static func _an_step(u, a: Dictionary, o) -> bool:
 			_ring(u, c, R, 50.0, dust, 0.55, 20.0)
 			_ring(u, c, R * 0.6, 40.0, col.lerp(Color.WHITE, 0.6), 0.35, 8.0)
 			u.shape({"kind": "circle", "c": c, "r": R, "col": col.lerp(Color.WHITE, 0.5), "fill": 0.3, "life": 0.22})
-		_spray(u, c, 16, R * 0.35, 700.0, dust.lerp(Color.WHITE, 0.3), 0.45, 0.2 * float(si))
+		if not _an_v2(u):   # docs/429 第 5 项：v2 起不再撒碎点
+			_spray(u, c, 16, R * 0.35, 700.0, dust.lerp(Color.WHITE, 0.3), 0.45, 0.2 * float(si))
 		var nd := 0
 		for p in a.lift:   # 每只砸下的敌人脚下一圈尘
 			if nd >= 36:
@@ -1310,8 +1291,7 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 		var vs: float = PF.vseed(u, c)
 		u.shape({"kind": "circle", "c": c, "r": R * 0.6, "col": _eyc(Color(0.02, 0.0, 0.0)), "fill": 0.35, "life": t_col + 0.1, "layer": "back"})
 		PF.crack_net(u, _eyf(), c, R * 0.75, 9 + int(PF.h(vs + 1.0) * 4.0), PF.h(vs + 2.0) * TAU, vs, t_col, Color(0.62, 0.3, 0.14) if _ey_px() else Color(0.6, 0.22, 0.18), Color(1.15, 0.78, 0.48) if _ey_px() else Color(1.15, 0.7, 0.5), 20.0)   # 裂缝贴图的冷 / 热乘色：只改颜色时换成同亮度、偏橙的一对（原来那对会把换过色的裂缝又乘回红）
-		_ey_bubbles(u, c, R * 0.6, t_col, vs)
-		pass   # 鼓包（fx_ey_dome）用户 10-30 改成「熔岩池 + 熔岩」后不用
+		pass   # docs/429 第 5 项：裂缝气泡（_ey_bubbles）删了；鼓包（fx_ey_dome）用户 10-30 改成「熔岩池 + 熔岩」后不用
 	# 龟裂：8 道裂纹从落点往外爬（0.4 秒）
 	for i in (0 if v2 else 8):
 		var ang: float = TAU * float(i) / 8.0 + 0.3 * float(i % 3)
@@ -1329,13 +1309,11 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 		var p: Vector2 = blobs[bi][0]
 		var tl: float = blobs[bi][1]
 		var fl: float = 0.16
-		if v2:   # 海底火山 ③：火山弹（fx_ey_bomb，拖着黑烟）雨点般斜砸下来；落地留浮石（fx_ey_pumice 4 种）从亮橙冷成黑
+		if v2:   # 海底火山 ③：火山弹（fx_ey_bomb，拖着黑烟）雨点般斜砸下来；docs/429 第 5 项：落地浮石（fx_ey_pumice）删了
 			var hb: float = PF.h(p.x * 0.017 + p.y * 0.031)
 			var dl2: float = 0.06 * PF.h(hb * 37.0)
 			var p0: Vector2 = p + Vector2(-140.0 - 120.0 * hb, -420.0 - 160.0 * PF.h(hb * 5.0))
 			u.strip(_eyt(EY_BOMB), p0, {"o": _ey_bomb_o(u), "sc": 0.45 + 0.3 * hb, "ang": (p - p0).angle() - PI / 4.0, "life": fl, "delay": tl - fl + dl2, "v": (p - p0) / fl})
-			u.strip(_eyt(EY_PUMICE), p, {"layer": "back", "f": int(hb * 97.0) % 4, "sc": 0.55 + 0.55 * PF.h(hb * 13.0), "sx": -1.0 if hb < 0.5 else 1.0,
-				"life": 2.6, "fade": 0.6, "delay": tl + dl2, "col": Color(1.25, 1.1, 1.0), "col1": Color(0.2, 0.17, 0.17), "cold": 1.4})
 			if bi % 3 == 0:
 				PF.particles(u, p, 60, "ult_burst_s", [_eyc(Color(1.0, 0.45, 0.1))], tl + dl2, hb * 40.0, 80.0)
 		else:
@@ -1441,7 +1419,7 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 		for e in u.in_circle(c, lr):
 			_hit(u, a, o, e, Bal.v("ult/ey_lava_frac", 0.15) / float(n_t), {"src": "熔岩地面", "edge": false})
 		if a.get("v2", false):
-			PF.particles(u, c + Vector2.from_angle(float(a.tick) * 2.4) * lr * 0.4, 60, "ult_ember", [_eyc(Color(1.0, 0.45, 0.12))], 0.0, float(a.tick) * 7.0, lr * 0.5)
+			pass   # docs/429 第 5 项：熔岩池每跳冒的零星余烬（PF.particles ult_ember）删了
 		else:
 			u.shape({"kind": "dots", "c": c, "r": lr * 0.9, "n": 20, "col": _eyc(Color(1.0, 0.6, 0.2)), "life": 0.4, "v": Vector2(0, -60)})
 	return bool(a.pool) and int(a.tick) >= n_t
@@ -1648,7 +1626,7 @@ static func _wd_step(u, a: Dictionary, o) -> bool:
 					u.strip("fx_wisadel_cannon", p, {"sc": 1.9})
 					u.shape({"kind": "circle", "c": p, "r": rr, "col": Color(1.0, 0.55, 0.3), "fill": 0.35, "life": 0.22})
 					_ring(u, p, rr, 30.0, Color(1.0, 0.75, 0.55), 0.28, 9.0)
-				_spray(u, p, 6, 30.0, 520.0, WD_SPARK if _wdc() else Color(1.0, 0.6, 0.3), 0.3, 0.5 * float(k))
+				# docs/429 第 5 项：每发的碎点（_spray）删了
 				for e in u.in_circle(p, rr):
 					if a.mseg.has(int(e.id)):
 						continue

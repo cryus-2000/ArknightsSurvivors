@@ -1629,7 +1629,7 @@ func _ext_exec(b: Dictionary, at: Vector2) -> void:
 				taunt = {"i": cur_skill, "b": b, "anchor": Vector2.INF if is_leader or not bool(b.get("stand", true)) else pos, "ids": {}, "t0": g.t}
 				var stop: float = float(b.get("stop", 0.0))
 				if stop > 0.0 and not query_ids(pos, float(b.r) * stat(&"op_range")).is_empty():
-					g.hitstop = maxf(g.hitstop, stop)   # 命中顿帧
+					g.vfx.stop(stop, "taunt")   # 命中顿帧：走顿帧总闸（docs/429 第 6 项 B3，原来直接写 g.hitstop 绕过 0.5 秒间隔）
 				if b.has("fx"):
 					ObFx.fx_play(self, b.fx, pos, 30.0)
 				if not Fxr.owns(self):   # 转平面（docs/254）接管时下劈 / 裂网由 fx_pxplane 画

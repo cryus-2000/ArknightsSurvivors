@@ -284,6 +284,7 @@ static func hw_execute(o, b: Dictionary) -> bool:
 	fx_to["gy"] = float(e.pos.y) + 4.0
 	fx_to["e"] = e
 	Fxr.ev(o, "exec", fx_to)   # 配方（docs/245）：只画
+	_MI.hit(o, str(b.get("src", "")), ["skill"], [e])   # 殁亡处决：局部顿帧（docs/429 第 6 项 B1，只画；目标已倒下，只停施放者那一拍）
 	return true
 
 
@@ -484,6 +485,7 @@ static func _hw3_fan(o, dt: float) -> void:
 				sl.append({"to": e.pos + Vector2(0, -e.r * 0.5), "t0": g.t, "side": 1.0 if shots % 2 == 0 else -1.0})
 				h["s3_shots"] = sl
 		Fxr.ev(o, "fan_tick", {"pts": fx_pts, "es": fx_es})   # 配方（docs/245）：只画
+		_MI.hit(o, str(b.get("src", "")), ["skill"], fx_es)   # 延异视阈每跳：局部顿帧（docs/429 第 6 项 B1，只画）
 	var f: float = float(b.get("bullet_slow", 0.2))
 	var in_fan := func(p: Vector2) -> bool: return hw_in_fan(o, p)
 	g.shots.slow_in(in_fan, f, "acuity")   # 敌弹池接口（docs/101 §7.3.10）

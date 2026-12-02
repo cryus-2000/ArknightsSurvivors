@@ -13,6 +13,7 @@ static var _ring_cache := {}              # Vector4(段数, 半径, 线宽, 张�
 static var _cols := {}                    # 顶点数 -> 填色用的临时数组（fill 后整段追加）
 
 var pts := PackedVector2Array()
+var min_w := 0.0   # 线 / 环 / 弧最小线宽（docs/429 第 4 项）：世界特效批设 2（= 1 美术像素），细于一格的线在低分辨率层会断线闪烁；界面批保持 0
 var cols := PackedColorArray()
 
 
@@ -277,6 +278,7 @@ func _circle_direct(c: Vector2, r: float, col: Color, sy: float, seg: int) -> vo
 
 ## 原 tb_ring：seg 段圆环（线宽 w 跨在半径 r 两侧）；第 q 段 = (内q 外q 外q+1)、(内q 外q+1 内q+1)
 func ring_n(c: Vector2, r: float, w: float, col: Color, seg := 16) -> void:
+	w = maxf(w, min_w)
 	var key := Vector3(seg, r, w)
 	var tpl = _rcache.get(key)
 	if tpl != null:
@@ -388,12 +390,14 @@ func quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> voi
 
 ## 原 tb_line：粗线 = 沿法线外扩 w / 2 的四边形（不量化颜色；引擎同款粗线用 line）
 func line_q(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
+	w = maxf(w, min_w)
 	var n: Vector2 = (b - a).orthogonal().normalized() * w * 0.5
 	quad(a + n, b + n, b - n, a - n, col)
 
 
 ## 原 tb_arc：seg 段弧带（a0 → a1，线宽 w，sy 纵向压缩）；第 q 段 = (内q 外q 外q+1)、(内q 外q+1 内q+1)
 func arc_q(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg := 8, sy := 1.0) -> void:
+	w = maxf(w, min_w)
 	var base: int = pts.size()
 	pts.resize(base + seg * 6)
 	var pi := Vector2.ZERO

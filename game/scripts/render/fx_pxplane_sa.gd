@@ -94,12 +94,11 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			var dp: Array = Pxp.pick_dir(float(d.ang))
 			var es: Array = d.get("es", [])
 			if d.get("calc", false):
-				_on_her(o, "cbash_r%d_d%d" % [Ra, int(dp[0])], bool(dp[1]), "up")
-				_hit_pts(o, es, "hita")
+				_on_her(o, "cbash_r%d_d%d" % [Ra, int(dp[0])], bool(dp[1]), "up")   # docs/429 第 5 项：琥珀芒（hita）不画，帧条里拳头热白也删了，只剩晶片喷射
 			else:
 				_on_her(o, "bash_r%d_e%d_up_d%d" % [Ra, mini(t, 1), int(dp[0])], bool(dp[1]), "up")
 				_on_her(o, "bash_r%d_gd_d%d" % [Ra, int(dp[0])], bool(dp[1]), "gd")
-				_hit_pts(o, es, "hitc" if t >= 1 else "hit")
+				# docs/429 第 5 项：命中暖白细芒（hit / hitc）不画，亮并进盾面最亮那一拍；留盾面 + 擦痕尘 + 碎晶（E1）
 			if not es.is_empty():
 				var e0: Dictionary = es[0]
 				var hp: Vector2 = e0.pos + Vector2(0, -float(e0.r) * 0.55)

@@ -1438,6 +1438,7 @@ func _ready() -> void:
 	post = PostFx.new()
 	post.world = true   # 观感曲线只叠在对局画面（render/look.gd）
 	add_child(post)
+	post.set_grade(str(map.theme.get("optical", {}).get("grade_tex", "")))   # 低画质（不走 optical）时的主题调色（docs/429 第 2 项）
 	optical = preload("res://scripts/render/optical.gd").new()
 	optical.g = self
 	add_child(optical)

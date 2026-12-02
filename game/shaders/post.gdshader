@@ -17,6 +17,8 @@ uniform float sat = 0.0;            // 饱和度增量（0.1 = +10%，按鲜艳�
 uniform float hurt = 0.0;           // 0..1 受伤红边
 uniform vec3 hurt_col = vec3(0.9, 0.08, 0.12);   // 受伤边色（主题 map json warn_tint 可改冷色：萨米雪原上红边会把白雪染粉，docs/396 §10）
 uniform float desat = 0.0;
+uniform bool grade_on = false;       // 主题调色表（docs/429 第 2 项，低画质路径；中高画质在 optical.gdshader 的 LUT 里）
+uniform sampler2D grade_lut : filter_linear, repeat_disable;
 uniform vec4 wave = vec4(0.5, 0.5, -1.0, 0.0);
 uniform float wave_desat = 0.6;          // 0..1 去色（最终 Boss 击破演出）
 uniform float time = 0.0;
@@ -128,6 +130,15 @@ void fragment() {
 		float s0 = mx > 0.0001 ? (mx - min(col.r, min(col.g, col.b))) / mx : 0.0;
 		float amt = sat * (1.0 - s0) * (1.0 - smoothstep(0.75, 1.0, mx));
 		col = max(mix(vec3(l), col, 1.0 + amt), vec3(0.0));
+	}
+	if (grade_on) {
+		vec3 c = clamp(col, 0.0, 1.0);
+		float b = c.b * 15.0;
+		float b0 = floor(b);
+		vec2 px = vec2(1.0 / 256.0, 1.0 / 16.0);
+		vec2 uv0 = vec2((b0 * 16.0 + c.r * 15.0 + 0.5) * px.x, (c.g * 15.0 + 0.5) * px.y);
+		vec2 uv1 = vec2((min(b0 + 1.0, 15.0) * 16.0 + c.r * 15.0 + 0.5) * px.x, uv0.y);
+		col = mix(texture(grade_lut, uv0).rgb, texture(grade_lut, uv1).rgb, b - b0);
 	}
 	if (desat > 0.001) {
 		col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), desat);

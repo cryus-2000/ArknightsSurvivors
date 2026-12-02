@@ -1713,8 +1713,10 @@ var _shk_dur := 0.0
 func shake(px: float, dur: float) -> void:
 	var now := UM.now()
 	var left: float = _shk_px * maxf(0.0, 1.0 - (now - _shk_t0) / maxf(0.01, _shk_dur))
-	if px * Bal.v("ult/shake_k", 1.0) >= left:
-		_shk_px = px * Bal.v("ult/shake_k", 1.0)
+	# docs/429 第 6 项：用户 12-02 定，终结技内外震幅一律封顶 4 px（收尾 4.5 也收到 4）
+	px = minf(px * Bal.v("ult/shake_k", 1.0), Bal.v("ult/shake_max", 4.0))
+	if px >= left:
+		_shk_px = px
 		_shk_t0 = now
 		_shk_dur = dur
 
