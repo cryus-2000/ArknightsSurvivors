@@ -11,6 +11,9 @@ static var MID_POOL: Array = Loader.load_waves().mid_pool
 ## 第一个中期 Boss（3:30）只从这些 MID_POOL 下标里抽；双 Boss 与远程风筝型留到第二个（7:00），编队成型后再考（docs/29 §6）
 static var MID_FIRST: Array = Loader.load_waves().get("mid_first", []).map(func(x): return int(x))   # JSON 数字是 float，转 int 才能和下标比较
 static var ENDINGS: Dictionary = Loader.load_waves().endings
+## 主题可选（萨米 docs/392 §11.8）：7:00 优先抽和 3:30 不同 family 的组；最终 Boss 卡点掉落覆盖 boss/gate_drop_*。水月不写 = 不变
+static var MID_PREFER_NEW_FAMILY: bool = bool(Loader.load_waves().get("mid_prefer_new_family", false))
+static var GATE_DROP: Dictionary = Loader.load_waves().get("gate_drop", {})
 ## 结局的显示顺序（编号 Ⅰ–Ⅳ）：按 waves.json endings 的 no 排（docs/368 §1）
 static func ending_order() -> Array:
 	var ks: Array = ENDINGS.keys()
@@ -108,10 +111,21 @@ static func dmod_for_tide(tide: int) -> Dictionary:
 
 
 ## 潮位 → 界面档名：三档预设的潮位显示档名，其余（批跑 --tide）显示潮位名
+## 难度档名 / 英文名（主题文案 diff.<档>.name / en；萨米「高寒 / 冻土 / 极地」，水月没有覆盖 = 原名）
+static func diff_name(i: int) -> String:
+	var k: int = clampi(i, 0, DIFF_PRESETS.size() - 1)
+	return preload("res://scripts/core/theme_text.gd").t("diff.%d.name" % k, str(DIFF_PRESETS[k].name))
+
+
+static func diff_en(i: int) -> String:
+	var k: int = clampi(i, 0, DIFF_PRESETS.size() - 1)
+	return preload("res://scripts/core/theme_text.gd").t("diff.%d.en" % k, str(DIFF_PRESETS[k].en))
+
+
 static func tier_name(tide: int) -> String:
-	for p in DIFF_PRESETS:
-		if int(p.tide) == tide:
-			return str(p.name)
+	for i in DIFF_PRESETS.size():
+		if int(DIFF_PRESETS[i].tide) == tide:
+			return diff_name(i)
 	return str(DIFFICULTY_TIERS[clampi(tide, 0, DIFFICULTY_TIERS.size() - 1)].name)
 
 
@@ -207,7 +221,10 @@ static func dmod_for_tier(tide: int) -> Dictionary:
 static func dmod_lines(m: Dictionary) -> Array:
 	var out: Array = []
 	var sea := dmod_for_legacy(0)   # 海面本身带的倍率（11-03 起 standard/enemy_hp 1.08，docs/216 §10）不算「额外规则」，跟海面相同就不写
-	for row in DMOD_TEXT:
+	for row0 in DMOD_TEXT:
+		var row: Array = [row0[0], preload("res://scripts/core/theme_text.gd").t("dmod." + str(row0[0]), str(row0[1])), row0[2]]   # 主题覆盖（萨米：灯火 / 灯油 / 溟痕不显示、大群 → 敌群，docs/412 B4–B6）
+		if str(row[1]) == "":
+			continue
 		var v := float(m.get(row[0], DMOD_DEFAULT[row[0]]))
 		if row[2] in ["up", "down"] and absf(v - float(sea.get(row[0], DMOD_DEFAULT[row[0]]))) < 0.0001:
 			continue

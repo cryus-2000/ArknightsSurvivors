@@ -41,6 +41,44 @@ TYPES = {"index.pck": "application/octet-stream", "index.wasm": "application/was
 
 
 
+def _web_theme(src):
+    """包里的主题（build.json theme，Toy 包由 theme_only 写入；没有 = deep_sea）与它的网页加载提示（themes/<id>/data/loading_tips.json 的 tips，没有 = None 用 loader.js 原样）"""
+    th = "deep_sea"
+    try:
+        with open(os.path.join(src, "game", "data", "build.json"), encoding="utf-8") as fh:
+            th = str(json.load(fh).get("theme", "") or "deep_sea")
+    except (OSError, ValueError):
+        pass
+    tips = None
+    p = os.path.join(src, "game", "themes", th, "data", "loading_tips.json")
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as fh:
+            tips = json.load(fh).get("tips") or None
+    return th, tips
+
+
+def _web_themes(src):
+    """包里每个主题的名字与网页加载提示 {id: {name, tips}}（一包多主题：loader.js 按重载标记 / 玩家上次选的主题换，docs/416）"""
+    out = {}
+    td = os.path.join(src, "game", "themes")
+    for t in sorted(os.listdir(td)) if os.path.isdir(td) else []:
+        mp = os.path.join(td, t, "theme.json")
+        if not os.path.isfile(mp):
+            continue
+        try:
+            with open(mp, encoding="utf-8") as fh:
+                man = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        tips = None
+        p = os.path.join(td, t, "data", "loading_tips.json")
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as fh:
+                tips = json.load(fh).get("tips") or None
+        out[t] = {"name": str(man.get("name", t)), "tips": tips}
+    return out
+
+
 def _boot_v(src):
     """启动加载页方向（balance.json ui/boot_v，0 = 现行声呐测绘；10-30 原型）"""
     try:
@@ -218,6 +256,9 @@ def main():
     if a.worktree_presets:
         shutil.copy2(os.path.join(ROOT, "game", "export_presets.cfg"), os.path.join(src, "game", "export_presets.cfg"))
     # 运行时贴图都在 game/art（docs/189），随 pck 走；网页包（Toy 50 MB）不带干员 @2x 回退条，游戏读 @1x（docs/128）
+    hid, hfreed = release_slim.drop_hidden_ops(os.path.join(src, "game"))   # 暂不上线的干员不进包（11-25，operator_defs.HIDDEN；先删再重写 art/index.json）
+    release_slim.assert_no_hidden_ops(release_slim.tree_paths(os.path.join(src, "game")), hid, "打包副本")
+    print("[瘦身] 暂不上线干员（%s）不进包：%.2f MB" % ("、".join(hid), hfreed / 1e6), flush=True)
     _, freed = release_slim.prune_game_art(os.path.join(src, "game"), drop_fallback=True)
     print("[瘦身] 干员 @2x 回退条 + 转平面旧做法对照帧条不进网页包：%.2f MB" % (freed / 1e6))
     print("源码：%s @ %s" % (a.ref, commit))
@@ -367,6 +408,8 @@ def godot_export(gpath, tmp):
 def finish(a, tmp, out_dir, toy, commit, src):
     """导出之后：Toy 断言 → 分片压缩 → 拼加载器 → 拷到 out_dir → 大小检查 → Toy zip（itch 与 Toy 两份共用）"""
     print("[瘦身] pck：%.2f MB" % (os.path.getsize(os.path.join(tmp, "index.pck")) / 1e6), flush=True)
+    with open(os.path.join(tmp, "index.pck"), "rb") as fh:   # 导出断言（11-25）：pck 目录里没有暂不上线干员的文件（seg_ling.gd 在积木链上，白名单）
+        release_slim.assert_no_hidden_ops(pck_paths(fh.read()), release_slim.hidden_ops(os.path.join(src, "game")), "网页包 pck ")
     if toy:   # 导出断言（docs/276 §12）：Toy 包里没有英文资源（翻译表路径一个都不能出现）
         with open(os.path.join(tmp, "index.pck"), "rb") as fh:
             pk = fh.read()
@@ -418,7 +461,7 @@ def finish(a, tmp, out_dir, toy, commit, src):
     with open(os.path.join(WEB, "lzma_dec.js"), encoding="utf-8") as fh:
         js += fh.read() + "\n"
     with open(os.path.join(WEB, "loader.js"), encoding="utf-8") as fh:
-        js += fh.read().replace("/*SHUIYUE_MANIFEST*/null", json.dumps(manifest, separators=(",", ":"))).replace("/*SHUIYUE_BOOT_V*/0", str(_boot_v(src)))   # 启动页方向（balance ui/boot_v）
+        js += fh.read().replace("/*SHUIYUE_MANIFEST*/null", json.dumps(manifest, separators=(",", ":"))).replace("/*SHUIYUE_BOOT_V*/0", str(_boot_v(src))).replace("/*SHUIYUE_THEME*/'deep_sea'", json.dumps(_web_theme(src)[0])).replace("/*SHUIYUE_TIPS*/null", json.dumps(_web_theme(src)[1], ensure_ascii=False)).replace("/*SHUIYUE_THEMES*/{}", json.dumps(_web_themes(src), ensure_ascii=False))   # 启动页方向（balance ui/boot_v）；主题与加载提示（萨米单独一套，用户 11-25）
     # 网页容器适配（B站 Toy 横屏 / 安全区，tools/web/container.js）：接在加载器后面，同一个 <script>
     with open(os.path.join(WEB, "container.js"), encoding="utf-8") as fh:
         js += "\n" + fh.read()

@@ -28,6 +28,17 @@ var _proc_ms := 0.0          # 上一帧全部 _process 的耗时（含场景切
 var _memlog := false
 var _mem5 := false
 var _mem_tick := -1
+# 字形缓存清理测量（12-02 docs/50 §46）：--fontclear=<对局秒,…> 到点清一次（Cfg.slim_fonts(true)），记之后 FC_WIN 帧里的最长帧与超出
+# 33 ms 的累计；--fontwarm 清完按每帧预算把清前的字形分帧补回（方案 C，只补清前在缓存里的字号 / 字形）
+var _fc_at: Array = []
+var _fc_left := 0
+var _fc_max := 0.0
+var _fc_over := 0.0
+var _fc_t := 0.0
+var _fc_ms := 0.0
+var _fc_warm: Array = []   # [FontFile, cache_index, size, glyph]
+var _fc_prev := 0
+const FC_WIN := 120
 
 ## --memlog（docs/50 §30）：引擎堆 / 贴图显存 / 显存合计（Godot 自己的统计），加网页音频样本解码后的估算（Web Audio 缓冲在 JS 里，引擎看不到）
 func _print_mem(tag: String) -> void:
@@ -49,6 +60,9 @@ func _print_mem(tag: String) -> void:
 		var gr = JavaScriptBridge.eval("JSON.stringify((window.__syWasmGrows||[]).splice(0))", true)
 		var rg = JavaScriptBridge.eval("JSON.stringify((window.__syAudioRegs||[]).filter(function(x){return x[1]>=10}).splice(0))", true)
 		JavaScriptBridge.eval("window.__syAudioRegs=[]", true)
+		var gm = JavaScriptBridge.eval("window.__syGLMem?JSON.stringify(window.__syGLMem(24)):''", true)   # 浏览器侧显存估算（tools/web/gl_mem.js，只测量副本有；docs/50 §46）
+		if gm != null and str(gm) != "":
+			print("PF GLMEM %s %s" % [tag, str(gm)])
 		print("PF WASMTOUCH %s touched=%.0fMB grows=%s longregs=%s" % [tag, float(tw) if tw != null else -1.0, str(gr), str(rg)])   # WASM 容量（只涨不缩）与 JS 堆：引擎显存统计看不到的那部分（docs/319 §7）   # 网页样本按来源分组（docs/287 §3 ③）
 	var sc = get_tree().current_scene
 	if sc != null and sc.has_method("view_size") and "cam" in sc and sc.cam != null:
@@ -319,18 +333,27 @@ func _print_tex_breakdown() -> void:
 	var fmb := 0.0
 	var fpages := 0
 	var fsizes := 0
+	var fby: Array = []   # 按字体：字号数 / 页数 / 页面积（MB，按 LA8 两字节；docs/50 §46 网页上字体页是 LUMINANCE_ALPHA）
 	for fp in ["res://fonts/ui.ttf", "res://fonts/ui_fallback.otf", "res://fonts/serif.ttf"]:
 		var ff = load(fp)
 		if not (ff is FontFile):
 			continue
+		var n_s := 0
+		var n_p := 0
+		var px := 0
 		for ci in ff.get_cache_count():
 			for sz in ff.get_size_cache_list(ci):
 				fsizes += 1
+				n_s += 1
 				for ti in ff.get_texture_count(ci, sz):
 					var fimg: Image = ff.get_texture_image(ci, sz, ti)
 					if fimg != null:
 						fpages += 1
+						n_p += 1
+						px += fimg.get_width() * fimg.get_height()
 						fmb += fimg.get_data_size() / 1048576.0
+		fby.append("%s sizes=%d pages=%d la8=%.1fMB" % [fp.get_file(), n_s, n_p, px * 2.0 / 1048576.0])
+	print("PF MEMFONTS " + "  ".join(fby))
 	groups["font_cache(%d sizes, %d pages)" % [fsizes, fpages]] = fmb
 	var fl: Array = []
 	var f0 = load("res://fonts/ui.ttf")
@@ -343,7 +366,7 @@ func _print_tex_breakdown() -> void:
 	tops.sort_custom(func(a, b): return a[0] > b[0])
 	var gs: Array = groups.keys()
 	gs.sort_custom(func(a, b): return groups[a] > groups[b])
-	print("PF MEMHALF on=%s halved=%d kept2x=%d" % [A.half_enemy_on(), A.half_n, A.half_keep])
+	print("PF MEMHALF on=%s halved=%d kept2x=%d crop=%s crop_saved=%.1fMB" % [A.half_enemy_on(), A.half_n, A.half_keep, A.enemy_crop_on(), A.crop_saved])
 	print("PF MEMTEX groups " + "  ".join(gs.slice(0, 12).map(func(k): return "%s=%.0fMB" % [k, groups[k]])))
 	print("PF MEMTEX top " + "  ".join(tops.slice(0, 12).map(func(x): return "%s(%s)=%.1f" % [x[1], x[2], x[0]])))
 	# 局内增长定位（11-08，docs/319 §9）：贴图缓存去重合计、与上一行比新进缓存的贴图（按大小）
@@ -424,6 +447,9 @@ func _ready() -> void:
 		if a.begins_with("--ftquit="):
 			var p := a.substr(9).split(":")
 			_quit = [p[0], float(p[1]) if p.size() > 1 else 10.0]
+		elif a.begins_with("--fontclear="):
+			for x in a.substr(12).split(","):
+				_fc_at.append(float(x))
 		elif a.begins_with("--ftdo="):
 			var p := a.substr(7).split(":")
 			if p.size() >= 3:
@@ -471,6 +497,7 @@ func _process(_delta: float) -> void:
 	if _memlog and _marks.has("game") and not _mem5 and now - int(_marks["game"]) >= 5000000:
 		_mem5 = true
 		_print_mem("game+5s")
+	_font_clear_step(now)
 	if _memlog and _marks.has("game"):   # 内存曲线：对局时间每 30 秒一行（含分组），快进段也记（docs/50 §30.7）
 		var sc = get_tree().current_scene
 		if sc != null and "t" in sc:
@@ -483,6 +510,51 @@ func _process(_delta: float) -> void:
 		_close_seg()
 		print("PF FTDONE")
 		get_tree().quit()
+
+
+func _font_clear_step(now: int) -> void:
+	var prev := _fc_prev
+	_fc_prev = now
+	if _fc_at.is_empty() and _fc_left <= 0 and _fc_warm.is_empty():
+		return
+	if prev == 0:
+		return
+	if _fc_left > 0:
+		var dt: float = (now - prev) / 1000.0
+		_fc_max = maxf(_fc_max, dt)
+		_fc_over += maxf(0.0, dt - 33.3)
+		_fc_left -= 1
+		if _fc_left == 0:
+			print("PF FONTCLEAR t=%.0f clear_ms=%.1f max_frame_ms=%.1f over33_ms=%.0f warm_left=%d" % [_fc_t, _fc_ms, _fc_max, _fc_over, _fc_warm.size()])
+			_print_mem("fc+%.0f" % _fc_t)
+	if not _fc_warm.is_empty():
+		var t0 := Time.get_ticks_usec()
+		while not _fc_warm.is_empty() and Time.get_ticks_usec() - t0 < 3000:
+			var w: Array = _fc_warm.pop_back()
+			(w[0] as FontFile).render_glyph(w[1], w[2], w[3])
+	var sc = get_tree().current_scene
+	if _fc_at.is_empty() or sc == null or not ("t" in sc) or float(sc.t) < float(_fc_at[0]):
+		return
+	_fc_t = float(_fc_at.pop_front())
+	_print_mem("fc-%.0f" % _fc_t)
+	var warm := Cfg.dev_args().has("--fontwarm")
+	var snap: Array = []
+	if warm:
+		for fp in Cfg.FONT_PATHS:
+			var ff = load(fp)
+			if ff is FontFile:
+				for ci in ff.get_cache_count():
+					for sz in ff.get_size_cache_list(ci):
+						for gi in ff.get_glyph_list(ci, sz):
+							snap.append([ff, ci, sz, gi])
+	var c0 := Time.get_ticks_usec()
+	if not Cfg.dev_args().has("--fontclear_dry"):   # 空跑：同一窗口不清，量平时的最长帧作对照
+		Cfg.slim_fonts(true)
+	_fc_ms = (Time.get_ticks_usec() - c0) / 1000.0
+	_fc_warm = snap
+	_fc_left = FC_WIN
+	_fc_max = 0.0
+	_fc_over = 0.0
 
 
 ## 每帧忙碌时间（docs/50 §33 发烫代理指标）：本帧第一个 _process 起到渲染提交完（frame_post_draw）——含脚本、_draw、渲染 CPU，

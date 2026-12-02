@@ -16,6 +16,41 @@ static func _dot(w, p: Vector2, c: Color, s := 2.0) -> void:
 	w.tb_quad(a, a + Vector2(s, 0), a + Vector2(s, s), a + Vector2(0, s), c)
 
 
+## 显形期点环（docs/50 §45）：同一帧同一点数的方向表只算一次（算式同旧写法 Vector2.from_angle(TAU * i / n + g.t * 3.0)），
+## 整圈 n 个 2×2 点的顶点一次进批（顶点与 _dot → tb_quad 逐位相同）
+static var _hd_t := -1.0
+static var _hd := {}   # 点数 -> 方向表（本帧）
+static var _hd_c := PackedColorArray()
+
+static func _hold_ring(w, g, p: Vector2, rr: float, n: int, col: Color) -> void:
+	if g.t != _hd_t:
+		_hd_t = g.t
+		_hd.clear()
+	var dirs = _hd.get(n)
+	if dirs == null:
+		dirs = PackedVector2Array()
+		dirs.resize(n)
+		for i in n:
+			dirs[i] = Vector2.from_angle(TAU * i / n + g.t * 3.0)
+		_hd[n] = dirs
+	var q := PackedVector2Array()
+	q.resize(n * 6)
+	for i in n:
+		var a: Vector2 = (p + dirs[i] * rr).snapped(Vector2(2.0, 2.0))
+		var j: int = i * 6
+		var a2: Vector2 = a + Vector2(2.0, 2.0)
+		q[j] = a
+		q[j + 1] = a + Vector2(2.0, 0.0)
+		q[j + 2] = a2
+		q[j + 3] = a
+		q[j + 4] = a2
+		q[j + 5] = a + Vector2(0.0, 2.0)
+	if _hd_c.size() != n * 6:
+		_hd_c.resize(n * 6)
+	_hd_c.fill(col)
+	w._tbb.tris(q, _hd_c)
+
+
 ## ---- 弹体（world._draw_ebullets_lobs_shocks 收集 b.mc 的弹后调用）
 static func bullets(w, g, list: Array) -> void:
 	for b in list:
@@ -30,9 +65,12 @@ static func bullets(w, g, list: Array) -> void:
 			var k: float = clampf(float(b.age) / maxf(hold, 0.01), 0.0, 1.0)
 			var rr: float = r * lerpf(2.2, 1.0, k)
 			var n: int = 6 + int(b.tier) * 2
-			for i in n:
-				var a: float = TAU * i / n + g.t * 3.0
-				_dot(w, p + Vector2.from_angle(a) * rr, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
+			if g.opt_old & 137438953472:   # OPT_MCHOLD（仅 --optab 对照）：旧写法逐点 _dot
+				for i in n:
+					var a: float = TAU * i / n + g.t * 3.0
+					_dot(w, p + Vector2.from_angle(a) * rr, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
+			else:
+				_hold_ring(w, g, p, rr, n, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
 			w.tb_circle(p, r, Color(c.r, c.g, c.b, 0.25 + 0.35 * k), 1.0, 12)
 			continue
 		w.tb_circle(p, r + 2.0, DARK, 1.0, 12)

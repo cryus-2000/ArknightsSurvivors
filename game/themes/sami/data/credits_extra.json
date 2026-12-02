@@ -1,0 +1,10 @@
+{
+ "_doc": "萨米主题追加的致谢条目（title.gd 读，接在 data/credits.json 的 sections 后面）。用户 11-25 确认官方萨米文字字体可以进包（docs/397 §8.6）。",
+ "sections": [
+  [
+   "萨米文字",
+   "FarNorthRunes（Copyright (c) 2023, Hypergryph UI team），取自《明日方舟》官网「探索者的银凇止境」页，仅截取 A–Z 字形，版权归鹰角网络所有。",
+   "https://ak.hypergryph.com/is/samiexpedition"
+  ]
+ ]
+}

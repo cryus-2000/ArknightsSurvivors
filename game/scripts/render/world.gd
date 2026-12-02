@@ -29,11 +29,13 @@ const FxDraw = preload("res://scripts/render/world_fx_draw.gd")   # g.fx 特效�
 const AuraDraw = preload("res://scripts/render/world_aura_draw.gd")   # 巢穴 / 光环 / 灯标地面层绘制（docs/286 §4 第三批拆出）
 const TellsDraw = preload("res://scripts/render/world_tells_draw.gd")   # 敌人出招前摇提示（draw_enemy_tells 一族，docs/286 §4 第三批拆出）
 const ShieldDraw = preload("res://scripts/render/world_shield_draw.gd")   # 队长护盾气泡绘制（docs/286 §4 第三批拆出）
-const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")   # 缩圈（溟痕带）绘制（docs/286 §4 第三批拆出）
+const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")
+const SnowAtmos = preload("res://scripts/render/world_snow_atmos.gd")   # 萨米雪原氛围层（地图 json atmos，docs/396 §12）   # 缩圈（溟痕带）绘制（docs/286 §4 第三批拆出）
 const EbDraw = preload("res://scripts/render/world_ebullet_draw.gd")   # 敌方弹幕 / 抛射碎石 / 冲击环绘制（docs/286 §4 第三批拆出）
 
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
+var atmos = null   # 地图 json 有 atmos 时建（萨米雪原），否则 null，水月不变
 var p_turn := 0.0                # 转身瞬间
 var p_was_moving := false
 var p_last_facing := 1.0
@@ -254,6 +256,9 @@ func update_visuals(dt: float) -> void:
 	g.lamp_light.position = lamp_at + Vector2(0, -20)
 	g.lamp_light.texture_scale = radius * LAMP_READ_EXT / 64.0
 	g.lamp_light.color = Color(1.0, 0.98, 0.94).lerp(Color(1.08, 0.94, 0.74), g.vfx.lit_k)   # 通明（≥ 70）：灯圈暖亮一档（docs/222）
+	var lle: float = float(g.map.theme.get("lamp_energy", -1.0))
+	if lle >= 0.0 and g.lamp_light.energy > 0.0:
+		g.lamp_light.energy = lle   # 主题覆盖灯圈强度（萨米雪原没有灯火：灯圈会把亮雪地冲成白，只留一点，docs/396 §7）
 	_dark_on = dk > 0.01 and g.demo_op == ""
 	_dark_c = lamp_at
 	_dark_r = radius
@@ -271,7 +276,10 @@ func update_visuals(dt: float) -> void:
 	g.vfx.watch_lamp(rd)        # docs/54 ③ 灯火暗淡 / 寂灭的一压 + 余烬
 	g.vfx.watch_merchant(rd)    # docs/54 ⑧ 商人出现 + 灯笼暖尘
 	# 海中浮游颗粒
+	g.map.update_env(g.t)
+	_dev_env_hooks()
 	g.map.update_snow(dt, g.view_size())
+	_atmos_tick(dt)
 	_enemy_act_fx()
 	# 特效密度 → 友方特效降噪（图鉴演示不降，演示本来就是看特效的）
 	var nfx: int = g.fx.size()
@@ -489,6 +497,8 @@ func draw_world() -> void:
 		g.wcv.draw_rect(view_rect(0.0), Color(0.16, 0.17, 0.2))   # --clutterdbg=noground（量测）：地面 / 地形道具换成平涂底色
 	else:
 		g.map.draw_ground(g.view_size())
+		for m in g.mechs:
+			m.draw_floor(self)   # 主题机制换地面（萨米结局四时光之沙）：紧贴地砖，在薄纱 / 压暗 / 终结技地面层之下
 		# 后期降噪（render/declutter ground_veil，缺省 0 = 不画）：拥挤时地面盖一层地面平均色的薄纱，压地砖 / 小道具纹理的对比，
 		# 让敌人、弹幕和预警从地上浮出来；在溟痕 / 地面预警 / 掉落之下，灯火照常照在上面
 		var gv: float = Dc.p("ground_veil") * dcrowd
@@ -497,11 +507,17 @@ func draw_world() -> void:
 			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
 		if env_dim < 0.999:
 			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
+		if atmos != null and not g.map.look_off:
+			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
+		if ZoneDraw.storm_on(g):
+			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
 	_pk("ground")
 	_draw_mires()
+	for m in g.mechs:
+		m.draw_ground(self)   # 主题机制地面件（萨米国度、Boss 场上实体的占位画法）
 	var ground_count := g.fx.size()
 	_draw_ground_sprites()
 	_pk("mire")
@@ -542,7 +558,42 @@ func draw_world() -> void:
 	ZoneDraw.draw_zone(self)
 	_pk("zone")
 	g.map.draw_snow()
+	if atmos != null and not g.map.look_off:
+		atmos.draw_top(self)   # 萨米雪原：近景大雪片
 	_pk("snow_tail")
+
+
+func _atmos_tick(dt: float) -> void:
+	var ac = g.map.theme.get("atmos", null)
+	if ac == null:
+		atmos = null
+		return
+	if atmos == null or not is_same(atmos.cfg, ac):
+		atmos = SnowAtmos.new(g, ac)
+	atmos.tick(dt)
+
+
+## 开发参数（只 debug / 测试参数下生效，docs/396 §7 地图对照截图用）：
+## --zonedemo=<秒>:<半径>  到这个局内时刻把场地冻结成这个半径（看缩圈最小时的边界）
+## --shott=<秒>,<秒>…      按局内时间截图（shot_t<秒>.png，存 --shotdir）
+var _dev_zone := Vector2(-2.0, 0.0)
+var _dev_shots: Array = []
+
+func _dev_env_hooks() -> void:
+	if _dev_zone.x < -1.5:
+		_dev_zone = Vector2(-1.0, 0.0)
+		for a in Cfg.dev_args():
+			if a.begins_with("--zonedemo="):
+				var pr: PackedStringArray = a.substr(11).split(":")
+				_dev_zone = Vector2(float(pr[0]), float(pr[1]) if pr.size() > 1 else 480.0)
+			elif a.begins_with("--shott="):
+				for v in a.substr(8).split(","):
+					_dev_shots.append(float(v))
+	if _dev_zone.x >= 0.0 and g.t >= _dev_zone.x and not g.zone_frozen:
+		g.arena.freeze(_dev_zone.y)
+	if not _dev_shots.is_empty() and g.t >= float(_dev_shots[0]):
+		var ts: float = _dev_shots.pop_front()
+		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_t%d.png" % int(ts))
 
 
 ## 溟痕：地面贴图 + 视野内的气泡（上限 MIRE_BUBBLE_MAX）+ 光尘（docs/54）；tb 批在气泡前提交
@@ -653,6 +704,8 @@ func _draw_foe_upper() -> void:
 		bulfx.draw_grounds()   # Boss 落地迸散（docs/206 §4）
 		bulfx.draw_trails()   # Boss 弹拖尾光粒（压在弹体之下，docs/206 §2）
 		EbDraw._draw_ebullets_lobs_shocks(self)
+		for m in g.mechs:
+			m.draw_front(self)   # 主题机制敌方特效（萨米 mech_fx，docs/401）
 	bulfx.draw_top()   # 新弹亮芯闪 + 消失残影（压在弹体之上）
 	_draw_hit_dot()
 	_pk("ebullets_lobs_shocks")
@@ -2102,6 +2155,39 @@ func final_boss_animation(e: Dictionary) -> Dictionary:
 	return {}
 
 
+## 出招动作（萨米结局 Boss 等，docs/401 §17）：脚本写 e.sfx_pose = {t0, rel}（纯画面字段），按 <tex>_attack 帧条的出手帧（enemy_redraw event_frames）
+## 对齐 rel：预警比原作出手前时长长就先停在 f0、最后一段按原速播；短就把出手前段压缩进预警；出手后按原速播完收势
+func _sfx_pose(e: Dictionary) -> Dictionary:
+	var sp = e.get("sfx_pose")
+	if not (sp is Dictionary) or e.get("dead", false) or e.get("stun", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
+		return {}
+	var strip: String = str(e.get("tex", "")) + "_attack"
+	if _lazy_tex(strip) == null:
+		return {}
+	var rd := A.enemy_redraw(strip)
+	var times: Array = rd.get("sample_times", [])
+	var n: int = int(rd.get("frames", 0))
+	if times.is_empty() or n < 2:
+		return {}
+	var ev: Array = rd.get("event_frames", [])
+	var event: int = clampi(int(ev[0]) if not ev.is_empty() else n / 2, 1, n - 1)
+	var et: float = float(times[event])
+	var rel: float = float(sp.rel)
+	var at: float
+	if g.t < rel:
+		var wind: float = maxf(0.01, rel - float(sp.t0))
+		at = et - (rel - g.t) * (et / wind if wind < et else 1.0)
+	else:
+		at = et + (g.t - rel)
+		if at >= float(rd.get("duration", times[n - 1])):
+			return {}
+	var frame := 0
+	for i in n:
+		if float(times[i]) <= at:
+			frame = i
+	return {"name": strip, "frames": n, "frame": frame}
+
+
 ## 重画新增动作（10-23）的一次性画面：现形 reveal / 复苏 revive / 落地变身 change / 扎根收势 root_end，由触发点写 e.vis_act / e.vis_t0（纯画面字段）。
 ## 条名 = 基础帧条名 + "_" + 动作；时长取原作动画时长，播完清掉。没有这条帧条返回 {}
 func _vis_anim(e: Dictionary) -> Dictionary:
@@ -2938,6 +3024,11 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		name = final_pose.name
 		frames = final_pose.frames
 		frame = final_pose.frame
+	var sp := _sfx_pose(e)
+	if not sp.is_empty():
+		name = sp.name
+		frames = sp.frames
+		frame = sp.frame
 	var va := _vis_anim(e)
 	if not va.is_empty():
 		name = va.name
@@ -2977,6 +3068,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		g.draw_off.y -= e.air + alk.y
+	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
+	if snk > 0.0:
+		if snk >= 0.98:
+			g.draw_off = Vector2.ZERO
+			return
+		g.draw_off.y += snk * 34.0
+		col.a *= 1.0 - snk
 	# 轮廓光：深色怪物在灯光外也能看清（颜色 >1，抵消环境暗色）
 	if e.get("part", false):
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
@@ -2985,9 +3083,14 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
 		if not Cfg.outline and g.tex.has(name + "_white"):
 			_spr_outline(name, frames, frame, bpos, sc, flip, Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.8), anc, sq)
+	var srim = e.get("sfx_rim")   # 主题机制要求的本体描边（萨米意志震落跪地：金色描边 + 心跳 = 现在去打，themes/sami/mech/mech_fx._will_quake 写，纯画面）
+	if srim is Color and g.tex.has(name + "_white"):
+		for off in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:   # 四向各偏 1 美术像素，描边加粗到约 2 格
+			_espr_outline(name, frames, frame, bpos + off, sc, flip, srim, anc, sq)
 	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
-	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false))) or _rim_on(e)):
+	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
+	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
 		var oc := Color(2.2, 2.0, 2.6, 0.5) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL

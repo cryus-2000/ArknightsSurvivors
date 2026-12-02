@@ -5,6 +5,7 @@ extends Node2D
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
 const D = preload("res://scripts/data.gd")
+const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（docs/412）
 const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")   # 界面动效时钟与缓动（docs/62 §2.7）
 const A = preload("res://scripts/art.gd")
@@ -33,6 +34,7 @@ const Telemetry = preload("res://scripts/run/telemetry.gd")
 const PerfReport = preload("res://scripts/core/perf_report.gd")
 const CrashBox = preload("res://scripts/core/crash_box.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
+var pause_fonts = preload("res://scripts/core/pause_fonts.gd").new()   # 手机网页暂停时清字形缓存 + 分帧补回（docs/50 §47）
 const WorldView = preload("res://scripts/render/world.gd")
 const HudView = preload("res://scripts/screens/hud.gd")
 const ShopScreen = preload("res://scripts/screens/shop_screen.gd")
@@ -118,6 +120,8 @@ var mechs: Array = mech_by_id.values()   # 挂钩点按这个顺序逐个调
 ## 50 落在中间档，这些效果都不触发；加减写进来也会被 setter 拉回 50。灯光判定半径 lamp_r() 按满灯、灯光增伤不生效（combat.gd）
 const LAMP_NEUTRAL := 50.0
 var has_lamp: bool = mech_by_id.has("lamp")
+## 主题的敌人行为挂钩（萨米 themes/sami/mech/mech_foes.gd，docs/392 §13）：清单里 id 为 foes 的机制；水月没有 = null，各挂钩点都先判空
+var foe = mech_by_id.get("foes")
 var beacon_sys = mech_by_id.get("beacon")  # 引航灯标（主题机制 themes/deep_sea/mech/mech_beacon.gd，docs/49d §13.5 C、docs/364）；没有灯标的主题为 null
 var weapons_sys = WeaponsSys.new(self)   # 子弹与支援装置
 var pickups = Pickups.new(self)   # 掉落与拾取
@@ -313,6 +317,8 @@ var cold_t := 0.0                  # 寒霜剩余秒数（层数整体到时清�
 var cold_immune := 0.0             # 满层冻结后免疫再叠的秒数
 var root_t := 0.0                  # 冻结 / 束缚：不能移动（可以攻击，冲刺挣脱）
 var root_immune := 0.0             # 硬控后免疫秒数
+var frozen_t := 0.0                # 萨米圈外冻结（docs/394 §8.2）：不能移动 / 攻击 / 技能 / 冲刺 / 终结技；水月恒 0
+var cold_move := 1.0               # 萨米寒冷值减速（docs/394 §8.1，mech_cold 每帧写）；水月恒 1
 var wound := 0                     # 侵蚀创口层数：减受治疗 + 每秒掉血
 var wound_t := 0.0
 var nerve_lock := 0.0             # 神经损伤满格后不再累积的秒数（combat.update_nerve）
@@ -528,6 +534,9 @@ const OPT_LATEFX := 1073741824   # 后期特效控制（render/late_fx，docs/29
 const OPT_LOWFX := 2147483648   # 低档颗粒（docs/312，11-07）：置位走旧低档（low_grains 0.4、子弹颗粒整层关），只供 --optab 量净差
 const OPT_HITREACT := 4294967296   # 受击反应第 1 档（fx/hit_react，render/vfx.gd）帧时对照：置位时本帧按关处理（原小后坐 + 原火星）。只供 --optab 量净差（合入时与 OPT_LOWFX 撞位，改 2^32）
 const OPT_DCSQ := 8589934592   # 敌人画法缓存收进受击形变 / 托起（render/world.gd _dc_ok / _dc_emit，docs/313，11-07）：置位走旧写法（这两种状态整只走原路径）。画面相同（--dccheck）
+const OPT_EBPREP := 17179869184   # 敌弹绘制前整理（render/world_ebullet_draw，docs/50 §45，12-01）：单遍挑出第二版画法的弹 + 记下位置 / 缩放 / 贴图 / 弹色；置位走旧写法（四遍各自扫、逐遍重算）。画面相同
+const OPT_MCHOLD := 137438953472  # 中期 Boss 弹显形期点环（render/mid_card_draw.bullets，docs/50 §45）：同一帧方向表缓存、整圈点一次进批；置位走旧写法（逐点 tb_quad）。画面相同
+const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bullet_draw._draw_parts_pk，萨米弹余烬尾焰等，docs/50 §45）：方块顶点直写本地 Packed 数组、一次进批；置位走 _draw_parts_fast（逐个 tb.quad）。画面相同
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）
@@ -650,7 +659,9 @@ static func preload_tex_names() -> Array:
 		var nsa = csp.get("noshield", {}).get("art", {}) if csp.get("noshield", {}) is Dictionary else {}
 		for kind in nsa:   # 星熊无盾帧条（_ready 也加载）：以前漏在名单外，开局 / 演示时当场算法线 100–230 ms 一张
 			names.append(str(nsa[kind]))
-	names.append_array(V6_FRAMES.keys())
+	for v in V6_FRAMES:
+		if v6_enemy_base(str(v)) != "":
+			names.append(v)
 	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
@@ -660,7 +671,7 @@ static func preload_tex_names() -> Array:
 		names.append(n)
 		for suffix in ENEMY_SUFFIXES:
 			names.append(n + suffix)
-	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Cfg.map_id)))
+	var mj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.map_path(Map.resolve_id(Cfg.map_id))))
 	if mj is Dictionary:
 		for pr in mj.get("props", []):
 			names.append(pr.tex)
@@ -677,7 +688,7 @@ func _wants_foot(n: String) -> bool:
 	for k in D.ENEMIES:
 		if str(D.ENEMIES[k].get("anchor", "")) == "foot" and D.ENEMIES[k].get("tex", "") == n:
 			return true
-	return A.has_override(n) and tex[n].get_height() / A.hires_of(tex[n]) >= 32
+	return A.has_override(n) and A.uncropped_height(tex[n]) / A.hires_of(tex[n]) >= 32   # 原帧高（手机网页敌人帧条裁了透明边，art.gd _crop_enemy）
 
 
 ## 一个敌人贴图名的整套加载：本体 + 白色剪影 + 脚底锚点 + ENEMY_SUFFIXES 帧条（_death 不要剪影）。_ready 的预载与网页版按需加载共用
@@ -723,7 +734,8 @@ static func loading_warm_lists() -> Array:
 				if suffix != "_death":
 					whites.append(tn + suffix)
 	for n in V6_FRAMES:
-		if str(n).begins_with("e_") and not skip.has(str(n)):
+		var vb := v6_enemy_base(str(n))
+		if str(n).begins_with("e_") and vb != "" and not skip.has(vb) and not skip.has(str(n)):
 			whites.append(n)   # V6 敌人附加帧条（休眠 / 唤醒 / 狂暴）的白色剪影，_ready 的 tex_v6 段也要
 	var names: Array = []
 	var skip_fx := _deferred_start_fx(_lazy_fx_enabled())
@@ -735,6 +747,8 @@ static func loading_warm_lists() -> Array:
 			if base.ends_with(suffix):
 				base = base.trim_suffix(suffix)
 				break
+		if V6_FRAMES.has(n) and base.begins_with("e_"):
+			base = v6_enemy_base(str(n))   # V6 附加帧条（休眠 / 唤醒 …）按所属本体判推迟，不靠后缀表（docs/50 §46）
 		if not skip.has(base) and not skip_fx.has(n):
 			names.append(n)
 	return [names, whites]
@@ -1042,6 +1056,29 @@ func _prefetch_step() -> void:
 
 
 ## e_saint_dark 是另一位 Boss。最终 Boss 的派生形态仍随主体一起预读。
+## V6 附加帧条（A.V6_FRAMES：e_*_death / 休眠 / 唤醒 …）属于本主题哪种敌人（docs/50 §46）。V6_FRAMES 是两个主题的合表，
+## 以前不分主题全读：水月局读进萨米全部死亡帧条、萨米局读进水月的。返回本主题里最长的匹配本体名；"" = 不是本主题的敌人帧条（或不是 e_）
+## --bal=web/v6_theme_only=0 退回全读（不改画面：别的主题的敌人本局不会刷出来；漏网的照旧走 tex_deferred_miss 补读）
+static func v6_enemy_base(v: String) -> String:
+	if not v.begins_with("e_") or not Cfg.mobile_knob("v6_theme_only", 1.0):
+		return v
+	var best := ""
+	for b in _theme_enemy_bases():
+		var bs := str(b)
+		if bs.length() > best.length() and v.begins_with(bs) and not (bs == "e_saint" and v.begins_with("e_saint_dark")):
+			best = bs
+	return best
+
+
+static func _theme_enemy_bases() -> Array:
+	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]
+	for k in D.ENEMIES:
+		var tn: String = D.ENEMIES[k].tex
+		if not etex.has(tn):
+			etex.append(tn)
+	return etex
+
+
 func _enemy_strip_of(strip: String, base: String) -> bool:
 	return strip.begins_with(base) and not (base == "e_saint" and strip.begins_with("e_saint_dark"))
 
@@ -1211,7 +1248,7 @@ func _ready() -> void:
 	tele = Telegraph.new(self)
 	shots = ShotPool.new(self)
 	eai = EnemyAI.new(self)
-	map = Map.new(self, Cfg.map_id)
+	map = Map.new(self, Map.resolve_id(Cfg.map_id))
 	stats = StatBlock.new()
 	stats.define_all(StatDefs.PLAYER)
 	stats.define_all(StatDefs.ENEMY)
@@ -1284,6 +1321,7 @@ func _ready() -> void:
 			foot_anchor[n] = true
 		if n.begins_with("e_") and tex[n] != null:
 			tex[n + "_white"] = A.white_of(tex[n]) if A.has_override(n) else A.tex(n + "_white")
+	map.apply_shadow()   # 主题软影（萨米 A1，docs/396 §14）：基础贴图读完后换上
 	A.mark("tex_base")
 	# 可选素材：有图就用，没有就用程序效果
 	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
@@ -1328,6 +1366,7 @@ func _ready() -> void:
 		fx_ids[str(o.id)] = true
 	if demo_op != "":
 		fx_ids[demo_op] = true
+	var v6_early := _web_early_enemy_tex() if (OS.has_feature("web") or Cfg.dev_args().has("--bossprefetch")) and demo_op == "" and Cfg.mobile_knob("v6_theme_only", 1.0) else {}
 	for n in V6_FRAMES:
 		if lazy_fx:
 			var ow: String = A.fx_owner(n)
@@ -1335,6 +1374,11 @@ func _ready() -> void:
 				if not tex_lazy_fx.has(ow):
 					tex_lazy_fx[ow] = []
 				tex_lazy_fx[ow].append(n)
+				continue
+		if str(n).begins_with("e_"):
+			var vb := v6_enemy_base(str(n))
+			if vb == "" or (not v6_early.is_empty() and not v6_early.has(vb)):
+				tex_deferred[n] = true   # 别的主题（vb 为空）永远刷不出；本体推迟的随 ensure_enemy_tex 一起读（docs/50 §46）
 				continue
 		tex[n] = A.tex(n)
 		# 敌人的附加帧条（休眠 / 唤醒 / 狂暴）也要白色剪影：受击闪白与轮廓光用
@@ -1360,6 +1404,7 @@ func _ready() -> void:
 	var cm := CanvasModulate.new()
 	cm.color = map.ambient
 	add_child(cm)
+	map.cm = cm   # 环境光时间关键帧（map.update_env）
 
 	cam = Camera2D.new()
 	add_child(cam)
@@ -1477,9 +1522,9 @@ func _ready() -> void:
 	if demo_op == "":
 		Sfx.cut_target = 20000.0
 		Sfx.vol_target = -4.0
-		vfx.show_banner("深海的潮水正在涌来……")
+		vfx.show_banner(TT.t("run.open", "深海的潮水正在涌来……"))   # docs/412 B20
 	RunSetup.apply_difficulty(self)   # 难度预设 / 批跑难度参数（run/run_setup.gd）
-	perf_context.configured(str(D.DIFF_PRESETS[preset].name) if preset >= 0 else "", tier, diff, meta_cells)
+	perf_context.configured(D.diff_name(preset) if preset >= 0 else "", tier, diff, meta_cells)
 	sync_stats()
 	hp = max_hp
 	hp_trail = hp
@@ -1923,6 +1968,7 @@ func _process(delta: float) -> void:
 	wheel.update(delta)   # 指挥圆盘：真实帧间隔（悬停 / 松开判定 / 测试计划）
 	var dt: float = min(delta, 0.05 * Cfg.test_speed())   # 无敌测试包倍速：time_scale 放大了 delta，封顶同乘（正式包 test_speed 恒 1）
 	var simulated_dt := 0.0
+	pause_fonts.step(self)
 	if state != _last_state:
 		_last_state = state
 		if trial.active and (state == S.WIN or state == S.DEAD):
@@ -2290,6 +2336,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
 		return
+	if state == S.PLAY:
+		for m in mechs:
+			if m.on_key(k):   # 主题机制的按键（萨米密文板宣告 T，docs/411）；其余主题空操作
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
+				return
 	if k == KEY_F8 and state == S.PLAY and (OS.is_debug_build() or Cfg.build_audience() == "internal"):   # ④ 移动粘滞试手感（用户 10-24）：只在对内包 / 调试版
 		sticky_on = not sticky_on
 		_mv_s = Vector2.ZERO
@@ -2500,7 +2552,7 @@ func hud_live() -> bool:
 
 
 func _try_dash() -> void:
-	if not dash_ready() or dash_t > 0.0 or state != S.PLAY or (ult != null and ult.playing()):
+	if not dash_ready() or dash_t > 0.0 or state != S.PLAY or (ult != null and ult.playing()) or frozen_t > 0.0:
 		return
 	dash_dir = (move_in if move_in != Vector2.ZERO else Vector2(facing, 0)).normalized()
 	dash_t = DASH_TIME
@@ -2552,7 +2604,7 @@ func _update(dt: float) -> void:
 	elif auto_play != null and auto_play.want_dash:
 		auto_play.want_dash = false
 		_try_dash()   # 普通机器人出圈回圈时冲刺（autotest.bot_move）
-	if pstun > 0.0 or root_t > 0.0 or (ult != null and ult.playing()):
+	if pstun > 0.0 or root_t > 0.0 or frozen_t > 0.0 or (ult != null and ult.playing()):
 		mv = Vector2.ZERO   # 终结技播放中（ult.playing）：移动输入只给瞄准用（move_in 保留），队长原地不动
 	moving = mv != Vector2.ZERO
 	leader_still_t = 0.0 if moving or dash_t > 0.0 or pstun > 0.0 or root_t > 0.0 else leader_still_t + dt
@@ -2562,13 +2614,13 @@ func _update(dt: float) -> void:
 		if mv.x != 0.0 and swing_face <= 0.0:
 			facing = sign(mv.x)
 	# 溟痕：陷在里面移动速度 -45%；Boss 战里僵直 / 攻速减缓换成的减速也乘在这里，Boss 存活期间合计不低于 0.7（combat.move_mult）
-	var mspd: float = speed * combat.move_mult((1.0 - 0.45 * in_mire) * rej_slow * combat.ctrl_slow())
+	var mspd: float = speed * combat.move_mult((1.0 - 0.45 * in_mire) * rej_slow * combat.ctrl_slow()) * cold_move
 	if sticky_on or Bal.v("feel/move_sticky", 0.0) > 0.0:
 		if fire_slow_t > 0.0:
 			fire_slow_t -= dt
 			mspd *= 1.0 - Bal.v("feel/fire_slow", 0.25)
 		_mv_s = _mv_s.move_toward(mv, dt / maxf(0.01, Bal.v("feel/accel_t", 0.06)))
-		if pstun > 0.0 or root_t > 0.0:
+		if pstun > 0.0 or root_t > 0.0 or frozen_t > 0.0:
 			_mv_s = Vector2.ZERO
 		mv = _mv_s
 	pvel = mv * mspd

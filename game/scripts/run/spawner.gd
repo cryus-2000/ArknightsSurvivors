@@ -3,9 +3,11 @@ extends RefCounted
 ## 敌人的行为在 enemies/enemy_ai.gd，敌人的逐帧更新仍在 game.gd _update_enemies。2026-09-26 从 game.gd 拆出。
 
 const D = preload("res://scripts/data.gd")
+const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（docs/412）
 const DmgCurve = preload("res://scripts/run/dmg_curve.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json 数值旋钮（docs/27）
+const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题门面（萨米中期 Boss 刷怪旋钮）
 
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
@@ -153,6 +155,20 @@ func pick_elite() -> String:
 ## 最终 Boss 登场时，还没打死的中期 Boss 撤场、不给奖励（用户 9/27，docs/38 B1 ②）：直接移除，不走 kill()（不掉落、不计击杀），
 ## 顺带取消它的预警；7:00 时两只中期 Boss 共存，不撤
 ## 中期池第 i 组里有没有和已出场的 Boss 是同一人物（SAME_PERSON）
+## mid_prefer_new_family 用：这一组里有没有和已抽组同 family 的 Boss
+func _family_used(i: int) -> bool:
+	var used := {}
+	for u in mid_used:
+		for t in D.MID_POOL[u]:
+			var f := str(D.ENEMIES.get(str(t), {}).get("family", ""))
+			if f != "":
+				used[f] = true
+	for t in D.MID_POOL[i]:
+		if used.has(str(D.ENEMIES.get(str(t), {}).get("family", ""))):
+			return true
+	return false
+
+
 func person_used(i: int) -> bool:
 	var used := {}
 	for u in mid_used:
@@ -227,7 +243,7 @@ func boss_mob_room() -> int:
 			cap = int(final_knob("trickle_cap"))   # 少量补怪的存活杂兵上限（final/trickle_cap，直接数值）
 			raw = true
 	elif mid_boss_up():
-		return int(max_alive() * Bal.v("spawn/mid_boss_cap_mult", 1.0)) - mob_count()
+		return int(max_alive() * mid_knob("mid_boss_cap_mult")) - mob_count()
 	if cap <= 0:
 		return max_alive()
 	return (cap if raw else dens_cap(cap)) - mob_count()
@@ -250,6 +266,13 @@ func mobs_stopped() -> bool:
 		if not b.dead and is_final_boss_type(str(b.get("type", ""))):
 			return true
 	return false
+
+
+## 中期 Boss 在场时的刷怪旋钮：萨米主题优先读 spawn/<键>_sami（协调人 11-26：萨米中期 Boss 要让玩家怕 Boss 本人，普通怪再压低；水月不动）
+func mid_knob(key: String) -> float:
+	if ThemePack.id() == "sami" and Bal.v("spawn/" + key + "_sami", -1.0) >= 0.0:
+		return Bal.v("spawn/" + key + "_sami", 1.0)
+	return Bal.v("spawn/" + key, 1.0)
 
 
 ## 中期 Boss（3:30 / 7:00）在场且最终 Boss 未到：普通刷怪照常（× spawn/mid_boss_rate、上限 × mid_boss_cap_mult），
@@ -341,11 +364,15 @@ func _boss_group(idx: int) -> Array:
 			g.ending = tb   # 无敌测试包网址 boss=（只测试包）：强制最终 Boss
 			if g.get("endg") != null:
 				g.endg.cur = tb   # 结局色 / 结算标题同步
-		return [D.ENDINGS[g.ending].boss]
+		return D.ENDINGS[g.ending].get("boss_group", [D.ENDINGS[g.ending].boss])   # 双 Boss 结局（萨米终始：哈兰杜汗 + 路加萨尔古斯）；水月结局没有 boss_group
 	var pool: Array = []
 	for i in D.MID_POOL.size():
 		if not mid_used.has(i) and (idx != 1 or D.MID_FIRST.is_empty() or D.MID_FIRST.has(i)) and not person_used(i):
 			pool.append(i)
+	if D.MID_PREFER_NEW_FAMILY and not mid_used.is_empty():
+		var fresh: Array = pool.filter(func(i): return not _family_used(i))
+		if not fresh.is_empty():
+			pool = fresh
 	var pick: int = pool[g.rng_spawn.randi() % pool.size()]
 	if g.force_boss >= 0 and not mid_used.has(g.force_boss):
 		pick = g.force_boss
@@ -423,7 +450,7 @@ func update(dt: float) -> void:
 	if g.threat < D.THREAT.size() - 1 and g.t >= D.THREAT[g.threat + 1].t:
 		g.threat += 1
 		var tr: Dictionary = D.THREAT[g.threat]
-		g.vfx.show_banner("威胁上升 · %s —— 新的海嗣浮现" % tr.name)
+		g.vfx.show_banner(TT.t("threat.up", "威胁上升 · %s —— 新的海嗣浮现") % tr.name)   # docs/412 B19
 		Sfx.play("roar", -1.0, 0.75, 0.0)
 		g.vfx.shake_screen(0.8)
 		if mid_boss_up():
@@ -444,7 +471,7 @@ func update(dt: float) -> void:
 		elif fin:
 			rate *= Bal.v("enemy/spawn_boss_mult_final", Bal.v("enemy/spawn_boss_mult", 0.8))
 		else:
-			rate *= Bal.v("spawn/mid_boss_rate", 1.0)
+			rate *= mid_knob("mid_boss_rate")
 	if g.lamp < 30.0:
 		rate *= Bal.v("enemy/spawn_dark_mult", 1.15)
 	var dens := density()
@@ -1253,6 +1280,8 @@ func spawn_enemy(type: String, pos: Vector2) -> Dictionary:
 	# 休眠的敌人（钵海收割者）从屏幕外刷出来就看不到了：改放到主控周围 330–480 的海床上当伏兵；大群里的会在刷出后唤醒
 	if e.dormant and pos.distance_to(g.ppos) > 700.0:
 		e.pos = g.map.push_out(g.ppos + Vector2.from_angle(g.rng_spawn.randf() * TAU) * g.rng_spawn.randf_range(330.0, 480.0), e.r)
+	if g.foe != null:
+		g.foe.on_enemy_spawned(e)   # 主题（萨米）：坍缩范式改生命 / 移速（docs/394 §2）
 	g.enemies_sys.admit(e)   # 唯一出生口（docs/101 B5）：槽位 + id 表
 	check_enemy(e, type)
 	return e
@@ -1295,7 +1324,7 @@ func spawn_chest(pos: Vector2) -> void:
 ## 是否伪装成箱形恐鱼：约 15%；持有补给箱钥匙（docs/57 P17）期间不出。随机数先抽再判断，钥匙不改变 g.rng 的消耗
 func _mimic_roll() -> bool:
 	var roll: bool = g.rng_spawn.randf() < 0.15
-	return roll and g.rfx.rule("chest_keys") <= 0
+	return roll and g.rfx.rule("chest_keys") <= 0 and D.ENEMIES.has("mimic")   # 主题没有箱形恐鱼（萨米）就不伪装；随机数照抽
 
 
 ## 箱形恐鱼现形

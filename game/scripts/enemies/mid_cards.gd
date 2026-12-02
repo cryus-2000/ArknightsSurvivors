@@ -26,14 +26,14 @@ static func shot(g, e: Dictionary, pos: Vector2, ang: float, spd: float, tier: i
 			total += 1
 			if int(b.get("source_id", -1)) == int(e.id):
 				own += 1
-	if own >= OWNER_CAP or total >= TOTAL_CAP:
+	if own >= int(e.get("shot_cap", OWNER_CAP)) or total >= TOTAL_CAP:   # shot_cap：单只 Boss 可覆盖（11-30 萨米结局 Boss 320，水月不设 = 原样 150）
 		return false
 	_add(g, e, pos, ang, spd, tier, o)
 	return true
 
 
 static func _add(g, e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, o: Dictionary) -> void:
-	var r: float = [5.0, 7.0, 10.0][clampi(tier, 0, 2)]
+	var r: float = [5.0, 7.0, 10.0, 12.0][clampi(tier, 0, 3)]   # tier 3 = 重弹（可见约 14，11-26 水月加强：docs/359 §2.6 中期每幕 ≥1 招可见半径 ≥14）
 	var hold: float = float(o.get("hold", 0.0))
 	var v0: Vector2 = Vector2.from_angle(ang) * spd
 	var b := {"pos": pos, "vel": Vector2.ZERO if hold > 0.0 else v0, "v0": v0, "dmg": e.dmg * float(o.get("mult", 0.45)) * Bal.v("boss/mid_pattern_dmg", 0.7), "r": r,

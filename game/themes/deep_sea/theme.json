@@ -66,5 +66,14 @@
     "ishar": "res://themes/deep_sea/mod/ishar_encounter.gd",
     "duck": "res://themes/deep_sea/mod/duck_lord.gd",
     "knight": "res://themes/deep_sea/mod/knight.gd"
+  },
+  "pick": {
+    "_doc": "切换主题界面（docs/416 §9，方向 A 斜切双幕，build/theme_pick_mock/DESIGN.md）：en_pre 小字前缀、en 英文名（原作字标写法）、name_font serif / heavy、en_font serif / montserrat、emblem 徽记、accent 强调色、fx 过场招牌效果 snow（宣告菱形 + 风雪白屏）/ ripple（水纹 + 沉入深蓝）",
+    "en": "MIZUKI & CAERULA ARBOR",
+    "name_font": "serif",
+    "en_font": "serif",
+    "emblem": "res://themes/deep_sea/ui/emblem.png",
+    "accent": "#9DE5EF",
+    "fx": "ripple"
   }
 }

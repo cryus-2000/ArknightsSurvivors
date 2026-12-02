@@ -15,6 +15,7 @@ uniform float toe = 1.0;            // 暗部伽马（>1 压暗部），只作�
 uniform float pivot = 0.35;
 uniform float sat = 0.0;            // 饱和度增量（0.1 = +10%，按鲜艳度：灰的多加、已饱和 / 高光少加）
 uniform float hurt = 0.0;           // 0..1 受伤红边
+uniform vec3 hurt_col = vec3(0.9, 0.08, 0.12);   // 受伤边色（主题 map json warn_tint 可改冷色：萨米雪原上红边会把白雪染粉，docs/396 §10）
 uniform float desat = 0.0;
 uniform vec4 wave = vec4(0.5, 0.5, -1.0, 0.0);
 uniform float wave_desat = 0.6;          // 0..1 去色（最终 Boss 击破演出）
@@ -146,7 +147,7 @@ void fragment() {
 	}
 	if (hurt > 0.001) {
 		float edge = smoothstep(0.12, 0.5, r2);
-		col = mix(col, vec3(0.9, 0.08, 0.12), edge * hurt * 0.75);
+		col = mix(col, hurt_col, edge * hurt * 0.75);
 	}
 	COLOR = vec4(col, 1.0);
 }

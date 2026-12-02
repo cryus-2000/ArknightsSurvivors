@@ -31,6 +31,13 @@ const FIELDS := {
 	"medals": "got",             # 蚀刻章 {key: 获得时刻}
 	"medal_best": "maxmap",      # 蚀刻章历史最好进度 {key: 数}
 	"roster_tiers": "list",      # 已首通的难度档（发过人事调度函；11-18 协调人定按主题：新主题首通同一档也发凭证，docs/366 §1.2）
+	# 11-25 起局外成长也按主题（docs/416 §3，用户定：各主题局外成长独立；名册 / 寻访凭证仍共用）
+	"meta_shape": "shape",       # 认知塑造已点的节点（合并：meta_shape_t 较新的一份整组为准，不取并集——重置过的节点不能复活）
+	"meta_shape_t": "max",       # 认知塑造最后修改时刻
+	"meta_earned": "maxmap",     # 累计获得的生机细胞 {设备号: 数量}（逐设备取大，同云存档）
+	"meta_bought": "maxmap",     # 兑换寻访凭证花掉的细胞 {设备号: 数量}
+	"opening_seen": "or",        # 看过完整的标题开场（各主题开场不同）
+	"seen_shows": "list",        # 看过的解锁演出
 }
 ## 内存里全部解锁（调试 / 对内包）时真实值在 Cfg._real_progress 的字段
 const REAL_KEYS := ["diff_unlocked", "seen_relics", "endings_cleared"]
@@ -38,7 +45,8 @@ const REAL_KEYS := ["diff_unlocked", "seen_relics", "endings_cleared"]
 
 static func defaults() -> Dictionary:
 	return {"endings_cleared": [], "gallery_seen": [], "seen_relics": [], "event_log": {}, "diff_unlocked": 0, "diff_best": {},
-		"meta_bounty": [], "medals": {}, "medal_best": {}, "roster_tiers": []}
+		"meta_bounty": [], "medals": {}, "medal_best": {}, "roster_tiers": [],
+		"meta_shape": {}, "meta_shape_t": 0, "meta_earned": {}, "meta_bought": {}, "opening_seen": false, "seen_shows": []}
 
 
 ## 当前主题的进度（从 Cfg 字段拷出来；全部解锁时取真实值）
@@ -56,9 +64,9 @@ static func restore(cfg, d: Dictionary) -> void:
 	var df := defaults()
 	for f in FIELDS:
 		var v = d.get(f, df[f])
-		if typeof(v) != typeof(df[f]) and not (f == "diff_unlocked" and v is float):
+		if typeof(v) != typeof(df[f]) and not ((f == "diff_unlocked" or f == "meta_shape_t") and v is float):
 			v = df[f]
-		if f == "diff_unlocked":
+		if f == "diff_unlocked" or f == "meta_shape_t":
 			v = int(v)
 		cfg.set(f, v.duplicate(true) if (v is Array or v is Dictionary) else v)
 
@@ -87,6 +95,13 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 				out[f] = CloudPack.merge_med({"best": x}, {"best": y}).best
 			"evlog":
 				out[f] = merge_evlog(x, y)
+			"or":
+				out[f] = bool(x) or bool(y)
+			"shape":   # 较新的一份整组为准（同云存档 meta.t 的规则）；时刻相同取 b
+				var ta := int(a.get("meta_shape_t", 0))
+				var tb := int(b.get("meta_shape_t", 0))
+				var pick = x if (has_a and (not has_b or ta > tb)) else y
+				out[f] = (pick as Dictionary).duplicate(true) if pick is Dictionary else {}
 	return out
 
 
@@ -151,7 +166,9 @@ static func read_legacy(c: ConfigFile) -> Dictionary:
 	var out := {}
 	for pair in [["progress", "endings_cleared", "endings_cleared"], ["progress", "gallery_seen", "gallery_seen"], ["progress", "seen_relics", "seen_relics"],
 			["progress", "event_log", "event_log"], ["progress", "diff_unlocked", "diff_unlocked"], ["progress", "diff_best", "diff_best"],
-			["meta", "bounty", "meta_bounty"], ["medals", "got", "medals"], ["medals", "best", "medal_best"], ["roster", "tiers", "roster_tiers"]]:
+			["meta", "bounty", "meta_bounty"], ["medals", "got", "medals"], ["medals", "best", "medal_best"], ["roster", "tiers", "roster_tiers"],
+			["meta", "shape", "meta_shape"], ["meta", "shape_t", "meta_shape_t"], ["meta", "earned", "meta_earned"], ["meta", "bought", "meta_bought"],
+			["progress", "opening_seen", "opening_seen"], ["progress", "seen_shows", "seen_shows"]]:
 		if c.has_section_key(pair[0], pair[1]):
 			out[pair[2]] = c.get_value(pair[0], pair[1])
 	return out
@@ -169,6 +186,12 @@ static func write_legacy(c: ConfigFile, d: Dictionary) -> void:
 	c.set_value("medals", "got", d.get("medals", df.medals))
 	c.set_value("medals", "best", d.get("medal_best", df.medal_best))
 	c.set_value("roster", "tiers", d.get("roster_tiers", df.roster_tiers))
+	c.set_value("meta", "shape", d.get("meta_shape", df.meta_shape))
+	c.set_value("meta", "shape_t", d.get("meta_shape_t", df.meta_shape_t))
+	c.set_value("meta", "earned", d.get("meta_earned", df.meta_earned))
+	c.set_value("meta", "bought", d.get("meta_bought", df.meta_bought))
+	c.set_value("progress", "opening_seen", d.get("opening_seen", df.opening_seen))
+	c.set_value("progress", "seen_shows", d.get("seen_shows", df.seen_shows))
 
 
 ## ---- 云存档：prog.th 里一个主题的正文（短键，同 prog 的旧键）

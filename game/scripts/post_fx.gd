@@ -8,6 +8,7 @@ const A = preload("res://scripts/art.gd")
 var rect: ColorRect
 var mat: ShaderMaterial
 var hurt := 0.0        # 由 game.gd 写入
+var hurt_col := Color(0.9, 0.08, 0.12)   # 受伤边色（hud 按主题 warn_tint 写；缺省红）
 var crowd := 0.0       # 特效密度 0–1（render/world.gd 写入）：后期满屏特效时辉光减半，免得整片过曝
 var bloom_cut := 0.5   # crowd = 1 时辉光减掉的比例（render/declutter 的 bloom_cut，world.gd 写入）
 var wave := Vector4(0.5, 0.5, -1.0, 0.0)   # 反色 / 去色波（逻各斯时停，ult.gd _wave_tick 写）：xy 屏幕 uv 圆心、z 半径（屏高为单位，< 0 关）、w 反色强度
@@ -151,6 +152,7 @@ func _process(delta: float) -> void:
 	var br: float = Cfg.brightness * Bal.v("render/ambient_gain", 1.05)
 	mat.set_shader_parameter("brightness", br)
 	mat.set_shader_parameter("hurt", hurt)
+	mat.set_shader_parameter("hurt_col", Vector3(hurt_col.r, hurt_col.g, hurt_col.b))
 	mat.set_shader_parameter("desat", desat)
 	mat.set_shader_parameter("wave", wave)
 	mat.set_shader_parameter("wave_desat", wave_desat)

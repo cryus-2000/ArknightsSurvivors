@@ -1,0 +1,120 @@
+{
+ "_doc": "萨米敌人攻击特效主形帧条（docs/401）：tools/sami_fx_bake.py 生成，勿手改。size / origin 单位是 1x 纹素（游戏里 ×2 = 世界像素）。",
+ "husk_hit": {
+  "frames": 6,
+  "fps": 15,
+  "size": [
+   15,
+   32
+  ],
+  "origin": [
+   4,
+   16
+  ],
+  "part": "slash"
+ },
+ "caster_star": {
+  "frames": 6,
+  "fps": 15,
+  "size": [
+   16,
+   12
+  ],
+  "origin": [
+   8,
+   6
+  ],
+  "part": "star"
+ },
+ "caster_pop": {
+  "frames": 5,
+  "fps": 15,
+  "size": [
+   23,
+   25
+  ],
+  "origin": [
+   11,
+   12
+  ],
+  "part": "pop"
+ },
+ "icebug_nova": {
+  "frames": 9,
+  "fps": 15,
+  "size": [
+   60,
+   60
+  ],
+  "origin": [
+   30,
+   30
+  ],
+  "part": "nova"
+ },
+ "blade_charge": {
+  "frames": 15,
+  "fps": 15,
+  "size": [
+   56,
+   56
+  ],
+  "origin": [
+   28,
+   28
+  ],
+  "part": "charge"
+ },
+ "blade_star": {
+  "frames": 6,
+  "fps": 15,
+  "size": [
+   32,
+   24
+  ],
+  "origin": [
+   16,
+   12
+  ],
+  "part": "star"
+ },
+ "blade_slash": {
+  "frames": 6,
+  "fps": 15,
+  "size": [
+   31,
+   76
+  ],
+  "origin": [
+   8,
+   37
+  ],
+  "part": "slash"
+ },
+ "blade_pop": {
+  "frames": 5,
+  "fps": 15,
+  "size": [
+   33,
+   28
+  ],
+  "origin": [
+   17,
+   17
+  ],
+  "part": "pop"
+ },
+ "blade_nova": {
+  "frames": 9,
+  "fps": 15,
+  "size": [
+   69,
+   70
+  ],
+  "origin": [
+   34,
+   35
+  ],
+  "part": "nova"
+ }
+}

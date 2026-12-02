@@ -1,31 +1,88 @@
 {
   "_doc": "萨米主题包占位（docs/391 T-R1，11-19）：只为验证主题开关（--theme=sami / build.json theme）和无灯火 / 灯标主题能进局。数据与地图暂时全指向水月（themes/deep_sea/data），没有机制、没有模块（g.knight 用 scripts/core/knight_none.gd，g.ishar / g.duck 为 null）。T-B1 起由主题会话换成萨米自己的 data / maps / mech / mod（docs/369 清单）。",
   "id": "sami",
-  "name": "萨米的意志",
+  "name": "探索者的银凇止境",
   "data": {
-    "waves": "res://themes/deep_sea/data/waves.json",
-    "enemies": "res://themes/deep_sea/data/enemies.json",
-    "events_v2": "res://themes/deep_sea/data/events_v2.json",
-    "relics": "res://themes/deep_sea/data/relics.json",
-    "relic_effects": "res://themes/deep_sea/data/relic_effects.json",
+    "waves": "res://themes/sami/data/waves_full.json",
+    "enemies": "res://themes/sami/data/enemies.json",
+    "events_v2": "res://themes/sami/data/events_v2.json",
+    "relics": "res://themes/sami/data/relics.json",
+    "relic_effects": "res://themes/sami/data/relic_effects.json",
     "meta_tree": "res://data/meta_tree.json",
     "meta_roots": "res://data/meta_roots.json",
-    "guide": "res://themes/deep_sea/data/guide.json",
-    "onboard": "res://themes/deep_sea/data/onboard.json",
-    "lore": "res://themes/deep_sea/data/lore.json",
+    "guide": "res://themes/sami/data/guide.json",
+    "onboard": "res://themes/sami/data/onboard.json",
+    "lore": "res://themes/sami/data/lore.json",
     "medals": "res://themes/deep_sea/data/medals.json",
     "medals_layout": "res://themes/deep_sea/data/medals_layout.json",
     "doctor": "res://data/doctor.json",
-    "enemy_pixels": "res://themes/deep_sea/data/enemy_pixels.json",
-    "enemy_redraw": "res://themes/deep_sea/data/enemy_redraw.json",
+    "enemy_pixels": "res://themes/sami/data/enemy_pixels.json",
+    "enemy_redraw": "res://themes/sami/data/enemy_redraw.json",
     "ult_text": "res://data/ult_text.json",
     "ult_audio": "res://data/ult_audio.json"
   },
-  "mechanics": [],
-  "maps": {
-    "dir": "res://themes/deep_sea/data/maps",
-    "default": "deep_sea"
+  "relic_exclude": {
+    "_doc": "过渡措施（docs/413 §4，11-25 协调人派）：萨米还借用水月藏品表，这些是灯火 / 灯油 / 灯标 / 深蓝 / 恐鱼 / 审判庭 / 猎潮的骑士专属的藏品，萨米下不进任何候选池（relic_db.pool）。萨米自己的藏品表做好后删掉本段。带「神经损伤」的几件按用户定保留。",
+    "ids": [30, 31, 32, 46, 204, 205, 218, 219, 220, 221, 222, 223, 225, 229, 242, 243, 246, 247, 248, 249, 250, 255]
   },
-  "assets": {},
-  "modules": {}
+  "ui": {
+    "_doc": "萨米界面主题项（docs/413）：difficulty_colors = 选难度页三档档位色（霜白 / 冷灰 / 淡坍缩紫，不用水月的青 / 黄 / 红），difficulty_mark = 左栏未选档位小方块",
+    "difficulty_colors": ["#dfe6ec", "#a9b8c6", "#b4a3dd"],
+    "difficulty_mark": "#8fa0ad",
+    "event_skin": "res://themes/sami/ui/event_skin.gd",
+    "loading_skin": "res://themes/sami/ui/loading_skin.gd"
+  },
+  "mechanics": [
+    {
+      "id": "sand",
+      "script": "res://themes/sami/mech/mech_sand.gd"
+    },
+    {
+      "id": "cold",
+      "script": "res://themes/sami/mech/mech_cold.gd"
+    },
+    {
+      "id": "collapse",
+      "script": "res://themes/sami/mech/mech_collapse.gd"
+    },
+    {
+      "id": "kingdom",
+      "script": "res://themes/sami/mech/mech_kingdom.gd"
+    },
+    {
+      "id": "foes",
+      "script": "res://themes/sami/mech/mech_foes.gd"
+    },
+    {
+      "id": "fx",
+      "script": "res://themes/sami/mech/mech_fx.gd"
+    },
+    {
+      "id": "totem",
+      "script": "res://themes/sami/mech/mech_totem.gd"
+    },
+    {
+      "id": "relics",
+      "script": "res://themes/sami/mech/mech_relics.gd"
+    }
+  ],
+  "maps": {
+    "dir": "res://themes/sami/data/maps",
+    "default": "sami"
+  },
+  "assets": {
+    "title_bg_script": "res://themes/sami/ui/title_bg.gd",
+    "difficulty_scene_script": "res://themes/sami/ui/difficulty_scene.gd"
+  },
+  "modules": {},
+  "pick": {
+    "_doc": "切换主题界面（docs/416 §9，方向 A 斜切双幕，build/theme_pick_mock/DESIGN.md）：en_pre 小字前缀、en 英文名（原作字标写法）、name_font serif / heavy、en_font serif / montserrat、emblem 徽记、accent 强调色、fx 过场招牌效果 snow（宣告菱形 + 风雪白屏）/ ripple（水纹 + 沉入深蓝）",
+    "en_pre": "EXPEDITIONER'S",
+    "en": "JOKLUMARKAR",
+    "name_font": "heavy",
+    "en_font": "montserrat",
+    "emblem": "res://themes/sami/ui/emblem.png",
+    "accent": "#C8D6DE",
+    "fx": "snow"
+  }
 }

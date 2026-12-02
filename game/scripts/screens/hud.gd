@@ -6,6 +6,7 @@ extends RefCounted
 const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（docs/412）
 
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
@@ -462,7 +463,7 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 		var ta := clampf(age / 0.6, 0.0, 1.0) * clampf((3.4 - age) / 0.8, 0.0, 1.0)
 		var cy := vs.y * 0.3
 		var jit := Vector2(sin(g.t * 53.0), cos(g.t * 47.0)) * (2.0 if hw and not streams else 0.0)
-		var line := ("海嗣注意到了你的存在……" if g.t < 240.0 else "海嗣自四方合围而来……") if streams or hunt_w else "大 群 来 袭"
+		var line := (TT.t("horde.notice", "海嗣注意到了你的存在……") if g.t < 240.0 else TT.t("horde.surround", "海嗣自四方合围而来……")) if streams or hunt_w else TT.t("horde.big", "大 群 来 袭")   # 萨米改写（docs/412 B17–B18）
 		if ta > 0.0:
 			if streams or hunt_w:
 				# 分股合围 / 围猎只是告知（docs/221 H5）：放到横幅那一带、小一号，不压在队长身前的战场正中
@@ -527,9 +528,11 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 		edge_glow(vs, Color(fc.r, fc.g, fc.b, 0.8 * fk), 120.0)
 	# 受击时屏幕边缘泛红
 	if g.red_flash > 0.0:
-		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.8, 0.05, 0.1, g.red_flash * 0.16))
+		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), _warn(Color(0.8, 0.05, 0.1, g.red_flash * 0.16)))
 		edge_glow(vs, Color(0.9, 0.08, 0.12, g.red_flash * 0.9), 70.0)
 	g.post.hurt = g.hurt_vignette
+	var wt: Array = g.map.theme.get("warn_tint", []) if g.map != null else []
+	g.post.hurt_col = Color(float(wt[0]), float(wt[1]), float(wt[2])) if wt.size() >= 3 else Color(0.9, 0.08, 0.12)
 	if g.state == Game.S.PLAY and g.hp < g.max_hp * 0.3 and g.hp > 0.0:
 		var beat := pow(maxf(0.0, sin(g.t * (5.0 + 5.0 * (1.0 - g.hp / (g.max_hp * 0.3))))), 4.0)
 		edge_glow(vs, Color(0.85, 0.05, 0.12, 0.3 + 0.35 * beat), 110.0)
@@ -680,7 +683,17 @@ func draw_trial_result(vs: Vector2, won: bool) -> void:
 		[["重新演练", "R", "restart"], ["返回主页", "T", "title"]], false, false)
 
 
-func edge_glow(vs: Vector2, col: Color, w: float) -> void:
+## 主题 map json 的 warn_tint = [r, g, b]（萨米雪原，docs/396 §10）：受伤 / 低血 / 寂灭 / 暗淡这类偏红的屏幕边换成这个冷色，
+## 免得红边叠在大片白雪上染成粉色；不偏红的（Boss 换幕闪等）不动。没设就原样
+func _warn(col: Color) -> Color:
+	var wt: Array = g.map.theme.get("warn_tint", []) if g.map != null else []
+	if wt.size() < 3 or col.r < col.g * 2.0 or col.r < 0.2:
+		return col
+	return Color(float(wt[0]), float(wt[1]), float(wt[2]), col.a)
+
+
+func edge_glow(vs: Vector2, col0: Color, w: float) -> void:
+	var col := _warn(col0)
 	var c0 := col
 	var c1 := Color(col.r, col.g, col.b, 0.0)
 	# 合批（docs/50 §13）：四条渐变带一次提交（同样的三角化与顶点色）

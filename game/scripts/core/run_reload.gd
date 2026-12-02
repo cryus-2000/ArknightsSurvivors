@@ -193,9 +193,10 @@ static func wanted(g) -> bool:
 
 
 ## game._do_action("restart" / "title") 在手机网页上改走这里
-static func go(g, what: String) -> void:
+static func go(g, what: String, extra: Dictionary = {}) -> void:
 	mark_stage("reload_request", what)
 	var it := {"act": what, "op": Cfg.character_id, "diff": Cfg.difficulty}
+	it.merge(extra, true)   # 切换主题（docs/416）：theme = 目标主题，加载器按它画重载页 / 启动页
 	it["journey_session"] = _journey.session
 	it["journey_page"] = _journey.page
 	it["journey_run"] = _journey.run
@@ -203,7 +204,7 @@ static func go(g, what: String) -> void:
 window.__syRLUrl=function(extra){var u=location.href.split('#')[0].replace(/([?&])(syrl|_rl)=[^&]*/g,'$1').replace(/[?&]+$/,'');return u+(u.indexOf('?')<0?'?':'&')+'syrl='+encodeURIComponent(j)+(extra||'')};
 try{var bb=JSON.parse(localStorage.getItem('sy_bb')||'null');if(bb&&!bb.end){bb.end='reload';try{localStorage.setItem('sy_bb',JSON.stringify(bb))}catch(e2){localStorage.removeItem('sy_bb')}}}catch(e){}
 var gen=window.__syRLGen=(window.__syRLGen||0)+1;window.__syRLTry=0;window.__syRLFail='';var d=document.createElement('div');d.id='sy-rl';
-d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#000308 url(rl_bg.png) center/cover no-repeat;image-rendering:pixelated';
+d.style.cssText=(it.theme&&it.theme!=='deep_sea')?'position:fixed;inset:0;z-index:2147483647;background:#12171e':'position:fixed;inset:0;z-index:2147483647;background:#000308 url(rl_bg.png) center/cover no-repeat;image-rendering:pixelated';
 var sh=document.createElement('div');sh.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse at 50%% 50%%,rgba(0,3,8,.45) 25%%,rgba(0,3,8,.85) 100%%)';d.appendChild(sh);
 document.documentElement.style.background='#04070a';(document.body||document.documentElement).appendChild(d);
 window.__syRLGo=function(why){if(window.__syRLTry)return;window.__syRLTry=why||'go';

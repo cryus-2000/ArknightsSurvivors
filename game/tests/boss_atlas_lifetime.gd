@@ -12,6 +12,7 @@ class Run extends Canvas:
 	var ebullets := []
 	var draw_off := Vector2.ZERO
 	var optical_on := false
+	var prof_on := false   # 12-01：boss_bullet_draw 加了 --prof 细分（sami-enemy-fx fedb4e98a），桩跟上
 	var t := 0.0
 	var spawner: Object
 	var world: Object
@@ -26,6 +27,8 @@ class Run extends Canvas:
 		return false
 	func tb_flush() -> void:
 		pass
+	func prof_add(_k: String, t0: int) -> int:
+		return t0
 	func tb_circle(_pos, _r, _color, _scale, _sides) -> void:
 		pass
 

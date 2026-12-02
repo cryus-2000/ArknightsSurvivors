@@ -143,6 +143,7 @@ var medals := {}                  # 已获得的蚀刻章 {key: 获得时刻 Uni
 ## 存档按主题分开（docs/366，core/theme_save.gd）：上面主题相关的字段（结局、图鉴、藏品、事件图鉴、难度解锁 / 最佳、首通赏金、蚀刻章）
 ## 始终是当前主题 theme_cur 那一份；别的主题的进度在 theme_saves {id: {字段: 值}}。存档里每个主题一段 [theme_<id>]，旧位置写水月镜像
 var theme_cur := "deep_sea"
+var theme_next := ""   # 标题页选了另一个主题、还没重启（docs/416）：save() 把它写进 [theme] current，重启后 ThemePack 读到
 var theme_saves := {}
 var medal_best := {}              # 蚀刻章的历史最好进度 {key: 数}（协同晋升：一次探索里同时精英二的人数）
 ## 对内包（用户 10-22：要在对内包里测寻访；10-24 开局 10 人 + 20 张；10-26 改：与新玩家同一流程——名册为空 + 新手 10 张、
@@ -594,7 +595,10 @@ func _configure_phone_glyphs() -> void:
 		factor = 1.5
 	elif dev_args().has("--phone-ink-test"):
 		preload("res://scripts/ui.gd").phone_ink = true
-	if factor > 1.0:
+	# 手机网页字形过采样倍率（12-02 docs/50 §46 方案 A 测量）：web/glyph_os（缺省 1 = 按画布倍数）；< 1 时字形按更小的尺寸栅格化再放大
+	var gos: float = load("res://scripts/core/balance.gd").v("web/glyph_os", 1.0) if mobile_web() or dev_args().has("--glyphostest") else 1.0
+	factor *= gos
+	if factor != 1.0:
 		var win := get_window()
 		var refresh := func() -> void:
 			# 仅提高根视口字形图集采样；世界、HUD 的最终画布大小仍跟随原 DPR 上限。
@@ -737,8 +741,8 @@ func _ready() -> void:
 ## 没写的键沿用当前值；版本迁移都在这里：难度 diff_ver（_migrate_progress）、观感 look_ver、旧倍速、旧券、没有 [roster] 段的老存档
 func _read_cfg(c: ConfigFile) -> void:
 	cover_character_id = str(c.get_value("display", "cover_character", "mizuki"))
-	if preload("res://scripts/characters/operator_defs.gd").hidden(cover_character_id):
-		cover_character_id = "mizuki"   # 11-23 暂不上线的干员（operator_defs.HIDDEN）：老存档选过的退回缺省
+	if not preload("res://scripts/characters/operator_defs.gd").usable(cover_character_id):
+		cover_character_id = "mizuki"   # 暂不上线（operator_defs.HIDDEN）或包里没有的干员：老存档选过的退回缺省（11-23 / 11-25）
 	play_speed = float(c.get_value("game", "play_speed", 1.0))
 	if play_speed == 2.0:   # 10-22 删 2× 倍速：旧存档回落到最接近的 1.5×
 		play_speed = 1.5
@@ -812,12 +816,13 @@ func _read_cfg(c: ConfigFile) -> void:
 	roster_spare = c.get_value("roster", "spare", roster_spare)
 	roster_tiers = c.get_value("roster", "tiers", roster_tiers)
 	roster_wish = str(c.get_value("roster", "wish", roster_wish))
-	if preload("res://scripts/characters/operator_defs.gd").hidden(roster_wish):
-		roster_wish = ""   # 意向干员是暂不上线的（operator_defs.HIDDEN）：清掉，免得保底指向抽不到的人
+	if roster_wish != "" and not preload("res://scripts/characters/operator_defs.gd").usable(roster_wish):
+		roster_wish = ""   # 意向干员暂不上线（operator_defs.HIDDEN）或包里没有：清掉，免得保底指向抽不到的人
 	roster_pity = int(c.get_value("roster", "pity", roster_pity))
 	roster_draws = int(c.get_value("roster", "draws", roster_draws))
 	roster_seed = int(c.get_value("roster", "seed", roster_seed))
 	roster_fresh = c.get_value("roster", "fresh", roster_fresh)
+	roster_fresh = roster_fresh.filter(func(x): return preload("res://scripts/characters/operator_defs.gd").usable(str(x)))   # 「刚解锁」高亮只本机存：暂不上线 / 包里没有的直接丢（11-25）；roster_unlocked 原样保留（以后上线还认），用的地方按名单过滤
 	roster_int_grant = bool(c.get_value("roster", "int_grant", roster_int_grant))
 	roster_v = int(c.get_value("roster", "v", 0))
 	toy_support = (c.get_value("toy", "support", []) as Array).map(func(x): return str(x)) if c.get_value("toy", "support", []) is Array else []
@@ -1224,6 +1229,7 @@ func save() -> void:
 	c.set_value("medals", "got", medals)
 	c.set_value("medals", "best", medal_best)
 	_theme_write(c)
+	c.set_value("theme", "current", theme_next if theme_next != "" else theme_cur)   # 记住主题（docs/416 §5）；Toy 包不读它（build.json 锁主题）
 	var ss := _settings_sig()
 	if ss != _set_sig:
 		_set_sig = ss
@@ -1404,7 +1410,7 @@ func cloud_apply(body: Dictionary) -> void:
 			roster_spare = (st0.sp as Dictionary).duplicate()
 		if st0.get("wish") is String:
 			roster_wish = st0.wish
-			if preload("res://scripts/characters/operator_defs.gd").hidden(roster_wish):
+			if roster_wish != "" and not preload("res://scripts/characters/operator_defs.gd").usable(roster_wish):
 				roster_wish = ""
 		for k in ["pity", "draws", "seed"]:
 			if st0.get(k) is float or st0.get(k) is int:

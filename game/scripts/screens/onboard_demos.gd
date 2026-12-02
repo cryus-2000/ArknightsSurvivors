@@ -18,7 +18,8 @@ const C_DEPLOY := Color(0.36, 0.78, 1.0)
 
 ## 每张卡一轮的秒数
 const LOOP := {"move": 4.0, "xp": 4.8, "lamp": 5.2, "recruit": 5.0, "merchant": 5.0, "boss": 4.4, "squad": 4.0,
-	"command": 8.0, "deploy": 8.0, "regroup": 8.0, "drill_end": 4.0, "ult": 4.4, "link": 4.2, "mire": 5.2, "beacon": 5.6, "focus": 7.0}
+	"command": 8.0, "deploy": 8.0, "regroup": 8.0, "drill_end": 4.0, "ult": 4.4, "link": 4.2, "mire": 5.2, "beacon": 5.6, "focus": 7.0,
+	"cold": 6.0, "totem": 5.6}   # 萨米演示局的「寒冷」「密文板」两步（docs/413 §4）
 
 
 static func draw(ci: CanvasItem, id: String, r: Rect2, t: float, ctx: Dictionary) -> void:
@@ -50,6 +51,10 @@ static func draw(ci: CanvasItem, id: String, r: Rect2, t: float, ctx: Dictionary
 			_mire(ci, r, tl, ctx, id)   # 演示局「引航灯标」沿用溟痕卡的画法，点燃后多一行灯火 / 庇护
 		"focus":
 			_focus(ci, r, tl, ctx)
+		"cold":
+			_cold(ci, r, tl, ctx)
+		"totem":
+			_totem(ci, r, tl, ctx)
 	ci.draw_rect(r, Color(1, 1, 1, 0.14), false, 1.0)
 
 
@@ -266,6 +271,70 @@ static func _xp(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 
 
 ## 灯火：怪撞上来，灯火掉一截、光圈缩小、画面变暗 → 拾取灯油，灯火回满
+## 萨米「寒冷」：队长走出安全区（白色细圈），飘雪、寒冷条涨满 → 冻结（冰框、不能动）→ 被推回圈里立刻解冻
+static func _cold(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
+	var zc := P(r, 0.32, 0.6)
+	var zr: float = r.size.y * 0.34
+	ci.draw_arc(zc, zr, 0.0, TAU, 48, Color(0.9, 0.94, 0.97, 0.7), 1.5)
+	var out_k: float = _e(ph(t, 0.3, 1.6))
+	var back_k: float = _e(ph(t, 4.3, 5.2))
+	var x: float = lerpf(lerpf(0.32, 0.78, out_k), 0.36, back_k)
+	var lp := P(r, x, 0.62)
+	var cold: float = clampf(ph(t, 1.0, 3.0), 0.0, 1.0) * (1.0 - back_k)
+	var frozen: bool = t >= 3.0 and t < 4.4
+	# 圈外飘雪：越冷越密
+	for k in 26:
+		var sx: float = fmod(float(k * 37 % 100) / 100.0 + t * 0.05, 1.0)
+		var sy: float = fmod(float(k * 61 % 100) / 100.0 + t * (0.18 + 0.02 * float(k % 4)), 1.0)
+		var sp := P(r, sx, sy)
+		if sp.distance_to(zc) > zr:
+			ci.draw_circle(sp, 1.2, Color(0.92, 0.95, 0.98, 0.35 + 0.5 * cold))
+	fig(ci, ctx.lead, lp, r, t if not frozen else 3.0, 1.0)
+	if frozen:   # 冻结：冰框
+		var h: float = _h(r)
+		var box := Rect2(lp + Vector2(-h * 0.45, -h * 1.15), Vector2(h * 0.9, h * 1.2))
+		ci.draw_rect(box, Color(0.75, 0.86, 0.95, 0.28))
+		ci.draw_rect(box, Color(0.92, 0.96, 1.0, 0.85), false, 1.5)
+		ci.draw_string(ctx.font, box.position + Vector2(box.size.x + 6, 12), UI.Loc.s("冻结"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), Color(0.92, 0.96, 1.0))
+	# 寒冷条（霜白）
+	var br := Rect2(r.position + Vector2(8, 8), Vector2(r.size.x * 0.4, 7))
+	ci.draw_rect(br, Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(br.position, Vector2(br.size.x * cold, br.size.y)), Color(0.86, 0.92, 0.97))
+	ci.draw_rect(br, Color(1, 1, 1, 0.3), false, 1.0)
+	ci.draw_string(ctx.font, br.position + Vector2(br.size.x + 6, 8), UI.Loc.s("寒冷"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), Color(0.9, 0.94, 0.98))
+
+
+## 萨米「密文板」：两块板（布局上 / 本因下）从左右飞到中间的大菱形上下顶点，合上闪一下，飘「坍缩值 −1」
+static func _totem(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
+	var c := P(r, 0.5, 0.52)
+	var R: float = r.size.y * 0.3
+	var fly: float = _e(ph(t, 0.4, 1.6))
+	var flash: float = ph(t, 1.6, 1.9) * (1.0 - ph(t, 1.9, 2.6))
+	var dia := func(p: Vector2, rr: float) -> PackedVector2Array:
+		return PackedVector2Array([p + Vector2(0, -rr), p + Vector2(rr, 0), p + Vector2(0, rr), p + Vector2(-rr, 0)])
+	ci.draw_polyline(_closed(dia.call(c, R)), Color(1, 1, 1, 0.55 + 0.4 * flash), 1.5)
+	ci.draw_polyline(_closed(dia.call(c, R + 6.0)), Color(1, 1, 1, 0.22), 1.0)
+	var lp: Vector2 = P(r, 0.12, 0.3).lerp(c + Vector2(0, -R), fly)
+	var ep: Vector2 = P(r, 0.88, 0.75).lerp(c + Vector2(0, R), fly)
+	var red := Color(0.62, 0.17, 0.17)
+	for q in [lp, ep]:
+		var s: float = r.size.y * 0.085
+		ci.draw_colored_polygon(dia.call(q, s), red)
+		ci.draw_polyline(_closed(dia.call(q, s)), Color(1, 1, 1, 0.9), 1.5)
+	if flash > 0.0:
+		ci.draw_colored_polygon(dia.call(c, R * 0.6), Color(1, 1, 1, 0.25 * flash))
+	var dk: float = ph(t, 2.2, 3.4)
+	if dk > 0.0 and dk < 1.0:
+		ci.draw_string(ctx.font, c + Vector2(R + 10, -12.0 * dk), UI.Loc.s("坍缩值 −1"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), Color(0.7, 0.59, 0.93, 1.0 - dk * 0.6))
+	ci.draw_string(ctx.font, P(r, 0.04, 0.95), UI.Loc.s("布局 + 本因 → 宣告"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), Color(0.85, 0.88, 0.9, 0.8))
+
+
+static func _closed(p: PackedVector2Array) -> PackedVector2Array:
+	var q := p.duplicate()
+	q.append(p[0])
+	return q
+
+
 static func _lamp(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	var hit: float = ph(t, 0.9, 1.05)
 	var refill: float = ph(t, 3.4, 3.8)

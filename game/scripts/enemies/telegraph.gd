@@ -238,7 +238,7 @@ func warn_damage(w: Dictionary, stun_t := 0.0, slow := false) -> void:
 		it[0] = str(w.hit_range)
 	if g.invuln <= 0.0:
 		var hp_before: float = g.hp
-		if g.trial.active:
+		if g.trial.active or g.bench.on:
 			g.trial.move = g.trial.move_tag(w)   # Boss 演练记录：这一下的承伤记到招式名下（enemy_hit 结算完清空）
 		g.combat.enemy_hit(w.dmg, {"corrode": w.corrode, "boss": e.boss, "nerve": float(w.get("nerve", 0.0)),
 			"frost": maxf(float(e.get("frost", 0.0)), float(w.get("frost", 0.0))), "hit_cap": e.get("hit_cap", 0.0), "src_type": e.type, "warn": true}, true_damage, true, it, dsrc)   # 预警系统精英也在用（钻地咬击、踏地），按放招的敌人算
@@ -269,6 +269,10 @@ func warn_resolve(w: Dictionary) -> void:
 	var n0: int = g.fx.size()
 	_resolve(w)
 	var e: Dictionary = w.owner
+	if str(w.get("skin", "")) == "sami_blade":
+		# 萨米主题自画结算爆点（themes/sami/mech/mech_fx._warn_burst，docs/401 §18）：通用细环 / 淡色圆盘 / 光芒 / 一圈颗粒都不画（协调人 11-26：敕令粉圆盘 + 细同心环、木裂泯灭冲白细圆）
+		g.fx = g.fx.slice(0, n0)   # 结算时通用加的画面（ring / explode 淡色圆盘 / tracer / rays …）全部不要，萨米自画
+		return
 	if e.get("boss", false) and Bal.v("render/boss_fx_grains", 1.0) > 0.0:
 		var bc: Color = g.vfx.boss_color(str(e.type))
 		for i in range(n0, g.fx.size()):
@@ -301,6 +305,8 @@ func _resolve(w: Dictionary) -> void:
 		e.atk_until = g.t + 0.35
 	if w.act=="knight_seed": return # The spear landing, not release, emits the impact and pillar warnings.
 	var dv := Vector2.from_angle(w.ang)
+	if w.has("cb"):
+		(w.cb as Callable).call(w)   # 主题 Boss 脚本的结算回调（萨米 sami_boss.gd：结算时补弹幕 / 铺地块）；之后照常按 act 结算
 	if w.act == "final_attack":
 		g.bai.finals.resolve(w)
 		return
@@ -407,10 +413,12 @@ func _resolve(w: Dictionary) -> void:
 			warn_damage(w)
 		"lob":
 			# 轰击（docs/95 §6.2 C，第 2 批用）：固定落点圈结算 + 1.5 秒火光（纯画面）；耗弹由放招方按 ammo_cost 处理
-			if not g.vfx.fx_sprite("fx_saint_shell_burst", w.pos, g.PX * 1.5, 0.0):
-				g.fx.append({"kind": "explode", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c})
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r * 0.8, "life": 1.5, "max": 1.5, "col": Color(c.r * 1.2, c.g * 0.8, c.b * 0.5), "enemy": true})
-			g.vfx.sparks(w.pos, Vector2.UP, Color(1.6, 1.0, 0.5), 16, 280.0)
+			# no_fx：放招方自己画结算特效（萨米 Boss，docs/401），通用火光 / 圈 / 火花都不画（只画面）
+			if not w.get("no_fx", false):
+				if not g.vfx.fx_sprite("fx_saint_shell_burst", w.pos, g.PX * 1.5, 0.0):
+					g.fx.append({"kind": "explode", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c})
+				g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r * 0.8, "life": 1.5, "max": 1.5, "col": Color(c.r * 1.2, c.g * 0.8, c.b * 0.5), "enemy": true})
+				g.vfx.sparks(w.pos, Vector2.UP, Color(1.6, 1.0, 0.5), 16, 280.0)
 			Sfx.play("boom", -2.0, 0.9, 0.0)
 			g.vfx.shake_screen(0.8)
 			warn_damage(w)

@@ -1,0 +1,5 @@
+FarNorthRunes (Heavy) - Copyright (c) 2023, Hypergryph UI team.
+来源：《明日方舟》官网「探索者的银凇止境」页（https://ak.hypergryph.com/is/samiexpedition）引用的
+https://web.hycdn.cn/arknights/is/assets/fonts/FarNorthRunes-Heavy.4369c7.ttf
+本作只截取 A–Z 与空格字形（fontTools subset），用于萨米主题界面里照原作书写的萨米文字。
+用户 11-25 确认可进包（docs/397 §8.6）；版权归鹰角网络所有。

@@ -141,7 +141,7 @@ static func frames() -> Array:
 
 
 static func frame_name(id: String) -> String:
-	return "罗德岛" if id == "follow" else "深海"
+	return "罗德岛" if id == "follow" else preload("res://scripts/core/theme_text.gd").t("share.frame_triple", "深海")   # 萨米：雪原（用户 11-25 定，docs/413）
 
 
 static func frame_unlocked() -> bool:

@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLOCKS = os.path.join(ROOT, "game", "scripts", "characters", "blocks")
 BASE = os.path.join(ROOT, "tools", "node_cue_lint_baseline.json")
 OLD = re.compile(r"\bo\.(fx|sparks)\(")
-NEW = re.compile(r"(_FXR|_MZFX)\.ev\(|\bncue\(")
+NEW = re.compile(r"(_FXR|_MZFX)\.ev\(|\bncue\(|\b_lg_fx\(")   # _lg_fx = 令一段的转平面钩子（seg_ling.gd，内部就是 _FXR.ev）
 FUNC = re.compile(r"^(static\s+)?func\s+(\w+)")
 
 
