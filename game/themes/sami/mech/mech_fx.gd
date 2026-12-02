@@ -849,10 +849,114 @@ func blade_draw(e: Dictionary) -> void:
 		if float(e.get("fx_sk0", -1.0)) >= 0.0:
 			e["fx_sk0"] = -1.0
 			e["fx_up0"] = now
-			_fog(e.pos, 7, 0.6, 0.0, false, 1.1, Vector2(0, -50))
-			sparks(e.pos + Vector2(0, -20), -PI * 0.5, 0.9, 12, 340.0, BLOOD, true, 0.35)
-			embers(e.pos, 7, FOG[2], 150.0, 320.0, 0.5, 4.0)
-		e["sfx_sink"] = clampf(1.0 - (now - float(e.get("fx_up0", -9.0))) / 0.15, 0.0, 1.0)
+			_fog(e.pos, 4, 0.5, 0.0, false, 0.9, Vector2(0, -40))
+			sparks(e.pos + Vector2(0, -20), -PI * 0.5, 0.9, 8, 300.0, BLOOD, true, 0.3)
+			_land(e, now)
+		e["sfx_sink"] = clampf(1.0 - (now - float(e.get("fx_up0", -9.0))) / 0.05, 0.0, 1.0)   # 12-02 用户「漂浮感」：0.15 秒淡入 → 0.05 秒冒出即落地
+	_blade_gait(e, now)
+
+
+## ---- 本体重量感（12-02 用户：利刃漂浮感太强，没有战士的沉重感）。只写画面字段 e.sfx_sq（压扁，锚点脚底）/ e.sfx_dy（world.gd 读），
+## 判定、位置、移速一律不动。走路帧条是原地披风飘动、腿不迈步，所以步伐靠代码：按走过的距离（不按时间）每 STRIDE 落一步，
+## 落脚 0.22 秒压一下（先快后缓回）+ 脚下雪尘 / 墨尘；起步第一步提前落，停步多补一步重的（溅得多）；
+## 出招预警期间重心逐渐压低（越接近出手越低），出手瞬间拔起，之后 0.35 秒收势慢慢回正（硬直感）；
+## 钻出 = 重落地（_land）；击退把本体往上抬的那段（data.enemy_offset 按 kb 抬起，最多 14 px）抵消掉，免得被打飘起来
+const STRIDE := 26.0
+const SNOW_DUST := Color(0.82, 0.87, 0.93)
+
+func _blade_gait(e: Dictionary, now: float) -> void:
+	var lp: Vector2 = e.get("fx_gp", e.pos)
+	var dt: float = clampf(now - float(e.get("fx_gt", now)), 0.0, 0.1)
+	e["fx_gt"] = now
+	e["fx_gp"] = e.pos
+	var step: Vector2 = e.pos - lp
+	var sp: float = step.length() / dt if dt > 0.0 else 0.0
+	var hidden: bool = float(e.get("sfx_sink", 0.0)) > 0.0 or e.has("glide") or float(e.get("sunk_until", 0.0)) > now
+	var walking: bool = not hidden and sp > 6.0 and sp < 180.0
+	if walking:
+		e["fx_wd"] = step.normalized()
+		e["fx_still"] = 0.0
+		if not e.get("fx_walk", false):
+			e["fx_walk"] = true
+			e["fx_stride"] = STRIDE * 0.65   # 起步：第一步很快落下（读成「迈出去」，不是滑出去）
+		var s: float = float(e.get("fx_stride", 0.0)) + step.length()
+		if s >= STRIDE:
+			s = fmod(s, STRIDE)
+			_footfall(e, now, 1.0)
+		e["fx_stride"] = s
+	elif e.get("fx_walk", false) and dt > 0.0:
+		e["fx_still"] = float(e.get("fx_still", 0.0)) + dt
+		if float(e.fx_still) > 0.08 or hidden:   # 停稳了（不是某一帧没动）：补一步重的收脚；沉下去就不补
+			e["fx_walk"] = false
+			e["fx_still"] = 0.0
+			if not hidden:
+				_footfall(e, now, 1.5)
+	var sq := Vector2.ONE
+	var fa: float = now - float(e.get("fx_ff", -9.0))
+	if fa < 0.22:
+		var u: float = fa / 0.22
+		var env: float = (u / 0.2) if u < 0.2 else pow(1.0 - (u - 0.2) / 0.8, 2.0)
+		var hk: float = float(e.get("fx_ffk", 1.0)) * env
+		sq *= Vector2(1.0 + 0.035 * hk, 1.0 - 0.045 * hk)
+	var spz = e.get("sfx_pose")
+	if spz is Dictionary:
+		var rel: float = float(spz.rel)
+		var t0: float = float(spz.t0)
+		if now < rel:   # 出手前压重心
+			var k: float = clampf((now - t0) / maxf(0.05, rel - t0), 0.0, 1.0)
+			k = k * k
+			sq *= Vector2(1.0 + 0.04 * k, 1.0 - 0.06 * k)
+		elif now < rel + 0.4:   # 出手拔起 0.05 秒 → 收势压着慢慢回正
+			var u2: float = (now - rel) / 0.4
+			if u2 < 0.125:
+				sq *= Vector2(0.97, 1.04)
+			else:
+				var r2: float = 1.0 - (u2 - 0.125) / 0.875
+				sq *= Vector2(1.0 + 0.04 * r2, 1.0 - 0.05 * r2)
+	var la: float = now - float(e.get("fx_land", -9.0))
+	if la < 0.24:   # 落地：头 2 帧（0.067 秒）压到底不动（顿），再缓回
+		var env3: float = 1.0 if la < 0.067 else pow(1.0 - (la - 0.067) / 0.173, 2.0)
+		sq *= Vector2(1.0 + 0.1 * env3, 1.0 - 0.13 * env3)
+	e["sfx_sq"] = sq
+	var kb = e.get("kb")
+	e["sfx_dy"] = minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0   # 抵消击退上抬
+	if fx_tl and _fxbpos:
+		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
+		print("FXBP %.3f %.1f %.1f %.1f" % [now, sc.x, sc.y, (kb as Vector2).length() if kb is Vector2 else 0.0])
+
+
+## 落一步：本体压一下（fx_ff / fx_ffk）、脚下溅雪尘 + 一小团墨尘（左右脚交替，偏在前进方向前面一点）
+func _footfall(e: Dictionary, now: float, k: float) -> void:
+	e["fx_ff"] = now
+	e["fx_ffk"] = k
+	var side: float = 1.0 if int(e.get("fx_fn", 0)) % 2 == 0 else -1.0
+	e["fx_fn"] = int(e.get("fx_fn", 0)) + 1
+	var d: Vector2 = e.get("fx_wd", Vector2.RIGHT)
+	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8) + d * 6.0 + d.orthogonal() * side * 5.0
+	var n: int = 3 if k <= 1.0 else 6
+	for i in n:
+		var aa: float = rng.randf_range(-PI, 0.0)
+		_add(foot + Vector2(rng.randf_range(-4, 4), 0), Vector2(cos(aa) * rng.randf_range(25.0, 70.0), sin(aa) * rng.randf_range(20.0, 50.0)) - d * 15.0, rng.randf_range(0.25, 0.4), SNOW_DUST if i % 3 != 2 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 260.0)
+	_fog(foot, 1, 0.45 if k <= 1.0 else 0.6, 0.0, true, 0.45 * k, -d * 10.0 + Vector2(0, -6))
+
+
+## 重落地（雾下钻出）：本体压扁顿 2 帧（fx_land，_blade_gait 画）+ 脚下一圈不规整的雪尘 / 墨尘环往外推 + 2 px 轻震
+func _land(e: Dictionary, now: float) -> void:
+	e["fx_land"] = now
+	var gy: float = g.combat.GROUND_Y
+	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
+	var sd: int = absi(hash(Vector2i(int(foot.x), int(foot.y))))
+	for i in 9:
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		if hs % 5 == 0:
+			continue   # 环上留缺口，不成规整圈
+		var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / 9.0
+		var out := Vector2(cos(aa), sin(aa) * gy)
+		_fog(foot + out * (10.0 + float((hs >> 5) % 12)), 1, 0.5 + float((hs >> 9) % 20) / 100.0, 0.0, true, 0.5 + float((hs >> 3) % 30) / 100.0, out * (70.0 + float((hs >> 11) % 60)))
+	for i in 10:
+		var aa2: float = rng.randf() * TAU
+		_add(foot + Vector2(cos(aa2), sin(aa2) * gy) * 8.0, Vector2(cos(aa2), sin(aa2) * gy) * rng.randf_range(60.0, 130.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if i % 3 != 0 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 380.0)
+	g.world.kick(Vector2(0, 1), 2, 0.1)
 
 
 func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> void:
@@ -1269,6 +1373,14 @@ func _blade_ground(w, now: float) -> void:
 			blade_list.erase(id)
 			continue
 		var snk: float = float(e.get("sfx_sink", 0.0))
+		if snk < 0.95:   # 12-02 用户「漂浮感」：接地阴影要实、要贴脚（通用影子偏淡偏大，且被击退时缩小）
+			var ssq: Vector2 = e.get("sfx_sq", Vector2.ONE)
+			var cr: float = float(e.r) * 0.75 * ssq.x
+			w.tb_flush()
+			cv.draw_set_transform(e.pos + Vector2(0, float(e.r) * 0.8), 0.0, Vector2(1.0, 0.36))
+			cv.draw_circle(Vector2.ZERO, cr, Color(0.03, 0.04, 0.08, 0.32 * (1.0 - snk)))
+			cv.draw_circle(Vector2.ZERO, cr * 0.62, Color(0.02, 0.02, 0.05, 0.38 * (1.0 - snk)))
+			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if snk > 0.05:
 			# 雾下黑影（§11.2 画面要求：黑影是实心椭圆 + 露出雾面的刃尖，穿过非国度地面也看得见）
 			var rr: float = float(e.r) * 0.8   # 12-02：雾下黑影缩小（v6 读成地上一大团黑斑）
@@ -2970,6 +3082,7 @@ var shards: Array = []   # 碎块 [贴图, 位置, 速度, 出生 t, 寿命, 转
 var sfx_flat: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--sfx_flat")
 ## --fxtl（只开发版）：逐帧时间轴日志 FXTL <t> <事件> …（预警出现 / 结算 / 命中 / 压力层出现），tools/sami_fx_timeline.py 画时间轴图
 var fx_tl: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--fxtl")
+var _fxbpos: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--fxbpos")   # 录像跟拍：每帧打印利刃屏幕坐标（FXBP）
 
 
 func _tl(ev: String, info: String) -> void:
