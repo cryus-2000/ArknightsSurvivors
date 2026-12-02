@@ -1,13 +1,13 @@
 # prot
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/prot_test.tscn -- --balance --seed=1 --op=wisadel --bal=boss/leader_2s_cap=0.5 --bal=protect/any_2s_cap=0.55 --bal=boss/fullhp_guard_cd=30 --bal=boss/fullhp_guard_left=0.1
-# 用时 10 秒；结束时全机 Godot 3 个
+# 用时 13 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 BEACON lit cleared=1 in_s=0.0 min_d=9999 hold_s=0.0 via=ring t=788.1 mires=3
 PF FXLAZY t=910.3 skadi n=14 ms=6
-PF FXLAZY t=910.3 kaltsit n=6 ms=9
+PF FXLAZY t=910.3 kaltsit n=6 ms=8
 PF FXLAZY t=930.3 angelina n=11 ms=4
 399 checks, 0 failed
 PROT TESTS PASSED
