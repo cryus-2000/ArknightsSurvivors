@@ -150,8 +150,8 @@ static func _make_shadow(sd: Dictionary) -> Image:
 	var off: Array = sd.get("off", [4, 1])
 	var ox: int = int(off[0])
 	var oy: int = int(off[1])
-	var w: int = 2 * (ox + int(ceil(rx)))
-	var h: int = 2 * (oy + int(ceil(ry)))
+	var w: int = 2 * (absi(ox) + int(ceil(rx)))   # 偏移可为负（水月光从右上来，影子往左下，docs/429 第 1 项）
+	var h: int = 2 * (absi(oy) + int(ceil(ry)))
 	var cc: Array = sd.get("col", [0.12, 0.2, 0.27])
 	var a0: float = float(sd.get("a_core", 0.55))
 	var a1: float = float(sd.get("a_rim", 0.28))

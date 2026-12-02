@@ -2,6 +2,8 @@
   "_doc": "萨米主题包占位（docs/391 T-R1，11-19）：只为验证主题开关（--theme=sami / build.json theme）和无灯火 / 灯标主题能进局。数据与地图暂时全指向水月（themes/deep_sea/data），没有机制、没有模块（g.knight 用 scripts/core/knight_none.gd，g.ishar / g.duck 为 null）。T-B1 起由主题会话换成萨米自己的 data / maps / mech / mod（docs/369 清单）。",
   "id": "sami",
   "name": "探索者的银凇止境",
+  "boss_outline": [0.05, 0.06, 0.11, 0.85],
+  "_boss_outline": "12-02 用户：Boss 白色外描边像浮在图层上 → 1 像素深冷色描边（render/world.gd _boss_ol；不写 = 水月 HDR 冷白轮廓光）",
   "data": {
     "waves": "res://themes/sami/data/waves_full.json",
     "enemies": "res://themes/sami/data/enemies.json",

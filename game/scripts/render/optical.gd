@@ -79,6 +79,20 @@ func _tv(key: String, bal_key: String, def: float) -> float:
 	return float(o[key]) if o.has(key) else Bal.v(bal_key, def)
 
 
+## 主题调色表（docs/429 第 2 项）：map json optical.lut_tex 指定每主题一张 16³ LUT（256×16），换掉缺省 optical_lut.png；
+## 同一次采样、不加绘制步骤。render/theme_lut = 0 换回缺省表（同局轮换量帧 / 对照用）
+var _lut_path := ""
+
+func _theme_lut() -> void:
+	var o: Dictionary = g.map.theme.get("optical", {}) if g.map != null else {}
+	var p: String = str(o.get("lut_tex", "")) if Bal.v("render/theme_lut", 1.0) > 0.0 else ""
+	if p == "":
+		p = "res://shaders/optical_lut.png"
+	if p != _lut_path:
+		_lut_path = p
+		mat.set_shader_parameter("lut", load(p))
+
+
 func _hsv(key: String, h: float, s: float, v: float) -> Color:
 	return Color.from_hsv(Bal.v("render/optical_col_%s_h" % key, h), Bal.v("render/optical_col_%s_s" % key, s), Bal.v("render/optical_col_%s_v" % key, v))
 
@@ -785,6 +799,7 @@ func _process(_dt: float) -> void:
 	pt = _pt("op_trails", pt)
 	mat.set_shader_parameter("emissive_th", _tv("emissive_th", "render/optical_emissive_th", 0.72))
 	mat.set_shader_parameter("lut_on", _tv("lut", "render/optical_lut", 1.0))
+	_theme_lut()
 	mat.set_shader_parameter("sat", Bal.v("render/optical_sat", 1.0))
 	mat.set_shader_parameter("brightness", Cfg.brightness * Bal.v("render/ambient_gain", 1.05))
 	mat.set_shader_parameter("sea_amt", _tv("sea", "render/optical_sea", 0.55))
