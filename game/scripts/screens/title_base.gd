@@ -18,16 +18,20 @@ static func _game() -> GDScript:
 ## 读 game.gd 之前，先按 data/boot_game_order.json（tools/gen_boot_order.py 生成）把那一圈之外、标题页还没读过的对局脚本
 ## 逐个读进缓存（叶子在前，每个只编译它自己），最后才读 game.gd 整圈。以前全在那一次 load() 里一起编译，
 ## 网页 wasm 堆的编译临时内存叠在一起，把容量撑到 286 MB（只涨不缩，docs/50 §51）。直接切到 game.tscn 的地方也先调它
+## 表里也有 game.gd 成员初始化时 load(...).new(self) 的各模块（它们不和 game.gd 互相 preload 了）：桌面后台线程只编 game.tscn
+## （= game.gd 本身），这些模块也在这里（载入页）逐个读，不留到切场景那一帧
+## 读过的留在 _pre_held 里：模块只由这里读、没有别的脚本 preload，不留引用就会被放掉，进局 load() 时再编一遍
+static var _pre_items = null
+static var _pre_held: Array = []
+
 static func game_pre() -> void:
-	if ResourceLoader.has_cached("res://scripts/game.gd"):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/boot_game_order.json"))
-	if not (d is Dictionary):
-		return
-	for it in d.get("items", []):
+	if _pre_items == null:
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/boot_game_order.json"))
+		_pre_items = d.get("items", []) if d is Dictionary else []
+	for it in _pre_items:
 		var p := str(it[0])
 		if not ResourceLoader.has_cached(p) and ResourceLoader.exists(p):
-			load(p)
+			_pre_held.append(load(p))
 			A.memlive("pre:" + p.get_file())
 
 

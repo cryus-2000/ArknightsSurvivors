@@ -9,9 +9,7 @@ const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（
 const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")   # 界面动效时钟与缓动（docs/62 §2.7）
 const A = preload("res://scripts/art.gd")
-const BossAI = preload("res://scripts/boss_ai.gd")
 const Telegraph = preload("res://scripts/enemies/telegraph.gd")
-const ShotPool = preload("res://scripts/enemies/shot_pool.gd")
 const RelicFx = preload("res://scripts/relic_fx.gd")
 const Endings = preload("res://scripts/endings.gd")
 const Touch = preload("res://scripts/touch.gd")
@@ -30,31 +28,22 @@ const StatDefs = preload("res://scripts/core/stat_defs.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json 数值旋钮（docs/27）
 const RunSetup = preload("res://scripts/run/run_setup.gd")   # 开局：难度、批跑 / 测试参数（docs/126 C1）
 const RunEnd = preload("res://scripts/run/run_end.gd")   # 局终：局外结算
-const Telemetry = preload("res://scripts/run/telemetry.gd")
 const PerfReport = preload("res://scripts/core/perf_report.gd")
 const CrashBox = preload("res://scripts/core/crash_box.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
 var pause_fonts = preload("res://scripts/core/pause_fonts.gd").new()   # 手机网页暂停时清字形缓存 + 分帧补回（docs/50 §47）
-const WorldView = preload("res://scripts/render/world.gd")
-const HudView = preload("res://scripts/screens/hud.gd")
-const ShopScreen = preload("res://scripts/screens/shop_screen.gd")
-const ChoicePanel = preload("res://scripts/screens/choice_panel.gd")
+## 各子系统 / 界面模块（combat、world、hud、vfx、spawner……）不在这里 preload，在成员初始化时 load(...).new(self)：
+## 它们都 preload 本脚本（g 带类型），本脚本再 preload 它们就成一圈 39 个脚本、约 1.5 MB 源码，读 game.gd 时整圈一次编译，
+## 网页 wasm 堆的编译临时内存叠在一起把容量撑到 286 MB（只涨不缩）。拆开后各自只编译自己（docs/50 §51）。
+## 出发时 title_base.game_pre 按 data/boot_game_order.json 叶子在前先逐个读好（tools/gen_boot_order.py 扫这里的 load(...).new(self)）
+const DEATH_T := 3.8   # 倒下到结算的退场时长（原 hud.gd；10-28 退场演出 docs/62 §3.21c：1.7 → 2.4；11-05 用户「慢动作和时间可以拉长一点」→ 3.8）
+const DEATH_LAMP_T := 1.6   # 退场时灯圈收拢时长（原 hud.gd）
 const RunStatsScreen = preload("res://scripts/screens/run_stats_screen.gd")
 const HeadhuntScreen = preload("res://scripts/screens/headhunt.gd")
 const Roster = preload("res://scripts/core/roster.gd")
 const Meta = preload("res://scripts/core/meta.gd")
 const EliteMoment = preload("res://scripts/run/elite_moment.gd")   # 精英化时刻演出（docs/249 §2，growth/elite_show）
-const Vfx = preload("res://scripts/render/vfx.gd")
-const Combat = preload("res://scripts/run/combat.gd")
-const Afflict = preload("res://scripts/run/afflict.gd")
-const EnemiesSys = preload("res://scripts/run/enemies.gd")
-const MusicDirector = preload("res://scripts/run/music_director.gd")
-const Progression = preload("res://scripts/run/progression.gd")
 const BuildGuide = preload("res://scripts/run/build_guide.gd")
-const Pickups = preload("res://scripts/run/pickups.gd")
-const WeaponsSys = preload("res://scripts/run/weapons.gd")
-const ShopSys = preload("res://scripts/run/shop.gd")
-const Spawner = preload("res://scripts/run/spawner.gd")
 const PlayClock = preload("res://scripts/run/play_clock.gd")
 const BossBench = preload("res://scripts/run/boss_bench.gd")
 ## 伤害描述符：每次造成伤害前用 _hit(src) 设置，_damage 与藏品规则只读它，不认角色。
@@ -120,8 +109,8 @@ var demo_sys:   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tsc
 			_lz_demo_sys = load("res://scripts/run/demo.gd").new(self)
 		return _lz_demo_sys
 var _lz_demo_sys
-var spawner = Spawner.new(self)   # 刷怪
-var shop_sys = ShopSys.new(self)   # 商人与商店（逻辑）
+var spawner = load("res://scripts/run/spawner.gd").new(self)   # 刷怪
+var shop_sys = load("res://scripts/run/shop.gd").new(self)   # 商人与商店（逻辑）
 var web_focus = preload("res://scripts/web_focus.gd").new()   # 失焦保护（docs/317）：清按住状态、网页版自动暂停、回来把焦点还给画布
 var web_fs = preload("res://scripts/web_fs.gd").new()   # 网页版全屏与 Esc（docs/299）：退出全屏当暂停、P 键暂停、暂停菜单「返回全屏」；只在网页版桌面生效
 var mech_by_id: Dictionary = ThemePack.make_mechanics(self)   # 主题机制 {id: 实例}，清单 mechanics 段的顺序（docs/364；scripts/core/theme_mechanic.gd）
@@ -133,24 +122,24 @@ var has_lamp: bool = mech_by_id.has("lamp")
 ## 主题的敌人行为挂钩（萨米 themes/sami/mech/mech_foes.gd，docs/392 §13）：清单里 id 为 foes 的机制；水月没有 = null，各挂钩点都先判空
 var foe = mech_by_id.get("foes")
 var beacon_sys = mech_by_id.get("beacon")  # 引航灯标（主题机制 themes/deep_sea/mech/mech_beacon.gd，docs/49d §13.5 C、docs/364）；没有灯标的主题为 null
-var weapons_sys = WeaponsSys.new(self)   # 子弹与支援装置
-var pickups = Pickups.new(self)   # 掉落与拾取
-var progression = Progression.new(self)   # 升级与藏品发放（逻辑）
+var weapons_sys = load("res://scripts/run/weapons.gd").new(self)   # 子弹与支援装置
+var pickups = load("res://scripts/run/pickups.gd").new(self)   # 掉落与拾取
+var progression = load("res://scripts/run/progression.gd").new(self)   # 升级与藏品发放（逻辑）
 var guide: BuildGuide = BuildGuide.new(self)   # 构筑引导：保底与加权规则（run/build_guide.gd）
-var music_dir = MusicDirector.new(self)   # 局内配乐调度
-var enemies_sys = EnemiesSys.new(self)   # 敌人的逐帧更新
-var combat = Combat.new(self)   # 战斗结算
-var arena = preload("res://scripts/run/arena.gd").new(self)   # 最终 Boss 场地（通用，docs/364 §7）：冻结 / 插值 / 约束 / 禁生成
-var afflict = Afflict.new(self)   # 负面状态门面（神经损伤 / 侵蚀 / 创口，run/afflict.gd）
-var vfx = Vfx.new(self)   # 特效与提示
+var music_dir = load("res://scripts/run/music_director.gd").new(self)   # 局内配乐调度
+var enemies_sys = load("res://scripts/run/enemies.gd").new(self)   # 敌人的逐帧更新
+var combat = load("res://scripts/run/combat.gd").new(self)   # 战斗结算
+var arena = load("res://scripts/run/arena.gd").new(self)   # 最终 Boss 场地（通用，docs/364 §7）：冻结 / 插值 / 约束 / 禁生成
+var afflict = load("res://scripts/run/afflict.gd").new(self)   # 负面状态门面（神经损伤 / 侵蚀 / 创口，run/afflict.gd）
+var vfx = load("res://scripts/render/vfx.gd").new(self)   # 特效与提示
 var intro_screen:   # 界面 · 开场与教程；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
 	get:
 		if _lz_intro_screen == null:
 			_lz_intro_screen = load("res://scripts/screens/intro.gd").new(self)
 		return _lz_intro_screen
 var _lz_intro_screen
-var onboard = preload("res://scripts/screens/onboard.gd").new(self)   # 新手引导：问一次 + 两条线的提示卡与实时小演示（docs/219）
-var tour = preload("res://scripts/screens/tour.gd").new(self)   # 界面 · 首局聚光框引导 + 到点小提示（取代开局自动弹出的翻页指南）
+var onboard = load("res://scripts/screens/onboard.gd").new(self)   # 新手引导：问一次 + 两条线的提示卡与实时小演示（docs/219）
+var tour = load("res://scripts/screens/tour.gd").new(self)   # 界面 · 首局聚光框引导 + 到点小提示（取代开局自动弹出的翻页指南）
 var boss_intro:   # 界面 · Boss 登场 / 击破演出（纯覆盖层，不影响模拟；用户 10-10）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
 	get:
 		if _lz_boss_intro == null:
@@ -191,11 +180,11 @@ var meta_once_heal: Array = []             # 「为了生存」：[生命比例�
 var meta_start_relic := 0                  # 「物由心生」：开局从 n 件基础藏品中选 1（触发后清 0）
 var meta_result := {}                      # 本局结算的生机细胞（Meta.on_run_end；结算面板显示）
 var meta_basic_pick := false               # 正在开「物由心生」的三选一：藏品池只出基础稀有度
-var panel_ui = ChoicePanel.new(self)   # 界面 · 弹窗面板与选卡（state CHOICE）
-var shop_ui = ShopScreen.new(self)   # 界面 · 商店（state SHOP）
-var hud_view = HudView.new(self)   # 界面 · 局内 HUD（hud 画布节点的 draw 信号）
-var world = WorldView.new(self)   # 世界绘制（2.5D）
-var telemetry = Telemetry.new(self)   # 局内数据记录（docs/40）
+var panel_ui = load("res://scripts/screens/choice_panel.gd").new(self)   # 界面 · 弹窗面板与选卡（state CHOICE）
+var shop_ui = load("res://scripts/screens/shop_screen.gd").new(self)   # 界面 · 商店（state SHOP）
+var hud_view = load("res://scripts/screens/hud.gd").new(self)   # 界面 · 局内 HUD（hud 画布节点的 draw 信号）
+var world = load("res://scripts/render/world.gd").new(self)   # 世界绘制（2.5D）
+var telemetry = load("res://scripts/run/telemetry.gd").new(self)   # 局内数据记录（docs/40）
 var perf_context := preload("res://scripts/core/perf_context.gd").new()
 var auto_play = null   # 无敌测试包自动模式（run/auto_play.gd，网址 auto=1）：机器人玩到结算，对局仍是 Mode.PLAY
 var perf_rep = PerfReport.new(self)   # 性能报告（core/perf_report.gd；设置 → 画面 → 性能报告）
@@ -656,7 +645,7 @@ static func demo_warm_names() -> Array:
 	var names: Array = ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
 	names.append_array(FXF.keys())
 	names.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
-	names.append_array(Vfx.STRIPS)
+	names.append_array(load("res://scripts/render/vfx.gd").STRIPS)
 	for pid in Doctor.PASSIVES:
 		names.append("growth_" + pid)
 	for c in Doctor.FILLERS:
@@ -1238,9 +1227,9 @@ func _ready() -> void:
 		rng.randf()   # 安慰剂实现：只推进主流，派生流已按种子定好；局面从第一次用主流起分叉
 	if demo_op == "":
 		Sfx.voice_reset()   # 上一局没播完的部署语音不带进新一局
-	bai = BossAI.new(self)
+	bai = load("res://scripts/boss_ai.gd").new(self)
 	tele = Telegraph.new(self)
-	shots = ShotPool.new(self)
+	shots = load("res://scripts/enemies/shot_pool.gd").new(self)
 	eai = EnemyAI.new(self)
 	map = Map.new(self, Map.resolve_id(Cfg.map_id))
 	stats = StatBlock.new()
@@ -1321,7 +1310,7 @@ func _ready() -> void:
 	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
 	optional.append_array(FXF.keys())
 	optional.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
-	optional.append_array(Vfx.STRIPS)   # docs/54 §6 事件特效帧条
+	optional.append_array(load("res://scripts/render/vfx.gd").STRIPS)   # docs/54 §6 事件特效帧条
 	for rid in RL:
 		optional.append("relic_" + rid)
 	for pid in doctor.PASSIVES:
@@ -1451,7 +1440,7 @@ func _ready() -> void:
 	# 可读灯圈（Codex 10-24 草稿，用户 10-24 定；旧开关 render/lamp_readable 与径向渐变旧灯光 10-29 已删）：70% 半径内固定光强，
 	# 圈缘降到余光 render/lamp_readable_tail，余光再延到 world.LAMP_READ_EXT 倍半径才归零（用户 10-24：圈外别全黑）；贴图覆盖的是延长后的半径
 	var tail: float = Bal.v("render/lamp_readable_tail", 0.22)
-	var ext: float = WorldView.LAMP_READ_EXT
+	var ext: float = load("res://scripts/render/world.gd").LAMP_READ_EXT
 	var lamp_image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
 	for ly in 128:
 		for lx in 128:
@@ -1976,7 +1965,7 @@ func _process(delta: float) -> void:
 					CrashBox.end("win" if state == S.WIN else ("quit" if abandoned else "dead"))
 		state_age = 0.0
 		if state == S.DEAD and abandoned:
-			state_age = HudView.DEATH_T   # 放弃探索：不演倒下过渡，直接进结算
+			state_age = DEATH_T   # 放弃探索：不演倒下过渡，直接进结算
 		ui_skip = false
 		res_sel = 0
 	else:
@@ -2130,7 +2119,7 @@ func _input(event: InputEvent) -> void:
 	if settings.visible or (feedback_view != null and feedback_view.visible) or (support_view != null and support_view.visible):
 		return
 	# Result owns terminal input before stale combat touch regions can consume it.
-	if settlement.active() and not run_stats.open and not run_log.open and not headhunt.open and (state == S.WIN or state_age >= HudView.DEATH_T + 0.35):
+	if settlement.active() and not run_stats.open and not run_log.open and not headhunt.open and (state == S.WIN or state_age >= DEATH_T + 0.35):
 		settlement.input(event)
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -2226,13 +2215,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			intro_screen.end_opening()
 		return
 	# 倒下过渡中（hud.DEATH_T 秒）：任意键 / 点击直接跳到结算，这次输入不传给结算按钮
-	if state == S.DEAD and state_age < HudView.DEATH_T:
+	if state == S.DEAD and state_age < DEATH_T:
 		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-			state_age = HudView.DEATH_T
+			state_age = DEATH_T
 			get_viewport().set_input_as_handled()
 		return
 	# 跳过 / 播完过渡后 0.35 秒（结算面板淡入期间）再挡一下输入：倒下时习惯连按，第二下别落到还在淡入的结算按钮上（架构建议）
-	if state == S.DEAD and state_age < HudView.DEATH_T + 0.35:
+	if state == S.DEAD and state_age < DEATH_T + 0.35:
 		return
 	# 寻访面板打开时独占输入（docs/109 §12）
 	if (state == S.DEAD or state == S.WIN) and headhunt.open and not run_stats.open:

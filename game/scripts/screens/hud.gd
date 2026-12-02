@@ -787,7 +787,7 @@ func _elite_mark_batch(ct: Transform2D) -> RefCounted:
 ## 主控倒下后的过渡（2026-09-27 用户：结算弹得太快）：画面定格在倒下那一刻，约 2.4 秒（10-28 起，加最后一击定格 + 队友化光尘，docs/62 §3.21c）——
 ## 0–1.6 秒灯火熄灭（world 里灯光半径收到 0）、画面沉进深海色（整屏压暗 + 海水青黑暗角从四周合拢）；
 ## 1.3 秒起「探索终止」浮出（中文大字 + 英文 + 洋红细线从中间向两边展开）；2.4 秒后结算面板淡入。任意键 / 点击跳过（game.gd）
-const DEATH_T := 3.8   # 10-28 退场演出（docs/62 §3.21c）：1.7 → 2.4；11-05 用户「慢动作和时间可以拉长一点」→ 3.8（结算延后）
+const DEATH_T := Game.DEATH_T   # 数值在 game.gd（它不再 preload 本脚本，docs/50 §51）
 
 func draw_death_transition(vs: Vector2) -> void:
 	# 最后一击：全屏红白一闪（run/defeat_outro.gd 同时放冲击环 + 火花）
@@ -867,7 +867,7 @@ func corrode_seg(r: Rect2, a: float) -> void:
 
 
 ## 倒下过渡里灯火熄灭的时刻（灯光半径收到 0；音频 music_director 在这一刻播「灯灭」，引用本常量）
-const DEATH_LAMP_T := 1.6
+const DEATH_LAMP_T := Game.DEATH_LAMP_T
 
 
 ## 商人 / 事件界面把左半屏占满：这时不画声呐和状态小牌，免得从面板边上露出来

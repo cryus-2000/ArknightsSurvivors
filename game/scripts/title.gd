@@ -680,7 +680,7 @@ func _process_main(delta: float) -> void:
 				add_child(_game_warm)
 		if _wl_pending and not (_bg_game_started and ResourceLoader.load_threaded_get_status("res://game.tscn") == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 			_wl_pending = false
-			var wl: Array = _game().loading_warm_lists()   # 网页（无后台编译）：game.gd 那一圈在这一帧编译，载入页停一下（以前在启动页）
+			var wl: Array = _game().loading_warm_lists()   # game.gd 与各模块在这一帧按 boot_game_order 逐个编译（title_base.game_pre；桌面后台线程只编了 game.gd 本身），载入页停一下
 			A.warm_begin(wl[0], wl[1])   # 对局 _ready 要读的整批贴图也在这里分帧读完（以前在 _ready 里一口气读，网页冻住 ~32 秒，10-25）
 		var wt0 := Time.get_ticks_usec()
 		_op_warm_more = A.warm_step(LOAD_BUDGET_USEC) or _wl_pending   # 开局干员的技能 / 特效帧条先读进贴图缓存（10-22 网页开局掉帧：第一次放技能时现读）

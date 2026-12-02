@@ -63,7 +63,7 @@ def deps(p):
     return EXT_RES.findall(src)
 
 
-def ordered_dependencies(start):
+def ordered_dependencies(start, extra=(), keep_start=False):
     """叶子在前；互相 preload 的一圈脚本（强连通分量，game.gd 与它的各模块约 40 个）读其中任何一个都会整圈一起编译，
     所以按分量排：一个分量排在它依赖的所有分量之后（Tarjan 的输出顺序正是这样），圈外的依赖先一个个读完，
     整圈只占一项、标 heavy（启动页先把「正在读什么」画出来再读；网页没有线程，这一项会卡一下）。
@@ -80,6 +80,8 @@ def ordered_dependencies(start):
 
     sys.setrecursionlimit(10000)
     walk(start)
+    for r in extra:
+        walk(r)
     index, low, stack, on, comps, c = {}, {}, [], set(), [], [0]
 
     def strong(v):
@@ -104,9 +106,12 @@ def ordered_dependencies(start):
             comps.append(comp)
 
     strong(start)
+    for r in extra:
+        if r not in index:
+            strong(r)
     items = []
     for comp in comps:
-        if start in comp:
+        if start in comp and not keep_start:
             continue   # main.tscn 由启动页最后读，读完就建标题页
         if len(comp) == 1:
             items.append([comp[0], label(comp[0])])
@@ -123,6 +128,10 @@ def build():
 
 GAME_OUT = os.path.join(GAME, "data", "boot_game_order.json")
 GAME_HUB = "res://scripts/game.gd"
+# game.gd 成员初始化里 load(...).new(self) 的子系统 / 界面模块（不 preload，免得和 game.gd 成一圈整圈编译）；
+# 缩进更深的（用到时才读的 getter 里的 _lz_x = load(...)）不算
+GAME_MODS = re.compile(r'^(?:var \w+ = |\t\w+ = )load\("(res://[^"]+\.gd)"\)\.new\(self\)', re.M)
+GAME_SKIP = {"res://scripts/run/autotest.gd"}   # 只在开发版
 
 
 def build_game(boot):
@@ -131,7 +140,9 @@ def build_game(boot):
     op = os.path.join(GAME, "data", "boot_operator_order.json")
     if os.path.exists(op):
         have |= set(i[0] for i in json.load(open(op, encoding="utf-8")))
-    items = [i[:2] for i in ordered_dependencies(GAME_HUB) if i[0] not in have]
+    with open(os.path.join(GAME, "scripts", "game.gd"), encoding="utf-8") as fh:
+        mods = [m for m in GAME_MODS.findall(fh.read()) if m not in GAME_SKIP]
+    items = [i[:2] for i in ordered_dependencies(GAME_HUB, mods, keep_start=True) if i[0] not in have]
     return {"_doc": "出发时载入页逐个预读的对局脚本（tools/gen_boot_order.py 生成，叶子在前、game.gd 整圈不列；勿手改）", "items": items}
 
 
