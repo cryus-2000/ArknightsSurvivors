@@ -6731,8 +6731,9 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				_add(c + Vector2(rng.randf_range(-r, r) * 0.4, -hv), Vector2(rng.randf_range(-30, 30), -rng.randf_range(60, 140)), 0.4, A1_LIT if rng.randf() < 0.4 else SOIL[1], 4.0, 3, 600.0)
 		"line":
 			if float(t.get("dmg", 0.0)) > 0.0:
+				t["mark_rim"] = false   # 12-03 协调人：根的预警不要直角矩形框（look-unify 外缘描边按此跳过）
 				_vpal(t)
-				_area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))   # 12-03 统一预警（底）
+				_root_band_warn(w, cv, t, k, sd)   # 12-03 统一预警（底）沿根的实际路径：宽窄起伏、末端收尖、收缩边贴着根走
 				wpal = 0
 				_rootline_warn(w, t, k, sd)   # 根从地里往外钻（实物先冒头，盖在上面）
 		"cone":   # 12-03：抽击·荆地原来走到这里没有分支 → 不画预警
@@ -6740,6 +6741,66 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				_vpal(t)
 				_area_warn(w, cv, t, "cone", k, sd, g.t)
 				wpal = 0
+
+
+## 根形统一预警（12-03 协调人：根鞭 / 根网不要套直角矩形）：中线 = 和 _rootline_warn 同一条扭动的根线（同相位），
+## 半宽 = 判定半宽 × 收尖（根部 1 → 梢 0.35，最后 15% 收到 0）× 疙瘩；实底（土褐软团）沿中线铺、按 k 往外铺开；
+## 判定边沿根两侧走、梢上收拢成尖；收缩边 = 半宽 ×（1 − 0.85k）贴着根往中线收；最后 0.15 秒闪。多节根每节各画一段，节点处自然跟着弯
+func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
+	var a: Vector2 = t.pos
+	var d := Vector2.from_angle(float(t.ang))
+	var nv := d.orthogonal()
+	var Lf: float = float(t.len)
+	if Lf < 6.0:
+		return
+	var vi: float = float(t.get("vseg", 0))
+	var vn: float = maxf(1.0, float(t.get("vn", 1)))
+	var hw: float = float(t.wid)
+	var ph1: float = float(sd % 97) * 0.13
+	var ph2: float = float(sd % 61) * 0.21
+	var rem: float = float(t.dur) - float(t.t)
+	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
+	var rev: float = clampf(k * 4.0, 0.0, 1.0)
+	var n: int = maxi(6, int(Lf / 10.0))
+	var cp := PackedVector2Array()
+	var hs := PackedFloat32Array()
+	for i in n + 1:
+		var f: float = float(i) / float(n)
+		var xa: float = Lf * f
+		var along: float = (vi + f) / vn
+		var tp: float = lerpf(1.0, 0.35, clampf(along, 0.0, 1.0))
+		if vi + 1.0 >= vn and f > 0.85:   # 最后一节的末 15%：收成尖
+			tp *= 1.0 - (f - 0.85) / 0.15
+		var kb: float = 1.0 + 0.18 * sin(xa * 0.09 + float(sd % 13))
+		var sway: float = sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0
+		cp.append(a - d * 4.0 + d * (xa + 4.0) + nv * sway * minf(1.0, xa / 40.0))
+		hs.append(maxf(0.0, hw * tp * kb))
+	# 实底：沿中线每格一团土褐软团（大小随半宽），按 k 从根部往梢铺开
+	var al: float = 0.45 + 0.35 * k
+	for i in n + 1:
+		if float(i) / float(n) > rev or hs[i] < 3.0:
+			continue
+		var hh: int = absi(hash(Vector2i(sd + 3, i)))
+		var sz := Vector2(hs[i] * 2.2, hs[i] * 1.7) * (0.9 + 0.2 * float(hh % 5) / 4.0)
+		cv.draw_texture_rect(_wblob(hh), Rect2(_snap(cp[i] - sz * 0.5), sz), false, Color(1, 1, 1, al * (0.8 + 0.4 * float((hh >> 4) % 5) / 4.0)))
+	# 判定边 + 收缩边：沿根两侧的折线（局部法线），梢上两侧收拢
+	var sh: float = 1.0 - 0.85 * k
+	var ec: Color = _wedge(k, fl)
+	for side in [1.0, -1.0]:
+		var prev_o := Vector2.INF
+		var prev_i := Vector2.INF
+		for i in n + 1:
+			var tn: Vector2 = (cp[mini(n, i + 1)] - cp[maxi(0, i - 1)]).normalized().orthogonal()
+			var qo: Vector2 = _snap(cp[i] + tn * side * hs[i])
+			var qi: Vector2 = _snap(cp[i] + tn * side * hs[i] * sh)
+			var hj: int = absi(hash(Vector2i(sd + 9 + int(side), i)))
+			if prev_o != Vector2.INF and hj % 9 != 0:
+				w.tb_line(prev_o, qo, _wout(k, fl), 2.0)
+			if prev_i != Vector2.INF and hj % 11 != 0:
+				w.tb_line(prev_i, qi, _wsh(), 5.0)
+				w.tb_line(prev_i, qi, Color(ec, 0.75 + 0.25 * k), 3.0)
+			prev_o = qo
+			prev_i = qi
 
 
 func _vpal(t: Dictionary) -> void:
