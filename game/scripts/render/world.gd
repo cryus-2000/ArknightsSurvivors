@@ -3076,6 +3076,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			return
 		g.draw_off.y += snk * 34.0
 		col.a *= 1.0 - snk
+	var ssq = e.get("sfx_sq")   # 主题机制要求的本体压扁 / 下沉（萨米利刃步伐 / 出招压重心 / 落地，themes/sami/mech/mech_fx._blade_gait 写，纯画面；锚点在脚底）
+	if ssq is Vector2:
+		sq *= ssq
+	g.draw_off.y += float(e.get("sfx_dy", 0.0))
 	# 轮廓光：深色怪物在灯光外也能看清（颜色 >1，抵消环境暗色）
 	if e.get("part", false):
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
