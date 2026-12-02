@@ -283,12 +283,8 @@ static func tex_hi(name: String, keep_cached := true) -> Texture2D:
 		if t != null:
 			# 临时立绘随界面释放，倍率跟着贴图，免得反复进出留下旧 RID。
 			var dens := 2.0
-			var oc: Texture2D = _crop_op(name, t) if op_crop_on() else t
-			var cr: Texture2D = null
-			if oc is CropTex and maxi(oc.inner.get_width(), oc.inner.get_height()) <= WEB_MAX_TEX:
-				cr = oc
-			else:
-				cr = web_crop_strip(t)   # 超限的界面立绘先对称裁掉每帧左右透明边（保住 @2x 和全部帧），裁完仍超限才减半
+			# 界面立绘不走 CropTex（12-02 协调人，docs/50 §49）：静止立绘按固定非整数倍放大，个别列会取到相邻纹素，违反像素一致
+			var cr: Texture2D = web_crop_strip(t)   # 超限的界面立绘先对称裁掉每帧左右透明边（保住 @2x 和全部帧），裁完仍超限才减半
 			if cr != null:
 				t = cr
 			else:
