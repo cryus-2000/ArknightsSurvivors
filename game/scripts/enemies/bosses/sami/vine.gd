@@ -47,6 +47,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_flowers(e)
 	_burrow(e, ready)
 	_tick_roots(e)
+	_vbeat(e, ready, dist)
 	_group_pick(e, ready, dir, dist)
 
 
@@ -80,26 +81,51 @@ func _h() -> Array:
 
 
 func moves(e: Dictionary) -> Array:
-	var a: Array = [_h(), _a(), _b(), _d()]   # 11-30：食草花删掉（原作没有依据，用户看不懂那个蓝色圆盘）
+	# 12-03 节奏卡「抽、抽、缠」（docs/393 §16.2）：藤鞭（抽击 / 根鞭）和致幻缠绕走主拍 _vbeat，不进出招表；出招表每幕 2 招
 	if act_i(e) >= 1:
-		a = [_e()] + a
-		if _old(e):
-			a.push_front(_g())
-	return a
+		return [_h(), _g() if _old(e) else _e()]
+	return [_h(), _d()]
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_h(), _a(), ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _d(), _e()]
+	var a: Array = [_h(), _a(), ["根鞭", 3.0, 0.0, 9999.0, _w_whip], ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _d(), _e()]
 	if _old(e):
 		a.append(_g())
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
 
 
-## 出招组：每 9 秒（古老 ×0.9）起一组，组里按顺序放（跳过放不出的），组外照常按表挑（同利刃）
+## 出招组：每 9 秒（古老 ×0.9）起一组，一幕「大地之怒 → 缠绕」、二幕「大地之怒 → 根网（古老：盘根）」交替
 func _groups(e: Dictionary) -> Array:
 	if act_i(e) < 1:
-		return [[_h(), _b()], [_d(), _a()]]
-	return [[_h(), _e(), _b()], [_g(), _e()] if _old(e) else [_d(), _b(), _a()]]
+		return [[_h()], [_d()]]
+	return [[_h()], [_g()] if _old(e) else [_e()]]
+
+
+## ---- 主拍「藤鞭」（12-03 节奏卡，docs/393 §16.2；原作攻击间隔 3.0 / 古老 2.5、【致幻缠绕】数次攻击后晕眩）：
+## 固定 3.0 秒（古老 2.5）一拍，数 1、2、3 循环：第 1、2 拍抽击（队长 ≤260）或根鞭（远），第 3 拍致幻缠绕（两条地下根追过来破土）。
+## 钻地 / 出招占用中 / 冻僵时主拍顺延（不叠在招式上），之后从顺延处重新计时
+const VB_NEAR := 260.0
+
+
+func _vbeat(e: Dictionary, _ready: bool, dist: float) -> void:
+	var iv: float = 2.5 if _old(e) else 3.0
+	if not e.has("vb_t"):
+		e.vb_t = g.t + 2.0
+	if e.get("under", false) or e.get("coma", false) or g.t < float(e.get("busy_t", 0.0)):   # 主拍不占出招令牌（同利刃处刑）
+		e.vb_t = maxf(float(e.vb_t), g.t + 0.4)
+		return
+	if g.t < float(e.vb_t):
+		return
+	e.vb_t = g.t + iv
+	e.vb_n = int(e.get("vb_n", 0)) + 1
+	var busy: float
+	if int(e.vb_n) % 3 == 0:
+		busy = _b_root_force(e, Vector2.ZERO, dist)
+	elif dist <= VB_NEAR:
+		busy = _a_lash(e, (g.ppos - e.pos).normalized(), dist)
+	else:
+		busy = _w_whip(e, Vector2.ZERO, dist)
+	e.busy_t = g.t + busy + MC.REC1
 
 
 func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
@@ -122,8 +148,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 			_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
 			e.busy_t = g.t + busy + MC.REC1
 			return
-	e.grp = []
-	pick(e, ready, dir, dist)
+	e.grp = []   # 12-03：组外不再按表补招，空档留给主拍藤鞭
 
 
 func _count(e: Dictionary) -> void:
@@ -149,25 +174,33 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.9
 
 
-## ---- A 抽击·荆地（③）：100° 扇形 r 200（1.7 / 1.67），横抽一记，0.6 秒后回手再抽一记（11-28 r4）；抽过的扇区长出荆棘 2 秒（每 0.5 秒站在里面 2%）
+## ---- A 抽击·荆地（③，主拍第 1、2 拍、队长 ≤260 时）：100° 扇形 r 200，预警 1.0（锁定 0.6；12-03 节奏卡：原 1.7 双抽 → 单抽，
+## 节拍改由主拍 3.0 秒给），22%；抽过的扇区长出荆棘 2 秒（每 0.5 秒站在里面 2%），鞭梢甩 3 根荆刺
 func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 	_count(e)
-	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, 1.7, 0.22, "抽击·荆地", {"track": 0.1})
+	pose(e, 1.0)
+	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, 1.0, 0.22, "抽击·荆地", {"track": 0.3})
 	w.cb = func(ww):
-		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5)   # 11-28：两扇 9 + 8 发荆刺 → 鞭梢甩 3 根
+		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5)
 		if not e.has("thorns"):
 			e["thorns"] = []
 		e.thorns.append({"pos": e.pos, "ang": float(ww.ang), "until": g.t + 2.0, "next": g.t + 0.5})
-	# 11-28 r4 连段：0.6 秒后回手再抽一记（重新瞄队长当下位置，预警同样 1.7 秒、18%），躲第一下时往往正好进第二下
-	later(e, 0.6, func():
-		if e.get("dead", false) or e.get("under", false):
-			return
-		var w2 := w_cone(e, (g.ppos - e.pos).angle(), deg_to_rad(50.0), LASH_R, 1.7, 0.18, "", {"track": 0.1})
-		w2.cb = func(ww2):
-			if not e.has("thorns"):
-				e["thorns"] = []   # 11-30 修：第一抽没结算（钻地打断）时这里没有 thorns，脚本报错
-			e.thorns.append({"pos": e.pos, "ang": float(ww2.ang), "until": g.t + 2.0, "next": g.t + 0.5}))
-	return 2.4
+	return 1.2
+
+
+## ---- 根鞭（主拍第 1、2 拍、队长 >260 时；12-03 本作拟：近战藤蔓够不着时一条根沿地面朝队长抽出去）：直线，长 = 到队长 + 60（封顶 600），
+## 半宽 22，预警 1.0（追踪 0.3、锁定 0.6），14%；鞭梢崩 3 块土块，梢上 90 内的熔岩口被引爆
+func _w_whip(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	_count(e)
+	pose(e, 1.0)
+	var p: Vector2 = e.pos
+	var ln: float = clampf(p.distance_to(g.ppos) + 60.0, 200.0, 600.0)
+	var w := w_line(e, (g.ppos - p).angle(), ln, 44.0, 1.0, 0.14, "根鞭", {"track": 0.3, "pos": p, "fx": "whip"})
+	w.cb = func(ww):
+		var tip: Vector2 = p + Vector2.from_angle(float(ww.ang)) * float(ww.len)
+		_chips(e, tip, float(ww.ang), 3, 0.6)
+		_vent_near(e, tip, 90.0)
+	return 1.2
 
 
 func _thorns(e: Dictionary) -> void:
