@@ -3563,8 +3563,20 @@ func _obj_front(w, now: float) -> void:
 		for st in e.get("stops", []):
 			if st.gone:
 				continue
-			var on: bool = now >= float(st.next) and (ai == 0 or float(st.lit) > now)
+			var on: bool = now >= float(st.next) and float(st.lit) > now   # 12-03 第二批「占点」：一幕起也要站 1.5 秒点亮
 			var p: Vector2 = st.pos
+			var oc: float = clampf(float(st.get("occ", 0.0)) / 1.5, 0.0, 1.0)
+			if oc > 0.0 and not on:
+				# 占点进度：脚下一道金色弧从顶上顺时针长满（主轴目标金），越满越亮；石桩冰顶跟着亮
+				var gy2: float = g.combat.GROUND_Y
+				var prv := Vector2.INF
+				for j in int(28.0 * oc) + 1:
+					var aj: float = -PI * 0.5 + TAU * float(j) / 28.0
+					var qj: Vector2 = _snap(p + Vector2(cos(aj), sin(aj) * gy2) * 30.0)
+					if prv != Vector2.INF:
+						w.tb_line(prv, qj, OLC, 6.0)
+						w.tb_line(prv, qj, Color(1.0, 0.82, 0.3).lerp(Color(1, 0.97, 0.8), oc), 3.0)
+					prv = qj
 			var body := PackedVector2Array([p + Vector2(-10, 2), p + Vector2(-8, -20), p + Vector2(-3, -30), p + Vector2(4, -28), p + Vector2(9, -18), p + Vector2(10, 2)])
 			if on:
 				_gold_beat(w, body, p + Vector2(0, -14), now)
@@ -4501,15 +4513,17 @@ func _fin_front(w, cv, now: float) -> void:
 						var aa: float = float(br.a) + rng.randf_range(-half, half)
 						_icefog(e.pos + Vector2.from_angle(aa) * rng.randf_range(40.0, 140.0), Vector2.from_angle(aa) * rng.randf_range(160.0, 220.0), 2.0, 40.0, 0.55)
 					_add(e.pos + Vector2.from_angle(float(br.a) + rng.randf_range(-half, half)) * 60.0, Vector2.from_angle(float(br.a)) * 240.0, 1.6, WILLC[2], 4.0, 0)
-				var so: String = str(e.get("surge_op", ""))
-				if so != "":
-					var op = g.squad.get_op(so)
+				var sos: Array = e.get("surge_ops", [])   # 12-03 第二批：半血后 2 个目标（e.surge_ops）；旧字段 surge_op 兜底
+				if sos.is_empty() and str(e.get("surge_op", "")) != "":
+					sos = [str(e.surge_op)]
+				for so in sos:
+					var op = g.squad.get_op(str(so))
 					if op != null and op.pos != Vector2.INF:
 						_ice_shell(w, op.pos, now)
 			"lead":
-				var wi = e.get("winter")
-				if wi is Dictionary and wi.has("r"):
-					_winter_front(w, wi, now)
+				var wi2 = e.get("winter2")
+				if wi2 is Dictionary and now >= float(wi2.t0) - 0.3:
+					_winter2(w, e, wi2, now)
 				var pl = e.get("pull")
 				if pl is Dictionary:
 					for p in pl.pts:
@@ -5569,6 +5583,48 @@ func _sham_ground(cv, now: float) -> void:
 					cv.draw_texture_rect(gt, Rect2(((q - Vector2(22, 12)) / PX).floor() * PX, Vector2(44, 24)), false, Color(0.45, 0.5, 1.0, 0.45 * k))
 
 
+## 空洞雪祀族树（12-03 第二批「腐树」，shaman.gd e.trees：rot 腐化截止、chop 0–3 砍树进度、fell 倒下截止）。之前只有 Boss 侧占位圆
+## （有 fx 机制时不画）→ 实机看不见树。完好：积雪树（同意志银凇贴图）；腐化：树身压暗紫 + 紫色腐气往上冒；
+## 砍树：脚下一道金色弧按进度长满（主轴目标金，同木裂占点），每 0.4 秒溅一下木屑雪沫；倒下：树横躺、积雪翻起，15 秒内慢慢淡
+func _sham_trees(w, e: Dictionary, now: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	for t in e.get("trees", []):
+		var p: Vector2 = t.pos
+		var fell: float = float(t.get("fell", 0.0))
+		if fell > now:
+			var k: float = clampf((fell - now) / 15.0, 0.0, 1.0)
+			var tip: Vector2 = p + Vector2(46, 10)
+			w.tb_line(_snap(p + Vector2(-4, 0)), _snap(tip), OLC, 12.0)
+			w.tb_line(_snap(p + Vector2(-4, -1)), _snap(tip + Vector2(0, -1)), Color(0.3, 0.24, 0.2, 0.6 + 0.4 * k), 8.0)
+			w.tb_line(_snap(p + Vector2(6, -4)), _snap(tip + Vector2(-4, -4)), Color(SNOW_DUST, 0.8), 3.0)
+			if float(t.get("fx_fell", 0.0)) < fell - 1.0:
+				t["fx_fell"] = fell
+				for j in 14:
+					_add(p + Vector2(rng.randf_range(-10, 50), rng.randf_range(-6, 10)), Vector2(rng.randf_range(-60, 80), -rng.randf_range(40, 120)), 0.6, [SNOW_DUST, Color(0.3, 0.24, 0.2)][j % 2], 3.0, 3, 380.0)
+			continue
+		var rot: bool = float(t.get("rot", 0.0)) > now
+		w.tb_flush()
+		_snow_skirt(p, 0.0)
+		_wdraw("rime_tree", p, 1.0, Color(0.72, 0.55, 0.95) if rot else Color.WHITE)
+		if rot and rng.randf() < 0.25:
+			_add(p + Vector2(rng.randf_range(-14, 14), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(20, 45)), 0.9, [Color(0.55, 0.3, 0.8), Color(0.35, 0.15, 0.55)][rng.randi() % 2], 3.0, 0)
+		var ck: float = clampf(float(t.get("chop", 0.0)) / 3.0, 0.0, 1.0)
+		if ck > 0.0:
+			var prv := Vector2.INF
+			for j in int(32.0 * ck) + 1:
+				var aj: float = -PI * 0.5 + TAU * float(j) / 32.0
+				var qj: Vector2 = _snap(p + Vector2(cos(aj), sin(aj) * gy) * 40.0)
+				if prv != Vector2.INF:
+					w.tb_line(prv, qj, OLC, 6.0)
+					w.tb_line(prv, qj, Color(1.0, 0.82, 0.3).lerp(Color(1, 0.97, 0.8), ck), 3.0)
+				prv = qj
+			if int(now / 0.4) != int(t.get("fx_chop", -1)):
+				t["fx_chop"] = int(now / 0.4)
+				for j in 4:
+					_add(p + Vector2(rng.randf_range(-8, 8), -rng.randf_range(6, 26)), Vector2(rng.randf_range(-90, 90), -rng.randf_range(40, 110)), 0.4, [Color(0.4, 0.3, 0.22), SNOW_DUST][j % 2], 3.0, 3, 420.0)
+	w.tb_flush()
+
+
 func _sham_front(w, now: float) -> void:
 	var keep: Array = []
 	for tr in ctrails:
@@ -5585,6 +5641,7 @@ func _sham_front(w, now: float) -> void:
 			sham_list.erase(id)
 			continue
 		_sham_moves(w, g.wcv, e, now)
+		_sham_trees(w, e, now)
 		for b in e.get("balls", []):
 			var path: Array = b.path
 			var seg: int = int(b.seg)
@@ -6565,6 +6622,7 @@ func _draw_whips(w, now: float) -> void:
 func _vine_front(w, now: float) -> void:
 	_lava_front(w, now)
 	_draw_whips(w, now)
+	_rooted_legs(w, now)
 	var keep: Array = []
 	for rt in vroots2:
 		if now - float(rt[1]) > 1.12:
@@ -6575,6 +6633,44 @@ func _vine_front(w, now: float) -> void:
 		_root2_draw(w, rt, now)
 	vroots2 = keep
 	w.tb_flush()
+
+
+## 古老藤蔓缠住（12-03 第二批，vine.gd e.rooted_at / g.root_t 1.2 秒，冲刺挣开）：队长脚下 4–5 根土褐根须从地里钻出、
+## 0.15 秒长到膝盖高并绕腿打一个弯，暗描边 + 受光一列；挣开 / 到时：根须断成几截往外甩、溅土
+func _rooted_legs(w, now: float) -> void:
+	var at := -9.0
+	for e in g.bosses:
+		if not e.dead and str(e.type) == "vine2":
+			at = maxf(at, float(e.get("rooted_at", -9.0)))
+	if at < 0.0:
+		return
+	var age: float = now - at
+	var held: bool = g.root_t > 0.0 and age < 1.3
+	if not held:
+		if age < 1.6 and int(at * 100.0) != rt_burst:
+			rt_burst = int(at * 100.0)
+			for j in 10:
+				var a2: float = rng.randf() * TAU
+				_add(g.ppos + Vector2(cos(a2) * 10.0, 2), Vector2(cos(a2), -0.6) * rng.randf_range(80, 160), 0.4, [Color(0.36, 0.24, 0.14), Color(0.2, 0.13, 0.08)][j % 2], 3.0, 3, 420.0)
+		return
+	var gk: float = clampf(age / 0.15, 0.0, 1.0)
+	var p: Vector2 = g.ppos
+	for i in 5:
+		var hs: int = absi(hash(Vector2i(int(at * 10.0), i)))
+		var bx: float = (float(i) - 2.0) * 7.0 + float(hs % 5 - 2)
+		var hgt: float = (22.0 + float(hs % 10)) * gk
+		var prv: Vector2 = _snap(p + Vector2(bx, 3))
+		for j in 6:
+			var f: float = float(j + 1) / 6.0
+			var q: Vector2 = _snap(p + Vector2(bx * (1.0 - f * 0.6) + sin(f * 4.0 + float(i)) * 6.0, 3.0 - hgt * f))
+			var wd: float = 6.0 * (1.0 - f * 0.6)
+			w.tb_line(prv, q, OLC, wd + 2.0)
+			w.tb_line(prv, q, Color(0.42, 0.29, 0.17) if i % 2 == 0 else Color(0.34, 0.23, 0.13), wd)
+			prv = q
+	w.tb_flush()
+
+
+var rt_burst := -1
 
 
 ## ==== 纠缠藤蔓 11-30 重写（docs/393 §15.10 / §15.13）：熔岩口跟着藤蔓走、喷发柱、抛物线熔岩团
@@ -8392,6 +8488,55 @@ func _bz_gap(e: Dictionary, bz: Dictionary, x: float, y: float) -> bool:
 
 
 ## 冬夜：寒冷光环外扩成冰雾前沿（一圈翻卷的冰雾团 + 两排冰晶从地里顶出），停驻点方向留出口
+## 冬夜 v2（12-03 §16.7 第二批，lead.gd e.winter2 = {t0, t1, r}，圆心 = 他当下位置）：霜线从 700 往里收到 220 并保持。
+## 霜线外 = 结霜区（伤人）：冷灰蓝压一层 + 斜飞雪；霜线本身不画规整圆——半径按两层噪声起伏 ±7%、每段一簇木裂冷白冰晶、
+## 有几处断续（不是开口，判定是整圈），线内侧一道灰黑影（木裂色）。t0 前 0.3 秒淡入、t1 后 0.4 秒淡出，不突然冒出
+func _winter2(w, e: Dictionary, wi: Dictionary, now: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var c: Vector2 = e.pos
+	var r: float = float(wi.r)
+	var fa: float = clampf((now - float(wi.t0) + 0.3) / 0.3, 0.0, 1.0) * (1.0 - clampf((now - float(wi.t1)) / 0.4, 0.0, 1.0))
+	if fa <= 0.0:
+		return
+	var N := 72
+	var pts: Array = []
+	for i in N:
+		var a: float = TAU * float(i) / float(N)
+		var nz: float = 0.045 * sin(a * 3.0 + 1.3) + 0.025 * sin(a * 7.0 + now * 0.6) + 0.012 * sin(a * 13.0 + 2.1)
+		pts.append(c + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz))
+	# 霜线外结霜区：每段一块四边形铺到外面 900
+	var p5: Array = WPAL[5]
+	for i in N:
+		var q0: Vector2 = pts[i]
+		var q1: Vector2 = pts[(i + 1) % N]
+		var o0: Vector2 = c + (q0 - c) * ((r + 900.0) / maxf(1.0, r))
+		var o1: Vector2 = c + (q1 - c) * ((r + 900.0) / maxf(1.0, r))
+		w.tb_quad(_snap(q0), _snap(q1), _snap(o1), _snap(o0), Color(0.42, 0.48, 0.6, 0.3 * fa))
+	# 霜线：外侧冷白粗边 + 内侧灰黑影，按哈希断开几段
+	for i in N:
+		var hs: int = absi(hash(Vector2i(i, 811)))
+		if hs % 11 == 0:
+			continue
+		var q0: Vector2 = pts[i]
+		var q1: Vector2 = pts[(i + 1) % N]
+		var inw0: Vector2 = c + (q0 - c) * 0.96
+		var inw1: Vector2 = c + (q1 - c) * 0.96
+		w.tb_line(_snap(inw0), _snap(inw1), Color(p5[0], 0.75 * fa), 6.0)
+		w.tb_line(_snap(q0), _snap(q1), Color(0.9, 0.94, 1.0, 0.95 * fa), 3.0)
+	w.tb_flush()
+	# 冰晶簇：每隔 3–5 段一簇，大小错开
+	var i2 := 0
+	while i2 < N:
+		var hs2: int = absi(hash(Vector2i(i2, 977)))
+		var q: Vector2 = pts[i2]
+		if fa > 0.6:
+			_pillar_draw(q, PI * 0.5 + float(hs2 % 7 - 3) * 0.08, 0.14 + 0.12 * float(hs2 % 5) / 4.0, 1.0, 1.0, 0.0, Color(0.78, 0.8, 0.86))
+		i2 += 3 + hs2 % 3
+	if rng.randf() < 0.5 * fa:
+		var aa: float = rng.randf() * TAU
+		_add(c + Vector2(cos(aa), sin(aa) * gy) * (r + rng.randf_range(20.0, 300.0)), Vector2(-60, 30), 0.8, SNOW_DUST, 2.0, 0)
+
+
 func _winter_front(w, wi: Dictionary, now: float) -> void:
 	var c: Vector2 = wi.c
 	var arcs = wi.get("arcs")
