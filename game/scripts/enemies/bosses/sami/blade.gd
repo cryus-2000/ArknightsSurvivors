@@ -281,18 +281,22 @@ const SHOCK_REACH := 560.0
 
 
 func _shock(e: Dictionary) -> void:
-	var c: Vector2 = e.pos
-	var a: float = (g.ppos - c).angle()
+	_arc(e, e.pos, (g.ppos - e.pos).angle(), SHOCK_L, 34.0, 14.0, SHOCK_SPD, SHOCK_REACH, 3, 0.3)
+
+
+## 一整道弧形刃（12-03：冲击波 / 压力层弧刃共用）：沿弧排一串弹（间距 32，同速同向，受击无敌内只扣一次），画面由 mech_fx._long_wave 按 bb.wv 画成一整道；
+## L 弧长、bow 弓高、th 粗细、tier 2 中大 / 3 重；grp.big = tier ≥ 3。弧心从 c 朝 a 前出 60
+func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, spd: float, reach: float, tier: int, hold: float) -> void:
 	var dir := Vector2.from_angle(a)
 	var nv: Vector2 = dir.orthogonal()
-	var grp := {"a": a, "L": SHOCK_L, "bow": 34.0, "th": 14.0, "hold": 0.3, "sd": absi(hash(Vector2i(int(g.t * 60.0), int(c.x)))) % 9973, "big": true}
-	var k: int = int(ceil(SHOCK_L / 32.0)) + 1
+	var grp := {"a": a, "L": L, "bow": bow, "th": th, "hold": hold, "sd": absi(hash(Vector2i(int(g.t * 60.0), int(c.x + a * 100.0)))) % 9973, "big": tier >= 3}
+	var k: int = int(ceil(L / 32.0)) + 1
 	for j in k:
 		var f: float = float(j) / float(k - 1) * 2.0 - 1.0
-		var sp: float = f * SHOCK_L * 0.5
-		var fw: float = 34.0 * (1.0 - f * f)
+		var sp: float = f * L * 0.5
+		var fw: float = bow * (1.0 - f * f)
 		var n0: int = g.ebullets.size()
-		shot(e, c + dir * 60.0 + nv * sp + dir * fw, a, SHOCK_SPD, 3, _wpct(e), {"hold": 0.3, "life": (SHOCK_REACH - 60.0) / SHOCK_SPD})
+		shot(e, c + dir * 60.0 + nv * sp + dir * fw, a, spd, tier, _wpct(e), {"hold": hold, "life": maxf(0.6, (reach - 60.0) / spd)})
 		if g.ebullets.size() > n0:
 			var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
 			bb["wv"] = grp
@@ -607,7 +611,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue
 			var kp: Vector2 = k2.pos
-			later(e, 0.3, func(): fan(e, kp, (g.ppos - kp).angle(), deg_to_rad(20.0), 3, 190.0, 2, _bpct(e), {"life": 2.2}))   # 12-01：黑毯之刃改 40° 5 枚米粒弹
+			later(e, 0.3, func(): _arc(e, kp - (g.ppos - kp).normalized() * 60.0, (g.ppos - kp).angle(), 140.0, 20.0, 9.0, 190.0, 480.0, 2, 0.2))   # 12-03：3 枚扇弹 → 1 道短弧刃（不成串）
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
 			used += 1
 			if used >= 2:
@@ -906,17 +910,12 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return t - HUNT_PAUSE + 0.6 + FOLLOW_T
 
 
-## ---- 东方感压力层（12-01 标准 Boss 样张，docs/spec/bullets.md §4、docs/393 §10.3 利刃那行 / §15.14）：
-## 图案弹幕，规律可学，用水月现行弹（小 = 尖刃菱、中 = 米粒，`boss_bullet_draw` 利刃色带）；不占出招令牌，和处刑 / 同行者 / 国度叠成两层。
-## 一幕两种图案逐拍交替（2.6 秒一拍）：
-##   A「刃雨」：本体周身 16 枚尖刃对称环（每拍转半格）+ 朝队长 3 连米粒（自机狙）；
-##   B「停刃」：本体朝队长甩出 70° 扇 8 枚米粒，飞 0.55 秒后定住（停刃）0.5 秒，再各自重新瞄准队长射出（停滞再瞄准）。
-## 二幕两种（2.1 秒一拍）：
-##   C「刃雨·双」：两层环反向错位（16 + 16，一层快一层慢）+ 自机狙 5 连；
-##   D「刃墙」：队长前方 360 处横着排一堵 600 宽的尖刃墙（间距 34），墙上一个 100 宽的缝（离队长投影位置 ±120 随机），显形 0.6 秒后朝队长推进（130 px/秒）。
-## 游荡者：同一套图案，节拍 ×1.25（它靠铺场），刃墙改从离队长最近的国度一侧推过来。
-## 单发 4%（不吃 pat_x）；画面：`move_name` 记图案名，起手 `pose(e, 0.25)`（挥刃）
-const DM_BEAT := [2.6, 2.1]   # 12-03 重骑士（§15.26）2.6 / 2.1 → 3.4 / 2.8；同日大斩 + 小斩删掉刃波后当量掉一半 → 回到 2.6 / 2.1（§15.27）
+## ---- 压力层「弧刃」（12-03 协调人审 bigsmall a2：整圈 / 成串的小月牙刃弹 = 用户说的「太多小斩击、太散」，二幕两层反向环显形时叠成同心花瓣圈）：
+## 刃雨 / 停刃 / 刃雨·双 / 刃墙四种图案全部取消，不再出整圈环弹和弹墙。改成每拍本体挥刃，朝队长甩 1–2 道成组的弧形刃（_arc，一道一整条）：
+##   一幕（2.6 秒一拍）：单拍 1 道中弧（tier 2，弧长 200，170/秒，飞 600）；双拍 1 道大弧（tier 3，弧长 260，140/秒）；
+##   二幕（2.1 秒一拍）：单拍 2 道中弧（朝队长 ±14°，第二道晚 0.3 秒）；双拍 1 道大弧 + 0.35 秒后补 1 道中弧（朝队长当下位置）。
+## 游荡者节拍 ×1.25，出刃点改离队长最近的国度（它靠铺场）。单发同刃波 _wpct；画面 move_name「弧刃」，起手 pose 0.25
+const DM_BEAT := [2.6, 2.1]
 
 
 func _bpct(e: Dictionary) -> float:
@@ -934,46 +933,26 @@ func _danmaku(e: Dictionary, km) -> void:
 	e.dm_t = g.t + float(DM_BEAT[1 if p2 else 0]) * (1.25 if _wand(e) else 1.0)
 	e.dm_n = int(e.get("dm_n", 0)) + 1
 	var odd: bool = int(e.dm_n) % 2 == 1
-	var c: Vector2 = e.pos
-	var pc: float = _bpct(e)
+	var src: Vector2 = e.pos
+	if _wand(e) and km != null:
+		var k: Dictionary = _near_kingdom(e, g.ppos, km)
+		if not k.is_empty() and (k.pos as Vector2).distance_to(g.ppos) > 160.0:
+			src = k.pos
+	e.move_name = "弧刃"
+	e.move_t = g.t
 	pose(e, 0.25)
-	if not p2 and odd:   # A 刃雨
-		var rot: float = float(e.dm_n) * PI / 12.0   # 12-01 合并（§15.16）：16 小 → 12 大（每拍仍转半格，r150 处角向净缝 49 → 58），自机狙 3 中 → 1 重
-		later(e, 0.25, func():
-			ring(e, e.pos, 12, 150.0, 2, pc, [], rot, {"life": 4.0, "hold": 0.25})
-			aim(e, e.pos, 1, 0.0, 230.0, 3, pc, {"life": 3.0}))
-	elif not p2:   # B 停刃
-		var a: float = (g.ppos - c).angle()
-		later(e, 0.25, func():
-			for i in 5:   # 12-01 合并：8 中 → 5 大（扇角不变）
-				var aa: float = a + lerpf(-deg_to_rad(35.0), deg_to_rad(35.0), float(i) / 4.0)
-				shot(e, e.pos, aa, 220.0, 2, pc, {"life": 0.55})
-				var stop: Vector2 = e.pos + Vector2.from_angle(aa) * 220.0 * 0.55
-				later(e, 0.55, func():   # 原处定住 0.5 秒（显形），再朝队长当下位置射出
-					shot(e, stop, (g.ppos - stop).angle(), 240.0, 2, pc, {"hold": 0.5, "life": 3.0})))
-	elif odd:   # C 刃雨·双
-		var rot2: float = float(e.dm_n) * PI / 12.0   # 12-01 合并：两层 16 小 → 两层 12 大，自机狙 5 中 → 2 重
-		later(e, 0.25, func():
-			ring(e, e.pos, 12, 170.0, 2, pc, [], rot2, {"life": 3.8, "hold": 0.25})
-			ring(e, e.pos, 12, 110.0, 2, pc, [], -rot2 + PI / 12.0, {"life": 5.0, "hold": 0.25})
-			aim(e, e.pos, 2, deg_to_rad(10.0), 240.0, 3, pc, {"life": 3.0}))
-	else:   # D 刃墙
-		var src: Vector2 = c
-		if _wand(e) and km != null:
-			var k: Dictionary = _near_kingdom(e, g.ppos, km)
-			if not k.is_empty():
-				src = k.pos
-		var dirv: Vector2 = (g.ppos - src).normalized() if g.ppos.distance_to(src) > 1.0 else Vector2.RIGHT
-		var nrm: Vector2 = dirv.orthogonal()
-		var mid: Vector2 = g.ppos - dirv * 360.0
-		var gap: float = g.rng_enemy.randf_range(-120.0, 120.0)
-		e.move_name = "刃墙"
-		e.move_t = g.t
-		var x := -300.0
-		while x <= 300.0:
-			if absf(x - gap) > 55.0:   # 12-01 合并：间距 34 小弹 → 48 大弹（墙内净缝 24 → 28）；缺口排除区 ±50 → ±55，净宽不比原来窄
-				shot(e, mid + nrm * x, dirv.angle(), 130.0, 2, pc, {"hold": 0.6, "life": 6.0})
-			x += 48.0
+	later(e, 0.25, func():
+		var a: float = (g.ppos - src).angle()
+		if odd:
+			if p2:
+				_arc(e, src, a - deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)
+				later(e, 0.3, func(): _arc(e, src, (g.ppos - src).angle() + deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25))
+			else:
+				_arc(e, src, a, 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)
+		else:
+			_arc(e, src, a, 260.0, 32.0, 14.0, 140.0, 600.0, 3, 0.3)
+			if p2:
+				later(e, 0.35, func(): _arc(e, src, (g.ppos - src).angle(), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)))
 
 
 ## 主轴：它的国度碎掉（mech_kingdom._break 通知）；6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5
