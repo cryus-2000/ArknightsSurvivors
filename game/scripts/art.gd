@@ -3,6 +3,7 @@ extends RefCounted
 ## 这样新图放进文件夹后，重新打开游戏就能看到，不需要重新导出。
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
+const CropTex = preload("res://scripts/render/crop_tex.gd")   # 裁透明边的帧条（docs/50 §49）
 static var _cache := {}
 ## 局外读进缓存的贴图（11-08 iPhone 真机：首次进游戏走新手引导开了图鉴，全员动作帧条 / 敌人 / 名册立绘留在缓存里带进对局，开局贴图 442 MB，
 ## 第二局起没开图鉴 343 MB）。标题页打开时 outrun_track = true，期间 tex / tex_hi 新缓存的名字记进 _outrun；
@@ -24,6 +25,8 @@ static var big_ev: Array = []
 static func note_up(name: String, t: Texture2D, bpp := 4) -> void:
 	if t == null:
 		return
+	if t is CropTex:
+		t = t.inner
 	var w := t.get_width()
 	var h := t.get_height()
 	var b := w * h * bpp
@@ -280,7 +283,12 @@ static func tex_hi(name: String, keep_cached := true) -> Texture2D:
 		if t != null:
 			# 临时立绘随界面释放，倍率跟着贴图，免得反复进出留下旧 RID。
 			var dens := 2.0
-			var cr: Texture2D = web_crop_strip(t)   # 超限的界面立绘先对称裁掉每帧左右透明边（保住 @2x 和全部帧），裁完仍超限才减半
+			var oc: Texture2D = _crop_op(name, t) if op_crop_on() else t
+			var cr: Texture2D = null
+			if oc is CropTex and maxi(oc.inner.get_width(), oc.inner.get_height()) <= WEB_MAX_TEX:
+				cr = oc
+			else:
+				cr = web_crop_strip(t)   # 超限的界面立绘先对称裁掉每帧左右透明边（保住 @2x 和全部帧），裁完仍超限才减半
 			if cr != null:
 				t = cr
 			else:
@@ -303,7 +311,7 @@ static func tex_hi(name: String, keep_cached := true) -> Texture2D:
 static func hi_of(t: Texture2D) -> Texture2D:
 	if t == null:
 		return null
-	var n: String = _name_rid.get(t.get_rid(), "")
+	var n: String = _name_rid.get(tkey(t), "")
 	return tex_hi(n) if n != "" else t
 
 
@@ -470,6 +478,86 @@ static func _rgba_of(t: Texture2D) -> Image:
 	return img
 
 
+## 手机网页干员帧条 / 终结技特效帧条裁透明边（12-02，docs/50 §49）：读进来时按各帧非透明并集外扩 2 像素裁成小图，
+## 包成 CropTex（对外宽高、取像素、按原帧坐标画都和裁前一样，调用处的脚底像素 / 锚点 / 帧宽不用改）。
+## 帧数：干员按 data/characters/*.json 与博士 json 里 sprites / extra_sprites 写的 frames，没写的按方帧（宽 / 高）；终结技特效按 V6_FRAMES。
+## --bal=web/mobile_op_crop=0 退回；桌面 --opcrop 试
+static var _crop_o := -1
+static var _op_frames := {}
+static var op_crop_saved := 0.0   # 裁掉的像素（MB，按 RGBA8；--memlog 打印）
+static var op_crop_n := 0
+
+
+static func op_crop_on() -> bool:
+	if _crop_o < 0:
+		var ml = Engine.get_main_loop()
+		var cfg = ml.root.get_node_or_null("/root/Cfg") if ml is SceneTree else null
+		if cfg == null:
+			return false
+		var on: bool = cfg.mobile_web() and cfg.mobile_knob("mobile_op_crop", 1.0)
+		if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--opcrop"):
+			on = true
+		_crop_o = 1 if on else 0
+	return _crop_o == 1
+
+
+static func _collect_frames(v, out: Dictionary) -> void:
+	if v is Dictionary:
+		if v.get("tex") is String and v.has("frames") and (v.frames is float or v.frames is int):
+			out[str(v.tex)] = int(v.frames)
+		for k in v:
+			_collect_frames(v[k], out)
+	elif v is Array:
+		for x in v:
+			_collect_frames(x, out)
+
+
+static func op_frames_of(name: String) -> int:
+	if _op_frames.is_empty():
+		_op_frames["#"] = 0
+		var files: Array = []
+		var d := DirAccess.open("res://data/characters")
+		if d != null:
+			for f in d.get_files():
+				if f.ends_with(".json"):
+					files.append("res://data/characters/" + f)
+		files.append("res://data/doctor.json")
+		files.append(ThemePack.path("doctor"))
+		for fp in files:
+			if FileAccess.file_exists(fp):
+				_collect_frames(JSON.parse_string(FileAccess.get_file_as_string(fp)), _op_frames)
+	return int(_op_frames.get(name.trim_suffix("@1x").trim_suffix("@2x"), 0))
+
+
+static func _crop_op(name: String, t: Texture2D) -> Texture2D:
+	if t == null or t is CropTex or t is CanvasTexture:
+		return t
+	var w := t.get_width()
+	var h := t.get_height()
+	var frames := 0
+	if name.begins_with("fx_ult_"):
+		frames = int(V6_FRAMES.get(name, [0])[0])
+	else:
+		frames = op_frames_of(name)
+	if frames <= 0:
+		frames = w / h if h > 0 and w % h == 0 else 0
+	if frames <= 0 or w % frames != 0:
+		return t
+	var img := _rgba_of(t)
+	if img == null:
+		return t
+	var ct: Texture2D = CropTex.make(img, frames)
+	if ct == null:
+		return t
+	for m in t.get_meta_list():
+		ct.set_meta(m, t.get_meta(m))
+	op_crop_saved += float(ct.saved_bytes()) / 1048576.0
+	op_crop_n += 1
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--opcrop"):
+		print("PF OPCROP %s %dx%d f=%d -> %dx%d" % [name, w, h, frames, ct.inner.get_width(), ct.inner.get_height()])
+	return ct
+
+
 static func _crop_enemy(name: String, t: Texture2D) -> Texture2D:
 	if t == null or not name.begins_with("e_") or name.ends_with("_white"):
 		return t
@@ -584,6 +672,8 @@ static var big_n := 0
 ## tex（特效帧条除外）/ tex_hi 读进来都过这一道（--webmaxtex 桌面模拟）
 static func web_fit(t: Texture2D, density: float) -> Array:
 	if t == null or maxi(t.get_width(), t.get_height()) <= WEB_MAX_TEX:
+		return [t, density]
+	if t is CropTex and maxi(t.inner.get_width(), t.inner.get_height()) <= WEB_MAX_TEX:
 		return [t, density]
 	if not (OS.has_feature("web") or (OS.is_debug_build() and OS.get_cmdline_user_args().has("--webmaxtex"))):
 		return [t, density]
@@ -703,6 +793,8 @@ static func tex(name: String, keep_cached := true) -> Texture2D:
 			density = ph[1]
 	if t != null and name.begins_with("e_") and enemy_crop_on() and not normal_maps:
 		t = _crop_enemy(name, t)   # 密度不变（只裁透明边，像素没缩放）
+	if t != null and op_crop_on() and not normal_maps and (src_path.contains("/art/operators/") or name.begins_with("fx_ult_")):
+		t = _crop_op(name, t)
 	if t != null and not name.begins_with("fx_"):   # 特效帧条不缩：调用处的锚点 / 截取写死在原图像素上，手机网页本来就读半分辨率 @h（都在 4096 内）；寻访光层只取 CPU 像素切帧
 		var fit: Array = web_fit(t, density)
 		t = fit[0]
@@ -712,8 +804,8 @@ static func tex(name: String, keep_cached := true) -> Texture2D:
 	if keep_cached:
 		if t != null:
 			_hires[name] = density
-			_hires_rid[t.get_rid()] = density
-			_name_rid[t.get_rid()] = name
+			_hires_rid[tkey(t)] = density
+			_name_rid[tkey(t)] = name
 		_cache[name] = t
 		note_up(name, t)
 		load_n += 1
@@ -783,10 +875,17 @@ static func hires(name: String) -> float:
 	return float(_hires.get(name, 1.0))
 
 
+## 贴图做字典键用的 RID：裁过边的帧条（CropTex，脚本贴图没有底层 RID）取里面小图的
+static func tkey(t: Texture2D) -> RID:
+	if t is CropTex:
+		return t.inner.get_rid()
+	return t.get_rid() if t != null else RID()
+
+
 static func hires_of(t: Texture2D) -> float:
 	if t == null:
 		return 1.0
-	var density: float = _hires_rid.get(t.get_rid(), 0.0)
+	var density: float = _hires_rid.get(tkey(t), 0.0)
 	return density if density > 0.0 else float(t.get_meta(&"_ui_density", 1.0))
 
 
@@ -1227,7 +1326,7 @@ static func white_drop(src: Texture2D) -> void:
 	if src != null:
 		var wt = _white_cache.get(src.get_instance_id())
 		if wt != null:
-			note_drop("白:" + str(_name_rid.get(src.get_rid(), "?")), wt, 2 if OS.has_feature("web") else 4)
+			note_drop("白:" + str(_name_rid.get(tkey(src), "?")), wt, 2 if OS.has_feature("web") else 4)
 		_white_cache.erase(src.get_instance_id())
 
 
@@ -1237,7 +1336,8 @@ static func white_of(src: Texture2D) -> Texture2D:
 	var wk := src.get_instance_id()
 	if _white_cache.has(wk):
 		return _white_cache[wk]
-	var img := src.get_image()
+	var crop_src = src if src is CropTex else null
+	var img: Image = (crop_src.inner.get_image() if crop_src != null else src.get_image())
 	if img.is_compressed():
 		img.decompress()
 	# 剪影只需要亮度与原始 alpha；网页每个像素存两字节。桌面仍走原格式。
@@ -1253,10 +1353,12 @@ static func white_of(src: Texture2D) -> Texture2D:
 				data[alpha - 2] = 255
 				data[alpha - 3] = 255
 	img = Image.create_from_data(img.get_width(), img.get_height(), false, format, data)
-	var w := ImageTexture.create_from_image(img)
-	_hires_rid[w.get_rid()] = hires_of(src)
+	var w: Texture2D = ImageTexture.create_from_image(img)
+	if crop_src != null:
+		w = crop_src.with_inner(w)
+	_hires_rid[tkey(w)] = hires_of(src)
 	_white_cache[wk] = w
-	note_up("白:" + str(_name_rid.get(src.get_rid(), "?")), w, 2 if compact else 4)
+	note_up("白:" + str(_name_rid.get(tkey(src), "?")), w, 2 if compact else 4)
 	return w
 
 
@@ -1313,9 +1415,17 @@ static var _mirror_cache := {}
 static func mirror_strip(src: Texture2D, frames: int, keep_cached := true) -> Texture2D:
 	if src == null:
 		return null
-	var key := "%d:%d" % [src.get_rid().get_id(), frames]
+	var key := "%d:%d" % [tkey(src).get_id(), frames]
 	if _mirror_cache.has(key):
 		return _mirror_cache[key]
+	if src is CropTex and int(src.n) == maxi(1, frames):
+		var mt: Texture2D = src.mirrored()
+		if mt != null:
+			mt.set_meta(&"_ui_density", hires_of(src))
+			_hires_rid[tkey(mt)] = hires_of(src)
+			if keep_cached:
+				_mirror_cache[key] = mt
+			return mt
 	var base: Texture2D = src.diffuse_texture if src is CanvasTexture else src
 	var img: Image = base.get_image() if base != null else null
 	if img == null or img.is_empty():

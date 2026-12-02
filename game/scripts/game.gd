@@ -608,7 +608,7 @@ func release_entry_voices() -> void:
 ## 图鉴「演示」分帧预载的补充名单（10-21）：_ready 里 preload_tex_names 之外的小图——技能图标、特效帧条、
 ## 武器 / 成长图标、固定敌人的白色剪影贴图。漏了只是建局时当场读（--loadprof 下用 A.late_log 能看到）。
 static func demo_warm_names() -> Array:
-	var names: Array = ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
+	var names: Array = legacy_player_names() + ["skill_s1", "skill_s2", "skill_s3"]
 	names.append_array(FXF.keys())
 	names.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
 	names.append_array(Vfx.STRIPS)
@@ -628,6 +628,17 @@ static func demo_warm_names() -> Array:
 	return names
 
 
+## 旧版主角帧条 player_*（12-02 docs/50 §49）：只是博士没有自己帧条时的兜底（world.update_player_anim 先查博士 sprites.idle），
+## 博士 json 有 idle 帧条时一局里画不到，不读（手机网页常驻 1.25 MB）。--bal=render/legacy_player_tex=1 照旧全读
+static func legacy_player_names() -> Array:
+	var all := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death"]
+	if Bal.v("render/legacy_player_tex", 0.0) > 0.0:
+		return all
+	var dj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.path("doctor")))
+	var di = dj.get("sprites", {}).get("idle", "") if dj is Dictionary else ""
+	return [] if di is String and di != "" and (A.has_override(di) or A._packed_path(di + "@1x") != "") else all
+
+
 ## 一局开始（_ready）会固定加载的贴图名单，只看静态数据，标题页用它预热法线图（art.gd prewarm_start）。
 ## 覆盖 _ready 里的固定表、博士与全部干员的帧条、V6 帧、data/enemies.json 的敌人及附加帧条、地图主题的道具与前景。
 ## 不做法线的前缀（fx_ / proj_ / relic_ …）由 art.gd 过滤，这里不用管；漏掉的名字只是回到当场算（--loadprof 的 sync_names 能看到）
@@ -641,7 +652,7 @@ static func _op_tex_ids() -> Array:
 static func preload_tex_names() -> Array:
 	var names: Array = []
 	names.append_array(BASE_TEX)
-	names.append_array(["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death"])
+	names.append_array(legacy_player_names())
 	var dj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.path("doctor")))
 	if dj is Dictionary:
 		for kind in ["idle", "run", "hurt", "death"]:
@@ -1273,7 +1284,7 @@ func _ready() -> void:
 	map.apply_shadow()   # 主题软影（萨米 A1，docs/396 §14）：基础贴图读完后换上
 	A.mark("tex_base")
 	# 可选素材：有图就用，没有就用程序效果
-	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
+	var optional := legacy_player_names() + ["skill_s1", "skill_s2", "skill_s3"]
 	optional.append_array(FXF.keys())
 	optional.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
 	optional.append_array(Vfx.STRIPS)   # docs/54 §6 事件特效帧条

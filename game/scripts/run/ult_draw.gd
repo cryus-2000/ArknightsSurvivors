@@ -325,7 +325,7 @@ static func _draw_sf(uv: U, w) -> void:
 
 
 static func _sf_white(uv: U, tx: Texture2D) -> Texture2D:
-	var key := tx.get_rid()
+	var key := A.tkey(tx)   # 裁边帧条（CropTex）没有底层 RID
 	if not uv._sf_wcache.has(key):
 		var img: Image = tx.get_image()
 		if img == null or img.is_empty():
