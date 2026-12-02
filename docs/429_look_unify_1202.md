@@ -159,3 +159,19 @@
 5. 第 6 项 C（震屏 3 行 + 失效调用）→ B（数据）→ A（闪白通用 → 萨米 pose 补齐）。
 
 **验证**：每步 `check.py --auto --jobs 3`；只改画面的项开 / 关同种子 TRACE 一致；完成后本机安静窗口 `--fixed-fps 60` 同局轮换（影子 `--samiab`、LUT `render/theme_lut`、降元素按开关）量帧时净差，再 `perf_web.py` 手机视口量显存 / 内存峰值，记进 docs/50。目标：帧时、内存峰值不涨。
+
+## 10. 实施记录（12-02，用户「照建议」批）
+
+拍板：① 水月只给地面降饱和、敌人轻压；② 萨米中档 + 补低画质调色；③ 终结技不砍到 3，只清碎屑，其余按公共层降到 ≤ 3；④ 震屏接 `g.ult.shake`，终结技 > 4 px 一律封顶 4；⑤ 水月 Boss 1 像素深冷色描边，深色本体留冷白；⑥ 低画质不开低分辨率层。
+
+| 项 | 落地 | 开关 / 旋钮 |
+|---|---|---|
+| 1 影子 | 水月 `deep_sea.json shadow`（深海蓝两档，偏移 (−4, 1) 随光束，α 0.78 / 0.45）；`map._make_shadow` 支持负偏移。干员影子仍在小队画布上逐人画（≤ 4 次，和高清干员层同一画布，挪进敌人批要改层序，收益可忽略，没动） | `--samiab=N` 同局轮换（水月只换影子） |
+| 2 调色 | 地图 json `optical.lut_tex`（中高画质，`optical._theme_lut`）+ `optical.grade_tex`（低画质 `post.gdshader` 同一采样，表只含主题调色）；萨米中档 `tools/theme_lut.py sami` | `render/theme_lut` |
+| 3 层次 | 地图 json `env_sat / env_bright` 覆盖全局旋钮（水月 0.4 / 1.1）；`enemy_value`（水月 0.85）乘在敌人受光缩放上（`Look.enemy_k`，本体 / 白闪，描边不乘） | 地图 json |
+| 描边 | `theme.json boss_outline` + `boss_outline_keep`（水月：塑路者 / 主教 / 蔑死体 / 不朽者 / 骑士 / 卡门 帧条亮度中位 < 60，留冷白）；`world._boss_ol(type)` | theme.json |
+| 4 像素格 | 低分辨率层视口 `snap_2d_transforms/vertices_to_pixel`；世界无贴图批 `_tbb.min_w = 2`（线 / 环 / 弧，界面批不受影响）；`A.qang` 角度吸到 22.5° 的倍数，`vfx.spr_rot`（另过 `int_scale`）、`ob_fx.fx_frame`（另过 `int_scale`）、刀光、干员技能帧条共用 | `render/lo_snap`、`render/fx_min_line`、`render/fx_rot_step`（0 = 关） |
+| 5 元素 | 见 [429b](429b_fx_elements_audit.md)「实施结果」：水月签名层缺省不画、落地迸散按已有落点形状跳过（伊祖米克全场 5000 px 拉伸修掉）、萨米 `_warn_burst` 只留主形 / 尘 + 碎块、藤蔓 3 种、近战蹬地尘只给重击；逐招 ≤ 3（维什戴尔 S1–S3 / 精一普攻因保留雾 + 烟为 4，推进之王 / 斯卡蒂 / 水月 S2 烤在 pixelfx 帧条里的件未重烤）；18 人终结技去碎屑 | `fx/boss_signature = 1` 恢复签名层 |
+| 6 手感 | `ult.shake` 封顶 `ult/shake_max`（缺省 4）；telegraph Boss slam / smash / leap 结算 2.5 px / 0.12 秒，预警带 `shake` 键的结算时震（萨米 8 招）；流明 S3 / 塞雷娅钙质化 / 幽灵鲨 S3 → 3 px，其余死调用删；`melee_impact_op` 补艾雅法拉 / 逻各斯 / 维什戴尔 / 凯尔希（35–60 ms）并进 `hf_op`；星熊 S1 走 `vfx.stop`；Mon3tr 受击白闪；`world._wind_look` 出手前 0.1 秒闪白 + 无帧条兜底姿态；Boss 瞬发弹读 `e.cdt` 预摆；萨米 `sami_boss._warn` 带名预警自动 pose；萨米 5 只 + 水月 2 只 `atk_anim` | `ult/shake_max` |
+
+未做：拟嗣吐酸出手前一拍（要加画法缓存排除条件）；伊莎玛拉变身 / 骑士等 Boss 脚本里的死震屏调用（批准范围外）。
