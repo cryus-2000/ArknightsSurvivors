@@ -543,6 +543,20 @@ const CHARGE_T := 0.9     # 追猎·冲锋压身蓄力（预警，锁定段 0.6�
 const CHARGE_REC := 0.6   # 冲锋刹地后硬直
 const LEAP_T := 0.8       # 跃起 → 落地（空中）
 const SLAM_R := 130.0     # 重砸落地判定半径
+## 12-03 用户看 v23：小斩击太多太散 → 每招「一记大斩 + 紧跟一记小斩」：各招刀出的刃波（3–5 道散开的长斩波）全部删掉，
+## 大斩落地后补一刀收尾小斩：从本体朝队长当下方向，扇形半角 18°、r 150（短、窄），预警 0.4（锁定 0.25 前追踪），实际伤害封顶最大生命 12%
+const FOLLOW_T := 0.4
+const FOLLOW_R := 150.0
+const FOLLOW_HALF := 0.314   # 18°
+const HIT_FOLLOW := 0.12
+
+
+func _follow(e: Dictionary, delay := 0.0) -> void:
+	later(e, delay, func():
+		var o: Vector2 = e.pos
+		var w := w_cone(e, (g.ppos - o).angle(), FOLLOW_HALF, FOLLOW_R, FOLLOW_T, 0.10, "", {"track": 0.15, "follow": false, "pos": o, "fx": "follow"})
+		_hpcap(w, HIT_FOLLOW)
+		w.cb = func(ww): _ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": FOLLOW_R, "life": 0.25, "small": true}))
 
 
 func _plant(e: Dictionary, dur: float) -> void:
@@ -576,10 +590,10 @@ func _a_sweep(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, SWEEP_T)
 	var w := w_cone(e, ang, PI / 4.0, SWEEP_R, SWEEP_T, 0.24, "斩击·横扫", {"track": 0.07, "follow": false, "pos": o})
 	w.cb = func(ww):
-		_recover(e, 0.6)
+		_recover(e, 0.6 + FOLLOW_T)
 		_ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": SWEEP_R, "life": 0.35})
-		_wave(e, o, float(ww.ang), PI / 4.0, 11 if act_i(e) >= 1 else 9, SWEEP_R * 0.8)
-	return SWEEP_T + 0.6
+		_follow(e, 0.15)   # 12-03：刃波 → 收尾小斩
+	return SWEEP_T + 0.15 + FOLLOW_T + 0.45
 
 
 ## ---- C 雾中突袭（①；12-03 重骑士改「雾下短滑 + 跃起重砸」）：落点圈 r 130 画在队长 1.2 秒后的预判位置（锁定、不追），预警 1.6；
@@ -605,10 +619,10 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		e.erase("leap")
 		e.air = 0.0
 		e.pos = p
-		_recover(e, 0.7)
+		_recover(e, 0.7 + FOLLOW_T)
 		_ent(e, {"k": "slam", "pos": p, "r": SLAM_R, "life": 0.4})
-		_wave(e, p, (g.ppos - p).angle() + PI, deg_to_rad(100.0), 7, 30.0, 420.0)
-	return 0.8 + LEAP_T + 0.7
+		_follow(e, 0.2)   # 12-03：背向 200° 扇 7 道刃波 → 收尾小斩
+	return 0.8 + LEAP_T + 0.2 + FOLLOW_T + 0.5
 
 
 ## ---- D 黑毯·回旋（④；11-30 水月框架重排）：本体把刃插进地里原地旋身一圈：旋身斩 r 130（本体圈，预警 1.5，锁定 ≥1.34）；
@@ -616,16 +630,14 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 12-02：删掉十字铺开的四条黑毯和出口预警线（v10 读成原作对照里批过的十字黑线）；本体站的格本来就有脚印国度。
 ## 本体动作：0–0.6 刃插地（pose）→ 1.5 旋身结算 → 收刃硬直 0.5（12-03 重骑士）
 func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var a0: float = (_pred(0.6) - e.pos).angle()
-	var c: Vector2 = e.pos
 	pose(e, 1.5)
 	_plant(e, 1.5)
 	var w := w_self(e, 130.0, 1.5, 0.16, "黑毯·回旋")
 	w.cb = func(_ww):
-		_recover(e, 0.5)
+		_recover(e, 0.5 + FOLLOW_T)
 		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
-		_wave(e, c, a0, PI, 20, 60.0, 450.0, [a0, a0 + PI])
-	return 2.0
+		_follow(e, 0.15)   # 12-03：一圈 5 道刃波 → 收尾小斩
+	return 1.5 + 0.15 + FOLLOW_T + 0.4
 
 
 ## ---- E 追猎·冲锋（12-03 重骑士：三段突进 → 一记重冲锋）：压身蓄力 0.9 秒（预警线，追踪 0.3、锁定 0.6）→ 一次直线冲
@@ -656,8 +668,8 @@ func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, ts, func():
 			e.erase("charge")
 			_ent(e, {"k": "brake", "pos": e.pos, "ang": dv.angle(), "r": 60.0, "life": 0.4})
-			_wave(e, e.pos, dv.angle(), deg_to_rad(30.0), 5, 40.0, 380.0))
-	return CHARGE_T + ts + CHARGE_REC
+			_follow(e, 0.1))   # 12-03：刹地 60° 扇 5 道刃波 → 收尾小斩（刹地回身补一刀）
+	return CHARGE_T + ts + CHARGE_REC + FOLLOW_T
 
 
 ## ---- F 国度猎斩（② ×3）：沉进国度，依次从离队长最近的 3 块国度里钻出（每块 1.3 秒）：钻出时刃尖聚一团暗红漩涡（0.7 秒预警，
@@ -685,11 +697,14 @@ func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			_ent(e, {"k": "vortex", "pos": p, "r": 22.0, "life": 0.7})
 			# 12-02：判定长度同处刑 = 锁定时刃尖到队长投影 + 40（上限 900，aim_len），画面沿用处刑整套；三块都带 fx = hunt 给画面认
 			var w := w_line(e, (g.ppos - p).angle(), 900.0, 52.0, 0.7, 0.14, "国度猎斩" if i == 0 else "", {"track": 0.2, "pos": p, "aim_len": 900.0, "fx": "hunt"})
+			var last: bool = i == n - 1
 			w.cb = func(ww):
 				_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
-				_wave(e, p, float(ww.ang), deg_to_rad(20.0), 5, 30.0))   # 11-30：斩光出手时刀口顺手带出一道 40° 刃波
+				if last:   # 12-03：每块的 40° 刃波删掉；最后一块斩光后补收尾小斩
+					_recover(e, 0.1 + FOLLOW_T + 0.3)
+					_follow(e, 0.1))
 	_sink(e, 0.3)
-	return 0.3 + 1.0 * n
+	return 0.3 + 1.0 * n + FOLLOW_T
 
 
 ## ---- G 皇帝的猎杀（游荡者，② 折线）：在队长前进方向铺 4 块国度（r 140，场地）；然后本体沿 4 块中心逐段冲斩过去
@@ -722,13 +737,14 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			e.erase("glide")
 			e.pos = qq
 			_ent(e, {"k": "spin", "pos": qq, "r": 50.0, "life": 0.25})
-			_wave(e, qq, (g.ppos - qq).angle(), deg_to_rad(30.0), 5, 30.0)   # 每过一块国度横扫一刀，刀出 60° 刃波 5 枚
-			_recover(e, 0.6 if last else HUNT_PAUSE)
+			if last:   # 12-03：每段 60° 刃波 5 道删掉；冲完最后一段补收尾小斩
+				_follow(e, 0.1)
+			_recover(e, 0.6 + FOLLOW_T if last else HUNT_PAUSE)
 		later(e, t, func(): _glide_to(e, [qq], 800.0))
 		t += seg_t + HUNT_PAUSE
 		prev = q
 	_plant(e, 0.9)
-	return t - HUNT_PAUSE + 0.6
+	return t - HUNT_PAUSE + 0.6 + FOLLOW_T
 
 
 ## ---- 东方感压力层（12-01 标准 Boss 样张，docs/spec/bullets.md §4、docs/393 §10.3 利刃那行 / §15.14）：
@@ -741,7 +757,7 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ##   D「刃墙」：队长前方 360 处横着排一堵 600 宽的尖刃墙（间距 34），墙上一个 100 宽的缝（离队长投影位置 ±120 随机），显形 0.6 秒后朝队长推进（130 px/秒）。
 ## 游荡者：同一套图案，节拍 ×1.25（它靠铺场），刃墙改从离队长最近的国度一侧推过来。
 ## 单发 4%（不吃 pat_x）；画面：`move_name` 记图案名，起手 `pose(e, 0.25)`（挥刃）
-const DM_BEAT := [3.4, 2.8]   # 12-03 重骑士（§15.26）：2.6 / 2.1 → 3.4 / 2.8，压力层退到底色，重招当主角
+const DM_BEAT := [2.6, 2.1]   # 12-03 重骑士（§15.26）2.6 / 2.1 → 3.4 / 2.8；同日大斩 + 小斩删掉刃波后当量掉一半 → 回到 2.6 / 2.1（§15.27）
 
 
 func _bpct(e: Dictionary) -> float:
