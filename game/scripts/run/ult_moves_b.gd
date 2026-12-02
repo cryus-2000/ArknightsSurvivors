@@ -1617,15 +1617,15 @@ static func _wd_step(u, a: Dictionary, o) -> bool:
 					if WDP.b_on():
 						WDP.ember(u, pv, rk, bdl, hp2)
 					if _wd_v3() and PF.h(hp2 * 59.0) < 0.6:   # 逐帧烟尘（焦灰带一点红），约六成炮弹，往远离她的方向飘
-						PF.dust(u, pv + Vector2.from_angle(hp2 * TAU) * rr * 0.3, 190.0 * rk, bdl + 0.06, hp2 * 70.0, (pv - o0).normalized() * 50.0, WD_DUST if _wdc() else Color(1, 0.905, 0.78))
+						PF.dust(u, pv + Vector2.from_angle(hp2 * TAU) * rr * 0.3, 190.0 * rk, bdl + 0.06, hp2 * 70.0, (pv - o0).normalized() * 50.0, WD_DUST if _wdc() else Color(1, 0.938, 0.78))
 					u.strip("fx_ws_crater", pv, {"layer": "back", "f": int(hp2 * 97.0) % 4, "sc": rr * 1.1 * rk / 120.0, "ang": hp2 * 5.0, "life": dl + (3.4 if WDP.b_on() else 1.6), "fade": 0.6 if not WDP.b_on() else 1.2,
-						"col": Color(1, 0.879, 0.72), "col1": Color(0.6, 0.55, 0.55), "cold": 0.6})   # 弹坑是焦黑地面，只带一点红余烬（整片染红会糊满屏）
+						"col": Color(1, 0.921, 0.72), "col1": Color(0.6, 0.55, 0.55), "cold": 0.6})   # 弹坑是焦黑地面，只带一点红余烬（整片染红会糊满屏）
 					if hp2 < 0.35:   # 粒子圆团每发都放会排成一格格（预审报重复），只给约三分之一的炮弹、缩小
-						PF.particles(u, pv, WD_PARTS if _wdc() else 60, "ult_burst_s", [WD_SPARK if _wdc() else Color(0.95, 0.582, 0.1)], bdl, hp2 * 50.0, rr * 0.7 * rk)
+						PF.particles(u, pv, WD_PARTS if _wdc() else 60, "ult_burst_s", [WD_SPARK if _wdc() else Color(0.95, 0.709, 0.1)], bdl, hp2 * 50.0, rr * 0.7 * rk)
 				else:
 					u.strip("fx_wisadel_cannon", p, {"sc": 1.9})
-					u.shape({"kind": "circle", "c": p, "r": rr, "col": Color(1, 0.697, 0.3), "fill": 0.35, "life": 0.22})
-					_ring(u, p, rr, 30.0, Color(1.0, 0.75, 0.55), 0.28, 9.0)
+					u.shape({"kind": "circle", "c": p, "r": rr, "col": Color(1, 0.802, 0.3), "fill": 0.35, "life": 0.22})
+					_ring(u, p, rr, 30.0, Color(1, 0.873, 0.55), 0.28, 9.0)
 				# docs/429 第 5 项：每发的碎点（_spray）删了
 				for e in u.in_circle(p, rr):
 					if a.mseg.has(int(e.id)):
@@ -1634,7 +1634,7 @@ static func _wd_step(u, a: Dictionary, o) -> bool:
 					var lat: float = absf((e.pos - o0).dot(n))
 					_hit(u, a, o, e, float(a.main), {"src": "炮击", "edge": lat > hw * (1.0 - _edge_w()), "kb": _kb_for(e, (e.pos - p).normalized(), 60.0, 30.0)})
 				# 地面焦痕
-				u.shape({"kind": "circle", "c": p, "r": rr * 0.7, "col": Color(0.2, 0.115, 0.04), "fill": 0.4, "life": dl + 0.6})
+				u.shape({"kind": "circle", "c": p, "r": rr * 0.7, "col": Color(0.2, 0.147, 0.04), "fill": 0.4, "life": dl + 0.6})
 			o.screen_shake(0.35 + 0.05 * float(k))
 		if sh.done and not sh.after and t >= ts + dl:
 			sh.after = true   # 余震 30%，眩晕 0.8（精英 0.4）；余烬未冷：余震 3 圈、眩晕 1 秒
@@ -1646,7 +1646,7 @@ static func _wd_step(u, a: Dictionary, o) -> bool:
 				else:
 					u.strip("fx_missile_explode", p, {"sc": 2.4})
 					for ri in rings:
-						_ring(u, p, rr * (1.0 + 0.12 * float(ri)), 40.0, col.lerp(Color(0.3, 0.14, 0), 0.3), 0.3, 6.0, 0.08 * float(ri))
+						_ring(u, p, rr * (1.0 + 0.12 * float(ri)), 40.0, col.lerp(Color(0.3, 0.2, 0), 0.3), 0.3, 6.0, 0.08 * float(ri))
 				for e in u.in_circle(p, rr + 40.0):   # 主爆的小击退（小怪 60 / 精英 30）会把圈边的人推出圈：主爆打过的放宽 40 再判
 					if a.aseg.has(int(e.id)) or (e.pos.distance_to(p) > rr and not a.mseg.has(int(e.id))):
 						continue
@@ -1673,10 +1673,10 @@ static func _wd_v2(u) -> bool:
 ## 只改颜色（docs/274 §8，11-06 用户「更喜欢原版」）：开关 ult/px_plane_wisadel（缺省 0）。画面、节奏、体量、音效全部同原版，
 ## 只把颜色对齐到普攻 / 技能定稿的黑红（偏橙血红 + 亮橙红热芯 + 带红的近黑，紫色去掉）：爆裂 / 炮口帧条换 tools/ult_wd_recolor.py 重配色的 _br 版，
 ## 预兆环、天降拖线、尘、火星、粒子改同一套色；防闪眼：每发粒子团 60 → WD_PARTS。纯画面，不碰判定 / 时序 / 随机数
-const WD_RED := Color("#c46818")
-const WD_HOT := Color("#ffa868")
-const WD_SPARK := Color("#f09824")
-const WD_DUST := Color(0.95, 0.833, 0.68)
+const WD_RED := Color("#c49318")
+const WD_HOT := Color("#ffd468")
+const WD_SPARK := Color("#f0b624")
+const WD_DUST := Color(0.95, 0.873, 0.68)
 const WD_PARTS := 36
 
 

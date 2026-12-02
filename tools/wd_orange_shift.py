@@ -21,16 +21,22 @@ PNGS = ["art/fx/fx_wisadel_cannon@2x.png", "art/fx/fx_wisadel_gift_mark@2x.png",
         "art/fx/proj/proj_wisadel_soul_shell@2x.png", "art/fx/fx_wd_cannon@2x.png", "art/fx/fx_wd_cannon_nr@2x.png", "art/fx/fx_ws_crater@2x.png"]
 
 
+# 12-03 第二轮（协调人：再往金偏到 40–45°，和伊比利亚橙弹 25–30° 拉开）：第一轮换成的橙（28–34°）连同红一起转到金
+HUE_MAX = 37.0
+HUE_HI = 43.0
+HUE_LO = 40.0
+
+
 def shift_rgb(r, g, b):
     m = max(r, g, b)
     if m <= 0:
         return r, g, b
     h, s, v = colorsys.rgb_to_hsv(r / m, g / m, b / m)
     hd = h * 360.0
-    if s < 0.18 or not (hd >= 300.0 or hd < 22.0):
+    if s < 0.18 or not (hd >= 300.0 or hd < HUE_MAX):
         return r, g, b
     lum = (0.3 * r + 0.59 * g + 0.11 * b)
-    nh = (34.0 if lum > 0.35 else 28.0) / 360.0
+    nh = (HUE_HI if lum > 0.35 else HUE_LO) / 360.0
     nr, ng, nb = colorsys.hsv_to_rgb(nh, s, v)
     return nr * m, ng * m, nb * m
 

@@ -3985,9 +3985,56 @@ func _warn_dash_arc(r: float, a0: float, a1: float, col: Color, wdt: float) -> v
 		a += seg
 
 
+## 敌方标记（docs/430，协调人 12-03）：专属画法的预警——伊莎玛拉涟漪、圣徒光束蓄力、偏执泡影凝视 / 呼号、骑士冰裂线、
+## 各 Boss 补充招式（final_attack，含伊祖米克 / 骑士圆形）、萨米自画预警（skin sami_*）——在这个共用入口补外缘描边，不改各自的画面文件。
+## 不补：杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点预警（mc_*，本身已是暗底亮点）、整屏级预警（半径 > 700，描边在屏外）
+func _mark_exclusive(w: Dictionary) -> bool:
+	if str(w.get("skin", "")).begins_with("mc_"):
+		return false
+	if w.get("saint_beam", false) or IsharTell.owns(w):
+		return true
+	if not TeleDraw.quiet(w):
+		return false
+	var o = w.get("owner")
+	if o is Dictionary and not o.get("boss", false) and str(w.get("act", "")) in ["shot", "extra_volley"]:
+		return false
+	return float(w.get("r", 0.0)) <= 700.0 and float(w.get("len", 0.0)) <= 1600.0
+
+
+## 专属预警的外缘描边：同通用轮廓的敌方标记（深色 6 + 白偏危险色亮线 2），整体透明度随结算进度 0.5 → 0.9；只画轮廓不填充
+func _mark_rim(w: Dictionary) -> void:
+	var k: float = clampf(float(w.t) / maxf(float(w.dur), 0.01), 0.0, 1.0)
+	var dc: Color = g.optical.col_danger if g.optical_on else Color(1.0, 0.15, 0.4)
+	var a: float = 0.5 + 0.4 * k
+	var edge := Color(WARN_EDGE.r, WARN_EDGE.g, WARN_EDGE.b, 0.7 * a)
+	var core := Color(lerpf(dc.r, 1.0, 0.55), lerpf(dc.g, 1.0, 0.55), lerpf(dc.b, 1.0, 0.55), a)
+	match str(w.get("shape", "")):
+		"circle":
+			g.wcv.draw_set_transform(w.pos, 0.0, Vector2(1.0, ground_y()))
+			g.wcv.draw_arc(Vector2.ZERO, float(w.r), 0.0, TAU, 56, edge, 6.0)
+			g.wcv.draw_arc(Vector2.ZERO, float(w.r), 0.0, TAU, 56, core, 2.0)
+			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"line":
+			g.wcv.draw_set_transform(w.pos, float(w.ang), Vector2.ONE)
+			var rc := Rect2(0.0, -float(w.wid), float(w.len), float(w.wid) * 2.0)
+			g.wcv.draw_rect(rc, edge, false, 6.0)
+			g.wcv.draw_rect(rc, core, false, 2.0)
+			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"cone":
+			var pts := PackedVector2Array([w.pos])
+			for q in 17:
+				pts.append(w.pos + Vector2.from_angle(float(w.ang) - float(w.half) + float(w.half) * 2.0 * q / 16.0) * float(w.r))
+			pts.append(w.pos)
+			g.wcv.draw_polyline(pts, edge, 6.0)
+			g.wcv.draw_polyline(pts, core, 2.0)
+
+
 func draw_warn_outlines(ground := false) -> void:
 	var mk: bool = EbDraw.mark_on(g)
 	for w in g.warns:
+		if mk and not w.done and bool(w.get("ground", false)) == ground and _mark_exclusive(w):
+			_mark_rim(w)   # 敌方标记（docs/430）：各 Boss 专属预警（自画材质）外缘统一补一圈深色描边 + 白芯亮线，里面的专属画面不动
+			continue
 		if w.done or TeleDraw.quiet(w) or bool(w.get("ground", false)) != ground or w.get("saint_beam", false):   # saint_beam：圣徒光束蓄力自己画（render/saint_draw）
 			continue   # ground：小怪踏地的轮廓在地面层画（_draw_ground_foe_fx），不压在单位上
 		if IsharTell.owns(w):

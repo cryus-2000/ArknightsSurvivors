@@ -8,6 +8,7 @@
 
 | 对象 | 文件 | 改法 |
 |---|---|---|
+| 专属预警外缘 | render/world.gd `_mark_exclusive` / `_mark_rim` | 见下 |
 | 杂兵弹（通用画法，两主题共用） | render/world_ebullet_draw.gd `_draw_eb_new` | 亮描边（br+2）外侧再一圈深色环（br+3.75，宽 2）+ 白芯圆（0.36 × 半径，HDR 1.8 进辉光）；专属弹体帧条（漂移体侵蚀弹）自带 #080E18 描边，不重复；有 core_r 的分级弹不另加白芯 |
 | 水月 Boss 弹 / 萨米利刃刃光弹（第二版图集） | render/boss_bullet_draw.gd `_make` | 实心弹体外一圈深色像素（本色最深档 → 近黑 60%），内缘暗边改深主色（不叠成 2 格黑）；柔光晕从描边外再长、透明度压到 0.22 / 0.1 / 0.05。白芯原本就有。生成期一次，运行时 0 开销 |
 | 萨米 Boss 弹（意志 / 克莱森 / 哈兰 / 狮 / 萨满…） | themes/sami/mech/sami_bul.gd | 外缘原是棋盘白霜点（和深色描边正相反）：紧贴弹体一圈改深色（本色最深档压暗 60%），霜点挪到第二圈。碎冰 / 土块原本就是深色描边，不动。白芯原本就有 |
@@ -16,21 +17,22 @@
 | 地面伤害预警（通用轮廓） | render/world.gd `draw_warn_outlines` | 深色边 5 → 6 世界像素（亮线两侧各 1 美术像素），亮线往白偏 55%（白芯）；危险色留在填充 / 斜纹上。低分辨率层 1 世界像素的细线画不稳，所以不另加白线，零新增绘制 |
 | 我方 | render/fx_pxplane_wd.gd `_draw_trail` | 维什戴尔炮弹弹道靠弹头一段原有的深蓝外缘（Trail_an）去掉 |
 
-没改：伊莎玛拉 / 伊祖米克 / 偏执泡影 / 骑士 / 圣徒的自画预警（各自有专属画法，docs/170 / 142b / 171），萨米 mech_fx 自画预警。批准后如要统一再逐个过。
+专属预警（协调人 12-03 定：统一加敌方描边，但不碰各 Boss 专属招式画面）：在共用入口 world.draw_warn_outlines 里，凡是通用轮廓会跳过的专属预警——伊莎玛拉涟漪（ishar_tell_draw.owns）、圣徒光束蓄力（saint_beam）、偏执泡影凝视 / 呼号（skin gaze / howl）、骑士冰裂线（knight_line）、各 Boss 补充招式（act final_attack，含伊祖米克 / 骑士的圆形材质预警）、萨米自画预警（skin sami_*）——外缘补一圈同样的敌方描边（深色 6 + 白偏危险色亮线 2，透明度随进度 0.5 → 0.9），里面的专属画面一律不动（`_mark_exclusive` / `_mark_rim`）。不补：杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点（mc_*，本身就是暗底亮点）、半径 > 700 的整屏级预警。
 
-## 2 维什戴尔：黑红 → 橙金
+## 2 维什戴尔：黑红 → 金（色相约 40°）
 
 | 色阶 | 改前（11-05 黑红） | 改后 |
 |---|---|---|
-| FIRE | #fff0e4 #ffa868 #f04a24 #c41e18 #8e1010 #5c0a0c #360608 #1a0305 | #fff4e0 #ffbe50 #f08a1e #c8680e #8a460a #5a2e08 #321a06 #180c03 |
-| SOUL（魂灵之影） | 暗红半透明 + 红描边 | 暗琥珀半透明 + 橙描边 |
+| FIRE | #fff0e4 #ffa868 #f04a24 #c41e18 #8e1010 #5c0a0c #360608 #1a0305 | #fff6dc #ffcc58 #f0b02a #c88e18 #8a600c #5a3e08 #322406 #181204 |
+| SOUL（魂灵之影） | 暗红半透明 + 红描边 | 暗琥珀半透明 + 金描边 |
 | SMOKE / DUST / SCORCH | 带红近黑 | 暖褐近黑 |
 
 - 色阶在 tools/pxplane_wisadel_art.py（帧条源）与 fx_pxplane_wd.gd（运行时件）两边同改；`python tools/pxplane_bake_wisadel.py` 重烤 160 张 pxp_wd_*，`python tools/ult_wd_recolor.py` 重烤终结技 fx_wd_cannon_br / fx_cannon_burst_br。
 - 其余代码颜色（seg_wisadel / ult_wd_proto / ult_moves_b 的 _wd_* / wisadel.json 的 col / 连携色）用 `tools/wd_orange_shift.py` 统一换：红 / 品红色相（≥300° 或 <22°）转到橙金（亮 34°、暗 28°），明度 / 饱和度 / 透明度不动，蓝灰白不动；`--png` 同法换 8 张手绘 / 旧版贴图（fx_wisadel_* 4 张、proj_wisadel_soul_shell、fx_wd_cannon / _nr、fx_ws_crater）。
 - .import 一律没动（uid 不变），重烤后要 `godot --headless --import` 刷导入缓存。
 - 扫描：维什戴尔帧条红系像素 48% → 0%，代码颜色字面量红系 20% → 0%。
-- 注意：敌方伊比利亚（圣徒）弹是橙色、卡门是米金；同色相靠第 1 项的描边语言分开。
+- 第二轮（协调人 12-03 批准时定）：第一版橙金（28–34°）和圣徒伊比利亚的橙弹（25–30°）太近，再往金偏到 40–45°，不只靠描边区分。色阶手定；wd_orange_shift.py 的转换区间扩到 <37°、目标亮 43° / 暗 40°。实测维什戴尔帧条高饱和像素色相 5% / 50% / 95% 分位 = 39.5° / 40.6° / 41.7°。
+- 卡门弹是米金（低饱和），靠描边语言分开。
 
 ## 3 后期队友第二档（沿用 A 版：不降亮度，只变薄、减量）
 

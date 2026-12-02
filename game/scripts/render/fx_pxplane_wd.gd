@@ -13,11 +13,11 @@ const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（doc
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 
-const FIRE := [Color("#fff4e0"), Color("#ffbe50"), Color("#f08a1e"), Color("#c8680e"), Color("#8a460a"), Color("#5a2e08"), Color("#321a06"), Color("#180c03")]   # 橙金（12-03 由黑红改，docs/430：和敌方红 / 暗红 / 品红拉开；同 tools/pxplane_wisadel_art.py）
-const SMOKE := [Color("#0c0906"), Color("#18110a"), Color("#261a10"), Color("#382818"), Color("#4e3a28")]
-const SOUL := [Color("#140c0480"), Color("#2a1808b0"), Color("#3e240cc0"), Color("#7a4a14"), Color("#b8741e"), Color("#e8a43c"), Color("#ffe0a8")]   # 魂灵之影：暗琥珀半透明身 + 橙描边（12-03，docs/430）
+const FIRE := [Color("#fff6dc"), Color("#ffcc58"), Color("#f0b02a"), Color("#c88e18"), Color("#8a600c"), Color("#5a3e08"), Color("#322406"), Color("#181204")]   # 橙金（12-03 由黑红改，docs/430：和敌方红 / 暗红 / 品红拉开；同 tools/pxplane_wisadel_art.py）
+const SMOKE := [Color("#0c0a06"), Color("#18130a"), Color("#261e10"), Color("#382c18"), Color("#4e3e28")]
+const SOUL := [Color("#140e0480"), Color("#2a1c08b0"), Color("#3e2a0cc0"), Color("#7a5614"), Color("#b8861e"), Color("#e8b83c"), Color("#ffe8b0")]   # 魂灵之影：暗琥珀半透明身 + 橙描边（12-03，docs/430）
 const IRON := [Color("#141012"), Color("#2a2226"), Color("#463c40"), Color("#6a5e60")]
-const SOUL_L := Color(0.8, 0.54, 0.2)      # 魂灵照地光（暗红，比主炮的橙红暗）
+const SOUL_L := Color(0.8, 0.63, 0.2)      # 魂灵照地光（暗红，比主炮的橙红暗）
 const SQ := 0.72
 const BOOM_R := [22, 26, 30, 34, 38, 43, 48]
 const S1_R := [44, 50, 56, 62]
@@ -45,7 +45,7 @@ var _fogs: Array = []    # 贴地薄雾：{c, r, t0, life, oid}
 const SPARK_CAP := 60    # 整队同屏帧条火星上限（11-05 用户怕后期闪眼）
 const FOG_MAX := 6
 const FOG_A := 0.2       # 薄雾中心不透明度（三层叠到中心 = FOG_A）
-const FOG_C := Color(0.3, 0.161, 0.04)
+const FOG_C := Color(0.3, 0.213, 0.04)
 const DROP_T := 0.35     # 同 skill_link l_wisadel 残影 → 炸开的延时
 const DROP_H := 240.0
 
@@ -55,10 +55,10 @@ const DROP_H := 240.0
 ## 外缘 Trail_an 暗红 → 深蓝 → 黑；红（trail_hong #ff7979 → #ff0000）蓝（trail_lan #263679）两股细带绕着尾迹拧；沿途按距离撒红色碎星（lizi #ff2e2e，白 → 红）。
 ## 原作尾迹 1–1.5 秒，本作炮弹 1500 px/s 只飞 0.08–0.3 秒：尾迹按 0.12 秒飞行长度截、落地后 0.3 秒收尾淡掉（不铺满弹道）。魂炮（魂灵之影）不变。
 ## 只画：出膛事件记一条画面记录（同 seg_wisadel._h4_fire 的 dur 算法），不读写玩法状态。
-const TRC := [Color("#fff4f0"), Color("#ffb14a"), Color("#e87510"), Color("#a8550c"), Color("#5e320c"), Color("#2c1c0e"), Color("#15224e"), Color("#0b1330")]
+const TRC := [Color("#fff4f0"), Color("#ffcc4a"), Color("#e8ab10"), Color("#a87c0c"), Color("#5e430c"), Color("#2c220e"), Color("#15224e"), Color("#0b1330")]
 const TR_HEADN := [Color("#1c2a5c"), Color("#34488a")]   # 弹身藏蓝（暗 / 受光）
-const TR_RIB := [Color("#ffc579"), Color("#263679")]     # 红 / 蓝两股细带（原作 trail_hong / trail_lan 原色；蓝带压暗，免得在暗地面上发紫）
-const TR_SPK := [Color("#ffe4e4"), Color("#ffa42e"), Color("#a8550c")]
+const TR_RIB := [Color("#ffd979"), Color("#263679")]     # 红 / 蓝两股细带（原作 trail_hong / trail_lan 原色；蓝带压暗，免得在暗地面上发紫）
+const TR_SPK := [Color("#ffe4e4"), Color("#ffc42e"), Color("#a87c0c")]
 const TR_TT := 0.12      # 尾迹长度 = 多少秒的飞行
 const TR_FADE := 0.3     # 落地后尾迹收尾
 const TR_MAX := 24
@@ -132,10 +132,10 @@ func _fog(o, c: Vector2, rr: float, life: float, delay := 0.0) -> void:
 ## 红色体积雾（11-06 用户「维什戴尔的红色体积雾我觉得也还是得加上」，fx/wd_fog_v，缺省 1；0 = 11-05 第四版的淡薄雾原样）：
 ## 贴地一层偏红的底雾 + 几团慢慢外扩、上浮的雾团（各团大小 / 方向 / 浮高按落点哈希定，不抽随机数），寿命拉长 1.6 倍；手机网页雾团减半（仍画）。
 ## fx/wd_smoke（缺省 1，11-06 用户选「体积雾 + 烟团」；docs/429 第 5 项计数时雾 + 烟算 1 种且保留）：再叠第三版那种往上冒的黑红烟团，画在单位上面（draw_over）
-const FOG5_BASE := Color(0.5, 0.265, 0.06)
-const FOG5_HI := Color(0.72, 0.379, 0.08)
-const FOG5_LO := Color(0.34, 0.185, 0.05)
-const SMOKE_C := Color(0.3, 0.177, 0.07)
+const FOG5_BASE := Color(0.5, 0.353, 0.06)
+const FOG5_HI := Color(0.72, 0.539, 0.08)
+const FOG5_LO := Color(0.34, 0.243, 0.05)
+const SMOKE_C := Color(0.3, 0.223, 0.07)
 var _fog_puffs := -1
 
 func _fog_v() -> int:
@@ -716,8 +716,8 @@ func _draw_trail(ci, T: Dictionary) -> void:
 				else:
 					hc = TR_HEADN[1] if ww == -hw2 else TR_HEADN[0]
 				renderer._px(ci, hd - dv * float(qq) * px + nv * float(ww) * px, hc)
-		renderer._glow(hd + dv * float(hl) * px, Color(1, 0.636, 0.16))
-		renderer._glow(hd - dv * float(hl) * px, Color(1, 0.783, 0.5))
+		renderer._glow(hd + dv * float(hl) * px, Color(1, 0.762, 0.16))
+		renderer._glow(hd - dv * float(hl) * px, Color(1, 0.858, 0.5))
 
 
 ## 一格宽的横 / 竖条（沿弹道主轴的法向铺 w 格），一次 draw_rect
