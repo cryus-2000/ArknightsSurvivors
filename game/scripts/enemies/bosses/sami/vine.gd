@@ -22,10 +22,11 @@ func _old(e: Dictionary) -> bool:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
-	e.cd_k = (0.9 if _old(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
+	e.cd_k = (0.81 if _old(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率；12-03 古老 0.9 → 0.81（中期线 40 / 90 冷却兜底）
 	var c: Vector2 = center(e)
 	if not _old(e):
 		_vents_follow(e)
+		_bugs(e, 14.0, 2 if act_i(e) < 1 else 3)   # 12-03 §16.7 协调人：高能源石虫按原作（关卡「自然之怒」）对调到纠缠；古老的主轴候选待定，暂留原样
 	else:
 		_root_surge(e)
 		if not e.has("bug_t"):
@@ -49,6 +50,25 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_roots(e)
 	_vbeat(e, ready, dist)
 	_group_pick(e, ready, dir, dist)
+
+
+## 高能源石虫（纠缠，12-03 §16.7：原作「自然之怒」同场敌人）：每 iv 秒从队长身边 420 处来 n 只（占位：染污躯壳带结晶标记 crystal_of），
+## 死后结晶爆开（on_crystal：r60，队长 12%，环境伤害 → 藤蔓在范围里脆弱）。玩家要在藤蔓身边打掉虫（借怪）
+func _bugs(e: Dictionary, iv: float, n: int) -> void:
+	if not e.has("bug_t"):
+		e.bug_t = g.t + 6.0
+	if g.t < float(e.bug_t):
+		return
+	e.bug_t = g.t + iv
+	var a0: float = g.rng_enemy.randf() * TAU
+	for k in n:
+		var p: Vector2 = g.ppos + Vector2.from_angle(a0 + TAU * k / float(n)) * 420.0
+		var m: Dictionary = g.spawner.spawn_enemy("husk", p)
+		m["crystal_of"] = int(e.id)
+
+
+func _l() -> Array:
+	return ["地火", 12.0, 0.0, 9999.0, _l_fire]
 
 
 ## ---- 招式表 [名, 冷却, 最近, 最远, 函数]
@@ -82,15 +102,15 @@ func _h() -> Array:
 
 func moves(e: Dictionary) -> Array:
 	# 12-03 节奏卡「抽、抽、缠」（docs/393 §16.2）：藤鞭（抽击 / 根鞭）和致幻缠绕走主拍 _vbeat，不进出招表；出招表每幕 2 招
+	# 12-03 §16.7：纠缠二幕 根网 → 地火（直线第 3 招删掉）；古老二幕仍是盘根
 	if act_i(e) >= 1:
-		return [_h(), _g() if _old(e) else _e()]
+		return [_h(), _g() if _old(e) else _l()]
 	return [_h(), _d()]
 
 
 func all_moves(e: Dictionary) -> Array:
-	var a: Array = [_h(), _a(), ["根鞭", 3.0, 0.0, 9999.0, _w_whip], ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _d(), _e()]
-	if _old(e):
-		a.append(_g())
+	var a: Array = [_h(), _a(), ["根鞭", 3.0, 0.0, 9999.0, _w_whip], ["致幻缠绕", 10.0, 0.0, 9999.0, _b_root_force], _d()]
+	a.append(_g() if _old(e) else _l())
 	return a.map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
 
 
@@ -98,7 +118,7 @@ func all_moves(e: Dictionary) -> Array:
 func _groups(e: Dictionary) -> Array:
 	if act_i(e) < 1:
 		return [[_h()], [_d()]]
-	return [[_h()], [_g()] if _old(e) else [_e()]]
+	return [[_h()], [_g()] if _old(e) else [_l()]]
 
 
 ## ---- 主拍「藤鞭」（12-03 节奏卡，docs/393 §16.2；原作攻击间隔 3.0 / 古老 2.5、【致幻缠绕】数次攻击后晕眩）：
@@ -275,7 +295,7 @@ func _b_root(e: Dictionary, dir: Vector2, d: float) -> float:
 func _b_root_force(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.atk_n = 0
 	var a: float = (g.ppos - e.pos).angle()
-	if _old(e):
+	if _old(e):   # 12-03 §16.7：古老的破土命中 → 缠住队长（_surface 里 root）
 		_root_go(e, e.pos, a - 0.44, 0, 14, 0.25, "致幻缠绕", 24.0, 52.0)
 		_root_go(e, e.pos, a + 0.44, 0, 14, 0.25, "", 24.0, 52.0)
 	else:
@@ -295,15 +315,23 @@ func _root_go(e: Dictionary, from: Vector2, a: float, i: int, left: int, pct: fl
 		e["mounds"] = []
 	e.mounds.append({"pos": p, "until": g.t + 1.6})
 	if left <= 1 or p.distance_to(g.ppos) <= 50.0:
-		_surface(e, p, 75.0, pct, nm)   # 11-28 r3：破土 r 60 → 75
+		_surface(e, p, 75.0, pct, nm, _old(e) and turn == 24.0)   # 11-28 r3：破土 r 60 → 75；古老致幻缠绕（turn 24，盘根是 30）带缠绕
 		return
 	later(e, 0.1, _root_go.bind(e, p, a, i + 1, left - 1, pct, nm, turn, stp))
 
 
 ## 破土：r 圈（锁定按公式），到点崩 4 块土块；离熔岩口 ≤90 的那个口提前喷
-func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String) -> void:
-	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != ""})
+## 12-03 §16.7 古老「缠绕晕眩」（原作【致幻缠绕】数次攻击后晕眩我方，stun 15）：root = true 时破土命中队长 → 缠住 1.2 秒（g.root_t：不能移动、能攻击，冲刺立刻挣开）
+const ROOT_T := 1.2
+
+
+func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root := false) -> void:
+	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != "", "fx": "root" if root else ""})
 	w.cb = func(_ww):
+		if root and g.combat.ground_d(g.ppos, p) < r + 10.0 and g.invuln <= 0.0 and g.dash_t <= 0.0:
+			g.root_t = maxf(g.root_t, ROOT_T)
+			e["rooted_at"] = g.t   # 画面：根须缠腿
+
 		_chips(e, p, (p - e.pos).angle(), 4, PI * 0.6)
 		_vent_near(e, p, 90.0)
 
@@ -533,6 +561,36 @@ func _root_surge(e: Dictionary) -> void:
 		var q: Vector2 = g.combat.arena_clamp(pp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 110.0), 40.0)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
 		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI)
+
+
+## ---- 地火（纠缠二幕，12-03 §16.7：地形 + 卡时机；原作熔岩地块 tile_volcano，关卡「自然之怒」：地表迸出熔岩）：
+## 取离队长最近的 3 个熔岩口（不够 2 个就不出），从离藤蔓最近的那个起排成喷发链，各口亮顺序号（seq 1–3），
+## 第 k 个口在 1.2 + 0.6k 秒喷发（r 130，15%，环境伤害照旧——藤蔓在圈里也脆弱）；口之间的裂缝在前一个口喷完后 0.3 秒烧过去（半宽 24，12%）。
+## 看准顺序从已经喷过的口那边穿过去；或把藤蔓引到最后一个口上。「串链 + 顺序号」是本作拟
+func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var vs: Array = e.get("vents", []).duplicate()
+	if vs.size() < 2:
+		return -1.0
+	vs.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
+	vs = vs.slice(0, 3)
+	vs.sort_custom(func(x, y): return (x as Vector2).distance_to(e.pos) < (y as Vector2).distance_to(e.pos))
+	pose(e, 0.6)
+	for k in vs.size():
+		var p: Vector2 = vs[k]
+		var key: String = "vt_%d_%d" % [int(p.x), int(p.y)]
+		e[key] = g.t + 1.2 + 0.6 * k + 3.0   # 链里的口这段时间不再被别的招提前引爆
+		var w := w_circle(e, p, 130.0, 1.2 + 0.6 * k, 0.15, "地火" if k == 0 else "", {"lock": true, "seq": k + 1, "fx": "fire_chain"})
+		w.cb = func(_ww):
+			_ignite(e, p, 130.0)
+			_chips(e, p, (g.ppos - p).angle(), 4, PI)
+			if g.foe != null:
+				g.foe.env_blast(p, 130.0, 10.0)
+		if k > 0:
+			var q: Vector2 = vs[k - 1]
+			w_line(e, (p - q).angle(), q.distance_to(p), 48.0, 1.2 + 0.6 * (k - 1) + 0.3, 0.12, "", {"pos": q, "lock": true})
+	e.move_name = "地火"
+	e.move_t = g.t
+	return 1.2 + 0.6 * float(vs.size() - 1) + 0.4
 
 
 ## ---- 熔岩口跟着藤蔓走（11-30 用户定，docs/393 §15.10；关卡「自然之怒」：「萨米的地表迸出熔岩」；图鉴：「很容易受到火焰影响」）：
