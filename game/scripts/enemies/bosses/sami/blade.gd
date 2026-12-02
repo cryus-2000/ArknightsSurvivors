@@ -252,6 +252,8 @@ func _beat(e: Dictionary, km) -> void:
 	e.beat_t = g.t + (4.8 if _wand(e) else 4.0)
 	e.beat_at = g.t
 	e.beat_n = int(e.get("beat_n", 0)) + 1
+	if not _wand(e) and int(e.beat_n) % 2 == 0:
+		e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 2.7)   # 定点引爆占位（§15.18）：偶数拍从处刑起手到引爆落下不起新招，保证每两拍稳定出一次
 	pose(e, 0.9)
 	_ent(e, {"k": "vortex", "pos": e.pos, "r": 22.0, "life": 0.9})
 	var p: Vector2 = e.pos
@@ -265,7 +267,8 @@ func _beat(e: Dictionary, km) -> void:
 ## ---- 定点引爆（12-02 用户加，docs/393 §15.18；只利刃，游荡者不带）：每两记处刑一次（约 8 秒），排在处刑斩光落下之后：
 ## 处刑起手 +1.3 秒本体抬手、手上凝一团暗红 / 墨黑光团（0.3 秒）→ 队长脚下 + 突击中离队长 ≥140 的队友脚下各一个预警圈（r 80，最多 3 个，
 ## 出现即锁定、不追踪，0.9 秒）→ 引爆，伤害 16%；队长圈和第一个队友圈原地各留一块国度（r 70，12 秒，和脚印国度同一套地块 / 上限 12）。
-## 引爆在处刑起手 +2.5 秒落下，下一记处刑的静场从 +3.4 开始，大预警不重叠；抬手时有别的有伤害预警在场或本体在出招就跳过这一轮。
+## 引爆在处刑起手 +2.5 秒落下，下一记处刑的静场从 +3.4 开始，大预警不重叠。偶数拍处刑起手就占位（busy_t → +2.7，不起新招）；
+## 抬手时还有旧招的伤害预警在场就顺延，最晚 +2.2 抬手。
 const BLAST_R := 80.0     # 150 移速 0.53 秒走出圈心，预警 0.9
 const BLAST_PCT := 0.16
 const BLAST_K_LIFE := 12.0
@@ -274,9 +277,9 @@ func _blast(e: Dictionary, km) -> void:
 	if _wand(e) or km == null or _sunk(e) or e.get("coma", false):
 		return
 	var t0: float = float(e.get("beat_at", -INF))
-	if int(e.get("beat_n", 0)) % 2 != 0 or float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.3 or g.t > t0 + 1.6:
-		return
-	if g.t < float(e.get("busy_t", 0.0)):
+	# 偶数拍处刑起手 +1.3 抬手；处刑起手时已经占位（busy_t 到 +2.7），不会被新招挡；万一还有旧招的伤害预警没结算，顺延到它结算（最晚 +2.2 抬手，
+	# 引爆 +3.4 前落下，不进下一记处刑的静场）
+	if int(e.get("beat_n", 0)) % 2 != 0 or float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.3 or g.t > t0 + 2.2:
 		return
 	for w in g.warns:
 		if is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0:
