@@ -19,7 +19,7 @@
 10. 游戏画布不要深度缓冲（12-01 docs/50 §46）：Godot 建 WebGL 上下文时用 emscripten 的缺省属性，depth = true，浏览器给画布多分配
    一份与画布同大的深度缓冲（iPhone 2532×1170 约 11 MB，颜色 + 深度共 23 MB）。Godot 兼容渲染器先画进自己的渲染目标（自带深度模板），
    最后才拷到画布，画布的深度从来不用。改成 depth:false；window.__syGLDepth === 1 时照旧要深度（测量页 ?gldepth=1 对照用）。
-3. WASM 堆增长记录：每次 emscripten_resize_heap 记 [秒, 原容量 MB, 请求 MB, 阶段] 到 window.__syWasmGrows（崩溃前快照 / --memlog 读；阶段 = window.__syPhase，游戏在开机 / 标题 / 建局各段写）。
+3. WASM 堆增长记录：每次 emscripten_resize_heap 记 [秒, 原容量 MB, 请求 MB, 阶段, 调用栈（只在 window.__syGrowStack 时，--memlive 打开；docs/50 §51）] 到 window.__syWasmGrows（崩溃前快照 / --memlog 读；阶段 = window.__syPhase，游戏在开机 / 标题 / 建局各段写）。
 """
 
 ANCHOR = "GodotAudio.samples.set(params.id,sample);"
@@ -63,7 +63,7 @@ FSS_B = ("_syncing:false,_syFs:(window.__syFsSync=function(){return Promise.reso
          #    能放下的块数 ≈ 容量里的空闲；容量 − 空闲 ≈ 在用（含 < 1 MB 的碎片）。随即全部 free。只在 --memlog 下由 frame_rec / art.mark 调
          "_syLive:(window.__syLiveMB=function(){var p=[],c=HEAPU8.length>>>20;window.__syNoGrow=1;try{for(var i=0;i<4096;i++){var a=_malloc(1048576);if(!a)break;p.push(a)}}"
          "finally{window.__syNoGrow=0}for(var j=0;j<p.length;j++)_free(p[j]);return c-p.length}),_mount_points:[],")
-GROW_B = GROW_A + "if(window.__syNoGrow)return false;(window.__syWasmGrows=window.__syWasmGrows||[]).push([Math.round(performance.now()/1000),HEAPU8.length>>>20,(requestedSize>>>0)>>>20,String(window.__syPhase||'')]);"   # 第 4 项：当时的阶段（crash_box.phase 写）
+GROW_B = GROW_A + "if(window.__syNoGrow)return false;(window.__syWasmGrows=window.__syWasmGrows||[]).push([Math.round(performance.now()/1000),HEAPU8.length>>>20,(requestedSize>>>0)>>>20,String(window.__syPhase||''),window.__syGrowStack?String(new Error().stack).slice(0,4000):'']);"   # 第 4 项：当时的阶段（crash_box.phase 写）
 
 
 DEPTH_A = "depth:!!HEAP8[attributes+1],"

@@ -169,6 +169,8 @@ static func mark(n: String) -> void:
 static func memlive(what: String, always := false) -> void:
 	if _ml < 0:
 		_ml = 1 if OS.has_feature("web") and (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--memlive") else 0   # 这个三元写法测量副本会改成直接读（perf_web.py ARGS_RE）
+		if _ml == 1:
+			JavaScriptBridge.eval("window.__syGrowStack=1", true)   # 扩容时记调用栈（engine_patch §3，docs/50 §51）
 	if _ml == 0:
 		return
 	var r = JavaScriptBridge.eval("(function(){var l=window.__syLiveMB?window.__syLiveMB():-1;return l+','+(window.__syWasm?window.__syWasm.buffer.byteLength>>>20:0)})()", true)
@@ -178,7 +180,8 @@ static func memlive(what: String, always := false) -> void:
 	var live := int(p[0])
 	var cap := int(p[1])
 	if always or live >= _ml_live + 1 or cap != _ml_cap:
-		print("PF MEMLIVE %s live=%d (%+d) cap=%d%s" % [what, live, live - _ml_live, cap, "  ← 容量涨" if cap != _ml_cap and _ml_cap > 0 else ""])
+		var stv := OS.get_static_memory_usage()   # 调试版模板才有（引擎记账），发布版 0 不打
+		print("PF MEMLIVE %s live=%d (%+d) cap=%d%s%s" % [what, live, live - _ml_live, cap, (" static=%.1f peak=%.1f" % [stv / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0]) if stv > 0 else "", "  ← 容量涨" if cap != _ml_cap and _ml_cap > 0 else ""])
 		_ml_live = live   # 只在打印时换基准：一张一张的小涨累计到 1 MB 也会报
 	_ml_cap = cap
 
