@@ -52,6 +52,20 @@ static func _deep_mb(v) -> float:
 	return m1 - m0
 
 
+static func _scripts(d: String) -> Array:
+	var out: Array = []
+	var da := DirAccess.open(d)
+	if da == null:
+		return out
+	for f in da.get_files():
+		var n := f.trim_suffix(".remap")
+		if n.ends_with(".gd"):
+			out.append(d.path_join(n))
+	for s in da.get_directories():
+		out.append_array(_scripts(d.path_join(s)))
+	return out
+
+
 static func _fonts() -> Array:
 	var out: Array = []
 	for f in DirAccess.get_files_at(FONT_DIR):
@@ -141,7 +155,80 @@ static func report(tag: String, tree: SceneTree, last := false) -> void:
 				if mb > 0.05:
 					al += mb
 					arows.append("%s.%s=%.1f" % [n.name, pr.name, mb])
+			elif tag == "game" and v is Object and is_instance_valid(v) and not (v is Node) and v.get_script() != null:   # 自动加载节点上挂的对象：再往里看一层
+				for pr2 in v.get_property_list():
+					if not (pr2.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+						continue
+					var v2 = v.get(pr2.name)
+					if (v2 is Array or v2 is Dictionary) and v2.size() > 0:
+						var mb2 := _deep_mb(v2)
+						if mb2 > 0.05:
+							al += mb2
+							arows.append("%s.%s.%s(%d)=%.1f" % [n.name, pr.name, pr2.name, v2.size(), mb2])
+			elif tag == "game" and typeof(v) >= TYPE_PACKED_BYTE_ARRAY and v.size() > 4096:
+				arows.append("%s.%s[packed %d]" % [n.name, pr.name, v.size()])
 	parts.append("autoload_vars=%.1f" % al)
+	# 已读进缓存的脚本的静态数组 / 字典（跨局累积排查，docs/50 §52）：只在每局开头（tag game）量，按大小列前 12
+	if tag == "game":
+		# 长驻对象上的信号连接数（每局连上去没断开的 lambda 不算进对象数，但留着它捕获的数据）
+		var holders: Array = [RenderingServer, tree, tree.root, AudioServer, TranslationServer, Input, DisplayServer]
+		for n in tree.root.get_children():
+			if n != sc:
+				holders.append(n)
+		var crows: Array = []
+		for h in holders:
+			var cn := 0
+			for sg in h.get_signal_list():
+				cn += h.get_signal_connection_list(sg.name).size()
+			if cn > 0:
+				crows.append("%s=%d" % [str(h.name) if h is Node else h.get_class(), cn])
+		print("PF HEAPCONN %s %s" % [tag, " ".join(crows)])
+		var srows: Array = []
+		var st_tot := 0.0
+		for p in _scripts("res://scripts") + _scripts("res://themes"):
+			if not ResourceLoader.has_cached(p):
+				continue
+			var s = load(p)
+			if not (s is GDScript):
+				continue
+			for pr in s.get_property_list():
+				var v = s.get(pr.name)
+				if (v is Array or v is Dictionary) and v.size() > 0:
+					var mb := _deep_mb(v)
+					if mb > 0.05:
+						st_tot += mb
+						srows.append([mb, "%s.%s(%d)" % [p.get_file().get_basename(), pr.name, v.size()]])
+				elif v is Object and is_instance_valid(v) and v.get_script() != null:   # 静态变量里存的对象：再往里看一层它的数组 / 字典成员
+					for pr2 in v.get_property_list():
+						if not (pr2.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+							continue
+						var v2 = v.get(pr2.name)
+						if (v2 is Array or v2 is Dictionary) and v2.size() > 0:
+							var mb2 := _deep_mb(v2)
+							if mb2 > 0.05:
+								st_tot += mb2
+								srows.append([mb2, "%s.%s.%s(%d)" % [p.get_file().get_basename(), pr.name, pr2.name, v2.size()]])
+		srows.sort_custom(func(a, b): return a[0] > b[0])
+		parts.append("static_vars=%.1f" % st_tot)
+		var fsz := 0
+		var fpg := 0
+		var fpx := 0
+		for p in _fonts():
+			var ff = load(p)
+			if not (ff is FontFile):
+				continue
+			for c in ff.get_cache_count():
+				var sl: Array = ff.get_size_cache_list(c)
+				fsz += sl.size()
+				for sz in sl:
+					var tc: int = ff.get_texture_count(c, sz)
+					fpg += tc
+					for ti in tc:
+						var im: Image = ff.get_texture_image(c, sz, ti)
+						if im != null:
+							fpx += im.get_width() * im.get_height() * (2 if im.get_format() == Image.FORMAT_LA8 else 4)
+		parts.append("font_sizes=%d font_pages=%d font_page_mb=%.1f" % [fsz, fpg, fpx / 1048576.0])
+		print("PF HEAPSTATIC %s %s" % [tag, " ".join(srows.slice(0, 12).map(func(r): return "%s=%.1f" % [r[1], r[0]]))])
 	# 贴图在堆里有没有 CPU 副本：建一张 1024² RGBA 贴图（4 MB），图像本身放掉后看记账还剩多少
 	var m0 := meter()
 	var img := Image.create(1024, 1024, false, Image.FORMAT_RGBA8)

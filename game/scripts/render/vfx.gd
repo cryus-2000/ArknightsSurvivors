@@ -232,13 +232,22 @@ func lead_mark(e: Dictionary) -> void:
 	lead_hit_t = g.t
 	if (Bal.vi("render/lead_hitmark", 0) <= 0 and g.world.lead_lv <= 0) or g.fx.size() > 400:
 		return
-	var f = e.get("_lead_mk")
-	if f is Dictionary and float(f.life) > 0.0:
+	# 标记记在这里（按敌人 id），不挂在敌人身上：以前 e["_lead_mk"] = nf 而 nf.e = e，两个字典互相引用成环，
+	# 敌人死了也放不掉（Godot 的字典只靠引用计数），每个被队长打过的敌人整份字典留到进程结束——
+	# 同一进程连开几局每局多约 20 MB（12-03 Windows 版闪退排查，docs/50 §52）
+	var key = e.get("id", e)   # 敌人都有 id（spawner.new_enemy）；万一没有就用字典本身当键（表 → 敌人单向引用，不成环）
+	var f = _lead_mks.get(key)
+	if f is Dictionary and is_same(f.e, e) and float(f.life) > 0.0:
 		f.life = f.max
 		return
 	var nf := {"kind": "lead_mark", "pos": e.pos, "e": e, "r": float(e.get("r", 12.0)), "life": 0.3, "max": 0.3}
-	e["_lead_mk"] = nf
+	if _lead_mks.size() >= 256:
+		for k in _lead_mks.keys():
+			if float(_lead_mks[k].life) <= 0.0:
+				_lead_mks.erase(k)
+	_lead_mks[key] = nf
 	g.fx.append(nf)
+var _lead_mks := {}   # 敌人 id -> 当前的命中标记（lead_mark 用来续时长）
 
 
 func is_lead_hit(h: Dictionary) -> bool:
