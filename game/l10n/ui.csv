@@ -91,6 +91,7 @@ ui.onboard.cards.ult.toast_touch,"Ultimate fully charged: Hold Ultimate button t
 ui.onboard.cards.drill_end.title,Preview Ended,プレビュー終了,미리보기 종료,演示结束,模型,,自译,自译
 ui.onboard.cards.drill_end.text,"Squad, Light, and Command are covered. Other content will be prompted in the top left when encountered for the first time.",分隊、灯火、指揮についての説明は以上だ。その他の要素は初めて遭遇した際、左上にヒントが表示される。,"소대, 등불, 지휘에 대한 설명이 끝났습니다. 기타 콘텐츠는 처음 조우 시 좌측 상단에 안내됩니다.",小队、灯火、指挥都讲完了，其余内容第一次遇到时会在左上角提示。,校对,校对：encountered 不应大写,自译,自译
 ui.onboard.cards.drill_end.sub,Can be reviewed anytime in 'Guide' in the Pause Menu.,一時停止メニューの「ガイド」からいつでも再確認できる。,언제든지 일시 정지 메뉴의 '가이드'에서 다시 볼 수 있습니다.,随时可在暂停菜单的「指南」里重看。,模型,,自译,自译
+ui.onboard.cards.drill_end.sub_touch,"Touch button positions and sizes can be adjusted in 'Settings → Game → Touch Button Layout'.",タッチボタンの位置とサイズは「設定 → ゲーム → タッチボタン配置」で調整できる。,터치 버튼의 위치와 크기는 '설정 → 게임 → 터치 버튼 배치'에서 조정할 수 있습니다.,按键位置和大小可在「设置→游戏→触屏按键布局」里调整。,模型,,自译,自译
 ui.onboard.cards.drill_end.button,Start Operation,作戦開始,작전 시작,开始作战,模型,,自译,自译
 ui.deep_sea.onboard.cards.lamp.title,Light,灯火,등불,灯火,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.deep_sea.onboard.cards.lamp.text,Taking hits reduces Light. Damage taken increases when Light is below 30; pick up Lamp Oil to replenish.,被撃時に灯火を失う。灯火が30未満の場合、被ダメージが増加する。灯油を獲得してください。,"피격 시 등불이 감소하며, 등불이 30 미만일 때 받은 피해가 증가합니다. 등유를 획득하여 보충하세요.",受击会损失灯火，灯火低于 30 时受到的伤害更多；拾取灯油补充。,校对,"校对：修正大小写和语法（Hit -> Taking hits, Damage Taken -> Damage taken, Pick Up -> pick up）",自译,自译
@@ -2815,6 +2816,7 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 演示结束,Preview Ended,プレビュー終了,미리보기 종료,,原文键,模型,自译,自译
 小队、灯火、指挥都讲完了，其余内容第一次遇到时会在左上角提示。,"Squad, Light, and Command are covered. Other content will be prompted in the top left when encountered for the first time.",分隊、灯火、指揮についての説明は以上だ。その他の要素は初めて遭遇した際、左上にヒントが表示される。,"소대, 등불, 지휘에 대한 설명이 끝났습니다. 기타 콘텐츠는 처음 조우 시 좌측 상단에 안내됩니다.",,原文键,校对,自译,自译
 随时可在暂停菜单的「指南」里重看。,Can be reviewed anytime in 'Guide' in the Pause Menu.,一時停止メニューの「ガイド」からいつでも再確認できる。,언제든지 일시 정지 메뉴의 '가이드'에서 다시 볼 수 있습니다.,,原文键,模型,自译,自译
+按键位置和大小可在「设置→游戏→触屏按键布局」里调整。,"Touch button positions and sizes can be adjusted in 'Settings → Game → Touch Button Layout'.",タッチボタンの位置とサイズは「設定 → ゲーム → タッチボタン配置」で調整できる。,터치 버튼의 위치와 크기는 '설정 → 게임 → 터치 버튼 배치'에서 조정할 수 있습니다.,,原文键,模型,自译,自译
 开始作战,Start Operation,作戦開始,작전 시작,,原文键,模型,自译,自译
 受击会损失灯火，灯火低于 30 时受到的伤害更多；拾取灯油补充。,Taking hits reduces Light. Damage taken increases when Light is below 30; pick up Lamp Oil to replenish.,被撃時に灯火を失う。灯火が30未満の場合、被ダメージが増加する。灯油を獲得してください。,"피격 시 등불이 감소하며, 등불이 30 미만일 때 받은 피해가 증가합니다. 등유를 획득하여 보충하세요.",,原文键,校对,自译,自译
 拾取灯油,Pick Up Lamp Oil,灯油を獲得してください,등유를 획득하세요,,原文键,模型,自译,自译
