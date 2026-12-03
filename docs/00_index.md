@@ -57,6 +57,7 @@
 | [106_codebase_overview_for_codex](106_codebase_overview_for_codex.md) | 106 代码架构总览（给 Codex 改代码用，2026-10-17） | 现行规格 | 入口文件引用（Codex 改代码） |
 | [409_handoff_1125](409_handoff_1125.md) | 409 交接页（2026-11-25，协调人写） | 现行规格 | 当前交接页 |
 | [421_branch_triage_1126](421_branch_triage_1126.md) | 分支清理与磁盘清单（11-26） | 记录 | 未进 main 分支四分类、萨米合入顺序与冲突点、工作树与磁盘可清项 |
+| [432_enemy_bullet_unified_color_1203](432_enemy_bullet_unified_color_1203.md) | 敌弹统一色候选（12-03） | 待审 | 毒绿 / 电紫 / 冷洋红三案，同屏我方偏红特效对照；推荐毒绿 100° |
 
 ### 发布与平台
 
