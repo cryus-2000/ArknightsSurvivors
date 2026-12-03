@@ -2635,3 +2635,9 @@ wasm 堆只涨不缩，每次约 ×1.2（138 → 165 → 198 → 238 → 286 →
 
 - **显存**：两局局终各省 85–98 MB；局内曲线增长从 +153 降到 +98（第一局）。
 - **static 的跨局累积**：第二局开局比第一局多约 58 MB，局终每多一局约 +22 MB，四项释放管不到它。这块还没查明，已列为后续。
+
+**只放水月的 Windows 包**（12-03 用户：「只放二十个角色，萨米的也别放，先只放水月的，危机合约也别放」）
+- `python tools/export_build.py --theme deep_sea`：打包副本里删掉 game/themes/ 下别的主题，build.json 写 theme = deep_sea（同 Toy 包），文件名加 `_deep_sea`。只剩一个主题时，标题页不出现「切换主题」（ThemePack.selectable_ids 少于 2），也就走不到 theme_restart。
+- 二十人：令 / 傀影 / 史尔特尔 / 夕 / 黍 / 菲亚梅塔在 HIDDEN 名单里，导出时 release_slim.drop_hidden_ops 整块删掉。萨米新干员（提丰、圣聆初雪）不在 main 上。
+- 危机合约：main 上还没有入口，无需处理。
+- 本次的包是 b8f91736d：pck 129 MB，zip 147.5 MB。verify_encrypted_game 通过：能启动，4768 张 PNG、1362 个音频、94 个 JSON 都能从加密包读出。打包副本的标题页截图只有水月，没有「切换主题」。
