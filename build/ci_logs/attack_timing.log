@@ -1,11 +1,11 @@
 # attack_timing
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/attack_timing_test.tscn -- --regression --seed=1 --balance --seed=1 --op=wisadel --squad=saria,suzuran
-# 用时 9 秒；结束时全机 Godot 3 个
+# 用时 15 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 saria n=9 ms=4
+PF FXLAZY t=0.0 saria n=9 ms=5
 PF FXLAZY t=0.0 suzuran n=3 ms=1
 ATTACK TIMING checks=187 failures=0
 PF RUNRELEASE tex=0 audio=0
