@@ -822,12 +822,12 @@ static func _web_early_enemy_tex() -> Dictionary:
 ## 白剪影按需建、不在场就释放（10-26，手机网页；docs/50 §30.6）：受击闪白 / 轮廓光用的白剪影是本体帧条的整份拷贝，
 ## 原来开局给每种敌人（含全部变体帧条）都建一份，手机一局约 48 MB。现在某种怪刷出来时才建（spawner.new_enemy → ensure_white），
 ## 场上没有这种怪满 WHITE_KEEP 秒就把它的白剪影丢掉（g.tex 里的键也删，画白闪处按 has() 判断，场上没有就不会去画）。画面不变
-var lazy_white: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_lazy_white", 1.0)) or Cfg.dev_args().has("--evicttest")   # --evicttest：桌面上试按需建 / 释放
+var lazy_white: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_lazy_white", 1.0)) or Cfg.native_lean("native_lazy_white") or Cfg.dev_args().has("--evicttest")   # --evicttest：桌面上试按需建 / 释放
 var _white_alive := {}    # 帧条本体名 -> 最近一次在场的 g.t
 var _white_t := 0.0
 const WHITE_KEEP := 20.0
 const ENEMY_KEEP := 60.0
-var _evict_on: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0)) or Cfg.dev_args().has("--evicttest")
+var _evict_on: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0)) or Cfg.native_lean("native_evict") or Cfg.dev_args().has("--evicttest")
 var _font_t := 0.0
 
 
@@ -899,9 +899,9 @@ static func _deferred_start_fx(lazy: bool) -> Dictionary:
 
 ## 手机网页进局（docs/319 §2）：标题页 / 图鉴 / 寻访 / 选人读进缓存、本局固定名单里没有的贴图拿掉（art.gd _outrun）。
 ## 首次进游戏的新手引导会开图鉴，全员动作帧条、敌人帧条、名册立绘原来整局留在缓存里（iPhone 真机开局贴图 442 vs 343 MB）。
-## --bal=web/mobile_drop_outrun=0 退回；桌面不做（显存够，回标题再进图鉴少读一次）
+## --bal=web/mobile_drop_outrun=0 退回；12-03 起桌面包也做（native_drop_outrun，docs/50 §52）
 func _drop_outrun_tex() -> void:
-	if not (Cfg.mobile_web() and Cfg.mobile_knob("mobile_drop_outrun", 1.0)) and not Cfg.dev_args().has("--dropoutrun"):
+	if not (Cfg.mobile_web() and Cfg.mobile_knob("mobile_drop_outrun", 1.0)) and not Cfg.native_lean("native_drop_outrun") and not Cfg.dev_args().has("--dropoutrun"):
 		A.outrun_track = false
 		return
 	var keep := {}

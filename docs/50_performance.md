@@ -2595,3 +2595,43 @@ wasm 堆只涨不缩，每次约 ×1.2（138 → 165 → 198 → 238 → 286 →
 - **补量到 10:00**（d2cb2a727，水月，--rtfrom=600 --maxt=620）：出发后容量 198；t≈300 读入后段敌人贴图（e_duck_run、骑士、主教……），live 涨到 198，容量 → 238；之后到 t=600 不再涨，live 峰值 208。基线水月后段一直没量到，所以没有 10:00 的前后对照。
 - **检查**：core / memory_pressure / theme_parity / ui_smoke / card_desc / touch_layout / title_menu / run_stats / settlement / gallery_demo / enemy_demo / boss_trial / boss_trial_ui / mid_boss / final_boss_completion / flow_sweep / onboard_forced / tour / render_perf / hud_lifetime / smoke（29 项）全过。
 - **以后加模块**：别在 game.gd 里 preload 会 preload game.gd 的脚本。成员用 `load(...).new(self)`，它的返回值不要用 `:=` 推断。改完重跑 `python tools/gen_boot_order.py`。
+
+## 52. 桌面包（Windows）也开网页那套内存释放（12-03，分支 claude/win-mizuki-1203，基于 main ac59b7c23）
+
+**起因**：用户说 Windows 版也会闪退、闪退后重新来，问是否和 Toy 用的是同一套内存释放。
+
+**闪退记录**：本机没有找到对应的闪退记录。
+- 公开包和开发版共用 `%APPDATA%\ArknightsSurvivors`，里面的 crash_box.json 最后一次在 11-11，而且是正常退出（end = quit），没有 crash_box_prev.json。
+- 最近的对内包是 255bec263（11-23）。它的存档目录 `ArknightsSurvivors_Internal_255bec263` 在本机不存在。
+- Windows 事件日志近 20 天没有游戏包的崩溃事件，只有一条开发用 Godot 编辑器内存偏高的记录（11-17）。
+- 推断：闪退发生在别的电脑上。那台电脑的 `%APPDATA%\ArknightsSurvivors\crash_box_prev.json` 会记下最后一局的内存曲线和事件，标题页左上角也会提示「上次异常退出」。
+- **「闪退后重新来」**：桌面端会主动重启的只有「切换主题」（core/theme_restart.gd：存档 → set_restart_on_exit → 退出再起），确认页写明「游戏会重新载入」，其余路径都不会重启。只带一个主题的包不出现这一项。
+
+**网页专用的释放项，逐条看桌面要不要开**
+
+| 措施 | 网页 | 桌面（改后） | 理由 |
+|---|---|---|---|
+| 干员帧条只读队长、入队再读（mobile_lazy_ops） | 开 | 开（11-09 起全平台） | — |
+| 白剪影按需建、不在场 20 秒释放（lazy_white） | 手机开 | **开**（native_lazy_white） | 白剪影是帧条整份拷贝；画面不变 |
+| 不在场 60 秒的敌人帧条释放（evict） | 手机开 | **开**（native_evict） | 画面不变，帧时实测不变 |
+| 进局丢掉标题 / 图鉴 / 寻访读进的贴图（drop_outrun） | 手机开 | **开**（native_drop_outrun） | 回标题再进图鉴要重读，可接受 |
+| 光学压阶版换入后不留原图（fxq_drop） | 开 | **开**（native_fxq_drop） | 画面不变 |
+| 局中按 GameMem 降档 / 清缓存（memguard） | 手机开 | 不开 | 第 2、3 级会降画质 / 分辨率；阈值按手机定 |
+| 特效同屏上限 12（手机）/ 32 | 手机 12 | 32 不变 | 改画面 |
+| 地面区块缓存 20 / 96 块 | 手机 20 | 96 不变 | 桌面已有上限，不会一直涨 |
+| 网页贴图尺寸上限 / 半分辨率 | 开 | 不开 | 改画面 |
+| 暂停时清字形缓存、字形瘦身（pause_fonts / font_slim） | 手机开 | 不开（候选） | 关亚像素定位桌面没验过 |
+| Boss 帧条推迟到登场前读（_web_early_enemy_tex） | 开 | 不开（候选，`--bossprefetch` 可试） | 桌面一次读完不卡 |
+| 配乐流式 / 轻量 / 立刻换曲 / 样本释放 | 开 | 不适用 | 网页 JS 音频专用；桌面走引擎流式 |
+| 局间整页重载（run_reload） | 手机开 | 不适用 | 治 wasm 只涨不缩；桌面进程会归还内存 |
+| 分段编译、game.gd 拆圈（§51） | — | 已生效 | 不分平台 |
+
+**实测**（开发版窗口模式、屏幕外静音，水月，种子 13，斯卡蒂队长 + 德克萨斯、能天使，`--tworuns` 同一进程连开两局，各约 11:16；单位 MB；static = 引擎记账堆，vid = 显存）
+
+| | 局终 static | 局终显存 | 第二局开局 static / 显存 | 帧时中位 / p99（ms） |
+|---|---|---|---|---|
+| 改前 | 341 → 364 | 380 → 400 | 312 / 74 | 7.7 / 68（第一局） |
+| 四项全开 | 341 → 363 | 295 → 302 | 312 / 66 | 7.9 / 68（第一局） |
+
+- **显存**：两局局终各省 85–98 MB；局内曲线增长从 +153 降到 +98（第一局）。
+- **static 的跨局累积**：第二局开局比第一局多约 58 MB，局终每多一局约 +22 MB，四项释放管不到它。这块还没查明，已列为后续。
