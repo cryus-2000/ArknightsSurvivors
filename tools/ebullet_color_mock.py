@@ -25,6 +25,10 @@ CAND = {
     "B": ("电紫 265°", (146, 84, 255)),
     "C": ("冷洋红 305°", (236, 64, 226)),
     "now": ("现状参照：游荡者暗红", (196, 36, 44)),
+    # 12-03 用户「水月那个用原本怪物的颜色呢，蓝色」：水月敌弹统一成原本的海嗣蓝（11-08 改红前的杂兵弹色 optical_col_ebullet h 0.54 / s 0.8）
+    "D1": ("水月蓝·原样 194°", tuple(int(c * 255) for c in colorsys.hsv_to_rgb(0.54, 0.8, 1.0))),
+    "D2": ("水月蓝·调深 205°", tuple(int(c * 255) for c in colorsys.hsv_to_rgb(0.57, 0.95, 0.82))),
+    "D3": ("水月蓝·原样 + 大白芯", tuple(int(c * 255) for c in colorsys.hsv_to_rgb(0.54, 0.8, 1.0)), "core"),
 }
 OPS = [("kaltsit", "凯尔希", {"deep_sea": 44, "sami": 33}), ("eyjafjalla", "艾雅法拉", {"deep_sea": 73, "sami": 4}),
        ("skalter", "浊心斯卡蒂", {"deep_sea": 69, "sami": 54}), ("irene", "艾丽妮", {"deep_sea": 30, "sami": 31})]
@@ -53,8 +57,10 @@ def bullets(w, h, seed):
     return out
 
 
-def ramp_for(main):
+def ramp_for(main, core=False):
     r = D.ramp_from(main)
+    if core:   # 加亮芯：亮白区往外扩一档（淡 → 白、亮 → 原淡），白芯层覆盖面积约大一圈
+        r = dict(r, pale=r["white"], light=r["pale"])
     return r
 
 
@@ -72,8 +78,8 @@ def draw_warn(cv, cx, cy, r):
 
 
 def compose(key, th):
-    name, main = CAND[key]
-    D.STYLE["_c"] = {"ramp": ramp_for(main), "shape": "orb", "small": "orb", "name": name, "shape_name": ""}
+    name, main = CAND[key][:2]
+    D.STYLE["_c"] = {"ramp": ramp_for(main, len(CAND[key]) > 2), "shape": "orb", "small": "orb", "name": name, "shape_name": ""}
     D._cache.clear()
     tiles = []
     for k, (op, on, frs) in enumerate(OPS):
@@ -114,7 +120,9 @@ def compose(key, th):
 
 
 if __name__ == "__main__":
-    for key in CAND:
-        for th in ("deep_sea", "sami"):
+    keys = sys.argv[3].split(",") if len(sys.argv) > 3 else list(CAND)
+    ths = sys.argv[4].split(",") if len(sys.argv) > 4 else ["deep_sea", "sami"]
+    for key in keys:
+        for th in ths:
             fn, r = compose(key, th)
             print(fn, {t: "#%02x%02x%02x" % tuple(r[t]) for t in ("white", "main", "edge")})
