@@ -185,7 +185,7 @@ static func resolve(vs: Vector2, atk_on: bool, custom: Dictionary, safe: Rect2, 
 static func preset() -> String:
 	if not OS.is_debug_build():
 		return ""
-	for a in OS.get_cmdline_user_args():
+	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
 		if a.begins_with("--touchpreset="):
 			return a.substr(14).to_upper()
 	return ""
