@@ -32,6 +32,8 @@ CAND = {
 }
 OPS = [("kaltsit", "凯尔希", {"deep_sea": 44, "sami": 33}), ("eyjafjalla", "艾雅法拉", {"deep_sea": 73, "sami": 4}),
        ("skalter", "浊心斯卡蒂", {"deep_sea": 69, "sami": 54}), ("irene", "艾丽妮", {"deep_sea": 30, "sami": 31})]
+# 12-03 更正：只改普通怪（含精英）的弹，Boss 弹幕不动 → 水月蓝 D 档的第三格换成「能天使 + 普通怪群」，不再用浊心漩涡
+OPS_NORMAL = OPS[:2] + [("exusiai", "能天使", {"deep_sea": 66, "sami": 66})] + OPS[3:]
 TH = {"deep_sea": "水月地面", "sami": "萨米雪地"}
 CX, CY, CW, CH = 120, 70, 640, 360
 SCALE = 2.52
@@ -82,7 +84,7 @@ def compose(key, th):
     D.STYLE["_c"] = {"ramp": ramp_for(main, len(CAND[key]) > 2), "shape": "orb", "small": "orb", "name": name, "shape_name": ""}
     D._cache.clear()
     tiles = []
-    for k, (op, on, frs) in enumerate(OPS):
+    for k, (op, on, frs) in enumerate(OPS_NORMAL if key.startswith("D") else OPS):
         q = quad(op, th, frs[th])
         cv = np.array(q.convert("RGBA"))
         if k == 1:
@@ -97,22 +99,25 @@ def compose(key, th):
         dd.text((20, CH * 2 - 48), "我方 " + on, fill=(255, 255, 255), font=F)
         tiles.append(t)
     W, H = CW * 2, CH * 2
-    head = 64
+    two = key.startswith("D")   # 标题长，色样换到第二行
+    head = 108 if two else 64
     sheet = Image.new("RGB", (W * 2 + 8, H * 2 + 8 + head), (14, 14, 18))
     for i, t in enumerate(tiles):
         sheet.paste(t, ((i % 2) * (W + 8), head + (i // 2) * (H + 8)))
     d = ImageDraw.Draw(sheet)
     r = D.STYLE["_c"]["ramp"]
     title = "方案 %s · %s · %s" % (key, name, TH[th]) if key != "now" else "%s · %s" % (name, TH[th])
+    if key.startswith("D"):
+        title += " · 仅普通怪弹（Boss 弹幕不改）"
     d.text((16, 12), title, fill=(255, 255, 255), font=F)
-    x = 900
+    x, y0 = (16, 58) if two else (900, 14)
     for lab, t in (("芯", "white"), ("淡", "pale"), ("亮", "light"), ("主", "main"), ("深", "deep"), ("暗描边", "edge")):
         c = r[t]
-        d.rectangle((x, 14, x + 36, 50), fill=tuple(c), outline=(90, 90, 90))
+        d.rectangle((x, y0, x + 36, y0 + 36), fill=tuple(c), outline=(90, 90, 90))
         s = "%s #%02x%02x%02x" % (lab, *c)
-        d.text((x + 44, 18), s, fill=(220, 220, 220), font=FS)
+        d.text((x + 44, y0 + 4), s, fill=(220, 220, 220), font=FS)
         x += 70 + 12 * len(s)
-    d.text((W * 2 - 520, 14), "第二格附现行敌方预警圈（洋红 340°）", fill=(200, 200, 200), font=FS)
+    d.text((W * 2 - 520, y0), "第二格附现行敌方预警圈（洋红 340°）", fill=(200, 200, 200), font=FS)
     sheet = sheet.resize((sheet.width * 3 // 4, sheet.height * 3 // 4), Image.LANCZOS)
     fn = os.path.join(OUT, "cand_%s_%s.jpg" % (key, "ds" if th == "deep_sea" else "sami"))
     sheet.save(fn, quality=88)
