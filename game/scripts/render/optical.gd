@@ -3,6 +3,7 @@
 ## 开关：balance render/optical（10-23 起缺省 1 = 开，画质「低」自动关）；g.optical_on 每帧由这里写，world / look 据此打开朝灯亮线、敌人发光点、荧光颗粒。纯画面，不进模拟。
 extends CanvasLayer
 
+const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 杂兵弹色按主题取（docs/432 §6）
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")
 const A = preload("res://scripts/art.gd")
@@ -94,7 +95,7 @@ func _update_cols(dt: float) -> void:
 	col_elite = Color.from_hsv(eh, Bal.v("render/optical_col_elite_s", 0.35), Bal.v("render/optical_col_elite_v", 1.0))
 	var dh: float = fposmod(lerpf(Bal.v("render/optical_col_danger_h", 0.95), Bal.v("render/optical_col_horde_h", 1.0), _tide_k), 1.0)
 	col_danger = Color.from_hsv(dh, Bal.v("render/optical_col_danger_s", 0.85), Bal.v("render/optical_col_danger_v", 1.0))
-	col_ebullet = Color.from_hsv(Bal.v("render/optical_col_ebullet_h", 0.54), Bal.v("render/optical_col_ebullet_s", 0.8), Bal.v("render/optical_col_ebullet_v", 1.0))
+	col_ebullet = Color.from_hsv(_eb_key("h", 0.54), _eb_key("s", 0.8), _eb_key("v", 1.0))
 
 
 ## ⑥ 动态照明：候选 = 一次性帧条特效（按剩余寿命衰减、半径随帧高）+ 我方弹 + 敌弹（危险色、弱）；按亮度取前 N 个
@@ -360,6 +361,16 @@ func _fxq_step(on: bool) -> void:
 		_fxq_i = 0
 
 
+## 杂兵弹（含精英弹）色按主题取（docs/432 §6，12-04 用户「只要把现在的这个改个颜色」）：render/optical_col_ebullet_<h|s|v>_<主题 id> 有值（≥ 0）就用它，
+## 否则用通用键。只换颜色，弹形 / 大小 / 芯 / 描边 / 各层亮度关系照旧；Boss 弹走 eb_col 的专属色，不受影响。总开关 render/ebullet_theme_col（0 = 全主题用通用键）
+func _eb_key(c: String, dflt: float) -> float:
+	if Bal.v("render/ebullet_theme_col", 1.0) > 0.0:
+		var t: float = Bal.v("render/optical_col_ebullet_%s_%s" % [c, ThemePack.id()], -1.0)
+		if t >= 0.0:
+			return t
+	return Bal.v("render/optical_col_ebullet_" + c, dflt)
+
+
 ## 某颗敌弹的光晕 / 弹芯 / 拖尾 / 地面光颜色（docs/139 §7.3）：杂兵弹 = 敌弹色（青蓝）；
 ## Boss 弹（docs/142b §8.4）：该 Boss 专属色（enemies.json bcol，vfx.boss_color；不加危险色外圈，用户 10-25「描边不要加」；
 ## 旧开关 render/ebullet_boss_own 10-29 已删）；render/ebullet_boss_danger 1 = 旧口径（Boss 弹统一危险洋红），缺省 0
@@ -388,7 +399,7 @@ func _eb_step(on: bool) -> void:
 			continue
 		_eb_orig[nm] = t
 		# 神经弹弹身是蓝（180–228°），敌弹色非青蓝时（11-08 改红）区间下限放到 render/ebullet_recolor_lo_nerve，整颗换色、不留蓝身
-		var lo: float = Bal.v("render/ebullet_recolor_lo_nerve", 240.0) if nm == "proj_floater_nerve" else 240.0
+		var lo: float = (240.0 if absf(hue - 194.0) < 30.0 else Bal.v("render/ebullet_recolor_lo_nerve", 240.0)) if nm == "proj_floater_nerve" else 240.0   # 敌弹色是青蓝时神经弹留蓝身（同 11-08 前）
 		g.tex[nm] = A.hue_to(t, hue, lo, 345.0)
 		g.tex[nm + "@boss"] = t   # Boss 弹仍画原色（粉 / 紫）弹体
 
