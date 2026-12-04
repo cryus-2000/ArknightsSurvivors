@@ -700,61 +700,59 @@ const RES_STYLE := "a"
 var res_style := RES_STYLE
 
 
-## 把待机帧裁进卡框：k = 本地单位每美术像素（8/3 → 1080p 下 4 屏幕像素、4 → 6、16/3 → 8，都是整数）；
-## top_art = 框顶在脚底上方几个美术像素；框外的部分（伞、大剑）直接裁掉
-func _crop_op(idle: Dictionary, pr: Rect2, k: float, top_art: float, a: float, c: Dictionary) -> void:
-	if not idle.has("tex"):
+## 干员直接站在页面上（r3，用户「不喜欢那个方框」）：整帧按整数倍画、脚底对齐地面线。
+## k = 本地单位每美术像素（8/3 → 1080p 下 4 屏幕像素、4 → 6、16/3 → 8，都是整数，不发糊）
+func _stand_op(c: Dictionary, foot_at: Vector2, cid: String, k: float, a: float) -> void:
+	var od := _op_idle(cid)
+	if not od.has("tex"):
 		return
-	var tx: Texture2D = idle.tex
-	var fw := float(idle.fw)
-	var fh := float(idle.fh)
+	var p := CU.P(c)
+	var tx: Texture2D = od.tex
+	var fw := float(od.fw)
+	var fh := float(od.fh)
 	var hi: float = A.hires_of(tx)
-	var ft = idle.get("foot")
+	var ft = od.get("foot")
 	var foot := Vector2(fw * 0.5, fh * 0.97)
 	if ft is Array and ft.size() >= 2:
 		foot = Vector2(float(ft[0]), float(ft[1])) * hi
 	var s := k / hi   # 本地单位每贴图像素
-	var o := CU.snap(c, pr.position)
-	var src := Rect2(foot.x - pr.size.x / s * 0.5, foot.y - top_art * hi, pr.size.x / s, pr.size.y / s)
-	var vis := src.intersection(Rect2(0, 0, fw, fh))
-	if not vis.has_area():
-		return
-	var dst := Rect2(o + (vis.position - src.position) * s, vis.size * s)
-	vis.position.x += float(int(t * 8.0) % maxi(1, int(idle.get("frames", 1)))) * fw
-	draw_texture_rect_region(tx, dst, vis, Color(1, 1, 1, a))
+	# 接地阴影：两层压扁的像素椭圆
+	var w := 22.0 * k
+	draw_rect(Rect2(CU.snap(c, foot_at + Vector2(-w * 0.5, -p)), Vector2(w, 2 * p)), Color(0, 0, 0, 0.45 * a))
+	draw_rect(Rect2(CU.snap(c, foot_at + Vector2(-w * 0.34, -2 * p)), Vector2(w * 0.68, 4 * p)), Color(0, 0, 0, 0.35 * a))
+	var src := Rect2(float(int(t * 8.0) % maxi(1, int(od.get("frames", 1)))) * fw, 0, fw, fh)
+	draw_texture_rect_region(tx, Rect2(CU.snap(c, foot_at - foot * s), Vector2(fw, fh) * s), src, Color(1, 1, 1, a))
 
 
-## 干员卡：深色卡底 + 底部地面渐暗 + 裁好的立绘 + 名牌（编号 / 队长签）+ 伤害占比
-func _op_card(c: Dictionary, r: Rect2, cid: String, idx: int, lead: bool, share: int, k: float, top_art: float, a: float, plate_h := 46.0) -> void:
-	var p := CU.P(c)
-	var od := _op_idle(cid)
-	CU.panel(self, c, r, 2, Color(Color8(22, 22, 27), a), Color(CU.WHITE if lead else CU.PANEL3, a), 1)
-	var pr := Rect2(r.position.x + 2 * p, r.position.y + 2 * p, r.size.x - 4 * p, r.size.y - plate_h - 2 * p)
-	# 卡内地面：底部一条稍亮的地面 + 脚下阴影（人站在卡里，不悬空）
-	draw_rect(Rect2(pr.position.x, pr.end.y - 18, pr.size.x, 18), Color(Color8(32, 32, 38), a))
+## 脚下的名字 + 参与度条（不加框）；队长名字前加红色「队长」签
+func _op_tag(c: Dictionary, foot_at: Vector2, cid: String, idx: int, lead: bool, share: int, a: float) -> void:
+	var nm := _op_name(cid)
+	var fs := 17 if lead else 15
+	var y := foot_at.y + 16
+	var tw := CU.txt_w(font, nm, fs)
 	if lead:
-		draw_rect(Rect2(pr.position.x, pr.position.y, pr.size.x, pr.size.y - 18), Color(CU.RED_DK, 0.22 * a))
-	_crop_op(od, pr, k, top_art, a, c)
-	# 名牌
-	var nr := Rect2(r.position.x, r.end.y - plate_h, r.size.x, plate_h)
-	draw_rect(Rect2(nr.position.x + p, nr.position.y, nr.size.x - 2 * p, nr.size.y - p), Color(Color8(14, 14, 17), a))
-	CU.bar_h(self, c, nr.position.x + p, nr.end.x - p, nr.position.y, 2, Color(CU.RED if lead else CU.PANEL3, a))
-	var nx := nr.position.x + 10
-	if lead:
-		var tg := Rect2(nx, nr.position.y + 8, 40, 20)
+		var x0 := foot_at.x - (tw + 48) * 0.5
+		var tg := Rect2(x0, y - 10, 40, 20)
 		CU.panel(self, c, tg, 0, Color(CU.RED, a))
 		CU.txt(self, font, tg.get_center(), "队长", 13, Color(CU.WHITE, a), 1)
-		nx = tg.end.x + 8
+		CU.txt(self, font, Vector2(tg.end.x + 8, y), nm, fs, Color(CU.WHITE, a))
 	else:
-		TUI.ptext(self, c, Vector2(nx, nr.position.y + 18), "%02d" % idx, 1.5, Color(CU.GREY2, a), 1, 0)
-		nx += 24
-	CU.txt(self, font, Vector2(nx, nr.position.y + 18), str(od.get("name", cid)), 16 if lead else 14, Color(CU.WHITE, a))
+		TUI.ptext(self, c, Vector2(foot_at.x - tw * 0.5 - 6, y), "%02d" % idx, 1.0, Color(CU.GREY2, a), 1, 2)
+		CU.txt(self, font, Vector2(foot_at.x, y), nm, fs, Color(CU.WHITE, a), 1)
 	if share >= 0:
-		var by := nr.end.y - 12
-		var bw := nr.size.x - 56
-		draw_rect(Rect2(nr.position.x + 10, by, bw, 4), Color(CU.PANEL3, a))
-		draw_rect(Rect2(nr.position.x + 10, by, bw * clampf(share / 100.0, 0.0, 1.0), 4), Color(CU.RED_HI if lead else CU.GREY, a))
-		TUI.ptext(self, c, Vector2(nr.end.x - 10, by + 2), "%d%%" % share, 1.0, Color(CU.GREY, a), 1, 2)
+		var bw := 120.0 if lead else 84.0
+		var bx := foot_at.x - bw * 0.5 - 14
+		var by := y + 16
+		draw_rect(Rect2(bx, by, bw, 3), Color(CU.PANEL3, a))
+		draw_rect(Rect2(bx, by, bw * clampf(share / 100.0, 0.0, 1.0), 3), Color(CU.RED_HI if lead else CU.GREY, a))
+		TUI.ptext(self, c, Vector2(bx + bw + 6, by + 1.5), "%d%%" % share, 1.0, Color(CU.GREY, a), 1, 0)
+
+
+## 地面线：一条细线贯穿，队长脚下一段红
+func _ground(c: Dictionary, x0: float, x1: float, y: float, lead_x: float, lead_w: float, won: bool) -> void:
+	CU.bar_h(self, c, x0, x1, y, 1, CU.PANEL3)
+	if lead_x >= 0.0:
+		CU.bar_h(self, c, lead_x - lead_w * 0.5, lead_x + lead_w * 0.5, y, 2, CU.RED if won else CU.GREY2)
 
 
 func _res_info() -> Dictionary:
@@ -807,22 +805,22 @@ func _draw_res_a(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var rx := 772.0
 	draw_colored_polygon(PackedVector2Array([Vector2(rx, 56), Vector2(vs.x, 56), Vector2(vs.x, vs.y - 64), Vector2(rx - 60, vs.y - 64)]), Color8(24, 24, 29))
 	draw_colored_polygon(PackedVector2Array([Vector2(rx - 10, 56), Vector2(rx, 56), Vector2(rx - 60, vs.y - 64), Vector2(rx - 70, vs.y - 64)]), CU.RED if won else CU.PANEL3)
-	# 左：干员卡格（队长全身大卡 + 队员半身卡，3 列 × 2 行，没有空格）
+	# 左：干员直接站在页面上——队长前排放大，队员后排 3 人 + 前排 2 人，两条地面线
 	var mates: Array = I.mates
 	var share: Dictionary = I.share
 	var ca := clampf((t - 0.75) / 0.3, 0.0, 1.0)
-	_op_card(c, Rect2(36, 78, 214, 424), I.cid, 1, true, int(share.get(I.cid, -1)), 16.0 / 3.0, 60.0, ca, 54)
-	var gx := 264.0
-	var cw := 148.0
-	var ch := 206.0
+	var back := mini(3, mates.size())
+	_ground(c, 300, 700, 290, -1.0, 0.0, won)
+	_ground(c, 36, 700, 470, 170.0, 200.0, won)
+	_stand_op(c, Vector2(170, 470), I.cid, 16.0 / 3.0, ca)
+	_op_tag(c, Vector2(170, 470), I.cid, 1, true, int(share.get(I.cid, -1)), ca)
 	for i in mates.size():
 		var a := clampf((t - 0.85 - i * 0.07) / 0.3, 0.0, 1.0)
-		var col := i % 3
-		var row := i / 3
-		var r := Rect2(gx + col * (cw + 8), 78 + row * (ch + 12) + (1.0 - a) * 16.0, cw, ch)
-		_op_card(c, r, mates[i], i + 2, false, int(share.get(mates[i], -1)), 8.0 / 3.0, 54.0, a)
+		var fp := Vector2(350 + i * 150, 290) if i < back else Vector2(425 + (i - back) * 150, 470)
+		_stand_op(c, fp, mates[i], 8.0 / 3.0, a)
+		_op_tag(c, fp, mates[i], i + 2, false, int(share.get(mates[i], -1)), a)
 	if mates.is_empty():
-		CU.txt(self, font, Vector2(gx + 230, 290), "单人行动", 18, CU.GREY2, 1)
+		CU.txt(self, font, Vector2(480, 290), "单人行动", 18, CU.GREY2, 1)
 	# 左下：已处理合约（图标格，借原作 2×4 合约格：图标 + 级）
 	var iy := 524.0
 	CU.txt(self, font, Vector2(36, iy + 8), "已处理合约" if won else "本次合约", 15, CU.GREY)
@@ -898,6 +896,7 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		for sg in [seg1, seg2][li]:
 			CU.txt(self, font, Vector2(x, 100 + li * 30), str(sg[0]), 17, Color(th.accent if sg[1] else CU.GREY, ha))
 			x += CU.txt_w(font, str(sg[0]), 17)
+	_res_sign(c, tx0, tx0 + 420, 162)
 	var ebg := Color8(12, 22, 28) if theme_id == "deep_sea" else Color8(24, 28, 34)
 	var eb := Rect2(vs.x - 136, 70, 100, 100)
 	CU.panel(self, c, eb, 3, ebg, Color(th.accent, 0.5), 1)
@@ -910,7 +909,6 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var nx := _big_lv(c, 40, 278, str(I.cnt), 11.0, CU.WHITE if won else CU.GREY)
 	_res_stamp(c, nx + 14, 278, I)
 	_seg_scale(c, Rect2(40, 348, 330, 12), 30, mini(int(I.cnt), 30))
-	_res_sign(c, 40, 384, 410)
 	# 中段中：六维雷达
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
 	CU.radar(self, c, font, Vector2(580, 306), 70.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 13, _group_icons())
@@ -937,18 +935,20 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		gi += 1
 	if gi == 0:
 		CU.txt(self, font, Vector2(tx, 250), "未选条目（常规）", 15, CU.GREY2)
-	# 底部：全队一排竖卡（队长在最左、红签）
-	var all := [I.cid] + (I.mates as Array)
+	# 底部：全队站在同一条地面线上（队长最左、放大、脚下红段）
+	var mates: Array = I.mates
 	var share: Dictionary = I.share
-	var n := all.size()
-	var gap := 10.0
-	var cw := minf(196.0, (vs.x - 72 - gap * (n - 1)) / maxf(1.0, n))
-	var x0 := 36.0
-	var y0 := 440.0
+	var gy := 600.0
+	_ground(c, 36, vs.x - 36, gy, 170.0, 220.0, won)
+	var ca := clampf((t - 0.75) / 0.3, 0.0, 1.0)
+	_stand_op(c, Vector2(170, gy), I.cid, 4.0, ca)
+	_op_tag(c, Vector2(170, gy), I.cid, 1, true, int(share.get(I.cid, -1)), ca)
+	var n := mates.size()
 	for i in n:
-		var a := clampf((t - 0.8 - i * 0.07) / 0.3, 0.0, 1.0)
-		var r := Rect2(x0 + i * (cw + gap), y0 + (1.0 - a) * 20.0, cw, 202)
-		_op_card(c, r, all[i], i + 1, i == 0, int(share.get(all[i], -1)), 8.0 / 3.0, 54.0, a)
+		var a := clampf((t - 0.85 - i * 0.07) / 0.3, 0.0, 1.0)
+		var fp := Vector2(400 + i * (740.0 / maxf(1.0, n - 1)) if n > 1 else 760.0, gy)
+		_stand_op(c, fp, mates[i], 8.0 / 3.0, a)
+		_op_tag(c, fp, mates[i], i + 2, false, int(share.get(mates[i], -1)), a)
 
 
 # ---------------------------------------------------------------- 徽记方向样张（--ccdemo=emblems，审稿用）
