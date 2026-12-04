@@ -5,7 +5,7 @@
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF FXLAZY t=0.0 skadi n=14 ms=7
+PF FXLAZY t=0.0 skadi n=14 ms=6
 ONBOARD card=link t=0.0 real=0.3
 ONBOARD card=deploy t=0.0 real=0.3
 ONBOARD card=regroup t=0.0 real=0.3
