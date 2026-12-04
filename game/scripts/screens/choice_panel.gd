@@ -909,8 +909,12 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 			var chips: Array = [] if kind == "cross" else Affects.chips(g, o)
 			if o.kind == "recruit" and not o.get("swap", false):
 				var nl: int = g.progression.affinity.recruit_link_count(str(o.id))
+				var syn: Array = g.progression.affinity.synergy_names(str(o.id)) if g.progression.affinity.ui_on() else []
+				if not syn.is_empty():   # 连携技（docs/160；12-04 docs/434 §对比 2）：卡面直接写出能和谁连携，悬停列连携名
+					chips = [["与%s连携" % "、".join(syn), UI.CYAN]] + chips
 				if nl > 0:
 					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 和已持有藏品 / 在队干员的联动，详情在悬停提示
+				if nl > 0 or not syn.is_empty():
 					card.set_meta("links", g.progression.affinity.recruit_lines(str(o.id)))
 				if Bond.ui_on():   # 羁绊（docs/217）：搭档已在队的点亮，没在队的灰显
 					var ids: Array = g.squad.ops.map(func(p): return str(p.id))
@@ -1783,16 +1787,16 @@ func draw_panel_tip() -> void:
 		if cut:
 			desc += "\n影响：" + "、".join(PackedStringArray(card.get_meta("affects", []).map(func(c): return c[0])))
 		if card.has_meta("brief") and card.get_meta("phone", false):
-			_draw_phone_detail(card, title, desc + ("\n联动：" + links if links != "" else ""))
+			_draw_phone_detail(card, title, desc + ("\n" + links if links != "" else ""))
 			return
 		if card.has_meta("brief"):
 			g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, "完整说明",
-				desc + ("\n联动：" + links if links != "" else ""), "", UI.CYAN, g.panel_tip)
+				desc + ("\n" + links if links != "" else ""), "", UI.CYAN, g.panel_tip)
 			return
 		var sub := "完整说明"
 		if links != "" and not card.has_meta("brief"):
 			desc = links   # 10-23 用户：招募卡提示框只列生效的藏品 / 联动，不重复干员介绍
-			sub = "联动"
+			sub = "联动与连携" if links.contains("连携：") and (links.contains("联动：") or links.contains("入队即生效：")) else ("连携" if links.contains("连携：") else "联动")
 		g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, sub, desc, "", UI.CYAN, g.panel_tip)
 		return
 
