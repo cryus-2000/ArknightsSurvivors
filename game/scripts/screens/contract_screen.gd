@@ -14,6 +14,7 @@ const Character = preload("res://scripts/characters/character.gd")
 const A = preload("res://scripts/art.gd")
 const UI = preload("res://scripts/ui.gd")
 const OpFig = preload("res://scripts/screens/op_figure.gd")
+const HudUltV = preload("res://scripts/screens/hud_ult_v.gd")
 const DESIGN := Vector2(1280, 720)
 const PHONE_H := 560.0      # 手机结算排行的设计高度
 var _des := DESIGN
@@ -1406,23 +1407,53 @@ func _rank_e(i: int, n: int) -> Array:
 	return [e, gr]
 
 
-## 待机帧裁切：脚底以上「头顶 − 1」起 w_art × h_art 美术像素，k 本地单位 / 美术像素（整数倍）；o = 左上角
-func _crop_fig(c: Dictionary, o: Vector2, cid: String, k: float, a: float, w_art: float, h_art: float) -> void:
+## 高清圆头像（12-04 用户「为什么我们不用头像而是把立绘砍一半」）：同 HUD 徽记 hud_ult_v._avatar_hi——@2x 待机第 0 帧按
+## art/operators/avatar_eyes.json 双眼中点对齐（眼睛在圆心上方 EYE_UP 半径、眼距 = 半径 × EYE_D）；表里没有的人退回
+## hud_ult._head 的取法（待机帧并集区顶部 42% 高的正方形）。返回 [贴图, 源正方形]，按干员缓存
+var _av_src := {}
+
+func _avatar_src(cid: String) -> Array:
+	if _av_src.has(cid):
+		return _av_src[cid]
+	var out: Array = []
 	var od := _op_idle(cid)
-	if not od.has("tex"):
-		return
-	var tx: Texture2D = od.tex
-	var hi: float = A.hires_of(tx)
-	var ft = od.get("foot")
-	var foot := Vector2(float(od.fw) * 0.5, float(od.fh) * 0.97)
-	if ft is Array and ft.size() >= 2:
-		foot = Vector2(float(ft[0]), float(ft[1])) * hi
-	var top := foot.y - (_head_art(cid) + 1.0) * hi
-	var src0 := Rect2(foot.x - w_art * hi * 0.5, top, w_art * hi, h_art * hi)
-	var src := src0.intersection(Rect2(0, 0, float(od.fw), float(od.fh)))
-	if not src.has_area():
-		return
-	draw_texture_rect_region(tx, Rect2(CU.snap(c, o + (src.position - src0.position) / hi * k), src.size / hi * k), src, Color(1, 1, 1, a))
+	if od.has("tex"):
+		var tx: Texture2D = od.tex
+		if tx is CanvasTexture and (tx as CanvasTexture).diffuse_texture != null:
+			tx = (tx as CanvasTexture).diffuse_texture
+		var ey: Dictionary = HudUltV.eyes_table().get(cid, {})
+		if not ey.is_empty() and float(ey.get("fh", 0.0)) > 0.0:
+			var kk: float = float(tx.get_height()) / float(ey.fh)
+			var side: float = float(ey.d) * kk * 2.0 / HudUltV.EYE_D
+			var ctr := Vector2(float(ey.eye[0]), float(ey.eye[1])) * kk + Vector2(0.0, HudUltV.EYE_UP * side * 0.5)
+			ctr.x -= float(tx.get_meta(&"_crop_dx", 0))
+			out = [tx, Rect2(ctr - Vector2(side, side) * 0.5, Vector2(side, side))]
+		else:
+			var bb: Rect2 = UI.idle_bb(tx, int(od.frames))
+			if bb.size.y > 0.0:
+				var s: float = clampf(bb.size.y * 0.42, 4.0, bb.size.x if bb.size.x > 0.0 else 4.0)
+				s = maxf(s, minf(bb.size.x, bb.size.y) * 0.5)
+				out = [tx, Rect2(bb.position.x + bb.size.x * 0.5 - s * 0.5, bb.position.y - s * 0.04, s, s)]
+	_av_src[cid] = out
+	return out
+
+
+## 圆形头像徽记：暗底圆 + 头像（贴图多边形圆裁）+ 细圈；first 用主题色圈。整个徽记都在 c±r 内，不出框
+func _badge(ctr: Vector2, r: float, cid: String, a: float, first: bool) -> void:
+	draw_circle(ctr, r + 2.0, Color(Color8(12, 12, 15), a))
+	var hd := _avatar_src(cid)
+	if not hd.is_empty():
+		var tx: Texture2D = hd[0]
+		var src: Rect2 = hd[1]
+		var ts: Vector2 = tx.get_size()
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for i in 32:
+			var d := Vector2.from_angle(TAU * i / 32.0)
+			pts.append(ctr + d * r)
+			uvs.append((src.get_center() + d * src.size.x * 0.5) / ts)
+		draw_colored_polygon(pts, Color(1, 1, 1, a), uvs, tx)
+	draw_arc(ctr, r + 1.0, 0.0, TAU, 48, Color(th.accent, a) if first else Color(1, 1, 1, 0.22 * a), 2.0 if first else 1.5, true)
 
 
 ## 空心描边像素数字：外圈描边色、芯是底色
@@ -1483,7 +1514,9 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
 	for ci in cols.size():
 		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][2] if ph else cols[ci][1], fs_lab, CU.GREY2, 2)
-	y += hh + (14.0 if ph else 16.0)   # 给第一名冲出上沿的半身留空
+	y += hh + 8.0
+	var av_r := 18.0 if ph else 16.0    # 头像半径（名字列 c_nm 在 c_av + 44 / 42）
+	var av_r1 := 25.0 if ph else 23.0   # 第一名稍大
 	var gap := 4.0
 	var rh := minf(56.0 if ph else 44.0, (R.end.y - y - gap * (n - 1)) / (n + 0.4))
 	for i in n:
@@ -1507,15 +1540,11 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 			# 大号空心名次，压在行左、上下出血
 			var rk := (5.0 if ph else 4.5) if first else (4.0 if ph else 3.5)
 			_hollow(c, Vector2(x0 + sk + 10 + ox, cy + 2), "%02d" % (i + 1), rk, Color(th.accent if first else CU.GREY2, a), Color(CU.BG, a))
-			# 头像：第一名半身冲出上沿，其余头肩
-			if first:
-				var fk := 2.0 if ph else 8.0 / 3.0
-				var ha := 34.0
-				_crop_fig(c, Vector2(c_av - 6 + ox, ry + h - ha * fk), id, fk, a, 28.0, ha)
-			else:
-				var ak := 4.0 / 3.0 if h < 48.0 else 2.0
-				_crop_fig(c, Vector2(c_av + ox, cy - AV_ART * ak * 0.5), id, ak, a, AV_ART, AV_ART)
-			var nx := (c_av + 28.0 * (2.0 if ph else 8.0 / 3.0) + 4.0) if first else c_nm
+			# 头像：高清圆徽记（同 HUD），统一大小，第一名稍大，都收在行内
+			var ar := minf(av_r1 if first else av_r, h * 0.5 - 4.0)
+			var acx := c_av + (av_r1 + 2.0 if first else av_r)   # 第一名圆大，圆心右移让开空心名次
+			_badge(Vector2(acx + ox, cy), ar, id, a, first)
+			var nx := (acx + ar + 12.0) if first else c_nm
 			var nm := _op_name(id)
 			var nfs := fs_nm + (2 if first else 0)
 			CU.txt(self, font, Vector2(nx + ox, cy), nm, nfs, Color(CU.WHITE, a))
@@ -1560,6 +1589,11 @@ func _rank_e2(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	var cxs := [cx, cx - (cw[0] + cw[1]) * 0.5 - gapx, cx + (cw[0] + cw[2]) * 0.5 + gapx]   # 第一名居中，二左三右
 	var fs_lab := 16 if ph else 13
 	var nk := 2.5 if ph else 1.5
+	# 头像半径：卡内名字以上的可用高度（卡高 − 顶边 10 − 底部小列 / 条 / 名字），二三名按矮的第三名卡统一
+	var cons_lo := 12.0 + (22.0 if ph else 18.0) + 8.0 + 9.0 + 8.0 + (22.0 if ph else 18.0) + 6.0
+	var cons_hi := 12.0 + (22.0 if ph else 18.0) + 8.0 + 12.0 + 8.0 + (26.0 if ph else 22.0) + 6.0
+	var r2 := clampf((ch[mini(2, n - 1)] - 10.0 - cons_lo) * 0.5 - 4.0, 14.0, 44.0 if ph else 40.0)
+	var r1 := clampf((H - 10.0 - cons_hi) * 0.5 - 4.0, r2, r2 + 14.0)
 	for r in mini(3, n):
 		var id: String = ids[r]
 		var first := r == 0
@@ -1615,18 +1649,9 @@ func _rank_e2(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 		if sv >= 0:
 			TUI.ptext(self, c, Vector2(x1, by - nfs * 0.5), "%d%%" % int(round(sv * gr)), (3.5 if first else 3.0) * (1.0 if ph else 0.8), CU.WHITE if first else CU.GREY, 1, 2)
 		by -= nfs + 6
-		# 立绘裁切：名次行与名字之间的空间，整数倍
-		var top: float = y + rh_t + 8
-		# 立绘倍数：从大到小挑第一个能露出脸和肩（≥ 26 美术像素）的整数倍
-		var fk := 4.0 / 3.0
-		for kk in ([10.0 / 3.0, 8.0 / 3.0, 2.0] if ph else ([4.0, 10.0 / 3.0, 8.0 / 3.0, 2.0] if first else [8.0 / 3.0, 2.0])):
-			if (by - top) / kk >= 26.0:
-				fk = kk
-				break
-		var h_art := floorf((by - top) / fk)
-		if h_art >= 12.0:
-			var w_art := minf(44.0, floorf((x1 - x0) / fk))
-			_crop_fig(c, Vector2(rr.get_center().x - w_art * fk * 0.5, by - h_art * fk), id, fk, 1.0, w_art, h_art)
+		# 头像：高清圆徽记（同 HUD），居中放在卡顶到名字之间；二三名同大、第一名稍大
+		var ar: float = r1 if first else r2
+		_badge(Vector2(rr.get_center().x, (y + by) * 0.5), ar, id, 1.0, first)
 	# 4 名以后：一条紧凑行
 	if not rest.is_empty():
 		var sy := R.end.y - strip_h
@@ -1644,10 +1669,10 @@ func _rank_e2(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 			if j % 2 == 0:
 				draw_rect(Rect2(rx, sy, w - 4, strip_h), Color(Color8(24, 24, 29), e))
 			TUI.ptext(self, c, Vector2(rx + 10, cy), "%02d" % (i + 1), nk, Color(CU.GREY, e), 1, 0)
-			var ak := 4.0 / 3.0
-			_crop_fig(c, Vector2(rx + 48, cy - AV_ART * ak * 0.5), id, ak, e, AV_ART, AV_ART)
+			var sr := strip_h * 0.5 - 5.0
+			_badge(Vector2(rx + (58.0 if ph else 48.0) + sr, cy), sr, id, e, false)
 			var nm := _op_name(id)
-			CU.txt(self, font, Vector2(rx + 86, cy), nm, 20 if ph else 15, Color(CU.WHITE, e))
+			CU.txt(self, font, Vector2(rx + (100.0 if ph else 86.0), cy), nm, 20 if ph else 15, Color(CU.WHITE, e))
 			var sv := int(share.get(id, -1))
 			var px := rx + w - 14
 			if sv >= 0:
@@ -1661,7 +1686,7 @@ func _rank_e2(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 				_title_chip(c, px, cy, [td[0], s2, td[2]], true if ph else false, ta)
 				px -= 6
 			if id == str(I.cid):
-				var tg := Rect2(rx + 86 + CU.txt_w(font, nm, 20 if ph else 15) + 6, cy - (12 if ph else 9), 42 if ph else 34, 24 if ph else 18)
+				var tg := Rect2(rx + (100.0 if ph else 86.0) + CU.txt_w(font, nm, 20 if ph else 15) + 6, cy - (12 if ph else 9), 42 if ph else 34, 24 if ph else 18)
 				CU.panel(self, c, tg, 0, Color(CU.RED, e))
 				CU.txt(self, font, tg.get_center(), "队长", 16 if ph else 12, Color(CU.WHITE, e), 1)
 
