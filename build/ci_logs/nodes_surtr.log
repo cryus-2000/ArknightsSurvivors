@@ -1,6 +1,6 @@
 # nodes_surtr
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/node_test.tscn -- --balance --seed=1 --op=surtr
-# 用时 14 秒；结束时全机 Godot 3 个
+# 用时 10 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -18,7 +18,7 @@ PASSIVE armor | imm: stat:phys_taken 1.0→0.92 | sync:
 PASSIVE dodge | imm: stat:dodge 0.0→0.05; g:dodge 0.0→0.05 | sync: 
 PASSIVE pickup | imm: stat:pickup 70.0→91.0; g:pickup 70.0→91.0 | sync: 
 PASSIVE wick | imm: stat:light_decay 1.0→0.85; g:lamp_decay 1.0→0.85 | sync: 
-PASSIVE speed | imm: stat:move_speed 165.0→181.5; g:speed 165.0→181.5 | sync: 
+PASSIVE speed | imm: stat:move_speed 180.0→192.6; g:speed 180.0→192.6 | sync: 
 PASSIVE dash_cd | imm: stat:dash_cd 1.0→0.88 | sync: 
 PASSIVE dash_dist | imm: stat:dash_dist 1.0→1.12 | sync: 
 PASSIVE dash_charge | imm: stat:dash_charges 1.0→2.0 | sync: 
