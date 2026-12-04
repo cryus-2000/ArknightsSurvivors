@@ -87,19 +87,53 @@ func unit() -> void:
 			var d: Dictionary = TL.resolve(vs, manual, {}, TL.safe_rect(vs))
 			var shown: Array = ["stick", "dash", "skill", "pause", "stats", "speed", "cmd"] + (["atk"] if manual else [])
 			for i in shown.size():
-				check(inside(d[shown[i]].c, shown[i], 1.0, TL.safe_rect(vs)), "%s 缺省 %s 出了安全区" % [vs, shown[i]])
+				check(inside(d[shown[i]].c, shown[i], d[shown[i]].s, TL.safe_rect(vs)), "%s 缺省 %s 出了安全区" % [vs, shown[i]])
 				for j in range(i + 1, shown.size()):
 					var ki: String = shown[i]
 					var kj: String = shown[j]
-					check(not TL.too_close(d[ki].c, ki, 1.0, d[kj].c, kj, 1.0), "%s manual=%s 缺省 %s / %s 重叠" % [vs, manual, ki, kj])
-	# 缺省位置与改版前一致（桌面 --touch 1113×626：冲刺 (1033, 384)、暂停 (1067, 186)、倍速 (1069, 93)）
-	var d0: Dictionary = TL.resolve(Vector2(1113, 626), false, {}, TL.safe_rect(Vector2(1113, 626)))
+					check(not TL.too_close(d[ki].c, ki, d[ki].s, d[kj].c, kj, d[kj].s), "%s manual=%s 缺省 %s / %s 重叠" % [vs, manual, ki, kj])
+			# 左手模式：同一套缺省左右镜像，也都在安全区内、不重叠
+			var dl: Dictionary = TL.resolve(vs, manual, {"left": true}, TL.safe_rect(vs))
+			for i in shown.size():
+				check(inside(dl[shown[i]].c, shown[i], dl[shown[i]].s, TL.safe_rect(vs)), "%s 左手 %s 出了安全区" % [vs, shown[i]])
+				for j in range(i + 1, shown.size()):
+					check(not TL.too_close(dl[shown[i]].c, shown[i], dl[shown[i]].s, dl[shown[j]].c, shown[j], dl[shown[j]].s), "%s 左手 %s / %s 重叠" % [vs, shown[i], shown[j]])
+	# 12-04 缺省 = B「阶梯两列」：冲刺右下 1.8 倍、终结技同行在左、三个系统键竖排左缘（placed → 小牌照位置摆）；摇杆不算自定义（仍跟随落点）
+	var vb := Vector2(1045, 481)
+	var sb: Rect2 = TL.safe_rect(vb)
+	var db: Dictionary = TL.resolve(vb, true, {}, sb)
+	check(TL.base_of({}) == "B" and is_equal_approx(db.dash.s, 1.8) and db.dash.c.x > vb.x * 0.8 and db.dash.c.y > vb.y * 0.7, "缺省冲刺键应在右下、1.8 倍（%s）" % [db.dash])
+	check(absf(db.skill.c.y - db.dash.c.y) < 20.0 and db.skill.c.x < db.dash.c.x, "缺省终结技应与冲刺同行在左（%s / %s）" % [db.skill.c, db.dash.c])
+	check(db.atk.c.y < db.dash.c.y - 60.0 and db.cmd.c.y < db.dash.c.y - 60.0, "缺省瞄准 / 指挥应在上一行")
+	for k in ["pause", "stats", "speed"]:
+		check(db[k].c.x < vb.x * 0.2 and db[k].placed and not db[k].custom, "缺省 %s 应竖排在左缘（%s）" % [k, db[k]])
+	check(not db.stick.custom and db.stick.c.x < vb.x / 2.0, "缺省摇杆在左、不是固定摇杆")
+	# 左手模式 = B 左右镜像（关于安全区中线）
+	var dl0: Dictionary = TL.resolve(vb, true, {"left": true}, sb)
+	for k in TL.KEYS:
+		check(absf(dl0[k].c.x - (sb.position.x + sb.end.x - db[k].c.x)) < 1.0 and absf(dl0[k].c.y - db[k].c.y) < 0.01, "左手模式 %s 应是镜像（%s vs %s）" % [k, dl0[k].c, db[k].c])
+	check(TL.cluster_left({"left": true}) and not TL.cluster_left({}), "cluster_left")
+	# 编辑页切左手：自定义键翻锚点边
+	var tl := {"dash": TL.encode(Vector2(900, 400), vb, 1.2)}
+	TL.toggle_left(tl)
+	check(TL.left_hand(tl) and tl.base == "b" and TL.decode(tl.dash, vb).is_equal_approx(Vector2(vb.x - 900, 400)), "切左手后自定义冲刺键应翻到左侧（%s）" % [tl])
+	TL.toggle_left(tl)
+	check(not TL.left_hand(tl) and TL.decode(tl.dash, vb).is_equal_approx(Vector2(900, 400)), "再切回右手应复原")
+	# 升级路径：12-04 前存了自定义位置的存档（没有 base）读进来标 old，没改的键仍按旧缺省；新存档（base b）与空布局走 B
+	var legacy: Dictionary = TL.sanitize({"stats": TL.encode(Vector2(1000, 300), vb, 1.1)})
+	check(legacy.get("base", "") == "old" and TL.base_of(legacy) == "old", "旧自定义存档应标 old（%s）" % [legacy])
+	var dlg: Dictionary = TL.resolve(vb, false, legacy, sb)
+	check(dlg.stats.custom and dlg.stats.c.is_equal_approx(Vector2(1000, 300)) and dlg.pause.c.x > vb.x * 0.9 and not dlg.pause.placed, "旧存档：自定义键照旧、其余回旧缺省（%s）" % [dlg.pause])
+	check(TL.sanitize({"atk_off": true}).get("base", "") == "", "只隐藏了瞄准键的存档不算旧布局")
+	check(TL.sanitize({"base": "b", "dash": TL.encode(Vector2(900, 400), vb, 1.2)}).base == "b", "新存档 base b 应保留")
+	# 旧缺省位置与改版前一致（桌面 --touch 1113×626：冲刺 (1033, 384)、暂停 (1067, 186)、倍速 (1069, 93)）
+	var d0: Dictionary = TL.resolve(Vector2(1113, 626), false, {"base": "old"}, TL.safe_rect(Vector2(1113, 626)))
 	check(d0.dash.c.is_equal_approx(Vector2(1033, 626 - 196 - 14 - 32.2)), "桌面缺省冲刺键位置变了 %s" % d0.dash.c)
 	check(d0.pause.c.is_equal_approx(Vector2(1067, 186)) and d0.speed.c.is_equal_approx(Vector2(1069, 93)), "桌面缺省暂停 / 倍速位置变了")
 	# 松手推开：冲刺键扔到暂停键正上方 → 推到不算重叠且仍在安全区
 	var vs0 := Vector2(1045, 481)
 	var sf: Rect2 = TL.safe_rect(vs0)
-	var dd: Dictionary = TL.resolve(vs0, false, {}, sf)
+	var dd: Dictionary = TL.resolve(vs0, false, {"base": "old"}, sf)
 	var others := {}
 	for k in ["stick", "skill", "pause", "stats", "speed"]:
 		others[k] = dd[k]
@@ -273,18 +307,22 @@ func in_game() -> void:
 	var E3: Dictionary = ed.lay()
 	check(not TL.too_close(E3.dash.c, "dash", E3.dash.s, E3.pause.c, "pause", E3.pause.s), "拖到暂停键上的冲刺键应被推开（%s / %s）" % [E3.dash.c, E3.pause.c])
 	ed.sel = "dash"
+	var ds0: float = ed.lay().dash.s
 	ed._action("plus")
 	ed._action("plus")
-	check(is_equal_approx(ed.lay().dash.s, 1.2), "两次「+」后冲刺键应为 120%%（%.2f）" % ed.lay().dash.s)
-	for i in 12:
+	check(is_equal_approx(ed.lay().dash.s, minf(ds0 + 0.2, TL.S_MAX)), "两次「+」后冲刺键应大 20%%（%.2f → %.2f）" % [ds0, ed.lay().dash.s])
+	for i in 16:
 		ed._action("minus")
 	check(is_equal_approx(ed.lay().dash.s, TL.S_MIN), "缩小不低于 70%%（%.2f）" % ed.lay().dash.s)
 	ed._action("reset")
-	check(ed.work.is_empty(), "恢复默认应清空")
+	check(ed.work == {"base": "b"}, "恢复默认应清空自定义、回到新缺省（%s）" % [ed.work])
 	ed.sel = "stats"
+	var ss0: float = ed.lay().stats.s
 	ed._action("plus")
+	ed._action("left")
+	check(TL.left_hand(ed.work) and ed.lay().stats.c.x > ed.size.x * 0.8, "编辑页左手模式：系统键翻到右缘（%s）" % ed.lay().stats.c)
 	ed._action("done")
-	check(not ed.visible and Cfg.touch_layout.has("stats") and is_equal_approx(float(Cfg.touch_layout.stats.s), 1.1), "完成应写回 Cfg.touch_layout（%s）" % Cfg.touch_layout)
+	check(not ed.visible and Cfg.touch_layout.has("stats") and is_equal_approx(float(Cfg.touch_layout.stats.s), ss0 + 0.1) and Cfg.touch_layout.get("base", "") == "b" and TL.left_hand(Cfg.touch_layout), "完成应写回 Cfg.touch_layout（%s）" % Cfg.touch_layout)
 	# 「完成」在按下时关页：同一次点击的松手不能落到设置面板（触屏版松手才算点选，会误改下面那行）
 	check(game.settings.eat_release, "编辑页关闭后应吞掉同一次点击的松手")
 	var dn0: bool = Cfg.dmg_numbers

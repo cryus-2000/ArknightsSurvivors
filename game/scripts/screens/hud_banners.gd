@@ -572,7 +572,7 @@ func draw_open_hints(vs: Vector2) -> void:
 	if g.state == Game.S.PLAY and not quiet:
 		if g.t < 6.0:
 			# 普攻永远自动；按住瞄准改方向（10-31 取消手动普攻）
-			var ohint: String = "按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向" if g.touch.active else Pad.hint("%s 移动 · 攻击自动 · 按住%s朝光标瞄准" % [PlayKeys.move_text(), PlayKeys.primary("aim", false, true)], "左摇杆移动 · 攻击自动 · 右摇杆瞄准")
+			var ohint: String = ("按住右半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向" if preload("res://scripts/touch_layout.gd").cluster_left(Cfg.touch_layout) else "按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向") if g.touch.active else Pad.hint("%s 移动 · 攻击自动 · 按住%s朝光标瞄准" % [PlayKeys.move_text(), PlayKeys.primary("aim", false, true)], "左摇杆移动 · 攻击自动 · 右摇杆瞄准")
 			UI.text(g.hud, g.font, Vector2(0, vs.y - 60 - _console_lift(vs)), ohint, 16, Color(0.7, 0.85, 0.9, 0.8), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 		elif (g.t < 16.0 and not g.tab_used) or g.tab_hint > 0.0:
 			var ha := clampf(minf(g.t - 6.0, 16.0 - g.t) / 0.5, 0.0, 1.0) if g.tab_hint <= 0.0 else clampf(g.tab_hint / 0.5, 0.0, 1.0)

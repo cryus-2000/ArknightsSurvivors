@@ -83,7 +83,7 @@ func _build(vs: Vector2) -> Array:
 		var lay: Dictionary = g.touch.layout(vs)
 		var sr: float = g.touch.stick_r() * 1.25
 		var dr: float = g.touch.BTN * 0.7 * float(lay.dash.s) + 6.0
-		out.append({"title": "移动与冲刺", "en": "MOVE", "text": "按住左半屏拖动移动；点冲刺键冲刺，冲刺中无敌。",
+		out.append({"title": "移动与冲刺", "en": "MOVE", "text": "按住右半屏拖动移动；点冲刺键冲刺，冲刺中无敌。" if preload("res://scripts/touch_layout.gd").cluster_left(Cfg.touch_layout) else "按住左半屏拖动移动；点冲刺键冲刺，冲刺中无敌。",
 			"rects": [Rect2(lay.stick.c - Vector2(sr, sr), Vector2(sr, sr) * 2.0), Rect2(lay.dash.c - Vector2(dr, dr), Vector2(dr, dr) * 2.0)]})
 	else:
 		out.append({"title": "移动与冲刺", "en": "MOVE", "text": PlayKeys.fill(UI.Loc.s("{move} 移动，{dash}冲刺，冲刺中无敌。")), "rects": [Rect2(vs / 2.0 - Vector2(64.0, 88.0), Vector2(128.0, 150.0))]})

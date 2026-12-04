@@ -181,7 +181,7 @@ func cfg_tests() -> void:
 	check(Cfg.ui_size_pct == 110, "界面大小应夹到 5 的倍数：%d" % Cfg.ui_size_pct)
 	check(Cfg.cam_zoom_pct == Cfg.ZOOM_PCT_MAX, "战斗画面缩放应夹到上限")
 	check(Cfg.play_speed == speed0 and Cfg.dmg_numbers == dmg0 and Cfg.cover_character_id == cover0, "不合法的项应保持本地值")
-	check(Cfg.touch_layout.size() == 1 and is_equal_approx(float(Cfg.touch_layout.dash.s), 1.5), "触屏布局应清洗：%s" % Cfg.touch_layout)
+	check(Cfg.touch_layout.size() == 2 and Cfg.touch_layout.get("base", "") == "old" and is_equal_approx(float(Cfg.touch_layout.dash.s), preload("res://scripts/touch_layout.gd").S_MAX), "触屏布局应清洗（没带 base 的旧布局标 old，12-04）：%s" % Cfg.touch_layout)
 	var maxd: int = preload("res://scripts/data.gd").DIFF_PRESETS.size() - 1   # 三档难度（10-22）
 	check(int(Cfg.cloud_body().prog.diff) == maxd, "已解锁难度应夹到最高档")
 	check(Cfg.difficulty <= maxd, "所选难度不超过已解锁")

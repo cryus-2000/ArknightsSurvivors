@@ -8,11 +8,14 @@ extends RefCounted
 ## 换一台比例不同的设备（19.5:9 手机 → 4:3 平板）时按钮仍贴着原来那条边，最后再夹进安全区，不会跑出屏幕。
 ## 存档：settings.cfg 的 [touch] layout = {键: {ax, ay, x, y, s}}；没有的键用缺省位置、缩放 1。
 ## 瞄准键（键名沿用 "atk"，旧存档不用迁移）可以隐藏：layout 里 "atk_off": true（10-31 取消手动普攻后它只是可选的按住瞄准）。
+## 12-04 用户定 B「阶梯两列」为缺省（preset_layout "B"）：layout 里 "base": "b" / "old"——
+##   读档时没有 base 却存了自定义位置的 = 旧版玩家，标 "old"，没改过的键仍按旧缺省（default_center）摆，不被新缺省打乱；
+##   编辑页「恢复默认」后才换成 B。空 layout / "b" = B。"left": true = 左手模式（缺省位置左右镜像；自定义键切换时翻锚点边）。
 
 const KEYS := ["stick", "dash", "skill", "atk", "pause", "stats", "speed", "cmd"]
 const NAMES := {"stick": "移动摇杆", "dash": "冲刺", "skill": "技能", "atk": "瞄准", "pause": "暂停", "stats": "属性", "speed": "倍速", "cmd": "指挥"}
 const S_MIN := 0.7
-const S_MAX := 1.5
+const S_MAX := 2.0   # 12-04 缺省冲刺键 1.8 倍：编辑页上限放到 200%，选中它调大小时不被压回 150%
 const S_STEP := 0.05
 const BTN := 46.0              # 与 touch.gd 的 BTN 相同：按钮基准直径
 const RADIUS := 64.0           # 摇杆最大行程（touch.gd RADIUS）
@@ -110,7 +113,52 @@ static func sanitize(raw) -> Dictionary:
 			"s": clamp_scale(float(s) if (s is int or s is float) else 1.0)}
 	if atk_hidden(raw):
 		out["atk_off"] = true
+	if raw.get("left", false) == true:
+		out["left"] = true
+	# 缺省布局版本：带了就照抄；没带却有自定义位置 = 12-04 之前的存档，记成旧缺省（升级不打乱玩家摆好的位置）
+	var b = raw.get("base")
+	if b == "old" or (b == null and out.keys().any(func(x): return x in KEYS)):
+		out["base"] = "old"
+	elif b == "b":
+		out["base"] = "b"
 	return out
+
+
+## 缺省布局：B（12-04 起）/ old（旧存档）；开发参数 --touchpreset=A|B|C|BL|OLD 盖过存档（对照 / 截图用，BL = B + 左手模式）
+static func base_of(layout: Dictionary) -> String:
+	var p: String = preset()
+	if p in ["A", "B", "C"]:
+		return p
+	if p == "BL":
+		return "B"   # 截图用：B + 左手模式
+	if p == "OLD":
+		return "old"
+	return "old" if layout.get("base", "") == "old" else "B"
+
+
+## 左手模式（缺省位置左右镜像）；样张 C 本身就是镜像
+static func left_hand(layout: Dictionary) -> bool:
+	return layout.get("left", false) == true or preset() == "BL"
+
+
+## 按键群在左下（左手模式 / 样张 C）：指挥台等要让开
+static func cluster_left(layout: Dictionary) -> bool:
+	var b: String = base_of(layout)
+	return (b == "C") != left_hand(layout)
+
+
+## 编辑页切左手模式：已自定义的键也翻到对侧（锚点边对调，离边距离不变）
+static func toggle_left(layout: Dictionary) -> void:
+	for k in KEYS:
+		var e = layout.get(k)
+		if e is Dictionary:
+			e["ax"] = 1 - int(e.get("ax", 0))
+	if left_hand(layout):
+		layout.erase("left")
+	else:
+		layout["left"] = true
+	if layout.get("base", "") != "old":
+		layout["base"] = "b"
 
 
 static func save_to(c: ConfigFile, layout: Dictionary) -> void:
@@ -158,37 +206,48 @@ static func default_center(key: String, vs: Vector2, atk_on: bool, dash_c := Vec
 ## 解出全部控件的位置与缩放：{键: {"c": 中心, "s": 缩放, "custom": 是否玩家改过}}
 static func resolve(vs: Vector2, atk_on: bool, custom: Dictionary, safe: Rect2, phone := false) -> Dictionary:
 	var out := {}
-	var pre: String = preset()
-	var pl: Dictionary = preset_layout(pre, vs, safe) if pre != "" else {}
+	var base: String = base_of(custom)
+	var pl: Dictionary = preset_layout(base, vs, safe) if base != "old" else {}
+	var left: bool = left_hand(custom)
+	var mx: float = safe.position.x + safe.end.x   # 左手镜像：x → mx − x
 	for k in ["dash", "stick", "skill", "atk", "pause", "stats", "speed", "cmd"]:
 		var e = custom.get(k)
-		if pl.has(k) and not (e is Dictionary):
-			# 样张：按 preset 摆，标成 custom（右上小牌 hud_v2.plates 只认 custom 的位置）
-			out[k] = {"c": clamp_center(pl[k][0], k, pl[k][1], safe), "s": pl[k][1], "custom": true}
-			continue
 		var s := 1.0
 		var c: Vector2
 		if e is Dictionary:
 			s = clamp_scale(float(e.get("s", 1.0)))
-			c = decode(e, vs)
+			c = decode(e, vs)   # 自定义位置照存档（左手模式切换时已翻过）
 		else:
-			c = default_center(k, vs, atk_on, out.dash.c if out.has("dash") else Vector2.INF, phone)
-		out[k] = {"c": clamp_center(c, k, s, safe), "s": s, "custom": e is Dictionary}
+			if pl.has(k):
+				c = pl[k][0]
+				s = pl[k][1]
+			else:
+				var dc: Vector2 = out.dash.c if out.has("dash") else Vector2.INF
+				if left and dc != Vector2.INF:
+					dc.x = mx - dc.x   # 旧缺省的技能 / 瞄准键跟着冲刺键算：先翻回右手再算，最后一起镜像
+				c = default_center(k, vs, atk_on, dc, phone)
+			if left:
+				c.x = mx - c.x
+		# placed：位置不是旧缺省（自定义或新版缺省），右上小牌 hud_v2.plates 照它摆；custom 仍只表示玩家改过（摇杆改过才是固定摇杆）
+		out[k] = {"c": clamp_center(c, k, s, safe), "s": s, "custom": e is Dictionary, "placed": e is Dictionary or pl.has(k)}
 	return out
 
 
-## ---- 12-03 键位下移样张（玩家反馈「冲刺、终结技都在上面不适应」，协调人派；用户选定前只走开发参数 --touchpreset=A/B/C，缺省不变）
+## ---- 12-03 键位下移样张（玩家反馈「冲刺、终结技都在上面不适应」，协调人派）；12-04 用户定 B 为缺省，A / C 只留开发参数 --touchpreset= 对照
 ## A「弧形主键」：冲刺 = 右下角大号主键，终结技 / 瞄准 / 指挥沿右手拇指弧线排在它左上；属性 / 暂停 / 倍速竖排在右缘弧线上方
 ## B「阶梯两列」：冲刺右下、终结技在它左边同一行，瞄准 / 指挥在上一行；三个系统键竖排在左缘中部
 ## C = A 左右镜像（左手习惯）：摇杆在右，按键群在左下
 ## 三版都把声呐挪到左上（只放信息），左下整块留给跟随落点的摇杆；按键图形直径都按 iPhone 844 宽 ≥ 44 pt 量（点击区本来就 ≥ HIT 84）
+static var _preset = null
+
+
 static func preset() -> String:
-	if not OS.is_debug_build():
-		return ""
-	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
-		if a.begins_with("--touchpreset="):
-			return a.substr(14).to_upper()
-	return ""
+	if _preset == null:
+		_preset = ""
+		for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
+			if a.begins_with("--touchpreset="):
+				_preset = a.substr(14).to_upper()
+	return _preset
 
 
 static func _arc(c: Vector2, r: float, deg: float) -> Vector2:

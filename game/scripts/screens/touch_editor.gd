@@ -1,6 +1,6 @@
 extends Control
 ## 触屏按键布局编辑页（设置 → 游戏 → 触屏按键布局，用户 10-13）：半透明网格上摆出摇杆、冲刺、技能、瞄准、暂停、属性、倍速，
-## 按住拖动改位置，选中后在中间的面板里调大小（70%–150%），选中瞄准键时可隐藏 / 显示它（TouchLayout.atk_hidden）；「恢复默认」清空自定义，「完成」写进存档（Cfg.touch_layout → settings.cfg），
+## 按住拖动改位置，选中后在中间的面板里调大小（70%–200%），选中瞄准键时可隐藏 / 显示它（TouchLayout.atk_hidden）；「恢复默认」清空自定义，「完成」写进存档（Cfg.touch_layout → settings.cfg），
 ## 「取消」/ Esc 放弃本次改动。位置与夹紧规则全在 touch_layout.gd：拖动时整个按键（含标签）留在安全区内，
 ## 松手时和别的按键几乎整个叠在一起就沿连线推开，推不开退回拖动前的位置。
 ## 父节点是设置面板（标题页与局内暂停共用）；输入走触摸模拟的鼠标事件（_gui_input），桌面鼠标同样能用。
@@ -34,6 +34,8 @@ func _ready() -> void:
 
 func open() -> void:
 	work = Cfg.touch_layout.duplicate(true)
+	if work.get("base", "") != "old":
+		work["base"] = "b"   # 新缺省下存的位置标 b，读档时不会被当成旧存档
 	sel = "dash"
 	dragging = ""
 	slider_drag = false
@@ -217,8 +219,15 @@ func _action(a: String) -> void:
 		"plus":
 			_set_scale(float(lay()[sel].s) + 0.1)
 		"reset":
-			work = {}
+			# 恢复默认 = 12-04 新缺省 B（旧存档也在这里换过来）；左手模式保留
+			var lh: bool = TouchLayout.left_hand(work)
+			work = {"base": "b"}
+			if lh:
+				work["left"] = true
 			Sfx.play("ui_ok")
+		"left":
+			TouchLayout.toggle_left(work)
+			Sfx.play("ui_move", -6.0)
 		"hide":
 			if atk_off():
 				work.erase("atk_off")
@@ -295,16 +304,24 @@ func _draw_panel(r: Rect2, L: Dictionary, a: float) -> void:
 	var f1: float = (1.0 - TouchLayout.S_MIN) / (TouchLayout.S_MAX - TouchLayout.S_MIN)
 	draw_rect(Rect2(slider_rect.position.x + slider_rect.size.x * f1 - 0.5, slider_rect.end.y + 3, 1, 5), Color(1, 1, 1, 0.4 * a))
 	UI.text(self, font, Vector2(bx + 292, y + 23), "%d%%" % int(round(float(e.s) * 100.0)), 16, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
-	# 底行：恢复默认 / 取消 / 完成
+	# 底行：左手模式（开关，12-04）/ 恢复默认 / 取消 / 完成
 	var by := r.end.y - 50.0
-	var acts := [["reset", "恢复默认"], ["cancel", "取消"], ["done", "完成"]]
-	var bw := (r.size.x - 40.0 - 2 * 12.0) / 3.0
+	var acts := [["left", "左手模式"], ["reset", "恢复默认"], ["cancel", "取消"], ["done", "完成"]]
+	var bw := (r.size.x - 40.0 - 3 * 10.0) / 4.0
+	var lon: bool = TouchLayout.left_hand(work)
 	for i in acts.size():
-		var br := Rect2(x0 + i * (bw + 12.0), by, bw, 38)
+		var br := Rect2(x0 + i * (bw + 10.0), by, bw, 38)
 		btn_rects[acts[i][0]] = br
 		var main: bool = acts[i][0] == "done"
-		draw_rect(br, Color(0.05, 0.2, 0.24, 0.9 * a) if main else Color(1, 1, 1, 0.05 * a))
-		draw_rect(br, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, (0.9 if main else 0.35) * a), false, 1.0)
+		var hl: bool = main or (acts[i][0] == "left" and lon)
+		draw_rect(br, Color(0.05, 0.2, 0.24, 0.9 * a) if hl else Color(1, 1, 1, 0.05 * a))
+		draw_rect(br, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, (0.9 if hl else 0.35) * a), false, 1.0)
+		if acts[i][0] == "left":
+			# 开关小方块：开 = 实心
+			var bxr := Rect2(br.position + Vector2(9, 13), Vector2(12, 12))
+			draw_rect(bxr, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), lon, 1.5)
+			UI.text(self, font, br.position + Vector2(14, 25), acts[i][1], 15, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if lon else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a), HORIZONTAL_ALIGNMENT_CENTER, br.size.x - 14)
+			continue
 		UI.text(self, font, br.position + Vector2(0, 25), acts[i][1], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if main else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a), HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
 
 
