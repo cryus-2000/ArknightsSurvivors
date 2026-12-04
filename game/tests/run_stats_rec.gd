@@ -64,7 +64,10 @@ func _process(d: float) -> void:
 		UM.advance(d)   # game 的 _process 停了，界面时钟自己推
 	if frames == 4:
 		game.set_process(false)
-		game.hud.size = vsz if vsz.x > 0.0 else get_viewport().get_visible_rect().size
+		if vsz.x > 0.0:
+			game.hud.size = vsz
+		else:
+			game._ui_fit()   # --vs=auto：和真机一样按视口 / 触屏放大倍数撑满界面层（手机截图配 --touch）
 		game.state = Game.S.WIN
 		game.state_age = 99.0
 		Cfg.reduce_motion = rm

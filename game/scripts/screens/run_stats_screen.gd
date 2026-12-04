@@ -439,11 +439,15 @@ func _row_bg(r: Rect2, i: int, hi := false, a := 1.0) -> void:
 	ci.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), _fa(HH.DARK3, a))
 
 
+const VK := 2.0       # 详情页数值像素字倍数（桌面）
+const VK_PH := 2.6    # 手机（_p 里再 × 0.7 ≈ 1.8）
+
+
 ## 标签 + 右对齐数值的一行（数值一律像素字同一倍数：等宽、个位对齐）
 func _kv(x0: float, x1: float, y: float, rh: float, i: int, label: String, val: String, a := 1.0) -> void:
 	_row_bg(Rect2(x0, y, x1 - x0, rh), i, false, a)
-	_t(Vector2(x0 + 10, y + rh * 0.5), label, 14 if not _ph else 12, _fa(HH.MUTE, a))
-	_p(Vector2(x1 - 10, y + rh * 0.5), val, 1.5, _fa(HH.LIGHT, a), 2)
+	_t(Vector2(x0 + 10, y + rh * 0.5), label, 15 if not _ph else 17, _fa(HH.MUTE, a))   # 手机正文 ≥ 17（docs/37 最小字号）
+	_p(Vector2(x1 - 10, y + rh * 0.5), val, VK if not _ph else VK_PH, _fa(HH.LIGHT, a), 2)
 
 
 static func _fa(c: Color, a: float) -> Color:
@@ -1133,15 +1137,15 @@ func _identity(lr: Rect2, row: Dictionary) -> void:
 	y += 22.0 if not _ph else 16.0
 	if row.key != RunStats.OTHER:
 		# 立绘站在一条干员色地面线上（不套框）
-		var ph := 150.0 if big else 92.0
+		var ph := 150.0 if big else (92.0 if not _ph else 80.0)
 		var box := Rect2(x0 + 16.0, y, lr.size.x - 32.0, ph)
 		_portrait(str(row.key), box, 3.0 if big else 2.0)
 		_ci().draw_rect(Rect2(x0, box.end.y, lr.size.x, 2), row.col)
 		y = box.end.y + (24.0 if not _ph else 18.0)
 	else:
 		y += 20.0
-	_t(Vector2(x0, y), str(row.name), 24 if not _ph else 19, HH.LIGHT, 0, lr.size.x - 10.0)
-	y += 22.0 if not _ph else 16.0
+	_t(Vector2(x0, y), str(row.name), 24 if not _ph else 20, HH.LIGHT, 0, lr.size.x - 10.0)
+	y += 22.0 if not _ph else 18.0
 	var lines: Array = [["造成伤害", fmt_n(float(row.dmg))], ["全队占比", "%d%%" % int(row.pct)], ["每秒", fmt_n(float(row.dps))],
 		["击杀", fmt_n(float(row.kills))]]
 	if int(row.casts) > 0:
@@ -1151,9 +1155,9 @@ func _identity(lr: Rect2, row: Dictionary) -> void:
 	var best: Dictionary = model.get("best", {})
 	if str(best.get("op", "")) == str(row.name) and float(best.get("v", 0.0)) > 0.0:
 		lines.append(["最高单次", fmt_n(float(best.v))])
-	var lh := 30.0 if not _ph else 22.0
+	var lh := clampf((lr.end.y - y) / maxf(1.0, lines.size()), 30.0, 52.0 if not _ph else 48.0)   # 行高撑满（12-04：不留下半截空白）
 	for i in lines.size():
-		if y + lh > lr.end.y:
+		if y + lh > lr.end.y + 0.5:
 			break
 		_kv(x0, x1, y, lh, i, lines[i][0], lines[i][1])
 		y += lh
@@ -1173,22 +1177,23 @@ func _sources(r: Rect2, row: Dictionary, t: float) -> void:
 		_t(Vector2(x0, y + 40), "没有造成伤害", 14, HH.MUTE)
 		return
 	y += 22.0 if not _ph else 16.0
-	var rh: float = minf(52.0 if not _ph else 36.0, (r.end.y - y) / maxi(1, srcs.size()))
+	var rh: float = minf(84.0 if not _ph else 62.0, (r.end.y - y) / maxi(1, srcs.size()))   # 撑满剩余高度
 	var vmax: float = maxf(1.0, float(srcs[0].v))
 	var c_pct := x1 - 10.0                          # 占比列右缘
-	var c_val := c_pct - (70.0 if not _ph else 50.0)   # 数值列右缘
-	var c_nm := x0 + (40.0 if not _ph else 30.0)
+	var c_val := c_pct - (80.0 if not _ph else 64.0)   # 数值列右缘
+	var c_nm := x0 + (44.0 if not _ph else 40.0)
 	for k in srcs.size():
 		var s: Dictionary = srcs[k]
 		var other: bool = str(s.kind) == "其他" and str(s.name) == "其他"
 		_row_bg(Rect2(x0, y, x1 - x0, rh), k, k == 0 and not other)
 		var cy := y + rh * 0.4
-		_p(Vector2(x0 + 12, cy), "-" if other else "%02d" % (k + 1), 1.5, _acc if k == 0 else HH.MUTE, 0)
-		_t(Vector2(c_nm, cy), str(s.name), 15 if not _ph else 13, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - 110.0)
-		_p(Vector2(c_val, cy), fmt_n(float(s.v)), 1.5, HH.MUTE, 2)
-		_p(Vector2(c_pct, cy), "%d%%" % int(s.pct), 1.5, _acc if k == 0 else HH.LIGHT, 2)
+		var vk := VK if not _ph else VK_PH
+		_p(Vector2(x0 + 12, cy), "-" if other else "%02d" % (k + 1), vk, _acc if k == 0 else HH.MUTE, 0)
+		_t(Vector2(c_nm, cy), str(s.name), 17 if not _ph else 17, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - 110.0)
+		_p(Vector2(c_val, cy), fmt_n(float(s.v)), vk, HH.MUTE, 2)
+		_p(Vector2(c_pct, cy), "%d%%" % int(s.pct), vk, _acc if k == 0 else HH.LIGHT, 2)
 		var e := 1.0 if UM.rm() else UM.out_cubic((t - k * 0.1) / 0.55)   # 来源条依次长出，单条 0.55 秒；所有条同一基准（第一名 = 满）
-		_bar(Rect2(c_nm, y + rh * 0.72, c_pct - c_nm, 4.0 if not _ph else 3.0), [[1.0, HH.MUTE if other else row.col]], e * float(s.v) / vmax)
+		_bar(Rect2(c_nm, y + rh * 0.72, c_pct - c_nm, 6.0 if not _ph else 4.0), [[1.0, HH.MUTE if other else row.col]], e * float(s.v) / vmax)
 		y += rh
 
 
@@ -1198,9 +1203,11 @@ func _survival(r: Rect2, t: float) -> void:
 	var x0 := r.position.x
 	var x1 := r.end.x
 	var y := r.position.y + 14.0
-	var lh := 30.0 if not _ph else 22.0
 	_sect(Vector2(x0, y), "SURVIVAL", "生存")
 	y += 22.0 if not _ph else 16.0
+	var hl: Array = ld.get("heal_src", [])
+	var nrow := 2.0 + mini(3, hl.size()) * 0.8 + 2.0   # 主行 + 回复子行（0.8 行高）+ 通明 / 熔铸
+	var lh := clampf((r.end.y - y) / nrow, 30.0, 52.0 if not _ph else 48.0)
 	var i := 0
 	_kv(x0, x1, y, lh, i, "受到的伤害", fmt_n(float(ld.get("taken", 0.0))))
 	y += lh
@@ -1209,14 +1216,13 @@ func _survival(r: Rect2, t: float) -> void:
 	y += lh
 	i += 1
 	# 回复来源前 3：缩进一格的子行，条同一基准
-	var hl: Array = ld.get("heal_src", [])
 	var hmax: float = float(hl[0].v) if not hl.is_empty() else 1.0
 	var e := 1.0 if UM.rm() else UM.out_cubic(t / UM.T3)
 	for sv in hl.slice(0, 3):
-		var sh := lh - 6.0
-		_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 12 if not _ph else 11, HH.MUTE, 0, 84.0)
-		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, x1 - x0 - 180, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
-		_p(Vector2(x1 - 10, y + sh * 0.5), fmt_n(float(sv.v)), 1.0, HH.MUTE, 2)
+		var sh := lh * 0.8
+		_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 0, 84.0)
+		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, x1 - x0 - 190, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
+		_p(Vector2(x1 - 10, y + sh * 0.5), fmt_n(float(sv.v)), 1.5 if not _ph else 2.0, HH.MUTE, 2)
 		y += sh
 	_ci().draw_rect(Rect2(x0, y, x1 - x0, 1), HH.DARK3)
 	var ls: Array = model.get("lamp_s", [0, 0, 0, 0])

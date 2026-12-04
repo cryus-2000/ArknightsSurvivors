@@ -15,6 +15,8 @@ const A = preload("res://scripts/art.gd")
 const UI = preload("res://scripts/ui.gd")
 const OpFig = preload("res://scripts/screens/op_figure.gd")
 const DESIGN := Vector2(1280, 720)
+const PHONE_H := 560.0      # 手机结算排行的设计高度
+var _des := DESIGN
 
 var host: Node = null      # 标题页（go_captain / 关闭后回菜单）
 var mode := "hub"
@@ -78,10 +80,14 @@ func _process(dt: float) -> void:
 		if _flash[k] <= 0.0:
 			_flash.erase(k)
 	var vs := get_viewport_rect().size
-	var k := minf(vs.x / DESIGN.x, vs.y / DESIGN.y)
+	# 手机结算排行（D）：设计高度压到 PHONE_H、宽度随屏幕，整体放大约 1.3 倍（12-04 审片：844×390 下字认不出）
+	_des = DESIGN
+	if mode == "res" and (res_style == "d" or res_style == "dm") and Cfg.touch_device():
+		_des = Vector2(maxf(1100.0, vs.x / (vs.y / PHONE_H)), PHONE_H)
+	var k := minf(vs.x / _des.x, vs.y / _des.y)
 	scale = Vector2(k, k)
-	size = DESIGN
-	position = ((vs - DESIGN * k) * 0.5).floor()
+	size = _des
+	position = ((vs - _des * k) * 0.5).floor()
 	queue_redraw()
 
 
@@ -203,7 +209,7 @@ func _locked(e: Dictionary, tier: int) -> bool:
 
 func _draw() -> void:
 	var c := CU.ctx(self)
-	var vs := DESIGN
+	var vs := _des
 	var k := maxf(0.001, scale.x)
 	draw_rect(Rect2(-position / k, get_viewport_rect().size / k), CU.BG)   # 设计框外也铺底色（宽屏 / 手机比例）
 	_hits.clear()
@@ -232,14 +238,14 @@ func _btn(c: Dictionary, r: Rect2, s: String, key: String, primary: bool, sz: in
 	else:
 		CU.panel(self, c, r, 3, CU.LOCK, CU.PANEL3, 1)
 		CU.txt(self, font, r.get_center(), s, sz, CU.GREY2, 1)
-	_hits.append([r, "@" + id, 0])
+	_hits.append([r.grow(14.0) if Cfg.touch_device() else r, "@" + id, 0])   # 触屏触控区外扩（docs/37 点击区）
 
 
 ## 底栏：返回 + 右侧主按钮
 func _bottom(c: Dictionary, vs: Vector2, main_s: String, main_key: String, main_on := true) -> void:
 	CU.panel(self, c, Rect2(0, vs.y - 64, vs.x, 64), 0, CU.PANEL)
 	CU.bar_h(self, c, 0, vs.x, vs.y - 64, 2, CU.PANEL3)
-	_btn(c, Rect2(28, vs.y - 50, 150, 38), "返回", "ESC", false, 18, "back")
+	_btn(c, Rect2(28, vs.y - 50, 150, 38), "返回", "ESC", false, 22 if Cfg.touch_device() else 18, "back")
 	if main_s != "":
 		_btn(c, Rect2(vs.x - 268, vs.y - 54, 240, 46), main_s, main_key, true, 22, "main", main_on)
 
@@ -796,6 +802,10 @@ func _res_sign(c: Dictionary, x0: float, x1: float, y: float) -> void:
 
 func _draw_res(c: Dictionary, vs: Vector2) -> void:
 	var I := _res_info()
+	if (res_style == "d" or res_style == "dm") and Cfg.touch_device():
+		_draw_res_phone(c, vs, I)
+		_bottom(c, vs, "同合约再来", "ENTER")
+		return
 	if res_style in ["b", "c", "d", "dm"]:
 		_draw_res_b(c, vs, I)
 	else:
@@ -1229,6 +1239,130 @@ func _res_mvp(c: Dictionary, r: Rect2, id: String, I: Dictionary, tl: Array) -> 
 		var tg := Rect2(fx + CU.txt_w(font, nm, 18) * 0.5 + 8, gy + 9, 36, 18)
 		CU.panel(self, c, tg, 0, Color(CU.RED, a))
 		CU.txt(self, font, tg.get_center(), "队长", 12, Color(CU.WHITE, a), 1)
+
+
+# ---- D 手机版式（12-04 r6，协调人审片：844×390 下字认不出）：中段收成一行摘要，高度全给排行表。
+# 手机上设计高度 PHONE_H 560（≈ 1.12 界面像素 / 设计像素），字号按 docs/37 手机下限：正文 ≥ 17、次要 ≥ 13、按钮 ≥ 18 界面像素，这里取正文 20+、次要 16+
+
+const TITLE_SHORT := {"输出最高": "输出", "治疗最多": "治疗", "击倒 Boss": "Boss", "终结技击杀最多": "终结", "参与击杀最多": "击杀", "最高一击": "一击", "技能发动最多": "技能"}
+
+
+func _draw_res_phone(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
+	var won: bool = I.won
+	var ha := clampf(t / 0.35, 0.0, 1.0)
+	# 抬头：结果大字 + 一行（行动名 · 用时 · 剩余生命）；右侧危机等级大数字 + 新纪录
+	CU.bar_v(self, c, 36, 66, 138, 4, CU.RED if won else CU.PANEL3)
+	CU.txt(self, font, Vector2(52, 88), "合约完成" if won else "行动失败", 38, Color(CU.WHITE, ha))
+	var line := "%s #1 · 用时 %s" % [th.op, _mmss(float(res.get("t", 0.0)))]
+	if won:
+		line += " · 剩余生命 %d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))
+	CU.txt(self, font, Vector2(52, 126), line, 20, Color(CU.GREY, ha))
+	CU.txt(self, font, Vector2(760, 76), "危机等级", 20, Color(CU.GREY, ha))
+	var nx := _big_lv(c, 760, 120, str(I.cnt), 6.0, CU.WHITE if won else CU.GREY)
+	if I.newrec:
+		var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
+		var st := Rect2(nx + 14, 98, 112, 44)
+		CU.panel(self, c, st, 3, Color(CU.RED, sa), Color(CU.RED_HI, sa), 1)
+		CU.txt(self, font, st.get_center(), "新纪录", 22, Color(CU.WHITE, sa), 1)
+	# 摘要一行：六组等级 + 已处理条数（雷达 / 合约列表折叠；完整内容看电脑版或进合约页）
+	var y := 170.0
+	var x := 40.0
+	var sums: Array = CD.group_sums(theme_id, pick)
+	var icons := _group_icons()
+	for gi in CD.GROUPS.size():
+		CU.icon(self, c, str(icons[gi]) if gi < icons.size() else "", Vector2(x + 10, y), 2.0 / 3.0, CU.GREY)
+		CU.txt(self, font, Vector2(x + 24, y), str(CD.GROUPS[gi]), 18, CU.GREY)
+		x += 24 + CU.txt_w(font, str(CD.GROUPS[gi]), 18) + 6
+		TUI.ptext(self, c, Vector2(x, y), str(int(sums[gi])), 2.5, CU.WHITE, 1, 0)
+		x += TUI.ptext_w(c, str(int(sums[gi])), 2.5, 1) + 26
+	var n_pick := 0
+	for e in CD.entries(theme_id):
+		if int(pick.get(e.id, 0)) > 0:
+			n_pick += 1
+	CU.txt(self, font, Vector2(vs.x - 40, y), "已处理合约 %d 条" % n_pick, 18, CU.GREY, 2)
+	CU.bar_h(self, c, 36, vs.x - 36, 196, 1, CU.PANEL3)
+	# 排行表
+	var share: Dictionary = I.share
+	var stat: Dictionary = res.get("stat", {})
+	var ids: Array = [I.cid] + (I.mates as Array)
+	ids.sort_custom(func(a, b): return int(share.get(a, -1)) > int(share.get(b, -1)))
+	var titles := _op_titles(ids, share, stat)
+	var n := ids.size()
+	var mx := 0
+	for id in ids:
+		mx = maxi(mx, int(share.get(id, 0)))
+	var base := maxf(10.0, ceilf(mx / 10.0) * 10.0)
+	var cols := []
+	for cd in [["kills", "击杀"], ["ult", "终结技"], ["casts", "技能"]]:
+		for id in ids:
+			if (stat.get(id, {}) as Dictionary).has(cd[0]):
+				cols.append(cd)
+				break
+	var x0 := 36.0
+	var x1 := vs.x - 36
+	var cx_nm := 140.0
+	var cx_bar := 330.0
+	var bar_w := 250.0
+	var cx_pct := cx_bar + bar_w + 82.0     # 百分比右缘
+	var col_w := 92.0
+	var cx_col := cx_pct + 30.0
+	var cx_tl := cx_col + cols.size() * col_w + 14.0
+	y = 206.0
+	CU.txt(self, font, Vector2(x0 + 8, y + 12), "本局贡献", 16, CU.GREY2)
+	for ci in cols.size():
+		CU.txt(self, font, Vector2(cx_col + (ci + 1) * col_w - 6, y + 12), cols[ci][1], 16, CU.GREY2, 2)
+	y += 26.0
+	var rh0 := minf(62.0, (vs.y - 72 - y) / maxf(1.0, n + 0.2))
+	for i in n:
+		var id: String = ids[i]
+		var first := i == 0
+		var rh := rh0 * (1.2 if first else 1.0)
+		var d := 0.6 + (n - 1 - i) * 0.07
+		var e := clampf((t - d) / 0.22, 0.0, 1.0)
+		var gr := 1.0 - pow(1.0 - clampf((t - d - 0.1) / 0.35, 0.0, 1.0), 3.0)
+		var ry := y + pow(1.0 - e, 3.0) * 22.0
+		var cy := ry + rh * 0.5
+		if e > 0.0:
+			if first:
+				draw_rect(Rect2(x0, ry, x1 - x0, rh), Color(th.accent, 0.13 * e))
+				draw_rect(Rect2(x0, ry, 4, rh), Color(th.accent, e))
+			elif i % 2 == 0:
+				draw_rect(Rect2(x0, ry, x1 - x0, rh), Color(Color8(24, 24, 29), e))
+			TUI.ptext(self, c, Vector2(x0 + 30, cy), "%02d" % (i + 1), 3.0, Color(th.accent if first else CU.GREY, e), 1, 1)
+			var ak := 2.0 if rh >= 50.0 else 4.0 / 3.0
+			_avatar(c, Vector2(x0 + 58, cy - AV_ART * ak * 0.5), id, ak, e)
+			var nm := _op_name(id)
+			CU.txt(self, font, Vector2(cx_nm, cy), nm, 24 if first else 22, Color(CU.WHITE, e))
+			if id == str(I.cid):   # 队长签放名字下方一点，避免长名字撞到条
+				var tw := CU.txt_w(font, nm, 24 if first else 22)
+				var tg := Rect2(minf(cx_nm + tw + 8, cx_bar - 52), cy - 13, 46, 26)
+				CU.panel(self, c, tg, 0, Color(CU.RED, e))
+				CU.txt(self, font, tg.get_center(), "队长", 17, Color(CU.WHITE, e), 1)
+			var sv := int(share.get(id, -1))
+			var bh := 12.0 if first else 8.0
+			draw_rect(Rect2(cx_bar, cy - bh * 0.5, bar_w, bh), Color(Color8(12, 12, 15), e))
+			if sv >= 0:
+				draw_rect(Rect2(cx_bar, cy - bh * 0.5, bar_w * clampf(sv / base, 0.0, 1.0) * gr, bh), Color(th.accent if first else CU.GREY, e))
+				TUI.ptext(self, c, Vector2(cx_pct, cy), "%d%%" % int(round(sv * gr)), 3.0, Color(CU.WHITE if first else CU.GREY, e), 1, 2)
+			var st: Dictionary = stat.get(id, {})
+			for ci in cols.size():
+				var v := int(st.get(cols[ci][0], 0))
+				TUI.ptext(self, c, Vector2(cx_col + (ci + 1) * col_w - 6, cy), str(int(round(v * gr))) if v > 0 else "-", 2.5, Color(CU.WHITE if v > 0 else CU.GREY2, e), 1, 2)
+			# 称号：两字短标（放不下全名）
+			var tx := cx_tl
+			var ta := clampf((t - 1.3) / 0.15, 0.0, 1.0) * e
+			for td in titles.get(id, []):
+				var s: String = TITLE_SHORT.get(td[1], td[1])
+				var bw := CU.txt_w(font, s, 18) + 14
+				var br := Rect2(CU.snap(c, Vector2(tx, cy - 14)), Vector2(bw, 28))
+				if td[2]:
+					CU.panel(self, c, br, 1, Color(CU.RED, ta))
+				else:
+					CU.panel(self, c, br, 1, Color(Color8(14, 14, 17), ta), Color(th.accent, ta), 1)
+				CU.txt(self, font, br.get_center(), s, 18, Color(CU.WHITE, ta), 1)
+				tx += bw + 6
+		y += rh
+		CU.bar_h(self, c, x0, x1, y, 1, Color(Color8(34, 34, 40), e))
 
 
 # ---------------------------------------------------------------- 徽记方向样张（--ccdemo=emblems，审稿用）
