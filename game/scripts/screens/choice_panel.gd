@@ -120,6 +120,7 @@ const DESC_SIZES_PHONE := [15, 14, 13]   # 同上（11-06：原 20 起，放大�
 const DESC_SIZES_DESK := [14, 13]
 const DESC_H_DESK := 72.0
 const DESC_H_DESK_C := 116.0
+const DESC_UP_MAX := 24.0   # 电脑卡说明贴标签行时，图标 / 名字 / 说明整体最多上移多少（draw 里的 up）
 ## 手机招募卡的整段简介（10-30 用户「手机版本的字体需要缩小点」）：单独一档，不用一句话的 24–19；
 ## 写的是放大前的字号（UI.fs 乘 ui/phone_font_mult 1.18）：17 号，整组放不下降 15、再 14；行距固定（RECRUIT_GAPS_PHONE 只一档）
 const RECRUIT_SIZES_PHONE := [15, 14, 13]   # 11-01 docs/211 D11：最小一档 13（× 1.18 ≈ 15，docs/37 手机正文下限），用户 10-30「小一点」仍只比原来大一档
@@ -1479,7 +1480,14 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	# 图标 + 光环
 	var compact: bool = card.get_meta("compact", false)
 	var ph: bool = card.get_meta("phone", false)   # 手机：图标 / 名字上移，说明区更高、字更大
-	var c := r.position + Vector2(r.size.x / 2.0, (84.0 if ph else 100.0) if compact else 124.0)
+	# 电脑：说明末行和标签行之间至少留半行（12-04 协调人审招募卡：拉普兰德三行简介末行贴着标签行）；
+	# 放不下就把图标 / 名字 / 说明整体上移，不缩字号；同一排取最大值一起移（10-23 用户：并排小人同高）
+	var up := 0.0
+	if not ph and card.get_parent() != null:
+		for sib in card.get_parent().get_children():
+			if sib is Button:
+				up = maxf(up, _desc_up(sib, r.size.y))
+	var c := r.position + Vector2(r.size.x / 2.0, ((84.0 if ph else 100.0) if compact else 124.0) - up)
 	UI.halo(card, c, 40.0 if compact else 58.0, UI.CYAN, hov)
 	var name: String = o.name
 	var glyph := name.substr(0, 1)
@@ -1523,7 +1531,7 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var ta: float = motion.text_a   # 招募：落地后名字 / 说明 / 标签再淡入
 	var roomy: bool = card.get_meta("roomy", false)   # 手机横屏缩小后的卡：加大内边距（PAD_X_PHONE 等）
 	var px: float = PAD_X_PHONE if roomy else 20.0
-	var ny: float = NAME_Y_PHONE if roomy else ((160.0 if ph else 184.0) if compact else 230.0)
+	var ny: float = NAME_Y_PHONE if roomy else ((160.0 if ph else 184.0) if compact else 230.0) - up
 	var nx: float = px if roomy else 0.0
 	# 名字按卡宽缩字（11-01 巡检二轮：手机「水月 · 惊跳反射·余悸」被宽度裁成「水月 · 惊跳反射 ·」，后两字直接没了）
 	var nsz: int = (24 if card.has_meta("brief") else 22) if ph else 20
@@ -1536,7 +1544,7 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	UI.text(card, UI.name_font(g.font), r.position + Vector2(nx, ny), nm, nsz, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, ta), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * nx, 3)
 	var fd: Dictionary = card.get_meta("fit", {})
 	if not fd.is_empty():
-		var dy: float = DESC_Y_PHONE if roomy else ((176.0 if ph else 198.0) if compact else 244.0)
+		var dy: float = DESC_Y_PHONE if roomy else ((176.0 if ph else 198.0) if compact else 244.0) - up
 		var dc := Color(0.86, 0.9, 0.93, ta) if card.has_meta("brief") and card.get_meta("phone", false) else Color(0.655, 0.69, 0.725, ta)   # 电脑：各类卡说明同字号同色（用户 10-30）；phone = 建卡时的 lay().touch
 		if UI.phone_ink and not card.has_meta("brief"):
 			dc = Color(UI.PHONE_SUB, ta)
@@ -1560,6 +1568,17 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 		sx = ab.get_center().x - g.font.get_string_size(UI.Loc.s(act), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(sfs)).x / 2.0
 	UI.text(card, g.font, Vector2(sx, ab.position.y + (ab.size.y / 2.0 + 6.0 if (ph and card.has_meta("brief")) else (21.0 if ph else 20.0))), act, sfs, ink)
 	motion.end(card, i, o)
+
+
+## 电脑卡说明末行要离标签行半行：不够时需要整体上移多少（最多 DESC_UP_MAX）；没有说明 / 标签、手机卡为 0
+func _desc_up(card: Button, h: float) -> float:
+	var fd: Dictionary = card.get_meta("fit", {})
+	if card.get_meta("phone", false) or card.get_meta("roomy", false) or fd.is_empty() or card.get_meta("affects", []).is_empty():
+		return 0.0
+	var dy0: float = 198.0 if card.get_meta("compact", false) else 244.0
+	var bottom: float = dy0 + mini(fd.lines.size(), int(fd.get("n", fd.lines.size()))) * float(fd.lh)
+	var chip_top: float = h - 53.0 - (UI.fs(11) + 8.0)
+	return clampf(bottom + float(fd.lh) * 0.5 - chip_top, 0.0, DESC_UP_MAX)
 
 
 ## 卡片左上角标签：[英文, 中文, 稀有度小牌, 小牌底色]
