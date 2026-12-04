@@ -335,8 +335,11 @@ static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: Strin
 ##   粗外框六边形 + 角上径向刻度短线、边中点小刻度；内部两圈同心网格与辐条用暗色点线；
 ##   得分面 = 淡红底 + 网点（外半圈大点）+ 亮红实线描边，顶点方块；轴端横排「小图标 组名 [数值牌]/满」。
 ##   六组满选分不同，每轴按本组满选分（maxs）各自归一。grow 0–1 = 由中心展开；alpha = 整体淡入。
-static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, icons := []) -> void:
+## tint：得分面颜色（缺省红；结算 E1 用中性灰白，12-05「红色只留新纪录和再次作战」）；lab_mode 0 = 图标 + 组名 + 数值牌，1 = 只写组名
+static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, icons := [], tint := Color(0, 0, 0, 0), lab_mode := 0) -> void:
 	var p := P(c)
+	var c_lo: Color = RED if tint.a <= 0.0 else tint
+	var c_hi: Color = RED_HI if tint.a <= 0.0 else tint.lightened(0.25)
 	var n := vals.size()
 	var dirs := []
 	for i in n:
@@ -374,7 +377,7 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		any = any or float(vals[i]) > 0.0
 		poly.append(center + dirs[i] * R * maxf(f, 0.05))
 	if any:
-		ci.draw_colored_polygon(poly, Color(RED, 0.3 * alpha))
+		ci.draw_colored_polygon(poly, Color(c_lo, 0.3 * alpha))
 		var step := 3.0 * p
 		var o := snap(c, center)
 		var gy := -R
@@ -385,17 +388,17 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 				var q := o + Vector2(gx, gy)
 				if Geometry2D.is_point_in_polygon(q, poly):
 					var ds := 2.0 * p if Vector2(gx, gy).length() > R * 0.5 else p
-					ci.draw_rect(Rect2(snap(c, q) - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), Color(RED_HI, 0.9 * alpha))
+					ci.draw_rect(Rect2(snap(c, q) - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), Color(c_hi, 0.9 * alpha))
 				gx += step
 			gy += step
 			row += 1
 		var loop := poly.duplicate()
 		loop.append(poly[0])
-		ci.draw_polyline(loop, Color(RED_HI, alpha), 2.0 * p)
+		ci.draw_polyline(loop, Color(c_hi, alpha), 2.0 * p)
 		for i in n:
 			if float(vals[i]) > 0.0:
 				var q := snap(c, poly[i])
-				ci.draw_rect(Rect2(q - Vector2(3, 3) * p, Vector2(6, 6) * p), Color(RED_HI, alpha))
+				ci.draw_rect(Rect2(q - Vector2(3, 3) * p, Vector2(6, 6) * p), Color(c_hi, alpha))
 				ci.draw_rect(Rect2(q - Vector2(1.5, 1.5) * p, Vector2(3, 3) * p), Color(WHITE, alpha))
 	# 轴端：小图标 + 组名 + 数值牌 / 满（上下两轴居中，左右四轴贴着顶点向外）
 	var la := alpha * clampf(grow * 2.0, 0.0, 1.0)
@@ -418,6 +421,11 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		elif d.x < -0.3:
 			x0 = center.x - R * 0.87 - 14.0 - w
 		var lc := Color(GREY if on else GREY2, la)
+		if lab_mode == 1:
+			var ly := center.y + d.y * (R + 14.0) if absf(d.x) < 0.3 else center.y + d.y * R * 0.5
+			var lx := center.x + d.x * (R + 10.0)
+			txt(ci, font, Vector2(lx, ly), nm, lab_size, lc, 1 if absf(d.x) < 0.3 else (0 if d.x > 0.0 else 2))
+			continue
 		if iw > 0.0:
 			icon(ci, c, str(icons[i]), Vector2(x0 + 6.0, y), 2.0 / 3.0, Color(RED_HI if on else GREY2, la))
 		txt(ci, font, Vector2(x0 + iw, y), nm, lab_size, lc)
