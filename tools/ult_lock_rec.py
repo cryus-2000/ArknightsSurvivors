@@ -20,6 +20,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(GR.common_root(), "build", "ult_lock_1204"))
     ap.add_argument("--touch", action="store_true", help="触屏版式（Q 键）")
+    ap.add_argument("--close", action="store_true", help="近景短片：队长钉在 Boss 正下方 150、第 4 秒放 Q，只录放 Q → 免疫火花约 5 秒")
     a = ap.parse_args()
     import imageio_ffmpeg
     ff = imageio_ffmpeg.get_ffmpeg_exe()
@@ -29,12 +30,21 @@ def main():
     fdir = os.path.join(a.out, "frames" + tag)
     shutil.rmtree(fdir, ignore_errors=True)
     os.makedirs(fdir)
-    nf = int(SECS * FPS)
+    t0, secs, qf, qp, lab = REC_T0, SECS, "0,17", "8", "伊祖米克学习期（无敌 20 秒）：Q 满时冷灰提醒；第 8 秒放 Q（免疫火花 + 清杂兵），17 秒再充满，20 秒免疫结束亮闪"
+    if a.close:
+        t0, secs, qf, qp, lab = 152.0, 5.0, "0", "4", "伊祖米克学习期：放 Q → 打到无敌 Boss 的免疫火花 + 弹开声"
+        tag += "_近景"
+        fdir = os.path.join(a.out, "frames" + tag)
+        shutil.rmtree(fdir, ignore_errors=True)
+        os.makedirs(fdir)
+    nf = int(secs * FPS)
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--fixed-fps", str(FPS), "--",
             "--autotest", "--seed=1", "--op=mizuki", "--bossacts=izumik_learn", "--realtime", "--bal=boss/acts_demo_len=60",
-            "--qfull=0,17", "--qpress=8", "--recframes=%g,%d" % (REC_T0, nf), "--shotdir=" + fdir.replace(os.sep, "/"), "--sfxtrace"]
+            "--qfull=" + qf, "--qpress=" + qp, "--recframes=%g,%d" % (t0, nf), "--shotdir=" + fdir.replace(os.sep, "/"), "--sfxtrace"]
     if a.touch:
         args.append("--touch")
+    if a.close:
+        args.append("--qpin")
     out, err, to = GR.run_godot(args, 900)
     open(os.path.join(a.out, "run%s.log" % tag), "w", encoding="utf-8").write(out + "\n----\n" + err)
     errs = GR.script_errors(out, err)
@@ -47,7 +57,7 @@ def main():
     print("%d 帧；%s" % (n, "超时" if to else ("；".join(errs[:3]) or "无脚本错误")), flush=True)
     if n == 0:
         sys.exit(1)
-    EX.label_frames(fdir, "伊祖米克学习期（无敌 20 秒）：Q 满时冷灰提醒；第 8 秒放 Q（免疫火花 + 清杂兵），17 秒再充满，20 秒免疫结束亮闪")
+    EX.label_frames(fdir, lab)
     wav = os.path.join(fdir, "mix.wav")
     if tr is not None:
         EX.write_wav(wav, EX.mix(tr["trace"], tr["frame0"], n))

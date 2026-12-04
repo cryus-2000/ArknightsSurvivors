@@ -51,6 +51,7 @@ var ba_boss: Dictionary = {}   # --bossacts（docs/142b §9 逐幕演示 gif）�
 var ba_mate: Dictionary = {}
 var ba_next := 0.0
 var ba_qfull: Array = []         # --qfull：登场后把终结技充满的时刻
+var ba_pin := false             # --qpin：队长钉在 Boss 正下方 150
 var ba_qpress: Array = []        # --qpress：登场后按 Q 的时刻（游戏时间，升序）
 var ba_qheld := false
 var ba_p2 := -2.0               # --actsp2：登场后几秒切二阶段血量（-2 = 未读参数，-1 = 没开）
@@ -1920,6 +1921,8 @@ func _bossacts_step(spec: String) -> void:
 			if a2.begins_with("--qfull="):
 				for x in a2.substr(8).split(","):
 					ba_qfull.append(150.0 + float(x))
+			if a2 == "--qpin":
+				ba_pin = true
 			if a2.begins_with("--qpress="):
 				for x in a2.substr(9).split(","):
 					ba_qpress.append(150.0 + float(x))
@@ -1960,6 +1963,8 @@ func _bossacts_step(spec: String) -> void:
 	g.hp = g.max_hp
 	# 队长绕 (1500, 900) 半径 230 慢走（约 100 像素 / 秒）：站着不动时 Boss 会贴脸近战，远程招和主轴画面（火线、路线）都看不到
 	g.ppos = Vector2(1500, 900) + Vector2.from_angle((g.t - 150.0) * 0.45) * 230.0
+	if ba_pin:
+		g.ppos = ba_boss.pos + Vector2(0, 150)   # --qpin：队长钉在 Boss 正下方 150（免疫火花录像，Boss 完整入镜）
 	# 演示只看 Boss 自己：普通波次的杂兵每帧清掉（不掉经验、不计击杀）；机制小怪（部件、连线海嗣、幻影、子代、分形、骑士重生波）留着
 	for o in g.enemies:
 		if not o.dead and not o.boss and not o.chest and not o.get("part", false) and not o.has("web_of") and not o.has("decoy_of") and not o.feed and not o.get("song_eye", false) and not o.has("izu_dir") and o.type != "fractal" and o.age > 0.05 and not o.has("ba_keep"):
