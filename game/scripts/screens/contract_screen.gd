@@ -1207,23 +1207,34 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var ncol := 5
 	var gap := 10.0
 	var cw := (rx1 - rx0 - gap * (ncol - 1)) / ncol
-	var chh := 104.0
-	var gy := 100.0
+	var chh := 78.0
+	var gy := 92.0
 	var p := CU.P(c)
 	for ei in es.size():
 		var e: Dictionary = es[ei]
 		var tier := int(pick.get(e.id, 0))
 		var cr := Rect2(rx0 + (ei % ncol) * (cw + gap), gy + floorf(ei / float(ncol)) * (chh + gap), cw, chh)
 		draw_rect(cr, Color(Color8(28, 28, 34), ga))
-		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + 38), 2.0, Color(Color8(206, 206, 212), ga))
-		var ly := cr.end.y - 24.0
+		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + 28), 2.0, Color(Color8(206, 206, 212), ga))
+		var ly := cr.end.y - 18.0
 		TUI.ptext(self, c, Vector2(cr.get_center().x + 10, ly), str(int(e.lv[tier - 1])), 3.0, Color(CU.WHITE, ga), 1, 0)
 		CU.ptri(self, c, Vector2(cr.get_center().x - 8 - 7 * p, ly - 5 * p), 7, true, Color(CU.GREY, ga))
+	var rows := maxi(1, ceili(es.size() / float(ncol)))
 	if not es.is_empty():
-		var rows := ceili(es.size() / float(ncol))
 		_hits.append([Rect2(rx0, gy, rx1 - rx0, rows * (chh + gap)), "@detail", 0])
 	else:
 		CU.txt(self, font, Vector2(rx0, gy + 30), "无", 23, Color(CU.GREY2, ga))
+	# 图标格下方：六类雷达（12-05 r4 加回），轴端标「类别 n/上限」，中性灰白
+	var sums: Array = CD.group_sums(theme_id, pick)
+	var maxs: Array = CD.group_max(theme_id)
+	var labs: Array = []
+	for gi in CD.GROUPS.size():
+		labs.append("%s %d/%d" % [CD.GROUPS[gi], int(sums[gi]), int(maxs[gi])])
+	var top := gy + rows * (chh + gap)
+	var bot := vs.y - 72.0
+	var rr := minf(70.0, (bot - top) * 0.5 - 30.0)
+	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
+	CU.radar(self, c, font, Vector2((rx0 + rx1) * 0.5, (top + bot) * 0.5), rr, sums, maxs, labs, grow, 1.0, 23, [], Color8(186, 190, 200), 1)
 
 
 func _n_pick() -> int:
