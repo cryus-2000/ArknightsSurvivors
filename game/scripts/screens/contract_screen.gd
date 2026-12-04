@@ -31,6 +31,8 @@ var t := 0.0               # 本屏打开后的秒数（动效）
 var _hits: Array = []      # [Rect2, 条目 id, 级] 或 [Rect2, "@按钮", 0]
 var _idle := {}
 var _dev_detail := false
+var _dev_step := 0
+var _res_step := 0        # 手机 E1 分两步（12-05 r3 学原作）：0 作战结果 → 1 本局贡献
 var _res_detail := false  # 手机 E1：「已处理合约 N 条」点开的详情层
 var _flash := {}           # 条目 id → 点了锁格 / 互斥降级时的红字提示剩余秒数
 
@@ -46,6 +48,8 @@ func _ready() -> void:
 			res_style = a.substr(8)
 		if a == "--ccdetail":   # 截图：手机 E1 结算直接打开「已处理合约」详情层
 			_dev_detail = true
+		if a == "--ccstep2":   # 截图：手机 E1 结算直接到第二步「本局贡献」
+			_dev_step = 1
 
 
 func open(m: String, result := {}) -> void:
@@ -75,6 +79,7 @@ func _open(m: String) -> void:
 	mode = m
 	t = 0.0
 	_res_detail = _dev_detail and m == "res"
+	_res_step = _dev_step if m == "res" else 0
 
 
 func _process(dt: float) -> void:
@@ -168,6 +173,10 @@ func _button(b: String) -> void:
 				"detail":
 					Sfx.play("ui_ok")
 					_res_detail = true
+				"step":
+					Sfx.play("ui_move")
+					_res_step = 1 - _res_step
+					t = maxf(t, RES_ANIM_END) if _res_step == 0 else 0.55   # 第二步：排行照常从后往前滑入
 				"back":
 					Sfx.play("ui_move")
 					_open("hub")
@@ -819,7 +828,9 @@ func _draw_res(c: Dictionary, vs: Vector2) -> void:
 		_draw_res_phone(c, vs, I)
 		_bottom(c, vs, "再次作战", "ENTER")
 		if res_style == "e1":
-			_btn(c, Rect2(vs.x * 0.5 - 150, vs.y - 52, 300, 42), "已处理合约 %d 条" % _n_pick(), "", false, 23, "detail")
+			_btn(c, Rect2(vs.x * 0.5 - 130, vs.y - 52, 260, 42), "本局贡献" if _res_step == 0 else "作战结果", "", false, 23, "step")
+			if _res_step == 0 and not _res_detail:
+				_hits.append([Rect2(0, 0, vs.x, vs.y - 64), "@step", 0])   # 第一步点空白处进下一步（同原作「点一下继续」）
 			if _res_detail:
 				_detail_e1(c, vs, I)
 		return
@@ -1141,10 +1152,78 @@ func _draw_res_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	_rank_e1(c, Rect2(36, ry + 10, vs.x - 72, vs.y - 72 - ry - 10), I, false)
 
 
-## 手机 E1（12-05 r2 做减法）：顶部一条（含用时 / 剩余生命），六类合约收进底栏「已处理合约 N 条」按钮，其余高度全给排行
+## 手机 E1（12-05 r3，学原作分步出结果，docs/436）：
+##   第一步「作战结果」：左块 结果字 + 大号危机等级 + 新纪录 + 用时 / 生命 / 队长；右块 已处理合约图标格（点开详情层）；其余是成块留白
+##   第二步「本局贡献」：整屏只放排行（占比 + 击杀），行高约 45 屏幕像素
 func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
-	var y := _head_e1(c, vs, I, true)
-	_rank_e1(c, Rect2(36, y + 4, vs.x - 72, vs.y - 70 - y - 4), I, true)
+	if _res_step == 1:
+		_rank_e1(c, Rect2(36, 12, vs.x - 72, vs.y - 64 - 12 - 8), I, true)
+		return
+	var won: bool = I.won
+	var ha := clampf(t / 0.35, 0.0, 1.0)
+	var la := clampf((t - 0.25) / 0.3, 0.0, 1.0)
+	var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
+	var lx := 64.0
+	# 左块
+	CU.txt(self, font, Vector2(lx, 66), "合约完成" if won else "行动失败", 34, Color(CU.WHITE, ha))
+	CU.txt(self, font, Vector2(lx, 134), "危机等级", 23, Color(CU.GREY, la))
+	var ny := 214.0
+	var nx := lx + TUI.ptext(self, c, Vector2(lx - 4, ny), str(I.cnt), 14.0, Color(CU.WHITE if won else CU.GREY, la), 1, 0) + 32.0
+	if I.newrec:
+		var st := Rect2(nx, ny - 46, 112, 44)
+		CU.panel(self, c, st, 2, Color(CU.RED, sa))
+		CU.txt(self, font, st.get_center(), "新纪录", 23, Color(CU.WHITE, sa), 1)
+	var note := ""
+	if not won:
+		note = "不计入纪录"
+	elif I.newrec:
+		note = ("此前最高 %d" % I.prev) if I.prev > 0 else "本主题首个纪录"
+	elif I.prev > 0:
+		note = "本主题最高 %d" % I.prev
+	if note != "":
+		CU.txt(self, font, Vector2(nx, ny + (26 if I.newrec else 0)), note, 23, Color(CU.GREY2, sa if won else la))
+	var segs := [["用时", _mmss(float(res.get("t", 0.0)))]]
+	if won:
+		segs.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
+	segs.append(["队长", _op_name(I.cid)])
+	var sy := 316.0
+	for sg in segs:
+		CU.txt(self, font, Vector2(lx, sy), str(sg[0]), 23, Color(CU.GREY2, ha))
+		CU.txt(self, font, Vector2(lx + 112, sy), str(sg[1]), 23, Color(Color8(206, 206, 212), ha))
+		sy += 40.0
+	# 两块之间一根竖线
+	var mx := floorf(vs.x * 0.5)
+	CU.bar_v(self, c, mx, 40, vs.y - 100, 1, CU.PANEL3)
+	# 右块：已处理合约图标格（同原作合约格：图标 + ▲ 等级），点开看名字
+	var rx0 := mx + 48.0
+	var rx1 := vs.x - 64.0
+	var ga := clampf((t - 0.55) / 0.3, 0.0, 1.0)
+	CU.txt(self, font, Vector2(rx0, 66), "已处理合约 %d 条" % _n_pick(), 23, Color(CU.GREY, ga))
+	CU.txt(self, font, Vector2(rx1, 66), "点格子看详情", 23, Color(CU.GREY2, ga), 2)
+	var es: Array = []
+	for e in CD.entries(theme_id):
+		if int(pick.get(e.id, 0)) > 0:
+			es.append(e)
+	var ncol := 5
+	var gap := 10.0
+	var cw := (rx1 - rx0 - gap * (ncol - 1)) / ncol
+	var chh := 104.0
+	var gy := 100.0
+	var p := CU.P(c)
+	for ei in es.size():
+		var e: Dictionary = es[ei]
+		var tier := int(pick.get(e.id, 0))
+		var cr := Rect2(rx0 + (ei % ncol) * (cw + gap), gy + floorf(ei / float(ncol)) * (chh + gap), cw, chh)
+		draw_rect(cr, Color(Color8(28, 28, 34), ga))
+		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + 38), 2.0, Color(Color8(206, 206, 212), ga))
+		var ly := cr.end.y - 24.0
+		TUI.ptext(self, c, Vector2(cr.get_center().x + 10, ly), str(int(e.lv[tier - 1])), 3.0, Color(CU.WHITE, ga), 1, 0)
+		CU.ptri(self, c, Vector2(cr.get_center().x - 8 - 7 * p, ly - 5 * p), 7, true, Color(CU.GREY, ga))
+	if not es.is_empty():
+		var rows := ceili(es.size() / float(ncol))
+		_hits.append([Rect2(rx0, gy, rx1 - rx0, rows * (chh + gap)), "@detail", 0])
+	else:
+		CU.txt(self, font, Vector2(rx0, gy + 30), "无", 23, Color(CU.GREY2, ga))
 
 
 func _n_pick() -> int:
@@ -1688,22 +1767,22 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	var x1 := R.end.x
 	var sk := 18.0                      # 斜切量
 	if ph:   # 手机做减法（12-05 r2）：去进度条、去终结技列，只留占比 + 击杀 + 技能
-		cols = cols.filter(func(cd): return cd[0] != "ult")
-	var fs_nm := 24 if ph else 17      # 手机正文 ≥ 23 设计像素（844×390 下 ≥ 16 屏幕像素）
+		cols = cols.filter(func(cd): return cd[0] == "kills")   # 12-05 r3：手机第二步只留占比 + 击杀
+	var fs_nm := 26 if ph else 17      # 手机正文 ≥ 23 设计像素（844×390 下 ≥ 16 屏幕像素）
 	var fs_lab := 23 if ph else 13
 	var fs_chip := 23                   # 手机称号 / 队长签字号
 	var nk := 3.5 if ph else 1.5
 	var c_av := x0 + (96.0 if ph else 66.0)
-	var av_r := 24.0 if ph else 18.0    # 头像半径
-	var av_r1 := 28.0 if ph else 25.0   # 第一名稍大
+	var av_r := 27.0 if ph else 18.0    # 头像半径
+	var av_r1 := 31.0 if ph else 25.0   # 第一名稍大
 	var c_nm := c_av + av_r * 2.0 + 12.0 if ph else c_av + 46.0
 	var bar_w := 180.0                  # 电脑分段条；手机不画
 	var dim := Color8(200, 200, 206)    # 非第一名退一档
 	var y := R.position.y
-	var hh := 30.0 if ph else 22.0
+	var hh := 40.0 if ph else 22.0
 	var gap := 4.0
-	var rh := minf(58.0 if ph else 44.0, (R.end.y - y - hh - 6.0 - gap * (n - 1)) / (n + (0.2 if ph else 0.4)))
-	var k1 := 1.2 if ph else 1.4        # 第一名行高倍数
+	var rh := minf(66.0 if ph else 44.0, (R.end.y - y - hh - 6.0 - gap * (n - 1)) / (n + (0.12 if ph else 0.4)))
+	var k1 := 1.12 if ph else 1.4       # 第一名行高倍数
 	# 名字 + 队长签 + 称号的最右端：数据块紧跟其后（12-05 r2：电脑版名字到条之间不留大空白）
 	var name_end := 0.0
 	for i in n:
@@ -1720,11 +1799,16 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 			ex += CU.txt_w(font, s, fs_chip if ph else 13) + 14.0 + 6.0
 		name_end = maxf(name_end, ex)
 	var c_bar := maxf(c_nm + 200.0, name_end + 36.0)
-	var c_pct := (c_bar + bar_w + 76.0) if not ph else maxf(c_nm + 300.0, name_end + 40.0) + 80.0   # 占比右对齐
 	var x_r := x1 - (40.0 if ph else 56.0)
-	var col_w := (x_r - c_pct) / maxf(1.0, cols.size())   # 右侧数字列在剩余宽度里匀开
+	# 电脑：占比紧跟条，右侧数字列在剩余宽度里匀开；手机（无条）：占比 + 击杀并成一块靠右，名字到数字之间是一整块留白
+	var c_pct := (c_bar + bar_w + 76.0) if not ph else x_r - 190.0 * cols.size() - 20.0
+	var col_w := (x_r - c_pct) / maxf(1.0, cols.size())
 	var c_col := c_pct
-	CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
+	if ph:   # 手机第二步：表头兼页标题
+		CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", 28, CU.WHITE)
+		CU.txt(self, font, Vector2(x0 + sk + CU.txt_w(font, "本局贡献", 28) + 24, y + hh * 0.5), "%s · 危机等级 %d" % ["合约完成" if I.won else "行动失败", I.cnt], fs_lab, CU.GREY2)
+	else:
+		CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
 	CU.txt(self, font, Vector2(c_pct, y + hh * 0.5), "占比", fs_lab, CU.GREY2, 2)
 	for ci in cols.size():
 		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][2] if ph else cols[ci][1], fs_lab, CU.GREY2, 2)
