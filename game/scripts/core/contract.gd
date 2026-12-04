@@ -113,7 +113,7 @@ static func finish(g, won: bool) -> void:
 	rec["pending"] = {"won": won, "lv": lv, "pick": pk.duplicate(), "cid": cid, "t": float(g.t), "prev": prev,
 		"squad": g.squad.ids() if g.get("squad") != null else [], "hp": (float(g.hp) / maxf(1.0, float(g.max_hp))) if won else 0.0,
 		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
-		"share": _dmg_share(g)}
+		"share": _dmg_share(g), "stat": _op_stat(g)}
 	if won:
 		var best: Dictionary = rec.get("best", {})
 		var mine: Dictionary = best.get(cid, {})
@@ -145,6 +145,37 @@ static func _dmg_share(g) -> Dictionary:
 	for op in per:
 		if op != "_other":
 			out[op] = int(round(per[op] / total * 100.0))
+	return out
+
+
+## 结算页称号用的每人数据（12-04 r4）：只取作战记录里按干员记了的——参与击杀 op_kills、技能发动 op_casts、
+## 治疗 heal_log（按来源名记，用入队记录的名字对回干员 id）、最高单次伤害 best_hit.op。
+## 队员承伤、Boss 击倒、终结技击杀目前没有按干员记，不出对应称号
+static func _op_stat(g) -> Dictionary:
+	var tm = g.get("telemetry")
+	if tm == null:
+		return {}
+	var out := {}
+	for op in tm.op_kills:
+		if str(op) != "_other":
+			out[str(op)] = {"kills": int(tm.op_kills[op])}
+	for op in tm.op_casts:
+		if str(op) != "_other":
+			var d: Dictionary = out.get(str(op), {})
+			d["casts"] = int(tm.op_casts[op])
+			out[str(op)] = d
+	var hl: Dictionary = g.get("heal_log") if g.get("heal_log") is Dictionary else {}
+	for j in tm.joins:
+		var v := float(hl.get(str(j.name), 0.0))
+		if v >= 1.0:
+			var d: Dictionary = out.get(str(j.id), {})
+			d["heal"] = int(round(v))
+			out[str(j.id)] = d
+	var bo := str(tm.best_hit.get("op", ""))
+	if bo != "" and bo != "_other":
+		var d: Dictionary = out.get(bo, {})
+		d["best"] = int(round(float(tm.best_hit.get("v", 0.0))))
+		out[bo] = d
 	return out
 
 

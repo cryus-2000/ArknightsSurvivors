@@ -89,6 +89,10 @@ func _process(dt: float) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if mode == "res" and t < RES_ANIM_END:
+			t = RES_ANIM_END
+			accept_event()
+			return
 		for h in _hits:
 			if (h[0] as Rect2).has_point(e.position):
 				accept_event()
@@ -104,6 +108,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	get_viewport().set_input_as_handled()
+	if mode == "res" and t < RES_ANIM_END:   # 结算入场动效可跳过：第一下只跳到定格
+		t = RES_ANIM_END
+		return
 	match Pad.kc(e):
 		KEY_ESCAPE:
 			_button("back")
@@ -696,7 +703,7 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 #     中段 左大数字 / 中雷达 / 右「已处理合约」分项表（借得分明细页：图标 + 名 + 级 + ▲ 等级）；底部全队一排竖卡（队长卡红签）。
 # 两个方向共用：伤害占比（Contract.finish 从作战记录 telemetry.op_out 取，没有就不画）、新纪录红戳、签名日期。
 
-const RES_STYLE := "a"
+const RES_STYLE := "c"   # c = B 布局 + 干员排行（12-04 r4，用户「把干员的输出变成排行榜的方式」）
 var res_style := RES_STYLE
 
 
@@ -789,7 +796,7 @@ func _res_sign(c: Dictionary, x0: float, x1: float, y: float) -> void:
 
 func _draw_res(c: Dictionary, vs: Vector2) -> void:
 	var I := _res_info()
-	if res_style == "b":
+	if res_style == "b" or res_style == "c":
 		_draw_res_b(c, vs, I)
 	else:
 		_draw_res_a(c, vs, I)
@@ -906,9 +913,10 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	# 中段左：危机等级大数字 + 红戳 + 刻度
 	var la := clampf((t - 0.25) / 0.3, 0.0, 1.0)
 	CU.txt(self, font, Vector2(40, 214), "危机等级", 16, Color(CU.GREY, la))
-	var nx := _big_lv(c, 40, 278, str(I.cnt), 11.0, CU.WHITE if won else CU.GREY)
-	_res_stamp(c, nx + 14, 278, I)
-	_seg_scale(c, Rect2(40, 348, 330, 12), 30, mini(int(I.cnt), 30))
+	var rk := res_style == "c"
+	var nx := _big_lv(c, 40, 270 if rk else 278, str(I.cnt), 9.0 if rk else 11.0, CU.WHITE if won else CU.GREY)
+	_res_stamp(c, nx + 14, 270 if rk else 278, I)
+	_seg_scale(c, Rect2(40, 318 if rk else 348, 330, 12), 30, mini(int(I.cnt), 30))
 	# 中段中：六维雷达
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
 	CU.radar(self, c, font, Vector2(580, 306), 70.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 13, _group_icons())
@@ -935,6 +943,9 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		gi += 1
 	if gi == 0:
 		CU.txt(self, font, Vector2(tx, 250), "未选条目（常规）", 15, CU.GREY2)
+	if rk:
+		_res_rank(c, vs, I)
+		return
 	# 底部：全队站在同一条地面线上（队长最左、放大、脚下红段）
 	var mates: Array = I.mates
 	var share: Dictionary = I.share
@@ -949,6 +960,128 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		var fp := Vector2(400 + i * (740.0 / maxf(1.0, n - 1)) if n > 1 else 760.0, gy)
 		_stand_op(c, fp, mates[i], 8.0 / 3.0, a)
 		_op_tag(c, fp, mates[i], i + 2, false, int(share.get(mates[i], -1)), a)
+
+
+# ---- C 干员排行（B 布局的下排换成按贡献排名；12-04 r4）
+
+const RES_ANIM_END := 1.6   # 入场动效（含名次揭晓、条增长、称号）结束的时刻；之前按键 / 点击先跳到定格
+const RANK_STEP := 0.08      # 名次从后往前揭晓的间隔
+## 称号：按优先级挑，每局最多 3 枚、一人最多 2 枚；没有数据的项不出。
+## 只用作战记录里按干员记了的（docs/425 §12.23）：伤害占比 / 治疗 / 参与击杀 / 最高单次伤害 / 技能发动；
+## boss 只有示例数据（--ccboss）——真实局目前没记谁击倒了 Boss
+const TITLES := [["share", "输出最高", false], ["heal", "治疗最多", false], ["boss", "击倒 Boss", true],
+	["kills", "参与击杀最多", false], ["best", "最高一击", false], ["casts", "技能发动最多", false]]
+
+
+func _op_titles(ids: Array, share: Dictionary, stat: Dictionary) -> Dictionary:
+	var out := {}
+	var n := 0
+	for td in TITLES:
+		if n >= 3:
+			break
+		var best := ""
+		var bv := 0.0
+		for id in ids:
+			var v := float(share.get(id, 0)) if td[0] == "share" else float((stat.get(id, {}) as Dictionary).get(td[0], 0))
+			if v > bv:
+				bv = v
+				best = id
+		if best == "" or (out.get(best, []) as Array).size() >= 2:
+			continue
+		if not out.has(best):
+			out[best] = []
+		out[best].append(td)
+		n += 1
+	return out
+
+
+## 待机帧最高的不透明点在脚底上方几个美术像素（称号贴在头顶用）
+var _head := {}
+func _head_art(cid: String) -> float:
+	if _head.has(cid):
+		return _head[cid]
+	var od := _op_idle(cid)
+	var h := 50.0
+	if od.has("tex"):
+		var hi: float = A.hires_of(od.tex)
+		var bb := UI.idle_bb(od.tex, int(od.frames))
+		var ft = od.get("foot")
+		var fy := float(od.fh) * 0.97 if not (ft is Array and ft.size() >= 2) else float(ft[1]) * hi
+		if bb.has_area():
+			h = (fy - bb.position.y) / hi
+	_head[cid] = h
+	return h
+
+
+func _res_rank(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
+	var p := CU.P(c)
+	var won: bool = I.won
+	var share: Dictionary = I.share
+	var ids: Array = [I.cid] + (I.mates as Array)
+	ids.sort_custom(func(x, y): return int(share.get(x, -1)) > int(share.get(y, -1)))   # 贡献从高到低；没数据的排后
+	var titles := _op_titles(ids, share, res.get("stat", {}))
+	var n := ids.size()
+	var gy := 600.0
+	CU.bar_h(self, c, 36, vs.x - 36, gy, 1, CU.PANEL3)
+	CU.txt(self, font, Vector2(40, 446), "本局贡献", 15, CU.GREY)
+	TUI.ptext(self, c, Vector2(40, 466), "RANKING", 1.0, CU.GREY2, 1, 0)
+	var t_tl := 0.65 + (n - 1) * RANK_STEP + 0.45   # 称号出现：最后一条长完之后
+	for i in n:
+		var id: String = ids[i]
+		var first := i == 0
+		var d := 0.65 + (n - 1 - i) * RANK_STEP          # 从最后一名往前揭晓
+		var a := clampf((t - d) / 0.2, 0.0, 1.0)
+		if a <= 0.0:
+			continue
+		var gr := 1.0 - pow(1.0 - clampf((t - d - 0.1) / 0.35, 0.0, 1.0), 3.0)
+		var fx := 190.0 if first else 430.0 + (i - 1) * (700.0 / maxf(1.0, n - 2))
+		if n == 2 and not first:
+			fx = 640.0
+		var k := 10.0 / 3.0 if first else 8.0 / 3.0   # 第一名 5 屏幕像素 / 美术像素，其余 4
+		var fp := Vector2(fx, gy)
+		if first:   # 第一名脚下高亮：主题色地面段（不加底块，12-04 用户不要框）
+			CU.bar_h(self, c, fx - 110, fx + 110, gy, 2, Color(th.accent, a))
+		_stand_op(c, fp, id, k, a)
+		# 脚下：名次 + 名字（+ 队长签），下一行贡献条 + 百分比
+		var y := gy + 16
+		var nm := _op_name(id)
+		var fs := 17 if first else 15
+		var rs := "%02d" % (i + 1)
+		var rkk := 2.0 if first else 1.5
+		var rw := TUI.ptext_w(c, rs, rkk, 1)
+		var lead: bool = id == str(I.cid)
+		var tw := rw + 8 + CU.txt_w(font, nm, fs) + (44 if lead else 0)
+		var x0 := fx - tw * 0.5
+		TUI.ptext(self, c, Vector2(x0, y), rs, rkk, Color(th.accent if first else CU.GREY, a), 1, 0)
+		CU.txt(self, font, Vector2(x0 + rw + 8, y), nm, fs, Color(CU.WHITE, a))
+		if lead:
+			var tg := Rect2(x0 + tw - 36, y - 9, 36, 18)
+			CU.panel(self, c, tg, 0, Color(CU.RED, a))
+			CU.txt(self, font, tg.get_center(), "队长", 12, Color(CU.WHITE, a), 1)
+		var sv := int(share.get(id, -1))
+		if sv >= 0:
+			var bw := 150.0 if first else 110.0
+			var bx := fx - bw * 0.5 - 16
+			var by := y + 16
+			draw_rect(Rect2(bx, by, bw, 4 if first else 3), Color(CU.PANEL3, a))
+			draw_rect(Rect2(bx, by, bw * clampf(sv / 100.0, 0.0, 1.0) * gr, 4 if first else 3), Color(th.accent if first else CU.GREY, a))
+			TUI.ptext(self, c, Vector2(bx + bw + 6, by + 2), "%d%%" % int(round(sv * gr)), 1.0, Color(CU.WHITE if first else CU.GREY, a), 1, 0)
+		# 头顶称号：自下往上叠
+		var tl: Array = titles.get(id, [])
+		if tl.is_empty() or t < t_tl:
+			continue
+		var ta := clampf((t - t_tl) / 0.15, 0.0, 1.0)
+		var hy := gy - _head_art(id) * k - 8
+		for j in tl.size():
+			var td: Array = tl[j]
+			var s: String = td[1]
+			var bw2 := CU.txt_w(font, s, 13) + 16
+			var br := Rect2(CU.snap(c, Vector2(fx - bw2 * 0.5, hy - 20 - j * 24 + (1.0 - ta) * 6)), Vector2(bw2, 20))
+			if td[2]:
+				CU.panel(self, c, br, 1, Color(CU.RED, ta))
+			else:
+				CU.panel(self, c, br, 1, Color(Color8(14, 14, 17), ta), Color(th.accent, ta), 1)
+			CU.txt(self, font, br.get_center(), s, 13, Color(CU.WHITE, ta), 1)
 
 
 # ---------------------------------------------------------------- 徽记方向样张（--ccdemo=emblems，审稿用）
