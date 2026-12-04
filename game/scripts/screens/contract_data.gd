@@ -79,8 +79,8 @@ const THEME_ENTRIES := {
 
 ## 主题外观：赛季徽章用的点缀色、徽章母题、占位行动名
 const THEMES := {
-	"deep_sea": {"name": "水月", "op": "潮汐行动", "accent": Color8(96, 224, 232), "accent2": Color8(30, 92, 116), "motif": "jelly"},
-	"sami": {"name": "萨米", "op": "雪境行动", "accent": Color8(226, 238, 246), "accent2": Color8(120, 140, 160), "motif": "peak"},
+	"deep_sea": {"name": "水月", "op": "潮汐行动", "accent": Color8(96, 224, 232), "accent2": Color8(30, 92, 116), "motif": "jelly", "emblem_tex": "deep"},
+	"sami": {"name": "萨米", "op": "雪境行动", "accent": Color8(226, 238, 246), "accent2": Color8(120, 140, 160), "motif": "peak", "emblem_tex": "sami"},
 }
 
 ## 跨条目互斥（§11.3 / §12.4）：[甲, 甲的级, 乙, 乙的级]，两边同时达到时后选的那方把另一方降到最高可选级。
