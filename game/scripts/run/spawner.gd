@@ -169,6 +169,22 @@ func _family_used(i: int) -> bool:
 	return false
 
 
+## 中期池第 i 组和已抽组是否撞同一个互斥组（waves.json mid_exclusive，12-04 萨米：利刃 / 游荡者同局最多一只）
+func excl_used(i: int) -> bool:
+	for grp in D.MID_EXCLUSIVE:
+		var hit_used := false
+		for u in mid_used:
+			for t in D.MID_POOL[u]:
+				if grp.has(str(t)):
+					hit_used = true
+		if not hit_used:
+			continue
+		for t in D.MID_POOL[i]:
+			if grp.has(str(t)):
+				return true
+	return false
+
+
 func person_used(i: int) -> bool:
 	var used := {}
 	for u in mid_used:
@@ -369,6 +385,10 @@ func _boss_group(idx: int) -> Array:
 	for i in D.MID_POOL.size():
 		if not mid_used.has(i) and (idx != 1 or D.MID_FIRST.is_empty() or D.MID_FIRST.has(i)) and not person_used(i):
 			pool.append(i)
+	if not D.MID_EXCLUSIVE.is_empty():
+		var ok: Array = pool.filter(func(i): return not excl_used(i))
+		if not ok.is_empty():   # 互斥后没得抽（数据写错）就不排除，免得空池崩
+			pool = ok
 	if D.MID_PREFER_NEW_FAMILY and not mid_used.is_empty():
 		var fresh: Array = pool.filter(func(i): return not _family_used(i))
 		if not fresh.is_empty():

@@ -95,6 +95,65 @@ def check_waves(errs):
                     errs.append("waves.json events.%s.options[%d]：藏品「%s」不在 relics.json" % (ev.get("id", "?"), oi, x["relic"]))
 
 
+def check_mid_exclusive(errs, runs=100):
+    """12-04（用户：游荡者和利刃不要同局）：各主题 waves 的 mid_exclusive 互斥组——组里的类型都在 mid_pool 里；
+    按 spawner._boss_group 的抽法（mid_first / person / mid_prefer_new_family / mid_exclusive）用 runs 个种子各抽两次，
+    同一互斥组的类型不得同局出现。只模拟抽取规则，不开 Godot"""
+    import random
+    for man in sorted(glob.glob(os.path.join(ROOT, "game", "themes", "*", "theme.json"))):
+        try:
+            tm = json.load(open(man, encoding="utf-8"))
+        except Exception:
+            continue
+        wp = str(tm.get("data", {}).get("waves", ""))
+        ep = str(tm.get("data", {}).get("enemies", ""))
+        if not wp.startswith("res://") or not ep.startswith("res://"):
+            continue
+        w = _load(os.path.join(ROOT, "game", wp[6:]), errs)
+        ex = w.get("mid_exclusive", [])
+        if not ex:
+            continue
+        ens = _load(os.path.join(ROOT, "game", ep[6:]), errs).get("enemies", {})
+        pool = w.get("mid_pool", [])
+        first = [int(x) for x in w.get("mid_first", [])]
+        types = {t for grp in pool for t in grp}
+        tag = os.path.basename(os.path.dirname(man))
+        for grp in ex:
+            for t in grp:
+                if t not in types:
+                    errs.append("%s waves mid_exclusive：「%s」不在 mid_pool" % (tag, t))
+        def person(t):
+            return str(ens.get(t, {}).get("person", ""))
+        def family(t):
+            return str(ens.get(t, {}).get("family", ""))
+        for seed in range(runs):
+            rng = random.Random(seed)
+            used = []
+            for idx in (1, 2):
+                cand = []
+                up = {person(t) for u in used for t in pool[u] if person(t)}
+                for i in range(len(pool)):
+                    if i in used or (idx == 1 and first and i not in first):
+                        continue
+                    if any(person(t) and person(t) in up for t in pool[i]):
+                        continue
+                    cand.append(i)
+                if w.get("mid_prefer_new_family") and used:
+                    uf = {family(t) for u in used for t in pool[u] if family(t)}
+                    fresh = [i for i in cand if not any(family(t) in uf for t in pool[i])]
+                    cand = fresh or cand
+                ok = [i for i in cand if not any(any(t in grp for u in used for t in pool[u]) and any(t in grp for t in pool[i]) for grp in ex)]
+                cand = ok or cand
+                if not cand:
+                    break
+                used.append(cand[rng.randrange(len(cand))])
+            got = {t for u in used for t in pool[u]}
+            for grp in ex:
+                if len(got & set(grp)) > 1:
+                    errs.append("%s 中期 Boss 互斥失效：种子 %d 同局抽到 %s" % (tag, seed, "、".join(sorted(got & set(grp)))))
+                    return
+
+
 BAL_CALL = re.compile(r'\b(?:Bal|BalS|MfBal)\.(?:v|vi)\(\s*"([A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)+)"(\s*\+)?')
 PATH_LIT = re.compile(r'"([A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)+)"')
 

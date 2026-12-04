@@ -3414,3 +3414,15 @@ PRTS 上没有「邪魔」一词本身的定义，也没有写它和萨米人的
 本机冒烟 3 场：脚本错误 0，当量 57 / 145，单下 40%。
 
 演示要录的招：处刑、雾中突袭、黑毯·回旋、皇帝的猎杀、国度蔓延、国度猎斩、压力层弧刃、铺场、同行者。
+
+### 17.2 利刃 / 游荡者同局互斥（12-04 用户：「抽取中期 Boss 的时候，游荡者和利刃不要在一局内同时被抽到」）
+
+- 数据：萨米 waves_full.json 新增 `mid_exclusive: [["blade", "wanderer"]]`。同一组里的类型一局最多出一只。
+- 代码：data.gd 的 `MID_EXCLUSIVE` 读这个字段，spawner 用 `excl_used(i)` 在 3:30 / 7:00 抽取时排除。
+  - 排除后没得抽（数据写错）时就不排除，避免空池崩溃。
+  - 水月不写这个字段，行为不变。
+- 测试台 / 机器人的固定抽取（`force_boss`、`--forceboss2`）在排除之后才覆盖，不受影响。
+- 快检：`data_lint` 新加 `check_mid_exclusive`，不开 Godot。
+  - 检查互斥组里的类型都在 mid_pool 里。
+  - 按 spawner 的抽法（mid_first / person / mid_prefer_new_family / mid_exclusive）模拟 100 个种子各抽两次，断言同组不共现。
+- 现状：原来靠 family 优先（`mid_prefer_new_family`，利刃 / 游荡者同为 family blade）在正常抽取里已经避开了。但那只是「优先」，候选为空时会退回；现在改成硬互斥。
