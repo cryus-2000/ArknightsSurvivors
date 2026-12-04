@@ -87,6 +87,7 @@ static func snapshot(g) -> Dictionary:
 		"tier": g.tier, "tier_name": D.tier_name(g.tier), "level": g.level, "elite": g.ch.elite if g.ch != null else 0,
 		"kills": g.kills, "elites": g.elites_killed, "relics": g.relics.size(),
 		"ops": ops, "op_out": tm.op_out.duplicate(true), "op_kills": tm.op_kills.duplicate(), "op_casts": tm.op_casts.duplicate(),
+		"op_ult_kills": tm.op_ult_kills.duplicate(), "op_boss_kill": tm.op_boss_kill.duplicate(),
 		"bins": tm.out_bins.duplicate(true), "bin_s": tm.BIN_S, "origin": origin,
 		"heal": g.heal_log.duplicate(), "taken": g.dmg_log.duplicate(), "dark_dmg": tm.dark_dmg, "hits": tm.hits,
 		"best": tm.best_hit.duplicate(), "bosses": bosses, "lamp_s": tm.lamp_s.duplicate(),

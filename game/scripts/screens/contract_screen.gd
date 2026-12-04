@@ -967,10 +967,9 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 const RES_ANIM_END := 1.6   # 入场动效（含名次揭晓、条增长、称号）结束的时刻；之前按键 / 点击先跳到定格
 const RANK_STEP := 0.08      # 名次从后往前揭晓的间隔
 ## 称号：按优先级挑，每局最多 3 枚、一人最多 2 枚；没有数据的项不出。
-## 只用作战记录里按干员记了的（docs/425 §12.23）：伤害占比 / 治疗 / 参与击杀 / 最高单次伤害 / 技能发动；
-## boss 只有示例数据（--ccboss）——真实局目前没记谁击倒了 Boss
+## 只用作战记录里按干员记了的（docs/425 §12.23）：伤害占比 / 治疗 / 击倒 Boss / 终结技击杀 / 参与击杀 / 最高单次伤害 / 技能发动
 const TITLES := [["share", "输出最高", false], ["heal", "治疗最多", false], ["boss", "击倒 Boss", true],
-	["kills", "参与击杀最多", false], ["best", "最高一击", false], ["casts", "技能发动最多", false]]
+	["ult", "终结技击杀最多", false], ["kills", "参与击杀最多", false], ["best", "最高一击", false], ["casts", "技能发动最多", false]]
 
 
 func _op_titles(ids: Array, share: Dictionary, stat: Dictionary) -> Dictionary:

@@ -1179,7 +1179,7 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 		# Boss 不死的归零（偏执泡影结茧、最后的骑士寒冰重生、接潮假死）：钩子返回 true 就不走击杀
 		if bh != null and bh.on_lethal(e):
 			return
-		g.telemetry.on_kill_credit(e)   # 作战记录：参与击杀（死前 3 秒内命中过的干员各记一次，docs/77）
+		g.telemetry.on_kill_credit(e, h)   # 作战记录：参与击杀（死前 3 秒内命中过的干员各记一次，docs/77）
 		if _pf:
 			_pt = g.prof_add("dm_misc", _pt)
 		kill(e, h)

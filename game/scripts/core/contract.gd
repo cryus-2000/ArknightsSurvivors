@@ -148,9 +148,9 @@ static func _dmg_share(g) -> Dictionary:
 	return out
 
 
-## 结算页称号用的每人数据（12-04 r4）：只取作战记录里按干员记了的——参与击杀 op_kills、技能发动 op_casts、
-## 治疗 heal_log（按来源名记，用入队记录的名字对回干员 id）、最高单次伤害 best_hit.op。
-## 队员承伤、Boss 击倒、终结技击杀目前没有按干员记，不出对应称号
+## 结算页称号用的每人数据（12-04 r4 / r5）：只取作战记录里按干员记了的——参与击杀 op_kills、技能发动 op_casts、
+## 治疗 heal_log（按来源名记，用入队记录的名字对回干员 id）、最高单次伤害 best_hit.op、击倒 Boss op_boss_kill、终结技击杀 op_ult_kills。
+## 队员承伤不按人记来源，不做
 static func _op_stat(g) -> Dictionary:
 	var tm = g.get("telemetry")
 	if tm == null:
@@ -171,6 +171,12 @@ static func _op_stat(g) -> Dictionary:
 			var d: Dictionary = out.get(str(j.id), {})
 			d["heal"] = int(round(v))
 			out[str(j.id)] = d
+	for pair in [["boss", tm.op_boss_kill], ["ult", tm.op_ult_kills]]:
+		for op in pair[1]:
+			if str(op) != "_other" and int(pair[1][op]) > 0:
+				var d: Dictionary = out.get(str(op), {})
+				d[pair[0]] = int(pair[1][op])
+				out[str(op)] = d
 	var bo := str(tm.best_hit.get("op", ""))
 	if bo != "" and bo != "_other":
 		var d: Dictionary = out.get(bo, {})
