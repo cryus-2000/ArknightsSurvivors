@@ -112,7 +112,8 @@ static func finish(g, won: bool) -> void:
 		return
 	rec["pending"] = {"won": won, "lv": lv, "pick": pk.duplicate(), "cid": cid, "t": float(g.t), "prev": prev,
 		"squad": g.squad.ids() if g.get("squad") != null else [], "hp": (float(g.hp) / maxf(1.0, float(g.max_hp))) if won else 0.0,
-		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " ")}
+		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
+		"share": _dmg_share(g)}
 	if won:
 		var best: Dictionary = rec.get("best", {})
 		var mine: Dictionary = best.get(cid, {})
@@ -123,6 +124,28 @@ static func finish(g, won: bool) -> void:
 	_save_record(rec)
 	if won and lv > 0:
 		submit_score(lv)
+
+
+## 结算页每人下面的伤害占比（作战记录同一份计数 telemetry.op_out；藏品 / 支援等无主伤害计入总数不归人）：干员 id → 整数百分比
+static func _dmg_share(g) -> Dictionary:
+	var tm = g.get("telemetry")
+	if tm == null:
+		return {}
+	var per := {}
+	var total := 0.0
+	for op in tm.op_out:
+		var s := 0.0
+		for src in tm.op_out[op]:
+			s += float(tm.op_out[op][src])
+		total += s
+		per[str(op)] = s
+	var out := {}
+	if total <= 0.0:
+		return out
+	for op in per:
+		if op != "_other":
+			out[op] = int(round(per[op] / total * 100.0))
+	return out
 
 
 ## 标题页 _ready：取走待结算的结果（没有返回空字典），同时收起合约

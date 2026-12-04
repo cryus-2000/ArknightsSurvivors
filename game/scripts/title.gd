@@ -869,7 +869,8 @@ func _cc_demo_result() -> Dictionary:
 			pk[e.id] = 1
 	var lv: int = CDm.total(Cm.cur_theme(), pk)
 	return {"won": true, "lv": lv, "pick": pk, "cid": Cfg.character_id, "t": 648.0, "prev": int(Cm.record().get("top", 0)), "hp": 0.41,
-		"squad": [Cfg.character_id, "skadi", "gladiia", "exusiai", "lappland", "saria"], "date": "2026/12/03 22:41"}
+		"squad": [Cfg.character_id, "skadi", "gladiia", "exusiai", "lappland", "saria"], "date": "2026/12/03 22:41",
+		"share": {Cfg.character_id: 31, "skadi": 22, "gladiia": 14, "exusiai": 17, "lappland": 9, "saria": 3}}   # 截图示例数据
 
 
 ## 意见反馈浮层（docs/311）：标题页的反馈码只带版本号；第一次点时建

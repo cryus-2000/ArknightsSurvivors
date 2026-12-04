@@ -3,7 +3,7 @@ extends Control
 ## 标题页浮层（title._open_contract），按 1280×720 设计坐标画、整体等比缩进当前窗口；条目表 contract_data.gd，玩法与纪录 core/contract.gd。
 ##   主页：赛季徽记、本主题最高合约等级与队长 + 分段刻度 + 下一目标、排行（开榜前放示例占位行，标「示例 · 下次更新开放」）；「进入合约」→ 条目板（通道未开放时置灰）。
 ##   条目板：点格亮级 / 再点取消；Ⅲ 级未解锁显示锁；「开始行动」→ Contract.arm → 标题页选队长（不经难度页，底板固定常规）。
-##   结算（12-03 用户：两段合成一页）：局终回标题时 title._ready 取 Contract.take_result 打开；左栏等级 + 六维雷达 + 签名，右侧队长与队员站位，底部已处理合约；「同合约再来」→ 选队长。
+##   结算（12-03 用户：两段合成一页）：局终回标题时 title._ready 取 Contract.take_result 打开；左栏等级 + 六维雷达 + 签名，右侧队长大台 + 队员阶梯（整数倍、接地阴影、伤害占比），底部已处理合约；「同合约再来」→ 选队长。
 ## 键盘 / 手柄：Esc 返回、Enter 主按钮、Backspace 清空（条目板）；鼠标 / 触屏点按钮与级格。
 ## 调试：--ccdemo=hub|board|res|emblems 启动后直接打开这一屏（结算没有真结果时用上次组合拼一份示例；emblems = 徽记三方向样张）；--ccshot=<秒> 截图到 --shotdir 后退出。
 const TUI = preload("res://scripts/screens/tide_ui.gd")
@@ -36,9 +36,6 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = load("res://fonts/ui.ttf")
 	visible = false
-	for a in Cfg.dev_args():   # 截图：雷达两个方案对照（12-04）
-		if a.begins_with("--ccradar="):
-			CU.radar_style = int(a.substr(10))
 
 
 func open(m: String, result := {}) -> void:
@@ -263,6 +260,19 @@ func _op_idle(cid: String) -> Dictionary:
 	return out
 
 
+## 雷达轴端小图标：每组取本主题第一条条目的图标
+func _group_icons() -> Array:
+	var out := []
+	for gi in CD.GROUPS.size():
+		var k := "affix"
+		for e in CD.entries(theme_id):
+			if int(e.group) == gi:
+				k = str(e.icon)
+				break
+		out.append(k)
+	return out
+
+
 func _op_name(cid: String) -> String:
 	return str(_op_idle(cid).get("name", cid)) if cid != "" else ""
 
@@ -296,10 +306,12 @@ func _mmss(s: float) -> String:
 
 
 # ---------------------------------------------------------------- ① 通道主页
-# 12-04 用户意见改版：背景加红黑斜块 + 网点 + 大徽记水印；「最高合约等级」做成大数字 + 分段刻度（未挑战有目标提示）；
-# 删「上次合约」；排行开榜前放示例占位行（明确标「示例 · 下次更新开放」），底部「我的最高」行。
+# 12-04 第二轮（用户：左边空、右边挤；第一名要放大）：左半 = 身份 + 成绩（徽记、季、最高合约等级大数字 + 分段刻度 + 下一目标、进入合约），
+# 压在一块更黑的斜切大底上；斜底右缘红带当左右分界；右半 = 排行一整块（第 1 名大一号独立一行、2–3 名次一级、4 名起紧凑）。
+# 「进入合约」只留左栏成绩下面一个（底栏只剩返回）：主按钮紧跟它要进的那份成绩，免得两处同名按钮。
 
 const HUB_DEMO_BOARD := [["示例博士", 38], ["示例博士", 35], ["示例博士", 31], ["示例博士", 27], ["示例博士", 24], ["示例博士", 20]]
+const HUB_SPLIT := 770.0   # 斜底右缘顶端 x（底端 = 这个值 − 70）
 
 
 ## 主页用的本主题最佳：[等级, 队长 id, 日期]；截图可用 --ccrec=<等级>:<队长 id> 假一份（只影响显示，不写存档）
@@ -312,40 +324,49 @@ func _hub_best() -> Array:
 	return [int(Contract.record().get("top", 0)), str(be[0]), str((be[1] as Dictionary).get("date", ""))]
 
 
-## 背景：左侧更黑的斜切大块 + 斜块右缘红带 + 网点渐变 + 大三角水印
+## 背景：左半更黑的斜切大底 + 大三角水印 + 沿右缘的网点渐变 + 右缘一粗一细红带
 func _hub_bg(c: Dictionary, vs: Vector2) -> void:
 	var p := CU.P(c)
 	var y0 := 60.0
 	var y1 := vs.y - 64.0
-	# 大徽记水印（52 档贴图放大，粗像素当底纹），出框裁掉
-	draw_colored_polygon(PackedVector2Array([Vector2(0, y0), Vector2(600, y0), Vector2(470, y1), Vector2(0, y1)]), Color8(11, 11, 13))
-	# 大三角水印：只描边、放大出框（呼应徽记 280 档里那枚暗三角），顶栏 / 底栏盖掉出框部分
-	var tri := PackedVector2Array([Vector2(300, -40), Vector2(760, 820), Vector2(-160, 820), Vector2(300, -40)])
-	draw_polyline(tri, Color(th.accent, 0.05), 16.0)
-	draw_polyline(PackedVector2Array([Vector2(300, 60), Vector2(708, 820)]), Color(th.accent, 0.03), 40.0)
-	# 网点：沿斜块右缘、越靠下越大
+	var sx := HUB_SPLIT
+	draw_colored_polygon(PackedVector2Array([Vector2(0, y0), Vector2(sx, y0), Vector2(sx - 70, y1), Vector2(0, y1)]), Color8(11, 11, 13))
+	var tri := PackedVector2Array([Vector2(230, -60), Vector2(700, 820), Vector2(-240, 820), Vector2(230, -60)])
+	draw_polyline(tri, Color(th.accent, 0.045), 16.0)
 	var step := 6.0 * p
 	var gy := y0 + step
 	var row := 0
 	while gy < y1:
-		var edge := 600.0 - (gy - y0) / (y1 - y0) * 130.0
+		var edge := sx - 8.0 - (gy - y0) / (y1 - y0) * 70.0
 		var gx := edge - step * (0.5 if row % 2 else 0.0)
-		var k := 0
-		while k < 18:
-			var f := (1.0 - k / 18.0) * ((gy - y0) / (y1 - y0))
+		for k in 14:
+			var f := (1.0 - k / 14.0) * (0.35 + 0.65 * (gy - y0) / (y1 - y0))
 			var ds := snappedf(f * 3.0 * p, p)
 			if ds >= p:
 				draw_rect(Rect2(CU.snap(c, Vector2(gx, gy)) - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), Color8(34, 34, 40))
 			gx -= step
-			k += 1
 		gy += step
 		row += 1
-	# 红带：一粗一细
-	draw_colored_polygon(PackedVector2Array([Vector2(600, y0), Vector2(616, y0), Vector2(486, y1), Vector2(470, y1)]), CU.RED)
-	draw_colored_polygon(PackedVector2Array([Vector2(626, y0), Vector2(630, y0), Vector2(500, y1), Vector2(496, y1)]), CU.RED_DK)
+	draw_colored_polygon(PackedVector2Array([Vector2(sx, y0), Vector2(sx + 14, y0), Vector2(sx - 56, y1), Vector2(sx - 70, y1)]), CU.RED)
+	draw_colored_polygon(PackedVector2Array([Vector2(sx + 24, y0), Vector2(sx + 28, y0), Vector2(sx - 42, y1), Vector2(sx - 46, y1)]), CU.RED_DK)
 
 
-## 分段刻度条：n 段斜切块，亮到 fill；下方数字刻度 6 / 12 / … ；fill 段上方插红色标记
+## 红方括号夹大数字（主页 / 结算共用）；返回右括号外侧 x
+func _big_lv(c: Dictionary, x: float, ny: float, s: String, k: float, col := CU.WHITE) -> float:
+	var p := CU.P(c)
+	var nw := TUI.ptext_w(c, s, k, 1)
+	var hh := k * 4.3
+	var bx1 := x + 16 + nw + 16
+	for bx in [x, bx1]:
+		CU.bar_v(self, c, bx, ny - hh, ny + hh, 3, CU.RED)
+		var dx := 10.0 if bx == x else -10.0
+		CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny - hh, 3, CU.RED)
+		CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny + hh - 3 * p, 3, CU.RED)
+	TUI.ptext(self, c, Vector2(x + 16, ny), s, k, col, 1, 0)
+	return bx1 + 3 * p
+
+
+## 分段刻度条：n 段斜切块，亮到 fill；下方数字刻度 6 / 12 / … ；fill 段上方白色标记
 func _seg_scale(c: Dictionary, r: Rect2, n: int, fill: int) -> void:
 	var p := CU.P(c)
 	var gap := p
@@ -369,53 +390,42 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	var open := Contract.channel_open()
 	var hb := _hub_best()
 	var best := int(hb[0])
-	var p := CU.P(c)
 	_hub_bg(c, vs)
 	_top(c, vs, "危机合约", "%s · 常驻合约" % th.name, "01/03")
-	# 左：赛季徽记（280 档贴图自带行动名字标）+ 季 + 状态
-	CU.emblem(self, c, Vector2(290, 286), 280, th)
-	var sr := Rect2(150, 458, 64, 26)
+	# 左半 · 身份：徽记（280 档自带行动名字标）+ 季 + 规则
+	var ex := 196.0
+	CU.emblem(self, c, Vector2(ex, 278), 280, th)
+	var sr := Rect2(ex - 140, 452, 64, 26)
 	CU.panel(self, c, sr, 1, CU.WHITE)
 	CU.txt(self, font, sr.get_center(), "第一季", 14, Color8(16, 16, 20), 1)
-	CU.txt(self, font, Vector2(sr.end.x + 12, sr.get_center().y), "常驻合约 · %s全程" % th.name, 15, CU.GREY)
-	CU.bar_h(self, c, 150, 430, 500, 1, CU.PANEL3)
-	CU.txt(self, font, Vector2(150, 524), "底板固定常规 · 条目 %d 条 · 不带局外成长" % CD.entries(theme_id).size() if open else "通关常规难度一次后开放", 14, CU.GREY2 if open else CU.RED_HI)
-	# 中：最高合约等级卡
-	var cr := Rect2(648, 92, 352, 500)
-	var x := cr.position.x + 24
-	CU.panel(self, c, cr, 5, CU.PANEL, CU.PANEL3, 2)
-	CU.panel(self, c, Rect2(cr.position.x + 2 * p, cr.position.y + 2 * p, cr.size.x - 4 * p, 46), 0, CU.RED_DK, Color(0, 0, 0, 0), 0, false, false)
-	CU.bar_v(self, c, x, cr.position.y + 14, cr.position.y + 36, 3, CU.RED)
-	CU.txt(self, font, Vector2(x + 14, cr.position.y + 25), "最高合约等级", 18, CU.WHITE)
-	TUI.ptext(self, c, Vector2(cr.end.x - 20, cr.position.y + 25), "BEST", 1.5, Color(CU.WHITE, 0.6), 1, 2)
-	var ny := cr.position.y + 132
+	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "常驻合约 · %s全程" % th.name, 15, CU.GREY)
+	CU.bar_h(self, c, ex - 140, ex + 140, 494, 1, CU.PANEL3)
+	if open:
+		CU.txt(self, font, Vector2(ex - 140, 516), "底板固定常规 · 条目 %d 条" % CD.entries(theme_id).size(), 14, CU.GREY2)
+		CU.txt(self, font, Vector2(ex - 140, 538), "不带局外成长", 14, CU.GREY2)
+	else:
+		CU.txt(self, font, Vector2(ex - 140, 516), "通关常规难度一次后开放", 14, CU.RED_HI)
+	# 左半 · 成绩
+	var x := 384.0
+	var cw := 300.0
+	CU.bar_v(self, c, x, 114, 136, 3, CU.RED)
+	CU.txt(self, font, Vector2(x + 14, 125), "最高合约等级", 18, CU.WHITE)
+	TUI.ptext(self, c, Vector2(x + cw, 126), "BEST", 1.5, Color(CU.WHITE, 0.5), 1, 2)
+	CU.bar_h(self, c, x, x + cw, 150, 1, CU.PANEL3)
+	var ny := 220.0
 	if best > 0:
-		var s := str(best)
-		var nw := TUI.ptext_w(c, s, 13.0, 1)
-		# 红色方括号夹住大数字
-		var bx0 := x
-		var bx1 := x + 18 + nw + 18
-		for bx in [bx0, bx1]:
-			CU.bar_v(self, c, bx, ny - 56, ny + 56, 3, CU.RED)
-			var dx := 10.0 if bx == bx0 else -10.0
-			CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny - 56, 3, CU.RED)
-			CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny + 56 - 3 * p, 3, CU.RED)
-		TUI.ptext(self, c, Vector2(x + 18, ny), s, 13.0, CU.WHITE, 1, 0)
-		var ix := bx1 + 22
+		var ix := _big_lv(c, x, ny, str(best), 12.0) + 18
 		CU.txt(self, font, Vector2(ix, ny - 34), "队长", 13, CU.GREY2)
 		CU.txt(self, font, Vector2(ix, ny - 12), _op_name(str(hb[1])) if str(hb[1]) != "" else "—", 20, CU.WHITE)
 		CU.txt(self, font, Vector2(ix, ny + 16), "通关日期", 13, CU.GREY2)
 		TUI.ptext(self, c, Vector2(ix, ny + 36), str(hb[2]), 1.5, CU.GREY, 1, 0)
 	else:
-		TUI.ptext(self, c, Vector2(x + 6, ny), "-", 13.0, CU.GREY2, 2, 0)
-		CU.txt(self, font, Vector2(x + 110, ny - 16), "未挑战", 30, CU.WHITE)
-		CU.txt(self, font, Vector2(x + 112, ny + 22), "本主题还没有合约纪录", 14, CU.GREY2)
-	# 分段刻度
-	var sy := cr.position.y + 256
-	CU.txt(self, font, Vector2(x, sy - 30), "合约刻度", 13, CU.GREY2)
-	_seg_scale(c, Rect2(x, sy, cr.size.x - 48, 18), 30, mini(best, 30))
-	# 目标提示
-	var gr := Rect2(x, sy + 64, cr.size.x - 48, 64)
+		CU.txt(self, font, Vector2(x, ny - 14), "未挑战", 44, CU.WHITE)
+		CU.txt(self, font, Vector2(x + 2, ny + 34), "本主题还没有合约纪录", 15, CU.GREY2)
+	var sy := 330.0
+	CU.txt(self, font, Vector2(x, sy - 28), "合约刻度", 13, CU.GREY2)
+	_seg_scale(c, Rect2(x, sy, cw, 18), 30, mini(best, 30))
+	var gr := Rect2(x, sy + 60, cw, 64)
 	CU.panel(self, c, gr, 2, Color8(20, 20, 24), CU.PANEL3, 1)
 	CU.icon(self, c, "warn" if best <= 0 else "cards", Vector2(gr.position.x + 22, gr.get_center().y), 1.0, CU.RED_HI)
 	var g1 := ""
@@ -432,63 +442,86 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 		g2 = "还差 %d 级" % (nxt - best) if best < 30 else "继续刷新本主题纪录"
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE)
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY)
-	_btn(c, Rect2(x, cr.end.y - 58, cr.size.x - 48, 44), "进入合约" if open else "未开放", "ENTER" if open else "", true, 22, "main", open)
-	_hub_board(c, Rect2(1018, 92, 236, 500), best, str(hb[1]))
-	_bottom(c, vs, "进入条目板" if open else "", "ENTER")
+	_btn(c, Rect2(x, 494, cw, 50), "进入合约" if open else "未开放", "ENTER" if open else "", true, 24, "main", open)
+	_hub_board(c, Rect2(812, 80, 444, 560), best, str(hb[1]))
+	_bottom(c, vs, "", "")
 
 
-## 右：排行。开榜前全是示例占位（压暗 + 「示例」标），开榜后（§11.7）换真数据
+## 右：排行。开榜前全是示例占位（压暗 + 「示例」标），开榜后（§11.7）换真数据。
+## 三级：第 1 名大一号（头像 56、数字 4 倍、红描边红底条）> 2、3 名（头像 38、名次白牌）> 4 名起紧凑（头像 26）
 func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String) -> void:
 	var p := CU.P(c)
 	var demo := not Contract.board_open()
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
-	CU.txt(self, font, Vector2(lr.position.x + 18, lr.position.y + 28), "排行", 22, CU.WHITE)
-	TUI.ptext(self, c, Vector2(lr.position.x + 72, lr.position.y + 30), "RANKING", 1.5, CU.GREY2, 1, 0)
+	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "排行", 24, CU.WHITE)
+	TUI.ptext(self, c, Vector2(lr.position.x + 78, lr.position.y + 32), "RANKING", 1.5, CU.GREY2, 1, 0)
 	if demo:
-		var tg := Rect2(lr.end.x - 62, lr.position.y + 16, 48, 24)
+		var tg := Rect2(lr.end.x - 66, lr.position.y + 17, 50, 26)
 		CU.panel(self, c, tg, 1, CU.PANEL, CU.RED_HI, 1)
 		CU.txt(self, font, tg.get_center(), "示例", 14, CU.RED_HI, 1)
-	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 50, 2, CU.PANEL3)
-	CU.txt(self, font, Vector2(lr.get_center().x, lr.position.y + 70), "下次更新开放 · 以下为示例" if demo else "通关后自动提交合约等级", 13, CU.GREY2, 1)
-	var dk := func(col: Color) -> Color: return col.lerp(CU.PANEL, 0.45) if demo else col
-	var y := lr.position.y + 90
+		CU.txt(self, font, Vector2(tg.position.x - 12, tg.get_center().y), "下次更新开放 · 以下为示例", 13, CU.GREY2, 2)
+	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
+	var dk := func(col: Color) -> Color: return col.lerp(CU.PANEL, 0.4) if demo else col
+	var y := lr.position.y + 70
 	for i in HUB_DEMO_BOARD.size():
 		var row: Array = HUB_DEMO_BOARD[i]
-		var rr := Rect2(lr.position.x + 10, y, lr.size.x - 20, 44)
-		var top3 := i < 3
-		CU.panel(self, c, rr, 1, dk.call(Color8(36, 36, 42) if top3 else Color8(24, 24, 28)))
-		if i == 0:
-			CU.panel(self, c, Rect2(rr.position.x, rr.position.y, 3 * p, rr.size.y), 0, dk.call(CU.RED))
+		var tier := 0 if i == 0 else (1 if i < 3 else 2)
+		var h: float = [86.0, 60.0, 46.0][tier]
+		var avs: float = [58.0, 38.0, 26.0][tier]
+		var rr := Rect2(lr.position.x + 12, y, lr.size.x - 24, h)
+		if tier == 0:
+			CU.panel(self, c, rr, 2, dk.call(Color8(44, 20, 22)), dk.call(CU.RED), 1)
+			CU.panel(self, c, Rect2(rr.position.x, rr.position.y, 5 * p, rr.size.y), 0, dk.call(CU.RED_HI))
+		else:
+			CU.panel(self, c, rr, 1, dk.call(Color8(36, 36, 42) if tier == 1 else Color8(26, 26, 30)))
 		# 名次
-		var rk := Rect2(rr.position.x + 8, rr.get_center().y - 13, 26, 26)
-		if top3:
-			CU.panel(self, c, rk, 1, dk.call(CU.RED if i == 0 else CU.WHITE))
-		TUI.ptext(self, c, rk.get_center(), str(i + 1), 2.0, dk.call((CU.WHITE if i == 0 else Color8(16, 16, 20)) if top3 else CU.GREY), 1, 1)
+		var rx := rr.position.x + (22.0 if tier == 0 else 20.0)
+		if tier == 0:
+			var rk := Rect2(rx - 6, rr.get_center().y - 22, 40, 44)
+			CU.panel(self, c, rk, 2, dk.call(CU.RED))
+			TUI.ptext(self, c, rk.get_center(), "1", 4.0, dk.call(CU.WHITE), 1, 1)
+			rx = rk.end.x + 14
+		elif tier == 1:
+			var rk := Rect2(rx - 6, rr.get_center().y - 14, 28, 28)
+			CU.panel(self, c, rk, 1, dk.call(CU.WHITE))
+			TUI.ptext(self, c, rk.get_center(), str(i + 1), 2.5, dk.call(Color8(16, 16, 20)), 1, 1)
+			rx = rk.end.x + 12
+		else:
+			TUI.ptext(self, c, Vector2(rx + 8, rr.get_center().y), str(i + 1), 2.0, dk.call(CU.GREY), 1, 1)
+			rx += 30
 		# 头像框（示例：斜纹占位）
-		var av := Rect2(rk.end.x + 8, rr.get_center().y - 15, 30, 30)
-		CU.panel(self, c, av, 1, dk.call(Color8(14, 14, 16)), dk.call(CU.GREY2 if not top3 else CU.GREY), 1)
-		for k in 4:
-			var o := av.position + Vector2(4 + k * 7, 4)
-			draw_line(o + Vector2(0, 22), o + Vector2(6, 0), dk.call(CU.GREY2), p)
-		# 昵称 + 等级
-		CU.txt(self, font, Vector2(av.end.x + 8, rr.get_center().y - 8), str(row[0]), 14, dk.call(CU.WHITE if top3 else CU.GREY))
-		TUI.ptext(self, c, Vector2(av.end.x + 8, rr.get_center().y + 10), "#%03d" % (i + 1), 1.0, dk.call(CU.GREY2), 1, 0)
-		TUI.ptext(self, c, Vector2(rr.end.x - 10, rr.get_center().y), str(row[1]), 2.5 if top3 else 2.0, dk.call(CU.WHITE if top3 else CU.GREY), 1, 2)
-		y += 48
+		var av := Rect2(rx, rr.get_center().y - avs * 0.5, avs, avs)
+		CU.panel(self, c, av, 1, dk.call(Color8(14, 14, 16)), dk.call(CU.WHITE if tier == 0 else (CU.GREY if tier == 1 else CU.GREY2)), 1)
+		var nk := int(avs / 8.0)
+		for k in nk:
+			var o := av.position + Vector2(5 + k * (avs - 10) / nk, 5)
+			draw_line(o + Vector2(0, avs - 10), o + Vector2((avs - 10) / nk * 0.8, 0), dk.call(CU.GREY2), p)
+		# 昵称 + 编号
+		var tx := av.end.x + 12
+		var nsz: int = [20, 16, 14][tier]
+		if tier == 2:
+			CU.txt(self, font, Vector2(tx, rr.get_center().y), str(row[0]), nsz, dk.call(CU.GREY))
+		else:
+			CU.txt(self, font, Vector2(tx, rr.get_center().y - (12 if tier == 0 else 8)), str(row[0]), nsz, dk.call(CU.WHITE))
+			TUI.ptext(self, c, Vector2(tx, rr.get_center().y + (14 if tier == 0 else 11)), "#%03d" % (i + 1), 1.0 if tier else 1.5, dk.call(CU.GREY2), 1, 0)
+		if tier == 0:
+			TUI.ptext(self, c, Vector2(rr.end.x - 118, rr.get_center().y + 1), "TOP", 1.5, dk.call(CU.RED_HI), 1, 2)
+		TUI.ptext(self, c, Vector2(rr.end.x - 14, rr.get_center().y), str(row[1]), [5.0, 3.0, 2.0][tier], dk.call(CU.WHITE if tier < 2 else CU.GREY), 1, 2)
+		y += h + (10.0 if tier == 0 else 6.0)
 	# 我的最高
-	var me := Rect2(lr.position.x + 10, lr.end.y - 70, lr.size.x - 20, 56)
+	var me := Rect2(lr.position.x + 12, lr.end.y - 78, lr.size.x - 24, 62)
 	CU.panel(self, c, me, 2, CU.RED_DK, CU.RED, 1)
-	CU.panel(self, c, Rect2(me.position.x, me.position.y, 4 * p, me.size.y), 0, CU.RED_HI)
-	var av2 := Rect2(me.position.x + 14, me.get_center().y - 17, 34, 34)
+	CU.panel(self, c, Rect2(me.position.x, me.position.y, 5 * p, me.size.y), 0, CU.RED_HI)
+	var av2 := Rect2(me.position.x + 18, me.get_center().y - 20, 40, 40)
 	CU.panel(self, c, av2, 1, Color8(14, 14, 16), CU.WHITE, 1)
 	var idle := _op_idle(cid) if cid != "" else {}
 	if idle.has("tex"):
 		OpFig.draw(self, idle, Rect2(av2.position.x + 2, av2.position.y + 2, av2.size.x - 4, av2.size.y - 4), 0, Color(1, 1, 1, 1))
 	else:
-		CU.txt(self, font, av2.get_center(), "博", 16, CU.GREY, 1)
-	CU.txt(self, font, Vector2(av2.end.x + 10, me.get_center().y - 10), "我的最高", 15, CU.WHITE)
-	CU.txt(self, font, Vector2(av2.end.x + 10, me.get_center().y + 12), "未上榜" if demo else "已提交", 12, Color(CU.WHITE, 0.6))
-	TUI.ptext(self, c, Vector2(me.end.x - 12, me.get_center().y), str(best) if best > 0 else "-", 3.0, CU.WHITE, 1, 2)
+		CU.txt(self, font, av2.get_center(), "博", 18, CU.GREY, 1)
+	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), "我的最高", 17, CU.WHITE)
+	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y + 13), "未上榜 · 开榜后通关自动提交" if demo else "已提交", 12, Color(CU.WHITE, 0.6))
+	TUI.ptext(self, c, Vector2(me.end.x - 16, me.get_center().y), str(best) if best > 0 else "-", 3.5, CU.WHITE, 1, 2)
 
 
 # ---------------------------------------------------------------- ② 条目板
@@ -647,10 +680,55 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 		y += 21 * lines.size() + gap
 	# 分组得分：六维雷达（每轴按本组满选分归一）
 	CU.bar_h(self, c, r.position.x + 14, r.end.x - 14, gy - 14, 2, CU.PANEL3)
-	CU.radar(self, c, font, Vector2(r.get_center().x, gy + 92), 64.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS)
+	CU.radar(self, c, font, Vector2(r.get_center().x, gy + 92), 64.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, clampf(t / 0.5, 0.0, 1.0), 1.0, 13, _group_icons())
 
 
 # ---------------------------------------------------------------- ③ 合约结算（一页）
+# 12-04 第二轮（用户：干员那里有点怪）：干员一律整数倍（队长 ×4、队员 ×8/3 本地单位每美术像素 = 1080p 下 6 / 4 屏幕像素），
+# 都站在台阶上、脚下有接地阴影；队长站在红斜带前的大台上，队员从队长身后向右上排成阶梯（跟斜带同一走向），铭牌 + 本局伤害占比小条
+# （Contract.finish 从作战记录同一份计数 telemetry.op_out 取，没有就不画）。左栏危机等级与主页同一套：红括号大数字 + 分段刻度，新纪录加红戳。
+
+const CAP_K := 4.0
+const MATE_K := 8.0 / 3.0
+
+
+## 台阶 + 接地阴影：foot = 脚底中点；w = 台面宽；hi = 台面描边色
+func _step(c: Dictionary, foot: Vector2, w: float, hi: Color, a: float, depth := 12.0) -> void:
+	var p := CU.P(c)
+	var x0 := foot.x - w * 0.5
+	draw_colored_polygon(PackedVector2Array([Vector2(x0, foot.y), Vector2(x0 + w, foot.y), Vector2(x0 + w - 8, foot.y + depth), Vector2(x0 - 8, foot.y + depth)]), Color(Color8(30, 30, 36), a))
+	CU.bar_h(self, c, x0, x0 + w, foot.y, 2, Color(hi, a))
+	# 接地阴影：三行像素椭圆
+	var sw := w * 0.55
+	for r in [[0.55, -2.0], [1.0, 0.0], [0.55, 2.0]]:
+		var ww: float = sw * float(r[0])
+		draw_rect(Rect2(CU.snap(c, Vector2(foot.x - ww * 0.5, foot.y + float(r[1]) * p - 2.0 * p)), Vector2(ww, 2.0 * p)), Color(0, 0, 0, 0.55 * a))
+
+
+func _figure(idle: Dictionary, foot: Vector2, k: float, a: float) -> void:
+	if not idle.has("tex"):
+		return
+	var fr := int(t * 8.0) % maxi(1, int(idle.get("frames", 1)))
+	OpFig.draw(self, idle, Rect2(foot.x - 120, foot.y - 260, 240, 260), fr, Color(1, 1, 1, a), k)
+
+
+## 铭牌：左色块（队长红 / 队员编号）+ 名字；share ≥ 0 时下面一条伤害占比
+func _plate(c: Dictionary, r: Rect2, tag: String, name: String, share: int, a: float, lead := false) -> void:
+	CU.panel(self, c, r, 1, Color(CU.BG, 0.92 * a), Color(CU.WHITE if lead else CU.PANEL3, 0.85 * a), 1)
+	var tw := 44.0 if lead else 28.0
+	CU.panel(self, c, Rect2(r.position.x, r.position.y, tw, r.size.y), 0, Color(CU.RED if lead else CU.PANEL2, a), Color(0, 0, 0, 0), 0, false, false)
+	if lead:
+		CU.txt(self, font, Vector2(r.position.x + tw * 0.5, r.get_center().y), tag, 14, Color(CU.WHITE, a), 1)
+	else:
+		TUI.ptext(self, c, Vector2(r.position.x + tw * 0.5, r.get_center().y), tag, 1.5, Color(CU.GREY, a), 1, 1)
+	CU.txt(self, font, Vector2(r.position.x + tw + 8, r.get_center().y), name, 17 if lead else 14, Color(CU.WHITE, a))
+	if share >= 0:
+		var by := r.end.y + 6
+		var bw := r.size.x - 40
+		draw_rect(Rect2(r.position.x, by, bw, 4), Color(CU.PANEL3, a))
+		draw_rect(Rect2(r.position.x, by, bw * clampf(share / 100.0, 0.0, 1.0), 4), Color(CU.RED_HI if lead else CU.GREY, a))
+		TUI.ptext(self, c, Vector2(r.end.x, by + 2), "%d%%" % share, 1.0, Color(CU.GREY, a), 1, 2)
+
 
 func _draw_res(c: Dictionary, vs: Vector2) -> void:
 	var total := int(res.get("lv", CD.total(theme_id, pick)))
@@ -658,90 +736,85 @@ func _draw_res(c: Dictionary, vs: Vector2) -> void:
 	var prev := int(res.get("prev", 0))
 	var squad: Array = res.get("squad", [])
 	var cid := str(res.get("cid", squad[0] if not squad.is_empty() else ""))
+	var share: Dictionary = res.get("share", {})
+	var newrec := won and total > prev
 	var slide := 1.0 - pow(1.0 - clampf(t / 0.4, 0.0, 1.0), 3.0)
 	var fade := clampf((t - 0.15) / 0.4, 0.0, 1.0)
 	var band_col := CU.RED if won else CU.PANEL3
-	# 右侧斜带（队长背后）：从右滑入
+	# 红斜带（队长背后）：从右滑入
 	var off := (1.0 - slide) * 700.0
 	draw_colored_polygon(PackedVector2Array([Vector2(700 + off, 56), Vector2(900 + off, 56), Vector2(760 + off, 640), Vector2(560 + off, 640)]), Color(band_col, 0.9))
 	draw_colored_polygon(PackedVector2Array([Vector2(912 + off, 56), Vector2(936 + off, 56), Vector2(796 + off, 640), Vector2(772 + off, 640)]), CU.RED_DK if won else CU.PANEL2)
-	CU.txt(self, font, Vector2(1010, 330), "结算", 200, Color(1, 1, 1, 0.035), 1)
-	# 顶栏：结果 + 危机等级 + 纪录
+	CU.txt(self, font, Vector2(1040, 250), "结算", 200, Color(1, 1, 1, 0.035), 1)
+	# 顶栏
 	CU.panel(self, c, Rect2(0, 0, vs.x, 56), 0, CU.PANEL)
 	CU.bar_h(self, c, 0, vs.x, 56, 2, band_col)
 	CU.bar_v(self, c, 32, 14, 42, 3, CU.RED)
 	CU.txt(self, font, Vector2(48, 28), "危机合约", 24, CU.WHITE)
-	var tag := "新纪录" if won and total > prev else ("合约完成" if won else "行动失败")
+	var tag := "新纪录" if newrec else ("合约完成" if won else "行动失败")
 	var tr := Rect2(48 + CU.txt_w(font, "危机合约", 24) + 18, 14, CU.txt_w(font, tag, 16) + 28, 28)
 	CU.panel(self, c, tr, 2, CU.RED if won else CU.PANEL3)
 	CU.txt(self, font, tr.get_center(), tag, 16, CU.WHITE, 1)
-	var rec_s := ("合约纪录  %d ▶ %d" % [prev, total]) if won and total > prev else ("失败不计入纪录 · 本主题最佳 %d" % prev if not won else "本主题最佳  %d" % maxi(prev, total))
+	var rec_s := ("合约纪录  %d ▶ %d" % [prev, total]) if newrec else ("失败不计入纪录 · 本主题最佳 %d" % prev if not won else "本主题最佳  %d" % maxi(prev, total))
 	CU.txt(self, font, Vector2(vs.x - 36, 28), rec_s, 17, th.accent, 2)
-	# 左栏：主题徽记 + 行动名 · 危机等级 · 六维雷达 · 签名
+	# 左栏：徽记抬头 · 危机等级（红括号大数字 + 分段刻度 + 新纪录戳）· 六维雷达 · 签名
 	var lr := Rect2(32.0 - (1.0 - slide) * 420.0, 74, 430, 566)
 	CU.panel(self, c, lr, 6, CU.PANEL, CU.PANEL3, 2)
 	var ebg := Color8(12, 22, 28) if theme_id == "deep_sea" else Color8(24, 28, 34)
-	var eb := Rect2(lr.position.x + 16, lr.position.y + 16, lr.size.x - 32, 104)
+	var eb := Rect2(lr.position.x + 16, lr.position.y + 16, lr.size.x - 32, 96)
 	CU.panel(self, c, eb, 3, ebg, Color(th.accent, 0.5), 1)
-	CU.emblem(self, c, Vector2(eb.position.x + 56, eb.get_center().y), 88, th, ebg)
-	CU.txt(self, font, Vector2(eb.position.x + 116, eb.position.y + 30), "%s #1" % th.op, 22, CU.WHITE)
-	CU.txt(self, font, Vector2(eb.position.x + 116, eb.position.y + 58), "%s · 常驻合约" % th.name, 15, CU.GREY)
+	CU.emblem(self, c, Vector2(eb.position.x + 52, eb.get_center().y), 88, th, ebg)
+	CU.txt(self, font, Vector2(eb.position.x + 108, eb.position.y + 26), "%s #1" % th.op, 22, CU.WHITE)
+	CU.txt(self, font, Vector2(eb.position.x + 108, eb.position.y + 52), "%s · 常驻合约" % th.name, 15, CU.GREY)
 	var line3 := ("通关 · 用时 %s · 剩余生命 %d%%" % [_mmss(float(res.get("t", 0.0))), int(round(float(res.get("hp", 0.0)) * 100.0))]) if won else ("倒下 · 坚持 %s" % _mmss(float(res.get("t", 0.0))))
-	CU.txt(self, font, Vector2(eb.position.x + 116, eb.position.y + 84), line3, 14, CU.GREY)
-	var ly := lr.position.y + 140
-	CU.txt(self, font, Vector2(lr.position.x + 20, ly + 6), "危机等级", 16, CU.GREY)
+	CU.txt(self, font, Vector2(eb.position.x + 108, eb.position.y + 76), line3, 14, CU.GREY)
+	var lx := lr.position.x + 20
+	CU.txt(self, font, Vector2(lx, lr.position.y + 134), "危机等级", 16, CU.GREY)
 	var cnt := int(round(total * clampf((t - 0.3) / 0.8, 0.0, 1.0)))
-	TUI.ptext(self, c, Vector2(lr.position.x + 20, ly + 56), str(cnt), 8.0, CU.WHITE, 2, 0)
-	CU.tri_bar(self, c, Vector2(lr.position.x + 150, ly + 34), 24, mini(cnt, 24), 7, 1.0, CU.RED if won else CU.GREY2)
-	CU.bar_h(self, c, lr.position.x + 16, lr.end.x - 16, ly + 96, 2, CU.PANEL3)
-	CU.txt(self, font, Vector2(lr.position.x + 20, ly + 120), "分组得分", 16, CU.GREY)
+	var nx := _big_lv(c, lx, lr.position.y + 186, str(cnt), 8.0, CU.WHITE if won else CU.GREY)
+	if newrec:   # 新纪录红戳：斜切红块 + 白字，开场稍后弹出
+		var sa := clampf((t - 1.0) / 0.15, 0.0, 1.0)
+		var st := Rect2(nx + 18, lr.position.y + 162, 132, 48)
+		CU.panel(self, c, st, 3, Color(CU.RED, sa), Color(CU.RED_HI, sa), 1)
+		CU.txt(self, font, Vector2(st.get_center().x, st.position.y + 19), "新纪录", 20, Color(CU.WHITE, sa), 1)
+		TUI.ptext(self, c, Vector2(st.get_center().x, st.position.y + 38), "NEW RECORD", 1.0, Color(CU.WHITE, 0.8 * sa), 1, 1)
+	elif not won:
+		CU.txt(self, font, Vector2(nx + 18, lr.position.y + 186), "行动失败 · 不计入纪录", 14, CU.GREY2)
+	_seg_scale(c, Rect2(lx, lr.position.y + 236, lr.size.x - 40, 14), 30, mini(cnt, 30))
+	CU.bar_h(self, c, lr.position.x + 16, lr.end.x - 16, lr.position.y + 282, 2, CU.PANEL3)
+	CU.txt(self, font, Vector2(lx, lr.position.y + 302), "分组得分", 16, CU.GREY)
 	var grow := clampf((t - 0.4) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2(lr.get_center().x, ly + 240), 80.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, 1.0 - pow(1.0 - grow, 3.0), 1.0, 14)
-	var sy := lr.end.y - 46
-	CU.bar_h(self, c, lr.position.x + 16, lr.end.x - 16, sy - 18, 2, CU.PANEL3)
-	CU.txt(self, font, Vector2(lr.position.x + 20, sy), "合约签名", 13, CU.GREY2)
-	CU.txt(self, font, Vector2(lr.position.x + 90, sy), "博士", 20, CU.WHITE)
+	CU.radar(self, c, font, Vector2(lr.get_center().x, lr.position.y + 406), 74.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 14, _group_icons())
+	var sy := lr.end.y - 30
+	CU.bar_h(self, c, lr.position.x + 16, lr.end.x - 16, sy - 20, 2, CU.PANEL3)
+	CU.txt(self, font, Vector2(lx, sy), "合约签名", 13, CU.GREY2)
+	CU.txt(self, font, Vector2(lx + 70, sy), "博士", 20, CU.WHITE)
 	TUI.ptext(self, c, Vector2(lr.end.x - 20, sy), str(res.get("date", "")), 2.0, CU.GREY, 1, 2)
-	# 右侧：队长（大）站在斜带前；队员按人数排成一到两排，站在同一条地线上，没有空格
-	var cap := Rect2(520, 80, 300, 420)
-	var idle := _op_idle(cid)
-	var gl := cap.end.y
-	if idle.has("tex"):
-		OpFig.draw(self, idle, Rect2(cap.position.x, cap.position.y + 40, cap.size.x, cap.size.y - 40), 0, Color(1, 1, 1, fade))
-	CU.bar_h(self, c, cap.position.x + 20, cap.end.x - 20, gl, 3, Color(CU.WHITE, 0.85 * fade))
-	var np := Rect2(cap.get_center().x - 110, gl + 14, 220, 36)
-	CU.panel(self, c, np, 2, Color(CU.BG, 0.92 * fade), Color(CU.WHITE, 0.8 * fade), 1)
-	CU.panel(self, c, Rect2(np.position.x, np.position.y, 58, np.size.y), 0, Color(CU.RED, fade), Color(0, 0, 0, 0), 0, false, false)
-	CU.txt(self, font, Vector2(np.position.x + 29, np.get_center().y), "队长", 15, Color(CU.WHITE, fade), 1)
-	CU.txt(self, font, Vector2(np.position.x + 70, np.get_center().y), _op_name(cid), 18, Color(CU.WHITE, fade))
+	# 右侧：队员阶梯（从后往前画）→ 队长大台
 	var mates := []
 	for x in squad:
 		if str(x) != cid:
 			mates.append(str(x))
-	var area := Rect2(860, 80, 392, 440)
+	var cap_foot := Vector2(672, 484)
 	if mates.is_empty():
-		CU.txt(self, font, area.get_center(), "单人行动", 18, Color(CU.GREY2, fade), 1)
-	else:
-		var per := 3 if mates.size() > 4 else mates.size()
-		var rows := int(ceil(mates.size() / float(per)))
-		var rh := minf(220.0, area.size.y / rows)
-		var cw := area.size.x / per
-		for i in mates.size():
-			var row := i / per
-			var in_row := mini(per, mates.size() - row * per)
-			var col := i - row * per
-			var x0 := area.position.x + (area.size.x - in_row * cw) * 0.5 + col * cw
-			var y1 := area.position.y + (row + 1) * rh
-			var a := clampf((t - 0.3 - i * 0.06) / 0.3, 0.0, 1.0)
-			var od := _op_idle(mates[i])
-			if od.has("tex"):
-				OpFig.draw(self, od, Rect2(x0 + 8, y1 - rh + 14, cw - 16, rh - 50), 0, Color(1, 1, 1, a))
-			CU.bar_h(self, c, x0 + 14, x0 + cw - 14, y1 - 36, 2, Color(CU.PANEL3, a))
-			TUI.ptext(self, c, Vector2(x0 + 14, y1 - 18), "%02d" % (i + 2), 1.5, Color(CU.GREY2, a), 1, 0)
-			CU.txt(self, font, Vector2(x0 + 40, y1 - 18), str(od.get("name", mates[i])), 15, Color(CU.WHITE, a))
+		CU.txt(self, font, Vector2(1060, 330), "单人行动", 18, Color(CU.GREY2, fade), 1)
+	var n := mates.size()
+	var sx := (1210.0 - 860.0) / maxf(1.0, n - 1.0) if n > 1 else 0.0
+	sx = minf(sx, 96.0)
+	for j in n:
+		var i := n - 1 - j   # 远（右上）的先画
+		var a := clampf((t - 0.3 - i * 0.06) / 0.3, 0.0, 1.0)
+		var foot := Vector2(860 + i * sx, 456 - i * 36)
+		var od := _op_idle(mates[i])
+		_step(c, foot, 84, CU.PANEL3, a, 10)
+		_figure(od, foot, MATE_K, a)
+		_plate(c, Rect2(foot.x - 44, foot.y + 18, 88, 22), "%02d" % (i + 2), str(od.get("name", mates[i])), int(share.get(mates[i], -1)), a)
+	_step(c, cap_foot, 200, CU.WHITE, fade, 18)
+	_figure(_op_idle(cid), cap_foot, CAP_K, fade)
+	_plate(c, Rect2(cap_foot.x - 92, cap_foot.y + 28, 184, 30), "队长", _op_name(cid), int(share.get(cid, -1)), fade, true)
 	# 底部：已处理合约（图标 + 级）
-	var iy := 580.0
-	CU.txt(self, font, Vector2(500, iy + 18), "已处理合约" if won else "本次合约", 15, CU.GREY)
+	var iy := 590.0
+	CU.txt(self, font, Vector2(500, iy + 17), "已处理合约" if won else "本次合约", 15, CU.GREY)
 	var gi := 0
 	for e in CD.entries(theme_id):
 		var tier := int(pick.get(e.id, 0))
@@ -756,7 +829,7 @@ func _draw_res(c: Dictionary, vs: Vector2) -> void:
 		TUI.ptext(self, c, Vector2(ir.end.x - 6.5, ir.end.y - 6.5), str(tier), 1.0, CU.WHITE, 1, 1)
 		gi += 1
 	if gi == 0:
-		CU.txt(self, font, Vector2(600, iy + 18), "未选条目（常规）", 15, CU.GREY2)
+		CU.txt(self, font, Vector2(600, iy + 17), "未选条目（常规）", 15, CU.GREY2)
 	_bottom(c, vs, "同合约再来", "ENTER")
 
 
