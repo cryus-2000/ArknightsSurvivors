@@ -149,12 +149,18 @@
 
 推荐 A：纯反馈，不碰强度，可以现在就做；B 留作收敛那轮的选项。
 
-**12-04 已按 A 实施**（协调人定，待审片）：
-- **判断**：`ult.gd` 的 `boss_lock()` / `locked` / `deny_t` / `unlock_t`，开关键 `ult/boss_lock`（缺省 1）。条件是场上有最终 Boss，并且所有活着的 Boss 都处在 `e.invuln` 或 `block_damage` 中。泡影茧期不算，因为外壳可打。
-- **按 Q**：`press_q` 拦下，播一声压低八度的 `ui_move`，不耗能量。
-- **画面**：桌面指挥台（`hud_v3._leader`）和触屏 Q 键（`hud_ult_v._draw_touch_v2`）共用 `hud_ult_v.lock_overlay`。效果是冷灰环 + 8 段慢转刻度，按下时发白内缩回弹，解锁时青色外扩亮闪；脚下就绪光圈锁住时也不画。
-- **机器人**：自动放 Q 在锁住期间同样不放，等解锁。这会让最终 Boss 无敌段里 Q 已满的局，TRACE 与旧版不同，但这些局旧版那一发本来就是 0 伤害。
-- **录像**：`tools/ult_lock_rec.py`（autotest `--bossacts=izumik_learn --qfull --qpress=4,10`）。
+**12-04 已按 A 实施，同日用户改为「只提醒、不拦截」**（用户原话「可以」。原因：硬锁「按了没反应」像没识别到；而且学习期 Q 还能清杂兵救命）。现行做法：
+- **不拦输入**：Q 照常能放、照常扣能量、照常清杂兵；机器人自动放 Q 恢复旧逻辑。
+- **免疫提醒**（开关 `ult/boss_immune_cue`，缺省 1）：
+  - 条件：场上有最终 Boss，且所有活着的 Boss 都在无敌段（`e.invuln` 或 `block_damage`；泡影茧期外壳可打，不算）。
+  - 画面：桌面指挥台头像环（`hud_v3._leader`）和触屏 Q 键（`hud_ult_v._draw_touch_v2`）在能量满时转冷灰，外加 8 段慢转刻度。环宽 4 像素、刻度 3 像素，再垫一层淡灰底光，手机上也看得出来。脚下就绪光圈这时不画。
+- **免疫反馈**：Q 打到无敌 Boss 时，`vfx.immune_spark` 在 Boss 身上打出逆向火花和两道亮环，配一声星熊格挡的金属弹开声（音高 ×1.3），不出文字。同一只 Boss 0.2 秒最多一次，限频记在 vfx 里，不写进敌人字典。开关 `fx/immune_spark`。
+- **无敌结束**：能量满着时青色外扩亮闪一次；不自动放 Q。
+- **同 seed 核实**：
+  - 对比 676c2fea2（加锁之前），theme_parity 跑了 knight_p2 / deep_p0w / resolve_p1 / standard_p0 四局，PARITY / TRACE / BALANCE 全部一致。不过这四局在 Windows 上都走到标准结局，没覆盖无敌段。
+  - 无敌段改用测试台比：伊祖米克 / 骑士 / 伊莎玛拉 × 2 份快照，6 场里 5 场逐项一致；剩下那场伊莎玛拉 × 维什戴尔，旧版自己重跑 4 次就出了 3 个不同结果。这是测试台原有的不确定，记为后续项。
+  - 代码层面，新增路径只读 Boss 状态，只用画面随机数（`g.vrng`），只往 `g.fx` 加画面条目、播音效。
+- **录像**：`tools/ult_lock_rec.py`（autotest `--bossacts=izumik_learn --qfull=0,17 --qpress=8`；有 `--qpress` 时 autotest 不自动放 Q）。
 
 ### 四.3 本机实测（测试台新列）
 

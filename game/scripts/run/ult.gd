@@ -355,7 +355,7 @@ func tick(dt: float) -> void:
 		g.invuln_move_until = maxf(g.invuln_move_until, g.t + 0.1)
 	_tick_combo(dt)
 	LinkV2.tick_waves(self)
-	if phase == "" and energy >= FULL and _auto_ult() and not locked:
+	if phase == "" and energy >= FULL and _auto_ult():
 		_auto_cast()
 
 
@@ -400,18 +400,18 @@ func _events() -> void:
 	_prev_dash = g.dash_t
 
 
-# ================================================================ 最终 Boss 无敌段锁 Q（docs/435 §四.2 方案 A，spec/boss §10 第 4 条，12-04 协调人定）
-## 场上有最终 Boss、且所有活着的 Boss 都处在「伤害整个吞掉」的无敌段（伊祖米克学习期、骑士重生读条、伊莎玛拉变身 / 重生之歌）：
-## Q 锁住——按下不放、不耗能量，徽记 / Q 键转冷灰 + 封住刻度（界面读 locked / deny_t / unlock_t），不出文字（spec/boss §7）。
-## 偏执泡影茧期不锁：Q 打在外壳上（absorb_damage），打碎外壳就是这一段的目标。只改输入与画面，不改强度：锁住的那段 Q 本来就是 0 伤害。
-var locked := false
-var deny_t := -9.0     # 锁住时按 Q 的时刻（g.t）：徽记闷闪 + 内缩回弹
-var unlock_t := -9.0   # 能量满着时解锁的时刻（g.t）：亮闪一次「现在可以放了」
+# ================================================================ 最终 Boss 无敌段「免疫」提醒（docs/435 §四.2，spec/boss §10 第 4 条；12-04 用户改「只提醒、不拦截」）
+## 场上有最终 Boss、且活着的 Boss 都处在「伤害整个吞掉」的无敌段（伊祖米克学习期、骑士重生读条、伊莎玛拉变身 / 重生之歌）：
+## Q 照常能放、照常扣能量、照常清杂兵；界面读 locked 把头像环 / Q 键画成冷灰 + 慢转刻度，Q 打到无敌 Boss 时出「免疫」火花 + 弹开声（vfx.immune_spark）；
+## 能量满着结束无敌时亮闪一次（unlock_t）。偏执泡影茧期不算（外壳可打）。只读状态、不改输入与强度，机器人照旧自动放 Q。
+var manual_q := false  # autotest --qpress 录像用：关掉自动放 Q
+var locked := false    # 名字沿用：现在只表示「Boss 免疫中」，不拦截任何输入
+var unlock_t := -9.0   # 能量满着时免疫结束的时刻（g.t）：亮闪一次「现在打得动了」
 
 
 func _lock_tick() -> void:
 	var was: bool = locked
-	locked = Bal.vi("ult/boss_lock", 1) > 0 and boss_lock()
+	locked = Bal.vi("ult/boss_immune_cue", 1) > 0 and boss_lock()
 	if was and not locked and energy >= FULL:
 		unlock_t = g.t
 
@@ -437,15 +437,6 @@ func _boss_blocked(e: Dictionary) -> bool:
 	return not (float(e.get("cocoon_t", 0.0)) > 0.0 and float(e.get("shell_hp", 0.0)) > 0.0)   # 泡影茧：外壳可打，不算锁
 
 
-func _deny() -> void:
-	if g.t - deny_t < 0.25:
-		return
-	deny_t = g.t
-	var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null
-	if sfx != null:
-		sfx.play("ui_move", -5.0, 0.5, 0.0)   # 低沉的一声「咔」（UI 移动音压低八度），不耗能量
-
-
 # ================================================================ 终结技：输入、阶段
 
 ## Q（手柄 RB / Ⓐ、手机终结技键按下）：能量满就进入顿帧 + 慢动作瞄准；松开（release_q）或时间到放出
@@ -454,9 +445,6 @@ func press_q() -> bool:
 		confirm_aim()   # 轻点进入的瞄准：再按一次 Q 释放
 		return true
 	if phase != "" or energy < FULL or g.frozen_t > 0.0:
-		return false
-	if locked:
-		_deny()
 		return false
 	if g.get("wheel") != null and g.wheel.is_open:
 		return false   # 指挥圆盘开着时不进终结技（键盘的 Q 本来就被圆盘吞掉；触屏终结技键不经过圆盘，11-01 终结技审查）
@@ -738,6 +726,8 @@ func _cfg(key: String, def: bool) -> bool:
 
 
 func _auto_ult() -> bool:
+	if manual_q:
+		return false   # 录像（autotest --qpress）：Q 只在指定时刻按
 	return g.bot != null or g.autotest or g.auto_play != null or _cfg("auto_ult", false)   # 无敌包自动模式（run/auto_play.gd）同机器人自动放
 
 

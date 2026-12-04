@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""最终 Boss 无敌段锁 Q 录像（12-04，docs/435 §四.2 方案 A）：伊祖米克照正式登场走 20 秒学习期（无敌），终结技登场时充满；
-学习期内第 4、10 秒各按一次 Q（锁住：不放、不耗能量，徽记闷闪 + 低音），20 秒解锁亮闪，之后 autotest 自动放 Q。
+"""最终 Boss 无敌段「免疫」提醒录像（12-04，docs/435 §四.2）：伊祖米克照正式登场走 20 秒学习期（无敌），
+头像环冷灰 + 慢转刻度提醒；第 8 秒按 Q 照常放出（Boss 身上免疫火花 + 弹开声、杂兵照常被清），17 秒再充满，20 秒免疫结束亮闪（12-04 改「只提醒、不拦截」）。
 原速 30 帧 / 秒（--realtime），原色；测试局静音，--sfxtrace 记下真正放出的音效离线混进 mp4。
 用法：python tools/ult_lock_rec.py [--out <目录>] [--touch]
-输出：主仓库 build/ult_lock_1204/锁Q_伊祖米克学习期[_触屏].mp4
+输出：主仓库 build/ult_lock_1204/免疫提醒_伊祖米克学习期[_触屏].mp4
 """
 import argparse, glob, os, shutil, subprocess, sys
 
@@ -13,7 +13,7 @@ import exu_sync_rec as EX
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FPS = EX.FPS
-REC_T0, SECS = 150.5, 26.0
+REC_T0, SECS = 150.5, 17.0
 
 
 def main():
@@ -32,7 +32,7 @@ def main():
     nf = int(SECS * FPS)
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--fixed-fps", str(FPS), "--",
             "--autotest", "--seed=1", "--op=mizuki", "--bossacts=izumik_learn", "--realtime", "--bal=boss/acts_demo_len=60",
-            "--qfull", "--qpress=4,10", "--recframes=%g,%d" % (REC_T0, nf), "--shotdir=" + fdir.replace(os.sep, "/"), "--sfxtrace"]
+            "--qfull=0,17", "--qpress=8", "--recframes=%g,%d" % (REC_T0, nf), "--shotdir=" + fdir.replace(os.sep, "/"), "--sfxtrace"]
     if a.touch:
         args.append("--touch")
     out, err, to = GR.run_godot(args, 900)
@@ -47,11 +47,11 @@ def main():
     print("%d 帧；%s" % (n, "超时" if to else ("；".join(errs[:3]) or "无脚本错误")), flush=True)
     if n == 0:
         sys.exit(1)
-    EX.label_frames(fdir, "伊祖米克学习期（无敌 20 秒）：终结技锁住；第 4 / 10 秒按 Q，20 秒解锁")
+    EX.label_frames(fdir, "伊祖米克学习期（无敌 20 秒）：Q 满时冷灰提醒；第 8 秒放 Q（免疫火花 + 清杂兵），17 秒再充满，20 秒免疫结束亮闪")
     wav = os.path.join(fdir, "mix.wav")
     if tr is not None:
         EX.write_wav(wav, EX.mix(tr["trace"], tr["frame0"], n))
-    mp4 = os.path.join(a.out, "锁Q_伊祖米克学习期%s.mp4" % tag)
+    mp4 = os.path.join(a.out, "免疫提醒_伊祖米克学习期%s.mp4" % tag)
     cmd = [ff, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(fdir, "rec_%05d.png")]
     if tr is not None:
         cmd += ["-i", wav, "-c:a", "aac", "-b:a", "192k", "-shortest"]

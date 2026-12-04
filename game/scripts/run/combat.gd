@@ -997,6 +997,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 		h = g.hit   # 没传描述符：沿用当前的（旧调用方式）；之后全程只读局部 h（docs/101 B7 ⑤）
 	var bh = g.bai.boss(e.type)   # Boss 行为脚本（受击钩子 block_damage / absorb_damage / on_damaged / on_lethal，docs/101 B1c）；不是 Boss 为 null
 	if bh != null and bh.block_damage(e):
+		if g.ult != null and g.ult._ult_hit(h):
+			g.vfx.immune_spark(e)   # 终结技打到无敌 Boss：免疫火花 + 弹开声（docs/435 §四.2）
 		return
 	# 灯火照亮：光中的敌人受到的伤害 +25%，灯火通明（≥ 70）时 +40%（docs/222；流明光弹的「照亮」e.lit 同样视为在灯光内）
 	if g.has_lamp and (e.pos.distance_squared_to(g.ppos) < g.lamp_r() * g.lamp_r() or e.get("lit", 0.0) > 0.0):   # 没有灯火机制的主题不加（docs/391 T-R1）
@@ -1016,6 +1018,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if e.get("burst_w", 0.0) > 0.0:
 		return   # 囊海爬行者鼓胀期间无敌（enemies.gd）：不飘字、不累计
 	if e.invuln:
+		if e.get("boss", false) and g.ult != null and g.ult._ult_hit(h):
+			g.vfx.immune_spark(e)   # 终结技打到无敌 Boss：免疫火花 + 弹开声（docs/435 §四.2）
 		g.vfx.immune_text(e)   # 伊祖米克学习期飘「学习中」，其余无敌不再飘「无效」（docs/38 §1.15，显示逻辑在 vfx）
 		return
 	if e.chest and e.hidden:

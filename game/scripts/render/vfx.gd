@@ -724,6 +724,27 @@ func _white_cap() -> int:
 	return int(round(lerpf(c0, minf(c0, Dc.p("num_cap")), g.world.dcrowd)))
 
 
+## 终结技打到无敌的 Boss（docs/435 §四.2，12-04）：Boss 身上一圈「弹开」火花 + 亮环 + 金属弹开声，不出字；同一只 0.2 秒最多一次
+var _imm_t := {}   # Boss id → 上次免疫火花的时刻（限频记在这里，不写进敌人字典：往 e 里加键会改变同 seed 结果）
+
+
+func immune_spark(e: Dictionary) -> void:
+	if Bal.v("fx/immune_spark", 1.0) <= 0.0:
+		return
+	var id: int = int(e.get("id", -1))
+	if g.t - float(_imm_t.get(id, -9.0)) < 0.2:
+		return
+	_imm_t[id] = g.t
+	var d: Vector2 = (e.pos - g.ppos).normalized() if e.pos.distance_to(g.ppos) > 1.0 else Vector2.UP
+	var col := Color(1.5, 1.6, 1.7)
+	sparks(e.pos - d * float(e.get("r", 30.0)) * 0.6, -d, col, 16, 300.0)
+	sparks(e.pos, d.orthogonal(), Color(0.75, 0.9, 1.0), 8, 200.0)
+	g.fx.append({"kind": "ring", "pos": e.pos, "r": float(e.get("r", 30.0)) + 16.0, "life": 0.3, "max": 0.3, "col": Color(1.4, 1.5, 1.6)})
+	g.fx.append({"kind": "ring", "pos": e.pos, "r": float(e.get("r", 30.0)) + 30.0, "life": 0.22, "max": 0.22, "col": Color(0.7, 0.85, 1.0)})
+	Sfx.ensure(["ult_hoshiguma_block"])
+	Sfx.play("ult_hoshiguma_block", -6.0, 1.3, 0.05)   # 复用星熊格挡的金属弹开声，音高抬一点
+
+
 ## 无敌时的提示（combat.damage 的 invuln 分支）：伊祖米克学习期飘「学习中」，其余无敌不飘（§1.15 删掉「无效」）
 func immune_text(e: Dictionary) -> void:
 	if e.get("type", "") == "izumik" and e.get("phase", 0) == 1 and g.texts.size() < 80 and g.vrng.randf() < 0.15:

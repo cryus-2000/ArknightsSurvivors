@@ -550,10 +550,10 @@ const BURST_RDY := 0.6
 const EDGE_T := 0.5
 
 
-# ================================================================ 最终 Boss 无敌段锁 Q（docs/435 §四.2 方案 A，12-04）
-## 锁住时：环转冷灰 + 外面一圈 8 段慢转的短刻度（「封住」）；锁住时按 Q：整圈闷闪一下、内缩 4 像素回弹（0.3 秒）；
-## 能量满着解锁：青色亮闪一次（0.3 秒，往外扩）。不出文字（spec/boss §7）。c / r = 能量环的圆心与半径（界面坐标），s = 界面缩放
-const LOCK_COL := Color(0.52, 0.6, 0.68)
+# ================================================================ 最终 Boss 无敌段「免疫」提醒（docs/435 §四.2，12-04 改「只提醒、不拦截」）
+## 免疫中（能量满）：环转冷灰 + 外面一圈 8 段慢转的短刻度，手机上也看得清（环 4 像素、刻度 3 像素、外加一层淡灰底光）；
+## 能量满着免疫结束：青色亮闪一次（0.3 秒，往外扩）。Q 照常能按。不出文字（spec/boss §7）。c / r = 能量环圆心与半径（界面坐标），s = 界面缩放
+const LOCK_COL := Color(0.6, 0.68, 0.76)
 
 
 func lock_on() -> bool:
@@ -563,16 +563,13 @@ func lock_on() -> bool:
 func lock_overlay(c: Vector2, r: float, s: float) -> void:
 	if g.ult == null:
 		return
-	var dk: float = clampf(1.0 - (g.t - g.ult.deny_t) / 0.3, 0.0, 1.0)
 	if lock_on():
-		var rr: float = r - 4.0 * s * sin(dk * PI)
-		g.hud.draw_arc(c, rr, 0.0, TAU, 56, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.9), 3.0 * s, true)
+		g.hud.draw_circle(c, r + 11.0 * s, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.10))
+		g.hud.draw_arc(c, r, 0.0, TAU, 56, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.95), 4.0 * s, true)
 		var rot: float = 0.0 if _rm() else g.t * 0.6
 		for i in 8:
 			var a: float = rot + TAU * i / 8.0
-			g.hud.draw_arc(c, rr + 7.0 * s, a, a + TAU / 8.0 * 0.45, 8, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.75), 2.0 * s, true)
-		if dk > 0.0:
-			g.hud.draw_arc(c, rr, 0.0, TAU, 56, Color(1, 1, 1, 0.55 * dk), 5.0 * s, true)   # 闷闪：发白一下，不扩散
+			g.hud.draw_arc(c, r + 8.0 * s, a, a + TAU / 8.0 * 0.5, 8, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.9), 3.0 * s, true)
 	var uk: float = clampf(1.0 - (g.t - g.ult.unlock_t) / 0.3, 0.0, 1.0)
 	if uk > 0.0 and not _rm():
 		g.hud.draw_arc(c, r + (4.0 + 14.0 * (1.0 - uk)) * s, 0.0, TAU, 56, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 * uk), 3.0 * s, true)
