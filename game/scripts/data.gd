@@ -13,6 +13,8 @@ static var MID_FIRST: Array = Loader.load_waves().get("mid_first", []).map(func(
 static var ENDINGS: Dictionary = Loader.load_waves().endings
 ## 主题可选（萨米 docs/392 §11.8）：7:00 优先抽和 3:30 不同 family 的组；最终 Boss 卡点掉落覆盖 boss/gate_drop_*。水月不写 = 不变
 static var MID_PREFER_NEW_FAMILY: bool = bool(Loader.load_waves().get("mid_prefer_new_family", false))
+## 主题可选（12-04 用户：「游荡者和利刃不要在一局内同时被抽到」）：中期 Boss 互斥组 [[类型…]…]，同一组里的类型一局最多出一只；水月不写 = 不变
+static var MID_EXCLUSIVE: Array = Loader.load_waves().get("mid_exclusive", [])
 static var GATE_DROP: Dictionary = Loader.load_waves().get("gate_drop", {})
 ## 结局的显示顺序（编号 Ⅰ–Ⅳ）：按 waves.json endings 的 no 排（docs/368 §1）
 static func ending_order() -> Array:

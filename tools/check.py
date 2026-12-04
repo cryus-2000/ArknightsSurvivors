@@ -270,6 +270,7 @@ def check_data_lint():
     errs = []
     data_lint.check_dupes(errs)
     data_lint.check_waves(errs)
+    data_lint.check_mid_exclusive(errs)   # 12-04：中期 Boss 互斥组（萨米利刃 / 游荡者同局最多一只），按抽取规则模拟 100 个种子
     unread = data_lint.check_balance(errs, False)
     return {"name": "数据契约 data_lint", "ok": not errs, "detail": "balance.json 无字面读点的键 %d 个（提示）" % len(unread), "errors": errs[:8]}
 

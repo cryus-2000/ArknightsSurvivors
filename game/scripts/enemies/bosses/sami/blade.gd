@@ -88,7 +88,7 @@ const MERGE_K := 0.85
 const FAR_EVICT := 700.0   # 屏宽 1280 的一半多一点：队长看不到的旧块
 
 func _kadd(e: Dictionary, km, p: Vector2, r: float, evict := true) -> Dictionary:
-	var mine: Array = _mine(e, km)
+	var mine: Array = _mine(e, km).filter(func(k): return not k.get("grown", false))   # 12-04：蔓延涨大的块另有上限（SPREAD_LIVE），不进覆盖预算、不被挤掉
 	var budget: float = 1280.0 * 720.0 * COVER_K
 	var full: bool = mine.size() >= 12 or _cover(mine + [{"pos": p, "r": r}]) > budget
 	if full:
@@ -123,7 +123,7 @@ func _kadd(e: Dictionary, km, p: Vector2, r: float, evict := true) -> Dictionary
 func _trim_cover(e: Dictionary, km) -> void:
 	if km == null:
 		return
-	var mine: Array = _mine(e, km)
+	var mine: Array = _mine(e, km).filter(func(k): return not k.get("grown", false))
 	if mine.size() == int(e.get("cov_n", -1)) and (mine.is_empty() or is_same(mine[mine.size() - 1], e.get("cov_last"))):
 		return
 	var budget: float = 1280.0 * 720.0 * COVER_K
@@ -362,25 +362,40 @@ func _hounds(e: Dictionary) -> void:
 
 
 ## ---- 国度蔓延（游荡者，12-03 §16.7：地形 + 远离；原作「在更大范围生成国度」，关卡「呼吸」描述「国度随之扩散」）：
-## 本体站定 1.0 秒（预警：身周 3 块国度边缘亮起）→ 这 3 块每秒向外长 60（最大 r 360），持续 4 秒，期间本体照常缓步逼近；
-## 之后 1.0 秒缩回铺下时的半径。国度规则照旧（里面攻速 −50%、挨招 ×1.5）
+## 本体站定 1.0 秒（预警：要涨的国度边缘亮起）→ 离本体最近的、还没涨过的国度（最多 3 块）每秒向外长 60，4 秒长到 r 360，之后**留下不缩**。
+## 12-04 用户看演示「为什么国度还在收缩」：原作国度只铺不收（§15.25 静止铺地、常驻），涨到的半径留到 Boss 倒下随其它国度一起消失。
+## 防铺满：每块最大 r 360；一次最多 3 块；每幕最多 2 次；场上同时存在的涨大块最多 6 块（满了不出这招）。涨大块（k.grown）不进脚印的覆盖预算、
+## 也不会被新脚印挤掉；队员在国度里 / 边上杀怪照样能把它打碎（主轴不变）。上限数字是本作拟
 const SPREAD_V := 60.0
 const SPREAD_MAX := 360.0
 const SPREAD_T := 4.0
+const SPREAD_PER := 3        # 一次最多涨几块
+const SPREAD_PER_ACT := 2    # 每幕最多几次
+const SPREAD_LIVE := 6       # 同时存在的涨大块上限
 
 
 func _s_spread(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
 	if km == null:
 		return -1.0
-	var ks: Array = _mine(e, km)
-	if ks.is_empty():
+	var cnt: Dictionary = e.get("spread_cnt", {})
+	var ai: int = act_i(e)
+	if int(cnt.get(ai, 0)) >= SPREAD_PER_ACT:
+		return -1.0
+	var mine: Array = _mine(e, km)
+	var live: int = mine.filter(func(k): return k.get("grown", false)).size()
+	var room: int = mini(SPREAD_PER, SPREAD_LIVE - live)
+	var ks: Array = mine.filter(func(k): return not k.get("grown", false))
+	if room <= 0 or ks.is_empty():
 		return -1.0
 	ks.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(e.pos) < (y.pos as Vector2).distance_to(e.pos))
-	ks = ks.slice(0, 3)
+	ks = ks.slice(0, room)
+	cnt[ai] = int(cnt.get(ai, 0)) + 1
+	e["spread_cnt"] = cnt
 	pose(e, 1.0)
 	_plant(e, 1.0)
 	for k in ks:
+		k["grown"] = true
 		w_circle(e, k.pos, float(k.r), 1.0, 0.0, "国度蔓延" if k == ks[0] else "", {"lock": true, "fx": "spread"})
 	e["spread"] = {"t0": g.t + 1.0, "ks": ks.map(func(k): return {"k": k, "r0": float(k.r)})}
 	return 1.4
@@ -390,20 +405,12 @@ func _spread(e: Dictionary, _dt: float) -> void:
 	var sp = e.get("spread")
 	if not (sp is Dictionary) or g.t < float(sp.t0):
 		return
-	var u: float = g.t - float(sp.t0)
+	var u: float = minf(g.t - float(sp.t0), SPREAD_T)
 	for it in sp.ks:
 		var k: Dictionary = it.k
-		var r0: float = float(it.r0)
-		var top: float = minf(SPREAD_MAX, r0 + SPREAD_V * SPREAD_T)
-		if u < SPREAD_T:
-			k.r = minf(top, r0 + SPREAD_V * u)
-		elif u < SPREAD_T + 1.0:
-			k.r = lerpf(top, r0, u - SPREAD_T)
-		else:
-			k.r = r0
-	if u >= SPREAD_T + 1.0:
+		k.r = minf(SPREAD_MAX, float(it.r0) + SPREAD_V * u)   # 涨完留下不缩（k.r 停在终值）
+	if u >= SPREAD_T:
 		e.erase("spread")
-
 
 ## 离点 p 最近的一块国度（它自己的优先，其次混沌国度）；没有就返回 {}
 func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
