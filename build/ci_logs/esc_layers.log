@@ -1,11 +1,12 @@
 # esc_layers
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/esc_layers_test.tscn -- --regression --seed=1
-# 用时 21 秒；结束时全机 Godot 3 个
+# 用时 28 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PF RUNRELEASE tex=1117 audio=0
+PF OUTRUN dropped=40
+PF RUNRELEASE tex=1078 audio=0
 ESC LAYERS: 0 failures
 
 
@@ -45,16 +46,16 @@ ERROR: Not supported by this display server.
    GDScript backtrace (most recent call first):
        [0] _kc (res://scripts/core/play_keys.gd:343)
        [1] act (res://scripts/core/play_keys.gd:262)
-       [2] _unhandled_input (res://scripts/game.gd:2268)
+       [2] _unhandled_input (res://scripts/game.gd:2302)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display/display_server.cpp:1224)
    GDScript backtrace (most recent call first):
        [0] kc (res://scripts/pad.gd:308)
-       [1] _unhandled_input (res://scripts/game.gd:2277)
+       [1] _unhandled_input (res://scripts/game.gd:2311)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display/display_server.cpp:1224)
    GDScript backtrace (most recent call first):
        [0] _kc (res://scripts/core/play_keys.gd:343)
        [1] act (res://scripts/core/play_keys.gd:262)
-       [2] _unhandled_input (res://scripts/game.gd:2268)
+       [2] _unhandled_input (res://scripts/game.gd:2302)
 

@@ -1,10 +1,11 @@
 # blocks_eq_eyjafjalla_seed1
 # 参数：--headless --path /home/user/ArknightsSurvivors/game -- --balance --seed=1 --op=eyjafjalla --bot=expert --maxt=45 --trace=1 --sptest --bal=summon/hunt=0 --bal=summon/cmd=0 --bal=summon/reach_fix=0
-# 用时 10 秒；结束时全机 Godot 4 个
+# 用时 20 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
+PF OUTRUN dropped=0
 TRACE t=0.00 lv=1 k=0 hp=106.20 n=0 rng=1254182217022189551/-3354552597471257016/1304877216402051367/7096428374354212531/6495007508610584553 pos=0.00,0.00 h=0.000 sq=2180260133 lamp=10000 nd=4197670970 rl=0
 TRACE t=1.06 lv=1 k=0 hp=106.20 n=0 rng=1254182217022189551/-3354552597471257016/1304877216402051367/7096428374354212531/6495007508610584553 pos=174.24,0.00 h=0.000 sq=4283994810 lamp=10000 nd=4197670970 rl=0
 TRACE t=2.05 lv=1 k=0 hp=106.20 n=1 rng=1254182217022189551/-2512713366562627719/1304877216402051367/7096428374354212531/6495007508610584553 pos=337.59,0.00 h=297.065 sq=2963340272 lamp=10000 nd=4197670970 rl=0
