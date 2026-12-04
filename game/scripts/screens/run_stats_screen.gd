@@ -447,7 +447,7 @@ func _bar(r: Rect2, segs: Array, frac := 1.0, track := true, a := 1.0) -> void:
 
 ## 帧条里所有帧不透明像素的并集包围盒（帧内坐标）；拿不到图像数据（无头渲染器）时用整帧
 func _bbox(tx: Texture2D, fw: int, fh: int, nfr: int) -> Rect2:
-	var key := "%d|%d|%d" % [tx.get_rid().get_id(), fw, fh]
+	var key := "%d|%d|%d" % [A.tkey(tx).get_id(), fw, fh]
 	if _bbox_cache.has(key):
 		return _bbox_cache[key]
 	var bb := Rect2(0, 0, fw, fh)
