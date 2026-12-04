@@ -688,7 +688,7 @@ ERROR: Drawing is only allowed inside this node's `_draw()`, functions connected
    GDScript backtrace (most recent call first):
        [0] _draw_transition (res://scripts/screens/theme_pick_view.gd:570)
        [1] _draw_fg (res://scripts/screens/theme_pick_view.gd:470)
-WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+WARNING: 7 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
 ERROR: 3 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)

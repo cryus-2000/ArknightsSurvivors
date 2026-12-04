@@ -1,15 +1,15 @@
 # event_maxhp
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/event_maxhp_test.tscn -- --regression --seed=1
-# 用时 21 秒；结束时全机 Godot 3 个
+# 用时 20 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF PREFETCH t=250.0 e_path items=1
-PF PAUSEFONT t=250 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=90 open_max_ms=41.9 resume_max_ms=199.4
+PF PAUSEFONT t=250 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=90 open_max_ms=30.7 resume_max_ms=102.1
 PANEL GRACE grace=0.80 contact_2s=43.2 hp_left=41.1/101.2
-PF FXLAZY t=250.0 gladiia n=8 ms=7
-PF FXLAZY t=250.0 texas n=9 ms=7
+PF FXLAZY t=250.0 gladiia n=8 ms=4
+PF FXLAZY t=250.0 texas n=9 ms=5
 PF FXLAZY t=250.0 gladiia n=8 ms=0
 PF FXLAZY t=250.0 texas n=9 ms=0
 EVENT MAXHP TEST: 0 failures
