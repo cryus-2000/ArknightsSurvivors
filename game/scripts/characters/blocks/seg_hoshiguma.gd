@@ -242,9 +242,9 @@ const GM_BLOCK_MAX := 6        # 同时被阻挡的敌人上限（节点 n=3，�
 static func _gm_validate(b: Dictionary, p: String, ctx: Dictionary, tag: String) -> void:
 	match tag:
 		"verb.dash_cd_cut", "verb.break_windup":
-			_F()._tx_gm_validate(b, p, ctx, tag)
+			_S(&"seg_texas")._tx_gm_validate(b, p, ctx, tag)
 		_:
-			_F()._exu_gm_validate(b, p, ctx, tag)
+			_S(&"seg_exusiai")._exu_gm_validate(b, p, ctx, tag)
 
 
 ## exec_any_shape（普攻出手）之后：记下这一次的命中列表，执行命中 ≥ n 的 trig.on_hit_n

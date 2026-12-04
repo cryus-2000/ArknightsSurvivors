@@ -6,7 +6,7 @@ extends Node
 ## 各模式的弹药颜色（tex / muzzle_fx / hit_fx，docs/25 §6.1）与帧条登记、藏品 #169 扼喉之手处决。
 ## 全部通过时打印 "EXUSIAI BLOCKS failures=0"。
 
-const OB = preload("res://scripts/characters/op_blocks.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Ch = preload("res://scripts/characters/character.gd")
 
 var game: Node
@@ -67,7 +67,7 @@ func clear_enemies() -> void:
 func run_bullets(o, max_t := 2.0) -> void:
 	var t := 0.0
 	while t < max_t and not o.ext.get("bul", []).is_empty():
-		OB.exu_tick(o, 1.0 / 60.0)
+		OB._S(&"seg_exusiai").exu_tick(o, 1.0 / 60.0)
 		game.enemies_sys.build_grid()
 		t += 1.0 / 60.0
 
@@ -129,8 +129,8 @@ func test_runtime(o) -> void:
 	# 1. 单发 → op_shots +1.0 → 两发打两个不同目标
 	var e1 := spawn(o.pos + Vector2(140, 0))
 	var e2 := spawn(o.pos + Vector2(200, 30))
-	var st: Dictionary = OB.exu_st(o)
-	OB.exu_fire(o, a)
+	var st: Dictionary = OB._S(&"seg_exusiai").exu_st(o)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	ok(st.bul.size() == 1, "基础 1 发（实际 %d）" % st.bul.size())
 	ok(str(st.bul[0].src) == "速射", "普攻子弹来源 = 速射")
 	ok(str(st.bul[0].tex) == "proj_exusiai_bullet" and str(st.bul[0].hfx) == "fx_exusiai_hit" and last_fx() == "fx_exusiai_muzzle", "普攻：红弹体 / 红命中 / 红枪口焰")
@@ -140,7 +140,7 @@ func test_runtime(o) -> void:
 	near(d_basic, o.base("atk", 0.0) * float(o.loc.dmg) * o._dmg_bonus(), "普攻伤害 = atk × 局部倍率 × 通用倍率")
 	st.bul.clear()
 	game.stats.add(&"op_shots", "add", 1.0, "exu_test", "op:exusiai")
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	ok(st.bul.size() == 2, "op_shots +1.0 → 每次射击 2 发（实际 %d）" % st.bul.size())
 	if st.bul.size() == 2:
 		var a0: float = st.bul[0].v.angle()
@@ -150,7 +150,7 @@ func test_runtime(o) -> void:
 	# 2. 弹体命中：敌人掉血、子弹消失、没穿透
 	var hp0: float = e1.hp
 	st.bul.clear()
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	var rng0 = game.rng_states()
 	run_bullets(o)
 	ok(e1.hp < hp0, "子弹命中掉血（%.1f → %.1f）" % [hp0, e1.hp])
@@ -163,7 +163,7 @@ func test_runtime(o) -> void:
 	ok(int(st.ammo[0]) == 6 and is_equal_approx(o.skill_active_left(0), 6.0), "S1 装填 6 发，HUD 剩余 6")
 	near(o.skill_active_dur(0), 6.0, "S1 HUD 总数 6")
 	st.bul.clear()
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	ok(int(st.ammo[0]) == 5, "射一发扣一发（剩 %d）" % int(st.ammo[0]))
 	if not st.bul.is_empty():
 		ok(str(st.bul[0].src) == "冲锋模式" and int(st.bul[0].pierce) == int(o.base("s1_pierce", -1.0)), "强力弹：来源冲锋模式、穿透 s1_pierce")
@@ -185,7 +185,7 @@ func test_runtime(o) -> void:
 	near(float(st.cnt.get("mag", 0.0)), 3.0, "别人的击杀不喂弹匣")
 	near(float(st.cap.get("mag", 0.0)), 8.0, "精一弹匣上限 8")
 	st.cnt["mag"] = 8.0
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	ok(st.bul.size() == 8, "弹匣满：倾泻 8 发（实际 %d）" % st.bul.size())
 	ok(st.bul.all(func(b): return str(b.src) == "弹匣倾泻" and int(b.pierce) == 1), "倾泻：来源弹匣倾泻、穿透 1，不再另射普攻")
 	ok(st.bul.all(func(b): return str(b.tex) == "proj_exusiai_bullet_power" and str(b.hfx) == "fx_exusiai_hit_gold") and last_fx() == "fx_exusiai_muzzle_gold", "倾泻：金弹体 / 金命中 / 金枪口焰")
@@ -210,23 +210,23 @@ func test_runtime(o) -> void:
 	o._sustain(0.0)
 	near(float(o.loc.interval), 0.20 / 0.35, "S2 射击间隔 0.35 → 0.20", 0.0001)
 	st.bul.clear()
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	ok(not st.bul.is_empty() and st.bul.all(func(b): return str(b.tex) == "proj_exusiai_bullet_s2" and str(b.hfx) == "fx_exusiai_hit_s2" and str(b.src) == "速射"), "S2：琥珀橙弹体 / 命中，来源仍是速射")
 	ok(last_fx() == "fx_exusiai_muzzle_s2", "S2 枪口焰琥珀橙")
 	st.bul.clear()
-	OB.exu_tick(o, 0.0)
+	OB._S(&"seg_exusiai").exu_tick(o, 0.0)
 	o.s_t[1] = 0.0
-	OB.exu_tick(o, 0.0)
+	OB._S(&"seg_exusiai").exu_tick(o, 0.0)
 	near(float(st.lock), 1.0, "S2 结束：过热 1 秒")
 	ok(o.no_attack, "过热期间不普攻")
-	OB.exu_tick(o, 1.1)
+	OB._S(&"seg_exusiai").exu_tick(o, 1.1)
 	ok(float(st.lock) == 0.0, "过热结束")
 	# 7. S3：每次射击 4 连射（同一轮间隔 0.06），每发 ×0.7，最后一轮带 0.2 秒停顿
 	o.cur_skill = 2
 	o._release_skill()
 	o._sustain(0.0)
 	st.bul.clear()
-	OB.exu_fire(o, a)
+	OB._S(&"seg_exusiai").exu_fire(o, a)
 	var per: int = st.bul.size()
 	ok(per == 1, "S3 第一轮 = 子弹数（精英二 1 发，实际 %d）" % per)
 	ok(st.burst.size() == 1 and int(st.burst[0].left) == 3, "S3 连射队列还剩 3 轮")
@@ -237,7 +237,7 @@ func test_runtime(o) -> void:
 	var sv: Array = st.bul.duplicate()
 	st.bul.clear()
 	for k in 30:
-		OB.exu_tick(o, 0.01)
+		OB._S(&"seg_exusiai").exu_tick(o, 0.01)
 		if st.burst.is_empty():
 			break
 	ok(st.burst.is_empty(), "连射 0.2 秒内打完")
@@ -257,11 +257,11 @@ func test_runtime(o) -> void:
 	ep.elite = false
 	# 9. 跳弹节点：选下后常驻生效，命中时按 g.rng 判定，跳出的子弹 ×0.5、来源跳弹、不再跳
 	o.on_custom_node("ricochet")
-	ok(not OB._exu_active(o, "verb.ricochet").is_empty(), "跳弹节点选下后生效")
+	ok(not OB._S(&"seg_exusiai")._exu_active(o, "verb.ricochet").is_empty(), "跳弹节点选下后生效")
 	var found := false
 	for k in 12:
 		st.bul.clear()
-		OB.exu_fire(o, a)
+		OB._S(&"seg_exusiai").exu_fire(o, a)
 		run_bullets(o, 0.6)
 		for b in st.bul:
 			if str(b.src) == "跳弹":
@@ -276,7 +276,7 @@ func test_runtime(o) -> void:
 
 ## 藏品 #169 扼喉之手（10-15 补漏接）：能天使（狙击）的弹体命中后，生命低于 20% 的非 Boss 敌人直接处决；没有这件藏品时不处决
 func test_execute(o, a: Dictionary) -> void:
-	var st: Dictionary = OB.exu_st(o)
+	var st: Dictionary = OB._S(&"seg_exusiai").exu_st(o)
 	var had: bool = game.relics.has("169")
 	game.relics.erase("169")
 	for k in 3:
@@ -287,7 +287,7 @@ func test_execute(o, a: Dictionary) -> void:
 		e.hp = 15000.0 if k != 2 else 50000.0   # 第 3 局：生命 50% 不处决
 		if k >= 1 and not game.relics.has("169"):
 			game.relics.append("169")
-		OB.exu_fire(o, a)
+		OB._S(&"seg_exusiai").exu_fire(o, a)
 		run_bullets(o)
 		match k:
 			0:
@@ -307,8 +307,8 @@ func test_execute(o, a: Dictionary) -> void:
 ## 老数据干员（浊心斯卡蒂）不受本段影响：不建 ext、技能剩余照旧
 func test_old_data_op() -> void:
 	var sk = Ch.create(game, "skalter")
-	ok(sk != null and not OB._exu_used(sk), "浊心斯卡蒂用不到能天使段")
+	ok(sk != null and not OB._S(&"seg_exusiai")._exu_used(sk), "浊心斯卡蒂用不到能天使段")
 	if sk != null:
-		OB.exu_tick(sk, 0.1)
+		OB._S(&"seg_exusiai").exu_tick(sk, 0.1)
 		ok(sk.ext.is_empty(), "exu_tick 不给老数据干员建状态")
 		near(sk.skill_active_left(0), 0.0, "老数据干员技能剩余照旧")

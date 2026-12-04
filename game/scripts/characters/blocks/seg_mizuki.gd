@@ -1,5 +1,5 @@
 ## 干员积木 · seg_mizuki（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_lumen.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const MzVg = preload("res://scripts/characters/blocks/vis_growth.gd")   # 可见成长 #129（docs/163 / 163D）：触手桩在场上限 +1
 
@@ -716,7 +716,7 @@ static func _e3_pull(o, a: Dictionary, target: Dictionary) -> bool:
 	var pl = a.get("tentacle", _ED).get("pull", null)
 	if not (pl is Dictionary) or target.dead or not cond_true(o, pl.get("cond", _ED)):
 		return false
-	if displace_one(o, target, o.pos, pl):
+	if _S(&"seg_angelina").displace_one(o, target, o.pos, pl):
 		o.spawn_fx_sprite(str(pl.get("fx", "fx_mizuki_tentacle_curl")), target.pos + Vector2(0, -target.r * 0.5), o.g.PX * 0.8, 0.0, target.pos.x > o.pos.x)
 		return true
 	return false

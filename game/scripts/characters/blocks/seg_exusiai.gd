@@ -1,5 +1,5 @@
 ## 干员积木 · seg_exusiai（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_texas.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 # ================================================================ 能天使 exusiai（docs/61 §14，2026-10-11 第三批第四人）
 # 本段只追加。积木：弹道 shape.projectile、技能外壳 dur.ammo（次数型）+ attack_patch（技能生效期间改普攻）+ end（技能结束时执行）、
@@ -424,12 +424,11 @@ static func _pf_threat(o, rr: float):
 
 
 ## --exupf 量测（docs/298）：受控目标出现频率、主弹命中受控目标的次数与伤害占比；每 60 秒打一行 EXUPF，不取随机数、不改状态以外的东西
-static var _pf_flag := -1
 static func _pf_on(o) -> bool:
-	if _pf_flag < 0:
+	if _SV.exu_pf < 0:
 		var cfg = o.g.get_node_or_null("/root/Cfg")
-		_pf_flag = 1 if cfg != null and cfg.dev_args().has("--exupf") else 0
-	return _pf_flag == 1
+		_SV.exu_pf = 1 if cfg != null and cfg.dev_args().has("--exupf") else 0
+	return _SV.exu_pf == 1
 
 
 static func _pf_hit(o, e: Dictionary, d: float) -> void:

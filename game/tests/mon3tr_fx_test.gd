@@ -2,7 +2,7 @@
 ## 普通 / 战术协同 / 熔毁 × 朝右 / 朝左各挥一爪；熔毁也必须使用新原生身体，不能回到旧虫形帧条。
 ## --capture-fx 时把每种情况截图到 build/mon3tr_fx_<模式>_<朝向>.png
 extends Node
-const OB = preload("res://scripts/characters/op_blocks.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 var g
 var frames := 0
 func _ready() -> void:

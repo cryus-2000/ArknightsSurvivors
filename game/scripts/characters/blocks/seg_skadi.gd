@@ -1,5 +1,5 @@
 ## 干员积木 · seg_skadi（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_exusiai.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const SwordEase = preload("res://scripts/characters/blocks/sword_ease.gd")   # 剑气非线性速度（10-27）
 
@@ -23,7 +23,7 @@ static func hw_wave_start(o, b: Dictionary) -> void:
 			if not ts.is_empty():
 				ang = (ts[0].pos - o.pos).angle()
 		elif str(b.get("aim", "")) == "low_hp":
-			ll_tgt = _F().ll_pick_low(o, float(b.get("aim_r", 260.0)))
+			ll_tgt = _S(&"seg_lappland").ll_pick_low(o, float(b.get("aim_r", 260.0)))
 			if not ll_tgt.is_empty():
 				ang = (ll_tgt.pos - o.pos).angle()
 		var ov = b.get("off", [0, 0])
@@ -43,7 +43,7 @@ static func hw_wave_start(o, b: Dictionary) -> void:
 			h.waves.append(_wave_ease({"b": b, "pos": from0, "dir": d2, "dist": 0.0, "max": float(b.get("dist", 200.0)), "w": float(b.get("w", 140.0)), "dmg": dmg,
 				"hit": shared if b.get("fan_once", false) else {}, "drop": 0.0}, o, b))
 			if b.has("ll"):   # docs/202 拉普兰德成长节点（追猎 / 日晷·反斩）：seg_lappland
-				_F().ll_wave_post(o, h.waves[h.waves.size() - 1], b, ll_tgt)
+				_S(&"seg_lappland").ll_wave_post(o, h.waves[h.waves.size() - 1], b, ll_tgt)
 		return
 	var dir := Vector2.from_angle(float(h.prev_ang))
 	var from: Vector2 = o.pos + dir * float(h.prev_r) * float(b.get("along", 0.45))
@@ -70,7 +70,7 @@ static func _hw_waves(o, dt: float) -> void:
 	for w in h.waves:
 		var b: Dictionary = w.b
 		if w.has("ll"):   # docs/202 拉普兰德：追踪转向 / 大剑气的紫色边（seg_lappland）
-			_F().ll_wave_tick(o, w, dt)
+			_S(&"seg_lappland").ll_wave_tick(o, w, dt)
 		var step: float
 		var hc: Vector2 = w.pos   # 判定盒中心 / 半长：匀速照旧取这一帧的位置；非线性扫过上一帧 → 这一帧整段
 		var depth: float = float(b.get("depth", 18.0))
@@ -198,21 +198,13 @@ static func hw_draw_waves(o, front := false) -> void:
 
 # ---------------------------------------------------------------- 程序 fx 条目
 
-static func hw_fx_is(f) -> bool:
-	if not (f is Dictionary):
-		return false
-	for k in HW_FX_KINDS:
-		if f.has(k):
-			return true
-	return false
-
 
 ## 一次性程序条目：blade（刀光帧条 + 程序回退 + 水珠）。ctx：c / r / ang
 static func hw_fx_spawn(o, f: Dictionary, ctx: Dictionary) -> void:
 	if f.has("blade"):
 		_hw_blade(o, f.blade, float(ctx.get("r", 0.0)), float(ctx.get("ang", 0.0)))
 	elif f.has("slam"):   # 砸地一套（尘土 / 顿帧 / 地裂 / 冲击环 / 水珠 / 火花）：中心 = 形状中心，半径 = 形状半径
-		_F()._hw_slam_fx(o, ctx.get("c", o.pos), float(ctx.get("r", 0.0)) * float(f.slam.get("r_mult", 1.0)), float(f.slam.get("k", 1.0)))
+		_S(&"seg_ulpianus")._hw_slam_fx(o, ctx.get("c", o.pos), float(ctx.get("r", 0.0)) * float(f.slam.get("r_mult", 1.0)), float(f.slam.get("k", 1.0)))
 	elif f.has("whirl"):   # 锁链带锚甩一整圈（以本干员为心）
 		o.ground_dust(o.pos, 48.0, 12)
 		o.fx({"kind": "whirl", "pos": o.pos, "r": float(ctx.get("r", 0.0)), "life": float(f.whirl.get("life", 0.32)), "a0": o.g.vrng.randf() * TAU, "dir": float(o.face)})
@@ -252,37 +244,6 @@ static func _hw_blade(o, bl: Dictionary, r: float, ang: float) -> void:
 		for k in int(mo.get("n", 5)):
 			o.fx({"kind": "mote", "pos": sp + Vector2(g.vrng.randf_range(-12, 12), g.vrng.randf_range(-8, 8)), "vel": Vector2.from_angle(ang + g.vrng.randf_range(-0.8, 0.8)) * g.vrng.randf_range(40, 110) + Vector2(0, -60),
 				"life": float(mo.get("life", 0.4)), "col": mc, "sz": float(mo.get("sz", 2.0)), "grav": float(mo.get("grav", 260.0))})
-
-
-## 常驻程序圈（aura_ring：挂在常驻积木上，生效期间在 at 画一圈地面椭圆）：r = attack（当前普攻半径）/ 数字；col、a（透明度）、w（线宽）、
-## pulse（呼吸幅度）、hz（呼吸频率）、fill（实心底透明度）、sy（压扁，缺省 0.55）。draw_auras 调
-static func hw_draw_rings(o) -> void:
-	if o.pos == Vector2.INF:
-		return
-	var g = o.g
-	for u in o._fxb:
-		var e: Dictionary = o._fxb[u]
-		for f in e.b.get("fx", _EA):
-			if not (f is Dictionary) or not f.has("aura_ring") or not fx_on(o, f):
-				continue
-			var rv: Dictionary = f.aura_ring
-			var r: float
-			if str(rv.get("r", "attack")) == "attack":
-				r = shape_radius(o, o.cur_attack())
-			else:
-				r = float(rv.r)
-			var c: Vector2 = o.lead_pos() if str(f.get("at", "self")) == "leader" else o.pos
-			var ov = f.get("off", [0, 4])
-			c += Vector2(float(ov[0]), float(ov[1])) if ov is Array and ov.size() == 2 else Vector2.ZERO
-			var al: float = fx_hold_alpha(f, e)
-			var col: Color = _mf_col(rv.get("col", []), o.col())
-			var hz: float = float(rv.get("hz", 5.0))
-			var pul: float = float(rv.get("pulse", 0.1)) * sin(g.t * hz)
-			o.cv.draw_set_transform(c, 0.0, Vector2(1.0, float(rv.get("sy", 0.55))))
-			if float(rv.get("fill", 0.0)) > 0.0:
-				o.cv.draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, (float(rv.fill) + pul * 0.5) * al))
-			o.cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, (float(rv.get("a", 0.3)) + pul) * al), float(rv.get("w", 2.0)))
-			o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # ---------------------------------------------------------------- 本段的校验
@@ -389,11 +350,11 @@ static func _hw_block(b: Dictionary, p: String, kind: String, ctx: Dictionary, t
 	if tag in E3_TAGS:   # 精英化第 3 批
 		return _e3_block(b, p, kind, ctx, tag)
 	if tag in HW2_TAGS:
-		return _F()._hw2_block(b, p, kind, ctx, tag)
+		return _S(&"seg_eyjafjalla")._hw2_block(b, p, kind, ctx, tag)
 	if tag in HW3_TAGS:
-		return _F()._hw3_block(b, p, kind, ctx, tag)
+		return _S(&"seg_logos")._hw3_block(b, p, kind, ctx, tag)
 	if tag in HW4_TAGS:
-		return _F()._hw4_block(b, p, kind, ctx, tag)
+		return _S(&"seg_ulpianus")._hw4_block(b, p, kind, ctx, tag)
 	if tag in HW5_TAGS:   # 精英化第 2 批段
 		return _hw5_block(b, p, kind, ctx, tag)
 	if not tag in HW_TAGS:

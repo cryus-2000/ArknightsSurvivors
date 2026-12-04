@@ -312,8 +312,10 @@ def check(oid, quiet=False):
     if seg:
         R.chk(os.path.exists(seg_p + ".uid"), "seg_%s.gd.uid" % oid, "没有（让 Godot 生成，随脚本同一提交）")
         chain = [rd(f) for f in glob.glob(os.path.join(G, "scripts", "characters", "**", "*.gd"), recursive=True)]
-        R.chk(any(('extends "res://scripts/characters/blocks/seg_%s.gd"' % oid) in t for t in chain), "seg_%s.gd 接进继承链" % oid,
-              "没有文件 extends 它（op_blocks.gd 链尾要改指向）")
+        R.chk('extends "res://scripts/characters/blocks/ob_hw.gd"' in rd(seg_p), "seg_%s.gd 继承公用链尾 ob_hw" % oid,
+              "docs/415：每人的段独立 extends ob_hw.gd，别接在别人的段后面")
+        R.chk(not any(('extends "res://scripts/characters/blocks/seg_%s.gd"' % oid) in t for t in chain), "seg_%s.gd 没被别的段继承" % oid,
+              "docs/415：段之间不继承，调别人的段写 ObCore._S(&\"seg_<人>\")")
         R.note("专属脚本", "有 seg_%s.gd：设计稿 §3 要写明为什么积木不够" % oid)
     for name, rel in (("测试场景", "tests/%s_*_test.gd" % oid),):
         g2 = glob.glob(os.path.join(G, rel))

@@ -19,7 +19,7 @@ static func validate(cid: String, d: Dictionary) -> bool:
 			errs.append("blocks.%s：不认识的段（只能是 zone / attack / trait / skills / talent / progression / summons / follow / hit_fx / look / run_fx / dmg_bonus / response）" % k)
 	if blocks.has("response"):   # 响应动作（docs/118）
 		preload("res://scripts/characters/blocks/responses.gd").validate_section(blocks.response, ctx, _F())
-	_F()._hw_top(blocks, ctx)   # 手写迁移段：follow / hit_fx / look
+	_S(&"seg_skadi")._hw_top(blocks, ctx)   # 手写迁移段：follow / hit_fx / look
 	if blocks.has("summons"):   # 召唤物种类（文件末尾「召唤 / 封印段」）
 		_F()._sm_kinds(blocks, ctx)
 	if blocks.has("zone"):
@@ -40,7 +40,7 @@ static func validate(cid: String, d: Dictionary) -> bool:
 		_block(atk, "blocks.attack", "attack", ctx)
 		_num(atk, "every", "blocks.attack", ctx, true, 0.1)
 		_num(atk, "range", "blocks.attack", ctx, false)
-		_F()._hw_attack(atk, ctx)   # 手写迁移段：first / idle / anim / turn / combo / armed
+		_S(&"seg_skadi")._hw_attack(atk, ctx)   # 手写迁移段：first / idle / anim / turn / combo / armed
 	var atk_shape: String = str(atk.get("shape", "")) if atk is Dictionary else ""
 	var sk = blocks.get("skills", null)
 	var skd: Array = d.get("skills", [])
@@ -56,11 +56,11 @@ static func validate(cid: String, d: Dictionary) -> bool:
 			var perm_json: bool = skd.size() > i and skd[i] is Dictionary and skd[i].get("permanent", false)
 			var dv = sb.get("dur", 0)
 			if dv is Dictionary and dv.has("ammo"):   # dur.ammo（能天使段：N 发子弹）
-				_F()._exu_dur(dv, p, perm_json, i, ctx)
+				_S(&"seg_exusiai")._exu_dur(dv, p, perm_json, i, ctx)
 			elif dv is Dictionary and dv.has("pulses"):   # dur.pulses（手写迁移段：连续喷发，_hw_skill 查）
 				pass
 			elif dv is Dictionary:   # dur.next_n（安洁莉娜段：接下来 N 次普攻）
-				_F()._v_next_n(sb, p, perm_json, ctx)
+				_S(&"seg_angelina")._v_next_n(sb, p, perm_json, ctx)
 			elif dv is String and dv == "permanent":
 				if not perm_json:
 					errs.append("%s.dur 是 permanent，但 skills[%d] 没写 \"permanent\": true" % [p, i])
@@ -81,7 +81,7 @@ static func validate(cid: String, d: Dictionary) -> bool:
 					errs.append("%s.attack_patch：落点弹普攻（shape.point_aoe）的 attack_patch 只能配 dur.next_n（{\"next_attacks\": N}）" % p)
 			if sb.has("attack_phases"):
 				preload("res://scripts/characters/blocks/attack_phases.gd").validate(sb, p, ctx, atk, i, eval_expr)
-				_F().h4_phase_validate(sb, p, ctx, atk, i)
+				_S(&"seg_wisadel").h4_phase_validate(sb, p, ctx, atk, i)
 				if preload("res://scripts/characters/blocks/attack_phases.gd").has_swap(sb):   # 只查同一技能（docs/108 F9）：别的技能换普攻不影响本技能分阶段
 					errs.append(p + ".attack_phases cannot combine swap_attack")
 				for sw in preload("res://scripts/characters/blocks/attack_phases.gd").swap_attacks(blocks):   # 别的技能换上的普攻也会被分阶段接管，形状要同样合规
@@ -96,8 +96,8 @@ static func validate(cid: String, d: Dictionary) -> bool:
 			if sb.has("fx"):
 				_F()._fx(sb.fx, p + ".fx", ctx, "cast")
 			_list(sb.get("do", []), p + ".do", "skill", ctx)
-			_F()._exu_skill(sb, p, ctx, atk_shape)   # 能天使段：attack_patch（落点弹的由 _v_next_n 查）/ end
-			_F()._hw_skill(sb, p, ctx)   # 手写迁移段：cast: instant / dur.pulses + pulse
+			_S(&"seg_exusiai")._exu_skill(sb, p, ctx, atk_shape)   # 能天使段：attack_patch（落点弹的由 _v_next_n 查）/ end
+			_S(&"seg_eyjafjalla")._hw_skill(sb, p, ctx)   # 手写迁移段：cast: instant / dur.pulses + pulse
 	for sec in ["trait", "talent"]:
 		var arr = blocks.get(sec, [])
 		if not (arr is Array):
@@ -222,12 +222,12 @@ static func _block(b, p: String, kind: String, ctx: Dictionary) -> void:
 	if tag in SHARED_TAGS:   # 第三批多名干员共用、合并时统一的积木（verb.displace / verb.field / verb.buff_leader，文件末尾「共用积木」段）
 		_v_shared(b, p, kind, ctx, tag)
 		return
-	var xk = _F().ext_kind(tag)   # 星熊段（文件末尾 EXT_BLOCKS）：放置与参数在 _ext_block 里查
+	var xk = _S(&"seg_hoshiguma").ext_kind(tag)   # 星熊段（文件末尾 EXT_BLOCKS）：放置与参数在 _ext_block 里查
 	if xk != "":
-		_F()._ext_block(b, p, kind, tag, xk, ctx)
+		_S(&"seg_hoshiguma")._ext_block(b, p, kind, tag, xk, ctx)
 		return
 	if tag in ANGELINA_TAGS:   # 安洁莉娜段
-		_F()._v_angelina(b, p, kind, ctx, tag)
+		_S(&"seg_angelina")._v_angelina(b, p, kind, ctx, tag)
 		return
 	if tag in ["trig.on_leader_skill", "trig.on_stance", "trig.on_leader_still"]:   # 响应动作（docs/118）
 		if kind != "trig":
@@ -236,9 +236,9 @@ static func _block(b, p: String, kind: String, ctx: Dictionary) -> void:
 		preload("res://scripts/characters/blocks/responses.gd").validate(b, p, tag, ctx, _F())
 		return
 	if nm in TX_IMPL.get(fam, []):   # 德克萨斯段
-		_F()._tx_block(b, p, kind, tag, ctx)
+		_S(&"seg_texas")._tx_block(b, p, kind, tag, ctx)
 		return
-	if _F()._exu_block(b, p, kind, ctx, tag):   # 能天使段
+	if _S(&"seg_exusiai")._exu_block(b, p, kind, ctx, tag):   # 能天使段
 		return
 	if _F()._sm_block(b, p, kind, ctx, tag):   # 召唤 / 封印段
 		return
@@ -246,7 +246,7 @@ static func _block(b, p: String, kind: String, ctx: Dictionary) -> void:
 		return
 	if _F()._el_block(b, p, kind, ctx, tag):   # 精英化段（docs/91 第 1 批）
 		return
-	if _F()._hw_block(b, p, kind, ctx, tag):   # 手写迁移段（精英化第 2 批：逻各斯 / 艾雅法拉 / 斯卡蒂 / 乌尔比安）
+	if _S(&"seg_skadi")._hw_block(b, p, kind, ctx, tag):   # 手写迁移段（精英化第 2 批：逻各斯 / 艾雅法拉 / 斯卡蒂 / 乌尔比安）
 		return
 	if nm in PLANNED.get(fam, []):
 		errs.append("%s：积木「%s」已登记（docs/61 📝）但还没实现" % [p, tag])
@@ -303,7 +303,7 @@ static func _block(b, p: String, kind: String, ctx: Dictionary) -> void:
 				_num(b, "stagger", p, ctx, false, 0.0, 1.0)
 			elif not str(b.get("center", "zone")) in ["zone", "self", "leader", "target", "front"]:
 				errs.append(p + ".center 只能是 zone / self / leader / target / path / front / summon:<种类>")
-			_F()._e5_shape(b, p, ctx, tag)   # 精英化第 5 批段：band / among、center summon:<种类> + r: zone
+			_S(&"seg_skalter")._e5_shape(b, p, ctx, tag)   # 精英化第 5 批段：band / among、center summon:<种类> + r: zone
 			if b.has("only"):   # 精英化段：只打处于这些状态的敌人
 				var ol = b.only
 				if not (ol is Array) or ol.is_empty() or ol.any(func(x): return not str(x) in EL_ONLY):
@@ -312,7 +312,7 @@ static func _block(b, p: String, kind: String, ctx: Dictionary) -> void:
 					errs.append(p + ".only 只用于 shape.circle")
 			_src(b, p, ctx, true)
 			_list(b.get("on_hit", []), p + ".on_hit", "on_hit", ctx)
-			_F()._hw_shape_params(b, p, ctx, tag)   # 手写迁移段：basis / origin_off / aim_pad / face / dir / r_mult / ring
+			_S(&"seg_skadi")._hw_shape_params(b, p, ctx, tag)   # 手写迁移段：basis / origin_off / aim_pad / face / dir / r_mult / ring
 		"shape.orbit":
 			_num(b, "n", p, ctx, true, 1.0, 12.0)
 			if not (b.get("r", null) is String and b.r == "zone"):

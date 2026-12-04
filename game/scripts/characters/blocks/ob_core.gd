@@ -5,13 +5,93 @@
 ## 本文件也被 -s 测试脚本（tests/test_core.gd，经 character.gd 的 validate_operator）加载：不许引用 Sfx 等自动加载。
 extends "res://scripts/characters/blocks/ob_geom.gd"   # B6 ⑤：几何判定在链的最底层
 
-## 门面（op_blocks.gd = 链尾）：链上早的文件调用晚的文件里的函数时经 _F() 运行时转发（B6 ② 直连 / ③ 单播后去掉）
+## 公用链上早的文件调用晚的公用文件里的函数时经 _F() 运行时转发到公用链尾 ob_hw（docs/415：原 op_blocks.gd 门面已删，调 seg 一律走 _S）
 static var _facade = null
 
 static func _F():
 	if _facade == null:
-		_facade = load("res://scripts/characters/op_blocks.gd")
+		_facade = load("res://scripts/characters/blocks/ob_hw.gd")
 	return _facade
+
+## 干员段按需加载（docs/415）：seg_<人>.gd 用到才 load、同一段只 load 一次；跨局 seg_release 放掉。
+## seg 里不许写 static var（Godot 把带静态变量的脚本永久留在 GDScriptCache，卸不掉），状态放下面 _SV。
+const _SEG_DIR := "res://scripts/characters/blocks/"
+static var _segs := {}
+static var _SV := {"D": null, "exu_pf": -1, "pperf": null, "HD": null}
+
+static var _seglog := -1   # --seglog（tools/seg_manifest.py）：第一次 load 某段时打印 SEGLOAD <段> <调用处>
+
+static var _seglog_seen := {}
+
+static var _segft := -1   # --ftrec（网页测量）：每读一个段打印 PF SEGLOAD_T <段> <毫秒>（docs/415 §8）
+
+static func _S(seg: StringName):
+	var s = _segs.get(seg)
+	if s == null:
+		if _segft < 0:
+			_segft = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--ftrec") else 0
+		var t0 := Time.get_ticks_usec()
+		s = load(_SEG_DIR + seg + ".gd")
+		_segs[seg] = s
+		if _segft == 1:
+			print("PF SEGLOAD_T %s %.0f ms" % [seg, (Time.get_ticks_usec() - t0) / 1000.0])
+		if _seglog < 0:
+			_seglog = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--seglog") else 0
+	if _seglog == 1:   # 每个新调用处打一行（只在 --seglog 时走这里）
+		var st := get_stack()
+		if st.size() > 1:
+			var k := "%s %s:%d" % [seg, str(st[1].source).get_file(), int(st[1].line)]
+			if not _seglog_seen.has(k):
+				_seglog_seen[k] = true
+				var w := ""
+				for i in range(1, mini(st.size(), 4)):
+					w += "%s:%d<" % [str(st[i].source).get_file(), int(st[i].line)]
+				print("SEGLOAD %s %s" % [seg, w])
+	return s
+
+
+## 跨局：只留 keep 里的段（段名 → true），其余放掉引用（没有别处引用时脚本随即释放）
+static func seg_release(keep: Dictionary = {}) -> void:
+	for k in _segs.keys():
+		if not keep.has(k):
+			_segs.erase(k)
+
+
+## 每名干员要用到的段（data/op_segs.json，tools/seg_manifest.py --write 生成）；常驻公用段（冲刺 / 弹体 / 悬浮 / 线形与留场框架 + 令）
+## 由 data_operator.gd 预读，不在清单里。没登记的干员返回空：照样能玩，用到时 _S 现读（可能卡一帧）
+const SEG_MANIFEST := "res://data/op_segs.json"
+static var _seg_man = null
+
+static func seg_plan(ids: Array) -> Array:
+	if _seglog < 0:
+		_seglog = 1 if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--seglog") else 0
+	if _seglog == 1:
+		return []   # 量清单 / 快检 seg_lazy（--seglog）：不按旧清单预读，只记真正用到的段
+	if _seg_man == null:
+		_seg_man = {}
+		var f := FileAccess.open(SEG_MANIFEST, FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_seg_man = d
+	var out: Array = []
+	for cid in ids:
+		for s in _seg_man.get(str(cid), _EA):
+			var sn := StringName(str(s))
+			if not out.has(sn):
+				out.append(sn)
+	return out
+
+
+## 入队（招募卡选定的那一刻，界面上、不在战斗帧）：把新人的段读进来
+static func seg_warm(ids: Array) -> void:
+	var t0 := Time.get_ticks_usec()
+	var n := _segs.size()
+	for s in seg_plan(ids):
+		_S(s)
+	load("res://scripts/render/fx_pxplane.gd").px_warm(ids)   # 各人的转平面文件（docs/415 第 4 步）
+	if _segft == 1:
+		print("PF SEGWARM %s 新读 %d 段 %.0f ms" % [str(ids), _segs.size() - n, (Time.get_ticks_usec() - t0) / 1000.0])
 
 ## 只读的空缺省值：.get(k, _EA / _ED) 不每次新建空容器（docs/101 S9）；只用在只读的地方（for 遍历、条件、链式 .get）
 const _EA: Array = []
@@ -276,9 +356,9 @@ static func cond_true(o, c) -> bool:
 			elif str(c.k) == "buff":   # 精英化段：限时增益 buff:<key> 生效中
 				r = _F().el_buff_on(o, str(c.a))
 			elif str(c.k) in ["timer", "armed"]:   # 手写迁移段
-				r = _F().hw_cond(o, c)
+				r = _S(&"seg_ulpianus").hw_cond(o, c)
 			else:
-				r = _F().ext_cond_true(o, str(c.k))
+				r = _S(&"seg_hoshiguma").ext_cond_true(o, str(c.k))
 	return r != bool(c.neg)
 
 
@@ -300,9 +380,9 @@ static func _cmp(a: float, op: String, b: float) -> bool:
 ## 编队里除自己以外满足 who（faction:<阵营> / class:<职业>）的人数
 static func count_others(o, who: String) -> int:
 	if who.begins_with("stack:"):   # 手写迁移段：本干员 verb.stack 的层数
-		return _F().hw_stack_n(o, who.substr(6))
+		return _S(&"seg_ulpianus").hw_stack_n(o, who.substr(6))
 	if who.begins_with("gn:"):   # 成长节点（docs/202）：本干员 gn 状态里的层数（浊心斯卡蒂 gn:tide）
-		return _F().gn_n(o, who.substr(3))
+		return _S(&"seg_skalter").gn_n(o, who.substr(3))
 	var n := 0
 	for m in o.g.squad.ops:
 		if m != o and member_is(m, who):
@@ -349,7 +429,7 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			var c: Vector2 = shape_center(o, b, at)
 			var r: float = shape_radius(o, b)
 			if str(b.get("center", "")) == "front":   # 手写迁移段：锚击砸在身前（朝最近敌人转身）
-				var fr: Array = _F().hw_front(o, b, r)
+				var fr: Array = _S(&"seg_ulpianus").hw_front(o, b, r)
 				c = fr[0]
 				fx_a = fr[1]
 			if c == Vector2.INF:
@@ -357,7 +437,7 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			if b.has("only"):   # 精英化段：只打处于某些状态的敌人（安洁莉娜失重井）
 				hits = _F().el_area_only(o, b, c, r, dmg)
 			elif b.has("band") or b.has("among"):   # 精英化第 5 批段：环带 / 只打上一次普攻命中的敌人（浊心斯卡蒂余音）
-				hits = _F().e5_area(o, b, c, r, dmg)
+				hits = _S(&"seg_skalter").e5_area(o, b, c, r, dmg)
 			else:
 				hits = o.area_hit(src, c, r, dmg, kb, stun, tags, max_n)
 			if b.get("ring", true):   # ring: false = 不画缺省地面环（fx 里自己画，§15.9）
@@ -395,11 +475,11 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			fx_a = ang
 			_F().hw_record(o, dmg, ang, r2, org)
 		"dash_line":
-			return _F().tx_dash_start(o, b, dmg)   # 德克萨斯段：命中逐帧结算，这里只起冲
+			return _S(&"seg_texas").tx_dash_start(o, b, dmg)   # 德克萨斯段：命中逐帧结算，这里只起冲
 		"projectile":   # 能天使段：弹体自推进，命中在 exu_tick 里结算，这里返回空
-			_F().exu_fire(o, b)
+			_S(&"seg_exusiai").exu_fire(o, b)
 	if b.has("resonate") and not hits.is_empty():   # 成长节点（docs/202）：浊心斯卡蒂「深海的回响」叠共振
-		_F().gn_resonate(o, b, hits)
+		_S(&"seg_skalter").gn_resonate(o, b, hits)
 	for s in b.get("on_hit", _EA):
 		var hs: Array = hits
 		if s.has("nearest_n"):   # st.* 的 nearest_n：序号按离本干员由近到远排（同距按 id），只给最近的 n 名（德克萨斯「阻挡」）
@@ -456,9 +536,9 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 		"st.slow":
 			o.add_cc(e, -INF, float(s.dur) * (1.0 if e.boss else k), str(o.def.get("slow_kind", "")))   # slow_kind：干员 json（铃兰 stop = 定住式减速）
 		"st.airborne":
-			_F().lift(o, e, float(s.dur), float(s.get("h", 26.0)), s)
+			_S(&"seg_angelina").lift(o, e, float(s.dur), float(s.get("h", 26.0)), s)
 		"st.weightless":
-			if _F()._movable(e):
+			if _S(&"seg_angelina")._movable(e):
 				var was: float = float(e.get("wl_kb", 1.0)) if float(e.get("wl_t", 0.0)) > g.t else 1.0
 				e["wl_t"] = maxf(float(e.get("wl_t", 0.0)), g.t + float(s.dur))
 				e["wl_kb"] = maxf(was, float(s.kb_mult))
@@ -469,7 +549,7 @@ static func apply_status(o, e: Dictionary, s: Dictionary, c := Vector2.INF, ring
 			if not e.elite:
 				o.add_cc(e, float(s.dur) * k)
 		"st.launch":   # 手写迁移段第 3 批：浮空（艾丽妮式：精英减半在里面算）
-			_F().h3_launch(o, e, float(s.dur), float(s.get("h", 26.0)))
+			_S(&"seg_irene").h3_launch(o, e, float(s.dur), float(s.get("h", 26.0)))
 
 
 ## 自动技能的放出门槛（10-25 用户「范围内没有敌人就不开技能」）：返回「周围这个半径（未乘 op_range）内要有敌人才放」，0 = 推不出来（校验报错）。
@@ -533,7 +613,7 @@ static func shape_radius(o, b: Dictionary) -> float:
 	var r = b.get("r", 0.0)
 	if r is String and r == "zone":
 		if str(b.get("center", "")).begins_with("summon:"):   # 精英化第 5 批段：以召唤物为心 = 那个召唤物自带区域的半径
-			return _F().e5_summon_zr(o, str(b.center).substr(7))
+			return _S(&"seg_skalter").e5_summon_zr(o, str(b.center).substr(7))
 		return o.zone_r()
 	if b.get("r_abs", false):   # 召唤物扩展段：r_abs = 半径不吃 op_range（凯尔希熔毁 130）
 		return float(r) * float(b.r_mult) if b.has("r_mult") else float(r)
@@ -699,7 +779,7 @@ const DISPLACE_CENTERS := ["self", "leader", "target", "zone", "last_hit"]
 
 ## verb.displace 执行（瞬时）：返回半径内的敌人（on_hit 的对象）
 static func displace_at(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
-	var c: Vector2 = _F().field_center(o, b, at)
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
 	if c == Vector2.INF:
 		return []
 	var g = o.g
@@ -723,8 +803,8 @@ static func displace_at(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 			continue   # r_in 内的（这一下已经打到的）不拉
 		hits.append(e)
 		if by_dist:
-			_F().displace_one(o, e, c, b, sc)
-		elif kb != 0.0 and _F()._movable(e):
+			_S(&"seg_angelina").displace_one(o, e, c, b, sc)
+		elif kb != 0.0 and _S(&"seg_angelina")._movable(e):
 			var dv: Vector2 = e.pos - c
 			o.apply_kb(e, (dv.normalized() if dv.length() > 0.5 else Vector2.RIGHT) * kb * (0.3 if e.elite else 1.0))
 	for s in b.get("on_hit", _EA):

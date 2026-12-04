@@ -321,7 +321,7 @@ static func _fx(arr, p: String, ctx: Dictionary, owner: String) -> void:
 		if not (f is Dictionary):
 			errs.append(q + " 必须是对象")
 			continue
-		if _F()._hw_fx_check(f, q, ctx, owner):   # 手写迁移段的程序条目（blade / aura_ring / outline）
+		if _S(&"seg_skadi")._hw_fx_check(f, q, ctx, owner):   # 手写迁移段的程序条目（blade / aura_ring / outline）
 			continue
 		if _F()._mf_fx_check(f, q, ctx, owner):   # 召唤物扩展段的程序条目（pfx / sprite / sparks / ghost …）
 			continue
@@ -416,7 +416,7 @@ static func _fx(arr, p: String, ctx: Dictionary, owner: String) -> void:
 				errs.append("%s.ease 只能是 %s（grow / grow0 / grow_to / wake 要配 ease）" % [q, " / ".join(FX_EASES)])
 			if fx_is_hold(f) or f.has("life") or f.has("vortex"):
 				errs.append(q + ".ease：扩散缓动只给一次性帧条用（不写 hold / life / vortex，不放贴身层）")
-			if f.has("grow_to") and str(f.grow_to) != "zone" and not _F().e5_grow_to_ok(f.grow_to, ctx):
+			if f.has("grow_to") and str(f.grow_to) != "zone" and not _S(&"seg_skalter").e5_grow_to_ok(f.grow_to, ctx):
 				errs.append(q + ".grow_to 只能是 zone（扩到区域半径、跟着区域走）/ summon:<带 zone 的召唤物种类>")
 			if f.has("play") and str(f.play) != "fps":
 				errs.append(q + ".play 只能是 fps（帧号按帧条 fps 播）")

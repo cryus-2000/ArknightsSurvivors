@@ -1,5 +1,5 @@
 extends Node
-const OB = preload("res://scripts/characters/blocks/seg_skalter.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 var g
 var failures := 0
 var checks := 0
@@ -52,7 +52,7 @@ func _ready() -> void:
 		wd.shells = []
 		o.attack_t = 0.0
 		o.cd = 0.0
-		OB._h4_cannon_start(o, a)
+		OB._S(&"seg_wisadel")._h4_cannon_start(o, a)
 		ok(o.anim_state().kind==str(o.sq.attack),"no ordinary attack flash on S2 start")
 		ok(absf(o.cd - 1.4*.8/rate) < .0001, "S2 attack interval follows ASPD")
 		o.attack_t = o.attack_dur-o.attack_fire_at
@@ -79,7 +79,7 @@ func _ready() -> void:
 	o.atk_aim=Vector2.ZERO
 	o.phase_shot(o.phases.round,0)
 	ok(wd.shells.size()==1, "normal phase emits one area shell")
-	OB._h4wd_tick(o,wd,.4)
+	OB._S(&"seg_wisadel")._h4wd_tick(o,wd,.4)
 	ok(enemies.all(func(e):return e.hp<1000000.0), "all six enemies in blast are damaged")
 	# Real update/follow path: normal -> overload -> recovery -> idle.
 	g.stats.remove_source("s2_test")

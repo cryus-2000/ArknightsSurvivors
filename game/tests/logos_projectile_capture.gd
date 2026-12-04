@@ -1,5 +1,5 @@
 extends Node
-const OB = preload("res://scripts/characters/op_blocks.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 
 func _ready() -> void:
 	var s1 := OS.get_cmdline_user_args().has("--logos-s1")
@@ -50,14 +50,14 @@ func _ready() -> void:
 		for bo in o.hw.get("bolts", []):
 			if not bo.has("visual"):
 				continue
-			var pose := OB.hw_bolt_pose(bo)
+			var pose := OB._S(&"seg_logos").hw_bolt_pose(bo)
 			var v: int = bo.visual.variant
 			variants[v] = true
 			visible.append({"variant": v, "u": bo.visual.u, "age": bo.age,
 				"x": pose[0].x, "y": pose[0].y, "angle": pose[1],
 				"logical_x": bo.pos.x, "logical_y": bo.pos.y})
 		var lock_state: Dictionary = o.hw.get("lock", {})
-		var train: Array = OB.hw_s1_train_pose(lock_state, OB._hw_bolt_tip(o, o.B.attack), target.pos + Vector2(0, -target.r * 0.5)) if s1 else []
+		var train: Array = OB._S(&"seg_logos").hw_s1_train_pose(lock_state, OB._S(&"seg_logos")._hw_bolt_tip(o, o.B.attack), target.pos + Vector2(0, -target.r * 0.5)) if s1 else []
 		if not train.is_empty():
 			attack_phases[int(lock_state.n)] = true
 		evidence.append({"frame": frame, "t": g.t - start, "bolts": visible,

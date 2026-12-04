@@ -7,7 +7,7 @@ extends Node
 ## Boss 缩短 + 免疫、Boss 不起新招）；护盾（叠加封顶、经 combat.enemy_hit 吸收、衰减、到时消失）；治疗光环；老数据干员不受影响。
 ## 全部通过时打印 "SUMMON SEAL BLOCKS failures=0"。
 
-const OB = preload("res://scripts/characters/op_blocks.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Ch = preload("res://scripts/characters/character.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")

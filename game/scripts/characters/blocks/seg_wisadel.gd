@@ -1,5 +1,5 @@
 ## 干员积木 · seg_wisadel（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_suzuran.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const WdVg = preload("res://scripts/characters/blocks/vis_growth.gd")   # 可见成长 #129 / #130（docs/163 §5）：魂灵之影副体与体型
 
