@@ -5,8 +5,12 @@
 所以进度是真实的，还能说清当前在读哪一类。GDScript 的 ResourceLoader.get_dependencies 不列 preload（实测为空），
 导出包里又没有源码可扫，所以离线生成。表过期只会让进度粗一点：漏掉的脚本在最后读 main.tscn 时一并编译。
 
-  python tools/gen_boot_order.py          # 重写 game/data/boot_order.json
+  python tools/gen_boot_order.py          # 重写 game/data/boot_order.json 与 boot_game_order.json
   python tools/gen_boot_order.py --check  # 只比对，过期时退出码 1
+
+boot_game_order.json（12-03，docs/50 §51）：game.gd 那一圈之外、标题页还没读过的对局脚本，同样叶子在前。
+载入页出发时逐个读（title.gd _game_pre_step），最后才读 game.gd 整圈；以前全在 game.gd 那一次 load() 里一起编译，
+网页 wasm 堆的临时峰值把容量撑到 286 MB。
 """
 import json, os, re, sys
 
@@ -59,7 +63,7 @@ def deps(p):
     return EXT_RES.findall(src)
 
 
-def ordered_dependencies(start):
+def ordered_dependencies(start, extra=(), keep_start=False):
     """叶子在前；互相 preload 的一圈脚本（强连通分量，game.gd 与它的各模块约 40 个）读其中任何一个都会整圈一起编译，
     所以按分量排：一个分量排在它依赖的所有分量之后（Tarjan 的输出顺序正是这样），圈外的依赖先一个个读完，
     整圈只占一项、标 heavy（启动页先把「正在读什么」画出来再读；网页没有线程，这一项会卡一下）。
@@ -76,6 +80,8 @@ def ordered_dependencies(start):
 
     sys.setrecursionlimit(10000)
     walk(start)
+    for r in extra:
+        walk(r)
     index, low, stack, on, comps, c = {}, {}, [], set(), [], [0]
 
     def strong(v):
@@ -100,9 +106,12 @@ def ordered_dependencies(start):
             comps.append(comp)
 
     strong(start)
+    for r in extra:
+        if r not in index:
+            strong(r)
     items = []
     for comp in comps:
-        if start in comp:
+        if start in comp and not keep_start:
             continue   # main.tscn 由启动页最后读，读完就建标题页
         if len(comp) == 1:
             items.append([comp[0], label(comp[0])])
@@ -117,11 +126,38 @@ def build():
     return {"_doc": "启动页预读顺序（tools/gen_boot_order.py 生成，叶子在前、互相引用的一圈合成一项；勿手改）", "items": items}
 
 
+GAME_OUT = os.path.join(GAME, "data", "boot_game_order.json")
+GAME_HUB = "res://scripts/game.gd"
+# game.gd 成员初始化里 load(...).new(self) 的子系统 / 界面模块（不 preload，免得和 game.gd 成一圈整圈编译）；
+# 缩进更深的（用到时才读的 getter 里的 _lz_x = load(...)）不算
+GAME_MODS = re.compile(r'^(?:var \w+ = |\t\w+ = )load\("(res://[^"]+\.gd)"\)\.new\(self\)', re.M)
+GAME_SKIP = {"res://scripts/run/autotest.gd"}   # 只在开发版
+
+
+def build_game(boot):
+    """对局这一圈之外、启动页（boot_order + 干员表）没读过的依赖，叶子在前；game.gd 整圈本身不列（最后由 _game() 读）。"""
+    have = set(i[0] for i in boot["items"])
+    op = os.path.join(GAME, "data", "boot_operator_order.json")
+    if os.path.exists(op):
+        have |= set(i[0] for i in json.load(open(op, encoding="utf-8")))
+    with open(os.path.join(GAME, "scripts", "game.gd"), encoding="utf-8") as fh:
+        mods = [m for m in GAME_MODS.findall(fh.read()) if m not in GAME_SKIP]
+    items = [i[:2] for i in ordered_dependencies(GAME_HUB, mods, keep_start=True) if i[0] not in have]
+    return {"_doc": "出发时载入页逐个预读的对局脚本（tools/gen_boot_order.py 生成，叶子在前、game.gd 整圈不列；勿手改）", "items": items}
+
+
 def main():
-    operator_only = "--operators" in sys.argv
-    path = os.path.join(GAME, "data", "boot_operator_order.json") if operator_only else OUT
-    data = ordered_dependencies("res://scripts/characters/data_operator.gd") if operator_only else build()
-    count = len(data if operator_only else data['items'])
+    if "--operators" in sys.argv:
+        data = ordered_dependencies("res://scripts/characters/data_operator.gd")
+        _emit(os.path.join(GAME, "data", "boot_operator_order.json"), data, len(data))
+        return
+    boot = build()
+    _emit(OUT, boot, len(boot["items"]))
+    gm = build_game(boot)
+    _emit(GAME_OUT, gm, len(gm["items"]))
+
+
+def _emit(path, data, count):
     text = json.dumps(data, ensure_ascii=False, indent=0) + "\n"
     if "--check" in sys.argv:
         cur = open(path, encoding="utf-8").read() if os.path.exists(path) else ""

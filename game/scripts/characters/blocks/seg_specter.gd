@@ -1,5 +1,5 @@
 ## 干员积木 · seg_specter（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_irene.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const H3_GHOST := Color(0.75, 0.85, 0.95)
 
@@ -18,18 +18,6 @@ static func _h3sp(o) -> Dictionary:
 
 static func h3_saw_r(o, a: Dictionary) -> float:
 	return _h3_mults(o, float(a.get("r", 120.0)) * o.stat(&"op_range"), a.get("r_mults", []))
-
-
-## 普攻间隔（data_operator 起手）：every ÷ 攻速，再按 cd_div / cd_mult（同手写的除乘顺序），× 局部 interval
-static func h3_attack_cd(o, a: Dictionary) -> float:
-	var cdv: float = float(a.get("every", 1.0)) / o.stat(&"op_aspd")
-	for m in a.get("cd_div", _EA):
-		if cond_true(o, m.get("cond", _ED)):
-			cdv /= float(m.get("value", 1.0))
-	for m in a.get("cd_mult", _EA):
-		if cond_true(o, m.get("cond", _ED)):
-			cdv *= float(m.get("value", 1.0))
-	return cdv * float(o.loc.interval)
 
 
 static func _h3_any_skill(o) -> bool:
@@ -300,7 +288,7 @@ static func _g202_whirl_end(o, a: Dictionary, sp: Dictionary) -> void:
 		o.log_hit("锯鸣·震地")
 		o.deal_damage(e, d)
 		if not e.dead:
-			displace_one(o, e, o.pos, {"dir": "push", "dist": float(rs.get("push", 60.0)), "elite_mult": 0.5})
+			_S(&"seg_angelina").displace_one(o, e, o.pos, {"dir": "push", "dist": float(rs.get("push", 60.0)), "elite_mult": 0.5})
 	_FXR.ev(o, "su_quake", {"r": r})   # 转平面（docs/268）：只画
 	o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 4), "r": r, "r0": r * 0.25, "life": 0.45, "col": Color(1.7, 0.4, 0.5), "floor": true, "w": 4.0, "alpha": 0.95})
 	o.fx({"kind": "ring", "pos": o.pos + Vector2(0, 4), "r": r * 0.7, "r0": r * 0.1, "life": 0.35, "col": H3_GHOST, "floor": true, "w": 2.5, "alpha": 0.8})

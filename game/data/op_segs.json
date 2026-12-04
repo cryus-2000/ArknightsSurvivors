@@ -1,0 +1,80 @@
+{
+ "angelina": [],
+ "dusk": [
+  "seg_eyjafjalla",
+  "seg_skalter",
+  "seg_ulpianus"
+ ],
+ "exusiai": [],
+ "eyjafjalla": [
+  "seg_eyjafjalla",
+  "seg_ulpianus"
+ ],
+ "fiammetta": [
+  "seg_eyjafjalla"
+ ],
+ "gladiia": [
+  "seg_eyjafjalla",
+  "seg_ulpianus"
+ ],
+ "hoshiguma": [],
+ "irene": [
+  "seg_irene"
+ ],
+ "kaltsit": [],
+ "lappland": [
+  "seg_lappland",
+  "seg_skadi"
+ ],
+ "ling": [
+  "seg_skalter"
+ ],
+ "logos": [
+  "seg_eyjafjalla",
+  "seg_logos",
+  "seg_ulpianus"
+ ],
+ "lumen": [
+  "seg_lumen"
+ ],
+ "mizuki": [
+  "seg_mizuki"
+ ],
+ "phantom": [],
+ "saria": [
+  "seg_saria"
+ ],
+ "shu": [
+  "seg_skalter"
+ ],
+ "siege": [
+  "seg_siege"
+ ],
+ "skadi": [
+  "seg_skadi"
+ ],
+ "skalter": [
+  "seg_skalter"
+ ],
+ "specter_unchained": [
+  "seg_specter"
+ ],
+ "surtr": [
+  "seg_irene",
+  "seg_ulpianus"
+ ],
+ "suzuran": [
+  "seg_suzuran"
+ ],
+ "texas": [],
+ "ulpianus": [
+  "seg_eyjafjalla",
+  "seg_skadi",
+  "seg_ulpianus"
+ ],
+ "wisadel": [
+  "seg_specter",
+  "seg_wisadel"
+ ],
+ "_base": []
+}

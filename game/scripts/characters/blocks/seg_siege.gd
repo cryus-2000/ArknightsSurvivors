@@ -1,5 +1,5 @@
 ## 干员积木 · seg_siege（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_mizuki.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 
 # ---------------------------------------------------------------- 推进之王：锤击

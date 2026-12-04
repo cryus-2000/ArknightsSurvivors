@@ -1,6 +1,6 @@
 extends Node
 const AP = preload("res://scripts/characters/blocks/attack_phases.gd")
-const OB = preload("res://scripts/characters/blocks/seg_skalter.gd")
+const OB = preload("res://scripts/characters/blocks/ob_hw.gd")
 const Fixture = preload("res://tests/data_ops/attack_phases_fixture.gd")
 var checks := 0
 var failures := 0

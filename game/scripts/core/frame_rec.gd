@@ -70,6 +70,8 @@ func _print_mem(tag: String) -> void:
 		# 镜头：可见世界高（世界像素，2 世界像素 = 1 美术像素）、zoom、1 美术像素占几个物理像素（手机三档统一镜头用，docs/50 §32）
 		print("PF VIEW %s view_h=%.0f zoom=%.3f art_px=%.2f phys_h=%.0f" % [tag, sc.view_size().y, sc.cam.zoom.x,
 			2.0 * sc.cam.zoom.x * vp.get_final_transform().x.x, vp.get_visible_rect().size.y * vp.get_final_transform().x.x])
+	if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--heapprobe"):
+		load("res://scripts/core/heap_probe.gd").report(tag, get_tree(), tag == "late")   # wasm 堆分项（docs/50 §50）
 	if tag == "game+5s" or tag.begins_with("t="):
 		_print_tex_breakdown()
 		if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--texdump"):
@@ -366,7 +368,7 @@ func _print_tex_breakdown() -> void:
 	tops.sort_custom(func(a, b): return a[0] > b[0])
 	var gs: Array = groups.keys()
 	gs.sort_custom(func(a, b): return groups[a] > groups[b])
-	print("PF MEMHALF on=%s halved=%d kept2x=%d crop=%s crop_saved=%.1fMB" % [A.half_enemy_on(), A.half_n, A.half_keep, A.enemy_crop_on(), A.crop_saved])
+	print("PF MEMHALF on=%s halved=%d kept2x=%d crop=%s crop_saved=%.1fMB opcrop=%s n=%d saved=%.1fMB" % [A.half_enemy_on(), A.half_n, A.half_keep, A.enemy_crop_on(), A.crop_saved, A.op_crop_on(), A.op_crop_n, A.op_crop_saved])
 	print("PF MEMTEX groups " + "  ".join(gs.slice(0, 12).map(func(k): return "%s=%.0fMB" % [k, groups[k]])))
 	print("PF MEMTEX top " + "  ".join(tops.slice(0, 12).map(func(x): return "%s(%s)=%.1f" % [x[1], x[2], x[0]])))
 	# 局内增长定位（11-08，docs/319 §9）：贴图缓存去重合计、与上一行比新进缓存的贴图（按大小）

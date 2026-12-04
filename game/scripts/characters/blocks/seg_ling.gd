@@ -5,7 +5,7 @@
 ## 召唤物本身全用 docs/61 §15 的 blocks.summons（chase / follow、decoy、anim）；本文件只管「谁算龙、满了顶掉谁、龙散去时给什么」。
 ## 天赋层数放 o.gn（docs/202 的扩展状态，光环 per: gn:drink 直接读）。没带 verb.lg_* 的干员一律不走本文件。
 ## 确定性：玩法不取随机数（目标按距离 / Boss 优先 / id）；画面只用 g.vrng。
-extends "res://scripts/characters/blocks/seg_gladiia.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 ## 计入「挑灯问梦」上限的龙（精二「落笔成龙」的墨龙 mo 不计、也不触发天赋）
 const LG_KINDS := ["qp", "xy", "xy2", "xj", "xj2"]

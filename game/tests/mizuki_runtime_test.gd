@@ -257,7 +257,7 @@ func test_s3_original() -> void:
  g.enemies_sys.build_grid()
  var hp: float=g.hp
  g.fx=[]
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  for i in enemies.size():
   ok(enemies[i].hp<enemies[i].maxhp,"S3 full centered area hits direction %d"%i)
   ok((enemies[i].stun>0.0)==(i<3),"S3 only lowest three receive extra-hit control %d"%i)
@@ -268,34 +268,34 @@ func test_s3_original() -> void:
  for e in enemies:
   e.hp=e.maxhp
   e.stun=0.0
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  ok(enemies.filter(func(e):return e.stun>0.0).size()==3,"S2 overlap does not add a fourth S3 extra target")
  o.hw.mz.st.t_n=2.0
  for e in enemies:
   e.hp=e.maxhp
   e.stun=0.0
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  ok(enemies.filter(func(e):return e.stun>0.0).size()==4,"growth base-count increase remains active in S3")
  o.hw.mz.st.t_n=1.0
  o.s_t[2]=0.0
  for e in enemies:
   e.hp=e.maxhp
   e.stun=0.0
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  ok(enemies.any(func(e):return e.stun>=float(o.base("s2_bind",0.0))),"S2 binding duration is preserved")
  o.s_t[2]=14.0
  ok(o.hw.mz.delayed.is_empty(),"S3 no longer queues echo damage")
  ok(g.hp==hp,"S3 does not charge HP")
  for e in enemies:e.dead=true
  g.enemies_sys.build_grid()
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  ok(g.hp==hp,"S3 zero targets does not charge HP")
  var inside=target(o)
  var outside: Dictionary=g.spawner.spawn_enemy("runner",o.pos+Vector2(260,0))
  outside.hp=1000000.0
  outside.maxhp=outside.hp
  g.enemies_sys.build_grid()
- o.SegMizuki.h3_umbrella_release(o,o.B.attack)
+ load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umbrella_release(o,o.B.attack)
  ok(inside.hp<1000000.0 and outside.hp==1000000.0,"S3 extra hits stay inside actual area")
- ok(absf(o.hw.mz.s3_fx_radius-o.SegMizuki.h3_umb_radius(o,o.B.attack))<0.001,"area FX receives actual radius")
+ ok(absf(o.hw.mz.s3_fx_radius-load("res://scripts/characters/blocks/seg_mizuki.gd").h3_umb_radius(o,o.B.attack))<0.001,"area FX receives actual radius")
  o.on_leave()

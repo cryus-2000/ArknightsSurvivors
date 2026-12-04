@@ -3,7 +3,7 @@ extends RefCounted
 
 const OpDefs = preload("res://scripts/characters/operator_defs.gd")
 const OperatorContract = preload("res://scripts/characters/operator_contract.gd")   # 帧条 / 动画数据契约（docs/108 §10）
-const ObCheck = preload("res://scripts/characters/blocks/seg_angelina.gd")   # 积木校验入口（同 character.gd 原 ObCheck）
+const ObCheck = preload("res://scripts/characters/blocks/ob_hw.gd")   # 积木校验入口（同 character.gd 原 ObCheck）
 
 
 ## 招募时的干员 / 积木校验（约 2500 行，只读、只报错）：只在 debug 构建（编辑器、快检、批跑）跑，发布版每次招募不再跑（docs/101 S8）。

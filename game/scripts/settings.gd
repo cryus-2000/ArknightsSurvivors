@@ -197,6 +197,12 @@ func web_lean(mkey: String, dkey: String) -> bool:
 	return mobile_knob(mkey, 1.0) if mobile_web() else mobile_knob(dkey, 1.0)
 
 
+## 桌面包（Windows，非网页）也开的省内存项（12-03 用户：Windows 版闪退，网页那套释放桌面也要；docs/50 §52）。
+## 只放不改画面和声音的项；缺省开，--bal=web/<键>=0 退回旧路径
+func native_lean(key: String) -> bool:
+	return not OS.has_feature("web") and mobile_knob(key, 1.0)
+
+
 ## 字形缓存瘦身（docs/50 §30.4：桌面低画质一局下来字体缓存 173 个字号、161 张页、62 MB——引擎显存里最大的一块没对上的就是它）：
 ## 关掉亚像素定位（每个字形不再按 1/4 像素存 4 份；像素风的界面字看不出差别），并清掉已有缓存。手机网页开局做、进局再清一次标题页用过的字号
 const FONT_PATHS := ["res://fonts/ui.ttf", "res://fonts/ui_fallback.otf", "res://fonts/serif.ttf"]

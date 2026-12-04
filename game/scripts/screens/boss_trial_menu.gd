@@ -223,6 +223,7 @@ func _start() -> void:
 	if not Cfg.can_boss_trial() or boss_groups.is_empty():
 		return
 	Cfg.boss_trial_request = {"group": boss_groups[boss_pick.selected].duplicate(), "operator": op_ids[op_pick.selected], "growth": growth_pick.selected, "phase": phase_pick.selected + 1, "safe": safe_pick.button_pressed, "squad": squad_ids[maxi(0, squad_pick.selected)]}
+	load("res://scripts/screens/title_base.gd").game_pre()   # 对局脚本逐个先读，game.gd 整圈最后编译（docs/50 §51）
 	get_tree().change_scene_to_file("res://game.tscn")
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed and Pad.kc(event) == KEY_ESCAPE:

@@ -139,13 +139,17 @@ def main():
     ap.add_argument("--ref", default="HEAD")
     ap.add_argument("--no-zip", action="store_true")
     ap.add_argument("--ea", action="store_true", help="Label this build as Early Access")
-    encryption = ap.add_mutually_exclusive_group()
+    ap.add_argument("--theme", help="只带这一个主题（game/themes/<id>）：别的主题目录不进包，build.json 写 theme（同 Toy 包，docs/391 T-R1）；"
+                    "标题页少于两个主题时不出现「切换主题」。文件名加 _<id>（12-03 用户：Windows 包先只放水月）")
+    encryption =ap.add_mutually_exclusive_group()
     encryption.add_argument("--encrypted", action="store_true", help="Encrypt packed resources (default); never fall back")
     encryption.add_argument("--unencrypted", action="store_true", help="Local diagnostic only; never a public release")
     a = ap.parse_args()
     a.encrypted = not a.unencrypted
     audience = "diagnostic" if a.unencrypted else ("internal" if a.ea else "public")
     label = "_Diagnostic" if a.unencrypted else ("_Internal_EA_Encrypted" if a.ea else "_Public_Encrypted")
+    if a.theme:
+        label += "_" + a.theme
     # Check before touching staging/output directories. Missing secrets or templates fail closed.
     if a.encrypted:
         encrypted_template, encryption_key = encrypted_release.template_and_key()
@@ -163,6 +167,20 @@ def main():
         return
     with godot_runner.file_lock(EXPORT_LOCK):
         build(a, commit, date, audience, label, *secrets)
+
+
+def theme_only(src, binfo, theme):
+    """只留一个主题包：删掉副本里 game/themes/ 下别的主题目录，build.json 写 theme（ThemePack.id() 读；同 export_web.theme_only）"""
+    td = os.path.join(src, "game", "themes")
+    if not os.path.isfile(os.path.join(td, theme, "theme.json")):
+        sys.exit("--theme %s：副本里没有 game/themes/%s/theme.json" % (theme, theme))
+    gone = []
+    for t in sorted(os.listdir(td)):
+        if t != theme and os.path.isdir(os.path.join(td, t)):
+            shutil.rmtree(os.path.join(td, t))
+            gone.append(t)
+    binfo["theme"] = theme
+    print("[主题] 只带 %s%s" % (theme, ("（去掉 %s）" % "、".join(gone)) if gone else ""), flush=True)
 
 
 def build(a, commit, date, audience, label, encrypted_template, encryption_key):
@@ -191,6 +209,8 @@ def build(a, commit, date, audience, label, encrypted_template, encryption_key):
     binfo["commit"] = commit
     binfo["built"] = date
     binfo["audience"] = audience
+    if a.theme:
+        theme_only(src, binfo, a.theme)
     binfo["encrypted"] = a.encrypted
     if a.ea:
         binfo["channel"] = "EA"

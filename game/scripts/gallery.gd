@@ -130,7 +130,7 @@ func _warm_demo() -> void:
 	ResourceLoader.load_threaded_request("res://scripts/characters/data_operator.gd")
 	if _mobile_trim():
 		return   # 手机网页不预读整局贴图（docs/319 §2：全员 V6 特效 + 全部敌人 + 白剪影约 260 MB，真机开局 600 MB 的大头）；演示首点现读，慢一点
-	var G = load("res://scripts/game.gd")
+	var G = load("res://scripts/screens/title_base.gd")._game()   # 对局脚本逐个先读，game.gd 整圈最后编译（docs/50 §51）
 	var enemies: Array = []   # 敌人帧条：一局开局要算白色剪影（受击闪白）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
@@ -175,6 +175,7 @@ func _demo_start(cid: String, sz: Vector2i) -> void:
 	demo_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	demo_vp.handle_input_locally = false
 	add_child(demo_vp)
+	load("res://scripts/screens/title_base.gd").game_pre()
 	demo_game = load("res://game.tscn").instantiate()
 	demo_game.demo_op = cid
 	demo_game.demo_sys.configure(demo_stage, demo_mode)
@@ -193,6 +194,7 @@ func _enemy_demo_start(eid: String, sz: Vector2i) -> void:
 	demo_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	demo_vp.handle_input_locally = false
 	add_child(demo_vp)
+	load("res://scripts/screens/title_base.gd").game_pre()
 	demo_game = load("res://game.tscn").instantiate()
 	demo_game.demo_op = "mizuki"    # 沿用演示场景的 HUD、音乐、玩家输入隔离
 	demo_game.demo_enemy = eid
@@ -588,7 +590,7 @@ func _doctor_entry() -> Dictionary:
 	var forms := _doctor_forms(dd)
 	var f0: Dictionary = forms[0]
 	return {"id": "doctor", "name": dd.get("name", "博士"), "en": dd.get("en", "DOCTOR"), "tag": "指挥 · 随行", "forms": forms,
-		"stats": [["回复", "随队长"], ["移速", str(int(round(float(ds.get("move_speed", 150)) * Bal.v("squad/leader_speed_mult", 1.1))))],
+		"stats": [["回复", "随队长"], ["移速", str(int(round(float(ds.get("move_speed", 150)) * Bal.v("squad/leader_speed_mult", 1.2))))],
 			["闪避", "%d%%" % int(Bal.v("squad/leader_dodge", float(ds.get("dodge", 0.0))) * 100.0)], ["拾取", str(int(ds.get("pickup", 70)))]],
 		"chips": Array(preload("res://scripts/core/theme_text.gd").t("gallery.doctor_chips", "随行|指挥|排异").split("|")), "cls": "", "col": UI.STEEL,
 		"od": {"tex": f0.tex, "frames": int(f0.frames), "hires": A.hires_of(f0.tex)},

@@ -34,7 +34,7 @@ func _ready() -> void:
 		"spin": 0.45, "burst": 0.3, "anim": "doll_spin", "src": "替身闪现", "spins": int(base.flash_spins), "spin_gap": float(base.flash_gap), "max_n": int(base.get("flash_n", 0))}
 	for f in 50:
 		if f == 10:
-			o.SegSkalter.h3_doll_flash(o, b)
+			load("res://scripts/characters/blocks/seg_specter.gd").h3_doll_flash(o, b)
 		for e in g.enemies:
 			e.pos = e.get("pos0", e.pos)
 			e["pos0"] = e.pos

@@ -16,16 +16,16 @@ func _process(_dt: float) -> void:
 	set_process(false)
 	g.set_process(false)
 	var op = g.squad.get_op("wisadel")
-	var OB = load("res://scripts/characters/op_blocks.gd")   # 维什戴尔已迁成数据干员（docs/61 §21）：落地 / 爆炸画面在积木段 h4_impact_fx / h4_burst_fx
+	var OB = load("res://scripts/characters/blocks/ob_hw.gd")   # 维什戴尔已迁成数据干员（docs/61 §21）：落地 / 爆炸画面在积木段 h4_impact_fx / h4_burst_fx
 	check(op != null, "Wisadel initialized")
 	check(g.tex.get("fx_wisadel_cannon") != null, "cannon artwork loaded")
 	if op != null:
 		for variant in 4:
 			g.fx.clear()
 			if variant < 2:
-				OB.h4_impact_fx(op, g.ppos + Vector2(150, 0), 80.0, variant == 0)
+				load("res://scripts/characters/blocks/seg_wisadel.gd").h4_impact_fx(op, g.ppos + Vector2(150, 0), 80.0, variant == 0)
 			else:
-				OB.h4_burst_fx(op, g.ppos + Vector2(150, 0), 110.0, variant == 2)
+				load("res://scripts/characters/blocks/seg_wisadel.gd").h4_burst_fx(op, g.ppos + Vector2(150, 0), 110.0, variant == 2)
 			var sprites: Array = g.fx.filter(func(f): return f.get("name", "") in ["fx_wisadel_cannon", "fx_wd_cannon_nr"])   # fx_wd_cannon_nr：fx/wd_ring = 0 的去蓝紫环帧条（docs/220 §5）
 			check(sprites.size() == 1, "basic/skill cannon uses one animation: %d" % variant)
 			if not sprites.is_empty():
@@ -43,7 +43,7 @@ func _process(_dt: float) -> void:
 		g.tex["fx_wisadel_cannon"] = null
 		g.tex["fx_wd_cannon_nr"] = null
 		g.fx.clear()
-		OB.h4_burst_fx(op, g.ppos, 100.0)
+		load("res://scripts/characters/blocks/seg_wisadel.gd").h4_burst_fx(op, g.ppos, 100.0)
 		check(not op.pfx.is_empty(), "missing texture procedural fallback")
 		g.tex["fx_wisadel_cannon"] = saved
 		g.tex["fx_wd_cannon_nr"] = saved_nr
@@ -71,10 +71,10 @@ func check_density_target(op, blocks) -> void:
 	var first: Dictionary = g.spawner.spawn_enemy("bone", g.ppos + Vector2(-100, 0))
 	var spec := {"aoe": 35.0, "slack": 5.0}
 	g.enemies_sys.build_grid()
-	check(is_same(blocks._h4_wd_target(op, spec, 200.0), first), "single cannon target")
+	check(is_same(load("res://scripts/characters/blocks/seg_wisadel.gd")._h4_wd_target(op, spec, 200.0), first), "single cannon target")
 	var second: Dictionary = g.spawner.spawn_enemy("bone", g.ppos + Vector2(103, 0))
 	g.spawner.spawn_enemy("bone", g.ppos + Vector2(118, 0))
 	g.enemies_sys.build_grid()
-	check(is_same(blocks._h4_wd_target(op, spec, 200.0), second), "denser cannon target inside distance slack")
+	check(is_same(load("res://scripts/characters/blocks/seg_wisadel.gd")._h4_wd_target(op, spec, 200.0), second), "denser cannon target inside distance slack")
 	spec.slack = 2.0
-	check(is_same(blocks._h4_wd_target(op, spec, 200.0), first), "denser cannon target outside slack is ignored")
+	check(is_same(load("res://scripts/characters/blocks/seg_wisadel.gd")._h4_wd_target(op, spec, 200.0), first), "denser cannon target outside slack is ignored")

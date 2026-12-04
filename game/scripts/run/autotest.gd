@@ -9,6 +9,14 @@ const D = preload("res://scripts/data.gd")
 const UM = preload("res://scripts/ui_motion.gd")
 const MotionShot = preload("res://scripts/run/motion_shot.gd")   # --motionshot / --motionrec / --motionperf / --motionpress（docs/62）
 static var _tworun_n := 0   # --tworuns：已结束的局数（静态，跨场景）
+
+
+## 同一进程连开几局（--tworuns = 2；--nruns=<N> 看跨局内存累积，docs/50 §52）
+static func _nruns() -> int:
+	for a in Cfg.dev_args():
+		if a.begins_with("--nruns="):
+			return maxi(1, int(a.substr(8)))
+	return 2 if Cfg.dev_args().has("--tworuns") else 1
 var g: Game
 var mshot: MotionShot
 var winshot := false
@@ -1097,7 +1105,7 @@ func step() -> void:
 				g.hp = 900.0
 				g.t = 150.0
 				for bt in a.substr(11).split(","):
-					var b := g.spawner.spawn_enemy(bt.trim_suffix("2"), g.ppos + Vector2(230, -40))
+					var b = g.spawner.spawn_enemy(bt.trim_suffix("2"), g.ppos + Vector2(230, -40))
 					b.age = 5.0
 					if bt.ends_with("2"):
 						g.bai.setup_preview_phase2(b)   # 与演练 / 图鉴使用同一阵营、形态和技能初始化。
@@ -1133,7 +1141,7 @@ func step() -> void:
 				g.t = 150.0
 				var grp: Array = []
 				for bt in a.substr(12).split(","):
-					var b := g.spawner.spawn_enemy(bt, g.ppos + Vector2(230 + 90 * grp.size(), -40))
+					var b = g.spawner.spawn_enemy(bt, g.ppos + Vector2(230 + 90 * grp.size(), -40))
 					b.age = 5.0
 					if not b.boss:
 						continue
@@ -1172,7 +1180,7 @@ func step() -> void:
 				g.t = 600.0
 				g.ending = eid
 				g.endg.cur = eid
-				var b := g.spawner.spawn_enemy(str(D.ENDINGS[eid].boss), g.ppos + Vector2(230, -40))
+				var b = g.spawner.spawn_enemy(str(D.ENDINGS[eid].boss), g.ppos + Vector2(230, -40))
 				b.age = 5.0
 				g.bosses.append(b)
 				g.boss = b
@@ -1364,7 +1372,7 @@ func step() -> void:
 		pool.off = previous
 		print("MATERIALSHOT %s particles=%d optical=%s" % [names[index], pool.pos.size(), g.optical_on])
 	# --shots 在平衡模式下也生效（平衡分支会提前 return）：特效连拍用 --balance --nodeath 跳过精英化演出
-	if g.mode == g.Mode.BALANCE and g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless":
+	if g.mode == g.Mode.BALANCE and g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless" and not OS.has_feature("web"):   # 网页存不了 PNG（/tmp 不可写），整屏 get_image 还会临时占 ~22 MB 把 WASM 容量撑到 344（docs/50 §51）
 		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_%d.png" % g.at_frames)
 		if Cfg.dev_args().has("--clutterlog"):
 			_clutter_log()
@@ -1470,12 +1478,12 @@ func step() -> void:
 		# 10:00 最终 Boss 登场后给 3 分钟打完（之前 620 秒截断只留 20 秒，胜负基本看不出来）
 		if (g.state == g.S.DEAD or g.state == g.S.WIN or g.t > g.bal_maxt) and not bal_done:
 			bal_done = true
-			if Cfg.dev_args().has("--tworuns") and _tworun_n == 0:
+			if _tworun_n < _nruns() - 1:
 				# 连开两局的内存（docs/319 §7）：第一局到点按倒下进结算，停 4 秒 → 回标题 → 标题页照 --balance 自动再进一局；第二局正常收尾
-				_tworun_n = 1
+				_tworun_n += 1
 				g.hp = 0.0
 				g.state = g.S.DEAD
-				print("PF TWORUN end1 t=%.0f" % g.t)
+				print("PF TWORUN end%d t=%.0f" % [_tworun_n, g.t])
 				var ex := ""
 				for a2 in Cfg.dev_args():
 					if a2.begins_with("--rlexit="):
@@ -1485,8 +1493,8 @@ func step() -> void:
 				else:
 					g.get_tree().create_timer(4.0).timeout.connect(func(): g._do_action("title"))
 				return
-			if Cfg.dev_args().has("--tworuns"):
-				print("PF TWORUN end2 t=%.1f state=%d hp=%.1f maxt=%.0f" % [g.t, g.state, g.hp, g.bal_maxt])
+			if _nruns() > 1:
+				print("PF TWORUN end%d t=%.1f state=%d hp=%.1f maxt=%.0f" % [_tworun_n + 1, g.t, g.state, g.hp, g.bal_maxt])
 			if perf_on:
 				print("PERF ", JSON.stringify(_perf_summary()))
 			if outwin != null:
@@ -1865,7 +1873,7 @@ func step() -> void:
 	if Cfg.dev_args().has("--sptest") and g.at_frames % 120 == 0:
 		for o in g.squad.ops:
 			o.fill_sp()
-	if g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless":
+	if g.shot_at.has(g.at_frames) and DisplayServer.get_name() != "headless" and not OS.has_feature("web"):   # 同上（docs/50 §51）
 		g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/shot_%d.png" % g.at_frames)
 	if bosstest and g.at_frames > 610 and bm_boss.is_empty() and ba_boss.is_empty() and hd_boss.is_empty():   # --bossmoves / --bossacts 自己数、放完才退
 		g.get_tree().quit()
@@ -1885,7 +1893,7 @@ func _bossacts_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(parts[0].trim_suffix("2"), g.ppos + Vector2(260, -40))
+		var b = g.spawner.spawn_enemy(parts[0].trim_suffix("2"), g.ppos + Vector2(260, -40))
 		b.age = 5.0
 		g.bosses.append(b)
 		g.boss = b
@@ -1894,7 +1902,7 @@ func _bossacts_step(spec: String) -> void:
 		if parts[0] == "knight_boss2":
 			g.bai.setup_preview_phase2(b)   # 骑士直接二阶段（同 --bossmoves 的「2」后缀）：一阶段到半血卡点会入潮离场
 		if parts.size() > 1:
-			var m := g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-260, -60))
+			var m = g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-260, -60))
 			m.age = 5.0
 			b.partner = m
 			m.partner = b
@@ -1973,7 +1981,7 @@ func _hardendemo_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(parts[0], g.ppos + Vector2(260, -40))
+		var b = g.spawner.spawn_enemy(parts[0], g.ppos + Vector2(260, -40))
 		b.age = 5.0
 		g.bosses.append(b)
 		g.boss = b
@@ -2085,7 +2093,7 @@ func _bossmoves_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b := g.spawner.spawn_enemy(type, g.ppos + Vector2(230, -40))
+		var b = g.spawner.spawn_enemy(type, g.ppos + Vector2(230, -40))
 		b.age = 5.0
 		if parts[0].ends_with("2"):
 			g.bai.setup_preview_phase2(b)
@@ -2097,7 +2105,7 @@ func _bossmoves_step(spec: String) -> void:
 			g.final_boss = b
 		bm_boss = b
 		if parts.size() > 1:
-			var m := g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-200, -60))
+			var m = g.spawner.spawn_enemy(parts[1], g.ppos + Vector2(-200, -60))
 			m.age = 5.0
 			b.partner = m
 			m.partner = b

@@ -1,5 +1,5 @@
 ## 干员积木 · seg_skalter（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_saria.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const E5_ANIM_KEYS := ["idle", "run", "attack", "spawn"]
 
@@ -12,21 +12,6 @@ static func e5_ids(hits: Array) -> Dictionary:
 	for e in hits:
 		out[int(e.id)] = true
 	return out
-
-
-## blocks 里有没有写 among 的积木（data_operator._init 查一次；没有就不记命中表）
-static func e5_scan(n) -> bool:
-	if n is Dictionary:
-		if n.has("among"):
-			return true
-		for k in n:
-			if e5_scan(n[k]):
-				return true
-	elif n is Array:
-		for x in n:
-			if e5_scan(x):
-				return true
-	return false
 
 
 ## shape.circle 的 band / among：伤害口径同 area_hit（× vs_elite、log_hit、命中特效），多两道筛选；不击退、不眩晕

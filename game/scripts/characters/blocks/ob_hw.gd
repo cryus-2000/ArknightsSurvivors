@@ -55,11 +55,11 @@ static func hw_init(o) -> void:
 	_hw_tags(o.B, tags)
 	for t in tags:   # 各段的状态一开始就建好（免得「第一次用到才建」时，之前的询问读不到）
 		if t in HW2_TAGS:
-			_F()._hw2(o)
+			_hw2(o)
 		elif t in HW3_TAGS:
-			_F()._hw3(o)
+			_S(&"seg_logos")._hw3(o)
 		elif t in HW4_TAGS:
-			_F()._hw4(o)
+			_S(&"seg_ulpianus")._hw4(o)
 		elif t in HW5_TAGS:
 			_hw5(o)
 	h3_init(o, tags)   # 手写迁移段第 3 批
@@ -107,7 +107,7 @@ static func hw_basis(o, k: String) -> float:
 		"hit":
 			return float(o.hw.hit_dmg)
 		"atk":   # 逻各斯段：攻击值（base × 加成 × attack.atk_mults）
-			return _F().hw_atk(o)
+			return hw_atk(o)
 	return 0.0
 
 
@@ -208,19 +208,19 @@ static func hw_tick(o, dt: float) -> bool:
 	if h4_on(o):   # 手写迁移段第 4 批（true = 本帧不起手：跃空锤在空中）
 		b3 = h4_tick(o, dt) or b3
 	if h.has("anchor"):   # 乌尔比安段：计时 → 锚 → 掀飞（手写 update 开头的先后）
-		_F()._hw4_tick(o, dt)
+		_S(&"seg_ulpianus")._hw4_tick(o, dt)
 	if not h.waves.is_empty():
-		_F()._hw_waves(o, dt)
+		_S(&"seg_skadi")._hw_waves(o, dt)
 	if h.has("bolts"):   # 逻各斯段：锁定 → 咒域（手写 update 的先后：锁定、咒域、地面咒文、咒文弹）
 		if not h.lock.is_empty():
-			_F()._hw3_lock(o, dt)
+			_S(&"seg_logos")._hw3_lock(o, dt)
 		if not h.fan.is_empty():
-			_F()._hw3_fan(o, dt)
+			_S(&"seg_logos")._hw3_fan(o, dt)
 	var busy := false
 	if h.has("shells"):   # 艾雅法拉段：地面 / 点燃 / 抛射 / 后续弹 / 喷发；喷发序列期间不起手
-		busy = _F()._hw2_tick(o, dt)
+		busy = _hw2_tick(o, dt)
 	if h.has("bolts"):
-		_F()._hw3_bolts(o, dt)
+		_S(&"seg_logos")._hw3_bolts(o, dt)
 	if h.has("links"):   # 精英化第 2 批段：咒文链、低弧抛射、掷锚
 		_hw5_tick(o, dt)
 	return busy or b3
@@ -228,23 +228,25 @@ static func hw_tick(o, dt: float) -> bool:
 
 ## 延迟队列之后、起手之前再问一次：这件事没做完就不起手（锚在外面）
 static func hw_busy(o) -> bool:
-	return _F().hw4_busy(o)
+	return hw4_busy(o)
 
 
 ## 技能上层（data_operator._draw_skill_over）
 static func hw_draw_over(o) -> void:
-	_F().hw_draw_waves(o, true)
-	_F().hw_draw_shells(o)
+	if hw_on(o) and not o.hw.waves.is_empty():   # docs/415：同 hw_draw_waves 开头的返回条件
+		_S(&"seg_skadi").hw_draw_waves(o, true)
+	if o.hw.has("shells") and (not o.hw.erupts.is_empty() or not o.hw.lobs.is_empty() or _segs.has(&"seg_eyjafjalla")):   # 喷发 / 抛射 / 火弹只由艾雅法拉段产生
+		_S(&"seg_eyjafjalla").hw_draw_shells(o)
 	if o.hw.has("links"):   # 精英化第 2 批段
-		_F().hw_draw_lobs(o)
-		_F().hw_draw_links(o)
-		_F().hw_draw_runes(o)
-		_F().hw_draw_hooks(o)
+		_S(&"seg_eyjafjalla").hw_draw_lobs(o)
+		hw_draw_links(o)
+		hw_draw_runes(o)
+		_S(&"seg_ulpianus").hw_draw_hooks(o)
 	if o.hw.has("anchor"):
-		_F().hw_draw_tether(o)
-		_F().hw_draw_mute(o)
+		_S(&"seg_ulpianus").hw_draw_tether(o)
+		_S(&"seg_ulpianus").hw_draw_mute(o)
 	if o.hw.has("bolts"):
-		_F().hw_draw_logos_over(o)
+		_S(&"seg_logos").hw_draw_logos_over(o)
 	h3_draw_over(o)   # 手写迁移段第 3 批
 	if h4_on(o):
 		h4_draw_over(o)   # 手写迁移段第 4 批
@@ -255,10 +257,11 @@ static func hw_draw_auras(o) -> void:
 	h3_draw_auras(o)   # 手写迁移段第 3 批
 	if h4_on(o):
 		h4_draw_auras(o)   # 手写迁移段第 4 批
-	_F().hw_draw_pulse_ring(o)
-	_F().hw_draw_look(o, "auras")
+	if o.hw.has("shells") and (not o.hw.pulse.is_empty() or _segs.has(&"seg_eyjafjalla")):   # docs/415：pulse 只由艾雅法拉段设置；段没读过就永远不亮（只画）
+		_S(&"seg_eyjafjalla").hw_draw_pulse_ring(o)
+	hw_draw_look(o, "auras")
 	if o.hw.has("fan"):
-		_F().hw_draw_fan(o)
+		_S(&"seg_logos").hw_draw_fan(o)
 
 
 ## 地面层（data_operator.draw_entities_floor）
@@ -267,22 +270,24 @@ static func hw_draw_floor(o) -> void:
 	if h4_on(o):
 		h4_draw_floor(o)   # 手写迁移段第 4 批
 	if o.hw.has("links"):
-		_F().hw_draw_melt(o)
+		hw_draw_melt(o)
 	if o.hw.has("glc"):
-		_F().gl_draw_floor(o)   # docs/202 歌蕾蒂娅：沉底的锁链
-	_F().hw_draw_waves(o)
-	_F().hw_draw_pools(o)
-	_F().hw_draw_rune_floor(o)
+		_S(&"seg_gladiia").gl_draw_floor(o)   # docs/202 歌蕾蒂娅：沉底的锁链
+	if hw_on(o) and not o.hw.waves.is_empty():
+		_S(&"seg_skadi").hw_draw_waves(o)
+	if o.hw.has("pools") and not o.hw.pools.is_empty():   # docs/415：两个函数都只是遍历 pools 画图，空就什么都不画
+		_S(&"seg_eyjafjalla").hw_draw_pools(o)
+		_S(&"seg_logos").hw_draw_rune_floor(o)
 
 
 ## 本体前后（data_operator.draw_body）
 static func hw_draw_body(o, front: bool) -> void:
 	if not front:
-		_F().hw_draw_look(o, "body")
+		hw_draw_look(o, "body")
 		if o.hw.has("wd") and h4_on(o):
-			_F().h4wd_draw_back(o)   # 维什戴尔：魂灵之影在本体身后
+			_S(&"seg_wisadel").h4wd_draw_back(o)   # 维什戴尔：魂灵之影在本体身后
 	if o.hw.has("fan"):
-		_F().hw_draw_fan_body(o, front)
+		_S(&"seg_logos").hw_draw_fan_body(o, front)
 
 
 # ---------------------------------------------------------------- 瞬时（data_operator._exec_list 缺省分支）
@@ -290,37 +295,37 @@ static func hw_draw_body(o, front: bool) -> void:
 static func hw_exec(o, b: Dictionary, at: Vector2) -> void:
 	match str(b.get("_tag", "")):
 		"shape.wave":
-			_F().hw_wave_start(o, b)
+			_S(&"seg_skadi").hw_wave_start(o, b)
 		"shape.shell":
-			_F().hw_shell_fire(o, b, false)
+			_S(&"seg_eyjafjalla").hw_shell_fire(o, b, false)
 		"verb.lob":
-			_F().hw_lob(o, b, at)
+			_S(&"seg_eyjafjalla").hw_lob(o, b, at)
 		"verb.affect":
-			_F().hw_affect(o, b, at)
+			hw_affect(o, b, at)
 		"shape.pool":
-			_F().hw_pool(o, b, at)
+			_S(&"seg_eyjafjalla").hw_pool(o, b, at)
 		"shape.bolt":
-			_F().hw_bolt_fire(o, b, false)
+			_S(&"seg_logos").hw_bolt_fire(o, b, false)
 		"shape.hit":
-			_F().hw_shape_hit(o, b)
+			_S(&"seg_logos").hw_shape_hit(o, b)
 		"verb.execute":
-			_F().hw_execute(o, b)
+			_S(&"seg_logos").hw_execute(o, b)
 		"verb.lock":
-			_F().hw_lock_start(o, b)
+			_S(&"seg_logos").hw_lock_start(o, b)
 		"verb.fan":
-			_F().hw_fan_start(o, b)
+			_S(&"seg_logos").hw_fan_start(o, b)
 		"verb.tether":
-			_F().hw_tether_start(o, b)
+			_S(&"seg_ulpianus").hw_tether_start(o, b)
 		"verb.stack":
-			_F().hw_stack(o, b)
+			_S(&"seg_ulpianus").hw_stack(o, b)
 		"verb.arm":
-			_F().hw_arm(o, b)
+			_S(&"seg_ulpianus").hw_arm(o, b)
 		"verb.timer":
-			_F().hw_timer(o, b)
+			_S(&"seg_ulpianus").hw_timer(o, b)
 		"verb.link":
-			_F().hw_link(o, b)
+			_S(&"seg_logos").hw_link(o, b)
 		"shape.hookshot":
-			_F().hw_hook_start(o, b)
+			_S(&"seg_ulpianus").hw_hook_start(o, b)
 		_:
 			h3_exec(o, b, at)   # 手写迁移段第 3 批
 			if h4_on(o):
@@ -398,13 +403,13 @@ static func hw_requiem_stack(o, e: Dictionary, s: Dictionary) -> bool:
 static func _hw5_tick(o, dt: float) -> void:
 	var h: Dictionary = o.hw
 	if not h.links.is_empty():
-		_F()._hw5_links(o, dt)
+		_S(&"seg_logos")._hw5_links(o, dt)
 	if not h.lobvol.is_empty():
-		_F()._hw5_lobs(o, dt)
+		_S(&"seg_eyjafjalla")._hw5_lobs(o, dt)
 	if not h.hooks.is_empty():
-		_F()._hw5_hooks(o, dt)
+		_S(&"seg_ulpianus")._hw5_hooks(o, dt)
 	if h.has("glc"):   # docs/202 歌蕾蒂娅：沉底的锁链 / 暗涌（seg_gladiia）
-		_F().gl_tick(o, dt)
+		_S(&"seg_gladiia").gl_tick(o, dt)
 
 
 # ---------------------------------------------------------------- 本段的校验
@@ -517,11 +522,11 @@ static func h3_on(o) -> bool:
 static func h3_init(o, tags: Dictionary) -> void:
 	for t in tags:
 		if t in SP_TAGS:
-			_F()._h3sp(o)
+			_S(&"seg_specter")._h3sp(o)
 		elif t in LM_TAGS:
-			_F()._h3lm(o)
+			_S(&"seg_lumen")._h3lm(o)
 		elif t in MZ_TAGS:
-			_F()._h3mz(o)
+			_S(&"seg_mizuki")._h3mz(o)
 		elif t in H3_TAGS:
 			_h3ir(o)
 
@@ -555,17 +560,17 @@ static func _h3_mults(o, v: float, arr) -> float:
 static func h3_tick(o, dt: float) -> bool:
 	var h: Dictionary = o.hw
 	if h.has("sp"):
-		return _F()._h3sp_tick(o, h.sp, dt)
+		return _S(&"seg_specter")._h3sp_tick(o, h.sp, dt)
 	if h.has("lm"):
-		_F()._h3lm_tick(o, h.lm, dt)
+		_S(&"seg_lumen")._h3lm_tick(o, h.lm, dt)
 	if h.has("ir"):
 		var ir: Dictionary = h.ir
-		_F()._h3_air_tick(o, ir, dt)
-		_F()._h3_strikes_tick(o, ir, dt)
+		_S(&"seg_irene")._h3_air_tick(o, ir, dt)
+		_S(&"seg_irene")._h3_strikes_tick(o, ir, dt)
 		ir.pcd = maxf(0.0, float(ir.pcd) - dt)
-		_F()._h3_stage_tick(o, ir, dt)
-		_F()._h3_followup_tick(o, ir, dt)
-		_F()._e3_ir_tick(o, ir, dt)
+		_S(&"seg_irene")._h3_stage_tick(o, ir, dt)
+		_S(&"seg_irene")._h3_followup_tick(o, ir, dt)
+		_S(&"seg_irene")._e3_ir_tick(o, ir, dt)
 	return false
 
 
@@ -575,33 +580,33 @@ static func h3_exec(o, b: Dictionary, at: Vector2) -> void:
 		"shape.thrust":
 			pass
 		"shape.cleave":
-			_F().h3_cleave(o, b, at)
+			_S(&"seg_irene").h3_cleave(o, b, at)
 		"verb.barrage":
-			_F().h3_barrage(o, b)
+			_S(&"seg_irene").h3_barrage(o, b)
 		"verb.followup":
-			_F().h3_followup(o, b)
+			_S(&"seg_irene").h3_followup(o, b)
 		"verb.lift_around":
-			_F().h3_lift_around(o, b, at)
+			_S(&"seg_irene").h3_lift_around(o, b, at)
 		"verb.mend":
-			_F().h3_mend(o, b)
+			_S(&"seg_lumen").h3_mend(o, b)
 		"verb.purge":
-			_F().h3_purge(o, b)
+			_S(&"seg_lumen").h3_purge(o, b)
 		"verb.light_rain":
-			_F().h3_light_rain(o, b)
+			_S(&"seg_lumen").h3_light_rain(o, b)
 		"verb.beam_window":
-			_F()._h3lm(o).beam_t = float(b.get("dur", 3.0))
+			_S(&"seg_lumen")._h3lm(o).beam_t = float(b.get("dur", 3.0))
 		"verb.tower":
-			_F().h3_tower_start(o, b)
+			_S(&"seg_lumen").h3_tower_start(o, b)
 		"verb.cast_push":
-			_F().h3_cast_push(o, b)
+			_S(&"seg_mizuki").h3_cast_push(o, b)
 		"verb.kill_heal":
-			_F().h3_kill_heal(o, b)
+			_S(&"seg_mizuki").h3_kill_heal(o, b)
 		"verb.heal_lamp":
-			_F()._h3_heal_lamp(o)
+			_S(&"seg_lumen")._h3_heal_lamp(o)
 		"verb.doll_flash":
-			_F().h3_doll_flash(o, b)
+			_S(&"seg_specter").h3_doll_flash(o, b)
 		"verb.saw_echo":
-			_F().h3_saw_echo(o, b)
+			_S(&"seg_specter").h3_saw_echo(o, b)
 
 
 # ---------------------------------------------------------------- 画面
@@ -611,29 +616,29 @@ static func h3_draw_over(o) -> void:
 	if o.hw.has("ir"):
 		_h3ir_draw_over(o)
 	if o.hw.has("sp"):
-		_F()._h3sp_draw_over(o)
+		_S(&"seg_specter")._h3sp_draw_over(o)
 	if o.hw.has("lm"):
-		_F()._h3lm_draw_over(o)
+		_S(&"seg_lumen")._h3lm_draw_over(o)
 	if o.hw.has("mz"):
-		_F()._h3mz_draw_over(o)
+		_S(&"seg_mizuki")._h3mz_draw_over(o)
 
 
 ## 地面层（hw_draw_floor 转来）
 static func h3_draw_floor(o) -> void:
 	if o.hw.has("sp"):
-		_F()._h3sp_draw_floor(o)
+		_S(&"seg_specter")._h3sp_draw_floor(o)
 	if o.hw.has("mz"):
-		_F()._h3mz_draw_floor(o)
+		_S(&"seg_mizuki")._h3mz_draw_floor(o)
 
 
 ## 区域层（hw_draw_auras 转来）
 static func h3_draw_auras(o) -> void:
 	if o.hw.has("sp"):
-		_F()._h3sp_draw_auras(o)
+		_S(&"seg_specter")._h3sp_draw_auras(o)
 	if o.hw.has("lm"):
-		_F()._h3lm_draw_auras(o)
+		_S(&"seg_lumen")._h3lm_draw_auras(o)
 	if o.hw.has("mz"):
-		_F()._h3mz_draw_auras(o)
+		_S(&"seg_mizuki")._h3mz_draw_auras(o)
 
 
 ## 加色层（data_operator.draw_fx_add 转来）
@@ -641,9 +646,9 @@ static func h3_draw_add_all(o, ci, loop: int) -> void:
 	if not hw_on(o):
 		return
 	if o.hw.has("lm"):
-		_F().h3_draw_add(o, ci)
+		_S(&"seg_lumen").h3_draw_add(o, ci)
 	if o.hw.has("mz"):
-		_F()._h3mz_draw_add(o, ci, loop)
+		_S(&"seg_mizuki")._h3mz_draw_add(o, ci, loop)
 
 
 ## 附属实体（替身 / 灯塔）参与 2.5D 排序
@@ -651,31 +656,31 @@ static func h3_extra_bodies(o) -> Array:
 	if not hw_on(o):
 		return []
 	if o.hw.has("sp"):
-		return _F().h3_bodies(o)
+		return _S(&"seg_specter").h3_bodies(o)
 	if o.hw.has("lm"):
-		return _F()._h3lm_bodies(o)
+		return _S(&"seg_lumen")._h3lm_bodies(o)
 	return []
 
 
 static func h3_draw_body_extra(o, it: Dictionary) -> void:
 	if str(it.get("h3", "")) == "tower":
-		_F()._h3lm_draw_tower(o)
+		_S(&"seg_lumen")._h3lm_draw_tower(o)
 	else:
-		_F().h3_draw_extra(o, it)
+		_S(&"seg_specter").h3_draw_extra(o, it)
 
 
 static func h3_shadows(o) -> void:
 	if not hw_on(o):
 		return
 	if o.hw.has("sp"):
-		_F().h3_draw_shadows(o)
+		_S(&"seg_specter").h3_draw_shadows(o)
 	if o.hw.has("lm"):
-		_F()._h3lm_shadow(o)
+		_S(&"seg_lumen")._h3lm_shadow(o)
 
 
 static func h3_rows(o) -> Array:
 	if hw_on(o) and o.hw.has("mz"):
-		return _F()._h3mz_rows(o)
+		return _S(&"seg_mizuki")._h3mz_rows(o)
 	return []
 
 
@@ -709,10 +714,10 @@ static func _h3ir_draw_over(o) -> void:
 static func h3_draw_pfx(o, f: Dictionary, a: float) -> bool:
 	match str(f.kind):
 		"h3_saw":
-			_F()._h3_draw_saw(o, f, a)
+			_S(&"seg_specter")._h3_draw_saw(o, f, a)
 			return true
 		"h3_beam":
-			_F()._e3_draw_beam(o, f, a)
+			_S(&"seg_lumen")._e3_draw_beam(o, f, a)
 			return true
 		"h3_thrust":
 			_h3_draw_thrust(o, f, a)
@@ -768,11 +773,11 @@ static func _h3_draw_thrust(o, f: Dictionary, a: float) -> void:
 static func h3_status_items(o) -> Array:
 	var out: Array = []
 	if o.hw.has("sp"):
-		out += _F()._h3sp_status(o)
+		out += _S(&"seg_specter")._h3sp_status(o)
 	if o.hw.has("lm"):
-		out += _F()._h3lm_status(o)
+		out += _S(&"seg_lumen")._h3lm_status(o)
 	if o.hw.has("mz"):
-		return _F()._h3mz_status(o)
+		return _S(&"seg_mizuki")._h3mz_status(o)
 	var sk: Array = o.B.get("skills", [])
 	for i in mini(3, sk.size()):
 		var st: String = str(sk[i].get("status", ""))
@@ -1030,11 +1035,11 @@ static func _e3_windup(o) -> void:
 static func h3_attack_r(o, a: Dictionary) -> float:
 	match str(a.get("shape", "")):
 		"thrust":
-			return _F().h3_thrust_len(o, a)
+			return _S(&"seg_irene").h3_thrust_len(o, a)
 		"saw":
-			return _F().h3_saw_r(o, a)
+			return _S(&"seg_specter").h3_saw_r(o, a)
 		"umbrella":
-			return _F().h3_umb_radius(o, a)
+			return _S(&"seg_mizuki").h3_umb_radius(o, a)
 	return shape_radius(o, a)
 
 
@@ -1125,13 +1130,13 @@ static func h4_on(o) -> bool:
 static func h4_init(o, tags: Dictionary) -> void:
 	for t in tags:
 		if t in SG_TAGS:
-			_F()._h4sg(o)
+			_S(&"seg_siege")._h4sg(o)
 		elif t in SZ_TAGS:
-			_F()._h4sz(o)
+			_S(&"seg_suzuran")._h4sz(o)
 		elif t in WD_TAGS:
-			_F()._h4wd(o)
+			_S(&"seg_wisadel")._h4wd(o)
 		elif t in SA_TAGS:
-			_F()._h4sa(o)
+			_S(&"seg_saria")._h4sa(o)
 
 
 ## 本帧生效的某块积木（trait → talent → 已选节点 → elite1 / elite2；passive 的 do 里找，各自的 cond 都成立）；没有 = {}
@@ -1183,26 +1188,26 @@ static func _h4_patch_pending(o) -> bool:
 static func h4_attack_start(o, a: Dictionary, _dt: float) -> void:
 	match str(a.get("shape", "")):
 		"hammer":
-			_F()._h4_hammer_start(o, a)
+			_S(&"seg_siege")._h4_hammer_start(o, a)
 		"foxfire":
-			_F()._h4_fox_start(o, a)
+			_S(&"seg_suzuran")._h4_fox_start(o, a)
 		"cannon":
-			_F()._h4_cannon_start(o, a)
+			_S(&"seg_wisadel")._h4_cannon_start(o, a)
 		"bash":
-			_F()._h4_bash_start(o, a)
+			_S(&"seg_saria")._h4_bash_start(o, a)
 
 
 ## 普攻出手（data_operator._release）；音效由各形状自己播（同手写）
 static func h4_attack_fire(o, a: Dictionary) -> void:
 	match str(a.get("shape", "")):
 		"hammer":
-			_F()._h4_hammer_release(o, a)
+			_S(&"seg_siege")._h4_hammer_release(o, a)
 		"foxfire":
-			_F()._h4_fox_release(o, a)
+			_S(&"seg_suzuran")._h4_fox_release(o, a)
 		"cannon":
-			_F()._h4_cannon_release(o, a)
+			_S(&"seg_wisadel")._h4_cannon_release(o, a)
 		"bash":
-			_F()._h4_bash_release(o, a)
+			_S(&"seg_saria")._h4_bash_release(o, a)
 
 
 ## data_operator._release_skill 开头：碎颅期间用技能动作起手的那一锤（出手走技能出手帧）。返回 true = 已处理
@@ -1218,13 +1223,13 @@ static func h4_release_skill(o) -> bool:
 static func h4_tick(o, dt: float) -> bool:
 	var h: Dictionary = o.hw
 	if h.has("sg"):
-		return _F()._h4sg_tick(o, h.sg, dt)
+		return _S(&"seg_siege")._h4sg_tick(o, h.sg, dt)
 	if h.has("sz"):
-		_F()._h4sz_tick(o, h.sz, dt)
+		_S(&"seg_suzuran")._h4sz_tick(o, h.sz, dt)
 	if h.has("wd"):
-		_F()._h4wd_tick(o, h.wd, dt)
+		_S(&"seg_wisadel")._h4wd_tick(o, h.wd, dt)
 	if h.has("sa"):
-		_F()._h4sa_tick(o, h.sa, dt)
+		_S(&"seg_saria")._h4sa_tick(o, h.sa, dt)
 	return false
 
 
@@ -1232,36 +1237,36 @@ static func h4_tick(o, dt: float) -> bool:
 static func h4_exec(o, b: Dictionary, _at: Vector2) -> void:
 	match str(b.get("_tag", "")):
 		"verb.leap_slam":
-			_F().h4_leap(o, b)
+			_S(&"seg_siege").h4_leap(o, b)
 		"verb.cmd_wave":
-			_F().h4_cmd_wave(o, b)
+			_S(&"seg_siege").h4_cmd_wave(o, b)
 		"verb.fox_cast":
-			_F().h4_fox_cast(o, b)
+			_S(&"seg_suzuran").h4_fox_cast(o, b)
 		"verb.cannon_exec":
-			_F().h4_cannon_exec(o, b)
+			_S(&"seg_wisadel").h4_cannon_exec(o, b)
 		"verb.cannon_load":
-			_F().h4_cannon_load(o, b)
+			_S(&"seg_wisadel").h4_cannon_load(o, b)
 		"verb.saria_heal":
-			_F().h4_saria_heal(o, b)
+			_S(&"seg_saria").h4_saria_heal(o, b)
 		"verb.calc_field":
-			_F().h4_calc_start(o, b)
+			_S(&"seg_saria").h4_calc_start(o, b)
 		"verb.amber_ring":
-			_F().h4_amber_ring(o, b)
+			_S(&"seg_saria").h4_amber_ring(o, b)
 
 
 ## 起手朝向（mf_skill_aim 转来）：elite = 精英 / Boss 优先（血最多）；cluster = 离队长最近、相仿时挑落点最密
 static func h4_skill_aim(o, i: int, aim: String) -> Vector2:
 	var sk: Array = o.B.get("skills", [])
 	var a: Dictionary = o.B.get("attack", {})
-	var reach: float = _F()._h4_wd_reach(o, a, float(sk[i].get("aim_r", 520.0)))
-	var tg: Dictionary = _F()._h4_exec_target(o, a, reach) if aim == "elite" else _F()._h4_wd_target(o, a, reach)
+	var reach: float = _S(&"seg_wisadel")._h4_wd_reach(o, a, float(sk[i].get("aim_r", 520.0)))
+	var tg: Dictionary = _S(&"seg_wisadel")._h4_exec_target(o, a, reach) if aim == "elite" else _S(&"seg_wisadel")._h4_wd_target(o, a, reach)
 	return tg.pos if not tg.is_empty() else Vector2.INF
 
 
 ## 击杀（data_operator.on_kill 转来）：维什戴尔带残影标记的敌人殉爆
 static func h4_on_kill(o, e: Dictionary) -> void:
 	if o.hw.has("wd"):
-		_F()._h4wd_on_kill(o, e)
+		_S(&"seg_wisadel")._h4wd_on_kill(o, e)
 
 
 ## 受击询问（data_operator.dmg_taken_mult 转来）：verb.dr 按本刻生效的积木现算（精英化当帧就生效，同手写；不等下一帧 _sustain）
@@ -1299,11 +1304,11 @@ static func h4_status_items(o) -> Array:
 static func h4_draw_pfx(o, f: Dictionary, a: float) -> bool:
 	if not h4_on(o):
 		return false
-	if o.hw.has("sg") and _F()._h4sg_draw_pfx(o, f, a):
+	if o.hw.has("sg") and _S(&"seg_siege")._h4sg_draw_pfx(o, f, a):
 		return true
-	if o.hw.has("wd") and _F()._h4wd_draw_pfx(o, f, a):
+	if o.hw.has("wd") and _S(&"seg_wisadel")._h4wd_draw_pfx(o, f, a):
 		return true
-	if o.hw.has("sa") and _F()._h4sa_draw_pfx(o, f, a):
+	if o.hw.has("sa") and _S(&"seg_saria")._h4sa_draw_pfx(o, f, a):
 		return true
 	return _h4e_draw_pfx(o, f, a)
 
@@ -1326,11 +1331,11 @@ static func _h4e_draw_pfx(o, f: Dictionary, a: float) -> bool:
 
 static func h4_draw_over(o) -> void:
 	if o.hw.has("sz"):
-		_F()._h4sz_draw_over(o)
+		_S(&"seg_suzuran")._h4sz_draw_over(o)
 	if o.hw.has("wd"):
-		_F()._h4wd_draw_over(o)
+		_S(&"seg_wisadel")._h4wd_draw_over(o)
 	if o.hw.has("sa"):
-		_F()._h4sa_draw_over(o)
+		_S(&"seg_saria")._h4sa_draw_over(o)
 	_h4e_draw_over(o)
 
 
@@ -1351,7 +1356,7 @@ static func _h4e_draw_over(o) -> void:
 				if has_tex:
 					fx_frame(cv, g, tn, int(spec[0]), mini(int(spec[0]) - 1, int(u * int(spec[0]))), q.pos + Vector2(0, -4), g.PX, Color(1, 1, 1, 0.95))
 				elif not o._fx_strip("fx_suzuran_wisp", 4, int(g.t * 8.0) + i, q.pos + Vector2(0, -6), Vector2(0.5, 0.5), 0.0, Color(1, 1, 1, 1.0 - u)):
-					_F()._h4_flame(o, q.pos + Vector2(0, 4), 12.0 * (1.0 - 0.5 * u), 1.0 - u)
+					_S(&"seg_suzuran")._h4_flame(o, q.pos + Vector2(0, 4), 12.0 * (1.0 - 0.5 * u), 1.0 - u)
 				i += 1
 	if o.hw.has("sa") and not o.hw.sa.slowed.is_empty():
 		var cf: Dictionary = o.B.get("attack", _ED).get("calcify", {})
@@ -1374,11 +1379,11 @@ static func _h4e_draw_over(o) -> void:
 
 static func h4_draw_floor(o) -> void:
 	if o.hw.has("sg"):
-		_F()._h4sg_draw_floor(o)
+		_S(&"seg_siege")._h4sg_draw_floor(o)
 	if o.hw.has("sz"):
-		_F()._h4sz_draw_floor(o)
+		_S(&"seg_suzuran")._h4sz_draw_floor(o)
 	if o.hw.has("wd"):
-		_F()._h4wd_draw_floor(o)
+		_S(&"seg_wisadel")._h4wd_draw_floor(o)
 	_h4e_draw_floor(o)
 
 
@@ -1404,11 +1409,11 @@ static func _h4e_draw_floor(o) -> void:
 
 static func h4_draw_auras(o) -> void:
 	if o.hw.has("sg"):
-		_F()._h4sg_draw_auras(o)
+		_S(&"seg_siege")._h4sg_draw_auras(o)
 	if o.hw.has("sz"):
-		_F()._h4sz_draw_auras(o)
+		_S(&"seg_suzuran")._h4sz_draw_auras(o)
 	if o.hw.has("sa"):
-		_F()._h4sa_draw_auras(o)
+		_S(&"seg_saria")._h4sa_draw_auras(o)
 
 
 # ---------------------------------------------------------------- 本段的校验
@@ -1586,3 +1591,669 @@ static func _h4e_check(b: Dictionary, p: String, ctx: Dictionary, tag: String) -
 				_num(pc, "life", p + ".pillars", ctx, true, 0.1, 10.0)
 				_num(pc, "mult", p + ".pillars", ctx, true, 0.0, 10.0)
 				_num(pc, "elite_push", p + ".pillars", ctx, false, 0.0, 1.0)
+
+# ================================================================ docs/415：从各人段挪来的公用函数（谁都会走到，不能留在按编队加载的段里）
+
+## （docs/415 由 seg_skalter 挪来）
+## blocks 里有没有写 among 的积木（data_operator._init 查一次；没有就不记命中表）
+static func e5_scan(n) -> bool:
+	if n is Dictionary:
+		if n.has("among"):
+			return true
+		for k in n:
+			if e5_scan(n[k]):
+				return true
+	elif n is Array:
+		for x in n:
+			if e5_scan(x):
+				return true
+	return false
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## 技能剩余（data_operator.skill_active_left 转来）：喷发序列 = 剩余次数 × every；-1 = 本段不管
+static func hw_active_left(o, i: int) -> float:
+	if not hw_on(o):
+		return -1.0
+	var pu = o.hw.get("pulse", {})
+	if pu is Dictionary and not pu.is_empty() and int(pu.i) == i:
+		return float(int(pu.n)) * float(pu.every)
+	if o.hw.has("bolts"):
+		return _S(&"seg_logos")._hw3_left(o, i)
+	if o.hw.has("anchor"):
+		return _S(&"seg_ulpianus")._hw4_left(o, i)
+	return -1.0
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## 状态条：次数型技能（status 里的 %d = 剩余发数）、喷发序列
+static func hw_status_items(o) -> Array:
+	var out: Array = _S(&"seg_logos").hw3_status_items(o) if o.hw.has("bolts") else []
+	if o.hw.has("anchor"):
+		out += _S(&"seg_ulpianus").hw4_status_items(o)
+	if h3_on(o):   # 手写迁移段第 3 批
+		out += h3_status_items(o)
+	if h4_on(o):   # 手写迁移段第 4 批
+		out += h4_status_items(o)
+	var sk: Array = o.B.get("skills", [])
+	for i in mini(3, sk.size()):
+		var st: String = str(sk[i].get("status", ""))
+		if st != "" and "%d" in st and o.ammo[i] > 0:
+			out.append([st % o.ammo[i], _mf_col(sk[i].get("status_col", []), o.col())])
+	return out
+
+
+## （docs/415 由 seg_skadi 挪来）
+## 常驻程序圈（aura_ring：挂在常驻积木上，生效期间在 at 画一圈地面椭圆）：r = attack（当前普攻半径）/ 数字；col、a（透明度）、w（线宽）、
+## pulse（呼吸幅度）、hz（呼吸频率）、fill（实心底透明度）、sy（压扁，缺省 0.55）。draw_auras 调
+static func hw_draw_rings(o) -> void:
+	if o.pos == Vector2.INF:
+		return
+	var g = o.g
+	for u in o._fxb:
+		var e: Dictionary = o._fxb[u]
+		for f in e.b.get("fx", _EA):
+			if not (f is Dictionary) or not f.has("aura_ring") or not fx_on(o, f):
+				continue
+			var rv: Dictionary = f.aura_ring
+			var r: float
+			if str(rv.get("r", "attack")) == "attack":
+				r = shape_radius(o, o.cur_attack())
+			else:
+				r = float(rv.r)
+			var c: Vector2 = o.lead_pos() if str(f.get("at", "self")) == "leader" else o.pos
+			var ov = f.get("off", [0, 4])
+			c += Vector2(float(ov[0]), float(ov[1])) if ov is Array and ov.size() == 2 else Vector2.ZERO
+			var al: float = fx_hold_alpha(f, e)
+			var col: Color = _mf_col(rv.get("col", []), o.col())
+			var hz: float = float(rv.get("hz", 5.0))
+			var pul: float = float(rv.get("pulse", 0.1)) * sin(g.t * hz)
+			o.cv.draw_set_transform(c, 0.0, Vector2(1.0, float(rv.get("sy", 0.55))))
+			if float(rv.get("fill", 0.0)) > 0.0:
+				o.cv.draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, (float(rv.fill) + pul * 0.5) * al))
+			o.cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, (float(rv.get("a", 0.3)) + pul) * al), float(rv.get("w", 2.0)))
+			o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+## 原生动作信号（native_motion.gd 按 json native_motion.states / exits 取用，docs/108 §3.5）：
+## tether.<阶段> / zip.<阶段> = 掷锚（mode zip 的掷锚归 zip），hook.<阶段> = 最后一条钩索，whirl = 甩锚；值为该阶段进度 0–1
+static func hw_native_signals(o, out: Dictionary) -> void:
+	var an: Dictionary = o.hw.get("anchor", {})
+	if not an.is_empty() and str(an.get("phase", "")) != "":
+		var fam := "zip" if str(an.phase) == "zip" or str(an.get("b", {}).get("mode", "")) == "zip" else "tether"
+		out[fam + "." + str(an.phase)] = clampf(float(an.t) / maxf(float(an.dur), 0.001), 0.0, 1.0)
+	var hooks: Array = o.hw.get("hooks", [])
+	if not hooks.is_empty():
+		var hk: Dictionary = hooks[-1]
+		out["hook." + str(hk.phase)] = clampf(float(hk.t) / maxf(float(hk.dur), .001), 0.0, 1.0)
+	for f in o.pfx:
+		if str(f.get("kind", "")) == "whirl":
+			out["whirl"] = 1.0 - float(f.life) / float(f.max)
+			break
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+## 锚在外面：不起手（hw_busy 转来）
+static func hw4_busy(o) -> bool:
+	return o.hw.has("anchor") and not o.hw.anchor.is_empty()
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+## blocks.look：按 cond 常驻的画面（aura_ring 在区域层、outline 在本体后）
+static func hw_draw_look(o, layer: String) -> void:
+	if o.pos == Vector2.INF:
+		return
+	for f in o.B.get("look", _EA):
+		if not (f is Dictionary) or not fx_on(o, f):
+			continue
+		if layer == "body" and f.has("outline"):
+			hw_draw_outline(o, f)
+		elif layer == "auras" and f.has("aura_ring"):
+			_hw_ring_one(o, f, 1.0)
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+static func _hw_ring_one(o, f: Dictionary, al: float) -> void:
+	var g = o.g
+	var rv: Dictionary = f.aura_ring
+	var r: float = shape_radius(o, o.cur_attack()) if str(rv.get("r", "attack")) == "attack" else float(rv.r)
+	var c: Vector2 = o.lead_pos() if str(f.get("at", "self")) == "leader" else o.pos
+	var ov = f.get("off", [0, 4])
+	c += Vector2(float(ov[0]), float(ov[1])) if ov is Array and ov.size() == 2 else Vector2.ZERO
+	var col: Color = _mf_col(rv.get("col", []), o.col())
+	var pul: float = 0.5 + 0.5 * sin(g.t * float(rv.get("hz", 5.0)))
+	o.cv.draw_set_transform(c, 0.0, Vector2(1.0, float(rv.get("sy", 0.55))))
+	if float(rv.get("fill", 0.0)) > 0.0:
+		o.cv.draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, (float(rv.fill) + float(rv.get("fill_pulse", 0.0)) * pul) * al))
+	o.cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col.r * float(rv.get("arc_k", 1.0)), col.g, col.b, float(rv.get("a", 0.3)) * (1.0 - float(rv.get("pulse", 0.0)) + float(rv.get("pulse", 0.0)) * pul) * al), float(rv.get("w", 2.0)))
+	o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+## blocks.look 里的轮廓光（outline，draw_body 前）：当前帧贴图的白色剪影向 8 个方向偏移、染色，两圈（rings [[偏移, 透明度倍率]…]），呼吸
+static func hw_draw_outline(o, f: Dictionary) -> void:
+	var g = o.g
+	var ol: Dictionary = f.outline
+	var st: Dictionary = o.anim_state()
+	if st.is_empty():
+		return
+	var hz: float = float(ol.get("hz", 2.5))
+	var pul: float = 0.5 + 0.5 * sin(g.t * hz)
+	var av = ol.get("a", [0.3, 0.2])
+	var al: float = float(av[0]) + float(av[1]) * pul
+	var fo: float = o.foot_off(st.tex, st.get("kind", ""))
+	var sil: Dictionary = _S(&"seg_ulpianus")._hw4(o).sil
+	var wt: Texture2D = sil.get(st.tex)
+	if wt == null:
+		wt = ArtS.white_of(st.tex)
+		sil[st.tex] = wt
+	var cc: Color = _mf_col(ol.get("col", []), Color(1.0, 0.45, 0.5))
+	for ring in ol.get("rings", [[4.0, 0.3], [2.0, 0.9]]):
+		var c := Color(cc.r, cc.g, cc.b, al * float(ring[1]))
+		for i in 8:
+			var off: Vector2 = Vector2.from_angle(i * TAU / 8.0) * float(ring[0])
+			o.draw_sprite_at(o.pos + off + Vector2(o.foot_dx(st), 0), st.flip, c, st.frame, wt, st.hf, fo)
+
+
+## （docs/415 由 seg_ulpianus 挪来）
+static func hw_parse_cond(s: String) -> Dictionary:
+	var neg := s.begins_with("!")
+	var t := s.substr(1).strip_edges() if neg else s
+	for k in ["timer", "armed"]:
+		if t.begins_with(k + ":") and t.length() > k.length() + 1:
+			return {"neg": neg, "k": k, "a": t.substr(k.length() + 1), "op": "", "v": 0.0}
+	return {}
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## apply_status 转来：本段的状态（Boss 也吃，所以在「Boss 缺省不受」之前截下）。返回 true = 已处理
+static func hw_status(o, e: Dictionary, s: Dictionary) -> bool:
+	match "st." + str(s.get("st", "")):
+		"st.burn":
+			var dps: float = hw_basis(o, str(s.get("basis", "hit"))) * float(s.get("mult", 0.1))
+			_hw2(o).burns.append({"e": e, "t": float(s.dur), "dps": dps, "ft": 0.0, "s": s})
+			return true
+		"st.requiem":   # 逻各斯段：安魂（直接覆盖剩余时间，同手写）
+			e["requiem_v"] = float(o.base("requiem_bonus", 0.15))   # 安魂增伤读 base.requiem_bonus（10-14 起不再写死 15%）
+			if o.hw.has("rq") and hw_requiem_stack(o, e, s):   # 精英化第 2 批段：叠层安魂（剜魂）
+				return true
+			e["requiem"] = float(s.dur)
+			return true
+		"st.fragile":
+			if str(s.get("kind", "")) == "arts":
+				var g = o.g
+				var mv: float = float(e.get("melt_v", 0.0)) if float(e.get("melt_t", 0.0)) > float(g.t) else 0.0
+				e["melt_t"] = maxf(float(e.get("melt_t", 0.0)), float(g.t) + float(s.dur))
+				e["melt_v"] = maxf(mv, float(s.get("value", 0.08)))
+				if s.has("fx"):
+					fx_play(o, s.fx, e.pos, float(e.r), [e])
+				if s.has("look"):   # 精英化第 2 批段：脚下裂纹（熔蚀）
+					hw_melt_mark(o, e, s)
+					if mv <= 0.0:   # 新挂上熔蚀：暗红火星迸一下（docs/310 §4.2，只画）
+						ncue(o, {"p": e.pos, "shape": "burst", "r": float(e.r) + 14.0, "r0": float(e.r) * 0.5, "c": Color("#d2330f"), "n": 7, "life": 0.35, "tag": "熔蚀"})
+			else:
+				e["aura_weak"] = maxf(float(e.get("aura_weak", 0.0)), float(s.dur))
+			return true
+	return false
+
+
+## （docs/415 由 seg_skadi 挪来）
+static func hw_fx_is(f) -> bool:
+	if not (f is Dictionary):
+		return false
+	for k in HW_FX_KINDS:
+		if f.has(k):
+			return true
+	return false
+
+## （docs/415 由 seg_logos 挪来）
+## 攻击值（basis atk）：base(atk) × 加成 × atk_mults
+static func hw_atk(o) -> float:
+	var a: Dictionary = o.B.get("attack", {})
+	var v: float = o.base(str(a.get("atk_key", "atk")), 0.0) * o._dmg_bonus()
+	for m in a.get("atk_mults", _EA):
+		if cond_true(o, m.get("cond", _ED)):
+			v *= float(m.get("mult", 1.0))
+	return v
+
+## （docs/415 由 seg_logos 挪来）
+## 本干员造成伤害之后（data_operator.deal_damage 转来）：链上传递
+static func hw_dealt(o, e: Dictionary, dmg: float) -> void:
+	var h: Dictionary = o.hw
+	if not h.has("links") or h.links.is_empty() or h.link_busy or dmg <= 0.0:
+		return
+	var g = o.g
+	var src: String = str(g.hit.get("src", ""))
+	var hs: Dictionary = o.def.get("hit_sources", _ED).get(src, {})
+	var keep = g.hit
+	h.link_busy = true
+	for lk in h.links:
+		var b: Dictionary = lk.b
+		if src in b.get("exclude", []) or not str(hs.get("kind", "")) in b.get("kinds", ["法术"]):
+			continue
+		var at: int = -1
+		for i in lk.m.size():
+			if is_same(lk.m[i], e):
+				at = i
+				break
+		if at < 0:
+			continue
+		for i in lk.m.size():
+			var q: Dictionary = lk.m[i]
+			if i == at or q.dead:
+				continue
+			o.log_hit(str(b.get("src", "")), b.get("tags", []))
+			o.deal_damage(q, dmg * float(b.get("share", 0.3)))
+			lk.pulse[i] = 0.2
+		lk.pulse[at] = 0.2
+	h.link_busy = false
+	g.hit = keep
+
+
+## （docs/415 由 seg_logos 挪来）
+static func hw_draw_links(o) -> void:
+	var g = o.g
+	var h: Dictionary = o.hw
+	if not h.has("links"):
+		return
+	for lk in h.links:
+		var b: Dictionary = lk.b
+		var al: float = clampf(float(lk.t) / 0.25, 0.0, 1.0) * clampf((float(lk.dur) - float(lk.t)) / 0.12, 0.0, 1.0)
+		var m: Array = lk.m
+		var a0: Dictionary = m[0]
+		if a0.dead:
+			continue
+		var pa: Vector2 = a0.pos + Vector2(0, -float(a0.r) * 0.6)
+		for i in range(1, m.size()):
+			var q: Dictionary = m[i]
+			if q.dead:
+				continue
+			var pb: Vector2 = q.pos + Vector2(0, -float(q.r) * 0.6)
+			var tile: String = str(b.get("tile", ""))
+			if tile != "" and g.tex.get(tile) != null:
+				_hw_draw_tiled(o, tile, pa, pb, g.PX, fmod(g.t * 40.0, 16.0 * g.PX), i, Color(1, 1, 1, al))
+				var pl: String = str(b.get("pulse", ""))
+				if pl != "" and g.tex.get(pl) != null and (float(lk.pulse.get(i, 0.0)) > 0.0 or float(lk.pulse.get(0, 0.0)) > 0.0):
+					var k: float = clampf(float(lk.pulse.get(i, lk.pulse.get(0, 0.0))) / 0.2, 0.0, 1.0)
+					_hw_draw_tiled(o, pl, pa, pb, g.PX, 0.0, 0, Color(1, 1, 1, al * k))
+			else:
+				o.cv.draw_line(pa, pb, Color(0.03, 0.03, 0.08, 0.6 * al), 3.0)
+				o.cv.draw_line(pa, pb, Color(HW_PALE.r * 1.4, HW_PALE.g * 1.4, HW_PALE.b * 1.5, 0.8 * al), 1.0)
+		var an: String = str(b.get("anchor", ""))
+		for q in m:
+			if q.dead:
+				continue
+			var p: Vector2 = q.pos + Vector2(0, -float(q.r) * 0.6)
+			if an != "" and g.tex.get(an) != null and g.V6_FRAMES.has(an):
+				var spec: Array = g.V6_FRAMES[an]
+				fx_frame(o.cv, g, an, int(spec[0]), int(g.t * float(spec[1])), p, g.PX, Color(1, 1, 1, al))
+			else:
+				o.cv.draw_arc(p, 6.0, 0.0, TAU, 12, Color(HW_PALE.r, HW_PALE.g, HW_PALE.b, 0.8 * al), 1.5)
+
+
+## （docs/415 由 seg_logos 挪来）
+## 叠层安魂的头顶符文（look：[1 层, 2 层, 3 层] 帧条，n 层横排 n 枚）
+static func hw_draw_runes(o) -> void:
+	var g = o.g
+	var h: Dictionary = o.hw
+	if not h.has("rq_list") or h.rq_list.is_empty():
+		return
+	h.rq_list = h.rq_list.filter(func(e): return not e.dead and float(e.get("requiem", 0.0)) > 0.0)
+	var rq: Dictionary = h.get("rq", {})
+	var look: Array = rq.get("look", [])
+	for e in h.rq_list:
+		var n: int = clampi(int(e.get("requiem_n", 1)), 1, 3)
+		var al: float = clampf(float(e.requiem) / 0.4, 0.0, 1.0)
+		var tn: String = str(look[n - 1]) if look.size() >= n else ""
+		var top: Vector2 = e.pos + Vector2(0, -float(e.r) * 2.0 - 12.0)
+		for i in n:
+			var p: Vector2 = top + Vector2((i - (n - 1) * 0.5) * 9.0, 0)
+			if tn != "" and g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
+				var spec: Array = g.V6_FRAMES[tn]
+				fx_frame(o.cv, g, tn, int(spec[0]), int(g.t * float(spec[1])) + i, p, g.PX, Color(1, 1, 1, al))
+			else:
+				o.cv.draw_rect(Rect2(p - Vector2(2, 3), Vector2(4, 6)), Color(1.3, 1.1, 0.5, 0.9 * al))
+
+
+## （docs/415 由 seg_logos 挪来）
+static func hw_draw_melt(o) -> void:
+	var g = o.g
+	var h: Dictionary = o.hw
+	if not h.has("melt_list") or h.melt_list.is_empty():
+		return
+	h.melt_list = h.melt_list.filter(func(m): return not m.e.dead and float(m.until) > float(g.t))
+	for m in h.melt_list:
+		var tn: String = str(m.tn)
+		var e: Dictionary = m.e
+		var el: float = float(g.t) - float(m.t0)
+		var left: float = float(m.until) - float(g.t)
+		if tn != "" and g.tex.get(tn) != null and g.V6_FRAMES.has(tn):
+			var spec: Array = g.V6_FRAMES[tn]
+			var nf: int = int(spec[0])
+			var fps: float = float(spec[1])
+			var fr: int = mini(int(el * fps), nf / 2)
+			if left < 0.3:
+				fr = clampi(nf - 1 - int(left / 0.3 * (nf - 1 - nf / 2)), nf / 2, nf - 1)
+			fx_frame(o.cv, g, tn, nf, fr, e.pos + Vector2(0, float(e.r) * 0.6), g.PX * clampf(float(e.r) / 10.0, 1.0, 2.2), Color(1, 1, 1, 0.9))
+		else:
+			o.cv.draw_set_transform(e.pos + Vector2(0, float(e.r) * 0.6), 0.0, Vector2(1.0, 0.45))
+			for q in 3:
+				var a: float = q * TAU / 3.0 + float(e.id) * 0.7
+				o.cv.draw_arc(Vector2.ZERO, float(e.r) + 3.0, a, a + 0.8, 4, Color(0.9, 0.3, 0.1, 0.7 * clampf(left / 0.5, 0.0, 1.0)), 2.0)
+			o.cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## （docs/415 由 seg_logos 挪来）
+## 熔蚀：被打中的敌人脚下暗红裂纹（st.fragile kind arts 的 look 帧条：前三成出现、中段停在中间帧、最后 0.3 秒淡出）
+static func hw_melt_mark(o, e: Dictionary, s: Dictionary) -> void:
+	var h := _hw5(o)
+	for m in h.melt_list:
+		if is_same(m.e, e):
+			m.until = float(e.melt_t)
+			m.tn = str(s.get("look", ""))
+			return
+	h.melt_list.append({"e": e, "t0": float(o.g.t), "until": float(e.melt_t), "tn": str(s.get("look", ""))})
+	if h.melt_list.size() > 96:
+		h.melt_list.pop_front()
+
+
+## （docs/415 由 seg_logos 挪来）
+## mult：数字，或数组（依次乘）
+static func hw_mul(v: float, m) -> float:
+	if m is Array:
+		for x in m:
+			v *= float(x)
+		return v
+	return v * float(m)
+
+
+## （docs/415 由 seg_logos 挪来）
+const HW_PALE := Color(0.85, 0.9, 1.0)
+
+
+## （docs/415 由 seg_logos 挪来）
+## 沿 a→b 平铺一张横向帧条（每段一帧宽），offset 为沿方向的滚动位移；最后一段按端点裁剪
+static func _hw_draw_tiled(o, tn: String, a: Vector2, b: Vector2, sc: float, offset: float, frame_off: int = 0, col := Color.WHITE, fixed := -1, fade_to_target := false, bend := 0.0) -> void:
+	var g = o.g
+	var tx: Texture2D = g.tex.get(tn)
+	if tx == null or not g.V6_FRAMES.has(tn):
+		return
+	o._cv_flush()
+	var cv = o.cv
+	var frames: int = g.V6_FRAMES[tn][0]
+	var fw: float = tx.get_width() / frames
+	var fh: float = tx.get_height()
+	var k: float = sc / ArtS.hires_of(tx)
+	var seg: float = fw * k
+	var L: float = a.distance_to(b)
+	if L < 2.0:
+		return
+	var fr: int = (int(g.t * float(g.V6_FRAMES[tn][1])) + frame_off) % frames if fixed < 0 else fixed % frames   # fixed：停在这一帧（锁链松 / 绷直）
+	var variation: float = 1.5 if tn == "fx_logos_s1_chain" and bend != 0.0 else 0.0
+	cv.draw_set_transform(a + g.draw_off, (b - a).angle(), Vector2(k, k))
+	var x: float = -fposmod(offset, seg)
+	while x < L:
+		var x0: float = maxf(x, 0.0)
+		var x1: float = minf(x + seg, L)
+		if x1 > x0:
+			var u0: float = (x0 - x) / k
+			var u1: float = (x1 - x) / k
+			if fade_to_target or bend != 0.0:
+				# 小段沿同一浅弧线排布，明暗按整条法术进度计算。
+				var parts: int = maxi(1, ceili((x1 - x0) / (4.0 if variation > 0.0 else 8.0)))
+				for j in parts:
+					var lo: float = lerpf(x0, x1, float(j) / parts)
+					var hi: float = lerpf(x0, x1, float(j + 1) / parts)
+					var t0: float = lo / L
+					var t1: float = hi / L
+					var c0 := _hw_tile_curve(lo, L, bend, offset, variation)
+					var c1 := _hw_tile_curve(hi, L, bend, offset, variation)
+					var p0 := Vector2(lo, c0.x) / k
+					var p1 := Vector2(hi, c1.x) / k
+					var n0 := Vector2(-c0.y, 1).normalized() * fh / 2.0
+					var n1 := Vector2(-c1.y, 1).normalized() * fh / 2.0
+					var tint: Color = col
+					if fade_to_target:
+						tint *= Color(0.55, 0.55, 0.55, 0.55).lerp(Color(1.15, 1.15, 1.15, 1.0), smoothstep(0.0, 1.0, (t0 + t1) * 0.5))
+					var uv0: float = (fw * fr + (lo - x) / k) / tx.get_width()
+					var uv1: float = (fw * fr + (hi - x) / k) / tx.get_width()
+					cv.draw_colored_polygon(PackedVector2Array([p0 - n0, p1 - n1, p1 + n1, p0 + n0]), tint,
+						PackedVector2Array([Vector2(uv0, 0), Vector2(uv1, 0), Vector2(uv1, 1), Vector2(uv0, 1)]), tx)
+			else:
+				cv.draw_texture_rect_region(tx, Rect2(Vector2(x0 / k, -fh / 2.0), Vector2(u1 - u0, fh)), Rect2(fw * fr + u0, 0, u1 - u0, fh), col)
+		x += seg
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## （docs/415 由 seg_logos 挪来）
+static func _hw_tile_curve(x: float, length: float, bend: float, offset: float, variation: float) -> Vector2:
+	var t: float = x / length
+	var curve := Vector2(-4.0 * bend * t * (1.0 - t), -4.0 * bend * (1.0 - 2.0 * t) / length)
+	if variation > 0.0:
+		# 局部曲线随符文前进，两端衰减为零以固定手部和命中点。
+		var phase: float = (x + offset) * TAU / 64.0
+		var wave: float = 0.75 * sin(phase) + 0.25 * sin(phase * 0.73 + 1.2)
+		var slope: float = (0.75 * cos(phase) + 0.1825 * cos(phase * 0.73 + 1.2)) * TAU / 64.0
+		var envelope: float = 4.0 * t * (1.0 - t)
+		curve.x += variation * envelope * wave
+		curve.y += variation * (4.0 * (1.0 - 2.0 * t) * wave / length + envelope * slope)
+	return curve
+
+
+## （docs/415 由 seg_irene 挪来）
+## 同 character.gd fx_sparks，散布用 g.vrng（纯画面）
+static func _h3_vsparks(o, p: Vector2, c: Color, n: int, spd: float, life := 0.4, sz := 3.0, grav := 0.0, floor_layer := false) -> void:
+	var g = o.g
+	n = int(round(n * (1.0 + 0.2 * o.node_lv)))
+	for k in n:
+		o.fx({"kind": "spark", "pos": p, "vel": Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(spd * 0.4, spd), "life": life * g.vrng.randf_range(0.7, 1.2),
+			"col": c, "sz": sz, "drag": 2.0, "grav": grav, "floor": floor_layer})
+
+
+## （docs/415 由 seg_irene 挪来）
+## 普攻起手（data_operator.update：技能判定之后）：荧光先累计计时；其余同数据干员的起手（冷却、闸门、replace 帧条），间隔按 h3_attack_cd
+static func h3_attack_start(o, a: Dictionary, dt: float) -> void:
+	if str(a.get("shape", "")) == "umbrella":
+		_S(&"seg_mizuki").h3_umbrella_start(o, a)
+		return
+	if str(a.get("shape", "")) == "lantern":
+		_S(&"seg_lumen")._h3_lantern_start(o, a, dt)
+		return
+	if o.no_attack or o.cd > 0.0 or el_attack_locked(o) or (o.hw.has("hooks") and _S(&"seg_ulpianus").hw_attack_locked(o)):   # docs/415：同 hw_attack_locked 开头的返回条件
+		return
+	var at: Vector2 = h3_attack_aim(o, a)
+	if at == Vector2.INF:
+		o.cd = float(a.get("idle", 0.2))
+		return
+	o.cd = h3_attack_cd(o, a)
+	var rp: Dictionary = o._replace_trig(o.atk_n + 1)
+	var an: String = str(rp.get("anim", ""))
+	if an == "" and a.has("anim"):
+		an = str(a.anim)
+	o.start_attack(at if a.get("turn", true) else Vector2.INF, 0.5, 0.25, an)
+	if str(a.get("shape", "")) == "thrust" and o.ammo.size() > 0 and int(o.ammo[0]) > 0:   # 转平面（docs/272）：起风那一刺的蓄光，只画（只读弹药）
+		_FXR.ev(o, "ir_charge", {"ang": (at - o.pos).angle()})
+	_e3_windup(o)   # 精英化第 3 批：trig.on_windup（卷刃）
+	if str(a.get("shape", "")) == "saw":
+		_FXR.ev(o, "su_windup", {})   # 转平面（docs/268）：卷刃水纹，只画
+
+
+## （docs/415 由 seg_irene 挪来）
+## 普攻出手（data_operator._release）
+static func h3_attack_fire(o, a: Dictionary) -> void:
+	match str(a.get("shape", "")):
+		"thrust":
+			_S(&"seg_irene")._h3_thrust_release(o, a)
+		"saw":
+			_S(&"seg_specter")._h3_saw_release(o, a)
+		"lantern":
+			_S(&"seg_lumen")._h3_lantern_release(o, a)
+
+
+## （docs/415 由 seg_irene 挪来）
+## 普攻起手（data_operator.update，按住瞄准 A 类）
+static func h3_attack_aim(o, a: Dictionary) -> Vector2:
+	match str(a.get("shape", "")):
+		"thrust":
+			var L: float = _S(&"seg_irene").h3_thrust_len(o, a)
+			return o.atk_point(o.nearest_enemies(1, L + float(a.get("aim_pad", 20.0)), o.pos), L)
+		"saw":
+			var r: float = _S(&"seg_specter").h3_saw_r(o, a)
+			return o.atk_point(o.nearest_enemies(1, r + float(a.get("aim_pad", 30.0)), o.pos), r)
+	return Vector2.INF
+
+
+## （docs/415 由 seg_irene 挪来）
+const IrVg = preload("res://scripts/characters/blocks/vis_growth.gd")   # 老近卫军之锋 #56（docs/163D）：刺击 / 环斩命中 ≥ 3 名
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+static func _hw2(o) -> Dictionary:
+	var h := hw_st(o)
+	if not h.has("shells"):
+		h.merge({"shells": [], "lobs": [], "pools": [], "burns": [], "erupts": [], "pulse": {}, "hit_r": 0.0, "pg": {}})
+	return h
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+static func hw_affect(o, b: Dictionary, at: Vector2) -> void:
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
+	if c == Vector2.INF:
+		return
+	var rv = b.get("r", "hit")
+	var r: float = float(_hw2(o).hit_r) if str(rv) == "hit" else float(rv) * o.stat(&"op_range")
+	if b.get("cue") is Dictionary:   # 成长节点专属提示（docs/310 §4.2，只画）
+		cue_shape(o, b.cue, c, r)
+	for e in o.arc_targets(c, 0.0, PI, r):
+		if e.dead:
+			continue
+		for s in b.get("on_hit", _EA):
+			apply_status(o, e, s, c)
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## 艾雅其余特效颗粒化（10-24 用户「艾雅法拉的所有特效也需要粒子画一下」，docs/138 §14；旧开关 fx/eyja_grains 10-29 已删）：颗粒池可用时返回它，否则 null（照原画法）
+static func _eg(o):
+	return o.g.optical.grains if MagmaProjectile.material_on(o) else null
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## cast: instant 的技能（data_operator.update 充满当帧）：扣技力、次数型技能装填、画面 / 飘字。返回 true = 已处理
+static func hw_instant(o, i: int) -> bool:
+	var sk: Array = o.B.get("skills", [])
+	if i < 0 or i >= sk.size() or str(sk[i].get("cast", "")) != "instant":
+		return false
+	var sb: Dictionary = sk[i]
+	o.spend_sp(i)
+	var dv = sb.get("dur", 0)
+	if dv is Dictionary and dv.has("next_attacks"):
+		o.load_skill_attacks(i, int(dv.next_attacks))
+	if sb.has("fx"):
+		_eg_fx(o, sb.fx, o.pos, 30.0)
+	if str(o.id) == "eyjafjalla":
+		_FXR.ev(o, "skill", {"i": i})   # 转平面（docs/259）：二重咏唱起手（cast: instant 不走 data_operator 的技能事件），只画
+	o.effect_skill = i
+	o._exec_list(sb.get("do", []))
+	o.effect_skill = -1
+	o.bind_skill_duration(i)
+	return true
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+## fx 列表里的白色软圆光（pfx kind glow，HDR 核心）换成一小圈火星 + 一盏短灯，其余条目照原样播
+static func _eg_fx(o, list: Array, at: Vector2, r: float, ang := 0.0) -> void:
+	var gr = _eg(o)
+	if gr == null:
+		fx_play(o, list, at, r, [], ang)
+		return
+	var rest: Array = []
+	for e in list:
+		if e is Dictionary and e.get("pfx", {}) is Dictionary and str(e.get("pfx", {}).get("kind", "")) == "glow":
+			var gr_r: float = float(e.pfx.get("r", 12.0))
+			var n: int = clampi(int(gr_r * 0.5), 4, 12)
+			var c: Color = _mf_col(e.pfx.get("col", []), MagmaProjectile.HOT)
+			var p: Vector2 = at + (Vector2(float(e.pfx.off[0]), float(e.pfx.off[1])) if e.pfx.get("off", null) is Array else Vector2.ZERO)
+			for k in n:
+				gr.push("fire", p, Vector2.from_angle(float(k) * TAU / float(n)), c)
+			gr.light(p, gr_r * 3.5, c, float(e.pfx.get("life", 0.15)))
+		else:
+			rest.append(e)
+	if not rest.is_empty():
+		fx_play(o, rest, at, r, [], ang)
+
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+const MagmaProjectile = preload("res://scripts/characters/magma_projectile.gd")
+
+
+## （docs/415 由 seg_eyjafjalla 拆来）手写迁移段第 2 批的每帧计时：前两段（池跳伤、灼烧）是 affect / burn / pool 积木的通用部分；
+## 其后的火弹拖尾 / 抛射 / 后续弹 / 喷发 / 连续喷发都只由艾雅法拉段里的函数产生：她的段没读过（或这些状态全空）就没有可做的事，不进段。顺序与原来完全一样
+static func _hw2_tick(o, dt: float) -> bool:
+	var g = o.g
+	var h: Dictionary = o.hw
+	if not h.pools.is_empty():
+		for l in h.pools:   # 第一遍：持续跳伤的（手写：先铭文 / 熔岩池）
+			var b: Dictionary = l.b
+			if b.get("burst", false):
+				continue
+			l.t -= dt
+			l.tick -= dt
+			l.bub -= dt
+			if l.tick <= 0.0 and l.t > float(b.get("tail", -INF)):
+				l.tick = (l.tick + float(b.every)) if b.get("accum", false) else float(b.every)
+				o.area_hit(str(b.get("src", "")), l.pos, l.r, l.dmg, 0.0, 0.0, b.get("tags", []))
+			if str(b.get("look", "")) == "lava" and not b.get("weighted", false) and l.bub <= 0.0 and l.t > 0.4:   # 熔岩冒泡（画面，g.vrng）
+				l.bub = 0.18
+				var a: float = g.vrng.randf() * TAU
+				var rr: float = g.vrng.randf() * l.r * 0.8
+				o.fx({"kind": "mote", "pos": l.pos + Vector2(cos(a) * rr, sin(a) * rr * 0.55), "vel": Vector2(0, -28), "life": 0.55, "col": HW_ORANGE, "sz": 2.0})
+		for l in h.pools:   # 第二遍：到时炸一次的（手写：再墓志铭）
+			var b2: Dictionary = l.b
+			if not b2.get("burst", false):
+				continue
+			l.t -= dt
+			if l.t <= 0.0:
+				o.area_hit(str(b2.get("src", "")), l.pos, l.r, l.dmg, float(b2.get("kb", 0.0)), 0.0, b2.get("tags", []))
+				if b2.has("fx"):
+					fx_play(o, b2.fx, l.pos, l.r)
+		h.pools = h.pools.filter(func(l): return l.t > 0.0)
+	if not h.burns.is_empty():
+		for bu in h.burns:
+			var s: Dictionary = bu.s
+			bu.t -= dt
+			bu.ft -= dt
+			if bu.e.dead or bu.has("x"):
+				bu.t = 0.0
+				continue
+			if bu.ft <= 0.0 and _eg(o) != null:   # 灼烧颗粒版（docs/138 §14）：敌人身上往上飘的火星，最后 0.6 秒变稀
+				bu.ft = 0.14
+				for k in (2 if bu.t > 0.6 else 1):
+					_eg(o).push("fire", bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), Vector2.UP, HW_ORANGE)
+			elif bu.ft <= 0.0:   # 火舌（画面）
+				bu.ft = 0.14
+				o.fx({"kind": "flame", "pos": bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), "vel": Vector2(0, -20), "life": 0.3, "col": HW_ORANGE, "sz": 9.0})
+			var ev: float = float(s.get("every", 0.5))
+			var k: float = 1.0 / ev
+			if int((bu.t + dt) * k) != int(bu.t * k):
+				o.log_hit(str(s.get("src", "")), s.get("tags", []))
+				o.deal_damage(bu.e, bu.dps * ev)
+		h.burns = h.burns.filter(func(bu): return bu.t > 0.0)
+	if h.lobs.is_empty() and h.shells.is_empty() and h.erupts.is_empty() and h.pulse.is_empty() and not _segs.has(&"seg_eyjafjalla"):
+		return false
+	return _S(&"seg_eyjafjalla")._hw2_tick_rest(o, dt)
+
+## （docs/415 由 seg_eyjafjalla 挪来）
+const HW_ORANGE := Color(1.0, 0.5, 0.2)
+
+## （docs/415 由 seg_specter 挪来）
+## 普攻间隔（data_operator 起手）：every ÷ 攻速，再按 cd_div / cd_mult（同手写的除乘顺序），× 局部 interval
+static func h3_attack_cd(o, a: Dictionary) -> float:
+	var cdv: float = float(a.get("every", 1.0)) / o.stat(&"op_aspd")
+	for m in a.get("cd_div", _EA):
+		if cond_true(o, m.get("cond", _ED)):
+			cdv /= float(m.get("value", 1.0))
+	for m in a.get("cd_mult", _EA):
+		if cond_true(o, m.get("cond", _ED)):
+			cdv *= float(m.get("value", 1.0))
+	return cdv * float(o.loc.interval)

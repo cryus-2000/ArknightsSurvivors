@@ -63,7 +63,7 @@ func reset() -> void:
 		g.boss = subject
 		if D.ENEMIES[id].get("pair", false):
 			var partner_id := "archon" if id == "bishop" else "bishop"
-			var partner := g.spawner.spawn_enemy(partner_id, subject.pos + Vector2(0, -40))
+			var partner = g.spawner.spawn_enemy(partner_id, subject.pos + Vector2(0, -40))
 			subject.partner = partner
 			partner.partner = subject
 			g.bosses.append(partner)
@@ -89,7 +89,7 @@ func reset() -> void:
 func _seed_heal_targets() -> void:
 	# 人形阶段提供真正受伤的普通海嗣；只设置初始伤势，治疗与特效均走正式逻辑。
 	for offset in [Vector2(90, -65), Vector2(150, 0), Vector2(100, 75)]:
-		var target := g.spawner.spawn_enemy("bone", subject.pos + offset)
+		var target = g.spawner.spawn_enemy("bone", subject.pos + offset)
 		target["heal_demo_target"] = true
 		target.hp = target.maxhp * 0.35
 

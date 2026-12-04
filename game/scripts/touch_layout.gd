@@ -158,8 +158,14 @@ static func default_center(key: String, vs: Vector2, atk_on: bool, dash_c := Vec
 ## 解出全部控件的位置与缩放：{键: {"c": 中心, "s": 缩放, "custom": 是否玩家改过}}
 static func resolve(vs: Vector2, atk_on: bool, custom: Dictionary, safe: Rect2, phone := false) -> Dictionary:
 	var out := {}
+	var pre: String = preset()
+	var pl: Dictionary = preset_layout(pre, vs, safe) if pre != "" else {}
 	for k in ["dash", "stick", "skill", "atk", "pause", "stats", "speed", "cmd"]:
 		var e = custom.get(k)
+		if pl.has(k) and not (e is Dictionary):
+			# 样张：按 preset 摆，标成 custom（右上小牌 hud_v2.plates 只认 custom 的位置）
+			out[k] = {"c": clamp_center(pl[k][0], k, pl[k][1], safe), "s": pl[k][1], "custom": true}
+			continue
 		var s := 1.0
 		var c: Vector2
 		if e is Dictionary:
@@ -168,6 +174,60 @@ static func resolve(vs: Vector2, atk_on: bool, custom: Dictionary, safe: Rect2, 
 		else:
 			c = default_center(k, vs, atk_on, out.dash.c if out.has("dash") else Vector2.INF, phone)
 		out[k] = {"c": clamp_center(c, k, s, safe), "s": s, "custom": e is Dictionary}
+	return out
+
+
+## ---- 12-03 键位下移样张（玩家反馈「冲刺、终结技都在上面不适应」，协调人派；用户选定前只走开发参数 --touchpreset=A/B/C，缺省不变）
+## A「弧形主键」：冲刺 = 右下角大号主键，终结技 / 瞄准 / 指挥沿右手拇指弧线排在它左上；属性 / 暂停 / 倍速竖排在右缘弧线上方
+## B「阶梯两列」：冲刺右下、终结技在它左边同一行，瞄准 / 指挥在上一行；三个系统键竖排在左缘中部
+## C = A 左右镜像（左手习惯）：摇杆在右，按键群在左下
+## 三版都把声呐挪到左上（只放信息），左下整块留给跟随落点的摇杆；按键图形直径都按 iPhone 844 宽 ≥ 44 pt 量（点击区本来就 ≥ HIT 84）
+static func preset() -> String:
+	if not OS.is_debug_build():
+		return ""
+	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
+		if a.begins_with("--touchpreset="):
+			return a.substr(14).to_upper()
+	return ""
+
+
+static func _arc(c: Vector2, r: float, deg: float) -> Vector2:
+	return c + Vector2(cos(deg_to_rad(deg)), -sin(deg_to_rad(deg))) * r
+
+
+## 样张各键的 [中心, 缩放]（安全区内，右下角为基准；C 版最后整体左右翻）
+static func preset_layout(p: String, vs: Vector2, safe: Rect2) -> Dictionary:
+	var out := {}
+	var E: Vector2 = safe.end
+	var sd := 1.8
+	var rd: float = BTN * 0.7 * sd
+	var D := E - Vector2(rd + 8.0, rd + 6.0)
+	var ps := 1.3   # 系统小牌（54×32 → 70×42）
+	if p == "A" or p == "C":
+		out.dash = [D, sd]
+		out.skill = [_arc(D, 124.0, 180.0), 1.1]
+		out.atk = [_arc(D, 128.0, 133.0), 1.35]
+		out.cmd = [_arc(D, 124.0, 86.0), 1.6]
+		# 三个系统小牌在弧线上方横排一行（竖排会顶到右上的源石锭 / 左上的事件提示）
+		var ry: float = D.y - 205.0
+		out.stats = [Vector2(E.x - 40.0, ry), ps]
+		out.pause = [Vector2(E.x - 40.0 - 78.0, ry), ps]
+		out.speed = [Vector2(E.x - 40.0 - 156.0, ry), ps]
+		out.stick = [Vector2(safe.position.x + 170.0, E.y - 120.0), 1.15]
+	elif p == "B":
+		out.dash = [D, sd]
+		out.skill = [D + Vector2(-122.0, 8.0), 1.1]
+		out.atk = [D + Vector2(-112.0, -108.0), 1.35]
+		out.cmd = [D + Vector2(0.0, -124.0), 1.6]
+		var lx: float = safe.position.x + 40.0
+		out.speed = [Vector2(lx, vs.y * 0.43), ps]
+		out.pause = [Vector2(lx, vs.y * 0.43 + 54.0), ps]
+		out.stats = [Vector2(lx, vs.y * 0.43 + 108.0), ps]
+		out.stick = [Vector2(safe.position.x + 190.0, E.y - 120.0), 1.15]
+	if p == "C":
+		for k in out:
+			var c: Vector2 = out[k][0]
+			out[k] = [Vector2(safe.position.x + (E.x - c.x), c.y), out[k][1]]
 	return out
 
 

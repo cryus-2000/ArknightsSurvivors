@@ -865,7 +865,45 @@ func sweep_dead(arr: Array) -> Array:
 		elif e.has("slot") and is_same(_by_id.get(e.id), e):
 			_slot_free.append(int(e.slot))
 			_by_id.erase(e.id)
+		if e.dead:
+			# 成对 Boss 互相记着对方（spawner：a.partner = b、b.partner = a），两个字典成环，死了也放不掉（docs/50 §52）。
+			# 两个都死了才拆（活着的那只复活 / 连线还要读死掉的搭档）
+			var pt = e.get("partner")
+			if pt is Dictionary and pt.get("dead", false):
+				pt.erase("partner")
+				e.erase("partner")
+		if e.dead and _cyc_on:
+			var path := _cyc_path(e, e, 0)
+			if path != "":
+				cyc_stat[path] = int(cyc_stat.get(path, 0)) + 1
 	return keep
+
+
+## 试验（--cyclefind，docs/50 §52）：死掉的敌人字典里有没有一条路径（≤ 3 层）又指回它自己 → 成环就永远放不掉
+var _cyc_on: bool = Cfg.dev_args().has("--cyclefind")
+var cyc_stat := {}
+
+func _cyc_path(root: Dictionary, v, depth: int) -> String:
+	if depth >= 3:
+		return ""
+	if v is Dictionary:
+		for k in v:
+			var x = v[k]
+			if (x is Dictionary or x is Array) and is_same(x, root):
+				return str(k)
+			if x is Dictionary or x is Array:
+				var sub := _cyc_path(root, x, depth + 1)
+				if sub != "":
+					return str(k) + "." + sub
+	elif v is Array:
+		for x in v:
+			if (x is Dictionary or x is Array) and is_same(x, root):
+				return "[]"
+			if x is Dictionary or x is Array:
+				var sub := _cyc_path(root, x, depth + 1)
+				if sub != "":
+					return "[]." + sub
+	return ""
 
 
 # ---- 部件与种类登记（docs/101 S7）：消掉每次击杀 / 刷怪对 g.enemies 的全表扫描。只是索引，读的时候照样看敌人身上的实时字段（dead / part），

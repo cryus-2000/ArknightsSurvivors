@@ -10,6 +10,7 @@ import godot_runner as GR
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = "--capsule=216,92"   # B站 App 沉浸横屏右上胶囊禁区 108×46 CSS px（container.js guessCapsule）×2
 CONFIGS = {   # tag → (窗口, 安全区 l,t,r,b 窗口像素, 额外参数)；iOS 横屏左右边距对称（系统给的就是对称值），单侧两条是模拟非对称的设备
+    "ip14": ("1688x780", "94,0,94,42", [CAP]),             # iPhone 12–14 横屏 844×390（2.16），刘海 47、底部横条 21（12-03 触屏键位下移样张）
     "ip17": ("1748x804", "124,0,124,42", [CAP]),            # iPhone 17 / 16 横屏 874×402（2.17），灵动岛 62
     "ip17_l": ("1748x804", "124,0,0,42", [CAP]),            # 只有左侧（岛在左）
     "ip17_r": ("1748x804", "0,0,124,42", [CAP]),            # 只有右侧（岛在右）
@@ -26,6 +27,7 @@ CONFIGS = {   # tag → (窗口, 安全区 l,t,r,b 窗口像素, 额外参数)�
 ap = argparse.ArgumentParser()
 ap.add_argument("--only", default=""); ap.add_argument("--out", default="safe_area_shots")
 ap.add_argument("--desk", action="store_true")
+ap.add_argument("--extra", default="", help="逗号分隔，原样加到游戏参数后（如 --touchpreset=B）")
 a = ap.parse_args()
 d = os.path.join(ROOT, "build", a.out)
 os.makedirs(d, exist_ok=True)
@@ -39,7 +41,7 @@ def run(tag):
         extra = ["--touch", "--safe=" + safe] + ex
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--fixed-fps", "60", "--resolution", "1280x720",
             "res://tests/safe_area_shots.tscn", "--", "--winsize=" + res, "--nodeath", "--seed=7", "--op=wisadel", "--squad=texas,suzuran",
-            "--shots-out=" + a.out, "--shot-name=%s.png" % tag] + extra
+            "--shots-out=" + a.out, "--shot-name=%s.png" % tag] + extra + [x for x in a.extra.split(",") if x]
     o, e, to = GR.run_godot(args, 600)
     line = [l for l in o.splitlines() if "SAFE AREA SHOT" in l]
     return tag, line[:1], GR.script_errors(o, e)[:3], to
@@ -54,7 +56,7 @@ with ThreadPoolExecutor(2) as ex:
 
 # 叠设备示意（只为看图：圆角外涂黑、灵动岛 / 刘海、底部横条、B站胶囊虚框），另存 <tag>_dev.png
 DEV = {   # tag → (圆角半径, 岛侧 "l" / "r" / "lr"(刘海)/ "", 岛 宽×高, 横条, 胶囊)，窗口像素（2 倍 CSS px）
-    "ip17": (110, "l", (74, 252), True, True), "ip17_l": (110, "l", (74, 252), True, True), "ip17_r": (110, "r", (74, 252), True, True), "ip17_t": (110, "l", (74, 252), True, True),
+    "ip14": (96, "l", (60, 418), True, True), "ip17": (110, "l", (74, 252), True, True), "ip17_l": (110, "l", (74, 252), True, True), "ip17_r": (110, "r", (74, 252), True, True), "ip17_t": (110, "l", (74, 252), True, True),
     "ip17pm": (110, "l", (74, 252), True, True), "ipx": (78, "l", (60, 418), True, True),
     "a20x9": (60, "l", (56, 56), False, False), "a195x9": (60, "", None, False, False), "w16x9": (0, "", None, False, False), "pad4x3": (36, "", None, True, False),
 }

@@ -9,9 +9,7 @@ const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（
 const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")   # 界面动效时钟与缓动（docs/62 §2.7）
 const A = preload("res://scripts/art.gd")
-const BossAI = preload("res://scripts/boss_ai.gd")
 const Telegraph = preload("res://scripts/enemies/telegraph.gd")
-const ShotPool = preload("res://scripts/enemies/shot_pool.gd")
 const RelicFx = preload("res://scripts/relic_fx.gd")
 const Endings = preload("res://scripts/endings.gd")
 const Touch = preload("res://scripts/touch.gd")
@@ -30,43 +28,24 @@ const StatDefs = preload("res://scripts/core/stat_defs.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json 数值旋钮（docs/27）
 const RunSetup = preload("res://scripts/run/run_setup.gd")   # 开局：难度、批跑 / 测试参数（docs/126 C1）
 const RunEnd = preload("res://scripts/run/run_end.gd")   # 局终：局外结算
-const Telemetry = preload("res://scripts/run/telemetry.gd")
 const PerfReport = preload("res://scripts/core/perf_report.gd")
 const CrashBox = preload("res://scripts/core/crash_box.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
 var pause_fonts = preload("res://scripts/core/pause_fonts.gd").new()   # 手机网页暂停时清字形缓存 + 分帧补回（docs/50 §47）
-const WorldView = preload("res://scripts/render/world.gd")
-const HudView = preload("res://scripts/screens/hud.gd")
-const ShopScreen = preload("res://scripts/screens/shop_screen.gd")
-const ChoicePanel = preload("res://scripts/screens/choice_panel.gd")
-const ResultScreen = preload("res://scripts/screens/result.gd")
+## 各子系统 / 界面模块（combat、world、hud、vfx、spawner……）不在这里 preload，在成员初始化时 load(...).new(self)：
+## 它们都 preload 本脚本（g 带类型），本脚本再 preload 它们就成一圈 39 个脚本、约 1.5 MB 源码，读 game.gd 时整圈一次编译，
+## 网页 wasm 堆的编译临时内存叠在一起把容量撑到 286 MB（只涨不缩）。拆开后各自只编译自己（docs/50 §51）。
+## 出发时 title_base.game_pre 按 data/boot_game_order.json 叶子在前先逐个读好（tools/gen_boot_order.py 扫这里的 load(...).new(self)）
+const DEATH_T := 3.8   # 倒下到结算的退场时长（原 hud.gd；10-28 退场演出 docs/62 §3.21c：1.7 → 2.4；11-05 用户「慢动作和时间可以拉长一点」→ 3.8）
+const DEATH_LAMP_T := 1.6   # 退场时灯圈收拢时长（原 hud.gd）
 const RunStatsScreen = preload("res://scripts/screens/run_stats_screen.gd")
 const HeadhuntScreen = preload("res://scripts/screens/headhunt.gd")
 const Roster = preload("res://scripts/core/roster.gd")
 const Meta = preload("res://scripts/core/meta.gd")
-const StatsScreen = preload("res://scripts/screens/stats_panel.gd")
-const EliteShowScreen = preload("res://scripts/screens/elite_show.gd")
 const EliteMoment = preload("res://scripts/run/elite_moment.gd")   # 精英化时刻演出（docs/249 §2，growth/elite_show）
-const IntroScreen = preload("res://scripts/screens/intro.gd")
-const BossIntro = preload("res://scripts/screens/boss_intro.gd")
-const Vfx = preload("res://scripts/render/vfx.gd")
-const Combat = preload("res://scripts/run/combat.gd")
-const Afflict = preload("res://scripts/run/afflict.gd")
-const EnemiesSys = preload("res://scripts/run/enemies.gd")
-const MusicDirector = preload("res://scripts/run/music_director.gd")
-const Progression = preload("res://scripts/run/progression.gd")
 const BuildGuide = preload("res://scripts/run/build_guide.gd")
-const Pickups = preload("res://scripts/run/pickups.gd")
-const WeaponsSys = preload("res://scripts/run/weapons.gd")
-const ShopSys = preload("res://scripts/run/shop.gd")
-const Spawner = preload("res://scripts/run/spawner.gd")
 const PlayClock = preload("res://scripts/run/play_clock.gd")
-const BossTrial = preload("res://scripts/run/boss_trial.gd")
 const BossBench = preload("res://scripts/run/boss_bench.gd")
-const VictoryFlow = preload("res://scripts/run/victory_flow.gd")
-const EnemyDemo = preload("res://scripts/run/enemy_demo.gd")
-const GalleryProgress = preload("res://scripts/run/gallery_progress.gd")
-const DemoRun = preload("res://scripts/run/demo.gd")
 ## 伤害描述符：每次造成伤害前用 _hit(src) 设置，_damage 与藏品规则只读它，不认角色。
 ##   src      来源名（统计与显示）        emitter  operator / summon / support / relic
 ##   origin   core / talent / skill / route / support / relic
@@ -99,19 +78,39 @@ const MERCHANT_TIMES := [120.0, 300.0, 480.0]   # 每次都在 Boss（3:30 / 7:0
 
 var ishar = ThemePack.make_module(self, "ishar")   # 伊莎玛拉遭遇（主题模块 themes/deep_sea/mod/ishar_encounter.gd，docs/368 §3）；没有的主题为 null
 var duck = ThemePack.make_module(self, "duck")   # 鸭爵（稀有敌人，docs/216 §11；主题模块 themes/deep_sea/mod/duck_lord.gd）；没有的主题为 null
-var trial = BossTrial.new(self)
+var trial:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_trial == null:
+			_lz_trial = load("res://scripts/run/boss_trial.gd").new(self)
+		return _lz_trial
+var _lz_trial
 var bench = BossBench.new(self)   # Boss 单场测试台（--benchsnap 录制 / --bossbench 开打，docs/170；只在 --balance）
-var victory = VictoryFlow.new(self)
-var defeat_outro = preload("res://scripts/run/defeat_outro.gd").new(self)   # 失败退场演出（docs/62 §3.21c）
+var victory:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_victory == null:
+			_lz_victory = load("res://scripts/run/victory_flow.gd").new(self)
+		return _lz_victory
+var _lz_victory
+var defeat_outro:   # 失败退场演出（docs/62 §3.21c）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_defeat_outro == null:
+			_lz_defeat_outro = load("res://scripts/run/defeat_outro.gd").new(self)
+		return _lz_defeat_outro
+var _lz_defeat_outro
 var vis_t := 0.0   # 只给画面用的时钟偏移：失败慢放里敌人走路帧照常走（g.t 已停）；平时恒为 0
 var speed_btn := Rect2()
 var state: int = S.PLAY
 ## 自动测试 / 平衡机器人（docs/29、docs/36）。只在开发版加载（11-06 docs/285：正式包不静态引用 autotest.gd，网页包可以把它和
 ## 它预载的 outwin_probe / ak_mock 一起排除）；正式包 Cfg.dev_args() 恒空、mode 恒为 PLAY，下面各调用点都在 mode != PLAY 之后
 var autotest_sys = load("res://scripts/run/autotest.gd").new(self) if OS.is_debug_build() else null
-var demo_sys = DemoRun.new(self)   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tscn 以 demo_op 模式放进 SubViewport）
-var spawner = Spawner.new(self)   # 刷怪
-var shop_sys = ShopSys.new(self)   # 商人与商店（逻辑）
+var demo_sys:   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tscn 以 demo_op 模式放进 SubViewport）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_demo_sys == null:
+			_lz_demo_sys = load("res://scripts/run/demo.gd").new(self)
+		return _lz_demo_sys
+var _lz_demo_sys
+var spawner = load("res://scripts/run/spawner.gd").new(self)   # 刷怪
+var shop_sys = load("res://scripts/run/shop.gd").new(self)   # 商人与商店（逻辑）
 var web_focus = preload("res://scripts/web_focus.gd").new()   # 失焦保护（docs/317）：清按住状态、网页版自动暂停、回来把焦点还给画布
 var web_fs = preload("res://scripts/web_fs.gd").new()   # 网页版全屏与 Esc（docs/299）：退出全屏当暂停、P 键暂停、暂停菜单「返回全屏」；只在网页版桌面生效
 var mech_by_id: Dictionary = ThemePack.make_mechanics(self)   # 主题机制 {id: 实例}，清单 mechanics 段的顺序（docs/364；scripts/core/theme_mechanic.gd）
@@ -123,27 +122,57 @@ var has_lamp: bool = mech_by_id.has("lamp")
 ## 主题的敌人行为挂钩（萨米 themes/sami/mech/mech_foes.gd，docs/392 §13）：清单里 id 为 foes 的机制；水月没有 = null，各挂钩点都先判空
 var foe = mech_by_id.get("foes")
 var beacon_sys = mech_by_id.get("beacon")  # 引航灯标（主题机制 themes/deep_sea/mech/mech_beacon.gd，docs/49d §13.5 C、docs/364）；没有灯标的主题为 null
-var weapons_sys = WeaponsSys.new(self)   # 子弹与支援装置
-var pickups = Pickups.new(self)   # 掉落与拾取
-var progression = Progression.new(self)   # 升级与藏品发放（逻辑）
+var weapons_sys = load("res://scripts/run/weapons.gd").new(self)   # 子弹与支援装置
+var pickups = load("res://scripts/run/pickups.gd").new(self)   # 掉落与拾取
+var progression = load("res://scripts/run/progression.gd").new(self)   # 升级与藏品发放（逻辑）
 var guide: BuildGuide = BuildGuide.new(self)   # 构筑引导：保底与加权规则（run/build_guide.gd）
-var music_dir = MusicDirector.new(self)   # 局内配乐调度
-var enemies_sys = EnemiesSys.new(self)   # 敌人的逐帧更新
-var combat = Combat.new(self)   # 战斗结算
-var arena = preload("res://scripts/run/arena.gd").new(self)   # 最终 Boss 场地（通用，docs/364 §7）：冻结 / 插值 / 约束 / 禁生成
-var afflict = Afflict.new(self)   # 负面状态门面（神经损伤 / 侵蚀 / 创口，run/afflict.gd）
-var vfx = Vfx.new(self)   # 特效与提示
-var intro_screen = IntroScreen.new(self)   # 界面 · 开场与教程
-var onboard = preload("res://scripts/screens/onboard.gd").new(self)   # 新手引导：问一次 + 两条线的提示卡与实时小演示（docs/219）
-var tour = preload("res://scripts/screens/tour.gd").new(self)   # 界面 · 首局聚光框引导 + 到点小提示（取代开局自动弹出的翻页指南）
-var boss_intro = BossIntro.new(self)   # 界面 · Boss 登场 / 击破演出（纯覆盖层，不影响模拟；用户 10-10）
-var show_screen = EliteShowScreen.new(self)   # 界面 · 精英化 / 解锁演出（state SHOW）
+var music_dir = load("res://scripts/run/music_director.gd").new(self)   # 局内配乐调度
+var enemies_sys = load("res://scripts/run/enemies.gd").new(self)   # 敌人的逐帧更新
+var combat = load("res://scripts/run/combat.gd").new(self)   # 战斗结算
+var arena = load("res://scripts/run/arena.gd").new(self)   # 最终 Boss 场地（通用，docs/364 §7）：冻结 / 插值 / 约束 / 禁生成
+var afflict = load("res://scripts/run/afflict.gd").new(self)   # 负面状态门面（神经损伤 / 侵蚀 / 创口，run/afflict.gd）
+var vfx = load("res://scripts/render/vfx.gd").new(self)   # 特效与提示
+var intro_screen:   # 界面 · 开场与教程；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_intro_screen == null:
+			_lz_intro_screen = load("res://scripts/screens/intro.gd").new(self)
+		return _lz_intro_screen
+var _lz_intro_screen
+var onboard = load("res://scripts/screens/onboard.gd").new(self)   # 新手引导：问一次 + 两条线的提示卡与实时小演示（docs/219）
+var tour = load("res://scripts/screens/tour.gd").new(self)   # 界面 · 首局聚光框引导 + 到点小提示（取代开局自动弹出的翻页指南）
+var boss_intro:   # 界面 · Boss 登场 / 击破演出（纯覆盖层，不影响模拟；用户 10-10）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_boss_intro == null:
+			_lz_boss_intro = load("res://scripts/screens/boss_intro.gd").new(self)
+		return _lz_boss_intro
+var _lz_boss_intro
+var show_screen:   # 界面 · 精英化 / 解锁演出（state SHOW）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_show_screen == null:
+			_lz_show_screen = load("res://scripts/screens/elite_show.gd").new(self)
+		return _lz_show_screen
+var _lz_show_screen
 var elite_moment = EliteMoment.new(self)   # 精英化时刻：定格 + 横幅 + 爆亮 + 常驻脚下光池（docs/249 §2；开关关时不入队，什么都不做）
-var stats_screen = StatsScreen.new(self)   # 界面 · 属性面板（Tab，state STATS）
+var stats_screen:   # 界面 · 属性面板（Tab，state STATS）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_stats_screen == null:
+			_lz_stats_screen = load("res://scripts/screens/stats_panel.gd").new(self)
+		return _lz_stats_screen
+var _lz_stats_screen
 var settlement = preload("res://scripts/screens/settlement_screen.gd").new(self)
-var result_screen = ResultScreen.new(self)   # 界面 · 结算（state DEAD / WIN）
+var result_screen:   # 界面 · 结算（state DEAD / WIN）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_result_screen == null:
+			_lz_result_screen = load("res://scripts/screens/result.gd").new(self)
+		return _lz_result_screen
+var _lz_result_screen
 var run_stats = RunStatsScreen.new(self)   # 界面 · 作战记录（结算上的「作战记录」按钮 / Tab 打开，docs/77）
-var run_log = preload("res://scripts/screens/run_log_screen.gd").new(self)   # 界面 · 对局记录（结算「对局记录」，对内包；点一局进它的作战记录）
+var run_log:   # 界面 · 对局记录（结算「对局记录」，对内包；点一局进它的作战记录）；用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_run_log == null:
+			_lz_run_log = load("res://scripts/screens/run_log_screen.gd").new(self)
+		return _lz_run_log
+var _lz_run_log
 var headhunt = HeadhuntScreen.new(self)   # 界面 · 寻访（结算上有待用的券时盖在上面，docs/109 §12）
 var roster_new := {}                       # 本局结算发的券（Roster.on_run_end）
 var meta_cells := 0                        # 本局带入的认知塑造（已点生机细胞数，core/meta.gd）
@@ -151,11 +180,11 @@ var meta_once_heal: Array = []             # 「为了生存」：[生命比例�
 var meta_start_relic := 0                  # 「物由心生」：开局从 n 件基础藏品中选 1（触发后清 0）
 var meta_result := {}                      # 本局结算的生机细胞（Meta.on_run_end；结算面板显示）
 var meta_basic_pick := false               # 正在开「物由心生」的三选一：藏品池只出基础稀有度
-var panel_ui = ChoicePanel.new(self)   # 界面 · 弹窗面板与选卡（state CHOICE）
-var shop_ui = ShopScreen.new(self)   # 界面 · 商店（state SHOP）
-var hud_view = HudView.new(self)   # 界面 · 局内 HUD（hud 画布节点的 draw 信号）
-var world = WorldView.new(self)   # 世界绘制（2.5D）
-var telemetry = Telemetry.new(self)   # 局内数据记录（docs/40）
+var panel_ui = load("res://scripts/screens/choice_panel.gd").new(self)   # 界面 · 弹窗面板与选卡（state CHOICE）
+var shop_ui = load("res://scripts/screens/shop_screen.gd").new(self)   # 界面 · 商店（state SHOP）
+var hud_view = load("res://scripts/screens/hud.gd").new(self)   # 界面 · 局内 HUD（hud 画布节点的 draw 信号）
+var world = load("res://scripts/render/world.gd").new(self)   # 世界绘制（2.5D）
+var telemetry = load("res://scripts/run/telemetry.gd").new(self)   # 局内数据记录（docs/40）
 var perf_context := preload("res://scripts/core/perf_context.gd").new()
 var auto_play = null   # 无敌测试包自动模式（run/auto_play.gd，网址 auto=1）：机器人玩到结算，对局仍是 Mode.PLAY
 var perf_rep = PerfReport.new(self)   # 性能报告（core/perf_report.gd；设置 → 画面 → 性能报告）
@@ -487,7 +516,12 @@ var floor_times: Array = []
 # ---------- 图鉴演示（gallery.gd 把本场景放进 SubViewport，demo_op 为要演示的干员 id）----------
 # 不刷怪、不掉落、不升级、没有 HUD 与音乐；按技能分段循环，每段重置干员与右侧怪海（见 _demo_step）
 var demo_enemy := ""
-var enemy_demo = EnemyDemo.new(self)
+var enemy_demo:   # 用到时才读：不随 game.gd 整圈编译（docs/50 §51）
+	get:
+		if _lz_enemy_demo == null:
+			_lz_enemy_demo = load("res://scripts/run/enemy_demo.gd").new(self)
+		return _lz_enemy_demo
+var _lz_enemy_demo
 var demo_op := ""
 var dbg_offer := {}              # 平衡输出：各干员深度卡被提供 / 被选中的次数
 var dbg_pick := {}
@@ -609,10 +643,10 @@ func release_entry_voices() -> void:
 ## 图鉴「演示」分帧预载的补充名单（10-21）：_ready 里 preload_tex_names 之外的小图——技能图标、特效帧条、
 ## 武器 / 成长图标、固定敌人的白色剪影贴图。漏了只是建局时当场读（--loadprof 下用 A.late_log 能看到）。
 static func demo_warm_names() -> Array:
-	var names: Array = ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
+	var names: Array = legacy_player_names() + ["skill_s1", "skill_s2", "skill_s3"]
 	names.append_array(FXF.keys())
 	names.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
-	names.append_array(Vfx.STRIPS)
+	names.append_array(load("res://scripts/render/vfx.gd").STRIPS)
 	for pid in Doctor.PASSIVES:
 		names.append("growth_" + pid)
 	for c in Doctor.FILLERS:
@@ -629,6 +663,17 @@ static func demo_warm_names() -> Array:
 	return names
 
 
+## 旧版主角帧条 player_*（12-02 docs/50 §49）：只是博士没有自己帧条时的兜底（world.update_player_anim 先查博士 sprites.idle），
+## 博士 json 有 idle 帧条时一局里画不到，不读（手机网页常驻 1.25 MB）。--bal=render/legacy_player_tex=1 照旧全读
+static func legacy_player_names() -> Array:
+	var all := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death"]
+	if Bal.v("render/legacy_player_tex", 0.0) > 0.0:
+		return all
+	var dj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.path("doctor")))
+	var di = dj.get("sprites", {}).get("idle", "") if dj is Dictionary else ""
+	return [] if di is String and di != "" and (A.has_override(di) or A._packed_path(di + "@1x") != "") else all
+
+
 ## 一局开始（_ready）会固定加载的贴图名单，只看静态数据，标题页用它预热法线图（art.gd prewarm_start）。
 ## 覆盖 _ready 里的固定表、博士与全部干员的帧条、V6 帧、data/enemies.json 的敌人及附加帧条、地图主题的道具与前景。
 ## 不做法线的前缀（fx_ / proj_ / relic_ …）由 art.gd 过滤，这里不用管；漏掉的名字只是回到当场算（--loadprof 的 sync_names 能看到）
@@ -642,7 +687,7 @@ static func _op_tex_ids() -> Array:
 static func preload_tex_names() -> Array:
 	var names: Array = []
 	names.append_array(BASE_TEX)
-	names.append_array(["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death"])
+	names.append_array(legacy_player_names())
 	var dj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.path("doctor")))
 	if dj is Dictionary:
 		for kind in ["idle", "run", "hurt", "death"]:
@@ -789,12 +834,12 @@ static func _web_early_enemy_tex() -> Dictionary:
 ## 白剪影按需建、不在场就释放（10-26，手机网页；docs/50 §30.6）：受击闪白 / 轮廓光用的白剪影是本体帧条的整份拷贝，
 ## 原来开局给每种敌人（含全部变体帧条）都建一份，手机一局约 48 MB。现在某种怪刷出来时才建（spawner.new_enemy → ensure_white），
 ## 场上没有这种怪满 WHITE_KEEP 秒就把它的白剪影丢掉（g.tex 里的键也删，画白闪处按 has() 判断，场上没有就不会去画）。画面不变
-var lazy_white: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_lazy_white", 1.0)) or Cfg.dev_args().has("--evicttest")   # --evicttest：桌面上试按需建 / 释放
+var lazy_white: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_lazy_white", 1.0)) or Cfg.native_lean("native_lazy_white") or Cfg.dev_args().has("--evicttest")   # --evicttest：桌面上试按需建 / 释放
 var _white_alive := {}    # 帧条本体名 -> 最近一次在场的 g.t
 var _white_t := 0.0
 const WHITE_KEEP := 20.0
 const ENEMY_KEEP := 60.0
-var _evict_on: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0)) or Cfg.dev_args().has("--evicttest")
+var _evict_on: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0)) or Cfg.native_lean("native_evict") or Cfg.dev_args().has("--evicttest")
 var _font_t := 0.0
 
 
@@ -866,9 +911,9 @@ static func _deferred_start_fx(lazy: bool) -> Dictionary:
 
 ## 手机网页进局（docs/319 §2）：标题页 / 图鉴 / 寻访 / 选人读进缓存、本局固定名单里没有的贴图拿掉（art.gd _outrun）。
 ## 首次进游戏的新手引导会开图鉴，全员动作帧条、敌人帧条、名册立绘原来整局留在缓存里（iPhone 真机开局贴图 442 vs 343 MB）。
-## --bal=web/mobile_drop_outrun=0 退回；桌面不做（显存够，回标题再进图鉴少读一次）
+## --bal=web/mobile_drop_outrun=0 退回；12-03 起桌面包也做（native_drop_outrun，docs/50 §52）
 func _drop_outrun_tex() -> void:
-	if not (Cfg.mobile_web() and Cfg.mobile_knob("mobile_drop_outrun", 1.0)) and not Cfg.dev_args().has("--dropoutrun"):
+	if not (Cfg.mobile_web() and Cfg.mobile_knob("mobile_drop_outrun", 1.0)) and not Cfg.native_lean("native_drop_outrun") and not Cfg.dev_args().has("--dropoutrun"):
 		A.outrun_track = false
 		return
 	var keep := {}
@@ -903,6 +948,13 @@ const OP_PF_BUDGET := 4000
 var _op_pf: Array = []
 
 func prefetch_ops(ids: Array) -> void:
+	var obc = _obc()   # 积木段（docs/415 §2.5）：招募卡开着时每帧读一个候选人的段，全平台；帧条照旧手机网页不预读
+	for sn in obc.seg_plan(ids):
+		if not obc._segs.has(sn) and not _seg_pf.has(sn):
+			_seg_pf.append(sn)
+	for cid in ids:
+		if not _seg_pf.has("px:" + str(cid)):
+			_seg_pf.append("px:" + str(cid))   # 各人的转平面文件（docs/415 第 4 步）
 	if Cfg.mobile_web():
 		return
 	for cid in ids:
@@ -918,7 +970,51 @@ func prefetch_ops(ids: Array) -> void:
 					_op_pf.append(tn)
 
 
+## 招募候选的积木段（docs/415 §2.5）：面板开着（CHOICE）时每帧读一个；面板一关就停（不落在战斗帧），
+## 并放掉这一轮候选预读新读进来、但编队里没人用的段（选中的人已由 squad.add → seg_warm 补齐）
+var _seg_pf: Array = []
+var _seg_pf_new: Array = []
+var _obc_ref = null
+
+func _obc():
+	if _obc_ref == null:
+		_obc_ref = load("res://scripts/characters/blocks/ob_core.gd")
+	return _obc_ref
+
+
+func _seg_pf_step() -> void:
+	if state == S.CHOICE:
+		if not _seg_pf.is_empty():
+			var sn = _seg_pf.pop_front()
+			var obc = _obc()
+			if sn is String and sn.begins_with("px:"):
+				load("res://scripts/render/fx_pxplane.gd").px_warm([sn.substr(3)])
+				_seg_pf_new.append(sn)
+			elif not obc._segs.has(sn):
+				obc._S(sn)
+				_seg_pf_new.append(sn)
+		return
+	_seg_pf.clear()
+	if _seg_pf_new.is_empty():
+		return
+	var obc = _obc()
+	var keep := {}
+	for sn in obc.seg_plan(squad.ops.map(func(o): return str(o.id))):
+		keep[sn] = true
+	var pxk := {}
+	for o in squad.ops:
+		pxk[str(o.id)] = true
+	for sn in _seg_pf_new:
+		if sn is String and sn.begins_with("px:"):
+			continue
+		if not keep.has(sn):
+			obc._segs.erase(sn)
+	_seg_pf_new.clear()
+	load("res://scripts/render/fx_pxplane.gd").px_release(pxk)
+
+
 func _op_pf_step() -> void:
+	_seg_pf_step()
 	if _op_pf.is_empty():
 		return
 	var t0 := Time.get_ticks_usec()
@@ -1194,9 +1290,9 @@ func _ready() -> void:
 		rng.randf()   # 安慰剂实现：只推进主流，派生流已按种子定好；局面从第一次用主流起分叉
 	if demo_op == "":
 		Sfx.voice_reset()   # 上一局没播完的部署语音不带进新一局
-	bai = BossAI.new(self)
+	bai = load("res://scripts/boss_ai.gd").new(self)
 	tele = Telegraph.new(self)
-	shots = ShotPool.new(self)
+	shots = load("res://scripts/enemies/shot_pool.gd").new(self)
 	eai = EnemyAI.new(self)
 	map = Map.new(self, Map.resolve_id(Cfg.map_id))
 	stats = StatBlock.new()
@@ -1238,9 +1334,9 @@ func _ready() -> void:
 	# （队长最大生命的 ×0.9 已直接写进各干员 JSON 的 leader.max_hp 与 doctor.json，10-29 去掉 squad/leader_hp_mult）
 	if stats.has_stat(&"op_atk"):
 		stats.set_base(&"op_atk", Bal.v("squad/op_atk_base", 0.9))
-	# 队长基础移速（用户 10-28：150 → 165，+10%）：基础值乘 squad/leader_speed_mult；冲刺距离 / 冷却不动；1 = 不变
+	# 队长基础移速（用户 10-28：150 → 165，+10%；12-03 玩家反馈开局慢 → ×1.2 约 180，轻盈卡同时 ×1.10 → ×1.07）：基础值乘 squad/leader_speed_mult；冲刺距离 / 冷却不动；1 = 不变
 	if stats.has_stat(&"move_speed"):
-		stats.set_base(&"move_speed", float(stats._base[&"move_speed"]) * Bal.v("squad/leader_speed_mult", 1.1))
+		stats.set_base(&"move_speed", float(stats._base[&"move_speed"]) * Bal.v("squad/leader_speed_mult", 1.2))
 	# 闪避移进局外成长（用户 10-27，docs/109 §17）：队长基础闪避归零，少掉的有效生命用受到伤害 × dodge_comp_taken 补回（生命补偿 dodge_comp_hp 恒为 1，10-29 删掉）；部分补回（用户定只补受伤 ×0.9，有意削弱无成长）
 	# 回退：squad/leader_dodge 0.25、两个补偿 1
 	stats.set_base(&"dodge", Bal.v("squad/leader_dodge", 0.0))
@@ -1274,10 +1370,10 @@ func _ready() -> void:
 	map.apply_shadow()   # 主题软影（萨米 A1，docs/396 §14）：基础贴图读完后换上
 	A.mark("tex_base")
 	# 可选素材：有图就用，没有就用程序效果
-	var optional := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death", "skill_s1", "skill_s2", "skill_s3"]
+	var optional := legacy_player_names() + ["skill_s1", "skill_s2", "skill_s3"]
 	optional.append_array(FXF.keys())
 	optional.append_array(["fx_umbrella_slash", "fx_umbrella_slash_awaken", "fx_umbrella_slash_mirage"])
-	optional.append_array(Vfx.STRIPS)   # docs/54 §6 事件特效帧条
+	optional.append_array(load("res://scripts/render/vfx.gd").STRIPS)   # docs/54 §6 事件特效帧条
 	for rid in RL:
 		optional.append("relic_" + rid)
 	for pid in doctor.PASSIVES:
@@ -1407,7 +1503,7 @@ func _ready() -> void:
 	# 可读灯圈（Codex 10-24 草稿，用户 10-24 定；旧开关 render/lamp_readable 与径向渐变旧灯光 10-29 已删）：70% 半径内固定光强，
 	# 圈缘降到余光 render/lamp_readable_tail，余光再延到 world.LAMP_READ_EXT 倍半径才归零（用户 10-24：圈外别全黑）；贴图覆盖的是延长后的半径
 	var tail: float = Bal.v("render/lamp_readable_tail", 0.22)
-	var ext: float = WorldView.LAMP_READ_EXT
+	var ext: float = load("res://scripts/render/world.gd").LAMP_READ_EXT
 	var lamp_image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
 	for ly in 128:
 		for lx in 128:
@@ -1933,7 +2029,7 @@ func _process(delta: float) -> void:
 					CrashBox.end("win" if state == S.WIN else ("quit" if abandoned else "dead"))
 		state_age = 0.0
 		if state == S.DEAD and abandoned:
-			state_age = HudView.DEATH_T   # 放弃探索：不演倒下过渡，直接进结算
+			state_age = DEATH_T   # 放弃探索：不演倒下过渡，直接进结算
 		ui_skip = false
 		res_sel = 0
 	else:
@@ -2087,7 +2183,7 @@ func _input(event: InputEvent) -> void:
 	if settings.visible or (feedback_view != null and feedback_view.visible) or (support_view != null and support_view.visible):
 		return
 	# Result owns terminal input before stale combat touch regions can consume it.
-	if settlement.active() and not run_stats.open and not run_log.open and not headhunt.open and (state == S.WIN or state_age >= HudView.DEATH_T + 0.35):
+	if settlement.active() and not run_stats.open and not run_log.open and not headhunt.open and (state == S.WIN or state_age >= DEATH_T + 0.35):
 		settlement.input(event)
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -2183,13 +2279,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			intro_screen.end_opening()
 		return
 	# 倒下过渡中（hud.DEATH_T 秒）：任意键 / 点击直接跳到结算，这次输入不传给结算按钮
-	if state == S.DEAD and state_age < HudView.DEATH_T:
+	if state == S.DEAD and state_age < DEATH_T:
 		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-			state_age = HudView.DEATH_T
+			state_age = DEATH_T
 			get_viewport().set_input_as_handled()
 		return
 	# 跳过 / 播完过渡后 0.35 秒（结算面板淡入期间）再挡一下输入：倒下时习惯连按，第二下别落到还在淡入的结算按钮上（架构建议）
-	if state == S.DEAD and state_age < HudView.DEATH_T + 0.35:
+	if state == S.DEAD and state_age < DEATH_T + 0.35:
 		return
 	# 寻访面板打开时独占输入（docs/109 §12）
 	if (state == S.DEAD or state == S.WIN) and headhunt.open and not run_stats.open:
@@ -2523,7 +2619,7 @@ func _update(dt: float) -> void:
 	_pm("")
 	upd_n += 1
 	if int(t + dt) != int(t):
-		GalleryProgress.observe(self)
+		load("res://scripts/run/gallery_progress.gd").observe(self)   # 用到时才读（docs/50 §51）
 	t += dt
 	if demo_enemy != "":
 		enemy_demo.step(dt)
@@ -2863,6 +2959,11 @@ func _exit_tree() -> void:
 	if Cfg.test_speed() > 1.0:
 		Engine.time_scale = 1.0   # 无敌测试包倍速只管局内
 	intro_screen.release_transport()
+	if Cfg.dev_args().has("--cyclefind"):
+		print("PF CYCLEFIND ", JSON.stringify(enemies_sys.cyc_stat))   # 成环排查（docs/50 §52）：本局死掉的敌人里还指回自己的路径
+	for e in enemies:   # 离局时还活着的成对 Boss：拆掉互相引用，不然这两份字典留到进程结束（docs/50 §52）
+		if e is Dictionary and e.has("partner"):
+			e.erase("partner")
 	if RenderingServer.frame_post_draw.is_connected(_cover_tick):
 		RenderingServer.frame_post_draw.disconnect(_cover_tick)
 	if demo_op == "":

@@ -2,7 +2,7 @@
 ## 接入方式：四个瞬时积木 verb.ll_*（登记在 seg_hoshiguma.EXT_BLOCKS、data_operator.EXEC_SEG → _ext_exec → ll_exec）+ shape.wave 的几个可选参数
 ## （aim: low_hp、homing、ll、sword、big；seg_skadi 的 hw_wave_start / _hw_waves 里各一行钩子）。没带这些参数的剑气 / 干员一律不走本文件。
 ## 确定性：玩法不取随机数（目标、排序全按生命比例 / 距离 / id）；画面只用 g.vrng。
-extends "res://scripts/characters/blocks/seg_skalter.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const LL_COL := Color(0.72, 0.6, 1.0)
 

@@ -51,13 +51,13 @@ func update(_dt: float) -> void:
 	# ---- 选曲与战斗分层（v2.0 配乐，docs/21）
 	if g.state == g.S.DEAD or g.state == g.S.WIN:
 		# 灯灭：过渡被跳过（state_age 直接跳到 DEATH_T）就不播，免得在结算面板上响
-		if g.state == g.S.DEAD and not lamp_out_done and g.state_age >= Game.HudView.DEATH_LAMP_T:
+		if g.state == g.S.DEAD and not lamp_out_done and g.state_age >= Game.DEATH_LAMP_T:
 			lamp_out_done = true
-			if g.state_age < Game.HudView.DEATH_T:
+			if g.state_age < Game.DEATH_T:
 				Sfx.play("lamp_out", Sfx.LAMP_OUT_DB, 1.0, 0.0)
 		# 结算配乐（10-28 用户换新主题曲）：倒下过渡里先把战斗曲收掉，结算入场（黑场）时主题曲从头淡入；胜利直接进结算
 		if not stinger_done:
-			if g.state == g.S.WIN or g.state_age >= Game.HudView.DEATH_T:
+			if g.state == g.S.WIN or g.state_age >= Game.DEATH_T:
 				stinger_done = true
 				Sfx.play_settle(g.state == g.S.WIN)
 			else:

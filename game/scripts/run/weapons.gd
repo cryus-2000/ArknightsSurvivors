@@ -66,7 +66,7 @@ func update_bullets(dt: float) -> void:
 		if hm != null:
 			if hm.dead or hm.get("friendly", false):
 				# 法术追踪弹：从弹体附近重新找目标（原来从主控身边找，常常找不到就直线飞走）
-				var nt := g.enemies_sys.nearest(1, 360.0, b.pos)
+				var nt = g.enemies_sys.nearest(1, 360.0, b.pos)
 				b.home = nt[0] if nt.size() > 0 else null
 			else:
 				# 匀速转向（2026-09-25）：原来 vel.lerp(want) 转弯时向量变短 → 越绕越慢、显得疲软。

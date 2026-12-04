@@ -44,7 +44,7 @@ func step(delta: float) -> void:
 		_hit = false
 		g.vis_t = 0.0
 		return
-	if g.state_age >= Game.HudView.DEATH_T or g.headless_batch:
+	if g.state_age >= Game.DEATH_T or g.headless_batch:
 		return
 	if not _hit:
 		_hit = true

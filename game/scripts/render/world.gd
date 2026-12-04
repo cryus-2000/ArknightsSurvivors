@@ -251,7 +251,7 @@ func update_visuals(dt: float) -> void:
 	if dk > 0.0:
 		radius *= 1.0 + dk * 0.025 * (0.6 * sin(g.t * 7.3) + 0.4 * sin(g.t * 13.1 + 1.7))   # 暗淡：灯圈边缘轻微抖动（docs/222，纯画面）
 	if g.state == Game.S.DEAD:
-		radius *= 1.0 - clampf(g.state_age / Game.HudView.DEATH_LAMP_T, 0.0, 1.0)   # 倒下过渡：灯火熄灭（hud.draw_death_transition）
+		radius *= 1.0 - clampf(g.state_age / Game.DEATH_LAMP_T, 0.0, 1.0)   # 倒下过渡：灯火熄灭（hud.draw_death_transition）
 	var lamp_at: Vector2 = g.ppos
 	if g.ult != null and g.t < float(g.ult.cam_hold_until) and g.ult.cam_hold != Vector2.INF:
 		lamp_at = g.ult.cam_hold   # 终结技钉住镜头期间灯火圈也停在原地（艾丽妮穿梭斩，用户 10-31「灯火的圈停留在原地，不要跟随人」）
@@ -1257,7 +1257,7 @@ func _pq_item(g_item: Dictionary, pos: Vector2, gz: float, kind: String, t: floa
 		MagnetDraw.draw(self, g_item, pos, gz, t, Game.PX)   # 磁铁双色马蹄 + 铁屑 + 像素脉冲（docs/284 §2 A，render/magnet_v2）
 		return
 	if g_item.special:
-		var ic := g.pickups.item_col(kind)
+		var ic = g.pickups.item_col(kind)
 		var age: float = g_item.age
 		if age < 0.9:
 			var ba := (1.0 - age / 0.9) * 0.55
@@ -4272,7 +4272,7 @@ func update_player_feel(dt: float) -> void:
 	# 受击：向后坐一下，微微后仰
 	if g.hurt_flash > 0.12 and p_hurt_prev <= 0.12:
 		var away := Vector2(-g.facing, 0.0)
-		var nn := g.enemies_sys.nearest(1, 160.0)
+		var nn = g.enemies_sys.nearest(1, 160.0)
 		if not nn.is_empty():
 			away = (g.ppos - nn[0].pos).normalized()
 		g.p_off = away * 9.0

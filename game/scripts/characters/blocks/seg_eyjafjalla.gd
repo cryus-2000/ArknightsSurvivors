@@ -1,7 +1,6 @@
 ## 干员积木 · seg_eyjafjalla（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_skadi.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
-const MagmaProjectile = preload("res://scripts/characters/magma_projectile.gd")
 
 const HW_LOB_MAX := 12
 
@@ -9,16 +8,8 @@ const HW_POOL_MAX := 32
 
 const HW_LOB_PICKS := ["near_out", "shuffle", "ring"]
 
-const HW_ORANGE := Color(1.0, 0.5, 0.2)
 
 const HW_LAVA := Color(0.95, 0.3, 0.08)
-
-
-static func _hw2(o) -> Dictionary:
-	var h := hw_st(o)
-	if not h.has("shells"):
-		h.merge({"shells": [], "lobs": [], "pools": [], "burns": [], "erupts": [], "pulse": {}, "hit_r": 0.0, "pg": {}})
-	return h
 
 
 ## 普攻 / 技能里的法术弹：出手点（tip / tip_skill，x 随朝向）
@@ -65,7 +56,7 @@ static func hw_shell_fire(o, b: Dictionary, is_atk: bool) -> void:
 				break
 	var pre: float = o.base(str(b.get("atk_key", "atk")), 0.0) * float(b.get("mult", 1.0))
 	if is_atk:
-		pre *= _F().el_atk_mult(o)
+		pre *= el_atk_mult(o)
 	if b.get("power", false) or patch.get("power", false):
 		pre *= o.skill_power()
 	var aoe: float = hw_aoe(o, b) * float(b.get("aoe_mult", 1.0))
@@ -297,55 +288,9 @@ static func _hw_lob_burst(o, at: Vector2, sz: float) -> void:
 			"life": 0.5, "col": Color(0.16, 0.1, 0.09), "sz": 4.0})
 
 
-static func hw_affect(o, b: Dictionary, at: Vector2) -> void:
-	var c: Vector2 = field_center(o, b, at)
-	if c == Vector2.INF:
-		return
-	var rv = b.get("r", "hit")
-	var r: float = float(_hw2(o).hit_r) if str(rv) == "hit" else float(rv) * o.stat(&"op_range")
-	if b.get("cue") is Dictionary:   # 成长节点专属提示（docs/310 §4.2，只画）
-		cue_shape(o, b.cue, c, r)
-	for e in o.arc_targets(c, 0.0, PI, r):
-		if e.dead:
-			continue
-		for s in b.get("on_hit", _EA):
-			apply_status(o, e, s, c)
-
-
-## apply_status 转来：本段的状态（Boss 也吃，所以在「Boss 缺省不受」之前截下）。返回 true = 已处理
-static func hw_status(o, e: Dictionary, s: Dictionary) -> bool:
-	match "st." + str(s.get("st", "")):
-		"st.burn":
-			var dps: float = hw_basis(o, str(s.get("basis", "hit"))) * float(s.get("mult", 0.1))
-			_hw2(o).burns.append({"e": e, "t": float(s.dur), "dps": dps, "ft": 0.0, "s": s})
-			return true
-		"st.requiem":   # 逻各斯段：安魂（直接覆盖剩余时间，同手写）
-			e["requiem_v"] = float(o.base("requiem_bonus", 0.15))   # 安魂增伤读 base.requiem_bonus（10-14 起不再写死 15%）
-			if o.hw.has("rq") and hw_requiem_stack(o, e, s):   # 精英化第 2 批段：叠层安魂（剜魂）
-				return true
-			e["requiem"] = float(s.dur)
-			return true
-		"st.fragile":
-			if str(s.get("kind", "")) == "arts":
-				var g = o.g
-				var mv: float = float(e.get("melt_v", 0.0)) if float(e.get("melt_t", 0.0)) > float(g.t) else 0.0
-				e["melt_t"] = maxf(float(e.get("melt_t", 0.0)), float(g.t) + float(s.dur))
-				e["melt_v"] = maxf(mv, float(s.get("value", 0.08)))
-				if s.has("fx"):
-					fx_play(o, s.fx, e.pos, float(e.r), [e])
-				if s.has("look"):   # 精英化第 2 批段：脚下裂纹（熔蚀）
-					_F().hw_melt_mark(o, e, s)
-					if mv <= 0.0:   # 新挂上熔蚀：暗红火星迸一下（docs/310 §4.2，只画）
-						ncue(o, {"p": e.pos, "shape": "burst", "r": float(e.r) + 14.0, "r0": float(e.r) * 0.5, "c": Color("#d2330f"), "n": 7, "life": 0.35, "tag": "熔蚀"})
-			else:
-				e["aura_weak"] = maxf(float(e.get("aura_weak", 0.0)), float(s.dur))
-			return true
-	return false
-
-
 static func hw_pool(o, b: Dictionary, at: Vector2) -> void:
 	var h := _hw2(o)
-	var c: Vector2 = field_center(o, b, at)
+	var c: Vector2 = _S(&"seg_hoshiguma").field_center(o, b, at)
 	if c == Vector2.INF:
 		return
 	var grp: String = str(b.get("group", ""))
@@ -382,56 +327,10 @@ static func hw_pool(o, b: Dictionary, at: Vector2) -> void:
 
 # ---------------------------------------------------------------- 每帧（hw_tick 转来，手写 update 的先后：地面 → 点燃 → 弹体尾迹 → 抛射 → 后续弹 → 喷发落点 → 喷发序列）
 
-static func _hw2_tick(o, dt: float) -> bool:
+## docs/415：池跳伤 / 灼烧两段已挪到公用 ob_hw._hw2_tick（affect / burn / pool 是多人共用的积木），这里接着做她专属的部分，顺序不变
+static func _hw2_tick_rest(o, dt: float) -> bool:
 	var g = o.g
 	var h: Dictionary = o.hw
-	if not h.pools.is_empty():
-		for l in h.pools:   # 第一遍：持续跳伤的（手写：先铭文 / 熔岩池）
-			var b: Dictionary = l.b
-			if b.get("burst", false):
-				continue
-			l.t -= dt
-			l.tick -= dt
-			l.bub -= dt
-			if l.tick <= 0.0 and l.t > float(b.get("tail", -INF)):
-				l.tick = (l.tick + float(b.every)) if b.get("accum", false) else float(b.every)
-				o.area_hit(str(b.get("src", "")), l.pos, l.r, l.dmg, 0.0, 0.0, b.get("tags", []))
-			if str(b.get("look", "")) == "lava" and not b.get("weighted", false) and l.bub <= 0.0 and l.t > 0.4:   # 熔岩冒泡（画面，g.vrng）
-				l.bub = 0.18
-				var a: float = g.vrng.randf() * TAU
-				var rr: float = g.vrng.randf() * l.r * 0.8
-				o.fx({"kind": "mote", "pos": l.pos + Vector2(cos(a) * rr, sin(a) * rr * 0.55), "vel": Vector2(0, -28), "life": 0.55, "col": HW_ORANGE, "sz": 2.0})
-		for l in h.pools:   # 第二遍：到时炸一次的（手写：再墓志铭）
-			var b2: Dictionary = l.b
-			if not b2.get("burst", false):
-				continue
-			l.t -= dt
-			if l.t <= 0.0:
-				o.area_hit(str(b2.get("src", "")), l.pos, l.r, l.dmg, float(b2.get("kb", 0.0)), 0.0, b2.get("tags", []))
-				if b2.has("fx"):
-					fx_play(o, b2.fx, l.pos, l.r)
-		h.pools = h.pools.filter(func(l): return l.t > 0.0)
-	if not h.burns.is_empty():
-		for bu in h.burns:
-			var s: Dictionary = bu.s
-			bu.t -= dt
-			bu.ft -= dt
-			if bu.e.dead or bu.has("x"):
-				bu.t = 0.0
-				continue
-			if bu.ft <= 0.0 and _eg(o) != null:   # 灼烧颗粒版（docs/138 §14）：敌人身上往上飘的火星，最后 0.6 秒变稀
-				bu.ft = 0.14
-				for k in (2 if bu.t > 0.6 else 1):
-					_eg(o).push("fire", bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), Vector2.UP, HW_ORANGE)
-			elif bu.ft <= 0.0:   # 火舌（画面）
-				bu.ft = 0.14
-				o.fx({"kind": "flame", "pos": bu.e.pos + Vector2(g.vrng.randf_range(-bu.e.r * 0.5, bu.e.r * 0.5), -bu.e.r * 0.4), "vel": Vector2(0, -20), "life": 0.3, "col": HW_ORANGE, "sz": 9.0})
-			var ev: float = float(s.get("every", 0.5))
-			var k: float = 1.0 / ev
-			if int((bu.t + dt) * k) != int(bu.t * k):
-				o.log_hit(str(s.get("src", "")), s.get("tags", []))
-				o.deal_damage(bu.e, bu.dps * ev)
-		h.burns = h.burns.filter(func(bu): return bu.t > 0.0)
 	for bl in g.bullets:   # 自己的法术弹：火星尾（画面）
 		if bl.life <= 0.0 or bl.get("op", "") != o.id or bl.kind != "fire" or not bl.has("hw_b"):
 			continue
@@ -581,41 +480,6 @@ static func hw_pulse_start(o, i: int, sb: Dictionary) -> void:
 	o.s_dur[i] = float(int(dv.get("pulses", 10))) * float(dv.get("every", 0.2))
 
 
-## 技能剩余（data_operator.skill_active_left 转来）：喷发序列 = 剩余次数 × every；-1 = 本段不管
-static func hw_active_left(o, i: int) -> float:
-	if not hw_on(o):
-		return -1.0
-	var pu = o.hw.get("pulse", {})
-	if pu is Dictionary and not pu.is_empty() and int(pu.i) == i:
-		return float(int(pu.n)) * float(pu.every)
-	if o.hw.has("bolts"):
-		return _F()._hw3_left(o, i)
-	if o.hw.has("anchor"):
-		return _F()._hw4_left(o, i)
-	return -1.0
-
-
-## cast: instant 的技能（data_operator.update 充满当帧）：扣技力、次数型技能装填、画面 / 飘字。返回 true = 已处理
-static func hw_instant(o, i: int) -> bool:
-	var sk: Array = o.B.get("skills", [])
-	if i < 0 or i >= sk.size() or str(sk[i].get("cast", "")) != "instant":
-		return false
-	var sb: Dictionary = sk[i]
-	o.spend_sp(i)
-	var dv = sb.get("dur", 0)
-	if dv is Dictionary and dv.has("next_attacks"):
-		o.load_skill_attacks(i, int(dv.next_attacks))
-	if sb.has("fx"):
-		_eg_fx(o, sb.fx, o.pos, 30.0)
-	if str(o.id) == "eyjafjalla":
-		_FXR.ev(o, "skill", {"i": i})   # 转平面（docs/259）：二重咏唱起手（cast: instant 不走 data_operator 的技能事件），只画
-	o.effect_skill = i
-	o._exec_list(sb.get("do", []))
-	o.effect_skill = -1
-	o.bind_skill_duration(i)
-	return true
-
-
 # ---------------------------------------------------------------- 画面
 
 ## 法术弹（g.bullets 里本干员的 fire 弹）与抛射火团（data_operator._draw_skill_over）
@@ -762,10 +626,10 @@ static func hw_draw_pfx(o, f: Dictionary, a: float) -> bool:
 		return h4_draw_pfx(o, f, a)
 	match str(f.kind):
 		"whirl", "chain", "rift", "ulp_wave", "ulp_fracture", "ulp_burst":   # 乌尔比安段
-			return _F().hw4_draw_pfx(o, f, a)
+			return _S(&"seg_ulpianus").hw4_draw_pfx(o, f, a)
 		"s1link":   # 逻各斯湮灭余伤传递：黑色咒文链从起点铺向目标
 			var grow: float = minf(1.0, (1.0 - a) / 0.3)
-			_F()._hw_draw_tiled(o, "fx_logos_s1_link", f.pos, f.pos.lerp(f.to, grow), o.g.PX * 0.8, 0.0)
+			_hw_draw_tiled(o, "fx_logos_s1_link", f.pos, f.pos.lerp(f.to, grow), o.g.PX * 0.8, 0.0)
 			return true
 		"lava_spout":   # 熔岩块喷起的一小股喷射（10-14）：底宽上尖的火柱，很快缩回
 			var hk: float = sin(a * PI * 0.5)
@@ -803,23 +667,6 @@ static func hw_draw_pfx(o, f: Dictionary, a: float) -> bool:
 			cv.draw_circle(p + Vector2(0, -hh), w * 0.35, Color(2.4, 1.9, 1.2, 0.8 * a))
 			return true
 	return false
-
-
-## 状态条：次数型技能（status 里的 %d = 剩余发数）、喷发序列
-static func hw_status_items(o) -> Array:
-	var out: Array = _F().hw3_status_items(o) if o.hw.has("bolts") else []
-	if o.hw.has("anchor"):
-		out += _F().hw4_status_items(o)
-	if h3_on(o):   # 手写迁移段第 3 批
-		out += h3_status_items(o)
-	if h4_on(o):   # 手写迁移段第 4 批
-		out += h4_status_items(o)
-	var sk: Array = o.B.get("skills", [])
-	for i in mini(3, sk.size()):
-		var st: String = str(sk[i].get("status", ""))
-		if st != "" and "%d" in st and o.ammo[i] > 0:
-			out.append([st % o.ammo[i], _mf_col(sk[i].get("status_col", []), o.col())])
-	return out
 
 
 # ---------------------------------------------------------------- 本段的校验
@@ -1080,7 +927,6 @@ static func hw_draw_lobs(o) -> void:
 				o.cv.draw_circle(p, 2.5 * float(s.sz), Color(2.8, 2.3, 1.4))
 
 
-
 ## S2 点燃改版（10-24 用户「二技能有点突兀」，docs/138 §14；旧开关 fx/eyja_s2_v2 10-29 已删，低画质 / 关光学观感时随材质颗粒关）：只对带 big_tex 的火焰弹（S2 点燃弹）
 static func _s2v2(o, bl: Dictionary) -> bool:
 	return bl.hw_b.get("look", {}).has("big_tex") and MagmaProjectile.material_on(o)
@@ -1101,29 +947,3 @@ static func _s2v2_tick(o, bl: Dictionary, dt: float) -> void:
 		gr.light(bl.pos, 48.0, MagmaProjectile.HOT, 0.1)
 
 
-
-## 艾雅其余特效颗粒化（10-24 用户「艾雅法拉的所有特效也需要粒子画一下」，docs/138 §14；旧开关 fx/eyja_grains 10-29 已删）：颗粒池可用时返回它，否则 null（照原画法）
-static func _eg(o):
-	return o.g.optical.grains if MagmaProjectile.material_on(o) else null
-
-
-## fx 列表里的白色软圆光（pfx kind glow，HDR 核心）换成一小圈火星 + 一盏短灯，其余条目照原样播
-static func _eg_fx(o, list: Array, at: Vector2, r: float, ang := 0.0) -> void:
-	var gr = _eg(o)
-	if gr == null:
-		fx_play(o, list, at, r, [], ang)
-		return
-	var rest: Array = []
-	for e in list:
-		if e is Dictionary and e.get("pfx", {}) is Dictionary and str(e.get("pfx", {}).get("kind", "")) == "glow":
-			var gr_r: float = float(e.pfx.get("r", 12.0))
-			var n: int = clampi(int(gr_r * 0.5), 4, 12)
-			var c: Color = _mf_col(e.pfx.get("col", []), MagmaProjectile.HOT)
-			var p: Vector2 = at + (Vector2(float(e.pfx.off[0]), float(e.pfx.off[1])) if e.pfx.get("off", null) is Array else Vector2.ZERO)
-			for k in n:
-				gr.push("fire", p, Vector2.from_angle(float(k) * TAU / float(n)), c)
-			gr.light(p, gr_r * 3.5, c, float(e.pfx.get("life", 0.15)))
-		else:
-			rest.append(e)
-	if not rest.is_empty():
-		fx_play(o, rest, at, r, [], ang)

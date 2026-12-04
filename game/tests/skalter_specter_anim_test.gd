@@ -3,7 +3,7 @@ extends Node
 ## 归溟 S3 重锯 / 反向第二圈换条、替身闪现现身 / 消散槽，全部纯画面、不消耗玩法 RNG。
 const Ch = preload("res://scripts/characters/character.gd")
 const NativeMotion = preload("res://scripts/characters/native_motion.gd")
-const SegSpecter = preload("res://scripts/characters/blocks/seg_specter.gd")
+const SegSpecter = preload("res://scripts/characters/blocks/ob_hw.gd")
 const DT := 1.0 / 60.0
 var game: Node
 var frames := 0
@@ -116,16 +116,16 @@ func test_puppet(o) -> void:
 	o.is_leader = true
 	game.ppos = Vector2(900, 700)
 	sp.sub = sub
-	SegSpecter._h3_fall(o, sp)
+	SegSpecter._S(&"seg_specter")._h3_fall(o, sp)
 	ok(o.away() and sp.doll_pos == game.ppos, "队长：替身现身在玩家位置，本体离场")
 	game.ppos = Vector2(1000, 640)
-	SegSpecter._h3_doll_tick(o, sp, DT)
+	SegSpecter._S(&"seg_specter")._h3_doll_tick(o, sp, DT)
 	ok(sp.doll_pos == game.ppos, "队长：移动的是替身（替身位置 = 玩家位置）")
 	o.is_leader = false
-	SegSpecter._h3_doll_tick(o, sp, DT)
+	SegSpecter._S(&"seg_specter")._h3_doll_tick(o, sp, DT)
 	ok(sp.doll_pos != game.ppos, "队友：替身照旧跟在队长身侧，不站到队长身上")
 	o.is_leader = true
 	sp.doll_t = DT * 0.5
-	SegSpecter._h3_doll_tick(o, sp, DT)
+	SegSpecter._S(&"seg_specter")._h3_doll_tick(o, sp, DT)
 	ok(not o.away() and o.pos == game.ppos, "替身到期：操控回到本体，本体就在玩家位置")
 	o.is_leader = was_leader

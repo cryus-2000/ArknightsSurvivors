@@ -431,7 +431,7 @@ func passive_preview(pid: String) -> String:
 		"regen": return "生命回复 %.1f → %.1f / 秒" % [g.combat.regen_per_sec(), g.combat.regen_per_sec(Bal.v("sustain/regen_card", 0.4))]
 		"armor": return "受到的物理伤害 ×%.2f → ×%.2f" % [g.phys_taken_mult, st.value_with(&"phys_taken", "mult", 1.0 - Bal.v("growth/armor_pct", 0.08))]
 		"dodge": return "闪避 %d%% → %d%%" % [int(round(g.dodge * 100)), int(round(st.value_with(&"dodge", "flat", 0.05) * 100))]
-		"speed": return "移动速度 %d → %d" % [int(g.speed), int(st.value_with(&"move_speed", "mult", 1.1))]
+		"speed": return "移动速度 %d → %d" % [int(g.speed), int(st.value_with(&"move_speed", "mult", card_value(PASSIVES.get("speed", {}))))]
 		"pickup": return "拾取范围 %d → %d" % [int(g.pickup), int(st.value_with(&"pickup", "mult", 1.3))]
 		"wick": return "受击灯火损失 ×%.2f → ×%.2f" % [g.lamp_decay, st.value_with(&"light_decay", "mult", 0.85)]
 		"dash_cd": return "冲刺冷却 %.2f → %.2f 秒" % [g.dash_cd_full(), Bal.v("dash/cd", 1.2) * st.value_with(&"dash_cd", "mult", Bal.v("dash/cd_card", 0.88))]

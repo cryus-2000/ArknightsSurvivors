@@ -78,6 +78,6 @@ func _process(_d: float) -> void:
 		rec_i += 1
 	if game.state == game.S.DEAD or game.state == game.S.WIN:
 		end_f += 1   # 自己计帧：切状态那一帧 state_age 还是对局里的旧值
-	if end_f > (int((game.HudView.DEATH_T + 4.2) * 30.0) if game.state == game.S.DEAD else 120):
+	if end_f > (int((game.DEATH_T + 4.2) * 30.0) if game.state == game.S.DEAD else 120):
 		print("OUTRO_REC frames=%d state_age=%.2f fps_eff=%.1f" % [end_f, game.state_age, end_f / maxf(0.01, game.state_age)])   # 原速核对：≈ 30
 		get_tree().quit(0)

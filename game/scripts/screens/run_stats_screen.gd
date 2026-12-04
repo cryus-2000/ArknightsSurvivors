@@ -24,7 +24,6 @@ const TUI = preload("res://scripts/screens/tide_ui.gd")
 const A = preload("res://scripts/art.gd")
 const D = preload("res://scripts/data.gd")
 const RunStats = preload("res://scripts/run/run_stats.gd")
-const Game = preload("res://scripts/game.gd")
 const HH = preload("res://scripts/screens/hh_style.gd")
 const SB = preload("res://scripts/screens/settle/settle_base.gd")
 const OpFig = preload("res://scripts/screens/op_figure.gd")
@@ -43,7 +42,7 @@ const CAP_HOLD := 0.14  # 队长比最后一名队友多等的一拍
 const CAP_EXTRA := 0.15 # 队长这条再长的时长
 const STAT0 := 0.45     # 右侧数据行的数字开始滚动
 
-var g: Game
+var g   # game.gd；不标类型、不 preload：标题页的支持页经这里带出整个对局脚本圈（docs/50 §51）
 var open := false
 var back_label := "返回结算"   # 从对局记录进来时是「返回对局记录」
 var _acc := HH.CYB            # 本页主题色（队长设定色，失败降饱和）
@@ -79,7 +78,7 @@ var _ps := 2
 var _ph := false
 
 
-func _init(game: Game) -> void:
+func _init(game) -> void:
 	g = game
 
 
@@ -448,7 +447,7 @@ func _bar(r: Rect2, segs: Array, frac := 1.0, track := true, a := 1.0) -> void:
 
 ## 帧条里所有帧不透明像素的并集包围盒（帧内坐标）；拿不到图像数据（无头渲染器）时用整帧
 func _bbox(tx: Texture2D, fw: int, fh: int, nfr: int) -> Rect2:
-	var key := "%d|%d|%d" % [tx.get_rid().get_id(), fw, fh]
+	var key := "%d|%d|%d" % [A.tkey(tx).get_id(), fw, fh]
 	if _bbox_cache.has(key):
 		return _bbox_cache[key]
 	var bb := Rect2(0, 0, fw, fh)

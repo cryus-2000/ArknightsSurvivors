@@ -75,32 +75,32 @@ func _ready() -> void:
 	get_tree().quit(1 if fails else 0)
 
 func test_integration(v, meta: Dictionary) -> void:
-	var ob = load("res://scripts/characters/op_blocks.gd")
+	var ob = load("res://scripts/characters/blocks/ob_hw.gd")
 	var o := FakeOperator.new()
 	o.specs = {"cast": {"frames": 4, "fps": 10, "fire": 2, "visual": meta}}
 	var s := {"e5": true, "gone": false, "kind": "sea", "ak": "idle", "at": 0.0, "act": 0.0, "fire": -1.0, "pos": Vector2.ZERO, "e5_then": []}
 	o.sm.list = [s]
-	ob.e5_cast(o, {"kind": "sea", "then": ["old"]})
+	load("res://scripts/characters/blocks/seg_skalter.gd").e5_cast(o, {"kind": "sea", "then": ["old"]})
 	ok(is_equal_approx(s.act, 0.4) and is_equal_approx(s.fire, 0.25), "legacy cast action and release are unchanged")
 	o.g.t = 10.27
-	ob.e5_cast(o, {"kind": "sea", "then": ["new"]})
+	load("res://scripts/characters/blocks/seg_skalter.gd").e5_cast(o, {"kind": "sea", "then": ["new"]})
 	ok(o.executions.size() == 1 and o.executions[0][0] == ["old"], "new cast flushes previous pending gameplay once")
 	ok(is_equal_approx(o.executions[0][2].hit, 10.27), "pending flush stamps actual hit before new visual record")
 	ok(float(s.visual.hit) < 0.0 and is_equal_approx(s.visual.start, 10.27), "new cast interrupts old recovery after flush")
 	o.g.t = 10.54
-	ob.e5_cast_fire(o, s)
+	load("res://scripts/characters/blocks/seg_skalter.gd").e5_cast_fire(o, s)
 	s.ak = "run"
 	o.g.t = 10.84
 	ok(ob.mf_visual_frame(o, s, "cast", 0.0)[1] == 3, "native recovery displays after controller returns to run")
 	var frozen: Array = ob.mf_visual_frame(o, s, "cast", 0.0)
-	ob.e5_cast(o, {"kind": "sea", "then": []})
+	load("res://scripts/characters/blocks/seg_skalter.gd").e5_cast(o, {"kind": "sea", "then": []})
 	ok(frozen[1] == 3 and ob.mf_visual_frame(o, s, "cast", 0.0)[1] == 0, "resolved ghost frame stays frozen across new cast")
 	s.merge({"pidx": 0, "pt": 0.0, "pout": 0.0, "pold": -1}, true)
 	ob._mf_patch_tick(o, s, {}, 0.01)
 	ok(not s.has("visual"), "real patch transition clears recovery")
 	s.ak = "spawn"
 	var old_act: float = s.act
-	ob.e5_cast(o, {"kind": "sea", "then": ["immediate"]})
+	load("res://scripts/characters/blocks/seg_skalter.gd").e5_cast(o, {"kind": "sea", "then": ["immediate"]})
 	ok(o.executions.back()[0] == ["immediate"] and is_equal_approx(s.act, old_act), "spawn cast remains immediate with unchanged controller")
 	ok(is_equal_approx(v.time(s, o.g.t), 0.5), "immediate spawn cast interrupts spawn at its actual release pose")
 	o.sm.list.clear()

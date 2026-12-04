@@ -67,7 +67,7 @@ static func sheet(cid: String, definition: Dictionary) -> Dictionary:
 			reach = float(b[rk[0]]) * (1.0 + float(mod.get("range", 0.0)))
 			reach_lbl = [rk[1], rk[2]]
 			break
-	var speed: float = float(doc.get("move_speed", StatDefs.PLAYER[&"move_speed"].base)) * Bal.v("squad/leader_speed_mult", 1.1)
+	var speed: float = float(doc.get("move_speed", StatDefs.PLAYER[&"move_speed"].base)) * Bal.v("squad/leader_speed_mult", 1.2)
 	# 普攻的段数 / 附加伤害：单体每秒伤害 = 攻击 × 段数 × (1 + 附加) ÷ 间隔
 	var atk_lbl := "Mon3tr 攻击" if b.has("m_atk") else "攻击"
 	var hits: int = int(b.get("shots", definition.get("stat_hits", 1)))   # stat_hits：干员 json（艾丽妮一次刺击 2 段）

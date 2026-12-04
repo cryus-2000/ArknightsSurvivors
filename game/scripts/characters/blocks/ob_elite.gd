@@ -408,7 +408,7 @@ static func el_summon_cmd(o, b: Dictionary, _at: Vector2) -> void:
 	if o.sm.is_empty():
 		return
 	if str(b.get("action", "")) == "cast":   # 精英化第 5 批段：原地施放（播 attack 帧条，出手帧执行 then）
-		_F().e5_cast(o, b)
+		_S(&"seg_skalter").e5_cast(o, b)
 		return
 	var kind: String = str(b.get("kind", ""))
 	var kd := sm_kind(o, kind)

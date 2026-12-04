@@ -1,5 +1,5 @@
 ## 干员积木 · seg_angelina（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
-extends "res://scripts/characters/blocks/seg_hoshiguma.gd"
+extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const KB_DECAY := 900.0                       # enemies.gd：e.kb.move_toward(ZERO, 900 * dt)
 
@@ -10,13 +10,12 @@ const AIR_FALL := 0.2
 const _BalA = preload("res://scripts/core/balance.gd")   # docs/202 成长节点：控制递减（growth/cc_dr_*）与 op_api.add_cc_growth 同一旋钮
 const GRAV_C := Color(0.7, 0.5, 0.95)                       # 重力紫（同 data_operator.GRAV）
 
-static var _D = null
 
 
 static func _heavy(e: Dictionary) -> bool:
-	if _D == null:
-		_D = load("res://scripts/data.gd")
-	return _D.ENEMIES.get(e.get("type", ""), {}).get("heavy", false) or bool(e.get("heavy", false))   # 个体重型：萨米撑持体（mech_kingdom 写 e.heavy）
+	if _SV.D == null:
+		_SV.D = load("res://scripts/data.gd")
+	return _SV.D.ENEMIES.get(e.get("type", ""), {}).get("heavy", false) or bool(e.get("heavy", false))   # 个体重型：萨米撑持体（mech_kingdom 写 e.heavy）
 
 
 ## 失重（st.weightless）期间受到的击退倍率；没有失重 = 1.0（character.gd melee_hit 的击退乘它，老干员乘 1.0 逐字节不变）
