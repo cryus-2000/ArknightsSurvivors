@@ -179,7 +179,8 @@ func _leader(c: Vector2, r: float, RR: float, base: float, s: float) -> void:
 	var ld = g.squad.leader()
 	var has_ult: bool = g.ult != null
 	var ek: float = clampf(g.ult.energy / 100.0, 0.0, 1.0) if has_ult else 0.0
-	var full: bool = has_ult and g.ult.full()
+	var lk: bool = has_ult and h.ult != null and h.ult.v != null and h.ult.v.lock_on()   # 最终 Boss 无敌段锁 Q（docs/435 §四.2）：按未就绪画 + 冷灰封住刻度
+	var full: bool = has_ult and g.ult.full() and not lk
 	var pu: float = 0.5 if Cfg.reduce_motion else 0.5 + 0.5 * sin(g.t * 4.0)
 	if full:
 		g.hud.draw_circle(c, RR + 10.0 * s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.10 + 0.12 * pu))
@@ -196,13 +197,15 @@ func _leader(c: Vector2, r: float, RR: float, base: float, s: float) -> void:
 			var lit: bool = i < int(round(n * ek))
 			var r0: float = RR + 2.6 * s
 			var r1: float = RR + (5.2 if i % 10 == 0 else 3.8) * s
-			var col: Color = (UI.CYAN if full else WHITE) if lit else Color(1, 1, 1, 0.16)
+			var col: Color = (UI.CYAN if full else (h.ult.v.LOCK_COL if lk else WHITE)) if lit else Color(1, 1, 1, 0.16)
 			g.hud.draw_line(c + Vector2.from_angle(a) * r0, c + Vector2.from_angle(a) * r1, col, 1.0)
 		g.hud.draw_arc(c, RR, 0.0, TAU, 56, Color(1, 1, 1, 0.2), 3.0, true)
-		if ek > 0.0:
+		if ek > 0.0 and not lk:
 			g.hud.draw_arc(c, RR, -PI / 2.0, -PI / 2.0 + TAU * ek, 56, UI.CYAN if full else WHITE, 3.0, true)
-		if not full:
+		if not full and not lk:
 			g.hud.draw_circle(c + Vector2.from_angle(-PI / 2.0 + TAU * ek) * RR, 2.6, WHITE)
+		if h.ult != null and h.ult.v != null:
+			h.ult.v.lock_overlay(c, RR, s)
 		# 头像下：Q 键 + 终结技 + 百分比
 		var ly: float = base + 9.0 * s
 		var lab: String = ("就绪" if full else "%d%%" % int(ek * 100.0)) if g.touch.active else ("终结技 就绪" if full else "终结技 %d%%" % int(ek * 100.0))   # 触屏：「终结技」写在右手按键上，这里只写数

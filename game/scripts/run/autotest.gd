@@ -50,6 +50,8 @@ var bm_boss: Dictionary = {}
 var ba_boss: Dictionary = {}   # --bossacts（docs/142b §9 逐幕演示 gif）：演示中的 Boss / 搭档 / 下一次过卡点的时刻
 var ba_mate: Dictionary = {}
 var ba_next := 0.0
+var ba_qpress: Array = []        # --qpress：登场后按 Q 的时刻（游戏时间，升序）
+var ba_qheld := false
 var ba_p2 := -2.0               # --actsp2：登场后几秒切二阶段血量（-2 = 未读参数，-1 = 没开）
 var ba_ft := {"a": [], "b": []}   # --bossacts --perfab：每帧用时（微秒），a = 新画法、b = g.perf_alt 旧画法
 var ba_us := 0
@@ -1893,7 +1895,8 @@ func _bossacts_step(spec: String) -> void:
 		g.max_hp = 900.0
 		g.hp = 900.0
 		g.t = 150.0
-		var b = g.spawner.spawn_enemy(parts[0].trim_suffix("2"), g.ppos + Vector2(260, -40))
+		var learn: bool = parts[0].ends_with("_learn")   # 「izumik_learn」：伊祖米克照正式登场走 20 秒学习期（docs/435 §四.2 锁 Q 录像）
+		var b = g.spawner.spawn_enemy(parts[0].trim_suffix("_learn").trim_suffix("2"), g.ppos + Vector2(260, -40))
 		b.age = 5.0
 		g.bosses.append(b)
 		g.boss = b
@@ -1908,15 +1911,31 @@ func _bossacts_step(spec: String) -> void:
 			m.partner = b
 			g.bosses.append(m)
 			ba_mate = m
-		if b.type in ["ishar", "izumik"]:
+		if b.type in ["ishar", "izumik"] and not learn:
 			g.bai.setup_preview_phase2(b)
 			b.invuln = false
+		# --qfull：登场时终结技充满；--qpress=<秒,秒…>：登场后这些时刻按一下 Q（锁 Q 录像，docs/435 §四.2）
+		for a2 in Cfg.dev_args():
+			if a2 == "--qfull" and g.ult != null:
+				g.ult.energy = g.ult.FULL
+			if a2.begins_with("--qpress="):
+				for x in a2.substr(9).split(","):
+					ba_qpress.append(150.0 + float(x))
 		ba_boss = b
 		ba_next = g.t + act_len
 		print("BOSSACTS %s gates=%s" % [spec, str(b.get("gates", []))])
 		return
 	if g.at_frames < 20 or ba_boss.is_empty():
 		return
+	if g.ult != null:
+		if ba_qheld:
+			ba_qheld = false
+			g.ult.release_q()
+		if not ba_qpress.is_empty() and g.t >= float(ba_qpress[0]):
+			ba_qpress.pop_front()
+			ba_qheld = g.ult.press_q()
+			if not ba_qheld:
+				g.ult.q_held = false
 	# --actsp2=<秒>（配乐录像 tools/boss_bgm_rec.py，docs/164 §7）：登场后这么多秒把 Boss 血放到 45% 并清掉卡点（music_director 半血切 p2），录屏录完就退出
 	if ba_p2 < -1.0:
 		ba_p2 = -1.0

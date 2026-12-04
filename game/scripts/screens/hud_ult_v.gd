@@ -508,7 +508,8 @@ func _draw_touch_v2(vs: Vector2) -> void:
 	var ub: Dictionary = g.touch.ult_btn(vs)
 	var c: Vector2 = ub.c
 	var r: float = ub.r
-	var full: bool = g.ult.full()
+	var lk: bool = lock_on()
+	var full: bool = g.ult.full() and not lk   # 锁住时按「未就绪」画（不反白、不呼吸），外加封住刻度
 	var held: bool = g.touch.skill_id >= 0 or g.touch.flash.get("skill", 0.0) > 0.0
 	var ek: float = _ek()
 	var fg := Tris.new()
@@ -527,7 +528,7 @@ func _draw_touch_v2(vs: Vector2) -> void:
 		fg.arc(c, r, 0.0, TAU, 1.0, Color(1, 1, 1, 0.42), 40)
 		fg.arc(c, r + 4.0, 0.0, TAU, 2.5, Color(1, 1, 1, 0.12), 40)
 		if ek > 0.0:
-			fg.arc(c, r + 4.0, -PI / 2.0, -PI / 2.0 + TAU * ek, 2.5, UI.CYAN, 40)
+			fg.arc(c, r + 4.0, -PI / 2.0, -PI / 2.0 + TAU * ek, 2.5, LOCK_COL if lk else UI.CYAN, 40)
 	if g.touch.skill_id >= 0 and g.ult.phase == "aim" and g.ult.aim_kind != "none":
 		var reach: float = r + 30.0
 		fg.arc(c, reach, 0.0, TAU, 1.5, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 40)
@@ -535,6 +536,7 @@ func _draw_touch_v2(vs: Vector2) -> void:
 		fg.circle(c + kn, 13.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45), 16)
 		fg.arc(c + kn, 13.0, 0.0, TAU, 2.0, Color(1, 1, 1, 0.9), 20)
 	fg.flush(g.hud)
+	lock_overlay(c, r + 4.0, 1.0)
 	var ink := Color(0.055, 0.063, 0.07)
 	var lab: String = "连携终结技" if u._up() else "终结技"
 	UI.text(g.hud, g.font, c + Vector2(-50.0, 3.0), lab, 13, ink if full else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 100.0)
@@ -546,6 +548,35 @@ func _draw_touch_v2(vs: Vector2) -> void:
 ## 之后徽记呼吸光晕 + 大一号按键牌（_draw_b）、触屏终结技键发光（_draw_touch_min）。提示音 / 就绪台词在 ult.gd _ready_tick
 const BURST_RDY := 0.6
 const EDGE_T := 0.5
+
+
+# ================================================================ 最终 Boss 无敌段锁 Q（docs/435 §四.2 方案 A，12-04）
+## 锁住时：环转冷灰 + 外面一圈 8 段慢转的短刻度（「封住」）；锁住时按 Q：整圈闷闪一下、内缩 4 像素回弹（0.3 秒）；
+## 能量满着解锁：青色亮闪一次（0.3 秒，往外扩）。不出文字（spec/boss §7）。c / r = 能量环的圆心与半径（界面坐标），s = 界面缩放
+const LOCK_COL := Color(0.52, 0.6, 0.68)
+
+
+func lock_on() -> bool:
+	return g.ult != null and g.ult.locked and g.ult.full()
+
+
+func lock_overlay(c: Vector2, r: float, s: float) -> void:
+	if g.ult == null:
+		return
+	var dk: float = clampf(1.0 - (g.t - g.ult.deny_t) / 0.3, 0.0, 1.0)
+	if lock_on():
+		var rr: float = r - 4.0 * s * sin(dk * PI)
+		g.hud.draw_arc(c, rr, 0.0, TAU, 56, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.9), 3.0 * s, true)
+		var rot: float = 0.0 if _rm() else g.t * 0.6
+		for i in 8:
+			var a: float = rot + TAU * i / 8.0
+			g.hud.draw_arc(c, rr + 7.0 * s, a, a + TAU / 8.0 * 0.45, 8, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.75), 2.0 * s, true)
+		if dk > 0.0:
+			g.hud.draw_arc(c, rr, 0.0, TAU, 56, Color(1, 1, 1, 0.55 * dk), 5.0 * s, true)   # 闷闪：发白一下，不扩散
+	var uk: float = clampf(1.0 - (g.t - g.ult.unlock_t) / 0.3, 0.0, 1.0)
+	if uk > 0.0 and not _rm():
+		g.hud.draw_arc(c, r + (4.0 + 14.0 * (1.0 - uk)) * s, 0.0, TAU, 56, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 * uk), 3.0 * s, true)
+		g.hud.draw_circle(c, r + 10.0 * s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.18 * uk))
 
 
 static func ready_cue() -> bool:
@@ -591,7 +622,7 @@ func _draw_edge(vs: Vector2) -> void:
 
 ## 能量满：队长脚下一圈代表色椭圆光（呼吸）；刚满时往外扩一圈。减少动态效果时只留静止的一圈
 func _draw_ready() -> void:
-	if not g.ult.full() or g.ult.phase != "":
+	if not g.ult.full() or g.ult.phase != "" or g.ult.locked:
 		return
 	var ld = g.squad.leader()
 	if ld == null or ld.pos == Vector2.INF:
