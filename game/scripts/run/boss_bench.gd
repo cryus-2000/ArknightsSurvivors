@@ -133,10 +133,19 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}})
+		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}})
 	if on:
 		stage = 2
 	return group
+
+
+## 终结技状态（g.ult 为空 = 没开终结技）：登场那一刻是否充满、累计释放次数（ult + 连携终结技）
+func _q_full() -> bool:
+	return g.ult != null and g.ult.full()
+
+
+func _q_count() -> int:
+	return int(g.ult.stats.ult) + int(g.ult.stats.cult) if g.ult != null else 0
 
 
 func _tick_fights() -> void:
@@ -171,6 +180,13 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), ph, snappedf(g.t - float(f.t0), 0.1)])
 		if bh_any:
 			f.brk_t += dt
+		# 终结技 Q（docs/435 §4、spec/boss §10 第 5 条，12-04）：这一帧新放的 Q 次数；放的那一刻这场 Boss 是否在破绽里
+		var qn: int = _q_count()
+		if qn > int(f.q_n):
+			f.q_casts = int(f.q_casts) + qn - int(f.q_n)
+			if bh_any:
+				f.q_brk = int(f.q_brk) + qn - int(f.q_n)
+			f.q_n = qn
 		# 同屏敌弹（11-26 加：弹幕密度对照）：Boss 来源（b.boss）存活弹数，按帧取均值与峰值
 		var nb := 0
 		for b in g.ebullets:
@@ -233,6 +249,7 @@ func _finish(f: Dictionary, res: String) -> void:
 	var r := {"result": res, "win": res == "win", "slot": f.slot, "boss": "+".join(f.group), "fight_t": snappedf(ft, 0.1),
 		"taken": snappedf(f.taken, 0.1), "taken_pct": snappedf(f.taken / maxf(1.0, float(f.maxhp0)), 0.001),
 		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
+		"q_ready0": bool(f.q_ready0), "q_casts": int(f.q_casts), "q_brk": int(f.q_brk),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
@@ -260,6 +277,7 @@ const OBJ_VARS := {
 	"beacon_sys": ["next_at", "lit_n", "spawned_n"],
 	"rfx": ["perm_dmg", "sp_stack", "medkits", "used", "revived", "kh_cnt", "kh_frac", "fuse_on", "fuse_pool", "contract_op", "shatter", "rules"],
 	"progression": ["heal_pick", "focus_op"],
+	"ult": ["energy", "full_since", "cells"],   # 12-04 加（docs/435 §四.3）：终结技能量随快照还原；之前开打时 Q 一律从 0 充起
 }
 
 
