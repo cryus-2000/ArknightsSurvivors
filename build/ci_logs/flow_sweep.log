@@ -1,12 +1,12 @@
 # flow_sweep
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/flow_sweep_test.tscn -- --regression --seed=1 --op=skadi --squad=kaltsit
-# 用时 13 秒；结束时全机 Godot 3 个
+# 用时 15 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF OUTRUN dropped=1
-PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF FXLAZY t=0.0 kaltsit n=6 ms=9
 PF RUNRELEASE tex=1101 audio=0
 70 checks, 0 failed
 FLOW SWEEP failures=0

@@ -1,6 +1,6 @@
 # seg_lazy
 # 参数：--headless --path /home/user/ArknightsSurvivors/game -- --balance --seed=1 --op=irene --squad=mizuki,saria --norecruit --bot=expert --maxt=60 --relics=all --maxprog --sptest --seglog --novalidate
-# 用时 16 秒；结束时全机 Godot 3 个
+# 用时 17 秒；结束时全机 Godot 2 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -9,7 +9,7 @@ PF OUTRUN dropped=1
 PF FXLAZY t=0.0 mizuki n=8 ms=4
 SEGLOAD seg_mizuki ob_hw.gd:529<ob_hw.gd:65<data_operator.gd:102<
 SEGLOAD seg_mizuki data_operator.gd:1371<squad.gd:1350<game.gd:2884<
-PF FXLAZY t=0.0 saria n=9 ms=3
+PF FXLAZY t=0.0 saria n=9 ms=4
 SEGLOAD seg_saria ob_hw.gd:1139<ob_hw.gd:66<data_operator.gd:102<
 SEGLOAD seg_mizuki ob_hw.gd:641<ob_hw.gd:257<data_operator.gd:1117<
 SEGLOAD seg_saria ob_hw.gd:1416<ob_hw.gd:259<data_operator.gd:1117<
@@ -46,7 +46,7 @@ SEGLOAD seg_irene ob_hw.gd:583<data_operator.gd:777<data_operator.gd:1010<
 SEGLOAD seg_irene ob_hw.gd:585<data_operator.gd:777<data_operator.gd:1010<
 SEGLOAD seg_exusiai data_operator.gd:1042<squad.gd:1355<combat.gd:1306<
 SEGLOAD seg_mizuki ob_hw.gd:603<data_operator.gd:777<data_operator.gd:1048<
-PF PAUSEFONT t=2 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=18 open_max_ms=23.0 resume_max_ms=30.8
+PF PAUSEFONT t=2 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=18 open_max_ms=27.4 resume_max_ms=30.0
 SEGLOAD seg_irene ob_hw.gd:2087<data_operator.gd:853<data_operator.gd:815<
 SEGLOAD seg_irene ob_hw.gd:589<data_operator.gd:777<seg_irene.gd:63<
 ENDEV deal m1 ["incident/flame", "incident/meeting"] t=55.0 cur=resolve relics=["220", "221", "222", "223", "225", "238", "239", "240", "242"]
