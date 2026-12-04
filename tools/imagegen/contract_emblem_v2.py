@@ -120,7 +120,7 @@ def d1_glyph(cv, box, motif, detail):
         if detail == 2:   # 三细线也从底边垂下，像触须
             for i in range(3):
                 cv.line(box, (0.12 + i * 0.05, 0.84), (0.12 + i * 0.05, 0.9 + i * 0.03), 0.03)
-    else:
+    elif motif == "peak":   # motif = 其他（如 "none"）只画三角框与红斜劈（v4 换触须用）
         # 双峰：主峰实心 + 右侧小峰描边，中间一道斜雪线
         cv.poly(box, [(0.5, 0.26), (0.26 if detail else 0.24, 0.76), (0.74 if detail else 0.76, 0.76)])
         if detail:
