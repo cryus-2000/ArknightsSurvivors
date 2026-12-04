@@ -255,6 +255,18 @@ itch App 里扣掉标题栏 / 底栏后画面在 2.2:1 到 2.6:1 以上。根因
 | 存档 | Chrome 83（GL 后端）全部验证：首启写 `settings.cfg` 进 IndexedDB（/userfs）；新手十连的结果写档，关掉浏览器重开后标题显示「寻访 ×0」、图鉴 10 / 20（读档生效）；开局前在 IndexedDB 里把 `onboard="off"`、`onboard_done=true` 写进存档，进局后不再弹强制新手引导、直接开打（**读入后生效**）；局终（阵亡、结算「探索终止」、生机细胞 +1）后 `settings.cfg` 1779 → 1914 字节、新写 `perf_reports.json`，时间戳都在阵亡之后（**局终写档**）。存档走 Emscripten IDBFS 纯 JS，兼容改动（SIMD / longjmp / i64）不碰这条路 |
 | 标题页黑屏（已查清） | Chrome 83 点「开始游戏」后标题页整屏黑。两层原因：① Godot 生成屏幕纹理 mip 链时「写第 L 级、读同一纹理的第 L−1 级」，Chrome 83 按 [BASE, MAX] 整段判反馈环、整次绘制作废（每帧上千次 `GL_INVALID_OPERATION`）——兼容包里的 `fbFix`（`tools/web_compat_pkg.py`，只在兼容引擎上装）把源级先拷进临时纹理再画，GL 错误归零；② 剩下的全黑按 GL 程序逐个跳过二分到标题页水母背景（`title_deep.gdshader`）那一次绘制：跳过它画面就回来，但把它的着色器改成「不采样、直接输出纯红」照样全黑、也没有任何 GL 错误——不是着色器写法的问题，是 **Chrome 83 Windows 的 ANGLE D3D11 后端**处理这次绘制（SubViewport 渲染目标）出错。同一个包加 `--use-angle=gl`（ANGLE 的 OpenGL 后端）标题页、选人、局内、结算全部正常。安卓 Chrome / WebView 83 直接用手机的 GLES 驱动，不经 D3D11，所以判断目标机型不受影响；桌面 Windows 上还停在 Chrome 83 的用户可以忽略（桌面浏览器都会自动更新）。**不改主线渲染、兼容包里也不再加绕开**；安卓真机待验 |
 
+**安卓模拟器验证（12-04 晚，Android 11 官方镜像自带 WebView / Chrome 83.0.4103.106，装在 F:/android）：没走完流程，模拟器测不了帧率；但查出一个真问题——32 位老 WebView 的 wasm 内存扩不上去。建议改用真机实测。**
+
+| 项 | 结果 |
+|---|---|
+| 环境 | Android SDK 命令行工具 + emulator + `system-images;android-30;google_apis;x86_64`（用户批准下载，全在 F:/android）；WHPX 加速；`-gpu host -feature GLESDynamicVersion`（不加这项镜像只给 GLES 2，没有 WebGL 2）。图形走模拟器的 GLES→电脑显卡桌面 OpenGL 翻译（不是 D3D，也不是手机驱动）。镜像里 Chrome / WebView 都是 **32 位（x86）进程**，和多数 4 GB 以下老手机一样。驱动：`tools/web_compat_probe.py … adb:<adb.exe>`（adb reverse 同源、经 chrome_devtools_remote 接 DevTools、点击按触屏发） |
+| 加载器 / 引擎 | 正确识别缺「ES2021 / SIMD / wasm 异常 / BigInt」→ 下兼容 wasm + `index_compat.js` → 引擎起来（`OpenGL ES 3.0 (WebGL 2.0)`），没有语法错 |
+| **内存（真问题）** | 原样的兼容 wasm（初始 32 MB、上限 2 GB，边跑边扩）在「准备主菜单」时扩到 115–138 MB 就扩不动：`alloc_static: Parameter "mem" is null` 几百条，随后 `RuntimeError: function signature mismatch`，启动失败（3 次里 3 次）。32 位进程每次扩容都要一整块新的连续地址，拿不到就失败。试 `--initmem`（`tools/web_compat_pkg.py`，改 wasm 内存段初始页数，一开局就要够）：**320 MB 实例化直接失败**（`WebAssembly.instantiate(): Out of memory: wasm memory`），**256 MB 能实例化、引擎起来、没有 mem null**；本作局内要 200–290 MB（电脑 Edge 同局 239），256 起步后到后期仍要再扩，能不能扩上去没测到（见下一行）。官方 wasm 用的是同一套内存方式，所以**32 位新内核（安卓 Chrome / WebView 一直到近年在 4 GB 以下机型上都是 32 位）也可能有同样风险**，不只是兼容版的事——要真机确认 |
+| 速度（测不了） | 256 MB 版停在「准备主菜单 68%」400 秒，页面主线程一直不响应；采样：Chrome 的 GPU 进程 CPU 88%、渲染进程 30%——卡在模拟器的 GL 翻译（Godot 启动时编大量着色器、每次都要同步往返），不是游戏逻辑。原样版另一次 236 秒才到 87%。帧率、进局、结算都测不了 |
+| Android 10 镜像（WebView 74） | 低于兼容版最低目标（Chrome 80）：`index_compat.js` 第一行就 `SyntaxError: Unexpected token .`（可选链要 Chrome 80），加载器停在下载。按目标就不支持 74 |
+
+下一步建议：找一台 Android 10/11、Chrome / WebView 80–90 的真机（最好 4 GB 内存以下、32 位 WebView），各跑原样兼容包和 `--initmem=256` 版，看能不能进标题、进局 2 分钟、局终容量多少；同时用一台 32 位新内核（WebView 100+）跑官方包，确认内存扩容问题是不是老内核独有。
+
 做法（全在 build / F 盘，不进发布流程）：
 
 - `tools/web_compat_patch.py <godot 源码>`：`-sWASM_BIGINT=0`（i64 拆成两个 i32）、`SUPPORT_LONGJMP='emscripten'`（setjmp 走 JS，不用 wasm 异常；Godot 本身不用 C++ 异常，官方模板要 wasm 异常处理只因为 `SUPPORT_LONGJMP='wasm'`）、`MIN_CHROME_VERSION=80` + `MIN_SAFARI_VERSION=150000` + `MIN_FIREFOX_VERSION=79`、去掉 HEAP64 导出；`library_godot_runtime.js` 的 i64 读写改成两个 32 位半字（不然 JavaScriptBridge 一传整数就 `Aborted(to do getValue(i64) use WASM_BIGINT)`，Toy 包启动即崩，实测）。

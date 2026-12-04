@@ -1,7 +1,8 @@
 """旧内核兼容引擎的浏览器探针（docs/22「旧内核兼容模板评估（12-04）」）：本地起服务 + 独立浏览器（静音、不抢焦点、屏幕外或 PROBE_POS 副屏），
 经 DevTools 收控制台 / 异常、每 PROBE_STEP 秒记一次加载器状态，最后执行 --evals 并截图。不动发布流程。
 
-  python tools/web_compat_probe.py <网页包目录> <浏览器.exe> <标签> <秒数> [网址查询串] [选项…]
+  python tools/web_compat_probe.py <网页包目录> <浏览器.exe | adb:<adb.exe>> <标签> <秒数> [网址查询串] [选项…]
+  （adb: 模式驱动安卓模拟器 / 真机里的 Chrome：adb reverse 同源 127.0.0.1、DevTools 走 chrome_devtools_remote、点击按触屏发）
     --evals=<js>;;<js>      结束前依次求值（可返回 Promise），结果写 [EVALn]
     --clicks=<秒>:<x>,<y>;<秒>:key[=Escape|Space];<秒>:shot   到点点击（CSS 像素）/ 按键（缺省回车）/ 截图
     --pre=<js>              先打开同源的 build.txt 执行（例：改 IndexedDB 里的 settings.cfg 做存档读写测试）
@@ -30,10 +31,26 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), H); threading.Thread(
 with socket.socket() as s: s.bind(('127.0.0.1', 0)); dbg = s.getsockname()[1]
 ud = os.path.join(outd, '_ud_' + tag); 
 if '--keepud' not in sys.argv: shutil.rmtree(ud, ignore_errors=True)
-p = subprocess.Popen([exe, '--user-data-dir=' + ud, '--app=about:blank', '--window-position=' + os.environ.get('PROBE_POS', '-3000,0'), '--window-size=1280,760', '--no-first-run', '--no-default-browser-check',
+ADB = exe.startswith('adb:')   # adb:<adb.exe 路径>：驱动安卓模拟器 / 真机里的 Chrome（adb reverse 让手机上的 127.0.0.1:<端口> 通到本机服务，经 chrome_devtools_remote 连 DevTools）
+if ADB:
+    adb = exe[4:]
+    def A(*a): return subprocess.run([adb] + list(a), capture_output=True, text=True, timeout=60).stdout
+    A('reverse', 'tcp:%d' % port, 'tcp:%d' % port)
+    A('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); A('shell', 'settings', 'put', 'system', 'user_rotation', '1')   # 横屏
+    if '--keepud' not in sys.argv: A('shell', 'pm', 'clear', 'com.android.chrome')
+    A('shell', 'echo "_ --disable-fre --no-default-browser-check --no-first-run --autoplay-policy=no-user-gesture-required" > /data/local/tmp/chrome-command-line')
+    A('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome')
+    A('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-d', 'about:blank')
+    time.sleep(4)
+    A('forward', 'tcp:%d' % dbg, 'localabstract:chrome_devtools_remote')
+    p = None
+else:
+  p = subprocess.Popen([exe, '--user-data-dir=' + ud, '--app=about:blank', '--window-position=' + os.environ.get('PROBE_POS', '-3000,0'), '--window-size=1280,760', '--no-first-run', '--no-default-browser-check',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion',
     '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=%d' % dbg] + os.environ.get('PROBE_FLAGS', '').split())
 def _kill_tree():
+    if ADB:
+        A('shell', 'am', 'force-stop', 'com.android.chrome'); A('forward', '--remove', 'tcp:%d' % dbg); return
     try:
         import psutil
         r = psutil.Process(p.pid)
@@ -98,6 +115,7 @@ for x in next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--clicks=')
 while time.time() - t0 < secs:
     time.sleep(1); 
     try: cmd('Runtime.evaluate', {'expression': '1'})
+    except TimeoutError as e: L('[BUSY %.0f] 页面 30 秒没响应（主线程长任务），接着等' % (time.time() - t0)); continue
     except Exception as e: L('cdp err %s' % e); break
     drain()
     for ck in list(clicks):
@@ -114,6 +132,9 @@ while time.time() - t0 < secs:
                 except Exception as e: L('shot fail %s' % e)
             else:
                 x, y = ck[1]
+                if ADB:   # 手机 Chrome：按触屏点
+                    cmd('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); time.sleep(0.08)
+                    cmd('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); L('[TAP %d] %s' % (ck[0], ck[1])); continue
                 cmd('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y})
                 for ty in ('mousePressed', 'mouseReleased'):
                     cmd('Input.dispatchMouseEvent', {'type': ty, 'x': x, 'y': y, 'button': 'left', 'clickCount': 1})
@@ -129,9 +150,5 @@ try:
     open(os.path.join(outd, tag + '.png'), 'wb').write(base64.b64decode(r['result']['data']))
 except Exception as e: L('shot fail %s' % e)
 drain(); L('END %.0f' % (time.time() - t0))
-import psutil
-root = psutil.Process(p.pid)
-for c in root.children(recursive=True) + [root]:
-    try: c.kill()
-    except Exception: pass
+_kill_tree()
 srv.shutdown(); print('done', tag)

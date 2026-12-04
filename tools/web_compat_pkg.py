@@ -9,6 +9,7 @@
      新内核仍下官方 wasm（不多下一个字节）；网址 ?forcecompat=1 让新内核也走兼容引擎（测试用）；
   4. <script src="index.js"> 改成按上一步的结果 document.write 出 index.js / index_compat.js（解析期同步插入，时序同原来）。
 --zip：按 Toy 规则打 zip 并报大小（同 export_web.make_toy_zip，只是不因超 50 MB 退出）。
+--initmem=<MB>：兼容 wasm 一开局就要这么多内存（改 wasm 内存段初始页数），给 32 位老 WebView 免掉中途扩容（docs/22）。
 --music=<目录>：用该目录的 music_*.m4a 换掉包里同名配乐（评估配乐降档用，如 web_music._encode_all 按 TOY_TIERS["B"] 编出的一份；文件名须一一对应）。
 """
 import json, os, re, shutil, sys, zipfile
@@ -137,12 +138,53 @@ TAG_NEW = ('<script>document.write(\'<script src="\' + (window.__syOldCore ? \'i
            'window.__syEngineJs = window.__syOldCore ? "compat" : "official";</script>')
 
 
+def _leb(b, i):
+    r = sh = 0
+    while True:
+        x = b[i]; i += 1; r |= (x & 0x7F) << sh; sh += 7
+        if x < 0x80:
+            return r, i
+
+
+def _uleb(v):
+    o = bytearray()
+    while True:
+        x = v & 0x7F; v >>= 7
+        o.append(x | (0x80 if v else 0))
+        if not v:
+            return bytes(o)
+
+
+def set_initial_memory(path, mb):
+    """改 wasm 内存段（模块自己定义、导出给 JS）的初始页数：一开局就要 mb MB，不再边跑边扩。
+    32 位浏览器进程（安卓 Chrome / WebView 83 多是 32 位）每次扩容都要找一整块新的连续地址，模拟器实测扩到 115–138 MB 就失败，
+    malloc 返回空、随后 function signature mismatch（docs/22）。上限不动。返回 (旧页数, 新页数)"""
+    b = open(path, "rb").read()
+    i = 8
+    while i < len(b):
+        sid = b[i]
+        sz, j = _leb(b, i + 1)
+        if sid == 5:
+            n, k = _leb(b, j)
+            assert n == 1, "内存段不止一块"
+            fl = b[k]
+            mn, k2 = _leb(b, k + 1)
+            body = bytes([1, fl]) + _uleb(mb * 16) + b[k2:j + sz]   # 1 MB = 16 页（64 KiB）
+            open(path, "wb").write(b[:i] + bytes([5]) + _uleb(len(body)) + body + b[j + sz:])
+            return mn, mb * 16
+        i = j + sz
+    raise SystemExit("wasm 里没有内存段（内存改成导入了？那要改 JS 里的 INITIAL_MEMORY）")
+
+
 def main():
     src, tpl, out = sys.argv[1], sys.argv[2], sys.argv[3]
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(src, out)
     toy = os.path.exists(os.path.join(out, "index.00.wasm"))
     shutil.copy2(os.path.join(tpl, "godot.wasm"), os.path.join(out, "index_compat.wasm"))
+    im = [int(x.split("=", 1)[1]) for x in sys.argv if x.startswith("--initmem=")]
+    if im:
+        print("兼容 wasm 初始内存 %d → %d 页（%d MB）" % (set_initial_memory(os.path.join(out, "index_compat.wasm"), im[0]) + (im[0],)))
     ew.TYPES["index_compat.wasm"] = "application/wasm"
     m = ew.split(out, "index_compat.wasm", 20 * 1048576, toy, "lzma")
     shutil.copy2(os.path.join(tpl, "godot.js"), os.path.join(out, "index_compat.js"))
