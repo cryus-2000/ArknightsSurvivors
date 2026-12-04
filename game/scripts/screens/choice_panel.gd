@@ -916,6 +916,8 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 和已持有藏品 / 在队干员的联动，详情在悬停提示
 				if nl > 0 or not syn.is_empty():
 					card.set_meta("links", g.progression.affinity.recruit_lines(str(o.id)))
+					if L.touch:
+						card.set_meta("more", true)   # 手机没有悬停：简介放得下也给「详情」键，点开看联动 / 连携
 				if Bond.ui_on():   # 羁绊（docs/217）：搭档已在队的点亮，没在队的灰显
 					var ids: Array = g.squad.ops.map(func(p): return str(p.id))
 					for bt in Bond.tags_for(str(o.id), ids):
@@ -1785,7 +1787,10 @@ func draw_panel_tip() -> void:
 		var fallback: String = it.get("desc", "") if not it.is_empty() else (g.choices[card.get_index()].get("desc", "") if card.get_index() < g.choices.size() else "")
 		var desc: String = card.get_meta("full_desc", fallback)
 		if cut:
-			desc += "\n影响：" + "、".join(PackedStringArray(card.get_meta("affects", []).map(func(c): return c[0])))
+			# 「联动 N」「与 X 连携」的明细在 links 里单独成行，「影响」只列作用对象
+			var aff: Array = card.get_meta("affects", []).map(func(c): return str(c[0])).filter(func(t): return not (t.begins_with("联动 ") or t.ends_with("连携")))
+			if not aff.is_empty():
+				desc += "\n影响：" + "、".join(PackedStringArray(aff))
 		if card.has_meta("brief") and card.get_meta("phone", false):
 			_draw_phone_detail(card, title, desc + ("\n" + links if links != "" else ""))
 			return

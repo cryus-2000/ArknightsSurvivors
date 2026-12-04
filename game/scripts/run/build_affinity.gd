@@ -230,7 +230,7 @@ func synergy_line(cid: String) -> String:
 	var ss := synergy_partners(cid, g.squad.ops)
 	if ss.is_empty():
 		return ""
-	return "连携：" + "、".join(ss.map(func(s): return "与%s「%s」" % ["、".join(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]))
+	return "连携：" + "；".join(ss.map(func(s): return "与%s「%s」" % ["、".join(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]))
 
 
 func combo_line(cid: String) -> String:
