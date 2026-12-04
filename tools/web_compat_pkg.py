@@ -9,6 +9,7 @@
      新内核仍下官方 wasm（不多下一个字节）；网址 ?forcecompat=1 让新内核也走兼容引擎（测试用）；
   4. <script src="index.js"> 改成按上一步的结果 document.write 出 index.js / index_compat.js（解析期同步插入，时序同原来）。
 --zip：按 Toy 规则打 zip 并报大小（同 export_web.make_toy_zip，只是不因超 50 MB 退出）。
+--music=<目录>：用该目录的 music_*.m4a 换掉包里同名配乐（评估配乐降档用，如 web_music._encode_all 按 TOY_TIERS["B"] 编出的一份；文件名须一一对应）。
 """
 import json, os, re, shutil, sys, zipfile
 
@@ -158,6 +159,15 @@ def main():
     open(hp, "w", encoding="utf-8", newline="\n").write(html)
     extra = sum(p[1] for p in m["parts"]) + os.path.getsize(os.path.join(out, "index_compat.js"))
     print("兼容 wasm %.2f MB → LZMA %d 片 %.2f MB；index_compat.js %.2f MB" % (m["size"] / 1e6, len(m["parts"]), sum(p[1] for p in m["parts"]) / 1e6, os.path.getsize(os.path.join(out, "index_compat.js")) / 1e6))
+    mus = [x.split("=", 1)[1] for x in sys.argv if x.startswith("--music=")]
+    if mus:
+        have = sorted(f for f in os.listdir(out) if f.startswith("music_") and f.endswith(".m4a"))
+        new = sorted(f for f in os.listdir(mus[0]) if f.startswith("music_") and f.endswith(".m4a"))
+        assert have == new, "配乐文件名对不上：%s" % sorted(set(have) ^ set(new))
+        before = sum(os.path.getsize(os.path.join(out, f)) for f in have)
+        for f in new:
+            shutil.copyfile(os.path.join(mus[0], f), os.path.join(out, f))
+        print("配乐换成 %s：%.2f → %.2f MB" % (mus[0], before / 1e6, sum(os.path.getsize(os.path.join(out, f)) for f in new) / 1e6))
     if "--zip" in sys.argv:
         z = out.rstrip("/\\") + ".zip"
         files = sorted(f for f in os.listdir(out) if os.path.isfile(os.path.join(out, f)))

@@ -3,12 +3,12 @@
 
   python tools/web_compat_probe.py <网页包目录> <浏览器.exe> <标签> <秒数> [网址查询串] [选项…]
     --evals=<js>;;<js>      结束前依次求值（可返回 Promise），结果写 [EVALn]
-    --clicks=<秒>:<x>,<y>;<秒>:key;<秒>:shot   到点点击（CSS 像素）/ 按回车 / 截图
+    --clicks=<秒>:<x>,<y>;<秒>:key[=Escape|Space];<秒>:shot   到点点击（CSS 像素）/ 按键（缺省回车）/ 截图
     --pre=<js>              先打开同源的 build.txt 执行（例：改 IndexedDB 里的 settings.cfg 做存档读写测试）
     --inject=<js>           每个新文档最先执行（例：WebGL 调用跟踪）
     --android               DevTools 模拟安卓 WebView（触屏 + Chrome 83 WebView UA + 844×390 横屏）
     --keepud                沿用上次同标签的用户目录（配 PROBE_PORT 固定端口 = 同源，存档还在）
-  环境变量：PROBE_PORT 固定端口；PROBE_POS 窗口位置（缺省 -3000,0 屏幕外；Chrome 83 在屏幕外 rAF 被压到约 5 帧/秒）；PROBE_STEP 状态采样秒；
+  环境变量：PROBE_PORT 固定端口；PROBE_POS 窗口位置（缺省 -3000,0 屏幕外；Chrome 83 在屏幕外 rAF 被压到约 5 帧/秒）；PROBE_STEP 状态采样秒；PROBE_FLAGS 额外浏览器参数（空格分隔，如 --use-angle=gl）；
   PROBE_OUT 输出目录（缺省 F:/webcompat/probe）：<标签>.log / <标签>.png / <标签>_<秒>.png
 """
 import sys, os, json, time, socket, threading, subprocess, http.server, base64, shutil, urllib.request
@@ -32,11 +32,25 @@ ud = os.path.join(outd, '_ud_' + tag);
 if '--keepud' not in sys.argv: shutil.rmtree(ud, ignore_errors=True)
 p = subprocess.Popen([exe, '--user-data-dir=' + ud, '--app=about:blank', '--window-position=' + os.environ.get('PROBE_POS', '-3000,0'), '--window-size=1280,760', '--no-first-run', '--no-default-browser-check',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion',
-    '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=%d' % dbg])
+    '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=%d' % dbg] + os.environ.get('PROBE_FLAGS', '').split())
+def _kill_tree():
+    try:
+        import psutil
+        r = psutil.Process(p.pid)
+        for c in r.children(recursive=True) + [r]:
+            try: c.kill()
+            except Exception: pass
+    except Exception:
+        pass
+import atexit, signal
+atexit.register(_kill_tree)   # 超时 / 出错退出时也按 PID 结束这一棵浏览器进程树（不留孤儿占着用户目录）
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(1))
 tgt = None; t0 = time.time()
 while tgt is None and time.time() - t0 < 30:
     try: tgt = next((x for x in json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % dbg, timeout=2).read()) if x.get('type') == 'page'), None)
     except Exception: time.sleep(0.5)
+if tgt is None:
+    sys.exit('DevTools 连不上（同标签的旧浏览器还占着用户目录？）')
 ws, send, recv = pw._ws_connect(tgt['webSocketDebuggerUrl'])
 try: ws.settimeout(30)
 except Exception as e: print('no settimeout', e)
@@ -80,7 +94,7 @@ clicks = []
 for x in next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--clicks=')), '').split(';'):
     if not x: continue
     t, v = x.split(':')
-    clicks.append((float(t), v if v in ('shot', 'key') else tuple(float(z) for z in v.split(','))))
+    clicks.append((float(t), v if v == 'shot' or v.startswith('key') else tuple(float(z) for z in v.split(','))))
 while time.time() - t0 < secs:
     time.sleep(1); 
     try: cmd('Runtime.evaluate', {'expression': '1'})
@@ -89,9 +103,10 @@ while time.time() - t0 < secs:
     for ck in list(clicks):
         if time.time() - t0 >= ck[0]:
             clicks.remove(ck)
-            if ck[1] == 'key':
+            if ck[1].__class__ is str and ck[1].startswith('key'):
+                kn = ck[1][4:] or 'Enter'; vk = {'Enter': 13, 'Escape': 27, 'Space': 32}.get(kn, 0)
                 for ty in ('keyDown', 'keyUp'):
-                    cmd('Input.dispatchKeyEvent', {'type': ty, 'key': 'Enter', 'code': 'Enter', 'windowsVirtualKeyCode': 13})
+                    cmd('Input.dispatchKeyEvent', {'type': ty, 'key': ' ' if kn == 'Space' else kn, 'code': kn, 'windowsVirtualKeyCode': vk})
                 L('[KEY %d]' % ck[0]); continue
             if ck[1] == 'shot':
                 try:
@@ -108,7 +123,7 @@ while time.time() - t0 < secs:
         r = cmd('Runtime.evaluate', {'expression': 'JSON.stringify({info: window.__syLoadInfo, T: window.__syLoadT, old: window.__syOldCore, js: window.__syEngineJs, pct: window.__syPct, err: window.__syFirstErr, compat: window.__syCompat})', 'returnByValue': True})
         L('[STATE %.0f] %s' % (time.time() - t0, r['result']['result'].get('value')))
 for i, e in enumerate(x for x in evals.split(';;') if x):
-    r = cmd('Runtime.evaluate', {'expression': e, 'returnByValue': True, 'awaitPromise': True}); L('[EVAL%d] %s' % (i, json.dumps(r.get('result', {}).get('result', {}).get('value'), ensure_ascii=False)[:2000]))
+    r = cmd('Runtime.evaluate', {'expression': e, 'returnByValue': True, 'awaitPromise': True}); L('[EVAL%d] %s' % (i, json.dumps(r.get('result', {}).get('result', {}).get('value'), ensure_ascii=False)[:int(os.environ.get('PROBE_EVALMAX', '2000'))]))
 try:
     r = cmd('Page.captureScreenshot', {'format': 'png'})
     open(os.path.join(outd, tag + '.png'), 'wb').write(base64.b64decode(r['result']['data']))

@@ -239,7 +239,7 @@ itch App 里扣掉标题栏 / 底栏后画面在 2.2:1 到 2.6:1 以上。根因
 
 ### 旧内核兼容模板评估（12-04，第二例 Android 10 + Chrome 83 WebView，Toy 包 1ff38ef5d）
 
-**结论：引擎这一层做得出来、代价可接受，但现在还不能上线——Chrome 83 上标题页画面全黑（WebGL 行为差异，原因只查清了一半），玩家进不了局。建议继续做：先花 0.5–2 天把标题页黑屏查完（见下「未解决」），修好后再出兼容包；包体靠配乐降一档放进 50 MB（用户已批）。**
+**结论（12-04 晚更新）：做得出来、代价可接受，Chrome 83 上从标题 → 寻访 → 选人 → 进局 → 结算整条流程走通，存档读写都验证过。原先的「标题页黑屏」查清是 Windows 桌面 Chrome 83 的 D3D11 后端问题，安卓 WebView 不走这条路（换 GL 后端同一个包就正常），不用改主线渲染。包体用配乐 B 档放进 50 MB（实测 46.74 MB）。剩下要做的是安卓真机（或 Android 10 模拟器）各跑一遍，再接进出包流程；暂不出包。**
 
 | 项 | 结果 |
 |---|---|
@@ -247,21 +247,22 @@ itch App 里扣掉标题栏 / 底栏后画面在 2.2:1 到 2.6:1 以上。根因
 | 工作量 | 搭环境约 10 分钟（emsdk 下载安装 1.5 分钟、Godot 浅克隆、SCons 已有）；首次全编 16.2 分钟（24 线程 `-j20`、thin LTO）；只改链接参数重链 31.3 分钟（同时有别的会话占 CPU）、只改 JS 库重链 10.2 分钟。以后升级引擎：换标签重跑补丁脚本（6 处锚点，对不上会直接报错）+ 全编约 20 分钟 + 旧内核回归（标题 / 进局 / 存档）约半天 |
 | wasm 解码 | 兼容 wasm 39.36 MB（官方 39.51）：SIMD 0、try / throw 0、tag 段 0、i64 导入 0（官方 6）；只用 sign-ext / mutable-globals / bulk-memory / nontrapping-fptoint（都是 Chrome 74–75 起），按这四项校验通过 |
 | JS | Emscripten 设 `MIN_CHROME_VERSION=80` 后自动把 `index.js` 转到 ES2020（acorn 按 ES2020 解析通过，BigInt 0 处）；`engine_patch` 的全部锚点在转译后的 index.js 上照样对得上；本作的 `loader.js` / `boot_err.js` / `lzma_dec.js` 等 18 个脚本本来就是 ES2020 以内；兼容包 index.html 里 6 段内联脚本全部按 ES2020 解析通过 |
-| 体积 | 兼容 wasm LZMA 后 6.79 MB（同发布包 20 MiB 分片，2 片）+ `index_compat.js` 0.07 MB（gzip）。Toy zip 43.54 → **50.40 MB，超 0.40 MB**；`--toy-music B`（比现行 A 档再省约 3.8 MB）后约 46.6 MB，余 3.4 MB |
+| 体积 | 兼容 wasm LZMA 后 6.79 MB（同发布包 20 MiB 分片，2 片）+ `index_compat.js` 0.07 MB（gzip）。Toy zip 43.54 → 50.40 MB，超 0.40 MB；**配乐换 B 档（`web_music.TOY_TIERS["B"]`，A 档 14.70 → B 档 10.92 MB，与出包同一条压缩链复现，A 档逐字节对上包里的）后实测 46.74 MB**（`tools/web_compat_pkg.py … --music=<B 档目录> --zip`），余 3.26 MB |
 | 新内核性能（Edge，同种子，水月 `--rtfrom=360 --maxt=600`） | 新内核仍下官方 wasm，**不吃任何代价**。若强制用兼容 wasm：纯 CPU 快进（局内 200→360 秒）19 → 21 秒（+10%），实时段帧时在噪声内（0–8 分 34.3 / 36.9 → 32.7 / 33.3 ms，8–10 分 38.9 / 37.9 → 39.6 / 40.3 ms；本机同时有别的会话，另一对因 CPU 被占作废） |
 | 加载时间（Edge，同一兼容包） | 到「加载完成」官方 17 / 17 秒、兼容 16 / 18 秒，一样；wasm 解压完成 1.5–1.8 秒 vs 1.6–2.4 秒 |
+| 内存峰值（同一局：d2cb2a727 水月 种子 13，`--rtfrom=360 --maxt=420 --memlog`，1280×720；官方 / 兼容） | Edge：wasm 线性内存容量 239 / 239 MB；JS 堆在用峰值 54.5 / 57.8 MB、JS 堆总量峰值 96.0 / 99.0 MB（每 15 秒一读，随 GC 时机浮动，差在噪声内）；整棵 Edge 私有内存峰值 6137 / 6119 MB——**兼容 wasm 不多占内存**。Chrome 83（只能跑兼容）：wasm 239 MB，JS 堆在用峰值 13.5 MB、总量 26.0 MB，整棵浏览器 1837 MB；JS 堆低是因为开源快照解不了 AAC、配乐解码缓冲（Edge 上 68–151 MB）没建，真机 WebView 会建，按 Edge 的数看 |
 | Chrome 83 实跑（官方 Chromium 快照 83.0.4103.0，放 F:/webcompat/chromium83） | 加载器正确识别缺「ES2021 语法 / WASM SIMD / WASM 异常处理 / WASM BigInt」→ 改下兼容 wasm → 引擎起来、启动页（Godot 画的「开始游戏」）正常；测量副本直接进局实时跑 200 秒：0 个脚本错误，帧时均值 39–44 ms（屏幕外、本机忙）/ 进局前 40 秒 1280×720 均值 16.6 ms、P50 13.0 ms，局内截图正常；本机到「加载完成」约 50 秒（Edge 17 秒；老 V8 编译 39 MB wasm 慢） |
-| 存档 | Chrome 83 上首启 `user://settings.cfg`（1349 字节）与着色器缓存正常写进 IndexedDB（/userfs），第二次启动又写了一次（时间戳更新）、启动无报错；外部改写存档（音量 0.37、凭证 77）后重开能正常启动、值保留。**没验证到「读进游戏并生效」和局终写档**（标题黑屏，进不去设置 / 局）。存档走 Emscripten IDBFS 纯 JS，兼容改动（SIMD / longjmp / i64）不碰这条路，风险低 |
-| **未解决：标题页黑屏** | Chrome 83 点「开始游戏」后标题页整屏黑（桌面与安卓 WebView 模拟都黑；新 Edge 上同一兼容包正常）。查到第一层：Godot 生成屏幕纹理 mip 链时「写第 L 级、读同一纹理的第 L−1 级」，Chrome 83 按 [BASE, MAX] 整段判反馈环、整次绘制作废（每帧上千次 `GL_INVALID_OPERATION`），新版只看实际采样的级。原型 `fbFix`（`tools/web_compat_pkg.py`，只在兼容引擎上装）把源级先拷进临时纹理再画，GL 错误归零，但标题页仍全黑：主渲染目标（RGB10_A2）里就是 0，没有任何 GL 报错、着色器编译 / 链接全过；关掉后期层（post_fx）、景深、水下滤镜、画质降低都还黑。启动页和对局画面正常，所以是标题页某个图层 / 着色器在老 ANGLE 上输出黑——下一步按图层二分（标题页各 CanvasLayer / 自定义着色器逐个关） |
+| 存档 | Chrome 83（GL 后端）全部验证：首启写 `settings.cfg` 进 IndexedDB（/userfs）；新手十连的结果写档，关掉浏览器重开后标题显示「寻访 ×0」、图鉴 10 / 20（读档生效）；开局前在 IndexedDB 里把 `onboard="off"`、`onboard_done=true` 写进存档，进局后不再弹强制新手引导、直接开打（**读入后生效**）；局终（阵亡、结算「探索终止」、生机细胞 +1）后 `settings.cfg` 1779 → 1914 字节、新写 `perf_reports.json`，时间戳都在阵亡之后（**局终写档**）。存档走 Emscripten IDBFS 纯 JS，兼容改动（SIMD / longjmp / i64）不碰这条路 |
+| 标题页黑屏（已查清） | Chrome 83 点「开始游戏」后标题页整屏黑。两层原因：① Godot 生成屏幕纹理 mip 链时「写第 L 级、读同一纹理的第 L−1 级」，Chrome 83 按 [BASE, MAX] 整段判反馈环、整次绘制作废（每帧上千次 `GL_INVALID_OPERATION`）——兼容包里的 `fbFix`（`tools/web_compat_pkg.py`，只在兼容引擎上装）把源级先拷进临时纹理再画，GL 错误归零；② 剩下的全黑按 GL 程序逐个跳过二分到标题页水母背景（`title_deep.gdshader`）那一次绘制：跳过它画面就回来，但把它的着色器改成「不采样、直接输出纯红」照样全黑、也没有任何 GL 错误——不是着色器写法的问题，是 **Chrome 83 Windows 的 ANGLE D3D11 后端**处理这次绘制（SubViewport 渲染目标）出错。同一个包加 `--use-angle=gl`（ANGLE 的 OpenGL 后端）标题页、选人、局内、结算全部正常。安卓 Chrome / WebView 83 直接用手机的 GLES 驱动，不经 D3D11，所以判断目标机型不受影响；桌面 Windows 上还停在 Chrome 83 的用户可以忽略（桌面浏览器都会自动更新）。**不改主线渲染、兼容包里也不再加绕开**；安卓真机待验 |
 
 做法（全在 build / F 盘，不进发布流程）：
 
 - `tools/web_compat_patch.py <godot 源码>`：`-sWASM_BIGINT=0`（i64 拆成两个 i32）、`SUPPORT_LONGJMP='emscripten'`（setjmp 走 JS，不用 wasm 异常；Godot 本身不用 C++ 异常，官方模板要 wasm 异常处理只因为 `SUPPORT_LONGJMP='wasm'`）、`MIN_CHROME_VERSION=80` + `MIN_SAFARI_VERSION=150000` + `MIN_FIREFOX_VERSION=79`、去掉 HEAP64 导出；`library_godot_runtime.js` 的 i64 读写改成两个 32 位半字（不然 JavaScriptBridge 一传整数就 `Aborted(to do getValue(i64) use WASM_BIGINT)`，Toy 包启动即崩，实测）。
   - **坑**：Safari / Firefox 最低版本设低了（14.0 / 78）会让 Emscripten 连 bulk-memory 和 nontrapping 一起关掉（memcpy 变循环），第一版快进因此慢 1.75 倍；按上面的版本号就只关 SIMD / 异常 / BigInt。
 - `tools/web_compat_pkg.py <已导出的包> <兼容模板 .web_zip> <输出> [--zip]`：在包副本里加 `index_compat.NN.wasm` + `index_compat.js`；加载器只缺「SIMD / wasm 异常 / BigInt / ES2021 语法」时把清单里的 wasm 换成兼容版、`document.write` 出 `index_compat.js`，并装 `fbFix`；`?forcecompat=1` 让新内核也走兼容引擎（测试用）。音频 worklet 两版逐字节相同，共用。
-- `tools/web_compat_probe.py`：本地服务 + 独立浏览器（静音、屏幕外或副屏）经 DevTools 记加载状态 / 控制台 / 截图 / 点击 / 改存档；`tools/perf_web.py` 新增 `PERFWEB_VARIANT=compat`（读 `<提交>_compat` 测量副本）与 `PERFWEB_BROWSER=<exe>`（换浏览器）。
+- `tools/web_compat_probe.py`：本地服务 + 独立浏览器（静音、屏幕外或副屏）经 DevTools 记加载状态 / 控制台 / 截图 / 点击 / 按键 / 改存档；`PROBE_FLAGS=--use-angle=gl` 换 GL 后端（Windows 上测 Chrome 83 必须加，见上「标题页黑屏」）；`tools/perf_web.py` 新增 `PERFWEB_VARIANT=compat`（读 `<提交>_compat` 测量副本）与 `PERFWEB_BROWSER=<exe>`（换浏览器）。
 - 注意：Chromium 快照是开源版、不带 AAC，`.m4a` 配乐解码失败（`Unable to decode audio data`）是快照的问题，真机 WebView 有 AAC；Chrome 83 窗口放屏幕外时 rAF 被压到约 5 帧/秒，测画面放副屏（`PROBE_POS`）。
-- 产物：`F:/webcompat/`（emsdk、godot-4.7.2 源码 + 编出的模板、chromium83、兼容 Toy 包 `toy_1ff38ef5d_compat.zip`、探针日志 probe/），不进 git。
+- 产物：`F:/webcompat/`（emsdk、godot-4.7.2 源码 + 编出的模板、chromium83、兼容 Toy 包 `toy_1ff38ef5d_compat.zip` / 配乐 B 档 `toy_1ff38ef5d_compatB.zip`、Chrome 83 实跑截图 `shots_c83/`（标题 / 选人 / 局内 / 结算）、探针日志 probe/），不进 git。
 
 ## 构建
 
