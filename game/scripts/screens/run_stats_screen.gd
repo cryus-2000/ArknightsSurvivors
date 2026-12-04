@@ -17,6 +17,8 @@ extends RefCounted
 ## 11-01 用户「最后作战报告里面是不是可以加上敌人造成的伤害排名」：「承伤来源」页（page 2）——队长承伤按来源前 5 名（同种敌人一行、Boss 按种类一行、
 ##   环境各一行），像框 + 名称 + 伤害 + 占比条，击倒者那一行洋红标出（不在前 5 时追加在后）。桌面：底栏「承伤来源」按钮 / V 键 / 点队长卡上的击倒者；
 ##   手机：总览第四页「承伤」。旧对局记录没有承伤数据时按钮 / 页都不出（model.leader.taken_rank 为空）。
+## 12-04 用户「详情点开之后得排版一下」：详情页（page 1）改成和危机合约结算排行表同一套行式——三栏标题（干员 / 伤害来源 / 生存）同一条线、
+##   不套格子 / 面板，行与行用交替深浅 + 细分隔线（_row_bg / _kv），数值一律像素字同一倍数右对齐，来源条同一基准（第一名 = 满）。
 
 const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")
@@ -424,6 +426,24 @@ func _panel(r: Rect2, _n: int, a := 0.92, fade := 1.0) -> Rect2:
 	ci.draw_rect(r, _fa(HH.DARK2, minf(1.0, a + 0.05) * fade))
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), _fa(_acc, 0.7 * fade))
 	return r
+
+
+## 行式表格的一行底（12-04 结算 D 同一套：交替深浅 + 行底细分隔线，不加描边框）；hi = 主题色淡底 + 左缘色条
+func _row_bg(r: Rect2, i: int, hi := false, a := 1.0) -> void:
+	var ci := _ci()
+	if hi:
+		ci.draw_rect(r, _fa(_acc, 0.13 * a))
+		ci.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), _fa(_acc, a))
+	elif i % 2 == 0:
+		ci.draw_rect(r, _fa(HH.DARK2, 0.75 * a))
+	ci.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), _fa(HH.DARK3, a))
+
+
+## 标签 + 右对齐数值的一行（数值一律像素字同一倍数：等宽、个位对齐）
+func _kv(x0: float, x1: float, y: float, rh: float, i: int, label: String, val: String, a := 1.0) -> void:
+	_row_bg(Rect2(x0, y, x1 - x0, rh), i, false, a)
+	_t(Vector2(x0 + 10, y + rh * 0.5), label, 14 if not _ph else 12, _fa(HH.MUTE, a))
+	_p(Vector2(x1 - 10, y + rh * 0.5), val, 1.5, _fa(HH.LIGHT, a), 2)
 
 
 static func _fa(c: Color, a: float) -> Color:
@@ -1087,9 +1107,8 @@ func _draw_detail(vs: Vector2) -> void:
 	if str(model.get("best", {}).get("op", "")) == str(row.name):
 		nl += 1
 	var big_id: bool = bot - top > 420.0
-	var id_h: float = (186.0 if big_id else 120.0) + (36.0 if not _ph else 28.0) + nl * (30.0 if not _ph else 22.0) + 10.0
 	_id_big = big_id
-	var lr := _tile(Rect2(M, top, lw2, minf(bot - top, id_h)), 3, true)
+	var lr := Rect2(M, top, lw2, bot - top)   # 12-04：不再套格子，三栏标题在同一条线上
 	_identity(lr, row)
 	var leader: bool = bool(row.leader)
 	var x1 := vs.x - M
@@ -1106,19 +1125,23 @@ func _draw_detail(vs: Vector2) -> void:
 
 
 func _identity(lr: Rect2, row: Dictionary) -> void:
-	var x0 := lr.position.x + (20.0 if not _ph else 14.0)
-	var x1 := lr.end.x - (18.0 if not _ph else 12.0)
-	var y := lr.position.y
+	var x0 := lr.position.x
+	var x1 := lr.end.x
+	var y := lr.position.y + 14.0
 	var big := _id_big
-	var cl: float = _ps / _c.k
-	_ci().draw_rect(Rect2(lr.position.x + cl * 4.0, y + cl * 2.0, lr.size.x - cl * 8.0, cl * 2.0), row.col)
+	_sect(Vector2(x0, y), "OPERATOR", "干员")
+	y += 22.0 if not _ph else 16.0
 	if row.key != RunStats.OTHER:
-		_portrait(str(row.key), Rect2(lr.position.x + 16.0, y + 14.0, lr.size.x - 32.0, 150.0 if big else 98.0), 3.0 if big else 2.0)
-		y += 186.0 if big else 120.0
+		# 立绘站在一条干员色地面线上（不套框）
+		var ph := 150.0 if big else 92.0
+		var box := Rect2(x0 + 16.0, y, lr.size.x - 32.0, ph)
+		_portrait(str(row.key), box, 3.0 if big else 2.0)
+		_ci().draw_rect(Rect2(x0, box.end.y, lr.size.x, 2), row.col)
+		y = box.end.y + (24.0 if not _ph else 18.0)
 	else:
-		y += 40.0
-	_t(Vector2(x0, y), str(row.name), 24 if not _ph else 19, HH.LIGHT, 0, lr.size.x - 30.0)
-	y += 36.0 if not _ph else 28.0
+		y += 20.0
+	_t(Vector2(x0, y), str(row.name), 24 if not _ph else 19, HH.LIGHT, 0, lr.size.x - 10.0)
+	y += 22.0 if not _ph else 16.0
 	var lines: Array = [["造成伤害", fmt_n(float(row.dmg))], ["全队占比", "%d%%" % int(row.pct)], ["每秒", fmt_n(float(row.dps))],
 		["击杀", fmt_n(float(row.kills))]]
 	if int(row.casts) > 0:
@@ -1129,11 +1152,10 @@ func _identity(lr: Rect2, row: Dictionary) -> void:
 	if str(best.get("op", "")) == str(row.name) and float(best.get("v", 0.0)) > 0.0:
 		lines.append(["最高单次", fmt_n(float(best.v))])
 	var lh := 30.0 if not _ph else 22.0
-	for ln in lines:
-		if y > lr.end.y - 12.0:
+	for i in lines.size():
+		if y + lh > lr.end.y:
 			break
-		_t(Vector2(x0, y), ln[0], 14 if not _ph else 12, HH.MUTE)
-		_p(Vector2(x1, y), ln[1], 2.0, HH.LIGHT, 2)
+		_kv(x0, x1, y, lh, i, lines[i][0], lines[i][1])
 		y += lh
 
 
@@ -1142,7 +1164,7 @@ func _sources(r: Rect2, row: Dictionary, t: float) -> void:
 	var x0 := r.position.x
 	var x1 := r.end.x
 	var y := r.position.y + 14.0
-	_sect(Vector2(x0, y), "SOURCES", "伤害来源")
+	_sect(Vector2(x0, y), "SOURCES", "伤害来源")   # 三栏标题同一条线（y = 顶 + 14）
 	var srcs: Array = top_sources(row.sources, TOP_SRC)
 	if bool(model.get("log", false)):
 		_t(Vector2(x0, y + 30), "对局记录只存了每名干员的合计与主要来源，没有分来源明细。", 13, HH.MUTE, 0, x1 - x0)
@@ -1150,64 +1172,64 @@ func _sources(r: Rect2, row: Dictionary, t: float) -> void:
 	if srcs.is_empty():
 		_t(Vector2(x0, y + 40), "没有造成伤害", 14, HH.MUTE)
 		return
-	var rh: float = minf(64.0 if not _ph else 48.0, (r.end.y - y - 24.0) / maxi(1, srcs.size()))
-	y += rh * 0.75 + 6.0
+	y += 22.0 if not _ph else 16.0
+	var rh: float = minf(52.0 if not _ph else 36.0, (r.end.y - y) / maxi(1, srcs.size()))
 	var vmax: float = maxf(1.0, float(srcs[0].v))
+	var c_pct := x1 - 10.0                          # 占比列右缘
+	var c_val := c_pct - (70.0 if not _ph else 50.0)   # 数值列右缘
+	var c_nm := x0 + (40.0 if not _ph else 30.0)
 	for k in srcs.size():
 		var s: Dictionary = srcs[k]
 		var other: bool = str(s.kind) == "其他" and str(s.name) == "其他"
-		_t(Vector2(x0, y), str(s.name), 15 if not _ph else 13, HH.MUTE if other else HH.LIGHT, 0, x1 - x0 - 150.0)
-		_p(Vector2(x1, y), "%d%%" % int(s.pct), 2.0, _acc, 2)
-		_p(Vector2(x1 - (64.0 if not _ph else 44.0), y), fmt_n(float(s.v)), 1.0, HH.MUTE, 2)
-		var e := 1.0 if UM.rm() else UM.out_cubic((t - k * 0.1) / 0.55)   # 来源条依次长出，单条 0.55 秒
-		_bar(Rect2(x0, y + (14.0 if not _ph else 11.0), x1 - x0, 6.0 if not _ph else 4.0), [[1.0, HH.MUTE if other else row.col]], e * float(s.v) / vmax)
+		_row_bg(Rect2(x0, y, x1 - x0, rh), k, k == 0 and not other)
+		var cy := y + rh * 0.4
+		_p(Vector2(x0 + 12, cy), "-" if other else "%02d" % (k + 1), 1.5, _acc if k == 0 else HH.MUTE, 0)
+		_t(Vector2(c_nm, cy), str(s.name), 15 if not _ph else 13, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - 110.0)
+		_p(Vector2(c_val, cy), fmt_n(float(s.v)), 1.5, HH.MUTE, 2)
+		_p(Vector2(c_pct, cy), "%d%%" % int(s.pct), 1.5, _acc if k == 0 else HH.LIGHT, 2)
+		var e := 1.0 if UM.rm() else UM.out_cubic((t - k * 0.1) / 0.55)   # 来源条依次长出，单条 0.55 秒；所有条同一基准（第一名 = 满）
+		_bar(Rect2(c_nm, y + rh * 0.72, c_pct - c_nm, 4.0 if not _ph else 3.0), [[1.0, HH.MUTE if other else row.col]], e * float(s.v) / vmax)
 		y += rh
 
 
-## 主控「生存」：受到伤害、生命回复（前 3 个来源）、灯火通明占比、源石锭熔铸
+## 主控「生存」：受到伤害、生命回复（前 3 个来源）、灯火通明占比、源石锭熔铸。12-04 起不套面板，和左右两栏同一套行式
 func _survival(r: Rect2, t: float) -> void:
 	var ld: Dictionary = model.get("leader", {})
-	# 面板按内容定高（不留大空面板，10-12 版式反馈）
-	var lh0 := 26.0 if not _ph else 20.0
-	var nh: int = mini(3, (ld.get("heal_src", []) as Array).size())
-	var h := 26.0 + lh0 + 8.0 + (lh0 + 6.0) + lh0 + nh * (lh0 - 4.0) + 10.0 + lh0 + 6.0 + 14.0
-	if bool(model.get("fuse", {}).get("on", false)):
-		h += lh0
-	var rr := _panel(Rect2(r.position, Vector2(r.size.x, minf(r.size.y, h))), 2, 0.9)
-	var x0 := rr.position.x + (18.0 if not _ph else 12.0)
-	var x1 := rr.end.x - (18.0 if not _ph else 12.0)
-	var y := rr.position.y + 26.0
-	var fs := 14 if not _ph else 12
-	var lh := 26.0 if not _ph else 20.0
-	_sect(Vector2(x0, y), "SURVIVAL", "生存", 1.5)
-	y += lh + 8.0
-	_t(Vector2(x0, y), "受到的伤害", fs, HH.MUTE)
-	_p(Vector2(x1, y), fmt_n(float(ld.get("taken", 0.0))), 2.0, HH.LIGHT, 2)
-	y += lh + 6.0
-	_t(Vector2(x0, y), "生命回复", fs, HH.MUTE)
-	_p(Vector2(x1, y), fmt_n(float(ld.get("heal", 0.0))), 2.0, HH.LIGHT, 2)
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var y := r.position.y + 14.0
+	var lh := 30.0 if not _ph else 22.0
+	_sect(Vector2(x0, y), "SURVIVAL", "生存")
+	y += 22.0 if not _ph else 16.0
+	var i := 0
+	_kv(x0, x1, y, lh, i, "受到的伤害", fmt_n(float(ld.get("taken", 0.0))))
 	y += lh
+	i += 1
+	_kv(x0, x1, y, lh, i, "生命回复", fmt_n(float(ld.get("heal", 0.0))))
+	y += lh
+	i += 1
+	# 回复来源前 3：缩进一格的子行，条同一基准
 	var hl: Array = ld.get("heal_src", [])
 	var hmax: float = float(hl[0].v) if not hl.is_empty() else 1.0
 	var e := 1.0 if UM.rm() else UM.out_cubic(t / UM.T3)
-	for s in hl.slice(0, 3):
-		_t(Vector2(x0 + 10, y), str(s.name), 12 if not _ph else 11, HH.MUTE, 0, 90.0)
-		_bar(Rect2(x0 + 100, y - 3, x1 - x0 - 160, 6), [[1.0, UI.GREEN]], e * float(s.v) / hmax)
-		_p(Vector2(x1, y), fmt_n(float(s.v)), 1.0, HH.MUTE, 2)
-		y += lh - 4.0
-	y += 10.0
+	for sv in hl.slice(0, 3):
+		var sh := lh - 6.0
+		_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 12 if not _ph else 11, HH.MUTE, 0, 84.0)
+		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, x1 - x0 - 180, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
+		_p(Vector2(x1 - 10, y + sh * 0.5), fmt_n(float(sv.v)), 1.0, HH.MUTE, 2)
+		y += sh
+	_ci().draw_rect(Rect2(x0, y, x1 - x0, 1), HH.DARK3)
 	var ls: Array = model.get("lamp_s", [0, 0, 0, 0])
 	var lt := 0.0
 	for v in ls:
 		lt += float(v)
 	if lt > 0.0:
-		_t(Vector2(x0, y), "通明时长", fs, HH.MUTE)
-		_p(Vector2(x1, y), "%d%%" % int(round(float(ls[0]) / lt * 100.0)), 2.0, HH.LIGHT, 2)
-		y += lh + 6.0
+		_kv(x0, x1, y, lh, i, "通明时长", "%d%%" % int(round(float(ls[0]) / lt * 100.0)))
+		y += lh
+		i += 1
 	var fu: Dictionary = model.get("fuse", {})
-	if bool(fu.get("on", false)) and y < rr.end.y - 16.0:
-		_t(Vector2(x0, y), "源石锭熔铸", fs, HH.MUTE)
-		_t(Vector2(x1, y), "全队伤害 +%s%%" % str(snappedf(float(fu.pct) * 100.0, 0.1)).trim_suffix(".0"), fs, HH.LIGHT, 2)
+	if bool(fu.get("on", false)) and y + lh < r.end.y:
+		_kv(x0, x1, y, lh, i, "熔铸 · 全队伤害", "+%s%%" % str(snappedf(float(fu.pct) * 100.0, 0.1)).trim_suffix(".0"))
 
 
 # ------------------------------------------------------------------ 承伤来源（page 2；手机是总览第四页）

@@ -871,8 +871,8 @@ func _cc_demo_result() -> Dictionary:
 	var r := {"won": true, "lv": lv, "pick": pk, "cid": Cfg.character_id, "t": 648.0, "prev": int(Cm.record().get("top", 0)), "hp": 0.41,
 		"squad": [Cfg.character_id, "skadi", "gladiia", "exusiai", "lappland", "saria"], "date": "2026/12/03 22:41",
 		"share": {Cfg.character_id: 22, "skadi": 31, "gladiia": 14, "exusiai": 17, "lappland": 9, "saria": 3},
-		"stat": {Cfg.character_id: {"kills": 412, "casts": 38}, "skadi": {"kills": 455, "casts": 22, "best": 2210}, "gladiia": {"kills": 260, "casts": 30},
-			"exusiai": {"kills": 380, "casts": 41}, "lappland": {"kills": 190, "casts": 19}, "saria": {"kills": 70, "casts": 25, "heal": 1840}}}   # 截图示例数据
+		"stat": {Cfg.character_id: {"kills": 412, "casts": 38, "ult": 24}, "skadi": {"kills": 455, "casts": 22, "best": 2210, "ult": 9}, "gladiia": {"kills": 260, "casts": 30},
+			"exusiai": {"kills": 380, "casts": 41, "ult": 5}, "lappland": {"kills": 190, "casts": 19}, "saria": {"kills": 70, "casts": 25, "heal": 1840}}}   # 截图示例数据
 	if Cfg.dev_args().has("--ccboss"):   # 截图：带「击倒 Boss」称号的示例
 		r.stat["gladiia"]["boss"] = 1
 	return r
