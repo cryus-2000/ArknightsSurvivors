@@ -17,7 +17,7 @@ HP_MULT = 1.3
 # 名字全部照 PRTS（第一批 = 原作有进阶版的 10 种）；行为是本作拟，原作依据见 docs/425 §12.30 / §12.31
 ADV = {
     "slider_adv": ("deep_sea", "slider", "富营养的滑动者", "enemy_1148_dssbr_2",
-                   {"dash_n": 2, "dash_rewind": 0.4},
+                   {"dash_n": 2, "dash_rewind": 0.4, "adv_fx": "slider"},
                    "冲刺扑空后约 0.4 秒转向，再冲一次。"),
     "spitter_adv": ("deep_sea", "spitter", "富营养的喷吐者", "enemy_1149_dsbow_2",
                     {"lob_n": 2},
@@ -41,7 +41,7 @@ ADV = {
                  {"remains": {"life": 6.0, "r": 110.0, "pulse": 1.5}},
                  "被击倒后留下残骸：6 秒内每 1.5 秒向周围放出一圈神经波纹，圈内累积神经损伤。"),
     "snsbr_adv": ("sami", "snsbr", "雪怪小队凿冰人", "enemy_1069_icebrk",
-                  {"cold_add": 20.0, "frozen_mult": 2.5},
+                  {"cold_add": 20.0, "frozen_mult": 2.5, "adv_fx": "icebrk"},
                   "命中使队长寒冷 +20；攻击被冻结的队长时伤害 ×2.5（雪怪小队 ×2）。"),
     "mhshep_adv": ("sami", "mhshep", "亢角兽", "enemy_1303_mhshep_2",
                    {"hurt_rage": {"spd": 1.35, "herd_r": 260.0}},

@@ -625,6 +625,12 @@ func _draw_ground_sprites() -> void:
 	g.draw_off = Vector2.ZERO
 	for f in g.fx:
 		var kind: String = f.kind
+		if kind == "ghost":
+			# 进阶杂兵残影（render/adv_fx.gd）：当前帧剪影按剩余寿命淡出
+			if f.life > 0.0:
+				var gc: Color = f.col
+				g.vfx.spr(f.name, int(f.frames), int(f.frame), f.pos, f.scale, f.flip, Color(gc.r, gc.g, gc.b, gc.a * clampf(f.life / f.max, 0.0, 1.0)), Vector2(0.5, 1.0))
+			continue
 		if kind != "gsprite":
 			if kind == "ice_sheet" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)

@@ -12,8 +12,12 @@ var g  # Game (Node2D)
 var next_secondary_at := 0.0  # 大群额外招式错峰，避免同帧连环预警
 
 
+var afx   # 进阶杂兵出手特效（render/adv_fx.gd，纯画面）
+
+
 func _init(game) -> void:
 	g = game
+	afx = preload("res://scripts/render/adv_fx.gd").new(game)
 
 
 const _NONE := {}   # 只读默认值：.get(k, {}) 每次调用都会新建一个空字典（docs/50 §9.11 ④）
@@ -398,6 +402,7 @@ func _dash(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 	e.dash_cd -= dt
 	if e.get("dash_w", 0.0) > 0.0:
 		e.dash_w -= dt
+		afx.dash_wind(e, dt)   # 进阶杂兵出手特效（纯画面）
 		if e.dash_w <= 0.0:
 			Sfx.enemy("bite", dist)
 			e["dash_t"] = e.get("dash_dur", 0.35)
@@ -407,6 +412,8 @@ func _dash(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 		e.dash_t -= dt
 		if e.dash_t <= 0.0 and int(d.get("dash_n", 1)) > 1:
 			_dash_again(e, d, dir, dist, spd)   # 进阶型（富营养的滑动者）：扑空后再冲一次
+		elif e.dash_t > 0.0:
+			afx.dash_run(e, dt)
 		var dfx: String = str(d.get("dash_fx", ""))
 		if dfx != "":
 			# 冲刺拖出的扁平水痕（docs/96 §3 滑动者 fx_slider_dash，地面层；缺图不画）：纯画面计时，不碰随机数
@@ -438,6 +445,7 @@ func _dash_again(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, spd: f
 		return
 	e["dash_k"] = k
 	adv_log("dash2", e)
+	afx.dash_turn(e)
 	e.dash_w = maxf(0.2, float(d.get("dash_rewind", 0.4)))
 	e["dash_w0"] = e.dash_w
 	e.dash_dir = dir
