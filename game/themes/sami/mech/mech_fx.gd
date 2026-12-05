@@ -1817,7 +1817,7 @@ func _kingdom_draw(km) -> void:
 	var cv = g.wcv
 	var now: float = g.t
 	var gy: float = g.combat.GROUND_Y
-	if kdir == 0:
+	if kdir == 0 or kdir >= 3:
 		_kd_grid(cv, km, now)   # 12-01 原作对照（393 §15.15）：近黑墨烟按格铺 + 竖向笔触 + 本体脚印拖尾；原 _kd_ink 灰蓝压暗读成积水
 	else:
 		for l in km.links:
@@ -1829,7 +1829,7 @@ func _kingdom_draw(km) -> void:
 		if k.kind == "nursery":
 			_void_draw(cv, g.world, k, now, gy)   # 苗圃吞地（11-28，fm_c3）
 			continue
-		if kdir == 0:
+		if kdir == 0 or kdir >= 3:
 			continue
 		if k.has("b"):
 			_band(cv, k.pos, k.b, float(k.r), 0.4)
@@ -1869,7 +1869,7 @@ func _kingdom_draw(km) -> void:
 			var e = g.enemies_sys.by_id(int(pid))
 			if e != null and not e.dead:
 				cv.draw_line(k.pos, e.pos, Color(0.6, 0.8, 1.0, 0.35), 1.5)
-	if kdir != 0:
+	if kdir != 0 and kdir < 3:
 		for c in km.cuts:
 			_band_tex(cv, grey_band, c.a, c.b, float(c.w), 0.5 * clampf((float(c.until) - g.t) / 0.5, 0.0, 1.0))
 
@@ -2006,6 +2006,9 @@ func _kd_grid(cv, km, now: float) -> void:
 			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
+		if kdir >= 3:
+			_kd_cell_v2(cv, cells, key, o, al, hs, now)
+			continue
 		# 12-01 协调人（硬边黑方格读成马赛克）：每格画一团软边墨团（噪声边缘、4 档透明度，约 2.3 倍格子大、互相叠），
 		# 内部叠得多就浓、边缘只叠一两层就淡；浓淡按哈希错开 ±20%；格子只当铺设单位，画面上看不出方格
 		var bs := Vector2(KC_W * 2.3, KC_H * 2.5) * (0.85 + 0.3 * float(hs % 11) / 10.0)
@@ -2020,6 +2023,64 @@ func _kd_grid(cv, km, now: float) -> void:
 			var by: float = o.y + KC_H - 4.0 - ph * 10.0 - (1.0 - al) * 26.0   # 消散时整体往上飘
 			var sz := Vector2(16.0, 48.0 * s)
 			cv.draw_texture_rect(wisp_tex[(hj + j) % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, KD_WISP * al * env * (1.0 - 0.35 * edge)))
+
+
+## ==== 12-05 国度「领域感」样张（用户：「缺失了国度的感觉」；--kdir=3 / 4，只改画面，判定不动）
+## 原作对照（B 站 BV1ru41157cJ 118–167 秒、BV1nu4y1U7Qt 119 秒；docs/393 §15.15）：国度按地格铺，格内是高高往上飘的竖向黑墨烟丝，
+## 边界跟着地格走（一格在或不在），地面被压黑但还透得出地砖。
+## 3 墨帘（原作直译）：格内压一层平墨底（硬格边）+ 每格一道高烟丝（边界格两道、更高）= 一道道黑烟帘
+## 4 吞地（本作拟加强）：格内统一换成暗紫黑地面 + 隐约地砖缝；边界格往外长参差墨齿（慢慢蠕动，像在吃雪地）+ 冷紫内沿线；少量黑灰往上飘
+const KV_FLOOR3 := 0.4
+const KV_FLOOR4 := 0.62
+const KV_GROUND4 := Color(0.085, 0.065, 0.11)
+const KV_RIM4 := Color(0.36, 0.27, 0.46)
+
+
+func _kd_cell_v2(cv, cells: Dictionary, key: Vector2i, o: Vector2, al: float, hs: int, now: float) -> void:
+	var csz := Vector2(KC_W, KC_H)
+	var nb: Array = [cells.has(key + Vector2i(0, -1)), cells.has(key + Vector2i(1, 0)), cells.has(key + Vector2i(0, 1)), cells.has(key + Vector2i(-1, 0))]
+	var border: bool = not (nb[0] and nb[1] and nb[2] and nb[3])
+	if kdir == 3:
+		cv.draw_rect(Rect2(o, csz), Color(KD_INK.r, KD_INK.g, KD_INK.b, KV_FLOOR3 * al))
+		var ns: int = 2 if border else 1
+		for j in ns:
+			var hj: int = (hs >> (j * 7)) & 1023
+			var ph: float = fmod(now * 0.25 + float(hj) / 1023.0, 1.0)
+			var env: float = 0.6 + 0.4 * sin(ph * PI)
+			var tall: float = (64.0 + 32.0 * float(hj % 17) / 16.0) * (1.3 if border else 1.0)
+			var bx: float = o.x + KC_W * (0.3 + 0.4 * float(j)) + float(hj % 7) - 3.0 + sin(now * 0.7 + float(hj)) * 2.0
+			var by: float = o.y + KC_H - 2.0 - ph * 8.0 - (1.0 - al) * 30.0
+			var sz := Vector2(14.0, tall)
+			cv.draw_texture_rect(wisp_tex[hj % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, 0.9 * al * env))
+		return
+	# 4 吞地
+	cv.draw_rect(Rect2(o, csz), Color(KV_GROUND4.r, KV_GROUND4.g, KV_GROUND4.b, KV_FLOOR4 * al))
+	if key.x % 2 == 0:
+		cv.draw_rect(Rect2(o, Vector2(2.0, KC_H)), Color(0.03, 0.02, 0.05, 0.35 * al))
+	if key.y % 2 == 0:
+		cv.draw_rect(Rect2(o, Vector2(KC_W, 2.0)), Color(0.03, 0.02, 0.05, 0.35 * al))
+	if border:
+		var dirs: Array = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+		for si in 4:
+			if nb[si]:
+				continue
+			var dv: Vector2 = dirs[si]
+			var tv := Vector2(-dv.y, dv.x)
+			var mid: Vector2 = o + csz * 0.5 + Vector2(dv.x * KC_W, dv.y * KC_H) * 0.5
+			var span: float = KC_W if dv.x == 0.0 else KC_H
+			cv.draw_line(mid - tv * span * 0.5 - dv * 1.0, mid + tv * span * 0.5 - dv * 1.0, Color(KV_RIM4.r, KV_RIM4.g, KV_RIM4.b, 0.55 * al), 2.0)
+			for t in 2:
+				var ht: int = (hs >> (si * 4 + t * 2)) & 255
+				var creep: float = 0.5 + 0.5 * sin(now * 1.1 + float(ht) * 0.37)
+				var bs: float = 14.0 + 10.0 * float(ht % 5) / 4.0
+				var c: Vector2 = mid + tv * span * (float(t) - 0.5) * 0.55 + dv * (2.0 + 6.0 * creep)
+				cv.draw_texture_rect(ink_blob[(ht + t) % 4], Rect2(_snap(c - Vector2(bs, bs) * 0.5), Vector2(bs, bs)), false, Color(1, 1, 1, 0.95 * al))
+	if hs % 7 == 0:
+		var ph2: float = fmod(now * 0.35 + float(hs % 97) / 97.0, 1.0)
+		var ax: float = o.x + KC_W * 0.5 + sin(now * 1.3 + float(hs)) * 5.0
+		var ay: float = o.y + KC_H - ph2 * 70.0
+		var aw: float = 4.0 if hs % 3 == 0 else 2.0
+		cv.draw_rect(Rect2(_snap(Vector2(ax, ay)), Vector2(aw, 2.0)), Color(0.04, 0.03, 0.06, 0.85 * al * sin(ph2 * PI)))
 
 
 func get_viewport_half() -> Vector2:
