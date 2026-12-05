@@ -343,7 +343,7 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 	var n := vals.size()
 	var dirs := []
 	for i in n:
-		var a := -PI * 0.5 + TAU * i / n
+		var a := (PI if lab_mode == 2 else -PI * 0.5) + TAU * i / n   # 2：平顶，左右各一轴、上下各两轴，标签不挤
 		dirs.append(Vector2(cos(a), sin(a)))
 	var frame_col := Color(Color8(92, 92, 104), alpha)
 	var grid_col := Color(Color8(62, 62, 72), alpha)
@@ -361,8 +361,10 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 	# 外框粗线 + 角上径向刻度短线 + 边中点小刻度
 	var ring := hexp.duplicate()
 	ring.append(hexp[0])
-	ci.draw_polyline(ring, frame_col, 3.0 * p)
+	ci.draw_polyline(ring, frame_col, (2.0 if lab_mode == 2 else 3.0) * p)
 	for i in n:
+		if lab_mode == 2:
+			break
 		var d: Vector2 = dirs[i]
 		ci.draw_line(center + d * (R + 2.0 * p), center + d * (R + 6.0 * p), frame_col, 2.0 * p)
 		var mid: Vector2 = (hexp[i] + hexp[(i + 1) % n]) * 0.5
@@ -376,7 +378,17 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		var f := clampf(float(vals[i]) / maxf(1.0, float(maxs[i])), 0.0, 1.0) * g
 		any = any or float(vals[i]) > 0.0
 		poly.append(center + dirs[i] * R * maxf(f, 0.05))
-	if any:
+	if any and lab_mode == 2:
+		# 简洁版（12-05 用户嫌雷达丑）：实心浅色面 + 细亮描边 + 小顶点，不铺网点
+		ci.draw_colored_polygon(poly, Color(c_lo, 0.24 * alpha))
+		var lp := poly.duplicate()
+		lp.append(poly[0])
+		ci.draw_polyline(lp, Color(c_hi, alpha), 2.0 * p)
+		for i in n:
+			if float(vals[i]) > 0.0:
+				var q := snap(c, poly[i])
+				ci.draw_rect(Rect2(q - Vector2(2, 2) * p, Vector2(4, 4) * p), Color(WHITE, alpha))
+	elif any:
 		ci.draw_colored_polygon(poly, Color(c_lo, 0.3 * alpha))
 		var step := 3.0 * p
 		var o := snap(c, center)
@@ -421,6 +433,28 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		elif d.x < -0.3:
 			x0 = center.x - R * 0.87 - 14.0 - w
 		var lc := Color(GREY if on else GREY2, la)
+		if lab_mode == 2:
+			# 两行：组名（灰）+ 像素数字「n」与小号「/满」；上下轴叠在顶点外侧，左右轴贴顶点向外、竖直居中
+			var lh := float(lab_size) + 4.0
+			var vk := 2.0
+			var vw2 := TUI.ptext_w(c, vs, vk)
+			var mw2 := txt_w(font, mx, lab_size - 4)
+			var bw := vw2 + 4.0 + mw2
+			var cy: float
+			var ax: float
+			var al := 1
+			if absf(d.y) < 0.3:
+				al = 0 if d.x > 0.0 else 2
+				ax = center.x + d.x * (R + 14.0)
+				cy = center.y
+			else:
+				ax = center.x + d.x * R
+				cy = center.y + d.y * R + signf(d.y) * (12.0 + lh)
+			txt(ci, font, Vector2(ax, cy - lh * 0.5), nm, lab_size, lc, al)
+			var bx := ax - bw * 0.5 if al == 1 else (ax if al == 0 else ax - bw)
+			TUI.ptext(ci, c, Vector2(bx, cy + lh * 0.5), vs, vk, Color(WHITE if on else GREY2, la), 1, 0)
+			txt(ci, font, Vector2(bx + vw2 + 4.0, cy + lh * 0.5 + 1.0), mx, lab_size - 4, Color(GREY2, la))
+			continue
 		if lab_mode == 1:
 			var ly := center.y + d.y * (R + 14.0) if absf(d.x) < 0.3 else center.y + d.y * R * 0.5
 			var lx := center.x + d.x * (R + 10.0)

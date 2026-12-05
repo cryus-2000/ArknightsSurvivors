@@ -1192,10 +1192,10 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		CU.txt(self, font, Vector2(lx + 112, sy), str(sg[1]), 23, Color(Color8(206, 206, 212), ha))
 		sy += 40.0
 	# 两块之间一根竖线（左块内容到 x≈440，竖线左移给右块腾宽）
-	var mx := 480.0
+	var mx := 440.0
 	CU.bar_v(self, c, mx, 40, vs.y - 100, 1, CU.PANEL3)
 	# 右块（12-05 r5）：左雷达 + 右 3 列合约图标格，两块并排、上下居中；下沿离底栏线 ≥ 18 设计像素（≈12 屏幕像素）
-	var rx0 := mx + 40.0
+	var rx0 := mx + 28.0
 	var rx1 := vs.x - 64.0
 	var ga := clampf((t - 0.55) / 0.3, 0.0, 1.0)
 	CU.txt(self, font, Vector2(rx0, 66), "已处理合约 %d 条" % _n_pick(), 23, Color(CU.GREY, ga))
@@ -1207,8 +1207,8 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		if int(pick.get(e.id, 0)) > 0:
 			es.append(e)
 	var ncol := 3
-	var gap := 10.0
-	var gw := 300.0
+	var gap := 8.0
+	var gw := 216.0
 	var gx := rx1 - gw
 	var cw := (gw - gap * (ncol - 1)) / ncol
 	var rows := maxi(1, ceili(es.size() / float(ncol)))
@@ -1223,8 +1223,8 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		draw_rect(cr, Color(Color8(28, 28, 34), ga))
 		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + chh * 0.36), 2.0, Color(Color8(206, 206, 212), ga))
 		var ly := cr.end.y - chh * 0.24
-		TUI.ptext(self, c, Vector2(cr.get_center().x + 10, ly), str(int(e.lv[tier - 1])), 3.0, Color(CU.WHITE, ga), 1, 0)
-		CU.ptri(self, c, Vector2(cr.get_center().x - 8 - 7 * p, ly - 5 * p), 7, true, Color(CU.GREY, ga))
+		TUI.ptext(self, c, Vector2(cr.get_center().x + 6, ly), str(int(e.lv[tier - 1])), 2.0, Color(CU.WHITE, ga), 1, 0)
+		CU.ptri(self, c, Vector2(cr.get_center().x - 6 - 5 * p, ly - 3 * p), 5, true, Color(CU.GREY, ga))
 	if not es.is_empty():
 		_hits.append([Rect2(gx, gy, gw, gh), "@detail", 0])
 	else:
@@ -1232,12 +1232,11 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	# 雷达：图标格左侧剩余宽度居中，轴端标「类别 n/上限」，中性灰白
 	var sums: Array = CD.group_sums(theme_id, pick)
 	var maxs: Array = CD.group_max(theme_id)
-	var labs: Array = []
-	for gi in CD.GROUPS.size():
-		labs.append("%s %d/%d" % [CD.GROUPS[gi], int(sums[gi]), int(maxs[gi])])
-	var rr := minf(62.0, (bot - top) * 0.5 - 34.0)
+	# 12-05 用户嫌丑：半径放大到占满左侧，轴端改两行（组名 / 数字），面改实心浅色
+	var cx := (rx0 + gx - 24.0) * 0.5
+	var rr := minf((bot - top) * 0.5 - 62.0, (gx - 24.0 - rx0) * 0.5 - 72.0)
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2((rx0 + gx) * 0.5 - 8.0, (top + bot) * 0.5), rr, sums, maxs, labs, grow, 1.0, 23, [], Color8(186, 190, 200), 1)
+	CU.radar(self, c, font, Vector2(cx, (top + bot) * 0.5), rr, sums, maxs, CD.GROUPS, grow, 1.0, 21, [], Color8(186, 190, 200), 2)
 
 
 func _n_pick() -> int:
