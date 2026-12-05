@@ -1,0 +1,16 @@
+{
+ "id": "adv_spitter_adv",
+ "src": "adv_spitter_adv.src.json",
+ "name": "富营养的喷吐者",
+ "pack": {
+  "scale": 0.1292,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "plainMouth": true,
+ "_doc": "进阶杂兵「富营养的喷吐者」（ds_spitter2）：tools/spine_px_adv.py 生成"
+}

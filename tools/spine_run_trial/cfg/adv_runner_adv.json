@@ -1,0 +1,16 @@
+{
+ "id": "adv_runner_adv",
+ "src": "adv_runner_adv.src.json",
+ "name": "富营养的狂奔者",
+ "pack": {
+  "scale": 0.16,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "plainMouth": true,
+ "_doc": "进阶杂兵「富营养的狂奔者」（ds_runner2）：tools/spine_px_adv.py 生成"
+}

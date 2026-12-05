@@ -89,6 +89,8 @@ var fx1ab := 0                # --fx1ab=N（docs/50 §25.2）：每 N 帧轮换�
 var partab := 0               # --partab=N（docs/136 §2 排查）：每 N 帧轮换光学 GPU 粒子开 / 关（--perf 分 /p1 /p0 两桶）
 var matab := 0                # --matab=N：每 N 帧轮换材质颗粒开 / 关（--perf 分 /m1 /m0）
 var iceab := 0                # --iceab=N：每 N 帧轮换骑士冰颗粒开 / 关（--perf 分 /i1 /i0）
+var advab := 0                # --advab=N（docs/425 §12.31 帧率验收）：每 N 帧把场上可换的杂兵整批换成进阶型 / 换回基础型，同时切 enemy/adv_frac（--perf 分 /a1 /a0）
+var adv_on := false
 var samiab := 0               # --samiab=N：每 N 帧轮换萨米雪原氛围层 + 软影开 / 关（docs/396 §14；--perf 分 /w1 /w0）
 var grainab := 0              # --grainab=N：每 N 帧轮换刀光第四版（粒子）开 / 关（--perf 分 /g1 /g0）
 var shdemo_full_t := INF      # --shielddemo：护盾充满的时刻
@@ -888,6 +890,8 @@ func step() -> void:
 				grainab = int(a.substr(10))
 			if a.begins_with("--iceab="):
 				iceab = int(a.substr(8))
+			if a.begins_with("--advab="):
+				advab = int(a.substr(8))
 			if a.begins_with("--samiab="):
 				samiab = int(a.substr(9))
 			if a.begins_with("--bulfxab="):
@@ -925,6 +929,8 @@ func step() -> void:
 		g.optical.particles.set_active(not g.optical.particles.active)   # --partab=N：同局轮换 GPU 粒子（--perf 分 /p1 /p0）
 	if iceab > 0 and g.at_frames % iceab == 0:
 		IceGrains.ice_off = not IceGrains.ice_off   # --iceab=N：同局轮换骑士冰颗粒
+	if advab > 0 and g.at_frames % advab == 0:
+		_adv_flip()
 	if samiab > 0 and g.at_frames % samiab == 0 and g.map != null:
 		g.map.look_off = not g.map.look_off   # --samiab=N：同局轮换萨米雪原氛围层 + 软影
 		g.map.apply_shadow()
@@ -2326,6 +2332,8 @@ func _perf_sample() -> void:
 			w += "/g0" if g.optical.grains.off else "/g1"
 		if iceab > 0:
 			w += "/i0" if IceGrains.ice_off else "/i1"
+		if advab > 0:
+			w += "/a1" if adv_on else "/a0"
 		if samiab > 0:
 			w += "/w0" if g.map.look_off else "/w1"
 		if stackab > 0:
@@ -2652,3 +2660,20 @@ func _prof_dump() -> void:
 	_pd_us = now
 	_pd_last = g.prof.duplicate()
 	_pd_fr = 0
+
+
+## --advab 轮换一次：开 = 刷怪全换 + 场上基础型就地换成进阶型（只换种类 / 贴图，生命、位置、招式计时不动）；关 = 反过来
+func _adv_flip() -> void:
+	adv_on = not adv_on
+	var base_of := {}
+	for b in D.ADV_OF:
+		base_of[D.ADV_OF[b]] = b
+	Bal.run_over({"enemy/adv_frac": 1.0} if adv_on else {})
+	for e in g.enemies:
+		if e.dead:
+			continue
+		var to: String = str(D.ADV_OF.get(e.type, "")) if adv_on else str(base_of.get(e.type, ""))
+		if to != "" and D.ENEMIES.has(to):
+			e.type = to
+			e.tex = str(D.ENEMIES[to].tex)
+

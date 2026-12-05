@@ -1331,6 +1331,9 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 					o.hp -= o.maxhp * chip
 					if o.hp <= 0.0:
 						kill(o)
+	var rmd = D.ENEMIES.get(e.type, {}).get("remains")
+	if rmd is Dictionary:
+		g.enemies_sys.add_remains(e, rmd)   # 危机合约「进阶杂兵」：退行型留下残骸（run/enemies.gd）
 	# 深溟奠基者（V8）：死亡时留下一片溟痕（death_mire = 最大半径）
 	var dmire := float(D.ENEMIES.get(e.type, {}).get("death_mire", 0.0))
 	if dmire > 0.0 and not mire_blocked(e.pos + Vector2(0, 8), dmire):

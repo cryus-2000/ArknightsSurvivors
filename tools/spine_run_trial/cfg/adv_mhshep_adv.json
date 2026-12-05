@@ -1,0 +1,15 @@
+{
+ "id": "adv_mhshep_adv",
+ "src": "adv_mhshep_adv.src.json",
+ "name": "亢角兽",
+ "pack": {
+  "scale": 0.1981,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "_doc": "进阶杂兵「亢角兽」（mh_shep2）：tools/spine_px_adv.py 生成"
+}

@@ -1545,4 +1545,11 @@ const V6_FRAMES := {
 	"e_sami_uterer2_death": [6, 6.0], "e_sami_uterer_death": [6, 6.0], "e_sami_vine2_death": [8, 4.0], "e_sami_vine_death": [8, 4.0],
 	"e_sami_vinebox_death": [6, 6.0], "e_sami_wanderer_death": [8, 8.0], "e_sami_warrior_death": [8, 12.0], "e_sami_will_death": [8, 7.3],
 	# <<< sami
+	# 危机合约「进阶杂兵」第一批（docs/425 §12.31，tools/spine_px_adv.py）：死亡帧条同基础型帧数 / fps；收割者休眠 / 唤醒同基础型；
+	# 退行三种的残骸单帧（_remains，run/enemies.add_remains 用地面层帧条画，寿命另设）
+	"e_slider_adv_death": [6, 3.6], "e_spitter_adv_death": [6, 4.7], "e_runner_adv_death": [6, 6.0], "e_floater_adv_death": [6, 5.0],
+	"e_reaper_adv_death": [6, 6.0], "e_founder_adv_death": [6, 6.0], "e_tracer_adv_death": [6, 6.0], "e_nest_adv_death": [6, 5.1],
+	"e_sami_snsbr_adv_death": [6, 6.0], "e_sami_mhshep_adv_death": [6, 6.0],
+	"e_reaper_adv_dormant": [4, 3.0], "e_reaper_adv_awaken": [6, 10.0],
+	"e_founder_adv_remains": [1, 1.0], "e_tracer_adv_remains": [1, 1.0], "e_nest_adv_remains": [1, 1.0],
 }

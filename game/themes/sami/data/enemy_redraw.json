@@ -4842,5 +4842,713 @@
   ],
   "loop": false,
   "duration": 0.12
+ },
+ "e_slider_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "loop": true,
+  "duration": 4.0
+ },
+ "e_slider_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_slider_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2667,
+   0.5333,
+   0.7333,
+   1.0667,
+   1.3323
+  ],
+  "loop": false,
+  "duration": 1.3333
+ },
+ "e_slider_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.3333,
+   0.6667,
+   1.0,
+   1.3333,
+   1.6657
+  ],
+  "loop": false,
+  "duration": 1.6667
+ },
+ "e_slider_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_floater_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "loop": true,
+  "duration": 2.0
+ },
+ "e_floater_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_floater_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_floater_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.24,
+   0.48,
+   0.72,
+   0.96,
+   1.199
+  ],
+  "loop": false,
+  "duration": 1.2
+ },
+ "e_floater_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_reaper_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "loop": true,
+  "duration": 2.0
+ },
+ "e_reaper_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "loop": true,
+  "duration": 2.0
+ },
+ "e_reaper_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.24,
+   0.6,
+   0.72,
+   0.96,
+   1.199
+  ],
+  "loop": false,
+  "duration": 1.2
+ },
+ "e_reaper_adv_dormant": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "loop": true,
+  "duration": 4.0
+ },
+ "e_reaper_adv_awaken": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_reaper_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_reaper_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_sami_snsbr_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "loop": true,
+  "duration": 2.0
+ },
+ "e_sami_snsbr_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.3,
+   0.6,
+   0.9
+  ],
+  "loop": true,
+  "duration": 1.2
+ },
+ "e_sami_snsbr_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.48,
+   0.967,
+   1.5,
+   2.25,
+   2.999
+  ],
+  "loop": false,
+  "duration": 3.0
+ },
+ "e_sami_snsbr_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_sami_snsbr_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_sami_mhshep_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   2.3333,
+   4.6666,
+   7.0
+  ],
+  "loop": true,
+  "duration": 9.3333
+ },
+ "e_sami_mhshep_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.3167,
+   0.6333,
+   0.95
+  ],
+  "loop": true,
+  "duration": 1.2667
+ },
+ "e_sami_mhshep_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.16,
+   0.32,
+   0.48,
+   0.64,
+   0.799
+  ],
+  "loop": false,
+  "duration": 0.8
+ },
+ "e_sami_mhshep_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_sami_mhshep_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_founder_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.3333,
+   0.6667,
+   1.0
+  ],
+  "loop": true,
+  "duration": 1.3333
+ },
+ "e_founder_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.3333,
+   0.6667,
+   1.0
+  ],
+  "loop": true,
+  "duration": 1.3333
+ },
+ "e_founder_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.5,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_founder_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_founder_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_nest_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_nest_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_nest_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.5,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_nest_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2333,
+   0.4667,
+   0.7,
+   0.9333,
+   1.1657
+  ],
+  "loop": false,
+  "duration": 1.1667
+ },
+ "e_nest_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_spitter_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   1.5,
+   3.0,
+   4.5
+  ],
+  "loop": true,
+  "duration": 6.0
+ },
+ "e_spitter_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_spitter_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2667,
+   0.5,
+   0.8,
+   1.0667,
+   1.3323
+  ],
+  "loop": false,
+  "duration": 1.3333
+ },
+ "e_spitter_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2533,
+   0.5067,
+   0.76,
+   1.0133,
+   1.2657
+  ],
+  "loop": false,
+  "duration": 1.2667
+ },
+ "e_spitter_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_runner_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.25,
+   0.5,
+   0.75
+  ],
+  "loop": true,
+  "duration": 1.0
+ },
+ "e_runner_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1333,
+   0.2667,
+   0.4
+  ],
+  "loop": true,
+  "duration": 0.5333
+ },
+ "e_runner_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4667,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_runner_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_runner_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_tracer_adv": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.375,
+   0.75,
+   1.125
+  ],
+  "loop": true,
+  "duration": 1.5
+ },
+ "e_tracer_adv_move": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.375,
+   0.75,
+   1.125
+  ],
+  "loop": true,
+  "duration": 1.5
+ },
+ "e_tracer_adv_attack": {
+  "frames": 6,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.5,
+   1.0,
+   1.4,
+   2.0,
+   2.499
+  ],
+  "loop": false,
+  "duration": 2.5
+ },
+ "e_tracer_adv_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.999
+  ],
+  "loop": false,
+  "duration": 1.0
+ },
+ "e_tracer_adv_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.12
  }
 }

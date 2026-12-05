@@ -1,0 +1,16 @@
+{
+ "id": "adv_tracer_adv",
+ "src": "adv_tracer_adv.src.json",
+ "name": "退行的引痕者",
+ "pack": {
+  "scale": 0.1181,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "plainMouth": true,
+ "_doc": "进阶杂兵「退行的引痕者」（ds_tracer4）：tools/spine_px_adv.py 生成"
+}

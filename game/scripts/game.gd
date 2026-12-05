@@ -556,6 +556,7 @@ var rng_spawn := RandomNumberGenerator.new()
 var rng_enemy := RandomNumberGenerator.new()
 var rng_drop := RandomNumberGenerator.new()
 var rng_op := RandomNumberGenerator.new()   # 干员积木的玩法随机（docs/101 B7，干员 10-15 同意）
+var rng_adv := RandomNumberGenerator.new()  # 危机合约「进阶杂兵」：抽谁换成进阶型 + 进阶型自己的行为随机（docs/425 §12.30）；不开条目时一次不抽，别的流不受影响
 
 
 ## 全部玩法随机流的状态（测试断言「某段代码不掷随机数」用）
@@ -777,8 +778,11 @@ static func _web_early_enemy_tex() -> Dictionary:
 	# 手机网页不拼图集（docs/50 §30.3），这些也按需读，不在场的种类再释放（_enemy_evict）
 	if Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0):
 		return early
+	var adv_on: bool = Bal.v("enemy/adv_frac", 0.0) > 0.0
 	for k in D.ENEMIES:
 		var dk: Dictionary = D.ENEMIES[k]
+		if dk.has("adv_of") and not adv_on:
+			continue   # 危机合约「进阶杂兵」的进阶型：没开条目的局用不到，不进开局图集（开了而这里还没套上合约时，首次刷出再读）
 		if str(dk.get("role", "")) != "boss" and not dk.get("boss", false):
 			early[dk.tex] = true
 	return early
@@ -1190,6 +1194,7 @@ func _ready() -> void:
 	rng_enemy.seed = hash([rng.seed, "enemy"])
 	rng_drop.seed = hash([rng.seed, "drop"])
 	rng_op.seed = hash([rng.seed, "op"])
+	rng_adv.seed = hash([rng.seed, "adv"])
 	for _pk in placebo_n:
 		rng.randf()   # 安慰剂实现：只推进主流，派生流已按种子定好；局面从第一次用主流起分叉
 	if demo_op == "":

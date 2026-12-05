@@ -27,6 +27,8 @@ func def_of(e: Dictionary) -> Dictionary:
 func pattern(e: Dictionary, dir: Vector2, dist: float, dt: float, spd: float) -> Vector2:
 	var d := def_of(e)
 	_prepare_pose(e, d, dist)
+	if d.has("hurt_rage") and e.hp < e.maxhp and not e.enraged:
+		hurt_rage(e, d, dist)   # 进阶杂兵：挨打就临战（富营养的狂奔者 / 亢角兽）
 	if d.get("pattern", "") == "reap" and e.hp < e.maxhp and not e.enraged:
 		return _reap(e, d, dir, dist, dt)   # 受伤形态切换先于额外招式，避免同帧被直刺抢走
 	if d.get("pattern", "") == "thrust" and not e.enraged and e.hp <= e.maxhp * float(d.get("enrage_at", 0.5)):
@@ -57,6 +59,46 @@ func pattern(e: Dictionary, dir: Vector2, dist: float, dt: float, spd: float) ->
 		"nest":
 			return _nest(e, d, dist, dt)
 	return Vector2.INF
+
+
+## 进阶杂兵 hurt_rage（docs/425 §12.31）：第一次受伤没死就进入临战——移速 × spd，冲刺类立刻蓄力；
+## herd_r > 0（亢角兽，原作「受攻击后与周围其他角兽一同进入临战状态」）：半径内同族（基础型相同）的也一起临战。只触发一次（enraged）
+func hurt_rage(e: Dictionary, d: Dictionary, dist: float) -> void:
+	var hr: Dictionary = d.hurt_rage
+	var herd: float = float(hr.get("herd_r", 0.0))
+	var fam: String = D.base_type(e.type)
+	_rage_one(e, hr, dist, 0.15)
+	adv_log("rage", e)
+	if herd <= 0.0:
+		return
+	for o in g.enemies:
+		if o.dead or o.enraged or is_same(o, e) or D.base_type(o.type) != fam or o.pos.distance_squared_to(e.pos) > herd * herd:
+			continue
+		_rage_one(o, hr, o.pos.distance_to(g.ppos), g.rng_adv.randf_range(0.15, 0.5))   # 错开起冲，免得一排同帧
+		adv_log("herd", o)
+		g.fx.append({"kind": "ring", "pos": o.pos, "r": o.r * 2.2, "life": 0.3, "max": 0.3, "col": Color(1.0, 0.45, 0.3), "enemy": true})
+	g.fx.append({"kind": "ring", "pos": e.pos, "r": herd, "life": 0.45, "max": 0.45, "col": Color(1.0, 0.45, 0.3), "enemy": true})
+
+
+func _rage_one(e: Dictionary, hr: Dictionary, dist: float, dash_in: float) -> void:
+	e.enraged = true
+	e.spd *= float(hr.get("spd", 1.4))
+	if e.has("dash_cd") or str(def_of(e).get("pattern", "")) == "dash":
+		e["dash_cd"] = minf(float(e.get("dash_cd", dash_in)), dash_in)
+	e.flash = maxf(e.flash, 0.15)
+	g.vfx.sparks(e.pos, Vector2.UP, Color(1.0, 0.5, 0.3), 6, 150.0)
+	Sfx.enemy("screech", dist)
+
+
+## 演示录像核对用（tools/adv_mob_rec.py 带 --advlog）：进阶型行为触发时打一行 ADVEV
+static var _advlog := -1
+
+
+func adv_log(kind: String, e: Dictionary) -> void:
+	if _advlog < 0:
+		_advlog = 1 if Cfg.dev_args().has("--advlog") else 0
+	if _advlog == 1:
+		print("ADVEV %s %s t=%.2f" % [kind, e.type, g.t])
 
 
 ## 封印（docs/61 §15 st.seal）期间仍要推进的招式状态：已经起手的蓄力 / 冲刺 / 环弹蓄力 / 自爆照常走完，不卡在半截
@@ -224,6 +266,10 @@ func _reap(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -
 	if e.wake_t > 0.0:
 		e.wake_t -= dt
 		return Vector2.ZERO
+	if d.has("reap_lunge"):
+		var lv := _reap_lunge(e, d, dir, dist, dt)   # 进阶型（富营养的收割者）：劈空后突进
+		if lv != Vector2.INF:
+			return lv
 	if e.enraged:
 		var ar: float = float(d.get("nerve_aura_r", 90.0))
 		e.aura_t -= dt
@@ -241,8 +287,29 @@ func _reap(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -
 		# 扇形斩前摇 enemy/reaper_windup（0.8 秒），醒来后第一下再加 reaper_first_extra（0.2 秒）：数值 9/29「先让它可躲」；倍率读 reap_mult
 		var wu: float = Bal.v("enemy/reaper_windup", 0.8) + (Bal.v("enemy/reaper_first_extra", 0.2) if not e.get("reaped", false) else 0.0)
 		e.reaped = true
+		if d.has("reap_lunge"):
+			e["lunge_at"] = g.t + _wu(e, wu) + 0.12   # 劈下去之后看队长还在不在镰肢范围里
 		g.tele.warn(e, "cone", _wu(e, wu), {"ang": dir.angle(), "half": 0.9, "r": rr + 10.0, "track": 0.2, "act": "bite", "name": "镰肢劈砍", "col": Color(0.35, 0.72, 1.0), "dmg": e.dmg * float(d.get("reap_mult", 1.2)),
 			"atk_fx": str(d.get("atk_fx", "")), "atk_fx_origin": d.get("atk_fx_origin", [-1, -1])})
+	return Vector2.INF
+
+
+## 进阶杂兵 reap_lunge（docs/425 §12.31）：劈砍落下 0.12 秒后队长已在镰肢范围外，就朝队长突进 reap_lunge 秒（速度 = 当前移速 × 3）
+func _reap_lunge(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -> Vector2:
+	if float(e.get("lunge_t", 0.0)) > 0.0:
+		e.lunge_t -= dt
+		return e.lunge_dir * e.spd * 3.0
+	var at: float = float(e.get("lunge_at", 0.0))
+	if at > 0.0 and g.t >= at:
+		e.lunge_at = 0.0
+		if dist > float(d.get("reap_range", 88)) * 0.9 and dist < 420.0:
+			e["lunge_t"] = float(d.reap_lunge)
+			adv_log("lunge", e)
+			e["lunge_dir"] = dir
+			e.last_act = {"act": "charge", "shape": "line", "pos": e.pos, "ang": dir.angle(), "len": e.spd * 3.0 * float(d.reap_lunge), "t": g.t}
+			g.vfx.sparks(e.pos, -dir, Color(0.35, 0.75, 1.0), 6, 180.0)
+			Sfx.enemy("bite", dist)
+			return dir * e.spd * 3.0
 	return Vector2.INF
 
 
@@ -338,6 +405,8 @@ func _dash(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 		return Vector2.ZERO
 	if e.get("dash_t", 0.0) > 0.0:
 		e.dash_t -= dt
+		if e.dash_t <= 0.0 and int(d.get("dash_n", 1)) > 1:
+			_dash_again(e, d, dir, dist, spd)   # 进阶型（富营养的滑动者）：扑空后再冲一次
 		var dfx: String = str(d.get("dash_fx", ""))
 		if dfx != "":
 			# 冲刺拖出的扁平水痕（docs/96 §3 滑动者 fx_slider_dash，地面层；缺图不画）：纯画面计时，不碰随机数
@@ -359,6 +428,23 @@ func _dash(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 		e["dash_len"] = dv_spd * e.dash_dur
 		return Vector2.ZERO
 	return Vector2.INF
+
+
+## 二段冲刺（进阶杂兵 dash_n，docs/425 §12.31）：第一段冲完时没贴到队长（> 50）就原地转向、蓄力 dash_rewind 秒再冲；预警线照常画（dash_w / dash_len）
+func _dash_again(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, spd: float) -> void:
+	var k: int = int(e.get("dash_k", 0)) + 1
+	if k >= int(d.get("dash_n", 1)) or dist < 50.0:
+		e["dash_k"] = 0
+		return
+	e["dash_k"] = k
+	adv_log("dash2", e)
+	e.dash_w = maxf(0.2, float(d.get("dash_rewind", 0.4)))
+	e["dash_w0"] = e.dash_w
+	e.dash_dir = dir
+	var dv_spd: float = maxf(1.0, spd * float(d.get("dash_speed", 3.8)))
+	e["dash_dur"] = clampf((dist + 30.0) / dv_spd, 0.2, 1.0)
+	e["dash_len"] = dv_spd * e.dash_dur
+	e.dash_cd = maxf(e.dash_cd, e.dash_w + e.dash_dur + 0.5)
 
 
 ## 站桩吐酸
@@ -486,3 +572,13 @@ func lob(e: Dictionary) -> void:
 	g.lobs.append({"from": e.pos, "to": to, "t": 0.0, "dur": 0.85, "r": 46.0, "dmg": e.dmg * 0.6, "mire": d.get("spit", false), "hit_cap": e.get("hit_cap", 0.0),
 		"corrode": e.corrode, "frost": e.get("frost", 0.0), "boss": e.boss, "src_type": e.type,
 		"tex": str(d.get("lob_tex", "")), "land_fx": str(d.get("land_fx", "")), "hit_fx": str(d.get("hit_fx", "")), "hit_org": d.get("hit_fx_origin", [12, 19])})   # 专属抛射物 / 落点 / 命中帧条（docs/96 §1.4 喷吐者，纯画面）
+	# 进阶杂兵 lob_n（富营养的喷吐者，docs/425 §12.31）：多出的几团落在队长身后（反着移动方向），晚 0.25 秒落地——前后各一个预警圈，往哪边躲都要看
+	for k in range(1, int(d.get("lob_n", 1))):
+		var back: Vector2 = g.ppos - g.pvel * (0.45 + 0.2 * k) + Vector2(g.rng_adv.randf_range(-24, 24), g.rng_adv.randf_range(-24, 24))
+		if g.pvel.length() < 20.0:
+			back = g.ppos + Vector2.from_angle(g.rng_adv.randf() * TAU) * 70.0
+		var l2: Dictionary = g.lobs[g.lobs.size() - 1].duplicate()
+		l2.to = back
+		l2.dur = 0.85 + 0.25 * k
+		g.lobs.append(l2)
+		adv_log("lob2", e)

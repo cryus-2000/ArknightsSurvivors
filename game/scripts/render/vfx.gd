@@ -548,7 +548,7 @@ func kill_burst(e: Dictionary, col: Color, crit: bool, lean := false) -> void:
 		if not lean:
 			g.fx.append({"kind": "ring", "pos": e.pos, "r": r * 2.0, "life": 0.3, "max": 0.3, "col": Color(col.r, col.g, col.b, 0.6), "op_hit": true})
 			ground_dust(e.pos + Vector2(0, r * 0.6), r * 0.9, 7)
-		var shell: bool = HIT_SHELL.has(e.get("type", ""))
+		var shell: bool = HIT_SHELL.has(D.base_type(str(e.get("type", ""))))
 		var fxs: Dictionary = Bal.sec("fx")
 		var layer: String = str(fxs.get("kill_shell_sfx", "hit")) if shell else str(fxs.get("kill_big_sfx", "mire_splat"))
 		if layer != "":
@@ -1037,7 +1037,7 @@ func _guess_prio(text: String) -> int:
 ## 按敌人材质播放命中效果（V7 缺图时退回 fx_hit）
 func hit_fx(e: Dictionary, dir := Vector2.ZERO) -> void:
 	var n := "fx_hit_flesh"
-	if HIT_SHELL.has(e.type):
+	if HIT_SHELL.has(D.base_type(e.type)):
 		n = "fx_hit_shell"
 	elif HIT_SPIRIT.has(e.type) or e.get("hover", false):
 		n = "fx_hit_spirit"

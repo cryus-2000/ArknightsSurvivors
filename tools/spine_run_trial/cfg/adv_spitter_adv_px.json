@@ -1,0 +1,108 @@
+{
+ "id": "adv_spitter_adv",
+ "rig": "adv_spitter_adv.json",
+ "tex_prefix": "e_adv_spitter_adv",
+ "scale": 0.1292,
+ "canvas": 192,
+ "dens": [
+  1
+ ],
+ "colors": 64,
+ "palette_alpha": 230,
+ "palette_protect": false,
+ "outline": {
+  "color": "#0a1418",
+  "mix": 0.55
+ },
+ "actions": {
+  "idle": {
+   "sample": {
+    "anim": "Idle",
+    "times": [
+     0.0,
+     1.5,
+     3.0,
+     4.5
+    ]
+   },
+   "durations": [
+    1.5,
+    1.5,
+    1.5,
+    1.5
+   ]
+  },
+  "move": {
+   "sample": {
+    "anim": "Move",
+    "times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ]
+   },
+   "durations": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "attack": {
+   "sample": {
+    "anim": "Attack",
+    "times": [
+     0.0,
+     0.2667,
+     0.5,
+     0.8,
+     1.0667,
+     1.3323
+    ]
+   },
+   "durations": [
+    0.2667,
+    0.2333,
+    0.3,
+    0.2667,
+    0.2656,
+    0.06
+   ]
+  },
+  "death": {
+   "sample": {
+    "anim": "Die",
+    "times": [
+     0.0,
+     0.2533,
+     0.5067,
+     0.76,
+     1.0133,
+     1.2657
+    ]
+   },
+   "durations": [
+    0.2533,
+    0.2534,
+    0.2533,
+    0.2533,
+    0.2524,
+    0.06
+   ]
+  },
+  "wound": {
+   "sample": {
+    "anim": "Die",
+    "times": [
+     0.1
+    ]
+   },
+   "durations": [
+    0.12
+   ]
+  }
+ },
+ "keep_colors": [],
+ "_doc": "tools/spine_px_adv.py 生成，别手改"
+}

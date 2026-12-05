@@ -1,0 +1,146 @@
+{
+ "id": "adv_reaper_adv",
+ "rig": "adv_reaper_adv.json",
+ "tex_prefix": "e_adv_reaper_adv",
+ "scale": 0.1322,
+ "canvas": 256,
+ "dens": [
+  1
+ ],
+ "colors": 64,
+ "palette_alpha": 230,
+ "palette_protect": false,
+ "outline": {
+  "color": "#0a1418",
+  "mix": 0.55
+ },
+ "actions": {
+  "idle": {
+   "sample": {
+    "anim": "Skill_Idle",
+    "times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ]
+   },
+   "durations": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "move": {
+   "sample": {
+    "anim": "Skill_Move",
+    "times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ]
+   },
+   "durations": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "attack": {
+   "sample": {
+    "anim": "Skill_Attack",
+    "times": [
+     0.0,
+     0.24,
+     0.6,
+     0.72,
+     0.96,
+     1.199
+    ]
+   },
+   "durations": [
+    0.24,
+    0.36,
+    0.12,
+    0.24,
+    0.239,
+    0.06
+   ]
+  },
+  "dormant": {
+   "sample": {
+    "anim": "Idle",
+    "times": [
+     0.0,
+     1.0,
+     2.0,
+     3.0
+    ]
+   },
+   "durations": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "awaken": {
+   "sample": {
+    "anim": "Skill_Begin",
+    "times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ]
+   },
+   "durations": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.199,
+    0.06
+   ]
+  },
+  "death": {
+   "sample": {
+    "anim": "Die",
+    "times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ]
+   },
+   "durations": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.199,
+    0.06
+   ]
+  },
+  "wound": {
+   "sample": {
+    "anim": "Die",
+    "times": [
+     0.1
+    ]
+   },
+   "durations": [
+    0.12
+   ]
+  }
+ },
+ "keep_colors": [],
+ "_doc": "tools/spine_px_adv.py 生成，别手改"
+}

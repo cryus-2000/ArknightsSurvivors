@@ -1,0 +1,15 @@
+{
+ "id": "adv_reaper_adv",
+ "src": "adv_reaper_adv.src.json",
+ "name": "富营养的收割者",
+ "pack": {
+  "scale": 0.1322,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "_doc": "进阶杂兵「富营养的收割者」（ds_reaper2）：tools/spine_px_adv.py 生成"
+}

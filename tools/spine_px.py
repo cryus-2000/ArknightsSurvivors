@@ -335,7 +335,7 @@ def main():
         c["trackSlots"] = ([m_all["slot"]] if m_all else []) + [v if isinstance(v, str) else v[0] for v in (e_all or {}).get("slots", {}).values()]
         if dens == 1:
             c["scaleMul"] = (rig.get("scaleMul") or 1) * 0.5
-            c["noMouth"] = True          # 同 make_op_1x.py：1 倍不画嘴（一格黑点读成脏点）
+            c["noMouth"] = not rig.get("plainMouth")   # 同 make_op_1x.py：1 倍不画嘴（一格黑点读成脏点）；rig.plainMouth = 名带 Mouth 的附件是身体部件（海嗣的口器 / 花瓣），照常画
         if "sample" in act:
             c["sample"] = dict(act["sample"], times=times_of(act))
             for k in ("range", "inclusive", "end"):

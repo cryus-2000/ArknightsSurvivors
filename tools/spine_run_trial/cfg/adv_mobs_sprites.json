@@ -1,0 +1,1755 @@
+{
+ "_doc": "进阶杂兵帧条规格（tools/spine_px_adv.py 生成）",
+ "sprites": {
+  "e_slider_adv": {
+   "pixels": {
+    "anchor": [
+     0.4255,
+     0.8966
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     94,
+     58
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     1.0,
+     2.0,
+     3.0
+    ],
+    "loop": true,
+    "duration": 4.0
+   }
+  },
+  "e_slider_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.4255,
+     0.8966
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     94,
+     58
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_slider_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.4255,
+     0.8966
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     94,
+     58
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2667,
+     0.5333,
+     0.7333,
+     1.0667,
+     1.3323
+    ],
+    "loop": false,
+    "duration": 1.3333
+   }
+  },
+  "e_slider_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.4255,
+     0.8966
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     94,
+     58
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0,
+     1.3333,
+     1.6657
+    ],
+    "loop": false,
+    "duration": 1.6667
+   }
+  },
+  "e_slider_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.4255,
+     0.8966
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     94,
+     58
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_floater_adv": {
+   "pixels": {
+    "anchor": [
+     0.54,
+     0.8182
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     100,
+     66
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ],
+    "loop": true,
+    "duration": 2.0
+   }
+  },
+  "e_floater_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.54,
+     0.8182
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     100,
+     66
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_floater_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.54,
+     0.8182
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     100,
+     66
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_floater_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.54,
+     0.8182
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     100,
+     66
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.24,
+     0.48,
+     0.72,
+     0.96,
+     1.199
+    ],
+    "loop": false,
+    "duration": 1.2
+   }
+  },
+  "e_floater_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.54,
+     0.8182
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     100,
+     66
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_reaper_adv": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Skill_Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ],
+    "loop": true,
+    "duration": 2.0
+   }
+  },
+  "e_reaper_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Skill_Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ],
+    "loop": true,
+    "duration": 2.0
+   }
+  },
+  "e_reaper_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Skill_Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.24,
+     0.6,
+     0.72,
+     0.96,
+     1.199
+    ],
+    "loop": false,
+    "duration": 1.2
+   }
+  },
+  "e_reaper_adv_dormant": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     1.0,
+     2.0,
+     3.0
+    ],
+    "loop": true,
+    "duration": 4.0
+   }
+  },
+  "e_reaper_adv_awaken": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Skill_Begin",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_reaper_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_reaper_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.5192,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     104,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_sami_snsbr_adv": {
+   "pixels": {
+    "anchor": [
+     0.2778,
+     0.878
+    ],
+    "scale": 1.5,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     108,
+     82
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5
+    ],
+    "loop": true,
+    "duration": 2.0
+   }
+  },
+  "e_sami_snsbr_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.2778,
+     0.878
+    ],
+    "scale": 1.5,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     108,
+     82
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3,
+     0.6,
+     0.9
+    ],
+    "loop": true,
+    "duration": 1.2
+   }
+  },
+  "e_sami_snsbr_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.2778,
+     0.878
+    ],
+    "scale": 1.5,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     108,
+     82
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.48,
+     0.967,
+     1.5,
+     2.25,
+     2.999
+    ],
+    "loop": false,
+    "duration": 3.0
+   }
+  },
+  "e_sami_snsbr_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.2778,
+     0.878
+    ],
+    "scale": 1.5,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     108,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_sami_snsbr_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.2778,
+     0.878
+    ],
+    "scale": 1.5,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     108,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_sami_mhshep_adv": {
+   "pixels": {
+    "anchor": [
+     0.4595,
+     0.9032
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     74,
+     62
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     2.3333,
+     4.6666,
+     7.0
+    ],
+    "loop": true,
+    "duration": 9.3333
+   }
+  },
+  "e_sami_mhshep_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.4595,
+     0.9032
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     74,
+     62
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3167,
+     0.6333,
+     0.95
+    ],
+    "loop": true,
+    "duration": 1.2667
+   }
+  },
+  "e_sami_mhshep_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.4595,
+     0.9032
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     74,
+     62
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.16,
+     0.32,
+     0.48,
+     0.64,
+     0.799
+    ],
+    "loop": false,
+    "duration": 0.8
+   }
+  },
+  "e_sami_mhshep_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.4595,
+     0.9032
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     74,
+     62
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_sami_mhshep_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.4595,
+     0.9032
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     74,
+     62
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_founder_adv": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0
+    ],
+    "loop": true,
+    "duration": 1.3333
+   }
+  },
+  "e_founder_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.3333,
+     0.6667,
+     1.0
+    ],
+    "loop": true,
+    "duration": 1.3333
+   }
+  },
+  "e_founder_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.5,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_founder_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_founder_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_founder_adv_remains": {
+   "pixels": {
+    "anchor": [
+     0.4828,
+     0.9268
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     58,
+     82
+    ]
+   },
+   "src_anim": "Die"
+  },
+  "e_nest_adv": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_nest_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_nest_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.5,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_nest_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2333,
+     0.4667,
+     0.7,
+     0.9333,
+     1.1657
+    ],
+    "loop": false,
+    "duration": 1.1667
+   }
+  },
+  "e_nest_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_nest_adv_remains": {
+   "pixels": {
+    "anchor": [
+     0.4865,
+     0.9211
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     74,
+     76
+    ]
+   },
+   "src_anim": "Die"
+  },
+  "e_spitter_adv": {
+   "pixels": {
+    "anchor": [
+     0.375,
+     0.9189
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     80,
+     74
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     1.5,
+     3.0,
+     4.5
+    ],
+    "loop": true,
+    "duration": 6.0
+   }
+  },
+  "e_spitter_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.375,
+     0.9189
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     80,
+     74
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_spitter_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.375,
+     0.9189
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     80,
+     74
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2667,
+     0.5,
+     0.8,
+     1.0667,
+     1.3323
+    ],
+    "loop": false,
+    "duration": 1.3333
+   }
+  },
+  "e_spitter_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.375,
+     0.9189
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     80,
+     74
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2533,
+     0.5067,
+     0.76,
+     1.0133,
+     1.2657
+    ],
+    "loop": false,
+    "duration": 1.2667
+   }
+  },
+  "e_spitter_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.375,
+     0.9189
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     80,
+     74
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_runner_adv": {
+   "pixels": {
+    "anchor": [
+     0.5714,
+     0.8846
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     98,
+     52
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   }
+  },
+  "e_runner_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.5714,
+     0.8846
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     98,
+     52
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.1333,
+     0.2667,
+     0.4
+    ],
+    "loop": true,
+    "duration": 0.5333
+   }
+  },
+  "e_runner_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.5714,
+     0.8846
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     98,
+     52
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     2
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4667,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_runner_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.5714,
+     0.8846
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     98,
+     52
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_runner_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.5714,
+     0.8846
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     98,
+     52
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_tracer_adv": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Idle",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.375,
+     0.75,
+     1.125
+    ],
+    "loop": true,
+    "duration": 1.5
+   }
+  },
+  "e_tracer_adv_move": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Move",
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.375,
+     0.75,
+     1.125
+    ],
+    "loop": true,
+    "duration": 1.5
+   }
+  },
+  "e_tracer_adv_attack": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Attack",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     3
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.4,
+     2.0,
+     2.499
+    ],
+    "loop": false,
+    "duration": 2.5
+   }
+  },
+  "e_tracer_adv_death": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   }
+  },
+  "e_tracer_adv_wound": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Die",
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   }
+  },
+  "e_tracer_adv_remains": {
+   "pixels": {
+    "anchor": [
+     0.3478,
+     0.9184
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     92,
+     98
+    ]
+   },
+   "src_anim": "Die"
+  }
+ },
+ "enemies": {
+  "slider_adv": {
+   "frame_size_2x": [
+    94,
+    58
+   ],
+   "idle_h_2x": 50,
+   "clipped": [],
+   "id": "slider_adv",
+   "name": "富营养的滑动者",
+   "src": "ds_slider2",
+   "theme": "deep_sea",
+   "base": "e_slider",
+   "scale": 0.1658,
+   "base_idle_h_2x": 46,
+   "ratio": 1.087
+  },
+  "spitter_adv": {
+   "frame_size_2x": [
+    80,
+    74
+   ],
+   "idle_h_2x": 54,
+   "clipped": [],
+   "id": "spitter_adv",
+   "name": "富营养的喷吐者",
+   "src": "ds_spitter2",
+   "theme": "deep_sea",
+   "base": "e_spitter",
+   "scale": 0.1292,
+   "base_idle_h_2x": 50,
+   "ratio": 1.08
+  },
+  "runner_adv": {
+   "frame_size_2x": [
+    98,
+    52
+   ],
+   "idle_h_2x": 38,
+   "clipped": [],
+   "id": "runner_adv",
+   "name": "富营养的狂奔者",
+   "src": "ds_runner2",
+   "theme": "deep_sea",
+   "base": "e_runner",
+   "scale": 0.16,
+   "base_idle_h_2x": 36,
+   "ratio": 1.056
+  },
+  "floater_adv": {
+   "frame_size_2x": [
+    100,
+    66
+   ],
+   "idle_h_2x": 50,
+   "clipped": [],
+   "id": "floater_adv",
+   "name": "富营养的飘航者",
+   "src": "ds_floater2",
+   "theme": "deep_sea",
+   "base": "e_floater",
+   "scale": 0.1413,
+   "base_idle_h_2x": 46,
+   "ratio": 1.087
+  },
+  "reaper_adv": {
+   "frame_size_2x": [
+    104,
+    82
+   ],
+   "idle_h_2x": 64,
+   "clipped": [],
+   "id": "reaper_adv",
+   "name": "富营养的收割者",
+   "src": "ds_reaper2",
+   "theme": "deep_sea",
+   "base": "e_reaper",
+   "scale": 0.1322,
+   "base_idle_h_2x": 60,
+   "ratio": 1.067
+  },
+  "founder_adv": {
+   "frame_size_2x": [
+    58,
+    82
+   ],
+   "idle_h_2x": 68,
+   "clipped": [],
+   "id": "founder_adv",
+   "name": "退行的奠基者",
+   "src": "ds_founder4",
+   "theme": "deep_sea",
+   "base": "e_founder",
+   "scale": 0.1732,
+   "base_idle_h_2x": 64,
+   "ratio": 1.062
+  },
+  "tracer_adv": {
+   "frame_size_2x": [
+    92,
+    98
+   ],
+   "idle_h_2x": 66,
+   "clipped": [],
+   "id": "tracer_adv",
+   "name": "退行的引痕者",
+   "src": "ds_tracer4",
+   "theme": "deep_sea",
+   "base": "e_tracer",
+   "scale": 0.1181,
+   "base_idle_h_2x": 62,
+   "ratio": 1.065
+  },
+  "nest_adv": {
+   "frame_size_2x": [
+    74,
+    76
+   ],
+   "idle_h_2x": 66,
+   "clipped": [],
+   "id": "nest_adv",
+   "name": "退行的巢涌者",
+   "src": "ds_nest4",
+   "theme": "deep_sea",
+   "base": "e_nest",
+   "scale": 0.1792,
+   "base_idle_h_2x": 62,
+   "ratio": 1.065
+  },
+  "snsbr_adv": {
+   "frame_size_2x": [
+    108,
+    82
+   ],
+   "idle_h_2x": 54,
+   "clipped": [],
+   "id": "snsbr_adv",
+   "name": "雪怪小队凿冰人",
+   "src": "snow_icechisel",
+   "theme": "sami",
+   "base": "e_sami_snsbr",
+   "scale": 0.1541,
+   "base_idle_h_2x": 50,
+   "ratio": 1.08
+  },
+  "mhshep_adv": {
+   "frame_size_2x": [
+    74,
+    62
+   ],
+   "idle_h_2x": 54,
+   "clipped": [],
+   "id": "mhshep_adv",
+   "name": "亢角兽",
+   "src": "mh_shep2",
+   "theme": "sami",
+   "base": "e_sami_mhshep",
+   "scale": 0.1981,
+   "base_idle_h_2x": 50,
+   "ratio": 1.08
+  }
+ }
+}

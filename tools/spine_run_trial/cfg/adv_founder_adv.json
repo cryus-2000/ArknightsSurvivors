@@ -1,0 +1,15 @@
+{
+ "id": "adv_founder_adv",
+ "src": "adv_founder_adv.src.json",
+ "name": "退行的奠基者",
+ "pack": {
+  "scale": 0.1732,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "_doc": "进阶杂兵「退行的奠基者」（ds_founder4）：tools/spine_px_adv.py 生成"
+}
