@@ -5,6 +5,8 @@ extends Node
 ##   [--cold_demo] 凿冰人连中冻住（12-06 协调人：要录出被打到冻住的过程）：再放一只同种敌人从另一侧夹击，逐帧推进萨米寒冷量表（mech_cold.on_player_tick），
 ##     并把圈内寒冷回落（decay_in 50/秒）关掉——正式局里单只凿冰人 1.8 秒一击 +20 冻不住人（回落更快、冷却 1.8 长过冻结 1.75），冻住要靠圈外或多只围攻，这是场景条件
 ##   [--crowd_from=<帧>] 从该帧起再放两只同种敌人从上 / 下方围上来（12-06 用户：多只别挤成一团，演示出手位错开）
+##   [--hurt_at=<帧>] 该帧把演示主体打掉一成生命（狂奔者 / 亢角兽挨打临战）；[--herd=<n>] 开场在主体旁再放 n 只同种（亢角兽连带临战）
+##   [--kill_at=<帧,帧…>] 这些帧击倒当前演示主体（走正式 combat.kill：退行型留残骸；图鉴随后补一只新的）
 ## 每个 1/30 秒步长存一帧 PNG（30 fps 原速）
 var vp: SubViewport
 var g: Node
@@ -18,6 +20,9 @@ func _ready() -> void:
 	var advfx := 1
 	var cold_demo := false
 	var crowd_from := -1
+	var hurt_at := -1
+	var herd := 0
+	var kill_at: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--enemy="): eid = a.substr(8)
 		elif a.begins_with("--capture="): dir = a.substr(10)
@@ -27,6 +32,9 @@ func _ready() -> void:
 		elif a.begins_with("--advfx="): advfx = int(a.substr(8))
 		elif a == "--cold_demo": cold_demo = true
 		elif a.begins_with("--crowd_from="): crowd_from = int(a.substr(13))
+		elif a.begins_with("--hurt_at="): hurt_at = int(a.substr(10))
+		elif a.begins_with("--herd="): herd = int(a.substr(7))
+		elif a.begins_with("--kill_at="): kill_at = Array(a.substr(10).split(",")).map(func(x): return int(x))
 	Bal.v("enemy/adv_fx", 1.0)
 	Bal._data["enemy"]["adv_fx"] = advfx
 	vp = SubViewport.new()
@@ -51,6 +59,11 @@ func _ready() -> void:
 		cm.C["decay_in"] = {"per_sec": 0.0}
 		g.zone_frozen = true   # 不跑缩圈日程（队长一直在「圈内」）
 	var e2_from: Vector2 = g.ppos + (g.ppos - e.pos)
+	for i in herd:
+		var eh: Dictionary = g.spawner.spawn_enemy(eid, e.pos + Vector2(-50.0 - 40.0 * i, -70.0 + 80.0 * i))
+		eh.hp = 99999.0
+		eh.maxhp = 99999.0
+		eh.age = 2.1
 	DirAccess.make_dir_recursive_absolute(dir)
 	var ang := 0.0
 	for frame in frames:
@@ -71,13 +84,18 @@ func _ready() -> void:
 			var ec: Dictionary = g.spawner.spawn_enemy(eid, g.ppos + (Vector2(30.0, -190.0) if frame == crowd_from else Vector2(-40.0, 190.0)))
 			ec.hp = 99999.0
 			ec.maxhp = 99999.0
+		if frame == hurt_at:
+			e.hp = e.maxhp * 0.9
+		if kill_at.has(frame) and not e.dead:
+			g.combat.kill(e)
 		g.enemy_demo.step(1.0 / 30.0)
 		if cm != null:
 			cm.on_player_tick(1.0 / 30.0)
 		if e.dead or not g.enemies.has(e):
 			e = g.enemy_demo.subject
-			e.hp = 99999.0
-			e.maxhp = 99999.0
+			if not e.dead and e.maxhp < 99999.0:
+				e.hp = 99999.0
+				e.maxhp = 99999.0
 		if frame % 15 == 0 and OS.has_environment("ADVFX_DEBUG"):
 			print("ADVPOS f=%d e=%s p=%s chop=%.2f dash=%.2f/%.2f decal=%d" % [frame, str(e.pos.round()), str(g.ppos.round()), float(e.get("chop_t", -1.0)), float(e.get("dash_w", 0.0)), float(e.get("dash_t", 0.0)), g.fx.filter(func(x): return x.kind == "decal").size()] + (" cold=%.0f frz=%.2f all=%s" % [cm.cold, g.frozen_t, str(g.enemies.map(func(x): return [x.type, x.pos.round(), snappedf(float(x.get("chop_t", -1.0)), 0.01)]))] if cm != null else ""))
 		g.queue_redraw()

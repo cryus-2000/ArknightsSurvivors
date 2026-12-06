@@ -9,6 +9,7 @@ const BossBeam = preload("res://scripts/render/boss_beam.gd")   # Boss 改版样
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const AdvFx = preload("res://scripts/render/adv_fx.gd")
 const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247，render/late_read）
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
@@ -363,6 +364,8 @@ static func _draw_fx(wv: W) -> void:
 				for q in 4:
 					var ang: float = f.seed + q * 1.7
 					g.wcv.draw_circle(f.pos + Vector2(cos(ang) * f.r * (0.6 + k), sin(ang) * f.r * 0.3 - 6.0 * k), 2.5 * a, Color(1.8, 2.0, 2.0, 0.8 * a))
+			"arcslash":
+				AdvFx.draw_arc(g, f)   # 进阶收割者镰刀弧光 / 镰影残像（render/adv_fx.gd）
 			"thrust":
 				# 直线刺光（进阶凿冰人前刺，render/adv_fx.gd）：从 pos 沿 dir 拉出的细长尖锥，按美术像素格画：
 				# 中心 core（白）→ 内一圈 edge（浅青）→ 最外一圈 dark（深一档冰蓝，让它在浅色雪地上跳出来）；

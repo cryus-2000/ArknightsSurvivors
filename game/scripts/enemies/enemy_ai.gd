@@ -93,6 +93,7 @@ func _rage_one(e: Dictionary, hr: Dictionary, dist: float, dash_in: float) -> vo
 		e["dash_cd"] = minf(float(e.get("dash_cd", dash_in)), dash_in)
 	e.flash = maxf(e.flash, 0.15)
 	g.vfx.sparks(e.pos, Vector2.UP, Color(1.0, 0.5, 0.3), 6, 150.0)
+	afx.rage(e)   # 进阶杂兵：狂奔者壳迸开、亢角兽呼气 + 蹄下扬雪（纯画面）
 	Sfx.enemy("screech", dist)
 
 
@@ -332,6 +333,7 @@ func _blast(e: Dictionary, d: Dictionary, dist: float, dt: float) -> Vector2:
 			else:
 				g.fx[g.fx.size() - 1]["enemy"] = true
 			Sfx.play("boom", -8.0, 1.3, 0.0)
+			afx.blast(e, r)   # 进阶狂奔者：多一圈壳片（纯画面）
 			if g.combat.ground_d(g.ppos, e.pos) < r and g.invuln <= 0.0:   # 画即判（§1.9）
 				g.combat.enemy_hit(e.dmg, {"corrode": 0.0, "nerve": 0.0}, false, false, ["近战", "法术"], "blast_" + e.type)
 			e.dead = true
@@ -395,6 +397,7 @@ func _reap(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -
 func _reap_lunge(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -> Vector2:
 	if float(e.get("lunge_t", 0.0)) > 0.0:
 		e.lunge_t -= dt
+		afx.lunge(e)   # 镰影残像（纯画面）
 		return e.lunge_dir * e.spd * 3.0
 	var at: float = float(e.get("lunge_at", 0.0))
 	if at > 0.0 and g.t >= at:
@@ -621,6 +624,7 @@ func shoot(e: Dictionary, dir: Vector2) -> void:
 		e.pose = 0.4
 		e.pose_max = 0.4
 	e.atk_until = g.t + 0.2   # 小怪攻击帧条（atk_anim）：出手后播第 3、4 帧
+	afx.floater_shot(e, n)   # 进阶飘航者：神经弹画面大一档 + 命中多一层溅开（只画面字段，判定半径不变）
 	_muzzle_fx(e, d)
 
 

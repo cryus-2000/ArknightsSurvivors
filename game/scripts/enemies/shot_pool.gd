@@ -30,6 +30,7 @@ func update_lobs(dt: float) -> void:
 			if l.get("kind", "") == "brood":
 				_brood_land(l)
 			else:
+				g.eai.afx.lob_land(l)   # 进阶喷吐者落点多一层增生碎块（纯画面）
 				# 落点帧条（enemies.json land_fx，docs/96 §1.4 喷吐者 fx_spitter_land，地面层、原点 (20,17)）：有图就不画程序爆圈 / 石屑火花；溟痕照旧由下面接管
 				var landed: bool = str(l.get("land_fx", "")) != "" and g.vfx.fx_sprite(l.land_fx, l.to, Game.PX, 0.0, false, false, Color.WHITE, true, Vector2(20, 17))
 				if not landed:

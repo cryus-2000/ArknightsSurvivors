@@ -291,6 +291,8 @@ func warn_resolve(w: Dictionary) -> void:
 	var ns0: int = g.shocks.size()
 	_resolve(w)
 	var e: Dictionary = w.owner
+	if not e.get("boss", false) and D.ENEMIES.get(e.type, {}).has("adv_fx"):
+		g.eai.afx.strike(e, w, n0)   # 进阶杂兵出手特效：收割者弧光 / 劈空地槽、引痕者短刺光、退行冷蓝碎屑（纯画面，render/adv_fx.gd）
 	if str(w.get("skin", "")) == "sami_blade":
 		# 萨米主题自画结算爆点（themes/sami/mech/mech_fx._warn_burst，docs/401 §18）：通用细环 / 淡色圆盘 / 光芒 / 一圈颗粒都不画（协调人 11-26：敕令粉圆盘 + 细同心环、木裂泯灭冲白细圆）
 		g.fx = g.fx.slice(0, n0)   # 结算时通用加的画面（ring / explode 淡色圆盘 / tracer / rays …）全部不要，萨米自画

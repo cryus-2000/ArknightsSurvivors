@@ -53,6 +53,11 @@ func _decal(name: String, frames: int, frame: int, pos: Vector2, life: float, fa
 
 ## 冲刺蓄力中（每帧；e.dash_w > 0）：身下一圈青色水纹往里收，蓄满时亮一下（出手前看得见；原 B 方向的预警，12-06 搬过来）
 func dash_wind(e: Dictionary, dt: float) -> void:
+	if style(e) == "mhshep":
+		# 亢角兽蓄力冲撞：前蹄刨雪（一下一下往后扬）
+		if _vis(e.pos) and _every(e, 0.14):
+			_hoof_snow(e, 3)
+		return
 	if style(e) != "slider" or not _vis(e.pos):
 		return
 	var w0: float = maxf(0.05, float(e.get("dash_w0", 0.5)))
@@ -75,6 +80,15 @@ func dash_wind(e: Dictionary, dt: float) -> void:
 
 ## 冲刺中（每帧；e.dash_t > 0）：身后沿一条弯曲路线一块块落暗色黏液（大小交替 = 宽窄不齐），各自 1.6 秒淡掉
 func dash_run(e: Dictionary, dt: float) -> void:
+	if style(e) == "mhshep":
+		# 亢角兽冲撞中：蹄下一路扬起雪尘（贴地、慢散），夹几粒白雪块
+		if _vis(e.pos) and _every(e, 0.04):
+			var back: Vector2 = -(e.get("dash_dir", Vector2.RIGHT) as Vector2)
+			var foot: Vector2 = e.pos + Vector2(0, e.r * 0.8)
+			g.vfx.motes(foot, back + Vector2.UP * 0.4, SNOW, 2, 60.0, 0.7, -10.0, 2.4, 2.0, 1.0, 4.0)
+			if g.vrng.randf() < 0.4:
+				g.vfx.motes(foot, back + Vector2.UP, ICE_WHITE, 1, 120.0, 0.4, 500.0, 1.2, 2.0, 0.6)
+		return
 	if style(e) != "slider":
 		return
 	e["afx_flash"] = false
@@ -122,6 +136,14 @@ func dash_turn(e: Dictionary) -> void:
 
 ## 近战接触命中队长（enemies.gd 接触伤害处调；frozen = 出手前队长是否已冻结）。凿冰人不走接触（no_contact），命中见 chop()
 func contact(e: Dictionary, frozen: bool) -> void:
+	if style(e) == "mhshep" and e.get("dash_t", 0.0) > 0.0:
+		# 亢角兽撞上：撞击点雪块迸开（白 / 浅青大块往上飞、落回）+ 一团雪粉
+		var hp: Vector2 = g.ppos + Vector2(0, -8)
+		var dd: Vector2 = e.get("dash_dir", Vector2.RIGHT)
+		g.vfx.motes(hp, dd + Vector2.UP, ICE_WHITE, 9, 220.0, 0.5, 600.0, 1.0, 4.0, 1.2)
+		g.vfx.motes(hp, dd + Vector2.UP, ICE_CYAN, 5, 180.0, 0.5, 600.0, 1.0, 2.0, 1.3)
+		g.vfx.motes(hp, Vector2.ZERO, SNOW, 6, 60.0, 0.8, -20.0, 2.5, 2.0, 3.0, 6.0)
+		return
 	if style(e) == "slider" and e.get("dash_t", 0.0) > 0.0:
 		var p: Vector2 = g.ppos
 		g.vfx.motes(p, e.dash_dir, GOO_DARK, 10, 220.0, 0.45, 460.0, 1.5, 4.0, 0.9)
@@ -173,3 +195,378 @@ func chop(e: Dictionary, at: Vector2, hit: bool, frozen: bool) -> void:
 	g.vfx.motes(gp, Vector2.ZERO, SNOW, 5 + 3 * k, 60.0, 0.9, -20.0, 2.5, 2.0, 3.2, 8.0)
 	if hit:
 		g.vfx.motes(g.ppos, -to, ICE_WHITE, 4 * k, 150.0, 0.35, 400.0, 1.4, 2.0, 0.9)
+
+
+# ---------------------------------------------------------------------------------------------
+# 12-06 第二批（协调人按 §12.32 表铺开另外 8 种；规格卡 docs/spec/fx.md §0「近战武器出手带刀光」）：
+# 刀光只给拿武器 / 爪的近战——收割者镰刀弧光、引痕者肢刺短刺光；奠基者踏地、巢涌者触须爆发、喷吐者 / 飘航者（远程）、
+# 狂奔者（自爆）、亢角兽（冲撞）都不加刀光，只做前摇和命中反馈。全部硬边像素 / 颗粒，不画半透明圆盘和细环。
+# ---------------------------------------------------------------------------------------------
+
+# 收割者镰刀弧光：白芯、浅青边、外圈深一档海蓝描边（深海地面偏暗，外圈深色压住边界）
+const REAP_CORE := Color(0.95, 1.0, 1.0, 1.0)
+const REAP_EDGE := Color(0.5, 0.84, 1.0, 0.95)
+const REAP_DARK := Color(0.07, 0.2, 0.36, 0.95)
+const REAP_GHOST := Color(0.3, 0.62, 0.95, 0.6)      # 镰影残像（只有边和描边，没有白芯）
+const GROOVE := Color(0.05, 0.07, 0.09, 0.8)         # 劈空地槽：比地面暗一档
+const GROOVE_LIP := Color(0.32, 0.4, 0.44, 0.55)     # 槽沿翻起的浅色一线
+# 退行三种：攻击甩出冷蓝碎屑；残骸波纹冷蓝
+const COLD := Color(0.48, 0.78, 1.0, 1.0)
+const COLD_PALE := Color(0.78, 0.93, 1.0, 1.0)
+const COLD_DARK := Color(0.14, 0.27, 0.46, 0.95)
+# 喷吐者酸液 / 增生碎屑
+const ACID := Color(0.62, 1.05, 0.42, 1.0)
+const ACID_DARK := Color(0.22, 0.4, 0.17, 0.95)
+const GROWTH := Color(0.78, 0.62, 0.5, 1.0)          # 增生组织碎块（肉色偏灰）
+# 飘航者神经光（同神经弹本色）
+const NERVE := Color(1.35, 1.2, 0.5, 1.0)
+const NERVE_DARK := Color(0.45, 0.36, 0.12, 0.95)
+# 狂奔者外壳
+const SHELL := Color(0.72, 0.36, 0.5, 1.0)
+const SHELL_DARK := Color(0.26, 0.1, 0.2, 0.95)
+# 亢角兽：呼气白雾、雪块
+const BREATH := Color(0.92, 0.96, 1.0, 0.55)
+
+const WIND_T := 0.35   # 远程杂兵开火前摇（enemies.gd shot_wind_until），喷吐者鼓囊 / 飘航者聚光按它算进度
+
+
+## 每帧（enemies.gd，带 adv_fx 的敌人）：前摇 / 狂暴中的持续画面
+func tick(e: Dictionary, dist: float, dt: float) -> void:
+	var st: String = style(e)
+	if st == "":
+		return
+	if st == "icebrk":
+		if dist < 90.0:
+			near(e, dist, dt)
+		return
+	if not _vis(e.pos):
+		return
+	match st:
+		"spitter", "floater":
+			if e.get("shot_ready", false):
+				var u: float = clampf(1.0 - (float(e.get("shot_wind_until", 0.0)) - g.t) / WIND_T, 0.0, 1.0)
+				if st == "spitter":
+					_spit_wind(e, u)
+				else:
+					_float_wind(e, u, dt)
+			else:
+				e["afx_stage"] = 0
+		"runner":
+			if e.get("enraged", false) and _every(e, 0.06):
+				var back: Vector2 = (e.pos - g.ppos).normalized()
+				g.vfx.motes(e.pos + Vector2(0, e.r * 0.5), back + Vector2.UP * 0.3, SHELL, 2, 90.0, 0.4, 380.0, 1.6, 2.0, 0.7)
+				if g.vrng.randf() < 0.5:
+					g.vfx.motes(e.pos + Vector2(0, e.r * 0.5), back, SHELL_DARK, 1, 70.0, 0.45, 380.0, 1.6, 2.0, 0.8)
+		"mhshep":
+			if e.get("enraged", false) and _every(e, 0.45):
+				_breath(e, 3)
+
+
+func _every(e: Dictionary, iv: float) -> bool:
+	if g.t < float(e.get("afx_next", 0.0)):
+		return false
+	e["afx_next"] = g.t + iv
+	return true
+
+
+## 喷吐者开火前喉囊鼓两下：每鼓一下喉部一圈酸绿颗粒往外鼓开、落回（第二下更大），最后吐出时发射口闪（抛射物出现过渡在 world_ebullet_draw）
+func _spit_wind(e: Dictionary, u: float) -> void:
+	var stg: int = int(e.get("afx_stage", 0))
+	var f: float = 1.0 if float(e.get("fx", 1.0)) >= 0.0 else -1.0
+	var throat: Vector2 = e.pos + Vector2(f * e.r * 0.55, -e.r * 0.5)
+	if stg == 0 and u >= 0.05:
+		e["afx_stage"] = 1
+		g.vfx.motes(throat, Vector2.UP, ACID, 5, 70.0, 0.25, 260.0, 2.5, 2.0, 1.4)
+		g.vfx.motes(throat, Vector2.UP, ACID_DARK, 2, 50.0, 0.25, 260.0, 2.5, 2.0, 1.4)
+	elif stg == 1 and u >= 0.55:
+		e["afx_stage"] = 2
+		g.vfx.motes(throat, Vector2.UP, ACID, 8, 100.0, 0.3, 260.0, 2.5, 2.0, 1.6)
+		g.vfx.motes(throat, Vector2.UP, ACID_DARK, 3, 70.0, 0.3, 260.0, 2.5, 4.0, 1.6)
+
+
+## 飘航者开火前：伞盖下两团神经光点往里聚（硬边小颗粒从四周收拢到两个点），满了各亮一下
+func _float_wind(e: Dictionary, u: float, dt: float) -> void:
+	var pts: Array = [e.pos + Vector2(-e.r * 0.5, e.r * 0.15), e.pos + Vector2(e.r * 0.5, e.r * 0.15)]
+	if _every(e, 0.045):
+		for p in pts:
+			var a: float = g.vrng.randf() * TAU
+			var rr: float = lerpf(18.0, 8.0, u)
+			var sp: Vector2 = p + Vector2.from_angle(a) * rr
+			g.vfx.motes(sp, (p - sp).normalized(), NERVE, 1, rr / 0.16, 0.16, 0.0, 0.0, 2.0, 0.05)
+	if u >= 0.8 and int(e.get("afx_stage", 0)) == 0:
+		e["afx_stage"] = 1
+		for p in pts:
+			g.fx.append({"kind": "glint", "pos": p, "life": 0.14, "max": 0.14, "enemy": true, "s": 0.22})
+
+
+## 飘航者神经弹：画面大一档（vis_k，判定半径不变）；命中多一层溅开（bullet_fx._die 调 bullet_hit）
+func floater_shot(e: Dictionary, n: int) -> void:
+	if style(e) != "floater":
+		return
+	for i in range(maxi(0, g.ebullets.size() - n), g.ebullets.size()):
+		g.ebullets[i]["vis_k"] = 1.35
+		g.ebullets[i]["afx_hit"] = true
+
+
+func bullet_hit(b: Dictionary, p: Vector2) -> void:
+	var v: Vector2 = b.get("vel", Vector2.ZERO)
+	var d: Vector2 = -v.normalized() if v.length_squared() > 1.0 else Vector2.UP
+	g.vfx.motes(p, d, NERVE, 7, 150.0, 0.32, 200.0, 2.0, 2.0, 1.3)
+	g.vfx.motes(p, d, NERVE_DARK, 3, 110.0, 0.35, 200.0, 2.0, 2.0, 1.4)
+	g.fx.append({"kind": "glint", "pos": p, "life": 0.12, "max": 0.12, "enemy": true, "s": 0.28})
+
+
+## 喷吐者酸团飞行中拖酸液滴（enemies.gd 每帧调一次；只认进阶型的抛射）
+func lob_trail() -> void:
+	if Bal.vi("enemy/adv_fx", 1) <= 0:
+		return
+	for l in g.lobs:
+		var st: String = str(D.ENEMIES.get(str(l.get("src_type", "")), {}).get("adv_fx", ""))
+		if st != "spitter" or g.t < float(l.get("afx_next", 0.0)):
+			continue
+		l["afx_next"] = g.t + 0.04
+		var k: float = float(l.t) / maxf(0.01, float(l.dur))
+		var gp: Vector2 = (l.from as Vector2).lerp(l.to, k)
+		var rp: Vector2 = gp + Vector2(0, -sin(k * PI) * 120.0 - 8.0)
+		if not _vis(rp):
+			continue
+		g.vfx.motes(rp, Vector2.DOWN, ACID, 1, 30.0, 0.35, 420.0, 0.5, 2.0, 0.6)
+		if g.vrng.randf() < 0.35:
+			g.vfx.motes(rp, Vector2.DOWN, ACID_DARK, 1, 20.0, 0.4, 420.0, 0.5, 2.0, 0.6)
+
+
+## 喷吐者酸团落地（shot_pool.update_lobs 落地那一刻）：原落点溅开之外多一层增生碎块往上迸、落回
+func lob_land(l: Dictionary) -> void:
+	if Bal.vi("enemy/adv_fx", 1) <= 0 or str(D.ENEMIES.get(str(l.get("src_type", "")), {}).get("adv_fx", "")) != "spitter":
+		return
+	var p: Vector2 = l.to
+	if not _vis(p):
+		return
+	g.vfx.motes(p, Vector2.UP, GROWTH, 6, 190.0, 0.5, 600.0, 1.0, 4.0, 1.0)
+	g.vfx.motes(p, Vector2.UP, ACID, 6, 160.0, 0.45, 600.0, 1.0, 2.0, 1.2)
+	g.vfx.motes(p, Vector2.UP, ACID_DARK, 3, 130.0, 0.5, 600.0, 1.0, 2.0, 1.2)
+
+
+## 受伤狂暴（enemy_ai._rage_one；亢角兽被连带的同伴也走这里）
+func rage(e: Dictionary) -> void:
+	var st: String = style(e)
+	if st == "" or not _vis(e.pos):
+		return
+	if st == "runner":
+		# 外壳迸开成碎片：向四周 + 往上，落回地面
+		g.vfx.motes(e.pos, Vector2.UP, SHELL, 9, 210.0, 0.5, 560.0, 1.0, 2.0, 1.6)
+		g.vfx.motes(e.pos, Vector2.UP, SHELL_DARK, 5, 170.0, 0.55, 560.0, 1.0, 4.0, 1.6)
+	elif st == "mhshep":
+		_breath(e, 6)
+		_hoof_snow(e, 7)
+
+
+func _breath(e: Dictionary, n: int) -> void:
+	var f: float = 1.0 if float(e.get("fx", 1.0)) >= 0.0 else -1.0
+	var mouth: Vector2 = e.pos + Vector2(f * e.r * 1.0, -e.r * 0.3)
+	g.vfx.motes(mouth, Vector2(f, -0.5), BREATH, n, 40.0, 0.8, -30.0, 2.2, 2.0, 0.6, 3.0)
+
+
+func _hoof_snow(e: Dictionary, n: int) -> void:
+	var f: float = 1.0 if float(e.get("fx", 1.0)) >= 0.0 else -1.0
+	var foot: Vector2 = e.pos + Vector2(-f * e.r * 0.4, e.r * 0.8)
+	g.vfx.motes(foot, Vector2(-f, -1.0), SNOW, n, 120.0, 0.55, 420.0, 1.6, 2.0, 0.8)
+	g.vfx.motes(foot, Vector2(-f, -1.0), ICE_WHITE, maxi(1, n / 2), 150.0, 0.45, 520.0, 1.2, 2.0, 0.7)
+
+
+## 狂奔者自爆（enemy_ai._blast 结算）：原洋红爆炸之外多一圈壳片往外飞、落回
+func blast(e: Dictionary, r: float) -> void:
+	if style(e) != "runner" or not _vis(e.pos):
+		return
+	for i in 10:
+		var d := Vector2.from_angle(TAU * float(i) / 10.0 + g.vrng.randf_range(-0.2, 0.2))
+		g.vfx.motes(e.pos + d * r * 0.3, d + Vector2.UP * 0.4, SHELL if i % 3 != 0 else SHELL_DARK, 1, g.vrng.randf_range(260.0, 340.0), 0.5, 520.0, 1.2, 4.0 if i % 2 == 0 else 2.0, 0.2)
+
+
+## 收割者劈空后突进（enemy_ai._reap_lunge 每帧）：身后留镰影残像（无白芯的弧形，0.18 秒淡掉）
+func lunge(e: Dictionary) -> void:
+	if style(e) != "reaper" or not _vis(e.pos) or not _every(e, 0.05):
+		return
+	var d: Vector2 = e.get("lunge_dir", Vector2.RIGHT)
+	g.fx.append({"kind": "arcslash", "pos": e.pos + Vector2(0, -e.r * 0.5), "ang": d.angle(), "half": 0.75, "r": 34.0, "w": 6.0, "seed": g.vrng.randf() * 10.0,
+		"sgn": 1.0 if int(e.get("afx_sw", 0)) % 2 == 0 else -1.0, "core": REAP_GHOST, "edge": REAP_GHOST, "dark": Color(REAP_DARK.r, REAP_DARK.g, REAP_DARK.b, 0.5),
+		"full": 0.0, "sweep": 0.0, "life": 0.18, "max": 0.18, "enemy": true})
+
+
+## 预警结算（telegraph.warn_resolve，非 Boss 进阶型）：收割者弧光 / 劈空地槽，引痕者短刺光，退行三种冷蓝碎屑
+func strike(e: Dictionary, w: Dictionary, n0 := -1) -> void:
+	var st: String = style(e)
+	if st == "" or not _vis(e.pos):
+		return
+	var dv := Vector2.from_angle(float(w.get("ang", 0.0)))
+	match st:
+		"reaper":
+			if w.act != "bite":
+				return
+			# 通用宽弧刀光 bslash（半透明粗弧）换成这道硬边弧光：只删这次结算刚加的那一条
+			if n0 >= 0:
+				for i in range(g.fx.size() - 1, n0 - 1, -1):
+					if str(g.fx[i].get("kind", "")) == "bslash":
+						g.fx.remove_at(i)
+			var sw: int = int(e.get("afx_sw", 0)) + 1
+			e["afx_sw"] = sw
+			var sgn: float = 1.0 if sw % 2 == 0 else -1.0
+			var ctr: Vector2 = e.pos + Vector2(0, -e.r * 0.5)
+			var rr: float = float(w.r) * 0.82
+			g.fx.append({"kind": "arcslash", "pos": ctr, "ang": w.ang, "half": float(w.half) * 0.95, "r": rr, "w": 11.0, "seed": g.vrng.randf() * 10.0, "sgn": sgn,
+				"core": REAP_CORE, "edge": REAP_EDGE, "dark": REAP_DARK, "full": 0.067, "sweep": 0.06, "life": 0.22, "max": 0.22, "enemy": true})
+			var lp: Vector2 = g.ppos - e.pos
+			var hit: bool = lp.length() < float(w.r) and absf(angle_difference(float(w.ang), lp.angle())) < float(w.half) and g.invuln <= 0.0
+			if hit:
+				g.fx.append({"kind": "glint", "pos": g.ppos + Vector2(0, -14), "life": 0.16, "max": 0.16, "enemy": true, "s": 0.35})
+				g.vfx.motes(g.ppos + Vector2(0, -14), dv, REAP_EDGE, 5, 160.0, 0.3, 300.0, 1.6, 2.0, 0.9)
+			else:
+				# 劈空：镰尖扫过的地上留一道浅槽（贴地、外暗内浅，1.6 秒淡掉）+ 几粒翻起的土屑
+				var foot: Vector2 = e.pos + Vector2(0, e.r * 0.7)
+				g.fx.append({"kind": "groove", "pos": foot, "ang": w.ang, "half": float(w.half) * 0.7, "r": rr * 0.8, "seed": g.vrng.randf() * 10.0, "life": 1.6, "max": 1.6, "fade": 0.6, "enemy": true, "ground": true})
+				g.vfx.motes(foot + dv * rr * 0.8, Vector2.UP, GROOVE_LIP, 4, 90.0, 0.35, 500.0, 1.4, 2.0, 1.0)
+		"tracer":
+			if w.act != "stab":
+				return
+			# 肢刺短刺光：从肢尖往前一道细尖锥（冷蓝），刺出方向一串冷蓝碎屑
+			var tip: Vector2 = e.pos + Vector2(0, -e.r * 0.4) + dv * e.r * 0.8
+			g.fx.append({"kind": "thrust", "pos": tip, "dir": dv, "len": 46.0, "w": 6.0, "wmin": 1.5, "full": 0.067, "core": REAP_CORE, "edge": COLD, "dark": COLD_DARK, "life": 0.2, "max": 0.2, "enemy": true})
+			g.vfx.motes(tip, dv, COLD, 6, 220.0, 0.35, 200.0, 2.0, 2.0, 0.5)
+			g.vfx.motes(tip, dv, COLD_DARK, 3, 160.0, 0.4, 200.0, 2.0, 2.0, 0.6)
+		"founder":
+			if w.act != "slam":
+				return
+			_cold_debris(w.pos, float(w.r) * 0.55, 14)
+		"nest":
+			if w.act != "burst":
+				return
+			_cold_debris(w.pos, float(w.r) * 0.45, 10)
+
+
+## 冷蓝碎屑：落点一圈往外 / 往上迸开、落回（浅 / 本色 / 深一档三种，深色给浅地面上的轮廓）
+func _cold_debris(p: Vector2, rad: float, n: int) -> void:
+	for i in n:
+		var d := Vector2.from_angle(TAU * float(i) / float(n) + g.vrng.randf_range(-0.25, 0.25))
+		var c: Color = COLD if i % 3 == 0 else (COLD_PALE if i % 3 == 1 else COLD_DARK)
+		g.vfx.motes(p + d * rad * g.vrng.randf_range(0.3, 1.0), d + Vector2.UP * 0.8, c, 1, g.vrng.randf_range(150.0, 230.0), 0.5, 560.0, 1.0, 4.0 if i % 4 == 0 else 2.0, 0.3)
+
+
+## 退行型残骸：放波纹前 0.45 秒冷蓝颗粒从四周收进残骸（蓄能），放出时沿地面推出一圈断续波纹（ground 层），代替原来的细环
+func remains_charge(m: Dictionary) -> void:
+	if Bal.vi("enemy/adv_fx", 1) <= 0 or g.ppos.distance_squared_to(m.pos) > 640000.0:
+		return
+	var left: float = float(m.next) - g.t
+	if left > 0.45 or left < 0.0 or g.t < float(m.get("afx_next", 0.0)):
+		return
+	m["afx_next"] = g.t + 0.05
+	for i in 2:
+		var a: float = g.vrng.randf() * TAU
+		var sp: Vector2 = m.pos + Vector2(cos(a) * 30.0, sin(a) * 15.0)
+		g.vfx.motes(sp, (m.pos - sp).normalized(), COLD_PALE if i == 0 else COLD, 1, 30.0 / 0.2, 0.2, 0.0, 0.0, 2.0, 0.05)
+	if left < 0.1 and not m.get("afx_glint", false):
+		m["afx_glint"] = true
+		g.fx.append({"kind": "glint", "pos": m.pos + Vector2(0, -6), "life": 0.14, "max": 0.14, "enemy": true, "s": 0.3})
+
+
+func remains_pulse(m: Dictionary) -> bool:
+	if Bal.vi("enemy/adv_fx", 1) <= 0:
+		return false
+	m["afx_glint"] = false
+	if g.ppos.distance_squared_to(m.pos) < 640000.0:
+		g.fx.append({"kind": "gripple", "pos": m.pos, "r": float(m.r), "seed": g.vrng.randf() * 10.0, "life": 0.55, "max": 0.55, "enemy": true, "ground": true})
+	return true
+
+
+# ---------------- 画法（world_fx_draw 画 arcslash；world._draw_ground_sprites 画 groove / gripple）----------------
+
+## 弧形刀光（按美术像素格）：沿 ang ± half 从一端扫到另一端（sweep 秒扫完），厚度中段最厚、刀尖端比起手端厚，
+## 外缘与厚度按 seed 加不规整起伏；最外一圈 dark 描边、内一圈 edge、中间 core；前 full 秒满亮过曝一档，之后整条淡出
+static func draw_arc(g, f: Dictionary) -> void:
+	var px: float = g.PX
+	var el: float = f.max - f.life
+	var full: float = float(f.get("full", 0.067))
+	var sweep_t: float = float(f.get("sweep", 0.06))
+	var ta: float = 1.0 if el < full else clampf(f.life / maxf(0.001, f.max - full), 0.0, 1.0)
+	var hot: float = 1.25 if el < full else 1.0
+	var rev: float = 1.0 if sweep_t <= 0.0 else clampf(el / sweep_t, 0.0, 1.0)
+	var R: float = float(f.r)
+	var half: float = float(f.half)
+	var sgn: float = float(f.get("sgn", 1.0))
+	var W: float = float(f.w)
+	var sd: float = float(f.get("seed", 0.0))
+	var steps: int = maxi(3, int(R * half * 2.0 / px) + 1)
+	var cells := {}
+	for i in steps:
+		var t: float = float(i) / float(steps - 1)
+		if t > rev:
+			break
+		var a: float = float(f.ang) - sgn * half + sgn * 2.0 * half * t
+		var prof: float = pow(maxf(0.0, sin(PI * t)), 0.6) * lerpf(0.55, 1.0, t)
+		var jag: float = 1.0 + 0.3 * sin(t * 17.0 + sd) + 0.15 * sin(t * 41.0 + sd * 2.3)
+		var th: float = maxf(px, W * prof * jag)
+		var dirv := Vector2.from_angle(a)
+		var rr: float = R + round(sin(t * 9.0 + sd * 1.7)) * px
+		var n: int = int(th / px)
+		for v in range(-1, n + 2):
+			var q: Vector2 = (f.pos as Vector2) + dirv * (rr - float(v) * px)
+			var key := Vector2i(floori(q.x / px), floori(q.y / px))
+			var layer: int = 0 if v == -1 else (1 if (v == 0 or v >= n) else 2)
+			if int(cells.get(key, -1)) < layer:
+				cells[key] = layer
+	var cs: Array = [f.dark, f.edge, f.core]
+	for key in cells:
+		var ly: int = cells[key]
+		var c: Color = cs[ly]
+		var hk: float = 1.0 if ly == 0 else hot
+		g.wcv.draw_rect(Rect2(Vector2(key) * px, Vector2(px, px)), Color(c.r * hk, c.g * hk, c.b * hk, c.a * ta))
+
+
+static func draw_ground(g, f: Dictionary) -> void:
+	if f.life <= 0.0:
+		return
+	var px: float = g.PX
+	var sd: float = float(f.get("seed", 0.0))
+	if f.kind == "groove":
+		# 劈空地槽：贴地压扁的弧（y × 0.5），2 格宽的暗槽 + 内侧一格浅色槽沿；中段宽、两端收尖；最后 fade 比例寿命淡出
+		var a: float = clampf(f.life / (f.max * float(f.get("fade", 0.6))), 0.0, 1.0)
+		var R: float = float(f.r)
+		var half: float = float(f.half)
+		var steps: int = maxi(3, int(R * half * 2.0 / px) + 1)
+		var cells := {}
+		for i in steps:
+			var t: float = float(i) / float(steps - 1)
+			var ang: float = float(f.ang) - half + 2.0 * half * t
+			var wd: int = 2 if sin(PI * t) > 0.35 else 1
+			var rr: float = R + round(sin(t * 7.0 + sd) * 0.8) * px
+			for v in range(0, wd + 1):
+				var o := Vector2.from_angle(ang) * (rr - float(v) * px)
+				var q: Vector2 = (f.pos as Vector2) + Vector2(o.x, o.y * 0.5)
+				var key := Vector2i(floori(q.x / px), floori(q.y / px))
+				var ly: int = 1 if v == wd else 0
+				if int(cells.get(key, 9)) > ly:
+					cells[key] = ly
+		for key in cells:
+			var c: Color = GROOVE if int(cells[key]) == 0 else GROOVE_LIP
+			g.wcv.draw_rect(Rect2(Vector2(key) * px, Vector2(px, px)), Color(c.r, c.g, c.b, c.a * a))
+	elif f.kind == "gripple":
+		# 残骸波纹：贴地椭圆（y × 0.5）从 0.15 r 推到 r（先快后慢），断续成 7 段左右，2 格冷蓝 + 外一格深色描边，后半淡出
+		var k: float = 1.0 - f.life / f.max
+		var rr: float = float(f.r) * lerpf(0.15, 1.0, 1.0 - pow(1.0 - k, 2.0))
+		var a: float = clampf(f.life / (f.max * 0.6), 0.0, 1.0)
+		var steps: int = maxi(12, int(rr * TAU / px))
+		var cells := {}
+		for i in steps:
+			var ang: float = TAU * float(i) / float(steps)
+			if sin(ang * 7.0 + sd) > 0.55:
+				continue
+			for v in range(-1, 2):
+				var o := Vector2.from_angle(ang) * (rr - float(v) * px)
+				var q: Vector2 = (f.pos as Vector2) + Vector2(o.x, o.y * 0.5)
+				var key := Vector2i(floori(q.x / px), floori(q.y / px))
+				var ly: int = 0 if v == -1 else (2 if v == 0 else 1)
+				if int(cells.get(key, -1)) < ly:
+					cells[key] = ly
+		var cs: Array = [COLD_DARK, COLD, COLD_PALE]
+		for key in cells:
+			var c: Color = cs[int(cells[key])]
+			g.wcv.draw_rect(Rect2(Vector2(key) * px, Vector2(px, px)), Color(c.r, c.g, c.b, c.a * a))

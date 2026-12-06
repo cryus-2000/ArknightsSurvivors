@@ -23,6 +23,9 @@ ap.add_argument("--frozen_from", type=int, default=-1)
 ap.add_argument("--name", default="")
 ap.add_argument("--cold_demo", action="store_true", help="凿冰人：两只夹击、推进寒冷量表，录出连中冻住的过程（见夹具说明）")
 ap.add_argument("--crowd_from", type=int, default=-1, help="凿冰人：从该帧起再来两只从上下围上来，看出手位错开")
+ap.add_argument("--hurt_at", type=int, default=-1)
+ap.add_argument("--herd", type=int, default=0)
+ap.add_argument("--kill_at", default="")
 ap.add_argument("--dirs", default="1", help="要录的版本（0 = 不加特效，同基础型；1 = 加）")
 a = ap.parse_args()
 
@@ -42,7 +45,7 @@ for dv in a.dirs.split(","):
     os.makedirs(fdir)
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--resolution", "960x540", "res://tests/adv_fx_capture.tscn", "--",
             "--theme=" + a.theme, "--enemy=" + a.type, "--advfx=" + dv, "--frames=%d" % int(a.secs * 30), "--capture=" + fdir.replace(os.sep, "/"),
-            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else [])
+            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else []) +         (["--hurt_at=%d" % a.hurt_at] if a.hurt_at >= 0 else []) + (["--herd=%d" % a.herd] if a.herd > 0 else []) + (["--kill_at=" + a.kill_at] if a.kill_at else [])
     out, err, to = GR.run_godot(args, 900)
     errs = GR.script_errors(out, err)
     fs = sorted(glob.glob(os.path.join(fdir, "f*.png")))
