@@ -1814,6 +1814,14 @@ func kingdom_draw(km) -> void:
 
 
 func _kingdom_draw(km) -> void:
+	var kd_keep: int = kdir
+	if kdir == 6 and g.perf_alt:
+		kdir = 0   # --perfab=N：C3 的 /b 桶按缺省画法画（量 C3 相对缺省的净成本）
+	_kingdom_draw2(km)
+	kdir = kd_keep
+
+
+func _kingdom_draw2(km) -> void:
 	var cv = g.wcv
 	var now: float = g.t
 	var gy: float = g.combat.GROUND_Y
@@ -2003,7 +2011,7 @@ func _kd_grid(cv, km, now: float) -> void:
 		if al <= 0.01:
 			continue
 		var o := Vector2(float(key.x) * KC_W, float(key.y) * KC_H)
-		if kdir == 5 and al >= 0.5:
+		if (kdir == 5 or kdir == 6) and al >= 0.5:
 			fog_n += 1
 			fog_s += (key.x * 73856093) ^ (key.y * 19349663)
 		if not vr.has_point(o):
@@ -2012,6 +2020,10 @@ func _kd_grid(cv, km, now: float) -> void:
 			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
+		if kdir == 6:
+			if al >= 0.5 and (hs >> 3) % 3 == 0:
+				_kd_smoke3(o, hs, now)
+			continue
 		if kdir == 5:
 			_kd_cell_c(cv, cells, key, o, al, hs, now)
 			continue
@@ -2032,6 +2044,13 @@ func _kd_grid(cv, km, now: float) -> void:
 			var by: float = o.y + KC_H - 4.0 - ph * 10.0 - (1.0 - al) * 26.0   # 消散时整体往上飘
 			var sz := Vector2(16.0, 48.0 * s)
 			cv.draw_texture_rect(wisp_tex[(hj + j) % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, KD_WISP * al * env * (1.0 - 0.35 * edge)))
+	if kdir == 6:
+		var sig3: int = fog_s * 31 + fog_n
+		if sig3 != f3_sig and (now - f3_built >= 0.15 or now < f3_built):
+			_fog3_build(cells, km)
+			f3_sig = sig3
+			f3_built = now
+		_fog3_draw(cv, now)
 	if kdir == 5:
 		var fog_on: bool = not g.perf_alt   # --perfab=N：/b 桶不画雾层（量净成本）
 		if fog_on:
@@ -2295,6 +2314,331 @@ func _kd_cell_v2(cv, cells: Dictionary, key: Vector2i, o: Vector2, al: float, hs
 		var ay: float = o.y + KC_H - ph2 * 70.0
 		var aw: float = 4.0 if hs % 3 == 0 else 2.0
 		cv.draw_rect(Rect2(_snap(Vector2(ax, ay)), Vector2(aw, 2.0)), Color(0.04, 0.03, 0.06, 0.85 * al * sin(ph2 * PI)))
+
+
+## ==== 6 C3（12-06 用户退回 C2：「雾没有空间感，读起来像一块块黑地」）：不再逐格压黑，改连续雾场 + 三层纵深。
+## 雾场：国度格并成 2×2 粗格（64×48，≥2 个细格在才算在），粗格按到国度外的距离算深度（边 1 → 中心 4 封顶，外圈 0 / -1 两圈漫出），
+## 粗格角取四邻深度平均 → 顶点透明度，三角形逐顶点插值 = 双线性放大，看不出网格；暗度从中心往外渐变，边缘漫出约一格半渐隐。
+## 1 贴地浓雾：近黑实色，最暗、不动（中心 0.9 → 边缘渐隐）
+## 2 中层雾团：两层噪声帧条（远：4×4 粗格一铺、4 像素一格、往左慢飘；近：2×2 粗格一铺、往右上飘），中间夹原作往上飘的黑烟（1/3 的格）
+## 3 上层雾缕：细横丝帧条更快（16 px/s），按 24 像素一行切成横带排进单位排序层（theme_mechanic.sort_items）——
+##   带子画在脚底在这一行的单位之后、下一行单位之前 → 只盖住脚、不盖身体（带子首尾相接、透明度按 y 连续插值，整层看不出横带）；整层随镜头做轻微视差（镜头偏离国度中心 × 0.06，±24 像素）
+## 格集合变了才重建（≤0.15 秒一次），每帧：地面 1 + 中层 2 + 烟 + 上层每行 1 次 triangle_array。红弧刃 / 敌弹在 foe_top、单位在排序层，都在雾上。
+const F3_CW := 64.0
+const F3_CH := 48.0
+const F3_DMAX := 4
+const F3_TOPH := 24.0
+var f3_sig := -1
+var f3_built := -99.0
+var f3_pts := PackedVector2Array()
+var f3_cg := PackedColorArray()
+var f3_cm := PackedColorArray()
+var f3_uv1 := PackedVector2Array()
+var f3_uv2 := PackedVector2Array()
+var f3_idx := PackedInt32Array()
+var f3_bands: Array = []   # [底 y, pts, cols, uvs, idx]
+var f3_cen := Vector2.ZERO
+var f3_frame := -1
+var f3_wisp: Array = []
+var f3_out: Array = []
+var f3_par := Vector2.ZERO
+
+
+func _f3_ss(a: float, b: float, x: float) -> float:
+	var t: float = clampf((x - a) / (b - a), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+## 自己拼无缝噪声（四角错位加权混合；get_seamless_image 实测贴图接缝处有亮度跳变，铺开后每 128 像素一道竖缝）
+func _f3_noise(seed: int, freq: float, w: int, h: int, sx: float, sy: float) -> PackedFloat32Array:
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = freq
+	n.fractal_octaves = 3
+	var out := PackedFloat32Array()
+	out.resize(w * h)
+	var lo := 9.0
+	var hi := -9.0
+	for y in h:
+		for x in w:
+			var u: float = float(x) / float(w)
+			var v: float = float(y) / float(h)
+			var fx: float = float(x) * sx
+			var fy: float = float(y) * sy
+			var ww: float = float(w) * sx
+			var hh: float = float(h) * sy
+			var val: float = n.get_noise_2d(fx, fy) * (1.0 - u) * (1.0 - v) + n.get_noise_2d(fx - ww, fy) * u * (1.0 - v) 				+ n.get_noise_2d(fx, fy - hh) * (1.0 - u) * v + n.get_noise_2d(fx - ww, fy - hh) * u * v
+			out[y * w + x] = val
+			lo = minf(lo, val)
+			hi = maxf(hi, val)
+	for k in out.size():
+		out[k] = (out[k] - lo) / maxf(0.0001, hi - lo)
+	return out
+
+
+func _f3_frames(base: Image, dx: int, dy: int) -> Array:
+	var w: int = base.get_width()
+	var h: int = base.get_height()
+	var arr: Array = []
+	for f in FOG_FR:
+		var sx: int = posmod(f * dx, w)
+		var sy: int = posmod((f * dy) / 4, h)
+		var im := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		im.blit_rect(base, Rect2i(sx, sy, w - sx, h - sy), Vector2i(0, 0))
+		if sx > 0:
+			im.blit_rect(base, Rect2i(0, sy, sx, h - sy), Vector2i(w - sx, 0))
+		if sy > 0:
+			im.blit_rect(base, Rect2i(sx, 0, w - sx, sy), Vector2i(0, h - sy))
+		if sx > 0 and sy > 0:
+			im.blit_rect(base, Rect2i(0, 0, sx, sy), Vector2i(w - sx, h - sy))
+		arr.append(ImageTexture.create_from_image(im))
+	return arr
+
+
+var f3_mid: Array = [[], []]
+
+
+func _fog3_bake() -> void:
+	for li in 2:
+		var w := 64
+		var h := 48
+		var nv: PackedFloat32Array = _f3_noise(7101 + li * 37, 0.05 if li == 0 else 0.04, w, h, 1.0, 1.0)
+		var base := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var amax: float = 0.55 if li == 0 else 0.5
+		for y in h:
+			for x in w:
+				var v: float = nv[y * w + x]
+				var a: float = _f3_ss(0.3, 0.85, v)
+				a = floorf(a * 5.0 + 0.5) / 5.0 * amax
+				var c: Color = Color(0.2, 0.19, 0.24).lerp(Color(0.34, 0.33, 0.38), _f3_ss(0.55, 0.95, v))
+				base.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+		f3_mid[li] = _f3_frames(base, 1 if li == 0 else -1, -3 if li == 0 else 1)
+	# 上层雾缕：横向拉长的细丝（x 频率低、y 高），纵向也无缝 → 一条条横带接起来连续
+	var w2 := 64
+	var h2 := 48
+	var nw: PackedFloat32Array = _f3_noise(7401, 0.05, w2, h2, 0.35, 1.6)
+	var b2 := Image.create(w2, h2, false, Image.FORMAT_RGBA8)
+	for y in h2:
+		for x in w2:
+			var v: float = nw[y * w2 + x]
+			var a: float = _f3_ss(0.55, 0.9, v)
+			a = floorf(a * 4.0 + 0.5) / 4.0 * 0.38
+			var c: Color = Color(0.32, 0.31, 0.36).lerp(Color(0.48, 0.47, 0.52), _f3_ss(0.7, 0.95, v))
+			b2.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+	f3_wisp = _f3_frames(b2, 1, 0)
+
+
+func _fog3_build(cells: Dictionary, km) -> void:
+	var cnt := {}
+	var cut: bool = not km.cuts.is_empty()
+	for key in cells:
+		if float(cells[key][0]) < 0.5:
+			continue
+		if cut and km._in_cut(Vector2((float(key.x) + 0.5) * KC_W, (float(key.y) + 0.5) * KC_H)):
+			continue
+		var ck := Vector2i(floori(float(key.x) * 0.5), floori(float(key.y) * 0.5))
+		cnt[ck] = int(cnt.get(ck, 0)) + 1
+	var on := {}
+	var cs := Vector2.ZERO
+	for ck in cnt:
+		if int(cnt[ck]) >= 2:
+			on[ck] = true
+			cs += Vector2(ck)
+	f3_bands.clear()
+	if on.is_empty():
+		f3_idx.clear()
+		return
+	f3_cen = (cs / float(on.size()) + Vector2(0.5, 0.5)) * Vector2(F3_CW, F3_CH)
+	var n4: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var n8: Array = n4 + [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+	var dep := {}
+	var fr: Array = []
+	for ck in on:
+		for d in n4:
+			if not on.has(ck + d):
+				dep[ck] = 1.0
+				fr.append(ck)
+				break
+	var dd := 1
+	while not fr.is_empty() and dd < F3_DMAX:
+		var nx: Array = []
+		for c in fr:
+			for d in n4:
+				var c2: Vector2i = c + d
+				if on.has(c2) and not dep.has(c2):
+					dep[c2] = float(dd + 1)
+					nx.append(c2)
+		fr = nx
+		dd += 1
+	var ring: Array = []
+	for ck in on:
+		if not dep.has(ck):
+			dep[ck] = float(F3_DMAX)
+		elif float(dep[ck]) == 1.0:
+			for d in n8:
+				var c2: Vector2i = ck + d
+				if not on.has(c2) and not dep.has(c2):
+					dep[c2] = 0.0
+					ring.append(c2)
+	for c in ring:
+		for d in n8:
+			var c2: Vector2i = c + d
+			if not dep.has(c2):
+				dep[c2] = -1.0
+	var nq: int = dep.size()
+	f3_pts.resize(nq * 4)
+	f3_cg.resize(nq * 4)
+	f3_cm.resize(nq * 4)
+	f3_uv1.resize(nq * 4)
+	f3_uv2.resize(nq * 4)
+	f3_idx.resize(nq * 6)
+	var rows := {}
+	var i := 0
+	var cofs: Array = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
+	for q in dep:
+		var vi: int = i * 4
+		var x0: float = float(q.x) * F3_CW
+		var y0: float = float(q.y) * F3_CH
+		var cv4: Array = []
+		for k in 4:
+			var cc: Vector2i = q + cofs[k]   # 角 (cc) 的四邻粗格：cc + (-1..0, -1..0)
+			var sm: float = float(dep.get(cc, -2.0)) + float(dep.get(cc - Vector2i(1, 0), -2.0)) + float(dep.get(cc - Vector2i(0, 1), -2.0)) + float(dep.get(cc - Vector2i(1, 1), -2.0))
+			cv4.append(sm * 0.25)
+		fog_pts_set(vi, x0, y0)
+		for k in 4:
+			var dc: float = cv4[k]
+			f3_cg[vi + k] = Color(KD_INK.r, KD_INK.g, KD_INK.b, 0.9 * _f3_ss(-0.6, 3.2, dc))
+			f3_cm[vi + k] = Color(1, 1, 1, _f3_ss(-1.4, 2.2, dc))
+		var a0: float = float(posmod(q.x, 2)) * 0.5
+		var b0: float = float(posmod(q.y, 2)) * 0.5
+		f3_uv1[vi] = Vector2(a0, b0)
+		f3_uv1[vi + 1] = Vector2(a0 + 0.5, b0)
+		f3_uv1[vi + 2] = Vector2(a0 + 0.5, b0 + 0.5)
+		f3_uv1[vi + 3] = Vector2(a0, b0 + 0.5)
+		var a2: float = float(posmod(q.x, 4)) * 0.25
+		var b2: float = float(posmod(q.y, 4)) * 0.25
+		f3_uv2[vi] = Vector2(a2, b2)
+		f3_uv2[vi + 1] = Vector2(a2 + 0.25, b2)
+		f3_uv2[vi + 2] = Vector2(a2 + 0.25, b2 + 0.25)
+		f3_uv2[vi + 3] = Vector2(a2, b2 + 0.25)
+		var ii: int = i * 6
+		f3_idx[ii] = vi
+		f3_idx[ii + 1] = vi + 1
+		f3_idx[ii + 2] = vi + 2
+		f3_idx[ii + 3] = vi
+		f3_idx[ii + 4] = vi + 2
+		f3_idx[ii + 5] = vi + 3
+		i += 1
+		if not rows.has(q.y):
+			rows[q.y] = []
+		rows[q.y].append([x0, cv4])
+	# 上层雾缕：每个粗格行切两条 24 像素横带；带底透明度按上下两排角插值，带顶 0（往上淡掉）→ 只罩脚
+	for ry in rows:
+		for j in 2:
+			var yb: float = float(ry) * F3_CH + F3_TOPH * float(j + 1)
+			var ty: float = F3_TOPH * float(j + 1) / F3_CH
+			var pts := PackedVector2Array()
+			var cols := PackedColorArray()
+			var uvs := PackedVector2Array()
+			var idx := PackedInt32Array()
+			for it in rows[ry]:
+				var x0: float = it[0]
+				var c4: Array = it[1]
+				var dl: float = lerpf(c4[0], c4[3], ty)
+				var dr: float = lerpf(c4[1], c4[2], ty)
+				var al_l: float = _f3_ss(-1.0, 2.0, dl)
+				var al_r: float = _f3_ss(-1.0, 2.0, dr)
+				if al_l < 0.01 and al_r < 0.01:
+					continue
+				var v0: int = pts.size()
+				pts.append(Vector2(x0, yb - F3_TOPH))
+				pts.append(Vector2(x0 + F3_CW, yb - F3_TOPH))
+				pts.append(Vector2(x0 + F3_CW, yb))
+				pts.append(Vector2(x0, yb))
+				var tt: float = F3_TOPH * float(j) / F3_CH
+				cols.append(Color(1, 1, 1, _f3_ss(-1.0, 2.0, lerpf(c4[0], c4[3], tt))))
+				cols.append(Color(1, 1, 1, _f3_ss(-1.0, 2.0, lerpf(c4[1], c4[2], tt))))
+				cols.append(Color(1, 1, 1, al_r))
+				cols.append(Color(1, 1, 1, al_l))
+				var u0: float = float(posmod(int(floorf(x0 / F3_CW)), 2)) * 0.5
+				var vb: float = float(posmod(int(ry) * 2 + j, 4)) * 0.25
+				uvs.append(Vector2(u0, vb))
+				uvs.append(Vector2(u0 + 0.5, vb))
+				uvs.append(Vector2(u0 + 0.5, vb + 0.25))
+				uvs.append(Vector2(u0, vb + 0.25))
+				idx.append_array(PackedInt32Array([v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3]))
+			if not idx.is_empty():
+				f3_bands.append([yb, pts, cols, uvs, idx])
+
+
+func fog_pts_set(vi: int, x0: float, y0: float) -> void:
+	f3_pts[vi] = Vector2(x0, y0)
+	f3_pts[vi + 1] = Vector2(x0 + F3_CW, y0)
+	f3_pts[vi + 2] = Vector2(x0 + F3_CW, y0 + F3_CH)
+	f3_pts[vi + 3] = Vector2(x0, y0 + F3_CH)
+
+
+func _fog3_draw(cv, now: float) -> void:
+	f3_frame = Engine.get_process_frames()
+	if f3_idx.is_empty():
+		c_smoke.clear()
+		return
+	if f3_wisp.is_empty():
+		_fog3_bake()
+	var ci: RID = cv.get_canvas_item()
+	var e := PackedInt32Array()
+	var ef := PackedFloat32Array()
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f3_cg)   # 1 贴地浓雾（实色）
+	var fr2: int = int(floorf(maxf(now, 0.0) * 1.5)) % FOG_FR
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f3_cm, f3_uv2, e, ef, (f3_mid[1][fr2] as Texture2D).get_rid())   # 2 远雾团
+	for it2 in c_smoke:
+		cv.draw_set_transform_matrix(it2[0])
+		cv.draw_texture_rect(it2[1], it2[2], false, it2[3])
+	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
+	c_smoke.clear()
+	var fr1: int = int(floorf(maxf(now, 0.0) * 3.0)) % FOG_FR
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f3_cm, f3_uv1, e, ef, (f3_mid[0][fr1] as Texture2D).get_rid())   # 2 近雾团
+
+
+func _kd_smoke3(o: Vector2, hs: int, now: float) -> void:
+	var hj: int = (hs >> 6) & 1023
+	var ph: float = fmod(now * 0.18 + float(hj) / 1023.0, 1.0)
+	var env: float = 0.5 + 0.5 * sin(ph * PI)
+	var hm: float = 0.85 + 1.55 * float(hj % 23) / 22.0
+	var sz := Vector2(46.0 * (0.85 + 0.35 * float(hj % 5) / 4.0), 48.0 * hm)
+	var base := Vector2(o.x + KC_W * 0.5 + float(hj % 11) - 5.0, o.y + KC_H - 3.0 - ph * 6.0)
+	var sh: float = 0.22 * sin(now * 0.55 + float(hj) * 0.7) + 0.08 * sin(now * 1.3 + float(hj))
+	var fx: float = -1.0 if hj % 3 == 0 else 1.0
+	c_smoke.append([Transform2D(Vector2(fx, 0.0), Vector2(sh, 1.0), _snap(base)), soft_wisp[hj % 4], Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), Color(1, 1, 1, 0.7 * env)])
+
+
+func sort_items() -> Array:
+	if kdir != 6 or f3_bands.is_empty() or f3_frame != Engine.get_process_frames() or g.perf_alt:
+		return _NO_SORT
+	f3_out.clear()
+	var cam: Vector2 = g.cam.position
+	f3_par = ((f3_cen - cam) * 0.06).clamp(Vector2(-24, -24), Vector2(24, 24)).round()
+	var hv: Vector2 = get_viewport_half()
+	var y0: float = cam.y - hv.y - 40.0
+	var y1: float = cam.y + hv.y + 80.0
+	for bi in f3_bands.size():
+		var yb: float = float(f3_bands[bi][0]) + f3_par.y
+		if yb < y0 or yb > y1:
+			continue
+		f3_out.append([yb, self, bi])
+	return f3_out
+
+
+func draw_sorted_item(it: Array) -> void:
+	if f3_wisp.is_empty():
+		_fog3_bake()
+	var b: Array = f3_bands[int(it[2])]
+	var fr: int = int(floorf(maxf(g.t, 0.0) * 8.0)) % FOG_FR
+	var cv = g.wcv
+	cv.draw_set_transform(f3_par)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), b[4], b[1], b[2], b[3], PackedInt32Array(), PackedFloat32Array(), (f3_wisp[fr] as Texture2D).get_rid())
+	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func get_viewport_half() -> Vector2:
