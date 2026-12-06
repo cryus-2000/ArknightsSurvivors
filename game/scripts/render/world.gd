@@ -2934,12 +2934,12 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 美术 V8 小怪帧条：攻击（atk_anim：蓄力 / 鼓胀时第 1、2 帧，出手后 0.2 秒第 3、4 帧）、休眠 / 唤醒、狂暴待机
 	var ed: Dictionary = D.ENEMIES.get(e.type, _NO_DEF)
 	if ed.get("atk_anim", false) and e.tex_attack and float(e.get("chop_t", -1.0)) >= 0.0:
-		# 进阶凿冰人举镐下砸（enemy_ai._chop）：6 帧 = 起手 / 举到半 / 过头蓄力 | 砸下 / 镐入冰 / 收回，前 3 帧铺满蓄力、砸下那一刻进第 4 帧
+		# 进阶凿冰人出手（enemy_ai._chop，原作 Attack）：6 帧 = 压身 / 举镐 | 前刺扑出 / 收势 ×3，前 2 帧铺满蓄力、出手那一刻进第 3 帧
 		name = e.tex + "_attack"
 		frames = A.enemy_frames(name, 6)
 		var cw: float = float(ed.chop.get("wind", 0.4))
 		var ct: float = float(e.chop_t)
-		frame = mini(int(ct / cw * 3.0), 2) if ct < cw else mini(3 + int((ct - cw) / float(ed.chop.get("rec", 0.4)) * 3.0), 5)
+		frame = mini(int(ct / cw * 2.0), 1) if ct < cw else mini(2 + int((ct - cw) / float(ed.chop.get("rec", 0.6)) * 4.0), 5)
 	elif ed.get("atk_anim", false) and e.tex_attack:
 		var ww: float = maxf(maxf(maxf(e.get("wind", 0.0), e.get("blast_w", 0.0)), maxf(maxf(e.get("burst_w", 0.0), e.get("dash_w", 0.0)), e.get("nova_w", 0.0))), float(e.get("shot_wind_until", 0.0)) - g.t)   # 各种蓄力都播攻击帧条前两帧（docs/48 ⑥）
 		if ww > 0.0:

@@ -47,12 +47,11 @@ ADV = {
     "founder_adv": {"theme": "deep_sea", "base": "e_founder", "src": "ds_founder4", "name": "退行的奠基者", "canvas": 256, "acts": dict(DS), "remains": 0.8},
     "tracer_adv": {"theme": "deep_sea", "base": "e_tracer", "src": "ds_tracer4", "name": "退行的引痕者", "canvas": 256, "acts": dict(DS), "remains": 0.65},
     "nest_adv": {"theme": "deep_sea", "base": "e_nest", "src": "ds_nest4", "name": "退行的巢涌者", "canvas": 256, "acts": dict(DS), "remains": 0.93},
-    # 12-06 退回：① 原作 Attack 是平端前刺 + 横身扑出，用户要举镐过头下砸——攻击改用骨骼重摆的 6 个姿势（cfg/adv_snsbr_adv_chop_poses.json：
-    #   起手 / 举到半 / 过头蓄力 | 砸下刀尖触地 / 压到底 / 收回，enemy_ai._chop 按出手进度选帧）；② 像素密度和干员一致：@2x 原生直出（native2x）、
-    #   待机高按干员口径 78 @2x、运行时不放大（基础型雪怪小队是 1 倍 ×2 再 ×1.5，颗粒粗一倍多）
+    # 12-06：像素密度和干员一致——@2x 原生直出（native2x）、待机高按干员口径 78 @2x、运行时不放大（基础型雪怪小队是 1 倍 ×2 再 ×1.5，颗粒粗一倍多）。
+    #   攻击用原作 Attack（用户 12-06 定；一度改成骨骼重摆的举镐下砸，已撤）：压身 / 举镐 | 前刺扑出（OnAttack 0.967）/ 收势 ×3，enemy_ai._chop 按出手进度选帧
     "snsbr_adv": {"theme": "sami", "base": "e_sami_snsbr", "src": "snow_icechisel", "name": "雪怪小队凿冰人", "canvas": 256, "native2x": True, "fit_h2x": 78,
                   "acts": {"idle": D("Idle", 4, 2.0, True), "move": D("Move", 4, 1.2, True),
-                           "attack": D("Idle", 6, 0.8, False, poses="adv_snsbr_adv_chop_poses.json"),
+                           "attack": D("Attack", 6, 3.0, False, times=[0.5, 0.85, 0.967, 1.1, 1.6, 2.5]),
                            "death": D("Die", 6, 1.0, False), "wound": D("Die", at=0.1)}},
     "mhshep_adv": {"theme": "sami", "base": "e_sami_mhshep", "src": "mh_shep2", "name": "亢角兽", "canvas": 192,
                    "acts": {"idle": D("Idle", 4, 9.3333, True), "move": D("Move", 4, 1.2667, True), "attack": D("Attack", 6, 0.8, False),

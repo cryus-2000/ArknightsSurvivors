@@ -1444,15 +1444,15 @@
   "e_sami_snsbr_adv": {
    "pixels": {
     "anchor": [
-     0.4104,
-     0.9212
+     0.2727,
+     0.911
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     134,
-     165
+     154,
+     146
     ]
    },
    "src_anim": "Idle",
@@ -1473,15 +1473,15 @@
   "e_sami_snsbr_adv_move": {
    "pixels": {
     "anchor": [
-     0.4104,
-     0.9212
+     0.2727,
+     0.911
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     134,
-     165
+     154,
+     146
     ]
    },
    "src_anim": "Move",
@@ -1502,46 +1502,48 @@
   "e_sami_snsbr_adv_attack": {
    "pixels": {
     "anchor": [
-     0.4104,
-     0.9212
+     0.2727,
+     0.911
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     134,
-     165
+     154,
+     146
     ]
    },
-   "src_anim": "Idle",
+   "src_anim": "Attack",
    "redraw": {
     "frames": 6,
-    "event_frames": [],
+    "event_frames": [
+     2
+    ],
     "release_frame": null,
     "sample_times": [
-     0.0,
-     0.16,
-     0.32,
-     0.48,
-     0.64,
-     0.799
+     0.5,
+     0.85,
+     0.967,
+     1.1,
+     1.6,
+     2.5
     ],
     "loop": false,
-    "duration": 0.8
+    "duration": 3.0
    }
   },
   "e_sami_snsbr_adv_death": {
    "pixels": {
     "anchor": [
-     0.4104,
-     0.9212
+     0.2727,
+     0.911
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     134,
-     165
+     154,
+     146
     ]
    },
    "src_anim": "Die",
@@ -1564,15 +1566,15 @@
   "e_sami_snsbr_adv_wound": {
    "pixels": {
     "anchor": [
-     0.4104,
-     0.9212
+     0.2727,
+     0.911
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     134,
-     165
+     154,
+     146
     ]
    },
    "src_anim": "Die",
@@ -1719,8 +1721,8 @@
   },
   "snsbr_adv": {
    "frame_size_2x": [
-    134,
-    165
+    154,
+    146
    ],
    "idle_h_2x": 77,
    "clipped": [],

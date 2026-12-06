@@ -218,8 +218,8 @@ func _bite(e: Dictionary, d: Dictionary, dir: Vector2, dist: float) -> Vector2:
 	return Vector2.INF
 
 
-## 进阶凿冰人 chop（docs/425 §12.32，12-06 退回意见）：走到镐距 reach 停下出手——举镐过头蓄力 wind 秒（攻击帧条 0–2）→ 下砸（帧 3，
-## 画即判：这一刻队长仍在 hit 内、且在出手方向前半边才中）→ 收回 rec 秒（帧 4–5）。不贴脸（enemies.json no_contact）：冷却中队长比 reach 近也原地站住、面朝队长。
+## 进阶凿冰人 chop（docs/425 §12.32，12-06 用户定用原作 Attack 动画）：走到队长左右侧镐距 reach 停下出手——蓄力 wind 秒（攻击帧条 0–1）→ 前刺扑出（帧 2，
+## 画即判：这一刻队长在镐尖前刺带内才中）→ 收回 rec 秒（帧 3–5）。不贴脸（enemies.json no_contact）：冷却中队长比 reach 近也原地站住、面朝队长。
 ## e.chop_t = 这一下已经过的时间，-1 = 没在出手（world._draw_enemy_full 按它选帧；busy() 让封印 / 图鉴贴身循环不打断）
 func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, spd: float) -> Vector2:
 	var c: Dictionary = d.chop
@@ -255,12 +255,16 @@ func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 func _chop_hit(e: Dictionary, c: Dictionary, reach: float, dist: float) -> void:
 	var cd: Vector2 = e.chop_dir
 	var frozen: bool = g.frozen_t > 0.0
-	var hit: bool = dist < float(c.get("hit", 62.0)) and g.invuln <= 0.0 and (g.ppos - e.pos).normalized().dot(cd) > 0.2 and not e.get("dead", false)
+	# 前刺判定：沿出手方向的一条带子——队长在镐尖范围内（前方 hit_near–tip + hit_over、横向 hit_w 内）才中；扑出段的身体位移只在画面里
+	var rel: Vector2 = g.ppos - e.pos
+	var along: float = rel.dot(cd)
+	var tip: float = float(c.get("tip", reach))
+	var hit: bool = along > float(c.get("hit_near", 20.0)) and along < tip + float(c.get("hit_over", 18.0)) and absf(rel.dot(Vector2(-cd.y, cd.x))) < float(c.get("hit_w", 24.0)) and g.invuln <= 0.0 and not e.get("dead", false)
 	Sfx.enemy("bite", dist)
 	if hit:
 		var dm: float = Bal.v("lamp/dark_enemy", 1.1) if g.lamp < 30.0 else 1.0
 		g.combat.enemy_hit(e.dmg * dm, e, false, false, ["近战", "物理"], "contact_" + e.type)
-	afx.chop(e, e.pos + cd * float(c.get("tip", reach * 0.7)), hit, frozen and hit)   # tip：砸下帧刀尖离脚底的横向距离（世界像素），裂冰落在刀尖处
+	afx.chop(e, e.pos + cd * tip, hit, frozen and hit)   # tip：出手帧镐尖离脚底的横向距离（世界像素），裂冰落在镐尖处
 	adv_log("chop_hit" if hit else "chop_miss", e)
 
 
