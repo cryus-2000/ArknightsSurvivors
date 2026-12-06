@@ -331,149 +331,83 @@ static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: Strin
 		txt(ci, font, r.get_center(), s, size, WHITE, 1)
 
 
-## 分组得分六维雷达（12-03 用户：不用条形；12-04 两方案对照后用户留雷达、要「更好看」，条目板与结算共用）：
-##   粗外框六边形 + 角上径向刻度短线、边中点小刻度；内部两圈同心网格与辐条用暗色点线；
-##   得分面 = 淡红底 + 网点（外半圈大点）+ 亮红实线描边，顶点方块；轴端横排「小图标 组名 [数值牌]/满」。
-##   六组满选分不同，每轴按本组满选分（maxs）各自归一。grow 0–1 = 由中心展开；alpha = 整体淡入。
-## tint：得分面颜色（缺省红；结算 E1 用中性灰白，12-05「红色只留新纪录和再次作战」）；lab_mode 0 = 图标 + 组名 + 数值牌，1 = 只写组名
-static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, icons := [], tint := Color(0, 0, 0, 0), lab_mode := 0) -> void:
+## 分组得分六维雷达（条目板 / 结算 / 手机结算第一步共用一套）。用户 12-06 定方案 1（刻度雷达）并要求按常见雷达图样式：
+##   同心网格 4 圈等距六边形细实线（暗灰，最外圈亮一档，就是外框）+ 中心到六个顶点的实线辐条；不铺暗色底板、不加粗外框；
+##   得分面 = 半透明红填充 + 亮红描边 + 顶点小实心方点；每轴按「本轴得分 / 本轴满分」归一，满分落在最外圈；
+##   轴端只写组名，数值小字跟在后面（「敌人 12/23」），不用数值牌。grow 0–1 = 由中心展开；alpha = 整体淡入。
+## flat：平顶（左右各一轴、上下各两轴，竖向矮，手机结算第一步用）；缺省尖顶（上下各一轴）。
+const RADAR_RINGS := 4
+static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, flat := false) -> void:
 	var p := P(c)
-	var c_lo: Color = RED if tint.a <= 0.0 else tint
-	var c_hi: Color = RED_HI if tint.a <= 0.0 else tint.lightened(0.25)
 	var n := vals.size()
 	var dirs := []
 	for i in n:
-		var a := (PI if lab_mode == 2 else -PI * 0.5) + TAU * i / n   # 2：平顶，左右各一轴、上下各两轴，标签不挤
+		var a := (PI if flat else -PI * 0.5) + TAU * i / n
 		dirs.append(Vector2(cos(a), sin(a)))
-	var frame_col := Color(Color8(92, 92, 104), alpha)
-	var grid_col := Color(Color8(62, 62, 72), alpha)
-	# 底板：整块暗六边形
-	var hexp := PackedVector2Array()
+	var grid_col := Color(Color8(58, 58, 68), alpha)
+	var rim_col := Color(Color8(96, 96, 108), alpha)
+	# 辐条
 	for i in n:
-		hexp.append(center + dirs[i] * R)
-	ci.draw_colored_polygon(hexp, Color(Color8(20, 20, 25), alpha))
-	# 内圈网格（1/3、2/3）与辐条：点线
-	for k in [1.0 / 3.0, 2.0 / 3.0]:
-		for i in n:
-			_dots(ci, c, center + dirs[i] * R * k, center + dirs[(i + 1) % n] * R * k, 3.0 * p, p, grid_col)
-	for i in n:
-		_dots(ci, c, center, center + dirs[i] * R, 3.0 * p, p, grid_col)
-	# 外框粗线 + 角上径向刻度短线 + 边中点小刻度
-	var ring := hexp.duplicate()
-	ring.append(hexp[0])
-	ci.draw_polyline(ring, frame_col, (2.0 if lab_mode == 2 else 3.0) * p)
-	for i in n:
-		if lab_mode == 2:
-			break
-		var d: Vector2 = dirs[i]
-		ci.draw_line(center + d * (R + 2.0 * p), center + d * (R + 6.0 * p), frame_col, 2.0 * p)
-		var mid: Vector2 = (hexp[i] + hexp[(i + 1) % n]) * 0.5
-		var md := (mid - center).normalized()
-		ci.draw_line(mid + md * 2.0 * p, mid + md * 4.0 * p, frame_col, p)
-	# 得分面：淡红底 + 网点 + 亮红实线描边 + 顶点方块
+		ci.draw_line(snap(c, center), snap(c, center + dirs[i] * R), grid_col, p)
+	# 同心网格：内圈暗灰细线，最外圈亮一档
+	for k in range(1, RADAR_RINGS + 1):
+		var f := float(k) / RADAR_RINGS
+		var ring := PackedVector2Array()
+		for i in n + 1:
+			ring.append(snap(c, center + dirs[i % n] * R * f))
+		ci.draw_polyline(ring, rim_col if k == RADAR_RINGS else grid_col, p)
+	# 得分面
 	var poly := PackedVector2Array()
 	var any := false
 	var g := 1.0 - pow(1.0 - clampf(grow, 0.0, 1.0), 3.0)
 	for i in n:
 		var f := clampf(float(vals[i]) / maxf(1.0, float(maxs[i])), 0.0, 1.0) * g
 		any = any or float(vals[i]) > 0.0
-		poly.append(center + dirs[i] * R * maxf(f, 0.05))
-	if any and lab_mode == 2:
-		# 简洁版（12-05 用户嫌雷达丑）：实心浅色面 + 细亮描边 + 小顶点，不铺网点
-		ci.draw_colored_polygon(poly, Color(c_lo, 0.24 * alpha))
+		poly.append(center + dirs[i] * R * f)
+	if any:
+		ci.draw_colored_polygon(poly, Color(RED, 0.32 * alpha))
 		var lp := poly.duplicate()
 		lp.append(poly[0])
-		ci.draw_polyline(lp, Color(c_hi, alpha), 2.0 * p)
+		ci.draw_polyline(lp, Color(RED_HI, alpha), 2.0 * p)
 		for i in n:
-			if float(vals[i]) > 0.0:
-				var q := snap(c, poly[i])
-				ci.draw_rect(Rect2(q - Vector2(2, 2) * p, Vector2(4, 4) * p), Color(WHITE, alpha))
-	elif any:
-		ci.draw_colored_polygon(poly, Color(c_lo, 0.3 * alpha))
-		var step := 3.0 * p
-		var o := snap(c, center)
-		var gy := -R
-		var row := 0
-		while gy <= R:
-			var gx := -R + (step * 0.5 if row % 2 == 1 else 0.0)
-			while gx <= R:
-				var q := o + Vector2(gx, gy)
-				if Geometry2D.is_point_in_polygon(q, poly):
-					var ds := 2.0 * p if Vector2(gx, gy).length() > R * 0.5 else p
-					ci.draw_rect(Rect2(snap(c, q) - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), Color(c_hi, 0.9 * alpha))
-				gx += step
-			gy += step
-			row += 1
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		ci.draw_polyline(loop, Color(c_hi, alpha), 2.0 * p)
-		for i in n:
-			if float(vals[i]) > 0.0:
-				var q := snap(c, poly[i])
-				ci.draw_rect(Rect2(q - Vector2(3, 3) * p, Vector2(6, 6) * p), Color(c_hi, alpha))
-				ci.draw_rect(Rect2(q - Vector2(1.5, 1.5) * p, Vector2(3, 3) * p), Color(WHITE, alpha))
-	# 轴端：小图标 + 组名 + 数值牌 / 满（上下两轴居中，左右四轴贴着顶点向外）
+			var q := snap(c, poly[i])
+			ci.draw_rect(Rect2(q - Vector2(2.5, 2.5) * p, Vector2(5, 5) * p), Color(RED_HI, alpha))
+	# 轴端：组名 + 小字「n/满」。上下轴（|dx| 小）居中在顶点外侧；其余贴顶点向外、竖直对齐顶点
 	var la := alpha * clampf(grow * 2.0, 0.0, 1.0)
+	var vsz := maxi(9, lab_size - 3)
 	for i in n:
 		var d: Vector2 = dirs[i]
 		var on := float(vals[i]) > 0.0
 		var nm := str(labels[i])
-		var vs := str(int(vals[i]))
-		var mx := "/%d" % int(maxs[i])
-		var iw := 16.0 if i < icons.size() else 0.0
+		var vs := "%d/%d" % [int(vals[i]), int(maxs[i])]
 		var nw := txt_w(font, nm, lab_size)
-		var vw := TUI.ptext_w(c, vs, 2.0) + 14.0
-		var mw := txt_w(font, mx, lab_size - 2)
-		var ph := 18.0
-		var w := iw + nw + 6.0 + vw + 2.0 + mw
-		var y := center.y + d.y * (R + 18.0) if absf(d.x) < 0.3 else center.y + d.y * R * 0.5
-		var x0 := center.x - w * 0.5
-		if d.x > 0.3:
-			x0 = center.x + R * 0.87 + 14.0
-		elif d.x < -0.3:
-			x0 = center.x - R * 0.87 - 14.0 - w
-		var lc := Color(GREY if on else GREY2, la)
-		if lab_mode == 2:
-			# 两行：组名（灰）+ 像素数字「n」与小号「/满」；上下轴叠在顶点外侧，左右轴贴顶点向外、竖直居中
-			var lh := float(lab_size) + 4.0
-			var vk := 2.0
-			var vw2 := TUI.ptext_w(c, vs, vk)
-			var mw2 := txt_w(font, mx, lab_size - 4)
-			var bw := vw2 + 4.0 + mw2
-			var cy: float
-			var ax: float
-			var al := 1
-			if absf(d.y) < 0.3:
-				al = 0 if d.x > 0.0 else 2
-				ax = center.x + d.x * (R + 14.0)
-				cy = center.y
-			else:
-				ax = center.x + d.x * R
-				cy = center.y + d.y * R + signf(d.y) * (12.0 + lh)
-			txt(ci, font, Vector2(ax, cy - lh * 0.5), nm, lab_size, lc, al)
-			var bx := ax - bw * 0.5 if al == 1 else (ax if al == 0 else ax - bw)
-			TUI.ptext(ci, c, Vector2(bx, cy + lh * 0.5), vs, vk, Color(WHITE if on else GREY2, la), 1, 0)
-			txt(ci, font, Vector2(bx + vw2 + 4.0, cy + lh * 0.5 + 1.0), mx, lab_size - 4, Color(GREY2, la))
-			continue
-		if lab_mode == 1:
-			var ly := center.y + d.y * (R + 14.0) if absf(d.x) < 0.3 else center.y + d.y * R * 0.5
-			var lx := center.x + d.x * (R + 10.0)
-			txt(ci, font, Vector2(lx, ly), nm, lab_size, lc, 1 if absf(d.x) < 0.3 else (0 if d.x > 0.0 else 2))
-			continue
-		if iw > 0.0:
-			icon(ci, c, str(icons[i]), Vector2(x0 + 6.0, y), 2.0 / 3.0, Color(RED_HI if on else GREY2, la))
-		txt(ci, font, Vector2(x0 + iw, y), nm, lab_size, lc)
-		var plate := Rect2(Vector2(x0 + iw + nw + 6.0, y - ph * 0.5), Vector2(vw, ph))
-		ci.draw_rect(plate, Color(WHITE if on else PANEL3, la))
-		ci.draw_rect(Rect2(plate.position, Vector2(p * 2.0, ph)), Color(RED if on else GREY2, la))
-		TUI.ptext(ci, c, Vector2(plate.end.x - 4.0, plate.get_center().y), vs, 2.0, Color(Color8(16, 16, 20) if on else GREY, la), 1, 2)
-		txt(ci, font, Vector2(plate.end.x + 2.0, plate.get_center().y + 1.0), mx, lab_size - 2, Color(GREY2, la))
+		var w := nw + 5.0 + txt_w(font, vs, vsz)
+		var v: Vector2 = center + d * R
+		var x0: float
+		var y: float
+		if absf(d.x) < 0.3:
+			x0 = v.x - w * 0.5
+			y = v.y + signf(d.y) * (10.0 + lab_size * 0.5)
+		else:
+			x0 = v.x + 10.0 if d.x > 0.0 else v.x - 10.0 - w
+			y = v.y
+		txt(ci, font, Vector2(x0, y), nm, lab_size, Color(WHITE if on else GREY, la))
+		txt(ci, font, Vector2(x0 + nw + 5.0, y + (lab_size - vsz) * 0.3), vs, vsz, Color(GREY if on else GREY2, la))
 
 
-## 点线：从 a 到 b 每 step 一个 sz 见方的点
-static func _dots(ci: CanvasItem, c: Dictionary, a: Vector2, b: Vector2, step: float, sz: float, col: Color) -> void:
-	var L := a.distance_to(b)
-	var k := int(L / step)
-	for j in k + 1:
-		var q := snap(c, a.lerp(b, j / maxf(1.0, float(k))))
-		ci.draw_rect(Rect2(q - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), col)
+## 雷达占的外接框（含轴端标签）的半宽 / 半高，调用处按面板大小反推 R
+static func radar_ext(font: Font, R: float, labels: Array, maxs: Array, lab_size := 13, flat := false) -> Vector2:
+	var wmax := 0.0
+	for i in labels.size():
+		wmax = maxf(wmax, txt_w(font, str(labels[i]), lab_size) + 5.0 + txt_w(font, "%d/%d" % [int(maxs[i]), int(maxs[i])], maxi(9, lab_size - 3)))
+	if flat:
+		return Vector2(R + 10.0 + wmax, R * 0.866 + lab_size * 0.6)
+	return Vector2(R * 0.866 + 10.0 + wmax, R + 10.0 + lab_size)
+
+
+## 给定可用半宽 / 半高（含标签），反推最大的 R
+static func radar_fit(font: Font, half: Vector2, labels: Array, maxs: Array, lab_size := 13, flat := false) -> float:
+	var e0 := radar_ext(font, 0.0, labels, maxs, lab_size, flat)
+	if flat:
+		return maxf(10.0, minf(half.x - e0.x, (half.y - e0.y) / 0.866))
+	return maxf(10.0, minf((half.x - e0.x) / 0.866, half.y - e0.y))

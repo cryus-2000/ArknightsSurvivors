@@ -1239,3 +1239,11 @@ B 布局，下排换成 `_res_rank`（`--ccres=c`，现为缺省）：按伤害�
 样张（12-06，交协调人审）：`Claude outputs/adv_mobs_1205/fx/slider_adv_AB.mp4`、`snsbr_adv_AB.mp4`。图鉴敌人演示场景（真实 AI、不死演示靶、只有这一只）里录，A / B 前后拼成一条，原速 30 帧、无音轨；
 录法 `python tools/adv_fx_sample.py <id>`（夹具 `tests/adv_fx_capture.tscn`：滑动者靶子慢慢绕圈才会冲空触发二段；凿冰人后半段把队长置为冻结，演示打冻结目标）。
 图鉴的「扑上来」不走正式接触伤害，`run/enemy_demo._contact_cycle` 补调同一份命中画面。
+
+### 12.33 代号字标改白 + 雷达改常见样式（12-06，用户定）
+- 代号字标：280 档贴图里的「潮汐」行动 / 「雪境」行动、左侧 #1、TIDEWATER / SNOWBOUND 改界面主白 #EEEEF0（`contract_ui.WHITE`，不用纯白）；右侧小红字 #1 保留；徽记图形本身（含淡色错位层）仍是主题色，88 / 52 档不变。出图 `python tools/imagegen/contract_emblem_white.py`（L1 原样重画，只把字标格换白）。
+- 雷达：用户定方案 1（刻度雷达），按常见雷达图样式重画（`CU.radar`，条目板 / 结算 c / 结算 E1 电脑 / 手机第一步共用，`RADAR_STYLE` 与方案 2 代码早已不在，原 `tint` / `lab_mode` / 图标参数删掉，平顶改 `flat`）：
+  - 4 圈等距六边形细实线同心网格（暗灰，最外圈亮一档即外框）+ 中心到六个顶点的实线辐条；去掉暗色底板、粗外框、刻度短线、点线。
+  - 得分面：半透明红填充 + 亮红描边 + 顶点小实心方点，去网点；每轴按「本轴得分 / 本轴满分」归一，满分落在最外圈。结算页也用红（§12.26 的中性灰白作废）。
+  - 轴端只写组名，数值小字跟在后面（「敌人 14/29」），不用数值牌；`CU.radar_fit` 按面板可用宽高反推半径，图形放大到占满面板。
+  - 截图 `Claude outputs/contract_radar_1206/`（board / res_desk / res_e1_desk / res_phone / hub）。

@@ -683,7 +683,7 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 	CU.txt(self, font, Vector2(r.position.x + 18, r.position.y + 26), "已选合约", 18, CU.WHITE)
 	CU.txt(self, font, Vector2(r.end.x - 18, r.position.y + 26), "%d 条" % pick.size(), 15, CU.WHITE, 2)
 	var y := r.position.y + 70
-	var gy := r.end.y - 196
+	var gy := r.end.y - 250   # 雷达区（12-06 常见样式放大到占满面板宽）
 	if pick.is_empty():
 		CU.txt(self, font, Vector2(r.get_center().x, y + 20), "不选任何条目也能出发（算一局常规）", 14, CU.GREY2, 1)
 	# 放不下时先收紧行距（12 → 4），仍放不下就在末尾写「另 N 条」（左侧条目卡仍可看全）
@@ -715,7 +715,10 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 		y += 21 * lines.size() + gap
 	# 分组得分：六维雷达（每轴按本组满选分归一）
 	CU.bar_h(self, c, r.position.x + 14, r.end.x - 14, gy - 14, 2, CU.PANEL3)
-	CU.radar(self, c, font, Vector2(r.get_center().x, gy + 92), 64.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, clampf(t / 0.5, 0.0, 1.0), 1.0, 13, _group_icons())
+	var gmx: Array = CD.group_max(theme_id)
+	var gh := r.end.y - gy - 6.0
+	var rR := CU.radar_fit(font, Vector2(r.size.x * 0.5 - 14.0, gh * 0.5), CD.GROUPS, gmx, 13)
+	CU.radar(self, c, font, Vector2(r.get_center().x, gy + gh * 0.5), rR, CD.group_sums(theme_id, pick), gmx, CD.GROUPS, clampf(t / 0.5, 0.0, 1.0), 1.0, 13)
 
 
 # ---------------------------------------------------------------- ③ 合约结算（一页）
@@ -880,7 +883,7 @@ func _draw_res_a(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	_seg_scale(c, Rect2(x, 204, xr - x, 12), 30, mini(int(I.cnt), 30))
 	CU.bar_h(self, c, x, xr, 256, 1, CU.PANEL3)
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2((x + xr) * 0.5, 368), 64.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 13, _group_icons())
+	CU.radar(self, c, font, Vector2((x + xr) * 0.5, 368), 64.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 13)
 	var sr := Rect2(x, 470, xr - x, 28)
 	draw_rect(sr, Color(th.accent, 0.16))
 	draw_rect(Rect2(sr.position, Vector2(3 * p, sr.size.y)), th.accent)
@@ -958,7 +961,8 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	_seg_scale(c, Rect2(40, 306 if tb else (318 if rk else 348), 330, 12), 30, mini(int(I.cnt), 30))
 	# 中段中：六维雷达
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2(580, 276) if tb else Vector2(580, 306), 50.0 if tb else 70.0, CD.group_sums(theme_id, pick), CD.group_max(theme_id), CD.GROUPS, grow, 1.0, 13, _group_icons())
+	var gmx: Array = CD.group_max(theme_id)
+	CU.radar(self, c, font, Vector2(580, 276) if tb else Vector2(580, 310), 50.0 if tb else CU.radar_fit(font, Vector2(175, 106), CD.GROUPS, gmx, 13), CD.group_sums(theme_id, pick), gmx, CD.GROUPS, grow, 1.0, 13)
 	# 中段右：已处理合约分项表（图标 + 名 + 级 + ▲ 等级），两列
 	var tx := 800.0
 	CU.txt(self, font, Vector2(tx, 214), "已处理合约" if won else "本次合约", 15, CU.GREY)
@@ -1094,9 +1098,9 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 	var grow := 1.0 if ph else clampf((t - 0.5) / 0.5, 0.0, 1.0)
 	var sums: Array = CD.group_sums(theme_id, pick)
 	var maxs: Array = CD.group_max(theme_id)
-	var rr := minf(100.0 if ph else 56.0, R.size.y * 0.5 - (40.0 if ph else 22.0))
-	var rad_w := 330.0 if ph else 250.0
-	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5 - (5.0 if ph else 15.0), R.get_center().y), rr, sums, maxs, CD.GROUPS, grow, 1.0, 23 if ph else 13, [], Color8(186, 190, 200), 1)
+	var rad_w := 330.0 if ph else 290.0
+	var rr := CU.radar_fit(font, Vector2(rad_w * 0.5 - 8.0, R.size.y * 0.5 - 2.0), CD.GROUPS, maxs, 23 if ph else 13, true)
+	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5 - (5.0 if ph else 15.0), R.get_center().y), rr, sums, maxs, CD.GROUPS, grow, 1.0, 23 if ph else 13, true)
 	# 电脑：六列一排；手机：3 × 2 格，字号按手机正文下限
 	var ncol := 3 if ph else CD.GROUPS.size()
 	var gx0 := R.position.x + rad_w
@@ -1231,9 +1235,9 @@ func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var maxs: Array = CD.group_max(theme_id)
 	# 12-05 用户嫌丑：半径放大到占满左侧，轴端改两行（组名 / 数字），面改实心浅色
 	var cx := (rx0 + gx - 24.0) * 0.5
-	var rr := minf((bot - top) * 0.5 - 62.0, (gx - 24.0 - rx0) * 0.5 - 72.0)
+	var rr := CU.radar_fit(font, Vector2((gx - 24.0 - rx0) * 0.5, (bot - top) * 0.5), CD.GROUPS, maxs, 21, true)
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2(cx, (top + bot) * 0.5), rr, sums, maxs, CD.GROUPS, grow, 1.0, 21, [], Color8(186, 190, 200), 2)
+	CU.radar(self, c, font, Vector2(cx, (top + bot) * 0.5), rr, sums, maxs, CD.GROUPS, grow, 1.0, 21, true)
 
 
 func _n_pick() -> int:

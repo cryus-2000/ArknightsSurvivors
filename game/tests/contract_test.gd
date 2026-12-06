@@ -165,6 +165,20 @@ func _finish() -> void:
 	check(int(Contract.record().get("top", 0)) == 6, "失败不刷新最高合约等级")
 	var r2 := Contract.take_result()
 	check(not r2.is_empty() and not bool(r2.won) and int(r2.prev) == 6, "失败也有结算（prev = 之前的最高）")
+	# Ⅲ 级逐条解锁（用户 12-06 定）：带这一条 Ⅱ 级通关一次才开；失败不算；别的条目不跟着开
+	check(Contract.tier_best("active") == 1 and not Contract.tier_open("active", 3), "活性只带 Ⅰ 通关过，Ⅲ 仍锁")
+	var g4 := FakeG.new()
+	Contract.arm({"active": 2})
+	Contract.apply(g4)
+	Contract.finish(g4, true)
+	Contract.take_result()
+	check(Contract.tier_open("active", 3) and not Contract.tier_open("stim", 3), "带活性 Ⅱ 通关后只开活性 Ⅲ")
+	# 旧纪录（没有 tier 键）从各队长最佳组合补出来
+	var old := Contract.record()
+	old.erase("tier")
+	old["best"] = {"skadi": {"lv": 9, "date": "12-01", "pick": {"boss_hp": 2}}}
+	Contract._save_record(old)
+	check(Contract.tier_open("boss_hp", 3) and not Contract.tier_open("active", 3), "旧纪录兼容：按最佳组合补条目最高级")
 	# 非合约局：apply 只还原覆盖层，contract_lv = -1
 	var g3 := FakeG.new()
 	Contract.apply(g3)
