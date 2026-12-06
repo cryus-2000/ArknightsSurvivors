@@ -216,7 +216,7 @@
   "_doc": "敌人生命 / 攻击随时间的曲线（docs/27 §4）。hp = base × (1 + min(t,hp_knee)/hp_div + max(t-hp_knee,0)/hp_late_div)；dmg = base × (1 + min(t,dmg_knee)/dmg_div)",
   "_mire_src": "怪物留下的溟痕（docs/155，用户 10-25「一下子生成一长串，然后后面就不动了」）：mire_enemy_cap 怪物溟痕（拖痕 / 落点 / 神经弹 / 死亡留痕）总数，超出时最老的一片 mire_fade 秒淡出；trail_spacing 引痕者拖痕每走这么远铺一片；trail_max 每只引痕者最多留这么多片，更旧的淡出。自然溟痕另按地图 max_count 计数，满了淡出离队长最远且超过 mire_recycle_d 的一片再刷新的",
   "_adv_frac": "危机合约「进阶杂兵」（docs/425 §12.30）：有进阶型的杂兵换成进阶型的比例；0 = 关（常规局），Ⅰ 写 1/3、Ⅱ 写 1（合约覆盖层 bs 直接写），用独立随机流 rng_adv",
-  "_adv_fx": "进阶杂兵出手特效方向（render/adv_fx.gd，docs/425 §12.32）：0 = 不加（同基础型）、1 = A、2 = B；样张审定后删掉没选中的一版",
+  "_adv_fx": "进阶杂兵出手特效（render/adv_fx.gd，docs/425 §12.32）：0 = 不加（同基础型）、1 = 加",
   "adv_fx": 1,
   "adv_frac": 0.0,
   "mire_enemy_cap": 16,

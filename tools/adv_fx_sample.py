@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """进阶杂兵出手特效样张（docs/425 §12.32）：图鉴敌人演示（真实 AI、不死演示靶、只有这一只）里录一段原速 mp4，
-A / B 两个方向前后拼成一条，左上角标方向。经 godot_runner 静音起 tests/adv_fx_capture.tscn，30 帧，960×540 取正中 480×270、最近邻放大 4 倍到 1920×1080。
+--dirs 里的各版本前后拼成一条，左上角标版本。经 godot_runner 静音起 tests/adv_fx_capture.tscn，30 帧，960×540 渲染：
+每帧左半 = 1 倍实际观感（960×540 最近邻 ×2 = 1080p 屏幕，取正中 960×1080），右半 = 正中 240×270 放大 4 倍（看细节）。
 没有音轨（夹具不接音频）。
 
 用法：python tools/adv_fx_sample.py slider_adv --secs 9 --orbit 60
       python tools/adv_fx_sample.py snsbr_adv --theme sami --secs 9 --frozen_from 150
-输出：主仓库 Claude outputs/adv_mobs_1205/fx/<id>_AB.mp4
+输出：主仓库 Claude outputs/adv_mobs_1205/fx/<id>_v2.mp4
 """
 import argparse, glob, os, shutil, subprocess, sys
 
@@ -20,7 +21,7 @@ ap.add_argument("--secs", type=float, default=9.0)
 ap.add_argument("--orbit", type=float, default=0.0)
 ap.add_argument("--frozen_from", type=int, default=-1)
 ap.add_argument("--name", default="")
-ap.add_argument("--dirs", default="1,2", help="要录的方向（0 = 不加特效，同基础型）")
+ap.add_argument("--dirs", default="1", help="要录的版本（0 = 不加特效，同基础型；1 = 加）")
 a = ap.parse_args()
 
 OUT = os.path.join(GR.common_root(), "Claude outputs", "adv_mobs_1205", "fx")
@@ -28,8 +29,7 @@ os.makedirs(OUT, exist_ok=True)
 GR.ensure_imported(os.path.join(ROOT, "game"))
 from PIL import Image, ImageDraw, ImageFont
 font = ImageFont.truetype(r"C:\Windows\Fonts\msyh.ttc", 30)
-CROP = (240, 135, 720, 405)   # 960×540 正中一半（演示靶与敌人都在这块），放大 4 倍
-LBL = {"0": "不加特效（同基础型）", "1": "方向 A", "2": "方向 B"}
+LBL = {"0": "不加特效（同基础型）", "1": "进阶型出手"}
 seq = os.path.join(GR.common_root(), "build", "adv_fx_sample", a.type, "seq")
 shutil.rmtree(seq, ignore_errors=True)
 os.makedirs(seq)
@@ -50,8 +50,16 @@ for dv in a.dirs.split(","):
         sys.exit(1)
     text = "%s · %s" % (a.name or a.type, LBL.get(dv, dv))
     for p in fs:
-        im = Image.open(p).convert("RGB").crop(CROP).resize((1920, 1080), Image.NEAREST)
+        src = Image.open(p).convert("RGB")
+        im = Image.new("RGB", (1920, 1080))
+        im.paste(src.resize((1920, 1080), Image.NEAREST).crop((480, 0, 1440, 1080)), (0, 0))
+        im.paste(src.crop((360, 135, 600, 405)).resize((960, 1080), Image.NEAREST), (960, 0))
         d = ImageDraw.Draw(im)
+        d.line([(960, 0), (960, 1080)], fill=(10, 16, 24), width=4)
+        for tx, xx in (("1 倍", 12), ("放大 4 倍", 972)):
+            tw = d.textlength(tx, font=font)
+            d.rectangle([xx - 12, 1030, xx + tw + 12, 1080], fill=(10, 16, 24))
+            d.text((xx, 1036), tx, font=font, fill=(235, 240, 245))
         w = d.textlength(text, font=font)
         d.rectangle([0, 0, 24 + w, 50], fill=(10, 16, 24))
         d.text((12, 6), text, font=font, fill=(235, 240, 245))
@@ -59,7 +67,7 @@ for dv in a.dirs.split(","):
         n += 1
 import imageio_ffmpeg
 ff = imageio_ffmpeg.get_ffmpeg_exe()
-final = os.path.join(OUT, "%s_AB.mp4" % a.type)
+final = os.path.join(OUT, "%s_v2.mp4" % a.type)
 crf = 18
 while True:
     subprocess.run([ff, "-y", "-loglevel", "error", "-framerate", "30", "-i", os.path.join(seq, "s%05d.png"), "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",

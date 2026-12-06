@@ -29,8 +29,8 @@ SPEC_OUT = os.path.join(CFG, "adv_mobs_sprites.json")
 FIT = 1.08
 
 
-def D(anim, n=None, dur=None, loop=None, at=None, times=None):
-    return {"anim": anim, "n": n, "dur": dur, "loop": loop, "at": at, "times": times}
+def D(anim, n=None, dur=None, loop=None, at=None, times=None, poses=None):
+    return {"anim": anim, "n": n, "dur": dur, "loop": loop, "at": at, "times": times, "poses": poses}
 
 
 DS = {"idle": D("Idle"), "move": D("Move"), "attack": D("Attack"), "death": D("Die"), "wound": D("Die", at=0.1)}
@@ -47,9 +47,12 @@ ADV = {
     "founder_adv": {"theme": "deep_sea", "base": "e_founder", "src": "ds_founder4", "name": "退行的奠基者", "canvas": 256, "acts": dict(DS), "remains": 0.8},
     "tracer_adv": {"theme": "deep_sea", "base": "e_tracer", "src": "ds_tracer4", "name": "退行的引痕者", "canvas": 256, "acts": dict(DS), "remains": 0.65},
     "nest_adv": {"theme": "deep_sea", "base": "e_nest", "src": "ds_nest4", "name": "退行的巢涌者", "canvas": 256, "acts": dict(DS), "remains": 0.93},
-    "snsbr_adv": {"theme": "sami", "base": "e_sami_snsbr", "src": "snow_icechisel", "name": "雪怪小队凿冰人", "canvas": 256,
+    # 12-06 退回：① 原作 Attack 是平端前刺 + 横身扑出，用户要举镐过头下砸——攻击改用骨骼重摆的 6 个姿势（cfg/adv_snsbr_adv_chop_poses.json：
+    #   起手 / 举到半 / 过头蓄力 | 砸下刀尖触地 / 压到底 / 收回，enemy_ai._chop 按出手进度选帧）；② 像素密度和干员一致：@2x 原生直出（native2x）、
+    #   待机高按干员口径 78 @2x、运行时不放大（基础型雪怪小队是 1 倍 ×2 再 ×1.5，颗粒粗一倍多）
+    "snsbr_adv": {"theme": "sami", "base": "e_sami_snsbr", "src": "snow_icechisel", "name": "雪怪小队凿冰人", "canvas": 256, "native2x": True, "fit_h2x": 78,
                   "acts": {"idle": D("Idle", 4, 2.0, True), "move": D("Move", 4, 1.2, True),
-                           "attack": D("Attack", 6, 3.0, False, times=[0.0, 0.48, 0.967, 1.5, 2.25, 2.999]),
+                           "attack": D("Idle", 6, 0.8, False, poses="adv_snsbr_adv_chop_poses.json"),
                            "death": D("Die", 6, 1.0, False), "wound": D("Die", at=0.1)}},
     "mhshep_adv": {"theme": "sami", "base": "e_sami_mhshep", "src": "mh_shep2", "name": "亢角兽", "canvas": 192,
                    "acts": {"idle": D("Idle", 4, 9.3333, True), "move": D("Move", 4, 1.2667, True), "attack": D("Attack", 6, 0.8, False),
@@ -100,6 +103,8 @@ def resolve_acts(aid):
         x = SPE.A(a["anim"], n, round(dur, 4), loop)
         if t:
             x["times"] = t
+        if a.get("poses"):
+            x["poses"] = jload(os.path.join(CFG, a["poses"]))
         out[name] = x
     return out
 
@@ -114,12 +119,14 @@ def write_cfg(aid, scale, acts):
     rig = {"id": k, "src": k + ".src.json", "name": e["name"], "pack": {"scale": scale, "root": [64, 120], "palette_png": ""},
            "skipAdditive": True, "plainMouth": True,   # 海嗣的 Mouth 附件是口器 / 花瓣（喷吐者头部、狂奔者颚、引痕者口器），不能按人脸嘴处理
            "_doc": "进阶杂兵「%s」（%s）：tools/spine_px_adv.py 生成" % (e["name"], e["src"])}
+    if e.get("native2x"):
+        rig["body"] = {"hip": "C_Hip", "root": "C_Hip"}   # 重摆姿势（poses）要髋骨名；目前只有凿冰人
     json.dump(rig, open(os.path.join(CFG, k + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     pa = {}
     for name, a in acts.items():
         t = SPE.times(a)
-        pa[name] = {"sample": {"anim": a["anim"], "times": t}, "durations": SPE.durs(a, t)}
-    px = {"id": k, "rig": k + ".json", "tex_prefix": "e_" + k, "scale": scale, "canvas": e["canvas"], "dens": [1],
+        pa[name] = {"poses": a["poses"], "durations": [round(a["dur"] / a["n"], 4)] * a["n"]} if a.get("poses") else {"sample": {"anim": a["anim"], "times": t}, "durations": SPE.durs(a, t)}
+    px = {"id": k, "rig": k + ".json", "tex_prefix": "e_" + k, "scale": scale, "canvas": e["canvas"], "dens": [2] if e.get("native2x") else [1],
           "colors": e.get("colors", 64), "palette_alpha": 230, "palette_protect": False,
           "outline": {"color": "#0a1418", "mix": 0.55}, "actions": pa, "keep_colors": e.get("keep", []),
           "_doc": "tools/spine_px_adv.py 生成，别手改"}
@@ -137,11 +144,13 @@ def render(aid, scale, acts, only=None):
 
 
 def strips1x(aid, acts):
-    size = ADV[aid]["canvas"] // 2
+    """1 倍帧条（native2x 的条目读 @2x 原生帧条）"""
+    nat = ADV[aid].get("native2x")
+    size = ADV[aid]["canvas"] // (1 if nat else 2)
     sd = os.path.join(COMMON, "build", "spine_px", "adv_" + aid, "strips")
     out = {}
     for name in acts:
-        im = Image.open(os.path.join(sd, "e_adv_%s_%s@1x.png" % (aid, name))).convert("RGBA")
+        im = Image.open(os.path.join(sd, "e_adv_%s_%s@%dx.png" % (aid, name, 2 if nat else 1))).convert("RGBA")
         out[name] = [im.crop((size * i, 0, size * (i + 1), size)) for i in range(im.width // size)]
     return out
 
@@ -172,9 +181,10 @@ def remains_tone(im):
 
 def finish(aid, acts):
     e = ADV[aid]
-    size = e["canvas"] // 2
+    nat = 1 if e.get("native2x") else 2   # 帧条像素 → @2x 的倍数
+    size = e["canvas"] // 2 * (2 // nat)
     pad = (e["canvas"] - 128) // 2
-    ox, oy = (64 + pad) // 2, (120 + pad) // 2   # 1 倍原点
+    ox, oy = (64 + pad) // nat, (120 + pad) // nat   # 帧条原点（1 倍条目 = @2x 原点 / 2）
     st = strips1x(aid, acts)
     bb = [f.getbbox() for fr in st.values() for f in fr if f.getbbox()]
     x0 = max(0, min(b[0] for b in bb) - 1)
@@ -193,26 +203,29 @@ def finish(aid, acts):
             o1.paste(f.crop((x0, y0, x1, y1)), (w * i, 0))
         if name == "remains":
             remains_tone(o1)
-        o2 = o1.resize((o1.width * 2, o1.height * 2), Image.NEAREST)
+        o2 = o1.resize((o1.width * nat, o1.height * nat), Image.NEAREST)
         k = key if name == "idle" else "%s_%s" % (key, name)
         o2.save(os.path.join(dst, k + "@2x.png"))
         a = acts[name]
         t = SPE.times(a)
         ev = sorted({next((i for i, tt in enumerate(t) if tt >= et - 1e-3), len(t) - 1) for et in SPE.events(e["src"], a["anim"])})
         pix = {"anchor": [round((ox - x0) / w, 4), round((oy - y0) / h, 4)], "scale": 1.0, "preserve_palette": True,
-               "frames": len(fr), "frame_size": [w * 2, h * 2]}
+               "frames": len(fr), "frame_size": [w * nat, h * nat]}
         spec[k] = {"pixels": pix, "src_anim": a["anim"]}
         if name != "remains":
             spec[k]["redraw"] = {"frames": len(fr), "event_frames": ev, "release_frame": None, "sample_times": t,
                                  "loop": a["loop"], "duration": a["dur"] if a["n"] > 1 else 0.12}
     ib = st["idle"][0].getbbox()
-    return spec, {"frame_size_2x": [w * 2, h * 2], "idle_h_2x": (ib[3] - ib[1]) * 2, "clipped": clip}
+    return spec, {"frame_size_2x": [w * nat, h * nat], "idle_h_2x": (ib[3] - ib[1]) * nat, "clipped": clip}
 
 
 def build(aid, no_render):
     e = ADV[aid]
     acts = resolve_acts(aid)
     bh, bsp = base_height(aid)
+    nat = e.get("native2x")
+    if nat:
+        bh = e["fit_h2x"] / FIT   # 按干员口径定高（下面的判据 / 目标都按 bh 推）
     target = bh * FIT
     sf = os.path.join(CFG, "adv_%s_px.json" % aid)
     scale = jload(sf)["scale"] if os.path.exists(sf) else 0.16
@@ -220,7 +233,7 @@ def build(aid, no_render):
         for it in range(4):
             render(aid, scale, {"idle": acts["idle"]}, ["idle"])
             st = strips1x(aid, {"idle": acts["idle"]})["idle"][0]
-            hh = (st.getbbox()[3] - st.getbbox()[1]) * 2
+            hh = (st.getbbox()[3] - st.getbbox()[1]) * (1 if nat else 2)
             print("  %s 标定 %d：scale %.4f → 待机高 %d（目标 %.1f）" % (aid, it, scale, hh, target), flush=True)
             if bh * 1.05 <= hh <= bh * 1.1:
                 break
@@ -229,7 +242,7 @@ def build(aid, no_render):
     spec, info = finish(aid, acts)
     # 萨米基础型带运行时放大（雪怪小队 enemy_pixels.scale = 1.5）：进阶型照抄
     for k in spec:
-        spec[k]["pixels"]["scale"] = bsp.get("scale", 1.0)
+        spec[k]["pixels"]["scale"] = 1.0 if nat else bsp.get("scale", 1.0)
     info.update({"id": aid, "name": e["name"], "src": e["src"], "theme": e["theme"], "base": e["base"], "scale": scale,
                  "base_idle_h_2x": bh, "ratio": round(info["idle_h_2x"] / bh, 3)})
     print("%s %s 框 %s 待机高 %d / 基础型 %d = %.3f%s" % (aid, e["name"], info["frame_size_2x"], info["idle_h_2x"], bh, info["ratio"],

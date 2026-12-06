@@ -2,10 +2,10 @@
  "id": "adv_snsbr_adv",
  "rig": "adv_snsbr_adv.json",
  "tex_prefix": "e_adv_snsbr_adv",
- "scale": 0.1541,
+ "scale": 0.2252,
  "canvas": 256,
  "dens": [
-  1
+  2
  ],
  "colors": 64,
  "palette_alpha": 230,
@@ -50,24 +50,140 @@
    ]
   },
   "attack": {
-   "sample": {
-    "anim": "Attack",
-    "times": [
-     0.0,
-     0.48,
-     0.967,
-     1.5,
-     2.25,
-     2.999
-    ]
-   },
+   "poses": [
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       -6,
+       14
+      ],
+      "Ik_C_L_Hand": [
+       -6,
+       14
+      ]
+     },
+     "rot": {
+      "C_Sword": 25,
+      "C_Chest": 3
+     }
+    },
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       60,
+       12
+      ],
+      "Ik_C_L_Hand": [
+       60,
+       12
+      ]
+     },
+     "rot": {
+      "C_Sword": 80,
+      "C_Chest": 7,
+      "C_Head": -3
+     }
+    },
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       120,
+       22
+      ],
+      "Ik_C_L_Hand": [
+       120,
+       22
+      ]
+     },
+     "rot": {
+      "C_Sword": 118,
+      "C_Chest": 11,
+      "C_Head": -5
+     }
+    },
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       -40,
+       -85
+      ],
+      "Ik_C_L_Hand": [
+       -40,
+       -85
+      ],
+      "C_Hip": [
+       -6,
+       0
+      ]
+     },
+     "rot": {
+      "C_Sword": 5,
+      "C_Chest": -16,
+      "C_Head": 6
+     }
+    },
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       -52,
+       -92
+      ],
+      "Ik_C_L_Hand": [
+       -52,
+       -92
+      ],
+      "C_Hip": [
+       -10,
+       0
+      ]
+     },
+     "rot": {
+      "C_Sword": 0,
+      "C_Chest": -20,
+      "C_Head": 8
+     }
+    },
+    {
+     "anim": "Idle",
+     "t": 0,
+     "pos": {
+      "Ik_C_R_Hand": [
+       -14,
+       -36
+      ],
+      "Ik_C_L_Hand": [
+       -14,
+       -36
+      ],
+      "C_Hip": [
+       -3,
+       0
+      ]
+     },
+     "rot": {
+      "C_Sword": 2,
+      "C_Chest": -6,
+      "C_Head": 2
+     }
+    }
+   ],
    "durations": [
-    0.48,
-    0.487,
-    0.533,
-    0.75,
-    0.749,
-    0.06
+    0.1333,
+    0.1333,
+    0.1333,
+    0.1333,
+    0.1333,
+    0.1333
    ]
   },
   "death": {

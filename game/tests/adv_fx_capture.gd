@@ -55,6 +55,8 @@ func _ready() -> void:
 			e = g.enemy_demo.subject
 			e.hp = 99999.0
 			e.maxhp = 99999.0
+		if frame % 15 == 0 and OS.has_environment("ADVFX_DEBUG"):
+			print("ADVPOS f=%d e=%s p=%s chop=%.2f dash=%.2f/%.2f decal=%d" % [frame, str(e.pos.round()), str(g.ppos.round()), float(e.get("chop_t", -1.0)), float(e.get("dash_w", 0.0)), float(e.get("dash_t", 0.0)), g.fx.filter(func(x): return x.kind == "decal").size()])
 		g.queue_redraw()
 		await RenderingServer.frame_post_draw
 		vp.get_texture().get_image().save_png("%s/f%04d.png" % [dir, frame])

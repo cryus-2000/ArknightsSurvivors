@@ -4603,67 +4603,67 @@
  },
  "e_sami_snsbr_adv": {
   "anchor": [
-   0.2778,
-   0.878
+   0.4104,
+   0.9212
   ],
-  "scale": 1.5,
+  "scale": 1.0,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
-   108,
-   82
+   134,
+   165
   ]
  },
  "e_sami_snsbr_adv_move": {
   "anchor": [
-   0.2778,
-   0.878
+   0.4104,
+   0.9212
   ],
-  "scale": 1.5,
+  "scale": 1.0,
   "preserve_palette": true,
   "frames": 4,
   "frame_size": [
-   108,
-   82
+   134,
+   165
   ]
  },
  "e_sami_snsbr_adv_attack": {
   "anchor": [
-   0.2778,
-   0.878
+   0.4104,
+   0.9212
   ],
-  "scale": 1.5,
+  "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   108,
-   82
+   134,
+   165
   ]
  },
  "e_sami_snsbr_adv_death": {
   "anchor": [
-   0.2778,
-   0.878
+   0.4104,
+   0.9212
   ],
-  "scale": 1.5,
+  "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   108,
-   82
+   134,
+   165
   ]
  },
  "e_sami_snsbr_adv_wound": {
   "anchor": [
-   0.2778,
-   0.878
+   0.4104,
+   0.9212
   ],
-  "scale": 1.5,
+  "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   108,
-   82
+   134,
+   165
   ]
  },
  "e_sami_mhshep_adv": {

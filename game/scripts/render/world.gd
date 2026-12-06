@@ -630,11 +630,11 @@ func _draw_ground_sprites() -> void:
 	g.draw_off = Vector2.ZERO
 	for f in g.fx:
 		var kind: String = f.kind
-		if kind == "ghost":
-			# 进阶杂兵残影（render/adv_fx.gd）：当前帧剪影按剩余寿命淡出
+		if kind == "decal":
+			# 进阶杂兵贴地贴花（render/adv_fx.gd：滑动者黏液痕 / 凿冰人裂冰）：不转不缩，最后 fade 比例的寿命里淡出
 			if f.life > 0.0:
 				var gc: Color = f.col
-				g.vfx.spr(f.name, int(f.frames), int(f.frame), f.pos, f.scale, f.flip, Color(gc.r, gc.g, gc.b, gc.a * clampf(f.life / f.max, 0.0, 1.0)), Vector2(0.5, 1.0))
+				g.vfx.spr(f.name, int(f.frames), int(f.frame), f.pos, Game.PX, false, Color(gc.r, gc.g, gc.b, gc.a * clampf(f.life / (f.max * float(f.fade)), 0.0, 1.0)))
 			continue
 		if kind != "gsprite":
 			if kind == "ice_sheet" or (kind == "gcrack" and f.get("ground", false)):
@@ -2422,7 +2422,9 @@ func _dc_ok(e: Dictionary) -> bool:
 	if float(e.get("hatch_until", 0.0)) > g.t:
 		return false
 	if e.tex_attack and (g.t < e.atk_until or float(e.get("shot_wind_until", 0.0)) > g.t):
-		return false   # 举肢准备（attack_preparing）进缓存（签名 [6]，_dc_prep）：高阶四种在 300 像素内几乎一直处在准备态，原来六七成走原路径（docs/158 §7）
+		return false
+	if float(e.get("chop_t", -1.0)) >= 0.0:
+		return false   # 进阶凿冰人举镐下砸（enemy_ai._chop）按出手进度选帧：走原路径   # 举肢准备（attack_preparing）进缓存（签名 [6]，_dc_prep）：高阶四种在 300 像素内几乎一直处在准备态，原来六七成走原路径（docs/158 §7）
 	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3 and not (g.opt_old & 549755813888):
 		return false   # 远程开火前摇 + 出手后 0.3 秒（docs/429 第 6 项 A①②：出手前闪白、无帧条的后仰 → 前冲）：只有没有攻击帧条、靠兜底姿态的怪才退出缓存（有帧条的上一行已覆盖前摇；12-02 帧时收窄）
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
@@ -2931,7 +2933,14 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			frame = 2 if e.dash_t > 0.12 else 3
 	# 美术 V8 小怪帧条：攻击（atk_anim：蓄力 / 鼓胀时第 1、2 帧，出手后 0.2 秒第 3、4 帧）、休眠 / 唤醒、狂暴待机
 	var ed: Dictionary = D.ENEMIES.get(e.type, _NO_DEF)
-	if ed.get("atk_anim", false) and e.tex_attack:
+	if ed.get("atk_anim", false) and e.tex_attack and float(e.get("chop_t", -1.0)) >= 0.0:
+		# 进阶凿冰人举镐下砸（enemy_ai._chop）：6 帧 = 起手 / 举到半 / 过头蓄力 | 砸下 / 镐入冰 / 收回，前 3 帧铺满蓄力、砸下那一刻进第 4 帧
+		name = e.tex + "_attack"
+		frames = A.enemy_frames(name, 6)
+		var cw: float = float(ed.chop.get("wind", 0.4))
+		var ct: float = float(e.chop_t)
+		frame = mini(int(ct / cw * 3.0), 2) if ct < cw else mini(3 + int((ct - cw) / float(ed.chop.get("rec", 0.4)) * 3.0), 5)
+	elif ed.get("atk_anim", false) and e.tex_attack:
 		var ww: float = maxf(maxf(maxf(e.get("wind", 0.0), e.get("blast_w", 0.0)), maxf(maxf(e.get("burst_w", 0.0), e.get("dash_w", 0.0)), e.get("nova_w", 0.0))), float(e.get("shot_wind_until", 0.0)) - g.t)   # 各种蓄力都播攻击帧条前两帧（docs/48 ⑥）
 		if ww > 0.0:
 			e.atk_until = g.t + 0.2

@@ -5103,20 +5103,18 @@
  },
  "e_sami_snsbr_adv_attack": {
   "frames": 6,
-  "event_frames": [
-   2
-  ],
+  "event_frames": [],
   "release_frame": null,
   "sample_times": [
    0.0,
+   0.16,
+   0.32,
    0.48,
-   0.967,
-   1.5,
-   2.25,
-   2.999
+   0.64,
+   0.799
   ],
   "loop": false,
-  "duration": 3.0
+  "duration": 0.8
  },
  "e_sami_snsbr_adv_death": {
   "frames": 6,
