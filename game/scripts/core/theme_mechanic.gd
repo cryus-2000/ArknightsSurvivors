@@ -16,6 +16,7 @@ extends RefCounted
 ##   sort_items() -> Array   render/world 单位排序层：返回 [[脚底 y, 机制, 载荷…], …]，按 y 和敌人 / 干员一起排序，轮到时调 draw_sorted_item(项)
 ##                           （萨米国度 C3 上层雾缕：盖住脚、不盖身体；纯画面，缺省空）
 ##   draw_air(w)             render/world 单位排序层之后、己方放置物 / 子弹 / 敌弹之前（萨米国度 C4 空中雾：罩在单位身上；敌弹 / 预警在 foe_top 照样在上）
+##   status_items() -> Array HUD 状态标签片（hud_bars.status_items 末尾追加）：[[文字, 颜色, 进度 0..1 或 -1], …]，缺省空
 ##   draw_front(w)           render/world 敌方顶层、敌弹之后（萨米敌人攻击特效 mech_fx，docs/401）；只画
 ## 机器人挂钩（docs/364 §6；批跑的机器人按主题机制走位，不认具体机制）：
 ##   bot_return_dir(p, margin) -> Vector2  手残机器人：要不要先往回走（ZERO = 不用）
@@ -77,6 +78,10 @@ func sort_items() -> Array:
 
 func draw_air(_w) -> void:
 	pass
+
+
+func status_items() -> Array:
+	return _NO_SORT
 
 
 func draw_sorted_item(_it: Array) -> void:

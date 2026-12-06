@@ -2694,7 +2694,100 @@ func _fog4_holes(w) -> void:
 					f4_touch.append(vk)
 
 
+## C4 国度标记（12-06 用户：站在国度里受影响时身上要有标志）：受影响的队员（队长 + 出击队友，判定同 mech_kingdom._tick_aspd：inside(位置)）
+## 脚下一圈慢转的黑烟环（16 团墨烟互相叠成一条带、缺 4 团成缺口、团大小起伏，不是几何圆线）+ 3 缕黑烟绕身体往上盘旋飘散（半径 22、最高 36 像素，不到脸 / 头顶血条）。
+## 进入 0.15 秒内浮现，离开后保持 0.15 秒再 0.4 秒淡出（边缘进进出出不闪）。画在空中雾之后 → 队长空洞里看得清；黑烟质感与冰壳（浅蓝白）/ 寒霜（蓝）区分。
+const MK_HOLD := 0.15
+var f4_mk := {}
+var mk_puff: Array = []
+
+
+## 标记用墨团：比国度墨齿实（芯 0.92），外沿一圈灰（0.36）好在黑雾里读出轮廓；噪声边、4 档透明度
+func _mk_puff_bake(seed: int) -> Texture2D:
+	var sz := 16
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.frequency = 0.22
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var c: float = float(sz) * 0.5
+	for y in sz:
+		for x in sz:
+			var d: float = Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length() / c
+			var v: float = 1.0 - d + n.get_noise_2d(float(x), float(y)) * 0.3
+			if v <= 0.08:
+				continue
+			var a: float = floorf(clampf(v * 2.2, 0.0, 1.0) * 4.0) / 4.0 * 0.92
+			var col: Color = Color(0.02, 0.02, 0.025) if v > 0.42 else Color(0.36, 0.36, 0.38)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _mk_tick(km) -> void:
+	var dt: float = g.get_process_delta_time()
+	for o in g.squad.ops:
+		var p: Vector2 = g.ppos if o.is_leader or o.pos == Vector2.INF else o.pos
+		var id: String = str(o.id)
+		var st: Array = f4_mk.get(id, [0.0, 0.0])
+		var deployed: bool = o.is_leader or o.pos != Vector2.INF
+		if deployed and km != null and km.inside(p):
+			st[1] = MK_HOLD
+		else:
+			st[1] = float(st[1]) - dt
+		var want: float = 1.0 if float(st[1]) > 0.0 else 0.0
+		st[0] = move_toward(float(st[0]), want, dt / (0.15 if want > 0.5 else 0.4))
+		f4_mk[id] = st
+
+
+func _mk_draw(cv, p: Vector2, a: float, seed: int, now: float) -> void:
+	if mk_puff.is_empty():
+		for i in 4:
+			mk_puff.append(_mk_puff_bake(4101 + i * 23))
+	var gap: int = seed % 16
+	for i in 16:
+		var r: int = posmod(i - gap, 16)
+		if r <= 2 or r == 9:
+			continue   # 缺口：连缺三团 + 对面再缺一团
+		var ang: float = float(i) / 16.0 * TAU + now * 0.7
+		var sv: float = sin(ang)
+		var c: Vector2 = p + Vector2(cos(ang) * 32.0, sv * 13.0 + 2.0)
+		var bs: float = 21.0 + 5.0 * sin(now * 2.1 + float(i) * 1.7)
+		cv.draw_texture_rect(mk_puff[(i + seed) % 4], Rect2(_snap(c - Vector2(bs, bs * 0.8) * 0.5), Vector2(bs, bs * 0.8)), false, Color(1, 1, 1, a * (0.85 if sv > 0.0 else 0.6)))
+	for k in 3:
+		for j in 5:
+			var u: float = fmod(now / 1.9 + float(k) / 3.0 - float(j) * 0.035 + 10.0, 1.0)
+			var ang2: float = float(k) * TAU / 3.0 + u * TAU * 1.1 + now * 0.8
+			var rad: float = 22.0 * (1.0 - 0.3 * u)
+			var c2: Vector2 = p + Vector2(cos(ang2) * rad, sin(ang2) * rad * 0.35 - 2.0 - u * 34.0)
+			var s2: float = (17.0 - float(j) * 2.0) * (1.0 - 0.4 * u) + 5.0
+			var al: float = a * (1.0 - u * 0.8) * (1.0 - float(j) * 0.14) * clampf(u * 8.0, 0.0, 1.0) * (1.0 if sin(ang2) > 0.0 else 0.6)
+			if al > 0.02:
+				cv.draw_texture_rect(mk_puff[(k + j) % 4], Rect2(_snap(c2 - Vector2(s2, s2) * 0.5), Vector2(s2, s2)), false, Color(1, 1, 1, al))
+
+
+func status_items() -> Array:
+	if kdir != 7 or g.perf_alt:
+		return _NO_SORT
+	var ld = g.squad.leader() if g.squad != null else null
+	if ld == null or float(f4_mk.get(str(ld.id), [0.0])[0]) < 0.5:
+		return _NO_SORT
+	return [["国度 · 攻速 −50%", Color(0.62, 0.12, 0.14), -1.0]]
+
+
 func draw_air(w) -> void:
+	_draw_air_fog(w)   # 先雾后标记：标记压在雾上
+	if kdir == 7 and not g.perf_alt and not ink_blob.is_empty():
+		_mk_tick(g.mech("kingdom"))
+		var now: float = maxf(g.t, 0.0)
+		var cv0 = g.wcv
+		for o in g.squad.ops:
+			var st = f4_mk.get(str(o.id))
+			if st == null or float(st[0]) <= 0.01:
+				continue
+			var p: Vector2 = g.ppos if o.is_leader or o.pos == Vector2.INF else o.pos
+			_mk_draw(cv0, p, float(st[0]), absi(hash(str(o.id))), now)
+
+
+func _draw_air_fog(w) -> void:
 	if kdir != 7 or f3_idx.is_empty() or f3_frame != Engine.get_process_frames() or g.perf_alt or f4_base.size() != f4_ca.size():
 		return
 	if f4_tex[0].is_empty():

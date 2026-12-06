@@ -593,7 +593,10 @@ func status_items() -> Array:
 		items.append([TT.t("zone.status", "黑潮"), Color(0.9, 0.4, 1.0), -1.0])   # 萨米：风雪（docs/412 B14）
 	if g.lamp < 30.0:
 		items.append(["灯火暗淡", Color(1.0, 0.55, 0.45), -1.0])
-	return items
+	var mi: Array = []
+	for m in g.mechs:
+		mi.append_array(m.status_items())   # 主题机制状态（萨米国度 C4 样片：站在国度里），缺省空；排最前，免得有 Boss 血条时被收成「+N」
+	return mi + items if not mi.is_empty() else items
 
 
 ## 状态标签片排版：[[标签片, 位置], …]；顺带记下最后一行的下沿（status_bottom，左侧事件槽从它下面排）。
