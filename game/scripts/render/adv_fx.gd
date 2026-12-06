@@ -28,6 +28,8 @@ const CRACK_LIFE := 2.4
 const THRUST_LEN := 72.0
 const THRUST_CORE := Color(1.0, 1.0, 1.0, 1.0)
 const THRUST_EDGE := Color(0.62, 0.9, 1.0, 0.95)
+const THRUST_DARK := Color(0.12, 0.32, 0.52, 0.95)   # 外圈深一档冰蓝：浅色雪地上的轮廓（12-06 协调人：白 + 浅青贴在雪地上看不见）
+const THRUST_LIFE := 0.24
 
 
 func _init(game) -> void:
@@ -155,13 +157,12 @@ func chop(e: Dictionary, at: Vector2, hit: bool, frozen: bool) -> void:
 	var to: Vector2 = e.get("chop_dir", Vector2.RIGHT)
 	var gp: Vector2 = at + Vector2(0, e.r * 0.6)
 	# 12-06 用户「加刀光更明显」：前刺那一下一道沿出手方向的直线刺光（细长尖锥、白主体浅青边，从镐尖往前拉 THRUST_LEN，0.14 秒由亮转淡）；
-	# 扑出段身后一道短残光；命中时镐尖一个小亮点。它是刺不是砍，不做弧形斩光
+	# 命中时镐尖一个亮点（扑出残光看不见，12-06 删掉）。它是刺不是砍，不做弧形斩光
 	var tp: Vector2 = at + Vector2(0, -3.0)
-	g.fx.append({"kind": "thrust", "pos": tp - to * 22.0, "dir": to, "len": THRUST_LEN + 16.0, "w": 6.0, "core": THRUST_CORE, "edge": THRUST_EDGE, "grow": 0.25, "life": 0.14, "max": 0.14, "enemy": true})
-	g.fx.append({"kind": "thrust", "pos": e.pos + Vector2(0, -e.r * 2.2) - to * 6.0, "dir": -to, "len": 26.0, "w": 3.0, "core": Color(THRUST_EDGE, 0.55), "edge": Color(THRUST_EDGE, 0.3), "grow": 0.2, "life": 0.12, "max": 0.12, "enemy": true})
+	g.fx.append({"kind": "thrust", "pos": tp - to * 22.0, "dir": to, "len": THRUST_LEN + 16.0, "w": 8.0, "wmin": 2.0, "full": 0.067, "core": THRUST_CORE, "edge": THRUST_EDGE, "dark": THRUST_DARK, "life": THRUST_LIFE, "max": THRUST_LIFE, "enemy": true})
 	if hit:
-		g.vfx.glow(tp, 14.0, Color(1.6, 1.8, 2.0, 0.95), 0.1, 0.5)
-		g.fx.append({"kind": "glint", "pos": tp, "life": 0.12, "max": 0.12, "enemy": true, "s": 0.3})
+		g.vfx.glow(tp, 26.0, Color(1.6, 1.8, 2.0, 0.95), 0.16, 0.5)
+		g.fx.append({"kind": "glint", "pos": tp, "life": 0.18, "max": 0.18, "enemy": true, "s": 0.55})
 	_decal("fx_icebrk_crack", 2, 1 if frozen else 0, gp, CRACK_LIFE * (1.3 if frozen else 1.0), 0.6)
 	var k: int = 2 if frozen else 1
 	# 冰屑：往上 / 往前迸开、落回地面（重力大），白多青少，夹几粒深一档的

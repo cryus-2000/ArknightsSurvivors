@@ -364,26 +364,32 @@ static func _draw_fx(wv: W) -> void:
 					var ang: float = f.seed + q * 1.7
 					g.wcv.draw_circle(f.pos + Vector2(cos(ang) * f.r * (0.6 + k), sin(ang) * f.r * 0.3 - 6.0 * k), 2.5 * a, Color(1.8, 2.0, 2.0, 0.8 * a))
 			"thrust":
-				# 直线刺光（进阶凿冰人前刺，render/adv_fx.gd）：从 pos 沿 dir 拉出的细长尖锥，按美术像素格画（core 主体 / edge 外沿），
-				# 前 grow 比例的寿命里由短拉长、亮度过曝，之后整条由亮转淡
-				var tk: float = (f.max - f.life) / f.max
-				var gw: float = float(f.get("grow", 0.3))
-				var L: float = float(f.len) * minf(1.0, tk / gw)
-				var ta: float = 1.0 if tk < gw else clampf(f.life / (f.max * (1.0 - gw)), 0.0, 1.0)
-				var hot: float = 1.0 + 0.5 * clampf(1.0 - tk / gw, 0.0, 1.0)
+				# 直线刺光（进阶凿冰人前刺，render/adv_fx.gd）：从 pos 沿 dir 拉出的细长尖锥，按美术像素格画：
+				# 中心 core（白）→ 内一圈 edge（浅青）→ 最外一圈 dark（深一档冰蓝，让它在浅色雪地上跳出来）；
+				# 第一帧就拉满，前 full 秒满亮（过曝一档），之后整条淡出
+				var el: float = f.max - f.life
+				var full: float = float(f.get("full", 0.067))
+				var L: float = float(f.len) * minf(1.0, el / maxf(0.001, full * 0.5))
+				var ta: float = 1.0 if el < full else clampf(f.life / maxf(0.001, f.max - full), 0.0, 1.0)
+				var hot: float = 1.25 if el < full else 1.0
 				var dd: Vector2 = f.dir
 				var nn := Vector2(-dd.y, dd.x)
 				var px: float = g.PX
 				var cc: Color = f.core
 				var ec: Color = f.edge
+				var dk: Color = f.get("dark", ec)
+				var w0: float = float(f.w)
+				var wmin: float = float(f.get("wmin", 0.0))
 				for i in int(L / px):
 					var u: float = i * px
-					var hw: float = float(f.w) * (1.0 - u / float(f.len))
+					var hw: float = maxf(wmin, w0 * (1.0 - u / float(f.len)))
 					var nv: int = int(round(hw / px))
-					for v in range(-nv, nv + 1):
+					for v in range(-nv - 1, nv + 2):
+						var av: int = absi(v)
+						var c2: Color = dk if av == nv + 1 else (ec if av == nv and nv > 0 else cc)
+						var hk: float = 1.0 if av == nv + 1 else hot
 						var q: Vector2 = ((f.pos + dd * u + nn * v * px) / px).floor() * px
-						var c2: Color = cc if absi(v) < nv or nv == 0 else ec
-						g.wcv.draw_rect(Rect2(q, Vector2(px, px)), Color(c2.r * hot, c2.g * hot, c2.b * hot, c2.a * ta))
+						g.wcv.draw_rect(Rect2(q, Vector2(px, px)), Color(c2.r * hk, c2.g * hk, c2.b * hk, c2.a * ta))
 			"glint":
 				# 竖直闪光（换剑）：十字星从中间展开再收
 				var k := 1.0 - a

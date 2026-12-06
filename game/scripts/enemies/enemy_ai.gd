@@ -240,15 +240,15 @@ func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 		return Vector2.INF
 	var off: Vector2 = e.pos - g.ppos
 	var si: int = _chop_claim(e, signi(int(signf(off.x))) if absf(off.x) > 1.0 else 1)
-	var sl: Array = CHOP_SLOTS[si] if si >= 0 else [signf(off.x) if absf(off.x) > 1.0 else 1.0, 0.9, 0.0]
+	var sl: Array = CHOP_SLOTS[si] if si >= 0 else [signf(off.x) if absf(off.x) > 1.0 else 1.0, 0.0]
 	var side: float = float(sl[0])
-	var slot: Vector2 = g.ppos + Vector2(side * reach * float(sl[1]), float(sl[2]))
+	var slot: Vector2 = g.ppos + _chop_slot_off(sl, reach)
 	var to_slot: Vector2 = slot - e.pos
 	e.fx = -side
 	var in_slot: bool = to_slot.length() < 10.0 and signf(off.x) == side
 	if in_slot and e.stun <= 0.0 and g.bai.cd_ready(e, "chop", float(c.get("cd", 1.8))):
 		e["chop_t"] = 0.0
-		e["chop_dir"] = Vector2(-side, 0.0)
+		e["chop_dir"] = (g.ppos - e.pos).normalized()   # 指向队长（斜位最多偏 55°，判定带与刺光都沿这个方向）
 		adv_log("chop", e)
 		return Vector2.ZERO
 	if to_slot.length() < 4.0:
@@ -256,8 +256,14 @@ func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 	return to_slot.normalized() * minf(spd, to_slot.length() * 8.0)
 
 
-## 出手位：[侧（+1 = 队长右边）, 横向距离 × reach, 纵向偏移]；先占先得，0.5 秒没刷新或占位的死了就空出来
-const CHOP_SLOTS := [[1, 0.9, 0.0], [-1, 0.9, 0.0], [1, 0.72, -20.0], [-1, 0.72, -20.0], [1, 1.05, 20.0], [-1, 1.05, 20.0]]
+## 出手位：[侧（+1 = 队长右边）, 偏角（度，负 = 上方）]，距离一律 reach（身体离队长中心 ≥ 镐长，12-06 协调人：别贴脸）；
+## 按角度分开：先左右正位，再右上 / 左下，再右下 / 左上（4 只围上来是 正右 / 正左 / 右上 55° / 左下 55°；同侧两只上下错开约 85，不叠在一起）。先占先得，0.5 秒没刷新或占位的死了就空出来
+const CHOP_SLOTS := [[1, 0.0], [-1, 0.0], [1, -55.0], [-1, 55.0], [1, 55.0], [-1, -55.0]]
+
+
+func _chop_slot_off(sl: Array, reach: float) -> Vector2:
+	var a: float = deg_to_rad(float(sl[1]))
+	return Vector2(float(sl[0]) * cos(a), sin(a)) * reach
 var _chop_hold := [[null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0]]
 
 
@@ -276,8 +282,8 @@ func _chop_claim(e: Dictionary, pref_side: int) -> int:
 		var free: bool = h[0] == null or g.t - float(h[1]) > 0.5 or g.t < float(h[1]) or (h[0] as Dictionary).get("dead", false) or float((h[0] as Dictionary).get("hp", 1.0)) <= 0.0
 		if not free:
 			continue
-		var sp: Vector2 = g.ppos + Vector2(float(CHOP_SLOTS[i][0]) * 70.0, float(CHOP_SLOTS[i][2]))
-		var d: float = e.pos.distance_to(sp) + (0.0 if int(CHOP_SLOTS[i][0]) == pref_side else 40.0)
+		var sp: Vector2 = g.ppos + _chop_slot_off(CHOP_SLOTS[i], 90.0)
+		var d: float = e.pos.distance_to(sp) + (0.0 if int(CHOP_SLOTS[i][0]) == pref_side else 40.0) + float(i) * 6.0   # 下标靠前的位优先，按顺序填满
 		if d < bd:
 			bd = d
 			best = i

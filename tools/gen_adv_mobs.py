@@ -42,7 +42,7 @@ ADV = {
                  "被击倒后留下残骸：6 秒内每 1.5 秒向周围放出一圈神经波纹，圈内累积神经损伤。"),
     "snsbr_adv": ("sami", "snsbr", "雪怪小队凿冰人", "enemy_1069_icebrk",
                   {"cold_add": 20.0, "frozen_mult": 2.5, "adv_fx": "icebrk", "no_contact": True,
-                   "chop": {"reach": 76.0, "tip": 80.0, "hit_near": 20.0, "hit_over": 18.0, "hit_w": 24.0, "wind": 0.4, "rec": 0.6, "cd": 1.8}},
+                   "chop": {"reach": 92.0, "tip": 86.0, "hit_near": 20.0, "hit_over": 30.0, "hit_w": 24.0, "wind": 0.4, "rec": 0.6, "cd": 1.8}},
                   "停在镐够得着的地方蓄力前刺，不贴身；命中使队长寒冷 +20；攻击被冻结的队长时伤害 ×2.5（雪怪小队 ×2）。"),
     "mhshep_adv": ("sami", "mhshep", "亢角兽", "enemy_1303_mhshep_2",
                    {"hurt_rage": {"spd": 1.35, "herd_r": 260.0}},
