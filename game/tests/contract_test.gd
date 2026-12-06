@@ -48,6 +48,7 @@ func run() -> void:
 	_data()
 	_apply()
 	_finish()
+	_adv()
 	for x in [[0, 0], [1, 1], [17, 1], [18, 2], [29, 2], [30, 3], [44, 3], [45, 4], [90, 4]]:
 		check(Contract.badge_tier(x[0]) == x[1], "徽记分段 %d → %d，实为 %d" % [x[0], x[1], Contract.badge_tier(x[0])])
 	Cfg.contract_rec = saved_rec
@@ -112,6 +113,35 @@ func _apply() -> void:
 	Bal.run_over({})
 	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4 and Bal.v("squad/player_dmg_mult", 1.0) == 1.0, "run_over({}) 应还原原值、删掉新加的键")
 	check(absf(Bal.v("squad/leader_speed_mult", 0.0) - spd) < 1e-4, "还原队长移速倍率")
+
+
+## 进阶杂兵（docs/425 §12.30）：进阶型条目由 tools/gen_adv_mobs.py 生成——基础型存在、生命 ×1.3、经验不变、不进刷怪池；
+## 基础型 → 进阶型映射；条目 Ⅰ / Ⅱ 写 enemy/adv_frac 覆盖层，没选时为 0
+func _adv() -> void:
+	var n := 0
+	for k in D.ENEMIES:
+		var d: Dictionary = D.ENEMIES[k]
+		if not d.has("adv_of"):
+			continue
+		n += 1
+		var b: String = str(d.adv_of)
+		check(D.ENEMIES.has(b), "%s 的基础型 %s 不存在" % [k, b])
+		if not D.ENEMIES.has(b):
+			continue
+		check(absf(float(d.hp) - float(D.ENEMIES[b].hp) * 1.3) < 0.02, "%s 生命应为基础型 ×1.3" % k)
+		check(float(d.xp) == float(D.ENEMIES[b].xp), "%s 经验应与基础型相同" % k)
+		check(d.get("no_spawn", false), "%s 不应进刷怪池（no_spawn）" % k)
+		check(D.ADV_OF.get(b, "") == k and D.base_type(k) == b, "%s ↔ %s 映射" % [b, k])
+	check(n >= 8, "当前主题的进阶型条目太少：%d" % n)
+	check(D.base_type("bone") == "bone" and D.base_type("nope") == "nope", "没有进阶型的种类 base_type 原样返回")
+	Bal.run_over({})
+	check(Bal.v("enemy/adv_frac", -1.0) == 0.0, "常规局 adv_frac 应为 0")
+	for x in [[1, 0.3334], [2, 1.0]]:
+		Contract.arm({"advmob": x[0]})
+		Contract.apply(FakeG.new())
+		check(absf(Bal.v("enemy/adv_frac", 0.0) - float(x[1])) < 1e-4, "进阶杂兵 %d 级：adv_frac = %s，实为 %s" % [x[0], x[1], Bal.v("enemy/adv_frac", 0.0)])
+	Contract.disarm()
+	Bal.run_over({})
 
 
 func _finish() -> void:

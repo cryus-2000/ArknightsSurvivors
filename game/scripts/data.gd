@@ -5,6 +5,22 @@ extends RefCounted
 const Loader = preload("res://scripts/enemies/enemy_db.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json（难度修正表 difficulty 段）
 static var ENEMIES: Dictionary = Loader.load_enemies()
+## 危机合约「进阶杂兵」（docs/425 §12.30）：基础型 → 进阶型（enemies.json 里带 adv_of 的条目，tools/gen_adv_mobs.py 生成）
+static var ADV_OF: Dictionary = _adv_of()
+
+
+static func _adv_of() -> Dictionary:
+	var out := {}
+	for k in ENEMIES:
+		var b: String = str(ENEMIES[k].get("adv_of", ""))
+		if b != "":
+			out[b] = k
+	return out
+
+
+## 进阶型 → 基础型（同种上限、按种类挂的画面 / 音效按基础型认）；其余原样
+static func base_type(t: String) -> String:
+	return str(ENEMIES.get(t, {}).get("adv_of", t)) if ENEMIES.has(t) else t
 static var THREAT: Array = Loader.load_waves().threat
 static var BOSS_TIMES: Array = Loader.load_waves().boss_times
 static var MID_POOL: Array = Loader.load_waves().mid_pool

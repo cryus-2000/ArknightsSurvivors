@@ -577,6 +577,8 @@ func update(dt: float) -> void:
 				e.burst_at = e.burst_at - e.maxhp / 3.0 if e.burst_at - e.maxhp / 3.0 > e.maxhp * 0.1 else -1.0
 				e.burst_w = float(D.ENEMIES[e.type].get("burst_fuse", 0.8))   # 鼓胀时长随爆裂半径放大（enemies.json burst_fuse）
 				e.burst_dur = e.burst_w   # 画面按 burst_w / burst_dur 算鼓胀进度（界面与美术）
+		if dist < 90.0 and D.ENEMIES[e.type].has("adv_fx"):
+			g.eai.afx.near(e, dist, dt)   # 进阶凿冰人逼近：凿子凝霜（纯画面）
 		# ---- 接触伤害
 		# 休眠中的收割者、自爆的狂奔者（V8）没有接触伤害；Boss 登场 2 秒内不造成接触伤害（docs/38 B0 第 6 项：边缘刷出贴脸）
 		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and e.age < 2.0) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t:
@@ -590,7 +592,10 @@ func update(dt: float) -> void:
 					g.lamp = maxf(0.0, g.lamp - float(D.ENEMIES[e.type].dash_lamp_drain) * g.lamp_loss_mult)
 					g.telemetry.lamp_note("冲撞吸灯", g.lamp - ld)
 					g.vfx.add_text(g.ppos + Vector2(20, -60), "灯火 -8", Color(1.0, 0.6, 0.4), 14)
+				var afz: bool = g.frozen_t > 0.0
 				g.combat.enemy_hit(e.dmg * dark_mod, e, false, false, ["近战", "物理"], "contact_" + e.type)
+				if D.ENEMIES[e.type].has("adv_fx"):
+					g.eai.afx.contact(e, afz)   # 进阶杂兵命中特效（纯画面）
 				e.atk_until = g.t + 0.2   # 近战出手：atk_anim 的敌人播攻击帧条第 3、4 帧
 		# 伊莎玛拉之泪：站在上面持续受到真实伤害（Boss 的机制物件，算 Boss 来源）
 		if e.type == "tear" and dist < e.r + 14.0:
@@ -648,6 +653,8 @@ func update_status(dt: float) -> void:
 	g.atk_slow -= dt
 	g.frost = maxf(0.0, g.frost - dt)
 	g.afflict.tick_corrode(dt)
+	if not remains.is_empty():
+		update_remains()
 	var handled := false
 	for m in g.mechs:
 		if m.on_status_tick(dt):   # 主题机制挂钩（docs/364）：溟痕的减速 / 掉血 / 神经损伤（mech_mire）
@@ -656,6 +663,49 @@ func update_status(dt: float) -> void:
 		var sanct: bool = g.squad.in_sanctuary(g.ppos)
 		update_nest_aura(dt, sanct)
 		g.afflict.update_nerve(dt, false, sanct, 1.0, false)
+
+# ---- 危机合约「进阶杂兵」：退行的奠基者 / 引痕者 / 巢涌者被击倒后留下残骸（原作「被击倒后于所在位置遗留残骸」；效果本作拟，docs/425 §12.31）
+# 死亡帧条播完后在原地留一张残骸单帧（e_<id>_remains，地面层），存在 life 秒；每 pulse 秒放一圈冷蓝波纹，波纹放出时队长在 r 内就累积 1 秒神经损伤（同巢涌光环，走 g.nerve_aura_t）。
+# 不是敌人：不可选中、不挡路、不进 g.enemies。只用 g.t 计时，不抽随机数
+var remains: Array = []
+
+
+func add_remains(e: Dictionary, rd: Dictionary) -> void:
+	var dspec = Game.V6_FRAMES.get(str(e.tex) + "_death")
+	var ddur: float = (float(dspec[0]) / float(dspec[1])) if dspec is Array else 0.6
+	var t0: float = g.t + ddur
+	remains.append({"pos": e.pos, "show": t0, "end": t0 + float(rd.get("life", 6.0)), "next": t0 + 0.4, "r": float(rd.get("r", 110.0)),
+		"pulse": maxf(0.3, float(rd.get("pulse", 1.5))), "tex": str(e.tex) + "_remains", "scale": D.enemy_scale(e, g.t, g.PX), "flip": e.fx < 0.0,
+		"foot": e.pos + Vector2(0, e.r * 0.8 + 3.0 * g.PX), "type": e.type, "fx": null})
+
+
+func update_remains() -> void:
+	for i in range(remains.size() - 1, -1, -1):
+		var m: Dictionary = remains[i]
+		if g.t >= m.end:
+			remains.remove_at(i)
+			continue
+		if g.t < m.show:
+			continue
+		if m.fx == null and g.tex.get(m.tex) != null:
+			if g.vfx.fx_sprite(m.tex, m.foot, m.scale, 0.0, m.flip, true, Color.WHITE, true):
+				var f: Dictionary = g.fx[g.fx.size() - 1]
+				f.life = m.end - g.t
+				f.max = f.life
+				f["enemy"] = true
+				m.fx = f
+		if m.fx != null:
+			m.fx.col = Color(1.0, 1.0, 1.0, clampf((m.end - g.t) / 0.8, 0.0, 1.0))   # 最后 0.8 秒淡出
+		if g.t >= m.next:
+			m.next += m.pulse
+			if g.ppos.distance_squared_to(m.pos) < 640000.0:   # 800 以外不画
+				g.fx.append({"kind": "ring", "pos": m.pos, "r": m.r, "life": 0.5, "max": 0.5, "col": Color(0.35, 0.72, 1.0), "enemy": true})
+			g.eai.adv_log("remains_pulse", {"type": m.type})
+			if g.ppos.distance_to(m.pos) < m.r:
+				g.eai.adv_log("remains_hit", {"type": m.type})
+				g.telemetry.aura_type = str(m.type)
+				g.nerve_aura_t = maxf(g.nerve_aura_t, 1.0)
+
 
 func evolve(e: Dictionary) -> void:
 	e.evo = true
@@ -950,9 +1000,10 @@ func type_alive(kind: String) -> int:
 		_by_type = {}
 	for i in range(_ti_n, arr.size()):
 		var e: Dictionary = arr[i]
-		if not _by_type.has(e.type):
-			_by_type[e.type] = []
-		_by_type[e.type].append(e)
+		var tk: String = D.base_type(e.type)   # 进阶型（危机合约「进阶杂兵」）算进基础型的同种上限，不然全换后上限形同虚设
+		if not _by_type.has(tk):
+			_by_type[tk] = []
+		_by_type[tk].append(e)
 	_ti_n = arr.size()
 	_ti_last = arr[_ti_n - 1] if _ti_n > 0 else null
 	var n := 0

@@ -462,7 +462,7 @@ func _resolve(w: Dictionary) -> void:
 			g.shocks.append({"pos": w.pos, "r": e.r, "maxr": w.r, "dmg": w.dmg, "hit": false, "boss": e.boss, "src_type": e.type, "ground": not e.boss,
 				"hide": e.boss and e.type == "path"})   # 塑路者震地：二幕重弹环已是冲击波，这道环只判定不画（docs/429 第 5 项：地裂 + 重弹环 + 颗粒）
 			# 地裂（界面与美术 10-01，协调人定）：塑路者锈红、奠基者土黄暗色（起宽加粗），同干员的共用地裂画法（render/ground_crack.gd）；其他仍走旧放射线
-			var gc_col = {"path": Color(0.95, 0.38, 0.22), "founder": Color(0.62, 0.46, 0.22)}.get(e.type)
+			var gc_col = {"path": Color(0.95, 0.38, 0.22), "founder": Color(0.62, 0.46, 0.22)}.get(D.base_type(e.type))
 			if gc_col != null:
 				g.fx.append({"kind": "gcrack", "pos": w.pos, "r": w.r, "life": 0.7, "max": 0.7, "col": gc_col, "enemy": true, "ground": not e.boss,
 					"opts": {"n": 10} if e.type == "path" else {"n": 11, "w0": Vector2(5.0, 7.0)}})

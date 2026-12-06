@@ -1,0 +1,62 @@
+extends Node
+## 静默录帧夹具（docs/425 §12.32）：图鉴敌人演示（真实 AI、不死演示靶）里录进阶杂兵的出手特效样张。
+## 用法：经 tools/godot_runner.py 启动本场景，-- --theme=<主题> --enemy=<id> --advfx=<0/1/2> --frames=<N> --capture=<绝对目录>
+##   [--orbit=<像素/秒>] 演示靶绕原点慢慢走（滑动者冲空才会二段冲）；[--frozen_from=<帧>] 从该帧起把队长置为冻结（演示凿冰人打冻结目标，场景条件）
+## 每个 1/30 秒步长存一帧 PNG（30 fps 原速）
+var vp: SubViewport
+var g: Node
+func _ready() -> void:
+	var Bal = preload("res://scripts/core/balance.gd")
+	var eid := "slider_adv"
+	var dir := "res://../build/adv_fx_capture"
+	var frames := 300
+	var orbit := 0.0
+	var frozen_from := -1
+	var advfx := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--enemy="): eid = a.substr(8)
+		elif a.begins_with("--capture="): dir = a.substr(10)
+		elif a.begins_with("--frames="): frames = int(a.substr(9))
+		elif a.begins_with("--orbit="): orbit = float(a.substr(8))
+		elif a.begins_with("--frozen_from="): frozen_from = int(a.substr(14))
+		elif a.begins_with("--advfx="): advfx = int(a.substr(8))
+	Bal.v("enemy/adv_fx", 1.0)
+	Bal._data["enemy"]["adv_fx"] = advfx
+	vp = SubViewport.new()
+	vp.size = Vector2i(960, 540)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	g = load("res://game.tscn").instantiate()
+	g.demo_op = "mizuki"
+	g.demo_enemy = eid
+	vp.add_child(g)
+	for i in 8:
+		await get_tree().process_frame
+	g.set_process(false)
+	g.t = 100.0
+	g.enemy_demo.reset()
+	var e: Dictionary = g.enemy_demo.subject
+	e.hp = 99999.0
+	e.maxhp = 99999.0
+	var c0: Vector2 = g.ppos
+	DirAccess.make_dir_recursive_absolute(dir)
+	var ang := 0.0
+	for frame in frames:
+		g.t += 1.0 / 30.0
+		if orbit > 0.0:
+			# 靶子以 c0 为圆心、半径 70 慢慢绕（只动演示靶位置，敌人 AI 照常追）
+			ang += orbit / 70.0 / 30.0
+			g.ppos = c0 + Vector2(cos(ang) - 1.0, sin(ang)) * 70.0
+			g.ch.pos = g.ppos
+		if frozen_from >= 0 and frame >= frozen_from:
+			g.frozen_t = 1.0
+		g.enemy_demo.step(1.0 / 30.0)
+		if e.dead or not g.enemies.has(e):
+			e = g.enemy_demo.subject
+			e.hp = 99999.0
+			e.maxhp = 99999.0
+		g.queue_redraw()
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("%s/f%04d.png" % [dir, frame])
+	print("ADVFX CAPTURE frames=%d enemy=%s advfx=%d" % [frames, eid, advfx])
+	get_tree().quit(0)

@@ -110,6 +110,8 @@ func _contact_cycle() -> void:
 			continue
 		e["demo_bite"] = g.t + BITE_CD
 		e.atk_until = g.t + 0.25
+		if D.ENEMIES[e.type].has("adv_fx"):
+			g.eai.afx.contact(e, g.frozen_t > 0.0)   # 进阶杂兵命中特效：图鉴的「扑上来」不走正式接触伤害，这里补上同一份画面
 		var want: float = e.r + BITE_OUT
 		var kb: float = e.spd + sqrt(e.spd * e.spd + 1800.0 * want)
 		if D.ENEMIES[e.type].get("heavy", false):

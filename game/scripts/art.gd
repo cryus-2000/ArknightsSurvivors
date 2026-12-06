@@ -1652,7 +1652,7 @@ const V6_FRAMES := {
 	# 第 2 批（docs/96 §2，Codex 未交，先登记）：飘航者神经弹命中；收割者镰肢 / 引痕者触须刺击（含狂暴版）/ 巢涌者触须横扫（enemies.json atk_fx，boss_ai._atk_fx 挂点）
 	"fx_nerve_hit": [4, 18.0], "fx_reaper_scythe": [4, 18.0], "fx_tracer_thrust": [4, 20.0], "fx_tracer_thrust_enraged": [4, 24.0], "fx_nest_sweep": [5, 16.0],
 	# 第 3 批（docs/96 §3，Codex 未交，先登记；fps 本单没写的按同类取）：凿石者碎石命中、箱形恐鱼咬合（enemies.json atk_fx，telegraph._atk_fx）、子代孢子弹（shot_tex）、狂奔者自爆（blast_fx）、滑动者冲刺水痕（dash_fx，地面层）
-	"fx_rock_hit": [4, 16.0], "fx_mimic_bite": [4, 20.0], "proj_offspring_spore": [4, 12.0], "fx_runner_blast": [6, 16.0], "fx_slider_dash": [4, 12.0],
+	"fx_rock_hit": [4, 16.0], "fx_mimic_bite": [4, 20.0], "proj_offspring_spore": [4, 12.0], "fx_runner_blast": [6, 16.0], "fx_slider_dash": [4, 12.0], "fx_slider_adv_smear": [4, 4.0],
 	# >>> enemy_redraw 死亡帧条（tools/install_enemy_redraw.py 生成，别手改）
 	"e_archon_death": [8, 8.0], "e_bishop_death": [8, 5.7], "e_bone_death": [6, 6.0], "e_brood_death": [6, 10.0],
 	"e_floater_death": [6, 5.0], "e_founder_death": [6, 6.0], "e_fractal_death": [6, 4.5], "e_immortal_death": [8, 8.0],
@@ -1672,4 +1672,11 @@ const V6_FRAMES := {
 	"e_sami_uterer2_death": [6, 6.0], "e_sami_uterer_death": [6, 6.0], "e_sami_vine2_death": [8, 4.0], "e_sami_vine_death": [8, 4.0],
 	"e_sami_vinebox_death": [6, 6.0], "e_sami_wanderer_death": [8, 8.0], "e_sami_warrior_death": [8, 12.0], "e_sami_will_death": [8, 7.3],
 	# <<< sami
+	# 危机合约「进阶杂兵」第一批（docs/425 §12.31，tools/spine_px_adv.py）：死亡帧条同基础型帧数 / fps；收割者休眠 / 唤醒同基础型；
+	# 退行三种的残骸单帧（_remains，run/enemies.add_remains 用地面层帧条画，寿命另设）
+	"e_slider_adv_death": [6, 3.6], "e_spitter_adv_death": [6, 4.7], "e_runner_adv_death": [6, 6.0], "e_floater_adv_death": [6, 5.0],
+	"e_reaper_adv_death": [6, 6.0], "e_founder_adv_death": [6, 6.0], "e_tracer_adv_death": [6, 6.0], "e_nest_adv_death": [6, 5.1],
+	"e_sami_snsbr_adv_death": [6, 6.0], "e_sami_mhshep_adv_death": [6, 6.0],
+	"e_reaper_adv_dormant": [4, 3.0], "e_reaper_adv_awaken": [6, 10.0],
+	"e_founder_adv_remains": [1, 1.0], "e_tracer_adv_remains": [1, 1.0], "e_nest_adv_remains": [1, 1.0],
 }

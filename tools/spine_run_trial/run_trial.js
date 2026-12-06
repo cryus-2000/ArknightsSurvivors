@@ -627,7 +627,7 @@ async function main() {
             }
           }
         }
-      } else if (/mouth/i.test(slot.data.name) && max > 0 && x0 >= 0 && y0 >= 0 && x0 + w <= SIZE && y0 + h <= SIZE) {
+      } else if (!cfg.plainMouth && /mouth/i.test(slot.data.name) && max > 0 && x0 >= 0 && y0 >= 0 && x0 + w <= SIZE && y0 + h <= SIZE) {
         const cols = new Float64Array(w);
         for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) cols[x] += acc[(y * w + x) * 4 + 3] / 255;
         const peak = Math.max(...cols); let xs = [];

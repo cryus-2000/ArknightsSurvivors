@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+"""进阶杂兵出手特效样张（docs/425 §12.32）：图鉴敌人演示（真实 AI、不死演示靶、只有这一只）里录一段原速 mp4，
+A / B 两个方向前后拼成一条，左上角标方向。经 godot_runner 静音起 tests/adv_fx_capture.tscn，30 帧，960×540 取正中 480×270、最近邻放大 4 倍到 1920×1080。
+没有音轨（夹具不接音频）。
+
+用法：python tools/adv_fx_sample.py slider_adv --secs 9 --orbit 60
+      python tools/adv_fx_sample.py snsbr_adv --theme sami --secs 9 --frozen_from 150
+输出：主仓库 Claude outputs/adv_mobs_1205/fx/<id>_AB.mp4
+"""
+import argparse, glob, os, shutil, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import godot_runner as GR
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ap = argparse.ArgumentParser()
+ap.add_argument("type")
+ap.add_argument("--theme", default="deep_sea")
+ap.add_argument("--secs", type=float, default=9.0)
+ap.add_argument("--orbit", type=float, default=0.0)
+ap.add_argument("--frozen_from", type=int, default=-1)
+ap.add_argument("--name", default="")
+ap.add_argument("--dirs", default="1,2", help="要录的方向（0 = 不加特效，同基础型）")
+a = ap.parse_args()
+
+OUT = os.path.join(GR.common_root(), "Claude outputs", "adv_mobs_1205", "fx")
+os.makedirs(OUT, exist_ok=True)
+GR.ensure_imported(os.path.join(ROOT, "game"))
+from PIL import Image, ImageDraw, ImageFont
+font = ImageFont.truetype(r"C:\Windows\Fonts\msyh.ttc", 30)
+CROP = (240, 135, 720, 405)   # 960×540 正中一半（演示靶与敌人都在这块），放大 4 倍
+LBL = {"0": "不加特效（同基础型）", "1": "方向 A", "2": "方向 B"}
+seq = os.path.join(GR.common_root(), "build", "adv_fx_sample", a.type, "seq")
+shutil.rmtree(seq, ignore_errors=True)
+os.makedirs(seq)
+n = 0
+for dv in a.dirs.split(","):
+    fdir = os.path.join(GR.common_root(), "build", "adv_fx_sample", a.type, "d" + dv)
+    shutil.rmtree(fdir, ignore_errors=True)
+    os.makedirs(fdir)
+    args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--resolution", "960x540", "res://tests/adv_fx_capture.tscn", "--",
+            "--theme=" + a.theme, "--enemy=" + a.type, "--advfx=" + dv, "--frames=%d" % int(a.secs * 30), "--capture=" + fdir.replace(os.sep, "/"),
+            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from]
+    out, err, to = GR.run_godot(args, 900)
+    errs = GR.script_errors(out, err)
+    fs = sorted(glob.glob(os.path.join(fdir, "f*.png")))
+    if errs or to or not fs:
+        print("失败", dv, "超时" if to else "；".join(errs[:3]), len(fs))
+        print(out[-2000:], err[-2000:])
+        sys.exit(1)
+    text = "%s · %s" % (a.name or a.type, LBL.get(dv, dv))
+    for p in fs:
+        im = Image.open(p).convert("RGB").crop(CROP).resize((1920, 1080), Image.NEAREST)
+        d = ImageDraw.Draw(im)
+        w = d.textlength(text, font=font)
+        d.rectangle([0, 0, 24 + w, 50], fill=(10, 16, 24))
+        d.text((12, 6), text, font=font, fill=(235, 240, 245))
+        im.save(os.path.join(seq, "s%05d.png" % n))
+        n += 1
+import imageio_ffmpeg
+ff = imageio_ffmpeg.get_ffmpeg_exe()
+final = os.path.join(OUT, "%s_AB.mp4" % a.type)
+crf = 18
+while True:
+    subprocess.run([ff, "-y", "-loglevel", "error", "-framerate", "30", "-i", os.path.join(seq, "s%05d.png"), "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",
+                    "-pix_fmt", "yuv420p", final], check=True)
+    mb = os.path.getsize(final) / 1048576.0
+    if mb <= 29.0 or crf >= 34:
+        break
+    crf += 2
+print("帧", n, "；crf", crf, "；%.1f MiB" % mb, final)

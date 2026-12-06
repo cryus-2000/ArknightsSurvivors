@@ -1,0 +1,15 @@
+{
+ "id": "adv_floater_adv",
+ "src": "adv_floater_adv.src.json",
+ "name": "富营养的飘航者",
+ "pack": {
+  "scale": 0.1413,
+  "root": [
+   64,
+   120
+  ],
+  "palette_png": ""
+ },
+ "skipAdditive": true,
+ "_doc": "进阶杂兵「富营养的飘航者」（ds_floater2）：tools/spine_px_adv.py 生成"
+}

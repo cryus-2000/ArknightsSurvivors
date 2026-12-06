@@ -1276,7 +1276,7 @@ func horde_plan(mix: Dictionary, n: int) -> Array:
 
 
 func spawn_enemy(type: String, pos: Vector2) -> Dictionary:
-	var e := new_enemy(type, pos)
+	var e := new_enemy(adv_swap(type), pos)
 	# 休眠的敌人（钵海收割者）从屏幕外刷出来就看不到了：改放到主控周围 330–480 的海床上当伏兵；大群里的会在刷出后唤醒
 	if e.dormant and pos.distance_to(g.ppos) > 700.0:
 		e.pos = g.map.push_out(g.ppos + Vector2.from_angle(g.rng_spawn.randf() * TAU) * g.rng_spawn.randf_range(330.0, 480.0), e.r)
@@ -1285,6 +1285,20 @@ func spawn_enemy(type: String, pos: Vector2) -> Dictionary:
 	g.enemies_sys.admit(e)   # 唯一出生口（docs/101 B5）：槽位 + id 表
 	check_enemy(e, type)
 	return e
+
+
+## 危机合约「进阶杂兵」（docs/425 §12.30）：有进阶型的基础型按 balance enemy/adv_frac 换掉（Ⅰ 1/3、Ⅱ 全部）。
+## 用独立随机流 g.rng_adv（不碰 rng_spawn，同种子配对的刷怪序列不变）；全换（≥ 1）时不抽；没开条目时直接返回、一次不抽
+func adv_swap(type: String) -> String:
+	var a: String = D.ADV_OF.get(type, "")
+	if a == "":
+		return type
+	var f: float = Bal.v("enemy/adv_frac", 0.0)
+	if f <= 0.0:
+		return type
+	if f >= 1.0 or g.rng_adv.randf() < f:
+		return a
+	return type
 
 
 ## 敌人字典字段校验（2026-09-26，docs/39）：以 new_enemy 的字段为模板，测试运行（带 --xxx 参数）时检查每个加入 g.enemies 的字典；

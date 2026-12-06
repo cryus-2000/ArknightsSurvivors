@@ -51,6 +51,10 @@ const ENTRIES := [
 	{"id": "elite", "name": "精英强化", "short": "精英强化", "group": 3, "icon": "elite", "cal": "ok",
 		"lv": [1], "fx": ["精英生命与伤害 +30%"],
 		"eff": [{"bm": {"enemy/elite_hp_mult": 1.3, "enemy/elite_dmg_mult": 1.3}}]},
+	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
+	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "code",
+		"lv": [3, 6], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],
+		"eff": [{"bs": {"enemy/adv_frac": 0.3334}}, {"bs": {"enemy/adv_frac": 1.0}}]},
 	{"id": "inert", "name": "源石环境：惰性", "short": "惰性", "group": 3, "icon": "frost", "cal": "ok",
 		"lv": [3, 4], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +50%"],
 		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}},
