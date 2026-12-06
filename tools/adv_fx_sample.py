@@ -22,6 +22,7 @@ ap.add_argument("--orbit", type=float, default=0.0)
 ap.add_argument("--frozen_from", type=int, default=-1)
 ap.add_argument("--name", default="")
 ap.add_argument("--cold_demo", action="store_true", help="凿冰人：两只夹击、推进寒冷量表，录出连中冻住的过程（见夹具说明）")
+ap.add_argument("--crowd_from", type=int, default=-1, help="凿冰人：从该帧起再来两只从上下围上来，看出手位错开")
 ap.add_argument("--dirs", default="1", help="要录的版本（0 = 不加特效，同基础型；1 = 加）")
 a = ap.parse_args()
 
@@ -41,7 +42,7 @@ for dv in a.dirs.split(","):
     os.makedirs(fdir)
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--resolution", "960x540", "res://tests/adv_fx_capture.tscn", "--",
             "--theme=" + a.theme, "--enemy=" + a.type, "--advfx=" + dv, "--frames=%d" % int(a.secs * 30), "--capture=" + fdir.replace(os.sep, "/"),
-            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else [])
+            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else [])
     out, err, to = GR.run_godot(args, 900)
     errs = GR.script_errors(out, err)
     fs = sorted(glob.glob(os.path.join(fdir, "f*.png")))
@@ -68,7 +69,7 @@ for dv in a.dirs.split(","):
         n += 1
 import imageio_ffmpeg
 ff = imageio_ffmpeg.get_ffmpeg_exe()
-final = os.path.join(OUT, "%s_v2.mp4" % a.type)
+final = os.path.join(OUT, "%s_%s.mp4" % (a.type, a.name or "v2"))
 crf = 18
 while True:
     subprocess.run([ff, "-y", "-loglevel", "error", "-framerate", "30", "-i", os.path.join(seq, "s%05d.png"), "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",

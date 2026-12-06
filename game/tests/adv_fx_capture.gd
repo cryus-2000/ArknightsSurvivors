@@ -4,6 +4,7 @@ extends Node
 ##   [--orbit=<像素/秒>] 演示靶绕原点慢慢走（滑动者冲空才会二段冲）；[--frozen_from=<帧>] 从该帧起把队长置为冻结（演示凿冰人打冻结目标，场景条件）
 ##   [--cold_demo] 凿冰人连中冻住（12-06 协调人：要录出被打到冻住的过程）：再放一只同种敌人从另一侧夹击，逐帧推进萨米寒冷量表（mech_cold.on_player_tick），
 ##     并把圈内寒冷回落（decay_in 50/秒）关掉——正式局里单只凿冰人 1.8 秒一击 +20 冻不住人（回落更快、冷却 1.8 长过冻结 1.75），冻住要靠圈外或多只围攻，这是场景条件
+##   [--crowd_from=<帧>] 从该帧起再放两只同种敌人从上 / 下方围上来（12-06 用户：多只别挤成一团，演示出手位错开）
 ## 每个 1/30 秒步长存一帧 PNG（30 fps 原速）
 var vp: SubViewport
 var g: Node
@@ -16,6 +17,7 @@ func _ready() -> void:
 	var frozen_from := -1
 	var advfx := 1
 	var cold_demo := false
+	var crowd_from := -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--enemy="): eid = a.substr(8)
 		elif a.begins_with("--capture="): dir = a.substr(10)
@@ -24,6 +26,7 @@ func _ready() -> void:
 		elif a.begins_with("--frozen_from="): frozen_from = int(a.substr(14))
 		elif a.begins_with("--advfx="): advfx = int(a.substr(8))
 		elif a == "--cold_demo": cold_demo = true
+		elif a.begins_with("--crowd_from="): crowd_from = int(a.substr(13))
 	Bal.v("enemy/adv_fx", 1.0)
 	Bal._data["enemy"]["adv_fx"] = advfx
 	vp = SubViewport.new()
@@ -64,6 +67,10 @@ func _ready() -> void:
 			var e2: Dictionary = g.spawner.spawn_enemy(eid, e2_from)
 			e2.hp = 99999.0
 			e2.maxhp = 99999.0
+		if crowd_from >= 0 and (frame == crowd_from or frame == crowd_from + 12):
+			var ec: Dictionary = g.spawner.spawn_enemy(eid, g.ppos + (Vector2(30.0, -190.0) if frame == crowd_from else Vector2(-40.0, 190.0)))
+			ec.hp = 99999.0
+			ec.maxhp = 99999.0
 		g.enemy_demo.step(1.0 / 30.0)
 		if cm != null:
 			cm.on_player_tick(1.0 / 30.0)

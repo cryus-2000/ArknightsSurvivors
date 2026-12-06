@@ -363,13 +363,35 @@ static func _draw_fx(wv: W) -> void:
 				for q in 4:
 					var ang: float = f.seed + q * 1.7
 					g.wcv.draw_circle(f.pos + Vector2(cos(ang) * f.r * (0.6 + k), sin(ang) * f.r * 0.3 - 6.0 * k), 2.5 * a, Color(1.8, 2.0, 2.0, 0.8 * a))
+			"thrust":
+				# 直线刺光（进阶凿冰人前刺，render/adv_fx.gd）：从 pos 沿 dir 拉出的细长尖锥，按美术像素格画（core 主体 / edge 外沿），
+				# 前 grow 比例的寿命里由短拉长、亮度过曝，之后整条由亮转淡
+				var tk: float = (f.max - f.life) / f.max
+				var gw: float = float(f.get("grow", 0.3))
+				var L: float = float(f.len) * minf(1.0, tk / gw)
+				var ta: float = 1.0 if tk < gw else clampf(f.life / (f.max * (1.0 - gw)), 0.0, 1.0)
+				var hot: float = 1.0 + 0.5 * clampf(1.0 - tk / gw, 0.0, 1.0)
+				var dd: Vector2 = f.dir
+				var nn := Vector2(-dd.y, dd.x)
+				var px: float = g.PX
+				var cc: Color = f.core
+				var ec: Color = f.edge
+				for i in int(L / px):
+					var u: float = i * px
+					var hw: float = float(f.w) * (1.0 - u / float(f.len))
+					var nv: int = int(round(hw / px))
+					for v in range(-nv, nv + 1):
+						var q: Vector2 = ((f.pos + dd * u + nn * v * px) / px).floor() * px
+						var c2: Color = cc if absi(v) < nv or nv == 0 else ec
+						g.wcv.draw_rect(Rect2(q, Vector2(px, px)), Color(c2.r * hot, c2.g * hot, c2.b * hot, c2.a * ta))
 			"glint":
 				# 竖直闪光（换剑）：十字星从中间展开再收
 				var k := 1.0 - a
-				var L: float = 60.0 * sin(k * PI)
-				g.wcv.draw_line(f.pos + Vector2(0, -L), f.pos + Vector2(0, L), Color(2.0, 2.0, 2.0, a), 3.0)
-				g.wcv.draw_line(f.pos + Vector2(-L * 0.4, 0), f.pos + Vector2(L * 0.4, 0), Color(2.0, 2.0, 2.0, a), 2.0)
-				g.wcv.draw_circle(f.pos, 6.0 * a, Color(2.0, 2.0, 2.0, a))
+				var gs: float = float(f.get("s", 1.0))   # s：尺寸倍率（进阶凿冰人命中的镐尖小亮点用 0.25）
+				var L: float = 60.0 * gs * sin(k * PI)
+				g.wcv.draw_line(f.pos + Vector2(0, -L), f.pos + Vector2(0, L), Color(2.0, 2.0, 2.0, a), maxf(1.0, 3.0 * gs * 2.0) if gs < 1.0 else 3.0)
+				g.wcv.draw_line(f.pos + Vector2(-L * (1.0 if gs < 1.0 else 0.4), 0), f.pos + Vector2(L * (1.0 if gs < 1.0 else 0.4), 0), Color(2.0, 2.0, 2.0, a), 2.0)
+				g.wcv.draw_circle(f.pos, 6.0 * gs * 2.0 * a if gs < 1.0 else 6.0 * a, Color(2.0, 2.0, 2.0, a))
 			"lob_shell":
 				# 轰击炮弹（圣徒伊比利亚，docs/95 §6.2 C）：纯画面，从本体沿抛物线飞向落点圈心，地面画随高度缩放的阴影；Codex proj_saint_shell 缺图走程序圆弹
 				var u: float = 1.0 - a

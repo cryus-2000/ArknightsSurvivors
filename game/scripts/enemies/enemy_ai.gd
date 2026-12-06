@@ -228,28 +228,63 @@ func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, s
 	var t: float = float(e.get("chop_t", -1.0))
 	if t >= 0.0:
 		e.chop_t = t + dt
+		_chop_claim(e, 0)
 		if t < wind and t + dt >= wind:
 			_chop_hit(e, c, reach, dist)
 		if t + dt >= wind + float(c.get("rec", 0.4)):
 			e.chop_t = -1.0
 		return Vector2.ZERO
-	# 侧视出手：近身后走到队长左 / 右侧的出手位（横向 reach、同一高度），镐是竖着劈的，从正上 / 正下方劈读不出来
+	# 侧视出手：近身后走到队长左 / 右侧的出手位（同一高度附近），镐是横着刺的，从正上 / 正下方刺读不出来。
+	# 多只围上来时各占一个出手位（12-06 用户：别挤成一团）：左右两侧 × 三档（正中 0.9 reach / 偏上近 0.72 / 偏下远 1.05），都在前刺判定带内
 	if dist > reach * 3.0:
 		return Vector2.INF
 	var off: Vector2 = e.pos - g.ppos
-	var side: float = signf(off.x) if absf(off.x) > 1.0 else 1.0
-	var slot: Vector2 = g.ppos + Vector2(side * reach * 0.9, 0.0)
+	var si: int = _chop_claim(e, signi(int(signf(off.x))) if absf(off.x) > 1.0 else 1)
+	var sl: Array = CHOP_SLOTS[si] if si >= 0 else [signf(off.x) if absf(off.x) > 1.0 else 1.0, 0.9, 0.0]
+	var side: float = float(sl[0])
+	var slot: Vector2 = g.ppos + Vector2(side * reach * float(sl[1]), float(sl[2]))
 	var to_slot: Vector2 = slot - e.pos
 	e.fx = -side
-	var in_slot: bool = absf(off.y) < 14.0 and absf(off.x) > reach * 0.6 and dist <= reach
+	var in_slot: bool = to_slot.length() < 10.0 and signf(off.x) == side
 	if in_slot and e.stun <= 0.0 and g.bai.cd_ready(e, "chop", float(c.get("cd", 1.8))):
 		e["chop_t"] = 0.0
 		e["chop_dir"] = Vector2(-side, 0.0)
 		adv_log("chop", e)
 		return Vector2.ZERO
-	if to_slot.length() < 4.0 or (in_slot and absf(off.x) <= reach):
+	if to_slot.length() < 4.0:
 		return Vector2.ZERO
 	return to_slot.normalized() * minf(spd, to_slot.length() * 8.0)
+
+
+## 出手位：[侧（+1 = 队长右边）, 横向距离 × reach, 纵向偏移]；先占先得，0.5 秒没刷新或占位的死了就空出来
+const CHOP_SLOTS := [[1, 0.9, 0.0], [-1, 0.9, 0.0], [1, 0.72, -20.0], [-1, 0.72, -20.0], [1, 1.05, 20.0], [-1, 1.05, 20.0]]
+var _chop_hold := [[null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0]]
+
+
+## 刷新 / 认领出手位，返回下标（-1 = 全满，退回旧的单一侧位）。pref_side = 0 只刷新已占的位、不新认领（出手中）
+func _chop_claim(e: Dictionary, pref_side: int) -> int:
+	var mine: int = int(e.get("chop_slot", -1))
+	if mine >= 0 and is_same(_chop_hold[mine][0], e):
+		_chop_hold[mine][1] = g.t
+		return mine
+	if pref_side == 0:
+		return -1
+	var best := -1
+	var bd := INF
+	for i in CHOP_SLOTS.size():
+		var h: Array = _chop_hold[i]
+		var free: bool = h[0] == null or g.t - float(h[1]) > 0.5 or g.t < float(h[1]) or (h[0] as Dictionary).get("dead", false) or float((h[0] as Dictionary).get("hp", 1.0)) <= 0.0
+		if not free:
+			continue
+		var sp: Vector2 = g.ppos + Vector2(float(CHOP_SLOTS[i][0]) * 70.0, float(CHOP_SLOTS[i][2]))
+		var d: float = e.pos.distance_to(sp) + (0.0 if int(CHOP_SLOTS[i][0]) == pref_side else 40.0)
+		if d < bd:
+			bd = d
+			best = i
+	if best >= 0:
+		_chop_hold[best] = [e, g.t]
+	e["chop_slot"] = best
+	return best
 
 
 func _chop_hit(e: Dictionary, c: Dictionary, reach: float, dist: float) -> void:
