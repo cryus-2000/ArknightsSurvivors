@@ -10,6 +10,7 @@ const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const AdvFx = preload("res://scripts/render/adv_fx.gd")
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环 / 爆点（协调人 12-06：旧细环 / 半透明盘统一改）
 const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247，render/late_read）
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
@@ -217,6 +218,10 @@ static func _draw_fx(wv: W) -> void:
 				var rr: float = f.r * (1.15 - a * 0.3)
 				g.wcv.draw_arc(f.pos, rr, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.9), 4.0)
 				g.wcv.draw_arc(f.pos, rr - 6.0, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.35), 2.0)
+			"pxring", "pxblast":
+				if f.kind == "pxring" and f.get("enemy", false) and Bal.v("render/foe_ring_fx", 1.0) <= 0.0:
+					continue   # 同 ring：敌方结算后的装饰环可整类关掉（docs/139 §8）
+				PxShape.draw_fx(g.wcv, f, a)
 			"spark":
 				g.wcv.draw_rect(Rect2(f.pos.round(), Vector2(f.sz, f.sz)), Color(f.col.r, f.col.g, f.col.b, a))
 			"mote":

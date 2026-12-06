@@ -4,6 +4,7 @@ extends RefCounted
 
 const LaserDraw = preload("res://scripts/render/laser_draw.gd")
 const AdvFx = preload("res://scripts/render/adv_fx.gd")   # 进阶杂兵贴地画面（groove）
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（协调人 12-06）
 const FinalAttackDraw = preload("res://scripts/render/boss_attack_draw.gd")
 const IsharTell = preload("res://scripts/render/ishar_tell_draw.gd")
 const MidCardDraw = preload("res://scripts/render/mid_card_draw.gd")   # 塑路者 / 接潮组弹体与预警（docs/170）
@@ -1823,6 +1824,15 @@ func _draw_shock(sh: Dictionary) -> void:
 		return
 	var a: float = maxf(0.6, 1.0 - sh.r / sh.maxr)
 	var tc: Color = sh.get("col", ENEMY_TELL)   # 缺口环（大群之歌）用 Boss 主题色，普通冲击环洋红
+	if not sh.get("boss", false) and float(sh.get("gap_half", 0.0)) <= 0.0:
+		# 小怪冲击环（奠基者踏地等，协调人 12-06）：细环 + 半透明宽带改成硬边像素块环——深色衬底 6 px、本色 4 px、白芯 2 px，
+		# 地面椭圆（× ground_y，和判定一致）；不再画半透明宽带
+		var gy: float = ground_y()
+		var sd: int = int(absf(sh.pos.x * 3.0 + sh.pos.y * 5.0)) % 997
+		PxShape.ring(g.wcv, sh.pos, sh.r, 6.0, Color(0.03, 0.03, 0.06, 0.8 * a), gy, 0.0, 3, sd)
+		PxShape.ring(g.wcv, sh.pos, sh.r, 4.0, Color(tc.r, tc.g, tc.b, a), gy, 0.0, 3, sd)
+		PxShape.ring(g.wcv, sh.pos, sh.r, 2.0, Color(1.4, 1.4, 1.4, a), gy, 0.0, 3, sd)
+		return
 	g.wcv.draw_set_transform(sh.pos, 0.0, Vector2(1.0, ground_y()))   # 地面椭圆，和判定一致（docs/48 ①）
 	var gh: float = float(sh.get("gap_half", 0.0))
 	var gaps: Array = sh.get("gaps", []) if gh > 0.0 else []
@@ -2555,7 +2565,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 	var body: String = c[8]
 	var wht: String = c[16]
 	if e.flash > 0.0 and c[19] != "":
-		# 重画受击姿态（*_wound，1 帧）：受击闪白那几帧换姿态，白剪影同姿态
+		# 重画受击姿态（*_wound，1 帧）：受击闪的那几帧换姿态，按轮廓的浅白叠层同姿态
 		body = c[19]
 		wht = body + "_white"
 		ra = c[20]
@@ -2588,34 +2598,27 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		var src := Rect2(o.x + fw * frame, o.y, fw, ra[3])
 		var size := Vector2(fw, ra[3]) * sc
 		var p: Vector2 = bpos + g.draw_off
-		var rw = rw_all if e.flash > 0.0 else null
-		var wcol: Color
-		if rw != null:
-			var rc: Color = Fxr.react_col(g, e)
-			if rc.a == 0.0:
-				rw = null
-			else:
-				var ha: float = 0.9 if e.elite else flash_a
-				wcol = Color(1, 1, 1, ha) if rc.a < 0.0 else Color(rc.r, rc.g, rc.b, minf(rc.a, ha + 0.1))   # 同 _draw_enemy_full（配方受击色透明度封顶 hit_a + 0.1）
+		# 12-06 协调人：受击不再整只刷成白剪影（雪地上读成白方块），本体按 _hit_lift 提亮 + 按轮廓叠一层浅白（_hit_white）
+		var bcol: Color = _rimc(_hit_lift(e, c[11]) * _act_mod)
+		var wcol: Color = _hit_white(e)
+		var rw = rw_all if wcol.a > 0.0 else null
 		if flip:
 			g.wcv.draw_set_transform(p.round(), 0.0, Vector2(-1, 1))
 			var rf := Rect2(-size * anc, size)
-			g.wcv.draw_texture_rect_region(ra[0], rf, src, _rimc(c[11] * _act_mod))
+			g.wcv.draw_texture_rect_region(ra[0], rf, src, bcol)
 			if rw != null:
 				g.wcv.draw_texture_rect_region(rw[0], rf, src, wcol * _act_mod)
 			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			var rn := Rect2((p - size * anc).round(), size)
-			g.wcv.draw_texture_rect_region(ra[0], rn, src, _rimc(c[11] * _act_mod))
+			g.wcv.draw_texture_rect_region(ra[0], rn, src, bcol)
 			if rw != null:
 				g.wcv.draw_texture_rect_region(rw[0], rn, src, wcol * _act_mod)
 	else:
-		_espr(body, frames, frame, bpos, sc, flip, c[11], anc, sq)
-		if e.flash > 0.0:
-			var rc2: Color = Fxr.react_col(g, e)
-			if rc2.a != 0.0:
-				var ha2: float = 0.9 if e.elite else flash_a
-				_espr(wht, frames, frame, bpos, sc, flip, Color(1, 1, 1, ha2) if rc2.a < 0.0 else Color(rc2.r, rc2.g, rc2.b, minf(rc2.a, ha2 + 0.1)), anc, sq)
+		_espr(body, frames, frame, bpos, sc, flip, _hit_lift(e, c[11]), anc, sq)
+		var wc2: Color = _hit_white(e)
+		if wc2.a > 0.0:
+			_espr(wht, frames, frame, bpos, sc, flip, wc2, anc, sq)
 	if g.optical_on and _rec == null:
 		_glow_pts(body, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
 	if _rec == null and e.affix != "":
@@ -2628,6 +2631,39 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		var wp: Vector2 = e.pos + Vector2(e.r * 0.8 + 6.0, -e.r - 4.0)
 		weak_marks.append([wp, wc])
 	g.draw_off = Vector2.ZERO
+
+
+## 受击闪（协调人 12-06，普通怪 / 精英；Boss 仍走白剪影叠层）：不再整只刷成白剪影，改成本体颜色乘亮 + 浅白叠层（_hit_white）——
+## 本体像素按自己的明暗一起提亮（中间调接近白、深色描边仍深），轮廓和细节都在，不会读成白方块。
+## 亮度 = 1 + 4 × 原白闪透明度（普通怪随 ecrowd / 集体白闪封顶降，精英 0.9）；配方受击色（Fxr.react_col）按本人色提亮。
+## 只在 flash > 0 时生效；画法缓存的两条路径和原路径共用这一个函数（--dccheck 比对一致）
+func _hit_lift(e: Dictionary, col: Color) -> Color:
+	if e.flash <= 0.0 or e.boss:
+		return col
+	var rc: Color = Fxr.react_col(g, e)
+	if rc.a == 0.0:
+		return col
+	var ha: float = 0.9 if e.elite else flash_a
+	var m := Color(1.0, 1.0, 1.0)
+	if rc.a < 0.0:
+		var k: float = 1.0 + 4.0 * ha   # 12-06 实测：1.7 倍在深色萨米杂兵上几乎看不出（集体闪白封顶后 ha 只有 0.5），提到 4 倍
+		m = Color(k, k, k)
+	else:
+		var hk: float = 4.0 * minf(rc.a, ha + 0.1)
+		m = Color(1.0 + rc.r * hk, 1.0 + rc.g * hk, 1.0 + rc.b * hk)
+	return Color(col.r * m.r, col.g * m.g, col.b * m.b, col.a)
+
+
+## 受击闪的浅白叠层（同上，普通怪 / 精英）：按贴图轮廓的白剪影，只用原白闪的 40% 透明度——深色本体（萨米杂兵）乘亮不够时托一下，
+## 但不再整只刷白成一块；a = 0 时不画。配方受击色按本人色
+func _hit_white(e: Dictionary) -> Color:
+	if e.flash <= 0.0 or e.boss:
+		return Color(1, 1, 1, 0)
+	var rc: Color = Fxr.react_col(g, e)
+	if rc.a == 0.0:
+		return Color(1, 1, 1, 0)
+	var ha: float = (0.9 if e.elite else flash_a) * 0.4
+	return Color(1, 1, 1, ha) if rc.a < 0.0 else Color(rc.r, rc.g, rc.b, minf(rc.a, ha + 0.04))
 
 
 ## 贴图绘制的包装：--dccheck 比对时只记参数（含 draw_off，vfx.spr / _spr_outline 会加上它），平时直接画
@@ -3232,12 +3268,16 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	var bfx: int = _burst_fx_frame(e)
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)
-	_espr(name, frames, frame, bpos, sc, flip, col, anc, sq)
+	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
 	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
-	if e.flash > 0.0:
-		# 受击白闪：普通怪随 ecrowd 降到 declutter flash_a（缺省 0.9 = 不变）；精英 / Boss 照旧
-		var hit_a: float = g.vfx.boss_flash_alpha(e, Bal.v("fx/flash_boss", 0.5)) if e.boss else (0.9 if e.elite else flash_a)   # Boss 白闪 50%（docs/127 C3：大体型整块变白刺眼）、限频淡出（docs/137）
+	if e.flash > 0.0 and not e.boss:
+		var wc3: Color = _hit_white(e)
+		if wc3.a > 0.0:
+			_espr(name + "_white", frames, frame, bpos, sc, flip, wc3, anc, sq)
+	elif e.flash > 0.0 and e.boss:
+		# 受击白闪：只剩 Boss 走白剪影叠层；普通怪 / 精英改成本体提亮（_hit_lift，协调人 12-06）
+		var hit_a: float = g.vfx.boss_flash_alpha(e, Bal.v("fx/flash_boss", 0.5))   # Boss 白闪 50%（docs/127 C3：大体型整块变白刺眼）、限频淡出（docs/137）
 		var rc3: Color = Fxr.react_col(g, e)   # 配方受击反应：闪本人色（Boss 不接管，react_col 对 Boss 返回 a < 0）
 		if rc3.a != 0.0:
 			_espr(name + "_white", frames, frame, bpos, sc, flip, Color(1, 1, 1, hit_a) if rc3.a < 0.0 else Color(rc3.r, rc3.g, rc3.b, minf(rc3.a, hit_a + 0.1)), anc, sq)

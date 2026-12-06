@@ -26,6 +26,8 @@ ap.add_argument("--crowd_from", type=int, default=-1, help="凿冰人：从该�
 ap.add_argument("--hurt_at", type=int, default=-1)
 ap.add_argument("--herd", type=int, default=0)
 ap.add_argument("--kill_at", default="")
+ap.add_argument("--grid", action="store_true", help="全部普通怪排网格、奇数帧闪白（排查闪白方块）")
+ap.add_argument("--flash", action="store_true", help="每 10 帧让全部敌人受击闪白 3 帧（闪白画法对照）")
 ap.add_argument("--dirs", default="1", help="要录的版本（0 = 不加特效，同基础型；1 = 加）")
 a = ap.parse_args()
 
@@ -45,8 +47,10 @@ for dv in a.dirs.split(","):
     os.makedirs(fdir)
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--resolution", "960x540", "res://tests/adv_fx_capture.tscn", "--",
             "--theme=" + a.theme, "--enemy=" + a.type, "--advfx=" + dv, "--frames=%d" % int(a.secs * 30), "--capture=" + fdir.replace(os.sep, "/"),
-            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else []) +         (["--hurt_at=%d" % a.hurt_at] if a.hurt_at >= 0 else []) + (["--herd=%d" % a.herd] if a.herd > 0 else []) + (["--kill_at=" + a.kill_at] if a.kill_at else [])
+            "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else []) +         (["--hurt_at=%d" % a.hurt_at] if a.hurt_at >= 0 else []) + (["--herd=%d" % a.herd] if a.herd > 0 else []) + (["--kill_at=" + a.kill_at] if a.kill_at else []) + (["--flash"] if a.flash else []) + (["--grid"] if a.grid else [])
     out, err, to = GR.run_godot(args, 900)
+    if a.grid:
+        print([l for l in out.splitlines() if l.startswith("GRID")])
     if os.environ.get("ADVFX_LIST"):   # 排查环 / 盘归属：夹具逐帧打印的特效来源清单
         open(os.path.join(fdir, "fxlist.txt"), "w", encoding="utf-8").write("\n".join(l for l in out.splitlines() if l.startswith("FXL")))
     errs = GR.script_errors(out, err)

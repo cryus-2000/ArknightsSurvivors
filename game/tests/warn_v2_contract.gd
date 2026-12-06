@@ -6,6 +6,8 @@ class DrawSpy extends RefCounted:
 	var calls: Array = []
 	func draw_polyline(points, col, width):
 		calls.append({"points": points, "col": col, "width": width})
+	func draw_rect(rect, col, _filled := true, _w := -1.0):
+		calls.append({"rect": rect, "col": col, "width": rect.size.x})
 
 func _initialize() -> void:
 	var settings := Bal.sec("render")
@@ -26,7 +28,8 @@ func _initialize() -> void:
 	var points := Warn.timer_points(g, sweep)
 	assert(points[0] == Vector2(50, 10) and points[1] == Vector2(50, -10), "line timer moves inside fixed rails")
 	Warn.outline(g, sweep)
-	assert(spy.calls.size() == 1 and spy.calls[0].col.a <= 0.45 and spy.calls[0].width == 2.0, "dim has one thin faint line, no backing or timer")
+	# 12-06 起像素块画法：dim 只有一层暗色实心块（4 px = 2 美术像素），无深色衬底、无计时线
+	assert(spy.calls.size() > 0 and spy.calls.all(func(c): return c.has("rect") and c.width == 4.0 and c.col.r <= 0.45 and c.col.a >= 0.99), "dim has one dark solid pixel edge, no backing or timer")
 	sweep.shape = "cone"
 	sweep.half = 0.6
 	sweep.r = 100.0

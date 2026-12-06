@@ -1,6 +1,7 @@
 extends RefCounted
 ## Optional minion warning presentation. Never changes warning state or hit geometry.
 const Bal = preload("res://scripts/core/balance.gd")
+const PxShape = preload("res://scripts/render/px_shape.gd")
 
 static func owns(w: Dictionary) -> bool:
 	if Bal.v("render/warn_v2", 0.0) <= 0.0:
@@ -66,8 +67,10 @@ static func timer(g, w: Dictionary, c: Color) -> void:
 
 static func stroke(g, points: PackedVector2Array, c: Color, width: float, dim := false) -> void:
 	# A fixed dark keyline separates the boundary from both bright VFX and dark terrain.
-	g.wcv.draw_polyline(points, Color(0.025, 0.035, 0.055, 0.65 if dim else 0.96), width + (2.0 if dim else 4.0))
-	g.wcv.draw_polyline(points, c, width)
+	# 12-06 协调人：平滑细折线改硬边像素块（docs/spec/fx.md §0）；本色至少 2 美术像素宽，深色键线再宽 2 美术像素
+	var wd: float = maxf(4.0, width)
+	PxShape.line(g.wcv, points, wd + 4.0, Color(0.025, 0.035, 0.055, 0.65 if dim else 0.96))
+	PxShape.line(g.wcv, points, wd, c)
 
 static func outline(g, w: Dictionary) -> void:
 	var u := urgency(w)
@@ -77,10 +80,10 @@ static func outline(g, w: Dictionary) -> void:
 	pts.append(pts[0])
 	if w.get("dim", false):
 		# Not on the leader's collision path: keep the extent readable without urgency marks.
-		g.wcv.draw_polyline(pts, Color(0.64, 0.12, 0.19, 0.4), 2.0)
+		PxShape.line(g.wcv, pts, 4.0, Color(0.40, 0.09, 0.13))   # 不在队长路径上：暗一档的实色像素边、不垫键线（原来 40% 透明细线）
 		return
 	# PX=2: one art pixel normally, two in the last 0.3 s; no moving or flashing fill.
-	var width := 4.0 if u > 0.0 else 2.0
+	var width := 6.0 if u > 0.0 else 4.0   # 12-06：像素块画法下最细 2 美术像素，最后 0.3 秒 3 美术像素
 	stroke(g, pts, c, width)
 	if str(w.shape) == "line" and str(w.get("act", "")) in ["stab", "dash"]:
 		var d := Vector2.from_angle(w.ang)
