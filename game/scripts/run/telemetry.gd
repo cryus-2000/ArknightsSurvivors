@@ -114,7 +114,8 @@ var tl: Array = []              # 死前时间线：每 0.5 秒一格 [t, 生命
 var tl_next := 0.0
 var near_miss: Array = []       # 险境快照：生命首次 < 20% 时存（每局最多 3 份，两份间隔 ≥ 20 秒）：{t, hp, tl, src}
 var near_cool := -99.0
-var ult: Array = []             # 占位（终结技 / 连携 / 连携终结技）：[t, 干员, kind(q/e/chain), 命中, 伤害, 击杀, 生命%]；ult-proto 合入后对齐字段名，现在不写
+var op_ult_kills: Dictionary = {}   # 干员 id -> 终结技击杀数：致死那一下带「终结技」标签（12-04 填上原 ult 占位；只是记账，不参与玩法）
+var op_boss_kill: Dictionary = {}   # 干员 id -> 击倒 Boss 次数：Boss 致死那一下的干员（没有就取最后命中它的干员；12-04，危机合约结算称号）
 var cap_stats := {"hits": 0, "zero": 0, "pre": 0.0, "post": 0.0, "one_n": 0, "one_cut": 0.0, "boss_n": 0, "boss_cut": 0.0, "any_n": 0, "any_cut": 0.0, "big_n": 0}
 ## 医疗差距遥测（docs/88，只在 --balance 下记，g.bot == null 时各调用点直接跳过）：按 0–3 / 3–6 / 6–9 / 9+ 分钟分段
 ##   sus.heal["来源·子项"] = [实际回进去, 给出的量（含溢出）]；sus.dr[干员 id] = 干员减伤（dmg_taken_mult，护甲前）挡掉的伤害；
@@ -528,11 +529,24 @@ func on_dmg(e: Dictionary, eff: float, raw: float, hd: Dictionary = {}) -> void:
 
 ## 参与击杀（combat.damage 里 kill 之前调用）：死前 KILL_WINDOW 秒内命中过这个敌人的干员各记一次；
 ## 致死那一下的干员也在 _hb 里（on_dmg 先记）。一个敌人可以记给多名干员，所以各行合计可能大于总击杀
-func on_kill_credit(e: Dictionary) -> void:
+func on_kill_credit(e: Dictionary, h: Dictionary = {}) -> void:
 	var hb = e.get("_hb")
 	e.erase("_hb")
 	if e.get("dead", false) or e.get("chest", false) or e.get("friendly", false) or hb == null:
 		return
+	# 致死那一下的干员（只读 h，不改任何战斗数据）：终结技击杀、击倒 Boss
+	var kop := str(h.get("op", ""))
+	if kop != "" and "终结技" in h.get("tags", []):
+		op_ult_kills[kop] = int(op_ult_kills.get(kop, 0)) + 1
+	if e.get("boss", false):
+		if kop == "":   # 没有致死那一下（最后一幕护盾碎直接倒下）：取最后命中它的干员
+			var lt := -1.0
+			for op in hb:
+				if float(hb[op]) > lt:
+					lt = float(hb[op])
+					kop = str(op)
+		if kop != "":
+			op_boss_kill[kop] = int(op_boss_kill.get(kop, 0)) + 1
 	for op in hb:
 		if float(hb[op]) >= g.t - KILL_WINDOW:
 			op_kills[op] = int(op_kills.get(op, 0)) + 1
@@ -824,7 +838,7 @@ func record(marks = null) -> Dictionary:
 			rec["mech_" + str(m.id)] = mr0
 	if rich:
 		rec["tel"] = "full"
-		rec["ult"] = ult
+		rec["ult"] = []   # 原占位数组的位置（按干员的终结技击杀改记在 op_ult_kills，这里输出保持不变）
 		if not bot_block.is_empty():
 			var cs := cap_stats.duplicate()
 			for k in ["pre", "post", "one_cut", "boss_cut", "any_cut"]:

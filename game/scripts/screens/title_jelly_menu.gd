@@ -19,6 +19,7 @@ const MENU := [
 	# B站 Toy「支持作者」奖励（docs/313）：只在 Toy 版、有奖励项时出现（title._menu_ids）。11-08 用户嫌底部一行太隐蔽，提到左侧入口，
 	# 还有没领的奖励时带「领 N 张」角标（N = 没领的项 × 每项张数，st.sup_badge）
 	{"id": 10, "cn": "支持作者", "en": "SUPPORT", "slot": "list", "icon": "support", "tier": 1},
+	{"id": 12, "cn": "危机合约", "en": "CONTINGENCY", "slot": "list", "icon": "contract", "tier": 2},   # 12-03 危机合约独立通道（docs/425 §10；screens/contract_screen.gd），通关常规后开放
 	{"id": 2, "cn": "Boss 演练", "en": "TRIAL", "slot": "list", "icon": "trial", "tier": 2, "tag": "测试版"},
 	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "foot"},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）；放底部一行，不挤左侧列表与集结出发
 	{"id": 4, "cn": "设置", "en": "SETTINGS", "slot": "foot"},
@@ -408,6 +409,9 @@ static func _icon(ci: CanvasItem, c: Vector2, kind: String, col: Color, k: float
 		"theme":   # 两枚交叠的菱形徽记（切换主题，docs/416）
 			ln.call([[-5, -11], [4, -2], [-5, 7], [-14, -2], [-5, -11]])
 			ln.call([[5, -7], [14, 2], [5, 11], [-4, 2]])
+		"contract":   # 三角徽记套小三角（危机合约赛季徽章的读法）
+			ln.call([[0, -12], [13, 10], [-13, 10], [0, -12]])
+			ln.call([[0, -3], [5, 6], [-5, 6], [0, -3]])
 		"trial":
 			ln.call([[-11, -10], [11, 10]])
 			ln.call([[-11, 10], [11, -10]])

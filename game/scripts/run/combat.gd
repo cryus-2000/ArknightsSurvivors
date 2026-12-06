@@ -489,7 +489,7 @@ func hurt(amount: float, ignore_armor := false, boss := false) -> float:
 	if g.ult != null:
 		g.ult.on_hurt(amount, {})   # 连携 C 类判定：近战命中 / 一次大伤害
 	g.rfx.on_hurt(g.dmg_src == "nerve", amount)
-	g.invuln = 0.45
+	g.invuln = Bal.v("protect/hit_invuln", 0.45)   # 受击无敌时间；危机合约「失去掩护」Ⅱ 改 0.35（docs/425 §12.2）
 	g.hurt_flash = 0.2
 	# 受击反馈按伤害占最大生命的比例分级
 	var sev := clampf(amount / g.max_hp / 0.12, 0.0, 1.0)
@@ -688,7 +688,7 @@ func add_cold(n: int) -> void:
 	var mx: int = int(enemy_knob("frost_max", 3.0))
 	g.cold = mini(g.cold + n, mx)
 	cold_cat = ctrl_hit_cat
-	g.cold_t = Bal.v("enemy/frost_dur", 3.0)
+	g.cold_t = Bal.v("enemy/frost_dur", 3.0) * Bal.v("enemy/ctrl_dur_mult", 1.0)   # 危机合约「惰性」Ⅱ：队长受到的控制时间倍率，缺省 1
 	sync_cold()
 	if g.cold >= mx:
 		g.cold_immune = Bal.v("enemy/frost_immune", 4.0)
@@ -709,6 +709,7 @@ func add_root(t: float, label: String) -> void:
 	if g.spawner.boss_alive():
 		slow_leader("root", t, Bal.v("boss/stun_as_slow_mult", 0.7), ctrl_hit_cat)
 		return
+	t *= Bal.v("enemy/ctrl_dur_mult", 1.0)
 	g.root_t = t
 	root_cat = ctrl_hit_cat
 	root_kind = label
@@ -988,11 +989,15 @@ func damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 
 
 var _dmg_depth := 0
+var _pdm := -1.0   # squad/player_dmg_mult 本局缓存（combat 每局新建；合约覆盖层在建局时已写好）
 var quiet := false   # 静默击杀（arch_review_1029 P1-3 / docs/198 §7.4）：开着时普通怪倒下不播击杀爆点 / 击杀音 / 死亡帧条 / 碎屑（精英、Boss 照常）；终结技一次清屏用，缺省关
 
 func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if e.dead or e.get("friendly", false):
 		return
+	if _pdm < 0.0:
+		_pdm = Bal.v("squad/player_dmg_mult", 1.0)   # 危机合约「火力管制」（docs/425 #13）：全队造成的伤害倍率，只乘伤害、不乘治疗；缺省 1
+	dmg *= _pdm
 	if h.is_empty():
 		h = g.hit   # 没传描述符：沿用当前的（旧调用方式）；之后全程只读局部 h（docs/101 B7 ⑤）
 	var bh = g.bai.boss(e.type)   # Boss 行为脚本（受击钩子 block_damage / absorb_damage / on_damaged / on_lethal，docs/101 B1c）；不是 Boss 为 null
@@ -1178,7 +1183,7 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 		# Boss 不死的归零（偏执泡影结茧、最后的骑士寒冰重生、接潮假死）：钩子返回 true 就不走击杀
 		if bh != null and bh.on_lethal(e):
 			return
-		g.telemetry.on_kill_credit(e)   # 作战记录：参与击杀（死前 3 秒内命中过的干员各记一次，docs/77）
+		g.telemetry.on_kill_credit(e, h)   # 作战记录：参与击杀（死前 3 秒内命中过的干员各记一次，docs/77）
 		if _pf:
 			_pt = g.prof_add("dm_misc", _pt)
 		kill(e, h)

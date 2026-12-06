@@ -90,6 +90,29 @@ func _ready() -> void:
 		sel = 7   # 新手开局（名册为空）：缺省选中寻访，Enter 直接去做新手十连
 	medals_ui = preload("res://scripts/screens/medals_ui.gd").new()
 	add_child(medals_ui)
+	# 危机合约（docs/425 §10 / §12，screens/contract_screen.gd）：标题页浮层；对局回来有待结算的结果就直接打开结算
+	preload("res://scripts/core/balance.gd").run_over({})   # 合约局的 balance 覆盖层不带回局外（图鉴 / 选人页读的移速等）
+	var cc_layer := CanvasLayer.new()
+	cc_layer.layer = 85
+	add_child(cc_layer)
+	contract_ui = preload("res://scripts/screens/contract_screen.gd").new()
+	contract_ui.host = self
+	cc_layer.add_child(contract_ui)
+	var cc_res: Dictionary = preload("res://scripts/core/contract.gd").take_result()
+	if not cc_res.is_empty():
+		contract_ui.open.call_deferred("res", cc_res)
+	for a in Cfg.dev_args():
+		if a.begins_with("--ccdemo="):   # 截图：直接打开某一屏（结算没有真结果时用上次组合拼一份示例）
+			contract_ui.open.call_deferred(a.substr(9), _cc_demo_result() if a.substr(9).begins_with("res") and cc_res.is_empty() else cc_res)
+		elif a.begins_with("--ccshot="):
+			var at := float(a.substr(9))
+			get_tree().create_timer(at).timeout.connect(func():
+				var d := "/tmp/claude-0"
+				for b in Cfg.dev_args():
+					if b.begins_with("--shotdir="):
+						d = b.substr(10)
+				get_viewport().get_texture().get_image().save_png(d + "/shot_cc_%s.png" % contract_ui.mode)
+				get_tree().quit())
 	if get_tree().has_meta("settlement_open_meta"):
 		get_tree().remove_meta("settlement_open_meta")
 		meta_ui.open.call_deferred()
@@ -837,7 +860,43 @@ func _close_info() -> void:
 
 ## 盖在标题上的界面（各自处理 Esc、关掉时 visible = false）：开着时标题不收输入，关掉那一帧 reveal_page。新的局外界面登记在这里
 func _overlays() -> Array:
-	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view, theme_view]
+	return [settings, gallery, boss_trial, meta_ui, hunt_ui, medals_ui, fb_view, sup_view, theme_view, contract_ui]
+
+
+## ---- 危机合约（screens/contract_screen.gd 回调；contract_ui 声明在 title_op_pick.gd）
+
+
+func _open_contract() -> void:
+	contract_ui.open("hub")
+
+
+## 条目板「开始行动」/ 结算「同合约再来」：去选队长，选完直接出发（title_op_pick 的浪幕看 cc_go，不进难度页）
+func _contract_captain() -> void:
+	cc_go = true
+	transition.switch_page(_open_op_pick.bind(false))
+
+
+func _contract_closed() -> void:
+	pass
+
+
+## --ccdemo=res 截图用的示例结果：上次组合（没有就拿前几条各一级）+ 当前队长；prev 取真实纪录，和主页对得上
+func _cc_demo_result() -> Dictionary:
+	var CDm = preload("res://scripts/screens/contract_data.gd")
+	var Cm = preload("res://scripts/core/contract.gd")
+	var pk: Dictionary = Cm.pick() if Cm.pending() else Cm.record().get("last", {})
+	if pk.is_empty():
+		for e in CDm.entries(Cm.cur_theme()).slice(0, 7):
+			pk[e.id] = 1
+	var lv: int = CDm.total(Cm.cur_theme(), pk)
+	var r := {"won": true, "lv": lv, "pick": pk, "cid": Cfg.character_id, "t": 648.0, "prev": int(Cm.record().get("top", 0)), "hp": 0.41,
+		"squad": [Cfg.character_id, "skadi", "gladiia", "exusiai", "lappland", "saria"], "date": "2026/12/03 22:41",
+		"share": {Cfg.character_id: 22, "skadi": 31, "gladiia": 14, "exusiai": 17, "lappland": 9, "saria": 3},
+		"stat": {Cfg.character_id: {"kills": 412, "casts": 38, "ult": 24}, "skadi": {"kills": 455, "casts": 22, "best": 2210, "ult": 9}, "gladiia": {"kills": 260, "casts": 30},
+			"exusiai": {"kills": 380, "casts": 41, "ult": 5}, "lappland": {"kills": 190, "casts": 19}, "saria": {"kills": 70, "casts": 25, "heal": 1840}}}   # 截图示例数据
+	if Cfg.dev_args().has("--ccboss"):   # 截图：带「击倒 Boss」称号的示例
+		r.stat["gladiia"]["boss"] = 1
+	return r
 
 
 ## 意见反馈浮层（docs/311）：标题页的反馈码只带版本号；第一次点时建
@@ -951,6 +1010,8 @@ func _activate(i: int) -> void:
 			transition.switch_page(settings.open)
 		5:
 			get_tree().quit()
+		12:
+			transition.switch_page(_open_contract)   # 危机合约通道（docs/425 §10）
 		10:
 			open_support()   # 支持作者（docs/313）：浮层，不走转场
 		11:

@@ -45,7 +45,7 @@ func price_mult() -> float:
 	var visit: int = clampi(g.merchant_idx, 1, 3)
 	var wave: float = [1.0, Bal.v("shop/second_visit_mult", 1.5), Bal.v("shop/third_visit_mult", 2.0)][visit - 1]
 	var bought: int = trader_buys if trader else int(g.merchant.get("purchases", 0))
-	return g.shop_price_mult * wave * (1.0 + bought * Bal.v("shop/purchase_step", 0.2))
+	return g.shop_price_mult * wave * (1.0 + bought * Bal.v("shop/purchase_step", 0.2)) * Bal.v("shop/price_mult", 1.0)   # 危机合约「物价上涨」（docs/425 #28），缺省 1
 
 
 ## 商店抬头的涨价说明（跟旋钮走，不写死）

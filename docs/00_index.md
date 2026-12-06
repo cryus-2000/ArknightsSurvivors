@@ -93,6 +93,7 @@
 |---|---|---|---|
 | [27_balance_framework](27_balance_framework.md) | 数值平衡框架（P5） | 现行规格 | §2 分层、§3 档位与预算、§9 新干员流程在用；§1 目标看 38 §8.12，§6 口径看 80，§4 以 balance.json 为准 |
 | [35_relic_lanes](35_relic_lanes.md) | 藏品流派重做方案 | 现行规格 | 流派划分、职业门槛、流派加权；部分数值已被 65 §6 改（以 relic_effects.json 为准） |
+| [425_contingency_contract](425_contingency_contract.md) | 危机合约：自选条目难度 + Toy 排行榜（设计稿，2026-11-27） | 设计稿 | 规则表 v3 在 §12（12-02：合约局不带局外成长、分数按平滑曲线）；界面原型 §10；代码未实装 |
 | [40_run_telemetry](40_run_telemetry.md) | 局内数据记录 | 现行规格 | runs.jsonl 格式，按包类型决定写不写 |
 | [79_op_dummy_table](79_op_dummy_table.md) | 干员木桩表（理论预算） | 现行规格 | 理论预算口径与工具 |
 | [80_ab_method](80_ab_method.md) | 80 平衡对照口径：置信区间 + 同种子配对（2026-10-12） | 现行规格 | 口径已进卡；原文留作工具说明 |

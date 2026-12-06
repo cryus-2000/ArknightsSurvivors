@@ -39,6 +39,7 @@ static func apply_difficulty(g) -> void:
 			g.tier = clampi(int(a.substr(7)), 0, D.DIFFICULTY_TIERS.size() - 1)
 			g.diff = g.tier
 			g.dmod = D.dmod_for_tide(g.tier)   # 潮位正好是三档预设之一时带上该档的 enemy_scale（校准批跑与正式档同一张表）
+	preload("res://scripts/core/contract.gd").apply(g)   # 危机合约局：底板换常规 + 条目倍率 + balance 覆盖层；非合约局还原覆盖层（docs/425 §12）
 	if float(g.dmod.lamp_hit) != 1.0:
 		g.stats.add(&"light_decay", "mult", float(g.dmod.lamp_hit), "difficulty")   # 受击灯火损失（g.lamp_decay 只用于受击，combat.gd lose_hp）
 	if float(g.dmod.max_hp) != 1.0:

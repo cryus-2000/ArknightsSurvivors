@@ -1,0 +1,252 @@
+extends RefCounted
+## 危机合约玩法（docs/425 §11 / §12）：本局选了哪些条目、开局怎么套、局终怎么记。界面在 screens/contract_screen.gd，条目表在 screens/contract_data.gd。
+## 流程：标题「危机合约」→ 通道主页 → 条目板「开始行动」（arm）→ 选队长 → 直接出发（底板固定常规，不经难度页）
+##   → 对局（run_setup 调 apply：常规修正表 × 条目倍率、balance 覆盖层；Meta.apply_run 跳过）→ 局终 finish 记结果
+##   → 回标题（title._ready 调 take_result）自动打开结算两段。
+## 「已出发」与「待结算」都写进存档（Cfg.contract_rec），手机网页局间整页重载（core/run_reload.gd）回来照样认：
+##   局内「重开」仍按同一份合约开；回到标题页就收起（disarm），之后的「集结出发」是普通局。
+## 批跑 / 云端定级：--contract=id:级,id:级（只在 debug 构建，走同一条 apply）。
+## 用户 12-02 定：合约局一律不带局外成长（§12.1）。排行榜只交合约等级、只在通关时交（§11.7），开榜开关 contract/board_open 缺省关。
+
+const CD = preload("res://scripts/screens/contract_data.gd")
+const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
+
+
+static func cur_theme() -> String:
+	return CD.theme_of(str(preload("res://scripts/core/theme_pack.gd").id()))
+
+
+## 条目板「开始行动」：记下组合，下一局按合约开
+static func arm(p: Dictionary) -> void:
+	var rec := record()
+	var pk := CD.clean(cur_theme(), p)
+	rec["last"] = pk.duplicate()
+	rec["armed"] = pk
+	_save_record(rec)
+
+
+static func armed() -> bool:
+	if Cfg.dev_args().has("--balance"):
+		return false   # 批跑只认 --contract=，不吃存档里已出发的合约
+	return record().get("armed") is Dictionary
+
+
+static func disarm() -> void:
+	var rec := record()
+	if rec.has("armed"):
+		rec.erase("armed")
+		_save_record(rec)
+
+
+## 下一局（正在建的这一局）是合约局：条目板已出发，或命令行给了 --contract=
+static func pending() -> bool:
+	return armed() or _dev_pick() != null
+
+
+## 本局条目：命令行优先，其次存档里已出发的那份
+static func pick() -> Dictionary:
+	var dp = _dev_pick()
+	if dp != null:
+		return CD.clean(cur_theme(), dp)
+	var a = record().get("armed")
+	return CD.clean(cur_theme(), a) if a is Dictionary else {}
+
+
+## 命令行 --contract=id:级,...（批跑 / 截图）：返回 null = 没给
+static func _dev_pick():
+	for a in Cfg.dev_args():
+		if a.begins_with("--contract="):
+			var out := {}
+			for part in a.substr(11).split(",", false):
+				var kv := part.split(":")
+				out[kv[0]] = int(kv[1]) if kv.size() > 1 else 1
+			return out
+	return null
+
+
+## run_setup.apply_difficulty 末尾调：合约局把底板换成常规并套条目；非合约局只还原上一局的覆盖层
+static func apply(g) -> void:
+	if not pending():
+		Bal.run_over({})
+		g.contract_lv = -1
+		return
+	var th := cur_theme()
+	var pk := pick()
+	g.preset = 0   # 底板固定常规（§11.5），不吃标题页上次选的档
+	g.tier = int(D.DIFF_PRESETS[0].tide)
+	g.diff = g.tier
+	g.dmod = D.dmod_for_preset(0)
+	g.set_meta("contract_pick", pk)
+	var over := {}
+	for e in CD.entries(th):
+		var k := int(pk.get(e.id, 0))
+		if k <= 0:
+			continue
+		var ef: Dictionary = e.eff[k - 1]
+		for key in ef.get("dm", {}):
+			g.dmod[key] = float(g.dmod.get(key, 1.0)) * float(ef.dm[key])
+		for key in ef.get("ds", {}):
+			g.dmod[key] = float(ef.ds[key])
+		for path in ef.get("bm", {}):
+			over[path] = float(over.get(path, Bal.base_v(path, 1.0))) * float(ef.bm[path])
+		for path in ef.get("bs", {}):
+			over[path] = float(ef.bs[path])
+	Bal.run_over(over)
+	g.contract_lv = CD.total(th, pk)
+	if Cfg.dev_args().has("--balance"):   # 批跑日志：apply 在 game.mode 设好之前调，所以看命令行
+		print("CONTRACT lv=%d pick=%s over=%s" % [g.contract_lv, JSON.stringify(pk), JSON.stringify(over)])
+
+
+## 局终（run_end.settle）：结果写进存档给结算屏；通关才记纪录、交排行榜。演练 / 批跑 / 新手引导局不记纪录
+static func finish(g, won: bool) -> void:
+	if int(g.get("contract_lv")) < 0:
+		return
+	var lv: int = int(g.contract_lv)
+	var pk: Dictionary = g.get_meta("contract_pick", {})
+	var cid: String = str(Cfg.character_id)
+	var rec := record()
+	var prev: int = int(rec.get("top", 0))
+	var real: bool = g.mode == g.Mode.PLAY and g.demo_op == "" and not Cfg.practice_active
+	if not real:
+		return
+	rec["pending"] = {"won": won, "lv": lv, "pick": pk.duplicate(), "cid": cid, "t": float(g.t), "prev": prev,
+		"squad": g.squad.ids() if g.get("squad") != null else [], "hp": (float(g.hp) / maxf(1.0, float(g.max_hp))) if won else 0.0,
+		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
+		"share": _dmg_share(g), "stat": _op_stat(g)}
+	if won:
+		var best: Dictionary = rec.get("best", {})
+		var mine: Dictionary = best.get(cid, {})
+		if lv > int(mine.get("lv", -1)):
+			best[cid] = {"lv": lv, "date": str(rec.pending.date).substr(5, 5).replace("/", "-"), "pick": pk.duplicate()}
+		rec["best"] = best
+		rec["top"] = maxi(prev, lv)
+	_save_record(rec)
+	if won and lv > 0:
+		submit_score(lv)
+
+
+## 结算页每人下面的伤害占比（作战记录同一份计数 telemetry.op_out；藏品 / 支援等无主伤害计入总数不归人）：干员 id → 整数百分比
+static func _dmg_share(g) -> Dictionary:
+	var tm = g.get("telemetry")
+	if tm == null:
+		return {}
+	var per := {}
+	var total := 0.0
+	for op in tm.op_out:
+		var s := 0.0
+		for src in tm.op_out[op]:
+			s += float(tm.op_out[op][src])
+		total += s
+		per[str(op)] = s
+	var out := {}
+	if total <= 0.0:
+		return out
+	for op in per:
+		if op != "_other":
+			out[op] = int(round(per[op] / total * 100.0))
+	return out
+
+
+## 结算页称号用的每人数据（12-04 r4 / r5）：只取作战记录里按干员记了的——参与击杀 op_kills、技能发动 op_casts、
+## 治疗 heal_log（按来源名记，用入队记录的名字对回干员 id）、最高单次伤害 best_hit.op、击倒 Boss op_boss_kill、终结技击杀 op_ult_kills。
+## 队员承伤不按人记来源，不做
+static func _op_stat(g) -> Dictionary:
+	var tm = g.get("telemetry")
+	if tm == null:
+		return {}
+	var out := {}
+	for op in tm.op_kills:
+		if str(op) != "_other":
+			out[str(op)] = {"kills": int(tm.op_kills[op])}
+	for op in tm.op_casts:
+		if str(op) != "_other":
+			var d: Dictionary = out.get(str(op), {})
+			d["casts"] = int(tm.op_casts[op])
+			out[str(op)] = d
+	var hl: Dictionary = g.get("heal_log") if g.get("heal_log") is Dictionary else {}
+	for j in tm.joins:
+		var v := float(hl.get(str(j.name), 0.0))
+		if v >= 1.0:
+			var d: Dictionary = out.get(str(j.id), {})
+			d["heal"] = int(round(v))
+			out[str(j.id)] = d
+	for pair in [["boss", tm.op_boss_kill], ["ult", tm.op_ult_kills]]:
+		for op in pair[1]:
+			if str(op) != "_other" and int(pair[1][op]) > 0:
+				var d: Dictionary = out.get(str(op), {})
+				d[pair[0]] = int(pair[1][op])
+				out[str(op)] = d
+	var bo := str(tm.best_hit.get("op", ""))
+	if bo != "" and bo != "_other":
+		var d: Dictionary = out.get(bo, {})
+		d["best"] = int(round(float(tm.best_hit.get("v", 0.0))))
+		out[bo] = d
+	return out
+
+
+## 标题页 _ready：取走待结算的结果（没有返回空字典），同时收起合约
+static func take_result() -> Dictionary:
+	var rec := record()
+	var r = rec.get("pending")
+	if not (r is Dictionary) and not rec.has("armed"):
+		return {}
+	rec.erase("pending")
+	rec.erase("armed")
+	_save_record(rec)
+	return r if r is Dictionary else {}
+
+
+## 本主题纪录：{"top": 最高, "best": {队长: {lv, date, pick}}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
+static func record() -> Dictionary:
+	var all = Cfg.contract_rec
+	if not (all is Dictionary):
+		return {}
+	var r = all.get(cur_theme(), {})
+	return (r as Dictionary).duplicate(true) if r is Dictionary else {}
+
+
+static func _save_record(rec: Dictionary) -> void:
+	var all: Dictionary = Cfg.contract_rec if Cfg.contract_rec is Dictionary else {}
+	all[cur_theme()] = rec
+	Cfg.contract_rec = all
+	Cfg.save()
+
+
+## 本主题最佳的那位队长：[队长 id, {lv, date, pick}]；没有返回 ["", {}]
+static func best_entry() -> Array:
+	var best: Dictionary = record().get("best", {})
+	var out := ["", {}]
+	for cid in best:
+		if int(best[cid].get("lv", 0)) > int((out[1] as Dictionary).get("lv", -1)):
+			out = [str(cid), best[cid]]
+	return out
+
+
+## 通道开放：本主题通关常规一次（§11.4）
+static func channel_open() -> bool:
+	return int((Cfg.diff_best.get("0", {}) as Dictionary).get("wins", 0)) > 0 or Cfg.dev_args().has("--ccopen")
+
+
+## Ⅲ 级开放：本主题以合约等级 ≥ 18 通关，或通关过深潮
+static func tier3_open() -> bool:
+	return int(record().get("top", 0)) >= CD.TIER3_LV or int((Cfg.diff_best.get(str(D.DIFF_PRESETS.size() - 1), {}) as Dictionary).get("wins", 0)) > 0 \
+		or Cfg.dev_args().has("--ccopen")
+
+
+## 徽记分段（§11.6）：0 没通关过 / 1 1–17 / 2 18–29 / 3 30–44 / 4 ≥ 45
+static func badge_tier(lv: int) -> int:
+	if lv <= 0:
+		return 0
+	return 1 if lv < 18 else (2 if lv < 30 else (3 if lv < 45 else 4))
+
+
+## 排行榜（§11.7）：只交合约等级。开榜前（contract/board_open = 0）不交；只有 B站 Toy 网页版有 window.toy
+static func board_open() -> bool:
+	return Bal.v("contract/board_open", 0.0) > 0.0
+
+
+static func submit_score(lv: int) -> void:
+	if not board_open() or not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("try{if(window.toy&&toy.isSupport&&toy.isSupport('submitScore')){toy.submitScore({board:1,score:%d}).catch(function(){});}}catch(e){}" % lv, true)

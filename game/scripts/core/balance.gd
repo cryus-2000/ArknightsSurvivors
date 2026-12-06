@@ -188,6 +188,53 @@ static func sec(path: String) -> Dictionary:
 	return cur if cur is Dictionary else {}
 
 
+## 局内覆盖层（危机合约，docs/425 §12）：开局把 {"段/键": 值} 直接写进 _data，原值记在 _run_backup；
+## 下一次调用（含传空字典）先还原再写，所以每局开局（run_setup）与回到标题（title._ready）各调一次就不会串局。
+## 写的是同一份字典，sec() 拿到的整段引用也看得到；--bal= 命令行覆盖仍在 _load 里先写，合约值在它之上
+static var _run_backup := {}   # 路径 → 原值（null = 原来没有这个键）
+
+
+static func run_over(over: Dictionary) -> void:
+	_load()
+	for path in _run_backup:
+		var keys: PackedStringArray = str(path).split("/")
+		var cur: Dictionary = _node(keys, true)
+		if _run_backup[path] == null:
+			cur.erase(keys[keys.size() - 1])
+		else:
+			cur[keys[keys.size() - 1]] = _run_backup[path]
+	_run_backup = {}
+	for path in over:
+		var keys: PackedStringArray = str(path).split("/")
+		var cur: Dictionary = _node(keys, true)
+		var leaf := keys[keys.size() - 1]
+		_run_backup[path] = cur.get(leaf)
+		cur[leaf] = float(over[path])
+
+
+## 不算局内覆盖的值（合约条目按「原值 × 倍率」算覆盖值时用）
+static func base_v(path: String, default: float) -> float:
+	if _run_backup.has(path):
+		var b = _run_backup[path]
+		return float(b) if (b is float or b is int) else default
+	return v(path, default)
+
+
+static func run_over_keys() -> Array:
+	return _run_backup.keys()
+
+
+static func _node(keys: PackedStringArray, make: bool) -> Dictionary:
+	var cur: Dictionary = _data
+	for i in keys.size() - 1:
+		if not (cur.get(keys[i]) is Dictionary):
+			if not make:
+				return {}
+			cur[keys[i]] = {}
+		cur = cur[keys[i]]
+	return cur
+
+
 ## 干员档位系数：{tier, atk, aspd, range, skill_power}
 static func op(cid: String) -> Dictionary:
 	return sec("operators/" + cid)
