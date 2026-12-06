@@ -1457,11 +1457,6 @@ func _sorted_fast(evr: Rect2) -> bool:
 		ka.append(Pxp.sort_key(it))
 		objs.append(it)
 		kind.append(7)
-	for m in g.mechs:   # 主题机制排序件（theme_mechanic.sort_items；萨米国度 C3 上层雾缕），缺省空
-		for si in m.sort_items():
-			ka.append(float(si[0]))
-			objs.append(si)
-			kind.append(8)
 	for pr in g.map.sort_props:
 		ka.append(pr[1].y)
 		objs.append(pr)
@@ -1504,8 +1499,6 @@ func _sorted_fast(evr: Rect2) -> bool:
 						g.map.draw_sort_prop(ob)
 				7:
 					_pxp_sorted(ob)
-				8:
-					ob[1].draw_sorted_item(ob)
 		else:
 			for i in v:
 				_se_draw(objs[i], kind[i])
@@ -1533,8 +1526,6 @@ func _se_draw(ob, kd: int) -> void:
 				g.map.draw_sort_prop(ob)
 		7:
 			_pxp_sorted(ob)
-		8:
-			ob[1].draw_sorted_item(ob)
 
 
 ## 危险度目标值（0–1）：视野内敌弹 + 地面预警 ×4 + 抛射物 ×2，从 render/danger_from 起、再 render/danger_span 到顶；Boss 在场至少 render/danger_boss
