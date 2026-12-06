@@ -2694,32 +2694,115 @@ func _fog4_holes(w) -> void:
 					f4_touch.append(vk)
 
 
-## C4 国度标记（12-06 用户：站在国度里受影响时身上要有标志）：受影响的队员（队长 + 出击队友，判定同 mech_kingdom._tick_aspd：inside(位置)）
-## 脚下一圈慢转的黑烟环（16 团墨烟互相叠成一条带、缺 4 团成缺口、团大小起伏，不是几何圆线）+ 3 缕黑烟绕身体往上盘旋飘散（半径 22、最高 36 像素，不到脸 / 头顶血条）。
-## 进入 0.15 秒内浮现，离开后保持 0.15 秒再 0.4 秒淡出（边缘进进出出不闪）。画在空中雾之后 → 队长空洞里看得清；黑烟质感与冰壳（浅蓝白）/ 寒霜（蓝）区分。
+## C4 国度标记（12-06 用户：站在国度里受影响时身上要有标志；协调人退回第一版「墨团堆在身上像脏斑、看不出是圈」后改）：
+## 受影响的队员（队长 + 出击队友，判定同 mech_kingdom._tick_aspd：inside(位置)）脚下一个清楚的扁椭圆烟环（地面透视 ×0.72）：
+##   环体 = 19 团墨烟连成连续轮廓，只留 2 个缺口（一大一小），慢转；环内沿一道暗红线（同 HUD「国度」条 / 利刃暗红系）+ 暗红晕，黑雾里靠它跳出来；
+##   环后半段压在身体前的部分自动淡到 0.3（不糊身体）。+ 2 缕细黑烟绕身体往上盘旋飘散（最高 30 像素，不到脸 / 头顶血条）。
+## 进入 0.15 秒内浮现，离开后保持 0.15 秒再 0.4 秒淡出（边缘进进出出不闪）。画在空中雾之后 → 队长空洞里看得清。
+## 性能：环按 64 个旋转角度预烘进一张图集（首次用到时烘），每人每帧 1 个环四边形 + 10 个烟团四边形，全队合成一次 canvas_item_add_triangle_array。
 const MK_HOLD := 0.15
+const MK_RW := 80
+const MK_RH := 60
+const MK_FR := 64
+const MK_RX := 30.0
+const MK_RY := 21.6           # 30 × 0.72 地面透视
+const MK_NP := 22             # 环上 22 个位置，缺 3 个（0、1 连缺 + 对面 11）
+const MK_RED := Color(0.62, 0.12, 0.14)   # 同 status_items 的 HUD 暗红
+const MK_SPIN := 0.45         # 弧度 / 秒
 var f4_mk := {}
-var mk_puff: Array = []
+var mk_tex: Texture2D = null
+var mk_pts := PackedVector2Array()
+var mk_cols := PackedColorArray()
+var mk_uvs := PackedVector2Array()
+var mk_idx := PackedInt32Array()
 
 
-## 标记用墨团：比国度墨齿实（芯 0.92），外沿一圈灰（0.36）好在黑雾里读出轮廓；噪声边、4 档透明度
-func _mk_puff_bake(seed: int) -> Texture2D:
-	var sz := 16
+## 标记用墨团（sz 像素见方）：实心墨芯 + 一圈暗灰外沿（0.2）、噪声边、4 档透明度；lv = 整体透明度倍数
+func _mk_puff_img(seed: int, sz: int, lv: float) -> Image:
 	var n := FastNoiseLite.new()
 	n.seed = seed
-	n.frequency = 0.22
+	n.frequency = 0.22 * 16.0 / float(sz)
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var c: float = float(sz) * 0.5
 	for y in sz:
 		for x in sz:
 			var d: float = Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length() / c
-			var v: float = 1.0 - d + n.get_noise_2d(float(x), float(y)) * 0.3
+			var v: float = 1.0 - d + n.get_noise_2d(float(x) * 16.0 / float(sz), float(y) * 16.0 / float(sz)) * 0.3
 			if v <= 0.08:
 				continue
-			var a: float = floorf(clampf(v * 2.2, 0.0, 1.0) * 4.0) / 4.0 * 0.92
-			var col: Color = Color(0.02, 0.02, 0.025) if v > 0.42 else Color(0.36, 0.36, 0.38)
+			var a: float = floorf(clampf(v * 2.2, 0.0, 1.0) * 4.0) / 4.0 * 0.94 * lv
+			var col: Color = Color(0.02, 0.02, 0.025) if v > 0.36 else Color(0.2, 0.2, 0.22)
 			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
-	return ImageTexture.create_from_image(img)
+	return img
+
+
+## 环在第 i 个位置是不是缺口（大缺口 0–1、小缺口 11）；按「环上位置」算，红线与墨团同一缺口
+func _mk_gap(u: float) -> bool:
+	var q: float = fposmod(u, float(MK_NP))
+	return q < 1.55 or q > float(MK_NP) - 0.45 or absf(q - 11.0) < 0.42
+
+
+## 透明度档：前半 1、后半 0.7、后半且横向落在身体宽度内 0.3（不糊身体）
+func _mk_lv(x: float, y: float) -> int:
+	if y >= 0.0:
+		return 0
+	return 2 if absf(x) < 14.0 else 1
+
+
+func _mk_bake() -> void:
+	var lvs: Array = [1.0, 0.7, 0.3]
+	var puffs: Array = []
+	for i in 4:
+		var row: Array = []
+		for l in lvs:
+			row.append(_mk_puff_img(4101 + i * 23, 12, float(l)))
+		puffs.append(row)
+	var W: int = MK_RW * 8
+	var img := Image.create(W, MK_RH * 8 + 16, false, Image.FORMAT_RGBA8)
+	var glow := Color(0.4, 0.05, 0.07)
+	var nst := 120
+	for f in MK_FR:
+		var rot: float = float(f) / float(MK_FR) * TAU
+		var cx: float = float((f % 8) * MK_RW) + float(MK_RW) * 0.5
+		var cy: float = float((f / 8) * MK_RH) + float(MK_RH) * 0.5
+		var rr: float = MK_RX - 7.0
+		var ry2: float = MK_RY - 7.0 * 0.72
+		# 1 暗红晕（覆盖写，不累加；随后墨团压掉外半 → 读起来是环的内沿在发暗红）
+		for k in nst:
+			var u: float = float(k) / float(nst) * float(MK_NP)
+			if _mk_gap(u):
+				continue
+			var ang: float = u / float(MK_NP) * TAU + rot
+			var x: float = cos(ang) * rr
+			var y: float = sin(ang) * ry2
+			var l: int = _mk_lv(x, y)
+			img.fill_rect(Rect2i(roundi(cx + x) - 2, roundi(cy + y) - 2, 4, 4), Color(glow.r, glow.g, glow.b, 0.42 * float(lvs[l])))
+		# 2 墨团环（后面的先画）
+		var order: Array = []
+		for i in MK_NP:
+			if _mk_gap(float(i)):
+				continue
+			var ang2: float = float(i) / float(MK_NP) * TAU + rot
+			order.append([sin(ang2), ang2, i])
+		order.sort_custom(func(p1, p2): return float(p1[0]) < float(p2[0]))
+		for it in order:
+			var x2: float = cos(float(it[1])) * MK_RX
+			var y2: float = sin(float(it[1])) * MK_RY
+			img.blend_rect(puffs[int(it[2]) % 4][_mk_lv(x2, y2)], Rect2i(0, 0, 12, 12), Vector2i(roundi(cx + x2) - 6, roundi(cy + y2) - 6))
+		# 3 暗红内沿实线（2 像素）
+		for k in nst:
+			var u3: float = float(k) / float(nst) * float(MK_NP)
+			if _mk_gap(u3):
+				continue
+			var ang3: float = u3 / float(MK_NP) * TAU + rot
+			var x3: float = cos(ang3) * (rr + 1.0)
+			var y3: float = sin(ang3) * (ry2 + 0.72)
+			var l3: int = _mk_lv(x3, y3)
+			img.fill_rect(Rect2i(roundi(cx + x3) - 1, roundi(cy + y3) - 1, 2, 2), Color(MK_RED.r, MK_RED.g, MK_RED.b, float(lvs[l3])))
+	# 烟缕用的小墨团：底行 4 个 16×16
+	for i in 4:
+		img.blit_rect(_mk_puff_img(4301 + i * 31, 16, 1.0), Rect2i(0, 0, 16, 16), Vector2i(i * 16, MK_RH * 8))
+	mk_tex = ImageTexture.create_from_image(img)
 
 
 func _mk_tick(km) -> void:
@@ -2738,30 +2821,71 @@ func _mk_tick(km) -> void:
 		f4_mk[id] = st
 
 
-func _mk_draw(cv, p: Vector2, a: float, seed: int, now: float) -> void:
-	if mk_puff.is_empty():
-		for i in 4:
-			mk_puff.append(_mk_puff_bake(4101 + i * 23))
-	var gap: int = seed % 16
-	for i in 16:
-		var r: int = posmod(i - gap, 16)
-		if r <= 2 or r == 9:
-			continue   # 缺口：连缺三团 + 对面再缺一团
-		var ang: float = float(i) / 16.0 * TAU + now * 0.7
-		var sv: float = sin(ang)
-		var c: Vector2 = p + Vector2(cos(ang) * 32.0, sv * 13.0 + 2.0)
-		var bs: float = 21.0 + 5.0 * sin(now * 2.1 + float(i) * 1.7)
-		cv.draw_texture_rect(mk_puff[(i + seed) % 4], Rect2(_snap(c - Vector2(bs, bs * 0.8) * 0.5), Vector2(bs, bs * 0.8)), false, Color(1, 1, 1, a * (0.85 if sv > 0.0 else 0.6)))
-	for k in 3:
-		for j in 5:
-			var u: float = fmod(now / 1.9 + float(k) / 3.0 - float(j) * 0.035 + 10.0, 1.0)
-			var ang2: float = float(k) * TAU / 3.0 + u * TAU * 1.1 + now * 0.8
-			var rad: float = 22.0 * (1.0 - 0.3 * u)
-			var c2: Vector2 = p + Vector2(cos(ang2) * rad, sin(ang2) * rad * 0.35 - 2.0 - u * 34.0)
-			var s2: float = (17.0 - float(j) * 2.0) * (1.0 - 0.4 * u) + 5.0
-			var al: float = a * (1.0 - u * 0.8) * (1.0 - float(j) * 0.14) * clampf(u * 8.0, 0.0, 1.0) * (1.0 if sin(ang2) > 0.0 else 0.6)
-			if al > 0.02:
-				cv.draw_texture_rect(mk_puff[(k + j) % 4], Rect2(_snap(c2 - Vector2(s2, s2) * 0.5), Vector2(s2, s2)), false, Color(1, 1, 1, al))
+func _mk_quad(n: int, r: Rect2, uv: Rect2, col: Color) -> int:
+	var vi: int = n * 4
+	mk_pts[vi] = r.position
+	mk_pts[vi + 1] = Vector2(r.end.x, r.position.y)
+	mk_pts[vi + 2] = r.end
+	mk_pts[vi + 3] = Vector2(r.position.x, r.end.y)
+	mk_uvs[vi] = uv.position
+	mk_uvs[vi + 1] = Vector2(uv.end.x, uv.position.y)
+	mk_uvs[vi + 2] = uv.end
+	mk_uvs[vi + 3] = Vector2(uv.position.x, uv.end.y)
+	mk_cols[vi] = col
+	mk_cols[vi + 1] = col
+	mk_cols[vi + 2] = col
+	mk_cols[vi + 3] = col
+	var ii: int = n * 6
+	mk_idx[ii] = vi
+	mk_idx[ii + 1] = vi + 1
+	mk_idx[ii + 2] = vi + 2
+	mk_idx[ii + 3] = vi
+	mk_idx[ii + 4] = vi + 2
+	mk_idx[ii + 5] = vi + 3
+	return n + 1
+
+
+## 全队标记合成一次提交：每人 1 个环（图集里按旋转角度取帧）+ 2 缕 × 5 团烟
+func _mk_draw_all(now: float) -> void:
+	if mk_tex == null:
+		_mk_bake()
+	var list: Array = []
+	for o in g.squad.ops:
+		var st = f4_mk.get(str(o.id))
+		if st == null or float(st[0]) <= 0.01:
+			continue
+		var p: Vector2 = g.ppos if o.is_leader or o.pos == Vector2.INF else o.pos
+		list.append([p, float(st[0]), absi(hash(str(o.id)))])
+	if list.is_empty():
+		return
+	var nq: int = list.size() * 11
+	mk_pts.resize(nq * 4)
+	mk_cols.resize(nq * 4)
+	mk_uvs.resize(nq * 4)
+	mk_idx.resize(nq * 6)
+	var aw: float = float(MK_RW * 8)
+	var ah: float = float(MK_RH * 8 + 16)
+	var n := 0
+	for it in list:
+		var p: Vector2 = it[0]
+		var a: float = it[1]
+		var seed: int = it[2]
+		var f: int = (int(floorf(now * MK_SPIN / TAU * float(MK_FR))) + seed) % MK_FR
+		var r := Rect2((p + Vector2(-MK_RW * 0.5, -MK_RH * 0.5 + 1.0)).round(), Vector2(MK_RW, MK_RH))
+		var uv := Rect2(float((f % 8) * MK_RW) / aw, float((f / 8) * MK_RH) / ah, float(MK_RW) / aw, float(MK_RH) / ah)
+		n = _mk_quad(n, r, uv, Color(1, 1, 1, a))
+		for k in 2:
+			for j in 5:
+				var u: float = fmod(now / 2.2 + float(k) * 0.5 + float(seed % 7) * 0.13 - float(j) * 0.03 + 10.0, 1.0)
+				var ang: float = float(k) * PI + u * TAU * 1.05 + now * 0.7
+				var rad: float = 21.0 * (1.0 - 0.15 * u)
+				var sv: float = sin(ang)
+				var c: Vector2 = p + Vector2(cos(ang) * rad, sv * rad * 0.4 - 3.0 - u * 30.0)
+				var s2: float = (9.0 - float(j)) * (1.0 - 0.45 * u) + 2.0
+				var al: float = a * 0.8 * (1.0 - u) * (1.0 - float(j) * 0.15) * clampf(u * 8.0, 0.0, 1.0) * (1.0 if sv > 0.0 else 0.35)
+				var pi2: int = (k * 2 + j) % 4
+				n = _mk_quad(n, Rect2((c - Vector2(s2, s2) * 0.5).round(), Vector2(s2, s2)), Rect2(float(pi2 * 16) / aw, float(MK_RH * 8) / ah, 16.0 / aw, 16.0 / ah), Color(1, 1, 1, al))
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), mk_idx, mk_pts, mk_cols, mk_uvs, PackedInt32Array(), PackedFloat32Array(), mk_tex.get_rid())
 
 
 func status_items() -> Array:
@@ -2775,16 +2899,9 @@ func status_items() -> Array:
 
 func draw_air(w) -> void:
 	_draw_air_fog(w)   # 先雾后标记：标记压在雾上
-	if kdir == 7 and not g.perf_alt and not ink_blob.is_empty():
+	if kdir == 7 and not g.perf_alt:
 		_mk_tick(g.mech("kingdom"))
-		var now: float = maxf(g.t, 0.0)
-		var cv0 = g.wcv
-		for o in g.squad.ops:
-			var st = f4_mk.get(str(o.id))
-			if st == null or float(st[0]) <= 0.01:
-				continue
-			var p: Vector2 = g.ppos if o.is_leader or o.pos == Vector2.INF else o.pos
-			_mk_draw(cv0, p, float(st[0]), absi(hash(str(o.id))), now)
+		_mk_draw_all(maxf(g.t, 0.0))
 
 
 func _draw_air_fog(w) -> void:
