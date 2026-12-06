@@ -8,33 +8,26 @@
 ## 11-28 表现改版（docs/393 §14.5）：主要表现 = 冰链。常驻「风雪幕 / 雪旋」删掉；A 冰链在小怪之间弹跳（跳距按概念图 fm_s1 放大到 240 / 300），每个落点炸一团冰晶；
 ## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰屑余波（_chips）。
 ## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 齐鸣）；原出招组删
-## 画面占位；未做：逆风 −10% 移速、冻地减速、雪带推人 30 px（要动公共移动代码，留给实装正式版时一起接）。
+## 12-06 v4（docs/393 §16.8）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
+## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：重拍 / 齐鸣本体圈 = 大（tier 2），第 2 拍扇 = 中（tier 1），小怪崩出 / 各招余波 = 小（tier 0）；
+## 围笼 / 链扫打中队长加轻震（打击反馈）。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 
 const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：冰链甩出的冰棱，中弹，hold 0.25 秒显形后飞
 const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
+const T_S := 0            # 12-06 弹三档（spec/bullets §1，水月 danmaku_v2）：小 4.5 = 小怪崩出 / 各招余波
+const T_M := 1            # 中 6 = 第 2 拍甩链扇
+const T_L := 2            # 大 9 = 重拍甩链 / 齐鸣本体圈
 
 
 func _hol(e: Dictionary) -> bool:
 	return e.type == "shaman2"
 
 
-func _wind(e: Dictionary) -> Vector2:
-	return Vector2.from_angle(float(e.get("wind_a", 0.0)))
-
-
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
 	e.cd_k = (0.9 if _hol(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
-	# 风向：每 12 秒换（先朝队长那边偏一点，免得一直从同一侧来）
-	if g.t >= float(e.get("wind_t", 0.0)):
-		e.wind_t = g.t + 12.0
-		e.wind_a = (g.ppos - center(e)).angle() + PI * 0.5 + float(int(g.t) % 4) * PI * 0.5
-	var wv: Vector2 = _wind(e) * 30.0 * dt
-	for b in g.ebullets:
-		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id) and float(b.get("hold", 0.0)) <= 0.0:
-			b.pos += wv
 	_tick_cage(e)
 	_tick_sweep(e)
 	if _hol(e) and not e.has("trees"):
@@ -59,7 +52,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, 1, _ipct(e), {"life": 1.0})
+		shot(e, p, ang + u * spread, 150.0, T_S, _ipct(e), {"life": 1.0})
 
 
 ## 冰棱 / 冰屑单发：不吃招式倍率 pat_x（11-30 修：原来冰屑 0.05 × pat_x 7.7 每片都顶到 25% 封顶）
@@ -69,7 +62,7 @@ func _ipct(e: Dictionary) -> float:
 
 ## ---- 冰棱（11-30 水月框架，docs/393 §15.4）：从 c 处沿 ang ±half 排出 n 枚冰棱，hold 0.25 秒显形后以 200 px/秒飞到 reach；
 ## half ≥ π 时绕一圈均分；gaps 里的方向 ±0.3 弧度不出（缺口）
-func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 520.0, gaps: Array = []) -> void:
+func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 520.0, gaps: Array = [], tier := T_S) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else float(i) / float(n - 1)
 		var a: float = ang + lerpf(-half, half, u) if half < PI - 0.01 else ang + TAU * float(i) / float(n)
@@ -79,7 +72,7 @@ func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: fl
 				skip = true
 		if skip:
 			continue
-		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, 1, _ipct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)})
+		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)})
 
 
 ## ---- 祭鼓（12-03 节奏卡，docs/393 §16.1；11-30 角色：祭司 = 固定节拍像打鼓、逐段加密、末段齐鸣）。
@@ -137,7 +130,7 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	if pos == 0:
 		Sfx.play("shaman_drum_hi", -2.0, 1.0, 0.02)
 		if not e.mv_bars.has(bar):   # 本小节没招结算：重拍上甩链 A
-			_icicles(e, e.pos, a, deg_to_rad(25.0), [7, 9, 11][seg], 30.0)
+			_icicles(e, e.pos, a, deg_to_rad(25.0), [7, 9, 11][seg], 30.0, 520.0, [], T_L)   # 重拍 = 大弹
 		return
 	if pos == 3:
 		Sfx.play("shaman_drum", -10.0, 0.9, 0.03)
@@ -148,7 +141,7 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	var ms: Array = _relay(e)
 	if pos == 1 or ms.is_empty():
 		var na: int = 13   # 12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
-		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0)
+		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0, 520.0, [], T_M)
 		return
 	var path2: Array = [e.pos]
 	for m in ms.slice(0, [2, 3, 4][seg]):
@@ -175,7 +168,7 @@ func _rest(e: Dictionary, seg: int, bar: int) -> void:
 	if seg == 2 and bar % 2 == 1:
 		e.move_name = "齐鸣"
 		e.move_t = g.t
-		_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, 12, 30.0, 460.0)
+		_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, 12, 30.0, 460.0, [], T_L)
 		var path: Array = [e.pos]
 		for m in _relay(e).slice(0, 6):
 			var mp: Vector2 = m.pos
@@ -388,7 +381,8 @@ func _tick_cage(e: Dictionary) -> void:
 				in_gap = true
 		if not in_gap:
 			cg.hit = true
-			hit_now(e, g.ppos, 1.0, 0.12)
+			if hit_now(e, g.ppos, 1.0, 0.12) and g.ult != null:
+				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	if g.t - float(cg.t0) >= 1.2:
 		for k in 6:
 			var mid: float = float(cg.a0) + TAU * (float(k) + 0.5) / 6.0
@@ -406,7 +400,9 @@ func _tick_cage(e: Dictionary) -> void:
 ## 扫速超过步行（150），只能靠断口躲：断口离队长最远约 100，预警 1.0 + 链走到队长 1.4 秒 = 2.4 秒够走到；扫到 10%，每道一次
 func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 1.0)   # 本体动作（11-30，docs/393 §15.4）：举杖 1.0 → 链扫开始
-	var wv: Vector2 = _wind(e)
+	var wv: Vector2 = (g.ppos - e.pos).normalized()   # 12-06 v4：删风向，链从雪祀这一侧朝队长扫过去（本体甩出）
+	if wv == Vector2.ZERO:
+		wv = Vector2.RIGHT
 	var nrm: Vector2 = wv.orthogonal()
 	var c: Vector2 = g.ppos
 	if not e.has("sweeps"):
@@ -415,6 +411,11 @@ func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var gap_off: float = [-70.0, 70.0][k] + g.rng_enemy.randf_range(-20.0, 20.0)   # 两道断口相距 100–180，第二道晚 1.2 秒到，走得过去
 		later(e, 4.0 * _bt(e) * k, func():   # 12-03 祭鼓：第二道落在下一小节的重拍，按那时的队长位置重新摆
 			var cc: Vector2 = c if k == 0 else g.ppos
+			if k == 1:   # 第二道按那时雪祀 → 队长的方向重新摆（sweeps 每道自带方向）
+				var w1: Vector2 = (g.ppos - e.pos).normalized()
+				if w1 != Vector2.ZERO:
+					wv = w1
+					nrm = wv.orthogonal()
 			var p0: Vector2 = cc - wv * SWEEP_LEN * 0.5
 			w_line(e, wv.angle(), SWEEP_LEN, 70.0, 1.0, 0.0, "寒灾" if k == 0 else "", {"lock": k == 0, "pos": p0 + nrm * gap_off})
 			e.sweeps.append({"p0": p0, "w": wv, "n": nrm, "gap": gap_off, "t0": g.t + 1.0, "hit": false}))
@@ -447,7 +448,8 @@ func _tick_sweep(e: Dictionary) -> void:
 		var dv: Vector2 = g.ppos - (sw.p0 as Vector2)
 		if absf(dv.dot(sw.w) - fr) < 22.0 and absf(dv.dot(sw.n) - float(sw.gap)) > SWEEP_GAP and absf(dv.dot(sw.n)) < 700.0:
 			sw.hit = true
-			hit_now(e, g.ppos, 1.0, 0.10)
+			if hit_now(e, g.ppos, 1.0, 0.10) and g.ult != null:
+				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	e.sweeps = keep
 
 
@@ -701,11 +703,6 @@ func draw(e: Dictionary, cv) -> void:
 		for p in bc.pts:
 			cv.draw_circle(p, 12.0, Color(0.9, 0.92, 1.0, 0.85))
 			cv.draw_arc(p, 16.0, 0.0, TAU, 16, Color(ind.r, ind.g, ind.b, 0.9), 2.0)
-	var wv: Vector2 = _wind(e)
-	var h: Vector2 = e.pos + Vector2(0, -float(e.r) - 34.0)
-	cv.draw_line(h - wv * 14.0, h + wv * 14.0, Color(0.9, 0.95, 1.0, 0.8), 2.0)
-	cv.draw_line(h + wv * 14.0, h + wv * 6.0 + wv.orthogonal() * 6.0, Color(0.9, 0.95, 1.0, 0.8), 2.0)
-	cv.draw_line(h + wv * 14.0, h + wv * 6.0 - wv.orthogonal() * 6.0, Color(0.9, 0.95, 1.0, 0.8), 2.0)
 
 
 ## 测试台逐招对账：没有名字的后续段（第 2、3 发、回程、碎片圈…）记到最近一次有名字的招下（boss_trial.move_tag 读 mv）
