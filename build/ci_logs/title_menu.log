@@ -1,12 +1,134 @@
 # title_menu
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/title_menu_input_test.tscn -- --regression --seed=1
-# 用时 9 秒；结束时全机 Godot 3 个
+# 用时 13 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-TITLE MENU INPUT: 0 failures
+TITLE MENU INPUT: 20 failures
 
 
 ## stderr
+ERROR: TITLE MENU INPUT: desktop internal desktop: 5 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop internal desktop: items 0 / 2 don't overlap
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:106)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop public desktop: 4 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop internal web: 5 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop internal web: items 0 / 2 don't overlap
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:106)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop public web: 4 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop: side entries go down in order
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:148)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop: side entries go up, no wrap
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:149)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop: key W trial -> medals
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:162)
+       [2] key (res://tests/title_menu_input_test.gd:36)
+       [3] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop: dpad up trial -> medals
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:183)
+       [2] pad (res://tests/title_menu_input_test.gd:49)
+       [3] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: desktop: selected strip opens
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:188)
+ERROR: TITLE MENU INPUT: touch internal desktop: 5 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch public desktop: 4 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch internal web: 5 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch public web: 4 side entries
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] menu_set (res://tests/title_menu_input_test.gd:101)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch: side entries go down in order
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:148)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch: side entries go up, no wrap
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:149)
+       [2] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch: key W trial -> medals
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:162)
+       [2] key (res://tests/title_menu_input_test.gd:36)
+       [3] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch: dpad up trial -> medals
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:183)
+       [2] pad (res://tests/title_menu_input_test.gd:49)
+       [3] frames (res://tests/title_menu_input_test.gd:23)
+ERROR: TITLE MENU INPUT: touch: selected strip opens
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/title_menu_input_test.gd:14)
+       [1] one_layout (res://tests/title_menu_input_test.gd:188)
 

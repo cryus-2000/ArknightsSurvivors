@@ -6,8 +6,8 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 BEACON lit cleared=1 in_s=0.0 min_d=9999 hold_s=0.0 via=ring t=788.1 mires=3
-PF FXLAZY t=910.3 skadi n=14 ms=4
-PF FXLAZY t=910.3 kaltsit n=6 ms=8
+PF FXLAZY t=910.3 skadi n=14 ms=7
+PF FXLAZY t=910.3 kaltsit n=6 ms=11
 PF FXLAZY t=930.3 angelina n=11 ms=3
 399 checks, 0 failed
 PROT TESTS PASSED

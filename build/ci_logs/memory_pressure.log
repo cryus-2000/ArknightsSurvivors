@@ -1,13 +1,13 @@
 # memory_pressure
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/memory_pressure_test.tscn -- --regression --seed=1 --memguard --memguard=-1 --quality=mid --lazyfx --dropoutrun --squad=angelina
-# 用时 9 秒；结束时全机 Godot 3 个
+# 用时 8 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF OUTRUN dropped=1
-PF FXLAZY t=0.0 wisadel n=1 ms=1
-PF TEXLAZY t=100.0 e_path ms=11
+PF FXLAZY t=0.0 wisadel n=1 ms=0
+PF TEXLAZY t=100.0 e_path ms=13
 PF TEXLAZY t=200.0 e_saint ms=7
 PF MEMGUARD total=0MB -> 清缓存 t=0
 PF MEMGUARD total=530MB -> 清缓存 t=0
@@ -17,4 +17,8 @@ MEMORY PRESSURE failures=0
 
 
 ## stderr
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
 
