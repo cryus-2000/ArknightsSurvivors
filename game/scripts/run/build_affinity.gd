@@ -13,6 +13,7 @@ const Character = preload("res://scripts/characters/character.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 
 const RelicDb = preload("res://scripts/core/relic_db.gd")
+const Synergy = preload("res://scripts/characters/synergy.gd")
 ## 卡面上的触发条件补充（技术手册口吻，docs/76 §1.1）：藏品说明本身已写明触发时机（命中 / 开启 / 每 8 秒……），这里只补说明里
 ## 没有、判定上容易误会的一句；没有补充的不写（卡面空间有限，10-21 桌面 / 手机截图实测三行说明 + 三行受益就会截断）
 const COND := {
@@ -140,6 +141,9 @@ func recruit_lines(cid: String) -> String:
 	var cb := combo_line(cid)
 	if cb != "":
 		out.append(cb)
+	var sl := synergy_line(cid)
+	if sl != "":
+		out.append(sl)
 	return "\n".join(out)
 
 
@@ -174,6 +178,59 @@ func combo_partners(cid: String, ops: Array) -> Array:
 			continue
 		out.append({"op": str(o.id), "name": str(od.get("name", o.id)), "combo": str(c.get("name", "联动"))})
 	return out
+
+
+## 干员连携技（docs/160，data/synergy.json；12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁触发连携。
+## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名。
+## pairs：另一方在队即成立；groups（集群狩猎）：在队成员 + 候选 ≥ min 才成立，列在队的成员。synergy/on 关掉时为空
+func synergy_partners(cid: String, ops: Array) -> Array:
+	var out: Array = []
+	if not Synergy.on():
+		return out
+	var ids: Array = []
+	for o in ops:
+		if str(o.id) != cid:
+			ids.append(str(o.id))
+	var d: Dictionary = Synergy.data()
+	for pr in d.get("pairs", []):
+		var mem := {}
+		for dr in pr.get("dirs", []):
+			mem[str(dr.from)] = true
+			mem[str(dr.to)] = true
+		if not mem.has(cid):
+			continue
+		var with: Array = []
+		for k in mem:
+			if k != cid and ids.has(k):
+				with.append(k)
+		if not with.is_empty():
+			out.append({"name": str(pr.get("name", "")), "with": with})
+	for gr in d.get("groups", []):
+		var ms: Array = gr.get("members", []).map(func(x): return str(x))
+		if not ms.has(cid):
+			continue
+		var with: Array = ms.filter(func(x): return x != cid and ids.has(x))
+		if with.size() + 1 >= int(gr.get("min", 2)):
+			out.append({"name": str(gr.get("name", "")), "with": with})
+	return out
+
+
+## 连携对象的名字（去重，按出现顺序）：招募卡标签「与 A、B 连携」用
+func synergy_names(cid: String) -> Array:
+	var names: Array = []
+	for s in synergy_partners(cid, g.squad.ops):
+		for k in s.with:
+			var nm := str(Character.load_def(k).get("name", k))
+			if not names.has(nm):
+				names.append(nm)
+	return names
+
+
+func synergy_line(cid: String) -> String:
+	var ss := synergy_partners(cid, g.squad.ops)
+	if ss.is_empty():
+		return ""
+	return "连携：" + "；".join(ss.map(func(s): return "与%s「%s」" % ["、".join(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]))
 
 
 func combo_line(cid: String) -> String:
