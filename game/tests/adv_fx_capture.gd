@@ -6,8 +6,10 @@ extends Node
 ##     并把圈内寒冷回落（decay_in 50/秒）关掉——正式局里单只凿冰人 1.8 秒一击 +20 冻不住人（回落更快、冷却 1.8 长过冻结 1.75），冻住要靠圈外或多只围攻，这是场景条件
 ##   [--crowd_from=<帧>] 从该帧起再放两只同种敌人从上 / 下方围上来（12-06 用户：多只别挤成一团，演示出手位错开）
 ##   [--hurt_at=<帧>] 该帧把演示主体打掉一成生命（狂奔者 / 亢角兽挨打临战）；[--herd=<n>] 开场在主体旁再放 n 只同种（亢角兽连带临战）
-##   [--kill_at=<帧,帧…>] 这些帧击倒当前演示主体（走正式 combat.kill：退行型留残骸；图鉴随后补一只新的）
+##   [--kill_at=<帧,帧…>] 这些帧击倒当前演示主体（走正式 combat.kill：退行型留残骸；残骸淡完后图鉴才补一只新的，避免同屏两个身体）
+## 审片口径（协调人 12-06）：一条只放 1 只怪；--herd / --cold_demo / --crowd_from 是群体演示，另录一条（tools/adv_fx_sample.py 会在角上标「群体演示」）
 ## 每个 1/30 秒步长存一帧 PNG（30 fps 原速）
+const D = preload("res://scripts/data.gd")
 var vp: SubViewport
 var g: Node
 func _ready() -> void:
@@ -88,6 +90,11 @@ func _ready() -> void:
 			e.hp = e.maxhp * 0.9
 		if kill_at.has(frame) and not e.dead:
 			g.combat.kill(e)
+			# 12-06 协调人：残骸 + 图鉴立刻补位会同屏两个身体（像分身）。图鉴在 subject.dead 且 elapsed > 3 时补位，
+			# 这里把 elapsed 往回拨：死亡帧条（约 1 秒）+ 残骸寿命淡完后再补
+			var rd: Dictionary = D.ENEMIES.get(e.type, {}).get("remains", {})
+			if not rd.is_empty():
+				g.enemy_demo.elapsed = 3.0 - (float(rd.get("life", 6.0)) + 1.3)
 		g.enemy_demo.step(1.0 / 30.0)
 		if cm != null:
 			cm.on_player_tick(1.0 / 30.0)

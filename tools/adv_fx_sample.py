@@ -56,6 +56,8 @@ for dv in a.dirs.split(","):
         print(out[-2000:], err[-2000:])
         sys.exit(1)
     text = "%s · %s" % (a.name or a.type, LBL.get(dv, dv))
+    if a.herd > 0 or a.cold_demo or a.crowd_from >= 0:
+        text += " · 群体演示"   # 协调人 12-06：一条只放 1 只怪，多只同种的另录一条并在角上标明
     for p in fs:
         src = Image.open(p).convert("RGB")
         im = Image.new("RGB", (1920, 1080))
