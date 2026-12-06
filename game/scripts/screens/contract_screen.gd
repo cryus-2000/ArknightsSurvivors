@@ -2,7 +2,7 @@ extends Control
 ## 危机合约三屏（docs/425 §10，协调人 11-30 口径；12-03 由原型 contract_demo.gd 接成真功能）：通道主页 / 条目板 / 合约结算（两段）。
 ## 标题页浮层（title._open_contract），按 1280×720 设计坐标画、整体等比缩进当前窗口；条目表 contract_data.gd，玩法与纪录 core/contract.gd。
 ##   主页：赛季徽记、本主题最高合约等级与队长 + 分段刻度 + 下一目标、排行（开榜前放示例占位行，标「示例 · 下次更新开放」）；「进入合约」→ 条目板（通道未开放时置灰）。
-##   条目板：点格亮级 / 再点取消；Ⅲ 级未解锁显示锁；「开始行动」→ Contract.arm → 标题页选队长（不经难度页，底板固定常规）。
+##   条目板：点格亮级 / 再点取消；Ⅲ 级未解锁显示锁（逐条解锁：带这一条 Ⅱ 级通关一次）；「开始行动」→ Contract.arm → 标题页选队长（不经难度页，底板固定常规）。
 ##   结算（12-03 用户：两段合成一页）：局终回标题时 title._ready 取 Contract.take_result 打开；左栏等级 + 六维雷达 + 签名，右侧队长大台 + 队员阶梯（整数倍、接地阴影、伤害占比），底部已处理合约；「再次作战」（原「同合约再来」，12-04 改名）→ 选队长。
 ## 键盘 / 手柄：Esc 返回、Enter 主按钮、Backspace 清空（条目板）；鼠标 / 触屏点按钮与级格。
 ## 调试：--ccdemo=hub|board|res|emblems 启动后直接打开这一屏（结算没有真结果时用上次组合拼一份示例；emblems = 徽记三方向样张）；--ccshot=<秒> 截图到 --shotdir 后退出。
@@ -224,7 +224,7 @@ func _toggle(id: String, tier: int) -> void:
 
 
 func _locked(e: Dictionary, tier: int) -> bool:
-	return (e.get("lock", []) as Array).has(tier) and not Contract.tier3_open()
+	return (e.get("lock", []) as Array).has(tier) and not Contract.tier_open(str(e.id), tier)
 
 
 # ---------------------------------------------------------------- 绘制
@@ -471,9 +471,6 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	if best <= 0:
 		g1 = "首个目标：带条目通关一次"
 		g2 = "条目越多、级越高，合约等级越高"
-	elif best < CD.TIER3_LV:
-		g1 = "下一目标：合约等级 %d 通关" % CD.TIER3_LV
-		g2 = "解锁全部条目的 Ⅲ 级"
 	else:
 		var nxt := mini(30, (best / 6 + 1) * 6)
 		g1 = "下一刻度：合约等级 %d" % nxt if best < 30 else "已越过最后一道刻度"
@@ -672,7 +669,7 @@ func _focus_box(c: Dictionary, r: Rect2) -> void:
 		TUI.ptext(self, c, Vector2(r.position.x + 62, y), str(e.lv[k]), 1.5, CU.WHITE if lit else CU.GREY, 1, 2)
 		var s := str(e.fx[k])
 		if _locked(e, k + 1):
-			s = "以合约等级 %d 以上通关或通关深潮后开放" % CD.TIER3_LV
+			s = "带 %s 级通关后解锁" % ["Ⅰ", "Ⅱ", "Ⅲ"][k - 1]
 		var lines := _wrap(s, r.size.x - 92, 14)
 		for li in lines.size():
 			CU.txt(self, font, Vector2(r.position.x + 74, y + li * 20), lines[li], 14, (CU.RED_HI if _flash.has(e.id) and _locked(e, k + 1) else CU.WHITE) if lit or _locked(e, k + 1) else CU.GREY)

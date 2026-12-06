@@ -121,6 +121,11 @@ static func finish(g, won: bool) -> void:
 			best[cid] = {"lv": lv, "date": str(rec.pending.date).substr(5, 5).replace("/", "-"), "pick": pk.duplicate()}
 		rec["best"] = best
 		rec["top"] = maxi(prev, lv)
+		# 按条目记最高通关级（§11.4，用户 12-06 定：带某条 Ⅱ 级通关一次，这一条的 Ⅲ 级就开）
+		var tb: Dictionary = _tier_rec(rec)
+		for eid in pk:
+			tb[str(eid)] = maxi(int(tb.get(str(eid), 0)), int(pk[eid]))
+		rec["tier"] = tb
 	_save_record(rec)
 	if won and lv > 0:
 		submit_score(lv)
@@ -228,10 +233,26 @@ static func channel_open() -> bool:
 	return int((Cfg.diff_best.get("0", {}) as Dictionary).get("wins", 0)) > 0 or Cfg.dev_args().has("--ccopen")
 
 
-## Ⅲ 级开放：本主题以合约等级 ≥ 18 通关，或通关过深潮
-static func tier3_open() -> bool:
-	return int(record().get("top", 0)) >= CD.TIER3_LV or int((Cfg.diff_best.get(str(D.DIFF_PRESETS.size() - 1), {}) as Dictionary).get("wins", 0)) > 0 \
-		or Cfg.dev_args().has("--ccopen")
+## 各条目最高通关级：{条目 id: 级}。旧纪录没有 tier 键时，从各队长最佳那局的组合（best[*].pick）补出来
+static func _tier_rec(rec: Dictionary) -> Dictionary:
+	var tb: Dictionary = (rec.get("tier", {}) as Dictionary).duplicate() if rec.get("tier") is Dictionary else {}
+	var best: Dictionary = rec.get("best", {}) if rec.get("best") is Dictionary else {}
+	for cid in best:
+		var pk = (best[cid] as Dictionary).get("pick", {}) if best[cid] is Dictionary else {}
+		if pk is Dictionary:
+			for eid in pk:
+				tb[str(eid)] = maxi(int(tb.get(str(eid), 0)), int(pk[eid]))
+	return tb
+
+
+static func tier_best(eid: String) -> int:
+	return int(_tier_rec(record()).get(eid, 0))
+
+
+## 条目某一级是否开放（§11.4，用户 12-06 定，原作做法）：逐条解锁，带这一条的上一级通关一次就开；
+## 原「合约等级 ≥ 18 通关或通关深潮、全局一起开」作废
+static func tier_open(eid: String, tier: int) -> bool:
+	return tier_best(eid) >= tier - 1 or Cfg.dev_args().has("--ccopen")
 
 
 ## 徽记分段（§11.6）：0 没通关过 / 1 1–17 / 2 18–29 / 3 30–44 / 4 ≥ 45

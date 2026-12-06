@@ -1,7 +1,7 @@
 extends RefCounted
 ## 危机合约条目表（docs/425 §12 规则表 v3 + §12.11 分数表 v0.4 + §12.13 第一批新键定级）。条目板 / 结算（screens/contract_screen.gd）与开局套用（core/contract.gd）都读这里。
 ## lv = 各级危机等级（选 Ⅲ 就是第三格的数，不叠加）；fx = 各级效果文字（条目卡第一行，§12.8）；
-## lock = 要解锁的级（§11.4：Ⅲ 级在本主题以合约等级 ≥ 18 通关或通关深潮后开放）；
+## lock = 要解锁的级（§11.4，用户 12-06 定：逐条解锁，带这一条的上一级通关一次就开；Contract.tier_open）；
 ## cal = 状态：ok 已校准 / human 待真人数据 / code 新代码，待云端子批定级（分数为暂定）；icon = contract_ui.ICONS 的键。
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
@@ -90,9 +90,6 @@ const THEMES := {
 ## 跨条目互斥（§11.3 / §12.4）：[甲, 甲的级, 乙, 乙的级]，两边同时达到时后选的那方把另一方降到最高可选级。
 ## 限时击破 Ⅱ ⟂ Boss 强化 Ⅲ、隐秘行动 ⟂ 增援 / 后勤 / 救援 都随第二批条目一起加
 const EXCLUSIVE := []
-
-## 解锁 Ⅲ 级的合约等级（§11.4）
-const TIER3_LV := 18
 
 
 static func theme_of(theme: String) -> String:
