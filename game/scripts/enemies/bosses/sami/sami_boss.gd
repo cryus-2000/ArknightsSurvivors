@@ -36,6 +36,11 @@ func act_i(e: Dictionary) -> int:
 	return int(e.get("gates_passed", 0))
 
 
+## 图鉴 / --flashspawn=<类型>2 直接进二幕（12-02 fx 录像要用；同 path.gd 写法）
+func setup_preview_phase2(e: Dictionary) -> void:
+	e.gates_passed = maxi(1, int(e.get("gates_passed", 0)))
+
+
 ## ---- 弹幕（mid_cards 通用弹体：tier 0 小 / 1 中 / 2 大；o 同 MC.shot：hold 显形秒、acc、turn、split、life）
 func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
 	var o2: Dictionary = o.duplicate()
@@ -44,6 +49,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	o2["mult"] = dv / maxf(0.01, e.dmg) / maxf(0.01, Bal.v("boss/mid_pattern_dmg", 0.7) * Bal.v("enemy/bullet_dmg_mult", 0.75))
 	var n0: int = g.ebullets.size()
 	MC.shot(g, e, pos, ang, spd, tier, o2)
+	if g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["born"] = g.t   # 测试台拍点统计用（boss_bench.gd _beat_stat）
 	if o.get("small", false) and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
 
@@ -305,12 +312,12 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 			while float(e.amb_acc) >= 1.6:   # 每 1.6 秒一行 7 粒，自西向东 110，行内留一个空位
 				e.amb_acc = float(e.amb_acc) - 1.6
 				k += 1
-				var gap_i: int = k % 7
-				for i in 7:
-					if i == gap_i:
-						continue
+				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
+				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
+				var i0: int = (k * 3) % 5
+				for i in range(i0, i0 + 3):
 					var y: float = c.y - ar * 0.85 + ar * 1.7 * (float(i) + 0.5) / 7.0 + float(k % 3) * 20.0
-					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 1, 0.04, {"life": 9.8, "small": true})
+					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8})   # 大档：颗数砍半后补最终 Boss 线
 	e["amb_n"] = k
 
 

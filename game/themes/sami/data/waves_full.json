@@ -604,6 +604,8 @@
   ]
  ],
  "mid_prefer_new_family": true,
+ "_mid_exclusive_doc": "12-04 用户：「抽取中期 Boss 的时候，游荡者和利刃不要在一局内同时被抽到」。同一组里的类型一局最多出一只（spawner.excl_used）；测试台 --forceboss / force_boss 固定抽取不受影响",
+ "mid_exclusive": [["blade", "wanderer"]],
  "gate_drop": {
   "_doc": "最终 Boss 每过一道卡点的掉落（docs/393 §1.4 / §8 第 3 条，用户 11-20 定）：1 个回复 + 坍缩值 −1，替代水月的灯油。代码现在写死在 combat.gd（boss/gate_drop_heal / gate_drop_oil，全局 balance），萨米主题进局仍会掉灯油；要等主题代码单子改成读本段（水月不写本段 = 维持原样）",
   "heal": 1.0,

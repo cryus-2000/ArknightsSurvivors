@@ -109,14 +109,16 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 func moves(e: Dictionary) -> Array:
 	match act_i(e):
 		0:
+			# 12-03 节奏卡（docs/393 §16.3）：每幕 4 招 + 个性；「冰凌」已是平静段主拍，不再当招
 			return [["冰凌林", 10.0, 0.0, 9999.0, _m_forest], ["冰凌连落", 9.0, 0.0, 9999.0, _m_triple], ["雪震", 8.0, 0.0, 9999.0, _m_quake],
-				["雪浪", 7.0, 0.0, 9999.0, _m_wave], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
+				["雪浪", 7.0, 0.0, 9999.0, _m_wave]]
 		1:
+			# 12-03 §16.7：冻原删（和雪浪同型）、冰凌双列并成半血后的主拍规则（原作「半血后冰凌 2 列」，_drizzle 已做）、冰峰提前到二幕
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["自然涌动", 14.0, 0.0, 9999.0, _m_surge], ["鹿角", 10.0, 0.0, 9999.0, _m_antler],
-				["冻原", 9.0, 0.0, 9999.0, _m_tundra], ["冰凌双列", 6.0, 0.0, 9999.0, _m_double]]   # 11-28：暴风雪挪到二幕（用户定），冰凌斜落挪到三幕
+				["冰峰", 11.0, 0.0, 9999.0, _m_peaks]]
 		2:
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["冰河", 12.0, 0.0, 9999.0, _m_river], ["冰峰", 11.0, 0.0, 9999.0, _m_peaks],
-				["群山回响", 9.0, 0.0, 9999.0, _m_echo], ["冰凌斜落", 8.0, 0.0, 9999.0, _m_diag], ["冰凌交叉", 7.0, 0.0, 9999.0, _m_cross]]
+				["冰凌连落", 9.0, 0.0, 9999.0, _m_triple_echo]]   # 12-03 §16.7：群山回响并进三幕的冰凌连落（冰凌落点变体只留一招）
 	return [["崩落", 12.0, 0.0, 9999.0, _m_fall], ["寒息", 10.0, 0.0, 9999.0, _m_breath], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
 
 
@@ -199,13 +201,17 @@ func _storm(e: Dictionary) -> bool:
 	return bool(e.br_storm)
 
 
-## 平静段的零星冰凌：每 2.0 秒一列，瞄队长（主轴照常：引冰凌砸银凇）
+## 平静段的零星冰凌：每 2.0 秒一列，瞄队长（主轴照常：引冰凌砸银凇）。
+## 12-03（原作：半血后冰凌 2 列）：生命 ≤50% 起每拍 2 列，第二列落在队长左 / 右 160 处（逐拍交替），平静段读法变成「站在两列中间」
 func _drizzle(e: Dictionary) -> void:
 	if g.t < float(e.get("drz_t", 0.0)) or e.get("coma", false):
 		return
 	e.drz_t = g.t + 2.0
 	e.drizzling = true
 	_column(e, g.ppos.x, "", 0.0, 0.10, true)
+	if float(e.hp) <= float(e.maxhp) * 0.5:
+		e.drz_n = int(e.get("drz_n", 0)) + 1
+		_column(e, g.ppos.x + (160.0 if int(e.drz_n) % 2 == 0 else -160.0), "", 0.0, 0.10, false)   # 第二列不吸附银凇
 	e.drizzling = false
 
 
@@ -341,26 +347,40 @@ func _m_surge(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var mates: Array = g.squad.ops.filter(func(o): return not o.is_leader and o.pos != Vector2.INF)
 	if mates.is_empty():
 		return -1.0
-	var o = mates[int(g.t * 3.0) % mates.size()]
-	var w := w_circle(e, o.pos, 44.0, 0.8, 0.0, "自然涌动")
-	w.cb = func(_ww):
-		e["surge_op"] = str(o.id)
-		e["surge_until"] = g.t + 3.0
-		g.rfx._apply_stat("op_aspd", "mult", 0.05, "will_surge", "op:" + str(o.id))
+	# 12-03 §16.7：补原作「半血后涌动 2 个目标」。原作的每秒 0.2 倍攻击伤害没做：本作队友没有独立生命（全队共用队长生命），直接扣会变成无从躲避的白伤
+	var two: bool = float(e.hp) <= float(e.maxhp) * 0.5 and mates.size() >= 2
+	var i0: int = int(g.t * 3.0) % mates.size()
+	var tg: Array = [mates[i0]]
+	if two:
+		tg.append(mates[(i0 + 1) % mates.size()])
+	e["surge_ops"] = []
+	for k in tg.size():
+		var o = tg[k]
+		var w := w_circle(e, o.pos, 44.0, 0.8, 0.0, "自然涌动" if k == 0 else "")
+		w.cb = func(_ww):
+			e.surge_ops.append(str(o.id))
+			e["surge_until"] = g.t + 3.0
+			g.rfx._apply_stat("op_aspd", "mult", 0.05, "will_surge_" + str(o.id), "op:" + str(o.id))
 	return 1.0
 
 
 func _tick_surge(e: Dictionary) -> void:
-	if str(e.get("surge_op", "")) == "":
+	var ops: Array = e.get("surge_ops", [])
+	if ops.is_empty():
 		return
-	var o = g.squad.get_op(str(e.surge_op))
-	var thaw: bool = g.t >= float(e.surge_until) or o == null
-	if not thaw and float(g.get("dash_t")) > 0.0 and o.pos != Vector2.INF and g.ppos.distance_to(o.pos) < 70.0:
-		thaw = true
-	if thaw:
-		e.surge_op = ""
-		g.stats.remove_source("will_surge")
-		g.sync_stats()
+	var keep: Array = []
+	for oid in ops:
+		var o = g.squad.get_op(str(oid))
+		var thaw: bool = g.t >= float(e.surge_until) or o == null
+		if not thaw and float(g.get("dash_t")) > 0.0 and o.pos != Vector2.INF and g.ppos.distance_to(o.pos) < 70.0:
+			thaw = true
+		if thaw:
+			g.stats.remove_source("will_surge_" + str(oid))
+			g.sync_stats()
+		else:
+			keep.append(oid)
+	e.surge_ops = keep
+	e["surge_op"] = str(keep[0]) if not keep.is_empty() else ""   # 画面 / 机器人沿用单个字段
 
 
 ## 冰凌双列：一列瞄队长，一列瞄最近银凇的东侧
@@ -467,7 +487,16 @@ func _m_cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 2.0
 
 
-## 群山回响：刚落过的冰凌列 1.2 秒后原位再落一次，并向左右各扩一列
+## 冰凌连落·回响版（三幕，12-03 §16.7 合并群山回响）：照常 3 列连落，第一列 1.8 秒后在原位再落一次并向左右各扩一列
+func _m_triple_echo(e: Dictionary, dir: Vector2, d: float) -> float:
+	var x0: float = g.ppos.x
+	var busy: float = _m_triple(e, dir, d)
+	for dx in [0.0, -COL_W, COL_W]:
+		later(e, 1.8, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
+	return busy + 0.6
+
+
+## 群山回响（12-03 起不在招表，留作参考）：刚落过的冰凌列 1.2 秒后原位再落一次，并向左右各扩一列
 func _m_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var cols: Array = e.get("last_cols", []).duplicate()
 	if cols.is_empty():
@@ -768,6 +797,9 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
 	var rate: float = (30.0 if act_i(e) >= 3 else 22.0) if _storm(e) else 3.0
+	# 12-03 弹密度（协调人：小紫弹满屏均匀点阵太散）：片数砍半、tier 0 小弹 → tier 1 中弹（不带 small），3 片一簇（横向相隔 22、前后错 14）一起落；
+	# 簇数 = 原片数 / 5（片数约原来 60%；/ 6 时均值 78 差一点到最终 Boss 线 80）
+	rate /= 5.0
 	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt * rate
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
@@ -776,4 +808,6 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		e["sf_n"] = int(e.get("sf_n", 0)) + 1
 		var k: int = int(e.sf_n)
 		var x: float = c.x + (float((k * 7919) % 1000) / 1000.0 * 2.0 - 1.0) * ar
-		shot(e, Vector2(x, _north(e) - 20.0), PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05, 130.0, 0, 0.02, {"life": (_south(e) - _north(e) + 40.0) / 130.0, "small": true})
+		var ang: float = PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05
+		for j in 3:
+			shot(e, Vector2(x + 22.0 * float(j - 1), _north(e) - 20.0 - 14.0 * float(j % 2)), ang, 130.0, 1, 0.02, {"life": (_south(e) - _north(e) + 54.0) / 130.0})

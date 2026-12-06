@@ -214,16 +214,17 @@ func on_revive(e: Dictionary) -> void:
 
 func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
-		return [["三跳", 12.0, 0.0, 9999.0, _triple], ["播种·终", 12.0, 0.0, 9999.0, _sow_all], ["双击", 4.0, 0.0, 9999.0, _double]]
+		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
+		return [["三跳", 12.0, 0.0, 9999.0, _triple], ["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
 				["花瓣风", 6.0, 0.0, 9999.0, _petal_wind], ["双击", 4.0, 0.0, 9999.0, _double]]
 		1:
 			return [["无之花", 10.0, 0.0, 9999.0, _flower], ["裂隙", 8.0, 0.0, 9999.0, _rift], ["剪枝", 8.0, 0.0, 9999.0, _scissor],
-				["回荡·双击", 7.0, 0.0, 9999.0, _echo_double], ["双击", 4.0, 0.0, 9999.0, _double]]
+				["播种", 8.0, 0.0, 9999.0, _sow]]   # 12-03 §16.7：回荡·双击删（直线第 3 招），播种补进二幕
 	return [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
-		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["眼中之园", 9.0, 0.0, 9999.0, _eye_garden]]
+		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double]]   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
 
 
 func all_moves(e: Dictionary) -> Array:
@@ -315,14 +316,11 @@ func _echo_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.8
 
 
+## 12-03 §16.7：回荡从「找缺口」改「卡时机」——删掉对着稳定设施的出口（和意志 / 雪祀的前沿 + 找缺口撞型）。
+## 环带整圈外推，躲法：起手 0.9 秒内跑进落点 r60 里（环从 60 起推，里面安全），或冲刺穿过环带；第二道回声 0.8 秒后从上一个落点再推一次
 func _bloom(e: Dictionary, p: Vector2, nm: String) -> void:
 	var gaps: Array = []
-	for d in e.devs:
-		gaps.append((d.pos - p).angle())
-	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != ""})
-	for ga in gaps:
-		var w := w_line(e, float(ga), 660.0, 30.0, 0.9, 0.0, "", {"lock": false})
-		w.pos = p
+	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core"})
 	if not e.has("bands"):
 		e["bands"] = []
 	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false})
@@ -437,9 +435,21 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 无之花：落点开一朵巨花（r360）：5 片花瓣是 5 个窄扇区，瓣间是安全道，按顺序凋落（0.3 秒一片）
 func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var a0: float = (g.ppos - e.pos).angle() + PI / 5.0
-	for k in 5:
-		var w := w_cone(e, a0 + TAU * k / 5.0, deg_to_rad(18.0), 360.0, 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
+	# 12-03 去风车（fx 录克雷松 v4：5 片等角扇形 = 规整放射）：3–4 片；第 1 片指向队长 ±15°，其余随机角，
+	# 两两 ≥40° 且不正对（180° ± 25°）；各片半角 14–24°、半径 260 / 310 / 360 / 410 打乱（相差 ≥40）
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var angs: Array = [(g.ppos - e.pos).angle() + rng.randf_range(-deg_to_rad(15.0), deg_to_rad(15.0))]
+	var want: int = rng.randi_range(3, 4)
+	for t in 60:
+		if angs.size() >= want:
+			break
+		var a: float = rng.randf() * TAU
+		if angs.all(func(b): var d: float = absf(angle_difference(a, float(b))); return d >= deg_to_rad(40.0) and d <= PI - deg_to_rad(25.0)):
+			angs.append(a)
+	var rs: Array = [260.0, 310.0, 360.0, 410.0]
+	rs.shuffle()
+	for k in angs.size():
+		var w := w_cone(e, float(angs[k]), deg_to_rad(rng.randf_range(14.0, 24.0)), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
 	return 2.4
 
@@ -628,7 +638,7 @@ func _sow_all(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for wv in 3:
 		later(e, 0.6 * wv, func():
 			for k in 4:
-				var core: Vector2 = c + Vector2.from_angle(TAU * k / 4.0 + wv * 0.8) * (150.0 + 90.0 * ((k + wv) % 3))
+				var core: Vector2 = c + Vector2.from_angle(TAU * k / 4.0 + wv * 0.8 + g.rng_enemy.randf_range(-0.4, 0.4)) * (150.0 + 90.0 * ((k + wv) % 3) + g.rng_enemy.randf_range(-30.0, 30.0))   # 12-03：簇位加偏角，不再正十字
 				var a0: float = g.rng_enemy.randf() * TAU
 				for j in 3:
 					var p: Vector2 = core + (Vector2.ZERO if j == 0 else Vector2.from_angle(a0 + j * TAU / 3.0) * g.rng_enemy.randf_range(55.0, 65.0))

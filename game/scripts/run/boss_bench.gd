@@ -98,11 +98,15 @@ func on_lose(amount: float, boss := false) -> void:
 			if str(g.dmg_src) == "bullet":
 				sk = "bullet_" + str(g.telemetry.hit_type)   # 敌弹按发射者分开记（11-26：原来 Boss 弹和普通怪弹都记成 bullet）
 			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
+			f["hits"] = int(f.get("hits", 0)) + 1   # 12-02 受击次数（每次实际扣血算一次；按来源另记 hn）
+			if not f.has("hn"):
+				f["hn"] = {}
+			f.hn[sk] = int(f.hn.get(sk, 0)) + 1
 			if str(g.dmg_src).begins_with("boss_") or str(g.dmg_src) == "bullet":
 				f["taken_boss"] = float(f.get("taken_boss", 0.0)) + amount   # Boss 来源（招式 + 敌弹）
 			if not f.has("hit_max"):
 				f["hit_max"] = {}
-			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, float(f.maxhp0)))   # 单发最大（查单发上限 40%）
+			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, g.max_hp))   # 单发最大（查单发上限 40%；12-02 按受击当时的最大生命算，和 combat 的 40% 钳同口径）
 
 
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
@@ -158,6 +162,7 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), int(e.get("phase", 1)), 0.0])
 		var dt: float = g.t - float(f.last_t)
 		f.last_t = g.t
+		_beat_stat(f, g.t - dt)
 		if f.targets.is_empty():
 			continue
 		var bh_any := false
@@ -189,16 +194,21 @@ func _tick_fights() -> void:
 			f.q_n = qn
 		# 同屏敌弹（11-26 加：弹幕密度对照）：Boss 来源（b.boss）存活弹数，按帧取均值与峰值
 		var nb := 0
+		var tw := 0.0   # 12-01「威胁宽度当量」（docs/393 §15.16）：每颗 Boss 弹按拦截宽度计 r / 5（小 1、中 1.4、大 2、重 2.4），每个未结算伤害预警计 3
 		for b in g.ebullets:
 			if b.life > 0.0 and b.get("boss", false):
 				nb += 1
+				tw += float(b.get("r", 5.0)) / 5.0
 		# 11-30：「Boss 弹 / 判定物」——再加上这场 Boss 未结算的伤害预警（落点圈、线、扇形；只画不判的 tell 不算）
 		for w in g.warns:
 			if not w.done and float(w.get("dmg", 0.0)) > 0.0 and w.owner is Dictionary and f.targets.has(w.owner):
 				nb += 1
+				tw += 3.0
 		f.bul_sum = float(f.get("bul_sum", 0.0)) + nb
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
+		f.thr_sum = float(f.get("thr_sum", 0.0)) + tw
+		f.thr_peak = maxf(float(f.get("thr_peak", 0.0)), tw)
 		# 空窗（11-30 协调人：水月框架「两次威胁之间没有任何危险物」的时长）：这一帧场上既没有 Boss 的预警（未结算），也没有 Boss 的弹 → 算空窗；
 		# 连续空窗段结束时记一段长度（秒）。只在 Boss 可受伤时计（登场无敌 / 撤走不算）
 		var ids: Array = f.targets.map(func(x): return int(x.id))
@@ -238,6 +248,37 @@ func _tick_fights() -> void:
 			_finish(f, res)
 
 
+## 12-03 雪祀祭鼓验收（docs/393 §16.1）：Boss 有拍网格（e.bar0）时统计
+##   bt_off：带招名的伤害预警结算时刻到最近重拍（小节第 1 拍）的偏差（秒）；
+##   bt_rest / bt_new：落在空拍窗口（第 4 拍起一拍长，前移 0.05）里新生成的 Boss 弹 / 全部新生成的 Boss 弹；bt_rest_q 是其中齐鸣小节（生命 <33% 的奇数小节）的
+func _beat_stat(f: Dictionary, t_prev: float) -> void:
+	for e in f.targets:
+		if e.dead or not e.has("bar0"):
+			continue
+		var bt: float = 1.5 if str(e.type) == "shaman2" else 1.6
+		var b0: float = float(e.bar0)
+		for w in g.warns:
+			if w.owner is Dictionary and is_same(w.owner, e) and not w.done and str(w.get("name", "")) != "" and not w.get("bt_seen", false) and float(w.get("dmg", 0.0)) > 0.0:
+				w["bt_seen"] = true
+				var x: float = (g.t - float(w.t) + float(w.dur) - b0) / (4.0 * bt)
+				var ol: Array = f.get("bt_off", [])
+				ol.append(snappedf(absf(x - roundf(x)) * 4.0 * bt, 0.01))
+				f["bt_off"] = ol
+		for b in g.ebullets:
+			var bn: float = float(b.get("born", -1.0))
+			if bn <= t_prev or bn > g.t or int(b.get("source_id", -1)) != int(e.id):
+				continue
+			f.bt_new = int(f.get("bt_new", 0)) + 1
+			var q: float = fposmod((bn - b0) / bt + 0.05, 4.0)
+			if q >= 3.0:
+				var bar: int = int(floor((bn - b0) / bt + 0.05)) / 4
+				var hpf: float = float(e.hp) / maxf(1.0, float(e.maxhp))
+				if hpf <= 0.33 and bar % 2 == 1:
+					f.bt_rest_q = int(f.get("bt_rest_q", 0)) + 1
+				else:
+					f.bt_rest = int(f.get("bt_rest", 0)) + 1
+
+
 func _finish(f: Dictionary, res: String) -> void:
 	f.done = true
 	var ft: float = g.t - float(f.t0)
@@ -251,11 +292,12 @@ func _finish(f: Dictionary, res: String) -> void:
 		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
 		"q_ready0": bool(f.q_ready0), "q_casts": int(f.q_casts), "q_brk": int(f.q_brk),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
+		"thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))

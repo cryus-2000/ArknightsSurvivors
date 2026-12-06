@@ -95,7 +95,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
 		e.tick_t = g.t + (1.0 if e.get("decisive", false) else 1.6)
 		e["tick_n"] = int(e.get("tick_n", 0)) + 1
-		ring(e, e.pos, 12, 70.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.tick_n) * PI / 12.0, {"life": 5.0, "small": true})
+		# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
+		for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
+			for j in 3:
+				shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0})   # 大档：颗数砍半后补最终 Boss 线
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -275,7 +278,7 @@ func _support(e: Dictionary) -> void:
 		for k in 5:
 			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0})   # 鞭梢单发
 	else:
-		ring(e, e.pos, 24, 150.0, 1, 0.10, [(g.ppos - e.pos).angle()], 0.0, {"hold": 0.6, "life": 4.0})   # 历盘小件
+		_spiral(e, 24, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.025, {"hold": 0.6, "life": 4.0})   # 历盘小件（12-03：正圆 → 螺旋）
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）
@@ -297,16 +300,15 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 		if g.t >= float(c.combo_t):
 			c.combo_t = g.t + 8.0
 			c.combo_i = int(c.combo_i) + 1
-			if int(c.combo_i) % 2 == 1:
-				_dial(m, Vector2.ZERO, 0.0)
+			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
+				_edict(m, Vector2.ZERO, 0.0)
 				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, 0.0))
 			else:
 				_hourglass(m, Vector2.ZERO, 0.0)
 				later(e, 0.8, func(): _lash3(e, Vector2.ZERO, 0.0))
 	elif ph == 2:
-		if not c.armies_done:
+		if not c.armies_done:   # 12-03 §16.7：三幕开场的「两军」删（和可汗冲阵同读法），只留开场延时
 			c.armies_done = true
-			_armies(e)
 			c.duel_t = g.t + 6.0
 			return
 		if g.t >= float(c.duel_t):
@@ -334,7 +336,8 @@ func moves(e: Dictionary) -> Array:
 			return [["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
 		if ph == 1:
 			return [["战意鞭笞", 9.0, 0.0, 9999.0, _lash3], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
-		return [["鞭影", 7.0, 0.0, 9999.0, _shadow_whip], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
+		# 12-03 §16.7：鞭影删（哈兰近战第 3 招），三幕换可汗冲阵（召唤片影骑，找缝）
+		return [["可汗冲阵", 12.0, 0.0, 9999.0, _cavalry], ["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip]]
 	if ph == 0:
 		return [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict]]
 	if ph == 1:
@@ -346,10 +349,10 @@ func all_moves(e: Dictionary) -> Array:
 	var a: Array
 	if _khan(e):
 		a = [["鞭扫", 4.0, 0.0, 9999.0, _sweep], ["鞭梢", 6.0, 0.0, 9999.0, _whip_tip], ["可汗冲阵", 12.0, 0.0, 9999.0, _cavalry], ["战意鞭笞", 9.0, 0.0, 9999.0, _lash3],
-			["鞭影", 7.0, 0.0, 9999.0, _shadow_whip], ["天途", 10.0, 0.0, 9999.0, _skyway], ["两军", 12.0, 0.0, 9999.0, _m_armies], ["流沙", 14.0, 0.0, 9999.0, _m_river],
+			["天途", 10.0, 0.0, 9999.0, _skyway], ["流沙", 14.0, 0.0, 9999.0, _m_river],
 			["对决", 12.0, 0.0, 9999.0, _m_duel], ["征服", 12.0, 0.0, 9999.0, _m_ult]]
 	else:
-		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict], ["日晷", 11.0, 0.0, 9999.0, _dial],
+		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
 			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
 	return a
 
@@ -505,6 +508,7 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, gap * k, func():
 			var a: float = (g.ppos - e.pos).angle() + (0.4 if k % 2 == 0 else -0.4)
 			var w := w_cone(e, a, deg_to_rad(25.0), 220.0, 0.8, 0.14, "战意鞭笞" if k == 0 else "", {"lock": k == 0})
+			w.dmg = float(w.dmg) * (1.0 + 0.03 * float(e.get("fervor", 0)))   # 12-03 §16.7：补原作战意「攻击 +30%」（每层 +3%，10 层 +30%）
 			pose(e, 0.8)
 			w.cb = func(ww):
 				_fx("whip", e.pos, float(ww.ang), deg_to_rad(25.0))
@@ -552,12 +556,18 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_fx("flash", e.pos, 0.0, PI)
 	for k in 6:
 		var ga: float = a0 + TAU / 24.0 * k
+		var off: float = g.rng_enemy.randf_range(0.2, 0.8) * TAU / 24.0   # 12-03 错位环：每层起始角错开（不对齐上一层）
+		var g2: float = ga + g.rng_enemy.randf_range(PI * 0.45, PI * 0.8) * (1.0 if k % 2 == 0 else -1.0)   # 第二个缺口，每层位置不同、不和时针缺口正对
+		# 12-03 弹密度：每层 24 枚小弹均匀一圈 → 5 组 × 3 枚大档（组内 1/24 圈，组间空约 2 格），落进两个缺口的组整组不出；
+		# 颗数约原来一半，大档补回最终 Boss 线（峰值 ≥260）
 		later(e, 0.5 * k, func():
-			for i in 24:
-				var a: float = TAU * i / 24.0
-				if absf(angle_difference(a, ga)) < TAU / 48.0 + 0.01:
+			for c in 5:
+				var cm: float = TAU * float(c) / 5.0 + off + (TAU / 20.0 if k % 2 == 1 else 0.0)
+				if absf(angle_difference(cm, ga)) < TAU / 16.0 or absf(angle_difference(cm, g2)) < TAU / 16.0:
 					continue
-				_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.8, "small": true}))
+				for j in 3:
+					var a: float = cm + TAU / 24.0 * float(j - 1)
+					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 4.6}))   # life 3.8 → 4.6：颗数砍半后峰值补到最终 Boss 线
 	return 2.4
 
 
@@ -773,7 +783,13 @@ func _duel(e: Dictionary, m) -> void:
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
-		ring(e, x, 56, 200.0, 2, 0.15, gaps, 0.0, {"life": 1.9, "small": true})
+		# 12-03 弹密度：两层 56 枚小弹 → 10 组 × 3 枚（共 30，约一半，不带 small），快慢组交替（200 / 165），落进两个缺口的组整组不出
+		for c in 10:
+			var cm: float = TAU * float(c) / 10.0 + a + TAU / 20.0
+			if gaps.any(func(ga): return absf(angle_difference(cm, float(ga))) < GAP + 0.15):
+				continue
+			for j in 3:
+				shot(e, x, cm + 0.07 * float(j - 1), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
 		vuln(e, 1.5, 1.3 / GUARD)
 		vuln(m, 1.5, 1.3 / GUARD)
 		g.combat.start_break(e, 1.5)
@@ -869,3 +885,29 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 			if Geometry2D.get_closest_point_to_segment(q, pts[k], pts[k + 1]).distance_to(q) < 50.0 + pad * 0.5:
 				return true
 	return false
+
+
+## 成组弹的组心方向（12-03 弹密度）：n 个随机方向，两两 ≥ gap，且不朝队长（±GAP）
+func _cluster_dirs(e: Dictionary, n: int, gap: float) -> Array:
+	var out: Array = []
+	var pa: float = (g.ppos - e.pos).angle()
+	for t in 30:
+		if out.size() >= n:
+			break
+		var a: float = g.rng_enemy.randf() * TAU
+		if absf(angle_difference(a, pa)) < GAP + 0.15:
+			continue
+		if out.all(func(b): return absf(angle_difference(a, float(b))) >= gap):
+			out.append(a)
+	return out
+
+
+## 螺旋（12-03 协调人审 v3：金星环正圆 → 螺旋）：n 枚，第 i 枚晚 i × step 秒、角度 a0 + i × 2π / n（发射时刻错开，飞出去就是一条旋臂）；
+## 朝队长那一格空着（同原来 ring 的缺口）
+func _spiral(e: Dictionary, n: int, spd: float, pct: float, a0: float, step: float, o: Dictionary) -> void:
+	for i in n:
+		var a: float = a0 + TAU * float(i) / float(n)
+		later(e, step * float(i), func():
+			if absf(angle_difference(a, (g.ppos - e.pos).angle())) < GAP:
+				return
+			shot(e, e.pos, a, spd, 1, pct, o))

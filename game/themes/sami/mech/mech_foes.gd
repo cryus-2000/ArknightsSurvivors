@@ -4,11 +4,13 @@ extends "res://scripts/core/theme_mechanic.gd"
 ##   on_enemy_spawned(e)          spawner.spawn_enemy：范式改生命（非线性移动 / 情绪实体 / 睁眼瞎）、光环敌人登记
 ##   on_enemy_killed(e)           combat.kill：冰爆 death_blast、国度裂纹 / 撑持体、坍缩值（坍缩体精英 −0.5、中期 Boss −2）
 ##   player_hit_mult(src)         combat.enemy_hit：打冻结目标 frozen_mult、打寒冷 ≥50 目标 frosted_mult、站在国度里挨 Boss 招 ×1.5
+##   mob_hit_cap()                combat.enemy_hit：普通怪单下上限（队长最大生命 40%，12-02）
 ##   on_player_hit(dmg, src)      主题挂钩：命中加寒冷 cold_add（Boss 来源封顶 90）
 ##   on_world_tick(dt)            寒霜光环 cold_aura；补给箱 20% 换成巨壳藤蔓（2:00 后、每局最多 2 次）
 
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 const MECH_BOSS_KINGDOM := ["blade", "wanderer", "cresson"]
 
 var g: Game
@@ -40,9 +42,31 @@ func _cm():
 	return g.mech("collapse")
 
 
-func enemy_spd(e: Dictionary, spd: float, _dist: float, _dt: float) -> float:
-	if e.boss:
+## 利刃 / 游荡者走路按步伐出速度（12-02 fx：本体飘、没有战士的沉重感）：v = v0 × k ×（1 + 0.35·cos 2π·步相），步相按走过的距离推（步长 26 px），
+## k = 1 / √(1 − 0.35²) 补回按距离推相时的平均速度损失（整步平均仍是 v0）；停下超过 0.1 秒再走时 0.2 秒从 0 加速。判定不变，只是位置随曲线走；
+## 步相 e.gait_ph 画面可读（落脚 = 步相过整数）
+const GAIT := ["blade", "wanderer"]
+const GAIT_A := 0.45   # 12-03 重骑士（fx 会话）：0.35 → 0.45，每步顿一下再蹬出
+const GAIT_L := 36.0   # 12-03 重骑士：落脚间距 26 → 36，同移速每秒步数约 −28%
+
+func _gait(e: Dictionary, spd: float, dt: float) -> float:
+	if spd <= 0.0 or dt <= 0.0:
 		return spd
+	if g.t - float(e.get("gait_t", -INF)) > 0.1:
+		e["gait_t0"] = g.t   # 停过：重新起步
+	e["gait_t"] = g.t
+	var ramp: float = clampf((g.t - float(e.gait_t0)) / 0.2, 0.0, 1.0)
+	var ph: float = float(e.get("gait_ph", 0.0))
+	var v: float = spd * ramp * (1.0 + GAIT_A * cos(TAU * ph)) / sqrt(1.0 - GAIT_A * GAIT_A)
+	e["gait_ph"] = ph + v * dt / GAIT_L
+	return v
+
+
+func enemy_spd(e: Dictionary, spd: float, _dist: float, dt: float) -> float:
+	if e.boss:
+		if e.type in GAIT and (float(e.get("plant_until", 0.0)) > g.t or float(e.get("recover_until", 0.0)) > g.t):
+			return 0.0   # 12-03 重骑士（docs/393 §15.26）：起手站定 / 收招硬直期间不走
+		return _gait(e, spd, dt) if e.type in GAIT else spd
 	var d: Dictionary = D.ENEMIES.get(e.type, {})
 	var hr = d.get("hurt_rush", null)
 	if hr is Dictionary:
@@ -177,6 +201,12 @@ func hit_mult(e: Dictionary) -> float:
 	return rm.hit_mult(e) if rm != null else 1.0
 
 
+## 普通怪（非 Boss 来源）单下上限：队长最大生命的比例（12-02 协调人：单发 40% 对萨米所有来源都适用，docs/393 §15.23）。
+## 截在护甲之后、Boss 保护之前（combat.lose_hp 的 one_cap）；Boss 来源仍走 _boss_clamp 的 boss/leader_hit_cap
+func mob_hit_cap() -> float:
+	return Bal.v("boss/leader_hit_cap", 0.40)
+
+
 func player_hit_mult(src: Dictionary) -> float:
 	var t: String = str(src.get("type", src.get("src_type", "")))
 	var d: Dictionary = D.ENEMIES.get(t, {})
@@ -186,10 +216,12 @@ func player_hit_mult(src: Dictionary) -> float:
 		m *= float(d.frozen_mult)
 	elif c != null and c.cold >= 50.0 and d.has("frosted_mult"):
 		m *= float(d.frosted_mult)
-	if src.get("boss", false) and t in MECH_BOSS_KINGDOM:
+	if src.get("boss", false) and t in MECH_BOSS_KINGDOM and not src.get("no_kingdom", false):   # 12-02：利刃处刑 / 追猎不吃 ×1.5（docs/393 §15.22）
 		var km = g.mech("kingdom")
 		if km != null and km.inside(g.ppos):
 			m *= 1.5
+	if float(src.get("gift_until", 0.0)) > g.t:
+		m *= 2.0   # 12-03 §16.7：反自然馈赠补原作「攻速 +100」——小怪没有统一攻速，按同时间输出 ×2 折成伤害
 	return m
 
 
@@ -211,6 +243,9 @@ func on_player_hit(dmg: float, src: Dictionary) -> void:
 			c.add_cold(ca, bool(src.get("boss", false)))
 
 
+var _ori_chk := 0.0
+
+
 func on_world_tick(dt: float) -> void:
 	_aura_t += dt
 	if _aura_t >= 0.2:
@@ -223,6 +258,12 @@ func on_world_tick(dt: float) -> void:
 			if c != null and ca is Dictionary and g.ppos.distance_to(a.pos) < float(ca.get("r", 150.0)):
 				c.add_cold(float(ca.get("per_sec", 15.0)) * step, false)
 	_vinebox_swap()
+	# 12-03 古老藤蔓「活性源石」：加成由 vine.gd 每帧维护（来源 vine_ori）；藤蔓倒下 / 撤离后 step 不再跑，这里兜底撤掉，免得加成残留
+	if float(_ori_chk) <= g.t:
+		_ori_chk = g.t + 0.5
+		if not g.bosses.any(func(b): return not b.dead and b.type == "vine2" and b.get("ori_p", false)):
+			if g.stats.remove_source("vine_ori") > 0:
+				g.sync_stats()
 	if not ices.is_empty():
 		ices = ices.filter(func(x): return float(x[2]) > g.t)
 		for x in ices:

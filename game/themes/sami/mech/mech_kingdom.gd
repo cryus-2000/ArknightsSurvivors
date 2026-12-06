@@ -270,8 +270,7 @@ func _break(k: Dictionary) -> void:
 			var sc = g.bai.boss(ob.type)
 			if sc != null and sc.has_method("on_kingdom_break"):
 				sc.on_kingdom_break(ob)
-	g.fx.append({"kind": "ring", "pos": k.pos, "r": k.r, "life": 0.6, "max": 0.6, "col": Color(0.8, 0.85, 1.0)})
-	g.vfx.sparks(k.pos, Vector2.UP, Color(0.8, 0.9, 1.2), 14, 220.0)
+	# 12-02：碎掉不再出规整浅蓝圈 + 火花（萨米规整圈被否过），利刃 / 游荡者 / 范式 chaos 国度统一由 mech_fx 画碎散
 	if k.kind == "chaos":
 		_stage_broken += 1
 		var cm = _cm()

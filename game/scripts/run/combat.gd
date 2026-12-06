@@ -97,6 +97,10 @@ func enemy_hit(dmg: float, src: Dictionary, ignore_armor := false, no_dodge := f
 	if g.foe != null:
 		dmg *= g.foe.player_hit_mult(src)   # 主题（萨米）：打冻结 / 寒冷目标加伤、站在国度里挨 Boss 招 ×1.5（docs/394 §8.4、docs/393 §1.3）
 	one_cap = float(src.get("hit_cap", 0.0))   # 来源自带的单次上限（玩法系统「围猎」事件敌人 e.hit_cap，其子弹 / 抛石照带）
+	if not boss and g.foe != null and g.foe.has_method("mob_hit_cap"):
+		var mc: float = g.foe.mob_hit_cap()   # 主题（萨米）：普通怪单下也封顶（12-02，docs/393 §15.23）；水月没有这个方法 = 不变
+		if mc > 0.0:
+			one_cap = mc if one_cap <= 0.0 else minf(one_cap, mc)
 	# 认知塑造「自我保护」末节：连续 meta/calm_t 秒未受伤后，下一次受到的伤害 × meta/calm_mult（受击后 rfx.on_hurt 归零计时）
 	if g.rfx.rule("calm_guard") > 0 and g.rfx.calm_t >= Bal.v("meta/calm_t", 5.0):
 		dmg *= Bal.v("meta/calm_mult", 0.5)

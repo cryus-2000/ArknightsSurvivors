@@ -8,6 +8,7 @@
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const STOP_R := 60.0
+const TIER_SH := 2   # 冰屑成组弹的档位（12-03 弹密度：中档时当量 54 / 109 掉出最终 Boss 线 → 大档）
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
@@ -28,9 +29,20 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		for s in e.stops:
 			if s.gone:
 				continue
-			if ai >= 1 and g.ppos.distance_to(s.pos) < 40.0:
-				s.lit = g.t + 5.0
-			var on: bool = g.t >= float(s.next) and (ai == 0 or float(s.lit) > g.t)
+			# 12-03 §16.7「占点」：队长站在停驻点 40 内累计 1.5 秒点亮（5 秒有效；原二幕规则提前到一幕）；
+			# 战士之誓的木裂战士守在点上时点不亮（s.guard），s.occ 给画面画进度
+			var gd = s.get("guard")
+			var guarded: bool = gd is Dictionary and not gd.get("dead", false) and float(gd.get("hp", 0.0)) > 0.0
+			if not guarded:
+				s.erase("guard")
+			if not guarded and g.ppos.distance_to(s.pos) < 40.0:
+				s["occ"] = float(s.get("occ", 0.0)) + dt
+				if float(s.occ) >= 1.5:
+					s.lit = g.t + 5.0
+					s.occ = 0.0
+			else:
+				s["occ"] = 0.0
+			var on: bool = g.t >= float(s.next) and float(s.lit) > g.t
 			if on and e.pos.distance_to(s.pos) < STOP_R + float(e.r):
 				s.next = g.t + 6.0
 				s.lit = 0.0
@@ -41,23 +53,22 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 				g.combat.start_break(e, 2.5)
 	if e.get("channel", 0.0) > 0.0:
 		e.channel = maxf(0.0, e.channel - dt)
-	# 霜息每 6 秒（三幕会冻住 180 内点亮的停驻点）
-	if ready and g.t >= float(e.get("breath_t", 0.0)) and ai < 3:
-		e.breath_t = g.t + 6.0
+	# 霜息：主拍，固定每 5 秒一次（12-03 节奏卡 docs/393 §16.4；原作「每 5 秒对半径 2 格施加寒冷」），不占出招令牌、不随卡点变速；
+	# 三幕会冻住 180 内点亮的停驻点；自我泯灭狂奔中、冻僵时顺延
+	if g.t >= float(e.get("breath_t", 0.0)) and ai < 3 and float(e.get("annihil_t", 0.0)) <= g.t and not e.get("coma", false):
+		e.breath_t = g.t + 5.0
 		_breath(e)
 	_tick_ice(e, dt)
 	_tick_winter(e)
 	_tick_pull(e, dt)
-	# 他撞上冰柱：撞碎，溅 4 块大冰块
-	for o in e.get("obst", []).duplicate():
-		if e.pos.distance_to(o.pos) < float(o.r) + float(e.r) and e.get("kb", Vector2.ZERO).length() > 200.0:
-			e.obst.erase(o)
-			for k in 4:
-				shot(e, o.pos, TAU * k / 4.0 + PI / 4.0, 220.0, 2, 0.08, {"life": 2.5})
+	# 12-03 §16.7：「他撞碎冰柱」删掉（免得和其他 Boss 撞成引导型），冰柱只当障碍
+	_tick_rush(e, dt)
 	pick(e, ready and float(e.get("annihil_t", 0.0)) <= g.t, dir, dist)
 
 
-## ---- 压力层「冰屑环」（11-30，替换公共 ambient shard）：周身冰屑环朝队长留缺口；间隔随卡点加速 1.3 × 0.85^幕（一幕 1.3 → 末段 0.8 秒）
+## ---- 压力层「冰屑环」（11-30，替换公共 ambient shard）：间隔随卡点加速 1.3 × 0.85^幕（一幕 1.3 → 末段 0.8 秒）。
+## 12-03 协调人审 v3（整圈同心环 = 被否过的规整图形）：每次改成 2–3 段不完整弧（_arc_spans：每段 60–140°、开口不对齐、朝队长 ±20° 不出），
+## 各段起点离本体 10 / 55 / 100（顺序随机，相差 ≥40），同段内刺的间距 14–24° 不等。原作霜息是本体周围一圈寒冷（半径 2 格），弧段沿用「从本体往外」的走向
 func _shard_ring(e: Dictionary, dt: float) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
@@ -66,26 +77,116 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
-		ring(e, e.pos, 20, 80.0, 1, 0.03, [(g.ppos - e.pos).angle()], float(e.amb_n) * 0.26, {"life": 6.0, "small": true})   # 11-30 结局密度：14 → 20 枚、单发 4% → 3%
+		_shard_groups(e, e.pos, 80.0, 0.03, {"life": 6.0})
+
+
+## 12-03 弹密度（协调人：浅白小圆弹均匀撒满全屏，同双王 / 意志）：冰屑环每次约 13 枚小弹 → 2 组 × 4 枚大档（不带 small），
+## 组内相隔 7°、起点离本体 30–105 前后错开（一股一股往外飞），两组组心 ≥60° 且朝队长 ±20° 不出；颗数约 60%
+func _shard_groups(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var pa: float = (g.ppos - c).angle()
+	var cs: Array = []
+	for t in 30:
+		if cs.size() >= 2:
+			break
+		var a: float = rng.randf() * TAU
+		if absf(angle_difference(a, pa)) < deg_to_rad(20.0) + deg_to_rad(7.0):
+			continue
+		if cs.all(func(b): return absf(angle_difference(a, float(b))) >= deg_to_rad(60.0)):
+			cs.append(a)
+	for cm in cs:
+		for j in 4:   # 一组 4 枚（大档补当量）
+			var a2: float = float(cm) + deg_to_rad(7.0) * (float(j) - 1.5)
+			shot(e, c + Vector2.from_angle(a2) * (30.0 + 25.0 * float(j)), a2, spd, TIER_SH, pct, o)
+
+
+func _arc_shards(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var spans: Array = _arc_spans((g.ppos - c).angle(), deg_to_rad(20.0))
+	var r0s: Array = [10.0, 55.0, 100.0]
+	r0s.shuffle()
+	for j in spans.size():
+		var a: float = float(spans[j][0]) + rng.randf_range(0.0, deg_to_rad(8.0))
+		while a <= float(spans[j][1]):
+			shot(e, c + Vector2.from_angle(a) * float(r0s[j]), a, spd, 1, pct, o)
+			a += rng.randf_range(deg_to_rad(14.0), deg_to_rad(24.0))
+
+
+## 2–3 段弧 [[起角, 止角], …]：每段 60–140°，段间开口各 ≥30° 且大小不一；avoid ± half 这一片不出（half = 0 时起角随机）。
+## 开口个数 = 段数（首尾之间那个开口在 half > 0 时就是 avoid 那片，再加上余量）
+func _arc_spans(avoid: float, half: float) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var n: int = rng.randi_range(2, 3)
+	var gmin: float = deg_to_rad(30.0)
+	var spans: Array = []
+	var tot := 0.0
+	for i in n:
+		var sp: float = rng.randf_range(deg_to_rad(60.0), deg_to_rad(140.0))
+		spans.append(sp)
+		tot += sp
+	var room: float = TAU - 2.0 * half - gmin * float(n)   # 弧 + 开口余量能用的角度
+	if tot > room:
+		for i in n:
+			spans[i] = float(spans[i]) * room / tot
+		tot = room
+	var extra: float = room - tot
+	var w: Array = []
+	var ws := 0.0
+	for i in n:
+		var x: float = rng.randf_range(0.15, 1.0)
+		w.append(x)
+		ws += x
+	var cur: float = avoid + half if half > 0.0 else rng.randf() * TAU
+	var out: Array = []
+	for i in n:
+		if i > 0 or half <= 0.0:
+			cur += gmin + extra * float(w[i]) / ws
+		out.append([cur, cur + float(spans[i])])
+		cur += float(spans[i])
+	return out
+
+
+## 指向队员 / 队长附近的方向（各加 ±20° 偏角），两两 ≥35° 且不正对（180° ± 25°），最多 n 条
+func _aim_dirs(c: Vector2, n: int) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var tg: Array = [g.ppos]
+	for o in g.squad.ops:
+		if not o.is_leader and o.pos != Vector2.INF:
+			tg.append(o.pos)
+	var out: Array = []
+	for t in 30:
+		if out.size() >= n:
+			break
+		var q: Vector2 = tg[t % tg.size()]
+		var a: float = (q - c).angle() + rng.randf_range(-deg_to_rad(20.0), deg_to_rad(20.0))
+		var ok := true
+		for b in out:
+			var d: float = absf(angle_difference(a, float(b)))
+			if d < deg_to_rad(35.0) or d > PI - deg_to_rad(25.0):
+				ok = false
+				break
+		if ok:
+			out.append(a)
+	return out
 
 
 func moves(e: Dictionary) -> Array:
 	match act_i(e):
 		0:
-			return [["树痕劈", 3.5, 0.0, 520.0, _cleave], ["冬夜", 8.0, 0.0, 9999.0, _winter], ["冰痕", 6.0, 120.0, 800.0, _crack]]
+			# 12-03 节奏卡（docs/393 §16.4）：每幕 4 招 + 个性（自我泯灭 / 停驻）；横踢冰屑从二幕挪来补满一幕，二幕删它、三幕删连息（和主拍霜息重复）
+			return [["树痕劈", 3.5, 0.0, 520.0, _cleave], ["冬夜", 8.0, 0.0, 9999.0, _winter], ["冰痕", 6.0, 120.0, 800.0, _crack], ["横踢冰屑", 7.0, 0.0, 520.0, _kick]]
 		1:
-			return [["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["追迹", 9.0, 0.0, 700.0, _track], ["冻土", 9.0, 0.0, 9999.0, _frostland], ["横踢冰屑", 7.0, 0.0, 520.0, _kick],
-				["树痕劈", 3.5, 0.0, 520.0, _cleave]]
+			return [["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["追迹", 9.0, 0.0, 700.0, _track], ["冻土", 9.0, 0.0, 9999.0, _frostland], ["树痕劈", 3.5, 0.0, 520.0, _cleave]]
 		2:
-			return [["长冬", 14.0, 0.0, 9999.0, _long_winter], ["树痕阵", 12.0, 0.0, 9999.0, _totem], ["连息", 11.0, 0.0, 360.0, _breaths], ["劈山", 9.0, 0.0, 9999.0, _split],
-				["树痕劈", 3.5, 0.0, 520.0, _cleave]]
+			# 12-03 §16.7：树痕阵 / 劈山删（直线第 3、4 招），补原作木裂战士「战士之誓」，追迹挪进来
+			return [["长冬", 14.0, 0.0, 9999.0, _long_winter], ["树痕劈", 3.5, 0.0, 520.0, _cleave], ["战士之誓", 14.0, 0.0, 9999.0, _oath_warriors], ["追迹", 9.0, 0.0, 700.0, _track]]
 	return [["坍缩", 9.0, 0.0, 9999.0, _collapse], ["泯灭冲", 4.0, 0.0, 9999.0, _sprint4]]
 
 
 func all_moves(_e: Dictionary) -> Array:
-	return [["树痕劈", 3.5, 0.0, 9999.0, _cleave], ["霜息", 6.0, 0.0, 9999.0, _m_breath], ["冰痕", 6.0, 0.0, 9999.0, _crack], ["冬夜", 8.0, 0.0, 9999.0, _winter],
+	return [["树痕劈", 3.5, 0.0, 9999.0, _cleave], ["霜息", 5.0, 0.0, 9999.0, _m_breath], ["冰痕", 6.0, 0.0, 9999.0, _crack], ["冬夜", 8.0, 0.0, 9999.0, _winter],
 		["追迹", 9.0, 0.0, 9999.0, _track], ["英雄之誓", 10.0, 0.0, 9999.0, _oath], ["横踢冰屑", 7.0, 0.0, 9999.0, _kick], ["冻土", 9.0, 0.0, 9999.0, _frostland],
-		["树痕阵", 12.0, 0.0, 9999.0, _totem], ["长冬", 14.0, 0.0, 9999.0, _long_winter], ["连息", 11.0, 0.0, 9999.0, _breaths], ["劈山", 9.0, 0.0, 9999.0, _split],
+		["长冬", 14.0, 0.0, 9999.0, _long_winter], ["战士之誓", 14.0, 0.0, 9999.0, _oath_warriors],
 		["泯灭冲", 4.0, 0.0, 9999.0, _sprint4], ["坍缩", 9.0, 0.0, 9999.0, _collapse], ["自我泯灭", 99.0, 0.0, 9999.0, _m_annihil]]
 
 
@@ -126,10 +227,11 @@ func _annihilate(e: Dictionary) -> void:
 			var from: Vector2 = e.pos
 			w.cb = func(ww):
 				var dv: Vector2 = Vector2.from_angle(float(ww.ang))
-				for j in 4:
-					var q: Vector2 = from + dv * float(ww.len) * (0.2 + 0.2 * j)
-					for sd in [-1.0, 1.0]:
-						shot(e, q, dv.angle() + sd * PI * 0.5, 150.0, 1, 0.05, {"hold": 0.15, "life": 1.6, "small": true}))
+				# 12-03 弹密度：沿冲线 4 处 × 两侧 8 枚小弹 → 中段 1 处两侧各 2 枚一股（共 4 枚中档）
+				var q: Vector2 = from + dv * float(ww.len) * 0.5
+				for sd in [-1.0, 1.0]:
+					for j in 2:
+						shot(e, q + dv * (14.0 * float(j)), dv.angle() + sd * PI * 0.5, 150.0, TIER_SH, 0.05, {"hold": 0.15, "life": 1.6}))
 	later(e, dur, _annihil_end.bind(e))
 	if act_i(e) >= 3:
 		for s in e.stops:
@@ -201,41 +303,40 @@ func _branch(e: Dictionary, p: Vector2, a: float, ln: float) -> void:
 	w.pos = p
 
 
-## 冬夜：寒冷光环外扩成冰雾前沿（170 px/秒，到 700）；停驻点方向不起雾 = 出口（提前 0.9 秒标出）
+## 冬夜（12-03 §16.7 改「区域封锁 + 贴身」：原来外扩弧 + 找开口，和意志 / 雪祀撞型）：他是英雄，冬夜里只有他身边不冷。
+## 起手 0.9 秒（本体 tell 圈 + 2–3 道冰刺线指向队员，照旧 12%）→ 场上结霜：霜线从他身周 700 以每秒 200 往里收到 r 220，
+## 收到后保持，总长 4 秒；霜线以外每 0.5 秒 4% + 寒冷。安全区跟着他走（圆心 = 他当下位置），要贴着他打。
+## 画面字段 e.winter2 = {t0 开始收, t1 结束, r 当前霜线半径}，圆心读 e.pos。原作依据：「每 5 秒对周围施加寒冷」反过来用，本作拟
+const WN_R0 := 700.0
+const WN_R1 := 220.0
+const WN_V := 200.0
+const WN_T := 4.0
+
+
 func _winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var gaps: Array = []
+	var rng: RandomNumberGenerator = g.rng_enemy
+	w_self(e, WN_R1, 0.9, 0.0, "冬夜")
 	var first := true
-	for s in e.stops:
-		if s.gone:
-			continue
-		var a: float = (s.pos - e.pos).angle()
-		gaps.append(a)
-		var w := w_line(e, a, 700.0, 40.0, 0.9, 0.0, "冬夜" if first else "", {"lock": first})
+	for a in _aim_dirs(e.pos, rng.randi_range(2, 3)):
+		var w := w_line(e, float(a), rng.randf_range(380.0, 620.0), 28.0, 0.9, 0.12, "", {"lock": first})
 		w.pos = e.pos
 		first = false
-	if first:
-		w_self(e, 80.0, 0.9, 0.0, "冬夜")
-	e["winter"] = {"t0": g.t + 0.9, "c": e.pos, "gaps": gaps, "hit": false}
+	e["winter2"] = {"t0": g.t + 0.9, "t1": g.t + 0.9 + WN_T, "r": WN_R0, "tick": g.t + 0.9}
 	return 1.4
 
 
 func _tick_winter(e: Dictionary) -> void:
-	var wi = e.get("winter")
+	var wi = e.get("winter2")
 	if not (wi is Dictionary) or g.t < float(wi.t0):
 		return
-	var r: float = (g.t - float(wi.t0)) * 170.0
-	if r > 700.0:
-		e.erase("winter")
+	if g.t >= float(wi.t1) or e.get("dead", false):
+		e.erase("winter2")
 		return
-	wi["r"] = r
-	var dv: Vector2 = g.ppos - wi.c
-	if wi.hit or absf(dv.length() - r) > 14.0:
-		return
-	for a in wi.gaps:
-		if absf(angle_difference(dv.angle(), float(a))) < atan2(50.0, maxf(40.0, r)):
-			return
-	wi.hit = true
-	hit_now(e, g.ppos, 1.0, 0.13, {"chill": 1.0})
+	wi.r = maxf(WN_R1, WN_R0 - WN_V * (g.t - float(wi.t0)))
+	if g.t >= float(wi.tick):
+		wi.tick = g.t + 0.5
+		if g.ppos.distance_to(e.pos) > float(wi.r) + 6.0:
+			hit_now(e, g.ppos, 1.0, 0.04, {"chill": 1.0})
 
 
 ## ---- 二幕
@@ -330,8 +431,16 @@ func _totem(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 长冬：场上 8 处积雪依次冻成冰柱（r50，1.0 / 0.69），立 4 秒挡路；他狂奔撞上会撞碎、溅 4 块大冰块
 func _long_winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var c: Vector2 = center(e)
-	for k in 8:
-		var p: Vector2 = c + Vector2.from_angle(TAU * k / 8.0 + 0.3) * (180.0 + 120.0 * (k % 2))
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var angs: Array = []
+	for t in 80:   # 12-03：不再等角排一圈；随机角、两两 ≥30°，半径 160–320 各不相同
+		if angs.size() >= 8:
+			break
+		var a: float = rng.randf() * TAU
+		if angs.all(func(b): return absf(angle_difference(a, float(b))) >= deg_to_rad(30.0)):
+			angs.append(a)
+	for k in angs.size():
+		var p: Vector2 = c + Vector2.from_angle(float(angs[k])) * rng.randf_range(160.0, 320.0)
 		later(e, 0.15 * k, _pillar.bind(e, p, k == 0))
 	return 2.4
 
@@ -365,20 +474,55 @@ func _split(e: Dictionary, dir: Vector2, _d: float) -> float:
 
 
 ## ---- 末段
-## 泯灭冲：四段狂奔（每段 460、≥700 px/秒，0.7 / 0.55，半宽 30），每段落点寒冷脉冲 8%，段后喘 1.2 秒（受伤 ×1.4）
+## 泯灭冲（12-03 §16.7 改：补原作【自我泯灭】「移速 ×3」）：不再画折线，起手 0.6 秒（本体 tell）后以 3 倍移速（270 px/秒）满场追队长 3 秒，
+## 贴身每 0.6 秒撞一下（r = 本体 + 24，12%）；追完原地喘 1.2 秒（受伤 ×1.4，反击窗口）+ 一次 r120 寒冷脉冲 + 不完整弧冰屑。
+## 画面字段 e.rush3 = {t0, t1}（rush 已被大群冲锋占用）（追击中），喘息沿用 vuln
+const RUSH_SPD := 270.0
+const RUSH_T := 3.0
+
+
 func _sprint4(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	for k in 4:
-		later(e, 1.9 * k, _sprint_one.bind(e, k))
-	return 7.8
+	w_self(e, float(e.r) + 24.0, 0.6, 0.0, "泯灭冲")
+	pose(e, 0.6)
+	e["rush3"] = {"t0": g.t + 0.6, "t1": g.t + 0.6 + RUSH_T, "hit": 0.0}
+	later(e, 0.6 + RUSH_T, func():
+		e.erase("rush3")
+		w_self(e, 120.0, 0.6, 0.08, "", {"lock": false})
+		_arc_shards(e, e.pos, 180.0, 0.08, {"hold": 0.6, "life": 3.0})
+		vuln(e, 1.2, 1.4)
+		g.combat.start_break(e, 1.2))
+	return 0.6 + RUSH_T + 1.2
 
 
-func _sprint_one(e: Dictionary, k: int) -> void:
-	var w := w_stab(e, (g.ppos - e.pos).angle(), 460.0, 30.0, 0.7, 0.20, "泯灭冲" if k == 0 else "", {"track": 0.15})
-	w.cb = func(_ww):
-		later(e, 0.55, func():
-			w_self(e, 120.0, 0.6, 0.08, "", {"lock": false})
-			ring(e, e.pos, 14, 180.0, 1, 0.08, gaps_at(e.pos), 0.0, {"hold": 0.6, "life": 3.0})
-			vuln(e, 1.2, 1.4))
+func _tick_rush(e: Dictionary, dt: float) -> void:
+	var ru = e.get("rush3")
+	if not (ru is Dictionary) or g.t < float(ru.t0) or e.get("coma", false):
+		return
+	e.pos = g.combat.arena_clamp(e.pos.move_toward(g.ppos, RUSH_SPD * dt), 40.0)
+	e.kb = Vector2.ZERO
+	if g.t >= float(ru.hit) and e.pos.distance_to(g.ppos) < float(e.r) + 24.0:
+		ru.hit = g.t + 0.6
+		hit_now(e, g.ppos, 1.0, 0.12)
+
+
+## 战士之誓（三幕，12-03 §16.7：召唤 + 打掉；原作关卡「萨米之熵」同场木裂战士）：他举盔一喝（0.6 秒），
+## 在离队长最近的 2 个停驻点各召 1 只木裂战士（现成敌人 warrior）守点；战士活着，那个点就点不亮（s.guard）。本作拟：守点规则
+func _oath_warriors(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var ss: Array = e.stops.filter(func(s): return not s.gone and not (s.get("guard") is Dictionary))
+	if ss.is_empty():
+		return -1.0
+	ss.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
+	pose(e, 0.6)
+	e.move_name = "战士之誓"
+	e.move_t = g.t
+	for s in ss.slice(0, 2):
+		var st: Dictionary = s
+		later(e, 0.6, func():
+			var ms: Array = summon(e, "warrior", 1, 0.0, st.pos)
+			if not ms.is_empty():
+				st["guard"] = ms[0]
+				st.lit = 0.0)
+	return 1.0
 
 
 ## 坍缩：场边 3 个坍缩点同时把队长往里吸（40 px/秒，3 秒），坍缩点本身 r60 伤人
@@ -388,7 +532,7 @@ func _collapse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var pts: Array = []
 	var a0: float = (g.ppos - c).angle()
 	for k in 3:
-		pts.append(c + Vector2.from_angle(a0 + TAU * k / 3.0 + 0.5) * ar * 0.85)
+		pts.append(c + Vector2.from_angle(a0 + TAU * k / 3.0 + 0.5 + g.rng_enemy.randf_range(-0.35, 0.35)) * ar * g.rng_enemy.randf_range(0.75, 0.9))   # 12-03：不再正三角
 	var first := true
 	for p in pts:
 		w_circle(e, p, 60.0, 1.0, 0.15, "坍缩" if first else "", {"lock": first})
@@ -430,9 +574,9 @@ func draw(e: Dictionary, cv) -> void:
 		cv.draw_circle(x.pos, float(x.r), Color(0.75, 0.9, 1.0, 0.3))
 	for o in e.get("obst", []):
 		cv.draw_circle(o.pos, float(o.r), Color(0.8, 0.92, 1.0, 0.9))
-	var wi = e.get("winter")
-	if wi is Dictionary and wi.has("r"):
-		cv.draw_arc(wi.c, float(wi.r), 0.0, TAU, 64, Color(0.85, 0.92, 1.0, 0.6), 8.0)
+	var wi = e.get("winter2")
+	if wi is Dictionary and g.t >= float(wi.t0):
+		cv.draw_arc(e.pos, float(wi.r), 0.0, TAU, 64, Color(0.85, 0.92, 1.0, 0.6), 8.0)   # 冬夜霜线（占位）：线外结霜
 	var pl = e.get("pull")
 	if pl is Dictionary:
 		for p in pl.pts:
@@ -475,13 +619,7 @@ func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
 
 ## 机器人危险区：冬夜冰雾前沿（外扩环，停驻点方向的出口除外）
 func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
-	var wi = e.get("winter")
+	var wi = e.get("winter2")
 	if wi is Dictionary and g.t >= float(wi.t0) - 0.3:
-		var dv: Vector2 = q - (wi.c as Vector2)
-		var r: float = maxf(0.0, (g.t - float(wi.t0)) * 170.0)
-		if front_hit(dv.length(), r, 170.0, pad, 14.0):
-			for a in wi.gaps:
-				if absf(angle_difference(dv.angle(), float(a))) < atan2(50.0, maxf(40.0, dv.length())) * 0.8:
-					return false
-			return true
+		return q.distance_to(e.pos) > float(wi.r) - 40.0 - pad   # 冬夜：霜线以外都危险，往他身边走
 	return false
