@@ -577,8 +577,8 @@ func update(dt: float) -> void:
 				e.burst_at = e.burst_at - e.maxhp / 3.0 if e.burst_at - e.maxhp / 3.0 > e.maxhp * 0.1 else -1.0
 				e.burst_w = float(D.ENEMIES[e.type].get("burst_fuse", 0.8))   # 鼓胀时长随爆裂半径放大（enemies.json burst_fuse）
 				e.burst_dur = e.burst_w   # 画面按 burst_w / burst_dur 算鼓胀进度（界面与美术）
-		if dist < 90.0 and D.ENEMIES[e.type].has("adv_fx"):
-			g.eai.afx.near(e, dist, dt)   # 进阶凿冰人逼近：凿子凝霜（纯画面）
+		if D.ENEMIES[e.type].has("adv_fx"):
+			g.eai.afx.tick(e, dist, dt)   # 进阶杂兵前摇 / 狂暴中的持续画面（凿冰人凝霜、喷吐者鼓囊、飘航者聚光……；纯画面）
 		# ---- 接触伤害
 		# 休眠中的收割者、自爆的狂奔者（V8）没有接触伤害；Boss 登场 2 秒内不造成接触伤害（docs/38 B0 第 6 项：边缘刷出贴脸）
 		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and e.age < 2.0) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t:
@@ -655,6 +655,8 @@ func update_status(dt: float) -> void:
 	g.afflict.tick_corrode(dt)
 	if not remains.is_empty():
 		update_remains()
+	if not g.lobs.is_empty():
+		g.eai.afx.lob_trail()   # 进阶喷吐者酸团拖酸液滴（纯画面）
 	var handled := false
 	for m in g.mechs:
 		if m.on_status_tick(dt):   # 主题机制挂钩（docs/364）：溟痕的减速 / 掉血 / 神经损伤（mech_mire）
@@ -696,9 +698,10 @@ func update_remains() -> void:
 				m.fx = f
 		if m.fx != null:
 			m.fx.col = Color(1.0, 1.0, 1.0, clampf((m.end - g.t) / 0.8, 0.0, 1.0))   # 最后 0.8 秒淡出
+		g.eai.afx.remains_charge(m)   # 放波纹前在残骸上蓄能（纯画面）
 		if g.t >= m.next:
 			m.next += m.pulse
-			if g.ppos.distance_squared_to(m.pos) < 640000.0:   # 800 以外不画
+			if not g.eai.afx.remains_pulse(m) and g.ppos.distance_squared_to(m.pos) < 640000.0:   # 800 以外不画；进阶画面开着时换成贴地推出的断续波纹
 				g.fx.append({"kind": "ring", "pos": m.pos, "r": m.r, "life": 0.5, "max": 0.5, "col": Color(0.35, 0.72, 1.0), "enemy": true})
 			g.eai.adv_log("remains_pulse", {"type": m.type})
 			if g.ppos.distance_to(m.pos) < m.r:

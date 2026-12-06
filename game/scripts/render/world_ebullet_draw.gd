@@ -294,6 +294,14 @@ static func _draw_tail(wv: W) -> void:
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var rp := gp + Vector2(0, -hgt - 8.0)
 		var ltex: String = str(l.get("tex", ""))
+		# 出现过渡（docs/spec/bullets.md §1，只画面）：出手后 0.08 秒由小到大、由亮白到本色；发射口闪一下
+		var lu: float = clampf(float(l.t) / 0.08, 0.0, 1.0)
+		var lk: float = lerpf(0.35, 1.0, lu)
+		var lc := Color(1.0, 1.0, 1.0).lerp(Color(2.2, 2.2, 2.2), 1.0 - lu)
+		if lu < 1.0:
+			var fp: Vector2 = l.from + Vector2(0, -8.0)
+			var fl: float = 9.0 * (1.0 - lu) + 3.0
+			g.wcv.draw_colored_polygon(PackedVector2Array([fp + Vector2(-fl, 0), fp + Vector2(0, -fl * 0.6), fp + Vector2(fl, 0), fp + Vector2(0, fl * 0.6)]), Color(2.0, 2.0, 2.0, 1.0 - lu))
 		if brood:
 			var spin: float = k * TAU * 1.5 * (1.0 if l.to.x >= l.from.x else -1.0)   # 顺着飞行方向翻滚一圈半
 			if g.tex.get("proj_mother_brood") != null:
@@ -312,9 +320,9 @@ static func _draw_tail(wv: W) -> void:
 		elif ltex != "" and g.tex.get(ltex) != null:
 			# 专属抛射物（enemies.json lob_tex，docs/96 第 1 批：喷吐者酸团 proj_spitter_acid 4 帧循环），沿同一条 lob 轨迹
 			var lspec: Array = Game.V6_FRAMES[ltex]
-			g.vfx.spr(ltex, int(lspec[0]), int(g.t * float(lspec[1])) % int(lspec[0]), rp, wv._hpx(ltex))
+			g.vfx.spr(ltex, int(lspec[0]), int(g.t * float(lspec[1])) % int(lspec[0]), rp, wv._hpx(ltex) * lk * float(l.get("vis_k", 1.0)), false, lc)
 		elif g.tex.get("proj_rock_shard") != null:
-			g.vfx.spr("proj_rock_shard", 4, int(g.t * 12.0) % 4, rp, wv._hpx("proj_rock_shard"))   # Codex v14 碎石（翻滚画在帧里）
+			g.vfx.spr("proj_rock_shard", 4, int(g.t * 12.0) % 4, rp, wv._hpx("proj_rock_shard") * lk, false, lc)   # Codex v14 碎石（翻滚画在帧里）
 		else:
 			g.wcv.draw_circle(rp, 7.0, Color(0.45, 0.42, 0.4))
 			g.wcv.draw_circle(rp + Vector2(-2, -2), 3.0, Color(0.7, 0.66, 0.6))

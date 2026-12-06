@@ -9,6 +9,7 @@ const BossBeam = preload("res://scripts/render/boss_beam.gd")   # Boss 改版样
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const AdvFx = preload("res://scripts/render/adv_fx.gd")
 const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247，render/late_read）
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
@@ -363,13 +364,45 @@ static func _draw_fx(wv: W) -> void:
 				for q in 4:
 					var ang: float = f.seed + q * 1.7
 					g.wcv.draw_circle(f.pos + Vector2(cos(ang) * f.r * (0.6 + k), sin(ang) * f.r * 0.3 - 6.0 * k), 2.5 * a, Color(1.8, 2.0, 2.0, 0.8 * a))
+			"pxspark":
+				AdvFx.draw_spark(g, f)   # 进阶杂兵硬边十字闪（render/adv_fx.gd）
+			"arcslash":
+				AdvFx.draw_arc(g, f)   # 进阶收割者镰刀弧光 / 镰影残像（render/adv_fx.gd）
+			"thrust":
+				# 直线刺光（进阶凿冰人前刺，render/adv_fx.gd）：从 pos 沿 dir 拉出的细长尖锥，按美术像素格画：
+				# 中心 core（白）→ 内一圈 edge（浅青）→ 最外一圈 dark（深一档冰蓝，让它在浅色雪地上跳出来）；
+				# 第一帧就拉满，前 full 秒满亮（过曝一档），之后整条淡出
+				var el: float = f.max - f.life
+				var full: float = float(f.get("full", 0.067))
+				var L: float = float(f.len) * minf(1.0, el / maxf(0.001, full * 0.5))
+				var ta: float = 1.0 if el < full else clampf(f.life / maxf(0.001, f.max - full), 0.0, 1.0)
+				var hot: float = 1.25 if el < full else 1.0
+				var dd: Vector2 = f.dir
+				var nn := Vector2(-dd.y, dd.x)
+				var px: float = g.PX
+				var cc: Color = f.core
+				var ec: Color = f.edge
+				var dk: Color = f.get("dark", ec)
+				var w0: float = float(f.w)
+				var wmin: float = float(f.get("wmin", 0.0))
+				for i in int(L / px):
+					var u: float = i * px
+					var hw: float = maxf(wmin, w0 * (1.0 - u / float(f.len)))
+					var nv: int = int(round(hw / px))
+					for v in range(-nv - 1, nv + 2):
+						var av: int = absi(v)
+						var c2: Color = dk if av == nv + 1 else (ec if av == nv and nv > 0 else cc)
+						var hk: float = 1.0 if av == nv + 1 else hot
+						var q: Vector2 = ((f.pos + dd * u + nn * v * px) / px).floor() * px
+						g.wcv.draw_rect(Rect2(q, Vector2(px, px)), Color(c2.r * hk, c2.g * hk, c2.b * hk, c2.a * ta))
 			"glint":
 				# 竖直闪光（换剑）：十字星从中间展开再收
 				var k := 1.0 - a
-				var L: float = 60.0 * sin(k * PI)
-				g.wcv.draw_line(f.pos + Vector2(0, -L), f.pos + Vector2(0, L), Color(2.0, 2.0, 2.0, a), 3.0)
-				g.wcv.draw_line(f.pos + Vector2(-L * 0.4, 0), f.pos + Vector2(L * 0.4, 0), Color(2.0, 2.0, 2.0, a), 2.0)
-				g.wcv.draw_circle(f.pos, 6.0 * a, Color(2.0, 2.0, 2.0, a))
+				var gs: float = float(f.get("s", 1.0))   # s：尺寸倍率（进阶凿冰人命中的镐尖小亮点用 0.25）
+				var L: float = 60.0 * gs * sin(k * PI)
+				g.wcv.draw_line(f.pos + Vector2(0, -L), f.pos + Vector2(0, L), Color(2.0, 2.0, 2.0, a), maxf(1.0, 3.0 * gs * 2.0) if gs < 1.0 else 3.0)
+				g.wcv.draw_line(f.pos + Vector2(-L * (1.0 if gs < 1.0 else 0.4), 0), f.pos + Vector2(L * (1.0 if gs < 1.0 else 0.4), 0), Color(2.0, 2.0, 2.0, a), 2.0)
+				g.wcv.draw_circle(f.pos, 6.0 * gs * 2.0 * a if gs < 1.0 else 6.0 * a, Color(2.0, 2.0, 2.0, a))
 			"lob_shell":
 				# 轰击炮弹（圣徒伊比利亚，docs/95 §6.2 C）：纯画面，从本体沿抛物线飞向落点圈心，地面画随高度缩放的阴影；Codex proj_saint_shell 缺图走程序圆弹
 				var u: float = 1.0 - a

@@ -3,7 +3,7 @@
  "src": "adv_snsbr_adv.src.json",
  "name": "雪怪小队凿冰人",
  "pack": {
-  "scale": 0.1541,
+  "scale": 0.2252,
   "root": [
    64,
    120
@@ -11,5 +11,10 @@
   "palette_png": ""
  },
  "skipAdditive": true,
- "_doc": "进阶杂兵「雪怪小队凿冰人」（snow_icechisel）：tools/spine_px_adv.py 生成"
+ "plainMouth": true,
+ "_doc": "进阶杂兵「雪怪小队凿冰人」（snow_icechisel）：tools/spine_px_adv.py 生成",
+ "body": {
+  "hip": "C_Hip",
+  "root": "C_Hip"
+ }
 }

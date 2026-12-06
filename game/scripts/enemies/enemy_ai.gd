@@ -33,6 +33,8 @@ func pattern(e: Dictionary, dir: Vector2, dist: float, dt: float, spd: float) ->
 	_prepare_pose(e, d, dist)
 	if d.has("hurt_rage") and e.hp < e.maxhp and not e.enraged:
 		hurt_rage(e, d, dist)   # 进阶杂兵：挨打就临战（富营养的狂奔者 / 亢角兽）
+	if d.has("chop"):
+		return _chop(e, d, dir, dist, dt, spd)   # 进阶凿冰人：停在镐距外举镐下砸（不贴脸，no_contact）
 	if d.get("pattern", "") == "reap" and e.hp < e.maxhp and not e.enraged:
 		return _reap(e, d, dir, dist, dt)   # 受伤形态切换先于额外招式，避免同帧被直刺抢走
 	if d.get("pattern", "") == "thrust" and not e.enraged and e.hp <= e.maxhp * float(d.get("enrage_at", 0.5)):
@@ -80,8 +82,7 @@ func hurt_rage(e: Dictionary, d: Dictionary, dist: float) -> void:
 			continue
 		_rage_one(o, hr, o.pos.distance_to(g.ppos), g.rng_adv.randf_range(0.15, 0.5))   # 错开起冲，免得一排同帧
 		adv_log("herd", o)
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": o.r * 2.2, "life": 0.3, "max": 0.3, "col": Color(1.0, 0.45, 0.3), "enemy": true})
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": herd, "life": 0.45, "max": 0.45, "col": Color(1.0, 0.45, 0.3), "enemy": true})
+	# 连带范围细环（12-05 第一批）已删：docs/spec/fx.md §0 不画细环（协调人 12-06 退回）；连带读法 = 每只各自呼气白雾 + 蹄下扬雪（adv_fx.rage）
 
 
 func _rage_one(e: Dictionary, hr: Dictionary, dist: float, dash_in: float) -> void:
@@ -91,6 +92,7 @@ func _rage_one(e: Dictionary, hr: Dictionary, dist: float, dash_in: float) -> vo
 		e["dash_cd"] = minf(float(e.get("dash_cd", dash_in)), dash_in)
 	e.flash = maxf(e.flash, 0.15)
 	g.vfx.sparks(e.pos, Vector2.UP, Color(1.0, 0.5, 0.3), 6, 150.0)
+	afx.rage(e)   # 进阶杂兵：狂奔者壳迸开、亢角兽呼气 + 蹄下扬雪（纯画面）
 	Sfx.enemy("screech", dist)
 
 
@@ -107,7 +109,7 @@ func adv_log(kind: String, e: Dictionary) -> void:
 
 ## 封印（docs/61 §15 st.seal）期间仍要推进的招式状态：已经起手的蓄力 / 冲刺 / 环弹蓄力 / 自爆照常走完，不卡在半截
 func busy(e: Dictionary) -> bool:
-	return e.get("dash_w", 0.0) > 0.0 or e.get("dash_t", 0.0) > 0.0 or e.get("nova_w", 0.0) > 0.0 or e.get("blast_w", 0.0) > 0.0
+	return e.get("dash_w", 0.0) > 0.0 or e.get("dash_t", 0.0) > 0.0 or e.get("nova_w", 0.0) > 0.0 or e.get("blast_w", 0.0) > 0.0 or e.get("chop_t", -1.0) >= 0.0
 
 
 ## 普通怪的蓄力 / 预警时长（用户 10-28「收割者这种小怪的蓄力也可以加速」，docs/182）：非精英非 Boss 的蓄力 × enemy/windup_mult（0.7），
@@ -216,6 +218,97 @@ func _bite(e: Dictionary, d: Dictionary, dir: Vector2, dist: float) -> Vector2:
 	return Vector2.INF
 
 
+## 进阶凿冰人 chop（docs/425 §12.32，12-06 用户定用原作 Attack 动画）：走到队长左右侧镐距 reach 停下出手——蓄力 wind 秒（攻击帧条 0–1）→ 前刺扑出（帧 2，
+## 画即判：这一刻队长在镐尖前刺带内才中）→ 收回 rec 秒（帧 3–5）。不贴脸（enemies.json no_contact）：冷却中队长比 reach 近也原地站住、面朝队长。
+## e.chop_t = 这一下已经过的时间，-1 = 没在出手（world._draw_enemy_full 按它选帧；busy() 让封印 / 图鉴贴身循环不打断）
+func _chop(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float, spd: float) -> Vector2:
+	var c: Dictionary = d.chop
+	var reach := float(c.get("reach", 46.0))
+	var wind := float(c.get("wind", 0.4))
+	var t: float = float(e.get("chop_t", -1.0))
+	if t >= 0.0:
+		e.chop_t = t + dt
+		_chop_claim(e, 0)
+		if t < wind and t + dt >= wind:
+			_chop_hit(e, c, reach, dist)
+		if t + dt >= wind + float(c.get("rec", 0.4)):
+			e.chop_t = -1.0
+		return Vector2.ZERO
+	# 侧视出手：近身后走到队长左 / 右侧的出手位（同一高度附近），镐是横着刺的，从正上 / 正下方刺读不出来。
+	# 多只围上来时各占一个出手位（12-06 用户：别挤成一团）：左右两侧 × 三档（正中 0.9 reach / 偏上近 0.72 / 偏下远 1.05），都在前刺判定带内
+	if dist > reach * 3.0:
+		return Vector2.INF
+	var off: Vector2 = e.pos - g.ppos
+	var si: int = _chop_claim(e, signi(int(signf(off.x))) if absf(off.x) > 1.0 else 1)
+	var sl: Array = CHOP_SLOTS[si] if si >= 0 else [signf(off.x) if absf(off.x) > 1.0 else 1.0, 0.0]
+	var side: float = float(sl[0])
+	var slot: Vector2 = g.ppos + _chop_slot_off(sl, reach)
+	var to_slot: Vector2 = slot - e.pos
+	e.fx = -side
+	var in_slot: bool = to_slot.length() < 10.0 and signf(off.x) == side
+	if in_slot and e.stun <= 0.0 and g.bai.cd_ready(e, "chop", float(c.get("cd", 1.8))):
+		e["chop_t"] = 0.0
+		e["chop_dir"] = (g.ppos - e.pos).normalized()   # 指向队长（斜位最多偏 55°，判定带与刺光都沿这个方向）
+		adv_log("chop", e)
+		return Vector2.ZERO
+	if to_slot.length() < 4.0:
+		return Vector2.ZERO
+	return to_slot.normalized() * minf(spd, to_slot.length() * 8.0)
+
+
+## 出手位：[侧（+1 = 队长右边）, 偏角（度，负 = 上方）]，距离一律 reach（身体离队长中心 ≥ 镐长，12-06 协调人：别贴脸）；
+## 按角度分开：先左右正位，再右上 / 左下，再右下 / 左上（4 只围上来是 正右 / 正左 / 右上 55° / 左下 55°；同侧两只上下错开约 85，不叠在一起）。先占先得，0.5 秒没刷新或占位的死了就空出来
+const CHOP_SLOTS := [[1, 0.0], [-1, 0.0], [1, -55.0], [-1, 55.0], [1, 55.0], [-1, -55.0]]
+
+
+func _chop_slot_off(sl: Array, reach: float) -> Vector2:
+	var a: float = deg_to_rad(float(sl[1]))
+	return Vector2(float(sl[0]) * cos(a), sin(a)) * reach
+var _chop_hold := [[null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0], [null, -9.0]]
+
+
+## 刷新 / 认领出手位，返回下标（-1 = 全满，退回旧的单一侧位）。pref_side = 0 只刷新已占的位、不新认领（出手中）
+func _chop_claim(e: Dictionary, pref_side: int) -> int:
+	var mine: int = int(e.get("chop_slot", -1))
+	if mine >= 0 and is_same(_chop_hold[mine][0], e):
+		_chop_hold[mine][1] = g.t
+		return mine
+	if pref_side == 0:
+		return -1
+	var best := -1
+	var bd := INF
+	for i in CHOP_SLOTS.size():
+		var h: Array = _chop_hold[i]
+		var free: bool = h[0] == null or g.t - float(h[1]) > 0.5 or g.t < float(h[1]) or (h[0] as Dictionary).get("dead", false) or float((h[0] as Dictionary).get("hp", 1.0)) <= 0.0
+		if not free:
+			continue
+		var sp: Vector2 = g.ppos + _chop_slot_off(CHOP_SLOTS[i], 90.0)
+		var d: float = e.pos.distance_to(sp) + (0.0 if int(CHOP_SLOTS[i][0]) == pref_side else 40.0) + float(i) * 6.0   # 下标靠前的位优先，按顺序填满
+		if d < bd:
+			bd = d
+			best = i
+	if best >= 0:
+		_chop_hold[best] = [e, g.t]
+	e["chop_slot"] = best
+	return best
+
+
+func _chop_hit(e: Dictionary, c: Dictionary, reach: float, dist: float) -> void:
+	var cd: Vector2 = e.chop_dir
+	var frozen: bool = g.frozen_t > 0.0
+	# 前刺判定：沿出手方向的一条带子——队长在镐尖范围内（前方 hit_near–tip + hit_over、横向 hit_w 内）才中；扑出段的身体位移只在画面里
+	var rel: Vector2 = g.ppos - e.pos
+	var along: float = rel.dot(cd)
+	var tip: float = float(c.get("tip", reach))
+	var hit: bool = along > float(c.get("hit_near", 20.0)) and along < tip + float(c.get("hit_over", 18.0)) and absf(rel.dot(Vector2(-cd.y, cd.x))) < float(c.get("hit_w", 24.0)) and g.invuln <= 0.0 and not e.get("dead", false)
+	Sfx.enemy("bite", dist)
+	if hit:
+		var dm: float = Bal.v("lamp/dark_enemy", 1.1) if g.lamp < 30.0 else 1.0
+		g.combat.enemy_hit(e.dmg * dm, e, false, false, ["近战", "物理"], "contact_" + e.type)
+	afx.chop(e, e.pos + cd * tip, hit, frozen and hit)   # tip：出手帧镐尖离脚底的横向距离（世界像素），裂冰落在镐尖处
+	adv_log("chop_hit" if hit else "chop_miss", e)
+
+
 ## 感知阶段只提前展示蓄势姿态，继续接近；不创建伤害、不消耗攻击冷却。
 ## 到实际攻击距离后仍由原技能提供完整预警，不能把远处的准备当成已预警。
 func _prepare_pose(e: Dictionary, d: Dictionary, dist: float) -> void:
@@ -239,6 +332,7 @@ func _blast(e: Dictionary, d: Dictionary, dist: float, dt: float) -> Vector2:
 			else:
 				g.fx[g.fx.size() - 1]["enemy"] = true
 			Sfx.play("boom", -8.0, 1.3, 0.0)
+			afx.blast(e, r)   # 进阶狂奔者：多一圈壳片（纯画面）
 			if g.combat.ground_d(g.ppos, e.pos) < r and g.invuln <= 0.0:   # 画即判（§1.9）
 				g.combat.enemy_hit(e.dmg, {"corrode": 0.0, "nerve": 0.0}, false, false, ["近战", "法术"], "blast_" + e.type)
 			e.dead = true
@@ -302,6 +396,7 @@ func _reap(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -
 func _reap_lunge(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -> Vector2:
 	if float(e.get("lunge_t", 0.0)) > 0.0:
 		e.lunge_t -= dt
+		afx.lunge(e)   # 镰影残像（纯画面）
 		return e.lunge_dir * e.spd * 3.0
 	var at: float = float(e.get("lunge_at", 0.0))
 	if at > 0.0 and g.t >= at:
@@ -528,6 +623,7 @@ func shoot(e: Dictionary, dir: Vector2) -> void:
 		e.pose = 0.4
 		e.pose_max = 0.4
 	e.atk_until = g.t + 0.2   # 小怪攻击帧条（atk_anim）：出手后播第 3、4 帧
+	afx.floater_shot(e, n)   # 进阶飘航者：神经弹画面大一档 + 命中多一层溅开（只画面字段，判定半径不变）
 	_muzzle_fx(e, d)
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh0a7mfn38rxw"
-path="res://.godot/imported/fx_slider_adv_smear@2x.png-e44adb66df0bcb49a696651f112e1675.ctex"
+uid="uid://kpw3ew0cq6v7"
+path="res://.godot/imported/fx_goo_blob@2x.png-ce55071f58c19e607ae9883727bf9856.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/fx_slider_adv_smear@2x.png"
-dest_files=["res://.godot/imported/fx_slider_adv_smear@2x.png-e44adb66df0bcb49a696651f112e1675.ctex"]
+source_file="res://art/fx/fx_goo_blob@2x.png"
+dest_files=["res://.godot/imported/fx_goo_blob@2x.png-ce55071f58c19e607ae9883727bf9856.ctex"]
 
 [params]
 

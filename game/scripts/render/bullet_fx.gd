@@ -170,15 +170,16 @@ func observe(ch: String, arr: Array, pk := "pos", enemy := false, abrupt_own := 
 
 ## 出现动画的缩放（绘制处乘在半径 / 贴图缩放上）：0.3 → 1.15（前 70%）→ 1.0；不在动画里 = 1
 func k(b: Dictionary) -> float:
+	var vk: float = float(b.get("vis_k", 1.0))   # vis_k：画面尺寸倍率（进阶飘航者神经弹大一档；判定半径 b.r 不变）
 	var t0 = b.get("_bt")
 	if t0 == null or not _on:
-		return 1.0
+		return vk
 	var u: float = (clock - float(t0)) / SPAWN_T
 	if u >= 1.0:
-		return 1.0
+		return vk
 	if u < 0.7:
-		return lerpf(0.3, 1.15, u / 0.7)
-	return lerpf(1.15, 1.0, (u - 0.7) / 0.3)
+		return vk * lerpf(0.3, 1.15, u / 0.7)
+	return vk * lerpf(1.15, 1.0, (u - 0.7) / 0.3)
 
 
 func _col(b: Dictionary, enemy: bool, col: Color) -> Color:
@@ -241,6 +242,8 @@ func _die(b: Dictionary, pk: String, enemy: bool, abrupt_own: bool, col: Color) 
 	var st: String = str(b.get("src_type", ""))
 	if st != "" and hooks.has(st) and bool(hooks[st].call(b, reason, p)):
 		return
+	if reason == "hit" and b.get("afx_hit", false) and g.eai != null:
+		g.eai.afx.bullet_hit(b, p)   # 进阶飘航者神经弹命中多一层溅开（render/adv_fx.gd）
 	var hfx: String = str(b.get("hit_fx", ""))
 	if reason in ["hit", "expire"] and ((hfx != "" and g.tex.get(hfx) != null) or str(b.get("kind", "")) == "acid"):
 		return   # 专属命中帧条 / 酸团溅开已经是消失画面；帧条缺图时照常画通用消失（docs/236 §1.1 神经弹 / 碎石弹命中空白）
@@ -277,6 +280,7 @@ func flush() -> void:
 			if ss.size() == 1:
 				var s: Array = ss[0]
 				_burst("bul_spawn", s[0], s[2], 2, s[1])
+				_ghost(4, s[0], s[3], s[2], 0.07, 0.0, s[1])   # 发射口闪（docs/spec/bullets.md §1：单发也闪一下）
 				continue
 			# 成批出现（环形弹幕 / 散射）：一圈出膛环 + 至多 8 颗沿弹道的颗粒（均匀挑几发的方向）
 			var ctr := Vector2.ZERO
@@ -308,10 +312,10 @@ func flush() -> void:
 		_dq.clear()
 
 
-func _ghost(kind: int, p: Vector2, r: float, c: Color, dur: float, delay := 0.0) -> void:
+func _ghost(kind: int, p: Vector2, r: float, c: Color, dur: float, delay := 0.0, dir := Vector2.RIGHT) -> void:
 	if ghosts.size() >= GHOST_MAX:
 		return
-	ghosts.append([kind, p, r, c, 0.0, dur, delay])
+	ghosts.append([kind, p, r, c, 0.0, dur, delay, dir])
 
 
 func _pop_ok() -> bool:
@@ -576,6 +580,15 @@ func draw_top() -> void:
 				var cc: Color = c.lerp(Color(0.85, 0.95, 1.1), u)
 				world.tb_circle(p, r * (1.0 - 0.8 * u), Color(cc.r, cc.g, cc.b, 0.9 * (1.0 - u)))
 				world.tb_ring(p, r * (1.0 + 0.5 * u), 1.0, Color(cc.r, cc.g, cc.b, 0.6 * (1.0 - u)))
+			4:   # 单发发射口闪：硬边四角星（沿弹道长、横向短），白 → 本色，0.07 秒收掉
+				var fd: Vector2 = gh[7] if gh.size() > 7 else Vector2.RIGHT
+				var fo: Vector2 = fd.orthogonal()
+				var cc: Color = Color(2.0, 2.0, 2.0).lerp(Color(c.r * 1.4, c.g * 1.4, c.b * 1.4), u)
+				var ln: float = (r + 5.0) * (1.0 - 0.5 * u)
+				var wd: float = maxf(1.0, (r * 0.55 + 1.5) * (1.0 - u))
+				var q := p - fd * 2.0
+				world.tb_quad(q - fd * ln * 0.45, q + fo * wd, q + fd * ln, q - fo * wd, Color(cc.r, cc.g, cc.b, 1.0 - u * 0.6))
+				world.tb_quad(q - fo * ln * 0.55, q + fd * wd, q + fo * ln * 0.55, q - fd * wd, Color(cc.r, cc.g, cc.b, 1.0 - u * 0.6))
 			3:   # 出膛环：由小到大、淡出
 				world.tb_ring(p, 4.0 + r * u, 2.0 - u, Color(c.r * 1.5, c.g * 1.5, c.b * 1.5, 0.9 * (1.0 - u)))
 				if u < 0.5:
