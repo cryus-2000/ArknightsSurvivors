@@ -796,18 +796,28 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 func _snowfall(e: Dictionary, dt: float) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
-	var rate: float = (30.0 if act_i(e) >= 3 else 22.0) if _storm(e) else 3.0
-	# 12-03 弹密度（协调人：小紫弹满屏均匀点阵太散）：片数砍半、tier 0 小弹 → tier 1 中弹（不带 small），3 片一簇（横向相隔 22、前后错 14）一起落；
-	# 簇数 = 原片数 / 5（片数约原来 60%；/ 6 时均值 78 差一点到最终 Boss 线 80）
-	rate /= 5.0
-	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt * rate
+	# 12-07 协调人审片（水滴弹常驻满屏、平静段也满，看不出图案和节奏）：
+	# 平静段不落雪弹（只落冰凌，节奏卡「平静只落冰凌」）；风暴段改成成形的「雪帘」——每 1.4 秒（三幕起 1.2）从北边落一排
+	# （以队长 x 为中心、宽 1.1 × 场地半径，间距 56），排里空 2 格当缺口，缺口位置一排排往一个方向扫（扫到头折返），读成一道道往下压、缺口在挪的雪帘。
+	# 速 150，一排落到南边约 5 秒 → 场上同时约 3–4 排（原来随机簇约 100 枚 → 约 30 枚）。单发 2% 不变
+	if not _storm(e):
+		e["sf_acc"] = 0.0
+		return
+	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt
+	var iv: float = 1.2 if act_i(e) >= 2 else 1.4
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
-	while float(e.sf_acc) >= 1.0:
-		e.sf_acc = float(e.sf_acc) - 1.0
+	while float(e.sf_acc) >= iv:
+		e.sf_acc = float(e.sf_acc) - iv
 		e["sf_n"] = int(e.get("sf_n", 0)) + 1
 		var k: int = int(e.sf_n)
-		var x: float = c.x + (float((k * 7919) % 1000) / 1000.0 * 2.0 - 1.0) * ar
-		var ang: float = PI * 0.5 + (float((k * 31) % 7) - 3.0) * 0.05
-		for j in 3:
-			shot(e, Vector2(x + 22.0 * float(j - 1), _north(e) - 20.0 - 14.0 * float(j % 2)), ang, 130.0, 1, 0.02, {"life": (_south(e) - _north(e) + 54.0) / 130.0})
+		var hw: float = ar * 0.55
+		var x0: float = clampf(g.ppos.x, c.x - ar + hw, c.x + ar - hw) - hw
+		var n: int = int(hw * 2.0 / 56.0) + 1
+		var span: int = maxi(1, n - 2)
+		var ph: int = k % (span * 2)
+		var gap: int = ph if ph < span else span * 2 - ph   # 缺口格 0..span 来回扫
+		for j in n:
+			if j == gap or j == gap + 1:
+				continue
+			shot(e, Vector2(x0 + 56.0 * float(j), _north(e) - 20.0), PI * 0.5, 150.0, 1, 0.02, {"life": (_south(e) - _north(e) + 54.0) / 150.0})

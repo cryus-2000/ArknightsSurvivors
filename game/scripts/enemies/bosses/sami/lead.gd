@@ -77,7 +77,8 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
-		_shard_groups(e, e.pos, 80.0, 0.03, {"life": 6.0})
+		# 12-07 协调人审片（冰屑环弹链太粗太密、同时 2–3 圈）：寿命 = 间隔（场上同时最多 1 圈），速 80 → 150（一圈飞 120–195 就散）
+		_shard_groups(e, e.pos, 150.0, 0.03, {"life": iv})
 
 
 ## 12-03 弹密度（协调人：浅白小圆弹均匀撒满全屏，同双王 / 意志）：冰屑环每次约 13 枚小弹 → 2 组 × 4 枚大档（不带 small），
@@ -97,7 +98,7 @@ func _shard_groups(e: Dictionary, c: Vector2, spd: float, pct: float, o: Diction
 	for cm in cs:
 		for j in 4:   # 一组 4 枚（大档补当量）
 			var a2: float = float(cm) + deg_to_rad(7.0) * (float(j) - 1.5)
-			shot(e, c + Vector2.from_angle(a2) * (30.0 + 25.0 * float(j)), a2, spd, TIER_SH, pct, o)
+			shot(e, c + Vector2.from_angle(a2) * (30.0 + 25.0 * float(j)), a2, spd, 1, pct, o)   # 12-07：大档 → 中档（小一档）
 
 
 func _arc_shards(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionary) -> void:

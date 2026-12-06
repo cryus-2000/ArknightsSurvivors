@@ -630,13 +630,13 @@ const BB_RAMP := {
 	"blade": [Color8(255, 246, 240), Color8(236, 120, 110), Color8(200, 44, 44), Color8(150, 14, 26), Color8(84, 4, 12), Color8(30, 2, 6)],
 	"shaman": [Color8(244, 245, 255), Color8(196, 202, 252), Color8(150, 160, 246), Color8(84, 92, 230), Color8(40, 44, 150), Color8(12, 12, 54)],     # 冰靛 235°
 	"shaman2": [Color8(244, 245, 255), Color8(186, 188, 246), Color8(130, 132, 232), Color8(66, 66, 199), Color8(34, 32, 128), Color8(10, 10, 46)],    # 深靛 238°
-	"vine": [Color8(246, 255, 234), Color8(206, 242, 192), Color8(160, 228, 140), Color8(115, 217, 89), Color8(56, 128, 36), Color8(30, 20, 12)],      # 藤绿 104°，暗边土褐
-	"vine2": [Color8(246, 255, 234), Color8(196, 228, 198), Color8(150, 206, 156), Color8(97, 179, 107), Color8(48, 108, 58), Color8(30, 20, 12)],     # 苔绿 130°
+	"vine": [Color8(255, 244, 226), Color8(230, 200, 160), Color8(200, 152, 98), Color8(158, 104, 54), Color8(96, 60, 28), Color8(34, 20, 10)],      # 12-07 协调人：藤绿和经验 / 源石标记撞色 → 土褐 30°（原藤绿 104°）
+	"vine2": [Color8(246, 246, 224), Color8(208, 210, 166), Color8(168, 170, 110), Color8(122, 126, 68), Color8(72, 76, 36), Color8(30, 26, 12)],     # 12-07 协调人：苔绿 130° 撞色 → 低饱和苔褐 62°
 	"will": [Color8(255, 255, 255), Color8(214, 210, 244), Color8(160, 150, 222), Color8(104, 92, 184), Color8(58, 46, 124), Color8(22, 12, 46)],     # 冰白低饱和 + 暗紫边（§10.6）
 	"lead": [Color8(255, 236, 226), Color8(232, 176, 160), Color8(190, 96, 78), Color8(140, 44, 36), Color8(84, 30, 22), Color8(30, 12, 8)],   # 12-03 协调人：浅白圆弹在雪地上又淡又碎 → 木裂专属深木褐 / 暗红     # 霜白 → 暗霜，暗边暗红（木裂拖尾色）
 	"cresson": [Color8(255, 245, 255), Color8(236, 216, 255), Color8(217, 179, 255), Color8(179, 117, 242), Color8(124, 64, 196), Color8(40, 16, 64)],  # 淡紫 270°
 	"khan": [Color8(255, 240, 230), Color8(246, 170, 160), Color8(230, 89, 77), Color8(199, 56, 46), Color8(140, 24, 20), Color8(46, 6, 6)],           # 暗红 4°
-	"lion": [Color8(255, 255, 230), Color8(250, 255, 170), Color8(242, 255, 77), Color8(209, 219, 51), Color8(150, 158, 24), Color8(77, 51, 20)],      # 金黄 64°，暗边深褐（§11.11 bcol_outline）
+	"lion": [Color8(255, 246, 226), Color8(232, 210, 164), Color8(206, 172, 108), Color8(166, 128, 62), Color8(108, 80, 34), Color8(50, 32, 12)],      # 12-07 协调人：亮黄绿刺眼 → 压暗低饱和的暗金 40°（同 WPAL[8] 深铜 / 金橙），暗边深褐
 	"caster": [Color8(255, 255, 255), Color8(206, 236, 252), Color8(150, 212, 246), Color8(60, 170, 230), Color8(24, 96, 150), Color8(8, 24, 48)],     # 小怪冰蓝 194°（主题小怪色，Boss 不用）
 }
 
@@ -4713,7 +4713,7 @@ func _twin_turn(w, cv, now: float) -> void:
 	var dk: Color = KHAN[1] if who == "khan" else LUKA_D
 	if who != twin_turn:
 		twin_turn = who
-		sparks(act.pos + Vector2(0, -40), -PI * 0.5, PI, 14, 260.0, [Color(1, 1, 0.92), col, dk], true, 0.35)
+		sparks(act.pos + Vector2(0, -40), -PI * 0.5, PI, 14, 260.0, [Color(1, 1, 0.92), Color(1, 1, 0.92), col, dk], true, 0.35)   # 12-07：补成 4 色（sparks 取 pal[1..3]，3 色越界报错）
 	if rng.randf() < 0.35:
 		_add(act.pos + Vector2(rng.randf_range(-22, 22), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 60)), 0.5, col if rng.randf() < 0.6 else dk, 2.0, 0)
 	w.tb_flush()
@@ -8556,19 +8556,26 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 				pts.append(p + Vector2.from_angle(aa) * (r2 + jj))
 			pts.append(p)
 		else:
+			# 12-07 协调人审片（游荡者长条读成直角线框）：两条长边各走各的、不画两端横边；两端按半宽收成尖（梭形），没有直角
 			var hw2: float = float(t.wid) * f
 			var ns2: int = clampi(int(L / 22.0), 2, 60)
+			var tl: float = maxf(1.0, minf(L * 0.3, float(t.wid) * 1.4))
 			for i in ns2 + 1:
+				var u2: float = L * float(i) / float(ns2)
+				var tp: float = clampf(minf(u2, L - u2) / tl, 0.15, 1.0)
 				var jj2: float = float(absi(hash(Vector2i(sd + pass_i * 7, i))) % 5) - 2.0
-				pts.append(p + d * (L * float(i) / float(ns2)) + nv * (hw2 + jj2))
+				pts.append(p + d * u2 + nv * (hw2 * tp + jj2))
 			for i in range(ns2, -1, -1):
+				var u3: float = L * float(i) / float(ns2)
+				var tp3: float = clampf(minf(u3, L - u3) / tl, 0.15, 1.0)
 				var jj3: float = float(absi(hash(Vector2i(sd + pass_i * 7 + 3, i))) % 5) - 2.0
-				pts.append(p + d * (L * float(i) / float(ns2)) - nv * (hw2 + jj3))
-			pts.append(pts[0])
+				pts.append(p + d * u3 - nv * (hw2 * tp3 + jj3))
 		for i in range(1, pts.size()):
 			var hs3: int = absi(hash(Vector2i(sd + 5 + pass_i, i)))
 			if hs3 % (7 if outer else 11) == 0:
 				continue
+			if kind != "cone" and i == (pts.size() >> 1):
+				continue   # 长条：远端两条长边之间不连（尖头已收拢，免得出横边）
 			var q0: Vector2 = _snap(pts[i - 1])
 			var q1: Vector2 = _snap(pts[i])
 			if outer:

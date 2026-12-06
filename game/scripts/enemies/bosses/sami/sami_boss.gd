@@ -309,8 +309,8 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 						src = ns[k % ns.size()].pos
 				shot(e, src, float((k * 137) % 360) * PI / 180.0, 70.0, 1, 0.04, {"turn": 0.8 if k % 2 == 0 else -0.8, "life": 7.0, "small": true})
 		"sand":
-			while float(e.amb_acc) >= 1.6:   # 每 1.6 秒一行 7 粒，自西向东 110，行内留一个空位
-				e.amb_acc = float(e.amb_acc) - 1.6
+			while float(e.amb_acc) >= 3.2:   # 每 3.2 秒一股（12-07 协调人审片：双王总量减半，1.6 → 3.2），自西向东 110
+				e.amb_acc = float(e.amb_acc) - 3.2
 				k += 1
 				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
 				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
@@ -386,6 +386,8 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 	if g.mech("fx") != null and str(e.type) in FX_WARN:
 		d["skin0"] = d.get("skin", "")
 		d["skin"] = "sami_blade"
+		if shape == "line" and str(e.type) in ["blade", "wanderer"]:
+			d["mark_rim"] = false   # 12-07 协调人审片（游荡者 3:44 / 3:51 / 4:11）：敌方标记外缘在长条上是直角细线框（12-03 已否）；判定范围由统一预警实底 + 收缩边交代
 	var w: Dictionary = super(e, shape, dur, d)
 	# 出手帧对齐（docs/429 第 6 项 A④）：结局 Boss 带名字的招式预警自动按结算时刻 pose（只写画面字段 sfx_pose，不抽随机数）；
 	# 脚本已先手写了 pose 且还没出手的不覆盖；利刃 / 游荡者由 mech_fx 自己对齐，雪祀每招已手写

@@ -93,7 +93,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	elif not e.has("ult") and not e.get("coma", false) and not e.get("invuln", false) and g.t >= float(e.get("tick_t", 0.0)):
 		# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
-		e.tick_t = g.t + (1.0 if e.get("decisive", false) else 1.6)
+		e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
 		e["tick_n"] = int(e.get("tick_n", 0)) + 1
 		# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
 		for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
@@ -275,10 +275,10 @@ func _support(e: Dictionary) -> void:
 	e.small_t = g.t + 2.0
 	if _khan(e):
 		var a: float = (g.ppos - e.pos).angle()
-		for k in 5:
-			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0})   # 鞭梢单发
+		for k in range(1, 4):
+			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0})   # 鞭梢单发（12-07：5 → 3 发，见 range）
 	else:
-		_spiral(e, 24, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.025, {"hold": 0.6, "life": 4.0})   # 历盘小件（12-03：正圆 → 螺旋）
+		_spiral(e, 12, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.05, {"hold": 0.6, "life": 4.0})   # 12-07：24 → 12 枚（旋臂时长不变）   # 历盘小件（12-03：正圆 → 螺旋）
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）
@@ -512,7 +512,7 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			pose(e, 0.8)
 			w.cb = func(ww):
 				_fx("whip", e.pos, float(ww.ang), deg_to_rad(25.0))
-				fan(e, e.pos, float(ww.ang), deg_to_rad(25.0), 7, 230.0, 1, 0.08, {"life": 2.5}))
+				fan(e, e.pos, float(ww.ang), deg_to_rad(25.0), 4, 230.0, 1, 0.08, {"life": 2.5}))   # 12-07：7 → 4
 	return 0.8 + gap * 3.0
 
 
@@ -565,8 +565,8 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				var cm: float = TAU * float(c) / 5.0 + off + (TAU / 20.0 if k % 2 == 1 else 0.0)
 				if absf(angle_difference(cm, ga)) < TAU / 16.0 or absf(angle_difference(cm, g2)) < TAU / 16.0:
 					continue
-				for j in 3:
-					var a: float = cm + TAU / 24.0 * float(j - 1)
+				for j in 2:   # 12-07：每组 3 → 2 枚
+					var a: float = cm + TAU / 24.0 * (float(j) - 0.5)
 					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 4.6}))   # life 3.8 → 4.6：颗数砍半后峰值补到最终 Boss 线
 	return 2.4
 
@@ -788,8 +788,8 @@ func _duel(e: Dictionary, m) -> void:
 			var cm: float = TAU * float(c) / 10.0 + a + TAU / 20.0
 			if gaps.any(func(ga): return absf(angle_difference(cm, float(ga))) < GAP + 0.15):
 				continue
-			for j in 3:
-				shot(e, x, cm + 0.07 * float(j - 1), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
+			for j in 2:   # 12-07：每组 3 → 2 枚
+				shot(e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
 		vuln(e, 1.5, 1.3 / GUARD)
 		vuln(m, 1.5, 1.3 / GUARD)
 		g.combat.start_break(e, 1.5)
