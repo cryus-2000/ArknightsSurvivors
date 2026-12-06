@@ -1815,7 +1815,7 @@ func kingdom_draw(km) -> void:
 
 func _kingdom_draw(km) -> void:
 	var kd_keep: int = kdir
-	if kdir == 6 and g.perf_alt:
+	if (kdir == 6 or kdir == 7) and g.perf_alt:
 		kdir = 0   # --perfab=N：C3 的 /b 桶按缺省画法画（量 C3 相对缺省的净成本）
 	_kingdom_draw2(km)
 	kdir = kd_keep
@@ -2011,7 +2011,7 @@ func _kd_grid(cv, km, now: float) -> void:
 		if al <= 0.01:
 			continue
 		var o := Vector2(float(key.x) * KC_W, float(key.y) * KC_H)
-		if (kdir == 5 or kdir == 6) and al >= 0.5:
+		if kdir >= 5 and kdir <= 7 and al >= 0.5:
 			fog_n += 1
 			fog_s += (key.x * 73856093) ^ (key.y * 19349663)
 		if not vr.has_point(o):
@@ -2020,7 +2020,7 @@ func _kd_grid(cv, km, now: float) -> void:
 			al *= 0.2   # 投刃切开的口子：烟丝压下去，露出地面
 		var edge: float = float(it[1])
 		var hs: int = absi(hash(key))
-		if kdir == 6:
+		if kdir == 6 or kdir == 7:
 			if al >= 0.5 and (hs >> 3) % 3 == 0:
 				_kd_smoke3(o, hs, now)
 			continue
@@ -2044,7 +2044,7 @@ func _kd_grid(cv, km, now: float) -> void:
 			var by: float = o.y + KC_H - 4.0 - ph * 10.0 - (1.0 - al) * 26.0   # 消散时整体往上飘
 			var sz := Vector2(16.0, 48.0 * s)
 			cv.draw_texture_rect(wisp_tex[(hj + j) % 4], Rect2(_snap(Vector2(bx - sz.x * 0.5, by - sz.y)), sz), false, Color(1, 1, 1, KD_WISP * al * env * (1.0 - 0.35 * edge)))
-	if kdir == 6:
+	if kdir == 6 or kdir == 7:
 		var sig3: int = fog_s * 31 + fog_n
 		if sig3 != f3_sig and (now - f3_built >= 0.15 or now < f3_built):
 			_fog3_build(cells, km)
@@ -2493,6 +2493,10 @@ func _fog3_build(cells: Dictionary, km) -> void:
 	f3_uv1.resize(nq * 4)
 	f3_uv2.resize(nq * 4)
 	f3_idx.resize(nq * 6)
+	if kdir == 7:
+		f4_ca.resize(nq * 4)
+		f4_qv.clear()
+		f4_touch.clear()
 	var rows := {}
 	var i := 0
 	var cofs: Array = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
@@ -2508,7 +2512,7 @@ func _fog3_build(cells: Dictionary, km) -> void:
 		fog_pts_set(vi, x0, y0)
 		for k in 4:
 			var dc: float = cv4[k]
-			f3_cg[vi + k] = Color(KD_INK.r, KD_INK.g, KD_INK.b, 0.9 * _f3_ss(-0.6, 3.2, dc))
+			f3_cg[vi + k] = Color(KD_INK.r, KD_INK.g, KD_INK.b, (0.9 if kdir != 7 else 0.42) * _f3_ss(-0.6, 3.2, dc))
 			f3_cm[vi + k] = Color(1, 1, 1, _f3_ss(-1.4, 2.2, dc))
 		var a0: float = float(posmod(q.x, 2)) * 0.5
 		var b0: float = float(posmod(q.y, 2)) * 0.5
@@ -2522,6 +2526,10 @@ func _fog3_build(cells: Dictionary, km) -> void:
 		f3_uv2[vi + 1] = Vector2(a2 + 0.25, b2)
 		f3_uv2[vi + 2] = Vector2(a2 + 0.25, b2 + 0.25)
 		f3_uv2[vi + 3] = Vector2(a2, b2 + 0.25)
+		if kdir == 7:
+			for k in 4:
+				f4_ca[vi + k] = Color(1, 1, 1, _f3_ss(-1.2, 1.8, float(cv4[k])))
+			f4_qv[q] = vi
 		var ii: int = i * 6
 		f3_idx[ii] = vi
 		f3_idx[ii + 1] = vi + 1
@@ -2533,6 +2541,8 @@ func _fog3_build(cells: Dictionary, km) -> void:
 		if not rows.has(q.y):
 			rows[q.y] = []
 		rows[q.y].append([x0, cv4])
+	if kdir == 7:
+		f4_base = f4_ca.duplicate()
 	# 上层雾缕：每个粗格行切两条 24 像素横带；带底透明度按上下两排角插值，带顶 0（往上淡掉）→ 只罩脚
 	for ry in rows:
 		for j in 2:
@@ -2597,6 +2607,8 @@ func _fog3_draw(cv, now: float) -> void:
 		cv.draw_texture_rect(it2[1], it2[2], false, it2[3])
 	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
 	c_smoke.clear()
+	if kdir == 7:
+		return   # C4：近雾团挪到空中层（draw_air）
 	var fr1: int = int(floorf(maxf(now, 0.0) * 3.0)) % FOG_FR
 	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f3_cm, f3_uv1, e, ef, (f3_mid[0][fr1] as Texture2D).get_rid())   # 2 近雾团
 
@@ -2611,6 +2623,94 @@ func _kd_smoke3(o: Vector2, hs: int, now: float) -> void:
 	var sh: float = 0.22 * sin(now * 0.55 + float(hj) * 0.7) + 0.08 * sin(now * 1.3 + float(hj))
 	var fx: float = -1.0 if hj % 3 == 0 else 1.0
 	c_smoke.append([Transform2D(Vector2(fx, 0.0), Vector2(sh, 1.0), _snap(base)), soft_wisp[hj % 4], Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), Color(1, 1, 1, 0.7 * env)])
+
+
+## ==== 7 C4（12-06 用户退回 C3：「雾像是踩在地上的，全在人下面，不像空中的雾」）：C3 的连续雾场 / 渐隐边 / 无网格保留，
+## 贴地暗层减到 0.42（中心）；主雾挪到单位之上（theme_mechanic.draw_air，world 排序层之后）：
+##   空中雾 A（大团、4 像素一格、往右慢飘）+ 空中雾 B（中团、往左上飘，与 A 交叉 → 浓淡不均、像在翻滚），合起来约 0.35–0.55；
+##   高处雾缕（细横丝、更快、随镜头 ×0.06 视差 ±16 px），读起来悬在空中。颜色黑灰，不加紫蓝。
+## 可读性：队长周围半径 105 的柔边空洞（中心剩 12%），精英 / Boss 各开半径 56 的浅空洞（剩 55%，轮廓透出来）；空洞逐帧只改附近的网格顶点。
+## 敌弹 / 预警填充与轮廓在 foe_top、红弧刃在 draw_front，都在雾上；拾取物 / 经验球留在雾下（地上的东西，队长空洞里的看得清）。
+const F4_HOLE_R := 105.0
+const F4_EHOLE_R := 56.0
+var f4_ca := PackedColorArray()
+var f4_base := PackedColorArray()
+var f4_qv := {}
+var f4_touch := PackedInt32Array()
+var f4_tex: Array = [[], [], []]
+
+
+func _fog4_bake() -> void:
+	var specs: Array = [[7601, 0.045, 1.0, 1.0, 0.24, 0.8, 0.4, 1, 0], [7655, 0.06, 1.0, 1.0, 0.3, 0.85, 0.34, -1, -2], [7701, 0.05, 0.4, 1.4, 0.55, 0.9, 0.32, 1, 0]]
+	for li in 3:
+		var sp: Array = specs[li]
+		var w := 64
+		var h := 48
+		var nv: PackedFloat32Array = _f3_noise(int(sp[0]), float(sp[1]), w, h, float(sp[2]), float(sp[3]))
+		var base := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var v: float = nv[y * w + x]
+				var a: float = _f3_ss(float(sp[4]), float(sp[5]), v)
+				a = floorf(a * 5.0 + 0.5) / 5.0 * float(sp[6])
+				var c: Color = Color(0.13, 0.13, 0.15).lerp(Color(0.3, 0.3, 0.32), _f3_ss(0.55, 0.95, v)) if li < 2 else Color(0.28, 0.28, 0.3).lerp(Color(0.42, 0.42, 0.44), _f3_ss(0.7, 0.95, v))
+				base.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+		f4_tex[li] = _f3_frames(base, int(sp[7]), int(sp[8]))
+
+
+func _fog4_holes(w) -> void:
+	for vi in f4_touch:
+		f4_ca[vi] = f4_base[vi]
+	f4_touch.clear()
+	var cs: Array = []
+	var ld = g.squad.leader() if g.squad != null else null
+	if ld != null and ld.pos != Vector2.INF:
+		cs.append([ld.pos + Vector2(0, -14), F4_HOLE_R, 0.12])
+	var ne := 0
+	for e in (w._vis_ent if w._vis_on else g.enemies):
+		if ne >= 6:
+			break
+		if e.boss or e.elite:
+			cs.append([e.pos + Vector2(0, -e.r), F4_EHOLE_R * (1.4 if e.boss else 1.0), 0.55])
+			ne += 1
+	for c in cs:
+		var p: Vector2 = c[0]
+		var r: float = c[1]
+		var k0: Vector2i = Vector2i(floori((p.x - r) / F3_CW) - 1, floori((p.y - r) / F3_CH) - 1)
+		var k1: Vector2i = Vector2i(floori((p.x + r) / F3_CW), floori((p.y + r) / F3_CH))
+		for qy in range(k0.y, k1.y + 1):
+			for qx in range(k0.x, k1.x + 1):
+				var vi = f4_qv.get(Vector2i(qx, qy))
+				if vi == null:
+					continue
+				for k in 4:
+					var vk: int = int(vi) + k
+					var d: float = f3_pts[vk].distance_to(p)
+					if d >= r:
+						continue
+					var col: Color = f4_ca[vk]
+					col.a *= lerpf(float(c[2]), 1.0, _f3_ss(r * 0.3, r, d))
+					f4_ca[vk] = col
+					f4_touch.append(vk)
+
+
+func draw_air(w) -> void:
+	if kdir != 7 or f3_idx.is_empty() or f3_frame != Engine.get_process_frames() or g.perf_alt or f4_base.size() != f4_ca.size():
+		return
+	if f4_tex[0].is_empty():
+		_fog4_bake()
+	_fog4_holes(w)
+	var cv = g.wcv
+	var ci: RID = cv.get_canvas_item()
+	var e := PackedInt32Array()
+	var ef := PackedFloat32Array()
+	var t: float = maxf(g.t, 0.0)
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f4_ca, f3_uv2, e, ef, (f4_tex[0][int(floorf(t * 1.5)) % FOG_FR] as Texture2D).get_rid())   # 空中雾 A
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f4_ca, f3_uv1, e, ef, (f4_tex[1][int(floorf(t * 2.5)) % FOG_FR] as Texture2D).get_rid())   # 空中雾 B
+	var par: Vector2 = ((f3_cen - g.cam.position) * 0.06).clamp(Vector2(-16, -16), Vector2(16, 16)).round()
+	cv.draw_set_transform(par)
+	RenderingServer.canvas_item_add_triangle_array(ci, f3_idx, f3_pts, f4_ca, f3_uv1, e, ef, (f4_tex[2][int(floorf(t * 6.0)) % FOG_FR] as Texture2D).get_rid())   # 高处雾缕
+	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func sort_items() -> Array:

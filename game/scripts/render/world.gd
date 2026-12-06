@@ -543,6 +543,8 @@ func draw_world() -> void:
 	if g.state == Game.S.OPENING:
 		g.intro_screen.draw_transport()   # 岩柱、海草和舱口下方的人物都在飞行器之下
 	_pk("sorted_entities")
+	for m in g.mechs:
+		m.draw_air(self)   # 主题机制空中层（萨米国度 C4 雾罩在单位上；缺省空）
 	if not _dbg_friend:
 		g.rfx.draw_upper()   # 放置物第二版（render/placeable_v2，docs/246）：地雷 / 轰隆隆 / 防暴桩本体与爆炸画在敌人之上
 	_draw_overlays_shield_drones()
