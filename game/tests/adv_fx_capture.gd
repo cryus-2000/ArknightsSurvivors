@@ -98,6 +98,14 @@ func _ready() -> void:
 				e.maxhp = 99999.0
 		if frame % 15 == 0 and OS.has_environment("ADVFX_DEBUG"):
 			print("ADVPOS f=%d e=%s p=%s chop=%.2f dash=%.2f/%.2f decal=%d" % [frame, str(e.pos.round()), str(g.ppos.round()), float(e.get("chop_t", -1.0)), float(e.get("dash_w", 0.0)), float(e.get("dash_t", 0.0)), g.fx.filter(func(x): return x.kind == "decal").size()] + (" cold=%.0f frz=%.2f all=%s" % [cm.cold, g.frozen_t, str(g.enemies.map(func(x): return [x.type, x.pos.round(), snappedf(float(x.get("chop_t", -1.0)), 0.01)]))] if cm != null else ""))
+		if OS.has_environment("ADVFX_LIST"):
+			# 逐帧列出画面里的特效来源（排查环 / 盘归属）：g.fx 的 kind / 颜色 / 是否敌方、预警形状与动作、冲击环、敌弹
+			var ks := {}
+			for f in g.fx:
+				var kk: String = str(f.kind) + ("(foe)" if f.get("enemy", false) else "")
+				ks[kk] = int(ks.get(kk, 0)) + 1
+			var ws: Array = g.warns.map(func(w): return "%s/%s/%s" % [w.shape, w.act, str(w.owner.get("type", ""))])
+			print("FXL f=%d fx=%s warns=%s shocks=%d eb=%d lobs=%d" % [frame, str(ks), str(ws), g.shocks.size(), g.ebullets.size(), g.lobs.size()])
 		g.queue_redraw()
 		await RenderingServer.frame_post_draw
 		vp.get_texture().get_image().save_png("%s/f%04d.png" % [dir, frame])

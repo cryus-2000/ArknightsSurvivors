@@ -82,8 +82,7 @@ func hurt_rage(e: Dictionary, d: Dictionary, dist: float) -> void:
 			continue
 		_rage_one(o, hr, o.pos.distance_to(g.ppos), g.rng_adv.randf_range(0.15, 0.5))   # 错开起冲，免得一排同帧
 		adv_log("herd", o)
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": o.r * 2.2, "life": 0.3, "max": 0.3, "col": Color(1.0, 0.45, 0.3), "enemy": true})
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": herd, "life": 0.45, "max": 0.45, "col": Color(1.0, 0.45, 0.3), "enemy": true})
+	# 连带范围细环（12-05 第一批）已删：docs/spec/fx.md §0 不画细环（协调人 12-06 退回）；连带读法 = 每只各自呼气白雾 + 蹄下扬雪（adv_fx.rage）
 
 
 func _rage_one(e: Dictionary, hr: Dictionary, dist: float, dash_in: float) -> void:

@@ -47,6 +47,8 @@ for dv in a.dirs.split(","):
             "--theme=" + a.theme, "--enemy=" + a.type, "--advfx=" + dv, "--frames=%d" % int(a.secs * 30), "--capture=" + fdir.replace(os.sep, "/"),
             "--orbit=%g" % a.orbit, "--frozen_from=%d" % a.frozen_from] + (["--cold_demo"] if a.cold_demo else []) + (["--crowd_from=%d" % a.crowd_from] if a.crowd_from >= 0 else []) +         (["--hurt_at=%d" % a.hurt_at] if a.hurt_at >= 0 else []) + (["--herd=%d" % a.herd] if a.herd > 0 else []) + (["--kill_at=" + a.kill_at] if a.kill_at else [])
     out, err, to = GR.run_godot(args, 900)
+    if os.environ.get("ADVFX_LIST"):   # 排查环 / 盘归属：夹具逐帧打印的特效来源清单
+        open(os.path.join(fdir, "fxlist.txt"), "w", encoding="utf-8").write("\n".join(l for l in out.splitlines() if l.startswith("FXL")))
     errs = GR.script_errors(out, err)
     fs = sorted(glob.glob(os.path.join(fdir, "f*.png")))
     if errs or to or not fs:

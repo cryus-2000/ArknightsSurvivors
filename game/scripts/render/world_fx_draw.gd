@@ -364,6 +364,8 @@ static func _draw_fx(wv: W) -> void:
 				for q in 4:
 					var ang: float = f.seed + q * 1.7
 					g.wcv.draw_circle(f.pos + Vector2(cos(ang) * f.r * (0.6 + k), sin(ang) * f.r * 0.3 - 6.0 * k), 2.5 * a, Color(1.8, 2.0, 2.0, 0.8 * a))
+			"pxspark":
+				AdvFx.draw_spark(g, f)   # 进阶杂兵硬边十字闪（render/adv_fx.gd）
 			"arcslash":
 				AdvFx.draw_arc(g, f)   # 进阶收割者镰刀弧光 / 镰影残像（render/adv_fx.gd）
 			"thrust":

@@ -3,7 +3,7 @@ extends RefCounted
 ## game.gd 的 _draw 只转发到这里。地图本身在 world/map.gd，HUD 在 screens/hud.gd。2026-09-26 从 game.gd 拆出。
 
 const LaserDraw = preload("res://scripts/render/laser_draw.gd")
-const AdvFx = preload("res://scripts/render/adv_fx.gd")   # 进阶杂兵贴地画面（groove / gripple）
+const AdvFx = preload("res://scripts/render/adv_fx.gd")   # 进阶杂兵贴地画面（groove）
 const FinalAttackDraw = preload("res://scripts/render/boss_attack_draw.gd")
 const IsharTell = preload("res://scripts/render/ishar_tell_draw.gd")
 const MidCardDraw = preload("res://scripts/render/mid_card_draw.gd")   # 塑路者 / 接潮组弹体与预警（docs/170）
@@ -637,8 +637,8 @@ func _draw_ground_sprites() -> void:
 				var gc: Color = f.col
 				g.vfx.spr(f.name, int(f.frames), int(f.frame), f.pos, Game.PX, false, Color(gc.r, gc.g, gc.b, gc.a * clampf(f.life / (f.max * float(f.fade)), 0.0, 1.0)))
 			continue
-		if kind == "groove" or kind == "gripple":
-			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽 / 退行残骸贴地波纹（render/adv_fx.gd）
+		if kind == "groove":
+			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
 			if kind == "ice_sheet" or (kind == "gcrack" and f.get("ground", false)):
