@@ -308,8 +308,8 @@ func plates(vs: Vector2) -> Dictionary:
 	var ps: Vector2 = plate_size()
 	for k in (["speed", "pause", "stats"] if g.touch.active else ["speed", "pause"]):
 		var e = L.get(k)
-		if e != null and e.custom:
-			# 玩家在「触屏按键布局」里挪过这个键：照他的位置（同一种小牌，大小跟缩放）
+		if e != null and (e.custom or e.get("placed", false)):
+			# 玩家在「触屏按键布局」里挪过这个键，或 12-04 新缺省（B 阶梯两列，三键竖排左缘）：照布局位置（同一种小牌，大小跟缩放）
 			var sz: Vector2 = ps * float(e.s)
 			out[k] = Rect2(e.c - sz / 2.0, sz)
 			continue

@@ -1,5 +1,5 @@
 {
- "_doc": "新手引导文案（docs/219）。ask = 首局开场后的问题框；cards = 各提示卡：title / en / text（键鼠）/ touch（触屏，缺省同 text）/ hint（做完条件的一句话，空 = 看完自动收起） / toast（正式局小字提示用的一行，缺省用 text；toast_touch 触屏版）/ toast_only（只做小字提示，不进演示图鉴）。drill = 「没玩过」的演示局步骤、drill_vet = 「玩过」的快速演示局步骤（按顺序，最后一张 drill_end 是「演示结束」框：button 按钮字、sub 按钮上方的小字、sub_touch 触屏设备在 sub 下多一行（12-03 用户：按键可自定义），点了才进正式局；第一次进游戏两条都强制走完，docs/219 §6）；tips = 正式局里第一次碰到时的小字提示（两条线共用；演示局教过的不再弹，见 onboard.gd TAUGHT_BY）。文案按 docs/76：每张一句话，细节留在暂停菜单「指南」。（11-18 起灯火 / 灯标 / 溟痕 / 最终 Boss / 鸭爵五张卡与演示局 drill、drill_vet、提示顺序 tips 是主题内容，拆进主题包 themes/<id>/data/onboard.json，docs/368 §4）",
+ "_doc": "新手引导文案（docs/219）。ask = 首局开场后的问题框；cards = 各提示卡：title / en / text（键鼠）/ touch（触屏，缺省同 text；touch_left 左手模式版，12-04）/ hint（做完条件的一句话，空 = 看完自动收起） / toast（正式局小字提示用的一行，缺省用 text；toast_touch 触屏版）/ toast_only（只做小字提示，不进演示图鉴）。drill = 「没玩过」的演示局步骤、drill_vet = 「玩过」的快速演示局步骤（按顺序，最后一张 drill_end 是「演示结束」框：button 按钮字、sub 按钮上方的小字、sub_touch 触屏设备在 sub 下多一行（12-03 用户：按键可自定义），点了才进正式局；第一次进游戏两条都强制走完，docs/219 §6）；tips = 正式局里第一次碰到时的小字提示（两条线共用；演示局教过的不再弹，见 onboard.gd TAUGHT_BY）。文案按 docs/76：每张一句话，细节留在暂停菜单「指南」。（11-18 起灯火 / 灯标 / 溟痕 / 最终 Boss / 鸭爵五张卡与演示局 drill、drill_vet、提示顺序 tips 是主题内容，拆进主题包 themes/<id>/data/onboard.json，docs/368 §4）",
  "ask": {
   "title": "新手引导",
   "en": "BRIEFING",
@@ -27,7 +27,7 @@
    "title": "移动",
    "en": "MOVE",
    "text": "{move} 移动，{dash}冲刺（冲刺中无敌），攻击会自动打出去。",
-   "touch": "按住左半屏拖动移动，点冲刺键冲刺（冲刺中无敌），攻击会自动打出去。",
+   "touch": "按住左半屏拖动移动，点冲刺键冲刺（冲刺中无敌），攻击会自动打出去。", "touch_left": "按住右半屏拖动移动，点冲刺键冲刺（冲刺中无敌），攻击会自动打出去。",
    "hint": "走动一下"
   },
   "xp": {
