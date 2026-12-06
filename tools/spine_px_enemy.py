@@ -28,11 +28,21 @@ SPEC_OUT = os.path.join(CFG, "sami_enemies_sprites.json")
 CMP1X = os.path.join(COMMON, "build", "spine_px", "_sami_cmp", "1x")
 
 
-def A(anim, n, dur, loop=True, at=None):
-    """动作：Spine 轨名、帧数、轨长；loop 均分不含终点，非循环含终点；at = 单帧取样时刻"""
+def A(anim, n, dur, loop=True, at=None, x=None):
+    """动作：Spine 轨名、帧数、轨长；loop 均分不含终点，非循环含终点；at = 单帧取样时刻；
+    x = 并进 run_trial 动作配置的额外键（如 WALK：上半身按 anim 取样、腿按步态表摆）"""
     if at is not None:
         return {"anim": anim, "n": 1, "times": [at], "loop": False, "dur": 0.12}
-    return {"anim": anim, "n": n, "dur": dur, "loop": loop}
+    return {"anim": anim, "n": n, "dur": dur, "loop": loop, **({"x": x} if x else {})}
+
+
+# 利刃 / 游荡者走路（12-02 用户「漂浮感」：原作 Move 是压低身子滑行，腿几乎不动）：上半身、披风、刀照原作 Move 逐帧取样，
+# 腿按 run_trial 步态表（8 相、左右脚相差半周、支撑相鞋底贴地）摆出交替迈步，身体随步伐起伏（move_attack 模式）。
+# 骨架有完整腿链 Thigh / Calf / Foot（脚踝 IK 骨不用：run_trial 直接改世界变换）
+BLADE_WALK = {"mode": "move_attack", "legs": {"L": ["Thigh_L", "Calf_L", "Foot_L"], "R": ["Thigh_R", "Calf_R", "Foot_R"]},
+              "body": {"hip": "Hip", "chest": "Chest", "head": "Head"}, "leadLeg": "L",
+              "arms": {"L": ["Arm_L", "Forearm_L", "Hand_L"], "R": ["Arm_R", "Forearm_R", "Hand_R"]},   # move_attack 不摆手臂，只给 run_trial 写编辑台数据包用
+              "params": {"maLean": 3, "hipKeep": 0.6, "bob": 1.3, "stride": 1.15, "lift": 0.75, "facing": 1}}
 
 
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
@@ -65,10 +75,10 @@ ENEMIES = {
                          "wound": A("Die", 1, 0, at=0.1)}},
     "blade": {"src": "sami_blade", "name": "“邪魔的利刃”", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#a9eddc", "#62b7a6"],
               "eyes_from": ["wanderer", {"#ff2a6e": "#a9eddc", "#f02a75": "#62b7a6"}],
-              "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 1.3333), "attack": A("Attack", 8, 2.1667, False),
+              "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 8, 1.3333, x=BLADE_WALK), "attack": A("Attack", 8, 2.1667, False),
                        "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "wanderer": {"src": "sami_blade2", "name": "“邪魔的利刃”，游荡者", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#ff2a6e", "#f02a75"],
-                 "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 1.3333), "attack": A("Attack", 8, 2.1667, False),
+                 "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 8, 1.3333, x=BLADE_WALK), "attack": A("Attack", 8, 2.1667, False),
                           "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "will": {"src": "sami_will", "name": "“萨米的意志”", "tier": "boss", "scale": 0.135, "canvas": 448, "colors": 96,
              "acts": {"idle": A("Idle", 6, 4.0), "attack": A("Attack", 8, 3.0, False),
@@ -234,7 +244,7 @@ def write_cfg(eid, e):
     acts = {}
     for name, a in e["acts"].items():
         t = times(a)
-        acts[name] = {"sample": {"anim": a["anim"], "times": t}, "durations": durs(a, t)}
+        acts[name] = {"sample": {"anim": a["anim"], "times": t}, "durations": durs(a, t), **a.get("x", {})}
     px = {"id": k, "rig": k + ".json", "tex_prefix": "e_" + k, "scale": e["scale"], "canvas": e["canvas"], "dens": [2, 1],
           "colors": e.get("colors", 64), "palette_alpha": 230, "palette_protect": False,
           "outline": e["outline"] if "outline" in e else {"color": "#0a1418", "mix": 0.55}, "actions": acts, "keep_colors": e.get("keep", []),

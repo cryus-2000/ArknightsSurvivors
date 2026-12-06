@@ -3370,16 +3370,18 @@
   "duration": 2.0
  },
  "e_sami_blade_move": {
-  "frames": 6,
+  "frames": 8,
   "event_frames": [],
   "release_frame": null,
   "sample_times": [
    0.0,
-   0.2222,
-   0.4444,
+   0.1667,
+   0.3333,
+   0.5,
    0.6666,
-   0.8889,
-   1.1111
+   0.8333,
+   1.0,
+   1.1666
   ],
   "loop": true,
   "duration": 1.3333
@@ -3446,16 +3448,18 @@
   "duration": 2.0
  },
  "e_sami_wanderer_move": {
-  "frames": 6,
+  "frames": 8,
   "event_frames": [],
   "release_frame": null,
   "sample_times": [
    0.0,
-   0.2222,
-   0.4444,
+   0.1667,
+   0.3333,
+   0.5,
    0.6666,
-   0.8889,
-   1.1111
+   0.8333,
+   1.0,
+   1.1666
   ],
   "loop": true,
   "duration": 1.3333

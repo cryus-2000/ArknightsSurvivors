@@ -52,6 +52,9 @@ var top_atlases := {}
 var _next_atlas_sweep := 0.0
 var parts := []       # [pos(地面) Vector2, z, vel Vector2, vz, age, life, kind(int), ph, type]
 var flashes := []     # [type, kind, pos(屏上，已含高度), frame 计时]
+var ghosts := []      # 消失余影（12-01 用户：弹别瞬间没掉）[type, 弹体格键, 芯格键（-1 无）, pos(地面), vel, age, dur, 缩放终值]；纯画面，判定早已随弹删掉
+const GROW_T := 0.12  # 出现：从出手点 0.12 秒展开（0.35 → 1.12 → 1）
+const GHOST_CAP := 160
 var _last_t := -1.0
 var _dt := 0.0
 var _hooked := false
@@ -75,15 +78,28 @@ func on() -> bool:
 var _hold_own := {}   # 显形期也由本模块画的类型（萨米利刃：显形期不走 mid_card 的方块点环，12-01 协调人）
 
 
-func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false) -> void:
+var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半径；水月未登记 = 和大弹同档（原样）
+
+
+var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
+var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
+
+
+func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0, any_src := false, bold := false) -> void:
 	if RAMP.has(t):
 		return
+	if any_src:
+		_any_src[t] = true
+	if bold:
+		_bold[t] = true
 	RAMP[t] = ramp
 	SHAPE[t] = shape
 	AMB[t] = amb
 	TYPES.append(t)
 	if hold_own:
 		_hold_own[t] = true
+	if heavy_r > 0.0:
+		_heavy_r[t] = heavy_r
 	_hooked = false
 
 
@@ -103,6 +119,16 @@ func frame(bulfx) -> void:
 	_dt = clampf(t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = t
 	_flash_n = 0
+	if not ghosts.is_empty():
+		var gk := 0
+		for gh in ghosts:
+			gh[5] = float(gh[5]) + _dt
+			if float(gh[5]) < float(gh[6]):
+				gh[3] = (gh[3] as Vector2) + (gh[4] as Vector2) * _dt
+				gh[4] = (gh[4] as Vector2) * maxf(0.0, 1.0 - 8.0 * _dt)
+				ghosts[gk] = gh
+				gk += 1
+		ghosts.resize(gk)
 	if _on:
 		for e in g.bosses:
 			if not e.dead:
@@ -132,7 +158,9 @@ func _release_idle_atlases() -> void:
 
 ## 这颗弹归本模块画吗（world 各遍据此跳过旧画法）
 func mine(b: Dictionary) -> bool:
-	if not _on or not b.get("boss", false) or b.get("own_draw", false) or b.get("hidden", false):
+	if not _on or b.get("own_draw", false) or b.get("hidden", false):
+		return false
+	if not b.get("boss", false) and not _any_src.has(str(b.get("src_type", ""))):
 		return false
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
@@ -144,12 +172,14 @@ func mine(b: Dictionary) -> bool:
 ## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
 func _kind(t: String, b: Dictionary) -> Array:
 	var r: float = float(b.get("r", 6.0))
-	if b.get("mc", false):
-		r = [6.0, 7.0, 11.0][clampi(int(b.get("tier", 0)), 0, 2)]
 	var sh: Array = SHAPE[t]
+	if b.get("mc", false):
+		if int(b.get("tier", 0)) >= 3 and _heavy_r.has(t):
+			return [sh[1], float(_heavy_r[t])]
+		r = [6.0, 7.0, 11.0][clampi(int(b.get("tier", 0)), 0, 2)]
 	if t == "immortal" or str(b.get("kind", "")) == "boss_blade":
 		return ["crescent", 9.0 * maxf(0.75, r / 12.0)]
-	if r <= 6.0:
+	if r <= 6.0 or b.get("sfx_small", false):   # sfx_small = 萨米结局压力层（成片铺的小弹）：一律小档
 		return [sh[0], 5.0 if sh[0] == "diamond" else 4.5]
 	var big := Vector2(6.0, 9.0)
 	if sh[1] == "drop":
@@ -307,7 +337,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ang := TAU * di / DIRS
 	var ca := cos(ang)
 	var sa := sin(ang)
-	var glow := 2 if R >= 5.0 else 1
+	var bold: bool = _bold.has(t)
+	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
 	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5 + (1.0 if mark else 0.0)
 	var n := int(ceil(ext)) * 2 + 1
@@ -346,7 +377,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			var a: float = s[3]
 			var edge := false
 			if a >= 0.999:
-				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
 					var qx: int = px + d.x
 					var qy: int = py + d.y
 					if qx < 0 or qy < 0 or qx >= n or qy >= n or inside[qy * n + qx] == 0:
@@ -363,6 +394,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			else:
 				var f := (1.0 - clampf(float(s[1]), 0.0, 1.0)) * 4.0
 				var idx := mini(4, int(floor(f + 0.32 + 0.36 * BAYER[py % 2][px % 2])))
+				if bold:
+					idx = maxi(0, idx - 1)   # 芯亮一档（近白）
 				col = ramp[idx]
 				if float(s[2]) > 0.8:
 					col = ramp[0]
@@ -393,6 +426,9 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 		cur = ring
 	var lv := [0.22, 0.1, 0.05] if mark else [0.5, 0.26, 0.12]   # 敌方标记开着时光晕压淡，最外缘读成深色描边
 	var main: Color = ramp[3]
+	if bold:
+		lv = [0.75, 0.45, 0.2]
+		main = ramp[1]   # 浅色光晕：蓝灰雪地上把弹托出来
 	for gi in glow:
 		var grow := cur.duplicate()
 		for py in n:
@@ -537,6 +573,8 @@ func draw(w, pre = null) -> void:
 			continue
 		var t: String = str(b.src_type)
 		var m: Color = RAMP[t][3]
+		if float(b.get("hold", 0.0)) > 0.0 and _hold_own.has(t):
+			continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
 		var r: float = float(b.r)
 		w.tb_circle(p + Vector2(0, 2), r + 1.0, Color(0, 0, 0, 0.35), 0.45, 10)
 		w.tb_circle(p, r * 2.4, Color(m.r, m.g, m.b, 0.07), 0.5, 12)
@@ -591,17 +629,97 @@ func draw(w, pre = null) -> void:
 			continue
 		var submitted: Dictionary = world_atlases if g.wcv == g else top_atlases
 		submitted[t] = tex
+		var nowt: float = float(g.t)
 		for it in items:
-			_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
+			var gs: float = _grow(it[0], nowt)
+			if _hold_own.has(t) and float(it[0].get("hold", 0.0)) > 0.0 and float(it[0].get("age", 0.0)) < float(it[0].get("hold", 0.0)):
+				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
+			it.append(gs)
+			if gs < 0.0:
+				_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
+			else:
+				_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(it[0].get("hold", 0.0)) > 0.0 else 1.0))
 		if need_core and items.size() > 1:
 			for it in items:
 				if it[6] != Rect2():
-					_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+					if float(it[7]) < 0.0:
+						_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
+					else:
+						_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[6], float(it[7]), lerpf(0.45, 1.0, minf(1.0, float(it[7]))))
+	_draw_ghosts(vr)
 	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
 	_draw_parts(w, vr)
 	w.tb_flush()
 	if pf: g.prof_add("bb_parts_draw", t0)
+
+
+## 出现展开缩放：出生 GROW_T 秒内 0.35 → 1.12（前 70%）→ 1；之后返回 -1（照常画）
+func _grow(b: Dictionary, nowt: float) -> float:
+	var t0 = b.get("_bv2t")
+	if t0 == null:
+		return -1.0
+	var u: float = (nowt - float(t0)) / GROW_T
+	if u >= 1.0 or u < 0.0:
+		b.erase("_bv2t")
+		return -1.0
+	return lerpf(0.35, 1.12, u / 0.7) if u < 0.7 else lerpf(1.12, 1.0, (u - 0.7) / 0.3)
+
+
+## 按缩放 / 透明度画一格（缩放后仍吸附 2 像素格、最近邻）
+func _blit_k(tex: Texture2D, center: Vector2, rc: Rect2, k: float, a: float) -> void:
+	var sz: Vector2 = (rc.size * PX * k / PX).round() * PX
+	if sz.x < PX or sz.y < PX:
+		return
+	var tl: Vector2 = ((center - sz * 0.5) / PX).floor() * PX
+	g.wcv.draw_texture_rect_region(tex, Rect2(tl + g.draw_off, sz), rc, Color(_mod.r, _mod.g, _mod.b, a))
+
+
+## 消失余影：弹体原样按自己的方向继续滑一点、缩小 / 放大并淡出（GHOST 0.1–0.15 秒）
+func _draw_ghosts(vr: Rect2) -> void:
+	for gh in ghosts:
+		var t: String = gh[0]
+		var A: Dictionary = _atlas.get(t, {})
+		if A.is_empty() or not A.cells.has(int(gh[1])):
+			continue
+		var p: Vector2 = (gh[3] as Vector2) + LIFT
+		if not vr.has_point(p):
+			continue
+		var tex := _tex(t)
+		if tex == null:
+			continue
+		var u: float = clampf(float(gh[5]) / float(gh[6]), 0.0, 1.0)
+		var k: float = lerpf(1.0, float(gh[7]), u)
+		var a: float = (1.0 - u) * (1.0 - u * 0.4)
+		_blit_k(tex, p, A.cells[int(gh[1])], k, a)
+		if int(gh[2]) >= 0 and A.cells.has(int(gh[2])) and u < 0.5:
+			_blit_k(tex, p, A.cells[int(gh[2])], k, a * (1.0 - u * 2.0))
+
+
+func _add_ghost(b: Dictionary, reason: String) -> void:
+	var kr = b.get("_bv2k")
+	if kr == null or ghosts.size() >= GHOST_CAP:
+		return   # 没被本模块画过（显形期走 mid_card 等）：不留余影
+	var t: String = str(b.get("src_type", ""))
+	var sh: String = kr[0]
+	var di := 0
+	if _directional(sh):
+		di = posmod(int(round(float(b.get("_bv2a", 0.0)) / (TAU / DIRS))), DIRS)
+	var ph := 0
+	if sh == "crescent":
+		ph = int(g.t * 6.0 + int(b.get("_bid", 0))) % 3
+	var kb: int = _key(sh, float(kr[1]), di, ph, false)
+	if not _has(t, kb):
+		return
+	var kc: int = kb + 1 if sh != "shell" and sh != "crescent" and _has(t, kb + 1) else -1
+	var vel: Vector2 = b.get("vel", Vector2.ZERO)
+	match reason:
+		"hit":
+			ghosts.append([t, kb, kc, b.pos, vel * 0.15, 0.0, 0.10, 1.35])
+		"expire":
+			ghosts.append([t, kb, kc, b.pos, vel * 0.6, 0.0, 0.15, 0.55])
+		_:
+			ghosts.append([t, kb, kc, b.pos, vel * 0.3, 0.0, 0.12, 0.6])
 
 
 var _mod := Color.WHITE
@@ -1022,10 +1140,13 @@ func _draw_flashes(w, vr: Rect2) -> void:
 
 ## ---- bullet_fx 钩子：这几个 Boss 的弹出现 / 消失由本模块画（返回 true = 旧的通用出现 / 消失画面不画）
 func _on_spawn(b: Dictionary, p: Vector2) -> bool:
+	if b.has("wv"):
+		return true   # 12-03：萨米弧形刃组（wv）由主题整道画，出现闪光 / 消失余影不逐颗出（否则一串小月牙）；true = 通用画法也不出
 	if not _on:
 		return false
 	var t: String = str(b.get("src_type", ""))
 	warm(t)
+	b["_bv2t"] = float(g.t)   # 出现展开（draw 里 _grow）
 	var vel: Vector2 = b.get("vel", b.get("v0", Vector2.ZERO))
 	var a := vel.angle()
 	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）
@@ -1045,12 +1166,16 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 
 
 func _on_die(b: Dictionary, reason: String, p: Vector2) -> bool:
+	if b.has("wv"):
+		return true
 	if not _on:
 		return false
 	var t: String = str(b.get("src_type", ""))
-	if reason == "expire":
-		for i in 2:
-			_emit(t, b.pos, 16.0, Vector2(rng.randfn(0, 30), rng.randfn(0, 30)), 10.0, 0.4, KINDS.find("debris"))
+	_add_ghost(b, reason)
+	if reason == "expire":   # 到时限：余影淡出 + 两三点火星顺着飞行方向散开（判定已随弹删掉）
+		var fv: Vector2 = (b.get("vel", Vector2.ZERO) as Vector2) * 0.35
+		for i in 2 + rng.randi() % 2:
+			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("ember"))
 		return true
 	if _flash_n < 8:
 		_flash_n += 1
