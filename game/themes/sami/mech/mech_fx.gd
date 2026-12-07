@@ -2379,7 +2379,7 @@ var fimps: Array = []
 var fimp_kick_t := -9.0
 
 
-func _fin_impact(p: Vector2, r: float, pid: int) -> void:
+func _fin_impact(p: Vector2, r: float, pid: int, crack := true) -> void:
 	var gy: float = g.combat.GROUND_Y
 	var sd: int = absi(hash(Vector2i(int(p.x), int(p.y)))) % 9973
 	var pal: Array = WPAL[pid]
@@ -2400,7 +2400,8 @@ func _fin_impact(p: Vector2, r: float, pid: int) -> void:
 	if g.t - fimp_kick_t > 0.05:
 		fimp_kick_t = g.t
 		g.world.kick(Vector2.from_angle(rng.randf() * TAU), 2 if rr >= 90.0 else 1, 0.08)
-	fimps.append([p, rr, g.t, sd, pid])
+	if crack:
+		fimps.append([p, rr, g.t, sd, pid])
 
 
 func _draw_fimps(w, now: float) -> void:
@@ -3498,8 +3499,12 @@ func _final_ground(w, now: float) -> void:
 	trails = keep
 
 
+var lance_plants: Array = []   # 插在雪里的冰晶 [落点, t0]（0.3 秒后碎）
+
+
 func _final_front(w, cv, now: float) -> void:
-	# 意志【冰凌】坠冰：冰凌列的每个落点预警后段，一根冰凌从天上落下（冰白 + 暗紫边），落地碎开
+	# 意志【冰凌】= 坠落冰晶（12-07 用户定 B，docs/393 §17.6）：预警后 45%，一枚多面长晶体（参照 PRTS 意志 Spine 顶部冰晶）从上方加速落下，
+	# 落点影子由小变大；到点插进雪里（下 1/3 没入、四周雪块）停 0.3 秒，再碎成冰屑。落地不画裂地纹，只有雪尘
 	for t in g.warns:
 		if str(t.get("skin0", t.get("skin", ""))) != "ice_lance" or not (t.get("owner") is Dictionary) or str(t.owner.get("type", "")) != "will":
 			continue
@@ -3508,21 +3513,27 @@ func _final_front(w, cv, now: float) -> void:
 		if t.done:
 			if not t.get("fx_hit", false):
 				t["fx_hit"] = true
-				# docs/429 第 5 项：落地亮点 _glints、落地冰雾删掉 → 冰凌 + 碎块（风暴段另有冰锥弹 = 3）
-				_fin_impact(p, float(t.r), 4)   # 12-03 协调人：落点攻击 = 标准预警圈 + 落地冲击（同水月）
-				_shatter("icicle", p + Vector2(0, 2), 1.0, 220.0)
-				glows.append([p, g.t, 90.0])   # 落地短促照地光（不计）
+				_fin_impact(p, float(t.r) * 0.7, 4, false)   # 雪尘 + 轻震，不画裂地纹
+				lance_plants.append([p, g.t])
 			continue
-		if k < 2.0:
-			continue   # 12-03 协调人：天上落下的半透明细冰凌不画了（读成淡冰条、不明显），落点只看统一预警圈
-		var f: float = (k - 0.62) / 0.38
-		var y: float = -200.0 * (1.0 - f * f)
-		var tip: Vector2 = p + Vector2(0, y)
+		if k < 0.55:
+			continue
+		var f: float = (k - 0.55) / 0.45
+		var y: float = -220.0 * (1.0 - f * f)
 		w.tb_flush()
-		# 像素冰凌（pixgen 像素化 14×46，尖朝下）从天上坠落 + 落点影子由小变大（docs/429 第 5 项：上方残影、坠落亮点删掉）
-		_wdraw("icicle", tip)
-		var sh: float = 6.0 + 10.0 * f
-		w.tb_quad(_snap(p + Vector2(-sh, -1)), _snap(p + Vector2(sh, -1)), _snap(p + Vector2(sh * 0.7, 2)), _snap(p + Vector2(-sh * 0.7, 2)), Color(0.3, 0.32, 0.42, 0.55))
+		var sh: float = 4.0 + 8.0 * f
+		w.tb_quad(_snap(p + Vector2(-sh, -2)), _snap(p + Vector2(sh, -2)), _snap(p + Vector2(sh * 0.7, 2)), _snap(p + Vector2(-sh * 0.7, 2)), Color(0.24, 0.2, 0.38))   # 落点影子（实心暗紫灰，同预警实底色）
+		_wdraw("lance_b", p + Vector2(0, y))
+	var lp_keep: Array = []
+	for lp in lance_plants:
+		var age: float = now - float(lp[1])
+		if age >= 0.3:
+			_shatter("icicle", (lp[0] as Vector2) + Vector2(0, -10), 1.0, 200.0)
+			continue
+		lp_keep.append(lp)
+		w.tb_flush()
+		_wdraw("lance_b_plant", (lp[0] as Vector2) + Vector2(0, 4))
+	lance_plants = lp_keep
 	# 木裂剥落片：翻转的深青甲片（暗描边），往后飘、慢慢落
 	var keep: Array = []
 	for fl in flakes:
@@ -4327,11 +4338,11 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 	if ot in ["will", "lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0:
 		match str(t.shape):
 			"circle":
-				_fin_impact(c, float(t.r), int(WPAL_OF[ot]))
+				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will")
 			"line":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]))
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will")
 			"cone":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]))
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will")
 	if ot == "cresson" and t.shape == "circle" and absf(float(t.r) - 250.0) < 1.0:
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
