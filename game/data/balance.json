@@ -1126,6 +1126,8 @@
   "flash_skill": 0.11,
   "flash_crit": 0.12,
   "flash_break": 0.14,
+  "flash_gap": 0.25,
+  "_flash_gap": "普通怪 / 精英受击闪限频（12-07 用户：新版小怪「一直在闪光」）：同一只两次闪起点至少隔 flash_gap 秒，间隔内的命中不续时；持续伤害（dot 标签：光环、灼烧等）不闪，同 Boss 口径（docs/137）",
   "flash_group": 6,
   "flash_group_floor": 0.35,
   "flash_boss": 0.5,
