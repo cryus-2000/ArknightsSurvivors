@@ -314,7 +314,9 @@ func _draw_body() -> void:
 		relics.draw_right_top(vs))   # 收合批段：这两行必须相邻
 	if not pq:
 		relics.register_tray(vs)   # 藏品栏缓存层（藏品 / 等级 / 悬停格变了才重画）
-	_layer("boss", null, func(): bars.draw_boss_bars(vs))
+	_layer("boss", null, func():
+		bars.draw_boss_bars(vs)
+		bars.draw_final_limit(vs))
 	if not pq and not console:
 		squad.draw(vs)   # 登记编队栏静态层（squad）与每帧层（squad_fr）
 	if g.ult != null:

@@ -78,6 +78,9 @@ static func snapshot(g) -> Dictionary:
 	var killer := {}
 	if not won and not bool(g.get("abandoned")):
 		killer = killer_info(tm.killer())
+		if bool(g.get("timed_out")):
+			var lim := int(preload("res://scripts/core/balance.gd").v("contract/final_limit", 0.0))
+			killer = {"type": "", "env": "limit", "name": "限时击破", "cause": "最终 Boss 登场后 %d:%02d 内未击破" % [lim / 60, lim % 60]}
 	var final_boss := {}
 	if won and not g.trial.active:
 		var bt: String = str(D.ENDINGS.get(g.ending, {}).get("boss", ""))

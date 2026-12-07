@@ -39,7 +39,7 @@ func recruit_cards(first_only := false) -> Array:
 		if g.squad.has(cid) or not Roster.is_unlocked(cid):
 			continue
 		var d: Dictionary = Character.load_def(cid)
-		if not d.get("recruitable", true):
+		if not d.get("recruitable", true) or banned_cls(d):
 			continue
 		# 招募卡写干员简介 gallery.intro（用户 10-29），没有时退回机制说明；图鉴仍用 gallery.desc
 		var desc: String = d.get("gallery", {}).get("intro", d.get("gallery", {}).get("desc", d.get("attack", {}).get("desc", "")))
@@ -48,6 +48,11 @@ func recruit_cards(first_only := false) -> Array:
 		if first_only:
 			break
 	return opts
+
+
+## 危机合约「后勤断供」（docs/425 §12）：levelup/ban_medic = 1 时招募 / 更换 / 邀请都不出医疗干员；缺省 0 不影响常规局
+func banned_cls(d: Dictionary) -> bool:
+	return Bal.v("levelup/ban_medic", 0.0) > 0.5 and str(d.get("class", "")) == "医疗"
 
 
 ## 更换队友卡（用户 10-13 批准）：编队满员后，招募卡照常按原概率出现，选中后进「更换队友」画面（open_swap），可以「不替换」。
@@ -62,7 +67,7 @@ func swap_cards() -> Array:
 		if g.squad.has(cid):
 			continue
 		var d: Dictionary = Character.load_def(cid)
-		if not d.get("recruitable", true) or not Roster.is_unlocked(cid):
+		if not d.get("recruitable", true) or not Roster.is_unlocked(cid) or banned_cls(d):
 			continue
 		var desc: String = d.get("gallery", {}).get("intro", d.get("gallery", {}).get("desc", d.get("attack", {}).get("desc", "")))
 		opts.append({"kind": "recruit", "swap": true, "id": cid, "name": d.get("name", cid), "desc": desc + "
@@ -522,7 +527,7 @@ func offer_tier(src: String, cid: String) -> String:
 func open_offer_queued() -> bool:
 	while not offer_queue.is_empty():
 		var x: Dictionary = offer_queue.pop_front()
-		if g.squad.has(str(x.id)) or g.squad.is_full():
+		if g.squad.has(str(x.id)) or g.squad.is_full() or banned_cls(Character.load_def(str(x.id))):
 			offer_full(str(x.src), x.get("dec", {}))
 			continue
 		open_offer(x)

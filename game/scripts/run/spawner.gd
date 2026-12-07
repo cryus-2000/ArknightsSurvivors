@@ -19,6 +19,8 @@ var _lead_slot := 0.0   # 大群领头精英已占的精英名额（不足一个
 var horde_warned := -1.0
 var fixed_i := 0        # 中段固定节拍大群已出到第几波（docs/150）
 var last_horde_t := -INF  # 上一波大群落地时刻（enemy/horde_min_gap 用，docs/331 §8）
+var barren_spawned := 0   # 漫灌贫瘠标记（enemy/horde_barren，docs/425 §12.6）：刷出 / 击倒只数，BALANCE 遥测用
+var barren_killed := 0
 var boss_idx := 0
 var mid_used: Array = []
 ## 手机网页 Boss 预读（11-08 iPhone：3:31 中期 Boss 登场那一帧 172 ms——一次读 28 张帧条 + 建白剪影）：登场前 PF_LEAD 秒先定下是哪一组
@@ -676,6 +678,14 @@ func _update_horde(stop: bool) -> void:
 			comp[s.id] = int(comp.get(s.id, 0)) + 1
 		var hl := {"t": int(g.t), "n": n, "hp": 0.0, "killed": 0, "t80": -1, "minhp": g.hp, "hp0": g.hp, "mix": str(mix.get("name", "")), "comp": comp}
 		g.horde_log.append(hl)
+		# 危机合约「漫灌」贫瘠标记（docs/425 §12.6，enemy/horde_barren）：多出来的 1 − 1/horde 按序号均匀挑（不耗随机数）；
+		# horde_in_boss 让 Boss 在场时照常来的这波整波贫瘠（领头一起）。护卫波是常规内容，不标
+		var barren_all := false
+		var barren_k := 0.0
+		if Bal.v("enemy/horde_barren", 0.0) > 0.0 and not escort:
+			barren_all = int(g.dmod.horde_in_boss) > 0 and boss_alive()
+			barren_k = maxf(0.0, 1.0 - 1.0 / maxf(1.0, float(g.dmod.horde)))
+		var bi := 0
 		var pidx := 0
 		var defer: bool = g.mobile_cap()   # 手机网页：大群计入同屏上限，分 HORDE_SPREAD 秒进场、超上限排队（docs/50 §39；总只数 / 经验不变，只推迟出场）
 		var qi := 0
@@ -691,23 +701,28 @@ func _update_horde(stop: bool) -> void:
 				pidx += 1
 				ang = float(g.horde_streams[si]) + (fposmod(float(s.u) * 3.0, 1.0) - 0.5) * deg_to_rad(Bal.v("enemy/close_ring_arc", 115.0)) * (0.45 + 0.55 * row)
 			var p := g.ppos + Vector2.from_angle(ang) * (g.rng_spawn.randf_range(ring_r - 40.0, ring_r + 40.0) + float(s.dr) + pow(row, 1.6) * Bal.v("enemy/horde_tail", 260.0))
+			var bar: bool = barren_all or (barren_k > 0.0 and floori(float(bi + 1) * barren_k) > floori(float(bi) * barren_k))
+			bi += 1
 			var mk := func(pp: Vector2) -> void:
-				_horde_member(s.id, pp, hl, si, close_ring, early, hunt_type, xp_ratio)
+				_horde_member(s.id, pp, hl, si, close_ring, early, hunt_type, xp_ratio, bar)
 			if defer:
 				_wave_q.append({"at": g.t + HORDE_SPREAD * float(qi) / maxf(1.0, float(plan.size())), "rel": p - g.ppos, "fn": mk})
 				qi += 1
 			else:
 				mk.call(p)
 		_norm = false
-		_horde_leads(hl, early, hunt_type, escort, ring_r)
+		_horde_leads(hl, early, hunt_type, escort, ring_r, barren_all)
 
 
 ## 大群里的一只（原来在 update 的大群循环里；手机分批进场时由 _wave_q 延后调用）
-func _horde_member(id: String, p: Vector2, hl: Dictionary, si: int, close_ring: bool, early: bool, hunt_type: bool, xp_ratio: float) -> void:
+func _horde_member(id: String, p: Vector2, hl: Dictionary, si: int, close_ring: bool, early: bool, hunt_type: bool, xp_ratio: float, barren := false) -> void:
 	_norm = true
 	if true:
 			var he := spawn_enemy(id, p)
 			he["horde"] = g.horde_log.size() - 1
+			if barren:
+				he["barren"] = true   # 漫灌加出来的：不掉落、不充能、不触发藏品击杀（combat.kill / damage）
+				barren_spawned += 1
 			he.dormant = false
 			_horde_loose(he, hunt_type)
 			if close_ring:
@@ -730,7 +745,7 @@ func _horde_member(id: String, p: Vector2, hl: Dictionary, si: int, close_ring: 
 
 
 ## 大群的领头（原来在 update 的大群循环后面）
-func _horde_leads(hl: Dictionary, early: bool, hunt_type: bool, escort: bool, ring_r: float) -> void:
+func _horde_leads(hl: Dictionary, early: bool, hunt_type: bool, escort: bool, ring_r: float, barren := false) -> void:
 	_norm = true
 	if true:
 		# 领头精英（docs/116 §7.3，用户 10-22）：每次大群 1 只（horde_elite_late_t 秒起 2 只）走在第一股前列；
@@ -747,6 +762,9 @@ func _horde_leads(hl: Dictionary, early: bool, hunt_type: bool, escort: bool, ri
 			var le := spawn_enemy(pick_elite() if lid == "elite" else lid, lp)
 			le["rush"] = Bal.v("enemy/horde_rush_lead", 1.8)   # 领头跑在最前面冲进来
 			le["lead_charge"] = true   # 第一次逼近时一次带预警的冲撞（run/enemies.gd）
+			if barren:
+				le["barren"] = true   # 漫灌：Boss 在场时照常来的整波，领头同样贫瘠
+				barren_spawned += 1
 			if lid == "elite":
 				# 一个精英名额平时出 1 只（威胁 ≥ 4 出 2 只、「坚决」规则再 +1）：领头精英按只数折成名额，攒满一个才顺延，精英总数不少
 				_lead_slot += 1.0 / float(1 + (1 if g.threat >= 4 else 0) + (1 if g.rfx.rule("resolve_elite") > 0 else 0))

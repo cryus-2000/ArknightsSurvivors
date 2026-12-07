@@ -1141,8 +1141,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	# 作战记录的全队伤害 / 最高单次 / relic_out 被撑爆（11-05 bug 排查）。终结技能量照旧（玩法不变）
 	var eff_st: float = 0.0 if e.has("decoy_of") else eff
 	g.dmg_out[h.src] = g.dmg_out.get(h.src, 0.0) + eff_st
-	if g.ult != null:
-		g.ult.on_dmg(eff, h)   # 终结技能量：输出来源（docs/198 §2.1）
+	if g.ult != null and not e.has("barren"):
+		g.ult.on_dmg(eff, h)   # 终结技能量：输出来源（docs/198 §2.1）；漫灌贫瘠敌人不充能（docs/425 §12.6）
 	if e.boss and g.bench.live:
 		g.bench.boss_hit(e, eff)   # Boss 单场测试台：破绽期输出占比（docs/170）
 	if _pf:
@@ -1233,13 +1233,17 @@ func heal(v: float, src: String = "其他", sub: String = "", mode := HEAL_FULL,
 func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if not h.is_empty():
 		g.hit = h
-	g.rfx.on_kill(e, h)
+	var barren: bool = e.get("barren", false)   # 漫灌加出来的大群（docs/425 §12.6）：不触发藏品击杀、不充能、不掉落
+	if not barren:
+		g.rfx.on_kill(e, h)
 	if e.dead:
 		return
 	e.dead = true
+	if barren:
+		g.spawner.barren_killed += 1
 	if g.foe != null:
 		g.foe.on_enemy_killed(e)   # 主题敌人行为（萨米：冰爆、国度裂纹、坍缩值，docs/392 §13）
-	if g.ult != null:
+	if g.ult != null and not barren:
 		g.ult.on_kill(e)   # 终结技能量：击杀来源
 	# 补给箱被打碎
 	if e.chest:
@@ -1342,10 +1346,13 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	var rmd = D.ENEMIES.get(e.type, {}).get("remains")
 	if rmd is Dictionary:
 		g.enemies_sys.add_remains(e, rmd)   # 危机合约「进阶杂兵」：退行型留下残骸（run/enemies.gd）
+	g.enemies_sys.death_residue(e)   # 危机合约「源石残留」（docs/425 §12.3 #29）：精英爆裂 / 普通敌人伤害区；旋钮缺省 0 = 直接返回
 	# 深溟奠基者（V8）：死亡时留下一片溟痕（death_mire = 最大半径）
 	var dmire := float(D.ENEMIES.get(e.type, {}).get("death_mire", 0.0))
 	if dmire > 0.0 and not mire_blocked(e.pos + Vector2(0, 8), dmire):
 		add_enemy_mire({"pos": e.pos + Vector2(0, 8), "r": 10.0, "maxr": dmire, "life": 12.0, "seed": g.vrng.randf() * 100.0, "boss": false}, "death")
+	if barren:
+		return   # 贫瘠：经验 / 灯油 / 磁铁 / 药剂 / 宝箱 / 源石锭都不掉（不掷掉落骰）
 	if e.xp > 0.0:
 		g.pickups.drop(e.pos, "xp", e.xp * g.xp_mult)
 	if g.rng_drop.randf() < Bal.v("lamp/oil_kill_chance", 0.006) * float(g.dmod.oil_drop):

@@ -331,6 +331,8 @@ var horde_hit := 0.0         # 大群到达后的屏幕演出
 var boss = null                 # 当前显示血条的 Boss
 var bosses: Array = []
 var final_boss = null
+var final_t0 := -1.0         # 最终 Boss 登场时刻（危机合约「限时击破」计时起点；第一次看到 final_boss 的那一帧记）
+var timed_out := false       # 危机合约「限时击破」超时判负（结算击倒者写「限时击破」）
 var mid_boss_down := false   # 本局已击败过中期 Boss（藏品核心延后，docs/191 §6）
 var ending := "standard"
 var endg: RefCounted = null        # 结局与事件箱（scripts/endings.gd）
@@ -2807,6 +2809,15 @@ func _update(dt: float) -> void:
 		fx.append({"kind": "rays", "pos": ppos, "life": 1.1, "max": 1.1, "col": Color(1.0, 0.9, 0.6)})
 		vfx.show_banner("绝处逢生 —— 队长复活")
 		Sfx.play("levelup", 0.0, 0.6)
+	# 危机合约「限时击破」（docs/425 §12.5）：contract/final_limit 秒内没击破最终 Boss 即失败；缺省 0 = 关，常规局不走这里的分支
+	if final_boss != null and final_t0 < 0.0:
+		final_t0 = t
+	var lim: float = Bal.v("contract/final_limit", 0.0)
+	if lim > 0.0 and final_boss != null and not final_boss.dead and not trial.active and t - final_t0 >= lim:
+		timed_out = true
+		hp = 0.0
+		state = S.DEAD
+		return
 	if hp <= 0.0 and not rfx.on_death():
 		hp = 0.0
 		state = S.DEAD

@@ -497,6 +497,18 @@ func draw_boss_bars(vs: Vector2) -> void:
 	boss_bottom = BB_Y + bby + 4.0 if bby > 0.0 else 0.0
 
 
+## 危机合约「限时击破」倒计时（docs/425 §12.5 / §10）：最终 Boss 在场时画在 Boss 血条下方居中；最后 30 秒变红
+func draw_final_limit(vs: Vector2) -> void:
+	var lim: float = Bal.v("contract/final_limit", 0.0)
+	if lim <= 0.0 or g.final_boss == null or g.final_boss.dead or g.final_t0 < 0.0 or h.panel_over_top():
+		return
+	var left: int = maxi(0, ceili(lim - (g.t - g.final_t0)))
+	var col: Color = UI.RED if left <= 30 else Color(1, 0.86, 0.9)
+	var y: float = maxf(boss_bottom, BB_Y) + 14.0
+	UI.text(g.hud, g.font, Vector2(0.0, y), "限时击破 · 剩余 %d:%02d" % [left / 60, left % 60], 13, col, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 2)
+	boss_bottom = y + 6.0
+
+
 func draw_ishar_human(e: Dictionary, bx: float, bw: float, y0 := BB_Y) -> void:
 	var progress: float = clampf(float(e.get("ally_charge", 0.0)) / maxf(0.01, float(e.get("ally_charge_need", 30.0))), 0.0, 1.0)
 	UI.text(g.hud, g.font, Vector2(bx, y0 + 12.0), str(e.name), 13, UI.CYAN, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)

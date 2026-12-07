@@ -655,6 +655,8 @@ func update_status(dt: float) -> void:
 	g.afflict.tick_corrode(dt)
 	if not remains.is_empty():
 		update_remains()
+	if not dpools.is_empty():
+		update_dpools()   # 危机合约「源石残留」Ⅱ 伤害区（缺省关时列表恒空）
 	if not g.lobs.is_empty():
 		g.eai.afx.lob_trail()   # 进阶喷吐者酸团拖酸液滴（纯画面）
 	var handled := false
@@ -708,6 +710,66 @@ func update_remains() -> void:
 				g.eai.adv_log("remains_hit", {"type": m.type})
 				g.telemetry.aura_type = str(m.type)
 				g.nerve_aura_t = maxf(g.nerve_aura_t, 1.0)
+
+
+# ---- 危机合约「源石残留」（docs/425 §12.3 #29，本作拟；balance enemy/death_burst*、enemy/death_pool*，缺省 0 = 关）
+# Ⅰ death_burst：精英死亡处登记一个 0.6 秒落点预警（g.tele.warn，圈 = 判定），结算时队长在圈里吃一下 = 该精英接触伤害 × death_burst_dmg（走 warn_damage）
+# Ⅱ death_pool：普通敌人死亡处留下 death_pool_secs 秒伤害区；队长站在任一区里每 DPOOL_TICK 秒吃一下（区内最高 dps）。同场至多 death_pool_cap 片，满了挤掉最早的。
+# 只用 g.t 计时、不抽随机数（命中后的闪避判定在 enemy_hit 里照常抽 g.rng，与其他敌人攻击相同）；两个旋钮都 0 时这里什么都不做
+const SRC_COL := Color(1.0, 0.55, 0.22)   # 源石橙（预警圈 / 结晶碎点）
+const DPOOL_TICK := 0.5
+var dpools: Array = []
+var dpool_next := 0.0
+
+
+func death_residue(e: Dictionary) -> void:
+	if e.boss or e.get("part", false):
+		return
+	if e.elite:
+		if Bal.v("enemy/death_burst", 0.0) <= 0.0:
+			return
+		# 代理施法者：精英已死，预警按「圈形 + 施法者已死仍结算」照常走；用浅拷贝的小字典免得预警系统改写死者的姿势字段 / 触发进阶杂兵出手特效
+		var src := {"type": e.type, "boss": false, "elite": true, "dead": false, "pos": e.pos, "r": e.r, "dmg": e.dmg, "fx": 1.0, "hit_cap": e.get("hit_cap", 0.0)}
+		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": Bal.v("enemy/death_burst_r", 70.0), "act": "death_burst", "lock": false, "arts": true, "no_afx": true,
+			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve})
+		return
+	if Bal.v("enemy/death_pool", 0.0) <= 0.0:
+		return
+	var secs: float = Bal.v("enemy/death_pool_secs", 3.0)
+	var cap: int = maxi(1, int(Bal.v("enemy/death_pool_cap", 24.0)))
+	while dpools.size() >= cap:
+		var old: Dictionary = dpools.pop_front()
+		old.fx.life = minf(float(old.fx.life), 0.15)   # 挤掉的最早一片快速淡出（画面）
+	var f := {"kind": "src_pool", "pos": e.pos, "r": Bal.v("enemy/death_pool_r", 36.0), "life": secs, "max": secs, "enemy": true, "ground": true,
+		"seed": int(absf(e.pos.x) * 7.0 + absf(e.pos.y) * 13.0) & 1023}
+	g.fx.append(f)
+	dpools.append({"pos": e.pos, "r": float(f.r), "end": g.t + secs, "dps": float(e.dmg) * Bal.v("enemy/death_pool_dps", 0.5), "type": e.type, "fx": f})
+
+
+func _burst_resolve(w: Dictionary) -> void:
+	var p: Vector2 = w.pos
+	if g.ppos.distance_squared_to(p) < 640000.0:   # 800 以外不画（纯画面）
+		g.fx.append({"kind": "gcrack", "pos": p, "r": float(w.r) * 0.8, "life": 0.5, "max": 0.5, "col": Color(0.72, 0.38, 0.16), "enemy": true, "ground": true, "opts": {"n": 8}})
+		g.vfx.sparks(p, Vector2.UP, Color(1.3, 0.7, 0.3), 12, 240.0)
+		Sfx.play("boom", -8.0, 1.25, 0.0)
+	g.tele.warn_damage(w)
+
+
+## update_status 里每帧调：到期清掉；队长脚底在任一区里且不在无敌中时每 DPOOL_TICK 秒结算一下
+func update_dpools() -> void:
+	var best := 0.0
+	for i in range(dpools.size() - 1, -1, -1):
+		var m: Dictionary = dpools[i]
+		if g.t >= m.end:
+			dpools.remove_at(i)
+			continue
+		if m.dps > best and g.combat.ground_d(g.ppos, m.pos) < m.r:
+			best = m.dps
+	if best <= 0.0 or g.t < dpool_next or g.invuln > 0.0:
+		return
+	dpool_next = g.t + DPOOL_TICK
+	# 来源记 death_pool（不借死者的 type：免得把该敌人的寒霜 / 创口 / 束缚命中附加带进伤害区）
+	g.combat.enemy_hit(best * DPOOL_TICK, {"src_type": "death_pool", "boss": false}, false, false, ["远程", "法术"], "death_pool")
 
 
 func evolve(e: Dictionary) -> void:

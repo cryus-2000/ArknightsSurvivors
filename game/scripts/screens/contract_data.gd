@@ -6,7 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
-## 第二批（中件：后勤断供、重负、限时击破、漫灌 / 敌群合围、源石残留、萨米两条）合入后再加到表里。
+## 12-08 第二批全部上表（增援延误、医疗短缺、后勤断供、重负、阻抑、后期强化、源石残留、限时击破、漫灌）；萨米两条暂不做（THEME_ENTRIES.sami 留空）。
 ## 12-08（§14.3）：隐秘行动删；结晶散逸 / 负重行军 / 战地救援按用户新口径改成现有键实装（分数暂定，cal = code）。
 
 const GROUPS := ["成长", "续航", "构筑", "敌人", "Boss", "主题"]
@@ -23,6 +23,11 @@ const ENTRIES := [
 	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "code",
 		"lv": [1, 2], "fx": ["拾取范围 -30%", "拾取范围 -50%"],
 		"eff": [{"bm": {"pickup/range_mult": 0.7}}, {"bm": {"pickup/range_mult": 0.5}}]},
+	# 增援延误（#3）：首次招募与两次保底招募一起顺延 3 / 6 级
+	{"id": "delay", "name": "增援延误", "short": "增援延误", "group": 0, "icon": "squad", "cal": "code",
+		"lv": [2, 4], "fx": ["首次招募推迟到 Lv.7，之后的保底招募顺延", "首次招募推迟到 Lv.10，之后的保底招募顺延"],
+		"eff": [{"bs": {"levelup/recruit_from_level": 7, "levelup/force_recruit_level_1": 8, "levelup/force_recruit_level_3": 12}},
+			{"bs": {"levelup/recruit_from_level": 10, "levelup/force_recruit_level_1": 11, "levelup/force_recruit_level_3": 15}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
 		"lv": [2, 5], "fx": ["队长初始最大生命 -10%", "队长初始最大生命 -20%"],
@@ -37,6 +42,11 @@ const ENTRIES := [
 	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "cooldown", "cal": "code",
 		"lv": [1, 2], "fx": ["冲刺冷却 +20%", "冲刺冷却 +40%"],
 		"eff": [{"bm": {"dash/cd": 1.2}}, {"bm": {"dash/cd": 1.4}}]},
+	# 医疗短缺（#6，§12 改：补给箱回血包一起降）：队长自带回复、入队回复台阶、击杀回血掉落、补给箱回血包同降
+	{"id": "medshort", "name": "医疗短缺", "short": "医疗短缺", "group": 1, "icon": "heart_down", "cal": "code",
+		"lv": [2, 5], "fx": ["生命回复与回血掉落 -30%", "生命回复与回血掉落 -60%"],
+		"eff": [{"bm": {"sustain/base_regen_mult": 0.7, "squad/regen_per_member": 0.7, "pickup/heal_kill_chance": 0.7, "crate/pack_pct": 0.7}},
+			{"bm": {"sustain/base_regen_mult": 0.4, "squad/regen_per_member": 0.4, "pickup/heal_kill_chance": 0.4, "crate/pack_pct": 0.4}}]},
 	# ---- 构筑
 	{"id": "firectl", "name": "火力管制", "short": "火力管制", "group": 2, "icon": "atk_down", "cal": "ok",
 		"lv": [3, 6, 9], "fx": ["全队造成的伤害 -10%", "全队造成的伤害 -20%", "全队造成的伤害 -30%"], "lock": [3],
@@ -51,6 +61,18 @@ const ENTRIES := [
 	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "code",
 		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
+	# 后勤断供（#10，§12 删 Ⅱ）：招募 / 更换 / 邀请都不出医疗干员（progression.banned_cls）
+	{"id": "nomedic", "name": "后勤断供", "short": "后勤断供", "group": 2, "icon": "lock", "cal": "code",
+		"lv": [2], "fx": ["招募不出医疗干员"],
+		"eff": [{"bs": {"levelup/ban_medic": 1}}]},
+	# 源石环境：重负（#11）：技能所需技力 ×1.2 / ×1.4（character.sp_need）
+	{"id": "heavy", "name": "源石环境：重负", "short": "重负", "group": 2, "icon": "cooldown", "cal": "code",
+		"lv": [1, 3], "fx": ["技能冷却 +20%", "技能冷却 +40%"],
+		"eff": [{"bs": {"squad/skill_cd_mult": 1.2}}, {"bs": {"squad/skill_cd_mult": 1.4}}]},
+	# 源石环境：阻抑（#12，§12 改现有键）：终结技充能倍率与每秒上限同乘
+	{"id": "suppress", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "code",
+		"lv": [1, 2], "fx": ["终结技充能 -25%", "终结技充能 -50%"],
+		"eff": [{"bm": {"ult/rw_e_mult": 0.75, "ult/rw_sec_cap": 0.75}}, {"bm": {"ult/rw_e_mult": 0.5, "ult/rw_sec_cap": 0.5}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
 		"lv": [3, 6, 9], "fx": ["敌人生命 +20%", "敌人生命 +45%", "敌人生命 +70%"], "lock": [3],
@@ -72,6 +94,14 @@ const ENTRIES := [
 		"lv": [3, 4], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +50%"],
 		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}},
 			{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.5}}]},
+	# 后期强化（#21，§12 改近似键）：8:00 起生命曲线转入后期斜率（hp_knee 480），hp_late_div 120 → 80 / 60
+	{"id": "latehp", "name": "后期强化", "short": "后期强化", "group": 3, "icon": "hp_up", "cal": "code",
+		"lv": [2, 4], "fx": ["8:00 起敌人生命成长加快 50%", "8:00 起敌人生命成长加快 100%"],
+		"eff": [{"bs": {"enemy/hp_late_div": 80}}, {"bs": {"enemy/hp_late_div": 60}}]},
+	# 源石残留（#29）：Ⅰ 精英死亡时爆裂（有预警）；Ⅱ 另加普通敌人死亡处留下 3 秒伤害区（enemy/death_burst、death_pool）
+	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "code",
+		"lv": [2, 4], "fx": ["精英死亡时爆裂，伤害周围", "另加普通敌人死亡处留下 3 秒伤害区"],
+		"eff": [{"bs": {"enemy/death_burst": 1}}, {"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1}}]},
 	# ---- Boss
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
 		"lv": [2, 4, 6], "fx": ["Boss 生命 +15%", "Boss 生命 +35%", "Boss 生命 +35%，最终 Boss 生命再 +30%"], "lock": [3],
@@ -79,6 +109,10 @@ const ENTRIES := [
 	{"id": "boss_fast", "name": "Boss 迅击", "short": "Boss 迅击", "group": 4, "icon": "warn", "cal": "human",
 		"lv": [1, 2], "fx": ["Boss 招式预警缩短 15%", "Boss 招式预警缩短 25%，Boss 伤害 +15%"],
 		"eff": [{"dm": {"boss_warn": 0.85}}, {"dm": {"boss_warn": 0.75, "boss_dmg": 1.15}}]},
+	# 限时击破（#24，§12.5）：最终 Boss 登场后限时内没击破即失败（game._update，contract/final_limit 秒）；顶栏 Boss 血条下倒计时
+	{"id": "limit", "name": "限时击破", "short": "限时击破", "group": 4, "icon": "clock", "cal": "code",
+		"lv": [1, 3], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
+		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
@@ -90,6 +124,10 @@ const THEME_ENTRIES := {
 		{"id": "abyss", "name": "深渊之息", "short": "深渊之息", "group": 5, "icon": "mire", "cal": "ok",
 			"lv": [1, 2], "fx": ["溟痕伤害与神经损伤累积 +30%", "溟痕伤害与神经损伤累积 +60%，引航灯标间隔 +30%"],
 			"eff": [{"dm": {"mire_dmg": 1.3, "nerve_rate": 1.3}}, {"dm": {"mire_dmg": 1.6, "nerve_rate": 1.6, "beacon_every": 1.3}}]},
+		# 漫灌（D2，§12.6）：大群 +60%、Boss 在场时照常来袭；合约加出来的那部分打「贫瘠」标记，什么都不掉（enemy/horde_barren）
+		{"id": "flood", "name": "漫灌", "short": "漫灌", "group": 5, "icon": "wave", "cal": "code",
+			"lv": [2], "fx": ["大群 +60%，Boss 在场时照常来袭；多出来的敌人什么都不掉"],
+			"eff": [{"dm": {"horde": 1.6}, "ds": {"horde_in_boss": 1}, "bs": {"enemy/horde_barren": 1}}]},
 	],
 	"sami": [],
 }
@@ -101,8 +139,8 @@ const THEMES := {
 }
 
 ## 跨条目互斥（§11.3 / §12.4）：[甲, 甲的级, 乙, 乙的级]，两边同时达到时后选的那方把另一方降到最高可选级。
-## 限时击破 Ⅱ ⟂ Boss 强化 Ⅲ 随第二批条目一起加（隐秘行动连同它的互斥 12-08 删，§14.3）
-const EXCLUSIVE := []
+## 只剩一处（隐秘行动连同它的互斥 12-08 删，§14.3）：限时击破 Ⅱ ⟂ Boss 强化 Ⅲ（都卡最终 Boss 用时）
+const EXCLUSIVE := [["limit", 2, "boss_hp", 3]]
 
 
 static func theme_of(theme: String) -> String:
@@ -161,9 +199,17 @@ static func group_max(theme: String) -> Array:
 	return out
 
 
-## 满选：每条取最高级（§12.9 口径；互斥随第二批再扣）
+## 满选：每条取最高级（§12.9 口径），再扣互斥：每对互斥里让损失小的一方降一级
 static func max_total(theme: String) -> int:
 	var t := 0
 	for e in entries(theme):
 		t += int(e.lv[e.lv.size() - 1])
+	for x in EXCLUSIVE:
+		var a := entry(theme, str(x[0]))
+		var b := entry(theme, str(x[2]))
+		if a.is_empty() or b.is_empty() or a.lv.size() < int(x[1]) or b.lv.size() < int(x[3]):
+			continue
+		var la := int(a.lv[a.lv.size() - 1]) - level_of(a, int(x[1]) - 1)
+		var lb := int(b.lv[b.lv.size() - 1]) - level_of(b, int(x[3]) - 1)
+		t -= mini(la, lb)
 	return t

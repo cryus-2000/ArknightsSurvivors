@@ -825,7 +825,8 @@ func skill_unlocked(i: int) -> bool:
 
 ## 技能 i 的充能需求（海嗣化 +30%）
 func sp_need(i: int) -> float:
-	return float(skill_def(i).get("sp", 0.0)) * (1.3 if rej.has(i) else 1.0)
+	# squad/skill_cd_mult：危机合约「重负」技能冷却 +20% / +40%（docs/425 §12），缺省 1
+	return float(skill_def(i).get("sp", 0.0)) * (1.3 if rej.has(i) else 1.0) * BranchBal.v("squad/skill_cd_mult", 1.0)
 
 
 func talent_def() -> Dictionary:

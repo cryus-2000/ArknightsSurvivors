@@ -67,6 +67,7 @@ var _dark_c := Vector2.ZERO
 var _dark_r := 0.0
 var _dark_k := 0.0
 const DARK_MOD := Color(0.2, 0.22, 0.3)   # 圈外本体压到的颜色（描边不乘、光学发光眼点在另一层，照常亮）
+const BARREN_MOD := Color(0.8, 0.8, 0.84)   # 漫灌贫瘠敌人（docs/425 §12.6）本体乘色：略灰略暗、偏冷一点
 var anim_name := ""
 var anim_t := 0.0
 ## 后期画面降噪（EA 1.1，docs/37 §7）：场上特效粒子一多，友方特效整体降透明度、加色发光层变淡、辉光减弱，
@@ -643,7 +644,7 @@ func _draw_ground_sprites() -> void:
 			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
-			if kind == "ice_sheet" or (kind == "gcrack" and f.get("ground", false)):
+			if kind == "ice_sheet" or kind == "src_pool" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
 			continue
 		var spec: Array = Game.V6_FRAMES[f.name]
@@ -662,12 +663,50 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 			if not f.has("cd"):
 				f["cd"] = GroundCrack.build(f.pos, f.r, f.get("ang"), f.get("opts", {}))
 			GroundCrack.draw(f.cd, f.max - f.life, clampf(f.life / f.max, 0.0, 1.0), f.col, _gc_sink, float(f.get("grow_t", 0.06)), float(f.get("hot", 1.0)))
+	var pvr: Rect2 = view_rect(60.0)
+	for f in candidates:
+		if f.kind == "src_pool" and f.life > 0.0 and pvr.has_point(f.pos):
+			_draw_src_pool(f)
 	tb_flush()
 	for sh in (g.shocks if not _dbg_shock else []):
 		if sh.get("ground", false):
 			_draw_shock(sh)
 	BossBeam.draw_ground(g)   # 骑士寒气圈（docs/142b §3.1）
 	draw_warn_outlines(true)
+
+
+## 危机合约「源石残留」Ⅱ 伤害区（run/enemies.death_residue，kind src_pool）：不画实心圆盘 / 平滑环——
+## 贴地椭圆里按 4 像素格散落的暗褐源石污渍 + 外沿一圈按格断续的暗橙点（标出判定范围）+ 几颗闪烁的 2×4 结晶；出现 0.2 秒淡入、最后 0.6 秒淡出。
+## 位置按 seed 哈希取，不抽随机数；走 tb_* 合批
+func _draw_src_pool(f: Dictionary) -> void:
+	var a: float = clampf(f.life / 0.6, 0.0, 1.0) * clampf((f.max - f.life) / 0.2, 0.0, 1.0)
+	var c: Vector2 = ((f.pos as Vector2) * 0.5).floor() * 2.0
+	var r: float = f.r
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = int(f.seed)
+	for q in 22:
+		var h: int = (sd * 131 + q * 977) & 4095
+		var an: float = float(h % 64) / 64.0 * TAU
+		var rd: float = sqrt(float((h >> 6) % 32) / 32.0) * r * 0.9
+		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.25).floor() * 4.0
+		_px_rect(p, Vector2(4, 4), Color(0.26, 0.13, 0.06, 0.5 * a))
+	for q in 20:
+		if (sd + q * 7) % 5 == 0:
+			continue   # 断口约两成
+		var an: float = TAU * q / 20.0
+		var p: Vector2 = ((c + Vector2(cos(an) * r, sin(an) * r * gy)) * 0.5).floor() * 2.0
+		_px_rect(p, Vector2(2, 2), Color(0.85, 0.42, 0.16, 0.6 * a))
+	for q in 5:
+		var h: int = (sd * 37 + q * 613) & 4095
+		var an: float = float(h % 64) / 64.0 * TAU
+		var rd: float = float((h >> 6) % 16) / 16.0 * r * 0.65
+		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
+		var on: bool = fmod(g.t * 2.0 + float(h % 7) * 0.37, 1.6) < 0.9
+		_px_rect(p - Vector2(0, 2), Vector2(2, 4), Color(1.0, 0.62, 0.26, (0.9 if on else 0.45) * a))
+
+
+func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:
+	tb_quad(p, p + Vector2(s.x, 0), p + s, p + Vector2(0, s.y), col)
 
 
 ## 骑士冲锋留下的冰面（10-28 用户「冰面的视觉效果需要修改」）：原来借「冰线」画法（黑底 + 锯齿亮脊）像焦痕 / 电弧。
@@ -2383,6 +2422,8 @@ func draw_enemy(e: Dictionary) -> void:
 		if d2 > _dark_r * _dark_r * 0.81:
 			var f: float = clampf((sqrt(d2) - _dark_r * 0.9) / (_dark_r * 0.3), 0.0, 1.0) * _dark_k
 			_act_mod = _act_mod * Color.WHITE.lerp(DARK_MOD, f)
+	if e.has("barren"):
+		_act_mod = _act_mod * BARREN_MOD   # 漫灌加出来的大群（docs/425 §12.6）：本体略灰略暗，每帧乘、不进画法缓存签名
 	if not dc_on or not _dc_ok(e):
 		_draw_enemy_full(e)
 		return
