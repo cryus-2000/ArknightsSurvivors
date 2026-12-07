@@ -213,15 +213,17 @@ func _finish() -> void:
 	Contract.take_result()
 	check(absf(float(Contract.record().get("top_t", -1.0)) - 655.0) < 0.01, "失败局不进纪录（用时再短也不算）")
 	Bal.run_over({})
-	# 12-08 条目（§14.3）：结晶散逸 / 负重行军 / 战地救援写覆盖层
+	# §14.5 v0.5：S5 测出 < 1 级的条目下板（SHELVED），不再写覆盖层；在板的新条目照常写
 	var cd0 := Bal.v("dash/cd", 1.2)
-	var rv0 := Bal.v("command/revive_secs", 25.0)
-	Contract.arm({"scatter": 2, "burden": 1, "rescue": 2})
+	Contract.arm({"scatter": 2, "burden": 1, "heavy": 2, "limit": 1, "residue": 1})
 	var g8 := FakeG.new()
 	Contract.apply(g8)
-	check(absf(Bal.v("pickup/range_mult", 1.0) - 0.5) < 1e-4, "结晶散逸 Ⅱ：拾取范围 × 0.5")
-	check(absf(Bal.v("dash/cd", 0.0) - cd0 * 1.2) < 1e-4, "负重行军 Ⅰ：冲刺冷却 × 1.2")
-	check(absf(Bal.v("command/revive_secs", 0.0) - rv0 * 2.0) < 1e-4, "战地救援 Ⅱ：突击倒地复活时间 × 2")
+	check(Bal.v("pickup/range_mult", 1.0) == 1.0 and absf(Bal.v("dash/cd", 0.0) - cd0) < 1e-4, "下板条目（结晶散逸 / 负重行军）不生效")
+	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.4) < 1e-4, "重负 Ⅱ：技能冷却 × 1.4")
+	check(absf(Bal.v("contract/final_limit", 0.0) - 180.0) < 1e-4, "限时击破 Ⅰ：3:00")
+	check(Bal.v("enemy/death_burst", 0.0) > 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5, "源石残留：爆裂 + 伤害区")
+	for e in CD.SHELVED:
+		check(CD.entry("deep_sea", str(e.id)).is_empty(), "下板条目不在条目板：%s" % e.name)
 	Contract.take_result()
 	Bal.run_over({})
 	check(Bal.v("pickup/range_mult", 1.0) == 1.0, "还原拾取范围倍率")
