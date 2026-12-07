@@ -3,11 +3,11 @@
 ## （银凇挡 2 次碎掉 → 意志受伤 ×1.5 持续 8 秒，平时 ×0.5「冰甲」，docs/392 §15.1；银凇原地塌落，20 秒后重新长出）。整只的读法：北边落、南边躲、银凇挡。
 ## 一幕：冰凌 ② / 冰凌连落 ② / 雪震 ① / 雪浪 ③ / 冰凌林（桩林）；二幕：自然涌动 / 冰凌双列 ② / 冻原 ④ / 鹿角 ② / 冰凌斜落 ②；银凇塌落（自动）；
 ## 三幕：暴风雪（北侧压下）/ 冰凌交叉 ② / 群山回响（回声）/ 冰峰 ①链 / 冰河 ②（弯曲）；叹息段（最后一道卡点后）：崩落 / 寒息 / 叹息（最后 3%）。
-## 震落（11-26 用户批改招式）：银凇被冰凌砸碎时，意志被震下山，滑到碎树原址北侧跪 8 秒（受伤 ×2.2、不出新招、周身每 1.2 秒碎冰甲一圈，朝队长留缺口），
-## 之后滑回北侧。会主轴 = 引冰凌砸树把意志拽到近战够得着的地方；不理主轴 = 意志一直留在北边，冰甲 ×0.25、近战够不着。
+## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后 8 秒破绽窗口（受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
+## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.25。
 ## 持续威压（不算招）：每幕开头和每次过卡点，本体阴影向南压到场地 1/3 处，1.2 秒，阴影里 10%。
 ## 11-28 表现改版（docs/393 §14.7）：主要表现 = 天气 / 地形。常驻落雪不再判伤（只留画面，交特效）；雪浪从弧形弹改成推进的积雪面；
-## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷），冰凌斜落挪到三幕；震落时的冰甲弹圈改成 6 片短程碎屑。
+## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷），冰凌斜落挪到三幕。
 ## 画面全部占位（draw），正式特效交 fx-declutter。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
@@ -45,18 +45,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	obst_tick(e)
 	var c: Vector2 = center(e)
 	var home: Vector2 = c + Vector2(0, -_ar(e) * 0.55)
-	var kneeling: bool = float(e.get("kneel_until", 0.0)) > g.t
-	if not e.has("home_set"):
-		e["home_set"] = true
-		e.pos = home
-	var tgt: Vector2 = (e.kneel_pos as Vector2) if kneeling else home
-	e.pos = e.pos.move_toward(tgt, 520.0 * dt)
-	if kneeling and g.t >= float(e.get("kneel_ring", 0.0)) and e.pos.distance_to(tgt) < 4.0:
-		e.kneel_ring = g.t + 1.2
-		e["kneel_k"] = int(e.get("kneel_k", 0)) + 1
-		for j in 6:   # 11-28：冰甲碎屑 6 片（原来 12 发弹圈，飞 6 秒），朝队长那侧不出，飞约 110 就落地
-			var aj: float = (g.ppos - e.pos).angle() + PI / 6.0 + TAU * (float(j) + 0.5) / 7.0 + float(e.kneel_k) * 0.26
-			shot(e, e.pos, aj, 80.0, 1, 0.03, {"life": 1.4})
+	var brk: bool = float(e.get("tree_vuln", 0.0)) > g.t   # 破绽窗口（打碎银凇后 8 秒）
+	e.pos = home   # 12-07 用户：意志完全不动（docs/393 §3.1），钉在 home；原「滑到碎树前跪 8 秒 + 冰甲碎屑」是本作自加演出，删掉
 	if not e.has("trees"):
 		e["trees"] = []
 		for p in [Vector2(-240, -40), Vector2(0, 70), Vector2(240, -40), Vector2(-130, 200), Vector2(130, 200)]:
@@ -98,8 +88,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if not e.get("sighed", false) and e.hp <= e.maxhp * 0.03 and act_i(e) >= 3:
 		e.sighed = true
 		_sigh(e)
-	if kneeling or e.pos.distance_to(home) > 4.0:
-		return   # 震落 / 回山途中不出新招（已排好的冰凌照落）
+	if brk:
+		return   # 破绽窗口里不出新招（已排好的冰凌照落）
 	if not _storm(e):
 		_drizzle(e)
 		return   # 平静段：不出招，只落零星冰凌
@@ -226,9 +216,6 @@ func _tree_hit(e: Dictionary, t: Dictionary) -> void:
 		e["tree_vuln"] = g.t + 8.0
 		e["brk_len"] = 8.0
 		e["break_ring_until"] = g.t + 8.0
-		e["kneel_until"] = g.t + 8.0
-		e["kneel_pos"] = (t.orig as Vector2) + Vector2(0, -30)
-		e["kneel_ring"] = 0.0
 		_collapse_tree(e, t)
 
 
@@ -733,10 +720,8 @@ func draw(e: Dictionary, cv) -> void:
 			cv.draw_arc(o.pos, 30.0, 0.0, TAU, 20, Color(0.7, 0.9, 1.2), 4.0)
 
 
-## 机器人主轴：站到最近一棵完好银凇正南 70（冰凌瞄队长这一列落下，先砸到银凇）；队友被冻时冲过去；意志震落时贴上去打
+## 机器人主轴：站到最近一棵完好银凇正南 70（冰凌瞄队长这一列落下，先砸到银凇）；队友被冻时冲过去
 func axis_do(e: Dictionary, p: Vector2) -> Vector2:
-	if float(e.get("kneel_until", 0.0)) > g.t:
-		return go_to(p, (e.kneel_pos as Vector2) + Vector2(0, 100), 16.0)
 	if str(e.get("surge_op", "")) != "":
 		var o = g.squad.get_op(str(e.surge_op))
 		if o != null and o.pos != Vector2.INF:

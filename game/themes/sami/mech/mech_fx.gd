@@ -5055,22 +5055,7 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 	ice_debris = keep
 	_draw_white_flash(w, now)
 	var home_y: float = e.pos.y
-	var kneel: bool = float(e.get("kneel_until", 0.0)) > now
-	var kp = e.get("kneel_pos")
-	# 滑行（震下山 / 滑回）：本体在动就在身后犁出一道雪沟 + 雪雾往两侧翻、雪粒往后溅
-	var last: Vector2 = e.get("fx_qp", e.pos)
-	e["fx_qp"] = e.pos
-	var mv: Vector2 = e.pos - last
-	if mv.length() > 3.0:
-		var dv: Vector2 = mv.normalized()
-		if trails.size() > 60:
-			trails.pop_front()
-		for k in 2:
-			var nside: Vector2 = dv.orthogonal() * (10.0 if k == 0 else -10.0)
-			_icefog(e.pos - dv * 30.0 + nside, -dv * 60.0 + nside * 4.0 + Vector2(0, -10), 0.7, 36.0, 0.8)
-		# docs/429 第 5 项：滑行雪沟、后溅雪粒删掉（震落 = 冰甲碎屑弹 + 碎冰块 + 冰雾）
-	# 平时冰甲 / 跪地破甲：本体外一层冰壳（多面冰晶、白棱高光），平时完整读成「打不动」；
-	# 跪地时冰壳裂成几块往外歪、裂缝发白，块间露出本体（受伤 ×2.2），8 秒里碎块慢慢掉光
+	# 平时冰甲：本体外一层冰壳（多面冰晶、白棱高光），读成「打不动」；破绽窗口（打碎银凇后 8 秒）冰壳不画，本体原地不动
 	var vuln: bool = float(e.get("tree_vuln", 0.0)) > now
 	var c: Vector2 = e.pos + Vector2(0, -float(e.r) * 1.35)   # 意志本体帧条约 160×110（e.r 40），冰壳要罩住整只
 	var R: float = float(e.r) * 2.4
@@ -5094,45 +5079,8 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 		var gp: Vector2 = pts[int(gl * float(n)) % n].lerp(pts[(int(gl * float(n)) + 1) % n], fmod(gl * float(n), 1.0))
 		w.tb_poly(PackedVector2Array([gp + Vector2(0, -6), gp + Vector2(2, 0), gp + Vector2(0, 6), gp + Vector2(-2, 0)]), Color.WHITE)   # 沿冰壳绕行的一点白闪
 		w.tb_poly(PackedVector2Array([gp + Vector2(-6, 0), gp + Vector2(0, -2), gp + Vector2(6, 0), gp + Vector2(0, 2)]), Color.WHITE)
-	elif kneel:
-		var left: float = float(e.kneel_until) - now
-		var shown: int = clampi(int(ceil(left / 8.0 * float(n - 4))), 0, n - 4)   # 破甲瞬间先崩 4 块，剩下的按剩余时间掉
-		# 金色描边 + 心跳（docs/142b §1.2「要去打的目标」）：剩余时间越少描边越暗、心跳越快
-		var hb: float = _beat(now * (1.0 + (8.0 - left) / 8.0))
-		var gk: float = 0.55 + 0.45 * clampf(left / 8.0, 0.0, 1.0)
-		e["sfx_rim"] = Color(GOLD.r * (1.4 + 1.2 * hb) * gk, GOLD.g * (1.4 + 1.2 * hb) * gk, GOLD.b * (1.3 + 0.8 * hb) * gk, 0.9)
-		if not e.get("fx_crack", false):
-			e["fx_crack"] = true
-			e["fx_shown"] = n - 4
-			for i in range(n - 4, n):
-				var ai2: float = TAU * (float(i) + 0.5) / float(n) + 0.2
-				ice_debris.append([c + Vector2(cos(ai2), sin(ai2) * gyk) * R, Vector2(cos(ai2), sin(ai2)) * rng.randf_range(160.0, 260.0) + Vector2(0, -120), now, 0.9, 16.0, rng.randf_range(-7.0, 7.0)])
-			# docs/429 第 5 项：破甲冰白火花删掉
-			for i in 6:
-				_icefog(c + Vector2.from_angle(TAU * float(i) / 6.0) * R * 0.7, Vector2.from_angle(TAU * float(i) / 6.0) * 60.0, 0.7, 34.0, 0.8)
-		for i in shown:
-			var a0: float = TAU * float(i) / float(n) + 0.2
-			var a1: float = TAU * float(i + 1) / float(n) + 0.2
-			var push: Vector2 = Vector2(cos((a0 + a1) * 0.5), sin((a0 + a1) * 0.5) * gyk) * (8.0 + 4.0 * sin(now * 3.0 + float(i)))
-			var q0: Vector2 = c + push + Vector2(cos(a0), sin(a0) * gyk) * R
-			var q1: Vector2 = c + push + Vector2(cos(a1), sin(a1) * gyk) * R
-			var q2: Vector2 = c + push + Vector2(cos((a0 + a1) * 0.5), sin((a0 + a1) * 0.5) * gyk) * R * 0.62
-			w.tb_poly(PackedVector2Array([q0, q1, q2]), Color(0.7, 0.84, 0.98, 0.55))
-			w.tb_line(_snap(q0), _snap(q1), Color(0.14, 0.2, 0.34, 0.9), 4.0)
-			w.tb_line(_snap(q0), _snap(q1), Color(0.86, 0.95, 1.0), 2.0)
-			w.tb_line(_snap(q0), _snap(q2), Color(1, 1, 1, 0.9), 2.0)   # 发白的裂缝
-		if e.get("fx_shown", n) != shown:
-			if shown < int(e.get("fx_shown", n)):
-				var ai: float = TAU * (float(shown) + 0.5) / float(n) + 0.2
-				ice_debris.append([c + Vector2(cos(ai), sin(ai) * gyk) * R, Vector2(cos(ai), sin(ai)) * 120.0 + Vector2(0, -80), now, 0.7, 10.0, 6.0])
-			e["fx_shown"] = shown
 	else:
-		e["fx_crack"] = false
-		e["fx_shown"] = n
-	if not kneel:
-		e.erase("sfx_rim")
-	if kneel and kp is Dictionary:
-		pass
+		e.erase("sfx_rim")   # 12-07 用户：意志不跪不动，破绽窗口只靠破绽环表示，冰壳直接不画（原跪地破甲裂壳 / 金描边 / 碎块删）
 
 var snow_furrows: Array = []   # 意志滑行犁出的雪沟 [a, b, t0]（地面层）
 
