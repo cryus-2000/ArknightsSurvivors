@@ -896,6 +896,11 @@ func _cc_demo_result() -> Dictionary:
 			"exusiai": {"kills": 380, "casts": 41, "ult": 5}, "lappland": {"kills": 190, "casts": 19}, "saria": {"kills": 70, "casts": 25, "heal": 1840}}}   # 截图示例数据
 	if Cfg.dev_args().has("--ccboss"):   # 截图：带「击倒 Boss」称号的示例
 		r.stat["gladiia"]["boss"] = 1
+	r["prev_t"] = float(Cm.record().get("top_t", -1.0))
+	if Cfg.dev_args().has("--ccfail"):   # 截图：行动失败（8:12 倒下）
+		r["won"] = false
+		r["t"] = 492.0
+		r["hp"] = 0.0
 	return r
 
 

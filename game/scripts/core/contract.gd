@@ -107,20 +107,24 @@ static func finish(g, won: bool) -> void:
 	var cid: String = str(Cfg.character_id)
 	var rec := record()
 	var prev: int = int(rec.get("top", 0))
+	var prev_t: float = float(rec.get("top_t", -1.0))
+	var tt: float = float(g.t)   # 通关总用时（§14.2）：胜局 = 10:00 + 最终 Boss 击杀用时，即局终时刻 g.t
 	var real: bool = g.mode == g.Mode.PLAY and g.demo_op == "" and not Cfg.practice_active
 	if not real:
 		return
-	rec["pending"] = {"won": won, "lv": lv, "pick": pk.duplicate(), "cid": cid, "t": float(g.t), "prev": prev,
+	rec["pending"] = {"won": won, "lv": lv, "pick": pk.duplicate(), "cid": cid, "t": tt, "prev": prev, "prev_t": prev_t,
 		"squad": g.squad.ids() if g.get("squad") != null else [], "hp": (float(g.hp) / maxf(1.0, float(g.max_hp))) if won else 0.0,
 		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
 		"share": _dmg_share(g), "stat": _op_stat(g)}
 	if won:
 		var best: Dictionary = rec.get("best", {})
 		var mine: Dictionary = best.get(cid, {})
-		if lv > int(mine.get("lv", -1)):
-			best[cid] = {"lv": lv, "date": str(rec.pending.date).substr(5, 5).replace("/", "-"), "pick": pk.duplicate()}
+		if better(lv, tt, int(mine.get("lv", -1)), float(mine.get("t", -1.0))):
+			best[cid] = {"lv": lv, "t": tt, "date": str(rec.pending.date).substr(5, 5).replace("/", "-"), "pick": pk.duplicate()}
 		rec["best"] = best
-		rec["top"] = maxi(prev, lv)
+		if better(lv, tt, prev, prev_t):
+			rec["top"] = lv
+			rec["top_t"] = tt
 		# 按条目记最高通关级（§11.4，用户 12-06 定：带某条 Ⅱ 级通关一次，这一条的 Ⅲ 级就开）
 		var tb: Dictionary = _tier_rec(rec)
 		for eid in pk:
@@ -128,7 +132,29 @@ static func finish(g, won: bool) -> void:
 		rec["tier"] = tb
 	_save_record(rec)
 	if won and lv > 0:
-		submit_score(lv)
+		submit_score(score_of(lv, tt))
+
+
+## 新纪录判定（§14.2）：等级更高，或等级相同且用时更短。旧纪录没有用时（t < 0）时同级算不上更好（不覆盖、不报新纪录）
+static func better(lv: int, t: float, plv: int, pt: float) -> bool:
+	if lv != plv:
+		return lv > plv
+	return pt >= 0.0 and t >= 0.0 and t < pt
+
+
+## 交 Toy 的整数分（§14.2）：Toy submitScore 只收一个整数，编码 = 等级 × 10000 + (9999 − min(⌈通关总用时秒⌉, 9999))。
+## 等级占万位以上，所以等级高的恒在前；同级时用时越短，低四位越大、分越高。例：31 级 10:48（648 秒）→ 310000 + 9351 = 319351。
+## 只交胜局（finish 里 won 才交）。解码见 score_lv / score_t
+static func score_of(lv: int, t: float) -> int:
+	return lv * 10000 + (9999 - mini(int(ceil(maxf(t, 0.0))), 9999))
+
+
+static func score_lv(s: int) -> int:
+	return s / 10000
+
+
+static func score_t(s: int) -> int:
+	return 9999 - s % 10000
 
 
 ## 结算页每人下面的伤害占比（作战记录同一份计数 telemetry.op_out；藏品 / 支援等无主伤害计入总数不归人）：干员 id → 整数百分比
@@ -202,7 +228,7 @@ static func take_result() -> Dictionary:
 	return r if r is Dictionary else {}
 
 
-## 本主题纪录：{"top": 最高, "best": {队长: {lv, date, pick}}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
+## 本主题纪录：{"top": 最高, "top_t": 最高那局的通关总用时（秒，§14.2；旧纪录没有）, "best": {队长: {lv, t, date, pick}}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
 static func record() -> Dictionary:
 	var all = Cfg.contract_rec
 	if not (all is Dictionary):
@@ -223,7 +249,8 @@ static func best_entry() -> Array:
 	var best: Dictionary = record().get("best", {})
 	var out := ["", {}]
 	for cid in best:
-		if int(best[cid].get("lv", 0)) > int((out[1] as Dictionary).get("lv", -1)):
+		var o: Dictionary = out[1]
+		if better(int(best[cid].get("lv", 0)), float(best[cid].get("t", -1.0)), int(o.get("lv", -1)), float(o.get("t", -1.0))):   # 同级比用时（§14.2）
 			out = [str(cid), best[cid]]
 	return out
 
@@ -267,7 +294,7 @@ static func board_open() -> bool:
 	return Bal.v("contract/board_open", 0.0) > 0.0
 
 
-static func submit_score(lv: int) -> void:
+static func submit_score(score: int) -> void:
 	if not board_open() or not OS.has_feature("web"):
 		return
-	JavaScriptBridge.eval("try{if(window.toy&&toy.isSupport&&toy.isSupport('submitScore')){toy.submitScore({board:1,score:%d}).catch(function(){});}}catch(e){}" % lv, true)
+	JavaScriptBridge.eval("try{if(window.toy&&toy.isSupport&&toy.isSupport('submitScore')){toy.submitScore({board:1,score:%d}).catch(function(){});}}catch(e){}" % score, true)

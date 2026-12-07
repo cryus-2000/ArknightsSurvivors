@@ -201,7 +201,7 @@ var dead_n := 0
 
 ## 拾取判定半径（灯火档位乘区）。update 里每颗掉落物都要用：循环外算一次，拾取后（可能升级 / 改灯火）再重算
 func _pick_r() -> float:
-	return g.pickup * (1.2 if g.lamp >= 70.0 else (0.7 if g.lamp < 30.0 else 1.0))
+	return g.pickup * Bal.v("pickup/range_mult", 1.0) * (1.2 if g.lamp >= 70.0 else (0.7 if g.lamp < 30.0 else 1.0))   # range_mult：危机合约「结晶散逸」（docs/425 §14.3），常规 1
 
 
 ## 逐帧：落地物理、吸附、拾取（性能 docs/50 §11 的写法；10-15 删掉逐帧结果相同的旧写法 _update_old，docs/101 S2）：字段一律直接读（掉落物只由 drop() 生成，

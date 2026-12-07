@@ -352,14 +352,15 @@ const HUB_DEMO_BOARD := [["示例博士", 38], ["示例博士", 35], ["示例博
 const HUB_SPLIT := 770.0   # 斜底右缘顶端 x（底端 = 这个值 − 70）
 
 
-## 主页用的本主题最佳：[等级, 队长 id, 日期]；截图可用 --ccrec=<等级>:<队长 id> 假一份（只影响显示，不写存档）
+## 主页用的本主题最佳：[等级, 队长 id, 日期, 总用时秒（旧纪录 −1）]；截图可用 --ccrec=<等级>:<队长 id>[:<秒>] 假一份（只影响显示，不写存档）
 func _hub_best() -> Array:
 	for a in Cfg.dev_args():
 		if a.begins_with("--ccrec="):
 			var p := a.substr(8).split(":")
-			return [int(p[0]), p[1] if p.size() > 1 else "", "2026-12-04"]
+			return [int(p[0]), p[1] if p.size() > 1 else "", "2026-12-04", float(p[2]) if p.size() > 2 else 612.0]
 	var be: Array = Contract.best_entry()
-	return [int(Contract.record().get("top", 0)), str(be[0]), str((be[1] as Dictionary).get("date", ""))]
+	var rec := Contract.record()
+	return [int(rec.get("top", 0)), str(be[0]), str((be[1] as Dictionary).get("date", "")), float(rec.get("top_t", -1.0))]
 
 
 ## 背景：左半更黑的斜切大底 + 大三角水印 + 沿右缘的网点渐变 + 右缘一粗一细红带
@@ -457,6 +458,9 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 		CU.txt(self, font, Vector2(ix, ny - 12), _op_name(str(hb[1])) if str(hb[1]) != "" else "—", 20, CU.WHITE)
 		CU.txt(self, font, Vector2(ix, ny + 16), "通关日期", 13, CU.GREY2)
 		TUI.ptext(self, c, Vector2(ix, ny + 36), str(hb[2]), 1.5, CU.GREY, 1, 0)
+		if float(hb[3]) >= 0.0:   # 同级比通关总用时（§14.2）
+			CU.txt(self, font, Vector2(ix + 92, ny - 34), "总用时", 13, CU.GREY2)   # 和队长同一行（日期一行放不下）
+			CU.txt(self, font, Vector2(ix + 92, ny - 12), _mmss(float(hb[3])), 20, CU.WHITE)
 	else:
 		CU.txt(self, font, Vector2(x, ny - 14), "未挑战", 44, CU.WHITE)
 		CU.txt(self, font, Vector2(x + 2, ny + 34), "本主题还没有合约纪录", 15, CU.GREY2)
@@ -478,13 +482,13 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE)
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY)
 	_btn(c, Rect2(x, 494, cw, 50), "进入合约" if open else "未开放", "ENTER" if open else "", true, 24, "main", open)
-	_hub_board(c, Rect2(812, 80, 444, 560), best, str(hb[1]))
+	_hub_board(c, Rect2(812, 80, 444, 560), best, str(hb[1]), float(hb[3]))
 	_bottom(c, vs, "", "")
 
 
 ## 右：排行。开榜前全是示例占位（压暗 + 「示例」标），开榜后（§11.7）换真数据。
 ## 三级：第 1 名大一号（头像 56、数字 4 倍、红描边红底条）> 2、3 名（头像 38、名次白牌）> 4 名起紧凑（头像 26）
-func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String) -> void:
+func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0) -> void:
 	var p := CU.P(c)
 	var demo := not Contract.board_open()
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
@@ -554,7 +558,7 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String) -> void:
 		OpFig.draw(self, idle, Rect2(av2.position.x + 2, av2.position.y + 2, av2.size.x - 4, av2.size.y - 4), 0, Color(1, 1, 1, 1))
 	else:
 		CU.txt(self, font, av2.get_center(), "博", 18, CU.GREY, 1)
-	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), "我的最高", 17, CU.WHITE)
+	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), "我的最高" + ((" · 总用时 " + _mmss(best_t)) if best > 0 and best_t >= 0.0 else ""), 17, CU.WHITE)
 	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y + 13), "未上榜 · 开榜后通关自动提交" if demo else "已提交", 12, Color(CU.WHITE, 0.6))
 	TUI.ptext(self, c, Vector2(me.end.x - 16, me.get_center().y), str(best) if best > 0 else "-", 3.5, CU.WHITE, 1, 2)
 
@@ -731,7 +735,7 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 #     中段 左大数字 / 中雷达 / 右「已处理合约」分项表（借得分明细页：图标 + 名 + 级 + ▲ 等级）；底部全队一排竖卡（队长卡红签）。
 # 两个方向共用：伤害占比（Contract.finish 从作战记录 telemetry.op_out 取，没有就不画）、新纪录红戳、签名日期。
 
-const RES_STYLE := "c"   # c = B 布局 + 干员排行（12-04 r4，用户「把干员的输出变成排行榜的方式」）
+const RES_STYLE := "e1"   # e1 = 方舟终端一条条排行（用户 12-05 定，§12.26–12.29；12-07 协调人：缺省切到 e1，电脑 / 手机都走它）；c（B 布局 + 干员排行，12-04 r4）代码先留着，--ccres=c 可看，用户看过再删
 var res_style := RES_STYLE
 
 
@@ -800,8 +804,35 @@ func _res_info() -> Dictionary:
 	for x in squad:
 		if str(x) != cid:
 			mates.append(str(x))
+	var tt := float(res.get("t", 0.0))
 	return {"total": total, "won": won, "prev": prev, "cid": cid, "mates": mates, "share": res.get("share", {}),
-		"newrec": won and total > prev, "cnt": int(round(total * clampf((t - 0.5) / 0.8, 0.0, 1.0)))}
+		"prev_t": float(res.get("prev_t", -1.0)),
+		"newrec": won and Contract.better(total, tt, prev, float(res.get("prev_t", -1.0))),   # 同级用时更短也算新纪录（§14.2）
+		"cnt": int(round(total * clampf((t - 0.5) / 0.8, 0.0, 1.0)))}
+
+
+## 结果标题：通关 / 行动失败（12-08 波次制搁置，没有「行动超时」）
+func _res_title(I: Dictionary) -> String:
+	return "合约完成" if I.won else "行动失败"
+
+
+func _res_en(I: Dictionary) -> String:
+	return "CONTRACT CLEAR" if I.won else "OPERATION FAILED"
+
+
+## 失败说明：只记胜局（§14.2）
+func _fail_note(_I: Dictionary) -> String:
+	return "不计入纪录"
+
+
+## 纪录对照：「此前最高 31 · 10:48」（旧纪录没有用时只写等级）；新纪录且此前没有纪录时写「本主题首个纪录」
+func _prev_note(I: Dictionary, was: bool) -> String:
+	if I.prev <= 0:
+		return "本主题首个纪录" if was else ""
+	var s := ("此前最高 %d" if was else "本主题最高 %d") % I.prev
+	if float(I.get("prev_t", -1.0)) >= 0.0:
+		s += " · " + _mmss(float(I.prev_t))
+	return s
 
 
 ## 新纪录红戳 / 失败说明
@@ -813,7 +844,7 @@ func _res_stamp(c: Dictionary, x: float, y: float, I: Dictionary) -> void:
 		CU.txt(self, font, Vector2(st.get_center().x, st.position.y + 19), "新纪录", 20, Color(CU.WHITE, sa), 1)
 		TUI.ptext(self, c, Vector2(st.get_center().x, st.position.y + 38), "NEW RECORD", 1.0, Color(CU.WHITE, 0.8 * sa), 1, 1)
 	elif not I.won:
-		CU.txt(self, font, Vector2(x, y), "行动失败 · 不计入纪录", 14, CU.GREY2)
+		CU.txt(self, font, Vector2(x, y), "%s · 不计入纪录" % _res_title(I), 14, CU.GREY2)   # 大数字旁只写短句（长说明在抬头第二行），别压到雷达
 
 
 func _res_sign(c: Dictionary, x0: float, x1: float, y: float) -> void:
@@ -827,12 +858,8 @@ func _draw_res(c: Dictionary, vs: Vector2) -> void:
 	if res_style in ["d", "dm", "e1", "e2"] and Cfg.touch_device():
 		_draw_res_phone(c, vs, I)
 		_bottom(c, vs, "再次作战", "ENTER")
-		if res_style == "e1":
-			_btn(c, Rect2(vs.x * 0.5 - 130, vs.y - 52, 260, 42), "本局贡献" if _res_step == 0 else "作战结果", "", false, 23, "step")
-			if _res_step == 0 and not _res_detail:
-				_hits.append([Rect2(0, 0, vs.x, vs.y - 64), "@step", 0])   # 第一步点空白处进下一步（同原作「点一下继续」）
-			if _res_detail:
-				_detail_e1(c, vs, I)
+		if res_style == "e1" and _res_detail:
+			_detail_e1(c, vs, I)
 		return
 	if res_style == "e1":
 		_draw_res_e1(c, vs, I)
@@ -928,12 +955,12 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	# 抬头：大字结果 + 英文小字 + 一句叙事（关键词主题色）+ 右侧徽记
 	var ha := clampf(t / 0.35, 0.0, 1.0)
 	CU.bar_v(self, c, 36, 82, 150, 4, CU.RED if won else CU.PANEL3)
-	CU.txt(self, font, Vector2(52, 108), "合约完成" if won else "行动失败", 46, Color(CU.WHITE, ha))
-	TUI.ptext(self, c, Vector2(54, 144), "CONTRACT CLEAR" if won else "OPERATION FAILED", 1.5, Color(th.accent, ha), 1, 0)
+	CU.txt(self, font, Vector2(52, 108), _res_title(I), 46, Color(CU.WHITE, ha))
+	TUI.ptext(self, c, Vector2(54, 144), _res_en(I), 1.5, Color(th.accent, ha), 1, 0)
 	var n_ops: int = (I.mates as Array).size() + 1
 	var seg1 := [["博士以 ", false], [_op_name(I.cid), true], [" 为队长，率 ", false], ["%d 名干员" % n_ops, true], ["，用时 ", false], [_mmss(float(res.get("t", 0.0))), true],
 		[" 完成「" if won else " 挑战「", false], ["%s #1" % th.op, true], ["」", false]]
-	var seg2 := [["合约等级 ", false], [str(I.total), true], [(("，刷新本主题纪录（此前 %d）。" % I.prev) if I.prev > 0 else "，创下本主题首个纪录。") if I.newrec else ("。" if won else "，行动失败，不计入纪录。"), false]]
+	var seg2 := [["合约等级 ", false], [str(I.total), true], [(("，刷新本主题纪录（%s）。" % _prev_note(I, true)) if I.prev > 0 else "，创下本主题首个纪录。") if I.newrec else ("。" if won else "，%s。" % _fail_note(I)), false]]
 	if won:
 		seg2.append(["剩余生命 ", false])
 		seg2.append(["%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0)), true])
@@ -959,6 +986,10 @@ func _draw_res_b(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var nx := _big_lv(c, 40, ny, str(I.cnt), 8.0 if tb else (9.0 if rk else 11.0), CU.WHITE if won else CU.GREY)
 	_res_stamp(c, nx + 14, ny, I)
 	_seg_scale(c, Rect2(40, 306 if tb else (318 if rk else 348), 330, 12), 30, mini(int(I.cnt), 30))
+	if rk:   # 通关总用时（§14.2：同级比用时）——刻度下面单独一行，和等级一起读
+		var ty := 392.0
+		CU.txt(self, font, Vector2(40, ty), "总用时", 16, Color(CU.GREY, la))
+		TUI.ptext(self, c, Vector2(104, ty + 1), _mmss(float(res.get("t", 0.0))), 3.0, Color(CU.WHITE if won else CU.GREY, la), 1, 0)
 	# 中段中：六维雷达
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
 	var gmx: Array = CD.group_max(theme_id)
@@ -1023,35 +1054,36 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	var ha := clampf(t / 0.35, 0.0, 1.0)
 	var x := 40.0
 	var cy := 40.0 if ph else 62.0
-	var ttl := "合约完成" if won else "行动失败"
-	var tfs := 34 if ph else 30
+	var ttl := _res_title(I)
+	var tfs := 30
 	CU.txt(self, font, Vector2(x, cy), ttl, tfs, Color(CU.WHITE, ha))
 	x += CU.txt_w(font, ttl, tfs) + (36.0 if ph else 44.0)
 	CU.bar_v(self, c, x - (18.0 if ph else 22.0), cy - 22, cy + 22, 1, CU.PANEL3)
 	var la := clampf((t - 0.25) / 0.3, 0.0, 1.0)
-	var lfs := 23 if ph else 14
+	var lfs := 20 if ph else 14
 	CU.txt(self, font, Vector2(x, cy), "危机等级", lfs, Color(CU.GREY, la))
 	x += CU.txt_w(font, "危机等级", lfs) + 14.0
-	x += TUI.ptext(self, c, Vector2(x, cy), str(I.cnt), 6.0 if ph else 7.5, CU.WHITE if won else CU.GREY, 1, 0) + 18.0
+	x += TUI.ptext(self, c, Vector2(x, cy), str(I.cnt), 4.0 if ph else 7.5, CU.WHITE if won else CU.GREY, 1, 0) + 18.0
 	var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
 	if I.newrec:
-		var st := Rect2(x, cy - (22 if ph else 18), 112 if ph else 92, 44 if ph else 36)
+		var st := Rect2(x, cy - (19 if ph else 18), 96 if ph else 92, 38 if ph else 36)
 		CU.panel(self, c, st, 2, Color(CU.RED, sa))
-		CU.txt(self, font, st.get_center(), "新纪录", 23 if ph else 18, Color(CU.WHITE, sa), 1)
+		CU.txt(self, font, st.get_center(), "新纪录", 20 if ph else 18, Color(CU.WHITE, sa), 1)
 		x = st.end.x + 14.0
 	var note := ""
 	if not won:
-		note = "不计入纪录"
+		note = _fail_note(I)
 	elif I.newrec:
-		note = ("此前最高 %d" % I.prev) if I.prev > 0 else "本主题首个纪录"
+		note = _prev_note(I, true)
 	elif I.prev > 0:
-		note = "本主题最高 %d" % I.prev
+		note = _prev_note(I, false)
 	if note != "":
 		CU.txt(self, font, Vector2(x, cy), note, lfs, Color(CU.GREY2, sa if won else la))
-	if ph:   # 手机：总结并进标题行，只留用时和剩余生命（12-05 r2）
-		var segs2 := [["用时", _mmss(float(res.get("t", 0.0)))]]
+	if ph:   # 手机：总结并进标题行（12-07：用时 / 剩余生命 / 队长）
+		var segs2 := [["总用时", _mmss(float(res.get("t", 0.0)))]]
 		if won:
 			segs2.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
+		segs2.append(["队长", _op_name(I.cid)])
 		var rx := vs.x - 40.0
 		for si in range(segs2.size() - 1, -1, -1):
 			var sg: Array = segs2[si]
@@ -1072,7 +1104,7 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	# 一行总结：主题 / 用时 / 剩余生命 / 队长
 	var sy := cy + (48.0 if ph else 46.0)
 	var sfs := 20 if ph else 15
-	var segs := [["", "%s #1" % th.op], ["用时", _mmss(float(res.get("t", 0.0)))]]
+	var segs := [["", "%s #1" % th.op], ["总用时", _mmss(float(res.get("t", 0.0)))]]
 	if won:
 		segs.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
 	segs.append(["队长", _op_name(I.cid)])
@@ -1153,91 +1185,57 @@ func _draw_res_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	_rank_e1(c, Rect2(36, ry + 10, vs.x - 72, vs.y - 72 - ry - 10), I, false)
 
 
-## 手机 E1（12-05 r3，学原作分步出结果，docs/436）：
-##   第一步「作战结果」：左块 结果字 + 大号危机等级 + 新纪录 + 用时 / 生命 / 队长；右块 已处理合约图标格（点开详情层）；其余是成块留白
-##   第二步「本局贡献」：整屏只放排行（占比 + 击杀），行高约 45 屏幕像素
+## 手机 E1（12-07 用户：分两步「左边大块空、12 很大、排行藏在按钮后面」，改成照电脑版结构一页排开）：
+##   顶部一条（结果 + 危机等级 + 新纪录 + 总用时 / 剩余生命 / 队长）→ 一行小雷达 + 已处理条目图标格（点格子开详情层）→ 排行（占比条 + 参与击杀 + 技能）
 func _phone_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
-	if _res_step == 1:
-		_rank_e1(c, Rect2(36, 12, vs.x - 72, vs.y - 64 - 12 - 8), I, true)
-		return
-	var won: bool = I.won
-	var ha := clampf(t / 0.35, 0.0, 1.0)
-	var la := clampf((t - 0.25) / 0.3, 0.0, 1.0)
-	var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
-	var lx := 64.0
-	# 左块
-	CU.txt(self, font, Vector2(lx, 66), "合约完成" if won else "行动失败", 34, Color(CU.WHITE, ha))
-	CU.txt(self, font, Vector2(lx, 134), "危机等级", 23, Color(CU.GREY, la))
-	var ny := 214.0
-	var nx := lx + TUI.ptext(self, c, Vector2(lx - 4, ny), str(I.cnt), 14.0, Color(CU.WHITE if won else CU.GREY, la), 1, 0) + 32.0
-	if I.newrec:
-		var st := Rect2(nx, ny - 46, 112, 44)
-		CU.panel(self, c, st, 2, Color(CU.RED, sa))
-		CU.txt(self, font, st.get_center(), "新纪录", 23, Color(CU.WHITE, sa), 1)
-	var note := ""
-	if not won:
-		note = "不计入纪录"
-	elif I.newrec:
-		note = ("此前最高 %d" % I.prev) if I.prev > 0 else "本主题首个纪录"
-	elif I.prev > 0:
-		note = "本主题最高 %d" % I.prev
-	if note != "":
-		CU.txt(self, font, Vector2(nx, ny + (26 if I.newrec else 0)), note, 23, Color(CU.GREY2, sa if won else la))
-	var segs := [["用时", _mmss(float(res.get("t", 0.0)))]]
-	if won:
-		segs.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
-	segs.append(["队长", _op_name(I.cid)])
-	var sy := 316.0
-	for sg in segs:
-		CU.txt(self, font, Vector2(lx, sy), str(sg[0]), 23, Color(CU.GREY2, ha))
-		CU.txt(self, font, Vector2(lx + 112, sy), str(sg[1]), 23, Color(Color8(206, 206, 212), ha))
-		sy += 40.0
-	# 两块之间一根竖线（左块内容到 x≈440，竖线左移给右块腾宽）
-	var mx := 440.0
-	CU.bar_v(self, c, mx, 40, vs.y - 100, 1, CU.PANEL3)
-	# 右块（12-05 r5）：左雷达 + 右 3 列合约图标格，两块并排、上下居中；下沿离底栏线 ≥ 18 设计像素（≈12 屏幕像素）
-	var rx0 := mx + 28.0
-	var rx1 := vs.x - 64.0
+	var y := _head_e1(c, vs, I, true)
+	var gh := 118.0
+	_strip_e1(c, Rect2(36, y + 8, vs.x - 72, gh))
+	var ry := y + 8 + gh + 6
+	CU.bar_h(self, c, 36, vs.x - 36, ry, 1, CU.PANEL3)
+	_rank_e1(c, Rect2(36, ry + 6, vs.x - 72, vs.y - 64 - 6 - ry - 6), I, true)
+
+
+## 手机 E1 中间一行：左小雷达（轴端「组名 n/上限」）+ 右已处理条目图标格（每格图标 + ▲等级，点开详情层）
+func _strip_e1(c: Dictionary, R: Rect2) -> void:
 	var ga := clampf((t - 0.55) / 0.3, 0.0, 1.0)
-	CU.txt(self, font, Vector2(rx0, 66), "已处理合约 %d 条" % _n_pick(), 23, Color(CU.GREY, ga))
-	CU.txt(self, font, Vector2(rx1, 66), "点格子看详情", 23, Color(CU.GREY2, ga), 2)
-	var top := 100.0
-	var bot := vs.y - 64.0 - 18.0
+	var sums: Array = CD.group_sums(theme_id, pick)
+	var maxs: Array = CD.group_max(theme_id)
+	var rad_w := 300.0
+	var rr := CU.radar_fit(font, Vector2(rad_w * 0.5 - 6.0, R.size.y * 0.5 - 2.0), CD.GROUPS, maxs, 17, true)
+	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
+	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5, R.get_center().y), rr, sums, maxs, CD.GROUPS, grow, 1.0, 17, true)
 	var es: Array = []
 	for e in CD.entries(theme_id):
 		if int(pick.get(e.id, 0)) > 0:
 			es.append(e)
-	var ncol := 3
-	var gap := 8.0
-	var gw := 216.0
-	var gx := rx1 - gw
-	var cw := (gw - gap * (ncol - 1)) / ncol
+	var gx := R.position.x + rad_w + 24.0
+	CU.txt(self, font, Vector2(gx, R.position.y + 12), "已处理合约 %d 条" % es.size(), 17, Color(CU.GREY, ga))
+	if not es.is_empty():
+		var hint := "点格子看详情"
+		CU.txt(self, font, Vector2(R.end.x - CU.txt_w(font, hint, 17), R.position.y + 12), hint, 17, Color(CU.GREY2, ga))
+	var top := R.position.y + 30.0
+	var gap := 6.0
+	var cw := 64.0
+	var ncol := maxi(1, int((R.end.x - gx + gap) / (cw + gap)))
 	var rows := maxi(1, ceili(es.size() / float(ncol)))
-	var chh := minf(80.0, (bot - top - gap * (rows - 1)) / rows)
-	var gh := rows * chh + (rows - 1) * gap
-	var gy := floorf((top + bot - gh) * 0.5)
+	var chh := minf(78.0, (R.end.y - top - gap * (rows - 1)) / rows)
 	var p := CU.P(c)
 	for ei in es.size():
 		var e: Dictionary = es[ei]
 		var tier := int(pick.get(e.id, 0))
-		var cr := Rect2(gx + (ei % ncol) * (cw + gap), gy + floorf(ei / float(ncol)) * (chh + gap), cw, chh)
+		var cr := Rect2(gx + (ei % ncol) * (cw + gap), top + floorf(ei / float(ncol)) * (chh + gap), cw, chh)
 		draw_rect(cr, Color(Color8(28, 28, 34), ga))
-		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + chh * 0.36), 2.0, Color(Color8(206, 206, 212), ga))
-		var ly := cr.end.y - chh * 0.24
-		TUI.ptext(self, c, Vector2(cr.get_center().x + 6, ly), str(int(e.lv[tier - 1])), 2.0, Color(CU.WHITE, ga), 1, 0)
-		CU.ptri(self, c, Vector2(cr.get_center().x - 6 - 5 * p, ly - 3 * p), 5, true, Color(CU.GREY, ga))
+		var ik := 1.5 if chh >= 60.0 else 1.0
+		CU.icon(self, c, str(e.icon), Vector2(cr.get_center().x, cr.position.y + chh * 0.38), ik, Color(Color8(206, 206, 212), ga))
+		var ly := cr.end.y - chh * 0.2
+		TUI.ptext(self, c, Vector2(cr.get_center().x + 4, ly), str(int(e.lv[tier - 1])), 1.5, Color(CU.WHITE, ga), 1, 0)
+		CU.ptri(self, c, Vector2(cr.get_center().x - 5 - 4 * p, ly - 3 * p), 4, true, Color(CU.GREY, ga))
 	if not es.is_empty():
-		_hits.append([Rect2(gx, gy, gw, gh), "@detail", 0])
+		var used := mini(es.size(), ncol)
+		_hits.append([Rect2(gx, top, used * (cw + gap) - gap, rows * (chh + gap) - gap), "@detail", 0])
 	else:
-		CU.txt(self, font, Vector2(gx, (top + bot) * 0.5), "无", 23, Color(CU.GREY2, ga))
-	# 雷达：图标格左侧剩余宽度居中，轴端标「类别 n/上限」，中性灰白
-	var sums: Array = CD.group_sums(theme_id, pick)
-	var maxs: Array = CD.group_max(theme_id)
-	# 12-05 用户嫌丑：半径放大到占满左侧，轴端改两行（组名 / 数字），面改实心浅色
-	var cx := (rx0 + gx - 24.0) * 0.5
-	var rr := CU.radar_fit(font, Vector2((gx - 24.0 - rx0) * 0.5, (bot - top) * 0.5), CD.GROUPS, maxs, 21, true)
-	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2(cx, (top + bot) * 0.5), rr, sums, maxs, CD.GROUPS, grow, 1.0, 21, true)
+		CU.txt(self, font, Vector2(gx, R.get_center().y), "无", 17, Color(CU.GREY2, ga))
 
 
 func _n_pick() -> int:
@@ -1267,9 +1265,10 @@ func _detail_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 const RES_ANIM_END := 1.6   # 入场动效（含名次揭晓、条增长、称号）结束的时刻；之前按键 / 点击先跳到定格
 const RANK_STEP := 0.08      # 名次从后往前揭晓的间隔
 ## 称号：按优先级挑，每局最多 3 枚、一人最多 2 枚；没有数据的项不出。
-## 只用作战记录里按干员记了的（docs/425 §12.23）：伤害占比 / 治疗 / 击倒 Boss / 终结技击杀 / 参与击杀 / 最高单次伤害 / 技能发动
+## 只用作战记录里按干员记了的（docs/425 §12.23）：伤害占比 / 治疗 / 击倒 Boss / 参与击杀 / 最高单次伤害 / 技能发动
+## （「终结技击杀最多」12-07 删：只有队长放终结技，比不出东西）
 const TITLES := [["share", "输出最高", false], ["heal", "治疗最多", false], ["boss", "击倒 Boss", true],
-	["ult", "终结技击杀最多", false], ["kills", "参与击杀最多", false], ["best", "最高一击", false], ["casts", "技能发动最多", false]]
+	["kills", "参与击杀最多", false], ["best", "最高一击", false], ["casts", "技能发动最多", false]]
 
 
 func _op_titles(ids: Array, share: Dictionary, stat: Dictionary) -> Dictionary:
@@ -1420,7 +1419,7 @@ func _res_table(c: Dictionary, vs: Vector2, I: Dictionary, mvp: bool) -> void:
 	var base := maxf(10.0, ceilf(mx / 10.0) * 10.0)   # 所有条同一基准：最大值向上取整到 10%
 	# 小列只放有数据的：参与击杀 / 终结技击杀 / 技能次数（最高单次伤害只记全局最高那一下，做称号不做列）
 	var cols := []
-	for cd in [["kills", "参与击杀"], ["ult", "终结技击杀"], ["casts", "技能"]]:
+	for cd in [["kills", "参与击杀"], ["casts", "技能"]]:
 		for id in ids:
 			if (stat.get(id, {}) as Dictionary).has(cd[0]):
 				cols.append(cd)
@@ -1540,7 +1539,7 @@ func _draw_res_phone(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var ha := clampf(t / 0.35, 0.0, 1.0)
 	# 抬头：结果大字 + 一行（行动名 · 用时 · 剩余生命）；右侧危机等级大数字 + 新纪录
 	CU.bar_v(self, c, 36, 66, 138, 4, CU.RED if won else CU.PANEL3)
-	CU.txt(self, font, Vector2(52, 88), "合约完成" if won else "行动失败", 38, Color(CU.WHITE, ha))
+	CU.txt(self, font, Vector2(52, 88), _res_title(I), 38, Color(CU.WHITE, ha))
 	var line := "%s #1 · 用时 %s" % [th.op, _mmss(float(res.get("t", 0.0)))]
 	if won:
 		line += " · 剩余生命 %d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))
@@ -1587,7 +1586,7 @@ func _draw_res_phone(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 		mx = maxi(mx, int(share.get(id, 0)))
 	var base := maxf(10.0, ceilf(mx / 10.0) * 10.0)
 	var cols := []
-	for cd in [["kills", "击杀"], ["ult", "终结技"], ["casts", "技能"]]:
+	for cd in [["kills", "击杀"], ["casts", "技能"]]:
 		for id in ids:
 			if (stat.get(id, {}) as Dictionary).has(cd[0]):
 				cols.append(cd)
@@ -1672,7 +1671,7 @@ func _rank_prep(I: Dictionary) -> Dictionary:
 	for id in ids:
 		mx = maxi(mx, int(share.get(id, 0)))
 	var cols := []
-	for cd in [["kills", "参与击杀", "击杀"], ["ult", "终结技击杀", "终结技"], ["casts", "技能", "技能"]]:
+	for cd in [["kills", "参与击杀", "击杀"], ["casts", "技能", "技能"]]:   # 终结技击杀列 12-07 删（只有队长放终结技）
 		for id in ids:
 			if (stat.get(id, {}) as Dictionary).has(cd[0]):
 				cols.append(cd)
@@ -1780,23 +1779,22 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	var x0 := R.position.x
 	var x1 := R.end.x
 	var sk := 18.0                      # 斜切量
-	if ph:   # 手机做减法（12-05 r2）：去进度条、去终结技列，只留占比 + 击杀 + 技能
-		cols = cols.filter(func(cd): return cd[0] == "kills")   # 12-05 r3：手机第二步只留占比 + 击杀
-	var fs_nm := 26 if ph else 17      # 手机正文 ≥ 23 设计像素（844×390 下 ≥ 16 屏幕像素）
-	var fs_lab := 23 if ph else 13
-	var fs_chip := 23                   # 手机称号 / 队长签字号
-	var nk := 3.5 if ph else 1.5
-	var c_av := x0 + (96.0 if ph else 66.0)
-	var av_r := 27.0 if ph else 18.0    # 头像半径
-	var av_r1 := 31.0 if ph else 25.0   # 第一名稍大
+	# 手机（12-07）：和电脑同列（占比条 + 参与击杀 + 技能），字号按 docs/37 手机下限（正文 ≥ 17、小标 ≥ 13）
+	var fs_nm := 20 if ph else 17
+	var fs_lab := 17 if ph else 13
+	var fs_chip := 17                   # 手机称号 / 队长签字号
+	var nk := 2.0 if ph else 1.5
+	var c_av := x0 + (70.0 if ph else 66.0)
+	var av_r := 19.0 if ph else 18.0    # 头像半径
+	var av_r1 := 23.0 if ph else 25.0   # 第一名稍大
 	var c_nm := c_av + av_r * 2.0 + 12.0 if ph else c_av + 46.0
-	var bar_w := 180.0                  # 电脑分段条；手机不画
+	var bar_w := 180.0                  # 分段条
 	var dim := Color8(200, 200, 206)    # 非第一名退一档
 	var y := R.position.y
-	var hh := 40.0 if ph else 22.0
+	var hh := 26.0 if ph else 22.0
 	var gap := 4.0
-	var rh := minf(66.0 if ph else 44.0, (R.end.y - y - hh - 6.0 - gap * (n - 1)) / (n + (0.12 if ph else 0.4)))
-	var k1 := 1.12 if ph else 1.4       # 第一名行高倍数
+	var rh := minf(50.0 if ph else 44.0, (R.end.y - y - hh - 6.0 - gap * (n - 1)) / (n + (0.15 if ph else 0.4)))
+	var k1 := 1.15 if ph else 1.4       # 第一名行高倍数
 	# 名字 + 队长签 + 称号的最右端：数据块紧跟其后（12-05 r2：电脑版名字到条之间不留大空白）
 	var name_end := 0.0
 	for i in n:
@@ -1812,20 +1810,16 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 			var s: String = TITLE_SHORT.get(td[1], td[1]) if ph else str(td[1])
 			ex += CU.txt_w(font, s, fs_chip if ph else 13) + 14.0 + 6.0
 		name_end = maxf(name_end, ex)
-	var c_bar := maxf(c_nm + 200.0, name_end + 36.0)
+	var c_bar := maxf(c_nm + (150.0 if ph else 200.0), name_end + (24.0 if ph else 36.0))
 	var x_r := x1 - (40.0 if ph else 56.0)
-	# 电脑：占比紧跟条，右侧数字列在剩余宽度里匀开；手机（无条）：占比 + 击杀并成一块靠右，名字到数字之间是一整块留白
-	var c_pct := (c_bar + bar_w + 76.0) if not ph else x_r - 190.0 * cols.size() - 20.0
+	# 占比紧跟条，右侧数字列在剩余宽度里匀开（终结技列删掉后宽度自然匀给其余列）
+	var c_pct := c_bar + bar_w + (70.0 if ph else 76.0)
 	var col_w := (x_r - c_pct) / maxf(1.0, cols.size())
 	var c_col := c_pct
-	if ph:   # 手机第二步：表头兼页标题
-		CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", 28, CU.WHITE)
-		CU.txt(self, font, Vector2(x0 + sk + CU.txt_w(font, "本局贡献", 28) + 24, y + hh * 0.5), "%s · 危机等级 %d" % ["合约完成" if I.won else "行动失败", I.cnt], fs_lab, CU.GREY2)
-	else:
-		CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
+	CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
 	CU.txt(self, font, Vector2(c_pct, y + hh * 0.5), "占比", fs_lab, CU.GREY2, 2)
 	for ci in cols.size():
-		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][2] if ph else cols[ci][1], fs_lab, CU.GREY2, 2)
+		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][1], fs_lab, CU.GREY2, 2)
 	y += hh + 6.0
 	for i in n:
 		var id: String = ids[i]
@@ -1865,7 +1859,7 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 				CU.txt(self, font, tg.get_center(), "队长", fs_chip if ph else 13, Color(CU.GREY, a), 1)
 			var sv := int(share.get(id, -1))
 			if sv >= 0:
-				if not ph:
+				if true:
 					var bh := 12.0 if first else 8.0
 					_seg_bar(Rect2(c_bar + ox, cy - bh * 0.5, bar_w, bh), 12, sv / float(P.base) * gr,
 						Color(th.accent if first else Color(0.78, 0.78, 0.8), a), Color(Color8(44, 44, 52), a))
