@@ -80,6 +80,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_breath(e, dt)
 	_tick_river(e, dt)
 	_tick_swave(e)
+	_tick_aval(e)
 	_tick_curtain(e)
 	_snowfall(e, dt)
 	if act_i(e) >= 3 and not e.get("fell", false):
@@ -107,8 +108,9 @@ func moves(e: Dictionary) -> Array:
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["自然涌动", 14.0, 0.0, 9999.0, _m_surge], ["鹿角", 10.0, 0.0, 9999.0, _m_antler],
 				["冰峰", 11.0, 0.0, 9999.0, _m_peaks]]
 		2:
-			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["冰河", 12.0, 0.0, 9999.0, _m_river], ["冰峰", 11.0, 0.0, 9999.0, _m_peaks],
-				["冰凌连落", 9.0, 0.0, 9999.0, _m_triple_echo]]   # 12-03 §16.7：群山回响并进三幕的冰凌连落（冰凌落点变体只留一招）
+			# 12-07 用户：最终 Boss 招式不跨幕复用（10-28 规矩）→ 暴风雪 / 冰峰只留二幕、删冰凌连落·回响；三幕 5 招（docs/393 §17.5）
+			return [["雪崩", 15.0, 0.0, 9999.0, _m_aval], ["冰河", 12.0, 0.0, 9999.0, _m_river], ["冰凌交叉", 10.0, 0.0, 9999.0, _m_cross],
+				["群山回响", 9.0, 0.0, 9999.0, _m_echo], ["冰凌斜落", 9.0, 0.0, 9999.0, _m_diag]]
 	return [["崩落", 12.0, 0.0, 9999.0, _m_fall], ["寒息", 10.0, 0.0, 9999.0, _m_breath], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
 
 
@@ -474,26 +476,78 @@ func _m_cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 2.0
 
 
-## 冰凌连落·回响版（三幕，12-03 §16.7 合并群山回响）：照常 3 列连落，第一列 1.8 秒后在原位再落一次并向左右各扩一列
-func _m_triple_echo(e: Dictionary, dir: Vector2, d: float) -> float:
-	var x0: float = g.ppos.x
-	var busy: float = _m_triple(e, dir, d)
-	for dx in [0.0, -COL_W, COL_W]:
-		later(e, 1.8, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
-	return busy + 0.6
-
-
-## 群山回响（12-03 起不在招表，留作参考）：刚落过的冰凌列 1.2 秒后原位再落一次，并向左右各扩一列
+## 群山回响（三幕，12-07 从冰凌连落·回响拆出来单独成招）：先在队长这一列落一列冰凌，像喊声撞上山壁，
+## 1.2 秒后原位再落一次并向左右各扩一列，2.4 秒后最外两侧（±2 列）再响一次——回声一圈圈往外散
 func _m_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var cols: Array = e.get("last_cols", []).duplicate()
-	if cols.is_empty():
-		cols = [g.ppos.x]
-	var last: float = float(cols[-1])
-	e.move_name = "群山回响"
-	e.move_t = g.t
+	var x0: float = g.ppos.x
+	_column(e, x0, "群山回响")
 	for dx in [0.0, -COL_W, COL_W]:
-		later(e, 1.2, func(): _column(e, last + dx, "群山回响" if dx == 0.0 else "", 0.0, 0.12, false))
-	return 2.6
+		later(e, 1.2, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
+	for dx in [-2.0 * COL_W, 2.0 * COL_W]:
+		later(e, 2.4, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
+	return 3.4
+
+
+## 雪崩（三幕，12-07 新招，本作拟）：北侧积雪把场地切成 6 条竖道，其中 4 条依次崩下（0.3 秒一条），雪面从北往南滑（620 px/秒）一直冲到南边；
+## 留 2 条不崩的道（不含队长当下所在那条）+ 银凇阴影可躲。预警 = 4 条竖道同时画出，各自在崩下那一刻到点；雪面前沿扫过队长 → 22%，一次。
+## 依据：原作没有雪崩招式；取关卡「巍峨银凇」的积雪山坡 + 深寒造像暴风雪装置「从北边来」的方向，和二幕暴风雪（整片压下再退回、3 条窄缝）区分成「分道依次崩、一路冲到底」
+const AVAL_LANES := 6
+const AVAL_SPD := 620.0
+
+
+func _m_aval(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	var c: Vector2 = center(e)
+	var ar: float = _ar(e)
+	var lw: float = 2.0 * ar / float(AVAL_LANES)
+	var pl: int = clampi(int((g.ppos.x - (c.x - ar)) / lw), 0, AVAL_LANES - 1)
+	var others: Array = []
+	for i in AVAL_LANES:
+		if i != pl:
+			others.append(i)
+	var h: int = int(g.t * 17.0)
+	var gap_a: int = others[h % others.size()]
+	others.erase(gap_a)
+	var gap_b: int = others[(h / 7) % others.size()]
+	var order: Array = []
+	for i in AVAL_LANES:
+		if i != gap_a and i != gap_b:
+			order.append(i)
+	if h % 2 == 1:
+		order.reverse()   # 自西往东或自东往西依次崩
+	var lanes: Array = []
+	var ln: float = _south(e) - _north(e) + 60.0
+	for k in order.size():
+		var i: int = order[k]
+		var x0: float = c.x - ar + lw * float(i)
+		var dur: float = 1.3 + 0.3 * float(k)
+		var w := w_line(e, PI * 0.5, ln, lw * 0.5 - 6.0, dur, 0.0, "雪崩" if k == 0 else "", {"lock": k == 0, "shake": 2.0 if k == 0 else 0.0})
+		w.pos = Vector2(x0 + lw * 0.5, _north(e) - 30.0)
+		lanes.append({"x0": x0, "x1": x0 + lw, "t0": g.t + dur})
+	e["aval"] = {"lanes": lanes, "hit": false, "n": _north(e) - 30.0, "s": _south(e) + 40.0, "spd": AVAL_SPD, "end": g.t + 1.3 + 0.3 * float(order.size()) + ln / AVAL_SPD + 0.6}
+	return 3.6
+
+
+func _aval_front(e: Dictionary, ln: Dictionary) -> float:
+	return _north(e) - 30.0 + (g.t - float(ln.t0)) * AVAL_SPD
+
+
+func _tick_aval(e: Dictionary) -> void:
+	var av = e.get("aval")
+	if not (av is Dictionary):
+		return
+	if g.t > float(av.end):
+		e.erase("aval")
+		return
+	if av.hit or _in_shadow(e, g.ppos):
+		return
+	for ln in av.lanes:
+		if g.t < float(ln.t0) or g.ppos.x < float(ln.x0) or g.ppos.x >= float(ln.x1):
+			continue
+		var fy: float = _aval_front(e, ln)
+		if fy < _south(e) + 40.0 and absf(g.ppos.y - fy) < 36.0:
+			av.hit = true
+			hit_now(e, g.ppos, 1.0, 0.22)
+			return
 
 
 ## 冰峰（11-28 改，docs/393 §12.2）：冰峰沿一条裂纹从意志脚下朝队长推进——每一步重新瞄准队长当下位置（每步最多转 28°）、
@@ -766,6 +820,11 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 				if absf(q.x - float(x)) < 45.0 - 10.0:
 					safe = true
 			if not safe:
+				return true
+	var av = e.get("aval")
+	if av is Dictionary and not _in_shadow(e, q):   # 雪崩：没崩完的道整条都算危险（前沿 620 px/秒，站在道里来不及）
+		for ln in av.lanes:
+			if q.x > float(ln.x0) - pad and q.x < float(ln.x1) + pad and _aval_front(e, ln) < _south(e) + 40.0:
 				return true
 	var br = e.get("breath")
 	if br is Dictionary and g.t >= float(br.t0):

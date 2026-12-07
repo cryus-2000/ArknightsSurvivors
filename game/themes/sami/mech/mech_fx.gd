@@ -4913,6 +4913,9 @@ func _fin_front(w, cv, now: float) -> void:
 				var bz = e.get("blizz")
 				if bz is Dictionary and e.has("blizz_y") and now >= float(bz.t0):
 					_blizzard(w, cv, e, bz, float(e.blizz_y), now)
+				var av = e.get("aval")
+				if av is Dictionary:
+					_avalanche(w, e, av, now)   # 雪崩（12-07 三幕新招）
 				var rv = e.get("river")
 				if rv is Dictionary:
 					for b in rv.blocks:
@@ -9064,6 +9067,46 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, y: float, now: float) -> vo
 		x2 += 34.0 + float(hj2 % 20)
 		col += 1
 
+
+
+## 雪崩（will.gd e.aval，12-07）：每条崩下的道 = 一块从北往南滑的雪面。硬边像素：道内按 20 px 竖条铺雪（条底按哈希锯齿），
+## 前沿一排翻起的雪块（_ice_chunk 白蓝块 + 雪团），后面雪面慢慢变薄；银凇阴影那几条竖条只铺到树为止（树挡雪）。
+## 前沿冲过南边后整道 0.6 秒内往下收掉，不突然消失
+func _avalanche(w, e: Dictionary, av: Dictionary, now: float) -> void:
+	var yn: float = float(av.n)
+	var ys: float = float(av.s)
+	var spd: float = float(av.spd)
+	for ln in av.lanes:
+		if now < float(ln.t0):
+			continue
+		var fy_raw: float = yn + (now - float(ln.t0)) * spd
+		var fy: float = minf(fy_raw, ys)
+		var fade: float = 1.0 - clampf((fy_raw - ys) / (spd * 0.6), 0.0, 1.0)
+		if fade <= 0.0:
+			continue
+		var top: float = yn + (fy - yn) * (1.0 - fade)   # 收尾：雪面从北往南收
+		var x: float = float(ln.x0) + 2.0
+		var k := 0
+		while x < float(ln.x1) - 2.0:
+			var xw: float = minf(20.0, float(ln.x1) - 2.0 - x)
+			var bot: float = fy + float(absi(hash(Vector2i(k, int(float(ln.x0))))) % 4) * 4.0 - 6.0
+			for t2 in e.get("trees", []):
+				if float(t2.dead_t) <= 0.0 and absf(x + xw * 0.5 - (t2.pos as Vector2).x) < 46.0 and bot > (t2.pos as Vector2).y:
+					bot = maxf(top, (t2.pos as Vector2).y + 8.0)
+			if bot > top + 4.0:
+				var hk: int = absi(hash(Vector2i(k, 4021)))
+				var body := Color(0.84, 0.9, 0.98, 0.9 * fade)
+				if hk % 3 == 0:
+					body = Color(0.76, 0.84, 0.95, 0.9 * fade)
+				w.tb_quad(_snap(Vector2(x, top)), _snap(Vector2(x + xw, top)), _snap(Vector2(x + xw, bot)), _snap(Vector2(x, bot)), body)
+				w.tb_line(_snap(Vector2(x, bot)), _snap(Vector2(x + xw, bot)), Color(0.97, 0.99, 1.0, fade), 4.0)        # 前沿亮边
+				w.tb_line(_snap(Vector2(x, bot + 4.0)), _snap(Vector2(x + xw, bot + 4.0)), Color(0.3, 0.4, 0.62, 0.8 * fade), 2.0)   # 前沿下方一道暗影（压地）
+				if fy_raw < ys and hk % 2 == 0:
+					_ice_chunk(w, Vector2(x + xw * 0.5, 0.0), bot - 6.0 - 5.0 * sin(now * 9.0 + float(k)), 7.0 + float(hk % 5), now * 6.0 + float(k), fade)
+			x += 20.0
+			k += 1
+		if fy_raw < ys and rng.randf() < 0.5:
+			_icefog(Vector2(rng.randf_range(float(ln.x0), float(ln.x1)), fy), Vector2(rng.randf_range(-30, 30), 60), 0.6, 34.0, 0.7)
 
 func _bz_gap(e: Dictionary, bz: Dictionary, x: float, y: float) -> bool:
 	for gx in bz.gaps:
