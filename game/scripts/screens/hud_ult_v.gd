@@ -563,6 +563,10 @@ func lock_on() -> bool:
 func lock_overlay(c: Vector2, r: float, s: float) -> void:
 	if g.ult == null:
 		return
+	if g.ult.spent():   # 危机合约「阻抑」次数用完（docs/425 §14.9 N3）：冷灰环 + 一道斜杠，不出文字
+		g.hud.draw_arc(c, r, 0.0, TAU, 56, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.7), 3.0 * s, true)
+		var dv := Vector2(r, -r) * 0.62
+		g.hud.draw_line(c - dv, c + dv, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.85), 3.0 * s, true)
 	if lock_on():
 		g.hud.draw_circle(c, r + 11.0 * s, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.10))
 		g.hud.draw_arc(c, r, 0.0, TAU, 56, Color(LOCK_COL.r, LOCK_COL.g, LOCK_COL.b, 0.95), 4.0 * s, true)

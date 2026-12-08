@@ -50,9 +50,12 @@ func recruit_cards(first_only := false) -> Array:
 	return opts
 
 
-## 危机合约「后勤断供」（docs/425 §12）：levelup/ban_medic = 1 时招募 / 更换 / 邀请都不出医疗干员；缺省 0 不影响常规局
+## 危机合约「编制禁令」（docs/425 §14.9 N1，并了原后勤断供）：levelup/ban_medic / ban_support / ban_guard = 1 时
+## 招募 / 更换 / 邀请都不出医疗 / 辅助 / 近卫干员；缺省 0 不影响常规局。开局选的队长不受影响
+const BAN_CLS := {"医疗": "levelup/ban_medic", "辅助": "levelup/ban_support", "近卫": "levelup/ban_guard"}
 func banned_cls(d: Dictionary) -> bool:
-	return Bal.v("levelup/ban_medic", 0.0) > 0.5 and str(d.get("class", "")) == "医疗"
+	var k: String = BAN_CLS.get(str(d.get("class", "")), "")
+	return k != "" and Bal.v(k, 0.0) > 0.5
 
 
 ## 更换队友卡（用户 10-13 批准）：编队满员后，招募卡照常按原概率出现，选中后进「更换队友」画面（open_swap），可以「不替换」。
@@ -123,7 +126,12 @@ func open_levelup() -> void:
 	if g.level >= Bal.vi("levelup/recruit_from_level", 4) and not recruit.is_empty() and can_offer and g.rng.randf() < chance:
 		picks.append(recruit[g.rng.randi() % recruit.size()])
 	# ---- 机动 / 协同 / 火力 / 流派被动：种类上限 机动 levelup/mobility_kinds（3）、其余 4（docs/83）；生存卡已停用（docs/203，属性只在认知塑造）
-	var passives: Array = g.doctor.passive_cards("doctor") + g.doctor.passive_cards("mobility") + g.doctor.passive_cards("squad") + g.doctor.passive_cards("fire") + g.doctor.passive_cards("lane")
+	var passives: Array = g.doctor.passive_cards("doctor") + g.doctor.passive_cards("fire") + g.doctor.passive_cards("lane")
+	# 危机合约「专精限制」（docs/425 §14.9 N8）：levelup/ban_mobility / ban_squad = 1 时不出机动 / 协同类升级卡；缺省 0 照常
+	if Bal.v("levelup/ban_mobility", 0.0) < 0.5:
+		passives += g.doctor.passive_cards("mobility")
+	if Bal.v("levelup/ban_squad", 0.0) < 0.5:
+		passives += g.doctor.passive_cards("squad")
 	# 医疗无人机卡已删（docs/203 §3：回血收成 5 条，入队台阶 / 补给 / 治疗干员 / 回血藏品 / 认知）
 	passives = g.guide.weighted_order(passives)
 	for c in passives:

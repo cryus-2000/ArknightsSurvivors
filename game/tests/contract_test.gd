@@ -88,7 +88,7 @@ func _data() -> void:
 func _apply() -> void:
 	var xa := Bal.v("xp/a", 24.0)
 	var rm := Bal.v("pickup/range_mult", 1.0)
-	var pick := {"scatter": 1, "active": 2, "inert": 2, "candle": 1, "erosion": 1}
+	var pick := {"scatter": 2, "active": 2, "inert": 2, "candle": 1, "erosion": 1}
 	Contract.arm(pick)
 	check(Contract.armed() and Contract.pending(), "出发后应是待开的合约局")
 	check(Contract.record().get("last", {}) == pick, "上次合约应记下组合")
@@ -100,12 +100,12 @@ func _apply() -> void:
 	check(absf(float(g.dmod.lamp_hit) - float(base.lamp_hit) * 1.3) < 1e-4, "残烛 Ⅰ：受击灯火损失 × 1.3")
 	check(float(g.dmod.ctrl_start) == 300.0 and float(g.dmod.affix_start) == 300.0, "惰性：控制 / 词条提前到 5:00")
 	check(float(g.dmod.horde) == float(base.horde), "没选的条目不动常规的值")
-	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "结晶散逸 Ⅰ：拾取范围 × 0.5，实为 %s" % Bal.v("pickup/range_mult", 0.0))
+	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "结晶散逸 Ⅱ：拾取范围 × 0.5，实为 %s" % Bal.v("pickup/range_mult", 0.0))
 	check(absf(float(g.dmod.max_hp) - float(base.max_hp) * 0.9) < 1e-4, "侵蚀 Ⅰ：队长生命 × 0.9")
 	check(Bal.v("enemy/ctrl_dur_mult", 1.0) == 1.5, "惰性 Ⅱ：控制时间 × 1.5")
 	check(absf(Bal.base_v("pickup/range_mult", 1.0) - rm) < 1e-4, "base_v 应返回不算覆盖层的原值")
 	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4, "没选的 balance 键不动")
-	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 1 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
+	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 3 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
 	# 同一局再套一次（局内重开）：倍率不应乘两遍
 	Contract.apply(g)
 	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "重开再套一次不应叠乘")
@@ -214,12 +214,15 @@ func _finish() -> void:
 	Bal.run_over({})
 	# §14.5 v0.5：S5 测出 < 1 级的条目下板（SHELVED），不再写覆盖层；在板的新条目照常写
 	var cd0 := Bal.v("dash/cd", 1.2)
-	Contract.arm({"scatter": 2, "burden": 1, "heavy": 2, "limit": 1, "residue": 1, "suppress": 2})
+	Contract.arm({"scatter": 2, "burden": 1, "heavy": 2, "limit": 1, "residue": 1, "suppress": 2, "ban_cls": 1, "ult_cap": 2, "spec": 2})
 	var g8 := FakeG.new()
 	Contract.apply(g8)
-	check(absf(Bal.v("pickup/range_mult", 1.0) - 0.25) < 1e-4, "结晶散逸 Ⅱ（v0.6）：拾取范围 × 0.25")
+	check(absf(Bal.v("pickup/range_mult", 1.0) - 0.5) < 1e-4 and Bal.v("pickup/no_magnet", 0.0) > 0.5, "结晶散逸 Ⅱ（v0.7）：磁铁不掉 + 拾取范围 × 0.5")
+	check(Bal.v("levelup/ban_medic", 0.0) > 0.5 and Bal.v("levelup/ban_support", 0.0) > 0.5 and Bal.v("levelup/ban_guard", 0.0) < 0.5, "编制禁令 Ⅰ：禁医疗 + 辅助，不禁近卫")
+	check(Bal.vi("ult/max_casts", 0) == 1, "阻抑 Ⅱ：终结技一局 1 次")
+	check(Bal.v("levelup/ban_mobility", 0.0) > 0.5 and Bal.v("levelup/ban_squad", 0.0) > 0.5, "专精限制 Ⅱ：不出机动 + 协同")
 	check(absf(Bal.v("dash/cd", 0.0) - cd0 * 1.2) < 1e-4, "负重行军 Ⅰ：冲刺冷却 × 1.2")
-	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "下板条目（阻抑）不生效")
+	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "旧阻抑（充能倍率）不再生效")
 	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.0) < 1e-4, "删掉的条目（重负）不生效")
 	check(absf(Bal.v("contract/final_limit", 0.0) - 180.0) < 1e-4, "限时击破 Ⅰ：3:00")
 	check(Bal.v("enemy/death_burst", 0.0) < 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5 and absf(Bal.v("enemy/death_pool_secs", 0.0) - 2.0) < 1e-4, "源石残留 Ⅰ：只留 2 秒伤害区")

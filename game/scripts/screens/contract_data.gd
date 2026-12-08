@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-08 v0.7 第二步：新加编制禁令（N1）、阻抑改次数上限（N3）、结晶散逸改磁铁不掉（N4）、专精限制（N8），分数暂定（cal = code），待 S9。
 ## 12-08 v0.7 第一步（docs/425 §14.9，用户「做」）：删成长迟滞、步履维艰、火力管制、重负、后期强化、增援延误；活性 / 刺激去掉 Ⅲ。
 ## 12-09 v0.6（docs/425 §14.6，用户「做吧」）：负重行军 / 战地救援按真人口径回板（cal = human，1 / 2 暂定）；结晶散逸加到 −50 / −75、源石残留拆回两级，云端定级：结晶散逸 1 / 6（S6）、源石残留 5 / 8（S7）。
 ## 12-08 分数表 v0.5（docs/425 §14.5，S5 云端定级）：测出 < 1 级的 6 条下板，移到 SHELVED（代码与键保留，不上条目板）。
@@ -19,10 +20,14 @@ const ENTRIES := [
 	{"id": "intel", "name": "情报受限", "short": "情报受限", "group": 0, "icon": "cards", "cal": "ok",
 		"lv": [1, 3], "fx": ["升级时少一个选项", "升级与藏品选择都少一个选项"],
 		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}]},
-	# 结晶散逸（§14.3，用户 12-08）：只压拾取范围；原 Ⅱ「15 秒消散、屏外不回收」删。v0.6（用户 12-09）：−30/−50 测不出，加到 −50/−75 重测
-	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
-		"lv": [1, 6], "fx": ["拾取范围 -50%", "拾取范围 -75%"],
-		"eff": [{"bm": {"pickup/range_mult": 0.5}}, {"bm": {"pickup/range_mult": 0.25}}]},
+	# 结晶散逸（v0.7 改行为，docs/425 §14.9 N4）：Ⅰ 磁铁不掉（pickups.drop）；Ⅱ 另加拾取范围 −50%。原 v0.6 只压拾取范围（1 / 6）
+	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "code",
+		"lv": [1, 3], "fx": ["磁铁不再掉落", "磁铁不再掉落；拾取范围 -50%"],
+		"eff": [{"bs": {"pickup/no_magnet": 1}}, {"bs": {"pickup/no_magnet": 1}, "bm": {"pickup/range_mult": 0.5}}]},
+	# 专精限制（v0.7 新，§14.9 N8）：升级卡不出机动 / 协同类（progression.open_levelup；生存卡本来已停用）
+	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "code",
+		"lv": [2, 4], "fx": ["升级不再出现机动类卡", "升级不再出现机动类与协同类卡"],
+		"eff": [{"bs": {"levelup/ban_mobility": 1}}, {"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
 		"lv": [2, 5], "fx": ["队长初始最大生命 -10%", "队长初始最大生命 -20%"],
@@ -49,6 +54,14 @@ const ENTRIES := [
 	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "human",
 		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
+	# 编制禁令（v0.7 新，§14.9 N1，并了下板的后勤断供）：招募 / 更换 / 邀请不出这些职业（progression.banned_cls）；开局队长不受影响
+	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "code",
+		"lv": [2, 4], "fx": ["招募不再出现医疗与辅助干员", "招募不再出现医疗、辅助与近卫干员"],
+		"eff": [{"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1}}, {"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1, "levelup/ban_guard": 1}}]},
+	# 源石环境：阻抑（v0.7 改行为，§14.9 N3）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）
+	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "code",
+		"lv": [2, 4], "fx": ["终结技一局最多释放 2 次", "终结技一局最多释放 1 次"],
+		"eff": [{"bs": {"ult/max_casts": 2}}, {"bs": {"ult/max_casts": 1}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
 		"lv": [3, 6], "fx": ["敌人生命 +20%", "敌人生命 +45%"],
@@ -88,17 +101,8 @@ const ENTRIES := [
 		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
-## 下板条目（§14.5 S5 实测 < 1 级；v0.7 起只剩后勤断供、阻抑，分别改成 §14.9 的 N1 / N3 后上板）：不参与 entries() / 满选，留作以后改效果再测
-const SHELVED := [
-	# 后勤断供（#10，§12 删 Ⅱ）：招募 / 更换 / 邀请都不出医疗干员（progression.banned_cls）
-	{"id": "nomedic", "name": "后勤断供", "short": "后勤断供", "group": 2, "icon": "lock", "cal": "cut",
-		"lv": [2], "fx": ["招募不出医疗干员"],
-		"eff": [{"bs": {"levelup/ban_medic": 1}}]},
-	# 源石环境：阻抑（#12，§12 改现有键）：终结技充能倍率与每秒上限同乘
-	{"id": "suppress", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "cut",
-		"lv": [1, 2], "fx": ["终结技充能 -25%", "终结技充能 -50%"],
-		"eff": [{"bm": {"ult/rw_e_mult": 0.75, "ult/rw_sec_cap": 0.75}}, {"bm": {"ult/rw_e_mult": 0.5, "ult/rw_sec_cap": 0.5}}]},
-]
+## 下板条目：v0.7 起清空（后勤断供并进编制禁令、阻抑改成次数上限后上板，docs/425 §14.9）；以后测出 < 1 级的条目再放这里
+const SHELVED := []
 
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
 const THEME_ENTRIES := {

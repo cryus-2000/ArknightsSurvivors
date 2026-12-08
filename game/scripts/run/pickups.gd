@@ -36,6 +36,8 @@ func count_items(kind := "") -> int:
 
 
 func drop(pos: Vector2, kind: String, val: float, src := "") -> void:
+	if kind == "magnet" and Bal.v("pickup/no_magnet", 0.0) > 0.5:
+		return   # 危机合约「结晶散逸」（docs/425 §14.9 N4）：磁铁不掉；缺省 0 照常
 	if kind == "xp":
 		xp_dropped += val
 		if Bal.vi("render/gem_cap", 0) > 0 and _cap_xp(pos, val):
