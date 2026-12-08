@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-08 v0.7 第三步：负重行军改冲刺充能格（N2，真人）、精英强化改精英护卫（N5）、新加猎杀小队（N6）、狙击压制（N7）。
 ## 12-08 v0.7 第二步：新加编制禁令（N1）、阻抑改次数上限（N3）、结晶散逸改磁铁不掉（N4）、专精限制（N8），分数暂定（cal = code），待 S9。
 ## 12-08 v0.7 第一步（docs/425 §14.9，用户「做」）：删成长迟滞、步履维艰、火力管制、重负、后期强化、增援延误；活性 / 刺激去掉 Ⅲ。
 ## 12-09 v0.6（docs/425 §14.6，用户「做吧」）：负重行军 / 战地救援按真人口径回板（cal = human，1 / 2 暂定）；结晶散逸加到 −50 / −75、源石残留拆回两级，云端定级：结晶散逸 1 / 6（S6）、源石残留 5 / 8（S7）。
@@ -35,10 +36,10 @@ const ENTRIES := [
 	{"id": "cover", "name": "失去掩护", "short": "失去掩护", "group": 1, "icon": "shield", "cal": "ok",
 		"lv": [1, 2], "fx": ["连续受击保护减弱：2 秒内承伤上限 70% → 85%", "取消连续受击保护，受击后无敌时间 0.45 → 0.35 秒"],
 		"eff": [{"bs": {"protect/any_2s_cap": 0.85}}, {"bs": {"protect/any_2s_cap": 0, "protect/hit_invuln": 0.35}}]},
-	# 负重行军（§14.3，用户 12-08）：冲刺冷却 +20% / +40%（原 +35 / +70，§12.11 机器人测偏删过，这次按真人口径减半回来）
-	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "cooldown", "cal": "human",
-		"lv": [1, 2], "fx": ["冲刺冷却 +20%", "冲刺冷却 +40%"],
-		"eff": [{"bm": {"dash/cd": 1.2}}, {"bm": {"dash/cd": 1.4}}]},
+	# 负重行军（v0.7 改行为，docs/425 §14.9 N2）：冲刺改成充能格——每格回复 6 秒（dash/cd × 5），Ⅰ 多一格（dash/charge_add）共 2 格、Ⅱ 只有 1 格；机动卡照常缩短。机器人测不准，按真人口径暂定
+	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "boot", "cal": "human",
+		"lv": [2, 4], "fx": ["冲刺可储存 2 次，每 6 秒回复 1 次", "冲刺只能储存 1 次，每 6 秒回复"],
+		"eff": [{"bm": {"dash/cd": 5.0}, "bs": {"dash/charge_add": 1}}, {"bm": {"dash/cd": 5.0}}]},
 	# 医疗短缺（#6，§12 改：补给箱回血包一起降）：队长自带回复、入队回复台阶、击杀回血掉落、补给箱回血包同降
 	{"id": "medshort", "name": "医疗短缺", "short": "医疗短缺", "group": 1, "icon": "heart_down", "cal": "ok",
 		"lv": [1], "fx": ["生命回复与回血掉落 -60%"],
@@ -72,9 +73,17 @@ const ENTRIES := [
 	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "ok",
 		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
-	{"id": "elite", "name": "精英强化", "short": "精英强化", "group": 3, "icon": "elite", "cal": "ok",
-		"lv": [1], "fx": ["精英生命与伤害 +30%"],
-		"eff": [{"bm": {"enemy/elite_hp_mult": 1.3, "enemy/elite_dmg_mult": 1.3}}]},
+	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
+	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "code",
+		"lv": [2, 4], "fx": ["精英出场时带 4 只护卫", "精英出场时带 8 只护卫"],
+		"eff": [{"bs": {"enemy/elite_guard": 4}}, {"bs": {"enemy/elite_guard": 8}}]},
+	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd
+	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "code",
+		"lv": [3, 5], "fx": ["每 60 秒一队突击兵从屏外直冲队长", "每 40 秒一队突击兵从屏外直冲队长"],
+		"eff": [{"bs": {"enemy/hunt_every": 60}}, {"bs": {"enemy/hunt_every": 40}}]},
+	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "code",
+		"lv": [2, 4], "fx": ["每 20 秒屏外狙击一次，先拉预警线", "每 12 秒屏外狙击一次，先拉预警线"],
+		"eff": [{"bs": {"enemy/snipe_every": 20}}, {"bs": {"enemy/snipe_every": 12}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
 		"lv": [3, 7], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],

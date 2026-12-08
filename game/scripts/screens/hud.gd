@@ -512,6 +512,8 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 				var sd := dir.orthogonal() * 14.0
 				g.hud.draw_colored_polygon(PackedVector2Array([tip, tip + dir * 14.0 + sd, tip + dir * 14.0 - sd]), Color(1.0, 0.45, 0.9, 0.85 - 0.2 * j))
 
+	g.cfoe.draw_hud(vs)   # 危机合约猎杀小队来向箭头（docs/425 §14.9 N6；没开条目时 hunts 为空直接返回）
+
 	# 屏幕边缘光只留最要紧的一种（EA 1.1：低血红暗角和圈外紫光叠在一起分不清）：生命垂危 > 圈外 > 溟痕 > 灯火低
 	var low_hp: bool = g.state == Game.S.PLAY and g.hp < g.max_hp * 0.3 and g.hp > 0.0
 	var zone_out: bool = g.zone_state != 0 and g.state == Game.S.PLAY and g.ppos.distance_to(g.zone_c) > g.zone_r

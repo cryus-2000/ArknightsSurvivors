@@ -110,6 +110,7 @@ var demo_sys:   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tsc
 		return _lz_demo_sys
 var _lz_demo_sys
 var spawner = load("res://scripts/run/spawner.gd").new(self)   # 刷怪
+var cfoe = load("res://scripts/run/contract_foes.gd").new(self)   # 危机合约敌招：猎杀小队 / 狙击压制（docs/425 §14.9 N6 / N7；旋钮缺省 0 = 不动）
 var shop_sys = load("res://scripts/run/shop.gd").new(self)   # 商人与商店（逻辑）
 var web_focus = preload("res://scripts/web_focus.gd").new()   # 失焦保护（docs/317）：清按住状态、网页版自动暂停、回来把焦点还给画布
 var web_fs = preload("res://scripts/web_fs.gd").new()   # 网页版全屏与 Esc（docs/299）：退出全屏当暂停、P 键暂停、暂停菜单「返回全屏」；只在网页版桌面生效
@@ -2567,9 +2568,9 @@ func dash_dist() -> float:
 	return Bal.v("dash/dist", 107.0) * (stats.value(&"dash_dist") if stats != null and stats.has_stat(&"dash_dist") else 1.0)
 
 
-## 可储存的冲刺次数
+## 可储存的冲刺次数（+ 危机合约「负重行军」dash/charge_add，docs/425 §14.9 N2；缺省 0）
 func dash_max() -> int:
-	return maxi(1, int(round(stats.value(&"dash_charges")))) if stats != null and stats.has_stat(&"dash_charges") else 1
+	return (maxi(1, int(round(stats.value(&"dash_charges")))) if stats != null and stats.has_stat(&"dash_charges") else 1) + Bal.vi("dash/charge_add", 0)
 
 
 ## 现在能不能冲（不看是否正在冲刺）
@@ -2731,6 +2732,7 @@ func _update(dt: float) -> void:
 		demo_sys.step(dt)
 	elif not trial.active and not sandbox:
 		spawner.update(dt)
+		cfoe.update(dt)
 		if duck != null:
 			duck.update(dt)
 	_pm("spawn")
