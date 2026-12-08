@@ -49,8 +49,6 @@ func run() -> void:
 	_apply()
 	_finish()
 	_adv()
-	for x in [[0, 0], [1, 1], [17, 1], [18, 2], [29, 2], [30, 3], [44, 3], [45, 4], [90, 4]]:
-		check(Contract.badge_tier(x[0]) == x[1], "徽记分段 %d → %d，实为 %d" % [x[0], x[1], Contract.badge_tier(x[0])])
 	Cfg.contract_rec = saved_rec
 	Bal.run_over({})
 	print("CONTRACT failures=%d" % failures)
@@ -152,7 +150,7 @@ func _finish() -> void:
 	Contract.finish(g, true)
 	var rec := Contract.record()
 	check(int(rec.get("top", 0)) == 6, "通关记最高合约等级")
-	check(int((rec.get("best", {}) as Dictionary).get(str(Cfg.character_id), {}).get("lv", 0)) == 6, "通关记本队长纪录")
+	check(str(rec.get("top_cid", "")) == str(Cfg.character_id) and not rec.has("best"), "通关记最高那局的队长，不再记各队长纪录（12-08 删记录徽记）")
 	var r := Contract.take_result()
 	check(not r.is_empty() and bool(r.won) and int(r.lv) == 6 and int(r.prev) == 0, "回标题取走待结算的结果")
 	check(r.get("squad", []) == ["mizuki", "skadi"], "结果带编队")
@@ -179,6 +177,7 @@ func _finish() -> void:
 	old["best"] = {"skadi": {"lv": 9, "date": "12-01", "pick": {"boss_hp": 2}}}
 	Contract._save_record(old)
 	check(Contract.tier_open("boss_hp", 3) and not Contract.tier_open("active", 3), "旧纪录兼容：按最佳组合补条目最高级")
+	check(not Contract.record().has("best"), "旧纪录的各队长最佳读出时即丢掉")
 	# 非合约局：apply 只还原覆盖层，contract_lv = -1
 	var g3 := FakeG.new()
 	Contract.apply(g3)

@@ -358,9 +358,8 @@ func _hub_best() -> Array:
 		if a.begins_with("--ccrec="):
 			var p := a.substr(8).split(":")
 			return [int(p[0]), p[1] if p.size() > 1 else "", "2026-12-04", float(p[2]) if p.size() > 2 else 612.0]
-	var be: Array = Contract.best_entry()
 	var rec := Contract.record()
-	return [int(rec.get("top", 0)), str(be[0]), str((be[1] as Dictionary).get("date", "")), float(rec.get("top_t", -1.0))]
+	return [int(rec.get("top", 0)), str(rec.get("top_cid", "")), str(rec.get("top_date", "")), float(rec.get("top_t", -1.0))]
 
 
 ## 背景：左半更黑的斜切大底 + 大三角水印 + 沿右缘的网点渐变 + 右缘一粗一细红带
@@ -436,8 +435,8 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	CU.emblem(self, c, Vector2(ex, 278), 280, th)
 	var sr := Rect2(ex - 140, 452, 64, 26)
 	CU.panel(self, c, sr, 1, CU.WHITE)
-	CU.txt(self, font, sr.get_center(), "第一季", 14, Color8(16, 16, 20), 1)
-	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "常驻合约 · %s全程" % th.name, 15, CU.GREY)
+	CU.txt(self, font, sr.get_center(), "常驻", 14, Color8(16, 16, 20), 1)   # 不做赛季轮换（12-08 用户），原「第一季」
+	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "%s全程" % th.name, 15, CU.GREY)
 	CU.bar_h(self, c, ex - 140, ex + 140, 494, 1, CU.PANEL3)
 	if open:
 		CU.txt(self, font, Vector2(ex - 140, 516), "底板固定常规 · 条目 %d 条" % CD.entries(theme_id).size(), 14, CU.GREY2)
