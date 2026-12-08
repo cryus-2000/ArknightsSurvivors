@@ -387,6 +387,11 @@ func _ai_group(key: String) -> void:
 	var mi := 0
 	var cur := ""
 	var end_t := INF
+	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
+	var tail := 2.5
+	for a2 in OS.get_cmdline_user_args():
+		if a2.begins_with("--tail="):
+			tail = float(a2.substr(7))   # 最后一招后再录几秒（常驻条要看几轮）
 	var prev_p: Vector2 = g.ppos
 	while g.t < end_t:
 		g.t += DT
@@ -416,8 +421,8 @@ func _ai_group(key: String) -> void:
 		prev_p = g.ppos
 		g.doc_pos = g.ppos + Vector2(10, 35)
 		for b in bs:
-			if g.t < next_t:
-				b.busy_t = maxf(float(b.get("busy_t", 0.0)), next_t + 0.5)
+			if g.t < next_t or end_t != INF:   # 收尾那几秒也不让 Boss 自己挑招（常驻条 --tail 时会自己出招混进来）
+				b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
 			if b.type == "cresson":
 				for dv in b.get("devs", []):
 					dv.cd = 1e9   # 演示只看招式：稳定设施不被队长路过触发（光柱 / 花苞稳定场是主轴画面，另录）
@@ -425,9 +430,12 @@ func _ai_group(key: String) -> void:
 			if b.type == "will":
 				b["press_act"] = g.bai.boss("will").act_i(b)   # 演示只看招式本身：关掉幕开头的本体南压与三幕召怪
 				b["call_t"] = 1e9
+			if b.type == "lead" and not amb:
+				b["amb_acc"] = -1e9   # 12-09 协调人「一条一招」：常驻冰屑环 + 霜息主拍（每 5 秒自动）在招式条里关掉，另加 --amb 单独录一条「常驻」
+				b["breath_t"] = 1e9
 		if g.t >= next_t and end_t == INF:
 			if mi >= plan.size():
-				end_t = g.t + 2.5
+				end_t = g.t + tail
 			else:
 				var it: Array = plan[mi]
 				mi += 1
@@ -442,6 +450,7 @@ func _ai_group(key: String) -> void:
 				var dv: Vector2 = g.ppos - b.pos
 				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
 				cur = str(it[1])
+				print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 				if busy < 0.0:
 					next_t = g.t + 0.1
 					cur = ""

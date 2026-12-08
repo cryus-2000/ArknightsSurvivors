@@ -8454,6 +8454,8 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
 	var rev: float = clampf(k * 4.0, 0.0, 1.0)
 	var al: float = 0.45 + 0.35 * k
+	if wpal == 5:
+		al *= 0.4   # 12-09 协调人审木裂：大扇形 / 矩形灰黑实底压暗半屏 → 对齐水月 Boss 预警填充（约 0.2–0.3），边 + 裂纹不变
 	# 实底：26 px 格撒墨团，按到边的距离缩小（不溢出判定边太多）
 	_ensure_blobs()
 	if not ink_blob.is_empty():
@@ -9091,14 +9093,8 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, y: float, now: float) -> vo
 
 
 
-## ---- 雪崩 v4 / 冰凌列落砸坑（12-09 用户定）：地面本身动起来。在地面层（人物 / 敌人之下）把地砖区块贴图按小块重画一遍：
-## 采样上游（位移 = 地面内容被推走）× 坡面受光增益（北坡亮、前坡暗）+ 浪顶趋向雪白；场为 0 处不画，与原地面逐像素相同，所以没有界线。
-## 不读屏（iOS / WebKit 网页中途拷屏会丢画面，settings.screen_copy_ok），不叠贴图；判定不变（will.gd _tick_aval / _lance_at）
-const GW_GAIN := [1.42, 1.22, 1.07, 0.88, 0.74]   # 受光 5 档（同 v4 样张）
-const AV_CW := 8.0                                # 雪道竖条宽
-## 前沿附近分段 [s0, s1, 抬升, 受光档, 位移]：s = 前沿已过的距离（正 = 已过）。前沿前方先拱起（背光暗）→ 浪顶最高、发白 → 北坡受光 → 落回刨痕
-const AV_SEG := [[-34.0, -12.0, 0.3, 4, 0.3], [-12.0, 0.0, 0.65, 3, 0.7], [0.0, 22.0, 1.0, 1, 1.0], [22.0, 60.0, 0.9, 0, 0.9],
-	[60.0, 110.0, 0.6, 0, 0.6], [110.0, 170.0, 0.32, 2, 0.3]]
+## ---- 雪崩 v4 / 冰凌列落砸坑（12-09 用户定）。雪崩 = 雾层之上、单位之下按前沿铺一层翻涌的雪团 + 投影 + 身后刨痕（_aval_lane）；
+## 砸坑 = 按小块重画地砖（_gblit）。不读屏（iOS / WebKit 网页中途拷屏会丢画面，settings.screen_copy_ok）；判定不变（will.gd _tick_aval / _lance_at）
 var _av_draw: Array = []   # [e, aval]：e.aval 到期被删后刨痕还要慢慢平复，留一份画到淡完
 var lcraters: Array = []   # 冰凌列落落点 [pos, t0]
 
@@ -9134,28 +9130,31 @@ func _gblit_tex(cv, src: Rect2, off: Vector2, col: Color, per: float, chunk: boo
 
 
 func _aval_ground(w, cv, now: float, top: bool) -> void:
-	for id in fin_list.keys():
-		if top:
-			break
-		var it: Array = fin_list[id]
-		var e: Dictionary = it[0]
-		if str(e.type) != "will" or absf(now - float(it[1])) > 0.2:
-			continue
-		var av = e.get("aval")
-		if av is Dictionary and (_av_draw.is_empty() or not is_same(_av_draw[1], av)):
-			_av_draw = [e, av]
+	if not top:
+		for id in fin_list.keys():
+			var it: Array = fin_list[id]
+			var e: Dictionary = it[0]
+			if str(e.type) != "will" or absf(now - float(it[1])) > 0.2:
+				continue
+			var av = e.get("aval")
+			if av is Dictionary and (_av_draw.is_empty() or not is_same(_av_draw[1], av)):
+				_av_draw = [e, av]
+		return
 	if _av_draw.is_empty():
 		return
 	w.tb_flush()
 	var alive := false
 	for ln in _av_draw[1].lanes:
-		if _aval_lane(w, cv, _av_draw[0], _av_draw[1], ln, now, top):
+		if _aval_lane(cv, _av_draw[0], _av_draw[1], ln, now):
 			alive = true
-	if not alive and not top:
+	if not alive:
 		_av_draw.clear()
 
 
-func _aval_lane(w, cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float, top: bool) -> bool:
+## 一条雪道（雾层之上、单位之下）：前沿逐列算（与判定同一前沿 + 样张的波动；撞银凇在树前堆成弧、慢慢塌平），
+## 沿前沿铺 4 排雪团（前排大、往后渐小，道中大、两侧小，所以侧缘是一团团收掉而不是直边），每团 0.1 秒换一种形 = 翻涌；
+## 雪团先画一遍压暗的投影（往东南偏 6 px）= 地面被浪头压暗；身后刨痕 = 顺流短雪痕贴图，按经过时间淡掉（约 2 秒）
+func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -> bool:
 	var yn: float = float(av.n)
 	var ys: float = float(av.s)
 	var spd: float = float(av.spd)
@@ -9163,98 +9162,171 @@ func _aval_lane(w, cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float
 	var lw: float = float(ln.x1) - x0
 	var el: float = now - float(ln.t0)
 	var run: float = (ys - yn) / spd
-	if el > run + 3.2:
+	if el > run + 2.6:
 		return false
-	if el < 0.0:
-		if el > -0.7 and not top:
-			_aval_tremble(cv, x0, lw, yn, ys, el, now)
+	if el <= 0.0:
+		_av_atlas()
+		if el > -0.7 and rng.randf() < 0.9:   # 预兆：雪道里零星雪粒弹起
+			_add(Vector2(x0 + rng.randf_range(lw * 0.15, lw * 0.85), rng.randf_range(yn, ys)), Vector2(0, -rng.randf_range(60, 110)), 0.3, Color(0.9, 0.95, 1.0), 2.0, 0, 520.0)
+		return true
+	var atl: ImageTexture = _av_atlas()
+	if atl == null:
 		return true
 	var fr: float = yn + el * spd   # 与判定同一前沿（will.gd _aval_front）
-	var amp: float = smoothstep(0.0, 1.0, el / 0.25) * (1.0 - clampf((fr - ys) / (spd * 0.5), 0.0, 1.0))
-	var tk: float = 1.0 - clampf((el - run - 1.6) / 1.6, 0.0, 1.0)   # 刨痕整体收尾
+	var amp: float = smoothstep(0.0, 0.15, el) * (1.0 - clampf((fr - ys) / (spd * 0.35), 0.0, 1.0))
+	var tk: float = 1.0 - clampf((el - run - 0.6) / 2.0, 0.0, 1.0)   # 刨痕整体收尾
+	var half: float = lw * 0.5
 	var trees: Array = e.get("trees", [])
-	var ncol: int = int(lw / AV_CW)
-	var fi: int = int(now * 30.0)
-	for c in ncol:
-		var x: float = x0 + float(c) * AV_CW
-		var u: float = float(c) * AV_CW + AV_CW * 0.5
-		var hw: float = lw * 0.5 * (1.0 + 0.1 * sin(u * 0.03 - now * 1.3))
-		var acr: float = clampf(1.0 - pow(absf((u - lw * 0.5 - 4.0 * sin(u * 0.02 + 0.7)) / hw), 2.2), 0.0, 1.0)   # 侧缘缓降到 0，无界线
-		if acr <= 0.03:
-			continue
-		var lump: float = 0.3 * sin(u * 0.045 + now * 1.6 + x0 * 0.01) + 0.2 * sin(u * 0.11 - now * 2.4)   # 低频起伏：相邻竖条连续，不出条码
-		var f: float = minf(fr, ys) + 11.0 * sin(u * 0.05 + now * 2.3 + x0) + 6.0 * sin(u * 0.13 - now * 4.1)   # 前沿不规整
-		var stop: float = INF
-		for t2 in trees:
-			var tp: Vector2 = t2.pos
-			if float(t2.dead_t) <= 0.0 and absf(x + AV_CW * 0.5 - tp.x) < 46.0 and tp.y > yn:
-				stop = minf(stop, tp.y + 8.0)
-		var a: float = amp
-		if f > stop:
-			a *= exp(-(f - stop) / 90.0)   # 撞上银凇：雪堆在树前慢慢塌平，树后不过雪
-			f = stop
-		# 刨痕：前沿过后顺着走向的几道沟（横向按正弦缓变的亮脊 / 暗沟），约 2.2 秒平复（薄明暗，不重画）
-		var fur: float = sin(u * 0.19 + x0 * 0.37) * 0.7 + sin(u * 0.067 + 1.3) * 0.3
-		if top and absf(fur) > 0.3:
-			var yt: float = yn
-			while yt < f - 170.0:
-				var yb: float = minf(yt + 32.0, f - 170.0)
-				var k: float = exp(-((f - (yt + yb) * 0.5) / spd) / 2.2) * tk * acr * (absf(fur) - 0.3) / 0.7
-				if k > 0.05:
-					var cc := Color(0.95, 0.97, 1.0, k * 0.45) if fur > 0.0 else Color(0.14, 0.16, 0.26, k * 0.36)
-					w.tb_quad(Vector2(x, yt), Vector2(x + AV_CW, yt), Vector2(x + AV_CW, yb), Vector2(x, yb), cc)
-				yt = yb
-		var lc: float = a * acr * (1.0 + lump)
-		if lc < 0.04:
-			continue
-		var side: float = clampf((lw * 0.5 - u) / (lw * 0.5), -1.0, 1.0)   # 西侧受光
-		for sg in AV_SEG:
-			var L: float = lc * float(sg[2])
-			if L < 0.04:
+	var lid: int = int(x0)
+	# 刨痕：3 条竖带（道中一条、两侧各一条，带内雪痕往两侧渐稀，所以没有边），每 128 px 一节，越久越淡
+	var ftop: float = minf(fr, ys)
+	if tk > 0.0:
+		for b in 3:
+			var bx: float = x0 + lw * (0.5 + (float(b) - 1.0) * 0.3) - 48.0
+			var y: float = yn - 20.0 + float(b) * 37.0
+			var ti: int = b % 2
+			while y < ftop - 24.0:
+				var y2: float = minf(y + 128.0, ftop - 24.0)
+				var s: float = ftop - y2
+				var al: float = tk * exp(-(s / spd) / 1.4) * (1.0 if b == 1 else 0.7)
+				if al > 0.03:
+					cv.draw_texture_rect_region(atl, Rect2(Vector2(bx, y), Vector2(96.0, y2 - y)), Rect2(Vector2(float(ti) * 48.0, 64.0), Vector2(48.0, (y2 - y) * 0.5)), Color(1, 1, 1, al))
+				y = y2
+	if amp < 0.03:
+		return el < run + 2.6
+	# 雪团：先算每团的位置 / 大小 / 形，再画投影、后排到前排
+	var lumps: Array = []
+	var ns: int = maxi(3, int(lw / 30.0))
+	for row in 4:
+		var rk: float = [1.0, 0.86, 0.68, 0.5][row]
+		var back: float = [0.0, 26.0, 52.0, 80.0][row]
+		for k in ns + (1 if row % 2 == 1 else 0):
+			var hs: int = absi(hash(Vector3i(lid, row, k)))
+			var u: float = (float(k) + (0.0 if row % 2 == 1 else 0.5)) * lw / float(ns) + float(hs % 9) - 4.0
+			var d: float = absf(u - half) / half
+			if d > 1.02:
 				continue
-			var ya: float = maxf(f - float(sg[1]), yn - 40.0)
-			var yb2: float = f - float(sg[0])
-			if f - float(sg[0]) > stop + 0.5:
-				yb2 = stop
-			if yb2 - ya < 1.0:
+			var prof: float = 1.0 - pow(minf(d, 1.0), 2.5)
+			var sc: float = rk * (0.55 + 0.7 * prof) * minf(1.0, amp * 1.3)
+			if row >= 2 and prof < 0.35:
 				continue
-			var gl: float = float(GW_GAIN[int(sg[3])])
-			var gn: float = (1.0 + (gl - 1.0) * clampf(lc * 1.3, 0.0, 1.0)) * (1.0 + 0.08 * side * L)   # 明暗强度跟整体抬升走（前坡背光那道暗影要读得出）
-			gn = snappedf(gn, 0.06)
-			if not top:
-				var dy: float = snappedf(L * float(sg[4]) * 16.0 * (1.0 + lump), PX)
-				_gblit(cv, Rect2(x, ya - dy, AV_CW, yb2 - ya), Vector2(0.0, dy), Color(gn, gn, gn))
+			var f: float = ftop + 10.0 * sin(u * 0.07 + now * 2.3) + 7.0 * sin(u * 0.17 - now * 4.1)
+			var a: float = 1.0
+			for t2 in trees:
+				var tp: Vector2 = t2.pos
+				var ddx: float = absf(x0 + u - tp.x)
+				if float(t2.dead_t) <= 0.0 and ddx < 46.0 and tp.y > yn:
+					var stop: float = tp.y + 8.0 + 34.0 * (ddx / 46.0) * (ddx / 46.0)   # 树前积雪堆成弧
+					if f > stop:
+						a = minf(a, exp(-(f - stop) / 90.0))   # 撞上银凇：雪堆在树前慢慢塌平，树后不过雪
+						f = stop
+			sc *= 0.35 + 0.65 * a
+			if sc < 0.12:
 				continue
-			if int(sg[3]) >= 3:
-				w.tb_quad(Vector2(x, ya), Vector2(x + AV_CW, ya), Vector2(x + AV_CW, yb2), Vector2(x, yb2), Color(0.1, 0.12, 0.22, (0.42 if int(sg[3]) == 4 else 0.24) * clampf(lc, 0.0, 1.0)))   # 浪头投在前方地上的暗影 / 背光前坡
-				continue
-			var wq: float = floorf(clampf((L - 0.25) / 0.5, 0.0, 1.0) * 3.0 + (0.25 if c % 2 == 0 else 0.75)) / 3.0   # 浪顶发白：3 级 + 固定隔列抖动（不逐帧闪）
-			if wq > 0.0:
-				w.tb_quad(Vector2(x, ya), Vector2(x + AV_CW, ya), Vector2(x + AV_CW, yb2), Vector2(x, yb2), Color(0.93, 0.96, 1.0, minf(1.0, wq) * 0.9))
-		# 粉雪：浪顶翻起往前抛、落回（硬像素）
-		if top and fr < ys and c % 2 == fi % 2 and rng.randf() < 0.8 * lc:
+			var var_i: int = absi(hash(Vector3i(hs, int(now * 10.0 + float(hs % 7) * 0.13), row))) % AV_NV
+			var sz := Vector2(AV_LW, AV_LH) * 2.0 * sc
+			var bot: float = f - back * (0.6 + 0.4 * amp) + sz.y * 0.22 - float(hs % 5)
+			lumps.append([_snap(Vector2(x0 + u - sz.x * 0.5, bot - sz.y)), sz, var_i])
+	for l in lumps:   # 投影（东南偏），雪地被压暗
+		cv.draw_texture_rect_region(atl, Rect2(l[0] + Vector2(6, 6), l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(0.16, 0.22, 0.38, 0.42))
+	for i in range(lumps.size() - 1, -1, -1):   # 后排先画
+		var l: Array = lumps[i]
+		cv.draw_texture_rect_region(atl, Rect2(l[0], l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)))
+	# 粉雪：浪顶翻起往前抛、落回（硬像素）
+	if amp > 0.05 and fr < ys:
+		for k in int(7.0 * amp) + 1:
+			var u2: float = rng.randf_range(lw * 0.12, lw * 0.88)
 			var sc2: Color = [Color(0.97, 0.99, 1.0), Color(0.84, 0.9, 0.98), Color(0.7, 0.8, 0.94)][rng.randi_range(0, 2)]
-			_add(Vector2(x + rng.randf_range(0.0, AV_CW), f - rng.randf_range(0.0, 10.0)), Vector2(rng.randf_range(-24, 24), rng.randf_range(-170, -70)), 0.42, sc2, [2.0, 2.0, 4.0][rng.randi_range(0, 2)], 0, 620.0)
+			_add(Vector2(x0 + u2 + rng.randf_range(-4.0, 4.0), ftop - rng.randf_range(0.0, 30.0)), Vector2(rng.randf_range(-30, 30), spd * rng.randf_range(0.55, 0.95) - rng.randf_range(60, 180)), 0.38, sc2, [2.0, 2.0, 4.0][rng.randi_range(0, 2)], 0, 700.0)
 	return true
 
 
-## 预兆（崩下前 0.7 秒）：雪道里的地面零星抖一格 + 雪粒弹起
-func _aval_tremble(cv, x0: float, lw: float, yn: float, ys: float, el: float, now: float) -> void:
-	var k: float = smoothstep(-0.7, -0.15, el)
-	var fi: int = int(now * 30.0)
-	var nr: int = int((ys - yn) / 8.0)
-	for c in int(lw / 8.0):
-		var u: float = float(c) * 8.0 + 4.0
-		if absf(u - lw * 0.5) > lw * 0.4:
-			continue
-		for r in nr:
-			var hs: int = absi(hash(Vector3i(c, r, fi)))
-			if float(hs % 1000) / 1000.0 > 0.07 * k:
+## 雪崩贴图集（一次生成）：第 0 行 AV_NV 种雪团（40 × 28 纹素，1 纹素 = 2 世界像素）：几个高斯鼓包 + 噪点的高度场，
+## 边缘按噪点抖成不规整硬边，法线受光（光从西北上方）分 5 档取样张 SNOW 色阶，下沿 1 纹素描暗边；
+## 第 1 行（y 64 起）两种刨痕带（48 × 64，上下可平铺）：顺流短雪痕，带中密、两侧稀到 0
+const AV_NV := 6
+const AV_LW := 40.0
+const AV_LH := 28.0
+var _av_tex: ImageTexture = null
+var _av_img: Image = null
+var _av_built: int = 0
+var _av_step_f: int = -1
+
+## 分帧生成（预兆那 0.7 秒里每帧一种雪团，约 5 ms），全部生成完才返回贴图，之前返回 null
+func _av_atlas() -> ImageTexture:
+	if _av_tex != null:
+		return _av_tex
+	if Engine.get_process_frames() == _av_step_f:   # 一帧只做一步（几条雪道同帧调用）
+		return null
+	_av_step_f = Engine.get_process_frames()
+	if _av_img == null:
+		_av_img = Image.create(256, 128, false, Image.FORMAT_RGBA8)
+		_av_img.fill(Color(0, 0, 0, 0))
+	var img: Image = _av_img
+	var snow := [Color("#ffffff"), Color("#eef6fa"), Color("#c6daea"), Color("#8fa9c8"), Color("#6a85ab")]
+	var rim := Color("#465a7c")
+	var lgt := Vector3(-0.45, -0.55, 0.7).normalized()
+	var W: int = int(AV_LW)
+	var H: int = int(AV_LH)
+	if _av_built < AV_NV:
+		var v: int = _av_built
+		_av_built += 1
+		var r := RandomNumberGenerator.new()
+		r.seed = 9100 + v * 37
+		var bumps: Array = []
+		for i in r.randi_range(9, 12):
+			var cx: float = r.randf_range(7.0, float(W) - 7.0)
+			var cy: float = r.randf_range(8.0, float(H) - 6.0)
+			bumps.append([cx, cy, r.randf_range(3.2, 6.5) * (1.3 if absf(cx - W * 0.5) < 10.0 else 1.0), r.randf_range(0.65, 1.0)])
+		var hf := PackedFloat32Array()
+		hf.resize(W * H)
+		for y in H:
+			for x in W:
+				var h: float = 0.0
+				for bp in bumps:
+					var dx: float = (float(x) - bp[0]) / bp[2]
+					var dy: float = (float(y) - bp[1]) / (bp[2] * 0.8)
+					var q: float = dx * dx + dy * dy
+					if q < 4.0:   # 远处 < 0.02，不算
+						h = maxf(h, bp[3] * exp(-q))
+				var nz: float = float(absi(hash(Vector3i(x, y, v))) % 1000) / 1000.0
+				hf[y * W + x] = h + (nz - 0.5) * (0.1 + 0.22 * (1.0 - clampf(h, 0.0, 1.0)))   # 边缘噪点大 = 碎、尖的硬边
+		var ox: int = v * W
+		for y in H:
+			for x in W:
+				var h: float = hf[y * W + x]
+				if h < 0.32:
+					continue
+				var gx: float = hf[y * W + mini(x + 1, W - 1)] - hf[y * W + maxi(x - 1, 0)]
+				var gy: float = hf[mini(y + 1, H - 1) * W + x] - hf[maxi(y - 1, 0) * W + x]
+				var I: float = Vector3(-gx * 7.0, -gy * 7.0, 1.0).normalized().dot(lgt)
+				var lv: int = 0 if I > 0.8 else (1 if I > 0.68 else (2 if I > 0.56 else (3 if I > 0.4 else 4)))
+				if h > 0.6 and lv > 0:
+					lv -= 1 if lv < 3 else 2   # 浪顶趋白
+				var c: Color = snow[lv]
+				if y + 1 >= H or hf[(y + 1) * W + x] < 0.32:
+					c = rim   # 下沿暗边
+				img.set_pixel(ox + x, y, c)
+		return null
+	for b in 2:
+		var r := RandomNumberGenerator.new()
+		r.seed = 9300 + b * 11
+		for i in 110:
+			var u: float = r.randfn(0.0, 0.22)
+			if absf(u) > 0.48:
 				continue
-			var dx: float = PX if hs % 2 == 0 else -PX
-			_gblit(cv, Rect2(x0 + float(c) * 8.0 - dx, yn + float(r) * 8.0, 8.0, 8.0), Vector2(dx, 0.0), Color.WHITE)
-	if rng.randf() < 0.8 * k:
-		_add(Vector2(x0 + rng.randf_range(lw * 0.15, lw * 0.85), rng.randf_range(yn, ys)), Vector2(0, -rng.randf_range(60, 110)), 0.3, Color(0.9, 0.95, 1.0), 2.0, 0, 520.0)
+			var x: int = int((0.5 + u) * 48.0)
+			var y: int = r.randi_range(0, 63)
+			var ln: int = r.randi_range(2, 5)
+			var c: Color = snow[r.randi_range(0, 2)]
+			for j in ln:
+				var xx: int = clampi(x + (j / 2) * (1 if b == 0 else -1), 1, 46)
+				var yy: int = (y + j) % 64
+				img.set_pixel(b * 48 + xx, 64 + yy, c)
+				img.set_pixel(b * 48 + xx + 1, 64 + yy, Color(snow[4], 0.7))   # 东侧一纹素暗，读得出是刨起的沟
+	_av_tex = ImageTexture.create_from_image(img)
+	_av_img = null
+	return _av_tex
 
 
 ## 冰凌列落砸坑（地面层重画，不贴图）：坑沿按角度不规整地顶起（西北受光亮、东南背光暗，约 1/4 处断开），坑心压暗，
