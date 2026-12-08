@@ -9194,44 +9194,75 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 				y = y2
 	if amp < 0.03:
 		return el < run + 2.6
-	# 雪团：先算每团的位置 / 大小 / 形，再画投影、后排到前排
+	# 雪团（12-09 协调人审 v4b：要「一整股压下来」）：每 22 px 一列，前沿逐列算一次（判定前沿 + 样张波动 + 树前堆弧）；
+	# 前排连成一整条横贯雪道（单团约 1.6 倍、相互叠 4 层），身后 0.5 秒行程（约 310 px）每 20 px 一排把道填满，往尾部渐小渐稀散开
+	var cw := 22.0
+	var nco: int = int(lw / cw) + 1
+	var cfx := PackedFloat32Array()
+	var cfy := PackedFloat32Array()
+	var cpa := PackedFloat32Array()
+	var cpr := PackedFloat32Array()
+	cfx.resize(nco)
+	cfy.resize(nco)
+	cpa.resize(nco)
+	cpr.resize(nco)
+	for k in nco:
+		var u: float = (float(k) + 0.5) * lw / float(nco)
+		var d: float = absf(u - half) / half
+		var f: float = ftop + 10.0 * sin(u * 0.07 + now * 2.3) + 7.0 * sin(u * 0.17 - now * 4.1)
+		var a: float = 1.0
+		for t2 in trees:
+			var tp: Vector2 = t2.pos
+			var ddx: float = absf(x0 + u - tp.x)
+			if float(t2.dead_t) <= 0.0 and ddx < 46.0 and tp.y > yn:
+				var stop: float = tp.y + 8.0 + 34.0 * (ddx / 46.0) * (ddx / 46.0)   # 树前积雪堆成弧
+				if f > stop:
+					a = minf(a, exp(-(f - stop) / 90.0))   # 撞上银凇：雪堆在树前慢慢塌平，树后不过雪
+					f = stop
+		cfx[k] = u
+		cfy[k] = f + float(absi(hash(Vector2i(lid, k))) % 19) - 9.0   # 前沿逐列错开，不成一条直线
+		cpa[k] = a
+		cpr[k] = d
+	var body: float = spd * 0.5 * (0.5 + 0.5 * amp)
+	var nrow: int = int(body / 20.0) + 1
+	var grow: float = minf(1.0, amp * 1.3)
 	var lumps: Array = []
-	var ns: int = maxi(3, int(lw / 30.0))
-	for row in 4:
-		var rk: float = [1.0, 0.86, 0.68, 0.5][row]
-		var back: float = [0.0, 26.0, 52.0, 80.0][row]
-		for k in ns + (1 if row % 2 == 1 else 0):
+	var ti: int = int(now * 10.0)
+	for row in nrow:
+		var back: float = float(row) * 20.0
+		var q: float = back / body   # 0 前沿 → 1 尾
+		var rk: float = 1.6 * (1.0 - 0.45 * q)
+		for k in nco:
 			var hs: int = absi(hash(Vector3i(lid, row, k)))
-			var u: float = (float(k) + (0.0 if row % 2 == 1 else 0.5)) * lw / float(ns) + float(hs % 9) - 4.0
-			var d: float = absf(u - half) / half
-			if d > 1.02:
+			var hr: float = float(hs % 100) / 100.0
+			if q > 0.3 and hr < (q - 0.3) * 1.4:
+				continue   # 尾部散开
+			# 侧缘：每排宽度起伏、往尾部收窄，边上的团随机缺，所以两侧不是直边
+			var wr: float = 1.0 - 0.3 * q + 0.1 * sin(float(row) * 1.7 + float(lid) * 0.01 + now * 3.0)
+			var de: float = float(cpr[k]) / wr
+			if de > 1.0 or (de > 0.6 and float((hs >> 8) % 100) / 100.0 < (de - 0.6) * 2.2):
 				continue
-			var prof: float = 1.0 - pow(minf(d, 1.0), 2.5)
-			var sc: float = rk * (0.55 + 0.7 * prof) * minf(1.0, amp * 1.3)
-			if row >= 2 and prof < 0.35:
+			var pr: float = 1.0 - de * de
+			var sc: float = rk * (0.45 + 0.55 * pr) * grow * (0.35 + 0.65 * float(cpa[k]))
+			if sc < 0.15:
 				continue
-			var f: float = ftop + 10.0 * sin(u * 0.07 + now * 2.3) + 7.0 * sin(u * 0.17 - now * 4.1)
-			var a: float = 1.0
-			for t2 in trees:
-				var tp: Vector2 = t2.pos
-				var ddx: float = absf(x0 + u - tp.x)
-				if float(t2.dead_t) <= 0.0 and ddx < 46.0 and tp.y > yn:
-					var stop: float = tp.y + 8.0 + 34.0 * (ddx / 46.0) * (ddx / 46.0)   # 树前积雪堆成弧
-					if f > stop:
-						a = minf(a, exp(-(f - stop) / 90.0))   # 撞上银凇：雪堆在树前慢慢塌平，树后不过雪
-						f = stop
-			sc *= 0.35 + 0.65 * a
-			if sc < 0.12:
+			var y0: float = float(cfy[k]) - back * (0.6 + 0.4 * amp)
+			if y0 < yn - 10.0:
 				continue
-			var var_i: int = absi(hash(Vector3i(hs, int(now * 10.0 + float(hs % 7) * 0.13), row))) % AV_NV
 			var sz := Vector2(AV_LW, AV_LH) * 2.0 * sc
-			var bot: float = f - back * (0.6 + 0.4 * amp) + sz.y * 0.22 - float(hs % 5)
-			lumps.append([_snap(Vector2(x0 + u - sz.x * 0.5, bot - sz.y)), sz, var_i])
-	for l in lumps:   # 投影（东南偏），雪地被压暗
-		cv.draw_texture_rect_region(atl, Rect2(l[0] + Vector2(6, 6), l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(0.16, 0.22, 0.38, 0.42))
-	for i in range(lumps.size() - 1, -1, -1):   # 后排先画
+			var px: float = x0 + float(cfx[k]) + float(hs % 13) - 6.0 + (11.0 if row % 2 == 1 else 0.0)
+			var bot: float = y0 + sz.y * 0.2 - float(hs % 7)
+			var vi: int = absi(hash(Vector2i(hs, ti + (hs % 5)))) % AV_NV
+			lumps.append([_snap(Vector2(px - sz.x * 0.5, bot - sz.y)), sz, vi, row])
+	# 投影：前排压暗前方地面一条带（东南偏、往下拖长），其余排的投影淡（多被雪盖住）
+	for l in lumps:
+		var fr0: bool = int(l[3]) <= 1
+		var r2 := Rect2(l[0] + (Vector2(8, 18) if fr0 else Vector2(6, 8)), l[1] * (Vector2(1.0, 1.15) if fr0 else Vector2.ONE))
+		cv.draw_texture_rect_region(atl, r2, Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(0.1, 0.14, 0.3, 0.55 if fr0 else 0.3))
+	for i in range(lumps.size() - 1, -1, -1):   # 尾排先画、前排最后（前沿那排压在最上）
 		var l: Array = lumps[i]
-		cv.draw_texture_rect_region(atl, Rect2(l[0], l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)))
+		var dm: float = 1.15 if int(l[3]) <= 1 else 1.0 - 0.1 * clampf(float(l[3]) / float(maxi(nrow - 1, 1)), 0.0, 1.0)   # 浪顶两排提亮到近白，往后略暗，读出前高后低
+		cv.draw_texture_rect_region(atl, Rect2(l[0], l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(dm, dm, dm))
 	# 粉雪：浪顶翻起往前抛、落回（硬像素）
 	if amp > 0.05 and fr < ys:
 		for k in int(7.0 * amp) + 1:
