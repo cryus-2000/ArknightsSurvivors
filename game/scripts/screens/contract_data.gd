@@ -6,7 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
-## 12-09 v0.6（docs/425 §14.6，用户「做吧」）：负重行军 / 战地救援按真人口径回板（cal = human，1 / 2 暂定）；结晶散逸加到 −50 / −75、源石残留拆回两级，S6：结晶散逸 1 / 6；源石残留改伤害倍率后待 S7。
+## 12-09 v0.6（docs/425 §14.6，用户「做吧」）：负重行军 / 战地救援按真人口径回板（cal = human，1 / 2 暂定）；结晶散逸加到 −50 / −75、源石残留拆回两级，云端定级：结晶散逸 1 / 6（S6）、源石残留 5 / 8（S7）。
 ## 12-08 分数表 v0.5（docs/425 §14.5，S5 云端定级）：测出 < 1 级的 6 条下板，移到 SHELVED（代码与键保留，不上条目板）。
 ## 12-08 第二批全部上表（增援延误、医疗短缺、后勤断供、重负、阻抑、后期强化、源石残留、限时击破、漫灌）；萨米两条暂不做（THEME_ENTRIES.sami 留空）。
 ## 12-08（§14.3）：隐秘行动删；结晶散逸 / 负重行军 / 战地救援按用户新口径改成现有键实装（分数暂定，cal = code）。
@@ -22,7 +22,7 @@ const ENTRIES := [
 		"lv": [1, 3], "fx": ["升级时少一个选项", "升级与藏品选择都少一个选项"],
 		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}]},
 	# 结晶散逸（§14.3，用户 12-08）：只压拾取范围；原 Ⅱ「15 秒消散、屏外不回收」删。v0.6（用户 12-09）：−30/−50 测不出，加到 −50/−75 重测
-	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "code",
+	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
 		"lv": [1, 6], "fx": ["拾取范围 -50%", "拾取范围 -75%"],
 		"eff": [{"bm": {"pickup/range_mult": 0.5}}, {"bm": {"pickup/range_mult": 0.25}}]},
 	# ---- 续航
@@ -86,9 +86,9 @@ const ENTRIES := [
 	{"id": "latehp", "name": "后期强化", "short": "后期强化", "group": 3, "icon": "hp_up", "cal": "ok",
 		"lv": [1, 2], "fx": ["8:00 起敌人生命成长加快 50%", "8:00 起敌人生命成长加快 100%"],
 		"eff": [{"bs": {"enemy/hp_late_div": 80}}, {"bs": {"enemy/hp_late_div": 60}}]},
-	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 重测；enemy/death_burst、death_pool*）
-	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "code",
-		"lv": [3, 8], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
+	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
+	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "ok",
+		"lv": [5, 8], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
 		"eff": [{"bs": {"enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.5}},
 			{"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1}, "bm": {"enemy/death_pool_dps": 0.85}}]},
 	# ---- Boss
