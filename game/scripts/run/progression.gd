@@ -52,10 +52,21 @@ func recruit_cards(first_only := false) -> Array:
 
 ## 危机合约「编制禁令」（docs/425 §14.9 N1，并了原后勤断供）：levelup/ban_medic / ban_support / ban_guard = 1 时
 ## 招募 / 更换 / 邀请都不出医疗 / 辅助 / 近卫干员；缺省 0 不影响常规局。开局选的队长不受影响
-const BAN_CLS := {"医疗": "levelup/ban_medic", "辅助": "levelup/ban_support", "近卫": "levelup/ban_guard", "重装": "levelup/ban_heavy"}
+const BAN_CLS := {"医疗": "levelup/ban_medic", "辅助": "levelup/ban_support", "近卫": "levelup/ban_guard"}
 func banned_cls(d: Dictionary) -> bool:
-	var k: String = BAN_CLS.get(str(d.get("class", "")), "")
-	return k != "" and Bal.v(k, 0.0) > 0.5
+	var cls := str(d.get("class", ""))
+	var k: String = BAN_CLS.get(cls, "")
+	if k != "" and Bal.v(k, 0.0) > 0.5:
+		return true
+	# 编制禁令（docs/425 §14.12，用户 12-09「医疗别全禁，多少留点」）：levelup/medic_max > 0 时编队（含队长）医疗满这个数就不再出医疗
+	var mm := Bal.vi("levelup/medic_max", 0)
+	if cls == "医疗" and mm > 0 and g != null and g.squad != null:
+		var n := 0
+		for o in g.squad.ops:
+			if o.cls == "医疗":
+				n += 1
+		return n >= mm
+	return false
 
 
 ## 更换队友卡（用户 10-13 批准）：编队满员后，招募卡照常按原概率出现，选中后进「更换队友」画面（open_swap），可以「不替换」。

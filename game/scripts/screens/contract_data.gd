@@ -27,11 +27,11 @@ const ENTRIES := [
 	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
 		"lv": [6, 17], "fx": ["磁铁不再掉落；离开画面的经验结晶会散逸", "磁铁不再掉落；离开画面的经验结晶会散逸；拾取范围 -50%"],
 		"eff": [{"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}}, {"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}, "bm": {"pickup/range_mult": 0.5}}]},
-	# 专精限制（v0.7 新，§14.9 N8；S10 加强 §14.11）：Ⅰ 干员无法晋升精英二（levelup/elite_cap，character.deep_cards 不出精二节点）；
-	# Ⅱ 另加升级卡不出机动 / 协同类。S9 机器人不疼的原因：机动 / 协同卡只是成长里的小头，主力是干员养成
+	# 专精限制（v0.8，§14.12，用户 12-09「精二质变不能禁」）：Ⅰ 升级卡不出机动 / 协同类；
+	# Ⅱ 另加精二推迟——走到精二节点后博士再升 6 级才能晋升（levelup/e2_delay_lv，character.e2_gate；S10 基线约 4 级 / 2 分钟，算上本来的等待约晚 2 分钟）
 	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "ok",
-		"lv": [12, 13], "fx": ["干员无法晋升精英二", "干员无法晋升精英二；升级不再出现机动类与协同类卡"],
-		"eff": [{"bs": {"levelup/elite_cap": 1}}, {"bs": {"levelup/elite_cap": 1, "levelup/ban_mobility": 1, "levelup/ban_squad": 1}}]},
+		"lv": [12, 13], "fx": ["升级不再出现机动类与协同类卡", "升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 6 级才能晋升"],
+		"eff": [{"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1}}, {"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1, "levelup/e2_delay_lv": 6}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
 		"lv": [2, 5], "fx": ["队长初始最大生命 -10%", "队长初始最大生命 -20%"],
@@ -58,11 +58,12 @@ const ENTRIES := [
 	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "human",
 		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
-	# 编制禁令（v0.7 新，§14.9 N1，并了下板的后勤断供；S10 加强 §14.11）：招募 / 更换 / 邀请不出这些职业（progression.banned_cls），开局队长不受影响；
-	# Ⅱ 另加编队上限 −1（squad/cap_cut，squad.cap）。S9 机器人不疼的原因：回复主要来自拾取 / 自然回复，空出的位置照样招到强力输出
+	# 编制禁令（v0.8，§14.12，用户 12-09「医疗别全禁，多少留点；重装保留；编队上限不要砍」）：招募 / 更换 / 邀请不出辅助，
+	# 编队（含队长）医疗满 1 人后不再出医疗（progression.banned_cls、levelup/medic_max）；Ⅱ 另加回复 ×0.7（同医疗短缺的四个乘数）
 	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "ok",
-		"lv": [6, 16], "fx": ["招募不再出现医疗、辅助与重装干员", "招募不再出现医疗、辅助与重装干员；编队上限 -1"],
-		"eff": [{"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1, "levelup/ban_heavy": 1}}, {"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1, "levelup/ban_heavy": 1, "squad/cap_cut": 1}}]},
+		"lv": [6, 16], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
+		"eff": [{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}},
+			{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}, "bm": {"sustain/base_regen_mult": 0.7, "squad/regen_per_member": 0.7, "pickup/heal_kill_chance": 0.7, "crate/pack_pct": 0.7}}]},
 	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
 	# 另加队友连携冷却 ×2 / ×4（ult/combo_cd_mult）。S9 机器人不疼的原因：终结技击杀占比大但不决定胜负，连携照常转
 	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "human",
