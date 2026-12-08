@@ -4076,6 +4076,27 @@ func classify_tells() -> void:
 ## ④ 缺口环：follow 的 circle 或带 gap_ang 的环 —— 环 + 缺口处金色「出口」标记
 ## ⑤ 全场·必须冲刺：must_dash —— 白色双描边 + 冲刺图标（屏幕级提示在 hud.draw_field_wave）
 const WARN_CORE := Color(1, 1, 1)
+
+
+## 危机合约狙击压制预警（run/contract_foes.gd，12-08 协调人审片 v2）：实心细瞄准线（深色衬底 + 橙白芯），追踪段半透明，
+## 锁定段（track 之后）两侧夹线从 3 倍线宽收到 0 = 倒计时，最后 0.12 秒整线白闪；判定宽度仍是 w.wid（telegraph.hits_leader）
+func _warn_sniper(w: Dictionary, tracking: bool, _k: float, tr: float) -> void:
+	var L: float = float(w.len)
+	var hw: float = float(w.wid)
+	g.wcv.draw_set_transform(w.pos, w.ang, Vector2.ONE)
+	var col: Color = w.col
+	var a: float = 0.55 if tracking else 0.95
+	g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(0.02, 0.01, 0.0, 0.75 * a), 5.0)
+	g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(minf(1.0, col.r * 1.1), col.g + 0.25, col.b + 0.2, a), 2.0)
+	if not tracking:
+		var lk: float = clampf((float(w.t) - tr) / maxf(0.01, float(w.dur) - tr), 0.0, 1.0)
+		var off: float = hw * 3.0 * (1.0 - lk)
+		for sy in [-1.0, 1.0]:
+			g.wcv.draw_line(Vector2(0, sy * (off + 2.0)), Vector2(L, sy * (off + 2.0)), Color(0.02, 0.01, 0.0, 0.6), 4.0)
+			g.wcv.draw_line(Vector2(0, sy * (off + 2.0)), Vector2(L, sy * (off + 2.0)), Color(col.r, col.g, col.b, 0.5 + 0.5 * lk), 1.5)
+		if float(w.dur) - float(w.t) < 0.12:
+			g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(1, 1, 1, 0.9), 4.0)
+	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 const WARN_EDGE := Color(0.02, 0.02, 0.05)
 
 
@@ -4140,6 +4161,12 @@ func draw_warn_outlines(ground := false) -> void:
 	for w in g.warns:
 		if mk and not w.done and bool(w.get("ground", false)) == ground and _mark_exclusive(w):
 			_mark_rim(w)   # 敌方标记（docs/430）：各 Boss 专属预警（自画材质）外缘统一补一圈深色描边 + 白芯亮线，里面的专属画面不动
+			continue
+		if str(w.get("skin", "")) == "cc_sniper":
+			# 合约狙击压制：普通怪 shot 在 TeleDraw.quiet 里不画预警，这条要画（自画细线，不走斜纹填充）
+			if not w.done and not ground:
+				var str_: float = float(w.get("track", 0.0))
+				_warn_sniper(w, str_ > 0.0 and float(w.t) < str_, 0.0, str_)
 			continue
 		if w.done or TeleDraw.quiet(w) or bool(w.get("ground", false)) != ground or w.get("saint_beam", false):   # saint_beam：圣徒光束蓄力自己画（render/saint_draw）
 			continue   # ground：小怪踏地的轮廓在地面层画（_draw_ground_foe_fx），不压在单位上
