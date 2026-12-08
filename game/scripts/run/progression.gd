@@ -52,7 +52,7 @@ func recruit_cards(first_only := false) -> Array:
 
 ## 危机合约「编制禁令」（docs/425 §14.9 N1，并了原后勤断供）：levelup/ban_medic / ban_support / ban_guard = 1 时
 ## 招募 / 更换 / 邀请都不出医疗 / 辅助 / 近卫干员；缺省 0 不影响常规局。开局选的队长不受影响
-const BAN_CLS := {"医疗": "levelup/ban_medic", "辅助": "levelup/ban_support", "近卫": "levelup/ban_guard"}
+const BAN_CLS := {"医疗": "levelup/ban_medic", "辅助": "levelup/ban_support", "近卫": "levelup/ban_guard", "重装": "levelup/ban_heavy"}
 func banned_cls(d: Dictionary) -> bool:
 	var k: String = BAN_CLS.get(str(d.get("class", "")), "")
 	return k != "" and Bal.v(k, 0.0) > 0.5
@@ -227,7 +227,7 @@ var forced_declined := 0
 
 
 func _forced_tier() -> int:
-	return 2 if (g.level >= Bal.vi("levelup/force_recruit_level_3", 9) and g.squad.size() < g.squad.REGULAR_MAX) else 1
+	return 2 if (g.level >= Bal.vi("levelup/force_recruit_level_3", 9) and g.squad.size() < mini(g.squad.REGULAR_MAX, g.squad.cap())) else 1   # cap：合约编制禁令 Ⅱ 编队上限 −1
 
 
 func _forced_skipped() -> bool:

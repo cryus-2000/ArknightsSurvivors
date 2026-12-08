@@ -79,7 +79,7 @@ func assign_slots() -> void:
 
 
 func cap() -> int:
-	return REGULAR_MAX + (1 if extra_slot else 0)
+	return REGULAR_MAX + (1 if extra_slot else 0) - Bal.vi("squad/cap_cut", 0)   # cap_cut：危机合约「编制禁令」Ⅱ 编队上限 −1（docs/425 §14.11），缺省 0
 
 
 func is_full() -> bool:

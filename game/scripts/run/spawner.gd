@@ -590,12 +590,15 @@ func _elite_guards(el: Dictionary) -> void:
 	var n: int = int(Bal.v("enemy/elite_guard", 0.0))
 	if n <= 0 or el.is_empty():
 		return
+	var gid: int = g.cfoe.guard_open(el, n)   # 护卫计数（精英减伤看它，run/contract_foes.gd）
 	for k in n:
 		var a: float = TAU * float(k) / float(n)
 		var ge := spawn_enemy(pick_type(), el.pos + Vector2.from_angle(a) * (float(el.r) + 30.0))
 		ge.dormant = false
 		ge.spd = float(el.spd)
 		ge["cc_guard"] = true
+		ge["cc_gof"] = gid
+		ge["barren"] = true   # S10（§14.11）：护卫不掉经验 / 不充能 / 不触发藏品击杀（同漫灌 barren）
 	if Cfg.dev_args().has("--balance"):
 		print("CFOE guard t=%.1f n=%d elite=%s" % [g.t, n, el.type])
 

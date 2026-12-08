@@ -24,6 +24,31 @@ var _reg := false
 var _seeded := false
 var _trail_t := 0.0
 var squads: Array = []   # 冲锋中的猎杀小队成员（画速度线用；进圈 / 死亡后移出）
+var guards := {}         # 精英护卫计数 gid → 还活着的护卫数（spawner._elite_guards 开，combat.kill 减）
+var _gid := 0
+var guard_t := {}       # gid → 出场时刻：护卫被清出画面（不经 kill）时计数不减，60 秒后减伤自动失效
+
+
+## 精英护卫（docs/425 §14.11 S10）：精英带护卫出场时登记，返回 gid；精英身上记 cc_gid
+func guard_open(el: Dictionary, n: int) -> int:
+	_gid += 1
+	guards[_gid] = n
+	guard_t[_gid] = g.t
+	el["cc_gid"] = _gid
+	return _gid
+
+
+func guard_down(gid: int) -> void:
+	if guards.has(gid):
+		guards[gid] = maxi(0, int(guards[gid]) - 1)
+
+
+## 精英受到伤害的倍率：护卫还有活着的 → 1 − enemy/elite_guard_dr，否则 1
+func guard_dr(e: Dictionary) -> float:
+	var gid := int(e.cc_gid)
+	if int(guards.get(gid, 0)) <= 0 or g.t - float(guard_t.get(gid, -999.0)) > 60.0:
+		return 1.0
+	return 1.0 - Bal.v("enemy/elite_guard_dr", 0.0)
 
 
 func _init(game) -> void:
@@ -88,6 +113,7 @@ func _hunt_spawn(ang: float) -> void:
 		e.dormant = false
 		e["rush"] = Bal.v("enemy/hunt_rush", 2.8)   # 冲锋段倍速（run/enemies.gd 合围冲锋同一套）
 		e["cc_hunt"] = true
+		e["barren"] = true   # S10（§14.11）：猎杀小队不掉经验 / 不充能 / 不触发藏品击杀
 		e["_cc_prev"] = e.pos
 		squads.append(e)
 	g.spawner._norm = false
@@ -173,7 +199,7 @@ func _snipe_tick() -> void:
 	# 代理施法者（同源石残留爆裂）：不进 g.enemies，只给预警系统一个出手位置与伤害
 	var src := {"type": "cc_sniper", "boss": false, "elite": false, "dead": false, "pos": p, "r": 10.0, "dmg": dmg, "fx": 1.0}
 	n_snipe += 1
-	g.tele.warn(src, "line", 1.0, {"pos": p, "ang": (g.ppos - p).angle(), "len": dist + 420.0, "wid": 10.0, "track": 0.6, "lock": false,
+	g.tele.warn(src, "line", 1.0, {"pos": p, "ang": (g.ppos - p).angle(), "len": dist + 420.0, "wid": 10.0, "track": 1.0 - Bal.v("enemy/snipe_lock", 0.4), "lock": false,
 		"act": "shot", "dmg": dmg, "col": SNIPE_COL, "no_afx": true, "skin": "cc_sniper", "cb": _snipe_fire})
 	Sfx.play("skill", -14.0, 1.8, 0.0)
 

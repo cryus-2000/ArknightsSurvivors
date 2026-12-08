@@ -1079,6 +1079,8 @@ func _advance(choice: String) -> void:
 func deep_cards() -> Array:
 	var out: Array = []
 	var n := next_node()
+	if str(n.get("type", "")) == "elite" and int(n.get("level", 0)) > int(BranchBal.v("levelup/elite_cap", 2.0)):
+		n = {}   # 危机合约「专精限制」（docs/425 §14.11）：精英化封顶，到这一节点就不再出培养卡；缺省 2 不限
 	if not n.is_empty():
 		var avail := node_available(n)
 		var stage_txt := "%d/%d" % [prog + 1, progression().size()]

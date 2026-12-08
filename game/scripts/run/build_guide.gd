@@ -132,7 +132,7 @@ func weighted_order(cards: Array) -> Array:
 func must_recruit(recruit: Array) -> bool:
 	if g.progression.solo_bot():
 		return false   # --bot_solo=1（docs/252）：单人局机器人不进强制招募画面
-	return not recruit.is_empty() and (g.onboard.force_recruit() or (g.level >= Bal.vi("levelup/force_recruit_level_1", 5) and g.squad.size() <= 1) or (g.level >= Bal.vi("levelup/force_recruit_level_3", 9) and g.squad.size() < Squad.REGULAR_MAX))
+	return not recruit.is_empty() and (g.onboard.force_recruit() or (g.level >= Bal.vi("levelup/force_recruit_level_1", 5) and g.squad.size() <= 1) or (g.level >= Bal.vi("levelup/force_recruit_level_3", 9) and g.squad.size() < mini(Squad.REGULAR_MAX, g.squad.cap())))
 
 
 ## 强制招募保底（docs/119 §4.3）：先按原规则洗牌，开关开且有合格人选时把一名「与已有藏品有实际互动」的候选放进前 want 张；
