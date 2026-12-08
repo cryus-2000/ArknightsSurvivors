@@ -8,6 +8,7 @@ const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读性第二批（docs/251：light_share / ground_ring_edge / crowd_env_dim）
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（12-06）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 ## ---- 灯标（docs/49d §13.5 方案 C；逻辑在玩法系统，字段一律 get() 带缺省）：
 ## g.beacons 每项 {pos, lit, r 点燃光圈, clear_r 清痕半径, count_end / count_max 点燃进度, safe_end 安全区结束}
@@ -17,7 +18,7 @@ const BEACON_COL := Color(1.0, 0.78, 0.42)
 
 
 ## 巢涌者神经光环（docs/48 P1：帧条放大 4.6 倍后颗粒很粗，画在实体层会盖住其他东西）：
-## 地面层程序绘制——淡紫柔光底、两道向内收的涟漪、缓慢转动的虚线外圈 = 判定范围
+## 地面层程序绘制——缓慢转动的断续像素环 = 判定范围，一圈稀疏像素块向内收（12-06 起不画柔光底 / 细环）
 static func draw_nest_auras(wv: W) -> void:
 	var g: Game = wv.g
 	for e in g.enemies:
@@ -41,60 +42,16 @@ static func draw_nest_auras(wv: W) -> void:
 		var ar: float = ed.aura_r
 		if not wv.view_rect(ar + 20.0).has_point(e.pos):
 			continue   # 屏外不画（性能 9/30：原来全场每只都画）
-		var lite: bool = Bal.v("render/nest_aura_lite", 0.0) > 0.0   # docs/139 §8：只留一层淡底 + 不转的虚线边界
+		# 协调人 12-06：原来的半透明填充 / 贴图底 / 1.5 px 细环涟漪 / 2 px 虚线弧全部改成硬边像素块（docs/spec/fx.md §0）：
+		# 边界 = 缓慢转动的断续像素环（脉冲 aura_pulse_t 0.15 秒内加亮），内收涟漪 = 一圈更稀的像素块往里收、越收越淡；不画填充
 		var ac := Color(0.9, 0.5, 1.6)
-		if LateRead2.on("ground_ring_edge"):
-			var nk: float = LateRead2.nest_k()
-			if nk > 0.0 and not lite:
-				# V9 巢穴例外（nest_k，缺省 0.5）：保留约 nest_k 倍原填充 + 贴图，边一圈明显呼吸（1.6 秒），留一道内收涟漪；我方 / 中立光环仍只画边
-				var tex9 := wv._lazy_tex("fx_nest_aura_big")
-				if tex9 != null:
-					var fw9: float = tex9.get_width() / 4.0
-					var fr9 := int(g.t * 10.0) % 4
-					g.wcv.draw_texture_rect_region(tex9, Rect2(e.pos - Vector2.ONE * ar, Vector2.ONE * ar * 2.0), Rect2(fr9 * fw9, 0, fw9, tex9.get_height()), Color(1, 1, 1, (0.5 if g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15 else 0.35) * nk))
-				for q in 4:
-					wv.tb_circle(e.pos, ar * (1.0 - q * 0.22), Color(ac.r, ac.g, ac.b, minf(0.035 * nk, 0.0175)), 1.0, 32)
-				var u9: float = fmod(g.t * 0.5 + e.id * 0.17, 1.0)
-				wv.tb_ring(e.pos, ar * (1.0 - u9 * 0.85), 1.5, Color(ac.r, ac.g, ac.b, 0.28 * (1.0 - u9)), 40)
-				var br: float = 0.5 + 0.5 * sin((g.t / 1.6 + float(e.id) * 0.13) * TAU)
-				var eb: float = 0.55 + 0.45 * br
-				if g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15:
-					eb = 1.0
-				var rotn: float = g.t * 0.4 + e.id
-				for q in 18:
-					var an: float = rotn + q * TAU / 18.0
-					wv.tb_arc(e.pos, ar, an, an + TAU / 36.0, 2.0 + 1.5 * br, Color(ac.r, ac.g, ac.b, eb), 3)
-				continue
-			# docs/251 V9：只画边 + 呼吸，填充一层 ≤ 0.04；脉冲（aura_pulse_t 0.15 秒）时边加亮，代替原来贴图整片加亮
-			wv.tb_circle(e.pos, ar, Color(ac.r, ac.g, ac.b, LateRead2.fill_a(0.03)), 1.0, 32)
-			var pk: bool = g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15
-			var ea9: float = 0.85 if pk else 0.6 * LateRead2.edge_breath(g.t, float(e.id) * 0.13)
-			var rot9: float = g.t * 0.4 + e.id
-			for q in 18:
-				var a9: float = rot9 + q * TAU / 18.0
-				wv.tb_arc(e.pos, ar, a9, a9 + TAU / 36.0, 2.0, Color(ac.r, ac.g, ac.b, ea9), 3)
-			continue
-		var aura_tex := wv._lazy_tex("fx_nest_aura_big") if not lite else null
-		if aura_tex != null:
-			var fw: float = aura_tex.get_width() / 4.0
-			var frame := int(g.t * 10.0) % 4
-			g.wcv.draw_texture_rect_region(aura_tex, Rect2(e.pos - Vector2.ONE * ar, Vector2.ONE * ar * 2.0), Rect2(frame * fw, 0, fw, aura_tex.get_height()), Color(1, 1, 1, 0.5 if g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15 else 0.35))
-		# 柔光底 / 内收涟漪 / 转动虚线外圈都进无贴图批，函数末尾一次提交（原来每只约 24 次绘制调用）
-		if lite:
-			wv.tb_circle(e.pos, ar, Color(ac.r, ac.g, ac.b, 0.05), 1.0, 32)
-			for q in 18:
-				var a0l: float = e.id + q * TAU / 18.0
-				wv.tb_arc(e.pos, ar, a0l, a0l + TAU / 36.0, 2.0, Color(ac.r, ac.g, ac.b, 0.45), 3)
-			continue
-		for q in 4:
-			wv.tb_circle(e.pos, ar * (1.0 - q * 0.22), Color(ac.r, ac.g, ac.b, 0.035), 1.0, 32)
-		for q in 2:
-			var u: float = fmod(g.t * 0.5 + q * 0.5 + e.id * 0.17, 1.0)
-			wv.tb_ring(e.pos, ar * (1.0 - u * 0.85), 1.5, Color(ac.r, ac.g, ac.b, 0.28 * (1.0 - u)), 40)
+		var pk: bool = g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15
+		var ea: float = 1.0 if pk else 0.7
 		var rot: float = g.t * 0.4 + e.id
-		for q in 18:
-			var a0: float = rot + q * TAU / 18.0
-			wv.tb_arc(e.pos, ar, a0, a0 + TAU / 36.0, 2.0, Color(ac.r, ac.g, ac.b, 0.55), 3)
+		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
+		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
+		var u: float = fmod(g.t * 0.5 + e.id * 0.17, 1.0)
+		PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 
 	wv.tb_flush()
 
