@@ -1,13 +1,13 @@
 ## “萨米的意志”（结局一 越过群山）：招式按 docs/393 §11.5（19 招），范围按 §12.4 / 359 §2.6 威慑下限。
 ## 固定在场地北侧中央、不动（场地型，位移下限豁免）；主轴「借银凇」：场上 5 棵积雪银凇，冰凌从北往南落，落到银凇就停
 ## （银凇挡 2 次碎掉 → 意志受伤 ×1.5 持续 8 秒，平时 ×0.5「冰甲」，docs/392 §15.1；银凇原地塌落，20 秒后重新长出）。整只的读法：北边落、南边躲、银凇挡。
-## 一幕：冰凌 ② / 冰凌连落 ② / 雪震 ① / 雪浪 ③ / 冰凌林（桩林）；二幕：自然涌动 / 冰凌双列 ② / 冻原 ④ / 鹿角 ② / 冰凌斜落 ②；银凇塌落（自动）；
-## 三幕：暴风雪（北侧压下）/ 冰凌交叉 ② / 群山回响（回声）/ 冰峰 ①链 / 冰河 ②（弯曲）；叹息段（最后一道卡点后）：崩落 / 寒息 / 叹息（最后 3%）。
+## 一幕：冰凌林 / 冰凌连落 / 雪震 / 雪浪；二幕：暴风雪 / 自然涌动 / 鹿角 / 冰峰；银凇塌落（自动）；
+## 三幕（12-09 用户定）：雪崩 / 冰河 / 冰凌交叉 / 冰凌列落；叹息段（最后一道卡点后）：崩落 / 寒息 / 冰凌。
 ## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后 8 秒破绽窗口（受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
 ## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.25。
 ## 持续威压（不算招）：每幕开头和每次过卡点，本体阴影向南压到场地 1/3 处，1.2 秒，阴影里 10%。
 ## 11-28 表现改版（docs/393 §14.7）：主要表现 = 天气 / 地形。常驻落雪不再判伤（只留画面，交特效）；雪浪从弧形弹改成推进的积雪面；
-## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷），冰凌斜落挪到三幕。
+## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷）。12-09 删冰凌斜落、群山回响改冰凌列落。
 ## 画面全部占位（draw），正式特效交 fx-declutter。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
@@ -108,9 +108,9 @@ func moves(e: Dictionary) -> Array:
 			return [["暴风雪", 16.0, 0.0, 9999.0, _m_blizzard], ["自然涌动", 14.0, 0.0, 9999.0, _m_surge], ["鹿角", 10.0, 0.0, 9999.0, _m_antler],
 				["冰峰", 11.0, 0.0, 9999.0, _m_peaks]]
 		2:
-			# 12-07 用户：最终 Boss 招式不跨幕复用（10-28 规矩）→ 暴风雪 / 冰峰只留二幕、删冰凌连落·回响；三幕 5 招（docs/393 §17.5）
+			# 12-07 用户：最终 Boss 招式不跨幕复用（10-28 规矩）→ 暴风雪 / 冰峰只留二幕；12-09 用户：删冰凌斜落、群山回响改冰凌列落，三幕 4 招（docs/393 §17.5）
 			return [["雪崩", 15.0, 0.0, 9999.0, _m_aval], ["冰河", 12.0, 0.0, 9999.0, _m_river], ["冰凌交叉", 10.0, 0.0, 9999.0, _m_cross],
-				["群山回响", 9.0, 0.0, 9999.0, _m_echo], ["冰凌斜落", 9.0, 0.0, 9999.0, _m_diag]]
+				["冰凌列落", 9.0, 0.0, 9999.0, _m_echo]]
 	return [["崩落", 12.0, 0.0, 9999.0, _m_fall], ["寒息", 10.0, 0.0, 9999.0, _m_breath], ["冰凌", 4.0, 0.0, 9999.0, _m_lance]]
 
 
@@ -133,7 +133,7 @@ func base_taken(e: Dictionary) -> float:
 
 
 ## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根；碰到完好银凇 / 冰桩 / 冰峰就停，银凇记一次
-func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true) -> void:
+func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true, crater := false) -> void:
 	if aimed:
 		for t in _trees_alive(e):
 			if absf(g.ppos.x - t.pos.x) < SHADOW_HW and g.ppos.y > t.pos.y:
@@ -158,15 +158,15 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 	var k := 0
 	var y: float = y0
 	while y <= stop_y:
-		later(e, delay + 0.2 * k, _lance_at.bind(e, Vector2(x, y), nm if k == 0 else "", pct))
+		later(e, delay + 0.2 * k, _lance_at.bind(e, Vector2(x, y), nm if k == 0 else "", pct, crater))
 		y += COL_W
 		k += 1
 	if tree != null and aimed:
 		later(e, delay + 0.2 * k + 0.8, func(): _tree_hit(e, tree))   # 只有瞄队长的那一列算砸银凇（主轴靠站位，不靠运气，11-26 测试台）
 
 
-func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
-	var w := w_circle(e, p, COL_W * 0.5, 0.8, pct, nm, {"skin": "ice_lance", "lock": nm != ""})
+func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := false) -> void:
+	var w := w_circle(e, p, COL_W * 0.5, 0.8, pct, nm, {"skin": "ice_lance", "lock": nm != "", "crater": crater})
 	if _storm(e) and not e.get("drizzling", false):
 		w.cb = func(_ww):   # 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；平静段不崩
 			for sd in [-1.0, 1.0]:
@@ -424,25 +424,6 @@ func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String) -> v
 	w.pos = p
 
 
-## 冰凌斜落：两道 ±30° 斜列在队长处交叉（半宽 32），冰凌从北端依次落下；银凇照样挡
-func _m_diag(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var x0: Vector2 = g.ppos
-	var first := true
-	for s in [-1.0, 1.0]:
-		var d: Vector2 = Vector2(s * 0.5, 0.866).normalized()
-		var top: Vector2 = x0 - d * ((x0.y - _north(e)) / d.y)
-		var k := 0
-		var p: Vector2 = top
-		while p.y <= _south(e):
-			if _in_shadow(e, p) or obst_at(e, p):
-				break
-			later(e, 0.2 * k, _lance_at.bind(e, p, "冰凌斜落" if first and k == 0 else "", 0.12))
-			p += d * 64.0
-			k += 1
-		first = false
-	return 2.2
-
-
 ## ---- 三幕
 ## 暴风雪（11-28 挪到二幕，三幕照放）：风雪从北侧整片往南压到场地 1/2 处再退回；安全的是银凇阴影和 3 条宽 90 的缝（开场就画）
 func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -476,15 +457,16 @@ func _m_cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 2.0
 
 
-## 群山回响（三幕，12-07 从冰凌连落·回响拆出来单独成招）：先在队长这一列落一列冰凌，像喊声撞上山壁，
-## 1.2 秒后原位再落一次并向左右各扩一列，2.4 秒后最外两侧（±2 列）再响一次——回声一圈圈往外散
+## 冰凌列落（三幕，12-09 用户定，替换群山回响）：贴原作【冰凌】——目标所在那一整列从北往南每 0.2 秒落一根（PRTS 意志技能：冰凌对一列逐格依次造成伤害；
+## 半血后冰凌多选 1 列）；本作拟：1.2 秒后左右各回声一列（±1 列），2.4 秒后再往外各一列（±2 列）。落点砸坑（地面层重画，不贴图，mech_fx _crater）。
+## 只有瞄队长的第一列算砸银凇；回声列照样被银凇 / 冰桩 / 冰峰挡下
 func _m_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var x0: float = g.ppos.x
-	_column(e, x0, "群山回响")
-	for dx in [0.0, -COL_W, COL_W]:
-		later(e, 1.2, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
+	_column(e, x0, "冰凌列落", 0.0, 0.12, true, true)
+	for dx in [-COL_W, COL_W]:
+		later(e, 1.2, func(): _column(e, x0 + dx, "", 0.0, 0.12, false, true))
 	for dx in [-2.0 * COL_W, 2.0 * COL_W]:
-		later(e, 2.4, func(): _column(e, x0 + dx, "", 0.0, 0.12, false))
+		later(e, 2.4, func(): _column(e, x0 + dx, "", 0.0, 0.12, false, true))
 	return 3.4
 
 

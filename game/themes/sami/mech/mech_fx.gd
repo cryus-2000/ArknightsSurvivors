@@ -460,12 +460,22 @@ func _mark(pos: Vector2, ang: float, kind: int) -> void:
 	embers(pos, 4, GOUGE[2], 110.0, 300.0, 0.45, 4.0)
 
 
+## 紧贴地砖（云影 / 贴地吹雪 / 薄纱之下）：雪崩 v4 与冰凌列落砸坑直接重画地面（12-09）
+## 地砖层只重画位移 + 增益（之上还有云影 / 贴地吹雪 / 圈内压暗，会把对比压平）；浪顶发白、前坡暗影、刨痕、坑沿翻雪在 draw_ground 再画一遍（雾之上、单位之下）
+func draw_floor(w) -> void:
+	_aval_ground(w, g.wcv, g.t, false)
+	_crater_ground(w, g.wcv, g.t, false)
+	w.tb_flush()
+
+
 func draw_ground(w) -> void:
 	if sand_floor:
 		_draw_sand_floor(w)
 	var pf: bool = g.prof_on
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	_draw_ice_ground(w, g.t)
+	_aval_ground(w, g.wcv, g.t, true)
+	_crater_ground(w, g.wcv, g.t, true)
 	_final_ground(w, g.t)
 	_fin_ground(w, g.wcv, g.t)
 	if pf: t0 = g.prof_add("fx_final_ground", t0)
@@ -3515,6 +3525,10 @@ func _final_front(w, cv, now: float) -> void:
 				t["fx_hit"] = true
 				_fin_impact(p, float(t.r) * 0.7, 4, false)   # 雪尘 + 轻震，不画裂地纹
 				lance_plants.append([p, g.t])
+				if t.get("crater", false):
+					if lcraters.size() >= 40:
+						lcraters.pop_front()
+					lcraters.append([p, g.t])
 			continue
 		if k < 0.55:
 			continue
@@ -4924,9 +4938,6 @@ func _fin_front(w, cv, now: float) -> void:
 				var bz = e.get("blizz")
 				if bz is Dictionary and e.has("blizz_y") and now >= float(bz.t0):
 					_blizzard(w, cv, e, bz, float(e.blizz_y), now)
-				var av = e.get("aval")
-				if av is Dictionary:
-					_avalanche(w, e, av, now)   # 雪崩（12-07 三幕新招）
 				var rv = e.get("river")
 				if rv is Dictionary:
 					for b in rv.blocks:
@@ -9080,44 +9091,226 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, y: float, now: float) -> vo
 
 
 
-## 雪崩（will.gd e.aval，12-07）：每条崩下的道 = 一块从北往南滑的雪面。硬边像素：道内按 20 px 竖条铺雪（条底按哈希锯齿），
-## 前沿一排翻起的雪块（_ice_chunk 白蓝块 + 雪团），后面雪面慢慢变薄；银凇阴影那几条竖条只铺到树为止（树挡雪）。
-## 前沿冲过南边后整道 0.6 秒内往下收掉，不突然消失
-func _avalanche(w, e: Dictionary, av: Dictionary, now: float) -> void:
+## ---- 雪崩 v4 / 冰凌列落砸坑（12-09 用户定）：地面本身动起来。在地面层（人物 / 敌人之下）把地砖区块贴图按小块重画一遍：
+## 采样上游（位移 = 地面内容被推走）× 坡面受光增益（北坡亮、前坡暗）+ 浪顶趋向雪白；场为 0 处不画，与原地面逐像素相同，所以没有界线。
+## 不读屏（iOS / WebKit 网页中途拷屏会丢画面，settings.screen_copy_ok），不叠贴图；判定不变（will.gd _tick_aval / _lance_at）
+const GW_GAIN := [1.42, 1.22, 1.07, 0.88, 0.74]   # 受光 5 档（同 v4 样张）
+const AV_CW := 8.0                                # 雪道竖条宽
+## 前沿附近分段 [s0, s1, 抬升, 受光档, 位移]：s = 前沿已过的距离（正 = 已过）。前沿前方先拱起（背光暗）→ 浪顶最高、发白 → 北坡受光 → 落回刨痕
+const AV_SEG := [[-34.0, -12.0, 0.3, 4, 0.3], [-12.0, 0.0, 0.65, 3, 0.7], [0.0, 22.0, 1.0, 1, 1.0], [22.0, 60.0, 0.9, 0, 0.9],
+	[60.0, 110.0, 0.6, 0, 0.6], [110.0, 170.0, 0.32, 2, 0.3]]
+var _av_draw: Array = []   # [e, aval]：e.aval 到期被删后刨痕还要慢慢平复，留一份画到淡完
+var lcraters: Array = []   # 冰凌列落落点 [pos, t0]
+
+
+## 把世界坐标 src 那块地面（地砖区块 + 光学噪点层）重画到 src + off，颜色乘 mod（>1 提亮）
+func _gblit(cv, src: Rect2, off: Vector2, mod: Color) -> void:
+	var mp = g.map
+	var C: float = mp.CHUNK
+	var gr: Color = mp.grade
+	var col := Color(gr.r * mod.r, gr.g * mod.g, gr.b * mod.b, 1.0)
+	_gblit_tex(cv, src, off, col, C, true)
+	if g.optical_on:
+		_gblit_tex(cv, src, off, Color(col.r, col.g, col.b, 0.55), float(mp.NOISE_N) * float(mp.px), false)
+
+
+func _gblit_tex(cv, src: Rect2, off: Vector2, col: Color, per: float, chunk: bool) -> void:
+	var mp = g.map
+	var y: float = src.position.y
+	while y < src.end.y - 0.01:
+		var ky: int = floori(y / per)
+		var y2: float = minf(src.end.y, float(ky + 1) * per)
+		var x: float = src.position.x
+		while x < src.end.x - 0.01:
+			var kx: int = floori(x / per)
+			var x2: float = minf(src.end.x, float(kx + 1) * per)
+			var tex = mp._ground_chunk(Vector2i(kx, ky))[0] if chunk else mp._ground_noise()
+			if tex != null:
+				var sc: float = float(tex.get_width()) / per
+				var sz := Vector2(x2 - x, y2 - y)
+				cv.draw_texture_rect_region(tex, Rect2(Vector2(x, y) + off, sz), Rect2((Vector2(x, y) - Vector2(float(kx), float(ky)) * per) * sc, sz * sc), col)
+			x = x2
+		y = y2
+
+
+func _aval_ground(w, cv, now: float, top: bool) -> void:
+	for id in fin_list.keys():
+		if top:
+			break
+		var it: Array = fin_list[id]
+		var e: Dictionary = it[0]
+		if str(e.type) != "will" or absf(now - float(it[1])) > 0.2:
+			continue
+		var av = e.get("aval")
+		if av is Dictionary and (_av_draw.is_empty() or not is_same(_av_draw[1], av)):
+			_av_draw = [e, av]
+	if _av_draw.is_empty():
+		return
+	w.tb_flush()
+	var alive := false
+	for ln in _av_draw[1].lanes:
+		if _aval_lane(w, cv, _av_draw[0], _av_draw[1], ln, now, top):
+			alive = true
+	if not alive and not top:
+		_av_draw.clear()
+
+
+func _aval_lane(w, cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float, top: bool) -> bool:
 	var yn: float = float(av.n)
 	var ys: float = float(av.s)
 	var spd: float = float(av.spd)
-	for ln in av.lanes:
-		if now < float(ln.t0):
+	var x0: float = float(ln.x0)
+	var lw: float = float(ln.x1) - x0
+	var el: float = now - float(ln.t0)
+	var run: float = (ys - yn) / spd
+	if el > run + 3.2:
+		return false
+	if el < 0.0:
+		if el > -0.7 and not top:
+			_aval_tremble(cv, x0, lw, yn, ys, el, now)
+		return true
+	var fr: float = yn + el * spd   # 与判定同一前沿（will.gd _aval_front）
+	var amp: float = smoothstep(0.0, 1.0, el / 0.25) * (1.0 - clampf((fr - ys) / (spd * 0.5), 0.0, 1.0))
+	var tk: float = 1.0 - clampf((el - run - 1.6) / 1.6, 0.0, 1.0)   # 刨痕整体收尾
+	var trees: Array = e.get("trees", [])
+	var ncol: int = int(lw / AV_CW)
+	var fi: int = int(now * 30.0)
+	for c in ncol:
+		var x: float = x0 + float(c) * AV_CW
+		var u: float = float(c) * AV_CW + AV_CW * 0.5
+		var hw: float = lw * 0.5 * (1.0 + 0.1 * sin(u * 0.03 - now * 1.3))
+		var acr: float = clampf(1.0 - pow(absf((u - lw * 0.5 - 4.0 * sin(u * 0.02 + 0.7)) / hw), 2.2), 0.0, 1.0)   # 侧缘缓降到 0，无界线
+		if acr <= 0.03:
 			continue
-		var fy_raw: float = yn + (now - float(ln.t0)) * spd
-		var fy: float = minf(fy_raw, ys)
-		var fade: float = 1.0 - clampf((fy_raw - ys) / (spd * 0.6), 0.0, 1.0)
-		if fade <= 0.0:
+		var lump: float = 0.3 * sin(u * 0.045 + now * 1.6 + x0 * 0.01) + 0.2 * sin(u * 0.11 - now * 2.4)   # 低频起伏：相邻竖条连续，不出条码
+		var f: float = minf(fr, ys) + 11.0 * sin(u * 0.05 + now * 2.3 + x0) + 6.0 * sin(u * 0.13 - now * 4.1)   # 前沿不规整
+		var stop: float = INF
+		for t2 in trees:
+			var tp: Vector2 = t2.pos
+			if float(t2.dead_t) <= 0.0 and absf(x + AV_CW * 0.5 - tp.x) < 46.0 and tp.y > yn:
+				stop = minf(stop, tp.y + 8.0)
+		var a: float = amp
+		if f > stop:
+			a *= exp(-(f - stop) / 90.0)   # 撞上银凇：雪堆在树前慢慢塌平，树后不过雪
+			f = stop
+		# 刨痕：前沿过后顺着走向的几道沟（横向按正弦缓变的亮脊 / 暗沟），约 2.2 秒平复（薄明暗，不重画）
+		var fur: float = sin(u * 0.19 + x0 * 0.37) * 0.7 + sin(u * 0.067 + 1.3) * 0.3
+		if top and absf(fur) > 0.3:
+			var yt: float = yn
+			while yt < f - 170.0:
+				var yb: float = minf(yt + 32.0, f - 170.0)
+				var k: float = exp(-((f - (yt + yb) * 0.5) / spd) / 2.2) * tk * acr * (absf(fur) - 0.3) / 0.7
+				if k > 0.05:
+					var cc := Color(0.95, 0.97, 1.0, k * 0.45) if fur > 0.0 else Color(0.14, 0.16, 0.26, k * 0.36)
+					w.tb_quad(Vector2(x, yt), Vector2(x + AV_CW, yt), Vector2(x + AV_CW, yb), Vector2(x, yb), cc)
+				yt = yb
+		var lc: float = a * acr * (1.0 + lump)
+		if lc < 0.04:
 			continue
-		var top: float = yn + (fy - yn) * (1.0 - fade)   # 收尾：雪面从北往南收
-		var x: float = float(ln.x0) + 2.0
-		var k := 0
-		while x < float(ln.x1) - 2.0:
-			var xw: float = minf(20.0, float(ln.x1) - 2.0 - x)
-			var bot: float = fy + float(absi(hash(Vector2i(k, int(float(ln.x0))))) % 4) * 4.0 - 6.0
-			for t2 in e.get("trees", []):
-				if float(t2.dead_t) <= 0.0 and absf(x + xw * 0.5 - (t2.pos as Vector2).x) < 46.0 and bot > (t2.pos as Vector2).y:
-					bot = maxf(top, (t2.pos as Vector2).y + 8.0)
-			if bot > top + 4.0:
-				var hk: int = absi(hash(Vector2i(k, 4021)))
-				var body := Color(0.84, 0.9, 0.98, 0.9 * fade)
-				if hk % 3 == 0:
-					body = Color(0.76, 0.84, 0.95, 0.9 * fade)
-				w.tb_quad(_snap(Vector2(x, top)), _snap(Vector2(x + xw, top)), _snap(Vector2(x + xw, bot)), _snap(Vector2(x, bot)), body)
-				w.tb_line(_snap(Vector2(x, bot)), _snap(Vector2(x + xw, bot)), Color(0.97, 0.99, 1.0, fade), 4.0)        # 前沿亮边
-				w.tb_line(_snap(Vector2(x, bot + 4.0)), _snap(Vector2(x + xw, bot + 4.0)), Color(0.3, 0.4, 0.62, 0.8 * fade), 2.0)   # 前沿下方一道暗影（压地）
-				if fy_raw < ys and hk % 2 == 0:
-					_ice_chunk(w, Vector2(x + xw * 0.5, 0.0), bot - 6.0 - 5.0 * sin(now * 9.0 + float(k)), 7.0 + float(hk % 5), now * 6.0 + float(k), fade)
-			x += 20.0
-			k += 1
-		if fy_raw < ys and rng.randf() < 0.5:
-			_icefog(Vector2(rng.randf_range(float(ln.x0), float(ln.x1)), fy), Vector2(rng.randf_range(-30, 30), 60), 0.6, 34.0, 0.7)
+		var side: float = clampf((lw * 0.5 - u) / (lw * 0.5), -1.0, 1.0)   # 西侧受光
+		for sg in AV_SEG:
+			var L: float = lc * float(sg[2])
+			if L < 0.04:
+				continue
+			var ya: float = maxf(f - float(sg[1]), yn - 40.0)
+			var yb2: float = f - float(sg[0])
+			if f - float(sg[0]) > stop + 0.5:
+				yb2 = stop
+			if yb2 - ya < 1.0:
+				continue
+			var gl: float = float(GW_GAIN[int(sg[3])])
+			var gn: float = (1.0 + (gl - 1.0) * clampf(lc * 1.3, 0.0, 1.0)) * (1.0 + 0.08 * side * L)   # 明暗强度跟整体抬升走（前坡背光那道暗影要读得出）
+			gn = snappedf(gn, 0.06)
+			if not top:
+				var dy: float = snappedf(L * float(sg[4]) * 16.0 * (1.0 + lump), PX)
+				_gblit(cv, Rect2(x, ya - dy, AV_CW, yb2 - ya), Vector2(0.0, dy), Color(gn, gn, gn))
+				continue
+			if int(sg[3]) >= 3:
+				w.tb_quad(Vector2(x, ya), Vector2(x + AV_CW, ya), Vector2(x + AV_CW, yb2), Vector2(x, yb2), Color(0.1, 0.12, 0.22, (0.42 if int(sg[3]) == 4 else 0.24) * clampf(lc, 0.0, 1.0)))   # 浪头投在前方地上的暗影 / 背光前坡
+				continue
+			var wq: float = floorf(clampf((L - 0.25) / 0.5, 0.0, 1.0) * 3.0 + (0.25 if c % 2 == 0 else 0.75)) / 3.0   # 浪顶发白：3 级 + 固定隔列抖动（不逐帧闪）
+			if wq > 0.0:
+				w.tb_quad(Vector2(x, ya), Vector2(x + AV_CW, ya), Vector2(x + AV_CW, yb2), Vector2(x, yb2), Color(0.93, 0.96, 1.0, minf(1.0, wq) * 0.9))
+		# 粉雪：浪顶翻起往前抛、落回（硬像素）
+		if top and fr < ys and c % 2 == fi % 2 and rng.randf() < 0.8 * lc:
+			var sc2: Color = [Color(0.97, 0.99, 1.0), Color(0.84, 0.9, 0.98), Color(0.7, 0.8, 0.94)][rng.randi_range(0, 2)]
+			_add(Vector2(x + rng.randf_range(0.0, AV_CW), f - rng.randf_range(0.0, 10.0)), Vector2(rng.randf_range(-24, 24), rng.randf_range(-170, -70)), 0.42, sc2, [2.0, 2.0, 4.0][rng.randi_range(0, 2)], 0, 620.0)
+	return true
+
+
+## 预兆（崩下前 0.7 秒）：雪道里的地面零星抖一格 + 雪粒弹起
+func _aval_tremble(cv, x0: float, lw: float, yn: float, ys: float, el: float, now: float) -> void:
+	var k: float = smoothstep(-0.7, -0.15, el)
+	var fi: int = int(now * 30.0)
+	var nr: int = int((ys - yn) / 8.0)
+	for c in int(lw / 8.0):
+		var u: float = float(c) * 8.0 + 4.0
+		if absf(u - lw * 0.5) > lw * 0.4:
+			continue
+		for r in nr:
+			var hs: int = absi(hash(Vector3i(c, r, fi)))
+			if float(hs % 1000) / 1000.0 > 0.07 * k:
+				continue
+			var dx: float = PX if hs % 2 == 0 else -PX
+			_gblit(cv, Rect2(x0 + float(c) * 8.0 - dx, yn + float(r) * 8.0, 8.0, 8.0), Vector2(dx, 0.0), Color.WHITE)
+	if rng.randf() < 0.8 * k:
+		_add(Vector2(x0 + rng.randf_range(lw * 0.15, lw * 0.85), rng.randf_range(yn, ys)), Vector2(0, -rng.randf_range(60, 110)), 0.3, Color(0.9, 0.95, 1.0), 2.0, 0, 520.0)
+
+
+## 冰凌列落砸坑（地面层重画，不贴图）：坑沿按角度不规整地顶起（西北受光亮、东南背光暗，约 1/4 处断开），坑心压暗，
+## 坑沿内容往外推几像素；约 0.8 秒衰减平复
+func _crater_ground(w, cv, now: float, top: bool) -> void:
+	if lcraters.is_empty():
+		return
+	w.tb_flush()
+	var gy: float = g.combat.GROUND_Y
+	var keep: Array = []
+	for cr in lcraters:
+		var age: float = now - float(cr[1])
+		if age > 2.6 or age < 0.0:
+			continue
+		keep.append(cr)
+		var k: float = exp(-maxf(0.0, age - 0.8) / 0.7) * clampf(age / 0.06, 0.0, 1.0)   # 砸下 0.8 秒保持，之后约 1.5 秒平复
+		if k < 0.06:
+			continue
+		var p: Vector2 = cr[0]
+		var sd: int = absi(hash(Vector2i(int(p.x), int(p.y))))
+		if not top:
+			_gblit(cv, Rect2(_snap(p + Vector2(-20, -10)), Vector2(40, 20)), Vector2.ZERO, Color(1.0 - 0.4 * k, 1.0 - 0.4 * k, 1.0 - 0.32 * k))
+			_gblit(cv, Rect2(_snap(p + Vector2(-12, -6)), Vector2(24, 12)), Vector2(0, PX), Color(1.0 - 0.62 * k, 1.0 - 0.62 * k, 1.0 - 0.52 * k))
+		else:
+			var pts := PackedVector2Array()   # 坑心：半径按哈希起伏的扁椭圆暗面
+			for j in 10:
+				var aj: float = TAU * float(j) / 10.0
+				var rj: float = 15.0 + float(absi(hash(Vector2i(sd, 50 + j))) % 7) - 3.0
+				pts.append(_snap(p + Vector2(cos(aj), sin(aj) * gy) * rj))
+			w.tb_poly(pts, Color(0.08, 0.1, 0.2, 0.42 * k))
+		for i in 12:
+			var hs: int = absi(hash(Vector2i(sd, i)))
+			if hs % 4 == 0:
+				continue
+			var an: float = (float(i) + float(hs % 60) / 100.0) * TAU / 12.0
+			var dv := Vector2(cos(an), sin(an) * gy)
+			var rr: float = 30.0 + float((hs >> 3) % 10)
+			var push: float = snappedf(5.0 * k + 2.0, PX)
+			var lit: float = dv.normalized().dot(Vector2(-0.6, -0.8))
+			var gn: float = snappedf(1.0 + (0.45 if lit > 0.0 else 0.3) * lit * k + 0.1 * k, 0.06)
+			var c0: Vector2 = _snap(p + dv * rr - Vector2(8, 5))
+			if not top:
+				_gblit(cv, Rect2(c0 - _snap(dv * push), Vector2(16, 10)), _snap(dv * push), Color(gn, gn, gn))
+			elif lit > 0.1 or lit < -0.3:
+				# 坑沿一段弧：迎光翻起的雪（亮）/ 背光的影（暗），内外两圈半径各自起伏
+				var a1: float = an + TAU / 12.0 * (0.7 + float((hs >> 7) % 4) * 0.1)
+				var ro: float = rr * (1.0 + push / 40.0)
+				var ri: float = ro - 6.0 - float((hs >> 11) % 3) * 2.0
+				var q0: Vector2 = _snap(p + Vector2(cos(an), sin(an) * gy) * ri)
+				var q1: Vector2 = _snap(p + Vector2(cos(an), sin(an) * gy) * ro)
+				var q2: Vector2 = _snap(p + Vector2(cos(a1), sin(a1) * gy) * ro)
+				var q3: Vector2 = _snap(p + Vector2(cos(a1), sin(a1) * gy) * ri)
+				w.tb_quad(q0, q1, q2, q3, Color(0.93, 0.96, 1.0, 0.95 * k) if lit > 0.1 else Color(0.16, 0.18, 0.3, 0.6 * k))
+	if not top:
+		lcraters = keep
+
 
 func _bz_gap(e: Dictionary, bz: Dictionary, x: float, y: float) -> bool:
 	for gx in bz.gaps:
