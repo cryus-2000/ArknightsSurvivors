@@ -80,14 +80,15 @@ func _data() -> void:
 					check(D.DMOD_DEFAULT.has(key), "%s 的 ds 键 %s 没在 DMOD_DEFAULT 登记" % [id, key])
 				for path in ef.get("bm", {}).keys() + ef.get("bs", {}).keys():
 					check(str(path).count("/") == 1, "%s 的 balance 路径 %s 应是「段/键」" % [id, path])
-	check(CD.total("deep_sea", {"active": 2, "stim": 3, "nope": 1, "erosion": 9}) == 6 + 8, "合约等级只算认识的条目与合法的级")
+	check(CD.total("deep_sea", {"active": 2, "stim": 2, "nope": 1, "erosion": 9, "slowgrow": 1}) == 6 + 5, "合约等级只算认识的条目与合法的级（删掉的条目不计）")
+	check(CD.entry("deep_sea", "active").lv.size() == 2 and CD.entry("deep_sea", "stim").lv.size() == 2, "v0.7：活性 / 刺激去掉 Ⅲ")
 	check(CD.clean("deep_sea", {"active": 0, "stim": 4, "candle": 2}) == {"candle": 2}, "clean 去掉 0 级 / 越界 / 不认识的")
 
 
 func _apply() -> void:
 	var xa := Bal.v("xp/a", 24.0)
-	var spd := Bal.v("squad/leader_speed_mult", 1.1)
-	var pick := {"slowgrow": 1, "trudge": 2, "firectl": 2, "active": 2, "inert": 2, "candle": 1, "elite": 1}
+	var rm := Bal.v("pickup/range_mult", 1.0)
+	var pick := {"scatter": 1, "active": 2, "inert": 2, "candle": 1, "erosion": 1}
 	Contract.arm(pick)
 	check(Contract.armed() and Contract.pending(), "出发后应是待开的合约局")
 	check(Contract.record().get("last", {}) == pick, "上次合约应记下组合")
@@ -99,18 +100,17 @@ func _apply() -> void:
 	check(absf(float(g.dmod.lamp_hit) - float(base.lamp_hit) * 1.3) < 1e-4, "残烛 Ⅰ：受击灯火损失 × 1.3")
 	check(float(g.dmod.ctrl_start) == 300.0 and float(g.dmod.affix_start) == 300.0, "惰性：控制 / 词条提前到 5:00")
 	check(float(g.dmod.horde) == float(base.horde), "没选的条目不动常规的值")
-	check(absf(Bal.v("xp/a", 0.0) - xa * 1.2) < 1e-4, "成长迟滞 Ⅰ：xp/a = 原值 × 1.2，实为 %s" % Bal.v("xp/a", 0.0))
-	check(absf(Bal.v("squad/leader_speed_mult", 0.0) - spd * 0.8) < 1e-4, "步履维艰 Ⅱ：队长移速倍率 × 0.8")
-	check(Bal.v("squad/player_dmg_mult", 1.0) == 0.8, "火力管制 Ⅱ：全队伤害 0.8")
+	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "结晶散逸 Ⅰ：拾取范围 × 0.5，实为 %s" % Bal.v("pickup/range_mult", 0.0))
+	check(absf(float(g.dmod.max_hp) - float(base.max_hp) * 0.9) < 1e-4, "侵蚀 Ⅰ：队长生命 × 0.9")
 	check(Bal.v("enemy/ctrl_dur_mult", 1.0) == 1.5, "惰性 Ⅱ：控制时间 × 1.5")
-	check(absf(Bal.base_v("xp/a", 0.0) - xa) < 1e-4, "base_v 应返回不算覆盖层的原值")
-	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 4 + 5 + 6 + 6 + 4 + 3 + 1, "合约等级 %d" % g.contract_lv)
+	check(absf(Bal.base_v("pickup/range_mult", 1.0) - rm) < 1e-4, "base_v 应返回不算覆盖层的原值")
+	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4, "没选的 balance 键不动")
+	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 1 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
 	# 同一局再套一次（局内重开）：倍率不应乘两遍
 	Contract.apply(g)
-	check(absf(Bal.v("xp/a", 0.0) - xa * 1.2) < 1e-4, "重开再套一次不应叠乘")
+	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "重开再套一次不应叠乘")
 	Bal.run_over({})
-	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4 and Bal.v("squad/player_dmg_mult", 1.0) == 1.0, "run_over({}) 应还原原值、删掉新加的键")
-	check(absf(Bal.v("squad/leader_speed_mult", 0.0) - spd) < 1e-4, "还原队长移速倍率")
+	check(absf(Bal.v("pickup/range_mult", 1.0) - rm) < 1e-4, "run_over({}) 应还原原值")
 
 
 ## 进阶杂兵（docs/425 §12.30）：进阶型条目由 tools/gen_adv_mobs.py 生成——基础型存在、生命 ×1.3、经验不变、不进刷怪池；
@@ -157,26 +157,26 @@ func _finish() -> void:
 	check(not Contract.armed() and Contract.take_result().is_empty(), "取走后收起合约、不再重复结算")
 	# 失败：不刷新纪录，但照样有结算
 	var g2 := FakeG.new()
-	Contract.arm({"active": 3})
+	Contract.arm({"active": 2})
 	Contract.apply(g2)
 	Contract.finish(g2, false)
 	check(int(Contract.record().get("top", 0)) == 6, "失败不刷新最高合约等级")
 	var r2 := Contract.take_result()
 	check(not r2.is_empty() and not bool(r2.won) and int(r2.prev) == 6, "失败也有结算（prev = 之前的最高）")
 	# Ⅲ 级逐条解锁（用户 12-06 定）：带这一条 Ⅱ 级通关一次才开；失败不算；别的条目不跟着开
-	check(Contract.tier_best("active") == 1 and not Contract.tier_open("active", 3), "活性只带 Ⅰ 通关过，Ⅲ 仍锁")
+	check(Contract.tier_best("active") == 1 and not Contract.tier_open("boss_hp", 3), "Boss 强化没带过，Ⅲ 仍锁")
 	var g4 := FakeG.new()
-	Contract.arm({"active": 2})
+	Contract.arm({"boss_hp": 2})
 	Contract.apply(g4)
 	Contract.finish(g4, true)
 	Contract.take_result()
-	check(Contract.tier_open("active", 3) and not Contract.tier_open("stim", 3), "带活性 Ⅱ 通关后只开活性 Ⅲ")
+	check(Contract.tier_open("boss_hp", 3) and not Contract.tier_open("limit", 2), "带 Boss 强化 Ⅱ 通关后只开它的 Ⅲ")
 	# 旧纪录（没有 tier 键）从各队长最佳组合补出来
 	var old := Contract.record()
 	old.erase("tier")
-	old["best"] = {"skadi": {"lv": 9, "date": "12-01", "pick": {"boss_hp": 2}}}
+	old["best"] = {"skadi": {"lv": 9, "date": "12-01", "pick": {"limit": 1}}}
 	Contract._save_record(old)
-	check(Contract.tier_open("boss_hp", 3) and not Contract.tier_open("active", 3), "旧纪录兼容：按最佳组合补条目最高级")
+	check(Contract.tier_open("limit", 2) and not Contract.tier_open("boss_hp", 3), "旧纪录兼容：按最佳组合补条目最高级")
 	check(not Contract.record().has("best"), "旧纪录的各队长最佳读出时即丢掉")
 	# 非合约局：apply 只还原覆盖层，contract_lv = -1
 	var g3 := FakeG.new()
@@ -220,7 +220,7 @@ func _finish() -> void:
 	check(absf(Bal.v("pickup/range_mult", 1.0) - 0.25) < 1e-4, "结晶散逸 Ⅱ（v0.6）：拾取范围 × 0.25")
 	check(absf(Bal.v("dash/cd", 0.0) - cd0 * 1.2) < 1e-4, "负重行军 Ⅰ：冲刺冷却 × 1.2")
 	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "下板条目（阻抑）不生效")
-	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.4) < 1e-4, "重负 Ⅱ：技能冷却 × 1.4")
+	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.0) < 1e-4, "删掉的条目（重负）不生效")
 	check(absf(Bal.v("contract/final_limit", 0.0) - 180.0) < 1e-4, "限时击破 Ⅰ：3:00")
 	check(Bal.v("enemy/death_burst", 0.0) < 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5 and absf(Bal.v("enemy/death_pool_secs", 0.0) - 2.0) < 1e-4, "源石残留 Ⅰ：只留 2 秒伤害区")
 	for e in CD.SHELVED:

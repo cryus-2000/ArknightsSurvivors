@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-08 v0.7 第一步（docs/425 §14.9，用户「做」）：删成长迟滞、步履维艰、火力管制、重负、后期强化、增援延误；活性 / 刺激去掉 Ⅲ。
 ## 12-09 v0.6（docs/425 §14.6，用户「做吧」）：负重行军 / 战地救援按真人口径回板（cal = human，1 / 2 暂定）；结晶散逸加到 −50 / −75、源石残留拆回两级，云端定级：结晶散逸 1 / 6（S6）、源石残留 5 / 8（S7）。
 ## 12-08 分数表 v0.5（docs/425 §14.5，S5 云端定级）：测出 < 1 级的 6 条下板，移到 SHELVED（代码与键保留，不上条目板）。
 ## 12-08 第二批全部上表（增援延误、医疗短缺、后勤断供、重负、阻抑、后期强化、源石残留、限时击破、漫灌）；萨米两条暂不做（THEME_ENTRIES.sami 留空）。
@@ -15,9 +16,6 @@ const GROUPS := ["成长", "续航", "构筑", "敌人", "Boss", "主题"]
 
 const ENTRIES := [
 	# ---- 成长
-	{"id": "slowgrow", "name": "成长迟滞", "short": "成长迟滞", "group": 0, "icon": "late", "cal": "ok",
-		"lv": [4, 6], "fx": ["升级所需经验 +20%", "升级所需经验 +40%"],
-		"eff": [{"bm": {"xp/a": 1.2, "xp/b": 1.2, "xp/c": 1.2}}, {"bm": {"xp/a": 1.4, "xp/b": 1.4, "xp/c": 1.4}}]},
 	{"id": "intel", "name": "情报受限", "short": "情报受限", "group": 0, "icon": "cards", "cal": "ok",
 		"lv": [1, 3], "fx": ["升级时少一个选项", "升级与藏品选择都少一个选项"],
 		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}]},
@@ -32,9 +30,6 @@ const ENTRIES := [
 	{"id": "cover", "name": "失去掩护", "short": "失去掩护", "group": 1, "icon": "shield", "cal": "ok",
 		"lv": [1, 2], "fx": ["连续受击保护减弱：2 秒内承伤上限 70% → 85%", "取消连续受击保护，受击后无敌时间 0.45 → 0.35 秒"],
 		"eff": [{"bs": {"protect/any_2s_cap": 0.85}}, {"bs": {"protect/any_2s_cap": 0, "protect/hit_invuln": 0.35}}]},
-	{"id": "trudge", "name": "步履维艰", "short": "步履维艰", "group": 1, "icon": "boot", "cal": "ok",
-		"lv": [3, 5], "fx": ["队长移速 -10%", "队长移速 -20%"],
-		"eff": [{"bm": {"squad/leader_speed_mult": 0.9}}, {"bm": {"squad/leader_speed_mult": 0.8}}]},
 	# 负重行军（§14.3，用户 12-08）：冲刺冷却 +20% / +40%（原 +35 / +70，§12.11 机器人测偏删过，这次按真人口径减半回来）
 	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "cooldown", "cal": "human",
 		"lv": [1, 2], "fx": ["冲刺冷却 +20%", "冲刺冷却 +40%"],
@@ -44,9 +39,6 @@ const ENTRIES := [
 		"lv": [1], "fx": ["生命回复与回血掉落 -60%"],
 		"eff": [{"bm": {"sustain/base_regen_mult": 0.4, "squad/regen_per_member": 0.4, "pickup/heal_kill_chance": 0.4, "crate/pack_pct": 0.4}}]},
 	# ---- 构筑
-	{"id": "firectl", "name": "火力管制", "short": "火力管制", "group": 2, "icon": "atk_down", "cal": "ok",
-		"lv": [3, 6, 9], "fx": ["全队造成的伤害 -10%", "全队造成的伤害 -20%", "全队造成的伤害 -30%"], "lock": [3],
-		"eff": [{"bs": {"squad/player_dmg_mult": 0.9}}, {"bs": {"squad/player_dmg_mult": 0.8}}, {"bs": {"squad/player_dmg_mult": 0.7}}]},
 	{"id": "scarce", "name": "物资匮乏", "short": "物资匮乏", "group": 2, "icon": "box", "cal": "ok",
 		"lv": [2], "fx": ["精英不再掉落藏品"],
 		"eff": [{"bs": {"relic/elite_drop_chance": 0}}]},
@@ -57,17 +49,13 @@ const ENTRIES := [
 	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "human",
 		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
-	# 源石环境：重负（#11）：技能所需技力 ×1.2 / ×1.4（character.sp_need）
-	{"id": "heavy", "name": "源石环境：重负", "short": "重负", "group": 2, "icon": "cooldown", "cal": "ok",
-		"lv": [2, 3], "fx": ["技能冷却 +20%", "技能冷却 +40%"],
-		"eff": [{"bs": {"squad/skill_cd_mult": 1.2}}, {"bs": {"squad/skill_cd_mult": 1.4}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
-		"lv": [3, 6, 9], "fx": ["敌人生命 +20%", "敌人生命 +45%", "敌人生命 +70%"], "lock": [3],
-		"eff": [{"dm": {"enemy_hp": 1.2}}, {"dm": {"enemy_hp": 1.45}}, {"dm": {"enemy_hp": 1.7}}]},
+		"lv": [3, 6], "fx": ["敌人生命 +20%", "敌人生命 +45%"],
+		"eff": [{"dm": {"enemy_hp": 1.2}}, {"dm": {"enemy_hp": 1.45}}]},
 	{"id": "stim", "name": "源石环境：刺激", "short": "刺激", "group": 3, "icon": "atk_up", "cal": "ok",
-		"lv": [3, 5, 8], "fx": ["敌人造成的伤害 +15%", "敌人造成的伤害 +30%", "敌人造成的伤害 +45%"], "lock": [3],
-		"eff": [{"dm": {"enemy_dmg": 1.15}}, {"dm": {"enemy_dmg": 1.3}}, {"dm": {"enemy_dmg": 1.45}}]},
+		"lv": [3, 5], "fx": ["敌人造成的伤害 +15%", "敌人造成的伤害 +30%"],
+		"eff": [{"dm": {"enemy_dmg": 1.15}}, {"dm": {"enemy_dmg": 1.3}}]},
 	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "ok",
 		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
@@ -82,10 +70,6 @@ const ENTRIES := [
 		"lv": [3, 4], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +50%"],
 		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}},
 			{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.5}}]},
-	# 后期强化（#21，§12 改近似键）：8:00 起生命曲线转入后期斜率（hp_knee 480），hp_late_div 120 → 80 / 60
-	{"id": "latehp", "name": "后期强化", "short": "后期强化", "group": 3, "icon": "hp_up", "cal": "ok",
-		"lv": [1, 2], "fx": ["8:00 起敌人生命成长加快 50%", "8:00 起敌人生命成长加快 100%"],
-		"eff": [{"bs": {"enemy/hp_late_div": 80}}, {"bs": {"enemy/hp_late_div": 60}}]},
 	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
 	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "ok",
 		"lv": [5, 8], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
@@ -104,13 +88,8 @@ const ENTRIES := [
 		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
-## 下板条目（§14.5 S5 实测 < 1 级；v0.6 起只剩增援延误、后勤断供、阻抑）：不参与 entries() / 满选，留作以后改效果再测
+## 下板条目（§14.5 S5 实测 < 1 级；v0.7 起只剩后勤断供、阻抑，分别改成 §14.9 的 N1 / N3 后上板）：不参与 entries() / 满选，留作以后改效果再测
 const SHELVED := [
-	# 增援延误（#3）：首次招募与两次保底招募一起顺延 3 / 6 级
-	{"id": "delay", "name": "增援延误", "short": "增援延误", "group": 0, "icon": "squad", "cal": "cut",
-		"lv": [2, 4], "fx": ["首次招募推迟到 Lv.7，之后的保底招募顺延", "首次招募推迟到 Lv.10，之后的保底招募顺延"],
-		"eff": [{"bs": {"levelup/recruit_from_level": 7, "levelup/force_recruit_level_1": 8, "levelup/force_recruit_level_3": 12}},
-			{"bs": {"levelup/recruit_from_level": 10, "levelup/force_recruit_level_1": 11, "levelup/force_recruit_level_3": 15}}]},
 	# 后勤断供（#10，§12 删 Ⅱ）：招募 / 更换 / 邀请都不出医疗干员（progression.banned_cls）
 	{"id": "nomedic", "name": "后勤断供", "short": "后勤断供", "group": 2, "icon": "lock", "cal": "cut",
 		"lv": [2], "fx": ["招募不出医疗干员"],
