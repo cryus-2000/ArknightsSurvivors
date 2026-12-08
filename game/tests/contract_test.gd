@@ -105,7 +105,7 @@ func _apply() -> void:
 	check(Bal.v("enemy/ctrl_dur_mult", 1.0) == 1.5, "惰性 Ⅱ：控制时间 × 1.5")
 	check(absf(Bal.base_v("pickup/range_mult", 1.0) - rm) < 1e-4, "base_v 应返回不算覆盖层的原值")
 	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4, "没选的 balance 键不动")
-	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 3 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
+	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 17 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
 	# 同一局再套一次（局内重开）：倍率不应乘两遍
 	Contract.apply(g)
 	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "重开再套一次不应叠乘")

@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-09 分数表 v0.7（docs/425 §14.11，S10 云端定级 1792 局）：结晶散逸 6 / 17、专精限制 12 / 13、编制禁令 6 / 16；阻抑 / 精英护卫 / 猎杀小队 / 狙击压制加强后仍 < 1 级，压到 1 / 2 标 human；限时击破按 S9 实测改 4 / 7。
 ## 12-08 v0.7 第三步：负重行军改冲刺充能格（N2，真人）、精英强化改精英护卫（N5）、新加猎杀小队（N6）、狙击压制（N7）。
 ## 12-08 v0.7 第二步：新加编制禁令（N1）、阻抑改次数上限（N3）、结晶散逸改磁铁不掉（N4）、专精限制（N8），分数暂定（cal = code），待 S9。
 ## 12-08 v0.7 第一步（docs/425 §14.9，用户「做」）：删成长迟滞、步履维艰、火力管制、重负、后期强化、增援延误；活性 / 刺激去掉 Ⅲ。
@@ -23,13 +24,13 @@ const ENTRIES := [
 		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}]},
 	# 结晶散逸（v0.7 改行为，docs/425 §14.9 N4；S10 加强 §14.11）：磁铁不掉（pickups.drop）+ 离开画面的经验结晶不再自动回收、到时散逸（pickup/recall_lost）；
 	# Ⅱ 另加拾取范围 −50%。S9 机器人不疼的原因：屏外结晶 6 秒自动回收，磁铁本来就可有可无
-	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "code",
-		"lv": [1, 3], "fx": ["磁铁不再掉落；离开画面的经验结晶会散逸", "磁铁不再掉落；离开画面的经验结晶会散逸；拾取范围 -50%"],
+	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
+		"lv": [6, 17], "fx": ["磁铁不再掉落；离开画面的经验结晶会散逸", "磁铁不再掉落；离开画面的经验结晶会散逸；拾取范围 -50%"],
 		"eff": [{"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}}, {"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}, "bm": {"pickup/range_mult": 0.5}}]},
 	# 专精限制（v0.7 新，§14.9 N8；S10 加强 §14.11）：Ⅰ 干员无法晋升精英二（levelup/elite_cap，character.deep_cards 不出精二节点）；
 	# Ⅱ 另加升级卡不出机动 / 协同类。S9 机器人不疼的原因：机动 / 协同卡只是成长里的小头，主力是干员养成
-	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "code",
-		"lv": [2, 4], "fx": ["干员无法晋升精英二", "干员无法晋升精英二；升级不再出现机动类与协同类卡"],
+	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "ok",
+		"lv": [12, 13], "fx": ["干员无法晋升精英二", "干员无法晋升精英二；升级不再出现机动类与协同类卡"],
 		"eff": [{"bs": {"levelup/elite_cap": 1}}, {"bs": {"levelup/elite_cap": 1, "levelup/ban_mobility": 1, "levelup/ban_squad": 1}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
@@ -59,13 +60,13 @@ const ENTRIES := [
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
 	# 编制禁令（v0.7 新，§14.9 N1，并了下板的后勤断供；S10 加强 §14.11）：招募 / 更换 / 邀请不出这些职业（progression.banned_cls），开局队长不受影响；
 	# Ⅱ 另加编队上限 −1（squad/cap_cut，squad.cap）。S9 机器人不疼的原因：回复主要来自拾取 / 自然回复，空出的位置照样招到强力输出
-	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "code",
-		"lv": [2, 4], "fx": ["招募不再出现医疗、辅助与重装干员", "招募不再出现医疗、辅助与重装干员；编队上限 -1"],
+	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "ok",
+		"lv": [6, 16], "fx": ["招募不再出现医疗、辅助与重装干员", "招募不再出现医疗、辅助与重装干员；编队上限 -1"],
 		"eff": [{"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1, "levelup/ban_heavy": 1}}, {"bs": {"levelup/ban_medic": 1, "levelup/ban_support": 1, "levelup/ban_heavy": 1, "squad/cap_cut": 1}}]},
 	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
 	# 另加队友连携冷却 ×2 / ×4（ult/combo_cd_mult）。S9 机器人不疼的原因：终结技击杀占比大但不决定胜负，连携照常转
-	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "code",
-		"lv": [2, 4], "fx": ["终结技一局最多释放 2 次；连携冷却 ×2", "终结技一局最多释放 1 次；连携冷却 ×4"],
+	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "human",
+		"lv": [1, 2], "fx": ["终结技一局最多释放 2 次；连携冷却 ×2", "终结技一局最多释放 1 次；连携冷却 ×4"],
 		"eff": [{"bs": {"ult/max_casts": 2}, "bm": {"ult/combo_cd_mult": 2.0}}, {"bs": {"ult/max_casts": 1}, "bm": {"ult/combo_cd_mult": 4.0}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
@@ -79,16 +80,16 @@ const ENTRIES := [
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
 	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
 	# S10 加强（§14.11）：护卫不掉经验 / 不充能（barren），护卫活着时精英受到伤害 −50%（enemy/elite_guard_dr）。S9 机器人不疼的原因：护卫是白送的经验
-	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "code",
-		"lv": [2, 4], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -50%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -50%"],
+	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
+		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -50%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -50%"],
 		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.5}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.5}}]},
 	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd。S10 加强（§14.11）：小队不掉经验（barren）、更密更多；
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
-	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "code",
-		"lv": [3, 5], "fx": ["每 45 秒一队 8 只突击兵从屏外直冲队长", "每 30 秒一队 10 只突击兵从屏外直冲队长"],
+	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "human",
+		"lv": [1, 2], "fx": ["每 45 秒一队 8 只突击兵从屏外直冲队长", "每 30 秒一队 10 只突击兵从屏外直冲队长"],
 		"eff": [{"bs": {"enemy/hunt_every": 45, "enemy/hunt_n": 8}}, {"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 10}}]},
-	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "code",
-		"lv": [2, 4], "fx": ["每 15 秒屏外狙击一次，先拉预警线", "每 10 秒屏外狙击一次，预警更短、伤害更高"],
+	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "human",
+		"lv": [1, 2], "fx": ["每 15 秒屏外狙击一次，先拉预警线", "每 10 秒屏外狙击一次，预警更短、伤害更高"],
 		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.2, "enemy/snipe_lock": 0.3}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
@@ -112,7 +113,7 @@ const ENTRIES := [
 		"eff": [{"dm": {"boss_warn": 0.85}}, {"dm": {"boss_warn": 0.75, "boss_dmg": 1.15}}]},
 	# 限时击破（#24，§12.5）：最终 Boss 登场后限时内没击破即失败（game._update，contract/final_limit 秒）；顶栏 Boss 血条下倒计时
 	{"id": "limit", "name": "限时击破", "short": "限时击破", "group": 4, "icon": "clock", "cal": "ok",
-		"lv": [1, 4], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
+		"lv": [4, 7], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
 		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
