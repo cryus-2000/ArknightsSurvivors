@@ -764,7 +764,7 @@ func _burst_resolve(w: Dictionary) -> void:
 		g.vfx.motes(p, Vector2.ZERO, Color(0.98, 0.5, 0.14), 10, 320.0, 0.5, 520.0, 2.0, 4.0, PI)
 		g.vfx.motes(p, Vector2.ZERO, Color(1.0, 0.82, 0.45), 8, 400.0, 0.28, 0.0, 3.0, 2.0, PI)
 		g.vfx.motes(p + Vector2(0, -12), Vector2.ZERO, Color(0.24, 0.21, 0.21), 7, 70.0, 0.75, -90.0, 2.5, 6.0, PI)
-		Sfx.play("boom", -8.0, 1.25, 0.0)
+		Sfx.play("src_burst", -6.0, 1.0, 0.05)   # 原作客户端爆炸音 p_imp_fireboom_n（12-09 协调人定）
 	g.tele.warn_damage(w)
 
 

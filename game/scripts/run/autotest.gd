@@ -1223,8 +1223,10 @@ func step() -> void:
 			if ip.size() > 1:
 				var xy: PackedStringArray = ip[1].split(":")
 				off = Vector2(float(xy[0]), float(xy[1]) if xy.size() > 1 else 0.0)
-			var se: Dictionary = g.spawner.spawn_enemy(ip[0], g.ppos + off)
+			var se: Dictionary = g.spawner.spawn_enemy(ip[0].trim_suffix("!"), g.ppos + off)
 			se.age = 5.0
+			if ip[0].ends_with("!"):
+				se["barren"] = true   # 录屏：名字后加 ! = 不掉落（演示画面不叠掉落物）
 		_spawn_at = [-1.0]
 	if _elite_at < 0.0:
 		_elite_at = 0.0

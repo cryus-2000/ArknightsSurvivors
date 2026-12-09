@@ -743,16 +743,16 @@ func _draw_src_pool(f: Dictionary) -> void:
 ## 颜色橙 → 黄 → 最后 0.12 秒整团发白。顶上偶尔崩出亮橙晶屑。不透明，不画盘 / 环
 func _draw_src_tell(f: Dictionary) -> void:
 	var k: float = clampf(1.0 - f.life / f.max, 0.0, 1.0)
-	var r0: float = maxf(10.0, float(f.r0))
+	var r0: float = maxf(14.0, float(f.r0))   # 1 倍下晶核直径至少约 24 像素（12-09 协调人）
 	var sw: float = clampf(k / 0.55, 0.0, 1.0)
-	var rc: float = r0 * lerpf(0.75, 1.2, 1.0 - (1.0 - sw) * (1.0 - sw))
+	var rc: float = r0 * lerpf(0.9, 1.35, 1.0 - (1.0 - sw) * (1.0 - sw))
 	var shake: float = 4.0 if k > 0.55 and int(g.t * 30.0) % 2 == 0 else 0.0
 	var c: Vector2 = (((f.pos as Vector2) - Vector2(0, r0 * 0.6)) * 0.25).floor() * 4.0 + Vector2(shake, 0)
 	var sd: int = int(f.seed)
 	var hz: float = lerpf(4.0, 14.0, k)
 	var lit: bool = fmod(g.t * hz, 1.0) < 0.55
 	var white: bool = f.life < 0.12
-	var seam: Color = Color(1.6, 1.4, 1.0) if white else (lerp(Color(1.0, 0.45, 0.1), Color(1.45, 1.05, 0.4), k) if lit else Color(0.62, 0.24, 0.06))
+	var seam: Color = Color(1.55, 1.2, 0.55) if white else (lerp(Color(1.0, 0.45, 0.1), Color(1.45, 1.05, 0.4), k) if lit else Color(0.62, 0.24, 0.06))
 	var n: int = int(ceil(rc / 4.0))
 	for iy in range(-n, n + 1):
 		for ix in range(-n, n + 1):
@@ -765,13 +765,13 @@ func _draw_src_tell(f: Dictionary) -> void:
 			var p: Vector2 = c + Vector2(ix * 4, iy * 4)
 			var col: Color
 			if white:
-				col = seam if d2 < 0.7 else Color(1.3, 0.75, 0.3)
-			elif (_src_seam(ix, iy, sd) or h % 4 == 0) and d2 < 0.8:
-				col = seam
-			elif d2 > 0.75:
-				col = Color(0.08, 0.07, 0.08)   # 晶团外沿压暗一圈，任何地面上都看得出轮廓
+				col = seam if d2 < 0.45 else Color(0.02, 0.018, 0.025)   # 最后一瞬：芯亮透，黑壳不变
+			elif _src_seam(ix, iy, sd) and d2 < 0.45:
+				col = seam   # 晶缝只在中间一小块，外面一圈厚黑壳
+			elif d2 > 0.6:
+				col = Color(0.02, 0.018, 0.025)   # 厚黑外壳（12-09 协调人：要明显黑）
 			else:
-				col = Color(0.15, 0.13, 0.14) if h % 3 != 0 else Color(0.27, 0.23, 0.24)
+				col = Color(0.07, 0.06, 0.075) if h % 4 != 0 else Color(0.2, 0.17, 0.19)   # 黑晶板 + 少量反光格
 			_px_rect(p, Vector2(4, 4), col)
 	if k > 0.3:   # 顶上崩出的亮橙晶屑（2 像素，按时间段哈希换位置）
 		var slot: int = int(g.t * 12.0)
@@ -806,7 +806,7 @@ func _draw_src_flash(f: Dictionary) -> void:
 				continue
 			var col: Color
 			if heat > 0.82:
-				col = Color(1.7, 1.45, 1.0) if d < 0.75 else Color(1.5, 0.95, 0.45)   # 头 0.08 秒爆亮
+				col = Color(1.55, 1.15, 0.5) if d < 0.6 else Color(1.4, 0.68, 0.2)   # 头 0.08 秒爆亮（黄橙，不发白：不像白盘）
 			elif d < 0.38 * heat + 0.05:
 				col = Color(1.6, 1.25, 0.6)
 			elif d < 0.75 * heat + 0.15:
