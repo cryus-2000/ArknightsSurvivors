@@ -574,13 +574,15 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 	var o := r.position
 	var sz := r.size
 	var sty := cc_style()
-	if not row and sty in ["a", "b", "c"]:   # 12-09 外观方向审阅（--ccstyle）
+	if not row and sty in ["a", "b", "c", "d"]:   # 12-09 外观方向审阅（--ccstyle）
 		var shp: PackedVector2Array
 		match sty:
 			"a":
 				shp = _cc_a(ci, o, sz, font, open, best, w, a, now, rm)
 			"b":
 				shp = _cc_b(ci, o, sz, font, open, best, w, a, now, rm)
+			"d":
+				shp = _cc_d(ci, o, sz, font, open, best, w, a, now, rm)
 			_:
 				shp = _cc_c(ci, o, sz, font, open, best, w, a, now, rm)
 		if pt >= 0.0 and pt < 0.12:
@@ -865,3 +867,74 @@ static func _cc_c(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: boo
 	# 等级：压在前板右缘，越出边框落到红层上
 	_big_num(ci, font, fo.x + W + 4, fo.y + 30, str(best) if open and best > 0 else "—", 46, _fa(Color.WHITE if open and best > 0 else Color(0.55, 0.55, 0.6), a))
 	return shape
+
+
+## D「阶梯」（12-09 用户：阶梯状、P5 那种张扬感 + 本作合约红黑）：三层斜切板一级级向左下错开成台阶，
+## 每层带实心黑投影；顶层黑板写 CONTINGENCY + 三角链，中层红板写「危机合约」（逐字大小 / 高低错落），底层黑板放徽记；
+## 右侧一块白色不规则多边形压住中下两层，黑色大号等级数字。微动：红板上一道白色斜光 3 秒扫过一次。
+## 悬停：台阶向左张开（每级多错 6 像素）、白块外扩一圈红边、三角链点亮
+static func _cc_d(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	var sh := Color(0, 0, 0, 0.85)
+	var fan := roundf(6.0 * w)
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x, y))
+	# 三级台阶（左缘一级比一级靠左，左右两缘都斜切）
+	var t1 := PackedVector2Array([P.call(104 - fan, -6), P.call(W + 6, -6), P.call(W + 2, 26), P.call(96 - fan, 26)])
+	var t2 := PackedVector2Array([P.call(62 - fan * 2, 22), P.call(W - 2, 22), P.call(W - 8, 64), P.call(52 - fan * 2, 64)])
+	var t3 := PackedVector2Array([P.call(18 - fan * 3, 60), P.call(W - 12, 60), P.call(W - 18, H + 2), P.call(6 - fan * 3, H + 2)])
+	for t in [t3, t2, t1]:
+		var s := PackedVector2Array()
+		for p in t:
+			s.append(p + Vector2(5, 5))
+		ci.draw_colored_polygon(s, _fa(sh, a))
+	ci.draw_colored_polygon(t3, _fa(CC_INK, a))
+	_poly_line(ci, t3, _fa(Color(0.36, 0.36, 0.4).lerp(hi, w), a))
+	ci.draw_colored_polygon(t2, _fa(red.lerp(hi, w * 0.5), a))
+	_hl(ci, o + Vector2(62 - fan * 2, 22), W - 64 + fan * 2, _fa(Color.WHITE, a))   # 红板上沿白边
+	# 白色斜光（红板内，3 秒一趟；减少动态效果时不扫）
+	if open and not rm:
+		var gx := fmod(now, 3.0) / 3.0 * (W + 120.0) - 40.0
+		if gx > 60.0 - fan * 2 and gx < W - 20.0:
+			ci.draw_colored_polygon(PackedVector2Array([P.call(gx + 10, 24), P.call(gx + 16, 24), P.call(gx + 6, 62), P.call(gx, 62)]), _fa(Color.WHITE, a * 0.85))
+	ci.draw_colored_polygon(t1, _fa(CC_INK, a))
+	_poly_line(ci, t1, _fa(red.lerp(hi, w), a))
+	# 顶层：CONTINGENCY + 三角链（悬停逐个点亮）
+	if not UI.Loc.en():
+		_en(ci, font, P.call(112 - fan, 2), "CONTINGENCY", 8, _fa(Color.WHITE, a), 1.4)
+	var n := 6
+	var lit := int(floor(w * n + 0.001)) if not rm else (n if w > 0.5 else 0)
+	for i in n:
+		_tri(ci, o + Vector2(116 - fan + i * 9.0, 19), 3.0, _fa(CC_RED_HI if i < lit else Color(0.3, 0.3, 0.33), a), i % 2 == 1)
+	# 中层：「危机合约」逐字错落（白字 + 黑投影）
+	var chars := ["危", "机", "合", "约"]
+	var sizes := [24, 20, 22, 20]
+	var dys := [-3, 3, -1, 2]
+	var cx := o.x + 66.0 - fan * 2
+	var cn_col := Color.WHITE if open else Color(0.75, 0.75, 0.78)
+	for i in 4:
+		var fs: int = sizes[i]
+		var top: float = o.y + 43.0 - fs * 0.62 + float(dys[i])
+		_txt(ci, font, _sn(Vector2(cx + 2, top + 2)), chars[i], fs, _fa(CC_INK, a))
+		cx += _txt(ci, font, _sn(Vector2(cx, top)), chars[i], fs, _fa(cn_col, a)) + 1.0
+	# 底层：徽记 + 小字
+	_emblem(ci, o + Vector2(36 - fan * 3, 82), 14.0, open, w, a)
+	_txt(ci, font, P.call(58 - fan * 3, 72), "最高等级" if open else "通关常规后开放", 11, _fa(CC_GREY.lerp(Color.WHITE, w), a))
+	# 右侧白块（不规则六边形）+ 黑色大号等级
+	var bx := W - 66.0
+	var wb := PackedVector2Array([P.call(bx + 6, 16), P.call(W + 4, 10), P.call(W + 10, 54), P.call(W - 2, 98), P.call(bx - 4, 104), P.call(bx - 10, 58)])
+	if w > 0.0:
+		var g := PackedVector2Array()
+		var c := (wb[0] + wb[3]) * 0.5
+		for p in wb:
+			g.append(_sn(p + (p - c).normalized() * 4.0 * w))
+		ci.draw_colored_polygon(g, _fa(hi, a))
+	var ws := PackedVector2Array()
+	for p in wb:
+		ws.append(p + Vector2(5, 5))
+	ci.draw_colored_polygon(ws, _fa(sh, a))
+	ci.draw_colored_polygon(wb, _fa(Color(0.9, 0.9, 0.91) if open else Color(0.62, 0.62, 0.65), a))
+	_big_num(ci, font, o.x + W + 2, o.y + 34, str(best) if open and best > 0 else "—", 40, _fa(CC_INK, a))
+	return t2
