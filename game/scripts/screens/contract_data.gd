@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-09 分数表 v0.8（docs/425 §14.12，S11 云端定级 672 局）：专精限制改精二推迟后 2 / 4；编制禁令改医疗留 1 人后两档都 < 1 级，压到 1 / 2 标 human。
 ## 12-09 分数表 v0.7（docs/425 §14.11，S10 云端定级 1792 局）：结晶散逸 6 / 17、专精限制 12 / 13、编制禁令 6 / 16；阻抑 / 精英护卫 / 猎杀小队 / 狙击压制加强后仍 < 1 级，压到 1 / 2 标 human；限时击破按 S9 实测改 4 / 7。
 ## 12-08 v0.7 第三步：负重行军改冲刺充能格（N2，真人）、精英强化改精英护卫（N5）、新加猎杀小队（N6）、狙击压制（N7）。
 ## 12-08 v0.7 第二步：新加编制禁令（N1）、阻抑改次数上限（N3）、结晶散逸改磁铁不掉（N4）、专精限制（N8），分数暂定（cal = code），待 S9。
@@ -30,7 +31,7 @@ const ENTRIES := [
 	# 专精限制（v0.8，§14.12，用户 12-09「精二质变不能禁」）：Ⅰ 升级卡不出机动 / 协同类；
 	# Ⅱ 另加精二推迟——走到精二节点后博士再升 6 级才能晋升（levelup/e2_delay_lv，character.e2_gate；S10 基线约 4 级 / 2 分钟，算上本来的等待约晚 2 分钟）
 	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "ok",
-		"lv": [12, 13], "fx": ["升级不再出现机动类与协同类卡", "升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 6 级才能晋升"],
+		"lv": [2, 4], "fx": ["升级不再出现机动类与协同类卡", "升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 6 级才能晋升"],
 		"eff": [{"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1}}, {"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1, "levelup/e2_delay_lv": 6}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
@@ -60,8 +61,8 @@ const ENTRIES := [
 		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
 	# 编制禁令（v0.8，§14.12，用户 12-09「医疗别全禁，多少留点；重装保留；编队上限不要砍」）：招募 / 更换 / 邀请不出辅助，
 	# 编队（含队长）医疗满 1 人后不再出医疗（progression.banned_cls、levelup/medic_max）；Ⅱ 另加回复 ×0.7（同医疗短缺的四个乘数）
-	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "ok",
-		"lv": [6, 16], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
+	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "human",
+		"lv": [1, 2], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
 		"eff": [{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}},
 			{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}, "bm": {"sustain/base_regen_mult": 0.7, "squad/regen_per_member": 0.7, "pickup/heal_kill_chance": 0.7, "crate/pack_pct": 0.7}}]},
 	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
