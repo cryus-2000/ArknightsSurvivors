@@ -74,12 +74,6 @@ const ENTRIES := [
 	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "ok",
 		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
-	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
-	# S10 加强（§14.11）：护卫不掉经验 / 不充能（barren），护卫活着时精英受到伤害 −50%（enemy/elite_guard_dr）。S9 机器人不疼的原因：护卫是白送的经验
-	# v0.9（§14.13）：减伤 −85% / −95%，护卫不清掉精英几乎打不动（60 秒后照旧失效）
-	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
-		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%"],
-		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.85}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.95}}]},
 	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd。S10 加强（§14.11）：小队不掉经验（barren）、更密更多；
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
 	# v0.9（§14.13）：小队生命 ×5 / ×6、移速 ×1.4 / ×1.5（enemy/hunt_hp_mult、hunt_spd_mult）；狙击 snipe_hp_frac 0.4 / 0.54（× bullet_dmg_mult 0.75 ≈ 30% / 40% 最大生命），锁定段 0.15 / 0.08 秒（S12 机器人照躲）。画面同 v2 录像
@@ -114,7 +108,7 @@ const ENTRIES := [
 ]
 
 ## 下板条目：v0.9（docs/425 §14.13，12-09 用户「收不到真人数据」）把机器人测不到 1 级的纯数值条目下板，代码与键保留：
-## 物价上涨、战地救援、Boss 迅击
+## 物价上涨、战地救援、Boss 迅击；精英护卫（行为条目，S12 加强后机器人仍测不出，协调人 12-09 定下板）
 const SHELVED := [
 	{"id": "pricey", "name": "物价上涨", "short": "物价上涨", "group": 2, "icon": "affix", "cal": "human",
 		"lv": [1], "fx": ["商店价格 +60%"],
@@ -126,6 +120,12 @@ const SHELVED := [
 	{"id": "boss_fast", "name": "Boss 迅击", "short": "Boss 迅击", "group": 4, "icon": "warn", "cal": "human",
 		"lv": [1, 3], "fx": ["Boss 招式预警缩短 15%", "Boss 招式预警缩短 25%，Boss 伤害 +15%"],
 		"eff": [{"dm": {"boss_warn": 0.85}}, {"dm": {"boss_warn": 0.75, "boss_dmg": 1.15}}]},
+	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
+	# S10 加强（§14.11）：护卫不掉经验 / 不充能（barren），护卫活着时精英受到伤害 −50%（enemy/elite_guard_dr）。S9 机器人不疼的原因：护卫是白送的经验
+	# v0.9（§14.13）：减伤 −85% / −95% 后 S12 机器人仍 ≈ 0 级（赢局不需要打精英，改数字无解），协调人 12-09 定下板
+	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
+		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%"],
+		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.85}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.95}}]},
 ]
 
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
