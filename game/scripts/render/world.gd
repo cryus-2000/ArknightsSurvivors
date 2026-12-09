@@ -716,70 +716,92 @@ func _draw_src_tell(f: Dictionary) -> void:
 	_src_tex(SrcCrystal.core(int(f.seed) % 4, st), (f.pos as Vector2) - Vector2(0, r0 * 0.6) + Vector2(shake, 0), gm, f.life < 0.12)
 
 
-## 源石残留爆开（kind src_flash，0.35 秒）：
-## 头 0.085 秒（2–3 帧）一团不规则实心金色爆闪：5 个哈希定位的团块并起来，芯黄白 → 金 → 暗橙外沿（4 像素格）；
-## 之后 7 小团深灰近黑粉尘往外飘，0.3 秒内缩小、按格散完，零星金色火星。没有褐色大块
+## 源石残留爆开（kind src_flash，0.4 秒，以伤害判定圆心为心、撑满判定半径 r）：
+## 0–0.05 秒：金团加黑晶块的不规则实心团从 0.35r 撑到 r（外缘按角度锯齿 ±10%，4 像素格，不画圈 / 盘去标范围）；
+## 0.05–0.17 秒保持（3–4 帧），外形 7 瓣 + 26 道尖角；芯黄白（很小）→ 金 → 琥珀 → 暗橙外缘，9 根黑色尖晶从芯往外顶穿火团；
+## 0.17–0.4 秒由外往里按格碎散：外圈先掉，留下的格子逐渐转暗（金 → 琥珀 → 深灰），最后剩芯几格散完
 func _draw_src_flash(f: Dictionary) -> void:
 	var t: float = f.max - f.life
 	var sd: int = int(f.get("seed", 0))
 	var c0: Vector2 = f.pos
-	var R: float = float(f.r) * 0.55
-	if t < 0.085:
-		var cells := {}
-		for q in 5:
-			var an: float = SrcCrystal.h(sd, q, 21) * TAU
-			var lc: Vector2 = c0 + Vector2(cos(an), sin(an) * 0.8) * R * (0.25 + 0.45 * SrcCrystal.h(sd, q, 22))
-			var lr: float = R * (0.24 + 0.2 * SrcCrystal.h(sd, q, 23)) * (0.8 if t < 0.03 else 1.0)
-			var n: int = int(ceil(lr / 4.0))
-			var l4: Vector2 = (lc * 0.25).floor()
-			for iy in range(-n, n + 1):
-				for ix in range(-n, n + 1):
-					var d: float = sqrt(float(ix * ix + iy * iy)) * 4.0 / lr
-					var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
-					# 外圈按格哈希啃掉，外形成不规则团块，不留圆边
-					if d > 1.0 or (d > 0.45 and SrcCrystal.h(sd + q, key.x & 255, key.y & 255) < (d - 0.45) * 1.8):
-						continue
-					if not cells.has(key) or float(cells[key]) > d:
-						cells[key] = d
-		for key in cells:
-			var d: float = cells[key]
-			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), Color(1.5, 1.2, 0.55) if d < 0.4 else (Color(1.35, 0.86, 0.22) if d < 0.78 else Color(0.85, 0.36, 0.07)))
-	if t > 0.07:   # 粉尘在金闪之后才出，不盖住爆闪
-		var u: float = clampf((t - 0.07) / 0.26, 0.0, 1.0)
-		for q in 7:
-			var an: float = TAU * (float(q) + 0.6 * SrcCrystal.h(sd, q, 24)) / 7.0
-			var dist: float = R * (0.4 + 0.9 * (1.0 - exp(-5.0 * u)))
-			var lc: Vector2 = c0 + Vector2(cos(an), sin(an) * 0.75) * dist - Vector2(0, 18.0 * u)
-			var lr: float = (7.0 + 5.0 * SrcCrystal.h(sd, q, 25)) * (1.0 - 0.6 * u)
-			var n: int = int(ceil(lr / 4.0))
-			var l4: Vector2 = (lc * 0.25).floor()
-			for iy in range(-n, n + 1):
-				for ix in range(-n, n + 1):
-					var d: float = sqrt(float(ix * ix + iy * iy)) * 4.0 / lr
-					var hf: float = SrcCrystal.h(sd + q, ix + 8, iy + 8)
-					if d > 1.0 or hf < u * 1.2 - (1.0 - d) * 0.3:
-						continue
-					var col: Color = Color(0.08, 0.075, 0.08) if hf < 0.4 else (Color(0.15, 0.145, 0.155) if hf < 0.8 else Color(0.25, 0.245, 0.26))
-					if hf > 0.94 and u < 0.6:
-						col = Color(1.35, 0.86, 0.22)   # 火星
-					_px_rect((l4 + Vector2(ix, iy)) * 4.0, Vector2(4, 4), col)
+	var R: float = float(f.r)
+	var grow: float = lerpf(0.35, 1.0, clampf(t / 0.05, 0.0, 1.0))
+	var u: float = clampf((t - 0.17) / 0.23, 0.0, 1.0)   # 碎散进度
+	var n: int = int(ceil(R * 1.12 / 4.0))
+	var l4: Vector2 = (c0 * 0.25).floor()
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var v := Vector2(ix, iy) * 4.0
+			var an: float = atan2(v.y, v.x)
+			var a7: float = (an + PI) / TAU * 7.0
+			var lobe: float = lerpf(SrcCrystal.h(sd, int(a7) % 7, 31), SrcCrystal.h(sd, (int(a7) + 1) % 7, 31), smoothstep(0.0, 1.0, fposmod(a7, 1.0)))
+			var spk: float = SrcCrystal.h(sd, int((an + PI) / TAU * 26.0) % 26, 32)   # 26 道尖角
+			var rr: float = R * grow * (0.74 + 0.4 * lobe + (0.3 * (spk - 0.5) if spk > 0.5 else 0.0))
+			var d: float = v.length() / rr
+			if d > 1.0:
+				continue
+			var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
+			var hf: float = SrcCrystal.h(sd, key.x & 255, key.y & 255)
+
+			# 由外往里按格掉：阈值从 1 往 0 收，加一点格子噪声让边缘碎
+			if u > 0.0 and d > 1.0 - u * 1.15 + (hf - 0.5) * 0.25:
+				continue
+			var col: Color
+			# 黑晶：9 根从芯往外顶的尖晶（楔形，根宽梢尖），沿径向贯穿火团
+			var blk: bool = hf < 0.06
+			if d > 0.2:
+				for k in 9:
+					var ak: float = TAU * (float(k) + 0.6 * SrcCrystal.h(sd, k, 33)) / 9.0 - PI
+					var dd: float = absf(wrapf(an - ak, -PI, PI)) * v.length()
+					if dd < 9.0 * (1.05 - d) * (0.7 + 0.6 * SrcCrystal.h(sd, k, 34)):
+						blk = true
+						break
+			if blk:
+				col = Color(0.05, 0.045, 0.05) if hf < 0.7 else Color(0.2, 0.19, 0.21)   # 黑晶块（带一点冷灰晶面）
+			elif d < 0.22:
+				col = Color(1.4, 1.1, 0.5)
+			elif d < 0.5:
+				col = Color(1.2, 0.74, 0.18)
+			elif d < 0.8:
+				col = Color(0.95, 0.45, 0.09)
+			else:
+				col = Color(0.55, 0.2, 0.04)
+			if u > 0.0 and not blk:   # 碎散时转暗：金 → 琥珀 → 深灰
+				col = col.lerp(Color(0.85, 0.42, 0.08), clampf(u * 1.6, 0.0, 1.0)).lerp(Color(0.14, 0.13, 0.14), clampf(u * 1.6 - 0.6, 0.0, 1.0))
+			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), col)
 
 
-## 源石残留爆开时飞出的黑金晶块（kind src_shards，0.6 秒）：n 块烘好的小粗晶（1 倍约 18–24 像素长），按哈希定方向 / 速度，
-## 带阻尼 + 重力；不旋转（保持像素一致），最后 0.08 秒消失
+## 源石残留爆开时的黑金碎晶块（kind src_shards，0.35 秒）：n 块，方向按哈希散布在不规则扇区（不围成整圈），
+## 初速 1300–1800 像素 / 秒、阻尼小，一直在飞不落地停；前 0.14 秒是烘好的小粗晶，每 0.04 秒换一个变体当作旋转，身后 3 格琥珀拖尾；
+## 之后碎成 3 个 4 像素小格继续往外飞、变暗、0.35 秒前散完
 func _draw_src_shards(f: Dictionary) -> void:
 	var t: float = f.max - f.life
-	if f.life < 0.08 or t < 0.06:   # 等金闪那 2 帧过去再飞出，免得把爆闪盖成半个圆
+	if t < 0.04:   # 让爆燃先撑开
 		return
+	var tt: float = t - 0.04
 	var sd: int = int(f.seed)
-	var n: int = int(f.get("n", 8))
+	var n: int = int(f.get("n", 6))
+	var base: float = SrcCrystal.h(sd, 0, 40) * TAU
 	tb_flush()
 	for q in n:
-		var an: float = TAU * (float(q) + 0.7 * SrcCrystal.h(sd, q, 14)) / float(n)
-		var spd: float = 240.0 + 200.0 * SrcCrystal.h(sd, q, 15)
-		var dist: float = spd * (1.0 - exp(-4.0 * t)) / 4.0
-		var p: Vector2 = (f.pos as Vector2) + Vector2(cos(an), sin(an) * 0.8) * dist + Vector2(0, 300.0 * t * t)
-		_src_tex(SrcCrystal.chunk((sd + q) % 6), p, 0.9)
+		var an: float = base + TAU * (float(q) + 0.8 * SrcCrystal.h(sd, q, 41)) / float(n) * 0.82   # 只铺约 300°，留一个缺口
+		var spd: float = 1300.0 + 500.0 * SrcCrystal.h(sd, q, 42)
+		var dirv := Vector2(cos(an), sin(an) * 0.8)
+		var dist: float = spd * (1.0 - exp(-1.5 * tt)) / 1.5
+		var p: Vector2 = (f.pos as Vector2) + dirv * dist + Vector2(0, 160.0 * tt * tt)
+		if tt < 0.14:
+			for k in 3:   # 拖尾
+				_px_rect(((p - dirv * float(k + 1) * 7.0) * 0.25).floor() * 4.0, Vector2(4, 4), Color(1.1, 0.6, 0.12).lerp(Color(0.35, 0.15, 0.04), float(k) / 2.0))
+			_src_tex(SrcCrystal.chunk((sd + q + int(tt / 0.04)) % 6), p, 0.95)
+		else:
+			var v: float = clampf((tt - 0.14) / 0.17, 0.0, 1.0)
+			if v >= 1.0:
+				continue
+			for k in 3:
+				var off := Vector2.from_angle(an + (float(k) - 1.0) * 0.7) * 26.0 * v
+				var col: Color = Color(0.06, 0.055, 0.06) if k != 1 else Color(1.05, 0.62, 0.14).lerp(Color(0.3, 0.13, 0.04), v)
+				if v < 0.85 - 0.25 * float(k):
+					_px_rect(((p + off) * 0.25).floor() * 4.0, Vector2(4, 4), col)
 
 
 func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:
