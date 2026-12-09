@@ -113,6 +113,11 @@ func _hunt_spawn(ang: float) -> void:
 		e.dormant = false
 		e["rush"] = Bal.v("enemy/hunt_rush", 2.8)   # 冲锋段倍速（run/enemies.gd 合围冲锋同一套）
 		e["cc_hunt"] = true
+		# v0.9（§14.13）：更硬、更快——生命 × enemy/hunt_hp_mult、移速 × enemy/hunt_spd_mult（冲锋段与贴身后都算），画面不变
+		var hm: float = Bal.v("enemy/hunt_hp_mult", 1.0)
+		e.hp = float(e.hp) * hm
+		e.maxhp = float(e.maxhp) * hm
+		e.spd = float(e.spd) * Bal.v("enemy/hunt_spd_mult", 1.0)
 		e["barren"] = true   # S10（§14.11）：猎杀小队不掉经验 / 不充能 / 不触发藏品击杀
 		e["_cc_prev"] = e.pos
 		squads.append(e)
