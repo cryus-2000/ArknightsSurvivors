@@ -284,8 +284,8 @@ func _pack_phase(e: Dictionary) -> int:
 	return -1
 
 
-## HUD（hud.gd 大群箭头之后）：预警中的每一队在来向屏边（离边 100，避开四角 HUD）亮三枚大箭头指向队长 + 沿屏边一条橙色光带，
-## 越近出发闪得越快、箭头往里推；颜色取水月预警橙红（同大群来向）
+## HUD（hud.gd 大群箭头之后）：预警中的每一队在来向屏边（离边 100，避开四角 HUD）亮三枚大箭头指向队长，
+## 越近出发闪得越快、箭头往里推；颜色用猎手描边同色的信号红（12-10 删屏边半透明光带）
 func draw_hud(vs: Vector2) -> void:
 	if (hunts.is_empty() and packs.is_empty()) or g.panel.visible:
 		return
@@ -302,28 +302,15 @@ func draw_hud(vs: Vector2) -> void:
 		var ins := Vector2(vs.x / 2 - 100.0, vs.y / 2 - 100.0)
 		var ed: Vector2 = c + dir * minf(absf(ins.x / maxf(absf(dir.x), 0.01)), absf(ins.y / maxf(absf(dir.y), 0.01)))
 		var pk := 0.5 + 0.5 * sin(g.t * (12.0 if lead > 0.6 else 24.0))
-		var col := Color(1.0, 0.36, 0.16)
-		# 屏边光带：箭头所在那条边，长 360，从边往里渐隐
-		var nrm: Vector2
-		if absf(dir.x) * ins.y > absf(dir.y) * ins.x:
-			nrm = Vector2(signf(dir.x), 0.0)
-		else:
-			nrm = Vector2(0.0, signf(dir.y))
-		var along := nrm.orthogonal()
-		var edge_pt: Vector2 = c + Vector2(nrm.x * vs.x / 2, nrm.y * vs.y / 2) + along * along.dot(ed - c)
-		var a0: float = 0.25 + 0.35 * pk
-		var q0 := edge_pt - along * 180.0
-		var q1 := edge_pt + along * 180.0
-		g.hud.draw_polygon(PackedVector2Array([q0, q1, q1 - nrm * 70.0, q0 - nrm * 70.0]),
-			PackedColorArray([Color(col, a0), Color(col, a0), Color(col, 0.0), Color(col, 0.0)]))
+		var col := HUNTER_RIM   # 12-10 协调人：箭头用描边同色信号红（不用橙，免得和源石混淆）；屏边半透明光带已删
 		for j in 3:
 			var tip: Vector2 = ed - dir * (20.0 + 34.0 * j + 18.0 * k + 6.0 * pk)
 			var sd := dir.orthogonal() * 26.0
 			var back := tip + dir * 26.0
 			var pts := PackedVector2Array([tip, back + sd, back + dir * -4.0, back - sd])
 			g.hud.draw_colored_polygon(pts, Color(0.05, 0.02, 0.02, 0.6))
-			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(col.r, col.g, col.b, 1.0 - 0.22 * j), 7.0)
-			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(1.0, 0.9, 0.75, (0.7 - 0.2 * j) * pk), 2.5)
+			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(minf(col.r, 1.0), col.g, col.b, 1.0 - 0.22 * j), 7.0)
+			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(1.0, 0.62, 0.58, (0.7 - 0.2 * j) * pk), 2.5)
 
 
 # ---------------------------------------------------------------- 狙击压制
