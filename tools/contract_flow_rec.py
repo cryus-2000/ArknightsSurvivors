@@ -14,8 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 OUT = os.path.join(ROOT, "build", "contract_flow_rec")
 SEGS = [
-    ("deep_sea", "水月 · 危机合约界面全流程（结算前跳过局内）", ["--theme=deep_sea", "--ccrec=20:skadi:702"]),
-    ("sami", "萨米 · 危机合约界面全流程（结算前跳过局内）", ["--theme=sami", "--ccrec=15:skadi:731"]),
+    ("deep_sea", "水月 · 危机合约全流程（出发后跳过局内）", ["--theme=deep_sea", "--ccrec=20:skadi:702"]),
+    ("sami", "萨米 · 危机合约全流程（出发后跳过局内）", ["--theme=sami", "--ccrec=15:skadi:731"]),
 ]
 
 

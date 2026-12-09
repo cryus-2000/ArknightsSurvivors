@@ -1,7 +1,7 @@
 extends Node
 ## 危机合约界面全流程演示录帧（docs/425 §10，12-09 审片用）：--ccflow（配 --fixed-fps 30 --ccopen --shotdir=…）。
-## 标题开场 → 焦点从集结出发按 → 移到合约入口（悬停）→ Enter（白闪 + 三角格转场）→ 主页入场 → Enter 进条目板 →
-## 逐格点级（弹出 / 同条目换级横滑 / 跨条目互斥降级抖动 / 取消）→ 结算（示例结果，跳过局内）→ Esc 回通道主页（排行进场）。
+## 标题开场 → 焦点移到左侧「危机合约」警示行（悬停：暗红扫满）→ Enter（白闪 + 三角格转场）→ 主页入场 → Enter 进条目板 →
+## 逐格点级（弹出 / 同条目换级横滑 / 跨条目互斥降级抖动 / 取消）→ 出发（不 arm、不写存档，直接进选队长页）→ 结算（示例结果，跳过局内）→ Esc 回通道主页（排行进场）。
 ## 每个渲染帧存 rec_<帧>.png 到 --shotdir，结束打印 CCFLOW end frames=N 后退出。只在开发版由 title._ready 挂上；不写存档（不按「开始行动」）。
 const CD = preload("res://scripts/screens/contract_data.gd")
 
@@ -12,7 +12,7 @@ var _done := {}
 
 ## [秒, 动作, 参数]
 const STEPS := [
-	[3.6, "key", KEY_RIGHT],
+	[3.2, "sel", 12],
 	[4.8, "key", KEY_ENTER],
 	[7.4, "key", KEY_ENTER],
 	[8.5, "tog", ["active", 1]],
@@ -24,9 +24,10 @@ const STEPS := [
 	[12.4, "tog", ["active", 3]],
 	[13.0, "tog", ["stim", 2]],
 	[13.6, "tog", ["erosion", 2]],
-	[14.8, "res", null],
-	[19.2, "key", KEY_ESCAPE],
-	[22.0, "end", null],
+	[14.6, "go", null],
+	[17.4, "res", null],
+	[21.8, "key", KEY_ESCAPE],
+	[24.6, "end", null],
 ]
 ## --ccflow=entry：只录标题页合约入口（静止微动 → 6.5 秒选中看悬停），9.6 秒结束
 const STEPS_ENTRY := [
@@ -72,6 +73,10 @@ func _act(what: String, arg) -> void:
 			title.sel = int(arg)
 		"tog":
 			cc._toggle(str(arg[0]), int(arg[1]))
+		"go":   # 出发：同「开始行动」的画面走向（关合约层 → 标题页选队长），但不 Contract.arm（录像不写存档）
+			Sfx.play("ui_ok")
+			cc.visible = false
+			title._contract_captain()
 		"res":   # 跳过局内：用条目板当前组合拼一份示例结果（此前最高 = --ccrec 的等级，高过它 → 新纪录）；回主页时显示新纪录与上次合约
 			var r: Dictionary = title._cc_demo_result()
 			var hb: Array = cc._hub_best()

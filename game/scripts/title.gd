@@ -879,7 +879,7 @@ func _open_contract() -> void:
 	contract_ui.open("hub")
 
 
-## 标题页合约入口要的信息（title_jelly_menu._draw_cc）：开放与否、本主题最高合约等级、按下 / 被拒时刻
+## 标题页合约入口要的信息（title_jelly_menu 危机合约警示行）：开放与否、本主题最高合约等级、按下 / 被拒时刻
 var cc_press := -9.0
 var cc_deny := -9.0
 var _cc_best := -1
@@ -1088,8 +1088,6 @@ func _item_a(i: int) -> float:
 	if it.slot == "list":
 		var lst: Array = menu_lay.get("list", {}).get("ids", [])
 		return _seg(1.25 + 0.08 * maxi(0, lst.find(i)), 0.4)
-	if it.slot == "cc":
-		return _seg(1.75, 0.45)   # 危机合约入口：紧跟集结出发
 	return _seg(1.6, 0.5) if it.slot == "deploy" else _seg(2.0, 0.4)
 
 
@@ -1163,7 +1161,7 @@ func _draw_menu(vs: Vector2) -> void:
 		"a_logo": 0.0, "logo_tex": null, "a_list": a_list, "a_deploy": _item_a(0) * (0.35 if first else 1.0), "a_foot": _seg(2.0, 0.4),
 		"slide": 0.0 if Cfg.reduce_motion else 16.0, "dim": [] if R.active() else [7], "tickets": R.tickets() if R.active() else -1,
 		"sup_badge": preload("res://scripts/core/toy_support.gd").pending_tickets(), "sup_ready": preload("res://scripts/core/toy_support.gd").ready_tickets(),
-		"a_cc": _item_a(12), "cc": _cc_info()})   # 10-24 用户：没有凭证也能点进寻访看卡池
+		"cc": _cc_info()})   # 10-24 用户：没有凭证也能点进寻访看卡池
 	if first and not (guide or credits):
 		_draw_first_guide()
 	_draw_cc_hint(vs)
