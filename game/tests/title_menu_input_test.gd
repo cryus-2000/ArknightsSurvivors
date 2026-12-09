@@ -151,9 +151,15 @@ func one_layout(tag: String) -> void:
 	check(walk(4, [R]) == 3 and walk(3, [R]) == 5 and walk(5, [L, L]) == 4 and walk(4, [L]) == 4, tag + ": footer left / right")
 	if cp:
 		check(walk(2, [D]) == 4 and walk(4, [U]) == 2, tag + ": compact trial <-> footer")
-		check(walk(6, [R]) == 0 and walk(5, [R]) == 0 and walk(0, [L]) == 5 and walk(0, [D]) == 0, tag + ": compact deploy sits bottom-right")
+		check(walk(6, [R]) == 0 and walk(5, [R]) == 0 and walk(0, [L]) == 5, tag + ": compact deploy sits bottom-right")
+		# 危机合约入口（docs/425 §10.3）：紧凑版式在集结出发正下方
+		check(walk(0, [D]) == 12 and walk(12, [U]) == 0 and walk(12, [L]) == 5 and walk(12, [D]) == 12, tag + ": compact deploy <-> contract below")
+		check(title.menu_lay.rects[12].position.y >= title.menu_lay.rects[0].end.y - 1.0, tag + ": compact contract row under deploy")
 	else:
 		check(walk(2, [D]) == 0 and walk(0, [D]) == 4 and walk(3, [U]) == 0 and walk(5, [D]) == 5, tag + ": desktop list -> deploy -> footer")
+		# 危机合约入口：桌面在集结出发右侧并排，→ 进、← 回
+		check(walk(0, [R]) == 12 and walk(12, [L]) == 0 and walk(12, [U]) == 2 and walk(12, [D]) == 4, tag + ": desktop deploy <-> contract right")
+		check(title.menu_lay.rects[12].position.x >= title.menu_lay.rects[0].end.x - 1.0, tag + ": desktop contract right of deploy")
 	# 键盘
 	title.sel = 0
 	await key(KEY_UP)
@@ -170,7 +176,10 @@ func one_layout(tag: String) -> void:
 	check(title.sel == 4, tag + ": key left guide -> settings")
 	title.sel = 0
 	await key(KEY_TAB)
-	check(title.sel == 4, tag + ": tab deploy -> settings")
+	check(title.sel == 12, tag + ": tab deploy -> contract")
+	await key(KEY_TAB)
+	check(title.sel == 4, tag + ": tab contract -> settings")
+	await key(KEY_TAB, true)
 	await key(KEY_TAB, true)
 	check(title.sel == 0, tag + ": shift+tab -> deploy")
 	await key(KEY_ESCAPE)

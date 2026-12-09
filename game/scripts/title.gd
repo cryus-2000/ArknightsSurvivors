@@ -104,6 +104,10 @@ func _ready() -> void:
 	for a in Cfg.dev_args():
 		if a.begins_with("--ccdemo="):   # 截图：直接打开某一屏（结算没有真结果时用上次组合拼一份示例）
 			contract_ui.open.call_deferred(a.substr(9), _cc_demo_result() if a.substr(9).begins_with("res") and cc_res.is_empty() else cc_res)
+		elif a == "--ccflow":   # 录片：危机合约界面全流程（screens/contract_flow_rec.gd）
+			var fr: Node = preload("res://scripts/screens/contract_flow_rec.gd").new()
+			fr.title = self
+			add_child(fr)
 		elif a.begins_with("--ccshot="):
 			var at := float(a.substr(9))
 			get_tree().create_timer(at).timeout.connect(func():
@@ -870,6 +874,36 @@ func _open_contract() -> void:
 	contract_ui.open("hub")
 
 
+## 标题页合约入口要的信息（title_jelly_menu._draw_cc）：开放与否、本主题最高合约等级、按下 / 被拒时刻
+var cc_press := -9.0
+var cc_deny := -9.0
+var _cc_best := -1
+
+func _cc_info() -> Dictionary:
+	const Cm = preload("res://scripts/core/contract.gd")
+	if _cc_best < 0:   # 读一次存档就够（结算回来会重建标题场景）
+		_cc_best = int(Cm.record().get("top", 0))
+		for a in Cfg.dev_args():
+			if a.begins_with("--ccrec="):
+				_cc_best = int(a.substr(8).split(":")[0])
+	return {"open": Cm.channel_open(), "best": _cc_best, "press": cc_press, "deny": cc_deny}
+
+
+## 入口未开放时被点：底部一行提示 1.6 秒（淡入淡出各 0.15）
+func _draw_cc_hint(vs: Vector2) -> void:
+	var e := t - cc_deny
+	if e < 0.0 or e > 1.6:
+		return
+	var a := minf(1.0, minf(e / 0.15, (1.6 - e) / 0.15))
+	var s := "危机合约在通关一次常规难度后开放"
+	var fs := 16
+	var w: float = font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 40.0
+	var r := Rect2((vs.x - w) * 0.5, vs.y - 96.0 - Cfg.safe_insets()[3], w, 34.0)
+	draw_rect(r, Color(0.07, 0.07, 0.078, 0.9 * a))
+	draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(0.925, 0.29, 0.275, a))
+	UI.text(self, font, Vector2(r.position.x + 22.0, r.position.y + 23.0), s, fs, Color(1, 1, 1, a))
+
+
 ## 条目板「开始行动」/ 结算「同合约再来」：去选队长，选完直接出发（title_op_pick 的浪幕看 cc_go，不进难度页）
 func _contract_captain() -> void:
 	cc_go = true
@@ -996,6 +1030,16 @@ func _menu_set(i: int, _remember: bool) -> void:
 func _activate(i: int) -> void:
 	if transition.busy:
 		return
+	if i == 12:   # 危机合约（docs/425 §10.3）：未开放只抖一下 + 底部提示；开放时入口白闪，再从入口铺开三角格转场进通道主页
+		if not preload("res://scripts/core/contract.gd").channel_open():
+			cc_deny = t
+			Sfx.play("ui_move", -4.0, 0.6)
+			return
+		cc_press = t
+		Sfx.play("ui_ok")
+		var r12: Rect2 = menu_lay.get("rects", {}).get(12, Rect2())
+		transition.switch_tri(r12.get_center() if r12.size != Vector2.ZERO else size * 0.5, _open_contract)
+		return
 	Sfx.play("ui_ok")
 	match i:
 		0:
@@ -1015,8 +1059,6 @@ func _activate(i: int) -> void:
 			transition.switch_page(settings.open)
 		5:
 			get_tree().quit()
-		12:
-			transition.switch_page(_open_contract)   # 危机合约通道（docs/425 §10）
 		10:
 			open_support()   # 支持作者（docs/313）：浮层，不走转场
 		11:
@@ -1041,6 +1083,8 @@ func _item_a(i: int) -> float:
 	if it.slot == "list":
 		var lst: Array = menu_lay.get("list", {}).get("ids", [])
 		return _seg(1.25 + 0.08 * maxi(0, lst.find(i)), 0.4)
+	if it.slot == "cc":
+		return _seg(1.75, 0.45)   # 危机合约入口：紧跟集结出发
 	return _seg(1.6, 0.5) if it.slot == "deploy" else _seg(2.0, 0.4)
 
 
@@ -1113,9 +1157,11 @@ func _draw_menu(vs: Vector2) -> void:
 	Tiles.draw(self, menu_lay, {"font": font, "sel": sel, "water": menu_water, "now": t, "rm": Cfg.reduce_motion,
 		"a_logo": 0.0, "logo_tex": null, "a_list": a_list, "a_deploy": _item_a(0) * (0.35 if first else 1.0), "a_foot": _seg(2.0, 0.4),
 		"slide": 0.0 if Cfg.reduce_motion else 16.0, "dim": [] if R.active() else [7], "tickets": R.tickets() if R.active() else -1,
-		"sup_badge": preload("res://scripts/core/toy_support.gd").pending_tickets(), "sup_ready": preload("res://scripts/core/toy_support.gd").ready_tickets()})   # 10-24 用户：没有凭证也能点进寻访看卡池
+		"sup_badge": preload("res://scripts/core/toy_support.gd").pending_tickets(), "sup_ready": preload("res://scripts/core/toy_support.gd").ready_tickets(),
+		"a_cc": _item_a(12), "cc": _cc_info()})   # 10-24 用户：没有凭证也能点进寻访看卡池
 	if first and not (guide or credits):
 		_draw_first_guide()
+	_draw_cc_hint(vs)
 	# 声明（同人 · 非商业 · 与鹰角网络无关 · 致谢与声明）+ 版本：桌面右下，手机跟在底部一行后面
 	var ff := _seg(2.0, 0.4)
 	var lg: Dictionary = menu_lay.legal

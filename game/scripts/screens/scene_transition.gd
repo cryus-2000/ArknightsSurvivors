@@ -10,6 +10,10 @@ var slash := -1.0   # 斜切黑带进度 0–1（图鉴 C4' 打开，docs/58 §1
 ## shut：压暗段 0–1 = 暗幕浓度；opening 段 shut 1 → 0 = 扫线还剩多少没走（1 = 刚开始）。减少动态效果退回原来的短压暗
 var shut := -1.0
 var opening := false
+## 三角格铺开（危机合约通道，docs/62 §3.26 / docs/425 §10.3）：整屏按三角格切开，以入口为圆心由近到远逐格翻出（信号红前缘 → 炭黑），
+## 盖满换页，再同样由近到远逐格收走露出合约主页。tri：0–1 盖上、1–2 揭开；< 0 = 不在三角转场
+var tri := -1.0
+var tri_o := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -57,6 +61,68 @@ func switch_slash(change: Callable) -> void:
 		slash = -1.0
 		queue_redraw()
 		_unlock())
+
+## 三角格转场：0.3 秒盖上（out_cubic）→ 换页 → 0.32 秒揭开；减少动态效果退回普通切换
+func switch_tri(origin: Vector2, change: Callable) -> void:
+	if busy:
+		return
+	if Cfg.reduce_motion:
+		switch_page(change)
+		return
+	_lock()
+	tri_o = origin
+	tri = 0.0
+	tween = create_tween()
+	tween.tween_method(_set_tri, 0.0, 1.0, 0.3)
+	tween.tween_callback(change)
+	tween.tween_method(_set_tri, 1.0, 2.0, 0.32)
+	tween.tween_callback(func():
+		tri = -1.0
+		queue_redraw()
+		_unlock())
+
+
+func _set_tri(v: float) -> void:
+	tri = v
+	queue_redraw()
+
+
+const TRI_H := 60.0
+const TRI_INK := Color(0.071, 0.071, 0.078)   # 合约炭黑 #121214（contract_ui.BG）
+const TRI_RED := Color(0.784, 0.157, 0.176)
+const TRI_RED_HI := Color(0.925, 0.29, 0.275)
+
+
+func _draw_tri() -> void:
+	var h := TRI_H
+	var tw := h * 1.1547   # 正三角边长
+	var cover := tri <= 1.0
+	var e := tri if cover else tri - 1.0
+	var maxd := 0.0
+	for cnr in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+		maxd = maxf(maxd, tri_o.distance_to(cnr))
+	maxd = maxf(maxd, 1.0)
+	var rows := int(ceil(size.y / h)) + 1
+	var cols := int(ceil(size.x / (tw * 0.5))) + 2
+	for ry in rows:
+		var y0 := ry * h
+		for cx in range(-1, cols):
+			var up := (cx + ry) % 2 == 0
+			var x0 := cx * tw * 0.5
+			var a := Vector2(x0, y0 + h) if up else Vector2(x0, y0)
+			var b := Vector2(x0 + tw, y0 + h) if up else Vector2(x0 + tw, y0)
+			var c := Vector2(x0 + tw * 0.5, y0) if up else Vector2(x0 + tw * 0.5, y0 + h)
+			var ctr := (a + b + c) / 3.0
+			var dl := ctr.distance_to(tri_o) / maxd * 0.55
+			var q := clampf((e - dl) / 0.45, 0.0, 1.0)
+			q = floorf(q * 3.0) / 3.0   # 三档硬切（像素风 steps(3)）
+			if not cover:
+				q = 1.0 - q
+			if q <= 0.0:
+				continue
+			var col := TRI_INK if q >= 1.0 else (TRI_RED_HI if q < 0.5 else TRI_RED)
+			draw_colored_polygon(PackedVector2Array([ctr + (a - ctr) * q, ctr + (b - ctr) * q, ctr + (c - ctr) * q]), col)
+
 
 func _set_slash(v: float) -> void:
 	slash = v
@@ -106,6 +172,9 @@ func _set_opacity(value: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if tri >= 0.0:
+		_draw_tri()
+		return
 	if slash >= 0.0:
 		_draw_slash()
 		return

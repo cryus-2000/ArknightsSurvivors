@@ -19,7 +19,9 @@ const MENU := [
 	# B站 Toy「支持作者」奖励（docs/313）：只在 Toy 版、有奖励项时出现（title._menu_ids）。11-08 用户嫌底部一行太隐蔽，提到左侧入口，
 	# 还有没领的奖励时带「领 N 张」角标（N = 没领的项 × 每项张数，st.sup_badge）
 	{"id": 10, "cn": "支持作者", "en": "SUPPORT", "slot": "list", "icon": "support", "tier": 1},
-	{"id": 12, "cn": "危机合约", "en": "CONTINGENCY", "slot": "list", "icon": "contract", "tier": 2},   # 12-03 危机合约独立通道（docs/425 §10；screens/contract_screen.gd），通关常规后开放
+	# 12-03 危机合约独立通道（docs/425 §10；screens/contract_screen.gd）。12-09 按 §10.3 从左侧列表挪到「集结出发」旁：
+	# 桌面在圆盘右侧并排一块中号入口，紧凑版式（手机）在集结出发正下方一行；通关常规后开放
+	{"id": 12, "cn": "危机合约", "en": "CONTINGENCY", "slot": "cc", "icon": "contract"},
 	{"id": 2, "cn": "Boss 演练", "en": "TRIAL", "slot": "list", "icon": "trial", "tier": 2, "tag": "测试版"},
 	{"id": 11, "cn": "切换主题", "en": "THEME", "slot": "foot"},   # 11-25 一包多主题（docs/416）：包里能选的主题 ≥ 2 才出现（title._menu_ids）；放底部一行，不挤左侧列表与集结出发
 	{"id": 4, "cn": "设置", "en": "SETTINGS", "slot": "foot"},
@@ -56,10 +58,10 @@ static func item(id: int) -> Dictionary:
 	return {}
 
 
-## 可见顺序（Tab 线性走）：左侧入口 → 集结出发 → 底部一行
+## 可见顺序（Tab 线性走）：左侧入口 → 集结出发 → 危机合约 → 底部一行
 static func order() -> Array:
 	var out: Array = []
-	for slot in ["list", "deploy", "foot"]:
+	for slot in ["list", "deploy", "cc", "foot"]:
 		for m in MENU:
 			if m.slot == slot:
 				out.append(int(m.id))
@@ -75,14 +77,33 @@ static func linear(ids: Array, sel: int, step: int) -> int:
 
 ## 分组导航（不循环）：左侧入口上下走；桌面版式 入口 ↓ 集结出发 ↓ 底部一行（↓ 落到第一项）、↑ 反向；底部一行 ← → 走。
 ## 紧凑版式（集结出发在右下）：入口 ↓ 底部一行、入口 → 集结出发、底部一行最右再 → 集结出发、集结出发 ← 底部最后一项 / ↑ 最后一个入口
+## 危机合约（docs/425 §10.3）：桌面 集结出发 → 合约、合约 ← 集结出发 / ↑ 最后一个入口 / ↓ 底部第一项；
+## 紧凑 集结出发 ↓ 合约、合约 ↑ 集结出发 / ← 底部最后一项，底部一行最右 → 仍到集结出发
 static func nav(lay: Dictionary, sel: int, d: Vector2i) -> int:
 	var lst: Array = lay.list.ids
 	var ft: Array = lay.foot.ids
 	var has_d: bool = lay.rects.has(0)
+	var has_c: bool = lay.rects.has(12)
 	var cp: bool = lay.compact
 	var li := lst.find(sel)
 	var fi := ft.find(sel)
 	var out := sel
+	if sel == 12:
+		if cp:
+			if d.y < 0 and has_d:
+				out = 0
+			elif d.x < 0 and not ft.is_empty():
+				out = ft[ft.size() - 1]
+		else:
+			if d.x < 0 and has_d:
+				out = 0
+			elif d.y < 0 and not lst.is_empty():
+				out = lst[lst.size() - 1]
+			elif d.y > 0 and not ft.is_empty():
+				out = ft[0]
+		return out
+	if sel == 0 and has_c and ((d.x > 0 and not cp) or (d.y > 0 and cp)):
+		return 12
 	if li >= 0:
 		if d.y != 0:
 			out = lst[li + d.y] if li + d.y >= 0 and li + d.y < lst.size() else sel
@@ -156,6 +177,8 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 		lay.list = {"o": Vector2(lm - 4.0, ly), "k": k, "ids": list_ids}
 		dk = clampf(vs.y / 600.0, 0.7, 0.92)
 		dO = Vector2(rm - 320.0 * dk, bm - 178.0 * dk)
+		if ids.has(12):   # 合约入口占集结出发正下方一行：圆盘整体上移一行
+			dO.y -= _cc_row_h(dk, touch) + 6.0
 		fk = 0.9
 		fo = Vector2(lm, bm - 48.0)
 	lay.logo = {"o": lo, "k": lk}
@@ -169,6 +192,13 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 	lay.deploy = {"o": dO, "k": dk}
 	if ids.has(0):
 		lay.rects[0] = Rect2(dO, Vector2(320, 176) * dk)
+	if ids.has(12):
+		if compact:   # 正下方一行（宽同圆盘）
+			var ch := _cc_row_h(dk, touch)
+			lay.cc = {"r": Rect2(dO.x + 8.0 * dk, dO.y + 182.0 * dk, 304.0 * dk, ch), "k": dk, "row": true}
+		else:   # 圆盘右侧并排一块中号入口，竖直对齐圆盘中心
+			lay.cc = {"r": Rect2(dO.x + 340.0, dO.y + 30.0, 244.0, 100.0), "k": 1.0, "row": false}
+		lay.rects[12] = lay.cc.r
 	# 底部一行：各项文字宽度排开，中间「/」
 	var xs: Array = []
 	var x := 7.0
@@ -187,9 +217,16 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 	lay.foot = {"o": fo, "k": fk, "ids": foot_ids, "xs": xs, "end": fo.x + x * fk}
 	if compact:
 		lay.legal = {"pos": Vector2(maxf(fo.x + x * fk + 28.0, fo.x), fo.y + 30.0 * fk), "align": "l", "max_x": dO.x - 16.0}
+		if lay.has("cc"):
+			lay.legal.max_x = minf(lay.legal.max_x, lay.cc.r.position.x - 16.0)
 	else:
 		lay.legal = {"pos": Vector2(vs.x - 48.0 - ir, vs.y - 24.0 - ib), "align": "r", "max_x": vs.x}
 	return lay
+
+
+## 紧凑版式合约入口一行的高度（触屏至少 44 逻辑像素）
+static func _cc_row_h(dk: float, touch: bool) -> float:
+	return maxf(54.0 * dk, 44.0 if touch else 0.0)
 
 
 ## 左侧入口逐行排：组小标题 + 各档行高（触屏时一行至少 44 逻辑像素高，内容在行内竖直居中）
@@ -269,6 +306,8 @@ static func draw(ci: CanvasItem, lay: Dictionary, st: Dictionary) -> void:
 		_draw_row(ci, o, lst.k, font, item(r.id), TIERS[r.tier], st.water[r.id], a, st.dim.has(r.id), st.tickets if r.id == 7 else -1, int(st.get("sup_badge", 0)) if r.id == 10 else 0, int(st.get("sup_ready", 0)) > 0 and r.id == 10)
 	if lay.rects.has(0) and st.a_deploy > 0.0:
 		_draw_deploy(ci, lay.deploy.o, lay.deploy.k, font, st.water[0], st.a_deploy, st.now, st.rm)
+	if lay.has("cc") and float(st.get("a_cc", 0.0)) > 0.0:
+		_draw_cc(ci, lay.cc, font, st.water[12], float(st.a_cc), st)
 	if st.a_foot > 0.0:
 		_draw_foot(ci, lay.foot, font, st.water, st.a_foot)
 
@@ -494,3 +533,112 @@ static func _draw_foot(ci: CanvasItem, f: Dictionary, font: Font, water: Array, 
 		_txt(ci, font, o + Vector2(x, 12) * k, item(id).cn, fs, _fa(Color(0.776, 0.831, 0.863).lerp(Color.WHITE, w), a))
 		if w > 0.0:
 			ci.draw_line(o + Vector2(x, 36) * k, o + Vector2(x + tw * w, 36) * k, _fa(C, a), 2.0)
+
+
+# ---------------------------------------------------------------- 危机合约入口（docs/425 §10.3，12-09）
+## 合约通道专属配色例外（§10.2.2）：黑 / 白 / 信号红，不用标题的青色。桌面 = 圆盘右侧中号块（三角徽记 + 名 + 最高合约等级 + 三角链），
+## 紧凑 = 集结出发正下方一行（三角徽记 + 名 + 「最高 N」）。未开放：暗灰空盾 +「通关常规后开放」，点了只抖一下（title 底部给提示）。
+## 动效（docs/62 合约通道：三角为母题，不与标题青色底条混用）：
+##   悬停 / 焦点：信号红斜块从左扫入（T2，跟 water）、底部三角链按 steps 逐个点亮、徽记内三角翻成白；
+##   按下：整块下沉 2 像素 + 白闪（T1 120 ms）；未开放时按下：水平抖动 0.32 秒（减少动态效果时不抖，只闪）。
+## st.cc：{open, best, press（按下时刻，title.t）, deny（被拒时刻）}
+const CC_RED := Color(0.784, 0.157, 0.176)      # #c8282d 原作危机合约红（与 contract_ui.RED 同）
+const CC_RED_HI := Color(0.925, 0.29, 0.275)
+const CC_INK := Color(0.07, 0.07, 0.078)
+const CC_GREY := Color(0.627, 0.627, 0.659)
+
+
+static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a: float, st: Dictionary) -> void:
+	var info: Dictionary = st.get("cc", {})
+	var open: bool = info.get("open", false)
+	var best: int = int(info.get("best", 0))
+	var now: float = st.now
+	var rm: bool = st.rm
+	var k: float = cc.k
+	var row: bool = cc.row
+	var w := _ease(water)
+	var r: Rect2 = cc.r
+	var off := Vector2(-float(st.get("slide", 0.0)) * (1.0 - a), 0.0)
+	var pt: float = now - float(info.get("press", -9.0))
+	var dt: float = now - float(info.get("deny", -9.0))
+	if pt >= 0.0 and pt < 0.12 and not rm:
+		off.y += 2.0 * k
+	if dt >= 0.0 and dt < 0.32 and not rm:
+		off.x += round(sin(dt * 55.0) * 5.0 * k * (1.0 - dt / 0.32))
+	r.position += off
+	var o := r.position
+	var sz := r.size
+	var cut := minf(12.0 * k, sz.y * 0.22)
+	var shape := PackedVector2Array([o + Vector2(cut, 0), o + Vector2(sz.x, 0), o + Vector2(sz.x, sz.y - cut), o + Vector2(sz.x - cut, sz.y), o + Vector2(0, sz.y), o + Vector2(0, cut)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * (0.8 + 0.12 * w)))
+	# 悬停：信号红斜块从左扫入（右缘斜切，像原作合约选中横带）
+	if sz.x * w > cut + 2.0:   # 太窄时多边形会自交，先不画
+		var sw := sz.x * w
+		var sk := sz.y * 0.35
+		var band := PackedVector2Array([o + Vector2(0, cut), o + Vector2(cut, 0), o + Vector2(sw, 0), o + Vector2(maxf(0.0, sw - sk), sz.y), o + Vector2(0, sz.y)])
+		ci.draw_colored_polygon(band, _fa(CC_RED if open else Color(0.3, 0.3, 0.33), a * 0.3 * w))
+	var edge := _fa((CC_RED if open else Color(0.36, 0.36, 0.4)).lerp(CC_RED_HI if open else CC_GREY, w), a)
+	var loop := shape.duplicate()
+	loop.append(shape[0])
+	ci.draw_polyline(loop, edge, maxf(1.0, 1.3 * k))
+	ci.draw_rect(Rect2(o + Vector2(0, cut), Vector2(4.0 * k, sz.y - cut)), _fa(CC_RED_HI if open else Color(0.36, 0.36, 0.4), a))
+	# 徽记：信号红实心三角 + 内三角（悬停翻白）；未开放 = 暗灰空盾
+	var tc := Vector2(o.x + (sz.y * 0.5 + 8.0 * k if row else 42.0 * k), o.y + sz.y * 0.5)
+	var ts := (sz.y * 0.34) if row else 26.0 * k
+	if open:
+		ci.draw_colored_polygon(PackedVector2Array([tc + Vector2(0, -ts), tc + Vector2(ts * 1.1, ts * 0.85), tc + Vector2(-ts * 1.1, ts * 0.85)]), _fa(CC_RED, a))
+		var it := ts * 0.42
+		var ic := tc + Vector2(0, ts * 0.28)
+		ci.draw_colored_polygon(PackedVector2Array([ic + Vector2(0, -it), ic + Vector2(it * 1.1, it * 0.85), ic + Vector2(-it * 1.1, it * 0.85)]), _fa(CC_INK.lerp(Color.WHITE, w), a))
+	else:
+		var sh := PackedVector2Array([tc + Vector2(-ts, -ts * 0.9), tc + Vector2(ts, -ts * 0.9), tc + Vector2(ts, ts * 0.1), tc + Vector2(0, ts), tc + Vector2(-ts, ts * 0.1), tc + Vector2(-ts, -ts * 0.9)])
+		ci.draw_polyline(sh, _fa(Color(0.42, 0.42, 0.46), a), maxf(1.0, 1.6 * k))
+	var tx := tc.x + ts * 1.1 + 14.0 * k
+	var cn_col := Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64)
+	var right := o.x + sz.x - 14.0 * k
+	if row:
+		var fs := int(round(20 * k))
+		var cw := _txt(ci, font, Vector2(tx, o.y + (sz.y - fs * 1.3) * 0.5), "危机合约", fs, _fa(cn_col, a))
+		var vs := ("最高 %d" % best if best > 0 else "最高 —") if open else "通关常规后开放"
+		var vfs := int(round((18 if open else 13) * k))
+		if Cfg.phone_ui():
+			vfs = UI.phone_body_step(vfs)   # 和 _txt 画时同一字号，量宽才对
+		var vw: float = font.get_string_size(UI.Loc.s(vs), HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
+		_txt(ci, font, Vector2(right - vw, o.y + (sz.y - vfs * 1.3) * 0.5), vs, vfs, _fa(Color.WHITE if open and best > 0 else CC_GREY, a))
+		var efs := int(round(8 * k))
+		var ew := UI.cond(font).get_string_size("CONTINGENCY", HORIZONTAL_ALIGNMENT_LEFT, -1, efs).x + 11.0 * 2.0 * k
+		if not UI.Loc.en() and tx + cw + 8.0 * k + ew < right - vw - 12.0 * k:   # 装饰小英文放不下（手机字号放大后）就不画
+			_en(ci, font, Vector2(tx + cw + 8.0 * k, o.y + sz.y * 0.5 - 4.0 * k), "CONTINGENCY", efs, _fa(CC_GREY, a), 2.0 * k)
+	else:
+		var cw2 := _txt(ci, font, Vector2(tx, o.y + 16.0 * k), "危机合约", int(round(22 * k)), _fa(cn_col, a))
+		if not UI.Loc.en():
+			_en(ci, font, Vector2(tx + 1.0, o.y + 47.0 * k), "CONTINGENCY", int(round(8 * k)), _fa(CC_RED_HI if open else CC_GREY, a), 2.4 * k)
+		if not open:
+			_txt(ci, font, Vector2(tx, o.y + 64.0 * k), "通关常规后开放", int(round(12 * k)), _fa(CC_GREY, a))
+		# 右上：最高合约等级（没有纪录写「—」）
+		var lfs := int(round(10 * k))
+		var lw: float = font.get_string_size(UI.Loc.s("最高等级"), HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
+		_txt(ci, font, Vector2(right - lw, o.y + 12.0 * k), "最高等级", lfs, _fa(CC_GREY, a))
+		var vs2 := str(best) if open and best > 0 else "—"
+		var vfs2 := int(round(32 * k))
+		var vw2: float = font.get_string_size(vs2, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs2).x
+		var vcol := Color.WHITE if open and best > 0 else Color(0.45, 0.45, 0.5)
+		ci.draw_string(font, Vector2(right - vw2, o.y + 30.0 * k + font.get_ascent(vfs2) * 0.8), vs2, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs2, _fa(vcol, a))
+		# 底部三角链：悬停时按 steps 逐个点亮（▲▼ 交替，原作危机等级刻度的读法）
+		if open:
+			var n := 9
+			var lit := int(floor(w * n + 0.001)) if not rm else (n if w > 0.5 else 0)
+			var u := 7.0 * k
+			var cy := o.y + sz.y - 12.0 * k
+			var x0 := tx
+			for i in n:
+				var cx := x0 + i * u * 1.2
+				var up := i % 2 == 0
+				var col := CC_RED_HI if i < lit else Color(0.24, 0.24, 0.27)
+				var pts := PackedVector2Array([Vector2(cx, cy + (u * 0.5 if up else -u * 0.5)), Vector2(cx + u, cy + (u * 0.5 if up else -u * 0.5)), Vector2(cx + u * 0.5, cy + (-u * 0.5 if up else u * 0.5))])
+				ci.draw_colored_polygon(pts, _fa(col, a))
+	# 按下：白闪（T1）
+	if pt >= 0.0 and pt < 0.12:
+		ci.draw_colored_polygon(shape, Color(1, 1, 1, a * 0.35 * (1.0 - pt / 0.12)))
+	elif dt >= 0.0 and dt < 0.12:
+		ci.draw_colored_polygon(shape, Color(CC_RED_HI, a * 0.3 * (1.0 - dt / 0.12)))
