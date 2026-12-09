@@ -645,7 +645,7 @@ func _draw_ground_sprites() -> void:
 			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
-			if kind == "ice_sheet" or kind == "src_pool" or (kind == "gcrack" and f.get("ground", false)):
+			if kind == "ice_sheet" or kind == "src_pool" or kind == "src_tell" or kind == "src_flash" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
 			continue
 		var spec: Array = Game.V6_FRAMES[f.name]
@@ -668,6 +668,10 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	for f in candidates:
 		if f.kind == "src_pool" and f.life > 0.0 and pvr.has_point(f.pos):
 			_draw_src_pool(f)
+		elif f.kind == "src_tell" and f.life > 0.0 and pvr.has_point(f.pos):
+			_draw_src_tell(f)
+		elif f.kind == "src_flash" and f.life > 0.0 and pvr.has_point(f.pos):
+			_draw_src_flash(f)
 	tb_flush()
 	for sh in (g.shocks if not _dbg_shock else []):
 		if sh.get("ground", false):
@@ -676,34 +680,94 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	draw_warn_outlines(true)
 
 
-## 危机合约「源石残留」Ⅱ 伤害区（run/enemies.death_residue，kind src_pool）：不画实心圆盘 / 平滑环——
-## 贴地椭圆里按 4 像素格散落的暗褐源石污渍 + 外沿一圈按格断续的暗橙点（标出判定范围）+ 几颗闪烁的 2×4 结晶；出现 0.2 秒淡入、最后 0.6 秒淡出。
+## 危机合约「源石残留」伤害区（run/enemies.death_residue，kind src_pool）。12-09 协调人审片：暗红虚线圈在深色地面上看不见 →
+## 贴地的实心像素源石结晶碎渣：判定椭圆内按 4 像素格取一块不规则晶斑（格子按 seed 哈希留 / 空，外沿更稀，成碎块状而不是整盘），
+## 不透明暗橙底格 + 橙色晶面 + 2×4 亮晶尖；外沿几颗亮点轮流闪。持续时间内整体慢慢变暗，最后 0.3 秒淡出、出现 0.12 秒淡入。
 ## 位置按 seed 哈希取，不抽随机数；走 tb_* 合批
 func _draw_src_pool(f: Dictionary) -> void:
-	var a: float = clampf(f.life / 0.6, 0.0, 1.0) * clampf((f.max - f.life) / 0.2, 0.0, 1.0)
-	var c: Vector2 = ((f.pos as Vector2) * 0.5).floor() * 2.0
+	var a: float = clampf(f.life / 0.3, 0.0, 1.0) * clampf((f.max - f.life) / 0.12, 0.0, 1.0)
+	var dim: float = lerpf(1.0, 0.55, clampf(1.0 - f.life / f.max, 0.0, 1.0))   # 随时间暗下去
+	var c: Vector2 = ((f.pos as Vector2) * 0.25).floor() * 4.0
 	var r: float = f.r
 	var gy: float = g.combat.GROUND_Y
 	var sd: int = int(f.seed)
-	for q in 22:
-		var h: int = (sd * 131 + q * 977) & 4095
-		var an: float = float(h % 64) / 64.0 * TAU
-		var rd: float = sqrt(float((h >> 6) % 32) / 32.0) * r * 0.9
-		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.25).floor() * 4.0
-		_px_rect(p, Vector2(4, 4), Color(0.26, 0.13, 0.06, 0.5 * a))
-	for q in 20:
-		if (sd + q * 7) % 5 == 0:
-			continue   # 断口约两成
-		var an: float = TAU * q / 20.0
-		var p: Vector2 = ((c + Vector2(cos(an) * r, sin(an) * r * gy)) * 0.5).floor() * 2.0
-		_px_rect(p, Vector2(2, 2), Color(0.85, 0.42, 0.16, 0.6 * a))
-	for q in 5:
+	var n: int = int(ceil(r / 4.0))
+	var ny: int = int(ceil(r * gy / 4.0))
+	for iy in range(-ny, ny + 1):
+		for ix in range(-n, n + 1):
+			var dx: float = float(ix) * 4.0 / r
+			var dy: float = float(iy) * 4.0 / (r * gy)
+			var d2: float = dx * dx + dy * dy
+			if d2 > 1.0:
+				continue
+			var h: int = ((sd * 73856093) ^ ((ix + 64) * 19349663) ^ ((iy + 64) * 83492791)) & 1023
+			var keep: float = 0.9 - d2 * 0.75   # 中心几乎填满、外沿稀疏成碎块
+			if float(h) / 1024.0 > keep:
+				continue
+			var p: Vector2 = c + Vector2(ix * 4, iy * 4)
+			var tone: int = h % 5
+			var col: Color
+			if tone <= 1:
+				col = Color(0.36, 0.15, 0.06)
+			elif tone <= 3:
+				col = Color(0.78, 0.34, 0.1)
+			else:
+				col = Color(0.98, 0.55, 0.18)
+			_px_rect(p, Vector2(4, 4), Color(col.r * dim, col.g * dim, col.b * dim, a))
+	for q in 6:   # 晶尖：2×4 亮橙竖条，略高出地面
 		var h: int = (sd * 37 + q * 613) & 4095
 		var an: float = float(h % 64) / 64.0 * TAU
-		var rd: float = float((h >> 6) % 16) / 16.0 * r * 0.65
+		var rd: float = float((h >> 6) % 16) / 16.0 * r * 0.6
 		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
-		var on: bool = fmod(g.t * 2.0 + float(h % 7) * 0.37, 1.6) < 0.9
-		_px_rect(p - Vector2(0, 2), Vector2(2, 4), Color(1.0, 0.62, 0.26, (0.9 if on else 0.45) * a))
+		_px_rect(p - Vector2(0, 4), Vector2(2, 4), Color(1.0 * dim, 0.68 * dim, 0.3 * dim, a))
+	for q in 8:   # 外沿亮点轮流闪
+		var h: int = (sd * 131 + q * 977) & 4095
+		var an: float = TAU * (float(q) + float(h % 32) / 64.0) / 8.0
+		var p: Vector2 = ((c + Vector2(cos(an) * r * 0.85, sin(an) * r * 0.85 * gy)) * 0.5).floor() * 2.0
+		var on: bool = fmod(g.t * 3.0 + float(q) * 0.41, 1.2) < 0.45
+		if on:
+			_px_rect(p, Vector2(2, 2), Color(1.25, 0.95, 0.55, a))
+
+
+## 源石残留精英爆裂预警（kind src_tell，0.6 秒）：硬边 2×2 像素断续实线圈，从判定外沿（r）收到本体（r0）；
+## 圈内只撒少量实心橙点（按 seed 哈希、不铺底色），收到最后 0.15 秒点亮。不透明，不画半透明盘 / 细环
+func _draw_src_tell(f: Dictionary) -> void:
+	var k: float = clampf(1.0 - f.life / f.max, 0.0, 1.0)
+	var c: Vector2 = ((f.pos as Vector2) * 0.5).floor() * 2.0
+	var gy: float = g.combat.GROUND_Y
+	var rr: float = lerpf(float(f.r), float(f.r0), k * k)
+	var sd: int = int(f.seed)
+	var hot: bool = f.life < 0.15
+	var col := Color(1.2, 0.62, 0.2) if not hot else Color(1.5, 1.0, 0.55)
+	var segs: int = 18
+	for q in segs:
+		if q % 3 == 2:
+			continue   # 断口：每三段空一段
+		var a0: float = TAU * float(q) / segs + g.t * 1.5
+		for j in 3:
+			var an: float = a0 + TAU / segs * float(j) / 3.0
+			var p: Vector2 = ((c + Vector2(cos(an) * rr, sin(an) * rr * gy)) * 0.5).floor() * 2.0
+			_px_rect(p, Vector2(6, 6) if hot else Vector2(4, 4), col)
+	for q in 9:
+		var h: int = (sd * 211 + q * 389) & 4095
+		var an: float = float(h % 64) / 64.0 * TAU
+		var rd: float = sqrt(float((h >> 6) % 32) / 32.0) * float(f.r) * 0.85
+		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
+		if fmod(g.t * 6.0 + float(q) * 0.7, 1.0) < 0.6:
+			_px_rect(p, Vector2(4, 4), Color(0.95, 0.45, 0.14))
+
+
+## 源石残留爆开的一帧实心闪光（kind src_flash，0.07 秒）：只闪本体大小，4 像素格硬边实心圆，亮橙白
+func _draw_src_flash(f: Dictionary) -> void:
+	var c: Vector2 = ((f.pos as Vector2) * 0.25).floor() * 4.0 - Vector2(0, float(f.r) * 0.5)
+	var r: float = f.r
+	var n: int = int(ceil(r / 4.0))
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var d2: float = float(ix * ix + iy * iy) * 16.0
+			if d2 > r * r:
+				continue
+			_px_rect(c + Vector2(ix * 4, iy * 4), Vector2(4, 4), Color(1.6, 1.15, 0.7) if d2 < r * r * 0.4 else Color(1.3, 0.62, 0.22))
 
 
 func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:

@@ -730,8 +730,13 @@ func death_residue(e: Dictionary) -> void:
 			return
 		# 代理施法者：精英已死，预警按「圈形 + 施法者已死仍结算」照常走；用浅拷贝的小字典免得预警系统改写死者的姿势字段 / 触发进阶杂兵出手特效
 		var src := {"type": e.type, "boss": false, "elite": true, "dead": false, "pos": e.pos, "r": e.r, "dmg": e.dmg, "fx": 1.0, "hit_cap": e.get("hit_cap", 0.0)}
-		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": Bal.v("enemy/death_burst_r", 70.0), "act": "death_burst", "lock": false, "arts": true, "no_afx": true,
-			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve})
+		var br: float = Bal.v("enemy/death_burst_r", 70.0)
+		if Cfg.dev_args().has("--balance"):
+			print("CCREC burst t=%.2f pos=%s" % [g.t, str(e.pos - g.ppos)])
+		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": br, "act": "death_burst", "lock": false, "arts": true, "no_afx": true, "skin": "src_burst", "mark_rim": false,
+			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve, "body_r": float(e.r)})
+		g.fx.append({"kind": "src_tell", "pos": e.pos, "r": br, "r0": float(e.r), "life": 0.6, "max": 0.6, "enemy": true, "ground": true,
+			"seed": int(absf(e.pos.x) * 7.0 + absf(e.pos.y) * 13.0) & 1023})   # 画面：硬边断续像素圈从判定外沿收到本体（world._draw_src_tell）
 		return
 	if Bal.v("enemy/death_pool", 0.0) <= 0.0:
 		return
@@ -749,8 +754,11 @@ func death_residue(e: Dictionary) -> void:
 func _burst_resolve(w: Dictionary) -> void:
 	var p: Vector2 = w.pos
 	if g.ppos.distance_squared_to(p) < 640000.0:   # 800 以外不画（纯画面）
-		g.fx.append({"kind": "gcrack", "pos": p, "r": float(w.r) * 0.8, "life": 0.5, "max": 0.5, "col": Color(0.72, 0.38, 0.16), "enemy": true, "ground": true, "opts": {"n": 8}})
-		g.vfx.sparks(p, Vector2.UP, Color(1.3, 0.7, 0.3), 12, 240.0)
+		# 12-09 协调人审片：不铺白盘 / 地裂 —— 一帧只有本体大小的实心闪 + 实心源石碎块（带重力落地）+ 像素火花往外喷
+		g.fx.append({"kind": "src_flash", "pos": p, "r": maxf(10.0, float(w.get("body_r", 18.0))), "life": 0.07, "max": 0.07, "enemy": true, "ground": true})
+		g.vfx.motes(p, Vector2.ZERO, Color(0.95, 0.45, 0.14), 10, 300.0, 0.55, 520.0, 2.0, 4.0, PI)
+		g.vfx.motes(p, Vector2.ZERO, Color(0.42, 0.2, 0.08), 6, 220.0, 0.6, 520.0, 2.0, 4.0, PI)
+		g.vfx.motes(p, Vector2.ZERO, Color(1.0, 0.78, 0.4), 10, 380.0, 0.3, 0.0, 3.0, 2.0, PI)
 		Sfx.play("boom", -8.0, 1.25, 0.0)
 	g.tele.warn_damage(w)
 

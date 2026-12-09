@@ -259,7 +259,9 @@ func _stats_shot() -> bool:
 				return false
 			if _ss.dead:
 				var cz: String = str(_ss.cause)
-				if cz.begins_with("corrode@"):
+				if cz == "limit":
+					g.timed_out = true   # 危机合约「限时击破」超时判负的结算页截图（击倒者 = 限时击破，run_stats）
+				elif cz.begins_with("corrode@"):
 					g.telemetry.on_status("corrode", cz.substr(8), 40.0)
 					g.telemetry.on_lose(30.0, "corrode")
 				elif cz != "":
