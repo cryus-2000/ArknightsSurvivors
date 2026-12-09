@@ -149,7 +149,11 @@ func _hunt_spawn(a0: float, angs: Array) -> void:
 		e["cc_t0"] = g.t
 		e["cc_busy"] = 0.0
 		e["squad"] = true   # 头顶红 ▼ + 不进绘制缓存（同精英小队，render/world.gd；纯画面）
-		e["sfx_rim"] = HUNTER_RIM   # 12-09 协调人审片：1 倍尺寸下红描边看不见 → 四向偏移约 2 像素实心信号红（world.gd sfx_rim）
+		var hmk: int = int(Bal.v("enemy/hunt_mark", 0.0))   # 12-10 标识方案对照：0 旧粗描边 / 1 A 1 像素浅暖红 / 2 B 背光侧断边 / 3 C 只靠头顶标识
+		if hmk == 0:
+			e["sfx_rim"] = HUNTER_RIM   # 12-09 协调人审片：1 倍尺寸下红描边看不见 → 四向偏移约 2 像素实心信号红（world.gd sfx_rim）
+		else:
+			e["hunt_mark"] = hmk
 		e["draw_k"] = Bal.v("enemy/hunt_draw_k", 1.15)   # 身形 ×1.15（只放大画面，判定 e.r 不变）
 		e["silence_t"] = 1.0e9   # 封住自身招式（收割者收割 / 猎犬冲刺），只走猎杀小队的包抄 + 扑击
 		var hm: float = Bal.v("enemy/hunt_hp_mult", 1.0)

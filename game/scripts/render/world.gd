@@ -140,6 +140,7 @@ const ELITE_RIM_RGB := Color(0.55, 0.9, 1.0)
 ## 紧急作战精英小队（docs/161，e.squad）：危险红描边（> 1 抵消环境暗色）；颜色语言：红只给危险。脚下红光 10-26 用户去掉（「红色描边就可以」）；
 ## 原 (2.6, 0.45, 0.45) 过曲线后发粉，压低绿蓝通道成正红（10-26 第二次反馈）；身体本色不调
 const SQUAD_RIM_COL := Color(2.4, 0.16, 0.12, 0.95)
+const HUNT_MARK_COL := Color(0.847, 0.4, 0.353, 1.0)   # #d8665a 猎杀小队标识（12-10 用户「那一圈颜色太沉了，而且太浓」）
 var elite_rim := 0.0
 var elite_mark_v2 := false
 var elite_rim_col := Color(0, 0, 0, 0)
@@ -3401,7 +3402,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
-	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
+	var hmk: int = int(e.get("hunt_mark", 0))   # 猎杀小队标识方案（12-10 审 A / B / C，contract_foes 写；0 = 旧 2 像素信号红粗描边）
+	if hmk == 1 and g.tex.has(name + "_white"):   # A：整圈 1 像素浅暖红描边（小队在 elite_mark_v2 下不走下面的通用描边）
+		_espr_outline(name, frames, frame, bpos, sc, flip, HUNT_MARK_COL, anc, sq)
+	elif hmk == 2 and g.tex.has(name + "_white"):   # B：只在背光侧（上沿 + 后沿）露约 2 像素暖红边，本体盖住其余
+		_espr(name + "_white", frames, frame, bpos + Vector2(0, -2), sc, flip, HUNT_MARK_COL, anc, sq)
+		_espr(name + "_white", frames, frame, bpos + Vector2(2 if flip else -2, 0), sc, flip, HUNT_MARK_COL, anc, sq)
+	if hmk < 2 and g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
 		var oc := _boss_ol(str(e.type)) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
@@ -3411,6 +3418,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			oc = _ol_col(e)
 		if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
 			oc = _ol_col(e)
+		if hmk == 1:
+			oc = HUNT_MARK_COL   # A：1 像素浅暖红描边
 		if not e.elite and not e.boss and not e.get("squad", false):
 			oc.a *= ol_mul   # 后期满屏敌人时普通怪描边变淡，不再连成一片（EA 1.1；下限 render/declutter ol_floor，缺省 0.4）；精英 / Boss 不变
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)
