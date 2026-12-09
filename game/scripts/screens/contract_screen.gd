@@ -736,10 +736,7 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 	var bx := 408.0 + TUI.ptext_w(c, str(maxi(total, int(ceil(_tot)))), 5.0) + 22.0
 	CU.tri_bar(self, c, Vector2(bx, vs.y - 54), 30, mini(int(round(_tot)), 30), 7, 1.0)
 	_scale_ticks(c, Vector2(bx, vs.y - 54), 7, 1.0)
-	if total >= 18:
-		CU.icon(self, c, "warn", Vector2(vs.x - 430, vs.y - 38), 1.0, CU.RED_HI)
-		CU.txt(self, font, Vector2(vs.x - 410, vs.y - 48), "当前合约难度极大", 14, CU.RED_HI)
-		CU.txt(self, font, Vector2(vs.x - 410, vs.y - 28), "请谨慎行动", 14, CU.RED_HI)
+	# 原「当前合约难度极大 请谨慎行动」警告删（12-09 用户否推荐线一类提示，等级数字本身就够）
 	_btn(c, Rect2(vs.x - 268, vs.y - 62, 240, 48), "开始行动", "ENTER", true, 22, "main")
 
 
