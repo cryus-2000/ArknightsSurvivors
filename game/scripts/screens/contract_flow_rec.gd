@@ -19,7 +19,7 @@ const STEPS := [
 	[9.1, "tog", ["active", 2]],
 	[9.7, "tog", ["erosion", 2]],
 	[10.3, "tog", ["boss_hp", 3]],
-	[11.0, "tog", ["limit", 2]],
+	[11.0, "tog", ["hunt", 1]],
 	[11.8, "tog", ["spec", 1]],
 	[12.4, "tog", ["active", 3]],
 	[13.0, "tog", ["stim", 2]],
