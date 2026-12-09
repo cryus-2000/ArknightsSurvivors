@@ -574,7 +574,7 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 	var o := r.position
 	var sz := r.size
 	var sty := cc_style()
-	if not row and sty in ["a", "b", "c", "d"]:   # 12-09 外观方向审阅（--ccstyle）
+	if not row and sty in ["a", "b", "c", "d", "a1", "a2"]:   # 12-09 外观方向审阅（--ccstyle）
 		var shp: PackedVector2Array
 		match sty:
 			"a":
@@ -583,6 +583,10 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 				shp = _cc_b(ci, o, sz, font, open, best, w, a, now, rm)
 			"d":
 				shp = _cc_d(ci, o, sz, font, open, best, w, a, now, rm)
+			"a1":
+				shp = _cc_a1(ci, o, sz, font, open, best, w, a, now, rm)
+			"a2":
+				shp = _cc_a2(ci, o, sz, font, open, best, w, a, now, rm)
 			_:
 				shp = _cc_c(ci, o, sz, font, open, best, w, a, now, rm)
 		if pt >= 0.0 and pt < 0.12:
@@ -938,3 +942,119 @@ static func _cc_d(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: boo
 	ci.draw_colored_polygon(wb, _fa(Color(0.9, 0.9, 0.91) if open else Color(0.62, 0.62, 0.65), a))
 	_big_num(ci, font, o.x + W + 2, o.y + 34, str(best) if open and best > 0 else "—", 40, _fa(CC_INK, a))
 	return t2
+
+
+## A 重排（12-09 用户选 A「终端接口」，嫌排版怪）：共用 —— 面板 = 外框矩形，左上 / 右下斜切 12；四角外括号离面板四边同距 4（悬停 6、转红）；
+## 左侧引线从面板左缘中点伸出 18 像素，端点一个 6×6 节点
+static func _cc_frame(ci: CanvasItem, o: Vector2, sz: Vector2, open: bool, w: float, a: float) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x, y))
+	var shape := PackedVector2Array([P.call(12, 0), P.call(W, 0), P.call(W, H - 12), P.call(W - 12, H), P.call(0, H), P.call(0, 12)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * 0.92))
+	_poly_line(ci, shape, _fa(red.lerp(hi, w), a))
+	var g := 4.0 + roundf(2.0 * w)
+	var bc := _fa(Color(0.45, 0.45, 0.5).lerp(hi, w), a)
+	var L := 12.0
+	var x0 := -g - 2.0
+	var y0 := -g - 2.0
+	var x1 := W + g
+	var y1 := H + g
+	_hl(ci, o + Vector2(x0, y0), L, bc); _vl(ci, o + Vector2(x0, y0), L, bc)
+	_hl(ci, o + Vector2(x1 + 2.0 - L, y0), L, bc); _vl(ci, o + Vector2(x1, y0), L, bc)
+	_hl(ci, o + Vector2(x0, y1), L, bc); _vl(ci, o + Vector2(x0, y1 + 2.0 - L), L, bc)
+	_hl(ci, o + Vector2(x1 + 2.0 - L, y1), L, bc); _vl(ci, o + Vector2(x1, y1 + 2.0 - L), L, bc)
+	var ly := roundf(H * 0.5) - 1.0
+	_hl(ci, o + Vector2(-18, ly), 18.0, _fa(red.lerp(hi, w), a))
+	ci.draw_rect(Rect2(_sn(o + Vector2(-24, ly - 2)), Vector2(6, 6)), _fa(red.lerp(hi, w), a))
+	return shape
+
+
+static func _txt_w(font: Font, s: String, fs: int) -> float:
+	return font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+
+## A1 三栏：上下内边距 10、内容带 y 10..H-14；左栏红三角（高度撑满内容带）、中栏「危机合约」+ CONTINGENCY 左对齐、
+## 右栏等高红色数字块（「最高等级」小标在上、数字居中在下）；底边内侧一条刻度装饰线，红游标逐格跳（微动），悬停整条点亮
+static func _cc_a1(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var hi := CC_RED_HI if open else CC_GREY
+	var shape := _cc_frame(ci, o, sz, open, w, a)
+	var top := 10.0
+	var bot := H - 16.0
+	var mid := (top + bot) * 0.5
+	# 左栏
+	var ts := 22.0
+	_emblem(ci, o + Vector2(33, roundf(mid + 0.075 * ts)), ts, open, w, a)
+	# 中栏（标题组整体竖直居中）
+	var tfs := 24
+	var efs := 9
+	var gh := tfs * 1.25 + 4.0 + efs * 1.3
+	var gy := roundf(mid - gh * 0.5)
+	_txt(ci, font, o + Vector2(62, gy), "危机合约", tfs, _fa(Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64), a))
+	if not UI.Loc.en():
+		_en(ci, font, o + Vector2(63, gy + tfs * 1.25 + 4.0), "CONTINGENCY", efs, _fa(hi, a), 1.4)
+	# 右栏：等高数字块
+	var bw := 64.0
+	var bx := W - 10.0 - bw
+	ci.draw_rect(Rect2(_sn(o + Vector2(bx, top)), Vector2(bw, bot - top)), _fa((CC_RED if open else Color(0.3, 0.3, 0.33)).lerp(hi, w * 0.4), a))
+	var lfs := 12
+	var lw := _txt_w(font, "最高等级", lfs)
+	_txt(ci, font, _sn(o + Vector2(bx + (bw - lw) * 0.5, top + 5.0)), "最高等级", lfs, _fa(Color(1, 1, 1, 0.85), a))
+	var ns := str(best) if open and best > 0 else "—"
+	var nfs := 36
+	var nw: float = font.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+	ci.draw_string(font, _sn(o + Vector2(bx + (bw - nw) * 0.5, bot - 6.0)), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, _fa(Color.WHITE, a))
+	# 底边刻度装饰线
+	var ry := H - 9.0
+	var x0 := 14.0
+	var n := int((W - 28.0) / 6.0)
+	var cur := -1 if (rm or not open) else int(now / 0.25) % (n + 1)
+	for i in n + 1:
+		var lng := i % 5 == 0
+		var col := CC_RED_HI if (i == cur or w > 0.5) else Color(0.32, 0.32, 0.36)
+		_vl(ci, o + Vector2(x0 + i * 6.0, ry + (0.0 if lng else 2.0)), 4.0 if lng else 2.0, _fa(col, a), 1.0)
+	return shape
+
+
+## A2 上下两层：上层标题条（红三角 + 危机合约 / CONTINGENCY），中间一条分隔线；下层一行「最高等级 ─── 20」，
+## 引线上一个红点来回走（微动），数字右对齐放大。悬停：分隔线与引线转红、红点停在数字前
+static func _cc_a2(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	var shape := _cc_frame(ci, o, sz, open, w, a)
+	# 上层（y 8..50）
+	var ts := 15.0
+	_emblem(ci, o + Vector2(28, roundf(29 + 0.075 * ts)), ts, open, w, a)
+	_txt(ci, font, o + Vector2(52, 10), "危机合约", 22, _fa(Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64), a))
+	if not UI.Loc.en():
+		var ew := UI.cond(font).get_string_size("CONTINGENCY", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 10.0 * 1.4
+		_en(ci, font, o + Vector2(W - 14.0 - ew, 18), "CONTINGENCY", 9, _fa(hi, a), 1.4)
+	_hl(ci, o + Vector2(12, 52), W - 24.0, _fa(Color(0.32, 0.32, 0.36).lerp(hi, w), a))
+	# 下层（y 54..H-8）：标签左、数字右，基线一致
+	var base := H - 14.0
+	var lfs := 14
+	var lab := "最高等级" if open else "通关常规后开放"
+	var lw := _txt_w(font, lab, lfs)
+	ci.draw_rect(Rect2(_sn(o + Vector2(12, base - 17)), Vector2(4, 18)), _fa(red.lerp(hi, w), a))
+	_txt(ci, font, _sn(o + Vector2(22, base - lfs * 1.25)), lab, lfs, _fa(Color(0.85, 0.85, 0.88), a))
+	var ns := str(best) if open and best > 0 else "—"
+	var nfs := 38
+	var nw: float = font.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+	var nx := W - 14.0 - nw
+	ci.draw_string(font, _sn(o + Vector2(nx, base + 2.0)), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, _fa(Color.WHITE if open and best > 0 else Color(0.5, 0.5, 0.55), a))
+	var l0 := 22.0 + lw + 10.0
+	var l1 := nx - 10.0
+	if l1 > l0 + 8.0:
+		var lyy := base - 8.0
+		_hl(ci, o + Vector2(l0, lyy), l1 - l0, _fa(Color(0.36, 0.36, 0.4).lerp(hi, w), a))
+		if open:
+			var span := l1 - l0 - 6.0
+			var px := span if (rm or w > 0.5) else roundf(absf(fmod(now * 0.5, 2.0) - 1.0) * span / 2.0) * 2.0
+			ci.draw_rect(Rect2(_sn(o + Vector2(l0 + px, lyy - 2)), Vector2(6, 6)), _fa(CC_RED_HI, a))
+	return shape
