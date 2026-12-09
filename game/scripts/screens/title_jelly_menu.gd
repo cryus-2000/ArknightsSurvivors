@@ -80,6 +80,10 @@ static func menu() -> Array:
 				m.grp = 2
 			elif mm == "m1" and int(m.id) == 2:
 				m.grp = 2
+			elif mm == "n2" and int(m.id) == 12:   # N2：左侧列表里一行（与成长组同档字号，自带红色斜纹底条 + 警示角标）
+				m.slot = "list"
+				m.tier = 0
+				m.grp = -1
 			elif mm == "m2p" and int(m.id) == 2:   # M2+：两个出发口占满下半，Boss 演练挪进底部一行（排第一）
 				m.slot = "foot"
 			_menu_cache.append(m)
@@ -219,7 +223,7 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 			dO.y = fo.y - 6.0 - 176.0 * dk * 2.0 - 4.0
 		if merge_mode() != "":   # 并入方案：列表放不下时先上移（不高过 Logo 下方），再整列等比缩（最小 0.8）
 			var h1: float = _stack(list_ids, 1.0, touch).h
-			lay.list.o.y = maxf(lo.y + 98.0, minf(lay.list.o.y, dO.y - 12.0 - h1))
+			lay.list.o.y = maxf(lo.y + (124.0 if merge_mode() == "n3" else 98.0), minf(lay.list.o.y, dO.y - 12.0 - h1))
 			var avail: float = dO.y - 12.0 - lay.list.o.y
 			var kk := 1.0
 			while kk > (0.76 if merge_mode() == "m2p" else 0.8) and _stack(list_ids, kk, touch).h * kk > avail:
@@ -271,7 +275,13 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 		lay.rects[foot_ids[j]] = Rect2(fo + Vector2(x - 8.0, 25.0 - h / 2.0) * fk, Vector2(w + 16.0, h) * fk)
 		x += w
 	lay.foot = {"o": fo, "k": fk, "ids": foot_ids, "xs": xs, "end": fo.x + x * fk}
-	if ids.has(12) and merge_mode() == "m2p" and not compact:
+	if ids.has(12) and merge_mode() == "n1" and not compact:   # N1：集结出发表盘右缘挂一枚合约挂签（引线接表盘外圈）
+		lay.cc = {"r": Rect2(dO + Vector2(318.0, 88.0) * dk, Vector2(176.0, 50.0)), "k": 1.0, "row": false, "n1": true, "dO": dO, "dk": dk}
+		lay.rects[12] = lay.cc.r
+	elif ids.has(12) and merge_mode() == "n3" and not compact:   # N3：标题 Logo 下方一条窄横幅
+		lay.cc = {"r": Rect2(lo + Vector2(-4.0, 78.0), Vector2(300.0, 30.0)), "k": 1.0, "row": false, "n3": true}
+		lay.rects[12] = lay.cc.r
+	elif ids.has(12) and merge_mode() == "m2p" and not compact:
 		lay.cc = {"r": Rect2(dO.x, dO.y + 176.0 * dk + 4.0, 320.0 * dk, 176.0 * dk), "k": dk, "row": false, "m2": true, "pair": true}
 		lay.rects[12] = lay.cc.r
 	elif ids.has(12) and merge_mode() == "m2" and not compact:
@@ -382,7 +392,7 @@ static func draw(ci: CanvasItem, lay: Dictionary, st: Dictionary) -> void:
 		if a <= 0.0:
 			continue
 		var o: Vector2 = lst.o + Vector2(0, r.y + r.pad) * lst.k + Vector2(-st.slide * (1.0 - a), 0)
-		_draw_row(ci, o, lst.k, font, item(r.id), TIERS[r.tier], st.water[r.id], a, st.dim.has(r.id), st.tickets if r.id == 7 else -1, int(st.get("sup_badge", 0)) if r.id == 10 else 0, int(st.get("sup_ready", 0)) > 0 and r.id == 10, st.get("cc", {}) if r.id == 12 else {})
+		_draw_row(ci, o, lst.k, font, item(r.id), TIERS[r.tier], st.water[r.id], a, st.dim.has(r.id), st.tickets if r.id == 7 else -1, int(st.get("sup_badge", 0)) if r.id == 10 else 0, int(st.get("sup_ready", 0)) > 0 and r.id == 10, _cc_row_info(st) if r.id == 12 else {})
 	if lay.rects.has(0) and st.a_deploy > 0.0:
 		_draw_deploy(ci, lay.deploy.o, lay.deploy.k, font, st.water[0], st.a_deploy, st.now, st.rm, lay.has("cc") and bool(lay.cc.get("m2", false)) and not bool(lay.cc.get("pair", false)))
 	if lay.has("cc") and float(st.get("a_cc", 0.0)) > 0.0:
@@ -424,7 +434,10 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 	var w := _ease(water)
 	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * k
 	var h: float = tt.h
-	if w > 0.0:
+	var n2 := int(m.id) == 12 and merge_mode() == "n2"
+	if n2:
+		_n2_strip(ci, o, k, tt, w, a, bool(cc.get("open", false)), float(cc.get("now", 0.0)), bool(cc.get("rm", false)))
+	elif w > 0.0:
 		var rx: float = tt.sw * w
 		ci.draw_colored_polygon(PackedVector2Array([P.call(0, 0), P.call(rx, 0), P.call(maxf(0.0, rx - h * 0.3), h), P.call(0, h)]), _fa(STRIP, a * w))
 		ci.draw_rect(Rect2(P.call(0, 0), Vector2(3, h) * k), _fa(C, a))
@@ -433,7 +446,7 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 	if tt.ring > 0.0:
 		if w > 0.0:
 			ci.draw_circle(rc, tt.ring * k, _fa(Color(0.055, 0.157, 0.204), a * w))
-		ci.draw_arc(rc, tt.ring * k, 0.0, TAU, 48, _fa(RING.lerp(C, w), a * dm), maxf(1.0, 1.2 * k), true)
+		ci.draw_arc(rc, tt.ring * k, 0.0, TAU, 48, _fa((Color(0.5, 0.22, 0.24).lerp(CC_RED_HI, w) if n2 else RING.lerp(C, w)), a * dm), maxf(1.0, 1.2 * k), true)
 	var is_cc := int(m.id) == 12
 	var cc_open: bool = bool(cc.get("open", false))
 	if is_cc:   # 危机合约（m1）：图标 = 信号红实心三角套内三角（未开放灰），其余同档案组
@@ -452,13 +465,26 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 	var ty: float = 7.0 if tt.en > 0 and not tt.en_inline else (h - tt.fs * 1.3) / 2.0
 	var cw := _txt(ci, font, P.call(tt.tx, ty), m.cn, fs, _fa(tc, a * dm))
 	var tx: Vector2 = P.call(tt.tx, ty) + Vector2(cw + 10.0 * k, 0)
+	if n2 and not UI.Loc.en():
+		_en(ci, font, P.call(tt.tx + 1, 37), "CONTINGENCY", int(round(tt.en * k)), _fa(CC_RED_HI, a), 2.4 * k)
 	if tt.en > 0 and not UI.Loc.en() and not is_cc:   # 英文版不画重复的装饰小英文；危机合约行右侧放等级，不写小英文
 		var efs := int(round(tt.en * k))
 		if tt.en_inline:
 			tx.x += _en(ci, font, tx + Vector2(0, (fs - efs) * 0.62), m.en, efs, _fa(M.lerp(C, w), a * dm), 2.2 * k) + 8.0 * k
 		else:
 			_en(ci, font, P.call(tt.tx + 1, 37), m.en, efs, _fa(M.lerp(C, w), a * dm), 2.4 * k)
-	if is_cc:   # 右侧小字：最高合约等级（信号红）；未开放写开放条件（灰）
+	if n2:   # N2：等级靠右（「最高等级」小字 + 白色数字，竖直居中）
+		var best2: int = int(cc.get("best", 0))
+		var ns2 := (str(best2) if best2 > 0 else "—") if cc_open else "—"
+		var nfs2 := int(round(22 * k))
+		var rx2: float = tt.sw - 56.0
+		var nw2: float = font.get_string_size(ns2, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs2).x
+		_txt(ci, font, P.call(rx2, 11) - Vector2(nw2, 0), ns2, nfs2, _fa(Color.WHITE if cc_open else CC_GREY, a))
+		var sub := "最高等级" if cc_open else "通关常规后开放"
+		var sfs := int(round(10 * k))
+		var sw2: float = font.get_string_size(UI.Loc.s(sub), HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		_txt(ci, font, P.call(rx2 - 6, 20) - Vector2(nw2 + sw2, 0), sub, sfs, _fa(CC_GREY.lerp(Color.WHITE, w), a))
+	elif is_cc:   # 右侧小字：最高合约等级（信号红）；未开放写开放条件（灰）
 		var best: int = int(cc.get("best", 0))
 		var lv := ("LV.%d" % best if best > 0 else "LV.—") if cc_open else "通关常规后开放"
 		var lfs := int(round((13 if cc_open else 11) * k))
@@ -501,7 +527,11 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 			x2 += font.get_string_size(ch2, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs2).x + gap2
 		if sup_ready:   # 可领取：右上角小红点
 			ci.draw_circle(Vector2(tx.x + bw2 - q2 * 0.5, by2), 4.0 * k, _fa(Color8(232, 69, 60), a))
-	if w > 0.0:
+	if w > 0.0 and n2:
+		var cx2: float = tt.sw - 22.0 - h * 0.15
+		var ch2: float = minf(10.0, h * 0.2)
+		ci.draw_polyline(PackedVector2Array([P.call(cx2 - 5, h / 2 - ch2), P.call(cx2 + 4, h / 2), P.call(cx2 - 5, h / 2 + ch2)]), _fa(Color.WHITE, a * w), maxf(1.0, 1.8 * k), true)
+	elif w > 0.0:
 		ci.draw_line(P.call(tt.tx, tt.ul), P.call(tt.tx + (tt.sw - tt.tx - 64.0) * w, tt.ul), _fa(C, a * w), maxf(1.0, 1.4 * k))
 		var cx: float = tt.sw - 22.0 - h * 0.15
 		var ch: float = minf(10.0, h * 0.2)
@@ -665,6 +695,17 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 	var sz := r.size
 	if bool(cc.get("pair", false)):
 		_draw_cc_pair(ci, cc.r.position, cc.k, font, water, a, st)
+		return
+	if bool(cc.get("n1", false)) or bool(cc.get("n3", false)):
+		var shp2: PackedVector2Array
+		if bool(cc.get("n1", false)):
+			shp2 = _cc_n1(ci, o, sz, font, open, best, w, a, now, rm, cc.dO + off, float(cc.dk), _ease(float(st.water[0])))
+		else:
+			shp2 = _cc_n3(ci, o, sz, font, open, best, w, a, now, rm)
+		if pt >= 0.0 and pt < 0.12:
+			ci.draw_colored_polygon(shp2, Color(1, 1, 1, a * 0.35 * (1.0 - pt / 0.12)))
+		elif dt >= 0.0 and dt < 0.12:
+			ci.draw_colored_polygon(shp2, Color(CC_RED_HI, a * 0.3 * (1.0 - dt / 0.12)))
 		return
 	if bool(cc.get("m2", false)):
 		_draw_cc_m2(ci, cc.r, font, water, a, st, st.water[0])
@@ -1304,3 +1345,127 @@ static func _draw_cc_pair(ci: CanvasItem, o: Vector2, k: float, font: Font, wate
 		ci.draw_rect(Rect2(o, Vector2(320, 176) * k), Color(1, 1, 1, a * 0.22 * (1.0 - pt / 0.12)))
 	elif dt >= 0.0 and dt < 0.12:
 		ci.draw_rect(Rect2(o, Vector2(320, 176) * k), Color(CC_RED_HI, a * 0.2 * (1.0 - dt / 0.12)))
+
+
+# ---------------------------------------------------------------- 12-09 第二轮：危机合约降一级并入（--ccmerge=n1|n2|n3）
+## 用户否了 M2+（两块并排喧宾夺主）：集结出发是唯一主按钮，合约显眼但明确低一级。三个方向：
+## n1「挂签」：集结出发表盘右缘挂一枚小挂签（引线接表盘外圈），红刻度尺露出最高等级；
+## n2「警示行」：左侧列表一行（成长组同档字号），常驻深色底条 + 底边红色斜纹警示带 + 右上红警示角标，比成长 / 档案亮一级；
+## n3「窄横幅」：标题 Logo 下方一条 30 高的窄横幅（红块三角 + 危机合约 + 等级）。
+
+
+## N2 行用：把 now / rm 带进行内绘制
+static func _cc_row_info(st: Dictionary) -> Dictionary:
+	var d: Dictionary = (st.get("cc", {}) as Dictionary).duplicate()
+	d.now = st.now
+	d.rm = st.rm
+	return d
+
+
+## N2 常驻底条：深色斜切底 + 红左边标 + 底边红斜纹（每秒右移 8 像素）+ 右上警示角标；悬停：暗红从左扫满
+static func _n2_strip(ci: CanvasItem, o: Vector2, k: float, tt: Dictionary, w: float, a: float, open: bool, now: float, rm: bool) -> void:
+	var h: float = tt.h
+	var sw: float = tt.sw
+	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * k
+	var red := CC_RED if open else Color(0.36, 0.36, 0.4)
+	ci.draw_colored_polygon(PackedVector2Array([P.call(0, 0), P.call(sw, 0), P.call(sw - h * 0.3, h), P.call(0, h)]), _fa(Color(0.06, 0.05, 0.06), a * 0.72))
+	if w > 0.0:
+		var rx: float = sw * w
+		ci.draw_colored_polygon(PackedVector2Array([P.call(0, 0), P.call(rx, 0), P.call(maxf(0.0, rx - h * 0.3), h), P.call(0, h)]), _fa(Color(0.42, 0.07, 0.09) if open else Color(0.25, 0.25, 0.28), a * w))
+	ci.draw_rect(Rect2(P.call(0, 0), Vector2(3, h) * k), _fa(red.lerp(CC_RED_HI, w), a))
+	# 底边斜纹警示带
+	var x0: float = tt.tx
+	var x1: float = sw - h * 0.3 - 12.0
+	var off := 0.0 if rm else fmod(now * 8.0, 8.0)
+	var y0 := h - 3.0
+	var i := -1
+	while true:
+		var xs := x0 + off + i * 8.0
+		if xs > x1:
+			break
+		var q := PackedVector2Array([P.call(clampf(xs + 3, x0, x1), y0), P.call(clampf(xs + 7, x0, x1), y0), P.call(clampf(xs + 4, x0, x1), h + 1.0), P.call(clampf(xs, x0, x1), h + 1.0)])
+		if q[1].x - q[0].x > 0.5 or q[2].x - q[3].x > 0.5:
+			ci.draw_colored_polygon(q, _fa(red.lerp(CC_RED_HI, w), a))
+		i += 1
+	# 右上警示角标（贴斜边的实心三角 + 白色感叹号）
+	var cw := 24.0
+	ci.draw_colored_polygon(PackedVector2Array([P.call(sw - cw, 0), P.call(sw, 0), P.call(sw - cw * 0.3, cw)]), _fa(red.lerp(CC_RED_HI, w), a))
+	var ex: Vector2 = P.call(sw - cw * 0.42, 3)
+	ci.draw_rect(Rect2(_sn(ex), Vector2(2, 6) * maxf(1.0, k)), _fa(Color.WHITE, a))
+	ci.draw_rect(Rect2(_sn(ex + Vector2(0, 8) * maxf(1.0, k)), Vector2(2, 2) * maxf(1.0, k)), _fa(Color.WHITE, a))
+
+
+## N1「挂签」：176×50 挂签，左端尖角 + 穿孔，引线从表盘外圈（22°）水平接过来。内容：红三角 + 危机合约 17 + CONTINGENCY + 20 格红刻度尺（走到 best/100）+ 右侧等级。
+## 静止：三角每 3.5 秒白闪 0.25 秒；悬停：挂签右移 6 张开、描边转亮红、刻度尺点亮
+static func _cc_n1(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool, dO: Vector2, dk: float, wd: float) -> PackedVector2Array:
+	var red := CC_RED if open else Color(0.36, 0.36, 0.4)
+	var hi := CC_RED_HI if open else CC_GREY
+	var ox := roundf(6.0 * w)
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x + ox, y))
+	var W := sz.x
+	var H := sz.y
+	var dc := dO + Vector2(224, 80) * dk
+	var ep := _sn(dc + Vector2(cos(deg_to_rad(22.0)), sin(deg_to_rad(22.0))) * 84.0 * dk)
+	var my := roundf(o.y + H * 0.5)
+	# 引线：表盘外圈 → 挂签尖角（先斜后平）
+	var lc := Color(0.5, 0.2, 0.22).lerp(hi, maxf(w, 0.0))
+	ci.draw_polyline(PackedVector2Array([ep, Vector2(ep.x + 6.0, my), Vector2(o.x + ox, my)]), _fa(lc, a), 2.0, false)
+	ci.draw_rect(Rect2(ep - Vector2(2, 2), Vector2(4, 4)), _fa(hi, a))
+	var shape := PackedVector2Array([P.call(0, H * 0.5), P.call(12, 0), P.call(W, 0), P.call(W - 10, H), P.call(12, H)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * 0.88))
+	_poly_line(ci, shape, _fa(red.lerp(hi, w), a))
+	ci.draw_rect(Rect2(P.call(9, H * 0.5 - 2), Vector2(4, 4)), _fa(red.lerp(hi, w), a))   # 穿孔
+	var flash := (not rm) and open and fmod(now, 3.5) < 0.25
+	_tri(ci, P.call(26, 16), 6.0, _fa(Color.WHITE if flash else red.lerp(hi, w), a))
+	var tcol := Color(0.9, 0.9, 0.92).lerp(Color.WHITE, w) if open else Color(0.55, 0.57, 0.6)
+	_txt(ci, font, P.call(38, 4), "危机合约", 17, _fa(tcol, a))
+	_en(ci, font, P.call(39, 25), "CONTINGENCY", 7, _fa(hi if open else CC_GREY, a), 1.6)
+	# 刻度尺
+	var lit := int(round(clampf(float(best) / 100.0, 0.0, 1.0) * 20.0)) if open else 0
+	for j in 20:
+		var lng := j % 5 == 0
+		var on := j < lit
+		var col := (hi if w > 0.0 else red) if on else Color(0.3, 0.22, 0.24)
+		ci.draw_rect(Rect2(P.call(39 + j * 4, H - 9 - (3 if lng else 0)), Vector2(2, 5 + (3 if lng else 0))), _fa(col, a))
+	# 等级
+	var ns := (str(best) if best > 0 else "—") if open else "—"
+	_big_num(ci, font, o.x + ox + W - 16.0, o.y + 3.0, ns, 22, _fa(Color.WHITE if open else CC_GREY, a))
+	var sub := "最高等级" if open else "未开放"
+	var sw2: float = font.get_string_size(UI.Loc.s(sub), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	_txt(ci, font, P.call(W - 16.0 - sw2, 33), sub, 9, _fa(CC_GREY, a))
+	return shape
+
+
+## N3「窄横幅」：300×30，左红块（白三角）+ 危机合约 15 + CONTINGENCY + 右侧「最高等级 20」，底边 2 像素红线。
+## 静止：底线上一段白光每 4 秒从左走到右（0.8 秒）；悬停：暗红从左扫满、白色箭头
+static func _cc_n3(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var red := CC_RED if open else Color(0.36, 0.36, 0.4)
+	var hi := CC_RED_HI if open else CC_GREY
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x, y))
+	var W := sz.x
+	var H := sz.y
+	var shape := PackedVector2Array([P.call(0, 0), P.call(W, 0), P.call(W - 10, H), P.call(0, H)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * 0.8))
+	if w > 0.0:
+		var rx := 30.0 + (W - 30.0) * w
+		ci.draw_colored_polygon(PackedVector2Array([P.call(0, 0), P.call(rx, 0), P.call(maxf(0.0, rx - 10.0), H), P.call(0, H)]), _fa(Color(0.42, 0.07, 0.09) if open else Color(0.25, 0.25, 0.28), a * w))
+	ci.draw_colored_polygon(PackedVector2Array([P.call(0, 0), P.call(30, 0), P.call(22, H), P.call(0, H)]), _fa(red.lerp(hi, w), a))
+	_tri(ci, P.call(13, 16), 6.0, _fa(Color.WHITE, a))
+	var tcol := Color(0.9, 0.9, 0.92).lerp(Color.WHITE, w) if open else Color(0.55, 0.57, 0.6)
+	var tw := _txt(ci, font, P.call(36, 5), "危机合约", 15, _fa(tcol, a))
+	if not UI.Loc.en():
+		_en(ci, font, P.call(36 + tw + 8, 11), "CONTINGENCY", 7, _fa(hi if open else CC_GREY, a), 1.6)
+	var ns := (str(best) if best > 0 else "—") if open else "—"
+	var nw := _big_num(ci, font, o.x + W - (34.0 if w > 0.0 else 22.0), o.y + 2.0, ns, 18, _fa(Color.WHITE if open else CC_GREY, a))
+	var sub := "最高等级" if open else "通关常规后开放"
+	var sw2: float = font.get_string_size(UI.Loc.s(sub), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	_txt(ci, font, P.call(W - (34.0 if w > 0.0 else 22.0) - nw - 6 - sw2, 11), sub, 9, _fa(CC_GREY.lerp(Color.WHITE, w), a))
+	if w > 0.0:
+		ci.draw_polyline(PackedVector2Array([P.call(W - 26, 9), P.call(W - 20, 15), P.call(W - 26, 21)]), _fa(Color.WHITE, a * w), 2.0, false)
+	_hl(ci, P.call(0, H), W - 10.0, _fa(red.lerp(hi, w), a))
+	if open and not rm:
+		var e := fmod(now, 4.0)
+		if e < 0.8:
+			var gx := (W - 24.0) * (e / 0.8)
+			_hl(ci, P.call(gx, H), 14.0, _fa(Color.WHITE, a * 0.85))
+	return shape

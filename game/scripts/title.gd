@@ -119,6 +119,7 @@ func _ready() -> void:
 				for b in Cfg.dev_args():
 					if b.begins_with("--shotdir="):
 						d = b.substr(10)
+				print("CCR ", get_viewport().get_visible_rect().size, " ", menu_lay.get("rects", {}).get(0), " ", menu_lay.get("rects", {}).get(12))
 				get_viewport().get_texture().get_image().save_png(d + "/shot_cc_%s.png" % contract_ui.mode)
 				get_tree().quit())
 	if get_tree().has_meta("settlement_open_meta"):
