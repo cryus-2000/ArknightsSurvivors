@@ -28,19 +28,27 @@ const STEPS := [
 	[19.2, "key", KEY_ESCAPE],
 	[22.0, "end", null],
 ]
+## --ccflow=entry：只录标题页合约入口（静止微动 → 6.5 秒选中看悬停），9.6 秒结束
+const STEPS_ENTRY := [
+	[6.5, "sel", 12],
+	[9.6, "end", null],
+]
+var steps: Array = STEPS
 
 
 func _ready() -> void:
 	for a in Cfg.dev_args():
 		if a.begins_with("--shotdir="):
 			dir = a.substr(10)
+		elif a == "--ccflow=entry":
+			steps = STEPS_ENTRY
 	process_priority = 1000   # 在标题 / 合约界面都画完之后存帧
 
 
 func _process(_dt: float) -> void:
 	var now := frame / 30.0
-	for i in STEPS.size():
-		var s: Array = STEPS[i]
+	for i in steps.size():
+		var s: Array = steps[i]
 		if _done.has(i) or now < float(s[0]):
 			continue
 		_done[i] = true
@@ -60,6 +68,8 @@ func _act(what: String, arg) -> void:
 				e.physical_keycode = int(arg)
 				e.pressed = down
 				Input.parse_input_event(e)
+		"sel":
+			title.sel = int(arg)
 		"tog":
 			cc._toggle(str(arg[0]), int(arg[1]))
 		"res":   # 跳过局内：用条目板当前组合拼一份示例结果（此前最高 = --ccrec 的等级，高过它 → 新纪录）；回主页时显示新纪录与上次合约

@@ -106,7 +106,9 @@ func _ready() -> void:
 			contract_ui.open.call_deferred(a.substr(9), _cc_demo_result() if a.substr(9).begins_with("res") and cc_res.is_empty() else cc_res)
 		elif a == "--ccfocus":   # 截图：选中危机合约入口（看悬停态）
 			sel = 12
-		elif a == "--ccflow":   # 录片：危机合约界面全流程（screens/contract_flow_rec.gd）
+		elif a.begins_with("--ccfocus="):   # 录片：N 秒后选中危机合约入口（先录静止微动再看悬停）
+			get_tree().create_timer(float(a.substr(10))).timeout.connect(func(): sel = 12)
+		elif a == "--ccflow" or a.begins_with("--ccflow="):   # 录片：危机合约界面全流程（screens/contract_flow_rec.gd）
 			var fr: Node = preload("res://scripts/screens/contract_flow_rec.gd").new()
 			fr.title = self
 			add_child(fr)

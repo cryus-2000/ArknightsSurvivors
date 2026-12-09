@@ -80,6 +80,8 @@ static func menu() -> Array:
 				m.grp = 2
 			elif mm == "m1" and int(m.id) == 2:
 				m.grp = 2
+			elif mm == "m2p" and int(m.id) == 2:   # M2+：两个出发口占满下半，Boss 演练挪进底部一行（排第一）
+				m.slot = "foot"
 			_menu_cache.append(m)
 	return _menu_cache
 
@@ -94,7 +96,7 @@ static func item(id: int) -> Dictionary:
 ## 可见顺序（Tab 线性走）：左侧入口 → 集结出发 → 底部一行 → 危机合约（右下角，最后）
 static func order() -> Array:
 	var out: Array = []
-	for slot in (["list", "deploy", "cc", "foot"] if merge_mode() == "m2" else ["list", "deploy", "foot", "cc"]):
+	for slot in (["list", "deploy", "cc", "foot"] if merge_mode() in ["m2", "m2p"] else ["list", "deploy", "foot", "cc"]):
 		for m in menu():
 			if m.slot == slot:
 				out.append(int(m.id))
@@ -211,12 +213,16 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 			fo.y += 24.0
 			dk = 0.86
 			dO.y = fo.y - 6.0 - M2_H - 176.0 * dk
+		elif merge_mode() == "m2p" and ids.has(12):   # M2+：集结出发与危机合约同款两块（各 320×176 × 0.85）上下叠，底部一行下移 24
+			fo.y += 24.0
+			dk = 0.85
+			dO.y = fo.y - 6.0 - 176.0 * dk * 2.0 - 4.0
 		if merge_mode() != "":   # 并入方案：列表放不下时先上移（不高过 Logo 下方），再整列等比缩（最小 0.8）
 			var h1: float = _stack(list_ids, 1.0, touch).h
 			lay.list.o.y = maxf(lo.y + 98.0, minf(lay.list.o.y, dO.y - 12.0 - h1))
 			var avail: float = dO.y - 12.0 - lay.list.o.y
 			var kk := 1.0
-			while kk > 0.8 and _stack(list_ids, kk, touch).h * kk > avail:
+			while kk > (0.76 if merge_mode() == "m2p" else 0.8) and _stack(list_ids, kk, touch).h * kk > avail:
 				kk -= 0.02
 			lay.list.k = kk
 	else:
@@ -265,7 +271,10 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 		lay.rects[foot_ids[j]] = Rect2(fo + Vector2(x - 8.0, 25.0 - h / 2.0) * fk, Vector2(w + 16.0, h) * fk)
 		x += w
 	lay.foot = {"o": fo, "k": fk, "ids": foot_ids, "xs": xs, "end": fo.x + x * fk}
-	if ids.has(12) and merge_mode() == "m2" and not compact:
+	if ids.has(12) and merge_mode() == "m2p" and not compact:
+		lay.cc = {"r": Rect2(dO.x, dO.y + 176.0 * dk + 4.0, 320.0 * dk, 176.0 * dk), "k": dk, "row": false, "m2": true, "pair": true}
+		lay.rects[12] = lay.cc.r
+	elif ids.has(12) and merge_mode() == "m2" and not compact:
 		lay.cc = {"r": Rect2(dO.x, dO.y + 176.0 * dk + 2.0, 320.0 * dk, M2_H), "k": dk, "row": false, "m2": true}
 		lay.rects[12] = lay.cc.r
 	elif ids.has(12) and item(12).slot == "cc":
@@ -375,7 +384,7 @@ static func draw(ci: CanvasItem, lay: Dictionary, st: Dictionary) -> void:
 		var o: Vector2 = lst.o + Vector2(0, r.y + r.pad) * lst.k + Vector2(-st.slide * (1.0 - a), 0)
 		_draw_row(ci, o, lst.k, font, item(r.id), TIERS[r.tier], st.water[r.id], a, st.dim.has(r.id), st.tickets if r.id == 7 else -1, int(st.get("sup_badge", 0)) if r.id == 10 else 0, int(st.get("sup_ready", 0)) > 0 and r.id == 10, st.get("cc", {}) if r.id == 12 else {})
 	if lay.rects.has(0) and st.a_deploy > 0.0:
-		_draw_deploy(ci, lay.deploy.o, lay.deploy.k, font, st.water[0], st.a_deploy, st.now, st.rm, lay.has("cc") and bool(lay.cc.get("m2", false)))
+		_draw_deploy(ci, lay.deploy.o, lay.deploy.k, font, st.water[0], st.a_deploy, st.now, st.rm, lay.has("cc") and bool(lay.cc.get("m2", false)) and not bool(lay.cc.get("pair", false)))
 	if lay.has("cc") and float(st.get("a_cc", 0.0)) > 0.0:
 		_draw_cc(ci, lay.cc, font, st.water[12], float(st.a_cc), st)
 	if st.a_foot > 0.0:
@@ -654,6 +663,9 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 	r.position += off
 	var o := r.position
 	var sz := r.size
+	if bool(cc.get("pair", false)):
+		_draw_cc_pair(ci, cc.r.position, cc.k, font, water, a, st)
+		return
 	if bool(cc.get("m2", false)):
 		_draw_cc_m2(ci, cc.r, font, water, a, st, st.water[0])
 		return
@@ -1202,3 +1214,93 @@ static func _draw_cc_m2(ci: CanvasItem, r: Rect2, font: Font, water: float, a: f
 		ci.draw_rect(Rect2(o + Vector2(0, 4), Vector2(3, 56)), _fa(hi, a * w))
 	if pt >= 0.0 and pt < 0.12:
 		ci.draw_rect(Rect2(o, r.size), Color(1, 1, 1, a * 0.25 * (1.0 - pt / 0.12)))
+
+
+
+## M2+「一对出发口」（12-09 用户：危机合约要和集结出发分量相当）：与 _draw_deploy 同一套构图（设计 320×176，按 k 缩），换信号红：
+## 刻度圆盘 + 双行大字「危机 / 合约」（46，比集结出发 50 小 8%）+ 红底 CONTINGENCY 标签 + 自己的底线。
+## 表盘左半写最高等级（指针只在右半扫，不压数字）。静止：外圈弧慢转 4°/秒（同集结出发）、标签上每 3.5 秒扫过一道白光；
+## 悬停：指针从起点转到等级位置（满 100 级 = 刻度尽头）、走过的刻度与进度弧点亮红、底线拉满。未开放：全灰、指针不动、写开放条件
+static func _draw_cc_pair(ci: CanvasItem, o: Vector2, k: float, font: Font, water: float, a: float, st: Dictionary) -> void:
+	var info: Dictionary = st.get("cc", {})
+	var open: bool = info.get("open", false)
+	var best: int = int(info.get("best", 0))
+	var now: float = st.now
+	var rm: bool = st.rm
+	var w := _ease(water)
+	o += Vector2(-float(st.get("slide", 0.0)) * (1.0 - a), 0.0)
+	var pt: float = now - float(info.get("press", -9.0))
+	var dt: float = now - float(info.get("deny", -9.0))
+	if pt >= 0.0 and pt < 0.12 and not rm:
+		o.y += 2.0
+	if dt >= 0.0 and dt < 0.32 and not rm:
+		o.x += round(sin(dt * 55.0) * 5.0 * (1.0 - dt / 0.32))
+	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * k
+	var red := CC_RED if open else Color(0.36, 0.36, 0.4)
+	var hi := CC_RED_HI if open else CC_GREY
+	var dim := Color(0.42, 0.2, 0.22) if open else Color(0.3, 0.3, 0.33)
+	var cc: Vector2 = P.call(224, 80)
+	var gr := 96.0 * k
+	ci.draw_texture_rect(_glow(), Rect2(cc - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, _fa(Color(0.85, 0.25, 0.25) if open else Color(0.5, 0.5, 0.55), a * (0.1 + 0.08 * w)))
+	var rot := 0.0 if rm else fmod(now * 4.0, 360.0)
+	for seg in [[76, 197, 342], [86, 12, 123], [67, 16, 126], [82, 133, 174]]:
+		_arc(ci, cc, seg[0] * k, seg[1] + rot, seg[2] + rot, _fa(dim, a), 1.0)
+	# 刻度：28 格 -78° → +67.8°；悬停时走过的格点亮
+	var a0 := -78.0
+	var span := 27.0 * 5.4
+	var lvf := clampf(float(best) / 100.0, 0.0, 1.0) if open and best > 0 else 0.0
+	var ang := a0 + span * lvf * w
+	for i in 28:
+		var gdeg := a0 + i * 5.4
+		var g := deg_to_rad(gdeg)
+		var lng := i % 7 == 0
+		var dv := Vector2(cos(g), sin(g))
+		var on := open and gdeg <= ang + 0.01 and w > 0.0
+		ci.draw_line(cc + dv * (70.0 if lng else 73.0) * k, cc + dv * 82.0 * k, _fa(hi if on else dim.lerp(red, 0.5), a), 1.2 if lng else 1.0, true)
+	if open:
+		_arc(ci, cc, 76.0 * k, a0, maxf(a0 + 6.0, ang), _fa(hi, a * (0.5 + 0.5 * w)), maxf(1.5, 2.4 * k))
+	# 指针（中心 → 半径 62）
+	var nd := Vector2(cos(deg_to_rad(ang)), sin(deg_to_rad(ang)))
+	ci.draw_line(cc, cc + nd * 62.0 * k, _fa(hi, a), maxf(1.5, 2.4 * k), true)
+	var tip := cc + nd * 66.0 * k
+	var side := Vector2(-nd.y, nd.x)
+	ci.draw_colored_polygon(PackedVector2Array([tip + nd * 6.0 * k, tip - nd * 6.0 * k + side * 6.0 * k, tip - nd * 6.0 * k - side * 6.0 * k]), _fa(hi, a))
+	ci.draw_circle(cc, 4.0 * k, _fa(hi, a))
+	# 等级：表盘左半
+	var ns := str(best) if open and best > 0 else "—"
+	var nfs := int(round(30 * k))
+	var nw: float = font.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+	var nc := cc + Vector2(-34, 4) * k
+	ci.draw_string(font, Vector2(round(nc.x - nw * 0.5), round(nc.y + font.get_ascent(nfs) * 0.36)), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, _fa(Color.WHITE if open and best > 0 else Color(0.55, 0.55, 0.6), a))
+	var lfs := int(round(10 * k))
+	var lab := "最高等级"
+	var lw: float = font.get_string_size(UI.Loc.s(lab), HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
+	_txt(ci, font, Vector2(round(nc.x - lw * 0.5), round(nc.y + 16.0 * k)), lab, lfs, _fa(CC_GREY, a))
+	# 双行大字
+	var fs := int(round(46 * k))
+	var tcol := Color.WHITE if open else Color(0.6, 0.62, 0.66)
+	if UI.Loc.en():
+		_spaced(ci, font, P.call(8, 44), "Contingency", int(round(40 * k)), _fa(tcol, a), 1.0 * k)
+	else:
+		_spaced(ci, font, P.call(8, 16), "危机", fs, _fa(tcol, a), 4.0 * k)
+		_spaced(ci, font, P.call(34, 72), "合约", fs, _fa(tcol, a), 4.0 * k)
+	# 红底标签 + 白光（3.5 秒一趟，扫过 0.5 秒）
+	var tw := 118.0
+	ci.draw_colored_polygon(PackedVector2Array([P.call(12, 138), P.call(12 + tw, 138), P.call(6 + tw, 154), P.call(12, 154)]), _fa(red.lerp(hi, w), a))
+	if open and not rm:
+		var e := fmod(now, 3.5)
+		if e < 0.5:
+			var gx := 12.0 + (tw + 10.0) * (e / 0.5) - 10.0
+			var x0 := maxf(12.0, gx)
+			var x1 := minf(6.0 + tw, gx + 8.0)
+			if x1 > x0 + 1.0:
+				ci.draw_colored_polygon(PackedVector2Array([P.call(x0 + 4, 138), P.call(x1 + 4, 138), P.call(x1, 154), P.call(x0, 154)]), _fa(Color.WHITE, a * 0.75))
+	_en(ci, font, P.call(18, 140), "CONTINGENCY", int(round(10 * k)), _fa(CC_INK, a), 2.4 * k)
+	if not open:
+		_txt(ci, font, P.call(12 + tw + 10, 139), "通关常规后开放", int(round(12 * k)), _fa(CC_GREY, a))
+	# 底线（同集结出发：静止 55%，悬停拉满，红）
+	ci.draw_line(P.call(11, 166), P.call(11 + 161.0 * lerpf(0.55, 1.0, w), 166), _fa(dim.lerp(hi, w), a), maxf(1.0, 1.3 * k))
+	if pt >= 0.0 and pt < 0.12:
+		ci.draw_rect(Rect2(o, Vector2(320, 176) * k), Color(1, 1, 1, a * 0.22 * (1.0 - pt / 0.12)))
+	elif dt >= 0.0 and dt < 0.12:
+		ci.draw_rect(Rect2(o, Vector2(320, 176) * k), Color(CC_RED_HI, a * 0.2 * (1.0 - dt / 0.12)))
