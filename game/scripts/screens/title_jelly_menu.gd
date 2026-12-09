@@ -58,10 +58,10 @@ static func item(id: int) -> Dictionary:
 	return {}
 
 
-## 可见顺序（Tab 线性走）：左侧入口 → 集结出发 → 危机合约 → 底部一行
+## 可见顺序（Tab 线性走）：左侧入口 → 集结出发 → 底部一行 → 危机合约（右下角，最后）
 static func order() -> Array:
 	var out: Array = []
-	for slot in ["list", "deploy", "cc", "foot"]:
+	for slot in ["list", "deploy", "foot", "cc"]:
 		for m in MENU:
 			if m.slot == slot:
 				out.append(int(m.id))
@@ -77,8 +77,8 @@ static func linear(ids: Array, sel: int, step: int) -> int:
 
 ## 分组导航（不循环）：左侧入口上下走；桌面版式 入口 ↓ 集结出发 ↓ 底部一行（↓ 落到第一项）、↑ 反向；底部一行 ← → 走。
 ## 紧凑版式（集结出发在右下）：入口 ↓ 底部一行、入口 → 集结出发、底部一行最右再 → 集结出发、集结出发 ← 底部最后一项 / ↑ 最后一个入口
-## 危机合约（docs/425 §10.3）：桌面 集结出发 → 合约、合约 ← 集结出发 / ↑ 最后一个入口 / ↓ 底部第一项；
-## 紧凑 集结出发 ↓ 合约、合约 ↑ 集结出发 / ← 底部最后一项，底部一行最右 → 仍到集结出发
+## 危机合约（docs/425 §10.3；12-09 用户挪到屏幕右下角）：桌面 集结出发 → 合约、底部一行最右 → 合约，合约 ← / ↑ 集结出发；
+## 紧凑（集结出发在右下，合约贴在它正下方）集结出发 ↓ 合约、合约 ↑ 集结出发 / ← 底部最后一项，底部一行最右 → 仍到集结出发
 static func nav(lay: Dictionary, sel: int, d: Vector2i) -> int:
 	var lst: Array = lay.list.ids
 	var ft: Array = lay.foot.ids
@@ -95,12 +95,10 @@ static func nav(lay: Dictionary, sel: int, d: Vector2i) -> int:
 			elif d.x < 0 and not ft.is_empty():
 				out = ft[ft.size() - 1]
 		else:
-			if d.x < 0 and has_d:
+			if (d.x < 0 or d.y < 0) and has_d:
 				out = 0
-			elif d.y < 0 and not lst.is_empty():
-				out = lst[lst.size() - 1]
-			elif d.y > 0 and not ft.is_empty():
-				out = ft[0]
+			elif d.x < 0 and not ft.is_empty():
+				out = ft[ft.size() - 1]
 		return out
 	if sel == 0 and has_c and ((d.x > 0 and not cp) or (d.y > 0 and cp)):
 		return 12
@@ -117,6 +115,8 @@ static func nav(lay: Dictionary, sel: int, d: Vector2i) -> int:
 				out = ft[fi + d.x]
 			elif d.x > 0 and cp and has_d:
 				out = 0
+			elif d.x > 0 and not cp and has_c:
+				out = 12
 		elif d.y < 0:
 			out = 0 if has_d and not cp else (lst[lst.size() - 1] if not lst.is_empty() else sel)
 	elif sel == 0:
@@ -192,13 +192,6 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 	lay.deploy = {"o": dO, "k": dk}
 	if ids.has(0):
 		lay.rects[0] = Rect2(dO, Vector2(320, 176) * dk)
-	if ids.has(12):
-		if compact:   # 正下方一行（宽同圆盘）
-			var ch := _cc_row_h(dk, touch)
-			lay.cc = {"r": Rect2(dO.x + 8.0 * dk, dO.y + 182.0 * dk, 304.0 * dk, ch), "k": dk, "row": true}
-		else:   # 圆盘右侧并排一块中号入口，竖直对齐圆盘中心
-			lay.cc = {"r": Rect2(dO.x + 340.0, dO.y + 30.0, 244.0, 100.0), "k": 1.0, "row": false}
-		lay.rects[12] = lay.cc.r
 	# 底部一行：各项文字宽度排开，中间「/」
 	var xs: Array = []
 	var x := 7.0
@@ -215,6 +208,18 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font)
 		lay.rects[foot_ids[j]] = Rect2(fo + Vector2(x - 8.0, 25.0 - h / 2.0) * fk, Vector2(w + 16.0, h) * fk)
 		x += w
 	lay.foot = {"o": fo, "k": fk, "ids": foot_ids, "xs": xs, "end": fo.x + x * fk}
+	if ids.has(12):
+		if compact:   # 正下方一行（宽同圆盘）
+			var ch := _cc_row_h(dk, touch)
+			lay.cc = {"r": Rect2(dO.x + 8.0 * dk, dO.y + 182.0 * dk, 304.0 * dk, ch), "k": dk, "row": true}
+		else:   # 12-09 用户：中号入口放屏幕右下角，右缘对齐声明 / 版本号，底边在声明一行上方留 18
+			# 声明上方可能还有一两行小字（英 / 日 / 韩文版 AI 翻译标注、对内包记录提示，title._draw 每行上移 20）：一并让开
+			var extra := (1 if (UI.Loc.en() or UI.Loc.ja() or UI.Loc.ko()) else 0) + (1 if (not OS.is_debug_build() and Cfg.runs_log_enabled()) else 0)
+			var cr := Rect2(vs.x - 48.0 - ir - 244.0, vs.y - 24.0 - ib - 18.0 - 20.0 * extra - 18.0 - 100.0, 244.0, 100.0)
+			if cr.position.x < maxf(dO.x + 336.0, lay.foot.end + 24.0):   # 窄屏（竖屏）右下放不下（会压集结出发 / 底部一行）：叠到集结出发圆盘上方右侧
+				cr.position = Vector2(maxf(dO.x + 320.0 - 244.0, vs.x - 48.0 - ir - 244.0), dO.y - 100.0 - 16.0)
+			lay.cc = {"r": cr, "k": 1.0, "row": false}
+		lay.rects[12] = lay.cc.r
 	if compact:
 		lay.legal = {"pos": Vector2(maxf(fo.x + x * fk + 28.0, fo.x), fo.y + 30.0 * fk), "align": "l", "max_x": dO.x - 16.0}
 		if lay.has("cc"):

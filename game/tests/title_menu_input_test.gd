@@ -157,9 +157,12 @@ func one_layout(tag: String) -> void:
 		check(title.menu_lay.rects[12].position.y >= title.menu_lay.rects[0].end.y - 1.0, tag + ": compact contract row under deploy")
 	else:
 		check(walk(2, [D]) == 0 and walk(0, [D]) == 4 and walk(3, [U]) == 0 and walk(5, [D]) == 5, tag + ": desktop list -> deploy -> footer")
-		# 危机合约入口：桌面在集结出发右侧并排，→ 进、← 回
-		check(walk(0, [R]) == 12 and walk(12, [L]) == 0 and walk(12, [U]) == 2 and walk(12, [D]) == 4, tag + ": desktop deploy <-> contract right")
-		check(title.menu_lay.rects[12].position.x >= title.menu_lay.rects[0].end.x - 1.0, tag + ": desktop contract right of deploy")
+		# 危机合约入口（12-09 用户挪到右下角）：集结出发 / 底部一行最右 → 进，← / ↑ 回集结出发
+		check(walk(0, [R]) == 12 and walk(5, [R]) == 12 and walk(12, [L]) == 0 and walk(12, [U]) == 0 and walk(12, [D]) == 12, tag + ": desktop deploy / footer -> contract bottom-right")
+		var cr: Rect2 = title.menu_lay.rects[12]
+		var vs: Vector2 = title.menu_lay.vs
+		check(cr.position.x >= title.menu_lay.rects[0].end.x - 1.0 and cr.end.x > vs.x * 0.8 and cr.end.y > vs.y * 0.75, tag + ": desktop contract sits bottom-right (%s in %s)" % [cr, vs])
+		check(cr.end.y <= title.menu_lay.legal.pos.y - 30.0, tag + ": desktop contract clears the legal / version line")
 	# 键盘
 	title.sel = 0
 	await key(KEY_UP)
@@ -176,10 +179,13 @@ func one_layout(tag: String) -> void:
 	check(title.sel == 4, tag + ": key left guide -> settings")
 	title.sel = 0
 	await key(KEY_TAB)
-	check(title.sel == 12, tag + ": tab deploy -> contract")
+	check(title.sel == 4, tag + ": tab deploy -> settings")
+	title.sel = 5
 	await key(KEY_TAB)
-	check(title.sel == 4, tag + ": tab contract -> settings")
+	check(title.sel == 12, tag + ": tab exit -> contract (last)")
 	await key(KEY_TAB, true)
+	check(title.sel == 5, tag + ": shift+tab contract -> exit")
+	title.sel = 4
 	await key(KEY_TAB, true)
 	check(title.sel == 0, tag + ": shift+tab -> deploy")
 	await key(KEY_ESCAPE)
@@ -291,6 +297,21 @@ func run() -> void:
 	title.size = Vector2(1280, 720)
 	await frames(3)
 	await one_layout("desktop")
+	# 危机合约入口（12-09 挪到右下角）：各种比例（含竖屏）都在屏内、不压集结出发 / 底部一行、在声明一行上方
+	var TJ = preload("res://scripts/screens/title_jelly_menu.gd")
+	var all_ids: Array = TJ.order()
+	for vs in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1113, 835), Vector2(720, 1560), Vector2(830, 1800), Vector2(1044, 481), Vector2(1251, 481)]:
+		for touch in [false, true]:
+			var ins: Array = [44.0, 20.0, 44.0, 16.0] if touch else [0.0, 0.0, 0.0, 0.0]
+			var ly: Dictionary = TJ.layout(vs, all_ids, ins, touch, title.font)
+			var c: Rect2 = ly.rects[12]
+			var tg := "cc %s touch=%s" % [vs, touch]
+			check(Rect2(Vector2(ins[0], ins[1]), vs - Vector2(ins[0] + ins[2], ins[1] + ins[3])).encloses(c), tg + ": inside safe area (%s)" % c)
+			check(not c.intersects(ly.rects[0]), tg + ": clear of deploy")
+			for f in ly.foot.ids + ly.list.ids:
+				check(not c.intersects(ly.rects[f]), tg + ": clear of menu item %d" % f)
+			if not ly.compact:   # 右下角在声明一行上方；竖屏太窄时退到集结出发圆盘上方
+				check((c.end.y <= ly.legal.pos.y - 30.0 or c.end.y <= ly.rects[0].position.y) and c.end.x <= ly.legal.pos.x + 1.0, tg + ": above the legal line / deploy")
 	Cfg._touch = 1
 	Pad.touch = true
 	title.size = Vector2(1044, 481)
