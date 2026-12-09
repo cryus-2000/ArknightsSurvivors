@@ -79,10 +79,11 @@ const ENTRIES := [
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
 	# v0.9（§14.13）：小队生命 ×5 / ×6、移速 ×1.4 / ×1.5（enemy/hunt_hp_mult、hunt_spd_mult）；狙击 snipe_hp_frac 0.4 / 0.54（× bullet_dmg_mult 0.75 ≈ 30% / 40% 最大生命），锁定段 0.15 / 0.08 秒（S12 机器人照躲）。画面同 v2 录像
 	# S12b 实测：猎杀 Ⅰ +0.7 / Ⅱ +5.2（S12）、狙击 Ⅰ +1.6 / Ⅱ +3.0 → 1 / 5、2 / 3
-	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "ok",
-		"lv": [1, 5], "fx": ["每 40 秒一队 9 只突击兵从屏外直冲队长，生命 ×5、移速 +40%", "每 30 秒一队 10 只突击兵从屏外直冲队长，生命 ×6、移速 +50%"],
-		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 9, "enemy/hunt_hp_mult": 5.0, "enemy/hunt_spd_mult": 1.4}},
-			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 10, "enemy/hunt_hp_mult": 6.0, "enemy/hunt_spd_mult": 1.5}}]},
+	# 猎杀小队 v3（12-09 用户「像是送人头来的」）：改行为——少而精的猎手分路包抄、圈住队长、轮流带预警扑击、圈跟着走，25 秒撤；分数待 S13（cal code）
+	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "code",
+		"lv": [1, 5], "fx": ["每 40 秒 4 名猎手分两路包抄，围住队长后轮流扑击", "每 30 秒 6 名猎手分三路包抄，围住队长后轮流扑击，扑击更频繁"],
+		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 4, "enemy/hunt_routes": 2, "enemy/hunt_hp_mult": 2.5, "enemy/hunt_dmg_mult": 1.5, "enemy/hunt_pounce_gap": 1.4}},
+			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 6, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 3.0, "enemy/hunt_dmg_mult": 2.0, "enemy/hunt_pounce_gap": 1.0}}]},
 	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "ok",
 		"lv": [2, 3], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
 		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},

@@ -92,6 +92,9 @@ static func apply(g) -> void:
 			over[path] = float(over.get(path, Bal.base_v(path, 1.0))) * float(ef.bm[path])
 		for path in ef.get("bs", {}):
 			over[path] = float(ef.bs[path])
+	for a in Cfg.dev_args():   # 仅调试：命令行 --bal=键=值 压过条目覆盖（录演示片缩短时限等）；对外包 dev_args 为空
+		if a.begins_with("--bal=") and a.count("=") == 2 and over.has(a.substr(6).split("=")[0]):
+			over[a.substr(6).split("=")[0]] = float(a.split("=")[2])
 	Bal.run_over(over)
 	g.contract_lv = CD.total(th, pk)
 	if Cfg.dev_args().has("--balance"):   # 批跑日志：apply 在 game.mode 设好之前调，所以看命令行
