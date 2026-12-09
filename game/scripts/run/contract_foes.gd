@@ -142,7 +142,9 @@ func _hunt_spawn(a0: float, angs: Array) -> void:
 		e["cc_hunt"] = true
 		e["cc_slot"] = slot
 		e["cc_busy"] = 0.0
-		e["squad"] = true   # 红色描边（同精英小队，render/world.gd；纯画面）
+		e["squad"] = true   # 头顶红 ▼ + 不进绘制缓存（同精英小队，render/world.gd；纯画面）
+		e["sfx_rim"] = HUNTER_RIM   # 12-09 协调人审片：1 倍尺寸下红描边看不见 → 四向偏移约 2 像素实心信号红（world.gd sfx_rim）
+		e["draw_k"] = Bal.v("enemy/hunt_draw_k", 1.15)   # 身形 ×1.15（只放大画面，判定 e.r 不变）
 		e["silence_t"] = 1.0e9   # 封住自身招式（收割者收割 / 猎犬冲刺），只走猎杀小队的包抄 + 扑击
 		var hm: float = Bal.v("enemy/hunt_hp_mult", 1.0)
 		e.hp = float(e.hp) * hm
@@ -154,6 +156,9 @@ func _hunt_spawn(a0: float, angs: Array) -> void:
 		squads.append(e)
 	g.spawner._norm = false
 	packs.append(pk)
+
+
+const HUNTER_RIM := Color(1.5, 0.08, 0.05, 1.0)
 
 
 func _slot_pos(pk: Dictionary, e: Dictionary) -> Vector2:
@@ -209,6 +214,8 @@ func _hunt_step(dt: float) -> void:
 					continue
 			elif float(e.cc_busy) > g.t:
 				p = e.pos   # 扑击中：预警段原地（telegraph lock）、冲出段靠 kb，不再往站位拉
+				if float(e.get("dash_t", 0.0)) > 0.0 and g.vfx != null:
+					_pounce_dust(e)
 			else:
 				p = _slot_pos(pk, e)
 				var d: float = e.pos.distance_to(p)
@@ -216,12 +223,23 @@ func _hunt_step(dt: float) -> void:
 			e.aggro = p
 
 
+## 扑击冲刺中脚下踢起的尘迹：硬边像素颗粒（vfx.motes，3 像素方块、不透明、带重力落地），不画半透明带（12-09 协调人审片）
+func _pounce_dust(e: Dictionary) -> void:
+	var t: float = float(e.get("cc_dust", 0.0))
+	if g.t < t:
+		return
+	e["cc_dust"] = g.t + 0.035
+	var back: Vector2 = -(e.get("dash_dir", Vector2.RIGHT) as Vector2)
+	g.vfx.motes(e.pos + Vector2(0, 2), back, Color(0.62, 0.55, 0.47), 3, 110.0, 0.4, 260.0, 2.5, 3.0, 0.9)
+	g.vfx.motes(e.pos + Vector2(0, 2), back, Color(0.38, 0.33, 0.3), 2, 70.0, 0.5, 260.0, 2.5, 3.0, 1.2)
+
+
 func _pounce(e: Dictionary) -> void:
 	var to: Vector2 = g.ppos - e.pos
 	var warn: float = Bal.v("enemy/hunt_pounce_warn", 0.6)
 	e.cc_busy = g.t + warn + 0.9
 	g.tele.warn(e, "line", warn, {"ang": to.angle(), "len": clampf(to.length() + 90.0, 160.0, 560.0), "wid": 22.0, "track": warn * 0.5, "act": "dash", "fit_len": true,
-		"name": "", "col": Color(1.0, 0.36, 0.16), "dmg": 0.0})
+		"name": "", "col": Color(1.0, 0.36, 0.16), "dmg": 0.0, "no_fx": true})   # no_fx：结算只闪轮廓，不铺整条白带（12-09 协调人审片）
 
 
 ## 进场中的猎手每 0.05 秒拖一段橙色速度线（g.fx tracer，0.22 秒淡出）+ 脚下尘土，到达站位（小队进入合围预警）或死亡就停。纯画面，不抽 rng
