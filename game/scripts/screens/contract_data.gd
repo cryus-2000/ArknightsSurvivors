@@ -82,14 +82,14 @@ const ENTRIES := [
 		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.85}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.95}}]},
 	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd。S10 加强（§14.11）：小队不掉经验（barren）、更密更多；
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
-	# v0.9（§14.13）：小队生命 ×4 / ×6、移速 ×1.3 / ×1.5（enemy/hunt_hp_mult、hunt_spd_mult）；狙击 snipe_hp_frac 0.4 / 0.54（× bullet_dmg_mult 0.75 ≈ 30% / 40% 最大生命）。画面同 v2 录像
+	# v0.9（§14.13）：小队生命 ×5 / ×6、移速 ×1.4 / ×1.5（enemy/hunt_hp_mult、hunt_spd_mult）；狙击 snipe_hp_frac 0.4 / 0.54（× bullet_dmg_mult 0.75 ≈ 30% / 40% 最大生命），锁定段 0.15 / 0.08 秒（S12 机器人照躲）。画面同 v2 录像
 	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "human",
-		"lv": [1, 2], "fx": ["每 45 秒一队 8 只突击兵从屏外直冲队长，生命 ×4、移速 +30%", "每 30 秒一队 10 只突击兵从屏外直冲队长，生命 ×6、移速 +50%"],
-		"eff": [{"bs": {"enemy/hunt_every": 45, "enemy/hunt_n": 8, "enemy/hunt_hp_mult": 4.0, "enemy/hunt_spd_mult": 1.3}},
+		"lv": [1, 2], "fx": ["每 40 秒一队 9 只突击兵从屏外直冲队长，生命 ×5、移速 +40%", "每 30 秒一队 10 只突击兵从屏外直冲队长，生命 ×6、移速 +50%"],
+		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 9, "enemy/hunt_hp_mult": 5.0, "enemy/hunt_spd_mult": 1.4}},
 			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 10, "enemy/hunt_hp_mult": 6.0, "enemy/hunt_spd_mult": 1.5}}]},
 	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "human",
 		"lv": [1, 2], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
-		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.3}}]},
+		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
 		"lv": [3, 7], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],
