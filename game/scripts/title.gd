@@ -104,6 +104,8 @@ func _ready() -> void:
 	for a in Cfg.dev_args():
 		if a.begins_with("--ccdemo="):   # 截图：直接打开某一屏（结算没有真结果时用上次组合拼一份示例）
 			contract_ui.open.call_deferred(a.substr(9), _cc_demo_result() if a.substr(9).begins_with("res") and cc_res.is_empty() else cc_res)
+		elif a == "--ccfocus":   # 截图：选中危机合约入口（看悬停态）
+			sel = 12
 		elif a == "--ccflow":   # 录片：危机合约界面全流程（screens/contract_flow_rec.gd）
 			var fr: Node = preload("res://scripts/screens/contract_flow_rec.gd").new()
 			fr.title = self

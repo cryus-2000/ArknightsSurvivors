@@ -573,6 +573,21 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 	r.position += off
 	var o := r.position
 	var sz := r.size
+	var sty := cc_style()
+	if not row and sty in ["a", "b", "c"]:   # 12-09 外观方向审阅（--ccstyle）
+		var shp: PackedVector2Array
+		match sty:
+			"a":
+				shp = _cc_a(ci, o, sz, font, open, best, w, a, now, rm)
+			"b":
+				shp = _cc_b(ci, o, sz, font, open, best, w, a, now, rm)
+			_:
+				shp = _cc_c(ci, o, sz, font, open, best, w, a, now, rm)
+		if pt >= 0.0 and pt < 0.12:
+			ci.draw_colored_polygon(shp, Color(1, 1, 1, a * 0.35 * (1.0 - pt / 0.12)))
+		elif dt >= 0.0 and dt < 0.12:
+			ci.draw_colored_polygon(shp, Color(CC_RED_HI, a * 0.3 * (1.0 - dt / 0.12)))
+		return
 	var cut := minf(12.0 * k, sz.y * 0.22)
 	var shape := PackedVector2Array([o + Vector2(cut, 0), o + Vector2(sz.x, 0), o + Vector2(sz.x, sz.y - cut), o + Vector2(sz.x - cut, sz.y), o + Vector2(0, sz.y), o + Vector2(0, cut)])
 	ci.draw_colored_polygon(shape, _fa(CC_INK, a * (0.8 + 0.12 * w)))
@@ -647,3 +662,206 @@ static func _draw_cc(ci: CanvasItem, cc: Dictionary, font: Font, water: float, a
 		ci.draw_colored_polygon(shape, Color(1, 1, 1, a * 0.35 * (1.0 - pt / 0.12)))
 	elif dt >= 0.0 and dt < 0.12:
 		ci.draw_colored_polygon(shape, Color(CC_RED_HI, a * 0.3 * (1.0 - dt / 0.12)))
+
+
+## ── 12-09 右下角入口外观方向（审阅用，--ccstyle=a|b|c；选定后只留一套） ──
+## 共同：信号红 + 黑、红三角徽记、最高等级大数字；线条整像素（轴向线用 draw_rect，斜线 2 像素无抗锯齿）；静止时一种微动、悬停时结构展开 / 点亮。
+## 返回外形多边形（按下白闪 / 拒绝红闪用）
+static var _cc_style := "?"
+
+
+static func cc_style() -> String:
+	if _cc_style == "?":
+		_cc_style = ""
+		for a in Cfg.dev_args():
+			if a.begins_with("--ccstyle="):
+				_cc_style = a.substr(10)
+	return _cc_style
+
+
+static func _sn(v: Vector2) -> Vector2:
+	return Vector2(round(v.x), round(v.y))
+
+
+static func _hl(ci: CanvasItem, p: Vector2, ln: float, col: Color, t := 2.0) -> void:   # 横线（整像素）
+	ci.draw_rect(Rect2(_sn(p), Vector2(round(ln), t)), col)
+
+
+static func _vl(ci: CanvasItem, p: Vector2, ln: float, col: Color, t := 2.0) -> void:   # 竖线（整像素）
+	ci.draw_rect(Rect2(_sn(p), Vector2(t, round(ln))), col)
+
+
+static func _poly_line(ci: CanvasItem, pts: PackedVector2Array, col: Color, closed := true) -> void:
+	var q := PackedVector2Array()
+	for p in pts:
+		q.append(_sn(p))
+	if closed:
+		q.append(q[0])
+	ci.draw_polyline(q, col, 2.0, false)
+
+
+static func _tri(ci: CanvasItem, c: Vector2, s: float, col: Color, down := false) -> void:
+	var d := -1.0 if down else 1.0
+	ci.draw_colored_polygon(PackedVector2Array([_sn(c + Vector2(0, -s * d)), _sn(c + Vector2(s * 1.1, s * 0.85 * d)), _sn(c + Vector2(-s * 1.1, s * 0.85 * d))]), col)
+
+
+static func _emblem(ci: CanvasItem, c: Vector2, s: float, open: bool, w: float, a: float) -> void:
+	if open:
+		_tri(ci, c, s, _fa(CC_RED, a))
+		_tri(ci, c + Vector2(0, s * 0.28), s * 0.42, _fa(CC_INK.lerp(Color.WHITE, w), a))
+	else:
+		_poly_line(ci, PackedVector2Array([c + Vector2(-s, -s * 0.9), c + Vector2(s, -s * 0.9), c + Vector2(s, s * 0.1), c + Vector2(0, s), c + Vector2(-s, s * 0.1)]), _fa(Color(0.42, 0.42, 0.46), a))
+
+
+static func _big_num(ci: CanvasItem, font: Font, right_x: float, top_y: float, s: String, fs: int, col: Color) -> float:
+	var vw: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(font, _sn(Vector2(right_x - vw, top_y + font.get_ascent(fs) * 0.8)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	return vw
+
+
+## A「终端接口」：台阶形机身（左低右高）+ 右侧红色读数仓 + 读数仓下刻度尺（红游标逐格跳）+ 四角外括号 + 左侧引线。
+## 悬停：外括号向外张开并转红、刻度尺整条点亮、徽记内三角翻白
+static func _cc_a(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x, y))
+	var shape := PackedVector2Array([P.call(0, 12), P.call(136, 12), P.call(148, 0), P.call(W, 0), P.call(W, H - 14), P.call(W - 14, H), P.call(18, H), P.call(0, H - 18)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * 0.9))
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	# 读数仓：红色斜切块
+	var bay := PackedVector2Array([P.call(176, 8), P.call(W - 8, 8), P.call(W - 8, 60), P.call(168, 60)])
+	ci.draw_colored_polygon(bay, _fa(red, a))
+	_txt(ci, font, P.call(178, 11), "最高等级", 10, _fa(CC_INK, a))
+	_big_num(ci, font, o.x + W - 14, o.y + 22, str(best) if open and best > 0 else "—", 34, _fa(Color.WHITE, a))
+	# 刻度尺：11 格，每 5 格长刻度；红游标每 0.4 秒跳一格（减少动态效果时停在等级对应位置）
+	var rx := o.x + 172.0
+	var ry := o.y + H - 26.0
+	for i in 11:
+		var lng := i % 5 == 0
+		_vl(ci, Vector2(rx + i * 6.0, ry + (0.0 if lng else 4.0)), 8.0 if lng else 4.0, _fa(Color(0.36, 0.36, 0.4).lerp(hi, w), a), 1.0 if not lng else 2.0)
+	_hl(ci, Vector2(rx, ry + 8.0), 62.0, _fa(Color(0.36, 0.36, 0.4).lerp(hi, w), a), 1.0)
+	if open:
+		var step := (best % 11) if rm else int(now / 0.4) % 11
+		_tri(ci, Vector2(rx + step * 6.0 + 1.0, ry - 5.0), 3.0, _fa(CC_RED_HI, a), true)
+	# 外框线
+	_poly_line(ci, shape, _fa(red.lerp(hi, w), a))
+	# 四角外括号（悬停张开 6 → 10 像素）
+	var g := roundf(lerpf(6.0, 10.0, w))
+	var bc := _fa(Color(0.45, 0.45, 0.5).lerp(hi, w), a)
+	var L := 12.0
+	_hl(ci, o + Vector2(-g, -g), L, bc); _vl(ci, o + Vector2(-g, -g), L, bc)
+	_hl(ci, o + Vector2(W + g - L + 2, -g), L, bc); _vl(ci, o + Vector2(W + g, -g), L, bc)
+	_hl(ci, o + Vector2(-g, H + g), L, bc); _vl(ci, o + Vector2(-g, H + g - L + 2), L, bc)
+	_hl(ci, o + Vector2(W + g - L + 2, H + g), L, bc); _vl(ci, o + Vector2(W + g, H + g - L + 2), L, bc)
+	# 左侧引线：机身中线向左 30 像素 + 两个刻度 + 末端方点
+	var ly := o.y + 54.0
+	_hl(ci, Vector2(o.x - 30.0 - g, ly), 30.0 + g, bc)
+	_vl(ci, Vector2(o.x - 14.0 - g, ly - 3.0), 8.0, bc, 1.0)
+	ci.draw_rect(Rect2(_sn(Vector2(o.x - 36.0 - g, ly - 2.0)), Vector2(6, 6)), _fa(red.lerp(hi, w), a))
+	# 徽记 + 名称
+	_emblem(ci, o + Vector2(38, 60), 22.0, open, w, a)
+	_txt(ci, font, P.call(70, 22), "危机合约", 22, _fa(Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64), a))
+	if not UI.Loc.en():
+		_en(ci, font, P.call(71, 52), "CONTINGENCY", 8, _fa(hi, a), 1.2)
+	if not open:
+		_txt(ci, font, P.call(70, 66), "通关常规后开放", 12, _fa(CC_GREY, a))
+	return shape
+
+
+## B「三角骨架」：平行四边形机身，红三角徽记冲出上沿；上沿架一条三角桁架（▲▼ 交替，一格红光沿桁架走）；
+## 右侧红色斜隔条后放大号等级；底下一条红色斜脚。悬停：桁架逐格填满、斜脚伸到全长
+static func _cc_b(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var P := func(x: float, y: float) -> Vector2: return _sn(o + Vector2(x, y))
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	var dim := Color(0.24, 0.24, 0.27)
+	var shape := PackedVector2Array([P.call(18, 8), P.call(W, 8), P.call(W - 18, H), P.call(0, H)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a * 0.9))
+	_poly_line(ci, shape, _fa(red.lerp(hi, w), a))
+	# 桁架：上弦 y = -6，下弦 = 机身上沿 y = 8，斜杆每 12 像素；三角里一格红光走动
+	var x0 := 92.0
+	var n := 12
+	var cell := (W - 6.0 - x0) / n
+	var lit := int(floor(w * n + 0.001)) if not rm else (n if w > 0.5 else 0)
+	var walker := -1 if (rm or not open) else int(now / 0.12) % (n + 6)
+	for i in n:
+		var xa := x0 + i * cell
+		var up := i % 2 == 0
+		var tri := PackedVector2Array([P.call(xa, 8 if up else -6), P.call(xa + cell, 8 if up else -6), P.call(xa + cell * 0.5, -6 if up else 8)])
+		if i < lit or i == walker:
+			ci.draw_colored_polygon(tri, _fa(CC_RED_HI if i < lit else CC_RED, a))
+		_poly_line(ci, tri, _fa(dim.lerp(hi, w * 0.6), a))
+	_hl(ci, o + Vector2(x0, -6), W - 6.0 - x0, _fa(red.lerp(hi, w), a))
+	# 红色斜脚：底边下方 4 像素一条，悬停伸长
+	var fl := lerpf(W * 0.45, W - 4.0, w)
+	ci.draw_colored_polygon(PackedVector2Array([P.call(-2, H + 4), P.call(fl, H + 4), P.call(fl - 4, H + 8), P.call(-6, H + 8)]), _fa(red.lerp(hi, w), a))
+	# 徽记冲出上沿
+	_emblem(ci, o + Vector2(42, 44), 26.0, open, w, a)
+	# 名称
+	_txt(ci, font, P.call(76, 30), "危机合约", 22, _fa(Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64), a))
+	if not UI.Loc.en():
+		_en(ci, font, P.call(77, 60), "CONTINGENCY", 8, _fa(hi, a), 1.2)
+	if not open:
+		_txt(ci, font, P.call(76, 74), "通关常规后开放", 12, _fa(CC_GREY, a))
+	# 红色斜隔条 + 等级
+	ci.draw_colored_polygon(PackedVector2Array([P.call(184, 18), P.call(190, 18), P.call(180, H - 10), P.call(174, H - 10)]), _fa(red.lerp(hi, w), a))
+	_txt(ci, font, P.call(190, 20), "最高等级", 10, _fa(CC_GREY, a))
+	_big_num(ci, font, o.x + W - 24, o.y + 38, str(best) if open and best > 0 else "—", 36, _fa(Color.WHITE if open and best > 0 else Color(0.45, 0.45, 0.5), a))
+	return shape
+
+
+## C「错位双层」：后层红板（斜纹）向右下错开 8 像素露边，前层黑板左缘 V 形缺口；
+## 上沿一条刻度引线向左伸出 96 像素，末端红方点；等级数字压在前板右缘、越出边框；前板内一条扫描线自上而下走。
+## 悬停：前板向左上抬 4 像素（红层露得更多）、引线刻度逐个点亮
+static func _cc_c(ci: CanvasItem, o: Vector2, sz: Vector2, font: Font, open: bool, best: int, w: float, a: float, now: float, rm: bool) -> PackedVector2Array:
+	var W := sz.x
+	var H := sz.y
+	var red := CC_RED if open else Color(0.3, 0.3, 0.33)
+	var hi := CC_RED_HI if open else CC_GREY
+	# 后层：红板 + 斜纹（45°，每 6 像素一条暗线，按矩形裁剪）
+	var bo := _sn(o + Vector2(8, 8))
+	ci.draw_rect(Rect2(bo, Vector2(W - 8, H - 8)), _fa(red, a))
+	var bw := W - 8.0
+	var bh := H - 8.0
+	var s := 0.0
+	while s < bw + bh:
+		var p1 := Vector2(minf(s, bw), maxf(0.0, s - bw))
+		var p2 := Vector2(maxf(0.0, s - bh), minf(s, bh))
+		ci.draw_line(bo + p1, bo + p2, _fa(Color(0.5, 0.08, 0.1), a), 2.0, false)
+		s += 8.0
+	# 前层（悬停抬 4 像素）
+	var lift := roundf(4.0 * w)
+	var fo := _sn(o + Vector2(-lift, -lift))
+	var P := func(x: float, y: float) -> Vector2: return fo + Vector2(x, y)
+	var shape := PackedVector2Array([P.call(14, 0), P.call(W - 8, 0), P.call(W - 8, H - 22), P.call(W - 22, H - 8), P.call(0, H - 8), P.call(0, 58), P.call(8, 46), P.call(0, 34), P.call(0, 14)])
+	ci.draw_colored_polygon(shape, _fa(CC_INK, a))
+	_poly_line(ci, shape, _fa(Color(0.36, 0.36, 0.4).lerp(hi, w), a))
+	# 扫描线：前板内自上而下 2.4 秒一趟，2 像素整像素步进
+	if open and not rm:
+		var sy := fmod(now, 2.4) / 2.4 * (H - 12.0)
+		_hl(ci, P.call(10, 2 + round(sy / 2.0) * 2.0), W - 20.0, _fa(CC_RED_HI, a * 0.22))
+	# 刻度引线：前板上沿左端向左上 45° 折出，再水平伸 96 像素
+	var lc := Color(0.45, 0.45, 0.5)
+	var k0: Vector2 = P.call(14, 0)
+	ci.draw_line(k0, k0 + Vector2(-10, -10), _fa(lc.lerp(hi, w), a), 2.0, false)
+	_hl(ci, k0 + Vector2(-106, -11), 96.0, _fa(lc.lerp(hi, w), a))
+	var nt := 8
+	var lit := int(floor(w * nt + 0.001))
+	for i in nt:
+		var tx := k0.x - 18.0 - i * 11.0
+		_vl(ci, Vector2(tx, k0.y - 17.0), 5.0, _fa(CC_RED_HI if i < lit else lc, a), 2.0)
+	ci.draw_rect(Rect2(k0 + Vector2(-114, -14), Vector2(8, 8)), _fa(red.lerp(hi, w), a))
+	# 徽记 + 名称
+	_emblem(ci, P.call(36, 56), 22.0, open, w, a)
+	_txt(ci, font, P.call(68, 16), "危机合约", 22, _fa(Color(0.92, 0.92, 0.94).lerp(Color.WHITE, w) if open else Color(0.6, 0.6, 0.64), a))
+	if not UI.Loc.en():
+		_en(ci, font, P.call(69, 46), "CONTINGENCY", 8, _fa(hi, a), 1.6)
+	if not open:
+		_txt(ci, font, P.call(68, 62), "通关常规后开放", 12, _fa(CC_GREY, a))
+	_txt(ci, font, P.call(W - 74, 10), "最高等级", 10, _fa(CC_GREY, a))
+	# 等级：压在前板右缘，越出边框落到红层上
+	_big_num(ci, font, fo.x + W + 4, fo.y + 30, str(best) if open and best > 0 else "—", 46, _fa(Color.WHITE if open and best > 0 else Color(0.55, 0.55, 0.6), a))
+	return shape
