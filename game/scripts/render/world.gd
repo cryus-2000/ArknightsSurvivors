@@ -628,6 +628,7 @@ func _draw_mires() -> void:
 
 
 var _ground_foe: Array = []   # 同一次世界绘制内，预警之后要画的冰面和地裂，保留源顺序
+var _src_top: Array = []   # 同一次世界绘制内，单位之上要画的源石残留爆裂晶核（kind src_tell）
 
 ## 地面层帧条特效（vfx.fx_sprite ground=true，kind "gsprite"）：溟痕之上、预警 / 实体之下——喷吐者酸团落点溅射、囊海爬行者爆后残留（docs/96 第 1 批）。
 ## 敌方特效不降噪（docs/48 ③），按已播时间取帧，同 _draw_fx 的 "sprite"
@@ -645,8 +646,10 @@ func _draw_ground_sprites() -> void:
 			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
-			if kind == "ice_sheet" or kind == "src_pool" or kind == "src_tell" or kind == "src_flash" or (kind == "gcrack" and f.get("ground", false)):
+			if kind == "ice_sheet" or kind == "src_pool" or kind == "src_flash" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
+			elif kind == "src_tell":
+				_src_top.append(f)   # 源石晶核压在倒下的精英身上画（_draw_tells_outlines）
 			continue
 		var spec: Array = Game.V6_FRAMES[f.name]
 		var fr := mini(int((f.max - f.life) * spec[1]), spec[0] - 1)
@@ -668,8 +671,6 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	for f in candidates:
 		if f.kind == "src_pool" and f.life > 0.0 and pvr.has_point(f.pos):
 			_draw_src_pool(f)
-		elif f.kind == "src_tell" and f.life > 0.0 and pvr.has_point(f.pos):
-			_draw_src_tell(f)
 		elif f.kind == "src_flash" and f.life > 0.0 and pvr.has_point(f.pos):
 			_draw_src_flash(f)
 	tb_flush()
@@ -680,13 +681,21 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	draw_warn_outlines(true)
 
 
-## 危机合约「源石残留」伤害区（run/enemies.death_residue，kind src_pool）。12-09 协调人审片：暗红虚线圈在深色地面上看不见 →
-## 贴地的实心像素源石结晶碎渣：判定椭圆内按 4 像素格取一块不规则晶斑（格子按 seed 哈希留 / 空，外沿更稀，成碎块状而不是整盘），
-## 不透明暗橙底格 + 橙色晶面 + 2×4 亮晶尖；外沿几颗亮点轮流闪。持续时间内整体慢慢变暗，最后 0.3 秒淡出、出现 0.12 秒淡入。
-## 位置按 seed 哈希取，不抽随机数；走 tb_* 合批
+## 源石板块格：按 3 格高、5 格宽的错位板块，板块边上那一格算「晶缝」（原作源石：黑色晶板之间透出橙黄光，高能源石虫腹部同款）
+func _src_seam(ix: int, iy: int, sd: int) -> bool:
+	var band: int = (iy + 60) / 3
+	var off: int = ((sd + band * 7) * 2654435761 >> 8) % 5
+	if (iy + 60) % 3 == 0:
+		return (((ix + 64) * 374761393 + band * 668265263 + sd) >> 4) % 2 == 0
+	return (ix + off + 64) % 5 == 0
+
+
+## 危机合约「源石残留」伤害区（run/enemies.death_residue，kind src_pool）。12-09 照原作源石质感：
+## 贴地一小片不规则橙色源石晶斑（4 像素格，按 seed 哈希留 / 空，外沿稀成碎块，三档不透明橙），几根黑色源石晶尖带亮橙尖头，
+## 外沿亮点轮流闪；持续时间内整体慢慢暗下去，最后 0.3 秒淡出、出现 0.12 秒淡入。位置按 seed 哈希取，不抽随机数；走 tb_* 合批
 func _draw_src_pool(f: Dictionary) -> void:
 	var a: float = clampf(f.life / 0.3, 0.0, 1.0) * clampf((f.max - f.life) / 0.12, 0.0, 1.0)
-	var dim: float = lerpf(1.0, 0.55, clampf(1.0 - f.life / f.max, 0.0, 1.0))   # 随时间暗下去
+	var dim: float = lerpf(1.0, 0.5, clampf(1.0 - f.life / f.max, 0.0, 1.0))   # 晶缝随时间暗下去
 	var c: Vector2 = ((f.pos as Vector2) * 0.25).floor() * 4.0
 	var r: float = f.r
 	var gy: float = g.combat.GROUND_Y
@@ -701,7 +710,7 @@ func _draw_src_pool(f: Dictionary) -> void:
 			if d2 > 1.0:
 				continue
 			var h: int = ((sd * 73856093) ^ ((ix + 64) * 19349663) ^ ((iy + 64) * 83492791)) & 1023
-			var keep: float = 0.9 - d2 * 0.75   # 中心几乎填满、外沿稀疏成碎块
+			var keep: float = 0.92 - d2 * 0.7   # 中心几乎填满、外沿稀疏成碎块
 			if float(h) / 1024.0 > keep:
 				continue
 			var p: Vector2 = c + Vector2(ix * 4, iy * 4)
@@ -714,60 +723,99 @@ func _draw_src_pool(f: Dictionary) -> void:
 			else:
 				col = Color(0.98, 0.55, 0.18)
 			_px_rect(p, Vector2(4, 4), Color(col.r * dim, col.g * dim, col.b * dim, a))
-	for q in 6:   # 晶尖：2×4 亮橙竖条，略高出地面
+	for q in 5:   # 晶尖：黑晶 2×6 竖条 + 2×2 亮橙尖头，高出地面
 		var h: int = (sd * 37 + q * 613) & 4095
 		var an: float = float(h % 64) / 64.0 * TAU
 		var rd: float = float((h >> 6) % 16) / 16.0 * r * 0.6
 		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
-		_px_rect(p - Vector2(0, 4), Vector2(2, 4), Color(1.0 * dim, 0.68 * dim, 0.3 * dim, a))
+		_px_rect(p - Vector2(0, 6), Vector2(4, 6), Color(0.1, 0.09, 0.1, a))
+		_px_rect(p - Vector2(0, 8), Vector2(2, 2), Color(1.3 * dim, 0.8 * dim, 0.3 * dim, a))
 	for q in 8:   # 外沿亮点轮流闪
 		var h: int = (sd * 131 + q * 977) & 4095
 		var an: float = TAU * (float(q) + float(h % 32) / 64.0) / 8.0
 		var p: Vector2 = ((c + Vector2(cos(an) * r * 0.85, sin(an) * r * 0.85 * gy)) * 0.5).floor() * 2.0
-		var on: bool = fmod(g.t * 3.0 + float(q) * 0.41, 1.2) < 0.45
-		if on:
-			_px_rect(p, Vector2(2, 2), Color(1.25, 0.95, 0.55, a))
+		if fmod(g.t * 3.0 + float(q) * 0.41, 1.2) < 0.45:
+			_px_rect(p, Vector2(2, 2), Color(1.3, 0.95, 0.5, a))
 
 
-## 源石残留精英爆裂预警（kind src_tell，0.6 秒）：硬边 2×2 像素断续实线圈，从判定外沿（r）收到本体（r0）；
-## 圈内只撒少量实心橙点（按 seed 哈希、不铺底色），收到最后 0.15 秒点亮。不透明，不画半透明盘 / 细环
+## 源石残留精英爆裂预警（kind src_tell，0.6 秒）。12-09 照原作高能源石虫 Die（腹部源石鼓胀到约 1.35 倍、晶缝由橙转黄白；地上不画圈）：
+## 死处一团黑色源石晶核（4 像素格实心），前 55% 时间从 0.75 鼓到 1.2 倍本体，之后左右抖 1 格；晶缝闪烁从 4 Hz 加快到 14 Hz，
+## 颜色橙 → 黄 → 最后 0.12 秒整团发白。顶上偶尔崩出亮橙晶屑。不透明，不画盘 / 环
 func _draw_src_tell(f: Dictionary) -> void:
 	var k: float = clampf(1.0 - f.life / f.max, 0.0, 1.0)
-	var c: Vector2 = ((f.pos as Vector2) * 0.5).floor() * 2.0
-	var gy: float = g.combat.GROUND_Y
-	var rr: float = lerpf(float(f.r), float(f.r0), k * k)
+	var r0: float = maxf(10.0, float(f.r0))
+	var sw: float = clampf(k / 0.55, 0.0, 1.0)
+	var rc: float = r0 * lerpf(0.75, 1.2, 1.0 - (1.0 - sw) * (1.0 - sw))
+	var shake: float = 4.0 if k > 0.55 and int(g.t * 30.0) % 2 == 0 else 0.0
+	var c: Vector2 = (((f.pos as Vector2) - Vector2(0, r0 * 0.6)) * 0.25).floor() * 4.0 + Vector2(shake, 0)
 	var sd: int = int(f.seed)
-	var hot: bool = f.life < 0.15
-	var col := Color(1.2, 0.62, 0.2) if not hot else Color(1.5, 1.0, 0.55)
-	var segs: int = 18
-	for q in segs:
-		if q % 3 == 2:
-			continue   # 断口：每三段空一段
-		var a0: float = TAU * float(q) / segs + g.t * 1.5
-		for j in 3:
-			var an: float = a0 + TAU / segs * float(j) / 3.0
-			var p: Vector2 = ((c + Vector2(cos(an) * rr, sin(an) * rr * gy)) * 0.5).floor() * 2.0
-			_px_rect(p, Vector2(6, 6) if hot else Vector2(4, 4), col)
-	for q in 9:
-		var h: int = (sd * 211 + q * 389) & 4095
-		var an: float = float(h % 64) / 64.0 * TAU
-		var rd: float = sqrt(float((h >> 6) % 32) / 32.0) * float(f.r) * 0.85
-		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
-		if fmod(g.t * 6.0 + float(q) * 0.7, 1.0) < 0.6:
-			_px_rect(p, Vector2(4, 4), Color(0.95, 0.45, 0.14))
-
-
-## 源石残留爆开的一帧实心闪光（kind src_flash，0.07 秒）：只闪本体大小，4 像素格硬边实心圆，亮橙白
-func _draw_src_flash(f: Dictionary) -> void:
-	var c: Vector2 = ((f.pos as Vector2) * 0.25).floor() * 4.0 - Vector2(0, float(f.r) * 0.5)
-	var r: float = f.r
-	var n: int = int(ceil(r / 4.0))
+	var hz: float = lerpf(4.0, 14.0, k)
+	var lit: bool = fmod(g.t * hz, 1.0) < 0.55
+	var white: bool = f.life < 0.12
+	var seam: Color = Color(1.6, 1.4, 1.0) if white else (lerp(Color(1.0, 0.45, 0.1), Color(1.45, 1.05, 0.4), k) if lit else Color(0.62, 0.24, 0.06))
+	var n: int = int(ceil(rc / 4.0))
 	for iy in range(-n, n + 1):
 		for ix in range(-n, n + 1):
-			var d2: float = float(ix * ix + iy * iy) * 16.0
-			if d2 > r * r:
+			var dx: float = float(ix) * 4.0 / rc
+			var dy: float = float(iy) * 4.0 / (rc * 0.85)
+			var d2: float = dx * dx + dy * dy
+			var h: int = ((sd * 2246822519) ^ ((ix + 64) * 3266489917) ^ ((iy + 64) * 668265263)) & 1023
+			if d2 > 1.0 - float(h % 5) * 0.04:   # 外沿按哈希缺几格，成块状不规则晶团
 				continue
-			_px_rect(c + Vector2(ix * 4, iy * 4), Vector2(4, 4), Color(1.6, 1.15, 0.7) if d2 < r * r * 0.4 else Color(1.3, 0.62, 0.22))
+			var p: Vector2 = c + Vector2(ix * 4, iy * 4)
+			var col: Color
+			if white:
+				col = seam if d2 < 0.7 else Color(1.3, 0.75, 0.3)
+			elif (_src_seam(ix, iy, sd) or h % 4 == 0) and d2 < 0.8:
+				col = seam
+			elif d2 > 0.75:
+				col = Color(0.08, 0.07, 0.08)   # 晶团外沿压暗一圈，任何地面上都看得出轮廓
+			else:
+				col = Color(0.15, 0.13, 0.14) if h % 3 != 0 else Color(0.27, 0.23, 0.24)
+			_px_rect(p, Vector2(4, 4), col)
+	if k > 0.3:   # 顶上崩出的亮橙晶屑（2 像素，按时间段哈希换位置）
+		var slot: int = int(g.t * 12.0)
+		for q in 2:
+			var h: int = ((sd + slot * 31 + q * 17) * 2654435761) & 1023
+			var an: float = -PI * (0.15 + 0.7 * float(h % 64) / 64.0)
+			var rd: float = rc * (1.1 + 0.3 * float((h >> 6) % 8) / 8.0)
+			_px_rect(((c + Vector2(cos(an) * rd, sin(an) * rd)) * 0.5).floor() * 2.0, Vector2(2, 2), Color(1.4, 0.85, 0.3))
+
+
+## 源石残留爆炸（kind src_flash，0.45 秒；12-09 照原作高能源石虫的死亡爆炸）：判定半径大小的实心像素火球，
+## 0.06 秒从 0.55 撑到满；黄白芯 → 橙 → 红外沿，外沿按哈希缺格成不规则火团。之后由外往里按哈希逐格碎掉（不是整体变透明），
+## 颜色冷成暗红再成烟灰。全部 4 像素格不透明
+func _draw_src_flash(f: Dictionary) -> void:
+	var t: float = f.max - f.life
+	var pr: float = clampf(t / f.max, 0.0, 1.0)
+	var R: float = float(f.r) * lerpf(0.55, 1.0, clampf(t / 0.06, 0.0, 1.0))
+	var c: Vector2 = (((f.pos as Vector2) - Vector2(0, R * 0.2)) * 0.25).floor() * 4.0
+	var sd: int = int(f.get("seed", 0))
+	var n: int = int(ceil(R / 4.0))
+	var heat: float = 1.0 - pr
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var dx: float = float(ix) * 4.0 / R
+			var dy: float = float(iy) * 4.0 / (R * 0.82)
+			var d: float = sqrt(dx * dx + dy * dy)
+			var h: int = ((sd * 73856093) ^ ((ix + 96) * 19349663) ^ ((iy + 96) * 83492791)) & 1023
+			var hf: float = float(h) / 1024.0
+			if d > 1.0 - hf * 0.18:
+				continue
+			if hf < pr * 1.5 - (1.0 - d) * 0.6:   # 碎裂：外沿先碎、中心最后
+				continue
+			var col: Color
+			if heat > 0.82:
+				col = Color(1.7, 1.45, 1.0) if d < 0.75 else Color(1.5, 0.95, 0.45)   # 头 0.08 秒爆亮
+			elif d < 0.38 * heat + 0.05:
+				col = Color(1.6, 1.25, 0.6)
+			elif d < 0.75 * heat + 0.15:
+				col = Color(1.35, 0.58, 0.16)
+			elif heat > 0.35:
+				col = Color(0.88, 0.2, 0.07)
+			else:
+				col = Color(0.3, 0.24, 0.23) if h % 2 == 0 else Color(0.45, 0.14, 0.07)   # 冷成烟灰 / 暗红
+			_px_rect(c + Vector2(ix * 4, iy * 4), Vector2(4, 4), col)
 
 
 func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:
@@ -1970,6 +2018,13 @@ func _draw_tells_outlines() -> void:
 				g.vfx.elite_entrance(e)
 		tb_flush()
 	draw_leader_ailments()
+	if not _src_top.is_empty():
+		var svr: Rect2 = view_rect(60.0)
+		for f in _src_top:
+			if f.life > 0.0 and svr.has_point(f.pos):
+				_draw_src_tell(f)
+		tb_flush()
+		_src_top.clear()
 	if not _dbg_foe and not _dbg_warn:
 		draw_warn_outlines()
 	# 主控标记（职业色细环 / 冲刺冷却弧 / 朝向）画在所有敌方预警之上：几十条预警叠在身上时也看得见自己在哪（协调人 1.1.1，干员拆出 draw_leader_mark）

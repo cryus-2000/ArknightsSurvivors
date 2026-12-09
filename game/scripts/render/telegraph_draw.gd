@@ -20,7 +20,7 @@ static func quiet(w: Dictionary) -> bool:
 	if str(w.get("skin", "")).begins_with("sami_"):
 		return true   # 萨米主题自画预警（themes/sami/mech/mech_fx，docs/401 §12）
 	if str(w.get("skin", "")).begins_with("src_"):
-		return true   # 危机合约源石残留精英爆裂：硬边像素收缩圈由 world._draw_src_tell 画（12-09 协调人：不要半透明盘 / 细环）
+		return true   # 危机合约源石残留精英爆裂：原作式鼓胀晶核由 world._draw_src_tell 画（12-09 协调人：不要半透明盘 / 细环）
 	# skin gaze / howl：偏执泡影凝视、呼号自己画预警（render/paranoia_combo_draw.gd，docs/170）
 	return w.get("act", "") == "final_attack" or knight_line(w) or w.get("skin", "") in ["gaze", "howl"] or o is Dictionary and not o.get("boss", false) and str(w.get("act", "")) in ["shot", "extra_volley"]
 
