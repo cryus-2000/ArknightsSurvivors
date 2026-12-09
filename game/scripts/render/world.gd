@@ -718,7 +718,7 @@ func _draw_src_tell(f: Dictionary) -> void:
 
 ## 源石残留爆开（kind src_flash，0.4 秒，以伤害判定圆心为心、撑满判定半径 r）：
 ## 0–0.05 秒：金团加黑晶块的不规则实心团从 0.35r 撑到 r（外缘按角度锯齿 ±10%，4 像素格，不画圈 / 盘去标范围）；
-## 0.05–0.17 秒保持（3–4 帧），外形 7 瓣 + 26 道尖角；芯黄白（很小）→ 金 → 琥珀 → 暗橙外缘，9 根黑色尖晶从芯往外顶穿火团；
+## 0.05–0.17 秒保持（3–4 帧）：外缘一圈参差往外刺的黑晶边，金团里散黑晶碎块，9 根长短不一的块状黑晶从芯顶出；黑 : 金 : 琥珀约 4 : 4 : 2（12-10 协调人：别像南瓜 / 太阳）；
 ## 0.17–0.4 秒由外往里按格碎散：外圈先掉，留下的格子逐渐转暗（金 → 琥珀 → 深灰），最后剩芯几格散完
 func _draw_src_flash(f: Dictionary) -> void:
 	var t: float = f.max - f.life
@@ -735,39 +735,47 @@ func _draw_src_flash(f: Dictionary) -> void:
 			var an: float = atan2(v.y, v.x)
 			var a7: float = (an + PI) / TAU * 7.0
 			var lobe: float = lerpf(SrcCrystal.h(sd, int(a7) % 7, 31), SrcCrystal.h(sd, (int(a7) + 1) % 7, 31), smoothstep(0.0, 1.0, fposmod(a7, 1.0)))
-			var spk: float = SrcCrystal.h(sd, int((an + PI) / TAU * 26.0) % 26, 32)   # 26 道尖角
-			var rr: float = R * grow * (0.74 + 0.4 * lobe + (0.3 * (spk - 0.5) if spk > 0.5 else 0.0))
+			var spk: float = SrcCrystal.h(sd, int((an + PI) / TAU * 22.0) % 22, 32)   # 22 道参差外刺（黑晶边）
+			var rr: float = R * grow * (0.74 + 0.36 * lobe + (0.5 * (spk - 0.55) if spk > 0.55 else 0.0))
 			var d: float = v.length() / rr
-			if d > 1.0:
-				continue
 			var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
 			var hf: float = SrcCrystal.h(sd, key.x & 255, key.y & 255)
-
-			# 由外往里按格掉：阈值从 1 往 0 收，加一点格子噪声让边缘碎
-			if u > 0.0 and d > 1.0 - u * 1.15 + (hf - 0.5) * 0.25:
-				continue
-			var col: Color
-			# 黑晶：9 根从芯往外顶的尖晶（楔形，根宽梢尖），沿径向贯穿火团
-			var blk: bool = hf < 0.06
-			if d > 0.2:
+			var h2: float = SrcCrystal.h(sd + 7, (key.x >> 1) & 255, (key.y >> 1) & 255)   # 2×2 格粗块
+			var h3: float = SrcCrystal.h(sd + 9, (key.x / 3) & 255, (key.y / 3) & 255)    # 3×3 格粗块
+			# 块状晶体：9 根长短不一（0.45–1.1 r）的楔形粗晶从芯往外顶，可以刺出外缘
+			var ray := false
+			var dv: float = v.length() / maxf(R * grow, 1.0)
+			if dv > 0.15:
 				for k in 9:
 					var ak: float = TAU * (float(k) + 0.6 * SrcCrystal.h(sd, k, 33)) / 9.0 - PI
+					var lk: float = 0.45 + 0.65 * SrcCrystal.h(sd, k, 35)
+					if dv > lk:
+						continue
 					var dd: float = absf(wrapf(an - ak, -PI, PI)) * v.length()
-					if dd < 9.0 * (1.05 - d) * (0.7 + 0.6 * SrcCrystal.h(sd, k, 34)):
-						blk = true
+					if dd < (6.0 + 9.0 * SrcCrystal.h(sd, k, 34)) * (1.0 - dv / lk * 0.75):
+						ray = true
 						break
+			if d > 1.0 and not ray:
+				continue
+			# 由外往里按格掉：阈值从 1 往 0 收，加一点格子噪声让边缘碎
+			if u > 0.0 and minf(d, dv) > 1.0 - u * 1.15 + (hf - 0.5) * 0.25:
+				continue
+			var col: Color
+			# 黑晶：外缘一圈参差黑晶边（块大小不一）+ 金团里散布的黑晶碎块 + 块状晶体；黑 : 金 : 琥珀约 4 : 4 : 2，橙只在金与黑之间留一格
+			var edge: bool = d > 0.8 - 0.12 * h3 or (d > 0.7 and h2 < 0.35)
+			var blk: bool = ray or edge or (d > 0.2 and (h3 < 0.12 or h2 < 0.07 or hf < 0.04))
 			if blk:
-				col = Color(0.05, 0.045, 0.05) if hf < 0.7 else Color(0.2, 0.19, 0.21)   # 黑晶块（带一点冷灰晶面）
-			elif d < 0.22:
-				col = Color(1.4, 1.1, 0.5)
-			elif d < 0.5:
-				col = Color(1.2, 0.74, 0.18)
-			elif d < 0.8:
-				col = Color(0.95, 0.45, 0.09)
+				col = Color(0.05, 0.045, 0.05) if hf < 0.72 else Color(0.21, 0.2, 0.22)   # 黑晶（夹冷灰晶面）
+			elif d < 0.2:
+				col = Color(1.35, 1.08, 0.5)
+			elif d < 0.55:
+				col = Color(1.2, 0.8, 0.2)
+			elif d < 0.68:
+				col = Color(0.98, 0.56, 0.12)
 			else:
-				col = Color(0.55, 0.2, 0.04)
+				col = Color(0.78, 0.33, 0.06)   # 金→黑之间的一格过渡
 			if u > 0.0 and not blk:   # 碎散时转暗：金 → 琥珀 → 深灰
-				col = col.lerp(Color(0.85, 0.42, 0.08), clampf(u * 1.6, 0.0, 1.0)).lerp(Color(0.14, 0.13, 0.14), clampf(u * 1.6 - 0.6, 0.0, 1.0))
+				col = col.lerp(Color(0.85, 0.48, 0.1), clampf(u * 1.6, 0.0, 1.0)).lerp(Color(0.14, 0.13, 0.14), clampf(u * 1.6 - 0.6, 0.0, 1.0))
 			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), col)
 
 
