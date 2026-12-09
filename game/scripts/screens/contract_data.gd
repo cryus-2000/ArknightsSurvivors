@@ -6,6 +6,7 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-09 v1.0（docs/425 §14.14，用户）：限时击破下板（代码与键保留），互斥随之去掉；满选 水月 101 / 萨米 90，条目 水月 22 / 萨米 19。
 ## 12-09 分数表 v0.9（docs/425 §14.13，用户「收不到真人数据」；S12 + S12b 云端定级 1232 局）：猎杀小队 1 / 5、狙击压制 2 / 3（ok）；精英护卫、物价上涨、战地救援、Boss 迅击下板；
 ## 阻抑 2 / 4、编制禁令 2 / 3、负重行军 2 / 4 标 judged。条目 水月 23 / 萨米 20，满选 106 / 95。物价上涨、战地救援、Boss 迅击下板。
 ## 12-09 分数表 v0.8（docs/425 §14.12，S11 云端定级 672 局）：专精限制改精二推迟后 2 / 4；编制禁令改医疗留 1 人后两档都 < 1 级，压到 1 / 2 标 human。
@@ -104,10 +105,6 @@ const ENTRIES := [
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
 		"lv": [2, 4, 6], "fx": ["Boss 生命 +15%", "Boss 生命 +35%", "Boss 生命 +35%，最终 Boss 生命再 +30%"], "lock": [3],
 		"eff": [{"dm": {"boss_hp": 1.15}}, {"dm": {"boss_hp": 1.35}}, {"dm": {"boss_hp": 1.35, "final_boss_hp": 1.3}}]},
-	# 限时击破（#24，§12.5）：最终 Boss 登场后限时内没击破即失败（game._update，contract/final_limit 秒）；顶栏 Boss 血条下倒计时
-	{"id": "limit", "name": "限时击破", "short": "限时击破", "group": 4, "icon": "clock", "cal": "ok",
-		"lv": [4, 7], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
-		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
 ## 下板条目：v0.9（docs/425 §14.13，12-09 用户「收不到真人数据」）把机器人测不到 1 级的纯数值条目下板，代码与键保留：
@@ -129,6 +126,11 @@ const SHELVED := [
 	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
 		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%"],
 		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.85}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.95}}]},
+	# 限时击破 v1.0 下板（docs/425 §14.14，用户 12-09：Boss 战按 60–120 秒设计，限时会让演出 / 动画强行拖时间；排行按通关用时已奖励打得快）
+	# 限时击破（#24，§12.5）：最终 Boss 登场后限时内没击破即失败（game._update，contract/final_limit 秒）；顶栏 Boss 血条下倒计时
+	{"id": "limit", "name": "限时击破", "short": "限时击破", "group": 4, "icon": "clock", "cal": "ok",
+		"lv": [4, 7], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
+		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
 
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
@@ -155,8 +157,8 @@ const THEMES := {
 }
 
 ## 跨条目互斥（§11.3 / §12.4）：[甲, 甲的级, 乙, 乙的级]，两边同时达到时后选的那方把另一方降到最高可选级。
-## 只剩一处（隐秘行动连同它的互斥 12-08 删，§14.3）：限时击破 Ⅱ ⟂ Boss 强化 Ⅲ（都卡最终 Boss 用时）
-const EXCLUSIVE := [["limit", 2, "boss_hp", 3]]
+## v1.0（§14.14）限时击破下板，最后一处互斥「限时击破 Ⅱ ⟂ Boss 强化 Ⅲ」随之去掉；机制（max_total / 条目板降级）保留
+const EXCLUSIVE := []
 
 
 static func theme_of(theme: String) -> String:
