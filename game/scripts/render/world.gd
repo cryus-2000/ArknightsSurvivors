@@ -140,6 +140,7 @@ const ELITE_RIM_RGB := Color(0.55, 0.9, 1.0)
 ## 紧急作战精英小队（docs/161，e.squad）：危险红描边（> 1 抵消环境暗色）；颜色语言：红只给危险。脚下红光 10-26 用户去掉（「红色描边就可以」）；
 ## 原 (2.6, 0.45, 0.45) 过曲线后发粉，压低绿蓝通道成正红（10-26 第二次反馈）；身体本色不调
 const SQUAD_RIM_COL := Color(2.4, 0.16, 0.12, 0.95)
+const HUNT_MARK_COL := Color(0.847, 0.4, 0.353, 1.0)   # #d8665a 猎杀小队标识（12-10 用户「那一圈颜色太沉了，而且太浓」）
 var elite_rim := 0.0
 var elite_mark_v2 := false
 var elite_rim_col := Color(0, 0, 0, 0)
@@ -628,6 +629,7 @@ func _draw_mires() -> void:
 
 
 var _ground_foe: Array = []   # 同一次世界绘制内，预警之后要画的冰面和地裂，保留源顺序
+var _src_top: Array = []   # 同一次世界绘制内，单位之上要画的源石残留爆裂（kind src_tell / src_flash / src_shards）
 
 ## 地面层帧条特效（vfx.fx_sprite ground=true，kind "gsprite"）：溟痕之上、预警 / 实体之下——喷吐者酸团落点溅射、囊海爬行者爆后残留（docs/96 第 1 批）。
 ## 敌方特效不降噪（docs/48 ③），按已播时间取帧，同 _draw_fx 的 "sprite"
@@ -647,6 +649,8 @@ func _draw_ground_sprites() -> void:
 		if kind != "gsprite":
 			if kind == "ice_sheet" or kind == "src_pool" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
+			elif kind == "src_tell" or kind == "src_flash" or kind == "src_shards":
+				_src_top.append(f)   # 源石晶核压在倒下的精英身上画（_draw_tells_outlines）
 			continue
 		var spec: Array = Game.V6_FRAMES[f.name]
 		var fr := mini(int((f.max - f.life) * spec[1]), spec[0] - 1)
@@ -676,34 +680,137 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	draw_warn_outlines(true)
 
 
-## 危机合约「源石残留」Ⅱ 伤害区（run/enemies.death_residue，kind src_pool）：不画实心圆盘 / 平滑环——
-## 贴地椭圆里按 4 像素格散落的暗褐源石污渍 + 外沿一圈按格断续的暗橙点（标出判定范围）+ 几颗闪烁的 2×4 结晶；出现 0.2 秒淡入、最后 0.6 秒淡出。
-## 位置按 seed 哈希取，不抽随机数；走 tb_* 合批
+## ---- 危机合约「源石残留」画面（12-09 v4b，协调人审：原作粗块多面体 + 琥珀金裂纹网，render/src_crystal.gd 烘焙贴图）
+const SrcCrystal = preload("res://scripts/render/src_crystal.gd")
+
+
+## 画一张烘好的晶簇：body 不透明，glow 按亮度调制（gm 可 > 1 进泛光）；1 贴图像素 = 2 画面像素
+func _src_tex(set_: Array, at: Vector2, gm: float, hot := false) -> void:
+	var tb: Texture2D = set_[0]
+	var sz: Vector2 = tb.get_size() * 2.0
+	var r := Rect2(((at * 0.5).floor() * 2.0) - (set_[3] as Vector2) * 2.0, sz)
+	g.wcv.draw_texture_rect(tb, r, false)
+	if gm > 0.0:
+		g.wcv.draw_texture_rect(set_[2] if hot else set_[1], r, false, Color(gm, gm, gm, 1.0))
+
+
+## 危机合约「源石残留」伤害区（kind src_pool）：贴地一簇 3–5 块粗源石晶体（1 倍宽约 36–40 像素），地面一圈发金光的裂缝把各块的根连起来；
+## 0.1 秒分三阶段长出、最后 0.2 秒缩回；晶缝持续时间内从 1.0 暗到 0.55（> 1.1 会发柠檬黄），带一点呼吸
 func _draw_src_pool(f: Dictionary) -> void:
-	var a: float = clampf(f.life / 0.6, 0.0, 1.0) * clampf((f.max - f.life) / 0.2, 0.0, 1.0)
-	var c: Vector2 = ((f.pos as Vector2) * 0.5).floor() * 2.0
-	var r: float = f.r
-	var gy: float = g.combat.GROUND_Y
+	var age: float = f.max - f.life
+	var st: int = 0 if age < 0.05 or f.life < 0.1 else (1 if age < 0.1 or f.life < 0.2 else 2)
+	var gm: float = lerpf(1.0, 0.55, clampf(age / f.max, 0.0, 1.0)) * (0.92 + 0.08 * sin(g.t * 3.5 + float(f.seed)))
+	tb_flush()
+	_src_tex(SrcCrystal.pool(int(f.seed) % 6, st), f.pos, gm)
+
+
+## 源石残留精英爆裂预警（kind src_tell，0.6 秒；原作高能源石虫 Die：腹部源石鼓胀、晶缝转黄白）：死处一簇粗源石晶体，
+## 5 块从本体里分四阶段顶出（55 → 100%）；晶缝亮拍金、灭拍几乎全黑，4 → 14 Hz；最后 0.12 秒芯发白；后段左右抖 2 像素
+func _draw_src_tell(f: Dictionary) -> void:
+	var k: float = clampf(1.0 - f.life / f.max, 0.0, 1.0)
+	var r0: float = maxf(14.0, float(f.r0))
+	var st: int = mini(3, int(k / 0.15))
+	var shake: float = 2.0 if k > 0.5 and int(g.t * 30.0) % 2 == 0 else 0.0
+	var lit: bool = fmod(g.t * lerpf(4.0, 14.0, k), 1.0) < 0.55
+	var gm: float = 1.3 if f.life < 0.12 else (lerpf(0.9, 1.1, k) if lit else 0.2)
+	tb_flush()
+	_src_tex(SrcCrystal.core(int(f.seed) % 4, st), (f.pos as Vector2) - Vector2(0, r0 * 0.6) + Vector2(shake, 0), gm, f.life < 0.12)
+
+
+## 源石残留爆开（kind src_flash，0.4 秒，以伤害判定圆心为心、撑满判定半径 r）：
+## 0–0.05 秒：金团加黑晶块的不规则实心团从 0.35r 撑到 r（外缘按角度锯齿 ±10%，4 像素格，不画圈 / 盘去标范围）；
+## 0.05–0.17 秒保持（3–4 帧）：外缘一圈参差往外刺的黑晶边，金团里散黑晶碎块，9 根长短不一的块状黑晶从芯顶出；黑 : 金 : 琥珀约 4 : 4 : 2（12-10 协调人：别像南瓜 / 太阳）；
+## 0.17–0.4 秒由外往里按格碎散：外圈先掉，留下的格子逐渐转暗（金 → 琥珀 → 深灰），最后剩芯几格散完
+func _draw_src_flash(f: Dictionary) -> void:
+	var t: float = f.max - f.life
+	var sd: int = int(f.get("seed", 0))
+	var c0: Vector2 = f.pos
+	var R: float = float(f.r)
+	var grow: float = lerpf(0.35, 1.0, clampf(t / 0.05, 0.0, 1.0))
+	var u: float = clampf((t - 0.17) / 0.23, 0.0, 1.0)   # 碎散进度
+	var n: int = int(ceil(R * 1.12 / 4.0))
+	var l4: Vector2 = (c0 * 0.25).floor()
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var v := Vector2(ix, iy) * 4.0
+			var an: float = atan2(v.y, v.x)
+			var a7: float = (an + PI) / TAU * 7.0
+			var lobe: float = lerpf(SrcCrystal.h(sd, int(a7) % 7, 31), SrcCrystal.h(sd, (int(a7) + 1) % 7, 31), smoothstep(0.0, 1.0, fposmod(a7, 1.0)))
+			var spk: float = SrcCrystal.h(sd, int((an + PI) / TAU * 22.0) % 22, 32)   # 22 道参差外刺（黑晶边）
+			var rr: float = R * grow * (0.74 + 0.36 * lobe + (0.5 * (spk - 0.55) if spk > 0.55 else 0.0))
+			var d: float = v.length() / rr
+			var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
+			var hf: float = SrcCrystal.h(sd, key.x & 255, key.y & 255)
+			var h2: float = SrcCrystal.h(sd + 7, (key.x >> 1) & 255, (key.y >> 1) & 255)   # 2×2 格粗块
+			var h3: float = SrcCrystal.h(sd + 9, (key.x / 3) & 255, (key.y / 3) & 255)    # 3×3 格粗块
+			# 块状晶体：9 根长短不一（0.45–1.1 r）的楔形粗晶从芯往外顶，可以刺出外缘
+			var ray := false
+			var dv: float = v.length() / maxf(R * grow, 1.0)
+			if dv > 0.15:
+				for k in 9:
+					var ak: float = TAU * (float(k) + 0.6 * SrcCrystal.h(sd, k, 33)) / 9.0 - PI
+					var lk: float = 0.45 + 0.65 * SrcCrystal.h(sd, k, 35)
+					if dv > lk:
+						continue
+					var dd: float = absf(wrapf(an - ak, -PI, PI)) * v.length()
+					if dd < (6.0 + 9.0 * SrcCrystal.h(sd, k, 34)) * (1.0 - dv / lk * 0.75):
+						ray = true
+						break
+			if d > 1.0 and not ray:
+				continue
+			# 由外往里按格掉：阈值从 1 往 0 收，加一点格子噪声让边缘碎
+			if u > 0.0 and minf(d, dv) > 1.0 - u * 1.15 + (hf - 0.5) * 0.25:
+				continue
+			var col: Color
+			# 黑晶：外缘一圈参差黑晶边（块大小不一）+ 金团里散布的黑晶碎块 + 块状晶体；黑 : 金 : 琥珀约 4 : 4 : 2，橙只在金与黑之间留一格
+			var edge: bool = d > 0.8 - 0.12 * h3 or (d > 0.7 and h2 < 0.35)
+			var blk: bool = ray or edge or (d > 0.2 and (h3 < 0.12 or h2 < 0.07 or hf < 0.04))
+			if blk:
+				col = Color(0.05, 0.045, 0.05) if hf < 0.72 else Color(0.21, 0.2, 0.22)   # 黑晶（夹冷灰晶面）
+			elif d < 0.2:
+				col = Color(1.35, 1.08, 0.5)
+			elif d < 0.55:
+				col = Color(1.2, 0.8, 0.2)
+			elif d < 0.68:
+				col = Color(0.98, 0.56, 0.12)
+			else:
+				col = Color(0.78, 0.33, 0.06)   # 金→黑之间的一格过渡
+			if u > 0.0 and not blk:   # 碎散时转暗：金 → 琥珀 → 深灰
+				col = col.lerp(Color(0.85, 0.48, 0.1), clampf(u * 1.6, 0.0, 1.0)).lerp(Color(0.14, 0.13, 0.14), clampf(u * 1.6 - 0.6, 0.0, 1.0))
+			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), col)
+
+
+## 源石残留爆开时的黑金碎晶块（kind src_shards，0.35 秒）：n 块，方向按哈希散布在不规则扇区（不围成整圈），
+## 初速 1300–1800 像素 / 秒、阻尼小，一直在飞不落地停；前 0.14 秒是烘好的小粗晶，每 0.04 秒换一个变体当作旋转，身后 3 格琥珀拖尾；
+## 之后碎成 3 个 4 像素小格继续往外飞、变暗、0.35 秒前散完
+func _draw_src_shards(f: Dictionary) -> void:
+	var t: float = f.max - f.life
+	if t < 0.04:   # 让爆燃先撑开
+		return
+	var tt: float = t - 0.04
 	var sd: int = int(f.seed)
-	for q in 22:
-		var h: int = (sd * 131 + q * 977) & 4095
-		var an: float = float(h % 64) / 64.0 * TAU
-		var rd: float = sqrt(float((h >> 6) % 32) / 32.0) * r * 0.9
-		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.25).floor() * 4.0
-		_px_rect(p, Vector2(4, 4), Color(0.26, 0.13, 0.06, 0.5 * a))
-	for q in 20:
-		if (sd + q * 7) % 5 == 0:
-			continue   # 断口约两成
-		var an: float = TAU * q / 20.0
-		var p: Vector2 = ((c + Vector2(cos(an) * r, sin(an) * r * gy)) * 0.5).floor() * 2.0
-		_px_rect(p, Vector2(2, 2), Color(0.85, 0.42, 0.16, 0.6 * a))
-	for q in 5:
-		var h: int = (sd * 37 + q * 613) & 4095
-		var an: float = float(h % 64) / 64.0 * TAU
-		var rd: float = float((h >> 6) % 16) / 16.0 * r * 0.65
-		var p: Vector2 = ((c + Vector2(cos(an) * rd, sin(an) * rd * gy)) * 0.5).floor() * 2.0
-		var on: bool = fmod(g.t * 2.0 + float(h % 7) * 0.37, 1.6) < 0.9
-		_px_rect(p - Vector2(0, 2), Vector2(2, 4), Color(1.0, 0.62, 0.26, (0.9 if on else 0.45) * a))
+	var n: int = int(f.get("n", 6))
+	var base: float = SrcCrystal.h(sd, 0, 40) * TAU
+	tb_flush()
+	for q in n:
+		var an: float = base + TAU * (float(q) + 0.8 * SrcCrystal.h(sd, q, 41)) / float(n) * 0.82   # 只铺约 300°，留一个缺口
+		var spd: float = 1300.0 + 500.0 * SrcCrystal.h(sd, q, 42)
+		var dirv := Vector2(cos(an), sin(an) * 0.8)
+		var dist: float = spd * (1.0 - exp(-1.5 * tt)) / 1.5
+		var p: Vector2 = (f.pos as Vector2) + dirv * dist + Vector2(0, 160.0 * tt * tt)
+		if tt < 0.14:
+			for k in 3:   # 拖尾
+				_px_rect(((p - dirv * float(k + 1) * 7.0) * 0.25).floor() * 4.0, Vector2(4, 4), Color(1.1, 0.6, 0.12).lerp(Color(0.35, 0.15, 0.04), float(k) / 2.0))
+			_src_tex(SrcCrystal.chunk((sd + q + int(tt / 0.04)) % 6), p, 0.95)
+		else:
+			var v: float = clampf((tt - 0.14) / 0.17, 0.0, 1.0)
+			if v >= 1.0:
+				continue
+			for k in 3:
+				var off := Vector2.from_angle(an + (float(k) - 1.0) * 0.7) * 26.0 * v
+				var col: Color = Color(0.06, 0.055, 0.06) if k != 1 else Color(1.05, 0.62, 0.14).lerp(Color(0.3, 0.13, 0.04), v)
+				if v < 0.85 - 0.25 * float(k):
+					_px_rect(((p + off) * 0.25).floor() * 4.0, Vector2(4, 4), col)
 
 
 func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:
@@ -1906,6 +2013,19 @@ func _draw_tells_outlines() -> void:
 				g.vfx.elite_entrance(e)
 		tb_flush()
 	draw_leader_ailments()
+	if not _src_top.is_empty():
+		var svr: Rect2 = view_rect(60.0)
+		for f in _src_top:
+			if f.life <= 0.0 or not svr.has_point(f.pos):
+				continue
+			if f.kind == "src_tell":
+				_draw_src_tell(f)
+			elif f.kind == "src_flash":
+				_draw_src_flash(f)
+			else:
+				_draw_src_shards(f)
+		tb_flush()
+		_src_top.clear()
 	if not _dbg_foe and not _dbg_warn:
 		draw_warn_outlines()
 	# 主控标记（职业色细环 / 冲刺冷却弧 / 朝向）画在所有敌方预警之上：几十条预警叠在身上时也看得见自己在哪（协调人 1.1.1，干员拆出 draw_leader_mark）
@@ -3282,7 +3402,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
-	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
+	var hmk: int = int(e.get("hunt_mark", 0))   # 猎杀小队标识方案（12-10 审 A / B / C，contract_foes 写；0 = 旧 2 像素信号红粗描边）
+	if hmk == 1 and g.tex.has(name + "_white"):   # A：整圈 1 像素浅暖红描边（小队在 elite_mark_v2 下不走下面的通用描边）
+		_espr_outline(name, frames, frame, bpos, sc, flip, HUNT_MARK_COL, anc, sq)
+	elif hmk == 2 and g.tex.has(name + "_white"):   # B：只在背光侧（上沿 + 后沿）露约 2 像素暖红边，本体盖住其余
+		_espr(name + "_white", frames, frame, bpos + Vector2(0, -2), sc, flip, HUNT_MARK_COL, anc, sq)
+		_espr(name + "_white", frames, frame, bpos + Vector2(2 if flip else -2, 0), sc, flip, HUNT_MARK_COL, anc, sq)
+	if hmk < 2 and g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
 		var oc := _boss_ol(str(e.type)) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
@@ -3292,6 +3418,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			oc = _ol_col(e)
 		if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
 			oc = _ol_col(e)
+		if hmk == 1:
+			oc = HUNT_MARK_COL   # A：1 像素浅暖红描边
 		if not e.elite and not e.boss and not e.get("squad", false):
 			oc.a *= ol_mul   # 后期满屏敌人时普通怪描边变淡，不再连成一片（EA 1.1；下限 render/declutter ol_floor，缺省 0.4）；精英 / Boss 不变
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)

@@ -764,11 +764,16 @@ func _elite_mark_batch(ct: Transform2D) -> RefCounted:
 			var p: Vector2 = (tip + Vector2(0, -12)).round()
 			# Same downward triangle for both ranks; squad coral is muted, not translucent.
 			var mark_col := Color.html("b96b70") if e.get("squad", false) else Color(0.95, 0.97, 1.0)
-			for row in 3:
-				var rw: float = 12.0 - float(row) * 4.0
+			var rows := 3
+			if int(e.get("hunt_mark", 0)) == 3:   # 猎杀小队方案 C：本体不描边，头顶标识大一档（4 行 16 像素宽）、用 #d8665a
+				mark_col = Color.html("d8665a")
+				rows = 4
+				p += Vector2(0, -4)
+			for row in rows:
+				var rw: float = float(rows) * 4.0 - float(row) * 4.0
 				tb.rect(Rect2(p + Vector2(-rw * 0.5 - 1, row * 4 - 1), Vector2(rw + 2, 6)), Color(0, 0, 0, 0.8))
-			for row in 3:
-				var rw: float = 12.0 - float(row) * 4.0
+			for row in rows:
+				var rw: float = float(rows) * 4.0 - float(row) * 4.0
 				tb.rect(Rect2(p + Vector2(-rw * 0.5, row * 4), Vector2(rw, 4)), mark_col)
 			continue
 		var bob: float = 2.0 * sin(g.t * 5.0 + e.id)

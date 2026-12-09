@@ -1,14 +1,19 @@
 extends RefCounted
 ## 危机合约敌招（docs/425 §14.9 N6 / N7，v0.7）：两条只在合约里开的「敌人新行为」，旋钮缺省 0 = 每帧直接返回、一次不抽随机数。
-##   猎杀小队 enemy/hunt_every（秒，Ⅰ 60 / Ⅱ 40）：每隔这么久从屏外一个方向冲来一队快速突击兵（enemy/hunt_n 只，缺省 6），
-##     出发前 enemy/hunt_warn 秒（1.5）在来向屏边亮一组大箭头 + 屏边橙色光带（hud.gd 调 draw_hud）；同一种怪排成一横队，
-##     冲锋段 × enemy/hunt_rush（2.8）走大群的 rush（进到队长 horde_rush_r 内回正常速度），冲锋中拖橙色速度线 + 尘土（12-08 协调人审片 v2）。
+##   猎杀小队 enemy/hunt_every（秒）：v3（12-09 用户「像是送人头来的」，协调人转：改行为不改数值）——每波 enemy/hunt_n 名「猎手」
+##     （水月 = 收割者、萨米 = 雪原猎犬，红色描边同精英小队，生命 × hunt_hp_mult、伤害 × hunt_dmg_mult，自身招式封住只走这里的行为），
+##     分 hunt_routes 路从屏边包抄进场（出发前 hunt_warn 秒来向屏边亮箭头），v4（12-10 用户「围成的那个圈的几何形状，我觉得不要了」）
+##     不再站正圆、不画合围圈，改狼群式松散围猎：每名猎手离队长 220–380 不等，按所在那一路扎堆（同侧 ±0.5 弧度），夹角不均；
+##     不扑时一直游走——左右踱步（摆幅约 ±0.4 弧度）、慢慢绕侧、半径 7 秒内逼近到 72%，扑完再退回原半径。
+##     到位后停 hunt_ring_warn 秒（只靠红描边和吼声认，不画几何图形）再轮流扑击：每 hunt_pounce_gap 秒一名猎手起 hunt_pounce_warn 秒的短直线预警
+##     （瞄准队长，同大群领头冲撞的 telegraph dash）。全灭或 hunt_life 秒后撤走（出屏即移除，不算击杀）。
 ##   狙击压制 enemy/snipe_every（秒，Ⅰ 20 / Ⅱ 12）：屏外狙击点朝队长拉 1 秒预警线（前 0.6 秒跟着队长转、后 0.4 秒锁定，锁定段两侧夹线收紧倒计时），
 ##     预警结束瞬间沿线判定（telegraph act "shot"：线宽内即中），画面是一闪而过的弹道 + 一颗中档高速弹（水月 danmaku_v2，src_type cc_sniper，
 ##     只作画面）+ 线末擦地火花；伤害 = 队长最大生命 × enemy/snipe_hp_frac（0.12）× enemy/bullet_dmg_mult（同原来的子弹口径）。
 ## 都从 1:00 起；最终 Boss 登场后猎杀小队停（大群也停），狙击照常。随机走独立流 rng（局种子派生），不碰刷怪 / 敌人流，同种子配对的其余序列不变
 
 const Bal = preload("res://scripts/core/balance.gd")
+const D = preload("res://scripts/data.gd")
 const START := 60.0   # 缺省起始时刻；录像可用 --bal=enemy/cc_foe_start=<秒> 提前（_start()）
 const SNIPE_COL := Color(1.0, 0.42, 0.18)
 const SNIPE_RAMP := [Color8(255, 255, 255), Color8(255, 236, 214), Color8(255, 196, 150), Color8(246, 128, 64), Color8(168, 58, 24), Color8(58, 18, 8)]
@@ -23,7 +28,8 @@ var n_snipe := 0
 var _reg := false
 var _seeded := false
 var _trail_t := 0.0
-var squads: Array = []   # 冲锋中的猎杀小队成员（画速度线用；进圈 / 死亡后移出）
+var squads: Array = []   # 进场中的猎手（画速度线用；到位 / 死亡后移出）
+var packs: Array = []    # 场上的猎杀小队：{"m": [猎手], "t0", "ph"（0 进场 / 1 合围预警 / 2 扑击 / 3 撤走）, "ph_t", "rot", "next", "k"}
 var guards := {}         # 精英护卫计数 gid → 还活着的护卫数（spawner._elite_guards 开，combat.kill 减）
 var _gid := 0
 var guard_t := {}       # gid → 出场时刻：护卫被清出画面（不经 kill）时计数不减，60 秒后减伤自动失效
@@ -70,6 +76,7 @@ func update(dt: float) -> void:
 		_seeded = true
 		rng.seed = hash([g.rng.seed, "cc_foes"])   # 局种子在 game 建好之后才定，第一次用到时再派生
 	_hunt_tick()
+	_hunt_step(dt)
 	_hunt_trail(dt)
 	_snipe_tick()
 
@@ -86,40 +93,173 @@ func _hunt_tick() -> void:
 	var warn: float = Bal.v("enemy/hunt_warn", 1.5)
 	if not stop and g.t >= next_hunt - warn:
 		next_hunt += every
-		hunts.append({"ang": rng.randf() * TAU, "at": g.t + warn})
+		var a0: float = rng.randf() * TAU
+		var routes: int = clampi(int(Bal.v("enemy/hunt_routes", 2.0)), 1, 4)
+		var angs: Array = []
+		for r in routes:
+			angs.append(a0 + TAU * (float(r) + 0.5) / float(routes) + rng.randf_range(-0.6, 0.6))   # 每路来向夹角不均
+		hunts.append({"ang": a0, "angs": angs, "at": g.t + warn})
 		Sfx.play("roar", -9.0, 1.5, 0.0)
 	for i in range(hunts.size() - 1, -1, -1):
 		var h: Dictionary = hunts[i]
 		if g.t >= float(h.at):
 			hunts.remove_at(i)
 			if not stop:
-				_hunt_spawn(float(h.ang))
+				_hunt_spawn(float(h.ang), h.angs)
+	if stop:
+		for pk in packs:
+			if int(pk.ph) < 3:
+				pk.ph = 3
 
 
-func _hunt_spawn(ang: float) -> void:
-	var n: int = maxi(1, int(Bal.v("enemy/hunt_n", 6.0)))
-	var dir := Vector2.from_angle(ang)
-	var base: Vector2 = g.ppos + dir * (g.spawner._view_half_diag() + 60.0)
-	var side := dir.orthogonal()
+## 猎手种类：水月收割者 / 萨米雪原猎犬（都是主题里体型偏大的近战，红色描边一眼分得出），都没有时按当前刷怪表抽
+func _hunter_type() -> String:
+	for tp in ["reaper", "hound"]:
+		if D.ENEMIES.has(tp):
+			return tp
+	g.spawner._norm = true
+	var t: String = g.spawner.pick_type()
+	g.spawner._norm = false
+	return t
+
+
+func _hunt_spawn(a0: float, angs: Array) -> void:
+	var n: int = maxi(1, int(Bal.v("enemy/hunt_n", 5.0)))
 	n_hunt += 1
 	if Cfg.dev_args().has("--balance"):
 		print("CFOE hunt t=%.1f n=%d" % [g.t, n])
+	var tp := _hunter_type()
+	var routes: int = maxi(1, angs.size())
+	var pk := {"m": [], "t0": g.t, "ph": 0, "ph_t": g.t, "rot": a0, "next": 0.0, "k": 0}
+	var far: float = g.spawner._view_half_diag() + 60.0
 	g.spawner._norm = true
-	var tp: String = g.spawner.pick_type()   # 一队同一种怪：读得出是「一支小队」
 	for k in n:
-		var off: float = (float(k) - (n - 1) * 0.5) * 30.0
-		var p: Vector2 = base + side * off + dir * float(k % 2) * 18.0
+		# 狼群站位（v4）：按路扎堆，同一路的猎手在来向附近 ±0.5 弧度；半径 220–380 各不相同；踱步相位 / 频率 / 绕侧方向各自随机
+		var ri: int = int(floor(float(k) * routes / n)) % routes
+		var dir := Vector2.from_angle(float(angs[ri]))
+		var p: Vector2 = g.ppos + dir * far + dir.orthogonal() * (float(k % 3) - 1.0) * 36.0
 		var e: Dictionary = g.spawner.spawn_enemy(tp, p)
 		e.dormant = false
-		e["rush"] = Bal.v("enemy/hunt_rush", 2.8)   # 冲锋段倍速（run/enemies.gd 合围冲锋同一套）
 		e["cc_hunt"] = true
+		e["cc_ang"] = float(angs[ri]) + rng.randf_range(-0.5, 0.5)
+		e["cc_rad"] = rng.randf_range(220.0, 380.0)
+		e["cc_ph"] = rng.randf() * TAU
+		e["cc_w"] = rng.randf_range(0.5, 0.9)
+		e["cc_flank"] = 1.0 if rng.randf() < 0.5 else -1.0
+		e["cc_t0"] = g.t
+		e["cc_busy"] = 0.0
+		e["squad"] = true   # 头顶红 ▼ + 不进绘制缓存（同精英小队，render/world.gd；纯画面）
+		var hmk: int = int(Bal.v("enemy/hunt_mark", 0.0))   # 12-10 标识方案对照：0 旧粗描边 / 1 A 1 像素浅暖红 / 2 B 背光侧断边 / 3 C 只靠头顶标识
+		if hmk == 0:
+			e["sfx_rim"] = HUNTER_RIM   # 12-09 协调人审片：1 倍尺寸下红描边看不见 → 四向偏移约 2 像素实心信号红（world.gd sfx_rim）
+		else:
+			e["hunt_mark"] = hmk
+		e["draw_k"] = Bal.v("enemy/hunt_draw_k", 1.15)   # 身形 ×1.15（只放大画面，判定 e.r 不变）
+		e["silence_t"] = 1.0e9   # 封住自身招式（收割者收割 / 猎犬冲刺），只走猎杀小队的包抄 + 扑击
+		var hm: float = Bal.v("enemy/hunt_hp_mult", 1.0)
+		e.hp = float(e.hp) * hm
+		e.maxhp = float(e.maxhp) * hm
+		e.dmg = float(e.dmg) * Bal.v("enemy/hunt_dmg_mult", 1.0)
 		e["barren"] = true   # S10（§14.11）：猎杀小队不掉经验 / 不充能 / 不触发藏品击杀
 		e["_cc_prev"] = e.pos
+		pk.m.append(e)
 		squads.append(e)
 	g.spawner._norm = false
+	packs.append(pk)
 
 
-## 冲锋中的成员每 0.05 秒拖一段橙色速度线（g.fx tracer，0.22 秒淡出）+ 脚下尘土，进到队长 horde_rush_r 内（rush 归零）或死亡就停。纯画面，不抽 rng
+const HUNTER_RIM := Color(1.5, 0.08, 0.05, 1.0)
+
+
+## 游走目标点（v4 狼群）：来向角 + 慢慢绕侧（每秒 0.12 弧度）+ 左右踱步；半径从自己的 cc_rad 7 秒内逼近到 72%，带一点前后晃
+func _slot_pos(_pk: Dictionary, e: Dictionary) -> Vector2:
+	var ph: float = float(e.cc_ph)
+	var ang: float = float(e.cc_ang) + 0.4 * sin(g.t * float(e.cc_w) + ph)
+	var near: float = clampf((g.t - float(e.cc_t0)) / 7.0, 0.0, 1.0)
+	var rad: float = float(e.cc_rad) * lerpf(1.0, 0.72, near) + 22.0 * sin(g.t * float(e.cc_w) * 1.7 + ph * 2.0)
+	return g.ppos + Vector2.from_angle(ang) * rad
+
+
+## 每帧：按阶段给每名猎手定目标点（enemies.gd 的 aggro：本帧朝这个点走）与速度；扑击走 telegraph 的 dash（预警线 + 冲出）
+func _hunt_step(dt: float) -> void:
+	if packs.is_empty():
+		return
+	var spd: float = Bal.v("enemy/hunt_spd", 200.0)
+	var far: float = g.spawner._view_half_diag() + 120.0
+	for i in range(packs.size() - 1, -1, -1):
+		var pk: Dictionary = packs[i]
+		var alive: Array = pk.m.filter(func(x): return not x.dead)
+		pk.m = alive
+		if alive.is_empty():
+			packs.remove_at(i)
+			continue
+		var ph: int = int(pk.ph)
+		if ph < 3 and g.t - float(pk.t0) >= Bal.v("enemy/hunt_life", 25.0):
+			ph = 3
+		for e in alive:   # 慢慢绕侧
+			e.cc_ang = float(e.cc_ang) + dt * 0.12 * float(e.cc_flank)
+		if ph == 0:
+			var ready := true
+			for e in alive:
+				if e.pos.distance_to(_slot_pos(pk, e)) > 90.0:
+					ready = false
+			if ready or g.t - float(pk.t0) >= 6.0:
+				ph = 1
+				pk.ph_t = g.t
+				Sfx.play("roar", -10.0, 1.2, 0.0)
+		elif ph == 1 and g.t - float(pk.ph_t) >= Bal.v("enemy/hunt_ring_warn", 1.0):
+			ph = 2
+			pk.next = g.t
+		if ph == 2 and g.t >= float(pk.next):
+			pk.next = g.t + Bal.v("enemy/hunt_pounce_gap", 1.0)
+			for j in alive.size():
+				var e: Dictionary = alive[(int(pk.k) + j) % alive.size()]
+				if float(e.cc_busy) <= g.t and e.stun <= 0.0:
+					pk.k = (int(pk.k) + j + 1) % maxi(1, alive.size())
+					_pounce(e)
+					break
+		pk.ph = ph
+		for e in alive:
+			var p: Vector2
+			if ph == 3:
+				var out: Vector2 = (e.pos - g.ppos).normalized()
+				p = e.pos + out * 400.0
+				e.spd = spd * 1.6
+				if e.pos.distance_to(g.ppos) > far:
+					e.dead = true   # 撤出画面：直接移除（不走击杀，不掉落、不算击杀数）
+					continue
+			elif float(e.cc_busy) > g.t:
+				p = e.pos   # 扑击中：预警段原地（telegraph lock）、冲出段靠 kb，不再往站位拉
+				if float(e.get("dash_t", 0.0)) > 0.0 and g.vfx != null:
+					_pounce_dust(e)
+			else:
+				p = _slot_pos(pk, e)
+				var d: float = e.pos.distance_to(p)
+				e.spd = spd * (1.8 if ph == 0 else 1.0) * clampf(d / 40.0, 0.15, 1.0)   # 到位减速，免得在站位点来回抖
+			e.aggro = p
+
+
+## 扑击冲刺中脚下踢起的尘迹：硬边像素颗粒（vfx.motes，3 像素方块、不透明、带重力落地），不画半透明带（12-09 协调人审片）
+func _pounce_dust(e: Dictionary) -> void:
+	var t: float = float(e.get("cc_dust", 0.0))
+	if g.t < t:
+		return
+	e["cc_dust"] = g.t + 0.035
+	var back: Vector2 = -(e.get("dash_dir", Vector2.RIGHT) as Vector2)
+	g.vfx.motes(e.pos + Vector2(0, 2), back, Color(0.62, 0.55, 0.47), 3, 110.0, 0.4, 260.0, 2.5, 3.0, 0.9)
+	g.vfx.motes(e.pos + Vector2(0, 2), back, Color(0.38, 0.33, 0.3), 2, 70.0, 0.5, 260.0, 2.5, 3.0, 1.2)
+
+
+func _pounce(e: Dictionary) -> void:
+	var to: Vector2 = g.ppos - e.pos
+	var warn: float = Bal.v("enemy/hunt_pounce_warn", 0.6)
+	e.cc_busy = g.t + warn + 0.9
+	e.cc_t0 = g.t + warn + 0.9   # 扑完退回原半径，再慢慢逼近
+	g.tele.warn(e, "line", warn, {"ang": to.angle(), "len": clampf(to.length() + 90.0, 160.0, 560.0), "wid": 22.0, "track": warn * 0.5, "act": "dash", "fit_len": true,
+		"name": "", "col": Color(1.0, 0.36, 0.16), "dmg": 0.0, "no_fx": true})   # no_fx：结算只闪轮廓，不铺整条白带（12-09 协调人审片）
+
+
+## 进场中的猎手每 0.05 秒拖一段橙色速度线（g.fx tracer，0.22 秒淡出）+ 脚下尘土，到达站位（小队进入合围预警）或死亡就停。纯画面，不抽 rng
 func _hunt_trail(dt: float) -> void:
 	if squads.is_empty():
 		return
@@ -129,7 +269,7 @@ func _hunt_trail(dt: float) -> void:
 	_trail_t = 0.05
 	for i in range(squads.size() - 1, -1, -1):
 		var e: Dictionary = squads[i]
-		if e.dead or float(e.get("rush", 0.0)) <= 0.0:
+		if e.dead or _pack_phase(e) != 0:
 			squads.remove_at(i)
 			continue
 		var a: Vector2 = e._cc_prev
@@ -141,41 +281,40 @@ func _hunt_trail(dt: float) -> void:
 			g.vfx.sparks(e.pos, (a - e.pos).normalized(), Color(0.75, 0.62, 0.48), 1, 60.0)
 
 
-## HUD（hud.gd 大群箭头之后）：预警中的每一队在来向屏边（离边 100，避开四角 HUD）亮三枚大箭头指向队长 + 沿屏边一条橙色光带，
-## 越近出发闪得越快、箭头往里推；颜色取水月预警橙红（同大群来向）
+func _pack_phase(e: Dictionary) -> int:
+	for pk in packs:
+		if pk.m.has(e):
+			return int(pk.ph)
+	return -1
+
+
+## HUD（hud.gd 大群箭头之后）：预警中的每一队在来向屏边（离边 100，避开四角 HUD）亮三枚大箭头指向队长，
+## 越近出发闪得越快、箭头往里推；颜色用猎手描边同色的信号红（12-10 删屏边半透明光带）
 func draw_hud(vs: Vector2) -> void:
-	if hunts.is_empty() or g.panel.visible:
+	if (hunts.is_empty() and packs.is_empty()) or g.panel.visible:
 		return
 	var c := vs / 2.0
+	var arrows: Array = []
 	for h in hunts:
+		for ang in h.get("angs", [h.ang]):
+			arrows.append([h, ang])
+	for ha in arrows:
+		var h: Dictionary = ha[0]
 		var lead: float = float(h.at) - g.t
 		var k: float = clampf(1.0 - lead / maxf(0.01, Bal.v("enemy/hunt_warn", 1.5)), 0.0, 1.0)
-		var dir := Vector2.from_angle(float(h.ang))
+		var dir := Vector2.from_angle(float(ha[1]))
 		var ins := Vector2(vs.x / 2 - 100.0, vs.y / 2 - 100.0)
 		var ed: Vector2 = c + dir * minf(absf(ins.x / maxf(absf(dir.x), 0.01)), absf(ins.y / maxf(absf(dir.y), 0.01)))
 		var pk := 0.5 + 0.5 * sin(g.t * (12.0 if lead > 0.6 else 24.0))
-		var col := Color(1.0, 0.36, 0.16)
-		# 屏边光带：箭头所在那条边，长 360，从边往里渐隐
-		var nrm: Vector2
-		if absf(dir.x) * ins.y > absf(dir.y) * ins.x:
-			nrm = Vector2(signf(dir.x), 0.0)
-		else:
-			nrm = Vector2(0.0, signf(dir.y))
-		var along := nrm.orthogonal()
-		var edge_pt: Vector2 = c + Vector2(nrm.x * vs.x / 2, nrm.y * vs.y / 2) + along * along.dot(ed - c)
-		var a0: float = 0.25 + 0.35 * pk
-		var q0 := edge_pt - along * 180.0
-		var q1 := edge_pt + along * 180.0
-		g.hud.draw_polygon(PackedVector2Array([q0, q1, q1 - nrm * 70.0, q0 - nrm * 70.0]),
-			PackedColorArray([Color(col, a0), Color(col, a0), Color(col, 0.0), Color(col, 0.0)]))
+		var col := HUNTER_RIM   # 12-10 协调人：箭头用描边同色信号红（不用橙，免得和源石混淆）；屏边半透明光带已删
 		for j in 3:
 			var tip: Vector2 = ed - dir * (20.0 + 34.0 * j + 18.0 * k + 6.0 * pk)
 			var sd := dir.orthogonal() * 26.0
 			var back := tip + dir * 26.0
 			var pts := PackedVector2Array([tip, back + sd, back + dir * -4.0, back - sd])
 			g.hud.draw_colored_polygon(pts, Color(0.05, 0.02, 0.02, 0.6))
-			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(col.r, col.g, col.b, 1.0 - 0.22 * j), 7.0)
-			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(1.0, 0.9, 0.75, (0.7 - 0.2 * j) * pk), 2.5)
+			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(minf(col.r, 1.0), col.g, col.b, 1.0 - 0.22 * j), 7.0)
+			g.hud.draw_polyline(PackedVector2Array([back + sd, tip, back - sd]), Color(1.0, 0.62, 0.58, (0.7 - 0.2 * j) * pk), 2.5)
 
 
 # ---------------------------------------------------------------- 狙击压制

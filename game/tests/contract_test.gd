@@ -70,7 +70,7 @@ func _data() -> void:
 				check(int(e.lv[k]) > int(e.lv[k - 1]), "%s 等级不递增" % id)
 			check(CU.ICONS.has(str(e.icon)), "%s 图标 %s 不存在" % [id, e.icon])
 			check(int(e.group) >= 0 and int(e.group) < CD.GROUPS.size(), "%s 分组越界" % id)
-			check(["ok", "human", "code"].has(str(e.cal)), "%s 状态 %s" % [id, e.cal])
+			check(["ok", "human", "judged", "code"].has(str(e.cal)), "%s 状态 %s" % [id, e.cal])
 			for t in e.get("lock", []):
 				check(int(t) >= 1 and int(t) <= n, "%s 锁的级越界" % id)
 			for ef in e.eff:
@@ -220,13 +220,14 @@ func _finish() -> void:
 	check(absf(Bal.v("pickup/range_mult", 1.0) - 0.5) < 1e-4 and Bal.v("pickup/no_magnet", 0.0) > 0.5 and Bal.v("pickup/recall_lost", 0.0) > 0.5, "结晶散逸 Ⅱ（S10）：磁铁不掉 + 屏外结晶散逸 + 拾取范围 × 0.5")
 	check(Bal.v("levelup/ban_medic", 0.0) < 0.5 and Bal.v("levelup/ban_support", 0.0) > 0.5 and Bal.vi("levelup/medic_max", 0) == 1 and Bal.v("levelup/ban_guard", 0.0) < 0.5 and absf(Bal.v("sustain/base_regen_mult", 1.0) - Bal.base_v("sustain/base_regen_mult", 1.0)) < 1e-4, "编制禁令 Ⅰ（v0.8）：禁辅助 + 医疗最多 1 人，回复不变")
 	check(Bal.vi("ult/max_casts", 0) == 1 and absf(Bal.v("ult/combo_cd_mult", 1.0) - Bal.base_v("ult/combo_cd_mult", 1.0) * 4.0) < 1e-4, "阻抑 Ⅱ：终结技一局 1 次 + 连携冷却 ×4")
-	check(Bal.vi("enemy/elite_guard", 0) == 10 and absf(Bal.v("enemy/elite_guard_dr", 0.0) - 0.5) < 1e-4 and Bal.v("enemy/hunt_every", 0.0) == 45.0 and Bal.vi("enemy/hunt_n", 0) == 8 and Bal.v("enemy/snipe_every", 0.0) == 10.0 and absf(Bal.v("enemy/snipe_lock", 0.4) - 0.3) < 1e-4, "精英护卫 Ⅱ 10 只 + 减伤、猎杀小队 Ⅰ 45 秒 8 只、狙击压制 Ⅱ 10 秒锁定 0.3")
+	check(Bal.vi("enemy/elite_guard", 0) == 0 and Bal.v("enemy/hunt_every", 0.0) == 40.0 and Bal.vi("enemy/hunt_n", 0) == 4 and Bal.vi("enemy/hunt_routes", 0) == 2 and absf(Bal.v("enemy/hunt_hp_mult", 1.0) - 2.5) < 1e-4 and absf(Bal.v("enemy/hunt_pounce_gap", 0.0) - 1.4) < 1e-4 and absf(Bal.v("enemy/snipe_hp_frac", 0.0) - 0.54) < 1e-4 and Bal.v("enemy/snipe_every", 0.0) == 10.0 and absf(Bal.v("enemy/snipe_lock", 0.4) - 0.08) < 1e-4, "精英护卫已下板不生效、猎杀小队 Ⅰ 40 秒 4 名猎手两路、生命 ×2.5、扑击间隔 1.4、狙击压制 Ⅱ 10 秒锁定 0.08 伤害 0.54（v0.9）")
 	check(Bal.v("enemy/elite_hp_mult", 7.0) == Bal.base_v("enemy/elite_hp_mult", 7.0), "旧精英强化（生命倍率）不再生效")
 	check(Bal.v("levelup/ban_mobility", 0.0) > 0.5 and Bal.v("levelup/ban_squad", 0.0) > 0.5 and Bal.vi("levelup/e2_delay_lv", 0) == 6, "专精限制 Ⅱ（v0.8）：禁机动 + 协同 + 精二推迟 6 级")
 	check(absf(Bal.v("dash/cd", 0.0) - cd0 * 5.0) < 1e-4 and Bal.vi("dash/charge_add", 0) == 1, "负重行军 Ⅰ（v0.7）：每格 6 秒、多一格")
 	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "旧阻抑（充能倍率）不再生效")
 	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.0) < 1e-4, "删掉的条目（重负）不生效")
-	check(absf(Bal.v("contract/final_limit", 0.0) - 180.0) < 1e-4, "限时击破 Ⅰ：3:00")
+	check(absf(Bal.v("contract/final_limit", 0.0) - Bal.base_v("contract/final_limit", 0.0)) < 1e-4, "限时击破已下板（v1.0）不生效")
+	check(CD.EXCLUSIVE.is_empty() and CD.max_total("deep_sea") == 101 and CD.max_total("sami") == 90, "v1.0 满选 水月 101 / 萨米 90（无互斥），实为 %d / %d" % [CD.max_total("deep_sea"), CD.max_total("sami")])
 	check(Bal.v("enemy/death_burst", 0.0) < 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5 and absf(Bal.v("enemy/death_pool_secs", 0.0) - 2.0) < 1e-4, "源石残留 Ⅰ：只留 2 秒伤害区")
 	for e in CD.SHELVED:
 		check(CD.entry("deep_sea", str(e.id)).is_empty(), "下板条目不在条目板：%s" % e.name)

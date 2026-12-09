@@ -6,6 +6,9 @@ extends RefCounted
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-09 v1.0（docs/425 §14.14，用户）：限时击破下板（代码与键保留），互斥随之去掉；满选 水月 101 / 萨米 90，条目 水月 22 / 萨米 19。
+## 12-09 分数表 v0.9（docs/425 §14.13，用户「收不到真人数据」；S12 + S12b 云端定级 1232 局）：猎杀小队 1 / 5、狙击压制 2 / 3（ok）；精英护卫、物价上涨、战地救援、Boss 迅击下板；
+## 阻抑 2 / 4、编制禁令 2 / 3、负重行军 2 / 4 标 judged。条目 水月 23 / 萨米 20，满选 106 / 95。物价上涨、战地救援、Boss 迅击下板。
 ## 12-09 分数表 v0.8（docs/425 §14.12，S11 云端定级 672 局）：专精限制改精二推迟后 2 / 4；编制禁令改医疗留 1 人后两档都 < 1 级，压到 1 / 2 标 human。
 ## 12-09 分数表 v0.7（docs/425 §14.11，S10 云端定级 1792 局）：结晶散逸 6 / 17、专精限制 12 / 13、编制禁令 6 / 16；阻抑 / 精英护卫 / 猎杀小队 / 狙击压制加强后仍 < 1 级，压到 1 / 2 标 human；限时击破按 S9 实测改 4 / 7。
 ## 12-08 v0.7 第三步：负重行军改冲刺充能格（N2，真人）、精英强化改精英护卫（N5）、新加猎杀小队（N6）、狙击压制（N7）。
@@ -41,7 +44,7 @@ const ENTRIES := [
 		"lv": [1, 2], "fx": ["连续受击保护减弱：2 秒内承伤上限 70% → 85%", "取消连续受击保护，受击后无敌时间 0.45 → 0.35 秒"],
 		"eff": [{"bs": {"protect/any_2s_cap": 0.85}}, {"bs": {"protect/any_2s_cap": 0, "protect/hit_invuln": 0.35}}]},
 	# 负重行军（v0.7 改行为，docs/425 §14.9 N2）：冲刺改成充能格——每格回复 6 秒（dash/cd × 5），Ⅰ 多一格（dash/charge_add）共 2 格、Ⅱ 只有 1 格；机动卡照常缩短。机器人测不准，按真人口径暂定
-	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "boot", "cal": "human",
+	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "boot", "cal": "judged",
 		"lv": [2, 4], "fx": ["冲刺可储存 2 次，每 6 秒回复 1 次", "冲刺只能储存 1 次，每 6 秒回复"],
 		"eff": [{"bm": {"dash/cd": 5.0}, "bs": {"dash/charge_add": 1}}, {"bm": {"dash/cd": 5.0}}]},
 	# 医疗短缺（#6，§12 改：补给箱回血包一起降）：队长自带回复、入队回复台阶、击杀回血掉落、补给箱回血包同降
@@ -52,23 +55,16 @@ const ENTRIES := [
 	{"id": "scarce", "name": "物资匮乏", "short": "物资匮乏", "group": 2, "icon": "box", "cal": "ok",
 		"lv": [2], "fx": ["精英不再掉落藏品"],
 		"eff": [{"bs": {"relic/elite_drop_chance": 0}}]},
-	{"id": "pricey", "name": "物价上涨", "short": "物价上涨", "group": 2, "icon": "affix", "cal": "human",
-		"lv": [1], "fx": ["商店价格 +60%"],
-		"eff": [{"bs": {"shop/price_mult": 1.6}}]},
-	# 战地救援（§14.3，用户 12-08）：突击站位的队友倒地后复活时间 ×1.5 / ×2（command/revive_secs）；随行队友本来就不倒地
-	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "human",
-		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
-		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
 	# 编制禁令（v0.8，§14.12，用户 12-09「医疗别全禁，多少留点；重装保留；编队上限不要砍」）：招募 / 更换 / 邀请不出辅助，
 	# 编队（含队长）医疗满 1 人后不再出医疗（progression.banned_cls、levelup/medic_max）；Ⅱ 另加回复 ×0.7（同医疗短缺的四个乘数）
-	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "human",
-		"lv": [1, 2], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
+	{"id": "ban_cls", "name": "编制禁令", "short": "编制禁令", "group": 2, "icon": "lock", "cal": "judged",
+		"lv": [2, 3], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
 		"eff": [{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}},
 			{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}, "bm": {"sustain/base_regen_mult": 0.7, "squad/regen_per_member": 0.7, "pickup/heal_kill_chance": 0.7, "crate/pack_pct": 0.7}}]},
 	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
 	# 另加队友连携冷却 ×2 / ×4（ult/combo_cd_mult）。S9 机器人不疼的原因：终结技击杀占比大但不决定胜负，连携照常转
-	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "human",
-		"lv": [1, 2], "fx": ["终结技一局最多释放 2 次；连携冷却 ×2", "终结技一局最多释放 1 次；连携冷却 ×4"],
+	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "judged",
+		"lv": [2, 4], "fx": ["终结技一局最多释放 2 次；连携冷却 ×2", "终结技一局最多释放 1 次；连携冷却 ×4"],
 		"eff": [{"bs": {"ult/max_casts": 2}, "bm": {"ult/combo_cd_mult": 2.0}}, {"bs": {"ult/max_casts": 1}, "bm": {"ult/combo_cd_mult": 4.0}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
@@ -80,19 +76,18 @@ const ENTRIES := [
 	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "ok",
 		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
-	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
-	# S10 加强（§14.11）：护卫不掉经验 / 不充能（barren），护卫活着时精英受到伤害 −50%（enemy/elite_guard_dr）。S9 机器人不疼的原因：护卫是白送的经验
-	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
-		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -50%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -50%"],
-		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.5}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.5}}]},
 	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd。S10 加强（§14.11）：小队不掉经验（barren）、更密更多；
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
-	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "human",
-		"lv": [1, 2], "fx": ["每 45 秒一队 8 只突击兵从屏外直冲队长", "每 30 秒一队 10 只突击兵从屏外直冲队长"],
-		"eff": [{"bs": {"enemy/hunt_every": 45, "enemy/hunt_n": 8}}, {"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 10}}]},
-	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "human",
-		"lv": [1, 2], "fx": ["每 15 秒屏外狙击一次，先拉预警线", "每 10 秒屏外狙击一次，预警更短、伤害更高"],
-		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.2, "enemy/snipe_lock": 0.3}}]},
+	# v0.9（§14.13）：小队生命 ×5 / ×6、移速 ×1.4 / ×1.5（enemy/hunt_hp_mult、hunt_spd_mult）；狙击 snipe_hp_frac 0.4 / 0.54（× bullet_dmg_mult 0.75 ≈ 30% / 40% 最大生命），锁定段 0.15 / 0.08 秒（S12 机器人照躲）。画面同 v2 录像
+	# S12b 实测：猎杀 Ⅰ +0.7 / Ⅱ +5.2（S12）、狙击 Ⅰ +1.6 / Ⅱ +3.0 → 1 / 5、2 / 3
+	# 猎杀小队 v3（12-09 用户「像是送人头来的」）：改行为——少而精的猎手分路包抄、圈住队长、轮流带预警扑击、圈跟着走，25 秒撤；分数待 S13（cal code）
+	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "code",
+		"lv": [1, 5], "fx": ["每 40 秒 4 名猎手分两路包抄，围住队长后轮流扑击", "每 30 秒 6 名猎手分三路包抄，围住队长后轮流扑击，扑击更频繁"],
+		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 4, "enemy/hunt_routes": 2, "enemy/hunt_hp_mult": 2.5, "enemy/hunt_dmg_mult": 1.5, "enemy/hunt_pounce_gap": 1.4}},
+			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 6, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 3.0, "enemy/hunt_dmg_mult": 2.0, "enemy/hunt_pounce_gap": 1.0}}]},
+	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "ok",
+		"lv": [2, 3], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
+		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
 		"lv": [3, 7], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],
@@ -110,17 +105,33 @@ const ENTRIES := [
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
 		"lv": [2, 4, 6], "fx": ["Boss 生命 +15%", "Boss 生命 +35%", "Boss 生命 +35%，最终 Boss 生命再 +30%"], "lock": [3],
 		"eff": [{"dm": {"boss_hp": 1.15}}, {"dm": {"boss_hp": 1.35}}, {"dm": {"boss_hp": 1.35, "final_boss_hp": 1.3}}]},
+]
+
+## 下板条目：v0.9（docs/425 §14.13，12-09 用户「收不到真人数据」）把机器人测不到 1 级的纯数值条目下板，代码与键保留：
+## 物价上涨、战地救援、Boss 迅击；精英护卫（行为条目，S12 加强后机器人仍测不出，协调人 12-09 定下板）
+const SHELVED := [
+	{"id": "pricey", "name": "物价上涨", "short": "物价上涨", "group": 2, "icon": "affix", "cal": "human",
+		"lv": [1], "fx": ["商店价格 +60%"],
+		"eff": [{"bs": {"shop/price_mult": 1.6}}]},
+	# 战地救援（§14.3，用户 12-08）：突击站位的队友倒地后复活时间 ×1.5 / ×2（command/revive_secs）；随行队友本来就不倒地
+	{"id": "rescue", "name": "战地救援", "short": "战地救援", "group": 2, "icon": "squad", "cal": "human",
+		"lv": [1, 2], "fx": ["突击中倒地的队友复活时间 ×1.5", "突击中倒地的队友复活时间 ×2"],
+		"eff": [{"bm": {"command/revive_secs": 1.5}}, {"bm": {"command/revive_secs": 2.0}}]},
 	{"id": "boss_fast", "name": "Boss 迅击", "short": "Boss 迅击", "group": 4, "icon": "warn", "cal": "human",
 		"lv": [1, 3], "fx": ["Boss 招式预警缩短 15%", "Boss 招式预警缩短 25%，Boss 伤害 +15%"],
 		"eff": [{"dm": {"boss_warn": 0.85}}, {"dm": {"boss_warn": 0.75, "boss_dmg": 1.15}}]},
+	# 精英护卫（v0.7 由精英强化改行为，§14.9 N5）：精英带护卫一起出场（spawner._elite_guards）
+	# S10 加强（§14.11）：护卫不掉经验 / 不充能（barren），护卫活着时精英受到伤害 −50%（enemy/elite_guard_dr）。S9 机器人不疼的原因：护卫是白送的经验
+	# v0.9（§14.13）：减伤 −85% / −95% 后 S12 机器人仍 ≈ 0 级（赢局不需要打精英，改数字无解），协调人 12-09 定下板
+	{"id": "elite", "name": "精英护卫", "short": "精英护卫", "group": 3, "icon": "elite", "cal": "human",
+		"lv": [1, 2], "fx": ["精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%", "精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%"],
+		"eff": [{"bs": {"enemy/elite_guard": 6, "enemy/elite_guard_dr": 0.85}}, {"bs": {"enemy/elite_guard": 10, "enemy/elite_guard_dr": 0.95}}]},
+	# 限时击破 v1.0 下板（docs/425 §14.14，用户 12-09：Boss 战按 60–120 秒设计，限时会让演出 / 动画强行拖时间；排行按通关用时已奖励打得快）
 	# 限时击破（#24，§12.5）：最终 Boss 登场后限时内没击破即失败（game._update，contract/final_limit 秒）；顶栏 Boss 血条下倒计时
 	{"id": "limit", "name": "限时击破", "short": "限时击破", "group": 4, "icon": "clock", "cal": "ok",
 		"lv": [4, 7], "fx": ["最终 Boss 登场后 3:00 内未击破即失败", "最终 Boss 登场后 2:00 内未击破即失败"], "lock": [2],
 		"eff": [{"bs": {"contract/final_limit": 180}}, {"bs": {"contract/final_limit": 120}}]},
 ]
-
-## 下板条目：v0.7 起清空（后勤断供并进编制禁令、阻抑改成次数上限后上板，docs/425 §14.9）；以后测出 < 1 级的条目再放这里
-const SHELVED := []
 
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
 const THEME_ENTRIES := {
@@ -146,8 +157,8 @@ const THEMES := {
 }
 
 ## 跨条目互斥（§11.3 / §12.4）：[甲, 甲的级, 乙, 乙的级]，两边同时达到时后选的那方把另一方降到最高可选级。
-## 只剩一处（隐秘行动连同它的互斥 12-08 删，§14.3）：限时击破 Ⅱ ⟂ Boss 强化 Ⅲ（都卡最终 Boss 用时）
-const EXCLUSIVE := [["limit", 2, "boss_hp", 3]]
+## v1.0（§14.14）限时击破下板，最后一处互斥「限时击破 Ⅱ ⟂ Boss 强化 Ⅲ」随之去掉；机制（max_total / 条目板降级）保留
+const EXCLUSIVE := []
 
 
 static func theme_of(theme: String) -> String:

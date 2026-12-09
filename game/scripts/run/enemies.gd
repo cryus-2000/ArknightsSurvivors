@@ -730,8 +730,15 @@ func death_residue(e: Dictionary) -> void:
 			return
 		# 代理施法者：精英已死，预警按「圈形 + 施法者已死仍结算」照常走；用浅拷贝的小字典免得预警系统改写死者的姿势字段 / 触发进阶杂兵出手特效
 		var src := {"type": e.type, "boss": false, "elite": true, "dead": false, "pos": e.pos, "r": e.r, "dmg": e.dmg, "fx": 1.0, "hit_cap": e.get("hit_cap", 0.0)}
-		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": Bal.v("enemy/death_burst_r", 70.0), "act": "death_burst", "lock": false, "arts": true, "no_afx": true,
-			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve})
+		var br: float = Bal.v("enemy/death_burst_r", 70.0)
+		if Cfg.dev_args().has("--balance"):
+			print("CCREC burst t=%.2f pos=%s" % [g.t, str(e.pos - g.ppos)])
+		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": br, "act": "death_burst", "lock": false, "arts": true, "no_afx": true, "skin": "src_burst", "mark_rim": false,
+			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve, "body_r": float(e.r)})
+		# 画面（12-09 照原作高能源石虫 enemy_1021_bslime 的 Die：腹部源石鼓胀、裂缝由橙转黄白、越闪越快，地上不画圈）：
+		# 死处一团黑色源石晶核，0.6 秒内鼓胀 0.75 → 1.2 倍本体，晶缝发光越来越快（world._draw_src_tell）
+		g.fx.append({"kind": "src_tell", "pos": e.pos, "r": br, "r0": float(e.r), "life": 0.6, "max": 0.6, "enemy": true, "ground": true,
+			"seed": int(absf(e.pos.x) * 7.0 + absf(e.pos.y) * 13.0) & 1023})
 		return
 	if Bal.v("enemy/death_pool", 0.0) <= 0.0:
 		return
@@ -749,9 +756,13 @@ func death_residue(e: Dictionary) -> void:
 func _burst_resolve(w: Dictionary) -> void:
 	var p: Vector2 = w.pos
 	if g.ppos.distance_squared_to(p) < 640000.0:   # 800 以外不画（纯画面）
-		g.fx.append({"kind": "gcrack", "pos": p, "r": float(w.r) * 0.8, "life": 0.5, "max": 0.5, "col": Color(0.72, 0.38, 0.16), "enemy": true, "ground": true, "opts": {"n": 8}})
-		g.vfx.sparks(p, Vector2.UP, Color(1.3, 0.7, 0.3), 12, 240.0)
-		Sfx.play("boom", -8.0, 1.25, 0.0)
+		# 12-10 v4b（协调人审）：爆燃以落点为心撑满判定半径（0.05 秒）→ 保持 0.12 秒 → 由外往里按格碎散（src_flash）；
+		# 黑金碎晶块快飞、旋转带拖尾，0.35 秒内边飞边碎完，不在地上停（src_shards）
+		var sd: int = int(absf(p.x) * 5.0 + absf(p.y) * 11.0) & 1023
+		var lift: float = maxf(14.0, float(w.get("body_r", 18.0))) * 0.6
+		g.fx.append({"kind": "src_flash", "pos": p, "r": float(w.get("r", 70.0)), "life": 0.4, "max": 0.4, "enemy": true, "seed": sd})
+		g.fx.append({"kind": "src_shards", "pos": p - Vector2(0, lift), "life": 0.35, "max": 0.35, "enemy": true, "seed": sd, "n": 6})
+		Sfx.play("src_burst", -6.0, 1.0, 0.05)   # 原作客户端爆炸音 p_imp_fireboom_n（12-09 协调人定）
 	g.tele.warn_damage(w)
 
 
