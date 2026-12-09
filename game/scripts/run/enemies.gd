@@ -756,13 +756,12 @@ func death_residue(e: Dictionary) -> void:
 func _burst_resolve(w: Dictionary) -> void:
 	var p: Vector2 = w.pos
 	if g.ppos.distance_squared_to(p) < 640000.0:   # 800 以外不画（纯画面）
-		# 12-09 v4（用户：源石结晶的黑黄感，参照源石粉尘爆炸）：黑黄源石晶片四射（src_shards，带重力落地）+ 一团粉尘爆燃（src_flash：
-		# 头 0.07 秒黄色引燃，之后是暗褐粉尘团上飘、里面零星火星，0.55 秒内按格碎散）；不铺火球、不用大片橙
+		# 12-09 v4b（协调人审）：头 0.085 秒不规则实心金色爆闪 → 黑金晶块带重力飞出（src_shards）→ 深灰近黑小粉尘团 0.3 秒散完，夹金色火星（src_flash）
 		var sd: int = int(absf(p.x) * 5.0 + absf(p.y) * 11.0) & 1023
 		var lift: float = maxf(14.0, float(w.get("body_r", 18.0))) * 0.6
-		g.fx.append({"kind": "src_flash", "pos": p, "r": float(w.get("r", 70.0)), "life": 0.55, "max": 0.55, "enemy": true, "seed": sd})
-		g.fx.append({"kind": "src_shards", "pos": p - Vector2(0, lift), "life": 0.6, "max": 0.6, "enemy": true, "seed": sd, "n": 11})
-		g.vfx.motes(p - Vector2(0, lift), Vector2.ZERO, Color(1.25, 0.95, 0.35), 8, 360.0, 0.25, 0.0, 3.0, 2.0, PI)
+		g.fx.append({"kind": "src_flash", "pos": p - Vector2(0, lift), "r": float(w.get("r", 70.0)), "life": 0.35, "max": 0.35, "enemy": true, "seed": sd})
+		g.fx.append({"kind": "src_shards", "pos": p - Vector2(0, lift), "life": 0.6, "max": 0.6, "enemy": true, "seed": sd, "n": 8})
+		g.vfx.motes(p - Vector2(0, lift), Vector2.ZERO, Color(1.3, 0.85, 0.25), 7, 340.0, 0.3, 0.0, 3.0, 2.0, PI)
 		Sfx.play("src_burst", -6.0, 1.0, 0.05)   # 原作客户端爆炸音 p_imp_fireboom_n（12-09 协调人定）
 	g.tele.warn_damage(w)
 
