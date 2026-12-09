@@ -86,7 +86,7 @@ const ENTRIES := [
 	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "ok",
 		"lv": [5, 21], "fx": ["每 40 秒 4 名猎手分两路包抄，散开游走、轮流扑击", "每 30 秒 6 名猎手分三路包抄，散开游走、轮流扑击，扑击更频繁"],
 		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 4, "enemy/hunt_routes": 2, "enemy/hunt_hp_mult": 2.5, "enemy/hunt_dmg_mult": 1.5, "enemy/hunt_pounce_gap": 1.4}},
-			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 6, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 2.0, "enemy/hunt_dmg_mult": 2.0, "enemy/hunt_pounce_gap": 1.3}}]},
+			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 5, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 2.0, "enemy/hunt_dmg_mult": 2.0, "enemy/hunt_pounce_gap": 1.3}}]},
 	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "ok",
 		"lv": [2, 3], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
 		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},
