@@ -684,13 +684,13 @@ const SrcCrystal = preload("res://scripts/render/src_crystal.gd")
 
 
 ## 画一张烘好的晶簇：body 不透明，glow 按亮度调制（gm 可 > 1 进泛光）；1 贴图像素 = 2 画面像素
-func _src_tex(set_: Array, at: Vector2, gm: float) -> void:
+func _src_tex(set_: Array, at: Vector2, gm: float, hot := false) -> void:
 	var tb: Texture2D = set_[0]
 	var sz: Vector2 = tb.get_size() * 2.0
-	var r := Rect2(((at * 0.5).floor() * 2.0) - (set_[2] as Vector2) * 2.0, sz)
+	var r := Rect2(((at * 0.5).floor() * 2.0) - (set_[3] as Vector2) * 2.0, sz)
 	g.wcv.draw_texture_rect(tb, r, false)
 	if gm > 0.0:
-		g.wcv.draw_texture_rect(set_[1], r, false, Color(gm, gm, gm, 1.0))
+		g.wcv.draw_texture_rect(set_[2] if hot else set_[1], r, false, Color(gm, gm, gm, 1.0))
 
 
 ## 危机合约「源石残留」伤害区（kind src_pool）：贴地一簇 3–5 块粗源石晶体（1 倍宽约 36–40 像素），地面一圈发金光的裂缝把各块的根连起来；
@@ -713,7 +713,7 @@ func _draw_src_tell(f: Dictionary) -> void:
 	var lit: bool = fmod(g.t * lerpf(4.0, 14.0, k), 1.0) < 0.55
 	var gm: float = 1.3 if f.life < 0.12 else (lerpf(0.9, 1.1, k) if lit else 0.2)
 	tb_flush()
-	_src_tex(SrcCrystal.core(int(f.seed) % 4, st), (f.pos as Vector2) - Vector2(0, r0 * 0.6) + Vector2(shake, 0), gm)
+	_src_tex(SrcCrystal.core(int(f.seed) % 4, st), (f.pos as Vector2) - Vector2(0, r0 * 0.6) + Vector2(shake, 0), gm, f.life < 0.12)
 
 
 ## 源石残留爆开（kind src_flash，0.35 秒）：
@@ -735,16 +735,17 @@ func _draw_src_flash(f: Dictionary) -> void:
 			for iy in range(-n, n + 1):
 				for ix in range(-n, n + 1):
 					var d: float = sqrt(float(ix * ix + iy * iy)) * 4.0 / lr
-					if d > 1.0:
-						continue
 					var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
+					# 外圈按格哈希啃掉，外形成不规则团块，不留圆边
+					if d > 1.0 or (d > 0.45 and SrcCrystal.h(sd + q, key.x & 255, key.y & 255) < (d - 0.45) * 1.8):
+						continue
 					if not cells.has(key) or float(cells[key]) > d:
 						cells[key] = d
 		for key in cells:
 			var d: float = cells[key]
-			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), Color(1.6, 1.4, 0.8) if d < 0.4 else (Color(1.35, 0.86, 0.22) if d < 0.78 else Color(0.85, 0.36, 0.07)))
-	if t > 0.03:
-		var u: float = clampf((t - 0.03) / 0.3, 0.0, 1.0)
+			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), Color(1.5, 1.2, 0.55) if d < 0.4 else (Color(1.35, 0.86, 0.22) if d < 0.78 else Color(0.85, 0.36, 0.07)))
+	if t > 0.07:   # 粉尘在金闪之后才出，不盖住爆闪
+		var u: float = clampf((t - 0.07) / 0.26, 0.0, 1.0)
 		for q in 7:
 			var an: float = TAU * (float(q) + 0.6 * SrcCrystal.h(sd, q, 24)) / 7.0
 			var dist: float = R * (0.4 + 0.9 * (1.0 - exp(-5.0 * u)))
@@ -767,9 +768,9 @@ func _draw_src_flash(f: Dictionary) -> void:
 ## 源石残留爆开时飞出的黑金晶块（kind src_shards，0.6 秒）：n 块烘好的小粗晶（1 倍约 18–24 像素长），按哈希定方向 / 速度，
 ## 带阻尼 + 重力；不旋转（保持像素一致），最后 0.08 秒消失
 func _draw_src_shards(f: Dictionary) -> void:
-	if f.life < 0.08:
-		return
 	var t: float = f.max - f.life
+	if f.life < 0.08 or t < 0.06:   # 等金闪那 2 帧过去再飞出，免得把爆闪盖成半个圆
+		return
 	var sd: int = int(f.seed)
 	var n: int = int(f.get("n", 8))
 	tb_flush()

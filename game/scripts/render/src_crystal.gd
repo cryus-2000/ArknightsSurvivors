@@ -4,7 +4,7 @@ extends RefCounted
 ## 一条棱把它分成近黑 / 深灰两个大晶面，受光棱边一条冷灰亮边，1 像素黑描边；发光晶缝是横跨晶面的不规则裂纹网，
 ## 外沿暗橙 → 金 → 芯近黄白（黑:金约 7:3）。
 ## 按变体 + 生长阶段烘成小贴图（1 像素 = 画面 2 像素，最近邻放大），第一次用到时烘、之后复用：
-## body（不透明晶体）与 glow（晶缝，绘制时按亮度调制）分两张。只用哈希，不抽随机数
+## body（不透明晶体）、glow（晶缝，芯压成金）、hot（带黄白芯）三张，晶缝绘制时按亮度调制；之后接锚点。只用哈希，不抽随机数
 
 const OUTL := Color(0.02, 0.018, 0.02)
 const FACE_A := Color(0.065, 0.058, 0.062)   # 背光大晶面（近黑）
@@ -59,7 +59,7 @@ static func _bake(sz: Vector2i, blocks: Array, ground: Array) -> Array:
 			var n: int = int(ceil(a.distance_to(bb) * 2.0)) + 1
 			for s in n:
 				var p := Vector2i(a.lerp(bb, float(s) / float(maxi(n - 1, 1))).floor())
-				for o in [Vector2i(0, -1), Vector2i(0, 1)]:
+				for o in [Vector2i(0, 1)]:   # 只在裂缝下沿压一格黑（细一档）
 					var q: Vector2i = p + o
 					if rect.has_point(q) and body.get_pixelv(q).a == 0.0 and glow.get_pixelv(q).a == 0.0:
 						body.set_pixelv(q, OUTL)
@@ -113,11 +113,11 @@ static func _bake(sz: Vector2i, blocks: Array, ground: Array) -> Array:
 		# 晶缝裂纹网：3–4 条从棱上起、横跨晶面走向外沿的折线，带一条分叉；颜色按离晶芯（棱上 35% 处）的距离
 		var core: Vector2 = rb.lerp(tip, 0.35)
 		var nx := Vector2(-ax.y, ax.x)
-		var nc: int = 3 + int(h(sd, 3, 3) * 2.0)
+		var nc: int = 2 + int(h(sd, 3, 3) * 1.99)
 		for k in nc:
 			var p: Vector2 = rb.lerp(tip, 0.15 + 0.6 * h(sd, k, 4))
 			var dir: Vector2 = (nx * (1.0 if k % 2 == 0 else -1.0) + ax * (h(sd, k, 5) - 0.4) * 0.9).normalized()
-			var segs: int = 3
+			var segs: int = 2
 			for sgi in segs:
 				var ln: float = W * (0.2 + 0.18 * h(sd, k * 7 + sgi, 6))
 				var np: Vector2 = p + dir * ln
@@ -138,7 +138,13 @@ static func _bake(sz: Vector2i, blocks: Array, ground: Array) -> Array:
 						var qi := Vector2i(pp.floor())
 						if rect.has_point(qi) and not _outl(body.get_pixelv(qi)) and Geometry2D.is_point_in_polygon(pp, poly):
 							glow.set_pixelv(qi, _glow_col(pp.distance_to(core) / maxf(W * 0.75, 1.0)))
-	return [ImageTexture.create_from_image(body), ImageTexture.create_from_image(glow)]
+	# 平时用的晶缝不带黄白芯（芯压成金，免得亮拍发柠檬黄）；hot 保留黄白芯，只给爆裂前最后 0.12 秒
+	var cool := glow.duplicate() as Image
+	for y in sz.y:
+		for x in sz.x:
+			if cool.get_pixel(x, y).is_equal_approx(G_CORE):
+				cool.set_pixel(x, y, G_MID)
+	return [ImageTexture.create_from_image(body), ImageTexture.create_from_image(cool), ImageTexture.create_from_image(glow)]
 
 
 ## 地面残留晶簇：变体 v（0–5）、阶段 st（0–2 = 长出 50 / 75 / 100%）。贴图 40×34，锚点 = 地面中心 (20, 27)
@@ -163,15 +169,14 @@ static func pool(v: int, st: int) -> Array:
 	for q in 19:
 		var an: float = TAU * float(q) / 18.0
 		var rr: float = 1.0 + (h(sd, q, 6) - 0.5) * 0.4
-		seg.append(Vector2(20.0 + cos(an) * 16.0 * rr, 27.0 + sin(an) * 5.0 * rr + (h(sd, q, 7) - 0.5) * 2.0))
-		if q % 6 == 5 and q < 18:
-			ground.append([seg, 0.45])
+		if q % 6 < 4:   # 每 6 格画 4 格、空 2 格：断成 3 段，间隙约 1/3 圈
+			seg.append(Vector2(20.0 + cos(an) * 16.0 * rr, 27.0 + sin(an) * 5.0 * rr + (h(sd, q, 7) - 0.5) * 2.0))
+		if q % 6 == 3:
+			ground.append([seg, 0.7])
 			seg = PackedVector2Array()
-	if seg.size() > 1:
-		ground.append([seg, 0.45])
 	for bl in blocks:
 		var b: Vector2 = bl.b
-		ground.append([PackedVector2Array([b, b + Vector2((b.x - 20.0) * 0.6, 3.0)]), 0.2])
+		ground.append([PackedVector2Array([b, b + Vector2((b.x - 20.0) * 0.6, 3.0)]), 0.6])
 	_cache[key] = _bake(Vector2i(40, 34), blocks, ground) + [Vector2(20, 27)]
 	return _cache[key]
 
