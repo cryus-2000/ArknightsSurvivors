@@ -1,0 +1,4398 @@
+{
+ "units": [
+  {
+   "name": "ds-base",
+   "theme": "deep_sea",
+   "contract": "",
+   "cmds": [
+    {
+     "tag": "ds-base-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract="
+    },
+    {
+     "tag": "ds-base-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract="
+    },
+    {
+     "tag": "ds-base-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract="
+    },
+    {
+     "tag": "ds-base-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract="
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "base"
+  },
+  {
+   "name": "ds-intel1",
+   "theme": "deep_sea",
+   "contract": "intel:1",
+   "cmds": [
+    {
+     "tag": "ds-intel1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:1"
+    },
+    {
+     "tag": "ds-intel1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:1"
+    },
+    {
+     "tag": "ds-intel1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:1"
+    },
+    {
+     "tag": "ds-intel1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-intel2",
+   "theme": "deep_sea",
+   "contract": "intel:2",
+   "cmds": [
+    {
+     "tag": "ds-intel2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:2"
+    },
+    {
+     "tag": "ds-intel2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:2"
+    },
+    {
+     "tag": "ds-intel2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:2"
+    },
+    {
+     "tag": "ds-intel2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=intel:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-scatter1",
+   "theme": "deep_sea",
+   "contract": "scatter:1",
+   "cmds": [
+    {
+     "tag": "ds-scatter1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:1"
+    },
+    {
+     "tag": "ds-scatter1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:1"
+    },
+    {
+     "tag": "ds-scatter1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:1"
+    },
+    {
+     "tag": "ds-scatter1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-scatter2",
+   "theme": "deep_sea",
+   "contract": "scatter:2",
+   "cmds": [
+    {
+     "tag": "ds-scatter2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "ds-scatter2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "ds-scatter2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "ds-scatter2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scatter:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-spec1",
+   "theme": "deep_sea",
+   "contract": "spec:1",
+   "cmds": [
+    {
+     "tag": "ds-spec1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:1"
+    },
+    {
+     "tag": "ds-spec1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:1"
+    },
+    {
+     "tag": "ds-spec1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:1"
+    },
+    {
+     "tag": "ds-spec1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-spec2",
+   "theme": "deep_sea",
+   "contract": "spec:2",
+   "cmds": [
+    {
+     "tag": "ds-spec2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:2"
+    },
+    {
+     "tag": "ds-spec2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:2"
+    },
+    {
+     "tag": "ds-spec2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:2"
+    },
+    {
+     "tag": "ds-spec2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=spec:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-erosion1",
+   "theme": "deep_sea",
+   "contract": "erosion:1",
+   "cmds": [
+    {
+     "tag": "ds-erosion1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:1"
+    },
+    {
+     "tag": "ds-erosion1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:1"
+    },
+    {
+     "tag": "ds-erosion1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:1"
+    },
+    {
+     "tag": "ds-erosion1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-erosion2",
+   "theme": "deep_sea",
+   "contract": "erosion:2",
+   "cmds": [
+    {
+     "tag": "ds-erosion2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:2"
+    },
+    {
+     "tag": "ds-erosion2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:2"
+    },
+    {
+     "tag": "ds-erosion2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:2"
+    },
+    {
+     "tag": "ds-erosion2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-cover1",
+   "theme": "deep_sea",
+   "contract": "cover:1",
+   "cmds": [
+    {
+     "tag": "ds-cover1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1"
+    },
+    {
+     "tag": "ds-cover1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1"
+    },
+    {
+     "tag": "ds-cover1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1"
+    },
+    {
+     "tag": "ds-cover1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-cover2",
+   "theme": "deep_sea",
+   "contract": "cover:2",
+   "cmds": [
+    {
+     "tag": "ds-cover2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:2"
+    },
+    {
+     "tag": "ds-cover2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:2"
+    },
+    {
+     "tag": "ds-cover2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:2"
+    },
+    {
+     "tag": "ds-cover2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-medshort1",
+   "theme": "deep_sea",
+   "contract": "medshort:1",
+   "cmds": [
+    {
+     "tag": "ds-medshort1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=medshort:1"
+    },
+    {
+     "tag": "ds-medshort1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=medshort:1"
+    },
+    {
+     "tag": "ds-medshort1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=medshort:1"
+    },
+    {
+     "tag": "ds-medshort1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=medshort:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-scarce1",
+   "theme": "deep_sea",
+   "contract": "scarce:1",
+   "cmds": [
+    {
+     "tag": "ds-scarce1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scarce:1"
+    },
+    {
+     "tag": "ds-scarce1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scarce:1"
+    },
+    {
+     "tag": "ds-scarce1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scarce:1"
+    },
+    {
+     "tag": "ds-scarce1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scarce:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-active1",
+   "theme": "deep_sea",
+   "contract": "active:1",
+   "cmds": [
+    {
+     "tag": "ds-active1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1"
+    },
+    {
+     "tag": "ds-active1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1"
+    },
+    {
+     "tag": "ds-active1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1"
+    },
+    {
+     "tag": "ds-active1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-active2",
+   "theme": "deep_sea",
+   "contract": "active:2",
+   "cmds": [
+    {
+     "tag": "ds-active2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "ds-active2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "ds-active2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "ds-active2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-stim1",
+   "theme": "deep_sea",
+   "contract": "stim:1",
+   "cmds": [
+    {
+     "tag": "ds-stim1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:1"
+    },
+    {
+     "tag": "ds-stim1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:1"
+    },
+    {
+     "tag": "ds-stim1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:1"
+    },
+    {
+     "tag": "ds-stim1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-stim2",
+   "theme": "deep_sea",
+   "contract": "stim:2",
+   "cmds": [
+    {
+     "tag": "ds-stim2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:2"
+    },
+    {
+     "tag": "ds-stim2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:2"
+    },
+    {
+     "tag": "ds-stim2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:2"
+    },
+    {
+     "tag": "ds-stim2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-antimob1",
+   "theme": "deep_sea",
+   "contract": "antimob:1",
+   "cmds": [
+    {
+     "tag": "ds-antimob1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1"
+    },
+    {
+     "tag": "ds-antimob1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1"
+    },
+    {
+     "tag": "ds-antimob1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1"
+    },
+    {
+     "tag": "ds-antimob1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-hunt1",
+   "theme": "deep_sea",
+   "contract": "hunt:1",
+   "cmds": [
+    {
+     "tag": "ds-hunt1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "ds-hunt1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "ds-hunt1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "ds-hunt1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-hunt2",
+   "theme": "deep_sea",
+   "contract": "hunt:2",
+   "cmds": [
+    {
+     "tag": "ds-hunt2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "ds-hunt2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "ds-hunt2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "ds-hunt2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=hunt:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-snipe1",
+   "theme": "deep_sea",
+   "contract": "snipe:1",
+   "cmds": [
+    {
+     "tag": "ds-snipe1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:1"
+    },
+    {
+     "tag": "ds-snipe1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:1"
+    },
+    {
+     "tag": "ds-snipe1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:1"
+    },
+    {
+     "tag": "ds-snipe1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-snipe2",
+   "theme": "deep_sea",
+   "contract": "snipe:2",
+   "cmds": [
+    {
+     "tag": "ds-snipe2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "ds-snipe2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "ds-snipe2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "ds-snipe2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=snipe:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-advmob1",
+   "theme": "deep_sea",
+   "contract": "advmob:1",
+   "cmds": [
+    {
+     "tag": "ds-advmob1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1"
+    },
+    {
+     "tag": "ds-advmob1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1"
+    },
+    {
+     "tag": "ds-advmob1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1"
+    },
+    {
+     "tag": "ds-advmob1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-advmob2",
+   "theme": "deep_sea",
+   "contract": "advmob:2",
+   "cmds": [
+    {
+     "tag": "ds-advmob2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "ds-advmob2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "ds-advmob2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "ds-advmob2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-inert1",
+   "theme": "deep_sea",
+   "contract": "inert:1",
+   "cmds": [
+    {
+     "tag": "ds-inert1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:1"
+    },
+    {
+     "tag": "ds-inert1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:1"
+    },
+    {
+     "tag": "ds-inert1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:1"
+    },
+    {
+     "tag": "ds-inert1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-inert2",
+   "theme": "deep_sea",
+   "contract": "inert:2",
+   "cmds": [
+    {
+     "tag": "ds-inert2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:2"
+    },
+    {
+     "tag": "ds-inert2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:2"
+    },
+    {
+     "tag": "ds-inert2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:2"
+    },
+    {
+     "tag": "ds-inert2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=inert:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-residue1",
+   "theme": "deep_sea",
+   "contract": "residue:1",
+   "cmds": [
+    {
+     "tag": "ds-residue1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:1"
+    },
+    {
+     "tag": "ds-residue1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:1"
+    },
+    {
+     "tag": "ds-residue1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:1"
+    },
+    {
+     "tag": "ds-residue1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-residue2",
+   "theme": "deep_sea",
+   "contract": "residue:2",
+   "cmds": [
+    {
+     "tag": "ds-residue2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "ds-residue2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "ds-residue2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "ds-residue2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-boss_hp1",
+   "theme": "deep_sea",
+   "contract": "boss_hp:1",
+   "cmds": [
+    {
+     "tag": "ds-boss_hp1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:1"
+    },
+    {
+     "tag": "ds-boss_hp1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:1"
+    },
+    {
+     "tag": "ds-boss_hp1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:1"
+    },
+    {
+     "tag": "ds-boss_hp1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-boss_hp2",
+   "theme": "deep_sea",
+   "contract": "boss_hp:2",
+   "cmds": [
+    {
+     "tag": "ds-boss_hp2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2"
+    },
+    {
+     "tag": "ds-boss_hp2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2"
+    },
+    {
+     "tag": "ds-boss_hp2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2"
+    },
+    {
+     "tag": "ds-boss_hp2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-boss_hp3",
+   "theme": "deep_sea",
+   "contract": "boss_hp:3",
+   "cmds": [
+    {
+     "tag": "ds-boss_hp3-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "ds-boss_hp3-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "ds-boss_hp3-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "ds-boss_hp3-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-candle1",
+   "theme": "deep_sea",
+   "contract": "candle:1",
+   "cmds": [
+    {
+     "tag": "ds-candle1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:1"
+    },
+    {
+     "tag": "ds-candle1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:1"
+    },
+    {
+     "tag": "ds-candle1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:1"
+    },
+    {
+     "tag": "ds-candle1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-candle2",
+   "theme": "deep_sea",
+   "contract": "candle:2",
+   "cmds": [
+    {
+     "tag": "ds-candle2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:2"
+    },
+    {
+     "tag": "ds-candle2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:2"
+    },
+    {
+     "tag": "ds-candle2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:2"
+    },
+    {
+     "tag": "ds-candle2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-abyss1",
+   "theme": "deep_sea",
+   "contract": "abyss:1",
+   "cmds": [
+    {
+     "tag": "ds-abyss1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1"
+    },
+    {
+     "tag": "ds-abyss1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1"
+    },
+    {
+     "tag": "ds-abyss1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1"
+    },
+    {
+     "tag": "ds-abyss1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-abyss2",
+   "theme": "deep_sea",
+   "contract": "abyss:2",
+   "cmds": [
+    {
+     "tag": "ds-abyss2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2"
+    },
+    {
+     "tag": "ds-abyss2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2"
+    },
+    {
+     "tag": "ds-abyss2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2"
+    },
+    {
+     "tag": "ds-abyss2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-flood1",
+   "theme": "deep_sea",
+   "contract": "flood:1",
+   "cmds": [
+    {
+     "tag": "ds-flood1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=flood:1"
+    },
+    {
+     "tag": "ds-flood1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=flood:1"
+    },
+    {
+     "tag": "ds-flood1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=flood:1"
+    },
+    {
+     "tag": "ds-flood1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=flood:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-base",
+   "theme": "sami",
+   "contract": "",
+   "cmds": [
+    {
+     "tag": "sm-base-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract="
+    },
+    {
+     "tag": "sm-base-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract="
+    },
+    {
+     "tag": "sm-base-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract="
+    },
+    {
+     "tag": "sm-base-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract="
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "base"
+  },
+  {
+   "name": "sm-hunt1",
+   "theme": "sami",
+   "contract": "hunt:1",
+   "cmds": [
+    {
+     "tag": "sm-hunt1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "sm-hunt1-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "sm-hunt1-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:1"
+    },
+    {
+     "tag": "sm-hunt1-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:1"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-hunt2",
+   "theme": "sami",
+   "contract": "hunt:2",
+   "cmds": [
+    {
+     "tag": "sm-hunt2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "sm-hunt2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "sm-hunt2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:2"
+    },
+    {
+     "tag": "sm-hunt2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-scatter2",
+   "theme": "sami",
+   "contract": "scatter:2",
+   "cmds": [
+    {
+     "tag": "sm-scatter2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "sm-scatter2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "sm-scatter2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=scatter:2"
+    },
+    {
+     "tag": "sm-scatter2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=scatter:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-residue2",
+   "theme": "sami",
+   "contract": "residue:2",
+   "cmds": [
+    {
+     "tag": "sm-residue2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "sm-residue2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "sm-residue2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=residue:2"
+    },
+    {
+     "tag": "sm-residue2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=residue:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-snipe2",
+   "theme": "sami",
+   "contract": "snipe:2",
+   "cmds": [
+    {
+     "tag": "sm-snipe2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "sm-snipe2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "sm-snipe2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=snipe:2"
+    },
+    {
+     "tag": "sm-snipe2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=snipe:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-boss_hp3",
+   "theme": "sami",
+   "contract": "boss_hp:3",
+   "cmds": [
+    {
+     "tag": "sm-boss_hp3-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "sm-boss_hp3-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "sm-boss_hp3-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3"
+    },
+    {
+     "tag": "sm-boss_hp3-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-active2",
+   "theme": "sami",
+   "contract": "active:2",
+   "cmds": [
+    {
+     "tag": "sm-active2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "sm-active2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "sm-active2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2"
+    },
+    {
+     "tag": "sm-active2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "sm-advmob2",
+   "theme": "sami",
+   "contract": "advmob:2",
+   "cmds": [
+    {
+     "tag": "sm-advmob2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "sm-advmob2-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "sm-advmob2-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2"
+    },
+    {
+     "tag": "sm-advmob2-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2"
+    }
+   ],
+   "commit": "7fd5fce98",
+   "kind": "tier"
+  },
+  {
+   "name": "ds-L1-0",
+   "theme": "deep_sea",
+   "contract": "cover:1,erosion:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-L1-0",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1,erosion:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-1",
+   "theme": "deep_sea",
+   "contract": "antimob:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "ds-L1-1",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-2",
+   "theme": "deep_sea",
+   "contract": "boss_hp:1,medshort:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-L1-2",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:1,medshort:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-3",
+   "theme": "deep_sea",
+   "contract": "stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-L1-3",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-4",
+   "theme": "deep_sea",
+   "contract": "abyss:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-L1-4",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-5",
+   "theme": "deep_sea",
+   "contract": "cover:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-L1-5",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-6",
+   "theme": "deep_sea",
+   "contract": "scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-L1-6",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L1-7",
+   "theme": "deep_sea",
+   "contract": "medshort:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "ds-L1-7",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=medshort:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-0",
+   "theme": "deep_sea",
+   "contract": "abyss:1,inert:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-L4-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,inert:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-1",
+   "theme": "deep_sea",
+   "contract": "boss_hp:2,flood:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "ds-L4-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2,flood:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-2",
+   "theme": "deep_sea",
+   "contract": "abyss:2,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-L4-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-3",
+   "theme": "deep_sea",
+   "contract": "boss_hp:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-L4-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-4",
+   "theme": "deep_sea",
+   "contract": "advmob:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "ds-L4-4",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-5",
+   "theme": "deep_sea",
+   "contract": "advmob:1,flood:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 6,
+   "cmds": [
+    {
+     "tag": "ds-L4-5",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1,flood:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-6",
+   "theme": "deep_sea",
+   "contract": "active:1,intel:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-L4-6",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,intel:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L4-7",
+   "theme": "deep_sea",
+   "contract": "cover:1,scarce:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "ds-L4-7",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1,scarce:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-0",
+   "theme": "deep_sea",
+   "contract": "boss_hp:3,candle:1,medshort:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 10,
+   "cmds": [
+    {
+     "tag": "ds-L8-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3,candle:1,medshort:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-1",
+   "theme": "deep_sea",
+   "contract": "abyss:1,antimob:1,candle:1,snipe:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "ds-L8-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,antimob:1,candle:1,snipe:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-2",
+   "theme": "deep_sea",
+   "contract": "advmob:1,inert:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "ds-L8-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1,inert:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-3",
+   "theme": "deep_sea",
+   "contract": "antimob:1,boss_hp:3,intel:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "ds-L8-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=antimob:1,boss_hp:3,intel:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-4",
+   "theme": "deep_sea",
+   "contract": "abyss:1,advmob:1,residue:1,scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "ds-L8-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,advmob:1,residue:1,scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-5",
+   "theme": "deep_sea",
+   "contract": "active:1,candle:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "ds-L8-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,candle:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-6",
+   "theme": "deep_sea",
+   "contract": "erosion:2,intel:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "ds-L8-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=erosion:2,intel:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L8-7",
+   "theme": "deep_sea",
+   "contract": "advmob:1,snipe:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 9,
+   "cmds": [
+    {
+     "tag": "ds-L8-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:1,snipe:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-0",
+   "theme": "deep_sea",
+   "contract": "abyss:1,candle:1,flood:1,medshort:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L12-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,candle:1,flood:1,medshort:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-1",
+   "theme": "deep_sea",
+   "contract": "abyss:1,antimob:1,erosion:2,hunt:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L12-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,antimob:1,erosion:2,hunt:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-2",
+   "theme": "deep_sea",
+   "contract": "cover:1,hunt:1,scatter:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L12-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:1,hunt:1,scatter:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-3",
+   "theme": "deep_sea",
+   "contract": "candle:2,scarce:1,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 13,
+   "cmds": [
+    {
+     "tag": "ds-L12-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=candle:2,scarce:1,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-4",
+   "theme": "deep_sea",
+   "contract": "active:1,advmob:1,intel:1,spec:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L12-4",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,advmob:1,intel:1,spec:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-5",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:1,cover:2,inert:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L12-5",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,advmob:1,cover:2,inert:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-6",
+   "theme": "deep_sea",
+   "contract": "advmob:2,flood:1,scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 12,
+   "cmds": [
+    {
+     "tag": "ds-L12-6",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=advmob:2,flood:1,scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L12-7",
+   "theme": "deep_sea",
+   "contract": "active:2,erosion:1,hunt:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 13,
+   "cmds": [
+    {
+     "tag": "ds-L12-7",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,erosion:1,hunt:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-0",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 16,
+   "cmds": [
+    {
+     "tag": "ds-L16-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,advmob:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-1",
+   "theme": "deep_sea",
+   "contract": "active:1,scatter:1,snipe:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 16,
+   "cmds": [
+    {
+     "tag": "ds-L16-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,scatter:1,snipe:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-2",
+   "theme": "deep_sea",
+   "contract": "boss_hp:3,candle:2,flood:1,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 19,
+   "cmds": [
+    {
+     "tag": "ds-L16-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=boss_hp:3,candle:2,flood:1,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-3",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:2,candle:1,cover:1,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 17,
+   "cmds": [
+    {
+     "tag": "ds-L16-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,active:2,candle:1,cover:1,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-4",
+   "theme": "deep_sea",
+   "contract": "residue:2,scarce:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 16,
+   "cmds": [
+    {
+     "tag": "ds-L16-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=residue:2,scarce:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-5",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:2,candle:2,flood:1,inert:2,scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 22,
+   "cmds": [
+    {
+     "tag": "ds-L16-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,active:2,candle:2,flood:1,inert:2,scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-6",
+   "theme": "deep_sea",
+   "contract": "active:1,advmob:1,flood:1,hunt:1,scarce:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 22,
+   "cmds": [
+    {
+     "tag": "ds-L16-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,advmob:1,flood:1,hunt:1,scarce:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L16-7",
+   "theme": "deep_sea",
+   "contract": "active:1,residue:2,scatter:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 19,
+   "cmds": [
+    {
+     "tag": "ds-L16-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,residue:2,scatter:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-0",
+   "theme": "deep_sea",
+   "contract": "cover:2,erosion:1,scatter:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 25,
+   "cmds": [
+    {
+     "tag": "ds-L24-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=cover:2,erosion:1,scatter:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-1",
+   "theme": "deep_sea",
+   "contract": "active:2,antimob:1,erosion:1,inert:1,scarce:1,scatter:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 35,
+   "cmds": [
+    {
+     "tag": "ds-L24-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,antimob:1,erosion:1,inert:1,scarce:1,scatter:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-2",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:2,advmob:1,antimob:1,intel:1,medshort:1,residue:1,scarce:1,snipe:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 24,
+   "cmds": [
+    {
+     "tag": "ds-L24-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,active:2,advmob:1,antimob:1,intel:1,medshort:1,residue:1,scarce:1,snipe:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-3",
+   "theme": "deep_sea",
+   "contract": "active:2,boss_hp:3,cover:1,inert:1,scatter:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 33,
+   "cmds": [
+    {
+     "tag": "ds-L24-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,boss_hp:3,cover:1,inert:1,scatter:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-4",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:2,advmob:2,cover:2,flood:1,residue:2,snipe:2,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 35,
+   "cmds": [
+    {
+     "tag": "ds-L24-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,active:2,advmob:2,cover:2,flood:1,residue:2,snipe:2,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-5",
+   "theme": "deep_sea",
+   "contract": "abyss:2,advmob:1,flood:1,scarce:1,scatter:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 30,
+   "cmds": [
+    {
+     "tag": "ds-L24-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,advmob:1,flood:1,scarce:1,scatter:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-6",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:1,antimob:1,boss_hp:1,hunt:1,inert:1,scarce:1,scatter:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 31,
+   "cmds": [
+    {
+     "tag": "ds-L24-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,advmob:1,antimob:1,boss_hp:1,hunt:1,inert:1,scarce:1,scatter:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L24-7",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:1,candle:1,scatter:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 33,
+   "cmds": [
+    {
+     "tag": "ds-L24-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,advmob:1,candle:1,scatter:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "ds-L36-0",
+   "theme": "deep_sea",
+   "contract": "abyss:2,antimob:1,boss_hp:2,candle:1,cover:2,erosion:2,flood:1,hunt:2,inert:2,residue:1,scarce:1,scatter:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 52,
+   "cmds": [
+    {
+     "tag": "ds-L36-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,antimob:1,boss_hp:2,candle:1,cover:2,erosion:2,flood:1,hunt:2,inert:2,residue:1,scarce:1,scatter:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L36-1",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:1,advmob:2,candle:2,hunt:2,intel:1,residue:2,scarce:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 43,
+   "cmds": [
+    {
+     "tag": "ds-L36-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,active:1,advmob:2,candle:2,hunt:2,intel:1,residue:2,scarce:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L36-2",
+   "theme": "deep_sea",
+   "contract": "abyss:2,advmob:1,antimob:1,boss_hp:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:1,residue:1,scarce:1,snipe:2,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 59,
+   "cmds": [
+    {
+     "tag": "ds-L36-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,advmob:1,antimob:1,boss_hp:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:1,residue:1,scarce:1,snipe:2,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L36-3",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:1,antimob:1,candle:1,cover:2,erosion:1,intel:1,medshort:1,residue:2,scatter:2,snipe:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 50,
+   "cmds": [
+    {
+     "tag": "ds-L36-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:2,advmob:1,antimob:1,candle:1,cover:2,erosion:1,intel:1,medshort:1,residue:2,scatter:2,snipe:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L60-0",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:2,advmob:2,antimob:1,boss_hp:3,candle:2,cover:1,erosion:2,flood:1,hunt:2,inert:1,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-108",
+   "level": 91,
+   "cmds": [
+    {
+     "tag": "ds-L60-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:1,active:2,advmob:2,antimob:1,boss_hp:3,candle:2,cover:1,erosion:2,flood:1,hunt:2,inert:1,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L60-1",
+   "theme": "deep_sea",
+   "contract": "active:1,advmob:1,antimob:1,boss_hp:2,candle:2,cover:1,erosion:2,flood:1,hunt:2,inert:1,intel:2,medshort:1,residue:1,scarce:1,scatter:1,snipe:2,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-108",
+   "level": 64,
+   "cmds": [
+    {
+     "tag": "ds-L60-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,advmob:1,antimob:1,boss_hp:2,candle:2,cover:1,erosion:2,flood:1,hunt:2,inert:1,intel:2,medshort:1,residue:1,scarce:1,scatter:1,snipe:2,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L60-2",
+   "theme": "deep_sea",
+   "contract": "active:1,advmob:2,antimob:1,boss_hp:3,candle:2,cover:1,erosion:1,flood:1,inert:2,intel:2,medshort:1,residue:1,scarce:1,scatter:2,snipe:1,spec:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-108",
+   "level": 70,
+   "cmds": [
+    {
+     "tag": "ds-L60-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=active:1,advmob:2,antimob:1,boss_hp:3,candle:2,cover:1,erosion:1,flood:1,inert:2,intel:2,medshort:1,residue:1,scarce:1,scatter:2,snipe:1,spec:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-L60-3",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:1,advmob:2,antimob:1,boss_hp:3,candle:1,cover:1,erosion:1,flood:1,hunt:1,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:1,snipe:1,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-108",
+   "level": 64,
+   "cmds": [
+    {
+     "tag": "ds-L60-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,active:1,advmob:2,antimob:1,boss_hp:3,candle:1,cover:1,erosion:1,flood:1,hunt:1,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:1,snipe:1,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "ds-full",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "full",
+   "level": 109,
+   "cmds": [
+    {
+     "tag": "ds-full-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2"
+    },
+    {
+     "tag": "ds-full-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0 --contract=abyss:2,active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-0",
+   "theme": "sami",
+   "contract": "antimob:1,medshort:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-L1-0",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,medshort:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-1",
+   "theme": "sami",
+   "contract": "cover:2,intel:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-L1-1",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=cover:2,intel:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-2",
+   "theme": "sami",
+   "contract": "active:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-L1-2",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-3",
+   "theme": "sami",
+   "contract": "cover:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-L1-3",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=cover:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-4",
+   "theme": "sami",
+   "contract": "intel:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "sm-L1-4",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=intel:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-5",
+   "theme": "sami",
+   "contract": "snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-L1-5",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-6",
+   "theme": "sami",
+   "contract": "boss_hp:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-L1-6",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L1-7",
+   "theme": "sami",
+   "contract": "cover:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "1-3",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "sm-L1-7",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=cover:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-0",
+   "theme": "sami",
+   "contract": "antimob:1,cover:1,snipe:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "sm-L4-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,cover:1,snipe:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-1",
+   "theme": "sami",
+   "contract": "spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "sm-L4-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-2",
+   "theme": "sami",
+   "contract": "residue:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "sm-L4-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=residue:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-3",
+   "theme": "sami",
+   "contract": "hunt:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "sm-L4-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=hunt:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-4",
+   "theme": "sami",
+   "contract": "stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "sm-L4-4",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-5",
+   "theme": "sami",
+   "contract": "antimob:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 6,
+   "cmds": [
+    {
+     "tag": "sm-L4-5",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-6",
+   "theme": "sami",
+   "contract": "cover:2,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "sm-L4-6",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=cover:2,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L4-7",
+   "theme": "sami",
+   "contract": "boss_hp:3",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "4-7",
+   "level": 6,
+   "cmds": [
+    {
+     "tag": "sm-L4-7",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-0",
+   "theme": "sami",
+   "contract": "advmob:1,antimob:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 10,
+   "cmds": [
+    {
+     "tag": "sm-L8-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:1,antimob:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-1",
+   "theme": "sami",
+   "contract": "active:2,inert:1,snipe:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "sm-L8-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,inert:1,snipe:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-2",
+   "theme": "sami",
+   "contract": "boss_hp:1,erosion:2,scarce:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "sm-L8-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:1,erosion:2,scarce:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-3",
+   "theme": "sami",
+   "contract": "advmob:2,medshort:1,scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 10,
+   "cmds": [
+    {
+     "tag": "sm-L8-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,medshort:1,scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-4",
+   "theme": "sami",
+   "contract": "inert:1,intel:1,medshort:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "sm-L8-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=inert:1,intel:1,medshort:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-5",
+   "theme": "sami",
+   "contract": "cover:1,erosion:1,residue:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "sm-L8-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=cover:1,erosion:1,residue:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-6",
+   "theme": "sami",
+   "contract": "boss_hp:2,medshort:1,snipe:1,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "sm-L8-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:2,medshort:1,snipe:1,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L8-7",
+   "theme": "sami",
+   "contract": "inert:1,scarce:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "8-11",
+   "level": 11,
+   "cmds": [
+    {
+     "tag": "sm-L8-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=inert:1,scarce:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-0",
+   "theme": "sami",
+   "contract": "antimob:1,erosion:1,snipe:1,spec:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 12,
+   "cmds": [
+    {
+     "tag": "sm-L12-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,erosion:1,snipe:1,spec:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-1",
+   "theme": "sami",
+   "contract": "inert:2,scarce:1,snipe:1,spec:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 15,
+   "cmds": [
+    {
+     "tag": "sm-L12-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=inert:2,scarce:1,snipe:1,spec:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-2",
+   "theme": "sami",
+   "contract": "advmob:1,residue:1,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 12,
+   "cmds": [
+    {
+     "tag": "sm-L12-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:1,residue:1,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-3",
+   "theme": "sami",
+   "contract": "antimob:1,boss_hp:2,residue:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 15,
+   "cmds": [
+    {
+     "tag": "sm-L12-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,boss_hp:2,residue:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-4",
+   "theme": "sami",
+   "contract": "active:1,boss_hp:2,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 13,
+   "cmds": [
+    {
+     "tag": "sm-L12-4",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:1,boss_hp:2,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-5",
+   "theme": "sami",
+   "contract": "active:2,antimob:1,intel:2,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 15,
+   "cmds": [
+    {
+     "tag": "sm-L12-5",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,antimob:1,intel:2,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-6",
+   "theme": "sami",
+   "contract": "advmob:1,erosion:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 12,
+   "cmds": [
+    {
+     "tag": "sm-L12-6",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:1,erosion:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L12-7",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,medshort:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "12-15",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "sm-L12-7",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,medshort:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-0",
+   "theme": "sami",
+   "contract": "erosion:2,medshort:1,scatter:1,snipe:2,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 20,
+   "cmds": [
+    {
+     "tag": "sm-L16-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=erosion:2,medshort:1,scatter:1,snipe:2,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-1",
+   "theme": "sami",
+   "contract": "advmob:1,erosion:2,residue:1,spec:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 20,
+   "cmds": [
+    {
+     "tag": "sm-L16-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:1,erosion:2,residue:1,spec:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-2",
+   "theme": "sami",
+   "contract": "advmob:2,intel:2,residue:2,scarce:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 20,
+   "cmds": [
+    {
+     "tag": "sm-L16-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,intel:2,residue:2,scarce:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-3",
+   "theme": "sami",
+   "contract": "advmob:2,boss_hp:2,cover:1,residue:1,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 21,
+   "cmds": [
+    {
+     "tag": "sm-L16-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,boss_hp:2,cover:1,residue:1,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-4",
+   "theme": "sami",
+   "contract": "advmob:2,cover:1,hunt:1,inert:1,scarce:1,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 22,
+   "cmds": [
+    {
+     "tag": "sm-L16-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,cover:1,hunt:1,inert:1,scarce:1,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-5",
+   "theme": "sami",
+   "contract": "boss_hp:3,cover:1,erosion:2,hunt:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 23,
+   "cmds": [
+    {
+     "tag": "sm-L16-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3,cover:1,erosion:2,hunt:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-6",
+   "theme": "sami",
+   "contract": "antimob:1,boss_hp:3,medshort:1,scatter:1,snipe:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 17,
+   "cmds": [
+    {
+     "tag": "sm-L16-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,boss_hp:3,medshort:1,scatter:1,snipe:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L16-7",
+   "theme": "sami",
+   "contract": "antimob:1,boss_hp:2,cover:1,erosion:2,hunt:1,scatter:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "16-23",
+   "level": 22,
+   "cmds": [
+    {
+     "tag": "sm-L16-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,boss_hp:2,cover:1,erosion:2,hunt:1,scatter:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-0",
+   "theme": "sami",
+   "contract": "advmob:1,cover:1,erosion:1,inert:1,medshort:1,residue:1,snipe:1,spec:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 24,
+   "cmds": [
+    {
+     "tag": "sm-L24-0",
+     "seed0": 1,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:1,cover:1,erosion:1,inert:1,medshort:1,residue:1,snipe:1,spec:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-1",
+   "theme": "sami",
+   "contract": "advmob:2,antimob:1,erosion:1,hunt:2,snipe:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 28,
+   "cmds": [
+    {
+     "tag": "sm-L24-1",
+     "seed0": 3,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,antimob:1,erosion:1,hunt:2,snipe:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-2",
+   "theme": "sami",
+   "contract": "active:2,hunt:2,intel:2,residue:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 30,
+   "cmds": [
+    {
+     "tag": "sm-L24-2",
+     "seed0": 5,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,hunt:2,intel:2,residue:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-3",
+   "theme": "sami",
+   "contract": "advmob:2,antimob:1,boss_hp:1,cover:1,hunt:1,residue:2,scatter:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 35,
+   "cmds": [
+    {
+     "tag": "sm-L24-3",
+     "seed0": 7,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,antimob:1,boss_hp:1,cover:1,hunt:1,residue:2,scatter:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-4",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,boss_hp:2,cover:1,intel:1,residue:2,scarce:1,snipe:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 35,
+   "cmds": [
+    {
+     "tag": "sm-L24-4",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,boss_hp:2,cover:1,intel:1,residue:2,scarce:1,snipe:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-5",
+   "theme": "sami",
+   "contract": "active:2,antimob:1,cover:2,erosion:2,scatter:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 31,
+   "cmds": [
+    {
+     "tag": "sm-L24-5",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,antimob:1,cover:2,erosion:2,scatter:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-6",
+   "theme": "sami",
+   "contract": "antimob:1,boss_hp:1,hunt:2,intel:1,medshort:1,scatter:1,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 26,
+   "cmds": [
+    {
+     "tag": "sm-L24-6",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=antimob:1,boss_hp:1,hunt:2,intel:1,medshort:1,scatter:1,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L24-7",
+   "theme": "sami",
+   "contract": "advmob:2,antimob:1,erosion:1,inert:1,medshort:1,scatter:1,spec:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "24-35",
+   "level": 27,
+   "cmds": [
+    {
+     "tag": "sm-L24-7",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=advmob:2,antimob:1,erosion:1,inert:1,medshort:1,scatter:1,spec:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L36-0",
+   "theme": "sami",
+   "contract": "active:1,advmob:1,boss_hp:2,cover:1,hunt:2,intel:2,medshort:1,residue:2,spec:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 40,
+   "cmds": [
+    {
+     "tag": "sm-L36-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:1,advmob:1,boss_hp:2,cover:1,hunt:2,intel:2,medshort:1,residue:2,spec:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L36-1",
+   "theme": "sami",
+   "contract": "boss_hp:3,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 44,
+   "cmds": [
+    {
+     "tag": "sm-L36-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:3,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L36-2",
+   "theme": "sami",
+   "contract": "boss_hp:2,erosion:2,hunt:1,intel:2,medshort:1,scarce:1,scatter:2,snipe:2,spec:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 42,
+   "cmds": [
+    {
+     "tag": "sm-L36-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=boss_hp:2,erosion:2,hunt:1,intel:2,medshort:1,scarce:1,scatter:2,snipe:2,spec:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L36-3",
+   "theme": "sami",
+   "contract": "active:2,advmob:1,antimob:1,cover:1,hunt:1,inert:1,intel:1,medshort:1,residue:2,scarce:1,snipe:2,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "36-59",
+   "level": 39,
+   "cmds": [
+    {
+     "tag": "sm-L36-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:1,antimob:1,cover:1,hunt:1,inert:1,intel:1,medshort:1,residue:2,scarce:1,snipe:2,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-L60-0",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,boss_hp:1,cover:2,erosion:2,hunt:2,inert:1,intel:1,medshort:1,scarce:1,scatter:2,snipe:2,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-97",
+   "level": 67,
+   "cmds": [
+    {
+     "tag": "sm-L60-0",
+     "seed0": 9,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,boss_hp:1,cover:2,erosion:2,hunt:2,inert:1,intel:1,medshort:1,scarce:1,scatter:2,snipe:2,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L60-1",
+   "theme": "sami",
+   "contract": "active:1,advmob:2,boss_hp:2,cover:1,erosion:2,hunt:2,inert:1,intel:2,medshort:1,residue:2,scatter:1,snipe:1,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-97",
+   "level": 61,
+   "cmds": [
+    {
+     "tag": "sm-L60-1",
+     "seed0": 11,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:1,advmob:2,boss_hp:2,cover:1,erosion:2,hunt:2,inert:1,intel:2,medshort:1,residue:2,scatter:1,snipe:1,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L60-2",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,antimob:1,boss_hp:1,cover:2,erosion:2,hunt:2,inert:1,intel:1,residue:2,scarce:1,scatter:1,snipe:1,spec:2,stim:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-97",
+   "level": 67,
+   "cmds": [
+    {
+     "tag": "sm-L60-2",
+     "seed0": 13,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,antimob:1,boss_hp:1,cover:2,erosion:2,hunt:2,inert:1,intel:1,residue:2,scarce:1,scatter:1,snipe:1,spec:2,stim:2"
+    }
+   ]
+  },
+  {
+   "name": "sm-L60-3",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,antimob:1,boss_hp:2,cover:1,erosion:1,hunt:1,inert:1,medshort:1,residue:2,scarce:1,scatter:2,snipe:1,spec:1,stim:1",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "60-97",
+   "level": 64,
+   "cmds": [
+    {
+     "tag": "sm-L60-3",
+     "seed0": 15,
+     "seeds": 2,
+     "games": 14,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,antimob:1,boss_hp:2,cover:1,erosion:1,hunt:1,inert:1,medshort:1,residue:2,scarce:1,scatter:2,snipe:1,spec:1,stim:1"
+    }
+   ]
+  },
+  {
+   "name": "sm-full",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,cover:2,erosion:2,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2",
+   "commit": "7fd5fce98",
+   "kind": "combo",
+   "bucket": "full",
+   "level": 98,
+   "cmds": [
+    {
+     "tag": "sm-full-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,cover:2,erosion:2,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2"
+    },
+    {
+     "tag": "sm-full-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0 --contract=active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,cover:2,erosion:2,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:2,snipe:2,spec:2,stim:2,ult_cap:2"
+    }
+   ]
+  },
+  {
+   "name": "reg-main-ds",
+   "theme": "deep_sea",
+   "contract": null,
+   "commit": "3567d55fa",
+   "kind": "reg",
+   "cmds": [
+    {
+     "tag": "reg-main-ds-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-4",
+     "seed0": 17,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-5",
+     "seed0": 21,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-6",
+     "seed0": 25,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-main-ds-7",
+     "seed0": 29,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    }
+   ]
+  },
+  {
+   "name": "reg-main-sm",
+   "theme": "sami",
+   "contract": null,
+   "commit": "3567d55fa",
+   "kind": "reg",
+   "cmds": [
+    {
+     "tag": "reg-main-sm-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-4",
+     "seed0": 17,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-5",
+     "seed0": 21,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-6",
+     "seed0": 25,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-main-sm-7",
+     "seed0": 29,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    }
+   ]
+  },
+  {
+   "name": "reg-integ-ds",
+   "theme": "deep_sea",
+   "contract": null,
+   "commit": "7fd5fce98",
+   "kind": "reg",
+   "cmds": [
+    {
+     "tag": "reg-integ-ds-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-4",
+     "seed0": 17,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-5",
+     "seed0": 21,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-6",
+     "seed0": 25,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    },
+    {
+     "tag": "reg-integ-ds-7",
+     "seed0": 29,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=deep_sea --meta=0"
+    }
+   ]
+  },
+  {
+   "name": "reg-integ-sm",
+   "theme": "sami",
+   "contract": null,
+   "commit": "7fd5fce98",
+   "kind": "reg",
+   "cmds": [
+    {
+     "tag": "reg-integ-sm-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-4",
+     "seed0": 17,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-5",
+     "seed0": 21,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-6",
+     "seed0": 25,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    },
+    {
+     "tag": "reg-integ-sm-7",
+     "seed0": 29,
+     "seeds": 4,
+     "games": 28,
+     "extra": "--maxt=1000 --theme=sami --meta=0"
+    }
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-base",
+    "ds-intel1"
+   ],
+   "games": 224,
+   "name": "cca-00"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-intel2",
+    "ds-scatter1"
+   ],
+   "games": 224,
+   "name": "cca-01"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-scatter2",
+    "ds-spec1"
+   ],
+   "games": 224,
+   "name": "cca-02"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-spec2",
+    "ds-erosion1"
+   ],
+   "games": 224,
+   "name": "cca-03"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-erosion2",
+    "ds-cover1"
+   ],
+   "games": 224,
+   "name": "cca-04"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-cover2",
+    "ds-medshort1"
+   ],
+   "games": 224,
+   "name": "cca-05"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-scarce1",
+    "ds-active1"
+   ],
+   "games": 224,
+   "name": "cca-06"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-active2",
+    "ds-stim1"
+   ],
+   "games": 224,
+   "name": "cca-07"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-stim2",
+    "ds-antimob1"
+   ],
+   "games": 224,
+   "name": "cca-08"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-hunt1",
+    "ds-hunt2"
+   ],
+   "games": 224,
+   "name": "cca-09"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-snipe1",
+    "ds-snipe2"
+   ],
+   "games": 224,
+   "name": "cca-10"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-advmob1",
+    "ds-advmob2"
+   ],
+   "games": 224,
+   "name": "cca-11"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-inert1",
+    "ds-inert2"
+   ],
+   "games": 224,
+   "name": "cca-12"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-residue1",
+    "ds-residue2"
+   ],
+   "games": 224,
+   "name": "cca-13"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-boss_hp1",
+    "ds-boss_hp2"
+   ],
+   "games": 224,
+   "name": "cca-14"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-boss_hp3",
+    "ds-candle1"
+   ],
+   "games": 224,
+   "name": "cca-15"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-candle2",
+    "ds-abyss1"
+   ],
+   "games": 224,
+   "name": "cca-16"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-abyss2",
+    "ds-flood1"
+   ],
+   "games": 224,
+   "name": "cca-17"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-base",
+    "sm-hunt1"
+   ],
+   "games": 224,
+   "name": "cca-18"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-hunt2",
+    "sm-scatter2"
+   ],
+   "games": 224,
+   "name": "cca-19"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-residue2",
+    "sm-snipe2"
+   ],
+   "games": 224,
+   "name": "cca-20"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-boss_hp3",
+    "sm-active2"
+   ],
+   "games": 224,
+   "name": "cca-21"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-advmob2",
+    "ds-L1-0",
+    "ds-L1-1",
+    "ds-L1-2",
+    "ds-L1-3",
+    "ds-L1-4",
+    "ds-L1-5",
+    "ds-L1-6",
+    "ds-L1-7"
+   ],
+   "games": 224,
+   "name": "cca-22"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-L4-0",
+    "ds-L4-1",
+    "ds-L4-2",
+    "ds-L4-3",
+    "ds-L4-4",
+    "ds-L4-5",
+    "ds-L4-6",
+    "ds-L4-7",
+    "ds-L8-0",
+    "ds-L8-1",
+    "ds-L8-2",
+    "ds-L8-3",
+    "ds-L8-4",
+    "ds-L8-5",
+    "ds-L8-6",
+    "ds-L8-7"
+   ],
+   "games": 224,
+   "name": "cca-23"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-L12-0",
+    "ds-L12-1",
+    "ds-L12-2",
+    "ds-L12-3",
+    "ds-L12-4",
+    "ds-L12-5",
+    "ds-L12-6",
+    "ds-L12-7",
+    "ds-L16-0",
+    "ds-L16-1",
+    "ds-L16-2",
+    "ds-L16-3",
+    "ds-L16-4",
+    "ds-L16-5",
+    "ds-L16-6",
+    "ds-L16-7"
+   ],
+   "games": 224,
+   "name": "cca-24"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-L24-0",
+    "ds-L24-1",
+    "ds-L24-2",
+    "ds-L24-3",
+    "ds-L24-4",
+    "ds-L24-5",
+    "ds-L24-6",
+    "ds-L24-7",
+    "ds-L36-0",
+    "ds-L36-1",
+    "ds-L36-2",
+    "ds-L36-3",
+    "ds-L60-0",
+    "ds-L60-1",
+    "ds-L60-2",
+    "ds-L60-3"
+   ],
+   "games": 224,
+   "name": "cca-25"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "ds-full",
+    "sm-L1-0",
+    "sm-L1-1",
+    "sm-L1-2",
+    "sm-L1-3",
+    "sm-L1-4",
+    "sm-L1-5",
+    "sm-L1-6",
+    "sm-L1-7",
+    "sm-L4-0",
+    "sm-L4-1",
+    "sm-L4-2",
+    "sm-L4-3"
+   ],
+   "games": 224,
+   "name": "cca-26"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-L4-4",
+    "sm-L4-5",
+    "sm-L4-6",
+    "sm-L4-7",
+    "sm-L8-0",
+    "sm-L8-1",
+    "sm-L8-2",
+    "sm-L8-3",
+    "sm-L8-4",
+    "sm-L8-5",
+    "sm-L8-6",
+    "sm-L8-7",
+    "sm-L12-0",
+    "sm-L12-1",
+    "sm-L12-2",
+    "sm-L12-3"
+   ],
+   "games": 224,
+   "name": "cca-27"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-L12-4",
+    "sm-L12-5",
+    "sm-L12-6",
+    "sm-L12-7",
+    "sm-L16-0",
+    "sm-L16-1",
+    "sm-L16-2",
+    "sm-L16-3",
+    "sm-L16-4",
+    "sm-L16-5",
+    "sm-L16-6",
+    "sm-L16-7",
+    "sm-L24-0",
+    "sm-L24-1",
+    "sm-L24-2",
+    "sm-L24-3"
+   ],
+   "games": 224,
+   "name": "cca-28"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "sm-L24-4",
+    "sm-L24-5",
+    "sm-L24-6",
+    "sm-L24-7",
+    "sm-L36-0",
+    "sm-L36-1",
+    "sm-L36-2",
+    "sm-L36-3",
+    "sm-L60-0",
+    "sm-L60-1",
+    "sm-L60-2",
+    "sm-L60-3",
+    "sm-full"
+   ],
+   "games": 224,
+   "name": "cca-29"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "reg-integ-ds"
+   ],
+   "games": 224,
+   "name": "cca-30"
+  },
+  {
+   "commit": "7fd5fce98",
+   "units": [
+    "reg-integ-sm"
+   ],
+   "games": 224,
+   "name": "cca-31"
+  },
+  {
+   "commit": "3567d55fa",
+   "units": [
+    "reg-main-ds"
+   ],
+   "games": 224,
+   "name": "cca-32"
+  },
+  {
+   "commit": "3567d55fa",
+   "units": [
+    "reg-main-sm"
+   ],
+   "games": 224,
+   "name": "cca-33"
+  }
+ ]
+}
