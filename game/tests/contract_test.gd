@@ -227,7 +227,7 @@ func _finish() -> void:
 	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "旧阻抑（充能倍率）不再生效")
 	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.0) < 1e-4, "删掉的条目（重负）不生效")
 	check(absf(Bal.v("contract/final_limit", 0.0) - Bal.base_v("contract/final_limit", 0.0)) < 1e-4, "限时击破已下板（v1.0）不生效")
-	check(CD.EXCLUSIVE.is_empty() and CD.max_total("deep_sea") == 101 and CD.max_total("sami") == 90, "v1.0 满选 水月 101 / 萨米 90（无互斥），实为 %d / %d" % [CD.max_total("deep_sea"), CD.max_total("sami")])
+	check(CD.EXCLUSIVE.is_empty() and CD.max_total("deep_sea") == 109 and CD.max_total("sami") == 98, "v1.2 满选 水月 109 / 萨米 98（无互斥），实为 %d / %d" % [CD.max_total("deep_sea"), CD.max_total("sami")])
 	check(Bal.v("enemy/death_burst", 0.0) < 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5 and absf(Bal.v("enemy/death_pool_secs", 0.0) - 2.0) < 1e-4, "源石残留 Ⅰ：只留 2 秒伤害区")
 	for e in CD.SHELVED:
 		check(CD.entry("deep_sea", str(e.id)).is_empty(), "下板条目不在条目板：%s" % e.name)
