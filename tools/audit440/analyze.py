@@ -187,10 +187,11 @@ def main():
             P(f"| {bk} | {len(items)} | {len(allg)} | {pct(np.mean([x['win'] for x in allg]))} | {nom:.1f} | {'≥' if floor else ''}{lv:.1f} | {med:.0f} | {pct(np.mean([x['t'] >= 480 or x['win'] for x in allg]))} |")
     # 常规回归
     P("\n## 常规回归（无 --contract）")
-    P("| 主题 | main 局数 / 胜率 | 整合版 局数 / 胜率 | 同种子配对 胜→负 / 负→胜 | 结局相同 | 用时完全相同 |")
-    P("|---|---|---|---|---|---|")
-    for pfx, th in (("ds", "水月"), ("sm", "萨米")):
-        a = {(r["start"], r["seed"]): r for r in R.get(f"reg-main-{pfx}", [])}
+    # reg-main = origin/main 3567d55fa（首轮，对照选错）；reg-main2 = 本地 main 245cef3a1（ci/main-245cef3a1，补测）
+    P("| 对照 | 主题 | main 局数 / 胜率 | 整合版 局数 / 胜率 | 同种子配对 胜→负 / 负→胜 | 结局相同 | 用时完全相同 |")
+    P("|---|---|---|---|---|---|---|")
+    for mk, pfx, th in (("main2", "ds", "水月"), ("main2", "sm", "萨米"), ("main", "ds", "水月"), ("main", "sm", "萨米")):
+        a = {(r["start"], r["seed"]): r for r in R.get(f"reg-{mk}-{pfx}", [])}
         b = {(r["start"], r["seed"]): r for r in R.get(f"reg-integ-{pfx}", [])}
         ks = sorted(set(a) & set(b))
         if not ks:
@@ -199,7 +200,7 @@ def main():
         lw = sum(b[k]["win"] and not a[k]["win"] for k in ks)
         same = sum(a[k]["win"] == b[k]["win"] for k in ks)
         tsame = sum(abs(a[k]["t"] - b[k]["t"]) < 0.01 for k in ks)
-        P(f"| {th} | {len(a)} / {pct(np.mean([r['win'] for r in a.values()]))} | {len(b)} / {pct(np.mean([r['win'] for r in b.values()]))} | {wl} / {lw} | {same}/{len(ks)} | {tsame}/{len(ks)} |")
+        P(f"| {'245cef3a1' if mk == 'main2' else '3567d55fa'} | {th} | {len(a)} / {pct(np.mean([r['win'] for r in a.values()]))} | {len(b)} / {pct(np.mean([r['win'] for r in b.values()]))} | {wl} / {lw} | {same}/{len(ks)} | {tsame}/{len(ks)} |")
     print("\n".join(out))
 
 
