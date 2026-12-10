@@ -303,4 +303,11 @@ static func board_open() -> bool:
 static func submit_score(score: int) -> void:
 	if not board_open() or not OS.has_feature("web"):
 		return
-	JavaScriptBridge.eval("try{if(window.toy&&toy.isSupport&&toy.isSupport('submitScore')){toy.submitScore({board:1,score:%d}).catch(function(){});}}catch(e){}" % score, true)
+	JavaScriptBridge.eval(_submit_js(score), true)
+
+
+## 交分的 JS（单列出来给 contract_test 查）：SDK 的 isSupport 返回 Promise<boolean>（.claude/skills/bilibili-toy-sdk），
+## 要等它解出 true 再交；原写法 `isSupport(...) && submitScore` 拿 Promise 当真值，判断形同虚设（docs/439 B2）。失败一律吞掉，不进日志
+static func _submit_js(score: int) -> String:
+	return ("try{if(window.toy&&toy.isSupport){Promise.resolve(toy.isSupport('submitScore')).then(function(ok){"
+		+ "if(ok){return toy.submitScore({board:1,score:%d});}}).catch(function(){});}}catch(e){}") % score

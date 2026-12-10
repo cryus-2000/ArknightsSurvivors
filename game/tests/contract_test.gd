@@ -189,6 +189,8 @@ func _finish() -> void:
 	check(not Contract.better(31, 600.0, 31, -1.0), "旧纪录没有用时：同级不覆盖")
 	var sc: int = Contract.score_of(31, 648.4)
 	check(sc == 31 * 10000 + 9999 - 649 and Contract.score_lv(sc) == 31 and Contract.score_t(sc) == 649, "排行分 = 等级 × 10000 + (9999 − 秒)，可解码，实为 %d" % sc)
+	var js: String = Contract._submit_js(319351)
+	check(js.contains("Promise.resolve(toy.isSupport('submitScore')).then(") and js.contains("if(ok){return toy.submitScore({board:1,score:319351})") and not js.contains("&&toy.isSupport('submitScore')"), "交分要等 isSupport 的 Promise 解出 true（docs/439 B2）")
 	check(Contract.score_of(31, 500.0) > Contract.score_of(31, 600.0) and Contract.score_of(32, 9000.0) > Contract.score_of(31, 1.0), "同级用时短分高，等级高恒在前")
 	Cfg.contract_rec = {}
 	var g5 := FakeG.new()
