@@ -211,6 +211,15 @@ func _finish() -> void:
 	Contract.finish(g7, false)
 	Contract.take_result()
 	check(absf(float(Contract.record().get("top_t", -1.0)) - 655.0) < 0.01, "失败局不进纪录（用时再短也不算）")
+	# docs/439 B1：通关用时按击破那一帧（victory_flow.begin 记 clear_t），不按局终时刻——胜利演出期间 g.t 还在走、且可按键跳过
+	var g9 := FakeG.new()
+	Contract.arm({"active": 1, "stim": 1})
+	Contract.apply(g9)
+	g9.set_meta("clear_t", 640.0)
+	g9.t = 642.7   # 看完演出后的局终时刻
+	Contract.finish(g9, true)
+	var r9 := Contract.take_result()
+	check(absf(float(r9.get("t", -1.0)) - 640.0) < 0.01 and absf(float(Contract.record().get("top_t", -1.0)) - 640.0) < 0.01, "通关用时取击破时刻 640，不取局终 642.7，实为 %s" % r9.get("t", -1.0))
 	Bal.run_over({})
 	# §14.5 v0.5：S5 测出 < 1 级的条目下板（SHELVED），不再写覆盖层；在板的新条目照常写
 	var cd0 := Bal.v("dash/cd", 1.2)

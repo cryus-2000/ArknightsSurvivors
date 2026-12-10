@@ -111,7 +111,9 @@ static func finish(g, won: bool) -> void:
 	var rec := record()
 	var prev: int = int(rec.get("top", 0))
 	var prev_t: float = float(rec.get("top_t", -1.0))
-	var tt: float = float(g.t)   # 通关总用时（§14.2）：胜局 = 10:00 + 最终 Boss 击杀用时，即局终时刻 g.t
+	# 通关总用时（§14.2）：胜局 = 10:00 + 最终 Boss 击杀用时 = 击破那一帧的 g.t（victory_flow.begin 记的 clear_t）。
+	# 不用局终时刻：胜利演出约 2.7 秒局内时间里 g.t 还在走，且任意键可跳过，同级排行会因为看不看演出差 2–3 分（docs/439 B1）
+	var tt: float = float(g.get_meta("clear_t", g.t)) if won else float(g.t)
 	var real: bool = g.mode == g.Mode.PLAY and g.demo_op == "" and not Cfg.practice_active
 	if not real:
 		return
