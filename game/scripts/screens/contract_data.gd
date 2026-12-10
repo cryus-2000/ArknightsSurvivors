@@ -2,10 +2,13 @@ extends RefCounted
 ## 危机合约条目表（docs/425 §12 规则表 v3 + §12.11 分数表 v0.4 + §12.13 第一批新键定级）。条目板 / 结算（screens/contract_screen.gd）与开局套用（core/contract.gd）都读这里。
 ## lv = 各级危机等级（选 Ⅲ 就是第三格的数，不叠加）；fx = 各级效果文字（条目卡第一行，§12.8）；
 ## lock = 要解锁的级（§11.4，用户 12-06 定：逐条解锁，带这一条的上一级通关一次就开；Contract.tier_open）；
+## by_theme = 按主题覆盖（v1.3，docs/425 §14.17）：{主题: {lv / fx / eff / cal / lock 中要换的键}}，entries(主题) 取出时合并；没写的主题沿用通用值。
 ## cal = 状态：ok 已校准 / human 待真人数据 / code 新代码，待云端子批定级（分数为暂定）；icon = contract_ui.ICONS 的键。
 ## eff = 各级的效果，开局由 Contract.apply 套用：
 ##   dm {dmod 键: 倍率}  乘在底板（常规）修正表上；ds {dmod 键: 值} 直接写（控制 / 词条时刻这类绝对值）；
 ##   bm {balance 路径: 倍率} 乘在 balance.json 原值上；bs {balance 路径: 值} 直接写。
+## 12-11 v1.3（docs/425 §14.17，docs/440 §5，用户批）：条目分数可按主题覆盖（by_theme）。萨米 进阶杂兵 3 / 7 → 1 / 2、Boss 强化 2 / 4 / 6 → 1 / 2 / 3、
+## 惰性只留 Ⅰ（只剩词条提前）1 级；水月 情报受限 Ⅱ 3 → 2、残烛 3 / 6 → 2 / 4；深渊之息 Ⅱ 加强到 +100%（分数不变）；反机动标 human。
 ## 12-10 v1.2（docs/425 §14.16，S14）：猎杀小队 Ⅱ 减负（6→5 人、生命 ×3→×2、扑击间隔 1.0→1.3 秒）21 → 13；满选 水月 109 / 萨米 98。
 ## 12-10 v1.1（docs/425 §14.15，S13）：猎杀小队狼群式围猎重新定级 1 / 5 → 5 / 21；满选 水月 117 / 萨米 106。
 ## 12-09 v1.0（docs/425 §14.14，用户）：限时击破下板（代码与键保留），互斥随之去掉；满选 水月 101 / 萨米 90，条目 水月 22 / 萨米 19。
@@ -27,7 +30,9 @@ const ENTRIES := [
 	# ---- 成长
 	{"id": "intel", "name": "情报受限", "short": "情报受限", "group": 0, "icon": "cards", "cal": "ok",
 		"lv": [1, 3], "fx": ["升级时少一个选项", "升级与藏品选择都少一个选项"],
-		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}]},
+		"eff": [{"bs": {"levelup/pick_minus": 1}}, {"bs": {"levelup/pick_minus": 1, "relic/pick_minus": 1}}],
+		# v1.3：水月 Ⅱ 实测与 Ⅰ 分不开（docs/440 §2.1：单测 −0.7、联合 0.3），按「台阶 ≥ 1」取 2；萨米没单测，沿用 3
+		"by_theme": {"deep_sea": {"lv": [1, 2]}}},
 	# 结晶散逸（v0.7 改行为，docs/425 §14.9 N4；S10 加强 §14.11）：磁铁不掉（pickups.drop）+ 离开画面的经验结晶不再自动回收、到时散逸（pickup/recall_lost）；
 	# Ⅱ 另加拾取范围 −50%。S9 机器人不疼的原因：屏外结晶 6 秒自动回收，磁铁本来就可有可无
 	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
@@ -75,8 +80,8 @@ const ENTRIES := [
 	{"id": "stim", "name": "源石环境：刺激", "short": "刺激", "group": 3, "icon": "atk_up", "cal": "ok",
 		"lv": [3, 5], "fx": ["敌人造成的伤害 +15%", "敌人造成的伤害 +30%"],
 		"eff": [{"dm": {"enemy_dmg": 1.15}}, {"dm": {"enemy_dmg": 1.3}}]},
-	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "ok",
-		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],
+	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "human",
+		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],   # v1.3：机器人局反而好打（docs/440 单测 −2.9），按「Ⅰ ≥ 1」留 1，待真人数据
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
 	# 猎杀小队 / 狙击压制（v0.7 新，§14.9 N6 / N7，本作拟）：run/contract_foes.gd。S10 加强（§14.11）：小队不掉经验（barren）、更密更多；
 	# 狙击 Ⅰ / Ⅱ 伤害 15% / 20% 最大生命、Ⅱ 锁定段 0.4 → 0.3 秒
@@ -94,11 +99,17 @@ const ENTRIES := [
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
 		"lv": [3, 7], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],
-		"eff": [{"bs": {"enemy/adv_frac": 0.3334}}, {"bs": {"enemy/adv_frac": 1.0}}]},
+		"eff": [{"bs": {"enemy/adv_frac": 0.3334}}, {"bs": {"enemy/adv_frac": 1.0}}],
+		# v1.3：萨米只有凿冰人、亢角兽 2 种进阶型，单测 1.9 ± 2.2、联合 1.6 ± 1.5（docs/440 §2.2）
+		"by_theme": {"sami": {"lv": [1, 2]}}},
 	{"id": "inert", "name": "源石环境：惰性", "short": "惰性", "group": 3, "icon": "frost", "cal": "ok",
 		"lv": [3, 4], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +50%"],
 		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}},
-			{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.5}}]},
+			{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.5}}],
+		# v1.3（docs/439 P1）：萨米敌人没有寒霜 / 束缚 / 创口，控制两项不起作用，只留 Ⅰ 的词条提前。
+		# 分数按词条那一半给 1：§11 单测「敌方词条」（同样 5:00 / 45%）1.4 ± 1.1 → 1；萨米底板本来就松（docs/440 §2.2），不往上取
+		"by_theme": {"sami": {"lv": [1], "cal": "judged", "fx": ["带词条的敌人提前到 5:00 出现，出现概率上限 45%"],
+			"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45}}]}}},
 	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
 	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "ok",
 		"lv": [5, 8], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
@@ -107,7 +118,9 @@ const ENTRIES := [
 	# ---- Boss
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
 		"lv": [2, 4, 6], "fx": ["Boss 生命 +15%", "Boss 生命 +35%", "Boss 生命 +35%，最终 Boss 生命再 +30%"], "lock": [3],
-		"eff": [{"dm": {"boss_hp": 1.15}}, {"dm": {"boss_hp": 1.35}}, {"dm": {"boss_hp": 1.35, "final_boss_hp": 1.3}}]},
+		"eff": [{"dm": {"boss_hp": 1.15}}, {"dm": {"boss_hp": 1.35}}, {"dm": {"boss_hp": 1.35, "final_boss_hp": 1.3}}],
+		# v1.3：萨米 Ⅲ 单测 2.9 ± 2.2、联合 2.9 ± 1.6（docs/440 §2.2），Ⅱ 是 Ⅲ 的子集也不会更高，三档一起压到 1 / 2 / 3
+		"by_theme": {"sami": {"lv": [1, 2, 3]}}},
 ]
 
 ## 下板条目：v0.9（docs/425 §14.13，12-09 用户「收不到真人数据」）把机器人测不到 1 级的纯数值条目下板，代码与键保留：
@@ -139,12 +152,14 @@ const SHELVED := [
 ## 主题专属（group 5）。萨米两条要先给主题 mechanics.json 加覆盖口，与敌群合围一起排第二批
 const THEME_ENTRIES := {
 	"deep_sea": [
+		# v1.3：单测 −0.1 / 3.4、联合 1.7 / 3.8（docs/440 §2.1）→ 3 / 6 改 2 / 4
 		{"id": "candle", "name": "残烛", "short": "残烛", "group": 5, "icon": "lamp", "cal": "ok",
-			"lv": [3, 6], "fx": ["受击灯火损失 +30%，灯油掉落 -30%", "受击灯火损失 +60%，灯油掉落 -60%"],
+			"lv": [2, 4], "fx": ["受击灯火损失 +30%，灯油掉落 -30%", "受击灯火损失 +60%，灯油掉落 -60%"],
 			"eff": [{"dm": {"lamp_hit": 1.3, "oil_drop": 0.7}}, {"dm": {"lamp_hit": 1.6, "oil_drop": 0.4}}]},
+		# v1.3：两档机器人局都测不疼（docs/440 单测 −2.1 / −1.7），分数按「Ⅰ ≥ 1」留 1 / 2，Ⅱ 加到 +100%（§11 定级时就写过可加）
 		{"id": "abyss", "name": "深渊之息", "short": "深渊之息", "group": 5, "icon": "mire", "cal": "ok",
-			"lv": [1, 2], "fx": ["溟痕伤害与神经损伤累积 +30%", "溟痕伤害与神经损伤累积 +60%，引航灯标间隔 +30%"],
-			"eff": [{"dm": {"mire_dmg": 1.3, "nerve_rate": 1.3}}, {"dm": {"mire_dmg": 1.6, "nerve_rate": 1.6, "beacon_every": 1.3}}]},
+			"lv": [1, 2], "fx": ["溟痕伤害与神经损伤累积 +30%", "溟痕伤害与神经损伤累积 +100%，引航灯标间隔 +30%"],
+			"eff": [{"dm": {"mire_dmg": 1.3, "nerve_rate": 1.3}}, {"dm": {"mire_dmg": 2.0, "nerve_rate": 2.0, "beacon_every": 1.3}}]},
 		# 漫灌（D2，§12.6）：大群 +60%、Boss 在场时照常来袭；合约加出来的那部分打「贫瘠」标记，什么都不掉（enemy/horde_barren）
 		{"id": "flood", "name": "漫灌", "short": "漫灌", "group": 5, "icon": "wave", "cal": "ok",
 			"lv": [3], "fx": ["大群 +60%，Boss 在场时照常来袭；多出来的敌人什么都不掉"],
@@ -168,8 +183,24 @@ static func theme_of(theme: String) -> String:
 	return theme if THEMES.has(theme) else "deep_sea"
 
 
+static var _merged := {}
+
+
+## 本主题的条目板：通用条目（套上 by_theme 覆盖）+ 主题专属。结果按主题缓存，调用方只读不改
 static func entries(theme: String) -> Array:
-	return ENTRIES + THEME_ENTRIES.get(theme_of(theme), [])
+	var th := theme_of(theme)
+	if not _merged.has(th):
+		var out := []
+		for e in ENTRIES + THEME_ENTRIES.get(th, []):
+			var ov: Dictionary = e.get("by_theme", {}).get(th, {})
+			if ov.is_empty():
+				out.append(e)
+				continue
+			var m: Dictionary = e.duplicate()
+			m.merge(ov, true)
+			out.append(m)
+		_merged[th] = out
+	return _merged[th]
 
 
 static func entry(theme: String, id: String) -> Dictionary:

@@ -83,6 +83,20 @@ func _data() -> void:
 	check(CD.total("deep_sea", {"active": 2, "stim": 2, "nope": 1, "erosion": 9, "slowgrow": 1}) == 6 + 5, "合约等级只算认识的条目与合法的级（删掉的条目不计）")
 	check(CD.entry("deep_sea", "active").lv.size() == 2 and CD.entry("deep_sea", "stim").lv.size() == 2, "v0.7：活性 / 刺激去掉 Ⅲ")
 	check(CD.clean("deep_sea", {"active": 0, "stim": 4, "candle": 2}) == {"candle": 2}, "clean 去掉 0 级 / 越界 / 不认识的")
+	# v1.3（docs/425 §14.17）：按主题覆盖分数
+	for e in CD.ENTRIES:
+		for th in e.get("by_theme", {}):
+			check(CD.THEMES.has(th), "%s 的 by_theme 主题 %s 不存在" % [e.id, th])
+	check(CD.entry("deep_sea", "intel").lv == [1, 2] and CD.entry("sami", "intel").lv == [1, 3], "情报受限：水月 1 / 2，萨米沿用 1 / 3")
+	check(CD.entry("sami", "advmob").lv == [1, 2] and CD.entry("deep_sea", "advmob").lv == [3, 7], "进阶杂兵：萨米 1 / 2，水月 3 / 7")
+	check(CD.entry("sami", "boss_hp").lv == [1, 2, 3] and CD.entry("deep_sea", "boss_hp").lv == [2, 4, 6] and CD.entry("sami", "boss_hp").get("lock", []) == [3], "Boss 强化：萨米 1 / 2 / 3（Ⅲ 仍上锁），水月 2 / 4 / 6")
+	var si := CD.entry("sami", "inert")
+	check(si.lv == [1] and si.fx.size() == 1 and si.eff.size() == 1 and not si.eff[0].ds.has("ctrl_start") and not str(si.fx[0]).contains("寒霜"), "萨米惰性只留 Ⅰ：只有词条提前，文字不提寒霜")
+	check(CD.entry("deep_sea", "inert").lv == [3, 4] and CD.entry("deep_sea", "inert").eff[0].ds.has("ctrl_start"), "水月惰性不受萨米覆盖影响")
+	check(CD.clean("sami", {"inert": 2, "advmob": 2}) == {"advmob": 2} and CD.total("sami", {"inert": 1, "advmob": 2, "boss_hp": 3}) == 1 + 2 + 3, "萨米旧存档的惰性 Ⅱ 丢掉；合约等级按萨米分数算")
+	check(CD.entry("deep_sea", "candle").lv == [2, 4] and CD.entry("deep_sea", "antimob").cal == "human", "残烛 2 / 4；反机动待真人")
+	check(absf(float(CD.entry("deep_sea", "abyss").eff[1].dm.mire_dmg) - 2.0) < 1e-6 and absf(float(CD.entry("deep_sea", "abyss").eff[1].dm.nerve_rate) - 2.0) < 1e-6 and CD.entry("deep_sea", "abyss").lv == [1, 2], "深渊之息 Ⅱ 加到 +100%，分数 1 / 2")
+	check(CD.entry("sami", "inert") != CD.entry("deep_sea", "inert") and (CD.ENTRIES.filter(func(x): return x.id == "inert")[0].lv as Array) == [3, 4], "覆盖不改通用表")
 
 
 func _apply() -> void:
@@ -105,7 +119,7 @@ func _apply() -> void:
 	check(Bal.v("enemy/ctrl_dur_mult", 1.0) == 1.5, "惰性 Ⅱ：控制时间 × 1.5")
 	check(absf(Bal.base_v("pickup/range_mult", 1.0) - rm) < 1e-4, "base_v 应返回不算覆盖层的原值")
 	check(absf(Bal.v("xp/a", 0.0) - xa) < 1e-4, "没选的 balance 键不动")
-	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 17 + 6 + 4 + 3 + 2, "合约等级 %d" % g.contract_lv)
+	check(g.contract_lv == CD.total("deep_sea", pick) and g.contract_lv == 17 + 6 + 4 + 2 + 2, "合约等级（v1.3 残烛 Ⅰ 3 → 2） %d" % g.contract_lv)
 	# 同一局再套一次（局内重开）：倍率不应乘两遍
 	Contract.apply(g)
 	check(absf(Bal.v("pickup/range_mult", 0.0) - rm * 0.5) < 1e-4, "重开再套一次不应叠乘")
@@ -238,7 +252,7 @@ func _finish() -> void:
 	check(absf(Bal.v("ult/rw_e_mult", 1.0) - 1.0) < 1e-4, "旧阻抑（充能倍率）不再生效")
 	check(absf(Bal.v("squad/skill_cd_mult", 1.0) - 1.0) < 1e-4, "删掉的条目（重负）不生效")
 	check(absf(Bal.v("contract/final_limit", 0.0) - Bal.base_v("contract/final_limit", 0.0)) < 1e-4, "限时击破已下板（v1.0）不生效")
-	check(CD.EXCLUSIVE.is_empty() and CD.max_total("deep_sea") == 109 and CD.max_total("sami") == 98, "v1.2 满选 水月 109 / 萨米 98（无互斥），实为 %d / %d" % [CD.max_total("deep_sea"), CD.max_total("sami")])
+	check(CD.EXCLUSIVE.is_empty() and CD.max_total("deep_sea") == 106 and CD.max_total("sami") == 87, "v1.3 满选 水月 106 / 萨米 87（无互斥），实为 %d / %d" % [CD.max_total("deep_sea"), CD.max_total("sami")])
 	check(Bal.v("enemy/death_burst", 0.0) < 0.5 and Bal.v("enemy/death_pool", 0.0) > 0.5 and absf(Bal.v("enemy/death_pool_secs", 0.0) - 2.0) < 1e-4, "源石残留 Ⅰ：只留 2 秒伤害区")
 	for e in CD.SHELVED:
 		check(CD.entry("deep_sea", str(e.id)).is_empty(), "下板条目不在条目板：%s" % e.name)
