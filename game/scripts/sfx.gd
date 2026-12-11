@@ -95,6 +95,9 @@ var mix := {}              # sfx 段开关（_mix_init 读）
 var mix_frame := -1
 var mix_fcount := {}       # 本帧各名已开播次数
 var mix_hist := {}         # 名 -> 最近开播时刻（滑动窗口）
+var tame_mute := {}        # 去叮（docs/441 §7，balance.json sfx/mute）：名 -> true，整条不放
+var tame_pmax := {}        # sfx/pitch_max：名 -> 音高上限（调用处升调的叮压回去）
+var tame_db := {}          # sfx/vol_ofs：名 -> 音量偏移 dB
 var kill_t0 := -99.0
 var kill_n := 0
 var clock_frames := false  # 录像（--fixed-fps）时按渲染帧算节流时钟，录出来的叠响与真机实时一致
@@ -108,6 +111,25 @@ func _mix_init() -> void:
 		mix[k] = on and float(s.get(k, 1.0)) > 0.0
 	mix["frame_n"] = int(s.get("frame_n", 1.0))
 	mix["vvar_db"] = float(s.get("vvar_db", 1.5))
+	var tame_on: bool = float(s.get("tame", 1.0)) > 0.0
+	tame_mute = {}
+	tame_pmax = {}
+	tame_db = {}
+	if tame_on:
+		var mu: Variant = s.get("mute", [])
+		if mu is Array:
+			for n in mu:
+				tame_mute[str(n)] = true
+		var pm: Variant = s.get("pitch_max", {})
+		if pm is Dictionary:
+			for k in pm:
+				if not str(k).begins_with("_"):
+					tame_pmax[str(k)] = float(pm[k])
+		var vo: Variant = s.get("vol_ofs", {})
+		if vo is Dictionary:
+			for k in vo:
+				if not str(k).begins_with("_"):
+					tame_db[str(k)] = float(vo[k])
 	# 录屏（--recframes，录像工具一律配 --fixed-fps 30；引擎参数脚本里读不到，帧率用 --recfps= 改）：节流按渲染帧计时
 	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
 		if a.begins_with("--recframes="):
@@ -1653,6 +1675,12 @@ func _log_t() -> float:
 func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08, raw := false) -> void:
 	if sfx_log:
 		print("SFXLOG %.4f %s %.2f %.3f %.3f" % [_log_t(), name, vol, pitch, pitch_var])
+	if not raw and not tame_mute.is_empty() and tame_mute.has(name):
+		return
+	if not raw and tame_pmax.has(name):
+		pitch = minf(pitch, float(tame_pmax[name]))
+	if not raw and tame_db.has(name):
+		vol += float(tame_db[name])
 	if not streams.has(name) and name.begins_with("hh_"):
 		ensure([name])
 	if not streams.has(name) or streams[name] == null:

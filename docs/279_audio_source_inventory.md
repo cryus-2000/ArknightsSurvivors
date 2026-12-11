@@ -455,35 +455,48 @@
 
 ## 12-11 高频音效候选（docs/441，game/tools/gen_sfx_hifreq_1211.py）
 
-九个最高频通用音各出三版候选，文件在 `game/audio/sfx_cand_1211/<音名>_<A|B|C>.wav`（目录带 .gdignore，不进包；现版原文件备份为 `<音名>_cur.wav`，即表 3 的 gen_sfx.py 合成件）。分支上已把推荐版写进 `game/audio/sfx/<音名>.wav`（hit / kill / kill_big / hurt / hurt_heavy / levelup / ui_move = C，pickup = A，ui_ok = B）；用户定稿后据此把这九个文件从表 3 移到表 1 / 表 2。
+九个最高频通用音各出三版候选，文件在 `game/audio/sfx_cand_1211/<音名>_<a|b|c>.wav`（目录带 .gdignore，不进包；现版原文件备份为 `<音名>_cur.wav`，即表 3 的 gen_sfx.py 合成件）。分支上已把推荐版写进 `game/audio/sfx/<音名>.wav`（hit / kill / kill_big / hurt / hurt_heavy / levelup / ui_move = C，pickup = A，ui_ok = B）；用户定稿后据此把这九个文件从表 3 移到表 1 / 表 2。
 素材位置（都不进 git）：原作 = 主仓库 build/ak_src；Sonniss = build/ui_sfx_1109b/（11-09 截好的件，原始库 build/sfx_lib 12-11 已不在本机）；Freesound = build/sfx_candidates_1024/freesound（meta.json 逐条 CC0）；Kenney = F:/ArknightsSurvivors_assets/kenney/（「Impact Sounds」「Interface Sounds」，12-11 用户同意下载，包内 License.txt 为 CC0 1.0）。
 
 | 候选 | 来源（截取段为起音后秒数，×倍率 >1 升调） | 授权 |
 |---|---|---|
-| `sfx_cand_1211/hit_A.wav` | 原作 p_imp_posnspgn_n 0–0.11 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/hit_B.wav` | Kenney impact-sounds「impactPunch_heavy_001」CC0 0–0.12 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
-| `sfx_cand_1211/hit_C.wav` | 原作 p_imp_knfgrbg_n 0–0.11 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.12 秒 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/kill_A.wav` | 原作 p_imp_bublwlf_h 0–0.2 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/kill_B.wav` | Kenney impact-sounds「impactPunch_medium_002」CC0 0–0.19 秒；Kenney impact-sounds「impactWood_heavy_003」CC0 0–0.1 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
-| `sfx_cand_1211/kill_C.wav` | 原作 p_imp_tchdmt_s 0–0.2 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.136 秒 ×0.85 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/kill_big_A.wav` | 原作 p_imp_idgfshbl_h 0–0.42 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/kill_big_B.wav` | EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.483 秒 ×1.15；Interface Percussion Snap（Sonniss GDC 2026） 0–0.096 秒 ×0.8 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
-| `sfx_cand_1211/kill_big_C.wav` | 原作 p_imp_plsldtyms_s 0–0.4 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.504 秒 ×1.2 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/hurt_A.wav` | 原作 p_imp_cypunch_h1 0–0.26 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/hurt_B.wav` | Kenney impact-sounds「impactPunch_heavy_000」CC0 0–0.24 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.2 秒 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；Kenney CC0 1.0（kenney.nl，包内 License.txt） |
-| `sfx_cand_1211/hurt_C.wav` | 原作 p_imp_punchhit_n 0–0.22 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.338 秒 ×1.3 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/hurt_heavy_A.wav` | 原作 p_imp_blunt_n 0–0.6 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/hurt_heavy_B.wav` | EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.8 秒；Freesound 645316 DarkShroom「snub_nose_357_magnum_noisegate」CC0 0–0.18 秒 ×0.6 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
-| `sfx_cand_1211/hurt_heavy_C.wav` | 原作 p_imp_powerpunch_h 0–0.55 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.64 秒 ×0.8 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/pickup_A.wav` | 原作 g_ui_scincrease 0–0.09 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/pickup_B.wav` | Kenney interface-sounds「pluck_001」CC0 0–0.07 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
-| `sfx_cand_1211/pickup_C.wav` | 原作 g_ui_adsorption 0–0.08 秒；Interface Pop High Short（Sonniss GDC 2026） 0–0.072 秒 ×0.9 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/levelup_A.wav` | 原作 g_ui_skillupgrade 0–0.5 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/levelup_B.wav` | UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026） 0–0.26 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
-| `sfx_cand_1211/levelup_C.wav` | 原作 g_ui_targetachieve 0–0.45 秒；UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026） 0–0.26 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/ui_ok_A.wav` | 原作 g_ui_btn_h 0–0.22 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/ui_ok_B.wav` | UIClick_UI Button Analog Vintage Double Click Neutral（Sonniss GDC 2026） 0–0.15 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
-| `sfx_cand_1211/ui_ok_C.wav` | 原作 g_ui_detailcheck 0–0.2 秒；MECHLtch_Click Deep Mechanism Latch Button Nearfield（Sonniss GDC 2026） 0–0.06 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/ui_move_A.wav` | 原作 g_ui_tickup 0–0.07 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
-| `sfx_cand_1211/ui_move_B.wav` | Kenney interface-sounds「select_002」CC0 0–0.05 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
-| `sfx_cand_1211/ui_move_C.wav` | 原作 g_ui_tabswitch 0–0.07 秒；CLOCKTick_You're Running Late（Sonniss GDC 2026） 0–0.04 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hit_a.wav` | 原作 p_imp_posnspgn_n 0–0.11 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hit_b.wav` | Kenney impact-sounds「impactPunch_heavy_001」CC0 0–0.12 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/hit_c.wav` | 原作 p_imp_knfgrbg_n 0–0.11 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.12 秒 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/kill_a.wav` | 原作 p_imp_bublwlf_h 0–0.2 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/kill_b.wav` | Kenney impact-sounds「impactPunch_medium_002」CC0 0–0.19 秒；Kenney impact-sounds「impactWood_heavy_003」CC0 0–0.1 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/kill_c.wav` | 原作 p_imp_tchdmt_s 0–0.2 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.136 秒 ×0.85 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/kill_big_a.wav` | 原作 p_imp_idgfshbl_h 0–0.42 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/kill_big_b.wav` | EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.483 秒 ×1.15；Interface Percussion Snap（Sonniss GDC 2026） 0–0.096 秒 ×0.8 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
+| `sfx_cand_1211/kill_big_c.wav` | 原作 p_imp_plsldtyms_s 0–0.4 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.504 秒 ×1.2 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hurt_a.wav` | 原作 p_imp_cypunch_h1 0–0.26 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hurt_b.wav` | Kenney impact-sounds「impactPunch_heavy_000」CC0 0–0.24 秒；Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0 0–0.2 秒 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/hurt_c.wav` | 原作 p_imp_punchhit_n 0–0.22 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.338 秒 ×1.3 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hurt_heavy_a.wav` | 原作 p_imp_blunt_n 0–0.6 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/hurt_heavy_b.wav` | EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.8 秒；Freesound 645316 DarkShroom「snub_nose_357_magnum_noisegate」CC0 0–0.18 秒 ×0.6 | Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）；Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
+| `sfx_cand_1211/hurt_heavy_c.wav` | 原作 p_imp_powerpunch_h 0–0.55 秒；EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026） 0–0.64 秒 ×0.8 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/pickup_a.wav` | 原作 g_ui_scincrease 0–0.09 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/pickup_b.wav` | Kenney interface-sounds「pluck_001」CC0 0–0.07 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/pickup_c.wav` | 原作 g_ui_adsorption 0–0.08 秒；Interface Pop High Short（Sonniss GDC 2026） 0–0.072 秒 ×0.9 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/levelup_a.wav` | 原作 g_ui_skillupgrade 0–0.5 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/levelup_b.wav` | UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026） 0–0.26 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
+| `sfx_cand_1211/levelup_c.wav` | 原作 g_ui_targetachieve 0–0.45 秒；UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026） 0–0.26 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ui_ok_a.wav` | 原作 g_ui_btn_h 0–0.22 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ui_ok_b.wav` | UIClick_UI Button Analog Vintage Double Click Neutral（Sonniss GDC 2026） 0–0.15 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20） |
+| `sfx_cand_1211/ui_ok_c.wav` | 原作 g_ui_detailcheck 0–0.2 秒；MECHLtch_Click Deep Mechanism Latch Button Nearfield（Sonniss GDC 2026） 0–0.06 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ui_move_a.wav` | 原作 g_ui_tickup 0–0.07 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ui_move_b.wav` | Kenney interface-sounds「select_002」CC0 0–0.05 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/ui_move_c.wav` | 原作 g_ui_tabswitch 0–0.07 秒；CLOCKTick_You're Running Late（Sonniss GDC 2026） 0–0.04 秒 | Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+
+## 12-11 去叮候选（docs/441 §7）
+
+候选在 `game/audio/sfx_cand_1211/ding/`（不进包）。现版变形件（闷 / 短 / 降音量）来源同各音现版（表 3 合成件），不另记；装入游戏的外来素材只有下表三件（relic / swing / levelup 推荐版）。其余候选来源见 `ding/ding.json`。
+
+| 文件 | 来源 | 授权 |
+|---|---|---|
+| `sfx_cand_1211/ding/relic_b.wav`（已装 → `sfx/relic.wav`） | 原作 g_ui_collection_rl6 0–0.5 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ding/relic_c.wav` | 原作 g_ui_rlimprstngth 0–0.45 秒；Kenney interface-sounds「drop_002」CC0 0–0.2 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt）；原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ding/crit_tick_b.wav` | Kenney impact-sounds「impactMetal_light_000」CC0 0–0.09 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/ding/ult_ready_c.wav` | 原作 g_ui_energyblockfill 0–0.4 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+| `sfx_cand_1211/ding/swing_b.wav`（已装 → `sfx/swing.wav`） | Kenney impact-sounds「impactSoft_medium_001」CC0 0–0.16 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
+| `sfx_cand_1211/ding/levelup_b.wav`（已装 → `sfx/levelup.wav`） | 原作 g_ui_rlimprstngth 0–0.5 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |

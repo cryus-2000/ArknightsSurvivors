@@ -10,7 +10,7 @@
   diag  --tag cur                   每秒请求 / 实播次数、同名同时在响数、同帧开播数 → 打印 markdown（贴进 docs/441）
   cands                             每个音：现版 / A / B / C 各「单发 ×3 + 3 秒实机」→ <音名>.mp4，再拼 候选总览.mp4
   compare                           现版（cur 录像 + 旧文件）与新版缺省（new 录像 + 推荐文件）各 20 秒 → 现版对新版.mp4
-候选文件在 game/audio/sfx_cand_1211/<音名>_<A|B|C>.wav（.gdignore，不进包），现版原文件备份为 <音名>_cur.wav
+候选文件在 game/audio/sfx_cand_1211/<音名>_<a|b|c>.wav（.gdignore，不进包），现版原文件备份为 <音名>_cur.wav
 """
 import argparse, glob, json, os, shutil, subprocess, sys, wave
 import numpy as np
@@ -144,7 +144,7 @@ def cmd_run(a):
     GR.ensure_imported(os.path.join(ROOT, "game"))
     args = [GR.find_godot(), "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--resolution", "1280x720", "--fixed-fps", str(FPS), "--",
             "--balance", "--nodeath", "--seed=%d" % a.seed, "--bot=expert", "--realtime", "--rtfrom=%g" % max(0.0, a.start - 3.0),
-            "--recframes=%g,%d" % (a.start, int(a.secs * FPS)), "--shotdir=" + fdir, "--sfxtrace", "--sfxstat", "--sfxlog", "--recchoice"] + SQUAD.split() + ["--bal=" + b for b in a.bal]
+            "--recframes=%g,%d" % (a.start, int(a.secs * FPS)), "--shotdir=" + fdir, "--sfxtrace", "--sfxstat", "--sfxlog", "--recchoice"] + (a.squad or SQUAD).split() + ["--bal=" + b for b in a.bal]
     out, err, to = GR.run_godot(args, 3600)
     errs = GR.script_errors(out, err)
     tr = mus = None
@@ -168,8 +168,9 @@ def cmd_run(a):
     json.dump({"frame0": tr["frame0"], "trace": tr["trace"], "mus": mus or {}, "req": req, "n": n, "start": a.start, "bal": a.bal},
               open(os.path.join(d, "trace.json"), "w", encoding="utf-8"))
     open(os.path.join(d, "reqlog.txt"), "w", encoding="utf-8").write("\n".join(reqlog) + "\n")
-    subprocess.run([FF, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(fdir, "rec_%05d.png"),
-                    "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", os.path.join(d, "video.mp4")], check=True)
+    if not a.novideo:
+        subprocess.run([FF, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(fdir, "rec_%05d.png"),
+                        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", os.path.join(d, "video.mp4")], check=True)
     shutil.rmtree(fdir, ignore_errors=True)
     print(a.tag, "帧", n, "实播事件", len(tr["trace"]), "请求行", len(reqlog))
     return 0
@@ -322,7 +323,7 @@ def cand_sub(name, key):
     if key == "cur":
         p = os.path.join(CAND, name + "_cur.wav")
     else:
-        p = os.path.join(CAND, "%s_%s.wav" % (name, key))
+        p = os.path.join(CAND, "%s_%s.wav" % (name, key.lower()))
     return {name: p} if os.path.exists(p) else None
 
 
@@ -404,6 +405,8 @@ def main():
     r.add_argument("--secs", type=float, default=30.0)
     r.add_argument("--seed", type=int, default=7)
     r.add_argument("--bal", nargs="*", default=[])
+    r.add_argument("--squad", default="")
+    r.add_argument("--novideo", action="store_true")
     g = sp.add_parser("diag")
     g.add_argument("--tag", default="cur")
     c = sp.add_parser("cands")

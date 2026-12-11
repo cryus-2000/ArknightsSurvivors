@@ -274,7 +274,8 @@ func _collect(g_item: Dictionary) -> void:
 			gain_xp(g_item.val)
 			g.xp_flash = 0.3
 			g.vfx.sparks(g.ppos + Vector2(0, -22), Vector2.ZERO, UI.CYAN if g_item.val < 5.0 else Color(0.85, 0.6, 1.0), 3 if g_item.val < 5.0 else 7, 150.0)
-			Sfx.play("pickup", -14.0, 1.0 + min(g.xp / g.xp_need, 1.0) * 0.4, 0.03)
+			# 经验进度升调（满条前 +0.4）会把连发拾取推成越来越尖的「叮」：sfx/pickup_rise 乘这段升调，0 = 不升（docs/441 §7）
+			Sfx.play("pickup", -14.0, 1.0 + min(g.xp / g.xp_need, 1.0) * 0.4 * Bal.v("sfx/pickup_rise", 1.0), 0.03)
 		"oil":
 			var add: float = g_item.val * g.oil_mult
 			var l0: float = g.lamp

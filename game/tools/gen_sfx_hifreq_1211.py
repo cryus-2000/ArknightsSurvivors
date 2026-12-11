@@ -7,7 +7,7 @@ hit / kill / kill_big / hurt / hurt_heavy / pickup / levelup / ui_ok / ui_move �
   C 分层：原作或录音做主体，再叠一层录音的瞬态 / 低频
 统一处理：切掉起头静音、截短、40 Hz 高通、按需低通 / 高频搁架削刺耳、1 ms 淡入 + 指数淡出，
 响度按 K 计权 50 ms 短时峰值对齐现版（再加 LUFS_OFS 微调），峰值限 −1 dBFS。现版原文件备份为 <音名>_cur.wav。
-输出：game/audio/sfx_cand_1211/<音名>_<A|B|C>.wav + candidates.json（来源、截取、授权）；该目录有 .gdignore，不进包。
+输出：game/audio/sfx_cand_1211/<音名>_<a|b|c>.wav（文件名小写，asset_lint N1） + candidates.json（来源、截取、授权）；该目录有 .gdignore，不进包。
 --install A,B,…：把选定版（九个音按顺序，每个一个字母）写进 game/audio/sfx/<音名>.wav；缺省推荐见 RECOMMEND。
 用法：python game/tools/gen_sfx_hifreq_1211.py [--install RECOMMEND|<九个字母，逗号分隔>]
 """
@@ -210,7 +210,7 @@ def main():
             over = kloud(y) - tgt
             if over > 0.2:
                 y *= 10 ** (-over / 20.0)
-            write(os.path.join(OUT, "%s_%s.wav" % (name, key)), y)
+            write(os.path.join(OUT, "%s_%s.wav" % (name, key.lower())), y)
             meta[name][key] = {"zh": zh, "len": round(len(y) / SR, 3), "kloud": round(kloud(y), 2), "peak_db": round(20 * np.log10(np.abs(y).max()), 2),
                                "layers": [m for _, _, m in layers],
                                "license": sorted({{"ak": LIC_AK, "son": LIC_SON, "fsd": LIC_FSD, "ken": LIC_KEN}[m["kind"]] for _, _, m in layers})}
@@ -219,7 +219,7 @@ def main():
     if a.install:
         pick = RECOMMEND if a.install == "RECOMMEND" else dict(zip(NAMES, a.install.split(",")))
         for name, key in pick.items():
-            src = os.path.join(OUT, (name + "_cur.wav") if key == "cur" else "%s_%s.wav" % (name, key))
+            src = os.path.join(OUT, (name + "_cur.wav") if key == "cur" else "%s_%s.wav" % (name, key.lower()))
             shutil.copy2(src, os.path.join(SFX, name + ".wav"))
             print("装入", name, "←", key)
 
