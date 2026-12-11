@@ -1101,7 +1101,7 @@
   "tame": 1,
   "mute": [],
   "pitch_max": {"relic": 1.0},
-  "vol_ofs": {"op_irene_big": -5.0},
+  "vol_ofs": {},
   "pickup_rise": 0
  },
  "fx": {

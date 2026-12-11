@@ -500,3 +500,17 @@
 | `sfx_cand_1211/ding/ult_ready_c.wav` | 原作 g_ui_energyblockfill 0–0.4 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
 | `sfx_cand_1211/ding/swing_b.wav`（已装 → `sfx/swing.wav`） | Kenney impact-sounds「impactSoft_medium_001」CC0 0–0.16 秒 | Kenney CC0 1.0（kenney.nl，包内 License.txt） |
 | `sfx_cand_1211/ding/levelup_b.wav`（已装 → `sfx/levelup.wav`） | 原作 g_ui_rlimprstngth 0–0.5 秒 | 原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类） |
+
+## 12-11 亮头无尾版（docs/441 §8）
+
+`game/audio/sfx/` 里 19 个音已换成 `game/audio/sfx_cand_1211/bright/<音名>_bright.wav`（由 `game/tools/gen_sfx_bright_1211.py` 从下列来源做谐波 / 打击分离得到）。这批装入后，§「12-11 去叮候选」里标「已装」的三件（relic_b、swing_b、levelup_b）不再在包里；swing 回到现版合成件做底，levelup 回到第一批 C 版做底。
+
+| 装入的文件 | 来源 | 授权 |
+|---|---|---|
+| hit / kill / kill_big / hurt / hurt_heavy / ui_move（第一批 C）、ui_ok（第一批 B） | 同上文「12-11 高频音效候选」表中对应候选 | 同该表 |
+| levelup | 第一批 levelup_c：原作 g_ui_targetachieve + Sonniss UIAlert_Collect…Heavy 04 | 原作客户端（11-05 用户确认可进包，A 类）；Sonniss GDC 2026（docs/113 §20） |
+| pickup | 第一批 pickup_a（原作 g_ui_scincrease）+ Kenney interface-sounds「click_002」0–0.03 秒 | 原作客户端（A 类）；Kenney CC0 1.0 |
+| relic | 原作 g_ui_collection_rl6 0–0.6 秒 | 原作客户端（A 类） |
+| crit_tick | Kenney impact-sounds「impactMetal_light_000」0–0.2 秒 | Kenney CC0 1.0 |
+| op_irene_atk / op_irene_big / op_irene_s1 / op_mizuki_atk / swing / skill / hh_star6 | 各自现版（合成件，见表 3） | 同表 3 |
+| ult_ready | 现版（Sonniss GDC 2026 Kalimba + Ting Coins，见上文） | Sonniss GDC 2026（docs/113 §20） |
