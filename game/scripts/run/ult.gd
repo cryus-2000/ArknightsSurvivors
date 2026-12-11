@@ -49,6 +49,7 @@ var _phase_t := 0.0
 var _aim_min := 0.0
 var _aim_max := 0.0
 var act: Dictionary = {}    # Moves.start / start_cult 返回的动作状态
+var casts_n := 0            # 本局已放的终结技次数（含连携终结技），危机合约「阻抑」ult/max_casts 用
 var serial := 0             # 第几次终结技（伤害预算按它分次记账：e.ult_s / e.ult_d）
 var q_held := false
 var last_hit_t := -1.0       # 终结技最后一次造成伤害的时刻（ult_bench 量时长）
@@ -166,8 +167,14 @@ static func rw(sub: String) -> bool:
 	return Bal.vi("ult/rework", 0) > 0 and Bal.v("ult/rw_" + sub, 1.0) > 0.0
 
 
+## 危机合约「阻抑」（docs/425 §14.9 N3）：ult/max_casts > 0 时一局最多放这么多次（连携终结技算一次），用完不再充能；缺省 0 不限
+func spent() -> bool:
+	var m: int = Bal.vi("ult/max_casts", 0)
+	return m > 0 and casts_n >= m
+
+
 func _gain(v: float, src: String) -> void:
-	if v <= 0.0 or energy >= FULL:
+	if v <= 0.0 or energy >= FULL or spent():
 		return
 	var s := int(g.t)
 	if s != _sec:
@@ -444,7 +451,7 @@ func press_q() -> bool:
 	if phase == "aim" and aim_v2 and aim_latched:
 		confirm_aim()   # 轻点进入的瞄准：再按一次 Q 释放
 		return true
-	if phase != "" or energy < FULL or g.frozen_t > 0.0:
+	if phase != "" or energy < FULL or g.frozen_t > 0.0 or spent():
 		return false
 	if g.get("wheel") != null and g.wheel.is_open:
 		return false   # 指挥圆盘开着时不进终结技（键盘的 Q 本来就被圆盘吞掉；触屏终结技键不经过圆盘，11-01 终结技审查）
@@ -480,6 +487,7 @@ func draw_aim(vs: Vector2) -> void:
 
 
 func _begin(ld, k: String) -> void:
+	casts_n += 1
 	kind = k
 	tier = k
 	caster = ld

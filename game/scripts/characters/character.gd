@@ -46,6 +46,7 @@ var voice_t := 25.0        # 战斗台词计时（squad.gd 每帧递减）
 var entry_voice_done := false   # 登场语音每个实例只请求一次（含 Squad.add 的即时兜底）
 var elite := 0             # 精英化阶段 0 / 1 / 2
 var prog := 0              # 已应用的成长节点数（progression 数组下标）
+var e2_reach_lv := -1       # 危机合约「专精限制」Ⅱ（docs/425 §14.12）：走到精二节点时的博士等级；-1 = 还没走到
 var route := ""            # 培养路线 id（docs/119 §4.1：节点 4 二选一时记下；节点 5 / 6、卡面、统计按它解析；"" = 未选 / 不分支）
 const BranchBal = preload("res://scripts/core/balance.gd")
 var sp: Array = [0.0, 0.0, 0.0]   # 三个自动技能的充能（契约 v2.1：招募 S1 / 精一 S2 / 精二 S3）
@@ -858,6 +859,8 @@ func node_available(n: Dictionary) -> bool:
 			return false
 	if g.level < int(req.get("level", 0)):
 		return false
+	if g.level < e2_gate(n):
+		return false
 	var need_cls: String = req.get("class_in_squad", "")
 	if need_cls != "":
 		var found := false
@@ -872,6 +875,16 @@ func node_available(n: Dictionary) -> bool:
 	return true
 
 
+## 危机合约「专精限制」Ⅱ（docs/425 §14.12）：精二推迟——走到精二节点后博士再升 levelup/e2_delay_lv 级才能晋升；缺省 0 不限
+func e2_gate(n: Dictionary) -> int:
+	var k := int(BranchBal.v("levelup/e2_delay_lv", 0.0))
+	if k <= 0 or str(n.get("type", "")) != "elite" or int(n.get("level", 0)) < 2 or g == null:
+		return 0
+	if e2_reach_lv < 0:
+		e2_reach_lv = g.level
+	return e2_reach_lv + k
+
+
 ## 条件说明（卡面 / 图鉴）
 func node_requires_text(n: Dictionary) -> String:
 	var req: Dictionary = n.get("requires", {})
@@ -880,6 +893,8 @@ func node_requires_text(n: Dictionary) -> String:
 		parts.append("持有藏品「%s」" % g.rfx.display_name(str(rid)))
 	if req.has("level"):
 		parts.append("博士 Lv.%d" % int(req.level))
+	if e2_gate(n) > 0:
+		parts.append("博士 Lv.%d" % e2_gate(n))
 	if req.has("class_in_squad"):
 		parts.append("编队中有%s干员" % req.class_in_squad)
 	if req.has("doctor_passive"):
@@ -1041,6 +1056,8 @@ func _advance(choice: String) -> void:
 		choice = ""
 	n = node_view(n)
 	prog += 1
+	if str(next_node().get("type", "")) == "elite" and int(next_node().get("level", 0)) >= 2 and g != null:
+		e2_reach_lv = g.level   # 精二推迟从这一刻起算
 	match n.type:
 		"stat":
 			for ef in n.get("effects", []):

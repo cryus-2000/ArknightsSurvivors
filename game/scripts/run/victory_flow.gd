@@ -27,6 +27,7 @@ func begin() -> void:
 	if active:
 		return
 	active = true
+	g.set_meta("clear_t", g.t)   # 击破那一帧的局内时刻：危机合约「通关总用时」按它记（docs/425 §14.2）；演出期间 g.t 还在走、且可按键跳过，不能用局终时刻
 	elapsed = 0.0
 	real = 0.0
 	g.hitstop = 0.0

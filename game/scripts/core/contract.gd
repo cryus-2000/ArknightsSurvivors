@@ -92,6 +92,9 @@ static func apply(g) -> void:
 			over[path] = float(over.get(path, Bal.base_v(path, 1.0))) * float(ef.bm[path])
 		for path in ef.get("bs", {}):
 			over[path] = float(ef.bs[path])
+	for a in Cfg.dev_args():   # 仅调试：命令行 --bal=键=值 压过条目覆盖（录演示片缩短时限等）；对外包 dev_args 为空
+		if a.begins_with("--bal=") and a.count("=") == 2 and over.has(a.substr(6).split("=")[0]):
+			over[a.substr(6).split("=")[0]] = float(a.split("=")[2])
 	Bal.run_over(over)
 	g.contract_lv = CD.total(th, pk)
 	if Cfg.dev_args().has("--balance"):   # 批跑日志：apply 在 game.mode 设好之前调，所以看命令行
@@ -108,7 +111,9 @@ static func finish(g, won: bool) -> void:
 	var rec := record()
 	var prev: int = int(rec.get("top", 0))
 	var prev_t: float = float(rec.get("top_t", -1.0))
-	var tt: float = float(g.t)   # 通关总用时（§14.2）：胜局 = 10:00 + 最终 Boss 击杀用时，即局终时刻 g.t
+	# 通关总用时（§14.2）：胜局 = 10:00 + 最终 Boss 击杀用时 = 击破那一帧的 g.t（victory_flow.begin 记的 clear_t）。
+	# 不用局终时刻：胜利演出约 2.7 秒局内时间里 g.t 还在走，且任意键可跳过，同级排行会因为看不看演出差 2–3 分（docs/439 B1）
+	var tt: float = float(g.get_meta("clear_t", g.t)) if won else float(g.t)
 	var real: bool = g.mode == g.Mode.PLAY and g.demo_op == "" and not Cfg.practice_active
 	if not real:
 		return
@@ -117,14 +122,12 @@ static func finish(g, won: bool) -> void:
 		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
 		"share": _dmg_share(g), "stat": _op_stat(g)}
 	if won:
-		var best: Dictionary = rec.get("best", {})
-		var mine: Dictionary = best.get(cid, {})
-		if better(lv, tt, int(mine.get("lv", -1)), float(mine.get("t", -1.0))):
-			best[cid] = {"lv": lv, "t": tt, "date": str(rec.pending.date).substr(5, 5).replace("/", "-"), "pick": pk.duplicate()}
-		rec["best"] = best
+		# 只记本主题最高一局（等级优先、同级比用时，§14.2）；每名队长的纪录徽记 12-08 用户删，荣誉只留排行榜
 		if better(lv, tt, prev, prev_t):
 			rec["top"] = lv
 			rec["top_t"] = tt
+			rec["top_cid"] = cid
+			rec["top_date"] = str(rec.pending.date).substr(5, 5).replace("/", "-")
 		# 按条目记最高通关级（§11.4，用户 12-06 定：带某条 Ⅱ 级通关一次，这一条的 Ⅲ 级就开）
 		var tb: Dictionary = _tier_rec(rec)
 		for eid in pk:
@@ -228,13 +231,41 @@ static func take_result() -> Dictionary:
 	return r if r is Dictionary else {}
 
 
-## 本主题纪录：{"top": 最高, "top_t": 最高那局的通关总用时（秒，§14.2；旧纪录没有）, "best": {队长: {lv, t, date, pick}}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
+## 本主题纪录：{"top": 最高, "top_t": 最高那局的通关总用时（秒，§14.2；旧纪录没有）, "top_cid" / "top_date": 那局的队长与日期,
+## "tier": {条目: 最高通关级}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
 static func record() -> Dictionary:
 	var all = Cfg.contract_rec
 	if not (all is Dictionary):
 		return {}
 	var r = all.get(cur_theme(), {})
-	return (r as Dictionary).duplicate(true) if r is Dictionary else {}
+	return _migrate((r as Dictionary).duplicate(true)) if r is Dictionary else {}
+
+
+## 旧存档的「各队长最佳」（best，12-08 删记录徽记后不再写）：并进 tier 和 top_cid / top_date 后丢掉，下次存盘即消失
+static func _migrate(rec: Dictionary) -> Dictionary:
+	if not (rec.get("best") is Dictionary):
+		rec.erase("best")
+		return rec
+	var best: Dictionary = rec.best
+	var tb: Dictionary = (rec.get("tier", {}) as Dictionary).duplicate() if rec.get("tier") is Dictionary else {}
+	var o := {}
+	var ocid := ""
+	for cid in best:
+		if not (best[cid] is Dictionary):
+			continue
+		var pk = (best[cid] as Dictionary).get("pick", {})
+		if pk is Dictionary:
+			for eid in pk:
+				tb[str(eid)] = maxi(int(tb.get(str(eid), 0)), int(pk[eid]))
+		if better(int(best[cid].get("lv", 0)), float(best[cid].get("t", -1.0)), int(o.get("lv", -1)), float(o.get("t", -1.0))):
+			o = best[cid]
+			ocid = str(cid)
+	rec["tier"] = tb
+	if ocid != "" and not rec.has("top_cid"):
+		rec["top_cid"] = ocid
+		rec["top_date"] = str(o.get("date", ""))
+	rec.erase("best")
+	return rec
 
 
 static func _save_record(rec: Dictionary) -> void:
@@ -244,32 +275,14 @@ static func _save_record(rec: Dictionary) -> void:
 	Cfg.save()
 
 
-## 本主题最佳的那位队长：[队长 id, {lv, date, pick}]；没有返回 ["", {}]
-static func best_entry() -> Array:
-	var best: Dictionary = record().get("best", {})
-	var out := ["", {}]
-	for cid in best:
-		var o: Dictionary = out[1]
-		if better(int(best[cid].get("lv", 0)), float(best[cid].get("t", -1.0)), int(o.get("lv", -1)), float(o.get("t", -1.0))):   # 同级比用时（§14.2）
-			out = [str(cid), best[cid]]
-	return out
-
-
 ## 通道开放：本主题通关常规一次（§11.4）
 static func channel_open() -> bool:
 	return int((Cfg.diff_best.get("0", {}) as Dictionary).get("wins", 0)) > 0 or Cfg.dev_args().has("--ccopen")
 
 
-## 各条目最高通关级：{条目 id: 级}。旧纪录没有 tier 键时，从各队长最佳那局的组合（best[*].pick）补出来
+## 各条目最高通关级：{条目 id: 级}（旧存档的各队长最佳在 record() 里已并进来）
 static func _tier_rec(rec: Dictionary) -> Dictionary:
-	var tb: Dictionary = (rec.get("tier", {}) as Dictionary).duplicate() if rec.get("tier") is Dictionary else {}
-	var best: Dictionary = rec.get("best", {}) if rec.get("best") is Dictionary else {}
-	for cid in best:
-		var pk = (best[cid] as Dictionary).get("pick", {}) if best[cid] is Dictionary else {}
-		if pk is Dictionary:
-			for eid in pk:
-				tb[str(eid)] = maxi(int(tb.get(str(eid), 0)), int(pk[eid]))
-	return tb
+	return (rec.get("tier", {}) as Dictionary).duplicate() if rec.get("tier") is Dictionary else {}
 
 
 static func tier_best(eid: String) -> int:
@@ -282,13 +295,6 @@ static func tier_open(eid: String, tier: int) -> bool:
 	return tier_best(eid) >= tier - 1 or Cfg.dev_args().has("--ccopen")
 
 
-## 徽记分段（§11.6）：0 没通关过 / 1 1–17 / 2 18–29 / 3 30–44 / 4 ≥ 45
-static func badge_tier(lv: int) -> int:
-	if lv <= 0:
-		return 0
-	return 1 if lv < 18 else (2 if lv < 30 else (3 if lv < 45 else 4))
-
-
 ## 排行榜（§11.7）：只交合约等级。开榜前（contract/board_open = 0）不交；只有 B站 Toy 网页版有 window.toy
 static func board_open() -> bool:
 	return Bal.v("contract/board_open", 0.0) > 0.0
@@ -297,4 +303,11 @@ static func board_open() -> bool:
 static func submit_score(score: int) -> void:
 	if not board_open() or not OS.has_feature("web"):
 		return
-	JavaScriptBridge.eval("try{if(window.toy&&toy.isSupport&&toy.isSupport('submitScore')){toy.submitScore({board:1,score:%d}).catch(function(){});}}catch(e){}" % score, true)
+	JavaScriptBridge.eval(_submit_js(score), true)
+
+
+## 交分的 JS（单列出来给 contract_test 查）：SDK 的 isSupport 返回 Promise<boolean>（.claude/skills/bilibili-toy-sdk），
+## 要等它解出 true 再交；原写法 `isSupport(...) && submitScore` 拿 Promise 当真值，判断形同虚设（docs/439 B2）。失败一律吞掉，不进日志
+static func _submit_js(score: int) -> String:
+	return ("try{if(window.toy&&toy.isSupport){Promise.resolve(toy.isSupport('submitScore')).then(function(ok){"
+		+ "if(ok){return toy.submitScore({board:1,score:%d});}}).catch(function(){});}}catch(e){}") % score

@@ -568,12 +568,12 @@ func _spawn_elites() -> void:
 	if true:
 		var et := pick_elite()
 		_norm = true   # 精英也吃怪物体型 enemy/scale（不吃密度）
-		spawn_enemy(et, edge_pos())
+		_elite_guards(spawn_enemy(et, edge_pos()))
 		if g.rfx.rule("resolve_elite") > 0:
-			spawn_enemy(pick_elite(), edge_pos())
+			_elite_guards(spawn_enemy(pick_elite(), edge_pos()))
 		var et2 := pick_elite() if g.threat >= 4 else ""
 		if et2 != "":
-			spawn_enemy(et2, edge_pos())
+			_elite_guards(spawn_enemy(et2, edge_pos()))
 		_norm = false
 		if g.threat >= 4:
 			var n1: String = D.ENEMIES[et].name
@@ -582,6 +582,25 @@ func _spawn_elites() -> void:
 		else:
 			g.vfx.show_banner("精英「%s」出现！击败它有概率获得藏品" % D.ENEMIES[et].name)
 		Sfx.play("roar", -3.0)
+
+
+## 危机合约「精英护卫」（docs/425 §14.9 N5）：enemy/elite_guard 只普通怪围在精英身边一起出场，移速与精英相同（成一团推进）；
+## 种类按当时刷怪池抽，掉落 / 经验照常。缺省 0 = 直接返回、一次不抽
+func _elite_guards(el: Dictionary) -> void:
+	var n: int = int(Bal.v("enemy/elite_guard", 0.0))
+	if n <= 0 or el.is_empty():
+		return
+	var gid: int = g.cfoe.guard_open(el, n)   # 护卫计数（精英减伤看它，run/contract_foes.gd）
+	for k in n:
+		var a: float = TAU * float(k) / float(n)
+		var ge := spawn_enemy(pick_type(), el.pos + Vector2.from_angle(a) * (float(el.r) + 30.0))
+		ge.dormant = false
+		ge.spd = float(el.spd)
+		ge["cc_guard"] = true
+		ge["cc_gof"] = gid
+		ge["barren"] = true   # S10（§14.11）：护卫不掉经验 / 不充能 / 不触发藏品击杀（同漫灌 barren）
+	if Cfg.dev_args().has("--balance"):
+		print("CFOE guard t=%.1f n=%d elite=%s" % [g.t, n, el.type])
 
 
 func _update_horde(stop: bool) -> void:

@@ -259,7 +259,7 @@ func update_ebullets(dt: float) -> void:
 			b.life = 0.0
 			b["_die"] = "rock"
 		var hd: float = hit_c(b).distance_to(g.ppos + Vector2(0, -14))
-		var hitp: bool = not rock and hd < hit_r(b)   # 判定点：敌弹只按弹芯判定
+		var hitp: bool = not rock and hd < hit_r(b) and not b.has("ghost")   # 判定点：敌弹只按弹芯判定；ghost = 只画不判（合约狙击压制的弹道，伤害由预警线判定）
 		if b.get("kind", "") == "acid" and (hitp or b.life <= 0.0):
 			g.vfx.fx_sprite("fx_acid_splash", b.pos + Vector2(0, 6), Game.PX, 0.0, false, true)   # Codex v14 酸团落地 / 命中溅开
 		if b.get("mire", false) and (hitp or b.life <= 0.0) and (not b.get("boss", false) or g.mires.size() < 48) and _boss_mire_ok(b) and (b.get("boss", false) or not g.combat.mire_blocked(b.pos + Vector2(0, 10), float(b.get("mire_r", 52.0)))):

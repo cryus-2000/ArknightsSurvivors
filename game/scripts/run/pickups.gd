@@ -36,6 +36,8 @@ func count_items(kind := "") -> int:
 
 
 func drop(pos: Vector2, kind: String, val: float, src := "") -> void:
+	if kind == "magnet" and Bal.v("pickup/no_magnet", 0.0) > 0.5:
+		return   # 危机合约「结晶散逸」（docs/425 §14.9 N4）：磁铁不掉；缺省 0 照常
 	if kind == "xp":
 		xp_dropped += val
 		if Bal.vi("render/gem_cap", 0) > 0 and _cap_xp(pos, val):
@@ -148,6 +150,7 @@ func _recall_tick(dt: float) -> void:
 	var after: float = Bal.v("pickup/recall_after", 6.0)
 	if after <= 0.0 or stress:
 		return
+	var lost: bool = Bal.v("pickup/recall_lost", 0.0) > 0.5   # 危机合约「结晶散逸」（docs/425 §14.11）：屏外结晶到时散逸而不是回收
 	recall_acc += dt
 	var tick: float = maxf(Bal.v("pickup/recall_tick", 1.0), 0.05)
 	if recall_acc < tick:
@@ -167,6 +170,9 @@ func _recall_tick(dt: float) -> void:
 		if g_item.out_t >= after:
 			g_item.dead = true
 			dead_n += 1
+			if lost:
+				xp_lost += g_item.val   # 危机合约「结晶散逸」：到时散逸，不入账
+				continue
 			got += g_item.val
 	if got > 0.0:
 		recall_n += 1
@@ -352,6 +358,7 @@ var xp_src_min := {"walk": [], "magnet": [], "recall": []}
 var xp_dropped := 0.0        # drop() 收到的经验总值（含兜底直接入账的）
 var xp_backstop := 0.0       # 其中兜底直接入账的经验（已算进 recall）
 var recall_backstop := 0     # 兜底触发次数
+var xp_lost := 0.0           # 危机合约「结晶散逸」：屏外到时散逸、没入账的经验（遥测）
 var recall_n := 0            # 视野外回收发生的判定次数（有回收的那几次）
 var xp_total_min: Array = []   # 按分钟分段的总经验（和 xp_src_min 对齐，下标 = 游戏分钟）
 

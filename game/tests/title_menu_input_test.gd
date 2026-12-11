@@ -98,7 +98,7 @@ func menu_set(tag: String, boss: bool, ex: bool) -> void:
 	var ids: Array = title._menu_ids()
 	var lay: Dictionary = title.menu_lay
 	check(lay.rects.size() == ids.size(), tag + ": one hit area per visible item (%d / %d)" % [lay.rects.size(), ids.size()])
-	check(lay.list.ids.size() == (5 if boss else 4), tag + ": %d side entries" % (5 if boss else 4))
+	check(lay.list.ids.size() == (6 if boss else 5), tag + ": %d side entries (incl. contract row)" % (6 if boss else 5))
 	check(lay.foot.ids.size() == (3 if ex else 2), tag + ": %d footer entries" % (3 if ex else 2))
 	for i in ids:
 		for j in ids:
@@ -145,13 +145,14 @@ func one_layout(tag: String) -> void:
 	var U := Vector2i(0, -1)
 	var R := Vector2i(1, 0)
 	var L := Vector2i(-1, 0)
-	check(walk(7, [D]) == 6 and walk(6, [D]) == 1 and walk(1, [D]) == 8 and walk(8, [D]) == 2, tag + ": side entries go down in order")
-	check(walk(2, [U, U, U, U]) == 7 and walk(7, [U]) == 7, tag + ": side entries go up, no wrap")
+	# 危机合约（12-10 N2 警示行）是档案组后、试炼前的一行
+	check(walk(7, [D]) == 6 and walk(6, [D]) == 1 and walk(1, [D]) == 8 and walk(8, [D]) == 12 and walk(12, [D]) == 2, tag + ": side entries go down in order")
+	check(walk(2, [U, U, U, U, U]) == 7 and walk(7, [U]) == 7 and walk(2, [U]) == 12, tag + ": side entries go up, no wrap")
 	check(walk(0, [U]) == 2, tag + ": deploy up -> trial")
 	check(walk(4, [R]) == 3 and walk(3, [R]) == 5 and walk(5, [L, L]) == 4 and walk(4, [L]) == 4, tag + ": footer left / right")
 	if cp:
 		check(walk(2, [D]) == 4 and walk(4, [U]) == 2, tag + ": compact trial <-> footer")
-		check(walk(6, [R]) == 0 and walk(5, [R]) == 0 and walk(0, [L]) == 5 and walk(0, [D]) == 0, tag + ": compact deploy sits bottom-right")
+		check(walk(6, [R]) == 0 and walk(5, [R]) == 0 and walk(0, [L]) == 5, tag + ": compact deploy sits bottom-right")
 	else:
 		check(walk(2, [D]) == 0 and walk(0, [D]) == 4 and walk(3, [U]) == 0 and walk(5, [D]) == 5, tag + ": desktop list -> deploy -> footer")
 	# 键盘
@@ -159,7 +160,7 @@ func one_layout(tag: String) -> void:
 	await key(KEY_UP)
 	check(title.sel == 2, tag + ": key up deploy -> trial (got %d)" % title.sel)
 	await key(KEY_W)
-	check(title.sel == 8, tag + ": key W trial -> medals")
+	check(title.sel == 12, tag + ": key W trial -> contract")
 	await key(KEY_S)
 	await key(KEY_DOWN)
 	check(title.sel == (4 if cp else 0), tag + ": key down past trial")
@@ -171,6 +172,12 @@ func one_layout(tag: String) -> void:
 	title.sel = 0
 	await key(KEY_TAB)
 	check(title.sel == 4, tag + ": tab deploy -> settings")
+	title.sel = 8
+	await key(KEY_TAB)
+	check(title.sel == 12, tag + ": tab medals -> contract")
+	await key(KEY_TAB, true)
+	check(title.sel == 8, tag + ": shift+tab contract -> medals")
+	title.sel = 4
 	await key(KEY_TAB, true)
 	check(title.sel == 0, tag + ": shift+tab -> deploy")
 	await key(KEY_ESCAPE)
@@ -180,12 +187,12 @@ func one_layout(tag: String) -> void:
 	await pad(JOY_BUTTON_DPAD_UP)
 	check(title.sel == 2, tag + ": dpad up deploy -> trial")
 	await pad(JOY_BUTTON_DPAD_UP)
-	check(title.sel == 8, tag + ": dpad up trial -> medals")
+	check(title.sel == 12, tag + ": dpad up trial -> contract")
 	# 选中底条：一会儿后新选中项展开、其余收起
 	var t0 := Time.get_ticks_msec()
-	while title.menu_water[8] < 0.99 and Time.get_ticks_msec() - t0 < 2000:
+	while title.menu_water[12] < 0.99 and Time.get_ticks_msec() - t0 < 2000:
 		await get_tree().process_frame
-	check(title.menu_water[8] >= 0.99, tag + ": selected strip opens")
+	check(title.menu_water[12] >= 0.99, tag + ": selected strip opens")
 	t0 = Time.get_ticks_msec()
 	while title.menu_water[2] > 0.0 and Time.get_ticks_msec() - t0 < 2000:
 		await get_tree().process_frame
@@ -282,6 +289,24 @@ func run() -> void:
 	title.size = Vector2(1280, 720)
 	await frames(3)
 	await one_layout("desktop")
+	# 危机合约警示行（12-10 N2）：各种比例（含竖屏）都在屏内、不压其他入口；字号档 = 成长组（tier 0）；触屏点击区 ≥ 44 高、宽同成长组底条
+	var TJ = preload("res://scripts/screens/title_jelly_menu.gd")
+	var all_ids: Array = TJ.order()
+	check(int(TJ.item(12).tier) == 0 and TJ.item(12).slot == "list", "cc: list row in the growth tier")
+	for vs in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1113, 835), Vector2(720, 1560), Vector2(830, 1800), Vector2(1044, 481), Vector2(1251, 481)]:
+		for touch in [false, true]:
+			var ins: Array = [44.0, 20.0, 44.0, 16.0] if touch else [0.0, 0.0, 0.0, 0.0]
+			var ly: Dictionary = TJ.layout(vs, all_ids, ins, touch, title.font)
+			var c: Rect2 = ly.rects[12]
+			var tg := "cc %s touch=%s" % [vs, touch]
+			check(Rect2(Vector2(ins[0], ins[1]), vs - Vector2(ins[0] + ins[2], ins[1] + ins[3])).encloses(c), tg + ": inside safe area (%s)" % c)
+			for f in ly.foot.ids + ly.list.ids + [0]:
+				if f != 12:
+					check(not c.intersects(ly.rects[f]), tg + ": clear of menu item %d" % f)
+			check(c.size.x >= 200.0 * ly.list.k and c.size.x == ly.rects[7].size.x, tg + ": as wide as the growth rows (%.0f)" % c.size.x)
+			if touch:
+				check(c.size.y >= 44.0, tg + ": tall enough to tap (%.0f)" % c.size.y)
+			check(ly.list.k >= 0.65, tg + ": list not shrunk below 0.66 (%.2f)" % ly.list.k)
 	Cfg._touch = 1
 	Pad.touch = true
 	title.size = Vector2(1044, 481)

@@ -1,11 +1,17 @@
 extends Control
 ## 危机合约三屏（docs/425 §10，协调人 11-30 口径；12-03 由原型 contract_demo.gd 接成真功能）：通道主页 / 条目板 / 合约结算（两段）。
 ## 标题页浮层（title._open_contract），按 1280×720 设计坐标画、整体等比缩进当前窗口；条目表 contract_data.gd，玩法与纪录 core/contract.gd。
-##   主页：赛季徽记、本主题最高合约等级与队长 + 分段刻度 + 下一目标、排行（开榜前放示例占位行，标「示例 · 下次更新开放」）；「进入合约」→ 条目板（通道未开放时置灰）。
+##   主页：本主题合约徽记、本主题最高合约等级与队长 + 分段刻度 + 上次合约、排行（开榜前放示例占位行，标「示例 · 下次更新开放」）；「进入合约」→ 条目板（通道未开放时置灰）。
+##   12-08 用户删记录徽记、不做赛季、不要推荐线（docs/425 §14.8）：主页原「下一刻度 / 还差 N 级」一块换成「上次合约」，徽记样张模式删。
 ##   条目板：点格亮级 / 再点取消；Ⅲ 级未解锁显示锁（逐条解锁：带这一条 Ⅱ 级通关一次）；「开始行动」→ Contract.arm → 标题页选队长（不经难度页，底板固定常规）。
 ##   结算（12-03 用户：两段合成一页）：局终回标题时 title._ready 取 Contract.take_result 打开；左栏等级 + 六维雷达 + 签名，右侧队长大台 + 队员阶梯（整数倍、接地阴影、伤害占比），底部已处理合约；「再次作战」（原「同合约再来」，12-04 改名）→ 选队长。
 ## 键盘 / 手柄：Esc 返回、Enter 主按钮、Backspace 清空（条目板）；鼠标 / 触屏点按钮与级格。
-## 调试：--ccdemo=hub|board|res|emblems 启动后直接打开这一屏（结算没有真结果时用上次组合拼一份示例；emblems = 徽记三方向样张）；--ccshot=<秒> 截图到 --shotdir 后退出。
+## 动效（docs/62 §3.26，合约通道以三角 / 信号红为母题，和其他界面区分）：标题 → 主页走 scene_transition.switch_tri（三角格铺开）；
+##   主页：徽记从下往上盖章落定 + 2 格像素震动，最高等级数字滚到终值、刻度逐段填亮，排行逐行「红带切入」；
+##   条目板：三列逐列落入；点级格时红块从原级滑到新级（同条目互斥）、新亮一格两档弹出，被跨条目互斥降级的那行抖一下，危机等级数字像计数器一样滚动；
+##   结算：新纪录红戳放大砸下 + 抖动 + 溅墨点（docs/62 §3.21）。入场动效期间任意键 / 点击先跳到定格。减少动态效果时全部直接到终态。
+## 调试：--ccdemo=hub|board|res 启动后直接打开这一屏（结算没有真结果时用上次组合拼一份示例）；--ccshot=<秒> 截图到 --shotdir 后退出；
+##   --ccflow 走一遍演示流程录帧（contract_flow_rec.gd）。
 const TUI = preload("res://scripts/screens/tide_ui.gd")
 const CU = preload("res://scripts/screens/contract_ui.gd")
 const CD = preload("res://scripts/screens/contract_data.gd")
@@ -35,6 +41,14 @@ var _dev_step := 0
 var _res_step := 0        # 手机 E1 分两步（12-05 r3 学原作）：0 作战结果 → 1 本局贡献
 var _res_detail := false  # 手机 E1：「已处理合约 N 条」点开的详情层
 var _flash := {}           # 条目 id → 点了锁格 / 互斥降级时的红字提示剩余秒数
+var _cell := {}            # 条目 id → [原级, 新级, 起始 t]：级格红块滑动 / 弹出 / 熄灭（T2）
+var _shake := {}           # 条目 id → 起始 t：被跨条目互斥降级时这一行抖一下
+var _tot := 0.0            # 条目板危机等级显示值（计数器式滚动追到 CD.total）
+var _shk := Vector2.ZERO   # 结算新纪录落章时的整页抖动偏移
+var dev_best: Array = []   # 录片（contract_flow_rec.gd）：结算后回主页显示的本主题最佳（不写存档）
+var dev_last := {}         # 录片：主页「上次合约」
+const HUB_END := 1.0       # 主页入场动效结束时刻
+const BOARD_END := 0.62    # 条目板入场动效结束时刻
 
 
 func _ready() -> void:
@@ -78,14 +92,34 @@ func close() -> void:
 func _open(m: String) -> void:
 	mode = m
 	t = 0.0
+	if Cfg.reduce_motion or DisplayServer.get_name() == "headless":
+		t = _anim_end(m)
+	_cell.clear()
+	_shake.clear()
+	_tot = float(CD.total(theme_id, pick)) if m != "board" or Cfg.reduce_motion else 0.0
 	_res_detail = _dev_detail and m == "res"
 	_res_step = _dev_step if m == "res" else 0
+
+
+## 本屏入场动效结束时刻（之前的第一下按键 / 点击只跳到定格）
+func _anim_end(m := "") -> float:
+	match m if m != "" else mode:
+		"hub": return HUB_END
+		"board": return BOARD_END
+		"res": return RES_ANIM_END
+	return 0.0
 
 
 func _process(dt: float) -> void:
 	if not visible:
 		return
 	t += dt
+	if mode == "board":   # 危机等级计数器：约 0.3 秒追到新值（差得多就滚得快），减少动态效果直接到位
+		var goal := float(CD.total(theme_id, pick))
+		if Cfg.reduce_motion:
+			_tot = goal
+		else:
+			_tot = move_toward(_tot, goal, maxf(10.0, absf(goal - _tot) / 0.3) * dt)
 	for k in _flash.keys():
 		_flash[k] -= dt
 		if _flash[k] <= 0.0:
@@ -106,8 +140,8 @@ func _process(dt: float) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if mode == "res" and t < RES_ANIM_END:
-			t = RES_ANIM_END
+		if t < _anim_end():
+			t = _anim_end()
 			accept_event()
 			return
 		for h in _hits:
@@ -125,8 +159,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	get_viewport().set_input_as_handled()
-	if mode == "res" and t < RES_ANIM_END:   # 结算入场动效可跳过：第一下只跳到定格
-		t = RES_ANIM_END
+	if t < _anim_end():   # 入场动效可跳过：第一下只跳到定格（docs/62 §2.5）
+		t = _anim_end()
 		return
 	match Pad.kc(e):
 		KEY_ESCAPE:
@@ -161,9 +195,6 @@ func _button(b: String) -> void:
 						pick.clear()
 				"main":
 					_go(pick)
-		"emblems":
-			if b == "back":
-				close()
 		"res":
 			if _res_detail:   # 详情层开着：任何按钮 / 按键先关详情
 				Sfx.play("ui_move")
@@ -207,20 +238,31 @@ func _toggle(id: String, tier: int) -> void:
 		Sfx.play("ui_move", -4.0, 0.6)
 		return
 	Sfx.play("ui_move")
-	if int(pick.get(id, 0)) == tier:
+	var was := int(pick.get(id, 0))
+	if was == tier:
 		pick.erase(id)
+		_cell[id] = [tier, 0, t]
 		return
 	pick[id] = tier
+	_cell[id] = [was, tier, t]
 	for x in CD.EXCLUSIVE:
 		if id == x[0] and tier >= int(x[1]) and int(pick.get(x[2], 0)) >= int(x[3]):
+			_bump(str(x[2]), int(pick[x[2]]), int(x[3]) - 1)
 			pick[x[2]] = int(x[3]) - 1
 			_flash[str(x[2])] = 1.6
 		elif id == x[2] and tier >= int(x[3]) and int(pick.get(x[0], 0)) >= int(x[1]):
+			_bump(str(x[0]), int(pick[x[0]]), int(x[1]) - 1)
 			pick[x[0]] = int(x[1]) - 1
 			_flash[str(x[0])] = 1.6
 	for k in pick.keys():
 		if int(pick[k]) <= 0:
 			pick.erase(k)
+
+
+## 跨条目互斥降级：那一行抖一下 + 红块从原级滑到降后的级（降到 0 = 熄灭）
+func _bump(id: String, from: int, to: int) -> void:
+	_shake[id] = t
+	_cell[id] = [from, maxi(0, to), t]
 
 
 func _locked(e: Dictionary, tier: int) -> bool:
@@ -235,10 +277,13 @@ func _draw() -> void:
 	var k := maxf(0.001, scale.x)
 	draw_rect(Rect2(-position / k, get_viewport_rect().size / k), CU.BG)   # 设计框外也铺底色（宽屏 / 手机比例）
 	_hits.clear()
+	_shk = Vector2.ZERO
+	if mode == "res" and not Cfg.reduce_motion and t >= 1.45 and t < 1.6 and _res_info().newrec:
+		_shk = Vector2(0, (3.0 if int((t - 1.45) / 0.04) % 2 == 0 else -2.0))
+		draw_set_transform(_shk)
 	match mode:
 		"board": _draw_board(c, vs)
 		"res": _draw_res(c, vs)
-		"emblems": _draw_emblems(c, vs)
 		_: _draw_hub(c, vs)
 
 
@@ -354,13 +399,14 @@ const HUB_SPLIT := 770.0   # 斜底右缘顶端 x（底端 = 这个值 − 70）
 
 ## 主页用的本主题最佳：[等级, 队长 id, 日期, 总用时秒（旧纪录 −1）]；截图可用 --ccrec=<等级>:<队长 id>[:<秒>] 假一份（只影响显示，不写存档）
 func _hub_best() -> Array:
+	if not dev_best.is_empty():
+		return dev_best
 	for a in Cfg.dev_args():
 		if a.begins_with("--ccrec="):
 			var p := a.substr(8).split(":")
 			return [int(p[0]), p[1] if p.size() > 1 else "", "2026-12-04", float(p[2]) if p.size() > 2 else 612.0]
-	var be: Array = Contract.best_entry()
 	var rec := Contract.record()
-	return [int(rec.get("top", 0)), str(be[0]), str((be[1] as Dictionary).get("date", "")), float(rec.get("top_t", -1.0))]
+	return [int(rec.get("top", 0)), str(rec.get("top_cid", "")), str(rec.get("top_date", "")), float(rec.get("top_t", -1.0))]
 
 
 ## 背景：左半更黑的斜切大底 + 大三角水印 + 沿右缘的网点渐变 + 右缘一粗一细红带
@@ -390,8 +436,43 @@ func _hub_bg(c: Dictionary, vs: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(sx + 24, y0), Vector2(sx + 28, y0), Vector2(sx - 42, y1), Vector2(sx - 46, y1)]), CU.RED_DK)
 
 
-## 红方括号夹大数字（主页 / 结算共用）；返回右括号外侧 x
-func _big_lv(c: Dictionary, x: float, ny: float, s: String, k: float, col := CU.WHITE) -> float:
+## 动效进度：t 从 t0 起 dur 秒内 0 → 1（线性，调用处自己套缓动）
+func _q(t0: float, dur: float) -> float:
+	return clampf((t - t0) / dur, 0.0, 1.0)
+
+
+func _oc(x: float) -> float:
+	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), 3.0)
+
+
+## 原作横带切入（排行行进场）：q 0–0.5 红带从左长满整行（行还没出现），0.5–1 行已出现、红带向右退走；返回行本身是否该画
+func _red_wipe(c: Dictionary, r: Rect2, q: float) -> bool:
+	if q >= 1.0:
+		return true
+	if q <= 0.0:
+		return false
+	var p := CU.P(c)
+	if q < 0.5:
+		draw_rect(Rect2(r.position, Vector2(snappedf(r.size.x * q / 0.5, p), r.size.y)), CU.RED)
+		return false
+	var x0 := snappedf(r.size.x * (q - 0.5) / 0.5, p)
+	return true if x0 >= r.size.x else _wipe_tail(Rect2(r.position.x + x0, r.position.y, r.size.x - x0, r.size.y))
+
+
+var _tail := Rect2()
+func _wipe_tail(r: Rect2) -> bool:
+	_tail = r   # 行画完后再盖（_hub_board 里按行画完调 _tail_draw）
+	return true
+
+
+func _tail_draw() -> void:
+	if _tail.size.x > 0.0:
+		draw_rect(_tail, CU.RED)
+	_tail = Rect2()
+
+
+## 红方括号夹大数字（主页 / 结算共用）；返回右括号外侧 x。disp：滚动中显示的值（括号仍按终值 s 的宽度，数字右对齐）
+func _big_lv(c: Dictionary, x: float, ny: float, s: String, k: float, col := CU.WHITE, disp := "") -> float:
 	var p := CU.P(c)
 	var nw := TUI.ptext_w(c, s, k, 1)
 	var hh := k * 4.3
@@ -401,7 +482,10 @@ func _big_lv(c: Dictionary, x: float, ny: float, s: String, k: float, col := CU.
 		var dx := 10.0 if bx == x else -10.0
 		CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny - hh, 3, CU.RED)
 		CU.bar_h(self, c, minf(bx, bx + dx), maxf(bx, bx + dx) + 3 * p, ny + hh - 3 * p, 3, CU.RED)
-	TUI.ptext(self, c, Vector2(x + 16, ny), s, k, col, 1, 0)
+	if disp != "":
+		TUI.ptext(self, c, Vector2(x + 16 + nw, ny), disp, k, col, 1, 2)
+	else:
+		TUI.ptext(self, c, Vector2(x + 16, ny), s, k, col, 1, 0)
 	return bx1 + 3 * p
 
 
@@ -433,11 +517,18 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	_top(c, vs, "危机合约", "%s · 常驻合约" % th.name, "01/03")
 	# 左半 · 身份：徽记（280 档自带行动名字标）+ 季 + 规则
 	var ex := 178.0
-	CU.emblem(self, c, Vector2(ex, 278), 280, th)
+	# 入场（docs/425 §10.4）：徽记从下往上盖章，0.25 秒落定，落定后 2 格像素上下震 0.16 秒
+	var p := CU.P(c)
+	var eq := _q(0.0, 0.25)
+	var ey := 278.0 + snappedf((1.0 - _oc(eq)) * 64.0, p)
+	var je := t - 0.25
+	if je >= 0.0 and je < 0.16:
+		ey += 2.0 * p * (1.0 if int(je / 0.04) % 2 == 0 else -1.0)
+	CU.emblem(self, c, Vector2(ex, ey), 280, th, CU.BG, "", eq)
 	var sr := Rect2(ex - 140, 452, 64, 26)
 	CU.panel(self, c, sr, 1, CU.WHITE)
-	CU.txt(self, font, sr.get_center(), "第一季", 14, Color8(16, 16, 20), 1)
-	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "常驻合约 · %s全程" % th.name, 15, CU.GREY)
+	CU.txt(self, font, sr.get_center(), "常驻", 14, Color8(16, 16, 20), 1)   # 不做赛季轮换（12-08 用户），原「第一季」
+	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "%s全程" % th.name, 15, CU.GREY)
 	CU.bar_h(self, c, ex - 140, ex + 140, 494, 1, CU.PANEL3)
 	if open:
 		CU.txt(self, font, Vector2(ex - 140, 516), "底板固定常规 · 条目 %d 条" % CD.entries(theme_id).size(), 14, CU.GREY2)
@@ -452,8 +543,9 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	TUI.ptext(self, c, Vector2(x + cw, 126), "BEST", 1.5, Color(CU.WHITE, 0.5), 1, 2)
 	CU.bar_h(self, c, x, x + cw, 150, 1, CU.PANEL3)
 	var ny := 220.0
+	var shown := int(round(best * _oc(_q(0.3, 0.45))))   # 最高等级数字从 0 滚到终值
 	if best > 0:
-		var ix := _big_lv(c, x, ny, str(best), 12.0) + 18
+		var ix := _big_lv(c, x, ny, str(best), 12.0, CU.WHITE, str(shown)) + 18
 		CU.txt(self, font, Vector2(ix, ny - 34), "队长", 13, CU.GREY2)
 		CU.txt(self, font, Vector2(ix, ny - 12), _op_name(str(hb[1])) if str(hb[1]) != "" else "—", 20, CU.WHITE)
 		CU.txt(self, font, Vector2(ix, ny + 16), "通关日期", 13, CU.GREY2)
@@ -466,19 +558,17 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 		CU.txt(self, font, Vector2(x + 2, ny + 34), "本主题还没有合约纪录", 15, CU.GREY2)
 	var sy := 330.0
 	CU.txt(self, font, Vector2(x, sy - 28), "合约刻度", 13, CU.GREY2)
-	_seg_scale(c, Rect2(x, sy, cw, 18), 30, mini(best, 30))
+	_seg_scale(c, Rect2(x, sy, cw, 18), 30, mini(shown, 30))
+	# 上次合约（12-08 用户：不加推荐线，原「下一刻度 / 还差 N 级」删）
 	var gr := Rect2(x, sy + 60, cw, 64)
 	CU.panel(self, c, gr, 2, Color8(20, 20, 24), CU.PANEL3, 1)
-	CU.icon(self, c, "warn" if best <= 0 else "cards", Vector2(gr.position.x + 22, gr.get_center().y), 1.0, CU.RED_HI)
-	var g1 := ""
-	var g2 := ""
-	if best <= 0:
-		g1 = "首个目标：带条目通关一次"
-		g2 = "条目越多、级越高，合约等级越高"
-	else:
-		var nxt := mini(30, (best / 6 + 1) * 6)
-		g1 = "下一刻度：合约等级 %d" % nxt if best < 30 else "已越过最后一道刻度"
-		g2 = "还差 %d 级" % (nxt - best) if best < 30 else "继续刷新本主题纪录"
+	CU.icon(self, c, "cards", Vector2(gr.position.x + 22, gr.get_center().y), 1.0, CU.RED_HI)
+	var last := CD.clean(theme_id, dev_last if not dev_last.is_empty() else Contract.record().get("last", {}))
+	var g1 := "上次合约 · 合约等级 %d" % CD.total(theme_id, last)
+	var g2 := "%d 条条目 · 进入后可沿用或修改" % last.size()
+	if last.is_empty():
+		g1 = "还没有签过合约"
+		g2 = "选择条目，提高合约等级，挑战纪录"
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE)
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY)
 	_btn(c, Rect2(x, 494, cw, 50), "进入合约" if open else "未开放", "ENTER" if open else "", true, 24, "main", open)
@@ -508,6 +598,10 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 		var h: float = [86.0, 60.0, 46.0][tier]
 		var avs: float = [58.0, 38.0, 26.0][tier]
 		var rr := Rect2(lr.position.x + 12, y, lr.size.x - 24, h)
+		# 排行进场：从第 1 名起逐行红带切入（错开 0.07 秒，每行 0.24 秒）
+		if not _red_wipe(c, rr, _q(0.32 + i * 0.07, 0.24)):
+			y += h + (10.0 if tier == 0 else 6.0)
+			continue
 		if tier == 0:
 			CU.panel(self, c, rr, 2, dk.call(Color8(44, 20, 22)), dk.call(CU.RED), 1)
 			CU.panel(self, c, Rect2(rr.position.x, rr.position.y, 5 * p, rr.size.y), 0, dk.call(CU.RED_HI))
@@ -546,9 +640,14 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 		if tier == 0:
 			TUI.ptext(self, c, Vector2(rr.end.x - 118, rr.get_center().y + 1), "TOP", 1.5, dk.call(CU.RED_HI), 1, 2)
 		TUI.ptext(self, c, Vector2(rr.end.x - 14, rr.get_center().y), str(row[1]), [5.0, 3.0, 2.0][tier], dk.call(CU.WHITE if tier < 2 else CU.GREY), 1, 2)
+		_tail_draw()
 		y += h + (10.0 if tier == 0 else 6.0)
 	# 我的最高
 	var me := Rect2(lr.position.x + 12, lr.end.y - 78, lr.size.x - 24, 62)
+	var mq := _oc(_q(0.78, 0.2))   # 「我的最高」最后从下沿升上来（像素步进）
+	if mq <= 0.0:
+		return
+	me.position.y += snappedf((1.0 - mq) * 18.0, p)
 	CU.panel(self, c, me, 2, CU.RED_DK, CU.RED, 1)
 	CU.panel(self, c, Rect2(me.position.x, me.position.y, 5 * p, me.size.y), 0, CU.RED_HI)
 	var av2 := Rect2(me.position.x + 18, me.get_center().y - 20, 40, 40)
@@ -582,9 +681,11 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 	var all := CD.entries(theme_id)
 	var x0 := 24.0
 	var cw := 268.0
+	var p := CU.P(c)
 	for ci in COLS.size():
 		var x := x0 + ci * (cw + 12.0)
 		var y := 76.0
+		var ri := 0
 		for gi in COLS[ci]:
 			var n := 0
 			for e in all:
@@ -592,39 +693,89 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 					n += 1
 			if n == 0:
 				continue
-			CU.panel(self, c, Rect2(x, y + 6, 8, 16), 0, CU.RED)
-			CU.txt(self, font, Vector2(x + 16, y + 14), CD.GROUPS[gi], 16, CU.WHITE)
-			CU.bar_h(self, c, x + 22 + CU.txt_w(font, CD.GROUPS[gi], 16), x + cw, y + 13, 1, CU.PANEL3)
+			# 入场：三列逐列落入（列间 0.09 秒、行间 0.025 秒，每行 0.2 秒从上方 16 落位，像素步进）
+			var hq := _q(ci * 0.09 + ri * 0.025, 0.2)
+			if hq > 0.0:
+				draw_set_transform(Vector2(0, -snappedf((1.0 - _oc(hq)) * 16.0, p)))
+				CU.panel(self, c, Rect2(x, y + 6, 8, 16), 0, CU.RED)
+				CU.txt(self, font, Vector2(x + 16, y + 14), CD.GROUPS[gi], 16, CU.WHITE)
+				CU.bar_h(self, c, x + 22 + CU.txt_w(font, CD.GROUPS[gi], 16), x + cw, y + 13, 1, CU.PANEL3)
+				draw_set_transform(Vector2.ZERO)
 			y += HEAD_H
 			for e in all:
 				if int(e.group) != gi:
 					continue
-				_row(c, Rect2(x, y, cw, ROW_H - 4), e)
+				ri += 1
+				var rq := _q(ci * 0.09 + ri * 0.025, 0.2)
+				var dx := 0.0
+				var se := t - float(_shake.get(e.id, -9.0))   # 被互斥降级：左右抖 0.3 秒
+				if se >= 0.0 and se < 0.3 and not Cfg.reduce_motion:
+					dx = snappedf(sin(se * 60.0) * 4.0 * (1.0 - se / 0.3), p)
+				if rq > 0.0:
+					draw_set_transform(Vector2(dx, -snappedf((1.0 - _oc(rq)) * 16.0, p)))
+					_row(c, Rect2(x, y, cw, ROW_H - 4), e)
+					draw_set_transform(Vector2.ZERO)
+				else:
+					_row_hits(Rect2(x, y, cw, ROW_H - 4), e)
 				y += ROW_H
 			y += 6
-		if ci == 2:
+		if ci == 2 and _q(0.3, 0.1) > 0.0:
 			_focus_box(c, Rect2(x, y + 4, cw, 628 - y - 4))
-	_selected_panel(c, Rect2(868, 76, vs.x - 868 - 24, 552), total)
+	var sq := _oc(_q(0.24, 0.3))   # 已选合约栏从右侧滑入
+	if sq > 0.0:
+		draw_set_transform(Vector2(snappedf((1.0 - sq) * 40.0, p), 0))
+		_selected_panel(c, Rect2(868, 76, vs.x - 868 - 24, 552), total)
+		draw_set_transform(Vector2.ZERO)
 	# 底栏：返回 · 清空 · 危机等级 + 三角条 · 开始行动
 	CU.panel(self, c, Rect2(0, vs.y - 76, vs.x, 76), 0, CU.PANEL)
 	CU.bar_h(self, c, 0, vs.x, vs.y - 76, 2, CU.PANEL3)
 	_btn(c, Rect2(28, vs.y - 58, 132, 40), "返回", "ESC", false, 17, "back")
 	_btn(c, Rect2(172, vs.y - 58, 132, 40), "清空", "BKSP", false, 17, "clear")
 	CU.txt(self, font, Vector2(330, vs.y - 38), "危机等级", 16, CU.GREY)
-	TUI.ptext(self, c, Vector2(408, vs.y - 38), str(total), 5.0, CU.WHITE, 1, 0)
-	var bx := 408.0 + TUI.ptext_w(c, str(total), 5.0) + 22.0
-	CU.tri_bar(self, c, Vector2(bx, vs.y - 54), 30, mini(total, 30), 7, 1.0)
+	_odometer(c, Vector2(408, vs.y - 38), _tot, 5.0, 26.0)
+	var bx := 408.0 + TUI.ptext_w(c, str(maxi(total, int(ceil(_tot)))), 5.0) + 22.0
+	CU.tri_bar(self, c, Vector2(bx, vs.y - 54), 30, mini(int(round(_tot)), 30), 7, 1.0)
 	_scale_ticks(c, Vector2(bx, vs.y - 54), 7, 1.0)
-	if total >= 18:
-		CU.icon(self, c, "warn", Vector2(vs.x - 430, vs.y - 38), 1.0, CU.RED_HI)
-		CU.txt(self, font, Vector2(vs.x - 410, vs.y - 48), "当前合约难度极大", 14, CU.RED_HI)
-		CU.txt(self, font, Vector2(vs.x - 410, vs.y - 28), "请谨慎行动", 14, CU.RED_HI)
+	# 原「当前合约难度极大 请谨慎行动」警告删（12-09 用户否推荐线一类提示，等级数字本身就够）
 	_btn(c, Rect2(vs.x - 268, vs.y - 62, 240, 48), "开始行动", "ENTER", true, 22, "main")
 
 
+## 计数器式数字：显示值 v 的整数部分和下一个数上下错开（小数部分 = 滚动进度），往上滚新数从下面来，往下滚从上面来
+func _odometer(c: Dictionary, pos: Vector2, v: float, k: float, h: float) -> void:
+	var n0 := int(floor(v + 0.0001))
+	var f := v - n0
+	if f < 0.02:
+		TUI.ptext(self, c, pos, str(n0), k, CU.WHITE, 1, 0)
+		return
+	var p := CU.P(c)
+	TUI.ptext(self, c, pos - Vector2(0, snappedf(f * h, p)), str(n0), k, Color(CU.WHITE, 1.0 - f), 1, 0)
+	TUI.ptext(self, c, pos + Vector2(0, snappedf((1.0 - f) * h, p)), str(n0 + 1), k, Color(CU.WHITE, f), 1, 0)
+
+
+## 级格的位置（_row 与动效共用）；tier 从 1 起
+func _tier_rect(r: Rect2, tier: int) -> Rect2:
+	var tw := 42.0
+	return Rect2(r.end.x - 6 - (4 - tier) * (tw + 4) + 4, r.position.y + 3, tw, r.size.y - 6)
+
+
+## 入场还没落到的行只登记命中区（命中区始终按终态位置，docs/62 §2.5）
+func _row_hits(r: Rect2, e: Dictionary) -> void:
+	_hits.append([Rect2(r.position.x, r.position.y, r.size.x - 3 * 46.0 - 6, r.size.y), e.id, 0])
+	for k in mini(3, e.lv.size()):
+		_hits.append([_tier_rect(r, k + 1), e.id, k + 1])
+
+
 ## 一行条目：左图标 + 名，右 Ⅰ / Ⅱ / Ⅲ 格
+## 级格动效（_cell，T2 0.16 秒）：原级 → 新级 红块横滑（同条目互斥）；从无到有 = 新格两档弹出（1.25 → 1，steps）；取消 = 红块缩没
 func _row(c: Dictionary, r: Rect2, e: Dictionary) -> void:
 	var cur := int(pick.get(e.id, 0))
+	var an: Array = _cell.get(e.id, [])
+	var aq := -1.0
+	if not an.is_empty() and not Cfg.reduce_motion:
+		aq = clampf((t - float(an[2])) / 0.16, 0.0, 1.0)
+		if aq >= 1.0:
+			aq = -1.0
+	var draw_cur := cur if aq < 0.0 or int(an[0]) == 0 else 0   # 滑动 / 熄灭途中：各格先按未亮画，红块另画
 	var foc: bool = e.id == focus_id
 	CU.panel(self, c, r, 2, CU.PANEL2 if (cur > 0 or foc) else CU.PANEL, CU.WHITE if foc else Color(0, 0, 0, 0), 1 if foc else 0)
 	if cur > 0:
@@ -638,7 +789,7 @@ func _row(c: Dictionary, r: Rect2, e: Dictionary) -> void:
 	_hits.append([nm, e.id, 0])   # 点名字只看说明
 	for k in 3:
 		var tier := k + 1
-		var tr := Rect2(r.end.x - 6 - (3 - k) * (tw + 4) + 4, r.position.y + 3, tw, r.size.y - 6)
+		var tr := _tier_rect(r, tier)
 		if tier > e.lv.size():
 			continue
 		_hits.append([tr, e.id, tier])
@@ -646,14 +797,29 @@ func _row(c: Dictionary, r: Rect2, e: Dictionary) -> void:
 		if _locked(e, tier):
 			CU.panel(self, c, tr, 2, CU.LOCK)
 			CU.icon(self, c, "lock", tr.get_center(), 1.0, CU.GREY2)
-		elif tier == cur:
-			CU.panel(self, c, tr, 2, CU.RED, CU.RED_HI, 1)
+		elif tier == draw_cur:
+			if aq >= 0.0 and int(an[0]) == 0:   # 从无到有：两档弹出（前半 1.25 倍 + 亮边）
+				var g := tr.grow(snappedf(tr.size.y * 0.125, CU.P(c))) if aq < 0.5 else tr
+				CU.panel(self, c, g, 2, CU.RED, CU.WHITE if aq < 0.5 else CU.RED_HI, 1)
+			else:
+				CU.panel(self, c, tr, 2, CU.RED, CU.RED_HI, 1)
 			TUI.ptext(self, c, Vector2(tr.position.x + 7, tr.get_center().y), roman, 1.0, CU.WHITE, 1, 0)
 			TUI.ptext(self, c, Vector2(tr.end.x - 6, tr.get_center().y), str(e.lv[k]), 1.5, CU.WHITE, 1, 2)
 		else:
 			CU.panel(self, c, tr, 2, CU.PANEL, CU.PANEL3, 1)
 			TUI.ptext(self, c, Vector2(tr.position.x + 7, tr.get_center().y), roman, 1.0, CU.GREY2, 1, 0)
 			TUI.ptext(self, c, Vector2(tr.end.x - 6, tr.get_center().y), str(e.lv[k]), 1.5, CU.GREY, 1, 2)
+	if aq >= 0.0 and int(an[0]) > 0:
+		var fr := _tier_rect(r, int(an[0]))
+		var m: Rect2
+		if int(an[1]) > 0:   # 横滑到新级（in_out_cubic）
+			var u := aq * aq * (3.0 - 2.0 * aq)
+			m = Rect2(fr.position.lerp(_tier_rect(r, int(an[1])).position, u), fr.size)
+		else:   # 取消：缩没
+			m = Rect2(fr.get_center() - fr.size * 0.5 * (1.0 - aq), fr.size * (1.0 - aq))
+		m.position = CU.snap(c, m.position)
+		if m.size.x >= 2.0:
+			CU.panel(self, c, m, 2 if m.size.y > 12 else 0, CU.RED, CU.RED_HI, 1)
 
 
 ## 焦点条目说明：各级效果（第一行写效果，§12.8）+ 名字 + 状态；锁着的级写解锁条件
@@ -1067,8 +1233,7 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
 	if I.newrec:
 		var st := Rect2(x, cy - (19 if ph else 18), 96 if ph else 92, 38 if ph else 36)
-		CU.panel(self, c, st, 2, Color(CU.RED, sa))
-		CU.txt(self, font, st.get_center(), "新纪录", 20 if ph else 18, Color(CU.WHITE, sa), 1)
+		_stamp(c, st, ph)
 		x = st.end.x + 14.0
 	var note := ""
 	if not won:
@@ -1125,6 +1290,28 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 
 
 ## 雷达（中性灰白、只写组名）+ 右侧六列：按雷达六类分组列出已处理条目，组标题「类别 当前/上限」
+## 新纪录红戳（docs/62 §3.21 盖章）：1.3 秒起 0.15 秒从 1.5 倍砸到 1 倍（out_cubic），落定时整页抖 2–3 像素（_draw 里 _shk）、
+## 四周溅 6 粒红墨点 0.45 秒淡出；减少动态效果直接定格、不抖不溅
+const INK_DOTS := [[-0.62, -0.9, 3], [0.7, -1.0, 2], [1.12, 0.1, 3], [-1.1, 0.35, 2], [0.35, 1.05, 2], [-0.3, 1.15, 3]]
+func _stamp(c: Dictionary, st: Rect2, ph: bool) -> void:
+	var sq := _q(1.3, 0.15)
+	if sq <= 0.0:
+		return
+	var sc := 1.0 if Cfg.reduce_motion else lerpf(1.5, 1.0, _oc(sq))
+	var ctr := st.get_center()
+	draw_set_transform(_shk + ctr * (1.0 - sc), 0.0, Vector2(sc, sc))
+	CU.panel(self, c, st, 2, CU.RED, CU.RED_HI if sq < 1.0 else Color(0, 0, 0, 0), 1 if sq < 1.0 else 0)
+	CU.txt(self, font, ctr, "新纪录", 20 if ph else 18, CU.WHITE, 1)
+	draw_set_transform(_shk)
+	var ie := t - 1.45
+	if ie >= 0.0 and ie < 0.45 and not Cfg.reduce_motion:
+		var p := CU.P(c)
+		for d in INK_DOTS:
+			var dp: Vector2 = ctr + Vector2(d[0] * st.size.x * 0.5, d[1] * st.size.y * 0.5) * (1.0 + ie * 0.6)
+			var ds := float(d[2]) * p
+			draw_rect(Rect2(CU.snap(c, dp), Vector2(ds, ds)), Color(CU.RED_HI, 1.0 - ie / 0.45))
+
+
 func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 	var p := CU.P(c)
 	var grow := 1.0 if ph else clampf((t - 0.5) / 0.5, 0.0, 1.0)
@@ -1993,27 +2180,3 @@ func _rank_e2(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 				var tg := Rect2(rx + (100.0 if ph else 86.0) + CU.txt_w(font, nm, 20 if ph else 15) + 6, cy - (12 if ph else 9), 42 if ph else 34, 24 if ph else 18)
 				CU.panel(self, c, tg, 0, Color(CU.RED, e))
 				CU.txt(self, font, tg.get_center(), "队长", 16 if ph else 12, Color(CU.WHITE, e), 1)
-
-
-# ---------------------------------------------------------------- 徽记方向样张（--ccdemo=emblems，审稿用）
-
-func _draw_emblems(c: Dictionary, vs: Vector2) -> void:
-	_top(c, vs, "危机合约", "赛季徽记 · 三个方向（待审）")
-	var sami: Dictionary = CD.THEMES.sami
-	var i := 0
-	for st in CU.EMBLEM_STYLES:
-		var cx := 220.0 + i * 420.0
-		CU.emblem(self, c, Vector2(cx, 250), 280, th, CU.BG, st)
-		CU.txt(self, font, Vector2(cx, 420), "%s · %s" % [st, CU.EMBLEM_STYLES[st]], 22, CU.WHITE, 1)
-		# 小尺寸：结算抬头卡里（88）、萨米主题、签名（灰）
-		var card := Rect2(cx - 190, 456, 380, 130)
-		var ebg := Color8(12, 22, 28)
-		CU.panel(self, c, card, 3, CU.PANEL, CU.PANEL3, 1)
-		CU.panel(self, c, Rect2(card.position.x + 12, card.position.y + 12, 120, 106), 2, ebg, Color(th.accent, 0.5), 1)
-		CU.emblem(self, c, Vector2(card.position.x + 72, card.get_center().y), 88, th, ebg, st)
-		CU.panel(self, c, Rect2(card.position.x + 144, card.position.y + 12, 120, 106), 2, Color8(24, 28, 34), Color(sami.accent, 0.5), 1)
-		CU.emblem(self, c, Vector2(card.position.x + 204, card.get_center().y), 88, sami, Color8(24, 28, 34), st)
-		CU.emblem(self, c, Vector2(card.position.x + 322, card.get_center().y), 52, {"accent": CU.GREY, "motif": "peak"}, CU.PANEL, st)
-		i += 1
-	CU.txt(self, font, Vector2(vs.x * 0.5, 620), "每格左起：水月 88 / 萨米 88 / 签名灰 52。上排为主页尺寸 280", 15, CU.GREY2, 1)
-	_bottom(c, vs, "", "")

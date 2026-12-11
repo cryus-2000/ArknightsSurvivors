@@ -18,6 +18,7 @@
 
 | 文件 | 原作源名 | 依据 | 用在哪里 |
 |---|---|---|---|
+| `sfx/src_burst.wav` | p_imp_fireboom_n（原样复制） | 12-09 协调人定：源石残留爆裂照原作高能源石虫改 | game/scripts/run/enemies.gd _burst_resolve（危机合约「源石残留」精英爆裂） |
 | `sfx/op_exusiai_atk.wav` | p_atk_handgun_n（原作 Q 套） | gen_sfx_exu5_1026.py --apply Q；221397e14；docs/113_exusiai*.md §19.x | game/scripts/sfx.gd:33 OP_SFX["exusiai"]、:52 OP_ROT；characters/blocks/seg_exusiai.gd:313 o._sfx_op("atk") |
 | `sfx/op_suzuran_atk.wav` | p_atk_magfar_n（原作通用远程法术出手，开头 0.25 秒、低通 4.5 kHz） | gen_sfx_suzuran_atk_1116.py --apply d（11-16 用户在 A–F 六个候选里定 D） | game/scripts/sfx.gd:22 OP_SFX["suzuran"]（普攻出手） |
 | `sfx/op_exusiai_atk_b.wav` | p_atk_handgun_s | 同上 | game/scripts/sfx.gd:33、:52 OP_ROT 轮换（seg_exusiai.gd:313 出手时轮到） |

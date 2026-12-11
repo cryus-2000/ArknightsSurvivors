@@ -365,7 +365,12 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		any = any or float(vals[i]) > 0.0
 		poly.append(center + dirs[i] * R * f)
 	if any:
-		ci.draw_colored_polygon(poly, Color(RED, 0.32 * alpha))
+		# 填充用每个顶点至少 2 格半径的多边形：只有一两轴有值或刚开始展开时，原多边形会退化成线 / 点，三角化报错（12-09）
+		var fill := PackedVector2Array()
+		for i in n:
+			fill.append(center + dirs[i] * maxf(poly[i].distance_to(center), 2.0 * p))
+		if g > 0.05:
+			ci.draw_colored_polygon(fill, Color(RED, 0.32 * alpha))
 		var lp := poly.duplicate()
 		lp.append(poly[0])
 		ci.draw_polyline(lp, Color(RED_HI, alpha), 2.0 * p)

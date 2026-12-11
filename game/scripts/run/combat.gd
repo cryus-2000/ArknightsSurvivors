@@ -1002,6 +1002,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if _pdm < 0.0:
 		_pdm = Bal.v("squad/player_dmg_mult", 1.0)   # 危机合约「火力管制」（docs/425 #13）：全队造成的伤害倍率，只乘伤害、不乘治疗；缺省 1
 	dmg *= _pdm
+	if e.has("cc_gid"):
+		dmg *= g.cfoe.guard_dr(e)   # 危机合约「精英护卫」（docs/425 §14.11）：护卫活着时精英受到伤害 × (1 − enemy/elite_guard_dr)
 	if h.is_empty():
 		h = g.hit   # 没传描述符：沿用当前的（旧调用方式）；之后全程只读局部 h（docs/101 B7 ⑤）
 	var bh = g.bai.boss(e.type)   # Boss 行为脚本（受击钩子 block_damage / absorb_damage / on_damaged / on_lethal，docs/101 B1c）；不是 Boss 为 null
@@ -1241,6 +1243,8 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	e.dead = true
 	if barren:
 		g.spawner.barren_killed += 1
+	if e.has("cc_gof"):
+		g.cfoe.guard_down(int(e.cc_gof))   # 精英护卫倒下：这名精英的护卫计数 −1
 	if g.foe != null:
 		g.foe.on_enemy_killed(e)   # 主题敌人行为（萨米：冰爆、国度裂纹、坍缩值，docs/392 §13）
 	if g.ult != null and not barren:

@@ -94,6 +94,7 @@
     "run_stats",
     "meta",
     "meta_mech",
+    "contract",
     "roster",
     "tour",
     "onboard_forced",
@@ -592,6 +593,15 @@
     "relic"
    ],
    "why": ""
+  },
+  {
+   "glob": "game/scripts/{core/contract,run/contract_foes}.gd",
+   "groups": [
+    "core",
+    "ui",
+    "enemy"
+   ],
+   "why": "危机合约（docs/425）：条目覆盖层与合约敌人，跑 contract 回归"
   },
   {
    "glob": "game/scripts/core/meta.gd",
