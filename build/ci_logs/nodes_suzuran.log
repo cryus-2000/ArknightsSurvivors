@@ -10,7 +10,7 @@ NODE suzuran 1 custom fox_plus | imm: var:nodes_taken →fox_plus; stat:op_range
 NODE suzuran 2 custom fox_merge | imm: var:nodes_taken fox_plus→fox_plus,fox_merge; stat:op_range 1.06→1.12 | sync: 
 NODE suzuran 3 elite 1.0 | imm: var:elite 0→1; skill2 false→true; sp2 0.0→15.0 | sync: 
 NODE suzuran 4 custom fox_seal | imm: var:nodes_taken fox_plus,fox_merge→fox_plus,fox_merge,fox_seal; var:route →seal; stat:op_range 1.12→1.18 | sync: 
-NODE suzuran 5 custom fox_hearth | imm: var:nodes_taken fox_plus,fox_merge,fox_seal→fox_plus,fox_merge,fox_seal,fox_seal2; stat:op_range 1.18→1.24 | sync: 
+NODE suzuran 5 custom fox_hearth | imm: var:nodes_taken fox_plus,fox_merge,fox_seal→fox_plus,fox_merge,fox_seal,fox_seal2; var:e2_reach_lv -1→1; stat:op_range 1.18→1.24 | sync: 
 NODE suzuran 6 elite 2.0 | imm: var:elite 1→2; stat:op_aspd 1.0→1.06; stat:enemy_speed 1.0→0.95; skill3 false→true; sp3 0.0→20.0 | sync: 
 PASSIVE hp | imm: stat:max_hp 103.5→123.5; g:max_hp 103.5→123.5 | sync: 
 PASSIVE regen | imm: stat:regen 0.8→1.2; g:regen 0.8→1.2 | sync: 
