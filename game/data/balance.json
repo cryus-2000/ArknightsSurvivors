@@ -1086,6 +1086,18 @@
   "heal_low_mult": 2.0,
   "heal_low_cap": 2
  },
+ "sfx": {
+  "_doc": "高频音叠响控制（docs/441，scripts/sfx.gd MIX_*）：1 开 0 关；mix=0 全部回到 12-11 前的旧行为。frame_n 同名每帧最多开播次数，vvar_db 音量随机 ±dB",
+  "mix": 1,
+  "gap": 1,
+  "frame_cap": 1,
+  "frame_n": 1,
+  "win": 1,
+  "pvar": 1,
+  "vvar": 1,
+  "vvar_db": 1.5,
+  "kill_merge": 1
+ },
  "fx": {
   "_material_doc": "材质颗粒（docs/136 / 138，render/fx_grains.gd）：material_grains 总开关（10-24 用户定缺省开：火命中 / 水花 / 蓝水花 / 艾雅法拉火球·熔岩·点燃）；material_lappland 拉普兰德剑气转碎片、material_fluid 海嗣体液命中（fx_corrode_hit）各自再开一道，缺省关（拉普兰德用户 10-24 定先用原版，体液未经用户看）。纯画面，只用 vrng；低画质 / 关光学观感时不开（10-29 死开关清理，docs/197：上文提到的 material_grains 开关已删，只留现行路径）",
   "material_lappland": 0, "material_fluid": 0,

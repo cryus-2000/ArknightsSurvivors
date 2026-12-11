@@ -1,0 +1,884 @@
+{
+ "hit": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -14.0
+  },
+  "A": {
+   "zh": "原作钝器命中（短促宽频闷击，削 8 kHz 以上）",
+   "len": 0.11,
+   "kloud": -14.0,
+   "peak_db": -3.05,
+   "layers": [
+    {
+     "src": "原作 p_imp_posnspgn_n",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.11
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 8000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：重拳闷击（Kenney CC0）截短",
+   "len": 0.12,
+   "kloud": -14.0,
+   "peak_db": -3.93,
+   "layers": [
+    {
+     "src": "Kenney impact-sounds「impactPunch_heavy_001」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.12
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作刀具命中做体 + 录音闷响低频",
+   "len": 0.12,
+   "kloud": -14.0,
+   "peak_db": -5.12,
+   "layers": [
+    {
+     "src": "原作 p_imp_knfgrbg_n",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.11
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0",
+     "kind": "fsd",
+     "cut": [
+      0,
+      0.12
+     ],
+     "rate": 1.0,
+     "gain_db": -4,
+     "at": 0.0,
+     "lp": 500,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "kill": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -12.66
+  },
+  "A": {
+   "zh": "原作泡沫爆裂命中（中频「噗」的一声）",
+   "len": 0.2,
+   "kloud": -12.66,
+   "peak_db": -2.32,
+   "layers": [
+    {
+     "src": "原作 p_imp_bublwlf_h",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.2
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7500,
+     "shelf": -4
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：中拳 + 木块重击（Kenney CC0），短脆有肉感",
+   "len": 0.19,
+   "kloud": -12.66,
+   "peak_db": -5.07,
+   "layers": [
+    {
+     "src": "Kenney impact-sounds「impactPunch_medium_002」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.19
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Kenney impact-sounds「impactWood_heavy_003」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.1
+     ],
+     "rate": 1.0,
+     "gain_db": -5,
+     "at": 0.0,
+     "lp": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作碎裂命中做体 + 录音闷响低频",
+   "len": 0.2,
+   "kloud": -12.66,
+   "peak_db": -2.72,
+   "layers": [
+    {
+     "src": "原作 p_imp_tchdmt_s",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.2
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": -3
+    },
+    {
+     "src": "Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0",
+     "kind": "fsd",
+     "cut": [
+      0,
+      0.136
+     ],
+     "rate": 0.85,
+     "gain_db": -4,
+     "at": 0.0,
+     "lp": 600,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "kill_big": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -8.86
+  },
+  "A": {
+   "zh": "原作重型盾击（低频为主的厚重一下）",
+   "len": 0.42,
+   "kloud": -8.86,
+   "peak_db": -2.47,
+   "layers": [
+    {
+     "src": "原作 p_imp_idgfshbl_h",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.42
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 6000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：预告片重击 + 打击乐「啪」做瞬态（Sonniss）",
+   "len": 0.42,
+   "kloud": -9.01,
+   "peak_db": -1.01,
+   "layers": [
+    {
+     "src": "EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.483
+     ],
+     "rate": 1.15,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Interface Percussion Snap（Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.096
+     ],
+     "rate": 0.8,
+     "gain_db": 0,
+     "at": 0.0,
+     "lp": 6000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作重盾击 + 录音重击低频",
+   "len": 0.42,
+   "kloud": -8.86,
+   "peak_db": -2.39,
+   "layers": [
+    {
+     "src": "原作 p_imp_plsldtyms_s",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.4
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    },
+    {
+     "src": "EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.504
+     ],
+     "rate": 1.2,
+     "gain_db": -5,
+     "at": 0.0,
+     "lp": 900,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "hurt": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -14.34
+  },
+  "A": {
+   "zh": "原作重拳命中（短的身体闷击）",
+   "len": 0.26,
+   "kloud": -14.34,
+   "peak_db": -5.76,
+   "layers": [
+    {
+     "src": "原作 p_imp_cypunch_h1",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.26
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 6000,
+     "shelf": -3
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：重拳闷击（Kenney CC0）+ 消音手枪闷响（Freesound CC0）补中频",
+   "len": 0.24,
+   "kloud": -14.34,
+   "peak_db": -4.42,
+   "layers": [
+    {
+     "src": "Kenney impact-sounds「impactPunch_heavy_000」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.24
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 6000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Freesound 827945 areniporgen「Springfield Armory 1911 Operator (Suppressed)」CC0",
+     "kind": "fsd",
+     "cut": [
+      0,
+      0.2
+     ],
+     "rate": 1.0,
+     "gain_db": -5,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）",
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作拳击命中 + 录音重击低频（受击要比命中更沉）",
+   "len": 0.26,
+   "kloud": -14.34,
+   "peak_db": -7.63,
+   "layers": [
+    {
+     "src": "原作 p_imp_punchhit_n",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.22
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 6500,
+     "shelf": 0.0
+    },
+    {
+     "src": "EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.338
+     ],
+     "rate": 1.3,
+     "gain_db": -4,
+     "at": 0.0,
+     "lp": 700,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "hurt_heavy": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -9.02
+  },
+  "A": {
+   "zh": "原作钝器重击（起音快、低频尾）",
+   "len": 0.6,
+   "kloud": -9.02,
+   "peak_db": -2.44,
+   "layers": [
+    {
+     "src": "原作 p_imp_blunt_n",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.6
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 4000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：预告片重击 + 左轮短爆降调补中频（Sonniss + Freesound CC0；手机喇叭也听得到）",
+   "len": 0.8,
+   "kloud": -9.02,
+   "peak_db": -2.53,
+   "layers": [
+    {
+     "src": "EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.8
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 3000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Freesound 645316 DarkShroom「snub_nose_357_magnum_noisegate」CC0",
+     "kind": "fsd",
+     "cut": [
+      0,
+      0.18
+     ],
+     "rate": 0.6,
+     "gain_db": -1,
+     "at": 0.0,
+     "lp": 3000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Freesound CC0 1.0（下载时逐条核对许可页，build/sfx_candidates_1024/freesound/meta.json）",
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作重拳 + 录音重击降调低频",
+   "len": 0.8,
+   "kloud": -9.02,
+   "peak_db": -1.03,
+   "layers": [
+    {
+     "src": "原作 p_imp_powerpunch_h",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.55
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 4500,
+     "shelf": 0.0
+    },
+    {
+     "src": "EffectiveTrailer_Booms_Vol2_214（Federico Soler，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.64
+     ],
+     "rate": 0.8,
+     "gain_db": -3,
+     "at": 0.0,
+     "lp": 400,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "pickup": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -14.97
+  },
+  "A": {
+   "zh": "原作计分增加（短「嗒」，无余响）",
+   "len": 0.09,
+   "kloud": -15.97,
+   "peak_db": -6.9,
+   "layers": [
+    {
+     "src": "原作 g_ui_scincrease",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.09
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：界面拨弦短音（Kenney CC0）",
+   "len": 0.07,
+   "kloud": -15.97,
+   "peak_db": -3.06,
+   "layers": [
+    {
+     "src": "Kenney interface-sounds「pluck_001」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.07
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作吸附声削高频 + 录音「啵」做体",
+   "len": 0.08,
+   "kloud": -15.97,
+   "peak_db": -8.17,
+   "layers": [
+    {
+     "src": "原作 g_ui_adsorption",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.08
+     ],
+     "rate": 1.0,
+     "gain_db": -4,
+     "at": 0.0,
+     "lp": 6000,
+     "shelf": -6
+    },
+    {
+     "src": "Interface Pop High Short（Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.072
+     ],
+     "rate": 0.9,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "levelup": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -11.51
+  },
+  "A": {
+   "zh": "原作技能升级",
+   "len": 0.5,
+   "kloud": -11.51,
+   "peak_db": -3.51,
+   "layers": [
+    {
+     "src": "原作 g_ui_skillupgrade",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.5
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 9000,
+     "shelf": -3
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：收集提示低音冲击扫（Sonniss）",
+   "len": 0.26,
+   "kloud": -11.51,
+   "peak_db": -4.8,
+   "layers": [
+    {
+     "src": "UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.26
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": -3
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作目标达成 + 录音低音冲击",
+   "len": 0.45,
+   "kloud": -11.51,
+   "peak_db": -3.58,
+   "layers": [
+    {
+     "src": "原作 g_ui_targetachieve",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.45
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": -4
+    },
+    {
+     "src": "UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04（Epic Stock Media，Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.26
+     ],
+     "rate": 1.0,
+     "gain_db": -5,
+     "at": 0.0,
+     "lp": 1500,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "ui_ok": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -11.2
+  },
+  "A": {
+   "zh": "原作按钮确认（低沉短按）",
+   "len": 0.22,
+   "kloud": -11.2,
+   "peak_db": -1.36,
+   "layers": [
+    {
+     "src": "原作 g_ui_btn_h",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.22
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：老式双击按键（Sonniss）",
+   "len": 0.15,
+   "kloud": -11.2,
+   "peak_db": -1.47,
+   "layers": [
+    {
+     "src": "UIClick_UI Button Analog Vintage Double Click Neutral（Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.15
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 9000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作详情确认做体 + 录音闩扣瞬态",
+   "len": 0.2,
+   "kloud": -11.2,
+   "peak_db": -2.21,
+   "layers": [
+    {
+     "src": "原作 g_ui_detailcheck",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.2
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 0.0,
+     "shelf": 0.0
+    },
+    {
+     "src": "MECHLtch_Click Deep Mechanism Latch Button Nearfield（Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.06
+     ],
+     "rate": 1.0,
+     "gain_db": -5,
+     "at": 0.0,
+     "lp": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "ui_move": {
+  "cur": {
+   "zh": "现版：程序合成（game/tools/gen_sfx*.py）",
+   "kloud": -16.26
+  },
+  "A": {
+   "zh": "原作上调刻度（短「嗒」）",
+   "len": 0.07,
+   "kloud": -17.26,
+   "peak_db": -1.54,
+   "layers": [
+    {
+     "src": "原作 g_ui_tickup",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.07
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "B": {
+   "zh": "录音：界面选择短「嗒」（Kenney CC0）",
+   "len": 0.043,
+   "kloud": -17.26,
+   "peak_db": -3.94,
+   "layers": [
+    {
+     "src": "Kenney interface-sounds「select_002」CC0",
+     "kind": "ken",
+     "cut": [
+      0,
+      0.05
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 8000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "C": {
+   "zh": "分层：原作页签切换 + 录音钟表滴答瞬态",
+   "len": 0.07,
+   "kloud": -17.26,
+   "peak_db": -4.56,
+   "layers": [
+    {
+     "src": "原作 g_ui_tabswitch",
+     "kind": "ak",
+     "cut": [
+      0,
+      0.07
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 7000,
+     "shelf": 0.0
+    },
+    {
+     "src": "CLOCKTick_You're Running Late（Sonniss GDC 2026）",
+     "kind": "son",
+     "cut": [
+      0,
+      0.04
+     ],
+     "rate": 1.0,
+     "gain_db": -6,
+     "at": 0.0,
+     "lp": 8000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Sonniss GDC 2026 Game Audio Bundle：免版税可商用、免署名；不得单独再分发 / 用于 AI 训练（docs/113 §20）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ }
+}

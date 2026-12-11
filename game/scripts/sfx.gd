@@ -76,6 +76,99 @@ const OP_ALT := {"op_logos_hit": ["op_mizuki_hit", 0.8, -4.0],
 ## 偏移按调用处的音量算成和原顶替一样：kill_big −8 → mire_splat −9 ×0.85，kill_shell −6 → hit −6 ×0.6，hurt_heavy −8 → boom −10 ×0.7）
 const ALT := {"kill_big": ["mire_splat", 0.85, -1.0], "kill_shell": ["hit", 0.6, 0.0], "hurt_heavy": ["boom", 0.7, -2.0]}
 
+## ---- 高频音叠响控制（docs/441，12-11 用户「游戏内音效廉价」）：data/balance.json 的 sfx 段逐项开关，--bal=sfx/<键>=0 关掉单项、sfx/mix=0 全部回到旧行为。
+## 只管 MIX_NAMES 这九个最高频的通用音（命中 / 击杀 / 受击 / 拾取 / 升级 / 界面），干员专属音、Boss 音不动。
+## - gap：同名最短间隔改用 MIX_GAP（取它与旧 LIMIT 的较大值）
+## - frame_cap：同名音同一渲染帧最多开播几次
+## - win：同名音 MIX_WIN 秒滑动窗口内最多开播 MIX_WIN_N 次（后期一秒二十声「哒哒哒」的根源，见 docs/441 §2）
+## - pvar：音高随机下限（调用处给 0 的也随机，MIX_PVAR）；vvar：音量随机 ±sfx/vvar_db
+## - kill_merge：击杀 KILL_WIN 秒内连着来的只放第一声，第 KILL_THICK_N 声时补一层低沉的「厚」声（kill 降调 + kill_big 轻层），一片倒下听成一声闷响
+const BalS = preload("res://scripts/core/balance.gd")
+const MIX_NAMES := ["hit", "kill", "kill_big", "hurt", "hurt_heavy", "pickup", "levelup", "ui_ok", "ui_move"]
+const MIX_GAP := {"hit": 0.07, "kill": 0.06, "kill_big": 0.12, "hurt": 0.12, "hurt_heavy": 0.25, "pickup": 0.06, "levelup": 0.3, "ui_ok": 0.05, "ui_move": 0.04}
+const MIX_WIN := 0.5
+const MIX_WIN_N := {"hit": 5, "kill": 5, "kill_big": 3, "pickup": 5, "hurt": 3}
+const MIX_PVAR := {"hit": 0.07, "kill": 0.07, "kill_big": 0.06, "hurt": 0.05, "hurt_heavy": 0.05, "pickup": 0.05, "levelup": 0.0, "ui_ok": 0.03, "ui_move": 0.04}
+const KILL_WIN := 0.09
+const KILL_THICK_N := 3
+var mix := {}              # sfx 段开关（_mix_init 读）
+var mix_frame := -1
+var mix_fcount := {}       # 本帧各名已开播次数
+var mix_hist := {}         # 名 -> 最近开播时刻（滑动窗口）
+var kill_t0 := -99.0
+var kill_n := 0
+var clock_frames := false  # 录像（--fixed-fps）时按渲染帧算节流时钟，录出来的叠响与真机实时一致
+var clock_fps := 30.0
+
+
+func _mix_init() -> void:
+	var s: Dictionary = BalS.sec("sfx")
+	var on: bool = float(s.get("mix", 1.0)) > 0.0
+	for k in ["gap", "frame_cap", "win", "pvar", "vvar", "kill_merge"]:
+		mix[k] = on and float(s.get(k, 1.0)) > 0.0
+	mix["frame_n"] = int(s.get("frame_n", 1.0))
+	mix["vvar_db"] = float(s.get("vvar_db", 1.5))
+	# 录屏（--recframes，录像工具一律配 --fixed-fps 30；引擎参数脚本里读不到，帧率用 --recfps= 改）：节流按渲染帧计时
+	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
+		if a.begins_with("--recframes="):
+			clock_frames = true
+		elif a.begins_with("--recfps="):
+			clock_fps = maxf(1.0, float(a.substr(9)))
+
+
+func _clock() -> float:
+	if clock_frames:
+		return Engine.get_process_frames() / clock_fps
+	return Time.get_ticks_usec() / 1000000.0
+
+
+## 叠响控制的门：返回 [放不放, 音量偏移, 音高随机]；只对 MIX_NAMES
+func _mix_gate(name: String, now: float, vol: float, pitch_var: float) -> Array:
+	if mix.get("pvar", false):
+		pitch_var = maxf(pitch_var, float(MIX_PVAR.get(name, 0.0)))
+	if mix.get("vvar", false):
+		vol += prng.randf_range(-float(mix.vvar_db), float(mix.vvar_db))
+	if name == "kill" and mix.get("kill_merge", false):
+		if now - kill_t0 > KILL_WIN:
+			kill_t0 = now
+			kill_n = 1
+		else:
+			kill_n += 1
+			if kill_n == KILL_THICK_N:
+				_play_raw("kill", vol + 1.0, 0.82, 0.04)
+				_play_raw("kill_big", vol - 4.0, 1.1, 0.05)
+			return [false, vol, pitch_var]
+	var f := Engine.get_process_frames()
+	if f != mix_frame:
+		mix_frame = f
+		mix_fcount.clear()
+	if mix.get("frame_cap", false) and int(mix_fcount.get(name, 0)) >= int(mix.frame_n):
+		return [false, vol, pitch_var]
+	if mix.get("win", false) and MIX_WIN_N.has(name):
+		var h: Array = mix_hist.get(name, [])
+		while not h.is_empty() and now - float(h[0]) > MIX_WIN:
+			h.pop_front()
+		if h.size() >= int(MIX_WIN_N[name]):
+			mix_hist[name] = h
+			return [false, vol, pitch_var]
+		mix_hist[name] = h
+	return [true, vol, pitch_var]
+
+
+func _mix_commit(name: String, now: float) -> void:
+	mix_fcount[name] = int(mix_fcount.get(name, 0)) + 1
+	if MIX_WIN_N.has(name):
+		var h: Array = mix_hist.get(name, [])
+		h.append(now)
+		mix_hist[name] = h
+
+
+## 合并击杀补的「厚」层：绕开同名间隔（它本身就是合并的结果），其余照常走优先级 / 满槽
+func _play_raw(name: String, vol: float, pitch: float, pitch_var: float) -> void:
+	last.erase(name)
+	play(name, vol, pitch, pitch_var, true)
+
+
 var streams := {}
 var players: Array = []
 var next := 0
@@ -225,6 +318,7 @@ func _ready() -> void:
 		add_child(p)
 		players.append(p)
 	_wm_init()
+	_mix_init()
 	for tname in MUSIC:
 		var arr: Array = []
 		var files: Array = MUSIC[tname]
@@ -1556,7 +1650,7 @@ func _log_t() -> float:
 	var sc := get_tree().current_scene
 	return float(sc.get("t")) if sc != null and sc.get("t") != null else -1.0
 
-func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08) -> void:
+func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08, raw := false) -> void:
 	if sfx_log:
 		print("SFXLOG %.4f %s %.2f %.3f %.3f" % [_log_t(), name, vol, pitch, pitch_var])
 	if not streams.has(name) and name.begins_with("hh_"):
@@ -1567,13 +1661,26 @@ func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08) -> void:
 			play(alt[0], vol + float(alt[2]), pitch * float(alt[1]), pitch_var)
 		return
 	var t0 := Time.get_ticks_usec()
-	var now := t0 / 1000000.0
+	var now := _clock()
 	_by(name, 0)
 	var lim: float = maxf(MERGE_T, float(limit_override.get(name, LIMIT.get(name, op_limit.get(name, 0.0)))))
+	var mixed: bool = not raw and MIX_NAMES.has(name)
+	if mixed and mix.get("gap", false):
+		lim = maxf(lim, float(MIX_GAP.get(name, 0.0)))
 	if now - float(last.get(name, -1.0)) < lim:
 		sfx_stat.merged += 1
 		_by(name, 2)
+		if mixed and name == "kill" and mix.get("kill_merge", false):
+			_mix_gate(name, now, vol, pitch_var)   # 间隔内被并掉的击杀也计数，凑够数补「厚」层
 		return
+	if mixed:
+		var gate: Array = _mix_gate(name, now, vol, pitch_var)
+		if not gate[0]:
+			sfx_stat.merged += 1
+			_by(name, 2)
+			return
+		vol = gate[1]
+		pitch_var = gate[2]
 	# 同轮已在 MERGE_T 内合并；新一轮替换旧尾音，不能因上一轮仍在响而吞掉。
 	if name in ["cue_beam_start", "cue_beam_hit"]:
 		for c in players:
@@ -1623,6 +1730,8 @@ func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08) -> void:
 		sfx_stat.stolen += 1
 		busy -= 1
 	last[name] = now
+	if mixed:
+		_mix_commit(name, now)
 	if busy >= DUCK_AT and prio <= 2:
 		vol -= 6.0
 		sfx_stat.ducked += 1
@@ -1663,13 +1772,13 @@ func op(oid: String, kind: String, vol := 0.0, pitch := 1.0, pitch_var := 0.05) 
 			return
 		sn += "_soft"
 		pitch = 1.0
-		var nowc := Time.get_ticks_usec() / 1000000.0
+		var nowc := _clock()
 		if nowc - float(op_last.get("cmd_cue", -99.0)) < CMD_SOFT_GAP:
 			sfx_stat.merged += 1
 			return
 		op_last["cmd_cue"] = nowc
 	if OP_GAP.has(sn):
-		var now := Time.get_ticks_usec() / 1000000.0
+		var now := _clock()
 		if now - float(op_last.get(sn, -99.0)) < float(OP_GAP[sn]):
 			sfx_stat.merged += 1
 			return
