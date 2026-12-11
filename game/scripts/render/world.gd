@@ -2586,7 +2586,9 @@ func _dc_ok(e: Dictionary) -> bool:
 		e["dcs"] = st
 	if st:
 		return false
-	if e.wind > 0.0 or e.dash_w > 0.0 or e.dash_t > 0.0 or e.enraged or e.wake_t > 0.0:
+	if e.wind > 0.0 or e.dash_w > 0.0 or e.dash_t > 0.0 or e.wake_t > 0.0:
+		return false
+	if e.enraged and ((g.opt_old & Game.OPT_DCRAGE) or not _dc_rage_plain(e)):
 		return false
 	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
 		return false
@@ -2607,6 +2609,19 @@ func _dc_ok(e: Dictionary) -> bool:
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
 	return true
+
+
+## 临战（e.enraged）但画面和平时一样的敌人可以留在缓存里（docs/442 §4，12-11）：临战在本体上只有三处画面差别——
+## 有 <tex>_enraged 帧条时换帧条、rage_move_fps_mult 加快移动帧、render/rage_tint 开着时染红（缺省 0）。三样都没有时
+## _draw_enemy_full 画出来的和缓存路径逐项相同。进阶狂奔者 / 亢角兽挨一下就永久临战，原来整局走原路径。结果按敌人记一次
+func _dc_rage_plain(e: Dictionary) -> bool:
+	var v = e.get("dcr")
+	if v == null:
+		var ed: Dictionary = D.ENEMIES.get(e.type, _NO_DEF)
+		v = g.tex.get(str(e.tex) + "_enraged") == null and float(ed.get("rage_move_fps_mult", 1.0)) == 1.0 \
+			and (bool(ed.get("rage_keep_tint", false)) or Bal.v("render/rage_tint", 0.0) <= 0.0)
+		e["dcr"] = v
+	return v
 
 
 ## 缓存内容：[0..7] 签名，[8] 贴图名，[9] 帧数，[10] 帧率，[11] 颜色，[12] 缩放（已除高清倍率），[13] 锚点，[14] 相对 e.pos 的偏移，
