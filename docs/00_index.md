@@ -95,6 +95,7 @@
 | [35_relic_lanes](35_relic_lanes.md) | 藏品流派重做方案 | 现行规格 | 流派划分、职业门槛、流派加权；部分数值已被 65 §6 改（以 relic_effects.json 为准） |
 | [425_contingency_contract](425_contingency_contract.md) | 危机合约：自选条目难度 + Toy 排行榜（设计稿，2026-11-27） | 设计稿 | 规则表 v3 在 §12（12-02：合约局不带局外成长、分数按平滑曲线）；界面原型 §10；代码未实装 |
 | [439_contract_audit_code](439_contract_audit_code.md) | 危机合约代码审查（12-10，integ-contract-1210） | 审查结论 | 确认 bug 2（已修：通关用时含胜利演出、Toy isSupport 当布尔）；萨米惰性 Ⅱ 零效果、开榜后主页显示示例榜待定；可疑 5、与文档不符 3 |
+| [442_contract_perf](442_contract_perf.md) | 危机合约网页帧率与内存实测（12-11，integ-contract-1210 2d8a46621） | 实测结论 | 后期帧时最多 +15%（进阶杂兵 Ⅱ 最贵），满选不抬内存峰值；不需降压即可合入；降压备选在 §5 |
 | [40_run_telemetry](40_run_telemetry.md) | 局内数据记录 | 现行规格 | runs.jsonl 格式，按包类型决定写不写 |
 | [79_op_dummy_table](79_op_dummy_table.md) | 干员木桩表（理论预算） | 现行规格 | 理论预算口径与工具 |
 | [80_ab_method](80_ab_method.md) | 80 平衡对照口径：置信区间 + 同种子配对（2026-10-12） | 现行规格 | 口径已进卡；原文留作工具说明 |
