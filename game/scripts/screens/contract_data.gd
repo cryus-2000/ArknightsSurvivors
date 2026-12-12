@@ -97,8 +97,8 @@ const ENTRIES := [
 		"lv": [2, 3], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
 		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
-	{"id": "advmob", "name": "进阶杂兵", "short": "进阶杂兵", "group": 3, "icon": "swarm", "cal": "ok",
-		"lv": [3, 7], "fx": ["三分之一的普通敌人换成进阶型", "普通敌人全部换成进阶型"],
+	{"id": "advmob", "name": "强化个体", "short": "强化个体", "group": 3, "icon": "swarm", "cal": "ok",
+		"lv": [3, 7], "fx": ["三分之一的普通敌人换成强化个体", "普通敌人全部换成强化个体"],
 		"eff": [{"bs": {"enemy/adv_frac": 0.3334}}, {"bs": {"enemy/adv_frac": 1.0}}],
 		# v1.3：萨米只有凿冰人、亢角兽 2 种进阶型，单测 1.9 ± 2.2、联合 1.6 ± 1.5（docs/440 §2.2）
 		"by_theme": {"sami": {"lv": [1, 2]}}},
