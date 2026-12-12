@@ -580,7 +580,9 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 ## 三级：第 1 名大一号（头像 56、数字 4 倍、红描边红底条）> 2、3 名（头像 38、名次白牌）> 4 名起紧凑（头像 26）
 func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0) -> void:
 	var p := CU.P(c)
-	var demo := not Contract.board_open()
+	# 开榜且在 Toy 上：真榜 + 垫底成绩合排取前五（Contract.board_rows）；--ccboard 在桌面看开榜样子（只有垫底行）
+	var demo := not (Contract.board_live() or Cfg.dev_args().has("--ccboard"))
+	var rows: Array = HUB_DEMO_BOARD if demo else Contract.board_rows(5)
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
 	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "排行", 24, CU.WHITE)
 	TUI.ptext(self, c, Vector2(lr.position.x + 78, lr.position.y + 32), "RANKING", 1.5, CU.GREY2, 1, 0)
@@ -592,8 +594,8 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
 	var dk := func(col: Color) -> Color: return col.lerp(CU.PANEL, 0.4) if demo else col
 	var y := lr.position.y + 70
-	for i in HUB_DEMO_BOARD.size():
-		var row: Array = HUB_DEMO_BOARD[i]
+	for i in rows.size():
+		var row: Array = rows[i]
 		var tier := 0 if i == 0 else (1 if i < 3 else 2)
 		var h: float = [86.0, 60.0, 46.0][tier]
 		var avs: float = [58.0, 38.0, 26.0][tier]

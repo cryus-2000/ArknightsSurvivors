@@ -310,4 +310,58 @@ static func submit_score(score: int) -> void:
 ## 要等它解出 true 再交；原写法 `isSupport(...) && submitScore` 拿 Promise 当真值，判断形同虚设（docs/439 B2）。失败一律吞掉，不进日志
 static func _submit_js(score: int) -> String:
 	return ("try{if(window.toy&&toy.isSupport){Promise.resolve(toy.isSupport('submitScore')).then(function(ok){"
-		+ "if(ok){return toy.submitScore({board:1,score:%d});}}).catch(function(){});}}catch(e){}") % score
+		+ "if(ok){return toy.submitScore({board:1,score:%d}).then(function(){window.__akRank=null;});}}).catch(function(){});}}catch(e){}") % score
+
+
+## 开榜初期垫底成绩（用户 12-12：榜上没几个人很尴尬，放 10 个左右，界面只显示前五，不对玩家标出）。
+## [昵称, 合约等级, 通关总用时秒]；和真实榜单按同一套分数（score_of）一起排，同分真人在前，真人多了自然挤掉。
+const BOARD_SEED := [
+	["夜班理智不够用", 24, 671], ["企鹅物流常客", 22, 655], ["龙门外环跑腿", 20, 692], ["源石虫饲养员", 19, 640],
+	["咸鱼刀客塔", 17, 703], ["罗德岛食堂打饭", 15, 668], ["深海潜水爱好者", 13, 684], ["切城晚报订户", 12, 712],
+	["整合运动退休", 10, 697], ["今天也想抽到", 8, 725]]
+
+static var _board_real: Array = []    # [[昵称, 分数], ...]（Toy getRankList 解出来的）
+static var _board_state := 0          # 0 未拉 / 1 拉取中 / 2 已有
+static var _live := -1                # board_live 缓存（-1 未判）
+
+
+## 榜单是否走真数据：开榜 + 网页 + 有 window.toy（B站 Toy）。itch 网页 / 桌面没有 Toy 排行，仍显示示例
+static func board_live() -> bool:
+	if not board_open() or not OS.has_feature("web"):
+		return false
+	if _live < 0:
+		_live = 1 if bool(JavaScriptBridge.eval("!!(window.toy&&toy.getRankList)", true)) else 0
+	return _live == 1
+
+
+## 主页排行：真榜（拉到多少算多少）+ 垫底成绩合排，取前 n 行 [昵称, 等级, 用时秒]。首次调用发起拉取，之后每帧调用只是读结果
+static func board_rows(n: int) -> Array:
+	_board_poll()
+	var all: Array = []
+	for r in _board_real:
+		all.append([str(r[0]), int(r[1]), 1])
+	for s in BOARD_SEED:
+		all.append([str(s[0]), score_of(int(s[1]), float(s[2])), 0])
+	all.sort_custom(func(a, b): return a[1] > b[1] or (a[1] == b[1] and a[2] > b[2]))
+	var out: Array = []
+	for r in all.slice(0, n):
+		out.append([r[0], score_lv(int(r[1])), score_t(int(r[1]))])
+	return out
+
+
+static func _board_poll() -> void:
+	if not OS.has_feature("web"):
+		return
+	if _board_state == 2 and JavaScriptBridge.eval("window.__akRank===null", true):
+		_board_state = 0   # 刚交过分：重拉一次，让自己上榜
+	if _board_state == 0:
+		_board_state = 1
+		JavaScriptBridge.eval("try{window.__akRank=undefined;toy.getRankList({board:1,period:'all',limit:50}).then(function(l){"
+			+ "window.__akRank=JSON.stringify((l||[]).map(function(x){return [String(x.nickname||''),x.score|0];}));})"
+			+ ".catch(function(){window.__akRank='[]';});}catch(e){window.__akRank='[]';}", true)
+	elif _board_state == 1:
+		var s = JavaScriptBridge.eval("typeof window.__akRank==='string'?window.__akRank:''", true)
+		if s is String and s != "":
+			var v = JSON.parse_string(s)
+			_board_real = v if v is Array else []
+			_board_state = 2

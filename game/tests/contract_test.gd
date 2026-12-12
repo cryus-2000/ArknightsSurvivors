@@ -206,6 +206,17 @@ func _finish() -> void:
 	var js: String = Contract._submit_js(319351)
 	check(js.contains("Promise.resolve(toy.isSupport('submitScore')).then(") and js.contains("if(ok){return toy.submitScore({board:1,score:319351})") and not js.contains("&&toy.isSupport('submitScore')"), "交分要等 isSupport 的 Promise 解出 true（docs/439 B2）")
 	check(Contract.score_of(31, 500.0) > Contract.score_of(31, 600.0) and Contract.score_of(32, 9000.0) > Contract.score_of(31, 1.0), "同级用时短分高，等级高恒在前")
+	# 开榜垫底成绩（用户 12-12）：10 条左右，只显示前五；真人和垫底同分时真人在前，高分真人插到前面
+	check(Contract.BOARD_SEED.size() >= 8 and Contract.BOARD_SEED.size() <= 12, "垫底成绩 8–12 条")
+	Contract._board_real = []
+	var b0: Array = Contract.board_rows(5)
+	check(b0.size() == 5 and int(b0[0][1]) >= int(b0[4][1]), "无真人时前五全是垫底且按等级降序")
+	var s0: Array = Contract.BOARD_SEED[0]
+	Contract._board_real = [["真人甲", Contract.score_of(int(s0[1]), float(s0[2]))], ["真人乙", Contract.score_of(40, 900.0)]]
+	var b1: Array = Contract.board_rows(5)
+	check(str(b1[0][0]) == "真人乙" and str(b1[1][0]) == "真人甲" and str(b1[2][0]) == str(s0[0]), "高分真人第一，同分真人排在垫底前，实为 %s" % str(b1))
+	check(int(b1[0][1]) == 40 and int(b1[0][2]) == 900, "行 = [昵称, 等级, 用时秒]")
+	Contract._board_real = []
 	Cfg.contract_rec = {}
 	var g5 := FakeG.new()
 	Contract.arm({"active": 1, "stim": 1})
