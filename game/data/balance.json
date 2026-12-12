@@ -1,6 +1,10 @@
 {
  "version": "p5.0",
  "_doc": "docs/27_balance_framework.md。所有全局数值旋钮集中在这里；干员各自的基础数值在 data/characters/<id>.json 的 base 段。",
+ "contract": {
+  "board_open": 1,
+  "_board_open": "危机合约排行开关（docs/425 §11.7）：1 = B站 Toy 上交分并显示真榜 + 垫底成绩前五（Contract.board_rows，用户 12-13 定开榜）；0 = 只显示示例占位"
+ },
  "command": {
   "roam_dash": 1,
   "roam_dash_cd": 7.0,
