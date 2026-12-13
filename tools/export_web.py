@@ -219,11 +219,16 @@ def main():
     ap.add_argument("--god", action="store_true", help="无敌测试包：build.json test_god=true（队长生命归零回满，Cfg.test_god）；Toy zip 文件名加 _god。只给真机测内存用，不要提交审核 / 对外发布")
     ap.add_argument("--toy-music", default="A", choices=["off", "A", "B"], help="Toy 包配乐档（tools/web_music.py TOY_TIERS，11-19）：A 单声道 ×0.75 码率（约 −5.4 MB）、B 单声道 ×0.55 码率 16 kHz（约 −9.2 MB）、off 同 itch；只在 --toy 时生效")
     ap.add_argument("--toy-fx-half", action="store_true", help="Toy 包特效 @2x 不进包、电脑也读半分辨率（tools/web_half.py，约 −1.5 MB；11-19 候选，待用户点头再设为缺省）")
+    ap.add_argument("--preview-unlock", action="store_true", help="预览解锁包（12-13）：隐含 --ea，build.json preview_unlock=true（名册全开、合约全开、不交榜分）；Toy zip 文件名加 _preview。只上传成 Toy 预览，绝不提交审核 / 对外发布")
     ap.add_argument("--toy", action="store_true", help="B站 Toy 包：一律加载 Toy SDK、分片不带 .gz 后缀、另打 zip（缺省输出 build/toy/web）")
     ap.add_argument("--toy-out", help="同一次导入再出一份 Toy 包到这个目录（itch 网页版导出后改源码再导出一次，翻译表 / 外语语音 / 斯卡蒂原图在第二次导出前删掉；zip 在它的上一级目录），产物与单独跑 --toy 相同（11-17 发版提速）")
     ap.add_argument("--theme", help="只打这一个主题（game/themes/<id>），build.json 写 theme；Toy 包缺省 deep_sea，--toy-out 时只管 Toy 那份（docs/391 T-R1）")
     ap.add_argument("--timing", action="store_true", help="每步打印耗时")
     a = ap.parse_args()
+    if a.preview_unlock:
+        if a.toy_out:
+            sys.exit("--toy-out 不支持 --preview-unlock（单独跑 --toy --preview-unlock）")
+        a.ea = True
     if a.toy and a.toy_out:
         sys.exit("--toy 与 --toy-out 不能同时用")
     if a.toy_out and a.god:
@@ -280,6 +285,10 @@ def main():
         print("[无敌包] 保留 bot.gd / auto_play.gd / god_suite.gd（自动模式与连测）")
     else:
         binfo.pop("test_god", None)
+    if a.preview_unlock:
+        binfo["preview_unlock"] = True
+    else:
+        binfo.pop("preview_unlock", None)
     if a.ea:
         binfo["channel"] = "EA"
     else:
@@ -515,7 +524,7 @@ def finish(a, tmp, out_dir, toy, commit, src):
         sys.exit("有文件超过 25 MB 上限")
     if toy:
         th = a.theme or "deep_sea"
-        make_toy_zip(out_dir, commit + ("" if th == "deep_sea" else "_" + th) + ("_god" if a.god else ""))
+        make_toy_zip(out_dir, commit + ("" if th == "deep_sea" else "_" + th) + ("_god" if a.god else "") + ("_preview" if a.preview_unlock else ""))
 
 
 def pck_paths(pk):
