@@ -34,6 +34,15 @@ const STEPS_ENTRY := [
 	[6.5, "sel", 12],
 	[9.6, "end", null],
 ]
+## --ccflow=nav（12-15）：只录通道内进出转场——标题 → 主页（三角格铺开）→ 进入合约 → 条目板（铺开）→ 返回主页（收拢）→ 返回标题（收拢）
+const STEPS_NAV := [
+	[3.0, "sel", 12],
+	[3.4, "key", KEY_ENTER],
+	[5.6, "key", KEY_ENTER],
+	[7.3, "key", KEY_ESCAPE],
+	[9.2, "key", KEY_ESCAPE],
+	[10.6, "end", null],
+]
 var steps: Array = STEPS
 
 
@@ -43,6 +52,8 @@ func _ready() -> void:
 			dir = a.substr(10)
 		elif a == "--ccflow=entry":
 			steps = STEPS_ENTRY
+		elif a == "--ccflow=nav":
+			steps = STEPS_NAV
 	process_priority = 1000   # 在标题 / 合约界面都画完之后存帧
 
 

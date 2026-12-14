@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """危机合约界面全流程录像（docs/425 §10 / docs/62 §3.26）：标题入口 → 三角格转场 → 通道主页 → 条目板点级 → 结算 → 回主页排行进场。
 水月、萨米各录一段（game 内 --ccflow 驱动，--fixed-fps 30 原速），左上角标段名，拼成一个 1080p mp4。
-用法：python tools/contract_flow_rec.py <输出.mp4> [--only deep_sea|sami]
+用法：python tools/contract_flow_rec.py <输出.mp4> [--only deep_sea|sami] [--nav]
+--nav（12-15）：只录通道内进出转场（标题 → 主页 → 条目板 → 返回主页 → 返回标题，游戏内 --ccflow=nav），从 2.8 秒起截约 8 秒
 """
 import glob, os, shutil, subprocess, sys
 
@@ -38,13 +39,13 @@ def label_top(fdir, text):
         im.save(p)
 
 
-def record(name, label, extra):
+def record(name, label, extra, flow="--ccflow"):
     fdir = os.path.join(OUT, "frames_" + name)
     shutil.rmtree(fdir, ignore_errors=True)
     os.makedirs(fdir)
     GR.ensure_imported(GAME)
     args = [GR.find_godot(), "--path", GAME, "--audio-driver", "Dummy", "--fixed-fps", str(FPS), "--resolution", "1920x1080", "--",
-            "--ccflow", "--ccopen", "--shotdir=" + fdir.replace(os.sep, "/")] + extra
+            flow, "--ccopen", "--shotdir=" + fdir.replace(os.sep, "/")] + extra
     out, err, to = GR.run_godot(args, 900)
     errs = GR.script_errors(out, err)
     for ln in out.splitlines():
@@ -67,6 +68,16 @@ def main():
     final = a[0]
     only = a[a.index("--only") + 1] if "--only" in a else ""
     os.makedirs(OUT, exist_ok=True)
+    nav = "--nav" in a
+    if nav:
+        segs = [record(n, lb.replace("全流程（出发后跳过局内）", "进出转场"), ex, "--ccflow=nav") for n, lb, ex in SEGS if n == (only or "deep_sea")]
+        if None in segs:
+            return 1
+        os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
+        subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-ss", "2.8", "-i", segs[0], "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+                        "-movflags", "+faststart", final], check=True)
+        print("视频", final, "%.1f MiB" % (os.path.getsize(final) / 1048576))
+        return 0
     segs = [record(n, lb, ex) for n, lb, ex in SEGS if not only or n == only]
     if None in segs:
         return 1

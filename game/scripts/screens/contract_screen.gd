@@ -177,18 +177,18 @@ func _button(b: String) -> void:
 			match b:
 				"back":
 					Sfx.play("ui_move")
-					close()
+					_tri("back", close, true)
 				"main":
 					if not Contract.channel_open():
 						Sfx.play("ui_move", -4.0, 0.6)
 						return
 					Sfx.play("ui_ok")
-					_open("board")
+					_tri("main", _open.bind("board"))
 		"board":
 			match b:
 				"back":
 					Sfx.play("ui_move")
-					_open("hub")
+					_tri("back", _open.bind("hub"), true)
 				"clear":
 					if not pick.is_empty():
 						Sfx.play("ui_move")
@@ -210,7 +210,7 @@ func _button(b: String) -> void:
 					t = maxf(t, RES_ANIM_END) if _res_step == 0 else 0.55   # 第二步：排行照常从后往前滑入
 				"back":
 					Sfx.play("ui_move")
-					_open("hub")
+					_tri("back", _open.bind("hub"), true)
 				"main":
 					_go(res.get("pick", pick))
 
@@ -222,9 +222,38 @@ func _go(p: Dictionary) -> void:
 		return
 	Sfx.play("ui_ok")
 	Contract.arm(p)
+	if _trans() != null:   # 三角格从「开始行动」铺开，盖满时关合约层、直接换到选队长页（12-15）
+		_tri("main", func():
+			visible = false
+			host._contract_captain(true))
+		return
 	visible = false
 	if host != null and host.has_method("_contract_captain"):
 		host._contract_captain()
+
+
+## 合约通道内的跳转（12-15 用户「进入 / 返回没有动效」，docs/62 §3.26）：走标题页的三角格转场，
+## 进入从按下的按钮向外铺开，返回（inward）由远处向「返回」按钮收拢；没有转场层（无头测试）时直接换页
+func _trans() -> Object:
+	if host == null or DisplayServer.get_name() == "headless":
+		return null
+	var tr = host.get("transition")
+	return tr if tr is Node and tr.has_method("switch_tri") else null
+
+
+func _tri(btn: String, change: Callable, inward := false) -> void:
+	var tr = _trans()
+	if tr == null:
+		change.call()
+		return
+	if tr.busy:
+		return
+	var o := get_viewport_rect().size * 0.5
+	for h in _hits:
+		if str(h[1]) == "@" + btn:
+			o = get_global_transform_with_canvas() * (h[0] as Rect2).get_center()
+			break
+	tr.switch_tri(o, change, inward)
 
 
 ## 同条目只亮一级：点亮级 → 亮这一级（其余自动熄灭）；再点已亮的 → 取消这条。锁着的级只闪红字；跨条目互斥按 CD.EXCLUSIVE 降级
@@ -567,8 +596,8 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	var g1 := "上次合约 · 合约等级 %d" % CD.total(theme_id, last)
 	var g2 := "%d 条条目 · 进入后可沿用或修改" % last.size()
 	if last.is_empty():
-		g1 = "还没有签过合约"
-		g2 = "选择条目，提高合约等级，挑战纪录"
+		g1 = "暂无合约记录"
+		g2 = "选择条目后出发"
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE)
 	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY)
 	_btn(c, Rect2(x, 494, cw, 50), "进入合约" if open else "未开放", "ENTER" if open else "", true, 24, "main", open)

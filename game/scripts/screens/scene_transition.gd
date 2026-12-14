@@ -14,6 +14,7 @@ var opening := false
 ## 盖满换页，再同样由近到远逐格收走露出合约主页。tri：0–1 盖上、1–2 揭开；< 0 = 不在三角转场
 var tri := -1.0
 var tri_o := Vector2.ZERO
+var tri_in := false   # 反向（12-15 返回用）：由远到近逐格盖上、再由远到近收走，收拢到 tri_o（返回按钮）
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,8 +63,9 @@ func switch_slash(change: Callable) -> void:
 		queue_redraw()
 		_unlock())
 
-## 三角格转场：0.3 秒盖上（out_cubic）→ 换页 → 0.32 秒揭开；减少动态效果退回普通切换
-func switch_tri(origin: Vector2, change: Callable) -> void:
+## 三角格转场：0.3 秒盖上（out_cubic）→ 换页 → 0.32 秒揭开；减少动态效果退回普通切换。
+## inward = 反向（合约通道内「返回」，12-15）：格子从远处向 origin 收拢。转场中任意键 / 点击把剩下的部分 4 倍速放完（不吞成空按）
+func switch_tri(origin: Vector2, change: Callable, inward := false) -> void:
 	if busy:
 		return
 	if Cfg.reduce_motion:
@@ -71,6 +73,7 @@ func switch_tri(origin: Vector2, change: Callable) -> void:
 		return
 	_lock()
 	tri_o = origin
+	tri_in = inward
 	tri = 0.0
 	tween = create_tween()
 	tween.tween_method(_set_tri, 0.0, 1.0, 0.3)
@@ -113,7 +116,8 @@ func _draw_tri() -> void:
 			var b := Vector2(x0 + tw, y0 + h) if up else Vector2(x0 + tw, y0)
 			var c := Vector2(x0 + tw * 0.5, y0) if up else Vector2(x0 + tw * 0.5, y0 + h)
 			var ctr := (a + b + c) / 3.0
-			var dl := ctr.distance_to(tri_o) / maxd * 0.55
+			var dn := ctr.distance_to(tri_o) / maxd
+			var dl := (1.0 - dn if tri_in else dn) * 0.55
 			var q := clampf((e - dl) / 0.45, 0.0, 1.0)
 			q = floorf(q * 3.0) / 3.0   # 三档硬切（像素风 steps(3)）
 			if not cover:
@@ -158,9 +162,12 @@ func _unlock() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(false)
 
-func _input(_event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if busy:
 		get_viewport().set_input_as_handled()
+		if tri >= 0.0 and tween != null and tween.is_valid() and event.is_pressed() and not event.is_echo() \
+				and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton or event is InputEventScreenTouch):
+			tween.set_speed_scale(4.0)   # 三角格转场可被按键催完（docs/62 §3.26）
 
 func _set_shut(v: float) -> void:
 	shut = v

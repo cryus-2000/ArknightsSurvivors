@@ -78,18 +78,19 @@ const OP_ALT := {"op_logos_hit": ["op_mizuki_hit", 0.8, -4.0],
 const ALT := {"kill_big": ["mire_splat", 0.85, -1.0], "kill_shell": ["hit", 0.6, 0.0], "hurt_heavy": ["boom", 0.7, -2.0]}
 
 ## ---- 高频音叠响控制（docs/441，12-11 用户「游戏内音效廉价」）：data/balance.json 的 sfx 段逐项开关，--bal=sfx/<键>=0 关掉单项、sfx/mix=0 全部回到旧行为。
-## 只管 MIX_NAMES 这九个最高频的通用音（命中 / 击杀 / 受击 / 拾取 / 升级 / 界面），干员专属音、Boss 音不动。
+## 只管 MIX_NAMES 这七个最高频的通用音（命中 / 击杀 / 受击 / 拾取 / 升级；界面音 12-15 退出），干员专属音、Boss 音不动。
 ## - gap：同名最短间隔改用 MIX_GAP（取它与旧 LIMIT 的较大值）
 ## - frame_cap：同名音同一渲染帧最多开播几次
 ## - win：同名音 MIX_WIN 秒滑动窗口内最多开播 MIX_WIN_N 次（后期一秒二十声「哒哒哒」的根源，见 docs/441 §2）
 ## - pvar：音高随机下限（调用处给 0 的也随机，MIX_PVAR）；vvar：音量随机 ±sfx/vvar_db
 ## - kill_merge：击杀 KILL_WIN 秒内连着来的只放第一声，第 KILL_THICK_N 声时补一层低沉的「厚」声（kill 降调 + kill_big 轻层），一片倒下听成一声闷响
 const BalS = preload("res://scripts/core/balance.gd")
-const MIX_NAMES := ["hit", "kill", "kill_big", "hurt", "hurt_heavy", "pickup", "levelup", "ui_ok", "ui_move"]
-const MIX_GAP := {"hit": 0.07, "kill": 0.06, "kill_big": 0.12, "hurt": 0.12, "hurt_heavy": 0.25, "pickup": 0.06, "levelup": 0.3, "ui_ok": 0.05, "ui_move": 0.04}
+## 12-15 用户：主菜单 ui_ok / ui_move 换回 12-11 前的旧音，叠响控制也退出（同名间隔 / 音高音量随机回到旧行为）
+const MIX_NAMES := ["hit", "kill", "kill_big", "hurt", "hurt_heavy", "pickup", "levelup"]
+const MIX_GAP := {"hit": 0.07, "kill": 0.06, "kill_big": 0.12, "hurt": 0.12, "hurt_heavy": 0.25, "pickup": 0.06, "levelup": 0.3}
 const MIX_WIN := 0.5
 const MIX_WIN_N := {"hit": 5, "kill": 5, "kill_big": 3, "pickup": 5, "hurt": 3}
-const MIX_PVAR := {"hit": 0.07, "kill": 0.07, "kill_big": 0.06, "hurt": 0.05, "hurt_heavy": 0.05, "pickup": 0.05, "levelup": 0.0, "ui_ok": 0.03, "ui_move": 0.04}
+const MIX_PVAR := {"hit": 0.07, "kill": 0.07, "kill_big": 0.06, "hurt": 0.05, "hurt_heavy": 0.05, "pickup": 0.05, "levelup": 0.0}
 const KILL_WIN := 0.09
 const KILL_THICK_N := 3
 var mix := {}              # sfx 段开关（_mix_init 读）

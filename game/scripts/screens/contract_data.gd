@@ -35,9 +35,10 @@ const ENTRIES := [
 		"by_theme": {"deep_sea": {"lv": [1, 2]}}},
 	# 结晶散逸（v0.7 改行为，docs/425 §14.9 N4；S10 加强 §14.11）：磁铁不掉（pickups.drop）+ 离开画面的经验结晶不再自动回收、到时散逸（pickup/recall_lost）；
 	# Ⅱ 另加拾取范围 −50%。S9 机器人不疼的原因：屏外结晶 6 秒自动回收，磁铁本来就可有可无
-	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "ok",
-		"lv": [6, 17], "fx": ["磁铁不再掉落；离开画面的经验结晶会散逸", "磁铁不再掉落；离开画面的经验结晶会散逸；拾取范围 -50%"],
-		"eff": [{"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}}, {"bs": {"pickup/no_magnet": 1, "pickup/recall_lost": 1}, "bm": {"pickup/range_mult": 0.5}}]},
+	# 12-15 用户：Ⅰ 太难、删 Ⅱ——只留一级，磁铁照常掉落，只剩屏外结晶散逸；分数暂定 3（cal = code，待云端定级）。旧存档的 Ⅱ 由 clean 剔除
+	{"id": "scatter", "name": "结晶散逸", "short": "结晶散逸", "group": 0, "icon": "affix", "cal": "code",
+		"lv": [3], "fx": ["离开画面的经验结晶会散逸"],
+		"eff": [{"bs": {"pickup/recall_lost": 1}}]},
 	# 专精限制（v0.8，§14.12，用户 12-09「精二质变不能禁」）：Ⅰ 升级卡不出机动 / 协同类；
 	# Ⅱ 另加精二推迟——走到精二节点后博士再升 6 级才能晋升（levelup/e2_delay_lv，character.e2_gate；S10 基线约 4 级 / 2 分钟，算上本来的等待约晚 2 分钟）
 	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "ok",

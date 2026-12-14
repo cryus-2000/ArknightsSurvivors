@@ -910,8 +910,12 @@ func _draw_cc_hint(vs: Vector2) -> void:
 
 
 ## 条目板「开始行动」/ 结算「同合约再来」：去选队长，选完直接出发（title_op_pick 的浪幕看 cc_go，不进难度页）
-func _contract_captain() -> void:
+## direct：合约层自己的三角格转场盖满时调用，直接换页（转场忙时 switch_page 会被忽略）
+func _contract_captain(direct := false) -> void:
 	cc_go = true
+	if direct:
+		_open_op_pick(false)
+		return
 	transition.switch_page(_open_op_pick.bind(false))
 
 
