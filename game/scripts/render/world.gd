@@ -475,6 +475,8 @@ func boss_down_fx(b: Dictionary) -> void:
 
 
 var _pt := 0
+var _pns := 0
+const _BC = preload("res://scripts/characters/batch_canvas.gd")
 
 
 ## --prof：世界绘制分段计时（dw_<段名>，微秒累计进 g.prof）
@@ -482,8 +484,12 @@ func _pk(k: String) -> void:
 	if not g.prof_on:
 		return
 	var now := Time.get_ticks_usec()
+	var ns: int = TriBatch.n_sub + _BC.n_sub   # 这一段里的三角形提交次数（TriBatch + 合批画布；不含直接 draw_*，docs/444）
 	if k != "":
 		g.prof["dw_" + k] = int(g.prof.get("dw_" + k, 0)) + now - _pt
+		if ns > _pns:
+			g.prof["sbn_" + k] = int(g.prof.get("sbn_" + k, 0)) + (ns - _pns) * 1000
+	_pns = ns
 	_pt = now
 
 

@@ -1,4 +1,5 @@
 extends RefCounted
+static var n_sub := 0   # 三角形提交次数（--prof 按世界绘制分段计 sbn_*，docs/444）
 ## 干员绘制合批（性能 9/30，协调人派活）：干员脚本里的 g.draw_* 都经这里（character.cv）。
 ## 平时直接转给 g（逐条画，和原来一样）；squad 在「地面实体」「技能上层」两个绘制阶段 begin() / end() 之间开启合批：
 ## 圆 / 弧 / 线 / 折线 / 单色多边形 / 矩形按当前 draw_set_transform 换算成世界坐标的三角形攒起来，一次
@@ -80,6 +81,7 @@ func flush() -> void:
 	if _gxf != Transform2D.IDENTITY:
 		g.draw_set_transform_matrix(Transform2D.IDENTITY)
 		_gxf = Transform2D.IDENTITY
+	n_sub += 1   # --prof 提交计数（docs/444）
 	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), _pts, _cols)
 	_pts = PackedVector2Array()
 	_cols = PackedColorArray()
@@ -100,6 +102,7 @@ func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32A
 		if _gxf != Transform2D.IDENTITY:
 			g.draw_set_transform_matrix(Transform2D.IDENTITY)
 			_gxf = Transform2D.IDENTITY
+		n_sub += 1   # --prof 提交计数（docs/444）
 		RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), idx, pts, cols)
 		return
 	var n: int = idx.size()
@@ -109,6 +112,7 @@ func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32A
 		if _gxf != Transform2D.IDENTITY:
 			g.draw_set_transform_matrix(Transform2D.IDENTITY)
 			_gxf = Transform2D.IDENTITY
+		n_sub += 1   # --prof 提交计数（docs/444）
 		RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), idx, pts, cols)
 		return
 	var q := PackedVector2Array()

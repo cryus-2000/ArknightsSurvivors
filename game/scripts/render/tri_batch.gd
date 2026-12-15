@@ -1,4 +1,5 @@
 extends RefCounted
+static var n_sub := 0   # 三角形提交次数（--prof，docs/444）
 ## 无贴图图元批（引擎同款几何，docs/50 §13）：draw_circle / draw_arc / draw_line / draw_rect / draw_polyline / draw_colored_polygon
 ## 在 GL 兼容渲染器里各算一次绘制调用（多边形不合批；线 / 矩形只和同类连着时才合批），中间夹着贴图时更是一笔一断。
 ## 这里按 Godot 4.7 源码（scene/main/canvas_item.cpp、servers/rendering/renderer_canvas_cull.cpp 非抗锯齿分支）生成同样的三角形：
@@ -433,6 +434,7 @@ func fan(p: PackedVector2Array, col: Color) -> void:
 func flush(ci: CanvasItem) -> void:
 	if pts.is_empty():
 		return
+	n_sub += 1   # --prof 提交计数（docs/444）
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), pts, cols)
 	pts = PackedVector2Array()
 	cols = PackedColorArray()
