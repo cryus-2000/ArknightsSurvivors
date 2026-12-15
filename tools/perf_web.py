@@ -22,7 +22,9 @@ import release_slim
 
 ROOT = os.path.dirname(TOOLS)
 BASE = os.path.join(gr.common_root(), "build", "_perfweb")
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+EDGE = os.environ.get("PERFWEB_BROWSER") or r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+# 12-15（docs/443）：Linux 云机（GCP 无显卡）用 PERFWEB_BROWSER=chromium + PERFWEB_EXTRA="--headless=new --no-sandbox ..."，只看相对差
+EXTRA = [x for x in os.environ.get("PERFWEB_EXTRA", "").split() if x]
 ARGS_RE = re.compile(r"OS\.get_cmdline_user_args\(\) if OS\.is_debug_build\(\) else PackedStringArray\(\)")
 RAF_JS = """<script>
 if(new URLSearchParams(location.search).get("gldepth")==="1")window.__syGLDepth=1;
@@ -47,7 +49,11 @@ if(n-t0>=1000){var f=cnt*1000/(n-t0);cnt=0;t0=n;var m=window.__syWasm,c=m&&m.buf
 
 
 def commit_of(ref):
-    return subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=9", ref], capture_output=True, text=True, check=True).stdout.strip()
+    r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=9", ref], capture_output=True, text=True)
+    if r.returncode != 0 and re.fullmatch(r"[0-9a-f]{9,40}", ref):
+        return ref[:9]   # 云机浅拉没有这个提交：测量副本已从桶里下载到 build/_perfweb/<提交>（docs/443）
+    r.check_returncode()
+    return r.stdout.strip()
 
 
 def export(ref):
@@ -299,7 +305,7 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
                           "--disable-features=msImplicitSignin,msEdgeSyncConsent,EdgeEnhanceImagesEnabled,msEdgeShoppingUI,msUndersideButton",
                           "--no-service-autorun", "--disable-default-apps"]
                          + (["--remote-debugging-port=%d" % dbg] if emu else []) + (["--force_low_power_gpu"] if lowgpu else [])
-                         + (["--force-device-scale-factor=%g" % scale] if scale > 0 and not mobile else []))
+                         + (["--force-device-scale-factor=%g" % scale] if scale > 0 and not mobile else []) + EXTRA)
     late = bool(throttle) and "--rtfrom" in " ".join(game_args)   # 后期场景：快进段不节流，看到 PF RTFROM 再开
     cdp = _cdp_setup(dbg, url, throttle, mobile, late, dpr, desk=desk) if emu else None
     t0 = time.time()
@@ -418,14 +424,17 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
             except Exception as e:
                 print("[网页] 取浮层日志失败：%s" % e)
         cdp.close()
-    subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    else:
+        p.kill()
     # Edge 启动进程会把浏览器交给另一个进程、自己退出，按启动 PID 的树杀不全（11-13 docs/342：整局跑完后 30–40 个渲染进程仍常驻、占约 3 GB）；
     # 再按这一局独占的 --user-data-dir 找出余下的 msedge 逐个结束（只匹配本局目录，不碰用户自己的 Edge）
     try:
         import psutil
         for q in psutil.process_iter(["name", "cmdline"]):
             try:
-                if (q.info["name"] or "").lower() == "msedge.exe" and any(ud in (c or "") for c in (q.info["cmdline"] or [])):
+                if ((q.info["name"] or "").lower() == "msedge.exe" or os.name != "nt") and any(ud in (c or "") for c in (q.info["cmdline"] or [])):
                     q.kill()
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pass
