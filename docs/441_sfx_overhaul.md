@@ -232,3 +232,11 @@ A = 原作客户端；B = 授权录音（Kenney CC0 / Freesound CC0 / Sonniss GD
 1. 优先六个音（艾丽妮 / 水月普攻、relic、拾取、命中、击杀）：现版 / 推荐 / 中 / 亮 各「单发 0.8 秒 + 实机 2 秒」。
 2. 其余十三个音：各一段，单发依次 现版 → 推荐 → 中 → 亮。
 3. 同一段混战 现版 vs 亮版缺省，各 10 秒。
+
+## 9 局外 / 界面音回退（12-15、12-16 用户：「主题音效什么的，有些该还原的就还原一下」）
+
+三批（cb85b1fa9 / 4a48e8585 / 416666f11）共改了 19 个 `game/audio/sfx/*.wav`，balance.json 只加了 sfx 段（§3 叠响、§7 tame）。按场合分：
+
+- **还原到 cb85b1fa9 前的原文件并退出叠响控制**（局外 / 界面）：ui_ok、ui_move（12-15，main 97ba1c9ca）；hh_star6（12-16，寻访光炸钟音；本来就不在 MIX_NAMES 和 tame 项里，只换文件）。
+- **保留亮版**（局内战斗高频）：hit、kill、kill_big、hurt、hurt_heavy、pickup、levelup、op_irene_atk、op_irene_big、op_irene_s1、op_mizuki_atk、crit_tick、swing、skill、ult_ready、relic。其中 relic 也在局终 / 节点翻牌（endings.gd）响，crit_tick 也在寻访一处（headhunt.gd 787）响，但主要触发在局内，按局内算。
+- 主题专属音：sfx 不分主题（`game/themes/*` 下没有音效文件，sfx.gd 只有配乐按主题取），三批也没碰 `game/audio/music` 和 `game/themes`，不存在萨米 / 水月互相覆盖。
