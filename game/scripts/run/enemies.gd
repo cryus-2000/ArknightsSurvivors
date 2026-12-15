@@ -336,54 +336,73 @@ func update(dt: float) -> void:
 	var pt: int = Time.get_ticks_usec() if epf else 0
 	var pp := 0
 	# ---- A 决策段
+	# 屏幕外普通敌人隔帧决策（docs/443 §2，balance enemy/far_ai，缺省 0 = 关）：离队长横向 > enemy/far_ai_x 或纵向 > enemy/far_ai_y 世界像素的
+	# 普通怪（非 Boss / 精英 / 宝箱 / 友方 / 定点），按 (下标 + 帧号) 奇偶每两帧只走一次 A 段、步长用两帧之和；跳过的那帧沿用上次的速度进 B 段移动。
+	# 改变同 seed 结果（远处怪的计时与转向晚一帧）；OPT_FARAI 置位按关处理（--optab 同局量净差）
+	var far_on: bool = Bal.v("enemy/far_ai", 0.0) > 0.0 and not (g.opt_old & Game.OPT_FARAI)
+	var far_x: float = Bal.v("enemy/far_ai_x", 1000.0)
+	var far_y: float = Bal.v("enemy/far_ai_y", 560.0)
+	var fpar: int = g.frame_n & 1
 	for i in n:
 		_seg_on[i] = 0
 		var e: Dictionary = g.enemies[i]
 		if e.dead:
 			continue
-		e.age += dt
+		var edt: float = dt
+		if far_on and not e.boss and not e.elite and not e.chest and e.ai != "static" and not e.get("friendly", false):
+			var fo: Vector2 = g.ppos - e.pos
+			if absf(fo.x) > far_x or absf(fo.y) > far_y:
+				if (i & 1) == fpar:
+					e["fdt"] = float(e.get("fdt", 0.0)) + dt
+					_seg_v[i] = e.get("fv", Vector2.ZERO)
+					_seg_on[i] = 1
+					_seg_d[i] = fo.length()
+					continue
+			edt = dt + float(e.get("fdt", 0.0))
+			e["fdt"] = 0.0
+		e.age += edt
 		if float(e.get("set_t", 0.0)) > 0.0:
-			e.set_t = maxf(0.0, e.set_t - dt)
+			e.set_t = maxf(0.0, e.set_t - edt)
 			if e.set_t == 0.0:
 				e.weak = D.ENEMIES[e.type].get("weak", "")
 				g.vfx.add_alert(e.pos + Vector2(0, -24), "架起结束", Color(0.75, 0.8, 0.9), 13)
-		e.flash -= dt
-		e.jhit -= dt
+		e.flash -= edt
+		e.jhit -= edt
 		var stun0: float = e.stun
-		e.stun -= dt / g.control_mult
+		e.stun -= edt / g.control_mult
 		if stun0 > 0.0 and e.stun <= 0.0 and g.rfx.rule("ctrl_chain") > 0:
 			g.rfx.stun_ended(e)   # 高闪相机（docs/203）：眩晕自然结束时炸开
 		# 韧性钩子（docs/38 §1.5）：白名单 Boss 身上的眩晕一定来自玩家一方（Boss 自己的硬直写 break_t），换成韧性后清零，不会被锁死
 		if e.boss and e.stun > 0.0 and g.combat.tough_on(e):
 			g.combat.add_tough(e, e.stun * Bal.v("boss/tough_per_stun", 5.0))
 			e.stun = 0.0
-		e.squash -= dt
-		e.slow -= dt / g.control_mult
+		e.squash -= edt
+		e.slow -= edt / g.control_mult
 		if e.get("wind", 0.0) > 0.0:
-			e.wind -= dt
+			e.wind -= edt
 		if e.get("pose", 0.0) > 0.0:
-			e.pose -= dt
+			e.pose -= edt
 		if e.get("depart_t", 0.0) > 0.0:
-			e.depart_t -= dt   # 大群分批出发的等待（spawner._horde_loose，docs/158）：所有敌人统一在这里倒计时
+			e.depart_t -= edt   # 大群分批出发的等待（spawner._horde_loose，docs/158）：所有敌人统一在这里倒计时
 		# 不可索敌的第一形态仍参与公共动画计时；移动/治疗交给遭遇模块，不走敌对 AI 和接触伤害。
 		if (e.get("friendly", false) or e.get("ishar_p1", false)) and g.ishar != null:
-			g.ishar.step_ally(e, dt)
+			g.ishar.step_ally(e, edt)
 			continue
 		if e.type == "duck":
-			g.duck.step(e, dt)   # 鸭爵：自己跑，不走敌对 AI / 接触 / 远距回收（run/duck_lord.gd）
+			g.duck.step(e, edt)   # 鸭爵：自己跑，不走敌对 AI / 接触 / 远距回收（run/duck_lord.gd）
 			continue
 		if e.get("haste", 0.0) > 0.0:
-			e.haste -= dt
+			e.haste -= edt
 		if e.get("aura_weak", 0.0) > 0.0:
-			e.aura_weak -= dt
+			e.aura_weak -= edt
 		if e.get("lit", 0.0) > 0.0:
-			e.lit -= dt
+			e.lit -= edt
 		if e.get("requiem", 0.0) > 0.0:
-			e.requiem -= dt
+			e.requiem -= edt
 		# 流血（狙击干员）：每 0.5 秒结算一次
 		if e.get("bleed", 0.0) > 0.0:
-			e.bleed -= dt
-			e["bleed_t"] = e.get("bleed_t", 0.0) + dt
+			e.bleed -= edt
+			e["bleed_t"] = e.get("bleed_t", 0.0) + edt
 			if e.bleed_t >= 0.5:
 				e.bleed_t = 0.0
 				g.combat.damage(e, e.bleed_dps * 0.5, g.combat.make_hit("援护"))
@@ -392,8 +411,8 @@ func update(dt: float) -> void:
 					continue
 		# 侵蚀（排异·无解困境）：受控敌人每 0.5 秒受一次触手法术伤害
 		if e.get("corr_t", 0.0) > 0.0:
-			e.corr_t -= dt
-			e["corr_tick"] = e.get("corr_tick", 0.0) + dt
+			e.corr_t -= edt
+			e["corr_tick"] = e.get("corr_tick", 0.0) + edt
 			if e.corr_tick >= 0.5:
 				e.corr_tick = 0.0
 				g.combat.damage(e, e.corr_dmg, g.combat.make_hit("触手", ["corrode"]))
@@ -426,12 +445,12 @@ func update(dt: float) -> void:
 
 		# 生命持续流失（enemies.json hp_drain：每秒失去最大生命的比例；注亡拟嗣）
 		if _drain.has(e.type):
-			e.hp -= e.maxhp * float(_drain[e.type]) * dt
+			e.hp -= e.maxhp * float(_drain[e.type]) * edt
 			if e.hp <= 0.0:
 				e.dead = true
 				continue
 		if e.boss:
-			g.bai.boss_step(e, dt, dir, dist)
+			g.bai.boss_step(e, edt, dir, dist)
 		if e.dead:
 			continue
 
@@ -464,7 +483,7 @@ func update(dt: float) -> void:
 		if e.get("haste", 0.0) > 0.0:
 			spd *= 1.4
 		if g.foe != null:
-			spd = g.foe.enemy_spd(e, spd, dist, dt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
+			spd = g.foe.enemy_spd(e, spd, dist, edt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
 		var move_dir := dir
 		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_target；不突击时不调用、不抽随机数）
 		var ag = _sq.aggro_target(e) if _sq != null and _sq.stance == 1 else null
@@ -493,7 +512,7 @@ func update(dt: float) -> void:
 		var silenced: bool = float(e.get("silence_t", 0.0)) > g.t and not e.boss
 		sealed = sealed or silenced
 		var p0: int = Time.get_ticks_usec() if epf else 0
-		var ov: Vector2 = g.eai.pattern(e, dir, dist, dt, spd) if not held and not silenced and not (sealed and not e.boss and not g.eai.busy(e)) else Vector2.INF
+		var ov: Vector2 = g.eai.pattern(e, dir, dist, edt, spd) if not held and not silenced and not (sealed and not e.boss and not g.eai.busy(e)) else Vector2.INF
 		if epf:
 			pp += Time.get_ticks_usec() - p0
 		if ov != Vector2.INF:
@@ -515,7 +534,7 @@ func update(dt: float) -> void:
 						v += dir * spd
 					if e.set_t <= 0.0 and e.set_done:
 						e.weak = D.ENEMIES[e.type].get("weak", "")
-					e.cdt -= dt
+					e.cdt -= edt
 					if spd > 0.0 and dist < e.range and e.cdt <= 0.0 and (not e.boss or e.age >= 2.0) and not (g.beacon_sys != null and g.beacon_sys.ranged_held(e)) and not sealed:   # sealed：封印期间不远程开火（冷却留着）   # 圈内安全：读条期间远程杂兵不开火，冷却留着出圈即打（docs/49g）
 						if not e.boss and not e.get("shot_ready", false):
 							e["shot_ready"] = true
@@ -524,12 +543,14 @@ func update(dt: float) -> void:
 							e["shot_ready"] = false
 							e.cdt = e.cd * (0.82 if e.boss else g.enemy_ranged_cd_mult)   # 捕鳞蓑（docs/57 P5）：远程杂兵开火间隔
 							g.eai.shoot(e, dir)
-		e.kb = e.kb.move_toward(Vector2.ZERO, (float(e.get("dash_decel",900.0)) if e.get("kb_self",false) else 900.0) * dt)
+		e.kb = e.kb.move_toward(Vector2.ZERO, (float(e.get("dash_decel",900.0)) if e.get("kb_self",false) else 900.0) * edt)
 		if e.get("kb_self", false) and e.kb == Vector2.ZERO:
 			e.kb_self = false
 		_seg_v[i] = v
 		_seg_on[i] = 1
 		_seg_d[i] = dist
+		if far_on:
+			e["fv"] = v
 
 	if epf:
 		g.prof["en_pat"] = int(g.prof.get("en_pat", 0)) + pp
