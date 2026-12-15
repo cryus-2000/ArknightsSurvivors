@@ -1,25 +1,25 @@
 # touch_move
 # 参数：--headless --path /home/user/ArknightsSurvivors/game res://tests/touch_move_test.tscn -- --regression --seed=1 --touch
-# 用时 20 秒；结束时全机 Godot 3 个
+# 用时 13 秒；结束时全机 Godot 3 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 TOUCH MOVE 1280x720: visible=(1113.043, 626.087) ui_k=1.11 hud=(1000.0, 562.5001)
-TOUCH MOVE 1280x720 idx=0: dx=31.6 stick=0 vec=(0.849185, 0.0)
-TOUCH MOVE 1280x720 idx=5: dx=29.6 stick=0 vec=(-0.849185, 0.0)
-TOUCH MOVE 1280x720 idx=2147483000: dx=32.1 stick=0 vec=(0.849185, 0.0)
-TOUCH MOVE 1280x720 idx=-1294967296: dx=37.7 stick=0 vec=(-0.849185, 0.0)
-TOUCH MOVE 1280x720 idx=-1: dx=30.5 stick=0 vec=(0.849185, 0.0)
-TOUCH MOVE 1280x720 idx=-1294967297: dx=29.9 stick=0 vec=(-0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=0: dx=28.8 stick=0 vec=(0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=5: dx=30.4 stick=0 vec=(-0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=2147483000: dx=30.8 stick=0 vec=(0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=-1294967296: dx=36.8 stick=0 vec=(-0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=-1: dx=30.0 stick=0 vec=(0.849185, 0.0)
+TOUCH MOVE 1280x720 idx=-1294967297: dx=30.4 stick=0 vec=(-0.849185, 0.0)
 PF RUNRELEASE tex=0 audio=0
 TOUCH MOVE 1560x720: visible=(1356.522, 626.087) ui_k=1.15 hud=(1179.584, 544.4235)
 TOUCH MOVE 1560x720 idx=0: dx=29.2 stick=0 vec=(0.821896, 0.0)
-TOUCH MOVE 1560x720 idx=5: dx=30.4 stick=0 vec=(-0.821895, 0.0)
-TOUCH MOVE 1560x720 idx=2147483000: dx=30.6 stick=0 vec=(0.821896, 0.0)
-TOUCH MOVE 1560x720 idx=-1294967296: dx=29.8 stick=0 vec=(-0.821895, 0.0)
-TOUCH MOVE 1560x720 idx=-1: dx=28.6 stick=0 vec=(0.821896, 0.0)
-TOUCH MOVE 1560x720 idx=-1294967297: dx=29.5 stick=0 vec=(-0.821895, 0.0)
+TOUCH MOVE 1560x720 idx=5: dx=29.2 stick=0 vec=(-0.821895, 0.0)
+TOUCH MOVE 1560x720 idx=2147483000: dx=29.6 stick=0 vec=(0.821896, 0.0)
+TOUCH MOVE 1560x720 idx=-1294967296: dx=29.6 stick=0 vec=(-0.821895, 0.0)
+TOUCH MOVE 1560x720 idx=-1: dx=29.6 stick=0 vec=(0.821896, 0.0)
+TOUCH MOVE 1560x720 idx=-1294967297: dx=29.6 stick=0 vec=(-0.821895, 0.0)
 PF RUNRELEASE tex=0 audio=0
 TOUCH MOVE: 0 failures
 
