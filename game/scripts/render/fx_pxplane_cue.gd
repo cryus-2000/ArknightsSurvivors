@@ -84,7 +84,14 @@ static func _who(r, to: String):
 
 
 static func _add(r, it: Dictionary) -> void:
-	if r.cues.size() >= CAP:
+	var cap: int = CAP
+	var w = r.g.world
+	if w != null and w.late_k > 0.0:
+		# 后期减量（docs/443 §3，同 docs/293 A 版口径：只减数量、不降亮度）：同屏上限 32 → render/late_fx_cue_cap（16），火花颗数 × late_fx_cue_sparks（0.5）
+		cap = int(round(lerpf(float(CAP), w.late_fx_v("cue_cap", 16.0), w.late_k)))
+		if it.has("n"):
+			it.n = maxi(1, int(round(float(it.n) * lerpf(1.0, w.late_fx_v("cue_sparks", 0.5), w.late_k))))
+	while r.cues.size() >= cap and not r.cues.is_empty():
 		r.cues.pop_front()
 	r.cues.append(it)
 

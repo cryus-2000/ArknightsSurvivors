@@ -533,6 +533,7 @@ func draw_world() -> void:
 	tell_fill = Dc.p("tell_fill_k")
 	tell_edge = Dc.p("tell_edge_k")
 	_draw_warns_auras()
+	_pk("warns")
 	if not _dbg_foe:
 		# 预警绘制若追加了新特效，本帧仍能看到它。
 		_draw_ground_foe_fx(_ground_foe if g.fx.size() == ground_count else g.fx)
@@ -670,15 +671,20 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 			if not f.has("cd"):
 				f["cd"] = GroundCrack.build(f.pos, f.r, f.get("ang"), f.get("opts", {}))
 			GroundCrack.draw(f.cd, f.max - f.life, clampf(f.life / f.max, 0.0, 1.0), f.col, _gc_sink, float(f.get("grow_t", 0.06)), float(f.get("hot", 1.0)))
+			if g.prof_on:
+				g.prof["gfn_crack"] = int(g.prof.get("gfn_crack", 0)) + 1000
+	_pk("gf_crack")
 	var pvr: Rect2 = view_rect(60.0)
 	for f in candidates:
 		if f.kind == "src_pool" and f.life > 0.0 and pvr.has_point(f.pos):
 			_draw_src_pool(f)
 	tb_flush()
+	_pk("gf_pool")
 	for sh in (g.shocks if not _dbg_shock else []):
 		if sh.get("ground", false):
 			_draw_shock(sh)
 	BossBeam.draw_ground(g)   # 骑士寒气圈（docs/142b §3.1）
+	_pk("gf_shock")
 	draw_warn_outlines(true)
 
 

@@ -94,12 +94,12 @@ static func _sk_arc(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: fl
 	_sk_arc_new(pv, cv, c, R, a0, a1, w, col, hi, lo, seed, taper)
 
 
-static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float, seed: float, taper: bool) -> Array:
+static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float, seed: float, taper: bool, dec := 1) -> Array:
 	var bt: int = _sk_beat(pv)
 	if bt != pv._sk_ac_beat:
 		pv._sk_ac_beat = bt
 		pv._sk_ac.clear()
-	var key := [a0, a1, n, w, px, seed, taper]
+	var key := [a0, a1, n, w, px, seed, taper, dec]
 	var e = pv._sk_ac.get(key)
 	if e != null:
 		return e
@@ -117,7 +117,7 @@ static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float
 	for i in n + 1:
 		var u: float = float(i) / float(n)
 		var a: float = a0 + span * u
-		var th: float = w * px * (pow(maxf(0.0, sin(PI * u)), 0.55) if taper else 1.0) * (0.82 + 0.36 * _sk_h(pv, i / 3, seed))
+		var th: float = w * px * (pow(maxf(0.0, sin(PI * u)), 0.55) if taper else 1.0) * (0.82 + 0.36 * _sk_h(pv, (i * dec) / 3, seed))   # dec：分段减半时按原来的第 i × dec 点取粗细起伏
 		th = maxf(th, px * 0.5) if taper else th
 		ths[i] = th
 		ca[i] = cos(a)
@@ -137,7 +137,11 @@ static func _sk_arc_new(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w
 	var px: float = g.PX
 	var span: float = a1 - a0
 	var n: int = clampi(int(absf(span) * R / (px * 3.0)), 3, 72)
-	var geo: Array = _sk_arc_geo(pv, a0, a1, n, w, px, seed, taper)
+	var dec := 1
+	if not (g.opt_old & g.OPT_SKARC) and n >= 8:
+		dec = 2   # docs/443 §3：分段减半（每段约 6 美术像素，弦高 < 0.1 像素，吸附到 2 像素格后同形）
+		n = n / 2
+	var geo: Array = _sk_arc_geo(pv, a0, a1, n, w, px, seed, taper, dec)
 	var ca: PackedFloat64Array = geo[0]
 	var sa: PackedFloat64Array = geo[1]
 	var ths: PackedFloat64Array = geo[2]
