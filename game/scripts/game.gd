@@ -579,6 +579,7 @@ const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面
 const OPT_CUERING := 4398046511104   # 成长节点提示环（render/fx_pxplane_cue._ring，docs/443 §3）：方向表按格数缓存、同一层相邻两步吸附到同一格时只画一次；置位走旧写法（每步三格照画）。不透明时逐像素相同
 const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段。画面近似
 const OPT_FARAI := 17592186044416   # 屏幕外普通敌人隔帧决策（run/enemies.gd A 段，balance enemy/far_ai，docs/443 §2）：置位按关处理，供 --optab 同局量净差
+const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）

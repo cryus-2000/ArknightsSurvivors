@@ -94,6 +94,9 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 	if hot > 0.0:
 		glow = maxf(glow, a * hot)
 	var dark := Color(0.045, 0.035, 0.04, 0.9 * al)
+	if grow >= 1.0 and sink is TbSink and not (sink.w.g.opt_old & 35184372088832):   # OPT_GCRACK
+		_draw_fast(cd, sink, a, al, glow, c, hot, dark)
+		return
 	# 裂缝：逐段画实心梯形（中心线两侧按该点半宽展开）
 	for sg in cd.segs:
 		var pts: PackedVector2Array = sg.pts
@@ -133,6 +136,69 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 		sink.line(ctr + (ln[0] - ctr) * sc, ctr + (ln[1] - ctr) * sc, Color(0.16, 0.13, 0.13, 0.8 * al), 1.0)
 
 
+## 长满后的快速写法（docs/443 §3，进阶杂兵 Ⅱ 局后期每帧 4 条左右、逐段 200 多次画线调用）：几何与下面逐段写法相同
+## （同一个 TriBatch.line_q / fan 算式、同一最小线宽），按层缓存成整组三角形（外发光带 / 暗色裂缝 / 亮芯 / 碎坑 / 坑心 / 坑内裂纹），
+## 每帧只按本帧透明度填一次颜色。差别只在层间次序：旧写法逐段交错（第 i 段的发光带、暗缝、亮芯，再第 i+1 段），这里整层先后画，接缝处叠放略有不同
+const _TB = preload("res://scripts/render/tri_batch.gd")
+
+static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c: Color, hot: float, dark: Color) -> void:
+	var key: int = 1 if hot > 0.0 else 0
+	var fc = cd.get("fast")
+	if fc == null or int(fc[0]) != key:
+		var mw: float = sink.w._tbb.min_w
+		var tb_h = _TB.new()
+		var tb_d = _TB.new()
+		var tb_g = _TB.new()
+		for tb in [tb_h, tb_d, tb_g]:
+			tb.min_w = mw
+		for sg in cd.segs:
+			var pts: PackedVector2Array = sg.pts
+			var ws: PackedFloat32Array = sg.ws
+			for i in pts.size() - 1:
+				var p0: Vector2 = pts[i]
+				var p1: Vector2 = pts[i + 1]
+				var d: Vector2 = p1 - p0
+				if d.length() < 1.0:
+					continue
+				var nrm: Vector2 = d.normalized().orthogonal()
+				if hot > 0.0:
+					tb_h.line_q(p0, p1, Color.WHITE, ws[i] * 2.0 + 4.0)
+				if ws[i] + ws[i + 1] < 1.2:
+					tb_d.line_q(p0, p1, Color.WHITE, 1.0)
+				else:
+					tb_d.fan(PackedVector2Array([p0 + nrm * ws[i], p1 + nrm * ws[i + 1], p1 - nrm * ws[i + 1], p0 - nrm * ws[i]]), Color.WHITE)
+				if ws[i] > 1.4 or hot > 0.0:
+					tb_g.line_q(p0, p1, Color.WHITE, maxf(1.0, ws[i] * (0.6 if hot <= 0.0 else 0.8)))
+		var tb_r = _TB.new()
+		var tb_c = _TB.new()
+		var tb_i = _TB.new()
+		for tb in [tb_r, tb_c, tb_i]:
+			tb.min_w = mw
+		var ring: PackedVector2Array = cd.ring
+		if not ring.is_empty():
+			var ctr: Vector2 = cd.center
+			tb_r.fan(ring, Color.WHITE)
+			var core := PackedVector2Array()
+			for v in ring:
+				core.append(ctr + (v - ctr) * 0.55)
+			tb_c.fan(core, Color.WHITE)
+			for ln in cd.inner:
+				tb_i.line_q(ln[0], ln[1], Color.WHITE, 1.0)
+		fc = [key, tb_h.pts, tb_d.pts, tb_g.pts, tb_r.pts, tb_c.pts, tb_i.pts]
+		cd["fast"] = fc
+	var cols: Array = [Color(c.r * 1.3, c.g * 1.2, c.b * 1.2, 0.45 * a * hot), dark,
+		Color(c.r * 1.6, c.g * 1.4, c.b * 1.2, (0.75 if hot <= 0.0 else 0.95) * glow),
+		Color(0.06, 0.05, 0.05, al), Color(0.02, 0.015, 0.02, al), Color(0.16, 0.13, 0.13, 0.8 * al)]
+	for k in 6:
+		var pts: PackedVector2Array = fc[k + 1]
+		if pts.is_empty() or (k == 0 and hot <= 0.0) or (k == 2 and glow <= 0.0):
+			continue
+		var cs := PackedColorArray()
+		cs.resize(pts.size())
+		cs.fill(cols[k])
+		sink.tris(pts, cs)
+
+
 ## 写进干员的绘制入口 owner.cv（编队合批画布 characters/batch_canvas.gd，没有时是 g）；每次现取，不缓存画布对象
 class CvSink:
 	var _owner: WeakRef
@@ -159,3 +225,5 @@ class TbSink:
 		w.tb_poly(pts, col)
 	func line(a: Vector2, b: Vector2, col: Color, wd: float) -> void:
 		w.tb_line(a, b, col, wd)
+	func tris(p: PackedVector2Array, c: PackedColorArray) -> void:
+		w._tbb.tris(p, c)
