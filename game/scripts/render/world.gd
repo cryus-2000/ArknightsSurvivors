@@ -1657,7 +1657,7 @@ func _sorted_fast(evr: Rect2) -> bool:
 					var tx := Time.get_ticks_usec() if g.prof_on else 0
 					_pxp_sorted(ob)
 					if g.prof_on:
-						g.prof_add("se_pxp", tx)
+						g.prof_add("sp_" + str(ob.get("oid", "")), tx)
 		else:
 			for i in v:
 				_se_draw(objs[i], kind[i])

@@ -1402,10 +1402,16 @@ func draw_ground_fx() -> void:
 func draw_entities_floor() -> void:
 	cv.begin()   # 合批（性能 9/30）：几何图形攒成一批，画贴图前自动提交
 	var d0: float = g.world.fx_dim
+	var fpf: bool = g.prof_on   # --prof：地面层按干员细分（fl_<编号> 地面特效 / pf_<编号> 地面粒子）
 	for o in _fx_order():
 		_op_dim(o, d0)
+		var t0 := Time.get_ticks_usec() if fpf else 0
 		o.draw_entities_floor()
+		if fpf:
+			t0 = g.prof_add("fl_" + str(o.id), t0)
 		o.draw_pfx(true)
+		if fpf:
+			g.prof_add("pf_" + str(o.id), t0)
 	g.world.fx_dim = d0
 	cv.mute = false
 	cv.set_mod(1.0, 0.0)
