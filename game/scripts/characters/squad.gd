@@ -433,6 +433,8 @@ func update(dt: float) -> void:
 		g.ult.tick(dt)   # 终结技 / 连携技（docs/198）：在 follow 之前，连携位移当帧生效
 	else:
 		Synergy.tick(self, dt)
+	if pf:
+		t0 = g.prof_add("sf_ult", t0)
 	var bl: bool = _blink_on()
 	if bl:
 		_blink_pre()
@@ -440,6 +442,8 @@ func update(dt: float) -> void:
 	if Tactics.sub("escort") and g.demo_op == "" and ops.size() > 1:
 		escort_dir = Tactics.threat_dir(g, escort_dir, dt)
 		esc = Tactics.escort_offsets(self, escort_dir)   # 随行 = 护卫阵型：按职业站位（docs/209 §1.2）
+	if pf:
+		t0 = g.prof_add("sf_tactics", t0)
 	for o in ops:
 		o.follow(dt, g.ppos if o.is_leader else g.ppos + esc.get(o, _slot_offset(o.slot)))
 	if bl:

@@ -1101,11 +1101,15 @@ func _draw_placed_top() -> void:
 ## 预警分类 → Boss 招式预警填充（render/telegraph_draw；敌方顶层开着时挪到 draw_top）→ 巢涌者光环 → 灯标 → 藏品特效 → 商人
 func _draw_warns_auras() -> void:
 	classify_tells()   # 先判哪些预警会打到主控（可读性 1.1.1）：地面填充 / 轮廓 / 冲刺线都读这个结果
+	_pk("wa_classify")
 	if not _ft_on:
 		_draw_warn_fills()
+	_pk("wa_fills")
 	if not _dbg_aura:
 		AuraDraw.draw_nest_auras(self)
+	_pk("wa_nest")
 	AuraDraw.draw_beacons(self)
+	_pk("wa_beacons")
 	if not _dbg_friend:
 		g.rfx.draw()   # 藏品特效（--clutterdbg=nofriend 量测时不画；只画不抽随机数）
 	if not g.merchant.is_empty():
@@ -1837,11 +1841,15 @@ func _draw_overlays_shield_drones() -> void:
 			tb_line(t4[q], t4[(q + 1) % 4], wcc, 1.0)
 	weak_marks.clear()
 	tb_flush()
+	_pk("sd_weak")
 	g.squad.draw_skill_over()
+	_pk("sd_skill_over")
 	if g.ult != null:
 		g.ult.draw_world(self)   # 终结技瞄准指示 + 程序占位图形（docs/198 原型）
+	_pk("sd_ult")
 	ShieldDraw.draw_shield(self)
 	draw_panel_grace()
+	_pk("sd_shield")
 	# 无人机：影子 + 光晕一批 → 机体贴图（同贴图连续，自动合批）→ 核心亮点一批（性能 docs/50 §9 ②：原来每架 4 次绘制调用）
 	for dr in g.drones:
 		tb_circle(dr.pos + Vector2(0, 96), 9.0, Color(0, 0, 0, 0.35), 0.4, 14)
@@ -2573,6 +2581,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.has("barren"):
 		_act_mod = _act_mod * BARREN_MOD   # 漫灌加出来的大群（docs/425 §12.6）：本体略灰略暗，每帧乘、不进画法缓存签名
 	if not dc_on or not _dc_ok(e):
+		if g.prof_on:
+			g.prof["edn_full"] = int(g.prof.get("edn_full", 0)) + 1000   # --prof：本帧走原路径（不进画法缓存）的敌人只数 × 1000
 		_draw_enemy_full(e)
 		return
 	# 移动判定写回（和 _draw_enemy_full 同一段，每帧都要做）

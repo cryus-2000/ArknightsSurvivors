@@ -2639,7 +2639,9 @@ func _update(dt: float) -> void:
 		return
 	if mode == Mode.PLAY and not trial.active:
 		telemetry.tick(dt)   # 真实玩家局的整局指标；机器人局由 autotest 按原节奏驱动
+	_pm("pre_tel")
 	sync_stats()
+	_pm("pre_sync")
 	var mv := Vector2(   # 移动四向按按键表（可改键，缺省 WASD + 方向键）
 		float(PlayKeys.held("right")) - float(PlayKeys.held("left")),
 		float(PlayKeys.held("down")) - float(PlayKeys.held("up")))
@@ -2657,6 +2659,7 @@ func _update(dt: float) -> void:
 		mv = Vector2.from_angle(t * 0.4)
 	if ult_bench != null:
 		mv = Vector2.ZERO   # 终结技对齐测试（run/ult_bench.gd）：队长站在场景中心不动
+	_pm("pre_bot")
 	move_in = mv
 	if mode == Mode.BALANCE and autotest_sys.want_dash:
 		autotest_sys.want_dash = false
