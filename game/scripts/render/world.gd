@@ -494,6 +494,7 @@ func _pk(k: String) -> void:
 
 
 func draw_world() -> void:
+	PxShape.fast = not (g.opt_old & Game.OPT_PXSHAPE)   # docs/444：硬边像素环 / 折线整组就地提交
 	bbv2.world_atlases.clear()
 	_pk("")
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
