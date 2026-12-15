@@ -193,8 +193,31 @@ static func _sk_band_pts(pv: P, cv, pts: PackedVector2Array, m: int, col: Color)
 			var k: int = i * 2
 			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
 		pv._sk_idx[m] = idx
+	if _sk_inbatch(pv.g, cv):
+		# docs/444 OPT_SKBATCH：同一组三角形（下标表 [k, k+1, k+2, k+1, k+3, k+2] 的次序）直接展开接进批，不再先交批、单独提交
+		var q := PackedVector2Array()
+		q.resize((m - 1) * 6)
+		for i in m - 1:
+			var k: int = i * 2
+			var j: int = i * 6
+			q[j] = pts[k]
+			q[j + 1] = pts[k + 1]
+			q[j + 2] = pts[k + 2]
+			q[j + 3] = pts[k + 1]
+			q[j + 4] = pts[k + 3]
+			q[j + 5] = pts[k + 2]
+		var qc := PackedColorArray()
+		qc.resize(q.size())
+		qc.fill(col)
+		cv.add_quads(q, qc)
+		return
 	var cols := PackedColorArray([col])
 	cv.add_tris(pts, cols, idx)
+
+
+## 合批画布在合批阶段（active）时，大网格改为展开进批（docs/444 OPT_SKBATCH）；不在合批阶段 / 旧写法照原路 add_tris
+static func _sk_inbatch(g, cv) -> bool:
+	return not (g.opt_old & g.OPT_SKBATCH) and cv is RefCounted and bool(cv.get("active"))
 
 
 static func _sk_arc_old(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: float, col: Color, hi: Color, lo: Color, seed: float, taper := true) -> void:
@@ -292,6 +315,30 @@ static func _sk_grad(pv: P, cv, c: Vector2, r0: float, r1: float, col: Color, a0
 			pts2[i * 2 + 1] = ((c + Vector2(gc2[i] * rr0, gs2[i] * rr0 * SK_SY)) / 2.0).round() * 2.0
 			cols2[i * 2] = co
 			cols2[i * 2 + 1] = ci
+		if _sk_inbatch(g, cv):
+			# docs/444 OPT_SKBATCH：按下标表同序展开成三角形接进批（原来索引数 > 96 时合批画布先交批、再单独提交一次）
+			var q := PackedVector2Array()
+			var qc := PackedColorArray()
+			q.resize(n * 6)
+			qc.resize(n * 6)
+			for i in n:
+				var k: int = i * 2
+				var k2: int = ((i + 1) % n) * 2
+				var j: int = i * 6
+				q[j] = pts2[k]
+				q[j + 1] = pts2[k + 1]
+				q[j + 2] = pts2[k2]
+				q[j + 3] = pts2[k + 1]
+				q[j + 4] = pts2[k2 + 1]
+				q[j + 5] = pts2[k2]
+				qc[j] = co
+				qc[j + 1] = ci
+				qc[j + 2] = co
+				qc[j + 3] = ci
+				qc[j + 4] = ci
+				qc[j + 5] = co
+			cv.add_quads(q, qc)
+			return
 		cv.add_tris(pts2, cols2, gt[2])
 		return
 	var pts := PackedVector2Array()
