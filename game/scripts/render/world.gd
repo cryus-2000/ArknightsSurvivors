@@ -543,7 +543,9 @@ func draw_world() -> void:
 	_pk("gems")
 	var evr: Rect2 = view_rect(ENTITY_MARGIN)   # 屏幕外的敌人不画影子、不进排序（性能，协调人 9/30；绘制只改画面，不影响模拟）
 	_build_vis(evr)
+	_pk("vis")
 	_draw_squad_pools()
+	_pk("pools")
 	_draw_shadows(evr)
 	_pk("shadows")
 	if g.state == Game.S.OPENING:
@@ -1521,7 +1523,9 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 func _draw_shadows(evr: Rect2) -> void:
 	g.boss_intro.draw_world()   # Boss 登场：脚下聚光圈 + 扩散环（合批；没有登场时直接返回）
 	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * 1.3)
+	_pk("shd_pre")
 	g.squad.draw_auras()
+	_pk("shd_auras")
 	var stx: Texture2D = g.tex.get("shadow")
 	if stx != null and not _dbg_enemy:
 		var ens: Array = _vis_ent if _vis_on else g.enemies
@@ -1537,9 +1541,11 @@ func _draw_shadows(evr: Rect2) -> void:
 			var sc2: float = Game.PX * er / 10.0 * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0)
 			var size := dims * sc2
 			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, er * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
+	_pk("shd_enemy")
 	g.squad.draw_shadows()
 	if g.knight.alive:
 		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)
+	_pk("shd_squad")
 	g.squad.draw_entities_floor()
 
 
@@ -1626,7 +1632,10 @@ func _sorted_fast(evr: Rect2) -> bool:
 			var ob = objs[v]
 			match kind[v]:   # 同 _se_draw（常见情形内联，省一次函数调用）
 				0:
+					var te := Time.get_ticks_usec() if g.prof_on else 0
 					draw_enemy(ob)
+					if g.prof_on:
+						g.prof_add("se_enemy", te)
 				5:
 					var d0: float = fx_dim
 					fx_dim = d0 * (lead_dim if ob.is_leader else mate_dim)
@@ -1645,7 +1654,10 @@ func _sorted_fast(evr: Rect2) -> bool:
 					if not _dbg_ground:
 						g.map.draw_sort_prop(ob)
 				7:
+					var tx := Time.get_ticks_usec() if g.prof_on else 0
 					_pxp_sorted(ob)
+					if g.prof_on:
+						g.prof_add("se_pxp", tx)
 		else:
 			for i in v:
 				_se_draw(objs[i], kind[i])
