@@ -1,7 +1,7 @@
 extends Control
 ## 危机合约三屏（docs/425 §10，协调人 11-30 口径；12-03 由原型 contract_demo.gd 接成真功能）：通道主页 / 条目板 / 合约结算（两段）。
 ## 标题页浮层（title._open_contract），按 1280×720 设计坐标画、整体等比缩进当前窗口；条目表 contract_data.gd，玩法与纪录 core/contract.gd。
-##   主页：本主题合约徽记、本主题最高合约等级与队长 + 分段刻度 + 上次合约、排行（开榜前放示例占位行，标「示例 · 下次更新开放」）；「进入合约」→ 条目板（通道未开放时置灰）。
+##   主页：本主题合约徽记、本主题最高合约等级与队长 + 分段刻度 + 上次合约、排行（Toy 开榜：真榜 + 垫底成绩；itch 网页 / 桌面没有全服榜，12-15 起换本机「我的纪录」前 5 局）；「进入合约」→ 条目板（通道未开放时置灰）。
 ##   12-08 用户删记录徽记、不做赛季、不要推荐线（docs/425 §14.8）：主页原「下一刻度 / 还差 N 级」一块换成「上次合约」，徽记样张模式删。
 ##   条目板：点格亮级 / 再点取消；Ⅲ 级未解锁显示锁（逐条解锁：带这一条 Ⅱ 级通关一次）；「开始行动」→ Contract.arm → 标题页选队长（不经难度页，底板固定常规）。
 ##   结算（12-03 用户：两段合成一页）：局终回标题时 title._ready 取 Contract.take_result 打开；左栏等级 + 六维雷达 + 签名，右侧队长大台 + 队员阶梯（整数倍、接地阴影、伤害占比），底部已处理合约；「再次作战」（原「同合约再来」，12-04 改名）→ 选队长。
@@ -422,7 +422,6 @@ func _mmss(s: float) -> String:
 # 压在一块更黑的斜切大底上；斜底右缘红带当左右分界；右半 = 排行一整块（第 1 名大一号独立一行、2–3 名次一级、4 名起紧凑）。
 # 「进入合约」只留左栏成绩下面一个（底栏只剩返回）：主按钮紧跟它要进的那份成绩，免得两处同名按钮。
 
-const HUB_DEMO_BOARD := [["示例博士", 38], ["示例博士", 35], ["示例博士", 31], ["示例博士", 27], ["示例博士", 24], ["示例博士", 20]]
 const HUB_SPLIT := 770.0   # 斜底右缘顶端 x（底端 = 这个值 − 70）
 
 
@@ -605,23 +604,21 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	_bottom(c, vs, "", "")
 
 
-## 右：排行。开榜前全是示例占位（压暗 + 「示例」标），开榜后（§11.7）换真数据。
+## 右：排行（Toy 开榜时的真榜 + 垫底成绩，§11.7；非 Toy 版走 _hub_mine「我的纪录」）。
 ## 三级：第 1 名大一号（头像 56、数字 4 倍、红描边红底条）> 2、3 名（头像 38、名次白牌）> 4 名起紧凑（头像 26）
 func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0) -> void:
 	var p := CU.P(c)
 	# 开榜且在 Toy 上：真榜 + 垫底成绩合排取前五（Contract.board_rows）；--ccboard 在桌面看开榜样子（只有垫底行）
-	var demo := not (Contract.board_live() or Cfg.dev_args().has("--ccboard"))
-	var rows: Array = HUB_DEMO_BOARD if demo else Contract.board_rows(5)
+	# 12-15 用户：itch 网页 / 桌面没有全服榜，不再放示例，换成本机「我的纪录」
+	if not (Contract.board_live() or Cfg.dev_args().has("--ccboard")):
+		_hub_mine(c, lr)
+		return
+	var rows: Array = Contract.board_rows(5)
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
 	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "排行", 24, CU.WHITE)
 	TUI.ptext(self, c, Vector2(lr.position.x + 78, lr.position.y + 32), "RANKING", 1.5, CU.GREY2, 1, 0)
-	if demo:
-		var tg := Rect2(lr.end.x - 66, lr.position.y + 17, 50, 26)
-		CU.panel(self, c, tg, 1, CU.PANEL, CU.RED_HI, 1)
-		CU.txt(self, font, tg.get_center(), "示例", 14, CU.RED_HI, 1)
-		CU.txt(self, font, Vector2(tg.position.x - 12, tg.get_center().y), "下次更新开放 · 以下为示例", 13, CU.GREY2, 2)
 	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
-	var dk := func(col: Color) -> Color: return col.lerp(CU.PANEL, 0.4) if demo else col
+	var dk := func(col: Color) -> Color: return col
 	var y := lr.position.y + 70
 	for i in rows.size():
 		var row: Array = rows[i]
@@ -689,8 +686,86 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 	else:
 		CU.txt(self, font, av2.get_center(), "博", 18, CU.GREY, 1)
 	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), "我的最高" + ((" · 总用时 " + _mmss(best_t)) if best > 0 and best_t >= 0.0 else ""), 17, CU.WHITE)
-	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y + 13), "未上榜 · 开榜后通关自动提交" if demo else "已提交", 12, Color(CU.WHITE, 0.6))
+	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y + 13), "已提交", 12, Color(CU.WHITE, 0.6))
 	TUI.ptext(self, c, Vector2(me.end.x - 16, me.get_center().y), str(best) if best > 0 else "-", 3.5, CU.WHITE, 1, 2)
+
+
+## 本机通关局（Contract.my_runs）；截图可用 --ccruns=<等级>:<队长 id>:<秒>;… 假一份，--ccruns=none 看空纪录（只影响显示）
+func _hub_runs() -> Array:
+	for a in Cfg.dev_args():
+		if a.begins_with("--ccruns="):
+			var out: Array = []
+			for it in a.substr(9).split(";", false):
+				var q := it.split(":")
+				if q.size() >= 1 and int(q[0]) > 0:
+					out.append({"lv": int(q[0]), "cid": q[1] if q.size() > 1 else "", "t": float(q[2]) if q.size() > 2 else -1.0, "date": "12-%02d" % (14 - out.size())})
+			return out
+	return Contract.my_runs()
+
+
+## 右（非 Toy 版，12-15 用户）：「我的纪录」——本主题本机最好的 5 局（按 score_of：等级优先、同级比用时），排版沿用排行三级；
+## 没有纪录一行空状态；底部一行小字指向 B站版的全服排行
+func _hub_mine(c: Dictionary, lr: Rect2) -> void:
+	var p := CU.P(c)
+	var runs: Array = _hub_runs().slice(0, 5)
+	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
+	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "我的纪录", 24, CU.WHITE)
+	TUI.ptext(self, c, Vector2(lr.position.x + 20 + CU.txt_w(font, "我的纪录", 24) + 12, lr.position.y + 32), "RECORDS", 1.5, CU.GREY2, 1, 0)
+	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
+	CU.txt(self, font, Vector2(lr.get_center().x, lr.end.y - 26), "全服排行在 B站版", 13, CU.GREY2, 1)
+	if runs.is_empty():
+		if _q(0.32, 0.2) > 0.0:
+			CU.txt(self, font, Vector2(lr.get_center().x, lr.position.y + 150), "暂无通关纪录", 17, CU.GREY, 1)
+		return
+	var y := lr.position.y + 70
+	for i in runs.size():
+		var r: Dictionary = runs[i]
+		var tier := 0 if i == 0 else (1 if i < 3 else 2)
+		var h: float = [86.0, 60.0, 46.0][tier]
+		var avs: float = [58.0, 38.0, 26.0][tier]
+		var rr := Rect2(lr.position.x + 12, y, lr.size.x - 24, h)
+		y += h + (10.0 if tier == 0 else 6.0)
+		if not _red_wipe(c, rr, _q(0.32 + i * 0.07, 0.24)):   # 逐行红带切入，同排行
+			continue
+		if tier == 0:
+			CU.panel(self, c, rr, 2, Color8(44, 20, 22), CU.RED, 1)
+			CU.panel(self, c, Rect2(rr.position.x, rr.position.y, 5 * p, rr.size.y), 0, CU.RED_HI)
+		else:
+			CU.panel(self, c, rr, 1, Color8(36, 36, 42) if tier == 1 else Color8(26, 26, 30))
+		var rx := rr.position.x + (22.0 if tier == 0 else 20.0)
+		if tier == 0:
+			var rk := Rect2(rx - 6, rr.get_center().y - 22, 40, 44)
+			CU.panel(self, c, rk, 2, CU.RED)
+			TUI.ptext(self, c, rk.get_center(), "1", 4.0, CU.WHITE, 1, 1)
+			rx = rk.end.x + 14
+		elif tier == 1:
+			var rk := Rect2(rx - 6, rr.get_center().y - 14, 28, 28)
+			CU.panel(self, c, rk, 1, CU.WHITE)
+			TUI.ptext(self, c, rk.get_center(), str(i + 1), 2.5, Color8(16, 16, 20), 1, 1)
+			rx = rk.end.x + 12
+		else:
+			TUI.ptext(self, c, Vector2(rx + 8, rr.get_center().y), str(i + 1), 2.0, CU.GREY, 1, 1)
+			rx += 30
+		# 队长头像
+		var cid := str(r.cid)
+		var av := Rect2(rx, rr.get_center().y - avs * 0.5, avs, avs)
+		CU.panel(self, c, av, 1, Color8(14, 14, 16), CU.WHITE if tier == 0 else (CU.GREY if tier == 1 else CU.GREY2), 1)
+		var idle := _op_idle(cid) if cid != "" else {}
+		if idle.has("tex"):
+			OpFig.draw(self, idle, Rect2(av.position.x + 2, av.position.y + 2, av.size.x - 4, av.size.y - 4), 0, Color(1, 1, 1, 1))
+		# 队长名 + 用时 · 日期
+		var tx := av.end.x + 12
+		var nm := _op_name(cid) if cid != "" else "—"
+		var ts := _mmss(float(r.t)) if float(r.t) >= 0.0 else "--:--"
+		if tier == 2:
+			CU.txt(self, font, Vector2(tx, rr.get_center().y), nm, 14, CU.GREY)
+			TUI.ptext(self, c, Vector2(rr.end.x - 72, rr.get_center().y), ts, 1.5, CU.GREY2, 1, 2)
+		else:
+			CU.txt(self, font, Vector2(tx, rr.get_center().y - (12 if tier == 0 else 8)), nm, 20 if tier == 0 else 16, CU.WHITE)
+			var sub := "总用时 " + ts + ((" · " + str(r.date)) if str(r.date) != "" else "")
+			CU.txt(self, font, Vector2(tx, rr.get_center().y + (14 if tier == 0 else 11)), sub, 13 if tier == 0 else 12, CU.GREY2)
+		TUI.ptext(self, c, Vector2(rr.end.x - 14, rr.get_center().y), str(int(r.lv)), [5.0, 3.0, 2.0][tier], CU.WHITE if tier < 2 else CU.GREY, 1, 2)
+		_tail_draw()
 
 
 # ---------------------------------------------------------------- ② 条目板

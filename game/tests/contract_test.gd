@@ -248,6 +248,19 @@ func _finish() -> void:
 	Contract.finish(g9, true)
 	var r9 := Contract.take_result()
 	check(absf(float(r9.get("t", -1.0)) - 640.0) < 0.01 and absf(float(Contract.record().get("top_t", -1.0)) - 640.0) < 0.01, "通关用时取击破时刻 640，不取局终 642.7，实为 %s" % r9.get("t", -1.0))
+	# 我的纪录（12-15 用户，非 Toy 版主页）：本主题通关局按 score_of 排，失败局不进；旧存档只有 top 时补一条；最多留 RUNS_KEEP 局
+	var mr: Array = Contract.my_runs()
+	check(mr.size() == 3 and absf(float(mr[0].t) - 640.0) < 0.01 and absf(float(mr[2].t) - 690.0) < 0.01, "我的纪录 = 三局通关按用时排（640 / 655 / 690），失败局不进，实为 %s" % str(mr))
+	var mo: Array = Contract.my_runs({"top": 9, "top_t": -1.0, "top_cid": "skadi", "top_date": "12-01"})
+	check(mo.size() == 1 and int(mo[0].lv) == 9 and str(mo[0].cid) == "skadi", "旧存档没有 runs：由 top 补一条")
+	for k in Contract.RUNS_KEEP + 2:
+		var gk := FakeG.new()
+		Contract.arm({"active": 1, "stim": 1})
+		Contract.apply(gk)
+		gk.t = 700.0 + k
+		Contract.finish(gk, true)
+		Contract.take_result()
+	check(Contract.my_runs().size() == Contract.RUNS_KEEP and absf(float(Contract.my_runs()[0].t) - 640.0) < 0.01, "最多留 RUNS_KEEP 局，最好的不被挤掉")
 	Bal.run_over({})
 	# §14.5 v0.5：S5 测出 < 1 级的条目下板（SHELVED），不再写覆盖层；在板的新条目照常写
 	var cd0 := Bal.v("dash/cd", 1.2)
