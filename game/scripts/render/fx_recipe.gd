@@ -728,7 +728,10 @@ static func _share(game, nmax: int, n: int) -> int:
 
 ## 地面层（data_operator.draw_entities_floor 接管时调；敌人之下）：熔岩裂网、地裂、尘环、墨环、咒域、号令波、铭文
 func draw_floor(o) -> void:
+	var qt: int = Time.get_ticks_usec() if g.prof_on else 0
 	_step()
+	if g.prof_on:
+		g.prof_add("rc_step", qt)   # --prof（docs/443）
 	if o.pos == Vector2.INF:
 		return
 	if Pxp.owns_id(g, str(o.id)):

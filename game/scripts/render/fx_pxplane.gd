@@ -877,7 +877,10 @@ func _life(k: String, fps_cap: float) -> float:
 
 ## 地面层（data_operator.draw_entities_floor → fx_recipe.draw_floor 转来）：贴地件、潮刃 / 浪墙的地面尾迹
 func draw_floor(o) -> void:
+	var qt: int = Time.get_ticks_usec() if g.prof_on else 0   # --prof：px_step / px_cue（docs/443）
 	_step()
+	if g.prof_on:
+		qt = g.prof_add("px_step", qt)
 	if str(o.id) == "mizuki" and o.hw.has("mz"):
 		_MZ()._smz(self)._h3mz_draw_keep(o)   # 缠住标记 / 触手桩范围 / 灯火圈：状态件，接管时照画（docs/261）
 	if mode() != 1:
@@ -885,6 +888,9 @@ func draw_floor(o) -> void:
 	var cv = o.cv
 	var id: String = str(o.id)
 	CUE.floor_layer(self, o)
+	if g.prof_on:
+		g.prof_add("px_cue", qt)
+		g.prof["pxn_cue"] = int(g.prof.get("pxn_cue", 0)) + cues.size() * 1000
 	if id == "hoshiguma":
 		_HSG()._floor_hsg(self, o)
 		return
