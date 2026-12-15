@@ -44,27 +44,9 @@ static func disc(ci, p: Vector2, r: float, col: Color, sy := 1.0) -> void:
 		y += G
 
 
-## docs/444 OPT_PXSHAPE：画在 CanvasItem 上时，ring / line 的整组方块写成三角形就地一次提交（画布上的位置与逐块 draw_rect 相同，
-## 方块位置同 block() 算式）；world.draw_world 每帧按 g.opt_old 设 fast
-static var fast := true
-static var _tb = null
-
-
-static func _direct(ci) -> bool:
-	if not fast or not (ci is CanvasItem):
-		return false
-	if _tb == null:
-		_tb = load("res://scripts/render/tri_batch.gd").new()
-	return true
-
-
 ## 断续像素环：块边 s，沿半径 r（纵向 × sy）排开，rot 起始角；gap = 每几块空一块（0 = 不空）
 static func ring(ci, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot := 0.0, gap := 3, seed := 0) -> void:
 	if r < 2.0:
-		return
-	if _direct(ci):
-		ring_tb(_tb, p, r, s, col, sy, rot, gap, seed)
-		_tb.flush(ci)
 		return
 	var ss: float = _sz(s)
 	var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
@@ -126,9 +108,6 @@ static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, r
 static func line(ci, pts: PackedVector2Array, s: float, col: Color) -> void:
 	var ss: float = _sz(s)
 	var step: float = maxf(G, ss * 0.5)
-	if _direct(ci):
-		_line_direct(ci, pts, ss, step, col)
-		return
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
@@ -136,38 +115,6 @@ static func line(ci, pts: PackedVector2Array, s: float, col: Color) -> void:
 		var n: int = maxi(1, int(L / step))
 		for k in n + 1:
 			block(ci, a.lerp(b, float(k) / float(n)), ss, col)
-
-
-## line 的快速写法：方块与次序同上（block(ci, a.lerp(b, k / n), ss, col)），写成三角形一次提交
-static func _line_direct(ci, pts: PackedVector2Array, ss: float, step: float, col: Color) -> void:
-	var q := PackedVector2Array()
-	var hs := Vector2(ss, ss) * 0.5
-	var sz := Vector2(ss, ss)
-	for i in pts.size() - 1:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var L: float = a.distance_to(b)
-		var n: int = maxi(1, int(L / step))
-		var k0: int = q.size()
-		q.resize(k0 + (n + 1) * 6)
-		for k in n + 1:
-			var c: Vector2 = a.lerp(b, float(k) / float(n)) - hs
-			var a0 := Vector2(floorf(c.x / G) * G, floorf(c.y / G) * G)
-			var b0: Vector2 = a0 + sz
-			var j: int = k0 + k * 6
-			q[j] = a0
-			q[j + 1] = Vector2(b0.x, a0.y)
-			q[j + 2] = b0
-			q[j + 3] = a0
-			q[j + 4] = b0
-			q[j + 5] = Vector2(a0.x, b0.y)
-	if q.is_empty():
-		return
-	var cs := PackedColorArray()
-	cs.resize(q.size())
-	cs.fill(col)
-	_tb.tris(q, cs)
-	_tb.flush(ci)
 
 
 ## n 块碎块从 p 往外推：u = 进度 0..1（推远、缩小）；dist 最远距离；s 初始块边；seed 定方向
