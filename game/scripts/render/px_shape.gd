@@ -57,6 +57,53 @@ static func ring(ci, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot 
 		block(ci, p + Vector2(cos(a) * r, sin(a) * r * sy), ss, col)
 
 
+## ring 的快速写法（docs/444，OPT_NESTAURA）：同一组方块、同一次序，不逐块 draw_rect，而是写成三角形追加进 tb（render/tri_batch.gd），
+## 调用方在原来那批 draw_rect 的位置一次提交。角度表 TAU × (i + 0.25 × _h(seed + i)) / n 按 (seed, n) 缓存（与原算式逐位相同，
+## 只是把 rot 之外的部分先算好）；方块位置 = block() 同一算式（snap(p + 偏移 − 半边)），矩形三角形点序同 TriBatch.rect
+static var _ang := {}
+
+static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot := 0.0, gap := 3, seed := 0) -> void:
+	if r < 2.0:
+		return
+	var ss: float = _sz(s)
+	var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
+	var key := Vector2i(seed, n)
+	var base = _ang.get(key)
+	if base == null:
+		if _ang.size() > 512:
+			_ang.clear()
+		base = PackedFloat64Array()
+		base.resize(n)
+		for i in n:
+			base[i] = TAU * (float(i) + 0.25 * _h(seed + i)) / float(n)
+		_ang[key] = base
+	var pts := PackedVector2Array()
+	pts.resize(n * 6)
+	var k := 0
+	var hs := Vector2(ss, ss) * 0.5
+	for i in n:
+		if gap > 0 and i % gap == gap - 1:
+			continue
+		var a: float = rot + base[i]
+		var q: Vector2 = p + Vector2(cos(a) * r, sin(a) * r * sy) - hs
+		var a0 := Vector2(floorf(q.x / G) * G, floorf(q.y / G) * G)
+		var b0: Vector2 = a0 + Vector2(ss, ss)
+		pts[k] = a0
+		pts[k + 1] = Vector2(b0.x, a0.y)
+		pts[k + 2] = b0
+		pts[k + 3] = a0
+		pts[k + 4] = b0
+		pts[k + 5] = Vector2(a0.x, b0.y)
+		k += 6
+	if k == 0:
+		return
+	pts.resize(k)
+	var cs := PackedColorArray()
+	cs.resize(k)
+	cs.fill(col)
+	tb.tris(pts, cs)
+
+
 ## 像素折线：沿每段每 step 放一块边长 s 的方块
 static func line(ci, pts: PackedVector2Array, s: float, col: Color) -> void:
 	var ss: float = _sz(s)

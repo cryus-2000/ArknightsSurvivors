@@ -269,7 +269,7 @@ static func _ring_fast(r, ci, c: Vector2, rr: float, n: int, px: float, dk: Colo
 
 ## 四角准星快速写法（docs/443 §3）：格子、次序、颜色与下面逐格 r._px 的旧写法相同（每格 = batch_canvas.draw_rect 的 _quad 点序），
 ## 只是直接写进一个数组、一次 add_quads（原来每个准星 160 次 _px → draw_rect → 新建小数组）
-static func _mark_fast(ci, cc: Vector2, h: float, px: float, dk: Color, lt: Color, mc: Color) -> void:
+static func _mark_fast(ci, cc: Vector2, h: float, px: float, dk: Color, lt: Color, mc: Color, direct := false) -> void:
 	var pts := PackedVector2Array()
 	var cls := PackedColorArray()
 	pts.resize(160 * 6)
@@ -287,7 +287,15 @@ static func _mark_fast(ci, cc: Vector2, h: float, px: float, dk: Color, lt: Colo
 					k = _qpx(pts, cls, k, pv + Vector2(sx * px, 0), px, dk)
 					k = _qpx(pts, cls, k, ph, px, cj)
 					k = _qpx(pts, cls, k, pv, px, cj)
+	if direct:
+		_submit(ci, pts, cls)
+		return
 	ci.add_quads(pts, cls)
+
+
+## 直接画在画布上（排序层传的是世界画布 g.wcv，不是批画布）：三角形就地一次提交，画布上的位置与逐格 draw_rect 相同（docs/444 OPT_CUEUP）
+static func _submit(ci, pts: PackedVector2Array, cls: PackedColorArray) -> void:
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), pts, cls)
 
 
 ## 一格像素（同 fx_pxplane._px：位置吸附到 2 像素格、边长 PX）按 batch_canvas._quad 的点序写进数组，返回新的写入位置
@@ -303,6 +311,29 @@ static func _qpx(pts: PackedVector2Array, cls: PackedColorArray, k: int, p: Vect
 	for j in 6:
 		cls[k + j] = col
 	return k + 6
+
+
+## 火花（ring / in / burst）直接画在画布上时的快速写法（docs/444 OPT_CUEUP）：每颗火花的位置、颜色、先后与下面逐颗 r._px 相同
+## （_px = draw_rect(Rect2(_snap(p), (PX, PX)))，矩形三角形点序同 batch_canvas._quad），全部写进一个数组就地一次提交；_glow 照旧逐颗登记
+static func _sparks_direct(r, ci, c: Vector2, n: int, R0: float, R1: float, u: float, sd: int, px: float, lt: Color, mc: Color, col: Color) -> void:
+	var tail: bool = u < 0.5
+	var pts := PackedVector2Array()
+	var cls := PackedColorArray()
+	var per: int = 12 if tail else 6
+	pts.resize(n * per)
+	cls.resize(n * per)
+	var k := 0
+	var e: float = 1.0 - (1.0 - u) * (1.0 - u)
+	for q in n:
+		var ang: float = TAU * (float(q) + _h(sd + q) * 0.6) / float(maxi(1, n))
+		var sp: float = lerpf(R0, R1, e) * (0.8 + 0.4 * _h(sd + 31 * q))
+		var dv := Vector2(cos(ang), sin(ang) * SY)
+		var p: Vector2 = c + dv * sp + Vector2(0, -6.0 - 10.0 * u)
+		k = _qpx(pts, cls, k, p, px, lt)
+		if tail:
+			k = _qpx(pts, cls, k, p - dv * px, px, mc)
+			r._glow(p, col)
+	_submit(ci, pts, cls)
 
 
 ## 立起层：火花、准星、光点（fx_pxplane.sort_items 收进来，按脚底 y 排序）
@@ -334,6 +365,9 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 			var n: int = int(it.n)
 			var R0: float = float(it.r0) if sh != "in" else float(it.r)
 			var R1: float = float(it.r) * (1.35 if sh != "in" else 0.25)
+			if n > 0 and ci is CanvasItem and not (r.g.opt_old & r.g.OPT_CUEUP):
+				_sparks_direct(r, ci, c, n, R0, R1, u, sd, px, lt, mc, col)
+				return
 			for k in n:
 				var ang: float = TAU * (float(k) + _h(sd + k) * 0.6) / float(maxi(1, n))
 				var sp: float = lerpf(R0, R1, 1.0 - (1.0 - u) * (1.0 - u)) * (0.8 + 0.4 * _h(sd + 31 * k))
@@ -349,8 +383,9 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 			var cc: Vector2 = c + Vector2(0, -er * 0.55)
 			var dk: Color = col.darkened(0.6)
 			dk.a = a
-			if ci is RefCounted and bool(ci.get("active")) and not (r.g.opt_old & r.g.OPT_CUERING):
-				_mark_fast(ci, cc, h, px, dk, lt, mc)   # docs/443 §3：同一组格子、同一次序，整组进批
+			var md: bool = ci is CanvasItem and not (r.g.opt_old & r.g.OPT_CUEUP)   # 排序层直接画在世界画布：整组就地提交（docs/444）
+			if md or ci is RefCounted and bool(ci.get("active")) and not (r.g.opt_old & r.g.OPT_CUERING):
+				_mark_fast(ci, cc, h, px, dk, lt, mc, md)   # docs/443 §3：同一组格子、同一次序，整组进批
 				if u < 0.5:
 					r._glow(cc, col)
 				return
