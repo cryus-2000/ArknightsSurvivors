@@ -332,6 +332,9 @@ func update(dt: float) -> void:
 	_ab_e.clear()
 	_ab_o.clear()
 	var _sq = g.get("squad")
+	var pf: bool = g.prof_on   # --prof：敌人段细分（en_a / en_pat / en_b / en_c / en_afx / en_grid）
+	var pt: int = Time.get_ticks_usec() if pf else 0
+	var pp := 0
 	# ---- A 决策段
 	for i in n:
 		_seg_on[i] = 0
@@ -485,7 +488,10 @@ func update(dt: float) -> void:
 		# 沉默（silence_t，乌尔比安锚链拖回）：非 Boss 不走特殊招式（起手中的已在拖回时打断，所以不留 busy 例外）、不远程开火；照常移动与接触
 		var silenced: bool = float(e.get("silence_t", 0.0)) > g.t and not e.boss
 		sealed = sealed or silenced
+		var p0: int = Time.get_ticks_usec() if pf else 0
 		var ov: Vector2 = g.eai.pattern(e, dir, dist, dt, spd) if not held and not silenced and not (sealed and not e.boss and not g.eai.busy(e)) else Vector2.INF
+		if pf:
+			pp += Time.get_ticks_usec() - p0
 		if ov != Vector2.INF:
 			v += ov
 		elif not held:
@@ -521,11 +527,16 @@ func update(dt: float) -> void:
 		_seg_on[i] = 1
 		_seg_d[i] = dist
 
+	if pf:
+		g.prof["en_pat"] = int(g.prof.get("en_pat", 0)) + pp
+		pt = g.prof_add("en_a", pt)
 	# ---- B 运动段（docs/101 B8：段首把热字段读进平行数组，核心只读写数组，段尾写回字典；核心将来换原生 EnemyCore.step，OPT_CPP 对照）
 	_hot_gather(n)
 	if not _motion_native(n, dt):
 		_motion_core(n, dt)
 	_hot_scatter(n)
+	if pf:
+		pt = g.prof_add("en_b", pt)
 
 	# ---- C 结算段
 	var dv := 0
@@ -602,6 +613,8 @@ func update(dt: float) -> void:
 			g.combat.lose_hp(6.0 * dt, "tear", true)
 			g.hurt_flash = max(g.hurt_flash, 0.05)
 
+	if pf:
+		pt = g.prof_add("en_c", pt)
 	build_grid()   # 移动后重建网格：之后的干员索敌 / 子弹 / 敌弹查询用本帧新位置（docs/101 §3.4 ⑧）
 
 
