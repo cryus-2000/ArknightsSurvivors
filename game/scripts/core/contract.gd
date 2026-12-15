@@ -122,12 +122,16 @@ static func finish(g, won: bool) -> void:
 		"date": Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("-", "/").replace("T", " "),
 		"share": _dmg_share(g), "stat": _op_stat(g)}
 	if won:
+		var rs := my_runs(rec)
 		# 只记本主题最高一局（等级优先、同级比用时，§14.2）；每名队长的纪录徽记 12-08 用户删，荣誉只留排行榜
 		if better(lv, tt, prev, prev_t):
 			rec["top"] = lv
 			rec["top_t"] = tt
 			rec["top_cid"] = cid
 			rec["top_date"] = str(rec.pending.date).substr(5, 5).replace("/", "-")
+		# 本主题前 RUNS_KEEP 局（12-15 用户：非 Toy 版主页排行改「我的纪录」）；旧存档没有 runs 时拿 top 补一条（rs 在改 top 之前取）
+		rs.append({"lv": lv, "t": tt, "cid": cid, "date": str(rec.pending.date).substr(5, 5).replace("/", "-")})
+		rec["runs"] = _sort_runs(rs).slice(0, RUNS_KEEP)
 		# 按条目记最高通关级（§11.4，用户 12-06 定：带某条 Ⅱ 级通关一次，这一条的 Ⅲ 级就开）
 		var tb: Dictionary = _tier_rec(rec)
 		for eid in pk:
@@ -136,6 +140,33 @@ static func finish(g, won: bool) -> void:
 	_save_record(rec)
 	if won and lv > 0:
 		submit_score(score_of(lv, tt))
+
+
+## 本主题通关局（12-15「我的纪录」）：[{lv, t（旧纪录 −1）, cid, date}]，按 score_of 从高到低。旧存档只有 top 一局时由它补一条
+const RUNS_KEEP := 10
+
+static func my_runs(rec := {}) -> Array:
+	if rec.is_empty():
+		rec = record()
+	var out: Array = []
+	var rs = rec.get("runs", null)
+	if rs is Array:
+		for r in rs:
+			if r is Dictionary and int(r.get("lv", 0)) > 0:
+				out.append({"lv": int(r.lv), "t": float(r.get("t", -1.0)), "cid": str(r.get("cid", "")), "date": str(r.get("date", ""))})
+	elif int(rec.get("top", 0)) > 0:
+		out.append({"lv": int(rec.top), "t": float(rec.get("top_t", -1.0)), "cid": str(rec.get("top_cid", "")), "date": str(rec.get("top_date", ""))})
+	return _sort_runs(out)
+
+
+static func _sort_runs(rs: Array) -> Array:
+	rs.sort_custom(func(a, b): return _run_score(a) > _run_score(b))
+	return rs
+
+
+## 旧纪录没有用时（t < 0）：同级排在有用时的后面
+static func _run_score(r: Dictionary) -> int:
+	return score_of(int(r.lv), float(r.t)) if float(r.t) >= 0.0 else int(r.lv) * 10000
 
 
 ## 新纪录判定（§14.2）：等级更高，或等级相同且用时更短。旧纪录没有用时（t < 0）时同级算不上更好（不覆盖、不报新纪录）
@@ -232,7 +263,7 @@ static func take_result() -> Dictionary:
 
 
 ## 本主题纪录：{"top": 最高, "top_t": 最高那局的通关总用时（秒，§14.2；旧纪录没有）, "top_cid" / "top_date": 那局的队长与日期,
-## "tier": {条目: 最高通关级}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
+## "runs": 本主题前 RUNS_KEEP 局通关（my_runs），"tier": {条目: 最高通关级}, "last": 上次组合, "armed": 已出发的组合, "pending": 待结算}
 static func record() -> Dictionary:
 	var all = Cfg.contract_rec
 	if not (all is Dictionary):
