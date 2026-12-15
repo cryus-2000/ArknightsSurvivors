@@ -7,8 +7,8 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 PF OUTRUN dropped=1
 PF FXLAZY t=0.0 wisadel n=1 ms=0
-PF TEXLAZY t=100.0 e_path ms=14
-PF TEXLAZY t=200.0 e_saint ms=8
+PF TEXLAZY t=100.0 e_path ms=13
+PF TEXLAZY t=200.0 e_saint ms=7
 PF MEMGUARD total=0MB -> 清缓存 t=0
 PF MEMGUARD total=530MB -> 清缓存 t=0
 PF MEMGUARD total=640MB -> 分辨率缩放 t=0
