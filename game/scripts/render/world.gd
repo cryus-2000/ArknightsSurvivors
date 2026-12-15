@@ -618,6 +618,7 @@ func _draw_mires() -> void:
 	var bubbles: Array = []
 	var mote_budget: int = MIRE_MOTE_MAX if g.vfx.ambient_ok() and g.vfx._kv("mire_motes", 3.0) > 0.0 else 0   # docs/54 溟痕光尘（高画质、非触屏）
 	var vr0: Rect2 = view_rect(4.0)
+	g.map.mire_group_begin()   # docs/444 OPT_MIREMERGE：互不重叠的相邻几片溟痕的格合成一次提交
 	for m in g.mires:
 		# 屏幕外的溟痕不画（性能，docs/50 §11；贴图 ±1.15 r、判定圈 r + 0.75，外扩到 1.2 r 再加 4 像素，屏幕内画面不变）
 		var mr: float = float(m.r) * 1.2
@@ -628,6 +629,7 @@ func _draw_mires() -> void:
 				_mire_bubbles(m, bubbles)
 			if mote_budget > 0:
 				mote_budget -= g.vfx.mire_motes(m, mote_budget)
+	g.map.mire_group_end()
 	tb_flush()
 	if not _dbg_mire:
 		_draw_mire_bubbles(bubbles)

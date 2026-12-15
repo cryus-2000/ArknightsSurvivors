@@ -1303,6 +1303,9 @@ func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) ->
 	if cells.size() < 3:
 		cells.append(_mire_geo(cells))
 	var geo: Array = cells[2]
+	if _mg_on:
+		_mire_group_add(geo, f, col, glow, gc)
+		return
 	var ci: RID = g.get_canvas_item()
 	var cs := PackedColorArray([col])
 	var pb: PackedVector2Array = geo[0]
@@ -1315,6 +1318,73 @@ func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) ->
 		RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), pe, cs, geo[4 + f], PackedInt32Array(), PackedFloat32Array(), _mire_edge.get_rid())
 		if glow and _mire_edge_e != null:
 			g.glow_tex_next.append([_mire_edge_e, pe, geo[4 + f], gc, true])
+
+
+## 溟痕格合并提交（docs/444，OPT_MIREMERGE）：原来每片溟痕两次 canvas_item_add_triangle_array（内区 → 围边），网页上每次都要新建一组顶点数组 / 缓冲。
+## world._draw_mires 期间开组：一片溟痕的包围盒和组里已有的任何一片都不相交时并进组（内区、围边各自接在组尾，顶点色逐顶点填同一颜色），
+## 相交就先把组提交掉再开新组。组内各片互不重叠，所以「各片内区全部 → 各片围边全部」与「逐片内区 → 围边」画出来逐像素相同；
+## 跨组的先后与原来相同。光学发光层的条目照旧逐片排（optical 另画一遍，顺序不变）
+var _mg_on := false
+var _mg_boxes: Array = []
+var _mg_b := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
+var _mg_e := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
+
+
+func mire_group_begin() -> void:
+	_mg_on = mire_v2 and g.world != null and g.world.wd_new(4) and not (g.opt_old & g.OPT_MIREMERGE)
+
+
+func mire_group_end() -> void:
+	_mire_group_flush()
+	_mg_on = false
+
+
+func _mire_group_add(geo: Array, f: int, col: Color, glow: bool, gc: Color) -> void:
+	if geo.size() < 7:
+		var bb := Rect2()
+		var first := true
+		for arr in [geo[0], geo[3]]:
+			for p in arr:
+				if first:
+					bb = Rect2(p, Vector2.ZERO)
+					first = false
+				else:
+					bb = bb.expand(p)
+		geo.append(bb)
+	var box: Rect2 = geo[6]
+	for b in _mg_boxes:
+		if (b as Rect2).intersects(box, true):
+			_mire_group_flush()
+			break
+	_mg_boxes.append(box)
+	for spec in [[_mg_b, 0, _mire_ab_e], [_mg_e, 3, _mire_edge_e]]:
+		var grp: Array = spec[0]
+		var i0: int = spec[1]
+		var pp: PackedVector2Array = geo[i0]
+		if pp.is_empty():
+			continue
+		var uv: PackedVector2Array = geo[i0 + 1 + f]
+		grp[0].append_array(pp)
+		grp[1].append_array(uv)
+		var cs := PackedColorArray()
+		cs.resize(pp.size())
+		cs.fill(col)
+		grp[2].append_array(cs)
+		if glow and spec[2] != null:
+			g.glow_tex_next.append([spec[2], pp, uv, gc, true])
+
+
+func _mire_group_flush() -> void:
+	_mg_boxes.clear()
+	var ci: RID = g.get_canvas_item()
+	for spec in [[_mg_b, _mire_ab], [_mg_e, _mire_edge]]:
+		var grp: Array = spec[0]
+		if (grp[0] as PackedVector2Array).is_empty():
+			continue
+		RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), grp[0], grp[2], grp[1], PackedInt32Array(), PackedFloat32Array(), (spec[1] as Texture2D).get_rid())
+		grp[0] = PackedVector2Array()
+		grp[1] = PackedVector2Array()
+		grp[2] = PackedColorArray()
 
 
 ## [内区顶点, 内区 UV（帧 0）, 内区 UV（帧 1）, 围边顶点, 围边 UV（帧 0）, 围边 UV（帧 1）]；源 / 目标矩形与 draw_mire_cells 逐格写法同一算式
