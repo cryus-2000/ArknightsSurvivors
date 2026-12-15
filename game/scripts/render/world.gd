@@ -2585,6 +2585,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if not dc_on or not _dc_ok(e):
 		if g.prof_on:
 			g.prof["edn_full"] = int(g.prof.get("edn_full", 0)) + 1000   # --prof：本帧走原路径（不进画法缓存）的敌人只数 × 1000
+			var why: String = "edw_" + (_dc_why(e) if dc_on else "off")
+			g.prof[why] = int(g.prof.get(why, 0)) + 1000
 		_draw_enemy_full(e)
 		return
 	# 移动判定写回（和 _draw_enemy_full 同一段，每帧都要做）
@@ -2637,6 +2639,33 @@ func _dc_ok(e: Dictionary) -> bool:
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
 	return true
+
+
+## --prof：走原路径的原因（与 _dc_ok 同序逐项判，只计数，edw_<原因>）
+func _dc_why(e: Dictionary) -> String:
+	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
+		return "elite"
+	if e.get("dcs", false):
+		return "fixed"
+	if e.wind > 0.0 or e.dash_w > 0.0 or e.dash_t > 0.0 or e.enraged or e.wake_t > 0.0:
+		return "wind"
+	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
+		return "nova"
+	if (e.squash > 0.0 or e.air > 0.0) and (g.opt_old & 8589934592):
+		return "squash"
+	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
+		return "part"
+	if e.has("vis_act"):
+		return "vis"
+	if float(e.get("hatch_until", 0.0)) > g.t:
+		return "hatch"
+	if e.tex_attack and (g.t < e.atk_until or float(e.get("shot_wind_until", 0.0)) > g.t):
+		return "atk"
+	if float(e.get("chop_t", -1.0)) >= 0.0:
+		return "chop"
+	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3:
+		return "lean"
+	return "burst"
 
 
 ## 缓存内容：[0..7] 签名，[8] 贴图名，[9] 帧数，[10] 帧率，[11] 颜色，[12] 缩放（已除高清倍率），[13] 锚点，[14] 相对 e.pos 的偏移，

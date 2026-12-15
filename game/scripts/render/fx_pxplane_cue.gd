@@ -329,6 +329,8 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 	mc.a = a
 	var c: Vector2 = _pos(it)
 	var sd: int = int(it.seed)
+	if r.g.prof_on:   # --prof：立起层提示按形状计数（cun_<形状> × 1000）
+		r.g.prof["cun_" + sh] = int(r.g.prof.get("cun_" + sh, 0)) + 1000
 	match sh:
 		"ring", "in", "burst":
 			var n: int = int(it.n)
