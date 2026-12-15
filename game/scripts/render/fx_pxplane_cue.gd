@@ -86,7 +86,7 @@ static func _who(r, to: String):
 static func _add(r, it: Dictionary) -> void:
 	var cap: int = CAP
 	var w = r.g.world
-	if w != null and w.late_k > 0.0:
+	if w != null and w.late_k > 0.0 and not (r.g.opt_old & r.g.OPT_CUERING):   # OPT_CUERING 置位时也关掉这条（同局轮换量合计收益）
 		# 后期减量（docs/443 §3，同 docs/293 A 版口径：只减数量、不降亮度）：同屏上限 32 → render/late_fx_cue_cap（16），火花颗数 × late_fx_cue_sparks（0.5）
 		cap = int(round(lerpf(float(CAP), w.late_fx_v("cue_cap", 16.0), w.late_k)))
 		if it.has("n"):
