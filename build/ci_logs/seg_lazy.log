@@ -1,6 +1,6 @@
 # seg_lazy
 # 参数：--headless --path /home/user/ArknightsSurvivors/game -- --balance --seed=1 --op=irene --squad=mizuki,saria --norecruit --bot=expert --maxt=60 --relics=all --maxprog --sptest --seglog --novalidate
-# 用时 15 秒；结束时全机 Godot 3 个
+# 用时 19 秒；结束时全机 Godot 4 个
 
 ## stdout
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
@@ -8,45 +8,45 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 PF OUTRUN dropped=1
 PF FXLAZY t=0.0 mizuki n=8 ms=4
 SEGLOAD seg_mizuki ob_hw.gd:529<ob_hw.gd:65<data_operator.gd:102<
-SEGLOAD seg_mizuki data_operator.gd:1371<squad.gd:1350<game.gd:2907<
-PF FXLAZY t=0.0 saria n=9 ms=3
+SEGLOAD seg_mizuki data_operator.gd:1371<squad.gd:1354<game.gd:2912<
+PF FXLAZY t=0.0 saria n=9 ms=2
 SEGLOAD seg_saria ob_hw.gd:1139<ob_hw.gd:66<data_operator.gd:102<
 SEGLOAD seg_mizuki ob_hw.gd:641<ob_hw.gd:257<data_operator.gd:1117<
 SEGLOAD seg_saria ob_hw.gd:1416<ob_hw.gd:259<data_operator.gd:1117<
 SEGLOAD seg_mizuki ob_hw.gd:631<ob_hw.gd:269<data_operator.gd:1752<
-SEGLOAD seg_saria data_operator.gd:1964<world.gd:1604<world.gd:1565<
-SEGLOAD seg_texas data_operator.gd:1165<world.gd:1649<world.gd:1565<
+SEGLOAD seg_saria data_operator.gd:1964<world.gd:1618<world.gd:1579<
+SEGLOAD seg_texas data_operator.gd:1165<world.gd:1663<world.gd:1579<
 SEGLOAD seg_irene data_operator.gd:1323<character.gd:2710<data_operator.gd:1176<
-SEGLOAD seg_exusiai data_operator.gd:1925<squad.gd:1503<world.gd:1840<
+SEGLOAD seg_exusiai data_operator.gd:1925<squad.gd:1507<world.gd:1855<
 SEGLOAD seg_exusiai data_operator.gd:177<ob_hw.gd:694<ob_hw.gd:617<
 SEGLOAD seg_mizuki ob_hw.gd:623<ob_hw.gd:250<data_operator.gd:1936<
 SEGLOAD seg_saria ob_hw.gd:1338<ob_hw.gd:252<data_operator.gd:1936<
-SEGLOAD seg_mizuki ob_hw.gd:651<data_operator.gd:1246<squad.gd:1491<
-SEGLOAD seg_exusiai data_operator.gd:1941<hud_bars.gd:547<hud_v3.gd:418<
+SEGLOAD seg_mizuki ob_hw.gd:651<data_operator.gd:1246<squad.gd:1495<
+SEGLOAD seg_exusiai data_operator.gd:1941<hud_bars.gd:547<hud_v3.gd:425<
 SEGLOAD seg_irene ob_hw.gd:568<ob_hw.gd:207<data_operator.gd:286<
 SEGLOAD seg_irene ob_hw.gd:569<ob_hw.gd:207<data_operator.gd:286<
 SEGLOAD seg_irene ob_hw.gd:571<ob_hw.gd:207<data_operator.gd:286<
 SEGLOAD seg_irene ob_hw.gd:572<ob_hw.gd:207<data_operator.gd:286<
 SEGLOAD seg_irene ob_hw.gd:573<ob_hw.gd:207<data_operator.gd:286<
-SEGLOAD seg_texas data_operator.gd:500<data_operator.gd:292<squad.gd:477<
-SEGLOAD seg_angelina data_operator.gd:1814<data_operator.gd:296<squad.gd:477<
-SEGLOAD seg_exusiai data_operator.gd:300<squad.gd:477<game.gd:2749<
-SEGLOAD seg_texas data_operator.gd:305<squad.gd:477<game.gd:2749<
-SEGLOAD seg_mizuki data_operator.gd:295<squad.gd:477<game.gd:2749<
-SEGLOAD seg_mizuki ob_hw.gd:2058<data_operator.gd:322<squad.gd:477<
+SEGLOAD seg_texas data_operator.gd:500<data_operator.gd:292<squad.gd:481<
+SEGLOAD seg_angelina data_operator.gd:1814<data_operator.gd:296<squad.gd:481<
+SEGLOAD seg_exusiai data_operator.gd:300<squad.gd:481<game.gd:2754<
+SEGLOAD seg_texas data_operator.gd:305<squad.gd:481<game.gd:2754<
+SEGLOAD seg_mizuki data_operator.gd:295<squad.gd:481<game.gd:2754<
+SEGLOAD seg_mizuki ob_hw.gd:2058<data_operator.gd:322<squad.gd:481<
 SEGLOAD seg_saria ob_hw.gd:1232<ob_hw.gd:209<data_operator.gd:286<
-SEGLOAD seg_saria ob_hw.gd:1197<data_operator.gd:325<squad.gd:477<
+SEGLOAD seg_saria ob_hw.gd:1197<data_operator.gd:325<squad.gd:481<
 SEGLOAD seg_texas data_operator.gd:1310<native_motion.gd:65<data_operator.gd:287<
 SEGLOAD seg_irene ob_hw.gd:2099<ob_hw.gd:2065<data_operator.gd:322<
 SEGLOAD seg_saria ob_hw.gd:1252<data_operator.gd:780<data_operator.gd:1010<
-SEGLOAD seg_texas data_operator.gd:1013<character.gd:1376<squad.gd:444<
+SEGLOAD seg_texas data_operator.gd:1013<character.gd:1376<squad.gd:448<
 SEGLOAD seg_saria ob_hw.gd:1250<data_operator.gd:780<data_operator.gd:1010<
-SEGLOAD seg_irene data_operator.gd:983<character.gd:1376<squad.gd:444<
+SEGLOAD seg_irene data_operator.gd:983<character.gd:1376<squad.gd:448<
 SEGLOAD seg_irene ob_hw.gd:583<data_operator.gd:777<data_operator.gd:1010<
 SEGLOAD seg_irene ob_hw.gd:585<data_operator.gd:777<data_operator.gd:1010<
-SEGLOAD seg_exusiai data_operator.gd:1042<squad.gd:1355<combat.gd:1327<
+SEGLOAD seg_exusiai data_operator.gd:1042<squad.gd:1359<combat.gd:1327<
 SEGLOAD seg_mizuki ob_hw.gd:603<data_operator.gd:777<data_operator.gd:1048<
-PF PAUSEFONT t=2 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=18 open_max_ms=20.0 resume_max_ms=49.1
+PF PAUSEFONT t=2 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=18 open_max_ms=28.7 resume_max_ms=38.4
 ENDEV deal m1 ["incident/tinder", "incident/watcher"] t=55.0 cur=resolve relics=["220", "221", "222", "223", "225", "238", "239", "240", "242"]
 ENDEV flip 0 incident tinder t=55.0 cur=resolve relics=["220", "221", "222", "223", "225", "238", "239", "240", "242"]
 ENDEV open tinder t=55.0 cur=resolve relics=["220", "221", "222", "223", "225", "238", "239", "240", "242"]
