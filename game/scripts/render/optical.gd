@@ -618,7 +618,7 @@ func _draw_glow() -> void:
 	var gci: RID = glow_node.get_canvas_item()
 	for q in g.glow_tex_cur:
 		if q.size() == 5:   # 溟痕一整片的贴图三角形（map._mire_cells_tri，docs/319 §22 ③）
-			RenderingServer.canvas_item_add_triangle_array(gci, PackedInt32Array(), q[1], PackedColorArray([q[3]]), q[2], PackedInt32Array(), PackedFloat32Array(), (q[0] as Texture2D).get_rid())
+			RenderingServer.canvas_item_add_triangle_array(gci, PackedInt32Array(), q[1], q[3] if q[3] is PackedColorArray else PackedColorArray([q[3]]), q[2], PackedInt32Array(), PackedFloat32Array(), (q[0] as Texture2D).get_rid())   # 第 4 项为逐顶点色：溟痕合并组（map._mire_group_flush，docs/444）
 			continue
 		glow_node.draw_texture_rect_region(q[0], q[1], q[2], q[3])   # _emit 发光层（溟痕 / 结晶 / 退散，同位置 1:1）
 	if not g.world.gem_emit:

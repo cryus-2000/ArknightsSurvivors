@@ -1326,8 +1326,9 @@ func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) ->
 ## 跨组的先后与原来相同。光学发光层的条目照旧逐片排（optical 另画一遍，顺序不变）
 var _mg_on := false
 var _mg_boxes: Array = []
-var _mg_b := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
-var _mg_e := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
+var _mg_b := [PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedColorArray()]   # [顶点, UV, 本体色, 发光色]
+var _mg_e := [PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedColorArray()]
+var _mg_glow := false
 
 
 func mire_group_begin() -> void:
@@ -1357,6 +1358,7 @@ func _mire_group_add(geo: Array, f: int, col: Color, glow: bool, gc: Color) -> v
 			_mire_group_flush()
 			break
 	_mg_boxes.append(box)
+	_mg_glow = glow   # 同一帧各片相同（optical_on 与发光贴图都是整帧的）
 	for spec in [[_mg_b, 0, _mire_ab_e], [_mg_e, 3, _mire_edge_e]]:
 		var grp: Array = spec[0]
 		var i0: int = spec[1]
@@ -1371,20 +1373,24 @@ func _mire_group_add(geo: Array, f: int, col: Color, glow: bool, gc: Color) -> v
 		cs.fill(col)
 		grp[2].append_array(cs)
 		if glow and spec[2] != null:
-			g.glow_tex_next.append([spec[2], pp, uv, gc, true])
+			cs.fill(gc)
+			grp[3].append_array(cs)   # 发光层同组合并（optical 认 5 项条目的第 4 项为逐顶点色数组）
 
 
 func _mire_group_flush() -> void:
 	_mg_boxes.clear()
 	var ci: RID = g.get_canvas_item()
-	for spec in [[_mg_b, _mire_ab], [_mg_e, _mire_edge]]:
+	for spec in [[_mg_b, _mire_ab, _mire_ab_e], [_mg_e, _mire_edge, _mire_edge_e]]:
 		var grp: Array = spec[0]
 		if (grp[0] as PackedVector2Array).is_empty():
 			continue
 		RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), grp[0], grp[2], grp[1], PackedInt32Array(), PackedFloat32Array(), (spec[1] as Texture2D).get_rid())
+		if _mg_glow and spec[2] != null and not (grp[3] as PackedColorArray).is_empty():
+			g.glow_tex_next.append([spec[2], grp[0], grp[1], grp[3], true])
 		grp[0] = PackedVector2Array()
 		grp[1] = PackedVector2Array()
 		grp[2] = PackedColorArray()
+		grp[3] = PackedColorArray()
 
 
 ## [内区顶点, 内区 UV（帧 0）, 内区 UV（帧 1）, 围边顶点, 围边 UV（帧 0）, 围边 UV（帧 1）]；源 / 目标矩形与 draw_mire_cells 逐格写法同一算式
