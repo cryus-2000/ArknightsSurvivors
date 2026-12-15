@@ -146,6 +146,9 @@ static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int,
 	# 一个半径 160 的环约 1500 次 GDScript 调用；水月后期成长节点提示常驻十几个环）。顶点 / 次序 / 颜色与逐格 draw_rect 相同（batch_canvas._quad 点序，
 	# 调色在 add_quads 里按同一 _dim 做），逐像素一致。--wdold=16 / --wdab=N:16 退回逐格
 	var bat: bool = ci is RefCounted and bool(ci.get("active")) and r.g.world != null and r.g.world.wd_new(16)
+	if bat and not (r.g.opt_old & r.g.OPT_CUERING):
+		_ring_fast(r, ci, c, rr, n, px, dk, mc, lt, lt_on, a, seed, gap, gcol)
+		return
 	var pts := PackedVector2Array()
 	var cls := PackedColorArray()
 	var k := 0
@@ -174,6 +177,110 @@ static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int,
 		pts.resize(k)
 		cls.resize(k)
 		ci.add_quads(pts, cls)
+
+
+## 提示环快速写法（docs/443 §3，后期电脑网页最贵的一项：水月后期同屏 20 多个环、每环每步三格，逐帧上万格）：
+## ① 方向 (cos, sin × SY) 按格数 n 缓存；② 每一层（外暗 / 中 / 内亮）记上一格吸附后的位置，相邻两步落在同一 2 像素格时不再重复画
+##   （步长 1 美术像素 < 吸附格，又被 SY 压扁，约一半以上是重复格）。同一格叠画只在半透明时更深一点，不透明时逐像素相同；
+## 火花发光点、断口、颜色、次序照旧写法。OPT_CUERING 置位走旧写法（--optab 同局量净差）
+static var _dirs := {}
+
+static func _ring_fast(r, ci, c: Vector2, rr: float, n: int, px: float, dk: Color, mc: Color, lt: Color, lt_on: bool, a: float, seed: int, gap: float, gcol: Color) -> void:
+	var dirs = _dirs.get(n)
+	if dirs == null:
+		dirs = PackedVector2Array()
+		dirs.resize(n)
+		for i in n:
+			var ang: float = TAU * float(i) / float(n)
+			dirs[i] = Vector2(cos(ang), sin(ang) * SY)
+		_dirs[n] = dirs
+	var pts := PackedVector2Array()
+	var cls := PackedColorArray()
+	pts.resize(n * 18)
+	cls.resize(n * 18)
+	var k := 0
+	var r0: float = rr + px
+	var r2: float = rr - px
+	var l0 := Vector2.INF
+	var l1 := Vector2.INF
+	var l2 := Vector2.INF
+	var ox := Vector2(px, 0.0)
+	var oy := Vector2(0.0, px)
+	var oxy := Vector2(px, px)
+	var gl := 0
+	var glow_on: bool = a > 0.5 and gcol.a > 0.0
+	var gs: int = seed % 9
+	for i in n:
+		if gap > 0.0 and _h(seed + i / 5) < gap:
+			continue
+		var dv: Vector2 = dirs[i]
+		var p0: Vector2 = ((c + dv * r0) / 2.0).round() * 2.0
+		if p0 != l0:
+			l0 = p0
+			pts[k] = p0
+			pts[k + 1] = p0 + ox
+			pts[k + 2] = p0 + oxy
+			pts[k + 3] = p0
+			pts[k + 4] = p0 + oxy
+			pts[k + 5] = p0 + oy
+			for j in 6:
+				cls[k + j] = dk
+			k += 6
+		p0 = ((c + dv * rr) / 2.0).round() * 2.0
+		if p0 != l1:
+			l1 = p0
+			pts[k] = p0
+			pts[k + 1] = p0 + ox
+			pts[k + 2] = p0 + oxy
+			pts[k + 3] = p0
+			pts[k + 4] = p0 + oxy
+			pts[k + 5] = p0 + oy
+			for j in 6:
+				cls[k + j] = mc
+			k += 6
+		if lt_on:
+			p0 = ((c + dv * r2) / 2.0).round() * 2.0
+			if p0 != l2:
+				l2 = p0
+				pts[k] = p0
+				pts[k + 1] = p0 + ox
+				pts[k + 2] = p0 + oxy
+				pts[k + 3] = p0
+				pts[k + 4] = p0 + oxy
+				pts[k + 5] = p0 + oy
+				for j in 6:
+					cls[k + j] = lt
+				k += 6
+		if glow_on and i % 9 == gs and gl < 8:
+			r._glow(c + dv * rr, gcol)
+			gl += 1
+	if k > 0:
+		pts.resize(k)
+		cls.resize(k)
+		ci.add_quads(pts, cls)
+
+
+## 四角准星快速写法（docs/443 §3）：格子、次序、颜色与下面逐格 r._px 的旧写法相同（每格 = batch_canvas.draw_rect 的 _quad 点序），
+## 只是直接写进一个数组、一次 add_quads（原来每个准星 160 次 _px → draw_rect → 新建小数组）
+static func _mark_fast(ci, cc: Vector2, h: float, px: float, dk: Color, lt: Color, mc: Color) -> void:
+	var pts := PackedVector2Array()
+	var cls := PackedColorArray()
+	pts.resize(160 * 6)
+	cls.resize(160 * 6)
+	var k := 0
+	for sx in [-1.0, 1.0]:
+		for sy2 in [-1.0, 1.0]:
+			var k0: Vector2 = cc + Vector2(sx * h, sy2 * h * 0.85)
+			for j in 5:
+				for w in 2:
+					var ph: Vector2 = k0 - Vector2(sx * px * j, sy2 * px * w)
+					var pv: Vector2 = k0 - Vector2(sx * px * w, sy2 * px * j)
+					var cj: Color = lt if j == 0 else mc
+					k = _qpx(pts, cls, k, ph + Vector2(0, sy2 * px), px, dk)
+					k = _qpx(pts, cls, k, pv + Vector2(sx * px, 0), px, dk)
+					k = _qpx(pts, cls, k, ph, px, cj)
+					k = _qpx(pts, cls, k, pv, px, cj)
+	ci.add_quads(pts, cls)
 
 
 ## 一格像素（同 fx_pxplane._px：位置吸附到 2 像素格、边长 PX）按 batch_canvas._quad 的点序写进数组，返回新的写入位置
@@ -235,6 +342,11 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 			var cc: Vector2 = c + Vector2(0, -er * 0.55)
 			var dk: Color = col.darkened(0.6)
 			dk.a = a
+			if ci is RefCounted and bool(ci.get("active")) and not (r.g.opt_old & r.g.OPT_CUERING):
+				_mark_fast(ci, cc, h, px, dk, lt, mc)   # docs/443 §3：同一组格子、同一次序，整组进批
+				if u < 0.5:
+					r._glow(cc, col)
+				return
 			for sx in [-1.0, 1.0]:
 				for sy2 in [-1.0, 1.0]:   # 四角 L 形：每条臂 3 美术像素、2 像素粗，外圈暗边
 					var k0: Vector2 = cc + Vector2(sx * h, sy2 * h * 0.85)

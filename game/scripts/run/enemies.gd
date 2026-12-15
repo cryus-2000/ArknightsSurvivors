@@ -406,6 +406,10 @@ func update(dt: float) -> void:
 		if abs(dir.x) > 0.1 and e.ai != "static":
 			e.fx = sign(dir.x)
 
+		if epf:   # --prof：屏幕外（离队长横 > 1000 或纵 > 560 世界像素，1920×1080 电脑视野之外）的敌人只数 × 1000（enn_far / enn_all，docs/443 §2）
+			g.prof["enn_all"] = int(g.prof.get("enn_all", 0)) + 1000
+			if absf(to.x) > 1000.0 or absf(to.y) > 560.0:
+				g.prof["enn_far"] = int(g.prof.get("enn_far", 0)) + 1000
 		if e.chest:
 			if dist > 1500.0:
 				e.dead = true
@@ -589,7 +593,10 @@ func update(dt: float) -> void:
 				e.burst_w = float(D.ENEMIES[e.type].get("burst_fuse", 0.8))   # 鼓胀时长随爆裂半径放大（enemies.json burst_fuse）
 				e.burst_dur = e.burst_w   # 画面按 burst_w / burst_dur 算鼓胀进度（界面与美术）
 		if D.ENEMIES[e.type].has("adv_fx"):
-			g.eai.afx.tick(e, dist, dt)   # 进阶杂兵前摇 / 狂暴中的持续画面（凿冰人凝霜、喷吐者鼓囊、飘航者聚光……；纯画面）
+			var at0: int = Time.get_ticks_usec() if epf else 0
+			g.eai.afx.tick(e, dist, dt)
+			if epf:
+				g.prof_add("en_afx", at0)   # 进阶杂兵前摇 / 狂暴中的持续画面（凿冰人凝霜、喷吐者鼓囊、飘航者聚光……；纯画面）
 		# ---- 接触伤害
 		# 休眠中的收割者、自爆的狂奔者（V8）没有接触伤害；Boss 登场 2 秒内不造成接触伤害（docs/38 B0 第 6 项：边缘刷出贴脸）
 		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and e.age < 2.0) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t:
