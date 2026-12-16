@@ -125,8 +125,18 @@ const SOFT_NEUTRAL := {"enemy/death_pool_dps": 0.0}
 const SOFT_EVERY := ["enemy/hunt_every", "enemy/snipe_every"]
 
 
+## 12-17 再压一轮（满选水月 0/56）：SOFT_HI 级以上再乘 (SOFT_HI ÷ 等级)^SOFT_HI_POW，只影响满选附近的最高段
+const SOFT_HI := 45
+const SOFT_HI_POW := 1.5
+
+
 static func soft_scale(lv: int) -> float:
-	return 1.0 if lv <= SOFT_FROM else pow(float(SOFT_FROM) / float(lv), SOFT_POW)
+	if lv <= SOFT_FROM:
+		return 1.0
+	var s := pow(float(SOFT_FROM) / float(lv), SOFT_POW)
+	if lv > SOFT_HI:
+		s *= pow(float(SOFT_HI) / float(lv), SOFT_HI_POW)
+	return s
 
 
 static func _soften(g, dm0: Dictionary, over: Dictionary, lv: int) -> void:
