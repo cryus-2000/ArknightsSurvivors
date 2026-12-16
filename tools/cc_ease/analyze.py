@@ -99,24 +99,21 @@ if __name__ == "__main__":
         for r in rnds:
             hdr += f" {r} 胜 / 局 | {r} 通关均时 | {r} 败局存活中位 | {r} 10:00 藏品中位 |"
             sep += "---|---|---|---|"
-        print(hdr + "\n" + sep)
+        print(hdr + " 末轮 |\n" + sep + "---|")
         for u in M0["units"]:
             if u["theme"] != th:
                 continue
-            row = f"| {label(u)} | {u['level']} |"
+            lvs = [str(next(x["level"] for x in M["units"] if x["name"] == u["name"])) for M, _ in data]
+            row = f"| {label(u)} | {' → '.join(dict.fromkeys(lvs)) if len(set(lvs)) > 1 else lvs[0]} |"
             zero = False
             for M, recs in data:
-                lv = next(x["level"] for x in M["units"] if x["name"] == u["name"])
                 s = stats(recs.get(u["name"], []))
                 a, b, c, d = cell(s)
                 row += f" {a} | {b} | {c} | {d} |"
-                if s and s["w"] == 0:
-                    zero = True
+                zero = bool(s and s["w"] == 0)   # 只看最后一轮
             if u["kind"] == "combo":
                 row = row.replace("随机组合", f"随机组合 {u['name'].split('-', 1)[1]}")
-            print(row + (" **0 胜**" if zero else ""))
-        for M, recs in data:
-            pass
+            print(row[:-1] + ("| **0 胜** |" if zero else "| |"))
     print("\n组合明细：")
     for u in M0["units"]:
         if u["kind"] in ("group", "combo", "full"):

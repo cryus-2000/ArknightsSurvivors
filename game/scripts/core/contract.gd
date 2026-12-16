@@ -111,13 +111,18 @@ const CONTRACT_ELITE_DROP := 0.55
 const CONTRACT_ELITE_DROP_FROM := 60.0
 ## 叠加收敛（12-17 用户「至少保证组合起来能打得过」，docs/425 §14.18）：合约等级超过 SOFT_FROM 后，
 ## 数值类效果（下列键）偏离原值的部分乘 s = (SOFT_FROM ÷ 等级)^SOFT_POW。等级越高总难度仍单调上升，只是不再线性叠满。
-## 行为类（禁卡、次数上限、刷猎手 / 狙击的频率与人数、结晶散逸等）不收敛
+## 行为类（禁卡、次数上限、猎手 / 狙击的人数与路数、结晶散逸等）不收敛
 const SOFT_FROM := 25
-const SOFT_POW := 0.8
+const SOFT_POW := 0.9
 const SOFT_DM := ["enemy_hp", "enemy_dmg", "boss_hp", "final_boss_hp", "max_hp", "lamp_hit", "oil_drop", "mire_dmg", "nerve_rate", "horde"]
 const SOFT_BAL := {"enemy/hunt_hp_mult": 1.0, "enemy/hunt_dmg_mult": 1.0, "enemy/snipe_hp_frac": 0.12, "enemy/death_pool_dps": 1.0,
 	"enemy/ctrl_dur_mult": 1.0, "protect/any_2s_cap": 0.7, "sustain/base_regen_mult": 1.0, "squad/regen_per_member": 1.0,
-	"pickup/heal_kill_chance": 1.0, "crate/pack_pct": 1.0}
+	"pickup/heal_kill_chance": 1.0, "crate/pack_pct": 1.0, "enemy/adv_frac": 0.0, "enemy/spd_gain": 1.05}
+## 收敛的「原值」一般取 balance 原值；下列键原值不代表「没有这个效果」，直接给中性值。
+## death_pool_dps 原值 0.5 是池子开着时的伤害，不选源石残留时根本没有池子，中性 = 0（复测发现按 0.5 收敛反而把池伤害调高）
+const SOFT_NEUTRAL := {"enemy/death_pool_dps": 0.0}
+## 刷出间隔类：间隔 ÷ s（等级越高间隔越长）。复测里叠高后 reaper（猎杀小队）接触伤害是主要死因
+const SOFT_EVERY := ["enemy/hunt_every", "enemy/snipe_every"]
 
 
 static func soft_scale(lv: int) -> float:
@@ -134,8 +139,11 @@ static func _soften(g, dm0: Dictionary, over: Dictionary, lv: int) -> void:
 			g.dmod[k] = b + (float(g.dmod[k]) - b) * s
 	for path in SOFT_BAL:
 		if over.has(path):
-			var b := Bal.base_v(path, float(SOFT_BAL[path]))
+			var b: float = float(SOFT_NEUTRAL[path]) if SOFT_NEUTRAL.has(path) else Bal.base_v(path, float(SOFT_BAL[path]))
 			over[path] = b + (float(over[path]) - b) * s
+	for path in SOFT_EVERY:
+		if over.has(path):
+			over[path] = float(over[path]) / s
 
 
 ## 局终（run_end.settle）：结果写进存档给结算屏；通关才记纪录、交排行榜。演练 / 批跑 / 新手引导局不记纪录
