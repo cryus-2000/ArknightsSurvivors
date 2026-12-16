@@ -79,6 +79,10 @@ static func apply(g) -> void:
 	g.dmod = D.dmod_for_preset(0)
 	g.set_meta("contract_pick", pk)
 	var over := {}
+	var dm0: Dictionary = g.dmod.duplicate()
+	# 12-17 合约局藏品掉落加底（用户：打到最终 Boss 才 14 件藏品；目标中位约 20）。物资匮乏照样把精英掉落压成 0
+	over["relic/elite_drop_chance"] = CONTRACT_ELITE_DROP
+	over["relic/elite_drop_from"] = CONTRACT_ELITE_DROP_FROM
 	for e in CD.entries(th):
 		var k := int(pk.get(e.id, 0))
 		if k <= 0:
@@ -92,6 +96,7 @@ static func apply(g) -> void:
 			over[path] = float(over.get(path, Bal.base_v(path, 1.0))) * float(ef.bm[path])
 		for path in ef.get("bs", {}):
 			over[path] = float(ef.bs[path])
+	_soften(g, dm0, over, CD.total(th, pk))
 	for a in Cfg.dev_args():   # 仅调试：命令行 --bal=键=值 压过条目覆盖（录演示片缩短时限等）；对外包 dev_args 为空
 		if a.begins_with("--bal=") and a.count("=") == 2 and over.has(a.substr(6).split("=")[0]):
 			over[a.substr(6).split("=")[0]] = float(a.split("=")[2])
@@ -99,6 +104,38 @@ static func apply(g) -> void:
 	g.contract_lv = CD.total(th, pk)
 	if Cfg.dev_args().has("--balance"):   # 批跑日志：apply 在 game.mode 设好之前调，所以看命令行
 		print("CONTRACT lv=%d pick=%s over=%s" % [g.contract_lv, JSON.stringify(pk), JSON.stringify(over)])
+
+
+## 12-17 合约局精英掉藏品的概率与起始秒（常规局 0.2 / 120 秒）
+const CONTRACT_ELITE_DROP := 0.55
+const CONTRACT_ELITE_DROP_FROM := 60.0
+## 叠加收敛（12-17 用户「至少保证组合起来能打得过」，docs/425 §14.18）：合约等级超过 SOFT_FROM 后，
+## 数值类效果（下列键）偏离原值的部分乘 s = (SOFT_FROM ÷ 等级)^SOFT_POW。等级越高总难度仍单调上升，只是不再线性叠满。
+## 行为类（禁卡、次数上限、刷猎手 / 狙击的频率与人数、结晶散逸等）不收敛
+const SOFT_FROM := 25
+const SOFT_POW := 0.8
+const SOFT_DM := ["enemy_hp", "enemy_dmg", "boss_hp", "final_boss_hp", "max_hp", "lamp_hit", "oil_drop", "mire_dmg", "nerve_rate", "horde"]
+const SOFT_BAL := {"enemy/hunt_hp_mult": 1.0, "enemy/hunt_dmg_mult": 1.0, "enemy/snipe_hp_frac": 0.12, "enemy/death_pool_dps": 1.0,
+	"enemy/ctrl_dur_mult": 1.0, "protect/any_2s_cap": 0.7, "sustain/base_regen_mult": 1.0, "squad/regen_per_member": 1.0,
+	"pickup/heal_kill_chance": 1.0, "crate/pack_pct": 1.0}
+
+
+static func soft_scale(lv: int) -> float:
+	return 1.0 if lv <= SOFT_FROM else pow(float(SOFT_FROM) / float(lv), SOFT_POW)
+
+
+static func _soften(g, dm0: Dictionary, over: Dictionary, lv: int) -> void:
+	var s := soft_scale(lv)
+	if s >= 1.0:
+		return
+	for k in SOFT_DM:
+		if g.dmod.has(k):
+			var b := float(dm0.get(k, 1.0))
+			g.dmod[k] = b + (float(g.dmod[k]) - b) * s
+	for path in SOFT_BAL:
+		if over.has(path):
+			var b := Bal.base_v(path, float(SOFT_BAL[path]))
+			over[path] = b + (float(over[path]) - b) * s
 
 
 ## 局终（run_end.settle）：结果写进存档给结算屏；通关才记纪录、交排行榜。演练 / 批跑 / 新手引导局不记纪录
