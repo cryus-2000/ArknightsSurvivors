@@ -479,6 +479,7 @@ func _ai_group(key: String) -> void:
 		g.world.update_visuals(DT)
 		if bs[0].type == "will":
 			g.cam.position = ((g.ppos + bs[0].pos) * 0.5).round()   # 意志：镜头取 Boss 与队长正中（update_visuals 会按队长重设镜头），整排冰柱都在画面里
+		g.view_override = g.cam.position   # 12-16 协调人：地砖区块按 view_center 铺，镜头被挪开后要同步，否则屏幕一侧露出没铺地砖的暗条
 		g.queue_redraw()
 		g.fx_add.queue_redraw()
 		g.fg.queue_redraw()

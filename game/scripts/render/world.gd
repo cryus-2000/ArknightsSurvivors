@@ -3247,6 +3247,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 巢涌者神经光环改到地面层画（draw_nest_auras），不再按 4.6 倍放大帧条盖在实体上
 	# 染色复用贴图的敌人（巨海、撕裂者、潜地者、吐酸者）按自身半径放大：enemies.json 的 draw_scale（docs/48 §1 第 7 项）
 	var sc: float = enemy_scale(e) * mid_boss_k(e)   # 中期 Boss 只放大画面（docs/283 A1）
+	if e.boss:
+		sc *= float(D.ENEMIES.get(e.type, _NO_DEF).get("boss_draw_k", 1.0))   # 12-16 协调人：只放大画面的结局 Boss（萨米的意志 = 原作巨鹿，原尺寸在雪雾里读成一团色块）；判定 e.r / 模拟不变
 	var col: Color = ed.get("tint", Color.WHITE)
 	if e.evo:
 		col = col * Color(1.0, 0.62, 0.68)

@@ -7758,7 +7758,7 @@ func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 		xs += 70.0
 	for row in 6:
 		var ry: float = cy - 30.0 - float(row) * 70.0
-		var al: float = 0.3 + 0.12 * float(row)
+		var al: float = 0.16 + 0.07 * float(row)   # 12-16 协调人：三幕雾太白、画面发灰看不清 → 雾墙压一档（原 0.3 + 0.12·排，最北 0.9）
 		var xx: float = x0 + fposmod(now * (20.0 + 6.0 * float(row)) + float(row) * 41.0, 120.0)
 		while xx < x1:
 			var hs: int = absi(hash(Vector2i(int(xx / 120.0), row)))
@@ -7766,7 +7766,7 @@ func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 			var py: float = ry + float((hs / 40) % 30) - 15.0
 			var s: float = 260.0 + float(hs % 100)
 			var tk: float = 0.35 if _tree_shade(e, px, cy - 1.0) and row < 2 else 1.0
-			cv.draw_texture_rect(gt, Rect2(_snap(Vector2(px - s * 0.5, py - s * 0.3)), Vector2(s, s * 0.6)), false, Color(0.92, 0.96, 1.0, al * tk))
+			cv.draw_texture_rect(gt, Rect2(_snap(Vector2(px - s * 0.5, py - s * 0.3)), Vector2(s, s * 0.6)), false, Color(0.84, 0.9, 0.98, al * tk))
 			xx += 120.0
 	# 雾里斜飘雪
 	var top: float = cy - 460.0
@@ -7776,7 +7776,7 @@ func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 		var py2: float = top + fposmod(float((hs2 / 2000) % 1000) / 1000.0 * (cy - top) + now * (70.0 + float(hs2 % 40)), cy - top)
 		if _tree_shade(e, px2, py2):
 			continue
-		w.tb_line(_snap(Vector2(px2, py2)), _snap(Vector2(px2 + 12.0, py2 + 7.0)), Color(1, 1, 1, 0.75), 2.0)
+		w.tb_line(_snap(Vector2(px2, py2)), _snap(Vector2(px2 + 12.0, py2 + 7.0)), Color(1, 1, 1, 0.6), 2.0)
 	w.tb_flush()
 
 
@@ -7797,7 +7797,7 @@ func _will_curtain_front(w, cv, e: Dictionary, now: float) -> void:
 			for rr in 2:
 				var sz: float = (130.0 + float(hj % 50)) * (1.0 - 0.25 * float(rr)) * (1.0 + 0.08 * roll)
 				var oy: float = -sz * (0.55 + 0.35 * float(rr)) - 6.0 * roll
-				cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(x - sz * 0.5 + 20.0 * float(rr), yy + oy)), Vector2(sz, sz * 0.75)), false, Color(1, 1, 1, 0.95))
+				cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(x - sz * 0.5 + 20.0 * float(rr), yy + oy)), Vector2(sz, sz * 0.75)), false, Color(0.9, 0.94, 1.0, 0.75))
 			if rng.randf() < 0.05:
 				_icefog(Vector2(x, yy), Vector2(rng.randf_range(-20, 20), 24), 0.9, 60.0, 0.7)
 		x += 60.0 + float(hj % 20)
@@ -9265,26 +9265,58 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 			var y0: float = float(cfy[k]) - back * (0.6 + 0.4 * amp)
 			if y0 < yn - 10.0:
 				continue
-			var sz := Vector2(AV_LW, AV_LH) * 2.0 * sc
+			# 12-16 协调人（v4d 读成一团团棉花 / 花椰菜柱）：前两排横向压扁拉宽 = 连成一道浪脊；身后顺流拉长、缩小、每团随机压扁，一半左右翻转
+			var sq: float = 0.8 + 0.4 * float((hs >> 4) % 100) / 100.0
+			var shp: Vector2 = Vector2(1.22, 0.86) if row <= 1 else Vector2(0.88 * sq, 1.12 / sq) * (0.95 - 0.2 * q)
+			var sz := Vector2(AV_LW, AV_LH) * 2.0 * sc * shp
 			var px: float = x0 + float(cfx[k]) + float(hs % 13) - 6.0 + (11.0 if row % 2 == 1 else 0.0)
 			var bot: float = y0 + sz.y * 0.2 - float(hs % 7)
 			var vi: int = absi(hash(Vector2i(hs, ti + (hs % 5)))) % AV_NV
-			lumps.append([_snap(Vector2(px - sz.x * 0.5, bot - sz.y)), sz, vi, row])
+			lumps.append([_snap(Vector2(px - sz.x * 0.5, bot - sz.y)), sz, vi, row, (hs >> 12) % 2 == 1])
 	# 投影：前排压暗前方地面一条带（东南偏、往下拖长），其余排的投影淡（多被雪盖住）
 	for l in lumps:
 		var fr0: bool = int(l[3]) <= 1
 		var r2 := Rect2(l[0] + (Vector2(8, 18) if fr0 else Vector2(6, 8)), l[1] * (Vector2(1.0, 1.15) if fr0 else Vector2.ONE))
 		cv.draw_texture_rect_region(atl, r2, Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(0.1, 0.14, 0.3, 0.55 if fr0 else 0.3))
+	# 接地：前沿脚下一道连续的冷暗接触线（2 层：窄而深 + 宽而淡），雪浪是压在地上推过来的，不是飘着
+	if grow > 0.05 and fr < ys + 30.0:
+		for k in nco:
+			if float(cpr[k]) > 0.92:
+				continue
+			var gx: float = x0 + float(cfx[k]) - cw * 0.75
+			var gy: float = float(cfy[k]) + 4.0
+			var ga: float = grow * (0.35 + 0.65 * float(cpa[k]))
+			cv.draw_rect(Rect2(_snap(Vector2(gx, gy + 2.0)), Vector2(cw * 1.5, 16.0)), Color(0.12, 0.16, 0.3, 0.3 * ga))
+			cv.draw_rect(Rect2(_snap(Vector2(gx, gy)), Vector2(cw * 1.5, 6.0)), Color(0.14, 0.18, 0.34, 0.6 * ga))
 	for i in range(lumps.size() - 1, -1, -1):   # 尾排先画、前排最后（前沿那排压在最上）
 		var l: Array = lumps[i]
-		var dm: float = 1.15 if int(l[3]) <= 1 else 1.0 - 0.1 * clampf(float(l[3]) / float(maxi(nrow - 1, 1)), 0.0, 1.0)   # 浪顶两排提亮到近白，往后略暗，读出前高后低
-		cv.draw_texture_rect_region(atl, Rect2(l[0], l[1]), Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), Color(dm, dm, dm))
+		var qq: float = clampf(float(l[3]) / float(maxi(nrow - 1, 1)), 0.0, 1.0)
+		var dm: float = 1.15 if int(l[3]) <= 1 else 1.0 - 0.1 * qq   # 浪脊两排近白，往后略暗（压暗太多读成脏灰烟柱，12-16 试过退回）
+		var tint := Color(dm, dm, dm)
+		var rr := Rect2(l[0], l[1])
+		if l[4]:
+			rr = Rect2(l[0] + Vector2(l[1].x, 0.0), Vector2(-l[1].x, l[1].y))   # 左右翻转
+		cv.draw_texture_rect_region(atl, rr, Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), tint)
+	# 前沿高光：沿逐列前沿一道细白高光（宽色块读成冰板，12-16 试过退回）
+	if grow > 0.05 and fr < ys + 30.0:
+		for k in nco:
+			if float(cpr[k]) > 0.92:
+				continue
+			var lx: float = x0 + float(cfx[k]) - cw * 0.7
+			var hj: int = absi(hash(Vector2i(lid, k * 7 + ti)))
+			var lh: float = (2.0 + float(hj % 3)) * grow
+			var ly: float = float(cfy[k]) - lh + 2.0
+			var la: float = 0.35 + 0.65 * float(cpa[k])
+			cv.draw_rect(Rect2(_snap(Vector2(lx + float(hj % 5), ly)), Vector2(cw * 1.1, lh)), Color(1.0, 1.0, 1.0, 0.8 * la))
 	# 粉雪：浪顶翻起往前抛、落回（硬像素）
 	if amp > 0.05 and fr < ys:
-		for k in int(7.0 * amp) + 1:
-			var u2: float = rng.randf_range(lw * 0.12, lw * 0.88)
+		for k in int(14.0 * amp) + 1:
+			var u2: float = rng.randf_range(lw * 0.08, lw * 0.92)
 			var sc2: Color = [Color(0.97, 0.99, 1.0), Color(0.84, 0.9, 0.98), Color(0.7, 0.8, 0.94)][rng.randi_range(0, 2)]
-			_add(Vector2(x0 + u2 + rng.randf_range(-4.0, 4.0), ftop - rng.randf_range(0.0, 30.0)), Vector2(rng.randf_range(-30, 30), spd * rng.randf_range(0.55, 0.95) - rng.randf_range(60, 180)), 0.38, sc2, [2.0, 2.0, 4.0][rng.randi_range(0, 2)], 0, 700.0)
+			if k % 3 == 0:
+				_add(Vector2(x0 + u2 + rng.randf_range(-4.0, 4.0), ftop - rng.randf_range(0.0, 30.0)), Vector2(rng.randf_range(-30, 30), spd * rng.randf_range(0.55, 0.95) - rng.randf_range(60, 180)), 0.38, sc2, [2.0, 2.0, 4.0][rng.randi_range(0, 2)], 0, 700.0)
+			else:   # 12-16：贴地往前溅出（比前沿快一截，落在前方地面）= 雪浪压地扬雪
+				_add(Vector2(x0 + u2, ftop + rng.randf_range(2.0, 10.0)), Vector2(rng.randf_range(-50, 50), spd * rng.randf_range(1.2, 1.7)), rng.randf_range(0.18, 0.32), sc2, 2.0, 0, 300.0)
 	return true
 
 
