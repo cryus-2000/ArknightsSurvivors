@@ -1,0 +1,1171 @@
+{
+ "round": "post3",
+ "commit": "7a053d281",
+ "units": [
+  {
+   "name": "ds-base",
+   "theme": "deep_sea",
+   "contract": "",
+   "kind": "base",
+   "level": 0,
+   "cmds": [
+    {
+     "tag": "ds-base-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "ds-base-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "ds-base-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "ds-base-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-abyss2",
+   "theme": "deep_sea",
+   "contract": "abyss:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-abyss2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-active2",
+   "theme": "deep_sea",
+   "contract": "active:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-active2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-advmob2",
+   "theme": "deep_sea",
+   "contract": "advmob:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-advmob2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-antimob1",
+   "theme": "deep_sea",
+   "contract": "antimob:1",
+   "kind": "single",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "ds-antimob1-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-ban_cls2",
+   "theme": "deep_sea",
+   "contract": "ban_cls:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-ban_cls2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-boss_hp3",
+   "theme": "deep_sea",
+   "contract": "boss_hp:3",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-boss_hp3-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-burden2",
+   "theme": "deep_sea",
+   "contract": "burden:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-burden2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-candle2",
+   "theme": "deep_sea",
+   "contract": "candle:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-candle2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-cover2",
+   "theme": "deep_sea",
+   "contract": "cover:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-cover2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-erosion2",
+   "theme": "deep_sea",
+   "contract": "erosion:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-erosion2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-flood1",
+   "theme": "deep_sea",
+   "contract": "flood:1",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-flood1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-hunt2",
+   "theme": "deep_sea",
+   "contract": "hunt:2",
+   "kind": "single",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "ds-hunt2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-inert2",
+   "theme": "deep_sea",
+   "contract": "inert:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-inert2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-intel2",
+   "theme": "deep_sea",
+   "contract": "intel:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-intel2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-medshort1",
+   "theme": "deep_sea",
+   "contract": "medshort:1",
+   "kind": "single",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "ds-medshort1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-residue2",
+   "theme": "deep_sea",
+   "contract": "residue:2",
+   "kind": "single",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "ds-residue2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-scarce1",
+   "theme": "deep_sea",
+   "contract": "scarce:1",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-scarce1-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-scatter1",
+   "theme": "deep_sea",
+   "contract": "scatter:1",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-scatter1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-snipe2",
+   "theme": "deep_sea",
+   "contract": "snipe:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "ds-snipe2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-spec2",
+   "theme": "deep_sea",
+   "contract": "spec:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-spec2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-stim2",
+   "theme": "deep_sea",
+   "contract": "stim:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "ds-stim2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-ult_cap2",
+   "theme": "deep_sea",
+   "contract": "ult_cap:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "ds-ult_cap2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-g0",
+   "theme": "deep_sea",
+   "contract": "intel:2,scatter:1,spec:2",
+   "kind": "group",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "ds-g0-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-g1",
+   "theme": "deep_sea",
+   "contract": "burden:2,cover:2,erosion:2,medshort:1",
+   "kind": "group",
+   "level": 10,
+   "cmds": [
+    {
+     "tag": "ds-g1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-g2",
+   "theme": "deep_sea",
+   "contract": "ban_cls:2,scarce:1,ult_cap:2",
+   "kind": "group",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "ds-g2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-g3",
+   "theme": "deep_sea",
+   "contract": "active:2,advmob:2,antimob:1,hunt:2,inert:2,residue:2,snipe:2,stim:2",
+   "kind": "group",
+   "level": 30,
+   "cmds": [
+    {
+     "tag": "ds-g3-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-g5",
+   "theme": "deep_sea",
+   "contract": "abyss:2,candle:2,flood:1",
+   "kind": "group",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "ds-g5-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L18-0",
+   "theme": "deep_sea",
+   "contract": "abyss:1,antimob:1,cover:2,inert:2,scarce:1,scatter:1,spec:1,stim:1",
+   "kind": "combo",
+   "level": 16,
+   "cmds": [
+    {
+     "tag": "ds-L18-0-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L18-1",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:1,advmob:2,ban_cls:2,cover:2,intel:2,scarce:1,spec:2",
+   "kind": "combo",
+   "level": 19,
+   "cmds": [
+    {
+     "tag": "ds-L18-1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L18-2",
+   "theme": "deep_sea",
+   "contract": "ban_cls:2,flood:1,residue:1,scarce:1,snipe:1,spec:2",
+   "kind": "combo",
+   "level": 14,
+   "cmds": [
+    {
+     "tag": "ds-L18-2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L30-0",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:2,advmob:1,antimob:1,ban_cls:1,burden:2,cover:1,erosion:2,flood:1,scarce:1,spec:1,stim:2,ult_cap:1",
+   "kind": "combo",
+   "level": 30,
+   "cmds": [
+    {
+     "tag": "ds-L30-0-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L30-1",
+   "theme": "deep_sea",
+   "contract": "advmob:2,ban_cls:1,candle:1,hunt:2,inert:2,scarce:1,snipe:2",
+   "kind": "combo",
+   "level": 21,
+   "cmds": [
+    {
+     "tag": "ds-L30-1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L30-2",
+   "theme": "deep_sea",
+   "contract": "boss_hp:2,candle:1,erosion:2,flood:1,medshort:1,residue:2,scarce:1,scatter:1,ult_cap:1",
+   "kind": "combo",
+   "level": 21,
+   "cmds": [
+    {
+     "tag": "ds-L30-2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L45-0",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:1,advmob:2,antimob:1,boss_hp:3,erosion:2,hunt:1,inert:1,intel:2,medshort:1,residue:2,scatter:1,snipe:2,spec:1,stim:2",
+   "kind": "combo",
+   "level": 40,
+   "cmds": [
+    {
+     "tag": "ds-L45-0-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L45-1",
+   "theme": "deep_sea",
+   "contract": "abyss:1,antimob:1,ban_cls:2,burden:2,cover:2,flood:1,hunt:2,intel:1,medshort:1,scarce:1,scatter:1,snipe:2,spec:2,stim:2",
+   "kind": "combo",
+   "level": 36,
+   "cmds": [
+    {
+     "tag": "ds-L45-1-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-L45-2",
+   "theme": "deep_sea",
+   "contract": "abyss:1,active:1,advmob:2,ban_cls:2,burden:2,candle:1,cover:2,erosion:1,flood:1,hunt:1,inert:1,medshort:1,residue:1,scatter:1,snipe:1,ult_cap:1",
+   "kind": "combo",
+   "level": 34,
+   "cmds": [
+    {
+     "tag": "ds-L45-2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "ds-full",
+   "theme": "deep_sea",
+   "contract": "abyss:2,active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,candle:2,cover:2,erosion:2,flood:1,hunt:2,inert:2,intel:2,medshort:1,residue:2,scarce:1,scatter:1,snipe:2,spec:2,stim:2,ult_cap:2",
+   "kind": "full",
+   "level": 67,
+   "cmds": [
+    {
+     "tag": "ds-full-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "ds-full-1",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-base",
+   "theme": "sami",
+   "contract": "",
+   "kind": "base",
+   "level": 0,
+   "cmds": [
+    {
+     "tag": "sm-base-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "sm-base-1",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "sm-base-2",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "sm-base-3",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-active2",
+   "theme": "sami",
+   "contract": "active:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "sm-active2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-advmob2",
+   "theme": "sami",
+   "contract": "advmob:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-advmob2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-antimob1",
+   "theme": "sami",
+   "contract": "antimob:1",
+   "kind": "single",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "sm-antimob1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-ban_cls2",
+   "theme": "sami",
+   "contract": "ban_cls:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-ban_cls2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-boss_hp3",
+   "theme": "sami",
+   "contract": "boss_hp:3",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-boss_hp3-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-burden2",
+   "theme": "sami",
+   "contract": "burden:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "sm-burden2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-cover2",
+   "theme": "sami",
+   "contract": "cover:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-cover2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-erosion2",
+   "theme": "sami",
+   "contract": "erosion:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-erosion2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-hunt2",
+   "theme": "sami",
+   "contract": "hunt:2",
+   "kind": "single",
+   "level": 7,
+   "cmds": [
+    {
+     "tag": "sm-hunt2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-inert1",
+   "theme": "sami",
+   "contract": "inert:1",
+   "kind": "single",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "sm-inert1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-intel2",
+   "theme": "sami",
+   "contract": "intel:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-intel2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-medshort1",
+   "theme": "sami",
+   "contract": "medshort:1",
+   "kind": "single",
+   "level": 1,
+   "cmds": [
+    {
+     "tag": "sm-medshort1-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-residue2",
+   "theme": "sami",
+   "contract": "residue:2",
+   "kind": "single",
+   "level": 5,
+   "cmds": [
+    {
+     "tag": "sm-residue2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-scarce1",
+   "theme": "sami",
+   "contract": "scarce:1",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-scarce1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-scatter1",
+   "theme": "sami",
+   "contract": "scatter:1",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-scatter1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-snipe2",
+   "theme": "sami",
+   "contract": "snipe:2",
+   "kind": "single",
+   "level": 2,
+   "cmds": [
+    {
+     "tag": "sm-snipe2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-spec2",
+   "theme": "sami",
+   "contract": "spec:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-spec2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-stim2",
+   "theme": "sami",
+   "contract": "stim:2",
+   "kind": "single",
+   "level": 4,
+   "cmds": [
+    {
+     "tag": "sm-stim2-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-ult_cap2",
+   "theme": "sami",
+   "contract": "ult_cap:2",
+   "kind": "single",
+   "level": 3,
+   "cmds": [
+    {
+     "tag": "sm-ult_cap2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-g0",
+   "theme": "sami",
+   "contract": "intel:2,scatter:1,spec:2",
+   "kind": "group",
+   "level": 9,
+   "cmds": [
+    {
+     "tag": "sm-g0-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-g1",
+   "theme": "sami",
+   "contract": "burden:2,cover:2,erosion:2,medshort:1",
+   "kind": "group",
+   "level": 10,
+   "cmds": [
+    {
+     "tag": "sm-g1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-g2",
+   "theme": "sami",
+   "contract": "ban_cls:2,scarce:1,ult_cap:2",
+   "kind": "group",
+   "level": 8,
+   "cmds": [
+    {
+     "tag": "sm-g2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-g3",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,antimob:1,hunt:2,inert:1,residue:2,snipe:2,stim:2",
+   "kind": "group",
+   "level": 26,
+   "cmds": [
+    {
+     "tag": "sm-g3-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L18-0",
+   "theme": "sami",
+   "contract": "active:1,burden:2,inert:1,intel:2,medshort:1,residue:1,scatter:1,stim:1",
+   "kind": "combo",
+   "level": 19,
+   "cmds": [
+    {
+     "tag": "sm-L18-0-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L18-1",
+   "theme": "sami",
+   "contract": "boss_hp:3,burden:1,intel:1,medshort:1,scarce:1,snipe:2,stim:2",
+   "kind": "combo",
+   "level": 15,
+   "cmds": [
+    {
+     "tag": "sm-L18-1-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L18-2",
+   "theme": "sami",
+   "contract": "advmob:1,ban_cls:2,inert:1,medshort:1,residue:2,scarce:1,scatter:1",
+   "kind": "combo",
+   "level": 16,
+   "cmds": [
+    {
+     "tag": "sm-L18-2-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L30-0",
+   "theme": "sami",
+   "contract": "advmob:1,antimob:1,boss_hp:2,burden:1,hunt:1,inert:1,intel:2,medshort:1,scarce:1,scatter:1,snipe:1,spec:1,stim:2,ult_cap:2",
+   "kind": "combo",
+   "level": 29,
+   "cmds": [
+    {
+     "tag": "sm-L30-0-0",
+     "seed0": 5,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L30-1",
+   "theme": "sami",
+   "contract": "active:1,antimob:1,burden:2,cover:2,erosion:2,hunt:1,intel:2,medshort:1,scarce:1,scatter:1,spec:2,ult_cap:2",
+   "kind": "combo",
+   "level": 30,
+   "cmds": [
+    {
+     "tag": "sm-L30-1-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L30-2",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,ban_cls:2,burden:2,hunt:2,medshort:1,residue:1,ult_cap:1",
+   "kind": "combo",
+   "level": 25,
+   "cmds": [
+    {
+     "tag": "sm-L30-2-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L45-0",
+   "theme": "sami",
+   "contract": "active:2,advmob:1,antimob:1,ban_cls:2,boss_hp:1,burden:1,cover:1,erosion:2,hunt:1,inert:1,medshort:1,residue:1,scarce:1,scatter:1,snipe:2,spec:1,stim:2,ult_cap:2",
+   "kind": "combo",
+   "level": 40,
+   "cmds": [
+    {
+     "tag": "sm-L45-0-0",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L45-1",
+   "theme": "sami",
+   "contract": "active:1,antimob:1,ban_cls:1,boss_hp:1,burden:2,erosion:2,hunt:1,inert:1,intel:2,residue:2,scarce:1,scatter:1,snipe:1,stim:2,ult_cap:2",
+   "kind": "combo",
+   "level": 38,
+   "cmds": [
+    {
+     "tag": "sm-L45-1-0",
+     "seed0": 13,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-L45-2",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,ban_cls:1,boss_hp:3,burden:2,cover:2,erosion:2,hunt:1,inert:1,medshort:1,residue:1,scatter:1,snipe:1,spec:2,stim:1,ult_cap:2",
+   "kind": "combo",
+   "level": 40,
+   "cmds": [
+    {
+     "tag": "sm-L45-2-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  },
+  {
+   "name": "sm-full",
+   "theme": "sami",
+   "contract": "active:2,advmob:2,antimob:1,ban_cls:2,boss_hp:3,burden:2,cover:2,erosion:2,hunt:2,inert:1,intel:2,medshort:1,residue:2,scarce:1,scatter:1,snipe:2,spec:2,stim:2,ult_cap:2",
+   "kind": "full",
+   "level": 56,
+   "cmds": [
+    {
+     "tag": "sm-full-0",
+     "seed0": 1,
+     "seeds": 4,
+     "games": 28
+    },
+    {
+     "tag": "sm-full-1",
+     "seed0": 9,
+     "seeds": 4,
+     "games": 28
+    }
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "cce-post3-00",
+   "units": [
+    "ds-full",
+    "ds-L30-2"
+   ],
+   "games": 56,
+   "commit": "7a053d281"
+  },
+  {
+   "name": "cce-post3-01",
+   "units": [
+    "ds-full",
+    "ds-L45-2"
+   ],
+   "games": 56,
+   "commit": "7a053d281"
+  },
+  {
+   "name": "cce-post3-02",
+   "units": [
+    "sm-full",
+    "sm-L30-1"
+   ],
+   "games": 56,
+   "commit": "7a053d281"
+  },
+  {
+   "name": "cce-post3-03",
+   "units": [
+    "sm-full"
+   ],
+   "games": 28,
+   "commit": "7a053d281"
+  }
+ ]
+}
