@@ -1,6 +1,6 @@
 """读 cloud-results/cce-<轮>-* 的批跑 JSON，出每单元 胜 / 局、胜率、通关平均用时、败局存活中位、最好开局胜率。
 
-python tools/cc_ease/analyze.py <结果根目录> pre [post]   → 打印 markdown 对照表（两轮时并列）
+python tools/cc_ease/analyze.py <结果根目录> pre [post+post2]   → 打印 markdown 对照表（两轮时并列；+ 号合并补测轮）
 根目录下放各分支取出的 cloud-results/cce-<轮>-XX/cce/<tag>/*.json
 """
 import json
@@ -90,7 +90,13 @@ def cell(s):
 
 if __name__ == "__main__":
     root, rnds = sys.argv[1], sys.argv[2:]
-    data = [load(root, r) for r in rnds]
+    def load_merged(spec):   # 「post+post2」：后一轮有数据的单元覆盖前一轮（补测只重跑受影响的单元）
+        M, recs = None, {}
+        for r in spec.split("+"):
+            M, rc = load(root, r)
+            recs.update(rc)
+        return M, recs
+    data = [load_merged(r) for r in rnds]
     M0 = data[0][0]
     for th, tn in (("deep_sea", "水月"), ("sami", "萨米")):
         print(f"\n### {tn}\n")
