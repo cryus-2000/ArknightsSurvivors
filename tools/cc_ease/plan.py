@@ -116,3 +116,24 @@ if __name__ == "__main__":
     for u in units:
         if u["kind"] in ("group", "combo", "full"):
             print(u["name"], u["level"], u["contract"])
+
+
+# 调后（12-17 v2.0）分数表：复测沿用 pre 的同一份单元（同组合、同种子），只换提交和等级
+NEW = {"intel": [1, 2], "scatter": [3], "spec": [2, 3], "erosion": [1, 3], "cover": [1, 2], "burden": [2, 4], "medshort": [1],
+       "scarce": [2], "ban_cls": [2, 3], "ult_cap": [1, 3], "active": [2, 4], "stim": [2, 4], "antimob": [1], "hunt": [3, 7],
+       "snipe": [1, 2], "advmob": [2, 4], "inert": [2, 3], "residue": [3, 5], "boss_hp": [1, 3, 4],
+       "candle": [1, 3], "abyss": [1, 2], "flood": [2]}
+NEW_TH = {"deep_sea": {}, "sami": {"intel": [1, 3], "advmob": [1, 2], "boss_hp": [1, 2, 3], "inert": [1]}}
+
+
+def post_from_pre(commit):
+    M = json.loads((HERE / "manifest_pre.json").read_text(encoding="utf-8"))
+    for u in M["units"]:
+        t = dict(NEW, **NEW_TH[u["theme"]])
+        u["level"] = sum(t[e][int(k) - 1] for e, k in (x.split(":") for x in u["contract"].split(",") if x)) if u["contract"] else 0
+    for j in M["jobs"]:
+        j["name"] = j["name"].replace("cce-pre-", "cce-post-")
+        j["commit"] = commit
+    M["round"], M["commit"] = "post", commit
+    (HERE / "manifest_post.json").write_text(json.dumps(M, ensure_ascii=False, indent=1), encoding="utf-8")
+    return M
