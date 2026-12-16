@@ -409,7 +409,12 @@ func _ai_group(key: String) -> void:
 		if a2.begins_with("--tail="):
 			tail = float(a2.substr(7))   # 最后一招后再录几秒（常驻条要看几轮）
 	var prev_p: Vector2 = g.ppos
+	var bul_n := 0     # 12-16 §18：每招弹数 / 同屏峰值（招间切换时打印上一招）
+	var bul_pk := 0
+	var bul_all := 0
+	var bul_t0: float = g.t
 	while g.t < end_t:
+		var t_prev: float = g.t
 		g.t += DT
 		g.hp = g.max_hp
 		g.zone_r = 2400.0
@@ -465,6 +470,10 @@ func _ai_group(key: String) -> void:
 						b["press_act"] = sc.act_i(b)
 				var dv: Vector2 = g.ppos - b.pos
 				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
+				if cur != "":
+					print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
+				bul_n = 0
+				bul_pk = 0
 				cur = str(it[1])
 				print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 				if busy < 0.0:
@@ -479,6 +488,17 @@ func _ai_group(key: String) -> void:
 		g.vfx.mark_enemy_fx(nfx)
 		g.shots.step(DT)
 		g.tele.update_warns(DT)
+		var alive := 0
+		var vh: Vector2 = Vector2(640, 360) / g.cam.zoom.x   # 同屏 = 当前镜头视野内
+		for eb in g.ebullets:
+			if eb.life > 0.0:
+				var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
+				if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
+					alive += 1
+				if float(eb.get("born", -1.0)) > t_prev:
+					bul_n += 1
+		bul_pk = maxi(bul_pk, alive)
+		bul_all = maxi(bul_all, alive)
 		g.enemies_sys.update_status(DT)
 		g.enemies = g.enemies.filter(func(e): return not e.dead)
 		title.text = "%s · %s" % [grp[1], cur] if cur != "" else str(grp[1])
@@ -502,6 +522,9 @@ func _ai_group(key: String) -> void:
 		if g.foe_top != null:
 			g.foe_top.queue_redraw()
 		await get_tree().process_frame
+	if cur != "":
+		print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
+	print("SAMI_FX_DEMO_BUL_ALL peak=%d" % bul_all)
 	print("SAMI_FX_DEMO_AI group=%s moves=%d" % [key, plan.size()])
 
 

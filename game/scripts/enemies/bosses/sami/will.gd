@@ -128,7 +128,8 @@ func base_taken(e: Dictionary) -> float:
 
 ## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根，一直落到场地南边（12-16 用户：不受地形影响，不再停在银凇 / 冰桩 / 冰峰前）；
 ## 瞄队长的那一列经过完好银凇时仍记一次砸树（破绽主轴不变）
-func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true, crater := false) -> void:
+func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true, crater := false, roll := false) -> void:
+	var beat: bool = e.get("drizzling", false)   # 平静段主拍的列（落地时只算一次，later 执行时 drizzling 已复位）
 	if aimed:
 		for t in _trees_alive(e):
 			if absf(g.ppos.x - t.pos.x) < SHADOW_HW and g.ppos.y > t.pos.y:
@@ -148,20 +149,29 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 	var stop_y: float = y1
 	var k := 0
 	var y: float = y0
+	var nk: int = int((stop_y - y0) / COL_W) + 1
 	while y <= stop_y:
-		later(e, delay + 0.2 * k, _lance_at.bind(e, Vector2(x, y), nm if k == 0 else "", pct, crater))
+		later(e, delay + 0.2 * k, _lance_at.bind(e, Vector2(x, y), nm if k == 0 else "", pct, crater, beat and k % 2 == 1, roll and k == nk - 1))
 		y += COL_W
 		k += 1
 	if tree != null and aimed:
 		later(e, delay + 0.2 * int((tree.pos.y - y0) / COL_W) + 0.8, func(): _tree_hit(e, tree))   # 只有瞄队长的那一列算砸银凇（主轴靠站位，不靠运气，11-26 测试台）
 
 
-func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := false) -> void:
+func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := false, beat := false, roll := false) -> void:
 	var w := w_circle(e, p, COL_W * 0.5, 0.8, pct, nm, {"skin": "ice_lance", "lock": nm != "", "crater": crater})
-	if _storm(e) and not e.get("drizzling", false):
-		w.cb = func(_ww):   # 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；平静段不崩
+	var storm: bool = _storm(e)
+	w.cb = func(_ww):
+		if storm or beat:
+			# 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；
+			# 12-16 §18：平静段主拍的列也崩（隔一根一对，慢一档 130），平静段不再整段空屏
 			for sd in [-1.0, 1.0]:
-				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0, 1, 0.05, {"life": 1.9, "hold": 0.2})
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0 if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2})
+		if roll:
+			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
+			for sd in [-1.0, 1.0]:
+				for i in 3:
+					shot(e, p + Vector2(sd * 12.0, 6.0), 0.0 if sd > 0.0 else PI, 110.0 + 30.0 * float(i), 1, 0.03, {"life": 3.0})
 
 
 ## ---- 呼吸（11-30 角色节奏「风雪」，docs/393 §15.7）：平静段 → 风暴段交替。平静段只落零星冰凌、不出招；风暴段招式连着出（冷却在平静段照常走完，
@@ -236,15 +246,19 @@ func _m_lance(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	_column(e, g.ppos.x, "冰凌连落")
-	later(e, 0.6, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, ""))
-	later(e, 1.2, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, ""))
+	_column(e, g.ppos.x, "冰凌连落", 0.0, 0.12, true, false, true)
+	later(e, 0.6, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, "", 0.0, 0.12, true, false, true))
+	later(e, 1.2, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, "", 0.0, 0.12, true, false, true))
 	return 2.6
 
 
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	w_self(e, 230.0, 2.3, 0.25, "雪震", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（每圈 24，第二圈晚 0.25 秒错半格）
+	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
+	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, {"small": true, "life": 2.4}))
+	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, {"small": true, "life": 2.4}))
 	for t in _trees_alive(e):
 		later(e, 1.3, func(): w_circle(e, t.pos, 60.0, 1.0, 0.12, "", {"lock": false}))
 	return 2.5
@@ -256,6 +270,13 @@ func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var w := w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "雪浪", {"track": 0.3})
 	later(e, 0.8, func(): e["swave"] = {"t0": g.t, "a": float(w.ang), "o": e.pos, "hit": false})
+	# 12-16 §18：浪头推到 300 时从浪顶往前甩出一排 12 枚雪团（比浪快，飞在浪前面）
+	later(e, 0.8 + (300.0 - 40.0) / 150.0, func():
+		var sw = e.get("swave")
+		if sw is Dictionary:
+			for i in 12:
+				var aa: float = float(sw.a) + lerpf(-PI / 6.0, PI / 6.0, (float(i) + 0.5) / 12.0)
+				shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * 300.0, aa, 230.0, 1, 0.03, {"life": 1.6}))
 	return 1.8
 
 
@@ -318,7 +339,11 @@ func _m_forest(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 func _stake(e: Dictionary, p: Vector2, first: bool) -> void:
 	var w := w_circle(e, p, 24.0, 0.8, 0.08, "冰凌林" if first else "", {"lock": first})
-	w.cb = func(_ww): add_obst(e, p, 16.0, 5.0)
+	w.cb = func(_ww):
+		add_obst(e, p, 16.0, 5.0)
+		# 12-16 §18：冰桩破土朝东西崩一对小冰锥（按位置上下斜 30° 交替，12 根织成斜网；4 枚一圈同屏过密，减成一对）
+		var a0: float = 0.52 if (int(p.x / 50.0) + int(p.y / 50.0)) % 2 == 0 else -0.52
+		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"small": true, "life": 2.2})
 
 
 ## ---- 二幕
@@ -402,17 +427,19 @@ func _m_antler(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var p2: Vector2 = p1 + Vector2.from_angle(a2) * 140.0
 			_branch(e, p1, a2, 140.0, 0.3, "")
 			for s3 in [-1.0, 1.0]:
-				_branch(e, p2, a2 + s3 * 0.45, 140.0, 0.6, "")
+				_branch(e, p2, a2 + s3 * 0.45, 140.0, 0.6, "", true)
 	return 2.0
 
 
-func _branch(e: Dictionary, p: Vector2, a: float, ln: float, delay: float, nm: String) -> void:
-	later(e, delay, _branch_go.bind(e, p, a, ln, nm))
+func _branch(e: Dictionary, p: Vector2, a: float, ln: float, delay: float, nm: String, tip := false) -> void:
+	later(e, delay, _branch_go.bind(e, p, a, ln, nm, tip))
 
 
-func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String) -> void:
+func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String, tip := false) -> void:
 	var w := w_line(e, a, ln, 24.0, 0.8, 0.13, nm, {"lock": nm != ""})
 	w.pos = p
+	if tip:
+		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
 
 
 ## ---- 三幕
@@ -430,6 +457,14 @@ func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		w.pos = Vector2(x, _north(e))
 		first = false
 	e["blizz"] = {"t0": g.t + 1.2, "gaps": xs, "stop": _north(e) + (_south(e) - _north(e)) * 0.5, "hit": false}
+	# 12-16 §18：压下期间从北边斜吹 3 道风雪流（每道 8 枚连发，南偏东 20°），起点避开 3 条缝
+	for si in 3:
+		var sx: float = c.x - ar * 0.8 + float(si) * ar * 0.55 + float((int(g.t * 11.0) + si * 5) % 7 - 3) * 20.0
+		for gx in xs:
+			if absf(sx - float(gx)) < 60.0:
+				sx += 90.0
+		for i in 8:
+			later(e, 1.4 + 0.5 * float(si) + 0.09 * float(i), func(): shot(e, Vector2(sx, _north(e) - 10.0), PI * 0.5 - deg_to_rad(20.0), 210.0, 0, 0.02, {"small": true, "life": 3.2}))
 	return 4.0
 
 
@@ -565,6 +600,9 @@ func _peak(e: Dictionary, p: Vector2, first: bool, r := 40.0, ang := PI * 0.5) -
 		e.obst.back()["kind"] = "pillar"
 		e.obst.back()["ps"] = r / 40.0   # 支干冰柱小一档
 		e.obst.back()["ang"] = ang       # 簇朝裂纹走向斜
+		# 12-16 §18：主干冰柱 3 秒后碎开，崩一圈 4 枚冰锥（斜十字）；支干不崩（全崩同屏近百）
+		if r >= 40.0:
+			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"small": true, "life": 2.2}))
 
 
 ## 冰河：一条冰河从北往南蜿蜒流下（宽 90，河道先画 1.2 秒），冰块顺河道流下（碰到 13%）
@@ -821,7 +859,7 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		e["sf_acc"] = 0.0
 		return
 	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt
-	var iv: float = 1.2 if act_i(e) >= 2 else 1.4
+	var iv: float = [2.0, 1.4, 1.2, 1.2][mini(act_i(e), 3)]   # 12-16 §18：一幕招式自带余波弹，雪帘放慢到 2.0 秒一排（同屏目标 30–40）
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
 	while float(e.sf_acc) >= iv:
