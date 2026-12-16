@@ -19,6 +19,7 @@ const BTN := 46.0           # 按钮直径
 const HIT := 84.0
 ## 摇杆起手离左边缘的死区（逻辑像素，≈ 20 pt）：iOS Safari 从左边缘右滑是「返回上一页」，贴边起手会把页面滑走（架构 10-01）
 const EDGE := 36.0
+const FIX_REACH := 1.8     # 固定摇杆：离底座多远（摇杆最大行程的倍数）内按下算按中底座
 
 var g
 var active := false
@@ -142,6 +143,17 @@ func handle(event: InputEvent) -> bool:
 				g.state = g.S.PLAY
 				return true
 			if g.state == g.S.PLAY and stick_id < 0 and _stick_zone(p, vs):
+				if Cfg.stick_fixed:
+					# 固定摇杆：底座常显；在底座 FIX_REACH 倍半径内按下都以底座为中心，更远处不起摇杆（让给其他触控）
+					var fc: Vector2 = layout(vs).stick.c
+					if p.distance_to(fc) > stick_r() * FIX_REACH:
+						return false
+					stick_id = fid
+					stick_origin = fc
+					stick_pos = p
+					vec = Vector2.ZERO
+					_stick_move(p)
+					return true
 				stick_id = fid
 				stick_origin = p
 				stick_pos = p
@@ -207,7 +219,10 @@ func _stick_move(p: Vector2) -> void:
 	if l < DEAD:
 		vec = Vector2.ZERO
 		return
-	if l > rr:
+	if l > rr and Cfg.stick_fixed:
+		d = d / l * rr   # 固定摇杆：底座不动，旋钮夹在圈内
+		l = rr
+	elif l > rr:
 		stick_origin = stick_pos - d / l * rr
 		d = stick_pos - stick_origin
 	vec = d / rr
@@ -418,6 +433,13 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		# 提示：左下角淡淡的摇杆位置（改过位置时稍亮一点：那里按下就是固定摇杆）
 		var c: Vector2 = L.stick.c
 		var ka: float = 0.2 if L.stick.custom else 0.12
+		if Cfg.stick_fixed:
+			var fr: float = stick_r() + 10.0 * sk   # 固定摇杆：常显底座，大小同按下后的底座
+			_circ(hud, c, fr, Color(0.05, 0.12, 0.16, 0.3))
+			_arc(hud, c, fr, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.4), 2.0)
+			_circ(hud, c, 24.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.25))
+			_arc(hud, c, 24.0 * sk, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.5), 2.0)
+			ka = 0.0
 		_arc(hud, c, 40.0 * sk, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka), 1.5)
 		_circ(hud, c, 10.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka))
 	# 冲刺按钮：缺省在右下角编队区（源石锭框 + 「编队 n / m」）正上方；技能键 / 瞄准键缺省跟着冲刺键（touch_layout.default_center）

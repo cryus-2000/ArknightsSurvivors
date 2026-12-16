@@ -114,10 +114,12 @@ var skip_rect := Rect2()
 var now := 0.0               # 真实秒（演示动画用）
 
 var ask_on := false
+var ask_stage := 0          # 0 = 玩过吗；1 = 摇杆方式（只在触屏设备首次进游戏时多问这一问）
+var _ask_pending := ""      # 第一问选了什么，第二问答完再 _setup
 var ask_sel := 1
 var ask_t := 0.0
 var ask_rects: Array = []
-var _ask_shot := false
+var _ask_shot_stage := -1
 
 var view_on := false
 var view_i := 0
@@ -705,9 +707,9 @@ func update(dt: float) -> void:
 	if ask_on:
 		ask_t += dt
 		if dev == "ask":
-			if not _ask_shot and ask_t >= 1.2 and DisplayServer.get_name() != "headless":
-				_ask_shot = true
-				g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/onb_ask.png")   # 录片：问题框截图
+			if _ask_shot_stage != ask_stage and ask_t >= 1.2 and DisplayServer.get_name() != "headless":
+				_ask_shot_stage = ask_stage
+				g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/onb_ask%s.png" % ("_stick" if ask_stage == 1 else ""))   # 录片：问题框截图
 			if ask_t >= 2.4:
 				_choose(int(_dev_arg("--onboardpick=", "1")))   # 录片：--onboardpick=<序号> 选哪一项（缺省第 2 项）
 		return
@@ -849,8 +851,13 @@ func _dev_act() -> void:
 
 ## 问题框的选项（强制时不给「跳过引导」）
 func _ask_opts() -> Array:
-	var opts: Array = data.get("ask", {}).get("opts", [])
+	var opts: Array = _ask_data().get("opts", [])
 	return opts.filter(func(o): return str(o[2]) != "off") if forced else opts
+
+
+## 当前这一问的文案（第二问「摇杆方式」在 data.ask_stick）
+func _ask_data() -> Dictionary:
+	return data.get("ask_stick" if ask_stage == 1 else "ask", {})
 
 
 func modal() -> bool:
@@ -1036,6 +1043,7 @@ func _draw_toast(vs: Vector2) -> void:
 
 func _open_ask() -> void:
 	ask_on = true
+	ask_stage = 0
 	ask_t = 0.0
 	ask_sel = 1
 	g.intro_back = Game.S.PLAY
@@ -1047,6 +1055,19 @@ func _choose(i: int) -> void:
 	if i < 0 or i >= opts.size():
 		return
 	var m: String = str(opts[i][2])
+	if ask_stage == 1:
+		Cfg.stick_fixed = (m == "fixed")
+		if dev == "":
+			Cfg.save()
+		ask_stage = 0
+		m = _ask_pending
+	elif Cfg.touch_device() and not data.get("ask_stick", {}).is_empty() and (forced or m != "off"):
+		_ask_pending = m   # 触屏：再问一次摇杆方式（选「跳过引导」的非首次玩家不问，设置里可改）
+		ask_stage = 1
+		ask_t = 0.0
+		ask_sel = 0
+		Sfx.play("ui_ok", -4.0)
+		return
 	ask_on = false
 	if dev == "":
 		Cfg.onboard = m
@@ -1409,7 +1430,7 @@ func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live:
 func _draw_ask_v3(vs: Vector2) -> void:
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
-	var ask: Dictionary = data.get("ask", {})
+	var ask: Dictionary = _ask_data()
 	var opts: Array = _ask_opts()
 	var e: float = Demos._e(clampf(ask_t / 0.3, 0.0, 1.0))
 	var touch: bool = g.touch != null and g.touch.active
@@ -1459,7 +1480,7 @@ func _draw_ask(vs: Vector2) -> void:
 		return
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
-	var ask: Dictionary = data.get("ask", {})
+	var ask: Dictionary = _ask_data()
 	var opts: Array = _ask_opts()
 	var e: float = Demos._e(clampf(ask_t / 0.3, 0.0, 1.0))
 	var touch: bool = g.touch != null and g.touch.active

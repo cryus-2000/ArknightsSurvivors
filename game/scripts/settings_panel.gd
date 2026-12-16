@@ -48,6 +48,7 @@ const ROWS := [
 	# 键位设置（11-16 用户「自由更改键位」）：点「调整」进键位页（screens/keybind_view.gd），键鼠 / 手柄两页、每动作两格、冲突交换、恢复默认；所有设备都列
 	{"cn": "键位设置", "en": "KEY BINDINGS", "key": "keybinds", "type": "keybind", "note": "自定义局内键盘、鼠标与手柄按键"},
 	# 触屏按键布局（用户 10-13）：点「调整」进编辑页（screens/touch_editor.gd），拖动改位置、调大小；只在触屏设备列出
+	{"cn": "固定摇杆", "en": "FIXED STICK", "key": "stick_fixed", "type": "bool", "note": "关闭时摇杆跟着手指出现"},
 	{"cn": "触屏按键布局", "en": "TOUCH LAYOUT", "key": "touch_layout", "type": "touchpad"},
 	# 测试版对局记录（docs/40，用户 10-10）：只在 Cfg.runs_log_enabled() 时列出（调试版 / 对内包），对外包没有这一行；
 	# 点一下在系统文件管理器里选中 runs.jsonl，测试者把文件发回来
@@ -71,7 +72,7 @@ const RUNS_HINT := "测试版：本地记录对局摘要（不上传）"
 const TABS := [
 	["声音", "SOUND", ["master", "music", "sfx", "voice", "voice_lang"]],
 	["画面", "DISPLAY", ["lang", "quality", "max_fps", "fullscreen", "res_index", "brightness", "ui_size_pct", "dmg_numbers", "fx_show", "reduce_motion", "perf"]],
-	["操作", "CONTROLS", ["auto_combo", "auto_ult", "onboard", "keybinds", "pad_rumble", "touch_layout"]],
+	["操作", "CONTROLS", ["auto_combo", "auto_ult", "onboard", "keybinds", "pad_rumble", "stick_fixed", "touch_layout"]],
 ]
 
 ## 「存档」页：只在 B站 Toy 环境列出（_tabs）；面板高度仍按 TABS 定（这一页行数少），其他环境排版不变。
@@ -87,7 +88,7 @@ const CONFIRM_SECS := 4.0
 ## 触屏不显示的选项键名（手机设置页改版 10-06）
 const TOUCH_HIDE := ["fullscreen", "res_index"]
 ## 只在触屏设备显示的选项键名
-const TOUCH_ONLY := ["touch_layout"]
+const TOUCH_ONLY := ["touch_layout", "stick_fixed"]
 ## 局内打开设置时由 game.gd 设（触屏按键布局编辑页等用；标题页为 null）
 var game_ref: Node = null
 var editor: Control = null   # 触屏按键布局编辑页（第一次打开时建）

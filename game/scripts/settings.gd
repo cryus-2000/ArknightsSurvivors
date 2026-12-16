@@ -91,6 +91,8 @@ const UI_K_PHONE := 1.15
 const UI_MIN_H := 470.0
 ## 触屏按键布局（设置 → 游戏 → 触屏按键布局，用户 10-13）：{键: {ax, ay, x, y, s}}，空 = 全部缺省（touch_layout.gd）
 var touch_layout := {}
+## 摇杆方式（手机，docs/76 用语「固定摇杆 / 跟手摇杆」）：true = 固定摇杆（底座常显在布局位置），false = 跟手（缺省，旧存档同）。首次引导问一次，设置 · 操作里可改
+var stick_fixed := false
 ## 局内键位（设置 → 操作 → 键位设置，11-16 用户「自由更改键位」）：当前绑定存在 core/play_keys.gd 的静态表里，这里只管存取。
 ## 存档 [input] keybinds = 和缺省不同的动作（PlayKeys.overrides()）；旧存档没有 = 全部缺省。上云（cloud_body 的 keybinds，docs/89）。
 ## keybinds_set：改过键位（恢复默认后也为 true，云端才会带上「全缺省」覆盖别的设备）
@@ -168,7 +170,7 @@ var cloud_v := 0
 var cloud_minv := 0
 ## 上云的设置项（Cfg 属性名）。画质 / 全屏 / 分辨率 / 辉光 / 景深 / 法线光照 / 水下滤镜跟设备性能走，不上云
 const CLOUD_SET_KEYS := ["master", "music", "sfx", "voice", "dmg_numbers", "hitstop", "boss_intro", "reduce_motion", "outline",
-	"brightness", "pad_rumble", "ui_size_pct", "cam_zoom_pct", "play_speed", "cover_character_id", "difficulty", "touch_layout"]
+	"brightness", "pad_rumble", "ui_size_pct", "cam_zoom_pct", "play_speed", "cover_character_id", "difficulty", "touch_layout", "stick_fixed"]
 
 
 ## ui.ttf（Noto Sans CJK SC 子集）缺的几十个字（娅 / 鲨 / 砥 / 琥珀 / Ⓐ 等）：桌面版靠系统字体补，网页版没有系统字体会显示方块。
@@ -661,6 +663,8 @@ func _ready() -> void:
 		_read_cfg(c)
 	else:
 		_roster_fresh()   # 全新安装（没有存档文件）：新手开局
+	if dev_args().has("--stickfixed"):
+		stick_fixed = true   # 截图 / 测试：固定摇杆
 	if _set_sig == "":
 		_set_sig = _settings_sig()   # 旧存档 / 首次启动：以现在的设置为基准，没改过就不算「新」（cloud_set_t 保持 0，换设备时让云端的设置生效）
 	_apply_unlock_all()
@@ -789,6 +793,7 @@ func _read_cfg(c: ConfigFile) -> void:
 	auto_combo = bool(c.get_value("input", "auto_combo", auto_combo))
 	auto_ult = bool(c.get_value("input", "auto_ult", auto_ult))
 	touch_layout = TouchLayout.load_from(c)
+	stick_fixed = bool(c.get_value("input", "stick_fixed", false))
 	load_keybinds(c)
 	ui_size_set = bool(c.get_value("video", "ui_size_set", false))
 	var usz := int(c.get_value("video", "ui_size", 100))
@@ -1191,6 +1196,7 @@ func save() -> void:
 	c.set_value("input", "auto_combo", auto_combo)
 	c.set_value("input", "auto_ult", auto_ult)
 	TouchLayout.save_to(c, touch_layout)
+	c.set_value("input", "stick_fixed", stick_fixed)
 	save_keybinds(c)
 	c.set_value("video", "ui_size", ui_size_pct)
 	if ui_size_set:
