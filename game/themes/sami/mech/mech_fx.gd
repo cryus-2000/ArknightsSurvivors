@@ -474,10 +474,10 @@ func draw_ground(w) -> void:
 	var pf: bool = g.prof_on
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	_draw_ice_ground(w, g.t)
-	_aval_ground(w, g.wcv, g.t, true)
 	_crater_ground(w, g.wcv, g.t, true)
 	_final_ground(w, g.t)
 	_fin_ground(w, g.wcv, g.t)
+	_aval_ground(w, g.wcv, g.t, true)   # 12-16 协调人：雪崩压在三幕北侧雪幕（_fin_ground 里 _will_curtain_ground 的白雾带）之上，不被洗淡
 	if pf: t0 = g.prof_add("fx_final_ground", t0)
 	_blade_ground(w, g.t)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
@@ -7793,7 +7793,7 @@ func _will_curtain_front(w, cv, e: Dictionary, now: float) -> void:
 		var hj: int = absi(hash(Vector2i(col, 733)))
 		var roll: float = sin(now * 2.0 + float(col) * 0.7)
 		var yy: float = cy + 8.0 * sin(x * 0.03 + now * 1.4)
-		if not _tree_shade(e, x, yy - 1.0):
+		if not _tree_shade(e, x, yy - 1.0) and not _aval_gap(x, yy):   # 12-16 协调人：雪崩冲过雪幕边界处断开（雪团在地面层，雪幕边界在顶层会盖住它）
 			for rr in 2:
 				var sz: float = (130.0 + float(hj % 50)) * (1.0 - 0.25 * float(rr)) * (1.0 + 0.08 * roll)
 				var oy: float = -sz * (0.55 + 0.35 * float(rr)) - 6.0 * roll
@@ -9149,6 +9149,22 @@ func _aval_ground(w, cv, now: float, top: bool) -> void:
 			alive = true
 	if not alive:
 		_av_draw.clear()
+
+
+## 雪幕边界在顶层、雪崩在地面层：前沿已冲过 y 的雪道里（到收尾前）雪幕边界那排雪团不画 = 雪崩把雪墙冲开
+func _aval_gap(x: float, y: float) -> bool:
+	if _av_draw.is_empty():
+		return false
+	var av: Dictionary = _av_draw[1]
+	var yn: float = float(av.n)
+	var run: float = (float(av.s) - yn) / float(av.spd)
+	for ln in av.lanes:
+		var el: float = g.t - float(ln.t0)
+		if el <= 0.0 or el > run + 1.2 or x < float(ln.x0) + 10.0 or x > float(ln.x1) - 10.0:
+			continue
+		if yn + el * float(av.spd) >= y - 60.0:
+			return true
+	return false
 
 
 ## 一条雪道（雾层之上、单位之下）：前沿逐列算（与判定同一前沿 + 样张的波动；撞银凇在树前堆成弧、慢慢塌平），
