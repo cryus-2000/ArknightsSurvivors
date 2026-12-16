@@ -294,6 +294,17 @@ func _ai_run() -> void:
 func _ai_moves(sc, b: Dictionary) -> Array:
 	var out: Array = []
 	for m in sc.all_moves(b):
+		if b.type == "will" and str(m[0]) == "冰凌" and "--will_all" not in OS.get_cmdline_user_args():
+			continue   # 12-16 协调人：只演 12-09 定稿招表（三幕各 4 招 + 叹息段崩落 / 寒息 / 叹息）；冰凌是平静段主拍，不单列
+		if b.type == "will" and str(m[0]) == "自然涌动":
+			var fn: Callable = m[4]
+			out.append([b, "自然涌动", func(e, d, l):
+				if g.squad.ops.filter(func(o): return not o.is_leader).is_empty():
+					var mate = g.squad.add("lappland", false)   # 自然涌动只选队友：演示里先补一名队友站在队长身边
+					if mate != null:
+						mate.pos = g.ppos + Vector2(-45, 45)
+				return fn.call(e, d, l)])
+			continue
 		out.append([b, str(m[0]), m[4]])
 	if b.type == "shaman":
 		# 反自然馈赠（主轴，平时每 15 秒自动）：演示里先在雪祀身侧摆一串慢走的小怪（间距约 95，折线），再立刻放一次
@@ -312,7 +323,7 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 			for bb in e.get("balls", []):
 				bb.t0 = g.t + 0.8
 			return 4.5])
-	if b.type == "will":
+	if b.type == "will" and "--will_all" in OS.get_cmdline_user_args():
 		# 震落（docs/392 §18）：演示里直接让队长站到最近一棵银凇身后、砸碎它（正式局靠瞄队长的冰凌落到树上）
 		out.append([b, "震落", func(e, _d, _l):
 			var best = null
@@ -384,6 +395,11 @@ func _ai_group(key: String) -> void:
 			plan.append(m)
 	var ang := PI * 0.5
 	var next_t: float = g.t + 1.8
+	if key == "will" and "--will_all" not in OS.get_cmdline_user_args():
+		var mate0 = g.squad.add("lappland", false)   # 自然涌动只选队友：开场先补一名队友，入队那 3 秒多的登场态在第一招前走完（录像剪掉这段）
+		if mate0 != null:
+			mate0.pos = g.ppos + Vector2(-45, 45)
+		next_t = g.t + 5.5
 	var mi := 0
 	var cur := ""
 	var end_t := INF

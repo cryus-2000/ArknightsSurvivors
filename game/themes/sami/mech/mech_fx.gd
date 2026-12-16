@@ -7949,31 +7949,85 @@ func _big_slash2(w, cv, p: Vector2, ca: float, SR: float, age: float, half: floa
 ## 鹿角冰枝（12-03 协调人二审：细淡紫折线 → 和冻原同一种实心暗紫带）：沿枝一条实心带，宽 34 → 梢 26（≥ 中档弹直径 24），
 ## 最后 18% 收成尖；两侧暗紫判定边，中线一道亮紫收缩线随 k 从根往梢长，结算前 0.15 秒闪亮
 func _antler_band(w, t: Dictionary, k: float) -> void:
+	# 12-16 协调人审 v5：紫色粗实线分叉读成矢量闪电 → 像素冰枝：地上一道淡暗紫落影标出判定范围（统一预警色），
+	# 冰枝从根往梢随预警进度一节节长出：每节一块有厚薄的棱面冰晶（暗紫边 / 背光面 / 受光面 / 迎光一侧 1 像素亮边），
+	# 根粗梢细、隔几节横出一根小冰刺；结算前 0.15 秒整枝提亮，结算那一刻碎成冰屑
 	var p4: Array = WPAL[4]
 	var a: Vector2 = t.pos
 	var d := Vector2.from_angle(float(t.ang))
 	var nv := d.orthogonal()
 	var L: float = float(t.len)
 	var rem: float = float(t.dur) - float(t.t)
-	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
-	var n := maxi(4, int(L / 14.0))
+	var lit: bool = rem < 0.15
+	# 落影：判定范围（宽 24）整段一开始就画出，淡，不抢冰枝
+	var n := maxi(4, int(L / 16.0))
 	var prev_l := Vector2.INF
 	var prev_r := Vector2.INF
-	for i in n + 1:
-		var f: float = float(i) / float(n)
-		var hw: float = lerpf(17.0, 13.0, f) * (1.0 if f < 0.82 else (1.0 - f) / 0.18)
+	for i2 in n + 1:
+		var f: float = float(i2) / float(n)
+		var hw: float = lerpf(15.0, 11.0, f) * (1.0 if f < 0.85 else (1.0 - f) / 0.15)
 		var q: Vector2 = a + d * L * f
 		var ql: Vector2 = _snap(q + nv * hw)
 		var qr: Vector2 = _snap(q - nv * hw)
 		if prev_l != Vector2.INF:
-			w.tb_quad(prev_l, ql, qr, prev_r, Color(p4[0], 0.92))
-			w.tb_line(prev_l, ql, Color(p4[4], 0.95), 2.0)
-			w.tb_line(prev_r, qr, Color(p4[4], 0.95), 2.0)
+			w.tb_quad(prev_l, ql, qr, prev_r, Color(p4[0], 0.38))
 		prev_l = ql
 		prev_r = qr
-	var kk: float = clampf(k * 1.15, 0.0, 1.0)
-	w.tb_line(_snap(a), _snap(a + d * L * 0.9 * kk), p4[3] if fl else (p4[1] as Color).lerp(p4[2], kk), 4.0)
+	# 冰枝本体：长到 kk（预警 70% 时长满）
+	var kk: float = clampf(k / 0.7, 0.0, 1.0)
+	var aseed: int = absi(hash(Vector2i(int(a.x), int(a.y)) + Vector2i(int(float(t.ang) * 100.0), 7)))
+	var step := 20.0
+	var ns: int = int(L / step)
+	var lt := Vector2(-0.45, -0.55).normalized()   # 场景主光（西北上方）
+	for i3 in ns:
+		var f2: float = (float(i3) + 0.5) / float(ns)
+		if f2 > kk:
+			break
+		var hs: int = absi(hash(Vector2i(aseed, i3)))
+		var grow: float = clampf((kk - f2) / 0.08, 0.0, 1.0)   # 刚长出的一节从小到满
+		var th: float = lerpf(13.0, 5.0, f2) * (0.7 + 0.6 * float(hs % 100) / 100.0) * grow
+		var ln: float = step * (1.5 + 0.6 * float((hs >> 7) % 100) / 100.0) * (0.5 + 0.5 * grow)
+		var ja: float = (float((hs >> 3) % 100) / 100.0 - 0.5) * 0.4
+		var dd := d.rotated(ja)
+		var c: Vector2 = a + d * L * f2 + nv * (float((hs >> 11) % 7) - 3.0)
+		_ice_shard(w, c, dd, ln, th, lt, lit)
+		if i3 % 3 == 1 and f2 < 0.85:   # 横出的小冰刺（左右交替，朝梢斜 40°）
+			var sd: float = 1.0 if (hs >> 5) % 2 == 0 else -1.0
+			var sdir: Vector2 = d.rotated(sd * 0.7)
+			_ice_shard(w, c + sdir * th * 0.8, sdir, ln * 0.7, th * 0.55, lt, lit)
+	# 结算：整枝碎成冰屑（只一次）
+	if rem < 0.04 and not t.get("fx_antler_sh", false):
+		t["fx_antler_sh"] = true
+		for i4 in 4:
+			_shatter("icicle", a + d * L * (0.2 + 0.22 * float(i4)), 0.7, 160.0)
 	w.tb_flush()
+
+
+## 一块棱面冰晶（像素落格）：沿 dd 方向的长菱形，中线把它分成受光 / 背光两面，暗紫外缘，迎光一侧 1 像素亮边
+func _ice_shard(w, c: Vector2, dd: Vector2, ln: float, th: float, lt: Vector2, lit: bool) -> void:
+	if th < 1.0:
+		return
+	var nn := dd.orthogonal()
+	# 2.5D：冰晶立在地上（抬高 th × 0.7），脚下一块冷暗落影
+	w.tb_poly(PackedVector2Array([_snap(c + dd * ln * 0.6 + Vector2(4, 3)), _snap(c + nn * th + Vector2(4, 3)), _snap(c - dd * ln * 0.4 + Vector2(4, 3)), _snap(c - nn * th + Vector2(4, 3))]), Color(0.1, 0.12, 0.26, 0.45))
+	c = c + Vector2(0, -th * 0.7)
+	var tip: Vector2 = c + dd * ln * 0.6
+	var tail: Vector2 = c - dd * ln * 0.4
+	var sl: Vector2 = c + nn * th
+	var sr: Vector2 = c - nn * th
+	var up: bool = nn.dot(lt) < 0.0   # sl 那侧迎光？
+	var cl: Color = WILLC[3] if up else WILLC[1]
+	var cr: Color = WILLC[1] if up else WILLC[3]
+	if lit:
+		cl = cl.lerp(WILLC[3], 0.6)
+		cr = cr.lerp(WILLC[3], 0.6)
+	w.tb_poly(PackedVector2Array([_snap(tip + dd * 2.0), _snap(sl + nn * 2.0), _snap(tail - dd * 2.0), _snap(sr - nn * 2.0)]), WILLC[0])   # 暗紫外缘
+	w.tb_poly(PackedVector2Array([_snap(tip), _snap(sl), _snap(tail), _snap(c)]), cl)
+	w.tb_poly(PackedVector2Array([_snap(tip), _snap(c), _snap(tail), _snap(sr)]), cr)
+	var e0: Vector2 = sl if up else sr
+	w.tb_line(_snap(e0), _snap(tip), Color(1, 1, 1), 2.0)   # 迎光棱的亮边
+	w.tb_line(_snap(c), _snap(tip), WILLC[2], 2.0)   # 中脊
+
 
 ## 收尾小斩（12-03）：从本体往外一道窄月牙（半角 18°，r × 0.45 → r），0.06 秒扫过、0.06 秒满弧、0.1 秒碎散；
 ## 墨棕刀身 + 雪白刃口一线，像素格按 PX 落格；只有一层、没有照地光，和大斩的厚重拉开
@@ -9059,37 +9113,55 @@ func _ice_shell(w, p: Vector2, now: float) -> void:
 
 ## 暴风雪：北边整片风雪往南压到 y（前沿一道翻滚的雪墙 + 后面白茫茫的雪雾 + 斜飘的雪粒）；三条缝和银凇阴影里不画
 func _blizzard(w, cv, e: Dictionary, bz: Dictionary, y: float, now: float) -> void:
+	# 12-16 协调人审 v5：雪团 / 前沿雪墙读成扁平卡通云 → 碎雪颗粒流（Noita 质感：硬像素雪粒 + 拖尾 + 密度渐变）+ 横向淡雪雾带；
+	# 前沿靠颗粒最密那一带 + 脚下一道冷暗接地线读出；三条缝和银凇阴影里不画。位置全按哈希 + 时间算
 	var ar: float = float(D.ENEMIES[e.type].get("arena_r", 520.0))
 	var y0: float = e.pos.y - 60.0
-	# 不规则雪幕（协调人 11-26：仍是一块块方格）：按哈希撒雪雾团（位置 / 大小 / 浓淡都不齐，慢慢漂），
-	# 前沿是一条起伏的雪墙（相位不同的两层正弦），三条缝和银凇阴影里不画
-	var area: float = (2.0 * ar) * maxf(0.0, y - y0)
-	var n: int = clampi(int(area / 14000.0), 0, 24)   # 11-28：风雪带改压暗 + 飞雪条纹（_will_storm_ground），雪团只留少量
-	for i in n:
-		var hj: int = absi(hash(Vector2i(i, 7193)))
-		var x: float = e.pos.x - ar + float(hj % 1000) / 1000.0 * 2.0 * ar + 14.0 * sin(now * 0.9 + float(i))
-		var yy: float = y0 + float((hj >> 10) % 1000) / 1000.0 * (y - y0 - 20.0)
-		if _bz_gap(e, bz, x, y):
+	var hgt: float = maxf(0.0, y - y0)
+	if hgt < 8.0:
+		return
+	var xl: float = e.pos.x - ar
+	var wd: float = 2.0 * ar
+	var wind := Vector2(1.0, 0.35).normalized()
+	# 雪雾带：横向细长、很淡，随风漂
+	var gt: Texture2D = _glow_tex()
+	for i in 26:
+		var hm: int = absi(hash(Vector2i(i, 5521)))
+		var mx: float = xl + fposmod(float(hm % 1000) / 1000.0 * wd + now * (90.0 + float(hm % 60)), wd)
+		var my: float = y0 + float((hm >> 10) % 1000) / 1000.0 * hgt
+		if _bz_gap(e, bz, mx, y):
 			continue
-		var sz: float = 60.0 + float((hj >> 20) % 70)
-		cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(x - sz * 0.5, yy - sz * 0.4)), Vector2(sz, sz * 0.8)), false, Color(1, 1, 1, 0.35 + 0.3 * float((hj >> 3) % 3) / 2.0))
-	var x2: float = e.pos.x - ar
-	var col := 0
-	while x2 <= e.pos.x + ar:
-		var hj2: int = absi(hash(Vector2i(col, 911)))
-		var xx: float = x2 + float(hj2 % 24) - 12.0
-		if not _bz_gap(e, bz, xx, y):
-			var fy: float = y + 10.0 * sin(xx * 0.021 + now * 2.1) + 7.0 * sin(xx * 0.053 - now * 3.3)
-			var fz: float = (120.0 + float((hj2 >> 6) % 60)) * (1.0 + 0.1 * sin(now * 3.0 + float(col)))
-			cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(xx - fz * 0.5, fy - fz * 1.1)), Vector2(fz, fz * 0.8)), false, Color(1, 1, 1, 0.9))   # 后排（更高）
-			cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(xx - fz * 0.5 + 18.0, fy - fz * 0.7 + 6.0 * sin(now * 4.0 + float(col)))), Vector2(fz, fz * 0.8)), false, Color(1, 1, 1, 0.95))
-			cv.draw_texture_rect(ice_puff[col % 3], Rect2(_snap(Vector2(xx - fz * 0.3, fy - fz * 0.6)), Vector2(fz * 0.6, fz * 0.5)), false, Color(1, 1, 1, 0.9))
-			if rng.randf() < 0.1:
-				_icefog(Vector2(xx, fy), Vector2(rng.randf_range(-20, 20), 40), 0.6, 40.0, 0.8)
-			if rng.randf() < 0.25:
-				_add(Vector2(xx + rng.randf_range(-20, 20), rng.randf_range(y0, y)), Vector2(60, 220), 0.5, Color(0.5, 0.6, 0.8), 3.0, 0)
-		x2 += 34.0 + float(hj2 % 20)
-		col += 1
+		var ml: float = 160.0 + float((hm >> 4) % 140)
+		cv.draw_texture_rect(gt, Rect2(_snap(Vector2(mx - ml * 0.5, my - 10.0)), Vector2(ml, 22.0)), false, Color(0.86, 0.91, 1.0, 0.1 + 0.1 * (my - y0) / hgt))
+	# 前沿接地线
+	var xs: float = xl
+	while xs < xl + wd:
+		if not _bz_gap(e, bz, xs + 12.0, y):
+			var fy0: float = y + 6.0 * sin(xs * 0.021 + now * 2.1)
+			cv.draw_rect(Rect2(_snap(Vector2(xs, fy0 + 4.0)), Vector2(26.0, 10.0)), Color(0.12, 0.16, 0.3, 0.22))
+			cv.draw_rect(Rect2(_snap(Vector2(xs, fy0 + 2.0)), Vector2(26.0, 4.0)), Color(0.14, 0.18, 0.34, 0.4))
+		xs += 24.0
+	# 雪粒：越靠前沿越密（前沿那 60 px 一条最密的带），随风往东南斜飞，身后拖尾
+	var ng: int = clampi(int(wd * hgt / 900.0), 0, 900)
+	for gi in ng:
+		var hg: int = absi(hash(Vector2i(gi, 8807)))
+		var u: float = float(hg % 1000) / 1000.0
+		var dep: float = pow(float((hg >> 10) % 1000) / 1000.0, 2.2)   # 0 = 前沿
+		var spd2: float = 260.0 + float((hg >> 20) % 260)
+		var gx: float = xl + fposmod(u * wd + now * spd2 * wind.x, wd)
+		var gy: float = y - dep * hgt + fposmod(now * spd2 * wind.y, 40.0) - 20.0
+		if gy > y + 8.0 or gy < y0 or _bz_gap(e, bz, gx, y):
+			continue
+		var ga: float = 0.95 - 0.55 * dep
+		var gs: float = 2.0 if (hg >> 5) % 3 != 0 else 4.0
+		var gc: Color = ICEL[0] if (hg >> 7) % 4 != 0 else ICEL[2]
+		var tl: float = 6.0 + spd2 * 0.03
+		var tp: Vector2 = Vector2(gx, gy) - wind * tl
+		w.tb_line(_snap(tp), _snap(Vector2(gx, gy)), Color(gc, 0.3 * ga), 2.0)
+		cv.draw_rect(Rect2(_snap(Vector2(gx, gy)), Vector2(gs, gs)), Color(gc, ga))
+	w.tb_flush()
+	if rng.randf() < 0.6:
+		_add(Vector2(xl + rng.randf_range(0.0, wd), y + rng.randf_range(-6.0, 4.0)), Vector2(rng.randf_range(80, 160), rng.randf_range(60, 140)), 0.35, ICEL[0], 2.0, 0)
 
 
 
@@ -9244,7 +9316,7 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 	var grow: float = minf(1.0, amp * 1.3)
 	var lumps: Array = []
 	var ti: int = int(now * 10.0)
-	for row in nrow:
+	for row in 0:   # 12-16 协调人审 v5：雪团（贴图团块）整套停用 → 前沿碎雪浪脊（下面 _aval_crest）+ 身后碎雪颗粒流；旧代码留作回退参照
 		var back: float = float(row) * 20.0
 		var q: float = back / body   # 0 前沿 → 1 尾
 		var rk: float = 1.6 * (1.0 - 0.45 * q)
@@ -9286,8 +9358,8 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 			var gx: float = x0 + float(cfx[k]) - cw * 0.75
 			var gy: float = float(cfy[k]) + 4.0
 			var ga: float = grow * (0.35 + 0.65 * float(cpa[k]))
-			cv.draw_rect(Rect2(_snap(Vector2(gx, gy + 2.0)), Vector2(cw * 1.5, 16.0)), Color(0.12, 0.16, 0.3, 0.3 * ga))
-			cv.draw_rect(Rect2(_snap(Vector2(gx, gy)), Vector2(cw * 1.5, 6.0)), Color(0.14, 0.18, 0.34, 0.6 * ga))
+			cv.draw_rect(Rect2(_snap(Vector2(gx, gy + 2.0)), Vector2(cw * 1.5, 14.0)), Color(0.12, 0.16, 0.3, 0.16 * ga))
+			cv.draw_rect(Rect2(_snap(Vector2(gx, gy)), Vector2(cw * 1.5, 4.0)), Color(0.14, 0.18, 0.34, 0.32 * ga))
 	for i in range(lumps.size() - 1, -1, -1):   # 尾排先画、前排最后（前沿那排压在最上）
 		var l: Array = lumps[i]
 		var qq: float = clampf(float(l[3]) / float(maxi(nrow - 1, 1)), 0.0, 1.0)
@@ -9297,6 +9369,23 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 		if l[4]:
 			rr = Rect2(l[0] + Vector2(l[1].x, 0.0), Vector2(-l[1].x, l[1].y))   # 左右翻转
 		cv.draw_texture_rect_region(atl, rr, Rect2(Vector2(float(l[2]) * AV_LW, 0.0), Vector2(AV_LW, AV_LH)), tint)
+	# 前沿碎雪浪脊（12-16 v6）：每列一堆硬像素碎雪块（2 / 4 / 6 px），沿前沿堆成参差的一道脊，上亮下冷暗；块位每 0.1 秒按哈希翻一次 = 翻滚
+	if grow > 0.05:
+		for k in nco:
+			var de2: float = float(cpr[k])
+			if de2 > 0.95:
+				continue
+			var pr2: float = 1.0 - de2 * de2
+			var hh: float = (22.0 + 18.0 * pr2) * grow * (0.4 + 0.6 * float(cpa[k]))
+			var nb: int = int(26.0 + 22.0 * pr2)
+			for bi in nb:
+				var hb: int = absi(hash(Vector3i(lid * 31 + k, bi, ti + bi % 3)))
+				var ry: float = pow(float(hb % 1000) / 1000.0, 1.6)   # 0 = 脊底（多）→ 1 = 脊顶（少）
+				var bxp: float = x0 + float(cfx[k]) - cw * 0.75 + float((hb >> 10) % 1000) / 1000.0 * cw * 1.5
+				var byp: float = float(cfy[k]) - ry * hh - 2.0
+				var bs: float = [2.0, 4.0, 4.0, 6.0][(hb >> 20) % 4] * (1.0 - 0.4 * ry)
+				var bc: Color = ICEL[0] if ry > 0.3 else (ICEL[1] if ry > 0.1 else Color(0.7, 0.8, 0.94))
+				cv.draw_rect(Rect2(_snap(Vector2(bxp, byp)), Vector2(bs, bs)), Color(bc, 0.95 * (0.4 + 0.6 * float(cpa[k]))))
 	# 前沿高光：沿逐列前沿一道细白高光（宽色块读成冰板，12-16 试过退回）
 	if grow > 0.05 and fr < ys + 30.0:
 		for k in nco:
@@ -9308,6 +9397,36 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 			var ly: float = float(cfy[k]) - lh + 2.0
 			var la: float = 0.35 + 0.65 * float(cpa[k])
 			cv.draw_rect(Rect2(_snap(Vector2(lx + float(hj % 5), ly)), Vector2(cw * 1.1, lh)), Color(1.0, 1.0, 1.0, 0.8 * la))
+	# 身后碎雪颗粒流（12-16，Noita 质感）：硬像素雪粒 + 身后拖尾，靠前沿最密、往尾部渐稀；颗粒比前沿慢、一路往后落 = 雪流拖在浪头后面；
+	# 底下几条顺流的淡雪雾带。位置全按哈希 + 时间算（不存状态、不抽模拟随机数）
+	if grow > 0.05:
+		var blen: float = body * 1.25
+		for m in 4:
+			var hm: int = absi(hash(Vector3i(lid, m, 331)))
+			var mb: float = fposmod(float(hm % 1000) / 1000.0 * blen + now * spd * 0.25, blen)
+			var mx: float = x0 + lw * (0.2 + 0.6 * float((hm >> 10) % 100) / 100.0)
+			var ma: float = 0.16 * grow * (1.0 - mb / blen)
+			var mt: float = ftop - mb
+			if mt > yn - 20.0:
+				cv.draw_texture_rect(_glow_tex(), Rect2(_snap(Vector2(mx - lw * 0.32, mt - 90.0)), Vector2(lw * 0.64, 150.0)), false, Color(0.88, 0.93, 1.0, ma))
+		var ng: int = int(lw * blen / 190.0)
+		for gi in ng:
+			var hg: int = absi(hash(Vector3i(lid, gi, 977)))
+			var r1: float = float(hg % 1000) / 1000.0
+			var bk: float = fposmod(r1 * blen + now * spd * (0.3 + 0.25 * float((hg >> 10) % 100) / 100.0), blen)
+			var qb: float = bk / blen
+			if float((hg >> 17) % 100) / 100.0 < qb * qb * 1.1:
+				continue   # 往尾部渐稀
+			var gy2: float = ftop - bk
+			if gy2 < yn - 10.0:
+				continue
+			var wq: float = 0.92 - 0.3 * qb
+			var gx2: float = x0 + lw * (0.5 + (float((hg >> 4) % 1000) / 1000.0 - 0.5) * wq) + 3.0 * sin(now * 5.0 + float(gi))
+			var gs: float = 2.0 if (hg >> 24) % 3 != 0 else 4.0
+			var ga2: float = grow * (1.0 - 0.6 * qb) * float(cpa[clampi(int((gx2 - x0) / cw), 0, nco - 1)])
+			var gc: Color = ICEL[0] if (hg >> 21) % 3 != 0 else ICEL[1]
+			cv.draw_rect(Rect2(_snap(Vector2(gx2, gy2 - 6.0 - gs * 2.0)), Vector2(2.0, 6.0 + gs * 2.0)), Color(gc, 0.35 * ga2))   # 拖尾（顺流方向身后）
+			cv.draw_rect(Rect2(_snap(Vector2(gx2, gy2)), Vector2(gs, gs)), Color(gc, 0.9 * ga2))
 	# 粉雪：浪顶翻起往前抛、落回（硬像素）
 	if amp > 0.05 and fr < ys:
 		for k in int(14.0 * amp) + 1:
