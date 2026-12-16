@@ -1,6 +1,9 @@
 ## 子弹出现 / 消失画面（用户 10-27「子弹的出现和消失都要有对应的动画或者粒子效果，开销自己想办法」）。纯画面：只读弹表、只往弹字典里写
 ## 下划线开头的画面字段（_bid 观察序号、_bt 首见时刻；_die 由结算处标消失原因），不改任何判定量，同 seed TRACE 不变；随机只用 g.vrng。
 ##
+## 12-06 协调人（spec/bullets §1 + spec/fx §0）：下面各种消失 / 出现画面全部改成硬边像素（render/px_shape.gd），不再有半透明本色晕、白圆盘、细环：
+##   出现 = 弹体由小长大 + 亮白 → 本色实心像素芯；命中 = 像素十字闪 + 4 块溅射碎块；到期 = 实心像素圆缩小淡出 0.12 秒；
+##   被抵消 / 清弹 = 2–4 块碎块散开褪冷白；成批出膛 = 白芯 + 6 块碎块。Boss 弹只有命中 / 撞景物还播迸散帧条，到期 / 被抵消同普通弹
 ## 怎么接：world.draw_world 开头调 frame()，按渠道观察弹表（敌弹 g.ebullets、我方 g.bullets，能天使等干员自管的弹由各段画弹时调 observe）：
 ##   新出现的弹记 _bt → 绘制处乘 k(b)（0.09 秒由小到大、略过冲回 1）并叠亮芯闪（draw_top）；同帧同处成批出现（环形弹幕）合成一个出膛环 + 少量颗粒，不逐弹发；
 ##   上一帧还在、这一帧不在（或 life <= 0）的弹按原因出消失画面：
@@ -33,6 +36,7 @@ const GHOST_MAX := 220       # 同屏消失残影上限（超了新的直接不�
 const CLUSTER := 40.0        # 同帧出现按 40 世界像素格聚成一簇
 const EB_LIFT := Vector2(0, -16)   # 敌弹画在脚下 16 像素上方（同 world._ebp）
 const BossBeam = preload("res://scripts/render/boss_beam.gd")
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素画法（协调人 12-06）
 const POP := "fx_px_bpop"    # 8 帧 × 3 行，1 纹素 = 2 世界像素
 const POP_T := 0.45
 const POP_MAX := 400
@@ -250,13 +254,14 @@ func _die(b: Dictionary, pk: String, enemy: bool, abrupt_own: bool, col: Color) 
 	var c: Color = _col(b, enemy, col)
 	var r: float = _r(b)
 	stat_why[reason] = int(stat_why.get(reason, 0)) + 1
+	# Boss 弹（协调人 12-06 按 spec/bullets §1 统一）：只有命中 / 撞景物播迸散帧条（溅射）；到期走缩小淡出、被抵消 / 清弹走 2–4 块碎块，和普通弹同一路
 	var bp: bool = b.get("boss", false) and _pop_ok()
-	if bp and reason != "cancel" and reason != "clear":
+	if bp and reason != "cancel" and reason != "clear" and reason != "expire":
 		_pop(p, c)
 		return
 	match reason:
 		"cancel", "clear":
-			_dq.append([p, r, c, bp])
+			_dq.append([p, r, c, false])
 		"expire":
 			_ghost(1, p, r, c, 0.12)
 			_burst("bul_cool", p, c, 2)
@@ -555,9 +560,8 @@ func draw_top() -> void:
 		var p: Vector2 = (b[y[4]] as Vector2) + (y[1] as Vector2)
 		var r: float = float(y[2])
 		var c: Color = y[3]
-		var a: float = 1.0 - u
-		world.tb_circle(p, r * (1.5 - 0.6 * u), Color(c.r, c.g, c.b, 0.35 * a))   # 本色晕
-		world.tb_circle(p, maxf(1.5, r * 0.75 * a), Color(2.2, 2.2, 2.2, a))      # 亮芯闪
+		# 出现（spec/bullets §1，协调人 12-06 改硬边）：不再画半透明本色晕；弹体本身按 k(b) 由小长大，上面压一个亮白 → 本色的实心像素芯，0.09 秒缩没
+		PxShape.disc(g.wcv, p, maxf(2.0, r * 0.7 * (1.0 - u)), Color(2.2, 2.2, 2.2).lerp(Color(c.r * 1.4, c.g * 1.4, c.b * 1.4), u))
 	_young.resize(k)
 	for gh in ghosts:
 		var el: float = float(gh[4]) - float(gh[6])
@@ -566,20 +570,20 @@ func draw_top() -> void:
 		var c: Color = gh[3]
 		if el < 0.0:
 			if int(gh[0]) == 2:   # 溶解等待扫到：原样留着（弹已移出弹表，由残影替它多停一会儿）
-				world.tb_circle(p, r, Color(c.r, c.g, c.b, 0.9))
+				PxShape.disc(g.wcv, p, r, Color(c.r, c.g, c.b, 1.0))
 			continue
 		var u: float = clampf(el / float(gh[5]), 0.0, 1.0)
+		var sd: int = int(absf(p.x * 3.0 + p.y * 7.0)) % 997
 		match int(gh[0]):
-			0:   # 命中：白芯一闪外扩 + 本色细环
-				world.tb_circle(p, r * (0.9 + 0.6 * u), Color(2.0, 2.0, 2.0, 1.0 - u))
-				world.tb_ring(p, r * (1.2 + 1.4 * u), 1.5, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 1.0 - u))
-			1:   # 到期：缩小淡出
-				world.tb_circle(p, r * (1.0 - u), Color(c.r, c.g, c.b, 1.0 - 0.6 * u))
-				world.tb_circle(p, r * 0.4 * (1.0 - u), Color(1.6, 1.6, 1.6, 1.0 - u))
-			2:   # 溶解：缩小并褪成冷白
+			0:   # 命中：像素十字闪（白芯本色臂）+ 4 块本色溅射碎块（协调人 12-06：原来白圆盘 + 细环）
+				PxShape.cross(g.wcv, p, r + 5.0, Color(c.r * 1.5, c.g * 1.5, c.b * 1.5, 1.0 - u * 0.5), u)
+				PxShape.chunks(g.wcv, p, 4, u, r + 10.0, maxf(4.0, r * 0.6), Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 1.0 - u * 0.6), sd)
+			1:   # 到期：实心像素圆缩小 + 淡出（0.12 秒）
+				PxShape.disc(g.wcv, p, r * (1.0 - u), Color(c.r, c.g, c.b, 1.0 - 0.7 * u))
+				PxShape.disc(g.wcv, p, r * 0.4 * (1.0 - u), Color(1.6, 1.6, 1.6, 1.0 - u))
+			2:   # 被抵消 / 清弹：碎成 2–4 块本色硬边碎块散开、褪成冷白（协调人 12-06：原来缩小盘 + 细环）
 				var cc: Color = c.lerp(Color(0.85, 0.95, 1.1), u)
-				world.tb_circle(p, r * (1.0 - 0.8 * u), Color(cc.r, cc.g, cc.b, 0.9 * (1.0 - u)))
-				world.tb_ring(p, r * (1.0 + 0.5 * u), 1.0, Color(cc.r, cc.g, cc.b, 0.6 * (1.0 - u)))
+				PxShape.chunks(g.wcv, p, 2 + sd % 3, u, r + 8.0, maxf(4.0, r * 0.8), Color(cc.r, cc.g, cc.b, 1.0 - u * 0.7), sd)
 			4:   # 单发发射口闪：硬边四角星（沿弹道长、横向短），白 → 本色，0.07 秒收掉
 				var fd: Vector2 = gh[7] if gh.size() > 7 else Vector2.RIGHT
 				var fo: Vector2 = fd.orthogonal()
@@ -589,8 +593,8 @@ func draw_top() -> void:
 				var q := p - fd * 2.0
 				world.tb_quad(q - fd * ln * 0.45, q + fo * wd, q + fd * ln, q - fo * wd, Color(cc.r, cc.g, cc.b, 1.0 - u * 0.6))
 				world.tb_quad(q - fo * ln * 0.55, q + fd * wd, q + fo * ln * 0.55, q - fd * wd, Color(cc.r, cc.g, cc.b, 1.0 - u * 0.6))
-			3:   # 出膛环：由小到大、淡出
-				world.tb_ring(p, 4.0 + r * u, 2.0 - u, Color(c.r * 1.5, c.g * 1.5, c.b * 1.5, 0.9 * (1.0 - u)))
+			3:   # 成批出膛（协调人 12-06：原来细环外扩）：中心实心白芯缩没 + 6 块本色碎块往外推
 				if u < 0.5:
-					world.tb_circle(p, 6.0 * (1.0 - u * 2.0), Color(2.0, 2.0, 2.0, 1.0 - u * 2.0))
+					PxShape.disc(g.wcv, p, 6.0 * (1.0 - u * 2.0), Color(2.0, 2.0, 2.0, 1.0))
+				PxShape.chunks(g.wcv, p, 6, u, r, 4.0, Color(c.r * 1.5, c.g * 1.5, c.b * 1.5, 1.0 - u * 0.7), int(absf(p.x + p.y)) % 997)
 	world.tb_flush()

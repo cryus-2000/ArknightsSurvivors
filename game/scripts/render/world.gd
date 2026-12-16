@@ -4,6 +4,7 @@ extends RefCounted
 
 const LaserDraw = preload("res://scripts/render/laser_draw.gd")
 const AdvFx = preload("res://scripts/render/adv_fx.gd")   # 进阶杂兵贴地画面（groove）
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（协调人 12-06）
 const FinalAttackDraw = preload("res://scripts/render/boss_attack_draw.gd")
 const IsharTell = preload("res://scripts/render/ishar_tell_draw.gd")
 const MidCardDraw = preload("res://scripts/render/mid_card_draw.gd")   # 塑路者 / 接潮组弹体与预警（docs/170）
@@ -67,6 +68,7 @@ var _dark_c := Vector2.ZERO
 var _dark_r := 0.0
 var _dark_k := 0.0
 const DARK_MOD := Color(0.2, 0.22, 0.3)   # 圈外本体压到的颜色（描边不乘、光学发光眼点在另一层，照常亮）
+const BARREN_MOD := Color(0.8, 0.8, 0.84)   # 漫灌贫瘠敌人（docs/425 §12.6）本体乘色：略灰略暗、偏冷一点
 var anim_name := ""
 var anim_t := 0.0
 ## 后期画面降噪（EA 1.1，docs/37 §7）：场上特效粒子一多，友方特效整体降透明度、加色发光层变淡、辉光减弱，
@@ -138,6 +140,7 @@ const ELITE_RIM_RGB := Color(0.55, 0.9, 1.0)
 ## 紧急作战精英小队（docs/161，e.squad）：危险红描边（> 1 抵消环境暗色）；颜色语言：红只给危险。脚下红光 10-26 用户去掉（「红色描边就可以」）；
 ## 原 (2.6, 0.45, 0.45) 过曲线后发粉，压低绿蓝通道成正红（10-26 第二次反馈）；身体本色不调
 const SQUAD_RIM_COL := Color(2.4, 0.16, 0.12, 0.95)
+const HUNT_MARK_COL := Color(0.847, 0.4, 0.353, 1.0)   # #d8665a 猎杀小队标识（12-10 用户「那一圈颜色太沉了，而且太浓」）
 var elite_rim := 0.0
 var elite_mark_v2 := false
 var elite_rim_col := Color(0, 0, 0, 0)
@@ -472,6 +475,8 @@ func boss_down_fx(b: Dictionary) -> void:
 
 
 var _pt := 0
+var _pns := 0
+const _BC = preload("res://scripts/characters/batch_canvas.gd")
 
 
 ## --prof：世界绘制分段计时（dw_<段名>，微秒累计进 g.prof）
@@ -479,8 +484,12 @@ func _pk(k: String) -> void:
 	if not g.prof_on:
 		return
 	var now := Time.get_ticks_usec()
+	var ns: int = TriBatch.n_sub + _BC.n_sub   # 这一段里的三角形提交次数（TriBatch + 合批画布；不含直接 draw_*，docs/444）
 	if k != "":
 		g.prof["dw_" + k] = int(g.prof.get("dw_" + k, 0)) + now - _pt
+		if ns > _pns:
+			g.prof["sbn_" + k] = int(g.prof.get("sbn_" + k, 0)) + (ns - _pns) * 1000
+	_pns = ns
 	_pt = now
 
 
@@ -525,14 +534,17 @@ func draw_world() -> void:
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
 	_pk("ground")
 	_draw_mires()
+	_pk("mi_mires")
 	for m in g.mechs:
 		m.draw_ground(self)   # 主题机制地面件（萨米国度、Boss 场上实体的占位画法）
+	_pk("mi_mechs")
 	var ground_count := g.fx.size()
 	_draw_ground_sprites()
 	_pk("mire")
 	tell_fill = Dc.p("tell_fill_k")
 	tell_edge = Dc.p("tell_edge_k")
 	_draw_warns_auras()
+	_pk("warns")
 	if not _dbg_foe:
 		# 预警绘制若追加了新特效，本帧仍能看到它。
 		_draw_ground_foe_fx(_ground_foe if g.fx.size() == ground_count else g.fx)
@@ -543,7 +555,9 @@ func draw_world() -> void:
 	_pk("gems")
 	var evr: Rect2 = view_rect(ENTITY_MARGIN)   # 屏幕外的敌人不画影子、不进排序（性能，协调人 9/30；绘制只改画面，不影响模拟）
 	_build_vis(evr)
+	_pk("vis")
 	_draw_squad_pools()
+	_pk("pools")
 	_draw_shadows(evr)
 	_pk("shadows")
 	if g.state == Game.S.OPENING:
@@ -613,6 +627,7 @@ func _draw_mires() -> void:
 	var bubbles: Array = []
 	var mote_budget: int = MIRE_MOTE_MAX if g.vfx.ambient_ok() and g.vfx._kv("mire_motes", 3.0) > 0.0 else 0   # docs/54 溟痕光尘（高画质、非触屏）
 	var vr0: Rect2 = view_rect(4.0)
+	g.map.mire_group_begin()   # docs/444 OPT_MIREMERGE：互不重叠的相邻几片溟痕的格合成一次提交
 	for m in g.mires:
 		# 屏幕外的溟痕不画（性能，docs/50 §11；贴图 ±1.15 r、判定圈 r + 0.75，外扩到 1.2 r 再加 4 像素，屏幕内画面不变）
 		var mr: float = float(m.r) * 1.2
@@ -623,12 +638,14 @@ func _draw_mires() -> void:
 				_mire_bubbles(m, bubbles)
 			if mote_budget > 0:
 				mote_budget -= g.vfx.mire_motes(m, mote_budget)
+	g.map.mire_group_end()
 	tb_flush()
 	if not _dbg_mire:
 		_draw_mire_bubbles(bubbles)
 
 
 var _ground_foe: Array = []   # 同一次世界绘制内，预警之后要画的冰面和地裂，保留源顺序
+var _src_top: Array = []   # 同一次世界绘制内，单位之上要画的源石残留爆裂（kind src_tell / src_flash / src_shards）
 
 ## 地面层帧条特效（vfx.fx_sprite ground=true，kind "gsprite"）：溟痕之上、预警 / 实体之下——喷吐者酸团落点溅射、囊海爬行者爆后残留（docs/96 第 1 批）。
 ## 敌方特效不降噪（docs/48 ③），按已播时间取帧，同 _draw_fx 的 "sprite"
@@ -646,8 +663,10 @@ func _draw_ground_sprites() -> void:
 			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
-			if kind == "ice_sheet" or (kind == "gcrack" and f.get("ground", false)):
+			if kind == "ice_sheet" or kind == "src_pool" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
+			elif kind == "src_tell" or kind == "src_flash" or kind == "src_shards":
+				_src_top.append(f)   # 源石晶核压在倒下的精英身上画（_draw_tells_outlines）
 			continue
 		var spec: Array = Game.V6_FRAMES[f.name]
 		var fr := mini(int((f.max - f.life) * spec[1]), spec[0] - 1)
@@ -665,12 +684,158 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 			if not f.has("cd"):
 				f["cd"] = GroundCrack.build(f.pos, f.r, f.get("ang"), f.get("opts", {}))
 			GroundCrack.draw(f.cd, f.max - f.life, clampf(f.life / f.max, 0.0, 1.0), f.col, _gc_sink, float(f.get("grow_t", 0.06)), float(f.get("hot", 1.0)))
+			if g.prof_on:
+				g.prof["gfn_crack"] = int(g.prof.get("gfn_crack", 0)) + 1000
+	_pk("gf_crack")
+	var pvr: Rect2 = view_rect(60.0)
+	for f in candidates:
+		if f.kind == "src_pool" and f.life > 0.0 and pvr.has_point(f.pos):
+			_draw_src_pool(f)
 	tb_flush()
+	_pk("gf_pool")
 	for sh in (g.shocks if not _dbg_shock else []):
 		if sh.get("ground", false):
 			_draw_shock(sh)
 	BossBeam.draw_ground(g)   # 骑士寒气圈（docs/142b §3.1）
+	_pk("gf_shock")
 	draw_warn_outlines(true)
+
+
+## ---- 危机合约「源石残留」画面（12-09 v4b，协调人审：原作粗块多面体 + 琥珀金裂纹网，render/src_crystal.gd 烘焙贴图）
+const SrcCrystal = preload("res://scripts/render/src_crystal.gd")
+
+
+## 画一张烘好的晶簇：body 不透明，glow 按亮度调制（gm 可 > 1 进泛光）；1 贴图像素 = 2 画面像素
+func _src_tex(set_: Array, at: Vector2, gm: float, hot := false) -> void:
+	var tb: Texture2D = set_[0]
+	var sz: Vector2 = tb.get_size() * 2.0
+	var r := Rect2(((at * 0.5).floor() * 2.0) - (set_[3] as Vector2) * 2.0, sz)
+	g.wcv.draw_texture_rect(tb, r, false)
+	if gm > 0.0:
+		g.wcv.draw_texture_rect(set_[2] if hot else set_[1], r, false, Color(gm, gm, gm, 1.0))
+
+
+## 危机合约「源石残留」伤害区（kind src_pool）：贴地一簇 3–5 块粗源石晶体（1 倍宽约 36–40 像素），地面一圈发金光的裂缝把各块的根连起来；
+## 0.1 秒分三阶段长出、最后 0.2 秒缩回；晶缝持续时间内从 1.0 暗到 0.55（> 1.1 会发柠檬黄），带一点呼吸
+func _draw_src_pool(f: Dictionary) -> void:
+	var age: float = f.max - f.life
+	var st: int = 0 if age < 0.05 or f.life < 0.1 else (1 if age < 0.1 or f.life < 0.2 else 2)
+	var gm: float = lerpf(1.0, 0.55, clampf(age / f.max, 0.0, 1.0)) * (0.92 + 0.08 * sin(g.t * 3.5 + float(f.seed)))
+	tb_flush()
+	_src_tex(SrcCrystal.pool(int(f.seed) % 6, st), f.pos, gm)
+
+
+## 源石残留精英爆裂预警（kind src_tell，0.6 秒；原作高能源石虫 Die：腹部源石鼓胀、晶缝转黄白）：死处一簇粗源石晶体，
+## 5 块从本体里分四阶段顶出（55 → 100%）；晶缝亮拍金、灭拍几乎全黑，4 → 14 Hz；最后 0.12 秒芯发白；后段左右抖 2 像素
+func _draw_src_tell(f: Dictionary) -> void:
+	var k: float = clampf(1.0 - f.life / f.max, 0.0, 1.0)
+	var r0: float = maxf(14.0, float(f.r0))
+	var st: int = mini(3, int(k / 0.15))
+	var shake: float = 2.0 if k > 0.5 and int(g.t * 30.0) % 2 == 0 else 0.0
+	var lit: bool = fmod(g.t * lerpf(4.0, 14.0, k), 1.0) < 0.55
+	var gm: float = 1.3 if f.life < 0.12 else (lerpf(0.9, 1.1, k) if lit else 0.2)
+	tb_flush()
+	_src_tex(SrcCrystal.core(int(f.seed) % 4, st), (f.pos as Vector2) - Vector2(0, r0 * 0.6) + Vector2(shake, 0), gm, f.life < 0.12)
+
+
+## 源石残留爆开（kind src_flash，0.4 秒，以伤害判定圆心为心、撑满判定半径 r）：
+## 0–0.05 秒：金团加黑晶块的不规则实心团从 0.35r 撑到 r（外缘按角度锯齿 ±10%，4 像素格，不画圈 / 盘去标范围）；
+## 0.05–0.17 秒保持（3–4 帧）：外缘一圈参差往外刺的黑晶边，金团里散黑晶碎块，9 根长短不一的块状黑晶从芯顶出；黑 : 金 : 琥珀约 4 : 4 : 2（12-10 协调人：别像南瓜 / 太阳）；
+## 0.17–0.4 秒由外往里按格碎散：外圈先掉，留下的格子逐渐转暗（金 → 琥珀 → 深灰），最后剩芯几格散完
+func _draw_src_flash(f: Dictionary) -> void:
+	var t: float = f.max - f.life
+	var sd: int = int(f.get("seed", 0))
+	var c0: Vector2 = f.pos
+	var R: float = float(f.r)
+	var grow: float = lerpf(0.35, 1.0, clampf(t / 0.05, 0.0, 1.0))
+	var u: float = clampf((t - 0.17) / 0.23, 0.0, 1.0)   # 碎散进度
+	var n: int = int(ceil(R * 1.12 / 4.0))
+	var l4: Vector2 = (c0 * 0.25).floor()
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var v := Vector2(ix, iy) * 4.0
+			var an: float = atan2(v.y, v.x)
+			var a7: float = (an + PI) / TAU * 7.0
+			var lobe: float = lerpf(SrcCrystal.h(sd, int(a7) % 7, 31), SrcCrystal.h(sd, (int(a7) + 1) % 7, 31), smoothstep(0.0, 1.0, fposmod(a7, 1.0)))
+			var spk: float = SrcCrystal.h(sd, int((an + PI) / TAU * 22.0) % 22, 32)   # 22 道参差外刺（黑晶边）
+			var rr: float = R * grow * (0.74 + 0.36 * lobe + (0.5 * (spk - 0.55) if spk > 0.55 else 0.0))
+			var d: float = v.length() / rr
+			var key := Vector2i(int(l4.x) + ix, int(l4.y) + iy)
+			var hf: float = SrcCrystal.h(sd, key.x & 255, key.y & 255)
+			var h2: float = SrcCrystal.h(sd + 7, (key.x >> 1) & 255, (key.y >> 1) & 255)   # 2×2 格粗块
+			var h3: float = SrcCrystal.h(sd + 9, (key.x / 3) & 255, (key.y / 3) & 255)    # 3×3 格粗块
+			# 块状晶体：9 根长短不一（0.45–1.1 r）的楔形粗晶从芯往外顶，可以刺出外缘
+			var ray := false
+			var dv: float = v.length() / maxf(R * grow, 1.0)
+			if dv > 0.15:
+				for k in 9:
+					var ak: float = TAU * (float(k) + 0.6 * SrcCrystal.h(sd, k, 33)) / 9.0 - PI
+					var lk: float = 0.45 + 0.65 * SrcCrystal.h(sd, k, 35)
+					if dv > lk:
+						continue
+					var dd: float = absf(wrapf(an - ak, -PI, PI)) * v.length()
+					if dd < (6.0 + 9.0 * SrcCrystal.h(sd, k, 34)) * (1.0 - dv / lk * 0.75):
+						ray = true
+						break
+			if d > 1.0 and not ray:
+				continue
+			# 由外往里按格掉：阈值从 1 往 0 收，加一点格子噪声让边缘碎
+			if u > 0.0 and minf(d, dv) > 1.0 - u * 1.15 + (hf - 0.5) * 0.25:
+				continue
+			var col: Color
+			# 黑晶：外缘一圈参差黑晶边（块大小不一）+ 金团里散布的黑晶碎块 + 块状晶体；黑 : 金 : 琥珀约 4 : 4 : 2，橙只在金与黑之间留一格
+			var edge: bool = d > 0.8 - 0.12 * h3 or (d > 0.7 and h2 < 0.35)
+			var blk: bool = ray or edge or (d > 0.2 and (h3 < 0.12 or h2 < 0.07 or hf < 0.04))
+			if blk:
+				col = Color(0.05, 0.045, 0.05) if hf < 0.72 else Color(0.21, 0.2, 0.22)   # 黑晶（夹冷灰晶面）
+			elif d < 0.2:
+				col = Color(1.35, 1.08, 0.5)
+			elif d < 0.55:
+				col = Color(1.2, 0.8, 0.2)
+			elif d < 0.68:
+				col = Color(0.98, 0.56, 0.12)
+			else:
+				col = Color(0.78, 0.33, 0.06)   # 金→黑之间的一格过渡
+			if u > 0.0 and not blk:   # 碎散时转暗：金 → 琥珀 → 深灰
+				col = col.lerp(Color(0.85, 0.48, 0.1), clampf(u * 1.6, 0.0, 1.0)).lerp(Color(0.14, 0.13, 0.14), clampf(u * 1.6 - 0.6, 0.0, 1.0))
+			_px_rect(Vector2(key) * 4.0, Vector2(4, 4), col)
+
+
+## 源石残留爆开时的黑金碎晶块（kind src_shards，0.35 秒）：n 块，方向按哈希散布在不规则扇区（不围成整圈），
+## 初速 1300–1800 像素 / 秒、阻尼小，一直在飞不落地停；前 0.14 秒是烘好的小粗晶，每 0.04 秒换一个变体当作旋转，身后 3 格琥珀拖尾；
+## 之后碎成 3 个 4 像素小格继续往外飞、变暗、0.35 秒前散完
+func _draw_src_shards(f: Dictionary) -> void:
+	var t: float = f.max - f.life
+	if t < 0.04:   # 让爆燃先撑开
+		return
+	var tt: float = t - 0.04
+	var sd: int = int(f.seed)
+	var n: int = int(f.get("n", 6))
+	var base: float = SrcCrystal.h(sd, 0, 40) * TAU
+	tb_flush()
+	for q in n:
+		var an: float = base + TAU * (float(q) + 0.8 * SrcCrystal.h(sd, q, 41)) / float(n) * 0.82   # 只铺约 300°，留一个缺口
+		var spd: float = 1300.0 + 500.0 * SrcCrystal.h(sd, q, 42)
+		var dirv := Vector2(cos(an), sin(an) * 0.8)
+		var dist: float = spd * (1.0 - exp(-1.5 * tt)) / 1.5
+		var p: Vector2 = (f.pos as Vector2) + dirv * dist + Vector2(0, 160.0 * tt * tt)
+		if tt < 0.14:
+			for k in 3:   # 拖尾
+				_px_rect(((p - dirv * float(k + 1) * 7.0) * 0.25).floor() * 4.0, Vector2(4, 4), Color(1.1, 0.6, 0.12).lerp(Color(0.35, 0.15, 0.04), float(k) / 2.0))
+			_src_tex(SrcCrystal.chunk((sd + q + int(tt / 0.04)) % 6), p, 0.95)
+		else:
+			var v: float = clampf((tt - 0.14) / 0.17, 0.0, 1.0)
+			if v >= 1.0:
+				continue
+			for k in 3:
+				var off := Vector2.from_angle(an + (float(k) - 1.0) * 0.7) * 26.0 * v
+				var col: Color = Color(0.06, 0.055, 0.06) if k != 1 else Color(1.05, 0.62, 0.14).lerp(Color(0.3, 0.13, 0.04), v)
+				if v < 0.85 - 0.25 * float(k):
+					_px_rect(((p + off) * 0.25).floor() * 4.0, Vector2(4, 4), col)
+
+
+func _px_rect(p: Vector2, s: Vector2, col: Color) -> void:
+	tb_quad(p, p + Vector2(s.x, 0), p + s, p + Vector2(0, s.y), col)
 
 
 ## 骑士冲锋留下的冰面（10-28 用户「冰面的视觉效果需要修改」）：原来借「冰线」画法（黑底 + 锯齿亮脊）像焦痕 / 电弧。
@@ -949,11 +1114,15 @@ func _draw_placed_top() -> void:
 ## 预警分类 → Boss 招式预警填充（render/telegraph_draw；敌方顶层开着时挪到 draw_top）→ 巢涌者光环 → 灯标 → 藏品特效 → 商人
 func _draw_warns_auras() -> void:
 	classify_tells()   # 先判哪些预警会打到主控（可读性 1.1.1）：地面填充 / 轮廓 / 冲刺线都读这个结果
+	_pk("wa_classify")
 	if not _ft_on:
 		_draw_warn_fills()
+	_pk("wa_fills")
 	if not _dbg_aura:
 		AuraDraw.draw_nest_auras(self)
+	_pk("wa_nest")
 	AuraDraw.draw_beacons(self)
+	_pk("wa_beacons")
 	if not _dbg_friend:
 		g.rfx.draw()   # 藏品特效（--clutterdbg=nofriend 量测时不画；只画不抽随机数）
 	if not g.merchant.is_empty():
@@ -1377,7 +1546,9 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 func _draw_shadows(evr: Rect2) -> void:
 	g.boss_intro.draw_world()   # Boss 登场：脚下聚光圈 + 扩散环（合批；没有登场时直接返回）
 	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * 1.3)
+	_pk("shd_pre")
 	g.squad.draw_auras()
+	_pk("shd_auras")
 	var stx: Texture2D = g.tex.get("shadow")
 	if stx != null and not _dbg_enemy:
 		var ens: Array = _vis_ent if _vis_on else g.enemies
@@ -1393,9 +1564,11 @@ func _draw_shadows(evr: Rect2) -> void:
 			var sc2: float = Game.PX * er / 10.0 * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0)
 			var size := dims * sc2
 			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, er * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
+	_pk("shd_enemy")
 	g.squad.draw_shadows()
 	if g.knight.alive:
 		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)
+	_pk("shd_squad")
 	g.squad.draw_entities_floor()
 
 
@@ -1482,7 +1655,10 @@ func _sorted_fast(evr: Rect2) -> bool:
 			var ob = objs[v]
 			match kind[v]:   # 同 _se_draw（常见情形内联，省一次函数调用）
 				0:
+					var te := Time.get_ticks_usec() if g.prof_on else 0
 					draw_enemy(ob)
+					if g.prof_on:
+						g.prof_add("se_enemy", te)
 				5:
 					var d0: float = fx_dim
 					fx_dim = d0 * (lead_dim if ob.is_leader else mate_dim)
@@ -1501,7 +1677,10 @@ func _sorted_fast(evr: Rect2) -> bool:
 					if not _dbg_ground:
 						g.map.draw_sort_prop(ob)
 				7:
+					var tx := Time.get_ticks_usec() if g.prof_on else 0
 					_pxp_sorted(ob)
+					if g.prof_on:
+						g.prof_add("sp_" + str(ob.get("oid", "")), tx)
 		else:
 			for i in v:
 				_se_draw(objs[i], kind[i])
@@ -1675,11 +1854,15 @@ func _draw_overlays_shield_drones() -> void:
 			tb_line(t4[q], t4[(q + 1) % 4], wcc, 1.0)
 	weak_marks.clear()
 	tb_flush()
+	_pk("sd_weak")
 	g.squad.draw_skill_over()
+	_pk("sd_skill_over")
 	if g.ult != null:
 		g.ult.draw_world(self)   # 终结技瞄准指示 + 程序占位图形（docs/198 原型）
+	_pk("sd_ult")
 	ShieldDraw.draw_shield(self)
 	draw_panel_grace()
+	_pk("sd_shield")
 	# 无人机：影子 + 光晕一批 → 机体贴图（同贴图连续，自动合批）→ 核心亮点一批（性能 docs/50 §9 ②：原来每架 4 次绘制调用）
 	for dr in g.drones:
 		tb_circle(dr.pos + Vector2(0, 96), 9.0, Color(0, 0, 0, 0.35), 0.4, 14)
@@ -1817,6 +2000,15 @@ func _draw_shock(sh: Dictionary) -> void:
 		return
 	var a: float = maxf(0.6, 1.0 - sh.r / sh.maxr)
 	var tc: Color = sh.get("col", ENEMY_TELL)   # 缺口环（大群之歌）用 Boss 主题色，普通冲击环洋红
+	if not sh.get("boss", false) and float(sh.get("gap_half", 0.0)) <= 0.0:
+		# 小怪冲击环（奠基者踏地等，协调人 12-06）：细环 + 半透明宽带改成硬边像素块环——深色衬底 6 px、本色 4 px、白芯 2 px，
+		# 地面椭圆（× ground_y，和判定一致）；不再画半透明宽带
+		var gy: float = ground_y()
+		var sd: int = int(absf(sh.pos.x * 3.0 + sh.pos.y * 5.0)) % 997
+		PxShape.ring(g.wcv, sh.pos, sh.r, 6.0, Color(0.03, 0.03, 0.06, 0.8 * a), gy, 0.0, 3, sd)
+		PxShape.ring(g.wcv, sh.pos, sh.r, 4.0, Color(tc.r, tc.g, tc.b, a), gy, 0.0, 3, sd)
+		PxShape.ring(g.wcv, sh.pos, sh.r, 2.0, Color(1.4, 1.4, 1.4, a), gy, 0.0, 3, sd)
+		return
 	g.wcv.draw_set_transform(sh.pos, 0.0, Vector2(1.0, ground_y()))   # 地面椭圆，和判定一致（docs/48 ①）
 	var gh: float = float(sh.get("gap_half", 0.0))
 	var gaps: Array = sh.get("gaps", []) if gh > 0.0 else []
@@ -1860,6 +2052,19 @@ func _draw_tells_outlines() -> void:
 				g.vfx.elite_entrance(e)
 		tb_flush()
 	draw_leader_ailments()
+	if not _src_top.is_empty():
+		var svr: Rect2 = view_rect(60.0)
+		for f in _src_top:
+			if f.life <= 0.0 or not svr.has_point(f.pos):
+				continue
+			if f.kind == "src_tell":
+				_draw_src_tell(f)
+			elif f.kind == "src_flash":
+				_draw_src_flash(f)
+			else:
+				_draw_src_shards(f)
+		tb_flush()
+		_src_top.clear()
 	if not _dbg_foe and not _dbg_warn:
 		draw_warn_outlines()
 	# 主控标记（职业色细环 / 冲刺冷却弧 / 朝向）画在所有敌方预警之上：几十条预警叠在身上时也看得见自己在哪（协调人 1.1.1，干员拆出 draw_leader_mark）
@@ -2386,7 +2591,13 @@ func draw_enemy(e: Dictionary) -> void:
 		if d2 > _dark_r * _dark_r * 0.81:
 			var f: float = clampf((sqrt(d2) - _dark_r * 0.9) / (_dark_r * 0.3), 0.0, 1.0) * _dark_k
 			_act_mod = _act_mod * Color.WHITE.lerp(DARK_MOD, f)
+	if e.has("barren"):
+		_act_mod = _act_mod * BARREN_MOD   # 漫灌加出来的大群（docs/425 §12.6）：本体略灰略暗，每帧乘、不进画法缓存签名
 	if not dc_on or not _dc_ok(e):
+		if g.prof_on:
+			g.prof["edn_full"] = int(g.prof.get("edn_full", 0)) + 1000   # --prof：本帧走原路径（不进画法缓存）的敌人只数 × 1000
+			var why: String = "edw_" + (_dc_why(e) if dc_on else "off")
+			g.prof[why] = int(g.prof.get(why, 0)) + 1000
 		_draw_enemy_full(e)
 		return
 	# 移动判定写回（和 _draw_enemy_full 同一段，每帧都要做）
@@ -2439,6 +2650,33 @@ func _dc_ok(e: Dictionary) -> bool:
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
 	return true
+
+
+## --prof：走原路径的原因（与 _dc_ok 同序逐项判，只计数，edw_<原因>）
+func _dc_why(e: Dictionary) -> String:
+	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
+		return "elite"
+	if e.get("dcs", false):
+		return "fixed"
+	if e.wind > 0.0 or e.dash_w > 0.0 or e.dash_t > 0.0 or e.enraged or e.wake_t > 0.0:
+		return "wind"
+	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
+		return "nova"
+	if (e.squash > 0.0 or e.air > 0.0) and (g.opt_old & 8589934592):
+		return "squash"
+	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
+		return "part"
+	if e.has("vis_act"):
+		return "vis"
+	if float(e.get("hatch_until", 0.0)) > g.t:
+		return "hatch"
+	if e.tex_attack and (g.t < e.atk_until or float(e.get("shot_wind_until", 0.0)) > g.t):
+		return "atk"
+	if float(e.get("chop_t", -1.0)) >= 0.0:
+		return "chop"
+	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3:
+		return "lean"
+	return "burst"
 
 
 ## 缓存内容：[0..7] 签名，[8] 贴图名，[9] 帧数，[10] 帧率，[11] 颜色，[12] 缩放（已除高清倍率），[13] 锚点，[14] 相对 e.pos 的偏移，
@@ -2549,7 +2787,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 	var body: String = c[8]
 	var wht: String = c[16]
 	if e.flash > 0.0 and c[19] != "":
-		# 重画受击姿态（*_wound，1 帧）：受击闪白那几帧换姿态，白剪影同姿态
+		# 重画受击姿态（*_wound，1 帧）：受击闪的那几帧换姿态，按轮廓的浅白叠层同姿态
 		body = c[19]
 		wht = body + "_white"
 		ra = c[20]
@@ -2582,34 +2820,27 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		var src := Rect2(o.x + fw * frame, o.y, fw, ra[3])
 		var size := Vector2(fw, ra[3]) * sc
 		var p: Vector2 = bpos + g.draw_off
-		var rw = rw_all if e.flash > 0.0 else null
-		var wcol: Color
-		if rw != null:
-			var rc: Color = Fxr.react_col(g, e)
-			if rc.a == 0.0:
-				rw = null
-			else:
-				var ha: float = 0.9 if e.elite else flash_a
-				wcol = Color(1, 1, 1, ha) if rc.a < 0.0 else Color(rc.r, rc.g, rc.b, minf(rc.a, ha + 0.1))   # 同 _draw_enemy_full（配方受击色透明度封顶 hit_a + 0.1）
+		# 12-06 协调人：受击不再整只刷成白剪影（雪地上读成白方块），本体按 _hit_lift 提亮 + 按轮廓叠一层浅白（_hit_white）
+		var bcol: Color = _rimc(_hit_lift(e, c[11]) * _act_mod)
+		var wcol: Color = _hit_white(e)
+		var rw = rw_all if wcol.a > 0.0 else null
 		if flip:
 			g.wcv.draw_set_transform(p.round(), 0.0, Vector2(-1, 1))
 			var rf := Rect2(-size * anc, size)
-			g.wcv.draw_texture_rect_region(ra[0], rf, src, _rimc(c[11] * _act_mod))
+			g.wcv.draw_texture_rect_region(ra[0], rf, src, bcol)
 			if rw != null:
 				g.wcv.draw_texture_rect_region(rw[0], rf, src, wcol * _act_mod)
 			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			var rn := Rect2((p - size * anc).round(), size)
-			g.wcv.draw_texture_rect_region(ra[0], rn, src, _rimc(c[11] * _act_mod))
+			g.wcv.draw_texture_rect_region(ra[0], rn, src, bcol)
 			if rw != null:
 				g.wcv.draw_texture_rect_region(rw[0], rn, src, wcol * _act_mod)
 	else:
-		_espr(body, frames, frame, bpos, sc, flip, c[11], anc, sq)
-		if e.flash > 0.0:
-			var rc2: Color = Fxr.react_col(g, e)
-			if rc2.a != 0.0:
-				var ha2: float = 0.9 if e.elite else flash_a
-				_espr(wht, frames, frame, bpos, sc, flip, Color(1, 1, 1, ha2) if rc2.a < 0.0 else Color(rc2.r, rc2.g, rc2.b, minf(rc2.a, ha2 + 0.1)), anc, sq)
+		_espr(body, frames, frame, bpos, sc, flip, _hit_lift(e, c[11]), anc, sq)
+		var wc2: Color = _hit_white(e)
+		if wc2.a > 0.0:
+			_espr(wht, frames, frame, bpos, sc, flip, wc2, anc, sq)
 	if g.optical_on and _rec == null:
 		_glow_pts(body, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
 	if _rec == null and e.affix != "":
@@ -2622,6 +2853,39 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		var wp: Vector2 = e.pos + Vector2(e.r * 0.8 + 6.0, -e.r - 4.0)
 		weak_marks.append([wp, wc])
 	g.draw_off = Vector2.ZERO
+
+
+## 受击闪（协调人 12-06，普通怪 / 精英；Boss 仍走白剪影叠层）：不再整只刷成白剪影，改成本体颜色乘亮 + 浅白叠层（_hit_white）——
+## 本体像素按自己的明暗一起提亮（中间调接近白、深色描边仍深），轮廓和细节都在，不会读成白方块。
+## 亮度 = 1 + 4 × 原白闪透明度（普通怪随 ecrowd / 集体白闪封顶降，精英 0.9）；配方受击色（Fxr.react_col）按本人色提亮。
+## 只在 flash > 0 时生效；画法缓存的两条路径和原路径共用这一个函数（--dccheck 比对一致）
+func _hit_lift(e: Dictionary, col: Color) -> Color:
+	if e.flash <= 0.0 or e.boss:
+		return col
+	var rc: Color = Fxr.react_col(g, e)
+	if rc.a == 0.0:
+		return col
+	var ha: float = 0.9 if e.elite else flash_a
+	var m := Color(1.0, 1.0, 1.0)
+	if rc.a < 0.0:
+		var k: float = 1.0 + 4.0 * ha   # 12-06 实测：1.7 倍在深色萨米杂兵上几乎看不出（集体闪白封顶后 ha 只有 0.5），提到 4 倍
+		m = Color(k, k, k)
+	else:
+		var hk: float = 4.0 * minf(rc.a, ha + 0.1)
+		m = Color(1.0 + rc.r * hk, 1.0 + rc.g * hk, 1.0 + rc.b * hk)
+	return Color(col.r * m.r, col.g * m.g, col.b * m.b, col.a)
+
+
+## 受击闪的浅白叠层（同上，普通怪 / 精英）：按贴图轮廓的白剪影，只用原白闪的 40% 透明度——深色本体（萨米杂兵）乘亮不够时托一下，
+## 但不再整只刷白成一块；a = 0 时不画。配方受击色按本人色
+func _hit_white(e: Dictionary) -> Color:
+	if e.flash <= 0.0 or e.boss:
+		return Color(1, 1, 1, 0)
+	var rc: Color = Fxr.react_col(g, e)
+	if rc.a == 0.0:
+		return Color(1, 1, 1, 0)
+	var ha: float = (0.9 if e.elite else flash_a) * 0.4
+	return Color(1, 1, 1, ha) if rc.a < 0.0 else Color(rc.r, rc.g, rc.b, minf(rc.a, ha + 0.04))
 
 
 ## 贴图绘制的包装：--dccheck 比对时只记参数（含 draw_off，vfx.spr / _spr_outline 会加上它），平时直接画
@@ -3214,7 +3478,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
 	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
-	if g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
+	var hmk: int = int(e.get("hunt_mark", 0))   # 猎杀小队标识方案（12-10 审 A / B / C，contract_foes 写；0 = 旧 2 像素信号红粗描边）
+	if hmk == 1 and g.tex.has(name + "_white"):   # A：整圈 1 像素浅暖红描边（小队在 elite_mark_v2 下不走下面的通用描边）
+		_espr_outline(name, frames, frame, bpos, sc, flip, HUNT_MARK_COL, anc, sq)
+	elif hmk == 2 and g.tex.has(name + "_white"):   # B：只在背光侧（上沿 + 后沿）露约 2 像素暖红边，本体盖住其余
+		_espr(name + "_white", frames, frame, bpos + Vector2(0, -2), sc, flip, HUNT_MARK_COL, anc, sq)
+		_espr(name + "_white", frames, frame, bpos + Vector2(2 if flip else -2, 0), sc, flip, HUNT_MARK_COL, anc, sq)
+	if hmk < 2 and g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
 		var oc := _boss_ol(str(e.type)) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
@@ -3224,6 +3494,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			oc = _ol_col(e)
 		if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
 			oc = _ol_col(e)
+		if hmk == 1:
+			oc = HUNT_MARK_COL   # A：1 像素浅暖红描边
 		if not e.elite and not e.boss and not e.get("squad", false):
 			oc.a *= ol_mul   # 后期满屏敌人时普通怪描边变淡，不再连成一片（EA 1.1；下限 render/declutter ol_floor，缺省 0.4）；精英 / Boss 不变
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)
@@ -3236,12 +3508,16 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	var bfx: int = _burst_fx_frame(e)
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)
-	_espr(name, frames, frame, bpos, sc, flip, col, anc, sq)
+	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
 	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
-	if e.flash > 0.0:
-		# 受击白闪：普通怪随 ecrowd 降到 declutter flash_a（缺省 0.9 = 不变）；精英 / Boss 照旧
-		var hit_a: float = g.vfx.boss_flash_alpha(e, Bal.v("fx/flash_boss", 0.5)) if e.boss else (0.9 if e.elite else flash_a)   # Boss 白闪 50%（docs/127 C3：大体型整块变白刺眼）、限频淡出（docs/137）
+	if e.flash > 0.0 and not e.boss:
+		var wc3: Color = _hit_white(e)
+		if wc3.a > 0.0:
+			_espr(name + "_white", frames, frame, bpos, sc, flip, wc3, anc, sq)
+	elif e.flash > 0.0 and e.boss:
+		# 受击白闪：只剩 Boss 走白剪影叠层；普通怪 / 精英改成本体提亮（_hit_lift，协调人 12-06）
+		var hit_a: float = g.vfx.boss_flash_alpha(e, Bal.v("fx/flash_boss", 0.5))   # Boss 白闪 50%（docs/127 C3：大体型整块变白刺眼）、限频淡出（docs/137）
 		var rc3: Color = Fxr.react_col(g, e)   # 配方受击反应：闪本人色（Boss 不接管，react_col 对 Boss 返回 a < 0）
 		if rc3.a != 0.0:
 			_espr(name + "_white", frames, frame, bpos, sc, flip, Color(1, 1, 1, hit_a) if rc3.a < 0.0 else Color(rc3.r, rc3.g, rc3.b, minf(rc3.a, hit_a + 0.1)), anc, sq)
@@ -4008,6 +4284,27 @@ func classify_tells() -> void:
 ## ④ 缺口环：follow 的 circle 或带 gap_ang 的环 —— 环 + 缺口处金色「出口」标记
 ## ⑤ 全场·必须冲刺：must_dash —— 白色双描边 + 冲刺图标（屏幕级提示在 hud.draw_field_wave）
 const WARN_CORE := Color(1, 1, 1)
+
+
+## 危机合约狙击压制预警（run/contract_foes.gd，12-08 协调人审片 v2）：实心细瞄准线（深色衬底 + 橙白芯），追踪段半透明，
+## 锁定段（track 之后）两侧夹线从 3 倍线宽收到 0 = 倒计时，最后 0.12 秒整线白闪；判定宽度仍是 w.wid（telegraph.hits_leader）
+func _warn_sniper(w: Dictionary, tracking: bool, _k: float, tr: float) -> void:
+	var L: float = float(w.len)
+	var hw: float = float(w.wid)
+	g.wcv.draw_set_transform(w.pos, w.ang, Vector2.ONE)
+	var col: Color = w.col
+	var a: float = 0.55 if tracking else 0.95
+	g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(0.02, 0.01, 0.0, 0.75 * a), 5.0)
+	g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(minf(1.0, col.r * 1.1), col.g + 0.25, col.b + 0.2, a), 2.0)
+	if not tracking:
+		var lk: float = clampf((float(w.t) - tr) / maxf(0.01, float(w.dur) - tr), 0.0, 1.0)
+		var off: float = hw * 3.0 * (1.0 - lk)
+		for sy in [-1.0, 1.0]:
+			g.wcv.draw_line(Vector2(0, sy * (off + 2.0)), Vector2(L, sy * (off + 2.0)), Color(0.02, 0.01, 0.0, 0.6), 4.0)
+			g.wcv.draw_line(Vector2(0, sy * (off + 2.0)), Vector2(L, sy * (off + 2.0)), Color(col.r, col.g, col.b, 0.5 + 0.5 * lk), 1.5)
+		if float(w.dur) - float(w.t) < 0.12:
+			g.wcv.draw_line(Vector2.ZERO, Vector2(L, 0), Color(1, 1, 1, 0.9), 4.0)
+	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 const WARN_EDGE := Color(0.02, 0.02, 0.05)
 
 
@@ -4072,6 +4369,12 @@ func draw_warn_outlines(ground := false) -> void:
 	for w in g.warns:
 		if mk and not w.done and bool(w.get("ground", false)) == ground and _mark_exclusive(w):
 			_mark_rim(w)   # 敌方标记（docs/430）：各 Boss 专属预警（自画材质）外缘统一补一圈深色描边 + 白芯亮线，里面的专属画面不动
+			continue
+		if str(w.get("skin", "")) == "cc_sniper":
+			# 合约狙击压制：普通怪 shot 在 TeleDraw.quiet 里不画预警，这条要画（自画细线，不走斜纹填充）
+			if not w.done and not ground:
+				var str_: float = float(w.get("track", 0.0))
+				_warn_sniper(w, str_ > 0.0 and float(w.t) < str_, 0.0, str_)
 			continue
 		if w.done or TeleDraw.quiet(w) or bool(w.get("ground", false)) != ground or w.get("saint_beam", false):   # saint_beam：圣徒光束蓄力自己画（render/saint_draw）
 			continue   # ground：小怪踏地的轮廓在地面层画（_draw_ground_foe_fx），不压在单位上

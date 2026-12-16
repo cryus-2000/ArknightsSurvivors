@@ -110,6 +110,7 @@ var demo_sys:   # 图鉴攻击演示 / 精英化演出（gallery.gd 把 game.tsc
 		return _lz_demo_sys
 var _lz_demo_sys
 var spawner = load("res://scripts/run/spawner.gd").new(self)   # 刷怪
+var cfoe = load("res://scripts/run/contract_foes.gd").new(self)   # 危机合约敌招：猎杀小队 / 狙击压制（docs/425 §14.9 N6 / N7；旋钮缺省 0 = 不动）
 var shop_sys = load("res://scripts/run/shop.gd").new(self)   # 商人与商店（逻辑）
 var web_focus = preload("res://scripts/web_focus.gd").new()   # 失焦保护（docs/317）：清按住状态、网页版自动暂停、回来把焦点还给画布
 var web_fs = preload("res://scripts/web_fs.gd").new()   # 网页版全屏与 Esc（docs/299）：退出全屏当暂停、P 键暂停、暂停菜单「返回全屏」；只在网页版桌面生效
@@ -331,6 +332,8 @@ var horde_hit := 0.0         # 大群到达后的屏幕演出
 var boss = null                 # 当前显示血条的 Boss
 var bosses: Array = []
 var final_boss = null
+var final_t0 := -1.0         # 最终 Boss 登场时刻（危机合约「限时击破」计时起点；第一次看到 final_boss 的那一帧记）
+var timed_out := false       # 危机合约「限时击破」超时判负（结算击倒者写「限时击破」）
 var mid_boss_down := false   # 本局已击败过中期 Boss（藏品核心延后，docs/191 §6）
 var ending := "standard"
 var endg: RefCounted = null        # 结局与事件箱（scripts/endings.gd）
@@ -573,6 +576,12 @@ const OPT_EBPREP := 17179869184   # 敌弹绘制前整理（render/world_ebullet
 const OPT_MCHOLD := 137438953472  # 中期 Boss 弹显形期点环（render/mid_card_draw.bullets，docs/50 §45）：同一帧方向表缓存、整圈点一次进批；置位走旧写法（逐点 tb_quad）。画面相同
 const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bullet_draw._draw_parts_pk，萨米弹余烬尾焰等，docs/50 §45）：方块顶点直写本地 Packed 数组、一次进批；置位走 _draw_parts_fast（逐个 tb.quad）。画面相同
 const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面代码（敌方标记：敌弹深色外描边 + 白芯、预警白芯；后期队友第二档）：置位走改前画法。只供 --optab 量净差
+const OPT_CUERING := 4398046511104   # 成长节点提示环（render/fx_pxplane_cue._ring，docs/443 §3）：方向表按格数缓存、同一层相邻两步吸附到同一格时只画一次；置位走旧写法（每步三格照画），同时关掉后期提示减量（late_fx_cue_cap / cue_sparks）。不透明时逐像素相同
+const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段。画面近似
+const OPT_FARAI := 17592186044416   # 屏幕外普通敌人隔帧决策（run/enemies.gd A 段，balance enemy/far_ai，docs/443 §2）：置位按关处理，供 --optab 同局量净差
+const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
+const OPT_NESTAURA := 70368744177664   # 巢穴光环像素环（render/world_aura_draw.draw_nest_auras → px_shape.ring_tb，docs/444）：方块写成三角形一批提交、角度表按 (seed, 段数) 缓存；置位走旧写法（逐块 draw_rect）。画面相同
+const OPT_MIREMERGE := 140737488355328   # 溟痕格合并提交（world/map._mire_group_*，docs/444）：互不重叠的相邻几片溟痕的内区 / 围边各合成一次三角形提交（原来每片两次）；置位走旧写法。画面相同
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）
@@ -2565,9 +2574,9 @@ func dash_dist() -> float:
 	return Bal.v("dash/dist", 107.0) * (stats.value(&"dash_dist") if stats != null and stats.has_stat(&"dash_dist") else 1.0)
 
 
-## 可储存的冲刺次数
+## 可储存的冲刺次数（+ 危机合约「负重行军」dash/charge_add，docs/425 §14.9 N2；缺省 0）
 func dash_max() -> int:
-	return maxi(1, int(round(stats.value(&"dash_charges")))) if stats != null and stats.has_stat(&"dash_charges") else 1
+	return (maxi(1, int(round(stats.value(&"dash_charges")))) if stats != null and stats.has_stat(&"dash_charges") else 1) + Bal.vi("dash/charge_add", 0)
 
 
 ## 现在能不能冲（不看是否正在冲刺）
@@ -2632,7 +2641,9 @@ func _update(dt: float) -> void:
 		return
 	if mode == Mode.PLAY and not trial.active:
 		telemetry.tick(dt)   # 真实玩家局的整局指标；机器人局由 autotest 按原节奏驱动
+	_pm("pre_tel")
 	sync_stats()
+	_pm("pre_sync")
 	var mv := Vector2(   # 移动四向按按键表（可改键，缺省 WASD + 方向键）
 		float(PlayKeys.held("right")) - float(PlayKeys.held("left")),
 		float(PlayKeys.held("down")) - float(PlayKeys.held("up")))
@@ -2650,6 +2661,7 @@ func _update(dt: float) -> void:
 		mv = Vector2.from_angle(t * 0.4)
 	if ult_bench != null:
 		mv = Vector2.ZERO   # 终结技对齐测试（run/ult_bench.gd）：队长站在场景中心不动
+	_pm("pre_bot")
 	move_in = mv
 	if mode == Mode.BALANCE and autotest_sys.want_dash:
 		autotest_sys.want_dash = false
@@ -2729,6 +2741,7 @@ func _update(dt: float) -> void:
 		demo_sys.step(dt)
 	elif not trial.active and not sandbox:
 		spawner.update(dt)
+		cfoe.update(dt)
 		if duck != null:
 			duck.update(dt)
 	_pm("spawn")
@@ -2807,6 +2820,15 @@ func _update(dt: float) -> void:
 		fx.append({"kind": "rays", "pos": ppos, "life": 1.1, "max": 1.1, "col": Color(1.0, 0.9, 0.6)})
 		vfx.show_banner("绝处逢生 —— 队长复活")
 		Sfx.play("levelup", 0.0, 0.6)
+	# 危机合约「限时击破」（docs/425 §12.5）：contract/final_limit 秒内没击破最终 Boss 即失败；缺省 0 = 关，常规局不走这里的分支
+	if final_boss != null and final_t0 < 0.0:
+		final_t0 = t
+	var lim: float = Bal.v("contract/final_limit", 0.0)
+	if lim > 0.0 and final_boss != null and not final_boss.dead and not trial.active and t - final_t0 >= lim:
+		timed_out = true
+		hp = 0.0
+		state = S.DEAD
+		return
 	if hp <= 0.0 and not rfx.on_death():
 		hp = 0.0
 		state = S.DEAD

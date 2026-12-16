@@ -25,6 +25,8 @@ func _ready() -> void:
 	var hurt_at := -1
 	var herd := 0
 	var kill_at: Array = []
+	var flash_on := false
+	var grid := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--enemy="): eid = a.substr(8)
 		elif a.begins_with("--capture="): dir = a.substr(10)
@@ -36,6 +38,8 @@ func _ready() -> void:
 		elif a.begins_with("--crowd_from="): crowd_from = int(a.substr(13))
 		elif a.begins_with("--hurt_at="): hurt_at = int(a.substr(10))
 		elif a.begins_with("--herd="): herd = int(a.substr(7))
+		elif a == "--flash": flash_on = true
+		elif a == "--grid": grid = true
 		elif a.begins_with("--kill_at="): kill_at = Array(a.substr(10).split(",")).map(func(x): return int(x))
 	Bal.v("enemy/adv_fx", 1.0)
 	Bal._data["enemy"]["adv_fx"] = advfx
@@ -66,6 +70,37 @@ func _ready() -> void:
 		eh.hp = 99999.0
 		eh.maxhp = 99999.0
 		eh.age = 2.1
+	if grid:
+		# --grid：受击闪白排查（12-06）：本主题全部普通怪 / 精英排成网格、AI 不走，偶数帧不闪、奇数帧全体闪白；每帧左上角打类型名不方便，类型顺序打到输出
+		g.enemies.clear()
+		var ids: Array = []
+		for k in D.ENEMIES:
+			var dd: Dictionary = D.ENEMIES[k]
+			if dd.get("boss", false) or dd.get("chest", false) or k in ["duck", "tear", "ishar"]:
+				continue
+			ids.append(k)
+		var col := 8
+		var n := 0
+		var kept: Array = []
+		for k in ids:
+			var ge: Dictionary = g.spawner.spawn_enemy(k, g.ppos + Vector2(-560.0 + 140.0 * (n % col), -280.0 + 120.0 * (n / col)))
+			if ge.boss or ge.chest:
+				g.enemies.erase(ge)
+				continue
+			ge.age = 9.0
+			kept.append(k)
+			n += 1
+		ids = kept
+		print("GRID ", ids)
+		DirAccess.make_dir_recursive_absolute(dir)
+		for frame in frames:
+			for ge in g.enemies:
+				ge.flash = 0.1 if frame % 2 == 1 else 0.0
+			g.queue_redraw()
+			await RenderingServer.frame_post_draw
+			vp.get_texture().get_image().save_png("%s/f%04d.png" % [dir, frame])
+		get_tree().quit(0)
+		return
 	DirAccess.make_dir_recursive_absolute(dir)
 	var ang := 0.0
 	for frame in frames:
@@ -96,6 +131,9 @@ func _ready() -> void:
 			if not rd.is_empty():
 				g.enemy_demo.elapsed = 3.0 - (float(rd.get("life", 6.0)) + 1.3)
 		g.enemy_demo.step(1.0 / 30.0)
+		if flash_on and frame % 10 < 3:
+			for ef in g.enemies:
+				ef.flash = 0.1   # 受击闪白对照（--flash：每 10 帧闪 3 帧）
 		if cm != null:
 			cm.on_player_tick(1.0 / 30.0)
 		if e.dead or not g.enemies.has(e):

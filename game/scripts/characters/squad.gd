@@ -433,6 +433,8 @@ func update(dt: float) -> void:
 		g.ult.tick(dt)   # 终结技 / 连携技（docs/198）：在 follow 之前，连携位移当帧生效
 	else:
 		Synergy.tick(self, dt)
+	if pf:
+		t0 = g.prof_add("sf_ult", t0)
 	var bl: bool = _blink_on()
 	if bl:
 		_blink_pre()
@@ -440,6 +442,8 @@ func update(dt: float) -> void:
 	if Tactics.sub("escort") and g.demo_op == "" and ops.size() > 1:
 		escort_dir = Tactics.threat_dir(g, escort_dir, dt)
 		esc = Tactics.escort_offsets(self, escort_dir)   # 随行 = 护卫阵型：按职业站位（docs/209 §1.2）
+	if pf:
+		t0 = g.prof_add("sf_tactics", t0)
 	for o in ops:
 		o.follow(dt, g.ppos if o.is_leader else g.ppos + esc.get(o, _slot_offset(o.slot)))
 	if bl:
@@ -1402,10 +1406,16 @@ func draw_ground_fx() -> void:
 func draw_entities_floor() -> void:
 	cv.begin()   # 合批（性能 9/30）：几何图形攒成一批，画贴图前自动提交
 	var d0: float = g.world.fx_dim
+	var fpf: bool = g.prof_on   # --prof：地面层按干员细分（fl_<编号> 地面特效 / pf_<编号> 地面粒子）
 	for o in _fx_order():
 		_op_dim(o, d0)
+		var t0 := Time.get_ticks_usec() if fpf else 0
 		o.draw_entities_floor()
+		if fpf:
+			t0 = g.prof_add("fl_" + str(o.id), t0)
 		o.draw_pfx(true)
+		if fpf:
+			g.prof_add("pf_" + str(o.id), t0)
 	g.world.fx_dim = d0
 	cv.mute = false
 	cv.set_mod(1.0, 0.0)

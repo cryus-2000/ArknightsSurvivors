@@ -1,0 +1,307 @@
+{
+ "modes": {
+  "bright": {
+   "head": 12,
+   "boost": 3.0,
+   "h_db": -99.0,
+   "fade": 10,
+   "tail": 0.08,
+   "pm": 2.0
+  },
+  "mid": {
+   "head": 15,
+   "boost": 1.5,
+   "h_db": -10.0,
+   "fade": 60,
+   "tail": 0.14,
+   "pm": 1.0
+  }
+ },
+ "sounds": {
+  "op_irene_atk": {
+   "cur_kloud": -15.73,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.145,
+    "kloud": -15.23,
+    "peak_db": -3.28
+   },
+   "bright": {
+    "len": 0.102,
+    "kloud": -15.23,
+    "peak_db": -1.69
+   }
+  },
+  "op_mizuki_atk": {
+   "cur_kloud": -12.43,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.167,
+    "kloud": -11.93,
+    "peak_db": -1.12
+   },
+   "bright": {
+    "len": 0.158,
+    "kloud": -11.93,
+    "peak_db": -2.82
+   }
+  },
+  "relic": {
+   "cur_kloud": -10.51,
+   "base": "原作 g_ui_collection_rl6 0–0.6 秒（不低通）",
+   "kind": "ak",
+   "mid": {
+    "len": 0.376,
+    "kloud": -7.01,
+    "peak_db": -1.33
+   },
+   "bright": {
+    "len": 0.323,
+    "kloud": -7.01,
+    "peak_db": -2.34
+   }
+  },
+  "pickup": {
+   "cur_kloud": -14.97,
+   "base": "第一批 A 版 + Kenney interface-sounds「click_002」CC0 0–0.03 秒（1.5 kHz 高通）",
+   "kind": "first+ken",
+   "mid": {
+    "len": 0.08,
+    "kloud": -14.47,
+    "peak_db": -5.86
+   },
+   "bright": {
+    "len": 0.076,
+    "kloud": -14.47,
+    "peak_db": -3.23
+   }
+  },
+  "hit": {
+   "cur_kloud": -14.0,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.098,
+    "kloud": -13.5,
+    "peak_db": -3.56
+   },
+   "bright": {
+    "len": 0.09,
+    "kloud": -13.5,
+    "peak_db": -1.3
+   }
+  },
+  "kill": {
+   "cur_kloud": -12.66,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.157,
+    "kloud": -12.16,
+    "peak_db": -2.32
+   },
+   "bright": {
+    "len": 0.123,
+    "kloud": -12.16,
+    "peak_db": -2.49
+   }
+  },
+  "kill_big": {
+   "cur_kloud": -8.86,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.337,
+    "kloud": -8.46,
+    "peak_db": -1.01
+   },
+   "bright": {
+    "len": 0.254,
+    "kloud": -8.36,
+    "peak_db": -2.19
+   }
+  },
+  "hurt": {
+   "cur_kloud": -14.34,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.203,
+    "kloud": -13.84,
+    "peak_db": -4.78
+   },
+   "bright": {
+    "len": 0.137,
+    "kloud": -13.84,
+    "peak_db": -1.28
+   }
+  },
+  "hurt_heavy": {
+   "cur_kloud": -9.02,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.494,
+    "kloud": -8.52,
+    "peak_db": -2.29
+   },
+   "bright": {
+    "len": 0.32,
+    "kloud": -8.52,
+    "peak_db": -2.14
+   }
+  },
+  "levelup": {
+   "cur_kloud": -11.51,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.368,
+    "kloud": -11.07,
+    "peak_db": -1.01
+   },
+   "bright": {
+    "len": 0.317,
+    "kloud": -11.01,
+    "peak_db": -2.88
+   }
+  },
+  "ui_ok": {
+   "cur_kloud": -11.2,
+   "base": "第一批 B 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.136,
+    "kloud": -10.82,
+    "peak_db": -1.01
+   },
+   "bright": {
+    "len": 0.133,
+    "kloud": -10.7,
+    "peak_db": -2.26
+   }
+  },
+  "ui_move": {
+   "cur_kloud": -16.26,
+   "base": "第一批 C 版（来源见 candidates.json）",
+   "kind": "first",
+   "mid": {
+    "len": 0.068,
+    "kloud": -15.76,
+    "peak_db": -2.41
+   },
+   "bright": {
+    "len": 0.056,
+    "kloud": -16.04,
+    "peak_db": -1.01
+   }
+  },
+  "op_irene_big": {
+   "cur_kloud": -9.05,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.583,
+    "kloud": -8.55,
+    "peak_db": -4.13
+   },
+   "bright": {
+    "len": 0.341,
+    "kloud": -8.55,
+    "peak_db": -2.16
+   }
+  },
+  "op_irene_s1": {
+   "cur_kloud": -12.16,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.492,
+    "kloud": -11.66,
+    "peak_db": -2.79
+   },
+   "bright": {
+    "len": 0.415,
+    "kloud": -11.66,
+    "peak_db": -2.58
+   }
+  },
+  "crit_tick": {
+   "cur_kloud": -6.82,
+   "base": "Kenney impact-sounds「impactMetal_light_000」CC0 0–0.2 秒",
+   "kind": "ken",
+   "mid": {
+    "len": 0.133,
+    "kloud": -6.32,
+    "peak_db": -2.37
+   },
+   "bright": {
+    "len": 0.035,
+    "kloud": -6.32,
+    "peak_db": -1.61
+   }
+  },
+  "swing": {
+   "cur_kloud": -11.96,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.199,
+    "kloud": -11.46,
+    "peak_db": -1.83
+   },
+   "bright": {
+    "len": 0.196,
+    "kloud": -11.46,
+    "peak_db": -2.62
+   }
+  },
+  "skill": {
+   "cur_kloud": -8.11,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.977,
+    "kloud": -7.61,
+    "peak_db": -2.12
+   },
+   "bright": {
+    "len": 0.716,
+    "kloud": -7.83,
+    "peak_db": -1.01
+   }
+  },
+  "ult_ready": {
+   "cur_kloud": -9.36,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 0.378,
+    "kloud": -8.86,
+    "peak_db": -2.29
+   },
+   "bright": {
+    "len": 0.278,
+    "kloud": -8.86,
+    "peak_db": -1.76
+   }
+  },
+  "hh_star6": {
+   "cur_kloud": -9.39,
+   "base": "现版（来源同现版，见 docs/279）",
+   "kind": "cur",
+   "mid": {
+    "len": 1.45,
+    "kloud": -8.89,
+    "peak_db": -4.7
+   },
+   "bright": {
+    "len": 0.568,
+    "kloud": -9.02,
+    "peak_db": -1.01
+   }
+  }
+ }
+}

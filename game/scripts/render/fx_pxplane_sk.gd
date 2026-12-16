@@ -94,12 +94,12 @@ static func _sk_arc(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: fl
 	_sk_arc_new(pv, cv, c, R, a0, a1, w, col, hi, lo, seed, taper)
 
 
-static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float, seed: float, taper: bool) -> Array:
+static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float, seed: float, taper: bool, dec := 1) -> Array:
 	var bt: int = _sk_beat(pv)
 	if bt != pv._sk_ac_beat:
 		pv._sk_ac_beat = bt
 		pv._sk_ac.clear()
-	var key := [a0, a1, n, w, px, seed, taper]
+	var key := [a0, a1, n, w, px, seed, taper, dec]
 	var e = pv._sk_ac.get(key)
 	if e != null:
 		return e
@@ -117,7 +117,7 @@ static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float
 	for i in n + 1:
 		var u: float = float(i) / float(n)
 		var a: float = a0 + span * u
-		var th: float = w * px * (pow(maxf(0.0, sin(PI * u)), 0.55) if taper else 1.0) * (0.82 + 0.36 * _sk_h(pv, i / 3, seed))
+		var th: float = w * px * (pow(maxf(0.0, sin(PI * u)), 0.55) if taper else 1.0) * (0.82 + 0.36 * _sk_h(pv, (i * dec) / 3, seed))   # dec：分段减半时按原来的第 i × dec 点取粗细起伏
 		th = maxf(th, px * 0.5) if taper else th
 		ths[i] = th
 		ca[i] = cos(a)
@@ -137,7 +137,11 @@ static func _sk_arc_new(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w
 	var px: float = g.PX
 	var span: float = a1 - a0
 	var n: int = clampi(int(absf(span) * R / (px * 3.0)), 3, 72)
-	var geo: Array = _sk_arc_geo(pv, a0, a1, n, w, px, seed, taper)
+	var dec := 1
+	if not (g.opt_old & g.OPT_SKARC) and n >= 8:
+		dec = 2   # docs/443 §3：分段减半（每段约 6 美术像素，弦高 < 0.1 像素，吸附到 2 像素格后同形）
+		n = n / 2
+	var geo: Array = _sk_arc_geo(pv, a0, a1, n, w, px, seed, taper, dec)
 	var ca: PackedFloat64Array = geo[0]
 	var sa: PackedFloat64Array = geo[1]
 	var ths: PackedFloat64Array = geo[2]
@@ -594,20 +598,33 @@ static func _sk_draw_floor(pv: P, o) -> void:
 		# docs/429 第 5 项：潮涌不再撒 10 颗水滴，留环 + 色带 + 红光柱
 	elif s3 <= 0.0:
 		st.s3_next = -1.0
+	var kpf: bool = g.prof_on   # --prof：歌域 / 小歌域 / 地面件细分（sk_dom / sk_sm / sk_gd，件数 skn_sm / skn_gd）
+	var kt: int = Time.get_ticks_usec() if kpf else 0
 	if o.pos != Vector2.INF and o.B.has("zone"):
 		var zc: Vector2 = o.zone_c()
 		var zv: float = _sk_r(pv, o, "self", float(o.zr))
 		var s1: bool = o.skill_active_left(0) > 0.0
 		_sk_domain(pv, cv, zc, zv, t, s1, s3 > 0.0, bt, 0.0, false)
+	if kpf:
+		kt = g.prof_add("sk_dom", kt)
 	for s in (o.sm.list if not o.sm.is_empty() else []):
 		var szr: float = float(s.get("zr", 0.0))
 		if szr <= 0.0 or s.gone:
 			continue
 		var fa: float = clampf(float(s.t) / 0.5, 0.0, 1.0)
 		_sk_domain(pv, cv, s.pos, _sk_r(pv, o, "sm", szr) * fa, t, false, false, bt, 3.7, true)
+		if kpf:
+			g.prof["skn_sm"] = int(g.prof.get("skn_sm", 0)) + 1000
+	if kpf:
+		kt = g.prof_add("sk_sm", kt)
 	for it in pv.items_for(id):
 		if str(it.ly) == "gd" and it.has("skr"):
 			_sk_draw_gd(pv, cv, o, it)
+			if kpf:
+				g.prof["skn_gd"] = int(g.prof.get("skn_gd", 0)) + 1000
+				kt = g.prof_add("skg_" + str(it.skr), kt)
+	if kpf:
+		g.prof_add("sk_gd", kt)
 
 
 ## 一个歌域：边上 3–5 段粗笔触（慢转）+ 贴边淡渐变 + 内侧反向细笔触线；rose = 伊莎玛拉小歌域（酒红、细）

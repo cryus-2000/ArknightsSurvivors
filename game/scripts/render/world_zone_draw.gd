@@ -21,7 +21,9 @@ static func draw_zone(wv: W) -> void:
 		_storm_top(wv, outer)
 		return
 	_zone_dark_fast(wv, seg, far, outer)
+	wv._pk("zo_dark")
 	draw_zone_band(wv, pulse)
+	wv._pk("zo_band")
 	_zone_next_ring(wv)
 
 

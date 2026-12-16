@@ -517,7 +517,7 @@ func hurt(amount: float, ignore_armor := false, boss := false) -> float:
 	g.vfx.sparks(g.ppos + Vector2(0, -24), Vector2.UP, Color(1.0, 0.3, 0.35), 6 + int(8 * sev), 220.0)
 	var hfx = g.mech("fx")
 	if hfx == null or not hfx.get("own_hurt"):   # 萨米 mech_fx 自己画受击（地面爪痕 / 雪块，docs/401 §10），不要通用细红环
-		g.fx.append({"kind": "ring", "pos": g.ppos + Vector2(0, -10), "r": 40.0 + 30.0 * sev, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.3, 0.35)})
+		g.fx.append({"kind": "pxring", "pos": g.ppos + Vector2(0, -10), "r": 40.0 + 30.0 * sev, "r0": 18.0, "s": 4.0, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.3, 0.35)})   # 硬边断续像素环（协调人 12-06：细环改像素块）
 	if amount >= 1.0 or not boss:   # Boss 这一击被主控保护截到不足 1 点（2 秒合计已满、满血保护）时不飘「-0」
 		g.vfx.add_text(g.ppos + Vector2(randf_range(-14, 14), -84), "-%d" % int(amount), Color(1.0, 0.3, 0.3), int(20 + 10 * sev))
 	# 首次跌破 30%：时间短暂变慢 + 警告
@@ -1002,6 +1002,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if _pdm < 0.0:
 		_pdm = Bal.v("squad/player_dmg_mult", 1.0)   # 危机合约「火力管制」（docs/425 #13）：全队造成的伤害倍率，只乘伤害、不乘治疗；缺省 1
 	dmg *= _pdm
+	if e.has("cc_gid"):
+		dmg *= g.cfoe.guard_dr(e)   # 危机合约「精英护卫」（docs/425 §14.11）：护卫活着时精英受到伤害 × (1 − enemy/elite_guard_dr)
 	if h.is_empty():
 		h = g.hit   # 没传描述符：沿用当前的（旧调用方式）；之后全程只读局部 h（docs/101 B7 ⑤）
 	var bh = g.bai.boss(e.type)   # Boss 行为脚本（受击钩子 block_damage / absorb_damage / on_damaged / on_lethal，docs/101 B1c）；不是 Boss 为 null
@@ -1141,8 +1143,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	# 作战记录的全队伤害 / 最高单次 / relic_out 被撑爆（11-05 bug 排查）。终结技能量照旧（玩法不变）
 	var eff_st: float = 0.0 if e.has("decoy_of") else eff
 	g.dmg_out[h.src] = g.dmg_out.get(h.src, 0.0) + eff_st
-	if g.ult != null:
-		g.ult.on_dmg(eff, h)   # 终结技能量：输出来源（docs/198 §2.1）
+	if g.ult != null and not e.has("barren"):
+		g.ult.on_dmg(eff, h)   # 终结技能量：输出来源（docs/198 §2.1）；漫灌贫瘠敌人不充能（docs/425 §12.6）
 	if e.boss and g.bench.live:
 		g.bench.boss_hit(e, eff)   # Boss 单场测试台：破绽期输出占比（docs/170）
 	if _pf:
@@ -1233,13 +1235,19 @@ func heal(v: float, src: String = "其他", sub: String = "", mode := HEAL_FULL,
 func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if not h.is_empty():
 		g.hit = h
-	g.rfx.on_kill(e, h)
+	var barren: bool = e.get("barren", false)   # 漫灌加出来的大群（docs/425 §12.6）：不触发藏品击杀、不充能、不掉落
+	if not barren:
+		g.rfx.on_kill(e, h)
 	if e.dead:
 		return
 	e.dead = true
+	if barren:
+		g.spawner.barren_killed += 1
+	if e.has("cc_gof"):
+		g.cfoe.guard_down(int(e.cc_gof))   # 精英护卫倒下：这名精英的护卫计数 −1
 	if g.foe != null:
 		g.foe.on_enemy_killed(e)   # 主题敌人行为（萨米：冰爆、国度裂纹、坍缩值，docs/392 §13）
-	if g.ult != null:
+	if g.ult != null and not barren:
 		g.ult.on_kill(e)   # 终结技能量：击杀来源
 	# 补给箱被打碎
 	if e.chest:
@@ -1342,10 +1350,13 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	var rmd = D.ENEMIES.get(e.type, {}).get("remains")
 	if rmd is Dictionary:
 		g.enemies_sys.add_remains(e, rmd)   # 危机合约「进阶杂兵」：退行型留下残骸（run/enemies.gd）
+	g.enemies_sys.death_residue(e)   # 危机合约「源石残留」（docs/425 §12.3 #29）：精英爆裂 / 普通敌人伤害区；旋钮缺省 0 = 直接返回
 	# 深溟奠基者（V8）：死亡时留下一片溟痕（death_mire = 最大半径）
 	var dmire := float(D.ENEMIES.get(e.type, {}).get("death_mire", 0.0))
 	if dmire > 0.0 and not mire_blocked(e.pos + Vector2(0, 8), dmire):
 		add_enemy_mire({"pos": e.pos + Vector2(0, 8), "r": 10.0, "maxr": dmire, "life": 12.0, "seed": g.vrng.randf() * 100.0, "boss": false}, "death")
+	if barren:
+		return   # 贫瘠：经验 / 灯油 / 磁铁 / 药剂 / 宝箱 / 源石锭都不掉（不掷掉落骰）
 	if e.xp > 0.0:
 		g.pickups.drop(e.pos, "xp", e.xp * g.xp_mult)
 	if g.rng_drop.randf() < Bal.v("lamp/oil_kill_chance", 0.006) * float(g.dmod.oil_drop):

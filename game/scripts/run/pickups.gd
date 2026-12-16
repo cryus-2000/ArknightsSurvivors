@@ -36,6 +36,8 @@ func count_items(kind := "") -> int:
 
 
 func drop(pos: Vector2, kind: String, val: float, src := "") -> void:
+	if kind == "magnet" and Bal.v("pickup/no_magnet", 0.0) > 0.5:
+		return   # 危机合约「结晶散逸」（docs/425 §14.9 N4）：磁铁不掉；缺省 0 照常
 	if kind == "xp":
 		xp_dropped += val
 		if Bal.vi("render/gem_cap", 0) > 0 and _cap_xp(pos, val):
@@ -148,6 +150,7 @@ func _recall_tick(dt: float) -> void:
 	var after: float = Bal.v("pickup/recall_after", 6.0)
 	if after <= 0.0 or stress:
 		return
+	var lost: bool = Bal.v("pickup/recall_lost", 0.0) > 0.5   # 危机合约「结晶散逸」（docs/425 §14.11）：屏外结晶到时散逸而不是回收
 	recall_acc += dt
 	var tick: float = maxf(Bal.v("pickup/recall_tick", 1.0), 0.05)
 	if recall_acc < tick:
@@ -167,6 +170,9 @@ func _recall_tick(dt: float) -> void:
 		if g_item.out_t >= after:
 			g_item.dead = true
 			dead_n += 1
+			if lost:
+				xp_lost += g_item.val   # 危机合约「结晶散逸」：到时散逸，不入账
+				continue
 			got += g_item.val
 	if got > 0.0:
 		recall_n += 1
@@ -201,7 +207,7 @@ var dead_n := 0
 
 ## 拾取判定半径（灯火档位乘区）。update 里每颗掉落物都要用：循环外算一次，拾取后（可能升级 / 改灯火）再重算
 func _pick_r() -> float:
-	return g.pickup * (1.2 if g.lamp >= 70.0 else (0.7 if g.lamp < 30.0 else 1.0))
+	return g.pickup * Bal.v("pickup/range_mult", 1.0) * (1.2 if g.lamp >= 70.0 else (0.7 if g.lamp < 30.0 else 1.0))   # range_mult：危机合约「结晶散逸」（docs/425 §14.3），常规 1
 
 
 ## 逐帧：落地物理、吸附、拾取（性能 docs/50 §11 的写法；10-15 删掉逐帧结果相同的旧写法 _update_old，docs/101 S2）：字段一律直接读（掉落物只由 drop() 生成，
@@ -274,7 +280,8 @@ func _collect(g_item: Dictionary) -> void:
 			gain_xp(g_item.val)
 			g.xp_flash = 0.3
 			g.vfx.sparks(g.ppos + Vector2(0, -22), Vector2.ZERO, UI.CYAN if g_item.val < 5.0 else Color(0.85, 0.6, 1.0), 3 if g_item.val < 5.0 else 7, 150.0)
-			Sfx.play("pickup", -14.0, 1.0 + min(g.xp / g.xp_need, 1.0) * 0.4, 0.03)
+			# 经验进度升调（满条前 +0.4）会把连发拾取推成越来越尖的「叮」：sfx/pickup_rise 乘这段升调，0 = 不升（docs/441 §7）
+			Sfx.play("pickup", -14.0, 1.0 + min(g.xp / g.xp_need, 1.0) * 0.4 * Bal.v("sfx/pickup_rise", 1.0), 0.03)
 		"oil":
 			var add: float = g_item.val * g.oil_mult
 			var l0: float = g.lamp
@@ -351,6 +358,7 @@ var xp_src_min := {"walk": [], "magnet": [], "recall": []}
 var xp_dropped := 0.0        # drop() 收到的经验总值（含兜底直接入账的）
 var xp_backstop := 0.0       # 其中兜底直接入账的经验（已算进 recall）
 var recall_backstop := 0     # 兜底触发次数
+var xp_lost := 0.0           # 危机合约「结晶散逸」：屏外到时散逸、没入账的经验（遥测）
 var recall_n := 0            # 视野外回收发生的判定次数（有回收的那几次）
 var xp_total_min: Array = []   # 按分钟分段的总经验（和 xp_src_min 对齐，下标 = 游戏分钟）
 

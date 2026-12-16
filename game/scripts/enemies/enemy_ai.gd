@@ -327,7 +327,7 @@ func _blast(e: Dictionary, d: Dictionary, dist: float, dt: float) -> Vector2:
 			# 敌方洋红爆炸（docs/48 P0-8：原来和艾雅法拉的火焰爆炸同色同形，大群里认不出）；Codex fx_runner_blast（docs/96 §3，enemies.json blast_fx）到了就用帧条
 			var bfx: String = str(d.get("blast_fx", ""))
 			if bfx == "" or not g.vfx.fx_sprite(bfx, e.pos, g.PX, 0.0):
-				g.fx.append({"kind": "explode", "pos": e.pos, "r": r, "life": 0.35, "max": 0.35, "col": Color(1.0, 0.3, 0.72)})
+				g.fx.append({"kind": "pxblast", "pos": e.pos, "r": r, "life": 0.35, "max": 0.35, "col": Color(1.0, 0.3, 0.72), "enemy": true})   # 缺帧条兜底：硬边白芯 + 碎块（协调人 12-06：半透明大盘 + 细环改掉）
 				g.vfx.sparks(e.pos, Vector2.ZERO, Color(1.8, 0.6, 1.4), 12, 260.0)
 			else:
 				g.fx[g.fx.size() - 1]["enemy"] = true
@@ -374,7 +374,7 @@ func _reap(e: Dictionary, d: Dictionary, dir: Vector2, dist: float, dt: float) -
 		if e.aura_t <= 0.0:
 			e.aura_t = float(d.get("nerve_pulse_cd", 0.9))
 			if dist < 460.0:
-				g.fx.append({"kind": "ring", "pos": e.pos, "r": ar, "life": 0.45, "max": 0.45, "col": Color(0.35, 0.72, 1.0), "enemy": true})
+				g.fx.append({"kind": "pxring", "pos": e.pos, "r": ar * 1.15, "r0": ar * 0.85, "s": 4.0, "life": 0.45, "max": 0.45, "col": Color(0.35, 0.72, 1.0), "enemy": true})   # 硬边断续像素环（协调人 12-06：细环改像素块；圆形同判定）
 		if dist < ar and g.invuln <= 0.0:
 			g.telemetry.aura_type = str(e.type)
 			g.nerve_aura_t = 0.6

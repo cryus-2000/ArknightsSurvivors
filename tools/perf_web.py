@@ -22,7 +22,9 @@ import release_slim
 
 ROOT = os.path.dirname(TOOLS)
 BASE = os.path.join(gr.common_root(), "build", "_perfweb")
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+EDGE = os.environ.get("PERFWEB_BROWSER") or r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+# 12-15（docs/443）：Linux 云机（GCP 无显卡）用 PERFWEB_BROWSER=chromium + PERFWEB_EXTRA="--headless=new --no-sandbox ..."，只看相对差
+EXTRA = [x for x in os.environ.get("PERFWEB_EXTRA", "").split() if x]
 ARGS_RE = re.compile(r"OS\.get_cmdline_user_args\(\) if OS\.is_debug_build\(\) else PackedStringArray\(\)")
 RAF_JS = """<script>
 if(new URLSearchParams(location.search).get("gldepth")==="1")window.__syGLDepth=1;
@@ -32,6 +34,9 @@ var buf=[],send=function(){if(!buf.length)return;var b=buf.join("\\n");buf=[];fe
 setInterval(send,1000);var wrap=function(k){var o=console[k];console[k]=function(){var s=Array.prototype.join.call(arguments," ");
 if(/^(PERF|PF |BALANCE|TRACE|SCRIPT ERROR|ERROR|USER ERROR|BOSSACTS)/.test(s)||k!=="log"){buf.push(s);if(/^(PERF|BALANCE|PF FTDONE|BOSSACTS END)/.test(s))send();}return o.apply(console,arguments);};};
 wrap("log");wrap("error");wrap("warn");})();
+// 未捕获异常 / wasm 中止（12-11 合约帧率：满选局游戏循环停了却没有任何错误行）：一律打成 JSERR 行送回
+window.addEventListener("error",function(e){console.error("JSERR "+(e.message||"")+" @"+(e.filename||"")+":"+(e.lineno||0)+" "+((e.error&&e.error.stack)||"").slice(0,600));});
+window.addEventListener("unhandledrejection",function(e){var r=e.reason;console.error("JSERR rejection "+((r&&(r.stack||r.message))||String(r)).slice(0,600));});
 (function(){if(new URLSearchParams(location.search).get("glcount")!=="1")return;var P=WebGL2RenderingContext.prototype,c={},f=0,t0=performance.now();
 ["createVertexArray","drawElements","drawArrays","drawElementsInstanced","drawArraysInstanced","bufferData","bufferSubData","texSubImage2D","texImage2D","useProgram","uniform4fv","uniformMatrix4fv","bindTexture","copyTexSubImage2D","generateMipmap","readPixels"].forEach(function(k){var o=P[k];if(!o)return;P[k]=function(){c[k]=(c[k]||0)+1;return o.apply(this,arguments);};});
 var rr=window.requestAnimationFrame;window.requestAnimationFrame=function(cb){return rr(function(t){f++;var n=performance.now();if(n-t0>=5000){var s=[];for(var k in c)s.push(k+"="+(c[k]/f).toFixed(1));console.log("PF GLC frames="+f+" "+s.join(" "));c={};f=0;t0=n;}cb(t);});};})();
@@ -44,7 +49,11 @@ if(n-t0>=1000){var f=cnt*1000/(n-t0);cnt=0;t0=n;var m=window.__syWasm,c=m&&m.buf
 
 
 def commit_of(ref):
-    return subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=9", ref], capture_output=True, text=True, check=True).stdout.strip()
+    r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=9", ref], capture_output=True, text=True)
+    if r.returncode != 0 and re.fullmatch(r"[0-9a-f]{9,40}", ref):
+        return ref[:9]   # 云机浅拉没有这个提交：测量副本已从桶里下载到 build/_perfweb/<提交>（docs/443）
+    r.check_returncode()
+    return r.stdout.strip()
 
 
 def export(ref):
@@ -289,9 +298,14 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
                           "--window-size=%s" % ("844,390" if mobile else ("%d,%d" % (desk[0], desk[1] + 40)) if desk else ("%d,%d" % (int(win.split("x")[0]), int(win.split("x")[1]) + 40))),   # 电脑：+40 是 app 窗口标题栏，画布约等于 --win
                           "--no-first-run", "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
                           "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion", "--mute-audio",
-                          "--autoplay-policy=no-user-gesture-required"]   # 音频上下文直接 running（仍静音），配乐电平自测读得到（docs/319 §12）
+                          "--autoplay-policy=no-user-gesture-required",   # 音频上下文直接 running（仍静音），配乐电平自测读得到（docs/319 §12）
+                          # 12-11（docs/442 §1）：全新用户目录会被 Edge 隐式登录用户账号、同步装上十几个扩展，各开欢迎页 / 广告页，
+                          # 后期帧时被拖慢约 3 倍、游戏循环还会停住。测量用浏览器一律不登录、不同步、不带扩展
+                          "--disable-extensions", "--disable-sync", "--disable-component-extensions-with-background-pages",
+                          "--disable-features=msImplicitSignin,msEdgeSyncConsent,EdgeEnhanceImagesEnabled,msEdgeShoppingUI,msUndersideButton",
+                          "--no-service-autorun", "--disable-default-apps"]
                          + (["--remote-debugging-port=%d" % dbg] if emu else []) + (["--force_low_power_gpu"] if lowgpu else [])
-                         + (["--force-device-scale-factor=%g" % scale] if scale > 0 and not mobile else []))
+                         + (["--force-device-scale-factor=%g" % scale] if scale > 0 and not mobile else []) + EXTRA)
     late = bool(throttle) and "--rtfrom" in " ".join(game_args)   # 后期场景：快进段不节流，看到 PF RTFROM 再开
     cdp = _cdp_setup(dbg, url, throttle, mobile, late, dpr, desk=desk) if emu else None
     t0 = time.time()
@@ -410,14 +424,17 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
             except Exception as e:
                 print("[网页] 取浮层日志失败：%s" % e)
         cdp.close()
-    subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    else:
+        p.kill()
     # Edge 启动进程会把浏览器交给另一个进程、自己退出，按启动 PID 的树杀不全（11-13 docs/342：整局跑完后 30–40 个渲染进程仍常驻、占约 3 GB）；
     # 再按这一局独占的 --user-data-dir 找出余下的 msedge 逐个结束（只匹配本局目录，不碰用户自己的 Edge）
     try:
         import psutil
         for q in psutil.process_iter(["name", "cmdline"]):
             try:
-                if (q.info["name"] or "").lower() == "msedge.exe" and any(ud in (c or "") for c in (q.info["cmdline"] or [])):
+                if ((q.info["name"] or "").lower() == "msedge.exe" or os.name != "nt") and any(ud in (c or "") for c in (q.info["cmdline"] or [])):
                     q.kill()
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pass

@@ -332,55 +332,77 @@ func update(dt: float) -> void:
 	_ab_e.clear()
 	_ab_o.clear()
 	var _sq = g.get("squad")
+	var epf: bool = g.prof_on   # --prof：敌人段细分（en_a / en_pat / en_b / en_c / en_afx / en_grid）
+	var pt: int = Time.get_ticks_usec() if epf else 0
+	var pp := 0
 	# ---- A 决策段
+	# 屏幕外普通敌人隔帧决策（docs/443 §2，balance enemy/far_ai，缺省 0 = 关）：离队长横向 > enemy/far_ai_x 或纵向 > enemy/far_ai_y 世界像素的
+	# 普通怪（非 Boss / 精英 / 宝箱 / 友方 / 定点），按 (下标 + 帧号) 奇偶每两帧只走一次 A 段、步长用两帧之和；跳过的那帧沿用上次的速度进 B 段移动。
+	# 改变同 seed 结果（远处怪的计时与转向晚一帧）；OPT_FARAI 置位按关处理（--optab 同局量净差）
+	var far_on: bool = Bal.v("enemy/far_ai", 0.0) > 0.0 and not (g.opt_old & Game.OPT_FARAI)
+	var far_x: float = Bal.v("enemy/far_ai_x", 1000.0)
+	var far_y: float = Bal.v("enemy/far_ai_y", 560.0)
+	var fpar: int = g.frame_n & 1
 	for i in n:
 		_seg_on[i] = 0
 		var e: Dictionary = g.enemies[i]
 		if e.dead:
 			continue
-		e.age += dt
+		var edt: float = dt
+		if far_on and not e.boss and not e.elite and not e.chest and e.ai != "static" and not e.get("friendly", false):
+			var fo: Vector2 = g.ppos - e.pos
+			if absf(fo.x) > far_x or absf(fo.y) > far_y:
+				if (i & 1) == fpar:
+					e["fdt"] = float(e.get("fdt", 0.0)) + dt
+					_seg_v[i] = e.get("fv", Vector2.ZERO)
+					_seg_on[i] = 1
+					_seg_d[i] = fo.length()
+					continue
+			edt = dt + float(e.get("fdt", 0.0))
+			e["fdt"] = 0.0
+		e.age += edt
 		if float(e.get("set_t", 0.0)) > 0.0:
-			e.set_t = maxf(0.0, e.set_t - dt)
+			e.set_t = maxf(0.0, e.set_t - edt)
 			if e.set_t == 0.0:
 				e.weak = D.ENEMIES[e.type].get("weak", "")
 				g.vfx.add_alert(e.pos + Vector2(0, -24), "架起结束", Color(0.75, 0.8, 0.9), 13)
-		e.flash -= dt
-		e.jhit -= dt
+		e.flash -= edt
+		e.jhit -= edt
 		var stun0: float = e.stun
-		e.stun -= dt / g.control_mult
+		e.stun -= edt / g.control_mult
 		if stun0 > 0.0 and e.stun <= 0.0 and g.rfx.rule("ctrl_chain") > 0:
 			g.rfx.stun_ended(e)   # 高闪相机（docs/203）：眩晕自然结束时炸开
 		# 韧性钩子（docs/38 §1.5）：白名单 Boss 身上的眩晕一定来自玩家一方（Boss 自己的硬直写 break_t），换成韧性后清零，不会被锁死
 		if e.boss and e.stun > 0.0 and g.combat.tough_on(e):
 			g.combat.add_tough(e, e.stun * Bal.v("boss/tough_per_stun", 5.0))
 			e.stun = 0.0
-		e.squash -= dt
-		e.slow -= dt / g.control_mult
+		e.squash -= edt
+		e.slow -= edt / g.control_mult
 		if e.get("wind", 0.0) > 0.0:
-			e.wind -= dt
+			e.wind -= edt
 		if e.get("pose", 0.0) > 0.0:
-			e.pose -= dt
+			e.pose -= edt
 		if e.get("depart_t", 0.0) > 0.0:
-			e.depart_t -= dt   # 大群分批出发的等待（spawner._horde_loose，docs/158）：所有敌人统一在这里倒计时
+			e.depart_t -= edt   # 大群分批出发的等待（spawner._horde_loose，docs/158）：所有敌人统一在这里倒计时
 		# 不可索敌的第一形态仍参与公共动画计时；移动/治疗交给遭遇模块，不走敌对 AI 和接触伤害。
 		if (e.get("friendly", false) or e.get("ishar_p1", false)) and g.ishar != null:
-			g.ishar.step_ally(e, dt)
+			g.ishar.step_ally(e, edt)
 			continue
 		if e.type == "duck":
-			g.duck.step(e, dt)   # 鸭爵：自己跑，不走敌对 AI / 接触 / 远距回收（run/duck_lord.gd）
+			g.duck.step(e, edt)   # 鸭爵：自己跑，不走敌对 AI / 接触 / 远距回收（run/duck_lord.gd）
 			continue
 		if e.get("haste", 0.0) > 0.0:
-			e.haste -= dt
+			e.haste -= edt
 		if e.get("aura_weak", 0.0) > 0.0:
-			e.aura_weak -= dt
+			e.aura_weak -= edt
 		if e.get("lit", 0.0) > 0.0:
-			e.lit -= dt
+			e.lit -= edt
 		if e.get("requiem", 0.0) > 0.0:
-			e.requiem -= dt
+			e.requiem -= edt
 		# 流血（狙击干员）：每 0.5 秒结算一次
 		if e.get("bleed", 0.0) > 0.0:
-			e.bleed -= dt
-			e["bleed_t"] = e.get("bleed_t", 0.0) + dt
+			e.bleed -= edt
+			e["bleed_t"] = e.get("bleed_t", 0.0) + edt
 			if e.bleed_t >= 0.5:
 				e.bleed_t = 0.0
 				g.combat.damage(e, e.bleed_dps * 0.5, g.combat.make_hit("援护"))
@@ -389,8 +411,8 @@ func update(dt: float) -> void:
 					continue
 		# 侵蚀（排异·无解困境）：受控敌人每 0.5 秒受一次触手法术伤害
 		if e.get("corr_t", 0.0) > 0.0:
-			e.corr_t -= dt
-			e["corr_tick"] = e.get("corr_tick", 0.0) + dt
+			e.corr_t -= edt
+			e["corr_tick"] = e.get("corr_tick", 0.0) + edt
 			if e.corr_tick >= 0.5:
 				e.corr_tick = 0.0
 				g.combat.damage(e, e.corr_dmg, g.combat.make_hit("触手", ["corrode"]))
@@ -403,6 +425,10 @@ func update(dt: float) -> void:
 		if abs(dir.x) > 0.1 and e.ai != "static":
 			e.fx = sign(dir.x)
 
+		if epf:   # --prof：屏幕外（离队长横 > 1000 或纵 > 560 世界像素，1920×1080 电脑视野之外）的敌人只数 × 1000（enn_far / enn_all，docs/443 §2）
+			g.prof["enn_all"] = int(g.prof.get("enn_all", 0)) + 1000
+			if absf(to.x) > 1000.0 or absf(to.y) > 560.0:
+				g.prof["enn_far"] = int(g.prof.get("enn_far", 0)) + 1000
 		if e.chest:
 			if dist > 1500.0:
 				e.dead = true
@@ -419,12 +445,12 @@ func update(dt: float) -> void:
 
 		# 生命持续流失（enemies.json hp_drain：每秒失去最大生命的比例；注亡拟嗣）
 		if _drain.has(e.type):
-			e.hp -= e.maxhp * float(_drain[e.type]) * dt
+			e.hp -= e.maxhp * float(_drain[e.type]) * edt
 			if e.hp <= 0.0:
 				e.dead = true
 				continue
 		if e.boss:
-			g.bai.boss_step(e, dt, dir, dist)
+			g.bai.boss_step(e, edt, dir, dist)
 		if e.dead:
 			continue
 
@@ -457,7 +483,7 @@ func update(dt: float) -> void:
 		if e.get("haste", 0.0) > 0.0:
 			spd *= 1.4
 		if g.foe != null:
-			spd = g.foe.enemy_spd(e, spd, dist, dt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
+			spd = g.foe.enemy_spd(e, spd, dist, edt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
 		var move_dir := dir
 		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_target；不突击时不调用、不抽随机数）
 		var ag = _sq.aggro_target(e) if _sq != null and _sq.stance == 1 else null
@@ -485,7 +511,10 @@ func update(dt: float) -> void:
 		# 沉默（silence_t，乌尔比安锚链拖回）：非 Boss 不走特殊招式（起手中的已在拖回时打断，所以不留 busy 例外）、不远程开火；照常移动与接触
 		var silenced: bool = float(e.get("silence_t", 0.0)) > g.t and not e.boss
 		sealed = sealed or silenced
-		var ov: Vector2 = g.eai.pattern(e, dir, dist, dt, spd) if not held and not silenced and not (sealed and not e.boss and not g.eai.busy(e)) else Vector2.INF
+		var p0: int = Time.get_ticks_usec() if epf else 0
+		var ov: Vector2 = g.eai.pattern(e, dir, dist, edt, spd) if not held and not silenced and not (sealed and not e.boss and not g.eai.busy(e)) else Vector2.INF
+		if epf:
+			pp += Time.get_ticks_usec() - p0
 		if ov != Vector2.INF:
 			v += ov
 		elif not held:
@@ -505,7 +534,7 @@ func update(dt: float) -> void:
 						v += dir * spd
 					if e.set_t <= 0.0 and e.set_done:
 						e.weak = D.ENEMIES[e.type].get("weak", "")
-					e.cdt -= dt
+					e.cdt -= edt
 					if spd > 0.0 and dist < e.range and e.cdt <= 0.0 and (not e.boss or e.age >= 2.0) and not (g.beacon_sys != null and g.beacon_sys.ranged_held(e)) and not sealed:   # sealed：封印期间不远程开火（冷却留着）   # 圈内安全：读条期间远程杂兵不开火，冷却留着出圈即打（docs/49g）
 						if not e.boss and not e.get("shot_ready", false):
 							e["shot_ready"] = true
@@ -514,18 +543,25 @@ func update(dt: float) -> void:
 							e["shot_ready"] = false
 							e.cdt = e.cd * (0.82 if e.boss else g.enemy_ranged_cd_mult)   # 捕鳞蓑（docs/57 P5）：远程杂兵开火间隔
 							g.eai.shoot(e, dir)
-		e.kb = e.kb.move_toward(Vector2.ZERO, (float(e.get("dash_decel",900.0)) if e.get("kb_self",false) else 900.0) * dt)
+		e.kb = e.kb.move_toward(Vector2.ZERO, (float(e.get("dash_decel",900.0)) if e.get("kb_self",false) else 900.0) * edt)
 		if e.get("kb_self", false) and e.kb == Vector2.ZERO:
 			e.kb_self = false
 		_seg_v[i] = v
 		_seg_on[i] = 1
 		_seg_d[i] = dist
+		if far_on:
+			e["fv"] = v
 
+	if epf:
+		g.prof["en_pat"] = int(g.prof.get("en_pat", 0)) + pp
+		pt = g.prof_add("en_a", pt)
 	# ---- B 运动段（docs/101 B8：段首把热字段读进平行数组，核心只读写数组，段尾写回字典；核心将来换原生 EnemyCore.step，OPT_CPP 对照）
 	_hot_gather(n)
 	if not _motion_native(n, dt):
 		_motion_core(n, dt)
 	_hot_scatter(n)
+	if epf:
+		pt = g.prof_add("en_b", pt)
 
 	# ---- C 结算段
 	var dv := 0
@@ -578,7 +614,10 @@ func update(dt: float) -> void:
 				e.burst_w = float(D.ENEMIES[e.type].get("burst_fuse", 0.8))   # 鼓胀时长随爆裂半径放大（enemies.json burst_fuse）
 				e.burst_dur = e.burst_w   # 画面按 burst_w / burst_dur 算鼓胀进度（界面与美术）
 		if D.ENEMIES[e.type].has("adv_fx"):
-			g.eai.afx.tick(e, dist, dt)   # 进阶杂兵前摇 / 狂暴中的持续画面（凿冰人凝霜、喷吐者鼓囊、飘航者聚光……；纯画面）
+			var at0: int = Time.get_ticks_usec() if epf else 0
+			g.eai.afx.tick(e, dist, dt)
+			if epf:
+				g.prof_add("en_afx", at0)   # 进阶杂兵前摇 / 狂暴中的持续画面（凿冰人凝霜、喷吐者鼓囊、飘航者聚光……；纯画面）
 		# ---- 接触伤害
 		# 休眠中的收割者、自爆的狂奔者（V8）没有接触伤害；Boss 登场 2 秒内不造成接触伤害（docs/38 B0 第 6 项：边缘刷出贴脸）
 		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and e.age < 2.0) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t:
@@ -602,6 +641,8 @@ func update(dt: float) -> void:
 			g.combat.lose_hp(6.0 * dt, "tear", true)
 			g.hurt_flash = max(g.hurt_flash, 0.05)
 
+	if epf:
+		pt = g.prof_add("en_c", pt)
 	build_grid()   # 移动后重建网格：之后的干员索敌 / 子弹 / 敌弹查询用本帧新位置（docs/101 §3.4 ⑧）
 
 
@@ -655,6 +696,8 @@ func update_status(dt: float) -> void:
 	g.afflict.tick_corrode(dt)
 	if not remains.is_empty():
 		update_remains()
+	if not dpools.is_empty():
+		update_dpools()   # 危机合约「源石残留」Ⅱ 伤害区（缺省关时列表恒空）
 	if not g.lobs.is_empty():
 		g.eai.afx.lob_trail()   # 进阶喷吐者酸团拖酸液滴（纯画面）
 	var handled := false
@@ -708,6 +751,77 @@ func update_remains() -> void:
 				g.eai.adv_log("remains_hit", {"type": m.type})
 				g.telemetry.aura_type = str(m.type)
 				g.nerve_aura_t = maxf(g.nerve_aura_t, 1.0)
+
+
+# ---- 危机合约「源石残留」（docs/425 §12.3 #29，本作拟；balance enemy/death_burst*、enemy/death_pool*，缺省 0 = 关）
+# Ⅰ death_burst：精英死亡处登记一个 0.6 秒落点预警（g.tele.warn，圈 = 判定），结算时队长在圈里吃一下 = 该精英接触伤害 × death_burst_dmg（走 warn_damage）
+# Ⅱ death_pool：普通敌人死亡处留下 death_pool_secs 秒伤害区；队长站在任一区里每 DPOOL_TICK 秒吃一下（区内最高 dps）。同场至多 death_pool_cap 片，满了挤掉最早的。
+# 只用 g.t 计时、不抽随机数（命中后的闪避判定在 enemy_hit 里照常抽 g.rng，与其他敌人攻击相同）；两个旋钮都 0 时这里什么都不做
+const SRC_COL := Color(1.0, 0.55, 0.22)   # 源石橙（预警圈 / 结晶碎点）
+const DPOOL_TICK := 0.5
+var dpools: Array = []
+var dpool_next := 0.0
+
+
+func death_residue(e: Dictionary) -> void:
+	if e.boss or e.get("part", false):
+		return
+	if e.elite:
+		if Bal.v("enemy/death_burst", 0.0) <= 0.0:
+			return
+		# 代理施法者：精英已死，预警按「圈形 + 施法者已死仍结算」照常走；用浅拷贝的小字典免得预警系统改写死者的姿势字段 / 触发进阶杂兵出手特效
+		var src := {"type": e.type, "boss": false, "elite": true, "dead": false, "pos": e.pos, "r": e.r, "dmg": e.dmg, "fx": 1.0, "hit_cap": e.get("hit_cap", 0.0)}
+		var br: float = Bal.v("enemy/death_burst_r", 70.0)
+		if Cfg.dev_args().has("--balance"):
+			print("CCREC burst t=%.2f pos=%s" % [g.t, str(e.pos - g.ppos)])
+		g.tele.warn(src, "circle", 0.6, {"pos": e.pos, "r": br, "act": "death_burst", "lock": false, "arts": true, "no_afx": true, "skin": "src_burst", "mark_rim": false,
+			"dmg": float(e.dmg) * Bal.v("enemy/death_burst_dmg", 1.0), "col": SRC_COL, "cb": _burst_resolve, "body_r": float(e.r)})
+		# 画面（12-09 照原作高能源石虫 enemy_1021_bslime 的 Die：腹部源石鼓胀、裂缝由橙转黄白、越闪越快，地上不画圈）：
+		# 死处一团黑色源石晶核，0.6 秒内鼓胀 0.75 → 1.2 倍本体，晶缝发光越来越快（world._draw_src_tell）
+		g.fx.append({"kind": "src_tell", "pos": e.pos, "r": br, "r0": float(e.r), "life": 0.6, "max": 0.6, "enemy": true, "ground": true,
+			"seed": int(absf(e.pos.x) * 7.0 + absf(e.pos.y) * 13.0) & 1023})
+		return
+	if Bal.v("enemy/death_pool", 0.0) <= 0.0:
+		return
+	var secs: float = Bal.v("enemy/death_pool_secs", 3.0)
+	var cap: int = maxi(1, int(Bal.v("enemy/death_pool_cap", 24.0)))
+	while dpools.size() >= cap:
+		var old: Dictionary = dpools.pop_front()
+		old.fx.life = minf(float(old.fx.life), 0.15)   # 挤掉的最早一片快速淡出（画面）
+	var f := {"kind": "src_pool", "pos": e.pos, "r": Bal.v("enemy/death_pool_r", 36.0), "life": secs, "max": secs, "enemy": true, "ground": true,
+		"seed": int(absf(e.pos.x) * 7.0 + absf(e.pos.y) * 13.0) & 1023}
+	g.fx.append(f)
+	dpools.append({"pos": e.pos, "r": float(f.r), "end": g.t + secs, "dps": float(e.dmg) * Bal.v("enemy/death_pool_dps", 0.5), "type": e.type, "fx": f})
+
+
+func _burst_resolve(w: Dictionary) -> void:
+	var p: Vector2 = w.pos
+	if g.ppos.distance_squared_to(p) < 640000.0:   # 800 以外不画（纯画面）
+		# 12-10 v4b（协调人审）：爆燃以落点为心撑满判定半径（0.05 秒）→ 保持 0.12 秒 → 由外往里按格碎散（src_flash）；
+		# 黑金碎晶块快飞、旋转带拖尾，0.35 秒内边飞边碎完，不在地上停（src_shards）
+		var sd: int = int(absf(p.x) * 5.0 + absf(p.y) * 11.0) & 1023
+		var lift: float = maxf(14.0, float(w.get("body_r", 18.0))) * 0.6
+		g.fx.append({"kind": "src_flash", "pos": p, "r": float(w.get("r", 70.0)), "life": 0.4, "max": 0.4, "enemy": true, "seed": sd})
+		g.fx.append({"kind": "src_shards", "pos": p - Vector2(0, lift), "life": 0.35, "max": 0.35, "enemy": true, "seed": sd, "n": 6})
+		Sfx.play("src_burst", -6.0, 1.0, 0.05)   # 原作客户端爆炸音 p_imp_fireboom_n（12-09 协调人定）
+	g.tele.warn_damage(w)
+
+
+## update_status 里每帧调：到期清掉；队长脚底在任一区里且不在无敌中时每 DPOOL_TICK 秒结算一下
+func update_dpools() -> void:
+	var best := 0.0
+	for i in range(dpools.size() - 1, -1, -1):
+		var m: Dictionary = dpools[i]
+		if g.t >= m.end:
+			dpools.remove_at(i)
+			continue
+		if m.dps > best and g.combat.ground_d(g.ppos, m.pos) < m.r:
+			best = m.dps
+	if best <= 0.0 or g.t < dpool_next or g.invuln > 0.0:
+		return
+	dpool_next = g.t + DPOOL_TICK
+	# 来源记 death_pool（不借死者的 type：免得把该敌人的寒霜 / 创口 / 束缚命中附加带进伤害区）
+	g.combat.enemy_hit(best * DPOOL_TICK, {"src_type": "death_pool", "boss": false}, false, false, ["远程", "法术"], "death_pool")
 
 
 func evolve(e: Dictionary) -> void:

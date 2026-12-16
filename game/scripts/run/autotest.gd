@@ -259,7 +259,9 @@ func _stats_shot() -> bool:
 				return false
 			if _ss.dead:
 				var cz: String = str(_ss.cause)
-				if cz.begins_with("corrode@"):
+				if cz == "limit":
+					g.timed_out = true   # 危机合约「限时击破」超时判负的结算页截图（击倒者 = 限时击破，run_stats）
+				elif cz.begins_with("corrode@"):
 					g.telemetry.on_status("corrode", cz.substr(8), 40.0)
 					g.telemetry.on_lose(30.0, "corrode")
 				elif cz != "":
@@ -1221,8 +1223,10 @@ func step() -> void:
 			if ip.size() > 1:
 				var xy: PackedStringArray = ip[1].split(":")
 				off = Vector2(float(xy[0]), float(xy[1]) if xy.size() > 1 else 0.0)
-			var se: Dictionary = g.spawner.spawn_enemy(ip[0], g.ppos + off)
+			var se: Dictionary = g.spawner.spawn_enemy(ip[0].trim_suffix("!"), g.ppos + off)
 			se.age = 5.0
+			if ip[0].ends_with("!"):
+				se["barren"] = true   # 录屏：名字后加 ! = 不掉落（演示画面不叠掉落物）
 		_spawn_at = [-1.0]
 	if _elite_at < 0.0:
 		_elite_at = 0.0

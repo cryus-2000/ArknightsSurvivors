@@ -1,0 +1,652 @@
+{
+ "relic": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -10.51
+  },
+  "A": {
+   "zh": "闷：降一个八度 + 2.2 kHz 低通 + 只留 0.28 秒",
+   "len": 0.28,
+   "kloud": -13.51,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.5,
+     "lp": 2200,
+     "keep": 0.22,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "换：原作 g_ui_collection_rl6（水月藏品获得）0–0.5 秒 + 5 kHz 低通",
+   "len": 0.5,
+   "kloud": -12.51,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "原作 g_ui_collection_rl6",
+     "kind": "ak",
+     "cut": [
+      0.0,
+      0.5
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": -6
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  },
+  "C": {
+   "zh": "换：原作 g_ui_rlimprstngth 低频闷响 0–0.45 秒 + Kenney 软落地",
+   "len": 0.45,
+   "kloud": -12.51,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "原作 g_ui_rlimprstngth",
+     "kind": "ak",
+     "cut": [
+      0.0,
+      0.45
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 4000,
+     "shelf": 0.0
+    },
+    {
+     "src": "Kenney interface-sounds「drop_002」CC0",
+     "kind": "ken",
+     "cut": [
+      0.0,
+      0.2
+     ],
+     "rate": 1.0,
+     "gain_db": -6,
+     "at": 0.0,
+     "lp": 3000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）",
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "crit_tick": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -6.82
+  },
+  "A": {
+   "zh": "闷：降到 0.55 倍 + 2.5 kHz 低通 + 只留 0.06 秒",
+   "len": 0.07,
+   "kloud": -10.82,
+   "db": -4.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.55,
+     "lp": 2500,
+     "keep": 0.04,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "换：Kenney impactMetal_light 短促金属磕碰 + 4 kHz 低通（无音调余响）",
+   "len": 0.09,
+   "kloud": -10.82,
+   "db": -4.0,
+   "layers": [
+    {
+     "src": "Kenney impact-sounds「impactMetal_light_000」CC0",
+     "kind": "ken",
+     "cut": [
+      0.0,
+      0.09
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 4000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  },
+  "X": {
+   "zh": "删：暴击只靠画面（白闪 / 大号伤害数字）",
+   "mute": true
+  }
+ },
+ "ult_ready": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -9.36
+  },
+  "A": {
+   "zh": "闷：拇指琴降到 0.75 倍 + 3 kHz 低通",
+   "len": 0.549,
+   "kloud": -11.36,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.75,
+     "lp": 3000,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留第一下 0.12 秒 + 4 kHz 低通 + 低 4 dB",
+   "len": 0.16,
+   "kloud": -13.36,
+   "db": -4.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 4000,
+     "keep": 0.1,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "C": {
+   "zh": "换：原作 g_ui_energyblockfill（能量格充满）0–0.4 秒 + 5 kHz 低通",
+   "len": 0.4,
+   "kloud": -13.85,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "原作 g_ui_energyblockfill",
+     "kind": "ak",
+     "cut": [
+      0.0,
+      0.4
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "swing": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -11.96
+  },
+  "A": {
+   "zh": "闷：降到 0.85 倍 + 2.5 kHz 低通 + 低 3 dB",
+   "len": 0.235,
+   "kloud": -14.96,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.85,
+     "lp": 2500,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "换：Kenney 布料挥动（无音调，低 3 dB）",
+   "len": 0.16,
+   "kloud": -14.96,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "Kenney impact-sounds「impactSoft_medium_001」CC0",
+     "kind": "ken",
+     "cut": [
+      0.0,
+      0.16
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 5000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "Kenney CC0 1.0（kenney.nl，包内 License.txt）"
+   ]
+  }
+ },
+ "skill": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -8.11
+  },
+  "A": {
+   "zh": "闷：降到 0.8 倍 + 2.5 kHz 低通 + 只留 0.35 秒",
+   "len": 0.38,
+   "kloud": -11.11,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.8,
+     "lp": 2500,
+     "keep": 0.3,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 0.18 秒 + 4 kHz 低通",
+   "len": 0.2,
+   "kloud": -11.11,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 4000,
+     "keep": 0.14,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  }
+ },
+ "levelup": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -11.51
+  },
+  "A": {
+   "zh": "闷：现装 C 版降到 0.75 倍 + 2.5 kHz 低通 + 只留 0.3 秒",
+   "len": 0.32,
+   "kloud": -14.51,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.75,
+     "lp": 2500,
+     "keep": 0.24,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "换：原作 g_ui_rlimprstngth 低频闷响（无上行音阶）",
+   "len": 0.5,
+   "kloud": -13.51,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "原作 g_ui_rlimprstngth",
+     "kind": "ak",
+     "cut": [
+      0.0,
+      0.5
+     ],
+     "rate": 1.0,
+     "gain_db": 0.0,
+     "at": 0.0,
+     "lp": 4000,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "原作客户端（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，docs/279 A 类）"
+   ]
+  }
+ },
+ "hh_star6": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -9.39
+  },
+  "A": {
+   "zh": "闷：上行钟音降到 0.7 倍 + 3 kHz 低通 + 只留 0.8 秒",
+   "len": 0.85,
+   "kloud": -13.39,
+   "db": -4.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.7,
+     "lp": 3000,
+     "keep": 0.7,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 0.35 秒 + 4 kHz 低通",
+   "len": 0.35,
+   "kloud": -13.39,
+   "db": -4.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 4000,
+     "keep": 0.25,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "X": {
+   "zh": "删：光炸只留 hh_burst",
+   "mute": true
+  }
+ },
+ "op_irene_atk": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -15.73
+  },
+  "A": {
+   "zh": "闷：降到 0.80 倍 + 3.0 kHz 低通",
+   "len": 0.23,
+   "kloud": -17.73,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.8,
+     "lp": 3000,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 70 毫秒 + 5 kHz 低通，尾巴剪掉",
+   "len": 0.07,
+   "kloud": -18.73,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 5000,
+     "keep": 0.04,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "C": {
+   "zh": "降音量：现版低 5 dB（balance.json sfx/vol_ofs）",
+   "len": 0.184,
+   "kloud": -20.73,
+   "db": -5.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 0.0,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  }
+ },
+ "op_irene_big": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -9.05
+  },
+  "A": {
+   "zh": "闷：降到 0.85 倍 + 2.5 kHz 低通",
+   "len": 0.847,
+   "kloud": -11.05,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.85,
+     "lp": 2500,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 110 毫秒 + 5 kHz 低通，尾巴剪掉",
+   "len": 0.11,
+   "kloud": -12.05,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 5000,
+     "keep": 0.08,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "C": {
+   "zh": "降音量：现版低 5 dB（balance.json sfx/vol_ofs）",
+   "len": 0.72,
+   "kloud": -14.05,
+   "db": -5.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 0.0,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  }
+ },
+ "op_mizuki_atk": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -12.43
+  },
+  "A": {
+   "zh": "闷：降到 0.80 倍 + 3.0 kHz 低通",
+   "len": 0.213,
+   "kloud": -14.43,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.8,
+     "lp": 3000,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 80 毫秒 + 5 kHz 低通，尾巴剪掉",
+   "len": 0.08,
+   "kloud": -15.43,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 5000,
+     "keep": 0.05,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "C": {
+   "zh": "降音量：现版低 5 dB（balance.json sfx/vol_ofs）",
+   "len": 0.17,
+   "kloud": -17.43,
+   "db": -5.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 0.0,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  }
+ },
+ "op_irene_s1": {
+  "cur": {
+   "zh": "现版",
+   "kloud": -12.16
+  },
+  "A": {
+   "zh": "闷：降到 0.80 倍 + 3.0 kHz 低通",
+   "len": 0.803,
+   "kloud": -14.16,
+   "db": -2.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 0.8,
+     "lp": 3000,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "B": {
+   "zh": "短：只留 130 毫秒 + 5 kHz 低通，尾巴剪掉",
+   "len": 0.13,
+   "kloud": -15.16,
+   "db": -3.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 5000,
+     "keep": 0.1,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  },
+  "C": {
+   "zh": "降音量：现版低 5 dB（balance.json sfx/vol_ofs）",
+   "len": 0.642,
+   "kloud": -17.16,
+   "db": -5.0,
+   "layers": [
+    {
+     "src": "现版变形",
+     "kind": "cur",
+     "rate": 1.0,
+     "lp": 0.0,
+     "keep": 0.0,
+     "shelf": 0.0
+    }
+   ],
+   "license": [
+    "同现版（docs/279）"
+   ]
+  }
+ }
+}

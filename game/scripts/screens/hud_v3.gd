@@ -162,9 +162,16 @@ func _console(vs: Vector2) -> void:
 	var gh: float = 66.0 * s
 	var cols := PackedColorArray([Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.62), Color(0.016, 0.024, 0.031, 0.62)])
 	g.hud.draw_polygon(PackedVector2Array([Vector2(cx - ext - 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y), Vector2(cx - ext - 60.0, vs.y)]), cols)
+	var pt := Time.get_ticks_usec() if g.prof_on else 0   # --prof：指挥台三块细分（hc_leader / hc_left / hc_right）
 	_leader(Vector2(cx, by), r, RR, base, s)
+	if g.prof_on:
+		pt = g.prof_add("hc_leader", pt)
 	_left(cx - RR - 16.0 * s, base, lw, s)
+	if g.prof_on:
+		pt = g.prof_add("hc_left", pt)
 	_right(cx + RR + 16.0 * s, base, sq, gap, tile, rush, md, s, slots)
+	if g.prof_on:
+		pt = g.prof_add("hc_right", pt)
 	# 一对直角刻度
 	var tl := Vector2(cx - ext, _top)   # _left 按实际字高排完后更新 _top
 	var br := Vector2(cx + ext, base + 8.0 * s)
