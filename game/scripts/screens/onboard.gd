@@ -313,6 +313,8 @@ func text_of(id: String, touch: bool) -> String:
 	var tx: String = str(c.get("touch", c.get("text", ""))) if touch else str(c.get("text", ""))
 	if touch and c.has("touch_left") and preload("res://scripts/touch_layout.gd").cluster_left(Cfg.touch_layout):
 		tx = str(c.touch_left)   # 左手模式（12-04）：摇杆在右半屏
+	if touch and Cfg.stick_fixed:
+		tx = tx.replace("按住左半屏拖动移动", "拖动摇杆移动").replace("按住右半屏拖动移动", "拖动摇杆移动")   # 固定摇杆（docs/445）：不再是「半屏任意处」
 	return PlayKeys.fill(UI.Loc.s(tx), Pad.using)   # 键名占位（{cmd} {dash} {ult} {move} …）先整句查表、再按当前绑定填（填完的句子查不到表）
 
 
