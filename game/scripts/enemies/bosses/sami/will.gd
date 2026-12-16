@@ -166,12 +166,12 @@ func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := fals
 			# 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；
 			# 12-16 §18：平静段主拍的列也崩（隔一根一对，慢一档 130），平静段不再整段空屏
 			for sd in [-1.0, 1.0]:
-				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0 if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2})
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0 if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": "diamond", "bR": 7.0})
 		if roll:
 			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
 			for sd in [-1.0, 1.0]:
 				for i in 3:
-					shot(e, p + Vector2(sd * 12.0, 6.0), 0.0 if sd > 0.0 else PI, 110.0 + 30.0 * float(i), 1, 0.03, {"life": 3.0})
+					shot(e, p + Vector2(sd * 12.0, 6.0), 0.0 if sd > 0.0 else PI, 110.0 + 30.0 * float(i), 1, 0.03, {"life": 3.0, "bshape": "orb", "bR": 6.0})
 
 
 ## ---- 呼吸（11-30 角色节奏「风雪」，docs/393 §15.7）：平静段 → 风暴段交替。平静段只落零星冰凌、不出招；风暴段招式连着出（冷却在平静段照常走完，
@@ -246,6 +246,7 @@ func _m_lance(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	e["sf_quiet"] = g.t + 4.4   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	_column(e, g.ppos.x, "冰凌连落", 0.0, 0.12, true, false, true)
 	later(e, 0.6, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, "", 0.0, 0.12, true, false, true))
 	later(e, 1.2, func(): _column(e, g.ppos.x + g.pvel.x * 0.3, "", 0.0, 0.12, true, false, true))
@@ -254,6 +255,7 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	e["sf_quiet"] = g.t + 4.3   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	w_self(e, 230.0, 2.3, 0.25, "雪震", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（每圈 24，第二圈晚 0.25 秒错半格）
 	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
@@ -268,6 +270,7 @@ func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 前沿扫过队长（前沿厚 30）且队长不在银凇阴影里 → 15%，一次；画面 = 推进的雪面（draw 占位），预警仍是 0.8 秒的扇形
 func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
+	e["sf_quiet"] = g.t + 4.0   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	var w := w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "雪浪", {"track": 0.3})
 	later(e, 0.8, func(): e["swave"] = {"t0": g.t, "a": float(w.ang), "o": e.pos, "hit": false})
 	# 12-16 §18：浪头推到 300 时从浪顶往前甩出一排 12 枚雪团（比浪快，飞在浪前面）
@@ -276,7 +279,7 @@ func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		if sw is Dictionary:
 			for i in 12:
 				var aa: float = float(sw.a) + lerpf(-PI / 6.0, PI / 6.0, (float(i) + 0.5) / 12.0)
-				shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * 300.0, aa, 230.0, 1, 0.03, {"life": 1.6}))
+				shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * 300.0, aa, 230.0, 1, 0.03, {"life": 1.6, "bshape": "orb", "bR": 6.0}))
 	return 1.8
 
 
@@ -326,6 +329,7 @@ func _m_forest(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		for i in 6:
 			pts.append(base + Vector2(x, y) + Vector2(rng.randf_range(-18.0, 18.0), rng.randf_range(-18.0, 18.0)))
 			x += 100.0 * rng.randf_range(0.7, 1.3)
+	e["sf_quiet"] = g.t + 3.9   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	var t := 0.0
 	var first := true
 	while not pts.is_empty():
@@ -343,7 +347,7 @@ func _stake(e: Dictionary, p: Vector2, first: bool) -> void:
 		add_obst(e, p, 16.0, 5.0)
 		# 12-16 §18：冰桩破土朝东西崩一对小冰锥（按位置上下斜 30° 交替，12 根织成斜网；4 枚一圈同屏过密，减成一对）
 		var a0: float = 0.52 if (int(p.x / 50.0) + int(p.y / 50.0)) % 2 == 0 else -0.52
-		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"small": true, "life": 2.2})
+		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"life": 2.2, "bshape": "diamond", "bR": 7.0})
 
 
 ## ---- 二幕
@@ -420,6 +424,7 @@ func _m_antler(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var a: float = a0 + s * 0.35
 		var p0: Vector2 = e.pos
 		var p1: Vector2 = p0 + Vector2.from_angle(a) * 280.0
+		e["sf_quiet"] = g.t + 3.0   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 		_branch(e, p0, a, 280.0, 0.0, "鹿角" if first else "")
 		first = false
 		for s2 in [-1.0, 1.0]:
@@ -439,7 +444,7 @@ func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String, tip 
 	var w := w_line(e, a, ln, 24.0, 0.8, 0.13, nm, {"lock": nm != ""})
 	w.pos = p
 	if tip:
-		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
+		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2, "bshape": "diamond", "bR": 8.0})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
 
 
 ## ---- 三幕
@@ -456,6 +461,7 @@ func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var w := w_line(e, PI * 0.5, ar * 1.5, 45.0, 1.2, 0.0, "暴风雪" if first else "", {"lock": first})
 		w.pos = Vector2(x, _north(e))
 		first = false
+	e["sf_quiet"] = g.t + 4.6   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	e["blizz"] = {"t0": g.t + 1.2, "gaps": xs, "stop": _north(e) + (_south(e) - _north(e)) * 0.5, "hit": false}
 	# 12-16 §18：压下期间从北边斜吹 3 道风雪流（每道 8 枚连发，南偏东 20°），起点避开 3 条缝
 	for si in 3:
@@ -566,6 +572,7 @@ const PEAK_MAX := 12
 
 func _m_peaks(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
+	e["sf_quiet"] = g.t + 7.0   # 雪帘让路（出手 → 余波结算后 1.5 秒）
 	_peak_step(e, e.pos, a, 0, true, 40.0, PEAK_MAX)
 	return 1.2 + 0.29 * PEAK_MAX * 0.75
 
@@ -602,7 +609,7 @@ func _peak(e: Dictionary, p: Vector2, first: bool, r := 40.0, ang := PI * 0.5) -
 		e.obst.back()["ang"] = ang       # 簇朝裂纹走向斜
 		# 12-16 §18：主干冰柱 3 秒后碎开，崩一圈 4 枚冰锥（斜十字）；支干不崩（全崩同屏近百）
 		if r >= 40.0:
-			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"small": true, "life": 2.2}))
+			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"life": 2.2, "bshape": "diamond", "bR": 7.0}))
 
 
 ## 冰河：一条冰河从北往南蜿蜒流下（宽 90，河道先画 1.2 秒），冰块顺河道流下（碰到 13%）
@@ -864,6 +871,8 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 	var ar: float = _ar(e)
 	while float(e.sf_acc) >= iv:
 		e.sf_acc = float(e.sf_acc) - iv
+		if g.t < float(e.get("sf_quiet", 0.0)):
+			continue   # 12-16 协调人审 v7：招式余波那段雪帘让路（不落新排），本招的弹图案才读得出
 		e["sf_n"] = int(e.get("sf_n", 0)) + 1
 		var k: int = int(e.sf_n)
 		var hw: float = ar * 0.55

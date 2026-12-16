@@ -172,6 +172,8 @@ func mine(b: Dictionary) -> bool:
 ## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
 func _kind(t: String, b: Dictionary) -> Array:
 	var r: float = float(b.get("r", 6.0))
+	if b.has("bshape"):
+		return [str(b.bshape), float(b.get("bR", 6.0))]   # 12-16 萨米意志：同一 Boss 按元素分弹形（冰锥 = 菱形长弹，雪 = 圆珠）
 	var sh: Array = SHAPE[t]
 	if b.get("mc", false):
 		if int(b.get("tier", 0)) >= 3 and _heavy_r.has(t):
