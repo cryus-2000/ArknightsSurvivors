@@ -127,7 +127,7 @@ const SOFT_EVERY := ["enemy/hunt_every", "enemy/snipe_every"]
 
 ## 12-17 再压一轮（满选水月 0/56）：SOFT_HI 级以上再乘 (SOFT_HI ÷ 等级)^SOFT_HI_POW，只影响满选附近的最高段
 const SOFT_HI := 45
-const SOFT_HI_POW := 1.5
+const SOFT_HI_POW := 2.5
 
 
 static func soft_scale(lv: int) -> float:

@@ -133,7 +133,7 @@ func _apply() -> void:
 	var gf := FakeG.new()
 	Contract.apply(gf)
 	var sf := Contract.soft_scale(CD.max_total("deep_sea"))
-	check(sf < 0.3 and sf > 0.15, "满选收敛系数应在 0.15–0.3（45 级以上再压），实为 %s" % sf)
+	check(sf < 0.3 and sf > 0.1, "满选收敛系数应在 0.1–0.3（45 级以上再压），实为 %s" % sf)
 	check(absf(float(gf.dmod.enemy_hp) - float(base.enemy_hp) * (1.0 + 0.28 * sf)) < 1e-3, "满选活性 Ⅱ 收敛：%s" % gf.dmod.enemy_hp)
 	check(Bal.v("relic/elite_drop_chance", 1.0) == 0.0, "物资匮乏仍压过合约藏品加底")
 	check(absf(Bal.v("enemy/death_pool_dps", 0.0) - 0.5 * 0.35 * sf) < 1e-4, "源石残留池伤害往 0 收敛，不往原值 0.5 收：%s" % Bal.v("enemy/death_pool_dps", 0.0))
