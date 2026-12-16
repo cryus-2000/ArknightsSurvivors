@@ -62,13 +62,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		if float(t.dead_t) > 0.0 and g.t - float(t.dead_t) > 20.0 and not e.get("fell", false):
 			t.dead_t = -1.0
 			t.hits = 0
-	# 银凇挡雪：意志自己的弹碰到完好银凇就停
-	for b in g.ebullets:
-		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id):
-			for t in _trees_alive(e):
-				if b.pos.distance_to(t.pos) < TREE_R:
-					b.life = 0.0
-					break
+	# 12-16 用户：招式不受地形影响，弹穿过银凇（原「银凇挡雪：弹碰到完好银凇就停」删掉）；树后阴影只挡暴风雪 / 雪浪 / 冻原 / 雪幕这类大范围招
 	# 每幕开头 / 过卡点：本体阴影南压
 	if act_i(e) != int(e.get("press_act", -1)):
 		e.press_act = act_i(e)
@@ -132,7 +126,8 @@ func base_taken(e: Dictionary) -> float:
 	return 0.25 if float(e.get("tree_vuln", 0.0)) <= g.t else 2.2
 
 
-## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根；碰到完好银凇 / 冰桩 / 冰峰就停，银凇记一次
+## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根，一直落到场地南边（12-16 用户：不受地形影响，不再停在银凇 / 冰桩 / 冰峰前）；
+## 瞄队长的那一列经过完好银凇时仍记一次砸树（破绽主轴不变）
 func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true, crater := false) -> void:
 	if aimed:
 		for t in _trees_alive(e):
@@ -150,11 +145,7 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 	for t in _trees_alive(e):
 		if absf(t.pos.x - x) < COL_W * 0.6 and t.pos.y > y0 and (tree == null or t.pos.y < tree.pos.y):
 			tree = t
-	var stop_y: float = tree.pos.y - 24.0 if tree != null else y1
-	for o in e.get("obst", []):
-		if absf(o.pos.x - x) < COL_W * 0.5 + float(o.r) and o.pos.y > y0 and o.pos.y - float(o.r) < stop_y:
-			stop_y = o.pos.y - float(o.r)
-			tree = null   # 冰桩 / 冰峰挡下的冰凌不算砸银凇（docs/392 §15.1）
+	var stop_y: float = y1
 	var k := 0
 	var y: float = y0
 	while y <= stop_y:
@@ -162,7 +153,7 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 		y += COL_W
 		k += 1
 	if tree != null and aimed:
-		later(e, delay + 0.2 * k + 0.8, func(): _tree_hit(e, tree))   # 只有瞄队长的那一列算砸银凇（主轴靠站位，不靠运气，11-26 测试台）
+		later(e, delay + 0.2 * int((tree.pos.y - y0) / COL_W) + 0.8, func(): _tree_hit(e, tree))   # 只有瞄队长的那一列算砸银凇（主轴靠站位，不靠运气，11-26 测试台）
 
 
 func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := false) -> void:
@@ -520,8 +511,8 @@ func _tick_aval(e: Dictionary) -> void:
 	if g.t > float(av.end):
 		e.erase("aval")
 		return
-	if av.hit or _in_shadow(e, g.ppos):
-		return
+	if av.hit:
+		return   # 12-16 用户：雪崩穿过银凇，树后不再安全（每次留 2 条空道）
 	for ln in av.lanes:
 		if g.t < float(ln.t0) or g.ppos.x < float(ln.x0) or g.ppos.x >= float(ln.x1):
 			continue
@@ -804,7 +795,7 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 			if not safe:
 				return true
 	var av = e.get("aval")
-	if av is Dictionary and not _in_shadow(e, q):   # 雪崩：没崩完的道整条都算危险（前沿 620 px/秒，站在道里来不及）
+	if av is Dictionary:   # 雪崩：没崩完的道整条都算危险（前沿 620 px/秒，站在道里来不及）
 		for ln in av.lanes:
 			if q.x > float(ln.x0) - pad and q.x < float(ln.x1) + pad and _aval_front(e, ln) < _south(e) + 40.0:
 				return true

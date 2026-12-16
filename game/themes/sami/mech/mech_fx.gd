@@ -9299,7 +9299,7 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 		var d: float = absf(u - half) / half
 		var f: float = ftop + 10.0 * sin(u * 0.07 + now * 2.3) + 7.0 * sin(u * 0.17 - now * 4.1)
 		var a: float = 1.0
-		for t2 in trees:
+		for t2 in []:   # 12-16 用户：雪崩穿过银凇，不再在树前堆住（原树前积雪弧留作参照）
 			var tp: Vector2 = t2.pos
 			var ddx: float = absf(x0 + u - tp.x)
 			if float(t2.dead_t) <= 0.0 and ddx < 46.0 and tp.y > yn:

@@ -133,7 +133,7 @@ func hit_now(e: Dictionary, pos: Vector2, r: float, pct: float, x := {}) -> bool
 	return g.hp < hp0
 
 
-## ---- 临时障碍（冰桩 / 冰峰 / 冰柱，docs/393 §11.10）：e.obst = [{pos, r, until}]；挡队长走路（每帧推出去），也挡 Boss 自己的弹
+## ---- 临时障碍（冰桩 / 冰峰 / 冰柱，docs/393 §11.10）：e.obst = [{pos, r, until}]；只挡队长走路（每帧推出去）；12-16 用户：招式不受地形影响，不再挡 Boss 的弹
 func add_obst(e: Dictionary, pos: Vector2, r: float, life: float) -> void:
 	if not e.has("obst"):
 		e["obst"] = []
@@ -149,12 +149,6 @@ func obst_tick(e: Dictionary) -> void:
 		var rr: float = float(o.r) + 10.0
 		if d.length() < rr:
 			g.ppos = o.pos + (d.normalized() if d.length() > 0.1 else Vector2.DOWN) * rr
-	for b in g.ebullets:
-		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id):
-			for o in e.obst:
-				if b.pos.distance_to(o.pos) < float(o.r):
-					b.life = 0.0
-					break
 
 
 func obst_at(e: Dictionary, p: Vector2, pad := 0.0) -> bool:
