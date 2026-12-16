@@ -827,6 +827,9 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 	var bx := 408.0 + TUI.ptext_w(c, str(maxi(total, int(ceil(_tot)))), 5.0) + 22.0
 	CU.tri_bar(self, c, Vector2(bx, vs.y - 54), 30, mini(int(round(_tot)), 30), 7, 1.0)
 	_scale_ticks(c, Vector2(bx, vs.y - 54), 7, 1.0)
+	if total > Contract.SOFT_FROM:   # 12-17 叠加收敛（core/contract.gd _soften）：写明规则，不是难度警告
+		CU.txt(self, font, Vector2(bx + 320, vs.y - 46), "超过 %d 级后" % Contract.SOFT_FROM, 13, CU.GREY)
+		CU.txt(self, font, Vector2(bx + 320, vs.y - 27), "数值类效果按比例减弱", 13, CU.GREY)
 	# 原「当前合约难度极大 请谨慎行动」警告删（12-09 用户否推荐线一类提示，等级数字本身就够）
 	_btn(c, Rect2(vs.x - 268, vs.y - 62, 240, 48), "开始行动", "ENTER", true, 22, "main")
 

@@ -42,23 +42,23 @@ const ENTRIES := [
 	# 专精限制（v0.8，§14.12，用户 12-09「精二质变不能禁」）：Ⅰ 升级卡不出机动 / 协同类；
 	# Ⅱ 另加精二推迟——走到精二节点后博士再升 6 级才能晋升（levelup/e2_delay_lv，character.e2_gate；S10 基线约 4 级 / 2 分钟，算上本来的等待约晚 2 分钟）
 	{"id": "spec", "name": "专精限制", "short": "专精限制", "group": 0, "icon": "late", "cal": "ok",
-		"lv": [2, 4], "fx": ["升级不再出现机动类与协同类卡", "升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 6 级才能晋升"],
-		"eff": [{"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1}}, {"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1, "levelup/e2_delay_lv": 6}}]},
+		"lv": [2, 3], "fx": ["升级不再出现机动类与协同类卡", "升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 4 级才能晋升"],
+		"eff": [{"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1}}, {"bs": {"levelup/ban_mobility": 1, "levelup/ban_squad": 1, "levelup/e2_delay_lv": 4}}]},
 	# ---- 续航
 	{"id": "erosion", "name": "源石环境：侵蚀", "short": "侵蚀", "group": 1, "icon": "heart_down", "cal": "ok",
-		"lv": [2, 5], "fx": ["队长初始最大生命 -10%", "队长初始最大生命 -20%"],
-		"eff": [{"dm": {"max_hp": 0.9}}, {"dm": {"max_hp": 0.8}}]},
+		"lv": [1, 3], "fx": ["队长初始最大生命 -7%", "队长初始最大生命 -14%"],
+		"eff": [{"dm": {"max_hp": 0.93}}, {"dm": {"max_hp": 0.86}}]},
 	{"id": "cover", "name": "失去掩护", "short": "失去掩护", "group": 1, "icon": "shield", "cal": "ok",
-		"lv": [1, 2], "fx": ["连续受击保护减弱：2 秒内承伤上限 70% → 85%", "取消连续受击保护，受击后无敌时间 0.45 → 0.35 秒"],
-		"eff": [{"bs": {"protect/any_2s_cap": 0.85}}, {"bs": {"protect/any_2s_cap": 0, "protect/hit_invuln": 0.35}}]},
+		"lv": [1, 2], "fx": ["连续受击保护减弱：2 秒内承伤上限 70% → 85%", "连续受击保护减弱：2 秒内承伤上限 70% → 95%；受击后无敌时间 0.45 → 0.4 秒"],
+		"eff": [{"bs": {"protect/any_2s_cap": 0.85}}, {"bs": {"protect/any_2s_cap": 0.95, "protect/hit_invuln": 0.4}}]},
 	# 负重行军（v0.7 改行为，docs/425 §14.9 N2）：冲刺改成充能格——每格回复 6 秒（dash/cd × 5），Ⅰ 多一格（dash/charge_add）共 2 格、Ⅱ 只有 1 格；机动卡照常缩短。机器人测不准，按真人口径暂定
 	{"id": "burden", "name": "负重行军", "short": "负重行军", "group": 1, "icon": "boot", "cal": "judged",
 		"lv": [2, 4], "fx": ["冲刺可储存 2 次，每 6 秒回复 1 次", "冲刺只能储存 1 次，每 6 秒回复"],
 		"eff": [{"bm": {"dash/cd": 5.0}, "bs": {"dash/charge_add": 1}}, {"bm": {"dash/cd": 5.0}}]},
 	# 医疗短缺（#6，§12 改：补给箱回血包一起降）：队长自带回复、入队回复台阶、击杀回血掉落、补给箱回血包同降
 	{"id": "medshort", "name": "医疗短缺", "short": "医疗短缺", "group": 1, "icon": "heart_down", "cal": "ok",
-		"lv": [1], "fx": ["生命回复与回血掉落 -60%"],
-		"eff": [{"bm": {"sustain/base_regen_mult": 0.4, "squad/regen_per_member": 0.4, "pickup/heal_kill_chance": 0.4, "crate/pack_pct": 0.4}}]},
+		"lv": [1], "fx": ["生命回复与回血掉落 -45%"],
+		"eff": [{"bm": {"sustain/base_regen_mult": 0.55, "squad/regen_per_member": 0.55, "pickup/heal_kill_chance": 0.55, "crate/pack_pct": 0.55}}]},
 	# ---- 构筑
 	{"id": "scarce", "name": "物资匮乏", "short": "物资匮乏", "group": 2, "icon": "box", "cal": "ok",
 		"lv": [2], "fx": ["精英不再掉落藏品"],
@@ -72,15 +72,15 @@ const ENTRIES := [
 	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
 	# 另加队友连携冷却 ×2 / ×4（ult/combo_cd_mult）。S9 机器人不疼的原因：终结技击杀占比大但不决定胜负，连携照常转
 	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "judged",
-		"lv": [2, 4], "fx": ["终结技一局最多释放 2 次；连携冷却 ×2", "终结技一局最多释放 1 次；连携冷却 ×4"],
-		"eff": [{"bs": {"ult/max_casts": 2}, "bm": {"ult/combo_cd_mult": 2.0}}, {"bs": {"ult/max_casts": 1}, "bm": {"ult/combo_cd_mult": 4.0}}]},
+		"lv": [1, 3], "fx": ["终结技一局最多释放 3 次；连携冷却 ×1.5", "终结技一局最多释放 2 次；连携冷却 ×2.5"],
+		"eff": [{"bs": {"ult/max_casts": 3}, "bm": {"ult/combo_cd_mult": 1.5}}, {"bs": {"ult/max_casts": 2}, "bm": {"ult/combo_cd_mult": 2.5}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
-		"lv": [3, 6], "fx": ["敌人生命 +20%", "敌人生命 +45%"],
-		"eff": [{"dm": {"enemy_hp": 1.2}}, {"dm": {"enemy_hp": 1.45}}]},
+		"lv": [2, 4], "fx": ["敌人生命 +12%", "敌人生命 +28%"],
+		"eff": [{"dm": {"enemy_hp": 1.12}}, {"dm": {"enemy_hp": 1.28}}]},
 	{"id": "stim", "name": "源石环境：刺激", "short": "刺激", "group": 3, "icon": "atk_up", "cal": "ok",
-		"lv": [3, 5], "fx": ["敌人造成的伤害 +15%", "敌人造成的伤害 +30%"],
-		"eff": [{"dm": {"enemy_dmg": 1.15}}, {"dm": {"enemy_dmg": 1.3}}]},
+		"lv": [2, 4], "fx": ["敌人造成的伤害 +10%", "敌人造成的伤害 +20%"],
+		"eff": [{"dm": {"enemy_dmg": 1.1}}, {"dm": {"enemy_dmg": 1.2}}]},
 	{"id": "antimob", "name": "反机动", "short": "反机动", "group": 3, "icon": "speed", "cal": "human",
 		"lv": [1], "fx": ["行动迟缓的普通敌人移速 +30%"],   # v1.3：机器人局反而好打（docs/440 单测 −2.9），按「Ⅰ ≥ 1」留 1，待真人数据
 		"eff": [{"bs": {"enemy/spd_gain": 1.35}}]},
@@ -91,37 +91,37 @@ const ENTRIES := [
 	# 猎杀小队 v3（12-09 用户「像是送人头来的」）：改行为——少而精的猎手分路包抄、圈住队长、轮流带预警扑击、圈跟着走，25 秒撤；分数待 S13（cal code）
 	# S13（docs/425 §14.15，12-10 狼群式围猎 v3b）：Ⅰ +4.6 ± 2.3 / Ⅱ +21.1 ± 4.1 → 5 / 21；S14（§14.16）Ⅱ 减负：5 人、生命 ×2、扑击间隔 1.3 秒，+12.6 ± 3.0 → 13
 	{"id": "hunt", "name": "猎杀小队", "short": "猎杀小队", "group": 3, "icon": "speed", "cal": "ok",
-		"lv": [5, 13], "fx": ["每 40 秒 4 名猎手分两路包抄，散开游走、轮流扑击", "每 30 秒 5 名猎手分三路包抄，散开游走、轮流扑击，扑击更频繁"],
-		"eff": [{"bs": {"enemy/hunt_every": 40, "enemy/hunt_n": 4, "enemy/hunt_routes": 2, "enemy/hunt_hp_mult": 2.5, "enemy/hunt_dmg_mult": 1.5, "enemy/hunt_pounce_gap": 1.4}},
-			{"bs": {"enemy/hunt_every": 30, "enemy/hunt_n": 5, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 2.0, "enemy/hunt_dmg_mult": 2.0, "enemy/hunt_pounce_gap": 1.3}}]},
+		"lv": [3, 7], "fx": ["每 45 秒 4 名猎手分两路包抄，散开游走、轮流扑击", "每 35 秒 4 名猎手分三路包抄，散开游走、轮流扑击，扑击更频繁"],
+		"eff": [{"bs": {"enemy/hunt_every": 45, "enemy/hunt_n": 4, "enemy/hunt_routes": 2, "enemy/hunt_hp_mult": 1.8, "enemy/hunt_dmg_mult": 1.2, "enemy/hunt_pounce_gap": 1.6}},
+			{"bs": {"enemy/hunt_every": 35, "enemy/hunt_n": 4, "enemy/hunt_routes": 3, "enemy/hunt_hp_mult": 1.5, "enemy/hunt_dmg_mult": 1.4, "enemy/hunt_pounce_gap": 1.4}}]},
 	{"id": "snipe", "name": "狙击压制", "short": "狙击压制", "group": 3, "icon": "atk_up", "cal": "ok",
-		"lv": [2, 3], "fx": ["每 15 秒屏外狙击一次，先拉预警线；命中约损失 30% 最大生命", "每 10 秒屏外狙击一次，预警更短；命中约损失 40% 最大生命"],
-		"eff": [{"bs": {"enemy/snipe_every": 15, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}, {"bs": {"enemy/snipe_every": 10, "enemy/snipe_hp_frac": 0.54, "enemy/snipe_lock": 0.08}}]},
+		"lv": [1, 2], "fx": ["每 18 秒屏外狙击一次，先拉预警线；命中约损失 22% 最大生命", "每 14 秒屏外狙击一次，预警更短；命中约损失 30% 最大生命"],
+		"eff": [{"bs": {"enemy/snipe_every": 18, "enemy/snipe_hp_frac": 0.3, "enemy/snipe_lock": 0.25}}, {"bs": {"enemy/snipe_every": 14, "enemy/snipe_hp_frac": 0.4, "enemy/snipe_lock": 0.15}}]},
 	# 进阶杂兵（docs/425 §12.30–31，12-05 用户批准）：有进阶型的杂兵换成进阶型（原作富营养 / 退行 / 凿冰人 / 亢角兽），掉落与经验不变；分数暂按方案初猜，等招式定稿后云端定级
 	{"id": "advmob", "name": "强化个体", "short": "强化个体", "group": 3, "icon": "swarm", "cal": "ok",
-		"lv": [3, 7], "fx": ["三分之一的普通敌人换成强化个体", "普通敌人全部换成强化个体"],
-		"eff": [{"bs": {"enemy/adv_frac": 0.3334}}, {"bs": {"enemy/adv_frac": 1.0}}],
+		"lv": [2, 4], "fx": ["四分之一的普通敌人换成强化个体", "六成普通敌人换成强化个体"],
+		"eff": [{"bs": {"enemy/adv_frac": 0.25}}, {"bs": {"enemy/adv_frac": 0.6}}],
 		# v1.3：萨米只有凿冰人、亢角兽 2 种进阶型，单测 1.9 ± 2.2、联合 1.6 ± 1.5（docs/440 §2.2）
 		"by_theme": {"sami": {"lv": [1, 2]}}},
 	{"id": "inert", "name": "源石环境：惰性", "short": "惰性", "group": 3, "icon": "frost", "cal": "ok",
-		"lv": [3, 4], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +50%"],
-		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}},
-			{"ds": {"affix_start": 300.0, "affix_max": 0.45, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.5}}],
+		"lv": [2, 3], "fx": ["带词条的敌人与寒霜、束缚、创口都提前到 5:00", "另加队长受到的控制时间 +30%"],
+		"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.35, "ctrl_start": 300.0}},
+			{"ds": {"affix_start": 300.0, "affix_max": 0.35, "ctrl_start": 300.0}, "bs": {"enemy/ctrl_dur_mult": 1.3}}],
 		# v1.3（docs/439 P1）：萨米敌人没有寒霜 / 束缚 / 创口，控制两项不起作用，只留 Ⅰ 的词条提前。
 		# 分数按词条那一半给 1：§11 单测「敌方词条」（同样 5:00 / 45%）1.4 ± 1.1 → 1；萨米底板本来就松（docs/440 §2.2），不往上取
-		"by_theme": {"sami": {"lv": [1], "cal": "judged", "fx": ["带词条的敌人提前到 5:00 出现，出现概率上限 45%"],
-			"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.45}}]}}},
-	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
+		"by_theme": {"sami": {"lv": [1], "cal": "judged", "fx": ["带词条的敌人提前到 5:00 出现，出现概率上限 35%"],
+			"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.35}}]}}},
+	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85，12-17 下调到 ×0.3 / ×0.35、Ⅱ 伤害区也改 2 秒（docs/425 §14.18）（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
 	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "ok",
-		"lv": [5, 8], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
-		"eff": [{"bs": {"enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.5}},
-			{"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1}, "bm": {"enemy/death_pool_dps": 0.85}}]},
+		"lv": [3, 5], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 2 秒伤害区"],
+		"eff": [{"bs": {"enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.3}},
+			{"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.35}}]},
 	# ---- Boss
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
-		"lv": [2, 4, 6], "fx": ["Boss 生命 +15%", "Boss 生命 +35%", "Boss 生命 +35%，最终 Boss 生命再 +30%"], "lock": [3],
-		"eff": [{"dm": {"boss_hp": 1.15}}, {"dm": {"boss_hp": 1.35}}, {"dm": {"boss_hp": 1.35, "final_boss_hp": 1.3}}],
+		"lv": [1, 3, 4], "fx": ["Boss 生命 +10%", "Boss 生命 +25%", "Boss 生命 +25%，最终 Boss 生命再 +20%"], "lock": [3],
+		"eff": [{"dm": {"boss_hp": 1.1}}, {"dm": {"boss_hp": 1.25}}, {"dm": {"boss_hp": 1.25, "final_boss_hp": 1.2}}],
 		# v1.3（协调人定）：萨米 Ⅲ 单测 2.9 ± 2.2、联合 2.9 ± 1.6（docs/440 §2.2）→ 取 4（误差内且保持递增）；Ⅰ / Ⅱ 萨米没单测，不凭推断下压，Ⅱ 取 3 让位递增
-		"by_theme": {"sami": {"lv": [2, 3, 4]}}},
+		"by_theme": {"sami": {"lv": [1, 2, 3]}}},
 ]
 
 ## 下板条目：v0.9（docs/425 §14.13，12-09 用户「收不到真人数据」）把机器人测不到 1 级的纯数值条目下板，代码与键保留：
@@ -155,16 +155,16 @@ const THEME_ENTRIES := {
 	"deep_sea": [
 		# v1.3：单测 −0.1 / 3.4、联合 1.7 / 3.8（docs/440 §2.1）→ 3 / 6 改 2 / 4
 		{"id": "candle", "name": "残烛", "short": "残烛", "group": 5, "icon": "lamp", "cal": "ok",
-			"lv": [2, 4], "fx": ["受击灯火损失 +30%，灯油掉落 -30%", "受击灯火损失 +60%，灯油掉落 -60%"],
-			"eff": [{"dm": {"lamp_hit": 1.3, "oil_drop": 0.7}}, {"dm": {"lamp_hit": 1.6, "oil_drop": 0.4}}]},
+			"lv": [1, 3], "fx": ["受击灯火损失 +20%，灯油掉落 -20%", "受击灯火损失 +40%，灯油掉落 -40%"],
+			"eff": [{"dm": {"lamp_hit": 1.2, "oil_drop": 0.8}}, {"dm": {"lamp_hit": 1.4, "oil_drop": 0.6}}]},
 		# v1.3：两档机器人局都测不疼（docs/440 单测 −2.1 / −1.7），分数按「Ⅰ ≥ 1」留 1 / 2，Ⅱ 加到 +100%（§11 定级时就写过可加）
 		{"id": "abyss", "name": "深渊之息", "short": "深渊之息", "group": 5, "icon": "mire", "cal": "ok",
 			"lv": [1, 2], "fx": ["溟痕伤害与神经损伤累积 +30%", "溟痕伤害与神经损伤累积 +100%，引航灯标间隔 +30%"],
 			"eff": [{"dm": {"mire_dmg": 1.3, "nerve_rate": 1.3}}, {"dm": {"mire_dmg": 2.0, "nerve_rate": 2.0, "beacon_every": 1.3}}]},
 		# 漫灌（D2，§12.6）：大群 +60%、Boss 在场时照常来袭；合约加出来的那部分打「贫瘠」标记，什么都不掉（enemy/horde_barren）
 		{"id": "flood", "name": "漫灌", "short": "漫灌", "group": 5, "icon": "wave", "cal": "ok",
-			"lv": [3], "fx": ["大群 +60%，Boss 在场时照常来袭；多出来的敌人什么都不掉"],
-			"eff": [{"dm": {"horde": 1.6}, "ds": {"horde_in_boss": 1}, "bs": {"enemy/horde_barren": 1}}]},
+			"lv": [2], "fx": ["大群 +40%，Boss 在场时照常来袭；多出来的敌人什么都不掉"],
+			"eff": [{"dm": {"horde": 1.4}, "ds": {"horde_in_boss": 1}, "bs": {"enemy/horde_barren": 1}}]},
 	],
 	"sami": [],
 }
