@@ -111,11 +111,11 @@ const ENTRIES := [
 		# 分数按词条那一半给 1：§11 单测「敌方词条」（同样 5:00 / 45%）1.4 ± 1.1 → 1；萨米底板本来就松（docs/440 §2.2），不往上取
 		"by_theme": {"sami": {"lv": [1], "cal": "judged", "fx": ["带词条的敌人提前到 5:00 出现，出现概率上限 35%"],
 			"eff": [{"ds": {"affix_start": 300.0, "affix_max": 0.35}}]}}},
-	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
+	# 源石残留（#29，v0.6 用户 12-09）：Ⅰ 普通敌人死亡处留 2 秒伤害区（无精英爆裂）；Ⅱ 精英死亡爆裂 + 3 秒伤害区；伤害区伤害 Ⅰ ×0.5 / Ⅱ ×0.85，12-17 下调到 ×0.3 / ×0.35、Ⅱ 伤害区也改 2 秒（docs/425 §14.18）（S6 两档同剂量倒挂后改，S7 实测 5.7 / 8.2 → 5 / 8；enemy/death_burst、death_pool*）
 	{"id": "residue", "name": "源石残留", "short": "源石残留", "group": 3, "icon": "collapse", "cal": "ok",
-		"lv": [3, 5], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 3 秒伤害区"],
+		"lv": [3, 5], "fx": ["普通敌人死亡处留下 2 秒伤害区", "精英死亡时爆裂；普通敌人死亡处留下 2 秒伤害区"],
 		"eff": [{"bs": {"enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.3}},
-			{"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1}, "bm": {"enemy/death_pool_dps": 0.5}}]},
+			{"bs": {"enemy/death_burst": 1, "enemy/death_pool": 1, "enemy/death_pool_secs": 2}, "bm": {"enemy/death_pool_dps": 0.35}}]},
 	# ---- Boss
 	{"id": "boss_hp", "name": "Boss 强化", "short": "Boss 强化", "group": 4, "icon": "boss", "cal": "ok",
 		"lv": [1, 3, 4], "fx": ["Boss 生命 +10%", "Boss 生命 +25%", "Boss 生命 +25%，最终 Boss 生命再 +20%"], "lock": [3],

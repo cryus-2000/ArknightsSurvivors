@@ -136,7 +136,7 @@ func _apply() -> void:
 	check(sf < 0.6 and sf > 0.3, "满选收敛系数应在 0.3–0.6，实为 %s" % sf)
 	check(absf(float(gf.dmod.enemy_hp) - float(base.enemy_hp) * (1.0 + 0.28 * sf)) < 1e-3, "满选活性 Ⅱ 收敛：%s" % gf.dmod.enemy_hp)
 	check(Bal.v("relic/elite_drop_chance", 1.0) == 0.0, "物资匮乏仍压过合约藏品加底")
-	check(absf(Bal.v("enemy/death_pool_dps", 0.0) - 0.5 * 0.5 * sf) < 1e-4, "源石残留池伤害往 0 收敛，不往原值 0.5 收：%s" % Bal.v("enemy/death_pool_dps", 0.0))
+	check(absf(Bal.v("enemy/death_pool_dps", 0.0) - 0.5 * 0.35 * sf) < 1e-4, "源石残留池伤害往 0 收敛，不往原值 0.5 收：%s" % Bal.v("enemy/death_pool_dps", 0.0))
 	check(Bal.v("enemy/adv_frac", 0.0) < 0.6 and Bal.v("enemy/adv_frac", 0.0) > 0.0, "强化个体占比收敛：%s" % Bal.v("enemy/adv_frac", 0.0))
 	check(absf(Bal.v("enemy/hunt_every", 0.0) - 35.0 / sf) < 1e-3, "猎杀小队 Ⅱ 间隔 ÷ s：%s" % Bal.v("enemy/hunt_every", 0.0))
 	check(Contract.soft_scale(Contract.SOFT_FROM) == 1.0 and Contract.soft_scale(40) * 40.0 < Contract.soft_scale(60) * 60.0, "25 级以内不收敛；收敛后总强度仍随等级上升")
