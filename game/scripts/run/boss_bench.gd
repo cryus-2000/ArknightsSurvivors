@@ -118,8 +118,17 @@ func boss_hit(e: Dictionary, eff: float) -> void:
 	for f in fights:
 		if not f.done and f.targets.any(func(x): return is_same(x, e)):
 			f.dmg += eff
+			var mk: String = _seg(e)   # 12-18 秒伤诊断：按 Boss 当前招式段分伤害
+			f.dseg[mk] = float(f.dseg.get(mk, 0.0)) + eff
 			if brk:
 				f.dmg_brk += eff
+
+
+## 秒伤诊断用的招式段：出手后 4 秒内记到这一招，其余记「间隙」
+func _seg(e: Dictionary) -> String:
+	if g.t - float(e.get("move_t", -99.0)) < 4.0 and str(e.get("move_name", "")) != "":
+		return str(e.move_name)
+	return "间隙"
 
 
 ## 刷怪器决定好这一批 Boss、刷出之前调（spawner.update）；返回实际要刷的种类
@@ -137,7 +146,7 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}})
+		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
 	if on:
 		stage = 2
 	return group
@@ -185,6 +194,16 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), ph, snappedf(g.t - float(f.t0), 0.1)])
 		if bh_any:
 			f.brk_t += dt
+		# 12-18 秒伤诊断：各招式段时长、队长到最近目标 Boss 的距离分布（<150 / 150–300 / 300–500 / ≥500）
+		var live_t: Array = f.targets.filter(func(x): return not x.dead)
+		if not live_t.is_empty() and dt > 0.0:
+			var e0: Dictionary = live_t[0]
+			var mk2: String = _seg(e0)
+			f.tseg[mk2] = float(f.tseg.get(mk2, 0.0)) + dt
+			var dmin := 1e9
+			for x in live_t:
+				dmin = minf(dmin, (x.pos as Vector2).distance_to(g.ppos))
+			f.dist[0 if dmin < 150.0 else (1 if dmin < 300.0 else (2 if dmin < 500.0 else 3))] += dt
 		# 终结技 Q（docs/435 §4、spec/boss §10 第 5 条，12-04）：这一帧新放的 Q 次数；放的那一刻这场 Boss 是否在破绽里
 		var qn: int = _q_count()
 		if qn > int(f.q_n):
@@ -297,7 +316,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))
