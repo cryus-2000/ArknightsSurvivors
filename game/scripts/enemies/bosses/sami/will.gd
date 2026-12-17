@@ -135,6 +135,19 @@ func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aim
 			if absf(g.ppos.x - t.pos.x) < SHADOW_HW and g.ppos.y > t.pos.y:
 				x = t.pos.x   # 队长躲在银凇身后：瞄队长的冰凌正落在这棵树上（站对了就一定砸得到，不靠提前量碰运气）
 				break
+	# 12-18 用户（v8 约 6 秒好几根 / 两排叠在一起）：同时在场的列互相错开——和还没落完的列 x 距离 < 1 列宽就往旁边挪一格
+	# （先挪向离队长远的一侧，再另一侧，最多 3 格），同一排不会再叠影；挪开后的列不算砸树
+	var live: Array = e.get("col_live", []).filter(func(cl): return float(cl[1]) > g.t)
+	var x_want: float = x
+	var sd0: float = 1.0 if x >= g.ppos.x else -1.0
+	for off in [0.0, sd0, -sd0, 2.0 * sd0, -2.0 * sd0, 3.0 * sd0, -3.0 * sd0]:
+		var xt: float = x_want + off * COL_W
+		if not live.any(func(cl): return absf(float(cl[0]) - xt) < COL_W * 0.95):
+			x = xt
+			break
+	var y0c: float = _north(e)
+	live.append([x, g.t + delay + 0.2 * (int((_south(e) - y0c) / COL_W) + 1) + 1.0])
+	e["col_live"] = live
 	if not e.has("last_cols"):
 		e["last_cols"] = []
 	e.last_cols.append(x)
@@ -298,7 +311,7 @@ func _tick_swave(e: Dictionary) -> void:
 	if sw.hit:
 		return
 	var dv: Vector2 = g.ppos - (sw.o as Vector2)
-	if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 and absf(dv.length() - fr) < 30.0 and not _in_shadow(e, g.ppos):
+	if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 and absf(dv.length() - fr) < 30.0:   # 12-18 用户：雪浪不被银凇 / 地形挡
 		sw.hit = true
 		hit_now(e, g.ppos, 1.0, 0.15)
 
@@ -369,6 +382,7 @@ func _m_surge(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		w.cb = func(_ww):
 			e.surge_ops.append(str(o.id))
 			e["surge_until"] = g.t + 3.0
+			g.squad.hold_until[str(o.id)] = g.t + 3.0   # 12-18 用户：被冻的这名队友原地不动（其余照常跟队长），解冻后再追上
 			g.rfx._apply_stat("op_aspd", "mult", 0.05, "will_surge_" + str(o.id), "op:" + str(o.id))
 	return 1.0
 
@@ -385,6 +399,7 @@ func _tick_surge(e: Dictionary) -> void:
 			thaw = true
 		if thaw:
 			g.stats.remove_source("will_surge_" + str(oid))
+			g.squad.hold_until.erase(str(oid))
 			g.sync_stats()
 		else:
 			keep.append(oid)
@@ -447,33 +462,48 @@ func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String, tip 
 		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2, "bshape": "diamond", "bR": 8.0})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
 
 
-## ---- 三幕
-## 暴风雪（11-28 挪到二幕，三幕照放）：风雪从北侧整片往南压到场地 1/2 处再退回；安全的是银凇阴影和 3 条宽 90 的缝（开场就画）
+## ---- 暴风雪（12-18 用户改，v9）：风从队长所在那一侧的场边起，风雪带横向朝另一侧延伸（预警 1.0 秒、420 px/秒），
+## 伸到 1.25 倍场地半径（越过场地中线一点）停住，变成一块持续 5 秒的风雪区，逼队长横穿到另一侧；再 0.8 秒散去。
+## 前沿扫过 12%（一次）；站在风雪区里每 0.25 秒 1.5% + 寒冷。不被银凇 / 地形挡（原「3 条缝 + 银凇阴影安全」删掉）
+const BZ_SPD := 420.0
+const BZ_HOLD := 5.0
+
+
 func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
-	var xs: Array = []
-	var pick_x: Array = [c.x - ar * 0.6, c.x, c.x + ar * 0.6]
-	for i in 3:
-		xs.append(pick_x[i] + float((int(g.t * 7.0) + i * 3) % 5 - 2) * 40.0)
-	var first := true
-	for x in xs:
-		var w := w_line(e, PI * 0.5, ar * 1.5, 45.0, 1.2, 0.0, "暴风雪" if first else "", {"lock": first})
-		w.pos = Vector2(x, _north(e))
-		first = false
-	e["sf_quiet"] = g.t + 4.6   # 雪帘让路（出手 → 余波结算后 1.5 秒）
-	e["blizz"] = {"t0": g.t + 1.2, "gaps": xs, "stop": _north(e) + (_south(e) - _north(e)) * 0.5, "hit": false}
-	# 12-16 §18：压下期间从北边斜吹 3 道风雪流（每道 8 枚连发，南偏东 20°），起点避开 3 条缝
+	var sd: float = 1.0 if g.ppos.x < c.x else -1.0   # 风朝这个方向吹（从队长那一侧吹向另一侧）
+	var x0: float = c.x - sd * ar * 1.15
+	var ln: float = ar * 1.25
+	var yn: float = _north(e) - 60.0
+	var ys: float = _south(e) + 40.0
+	var w := w_line(e, 0.0 if sd > 0.0 else PI, ln, (ys - yn) * 0.5, 1.0, 0.0, "暴风雪", {"lock": true})
+	w.pos = Vector2(x0, (yn + ys) * 0.5)
+	var run: float = ln / BZ_SPD
+	e["sf_quiet"] = g.t + 1.0 + run + 1.5   # 雪帘让路（出手 → 风雪区成形后 1.5 秒）
+	e["blizz"] = {"t0": g.t + 1.0, "x0": x0, "dir": sd, "len": ln, "yn": yn, "ys": ys, "hit": false, "tick": 0.25}
+	# 余波弹：风雪区成形后，从风雪区前沿顺风甩出 3 排雪粒（每排 8 枚，上下错半格，略往南斜），逼队长别贴着前沿站
 	for si in 3:
-		var sx: float = c.x - ar * 0.8 + float(si) * ar * 0.55 + float((int(g.t * 11.0) + si * 5) % 7 - 3) * 20.0
-		for gx in xs:
-			if absf(sx - float(gx)) < 60.0:
-				sx += 90.0
-		for i in 8:
-			later(e, 1.4 + 0.5 * float(si) + 0.09 * float(i), func(): shot(e, Vector2(sx, _north(e) - 10.0), PI * 0.5 - deg_to_rad(20.0), 210.0, 0, 0.02, {"small": true, "life": 3.2}))
+		later(e, 1.0 + run + 0.3 + 1.3 * float(si), func():
+			if not (e.get("blizz") is Dictionary):
+				return
+			var fx: float = x0 + sd * ln
+			for i in 8:
+				var yy: float = lerpf(_north(e) + 20.0, _south(e) - 20.0, (float(i) + 0.25 + 0.5 * float(si % 2)) / 8.0)
+				shot(e, Vector2(fx, yy), (0.0 if sd > 0.0 else PI) + 0.18 * sd, 200.0, 0, 0.02, {"small": true, "life": 2.6}))
 	return 4.0
 
 
+## 暴风雪当前形状：[前沿离起点的距离, 画面浓度 0..1]（mech_fx 画面共用）
+func bz_state(bz: Dictionary, t: float) -> Array:
+	var el: float = t - float(bz.t0)
+	var run: float = float(bz.len) / BZ_SPD
+	var fr: float = clampf(el * BZ_SPD, 0.0, float(bz.len))
+	var a: float = 1.0 if el < run + BZ_HOLD else clampf(1.0 - (el - run - BZ_HOLD) / 0.8, 0.0, 1.0)
+	return [fr, a]
+
+
+## ---- 三幕
 ## 冰凌交叉：一列竖 + 一行横（横行从东往西扫）
 func _m_cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_column(e, g.ppos.x, "冰凌交叉")
@@ -704,22 +734,25 @@ func _tick_breath(e: Dictionary, dt: float) -> void:
 		elif not tu.hit and absf(g.ppos.y - y) < 14.0 and not _in_shadow(e, g.ppos):
 			tu.hit = true
 			hit_now(e, g.ppos, 1.0, 0.10, {"chill": 1.0})
-	# 暴风雪推进 / 退回
+	# 暴风雪：前沿延伸 → 停住成区 → 散去（12-18 v9）
 	var bz = e.get("blizz")
 	if bz is Dictionary and g.t >= float(bz.t0):
 		var el: float = g.t - float(bz.t0)
-		var y2: float = _north(e) + minf(el, 2.0) / 2.0 * (float(bz.stop) - _north(e))
-		if el > 3.0:
+		var run: float = float(bz.len) / BZ_SPD
+		if el > run + BZ_HOLD + 0.8:
 			e.erase("blizz")
-		elif not bz.hit and g.ppos.y < y2 and g.ppos.y > _north(e) - 40.0 and not _in_shadow(e, g.ppos):
-			var safe := false
-			for x in bz.gaps:
-				if absf(g.ppos.x - float(x)) < 45.0:
-					safe = true
-			if not safe:
-				bz.hit = true
-				hit_now(e, g.ppos, 1.0, 0.30)
-		e["blizz_y"] = y2
+		elif el < run + BZ_HOLD:
+			var fr: float = minf(el * BZ_SPD, float(bz.len))
+			var dd: float = (g.ppos.x - float(bz.x0)) * float(bz.dir)
+			if g.ppos.y > float(bz.yn) and g.ppos.y < float(bz.ys) and dd > -60.0:
+				if not bz.hit and el <= run + 0.05 and absf(dd - fr) < 30.0:
+					bz.hit = true
+					hit_now(e, g.ppos, 1.0, 0.12)
+				if dd < fr:
+					bz.tick = float(bz.tick) - dt
+					if float(bz.tick) <= 0.0:
+						bz.tick = 0.25
+						hit_now(e, g.ppos, 1.0, 0.015, {"chill": 0.5})
 
 
 func _m_sigh(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -778,9 +811,11 @@ func draw(e: Dictionary, cv) -> void:
 		var y: float = float(tu.y0) + (g.t - float(tu.t0)) * float(tu.spd)
 		var c: Vector2 = center(e)
 		cv.draw_line(Vector2(c.x - _ar(e), y), Vector2(c.x + _ar(e), y), Color(0.75, 0.9, 1.0, 0.6), 6.0)
-	if e.has("blizz_y") and e.get("blizz") is Dictionary:
-		var c2: Vector2 = center(e)
-		cv.draw_rect(Rect2(c2.x - _ar(e), _north(e), _ar(e) * 2.0, float(e.blizz_y) - _north(e)), Color(0.9, 0.95, 1.0, 0.25))
+	var bzd = e.get("blizz")
+	if bzd is Dictionary and g.t >= float(bzd.t0):
+		var fr2: float = float(bz_state(bzd, g.t)[0])
+		var xa: float = minf(float(bzd.x0), float(bzd.x0) + float(bzd.dir) * fr2)
+		cv.draw_rect(Rect2(xa, float(bzd.yn), fr2, float(bzd.ys) - float(bzd.yn)), Color(0.9, 0.95, 1.0, 0.25))
 	var rv = e.get("river")
 	if rv is Dictionary:
 		for b in rv.blocks:
@@ -821,7 +856,7 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 	var sw = e.get("swave")
 	if sw is Dictionary:
 		var dv: Vector2 = q - (sw.o as Vector2)
-		if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 + 0.1 and front_hit(dv.length(), _swave_front(sw), 150.0, pad) and not _in_shadow(e, q):
+		if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 + 0.1 and front_hit(dv.length(), _swave_front(sw), 150.0, pad):
 			return true
 	if act_i(e) >= 2 and q.y < _curtain_y(e) + pad and not _in_shadow(e, q):
 		return true
@@ -831,14 +866,10 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 		if front_hit(q.y - float(tu.y0), y - float(tu.y0), float(tu.spd), pad, 14.0):
 			return true
 	var bz = e.get("blizz")
-	if bz is Dictionary and not _in_shadow(e, q):
-		if q.y < float(bz.stop) + pad:   # 风雪会压到 stop：整片都算
-			var safe := false
-			for x in bz.gaps:
-				if absf(q.x - float(x)) < 45.0 - 10.0:
-					safe = true
-			if not safe:
-				return true
+	if bz is Dictionary:   # 暴风雪：整块会铺到的范围都算（伸到头之前就先躲开）
+		var dq: float = (q.x - float(bz.x0)) * float(bz.dir)
+		if q.y > float(bz.yn) - pad and q.y < float(bz.ys) + pad and dq > -60.0 - pad and dq < float(bz.len) + pad:
+			return true
 	var av = e.get("aval")
 	if av is Dictionary:   # 雪崩：没崩完的道整条都算危险（前沿 620 px/秒，站在道里来不及）
 		for ln in av.lanes:
