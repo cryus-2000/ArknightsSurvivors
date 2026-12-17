@@ -1,0 +1,1643 @@
+{
+ "tag": "will_v9_m18",
+ "game": "/home/user/ArknightsSurvivors/game",
+ "records": [
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 1,
+   "wall": 23.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.308,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.708,
+   "brk_time_share": 0.141,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 40.2,
+   "bul_peak": 131,
+   "dmg": 63660.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 170.064 -> 165.11"
+   ],
+   "gaps": [
+    1.05,
+    0.15
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0972076864934008,
+    "bullet_will": 0.0239158163265306
+   },
+   "hits": 21,
+   "hn": {
+    "boss_will/will/lob": 20,
+    "bullet_will": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 170.0,
+   "moves": {
+    "will:冰凌交叉": 1,
+    "will:冰凌列落": 1,
+    "will:冰凌林": 4,
+    "will:冰凌连落": 4,
+    "will:冰峰": 5,
+    "will:冰河": 1,
+    "will:暴风雪": 6,
+    "will:自然涌动": 5,
+    "will:银凇塌落": 1,
+    "will:雪崩": 2,
+    "will:雪浪": 3,
+    "will:雪震": 3,
+    "will:风暴": 5,
+    "will:鹿角": 5
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 1,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s1_slot3",
+   "squad": [
+    "kaltsit",
+    "wisadel",
+    "skadi"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.266230958195244,
+    "bullet_will": 0.0239158163265306
+   },
+   "taken": 47.9,
+   "taken_pct": 0.29,
+   "thr_avg": 61.6,
+   "thr_peak": 212.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 2,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.188,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.368,
+   "brk_time_share": 0.179,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 44.3,
+   "bul_peak": 134,
+   "dmg": 74737.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:logos\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.00494618550174106,
+    "bullet_will": 0.01953125
+   },
+   "hits": 38,
+   "hn": {
+    "boss_will/will/lob": 36,
+    "bullet_will": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 28,
+   "max_hp": 202.0,
+   "moves": {
+    "will:冰凌交叉": 1,
+    "will:冰凌列落": 1,
+    "will:冰凌林": 5,
+    "will:冰凌连落": 4,
+    "will:冰峰": 4,
+    "will:冰河": 1,
+    "will:暴风雪": 5,
+    "will:自然涌动": 4,
+    "will:银凇塌落": 1,
+    "will:雪崩": 2,
+    "will:雪浪": 4,
+    "will:雪震": 4,
+    "will:风暴": 5,
+    "will:鹿角": 4
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 1,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s2_slot3",
+   "squad": [
+    "kaltsit",
+    "logos",
+    "skadi"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.178062678062678,
+    "bullet_will": 0.0390625
+   },
+   "taken": 43.9,
+   "taken_pct": 0.217,
+   "thr_avg": 65.4,
+   "thr_peak": 216.4,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 3,
+   "wall": 21.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.84,
+   "brk_dmg_share": 0.834,
+   "brk_time_share": 0.226,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 46.1,
+   "bul_peak": 125,
+   "dmg": 89259.0,
+   "fight_t": 142.3,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\",\"2|1.03|totem_perm_4|\"] 多 []",
+    "mods.op_atk: 缺 [\"1|1.0|sami_whet|op:exusiai\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 141.884 -> 133.739"
+   ],
+   "gaps": [
+    2.7
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0973914916816151,
+    "boss_will/will/sami_blade": 0.0647333429520378,
+    "bullet_will": 0.00987339380196523,
+    "contact_hound": 0.222659095310104
+   },
+   "hits": 29,
+   "hn": {
+    "boss_will/will/lob": 26,
+    "boss_will/will/sami_blade": 1,
+    "bullet_will": 1,
+    "contact_hound": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 26,
+   "max_hp": 134.0,
+   "moves": {
+    "will:冰凌交叉": 4,
+    "will:冰凌列落": 3,
+    "will:冰凌林": 3,
+    "will:冰凌连落": 3,
+    "will:冰峰": 1,
+    "will:冰河": 4,
+    "will:叹息": 1,
+    "will:崩落": 1,
+    "will:暴风雪": 1,
+    "will:自然涌动": 1,
+    "will:银凇塌落": 2,
+    "will:雪崩": 4,
+    "will:雪浪": 2,
+    "will:雪震": 2,
+    "will:风暴": 7,
+    "will:鹿角": 1
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "win",
+   "slot": 3,
+   "snap": "kaltsit_m18_s3_slot3",
+   "squad": [
+    "kaltsit",
+    "saria",
+    "exusiai"
+   ],
+   "src": {
+    "boss_will/will/lob": 1.0928287308909,
+    "boss_will/will/sami_blade": 0.0647333429520378,
+    "bullet_will": 0.00987339380196523,
+    "contact_hound": 0.222659095310104
+   },
+   "taken": 185.9,
+   "taken_pct": 1.39,
+   "thr_avg": 72.4,
+   "thr_peak": 238.8,
+   "win": true
+  },
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 4,
+   "wall": 24.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.051,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.585,
+   "brk_dmg_share": 0.773,
+   "brk_time_share": 0.224,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 50.6,
+   "bul_peak": 127,
+   "dmg": 87304.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:irene|op:irene\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "stats.max_hp: 157.649 -> 148.599"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.108008540548223,
+    "bullet_will": 0.0106292517006803,
+    "contact_husk": 0.0726976443506809,
+    "shock_rockback": 0.249948115006922
+   },
+   "hits": 20,
+   "hn": {
+    "boss_will/will/lob": 16,
+    "bullet_will": 2,
+    "contact_husk": 1,
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 27,
+   "max_hp": 149.0,
+   "moves": {
+    "will:冰凌": 12,
+    "will:冰凌交叉": 3,
+    "will:冰凌列落": 3,
+    "will:冰凌林": 1,
+    "will:冰凌连落": 1,
+    "will:冰峰": 2,
+    "will:冰河": 3,
+    "will:寒息": 4,
+    "will:崩落": 6,
+    "will:暴风雪": 3,
+    "will:自然涌动": 3,
+    "will:银凇塌落": 3,
+    "will:雪崩": 3,
+    "will:雪震": 1,
+    "will:风暴": 7,
+    "will:鹿角": 3
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 1,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s4_slot3",
+   "squad": [
+    "kaltsit",
+    "irene",
+    "wisadel"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.433369968753567,
+    "bullet_will": 0.0212585034013605,
+    "contact_husk": 0.0726976443506809,
+    "shock_rockback": 0.249948115006922
+   },
+   "taken": 115.5,
+   "taken_pct": 0.777,
+   "thr_avg": 77.4,
+   "thr_peak": 216.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 5,
+   "wall": 24.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.731,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.566,
+   "brk_time_share": 0.207,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 36.1,
+   "bul_peak": 107,
+   "dmg": 24770.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:saria\",\"2|1.5|totem_8|\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_range: 缺 [\"1|0.525|lshape:saria|op:saria\",\"1|0.63|lshape:kaltsit|op:kaltsit\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:saria\"] 多 []",
+    "stats.speed: 194.4 -> 180.0"
+   ],
+   "gaps": [
+    1.0,
+    0.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_will": 0.0203983516483516
+   },
+   "hits": 1,
+   "hn": {
+    "bullet_will": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 24,
+   "max_hp": 157.0,
+   "moves": {
+    "will:冰凌林": 10,
+    "will:冰凌连落": 9,
+    "will:雪浪": 9,
+    "will:雪震": 9,
+    "will:风暴": 8
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s5_slot3",
+   "squad": [
+    "kaltsit",
+    "angelina",
+    "saria"
+   ],
+   "src": {
+    "bullet_will": 0.0203983516483516
+   },
+   "taken": 3.2,
+   "taken_pct": 0.02,
+   "thr_avg": 54.1,
+   "thr_peak": 151.0,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "kaltsit",
+   "meta": 18,
+   "seed": 6,
+   "wall": 23.6,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.555,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.214,
+   "brk_dmg_share": 0.546,
+   "brk_time_share": 0.134,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 34.2,
+   "bul_peak": 101,
+   "dmg": 40904.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:eyjafjalla\",\"2|1.25|command|op:siege\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.525|lshape:siege|op:siege\",\"1|0.63|lshape:kaltsit|op:kaltsit\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\",\"2|1.5|command|op:eyjafjalla\",\"2|1.5|command|op:siege\"] 多 []",
+    "stats.max_hp: 190.931 -> 179.97"
+   ],
+   "gaps": [
+    3.65
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.00523750708079888,
+    "bullet_will": 0.0137877373902031,
+    "contact_breaker": 0.119515992542959,
+    "contact_hound": 0.119515992542959,
+    "contact_rockback": 0.235308949964921
+   },
+   "hits": 26,
+   "hn": {
+    "boss_will/will/lob": 22,
+    "bullet_will": 1,
+    "contact_breaker": 1,
+    "contact_hound": 1,
+    "contact_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "kaltsit",
+   "level": 25,
+   "max_hp": 191.0,
+   "moves": {
+    "will:冰凌林": 7,
+    "will:冰凌连落": 6,
+    "will:冰峰": 4,
+    "will:暴风雪": 4,
+    "will:自然涌动": 4,
+    "will:雪浪": 6,
+    "will:雪震": 6,
+    "will:风暴": 6,
+    "will:鹿角": 4
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "kaltsit_m18_s6_slot3",
+   "squad": [
+    "kaltsit",
+    "eyjafjalla",
+    "siege"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.12224236776443,
+    "bullet_will": 0.0146274105972664,
+    "contact_breaker": 0.126794516488825,
+    "contact_hound": 0.126794516488825,
+    "contact_rockback": 0.249639265017784
+   },
+   "taken": 115.2,
+   "taken_pct": 0.64,
+   "thr_avg": 51.4,
+   "thr_peak": 140.8,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 1,
+   "wall": 22.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.714,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.453,
+   "brk_time_share": 0.134,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 37.9,
+   "bul_peak": 95,
+   "dmg": 26283.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 175.463 -> 170.352"
+   ],
+   "gaps": [
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0952439654362731
+   },
+   "hits": 1,
+   "hn": {
+    "boss_will/will/lob": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 27,
+   "max_hp": 170.0,
+   "moves": {
+    "will:冰凌林": 10,
+    "will:冰凌连落": 10,
+    "will:雪浪": 10,
+    "will:雪震": 10,
+    "will:风暴": 7
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s1_slot3",
+   "squad": [
+    "skadi",
+    "exusiai",
+    "wisadel"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.0952439654362731
+   },
+   "taken": 16.2,
+   "taken_pct": 0.095,
+   "thr_avg": 57.0,
+   "thr_peak": 139.0,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 2,
+   "wall": 23.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.859,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.731,
+   "brk_time_share": 0.179,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 36.2,
+   "bul_peak": 102,
+   "dmg": 12964.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:saria|op:saria\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 253.794 -> 246.402"
+   ],
+   "gaps": [
+    1.45,
+    1.1,
+    0.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "bullet_will": 0.0144641683103222
+   },
+   "hits": 5,
+   "hn": {
+    "bullet_will": 5
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 246.0,
+   "moves": {
+    "will:冰凌林": 10,
+    "will:冰凌连落": 10,
+    "will:雪浪": 9,
+    "will:雪震": 9,
+    "will:风暴": 8
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s2_slot3",
+   "squad": [
+    "skadi",
+    "saria",
+    "lumen"
+   ],
+   "src": {
+    "bullet_will": 0.0578566732412886
+   },
+   "taken": 14.3,
+   "taken_pct": 0.058,
+   "thr_avg": 54.5,
+   "thr_peak": 144.4,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 3,
+   "wall": 22.4,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.837,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.795,
+   "brk_time_share": 0.268,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 34.2,
+   "bul_peak": 101,
+   "dmg": 15041.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_3|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "stats.max_hp: 189.763 -> 178.87",
+    "stats.speed: 194.4 -> 180.0"
+   ],
+   "gaps": [
+    1.65,
+    0.85,
+    1.0,
+    1.5
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {},
+   "hits": 0,
+   "hn": {},
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 179.0,
+   "moves": {
+    "will:冰凌林": 9,
+    "will:冰凌连落": 9,
+    "will:雪浪": 9,
+    "will:雪震": 9,
+    "will:风暴": 8
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s3_slot3",
+   "squad": [
+    "skadi",
+    "lumen",
+    "angelina"
+   ],
+   "src": {},
+   "taken": 0.0,
+   "taken_pct": 0.0,
+   "thr_avg": 51.3,
+   "thr_peak": 148.4,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 4,
+   "wall": 23.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.539,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.558,
+   "brk_time_share": 0.089,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 36.2,
+   "bul_peak": 101,
+   "dmg": 42384.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.15|lshape:saria|op:saria\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:lappland|op:lappland\",\"1|0.525|lshape:skadi|op:skadi\"] 多 []",
+    "stats.max_hp: 173.517 -> 163.556"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.00611410739057894,
+    "bullet_will": 0.0342542866557185
+   },
+   "hits": 11,
+   "hn": {
+    "boss_will/will/lob": 8,
+    "bullet_will": 3
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 26,
+   "max_hp": 164.0,
+   "moves": {
+    "will:冰凌林": 8,
+    "will:冰凌连落": 7,
+    "will:冰峰": 3,
+    "will:暴风雪": 4,
+    "will:自然涌动": 3,
+    "will:银凇塌落": 1,
+    "will:雪浪": 7,
+    "will:雪震": 7,
+    "will:风暴": 5,
+    "will:鹿角": 3
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s4_slot3",
+   "squad": [
+    "skadi",
+    "wisadel",
+    "lappland",
+    "saria"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.0489128591246315,
+    "bullet_will": 0.0616577159802933
+   },
+   "taken": 18.1,
+   "taken_pct": 0.111,
+   "thr_avg": 54.6,
+   "thr_peak": 145.6,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 5,
+   "wall": 22.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.895,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.0,
+   "brk_dmg_share": 0.764,
+   "brk_time_share": 0.224,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 36.1,
+   "bul_peak": 103,
+   "dmg": 9648.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.5|totem_11|\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "stats.speed: 223.56 -> 180.0"
+   ],
+   "gaps": [
+    0.6,
+    1.4,
+    1.05,
+    1.45
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "shock_rockback": 0.4
+   },
+   "hits": 1,
+   "hn": {
+    "shock_rockback": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 170.0,
+   "moves": {
+    "will:冰凌林": 10,
+    "will:冰凌连落": 10,
+    "will:雪浪": 9,
+    "will:雪震": 10,
+    "will:风暴": 8
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s5_slot3",
+   "squad": [
+    "skadi",
+    "angelina",
+    "lumen"
+   ],
+   "src": {
+    "shock_rockback": 0.4
+   },
+   "taken": 67.9,
+   "taken_pct": 0.4,
+   "thr_avg": 54.3,
+   "thr_peak": 149.0,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "skadi",
+   "meta": 18,
+   "seed": 6,
+   "wall": 22.2,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.714,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.708,
+   "brk_time_share": 0.162,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 35.9,
+   "bul_peak": 104,
+   "dmg": 26275.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.followup_dmg: 缺 [\"1|1.05|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.max_hp: 缺 [\"1|0.12|sami_ode|\",\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:mizuki\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:skadi|op:skadi\",\"1|0.63|lshape:mizuki|op:mizuki\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:mizuki\"] 多 []",
+    "stats.max_hp: 265.075 -> 229.736"
+   ],
+   "gaps": [
+    3.7
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0702791734545986,
+    "bullet_will": 0.0171154932345835
+   },
+   "hits": 3,
+   "hn": {
+    "boss_will/will/lob": 1,
+    "bullet_will": 2
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "skadi",
+   "level": 25,
+   "max_hp": 237.0,
+   "moves": {
+    "will:冰凌林": 9,
+    "will:冰凌连落": 8,
+    "will:雪浪": 8,
+    "will:雪震": 8,
+    "will:风暴": 14
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 1,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "skadi_m18_s6_slot3",
+   "squad": [
+    "skadi",
+    "hoshiguma",
+    "mizuki"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.0723875486582366,
+    "bullet_will": 0.0352579160632421
+   },
+   "taken": 24.7,
+   "taken_pct": 0.108,
+   "thr_avg": 54.1,
+   "thr_peak": 151.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 1,
+   "wall": 14.9,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.909,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.081,
+   "brk_dmg_share": 0.747,
+   "brk_time_share": 0.3,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 28.6,
+   "bul_peak": 86,
+   "dmg": 8368.0,
+   "fight_t": 26.8,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_4|\",\"2|1.03|totem_perm_5|\"] 多 []",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:lumen|op:lumen\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:lumen|op:lumen\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:siege|op:siege\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\"] 多 []",
+    "stats.max_hp: 157.51 -> 144.144"
+   ],
+   "gaps": [
+    2.45
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.130078255078255,
+    "bullet_will": 0.0398039460539461,
+    "contact_breaker": 0.376,
+    "contact_hound": 0.277995410755572,
+    "contact_rockback": 0.36,
+    "shock_breaker": 0.4
+   },
+   "hits": 8,
+   "hn": {
+    "boss_will/will/lob": 1,
+    "bullet_will": 1,
+    "contact_breaker": 1,
+    "contact_hound": 3,
+    "contact_rockback": 1,
+    "shock_breaker": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 144.0,
+   "moves": {
+    "will:冰凌林": 2,
+    "will:冰凌连落": 1,
+    "will:雪浪": 1,
+    "will:雪震": 1,
+    "will:风暴": 3
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "dead",
+   "slot": 3,
+   "snap": "wisadel_m18_s1_slot3",
+   "squad": [
+    "wisadel",
+    "lumen",
+    "siege"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.130078255078255,
+    "bullet_will": 0.0398039460539461,
+    "contact_breaker": 0.376,
+    "contact_hound": 0.78039173936003,
+    "contact_rockback": 0.36,
+    "shock_breaker": 0.4
+   },
+   "taken": 300.7,
+   "taken_pct": 2.086,
+   "thr_avg": 43.5,
+   "thr_peak": 121.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 2,
+   "wall": 23.5,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.263,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.516,
+   "brk_time_share": 0.089,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 43.9,
+   "bul_peak": 141,
+   "dmg": 67852.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:eyjafjalla\",\"2|1.25|command|op:ulpianus\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:ulpianus|op:ulpianus\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|0.6|sami_chaos|\",\"2|1.5|command|op:eyjafjalla\",\"2|1.5|command|op:ulpianus\"] 多 []"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0914001505018053,
+    "boss_will/will/sami_blade": 0.0537900065086826,
+    "bullet_will": 0.0319686223941543
+   },
+   "hits": 37,
+   "hn": {
+    "boss_will/will/lob": 32,
+    "boss_will/will/sami_blade": 1,
+    "bullet_will": 4
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 0.289,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 163.0,
+   "moves": {
+    "will:冰凌交叉": 3,
+    "will:冰凌列落": 3,
+    "will:冰凌林": 5,
+    "will:冰凌连落": 4,
+    "will:冰峰": 3,
+    "will:冰河": 3,
+    "will:暴风雪": 4,
+    "will:自然涌动": 3,
+    "will:银凇塌落": 1,
+    "will:雪崩": 3,
+    "will:雪浪": 4,
+    "will:雪震": 4,
+    "will:风暴": 6,
+    "will:鹿角": 3
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s2_slot3",
+   "squad": [
+    "wisadel",
+    "ulpianus",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_will/will/lob": 1.24943133217365,
+    "boss_will/will/sami_blade": 0.0537900065086826,
+    "bullet_will": 0.108693316140125
+   },
+   "taken": 230.6,
+   "taken_pct": 1.412,
+   "thr_avg": 67.3,
+   "thr_peak": 210.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 3,
+   "wall": 25.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.622,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.689,
+   "brk_time_share": 0.187,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 33.6,
+   "bul_peak": 103,
+   "dmg": 34752.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_5|\",\"2|1.03|totem_perm_6|\",\"2|1.03|totem_perm_7|\"] 多 []",
+    "mods.op_aspd: 缺 [\"2|1.25|command|op:hoshiguma\",\"2|1.25|command|op:saria\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:hoshiguma|op:hoshiguma\",\"1|0.525|lshape:saria|op:saria\"] 多 []",
+    "mods.op_skill_sp: 缺 [\"2|1.5|command|op:hoshiguma\",\"2|1.5|command|op:saria\"] 多 []",
+    "stats.max_hp: 191.262 -> 175.032"
+   ],
+   "gaps": [
+    0.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0736688148452854
+   },
+   "hits": 18,
+   "hn": {
+    "boss_will/will/lob": 18
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 25,
+   "max_hp": 175.0,
+   "moves": {
+    "will:冰凌林": 8,
+    "will:冰凌连落": 7,
+    "will:冰峰": 2,
+    "will:暴风雪": 3,
+    "will:自然涌动": 3,
+    "will:银凇塌落": 1,
+    "will:雪浪": 7,
+    "will:雪震": 7,
+    "will:风暴": 6,
+    "will:鹿角": 2
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 0,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s3_slot3",
+   "squad": [
+    "wisadel",
+    "hoshiguma",
+    "saria"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.205030028794735
+   },
+   "taken": 35.9,
+   "taken_pct": 0.205,
+   "thr_avg": 50.5,
+   "thr_peak": 146.4,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 4,
+   "wall": 23.7,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.0,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 1.0,
+   "brk_dmg_share": 0.521,
+   "brk_time_share": 0.224,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 51.8,
+   "bul_peak": 172,
+   "dmg": 89259.0,
+   "fight_t": 143.5,
+   "fp_diff": [
+    "mods.armor: 缺 [\"0|10.0|sami_altar|\"] 多 []",
+    "mods.dmg: 缺 [\"1|0.3|sami_altar|\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:eyjafjalla|op:eyjafjalla\",\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\"] 多 []",
+    "stats.armor: 11.5 -> 1.5",
+    "stats.dmg_mult: 1.466 -> 1.166",
+    "stats.max_hp: 130.319 -> 122.838"
+   ],
+   "gaps": [],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.130660196666797,
+    "bullet_will": 0.0186831870000187
+   },
+   "hits": 34,
+   "hn": {
+    "boss_will/will/lob": 28,
+    "bullet_will": 6
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 27,
+   "max_hp": 127.0,
+   "moves": {
+    "will:冰凌交叉": 2,
+    "will:冰凌列落": 1,
+    "will:冰凌林": 4,
+    "will:冰凌连落": 3,
+    "will:冰峰": 2,
+    "will:冰河": 2,
+    "will:叹息": 1,
+    "will:崩落": 2,
+    "will:暴风雪": 3,
+    "will:自然涌动": 2,
+    "will:银凇塌落": 2,
+    "will:雪崩": 2,
+    "will:雪浪": 3,
+    "will:雪震": 3,
+    "will:风暴": 5,
+    "will:鹿角": 2
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "win",
+   "slot": 3,
+   "snap": "wisadel_m18_s4_slot3",
+   "squad": [
+    "wisadel",
+    "logos",
+    "eyjafjalla"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.718020520000718,
+    "bullet_will": 0.112099122000112
+   },
+   "taken": 102.0,
+   "taken_pct": 0.83,
+   "thr_avg": 78.5,
+   "thr_peak": 270.6,
+   "win": true
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 5,
+   "wall": 24.1,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.067,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.72,
+   "brk_dmg_share": 0.653,
+   "brk_time_share": 0.134,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 41.0,
+   "bul_peak": 101,
+   "dmg": 85854.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.op_aspd: 缺 [\"2|1.5|totem_9|\"] 多 [\"2|1.5|totem_2|\"]",
+    "mods.op_pierce: 缺 [\"0|2.0|lshape:exusiai|op:exusiai\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:exusiai|op:exusiai\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.525|lshape:saria|op:saria\"] 多 []"
+   ],
+   "gaps": [
+    0.35
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0651131229871659,
+    "bullet_will": 0.025772668388382,
+    "contact_husk": 0.0868114296088023
+   },
+   "hits": 29,
+   "hn": {
+    "boss_will/will/lob": 27,
+    "bullet_will": 1,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 196.0,
+   "moves": {
+    "will:冰凌": 7,
+    "will:冰凌林": 7,
+    "will:冰凌连落": 6,
+    "will:冰峰": 1,
+    "will:冰河": 1,
+    "will:寒息": 3,
+    "will:崩落": 4,
+    "will:暴风雪": 2,
+    "will:自然涌动": 2,
+    "will:银凇塌落": 2,
+    "will:雪崩": 1,
+    "will:雪浪": 6,
+    "will:雪震": 6,
+    "will:风暴": 6,
+    "will:鹿角": 2
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 1,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s5_slot3",
+   "squad": [
+    "wisadel",
+    "saria",
+    "exusiai"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.197830369590044,
+    "bullet_will": 0.025772668388382,
+    "contact_husk": 0.0868114296088023
+   },
+   "taken": 60.8,
+   "taken_pct": 0.31,
+   "thr_avg": 62.0,
+   "thr_peak": 159.2,
+   "win": false
+  },
+  {
+   "boss": "will",
+   "op": "wisadel",
+   "meta": 18,
+   "seed": 6,
+   "wall": 25.0,
+   "script_errors": 0,
+   "first_error": "",
+   "boss_hp_left": 0.181,
+   "boss_maxhp": 92020.0,
+   "boss_src_share": 0.903,
+   "brk_dmg_share": 0.402,
+   "brk_time_share": 0.089,
+   "bt_new": 0,
+   "bt_off": [],
+   "bt_rest": 0,
+   "bt_rest_q": 0,
+   "bul_avg": 55.3,
+   "bul_peak": 171,
+   "dmg": 75378.0,
+   "fight_t": 180.0,
+   "fp_diff": [
+    "mods.control_dur: 缺 [\"1|0.42|lshape:angelina|op:angelina\"] 多 []",
+    "mods.max_hp: 缺 [\"2|1.03|totem_perm_1|\",\"2|1.03|totem_perm_2|\"] 多 []",
+    "mods.op_range: 缺 [\"1|0.28|lshape:logos|op:logos\",\"1|0.28|lshape:wisadel|op:wisadel\",\"1|0.875|lshape:angelina|op:angelina\"] 多 []",
+    "stats.max_hp: 237.576 -> 223.938",
+    "stats.speed: 208.008 -> 192.6"
+   ],
+   "gaps": [
+    1.4
+   ],
+   "hit_log": [
+    {}
+   ],
+   "hit_max": {
+    "boss_will/will/lob": 0.0657797360174327,
+    "bullet_will": 0.0236309555860945,
+    "contact_husk": 0.080114685097526
+   },
+   "hits": 42,
+   "hn": {
+    "boss_will/will/lob": 39,
+    "bullet_will": 2,
+    "contact_husk": 1
+   },
+   "hp0_frac": 1.0,
+   "hp_end_frac": 1.0,
+   "k_evict": 0,
+   "k_merge": 0,
+   "leader": "wisadel",
+   "level": 26,
+   "max_hp": 231.0,
+   "moves": {
+    "will:冰凌交叉": 3,
+    "will:冰凌列落": 3,
+    "will:冰凌林": 5,
+    "will:冰凌连落": 4,
+    "will:冰峰": 3,
+    "will:冰河": 3,
+    "will:暴风雪": 3,
+    "will:自然涌动": 3,
+    "will:银凇塌落": 1,
+    "will:雪崩": 4,
+    "will:雪浪": 4,
+    "will:雪震": 4,
+    "will:风暴": 5,
+    "will:鹿角": 3
+   },
+   "phases": [
+    [
+     "will",
+     1,
+     0.0
+    ]
+   ],
+   "q_brk": 0,
+   "q_casts": 1,
+   "q_ready0": false,
+   "result": "timeout",
+   "slot": 3,
+   "snap": "wisadel_m18_s6_slot3",
+   "squad": [
+    "wisadel",
+    "angelina",
+    "logos"
+   ],
+   "src": {
+    "boss_will/will/lob": 0.73228974091043,
+    "bullet_will": 0.0340758379551483,
+    "contact_husk": 0.0825181256504518
+   },
+   "taken": 190.1,
+   "taken_pct": 0.849,
+   "thr_avg": 82.4,
+   "thr_peak": 252.2,
+   "win": false
+  }
+ ]
+}
