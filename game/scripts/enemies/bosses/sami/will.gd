@@ -130,17 +130,21 @@ func base_taken(e: Dictionary) -> float:
 ## 瞄队长的那一列经过完好银凇时仍记一次砸树（破绽主轴不变）
 func _column(e: Dictionary, x: float, nm: String, delay := 0.0, pct := 0.12, aimed := true, crater := false, roll := false) -> void:
 	var beat: bool = e.get("drizzling", false)   # 平静段主拍的列（落地时只算一次，later 执行时 drizzling 已复位）
+	var on_tree := false
 	if aimed:
 		for t in _trees_alive(e):
 			if absf(g.ppos.x - t.pos.x) < SHADOW_HW and g.ppos.y > t.pos.y:
 				x = t.pos.x   # 队长躲在银凇身后：瞄队长的冰凌正落在这棵树上（站对了就一定砸得到，不靠提前量碰运气）
+				on_tree = true
 				break
 	# 12-18 用户（v8 约 6 秒好几根 / 两排叠在一起）：同时在场的列互相错开——和还没落完的列 x 距离 < 1 列宽就往旁边挪一格
-	# （先挪向离队长远的一侧，再另一侧，最多 3 格），同一排不会再叠影；挪开后的列不算砸树
+	# （先挪向离队长远的一侧，再另一侧，最多 3 格），同一排不会再叠影
+	# 12-18 v9c（协调人：v9 把瞄队长那列挪离银凇，砸树破绽从 2.7 掉到 0.56 次 / 100 秒）：对准银凇的那一列不参与错开、原地落下砸树，
+	# 它照样记进在场列表，之后的列去避开它（已经在落的旧列来不及挪，这种情况允许和它叠一次）
 	var live: Array = e.get("col_live", []).filter(func(cl): return float(cl[1]) > g.t)
 	var x_want: float = x
 	var sd0: float = 1.0 if x >= g.ppos.x else -1.0
-	for off in [0.0, sd0, -sd0, 2.0 * sd0, -2.0 * sd0, 3.0 * sd0, -3.0 * sd0]:
+	for off in ([0.0] if on_tree else [0.0, sd0, -sd0, 2.0 * sd0, -2.0 * sd0, 3.0 * sd0, -3.0 * sd0]):
 		var xt: float = x_want + off * COL_W
 		if not live.any(func(cl): return absf(float(cl[0]) - xt) < COL_W * 0.95):
 			x = xt
