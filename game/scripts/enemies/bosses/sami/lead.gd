@@ -9,6 +9,22 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const STOP_R := 60.0
 const TIER_SH := 2   # 冰屑成组弹的档位（12-03 弹密度：中档时当量 54 / 109 掉出最终 Boss 线 → 大档）
+## 12-18 通用口径（docs/393 §19）：冰屑 / 碎冰 = 菱形长弹、弹头朝飞行方向；雪 / 霜粉 = 圆珠
+## no_extend：最终 Boss 场地冻结后弹会被续命飞到场边（shot_pool._arena_fly），余波弹要按招里写的寿命散掉，图案才不糊成满屏
+const ICE := {"bshape": "diamond", "bR": 7.0, "no_extend": true}
+const ICE_L := {"bshape": "diamond", "bR": 8.5, "no_extend": true}
+const SNOW := {"bshape": "orb", "bR": 6.0, "no_extend": true}
+
+
+func _o(base: Dictionary, x: Dictionary) -> Dictionary:
+	var d: Dictionary = base.duplicate()
+	d.merge(x, true)
+	return d
+
+
+## 背景弹（冰屑环）让路：招式出手 → 余波结算后 1.5 秒不出新环
+func _quiet(e: Dictionary, secs: float) -> void:
+	e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), g.t + secs)
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
@@ -76,9 +92,11 @@ func _shard_ring(e: Dictionary, dt: float) -> void:
 	var iv: float = 1.3 * pow(0.85, float(act_i(e)))
 	while float(e.amb_acc) >= iv:
 		e.amb_acc = float(e.amb_acc) - iv
+		if g.t < float(e.get("bg_quiet", 0.0)):
+			continue   # 12-18 §19：招式余波那段冰屑环让路，本招的弹图案才读得出
 		e["amb_n"] = int(e.get("amb_n", 0)) + 1
 		# 12-07 协调人审片（冰屑环弹链太粗太密、同时 2–3 圈）：寿命 = 间隔（场上同时最多 1 圈），速 80 → 150（一圈飞 120–195 就散）
-		_shard_groups(e, e.pos, 150.0, 0.03, {"life": iv})
+		_shard_groups(e, e.pos, 150.0, 0.03, _o(ICE, {"life": iv}))
 
 
 ## 12-03 弹密度（协调人：浅白小圆弹均匀撒满全屏，同双王 / 意志）：冰屑环每次约 13 枚小弹 → 2 组 × 4 枚大档（不带 small），
@@ -232,7 +250,7 @@ func _annihilate(e: Dictionary) -> void:
 				var q: Vector2 = from + dv * float(ww.len) * 0.5
 				for sd in [-1.0, 1.0]:
 					for j in 2:
-						shot(e, q + dv * (14.0 * float(j)), dv.angle() + sd * PI * 0.5, 150.0, TIER_SH, 0.05, {"hold": 0.15, "life": 1.6}))
+						shot(e, q + dv * (14.0 * float(j)), dv.angle() + sd * PI * 0.5, 150.0, TIER_SH, 0.05, _o(ICE_L, {"hold": 0.15, "life": 1.6})))
 	later(e, dur, _annihil_end.bind(e))
 	if act_i(e) >= 3:
 		for s in e.stops:
@@ -280,18 +298,33 @@ func _cleave(e: Dictionary, dir: Vector2, d: float) -> float:
 
 
 func _cleave_go(e: Dictionary) -> void:
+	_quiet(e, 1.9 + 0.8 + 1.5)
 	var w := w_cone(e, (g.ppos - e.pos).angle(), PI / 3.0, 200.0, 1.9, 0.18, "树痕劈", {"track": 0.1, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	w.cb = func(ww):
 		for s in [-0.6, 0.0, 0.6]:
 			var a: float = float(ww.ang) + s
+			var p0: Vector2 = e.pos
 			var m := w_line(e, a, 420.0, 14.0, 0.8, 0.10, "", {"lock": false})
-			m.pos = e.pos
+			m.pos = p0
+			# 12-18 §19：树痕裂开，沿痕 5 处朝两侧崩一对冰屑（离本体由近到远先后崩，读成「裂缝一路炸开」）
+			m.cb = func(_m2):
+				for k in 5:
+					var q: Vector2 = p0 + Vector2.from_angle(a) * (110.0 + 75.0 * float(k))
+					later(e, 0.07 * float(k), func():
+						for sd in [-1.0, 1.0]:
+							shot(e, q, a + sd * PI * 0.5, 125.0, 1, 0.04, _o(ICE, {"life": 3.0})))
+				later(e, 0.3, func(): fan(e, p0 + Vector2.from_angle(a) * 420.0, a, 0.3, 3, 160.0, 1, 0.04, _o(ICE, {"life": 3.0})))   # 痕尾迸 3 枚
 
 
 ## 冰痕：朝队长跺脚，一道冰裂贴地向前跑 720，沿途分出 4 道支裂（宽 28）
 func _crack(e: Dictionary, dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.3 - e.pos).angle()
-	w_line(e, a, 720.0, 14.0, 0.8, 0.16, "冰痕", {"track": 0.4})
+	_quiet(e, 0.8 + 0.45 + 1.5)
+	var wm := w_line(e, a, 720.0, 14.0, 0.8, 0.16, "冰痕", {"track": 0.4})
+	var o0: Vector2 = e.pos
+	wm.cb = func(ww):
+		# 12-18 §19：主裂跑到头，尽头迸出 7 枚扇形冰刺（顺裂缝方向）
+		fan(e, o0 + Vector2.from_angle(float(ww.ang)) * 720.0, float(ww.ang), 0.55, 7, 170.0, 1, 0.04, _o(ICE, {"life": 3.0}))
 	for k in 4:
 		var p: Vector2 = e.pos + Vector2.from_angle(a) * (160.0 + 130.0 * k)
 		var s: float = 1.0 if k % 2 == 0 else -1.0
@@ -302,6 +335,7 @@ func _crack(e: Dictionary, dir: Vector2, _d: float) -> float:
 func _branch(e: Dictionary, p: Vector2, a: float, ln: float) -> void:
 	var w := w_line(e, a, ln, 14.0, 0.8, 0.16, "", {"lock": false})
 	w.pos = p
+	w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.4, 5, 150.0, 1, 0.04, _o(ICE, {"life": 3.0}))   # 12-18 §19：支裂尽头 5 枚冰刺
 
 
 ## 冬夜（12-03 §16.7 改「区域封锁 + 贴身」：原来外扩弧 + 找开口，和意志 / 雪祀撞型）：他是英雄，冬夜里只有他身边不冷。
@@ -318,10 +352,19 @@ func _winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	w_self(e, WN_R1, 0.9, 0.0, "冬夜")
 	var first := true
-	for a in _aim_dirs(e.pos, rng.randi_range(2, 3)):
-		var w := w_line(e, float(a), rng.randf_range(380.0, 620.0), 28.0, 0.9, 0.12, "", {"lock": first})
+	_quiet(e, 0.9 + 1.5)
+	for a in _aim_dirs(e.pos, 3):
+		var ln: float = rng.randf_range(380.0, 620.0)
+		var w := w_line(e, float(a), ln, 28.0, 0.9, 0.12, "", {"lock": first})
 		w.pos = e.pos
 		first = false
+		var o0: Vector2 = e.pos
+		# 12-18 §19：冰刺线结算碎开，沿线 7 处向两侧各崩 1 枚冰屑（快慢交替）
+		w.cb = func(ww):
+			for k in 7:
+				var q: Vector2 = o0 + Vector2.from_angle(float(ww.ang)) * (ln * (0.2 + 0.12 * float(k)))
+				for sd in [-1.0, 1.0]:
+					shot(e, q, float(ww.ang) + sd * (PI * 0.5 - 0.3), 120.0 + 25.0 * float(k % 2), 1, 0.04, _o(ICE, {"life": 3.0}))
 	e["winter2"] = {"t0": g.t + 0.9, "t1": g.t + 0.9 + WN_T, "r": WN_R0, "tick": g.t + 0.9}
 	return 1.4
 
@@ -334,6 +377,14 @@ func _tick_winter(e: Dictionary) -> void:
 		e.erase("winter2")
 		return
 	wi.r = maxf(WN_R1, WN_R0 - WN_V * (g.t - float(wi.t0)))
+	if g.t >= float(wi.get("roll", 0.0)):
+		# 12-18 §19：冬夜寒风从霜线往他身边卷雪——每 0.5 秒霜线上 6 处（角度不等距）各卷进 1 枚雪团（圆珠，慢，飞到离他 120 处散掉、不在他身上聚成一团），安全区里也要躲
+		wi["roll"] = g.t + 0.5
+		var a: float = g.rng_enemy.randf() * TAU
+		for i in 6:
+			var q: Vector2 = e.pos + Vector2.from_angle(a) * float(wi.r)
+			shot(e, q, (e.pos - q).angle() + g.rng_enemy.randf_range(-0.25, 0.25), 110.0, 1, 0.03, _o(SNOW, {"life": clampf((float(wi.r) - 120.0) / 110.0, 0.4, 2.2)}))
+			a += g.rng_enemy.randf_range(deg_to_rad(48.0), deg_to_rad(72.0))
 	if g.t >= float(wi.tick):
 		wi.tick = g.t + 0.5
 		if g.ppos.distance_to(e.pos) > float(wi.r) + 6.0:
@@ -352,10 +403,24 @@ func _track_step(e: Dictionary, k: int) -> void:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.3 - e.pos).angle()
 	var from: Vector2 = e.pos
 	var w := w_stab(e, a, 280.0, 40.0, 0.5, 0.15, "追迹" if k == 0 else "", {"track": 0.1})
+	if k == 0:
+		_quiet(e, 0.75 * 2.0 + 0.5 + 0.84 + 0.9 + 1.5)
 	w.cb = func(ww):
+		var aa: float = float(ww.ang)
+		fan(e, from + Vector2.from_angle(aa) * 280.0, aa, 0.5, 5, 180.0, 1, 0.04, _o(ICE, {"life": 2.6}))   # 12-18 §19：每段突进冲到头，前方甩出 5 枚扇形冰屑
 		for j in 3:
-			var p: Vector2 = from + Vector2.from_angle(float(ww.ang)) * (70.0 + 90.0 * j)
-			later(e, 0.6 + 0.12 * j, func(): w_circle(e, p, 30.0, 0.9, 0.15, "", {"lock": false}))
+			var p: Vector2 = from + Vector2.from_angle(aa) * (70.0 + 90.0 * j)
+			# 12-18 §19 防重叠：和 3 秒内还没冒完的冰刺距离 < 70 的就不再落（折返时足迹叠在一起）
+			var live: Array = e.get("trk_pts", []).filter(func(x): return float(x[1]) > g.t)
+			if live.any(func(x): return (x[0] as Vector2).distance_to(p) < 70.0):
+				continue
+			live.append([p, g.t + 2.0])
+			e["trk_pts"] = live
+			later(e, 0.6 + 0.12 * j, func():
+				var sw := w_circle(e, p, 30.0, 0.9, 0.15, "", {"lock": false})
+				sw.cb = func(_s):
+					for da in [-PI * 0.5, PI * 0.5, -0.5, 0.5]:
+						shot(e, p, aa + da, 130.0, 1, 0.03, _o(ICE, {"life": 2.8})))   # 冰刺碎开，朝足迹两侧 + 斜前方两枚各崩 1 枚
 
 
 ## 英雄之誓：他举刃，每个停驻点向他射一道冰线（宽 24，1.0 / 0.5）
@@ -364,26 +429,60 @@ func _oath(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for s in e.stops:
 		if s.gone:
 			continue
-		var w := w_line(e, (e.pos - s.pos).angle(), s.pos.distance_to(e.pos), 12.0, 1.0, 0.14, "英雄之誓" if first else "", {"lock": first})
+		var ln: float = s.pos.distance_to(e.pos)
+		var w := w_line(e, (e.pos - s.pos).angle(), ln, 12.0, 1.0, 0.14, "英雄之誓" if first else "", {"lock": first})
 		w.pos = s.pos
 		first = false
+		var sp: Vector2 = s.pos
+		# 12-18 §19：誓言冰线结算崩碎，线上 1/5–4/5 四处向两侧各崩 1 枚冰屑
+		w.cb = func(ww):
+			for f in [0.2, 0.4, 0.6, 0.8]:
+				var q: Vector2 = sp + Vector2.from_angle(float(ww.ang)) * ln * f
+				for sd in [-1.0, 1.0]:
+					shot(e, q, float(ww.ang) + sd * PI * 0.5, 135.0, 1, 0.04, _o(ICE, {"life": 3.0}))
 	e.channel = 1.0
+	if not first:
+		_quiet(e, 1.0 + 1.5)
 	return -1.0 if first else 1.3
 
 
 ## 冻土：3 个追踪落点（r45，0.9 / 0.64），落地留 3 秒冰面（减速，横踢冰屑的弹源）
 func _frostland(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	_quiet(e, 0.6 * 2.0 + 0.9 + 1.5)
+	e["frost_pts"] = []
 	for k in 3:
-		later(e, 0.6 * k, _frost_one.bind(e, k == 0))
+		later(e, 0.6 * k, _frost_one.bind(e, k))
 	return 2.2
 
 
-func _frost_one(e: Dictionary, first: bool) -> void:
-	var w := w_circle(e, g.ppos, 45.0, 0.9, 0.14, "冻土" if first else "", {"track_pos": "leader", "track": 0.26, "lock": first})
+## 12-18 §19 防重叠：第 2、3 个落点离前面的落点 < 110 就沿队长移动的横向挪开（不再跟踪），3 块冰面不叠在一起
+func _frost_one(e: Dictionary, k: int) -> void:
+	var p: Vector2 = g.ppos
+	var pts: Array = e.get("frost_pts", [])
+	var x := {"lock": k == 0}
+	if k == 0 or pts.all(func(q): return (q as Vector2).distance_to(p) >= 110.0):
+		x.merge({"track_pos": "leader", "track": 0.26}, true)
+	else:
+		var side: Vector2 = (g.pvel.normalized() if g.pvel.length() > 10.0 else (g.ppos - e.pos).normalized()).orthogonal()
+		for t in 6:
+			var sd: float = 1.0 if (k + t) % 2 == 0 else -1.0
+			var cand: Vector2 = g.ppos + side * sd * 110.0 * float(1 + t / 2)
+			if pts.all(func(q): return (q as Vector2).distance_to(cand) >= 110.0):
+				p = cand
+				break
+	pts.append(p)
+	e["frost_pts"] = pts
+	var w := w_circle(e, p, 45.0, 0.9, 0.14, "冻土" if k == 0 else "", x)
 	w.cb = func(ww):
 		if not e.has("ice"):
 			e["ice"] = []
 		e.ice.append({"pos": ww.pos, "r": 60.0, "until": g.t + 3.0})
+		# 12-18 §19：冻土落地溅一圈霜粉（12 枚圆珠，角度不等距、朝队长 ±20° 不出）
+		var pa: float = (g.ppos - (ww.pos as Vector2)).angle()
+		var a: float = pa + deg_to_rad(20.0) + g.rng_enemy.randf_range(0.0, 0.3)
+		for i in 12:
+			shot(e, ww.pos, a, 100.0, 0, 0.03, _o(SNOW, {"life": 3.0}))
+			a += g.rng_enemy.randf_range(deg_to_rad(20.0), deg_to_rad(29.0))
 
 
 func _tick_ice(e: Dictionary, _dt: float) -> void:
@@ -399,6 +498,7 @@ func _tick_ice(e: Dictionary, _dt: float) -> void:
 ## 横踢冰屑：身前 80°、r420 里地上的冰面被踢碎，碎冰朝外溅（冰面越多弹越密，没冰面就没弹）
 func _kick(e: Dictionary, dir: Vector2, _d: float) -> float:
 	var a: float = dir.angle()
+	_quiet(e, 0.8 + 1.5)
 	var src: Array = (e.get("ice", []) as Array).filter(func(x): return x.pos.distance_to(e.pos) < 420.0 and absf(angle_difference((x.pos - e.pos).angle(), a)) < deg_to_rad(40.0))
 	w_cone(e, a, deg_to_rad(40.0), 420.0, 0.8, 0.0, "横踢冰屑", {"track": 0.2})
 	later(e, 0.8, _kick_go.bind(e, a, src))
@@ -409,7 +509,16 @@ func _kick_go(e: Dictionary, a: float, src: Array) -> void:
 	for x in src:
 		e.ice.erase(x)
 		for k in 8:
-			shot(e, x.pos, a + lerpf(-0.6, 0.6, k / 7.0), 260.0, 2, 0.12, {"life": 2.5})
+			shot(e, x.pos, a + lerpf(-0.6, 0.6, k / 7.0), 260.0, 2, 0.12, _o(ICE_L, {"life": 2.5}))
+	if src.is_empty():
+		# 12-18 §19：身前没冰面（一幕没有冻土）就踢起一扇积雪：三排雪团，6 / 5 / 4 枚由快到慢、排间错开半格
+		var p: Vector2 = e.pos + Vector2.from_angle(a) * 40.0
+		for k in 6:
+			shot(e, p, a + lerpf(-0.55, 0.55, float(k) / 5.0), 250.0, 1, 0.05, _o(SNOW, {"life": 2.6}))
+		for k in 5:
+			shot(e, p, a + lerpf(-0.44, 0.44, float(k) / 4.0), 175.0, 1, 0.05, _o(SNOW, {"life": 3.4}))
+		for k in 4:
+			shot(e, p, a + lerpf(-0.33, 0.33, float(k) / 3.0), 120.0, 1, 0.05, _o(SNOW, {"life": 4.0}))   # 第三排更慢
 
 
 ## ---- 三幕

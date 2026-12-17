@@ -413,6 +413,7 @@ func _ai_group(key: String) -> void:
 	var bul_pk := 0
 	var bul_all := 0
 	var bul_t0: float = g.t
+	var bul_shape := ""   # 峰值那一帧各弹形 / 来源的颗数（排查用）
 	while g.t < end_t:
 		var t_prev: float = g.t
 		g.t += DT
@@ -471,7 +472,7 @@ func _ai_group(key: String) -> void:
 				var dv: Vector2 = g.ppos - b.pos
 				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
 				if cur != "":
-					print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
+					print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d shapes=%s" % [cur, bul_n, bul_pk, bul_shape])
 				bul_n = 0
 				bul_pk = 0
 				cur = str(it[1])
@@ -497,6 +498,13 @@ func _ai_group(key: String) -> void:
 					alive += 1
 				if float(eb.get("born", -1.0)) > t_prev:
 					bul_n += 1
+		if alive > bul_pk:
+			var hs := {}
+			for eb in g.ebullets:
+				if eb.life > 0.0:
+					var kk: String = str(eb.get("bshape", "-")) + "/" + str(eb.get("src_type", "?")) + ("@%d" % int(float(eb.get("born", 0.0))) if "--bul_born" in OS.get_cmdline_user_args() else "")
+					hs[kk] = int(hs.get(kk, 0)) + 1
+			bul_shape = JSON.stringify(hs)
 		bul_pk = maxi(bul_pk, alive)
 		bul_all = maxi(bul_all, alive)
 		g.enemies_sys.update_status(DT)
@@ -505,6 +513,9 @@ func _ai_group(key: String) -> void:
 		g.vfx.update(DT)
 		g.fx = g.fx.filter(func(f): return f.life > 0.0)
 		for op in g.squad.ops:
+			if not op.is_leader and g.t < float(g.squad.hold_until.get(str(op.id), 0.0)):
+				op.anim_t += DT
+				continue   # 被意志「自然涌动」冻住的队友站在原地（同正式局 squad.update），解冻后再跟回队长身边
 			op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 			op.anim_t += DT
 		g.cam.zoom = base_zoom

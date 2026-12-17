@@ -54,6 +54,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	if o.has("bshape") and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["bshape"] = o.bshape
 		g.ebullets[g.ebullets.size() - 1]["bR"] = float(o.get("bR", 6.0))
+	if o.get("no_extend", false) and g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["no_extend"] = true   # 12-18：余波弹按招里写的寿命散掉（不被最终 Boss 场地冻结续命飞到场边）
 	if o.get("small", false) and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
 
