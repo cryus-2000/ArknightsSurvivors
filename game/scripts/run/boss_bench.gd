@@ -355,12 +355,48 @@ func _write_snap(slot: int, group: Array) -> void:
 	var name: String = rec_prefix.get_file() + "_slot%d" % slot
 	var s := {"name": name, "slot": slot, "t": g.t, "real_group": group, "seed": seed, "args": args, "events": events.duplicate(true),
 		"rng": str(g.rng.state), "rng_spawn": str(g.rng_spawn.state), "vars": vars, "objs": objs, "mobs": mobs, "mires": mires,
-		"leader": str(g.ch.id) if g.ch != null else "", "hp": g.hp, "max_hp": g.max_hp, "growth": g.growth.duplicate(), "fp": fingerprint()}
+		"leader": str(g.ch.id) if g.ch != null else "", "hp": g.hp, "max_hp": g.max_hp, "growth": g.growth.duplicate(), "fp": fingerprint(), "mech": _mech_state()}
 	var f := FileAccess.open(rec_prefix + "_slot%d.json" % slot, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(s))
 		f.close()
 	print("BENCHSNAP slot=%d t=%.1f group=%s events=%d mobs=%d" % [slot, g.t, "+".join(group), events.size(), mobs.size()])
+
+
+## 主题机制的长期状态（12-18 意志 v9 测试台 fp 18/18：萨米坍缩等级 / 范式、手里的密文板、祭坛层数没进快照，
+## 还原后技力回复 +60–80%、伤害 / 减伤、最大生命 +3% × n 全丢，Boss 打得慢）。只存这些机制里跨整局累计的变量；进行中的时机 / 画面不存
+const MECH_VARS := {
+	"collapse": ["value", "level", "slots", "_stage", "_stage_kingdom", "_gates"],
+	"relics": ["altar_n", "ode_n", "_once", "_last_collapse"],
+	"totem": ["hand", "uses", "drops", "_wid", "_deals", "_seen_elites", "_started"],
+}
+
+
+func _mech_state() -> Dictionary:
+	var out := {}
+	for mid in MECH_VARS:
+		var m = g.mech(mid) if g.has_method("mech") else null
+		if m == null:
+			continue
+		var d := {}
+		for k in MECH_VARS[mid]:
+			if k in m:
+				d[k] = var_to_str(m.get(k))
+		out[mid] = d
+	return out
+
+
+func _restore_mech() -> void:
+	var ms: Dictionary = snap.get("mech", {})
+	for mid in ms:
+		var m = g.mech(str(mid)) if g.has_method("mech") else null
+		if m == null:
+			continue
+		for k in ms[mid]:
+			if k in m:
+				m.set(k, str_to_var(str(ms[mid][k])))
+		if m.has_method("_apply"):
+			m._apply()   # 坍缩范式：技力回复块（sami_chaos）、国度块数按还原后的范式重挂
 
 
 ## 核对用：还原后与快照逐项比较（不一致的项写进 BENCH 的 fp_diff）
@@ -382,7 +418,8 @@ func fingerprint() -> Dictionary:
 		var row: Array = []
 		for m in g.stats._mods[k]:
 			var src := str(m.source)
-			if src != "beacon_zone" and src != "relic_haste" and not src.begins_with("blk"):   # 站位 / 叠层类临时修正：开战后按局内规则重建，不比
+			var tmp: bool = src.begins_with("lshape:") or src == "command" or (src.begins_with("totem_") and not src.begins_with("totem_perm_"))   # 后期形态每帧重挂 / 突击加成 / 站在密文板时机里的临时加成
+			if src != "beacon_zone" and src != "relic_haste" and not src.begins_with("blk") and not tmp:   # 站位 / 叠层类临时修正：开战后按局内规则重建，不比
 				row.append("%d|%s|%s|%s" % [int(m.op), str(snappedf(float(m.value), 0.0001)), src, str(m.scope)])
 		row.sort()
 		if not row.is_empty():
@@ -429,6 +466,7 @@ func _restore() -> void:
 		var m = str_to_var(str(ms))
 		if m is Dictionary:
 			g.mires.append(m)
+	_restore_mech()
 	_backfill_mods()
 	g.pickups.sync_level_pickup()   # 拾取范围随等级（来源「等级」）：等级是直接写回的，不经过升级
 	g.rfx._fuse_sync()              # 源石锭熔铸的伤害加成按恢复后的熔铸池重算
@@ -519,7 +557,7 @@ func apply_build(s: Dictionary) -> void:
 
 ## 局中按击杀 / 击败 Boss / 放技能累加、又不经过上面那批函数的长期修正（如「生还者合约」每击败一只 Boss +20%、
 ## 叠层藏品）：按快照指纹里逐条的修正补齐缺的那几条（只补藏品与事件来源；临时减益、站位加成不补）
-const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:"]
+const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:", "totem_perm_", "sami_altar", "sami_chaos"]
 
 
 func _backfill_mods() -> void:
