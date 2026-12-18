@@ -146,7 +146,7 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
+		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "blk0": int(g.telemetry.blocks), "sha0": float(g.telemetry.shield_abs), "heal0": _heal_sum(), "shmax0": int(g.shield_max), "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
 	if on:
 		stage = 2
 	return group
@@ -313,6 +313,9 @@ func _finish(f: Dictionary, res: String) -> void:
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
 		"thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
+		"shield_max0": int(f.get("shmax0", 0)), "blocks": int(g.telemetry.blocks) - int(f.get("blk0", 0)),   # 12-18 意志 v10 查认知 18：这场护盾抵挡次数 / 抵挡掉的原始伤害 / 有效治疗（占最大生命）
+		"shield_abs_pct": snappedf((float(g.telemetry.shield_abs) - float(f.get("sha0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
+		"heal_pct": snappedf((_heal_sum() - float(f.get("heal0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
@@ -633,3 +636,10 @@ func _replay(kind: String, a: Array) -> void:
 ## 与 Cfg.dev_args 同口径（只在 debug 构建读命令行）；不直接引用 Cfg：settings.gd → relic_db → … → 本脚本 → Cfg 会循环编译失败（-s 测试里 core 挂）
 static func _dev_args() -> PackedStringArray:
 	return OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()
+
+
+func _heal_sum() -> float:
+	var t := 0.0
+	for k in g.heal_log:
+		t += float(g.heal_log[k])
+	return t
