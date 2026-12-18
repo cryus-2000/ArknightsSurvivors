@@ -4,7 +4,8 @@
 ## 一幕：冰凌林 / 冰凌连落 / 雪震 / 雪浪；二幕：暴风雪 / 自然涌动 / 鹿角 / 冰峰；银凇塌落（自动）；
 ## 三幕（12-09 用户定）：雪崩 / 冰河 / 冰凌交叉 / 冰凌列落；叹息段（最后一道卡点后）：崩落 / 寒息 / 冰凌。
 ## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后 8 秒破绽窗口（受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
-## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.25。
+## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.5（12-18 v9d 用户批 A：0.25 → 0.5）。
+## 12-18 v9d 用户批 B：砸碎银凇开破绽时，塌树处伸出一截冰根（部件，自动攻击先打），打它的伤害原样转给意志；本体仍不动。
 ## 持续威压（不算招）：每幕开头和每次过卡点，本体阴影向南压到场地 1/3 处，1.2 秒，阴影里 10%。
 ## 11-28 表现改版（docs/393 §14.7）：主要表现 = 天气 / 地形。常驻落雪不再判伤（只留画面，交特效）；雪浪从弧形弹改成推进的积雪面；
 ## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷）。12-09 删冰凌斜落、群山回响改冰凌列落。
@@ -70,6 +71,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if act_i(e) >= 2 and g.t >= float(e.get("call_t", 0.0)):
 		e.call_t = g.t + 20.0
 		summon(e, "husk", 4, 160.0, c)
+	_root_tick(e)
 	_tick_surge(e)
 	_tick_breath(e, dt)
 	_tick_river(e, dt)
@@ -123,7 +125,7 @@ func all_moves(e: Dictionary) -> Array:
 
 ## 主轴收益（docs/392 §15.1 A「冰甲」）：平时受伤 ×0.5；银凇碎后 8 秒 ×1.5
 func base_taken(e: Dictionary) -> float:
-	return 0.25 if float(e.get("tree_vuln", 0.0)) <= g.t else 2.2
+	return 0.5 if float(e.get("tree_vuln", 0.0)) <= g.t else 2.2
 
 
 ## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根，一直落到场地南边（12-16 用户：不受地形影响，不再停在银凇 / 冰桩 / 冰峰前）；
@@ -237,6 +239,52 @@ func _tree_hit(e: Dictionary, t: Dictionary) -> void:
 		e["brk_len"] = 8.0
 		e["break_ring_until"] = g.t + 8.0
 		_collapse_tree(e, t)
+		_root_spawn(e, t)
+
+
+## 12-18 v9d（用户批 B，docs/393 §19.3）：冰凌砸碎银凇开破绽时，塌树处朝南（队长站的那侧）伸出一截冰根，破绽窗口里一直在。
+## 冰根 = 部件（e.part，自动攻击先打、金色描边），带 dmg_to：打它的伤害原样转给意志本体结算（combat._damage），自己不掉血。
+## 生命跟意志同步，按「当前生命 %」结算的效果打它和打本体一样，不会因为冰根生命大而放大。本体仍钉在北侧不动（12-07）。
+func _root_spawn(e: Dictionary, t: Dictionary) -> void:
+	var old = e.get("ice_root")
+	if old is Dictionary and not old.dead:
+		old.dead = true
+	var p: Vector2 = (t.orig as Vector2) + Vector2(0, 28)
+	var o: Dictionary = g.spawner.spawn_enemy("husk", p)
+	o.name = "冰根"
+	o.tex_move = false
+	o.tex_attack = false
+	o.r = 24.0
+	o.r0 = 24.0
+	o.xp = 0.0
+	o.dmg = 0.0
+	o.spd = 0.0
+	o.ai = "static"
+	o.affix = ""
+	o.shield_hp = 0.0
+	o.maxhp = e.maxhp
+	o.hp = e.hp
+	o.dmg_to = e
+	o.ice_root = true
+	o.root_p = p
+	o.no_shadow = true
+	o["dcs"] = true
+	o.part = true
+	g.enemies_sys.part_add(o)
+	e["ice_root"] = o
+
+
+func _root_tick(e: Dictionary) -> void:
+	var o = e.get("ice_root")
+	if not (o is Dictionary) or o.dead:
+		return
+	if e.dead or float(e.get("tree_vuln", 0.0)) <= g.t:
+		o.dead = true
+		o.part = false
+		return
+	o.pos = o.root_p   # 不被击退 / 推挤挪走
+	o.maxhp = e.maxhp
+	o.hp = maxf(e.hp, 1.0)
 
 
 ## 银凇塌落（自动，二 / 三幕）：树周 8 个小落点 r20 原地塌下
@@ -785,6 +833,17 @@ func _sigh(e: Dictionary) -> void:
 
 
 func draw(e: Dictionary, cv) -> void:
+	var ro = e.get("ice_root")
+	if ro is Dictionary and not ro.dead:   # 冰根占位：三根冰刺 + 金色心跳描边（部件读法同 world PART_COL），挨打白闪
+		var rp: Vector2 = ro.root_p
+		var hit: bool = g.t - float(ro.get("hurt_t", -9.0)) < 0.08
+		var ic: Color = Color(1.0, 1.0, 1.0) if hit else Color(0.72, 0.88, 1.0)
+		for k in 3:
+			var bx: float = (float(k) - 1.0) * 12.0
+			var hh: float = 34.0 if k == 1 else 24.0
+			cv.draw_colored_polygon(PackedVector2Array([rp + Vector2(bx - 8, 8), rp + Vector2(bx + 8, 8), rp + Vector2(bx + 2.0 * (float(k) - 1.0), 8 - hh)]), ic)
+		var pu: float = 0.5 + 0.5 * sin(g.t * 6.0)
+		cv.draw_arc(rp + Vector2(0, -6), 26.0 + 2.0 * pu, 0.0, TAU, 24, Color(1.0, 0.82, 0.35, 0.55 + 0.35 * pu), 2.0)
 	var fxm = g.mech("fx")
 	if fxm != null:
 		fxm.final_draw(e)   # 冰桩 / 冰峰 / 冻原 / 暴风雪 / 冰河 / 寒息 / 冰壳（docs/401 §18）
@@ -833,6 +892,9 @@ func draw(e: Dictionary, cv) -> void:
 
 ## 机器人主轴：站到最近一棵完好银凇正南 70（冰凌瞄队长这一列落下，先砸到银凇）；队友被冻时冲过去
 func axis_do(e: Dictionary, p: Vector2) -> Vector2:
+	var ro = e.get("ice_root")
+	if ro is Dictionary and not ro.dead:
+		return go_to(p, (ro.root_p as Vector2) + Vector2(0, 50), 16.0)   # 破绽窗口：站到冰根南边打它（真人也会这么打）
 	if str(e.get("surge_op", "")) != "":
 		var o = g.squad.get_op(str(e.surge_op))
 		if o != null and o.pos != Vector2.INF:

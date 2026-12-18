@@ -2577,6 +2577,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.type == "duck":
 		g.duck.draw(e, g.wcv)   # 鸭爵：静态图 + 代码跑动（run/duck_lord.gd）
 		return
+	if e.has("ice_root"):
+		return   # 意志冰根（12-18 v9d）：由 will.gd draw 画
 	if _am_mode == 3:
 		_act_mod = Look.actor_mod_lut(e.pos)
 	elif _am_mode == 2:
