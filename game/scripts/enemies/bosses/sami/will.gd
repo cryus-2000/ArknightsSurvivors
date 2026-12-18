@@ -6,6 +6,7 @@
 ## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后 8 秒破绽窗口（受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
 ## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.5（12-18 v9d 用户批 A：0.25 → 0.5）。
 ## 12-18 v9d 用户批 B：砸碎银凇开破绽时，塌树处伸出一截冰根（部件，自动攻击先打），打它的伤害原样转给意志；本体仍不动。
+## 12-18 v10（用户批：意志按阵亡率 + 用时算，加强靠弹幕密度 / 威胁 / 压迫走位，不加生命）：旋钮全在 V10_* 常量，docs/393 §19.5。
 ## 持续威压（不算招）：每幕开头和每次过卡点，本体阴影向南压到场地 1/3 处，1.2 秒，阴影里 10%。
 ## 11-28 表现改版（docs/393 §14.7）：主要表现 = 天气 / 地形。常驻落雪不再判伤（只留画面，交特效）；雪浪从弧形弹改成推进的积雪面；
 ## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷）。12-09 删冰凌斜落、群山回响改冰凌列落。
@@ -15,6 +16,13 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 const COL_W := 80.0        # 冰凌列宽（§12.4：64 → 80，冰凌实体可见半径约 24）
 const TREE_R := 26.0
 const SHADOW_HW := 40.0    # 银凇身后阴影半宽
+# 12-18 v10 加强旋钮（docs/393 §19.5）
+const V10_STORM := [7.0, 8.0, 9.0]    # 风暴段时长（原 5 / 6 / 7）
+const V10_CALM := [4.0, 3.0, 2.5]     # 平静段时长（原 6 / 5 / 4）
+const V10_DRZ_IV := 1.4               # 平静段冰凌一拍（原 2.0）；再除以 boss/will_dens
+const V10_CURTAIN := [1.3, 0.95, 0.8, 0.8]   # 雪帘一排间隔（原 2.0 / 1.4 / 1.2 / 1.2）；再除以 boss/will_dens
+# 另有 balance.json boss/cd_x_will（出招冷却倍率）、boss/pat_x_will（只乘招式与弹幕，接触伤害不变）
+const V10_SHARD_SPD := 185.0          # 风暴段冰柱崩锥速度（原 160）
 
 
 func _ar(e: Dictionary) -> float:
@@ -42,6 +50,7 @@ func _in_shadow(e: Dictionary, p: Vector2) -> bool:
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	e.cd_k = Bal.v("boss/cd_x_will", 1.0)   # 12-18 v10：出招冷却倍率（同中期 Boss 的 cd_x_<种类>）
 	tick(e, dt)
 	obst_tick(e)
 	var c: Vector2 = center(e)
@@ -185,7 +194,7 @@ func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := fals
 			# 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；
 			# 12-16 §18：平静段主拍的列也崩（隔一根一对，慢一档 130），平静段不再整段空屏
 			for sd in [-1.0, 1.0]:
-				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, 160.0 if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": "diamond", "bR": 7.0})
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, V10_SHARD_SPD if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": "diamond", "bR": 7.0})
 		if roll:
 			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
 			for sd in [-1.0, 1.0]:
@@ -205,7 +214,7 @@ func _storm(e: Dictionary) -> bool:
 		e["br_end"] = g.t + 3.0
 	if g.t >= float(e.br_end):
 		e.br_storm = not bool(e.br_storm)
-		e.br_end = g.t + ([5.0, 6.0, 7.0][ai] if e.br_storm else [6.0, 5.0, 4.0][ai])
+		e.br_end = g.t + (float(V10_STORM[ai]) if e.br_storm else float(V10_CALM[ai]))
 		if e.br_storm:
 			e.move_name = "风暴"
 			e.move_t = g.t
@@ -218,12 +227,15 @@ func _storm(e: Dictionary) -> bool:
 func _drizzle(e: Dictionary) -> void:
 	if g.t < float(e.get("drz_t", 0.0)) or e.get("coma", false):
 		return
-	e.drz_t = g.t + 2.0
+	e.drz_t = g.t + V10_DRZ_IV / maxf(0.2, Bal.v("boss/will_dens", 1.0))
 	e.drizzling = true
 	_column(e, g.ppos.x, "", 0.0, 0.10, true)
+	# 12-18 v10：第二列从开场就落（队长左 / 右 160 逐拍交替，不吸附银凇）；半血后两侧各一列，平静段读法 = 站在两列中间的通道里
+	e.drz_n = int(e.get("drz_n", 0)) + 1
+	var sd: float = 160.0 if int(e.drz_n) % 2 == 0 else -160.0
+	_column(e, g.ppos.x + sd, "", 0.0, 0.10, false)
 	if float(e.hp) <= float(e.maxhp) * 0.5:
-		e.drz_n = int(e.get("drz_n", 0)) + 1
-		_column(e, g.ppos.x + (160.0 if int(e.drz_n) % 2 == 0 else -160.0), "", 0.0, 0.10, false)   # 第二列不吸附银凇
+		_column(e, g.ppos.x - sd, "", 0.0, 0.10, false)
 	e.drizzling = false
 
 
@@ -339,12 +351,15 @@ func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var w := w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "雪浪", {"track": 0.3})
 	later(e, 0.8, func(): e["swave"] = {"t0": g.t, "a": float(w.ang), "o": e.pos, "hit": false})
 	# 12-16 §18：浪头推到 300 时从浪顶往前甩出一排 12 枚雪团（比浪快，飞在浪前面）
-	later(e, 0.8 + (300.0 - 40.0) / 150.0, func():
-		var sw = e.get("swave")
-		if sw is Dictionary:
-			for i in 12:
-				var aa: float = float(sw.a) + lerpf(-PI / 6.0, PI / 6.0, (float(i) + 0.5) / 12.0)
-				shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * 300.0, aa, 230.0, 1, 0.03, {"life": 1.6, "bshape": "orb", "bR": 6.0}))
+	# 12-18 v10：一排 12 → 16 枚，浪头推到 480 再甩一排（错半格）
+	for wi in 2:
+		var rr: float = [300.0, 480.0][wi]
+		later(e, 0.8 + (rr - 40.0) / 150.0, func():
+			var sw = e.get("swave")
+			if sw is Dictionary:
+				for i in 16:
+					var aa: float = float(sw.a) + lerpf(-PI / 6.0, PI / 6.0, (float(i) + 0.5 * float(wi + 1)) / 16.0)
+					shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * rr, aa, 230.0, 1, 0.03, {"life": 1.6, "bshape": "orb", "bR": 6.0}))
 	return 1.8
 
 
@@ -518,7 +533,7 @@ func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String, tip 
 ## 伸到 1.25 倍场地半径（越过场地中线一点）停住，变成一块持续 5 秒的风雪区，逼队长横穿到另一侧；再 0.8 秒散去。
 ## 前沿扫过 12%（一次）；站在风雪区里每 0.25 秒 1.5% + 寒冷。不被银凇 / 地形挡（原「3 条缝 + 银凇阴影安全」删掉）
 const BZ_SPD := 420.0
-const BZ_HOLD := 5.0
+const BZ_HOLD := 6.0   # 12-18 v10：5 → 6
 
 
 func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -532,17 +547,28 @@ func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var w := w_line(e, 0.0 if sd > 0.0 else PI, ln, (ys - yn) * 0.5, 1.0, 0.0, "暴风雪", {"lock": true})
 	w.pos = Vector2(x0, (yn + ys) * 0.5)
 	var run: float = ln / BZ_SPD
-	e["sf_quiet"] = g.t + 1.0 + run + 1.5   # 雪帘让路（出手 → 风雪区成形后 1.5 秒）
+	e["sf_quiet"] = g.t + 1.0   # 12-18 v10：雪帘只在预警 1 秒里让路（原到风雪区成形后 1.5 秒），风雪区停留时剩下的半场照落雪帘
 	e["blizz"] = {"t0": g.t + 1.0, "x0": x0, "dir": sd, "len": ln, "yn": yn, "ys": ys, "hit": false, "tick": 0.25}
 	# 余波弹：风雪区成形后，从风雪区前沿顺风甩出 3 排雪粒（每排 8 枚，上下错半格，略往南斜），逼队长别贴着前沿站
-	for si in 3:
+	# 12-18 v10：3 排 × 8 → 4 排 × 10
+	for si in 4:
 		later(e, 1.0 + run + 0.3 + 1.3 * float(si), func():
 			if not (e.get("blizz") is Dictionary):
 				return
 			var fx: float = x0 + sd * ln
-			for i in 8:
-				var yy: float = lerpf(_north(e) + 20.0, _south(e) - 20.0, (float(i) + 0.25 + 0.5 * float(si % 2)) / 8.0)
+			for i in 10:
+				var yy: float = lerpf(_north(e) + 20.0, _south(e) - 20.0, (float(i) + 0.25 + 0.5 * float(si % 2)) / 10.0)
 				shot(e, Vector2(fx, yy), (0.0 if sd > 0.0 else PI) + 0.18 * sd, 200.0, 0, 0.02, {"small": true, "life": 2.6}))
+	# 12-18 v10 压迫走位：风雪区成形后，每 1.3 秒在没被风雪盖住的那半场瞄队长落一列冰凌（和风雪区一起把人往一角挤；列照常互相错开、照常能砸树）
+	for ci in 4:
+		later(e, 1.0 + run + 0.6 + 1.3 * float(ci), func():
+			if not (e.get("blizz") is Dictionary):
+				return
+			var fx2: float = x0 + sd * ln
+			var xx: float = g.ppos.x
+			if (xx - fx2) * sd < COL_W * 0.5:
+				xx = fx2 + sd * COL_W * 0.5   # 队长还在风雪区里：冰凌落在风雪区边上那一列，别叠进风雪里
+			_column(e, xx, "", 0.0, 0.10, true))
 	return 4.0
 
 
@@ -799,12 +825,12 @@ func _tick_breath(e: Dictionary, dt: float) -> void:
 			if g.ppos.y > float(bz.yn) and g.ppos.y < float(bz.ys) and dd > -60.0:
 				if not bz.hit and el <= run + 0.05 and absf(dd - fr) < 30.0:
 					bz.hit = true
-					hit_now(e, g.ppos, 1.0, 0.12)
+					hit_now(e, g.ppos, 1.0, 0.15)   # 12-18 v10：12 → 15%
 				if dd < fr:
 					bz.tick = float(bz.tick) - dt
 					if float(bz.tick) <= 0.0:
 						bz.tick = 0.25
-						hit_now(e, g.ppos, 1.0, 0.015, {"chill": 0.5})
+						hit_now(e, g.ppos, 1.0, 0.02, {"chill": 0.5})   # 12-18 v10：1.5 → 2%
 
 
 func _m_sigh(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -963,7 +989,7 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		e["sf_acc"] = 0.0
 		return
 	e["sf_acc"] = float(e.get("sf_acc", 0.0)) + dt
-	var iv: float = [2.0, 1.4, 1.2, 1.2][mini(act_i(e), 3)]   # 12-16 §18：一幕招式自带余波弹，雪帘放慢到 2.0 秒一排（同屏目标 30–40）
+	var iv: float = float(V10_CURTAIN[mini(act_i(e), 3)]) / maxf(0.2, Bal.v("boss/will_dens", 1.0))   # 12-18 v10 加密（原 2.0 / 1.4 / 1.2 / 1.2）   # 12-16 §18：一幕招式自带余波弹，雪帘放慢到 2.0 秒一排（同屏目标 30–40）
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
 	while float(e.sf_acc) >= iv:
