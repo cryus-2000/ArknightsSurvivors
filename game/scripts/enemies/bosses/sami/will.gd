@@ -70,7 +70,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			t.orig += sh
 		e.tree_c = c
 	for t in e.trees:
-		if float(t.dead_t) > 0.0 and g.t - float(t.dead_t) > 20.0 and not e.get("fell", false):
+		if float(t.dead_t) > 0.0 and g.t - float(t.dead_t) > Bal.v("boss/will_regrow", 20.0) and not e.get("fell", false):   # 12-19 v12：银凇重生秒数做成旋钮
 			t.dead_t = -1.0
 			t.hits = 0
 	# 12-16 用户：招式不受地形影响，弹穿过银凇（原「银凇挡雪：弹碰到完好银凇就停」删掉）；树后阴影只挡暴风雪 / 雪浪 / 冻原 / 雪幕这类大范围招
@@ -135,7 +135,7 @@ func all_moves(e: Dictionary) -> Array:
 
 ## 主轴收益（docs/392 §15.1 A「冰甲」）：平时受伤 ×0.5；银凇碎后 8 秒 ×1.5
 func base_taken(e: Dictionary) -> float:
-	return 0.5 if float(e.get("tree_vuln", 0.0)) <= g.t else 2.2
+	return Bal.v("boss/will_armor", 0.5) if float(e.get("tree_vuln", 0.0)) <= g.t else 2.2   # 12-19 v12：冰甲倍率做成旋钮（缺省 0.5 = 12-18 用户批值）
 
 
 ## ---- 冰凌列：以 x 为列（宽 80），从北往南每 0.2 秒落一根，一直落到场地南边（12-16 用户：不受地形影响，不再停在银凇 / 冰桩 / 冰峰前）；
@@ -248,9 +248,10 @@ func _tree_hit(e: Dictionary, t: Dictionary) -> void:
 	t.hits = int(t.hits) + 1
 	if t.hits >= 1:   # 11-26 测试台：挨 1 次就碎（2 次时窗口只占约 10%，会主轴拉不开）
 		t.dead_t = g.t
-		e["tree_vuln"] = g.t + 8.0
-		e["brk_len"] = 8.0
-		e["break_ring_until"] = g.t + 8.0
+		var bl: float = Bal.v("boss/will_brk_len", 8.0)   # 12-19 v12：破绽窗口秒数做成旋钮
+		e["tree_vuln"] = g.t + bl
+		e["brk_len"] = bl
+		e["break_ring_until"] = g.t + bl
 		_collapse_tree(e, t)
 		_root_spawn(e, t)
 
