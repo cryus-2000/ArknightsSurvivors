@@ -45,7 +45,8 @@ func setup_preview_phase2(e: Dictionary) -> void:
 func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
 	var o2: Dictionary = o.duplicate()
 	var bc: float = Bal.v("boss/bul_cap_" + str(e.type), 0.0)   # 11-26：弹体单发另封顶（比招式低，免得几发小弹叠成秒杀）
-	var dv: float = minf(pd(e, pct), bc * g.max_hp) if bc > 0.0 else pd(e, pct)
+	var pb: float = pct * Bal.v("boss/bul_x_" + str(e.type), 1.0)   # 12-19 弹体单独倍率（缺省 1；意志 v11 用）
+	var dv: float = minf(pd(e, pb), bc * g.max_hp) if bc > 0.0 else pd(e, pb)
 	o2["mult"] = dv / maxf(0.01, e.dmg) / maxf(0.01, Bal.v("boss/mid_pattern_dmg", 0.7) * Bal.v("enemy/bullet_dmg_mult", 0.75))
 	var n0: int = g.ebullets.size()
 	MC.shot(g, e, pos, ang, spd, tier, o2)
@@ -134,7 +135,9 @@ func hit_now(e: Dictionary, pos: Vector2, r: float, pct: float, x := {}) -> bool
 	var hp0: float = g.hp
 	var w := {"shape": "circle", "pos": pos, "r": r, "owner": e, "dmg": pd(e, pct), "act": "lob", "corrode": 0.0}
 	w.merge(x, true)
+	g.set_meta("bench_pct", pct)   # 12-19 测试台按招式 pct 分开记单发（boss_bench on_lose）
 	g.tele.warn_damage(w)
+	g.remove_meta("bench_pct")
 	return g.hp < hp0
 
 

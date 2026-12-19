@@ -97,6 +97,7 @@ func on_lose(amount: float, boss := false) -> void:
 			var sk: String = str(g.dmg_src) + ("/" + str(g.trial.move) if g.trial.move != "" else "")
 			if str(g.dmg_src) == "bullet":
 				sk = "bullet_" + str(g.telemetry.hit_type)   # 敌弹按发射者分开记（11-26：原来 Boss 弹和普通怪弹都记成 bullet）
+			var sk_b: String = sk + ("@" + str(snappedf(float(g.get_meta("bench_pct")), 0.001)) if g.has_meta("bench_pct") else "")   # 12-19 单发分布按招式 pct 分开
 			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
 			f["hits"] = int(f.get("hits", 0)) + 1   # 12-02 受击次数（每次实际扣血算一次；按来源另记 hn）
 			if not f.has("hn"):
@@ -107,6 +108,11 @@ func on_lose(amount: float, boss := false) -> void:
 			if not f.has("hit_max"):
 				f["hit_max"] = {}
 			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, g.max_hp))   # 单发最大（查单发上限 40%；12-02 按受击当时的最大生命算，和 combat 的 40% 钳同口径）
+			if not f.has("hbin"):
+				f["hbin"] = {}
+			if not f.hbin.has(sk_b):
+				f.hbin[sk_b] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+			f.hbin[sk_b][mini(8, int(amount / maxf(1.0, g.max_hp) * 20.0 + 0.001))] += 1   # 12-19 单发分布：每 5% 一档（占当时最大生命），末档 = 40% 封顶
 
 
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
@@ -319,7 +325,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "hbin": f.get("hbin", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))

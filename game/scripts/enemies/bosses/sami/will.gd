@@ -7,6 +7,7 @@
 ## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.5（12-18 v9d 用户批 A：0.25 → 0.5）。
 ## 12-18 v9d 用户批 B：砸碎银凇开破绽时，塌树处伸出一截冰根（部件，自动攻击先打），打它的伤害原样转给意志；本体仍不动。
 ## 12-18 v10（用户批：意志按阵亡率 + 用时算，加强靠弹幕密度 / 威胁 / 压迫走位，不加生命）：旋钮全在 V10_* 常量，docs/393 §19.5。
+## 12-19 v11（用户批）：pat_x_will 7 → 4、雪浪 / 暴风雪前沿 / 冰峰 / 雪崩降到 11–12%，单发落最大生命 20–35%；弹体另乘 bul_x_will，密度 will_dens 3.0、冷却 cd_x_will 0.38，docs/393 §19.7。
 ## 持续威压（不算招）：每幕开头和每次过卡点，本体阴影向南压到场地 1/3 处，1.2 秒，阴影里 10%。
 ## 11-28 表现改版（docs/393 §14.7）：主要表现 = 天气 / 地形。常驻落雪不再判伤（只留画面，交特效）；雪浪从弧形弹改成推进的积雪面；
 ## 暴风雪挪到二幕（压到场地 1/2），三幕起北侧 1/3 常驻雪幕（3% / 秒 + 寒冷）。12-09 删冰凌斜落、群山回响改冰凌列落。
@@ -380,7 +381,7 @@ func _tick_swave(e: Dictionary) -> void:
 	var dv: Vector2 = g.ppos - (sw.o as Vector2)
 	if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 and absf(dv.length() - fr) < 30.0:   # 12-18 用户：雪浪不被银凇 / 地形挡
 		sw.hit = true
-		hit_now(e, g.ppos, 1.0, 0.15)
+		hit_now(e, g.ppos, 1.0, 0.11)   # 12-19 v11：pat_x_will 7 → 4 后单发落最大生命 20–35%，不顶 40%（雪浪 15 → 11%）
 
 
 ## 三幕起常驻雪幕（11-28，不算招）：北侧 1/3 一直是暴风雪（0 样式场地），队长在里面且不在银凇阴影里 → 每 0.25 秒 0.75%（3% / 秒）+ 寒冷
@@ -668,7 +669,7 @@ func _tick_aval(e: Dictionary) -> void:
 		var fy: float = _aval_front(e, ln)
 		if fy < _south(e) + 40.0 and absf(g.ppos.y - fy) < 36.0:
 			av.hit = true
-			hit_now(e, g.ppos, 1.0, 0.22)
+			hit_now(e, g.ppos, 1.0, 0.12)   # 12-19 v11：pat_x_will 7 → 4 后单发落最大生命 20–35%，不顶 40%（雪崩 22 → 12%）
 			return
 
 
@@ -759,7 +760,7 @@ func _tick_river(e: Dictionary, dt: float) -> void:
 		b["pos"] = p
 		if not b.hit and g.combat.ground_d(g.ppos, p) < 30.0:
 			b.hit = true
-			hit_now(e, p, 30.0, 0.13)
+			hit_now(e, p, 30.0, 0.11)   # 12-19 v11：pat_x_will 7 → 4 后单发落最大生命 20–35%，不顶 40%（冰峰 13 → 11%）
 		keep.append(b)
 	rv.blocks = keep
 
@@ -825,7 +826,7 @@ func _tick_breath(e: Dictionary, dt: float) -> void:
 			if g.ppos.y > float(bz.yn) and g.ppos.y < float(bz.ys) and dd > -60.0:
 				if not bz.hit and el <= run + 0.05 and absf(dd - fr) < 30.0:
 					bz.hit = true
-					hit_now(e, g.ppos, 1.0, 0.15)   # 12-18 v10：12 → 15%
+					hit_now(e, g.ppos, 1.0, 0.11)   # 12-19 v11：pat_x_will 7 → 4 后单发落最大生命 20–35%，不顶 40%（暴风雪前沿 15 → 11%）
 				if dd < fr:
 					bz.tick = float(bz.tick) - dt
 					if float(bz.tick) <= 0.0:
