@@ -1,0 +1,16 @@
+# run_stats
+# 参数：--headless --path /work/repo/game res://tests/run_stats_test.tscn -- --regression --seed=1 --balance --op=mizuki --squad=skadi
+# 用时 21 秒；结束时全机 Godot 7 个
+
+## stdout
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PF FXLAZY t=0.0 skadi n=14 ms=11
+PF PAUSEFONT t=14 cleared=0 clear_ms=0.0 warm=0 warm_left=0 pause_frames=1 open_max_ms=19.9 resume_max_ms=34.9
+208 checks, 0 failed
+RUN STATS failures=0
+PF RUNRELEASE tex=0 audio=0
+
+
+## stderr
+
