@@ -132,6 +132,7 @@
 | [380_op_dusk](380_op_dusk.md) | 夕 `dusk` 设计稿与数值（术师 · 阵法术师） | 设计稿 | 新干员 |
 | [381_op_shu](381_op_shu.md) | 黍 `shu` 设计稿与数值（重装 · 守护者） | 设计稿 | 新干员 |
 | [382_op_fiammetta](382_op_fiammetta.md) | 菲亚梅塔 `fiammetta` 设计稿与数值（狙击 · 炮手） | 设计稿 | 新干员 |
+| [406_toy_inherit_follow](406_toy_inherit_follow.md) | 主题 Toy 通用继承码 + 萨米关注 / 三连解锁提丰 / 圣聆初雪（方案，11-22） | 待审 | 一种码通用所有主题 Toy；码 = 干员位图 + 已玩主题位图；局外成长不继承；§9 待拍板 8 条 |
 | [408_perm_skill_anim_backfill](408_perm_skill_anim_backfill.md) | 永续技能换动作补齐清单（F17，11-23） | 设计稿 | 等协调人 |
 
 ### Boss 与敌人
