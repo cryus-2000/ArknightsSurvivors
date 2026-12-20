@@ -248,6 +248,9 @@ static func exu_fire(o, b: Dictionary) -> void:
 				if t.get("replace", true):
 					return
 	var p := _exu_params(o, b, main)
+	if o.tags_all.has("verb.ty_hunter") and not _exu_active(o, "verb.ty_hunter").is_empty():   # 提丰挂钩（docs/402）：攻城手自己射一轮
+		_S(&"seg_typhon").ty_fire(o, p, main)
+		return
 	var burst: int = int(p.get("burst", 1))
 	_exu_volley(o, p, main, burst <= 1)
 	if burst > 1:
@@ -388,6 +391,8 @@ static func exu_tick(o, dt: float) -> void:
 				keep.append(bq)
 		st.burst = keep
 	_exu_bullets(o, dt)
+	if o.tags_all.has("verb.ty_hunter"):
+		_S(&"seg_typhon").ty_tick(o, dt)   # 提丰挂钩（docs/402）
 
 
 ## docs/298 对空优先改版开关 growth_nodes/exu_prefer：0 = 原样；1 = A（锁定框 + 定身星 + 无受控目标时精英优先）；2 = B（A 的画面 + 每第 N 发眩晕弹）
@@ -473,16 +478,24 @@ static func _exu_bullets(o, dt: float) -> void:
 			bu.life = 0.0
 			bu["_die"] = "rock"   # 消失原因（只给画面，render/bullet_fx.gd）
 			continue
-		for j in o.query_ids(q, 32.0):
+		var sw: float = (bu.v as Vector2).length() * dt if bu.has("ty") else 0.0   # 提丰快箭（1500）：按本帧扫过的线段判定，免得一步跨过判定点（能天使照旧点判定）
+		var q0: Vector2 = q - bu.v * dt
+		for j in o.query_ids(q if sw <= 0.0 else (q + q0) * 0.5, 32.0 + sw * 0.5):
 			var e: Dictionary = g.enemies[j]
-			if e.dead or bu.hit.has(e.id) or e.pos.distance_to(q) > float(e.r) + EXU_HIT_PAD:
+			if e.dead or bu.hit.has(e.id):
+				continue
+			var ep: Vector2 = e.pos
+			if (ep.distance_to(q) if sw <= 0.0 else ep.distance_to(Geometry2D.get_closest_point_to_segment(ep, q0, q))) > float(e.r) + EXU_HIT_PAD:
 				continue
 			var pm: float = o.atk_pierce_mult(bu.hit.size()) if bu.get("main", false) else 1.0   # 穿甲弹：每穿过一名 −15%（10-23）
 			bu.hit[e.id] = true
 			var was_ctrl: bool = not pref.is_empty() and bu.get("main", false) and _exu_controlled(g, e)   # docs/202：打中时它已受控
 			var sk: Array = el_stack_hit(o, e, str(bu.src))   # 精英化段（st.stack）：[伤害倍率, 满层命中火花（"" = 照旧）]
+			var tym: float = _S(&"seg_typhon").ty_hit_mult(o, e, bu) if bu.has("ty") else 1.0   # 提丰挂钩（docs/402）：锐如兽牙 / 重如沼泥
 			o.log_hit(bu.src, bu.tags)
-			o.deal_damage(e, bu.dmg * (ve if e.elite or e.boss else 1.0) * float(sk[0]) * pm)
+			o.deal_damage(e, bu.dmg * (ve if e.elite or e.boss else 1.0) * float(sk[0]) * pm * tym)
+			if bu.has("ty"):
+				_S(&"seg_typhon").ty_after_hit(o, e, bu, bu.dmg * (ve if e.elite or e.boss else 1.0) * float(sk[0]) * pm * tym)   # 提丰挂钩：停顿 / 眩晕 / 涟漪 / 钉影
 			if _pf_on(o) and bu.get("main", false):
 				_pf_hit(o, e, bu.dmg * (ve if e.elite or e.boss else 1.0) * float(sk[0]) * pm)
 			if not e.dead and g.rfx.sniper_execute(e, g.hit):   # 藏品 #169 扼喉之手：狙击攻击直接处决低血敌人（同维什戴尔 _h4_explode 的门槛与写法；10-15 补漏接）
@@ -518,7 +531,7 @@ static func _exu_bullets(o, dt: float) -> void:
 				_exu_mark(o, e, bu.tr)
 			o._sfx_op("hit")
 			o.spawn_fx_sprite(str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), e.pos + Vector2(0, EXU_AIM_Y), g.PX * 0.8)
-			_FXR.ev(o, "exu_hit", {"e": e, "at": e.pos + Vector2(0, EXU_AIM_Y), "fx": str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), "tr": not bu.get("tr", {}).is_empty(), "v": bu.v})   # 转平面（docs/262）：只画
+			_FXR.ev(o, "exu_hit", {"e": e, "at": e.pos + Vector2(0, EXU_AIM_Y), "fx": str(sk[1]) if str(sk[1]) != "" else str(bu.get("hfx", "fx_exusiai_hit")), "tr": not bu.get("tr", {}).is_empty(), "v": bu.v, "tyd": bu.get("ty", _ED)})   # 转平面（docs/262）：只画（tyd：提丰箭的画面参数，补画贴脸命中那一箭）
 			if bu.ric and not ric.is_empty() and g.rng_op.randf() < float(ric.get("chance", 0.0)):
 				var nx = _exu_next(o, e, float(ric.get("r", 120.0)))
 				if nx != null:
@@ -627,6 +640,8 @@ static func exu_draw(o) -> void:
 			o.cv.draw_line(bu.p - bu.v.normalized() * 12.0, bu.p, Color(1.0, 0.45, 0.45, 0.85), 3.0)
 	if o.tags_all.has("verb.tracer") or o.tags_all.has("verb.escort") or o.tags_all.has("verb.aim_prefer"):
 		exu_gm_draw(o)   # docs/202
+	if o.tags_all.has("verb.ty_hunter"):
+		_S(&"seg_typhon").ty_draw(o)   # 提丰挂钩（docs/402）：黑箭 / 陷阱 / 标记占位
 	for t in o._trigs():
 		if str(t.get("_tag", "")) == "trig.on_attack":
 			var cn := str(t.get("counter", ""))

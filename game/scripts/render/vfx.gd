@@ -332,7 +332,7 @@ func hit_react(e: Dictionary, crit: bool, weak: bool, hd: Dictionary = {}, dmg :
 	elif not dot and g.t - float(e.get("flash_at", -1000.0)) >= Bal.v("fx/flash_gap", 0.25):
 		# 12-07 用户「新的也在一直闪光」：小怪受击闪限频（同一只 0.25 秒内不重复闪、不续时），持续伤害不闪（同 Boss 口径）
 		e.flash_at = g.t
-		e.flash = maxf(float(e.get("flash", 0.0)), fl)
+		e.flash = maxf(float(e.get("flash", 0.0)), fl * Bal.v("fx/hit_flash_mul", 1.0))   # 审片演示可关（--bal=fx/hit_flash_mul=0），免得白闪盖住命中特效
 	# Boss 受击不压扁（用户 10-29「boss 受到攻击不变瘪」，docs/201）：中期 / 最终 Boss 各形态只留限频白闪；fx/boss_squash > 0 时按比例压，且两次至少隔 0.6 秒
 	if e.get("boss", false):
 		var bk: float = Bal.v("fx/boss_squash", 0.0)

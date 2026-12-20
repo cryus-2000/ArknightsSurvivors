@@ -204,6 +204,9 @@ static func shape_of(u) -> Dictionary:
 				return {"kind": "band", "o": c.pos, "d": u.aim_dir, "len": Bal.v("ult/sd_len", 1500.0), "hw": Bal.v("ult/sd_w", 920.0) * 0.5, "back": Bal.v("ult/sd_back", 200.0)}
 			"suzuran":
 				return {"kind": "band", "o": c.pos, "d": u.aim_dir, "len": Bal.v("ult/su_len", 900.0), "hw": Bal.v("ult/su_w", 1000.0) * 0.5, "back": Bal.v("ult/su_back", 150.0)}
+			"typhon":   # 巨箭 + 沿线空间涟漪的并集，近似成一条带（宽 = 涟漪直径，长 = 箭道 + 半个涟漪）
+				var trr: float = Bal.v("ult/ty_rip_r", 360.0)
+				return {"kind": "band", "o": c.pos, "d": u.aim_dir, "len": Bal.v("ult/ty_len", 1100.0) + trr * 0.5, "hw": trr * 0.92, "back": 0.0}
 			"saria":
 				return {"kind": "sector", "o": c.pos, "d": u.aim_dir, "r": r, "half": Bal.v("ult/sa_half", 1.05)}
 			"lappland":   # 朝前乱砍：扇形顶点在她身后 la_back，半径 la_fr + la_back、半角 la_half，和判定一致（11-02 扩大范围后预览跟着变）

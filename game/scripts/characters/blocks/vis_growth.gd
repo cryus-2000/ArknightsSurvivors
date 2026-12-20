@@ -478,7 +478,7 @@ static func draw(o) -> void:
 	var low: bool = quality() == "low"
 	var tc := _tint(o)
 	var sc: float = kn("shot_scale", 0.8)
-	var pxb: bool = str(o.id) in ["lumen", "eyjafjalla", "exusiai", "logos", "wisadel"] and _FXR.Pxp.owns_id(g, str(o.id))   # 转平面（docs/255 / 258 / 259 / 262 / 274）：流明光弹、逻各斯彗星、艾雅法拉熔岩块等由 fx_pxplane 画
+	var pxb: bool = str(o.id) in ["lumen", "eyjafjalla", "exusiai", "logos", "wisadel", "typhon"] and _FXR.Pxp.owns_id(g, str(o.id))   # 转平面（docs/255 / 258 / 259 / 262 / 274）：流明光弹、逻各斯彗星、艾雅法拉熔岩块等由 fx_pxplane 画
 	for b in ([] if pxb else v.bul):
 		var p: Vector2 = b.p + Vector2(0, SHOT_Y)
 		var d: Vector2 = b.v.normalized()

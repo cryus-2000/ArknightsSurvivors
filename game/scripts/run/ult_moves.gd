@@ -26,6 +26,8 @@ static func aim_kind(id: String) -> String:
 		return MB.aim_kind(id)
 	if MC.handles(id):
 		return MC.aim_kind(id)
+	if id == "typhon":   # 提丰「冰原的影子」（docs/404 §3，招式在 ult_op/typhon.gd）：方向类
+		return "dir"
 	return "point" if id in POINT_OPS else "none"
 
 
@@ -35,6 +37,8 @@ static func aim_r(id: String) -> float:
 		return MB.aim_r(id)
 	if MC.handles(id):
 		return MC.aim_r(id)
+	if id == "typhon":
+		return Bal.v("ult/ty_len", 1100.0)
 	match id:
 		"exusiai":
 			return Bal.v("ult/ex_r", 545.0)
@@ -65,6 +69,9 @@ static func start(u, o, aim: Vector2, dir: Vector2) -> Dictionary:
 			a = _OP("kaltsit")._ka_start(u, o, aim)
 		"ulpianus":
 			a = _OP("ulpianus")._ul_start(u, o, aim)
+		"typhon":
+			a = _OP("typhon").start(u, o, aim, dir)
+			a["k"] = "ty"
 		_:
 			if MB.handles(str(o.id)):
 				a = MB.start(u, o, aim, dir)
@@ -102,6 +109,8 @@ static func step(u, a: Dictionary, dt: float) -> bool:
 			return MB.step(u, a, dt)
 		"mc":
 			return MC.step(u, a, dt)
+		"ty":
+			return _OP("typhon").step(u, a, dt)
 	return _gen_step(u, a, o)
 
 

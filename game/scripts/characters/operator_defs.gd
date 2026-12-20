@@ -13,7 +13,8 @@ static var _ids: Array = []
 
 ## 暂不上线的干员（11-23 用户定：对外只放实装的 20 人；令 / 傀影 / 史尔特尔 / 夕 / 黍 / 菲亚梅塔 缺指挥语音、培养分支、帧条验收，留给后续主题）。
 ## 数据留在 data/characters，名单 / 名册 / 图鉴 / 选人 / 寻访都看不到；调试构建带 --allops 才列出（做这几人时用）
-const HIDDEN := ["dusk", "fiammetta", "ling", "phantom", "shu", "surtr"]
+## 12-21 合入萨米新干员提丰（docs/402「进池前」：缺图标 / 语音 / 档案 / 共享表）：同样先隐藏，进池时删掉这一项
+const HIDDEN := ["dusk", "fiammetta", "ling", "phantom", "shu", "surtr", "typhon"]
 
 static func list_ids() -> Array:
 	if _ids.is_empty():

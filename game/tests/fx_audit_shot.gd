@@ -23,6 +23,7 @@ func _ready() -> void:
 	var mode := -1
 	var w := 1280
 	var h := 720
+	var walk := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot_op="):
 			op = a.substr(10)
@@ -42,6 +43,8 @@ func _ready() -> void:
 			w = int(a.substr(9))
 		elif a.begins_with("--shot_h="):
 			h = int(a.substr(9))
+		elif a == "--shot_walk=1":
+			walk = true   # 技能期间也上下来回走（同 elite_demo_shot，验收边跑边射）
 	DirAccess.make_dir_recursive_absolute(dir)
 	vp = SubViewport.new()
 	vp.size = Vector2i(w, h)
@@ -52,6 +55,7 @@ func _ready() -> void:
 	game.demo_op = op
 	game.demo_nodes = -1
 	game.demo_sys.configure(stage, mode)
+	game.demo_sys.walk_force = walk
 	vp.add_child(game)
 	_emit_a = float(preload("res://scripts/core/balance.gd").v("fx/px_plane_emit", 0.8))
 
@@ -126,7 +130,7 @@ func _probe() -> String:
 				lz["shd"] = int(lz.get("shd", 0)) + 1
 	if "squad" in g and g.squad != null:
 		for o2 in g.squad.ops:
-			lz["op_" + str(o2.id)] = 1
+			lz["op_" + str(o2.id) + "@" + str(o2.anim_state().get("kind", ""))] = 1   # 本体当前帧条（查技能期间换动作）
 			for f2 in o2.get("pfx") if o2.get("pfx") is Array else []:
 				if str(f2.get("kind", "")) == "line" and f2.get("laser", false):
 					lz["lzline_" + str(o2.id)] = int(lz.get("lzline_" + str(o2.id), 0)) + 1

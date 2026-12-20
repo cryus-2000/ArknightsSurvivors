@@ -1,0 +1,4 @@
+{
+	"_doc": "docs/404 提丰转平面（fx/px_plane = 1）：颜色组给 Noita 颗粒、照地光与受击反应用；主形在 render/fx_pxplane_ty.gd 运行时逐美术像素画（紫色系，照原作 typhon.ab）",
+	"palette": {"dark": "#1e1030", "main": "#6b3fb3", "hot": "#d9c6ff", "accent": "#f6f0ff", "light": "#a57cf0", "flash": "#8a76b0"}
+}

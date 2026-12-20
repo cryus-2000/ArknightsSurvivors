@@ -1,0 +1,242 @@
+{
+ "id": "typhon",
+ "rig": "typhon.json",
+ "scale": 0.173,
+ "canvas": 192,
+ "colors": 96,
+ "_doc": "提丰帧条（11-21，docs/402 §6）：原作 Spine 3.8 char_2012_typhon（torappu）；巨弓拉满时最宽",
+ "outline": {
+  "color": "#140f18",
+  "mix": 0.55
+ },
+ "palette_protect": true,
+ "palette_alpha": 230,
+ "actions": {
+  "idle": {
+   "sample": {
+    "anim": "Idle",
+    "range": [
+     0,
+     6.0,
+     8
+    ]
+   },
+   "note": "Idle 6 秒整轨一循环"
+  },
+  "run": {
+   "fps": 13.333333,
+   "note": "原作无 Move 轨：run_trial 步态合成"
+  },
+  "attack": {
+   "sample": {
+    "anim": "Attack_Loop",
+    "times": [
+     1.7,
+     1.95,
+     2.15,
+     2.35,
+     0.034,
+     0.2,
+     0.5,
+     0.9
+    ],
+    "end": 1.2
+   },
+   "fire": 4,
+   "note": "Loop 后段拉弓 → OnAttack（0.033）放箭 → 收弓；出手 f4"
+  },
+  "move_attack": {
+   "mode": "move_attack",
+   "sample": {
+    "anim": "Attack_Loop",
+    "times": [
+     1.7,
+     1.95,
+     2.15,
+     2.35,
+     0.034,
+     0.2,
+     0.5,
+     0.9
+    ],
+    "end": 1.2
+   },
+   "dens": [
+    1
+   ],
+   "fire": 4,
+   "note": "边跑边射（只出 @1x）"
+  },
+  "skill": {
+   "sample": {
+    "anim": "Skill_3_Begin",
+    "range": [
+     0,
+     1.0,
+     8
+    ]
+   },
+   "note": "S3 起手 / 终结技拉弓"
+  },
+  "s3loop": {
+   "sample": {
+    "anim": "Skill_3_Loop",
+    "times": [
+     4.45,
+     4.55,
+     4.65,
+     4.75,
+     0.034,
+     0.12,
+     0.22,
+     0.32
+    ],
+    "end": 0.4
+   },
+   "fire": 4,
+   "note": "S3 每轮箭雨（OnAttack 0.033）：只取举弓蓄力 → 放箭 → 回到举弓（与 s3idle 同姿势衔接）；11-24 用户：原来截在压低→再举那段，看着拉两次弓"
+  },
+  "s2perm": {
+   "sample": {
+    "anim": "Skill_2_2_Idle",
+    "range": [
+     0,
+     8.0,
+     8
+    ]
+   },
+   "note": "S2 永久态待机"
+  },
+  "hurt": {
+   "sample": {
+    "anim": "Die",
+    "times": [
+     0.05,
+     0.12
+    ],
+    "end": 0.2
+   },
+   "note": "原作无受击轨：取 Die 开头两帧"
+  },
+  "death": {
+   "sample": {
+    "anim": "Die",
+    "range": [
+     0,
+     0.9,
+     8
+    ],
+    "inclusive": true,
+    "end": 1.0
+   },
+   "note": "Die 全程"
+  },
+  "entry": {
+   "sample": {
+    "anim": "Start",
+    "range": [
+     0,
+     1.0,
+     8
+    ],
+    "inclusive": true,
+    "end": 1.125
+   },
+   "note": "Start 全程"
+  },
+  "s2atk": {
+   "sample": {
+    "anim": "Skill_2_2_Loop",
+    "times": [
+     1.75,
+     1.95,
+     2.1,
+     2.25,
+     0.034,
+     0.2,
+     0.45,
+     0.62,
+     0.8,
+     0.98,
+     1.18,
+     1.4
+    ],
+    "end": 1.4
+   },
+   "fire": 4,
+   "note": "S2 期间普攻（原作 Skill_2_2_Loop）：0–3 端平瞄准、4 放箭（OnAttack 0.033）、5–11 收弓 → 巨弓甩过头顶换箭 → 再端平（11-23 加到 12 帧，放箭后按时间播完）"
+  },
+  "s2begin": {
+   "sample": {
+    "anim": "Skill_2_2_Begin",
+    "range": [
+     0,
+     0.667,
+     4
+    ]
+   },
+   "note": "S2 开启：换成平端巨弓的架势"
+  },
+  "s3idle": {
+   "sample": {
+    "anim": "Skill_3_Idle",
+    "range": [
+     0,
+     8.0,
+     8
+    ]
+   },
+   "note": "S3 期间待机（半跪）"
+  },
+  "move_s2atk": {
+   "mode": "move_attack",
+   "sample": {
+    "anim": "Skill_2_2_Loop",
+    "times": [
+     1.75,
+     1.95,
+     2.1,
+     2.25,
+     0.034,
+     0.2,
+     0.45,
+     0.62,
+     0.8,
+     0.98,
+     1.18,
+     1.4
+    ],
+    "end": 1.4
+   },
+   "dens": [
+    1
+   ],
+   "fire": 4,
+   "mouth_ref": "s2atk",
+   "note": "S2 期间边跑边射（11-24 用户：技能期间要跑动动作；只出 @1x，同 move_attack 口径）"
+  },
+  "move_s3loop": {
+   "mode": "move_attack",
+   "sample": {
+    "anim": "Skill_3_Loop",
+    "times": [
+     4.45,
+     4.55,
+     4.65,
+     4.75,
+     0.034,
+     0.12,
+     0.22,
+     0.32
+    ],
+    "end": 0.4
+   },
+   "dens": [
+    1
+   ],
+   "fire": 4,
+   "mouth_ref": "s3loop",
+   "note": "S3 期间边跑边射（11-24 用户：S3 也做跑动）"
+  }
+ }
+}
