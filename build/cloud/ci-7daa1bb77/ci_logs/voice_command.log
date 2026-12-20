@@ -1,0 +1,2097 @@
+# voice_command
+# 参数：--headless --path /work/repo/game res://tests/voice_command_test.tscn -- --regression --seed=1
+# 用时 6 秒；结束时全机 Godot 8 个
+
+## stdout
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+VOICE COMMAND checks=179 failures=0
+
+
+## stderr
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _voice_stream (res://scripts/sfx.gd:956)
+       [4] _channel_rules (res://tests/voice_command_cases.gd:203)
+       [5] run (res://tests/voice_command_cases.gd:126)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] voice (res://scripts/sfx.gd:1121)
+       [4] _channel_rules (res://tests/voice_command_cases.gd:210)
+       [5] run (res://tests/voice_command_cases.gd:126)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] voice (res://scripts/sfx.gd:1121)
+       [4] _channel_rules (res://tests/voice_command_cases.gd:212)
+       [5] run (res://tests/voice_command_cases.gd:126)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] voice (res://scripts/sfx.gd:1121)
+       [4] _channel_rules (res://tests/voice_command_cases.gd:238)
+       [5] run (res://tests/voice_command_cases.gd:126)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _voice_stream (res://scripts/sfx.gd:956)
+       [4] _ult_mute (res://tests/voice_command_cases.gd:176)
+       [5] run (res://tests/voice_command_cases.gd:127)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _voice_stream (res://scripts/sfx.gd:956)
+       [4] _ult_mute (res://tests/voice_command_cases.gd:176)
+       [5] run (res://tests/voice_command_cases.gd:127)
+       [6] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+ERROR: Can't use get_node() with absolute paths from outside the active scene tree.
+   at: get_node_or_null (scene/main/node.cpp:1910)
+   GDScript backtrace (most recent call first):
+       [0] _voice_trim (res://scripts/sfx.gd:897)
+       [1] _voice_load (res://scripts/sfx.gd:984)
+       [2] _voice_file (res://scripts/sfx.gd:978)
+       [3] _pool_rules (res://tests/voice_command_cases.gd:260)
+       [4] run (res://tests/voice_command_cases.gd:128)
+       [5] _ready (res://tests/voice_command_test.gd:7)
+

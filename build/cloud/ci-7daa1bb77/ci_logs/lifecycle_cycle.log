@@ -1,0 +1,53 @@
+# lifecycle_cycle
+# 参数：--headless --path /work/repo/game res://tests/lifecycle_cycle_test.tscn -- --regression --seed=1 --op=skadi --squad=kaltsit
+# 用时 52 秒；结束时全机 Godot 7 个
+
+## stdout
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=10
+PF RUNRELEASE tex=1231 audio=0
+LIFECYCLE cycle  1 nodes=68 orphans=0 objects=2810 resources=530 art=0 mem=285.2MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  2 nodes=68 orphans=0 objects=2837 resources=530 art=0 mem=286.1MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  3 nodes=68 orphans=0 objects=2853 resources=530 art=0 mem=286.4MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  4 nodes=68 orphans=0 objects=2862 resources=530 art=0 mem=286.5MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  5 nodes=68 orphans=0 objects=2873 resources=530 art=0 mem=286.7MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  6 nodes=68 orphans=0 objects=2885 resources=530 art=0 mem=287.0MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  7 nodes=68 orphans=0 objects=2887 resources=530 art=0 mem=287.2MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=8
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  8 nodes=68 orphans=0 objects=2896 resources=530 art=0 mem=287.4MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle  9 nodes=68 orphans=0 objects=2903 resources=530 art=0 mem=287.5MiB tex=0.0MiB
+PF OUTRUN dropped=42
+PF FXLAZY t=0.0 kaltsit n=6 ms=7
+PF RUNRELEASE tex=1230 audio=0
+LIFECYCLE cycle 10 nodes=68 orphans=0 objects=2907 resources=530 art=0 mem=287.7MiB tex=0.0MiB
+LIFECYCLE 提示：第 3 轮起对象数逐轮上涨（可能是缓慢泄漏，容差内未判失败）
+LIFECYCLE CYCLE failures=0
+
+
+## stderr
+
