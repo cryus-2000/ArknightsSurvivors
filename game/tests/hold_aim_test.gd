@@ -7,6 +7,7 @@ extends Node
 ##   D 触屏瞄准键拖向左（touch_atk / touch_atk_dir）：L 掉血
 ##   E 松手：瞄准状态立即消失（aim_held 为假），再打又回到 R
 ## 凯尔希（普攻是命令 Mon3tr，support 形状）不断言出招事件，只看木桩掉血（B / D 是 Mon3tr 扑向左边那只）。
+## 设计上这时本来不普攻的（积木 mode no_attack 在这段里生效过，如圣聆初雪「守阵：放出永久 S2 前不攻击」，本测试压住技能）不断言 C 的出招事件（12-21）。
 ## 用法：godot --headless --path game res://tests/hold_aim_test.tscn -- --regression --balance --seed=1 --op=<id>
 ## 全部通过时打印 "HOLD AIM <id> failures=0"。
 
@@ -45,7 +46,7 @@ func _ready() -> void:
 	if r.aim != Vector2.ZERO:
 		ok(r.aim.dot(Vector2.LEFT) > 0.99, "%s B 按住瞄准朝左：这一击的方向朝左（%s）" % [id, r.aim])
 	r = await run_case(false, Vector2.RIGHT, false, 90)
-	if not is_support:
+	if not is_support and not r.blocked:
 		ok(r.events >= 1, "%s C 空场按住瞄准：照常出招（%d 次）" % [id, r.events])
 	r = await run_case(true, Vector2.LEFT, true, 150)
 	ok(r.dmg_l > 0.0, "%s D 触屏瞄准键拖向左：左边木桩掉血（右 %.0f / 左 %.0f）" % [id, r.dmg_l, r.dmg_r])
@@ -106,6 +107,7 @@ func run_case(enemy: bool, aim: Vector2, touch: bool, steps: int) -> Dictionary:
 	var events := 0
 	var last_n: int = o.atk_n + int(o.get("far_n"))
 	var seen_aim := Vector2.ZERO
+	var blocked := false   # 这段里积木把普攻关掉过（mode no_attack，设计上不普攻）
 	for k in steps:
 		o.sp = [-100000.0, -100000.0, -100000.0]   # 不放技能，只看普攻
 		if enemy:
@@ -115,6 +117,7 @@ func run_case(enemy: bool, aim: Vector2, touch: bool, steps: int) -> Dictionary:
 				pair[0].hp = maxf(pair[0].hp, 1.0)
 			g.enemies_sys.build_grid()
 		g._update(DT)
+		blocked = blocked or bool(o.no_attack)
 		if o.atk_aim != Vector2.ZERO:
 			seen_aim = o.atk_aim
 		var now_n: int = o.atk_n + int(o.get("far_n"))
@@ -125,10 +128,10 @@ func run_case(enemy: bool, aim: Vector2, touch: bool, steps: int) -> Dictionary:
 	g.doctor.touch_atk = false
 	g.doctor.touch_atk_dir = Vector2.ZERO
 	g.touch.active = false
-	var out := {"events": events, "aim": seen_aim,
+	var out := {"events": events, "aim": seen_aim, "blocked": blocked,
 		"dmg_r": hp_r - float(dm_r.get("hp", hp_r)) if enemy else 0.0,
 		"dmg_l": hp_l - float(dm_l.get("hp", hp_l)) if enemy else 0.0}
-	print("CASE enemy=%s aim=%s touch=%s -> events=%d aim_seen=%s dmg_r=%.0f dmg_l=%.0f" % [enemy, aim, touch, events, seen_aim, out.dmg_r, out.dmg_l])
+	print("CASE enemy=%s aim=%s touch=%s -> events=%d aim_seen=%s dmg_r=%.0f dmg_l=%.0f%s" % [enemy, aim, touch, events, seen_aim, out.dmg_r, out.dmg_l, " no_attack" if blocked else ""])
 	return out
 
 
