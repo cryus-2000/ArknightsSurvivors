@@ -233,6 +233,7 @@
 | [279_audio_source_inventory](279_audio_source_inventory.md) | 279 音频来源清单（11-05，备查） | 参考 | game/audio 620 个：原作客户端 336（音效 99 + 语音 237）、授权录音 83、程序合成 178、Suno 配乐 22、待查 1（musi |
 | [285_web_shrink_1106](285_web_shrink_1106.md) | 网页包体：拆账与压缩（11-06 方案为正文；10-28 再压缩评估、11-07 Toy 包白占盘点见附录） | 参考 | 包体预算拆账（部署先读） |
 | [327_pv_style_guide_1108](327_pv_style_guide_1108.md) | 鹰角 PV 风格规范（给本作宣传 PV 用） | 参考 | PV 用 |
+| [438_ref_video_bv1qtk8zme9k](438_ref_video_bv1qtk8zme9k.md) | 参考视频拆解：BV1qTk8zME9k 数值讲解片（2026-12-08） | 参考 | 讲解视频手法（VS 分屏等，与 PV 规矩冲突处已标）+ 数值方法对照；对合约 PV / 带人声宣传视频的借鉴 |
 
 
 ### 萨米与新主题（12-01 整合分支并入）
