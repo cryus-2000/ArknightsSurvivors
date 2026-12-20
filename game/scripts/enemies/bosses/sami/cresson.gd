@@ -24,9 +24,16 @@ func _gap(e: Dictionary) -> float:
 	return [6.0, 4.5, 3.5][clampi(act_i(e), 0, 2)]
 
 
+## 12-07 协调人审片（苗圃 25 秒后铺满、没路走）：它自己的苗圃同时最多 NURSERY_MAX 块，多了先挤掉最旧的（花墓自己结算、不在表里）
+const NURSERY_MAX := 6
+
+
 func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	var km = kingdoms()
 	if km != null:
+		var mine: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id))
+		while mine.size() >= NURSERY_MAX:
+			km._remove(mine.pop_front(), false)
 		var nk: Dictionary = km.add(p, r, "nursery", e, life)
 		nk.dps = 0.03
 
@@ -79,18 +86,18 @@ func _stardust(e: Dictionary) -> void:
 		return
 	if g.t < float(e.get("sd_t", 0.0)):
 		return
-	e.sd_t = g.t + (0.9 if act_i(e) >= 2 else 1.2)   # 11-30 结局密度：1.6 / 1.2 → 1.2 / 0.9 秒
+	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6)   # 12-07 协调人审片（25 秒后紫弹 + 苗圃铺满）：回到 1.6 / 1.2 秒（11-30 曾压到 1.2 / 0.9）
 	var km = kingdoms()
 	if km == null:
 		return
 	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
 	ns.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
 	var i := 0
-	for k in ns.slice(0, 10):   # 最近 4 块 → 10 块
+	for k in ns.slice(0, 3):   # 12-07：最近 10 块 → 3 块（场上同时约 100 枚 → 约 15 枚，读得出「从苗圃里飘出来」）
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
-		for sd in [-0.3, 0.0, 0.3]:   # 每块 2 → 3 枚，单发 5% → 3.5%
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 4.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})
+		for sd in [-0.2, 0.2]:   # 12-07：每块 3 → 2 枚（一对对飘出）
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})   # 12-07：飞 4 → 3 秒
 		i += 1
 
 
@@ -136,7 +143,7 @@ func _land(e: Dictionary) -> void:
 	later(e, 0.5, _implode.bind(e, land))
 	later(e, 1.2, func():
 		for k in 2:
-			_nursery_merge(e, land + Vector2.from_angle(TAU * k / 2.0 + g.t) * 110.0, 60.0, 20.0))
+			_nursery_merge(e, land + Vector2.from_angle(TAU * k / 2.0 + g.t) * 110.0, 60.0, 12.0))   # 12-07：落地苗圃留 20 → 12 秒
 
 
 ## ---- 设施
@@ -295,9 +302,9 @@ func _petal_wind_go(e: Dictionary, a: float) -> void:
 			if k.kind == "nursery" and int(k.owner_id) == int(e.id) and k.pos.distance_to(e.pos) < 480.0 and absf(angle_difference((k.pos - e.pos).angle(), a)) < PI / 4.0:
 				k["grow"] = {"r0": float(k.r), "r1": minf(150.0, float(k.r) + 60.0), "t0": g.t}
 				grown += 1
-				if grown <= 4:
-					for i in 4:
-						var aa: float = (k.pos - e.pos).angle() + lerpf(-0.6, 0.6, i / 3.0)
+				if grown <= 2:   # 12-07 协调人审片（场上紫弹太多）：飘花瓣的苗圃 4 → 2 块、每块 4 → 3 片
+					for i in 3:
+						var aa: float = (k.pos - e.pos).angle() + lerpf(-0.6, 0.6, i / 2.0)
 						shot(e, k.pos + Vector2.from_angle(aa) * (float(k.r) + 50.0), aa, 120.0, 1, 0.05, {"turn": 1.0 if i % 2 == 0 else -1.0, "turn_until": 0.8, "life": 1.6})
 	if grown == 0:
 		var p: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.4

@@ -999,6 +999,13 @@ var quiet := false   # 静默击杀（arch_review_1029 P1-3 / docs/198 §7.4）�
 func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if e.dead or e.get("friendly", false):
 		return
+	var dto = e.get("dmg_to")
+	if dto is Dictionary:
+		# 代受击部件（12-18 意志冰根，docs/393 §19.3）：打它的伤害原样转给本体（本体的防御 / 受伤倍率 / 卡点照常结算），部件自己不掉血
+		e["hurt_t"] = g.t
+		if not dto.dead:
+			_damage(dto, dmg, h)
+		return
 	if _pdm < 0.0:
 		_pdm = Bal.v("squad/player_dmg_mult", 1.0)   # 危机合约「火力管制」（docs/425 #13）：全队造成的伤害倍率，只乘伤害、不乘治疗；缺省 1
 	dmg *= _pdm

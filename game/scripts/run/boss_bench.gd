@@ -97,6 +97,7 @@ func on_lose(amount: float, boss := false) -> void:
 			var sk: String = str(g.dmg_src) + ("/" + str(g.trial.move) if g.trial.move != "" else "")
 			if str(g.dmg_src) == "bullet":
 				sk = "bullet_" + str(g.telemetry.hit_type)   # 敌弹按发射者分开记（11-26：原来 Boss 弹和普通怪弹都记成 bullet）
+			var sk_b: String = sk + ("@" + str(snappedf(float(g.get_meta("bench_pct")), 0.001)) if g.has_meta("bench_pct") else "")   # 12-19 单发分布按招式 pct 分开
 			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
 			f["hits"] = int(f.get("hits", 0)) + 1   # 12-02 受击次数（每次实际扣血算一次；按来源另记 hn）
 			if not f.has("hn"):
@@ -107,6 +108,11 @@ func on_lose(amount: float, boss := false) -> void:
 			if not f.has("hit_max"):
 				f["hit_max"] = {}
 			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, g.max_hp))   # 单发最大（查单发上限 40%；12-02 按受击当时的最大生命算，和 combat 的 40% 钳同口径）
+			if not f.has("hbin"):
+				f["hbin"] = {}
+			if not f.hbin.has(sk_b):
+				f.hbin[sk_b] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+			f.hbin[sk_b][mini(8, int(amount / maxf(1.0, g.max_hp) * 20.0 + 0.001))] += 1   # 12-19 单发分布：每 5% 一档（占当时最大生命），末档 = 40% 封顶
 
 
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
@@ -118,8 +124,17 @@ func boss_hit(e: Dictionary, eff: float) -> void:
 	for f in fights:
 		if not f.done and f.targets.any(func(x): return is_same(x, e)):
 			f.dmg += eff
+			var mk: String = _seg(e)   # 12-18 秒伤诊断：按 Boss 当前招式段分伤害
+			f.dseg[mk] = float(f.dseg.get(mk, 0.0)) + eff
 			if brk:
 				f.dmg_brk += eff
+
+
+## 秒伤诊断用的招式段：出手后 4 秒内记到这一招，其余记「间隙」
+func _seg(e: Dictionary) -> String:
+	if g.t - float(e.get("move_t", -99.0)) < 4.0 and str(e.get("move_name", "")) != "":
+		return str(e.move_name)
+	return "间隙"
 
 
 ## 刷怪器决定好这一批 Boss、刷出之前调（spawner.update）；返回实际要刷的种类
@@ -137,7 +152,7 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "moves": {}, "src": {}})
+		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "blk0": int(g.telemetry.blocks), "sha0": float(g.telemetry.shield_abs), "heal0": _heal_sum(), "shmax0": int(g.shield_max), "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
 	if on:
 		stage = 2
 	return group
@@ -185,6 +200,16 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), ph, snappedf(g.t - float(f.t0), 0.1)])
 		if bh_any:
 			f.brk_t += dt
+		# 12-18 秒伤诊断：各招式段时长、队长到最近目标 Boss 的距离分布（<150 / 150–300 / 300–500 / ≥500）
+		var live_t: Array = f.targets.filter(func(x): return not x.dead)
+		if not live_t.is_empty() and dt > 0.0:
+			var e0: Dictionary = live_t[0]
+			var mk2: String = _seg(e0)
+			f.tseg[mk2] = float(f.tseg.get(mk2, 0.0)) + dt
+			var dmin := 1e9
+			for x in live_t:
+				dmin = minf(dmin, (x.pos as Vector2).distance_to(g.ppos))
+			f.dist[0 if dmin < 150.0 else (1 if dmin < 300.0 else (2 if dmin < 500.0 else 3))] += dt
 		# 终结技 Q（docs/435 §4、spec/boss §10 第 5 条，12-04）：这一帧新放的 Q 次数；放的那一刻这场 Boss 是否在破绽里
 		var qn: int = _q_count()
 		if qn > int(f.q_n):
@@ -294,10 +319,13 @@ func _finish(f: Dictionary, res: String) -> void:
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
 		"thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
+		"shield_max0": int(f.get("shmax0", 0)), "blocks": int(g.telemetry.blocks) - int(f.get("blk0", 0)),   # 12-18 意志 v10 查认知 18：这场护盾抵挡次数 / 抵挡掉的原始伤害 / 有效治疗（占最大生命）
+		"shield_abs_pct": snappedf((float(g.telemetry.shield_abs) - float(f.get("sha0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
+		"heal_pct": snappedf((_heal_sum() - float(f.get("heal0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "hbin": f.get("hbin", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))
@@ -355,12 +383,48 @@ func _write_snap(slot: int, group: Array) -> void:
 	var name: String = rec_prefix.get_file() + "_slot%d" % slot
 	var s := {"name": name, "slot": slot, "t": g.t, "real_group": group, "seed": seed, "args": args, "events": events.duplicate(true),
 		"rng": str(g.rng.state), "rng_spawn": str(g.rng_spawn.state), "vars": vars, "objs": objs, "mobs": mobs, "mires": mires,
-		"leader": str(g.ch.id) if g.ch != null else "", "hp": g.hp, "max_hp": g.max_hp, "growth": g.growth.duplicate(), "fp": fingerprint()}
+		"leader": str(g.ch.id) if g.ch != null else "", "hp": g.hp, "max_hp": g.max_hp, "growth": g.growth.duplicate(), "fp": fingerprint(), "mech": _mech_state()}
 	var f := FileAccess.open(rec_prefix + "_slot%d.json" % slot, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(s))
 		f.close()
 	print("BENCHSNAP slot=%d t=%.1f group=%s events=%d mobs=%d" % [slot, g.t, "+".join(group), events.size(), mobs.size()])
+
+
+## 主题机制的长期状态（12-18 意志 v9 测试台 fp 18/18：萨米坍缩等级 / 范式、手里的密文板、祭坛层数没进快照，
+## 还原后技力回复 +60–80%、伤害 / 减伤、最大生命 +3% × n 全丢，Boss 打得慢）。只存这些机制里跨整局累计的变量；进行中的时机 / 画面不存
+const MECH_VARS := {
+	"collapse": ["value", "level", "slots", "_stage", "_stage_kingdom", "_gates"],
+	"relics": ["altar_n", "ode_n", "_once", "_last_collapse"],
+	"totem": ["hand", "uses", "drops", "_wid", "_deals", "_seen_elites", "_started"],
+}
+
+
+func _mech_state() -> Dictionary:
+	var out := {}
+	for mid in MECH_VARS:
+		var m = g.mech(mid) if g.has_method("mech") else null
+		if m == null:
+			continue
+		var d := {}
+		for k in MECH_VARS[mid]:
+			if k in m:
+				d[k] = var_to_str(m.get(k))
+		out[mid] = d
+	return out
+
+
+func _restore_mech() -> void:
+	var ms: Dictionary = snap.get("mech", {})
+	for mid in ms:
+		var m = g.mech(str(mid)) if g.has_method("mech") else null
+		if m == null:
+			continue
+		for k in ms[mid]:
+			if k in m:
+				m.set(k, str_to_var(str(ms[mid][k])))
+		if m.has_method("_apply"):
+			m._apply()   # 坍缩范式：技力回复块（sami_chaos）、国度块数按还原后的范式重挂
 
 
 ## 核对用：还原后与快照逐项比较（不一致的项写进 BENCH 的 fp_diff）
@@ -382,7 +446,8 @@ func fingerprint() -> Dictionary:
 		var row: Array = []
 		for m in g.stats._mods[k]:
 			var src := str(m.source)
-			if src != "beacon_zone" and src != "relic_haste" and not src.begins_with("blk"):   # 站位 / 叠层类临时修正：开战后按局内规则重建，不比
+			var tmp: bool = src.begins_with("lshape:") or src == "command" or (src.begins_with("totem_") and not src.begins_with("totem_perm_"))   # 后期形态每帧重挂 / 突击加成 / 站在密文板时机里的临时加成
+			if src != "beacon_zone" and src != "relic_haste" and not src.begins_with("blk") and not tmp:   # 站位 / 叠层类临时修正：开战后按局内规则重建，不比
 				row.append("%d|%s|%s|%s" % [int(m.op), str(snappedf(float(m.value), 0.0001)), src, str(m.scope)])
 		row.sort()
 		if not row.is_empty():
@@ -429,6 +494,7 @@ func _restore() -> void:
 		var m = str_to_var(str(ms))
 		if m is Dictionary:
 			g.mires.append(m)
+	_restore_mech()
 	_backfill_mods()
 	g.pickups.sync_level_pickup()   # 拾取范围随等级（来源「等级」）：等级是直接写回的，不经过升级
 	g.rfx._fuse_sync()              # 源石锭熔铸的伤害加成按恢复后的熔铸池重算
@@ -519,7 +585,7 @@ func apply_build(s: Dictionary) -> void:
 
 ## 局中按击杀 / 击败 Boss / 放技能累加、又不经过上面那批函数的长期修正（如「生还者合约」每击败一只 Boss +20%、
 ## 叠层藏品）：按快照指纹里逐条的修正补齐缺的那几条（只补藏品与事件来源；临时减益、站位加成不补）
-const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:"]
+const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:", "totem_perm_", "sami_altar", "sami_chaos"]
 
 
 func _backfill_mods() -> void:
@@ -576,3 +642,10 @@ func _replay(kind: String, a: Array) -> void:
 ## 与 Cfg.dev_args 同口径（只在 debug 构建读命令行）；不直接引用 Cfg：settings.gd → relic_db → … → 本脚本 → Cfg 会循环编译失败（-s 测试里 core 挂）
 static func _dev_args() -> PackedStringArray:
 	return OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()
+
+
+func _heal_sum() -> float:
+	var t := 0.0
+	for k in g.heal_log:
+		t += float(g.heal_log[k])
+	return t

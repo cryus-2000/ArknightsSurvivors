@@ -45,12 +45,18 @@ func setup_preview_phase2(e: Dictionary) -> void:
 func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
 	var o2: Dictionary = o.duplicate()
 	var bc: float = Bal.v("boss/bul_cap_" + str(e.type), 0.0)   # 11-26：弹体单发另封顶（比招式低，免得几发小弹叠成秒杀）
-	var dv: float = minf(pd(e, pct), bc * g.max_hp) if bc > 0.0 else pd(e, pct)
+	var pb: float = pct * Bal.v("boss/bul_x_" + str(e.type), 1.0)   # 12-19 弹体单独倍率（缺省 1；意志 v11 用）
+	var dv: float = minf(pd(e, pb), bc * g.max_hp) if bc > 0.0 else pd(e, pb)
 	o2["mult"] = dv / maxf(0.01, e.dmg) / maxf(0.01, Bal.v("boss/mid_pattern_dmg", 0.7) * Bal.v("enemy/bullet_dmg_mult", 0.75))
 	var n0: int = g.ebullets.size()
 	MC.shot(g, e, pos, ang, spd, tier, o2)
 	if g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["born"] = g.t   # 测试台拍点统计用（boss_bench.gd _beat_stat）
+	if o.has("bshape") and g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["bshape"] = o.bshape
+		g.ebullets[g.ebullets.size() - 1]["bR"] = float(o.get("bR", 6.0))
+	if o.get("no_extend", false) and g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["no_extend"] = true   # 12-18：余波弹按招里写的寿命散掉（不被最终 Boss 场地冻结续命飞到场边）
 	if o.get("small", false) and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
 
@@ -129,11 +135,13 @@ func hit_now(e: Dictionary, pos: Vector2, r: float, pct: float, x := {}) -> bool
 	var hp0: float = g.hp
 	var w := {"shape": "circle", "pos": pos, "r": r, "owner": e, "dmg": pd(e, pct), "act": "lob", "corrode": 0.0}
 	w.merge(x, true)
+	g.set_meta("bench_pct", pct)   # 12-19 测试台按招式 pct 分开记单发（boss_bench on_lose）
 	g.tele.warn_damage(w)
+	g.remove_meta("bench_pct")
 	return g.hp < hp0
 
 
-## ---- 临时障碍（冰桩 / 冰峰 / 冰柱，docs/393 §11.10）：e.obst = [{pos, r, until}]；挡队长走路（每帧推出去），也挡 Boss 自己的弹
+## ---- 临时障碍（冰桩 / 冰峰 / 冰柱，docs/393 §11.10）：e.obst = [{pos, r, until}]；只挡队长走路（每帧推出去）；12-16 用户：招式不受地形影响，不再挡 Boss 的弹
 func add_obst(e: Dictionary, pos: Vector2, r: float, life: float) -> void:
 	if not e.has("obst"):
 		e["obst"] = []
@@ -149,12 +157,6 @@ func obst_tick(e: Dictionary) -> void:
 		var rr: float = float(o.r) + 10.0
 		if d.length() < rr:
 			g.ppos = o.pos + (d.normalized() if d.length() > 0.1 else Vector2.DOWN) * rr
-	for b in g.ebullets:
-		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id):
-			for o in e.obst:
-				if b.pos.distance_to(o.pos) < float(o.r):
-					b.life = 0.0
-					break
 
 
 func obst_at(e: Dictionary, p: Vector2, pad := 0.0) -> bool:
@@ -309,8 +311,8 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 						src = ns[k % ns.size()].pos
 				shot(e, src, float((k * 137) % 360) * PI / 180.0, 70.0, 1, 0.04, {"turn": 0.8 if k % 2 == 0 else -0.8, "life": 7.0, "small": true})
 		"sand":
-			while float(e.amb_acc) >= 1.6:   # 每 1.6 秒一行 7 粒，自西向东 110，行内留一个空位
-				e.amb_acc = float(e.amb_acc) - 1.6
+			while float(e.amb_acc) >= 3.2:   # 每 3.2 秒一股（12-07 协调人审片：双王总量减半，1.6 → 3.2），自西向东 110
+				e.amb_acc = float(e.amb_acc) - 3.2
 				k += 1
 				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
 				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
@@ -386,6 +388,8 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 	if g.mech("fx") != null and str(e.type) in FX_WARN:
 		d["skin0"] = d.get("skin", "")
 		d["skin"] = "sami_blade"
+		if shape == "line" and str(e.type) in ["blade", "wanderer"]:
+			d["mark_rim"] = false   # 12-07 协调人审片（游荡者 3:44 / 3:51 / 4:11）：敌方标记外缘在长条上是直角细线框（12-03 已否）；判定范围由统一预警实底 + 收缩边交代
 	var w: Dictionary = super(e, shape, dur, d)
 	# 出手帧对齐（docs/429 第 6 项 A④）：结局 Boss 带名字的招式预警自动按结算时刻 pose（只写画面字段 sfx_pose，不抽随机数）；
 	# 脚本已先手写了 pose 且还没出手的不覆盖；利刃 / 游荡者由 mech_fx 自己对齐，雪祀每招已手写

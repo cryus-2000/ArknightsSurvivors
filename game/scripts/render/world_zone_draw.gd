@@ -351,7 +351,10 @@ static func draw_storm_ground(wv: W) -> void:
 		_storm_ring(wv, g.wcv, [[-40.0, _scr(g, shade, 0.0)], [-6.0, _scr(g, shade, sha)], [6.0, _scr(g, shade, 0.0)]])
 	# 渐白底：没有硬线，往外越来越白（能见度衰减）
 	# 11-20：圈内 120 像素起就开始泛白（雪地直接过渡到白茫茫，不出现「灰地 + 白墙」的对比环）
-	_storm_ring(wv, g.wcv, [[-120.0, _scr(g, wall, 0.0)], [-40.0, _scr(g, wall, 0.22)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
+	# 12-03：圈内泛白起点 / 强度可由主题调（萨米：Boss 战弹幕可读性优先，圈内只留 40 像素、0.1）
+	var iw0: float = float(zl.get("inner_from", -120.0))
+	var iwa: float = float(zl.get("inner_a", 0.22))
+	_storm_ring(wv, g.wcv, [[iw0, _scr(g, wall, 0.0)], [minf(-10.0, iw0 + 80.0), _scr(g, wall, iwa)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
 	var wd: Vector2 = Vector2(1.0, -0.12)   # 贴图坐标随时间正向走 = 画面上向左（略向下）横扫
 	# 远山剪影：只在风雪深处若隐若现（圈外 120 像素起渐显，最多 0.5）
 	_storm_tex(wv, _stex(str(tx.get("sil", ""))), 0.45, wd * 6.0, 760.0, _scr(g, zl.get("sil_col", [0.92, 0.94, 0.97]), 1.0), [[120.0, 0.0], [420.0, 0.5]])

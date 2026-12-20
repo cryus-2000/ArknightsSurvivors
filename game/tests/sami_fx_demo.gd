@@ -294,6 +294,17 @@ func _ai_run() -> void:
 func _ai_moves(sc, b: Dictionary) -> Array:
 	var out: Array = []
 	for m in sc.all_moves(b):
+		if b.type == "will" and str(m[0]) == "冰凌" and "--will_all" not in OS.get_cmdline_user_args():
+			continue   # 12-16 协调人：只演 12-09 定稿招表（三幕各 4 招 + 叹息段崩落 / 寒息 / 叹息）；冰凌是平静段主拍，不单列
+		if b.type == "will" and str(m[0]) == "自然涌动":
+			var fn: Callable = m[4]
+			out.append([b, "自然涌动", func(e, d, l):
+				if g.squad.ops.filter(func(o): return not o.is_leader).is_empty():
+					var mate = g.squad.add("lappland", false)   # 自然涌动只选队友：演示里先补一名队友站在队长身边
+					if mate != null:
+						mate.pos = g.ppos + Vector2(-45, 45)
+				return fn.call(e, d, l)])
+			continue
 		out.append([b, str(m[0]), m[4]])
 	if b.type == "shaman":
 		# 反自然馈赠（主轴，平时每 15 秒自动）：演示里先在雪祀身侧摆一串慢走的小怪（间距约 95，折线），再立刻放一次
@@ -312,7 +323,7 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 			for bb in e.get("balls", []):
 				bb.t0 = g.t + 0.8
 			return 4.5])
-	if b.type == "will":
+	if b.type == "will" and "--will_all" in OS.get_cmdline_user_args():
 		# 震落（docs/392 §18）：演示里直接让队长站到最近一棵银凇身后、砸碎它（正式局靠瞄队长的冰凌落到树上）
 		out.append([b, "震落", func(e, _d, _l):
 			var best = null
@@ -384,11 +395,27 @@ func _ai_group(key: String) -> void:
 			plan.append(m)
 	var ang := PI * 0.5
 	var next_t: float = g.t + 1.8
+	if key == "will" and "--will_all" not in OS.get_cmdline_user_args():
+		var mate0 = g.squad.add("lappland", false)   # 自然涌动只选队友：开场先补一名队友，入队那 3 秒多的登场态在第一招前走完（录像剪掉这段）
+		if mate0 != null:
+			mate0.pos = g.ppos + Vector2(-45, 45)
+		next_t = g.t + 5.5
 	var mi := 0
 	var cur := ""
 	var end_t := INF
+	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
+	var tail := 2.5
+	for a2 in OS.get_cmdline_user_args():
+		if a2.begins_with("--tail="):
+			tail = float(a2.substr(7))   # 最后一招后再录几秒（常驻条要看几轮）
 	var prev_p: Vector2 = g.ppos
+	var bul_n := 0     # 12-16 §18：每招弹数 / 同屏峰值（招间切换时打印上一招）
+	var bul_pk := 0
+	var bul_all := 0
+	var bul_t0: float = g.t
+	var bul_shape := ""   # 峰值那一帧各弹形 / 来源的颗数（排查用）
 	while g.t < end_t:
+		var t_prev: float = g.t
 		g.t += DT
 		g.hp = g.max_hp
 		g.zone_r = 2400.0
@@ -416,8 +443,8 @@ func _ai_group(key: String) -> void:
 		prev_p = g.ppos
 		g.doc_pos = g.ppos + Vector2(10, 35)
 		for b in bs:
-			if g.t < next_t:
-				b.busy_t = maxf(float(b.get("busy_t", 0.0)), next_t + 0.5)
+			if g.t < next_t or end_t != INF:   # 收尾那几秒也不让 Boss 自己挑招（常驻条 --tail 时会自己出招混进来）
+				b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
 			if b.type == "cresson":
 				for dv in b.get("devs", []):
 					dv.cd = 1e9   # 演示只看招式：稳定设施不被队长路过触发（光柱 / 花苞稳定场是主轴画面，另录）
@@ -425,9 +452,12 @@ func _ai_group(key: String) -> void:
 			if b.type == "will":
 				b["press_act"] = g.bai.boss("will").act_i(b)   # 演示只看招式本身：关掉幕开头的本体南压与三幕召怪
 				b["call_t"] = 1e9
+			if b.type == "lead" and not amb:
+				b["amb_acc"] = -1e9   # 12-09 协调人「一条一招」：常驻冰屑环 + 霜息主拍（每 5 秒自动）在招式条里关掉，另加 --amb 单独录一条「常驻」
+				b["breath_t"] = 1e9
 		if g.t >= next_t and end_t == INF:
 			if mi >= plan.size():
-				end_t = g.t + 2.5
+				end_t = g.t + tail
 			else:
 				var it: Array = plan[mi]
 				mi += 1
@@ -441,7 +471,12 @@ func _ai_group(key: String) -> void:
 						b["press_act"] = sc.act_i(b)
 				var dv: Vector2 = g.ppos - b.pos
 				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
+				if cur != "":
+					print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d shapes=%s" % [cur, bul_n, bul_pk, bul_shape])
+				bul_n = 0
+				bul_pk = 0
 				cur = str(it[1])
+				print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 				if busy < 0.0:
 					next_t = g.t + 0.1
 					cur = ""
@@ -454,12 +489,33 @@ func _ai_group(key: String) -> void:
 		g.vfx.mark_enemy_fx(nfx)
 		g.shots.step(DT)
 		g.tele.update_warns(DT)
+		var alive := 0
+		var vh: Vector2 = Vector2(640, 360) / g.cam.zoom.x   # 同屏 = 当前镜头视野内
+		for eb in g.ebullets:
+			if eb.life > 0.0:
+				var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
+				if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
+					alive += 1
+				if float(eb.get("born", -1.0)) > t_prev:
+					bul_n += 1
+		if alive > bul_pk:
+			var hs := {}
+			for eb in g.ebullets:
+				if eb.life > 0.0:
+					var kk: String = str(eb.get("bshape", "-")) + "/" + str(eb.get("src_type", "?")) + ("@%d" % int(float(eb.get("born", 0.0))) if "--bul_born" in OS.get_cmdline_user_args() else "")
+					hs[kk] = int(hs.get(kk, 0)) + 1
+			bul_shape = JSON.stringify(hs)
+		bul_pk = maxi(bul_pk, alive)
+		bul_all = maxi(bul_all, alive)
 		g.enemies_sys.update_status(DT)
 		g.enemies = g.enemies.filter(func(e): return not e.dead)
 		title.text = "%s · %s" % [grp[1], cur] if cur != "" else str(grp[1])
 		g.vfx.update(DT)
 		g.fx = g.fx.filter(func(f): return f.life > 0.0)
 		for op in g.squad.ops:
+			if not op.is_leader and g.t < float(g.squad.hold_until.get(str(op.id), 0.0)):
+				op.anim_t += DT
+				continue   # 被意志「自然涌动」冻住的队友站在原地（同正式局 squad.update），解冻后再跟回队长身边
 			op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 			op.anim_t += DT
 		g.cam.zoom = base_zoom
@@ -470,12 +526,16 @@ func _ai_group(key: String) -> void:
 		g.world.update_visuals(DT)
 		if bs[0].type == "will":
 			g.cam.position = ((g.ppos + bs[0].pos) * 0.5).round()   # 意志：镜头取 Boss 与队长正中（update_visuals 会按队长重设镜头），整排冰柱都在画面里
+		g.view_override = g.cam.position   # 12-16 协调人：地砖区块按 view_center 铺，镜头被挪开后要同步，否则屏幕一侧露出没铺地砖的暗条
 		g.queue_redraw()
 		g.fx_add.queue_redraw()
 		g.fg.queue_redraw()
 		if g.foe_top != null:
 			g.foe_top.queue_redraw()
 		await get_tree().process_frame
+	if cur != "":
+		print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
+	print("SAMI_FX_DEMO_BUL_ALL peak=%d" % bul_all)
 	print("SAMI_FX_DEMO_AI group=%s moves=%d" % [key, plan.size()])
 
 

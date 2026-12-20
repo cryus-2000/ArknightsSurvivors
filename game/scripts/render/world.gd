@@ -525,6 +525,9 @@ func draw_world() -> void:
 		if atmos != null and not g.map.look_off:
 			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
 		if ZoneDraw.storm_on(g):
+			var gdim: float = float(g.map.theme.zone_look.get("ground_dim", 0.0))
+			if gdim > 0.0:
+				g.wcv.draw_rect(view_rect(8.0), Color(0.04, 0.05, 0.08, gdim))   # 12-03：最终 Boss 战圈内地面降一档（弹的暗边咬得住地面），主题 zone_look.ground_dim
 			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
@@ -2574,6 +2577,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.type == "duck":
 		g.duck.draw(e, g.wcv)   # 鸭爵：静态图 + 代码跑动（run/duck_lord.gd）
 		return
+	if e.has("ice_root"):
+		return   # 意志冰根（12-18 v9d）：由 will.gd draw 画
 	if _am_mode == 3:
 		_act_mod = Look.actor_mod_lut(e.pos)
 	elif _am_mode == 2:
@@ -3193,6 +3198,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			if e.enraged:
 				fps *= float(D.ENEMIES.get(e.type, _NO_DEF).get("rage_move_fps_mult", 1.0))   # 收割者狂奔时腿更快（enemies.json）
 			frame = int(vt * fps + e.id * 0.37) % frames
+			if e.has("sfx_mf"):
+				frame = int(e.sfx_mf) % frames   # 主题机制按走过的距离推的走路帧（萨米利刃 / 游荡者迈步，mech_fx._blade_gait 写，纯画面）
 	# 冲刺帧条（V9 骑士）：蓄力用前 2 帧，冲出去用后 2 帧
 	if e.get("tex_charge", false) and (e.get("dash_w", 0.0) > 0.0 or e.get("dash_t", 0.0) > 0.0):
 		name = e.tex + "_charge"
@@ -3242,6 +3249,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# 巢涌者神经光环改到地面层画（draw_nest_auras），不再按 4.6 倍放大帧条盖在实体上
 	# 染色复用贴图的敌人（巨海、撕裂者、潜地者、吐酸者）按自身半径放大：enemies.json 的 draw_scale（docs/48 §1 第 7 项）
 	var sc: float = enemy_scale(e) * mid_boss_k(e)   # 中期 Boss 只放大画面（docs/283 A1）
+	if e.boss:
+		sc *= float(D.ENEMIES.get(e.type, _NO_DEF).get("boss_draw_k", 1.0))   # 12-16 协调人：只放大画面的结局 Boss（萨米的意志 = 原作巨鹿，原尺寸在雪雾里读成一团色块）；判定 e.r / 模拟不变
 	var col: Color = ed.get("tint", Color.WHITE)
 	if e.evo:
 		col = col * Color(1.0, 0.62, 0.68)
@@ -3454,6 +3463,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			return
 		g.draw_off.y += snk * 34.0
 		col.a *= 1.0 - snk
+	var ssq = e.get("sfx_sq")   # 主题机制要求的本体压扁 / 下沉（萨米利刃步伐 / 出招压重心 / 落地，themes/sami/mech/mech_fx._blade_gait 写，纯画面；锚点在脚底）
+	if ssq is Vector2:
+		sq *= ssq
+	g.draw_off.y += float(e.get("sfx_dy", 0.0))
 	# 轮廓光：深色怪物在灯光外也能看清（颜色 >1，抵消环境暗色）
 	if e.get("part", false):
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
@@ -3492,6 +3505,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)
 	# 囊海爬行者破膜（Codex docs/96 §1.3）：back（本体后）→ 本体 → front（本体前），两层同原点 (24,28)、同起播时间与帧号；
 	# 原点对齐脚底 bpos，按本体缩放；只有 enemies.gd 写了 burst_fx_t（爆发那一刻）的 0.375 秒内画，缺图就不画（判定不变）
+	var trl = e.get("sfx_trail")   # 主题机制要求的冲刺残影（萨米利刃 / 游荡者突进，mech_fx._blade_gait 写 [[位置, 不透明度]…]，纯画面）：白剪影染暗红墨色
+	if trl is Array and _rec == null and g.tex.has(name + "_white"):
+		for it in trl:
+			_espr(name + "_white", frames, frame, bpos + ((it[0] as Vector2) - (e.pos as Vector2)), sc, flip, Color(0.3, 0.03, 0.06, float(it[1])), anc, sq)
 	var bfx: int = _burst_fx_frame(e)
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)

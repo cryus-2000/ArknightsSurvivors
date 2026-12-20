@@ -55,6 +55,7 @@ var sorties_n := 0             # 进入突击的次数；sortie_downs_n = 其中
 var sortie_downs_n := 0
 var _sortie_down := false
 var aggro_n := 0
+var hold_until := {}           # 萨米意志「自然涌动」（12-18 用户）：干员 id → g.t 到这之前被冻的这名队友原地不动、不被队形拖着走；水月恒空
 var gathered_n := 0            # 归队集合完毕（全员到位、开始站定）的次数：响应动作 on_stance to: gathered 的触发源（docs/118）
 
 
@@ -445,6 +446,10 @@ func update(dt: float) -> void:
 	if pf:
 		t0 = g.prof_add("sf_tactics", t0)
 	for o in ops:
+		if not hold_until.is_empty() and not o.is_leader and g.t < float(hold_until.get(str(o.id), 0.0)) and o.pos != Vector2.INF:
+			o._sample_motion(Vector2.ZERO, dt)   # 被冻住的队友站在原地（同倒地的处理），解冻后再追上队形
+			o.mv = 0.0
+			continue
 		o.follow(dt, g.ppos if o.is_leader else g.ppos + esc.get(o, _slot_offset(o.slot)))
 	if bl:
 		_blink_check(dt, "")
