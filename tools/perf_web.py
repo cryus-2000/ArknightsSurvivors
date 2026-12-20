@@ -256,6 +256,12 @@ def _cdp_setup(port, url, throttle, mobile, throttle_late=False, dpr=3, vw=844, 
 def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dpr=3, win="1280x720", scale=0.0, jsgc=0, jssnap=None, desk=None, cpuprof=None):
     jssnap = sorted(jssnap or [])
     d = export(ref)
+    # 旧内核兼容模板对照（docs/22「旧内核兼容模板评估」，12-04）：PERFWEB_VARIANT=compat 读 <提交>_compat（同一副本换了 index.wasm / index.js，
+    # 由 tools/web_compat_patch.py 那份模板编出）；PERFWEB_BROWSER=<chrome.exe> 换浏览器（如 F 盘的 Chromium 83 快照）
+    if os.environ.get("PERFWEB_VARIANT"):
+        d = d + "_" + os.environ["PERFWEB_VARIANT"]
+        if not os.path.exists(os.path.join(d, "index.wasm")):
+            sys.exit("没有变体副本 %s" % d)
     lastgc = time.time()
     log_p = os.path.join(d, "out_%s.txt" % tag)
     open(log_p, "w").close()
@@ -294,7 +300,7 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
         with socket.socket() as s2:
             s2.bind(("127.0.0.1", 0))
             dbg = s2.getsockname()[1]
-    p = subprocess.Popen([EDGE, "--user-data-dir=" + ud, "--app=" + ("about:blank" if emu else url), "--window-position=%d,%d" % (px, py),
+    p = subprocess.Popen([os.environ.get("PERFWEB_BROWSER") or EDGE, "--user-data-dir=" + ud, "--app=" + ("about:blank" if emu else url), "--window-position=%d,%d" % (px, py),
                           "--window-size=%s" % ("844,390" if mobile else ("%d,%d" % (desk[0], desk[1] + 40)) if desk else ("%d,%d" % (int(win.split("x")[0]), int(win.split("x")[1]) + 40))),   # 电脑：+40 是 app 窗口标题栏，画布约等于 --win
                           "--no-first-run", "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
                           "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion", "--mute-audio",

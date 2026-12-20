@@ -237,6 +237,45 @@ itch App 里扣掉标题栏 / 底栏后画面在 2.2:1 到 2.6:1 以上。根因
 - **本次改动**：`loader.js` 内核检查改为直接测引擎要的 wasm 特性——三段几十字节的小 wasm（SIMD：`i8x16.splat` + `popcnt`；异常：`try` + `catch_all`；BigInt：同步实例化一个 i64 恒等导出并用 `BigInt(3)` 调用，字节同 wasm-feature-detect 的检测模块），缺任一项就不下载资源、给「内核版本过旧」失败卡，文案改为「需要 Chrome 95 / iOS 16.4 以上」，诊断卡「报错」行写缺哪项（`WASM SIMD` / `WASM 异常处理` / `WASM BigInt`）。原来 Chrome 85–94、iOS 15–16.3 会过检查、下完 30 MB 才在编译时失败。
 - 验证：当前 Chromium 正常进到「开始游戏」；注入脚本让 SIMD 检测模块校验失败（模拟 Chrome 90）→ 2 秒内出失败卡，分片一个都没下。**没有在真正的旧内核（Chrome 83–94）上跑过**（本机没有旧版浏览器，下载旧版 Chromium 需用户同意）。
 
+### 旧内核兼容模板评估（12-04，第二例 Android 10 + Chrome 83 WebView，Toy 包 1ff38ef5d）
+
+**结论（12-04 晚更新）：做得出来、代价可接受，Chrome 83 上从标题 → 寻访 → 选人 → 进局 → 结算整条流程走通，存档读写都验证过。原先的「标题页黑屏」查清是 Windows 桌面 Chrome 83 的 D3D11 后端问题，安卓 WebView 不走这条路（换 GL 后端同一个包就正常），不用改主线渲染。包体用配乐 B 档放进 50 MB（实测 46.74 MB）。剩下要做的是安卓真机（或 Android 10 模拟器）各跑一遍，再接进出包流程；暂不出包。**
+
+| 项 | 结果 |
+|---|---|
+| 能不能编 | 能。Godot 4.7.2 源码 + Emscripten 4.0.20（与官方模板同版本），`tools/web_compat_patch.py` 改两个文件后照常 `scons platform=web target=template_release threads=no wasm_simd=no production=yes` |
+| 工作量 | 搭环境约 10 分钟（emsdk 下载安装 1.5 分钟、Godot 浅克隆、SCons 已有）；首次全编 16.2 分钟（24 线程 `-j20`、thin LTO）；只改链接参数重链 31.3 分钟（同时有别的会话占 CPU）、只改 JS 库重链 10.2 分钟。以后升级引擎：换标签重跑补丁脚本（6 处锚点，对不上会直接报错）+ 全编约 20 分钟 + 旧内核回归（标题 / 进局 / 存档）约半天 |
+| wasm 解码 | 兼容 wasm 39.36 MB（官方 39.51）：SIMD 0、try / throw 0、tag 段 0、i64 导入 0（官方 6）；只用 sign-ext / mutable-globals / bulk-memory / nontrapping-fptoint（都是 Chrome 74–75 起），按这四项校验通过 |
+| JS | Emscripten 设 `MIN_CHROME_VERSION=80` 后自动把 `index.js` 转到 ES2020（acorn 按 ES2020 解析通过，BigInt 0 处）；`engine_patch` 的全部锚点在转译后的 index.js 上照样对得上；本作的 `loader.js` / `boot_err.js` / `lzma_dec.js` 等 18 个脚本本来就是 ES2020 以内；兼容包 index.html 里 6 段内联脚本全部按 ES2020 解析通过 |
+| 体积 | 兼容 wasm LZMA 后 6.79 MB（同发布包 20 MiB 分片，2 片）+ `index_compat.js` 0.07 MB（gzip）。Toy zip 43.54 → 50.40 MB，超 0.40 MB；**配乐换 B 档（`web_music.TOY_TIERS["B"]`，A 档 14.70 → B 档 10.92 MB，与出包同一条压缩链复现，A 档逐字节对上包里的）后实测 46.74 MB**（`tools/web_compat_pkg.py … --music=<B 档目录> --zip`），余 3.26 MB |
+| 新内核性能（Edge，同种子，水月 `--rtfrom=360 --maxt=600`） | 新内核仍下官方 wasm，**不吃任何代价**。若强制用兼容 wasm：纯 CPU 快进（局内 200→360 秒）19 → 21 秒（+10%），实时段帧时在噪声内（0–8 分 34.3 / 36.9 → 32.7 / 33.3 ms，8–10 分 38.9 / 37.9 → 39.6 / 40.3 ms；本机同时有别的会话，另一对因 CPU 被占作废） |
+| 加载时间（Edge，同一兼容包） | 到「加载完成」官方 17 / 17 秒、兼容 16 / 18 秒，一样；wasm 解压完成 1.5–1.8 秒 vs 1.6–2.4 秒 |
+| 内存峰值（同一局：d2cb2a727 水月 种子 13，`--rtfrom=360 --maxt=420 --memlog`，1280×720；官方 / 兼容） | Edge：wasm 线性内存容量 239 / 239 MB；JS 堆在用峰值 54.5 / 57.8 MB、JS 堆总量峰值 96.0 / 99.0 MB（每 15 秒一读，随 GC 时机浮动，差在噪声内）；整棵 Edge 私有内存峰值 6137 / 6119 MB——**兼容 wasm 不多占内存**。Chrome 83（只能跑兼容）：wasm 239 MB，JS 堆在用峰值 13.5 MB、总量 26.0 MB，整棵浏览器 1837 MB；JS 堆低是因为开源快照解不了 AAC、配乐解码缓冲（Edge 上 68–151 MB）没建，真机 WebView 会建，按 Edge 的数看 |
+| Chrome 83 实跑（官方 Chromium 快照 83.0.4103.0，放 F:/webcompat/chromium83） | 加载器正确识别缺「ES2021 语法 / WASM SIMD / WASM 异常处理 / WASM BigInt」→ 改下兼容 wasm → 引擎起来、启动页（Godot 画的「开始游戏」）正常；测量副本直接进局实时跑 200 秒：0 个脚本错误，帧时均值 39–44 ms（屏幕外、本机忙）/ 进局前 40 秒 1280×720 均值 16.6 ms、P50 13.0 ms，局内截图正常；本机到「加载完成」约 50 秒（Edge 17 秒；老 V8 编译 39 MB wasm 慢） |
+| 存档 | Chrome 83（GL 后端）全部验证：首启写 `settings.cfg` 进 IndexedDB（/userfs）；新手十连的结果写档，关掉浏览器重开后标题显示「寻访 ×0」、图鉴 10 / 20（读档生效）；开局前在 IndexedDB 里把 `onboard="off"`、`onboard_done=true` 写进存档，进局后不再弹强制新手引导、直接开打（**读入后生效**）；局终（阵亡、结算「探索终止」、生机细胞 +1）后 `settings.cfg` 1779 → 1914 字节、新写 `perf_reports.json`，时间戳都在阵亡之后（**局终写档**）。存档走 Emscripten IDBFS 纯 JS，兼容改动（SIMD / longjmp / i64）不碰这条路 |
+| 标题页黑屏（已查清） | Chrome 83 点「开始游戏」后标题页整屏黑。两层原因：① Godot 生成屏幕纹理 mip 链时「写第 L 级、读同一纹理的第 L−1 级」，Chrome 83 按 [BASE, MAX] 整段判反馈环、整次绘制作废（每帧上千次 `GL_INVALID_OPERATION`）——兼容包里的 `fbFix`（`tools/web_compat_pkg.py`，只在兼容引擎上装）把源级先拷进临时纹理再画，GL 错误归零；② 剩下的全黑按 GL 程序逐个跳过二分到标题页水母背景（`title_deep.gdshader`）那一次绘制：跳过它画面就回来，但把它的着色器改成「不采样、直接输出纯红」照样全黑、也没有任何 GL 错误——不是着色器写法的问题，是 **Chrome 83 Windows 的 ANGLE D3D11 后端**处理这次绘制（SubViewport 渲染目标）出错。同一个包加 `--use-angle=gl`（ANGLE 的 OpenGL 后端）标题页、选人、局内、结算全部正常。安卓 Chrome / WebView 83 直接用手机的 GLES 驱动，不经 D3D11，所以判断目标机型不受影响；桌面 Windows 上还停在 Chrome 83 的用户可以忽略（桌面浏览器都会自动更新）。**不改主线渲染、兼容包里也不再加绕开**；安卓真机待验 |
+
+**安卓模拟器验证（12-04 晚，Android 11 官方镜像自带 WebView / Chrome 83.0.4103.106，装在 F:/android）：没走完流程，模拟器测不了帧率；但查出一个真问题——32 位老 WebView 的 wasm 内存扩不上去。建议改用真机实测。**
+
+| 项 | 结果 |
+|---|---|
+| 环境 | Android SDK 命令行工具 + emulator + `system-images;android-30;google_apis;x86_64`（用户批准下载，全在 F:/android）；WHPX 加速；`-gpu host -feature GLESDynamicVersion`（不加这项镜像只给 GLES 2，没有 WebGL 2）。图形走模拟器的 GLES→电脑显卡桌面 OpenGL 翻译（不是 D3D，也不是手机驱动）。镜像里 Chrome / WebView 都是 **32 位（x86）进程**，和多数 4 GB 以下老手机一样。驱动：`tools/web_compat_probe.py … adb:<adb.exe>`（adb reverse 同源、经 chrome_devtools_remote 接 DevTools、点击按触屏发） |
+| 加载器 / 引擎 | 正确识别缺「ES2021 / SIMD / wasm 异常 / BigInt」→ 下兼容 wasm + `index_compat.js` → 引擎起来（`OpenGL ES 3.0 (WebGL 2.0)`），没有语法错 |
+| **内存（真问题）** | 原样的兼容 wasm（初始 32 MB、上限 2 GB，边跑边扩）在「准备主菜单」时扩到 115–138 MB 就扩不动：`alloc_static: Parameter "mem" is null` 几百条，随后 `RuntimeError: function signature mismatch`，启动失败（3 次里 3 次）。32 位进程每次扩容都要一整块新的连续地址，拿不到就失败。试 `--initmem`（`tools/web_compat_pkg.py`，改 wasm 内存段初始页数，一开局就要够）：**320 MB 实例化直接失败**（`WebAssembly.instantiate(): Out of memory: wasm memory`），**256 MB 能实例化、引擎起来、没有 mem null**；本作局内要 200–290 MB（电脑 Edge 同局 239），256 起步后到后期仍要再扩，能不能扩上去没测到（见下一行）。官方 wasm 用的是同一套内存方式，所以**32 位新内核（安卓 Chrome / WebView 一直到近年在 4 GB 以下机型上都是 32 位）也可能有同样风险**，不只是兼容版的事——要真机确认 |
+| 速度（测不了） | 256 MB 版停在「准备主菜单 68%」400 秒，页面主线程一直不响应；采样：Chrome 的 GPU 进程 CPU 88%、渲染进程 30%——卡在模拟器的 GL 翻译（Godot 启动时编大量着色器、每次都要同步往返），不是游戏逻辑。原样版另一次 236 秒才到 87%。帧率、进局、结算都测不了 |
+| Android 10 镜像（WebView 74） | 低于兼容版最低目标（Chrome 80）：`index_compat.js` 第一行就 `SyntaxError: Unexpected token .`（可选链要 Chrome 80），加载器停在下载。按目标就不支持 74 |
+
+下一步建议：找一台 Android 10/11、Chrome / WebView 80–90 的真机（最好 4 GB 内存以下、32 位 WebView），各跑原样兼容包和 `--initmem=256` 版，看能不能进标题、进局 2 分钟、局终容量多少；同时用一台 32 位新内核（WebView 100+）跑官方包，确认内存扩容问题是不是老内核独有。
+
+做法（全在 build / F 盘，不进发布流程）：
+
+- `tools/web_compat_patch.py <godot 源码>`：`-sWASM_BIGINT=0`（i64 拆成两个 i32）、`SUPPORT_LONGJMP='emscripten'`（setjmp 走 JS，不用 wasm 异常；Godot 本身不用 C++ 异常，官方模板要 wasm 异常处理只因为 `SUPPORT_LONGJMP='wasm'`）、`MIN_CHROME_VERSION=80` + `MIN_SAFARI_VERSION=150000` + `MIN_FIREFOX_VERSION=79`、去掉 HEAP64 导出；`library_godot_runtime.js` 的 i64 读写改成两个 32 位半字（不然 JavaScriptBridge 一传整数就 `Aborted(to do getValue(i64) use WASM_BIGINT)`，Toy 包启动即崩，实测）。
+  - **坑**：Safari / Firefox 最低版本设低了（14.0 / 78）会让 Emscripten 连 bulk-memory 和 nontrapping 一起关掉（memcpy 变循环），第一版快进因此慢 1.75 倍；按上面的版本号就只关 SIMD / 异常 / BigInt。
+- `tools/web_compat_pkg.py <已导出的包> <兼容模板 .web_zip> <输出> [--zip]`：在包副本里加 `index_compat.NN.wasm` + `index_compat.js`；加载器只缺「SIMD / wasm 异常 / BigInt / ES2021 语法」时把清单里的 wasm 换成兼容版、`document.write` 出 `index_compat.js`，并装 `fbFix`；`?forcecompat=1` 让新内核也走兼容引擎（测试用）。音频 worklet 两版逐字节相同，共用。
+- `tools/web_compat_probe.py`：本地服务 + 独立浏览器（静音、屏幕外或副屏）经 DevTools 记加载状态 / 控制台 / 截图 / 点击 / 按键 / 改存档；`PROBE_FLAGS=--use-angle=gl` 换 GL 后端（Windows 上测 Chrome 83 必须加，见上「标题页黑屏」）；`tools/perf_web.py` 新增 `PERFWEB_VARIANT=compat`（读 `<提交>_compat` 测量副本）与 `PERFWEB_BROWSER=<exe>`（换浏览器）。
+- 注意：Chromium 快照是开源版、不带 AAC，`.m4a` 配乐解码失败（`Unable to decode audio data`）是快照的问题，真机 WebView 有 AAC；Chrome 83 窗口放屏幕外时 rAF 被压到约 5 帧/秒，测画面放副屏（`PROBE_POS`）。
+- 产物：`F:/webcompat/`（emsdk、godot-4.7.2 源码 + 编出的模板、chromium83、兼容 Toy 包 `toy_1ff38ef5d_compat.zip` / 配乐 B 档 `toy_1ff38ef5d_compatB.zip`、Chrome 83 实跑截图 `shots_c83/`（标题 / 选人 / 局内 / 结算）、探针日志 probe/），不进 git。
+
 ## 构建
 
 ```
