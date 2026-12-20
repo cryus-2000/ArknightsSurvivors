@@ -59,6 +59,10 @@ const EXT_BLOCKS := {
 	"verb.ty_trap": "sustain",      # 提丰（docs/402，seg_typhon）
 	"verb.ty_s2": "skill",           # 提丰 S2 冰原秩序：第 permanent_after 次起永久（docs/402，seg_typhon）
 	"verb.ty_hunt": "skill",         # 提丰 S3 “永恒狩猎”：箭雨参数 + 标记（docs/402，seg_typhon）
+	"verb.sb_snow": "instant",        # 圣聆初雪（docs/403，seg_sbell2）：积雪节拍 + 踏雪扫描（trait 的 trig.tick）
+	"verb.sb_blast": "instant",       # 圣聆初雪：铃音吹雪
+	"verb.sb_lay": "instant",         # 圣聆初雪：铺雪（铃落 / 连携 / 终结技）
+	"verb.sb_chill": "instant",       # 圣聆初雪：圣山的祝福 · 寒冷反击
 }
 
 

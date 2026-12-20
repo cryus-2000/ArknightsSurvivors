@@ -44,7 +44,7 @@
 | [plans/](plans/) | 10-20 Spine 跑步试做等计划 |
 | img/398/ | 398 的截图 |
 
-## 文档一览（现行细则 / 在用设计稿 / 参考，共 111 篇）
+## 文档一览（现行细则 / 在用设计稿 / 参考，共 114 篇）
 
 
 ### 协作与流程
@@ -132,6 +132,9 @@
 | [380_op_dusk](380_op_dusk.md) | 夕 `dusk` 设计稿与数值（术师 · 阵法术师） | 设计稿 | 新干员 |
 | [381_op_shu](381_op_shu.md) | 黍 `shu` 设计稿与数值（重装 · 守护者） | 设计稿 | 新干员 |
 | [382_op_fiammetta](382_op_fiammetta.md) | 菲亚梅塔 `fiammetta` 设计稿与数值（狙击 · 炮手） | 设计稿 | 新干员 |
+| [402_op_typhon](402_op_typhon.md) | 提丰 `typhon` 设计稿与数值（狙击 · 攻城手，萨米主题新干员） | 设计稿 | 11-21 定稿 h 版；积木 blocks/seg_typhon.gd、终结技 run/ult_op/typhon.gd；未进池（recruitable false + operator_defs.HIDDEN，12-21 合入） |
+| [403_sbell2_design](403_sbell2_design.md) | 圣聆初雪 `sbell2` 设计稿与数值（术师 · 阵法术师，萨米主题新干员） | 设计稿 | 11-21 用户拍板；积木 blocks/seg_sbell2.gd、终结技 run/ult_op/sbell2.gd；11-24 特效被否待重做；未进池（同上） |
+| [404_typhon_fx](404_typhon_fx.md) | 提丰特效（转平面 + Noita 质感，11-22） | 设计稿 | render/fx_pxplane_ty.gd；11-23 用户选 A |
 | [406_toy_inherit_follow](406_toy_inherit_follow.md) | 主题 Toy 通用继承码 + 萨米关注 / 三连解锁提丰 / 圣聆初雪（方案，11-22） | 待审 | 一种码通用所有主题 Toy；码 = 干员位图 + 已玩主题位图；局外成长不继承；§9 待拍板 8 条 |
 | [408_perm_skill_anim_backfill](408_perm_skill_anim_backfill.md) | 永续技能换动作补齐清单（F17，11-23） | 设计稿 | 等协调人 |
 

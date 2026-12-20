@@ -7,7 +7,7 @@ const DIR := "res://scripts/run/ult_op/"
 ## 有单独招式文件的干员（ult_moves / ult_moves_b / ult_moves_c 管的 20 人）
 const IDS: Array = ["skadi", "gladiia", "angelina", "eyjafjalla", "wisadel", "specter_unchained", "mizuki",
 		"saria", "suzuran", "logos", "hoshiguma", "siege", "irene", "lappland", "lumen",
-		"texas", "exusiai", "skalter", "kaltsit", "ulpianus", "typhon"]   # 后 5 人：ult_moves.gd 自己的（12-02 协调人）
+		"texas", "exusiai", "skalter", "kaltsit", "ulpianus", "typhon", "sbell2"]   # 后 5 人：ult_moves.gd 自己的（12-02 协调人）
 
 ## 各人专用的转平面画面脚本（由她的 ult_op 文件 preload，跟着一起读 / 放）；公用的 ult.gd / ult_draw / ult_fx_c 只在她的状态在场时经 px() 取
 const PX := {"irene": "res://scripts/run/ult_px_ir.gd", "skadi": "res://scripts/run/ult_px_sd.gd", "gladiia": "res://scripts/run/ult_px_gl.gd",

@@ -224,6 +224,8 @@ func cancel_skill_action() -> void:
 
 func on_leave() -> void:
 	AttackPhases.cancel(self)
+	if gn.has("sb"):
+		ObCore._S(&"seg_sbell2").sb_leave(self)   # docs/403 圣聆初雪：撤守阵加成、清积雪
 	cancel_skill_action()
 	for i in 3:
 		if SkillLifecycle.owns(self, i):
@@ -302,6 +304,8 @@ func update(dt: float) -> void:
 	ObElite.el_tick(self, dt)    # 精英化段：往返弹体（el 为空时直接返回）
 	if id == "skalter":   # docs/415：sk_gn_tick 第一行就是 id != "skalter" 返回
 		ObCore._S(&"seg_skalter").sk_gn_tick(self, dt)   # 成长节点（docs/202）：浊心斯卡蒂的潮声层数
+	if gn.has("sb"):
+		ObCore._S(&"seg_sbell2").sb_frame(self, dt)   # docs/403 圣聆初雪：积雪软减速（每帧退回雪上敌人的位移）
 	if ObCore._S(&"seg_texas").tx_update(self, dt):   # 德克萨斯段：冲刺中不起手
 		return
 	if hw_busy or (not hw.is_empty() and ObHw.hw_busy(self)):   # 手写迁移段：喷发序列 / 锚在外面时不起手（同手写的 return）
@@ -669,6 +673,10 @@ const EXEC_SEG := {
 	"verb.lg_lure": 0,   # _ext_exec → seg_ling（docs/367 §10.6 令）
 	"verb.ty_s2": 0,   # _ext_exec → seg_typhon（docs/402 提丰）
 	"verb.ty_hunt": 0,   # _ext_exec → seg_typhon（docs/402 提丰）
+	"verb.sb_snow": 0,   # _ext_exec → seg_sbell2（docs/403 圣聆初雪）
+	"verb.sb_blast": 0,   # _ext_exec → seg_sbell2（docs/403 圣聆初雪）
+	"verb.sb_lay": 0,   # _ext_exec → seg_sbell2（docs/403 圣聆初雪）
+	"verb.sb_chill": 0,   # _ext_exec → seg_sbell2（docs/403 圣聆初雪）
 	"shape.dash_line": 1,   # tx_exec
 	"verb.fx_rain": 1,   # tx_exec
 	"verb.emit_path": 1,   # tx_exec
@@ -1220,6 +1228,8 @@ func draw_ground_fx() -> void:
 	if _px_sk() > 0:   # 转平面（docs/260）接管浊心斯卡蒂：S3 漩涡地面帧条、海嗣小歌域地面帧条不画
 		return
 	_draw_hold_strips(cv, "ground")
+	if gn.has("sb"):
+		ObCore._S(&"seg_sbell2").sb_draw_ground(self)   # docs/403 圣聆初雪：积雪地格（占位画法，在敌人之下）
 	if not sm.is_empty():
 		ObCore._S(&"seg_skalter").e5_draw_zone_ground(self)   # 精英化第 5 批段：召唤物区域的地面帧条
 
@@ -1341,6 +1351,8 @@ func away() -> bool:
 
 ## 主控本该倒下时阻止（verb.undying 所在技能生效中）
 func prevent_death() -> bool:
+	if gn.has("sb") and ObCore._S(&"seg_sbell2").sb_prevent_death(self):   # docs/403 圣聆初雪「圣山的祝福」：一局一次
+		return true
 	return not hw.is_empty() and ObCore._S(&"seg_specter").h3_prevent_death(self)
 
 
@@ -1586,6 +1598,8 @@ func _ext_exec(b: Dictionary, at: Vector2) -> void:
 			ObCore._S(&"seg_ling").lg_exec(self, b, at)
 		"verb.ty_s2", "verb.ty_hunt":   # docs/402 提丰（blocks/seg_typhon.gd）
 			ObCore._S(&"seg_typhon").ty_exec(self, b, at)
+		"verb.sb_snow", "verb.sb_blast", "verb.sb_lay", "verb.sb_chill":   # docs/403 圣聆初雪（blocks/seg_sbell2.gd）
+			ObCore._S(&"seg_sbell2").sb_exec(self, b, at)
 		"verb.field":
 			if b.has("tick"):   # 常驻力场（安洁莉娜）在 _sustain 里，这里只管瞬时留场
 				return

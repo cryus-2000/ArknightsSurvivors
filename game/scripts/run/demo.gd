@@ -89,7 +89,11 @@ func step(dt: float) -> void:
 			horde(10)
 		return
 	# 只让本段的技能充能：其余压成 0；本段的技能放出后也压住，免得短冷却的技能在长段里自然回满再放一遍（docs/45）
+	var also: Array = (g.ch.def.get("demo_also", {}) as Dictionary).get(str(si), [])   # 本段要先放好的永续技能（圣聆初雪：S3 要在 S2 开阵后才有攻击）
 	for i in 3:
+		if (also.has(float(i)) or also.has(i)) and not g.ch.perm[i] and g.ch.skill_unlocked(i):
+			g.ch.sp[i] = g.ch.sp_need(i)
+			continue
 		if (i != si or demo_cast_t >= 0.0) and not g.ch.perm[i]:
 			g.ch.sp[i] = 0.0
 	if demo_cast_t < 0.0:

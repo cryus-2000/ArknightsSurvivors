@@ -30,7 +30,7 @@ const META_PREFIXED := {
 const META_BAKED_PREFIX := {"hsg": "hoshiguma", "mz": "mizuki", "sg": "siege", "tx": "texas"}
 const MI = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §11）：斩痕 / 照地光提亮
 const ART := "res://art/fx/pxp/pxp_%s.png"
-const IDS := {"logos": true, "skadi": true, "hoshiguma": true, "lumen": true, "eyjafjalla": true, "siege": true, "exusiai": true, "mizuki": true, "angelina": true, "saria": true, "texas": true, "gladiia": true, "ulpianus": true, "suzuran": true, "irene": true, "kaltsit": true, "wisadel": true, "skalter": true, "specter_unchained": true, "lappland": true, "typhon": true}
+const IDS := {"logos": true, "skadi": true, "hoshiguma": true, "lumen": true, "eyjafjalla": true, "siege": true, "exusiai": true, "mizuki": true, "angelina": true, "saria": true, "texas": true, "gladiia": true, "ulpianus": true, "suzuran": true, "irene": true, "kaltsit": true, "wisadel": true, "skalter": true, "specter_unchained": true, "lappland": true, "typhon": true, "sbell2": true}
 const CUE = preload("res://scripts/render/fx_pxplane_cue.gd")   # 成长节点通用提示（docs/310 §2）   # 归溟幽灵鲨一节（docs/268）单独成文件
 ## 接管时仍照画的原 pfx 帧条（状态提示，不属于攻击特效）：星熊格挡闪光、反击架势盾沿光
 const KEEP_PFX := {"hoshiguma": {"fx_hoshiguma_block": true, "fx_hoshiguma_guard_glow": true}, "gladiia": {"fx_gladiia_water_glide": true}}   # 歌蕾蒂娅水滑行是跑动拖尾，不属攻击特效
@@ -84,7 +84,7 @@ func mode() -> int:
 static func owns_id(game, oid: String) -> bool:
 	if game == null or not IDS.has(oid):
 		return false
-	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland", "typhon"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
+	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland", "typhon", "sbell2"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
 		return of(game).mode() == 1
 	return of(game).mode() > 0
 
@@ -92,7 +92,7 @@ static func owns_id(game, oid: String) -> bool:
 ## 能天使一节（docs/262，单独文件 fx_pxplane_exu.gd；运行时 load 避免循环 preload）
 ## docs/415 第 4 步：各人的转平面文件按需读（原来 12 个 const preload 随本文件一起编译）。取用函数缓存在静态变量里（热路径不查字典）；
 ## 载入页 / 招募面板按编队预读（px_warm），跨局放掉不在编队里的（px_release）。exu / ang / sa / sz / ir / wd / lp 七个本来就是用到时 new，这里只预编译脚本。
-const PX_OF := {"gladiia": "gl", "ulpianus": "ul", "kaltsit": "kal", "specter_unchained": "su", "texas": "tx", "skalter": "sk", "mizuki": "mz", "siege": "sg", "eyjafjalla": "ey", "logos": "lg", "lumen": "lm", "hoshiguma": "hsg", "exusiai": "exu", "angelina": "ang", "saria": "sa", "suzuran": "sz", "irene": "ir", "wisadel": "wd", "lappland": "lp", "typhon": "ty"}
+const PX_OF := {"gladiia": "gl", "ulpianus": "ul", "kaltsit": "kal", "specter_unchained": "su", "texas": "tx", "skalter": "sk", "mizuki": "mz", "siege": "sg", "eyjafjalla": "ey", "logos": "lg", "lumen": "lm", "hoshiguma": "hsg", "exusiai": "exu", "angelina": "ang", "saria": "sa", "suzuran": "sz", "irene": "ir", "wisadel": "wd", "lappland": "lp", "typhon": "ty", "sbell2": "sb"}
 static var _px_hold := {}   # 预读的七个「用到时 new」文件：id → 脚本（只为留住编译结果）
 static var _p_GL = null
 static func _GL():
@@ -318,6 +318,16 @@ func _ty():
 	if _tym == null:
 		_tym = load("res://scripts/render/fx_pxplane_ty.gd").new(self)
 	return _tym
+
+
+## 圣聆初雪一节（docs/403 §9，单独文件 fx_pxplane_sb.gd；运行时 load 避免循环 preload）
+var _sbm = null
+
+
+func _sb():
+	if _sbm == null:
+		_sbm = load("res://scripts/render/fx_pxplane_sb.gd").new(self)
+	return _sbm
 
 
 ## ob_summon.sm_draw_over 转来（docs/273，只画）：拉普兰德接管时封印标记画成被斩断的符印、观察层数画成头顶刻痕。没接管返回 null
@@ -553,6 +563,8 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		return
 	if str(o.id) == "typhon":
 		_ty().ev(o, kind, d, t, R, p)
+	if str(o.id) == "sbell2":
+		_sb().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "wisadel":
 		_wd().ev(o, kind, d, t, R, p)
@@ -957,6 +969,8 @@ func draw_floor(o) -> void:
 		return
 	if id == "typhon":
 		_ty().draw_floor(o)
+	if id == "sbell2":
+		_sb().draw_floor(o)
 		return
 	if id == "wisadel":
 		_wd().draw_floor(o)
@@ -1007,6 +1021,10 @@ func draw_over(o) -> void:
 	if str(o.id) == "lappland":
 		if mode() == 1:
 			_lp().draw_over(o)   # 封印传染细虚线（docs/273）
+		return
+	if str(o.id) == "sbell2":
+		if mode() == 1:
+			_sb().draw_over(o)   # 吹雪 / 开阵铃光 / 免死冰壳（docs/403 §9）
 		return
 	if mode() != 2:
 		return
@@ -1109,6 +1127,8 @@ static func sort_items(game) -> Array:
 				continue
 			if str(o.id) == "typhon":
 				r._ty().sort_items(o, out)
+			if str(o.id) == "sbell2":
+				r._sb().sort_items(o, out)
 				continue
 			if str(o.id) == "wisadel":
 				r._wd().sort_items(o, out)
@@ -1176,6 +1196,9 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 		return
 	if it.has("sz"):   # 铃兰运行时件（docs/271）
 		r._szx().draw_rt(ci, it)
+		return
+	if it.has("sbrt"):   # 圣聆初雪运行时件（docs/403 §9）：冰晶爆 / 冰块 / 冰壳
+		r._sb().draw_rt(ci, it)
 		return
 	if it.has("ir"):   # 艾丽妮运行时件（docs/272）
 		r._ir().draw_rt(ci, it)

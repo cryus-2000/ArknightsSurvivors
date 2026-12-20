@@ -107,6 +107,10 @@ static func _draw_hit_frame(uv: U, w) -> void:
 		var pxp = load("res://scripts/render/fx_pxplane.gd")
 		if pxp.owns_id(g, "typhon"):
 			pxp.of(g)._ty().draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)
+	if uv.caster != null and str(uv.caster.id) == "sbell2":   # 圣聆初雪（docs/403 §9）：冰缝网剪影；运行时 load 免循环 preload
+		var pxs = load("res://scripts/render/fx_pxplane.gd")
+		if pxs.owns_id(g, "sbell2"):
+			pxs.of(g)._sb().draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)
 
 
 static func _span(uv: U, w, y: float, x0: float, x1: float, G: float, col: Color) -> void:

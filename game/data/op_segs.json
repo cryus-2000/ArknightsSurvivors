@@ -44,6 +44,9 @@
  "saria": [
   "seg_saria"
  ],
+ "sbell2": [
+  "seg_sbell2"
+ ],
  "shu": [
   "seg_skalter"
  ],
@@ -67,6 +70,9 @@
   "seg_suzuran"
  ],
  "texas": [],
+ "typhon": [
+  "seg_typhon"
+ ],
  "ulpianus": [
   "seg_eyjafjalla",
   "seg_skadi",
