@@ -1083,7 +1083,17 @@ func internal_roster() -> bool:
 
 ## 名册是否视为全部解锁：调试版的「全部解锁」开着时是；对内发布包不是（要测寻访）
 func roster_all_open() -> bool:
-	return unlock_all and not internal_roster()
+	return unlock_all and (not internal_roster() or preview_unlock())
+
+
+## 预览解锁包（12-13 用户：Toy 预览里要合约全部条目与全部干员）：export_web.py --preview-unlock 往 build.json 写 preview_unlock=true，
+## 只和 --ea（audience = internal）一起出；名册全开、合约通道与各级条目全开、不交排行榜分。只上传成 Toy 预览，绝不提交审核。正式包没有这个键，恒为 false
+var _pvu := -1
+func preview_unlock() -> bool:
+	if _pvu < 0:
+		var info = JSON.parse_string(FileAccess.get_file_as_string("res://data/build.json"))
+		_pvu = 1 if unlock_all and build_audience() == "internal" and info is Dictionary and info.get("preview_unlock", false) == true else 0
+	return _pvu == 1
 
 
 ## 画质档位（10-22 改三档 + 自动）：高 = 全开；中 = 只关法线光照 + 辉光（docs/50 量测：法线最贵、辉光次之，景深 / 水下滤镜几乎免费，10-22 协调人定保留）；

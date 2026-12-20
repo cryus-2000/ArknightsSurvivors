@@ -363,7 +363,7 @@ static func _save_record(rec: Dictionary) -> void:
 
 ## 通道开放：本主题通关常规一次（§11.4）
 static func channel_open() -> bool:
-	return int((Cfg.diff_best.get("0", {}) as Dictionary).get("wins", 0)) > 0 or Cfg.dev_args().has("--ccopen")
+	return int((Cfg.diff_best.get("0", {}) as Dictionary).get("wins", 0)) > 0 or Cfg.dev_args().has("--ccopen") or Cfg.preview_unlock()
 
 
 ## 各条目最高通关级：{条目 id: 级}（旧存档的各队长最佳在 record() 里已并进来）
@@ -378,7 +378,7 @@ static func tier_best(eid: String) -> int:
 ## 条目某一级是否开放（§11.4，用户 12-06 定，原作做法）：逐条解锁，带这一条的上一级通关一次就开；
 ## 原「合约等级 ≥ 18 通关或通关深潮、全局一起开」作废
 static func tier_open(eid: String, tier: int) -> bool:
-	return tier_best(eid) >= tier - 1 or Cfg.dev_args().has("--ccopen")
+	return tier_best(eid) >= tier - 1 or Cfg.dev_args().has("--ccopen") or Cfg.preview_unlock()
 
 
 ## 排行榜（§11.7）：只交合约等级。开榜前（contract/board_open = 0）不交；只有 B站 Toy 网页版有 window.toy
@@ -387,8 +387,8 @@ static func board_open() -> bool:
 
 
 static func submit_score(score: int) -> void:
-	if not board_open() or not OS.has_feature("web"):
-		return
+	if not board_open() or not OS.has_feature("web") or Cfg.unlock_all:
+		return   # 全部解锁的包（对内 / 预览解锁包）不交分，免得测试成绩进真榜
 	JavaScriptBridge.eval(_submit_js(score), true)
 
 
