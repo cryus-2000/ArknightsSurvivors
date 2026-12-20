@@ -277,6 +277,12 @@ def drop_hidden_ops(gpath):
                 rm(p + ".uid")
         rm(jp)
         rm(os.path.join(gpath, "art", "operators", cid))
+        # docs/415 以后各人的积木段 seg_<id>.gd 只经 ObCore._S(&"seg_<id>") 运行时读（没人 preload），带这人积木的 JSON 删了就读不到；
+        # 12-21 提丰 / 圣聆初雪隐藏后段文件随人删，免得 assert_no_hidden_ops 拦包（seg_ling 仍按 HIDDEN_KEEP_SCRIPTS 留）
+        sg = "scripts/characters/blocks/seg_%s.gd" % cid
+        if sg not in HIDDEN_KEEP_SCRIPTS:
+            rm(os.path.join(gpath, sg.replace("/", os.sep)))
+            rm(os.path.join(gpath, sg.replace("/", os.sep)) + ".uid")
     for sp in sorted(keep_scripts):   # 留下的干员用到的脚本一个都不能少
         if sp.startswith("res://") and not os.path.isfile(os.path.join(gpath, sp[len("res://"):].replace("/", os.sep))):
             raise SystemExit("drop_hidden_ops 之后留下的干员脚本缺失：" + sp)
