@@ -957,7 +957,7 @@
    "phys_taken": 0.2,
    "arts_taken": 0.2,
    "stab_taken": 3.5,
-   "_taken": "用户 11-20 定（docs/393 §8 第 4 条）：不做真无敌，平时受伤 ×0.5（phys_taken / arts_taken，代码已读），空间稳定场里 ×1.0（stab_taken，代码未读，等稳定场单子）",
+   "_taken": "用户 11-20 定（docs/393 §8 第 4 条）：不做真无敌，平时受伤 ×0.5（phys_taken / arts_taken），空间稳定场里 ×1.0（stab_taken）。现值 0.2 / 3.5 是 11-26 起测试台上调（没找到批准记录，docs/448 §5 列为待用户定）。代码都已读：combat.gd 乘 phys / arts_taken，cresson.gd base_taken 在场里换成 stab_taken；12-22 起也可用 balance boss/cresson_phys_taken / arts_taken / stab_taken 覆盖（缺省 = 这里的值）",
    "echo_hp_frac": 0.5,
    "echo_dmg_k": 1.5,
    "_echo": "回荡段（形态变化）：额外生命 = 出场生命 × 0.5（约 16.1 千），伤害再 ×1.5；代码未读"
@@ -1014,7 +1014,7 @@
     "spd": 100.0
    },
    "first_down_reward": false,
-   "_pair": "双王：卡点按两王合计生命算；任一方倒下另一方进决胜（移速 ×2、冷却 ×0.6、受伤 ×0.7）；先倒下的不掉额外奖励（用户 11-20 定，docs/393 §8 第 7 条）。代码未读，等双王单子"
+   "_pair": "双王：卡点按两王合计生命算；任一方倒下另一方进决胜（用户 11-20 定移速 ×2、冷却 ×0.6、受伤 ×0.7；现值见下方 decisive：移速 100、冷却 ×0.6、受伤 ×1.0）；先倒下的不掉额外奖励（用户 11-20 定，docs/393 §8 第 7 条）。代码已读（twin.gd _go_decisive / base_taken / on_lethal；12-22 docs/448 D1 改正，原写「代码未读，等双王单子」）"
   },
   "lion": {
    "bossbar_motif": "ice",

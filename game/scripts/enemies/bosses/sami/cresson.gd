@@ -3,7 +3,7 @@
 ## 移动 = 真跳（§12.4，用户 11-25）：6 个检查点（圈半径 320）隔点跳（1→3→5→2→6→4，每跳跨度 ≥554；12-22 原 6→1 回头那跳只有 320，改顺序，docs/448 §3）：起跳 0.4 秒 → 空中 0.5 秒（抛物弧 + 4 残影，空中不可受击）→ 落地落击 r250（一幕 12%，二幕起 20%）。
 ## 落点眼纹提前 2.7 秒亮；跳的间隔 6 / 4.5 / 3.5（一 / 二 / 三幕），回荡段 3.0。
 ## 主轴「稳定」：3 台空间稳定设施（内移到 r250，避开维度回荡的六边形跑道），队长跑过（r40）启动，充能 1.0 秒（三幕 1.6）后放稳定场 r170，9 秒（三幕 7），设施冷却 11 秒；
-## 平时受伤 ×0.2（数据 phys_taken / arts_taken），在稳定场里 ×3.5（stab_taken；docs/392 §15.3 A 原拟 1.5，11-26 起测试台上调，现值以 enemies.json 为准）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
+## 平时受伤 ×0.2（数据 phys_taken / arts_taken），在稳定场里 ×3.5（stab_taken；docs/392 §15.3 A 原拟 1.5，11-26 起测试台上调，现值以 enemies.json 为准；12-22 起也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
 ## 「回荡」段：第一条命打空后倒下 3 秒，以一半最大生命重生，招式伤害 ×1.5，设施自动轮流启动；倒下处留「花墓」。
 ## 招：一幕 双击 ② / 播种 ① / 花瓣风 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
 ## 三幕 阖眼 ① / 花雨 / 维度回荡 / 播种·环 ① / 眼中之园 ①；回荡段 三跳 ① / 播种·终 ① / 花墓 ③。画面全部占位。
@@ -48,8 +48,13 @@ func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
+	e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（同 will.gd；缺省 1 = 现行为）
 	var c: Vector2 = center(e)
 	if not e.has("cps"):
+		# 12-22 docs/448 D1：平时受伤改可用键调——boss/cresson_phys_taken / arts_taken（缺省 = enemies.json 现值；combat.gd 按实例读 e.phys_taken / e.arts_taken）
+		var dd: Dictionary = D.ENEMIES[e.type]
+		e["phys_taken"] = Bal.v("boss/" + str(e.type) + "_phys_taken", float(dd.get("phys_taken", 1.0)))
+		e["arts_taken"] = Bal.v("boss/" + str(e.type) + "_arts_taken", float(dd.get("arts_taken", 1.0)))
 		e["cps"] = []
 		for k in 6:
 			e.cps.append(c + Vector2.from_angle(TAU * k / 6.0) * CP_R)
@@ -90,14 +95,15 @@ func _offbeat(e: Dictionary) -> bool:
 	return left >= gap * 0.35 and left <= gap * 0.75
 
 
-## ---- 压力层「星屑」（不算招）：离队长最近的 4 块它的苗圃，每 1.6 秒（三幕 1.2）各冒 2 枚星屑，慢慢飘向队长当时的位置（90 px/秒，飞 4 秒），
-## 落地前一直在场 → 苗圃越多场上星屑越多（压力来源 = 场地）。单发 5%（结局 Boss 弹体口径）
+## ---- 压力层「星屑」（不算招）：离队长最近的 3 块它的苗圃，每 1.6 秒（三幕 1.2）各冒 2 枚星屑，慢慢飘向队长当时的位置（90 px/秒，飞 3 秒），
+## 落地前一直在场 → 苗圃越多场上星屑越多（压力来源 = 场地）。单发 3.5%（12-22 docs/448 D1 改正注释：原写 4 块 / 飞 4 秒 / 5%）；
+## 间隔 ÷ boss/cresson_dens、块数 × cresson_src、每块枚数 × cresson_cnt（缺省 1）
 func _stardust(e: Dictionary) -> void:
 	if e.get("coma", false) or e.has("jump"):
 		return
 	if g.t < float(e.get("sd_t", 0.0)):
 		return
-	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6)   # 12-07 协调人审片（25 秒后紫弹 + 苗圃铺满）：回到 1.6 / 1.2 秒（11-30 曾压到 1.2 / 0.9）
+	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6) / dens_k(e)   # 12-07 协调人审片（25 秒后紫弹 + 苗圃铺满）：回到 1.6 / 1.2 秒（11-30 曾压到 1.2 / 0.9）
 	if g.t < float(e.get("bg_quiet", 0.0)):
 		return   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒照样计时、这一对不冒（招式图案读得出）
 	var km = kingdoms()
@@ -106,10 +112,10 @@ func _stardust(e: Dictionary) -> void:
 	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b") and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
 	ns.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
 	var i := 0
-	for k in ns.slice(0, 3):   # 12-07：最近 10 块 → 3 块（场上同时约 100 枚 → 约 15 枚，读得出「从苗圃里飘出来」）
+	for k in ns.slice(0, cnt_k(e, 3, "src")):   # 12-07：最近 10 块 → 3 块（场上同时约 100 枚 → 约 15 枚，读得出「从苗圃里飘出来」）
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
-		for sd in [-0.2, 0.2]:   # 12-07：每块 3 → 2 枚（一对对飘出）
+		for sd in fan_k([-0.2, 0.2], cnt_k(e, 2)):   # 12-07：每块 3 → 2 枚（一对对飘出）
 			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend
 		i += 1
 
@@ -170,19 +176,19 @@ func _land(e: Dictionary) -> void:
 func _tick_devs(e: Dictionary) -> void:
 	var ai: int = act_i(e)
 	var echo: bool = e.get("echo", false)
-	var fdur: float = 7.0 if ai >= 2 else 9.0
-	var chg: float = 1.6 if ai >= 2 else 1.0
+	var fdur: float = _fk(e, "field_t3", 7.0) if ai >= 2 else _fk(e, "field_t", 9.0)   # 12-22 docs/448 D1：场时长 / 充能 / 冷却 / 回荡段轮转都改读键（缺省 = 现值）
+	var chg: float = _fk(e, "charge_t3", 1.6) if ai >= 2 else _fk(e, "charge_t", 1.0)
 	for k in e.devs.size():
 		var d: Dictionary = e.devs[k]
 		if echo:
 			d.auto = true
-			var slot: int = int(g.t / 5.0) % 3
+			var slot: int = int(g.t / _fk(e, "echo_rot", 5.0)) % 3
 			d.field = g.t + 0.1 if slot == k else d.field
 			continue
 		if float(d.charge) > 0.0 and g.t >= float(d.charge):
 			d.charge = -1.0
 			d.field = g.t + fdur
-			d.cd = g.t + 11.0
+			d.cd = g.t + _fk(e, "field_cd", 11.0)
 		if g.t >= float(d.cd) and float(d.charge) < 0.0 and g.ppos.distance_to(d.pos) < 40.0:
 			var tangled: bool = ai >= 1 and kingdoms() != null and kingdoms().inside(d.pos, ["nursery"])
 			if tangled:
@@ -197,18 +203,27 @@ func _tick_devs(e: Dictionary) -> void:
 			d.cd = g.t + 99.0
 
 
+## 12-22 docs/448 D1：稳定场参数读 boss/cresson_<k>（field_t / field_t3 时长、charge_t / charge_t3 充能、field_cd 冷却、field_r 半径、echo_rot 回荡段轮转；缺省 = 现值）
+func _fk(e: Dictionary, k: String, dv: float) -> float:
+	return Bal.v("boss/" + str(e.type) + "_" + k, dv)
+
+
 func _in_field(e: Dictionary, p := Vector2.INF) -> bool:
 	var q: Vector2 = e.pos if p == Vector2.INF else p
 	for d in e.get("devs", []):
-		if float(d.field) > g.t and q.distance_to(d.pos) < 170.0:
+		if float(d.field) > g.t and q.distance_to(d.pos) < _fk(e, "field_r", 170.0):
 			return true
 	return false
 
 
-## 平时受伤 × phys_taken / arts_taken（0.5，combat 已乘）；在稳定场里按 stab_taken（2.5）算，这里乘回差值
+## 平时受伤 × phys_taken / arts_taken（现 0.2，combat 已乘）；在稳定场里按 stab_taken（现 3.5）算，这里乘回差值。
+## 12-22 docs/448 D1：三个都可用键调——boss/cresson_phys_taken / arts_taken（step 写进 e，combat 按实例读）、boss/cresson_stab_taken；缺省 = enemies.json 现值
 func base_taken(e: Dictionary) -> float:
+	if not _in_field(e):
+		return 1.0
 	var d: Dictionary = D.ENEMIES[e.type]
-	return float(d.get("stab_taken", 1.5)) / maxf(0.01, float(d.get("phys_taken", 1.0))) if _in_field(e) else 1.0
+	var st: float = Bal.v("boss/" + str(e.type) + "_stab_taken", float(d.get("stab_taken", 1.5)))
+	return st / maxf(0.01, float(e.get("phys_taken", d.get("phys_taken", 1.0))))
 
 
 ## 第一条命打空：倒下 3 秒后以一半最大生命重生（回荡段）；倒下处留「花墓」
@@ -434,7 +449,7 @@ func _implode(e: Dictionary, c: Vector2) -> void:
 	for k in ks:
 		arr.append({"k": k, "p0": k.pos})
 		var aa: float = (c - (k.pos as Vector2)).angle() + PI
-		for s2 in [-0.5, 0.5]:
+		for s2 in fan_k([-0.5, 0.5], cnt_k(e, 2)):   # 12-22 D1：每块片数 × boss/cresson_cnt
 			shot(e, (k.pos as Vector2) + Vector2.from_angle(aa + s2) * float(k.r), aa + s2, 110.0, 1, 0.05, {"turn": 1.0 if s2 > 0.0 else -1.0, "turn_until": 0.6, "life": 1.4, "no_extend": true, "lay": "内爆"})   # 12-22 §19 #4；lay：每次落地都放，记来源（docs/448 A5）
 	e["imp"] = {"c": c, "t0": g.t, "ks": arr}
 
@@ -542,14 +557,6 @@ func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var w := w_cone(e, float(angs[k]), float(halfs[k]), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
 	return 2.4
-
-
-## 回荡·双击：双击的两道刺线 0.8 秒后从上一个落点再射一次
-func _echo_double(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	_double_from(e, e.pos, "回荡·双击", 0.12)
-	var pp: Vector2 = e.get("prev_pos", e.pos)
-	later(e, 0.8, func(): _double_from(e, pp, "", 0.12))
-	return 1.8
 
 
 ## 剪枝：两条长刃（640、半宽 20）从队长两侧出现，绕身后 200 处的支点像剪刀一样转着合拢（60°/秒）；往远离支点的方向跑出剪口
@@ -703,22 +710,6 @@ func _nursery_merge(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	_nursery(e, p, r, life)
 
 
-## 眼中之园：从眼里抛出 5 团种子，沿抛物弧线依次落到队长附近（r45，0.9 / 0.64），落地变苗圃
-func _eye_garden(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var tgt: Vector2 = g.ppos
-	var side: Vector2 = (tgt - e.pos).orthogonal().normalized()
-	for k in 5:
-		var u: float = float(k) / 4.0
-		var p: Vector2 = tgt + side * lerpf(-140.0, 140.0, u) + (tgt - e.pos).normalized() * (sin(PI * u) * -50.0)   # 11-28：间距 70，相邻落点压在一起并块
-		later(e, 0.25 * k, _seed_one.bind(e, p, k == 0))
-	return 2.0
-
-
-func _seed_one(e: Dictionary, p: Vector2, first: bool) -> void:
-	var w := w_circle(e, p, 45.0, 0.9, 0.13, "眼中之园" if first else "", {"lock": first})
-	w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 10.0)
-
-
 ## ---- 回荡段
 ## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r265（12-22 docs/448 C2：原 r250，同普通落击）），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
 ## 12-22 docs/448 B9 / B11：三个落点圈都由这里一次画出（原来第 1 跳走普通 0.20 圈、第 2、3 跳落地后又各补一个普通圈再结算一次）；
@@ -753,21 +744,6 @@ func _triple_go(e: Dictionary) -> float:
 	for k in 3:
 		w_circle(e, e.cps[int(q[k])], TRI_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
-
-
-## 播种·终（11-28 改）：全场 3 波，每波 4 簇 × 3 圈（r45，0.9 / 0.64，簇内间距 55–65），落地全变苗圃，相邻并块
-func _sow_all(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var c: Vector2 = center(e)
-	for wv in 3:
-		later(e, 0.6 * wv, func():
-			for k in 4:
-				var core: Vector2 = c + Vector2.from_angle(TAU * k / 4.0 + wv * 0.8 + g.rng_enemy.randf_range(-0.4, 0.4)) * (150.0 + 90.0 * ((k + wv) % 3) + g.rng_enemy.randf_range(-30.0, 30.0))   # 12-03：簇位加偏角，不再正十字
-				var a0: float = g.rng_enemy.randf() * TAU
-				for j in 3:
-					var p: Vector2 = core + (Vector2.ZERO if j == 0 else Vector2.from_angle(a0 + j * TAU / 3.0) * g.rng_enemy.randf_range(55.0, 65.0))
-					var w := w_circle(e, p, 45.0, 0.9, 0.15, "播种·终" if wv == 0 and k == 0 and j == 0 else "", {"lock": false})
-					w.cb = func(ww): _nursery_merge(e, ww.pos, 45.0, 12.0))
-	return 2.6
 
 
 ## 花墓（11-28 改）：第一条命倒下的地方留一朵巨花，身下一片苗圃（r120，自己结算、不占国度名额），每 3 秒往外长到 r200 再缩回（1.2 秒一个来回）；不再吐花瓣弹

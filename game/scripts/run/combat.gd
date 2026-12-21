@@ -1068,7 +1068,8 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 		dmg *= edef * g.rfx.dmg_extra()
 		# 分类型抗性（enemies.json phys_taken / arts_taken，缺省 1 = 不变）：偏执泡影按原作防御 700 / 法抗 70（docs/170 §3v）
 		var edt: Dictionary = D.ENEMIES.get(e.type, {})
-		dmg *= float(edt.get("phys_taken" if ty[1] == "物理" else "arts_taken", 1.0))
+		var tk_key: String = "phys_taken" if ty[1] == "物理" else "arts_taken"
+		dmg *= float(e[tk_key]) if e.has(tk_key) else float(edt.get(tk_key, 1.0))   # 12-22 docs/448 D1：Boss 脚本可按实例覆盖（克雷松读 boss/cresson_*_taken，缺省 = enemies.json）
 		if e.boss:
 			dmg *= g.boss_mult   # “文明的存续”（docs/57 P3）
 		elif e.elite:

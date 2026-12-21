@@ -9,6 +9,7 @@ extends RefCounted
 ## 连同当时的 g.rng 状态与 g.t；还原时按顺序重放同一批函数，嵌套在里面的随机效果（藏品招募随机干员等）靠恢复 g.rng 逐个复现。
 ## 录制只读不写、不抽随机数：同 seed 结果不变。
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")   # 12-22 docs/448 D1：祭鼓拍长读 boss/<种类>_dens
 
 var g
 var rec_prefix := ""
@@ -280,7 +281,7 @@ func _beat_stat(f: Dictionary, t_prev: float) -> void:
 	for e in f.targets:
 		if e.dead or not e.has("bar0"):
 			continue
-		var bt: float = 1.5 if str(e.type) == "shaman2" else 1.6
+		var bt: float = (1.5 if str(e.type) == "shaman2" else 1.6) / maxf(0.2, Bal.v("boss/" + str(e.type) + "_dens", 1.0))   # 12-22 docs/448 D1：同 shaman._bt（拍长 ÷ boss/<种类>_dens）
 		var b0: float = float(e.bar0)
 		for w in g.warns:
 			if w.owner is Dictionary and is_same(w.owner, e) and not w.done and str(w.get("name", "")) != "" and not w.get("bt_seen", false) and float(w.get("dmg", 0.0)) > 0.0:

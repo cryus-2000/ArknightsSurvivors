@@ -16,7 +16,6 @@ const LEAD := 0.35        # 预判秒数（落点类）
 const SWEEP_R := 180.0    # A 大横斩（11-30 水月框架重排，docs/393 §15）：90° r 180，半宽 127 → 锁定 ≥1.43；远处由刀出的刃波补（飞到 620）
 const SWEEP_T := 1.75     # A 预警总长（12-03 重骑士 1.5 → 1.75，原地举刃、不再冲出国度）
 const GLIDE := 700.0      # 雾下黑影滑行速度
-const WAVE_SPD := 220.0   # 刃波（剑气月牙）速度；hold 0.25 秒先排出弧形再飞（东方式「先显形后放」，本身就是预警）
 const WAVE_PCT := 0.028   # 刃波单发（11-30 长斩波：一道一串小弹、受击无敌 0.45 秒内只扣一次；覆盖面比月牙大，6% → 4.5%）
 const BEAT := [3.2, 2.4]  # 压力层「挥刃」节拍：一幕 / 二幕（11-30 长斩波后 2.4 / 1.8 → 3.2 / 2.4；水月塑路者 2.6–3.6）
 
@@ -433,47 +432,7 @@ func _near_kingdom(e: Dictionary, p: Vector2, km) -> Dictionary:
 	return best
 
 
-## ---- 刃波（11-30 水月框架，docs/393 §15.2）：刀走过的弧上排出 n 枚剑气月牙（中弹，可见半径 7），hold 0.25 秒显形后朝外飞；
-## half = 弧的半角，r0 = 从离刀心多远处排出；life 按飞到 reach 算。所有刃波都从「本体的一刀」长出来（挥刃 / 横斩 / 旋身 / 猎斩）
-func _wave(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 450.0, gaps: Array = [], nfull := 5) -> void:   # 11-30 长斩波：缺省射程 620 → 450
-	# 11-30 协调人（画面）：小月牙排成整齐弧 / 整圈 = 被否过的等距月牙弹幕 → 每刀 3–5 道又长又薄的弯斩波（长 120–180、宽窄 / 长短 / 间距错开），
-	# 压力靠覆盖面不靠颗数。判定：每道沿弧排一串小弹（间距 22，同速同向，画面由 mech_fx._long_wave 画成一整道）；
-	# 同一帧碰到多颗只扣一次（受击无敌）。n 只决定道数（n / 3 取 3–5），原 n 颗等距弹改成 nw 道长斩波——判定弹数和覆盖都变了，等 Boss 设计按长斩波重算
-	var full: bool = half >= PI - 0.01
-	var nw: int = clampi(roundi(float(n) / 3.0), 3, 5) if not full else nfull
-	# 12-02：nfull = 整圈时的道数（缺省 5；雾中突袭钻出 3）
-	var sd0: int = absi(hash(Vector2i(int(g.t * 60.0), int(c.x))))
-	for i in nw:
-		var h0: int = absi(hash(Vector2i(sd0, i)))
-		var jit: float = (float(h0 % 100) / 100.0 - 0.5) * 0.5
-		var a: float = (ang + TAU * (float(i) + 0.5 + jit) / float(nw)) if full else (ang + lerpf(-half, half, (float(i) + 0.5 + jit) / float(nw)))
-		var skip := false
-		for ga in gaps:
-			if absf(angle_difference(a, float(ga))) < 0.35:
-				skip = true
-		if skip:
-			continue
-		var L: float = 120.0 + float((h0 >> 4) % 61)
-		var spd: float = WAVE_SPD * (0.88 + float((h0 >> 9) % 25) / 100.0)
-		var rr: float = r0 + float((h0 >> 12) % 30)
-		var grp := {"a": a, "L": L, "bow": 16.0 + float((h0 >> 15) % 14), "th": 8.0 + float((h0 >> 18) % 5), "hold": 0.25, "sd": h0 % 9973}
-		var dir := Vector2.from_angle(a)
-		var nv: Vector2 = dir.orthogonal()
-		var k: int = int(ceil(L / 32.0)) + 1   # 12-01 合并（docs/393 §15.16）：串珠 22 px 一颗中弹 → 32 px 一颗重弹（r12），珠间净缝 8 不变
-		for j in k:
-			var f: float = float(j) / float(k - 1) * 2.0 - 1.0
-			var sp: float = f * L * 0.5
-			var fw: float = float(grp.bow) * (1.0 - f * f)
-			var n0: int = g.ebullets.size()
-			shot(e, c + dir * rr + nv * sp + dir * fw, a, spd, 3, _wpct(e), {"hold": 0.25, "life": maxf(0.6, (reach - rr) / spd)})
-			if g.ebullets.size() > n0:
-				var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
-				bb["wv"] = grp
-				bb["wv_s"] = sp
-				bb["wv_f"] = fw
-
-
-## 刃波单发：不吃招式倍率 pat_x（那是给招式的；弹体照水月中期单发约 5–6%）
+## 刃波单发：不吃招式倍率 pat_x（那是给招式的）；实际落最大生命约 3.3–4.4%（国度内 ×1.5；12-22 docs/448 D1 改正注释，原写「照水月中期单发约 5–6%」）
 func _wpct(e: Dictionary) -> float:
 	return WAVE_PCT / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 
@@ -677,17 +636,8 @@ func _mine(e: Dictionary, km) -> Array:
 func _ent(e: Dictionary, d: Dictionary) -> void:
 	if not e.has("ents"):
 		e["ents"] = []
-	d.merge({"t": 0.0, "hold": 0.0, "hit": false, "vel": Vector2.ZERO, "pct": 0.0}, false)
+	d.merge({"t": 0.0, "hold": 0.0, "vel": Vector2.ZERO}, false)   # 12-22 docs/448 D1：只画面（原 pct / hit 判定分支没有调用方传 pct，恒不触发，连同 _hit_at 删掉）
 	e.ents.append(d)
-
-
-func _hit_at(e: Dictionary, pos: Vector2, r: float, pct: float, src := "") -> void:
-	var hp0: float = g.hp
-	g.tele.warn_damage({"shape": "circle", "pos": pos, "r": r + 10.0, "owner": e, "dmg": pd(e, pct), "act": "lob", "corrode": 0.0, "mv": src})
-	if src != "" and g.hp < hp0:
-		var hl: Dictionary = e.get("hit_log", {})
-		hl[src] = float(hl.get(src, 0.0)) + (hp0 - g.hp) / maxf(1.0, g.max_hp)   # 测试台对账：脚本自己判定的几种伤害各吃了多少（占最大生命）
-		e["hit_log"] = hl
 
 
 func _ents(e: Dictionary, dt: float, km) -> void:
@@ -698,9 +648,6 @@ func _ents(e: Dictionary, dt: float, km) -> void:
 		x.t = float(x.t) + dt
 		if x.t >= float(x.hold):
 			x.pos += x.vel * dt
-		if float(x.pct) > 0.0 and not x.hit and g.combat.ground_d(g.ppos, x.pos) < float(x.r) + 10.0:
-			x.hit = true
-			_hit_at(e, x.pos, float(x.r), float(x.pct), str(x.k))
 		if x.t < float(x.hold) + float(x.life):
 			keep.append(x)
 	e.ents = keep
@@ -937,10 +884,6 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ##   二幕（2.1 秒一拍）：单拍 2 道中弧（朝队长 ±14°，第二道晚 0.3 秒）；双拍 1 道大弧 + 0.35 秒后补 1 道中弧（朝队长当下位置）。
 ## 游荡者节拍 ×1.25，出刃点改离队长最近的国度（它靠铺场）。单发同刃波 _wpct；画面 move_name「弧刃」，起手 pose 0.25
 const DM_BEAT := [2.6, 2.1]
-
-
-func _bpct(e: Dictionary) -> float:
-	return 0.04 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 
 
 func _danmaku(e: Dictionary, km) -> void:

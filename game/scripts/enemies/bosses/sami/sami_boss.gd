@@ -16,7 +16,7 @@ func base_dmg(e: Dictionary) -> float:
 
 
 ## 占队长最大生命 pct 的一下（再乘回荡段 / 决胜等脚本自己的倍率 e.dmg_k）
-## 11-26 中期 Boss 加强（只六只中期 Boss 有键，结局 Boss 不读）：boss/pat_x_<种类> 只乘招式与弹幕（接触伤害不变）；
+## 11-26 中期 Boss 加强：boss/pat_x_<种类> 只乘招式与弹幕（接触伤害不变）；pd / shot 对每只萨米 Boss 都按种类读键，结局 Boss 也读（没列的键按缺省 1；12-22 docs/448 D1 改正，原写「只六只中期 Boss 有键，结局 Boss 不读」）；
 ## boss/hit_cap_<种类> >0 时单下封顶到队长最大生命的这个比例（减伤前），抬高倍率后大招不越过单发上限 40%（docs/359 §2.6）
 ## tele = true：w_cone / w_line / w_circle / w_self / w_stab 这类有显形预警、能躲开的大招，改读 boss/tele_cap_<种类>
 ## （11-27 用户选方案 1：放到 45–50%）；无预警的地面残留、弹射、弹体仍按 hit_cap / bul_cap
@@ -282,6 +282,33 @@ func sfx():
 
 ## ---- 常驻弹幕（11-26 用户：结局 Boss 弹幕密度不低于水月最终 Boss，同屏均值 ≥60）：慢、可躲、低伤的底层图案，招式叠在上面
 ## kind：snow（意志，北边落雪，银凇挡）/ shard（木裂，周身冰屑环，朝队长留缺口）/ petal（克雷松，苗圃飘出的打旋花瓣）/ sand（双王，自西向东的沙粒条）
+## ---- 12-22 docs/448 D1 密度键（等值接线：缺省 1 = 现行为，不动数值）：压力层间隔 ÷ dens_k(e)、每股颗数 × cnt_k(e, n)（取整、≥1）。
+## 键 boss/<knob_key>_dens、_cnt；cnt_k 第三个参数换后缀另数「几处源」（_src：几块苗圃 / 几处破土 / 几组刻度）和「几只小怪」（_relay：抽链 / 齐鸣）。
+## knob_key 缺省 = 种类（shaman / shaman2 / vine / vine2 / cresson）；双王两只共用 twin（twin.gd 覆盖）。意志用自己的 will_dens，不走这里；利刃冻结中不接
+func knob_key(e: Dictionary) -> String:
+	return str(e.type)
+
+
+func dens_k(e: Dictionary) -> float:
+	return maxf(0.2, Bal.v("boss/" + knob_key(e) + "_dens", 1.0))
+
+
+func cnt_k(e: Dictionary, n: int, kk := "cnt") -> int:
+	return maxi(1, roundi(float(n) * Bal.v("boss/" + knob_key(e) + "_" + kk, 1.0)))
+
+
+## 一股弹的角度偏移：n 等于原颗数时原样返回 base（逐字节等值），否则在 base 首尾之间均分 n 份
+func fan_k(base: Array, n: int) -> Array:
+	if n == base.size():
+		return base
+	if n <= 1:
+		return [0.5 * (float(base[0]) + float(base[base.size() - 1]))]
+	var o: Array = []
+	for i in n:
+		o.append(lerpf(float(base[0]), float(base[base.size() - 1]), float(i) / float(n - 1)))
+	return o
+
+
 func ambient(e: Dictionary, dt: float, kind: String) -> void:
 	if e.get("coma", false) or e.get("invuln", false):
 		return
@@ -313,13 +340,14 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 						src = ns[k % ns.size()].pos
 				shot(e, src, float((k * 137) % 360) * PI / 180.0, 70.0, 1, 0.04, {"turn": 0.8 if k % 2 == 0 else -0.8, "life": 7.0, "small": true})
 		"sand":
-			while float(e.amb_acc) >= 3.2:   # 每 3.2 秒一股（12-07 协调人审片：双王总量减半，1.6 → 3.2），自西向东 110
-				e.amb_acc = float(e.amb_acc) - 3.2
+			var iv: float = 3.2 / dens_k(e)   # 12-22 docs/448 D1：÷ boss/twin_dens（缺省 1）
+			while float(e.amb_acc) >= iv:   # 每 3.2 秒一股（12-07 协调人审片：双王总量减半，1.6 → 3.2），自西向东 110
+				e.amb_acc = float(e.amb_acc) - iv
 				k += 1
 				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
 				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
 				var i0: int = (k * 3) % 5
-				for i in range(i0, i0 + 3):
+				for i in range(i0, mini(i0 + cnt_k(e, 3), 7)):   # 12-22 D1：道数 × boss/twin_cnt（7 道封顶）
 					var y: float = c.y - ar * 0.85 + ar * 1.7 * (float(i) + 0.5) / 7.0 + float(k % 3) * 20.0
 					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8, "lay": "沙流"})   # 大档：颗数砍半后补最终 Boss 线
 	e["amb_n"] = k

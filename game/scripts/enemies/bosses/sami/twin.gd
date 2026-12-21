@@ -4,10 +4,10 @@
 ##       主攻 9 秒后蓄大招（征服 / 敕令，r240，2.8 秒），牵制王起身走来接手 = 借刀；砸完换手。
 ##   二幕「分兵」（66–33%）：两王都上场，哈兰压近、路加控场（离队长 300–420）；合击「影下冲阵」「沙漏鞭笞」；每 15 秒双大招互瞄对方。
 ##   三幕「两军」（<33%）：开幕「两军」对冲一次；流沙河；新合招「对决」（每 12 秒，两王相向冲锋 460、撞后沙浪、后仰 1.5 秒）。
-##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 ×0.7，大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
+##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
 ## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 90 px/秒慢慢追队长（比走路慢），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
-##   砸中另一个王：晕眩 4 秒、受伤 ×2.0；两王平时受伤 ×0.6（「王者护卫」）。
+##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×3.0（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.2（GUARD，「王者护卫」）。三个都可用 boss/twin_stun / twin_window / twin_guard 调（12-22 docs/448 D1 接线、改正注释，原写 ×2.0 / ×0.6）。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
@@ -103,6 +103,8 @@ func _role(e: Dictionary, c: Dictionary, m) -> String:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
+	if not e.get("decisive", false):
+		e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（缺省 1）；决胜时 _go_decisive 另乘 decisive.cd_k
 	var quiet: bool = g.t < float(e.get("bg_quiet", 0.0))   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
 	if _khan(e):
 		if not quiet:
@@ -110,13 +112,14 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	elif not e.has("ult") and not e.get("coma", false) and not e.get("invuln", false) and g.t >= float(e.get("tick_t", 0.0)):
 		# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
-		e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
+		e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2) / dens_k(e)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
 		if not quiet:   # 让路时照样计时、这一圈不放
 			e["tick_n"] = int(e.get("tick_n", 0)) + 1
 			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
-			for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
-				for j in 3:
-					shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0, "lay": "刻度"})   # 大档：颗数砍半后补最终 Boss 线
+			var nj: int = cnt_k(e, 3)   # 12-22 docs/448 D1：间隔 ÷ boss/twin_dens、组数 × twin_src、每组枚数 × twin_cnt
+			for a in _cluster_dirs(e, cnt_k(e, 2, "src"), deg_to_rad(60.0)):
+				for j in nj:
+					shot(e, e.pos, float(a) + deg_to_rad(7.0) * (float(j) - float(nj - 1) * 0.5), 70.0, 2, 0.03, {"life": 5.0, "lay": "刻度"})   # 大档：颗数砍半后补最终 Boss 线
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -173,7 +176,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	pick(e, ready, dir, dist)
 	if duet and float(e.get("busy_t", 0.0)) != b0:
 		c.turn = _nm(m)
-		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8)
+		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8) * float(e.get("cd_k", 1.0))   # 12-22 D1：二重奏换手间隔也乘 cd_k
 	if _khan(e) and role != "support" and dist > 380.0 and g.t >= float(e.get("ride_t", 0.0)):
 		e.ride_t = g.t + 7.0
 		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.2, "fit_len": true})   # 纵马（不算招）
@@ -270,9 +273,9 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 	var hit := false
 	if m != null and (m.pos as Vector2).distance_to(w.pos) < float(w.r) + float(m.r) * 0.5:
 		hit = true
-		var st: float = STUN_T if str(e.get("ult", {}).get("mode", "")) != "mate" else 1.5   # 二幕双大招互瞄是白给的窗口，缩到 1.5 秒
+		var st: float = _stun() if str(e.get("ult", {}).get("mode", "")) != "mate" else 1.5   # 二幕双大招互瞄是白给的窗口，缩到 1.5 秒
 		g.combat.start_break(m, st)
-		vuln(m, st, WINDOW / GUARD / maxf(0.01, Bal.v("boss/break_mult", 1.4)))
+		vuln(m, st, _window() / _guard() / maxf(0.01, Bal.v("boss/break_mult", 1.4)))
 		m.erase("walk_to")
 	if e.get("decisive", false):
 		vuln(e, 1.5, 1.5)
@@ -281,7 +284,7 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 			"col": Color(1.0, 0.85, 0.3) if _khan(e) else Color(0.75, 0.2, 0.18)})
 	if int(c.phase) == 0 and str(c.attacker) == _nm(e) and m != null:
 		c.attacker = _nm(m)
-		c.swap_t = g.t + (STUN_T + 8.5 if hit else 9.0)
+		c.swap_t = g.t + (_stun() + 8.5 if hit else 9.0)
 		_music("swap", str(c.attacker))
 	if str(e.get("ult", {}).get("mode", "")) == "mate":
 		e.duel_lock = g.t + 0.5
@@ -291,26 +294,28 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 func _support(e: Dictionary) -> void:
 	if g.t < float(e.get("small_t", 0.0)):
 		return
-	e.small_t = g.t + 2.0
+	e.small_t = g.t + 2.0 / dens_k(e)   # 12-22 D1：÷ boss/twin_dens
 	if _khan(e):
 		var a: float = (g.ppos - e.pos).angle()
-		for k in range(1, 4):
-			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0, "lay": "支援"})   # 鞭梢单发（12-07：5 → 3 发，见 range）
+		var nk: int = cnt_k(e, 3)   # 12-22 D1：× boss/twin_cnt
+		for k in nk:
+			shot(e, e.pos, a + (float(k) - float(nk - 1) * 0.5) * 0.06, 260.0, 1, 0.10, {"life": 3.0, "lay": "支援"})   # 鞭梢单发（12-07：5 → 3 发，见 range）
 	else:
-		_spiral(e, 12, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.05, {"hold": 0.6, "life": 4.0, "lay": "支援"})   # 12-07：24 → 12 枚（旋臂时长不变）   # 历盘小件（12-03：正圆 → 螺旋）
+		_spiral(e, cnt_k(e, 12), 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.05, {"hold": 0.6, "life": 4.0, "lay": "支援"})   # 12-07：24 → 12 枚（旋臂时长不变）   # 历盘小件（12-03：正圆 → 螺旋）
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）
 ## 12-22 docs/448 B12：起合招 / 双大招 / 对决 / 拖圈之前查两王都空着（_both_free），不空就顺延（计时器留在到点，下一帧再试）；
 ## 起手后给出手的王记账（_dir_mark：冷却 / used_t / busy_t，二重奏话头顺延到占用结束）。原来只看哈兰自己的大招，
-## 被借刀砸晕的王照样被拉去出王令 / 沙漏、在对决里冲锋，晕眩窗口被吃掉
+## 被借刀砸晕的王照样被拉去出王令 / 沙漏、在对决里冲锋，晕眩窗口被吃掉。
+## 12-22 docs/448 D1：导演计时（双大招 15 / 首次 8、合招 8、对决 12 / 首次 6、拖圈 15）÷ boss/twin_dens（缺省 1）
 func _director(e: Dictionary, c: Dictionary, m) -> void:
 	if m == null or e.has("ult"):
 		return
 	var ph: int = int(c.phase)
 	if ph == 1:
 		if g.t >= float(c.double_t) and float(c.double_t) > 0.0 and _both_free(e, m):
-			c.double_t = g.t + 15.0
+			c.double_t = g.t + 15.0 / dens_k(e)
 			_start_ult(e, m, "mate")
 			_start_ult(m, e, "mate")
 			e.walk_to = m.pos
@@ -320,9 +325,9 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 			_music("both")
 			return
 		if float(c.double_t) <= 0.0:
-			c.double_t = g.t + 8.0
+			c.double_t = g.t + 8.0 / dens_k(e)
 		if g.t >= float(c.combo_t) and _both_free(e, m):
-			c.combo_t = g.t + 8.0
+			c.combo_t = g.t + 8.0 / dens_k(e)
 			c.combo_i = int(c.combo_i) + 1
 			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
 				_dir_mark(c, m, "王令", 10.0, _edict(m, Vector2.ZERO, 0.0))
@@ -337,17 +342,17 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 	elif ph == 2:
 		if not c.armies_done:   # 12-03 §16.7：三幕开场的「两军」删（和可汗冲阵同读法），只留开场延时
 			c.armies_done = true
-			c.duel_t = g.t + 6.0
+			c.duel_t = g.t + 6.0 / dens_k(e)
 			return
 		if g.t >= float(c.duel_t) and _both_free(e, m):
-			c.duel_t = g.t + 12.0
+			c.duel_t = g.t + 12.0 / dens_k(e)
 			_duel(e, m)
 			_dir_mark(c, e, "对决", 12.0, 3.0)
 			_dir_mark(c, m, "对决", 12.0, 3.0)
 		if c.river.is_empty() or g.t > float(c.river.get("until", 0.0)) + 8.0:
 			_sand_river(e, m)
 		if g.t >= float(c.swap_t) and _both_free(e, m):
-			c.swap_t = g.t + 15.0
+			c.swap_t = g.t + 15.0 / dens_k(e)
 			var caster = e if int(c.combo_i) % 2 == 0 else m
 			c.combo_i = int(c.combo_i) + 1
 			_start_ult(caster, e if caster == m else m, "drag")
@@ -433,11 +438,29 @@ func _m_duel(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 3.0
 
 
-## ---- 主轴收益（docs/392 §15.4 A）：平时 ×0.6；决胜 ×0.7
+## 12-22 docs/448 D1：双王密度键两只共用 boss/twin_dens / twin_cnt / twin_src（沙流、刻度、支援小件、导演计时）
+func knob_key(_e: Dictionary) -> String:
+	return "twin"
+
+
+## 12-22 docs/448 D1：主轴三个常量改读键（缺省 = 常量现值）
+func _guard() -> float:
+	return Bal.v("boss/twin_guard", GUARD)
+
+
+func _window() -> float:
+	return Bal.v("boss/twin_window", WINDOW)
+
+
+func _stun() -> float:
+	return Bal.v("boss/twin_stun", STUN_T)
+
+
+## ---- 主轴收益（docs/392 §15.4 A 原拟平时 ×0.6、决胜 ×0.7）：现平时 × GUARD 0.2（boss/twin_guard）、决胜 × decisive.taken（现 1.0）（12-22 docs/448 D1 改正注释）
 func base_taken(e: Dictionary) -> float:
 	if e.get("decisive", false):
 		return float(D.ENEMIES[e.type].get("decisive", {}).get("taken", 0.7))
-	return GUARD
+	return _guard()
 
 
 ## 先倒下的王不掉额外奖励（docs/393 §8 第 7 条，enemies.json first_down_reward false）
@@ -481,7 +504,7 @@ func _go_decisive(e: Dictionary) -> void:
 	e.invuln = false
 	var dc: Dictionary = D.ENEMIES[e.type].get("decisive", {})
 	e.spd = float(dc.get("spd", 100.0))
-	e.cd_k = float(dc.get("cd_k", 0.6))
+	e.cd_k = float(dc.get("cd_k", 0.6)) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：再乘 cd_x（缺省 1）
 	e.final_t = g.t + 6.0
 	g.vfx.shake_screen(0.3)   # 12-22：头顶「决胜」飘字删掉（战斗中不弹提示，docs/393 §1.4 / §13.9）
 	_music("decisive", _nm(e))
@@ -796,7 +819,7 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 
 
 ## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460 停 1.2 秒，相向冲锋（约 900 px/秒），
-## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒受伤 ×1.3。
+## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒受伤 ×1.3（再乘破绽 break_mult 1.4，实际约 ×1.82；12-22 docs/448 D1 改正注释）。
 ## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒
 func _duel(e: Dictionary, m) -> void:
 	var x: Vector2 = g.combat.arena_clamp(g.ppos, 120.0)
@@ -834,8 +857,8 @@ func _duel(e: Dictionary, m) -> void:
 		var lean: float = DUEL_LEAN_ULT if _in_ult(x, [e, m]) else DUEL_LEAN
 		e.duel_lock = maxf(float(e.duel_lock), g.t + lean - 0.3)
 		m.duel_lock = maxf(float(m.duel_lock), g.t + lean - 0.3)
-		vuln(e, lean, 1.3 / GUARD)
-		vuln(m, lean, 1.3 / GUARD)
+		vuln(e, lean, 1.3 / _guard())
+		vuln(m, lean, 1.3 / _guard())
 		g.combat.start_break(e, lean)
 		g.combat.start_break(m, lean))
 

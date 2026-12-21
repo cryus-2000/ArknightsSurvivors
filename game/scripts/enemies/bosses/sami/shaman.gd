@@ -121,7 +121,7 @@ const PRE := 0.2   # 抬杖提前量：拍前 0.2 秒 pose，落杖 = 鼓声 = �
 
 
 func _bt(e: Dictionary) -> float:
-	return 1.5 if _hol(e) else 1.6
+	return (1.5 if _hol(e) else 1.6) / dens_k(e)   # 12-22 docs/448 D1：拍长 ÷ boss/<种类>_dens（缺省 1；测试台 _beat_stat 同读）
 
 
 ## 各招「出招 → 第一下结算」的时长（结算对齐重拍）；E 链扫两道分在相邻两个小节的重拍上，占 2 小节
@@ -165,7 +165,7 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	if pos == 0:
 		Sfx.play("shaman_drum_hi", -2.0, 1.0, 0.02)
 		if not e.mv_bars.has(bar):   # 本小节没招结算：重拍上甩链 A
-			_icicles(e, e.pos, a, deg_to_rad(25.0), [7, 9, 11][seg], 30.0, 520.0, [], T_L, "祭鼓")   # 重拍 = 大弹
+			_icicles(e, e.pos, a, deg_to_rad(25.0), cnt_k(e, [7, 9, 11][seg]), 30.0, 520.0, [], T_L, "祭鼓")   # 重拍 = 大弹
 		return
 	if pos == 3:
 		Sfx.play("shaman_drum", -10.0, 0.9, 0.03)
@@ -175,17 +175,22 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	var moving: bool = g.t < float(e.get("mv_until", 0.0))
 	var ms: Array = _relay(e)
 	if pos == 1 or ms.is_empty():
-		var na: int = 13   # 12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
+		var na: int = cnt_k(e, 13)   # 12-22 D1 × boss/<种类>_cnt；12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
 		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0, 520.0, [], T_M, "祭鼓")
 		return
 	var path2: Array = [e.pos]
-	for m in ms.slice(0, [2, 3, 4][seg]):
+	for m in ms.slice(0, cnt_k(e, [2, 3, 4][seg], "relay")):   # 12-22 D1：只数 × boss/<种类>_relay
 		var mp2: Vector2 = m.pos
 		path2.append(mp2)
-		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), 5, 16.0, 420.0, [], T_S, "祭鼓")   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
+		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), cnt_k(e, 5), 16.0, 420.0, [], T_S, "祭鼓")   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": path2, "until": g.t + 0.5, "t0": g.t})
+
+
+## 12-22 docs/448 D1：冻僵秒数倍率（馈赠反噬 2.5 / 1.5 / 3.0、砍树 2.0 都乘；缺省 1）
+func _frz_k(e: Dictionary) -> float:
+	return Bal.v("boss/" + str(e.type) + "_freeze_k", 1.0)
 
 
 ## 抽链 / 齐鸣用的小怪：离队长 ≥120、离雪祀 <520，按离队长近排
@@ -218,12 +223,12 @@ func _rest(e: Dictionary, seg: int, bar: int) -> void:
 func _chorus(e: Dictionary) -> void:
 	e.move_name = "齐鸣"
 	e.move_t = g.t
-	_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, 12, 30.0, 460.0, [], T_L)
+	_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, cnt_k(e, 12), 30.0, 460.0, [], T_L)   # 12-22 D1：颗数 / 只数接 boss/<种类>_cnt / _relay
 	var path: Array = [e.pos]
-	for m in _relay(e).slice(0, 6):
+	for m in _relay(e).slice(0, cnt_k(e, 6, "relay")):
 		var mp: Vector2 = m.pos
 		path.append(mp)
-		_icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, 6, 16.0, 360.0)
+		_icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, cnt_k(e, 6), 16.0, 360.0)
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
@@ -599,7 +604,7 @@ func _chop(e: Dictionary, dt: float) -> void:
 				t.chop = 0.0
 				t.rot = g.t
 				t["fell"] = g.t + 15.0
-				g.combat.start_break(e, 2.0)
+				g.combat.start_break(e, 2.0 * _frz_k(e))   # 砍树冻僵 2 秒 × boss/<种类>_freeze_k（12-22 D1）
 				g.fx.append({"kind": "ring", "pos": t.pos, "r": 40.0, "life": 0.5, "max": 0.5, "col": Color(0.5, 0.85, 0.5)})
 
 
@@ -676,9 +681,9 @@ func _balls(e: Dictionary, dt: float) -> void:
 			b.dead = true
 			e.gift_hit = int(e.gift_hit) + 1
 			var two: bool = bs.size() > 1
-			var t: float = (3.0 if e.gift_hit >= 2 else 1.5) if two else 2.5
+			var t: float = ((3.0 if e.gift_hit >= 2 else 1.5) if two else 2.5) * _frz_k(e)   # 12-22 docs/448 D1：冻僵秒数 × boss/<种类>_freeze_k（缺省 1）
 			g.combat.start_break(e, t)
-			vuln(e, t, 1.5 / maxf(0.01, Bal.v("boss/break_mult", 1.4)))
+			vuln(e, t, Bal.v("boss/" + str(e.type) + "_freeze_x", 1.5) / maxf(0.01, Bal.v("boss/break_mult", 1.4)))   # 冻僵期间受伤 ×1.5（已含破绽 break_mult；12-22 D1 键 boss/<种类>_freeze_x）
 			g.fx.append({"kind": "ring", "pos": b.p, "r": 30.0, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.85, 0.4)})
 			continue
 		if b.p.distance_to(to) < 2.0:

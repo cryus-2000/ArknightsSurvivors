@@ -610,7 +610,7 @@ func _ignite(e: Dictionary, p: Vector2, r: float) -> void:
 		tr[i].fire = g.t + 2.0
 
 
-## ---- 位移「破土」（§12.4）：每 12 秒钻地 1.0 秒，从队长侧面 280–360 处钻出（不落在熔岩口 r 70+40 内），钻出圈 r 150（1.6 / 1.6，16%）
+## ---- 位移「破土」（§12.4）：每 9 秒钻地 1.0 秒（11-28 r4 冷却 12 → 9），从队长侧面 320 处钻出（离熔岩口 <110 就换另一侧），钻出圈 r 150（预警 1.65，16%）（12-22 docs/448 D1 改正注释）
 func _burrow(e: Dictionary, ready: bool) -> void:
 	if not e.has("bur_t"):
 		e.bur_t = g.t + 9.0
@@ -633,24 +633,24 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 
 
 ## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
-## 每 1.2 秒（二幕 1.0）古老根系在队长 0.4 秒后的位置周围破土 5 处（0–110 内，r 45，预警 1.0 / 锁定 ≥0.6），破土时各溅 4 块土块（飞 150）。
+## 每 1.5 秒（二幕 1.2；11-30 云端由 1.2 / 1.0 放慢，12-22 docs/448 D1 改正注释）古老根系在队长 0.4 秒后的位置周围破土 5 处（0–110 内，r 45，预警 1.0 / 锁定 ≥0.6），破土时各溅 4 块土块（飞 150）。
 ## 单发：破土 8%、土块 5%（都不吃 pat_x）。压力来源 = 场地。
 ## 12-22 docs/448 C3（§19 #3）：出招组的招让路期间（bg_quiet）照常破土，只是不崩土块
 func _root_surge(e: Dictionary) -> void:
 	if e.get("coma", false) or e.get("under", false) or g.t < float(e.get("rs_t", 0.0)):
 		return
-	e.rs_t = g.t + (1.2 if act_i(e) >= 1 else 1.5)   # 11-30 云端：古老 47% 偏难 → 1.2 / 1.0 → 1.5 / 1.2
+	e.rs_t = g.t + (1.2 if act_i(e) >= 1 else 1.5) / dens_k(e)   # 11-30 云端：古老 47% 偏难 → 1.2 / 1.0 → 1.5 / 1.2；12-22 D1 ÷ boss/<种类>_dens
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
 	var pts: Array = []
-	for k in 5:
+	for k in cnt_k(e, 5, "src"):   # 12-22 D1：处数 × boss/<种类>_src
 		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
 		w.cb = func(_ww):
 			if g.t >= float(e.get("bg_quiet", 0.0)):
-				_chips(e, q, rng.randf() * TAU, 4, PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
+				_chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
 
 
 ## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次
@@ -706,7 +706,7 @@ func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## ---- 熔岩口跟着藤蔓走（11-30 用户定，docs/393 §15.10；关卡「自然之怒」：「萨米的地表迸出熔岩」；图鉴：「很容易受到火焰影响」）：
 ## 藤蔓走过的地面裂开熔岩口——每 3.5 秒，在它 4.5 秒前站过的位置开一个新口（离别的口 ≥120、离队长 ≥110），最多 6 个，多了先封最老的。
-## 每个口开出 3.5 秒后第一次喷发，之后每 6 秒喷一次（① r110，预警 1.3）；口一直在往外吐熔岩团：每 1.2 秒朝队长甩 4 团（±0.36 弧度，150 px/秒，飞 360）。
+## 每个口开出 3.5 秒后第一次喷发，之后每 6 秒喷一次（① r130，预警 1.5）；口一直在往外吐熔岩团：每 1.6 秒朝队长甩 3 团（±0.3 弧度，150 px/秒，飞 2.4 秒）（12-22 docs/448 D1 改正注释：原写 r110 / 1.3、每 1.2 秒 4 团 ±0.36 飞 360）。
 ## 藤蔓追着队长走，熔岩口就一路铺在队长身后和身边——打不到人的问题由场地解决；把藤蔓引到正在喷的口上，它照样脆弱（火焰弱点）。
 ## 二幕：口喷发时顺着裂缝烧到上一个口（② 直线，半宽 48）
 func _vents_follow(e: Dictionary) -> void:
@@ -723,7 +723,7 @@ func _vents_follow(e: Dictionary) -> void:
 			e.vpath.pop_front()
 	var vs: Array = e.vents
 	if g.t >= float(e.vent_new_t) and not (e.vpath as Array).is_empty() and not e.get("under", false):
-		e.vent_new_t = g.t + 3.5
+		e.vent_new_t = g.t + 3.5 / dens_k(e)   # 12-22 D1：新口 / 喷发 / 吐弹 / 落点的间隔都 ÷ boss/<种类>_dens
 		var np: Vector2 = e.vpath[0]
 		var ok: bool = np.distance_to(g.ppos) >= 110.0
 		for v in vs:
@@ -743,7 +743,7 @@ func _vents_follow(e: Dictionary) -> void:
 	for i in vs.size():
 		var p: Vector2 = vs[i]
 		if g.t >= float(e.vent_next[i]):
-			e.vent_next[i] = g.t + 6.0
+			e.vent_next[i] = g.t + 6.0 / dens_k(e)
 			_erupt_one(e, p, "喷口喷发")
 			if act_i(e) >= 1 and i > 0:
 				var q: Vector2 = vs[i - 1]
@@ -753,22 +753,22 @@ func _vents_follow(e: Dictionary) -> void:
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
 		if g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
-			e.vent_spit[i] = g.t + 1.6
+			e.vent_spit[i] = g.t + 1.6 / dens_k(e)
 			if p.distance_to(g.ppos) > 90.0 and g.t >= float(e.get("bg_quiet", 0.0)):   # 12-22 §19 #3：出招组的招让路时照样计时、这一排不甩（各口节拍不乱）
 				var a0: float = (g.ppos - p).angle()
-				for sd in [-0.3, 0.0, 0.3]:
+				for sd in fan_k([-0.3, 0.0, 0.3], cnt_k(e, 3)):   # 12-22 D1：团数 × boss/<种类>_cnt
 					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4, "lay": "喷口吐弹"})
-	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.2 秒一轮，从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
+	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.0 秒一轮（11-30 云端 1.2 → 1.0），从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
 	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
 	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
-		e.lob_t = g.t + 1.0   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒
+		e.lob_t = g.t + 1.0 / dens_k(e)   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒
 		var order: Array = vs.duplicate()
 		order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
 		var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
 		var side: Vector2 = (pp - (order[0] as Vector2)).orthogonal().normalized()
 		var sides: Array = [g.combat.arena_clamp(pp + side * 140.0, 40.0), g.combat.arena_clamp(pp - side * 140.0, 40.0)]
 		var pts: Array = []
-		for k in 3:
+		for k in cnt_k(e, 3):   # 12-22 D1：近身落点团数 × boss/<种类>_cnt（两侧夹击 2 团不变）
 			pts.append(_apart(pp, 80.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：3 团落点互相、和两侧夹击点都 ≥90，不叠
 		pts.append_array(sides)
 		for k in pts.size():
@@ -777,48 +777,19 @@ func _vents_follow(e: Dictionary) -> void:
 			w_circle(e, q, 45.0, 1.0, 0.10 / ppx, "", {"lock": false, "src": src, "lob": true})
 
 
-## 熔岩口喷发（11-28 r4：每 7 秒 3 个、先喷离队长最近的口、r85）：依次（间隔 0.6），① 预警 1.2；二幕再沿相邻两口之间的裂缝烧一道 ②；喷发点连着的藤痕一起着火
-func _erupt(e: Dictionary) -> void:
-	var vs: Array = e.vents
-	# 11-30：这一轮喷 2 + 口数 / 3 个（2 口时 2 个、7 口时 4 个），离队长最近的先喷，间隔 0.6
-	var order: Array = vs.duplicate()
-	order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
-	var n: int = mini(order.size(), 2 + order.size() / 3)
-	for k in n:
-		var p: Vector2 = order[k]
-		later(e, 0.6 * k, _erupt_one.bind(e, p))
-		if act_i(e) >= 1 and k + 1 < order.size():
-			var q: Vector2 = order[k + 1]
-			later(e, 0.6 * k + 1.2, func():
-				var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true})
-				w2.cb = func(_ww):
-					if g.foe != null:
-						g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
-	# 每轮之后地表再裂开一个新口（最多 7 个）：沿场地圈按 2.4 弧度步进、半径 170 / 250 / 320 轮换，离队长 150 内的位置跳过
-	if vs.size() < 7:
-		var c: Vector2 = center(e)
-		for tries in 6:
-			var i: int = vs.size() + tries
-			var np: Vector2 = c + Vector2.from_angle(0.4 + 2.4 * float(i)) * [170.0, 250.0, 320.0][i % 3]
-			if np.distance_to(g.ppos) >= 150.0:
-				vs.append(np)
-				g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
-				break
-
-
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
 func _erupt_one(e: Dictionary, p: Vector2, lay := "") -> void:
 	var w := w_circle(e, p, 130.0, 1.5, 0.15, "")   # 11-30：r85 → 130（锁定 ≥1.45）
 	w.cb = func(_ww):
 		_ignite(e, p, 130.0)
-		_chips(e, p, (g.ppos - p).angle(), 6, PI, {"lay": lay} if lay != "" else {})   # lay：常驻喷发记来源（12-22 docs/448 A5，只记账；招式引爆的不记）
+		_chips(e, p, (g.ppos - p).angle(), cnt_k(e, 6) if lay != "" else 6, PI, {"lay": lay} if lay != "" else {})   # lay：常驻喷发记来源（12-22 docs/448 A5，只记账；招式引爆的不记）
 		if g.foe != null:
 			g.foe.env_blast(p, 130.0, 10.0)
 
 
 ## 环境伤害打到它：脆弱 dur 秒、受伤 ×2.0（古老的结晶 6 秒由 on_crystal 传）
 func on_env(e: Dictionary, dur: float) -> void:
-	vuln(e, dur if not _old(e) else minf(dur, 6.0), 2.0)
+	vuln(e, (dur if not _old(e) else minf(dur, 6.0)) * Bal.v("boss/" + str(e.type) + "_vuln_t", 1.0), Bal.v("boss/" + str(e.type) + "_vuln_x", 2.0))   # 12-22 docs/448 D1：时长 × boss/<种类>_vuln_t、受伤倍率 boss/<种类>_vuln_x（缺省 = 现值）
 	e["burning"] = true
 
 
