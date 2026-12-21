@@ -97,7 +97,7 @@ func add(p: Vector2, r: float, kind: String, owner, life := -1.0) -> Dictionary:
 	var k := {"pos": p, "r": r, "kind": kind, "crack": 0.0, "props": [], "owner_id": int(owner.id) if owner != null else -1,
 		"owner_type": str(owner.type) if owner != null else "", "life": life, "born": g.t, "far_t": 0.0, "dps": 0.0}
 	if kind != "chaos" and kind != "carpet":
-		var mine: Array = list.filter(func(x): return x.kind != "chaos" and x.kind != "carpet")
+		var mine: Array = list.filter(func(x): return x.kind != "chaos" and x.kind != "carpet" and not x.has("b"))   # 条带（黑毯 / 苗圃带）不占名额
 		if mine.size() >= BOSS_CAP:
 			_remove(mine[0], false)
 	list.append(k)
@@ -142,10 +142,13 @@ func _spawn_props(k: Dictionary) -> void:
 		k.props.append(int(e.id))
 
 
-## 黑毯（利刃 D 黑毯 / E 追猎·卷毯，docs/393 §11.2）：a→b 的条带临时国度，半宽 hw、life 秒；不连片、不长裂纹、不占 12 块上限
-func add_strip(a: Vector2, b: Vector2, hw: float, owner, life: float) -> Dictionary:
+## 黑毯（利刃 D 黑毯 / E 追猎·卷毯，docs/393 §11.2）：a→b 的条带临时国度，半宽 hw、life 秒；不连片、不长裂纹、不占 12 块上限。
+## 12-22 docs/448 C2：kind / dps 可传——克雷松裂隙留的苗圃带（kind nursery、dps 0.03）也走这里：照苗圃扣血，不占名额（add 的上限按「不带 b」数）
+func add_strip(a: Vector2, b: Vector2, hw: float, owner, life: float, kind := "carpet", dps := 0.0) -> Dictionary:
 	var k := add(a, hw, "carpet", owner, life)
 	k["b"] = b
+	k.kind = kind
+	k.dps = dps
 	return k
 
 

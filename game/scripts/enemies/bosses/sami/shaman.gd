@@ -16,8 +16,8 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：冰链甩出的冰棱，中弹，hold 0.25 秒显形后飞
 const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
-const T_S := 0            # 12-06 弹三档（spec/bullets §1，水月 danmaku_v2）：小 4.5 = 小怪崩出 / 各招余波
-const T_M := 1            # 中 6 = 第 2 拍甩链扇
+const T_S := 0            # 12-06 弹三档（spec/bullets §1，水月 danmaku_v2）：小 4.5 = 小怪崩出
+const T_M := 1            # 中 6 = 第 2 拍甩链扇 / 各招余波主体（12-22 docs/448 C1，§19 #2：A 落点、C 冰枝、D 链崩、F 链断、G 笼边；原来是小档）
 const T_L := 2            # 大 9 = 重拍甩链 / 齐鸣本体圈
 
 
@@ -371,7 +371,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var q: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0) if last else p
 			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1})
 			w.cb = func(ww):
-				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
+				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0, [], T_M))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
 	var full: Array = path.duplicate()
 	full.append(g.ppos)
 	if not e.has("links"):
@@ -404,7 +404,7 @@ func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p})
 		later(e, 0.6, func():
 			for k in 6:
-				_icicles(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 0.0, 1, 0.0, 360.0))   # 11-30：6 根冰枝末端各射出 1 枚冰棱
+				_icicles(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 0.0, 1, 0.0, 360.0, [], T_M))   # 11-30：6 根冰枝末端各射出 1 枚冰棱
 	return 1.2
 
 
@@ -453,7 +453,7 @@ func _tick_cage(e: Dictionary) -> void:
 				if absf(angle_difference(mid, float(ga))) < PI / 6.0:
 					broken = true
 			if not broken:
-				_icicles(e, (cg.c as Vector2) + Vector2.from_angle(mid) * r, mid, 0.35, 3, 0.0, 420.0)   # 11-30：链崩断每段外甩 3 枚
+				_icicles(e, (cg.c as Vector2) + Vector2.from_angle(mid) * r, mid, 0.35, 3, 0.0, 420.0, [], T_M)   # 11-30：链崩断每段外甩 3 枚
 		e.erase("cage")
 
 
@@ -534,8 +534,8 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 		w2.cb = func(_ww):
 			for kk in 4:   # 11-30：冰链崩断，沿链 4 处向两侧各甩 1 枚冰棱
 				var q: Vector2 = from.lerp(land, 0.2 + 0.2 * kk)
-				_icicles(e, q, dv.angle() + PI * 0.5, 0.0, 1, 0.0, 300.0)
-				_icicles(e, q, dv.angle() - PI * 0.5, 0.0, 1, 0.0, 300.0)
+				_icicles(e, q, dv.angle() + PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
+				_icicles(e, q, dv.angle() - PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
 	return 1.8
 
 
@@ -554,7 +554,7 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var q: Vector2 = vs[(k + 1) % 4]
 		# 12-03 §16.7：读法从「找缺口」改「卡时机」——四条边顺序结算拉开到每 0.6 秒一条，跨过已结算的那条边出去；带 seq 给画面标顺序号
 		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1})
-		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
+		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0, [], T_M)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
 	return 2.9
 
 

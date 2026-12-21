@@ -266,7 +266,7 @@ func _mob_dirs(p: Vector2, k: int) -> Array:
 ## 本体蓄力 1.7 秒（扎根、身体压低，pose 标在 1.7 秒出手）→ 一次爆发：自身圈 r 150（锁定 ≥1.64）+ 3–4 道根线（半宽 44，同时结算）；
 ## 12-22：自身圈 r130 → 150、预警 1.5 → 1.7（docs/359 §2.6 近战半径 ≥150；docs/448 §3）。
 ## 12-03 去米字：第 1 条指向队长（±15°），其余指向最近的小怪方向（±25°），没有就随机，任意两条 ≥35°；长度各自 380–560 随机。
-## 爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块大档土块（§19 #2 重击用大档）。冷却 11，每幕连段打头
+## 爆发时 300 内的熔岩口连锁喷发（12-22 docs/448 C3：由近到远、每口隔 0.3 秒；原来同时），崩出 12 块大档土块（§19 #2 重击用大档）。冷却 11，每幕连段打头
 const QUAKE_R := 150.0
 const QUAKE_T := 1.7
 
@@ -283,9 +283,14 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, QUAKE_T, 0.16, "", {"lock": false, "pos": c})
 	w.cb = func(_ww):
 		_chips(e, c, a0, 12, PI, CLOD_L, 2)
-		for v in e.get("vents", []):
-			if (v as Vector2).distance_to(c) <= 300.0:
+		var vs: Array = (e.get("vents", []) as Array).filter(func(v): return (v as Vector2).distance_to(c) <= 300.0)
+		vs.sort_custom(func(x, y): return (x as Vector2).distance_to(c) < (y as Vector2).distance_to(c))
+		for i in vs.size():
+			var v: Vector2 = vs[i]
+			if i == 0:
 				_erupt_one(e, v)
+			else:
+				later(e, 0.3 * float(i), func(): _erupt_one(e, v))
 	return QUAKE_T + 0.4
 
 
@@ -629,7 +634,8 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 
 ## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
 ## 每 1.2 秒（二幕 1.0）古老根系在队长 0.4 秒后的位置周围破土 5 处（0–110 内，r 45，预警 1.0 / 锁定 ≥0.6），破土时各溅 4 块土块（飞 150）。
-## 单发：破土 8%、土块 5%（都不吃 pat_x）。压力来源 = 场地
+## 单发：破土 8%、土块 5%（都不吃 pat_x）。压力来源 = 场地。
+## 12-22 docs/448 C3（§19 #3）：出招组的招让路期间（bg_quiet）照常破土，只是不崩土块
 func _root_surge(e: Dictionary) -> void:
 	if e.get("coma", false) or e.get("under", false) or g.t < float(e.get("rs_t", 0.0)):
 		return
@@ -642,7 +648,9 @@ func _root_surge(e: Dictionary) -> void:
 		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
-		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
+		w.cb = func(_ww):
+			if g.t >= float(e.get("bg_quiet", 0.0)):
+				_chips(e, q, rng.randf() * TAU, 4, PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
 
 
 ## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次

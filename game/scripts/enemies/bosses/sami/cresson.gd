@@ -17,6 +17,13 @@ const DEV_R := 250.0
 const LAND_R := 250.0
 const ORDER := [0, 2, 4, 1, 5, 3]   # 12-22：每跳隔点（554 / 640）；原 [0,2,4,1,3,5] 从 5 回 0 是相邻点（320），不合 §12.4「隔点跳」和 359 §2.6 注 2「单跳 ≥450」
 const BG_QUIET := 1.5   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒，星屑不冒新的一对
+# 12-22 docs/448 C2（§19 #5 落点防重叠 / §14.9 / §12.4）
+const SOW_GAP := 90.0     # 播种：第 2 簇离第 1 簇任一圈的下限
+const RING_GAP := 110.0   # 播种·环：队长脚下那簇离两个检查点簇的下限
+const PETAL_LANE := 0.1745   # 无之花：相邻两片之间至少留的安全道（10°；中心角差 ≥ 两片半角之和 + 它，且仍 ≥40°）
+const RIFT_HW := 20.0     # 裂隙裂过的地方留的苗圃带：半宽 20（宽 40）、3 秒、3%/秒（同苗圃）
+const RIFT_LIFE := 3.0
+const TRI_R := 265.0      # 三跳落点圈：250 → 265（相距 554 的两跳两圈合计 530 仍不重叠；三圈并集占屏稳定 ≥45%）
 
 
 func _gap(e: Dictionary) -> float:
@@ -32,7 +39,7 @@ const NURSERY_MAX := 6
 func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	var km = kingdoms()
 	if km != null:
-		var mine: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id))
+		var mine: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b"))   # 裂隙留的苗圃带（带 b）不占名额
 		while mine.size() >= NURSERY_MAX:
 			km._remove(mine.pop_front(), false)
 		var nk: Dictionary = km.add(p, r, "nursery", e, life)
@@ -96,7 +103,7 @@ func _stardust(e: Dictionary) -> void:
 	var km = kingdoms()
 	if km == null:
 		return
-	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
+	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b") and (k.pos as Vector2).distance_to(g.ppos) > 90.0)
 	ns.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
 	var i := 0
 	for k in ns.slice(0, 3):   # 12-07：最近 10 块 → 3 块（场上同时约 100 枚 → 约 15 枚，读得出「从苗圃里飘出来」）
@@ -287,18 +294,49 @@ func _double_from(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
 ## 播种（11-28 改）：2 簇 × 2 圈（r45，1.0 / 0.64）。每簇第一圈追踪队长 0.36 秒，第二圈落在第一圈旁 60–70 处、晚 0.2 秒；
 ## 落地留 6 秒苗圃，相邻的并成一块
 func _sow(e: Dictionary, _dir: Vector2, _d: float) -> float:
+	e["sow_ws"] = []
 	for k in 2:
 		later(e, 0.9 * k, _sow_one.bind(e, k == 0))
 	return 2.4
 
 
+## 12-22 docs/448 C2（§19 #5，同木裂冻土）：第 2 簇起手时队长离第 1 簇任一圈 < SOW_GAP，就不追踪、沿队长移动的横向挪到 ≥SOW_GAP 处；
+## 每簇第二圈的方位也避开前一簇的圈（最多试 6 个方位，都不行取离得最远的）。第 1 簇照旧追踪、方位只抽一次
 func _sow_one(e: Dictionary, first: bool) -> void:
-	var w := w_circle(e, g.ppos, 45.0, 1.0, 0.12, "播种" if first else "", {"track_pos": "leader", "track": 0.36, "lock": first})
+	var prev: Array = (e.get("sow_ws", []) as Array).duplicate()
+	var p: Vector2 = g.ppos
+	var x := {"lock": first}
+	if prev.all(func(ww): return (ww.pos as Vector2).distance_to(p) >= SOW_GAP):
+		x.merge({"track_pos": "leader", "track": 0.36}, true)
+	else:
+		var side: Vector2 = (g.pvel.normalized() if g.pvel.length() > 10.0 else (g.ppos - e.pos).normalized()).orthogonal()
+		for t in 6:
+			var sd: float = 1.0 if t % 2 == 0 else -1.0
+			var cand: Vector2 = g.combat.arena_clamp(g.ppos + side * sd * SOW_GAP * float(1 + t / 2), 90.0)
+			if prev.all(func(ww): return (ww.pos as Vector2).distance_to(cand) >= SOW_GAP):
+				p = cand
+				break
+	var w := w_circle(e, p, 45.0, 1.0, 0.12, "播种" if first else "", x)
 	w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 6.0)
+	if e.has("sow_ws"):
+		e.sow_ws.append(w)
 	later(e, 0.2, func():
-		var p2: Vector2 = w.pos + Vector2.from_angle(g.rng_enemy.randf() * TAU) * g.rng_enemy.randf_range(60.0, 70.0)
+		var p2: Vector2 = w.pos
+		var best := -1.0
+		for t in 6:
+			var c2: Vector2 = w.pos + Vector2.from_angle(g.rng_enemy.randf() * TAU) * g.rng_enemy.randf_range(60.0, 70.0)
+			var md := INF
+			for ww in prev:
+				md = minf(md, (ww.pos as Vector2).distance_to(c2))
+			if md > best:
+				best = md
+				p2 = c2
+			if md >= SOW_GAP:
+				break
 		var w2 := w_circle(e, p2, 45.0, 1.0, 0.12, "", {"lock": false})
-		w2.cb = func(ww2): _nursery_merge(e, ww2.pos, 50.0, 6.0))
+		w2.cb = func(ww2): _nursery_merge(e, ww2.pos, 50.0, 6.0)
+		if e.has("sow_ws"):
+			e.sow_ws.append(w2))
 
 
 ## 花瓣风（11-28 改成苗圃蔓延）：身前 90°、r480 里它的苗圃 0.8 秒后一起往外长 60（封顶 150，长出来的部分就是苗圃，照样伤人）；
@@ -315,7 +353,7 @@ func _petal_wind_go(e: Dictionary, a: float) -> void:
 	var grown := 0
 	if km != null:
 		for k in km.list:
-			if k.kind == "nursery" and int(k.owner_id) == int(e.id) and k.pos.distance_to(e.pos) < 480.0 and absf(angle_difference((k.pos - e.pos).angle(), a)) < PI / 4.0:
+			if k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b") and k.pos.distance_to(e.pos) < 480.0 and absf(angle_difference((k.pos - e.pos).angle(), a)) < PI / 4.0:
 				k["grow"] = {"r0": float(k.r), "r1": minf(150.0, float(k.r) + 60.0), "t0": g.t}
 				grown += 1
 				if grown <= 2:   # 12-07 协调人审片（场上紫弹太多）：飘花瓣的苗圃 4 → 2 块、每块 4 → 3 片
@@ -389,7 +427,7 @@ func _implode(e: Dictionary, c: Vector2) -> void:
 	var km = kingdoms()
 	if km == null:
 		return
-	var ks: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(c) < 300.0)
+	var ks: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b") and (k.pos as Vector2).distance_to(c) < 300.0)
 	if ks.is_empty():
 		return
 	var arr: Array = []
@@ -440,7 +478,8 @@ func _tick_implode(e: Dictionary) -> void:
 
 
 ## ---- 二幕
-## 裂隙：从落点到队长，地面裂开一道闪电状折线（半宽 22，0.9 / 0.5）
+## 裂隙：从落点到队长，地面裂开一道闪电状折线（半宽 22，0.9 / 0.5）。
+## 12-22 docs/448 C2（§14.9「裂过的地方留 3 秒苗圃（宽 40）」）：每段结算时沿线留一条苗圃带（_rift_strip）
 func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var tgt: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.3
 	var d: Vector2 = tgt - e.pos
@@ -450,29 +489,57 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (60.0 if k % 2 == 0 else -60.0) * (0.0 if k == n - 1 else 1.0)
 		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 else "", {"lock": k == 0})
 		w.pos = prev
+		w.cb = func(ww): _rift_strip(e, ww)
 		prev = q
 	var ext := w_line(e, d.angle(), 300.0, 22.0, 0.9, 0.16, "", {"lock": false})
 	ext.pos = prev
+	ext.cb = func(ww): _rift_strip(e, ww)
 	return 1.3
+
+
+## 苗圃带：沿结算的裂线铺 a→b 的条带苗圃（半宽 RIFT_HW、RIFT_LIFE 秒、3%/秒，同苗圃口径）。走 add_strip：
+## 不占国度名额、不算 NURSERY_MAX，也不当星屑 / 花瓣风 / 内爆 / 阖眼 / 合并的源（这些都按「不带 b」筛）
+func _rift_strip(e: Dictionary, ww: Dictionary) -> void:
+	var km = kingdoms()
+	if km == null:
+		return
+	var a: Vector2 = ww.pos
+	km.add_strip(a, a + Vector2.from_angle(float(ww.ang)) * float(ww.len), RIFT_HW, e, RIFT_LIFE, "nursery", 0.03)
 
 
 ## 无之花：落点开一朵巨花（r360）：5 片花瓣是 5 个窄扇区，瓣间是安全道，按顺序凋落（0.3 秒一片）
 func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	# 12-03 去风车（fx 录克雷松 v4：5 片等角扇形 = 规整放射）：3–4 片；第 1 片指向队长 ±15°，其余随机角，
 	# 两两 ≥40° 且不正对（180° ± 25°）；各片半角 14–24°、半径 260 / 310 / 360 / 410 打乱（相差 ≥40）
+	# 12-22 docs/448 C2（§19 #5）：各片半角先抽好，两片中心角差 ≥ 两片半角之和 + PETAL_LANE（且仍 ≥40°）——原来只要 ≥40°，
+	# 半角 14–24° 时相邻两片最多叠 8°，瓣间安全道被吃掉。半径打乱改用 g.rng_enemy（原来 rs.shuffle() 走全局随机，同种子对不上）
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var angs: Array = [(g.ppos - e.pos).angle() + rng.randf_range(-deg_to_rad(15.0), deg_to_rad(15.0))]
 	var want: int = rng.randi_range(3, 4)
+	var halfs: Array = []
+	for k in want:
+		halfs.append(deg_to_rad(rng.randf_range(14.0, 24.0)))
 	for t in 60:
 		if angs.size() >= want:
 			break
 		var a: float = rng.randf() * TAU
-		if angs.all(func(b): var d: float = absf(angle_difference(a, float(b))); return d >= deg_to_rad(40.0) and d <= PI - deg_to_rad(25.0)):
+		var ha: float = halfs[angs.size()]
+		var ok := true
+		for j in angs.size():
+			var d: float = absf(angle_difference(a, float(angs[j])))
+			if d < maxf(deg_to_rad(40.0), ha + float(halfs[j]) + PETAL_LANE) or d > PI - deg_to_rad(25.0):
+				ok = false
+				break
+		if ok:
 			angs.append(a)
 	var rs: Array = [260.0, 310.0, 360.0, 410.0]
-	rs.shuffle()
+	for i in range(rs.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp = rs[i]
+		rs[i] = rs[j]
+		rs[j] = tmp
 	for k in angs.size():
-		var w := w_cone(e, float(angs[k]), deg_to_rad(rng.randf_range(14.0, 24.0)), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
+		var w := w_cone(e, float(angs[k]), float(halfs[k]), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
 	return 2.4
 
@@ -522,7 +589,7 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
 	if km == null:
 		return -1.0
-	var ns: Array = km.list.filter(func(k): return k.kind == "nursery")
+	var ns: Array = km.list.filter(func(k): return k.kind == "nursery" and not k.has("b"))
 	if ns.is_empty():
 		return -1.0
 	var first := true
@@ -586,7 +653,23 @@ func _sow_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var cps: Array = (e.cps as Array).duplicate()
 	cps.sort_custom(func(x, y): return (x as Vector2).distance_squared_to(g.ppos) < (y as Vector2).distance_squared_to(g.ppos))
-	var cores: Array = [cps[0], cps[1], g.ppos]
+	# 12-22 docs/448 C2（§19 #5）：队长脚下那簇离两个检查点簇 < RING_GAP 就沿队长移动的横向挪开（同木裂冻土），
+	# 6 个候选都不行就从最近的检查点径向推到 RING_GAP（两检查点相距 320，推开后离另一个仍 ≥210）
+	var foot: Vector2 = g.ppos
+	if foot.distance_to(cps[0]) < RING_GAP or foot.distance_to(cps[1]) < RING_GAP:
+		var side: Vector2 = (g.pvel.normalized() if g.pvel.length() > 10.0 else (g.ppos - e.pos).normalized()).orthogonal()
+		var found := false
+		for t in 6:
+			var sd: float = 1.0 if t % 2 == 0 else -1.0
+			var cand: Vector2 = g.combat.arena_clamp(g.ppos + side * sd * RING_GAP * float(1 + t / 2), 90.0)
+			if cand.distance_to(cps[0]) >= RING_GAP and cand.distance_to(cps[1]) >= RING_GAP:
+				foot = cand
+				found = true
+				break
+		if not found:
+			var dv: Vector2 = g.ppos - (cps[0] as Vector2)
+			foot = (cps[0] as Vector2) + (dv.normalized() if dv.length() > 1.0 else Vector2.RIGHT) * RING_GAP
+	var cores: Array = [cps[0], cps[1], foot]
 	var first := true
 	for ci in cores.size():
 		var c0: Vector2 = cores[ci]
@@ -608,7 +691,7 @@ func _nursery_merge(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	if km == null:
 		return
 	for k in km.list:
-		if k.kind == "nursery" and int(k.owner_id) == int(e.id) and (k.pos as Vector2).distance_to(p) < (float(k.r) + r) * 0.8:
+		if k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b") and (k.pos as Vector2).distance_to(p) < (float(k.r) + r) * 0.8:
 			var a1: float = float(k.r) * float(k.r)
 			var a2: float = r * r
 			k.pos = ((k.pos as Vector2) * a1 + p * a2) / (a1 + a2)
@@ -637,7 +720,7 @@ func _seed_one(e: Dictionary, p: Vector2, first: bool) -> void:
 
 
 ## ---- 回荡段
-## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r250），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
+## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r265（12-22 docs/448 C2：原 r250，同普通落击）），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
 ## 12-22 docs/448 B9 / B11：三个落点圈都由这里一次画出（原来第 1 跳走普通 0.20 圈、第 2、3 跳落地后又各补一个普通圈再结算一次）；
 ## 回荡段按「2 普 1 三」规则起手（_tri_go），不走招式表；_triple 只给图鉴 / 演示用（空中或落点圈已亮时放不出）
 func _triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -668,7 +751,7 @@ func _triple_go(e: Dictionary) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], LAND_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "seq_no": k + 1, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 

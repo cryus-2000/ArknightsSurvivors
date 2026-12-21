@@ -308,7 +308,7 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 				var src: Vector2 = e.pos
 				var km = kingdoms()
 				if km != null:
-					var ns: Array = km.list.filter(func(x): return x.kind == "nursery")
+					var ns: Array = km.list.filter(func(x): return x.kind == "nursery" and not x.has("b"))   # 裂隙留的苗圃带不当花瓣源（12-22 docs/448 C2）
 					if not ns.is_empty():
 						src = ns[k % ns.size()].pos
 				shot(e, src, float((k * 137) % 360) * PI / 180.0, 70.0, 1, 0.04, {"turn": 0.8 if k % 2 == 0 else -0.8, "life": 7.0, "small": true})

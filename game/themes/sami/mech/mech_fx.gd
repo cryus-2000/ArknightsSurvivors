@@ -2305,7 +2305,10 @@ func kingdom_draw(km) -> void:
 			k["fx_tl"] = true
 			_tl("layer", "%s %s r=%d" % [str(k.get("owner_type", "")), str(k.kind), int(float(k.r))])
 		if k.kind == "nursery":
-			_void_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
+			if k.has("b"):
+				_void_strip_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃带（12-22 docs/448 C2：克雷松裂隙裂过的地方留 3 秒）
+			else:
+				_void_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
 	if pf: g.prof_add(_pk("fx_kingdom"), t0)
 
 const KC_W := 32.0          # 国度格（判定无关，只是铺设单位）
@@ -4357,7 +4360,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will")
 			"cone":
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will")
-	if ot == "cresson" and t.shape == "circle" and absf(float(t.r) - 250.0) < 1.0:
+	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三跳落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
 	if ot.begins_with("shaman"):
@@ -5571,6 +5574,94 @@ func _void_render(w, cv, outer: PackedVector2Array, c: Vector2, R: float, sd: in
 		var q3: Vector2 = outer[rng.randi() % n]
 		if q3.y < c.y:
 			_add(q3, Vector2(rng.randf_range(-10, 10), rng.randf_range(30, 70)), rng.randf_range(0.5, 0.8), A1_LIT if rng.randf() < 0.6 else Color(0.69, 0.8, 0.86), rng.randf_range(6.0, 10.0), 3, 120.0)
+
+
+## 苗圃带（12-22 docs/448 C2）：克雷松裂隙裂过的地方留 3 秒苗圃（判定 = 线段 a→b 两侧半宽 r）。
+## 画法同苗圃（地面淡紫光 + 雪壁 + 淡紫星空 + 星点 + 北雪唇），外形是沿线段的长条：画面半宽 = 判定 × VIS_K、边缘起伏；
+## 裂口（_crifts_draw）合上时从中线张开（0.15–0.5 秒），最后 0.6 秒合拢。内两层沿同一中线收窄（长条往中心缩会两头变厚）
+func _void_strip_draw(cv, w, k: Dictionary, now: float, gy: float) -> void:
+	var a: Vector2 = k.pos
+	var L: float = a.distance_to(k.b)
+	if L < 2.0:
+		return
+	var age: float = now - float(k.born)
+	var open: float = clampf((age - 0.15) / 0.35, 0.0, 1.0)
+	open = 1.0 - (1.0 - open) * (1.0 - open)
+	if float(k.life) > 0.0:
+		open *= clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
+	if open <= 0.02:
+		return
+	var sd: int = absi(hash(Vector2i(int(a.x), int(a.y)))) % 9973
+	var d: Vector2 = ((k.b as Vector2) - a) / L
+	var hw: float = float(k.r) * VIS_K * open
+	var D: float = clampf(hw * 0.35, 4.0, 10.0)
+	var gt: Texture2D = _glow_tex()
+	var gsz := Vector2(hw * 3.0, hw * 3.0 * gy)
+	var ng: int = maxi(1, int(L / maxf(hw * 1.5, 12.0)))
+	for i in ng + 1:
+		var q: Vector2 = a + d * L * float(i) / float(ng)
+		cv.draw_texture_rect(gt, Rect2(((q - gsz * 0.5) / PX).floor() * PX, gsz), false, Color(VOID_RIM.r, VOID_RIM.g, VOID_RIM.b, 0.22))
+	var outer: PackedVector2Array = _strip_poly(a, d, L, hw, sd)
+	w.tb_polygon(_shift(outer, Vector2(2, 4)), Color(A1_BACK, 0.45))
+	w.tb_polygon(outer, WALL[0])
+	for i in range(1, 4):
+		_clip_fill(w, outer, _shift(outer, Vector2(0, D * float(i) / 4.0)), WALL[i])
+	var skies: Array = _clip_fill(w, outer, _shift(outer, Vector2(0, D)), SKY_GLOW)
+	w.tb_flush()
+	if skies.is_empty():
+		return
+	var a2: Vector2 = a + Vector2(0, D * 0.6)
+	var in1: PackedVector2Array = _strip_poly(a2, d, L, hw * 0.72, sd)
+	for sky in skies:
+		_clip_fill(w, sky, in1, SKY)
+		_clip_fill(w, sky, _strip_poly(a2, d, L, hw * 0.4, sd), SKY_IN)
+	w.tb_flush()
+	var nv: Vector2 = d.orthogonal()
+	var ns: int = int(clampf(L * hw / 90.0, 6.0, 120.0))
+	for i in ns:
+		var hs: int = absi(hash(Vector2i(sd + 77, i)))
+		var q: Vector2 = a2 + d * L * (float(hs % 1000) / 1000.0) + nv * (float((hs / 1000) % 100) / 100.0 - 0.5) * hw * 1.2
+		if not Geometry2D.is_point_in_polygon(q, in1):
+			continue
+		var tw: float = 0.5 + 0.5 * sin(now * (3.0 + float(hs % 5)) + float(hs % 97))
+		var sz: int = [1, 1, 1, 2, 2][hs % 5]
+		var col: Color = Color(1.0, 0.98, 1.0) if hs % 3 else Color(0.95, 0.85, 1.0)
+		col.a = 0.55 + 0.45 * tw
+		cv.draw_rect(Rect2(_snap(q), Vector2(2 * sz, 2 * sz)), col)
+	# 北雪唇：朝北（y 小）的那条长边受光；接近竖直的条带两边都不朝北，不画
+	if absf(nv.y) > 0.3:
+		var lip: PackedVector2Array = _strip_edge(a, d, L, hw, sd, 1.0 if nv.y < 0.0 else -1.0)
+		for i in lip.size() - 1:
+			w.tb_line(_snap(lip[i] + Vector2(0, -3)), _snap(lip[i + 1] + Vector2(0, -3)), A1_LIT, 4.0)
+		w.tb_flush()
+
+
+## 条带的一条长边：a→b 沿线每 16 px 一个点，往 side（+1 / −1）一侧偏 hw × 0.82–1.18（按 sd 哈希起伏，内外层同一套起伏）
+func _strip_edge(a: Vector2, d: Vector2, L: float, hw: float, sd: int, side: float) -> PackedVector2Array:
+	var nv: Vector2 = d.orthogonal() * side
+	var n: int = maxi(4, int(L / 16.0))
+	var o := PackedVector2Array()
+	for i in n + 1:
+		var j: float = 0.82 + float(absi(hash(Vector2i(sd + (0 if side > 0.0 else 9), i))) % 36) / 100.0
+		o.append(a + d * L * float(i) / float(n) + nv * hw * j)
+	return o
+
+
+## 条带外形：上沿 a→b、b 端半圆、下沿 b→a、a 端半圆
+func _strip_poly(a: Vector2, d: Vector2, L: float, hw: float, sd: int) -> PackedVector2Array:
+	var nv: Vector2 = d.orthogonal()
+	var poly: PackedVector2Array = _strip_edge(a, d, L, hw, sd, 1.0)
+	var b: Vector2 = a + d * L
+	for i in range(1, 6):
+		var t: float = PI * 0.5 - PI * float(i) / 6.0
+		poly.append(b + (d * cos(t) + nv * sin(t)) * hw)
+	var bot: PackedVector2Array = _strip_edge(a, d, L, hw, sd, -1.0)
+	for i in range(bot.size() - 1, -1, -1):
+		poly.append(bot[i])
+	for i in range(1, 6):
+		var t: float = -PI * 0.5 - PI * float(i) / 6.0
+		poly.append(a + (d * cos(t) + nv * sin(t)) * hw)
+	return poly
 
 
 func _void_draw(cv, w, k: Dictionary, now: float, gy: float) -> void:
