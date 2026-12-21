@@ -637,7 +637,7 @@ func _ai_group(key: String) -> void:
 ## 队长同演示：离最近的 Boss 约 240 绕圈、不掉血。每幕一行 SAMI_FREE：
 ##   quiet = §19 #3 让路（bg_quiet）占比；bul = 同屏 Boss 弹（镜头视野内）均值 / 峰值；lay = 只算带 lay 的压力层·常驻层；
 ##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（冷却表 cds 变动；藤蔓主拍按 vb_n 记「主拍」）。
-## 让路 0 档对 1 档：加 --bal=boss/<knob>_bg_quiet=0；视野同 §7：--bal=render/view_h_desk=1920
+## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
 func _free_acts(key: String) -> Array:
 	match key:
 		"twin":

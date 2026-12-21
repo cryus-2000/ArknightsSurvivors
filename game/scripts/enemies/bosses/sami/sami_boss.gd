@@ -249,13 +249,17 @@ func force_move(e: Dictionary, nm: String, dir: Vector2, dist: float) -> bool:
 	return false
 
 
-## ---- §19 #3 背景弹让路 A 档（12-22 docs/448 第三步补充 P0，协调人定）：
+## ---- §19 #3 背景弹让路（12-22 docs/448 第三步补充 P0，协调人定；二次复核改小数档、缺省 0）：
 ## 只给大招 / 合招 / 带弹图案的招让路（子类 quiet_moves 列招名），短的纯预警招不让。静场 = 出招 → 本招最后一段结算后 1.5 秒：
 ## 招函数里建的预警和弹，连同 later 延后段、预警结算回调里补的段（冲击波、收尾小斩、连锁喷发…），都带着出招的招名（e.q_cx），
 ## 各自把 bg_quiet 推到「结算 + 1.5」（预警 = 到点，弹 = 显形放出）；出招当帧先按占用时间垫底。
-## 让路期间压力层暂停计时（q_hold：到点时刻往后挪，不丢轮次、结束后也不扎堆补发）。
-## boss/<knob_key>_bg_quiet：1 = A 档（缺省暂定），0 = 关（不让路，压力层照常出，同 main）。pick / force_move / 各只出招组都走 cast，
-## BOSSMOVES 和演示同样让路。双王由 _quiet_both 按招预先算好（同一档），雪祀用祭鼓节奏卡的「招式在场第 2 拍减半」当让路，不走这里
+## 招式自己逐帧结算的持续段（克雷松维度回荡跑点、回荡环带、剪枝合拢）不推静场；出招前已定的压力层延后段照样落下（docs/448 §4 第 7 条）。
+## boss/<knob_key>_bg_quiet = k（0–1）：静场里压力层计时的暂停比例，q_hold 每帧把到点时刻往后挪 q_dt × k（不丢轮次、结束后不扎堆补发）。
+## 1 = A 档（全停），0.5 = 静场里压力层半速，0 = 只关让路（缺省，协调人暂定，等用户 docs/448 §4 第 7 条）。
+## 0 只关让路，不等于 main：游荡者静场尾 1.35、B21、回旋 1.65、克雷松星屑挪到选招之后、各 B 项都照旧（docs/448 §6.3）。
+## pick / force_move / 各只出招组都走 cast，BOSSMOVES 和演示同样让路。双王由 _quiet_both 按招预先算好（同一档）。
+## 雪祀不走这里：祭鼓节奏卡「招式在场第 2 拍减半」按 mv_until = 出招 + busy 判，一幕从不触发，二幕只在寒灾第一小节和空洞道标触发，
+## 不等于 §19 #3 让路（docs/448 §4 第 7 条，等用户定）；利刃冻结，不设
 const QUIET_TAIL := 1.5
 
 
@@ -263,8 +267,13 @@ func quiet_moves(_e: Dictionary) -> Array:
 	return []
 
 
+## 让路档位 k（0–1；缺省 0 = 只关让路）
+func quiet_k(e: Dictionary) -> float:
+	return clampf(Bal.v("boss/" + knob_key(e) + "_bg_quiet", 0.0), 0.0, 1.0)
+
+
 func quiet_on(e: Dictionary) -> bool:
-	return Bal.v("boss/" + knob_key(e) + "_bg_quiet", 1.0) > 0.5
+	return quiet_k(e) > 0.0
 
 
 func quiet_now(e: Dictionary) -> bool:
@@ -275,13 +284,19 @@ func quiet_to(e: Dictionary, t: float) -> void:
 	e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), t)
 
 
-## 压力层让路：让路中把到点时刻 e[key] 往后挪这一帧的 dt（暂停计时），返回 true = 这一帧不出
+## 这一帧压力层计时的暂停比例：静场外 0，静场里 = 档位 k（1 = 全停）
+func q_k(e: Dictionary) -> float:
+	return quiet_k(e) if quiet_now(e) else 0.0
+
+
+## 压力层让路：静场里把到点时刻 e[key] 往后挪这一帧的 dt × k（k = 1 暂停计时、0.5 半速），返回 true = 这一帧不出（只有 k = 1 全停）
 func q_hold(e: Dictionary, key: String) -> bool:
-	if not quiet_now(e):
+	var k: float = q_k(e)
+	if k <= 0.0:
 		return false
 	if e.has(key):
-		e[key] = float(e[key]) + float(e.get("q_dt", 0.0))
-	return true
+		e[key] = float(e[key]) + float(e.get("q_dt", 0.0)) * k
+	return k >= 1.0
 
 
 ## 共用出招入口：m = [名, 冷却, 最近, 最远, 函数]；返回招函数的占用（<0 = 放不出）

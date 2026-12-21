@@ -69,13 +69,17 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_beat(e, km)
 	_hounds(e)
 	_spread(e, dt)
+	# 12-22 第三步补充 P0：游荡者先出招再跑压力层，出招那一帧压力层就让路；二次复核 S6：只在让路开着（k > 0）时这样排，
+	# 关档回到 main 的顺序（先压力层后出招）。利刃冻结，顺序不动
+	var qp: bool = _wand(e) and quiet_on(e)
+	if qp:
+		_group_pick(e, ready, dir, dist)
 	if _wand(e):
-		_group_pick(e, ready, dir, dist)   # 12-22 第三步补充 P0：游荡者先出招再跑压力层，出招那一帧压力层就让路（利刃冻结，顺序不动）
 		for k in ["sh_hit", "kd_hit", "dm_t"]:
-			q_hold(e, k)   # §19 #3 A 档：让路期间同行者 / 铺场 / 弧刃暂停计时（不丢轮次、结束后不扎堆补发）
+			q_hold(e, k)   # §19 #3：静场里同行者 / 铺场 / 弧刃计时按档位 k 后挪（1 = 暂停，0.5 = 半速；不丢轮次、结束后不扎堆补发）
 	_shades(e, km, dt)
 	_danmaku(e, km)
-	if not _wand(e):
+	if not qp:
 		_group_pick(e, ready, dir, dist)
 
 
@@ -526,9 +530,10 @@ func _h_blast(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍；静场里到点的层顺延到静场结束再出（§15.15.1 原样）。
 ## 静场尾：游荡者 EXEC_T + 0.2 = 1.35（§15.26 起手 0.9 → 1.15 后漏改，12-22 docs/448 §3）；利刃冻结，恢复 +1.1（12-22 第三步补充 P0：
 ## 改成 1.35 会把两次静场之间的窗口从 2.30 缩到 2.05 秒，一幕同行者 2.2 秒 / 二幕弧刃 2.1 秒一发的层约少 40%，等用户实测，docs/448 §4）。
-## 游荡者另按 docs/393 §19 #3 A 档：本招让路（bg_quiet，sami_boss.cast），期间三层暂停计时（step 里 q_hold）
+## 游荡者另按 docs/393 §19 #3：本招让路（bg_quiet，sami_boss.cast），期间三层计时按档位 k 后挪（step 里 q_hold）；
+## 只有 k = 1（A 档全停）时静场整段挡住三层，k < 1 时不挡、只放慢计时（二次复核：原来按 bg_quiet 整段挡，半档做不出来）
 func _quiet(e: Dictionary) -> bool:
-	if _wand(e) and quiet_now(e):
+	if _wand(e) and q_k(e) >= 1.0:
 		return true
 	if g.t >= float(e.get("beat_t", INF)) - 0.6:
 		return true

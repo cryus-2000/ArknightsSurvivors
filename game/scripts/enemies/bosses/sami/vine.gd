@@ -747,11 +747,12 @@ func _vents_follow(e: Dictionary) -> void:
 			if g.mech("fx") == null:   # 有萨米特效机制时开口动画由 mech_fx._vent_open 画（细橙裂纹读成蜘蛛）
 				g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
-	var vq: bool = quiet_now(e)   # 12-22 第三步补充 P0（§19 #3 A 档）：本招让路期间直线熔岩团暂停计时（原来照样计时、这一排不甩）
+	var vq: bool = quiet_now(e)   # 12-22 第三步补充 P0（§19 #3）：本招让路期间直线熔岩团暂停计时（原来照样计时、这一排不甩）
+	var vk: float = q_k(e)   # 二次复核：按档位 k 后挪（1 全停，0.5 半速）
 	for i in vs.size():
 		var p: Vector2 = vs[i]
 		if vq:
-			e.vent_spit[i] = float(e.vent_spit[i]) + float(e.get("q_dt", 0.0))
+			e.vent_spit[i] = float(e.vent_spit[i]) + float(e.get("q_dt", 0.0)) * vk
 		if g.t >= float(e.vent_next[i]):
 			e.vent_next[i] = g.t + 6.0 / dens_k(e)
 			_erupt_one(e, p, "喷口喷发")
@@ -762,7 +763,7 @@ func _vents_follow(e: Dictionary) -> void:
 					w2.cb = func(_ww):
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
-		if not vq and g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
+		if (not vq or vk < 1.0) and g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
 			e.vent_spit[i] = g.t + 1.6 / dens_k(e)
 			if p.distance_to(g.ppos) > 90.0:
 				var a0: float = (g.ppos - p).angle()

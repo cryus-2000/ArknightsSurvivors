@@ -63,8 +63,9 @@ func _ctl(e: Dictionary) -> Dictionary:
 
 ## 12-22 §19 #3 背景弹让路（docs/393 §19、docs/448 §3 / §6）：从现在起 secs 秒内（各招按「最后一段结算 + 1.5」预先算好），
 ## 两王的背景弹（哈兰沙粒、路加刻度）和牵制王的小件（支援）都暂停计时（12-22 第三步补充 P0：刻度 / 支援原来照样计时、这一圈不放）。
-## 只给大招（征服 / 敕令 / 终局）、合招（影下冲阵 / 沙漏鞭笞 / 双大招 / 对决）和弹图案招（历盘 / 战意鞭笞 / 逆历）用（= A 档，sami_boss.cast）；
-## 鞭扫 / 鞭梢 / 瞬身 / 王令这类纯预警招不让。boss/twin_bg_quiet 0 = 不让路（同 main）
+## 只给大招（征服 / 敕令 / 终局）、合招（影下冲阵 / 沙漏鞭笞 / 双大招 / 对决）和弹图案招（历盘 / 战意鞭笞 / 逆历）用（同 sami_boss.cast）；
+## 鞭扫 / 鞭梢 / 瞬身 / 王令这类纯预警招不让。boss/twin_bg_quiet = 档位 k（同 sami_boss：1 全停、0.5 半速、0 只关让路，缺省 0）；
+## 这里只写静场，计时按 k 后挪在 step（沙粒 / 刻度）和 _support（小件）里
 func _quiet_both(e: Dictionary, secs: float) -> void:
 	if not quiet_on(e):
 		return
@@ -114,13 +115,16 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if not e.get("decisive", false):
 		e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（缺省 1）；决胜时 _go_decisive 另乘 decisive.cd_k
 	var quiet: bool = quiet_now(e)   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
+	var qk: float = q_k(e)   # 二次复核：静场里背景弹计时的暂停比例（档位 k：1 全停，0.5 半速）
 	if _khan(e):
 		if not quiet:
 			ambient(e, dt, "sand")   # 让路时沙粒计时也停（同冻僵 / 无敌）
+		elif qk < 1.0:
+			ambient(e, dt * (1.0 - qk), "sand")   # 半档：静场里沙粒按 1 − k 的速度计时
 	elif not e.get("coma", false) and not e.get("invuln", false):
 		if quiet:
-			e["tick_t"] = float(e.get("tick_t", 0.0)) + dt   # 12-22 第三步补充 P0：让路时刻度也暂停计时（原来照样计时、这一圈不放，叠上大招门长期比沙粒少约 13%）
-		elif not e.has("ult") and g.t >= float(e.get("tick_t", 0.0)):
+			e["tick_t"] = float(e.get("tick_t", 0.0)) + dt * qk   # 12-22 第三步补充 P0：让路时刻度也暂停计时（原来照样计时、这一圈不放，叠上大招门长期比沙粒少约 13%）；二次复核按 k 后挪
+		if (not quiet or qk < 1.0) and not e.has("ult") and g.t >= float(e.get("tick_t", 0.0)):
 			# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
 			# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
 			e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2) / dens_k(e)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
