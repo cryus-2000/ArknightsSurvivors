@@ -659,6 +659,15 @@ const BB_SHAPE := {
 	"lion": [["orb", "orb"], ["glint", 0.15, 0.2, 0.45]], "caster": [["drop", "drop"], ["glint", 0.05, 0.15, 0.3]],
 }
 
+## 12-22 第三步补充 B23：Boss 脚本用 bshape 指定的弹形 [弹形, 半径]（boss_bullet_draw._kind 按 r 推不出来），出场时一起预生成。
+## 雪祀冰棱 _ice（小 / 中档菱形 7、大档 8.5）；藤蔓荆刺 THORN（菱形 7）、土块 CLOD（圆 6）、大档土块 CLOD_L（圆 8.5）；
+## 意志 / 木裂是同样的老问题，脚本不动，只在这里登记（意志菱形 7 / 8、圆 6；木裂 ICE 7、ICE_L 8.5、SNOW 圆 6）
+const BB_XSHAPE := {
+	"shaman": [["diamond", 7.0], ["diamond", 8.5]], "shaman2": [["diamond", 7.0], ["diamond", 8.5]],
+	"vine": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]], "vine2": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]],
+	"will": [["diamond", 7.0], ["diamond", 8.0], ["orb", 6.0]], "lead": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],
+}
+
 var _bb_reg := false
 
 
@@ -672,6 +681,8 @@ func _bb_on() -> bool:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 		for t in BB_SHAPE:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
+			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes"):
+				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 	return w.bbv2.on()
 
 
@@ -1690,7 +1701,7 @@ func _blade_ground(w, now: float) -> void:
 				if t.get("blast", false):
 					_blast_warn(w, cv, t, k, sd, now)
 					continue
-				# 雾中突袭 r110 / 黑毯·回旋 r130（本体圈）/ 其它大圈：12-02 用户「雾中突袭只有几缕烟」→ 和定点引爆同一套实底圈 + 收缩边
+				# 雾中突袭 r130（游荡者 r150）/ 黑毯·回旋 r150（本体圈）/ 其它大圈：12-02 用户「雾中突袭只有几缕烟」→ 和定点引爆同一套实底圈 + 收缩边
 				_blast_warn(w, cv, t, k, sd, now)
 				var ow = t.get("owner")
 				if k > 0.6 and ow is Dictionary and float(ow.get("sunk_until", 0.0)) > now:

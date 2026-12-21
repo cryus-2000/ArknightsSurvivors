@@ -83,6 +83,14 @@ var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半�
 
 var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
 var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
+var _extra := {}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
+
+
+## 12-22 萨米第三步补充 B23：登记脚本会用到的 bshape 弹形（register 之后调）。不登记的话第一次出现时在绘制当帧同步建格
+## （菱形 16 方向，每格 1–3 毫秒：开场头几条寒链、第一次齐鸣各卡一帧）
+func add_shapes(t: String, shapes: Array) -> void:
+	_extra[t] = shapes
+	_warmed.erase(t)   # 已经 warm 过（先出场后登记，少见）就再排一次；已建好的格 _pump 会跳过
 
 
 func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := false, heavy_r := 0.0, any_src := false, bold := false) -> void:
@@ -520,6 +528,7 @@ func warm(t: String) -> void:
 		sizes.append(_kind(t, {"r": r}))
 	if t == "immortal":
 		sizes = [_kind(t, {"r": 12.0})]
+	sizes.append_array(_extra.get(t, []))
 	var seen := {}
 	for s in sizes:
 		var sh: String = s[0]

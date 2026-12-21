@@ -373,7 +373,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = Vector2.INF if last else path[i]
 		later(e, 0.3 * (i - 1), func():
 			# 12-22 docs/448 B2：最后一跳原来追踪队长 0.2 秒（锁定只剩 0.85，低于 r85 的底线 1.02）；改成出手时按预判位置落圈（同霜陷），全程锁定 1.05
-			var q: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0) if last else p
+			var q: Vector2 = _chain_aside(e, g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0), path) if last else p
 			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "mv": "寒链·弹射"})
 			w.cb = func(ww):
 				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0, [], T_M))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
@@ -396,6 +396,28 @@ func _chain_crowded(p: Vector2, path: Array) -> bool:
 		if p.distance_to(path[i]) < CHAIN_SEP:
 			return true
 	return false
+
+
+## 12-22 第三步补充 B22：队长落点离这条链任一小怪落点 < 1 个直径（170）就沿队长移动的横向挪开（照木裂冻土 _frost_one）：两侧交替、
+## 每轮多挪 170，6 次都不行就留在预判位置。原来只在选跳时排除离队长 <170 的小怪（按出手时的队长位置），
+## 队长落点要等 0.3·(n−1) 秒才生成，期间队长可能走到小怪落点旁边，两个圈叠在一起连吃
+func _chain_far(c: Vector2, path: Array) -> bool:
+	for i in range(1, path.size()):
+		if c.distance_to(path[i]) < CHAIN_SEP:
+			return false
+	return true
+
+
+func _chain_aside(e: Dictionary, q: Vector2, path: Array) -> Vector2:
+	if _chain_far(q, path):
+		return q
+	var side: Vector2 = (g.pvel.normalized() if g.pvel.length() > 10.0 else (g.ppos - e.pos).normalized()).orthogonal()
+	for t in 6:
+		var sd: float = 1.0 if t % 2 == 0 else -1.0
+		var cand: Vector2 = g.combat.arena_clamp(q + side * sd * CHAIN_SEP * (1.0 + floorf(float(t) / 2.0)), 90.0)
+		if _chain_far(cand, path):
+			return cand
+	return q
 
 
 ## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70、半宽 8）0.6 秒长满
