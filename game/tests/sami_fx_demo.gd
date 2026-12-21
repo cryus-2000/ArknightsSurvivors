@@ -1,7 +1,7 @@
 extends Node
 ## 萨米敌人攻击特效试点演示（docs/401 §4 / §9）：--theme=sami 下跑正式 enemies_sys / Boss 脚本 / 弹幕 / 预警。
 ## 每个镜头录两遍：先 1 倍全景，再 2 倍放大中心（同种子重放，画面一致）。镜头：染污躯壳（爪击 + 受击暴冲）→ 歪曲施法者（黑针法术弹）
-## → 冰爆源石虫（死亡冰爆）→ 邪魔的利刃逐招（docs/393 §11.2 七招 + 呼吸，每招一个镜头；队长绕小圈走，看瞄准 / 落点跟人）。
+## → 冰爆源石虫（死亡冰爆）→ 邪魔的利刃逐招（现行 6 招 + 游荡者皇帝的猎杀 + 呼吸，每招一个镜头；队长绕小圈走，看瞄准 / 落点跟人）。
 ## 队长不会死（每帧补满血，照常挨打好看命中件）；水下滤镜（含暗角）关掉。
 ## 录像：--write-movie <avi> --fixed-fps 30，加 --nokingdomdraw 不画国度占位（国度画面暂停）；--seg=N 只录第 N 个镜头；--z1 只录 1 倍不放大；--check 无头只跑模拟。
 var g
@@ -12,8 +12,9 @@ const O := Vector2(0, 0)
 const MCD = preload("res://scripts/enemies/mid_cards.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
-const BLADE_MOVES := ["斩击·竖刃", "投刃·切雾", "国度爆发", "黑毯", "追猎·卷毯", "国度刃雨"]   # docs/393 §11.2 新招
-const KINGDOM_SEGS := ["国度爆发", "国度刃雨"]   # 这几镜先摆 3 块它的国度
+# 12-22 第三步补充 B27：换成利刃现行 6 招（12-03 §16.7 后的招表，blade.gd all_moves）；原 docs/393 §11.2 旧招名（斩击·竖刃 / 投刃·切雾 / 国度爆发 / 黑毯 / 追猎·卷毯 / 国度刃雨）已作废，force_move 找不到会空录
+const BLADE_MOVES := ["斩击·横扫", "雾中突袭", "放猎犬", "追猎·冲锋", "国度猎斩", "定点引爆"]
+const KINGDOM_SEGS := ["国度猎斩", "放猎犬", "定点引爆"]   # 这几镜先摆 3 块它的国度
 
 
 func _shots() -> Array:
@@ -35,7 +36,7 @@ func _shots() -> Array:
 func _final_shots() -> Array:
 	return [
 		{"name": "萨米的意志 · 冰凌连落（坠冰）", "dur": 4.0, "boss": "will", "move": "冰凌连落", "orbit": 200.0, "follow": true},
-		{"name": "萨米的意志 · 风雪环（雪花环）", "dur": 3.6, "boss": "will", "move": "风雪环", "orbit": 200.0, "follow": true},
+		{"name": "萨米的意志 · 暴风雪", "dur": 5.0, "boss": "will", "move": "暴风雪", "orbit": 200.0, "follow": true},   # 12-22 B27：风雪环 01e376040 重做时已删（force_move 找不到会空录），换现行暴风雪
 		{"name": "木裂 · 泯灭冲（墨绿剥落）", "dur": 5.0, "boss": "lead", "move": "泯灭冲", "orbit": 200.0},
 		{"name": "木裂 · 自我泯灭", "dur": 4.0, "boss": "lead", "move": "自我泯灭", "orbit": 200.0},
 		{"name": "克雷松 · 稳定场（锚桩光柱）+ 苗圃", "dur": 5.5, "boss": "cresson", "dev": true},
@@ -157,6 +158,8 @@ func _ready() -> void:
 					var b: Dictionary = g.bosses[0]
 					var sc = g.bai.boss(b.type)
 					var dv: Vector2 = g.ppos - b.pos
+					if str(seg.move) == "定点引爆":
+						b["beat_at"] = g.t - 1.7   # 12-22 B27：定点引爆只在处刑结算后 1.6–2.1 秒抬手（_blast_ok），单镜头里把处刑节拍摆到 1.7 秒前
 					if sc != null and sc.force_move(b, str(seg.move), dv.normalized(), dv.length()):
 						counts[str(seg.move)] = 1
 					b.busy_t = g.t + 9.0
@@ -175,6 +178,9 @@ func _ready() -> void:
 				await get_tree().process_frame
 	var fx = g.mech("fx")
 	print("SAMI_FX_DEMO moves=%d hits=%s" % [counts.size(), JSON.stringify(fx.hits if fx else {})])
+	var miss: Array = _shots().filter(func(sg): return sg.has("move") and not counts.has(str(sg.move))).map(func(sg): return str(sg.move))
+	if not miss.is_empty():
+		print("SAMI_FX_DEMO_MISS %s" % [JSON.stringify(miss)])   # 12-22 B27：镜头里 force_move 没放出的招（招名过期 / 条件不满足）
 	g.queue_free()
 	await get_tree().process_frame
 	get_tree().quit()
@@ -235,6 +241,13 @@ func setup(seg: Dictionary) -> void:
 		g.enemies.append(e)
 		g.bosses = [e]
 		g.boss = e
+		if str(seg.boss) in ["khan", "lion"]:
+			# 12-22 第三步补充 B27：双王单刷时入场 3 秒（_intro 每帧改写位置、设无敌、跳过沙漏）会盖住整段镜头（瞬身被拉回、沙漏两段挤到一起结算）
+			# → 先建好导演状态，入场时刻记成 3 秒前
+			var tsc = g.bai.boss(str(seg.boss))
+			if tsc != null and tsc.has_method("_ctl"):
+				var tc: Dictionary = tsc._ctl(e)
+				tc.start = g.t - 3.0
 		if km != null and (str(seg.get("move", "")) in KINGDOM_SEGS or seg.get("kd", false)):
 			for k in 3:
 				km.add(O + Vector2(-150 + 150 * k, 110 - 70 * (k % 2)), 70.0, "boss", e, 40.0)

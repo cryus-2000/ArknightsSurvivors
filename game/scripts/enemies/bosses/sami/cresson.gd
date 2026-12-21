@@ -144,10 +144,11 @@ func _land(e: Dictionary) -> void:
 	e.invuln = false
 	e.air_h = 0.0
 	e.prev_pos = j.from
+	e["prev_cp"] = int(e.cp)   # 12-22 第三步补充 B25：上一落点（三跳选方向、下一跳避开折返用）
 	e.pos = j.to
 	e.cp = int(e.next_cp)
 	e.ord_i = ORDER.find(int(e.cp))   # 12-22：按落下的点在轮转里的位置接着跳（三跳插队之后原来会接到相邻点甚至原地）
-	e.next_cp = ORDER[(int(e.ord_i) + 1) % 6]
+	e.next_cp = _next_cp(int(e.cp), int(e.prev_cp))
 	if e.has("tri_q") and not (e.tri_q as Array).is_empty():
 		e.next_cp = int(e.tri_q.pop_front())
 		e.blink_t = g.t + 1.9
@@ -165,6 +166,20 @@ func _land(e: Dictionary) -> void:
 	later(e, 1.2, func():
 		for k in 2:
 			_nursery_merge(e, land + Vector2.from_angle(TAU * k / 2.0 + g.t) * 110.0, 60.0, 12.0))   # 12-07：落地苗圃留 20 → 12 秒
+
+
+## 12-22 第三步补充 B25：下一跳 = 轮转里的下一点；正好是上一落点（三跳插队之后才会出现，A→B→A 折返）就改取离当前点同样隔点、
+## 不是上一点的那个（按 +2 / −2 / 对面的顺序取第一个）。三跳后的接点因此避开 q1。
+## 模拟（回荡段 2 普 1 三，18 种（起点, 上一点）× 60 跳）：折返 144 → 0 次，没有相邻跳（320），6 个点都落到
+func _next_cp(cpi: int, prev: int) -> int:
+	var nx: int = ORDER[(ORDER.find(cpi) + 1) % 6]
+	if nx != prev:
+		return nx
+	for d in [2, 4, 3]:
+		var c: int = (cpi + d) % 6
+		if c != prev:
+			return c
+	return nx
 
 
 ## ---- 设施
@@ -233,6 +248,17 @@ func on_lethal(e: Dictionary) -> bool:
 	e.coma_t = maxf(0.0, Bal.v("boss/pair_race", 8.0) - 3.0)
 	e.revives = 0
 	e.sq = []
+	if e.has("jump"):
+		# 12-22 第三步补充 B26：空中被打空（最终护盾计时到点也走这里）：先落到这一跳的落点（不内爆、不落苗圃）再倒下；
+		# 原来停在半空插值处，cp / next_cp 不变，复活后第一跳从半路起跳，可能不到 450
+		var j: Dictionary = e.jump
+		e.prev_pos = j.from
+		e["prev_cp"] = int(e.cp)
+		e.pos = j.to
+		e.cp = int(e.next_cp)
+		e.ord_i = ORDER.find(int(e.cp))
+		e.next_cp = _next_cp(int(e.cp), int(e.prev_cp))
+		e.air_h = 0.0
 	e.erase("jump")
 	e.erase("land_warned")
 	e["tomb"] = {"pos": e.pos, "next": g.t + 4.5}
@@ -737,6 +763,10 @@ func _triple_go(e: Dictionary) -> float:
 	for k in 3:
 		cur = (cur + 2 + k) % 6
 		q.append(cur)
+	if int(q[0]) == int(e.get("prev_cp", -1)):
+		# 12-22 第三步补充 B25：第 1 跳会折回上一落点（A→B→A）→ 整组镜像成 [cp−2, cp−5, cp−3]（跳距仍 554 / 640 / 554；只换第 1 跳会让第 1→2 跳变成相邻点 320）
+		var c0: int = int(e.cp)
+		q = [(c0 + 4) % 6, (c0 + 1) % 6, (c0 + 3) % 6]
 	e.next_cp = q[0]
 	e["tri_q"] = q.slice(1)
 	e.blink_t = g.t + 2.7
