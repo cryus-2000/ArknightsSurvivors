@@ -280,7 +280,7 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var angs: Array = _scatter_angles(a0, deg_to_rad(15.0), _mob_dirs(c, 3), deg_to_rad(25.0), rng.randi_range(3, 4), deg_to_rad(35.0))
 	var w := w_self(e, QUAKE_R, QUAKE_T, 0.24, "大地之怒", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	for a in angs:
-		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, QUAKE_T, 0.16, "", {"lock": false, "pos": c})
+		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, QUAKE_T, 0.16, "", {"lock": false, "pos": c, "mv": "大地之怒"})
 	w.cb = func(_ww):
 		_chips(e, c, a0, 12, PI, CLOD_L, 2)
 		var vs: Array = (e.get("vents", []) as Array).filter(func(v): return (v as Vector2).distance_to(c) <= 300.0)
@@ -405,7 +405,7 @@ const ROOT_T := 1.2
 
 
 func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root := false) -> void:
-	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != "", "fx": "root" if root else ""})
+	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != "", "fx": "root" if root else "", "mv": "致幻缠绕"})
 	w.cb = func(_ww):
 		if root and g.combat.ground_d(g.ppos, p) < r + 10.0 and g.invuln <= 0.0 and g.dash_t <= 0.0:
 			g.root_t = maxf(g.root_t, ROOT_T)
@@ -471,7 +471,7 @@ func _flowers(e: Dictionary) -> void:
 		if g.combat.ground_d(g.ppos, f.pos) < 50.0 + 10.0:
 			f.armed = true
 			f.close_t = g.t + 0.7
-			var fw := w_circle(e, f.pos, 50.0, 0.7, 0.18, "", {"lock": false})
+			var fw := w_circle(e, f.pos, 50.0, 0.7, 0.18, "", {"lock": false, "mv": "落种·食草花"})
 			var fp: Vector2 = f.pos
 			fw.cb = func(_ww): _chips(e, fp, (g.ppos - fp).angle(), 3, 0.7, THORN)   # 11-28：合上时 10 发弹圈 → 3 根荆刺
 	e.flowers = keep
@@ -498,13 +498,13 @@ func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var n := 0
 	for a in angs:
 		var st: Vector2 = c + Vector2.from_angle(float(a)) * rng.randf_range(300.0, 380.0)
-		w_circle(e, st, 30.0, 0.8, 0.0, "", {"lock": false})
+		w_circle(e, st, 30.0, 0.8, 0.0, "", {"lock": false, "mv": "缠绕"})
 		var sg: float = 1.0 if n % 2 == 0 else -1.0
 		var prev: Vector2 = st
 		for k in 4:
 			var u: float = float(k + 1) / 4.0
 			var q: Vector2 = st.lerp(c, u) + (c - st).orthogonal().normalized() * sin(PI * u) * 50.0 * sg
-			w_line(e, (q - prev).angle(), prev.distance_to(q) + 6.0, 44.0, 0.8 + 0.15 * k, 0.12, "缠绕" if n == 0 and k == 0 else "", {"pos": prev, "lock": n == 0 and k == 0, "vseg": k, "vn": 4})   # vseg：画面按第几节收细
+			w_line(e, (q - prev).angle(), prev.distance_to(q) + 6.0, 44.0, 0.8 + 0.15 * k, 0.12, "缠绕" if n == 0 and k == 0 else "", {"pos": prev, "lock": n == 0 and k == 0, "vseg": k, "vn": 4, "mv": "缠绕"})   # vseg：画面按第几节收细
 			prev = q
 		n += 1
 	return 1.6
@@ -528,7 +528,7 @@ func _e_roots(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				a += rng.randf_range(-deg_to_rad(35.0), deg_to_rad(35.0))
 			var q: Vector2 = prev + Vector2.from_angle(a) * 170.0
 			dist += 170.0
-			var w := w_line(e, (q - prev).angle(), 172.0, 48.0, 1.0 + dist / 400.0, 0.10, "根网" if r == 0 and k == 0 else "", {"pos": prev, "lock": r == 0 and k == 0, "vseg": k, "vn": segs})
+			var w := w_line(e, (q - prev).angle(), 172.0, 48.0, 1.0 + dist / 400.0, 0.10, "根网" if r == 0 and k == 0 else "", {"pos": prev, "lock": r == 0 and k == 0, "vseg": k, "vn": segs, "mv": "根网"})
 			var qq: Vector2 = q
 			w.cb = func(_ww): _vent_near(e, qq, 90.0)   # 11-28：根爬过熔岩口就引爆它
 			prev = q
@@ -542,7 +542,7 @@ func _f_fire(e: Dictionary) -> void:
 	var angs: Array = _scatter_angles(rng.randf() * TAU, 0.0, [], 0.0, 6, deg_to_rad(40.0))   # 12-03：不再等角排一圈
 	for k in angs.size():
 		var p: Vector2 = e.pos + Vector2.from_angle(float(angs[k])) * rng.randf_range(90.0, 150.0)
-		w_circle(e, p, 30.0, 0.8, 0.10, "", {"lock": false})
+		w_circle(e, p, 30.0, 0.8, 0.10, "", {"lock": false, "mv": "焚根"})
 
 
 ## ---- G 盘根（古老，11-28 改）：两条古老根系同时从脚下朝队长钻过来（左右各偏 30°），每条 5 个破土点（r 55，11-28 r3 从 45 放大；0.9 / 0.74，14%），
@@ -560,7 +560,7 @@ func _g_step(e: Dictionary, from: Vector2, a: float, k: int, named: bool, side :
 	var want: float = (_side_pt(e, from, side) - from).angle()   # 12-22 docs/448 B3：两链各朝队长一侧，V 形包抄
 	a += clampf(wrapf(want - a, -PI, PI), -PI / 6.0, PI / 6.0)
 	var p: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(a) * 70.0, 40.0)
-	var w := w_circle(e, p, 55.0, 0.9, 0.14, "盘根" if named and k == 0 else "", {"lock": named and k == 0})
+	var w := w_circle(e, p, 55.0, 0.9, 0.14, "盘根" if named and k == 0 else "", {"lock": named and k == 0, "mv": "盘根"})
 	w.cb = func(_ww):
 		_chips(e, p, a, 2, 0.8, CLOD)
 		_vent_near(e, p, 90.0)
@@ -625,7 +625,7 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 			break
 	e.under = true
 	e.busy_t = g.t + 1.8
-	var w := w_circle(e, to, 150.0, 1.65, 0.16, "", {"lock": false})   # 12-22 docs/448 B7：r150 底线（150 + 12）÷ 105 + 0.1 = 1.64，1.6 → 1.65
+	var w := w_circle(e, to, 150.0, 1.65, 0.16, "", {"lock": false, "mv": "破土"})   # 12-22 docs/448 B7：r150 底线（150 + 12）÷ 105 + 0.1 = 1.64，1.6 → 1.65
 	later(e, 1.0, func(): e.pos = to)
 	w.cb = func(_ww):
 		e.under = false
@@ -647,7 +647,7 @@ func _root_surge(e: Dictionary) -> void:
 	for k in cnt_k(e, 5, "src"):   # 12-22 D1：处数 × boss/<种类>_src
 		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
 		pts.append(q)
-		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
+		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true, "mv": "根涌"})
 		w.cb = func(_ww):
 			if g.t >= float(e.get("bg_quiet", 0.0)):
 				_chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
@@ -690,7 +690,7 @@ func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = vs[k]
 		var key: String = "vt_%d_%d" % [int(p.x), int(p.y)]
 		e[key] = g.t + FIRE_T0 + 0.6 * k + 3.0   # 链里的口这段时间不再被别的招提前引爆
-		var w := w_circle(e, p, 130.0, FIRE_T0 + 0.6 * k, 0.15, "地火" if k == 0 else "", {"lock": true, "seq": k + 1, "fx": "fire_chain"})
+		var w := w_circle(e, p, 130.0, FIRE_T0 + 0.6 * k, 0.15, "地火" if k == 0 else "", {"lock": true, "seq": k + 1, "fx": "fire_chain", "mv": "地火"})
 		w.cb = func(_ww):
 			_ignite(e, p, 130.0)
 			_chips(e, p, (g.ppos - p).angle(), 4, PI)
@@ -698,7 +698,7 @@ func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				g.foe.env_blast(p, 130.0, 10.0)
 		if k > 0:
 			var q: Vector2 = vs[k - 1]
-			w_line(e, (p - q).angle(), q.distance_to(p), 48.0, FIRE_T0 + 0.6 * (k - 1) + 0.3, 0.12, "", {"pos": q, "lock": true})
+			w_line(e, (p - q).angle(), q.distance_to(p), 48.0, FIRE_T0 + 0.6 * (k - 1) + 0.3, 0.12, "", {"pos": q, "lock": true, "mv": "地火"})
 	e.move_name = "地火"
 	e.move_t = g.t
 	return FIRE_T0 + 0.6 * float(vs.size() - 1) + 0.4
@@ -748,7 +748,7 @@ func _vents_follow(e: Dictionary) -> void:
 			if act_i(e) >= 1 and i > 0:
 				var q: Vector2 = vs[i - 1]
 				later(e, 1.3, func():
-					var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true})
+					var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true, "mv": "喷口喷发"})
 					w2.cb = func(_ww):
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
@@ -774,12 +774,12 @@ func _vents_follow(e: Dictionary) -> void:
 		for k in pts.size():
 			var src: Vector2 = order[k % mini(order.size(), 3)]
 			var q: Vector2 = pts[k]
-			w_circle(e, q, 45.0, 1.0, 0.10 / ppx, "", {"lock": false, "src": src, "lob": true})
+			w_circle(e, q, 45.0, 1.0, 0.10 / ppx, "", {"lock": false, "src": src, "lob": true, "mv": "熔岩团落点"})
 
 
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
 func _erupt_one(e: Dictionary, p: Vector2, lay := "") -> void:
-	var w := w_circle(e, p, 130.0, 1.5, 0.15, "")   # 11-30：r85 → 130（锁定 ≥1.45）
+	var w := w_circle(e, p, 130.0, 1.5, 0.15, "", {"mv": lay if lay != "" else "喷口引爆"})   # 11-30：r85 → 130（锁定 ≥1.45）；12-22 D2 mv：常驻喷发 / 招式引爆分开记
 	w.cb = func(_ww):
 		_ignite(e, p, 130.0)
 		_chips(e, p, (g.ppos - p).angle(), cnt_k(e, 6) if lay != "" else 6, PI, {"lay": lay} if lay != "" else {})   # lay：常驻喷发记来源（12-22 docs/448 A5，只记账；招式引爆的不记）
@@ -795,7 +795,7 @@ func on_env(e: Dictionary, dur: float) -> void:
 
 ## 古老藤蔓的高能源石虫死了：1.0 秒（二幕 1.5）后结晶爆开 r60，队长 12%，藤蔓在范围里脆弱 6 秒
 func on_crystal(e: Dictionary, pos: Vector2) -> void:
-	var w := w_circle(e, pos, 60.0, 1.5 if act_i(e) >= 1 else 1.0, 0.12, "")
+	var w := w_circle(e, pos, 60.0, 1.5 if act_i(e) >= 1 else 1.0, 0.12, "", {"mv": "结晶"})
 	w.cb = func(_ww):
 		if g.foe != null:
 			g.foe.env_blast(pos, 60.0, 6.0)
@@ -845,6 +845,73 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	super(e, pos, ang, spd, tier, pct, o)
 	if g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["no_extend"] = true
+
+
+## 机器人主轴（12-22 docs/448 D2；docs/393 §2.5 机器人条）。
+## 纠缠「引火」：某个熔岩口 3 秒内要起喷发预警（或已在预警）时，挑离藤蔓最近的那个口 P，站到 P 背向藤蔓 80 处把它引进口里；
+## 预警亮起后退到圈外（r130 + 30）仍站在背向藤蔓那侧。古老「活性源石」：藤蔓踩上源石就把它往外引（站到藤蔓背向源石 160 处）；
+## 否则生命 > 50% 时站上离自己最近、藤蔓不在上面的源石输出。破土钻地中没意见
+func axis_do(e: Dictionary, p: Vector2) -> Vector2:
+	if e.get("under", false):
+		return Vector2.INF
+	if _old(e):
+		var ori: Array = e.get("ori", [])
+		if ori.is_empty():
+			return Vector2.INF
+		for q in ori:
+			if (q as Vector2).distance_to(e.pos) < ORI_R + float(e.r) * 0.5 + 20.0:
+				var away: Vector2 = ((e.pos as Vector2) - (q as Vector2)).normalized()
+				return go_to(p, g.combat.arena_clamp((e.pos as Vector2) + away * 160.0, 60.0), 20.0)
+		if g.hp <= g.max_hp * 0.5:
+			return Vector2.INF
+		var best = null
+		for q in ori:
+			if (q as Vector2).distance_to(e.pos) < ORI_R + float(e.r) + 60.0:
+				continue
+			if best == null or (q as Vector2).distance_to(p) < (best as Vector2).distance_to(p):
+				best = q
+		return go_to(p, best, ORI_R * 0.5) if best != null else Vector2.INF
+	var vs: Array = e.get("vents", [])
+	var bi := -1
+	var warned := false
+	for i in vs.size():
+		var v: Vector2 = vs[i]
+		var on: bool = _vent_warned(e, v)
+		var soon: bool = float(e.vent_next[i]) - g.t <= 3.0
+		if not (on or soon):
+			continue
+		if bi < 0 or v.distance_to(e.pos) < (vs[bi] as Vector2).distance_to(e.pos):
+			bi = i
+			warned = on
+	if bi < 0:
+		return Vector2.INF
+	var pv: Vector2 = vs[bi]
+	var aw: Vector2 = (pv - (e.pos as Vector2)).normalized() if pv.distance_to(e.pos) > 1.0 else (p - pv).normalized()
+	return go_to(p, g.combat.arena_clamp(pv + aw * (160.0 if warned else 80.0), 60.0), 16.0)
+
+
+## 这个口有没有正在亮的喷发预警（常驻喷发 / 招式引爆 / 地火链）
+const VENT_MV := ["喷口喷发", "喷口引爆", "地火"]
+
+
+func _vent_warned(e: Dictionary, v: Vector2) -> bool:
+	for w in g.warns:
+		if not w.done and is_same(w.get("owner"), e) and (str(w.get("mv", "")) in VENT_MV or str(w.get("name", "")) in VENT_MV) and (w.get("pos", Vector2.INF) as Vector2).distance_to(v) < 4.0:
+			return true
+	return false
+
+
+## 不理主轴：纠缠离熔岩口 150 以上（不引火）；古老不踩源石（离每块 ORI_R + 20 以上）
+func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
+	if _old(e):
+		for q in e.get("ori", []):
+			if (q as Vector2).distance_to(p) < ORI_R + 20.0:
+				return (p - (q as Vector2)).normalized()
+		return Vector2.INF
+	for v in e.get("vents", []):
+		if (v as Vector2).distance_to(p) < 150.0:
+			return (p - (v as Vector2)).normalized()
+	return Vector2.INF
 
 
 ## 机器人危险区：荆棘地（抽过的扇区）、藤痕（着火的段更要躲）、地下根土线将要破土的位置（土线头附近）

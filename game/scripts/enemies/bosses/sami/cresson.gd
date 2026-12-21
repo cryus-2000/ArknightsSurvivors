@@ -128,7 +128,7 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击"})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
 	if e.has("jump"):
@@ -302,7 +302,7 @@ func _double_from(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
 	var t2: Vector2 = mates[0].pos if not mates.is_empty() else g.ppos + Vector2.from_angle(a + 1.2) * 120.0
 	var w1 := w_line(e, a, 1000.0, 22.0, 0.7, pct, nm, {"track": 0.3, "lead": 0.25})
 	w1.pos = p
-	var w2 := w_line(e, (t2 - p).angle(), 1000.0, 22.0, 0.7, pct, "", {"lock": false})
+	var w2 := w_line(e, (t2 - p).angle(), 1000.0, 22.0, 0.7, pct, "", {"lock": false, "mv": nm})
 	w2.pos = p
 
 
@@ -331,7 +331,7 @@ func _sow_one(e: Dictionary, first: bool) -> void:
 			if prev.all(func(ww): return (ww.pos as Vector2).distance_to(cand) >= SOW_GAP):
 				p = cand
 				break
-	var w := w_circle(e, p, 45.0, 1.0, 0.12, "播种" if first else "", x)
+	var w := w_circle(e, p, 45.0, 1.0, 0.12, "播种" if first else "", x.merged({"mv": "播种"}))
 	w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 6.0)
 	if e.has("sow_ws"):
 		e.sow_ws.append(w)
@@ -348,7 +348,7 @@ func _sow_one(e: Dictionary, first: bool) -> void:
 				p2 = c2
 			if md >= SOW_GAP:
 				break
-		var w2 := w_circle(e, p2, 45.0, 1.0, 0.12, "", {"lock": false})
+		var w2 := w_circle(e, p2, 45.0, 1.0, 0.12, "", {"lock": false, "mv": "播种"})
 		w2.cb = func(ww2): _nursery_merge(e, ww2.pos, 50.0, 6.0)
 		if e.has("sow_ws"):
 			e.sow_ws.append(w2))
@@ -379,7 +379,7 @@ func _petal_wind_go(e: Dictionary, a: float) -> void:
 		var p: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.4
 		for i in 2:
 			var q: Vector2 = p + Vector2.from_angle(a + PI * 0.5 * (1.0 if i == 0 else -1.0)) * 35.0
-			var w := w_circle(e, q, 50.0, 0.9, 0.12, "", {"lock": false})
+			var w := w_circle(e, q, 50.0, 0.9, 0.12, "", {"lock": false, "mv": "花瓣风"})
 			w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 8.0)
 
 
@@ -396,7 +396,7 @@ func _echo_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 环带整圈外推，躲法：起手 0.9 秒内跑进落点 r60 里（环从 60 起推，里面安全），或冲刺穿过环带；第二道回声 0.8 秒后从上一个落点再推一次
 func _bloom(e: Dictionary, p: Vector2, nm: String) -> void:
 	var gaps: Array = []
-	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core"})
+	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core", "mv": "回荡"})
 	if not e.has("bands"):
 		e["bands"] = []
 	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false})
@@ -432,7 +432,7 @@ func _tick_bands(e: Dictionary) -> void:
 					in_gap = true
 			if not in_gap:
 				b.hit = true
-				hit_now(e, g.ppos, 1.0, 0.13)
+				hit_now(e, g.ppos, 1.0, 0.13, {"mv": "回荡"})
 	e.bands = keep
 
 
@@ -502,11 +502,11 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var prev: Vector2 = e.pos
 	for k in n:
 		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (60.0 if k % 2 == 0 else -60.0) * (0.0 if k == n - 1 else 1.0)
-		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 else "", {"lock": k == 0})
+		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 else "", {"lock": k == 0, "mv": "裂隙"})
 		w.pos = prev
 		w.cb = func(ww): _rift_strip(e, ww)
 		prev = q
-	var ext := w_line(e, d.angle(), 300.0, 22.0, 0.9, 0.16, "", {"lock": false})
+	var ext := w_line(e, d.angle(), 300.0, 22.0, 0.9, 0.16, "", {"lock": false, "mv": "裂隙"})
 	ext.pos = prev
 	ext.cb = func(ww): _rift_strip(e, ww)
 	return 1.3
@@ -565,7 +565,7 @@ func _scissor(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var pivot: Vector2 = g.ppos + back * 200.0
 	var a0: float = (g.ppos - pivot).angle()
 	for s in [-1.0, 1.0]:
-		var w := w_line(e, a0 + s * deg_to_rad(60.0), 640.0, 20.0, 0.9, 0.0, "剪枝" if s < 0 else "", {"lock": s < 0})
+		var w := w_line(e, a0 + s * deg_to_rad(60.0), 640.0, 20.0, 0.9, 0.0, "剪枝" if s < 0 else "", {"lock": s < 0, "mv": "剪枝"})
 		w.pos = pivot
 	e["scissor"] = {"pivot": pivot, "a0": a0, "t0": g.t + 0.9, "hit": false}
 	return 2.2
@@ -586,7 +586,7 @@ func _tick_scissor(e: Dictionary) -> void:
 		var q: Vector2 = Geometry2D.get_closest_point_to_segment(g.ppos, sc.pivot, b)
 		if not sc.hit and q.distance_to(g.ppos) < 32.0:
 			sc.hit = true
-			hit_now(e, g.ppos, 1.0, 0.13)
+			hit_now(e, g.ppos, 1.0, 0.13, {"mv": "剪枝"})
 	sc["half"] = half
 
 
@@ -601,7 +601,7 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		return -1.0
 	var first := true
 	for k in ns:
-		w_circle(e, k.pos, 90.0, 1.2, 0.0, "阖眼" if first else "", {"lock": first})
+		w_circle(e, k.pos, 90.0, 1.2, 0.0, "阖眼" if first else "", {"lock": first, "mv": "阖眼"})
 		first = false
 	var pts: Array = ns.map(func(k): return k.pos)
 	later(e, 1.2, _close_eye_go.bind(e, pts))
@@ -613,7 +613,7 @@ func _close_eye_go(e: Dictionary, pts: Array) -> void:
 		return
 	for p in pts:
 		if g.combat.ground_d(g.ppos, p) < 90.0:
-			hit_now(e, p, 90.0, 0.15)
+			hit_now(e, p, 90.0, 0.15, {"mv": "阖眼"})
 			return
 
 
@@ -623,7 +623,7 @@ func _dim_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for i in 6:
 		var a: Vector2 = e.cps[i]
 		var b: Vector2 = e.cps[(i + 1) % 6]
-		var w := w_line(e, (b - a).angle(), a.distance_to(b), 18.0, 1.0, 0.0, "维度回荡" if first else "", {"lock": first})
+		var w := w_line(e, (b - a).angle(), a.distance_to(b), 18.0, 1.0, 0.0, "维度回荡" if first else "", {"lock": first, "mv": "维度回荡"})
 		w.pos = a
 		first = false
 	var i0: int = int(e.cp)
@@ -651,7 +651,7 @@ func _tick_hex(e: Dictionary, dt: float) -> void:
 			var tail: Vector2 = p - ((e.cps[(i + 1) % 6] as Vector2) - (e.cps[i] as Vector2)).normalized() * 30.0 * k
 			if g.combat.ground_d(g.ppos, tail) < 20.0 and g.t >= float(r.get("cd", 0.0)):
 				r.cd = g.t + 1.0
-				hit_now(e, tail, 20.0, 0.12)
+				hit_now(e, tail, 20.0, 0.12, {"mv": "维度回荡"})
 
 
 ## 播种·环（11-28 改，docs/393 §12.2）：不再 6 个检查点各落一圈，改成离队长最近的 2 个检查点 + 队长脚下各落一簇，
@@ -687,7 +687,7 @@ func _sow_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var lk: bool = first
 			first = false
 			later(e, 0.35 * ci + rng.randf_range(0.0, 0.25), func():
-				var w := w_circle(e, p, 55.0, 1.0, 0.14, nm, {"lock": lk})
+				var w := w_circle(e, p, 55.0, 1.0, 0.14, nm, {"lock": lk, "mv": "播种·环"})
 				w.cb = func(ww): _nursery_merge(e, ww.pos, 55.0, 12.0))
 	return 2.0
 
@@ -742,7 +742,7 @@ func _triple_go(e: Dictionary) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 
@@ -785,7 +785,7 @@ func draw(e: Dictionary, cv) -> void:
 		var on: bool = float(d.field) > g.t
 		cv.draw_rect(Rect2(d.pos - Vector2(10, 10), Vector2(20, 20)), Color(1.0, 0.85, 0.4, 0.9) if g.t >= float(d.cd) else Color(0.5, 0.5, 0.5, 0.7))
 		if on:
-			cv.draw_arc(d.pos, 170.0, 0.0, TAU, 48, Color(1.0, 0.9, 0.5, 0.5), 2.5)
+			cv.draw_arc(d.pos, _fk(e, "field_r", 170.0), 0.0, TAU, 48, Color(1.0, 0.9, 0.5, 0.5), 2.5)
 		elif float(d.charge) > 0.0:
 			cv.draw_arc(d.pos, 30.0, 0.0, TAU * clampf(1.0 - (float(d.charge) - g.t), 0.0, 1.0), 20, Color(1.0, 0.9, 0.5, 0.8), 3.0)
 	var j = e.get("jump")
@@ -823,17 +823,19 @@ func axis_do(e: Dictionary, p: Vector2) -> Vector2:
 	# 下一个落点旁有设施、离眼纹亮起还有 0.4 秒以上：先去开稳定场（设施在落击圈里，眼纹亮了就进不去）
 	var nxt: Vector2 = e.cps[int(e.get("next_cp", e.cp))]
 	var until_warn: float = float(e.blink_t) - 2.7 - g.t
+	var fr: float = _fk(e, "field_r", 170.0)   # 12-22 docs/448 D2：同 _in_field 的场半径键（缺省 170）
+	var lr: float = maxf(LAND_R, TRI_R)   # 12-22 docs/448 D2：三跳落点圈 TRI_R 比普通落击大，避让按大的算
 	for d in e.devs:
-		if d.pos.distance_to(nxt) < 170.0 and until_warn > 0.4 and g.t >= float(d.cd) and float(d.charge) < 0.0 and float(d.field) < float(e.blink_t) + 1.0:
+		if d.pos.distance_to(nxt) < fr and until_warn > 0.4 and g.t >= float(d.cd) and float(d.charge) < 0.0 and float(d.field) < float(e.blink_t) + 1.0:
 			if not (d.taps as Array).is_empty():
 				return go_to(p, d.pos + Vector2(70.0 if int(g.t * 2.0) % 2 == 0 else -70.0, 0), 10.0)
 			return go_to(p, d.pos, 12.0)
 	var tgt: Vector2 = nxt if e.has("land_warned") else e.pos
 	for d in e.devs:
-		if float(d.field) > g.t and tgt.distance_to(d.pos) < 170.0:
+		if float(d.field) > g.t and tgt.distance_to(d.pos) < fr:
 			var q: Vector2 = d.pos + (tgt - d.pos) * 0.4
-			if q.distance_to(tgt) < LAND_R + 20.0 and e.has("land_warned"):
-				q = tgt + (d.pos - tgt).normalized() * (LAND_R + 30.0)   # 别站在落击圈里
+			if q.distance_to(tgt) < lr + 20.0 and e.has("land_warned"):
+				q = tgt + (d.pos - tgt).normalized() * (lr + 30.0)   # 别站在落击圈里
 			return go_to(p, q, 30.0)
 	var best = null
 	for d in e.devs:
@@ -857,6 +859,16 @@ func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
 
 ## 机器人危险区：苗圃环（环带前沿，出口除外）、剪枝刃、花墓苗圃
 func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
+	var hx = e.get("hex")   # 12-22 docs/448 D2：维度回荡的跑点（_tick_hex 自己 hit_now 结算，不进 g.warns）：4 个尾点 r20 + 前方 30 / 60（约 0.5 秒）
+	if hx is Dictionary and g.t >= float(hx.t0) - 0.2 and e.has("cps"):
+		for r in hx.runners:
+			var i: int = int(r.s)
+			var a: Vector2 = e.cps[i]
+			var dv: Vector2 = ((e.cps[(i + 1) % 6] as Vector2) - a).normalized()
+			var rp: Vector2 = r.get("pos", a.lerp(e.cps[(i + 1) % 6], float(r.s) - float(i)))
+			for k in range(-2, 4):
+				if (rp - dv * 30.0 * k).distance_to(q) < 20.0 + pad:
+					return true
 	for b in e.get("bands", []):
 		if g.t < float(b.t0) - 0.3:
 			continue

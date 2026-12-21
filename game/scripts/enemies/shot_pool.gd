@@ -281,7 +281,14 @@ func update_ebullets(dt: float) -> void:
 			if b.get("slow", false) and not g.combat.atk_slow_as_slow(3.0, b.get("boss", false)):   # Boss 来源不写 atk_slow（docs/38 §1.11）
 				g.atk_slow = 3.0
 			if g.invuln <= 0.0:
+				var bpk: bool = g.bench.on and b.has("bpct")
+				if bpk:
+					g.set_meta("bench_pct", float(b.bpct))   # 12-22 docs/448 D2：萨米 shot() 的弹带 bpct / lay，测试台单发分布按 pct 和来源分开（只记账）
+					g.set_meta("bench_lay", str(b.get("lay", "")))
 				g.combat.enemy_hit(b.dmg * Bal.v("enemy/bullet_dmg_mult", 0.75), b, b["true"], false, ["远程", "真实" if b["true"] else b.get("atk", "法术")], "bullet")
+				if bpk:
+					g.remove_meta("bench_pct")
+					g.remove_meta("bench_lay")
 
 
 ## 最终 Boss 场地里的 Boss 直线弹飞到场地边缘才消失（用户 10-28「弹幕消失的距离可以到 Boss 站场地的边缘」）：

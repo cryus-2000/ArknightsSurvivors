@@ -49,6 +49,8 @@ BOSSES = {
 }
 BOSSES.update({"shaman": (["shaman"], 1, "陷落雪祀"), "vine": (["vine"], 1, "纠缠藤蔓"), "shaman2": (["shaman2"], 2, "空洞雪祀"), "vine2": (["vine2"], 2, "古老藤蔓")})
 SAMI = ["blade", "wanderer", "shaman", "vine", "shaman2", "vine2", "will", "lead", "cresson", "khan+lion"]
+SAMI_FINAL = ["will", "lead", "cresson", "khan+lion"]   # 12-22 docs/448 D2：萨米最终 Boss 单场缺省 --maxt 300（§19.8 口径）
+EARLY_T = 10.0   # 12-22 docs/448 D2：登场 10 秒内阵亡的局不计（进场噪声，§19.8），表里另列剔除数
 
 
 def seeds_of(spec):
@@ -130,8 +132,9 @@ def cmd_run(a):
     def one(j):
         k, grp, path, op, meta, seed = j
         snap = json.load(open(path, encoding="utf-8"))
+        mt = a.maxt or (300 if k in SAMI_FINAL else 180)
         args = [GR.find_godot(), "--headless", "--path", game, "--", "--balance"] + snap["args"] + [
-            "--bossbench=" + path, "--benchboss=" + "+".join(grp), "--benchmaxt=%d" % a.maxt] + a.extra
+            "--bossbench=" + path, "--benchboss=" + "+".join(grp), "--benchmaxt=%d" % mt] + a.extra
         if k in SAMI and not any(x.startswith("--theme=") for x in args):
             args.append("--theme=sami")   # 快照只存 seed / op / bot / tide / meta，主题要补上
         t0 = time.time()
@@ -162,14 +165,19 @@ def cmd_run(a):
     print(md)
 
 
+def _early(r):
+    return r.get("result") == "dead" and float(r.get("fight_t", 999.0)) < EARLY_T
+
+
 def _agg(rs):
-    ok = [r for r in rs if "result" in r]
+    ok = [r for r in rs if "result" in r and not _early(r)]
+    early = sum(1 for r in rs if "result" in r and _early(r))
     if not ok:
-        return None
+        return {"n": 0, "early": early} if early else None   # 全是登场 10 秒内阵亡：表里照出一行「0（剔 N）」
     n = len(ok)
     med = lambda xs: statistics.median(xs) if xs else 0.0
     wins = [r for r in ok if r["win"]]
-    return {"n": n, "err": len(rs) - n, "win": len(wins) / n,
+    return {"n": n, "early": early, "err": len(rs) - n - early, "win": len(wins) / n,
             "dead": sum(r["result"] == "dead" for r in ok) / n, "timeout": sum(r["result"] == "timeout" for r in ok) / n,
             "t_win": med([r["fight_t"] for r in wins]), "t_all": med([r["fight_t"] for r in ok]),
             "taken": statistics.mean(r["taken_pct"] for r in ok), "boss_left": statistics.mean(r["boss_hp_left"] for r in ok),
@@ -180,7 +188,8 @@ def _agg(rs):
             "bavg": statistics.mean(r.get("bul_avg", 0.0) for r in ok), "bpk": max(r.get("bul_peak", 0) for r in ok),
             "tavg": statistics.mean(r.get("thr_avg", 0.0) for r in ok), "tpk": max(r.get("thr_peak", 0.0) for r in ok), "brk_t": statistics.mean(r["brk_time_share"] for r in ok),
             "fp": sum(1 for r in ok if r.get("fp_diff")), "se": sum(1 for r in rs if r.get("script_errors")),
-            "gaps": _gapstat([x for r in ok for x in r.get("gaps", [])], sum(r["fight_t"] for r in ok))}
+            "gaps": _gapstat([x for r in ok for x in r.get("gaps", [])], sum(r["fight_t"] for r in ok)),
+            "kin": (statistics.mean(r["kingdom_share"] for r in ok) if all("kingdom_share" in r for r in ok) else None)}
 
 
 def _gapstat(gs, total_t):
@@ -197,9 +206,10 @@ def table(paths):
     tags = [d["tag"] for d in data]
     L = ["# Boss 单场测试台结果（%s）" % " vs ".join(tags), "",
          "胜率 = 打死该 Boss（最终 Boss = 进入胜利）；超时 = 登场后 %s 秒没打死；承伤 = 队长掉血 / 最大生命；破绽输出 = 打在破绽（break_t 或 Boss 受伤倍率 > 1）上的伤害占比；"
-         "破绽时间 = 有破绽的时间占比；用时取中位（胜局 / 全部）。fp = 还原后与快照不一致的局数，se = 有脚本错误的局数。" % "N", ""]
-    hdr = "| Boss | 认知 | 版本 | 局数 | 胜率 | 阵亡 | 超时 | 胜局用时 | 全部用时 | 承伤 | Boss 来源占比 | Boss 弹均值 / 峰值 | 威胁当量 均值 / 峰值 | Boss 余血 | 破绽输出 | 破绽时间 | fp/se | 空窗 中位 / P90 / 最长 / 占比 | 登场时 Q 可用 | 场均 Q / 其中命中破绽 |"
-    L += [hdr, "|" + "---|" * 20]
+         "破绽时间 = 有破绽的时间占比；用时取中位（胜局 / 全部）。fp = 还原后与快照不一致的局数，se = 有脚本错误的局数。"
+         "登场 %.0f 秒内阵亡的局不计（局数列「剔 N」）；国度内 = 队长站在萨米国度里的时间占比（mech_kingdom.in_t）。" % ("N", EARLY_T), ""]
+    hdr = "| Boss | 认知 | 版本 | 局数 | 胜率 | 阵亡 | 超时 | 胜局用时 | 全部用时 | 承伤 | Boss 来源占比 | Boss 弹均值 / 峰值 | 威胁当量 均值 / 峰值 | Boss 余血 | 破绽输出 | 破绽时间 | fp/se | 空窗 中位 / P90 / 最长 / 占比 | 登场时 Q 可用 | 场均 Q / 其中命中破绽 | 国度内 |"
+    L += [hdr, "|" + "---|" * 21]
     keys = []
     for d in data:
         for r in d["records"]:
@@ -213,16 +223,19 @@ def table(paths):
                 s = _agg(rs)
                 if s is None:
                     continue
-                L.append("| %s | %s | %s | %d | **%.0f%%** | %.0f%% | %.0f%% | %.0f | %.0f | %.0f%% | %.0f%% | %.0f / %d | %.0f / %.0f | %.0f%% | %.0f%% | %.0f%% | %d/%d | %.1f / %.1f / %.1f / %.0f%% | %.0f%% | %.1f / %.0f%% |" % (
-                    BOSSES.get(k, (0, 0, k))[2], m, d["tag"], s["n"], s["win"] * 100, s["dead"] * 100, s["timeout"] * 100, s["t_win"], s["t_all"],
+                if s["n"] == 0:
+                    L.append("| %s | %s | %s | 0（剔 %d） |" % (BOSSES.get(k, (0, 0, k))[2], m, d["tag"], s["early"]) + " - |" * 17)
+                    continue
+                L.append("| %s | %s | %s | %s | **%.0f%%** | %.0f%% | %.0f%% | %.0f | %.0f | %.0f%% | %.0f%% | %.0f / %d | %.0f / %.0f | %.0f%% | %.0f%% | %.0f%% | %d/%d | %.1f / %.1f / %.1f / %.0f%% | %.0f%% | %.1f / %.0f%% | %s |" % (
+                    BOSSES.get(k, (0, 0, k))[2], m, d["tag"], ("%d（剔 %d）" % (s["n"], s["early"])) if s["early"] else str(s["n"]), s["win"] * 100, s["dead"] * 100, s["timeout"] * 100, s["t_win"], s["t_all"],
                     s["taken"] * 100, s["bsrc"] * 100, s["bavg"], s["bpk"], s["tavg"], s["tpk"], s["boss_left"] * 100, s["brk_dmg"] * 100, s["brk_t"] * 100, s["fp"], s["se"],
-                    s["gaps"][0], s["gaps"][1], s["gaps"][2], s["gaps"][3] * 100, s["qr"] * 100, s["qn"], s["qb"] * 100))
+                    s["gaps"][0], s["gaps"][1], s["gaps"][2], s["gaps"][3] * 100, s["qr"] * 100, s["qn"], s["qb"] * 100, ("%.0f%%" % (s["kin"] * 100)) if s["kin"] is not None else "-"))
     if len(data) == 2:
         L += ["", "## 改版 − 对照（同快照配对）", "", "| Boss | 认知 | 配对 | 胜率差 | 两边都胜的用时差（中位） | 承伤差 | 破绽输出差 |", "|---|---|---|---|---|---|---|"]
         for k in keys:
             for m in metas + ["全部"]:
-                A = {(r["op"], r["meta"], r["seed"]): r for r in data[0]["records"] if r["boss"] == k and "result" in r and (m == "全部" or r["meta"] == m)}
-                B = {(r["op"], r["meta"], r["seed"]): r for r in data[1]["records"] if r["boss"] == k and "result" in r and (m == "全部" or r["meta"] == m)}
+                A = {(r["op"], r["meta"], r["seed"]): r for r in data[0]["records"] if r["boss"] == k and "result" in r and not _early(r) and (m == "全部" or r["meta"] == m)}
+                B = {(r["op"], r["meta"], r["seed"]): r for r in data[1]["records"] if r["boss"] == k and "result" in r and not _early(r) and (m == "全部" or r["meta"] == m)}
                 ks = sorted(set(A) & set(B))
                 if not ks:
                     continue
@@ -232,7 +245,35 @@ def table(paths):
                 db = statistics.mean(B[x]["brk_dmg_share"] - A[x]["brk_dmg_share"] for x in ks)
                 L.append("| %s | %s | %d | %+.0f 点 | %s | %+.0f 点 | %+.0f 点 |" % (BOSSES.get(k, (0, 0, k))[2], m, len(ks), dw * 100,
                          ("%+.0f 秒" % statistics.median(both)) if both else "-", dt * 100, db * 100))
+    L += _hbin_table(data, keys)
     return "\n".join(L) + "\n"
+
+
+HB = ["0–5", "5–10", "10–15", "15–20", "20–25", "25–30", "30–35", "35–40", "40+"]
+
+
+def _hbin_table(data, keys, top=12):
+    """12-22 docs/448 D2：单发分布（hbin：每 5% 一档，占受击当时最大生命；键 = 来源/招式[/弹的来源层]@pct）。
+    每只 Boss × 每份结果按受击次数取前 top 个键；持续伤害（苗圃 / 花墓 / 源石 / 藤痕 / 寒冷）不进 hbin。登场 10 秒内阵亡的局不计"""
+    L = ["", "## 单发分布（hbin，受击次数；每 5%% 一档，占受击当时最大生命；每只取前 %d 个键）" % top, "",
+         "| Boss | 版本 | 键 | 次数 | " + " | ".join(HB) + " | ≥20% 占比 |", "|" + "---|" * (len(HB) + 5)]
+    for k in keys:
+        for d in data:
+            agg = {}
+            for r in d["records"]:
+                if r["boss"] != k or "result" not in r or _early(r):
+                    continue
+                for kk, v in (r.get("hbin") or {}).items():
+                    a = agg.setdefault(kk, [0] * len(HB))
+                    for i, x in enumerate(v[:len(HB)]):
+                        a[i] += int(x)
+            for kk, v in sorted(agg.items(), key=lambda x: -sum(x[1]))[:top]:
+                n = sum(v)
+                if n <= 0:
+                    continue
+                L.append("| %s | %s | %s | %d | %s | %.0f%% |" % (BOSSES.get(k, (0, 0, k))[2], d["tag"], kk, n, " | ".join(str(x) if x else "·" for x in v),
+                                                                  100.0 * sum(v[4:]) / n))
+    return L
 
 
 def cmd_merge(a):
@@ -269,7 +310,7 @@ def main():
     b.add_argument("--metas", default="")
     b.add_argument("--ops", default="")
     b.add_argument("--max-seed", type=int, default=0)
-    b.add_argument("--maxt", type=int, default=180)
+    b.add_argument("--maxt", type=int, default=0, help="单场上限秒数；缺省 180，萨米最终 Boss 300")
     b.add_argument("--tag", required=True)
     b.add_argument("--out", default=os.path.join(ROOT, "build", "boss_bench", "res"))
     b.add_argument("--game", default=GAME)

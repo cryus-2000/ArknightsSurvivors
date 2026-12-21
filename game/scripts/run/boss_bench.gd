@@ -89,23 +89,32 @@ func step() -> void:
 	_tick_fights()
 
 
+## 持续伤害来源（每帧扣一点）：苗圃、花墓、活性源石、藤痕、寒冷（12-22 docs/448 D2：不算受击次数和单发分布）
+const DOT_SRC := ["nursery", "cresson_tomb", "vine_ori", "vine_trail", "cold"]
+
+
 ## 队长掉血（combat.lose_hp 实际扣的量）
-func on_lose(amount: float, boss := false) -> void:
+func on_lose(amount: float, boss := false, src := "") -> void:
 	taken += amount
+	var dot: bool = src in DOT_SRC   # 12-22 docs/448 D2：持续伤害按 lose_hp 的 src 记（原来读 g.dmg_src，记到上一下受击的来源上：苗圃按帧切的小跳混进 boss_cresson）
+	var ds: String = src if dot else str(g.dmg_src)
 	for f in fights:
 		if not f.done:
 			f.taken += amount
-			var sk: String = str(g.dmg_src) + ("/" + str(g.trial.move) if g.trial.move != "" else "")
-			if str(g.dmg_src) == "bullet":
+			var sk: String = ds + ("/" + str(g.trial.move) if g.trial.move != "" and not dot else "")
+			if ds == "bullet":
 				sk = "bullet_" + str(g.telemetry.hit_type)   # 敌弹按发射者分开记（11-26：原来 Boss 弹和普通怪弹都记成 bullet）
-			var sk_b: String = sk + ("@" + str(snappedf(float(g.get_meta("bench_pct")), 0.001)) if g.has_meta("bench_pct") else "")   # 12-19 单发分布按招式 pct 分开
+			var lay: String = str(g.get_meta("bench_lay")) if g.has_meta("bench_lay") else ""   # 12-22 docs/448 D2：萨米弹的来源层（shot_pool 命中时设）
+			var sk_b: String = sk + ("/" + lay if lay != "" else "") + ("@" + str(snappedf(float(g.get_meta("bench_pct")), 0.001)) if g.has_meta("bench_pct") else "")   # 12-19 单发分布按招式 pct 分开（12-22 D2：预警 / 弹也带 pct）
 			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
+			if ds.begins_with("boss_") or ds == "bullet" or (dot and boss):
+				f["taken_boss"] = float(f.get("taken_boss", 0.0)) + amount   # Boss 来源（招式 + 敌弹；12-22 D2 加 Boss 的持续伤害：苗圃 / 花墓 / 源石 / 藤痕）
+			if dot:
+				continue   # 12-22 docs/448 D2：持续伤害按帧切的小跳不算受击：不进 hits / hn / hit_max / hbin（只记 src）
 			f["hits"] = int(f.get("hits", 0)) + 1   # 12-02 受击次数（每次实际扣血算一次；按来源另记 hn）
 			if not f.has("hn"):
 				f["hn"] = {}
 			f.hn[sk] = int(f.hn.get(sk, 0)) + 1
-			if str(g.dmg_src).begins_with("boss_") or str(g.dmg_src) == "bullet":
-				f["taken_boss"] = float(f.get("taken_boss", 0.0)) + amount   # Boss 来源（招式 + 敌弹）
 			if not f.has("hit_max"):
 				f["hit_max"] = {}
 			f.hit_max[sk] = maxf(float(f.hit_max.get(sk, 0.0)), amount / maxf(1.0, g.max_hp))   # 单发最大（查单发上限 40%；12-02 按受击当时的最大生命算，和 combat 的 40% 钳同口径）
@@ -114,6 +123,12 @@ func on_lose(amount: float, boss := false) -> void:
 			if not f.hbin.has(sk_b):
 				f.hbin[sk_b] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 			f.hbin[sk_b][mini(8, int(amount / maxf(1.0, g.max_hp) * 20.0 + 0.001))] += 1   # 12-19 单发分布：每 5% 一档（占当时最大生命），末档 = 40% 封顶
+
+
+## 队长站在国度里的累计秒数（萨米 mech_kingdom.in_t；没有国度机制 = 0）
+func _kin_t() -> float:
+	var km = g.mech("kingdom") if g.has_method("mech") else null
+	return float(km.in_t) if km != null else 0.0
 
 
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
@@ -153,7 +168,7 @@ func on_boss_group(slot: int, group: Array) -> Array:
 	if on and stage != 1:
 		return group   # 测试台只跟它自己那一场
 	fights.append({"slot": slot, "group": group.duplicate(), "t0": g.t, "n0": g.bosses.size(), "targets": [], "done": false,
-		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "blk0": int(g.telemetry.blocks), "sha0": float(g.telemetry.shield_abs), "heal0": _heal_sum(), "shmax0": int(g.shield_max), "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
+		"taken": 0.0, "q_ready0": _q_full(), "q_n": _q_count(), "q_casts": 0, "q_brk": 0, "dmg": 0.0, "dmg_brk": 0.0, "brk_t": 0.0, "last_t": g.t, "phases": [], "maxhp0": g.max_hp, "hp0": g.hp, "blk0": int(g.telemetry.blocks), "sha0": float(g.telemetry.shield_abs), "heal0": _heal_sum(), "shmax0": int(g.shield_max), "kin0": _kin_t(), "moves": {}, "src": {}, "dseg": {}, "tseg": {}, "dist": [0.0, 0.0, 0.0, 0.0]})
 	if on:
 		stage = 2
 	return group
@@ -324,6 +339,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"shield_abs_pct": snappedf((float(g.telemetry.shield_abs) - float(f.get("sha0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
 		"heal_pct": snappedf((_heal_sum() - float(f.get("heal0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),
 		"hp0_frac": snappedf(float(f.hp0) / maxf(1.0, float(f.maxhp0)), 0.001), "hp_end_frac": snappedf(maxf(0.0, g.hp) / maxf(1.0, g.max_hp), 0.001),
+		"kingdom_t": snappedf(_kin_t() - float(f.get("kin0", 0.0)), 0.1), "kingdom_share": snappedf((_kin_t() - float(f.get("kin0", 0.0))) / maxf(0.1, ft), 0.001),   # 12-22 docs/448 D2：这场队长站在国度里的秒数 / 占比（国度内受伤 ×1.5）
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
 		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "hbin": f.get("hbin", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),

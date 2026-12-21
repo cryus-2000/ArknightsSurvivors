@@ -374,7 +374,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, 0.3 * (i - 1), func():
 			# 12-22 docs/448 B2：最后一跳原来追踪队长 0.2 秒（锁定只剩 0.85，低于 r85 的底线 1.02）；改成出手时按预判位置落圈（同霜陷），全程锁定 1.05
 			var q: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0) if last else p
-			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1})
+			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "mv": "寒链·弹射"})
 			w.cb = func(ww):
 				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0, [], T_M))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
 	var full: Array = path.duplicate()
@@ -406,7 +406,7 @@ func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	w.cb = func(_ww):
 		var a0: float = g.t
 		for k in 6:
-			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p})
+			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p, "mv": "霜陷·冰晶"})
 		later(e, 0.6, func():
 			for k in 6:
 				_icicles(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 0.0, 1, 0.0, 360.0, [], T_M))   # 11-30：6 根冰枝末端各射出 1 枚冰棱
@@ -426,7 +426,7 @@ func _d_hex(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var gaps: Array = [a0, a0 + TAU / 3.0]   # 断口方向（段中点）：背对雪祀那段 + 偏 120°
 	w_circle(e, c, CAGE_R0, 0.9, 0.0, "冰柱寒链", {"lock": true})
 	for ga in gaps:
-		w_line(e, float(ga), CAGE_R0 + 40.0, 30.0, 0.9, 0.0, "", {"lock": false, "pos": c})
+		w_line(e, float(ga), CAGE_R0 + 40.0, 30.0, 0.9, 0.0, "", {"lock": false, "pos": c, "mv": "冰柱寒链"})
 	e["cage"] = {"c": c, "t0": g.t + 0.9, "a0": a0 - PI / 6.0, "gaps": gaps, "hit": false}
 	return 2.3
 
@@ -448,7 +448,7 @@ func _tick_cage(e: Dictionary) -> void:
 				in_gap = true
 		if not in_gap:
 			cg.hit = true
-			if hit_now(e, g.ppos, 1.0, 0.12) and g.ult != null:
+			if hit_now(e, g.ppos, 1.0, 0.12, {"mv": "冰柱寒链"}) and g.ult != null:
 				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	if g.t - float(cg.t0) >= 1.2:
 		for k in 6:
@@ -484,7 +484,7 @@ func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
 					wv = w1
 					nrm = wv.orthogonal()
 			var p0: Vector2 = cc - wv * SWEEP_LEN * 0.5
-			w_line(e, wv.angle(), SWEEP_LEN, 70.0, 1.0, 0.0, "寒灾" if k == 0 else "", {"lock": k == 0, "pos": p0 + nrm * gap_off})
+			w_line(e, wv.angle(), SWEEP_LEN, 70.0, 1.0, 0.0, "寒灾" if k == 0 else "", {"lock": k == 0, "pos": p0 + nrm * gap_off, "mv": "寒灾"})
 			e.sweeps.append({"p0": p0, "w": wv, "n": nrm, "gap": gap_off, "t0": g.t + 1.0, "hit": false}))
 	return 4.0 * _bt(e) + 3.8
 
@@ -515,7 +515,7 @@ func _tick_sweep(e: Dictionary) -> void:
 		var dv: Vector2 = g.ppos - (sw.p0 as Vector2)
 		if absf(dv.dot(sw.w) - fr) < 22.0 and absf(dv.dot(sw.n) - float(sw.gap)) > SWEEP_GAP and absf(dv.dot(sw.n)) < 700.0:
 			sw.hit = true
-			if hit_now(e, g.ppos, 1.0, 0.10) and g.ult != null:
+			if hit_now(e, g.ppos, 1.0, 0.10, {"mv": "寒灾"}) and g.ult != null:
 				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	e.sweeps = keep
 
@@ -535,7 +535,7 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 			prints.append(from + dv * (60.0 * k + 30.0) + dv.orthogonal() * (14.0 if k % 2 == 0 else -14.0))
 		e["prints"] = {"pts": prints, "until": g.t + 1.2}
 		# 11-28 改连链：6 个冰脚印连成一条冰链（半宽 14，0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
-		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from})
+		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from, "mv": "踏雪·收屑"})
 		w2.cb = func(_ww):
 			for kk in 4:   # 11-30：冰链崩断，沿链 4 处向两侧各甩 1 枚冰棱
 				var q: Vector2 = from.lerp(land, 0.2 + 0.2 * kk)
@@ -558,7 +558,7 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = vs[k]
 		var q: Vector2 = vs[(k + 1) % 4]
 		# 12-03 §16.7：读法从「找缺口」改「卡时机」——四条边顺序结算拉开到每 0.6 秒一条，跨过已结算的那条边出去；带 seq 给画面标顺序号
-		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1})
+		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1, "mv": "虚无道标"})
 		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0, [], T_M)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
 	return 2.9
 
@@ -787,6 +787,43 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	super(e, pos, ang, spd, tier, pct, o)
 	if g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["no_extend"] = true
+
+
+## 机器人主轴（12-22 docs/448 D2；docs/393 §2.3–§2.4 机器人条）：馈赠球在路上就去拦——站到球剩下这段路上离自己最近的点
+## （空洞优先拦朝树那条：打分减 400）；没有球、有腐化中的族树就站进树 CHOP_R 内砍；都没有返回 INF（走通用站位）
+func axis_do(e: Dictionary, p: Vector2) -> Vector2:
+	var best = null
+	var bs := INF
+	var bq := Vector2.ZERO
+	for b in e.get("balls", []):
+		if b.dead:
+			continue
+		var path: Array = b.path
+		var nxt: int = mini(int(b.seg) + 1, path.size() - 1)
+		var to: Vector2 = path[nxt]
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, b.p, to)
+		var s: float = q.distance_to(p) - (400.0 if b.tree != null else 0.0)
+		if s < bs:
+			bs = s
+			best = b
+			bq = q
+	if best != null:
+		return go_to(p, bq, 6.0)
+	for t in e.get("trees", []):
+		if float(t.rot) > g.t:
+			return go_to(p, t.pos, CHOP_R * 0.5)
+	return Vector2.INF
+
+
+## 不理主轴：躲开馈赠球（离球 80 以上）、不砍树（离腐化中的树 CHOP_R + 20 以上）
+func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
+	for b in e.get("balls", []):
+		if not b.dead and (b.p as Vector2).distance_to(p) < 80.0:
+			return (p - (b.p as Vector2)).normalized()
+	for t in e.get("trees", []):
+		if float(t.rot) > g.t and (t.pos as Vector2).distance_to(p) < CHOP_R + 20.0:
+			return (p - (t.pos as Vector2)).normalized()
+	return Vector2.INF
 
 
 ## 机器人危险区：冰链围笼（链所在的圈，断口除外；收拢中算到 r1）、链扫前沿（断口除外）

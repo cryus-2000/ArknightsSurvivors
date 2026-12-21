@@ -61,6 +61,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
 	if o.has("lay") and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["lay"] = str(o.lay)   # 12-22 docs/448 A5：压力层 / 常驻层的弹记来源（演示 SAMI_FX_DEMO_SRC 按来源分开计数）；只记账，不影响判定和画面
+	if g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["bpct"] = pct   # 12-22 docs/448 D2：原始 pct（只记账）；shot_pool 命中时设 bench_pct / bench_lay，测试台单发分布按 pct 和来源分开
 
 
 func ring(e: Dictionary, c: Vector2, n: int, spd: float, tier: int, pct: float, gaps: Array = [], a0 := 0.0, o := {}) -> void:
@@ -91,8 +93,9 @@ func gaps_at(c: Vector2, k := 2) -> Array:
 
 
 ## ---- 预警（结算走 telegraph 现成 act：sweep 扇形 / shot 直线 / lob 落点圈 / stab 突进）
+## 12-22 docs/448 D2：w_* 预警都带 bpct（原始 pct，只记账）：测试台单发分布按招式 pct 分开（telegraph.warn_damage 命中时设 bench_pct，同 hit_now）
 func w_cone(e: Dictionary, ang: float, half: float, r: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
-	var d := {"ang": ang, "half": half, "r": r, "follow": true, "act": "sweep", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "skin": "mc_cone"}
+	var d := {"ang": ang, "half": half, "r": r, "follow": true, "act": "sweep", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "bpct": pct, "skin": "mc_cone"}
 	if pct <= 0.0:
 		d.act = "tell"   # 只画预警（雪幕扇形、道标线等弹幕前的提示），结算不判伤害
 	d.merge(x, true)
@@ -100,7 +103,7 @@ func w_cone(e: Dictionary, ang: float, half: float, r: float, dur: float, pct: f
 
 
 func w_line(e: Dictionary, ang: float, ln: float, wid: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
-	var d := {"ang": ang, "len": ln, "wid": wid, "act": "shot", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "skin": "mc_line"}
+	var d := {"ang": ang, "len": ln, "wid": wid, "act": "shot", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "bpct": pct, "skin": "mc_line"}
 	if pct <= 0.0:
 		d.act = "tell"   # 只画预警（雪幕扇形、道标线等弹幕前的提示），结算不判伤害
 	d.merge(x, true)
@@ -108,7 +111,7 @@ func w_line(e: Dictionary, ang: float, ln: float, wid: float, dur: float, pct: f
 
 
 func w_circle(e: Dictionary, pos: Vector2, r: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
-	var d := {"pos": pos, "r": r, "act": "lob", "name": nm, "col": col(e), "dmg": pd(e, pct, true)}
+	var d := {"pos": pos, "r": r, "act": "lob", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "bpct": pct}
 	if pct <= 0.0:
 		d.act = "tell"   # 只画预警（雪幕扇形、道标线等弹幕前的提示），结算不判伤害
 	d.merge(x, true)
@@ -116,7 +119,7 @@ func w_circle(e: Dictionary, pos: Vector2, r: float, dur: float, pct: float, nm:
 
 
 func w_self(e: Dictionary, r: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
-	var d := {"follow": true, "r": r, "act": "lob", "name": nm, "col": col(e), "dmg": pd(e, pct, true)}
+	var d := {"follow": true, "r": r, "act": "lob", "name": nm, "col": col(e), "dmg": pd(e, pct, true), "bpct": pct}
 	if pct <= 0.0:
 		d.act = "tell"   # 只画预警（雪幕扇形、道标线等弹幕前的提示），结算不判伤害
 	d.merge(x, true)
@@ -125,7 +128,7 @@ func w_self(e: Dictionary, r: float, dur: float, pct: float, nm: String, x := {}
 
 ## 直线突进：沿线冲 ln（结算时一次性判定整条线 + 本体被推过去），冲完 e.kb 按 900/s² 减速
 func w_stab(e: Dictionary, ang: float, ln: float, wid: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
-	var d := {"ang": ang, "len": ln, "wid": wid, "act": "stab", "spd": sqrt(1800.0 * ln), "name": nm, "col": col(e), "dmg": pd(e, pct, true), "skin": "mc_line"}
+	var d := {"ang": ang, "len": ln, "wid": wid, "act": "stab", "spd": sqrt(1800.0 * ln), "name": nm, "col": col(e), "dmg": pd(e, pct, true), "bpct": pct, "skin": "mc_line"}
 	if pct <= 0.0:
 		d.act = "tell"   # 只画预警（雪幕扇形、道标线等弹幕前的提示），结算不判伤害
 	d.merge(x, true)
@@ -415,6 +418,11 @@ const FX_WARN := ["blade", "wanderer", "will", "lead", "cresson", "khan", "lion"
 
 
 func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary:
+	# 12-22 docs/448 D2：没有名字、也没写 mv 的段记到 4 秒内最近一次有名字的招下（boss_trial.move_tag 先读 mv；原来落到 skin「sami_blade」）；
+	# 压力层 / 常驻层的预警各自显式写 mv，不靠这里；只记账
+	if str(d.get("name", "")) == "" and str(d.get("mv", "")) == "":
+		var mn: String = str(e.get("move_name", ""))
+		d["mv"] = mn if mn != "" and g.t - float(e.get("move_t", -99.0)) < 4.0 else "无名"
 	if g.mech("fx") != null and str(e.type) in FX_WARN:
 		d["skin0"] = d.get("skin", "")
 		d["skin"] = "sami_blade"

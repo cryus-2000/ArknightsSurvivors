@@ -557,7 +557,7 @@ func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		for k in 8:
 			var u: float = float(k + 1) / 9.0
 			var p: Vector2 = tip.lerp(e.pos, u) + nrm * sin(u * TAU) * 90.0
-			later(e, 0.05 * k, func(): w_circle(e, p, 22.0, 0.6, 0.15, "", {"lock": false}))
+			later(e, 0.05 * k, func(): w_circle(e, p, 22.0, 0.6, 0.15, "", {"lock": false, "mv": "鞭梢"}))
 	return 1.6
 
 
@@ -569,7 +569,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var first := true
 	for off in [-165.0, -55.0, 55.0, 165.0]:
 		var p: Vector2 = g.ppos - Vector2.from_angle(a) * 640.0 + nrm * (off + shift)
-		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first, "shake": 2.5, "mv": "可汗冲阵"})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = p
 		w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 1280.0)
 		first = false
@@ -617,7 +617,7 @@ func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.8)
 	for s in [-1.0, 1.0]:
 		for k in 2:
-			var w := w_line(e, a + s * (0.35 + 0.15 * k), 480.0, 24.0, 0.8, 0.14, "", {"lock": false})
+			var w := w_line(e, a + s * (0.35 + 0.15 * k), 480.0, 24.0, 0.8, 0.14, "", {"lock": false, "mv": "天途"})
 			w.pos = e.pos + Vector2.from_angle(a + s * PI * 0.5) * 60.0 * (k + 1)
 			w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 480.0)
 	return 1.6
@@ -681,7 +681,7 @@ func _edict(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in 2:
 		later(e, 0.5 * k, func():
 			var src: Vector2 = e.pos + Vector2.from_angle(TAU * k / 2.0 + g.t) * 60.0
-			var w := w_line(e, (g.ppos - src).angle(), 420.0, 26.0, 0.8, 0.14, "王令" if k == 0 else "", {"lock": k == 0, "track": 0.3})
+			var w := w_line(e, (g.ppos - src).angle(), 420.0, 26.0, 0.8, 0.14, "王令" if k == 0 else "", {"lock": k == 0, "track": 0.3, "mv": "王令"})
 			w.pos = src
 			w.cb = func(ww): _fx("beast", ww.pos, float(ww.ang), 420.0))
 	pose(e, 0.8)
@@ -725,7 +725,7 @@ func _tick_hourglass(e: Dictionary) -> void:
 		if not hg.done[i] and g.t >= float(hg.t[i]):
 			hg.done[i] = true
 			if Geometry2D.is_point_in_polygon(g.ppos, hg.tris[i]):
-				hit_now(e, g.ppos, 1.0, 0.14)
+				hit_now(e, g.ppos, 1.0, 0.14, {"mv": "沙漏"})
 	if hg.done[1] and g.t > float(hg.t[1]) + 0.3:
 		e.erase("hourglass")
 
@@ -799,7 +799,7 @@ func _sand_river(e: Dictionary, m) -> void:
 	e.move_name = "流沙"
 	e.move_t = g.t
 	for p in pts:
-		w_circle(e, p, 50.0, 1.0, 0.0, "", {"lock": false})
+		w_circle(e, p, 50.0, 1.0, 0.0, "", {"lock": false, "mv": "流沙"})
 
 
 func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
@@ -814,7 +814,7 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 			rv.tick = float(rv.tick) - dt
 			if rv.tick <= 0.0:
 				rv.tick = 0.5
-				hit_now(e, g.ppos, 1.0, 0.015)
+				hit_now(e, g.ppos, 1.0, 0.015, {"mv": "流沙"})
 			break
 
 
@@ -837,10 +837,10 @@ func _duel(e: Dictionary, m) -> void:
 	_quiet_both(e, 1.2 + BG_QUIET)   # 12-22 §19 #3：沙浪弹放出后 1.5 秒
 	var w1 := w_line(e, (x - pk).angle(), 470.0, 40.0, 1.2, 0.20, "对决", {"lock": true})
 	w1.pos = pk
-	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true})
+	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true, "mv": "对决"})
 	w2.pos = pl
 	var gaps: Array = [a + PI * 0.5, a - PI * 0.5]
-	w_circle(e, x, 380.0, 1.2, 0.0, "", {"lock": false, "gaps": gaps, "gap_half": 0.3})
+	w_circle(e, x, 380.0, 1.2, 0.0, "", {"lock": false, "gaps": gaps, "gap_half": 0.3, "mv": "对决"})
 	later(e, 1.2, func():
 		e.pos = x + Vector2.from_angle(a) * 30.0
 		m.pos = x - Vector2.from_angle(a) * 30.0
@@ -908,8 +908,17 @@ func draw(e: Dictionary, cv) -> void:
 			cv.draw_circle(Vector2(lerpf(cp2.x + 600.0, float(ar.x), k), y), 14.0, Color(0.95, 0.8, 0.35, 0.8))
 
 
-## 机器人主轴（借刀，§15.4 A）：谁在蓄大招（圈跟着队长慢慢走），就跑到另一个王身后（圈会被拖过他），锁定前离开圈
+## 机器人主轴（借刀，§15.4 A）：谁在蓄大招（圈跟着队长慢慢走），就跑到另一个王身后（圈会被拖过他），锁定前离开圈；
+## 12-22 docs/448 D2：被晕（break_t）或脆弱（vuln_until）的王优先打——近战贴身 90、远程约 210（原来机器人回到 g.bosses 第一只，被晕的不是它就打不到窗口）
 func axis_do(e: Dictionary, p: Vector2) -> Vector2:
+	for b in g.bosses:
+		if b.dead or not (str(b.type) in ["khan", "lion"]):
+			continue
+		if float(b.get("break_t", 0.0)) > 0.0 or float(b.get("vuln_until", 0.0)) > g.t:
+			var melee: bool = g.ch != null and str(g.ch.cls) in ["近卫", "重装", "先锋", "特种"]
+			var dv: Vector2 = (p - (b.pos as Vector2))
+			var want: float = (90.0 if melee else 210.0) + float(b.get("r", 30.0))
+			return go_to(p, (b.pos as Vector2) + (dv.normalized() if dv.length() > 1.0 else Vector2.DOWN) * want, 24.0)
 	var u = e.get("ult")
 	if not (u is Dictionary) or str(u.mode) != "drag":
 		return Vector2.INF
