@@ -444,6 +444,39 @@ func _restore_mech() -> void:
 			m._apply()   # 坍缩范式：技力回复块（sami_chaos）、国度块数按还原后的范式重挂
 
 
+## 指纹比的属性（12-22 二次复核 S7：speed 去掉——含临时移速加成，快照里没有对应的修正条，twin1222b 15 局 fp 里 10 局只差它；
+## regen_pct 原来就跳过：灯标庇护按站位临时 +1.5%）
+const FP_STATS := ["max_hp", "armor", "regen", "dmg_mult", "arts_mult", "ally_mult", "boss_mult", "dodge", "dmg_taken_mult", "followup_mult", "sp_mult", "heal_mult", "shield_max"]
+
+
+## 站位 / 叠层 / 定时类临时修正：开战后按局内规则重建，指纹不比。后期形态每帧重挂 / 突击加成 / 站在密文板时机里的临时加成 / 灯标庇护 / 藏品加速 / 阻挡；
+## 12-22 二次复核 S7 补萨米三条：sami_whet（凝冰砥石定时攻击）、sami_aspd（国度里攻速）、sami_bxp（利刃经验藏品按坍缩等级重挂的经验倍率）
+func _tmp_src(src: String) -> bool:
+	return (src.begins_with("lshape:") or src == "command" or (src.begins_with("totem_") and not src.begins_with("totem_perm_"))
+		or src == "beacon_zone" or src == "relic_haste" or src.begins_with("blk") or src in ["sami_whet", "sami_aspd", "sami_bxp"])
+
+
+## 旧快照（S7 前录的）按现行口径过滤后再比：去掉不比的属性和临时修正条
+func _fp_norm(fp: Dictionary) -> Dictionary:
+	var o: Dictionary = fp.duplicate(true)
+	if o.get("stats") is Dictionary:
+		for k in (o.stats as Dictionary).keys():
+			if not FP_STATS.has(str(k)):
+				o.stats.erase(k)
+	if o.get("mods") is Dictionary:
+		for k in (o.mods as Dictionary).keys():
+			var rows: Array = []
+			for r in o.mods[k]:
+				var f: PackedStringArray = str(r).split("|")
+				if f.size() < 4 or not _tmp_src(f[2]):
+					rows.append(r)
+			if rows.is_empty():
+				o.mods.erase(k)
+			else:
+				o.mods[k] = rows
+	return o
+
+
 ## 核对用：还原后与快照逐项比较（不一致的项写进 BENCH 的 fp_diff）
 func fingerprint() -> Dictionary:
 	var sq: Array = []
@@ -453,9 +486,7 @@ func fingerprint() -> Dictionary:
 	for id in g.relics:
 		rl[str(id)] = int(g.rfx.lv.get(id, 1))
 	var st := {}
-	for k in ["max_hp", "speed", "armor", "regen", "regen_pct", "dmg_mult", "arts_mult", "ally_mult", "boss_mult", "dodge", "dmg_taken_mult", "followup_mult", "sp_mult", "heal_mult", "shield_max"]:
-		if k == "regen_pct":
-			continue   # 灯标庇护按站位临时 +1.5%
+	for k in FP_STATS:
 		st[k] = snappedf(float(g.get(k)), 0.001)
 	# 属性修正逐条（来源 / 作用域 / 数值）：还原后缺了 / 多了哪一条一眼看出来；灯标庇护按站位临时加减，不算
 	var mods := {}
@@ -463,8 +494,7 @@ func fingerprint() -> Dictionary:
 		var row: Array = []
 		for m in g.stats._mods[k]:
 			var src := str(m.source)
-			var tmp: bool = src.begins_with("lshape:") or src == "command" or (src.begins_with("totem_") and not src.begins_with("totem_perm_"))   # 后期形态每帧重挂 / 突击加成 / 站在密文板时机里的临时加成
-			if src != "beacon_zone" and src != "relic_haste" and not src.begins_with("blk") and not tmp:   # 站位 / 叠层类临时修正：开战后按局内规则重建，不比
+			if not _tmp_src(src):
 				row.append("%d|%s|%s|%s" % [int(m.op), str(snappedf(float(m.value), 0.0001)), src, str(m.scope)])
 		row.sort()
 		if not row.is_empty():
@@ -525,7 +555,7 @@ func _restore() -> void:
 	g.sync_stats()
 	g.hp = g.max_hp if hp_mode != "snap" else minf(g.max_hp, float(snap.get("hp", g.max_hp)))
 	g.hp_trail = g.hp
-	var want: Dictionary = snap.get("fp", {})
+	var want: Dictionary = _fp_norm(snap.get("fp", {}))
 	var got = JSON.parse_string(JSON.stringify(fingerprint()))   # 与快照同样过一遍 JSON（整数 / 小数写法一致）
 	fp_diff = []
 	for k in want:
@@ -602,7 +632,7 @@ func apply_build(s: Dictionary) -> void:
 
 ## 局中按击杀 / 击败 Boss / 放技能累加、又不经过上面那批函数的长期修正（如「生还者合约」每击败一只 Boss +20%、
 ## 叠层藏品）：按快照指纹里逐条的修正补齐缺的那几条（只补藏品与事件来源；临时减益、站位加成不补）
-const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:", "totem_perm_", "sami_altar", "sami_chaos"]
+const BACKFILL := ["relic:", "relic_stack:", "event:", "rej:", "totem_perm_", "sami_altar", "sami_chaos", "sami_ode", "relic_sprout"]   # 12-22 二次复核 S7：米诺斯颂诗（击杀精英 / Boss 叠的最大生命，_restore_mech 只还原层数）、新芽（开局护盾上限 +1）
 
 
 func _backfill_mods() -> void:

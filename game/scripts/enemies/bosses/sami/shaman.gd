@@ -274,6 +274,7 @@ func _cast(e: Dictionary, m: Array, bar: int) -> void:
 		e.mv_bars.erase(bar)
 		return
 	_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
+	note_cast(e, str(m[0]))   # 量具记账（雪祀按祭鼓出招，不走 cast）
 	e.busy_t = g.t + busy
 	e.mv_until = g.t + busy
 

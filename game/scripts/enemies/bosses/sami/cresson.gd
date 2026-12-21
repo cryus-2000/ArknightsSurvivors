@@ -748,6 +748,7 @@ func _tri_go(e: Dictionary) -> void:
 	var q0: String = str(e.get("q_cx", ""))
 	e["q_cx"] = "三跳" if quiet_on(e) else ""   # 不走招式表，同 cast 记出招上下文：三个落点圈结算后 1.5 秒都让路
 	_triple_go(e)
+	note_cast(e, "三跳")   # 量具记账（不走 cast）
 	e["q_cx"] = q0
 	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 0.5)
 

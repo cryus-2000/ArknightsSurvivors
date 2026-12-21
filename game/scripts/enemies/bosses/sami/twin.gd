@@ -166,6 +166,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_fervor(e)
 	if role == "attack" and g.t >= float(c.swap_t) and not e.has("ult"):
 		_start_ult(e, m, "drag")
+		note_cast(e, "征服" if _khan(e) else "敕令")   # 量具记账（一幕拖圈大招不走 cast / 冷却表）
 		return
 	if _khan(e):
 		_director(e, c, m)
@@ -387,6 +388,7 @@ func _both_free(e: Dictionary, m) -> bool:
 
 ## 导演起的招记到出手的王身上（同 pick 的记账：冷却 × cd_k、used_t、busy_t），二重奏话头顺延到占用结束
 func _dir_mark(c: Dictionary, k: Dictionary, nm: String, cd: float, busy: float) -> void:
+	note_cast(k, nm)   # 量具记账（导演起的招不走 cast）
 	_cd(k, nm, cd * float(k.get("cd_k", 1.0)))
 	if not k.has("used_t"):
 		k["used_t"] = {}
@@ -558,6 +560,7 @@ func _final_ult(e: Dictionary) -> void:
 	var w := w_circle(e, g.ppos, 440.0, 4.5, 0.30, "决胜·" + ("征服" if _khan(e) else "敕令"))
 	e.channel = 4.5
 	e["ult"] = {"w": w, "mode": "leader", "t0": g.t, "dur": 4.5}
+	note_cast(e, "决胜·" + ("征服" if _khan(e) else "敕令"))   # 量具记账
 	_quiet_both(e, 4.5 + BG_QUIET)
 	w.cb = func(ww): _ult_land(e, ww)
 

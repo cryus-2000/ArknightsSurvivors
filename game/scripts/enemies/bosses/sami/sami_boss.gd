@@ -306,10 +306,20 @@ func cast(e: Dictionary, m: Array, dir: Vector2, dist: float) -> float:
 	var qm: String = nm if nm in quiet_moves(e) and quiet_on(e) else ""
 	e["q_cx"] = qm
 	var busy: float = float((m[4] as Callable).call(e, dir, dist))
+	if busy >= 0.0:
+		note_cast(e, nm)
 	if busy >= 0.0 and qm != "":
 		quiet_to(e, g.t + busy)   # 出招当帧先按占用垫底（只在 later 里出段的招，到点前也算在静场里）
 	e["q_cx"] = q0
 	return busy
+
+
+## 量具记账（12-22 二次复核 M1，只记账）：每出手一次 e.cast_n[招名] + 1，演示 --free 按它记招。
+## 原来按冷却表 cds 变大记，漏了组内不查冷却的招、克雷松三跳、双王一幕拖圈大招 / 导演招；不走 cast 的出手各自补调这里
+func note_cast(e: Dictionary, nm: String) -> void:
+	var cn: Dictionary = e.get("cast_n", {})
+	cn[nm] = int(cn.get(nm, 0)) + 1
+	e["cast_n"] = cn
 
 
 ## ---- 受伤倍率：脆弱窗口 vuln(e, 秒, 倍率) + 子类 base_taken

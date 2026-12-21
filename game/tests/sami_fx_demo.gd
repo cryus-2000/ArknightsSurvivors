@@ -385,6 +385,8 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 func _ai_act(sc, b: Dictionary, nm: String) -> Array:
 	if not sc.has_method("moves") or b.type in ["khan", "lion", "blade", "wanderer"]:
 		return []
+	if b.type == "cresson" and nm == "三跳":
+		return [2, true]   # 12-22 二次复核 cresson:F3：B11 后三跳不在任何幕的招表里（只在回荡段由 _land / on_revive 起），按回荡段状态放（原来回落到一幕）
 	for st in [[0, false], [1, false], [2, false], [3, false], [2, true]]:
 		b["gates_passed"] = st[0]
 		b["echo"] = st[1]
@@ -565,6 +567,8 @@ func _ai_group(key: String) -> void:
 		var mv_now := 0
 		var old_now := 0
 		var lay_now := {}
+		var lay_new := 0   # 12-22 二次复核 M2：压力层拆「窗内新生」/「窗前残弹」（原来带 lay 的弹不看出生时刻，窗前残弹也算进压力层峰值）
+		var lay_old := 0
 		for eb in g.ebullets:
 			if eb.life > 0.0:
 				var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
@@ -574,6 +578,10 @@ func _ai_group(key: String) -> void:
 					alive += 1
 					if ly != "":
 						lay_now[ly] = int(lay_now.get(ly, 0)) + 1
+						if born >= float(src.t0):
+							lay_new += 1
+						else:
+							lay_old += 1
 					elif born >= float(src.t0):
 						mv_now += 1
 					else:
@@ -584,7 +592,7 @@ func _ai_group(key: String) -> void:
 						src.lay_sp[ly] = int(src.lay_sp.get(ly, 0)) + 1
 					else:
 						src.mv_sp = int(src.mv_sp) + 1
-		_src_peak(src, mv_now, old_now, lay_now)
+		_src_peak(src, mv_now, old_now, lay_now, lay_new, lay_old)
 		if alive > bul_pk:
 			var hs := {}
 			for eb in g.ebullets:
@@ -636,7 +644,9 @@ func _ai_group(key: String) -> void:
 ## 不强制出招、不挡 Boss 自己挑招（pick / 出招组 / 主拍 / 双王导演都照正式局），按幕各跑 free_s 秒（每幕先空跑 4 秒不计，回荡段 6 秒），
 ## 队长同演示：离最近的 Boss 约 240 绕圈、不掉血。每幕一行 SAMI_FREE：
 ##   quiet = §19 #3 让路（bg_quiet）占比；bul = 同屏 Boss 弹（镜头视野内）均值 / 峰值；lay = 只算带 lay 的压力层·常驻层；
-##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（冷却表 cds 变动；藤蔓主拍按 vb_n 记「主拍」）。
+##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（12-22 二次复核 M1：按出手记 e.cast_n，
+##   sami_boss.note_cast；原来按冷却表 cds 变动记，漏组内招 / 克雷松三跳 / 双王一幕拖圈大招；藤蔓主拍按 vb_n 记「主拍」）。
+## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
 func _free_acts(key: String) -> Array:
 	match key:
@@ -688,8 +698,13 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var lay_r := {}
 		var lay_last := {}
 		var mv := {}
-		var cds0 := {}
+		var cn0 := {}
 		var vb0 := {}
+		var xq := 0
+		var bt0: int = int(bs[0].get("beat_n", 0))
+		var bt_n := 0
+		var bsc = g.bai.boss(str(bs[0].type))
+		var exe: bool = str(bs[0].type) in ["blade", "wanderer"]
 		while g.t < t_end:
 			var t_prev: float = g.t
 			g.t += DT
@@ -729,17 +744,25 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			g.tele.update_warns(DT)
 			var counting: bool = g.t >= t_cnt
 			for b in bs:
-				var cd: Dictionary = b.get("cds", {})
-				var old: Dictionary = cds0.get(int(b.id), {})
-				for k in cd:
-					if counting and float(cd[k]) > float(old.get(k, -1e9)) + 0.001:
+				var cn: Dictionary = b.get("cast_n", {})
+				var old: Dictionary = cn0.get(int(b.id), {})
+				for k in cn:
+					var dn: int = int(cn[k]) - int(old.get(k, 0))
+					if counting and dn > 0:
 						var mk: String = (str(b.type) + ":" + str(k)) if bs.size() > 1 else str(k)
-						mv[mk] = int(mv.get(mk, 0)) + 1
-				cds0[int(b.id)] = cd.duplicate()
+						mv[mk] = int(mv.get(mk, 0)) + dn
+				cn0[int(b.id)] = cn.duplicate()
 				var vb: int = int(b.get("vb_n", 0))
 				if counting and vb > int(vb0.get(int(b.id), vb)):
 					mv["主拍"] = int(mv.get("主拍", 0)) + vb - int(vb0.get(int(b.id), vb))
 				vb0[int(b.id)] = vb
+			if exe:
+				var bn: int = int(bs[0].get("beat_n", 0))
+				if counting:
+					bt_n += bn - bt0
+					if bsc._quiet(bs[0]):
+						xq += 1
+				bt0 = bn
 			if counting:
 				fr += 1
 				if g.t < float(bs[0].get("bg_quiet", 0.0)):
@@ -801,6 +824,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			mvs[k] = snappedf(float(mv[k]) * pm, 0.1)
 		print("SAMI_FREE group=%s act=%s secs=%d quiet=%.2f bul_mean=%.1f bul_pk=%d lay_mean=%.1f lay_pk=%d lays=%s moves=%s" % [key, str(acts[ai]), int(free_s),
 			float(qf) / maxf(1.0, float(fr)), float(bsum) / maxf(1.0, float(fr)), bpk, float(lsum) / maxf(1.0, float(fr)), lpk, JSON.stringify(lays), JSON.stringify(mvs)])
+		if exe:
+			print("SAMI_FREE_EXEC group=%s act=%s xquiet=%.2f beats=%.1f" % [key, str(acts[ai]), float(xq) / maxf(1.0, float(fr)), float(bt_n) * pm])
 
 
 ## 12-22 docs/448 第三步补充 B17：两王 10:00 登场血量（按难度预设；局内成长 enemy_hp_mult 记 1、不带危机合约），
@@ -895,12 +920,14 @@ func _ai_after(sc, b: Dictionary, _nm: String, busy: float) -> void:
 
 
 func _src_new(t0: float) -> Dictionary:
-	return {"t0": t0, "mv_sp": 0, "mv_pk": 0, "old_pk": 0, "lay_pk": 0, "lay_sp": {}, "lay_pke": {}}
+	return {"t0": t0, "mv_sp": 0, "mv_pk": 0, "old_pk": 0, "lay_pk": 0, "lay_new_pk": 0, "lay_old_pk": 0, "lay_sp": {}, "lay_pke": {}}
 
 
-func _src_peak(src: Dictionary, mv_now: int, old_now: int, lay_now: Dictionary) -> void:
+func _src_peak(src: Dictionary, mv_now: int, old_now: int, lay_now: Dictionary, lay_new := 0, lay_old := 0) -> void:
 	src.mv_pk = maxi(int(src.mv_pk), mv_now)
 	src.old_pk = maxi(int(src.old_pk), old_now)
+	src.lay_new_pk = maxi(int(src.lay_new_pk), lay_new)
+	src.lay_old_pk = maxi(int(src.lay_old_pk), lay_old)
 	var tot := 0
 	for k in lay_now:
 		tot += int(lay_now[k])
@@ -909,6 +936,7 @@ func _src_peak(src: Dictionary, mv_now: int, old_now: int, lay_now: Dictionary) 
 
 
 ## 一招一行：mv = 这招自己（窗内新生、不带 lay）；lay = 压力层 / 常驻层（弹带 lay，各层 [新生颗数, 同屏峰值]）；old = 窗前生的无 lay 弹（上一招残留）；
+## lay_peak 压力层同屏峰值（含窗前残弹），拆成 lay_new_peak（窗内新生）/ lay_old_peak（窗前残弹）（12-22 二次复核 M2）；
 ## all_peak = 同屏全部（= SAMI_FX_DEMO_BUL 的 peak）。各项峰值不在同一帧，不能相加
 func _src_line(cur: String, src: Dictionary, all_pk: int) -> String:
 	var ly := {}
@@ -917,7 +945,7 @@ func _src_line(cur: String, src: Dictionary, all_pk: int) -> String:
 	for k in src.lay_pke:
 		if not ly.has(k):
 			ly[k] = [0, int(src.lay_pke[k])]
-	return "SAMI_FX_DEMO_SRC %s mv_spawned=%d mv_peak=%d lay_peak=%d old_peak=%d all_peak=%d lay=%s" % [cur, int(src.mv_sp), int(src.mv_pk), int(src.lay_pk), int(src.old_pk), all_pk, JSON.stringify(ly)]
+	return "SAMI_FX_DEMO_SRC %s mv_spawned=%d mv_peak=%d lay_peak=%d lay_new_peak=%d lay_old_peak=%d old_peak=%d all_peak=%d lay=%s" % [cur, int(src.mv_sp), int(src.mv_pk), int(src.lay_pk), int(src.lay_new_pk), int(src.lay_old_pk), int(src.old_pk), all_pk, JSON.stringify(ly)]
 
 
 ## --moves=招1,招2：只演这几招（局部确认录像用）
