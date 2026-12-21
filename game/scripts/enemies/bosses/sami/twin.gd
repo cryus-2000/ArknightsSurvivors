@@ -153,7 +153,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if _khan(e):
 		_director(e, c, m)
 		_tick_river(e, c, dt)
-	_tick_dial(e)
+	_tick_trail(e)
 	_tick_hourglass(e)
 	if e.has("ult") or e.get("duel_lock", 0.0) > g.t:
 		return
@@ -301,47 +301,77 @@ func _support(e: Dictionary) -> void:
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）
+## 12-22 docs/448 B12：起合招 / 双大招 / 对决 / 拖圈之前查两王都空着（_both_free），不空就顺延（计时器留在到点，下一帧再试）；
+## 起手后给出手的王记账（_dir_mark：冷却 / used_t / busy_t，二重奏话头顺延到占用结束）。原来只看哈兰自己的大招，
+## 被借刀砸晕的王照样被拉去出王令 / 沙漏、在对决里冲锋，晕眩窗口被吃掉
 func _director(e: Dictionary, c: Dictionary, m) -> void:
 	if m == null or e.has("ult"):
 		return
 	var ph: int = int(c.phase)
 	if ph == 1:
-		if g.t >= float(c.double_t) and float(c.double_t) > 0.0 and not m.has("ult"):
+		if g.t >= float(c.double_t) and float(c.double_t) > 0.0 and _both_free(e, m):
 			c.double_t = g.t + 15.0
 			_start_ult(e, m, "mate")
 			_start_ult(m, e, "mate")
 			e.walk_to = m.pos
 			m.walk_to = e.pos
+			_dir_mark(c, e, "征服", 12.0, ULT_DUR)
+			_dir_mark(c, m, "敕令", 12.0, ULT_DUR)
 			_music("both")
 			return
 		if float(c.double_t) <= 0.0:
 			c.double_t = g.t + 8.0
-		if g.t >= float(c.combo_t):
+		if g.t >= float(c.combo_t) and _both_free(e, m):
 			c.combo_t = g.t + 8.0
 			c.combo_i = int(c.combo_i) + 1
 			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
-				_edict(m, Vector2.ZERO, 0.0)
+				_dir_mark(c, m, "王令", 10.0, _edict(m, Vector2.ZERO, 0.0))
 				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, 0.0))
+				_dir_mark(c, e, "可汗冲阵", 12.0, 1.5 + 1.4)   # 冲阵 1.5 秒后起手（_cavalry 占 1.4）
 				_quiet_both(e, 1.5 + 1.0 + BG_QUIET)   # 冲阵 1.5 秒后起手、预警 1.0 结算
 			else:
-				_hourglass(m, Vector2.ZERO, 0.0)
+				_dir_mark(c, m, "沙漏", 10.0, _hourglass(m, Vector2.ZERO, 0.0))
 				later(e, 0.8, func(): _lash3(e, Vector2.ZERO, 0.0))
+				_dir_mark(c, e, "战意鞭笞", 9.0, 0.8 + 0.8 + 0.8 * 3.0)   # 0.8 秒后起手；_lash3 占 0.8 + 间隔 × 3（间隔 0.8 → 0.6，按最长记）
 				_quiet_both(e, 2.2 + BG_QUIET)   # 沙漏下半 2.2 秒落沙；战意鞭笞自己再续
 	elif ph == 2:
 		if not c.armies_done:   # 12-03 §16.7：三幕开场的「两军」删（和可汗冲阵同读法），只留开场延时
 			c.armies_done = true
 			c.duel_t = g.t + 6.0
 			return
-		if g.t >= float(c.duel_t):
+		if g.t >= float(c.duel_t) and _both_free(e, m):
 			c.duel_t = g.t + 12.0
 			_duel(e, m)
+			_dir_mark(c, e, "对决", 12.0, 3.0)
+			_dir_mark(c, m, "对决", 12.0, 3.0)
 		if c.river.is_empty() or g.t > float(c.river.get("until", 0.0)) + 8.0:
 			_sand_river(e, m)
-		if g.t >= float(c.swap_t) and not m.has("ult"):
+		if g.t >= float(c.swap_t) and _both_free(e, m):
 			c.swap_t = g.t + 15.0
 			var caster = e if int(c.combo_i) % 2 == 0 else m
 			c.combo_i = int(c.combo_i) + 1
 			_start_ult(caster, e if caster == m else m, "drag")
+			_dir_mark(c, caster, "征服" if _khan(caster) else "敕令", 12.0, ULT_DUR)
+
+
+## 两王都空着：没在蓄大招（ult）、没在对决硬直（duel_lock）、没在被砸晕的破绽里（break_t）、没在出招占用里（busy_t）
+func _both_free(e: Dictionary, m) -> bool:
+	for k in [e, m]:
+		if not (k is Dictionary):
+			return false
+		if k.has("ult") or float(k.get("duel_lock", 0.0)) > g.t or float(k.get("break_t", 0.0)) > 0.0 or float(k.get("busy_t", 0.0)) > g.t:
+			return false
+	return true
+
+
+## 导演起的招记到出手的王身上（同 pick 的记账：冷却 × cd_k、used_t、busy_t），二重奏话头顺延到占用结束
+func _dir_mark(c: Dictionary, k: Dictionary, nm: String, cd: float, busy: float) -> void:
+	_cd(k, nm, cd * float(k.get("cd_k", 1.0)))
+	if not k.has("used_t"):
+		k["used_t"] = {}
+	k.used_t[nm] = g.t
+	k.busy_t = maxf(float(k.get("busy_t", 0.0)), g.t + busy)
+	c["turn_t"] = maxf(float(c.get("turn_t", 0.0)), float(k.busy_t))
 
 
 func moves(e: Dictionary) -> Array:
@@ -635,32 +665,9 @@ func _edict(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.6
 
 
-## 日晷：场中立一根晷针（光柱），影子绕着转（30°/秒，转 180°，影长 400，影尖线速 ≤210）；绕到晷针另一侧就安全
-func _dial(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var pin: Vector2 = g.ppos.lerp(center(e), 0.5)
-	var a0: float = (g.ppos - pin).angle() - PI * 0.5
-	var w := w_line(e, a0, 400.0, 20.0, 1.0, 0.0, "日晷", {"lock": true})
-	w.pos = pin
-	e["sundial"] = {"pin": pin, "a0": a0, "t0": g.t + 1.0, "hit_t": 0.0}
-	pose(e, 1.0)
-	return 1.6
-
-
-func _tick_dial(e: Dictionary) -> void:
-	var sd = e.get("sundial")
-	if not (sd is Dictionary) or g.t < float(sd.t0):
-		return
-	var el: float = g.t - float(sd.t0)
-	if el > 6.0:
-		e.erase("sundial")
-		return
-	var a: float = float(sd.a0) + deg_to_rad(30.0) * el
-	sd["a"] = a
-	var b: Vector2 = sd.pin + Vector2.from_angle(a) * 400.0
-	if g.t >= float(sd.hit_t) and Geometry2D.get_closest_point_to_segment(g.ppos, sd.pin, b).distance_to(g.ppos) < 32.0:
-		sd.hit_t = g.t + 1.5
-		hit_now(e, g.ppos, 1.0, 0.12)
-	# 沙痕减速（瞬身留下的）
+## 瞬身留下的沙痕：2 秒内队长踩在上面（距沙痕线 <30）减速 ×0.7。
+## 12-22 docs/448 B13：原来写在日晷 tick 的末尾，日晷删了（12-03 §16.7）以后那段一进来就 return，沙痕只画不减速；拆成独立 tick
+func _tick_trail(e: Dictionary) -> void:
 	var tr = e.get("trail")
 	if tr is Dictionary:
 		if g.t > float(tr.until):
@@ -728,14 +735,19 @@ func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.2
 
 
-## 万历（决胜）：以路加为心分 12 个钟面扇区，每次 4 区（相隔 90°）结算，每 0.8 秒顺时针跳一格，共 6 跳
+## 万历（决胜）：以路加为心分 12 个钟面扇区，每次 4 区（相隔 90°）结算，每 0.8 秒顺时针跳一格，共 6 跳。
+## 12-22 docs/448 B14：每跳在结算前 0.8 秒才亮本跳的 4 个扇区（= 上一跳结算时亮下一跳，§11.8「下一跳的扇区提前亮」）；
+## 原来 24 个一次建出，第 j 跳和第 j + 3 跳同区叠两层预警，开场约 1.2 秒整盘就亮了。各跳结算时刻、扇区位置（以起手时路加位置为心）都不变
 func _myriad(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (g.ppos - e.pos).angle()
+	var c0: Vector2 = e.pos
 	for j in 6:
-		for q in 4:
-			var a: float = a0 + TAU / 12.0 * j + PI * 0.5 * q + TAU / 24.0
-			var w := w_cone(e, a, TAU / 24.0, 660.0, 0.8 + 0.8 * j, 0.12, "万历" if j == 0 and q == 0 else "", {"lock": j == 0 and q == 0})
-			w.follow = false
+		later(e, 0.8 * j, func():
+			for q in 4:
+				var a: float = a0 + TAU / 12.0 * j + PI * 0.5 * q + TAU / 24.0
+				var w := w_cone(e, a, TAU / 24.0, 660.0, 0.8, 0.12, "万历" if j == 0 and q == 0 else "", {"lock": j == 0 and q == 0})
+				w.follow = false
+				w.pos = c0)
 	return 1.2 + 0.8 * 6
 
 
@@ -855,10 +867,6 @@ func draw(e: Dictionary, cv) -> void:
 			cv.draw_arc(c.fall.pos, 60.0, 0.0, TAU, 24, Color(0.9, 0.85, 0.7, 0.35), 2.0)
 	if e.get("role", "") != "" and str(e.role) in ["attack", "close", "field", "solo"]:
 		cv.draw_arc(e.pos, float(e.r) + 8.0, 0.0, TAU, 24, col(e), 2.0)
-	var sd = e.get("sundial")
-	if sd is Dictionary and sd.has("a"):
-		cv.draw_circle(sd.pin, 10.0, Color(1.0, 0.9, 0.5, 0.9))
-		cv.draw_line(sd.pin, sd.pin + Vector2.from_angle(float(sd.a)) * 400.0, Color(0.2, 0.15, 0.1, 0.6), 20.0)
 	var hg = e.get("hourglass")
 	if hg is Dictionary:
 		for i in 2:
@@ -904,15 +912,11 @@ func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
 	return (p - (u.w.pos as Vector2)).normalized()
 
 
-## 机器人危险区：日晷影子（扫向的那一侧也算）、沙漏落沙三角、流沙河道
+## 机器人危险区：瞬身沙痕（12-22 docs/448 B13 补）、沙漏落沙三角、流沙河道
 func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
-	var sd = e.get("sundial")
-	if sd is Dictionary and g.t >= float(sd.t0) - 0.3:
-		var a: float = float(sd.get("a", sd.a0))
-		for k in 3:   # 当前影子 + 0.35 / 0.7 秒后的位置
-			var b: Vector2 = sd.pin + Vector2.from_angle(a + deg_to_rad(30.0) * 0.35 * k) * 400.0
-			if Geometry2D.get_closest_point_to_segment(q, sd.pin, b).distance_to(q) < 32.0 + pad:
-				return true
+	var tr = e.get("trail")
+	if tr is Dictionary and g.t <= float(tr.until) and Geometry2D.get_closest_point_to_segment(q, tr.a, tr.b).distance_to(q) < 30.0 + pad:
+		return true
 	var hg = e.get("hourglass")
 	if hg is Dictionary:
 		for i in 2:

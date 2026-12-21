@@ -64,6 +64,8 @@ func _gait(e: Dictionary, spd: float, dt: float) -> float:
 
 func enemy_spd(e: Dictionary, spd: float, _dist: float, dt: float) -> float:
 	if e.boss:
+		if float(e.get("still_until", 0.0)) > g.t:
+			return 0.0   # 12-22 docs/448 B1：Boss 脚本要求站定（雪祀冻僵期间不走）
 		if e.type in GAIT and (float(e.get("plant_until", 0.0)) > g.t or float(e.get("recover_until", 0.0)) > g.t):
 			return 0.0   # 12-03 重骑士（docs/393 §15.26）：起手站定 / 收招硬直期间不走
 		return _gait(e, spd, dt) if e.type in GAIT else spd

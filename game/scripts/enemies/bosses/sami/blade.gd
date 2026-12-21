@@ -620,15 +620,18 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
 		var ks: Array = _mine(e, km)
 		ks.sort_custom(func(x, y): return (x.pos as Vector2).distance_to(g.ppos) < (y.pos as Vector2).distance_to(g.ppos))
-		var used := 0
+		var used: Array = []
 		for k2 in ks:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
+				continue
+			# 12-22 docs/448 B15（只改游荡者）：第二块离第一块不到 (r1 + r2) × 0.85 就跳过（两块重合时同一处甩出两道弧），凑不够就只出一道
+			if used.any(func(u): return (u.pos as Vector2).distance_to(k2.pos) < (float(u.r) + float(k2.r)) * 0.85):
 				continue
 			var kp: Vector2 = k2.pos
 			later(e, 0.3, func(): _arc(e, kp - (g.ppos - kp).normalized() * 60.0, (g.ppos - kp).angle(), 140.0, 20.0, 9.0, 190.0, 480.0, 2, 0.2, "铺场"))   # 12-03：3 枚扇弹 → 1 道短弧刃（不成串）
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
-			used += 1
-			if used >= 2:
+			used.append(k2)
+			if used.size() >= 2:
 				break
 
 

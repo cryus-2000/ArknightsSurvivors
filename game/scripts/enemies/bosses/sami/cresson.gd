@@ -61,7 +61,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_stardust(e)
 	_tick_scissor(e)
 	_tick_hex(e, dt)
-	_tick_tomb(e)
+	_tick_tomb(e, dt)
 	_tick_devs(e)
 	if e.has("jump"):
 		return   # 空中不出招
@@ -115,7 +115,7 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "shake": 2.5 if e.has("tri_q") else 0.0})   # 三跳落地轻震（docs/429 第 6 项 C2）
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
 	if e.has("jump"):
@@ -143,8 +143,15 @@ func _land(e: Dictionary) -> void:
 	if e.has("tri_q") and not (e.tri_q as Array).is_empty():
 		e.next_cp = int(e.tri_q.pop_front())
 		e.blink_t = g.t + 1.9
+		e.land_warned = true   # 12-22 docs/448 B9：后两跳的落点圈 _triple_go 已一起画好（原来这里清掉 land_warned，_tick_jump 又补一个 2.7 秒普通圈，落地 0.8 秒后同一点再结算一次）
 	else:
+		var tri_end: bool = e.has("tri_q")
+		e.erase("tri_q")   # 三跳用完就清（原来空数组留着，之后每次落地圈都带三跳的轻震）
 		e.blink_t = g.t + _gap(e)
+		if e.get("echo", false) and not tri_end:
+			e.echo_n = int(e.get("echo_n", 0)) + 1
+			if int(e.echo_n) >= 2:
+				_tri_go(e)   # 12-22 docs/448 B11：回荡段「2 普 1 三」
 	var land: Vector2 = e.pos
 	later(e, 0.5, _implode.bind(e, land))
 	later(e, 1.2, func():
@@ -223,12 +230,14 @@ func on_revive(e: Dictionary) -> void:
 	e.invuln = false
 	e.blink_t = g.t + 3.0
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "回荡", col(e), 18)
+	_tri_go(e)   # 12-22 docs/448 B11：回荡段一开始就是三跳（同原来复活那一帧冷却正好到），之后每 2 次普通落地一次
 
 
 func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
 		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
-		return [["三跳", 12.0, 0.0, 9999.0, _triple], ["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
+		# 12-22 docs/448 B11：三跳不进招式表，按「2 普 1 三」由 _land / on_revive 直接起（_tri_go）
+		return [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
@@ -252,6 +261,7 @@ func all_moves(e: Dictionary) -> Array:
 				out.append([m[0], m[1], 0.0, 9999.0, m[4]])
 	e["gates_passed"] = keep_a
 	e["echo"] = keep_e
+	out.append(["三跳", 12.0, 0.0, 9999.0, _triple])   # 不在招式表里（规则起手），图鉴 / 演示照样列
 	out.append(["花墓", 99.0, 0.0, 9999.0, _m_tomb])
 	return out
 
@@ -544,7 +554,9 @@ func _dim_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		first = false
 	var i0: int = int(e.cp)
 	var i1: int = e.cps.find(e.get("prev_pos", e.pos))
-	e["hex"] = {"t0": g.t + 1.0, "until": g.t + 7.0, "runners": [{"s": float(i0), "hit": false}, {"s": float(maxi(i1, (i0 + 3) % 6)), "hit": false}]}
+	if i1 < 0 or i1 == i0:
+		i1 = (i0 + 3) % 6   # 12-22 docs/448 B11：上一个落点不在检查点上（或同点）才放对面；原来 maxi(i1, 对面) 在 i1 比对面小时把上一个落点丢了
+	e["hex"] = {"t0": g.t + 1.0, "until": g.t + 7.0, "runners": [{"s": float(i0), "hit": false}, {"s": float(i1), "hit": false}]}
 	return 1.4
 
 
@@ -625,10 +637,25 @@ func _seed_one(e: Dictionary, p: Vector2, first: bool) -> void:
 
 
 ## ---- 回荡段
-## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r250），3 个落点开始时一起亮出（标 1 / 2 / 3），每点停 1.0 秒
+## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r250），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
+## 12-22 docs/448 B9 / B11：三个落点圈都由这里一次画出（原来第 1 跳走普通 0.20 圈、第 2、3 跳落地后又各补一个普通圈再结算一次）；
+## 回荡段按「2 普 1 三」规则起手（_tri_go），不走招式表；_triple 只给图鉴 / 演示用（空中或落点圈已亮时放不出）
 func _triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	if e.has("jump") or g.t > float(e.blink_t) - 3.0:
+	if e.has("jump") or e.has("land_warned"):
 		return -1.0
+	return _triple_go(e)
+
+
+func _tri_go(e: Dictionary) -> void:
+	if e.has("jump") or e.get("coma", false):
+		return
+	e.echo_n = 0
+	_triple_go(e)
+	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 0.5)
+	e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), float(e.busy_t) + BG_QUIET)
+
+
+func _triple_go(e: Dictionary) -> float:
 	var q: Array = []
 	var cur: int = int(e.cp)
 	for k in 3:
@@ -637,11 +664,11 @@ func _triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.next_cp = q[0]
 	e["tri_q"] = q.slice(1)
 	e.blink_t = g.t + 2.7
-	e.erase("land_warned")
+	e.land_warned = true   # 第 1 跳的圈也在这里画，_tick_jump 不再补普通圈
 	e.move_name = "三跳"
 	e.move_t = g.t
-	for k in 2:
-		w_circle(e, e.cps[int(q[k + 1])], LAND_R, 2.7 + 1.9 * (k + 1), 0.15, "", {"lock": false, "seq_no": k + 2, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+	for k in 3:
+		w_circle(e, e.cps[int(q[k])], LAND_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "seq_no": k + 1, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 
@@ -666,7 +693,7 @@ func _m_tomb(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.5
 
 
-func _tick_tomb(e: Dictionary) -> void:
+func _tick_tomb(e: Dictionary, dt: float) -> void:
 	var tb = e.get("tomb")
 	if not (tb is Dictionary) or e.get("coma", false):
 		return
@@ -679,10 +706,10 @@ func _tick_tomb(e: Dictionary) -> void:
 			e.move_t = g.t
 	var u: float = (g.t - float(tb.get("pulse", -99.0))) / 1.2
 	tb.r = 120.0 + 80.0 * sin(PI * u) if u >= 0.0 and u <= 1.0 else 120.0
-	# 不占国度名额（BOSS_CAP 12，常驻的会被挤掉再补、来回抖）：自己按苗圃同口径结算，站在里面每 0.25 秒 0.75%（3% / 秒）
-	if g.combat.ground_d(g.ppos, tb.pos) < float(tb.r) and g.t >= float(tb.get("tick", 0.0)):
-		tb.tick = g.t + 0.25
-		hit_now(e, g.ppos, 1.0, 0.0075)
+	# 不占国度名额（BOSS_CAP 12，常驻的会被挤掉再补、来回抖）：自己按苗圃同口径结算，站在里面每秒 3% 最大生命。
+	# 12-22 docs/448 B10：改成同苗圃按秒 lose_hp（原来每 0.25 秒 hit_now 一下，每下给 0.45 秒受击无敌——一半落空，站在里面约 90% 时间对弹和预警招无敌）
+	if g.combat.ground_d(g.ppos, tb.pos) < float(tb.r) and g.state == g.S.PLAY:
+		g.combat.lose_hp(g.max_hp * 0.03 * dt, "cresson_tomb", true)
 
 
 func draw(e: Dictionary, cv) -> void:

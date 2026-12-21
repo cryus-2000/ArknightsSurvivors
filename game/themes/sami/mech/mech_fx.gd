@@ -7484,21 +7484,17 @@ func _vine_warn2(w, cv, t: Dictionary, k: float, sd: int) -> void:
 				wpal = 0
 
 
-## 根形统一预警（12-03 协调人：根鞭 / 根网不要套直角矩形）：中线 = 和 _rootline_warn 同一条扭动的根线（同相位），
-## 半宽 = 判定半宽 × 收尖（根部 1 → 梢 0.35，最后 15% 收到 0）× 疙瘩；实底（土褐软团）沿中线铺、按 k 往外铺开；
-## 判定边沿根两侧走、梢上收拢成尖；收缩边 = 半宽 ×（1 − 0.85k）贴着根往中线收；最后 0.15 秒闪。多节根每节各画一段，节点处自然跟着弯
-func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int, sway_k := 1.0) -> void:
+## 根形统一预警（12-03 协调人：根鞭 / 根网不要套直角矩形）：实底（土褐软团）沿判定线铺、按 k 往外铺开；
+## 判定边沿线两侧走（虚线式断口，不是直角框）；收缩边 = 半宽 ×（1 − 0.85k）往中线收；最后 0.15 秒闪。多节根每节各画一段。
+## 12-22 docs/448 B6 画即判：判定是到直线段的距离 < wid（+12 身位），全长恒宽；预警带改成沿直线、恒宽 ±wid 画
+## （原来中线跟根一起摆 ±16、半宽按根收尖到 0.35 / 梢上 0，队长站在画出的边外仍被打中）。根实体（_rootline_warn）照旧扭、收尖
+func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
 	var a: Vector2 = t.pos
 	var d := Vector2.from_angle(float(t.ang))
-	var nv := d.orthogonal()
 	var Lf: float = float(t.len)
 	if Lf < 6.0:
 		return
-	var vi: float = float(t.get("vseg", 0))
-	var vn: float = maxf(1.0, float(t.get("vn", 1)))
 	var hw: float = float(t.wid)
-	var ph1: float = float(sd % 97) * 0.13
-	var ph2: float = float(sd % 61) * 0.21
 	var rem: float = float(t.dur) - float(t.t)
 	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
 	var rev: float = clampf(k * 4.0, 0.0, 1.0)
@@ -7506,16 +7502,8 @@ func _root_band_warn(w, cv, t: Dictionary, k: float, sd: int, sway_k := 1.0) -> 
 	var cp := PackedVector2Array()
 	var hs := PackedFloat32Array()
 	for i in n + 1:
-		var f: float = float(i) / float(n)
-		var xa: float = Lf * f
-		var along: float = (vi + f) / vn
-		var tp: float = lerpf(1.0, 0.35, clampf(along, 0.0, 1.0))
-		if vi + 1.0 >= vn and f > 0.85:   # 最后一节的末 15%：收成尖
-			tp *= 1.0 - (f - 0.85) / 0.15
-		var kb: float = 1.0 + 0.18 * sin(xa * 0.09 + float(sd % 13))
-		var sway: float = (sin(xa * 0.018 + ph1) * 12.0 + sin(xa * 0.061 + ph2) * 4.0) * sway_k
-		cp.append(a - d * 4.0 + d * (xa + 4.0) + nv * sway * minf(1.0, xa / 40.0))
-		hs.append(maxf(0.0, hw * tp * kb))
+		cp.append(a + d * (Lf * float(i) / float(n)))
+		hs.append(hw)
 	# 实底：沿中线每格一团土褐软团（大小随半宽），按 k 从根部往梢铺开
 	var al: float = 0.45 + 0.35 * k
 	for i in n + 1:

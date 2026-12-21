@@ -87,7 +87,10 @@ func _ori(e: Dictionary, dt: float) -> void:
 	if me_on and not e.get("coma", false):
 		e.hp = maxf(1.0, float(e.hp) - float(e.maxhp) * 0.003 * dt)
 	if p_on:
-		g.hp = maxf(1.0, g.hp - g.max_hp * 0.025 * dt)
+		# 12-22 docs/448 B5：原来直接改 g.hp，绕过 Boss 2 秒窗 / 终结技充能 / 测试台 / 作战记录；改走 lose_hp（Boss 截断，单独 src），仍不致死（最低留 1 点）
+		var lose: float = minf(g.max_hp * 0.025 * dt, g.hp - 1.0)
+		if lose > 0.0:
+			g.combat.lose_hp(lose, "vine_ori", true)
 	if p_on != bool(e.get("ori_p", false)):
 		e["ori_p"] = p_on
 		if p_on:
@@ -260,7 +263,7 @@ func _mob_dirs(p: Vector2, k: int) -> Array:
 
 
 ## ---- H 大地之怒（11-30 角色节奏「大地」：长蓄力、少而巨大的爆发；本作拟，取关卡「自然之怒」「大地醒转」）：
-## 本体蓄力 1.7 秒（扎根、身体压低，pose 标在 1.7 秒出手）→ 一次爆发：自身圈 r 150（锁定 ≥1.64）+ 3–4 道根线（半宽 22，同时结算）；
+## 本体蓄力 1.7 秒（扎根、身体压低，pose 标在 1.7 秒出手）→ 一次爆发：自身圈 r 150（锁定 ≥1.64）+ 3–4 道根线（半宽 44，同时结算）；
 ## 12-22：自身圈 r130 → 150、预警 1.5 → 1.7（docs/359 §2.6 近战半径 ≥150；docs/448 §3）。
 ## 12-03 去米字：第 1 条指向队长（±15°），其余指向最近的小怪方向（±25°），没有就随机，任意两条 ≥35°；长度各自 380–560 随机。
 ## 爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块大档土块（§19 #2 重击用大档）。冷却 11，每幕连段打头
@@ -286,22 +289,26 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return QUAKE_T + 0.4
 
 
-## ---- A 抽击·荆地（③，主拍第 1、2 拍、队长 ≤260 时）：100° 扇形 r 200，预警 1.0（锁定 0.6；12-03 节奏卡：原 1.7 双抽 → 单抽，
-## 节拍改由主拍 3.0 秒给），22%；抽过的扇区长出荆棘 2 秒（每 0.5 秒站在里面 2%），鞭梢甩 3 根荆刺
+## ---- A 抽击·荆地（③，主拍第 1、2 拍、队长 ≤260 时）：100° 扇形 r 200，预警 2.0（追踪 0.3、锁定 1.7；12-03 节奏卡：原 1.7 双抽 → 单抽，
+## 节拍改由主拍 3.0 秒给），22%；抽过的扇区长出荆棘 2 秒（每 0.5 秒站在里面 2%），鞭梢甩 3 根荆刺。
+## 12-22 docs/448 B7：原预警 1.0（锁定 0.7）低于底线——扇形侧向半宽 153 →（153 + 12）÷ 105 + 0.1 = 1.67，锁定补到 1.7
+const LASH_T := 2.0
+
+
 func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 	_count(e)
-	pose(e, 1.0)
-	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, 1.0, 0.22, "抽击·荆地", {"track": 0.3})
+	pose(e, LASH_T)
+	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, LASH_T, 0.22, "抽击·荆地", {"track": 0.3})
 	w.cb = func(ww):
 		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5, THORN)
 		if not e.has("thorns"):
 			e["thorns"] = []
 		e.thorns.append({"pos": e.pos, "ang": float(ww.ang), "until": g.t + 2.0, "next": g.t + 0.5})
-	return 1.2
+	return LASH_T + 0.2
 
 
 ## ---- 根鞭（主拍第 1、2 拍、队长 >260 时；12-03 本作拟：近战藤蔓够不着时一条根沿地面朝队长抽出去）：直线，长 = 到队长 + 60（封顶 600），
-## 半宽 22，预警 1.0（追踪 0.3、锁定 0.6），14%；鞭梢崩 3 块土块，梢上 90 内的熔岩口被引爆
+## 半宽 44，预警 1.0（追踪 0.3、锁定 0.7），14%；鞭梢崩 3 块土块，梢上 90 内的熔岩口被引爆
 func _w_whip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
 	pose(e, 1.0)
@@ -331,8 +338,10 @@ func _thorns(e: Dictionary) -> void:
 	e.thorns = keep
 
 
+## 持续伤害区（荆地 / 焚痕）每跳：按队长最大生命的固定比例（同藤痕；12-22 docs/448 B4：原来走 pd 会乘 pat_x，
+## 每跳是设计值的 12–18 倍、顶到 hit_cap 36%；spec/bullets 持续 ≤ 4% / 秒）
 func _hit_at(e: Dictionary, pos: Vector2, r: float, pct: float) -> void:
-	g.tele.warn_damage({"shape": "circle", "pos": pos, "r": r, "owner": e, "dmg": pd(e, pct), "act": "lob", "corrode": 0.0, "mv": "藤痕/荆地/焚痕"})
+	g.tele.warn_damage({"shape": "circle", "pos": pos, "r": r, "owner": e, "dmg": g.max_hp * pct, "act": "lob", "corrode": 0.0, "mv": "藤痕/荆地/焚痕"})
 
 
 ## ---- B 致幻缠绕（11-28 改地下根）：每 3 次攻击后一次。根须钻进地里，地面隆起一条土线朝队长追（每 0.1 秒走 42、最多转 20°），
@@ -348,19 +357,32 @@ func _b_root_force(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.atk_n = 0
 	var a: float = (g.ppos - e.pos).angle()
 	if _old(e):   # 12-03 §16.7：古老的破土命中 → 缠住队长（_surface 里 root）
-		_root_go(e, e.pos, a - 0.44, 0, 14, 0.25, "致幻缠绕", 24.0, 52.0)
-		_root_go(e, e.pos, a + 0.44, 0, 14, 0.25, "", 24.0, 52.0)
+		_root_go(e, e.pos, a - 0.44, 0, 14, 0.25, "致幻缠绕", 24.0, 52.0, 1.0)
+		_root_go(e, e.pos, a + 0.44, 0, 14, 0.25, "", 24.0, 52.0, -1.0)
 	else:
-		_root_go(e, e.pos, a - 0.44, 0, 14, 0.16, "致幻缠绕", 24.0, 52.0)   # 11-28 r4：纠缠也两条根（左右各偏 25°），每步 42 → 52、转角 20° → 24°
-		_root_go(e, e.pos, a + 0.44, 0, 14, 0.16, "", 24.0, 52.0)
+		_root_go(e, e.pos, a - 0.44, 0, 14, 0.16, "致幻缠绕", 24.0, 52.0, 1.0)   # 11-28 r4：纠缠也两条根（左右各偏 25°），每步 42 → 52、转角 20° → 24°
+		_root_go(e, e.pos, a + 0.44, 0, 14, 0.16, "", 24.0, 52.0, -1.0)
 	return 1.0
 
 
-## 地下根往前钻一步（B / G 共用）：每步重新朝队长当前位置转（最多 turn 度），步长 stp；钻满 left 步或贴近队长就破土
-func _root_go(e: Dictionary, from: Vector2, a: float, i: int, left: int, pct: float, nm: String, turn: float, stp: float) -> void:
+## 12-22 docs/448 B3：两条根 / 两链不再朝队长本人钻，各朝队长一侧的点钻（side ±1：垂直于藤蔓 → 队长方向偏 min(SIDE_OFF, 离队长 × 0.5)，
+## 越近越收），一路保持两侧夹 / V 形，最后在队长身边合拢（原来左右各偏 25° / 30° 起步、每步朝队长转 ≤24° / 30°，一两步后两条就塌成一路）
+const SIDE_OFF := 150.0
+
+
+func _side_pt(e: Dictionary, from: Vector2, side: float) -> Vector2:
+	if side == 0.0:
+		return g.ppos
+	var nv: Vector2 = (g.ppos - e.pos).orthogonal()
+	nv = nv.normalized() if nv.length() > 1.0 else Vector2.UP
+	return g.ppos + nv * side * minf(SIDE_OFF, from.distance_to(g.ppos) * 0.5)
+
+
+## 地下根往前钻一步（B 致幻缠绕）：每步重新朝队长当前位置一侧的点转（最多 turn 度，side 见 _side_pt），步长 stp；钻满 left 步或贴近队长就破土
+func _root_go(e: Dictionary, from: Vector2, a: float, i: int, left: int, pct: float, nm: String, turn: float, stp: float, side := 0.0) -> void:
 	if e.get("dead", false):
 		return
-	var want: float = (g.ppos - from).angle()
+	var want: float = (_side_pt(e, from, side) - from).angle()
 	a += clampf(wrapf(want - a, -PI, PI), -deg_to_rad(turn), deg_to_rad(turn))
 	var p: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(a) * stp, 40.0)
 	if not e.has("mounds"):
@@ -369,7 +391,7 @@ func _root_go(e: Dictionary, from: Vector2, a: float, i: int, left: int, pct: fl
 	if left <= 1 or p.distance_to(g.ppos) <= 50.0:
 		_surface(e, p, 75.0, pct, nm, _old(e) and turn == 24.0)   # 11-28 r3：破土 r 60 → 75；古老致幻缠绕（turn 24，盘根是 30）带缠绕
 		return
-	later(e, 0.1, _root_go.bind(e, p, a, i + 1, left - 1, pct, nm, turn, stp))
+	later(e, 0.1, _root_go.bind(e, p, a, i + 1, left - 1, pct, nm, turn, stp, side))
 
 
 ## 破土：r 圈（锁定按公式），到点崩 4 块土块；离熔岩口 ≤90 的那个口提前喷
@@ -404,6 +426,8 @@ func _vent_near(e: Dictionary, p: Vector2, rr: float) -> void:
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6, el := {}, tier := 1) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
+		if spread >= PI - 0.001:
+			u = float(i) / float(n) * 2.0 - 1.0   # 12-22 docs/448 B8：满圈时 u = ±1 是同一方向（12 块实际 11 个方向），改按 i / n 均分
 		var o: Dictionary = el.duplicate()
 		o["life"] = 1.0
 		shot(e, p, ang + u * spread, 150.0, tier, 0.05 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0)), o)   # 11-30 修：余波不吃 pat_x（原来 0.05 × 19.2 每块都顶到 25% 封顶）
@@ -449,7 +473,7 @@ func _flowers(e: Dictionary) -> void:
 
 
 ## ---- D 缠绕（11-28 改地面根线）：队长身边 3–4 个地点拱起土包（0.8 秒），每处一条根须破土、沿弯线往队长原位长（4 节，
-## 半宽 18，第 k 节 0.8 + 0.15k 秒结算，12%）；背离藤蔓那一侧不出根（缺口）。
+## 半宽 44，第 k 节 0.8 + 0.15k 秒结算，12%）；背离藤蔓那一侧不出根（缺口）。
 ## 12-03 去米字：落点角度在整圈里随机取（任意两处 ≥50°），起点半径各自 300–380 随机
 func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
@@ -483,7 +507,7 @@ func _d_coil(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## ---- E 根网（二幕）：3–4 根主根从藤蔓脚下乱窜着爬出去（每节 170，400/秒），根尖路线提前 1.0 秒画出；
 ## 12-03 去米字：一根朝队长，其余随机角（任意两根 ≥40°）；每根 3–5 节不等，每节在上一节方向上随机转 ±35°（不再是 sin 平滑摆动）。
-## 根爬过一段的同时那段两侧冒刺（每段一条直线，半宽 20 + 根身）
+## 根爬过一段的同时那段两侧冒刺（每段一条直线，半宽 48）
 func _e_roots(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = e.pos
@@ -520,25 +544,26 @@ func _f_fire(e: Dictionary) -> void:
 ## 每步 70、最多转 30°、间隔 0.25–0.35 秒随机；每个破土点崩 2 块土块，离熔岩口 ≤90 会引爆
 func _g_track(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
-	_g_step(e, e.pos, a - 0.52, 0, true)
-	_g_step(e, e.pos, a + 0.52, 0, false)
+	_g_step(e, e.pos, a - 0.52, 0, true, 1.0)
+	_g_step(e, e.pos, a + 0.52, 0, false, -1.0)
 	return 2.2
 
 
-func _g_step(e: Dictionary, from: Vector2, a: float, k: int, named: bool) -> void:
+func _g_step(e: Dictionary, from: Vector2, a: float, k: int, named: bool, side := 0.0) -> void:
 	if k >= 5 or e.get("dead", false):
 		return
-	var want: float = (g.ppos - from).angle()
+	var want: float = (_side_pt(e, from, side) - from).angle()   # 12-22 docs/448 B3：两链各朝队长一侧，V 形包抄
 	a += clampf(wrapf(want - a, -PI, PI), -PI / 6.0, PI / 6.0)
 	var p: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(a) * 70.0, 40.0)
 	var w := w_circle(e, p, 55.0, 0.9, 0.14, "盘根" if named and k == 0 else "", {"lock": named and k == 0})
 	w.cb = func(_ww):
 		_chips(e, p, a, 2, 0.8, CLOD)
 		_vent_near(e, p, 90.0)
-	later(e, g.rng_enemy.randf_range(0.25, 0.35), _g_step.bind(e, p, a, k + 1, named))
+	later(e, g.rng_enemy.randf_range(0.25, 0.35), _g_step.bind(e, p, a, k + 1, named, side))
 
 
-## ---- 持续压力「藤痕」：每 0.3 秒记一个脚印点，留 6 秒；队长踩在藤痕上（距离 <24）每秒 2%；着火的点踩上一次 10%
+## ---- 持续压力「藤痕」：每 0.3 秒记一个脚印点，留 6 秒；队长踩在藤痕上（距离 <24）每秒 2%；着火的点踩上 4%（每秒最多一次；
+## 12-22 docs/448 B4：原设计 10% / 次超过「持续 ≤ 4% / 秒」，重定到 4%）
 func _trail(e: Dictionary, dt: float) -> void:
 	if not e.has("vtrail"):
 		e["vtrail"] = []
@@ -557,7 +582,7 @@ func _trail(e: Dictionary, dt: float) -> void:
 		g.combat.lose_hp(g.max_hp * 0.02 * dt, "vine_trail", true)
 	if burn and float(e.get("burn_hit_t", 0.0)) <= g.t:
 		e.burn_hit_t = g.t + 1.0
-		_hit_at(e, g.ppos, 30.0, 0.10)
+		_hit_at(e, g.ppos, 30.0, 0.04)
 
 
 ## 喷发点 p 半径 r 内的藤痕点着火 2 秒，并沿相连的点（相邻 <60）一路烧过去
@@ -595,7 +620,7 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 			break
 	e.under = true
 	e.busy_t = g.t + 1.8
-	var w := w_circle(e, to, 150.0, 1.6, 0.16, "", {"lock": false})
+	var w := w_circle(e, to, 150.0, 1.65, 0.16, "", {"lock": false})   # 12-22 docs/448 B7：r150 底线（150 + 12）÷ 105 + 0.1 = 1.64，1.6 → 1.65
 	later(e, 1.0, func(): e.pos = to)
 	w.cb = func(_ww):
 		e.under = false
@@ -640,8 +665,11 @@ func _apart(c: Vector2, rr: float, taken: Array, sep: float) -> Vector2:
 
 ## ---- 地火（纠缠二幕，12-03 §16.7：地形 + 卡时机；原作熔岩地块 tile_volcano，关卡「自然之怒」：地表迸出熔岩）：
 ## 取离队长最近的 3 个熔岩口（不够 2 个就不出），从离藤蔓最近的那个起排成喷发链，各口亮顺序号（seq 1–3），
-## 第 k 个口在 1.2 + 0.6k 秒喷发（r 130，15%，环境伤害照旧——藤蔓在圈里也脆弱）；口之间的裂缝在前一个口喷完后 0.3 秒烧过去（半宽 24，12%）。
+## 第 k 个口在 FIRE_T0 + 0.6k 秒喷发（r 130，15%，环境伤害照旧——藤蔓在圈里也脆弱）；口之间的裂缝在前一个口喷完后 0.3 秒烧过去（半宽 48，12%）。
 ## 看准顺序从已经喷过的口那边穿过去；或把藤蔓引到最后一个口上。「串链 + 顺序号」是本作拟
+const FIRE_T0 := 1.46   # 12-22 docs/448 B7：首口 r130 底线（130 + 12）÷ 105 + 0.1 = 1.45，原 1.2；后两口照旧每口 +0.6 顺延
+
+
 func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var vs: Array = e.get("vents", []).duplicate()
 	if vs.size() < 2:
@@ -653,8 +681,8 @@ func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in vs.size():
 		var p: Vector2 = vs[k]
 		var key: String = "vt_%d_%d" % [int(p.x), int(p.y)]
-		e[key] = g.t + 1.2 + 0.6 * k + 3.0   # 链里的口这段时间不再被别的招提前引爆
-		var w := w_circle(e, p, 130.0, 1.2 + 0.6 * k, 0.15, "地火" if k == 0 else "", {"lock": true, "seq": k + 1, "fx": "fire_chain"})
+		e[key] = g.t + FIRE_T0 + 0.6 * k + 3.0   # 链里的口这段时间不再被别的招提前引爆
+		var w := w_circle(e, p, 130.0, FIRE_T0 + 0.6 * k, 0.15, "地火" if k == 0 else "", {"lock": true, "seq": k + 1, "fx": "fire_chain"})
 		w.cb = func(_ww):
 			_ignite(e, p, 130.0)
 			_chips(e, p, (g.ppos - p).angle(), 4, PI)
@@ -662,17 +690,17 @@ func _l_fire(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				g.foe.env_blast(p, 130.0, 10.0)
 		if k > 0:
 			var q: Vector2 = vs[k - 1]
-			w_line(e, (p - q).angle(), q.distance_to(p), 48.0, 1.2 + 0.6 * (k - 1) + 0.3, 0.12, "", {"pos": q, "lock": true})
+			w_line(e, (p - q).angle(), q.distance_to(p), 48.0, FIRE_T0 + 0.6 * (k - 1) + 0.3, 0.12, "", {"pos": q, "lock": true})
 	e.move_name = "地火"
 	e.move_t = g.t
-	return 1.2 + 0.6 * float(vs.size() - 1) + 0.4
+	return FIRE_T0 + 0.6 * float(vs.size() - 1) + 0.4
 
 
 ## ---- 熔岩口跟着藤蔓走（11-30 用户定，docs/393 §15.10；关卡「自然之怒」：「萨米的地表迸出熔岩」；图鉴：「很容易受到火焰影响」）：
 ## 藤蔓走过的地面裂开熔岩口——每 3.5 秒，在它 4.5 秒前站过的位置开一个新口（离别的口 ≥120、离队长 ≥110），最多 6 个，多了先封最老的。
 ## 每个口开出 3.5 秒后第一次喷发，之后每 6 秒喷一次（① r110，预警 1.3）；口一直在往外吐熔岩团：每 1.2 秒朝队长甩 4 团（±0.36 弧度，150 px/秒，飞 360）。
 ## 藤蔓追着队长走，熔岩口就一路铺在队长身后和身边——打不到人的问题由场地解决；把藤蔓引到正在喷的口上，它照样脆弱（火焰弱点）。
-## 二幕：口喷发时顺着裂缝烧到上一个口（② 直线，半宽 24）
+## 二幕：口喷发时顺着裂缝烧到上一个口（② 直线，半宽 48）
 func _vents_follow(e: Dictionary) -> void:
 	if not e.has("vents"):
 		e["vents"] = []

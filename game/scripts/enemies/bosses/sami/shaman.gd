@@ -37,8 +37,11 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		if float(t.rot) > g.t and g.t >= float(t.next):
 			t.next = g.t + 8.0
 			summon(e, "husk", 3, 40.0, t.pos)
-	# 踏雪：队长贴近 160 内跳开 280（§12.4）
-	if dist < 160.0 and float(e.get("hop_t", 0.0)) <= g.t and e.get("dash_t", 0.0) <= 0.0:
+	var frozen: bool = float(e.get("break_t", 0.0)) > 0.0
+	if frozen:
+		e.still_until = g.t + float(e.break_t)   # 12-22 docs/448 B1：冻僵期间站定（sami mech_foes.enemy_spd 读 still_until）
+	# 踏雪：队长贴近 160 内跳开 280（§12.4）；冻僵中不跳（12-22 docs/448 B1：原来近身打冻僵窗口反而会被踏雪跳开）
+	if dist < 160.0 and float(e.get("hop_t", 0.0)) <= g.t and e.get("dash_t", 0.0) <= 0.0 and not frozen:
 		e.hop_t = g.t + 4.0
 		_hop(e, -dir, 280.0)
 	# 12-03 祭鼓（docs/393 §16.1）：主动换位、馈赠挪到小节第 4 拍（空拍），出招结算对齐第 1 拍，都在 _beat 里
@@ -46,6 +49,24 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_balls(e, dt)
 	_chop(e, dt)
 	_beat(e)
+	_poke(e, dt, dir, dist)
+
+
+## 默认远程普攻改走 shot()（12-22 docs/448 B1）：数据 ai ranged / range 300 / cd 99，原来引擎 enemies.gd ranged 分支每 cd × 0.82 秒在射程内
+## 直接 eai.shoot 一发圆弹（e.dmg × 0.7，命中再 × 0.75；不吃 bul_x / bul_cap、不带 born / no_extend，冻僵中照打；一场 0–1 发）。
+## 现在由脚本接管引擎计时器 cdt（顶住不让引擎开火，首发时刻沿用出生时随机的 cdt），同射程、同节奏发一枚冰棱（中档）；
+## 伤害等值（pct 除掉 pat_x，同冰棱 _ipct；= e.dmg × 0.525），冻僵中不打
+func _poke(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
+	if not e.has("poke_t"):
+		e.poke_t = float(e.get("cdt", 0.0))
+	e.cdt = 1e9
+	e.poke_t = float(e.poke_t) - dt
+	if float(e.poke_t) > 0.0 or dist >= float(e.get("range", 0.0)) or e.age < 2.0 or float(e.get("break_t", 0.0)) > 0.0 or e.get("coma", false):
+		return
+	e.poke_t = float(e.cd) * 0.82
+	Sfx.enemy(g.eai.shot_sfx(e, g.eai.def_of(e)), e.pos.distance_to(g.ppos))
+	var pct: float = 0.525 * base_dmg(e) / 100.0 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+	shot(e, e.pos, dir.angle(), 336.0, T_M, pct, _ice(T_M, {"life": 2.0, "lay": "普攻"}))
 
 
 ## ---- 余波冰屑（11-28，docs/393 §14.1）：n 片短程冰屑，沿 ang 两侧 ±spread 散开，飞约 150 就化掉；不瞄队长
@@ -128,14 +149,16 @@ func _beat(e: Dictionary) -> void:
 	var bar: int = k / 4
 	if pos == 0:
 		_plan(e, bar + 1)   # 下一小节的招：出招时刻 = 下一个重拍 − 预警时长（≥ 3 拍之后，够排）
-	if e.get("coma", false):
-		return   # 馈赠反噬冻僵：网格照走，这几拍不敲
+	if e.get("coma", false) or float(e.get("break_t", 0.0)) > 0.0:
+		return   # 冻僵（馈赠反噬 / 砍树都走 start_break 写 break_t）：网格照走，这几拍不敲（12-22 docs/448 B1：原来只看 coma，雪祀从不置 coma，冻僵时照敲）
 	pose(e, PRE)
 	e["drum"] = {"t": at, "k": pos, "bar": bar, "heavy": pos == 0}
 	later(e, PRE, func(): _strike(e, pos, bar))
 
 
 func _strike(e: Dictionary, pos: int, bar: int) -> void:
+	if float(e.get("break_t", 0.0)) > 0.0:
+		return   # 抬杖后 0.2 秒内被冻僵：这一拍不落（docs/448 B1）
 	var hpf: float = float(e.hp) / maxf(1.0, float(e.maxhp))
 	var seg: int = 0 if hpf > 0.66 else (1 if hpf > 0.33 else 2)
 	var a: float = (g.ppos - e.pos).angle()
@@ -185,7 +208,7 @@ func _rest(e: Dictionary, seg: int, bar: int) -> void:
 	if bar % 2 == 0 and e.get("ready_now", true) and e.get("balls", []).is_empty():
 		_gift(e)
 		return
-	if g.t >= float(e.get("relo_t", 0.0)) and g.t >= float(e.get("mv_until", 0.0)):
+	if g.t >= float(e.get("relo_t", 0.0)) and g.t >= float(e.get("mv_until", 0.0)) and float(e.get("break_t", 0.0)) <= 0.0:
 		e.relo_t = g.t + 10.0
 		var dir: Vector2 = (g.ppos - e.pos).normalized()
 		_hop(e, dir.orthogonal() * (1.0 if bar % 4 < 2 else -1.0), 340.0)
@@ -235,6 +258,8 @@ func _plan(e: Dictionary, bar: int) -> void:
 
 
 func _cast(e: Dictionary, m: Array, bar: int) -> void:
+	if float(e.get("break_t", 0.0)) > 0.0:
+		return   # 12-22 docs/448 B1：被冻僵取消的招，这一小节仍记作有招（mv_bars 留着），冻僵过后的重拍不补甩链大弹扇
 	if not e.get("ready_now", true):
 		e.mv_bars.erase(bar)
 		return
@@ -342,8 +367,9 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var pct: float = (0.16 if last else 0.12) * pow(0.85, i - 1)   # 12-03 §16.7：按原作每跳 ×0.85（两只都衰减；原来只有空洞 ×0.9）
 		var p: Vector2 = Vector2.INF if last else path[i]
 		later(e, 0.3 * (i - 1), func():
-			var q: Vector2 = g.ppos if last else p
-			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "track_pos": "leader" if last else "", "track": 0.2 if last else 0.0})
+			# 12-22 docs/448 B2：最后一跳原来追踪队长 0.2 秒（锁定只剩 0.85，低于 r85 的底线 1.02）；改成出手时按预判位置落圈（同霜陷），全程锁定 1.05
+			var q: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0) if last else p
+			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1})
 			w.cb = func(ww):
 				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
 	var full: Array = path.duplicate()
