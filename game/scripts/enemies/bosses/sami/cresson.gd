@@ -103,7 +103,7 @@ func _stardust(e: Dictionary) -> void:
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
 		for sd in [-0.2, 0.2]:   # 12-07：每块 3 → 2 枚（一对对飘出）
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend
 		i += 1
 
 
@@ -387,7 +387,7 @@ func _implode(e: Dictionary, c: Vector2) -> void:
 		arr.append({"k": k, "p0": k.pos})
 		var aa: float = (c - (k.pos as Vector2)).angle() + PI
 		for s2 in [-0.5, 0.5]:
-			shot(e, (k.pos as Vector2) + Vector2.from_angle(aa + s2) * float(k.r), aa + s2, 110.0, 1, 0.05, {"turn": 1.0 if s2 > 0.0 else -1.0, "turn_until": 0.6, "life": 1.4, "no_extend": true})   # 12-22 §19 #4
+			shot(e, (k.pos as Vector2) + Vector2.from_angle(aa + s2) * float(k.r), aa + s2, 110.0, 1, 0.05, {"turn": 1.0 if s2 > 0.0 else -1.0, "turn_until": 0.6, "life": 1.4, "no_extend": true, "lay": "内爆"})   # 12-22 §19 #4；lay：每次落地都放，记来源（docs/448 A5）
 	e["imp"] = {"c": c, "t0": g.t, "ks": arr}
 
 

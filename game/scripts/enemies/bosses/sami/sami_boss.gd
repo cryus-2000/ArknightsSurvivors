@@ -59,6 +59,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 		g.ebullets[g.ebullets.size() - 1]["no_extend"] = true   # 12-18：余波弹按招里写的寿命散掉（不被最终 Boss 场地冻结续命飞到场边）
 	if o.get("small", false) and g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["sfx_small"] = true   # 画面：成片铺满的招用 19 号小弹（docs/401 §19）
+	if o.has("lay") and g.ebullets.size() > n0:
+		g.ebullets[g.ebullets.size() - 1]["lay"] = str(o.lay)   # 12-22 docs/448 A5：压力层 / 常驻层的弹记来源（演示 SAMI_FX_DEMO_SRC 按来源分开计数）；只记账，不影响判定和画面
 
 
 func ring(e: Dictionary, c: Vector2, n: int, spd: float, tier: int, pct: float, gaps: Array = [], a0 := 0.0, o := {}) -> void:
@@ -195,8 +197,8 @@ func tick(e: Dictionary, dt: float) -> void:
 
 ## 选招：本帧可以出招且不在上一招的占用时间里 → 可放的招里挑最久没放过的（11-26：原来按表顺序放第一条，表尾的招会被冷却短的招一直挤掉）
 func pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
-	if not ready or g.t < float(e.get("busy_t", 0.0)) or e.get("coma", false):
-		return
+	if not ready or g.t < float(e.get("busy_t", 0.0)) or e.get("coma", false) or e.get("demo_hold", false):
+		return   # demo_hold：只有演示（tests/sami_fx_demo --ai）置，逐招强制出招时不让它自己挑招（12-22 docs/448 A1：原来靠每帧顶 busy_t，连主拍 / 压力层一起饿死）
 	if not e.has("used_t"):
 		e["used_t"] = {}
 	var cand: Array = []
@@ -319,7 +321,7 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 				var i0: int = (k * 3) % 5
 				for i in range(i0, i0 + 3):
 					var y: float = c.y - ar * 0.85 + ar * 1.7 * (float(i) + 0.5) / 7.0 + float(k % 3) * 20.0
-					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8})   # 大档：颗数砍半后补最终 Boss 线
+					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8, "lay": "沙流"})   # 大档：颗数砍半后补最终 Boss 线
 	e["amb_n"] = k
 
 

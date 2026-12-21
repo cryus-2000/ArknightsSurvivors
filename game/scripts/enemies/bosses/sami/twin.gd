@@ -116,7 +116,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
 			for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
 				for j in 3:
-					shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0})   # 大档：颗数砍半后补最终 Boss 线
+					shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0, "lay": "刻度"})   # 大档：颗数砍半后补最终 Boss 线
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -295,9 +295,9 @@ func _support(e: Dictionary) -> void:
 	if _khan(e):
 		var a: float = (g.ppos - e.pos).angle()
 		for k in range(1, 4):
-			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0})   # 鞭梢单发（12-07：5 → 3 发，见 range）
+			shot(e, e.pos, a + (k - 2) * 0.06, 260.0, 1, 0.10, {"life": 3.0, "lay": "支援"})   # 鞭梢单发（12-07：5 → 3 发，见 range）
 	else:
-		_spiral(e, 12, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.05, {"hold": 0.6, "life": 4.0})   # 12-07：24 → 12 枚（旋臂时长不变）   # 历盘小件（12-03：正圆 → 螺旋）
+		_spiral(e, 12, 150.0, 0.10, g.rng_enemy.randf() * TAU, 0.05, {"hold": 0.6, "life": 4.0, "lay": "支援"})   # 12-07：24 → 12 枚（旋臂时长不变）   # 历盘小件（12-03：正圆 → 螺旋）
 
 
 ## ---- 二 / 三幕导演（只在哈兰的 step 里跑）

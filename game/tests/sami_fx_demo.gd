@@ -9,6 +9,8 @@ var title: Label
 var base_zoom := Vector2.ONE
 const DT := 1.0 / 30.0
 const O := Vector2(0, 0)
+const MCD = preload("res://scripts/enemies/mid_cards.gd")
+const D = preload("res://scripts/data.gd")
 const BLADE_MOVES := ["斩击·竖刃", "投刃·切雾", "国度爆发", "黑毯", "追猎·卷毯", "国度刃雨"]   # docs/393 §11.2 新招
 const KINGDOM_SEGS := ["国度爆发", "国度刃雨"]   # 这几镜先摆 3 块它的国度
 
@@ -81,6 +83,12 @@ func _ready() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 2)
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	overlay.add_child(title)
+	if "--sami_load" in OS.get_cmdline_user_args():
+		_sami_load()
+		g.queue_free()
+		await get_tree().process_frame
+		get_tree().quit()
+		return
 	if "--ai" in OS.get_cmdline_user_args():
 		await _ai_run()
 		g.queue_free()
@@ -266,9 +274,11 @@ func visual_step(dt: float, zk: float, seg: Dictionary) -> void:
 		g.foe_top.queue_redraw()
 
 
-## ==== 真 AI 全招式演示（协调人 11-26，docs/401 §18）：--ai [--boss=blade|wanderer|will|lead|cresson|twin]
+## ==== 真 AI 全招式演示（协调人 11-26，docs/401 §18）：--ai [--boss=blade|wanderer|will|lead|cresson|shaman|shaman2|vine|vine2|twin]
 ## Boss 按自己的 AI 走位（移速、雾行、跳点、双王导演都照常跑），每招按 all_moves 顺序逐个放（招间 1.4 秒）；
-## 自己挑招被 busy_t 挡住，只放演示点名的招。队长保持中距离（离 Boss 约 240）绕着走，看瞄准 / 落点追不追人。
+## 自己挑招被挡住（12-22 docs/448 A1：demo_hold + 出招组计时，不再顶 busy_t——主拍 / 压力层 / 常驻层照常；意志 / 木裂照旧顶 busy_t），只放演示点名的招；
+## 放不出的招逐帧重试（≤10 秒）。队长保持中距离（离 Boss 约 240）绕着走，看瞄准 / 落点追不追人。
+## 计数：SAMI_FX_DEMO_BUL（全部，旧格式）+ SAMI_FX_DEMO_SRC（本招 / 各压力层 / 上一招残留分开）；16:9 口径加 --bal=render/view_h_desk=1920。
 ## 每招放之前把 gates_passed 设到这招所在的幕（结局 Boss 的场上图案按幕变）。镜头 1 倍跟队长与 Boss 中点。
 const AI_GROUPS := {
 	"blade": [["blade"], "“邪魔的利刃”"],
@@ -277,11 +287,15 @@ const AI_GROUPS := {
 	"lead": [["lead"], "「木裂」埃克提尔尼尔"],
 	"cresson": [["cresson"], "无垠回荡克雷松"],
 	"shaman": [["shaman"], "陷落雪祀"],
+	"shaman2": [["shaman2"], "空洞雪祀"],   # 12-22 docs/448 A4
 	"vine": [["vine"], "纠缠藤蔓"],
+	"vine2": [["vine2"], "古老藤蔓"],
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
 }
-const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "vine", "twin"]
-const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}   # 游荡者只演和利刃不同的招。12-22：黑毯·回旋 12-02 起只归游荡者（利刃组不演），不再跳过；横扫 / 追猎游荡者本来就没有，删掉
+const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
+# 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
+const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}
+const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（定点引爆 / 三跳 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
 
 
 func _ai_run() -> void:
@@ -312,7 +326,10 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 				return fn.call(e, d, l)])
 			continue
 		out.append([b, str(m[0]), m[4]])
-	if b.type == "shaman":
+	if b.type in ["shaman", "shaman2"]:
+		out.append([b, "齐鸣", func(e, _d, _l):   # 12-22 docs/448 A2：<33% 空拍的齐鸣原来从没量过；演示挡了空拍，这里单独演一招（_ai_prep 把生命设到 0.3）
+			sc._chorus(e)
+			return 1.0])
 		# 反自然馈赠（主轴，平时每 15 秒自动）：演示里先在雪祀身侧摆一串慢走的小怪（间距约 95，折线），再立刻放一次
 		out.append([b, "反自然馈赠", func(e, _d, _l):
 			var side: Vector2 = (g.ppos - e.pos).normalized().orthogonal()
@@ -375,11 +392,11 @@ func _ai_group(key: String) -> void:
 		e.hp = 1e9
 		e.maxhp = 1e9
 		e.busy_t = g.t + 2.0
-		g.enemies.append(e)
+		g.enemies_sys.admit(e)   # 12-22 docs/448 A3：走正式登记（by_id），双王 mate_of 才找得到对方（原来直接 append，两王 t≈103 起都进决胜）
 		bs.append(e)
 	g.bosses = bs
 	g.boss = bs[0]
-	if key == "shaman":
+	if key in ["shaman", "shaman2"]:
 		# 寒链弹跳要有小怪可跳：雪祀和队长之间、两侧先摆 7 只慢走的小怪（跳距 240 内成串）
 		for k in 7:
 			var q: Vector2 = O + Vector2(-260.0 + 85.0 * k, 40.0 + (70.0 if k % 2 == 0 else -50.0))
@@ -394,11 +411,13 @@ func _ai_group(key: String) -> void:
 	for b in bs:
 		var sc = g.bai.boss(b.type)
 		for m in _ai_moves(sc, b):
-			if m[1] in AI_SKIP.get(key, []):
+			if "--skip_dup" in OS.get_cmdline_user_args() and m[1] in AI_SKIP.get(key, []):
 				continue
 			if not _ai_only().is_empty() and not (m[1] in _ai_only()):
 				continue
 			plan.append(m)
+	if "--smoke" in OS.get_cmdline_user_args():
+		plan = plan.slice(0, 2)   # 快检冒烟（check.py sami_boss_demo）：每组只演前 2 招
 	var ang := PI * 0.5
 	var next_t: float = g.t + 1.8
 	if key == "will" and "--will_all" not in OS.get_cmdline_user_args():
@@ -410,7 +429,7 @@ func _ai_group(key: String) -> void:
 	var cur := ""
 	var end_t := INF
 	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
-	var tail := 2.5
+	var tail := 0.5 if "--smoke" in OS.get_cmdline_user_args() else 2.5
 	for a2 in OS.get_cmdline_user_args():
 		if a2.begins_with("--tail="):
 			tail = float(a2.substr(7))   # 最后一招后再录几秒（常驻条要看几轮）
@@ -420,6 +439,8 @@ func _ai_group(key: String) -> void:
 	var bul_all := 0
 	var bul_t0: float = g.t
 	var bul_shape := ""   # 峰值那一帧各弹形 / 来源的颗数（排查用）
+	var src := _src_new(g.t)   # 12-22 docs/448 A5：按来源分开（本招 / 压力层·常驻层（弹带 lay）/ 上一招残留）
+	var try_t0 := -1.0   # 当前这招第一次放不出的时刻（逐帧重试）
 	while g.t < end_t:
 		var t_prev: float = g.t
 		g.t += DT
@@ -449,8 +470,11 @@ func _ai_group(key: String) -> void:
 		prev_p = g.ppos
 		g.doc_pos = g.ppos + Vector2(10, 35)
 		for b in bs:
-			if g.t < next_t or end_t != INF:   # 收尾那几秒也不让 Boss 自己挑招（常驻条 --tail 时会自己出招混进来）
-				b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
+			if b.type in ["will", "lead"]:
+				if g.t < next_t or end_t != INF:   # 收尾那几秒也不让 Boss 自己挑招（常驻条 --tail 时会自己出招混进来）
+					b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
+			else:
+				_ai_hold(b)
 			if b.type == "cresson":
 				for dv in b.get("devs", []):
 					dv.cd = 1e9   # 演示只看招式：稳定设施不被队长路过触发（光柱 / 花苞稳定场是主轴画面，另录）
@@ -466,7 +490,6 @@ func _ai_group(key: String) -> void:
 				end_t = g.t + tail
 			else:
 				var it: Array = plan[mi]
-				mi += 1
 				var b: Dictionary = it[0]
 				var sc = g.bai.boss(b.type)
 				var st: Array = _ai_act(sc, b, str(it[1]))
@@ -475,20 +498,37 @@ func _ai_group(key: String) -> void:
 					b["echo"] = st[1]
 					if b.type == "will":
 						b["press_act"] = sc.act_i(b)
+				_ai_prep(b, str(it[1]))
 				var dv: Vector2 = g.ppos - b.pos
 				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
-				if cur != "":
-					print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d shapes=%s" % [cur, bul_n, bul_pk, bul_shape])
-				bul_n = 0
-				bul_pk = 0
-				cur = str(it[1])
-				print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
-				if busy < 0.0:
-					next_t = g.t + 0.1
-					cur = ""
+				if busy < 0.0 and b.type not in ["will", "lead"]:
+					# 12-22 docs/448 A1：放不出（定点引爆等处刑后的空拍、三跳等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
+					if try_t0 < 0.0:
+						try_t0 = g.t
+					if g.t - try_t0 < AI_RETRY:
+						next_t = g.t
+					else:
+						print("SAMI_FX_DEMO_SKIP %s tried=%.1f" % [str(it[1]), g.t - try_t0])
+						try_t0 = -1.0
+						mi += 1
+						next_t = g.t + 0.1
 				else:
-					b.busy_t = g.t + busy + 0.3
-					next_t = g.t + maxf(busy, 1.0) + 1.4
+					mi += 1
+					try_t0 = -1.0
+					if cur != "":
+						print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d shapes=%s" % [cur, bul_n, bul_pk, bul_shape])
+						print(_src_line(cur, src, bul_pk))
+					bul_n = 0
+					bul_pk = 0
+					src = _src_new(g.t)
+					cur = str(it[1])
+					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
+					if busy < 0.0:
+						next_t = g.t + 0.1
+						cur = ""
+					else:
+						_ai_after(sc, b, cur, busy)
+						next_t = g.t + maxf(busy, 1.0) + 1.4
 		g.enemies_sys.build_grid()
 		var nfx: int = g.fx.size()
 		g.enemies_sys.update(DT)
@@ -496,14 +536,30 @@ func _ai_group(key: String) -> void:
 		g.shots.step(DT)
 		g.tele.update_warns(DT)
 		var alive := 0
-		var vh: Vector2 = Vector2(640, 360) / g.cam.zoom.x   # 同屏 = 当前镜头视野内
+		var vh: Vector2 = Vector2(640, 360) / g.cam.zoom.x   # 同屏 = 当前镜头视野内（16:9 口径加 --bal=render/view_h_desk=1920）
+		var mv_now := 0
+		var old_now := 0
+		var lay_now := {}
 		for eb in g.ebullets:
 			if eb.life > 0.0:
 				var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
+				var born: float = float(eb.get("born", -1.0))
+				var ly: String = str(eb.get("lay", ""))
 				if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
 					alive += 1
-				if float(eb.get("born", -1.0)) > t_prev:
+					if ly != "":
+						lay_now[ly] = int(lay_now.get(ly, 0)) + 1
+					elif born >= float(src.t0):
+						mv_now += 1
+					else:
+						old_now += 1
+				if born > t_prev:
 					bul_n += 1
+					if ly != "":
+						src.lay_sp[ly] = int(src.lay_sp.get(ly, 0)) + 1
+					else:
+						src.mv_sp = int(src.mv_sp) + 1
+		_src_peak(src, mv_now, old_now, lay_now)
 		if alive > bul_pk:
 			var hs := {}
 			for eb in g.ebullets:
@@ -528,10 +584,15 @@ func _ai_group(key: String) -> void:
 		var mid: Vector2 = g.ppos
 		for b in bs:
 			mid += b.pos
-		g.cam.position = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+		var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+		if bs[0].type != "will":
+			g.view_override = cam_p   # 12-22 docs/448 A6：update_visuals 按 view_center（= view_override）摆镜头，要先设好；原来先摆后设，非意志组的镜头和计数框一直冻在队长出生点
+		g.cam.position = cam_p
 		g.world.update_visuals(DT)
 		if bs[0].type == "will":
 			g.cam.position = ((g.ppos + bs[0].pos) * 0.5).round()   # 意志：镜头取 Boss 与队长正中（update_visuals 会按队长重设镜头），整排冰柱都在画面里
+		else:
+			g.cam.position = cam_p
 		g.view_override = g.cam.position   # 12-16 协调人：地砖区块按 view_center 铺，镜头被挪开后要同步，否则屏幕一侧露出没铺地砖的暗条
 		g.queue_redraw()
 		g.fx_add.queue_redraw()
@@ -541,8 +602,114 @@ func _ai_group(key: String) -> void:
 		await get_tree().process_frame
 	if cur != "":
 		print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
+		print(_src_line(cur, src, bul_pk))
 	print("SAMI_FX_DEMO_BUL_ALL peak=%d" % bul_all)
 	print("SAMI_FX_DEMO_AI group=%s moves=%d" % [key, plan.size()])
+
+
+## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空
+func _sami_load() -> void:
+	var fails := 0
+	var dir := "res://scripts/enemies/bosses/sami/"
+	var n := 0
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".gd"):
+			continue
+		n += 1
+		var s = load(dir + f)
+		if s == null or not (s as GDScript).can_instantiate():
+			print("FAIL sami_load %s" % f)
+			fails += 1
+	var nb := 0
+	for t in D.ENEMIES:
+		if not str(D.ENEMIES[t].get("script", "")).begins_with("sami/"):
+			continue
+		nb += 1
+		var e: Dictionary = g.spawner.new_enemy(str(t), O)
+		var sc = g.bai.boss(str(t))
+		if sc == null or not sc.has_method("all_moves") or (sc.all_moves(e) as Array).is_empty():
+			print("FAIL sami_load %s all_moves" % t)
+			fails += 1
+	if n == 0 or nb == 0:
+		print("FAIL sami_load scripts=%d bosses=%d" % [n, nb])
+		fails += 1
+	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
+
+
+## ---- 12-22 docs/448 A1–A5：挡住自己挑招 / 出招前摆场 / 出招后补正式选招会写的东西 / 按来源计数
+
+## 挡住 Boss 自己挑招，但不碰 busy_t：利刃处刑与静场、雪祀祭鼓、各压力层照常按自己的节拍走
+## （原来每帧把 busy_t 顶到下一招之后：利刃 _beat 饿死、处刑一次不放、_quiet 恒真，弧刃 / 同行者 / 铺场全停，定点引爆恒 -1）。
+## 意志 / 木裂这次不动，照旧顶 busy_t（主循环里）
+func _ai_hold(b: Dictionary) -> void:
+	b["demo_hold"] = true   # sami_boss.pick、雪祀 _plan / _rest 直接返回
+	match str(b.type):
+		"blade", "wanderer":
+			b["grp_t"] = 1e9   # 出招组不起；组空时回落的 pick 由 demo_hold 挡
+			b["grp"] = []
+		"vine", "vine2":
+			b["grp_t"] = 1e9
+			b["grp"] = []
+			b["vb_t"] = 1e9    # 主拍藤鞭（抽击 / 根鞭 / 致幻缠绕）本身在招表里逐招演，不自己敲
+			b["bur_t"] = 1e9   # 位移破土不演（会把本体挪走）
+
+
+## 出招前摆场：雪祀按幕设生命（祭鼓 seg：一幕满血、二幕 0.5、齐鸣 0.3）；克雷松三跳只能在落地后、下一个落点圈亮之前起，把下一跳推到 3 秒后
+func _ai_prep(b: Dictionary, nm: String) -> void:
+	match str(b.type):
+		"shaman", "shaman2":
+			if nm == "齐鸣":
+				b["gates_passed"] = 1
+			b.hp = float(b.maxhp) * (0.3 if nm == "齐鸣" else (0.5 if int(b.get("gates_passed", 0)) >= 1 else 1.0))
+		"cresson":
+			if nm == "三跳" and not b.has("jump") and not b.has("land_warned"):
+				b.blink_t = maxf(float(b.blink_t), g.t + 3.0)
+
+
+## 强制出招后补上正式选招会写的东西：雪祀 mv_until / mv_bars（第 2 拍减半、出招那一小节的重拍让路，同 _plan / _cast），
+## 藤蔓出招组 / 克雷松出招后的 bg_quiet（常驻层让路，同 _group_pick / step）
+func _ai_after(sc, b: Dictionary, nm: String, busy: float) -> void:
+	b.busy_t = g.t + busy + 0.3
+	match str(b.type):
+		"shaman", "shaman2":
+			b["mv_until"] = g.t + busy
+			if b.has("bar0") and b.has("mv_bars"):
+				var span: float = 4.0 * float(sc._bt(b))
+				var k0: int = maxi(0, int(ceil((g.t - float(b.bar0)) / span)))
+				var k1: int = int(floor((g.t + busy - float(b.bar0)) / span))
+				for bar in range(k0, maxi(k0, k1) + 1):
+					b.mv_bars[bar] = true
+		"vine", "vine2":
+			if nm in ["大地之怒", "缠绕", "地火", "盘根"]:
+				b["bg_quiet"] = g.t + busy + MCD.REC1 + 1.5
+		"cresson":
+			b["bg_quiet"] = g.t + busy + 1.5
+
+
+func _src_new(t0: float) -> Dictionary:
+	return {"t0": t0, "mv_sp": 0, "mv_pk": 0, "old_pk": 0, "lay_pk": 0, "lay_sp": {}, "lay_pke": {}}
+
+
+func _src_peak(src: Dictionary, mv_now: int, old_now: int, lay_now: Dictionary) -> void:
+	src.mv_pk = maxi(int(src.mv_pk), mv_now)
+	src.old_pk = maxi(int(src.old_pk), old_now)
+	var tot := 0
+	for k in lay_now:
+		tot += int(lay_now[k])
+		src.lay_pke[k] = maxi(int(src.lay_pke.get(k, 0)), int(lay_now[k]))
+	src.lay_pk = maxi(int(src.lay_pk), tot)
+
+
+## 一招一行：mv = 这招自己（窗内新生、不带 lay）；lay = 压力层 / 常驻层（弹带 lay，各层 [新生颗数, 同屏峰值]）；old = 窗前生的无 lay 弹（上一招残留）；
+## all_peak = 同屏全部（= SAMI_FX_DEMO_BUL 的 peak）。各项峰值不在同一帧，不能相加
+func _src_line(cur: String, src: Dictionary, all_pk: int) -> String:
+	var ly := {}
+	for k in src.lay_sp:
+		ly[k] = [int(src.lay_sp[k]), int(src.lay_pke.get(k, 0))]
+	for k in src.lay_pke:
+		if not ly.has(k):
+			ly[k] = [0, int(src.lay_pke[k])]
+	return "SAMI_FX_DEMO_SRC %s mv_spawned=%d mv_peak=%d lay_peak=%d old_peak=%d all_peak=%d lay=%s" % [cur, int(src.mv_sp), int(src.mv_pk), int(src.lay_pk), int(src.old_pk), all_pk, JSON.stringify(ly)]
 
 
 ## --moves=招1,招2：只演这几招（局部确认录像用）

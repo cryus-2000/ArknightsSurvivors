@@ -71,7 +71,7 @@ func _ipct(e: Dictionary) -> float:
 
 ## ---- 冰棱（11-30 水月框架，docs/393 §15.4）：从 c 处沿 ang ±half 排出 n 枚冰棱，hold 0.25 秒显形后以 200 px/秒飞到 reach；
 ## half ≥ π 时绕一圈均分；gaps 里的方向 ±0.3 弧度不出（缺口）
-func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 520.0, gaps: Array = [], tier := T_S) -> void:
+func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: float, reach := 520.0, gaps: Array = [], tier := T_S, lay := "") -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else float(i) / float(n - 1)
 		var a: float = ang + lerpf(-half, half, u) if half < PI - 0.01 else ang + TAU * float(i) / float(n)
@@ -81,7 +81,10 @@ func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: fl
 				skip = true
 		if skip:
 			continue
-		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), _ice(tier, {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)}))
+		var o := {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)}
+		if lay != "":
+			o["lay"] = lay   # 12-22 docs/448 A5：祭鼓压力层记来源（只记账）
+		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), _ice(tier, o))
 
 
 ## ---- 祭鼓（12-03 节奏卡，docs/393 §16.1；11-30 角色：祭司 = 固定节拍像打鼓、逐段加密、末段齐鸣）。
@@ -139,7 +142,7 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	if pos == 0:
 		Sfx.play("shaman_drum_hi", -2.0, 1.0, 0.02)
 		if not e.mv_bars.has(bar):   # 本小节没招结算：重拍上甩链 A
-			_icicles(e, e.pos, a, deg_to_rad(25.0), [7, 9, 11][seg], 30.0, 520.0, [], T_L)   # 重拍 = 大弹
+			_icicles(e, e.pos, a, deg_to_rad(25.0), [7, 9, 11][seg], 30.0, 520.0, [], T_L, "祭鼓")   # 重拍 = 大弹
 		return
 	if pos == 3:
 		Sfx.play("shaman_drum", -10.0, 0.9, 0.03)
@@ -150,13 +153,13 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	var ms: Array = _relay(e)
 	if pos == 1 or ms.is_empty():
 		var na: int = 13   # 12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
-		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0, 520.0, [], T_M)
+		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0, 520.0, [], T_M, "祭鼓")
 		return
 	var path2: Array = [e.pos]
 	for m in ms.slice(0, [2, 3, 4][seg]):
 		var mp2: Vector2 = m.pos
 		path2.append(mp2)
-		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), 5, 16.0, 420.0)   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
+		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), 5, 16.0, 420.0, [], T_S, "祭鼓")   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": path2, "until": g.t + 0.5, "t0": g.t})
@@ -174,18 +177,10 @@ func _relay(e: Dictionary) -> Array:
 
 ## 空拍：压力层停；<33% 奇数小节齐鸣；偶数小节放馈赠球；换位跳（每 ≥10 秒一次，落地不再甩冰棱）
 func _rest(e: Dictionary, seg: int, bar: int) -> void:
+	if e.get("demo_hold", false):
+		return   # 演示（tests/sami_fx_demo --ai）逐招强制出招：空拍的齐鸣 / 馈赠 / 换位跳都不自己放（齐鸣另作一招演，12-22 docs/448 A2）
 	if seg == 2 and bar % 2 == 1:
-		e.move_name = "齐鸣"
-		e.move_t = g.t
-		_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, 12, 30.0, 460.0, [], T_L)
-		var path: Array = [e.pos]
-		for m in _relay(e).slice(0, 6):
-			var mp: Vector2 = m.pos
-			path.append(mp)
-			_icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, 6, 16.0, 360.0)
-		if not e.has("links"):
-			e["links"] = []
-		e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
+		_chorus(e)
 		return
 	if bar % 2 == 0 and e.get("ready_now", true) and e.get("balls", []).is_empty():
 		_gift(e)
@@ -196,8 +191,25 @@ func _rest(e: Dictionary, seg: int, bar: int) -> void:
 		_hop(e, dir.orthogonal() * (1.0 if bar % 4 < 2 else -1.0), 340.0)
 
 
+## 齐鸣（<33% 奇数小节的空拍）：本体一圈 12 枚大弹 + 520 内最多 6 只小怪各一圈 6 枚，冰链同时连上所有小怪
+func _chorus(e: Dictionary) -> void:
+	e.move_name = "齐鸣"
+	e.move_t = g.t
+	_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, 12, 30.0, 460.0, [], T_L)
+	var path: Array = [e.pos]
+	for m in _relay(e).slice(0, 6):
+		var mp: Vector2 = m.pos
+		path.append(mp)
+		_icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, 6, 16.0, 360.0)
+	if not e.has("links"):
+		e["links"] = []
+	e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
+
+
 ## 排第 bar 小节的招：按本幕轮换表挑下一个冷却好的，出招时刻倒推到该小节重拍 − 预警时长
 func _plan(e: Dictionary, bar: int) -> void:
+	if e.get("demo_hold", false):
+		return   # 演示逐招强制出招，不自己排招（12-22 docs/448 A2）
 	if int(e.get("busy_bar", -1)) >= bar:
 		return   # 上一招（寒灾）还占着这一小节
 	var rot: Array = _rotation(e)

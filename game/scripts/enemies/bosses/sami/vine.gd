@@ -617,7 +617,7 @@ func _root_surge(e: Dictionary) -> void:
 		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
-		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI, CLOD)
+		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
 
 
 ## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次
@@ -708,7 +708,7 @@ func _vents_follow(e: Dictionary) -> void:
 		var p: Vector2 = vs[i]
 		if g.t >= float(e.vent_next[i]):
 			e.vent_next[i] = g.t + 6.0
-			_erupt_one(e, p)
+			_erupt_one(e, p, "喷口喷发")
 			if act_i(e) >= 1 and i > 0:
 				var q: Vector2 = vs[i - 1]
 				later(e, 1.3, func():
@@ -721,7 +721,7 @@ func _vents_follow(e: Dictionary) -> void:
 			if p.distance_to(g.ppos) > 90.0 and g.t >= float(e.get("bg_quiet", 0.0)):   # 12-22 §19 #3：出招组的招让路时照样计时、这一排不甩（各口节拍不乱）
 				var a0: float = (g.ppos - p).angle()
 				for sd in [-0.3, 0.0, 0.3]:
-					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4})
+					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4, "lay": "喷口吐弹"})
 	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.2 秒一轮，从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
 	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
 	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
@@ -771,11 +771,11 @@ func _erupt(e: Dictionary) -> void:
 
 
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
-func _erupt_one(e: Dictionary, p: Vector2) -> void:
+func _erupt_one(e: Dictionary, p: Vector2, lay := "") -> void:
 	var w := w_circle(e, p, 130.0, 1.5, 0.15, "")   # 11-30：r85 → 130（锁定 ≥1.45）
 	w.cb = func(_ww):
 		_ignite(e, p, 130.0)
-		_chips(e, p, (g.ppos - p).angle(), 6, PI)
+		_chips(e, p, (g.ppos - p).angle(), 6, PI, {"lay": lay} if lay != "" else {})   # lay：常驻喷发记来源（12-22 docs/448 A5，只记账；招式引爆的不记）
 		if g.foe != null:
 			g.foe.env_blast(p, 130.0, 10.0)
 

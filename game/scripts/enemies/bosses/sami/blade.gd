@@ -287,7 +287,7 @@ func _shock(e: Dictionary) -> void:
 
 ## 一整道弧形刃（12-03：冲击波 / 压力层弧刃共用）：沿弧排一串弹（间距 32，同速同向，受击无敌内只扣一次），画面由 mech_fx._long_wave 按 bb.wv 画成一整道；
 ## L 弧长、bow 弓高、th 粗细、tier 2 中大 / 3 重；grp.big = tier ≥ 3。弧心从 c 朝 a 前出 60
-func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, spd: float, reach: float, tier: int, hold: float) -> void:
+func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, spd: float, reach: float, tier: int, hold: float, lay := "") -> void:
 	var dir := Vector2.from_angle(a)
 	var nv: Vector2 = dir.orthogonal()
 	var grp := {"a": a, "L": L, "bow": bow, "th": th, "hold": hold, "sd": absi(hash(Vector2i(int(g.t * 60.0), int(c.x + a * 100.0)))) % 9973, "big": tier >= 3}
@@ -297,7 +297,10 @@ func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, 
 		var sp: float = f * L * 0.5
 		var fw: float = bow * (1.0 - f * f)
 		var n0: int = g.ebullets.size()
-		shot(e, c + dir * 60.0 + nv * sp + dir * fw, a, spd, tier, _wpct(e), {"hold": hold, "life": maxf(0.6, (reach - 60.0) / spd)})
+		var o := {"hold": hold, "life": maxf(0.6, (reach - 60.0) / spd)}
+		if lay != "":
+			o["lay"] = lay   # 12-22 docs/448 A5：弧刃 / 同行者 / 铺场记来源（只记账）
+		shot(e, c + dir * 60.0 + nv * sp + dir * fw, a, spd, tier, _wpct(e), o)
 		if g.ebullets.size() > n0:
 			var bb: Dictionary = g.ebullets[g.ebullets.size() - 1]
 			bb["wv"] = grp
@@ -611,7 +614,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 		if sp.distance_to(g.ppos) > 110.0:
 			sh2["swing"] = g.t + 0.35
 			# 12-03 协调人：利刃 / 游荡者不再出单颗小月牙（画面按单弹画成红月牙）→ 同行者挥刀改 1 道短弧刃（_arc，弧长 90、中档，画成一整道）
-			later(e, 0.35, func(): _arc(e, sp - (g.ppos - sp).normalized() * 60.0, (g.ppos - sp).angle(), 90.0, 14.0, 8.0, 200.0, 500.0, 2, 0.15))
+			later(e, 0.35, func(): _arc(e, sp - (g.ppos - sp).normalized() * 60.0, (g.ppos - sp).angle(), 90.0, 14.0, 8.0, 200.0, 500.0, 2, 0.15, "同行者"))
 	# 游荡者「铺场」：每 2.6 秒（二幕 2.0）离队长最近的 2 块国度里竖起黑毯之刃，朝队长斩出 40° 刃波（4 道短斩波，飞 340）；队长脚下 120 内的国度不出
 	if _wand(e) and km != null and g.t >= float(e.get("kd_hit", 0.0)) and not _quiet(e):
 		e.kd_hit = g.t + (2.6 if p2 else 3.2)   # 11-30 云端：游荡者胜率 50%（目标 56–73 / 78–95）→ 2.6 / 2.0 放到 3.2 / 2.6
@@ -622,7 +625,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 			if (k2.pos as Vector2).distance_to(g.ppos) < 120.0:
 				continue
 			var kp: Vector2 = k2.pos
-			later(e, 0.3, func(): _arc(e, kp - (g.ppos - kp).normalized() * 60.0, (g.ppos - kp).angle(), 140.0, 20.0, 9.0, 190.0, 480.0, 2, 0.2))   # 12-03：3 枚扇弹 → 1 道短弧刃（不成串）
+			later(e, 0.3, func(): _arc(e, kp - (g.ppos - kp).normalized() * 60.0, (g.ppos - kp).angle(), 140.0, 20.0, 9.0, 190.0, 480.0, 2, 0.2, "铺场"))   # 12-03：3 枚扇弹 → 1 道短弧刃（不成串）
 			_fx("beat", kp, (g.ppos - kp).angle(), 1.0)
 			used += 1
 			if used >= 2:
@@ -960,14 +963,14 @@ func _danmaku(e: Dictionary, km) -> void:
 		var a: float = (g.ppos - src).angle()
 		if odd:
 			if p2:
-				_arc(e, src, a - deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)
-				later(e, 0.3, func(): _arc(e, src, (g.ppos - src).angle() + deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25))
+				_arc(e, src, a - deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25, "弧刃")
+				later(e, 0.3, func(): _arc(e, src, (g.ppos - src).angle() + deg_to_rad(14.0), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25, "弧刃"))
 			else:
-				_arc(e, src, a, 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)
+				_arc(e, src, a, 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25, "弧刃")
 		else:
-			_arc(e, src, a, 260.0, 32.0, 14.0, 140.0, 600.0, 3, 0.3)
+			_arc(e, src, a, 260.0, 32.0, 14.0, 140.0, 600.0, 3, 0.3, "弧刃")
 			if p2:
-				later(e, 0.35, func(): _arc(e, src, (g.ppos - src).angle(), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25)))
+				later(e, 0.35, func(): _arc(e, src, (g.ppos - src).angle(), 200.0, 26.0, 10.0, 170.0, 600.0, 2, 0.25, "弧刃")))
 
 
 ## 主轴：它的国度碎掉（mech_kingdom._break 通知）；6 秒内碎 3 块 → 踉跄 2.5 秒、受伤 ×1.5

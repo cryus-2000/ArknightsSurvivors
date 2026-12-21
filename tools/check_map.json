@@ -27,6 +27,12 @@
     "route_knight"
    ]
   },
+  "sami_boss": {
+   "scenes": [
+    "sami_boss_load",
+    "sami_boss_demo"
+   ]
+  },
   "enemy": {
    "scenes": [
     "enemy_status",
@@ -354,6 +360,17 @@
    ],
    "why": "干员脚本（共用文件已在 escalate 里升级）",
    "ops": "stem"
+  },
+  {
+   "glob": "game/scripts/enemies/bosses/sami/**",
+   "groups": [
+    "core",
+    "boss",
+    "prot",
+    "repro",
+    "sami_boss"
+   ],
+   "why": "萨米 Boss 脚本：另跑脚本加载 + 演示冒烟（docs/448 A7）"
   },
   {
    "glob": "game/scripts/enemies/bosses/**",
@@ -774,6 +791,18 @@
     "op_shared"
    ],
    "why": ""
+  },
+  {
+   "glob": "game/themes/sami/data/enemies.json",
+   "groups": [
+    "core",
+    "enemy",
+    "boss",
+    "repro",
+    "smoke-sample",
+    "sami_boss"
+   ],
+   "why": "萨米敌人数据（含 Boss 招式参数）：另跑萨米 Boss 脚本加载 + 演示冒烟（docs/448 A7）"
   },
   {
    "glob": "game/themes/*/data/{waves,enemies,enemy_pixels,enemy_redraw}.json",
