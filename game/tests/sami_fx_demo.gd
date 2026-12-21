@@ -407,6 +407,10 @@ func _ai_group(key: String) -> void:
 			m.maxhp = 1e6
 			g.enemies.append(m)
 	g.ppos = O + Vector2(0, 220)
+	for a3 in OS.get_cmdline_user_args():
+		if a3.begins_with("--free="):
+			await _free_run(key, bs, float(a3.substr(7)))   # 12-22 docs/448 第三步补充：真 AI 选招量具
+			return
 	var plan: Array = []
 	for b in bs:
 		var sc = g.bai.boss(b.type)
@@ -500,7 +504,8 @@ func _ai_group(key: String) -> void:
 						b["press_act"] = sc.act_i(b)
 				_ai_prep(b, str(it[1]))
 				var dv: Vector2 = g.ppos - b.pos
-				var busy: float = float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
+				# 12-22 第三步补充 P0：走 sami_boss.cast（共用出招入口），§19 #3 让路和正式局一样由招自己记，演示不再补写 bg_quiet
+				var busy: float = float(sc.cast(b, [str(it[1]), 0.0, 0.0, 9999.0, it[2]], dv.normalized(), dv.length())) if sc.has_method("cast") else float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
 				if busy < 0.0 and b.type not in ["will", "lead"]:
 					# 12-22 docs/448 A1：放不出（定点引爆等处刑后的空拍、三跳等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
 					if try_t0 < 0.0:
@@ -607,6 +612,177 @@ func _ai_group(key: String) -> void:
 	print("SAMI_FX_DEMO_AI group=%s moves=%d" % [key, plan.size()])
 
 
+## ---- 12-22 docs/448 第三步补充：「真 AI 选招」量具（--free=<每幕秒数>，配 --ai --boss=<组>）。
+## 不强制出招、不挡 Boss 自己挑招（pick / 出招组 / 主拍 / 双王导演都照正式局），按幕各跑 free_s 秒（每幕先空跑 4 秒不计，回荡段 6 秒），
+## 队长同演示：离最近的 Boss 约 240 绕圈、不掉血。每幕一行 SAMI_FREE：
+##   quiet = §19 #3 让路（bg_quiet）占比；bul = 同屏 Boss 弹（镜头视野内）均值 / 峰值；lay = 只算带 lay 的压力层·常驻层；
+##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（冷却表 cds 变动；藤蔓主拍按 vb_n 记「主拍」）。
+## 让路 0 档对 1 档：加 --bal=boss/<knob>_bg_quiet=0；视野同 §7：--bal=render/view_h_desk=1920
+func _free_acts(key: String) -> Array:
+	match key:
+		"twin":
+			return ["一幕", "二幕", "三幕"]
+		"cresson":
+			return ["一幕", "二幕", "三幕", "回荡段"]
+	return ["一幕", "二幕"]
+
+
+## 换幕：清掉上一幕留在场上的弹 / 预警，卡点清空（不让 act_max / 阶段护盾插手），幕内计时归零；返回这一幕先空跑几秒
+func _free_set_act(bs: Array, key: String, ai: int) -> float:
+	for eb in g.ebullets:
+		eb.life = 0.0
+	g.warns = g.warns.filter(func(w): return not bs.any(func(b): return is_same(w.owner, b)))
+	for b in bs:
+		b["gates"] = []
+		b["last_done"] = true
+		b["act_t"] = 0.0
+		match key:
+			"twin":
+				b.hp = float(b.maxhp) * [1.0, 0.5, 0.2][ai]   # 双王按两王合计血量分幕（>66% / >33% / 其余）
+			"cresson":
+				if ai >= 3:
+					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三跳）
+					return 6.0
+				b["gates_passed"] = ai
+			"shaman", "shaman2":
+				b["gates_passed"] = ai
+				b.hp = float(b.maxhp) * (1.0 if ai == 0 else 0.5)
+			_:
+				b["gates_passed"] = ai
+	return 4.0
+
+
+func _free_run(key: String, bs: Array, free_s: float) -> void:
+	var prev_p: Vector2 = g.ppos
+	var acts: Array = _free_acts(key)
+	for ai in acts.size():
+		var t_cnt: float = g.t + _free_set_act(bs, key, ai)
+		var t_end: float = t_cnt + free_s
+		var fr := 0
+		var qf := 0
+		var bsum := 0
+		var bpk := 0
+		var lsum := 0
+		var lpk := 0
+		var lay_n := {}
+		var lay_r := {}
+		var lay_last := {}
+		var mv := {}
+		var cds0 := {}
+		var vb0 := {}
+		while g.t < t_end:
+			var t_prev: float = g.t
+			g.t += DT
+			g.hp = g.max_hp
+			g.zone_r = 2400.0
+			g.zone_next_r = 2400.0
+			g.invuln = maxf(0.0, g.invuln - DT)
+			g.state = g.S.PLAY
+			var foc: Dictionary = bs[0]
+			for b in bs:
+				if not b.dead and b.pos.distance_to(g.ppos) < foc.pos.distance_to(g.ppos):
+					foc = b
+			var rel: Vector2 = g.ppos - foc.pos
+			if rel.length() < 1.0:
+				rel = Vector2(0, 1)
+			var sgn: float = 1.0 if int(g.t / 6.0) % 2 == 0 else -1.0
+			var tang: Vector2 = rel.normalized().orthogonal() * sgn
+			var radial: Vector2 = rel.normalized() * clampf((240.0 - rel.length()) / 120.0, -1.0, 1.0)
+			var np: Vector2 = g.ppos + (tang * 0.75 + radial).limit_length(1.0) * 150.0 * DT
+			if np.length() > 470.0:
+				np = np.normalized() * 470.0
+			g.ppos = np
+			g.pvel = (g.ppos - prev_p) / DT
+			prev_p = g.ppos
+			g.doc_pos = g.ppos + Vector2(10, 35)
+			for b in bs:
+				b["demo_hold"] = false
+				if b.type == "cresson":
+					for dv in b.get("devs", []):
+						dv.cd = 1e9   # 同演示：稳定设施不被队长路过触发
+						dv.charge = -1.0
+			g.enemies_sys.build_grid()
+			var nfx: int = g.fx.size()
+			g.enemies_sys.update(DT)
+			g.vfx.mark_enemy_fx(nfx)
+			g.shots.step(DT)
+			g.tele.update_warns(DT)
+			var counting: bool = g.t >= t_cnt
+			for b in bs:
+				var cd: Dictionary = b.get("cds", {})
+				var old: Dictionary = cds0.get(int(b.id), {})
+				for k in cd:
+					if counting and float(cd[k]) > float(old.get(k, -1e9)) + 0.001:
+						var mk: String = (str(b.type) + ":" + str(k)) if bs.size() > 1 else str(k)
+						mv[mk] = int(mv.get(mk, 0)) + 1
+				cds0[int(b.id)] = cd.duplicate()
+				var vb: int = int(b.get("vb_n", 0))
+				if counting and vb > int(vb0.get(int(b.id), vb)):
+					mv["主拍"] = int(mv.get("主拍", 0)) + vb - int(vb0.get(int(b.id), vb))
+				vb0[int(b.id)] = vb
+			if counting:
+				fr += 1
+				if g.t < float(bs[0].get("bg_quiet", 0.0)):
+					qf += 1
+				var vh: Vector2 = Vector2(640, 360) / g.cam.zoom.x
+				var on := 0
+				var lon := 0
+				var seen := {}
+				for eb in g.ebullets:
+					if eb.life <= 0.0:
+						continue
+					var ly: String = str(eb.get("lay", ""))
+					var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
+					if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
+						on += 1
+						if ly != "":
+							lon += 1
+					if ly != "" and float(eb.get("born", -1.0)) > t_prev:
+						lay_n[ly] = int(lay_n.get(ly, 0)) + 1
+						seen[ly] = true
+				for ly in seen:
+					if g.t - float(lay_last.get(ly, -99.0)) >= 0.25:
+						lay_r[ly] = int(lay_r.get(ly, 0)) + 1
+					lay_last[ly] = g.t
+				bsum += on
+				bpk = maxi(bpk, on)
+				lsum += lon
+				lpk = maxi(lpk, lon)
+			g.enemies_sys.update_status(DT)
+			g.enemies = g.enemies.filter(func(e): return not e.dead)
+			title.text = "%s · %s（真 AI）" % [str(AI_GROUPS[key][1]), str(acts[ai])]
+			g.vfx.update(DT)
+			g.fx = g.fx.filter(func(f): return f.life > 0.0)
+			for op in g.squad.ops:
+				op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
+				op.anim_t += DT
+			g.cam.zoom = base_zoom
+			var mid: Vector2 = g.ppos
+			for b in bs:
+				mid += b.pos
+			var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+			g.view_override = cam_p
+			g.cam.position = cam_p
+			g.world.update_visuals(DT)
+			g.cam.position = cam_p
+			g.view_override = cam_p
+			g.queue_redraw()
+			g.fx_add.queue_redraw()
+			g.fg.queue_redraw()
+			if g.foe_top != null:
+				g.foe_top.queue_redraw()
+			await get_tree().process_frame
+		var pm: float = 60.0 / maxf(1.0, free_s)
+		var lays := {}
+		for ly in lay_n:
+			lays[ly] = [snappedf(float(lay_r.get(ly, 0)) * pm, 0.1), snappedf(float(lay_n[ly]) * pm, 0.1)]
+		var mvs := {}
+		for k in mv:
+			mvs[k] = snappedf(float(mv[k]) * pm, 0.1)
+		print("SAMI_FREE group=%s act=%s secs=%d quiet=%.2f bul_mean=%.1f bul_pk=%d lay_mean=%.1f lay_pk=%d lays=%s moves=%s" % [key, str(acts[ai]), int(free_s),
+			float(qf) / maxf(1.0, float(fr)), float(bsum) / maxf(1.0, float(fr)), bpk, float(lsum) / maxf(1.0, float(fr)), lpk, JSON.stringify(lays), JSON.stringify(mvs)])
+
+
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空
 func _sami_load() -> void:
 	var fails := 0
@@ -666,9 +842,9 @@ func _ai_prep(b: Dictionary, nm: String) -> void:
 				b.blink_t = maxf(float(b.blink_t), g.t + 3.0)
 
 
-## 强制出招后补上正式选招会写的东西：雪祀 mv_until / mv_bars（第 2 拍减半、出招那一小节的重拍让路，同 _plan / _cast），
-## 藤蔓出招组 / 克雷松出招后的 bg_quiet（常驻层让路，同 _group_pick / step）
-func _ai_after(sc, b: Dictionary, nm: String, busy: float) -> void:
+## 强制出招后补上正式选招会写的东西：雪祀 mv_until / mv_bars（第 2 拍减半、出招那一小节的重拍让路，同 _plan / _cast）。
+## 藤蔓 / 克雷松 / 游荡者的 §19 #3 让路改由 sami_boss.cast 记（12-22 第三步补充 P0），这里不再补写
+func _ai_after(sc, b: Dictionary, _nm: String, busy: float) -> void:
 	b.busy_t = g.t + busy + 0.3
 	match str(b.type):
 		"shaman", "shaman2":
@@ -679,11 +855,6 @@ func _ai_after(sc, b: Dictionary, nm: String, busy: float) -> void:
 				var k1: int = int(floor((g.t + busy - float(b.bar0)) / span))
 				for bar in range(k0, maxi(k0, k1) + 1):
 					b.mv_bars[bar] = true
-		"vine", "vine2":
-			if nm in ["大地之怒", "缠绕", "地火", "盘根"]:
-				b["bg_quiet"] = g.t + busy + MCD.REC1 + 1.5
-		"cresson":
-			b["bg_quiet"] = g.t + busy + 1.5
 
 
 func _src_new(t0: float) -> Dictionary:

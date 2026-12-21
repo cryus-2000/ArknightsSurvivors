@@ -63,6 +63,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 		g.ebullets[g.ebullets.size() - 1]["lay"] = str(o.lay)   # 12-22 docs/448 A5：压力层 / 常驻层的弹记来源（演示 SAMI_FX_DEMO_SRC 按来源分开计数）；只记账，不影响判定和画面
 	if g.ebullets.size() > n0:
 		g.ebullets[g.ebullets.size() - 1]["bpct"] = pct   # 12-22 docs/448 D2：原始 pct（只记账）；shot_pool 命中时设 bench_pct / bench_lay，测试台单发分布按 pct 和来源分开
+	if str(e.get("q_cx", "")) != "":
+		quiet_to(e, g.t + float(o.get("hold", 0.0)) + QUIET_TAIL)   # §19 #3 A 档：本招的弹显形放出后 1.5 秒（见 cast）
 
 
 func ring(e: Dictionary, c: Vector2, n: int, spd: float, tier: int, pct: float, gaps: Array = [], a0 := 0.0, o := {}) -> void:
@@ -175,10 +177,12 @@ func obst_at(e: Dictionary, p: Vector2, pad := 0.0) -> bool:
 func later(e: Dictionary, delay: float, f: Callable) -> void:
 	if not e.has("sq"):
 		e["sq"] = []
-	e.sq.append([g.t + delay, f])
+	e.sq.append([g.t + delay, f, str(e.get("q_cx", ""))])   # 第 3 项：出招上下文（§19 #3 让路，见 cast）
 
 
 func tick(e: Dictionary, dt: float) -> void:
+	e["q_cx"] = ""   # 出招上下文只在同步调用里有效（cast / later 回调 / 预警结算回调各自设回），每帧开头清一次防残留
+	e["q_dt"] = dt
 	if str(e.type) in ["will", "lead", "cresson", "khan", "lion"]:
 		e["shot_cap"] = 320   # 11-30 结局 Boss 密度目标：均值 ≥60、峰值 ≥200（docs/393 §15.11）
 	MC.step_shots(g, e, dt)
@@ -193,7 +197,9 @@ func tick(e: Dictionary, dt: float) -> void:
 		e.sq = keep
 		for it in due:
 			if not e.dead and not e.get("coma", false):
+				e["q_cx"] = str(it[2]) if (it as Array).size() > 2 else ""
 				(it[1] as Callable).call()
+				e["q_cx"] = ""
 	if act_i(e) >= 1:
 		_tint2(e, tint2_col)
 
@@ -213,7 +219,7 @@ func pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 		cand.append(m)
 	cand.sort_custom(func(x, y): return float(e.used_t.get(str(x[0]), -1.0)) < float(e.used_t.get(str(y[0]), -1.0)))
 	for m in cand:
-		var busy: float = float((m[4] as Callable).call(e, dir, dist))
+		var busy: float = cast(e, m, dir, dist)
 		if busy < 0.0:
 			continue
 		_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
@@ -239,8 +245,56 @@ func demo_moves(e: Dictionary) -> Array:
 func force_move(e: Dictionary, nm: String, dir: Vector2, dist: float) -> bool:
 	for m in all_moves(e):
 		if str(m[0]) == nm:
-			return float((m[4] as Callable).call(e, dir, dist)) >= 0.0
+			return cast(e, m, dir, dist) >= 0.0   # 12-22 第三步补充 P0：走共用出招入口，BOSSMOVES / 演示也让路
 	return false
+
+
+## ---- §19 #3 背景弹让路 A 档（12-22 docs/448 第三步补充 P0，协调人定）：
+## 只给大招 / 合招 / 带弹图案的招让路（子类 quiet_moves 列招名），短的纯预警招不让。静场 = 出招 → 本招最后一段结算后 1.5 秒：
+## 招函数里建的预警和弹，连同 later 延后段、预警结算回调里补的段（冲击波、收尾小斩、连锁喷发…），都带着出招的招名（e.q_cx），
+## 各自把 bg_quiet 推到「结算 + 1.5」（预警 = 到点，弹 = 显形放出）；出招当帧先按占用时间垫底。
+## 让路期间压力层暂停计时（q_hold：到点时刻往后挪，不丢轮次、结束后也不扎堆补发）。
+## boss/<knob_key>_bg_quiet：1 = A 档（缺省暂定），0 = 关（不让路，压力层照常出，同 main）。pick / force_move / 各只出招组都走 cast，
+## BOSSMOVES 和演示同样让路。双王由 _quiet_both 按招预先算好（同一档），雪祀用祭鼓节奏卡的「招式在场第 2 拍减半」当让路，不走这里
+const QUIET_TAIL := 1.5
+
+
+func quiet_moves(_e: Dictionary) -> Array:
+	return []
+
+
+func quiet_on(e: Dictionary) -> bool:
+	return Bal.v("boss/" + knob_key(e) + "_bg_quiet", 1.0) > 0.5
+
+
+func quiet_now(e: Dictionary) -> bool:
+	return g.t < float(e.get("bg_quiet", 0.0))
+
+
+func quiet_to(e: Dictionary, t: float) -> void:
+	e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), t)
+
+
+## 压力层让路：让路中把到点时刻 e[key] 往后挪这一帧的 dt（暂停计时），返回 true = 这一帧不出
+func q_hold(e: Dictionary, key: String) -> bool:
+	if not quiet_now(e):
+		return false
+	if e.has(key):
+		e[key] = float(e[key]) + float(e.get("q_dt", 0.0))
+	return true
+
+
+## 共用出招入口：m = [名, 冷却, 最近, 最远, 函数]；返回招函数的占用（<0 = 放不出）
+func cast(e: Dictionary, m: Array, dir: Vector2, dist: float) -> float:
+	var nm: String = str(m[0])
+	var q0: String = str(e.get("q_cx", ""))
+	var qm: String = nm if nm in quiet_moves(e) and quiet_on(e) else ""
+	e["q_cx"] = qm
+	var busy: float = float((m[4] as Callable).call(e, dir, dist))
+	if busy >= 0.0 and qm != "":
+		quiet_to(e, g.t + busy)   # 出招当帧先按占用垫底（只在 later 里出段的招，到点前也算在静场里）
+	e["q_cx"] = q0
+	return busy
 
 
 ## ---- 受伤倍率：脆弱窗口 vuln(e, 秒, 倍率) + 子类 base_taken
@@ -429,6 +483,10 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 		if shape == "line" and str(e.type) in ["blade", "wanderer"]:
 			d["mark_rim"] = false   # 12-07 协调人审片（游荡者 3:44 / 3:51 / 4:11）：敌方标记外缘在长条上是直角细线框（12-03 已否）；判定范围由统一预警实底 + 收缩边交代
 	var w: Dictionary = super(e, shape, dur, d)
+	var qc: String = str(e.get("q_cx", ""))
+	if qc != "":
+		w["q_cx"] = qc   # telegraph._resolve 调结算回调时把出招上下文设回去（回调里补的段也算本招）
+		quiet_to(e, g.t + float(w.dur) + QUIET_TAIL)   # §19 #3 A 档：这一段结算后 1.5 秒（见 cast）
 	# 出手帧对齐（docs/429 第 6 项 A④）：结局 Boss 带名字的招式预警自动按结算时刻 pose（只写画面字段 sfx_pose，不抽随机数）；
 	# 脚本已先手写了 pose 且还没出手的不覆盖；利刃 / 游荡者由 mech_fx 自己对齐，雪祀每招已手写
 	if str(e.type) in POSE_AUTO and str(w.get("name", "")) != "" and float(w.dur) > 0.25:

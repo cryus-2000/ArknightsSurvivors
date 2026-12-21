@@ -212,13 +212,18 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 	while not q.is_empty():
 		var m: Array = q.pop_front()
 		e.grp = q
-		var busy: float = float((m[4] as Callable).call(e, dir, dist))
+		var busy: float = cast(e, m, dir, dist)   # 12-22 第三步补充 P0：共用出招入口（§19 #3 A 档按招让路，见 quiet_moves）
 		if busy >= 0.0:
 			_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
 			e.busy_t = g.t + busy + MC.REC1
-			e["bg_quiet"] = float(e.busy_t) + 1.5   # 12-22 §19 #3：出招组的招出手到占用结束 + 1.5 秒，常驻直线熔岩团让路（主拍藤鞭 3 秒一拍，不算）
 			return
 	e.grp = []   # 12-03：组外不再按表补招，空档留给主拍藤鞭
+
+
+## §19 #3 A 档让路的招（12-22 第三步补充 P0）：大地之怒（崩土块 + 引爆近处熔岩口，静场盖到连锁喷发的余波）、地火 / 盘根（大范围 / 弹图案）；
+## 缠绕是短的纯预警招、主拍藤鞭不算招，都不让。让路的层：纠缠常驻直线熔岩团（喷口吐弹）、古老根涌，期间暂停计时
+func quiet_moves(e: Dictionary) -> Array:
+	return ["大地之怒", "盘根"] if _old(e) else ["大地之怒", "地火"]
 
 
 func _count(e: Dictionary) -> void:
@@ -635,9 +640,11 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 ## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
 ## 每 1.5 秒（二幕 1.2；11-30 云端由 1.2 / 1.0 放慢，12-22 docs/448 D1 改正注释）古老根系在队长 0.4 秒后的位置周围破土 5 处（0–110 内，r 45，预警 1.0 / 锁定 ≥0.6），破土时各溅 4 块土块（飞 150）。
 ## 单发：破土 8%、土块 5%（都不吃 pat_x）。压力来源 = 场地。
-## 12-22 docs/448 C3（§19 #3）：出招组的招让路期间（bg_quiet）照常破土，只是不崩土块
+## 12-22 第三步补充 P0（§19 #3 A 档）：本招让路期间暂停计时，整轮（破土 + 土块）顺延（C3 原为「照常破土、只是不崩土块」）
 func _root_surge(e: Dictionary) -> void:
-	if e.get("coma", false) or e.get("under", false) or g.t < float(e.get("rs_t", 0.0)):
+	if e.get("coma", false) or e.get("under", false):
+		return
+	if q_hold(e, "rs_t") or g.t < float(e.get("rs_t", 0.0)):
 		return
 	e.rs_t = g.t + (1.2 if act_i(e) >= 1 else 1.5) / dens_k(e)   # 11-30 云端：古老 47% 偏难 → 1.2 / 1.0 → 1.5 / 1.2；12-22 D1 ÷ boss/<种类>_dens
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
@@ -648,9 +655,7 @@ func _root_surge(e: Dictionary) -> void:
 		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true, "mv": "根涌"})
-		w.cb = func(_ww):
-			if g.t >= float(e.get("bg_quiet", 0.0)):
-				_chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
+		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
 
 
 ## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次
@@ -740,8 +745,11 @@ func _vents_follow(e: Dictionary) -> void:
 			if g.mech("fx") == null:   # 有萨米特效机制时开口动画由 mech_fx._vent_open 画（细橙裂纹读成蜘蛛）
 				g.fx.append({"kind": "gcrack", "pos": np, "r": 50.0, "life": 0.8, "max": 0.8, "col": Color(1.0, 0.45, 0.15), "enemy": true, "opts": {"n": 6}})
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
+	var vq: bool = quiet_now(e)   # 12-22 第三步补充 P0（§19 #3 A 档）：本招让路期间直线熔岩团暂停计时（原来照样计时、这一排不甩）
 	for i in vs.size():
 		var p: Vector2 = vs[i]
+		if vq:
+			e.vent_spit[i] = float(e.vent_spit[i]) + float(e.get("q_dt", 0.0))
 		if g.t >= float(e.vent_next[i]):
 			e.vent_next[i] = g.t + 6.0 / dens_k(e)
 			_erupt_one(e, p, "喷口喷发")
@@ -752,9 +760,9 @@ func _vents_follow(e: Dictionary) -> void:
 					w2.cb = func(_ww):
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
-		if g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
+		if not vq and g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
 			e.vent_spit[i] = g.t + 1.6 / dens_k(e)
-			if p.distance_to(g.ppos) > 90.0 and g.t >= float(e.get("bg_quiet", 0.0)):   # 12-22 §19 #3：出招组的招让路时照样计时、这一排不甩（各口节拍不乱）
+			if p.distance_to(g.ppos) > 90.0:
 				var a0: float = (g.ppos - p).angle()
 				for sd in fan_k([-0.3, 0.0, 0.3], cnt_k(e, 3)):   # 12-22 D1：团数 × boss/<种类>_cnt
 					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4, "lay": "喷口吐弹"})

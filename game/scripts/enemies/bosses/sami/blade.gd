@@ -69,11 +69,14 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_beat(e, km)
 	_hounds(e)
 	_spread(e, dt)
+	if _wand(e):
+		_group_pick(e, ready, dir, dist)   # 12-22 第三步补充 P0：游荡者先出招再跑压力层，出招那一帧压力层就让路（利刃冻结，顺序不动）
+		for k in ["sh_hit", "kd_hit", "dm_t"]:
+			q_hold(e, k)   # §19 #3 A 档：让路期间同行者 / 铺场 / 弧刃暂停计时（不丢轮次、结束后不扎堆补发）
 	_shades(e, km, dt)
 	_danmaku(e, km)
-	var b0: float = float(e.get("busy_t", 0.0))
-	_group_pick(e, ready, dir, dist)
-	_note_quiet(e, b0)
+	if not _wand(e):
+		_group_pick(e, ready, dir, dist)
 
 
 ## ---- 国度总覆盖封顶（12-02 协调人：v10 国度铺成十字 / 米字长臂、横贯半屏）：它自己的国度（脚印 / 引爆 / 猎杀铺的都算）并集面积
@@ -263,7 +266,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 			return
 		var m: Array = q.pop_front()
 		e.grp = q
-		var busy: float = float((m[4] as Callable).call(e, dir, dist))
+		var busy: float = cast(e, m, dir, dist)   # 12-22 第三步补充 P0：共用出招入口（游荡者按招让路；利刃 quiet_moves 为空，行为不变）
 		if busy >= 0.0:
 			_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
 			e.busy_t = g.t + busy + MC.REC1
@@ -519,21 +522,23 @@ func _h_blast(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.3 + BLAST_T
 
 
-## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒（起手 EXEC_T + 0.2），
-## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍。12-22（docs/448 §3）：原写死 +1.1（旧起手 0.9 + 0.2），§15.26 起手改 1.15 后漏改
-## 游荡者另按 docs/393 §19 #3：出招到占用结束后 1.5 秒（bg_quiet，_note_quiet 记）压力层弧刃 / 同行者 / 铺场都不出，本招读得出
+## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒，
+## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍；静场里到点的层顺延到静场结束再出（§15.15.1 原样）。
+## 静场尾：游荡者 EXEC_T + 0.2 = 1.35（§15.26 起手 0.9 → 1.15 后漏改，12-22 docs/448 §3）；利刃冻结，恢复 +1.1（12-22 第三步补充 P0：
+## 改成 1.35 会把两次静场之间的窗口从 2.30 缩到 2.05 秒，一幕同行者 2.2 秒 / 二幕弧刃 2.1 秒一发的层约少 40%，等用户实测，docs/448 §4）。
+## 游荡者另按 docs/393 §19 #3 A 档：本招让路（bg_quiet，sami_boss.cast），期间三层暂停计时（step 里 q_hold）
 func _quiet(e: Dictionary) -> bool:
-	if _wand(e) and g.t < float(e.get("bg_quiet", 0.0)):
+	if _wand(e) and quiet_now(e):
 		return true
 	if g.t >= float(e.get("beat_t", INF)) - 0.6:
 		return true
-	return g.t < float(e.get("beat_at", -INF)) + EXEC_T + 0.2
+	return g.t < float(e.get("beat_at", -INF)) + ((EXEC_T + 0.2) if _wand(e) else 1.1)
 
 
-## 12-22 docs/393 §19 #3（只游荡者；利刃冻结等用户实测）：这一帧出了招（busy_t 变了）→ 占用结束后再静 1.5 秒
-func _note_quiet(e: Dictionary, b0: float) -> void:
-	if _wand(e) and float(e.get("busy_t", 0.0)) != b0:
-		e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), float(e.busy_t) + 1.5)
+## §19 #3 A 档让路的招（12-22 第三步补充 P0）：游荡者四招都在大斩落下时甩一道冲击波（弹图案），国度蔓延只铺地、不让；
+## 利刃冻结，不让路（只有处刑静场）
+func quiet_moves(e: Dictionary) -> Array:
+	return ["雾中突袭", "黑毯·回旋", "国度猎斩", "皇帝的猎杀"] if _wand(e) else []
 
 
 ## ---- 同行者（11-30，docs/393 §15.9；关卡「利刃所指」：「它为死亡铺就了黑色的地毯，杀不死它的，都将与它同行」）：

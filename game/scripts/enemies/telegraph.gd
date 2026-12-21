@@ -349,7 +349,13 @@ func _resolve(w: Dictionary) -> void:
 	if w.act=="knight_seed": return # The spear landing, not release, emits the impact and pillar warnings.
 	var dv := Vector2.from_angle(w.ang)
 	if w.has("cb"):
+		var qc = w.get("q_cx")   # 萨米 §19 #3 让路（sami_boss.cast）：结算回调里补的段仍记在出招的招名下
+		var qp = e.get("q_cx", "")
+		if qc != null:
+			e["q_cx"] = qc
 		(w.cb as Callable).call(w)   # 主题 Boss 脚本的结算回调（萨米 sami_boss.gd：结算时补弹幕 / 铺地块）；之后照常按 act 结算
+		if qc != null:
+			e["q_cx"] = qp
 	if float(w.get("shake", 0.0)) > 0.0 and g.ult != null:
 		g.ult.shake(float(w.shake), Bal.v("fx/boss_shake_t", 0.12))   # 脚本标了 shake 的重击（萨米砸地类大招，docs/429 第 6 项 C2）：结算轻震，只动镜头
 	if w.act == "final_attack":

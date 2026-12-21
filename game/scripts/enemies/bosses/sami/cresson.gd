@@ -16,7 +16,6 @@ const CP_R := 320.0
 const DEV_R := 250.0
 const LAND_R := 250.0
 const ORDER := [0, 2, 4, 1, 5, 3]   # 12-22：每跳隔点（554 / 640）；原 [0,2,4,1,3,5] 从 5 回 0 是相邻点（320），不合 §12.4「隔点跳」和 359 §2.6 注 2「单跳 ≥450」
-const BG_QUIET := 1.5   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒，星屑不冒新的一对
 # 12-22 docs/448 C2（§19 #5 落点防重叠 / §14.9 / §12.4）
 const SOW_GAP := 90.0     # 播种：第 2 簇离第 1 簇任一圈的下限
 const RING_GAP := 110.0   # 播种·环：队长脚下那簇离两个检查点簇的下限
@@ -70,19 +69,15 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_jump(e)
 	_tick_bands(e)
 	_tick_implode(e)
-	_stardust(e)
 	_tick_scissor(e)
 	_tick_hex(e, dt)
 	_tick_tomb(e, dt)
 	_tick_devs(e)
-	if e.has("jump"):
-		return   # 空中不出招
-	if not _offbeat(e):
-		return   # 错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
-	var b0: float = float(e.get("busy_t", 0.0))
-	pick(e, ready, dir, dist)
-	if float(e.get("busy_t", 0.0)) != b0:
-		e["bg_quiet"] = float(e.busy_t) + BG_QUIET
+	# 空中不出招；错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
+	if not e.has("jump") and _offbeat(e):
+		pick(e, ready, dir, dist)
+	# 12-22 第三步补充 P0：星屑挪到出招之后（原来在前，出招 / 三跳起手那一帧星屑先放，复核：回荡段剩下的星屑约 95% 出在选招帧）
+	_stardust(e)
 
 
 ## ---- 错拍（11-30 角色节奏「虚空」：主拍 = 闪现落地，招式只落在两次落地之间的半拍上，再由回荡 0.8 秒后重放 → 主拍 / 半拍 / 回声三层错开）。
@@ -101,11 +96,11 @@ func _offbeat(e: Dictionary) -> bool:
 func _stardust(e: Dictionary) -> void:
 	if e.get("coma", false) or e.has("jump"):
 		return
+	if q_hold(e, "sd_t"):
+		return   # 12-22 第三步补充 P0（§19 #3 A 档）：本招让路期间暂停计时（原来照样计时、这一对不冒，二、三幕星屑几乎删光）
 	if g.t < float(e.get("sd_t", 0.0)):
 		return
 	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6) / dens_k(e)   # 12-07 协调人审片（25 秒后紫弹 + 苗圃铺满）：回到 1.6 / 1.2 秒（11-30 曾压到 1.2 / 0.9）
-	if g.t < float(e.get("bg_quiet", 0.0)):
-		return   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒照样计时、这一对不冒（招式图案读得出）
 	var km = kingdoms()
 	if km == null:
 		return
@@ -724,9 +719,16 @@ func _tri_go(e: Dictionary) -> void:
 	if e.has("jump") or e.get("coma", false):
 		return
 	e.echo_n = 0
+	var q0: String = str(e.get("q_cx", ""))
+	e["q_cx"] = "三跳" if quiet_on(e) else ""   # 不走招式表，同 cast 记出招上下文：三个落点圈结算后 1.5 秒都让路
 	_triple_go(e)
+	e["q_cx"] = q0
 	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 0.5)
-	e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), float(e.busy_t) + BG_QUIET)
+
+
+## §19 #3 A 档让路的招（12-22 第三步补充 P0）：有弹图案或大范围的招；双击 / 裂隙 / 播种 / 花瓣风这类短预警、铺地的招不让
+func quiet_moves(_e: Dictionary) -> Array:
+	return ["回荡", "无之花", "剪枝", "阖眼", "播种·环", "维度回荡", "三跳"]
 
 
 func _triple_go(e: Dictionary) -> float:
