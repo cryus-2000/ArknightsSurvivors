@@ -96,8 +96,8 @@ func setup() -> void:
 		targets.append(e)
 		g.bosses.append(e)
 		g.boss = e
-		if g.spawner.is_final_boss_type(id):
-			g.final_boss = e
+		if g.spawner.is_final_boss_type(id) and g.final_boss == null:
+			g.final_boss = e   # 双 Boss 组（B17 起两王都是最终 Boss）记第一位，同正式局 spawner（group[0]）
 		if int(config.get("phase", 1)) == 2:
 			g.bai.setup_preview_phase2(e)
 	if targets.size() == 2:

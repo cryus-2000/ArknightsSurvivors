@@ -11,6 +11,7 @@ const DT := 1.0 / 30.0
 const O := Vector2(0, 0)
 const MCD = preload("res://scripts/enemies/mid_cards.gd")
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 const BLADE_MOVES := ["斩击·竖刃", "投刃·切雾", "国度爆发", "黑毯", "追猎·卷毯", "国度刃雨"]   # docs/393 §11.2 新招
 const KINGDOM_SEGS := ["国度爆发", "国度刃雨"]   # 这几镜先摆 3 块它的国度
 
@@ -83,6 +84,12 @@ func _ready() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 2)
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	overlay.add_child(title)
+	if "--twin_hp" in OS.get_cmdline_user_args():
+		_twin_hp()
+		g.queue_free()
+		await get_tree().process_frame
+		get_tree().quit()
+		return
 	if "--sami_load" in OS.get_cmdline_user_args():
 		_sami_load()
 		g.queue_free()
@@ -781,6 +788,23 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			mvs[k] = snappedf(float(mv[k]) * pm, 0.1)
 		print("SAMI_FREE group=%s act=%s secs=%d quiet=%.2f bul_mean=%.1f bul_pk=%d lay_mean=%.1f lay_pk=%d lays=%s moves=%s" % [key, str(acts[ai]), int(free_s),
 			float(qf) / maxf(1.0, float(fr)), float(bsum) / maxf(1.0, float(fr)), bpk, float(lsum) / maxf(1.0, float(fr)), lpk, JSON.stringify(lays), JSON.stringify(mvs)])
+
+
+## 12-22 docs/448 第三步补充 B17：两王 10:00 登场血量（按难度预设；局内成长 enemy_hp_mult 记 1、不带危机合约），
+## 现行（路加也按最终 Boss）一行，另按「路加算中期 Boss」（× hp_mid × mid_boss_hp ÷ hp_final ÷ final_boss_hp）折回改前
+func _twin_hp() -> void:
+	g.t = 600.0
+	g.enemy_hp_mult = 1.0
+	for i in D.DIFF_PRESETS.size():
+		g.dmod = D.dmod_for_preset(i)
+		var k: Dictionary = g.spawner.new_enemy("khan", O)
+		var l: Dictionary = g.spawner.new_enemy("lion", O)
+		var fin_k: float = Bal.v("boss/hp_final", 1.0) * float(g.dmod.get("final_boss_hp", 1.0))
+		var mid_k: float = Bal.v("boss/hp_mid", 1.0) * float(g.dmod.get("mid_boss_hp", 1.0))
+		var l_old: float = float(l.maxhp) / fin_k * mid_k if g.spawner.is_final_boss_type("lion") else float(l.maxhp)
+		print("SAMI_TWIN_HP preset=%s boss_hp=%.3f final_boss_hp=%.3f mid_boss_hp=%.4f khan=%.0f lion_now=%.0f lion_old=%.0f lion_final=%s" % [
+			str(D.DIFF_PRESETS[i].name), float(g.dmod.get("boss_hp", 1.0)), float(g.dmod.get("final_boss_hp", 1.0)), float(g.dmod.get("mid_boss_hp", 1.0)),
+			float(k.maxhp), float(l.maxhp), l_old, str(g.spawner.is_final_boss_type("lion"))])
 
 
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空

@@ -3,7 +3,8 @@
 ##   一幕「对峙」（>66%）：轮流单打。主攻王追人出整套招，牵制王退回自己的营地（西 = 哈兰、东 = 路加）只放小件；
 ##       主攻 9 秒后蓄大招（征服 / 敕令，r240，2.8 秒），牵制王起身走来接手 = 借刀；砸完换手。
 ##   二幕「分兵」（66–33%）：两王都上场，哈兰压近、路加控场（离队长 300–420）；合击「影下冲阵」「沙漏鞭笞」；每 15 秒双大招互瞄对方。
-##   三幕「两军」（<33%）：开幕「两军」对冲一次；流沙河；新合招「对决」（每 12 秒，两王相向冲锋 460、撞后沙浪、后仰 1.5 秒）。
+##   三幕「两军」（<33%）：流沙河；新合招「对决」（每 12 秒，两王相向冲锋 460、撞后沙浪、后仰 1.5 秒，受伤总倍率约 ×1.82；交汇点在大招圈里时 3.5 秒，见 _duel）。
+##       （12-03 §16.7 开幕「两军」对冲已删，只留开场延时；12-22 第三步补充改正注释）
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
 ## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 90 px/秒慢慢追队长（比走路慢），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
@@ -106,6 +107,10 @@ func _role(e: Dictionary, c: Dictionary, m) -> String:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
+	if float(e.get("channel", 0.0)) > 0.0:
+		# 12-22 第三步补充 B16：蓄力站定（channel，_start_ult / _final_ult 写）要逐帧递减（同 lead.gd）。原来只写不减：boss_ai 的 ready 恒假，
+		# 每王放过第一次大招后 pick 再不出招（二重奏 / 二三幕招表实战不出），enemies 通用移动也一直停步（哈兰不再走近、决胜移速无效）
+		e.channel = maxf(0.0, float(e.channel) - dt)
 	if not e.get("decisive", false):
 		e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（缺省 1）；决胜时 _go_decisive 另乘 decisive.cd_k
 	var quiet: bool = quiet_now(e)   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
@@ -415,8 +420,10 @@ func all_moves(e: Dictionary) -> Array:
 			["天途", 10.0, 0.0, 9999.0, _skyway], ["流沙", 14.0, 0.0, 9999.0, _m_river],
 			["对决", 12.0, 0.0, 9999.0, _m_duel], ["征服", 12.0, 0.0, 9999.0, _m_ult]]
 	else:
-		# 12-22：逆历挪到历盘后面。逆历倒放的是历盘的弹（_lion_shot）；§19 #4 全弹 no_extend 后，历盘弹按寿命约 5 秒散掉，
-		# 演示（sami_fx_demo --ai）/ BOSSMOVES 按这张表顺序放，原来隔 13 秒凑不够 3 颗、逆历放不出。实战三幕招表 [逆历, 历盘, 瞬身] 本来就是历盘后 1–3.5 秒接逆历
+		# 12-22：逆历挪到历盘后面。逆历倒放的是历盘的弹（_lion_shot）；历盘弹按寿命散掉（显形 0.5 + 飞 3.625，6 层在 0–2.5 秒放出，最后一层约 6.6 秒散），
+		# 演示（sami_fx_demo --ai）/ BOSSMOVES 按这张表顺序放（招间隔 max(占用, 1) + 1.4，历盘后 3.8 秒），原来隔 13 秒凑不够 3 颗、逆历放不出。
+		# 实战三幕招表 [逆历, 历盘, 瞬身]：逆历要场上还有 ≥3 颗路加记下的弹才放得出（否则轮到下一招）；历盘占用 2.4 秒、二重奏换手 1.4 秒，
+		# 一般在历盘起手后 2.8–4.4 秒（哈兰拖到 3 秒末才出手时 5.8 秒）才轮到逆历（12-22 第三步补充改正：原写「历盘后 1–3.5 秒接逆历」不成立）
 		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
 			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
 	return a
@@ -475,6 +482,14 @@ func on_lethal(e: Dictionary) -> bool:
 	if not bool(D.ENEMIES[e.type].get("first_down_reward", true)) and mate_of(e) != null:
 		e.xp = 0.0
 	return false
+
+
+## 12-22 docs/448 第三步补充 B17：先倒下的是 g.final_boss（正式局 = 哈兰，spawner 记 group[0]）而另一位还在 → final_boss 交给剩下那位。
+## 原来哈兰先倒时 game.gd 按 final_boss.dead 当帧判胜，路加的定格演出和决胜整段不演（测试台也按 S.WIN 记胜）
+func on_kill(e: Dictionary) -> void:
+	var m = mate_of(e)
+	if g.final_boss != null and is_same(g.final_boss, e) and m is Dictionary and not m.dead:
+		g.final_boss = m
 
 
 ## 哈兰【战意】：每打中队长一次 +1 层（最多 10），4 秒没打中清零；战意鞭笞的间隔随层数缩短
@@ -652,7 +667,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 					continue
 				for j in 2:   # 12-07：每组 3 → 2 枚
 					var a: float = cm + TAU / 24.0 * (float(j) - 0.5)
-					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 4.6}))   # life 3.8 → 4.6：颗数砍半后峰值补到最终 Boss 线
+					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 3.625}))   # 12-22 第三步补充（审计 P7 lion）：射程按设计 r80 → 660（160 × 3.625 = 580）；原 4.6（12-07 为补峰值从 3.8 加长）飞到 816，§19 #4 no_extend 后也按寿命散
 	return 2.4
 
 
@@ -826,8 +841,10 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 
 
 ## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460 停 1.2 秒，相向冲锋（约 900 px/秒），
-## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒受伤 ×1.3（再乘破绽 break_mult 1.4，实际约 ×1.82；12-22 docs/448 D1 改正注释）。
-## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒
+## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒，受伤总倍率约 ×1.82
+## （= 平时 GUARD 0.2 × vuln 1.3 ÷ GUARD × 破绽 break_mult 1.4；12-22 第三步补充改正注释，原来只写 ×1.3）。
+## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒。
+## 注：B12（导演起招前查两王空闲）后对决只在两王都没有大招圈时起手、对决硬直里也起不了大招，这一支实战走不到（docs/448 §4 双王项，等用户 / 协调人定）
 func _duel(e: Dictionary, m) -> void:
 	var x: Vector2 = g.combat.arena_clamp(g.ppos, 120.0)
 	var a: float = (e.pos - m.pos).angle()
@@ -874,7 +891,7 @@ func _duel(e: Dictionary, m) -> void:
 func _in_ult(p: Vector2, ks: Array) -> bool:
 	for k in ks:
 		var u = k.get("ult")
-		if u is Dictionary and (u.w.pos as Vector2).distance_to(p) < float(u.w.r):
+		if u is Dictionary and g.combat.ground_d(p, u.w.pos as Vector2) < float(u.w.r):   # 12-22 第三步补充 B20：按地面椭圆判（同画面和队长判定），原来欧氏距离
 			return true
 	return false
 

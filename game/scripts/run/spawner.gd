@@ -1037,6 +1037,8 @@ func is_final_boss_type(type: String) -> bool:
 	for k in D.ENDINGS:
 		if str(D.ENDINGS[k].get("boss", "")) == type:
 			return true
+		if type in D.ENDINGS[k].get("boss_group", []):
+			return true   # 12-22 docs/448 第三步补充 B17：双 Boss 结局的另一位（萨米终始的路加萨尔古斯）也是最终 Boss（血量 / 停刷 / 破绽字 / 金环同哈兰）；目前只有这一个结局写 boss_group
 	return false
 
 
