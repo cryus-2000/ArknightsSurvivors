@@ -112,7 +112,7 @@ static func run_reward(g, won: bool) -> Dictionary:
 	var tide := tide_of(g)
 	var mid := 0
 	for b in g.bosses:
-		if b.dead and not is_same(b, g.final_boss):
+		if b.dead and not is_same(b, g.final_boss) and not b.get("first_down", false):   # 双王先倒下的那位不算中期 Boss（12-22 docs/448 二次复核 twin:F5）
 			mid += 1
 	var base := mini(100, int(g.t / 60.0 * 10.0)) + 20 * mini(mid, 2) + (60 if won else 0)
 	var f := tide_factor(tide)

@@ -86,7 +86,8 @@ static func _dmg(o, mult: float, e = null) -> float:
 	# 后期也打得动；× 这一下的倍率（各接法原倍率）× link/v2_mult。取它和攻击力口径的较大者
 	var b: float
 	if e.boss:
-		b = e.maxhp * (Bal.v("link/v2_final", 0.004) if e == o.g.final_boss else Bal.v("link/v2_boss", 0.01))
+		var fin: bool = is_same(e, o.g.final_boss) or (o.g.spawner != null and o.g.spawner.is_final_boss_type(str(e.get("type", ""))))   # 12-22 docs/448 二次复核 twin:F1：按类型判，双王两位都算最终 Boss
+		b = e.maxhp * (Bal.v("link/v2_final", 0.004) if fin else Bal.v("link/v2_boss", 0.01))
 	elif e.elite or e.get("part", false):
 		b = e.maxhp * Bal.v("link/v2_elite", 0.06)
 	else:

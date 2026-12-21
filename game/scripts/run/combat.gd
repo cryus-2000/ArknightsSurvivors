@@ -1419,14 +1419,16 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if float(e.get("scream_t1", INF)) > g.t and D.ENEMIES.get(e.type, {}).has("scream_ingot_mult"):
 		ing = int(round(ing * float(D.ENEMIES[e.type].scream_ingot_mult)))   # 箱形恐鱼尖叫结束前击倒（含还没尖叫）：源石锭 ×1.5（docs/145 §4 A，原作宝箱恐鱼）
 	if e.boss:
-		ing = 20
-		if not is_same(e, g.final_boss):
+		var fd: bool = e.get("first_down", false)   # 双王先倒下的那位（twin.on_lethal 标）：不掉 Boss 宝箱 / 经验 / 源石锭、不算中期 Boss（docs/393 §8 第 7 条）
+		ing = 0 if fd else 20
+		if not is_same(e, g.final_boss) and not fd:
 			g.mid_boss_down = true   # 核心延后解锁（docs/191 §6）
 		if not is_same(e, g.final_boss) and not g.spawner.boss_alive():
 			Sfx.play_overlay("boss_down")   # 最终 Boss 走结算乐句；双 Boss 需全部倒下
-		g.pickups.drop(e.pos + Vector2(-20, 0), "chest", 1.0, "boss")
-		for j in 12:
-			g.pickups.drop(e.pos + Vector2.from_angle(TAU * j / 12.0) * 30.0, "xp", 20.0)
+		if not fd:
+			g.pickups.drop(e.pos + Vector2(-20, 0), "chest", 1.0, "boss")
+			for j in 12:
+				g.pickups.drop(e.pos + Vector2.from_angle(TAU * j / 12.0) * 30.0, "xp", 20.0)
 		# Boss 倒下时清除它召唤的东西
 		for o in g.enemies:
 			if (o.type == "tear" and e.type == "ishar") or (o.feed and int(o.get("feed_to_id", -1)) == int(e.id)):

@@ -78,7 +78,18 @@ func update(_dt: float) -> void:
 		Sfx.play_music(final_track(g.final_boss.type))
 		# 二段：半血以下。伊祖米克以 35% 生命、无敌的学习阶段登场，要进入解读阶段（phase 2）后才算（docs/38 B0 第 9 项）
 		var fb: Dictionary = g.final_boss
-		var p2: bool = fb.hp < fb.maxhp * 0.5 and not (fb.type == "izumik" and fb.phase == 1)
+		var fhp: float = float(fb.hp)
+		var fmx: float = float(fb.maxhp)
+		var grp: Array = g.spawner.final_group(str(fb.type))
+		if grp.size() > 1:
+			# 双王（12-22 docs/448 二次复核 twin:F1）：按两王合计血量判（同 twin._phase 分幕）；先倒的王交出 final_boss 后不再按剩下那位自己的血量回落到一段
+			fhp = 0.0
+			fmx = 0.0
+			for b in g.bosses:
+				if str(b.type) in grp:
+					fhp += maxf(0.0, float(b.hp))
+					fmx += float(b.maxhp)
+		var p2: bool = fhp < fmx * 0.5 and not (fb.type == "izumik" and fb.phase == 1)
 		Sfx.set_final_phase(p2)
 		music_boss = true
 		write_log("%s %s" % [final_track(fb.type), "p2" if p2 else "p1"])

@@ -7,7 +7,7 @@
 ##       （12-03 §16.7 开幕「两军」对冲已删，只留开场延时；12-22 第三步补充改正注释）
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
-## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 90 px/秒慢慢追队长（比走路慢），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
+## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD，比走路 150 慢；原写 90），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
 ##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×3.0（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.2（GUARD，「王者护卫」）。三个都可用 boss/twin_stun / twin_window / twin_guard 调（12-22 docs/448 D1 接线、改正注释，原写 ×2.0 / ×0.6）。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
@@ -125,8 +125,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		if quiet:
 			e["tick_t"] = float(e.get("tick_t", 0.0)) + dt * qk   # 12-22 第三步补充 P0：让路时刻度也暂停计时（原来照样计时、这一圈不放，叠上大招门长期比沙粒少约 13%）；二次复核按 k 后挪
 		if (not quiet or qk < 1.0) and not e.has("ult") and g.t >= float(e.get("tick_t", 0.0)):
-			# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
-			# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
+			# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，以自己为心放慢刻度（70 px/秒，飞 5 秒），朝队长那格空着；单发 3%。原作「历法之王」。
+			# 现行（12-03 / 12-07 改过）：每 3.2 秒（决胜 2.0）放 2 组 × 3 枚（_src / _cnt 可调）；原写每 1.6 秒（决胜 1.0）一圈 12 枚
 			e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2) / dens_k(e)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
 			e["tick_n"] = int(e.get("tick_n", 0)) + 1
 			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
@@ -246,7 +246,7 @@ func _tick_pos(e: Dictionary, c: Dictionary, m, role: String, dt: float) -> void
 		e.kb = (e.pos - m.pos).normalized() * 220.0
 
 
-## ---- 大招（征服 / 敕令）：mode = drag（圈先画在队长身上，以 90 px/秒追队长，落定前 0.7 秒锁定）/ mate（画在另一个王脚下、跟着他）/ leader（决胜：瞄队长）
+## ---- 大招（征服 / 敕令）：mode = drag（圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD；原写 90），落定前 0.7 秒锁定）/ mate（画在另一个王脚下、跟着他）/ leader（决胜：瞄队长）
 func _start_ult(e: Dictionary, m, mode: String) -> void:
 	var nm: String = "征服" if _khan(e) else "敕令"
 	if e.get("decisive", false):
@@ -286,7 +286,7 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 	var c := _ctl(e)
 	var m = mate_of(e)
 	var hit := false
-	if m != null and (m.pos as Vector2).distance_to(w.pos) < float(w.r) + float(m.r) * 0.5:
+	if m != null and g.combat.ground_d(m.pos, w.pos) < float(w.r) + float(m.r) * 0.5:   # 12-22 二次复核 twin:F4：按地面椭圆判（同画面、队长判定和 B20 _in_ult）；原来欧氏圆，圈正上 / 正下方多判约 80 px
 		hit = true
 		var st: float = _stun() if str(e.get("ult", {}).get("mode", "")) != "mate" else 1.5   # 二幕双大招互瞄是白给的窗口，缩到 1.5 秒
 		g.combat.start_break(m, st)
@@ -429,7 +429,8 @@ func all_moves(e: Dictionary) -> Array:
 		# 12-22：逆历挪到历盘后面。逆历倒放的是历盘的弹（_lion_shot）；历盘弹按寿命散掉（显形 0.5 + 飞 3.625，6 层在 0–2.5 秒放出，最后一层约 6.6 秒散），
 		# 演示（sami_fx_demo --ai）/ BOSSMOVES 按这张表顺序放（招间隔 max(占用, 1) + 1.4，历盘后 3.8 秒），原来隔 13 秒凑不够 3 颗、逆历放不出。
 		# 实战三幕招表 [逆历, 历盘, 瞬身]：逆历要场上还有 ≥3 颗路加记下的弹才放得出（否则轮到下一招）；历盘占用 2.4 秒、二重奏换手 1.4 秒，
-		# 一般在历盘起手后 2.8–4.4 秒（哈兰拖到 3 秒末才出手时 5.8 秒）才轮到逆历（12-22 第三步补充改正：原写「历盘后 1–3.5 秒接逆历」不成立）
+		# 一般在历盘起手后 2.8–3.4 秒起才轮到逆历（看哈兰那手：鞭梢 2.8 / 冲阵 3.0 / 鞭扫 3.4；招式令牌持续 dur + 0.6），哈兰拖到 3 秒末出鞭扫时最长约 6.4 秒
+		# （12-22 二次复核 twin:F9 改正：原写 2.8–4.4 秒、最长 5.8 秒，漏算令牌）；逆历出手门槛只数 0.6 秒后还在场的弹（life > 0.7，二次复核 M2）
 		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
 			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
 	return a
@@ -483,10 +484,12 @@ func base_taken(e: Dictionary) -> float:
 	return _guard()
 
 
-## 先倒下的王不掉额外奖励（docs/393 §8 第 7 条，enemies.json first_down_reward false）
+## 先倒下的王不掉额外奖励（docs/393 §8 第 7 条，enemies.json first_down_reward false）：经验清零；12-22 二次复核 twin:F5：另标 first_down，
+## combat.kill 据此不掉 Boss 宝箱 / 12 × 20 经验 / 源石锭、不记中期 Boss 倒下，meta.run_reward 也不算中期 Boss（原来只清了 e.xp）
 func on_lethal(e: Dictionary) -> bool:
 	if not bool(D.ENEMIES[e.type].get("first_down_reward", true)) and mate_of(e) != null:
 		e.xp = 0.0
+		e["first_down"] = true
 	return false
 
 
@@ -653,7 +656,8 @@ func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## ---- 路加的招
-## 历盘：24 枚短刻度排成刻度盘向外扩（r80 → 660），出口是「时针」那一格，每 0.5 秒跳一格（4 圈依次放，缺口每圈跳一格）
+## 历盘：短刻度排成刻度盘向外扩（r80 → 660），出口是「时针」那一格，每 0.5 秒跳一格；6 层依次放（每层 5 组 × 2 枚大档，落进两个缺口的组不出，
+## 12-03 / 12-07 改过；原写 24 枚、4 圈）
 func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (g.ppos - e.pos).angle()
 	e.move_name = "历盘"
@@ -761,7 +765,7 @@ func _tick_hourglass(e: Dictionary) -> void:
 
 ## 逆历：场上路加放过的弹全部倒着飞回发射点（0.6 秒闪一下）
 func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	var live: Array = e.get("my_shots", []).filter(func(x): return x[0].life > 0.0)
+	var live: Array = e.get("my_shots", []).filter(func(x): return x[0].life > 0.7)   # 12-22 二次复核 M2：只数 0.6 秒蓄力后还在场的弹（留 0.1 余量；历盘 life 3.625 后晚出手的逆历倒放时会一颗不剩）
 	if live.size() < 3:
 		return -1.0
 	e.move_name = "逆历"

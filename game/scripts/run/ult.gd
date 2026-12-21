@@ -906,11 +906,17 @@ func lit(o) -> Dictionary:
 
 # ================================================================ 伤害预算（§3.3 / §7.3）
 
+## 最终 Boss 按类型判（12-22 docs/448 二次复核 twin:F1，协调人定）：spawner.is_final_boss_type 含双 Boss 结局的 boss_group，双王两位都算。
+## 原来按身份 g.final_boss 判，两王都在时路加吃中期 Boss 预算（0.36 maxhp，哈兰 0.06），一发终结技最多削路加 47%，「先打路加」成了唯一解
+func _final(e: Dictionary) -> bool:
+	return is_same(e, g.final_boss) or (g.spawner != null and g.spawner.is_final_boss_type(str(e.get("type", ""))))
+
+
 ## 这名敌人这次终结技的总预算（含持续段与余波）
 func budget(e: Dictionary, edge := false) -> float:
 	var cult := tier == "cult"
 	if e.boss:
-		var fin: bool = e == g.final_boss
+		var fin: bool = _final(e)
 		return e.maxhp * (Bal.v("ult/cult_final", 0.08) if cult else Bal.v("ult/final", 0.06)) if fin else e.maxhp * (Bal.v("ult/cult_boss", 0.10) if cult else Bal.v("ult/boss", 0.08))
 	if e.elite or e.get("part", false):
 		return e.maxhp * (Bal.v("ult/cult_elite", 0.5) if cult else Bal.v("ult/elite", 0.4))
@@ -951,7 +957,7 @@ func hit(o, e: Dictionary, frac: float, opt: Dictionary = {}) -> float:
 			amt *= lerpf(1.0, Bal.v("shape_lv/p3_far", 0.3), x)
 	if e.boss:
 		amt = minf(amt, maxf(0.0, full_b - float(e.ult_d)))
-		if e != g.final_boss and rw("cap"):
+		if not _final(e) and rw("cap"):
 			amt = minf(amt, maxf(0.0, Bal.v("ult/rw_boss", 0.18) * e.maxhp - float(e.ult_d)))
 	elif e.elite or e.get("part", false):
 		amt = minf(amt, maxf(0.0, e.hp - Bal.v("ult/elite_floor", 0.1) * e.maxhp))

@@ -1042,6 +1042,15 @@ func is_final_boss_type(type: String) -> bool:
 	return false
 
 
+## 双 Boss 结局（ENDINGS.boss_group）里 type 所在的那一组；不在任何组里返回 []（12-22 docs/448 二次复核 twin:F1：音乐二段按两王合计血量判）
+func final_group(type: String) -> Array:
+	for k in D.ENDINGS:
+		var grp: Array = D.ENDINGS[k].get("boss_group", [])
+		if type in grp:
+			return grp
+	return []
+
+
 ## 普通怪移速加成（用户 10-28：队长基础移速 150 → 165 的同时普通怪 +5%）：基础移速 ≥ enemy/spd_gain_below（90）的快怪（狂奔者 / 收割者 / 裂变体）不加，Boss 不动；1 = 关
 func _spd_gain(base_spd: float, role: String) -> float:
 	if role == "boss" or base_spd >= Bal.v("enemy/spd_gain_below", 90.0):
