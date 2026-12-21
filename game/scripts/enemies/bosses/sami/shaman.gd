@@ -8,7 +8,7 @@
 ## 11-28 表现改版（docs/393 §14.5）：主要表现 = 冰链。常驻「风雪幕 / 雪旋」删掉；A 冰链在小怪之间弹跳（跳距按概念图 fm_s1 放大到 240 / 300），每个落点炸一团冰晶；
 ## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰屑余波（_chips）。
 ## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 齐鸣）；原出招组删
-## 12-06 v4（docs/393 §16.8）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
+## 12-06 v4（docs/393 §17.4）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
 ## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：重拍 / 齐鸣本体圈 = 大（tier 2），第 2 拍扇 = 中（tier 1），小怪崩出 / 各招余波 = 小（tier 0）；
 ## 围笼 / 链扫打中队长加轻震（打击反馈）。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
@@ -52,7 +52,16 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, T_S, _ipct(e), {"life": 1.0})
+		shot(e, p, ang + u * spread, 150.0, T_S, _ipct(e), _ice(T_S, {"life": 1.0}))
+
+
+## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 / 冰屑 → 菱形长弹、弹头朝飞行方向（同木裂 ICE / ICE_L：小 / 中档 bR 7、大档 8.5）。
+## 只改画面（boss_bullet_draw._kind），判定半径仍按档
+func _ice(tier: int, o: Dictionary) -> Dictionary:
+	var d: Dictionary = o.duplicate()
+	d["bshape"] = "diamond"
+	d["bR"] = 8.5 if tier >= T_L else 7.0
+	return d
 
 
 ## 冰棱 / 冰屑单发：不吃招式倍率 pat_x（11-30 修：原来冰屑 0.05 × pat_x 7.7 每片都顶到 25% 封顶）
@@ -72,7 +81,7 @@ func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: fl
 				skip = true
 		if skip:
 			continue
-		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)})
+		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), _ice(tier, {"hold": 0.25, "life": maxf(0.6, (reach - r0) / ICE_SPD)}))
 
 
 ## ---- 祭鼓（12-03 节奏卡，docs/393 §16.1；11-30 角色：祭司 = 固定节拍像打鼓、逐段加密、末段齐鸣）。
@@ -304,6 +313,8 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var dd: float = (m.pos as Vector2).distance_to(cur)
 			if dd > (520.0 if j == 0 else hop):
 				continue
+			if _chain_crowded(m.pos, path):
+				continue
 			var sc: float = (m.pos as Vector2).distance_to(g.ppos)
 			if sc < bs:
 				bs = sc
@@ -329,6 +340,19 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		e["links"] = []
 	e.links.append({"path": full, "until": g.t + 0.3 * n + 0.9, "t0": g.t})
 	return 0.3 * n + 0.5
+
+
+## 12-22 docs/393 §19 #5（docs/448 §3）：同一条寒链的落点圈（r85）互相离开 ≥ 1 个直径；离队长 < 1 个直径的小怪也不跳
+## （否则它的 12% 落点会和最后一跳的队长落点 16% 叠在一起连吃）
+const CHAIN_SEP := 170.0
+
+func _chain_crowded(p: Vector2, path: Array) -> bool:
+	if p.distance_to(g.ppos) < CHAIN_SEP:
+		return true
+	for i in range(1, path.size()):
+		if p.distance_to(path[i]) < CHAIN_SEP:
+			return true
+	return false
 
 
 ## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70、半宽 8）0.6 秒长满

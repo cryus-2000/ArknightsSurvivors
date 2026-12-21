@@ -14,6 +14,12 @@
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const LASH_R := 200.0   # 11-28 难度 r3：170 → 200（+18%，覆盖面属数值，协调人授权）
+# 12-22 §19 #1 弹形按元素分（docs/393 §19、docs/448 §3）：荆刺 = 菱形长弹，土块 = 圆珠；大地之怒崩的大档土块画大一号（同木裂大档冰块 8.5）。
+# 火星 / 熔岩团的弹形与暖色待定（docs/448 §4），先照旧
+const THORN := {"bshape": "diamond", "bR": 7.0}
+const CLOD := {"bshape": "orb", "bR": 6.0}
+const CLOD_L := {"bshape": "orb", "bR": 8.5}
+const LOB_SEP := 90.0   # §19 #5：同一轮落点圈（r45）互相 ≥ 1 个直径
 
 
 func _old(e: Dictionary) -> bool:
@@ -207,6 +213,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 		if busy >= 0.0:
 			_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
 			e.busy_t = g.t + busy + MC.REC1
+			e["bg_quiet"] = float(e.busy_t) + 1.5   # 12-22 §19 #3：出招组的招出手到占用结束 + 1.5 秒，常驻直线熔岩团让路（主拍藤鞭 3 秒一拍，不算）
 			return
 	e.grp = []   # 12-03：组外不再按表补招，空档留给主拍藤鞭
 
@@ -253,25 +260,30 @@ func _mob_dirs(p: Vector2, k: int) -> Array:
 
 
 ## ---- H 大地之怒（11-30 角色节奏「大地」：长蓄力、少而巨大的爆发；本作拟，取关卡「自然之怒」「大地醒转」）：
-## 本体蓄力 1.5 秒（扎根、身体压低，pose 标在 1.5 秒出手）→ 一次爆发：自身圈 r 130（锁定 ≥1.34）+ 3–4 道根线（半宽 22，同时结算）；
+## 本体蓄力 1.7 秒（扎根、身体压低，pose 标在 1.7 秒出手）→ 一次爆发：自身圈 r 150（锁定 ≥1.64）+ 3–4 道根线（半宽 22，同时结算）；
+## 12-22：自身圈 r130 → 150、预警 1.5 → 1.7（docs/359 §2.6 近战半径 ≥150；docs/448 §3）。
 ## 12-03 去米字：第 1 条指向队长（±15°），其余指向最近的小怪方向（±25°），没有就随机，任意两条 ≥35°；长度各自 380–560 随机。
-## 爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块土块。冷却 14，每幕连段打头
+## 爆发时 300 内的熔岩口全部连锁喷发，崩出 12 块大档土块（§19 #2 重击用大档）。冷却 11，每幕连段打头
+const QUAKE_R := 150.0
+const QUAKE_T := 1.7
+
+
 func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
-	pose(e, 1.5)
+	pose(e, QUAKE_T)
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = e.pos
 	var a0: float = (g.ppos - c).angle()
 	var angs: Array = _scatter_angles(a0, deg_to_rad(15.0), _mob_dirs(c, 3), deg_to_rad(25.0), rng.randi_range(3, 4), deg_to_rad(35.0))
-	var w := w_self(e, 130.0, 1.5, 0.24, "大地之怒", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+	var w := w_self(e, QUAKE_R, QUAKE_T, 0.24, "大地之怒", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
 	for a in angs:
-		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, 1.5, 0.16, "", {"lock": false, "pos": c})
+		w_line(e, float(a), rng.randf_range(380.0, 560.0), 44.0, QUAKE_T, 0.16, "", {"lock": false, "pos": c})
 	w.cb = func(_ww):
-		_chips(e, c, a0, 12, PI)
+		_chips(e, c, a0, 12, PI, CLOD_L, 2)
 		for v in e.get("vents", []):
 			if (v as Vector2).distance_to(c) <= 300.0:
 				_erupt_one(e, v)
-	return 1.9
+	return QUAKE_T + 0.4
 
 
 ## ---- A 抽击·荆地（③，主拍第 1、2 拍、队长 ≤260 时）：100° 扇形 r 200，预警 1.0（锁定 0.6；12-03 节奏卡：原 1.7 双抽 → 单抽，
@@ -281,7 +293,7 @@ func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 	pose(e, 1.0)
 	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, 1.0, 0.22, "抽击·荆地", {"track": 0.3})
 	w.cb = func(ww):
-		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5)
+		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5, THORN)
 		if not e.has("thorns"):
 			e["thorns"] = []
 		e.thorns.append({"pos": e.pos, "ang": float(ww.ang), "until": g.t + 2.0, "next": g.t + 0.5})
@@ -298,7 +310,7 @@ func _w_whip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var w := w_line(e, (g.ppos - p).angle(), ln, 44.0, 1.0, 0.14, "根鞭", {"track": 0.3, "pos": p, "fx": "whip"})
 	w.cb = func(ww):
 		var tip: Vector2 = p + Vector2.from_angle(float(ww.ang)) * float(ww.len)
-		_chips(e, tip, float(ww.ang), 3, 0.6)
+		_chips(e, tip, float(ww.ang), 3, 0.6, CLOD)
 		_vent_near(e, tip, 90.0)
 	return 1.2
 
@@ -372,7 +384,7 @@ func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root 
 			g.root_t = maxf(g.root_t, ROOT_T)
 			e["rooted_at"] = g.t   # 画面：根须缠腿
 
-		_chips(e, p, (p - e.pos).angle(), 4, PI * 0.6)
+		_chips(e, p, (p - e.pos).angle(), 4, PI * 0.6, CLOD)
 		_vent_near(e, p, 90.0)
 
 
@@ -387,11 +399,14 @@ func _vent_near(e: Dictionary, p: Vector2, rr: float) -> void:
 			_erupt_one(e, v)
 
 
-## 余波：n 根短程荆刺 / 土块 / 火星，沿 ang 两侧 ±spread 散开，飞约 150 就消失
-func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
+## 余波：n 根短程荆刺 / 土块 / 火星，沿 ang 两侧 ±spread 散开，飞约 150 就消失。
+## el = 弹形（THORN 荆刺 / CLOD 土块 / CLOD_L 大档土块；空 = 火星，照旧），tier = 档位（§19 #2：重击 2，余波主体 1）
+func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6, el := {}, tier := 1) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, 1, 0.05 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0)), {"life": 1.0})   # 11-30 修：余波不吃 pat_x（原来 0.05 × 19.2 每块都顶到 25% 封顶）
+		var o: Dictionary = el.duplicate()
+		o["life"] = 1.0
+		shot(e, p, ang + u * spread, 150.0, tier, 0.05 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0)), o)   # 11-30 修：余波不吃 pat_x（原来 0.05 × 19.2 每块都顶到 25% 封顶）
 
 
 func _tick_roots(e: Dictionary) -> void:
@@ -429,7 +444,7 @@ func _flowers(e: Dictionary) -> void:
 			f.close_t = g.t + 0.7
 			var fw := w_circle(e, f.pos, 50.0, 0.7, 0.18, "", {"lock": false})
 			var fp: Vector2 = f.pos
-			fw.cb = func(_ww): _chips(e, fp, (g.ppos - fp).angle(), 3, 0.7)   # 11-28：合上时 10 发弹圈 → 3 根荆刺
+			fw.cb = func(_ww): _chips(e, fp, (g.ppos - fp).angle(), 3, 0.7, THORN)   # 11-28：合上时 10 发弹圈 → 3 根荆刺
 	e.flowers = keep
 
 
@@ -518,7 +533,7 @@ func _g_step(e: Dictionary, from: Vector2, a: float, k: int, named: bool) -> voi
 	var p: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(a) * 70.0, 40.0)
 	var w := w_circle(e, p, 55.0, 0.9, 0.14, "盘根" if named and k == 0 else "", {"lock": named and k == 0})
 	w.cb = func(_ww):
-		_chips(e, p, a, 2, 0.8)
+		_chips(e, p, a, 2, 0.8, CLOD)
 		_vent_near(e, p, 90.0)
 	later(e, g.rng_enemy.randf_range(0.25, 0.35), _g_step.bind(e, p, a, k + 1, named))
 
@@ -584,7 +599,7 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 	later(e, 1.0, func(): e.pos = to)
 	w.cb = func(_ww):
 		e.under = false
-		_chips(e, to, (g.ppos - to).angle(), 4, PI * 0.6)
+		_chips(e, to, (g.ppos - to).angle(), 4, PI * 0.6, CLOD)
 
 
 ## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
@@ -597,10 +612,30 @@ func _root_surge(e: Dictionary) -> void:
 	var ppx: float = maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
+	var pts: Array = []
 	for k in 5:
-		var q: Vector2 = g.combat.arena_clamp(pp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 110.0), 40.0)
+		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
+		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true})
-		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI)
+		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, 4, PI, CLOD)
+
+
+## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次
+func _apart(c: Vector2, rr: float, taken: Array, sep: float) -> Vector2:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var best: Vector2 = c
+	var best_d := -1.0
+	for t in 10:
+		var q: Vector2 = g.combat.arena_clamp(c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, rr), 40.0)
+		var md := INF
+		for p in taken:
+			md = minf(md, q.distance_to(p))
+		if md >= sep:
+			return q
+		if md > best_d:
+			best_d = md
+			best = q
+	return best
 
 
 ## ---- 地火（纠缠二幕，12-03 §16.7：地形 + 卡时机；原作熔岩地块 tile_volcano，关卡「自然之怒」：地表迸出熔岩）：
@@ -683,7 +718,7 @@ func _vents_follow(e: Dictionary) -> void:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
 		if g.t >= float(e.vent_spit[i]):   # 口里平时还往外甩直线熔岩团（每 1.6 秒 3 团，单发 5%）：压力层底色，落点弹是主菜
 			e.vent_spit[i] = g.t + 1.6
-			if p.distance_to(g.ppos) > 90.0:
+			if p.distance_to(g.ppos) > 90.0 and g.t >= float(e.get("bg_quiet", 0.0)):   # 12-22 §19 #3：出招组的招让路时照样计时、这一排不甩（各口节拍不乱）
 				var a0: float = (g.ppos - p).angle()
 				for sd in [-0.3, 0.0, 0.3]:
 					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4})
@@ -693,17 +728,16 @@ func _vents_follow(e: Dictionary) -> void:
 		e.lob_t = g.t + 1.0   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒
 		var order: Array = vs.duplicate()
 		order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
-		var rng: RandomNumberGenerator = g.rng_enemy
 		var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
 		var side: Vector2 = (pp - (order[0] as Vector2)).orthogonal().normalized()
+		var sides: Array = [g.combat.arena_clamp(pp + side * 140.0, 40.0), g.combat.arena_clamp(pp - side * 140.0, 40.0)]
 		var pts: Array = []
 		for k in 3:
-			pts.append(pp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 80.0))
-		pts.append(pp + side * 140.0)
-		pts.append(pp - side * 140.0)
+			pts.append(_apart(pp, 80.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：3 团落点互相、和两侧夹击点都 ≥90，不叠
+		pts.append_array(sides)
 		for k in pts.size():
 			var src: Vector2 = order[k % mini(order.size(), 3)]
-			var q: Vector2 = g.combat.arena_clamp(pts[k], 40.0)
+			var q: Vector2 = pts[k]
 			w_circle(e, q, 45.0, 1.0, 0.10 / ppx, "", {"lock": false, "src": src, "lob": true})
 
 

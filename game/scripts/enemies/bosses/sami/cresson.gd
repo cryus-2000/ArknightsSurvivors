@@ -1,9 +1,9 @@
 ## 无垠回荡克雷松（结局三 自深处的一瞥）：招式按 docs/393 §11.7（18 招，淡紫 270°），范围 / 跳跃按 §12.4 / 359 §2.6。
 ## 整只的读法：花瓣和回声——弹是苗圃里长出来的花和打旋的花瓣；招式会隔 0.8 秒在上一个落点重放。
-## 移动 = 真跳（§12.4，用户 11-25）：6 个检查点（圈半径 320）隔点跳（1→3→5→2→4→6，跨度约 554）：起跳 0.4 秒 → 空中 0.5 秒（抛物弧 + 4 残影，空中不可受击）→ 落地落击 r250（一幕 12%，二幕起 20%）。
+## 移动 = 真跳（§12.4，用户 11-25）：6 个检查点（圈半径 320）隔点跳（1→3→5→2→6→4，每跳跨度 ≥554；12-22 原 6→1 回头那跳只有 320，改顺序，docs/448 §3）：起跳 0.4 秒 → 空中 0.5 秒（抛物弧 + 4 残影，空中不可受击）→ 落地落击 r250（一幕 12%，二幕起 20%）。
 ## 落点眼纹提前 2.7 秒亮；跳的间隔 6 / 4.5 / 3.5（一 / 二 / 三幕），回荡段 3.0。
 ## 主轴「稳定」：3 台空间稳定设施（内移到 r250，避开维度回荡的六边形跑道），队长跑过（r40）启动，充能 1.0 秒（三幕 1.6）后放稳定场 r170，9 秒（三幕 7），设施冷却 11 秒；
-## 平时受伤 ×0.5（数据 phys_taken / arts_taken），在稳定场里 ×2.5（docs/392 §15.3 A 原拟 1.5，11-26 测试台上调）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
+## 平时受伤 ×0.2（数据 phys_taken / arts_taken），在稳定场里 ×3.5（stab_taken；docs/392 §15.3 A 原拟 1.5，11-26 起测试台上调，现值以 enemies.json 为准）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
 ## 「回荡」段：第一条命打空后倒下 3 秒，以一半最大生命重生，招式伤害 ×1.5，设施自动轮流启动；倒下处留「花墓」。
 ## 招：一幕 双击 ② / 播种 ① / 花瓣风 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
 ## 三幕 阖眼 ① / 花雨 / 维度回荡 / 播种·环 ① / 眼中之园 ①；回荡段 三跳 ① / 播种·终 ① / 花墓 ③。画面全部占位。
@@ -15,7 +15,8 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 const CP_R := 320.0
 const DEV_R := 250.0
 const LAND_R := 250.0
-const ORDER := [0, 2, 4, 1, 3, 5]
+const ORDER := [0, 2, 4, 1, 5, 3]   # 12-22：每跳隔点（554 / 640）；原 [0,2,4,1,3,5] 从 5 回 0 是相邻点（320），不合 §12.4「隔点跳」和 359 §2.6 注 2「单跳 ≥450」
+const BG_QUIET := 1.5   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒，星屑不冒新的一对
 
 
 func _gap(e: Dictionary) -> float:
@@ -66,7 +67,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		return   # 空中不出招
 	if not _offbeat(e):
 		return   # 错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
+	var b0: float = float(e.get("busy_t", 0.0))
 	pick(e, ready, dir, dist)
+	if float(e.get("busy_t", 0.0)) != b0:
+		e["bg_quiet"] = float(e.busy_t) + BG_QUIET
 
 
 ## ---- 错拍（11-30 角色节奏「虚空」：主拍 = 闪现落地，招式只落在两次落地之间的半拍上，再由回荡 0.8 秒后重放 → 主拍 / 半拍 / 回声三层错开）。
@@ -87,6 +91,8 @@ func _stardust(e: Dictionary) -> void:
 	if g.t < float(e.get("sd_t", 0.0)):
 		return
 	e.sd_t = g.t + (1.2 if act_i(e) >= 2 else 1.6)   # 12-07 协调人审片（25 秒后紫弹 + 苗圃铺满）：回到 1.6 / 1.2 秒（11-30 曾压到 1.2 / 0.9）
+	if g.t < float(e.get("bg_quiet", 0.0)):
+		return   # 12-22 §19 #3：出招后到占用结束 + 1.5 秒照样计时、这一对不冒（招式图案读得出）
 	var km = kingdoms()
 	if km == null:
 		return
@@ -97,7 +103,7 @@ func _stardust(e: Dictionary) -> void:
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
 		for sd in [-0.2, 0.2]:   # 12-07：每块 3 → 2 枚（一对对飘出）
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5})   # 12-07：飞 4 → 3 秒
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend
 		i += 1
 
 
@@ -132,7 +138,7 @@ func _land(e: Dictionary) -> void:
 	e.prev_pos = j.from
 	e.pos = j.to
 	e.cp = int(e.next_cp)
-	e.ord_i = (int(e.ord_i) + 1) % 6
+	e.ord_i = ORDER.find(int(e.cp))   # 12-22：按落下的点在轮转里的位置接着跳（三跳插队之后原来会接到相邻点甚至原地）
 	e.next_cp = ORDER[(int(e.ord_i) + 1) % 6]
 	if e.has("tri_q") and not (e.tri_q as Array).is_empty():
 		e.next_cp = int(e.tri_q.pop_front())
@@ -305,7 +311,7 @@ func _petal_wind_go(e: Dictionary, a: float) -> void:
 				if grown <= 2:   # 12-07 协调人审片（场上紫弹太多）：飘花瓣的苗圃 4 → 2 块、每块 4 → 3 片
 					for i in 3:
 						var aa: float = (k.pos - e.pos).angle() + lerpf(-0.6, 0.6, i / 2.0)
-						shot(e, k.pos + Vector2.from_angle(aa) * (float(k.r) + 50.0), aa, 120.0, 1, 0.05, {"turn": 1.0 if i % 2 == 0 else -1.0, "turn_until": 0.8, "life": 1.6})
+						shot(e, k.pos + Vector2.from_angle(aa) * (float(k.r) + 50.0), aa, 120.0, 1, 0.05, {"turn": 1.0 if i % 2 == 0 else -1.0, "turn_until": 0.8, "life": 1.6, "no_extend": true})   # 12-22 §19 #4
 	if grown == 0:
 		var p: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.4
 		for i in 2:
@@ -381,7 +387,7 @@ func _implode(e: Dictionary, c: Vector2) -> void:
 		arr.append({"k": k, "p0": k.pos})
 		var aa: float = (c - (k.pos as Vector2)).angle() + PI
 		for s2 in [-0.5, 0.5]:
-			shot(e, (k.pos as Vector2) + Vector2.from_angle(aa + s2) * float(k.r), aa + s2, 110.0, 1, 0.05, {"turn": 1.0 if s2 > 0.0 else -1.0, "turn_until": 0.6, "life": 1.4})
+			shot(e, (k.pos as Vector2) + Vector2.from_angle(aa + s2) * float(k.r), aa + s2, 110.0, 1, 0.05, {"turn": 1.0 if s2 > 0.0 else -1.0, "turn_until": 0.6, "life": 1.4, "no_extend": true})   # 12-22 §19 #4
 	e["imp"] = {"c": c, "t0": g.t, "ks": arr}
 
 

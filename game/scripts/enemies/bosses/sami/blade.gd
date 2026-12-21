@@ -72,7 +72,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_spread(e, dt)
 	_shades(e, km, dt)
 	_danmaku(e, km)
+	var b0: float = float(e.get("busy_t", 0.0))
 	_group_pick(e, ready, dir, dist)
+	_note_quiet(e, b0)
 
 
 ## ---- 国度总覆盖封顶（12-02 协调人：v10 国度铺成十字 / 米字长臂、横贯半屏）：它自己的国度（脚印 / 引爆 / 猎杀铺的都算）并集面积
@@ -555,12 +557,21 @@ func _h_blast(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.3 + BLAST_T
 
 
-## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒（起手 0.9 + 0.2），
-## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍
+## 处刑前后静场（12-01 原作对照 §15.15：原作「安静—一击」）：下一记处刑起手前 0.6 秒到斩光落下后 0.2 秒（起手 EXEC_T + 0.2），
+## 压力层和同行者都不出手，让每 4 秒的处刑成为重拍。12-22（docs/448 §3）：原写死 +1.1（旧起手 0.9 + 0.2），§15.26 起手改 1.15 后漏改
+## 游荡者另按 docs/393 §19 #3：出招到占用结束后 1.5 秒（bg_quiet，_note_quiet 记）压力层弧刃 / 同行者 / 铺场都不出，本招读得出
 func _quiet(e: Dictionary) -> bool:
+	if _wand(e) and g.t < float(e.get("bg_quiet", 0.0)):
+		return true
 	if g.t >= float(e.get("beat_t", INF)) - 0.6:
 		return true
-	return g.t < float(e.get("beat_at", -INF)) + 1.1
+	return g.t < float(e.get("beat_at", -INF)) + EXEC_T + 0.2
+
+
+## 12-22 docs/393 §19 #3（只游荡者；利刃冻结等用户实测）：这一帧出了招（busy_t 变了）→ 占用结束后再静 1.5 秒
+func _note_quiet(e: Dictionary, b0: float) -> void:
+	if _wand(e) and float(e.get("busy_t", 0.0)) != b0:
+		e["bg_quiet"] = maxf(float(e.get("bg_quiet", 0.0)), float(e.busy_t) + 1.5)
 
 
 ## ---- 同行者（11-30，docs/393 §15.9；关卡「利刃所指」：「它为死亡铺就了黑色的地毯，杀不死它的，都将与它同行」）：
@@ -787,17 +798,21 @@ func _c_ambush(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## ---- D 黑毯·回旋（④；11-30 水月框架重排）：本体把刃插进地里原地旋身一圈：旋身斩 r 130（本体圈，预警 1.5，锁定 ≥1.34）；
 ## 旋身甩出一圈 20 枚刃波（hold 0.25 后外扩到 620），缺口 2 个开在正对 / 背对队长的方向。
 ## 12-02：删掉十字铺开的四条黑毯和出口预警线（v10 读成原作对照里批过的十字黑线）；本体站的格本来就有脚印国度。
-## 本体动作：0–0.6 刃插地（pose）→ 1.5 旋身结算 → 收刃硬直 0.5（12-03 重骑士）
+## 本体动作：0–0.6 刃插地（pose）→ 1.65 旋身结算 → 收刃硬直 0.5（12-03 重骑士）
+## 12-22（docs/448 §3）：旋身斩 r 130 → 150（359 §2.6 中期近战半径 ≥150），预警 1.5 → 1.65（锁定 (150 + 12) ÷ 105 + 0.1 = 1.64）；只游荡者用
+const CARPET_R := 150.0
+const CARPET_T := 1.65
+
 func _d_carpet(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 1.5)
-	_plant(e, 1.5)
-	var w := w_self(e, 130.0, 1.5, 0.16, "黑毯·回旋")
+	pose(e, CARPET_T)
+	_plant(e, CARPET_T)
+	var w := w_self(e, CARPET_R, CARPET_T, 0.16, "黑毯·回旋")
 	w.cb = func(_ww):
 		_recover(e, 0.5 + FOLLOW_T)
-		_ent(e, {"k": "spin", "pos": e.pos, "r": 130.0, "life": 0.4})
+		_ent(e, {"k": "spin", "pos": e.pos, "r": CARPET_R, "life": 0.4})
 		_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 		_follow(e, 0.15)   # 12-03：一圈 5 道刃波 → 收尾小斩
-	return 1.5 + 0.15 + FOLLOW_T + 0.4
+	return CARPET_T + 0.15 + FOLLOW_T + 0.4
 
 
 ## ---- E 追猎·冲锋（12-03 重骑士：三段突进 → 一记重冲锋）：压身蓄力 0.9 秒（预警线，追踪 0.3、锁定 0.6）→ 一次直线冲

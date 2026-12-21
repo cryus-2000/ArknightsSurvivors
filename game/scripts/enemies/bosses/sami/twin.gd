@@ -20,6 +20,11 @@ const DRAG_SPD := 130.0   # 11-26 测试台：90 时 2 秒多只能拖 190，够
 const STUN_T := 4.0
 const GUARD := 0.2         # 平时受伤（王者护卫；§15.4 A 原拟 0.6，11-26 测试台多轮后下调）
 const WINDOW := 3.0        # 被砸中窗口的总受伤倍率（§15.4 A 原拟 2.0）
+const BLINK_LEN := 450.0   # 瞬身（12-22：400 → 450，§14.10 / 359 §2.6 爆发位移下限 450）
+const TIP_LEN := 640.0     # 鞭梢（12-22：620 → 640，359 §2.6 射程 ≥640）
+const DUEL_LEAN := 1.5     # 对决撞完后仰
+const DUEL_LEAN_ULT := 3.5 # 交汇点落在征服 / 敕令圈里时（§13.4 借刀加成）
+const BG_QUIET := 1.5      # §19 #3 背景弹让路的余量
 
 
 func _khan(e: Dictionary) -> bool:
@@ -55,6 +60,16 @@ func _ctl(e: Dictionary) -> Dictionary:
 	return c
 
 
+## 12-22 §19 #3 背景弹让路（docs/393 §19、docs/448 §3 / §6）：从现在起 secs 秒内，两王的背景弹（哈兰沙粒、路加刻度）都不出新的一股 / 一圈。
+## 只给大招（征服 / 敕令 / 终局）、合招（影下冲阵 / 沙漏鞭笞 / 双大招 / 对决）和弹图案招（历盘 / 战意鞭笞 / 逆历）用；
+## 鞭扫 / 鞭梢 / 瞬身 / 王令这类纯预警招不让（二重奏 1.4–1.8 秒一招，全让的话两层背景弹几乎不出，要不要全让待协调人定）
+func _quiet_both(e: Dictionary, secs: float) -> void:
+	var until: float = g.t + secs
+	for k in [e, mate_of(e)]:   # 不写 var m = mate_of(e) 再下标：mate_of 没标返回类型，4.7 分析器把 m 推成 null，m["…"] 直接报 Parse Error
+		if k is Dictionary:
+			k["bg_quiet"] = maxf(float(k.get("bg_quiet", 0.0)), until)
+
+
 func _music(ev: String, who := "") -> void:
 	var mu = g.get("music")
 	if mu != null and mu.has_method("twin_event"):
@@ -88,17 +103,20 @@ func _role(e: Dictionary, c: Dictionary, m) -> String:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
+	var quiet: bool = g.t < float(e.get("bg_quiet", 0.0))   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
 	if _khan(e):
-		ambient(e, dt, "sand")
+		if not quiet:
+			ambient(e, dt, "sand")   # 让路时沙粒计时也停（同冻僵 / 无敌）
 	elif not e.has("ult") and not e.get("coma", false) and not e.get("invuln", false) and g.t >= float(e.get("tick_t", 0.0)):
 		# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，每 1.6 秒（决胜 1.0）以自己为心放一圈 12 枚慢刻度（70 px/秒，飞 5 秒），
 		# 每圈转半格、朝队长那格空着；单发 3%。原作「历法之王」
 		e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
-		e["tick_n"] = int(e.get("tick_n", 0)) + 1
-		# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
-		for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
-			for j in 3:
-				shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0})   # 大档：颗数砍半后补最终 Boss 线
+		if not quiet:   # 让路时照样计时、这一圈不放
+			e["tick_n"] = int(e.get("tick_n", 0)) + 1
+			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
+			for a in _cluster_dirs(e, 2, deg_to_rad(60.0)):
+				for j in 3:
+					shot(e, e.pos, float(a) + deg_to_rad(7.0) * float(j - 1), 70.0, 2, 0.03, {"life": 5.0})   # 大档：颗数砍半后补最终 Boss 线
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -221,6 +239,7 @@ func _start_ult(e: Dictionary, m, mode: String) -> void:
 	e["ult"] = {"w": w, "mode": mode, "t0": g.t, "dur": dur}
 	pose(e, dur)
 	e.channel = dur
+	_quiet_both(e, dur + BG_QUIET)
 	if m != null and mode == "drag":
 		m["walk_to"] = e.pos + ((m.pos as Vector2) - e.pos).normalized() * 280.0   # 牵制王起身走来接手，停在离施放者 280 处（不理主轴时圈砸不到他）
 	w.cb = func(ww): _ult_land(e, ww)
@@ -303,9 +322,11 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
 				_edict(m, Vector2.ZERO, 0.0)
 				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, 0.0))
+				_quiet_both(e, 1.5 + 1.0 + BG_QUIET)   # 冲阵 1.5 秒后起手、预警 1.0 结算
 			else:
 				_hourglass(m, Vector2.ZERO, 0.0)
 				later(e, 0.8, func(): _lash3(e, Vector2.ZERO, 0.0))
+				_quiet_both(e, 2.2 + BG_QUIET)   # 沙漏下半 2.2 秒落沙；战意鞭笞自己再续
 	elif ph == 2:
 		if not c.armies_done:   # 12-03 §16.7：三幕开场的「两军」删（和可汗冲阵同读法），只留开场延时
 			c.armies_done = true
@@ -352,8 +373,10 @@ func all_moves(e: Dictionary) -> Array:
 			["天途", 10.0, 0.0, 9999.0, _skyway], ["流沙", 14.0, 0.0, 9999.0, _m_river],
 			["对决", 12.0, 0.0, 9999.0, _m_duel], ["征服", 12.0, 0.0, 9999.0, _m_ult]]
 	else:
-		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
-			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
+		# 12-22：逆历挪到历盘后面。逆历倒放的是历盘的弹（_lion_shot）；§19 #4 全弹 no_extend 后，历盘弹按寿命约 5 秒散掉，
+		# 演示（sami_fx_demo --ai）/ BOSSMOVES 按这张表顺序放，原来隔 13 秒凑不够 3 颗、逆历放不出。实战三幕招表 [逆历, 历盘, 瞬身] 本来就是历盘后 1–3.5 秒接逆历
+		a = [["历盘", 8.0, 0.0, 9999.0, _dial_ring], ["逆历", 9.0, 0.0, 9999.0, _reverse], ["瞬身", 8.0, 0.0, 9999.0, _blink], ["王令", 10.0, 0.0, 9999.0, _edict],
+			["沙漏", 10.0, 0.0, 9999.0, _hourglass], ["万历", 10.0, 0.0, 9999.0, _myriad], ["敕令", 12.0, 0.0, 9999.0, _m_ult]]
 	return a
 
 
@@ -430,8 +453,7 @@ func _go_decisive(e: Dictionary) -> void:
 	e.spd = float(dc.get("spd", 100.0))
 	e.cd_k = float(dc.get("cd_k", 0.6))
 	e.final_t = g.t + 6.0
-	g.vfx.shake_screen(0.3)
-	g.vfx.add_alert(e.pos + Vector2(0, -50), "决胜", col(e), 18)
+	g.vfx.shake_screen(0.3)   # 12-22：头顶「决胜」飘字删掉（战斗中不弹提示，docs/393 §1.4 / §13.9）
 	_music("decisive", _nm(e))
 
 
@@ -457,6 +479,7 @@ func _final_ult(e: Dictionary) -> void:
 	var w := w_circle(e, g.ppos, 440.0, 4.5, 0.30, "决胜·" + ("征服" if _khan(e) else "敕令"))
 	e.channel = 4.5
 	e["ult"] = {"w": w, "mode": "leader", "t0": g.t, "dur": 4.5}
+	_quiet_both(e, 4.5 + BG_QUIET)
 	w.cb = func(ww): _ult_land(e, ww)
 
 
@@ -469,14 +492,14 @@ func _sweep(e: Dictionary, dir: Vector2, _d: float) -> float:
 	return 1.6
 
 
-## 鞭梢：长鞭直线抽出 620（半宽 20，0.8 / 0.4），再沿 S 形曲线甩回
+## 鞭梢：长鞭直线抽出 640（12-22：620 → 640；半宽 20，0.8 / 0.4），再沿 S 形曲线甩回
 func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.25 - e.pos).angle()
-	var w := w_line(e, a, 620.0, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.4})
+	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.4})
 	pose(e, 0.8)
 	w.cb = func(ww):
-		_fx("lash", e.pos, float(ww.ang), 620.0)
-		var tip: Vector2 = e.pos + Vector2.from_angle(float(ww.ang)) * 620.0
+		_fx("lash", e.pos, float(ww.ang), TIP_LEN)
+		var tip: Vector2 = e.pos + Vector2.from_angle(float(ww.ang)) * TIP_LEN
 		var nrm: Vector2 = Vector2.from_angle(float(ww.ang)).orthogonal()
 		for k in 8:
 			var u: float = float(k + 1) / 9.0
@@ -504,6 +527,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 战意鞭笞：连抽 3 鞭（50°、r220），左右交替，战意越高越快（间隔 0.8 → 0.6）
 func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var gap: float = lerpf(0.8, 0.6, clampf(float(e.get("fervor", 0)) / 10.0, 0.0, 1.0))
+	_quiet_both(e, gap * 2.0 + 0.8 + BG_QUIET)   # 12-22 §19 #3：第 3 鞭甩出扇形弹后 1.5 秒
 	for k in 3:
 		later(e, gap * k, func():
 			var a: float = (g.ppos - e.pos).angle() + (0.4 if k % 2 == 0 else -0.4)
@@ -552,6 +576,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (g.ppos - e.pos).angle()
 	e.move_name = "历盘"
 	e.move_t = g.t
+	_quiet_both(e, 0.5 * 5.0 + 0.5 + BG_QUIET)   # 12-22 §19 #3：第 6 层显形 0.5 秒放出后 1.5 秒（刻度背景和历盘同是刻度，最容易混）
 	pose(e, 0.0)
 	_fx("flash", e.pos, 0.0, PI)
 	for k in 6:
@@ -583,15 +608,15 @@ func _lion_shot(e: Dictionary, pos: Vector2, a: float, spd: float, tier: int, pc
 			e.my_shots.pop_front()
 
 
-## 瞬身：沿直线瞬移 400 穿过队长所在线（半宽 30），留下下陷的沙痕 2 秒（减速）
+## 瞬身：沿直线瞬移 450 穿过队长所在线（12-22：400 → 450；半宽 30），留下下陷的沙痕 2 秒（减速）
 func _blink(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var from: Vector2 = e.pos
-	var w := w_line(e, a, 400.0, 30.0, 0.8, 0.18, "瞬身", {"track": 0.3})
+	var w := w_line(e, a, BLINK_LEN, 30.0, 0.8, 0.18, "瞬身", {"track": 0.3})
 	pose(e, 0.8)
 	w.cb = func(ww):
 		_fx("flash", from, float(ww.ang), 0.8)
-		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * 400.0, 60.0)
+		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 60.0)
 		e["trail"] = {"a": from, "b": to, "until": g.t + 2.0}
 		e.pos = to
 		e.hold_pos = to
@@ -682,6 +707,7 @@ func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		return -1.0
 	e.move_name = "逆历"
 	e.move_t = g.t
+	_quiet_both(e, 0.6 + BG_QUIET)   # 12-22 §19 #3：倒放的弹读得出（新刻度不混进来）
 	w_self(e, 50.0, 0.6, 0.0, "")
 	pose(e, 0.6)
 	later(e, 0.6, func():
@@ -697,6 +723,7 @@ func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var sp: float = maxf(140.0, b.vel.length())
 			b.vel = back.normalized() * sp
 			b.life = back.length() / sp + 0.1
+			b["no_extend"] = true   # 12-22 §19 #4：飞回发射点就散（原来到点被场地续飞，穿过发射点接着飞）
 		e.my_shots = [])
 	return 1.2
 
@@ -757,7 +784,8 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 
 
 ## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460 停 1.2 秒，相向冲锋（约 900 px/秒），
-## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒受伤 ×1.3
+## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒受伤 ×1.3。
+## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒
 func _duel(e: Dictionary, m) -> void:
 	var x: Vector2 = g.combat.arena_clamp(g.ppos, 120.0)
 	var a: float = (e.pos - m.pos).angle()
@@ -767,10 +795,11 @@ func _duel(e: Dictionary, m) -> void:
 	e.hold_pos = pk
 	m.pos = pl
 	m.hold_pos = pl
-	e.duel_lock = g.t + 2.4
-	m.duel_lock = g.t + 2.4
+	e.duel_lock = g.t + 1.2 + DUEL_LEAN - 0.3
+	m.duel_lock = g.t + 1.2 + DUEL_LEAN - 0.3
 	e.move_name = "对决"
 	e.move_t = g.t
+	_quiet_both(e, 1.2 + BG_QUIET)   # 12-22 §19 #3：沙浪弹放出后 1.5 秒
 	var w1 := w_line(e, (x - pk).angle(), 470.0, 40.0, 1.2, 0.20, "对决", {"lock": true})
 	w1.pos = pk
 	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true})
@@ -790,10 +819,22 @@ func _duel(e: Dictionary, m) -> void:
 				continue
 			for j in 2:   # 12-07：每组 3 → 2 枚
 				shot(e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
-		vuln(e, 1.5, 1.3 / GUARD)
-		vuln(m, 1.5, 1.3 / GUARD)
-		g.combat.start_break(e, 1.5)
-		g.combat.start_break(m, 1.5))
+		var lean: float = DUEL_LEAN_ULT if _in_ult(x, [e, m]) else DUEL_LEAN
+		e.duel_lock = maxf(float(e.duel_lock), g.t + lean - 0.3)
+		m.duel_lock = maxf(float(m.duel_lock), g.t + lean - 0.3)
+		vuln(e, lean, 1.3 / GUARD)
+		vuln(m, lean, 1.3 / GUARD)
+		g.combat.start_break(e, lean)
+		g.combat.start_break(m, lean))
+
+
+## 点 p 在 ks 里任一王的征服 / 敕令圈（e.ult.w，蓄力中或刚砸下 0.3 秒内）里
+func _in_ult(p: Vector2, ks: Array) -> bool:
+	for k in ks:
+		var u = k.get("ult")
+		if u is Dictionary and (u.w.pos as Vector2).distance_to(p) < float(u.w.r):
+			return true
+	return false
 
 
 func draw(e: Dictionary, cv) -> void:
@@ -911,3 +952,11 @@ func _spiral(e: Dictionary, n: int, spd: float, pct: float, a0: float, step: flo
 			if absf(angle_difference(a, (g.ppos - e.pos).angle())) < GAP:
 				return
 			shot(e, e.pos, a, spd, 1, pct, o))
+
+
+## 12-22 §19 #4（docs/393 §19、docs/448 §3）：双王的弹一律按招里写的寿命散掉——结局场地冻结后 shot_pool._arena_fly 会把快到寿命的弹续飞到场边，满屏残弹糊掉图案。
+## 背景沙粒 / 刻度（sami_boss.ambient、step 里的刻度圈）、ring / fan 都走这里
+func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
+	var o2: Dictionary = o.duplicate()
+	o2["no_extend"] = true
+	super(e, pos, ang, spd, tier, pct, o2)

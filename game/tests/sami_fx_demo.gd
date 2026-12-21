@@ -36,11 +36,17 @@ func _final_shots() -> Array:
 		{"name": "木裂 · 泯灭冲（墨绿剥落）", "dur": 5.0, "boss": "lead", "move": "泯灭冲", "orbit": 200.0},
 		{"name": "木裂 · 自我泯灭", "dur": 4.0, "boss": "lead", "move": "自我泯灭", "orbit": 200.0},
 		{"name": "克雷松 · 稳定场（锚桩光柱）+ 苗圃", "dur": 5.5, "boss": "cresson", "dev": true},
+		# 12-22 换成双王现行招（12-03 §16.7 后鞭影 / 鞭链 / 日晷 / 王令弹幕已删，force_move 找不到会空录）；逆历要场上先有路加的弹，单镜头不演
 		{"name": "哈兰杜汗 · 鞭扫", "dur": 3.0, "boss": "khan", "move": "鞭扫", "orbit": 110.0, "sand": true},
-		{"name": "哈兰杜汗 · 鞭影", "dur": 3.0, "boss": "khan", "move": "鞭影", "orbit": 110.0, "sand": true},
-		{"name": "哈兰杜汗 · 鞭链", "dur": 3.0, "boss": "khan", "move": "鞭链", "orbit": 200.0, "sand": true},
-		{"name": "路加萨尔古斯 · 日晷", "dur": 4.4, "boss": "lion", "move": "日晷", "orbit": 200.0, "sand": true},
-		{"name": "路加萨尔古斯 · 王令弹幕", "dur": 3.0, "boss": "lion", "move": "王令弹幕", "orbit": 200.0, "sand": true},
+		{"name": "哈兰杜汗 · 鞭梢", "dur": 3.0, "boss": "khan", "move": "鞭梢", "orbit": 200.0, "sand": true},
+		{"name": "哈兰杜汗 · 可汗冲阵", "dur": 3.0, "boss": "khan", "move": "可汗冲阵", "orbit": 200.0, "sand": true},
+		{"name": "哈兰杜汗 · 战意鞭笞", "dur": 4.4, "boss": "khan", "move": "战意鞭笞", "orbit": 150.0, "sand": true},
+		{"name": "哈兰杜汗 · 天途", "dur": 3.0, "boss": "khan", "move": "天途", "orbit": 200.0, "sand": true},
+		{"name": "路加萨尔古斯 · 历盘", "dur": 5.0, "boss": "lion", "move": "历盘", "orbit": 200.0, "sand": true},
+		{"name": "路加萨尔古斯 · 瞬身", "dur": 3.0, "boss": "lion", "move": "瞬身", "orbit": 200.0, "sand": true},
+		{"name": "路加萨尔古斯 · 王令", "dur": 3.0, "boss": "lion", "move": "王令", "orbit": 200.0, "sand": true},
+		{"name": "路加萨尔古斯 · 沙漏", "dur": 3.4, "boss": "lion", "move": "沙漏", "orbit": 200.0, "sand": true},
+		{"name": "路加萨尔古斯 · 万历", "dur": 6.5, "boss": "lion", "move": "万历", "orbit": 200.0, "sand": true},
 	]
 
 
@@ -275,7 +281,7 @@ const AI_GROUPS := {
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "vine", "twin"]
-const AI_SKIP := {"wanderer": ["斩击·横扫", "雾中突袭", "黑毯·回旋", "追猎·折返", "国度猎斩"]}   # 游荡者只演和利刃不同的招
+const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}   # 游荡者只演和利刃不同的招。12-22：黑毯·回旋 12-02 起只归游荡者（利刃组不演），不再跳过；横扫 / 追猎游荡者本来就没有，删掉
 
 
 func _ai_run() -> void:
