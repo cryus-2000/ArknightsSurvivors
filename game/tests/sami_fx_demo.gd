@@ -634,11 +634,11 @@ func _free_acts(key: String) -> Array:
 	return ["一幕", "二幕"]
 
 
-## 换幕：清掉上一幕留在场上的弹 / 预警，卡点清空（不让 act_max / 阶段护盾插手），幕内计时归零；返回这一幕先空跑几秒
+## 换幕：清掉上一幕留在场上的弹（预警不清：钻地 / 跳跃这类状态靠预警结算回调收尾，清了会卡住），卡点清空（不让 act_max / 阶段护盾插手），
+## 幕内计时归零；返回这一幕先空跑几秒（上一幕的预警在这段里结算完）
 func _free_set_act(bs: Array, key: String, ai: int) -> float:
 	for eb in g.ebullets:
 		eb.life = 0.0
-	g.warns = g.warns.filter(func(w): return not bs.any(func(b): return is_same(w.owner, b)))
 	for b in bs:
 		b["gates"] = []
 		b["last_done"] = true

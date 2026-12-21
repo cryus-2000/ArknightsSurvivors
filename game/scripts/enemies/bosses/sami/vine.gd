@@ -18,8 +18,8 @@ const LASH_R := 200.0   # 11-28 难度 r3：170 → 200（+18%，覆盖面属数
 # 火星 / 熔岩团的弹形与暖色待定（docs/448 §4），先照旧
 const THORN := {"bshape": "diamond", "bR": 7.0}
 const CLOD := {"bshape": "orb", "bR": 6.0}
-const CLOD_L := {"bshape": "orb", "bR": 8.5}
-const LOB_SEP := 90.0   # §19 #5：同一轮落点圈（r45）互相 ≥ 1 个直径
+const CLOD_L := {"bshape": "orb", "bR": 8.5, "life": 1.2}   # 12-22 第三步补充 B24：大地之怒自身圈 r150，土块从圈心飞 150 × 1.0 正好停在圈边（重击大弹大半落在已结算的圈里）→ 飞 1.2 秒（180，出圈 ≥30）
+const LOB_SEP := 90.0   # §19 #5：同一轮落点圈（r45）互相尽量 ≥ 1 个直径（按地面椭圆距离 ground_d，同圈的判定和画法；_apart 抽 30 次取最远，不保证）
 
 
 func _old(e: Dictionary) -> bool:
@@ -431,7 +431,7 @@ func _vent_near(e: Dictionary, p: Vector2, rr: float) -> void:
 			_erupt_one(e, v)
 
 
-## 余波：n 根短程荆刺 / 土块 / 火星，沿 ang 两侧 ±spread 散开，飞约 150 就消失。
+## 余波：n 根短程荆刺 / 土块 / 火星，沿 ang 两侧 ±spread 散开，飞约 150 就消失（大档土块 180）。
 ## el = 弹形（THORN 荆刺 / CLOD 土块 / CLOD_L 大档土块；空 = 火星，照旧），tier = 档位（§19 #2：重击 2，余波主体 1）
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6, el := {}, tier := 1) -> void:
 	for i in n:
@@ -439,7 +439,7 @@ func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6, el := 
 		if spread >= PI - 0.001:
 			u = float(i) / float(n) * 2.0 - 1.0   # 12-22 docs/448 B8：满圈时 u = ±1 是同一方向（12 块实际 11 个方向），改按 i / n 均分
 		var o: Dictionary = el.duplicate()
-		o["life"] = 1.0
+		o["life"] = float(el.get("life", 1.0))   # 缺省飞 1.0 秒（150）；CLOD_L 1.2（B24）
 		shot(e, p, ang + u * spread, 150.0, tier, 0.05 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0)), o)   # 11-30 修：余波不吃 pat_x（原来 0.05 × 19.2 每块都顶到 25% 封顶）
 
 
@@ -652,22 +652,24 @@ func _root_surge(e: Dictionary) -> void:
 	var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
 	var pts: Array = []
 	for k in cnt_k(e, 5, "src"):   # 12-22 D1：处数 × boss/<种类>_src
-		var q: Vector2 = _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：5 处破土点互相 ≥90，不叠
+		var q: Vector2 = pp if k == 0 else _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：第一处固定落在预测点 pp，其余离已有点尽量 ≥90（第三步补充 B19：原写「互相 ≥90，不叠」不成立）
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true, "mv": "根涌"})
 		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
 
 
-## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 10 次都不行就取离得最远的那次
+## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 30 次都不行就取离得最远的那次（不保证 ≥ sep）。
+## 12-22 第三步补充 B19：距离按地面椭圆（g.combat.ground_d，r45 圈的判定和画法都是椭圆，纵向 ×0.72），抽样 10 → 30 次；
+## 原来按欧氏距离抽 10 次，94–96% 的轮次回退、按地面距离 74–78% 的轮次真重叠。调用处第一处固定落在预测点（预测点仍有圈）
 func _apart(c: Vector2, rr: float, taken: Array, sep: float) -> Vector2:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var best: Vector2 = c
 	var best_d := -1.0
-	for t in 10:
+	for t in 30:
 		var q: Vector2 = g.combat.arena_clamp(c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, rr), 40.0)
 		var md := INF
 		for p in taken:
-			md = minf(md, q.distance_to(p))
+			md = minf(md, g.combat.ground_d(q, p))
 		if md >= sep:
 			return q
 		if md > best_d:
@@ -756,7 +758,7 @@ func _vents_follow(e: Dictionary) -> void:
 			if act_i(e) >= 1 and i > 0:
 				var q: Vector2 = vs[i - 1]
 				later(e, 1.3, func():
-					var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": true, "mv": "喷口喷发"})
+					var w2 := w_line(e, (q - p).angle(), p.distance_to(q), 48.0, 1.0, 0.15, "", {"pos": p, "lock": false, "mv": "喷口喷发"})   # 12-22 第三步补充 B18：二幕裂缝也不锁身（原 lock true，每次喷发再锁 1.0 秒）
 					w2.cb = func(_ww):
 						if g.foe != null:
 							g.foe.env_blast(p.lerp(q, 0.5), p.distance_to(q) * 0.5, 10.0))
@@ -777,7 +779,7 @@ func _vents_follow(e: Dictionary) -> void:
 		var sides: Array = [g.combat.arena_clamp(pp + side * 140.0, 40.0), g.combat.arena_clamp(pp - side * 140.0, 40.0)]
 		var pts: Array = []
 		for k in cnt_k(e, 3):   # 12-22 D1：近身落点团数 × boss/<种类>_cnt（两侧夹击 2 团不变）
-			pts.append(_apart(pp, 80.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：3 团落点互相、和两侧夹击点都 ≥90，不叠
+			pts.append(pp if k == 0 else _apart(pp, 80.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：第一团固定落在预测点 pp，其余离已有点和两侧夹击点尽量 ≥90（第三步补充 B19：原写「都 ≥90，不叠」不成立）
 		pts.append_array(sides)
 		for k in pts.size():
 			var src: Vector2 = order[k % mini(order.size(), 3)]
@@ -787,7 +789,9 @@ func _vents_follow(e: Dictionary) -> void:
 
 ## 单个熔岩口喷发：① r70 预警 1.2；喷发溅 6 粒火星（全场唯一的火弹，短程余波），点燃相连藤痕，环境伤害（藤蔓在圈里 → 脆弱）
 func _erupt_one(e: Dictionary, p: Vector2, lay := "") -> void:
-	var w := w_circle(e, p, 130.0, 1.5, 0.15, "", {"mv": lay if lay != "" else "喷口引爆"})   # 11-30：r85 → 130（锁定 ≥1.45）；12-22 D2 mv：常驻喷发 / 招式引爆分开记
+	var w := w_circle(e, p, 130.0, 1.5, 0.15, "", {"mv": lay if lay != "" else "喷口引爆", "lock": false})   # 11-30：r85 → 130（锁定 ≥1.45）；12-22 D2 mv：常驻喷发 / 招式引爆分开记
+	# 12-22 第三步补充 B18：lock false。喷发是场地装置，不是藤蔓出招：原来缺省锁身，每次喷发藤蔓停步 1.5 秒、ready 为假（口一多组招 / 破土大半时间被挡，
+	# 和 393「移速 30、一直朝队长走，把它引过熔岩口」相反；393 没有写有意锁身）
 	w.cb = func(_ww):
 		_ignite(e, p, 130.0)
 		_chips(e, p, (g.ppos - p).angle(), cnt_k(e, 6) if lay != "" else 6, PI, {"lay": lay} if lay != "" else {})   # lay：常驻喷发记来源（12-22 docs/448 A5，只记账；招式引爆的不记）
@@ -803,7 +807,7 @@ func on_env(e: Dictionary, dur: float) -> void:
 
 ## 古老藤蔓的高能源石虫死了：1.0 秒（二幕 1.5）后结晶爆开 r60，队长 12%，藤蔓在范围里脆弱 6 秒
 func on_crystal(e: Dictionary, pos: Vector2) -> void:
-	var w := w_circle(e, pos, 60.0, 1.5 if act_i(e) >= 1 else 1.0, 0.12, "", {"mv": "结晶"})
+	var w := w_circle(e, pos, 60.0, 1.5 if act_i(e) >= 1 else 1.0, 0.12, "", {"mv": "结晶", "lock": false})   # 12-22 第三步补充 B18：结晶是源石虫留下的，不锁藤蔓（原缺省锁身）
 	w.cb = func(_ww):
 		if g.foe != null:
 			g.foe.env_blast(pos, 60.0, 6.0)
