@@ -153,7 +153,7 @@ func on_enemy_killed(e: Dictionary) -> void:
 		if vb != null and not vb.dead:
 			var vs = g.bai.boss(vb.type)
 			if vs != null and vs.has_method("on_crystal"):
-				vs.on_crystal(vb, e.pos)   # 古老藤蔓：高能源石虫（占位）死后留结晶
+				vs.on_crystal(vb, e.pos)   # 纠缠藤蔓：高能源石虫（占位）死后留结晶（12-03 §16.7 起对调到纠缠；原写古老）
 	var km = g.mech("kingdom")
 	if km != null and not e.get("chest", false):
 		km.on_kill(e)

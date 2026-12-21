@@ -1,15 +1,16 @@
 ## 陷落雪祀（3:30）/ 空洞雪祀（7:00）：主轴与数值 docs/393 §2.3–§2.4，招式 §11.3（11-25 差异化定稿），尺寸 §12.4（威慑改数）。主轴「挡馈赠」：
-## 每 15 秒画出链路 0.8 秒（雪祀 → 最近 3 只小怪，每跳 ≤110；空洞 4 只 ≤145），馈赠球沿链以 220（空洞 260）px/秒跳；
+## 每 2 小节画出链路 0.8 秒（12-03 祭鼓起放在偶数小节第 4 拍空拍，12.8 / 12.0 秒；原每 15 秒）（雪祀 → 最近 3 只小怪，每跳 ≤110；空洞 4 只 ≤145），馈赠球沿链以 220（空洞 260）px/秒跳；
 ## 队长碰到球 → 链断、雪祀冻僵 2.5 秒受伤 ×1.5（二幕两条链：挡一条 1.5 秒、两条 3 秒）；没挡住，跳到的小怪 10 秒移速 ×2（封顶 140，mech_foes）。
 ## 空洞雪祀：场上 2 棵族树，链的最后一跳附近有树就跳树，树腐化 20 秒、每 8 秒刷 3 只躯壳。
-## 移动：ai ranged 保持 220–300；队长贴近 160 内「踏雪」跳开 280（冷却 4）；每 10 秒主动换位跳 ≥320，落地溅 8 粒雪（§12.4）。寒冷：命中 +30（cold_add）。
+## 移动：ai ranged 保持 220–300；队长贴近 160 内「踏雪」跳开 280（冷却 4）；空拍主动换位跳 340（每 ≥10 秒一次，落地不甩弹；原每 10 秒 ≥320、落地溅 8 粒雪，§12.4）。寒冷：命中 +30（cold_add）。
 ## 招：一幕 A 寒链·弹射 ② / B 风雪·斜飘 ③ / C 霜陷·冰晶 ① / D 冰柱寒链 ④；二幕加 E 寒灾（波动雪带）/ F 踏雪·收屑 ②；空洞加 G 虚无道标 ② 三角，冷却 ×0.9。
 ## 持续压力「风向」：场上一直有风，每 12 秒换方向；雪祀自己的弹顺风偏 30 px/秒（B / E 的雪按风向飘）。
 ## 11-28 表现改版（docs/393 §14.5）：主要表现 = 冰链。常驻「风雪幕 / 雪旋」删掉；A 冰链在小怪之间弹跳（跳距按概念图 fm_s1 放大到 240 / 300），每个落点炸一团冰晶；
-## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰屑余波（_chips）。
+## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰棱余波（现走 _icicles；_chips 已无调用方）。
 ## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 齐鸣）；原出招组删
 ## 12-06 v4（docs/393 §17.4）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
-## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：重拍 / 齐鸣本体圈 = 大（tier 2），第 2 拍扇 = 中（tier 1），小怪崩出 / 各招余波 = 小（tier 0）；
+## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：重拍 / 齐鸣本体圈 = 大（tier 2），第 2 拍扇 / 各招余波主体 = 中（tier 1；余波 12-22 docs/448 C1 从小档升上来，
+## 判定半径 9 → 10、面积 +23%，画面都是 bR 7 不变），小怪崩出 = 小（tier 0）；
 ## 围笼 / 链扫打中队长加轻震（打击反馈）。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
@@ -55,15 +56,22 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 ## 默认远程普攻改走 shot()（12-22 docs/448 B1）：数据 ai ranged / range 300 / cd 99，原来引擎 enemies.gd ranged 分支每 cd × 0.82 秒在射程内
 ## 直接 eai.shoot 一发圆弹（e.dmg × 0.7，命中再 × 0.75；不吃 bul_x / bul_cap、不带 born / no_extend，冻僵中照打；一场 0–1 发）。
 ## 现在由脚本接管引擎计时器 cdt（顶住不让引擎开火，首发时刻沿用出生时随机的 cdt），同射程、同节奏发一枚冰棱（中档）；
-## 伤害等值（pct 除掉 pat_x，同冰棱 _ipct；= e.dmg × 0.525），冻僵中不打
+## 伤害等值（pct 除掉 pat_x，同冰棱 _ipct；= e.dmg × 0.525），冻僵中不打。
+## 12-22 二次复核 shaman:F3：门槛补齐原引擎（enemies.gd）：晕眩时整段跳过、计时不走（held）；封印 / 锁身预警（wind）/ 蓄力（channel）时不开火、冷却留着；
+## 出手补抬手动作 pose 0.4（同 eai.shoot 的 e.pose = 0.4）
 func _poke(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 	if not e.has("poke_t"):
 		e.poke_t = float(e.get("cdt", 0.0))
 	e.cdt = 1e9
+	if float(e.get("stun", 0.0)) > 0.0:
+		return
 	e.poke_t = float(e.poke_t) - dt
 	if float(e.poke_t) > 0.0 or dist >= float(e.get("range", 0.0)) or e.age < 2.0 or float(e.get("break_t", 0.0)) > 0.0 or e.get("coma", false):
 		return
+	if float(e.get("seal_t", 0.0)) > g.t or float(e.get("wind", 0.0)) > 0.0 or float(e.get("channel", 0.0)) > 0.0:
+		return
 	e.poke_t = float(e.cd) * 0.82
+	pose(e, 0.4)
 	Sfx.enemy(g.eai.shot_sfx(e, g.eai.def_of(e)), e.pos.distance_to(g.ppos))
 	var pct: float = 0.525 * base_dmg(e) / 100.0 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 	shot(e, e.pos, dir.angle(), 336.0, T_M, pct, _ice(T_M, {"life": 2.0, "lay": "普攻"}))
@@ -76,7 +84,8 @@ func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> voi
 		shot(e, p, ang + u * spread, 150.0, T_S, _ipct(e), _ice(T_S, {"life": 1.0}))
 
 
-## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 / 冰屑 → 菱形长弹、弹头朝飞行方向（同木裂 ICE / ICE_L：小 / 中档 bR 7、大档 8.5）。
+## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 / 冰屑 → 菱形长弹、弹头朝飞行方向（小 / 中档 bR 7、大档 8.5；木裂冰弹只有中档 ICE bR 7 / 大档 ICE_L 8.5，
+## 雪祀多一个小档、也画 bR 7，补充更正：原写「同木裂」）。
 ## 只改画面（boss_bullet_draw._kind），判定半径仍按档
 func _ice(tier: int, o: Dictionary) -> Dictionary:
 	var d: Dictionary = o.duplicate()
@@ -338,7 +347,8 @@ func all_moves(e: Dictionary) -> Array:
 
 ## ---- A 寒链·弹射（11-28 改冰链，按概念图 fm_s1）：冰链从雪祀射出，在小怪之间弹跳——第一跳找离雪祀 ≤520 的小怪，之后每跳找
 ## 离上一个落点 ≤240（空洞 ≤300）、离队长最近的小怪，最多 3 跳（空洞 4 跳），最后一跳跳向队长。每个落点 0.3 秒后依次亮一个冰晶圈
-## （r 85，11-28 r3 从 70 放大；1.05 / 锁定 1.02），到点炸开（小怪落点 12%、队长落点 16%，空洞每跳 ×0.9），炸开处崩 2 片冰屑。没有小怪就直接一跳打队长。
+## （r 85，11-28 r3 从 70 放大；预警 1.05，12-22 B2 起队长落点按预判位置落、不追踪，锁定 1.05），到点炸开（小怪落点 12%、队长落点 16%，
+## 12-03 起两只都每跳 ×0.85；原写空洞每跳 ×0.9），炸开处甩一圈 5 枚冰棱（11-30；原写崩 2 片冰屑）。没有小怪就直接一跳打队长。
 ## 链本身是空中的弧（只画），伤人的是每个落点的冰晶；离小怪远就安全
 func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.3)   # 本体动作（11-30，docs/393 §15.4）：抬杖 0.3 → 冰链射出
@@ -368,6 +378,10 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		cur = best.pos
 		path.append(cur)
 	var n: int = path.size()   # 小怪落点数 = n - 1，再加一个队长落点
+	# 画面：链一节节拱到每只小怪、最后到队长落点。12-22 二次复核 shaman:F5：最后一节画到实际的队长落点圈（先按出手时的队长位置占位，
+	# 队长落点生成时改成 q）；原来一直画到出手时的队长位置，B2 预判、B22 横挪后链尾和冰晶圈对不上
+	var full: Array = path.duplicate()
+	full.append(g.ppos)
 	for i in range(1, n + 1):
 		var last: bool = i == n
 		var pct: float = (0.16 if last else 0.12) * pow(0.85, i - 1)   # 12-03 §16.7：按原作每跳 ×0.85（两只都衰减；原来只有空洞 ×0.9）
@@ -375,11 +389,11 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		later(e, 0.3 * (i - 1), func():
 			# 12-22 docs/448 B2：最后一跳原来追踪队长 0.2 秒（锁定只剩 0.85，低于 r85 的底线 1.02）；改成出手时按预判位置落圈（同霜陷），全程锁定 1.05
 			var q: Vector2 = _chain_aside(e, g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0), path) if last else p
+			if last:
+				full[full.size() - 1] = q
 			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "mv": "寒链·弹射"})
 			w.cb = func(ww):
 				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0, [], T_M))   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
-	var full: Array = path.duplicate()
-	full.append(g.ppos)
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": full, "until": g.t + 0.3 * n + 0.9, "t0": g.t})
@@ -402,9 +416,15 @@ func _chain_crowded(p: Vector2, path: Array) -> bool:
 ## 12-22 第三步补充 B22：队长落点离这条链任一小怪落点 < 1 个直径（170）就沿队长移动的横向挪开（照木裂冻土 _frost_one）：两侧交替、
 ## 每轮多挪 170，6 次都不行就留在预判位置。原来只在选跳时排除离队长 <170 的小怪（按出手时的队长位置），
 ## 队长落点要等 0.3·(n−1) 秒才生成，期间队长可能走到小怪落点旁边，两个圈叠在一起连吃
+## 二次复核 shaman:F4：按地面椭圆比（ground_d，同落点圈的画法和判定，同藤蔓 B19），只比队长落点生成时还没结算的小怪落点：
+## 第 i 个落点 0.3·(i−1) 秒生成、再 1.05 秒结算，队长落点 0.3·(n−1) 秒生成 → 只有 i ≥ n − 3 的还在场（§19 #5「同时在场的落点」）。
+## 原来按欧氏 170 比全部落点，纵向错开 122–170 的两圈其实不相交也挪、已炸开的落点也算，模型估计多挪 6–20 个百分点
 func _chain_far(c: Vector2, path: Array) -> bool:
-	for i in range(1, path.size()):
-		if c.distance_to(path[i]) < CHAIN_SEP:
+	var n: int = path.size()
+	for i in range(1, n):
+		if 0.3 * float(i - 1) + 1.05 <= 0.3 * float(n - 1):
+			continue
+		if g.combat.ground_d(c, path[i]) < CHAIN_SEP:
 			return false
 	return true
 
@@ -421,7 +441,7 @@ func _chain_aside(e: Dictionary, q: Vector2, path: Array) -> Vector2:
 	return q
 
 
-## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70、半宽 8）0.6 秒长满
+## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70；393 宽 16 = 半宽 8，代码 wid 16 是半宽，判定宽是设计的 2 倍，docs/448 §4 第 5 条）0.6 秒长满
 func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.9)   # 本体动作（11-30，docs/393 §15.4）：杖尖指地 0.9 → 落点结晶
 	var p: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 60.0)
@@ -486,7 +506,8 @@ func _tick_cage(e: Dictionary) -> void:
 
 
 ## ---- E 寒灾（11-28 改链扫；补充 3 提速）：上风处立两根冰柱，柱间一根冰链（宽 30）顺风扫过（200 px/秒，从队长上风 280 扫到下风 280，共 560），
-## 链上留 1 个断口（宽 120，11-28 r3 从 140 收窄）；两道，间隔 1.2 秒，断口错开约 140；断口预先画 1.0 秒。整招 1.0 + 1.2 + 2.8 = 5.0 秒结束。
+## 链上留 1 个断口（宽 120，11-28 r3 从 140 收窄）；两道，第二道落在下一小节的重拍（12-03 祭鼓：间隔 4 拍 = 6.4 / 6.0 秒，按那时的队长位置和方向重摆；
+## 原间隔 1.2 秒），两道断口相距 100–180；每道预警 1.0 秒、链扫 2.8 秒，整招占用 4 拍 + 3.8 = 10.2 / 9.8 秒（原写 5.0 秒）。
 ## 扫速超过步行（150），只能靠断口躲：断口离队长最远约 100，预警 1.0 + 链走到队长 1.4 秒 = 2.4 秒够走到；扫到 10%，每道一次
 func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 1.0)   # 本体动作（11-30，docs/393 §15.4）：举杖 1.0 → 链扫开始
@@ -543,7 +564,8 @@ func _tick_sweep(e: Dictionary) -> void:
 	e.sweeps = keep
 
 
-## ---- F 踏雪·收屑（二幕 ②）：沿一条穿过队长身边的直线跳 420（半宽 30，0.8 / 0.6），留 6 个冰脚印；
+## ---- F 踏雪·收屑（二幕 ②）：沿一条穿过队长身边的直线跳 420（393 半宽 30，代码 wid 60；方向偏队长 0.25 rad，队长站着不动、离雪祀 ≲290 也会被扫到，
+## 按 393 半宽约 ≲170；docs/448 §4 第 5 条）（0.8 / 0.6），留 6 个冰脚印；
 ## 11-28：脚印连成冰链（0.6 秒）再崩断，不再飞回冰屑弹
 func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 	pose(e, 0.8)   # 本体动作（11-30，docs/393 §15.4）：蹲身 0.8 → 跳出
@@ -557,7 +579,7 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 		for k in 6:
 			prints.append(from + dv * (60.0 * k + 30.0) + dv.orthogonal() * (14.0 if k % 2 == 0 else -14.0))
 		e["prints"] = {"pts": prints, "until": g.t + 1.2}
-		# 11-28 改连链：6 个冰脚印连成一条冰链（半宽 14，0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
+		# 11-28 改连链：6 个冰脚印连成一条冰链（393 半宽 14，代码 wid 28，docs/448 §4 第 5 条；0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
 		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from, "mv": "踏雪·收屑"})
 		w2.cb = func(_ww):
 			for kk in 4:   # 11-30：冰链崩断，沿链 4 处向两侧各甩 1 枚冰棱
@@ -568,7 +590,8 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 
 
 ## ---- G 虚无道标（11-28 改四边形围笼）：4 个道标落成以队长为心、外接半径 300 的正方形（边长约 424），道标之间连冰链 2 秒；
-## 四条边按顺时针每 0.5 秒亮一条结算（0.9 + 0.5k 秒，链宽 16），往还没亮的那条边外走；最后一条结算处迸 2 片冰屑
+## 四条边按顺时针每 0.6 秒亮一条结算（0.9 + 0.6k 秒，12-03 §16.7 从 0.5 拉开；代码 wid 16 是半宽，393 写「链宽 16」，判定宽是设计的 2 倍，
+## docs/448 §4 第 5 条），往还没亮的那条边外走；每条边结算朝笼内甩 3 枚冰棱（11-30；原写最后一条迸 2 片冰屑）
 func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.4)   # 本体动作（11-30，docs/393 §15.4）：抛道标 0.4
 	var c: Vector2 = g.ppos

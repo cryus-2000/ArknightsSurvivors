@@ -227,7 +227,9 @@ func _in_field(e: Dictionary, p := Vector2.INF) -> bool:
 
 
 ## 平时受伤 × phys_taken / arts_taken（现 0.2，combat 已乘）；在稳定场里按 stab_taken（现 3.5）算，这里乘回差值。
-## 12-22 docs/448 D1：三个都可用键调——boss/cresson_phys_taken / arts_taken（step 写进 e，combat 按实例读）、boss/cresson_stab_taken；缺省 = enemies.json 现值
+## 12-22 docs/448 D1：三个都可用键调——boss/cresson_phys_taken / arts_taken（step 写进 e，combat 按实例读）、boss/cresson_stab_taken；缺省 = enemies.json 现值。
+## phys_taken 和 arts_taken 要同值：这里只除以 phys_taken，单调 arts_taken 时稳定场里的法术倍率会算错（如 arts 0.5 → 场内 3.5 × 0.5 / 0.2 = 8.75 倍；
+## main 起就是这个公式，二次复核 cresson:F7，收敛前不改）
 func base_taken(e: Dictionary) -> float:
 	if not _in_field(e):
 		return 1.0
@@ -248,9 +250,11 @@ func on_lethal(e: Dictionary) -> bool:
 	e.coma_t = maxf(0.0, Bal.v("boss/pair_race", 8.0) - 3.0)
 	e.revives = 0
 	e.sq = []
-	if e.has("jump"):
+	if e.has("jump") and (g.t - float(e.jump.t0) - 0.4) / 0.5 >= 0.0:
 		# 12-22 第三步补充 B26：空中被打空（最终护盾计时到点也走这里）：先落到这一跳的落点（不内爆、不落苗圃）再倒下；
-		# 原来停在半空插值处，cp / next_cp 不变，复活后第一跳从半路起跳，可能不到 450
+		# 原来停在半空插值处，cp / next_cp 不变，复活后第一跳从半路起跳，可能不到 450。
+		# 二次复核 cresson:F1：只在真在空中（k ≥ 0）时这样落；起跳段（前 0.4 秒还站在原检查点、可受击）倒下按 d4e5 原地取消
+		# （原来起跳段倒下也一帧瞬移 554–640 到落点）
 		var j: Dictionary = e.jump
 		e.prev_pos = j.from
 		e["prev_cp"] = int(e.cp)
@@ -261,6 +265,8 @@ func on_lethal(e: Dictionary) -> bool:
 		e.air_h = 0.0
 	e.erase("jump")
 	e.erase("land_warned")
+	# 二次复核 cresson:F6：撤掉本 Boss 还没结算的落击 / 闪现落击圈（复活后落点重排，Boss 不会落到那里；原来倒地 3 秒里照样在空点落击）
+	g.warns = g.warns.filter(func(w): return not (is_same(w.owner, e) and not w.get("done", false) and str(w.get("mv", "")) in ["落击", "闪现落击"]))
 	e["tomb"] = {"pos": e.pos, "next": g.t + 4.5}
 	return true
 
