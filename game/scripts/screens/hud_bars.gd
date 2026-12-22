@@ -4,6 +4,7 @@ extends RefCounted
 const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 const Tris = preload("res://scripts/screens/hud_tris.gd")
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
@@ -298,7 +299,7 @@ func _boss_rows(bars: Array) -> Array:
 
 ## 延迟白条 / 受击闪烁：按真实时间推进（暂停时 HUD 照画，白条照追）
 func _bt_step(e: Dictionary, r: float) -> Dictionary:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Wall.ms() / 1000.0
 	var s: Dictionary = _bt.get(e.id, {})
 	if s.is_empty():
 		s = {"trail": r, "last": r, "hold": 0.0, "flash": -9.0, "t": now}
@@ -326,7 +327,7 @@ func _boss_strip(e: Dictionary, r: Rect2, bcol: Color) -> void:
 	g.hud.draw_rect(r, Color(1, 1, 1, 0.08))
 	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * float(s.trail), r.size.y)), Color(1, 1, 1, 0.55))
 	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y)), bcol)
-	var fl: float = 1.0 - (Time.get_ticks_msec() / 1000.0 - float(s.flash)) / 0.12
+	var fl: float = 1.0 - (Wall.ms() / 1000.0 - float(s.flash)) / 0.12
 	if fl > 0.0:
 		g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y)), Color(1, 1, 1, 0.6 * fl))
 	var gl: Array = e.get("gates", [])

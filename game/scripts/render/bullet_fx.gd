@@ -30,6 +30,7 @@
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 
 const SPAWN_T := 0.09        # 出现动画时长（秒）
 const GHOST_MAX := 220       # 同屏消失残影上限（超了新的直接不画）
@@ -455,7 +456,7 @@ func _take(n: int) -> int:
 	var gr = g.optical.grains
 	if gr.pos.size() >= int(float(gr.budget()) * 0.85):
 		return 0
-	var now: int = Time.get_ticks_usec()
+	var now: int = Wall.us()
 	var ak: float = float(gr.adapt_k)
 	var rate: float = Bal.v("render/bullet_fx_rate", 700.0) * ak
 	var cap: float = Bal.v("render/bullet_fx_burst", 160.0) * ak

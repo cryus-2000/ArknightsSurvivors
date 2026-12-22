@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 杂兵弹色按主题取（docs/432 §6）
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const D = preload("res://scripts/data.gd")
 const A = preload("res://scripts/art.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
@@ -677,7 +678,7 @@ func _draw_ground_glow() -> void:
 	var c: Vector2 = g.cam.get_screen_center_position()
 	var x0: int = floori((c.x - vs.x * 0.5) / 64.0)
 	var y0: int = floori((c.y - vs.y * 0.5) / 64.0)
-	var t: float = Time.get_ticks_msec() / 1000.0
+	var t: float = Wall.ms() / 1000.0
 	var warm: float = Bal.v("render/ground_glow_warm", 0.4)
 	for cy in range(y0, y0 + ceili(vs.y / 64.0) + 1):
 		for cx in range(x0, x0 + ceili(vs.x / 64.0) + 1):
@@ -820,7 +821,7 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("vignette_pow", _tv("vignette_pow", "render/optical_vignette_pow", 1.0))
 	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
 	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
-	mat.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
+	mat.set_shader_parameter("time", Wall.ms() / 1000.0)
 	if Cfg.dev_args().has("--opticaldbg") and Engine.get_process_frames() % 60 == 0:
 		print("OPTICAL cell=%.2f origin=%s lamp=%s r=%.1f scale=%s" % [g.PX * k, str(xf * Vector2.ZERO), str(xf * L.global_position) if L != null else "-", 64.0 * (L.texture_scale if L != null else 0.0) * k, str(L.texture_scale if L != null else 0.0)])
 	if g.post != null:

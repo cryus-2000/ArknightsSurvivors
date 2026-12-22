@@ -12,6 +12,7 @@ extends RefCounted
 
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Tactics = preload("res://scripts/characters/tactics.gd")   # 指挥 v2：部署的阻挡数 / 职业（docs/209 §1.4）
 
 var g
@@ -688,8 +689,8 @@ func _draw_order(hud: CanvasItem, ct: Transform2D) -> void:
 		# 0.3 秒淡掉，之后只留外圈一层格（约三成亮度）+ 中心角标
 		if _clear_at == Vector2.INF or _clear_at.distance_to(sq.order_pos) > CELL * 2.0:
 			_clear_at = sq.order_pos
-			_clear_ms = Time.get_ticks_msec()
-		var age: float = (Time.get_ticks_msec() - _clear_ms) / 1000.0
+			_clear_ms = Wall.ms()
+		var age: float = (Wall.ms() - _clear_ms) / 1000.0
 		var fade: float = clampf((age - 1.5) / 0.3, 0.0, 1.0)
 		if fade < 1.0:
 			_tiles(hud, ct, sq.order_pos, sq.order_radius(), W.C_ACC, 0.8 * (1.0 - fade))

@@ -8,6 +8,7 @@ const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读�
 const UI = preload("res://scripts/ui.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V4：帧条特效的伤害档标记（render/light_share）
@@ -220,7 +221,7 @@ var _hr_sp_t := -1.0
 
 ## 无档命中火星限频（同原 GPU 迸溅 hit_spark 的 SPARK_GAP 口径）：每 hit_react_gap 秒（真实时间）至多一把，颗数不比原来多
 func _hr_spark_ok() -> bool:
-	var now: float = Time.get_ticks_msec() / 1000.0
+	var now: float = Wall.ms() / 1000.0
 	if now - _hr_sp_t < _hk("gap", 0.05):
 		return false
 	_hr_sp_t = now
