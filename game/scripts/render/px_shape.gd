@@ -9,6 +9,7 @@ extends RefCounted
 ##   cross    像素十字闪（白芯 + 本色臂）
 ## 「pxring」「pxblast」两种 g.fx 特效走 draw_fx（world_fx_draw 转发）。
 
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const G := 2.0
 
 
@@ -158,7 +159,11 @@ static func draw_fx(ci, f: Dictionary, a: float) -> void:
 			var r: float = float(f.r)
 			if u < 0.45:
 				var cu: float = u / 0.45
-				disc(ci, f.pos, r * 0.38 * (1.0 - cu), Color(c.r * 1.6 + 0.6, c.g * 1.6 + 0.6, c.b * 1.6 + 0.6, 1.0))
+				var hot := Color(c.r * 1.6 + 0.6, c.g * 1.6 + 0.6, c.b * 1.6 + 0.6, 1.0)
+				if not FxU.on:
+					disc(ci, f.pos, r * 0.38 * (1.0 - cu), hot)
+				elif r * (1.0 - cu) > 16.0:   # 特效统一：白芯不画正圆，画边缘不齐的硬边亮团
+					FxU.puff(ci, f.pos, r * 0.38 * (1.0 - cu), hot, seed)
 			chunks(ci, f.pos, 10, u, r * 0.95, 8.0, Color(0.05, 0.04, 0.08, fa), seed + 1)
 			chunks(ci, f.pos, 10, u, r * 0.9, 6.0, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, fa), seed + 1)
 			chunks(ci, f.pos, 6, u, r * 0.55, 4.0, Color(1.8, 1.8, 1.8, fa), seed + 2)

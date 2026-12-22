@@ -4,6 +4,7 @@
 
 读 game/art/fx/pxp/pxp_<键>.png 和 data/pxp_eyjafjalla.json 里的同名条目，出 pxp_<键>_rg.png 和「<键>_rg」条目。
 只挪像素：不加颜色、不加半透明档；张数、每秒张数、落点都不变，四边各加 PAD 格透明边（挪出去的火舌不被裁掉）。
+  - 第一张（闪光）：原来是正圆，拉出长短、间隔都不齐的几个尖
   - 火团：按随帧慢慢换形的噪声错位，圆边变成火舌；细火星线不动（弯了像毛刺）
   - 尾巴：暗红的部分从外往里按竖长的噪声咬掉，剩成块的烟缕；小于 MIN_BIT 格的碎点直接去掉
 随机数按键名取种子，重跑结果不变。重烤原图（tools/pxplane_bake_eyja.py）以后要再跑一次。
@@ -76,18 +77,51 @@ def bits(m):
     return np.array(size)[lab]
 
 
+def flare(f, seed):
+    """闪光帧：最大的那一团按方向伸缩，圆盘变成长短不齐的尖；面积差不多，别的火星原样留着"""
+    h, w = f.shape[:2]
+    body = thick(f[..., 3] > 0)
+    sz = bits(body)
+    body &= sz == sz.max()
+    ys, xs = np.nonzero(body)
+    cy, cx, r0 = ys.mean(), xs.mean(), np.sqrt(body.sum() / np.pi)
+    g = np.random.default_rng(seed + 71)
+    n = 6 + int(r0 > 15) + int(r0 > 21)
+    gap = g.uniform(0.55, 1.45, n)
+    th = np.cumsum(gap) / gap.sum() * 2 * np.pi + g.uniform(0, 2 * np.pi)
+    ln = g.permutation(np.linspace(0.02, 0.62, n))
+    wd = g.uniform(0.26, 0.44, n)
+    yy, xx = np.mgrid[0:h, 0:w]
+    dy, dx = yy - cy, xx - cx
+    ang = np.arctan2(dy, dx)
+    s = np.full((h, w), 0.84)
+    for t, l, b in zip(th, ln, wd):
+        d = np.abs((ang - t + np.pi) % (2 * np.pi) - np.pi)
+        s = np.maximum(s, 0.84 + l * np.clip(1 - d / b, 0, 1) ** 1.2)
+    k = 0.6 + r0 * 0.022
+    sy = np.clip(np.rint(cy + dy / s + noise(h, w, 3.4, 3.4, seed + 5) * k), 0, h - 1).astype(int)
+    sx = np.clip(np.rint(cx + dx / s + noise(h, w, 3.4, 3.4, seed + 9) * k), 0, w - 1).astype(int)
+    a = np.where(body[..., None], f, 0).astype(np.uint8)[sy, sx]
+    a[bits(a[..., 3] > 0) < MIN_BIT] = 0
+    rest = (f[..., 3] > 0) & ~body
+    a[rest] = f[rest]
+    return a
+
+
 def rag(fs, seed, R):
     n = len(fs)
     big, mid = 1.6 + R * 0.032, 0.9 + R * 0.011
     out = []
     for i, f in enumerate(fs):
+        if i == 0:
+            out.append(flare(f, seed))
+            continue
         h, w = f.shape[:2]
         yy, xx = np.mgrid[0:h, 0:w]
         body = thick(f[..., 3] > 0)
         mass = np.where(body[..., None], f, 0).astype(np.uint8)
-        k = 0.55 if i == 0 else 1.0   # 第一张是闪光，只毛边
-        dx = (flow(h, w, i, seed, 8, 8) * big + flow(h, w, i, seed + 5, 3.4, 3.4) * mid) * k
-        dy = (flow(h, w, i, seed + 11, 8, 8) * big + flow(h, w, i, seed + 23, 3.4, 3.4) * mid) * k
+        dx = flow(h, w, i, seed, 8, 8) * big + flow(h, w, i, seed + 5, 3.4, 3.4) * mid
+        dy = flow(h, w, i, seed + 11, 8, 8) * big + flow(h, w, i, seed + 23, 3.4, 3.4) * mid
         sx = np.clip(np.rint(xx + dx).astype(int), 0, w - 1)
         sy = np.clip(np.rint(yy + dy).astype(int), 0, h - 1)
         a = mass[sy, sx]
