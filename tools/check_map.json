@@ -33,6 +33,11 @@
     "sami_boss_demo"
    ]
   },
+  "bench": {
+   "scenes": [
+    "bench_restore"
+   ]
+  },
   "enemy": {
    "scenes": [
     "enemy_status",
@@ -448,6 +453,17 @@
     "smoke-sample"
    ],
    "why": "骑士友军"
+  },
+  {
+   "glob": "game/scripts/run/boss_bench.gd",
+   "groups": [
+    "core",
+    "boss",
+    "prot",
+    "repro",
+    "bench"
+   ],
+   "why": "Boss 测试台：另跑快照还原（永久技能 / 密文板时机，12-22 三次复核 gauge:F1 / F2）"
   },
   {
    "glob": "game/scripts/run/boss_*.gd",

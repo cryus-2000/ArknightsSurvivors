@@ -207,7 +207,8 @@ def table(paths):
     L = ["# Boss 单场测试台结果（%s）" % " vs ".join(tags), "",
          "胜率 = 打死该 Boss（最终 Boss = 进入胜利）；超时 = 登场后 %s 秒没打死；承伤 = 队长掉血 / 最大生命；破绽输出 = 打在破绽（break_t 或 Boss 受伤倍率 > 1）上的伤害占比；"
          "破绽时间 = 有破绽的时间占比；用时取中位（胜局 / 全部）。fp = 还原后与快照不一致的局数，se = 有脚本错误的局数。"
-         "登场 %.0f 秒内阵亡的局不计（局数列「剔 N」）；国度内 = 队长站在萨米国度里的时间占比（mech_kingdom.in_t）。" % ("N", EARLY_T), ""]
+         "登场 %.0f 秒内阵亡的局不计（局数列「剔 N」）；国度内 = 队长站在萨米国度里的时间占比（mech_kingdom.in_t）。"
+         "v2 快照（12-22 三次复核起录的）另报 fp_tmp：录制时的临时修正还原后的去向，表末列出有「不会重建」（lost）的局。" % ("N", EARLY_T), ""]
     hdr = "| Boss | 认知 | 版本 | 局数 | 胜率 | 阵亡 | 超时 | 胜局用时 | 全部用时 | 承伤 | Boss 来源占比 | Boss 弹均值 / 峰值 | 威胁当量 均值 / 峰值 | Boss 余血 | 破绽输出 | 破绽时间 | fp/se | 空窗 中位 / P90 / 最长 / 占比 | 登场时 Q 可用 | 场均 Q / 其中命中破绽 | 国度内 |"
     L += [hdr, "|" + "---|" * 21]
     keys = []
@@ -246,7 +247,29 @@ def table(paths):
                 L.append("| %s | %s | %d | %+.0f 点 | %s | %+.0f 点 | %+.0f 点 |" % (BOSSES.get(k, (0, 0, k))[2], m, len(ks), dw * 100,
                          ("%+.0f 秒" % statistics.median(both)) if both else "-", dt * 100, db * 100))
     L += _hbin_table(data, keys)
+    L += _tmp_table(data)
     return "\n".join(L) + "\n"
+
+
+def _tmp_table(data):
+    """12-22 三次复核（docs/448 §6.5）：v2 快照还原后「不会重建」的临时修正（fp_tmp.lost：没还原的密文板时机、录制时不属于临时积木却缺了的 blk 行），
+    按局列出；「会按规则重建」（rebuild）只计局数。旧快照没有 fp_tmp"""
+    rows, nreb = [], 0
+    for d in data:
+        for r in d["records"]:
+            ft = r.get("fp_tmp") or {}
+            if ft.get("rebuild"):
+                nreb += 1
+            if ft.get("lost"):
+                rows.append("| %s | %s | %s | %s |" % (d["tag"], BOSSES.get(r["boss"], (0, 0, r["boss"]))[2], r.get("snap", ""), "；".join(ft["lost"])[:400]))
+    if not rows and not nreb:
+        return []
+    L = ["", "## 快照临时项还原（fp_tmp）", "", "会按规则重建（rebuild）的局 %d 个；下表是有「不会重建」（lost）的局：" % nreb, ""]
+    if rows:
+        L += ["| 版本 | Boss | 快照 | 缺的行 |", "|---|---|---|---|"] + rows
+    else:
+        L += ["（没有）"]
+    return L
 
 
 HB = ["0–5", "5–10", "10–15", "15–20", "20–25", "25–30", "30–35", "35–40", "40+"]

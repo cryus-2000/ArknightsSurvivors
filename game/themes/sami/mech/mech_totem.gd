@@ -500,13 +500,7 @@ func _open(w: Dictionary, end: float) -> void:
 	w.heal0 = _heal_sum()
 	if str(w.kind) == "fight":
 		var ef: Dictionary = w.ef
-		var src := "totem_%d" % int(w.id)
-		if ef.has("atk_spd") and g.stats.has_stat(&"op_aspd"):
-			g.stats.add(&"op_aspd", "mult", 1.0 + float(ef.atk_spd), src)
-		if ef.has("maxhp") and g.stats.has_stat(&"max_hp"):
-			g.stats.add(&"max_hp", "mult", 1.0 + float(ef.maxhp), src)
-		if ef.has("sp_regen") and g.stats.has_stat(&"op_skill_sp"):
-			g.stats.add(&"op_skill_sp", "mult", 1.0 + float(ef.sp_regen), src)
+		fight_mods(w)
 		match str(ef.get("ally", "")):
 			"drone":
 				drones.append({"w": int(w.id), "t": 0.0, "end": minf(end, g.t + float(T.get("allies", {}).get("drone", {}).get("max_dur", 60)))})
@@ -514,6 +508,18 @@ func _open(w: Dictionary, end: float) -> void:
 				var gd: Dictionary = T.get("allies", {}).get("guard", {})
 				var hp: float = g.max_hp * float(gd.get("hp_mult", 2.0))
 				guards.append({"w": int(w.id), "pos": g.ppos + Vector2(40, 0), "hp": hp, "maxhp": hp, "end": minf(end, g.t + float(gd.get("max_dur", 60)))})
+
+
+## 战斗类时机生效期间的属性修正（来源 totem_<id>）；Boss 测试台还原开着的时机时也调（run/boss_bench.gd _restore_totem，12-22 三次复核）
+func fight_mods(w: Dictionary) -> void:
+	var ef: Dictionary = w.ef
+	var src := "totem_%d" % int(w.id)
+	if ef.has("atk_spd") and g.stats.has_stat(&"op_aspd"):
+		g.stats.add(&"op_aspd", "mult", 1.0 + float(ef.atk_spd), src)
+	if ef.has("maxhp") and g.stats.has_stat(&"max_hp"):
+		g.stats.add(&"max_hp", "mult", 1.0 + float(ef.maxhp), src)
+	if ef.has("sp_regen") and g.stats.has_stat(&"op_skill_sp"):
+		g.stats.add(&"op_skill_sp", "mult", 1.0 + float(ef.sp_regen), src)
 
 
 func _close(w: Dictionary) -> void:

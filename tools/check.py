@@ -1296,6 +1296,7 @@ SCENE_REGRESSIONS = {
     "onboard_forced": ("新手引导强制部分（docs/219 §6）：第一次进游戏问题框无跳过、Esc 不选、两条线都走演示局（招募 / 连携 / 终结技 / 指挥）、连携一步到点直接触发、onboard_done 存档与云存档取或", "onboard_forced_test", r"ONBOARD FORCED failures=0", ["--balance", "--seed=1", "--op=mizuki", "--onboard=ask"]),
     "sami_boss_load": ("萨米 Boss 脚本加载（docs/448 A7）：bosses/sami/*.gd 都能加载、实例化，每只萨米 Boss 都能生成、all_moves 非空", "sami_fx_demo", r"SAMI BOSS LOAD failures=0", ["--sami_load", "--theme=sami"]),
     "sami_boss_demo": ("萨米 Boss 演示冒烟（docs/448 A7）：tests/sami_fx_demo --ai 十组（含空洞雪祀 / 古老藤蔓）各演前 2 招，跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--smoke", "--theme=sami"]),
+    "bench_restore": ("Boss 测试台快照还原（12-22 三次复核 gauge:F1 / F2，docs/448 §6.5）：永久技能（安洁莉娜 S2 移速 ×1.08）与技力、开着 / 等着的密文板时机（修正重挂、友军放回、精英改绑、时刻平移、开局自己宣告的撤掉）还原后 fp 一致；旧快照照常读（不比 speed）；永久技能漏还原时报 speed", "bench_restore_test", r"BENCH RESTORE failures=0", ["--balance", "--theme=sami", "--op=angelina", "--squad=kaltsit"]),
     "sami_onboard": ("萨米新手引导与指南（docs/413 §4）：指南合并后无水月词、第 0 页生命与寒冷；演示局两条线有寒冷 / 密文板、无灯火 / 灯标；寒冷一步拉高寒冷值；密文板一步发一对能配的板、宣告即完成", "sami_onboard_test", r"SAMI ONBOARD failures=0", ["--balance", "--seed=1", "--op=mizuki", "--onboard=ask", "--theme=sami"]),
     "tour": ("首局聚光框引导 + 到点小提示（screens/tour.gd）：小提示每样只弹一次并记存档 / 排队、老存档不再弹、TIPS 与 Cfg.TIP_IDS 一致", "tour_test", r"TOUR failures=0", ["--roster=new"]),
     "theme_save": ("存档按主题分开（docs/366）：典型旧存档迁移前后可见进度一致、写出再读幂等、旧位置给旧版本、降级再升级不丢、第二主题各存各的、云存档 th 兼容与冲突合并", "theme_save_test", r"THEME SAVE checks=\d+ failures=0", []),
