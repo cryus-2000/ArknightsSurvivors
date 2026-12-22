@@ -1185,6 +1185,8 @@ func _draw_pickups_fast() -> void:
 	if _gt_fan14.is_empty():
 		_gt_tables()
 	tb_flush()   # 之前各段留在 tb 批里的三角形先交（旧写法和掉落一起交，前后顺序相同）
+	_gv2_on.clear()
+	_gv2_rest.clear()
 	var vr: Rect2 = view_rect(40.0)
 	gem_qa = lerpf(0.7, Dc.p("gem_quiet_a"), dcrowd)
 	var n_all: int = g.gems.size()
@@ -1364,7 +1366,14 @@ func _draw_pickups_fast() -> void:
 	_gem_sprites("gem_big", Game.PX, mp_b, mc_b if gem_v2 else qc)
 
 
+var _gv2_on := {}     # 本帧已算过的结晶颜色：价值 → 颜色（同一帧同价值必同色，原来每颗各读一次表）；_draw_pickups_fast 开头清空
+var _gv2_rest := {}   # 同上，静止压暗的
+
 func _gem_v2_color(value: float, rest: bool) -> Color:
+	var memo: Dictionary = _gv2_rest if rest else _gv2_on
+	var hit = memo.get(value)
+	if hit != null:
+		return hit
 	var levels: Array = Bal.sec("render").get("gem_v2_values", [2, 5, 20])
 	var tier := 0
 	for threshold in levels:
@@ -1375,6 +1384,7 @@ func _gem_v2_color(value: float, rest: bool) -> Color:
 	if rest:
 		color *= Bal.v("render/gem_v2_rest_k", 0.82)
 		color.a = 1.0
+	memo[value] = color
 	return color
 
 
