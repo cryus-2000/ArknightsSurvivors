@@ -10,6 +10,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")   # 怪物代表色 ecol
+const PxCells = preload("res://scripts/render/px_cells.gd")
 
 const C8 := [Color("#070a22"), Color("#111a52"), Color("#1e2f8f"), Color("#3150c8"), Color("#5a7cf0"), Color("#9aa8ff"), Color("#cfd6ff"), Color("#ffffff")]   # OP.mizuki
 const CY := Color("#6fe8ff")
@@ -31,7 +32,10 @@ var sprays: Array = []
 var binds: Array = []   # [{e, t0, life}]
 var _emit_n := 0
 var _emit_frame := -1
-var _cache := {}
+var _cache := {}      # 水母图案（旧写法：逐格清单；快写法：展开好的 [位置, 颜色, 发光点, 发光色]，docs/449 §4）
+var _cl = null        # 逐格像素的提交批（PxCells，快写法）
+static var _core_t := {}   # 小亮核图案（只跟第几拍有关）
+static var _runit := {}    # Vector2i(采样点数, 断口档) → 冲击环的单位圆采样点
 
 
 static func on() -> bool:
@@ -86,6 +90,7 @@ func _live() -> bool:
 		return false
 	if bursts_t >= 0.0 and g.t - bursts_t > END_T + 0.7:
 		a = null
+		_cache = {}   # 放完就还内存（一次终结技的水母图案约 5 MB）
 		return false
 	if not a.has("jl"):
 		return false
@@ -122,8 +127,21 @@ func _pts(w, o0: Vector2, lst: Array, fg = null) -> void:
 
 func _aurelia(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Array:
 	var key := "%d_%d_%d_%d_%d" % [int(Rb), int(ph * 10.0) % 63, int(al * 8.0), int(bright * 4.0), int(sil)]
+	var fast: bool = not (g.opt_old & g.OPT_ULTPX)
+	if fast:
+		key += "f"   # 两种写法存的东西不一样，同一局里来回切换时别混
 	if _cache.has(key):
 		return _cache[key]
+	if _cache.size() > 400:
+		_cache.clear()
+	var out: Array = _aurelia_cells(Rb, ph, al, bright, sil)
+	if fast:
+		out = PxCells.tab_of(out, g.PX)   # 只留展开好的，逐格清单用完即弃（清单一格一个小数组，比图案本身大几倍）
+	_cache[key] = out
+	return out
+
+
+func _aurelia_cells(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Array:
 	var out: Array = []
 	var hh: float = maxf(2.0, Rb * 0.46)
 	var sag: float = Rb * 0.08
@@ -180,9 +198,6 @@ func _aurelia(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Arra
 				out.append([x + dd, y, Color.WHITE if sil else Color(cc2.r, cc2.g, cc2.b, al), false])
 			if s % 3 == 1 and not sil:
 				out.append([x + (-1.0 if i < 2 else 2.0), y, Color(AC.r, AC.g, AC.b, al * 0.9), false])
-	if _cache.size() > 400:
-		_cache.clear()
-	_cache[key] = out
 	return out
 
 
@@ -196,6 +211,9 @@ func _jelly_rb(j: Dictionary) -> float:
 
 func draw_front(_u, w) -> void:
 	if not _live():
+		return
+	if not (g.opt_old & g.OPT_ULTPX):
+		_front_fast(w)
 		return
 	var t: float = float(a.get("t", 0.0))
 	var c1: float = float(a.get("jl_c1", 0.77))
@@ -248,6 +266,12 @@ func draw_front(_u, w) -> void:
 ## 冲击帧剪影（ult._draw_hit_frame 在整屏底色之后调）：9 只海月水母放大 1.45 倍
 func draw_hf(_u, w, fg: Color) -> void:
 	if not _live():
+		return
+	if not (g.opt_old & g.OPT_ULTPX):
+		var cl = _cells()
+		for j in a.jl:
+			cl.put_tab(_aurelia(roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0, float(j.ph), 1.0, 0.0, true), _base(Vector2(j.s.c) + Vector2(0, 6)), fg)
+		cl.flush(w)
 		return
 	for j in a.jl:
 		var Rb: float = roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0
@@ -374,3 +398,135 @@ func _draw_sprays(w) -> void:
 			var al: float = _fade_al(age, END_T)
 			lst.append([cos(ang) * spd * tt, sin(ang) * spd * tt * SQ - h, Color(cc.r, cc.g, cc.b, al), hot, 2.0 if q % 3 != 2 else 1.0])
 		_pts(w, sp.p, lst)
+
+
+# ================================================================ 快写法（docs/449 §4，render/px_cells.gd）：水母 / 亮核 / 喷散同旧写法逐格相同，
+## 冲击环改用存好的单位圆采样点按半径放大（断口固定在环上、跟着环往外走；旧写法每帧重抽，断口乱跳）
+
+func _cells():
+	if _cl == null:
+		_cl = PxCells.new()
+		_cl.g = g
+	return _cl
+
+
+static func _base(p: Vector2) -> Vector2:
+	return (p / 2.0).round() * 2.0
+
+
+func _front_fast(w) -> void:
+	var t: float = float(a.get("t", 0.0))
+	var c1: float = float(a.get("jl_c1", 0.77))
+	var cl = _cells()
+	if bursts_t < 0.0:
+		var kp: float = clampf((t - (c1 - 0.45)) / 0.45, 0.0, 1.0)
+		var kq: float = kp * kp
+		var ring := PackedVector2Array()
+		if kp > 0.0:   # 压缩：往里收的压扁断续细环；九只同一时刻同一张，只算一次
+			var r: float = 47.0 * (1.0 - kp) + 9.0
+			var n: int = int(r * 6.4) + 8
+			for q in n:
+				if (q * 7) % 5 == 0:
+					continue
+				var th: float = float(q) / float(n) * TAU
+				ring.append(Vector2(cos(th) * r, sin(th) * r * SQ).round() * g.PX)
+		for i in a.jl.size():
+			var j: Dictionary = a.jl[i]
+			var k: float = clampf((t - float(j.d0)) / 0.55, 0.0, 1.0)
+			if k <= 0.0:
+				continue
+			var ke: float = 1.0 - (1.0 - k) * (1.0 - k)
+			var Rb: float = _jelly_rb(j)
+			var bc: Vector2 = Vector2(j.s.c) + Vector2(0, 6)
+			cl.put_tab(_aurelia(Rb, float(j.ph) + floorf(g.t * 15.0) * 0.4, 0.85 * ke, 0.6 * kq, false), _base(bc))
+			if kp > 0.0:
+				cl.put(ring, Transform2D(0.0, _base(bc + Vector2(0, Rb * 0.6))), Color(CYL, 0.8 * kp))
+	else:
+		var tb: float = g.t - bursts_t
+		var bf: int = int(floor(tb * 15.0 + 0.001))
+		var Rw: float = float(a.R)
+		for i in a.jl.size():
+			var j2: Dictionary = a.jl[i]
+			var p: Vector2 = Vector2(j2.s.c) + Vector2(0, 6)
+			if bf == 0:
+				cl.put_tab(_aurelia(roundf(_jelly_rb(j2) * 1.45 / 2.0) * 2.0, float(j2.ph), 1.0, 1.0, false), _base(p))
+			if bf <= 1:
+				var ct = _core_t.get(bf)
+				if ct == null:
+					ct = PxCells.tab_of(_core(bf), g.PX)
+					_core_t[bf] = ct
+				cl.put_tab(ct, _base(p + Vector2(0, 12)))
+			_ring_fast(cl, p + Vector2(0, 30), 8.0, 75.0 + 30.0 * _hf(i, 7, 8), tb, 2, false)
+		_ring_fast(cl, a.c, Rw * 0.5 * 0.45, Rw * 0.5 * 1.02, tb - 1.0 / 15.0, 5, true)
+	for sp in sprays:
+		var age: float = g.t - float(sp.t0)
+		if age > END_T:
+			continue
+		var tab = sp.get("tab")
+		if tab == null:
+			tab = PxCells.spray_tab(sp.out, int(SPRAY_N * minf(1.4, float(sp.k))), int(sp.sd), float(sp.k), 2.2, 30.0, 70.0, SQ)
+			sp["tab"] = tab
+		cl.spray(tab, _base(sp.p), age, sp.col, _fade_al(age, END_T), age < 2.0 / 15.0)
+	for bd in binds:
+		var age2: float = g.t - float(bd.t0)
+		var e: Dictionary = bd.e
+		if age2 > float(bd.life) or e.get("dead", false):
+			continue
+		cl.list(_coil(float(e.get("r", 14.0)) * 0.5 + 2.0, _fade_al(age2, float(bd.life))), _base(e.pos))
+	cl.flush(w)
+	cl.emit(EMIT_CAP, Bal.v("fx/px_plane_emit", 0.8))
+
+
+## 冲击环一圈：半径、厚度、颜色分档、渐隐同 _ring；采样点取 64 的倍数、断口档位固定，按环转一个角度免得九圈断在同一处
+func _ring_fast(cl, o0: Vector2, r0: float, r1: float, tau: float, thick: int, main: bool) -> void:
+	if tau < 0.0 or tau > SHOCK_T + 2.0 / 15.0:
+		return
+	var hot: bool = tau < SHOCK_T
+	var us: float = clampf(tau / SHOCK_T, 0.0, 1.0)
+	var rr: float = r0 + (r1 - r0) * (1.0 - (1.0 - us) * (1.0 - us))
+	var fade: float = 1.0 if hot else clampf(1.0 - (tau - SHOCK_T) / (2.0 / 15.0), 0.0, 1.0)
+	var cols: Array
+	if main:
+		cols = [Color.WHITE, Color.WHITE, CYL, CY, AC] if hot else [CYL, CY, AC, C8[4], C8[3]]
+	else:
+		cols = [CYL, CY] if hot else [CY, AC]
+	var u: Array = _ring_unit((int(rr * 6.6) + 16 + 63) / 64 * 64, 0 if hot else 1 + int((1.0 - fade) * 3.99))
+	var base: Vector2 = _base(o0)
+	var px: float = g.PX
+	var e1 := Vector2.from_angle(r1)
+	for jj in thick:
+		var r: float = (rr - jj) * px
+		var xf := Transform2D(Vector2(e1.x * r, e1.y * r * SQ), Vector2(-e1.y * r, e1.x * r * SQ), base)
+		cl.put(u[0], xf, Color(cols[jj], fade))
+		if jj == 0 and hot:
+			var gl: PackedVector2Array = xf * (u[2] as PackedVector2Array)
+			cl.gp.append_array(gl)
+			cl.gc.append_array(PxCells.solid(gl.size(), cols[0]))
+	if main and hot:   # 推过的地面一闪
+		for j2 in range(thick + 2, thick + 8, 2):
+			var r2: float = (rr - j2) * px
+			cl.put(u[1], Transform2D(Vector2(e1.x * r2, e1.y * r2 * SQ), Vector2(-e1.y * r2, e1.x * r2 * SQ), base), Color(C8[3], 0.45 * (1.0 - float(j2) / float(thick + 8))))
+
+
+## n 个采样点去掉断口后的单位圆：[全部, 隔一个取一个（地面一闪）, 每三个取一个（发光点）]；gs 断口档：0 = 平时约 8%，1–4 = 末两拍越来越碎
+static func _ring_unit(n: int, gs: int) -> Array:
+	var key := Vector2i(n, gs)
+	var t = _runit.get(key)
+	if t != null:
+		return t
+	var thr: float = 0.08 + (0.0 if gs == 0 else 0.5 * (gs - 0.5) / 4.0)
+	var all := PackedVector2Array()
+	var half := PackedVector2Array()
+	var third := PackedVector2Array()
+	for q in n:
+		if _hf(q, 5, 31) < thr:
+			continue
+		var d := Vector2.from_angle(TAU * q / n)
+		all.append(d)
+		if q % 2 == 0:
+			half.append(d)
+		if q % 3 == 0:
+			third.append(d)
+	t = [all, half, third]
+	_runit[key] = t
+	return t

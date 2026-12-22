@@ -1535,9 +1535,25 @@ func _lm_beat_n(o, k: String) -> int:
 	return PxU.beat_n(_beat_cnt, g.t, str(o.id) + k)
 
 
-func _px(ci, p: Vector2, c: Color) -> void:
-	ci.draw_rect(Rect2(_snap(p), Vector2(g.PX, g.PX)), c)
+const PXV := Vector2(2.0, 2.0)   # 一格 = g.PX 见方
 
+func _px(ci, p: Vector2, c: Color) -> void:
+	ci.draw_rect(Rect2((p / 2.0).round() * 2.0, PXV), c)   # 对齐同 _snap，内联少一层调用（docs/449）
+
+
+## 逐格特效的快写法用：能直接 draw_rect 的原生画布，颜色先过 _pal；null = 走原来逐格 _px 的写法（量测静音 / 对照旧写法）
+func _nc(ci) -> CanvasItem:
+	if g.opt_old & g.OPT_PXNAT:
+		return null
+	return ci.native() if ci is BatchCanvas else ci
+
+
+func _pal(ci, cols: Array) -> Array:
+	return ci.pal(cols) if ci is BatchCanvas else cols
+
+
+var _emk := 0.8          # fx/px_plane_emit，一帧读一次
+var _emk_frame := -1
 
 func _glow(p: Vector2, c: Color) -> void:
 	if not g.optical_on:
@@ -1549,7 +1565,10 @@ func _glow(p: Vector2, c: Color) -> void:
 	if _emit_n >= EMIT_CAP:
 		return
 	_emit_n += 1
-	g.glow_next.append([_snap(p), g.PX, Color(c.r, c.g, c.b, Bal.v("fx/px_plane_emit", 0.8) * float(g.world.lf_emit_k))])   # lf_emit_k：后期队友减量（docs/293）
+	if fr != _emk_frame:
+		_emk_frame = fr
+		_emk = Bal.v("fx/px_plane_emit", 0.8)
+	g.glow_next.append([(p / 2.0).round() * 2.0, g.PX, Color(c.r, c.g, c.b, _emk * float(g.world.lf_emit_k))])   # lf_emit_k：后期队友减量（docs/293）
 
 
 # ================================================================ 逻各斯（docs/258，照斯卡蒂 docs/246 / 流明 docs/255 的做法） → fx_pxplane_lg.gd（docs/286 §4 第三批拆出）

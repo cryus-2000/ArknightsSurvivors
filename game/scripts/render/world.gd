@@ -1199,6 +1199,7 @@ func _draw_pickups_fast() -> void:
 	var tw_t: float = t * 6.0
 	var cells := {}
 	var cell_values := {}
+	var gem_cols := {}
 	var small_p := PackedVector2Array()   # 小结晶贴图：位置 / 颜色
 	var small_c := PackedColorArray()
 	var big_p := PackedVector2Array()
@@ -1274,7 +1275,12 @@ func _draw_pickups_fast() -> void:
 			var quiet: bool = many and far
 			var rest: bool = rest_on and not mag and gz <= 1.0 and pos.distance_squared_to(pp) > near2
 			if gem_v2:
-				lit_s = _gem_v2_color(float(g_item.val), rest)
+				var gck: float = float(g_item.val) if rest else -1.0 - float(g_item.val)   # 同值同状态的结晶一帧只算一次颜色
+				var gcv = gem_cols.get(gck)
+				if gcv == null:
+					gcv = _gem_v2_color(float(g_item.val), rest)
+					gem_cols[gck] = gcv
+				lit_s = gcv
 				lit_b = lit_s
 				lit_m = lit_s * near_k
 				lit_m.a = 1.0
@@ -4523,6 +4529,8 @@ func draw_warn_outlines(ground := false) -> void:
 ## 弧段两端按 4 个采样取整（多出的格子在视野外扩 80 像素之外，屏内画面不变），圈不动时镜头走动多数帧直接复用；缩圈时半径每帧在变照旧重算
 var _zc_key: Array = []
 var _zc_val: Array = []
+var _zq_now: Array = [Vector2.INF, 0.0]   # 圈边溟痕：上一帧的圈 [圆心, 半径]（判断圈是不是在动）
+var _zq_at: Array = [Vector2.INF, 0.0]    # 圈边溟痕：上次重算格子用的圈（docs/449）
 
 
 ## 黑潮边缘的溟痕带（2026-09-27 用户要求：原来是沿圈摆一个个分开的溟痕贴图 → 连成一圈 → 再改成溟痕本身的样子）：

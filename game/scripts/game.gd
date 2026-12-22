@@ -582,6 +582,10 @@ const OPT_FARAI := 17592186044416   # 屏幕外普通敌人隔帧决策（run/en
 const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
 const OPT_NESTAURA := 70368744177664   # 巢穴光环像素环（render/world_aura_draw.draw_nest_auras → px_shape.ring_tb，docs/444）：方块写成三角形一批提交、角度表按 (seed, 段数) 缓存；置位走旧写法（逐块 draw_rect）。画面相同
 const OPT_MIREMERGE := 140737488355328   # 溟痕格合并提交（world/map._mire_group_*，docs/444）：互不重叠的相邻几片溟痕的内区 / 围边各合成一次三角形提交（原来每片两次）；置位走旧写法。画面相同
+const OPT_PXNAT := 281474976710656   # 逐格像素特效（docs/449）：合批画布的实心矩形在批空着时直接交引擎原生矩形、不再逐格展开成三角形；乌尔比安冲击波 / 歌蕾蒂娅浪墙等大户按列合并。置位走旧写法。画面相同
+const OPT_STORM := 562949953421312   # 萨米风雪边界（render/world_zone_draw，docs/449）：渐变环方向 / 下标缓存、贴图层逐顶点只算一次透明度、雪粒参数预先算好。置位走旧写法。画面相同
+const OPT_CUETICK := 1125899906842624   # 两处近似画法（docs/449 §3）：成长节点提示环（render/fx_pxplane_cue._ring_pat，圆心对齐 2 像素格后整圈是只跟半径有关的图案，算一次、之后平移；逐格最多差一格，三层改成分层叠）；安全区在动时圈边溟痕隔 4 像素才重算（render/world_zone_draw.draw_zone_band，停住后和逐帧重算相同）。置位走旧写法
+const OPT_ULTPX := 2251799813685248   # 终结技画面（docs/449 §4，render/px_cells.gd）：逐格像素整批提交，共用的多边形 / 圆逐行填充一次进批（run/ult_draw，画面相同）；艾丽妮的收尾斩击和冲击环、水月的冲击环改成多边形 / 存好的采样环（近似）。置位走旧写法
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）

@@ -154,7 +154,10 @@ static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int,
 	# 调色在 add_quads 里按同一 _dim 做），逐像素一致。--wdold=16 / --wdab=N:16 退回逐格
 	var bat: bool = ci is RefCounted and bool(ci.get("active")) and r.g.world != null and r.g.world.wd_new(16)
 	if bat and not (r.g.opt_old & r.g.OPT_CUERING):
-		_ring_fast(r, ci, c, rr, n, px, dk, mc, lt, lt_on, a, seed, gap, gcol)
+		if not (r.g.opt_old & r.g.OPT_CUETICK):
+			_ring_pat(r, ci, c, rr, n, px, [dk, mc, lt], lt_on, a, seed, gap, gcol)
+		else:
+			_ring_fast(r, ci, c, rr, n, px, dk, mc, lt, lt_on, a, seed, gap, gcol)
 		return
 	var pts := PackedVector2Array()
 	var cls := PackedColorArray()
@@ -265,6 +268,66 @@ static func _ring_fast(r, ci, c: Vector2, rr: float, n: int, px: float, dk: Colo
 		pts.resize(k)
 		cls.resize(k)
 		ci.add_quads(pts, cls)
+
+
+## 环身图案缓存（docs/449，OPT_CUETICK）：圆心先对齐 2 像素格，环就成了一张只跟半径（和断口种子）有关的像素图案——
+## 同一种提示反复用同几个半径，图案算一次、之后整组平移，每帧不再逐格算（网页后期一帧 80 毫秒，按拍缓存一帧也省不到，只能省掉「算」本身）。
+## 与 _ring_fast 的差别：圆心吸附（逐格最多差一格，跟着敌人走的环不再闪格）；三层按外暗 → 中 → 内亮分层叠，不再按角度交错
+## （原来左右半圈谁压谁不一样）。半径、颜色、透明度、断口、发光点不变
+const PAT_MAX := 160
+static var _pats := {}
+
+static func _ring_pat(r, ci, c: Vector2, rr: float, n: int, px: float, cols: Array, lt_on: bool, a: float, seed: int, gap: float, gcol: Color) -> void:
+	var key: Array = [rr, lt_on] if gap <= 0.0 else [rr, lt_on, seed, gap]
+	var pat = _pats.get(key)
+	if pat == null:
+		if _pats.size() >= PAT_MAX:
+			_pats.erase(_pats.keys()[0])   # 字典按放入先后排：丢最早的
+		pat = _ring_bake(rr, n, px, lt_on, seed, gap)
+		_pats[key] = pat
+	var at := Transform2D(Vector2.RIGHT, Vector2.DOWN, (c / 2.0).round() * 2.0)
+	var P: Array = ci.pal(cols)
+	for m in pat.size():
+		ci.add_solid(at * (pat[m] as PackedVector2Array), P[m])
+	if a > 0.5 and gcol.a > 0.0:
+		var gl := 0
+		var i: int = seed % 9
+		while i < n and gl < 8:
+			if gap <= 0.0 or _h(seed + i / 5) >= gap:
+				var ang: float = TAU * float(i) / float(n)
+				r._glow(c + Vector2(cos(ang), sin(ang) * SY) * rr, gcol)
+				gl += 1
+			i += 9
+
+
+## 以原点为圆心的一圈：每层一个三角形表（同一行连着的格子合成横条；同层不重叠，次序无所谓）
+static func _ring_bake(rr: float, n: int, px: float, lt_on: bool, seed: int, gap: float) -> Array:
+	var out: Array = []
+	for rad in ([rr + px, rr, rr - px] if lt_on else [rr + px, rr]):
+		var rows := {}   # 行 y → {x: true}
+		for i in n:
+			if gap > 0.0 and _h(seed + i / 5) < gap:
+				continue
+			var ang: float = TAU * float(i) / float(n)
+			var q: Vector2 = (Vector2(cos(ang), sin(ang) * SY) * float(rad) / px).round()
+			if not rows.has(int(q.y)):
+				rows[int(q.y)] = {}
+			rows[int(q.y)][int(q.x)] = true
+		var pts := PackedVector2Array()
+		for y in rows:
+			var xs: Array = rows[y].keys()
+			xs.sort()
+			var k := 0
+			while k < xs.size():
+				var e: int = k
+				while e + 1 < xs.size() and int(xs[e + 1]) == int(xs[e]) + 1:
+					e += 1
+				var p0 := Vector2(float(xs[k]), float(y)) * px
+				var p2 := Vector2(float(xs[e]) + 1.0, float(y) + 1.0) * px
+				pts.append_array(PackedVector2Array([p0, Vector2(p2.x, p0.y), p2, p0, p2, Vector2(p0.x, p2.y)]))
+				k = e + 1
+		out.append(pts)
+	return out
 
 
 ## 四角准星快速写法（docs/443 §3）：格子、次序、颜色与下面逐格 r._px 的旧写法相同（每格 = batch_canvas.draw_rect 的 _quad 点序），

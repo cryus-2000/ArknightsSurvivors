@@ -243,8 +243,110 @@ const PART_ZIP := 0.25    # 从脚边掀到目标处用的时间（拉链）
 const PART_LIFE := 0.7    # 每一处浪从掀起到塌完
 
 
-## 一段翻卷浪（两侧）：u = 这一处的局部时刻（按离她的距离依次推迟）
+## 一段翻卷浪（两侧）：u = 这一处的局部时刻（按离她的距离依次推迟）。
+## 快写法（docs/449，后期每帧 250 列上下）：每列的位置 / 高度 / 空隙只跟沿线距离有关，件出来时算一次记在件上；每列竖着同色的格子合成一条
 static func _draw_part(r, ci, it: Dictionary) -> void:
+	var nc: CanvasItem = r._nc(ci)
+	if nc == null:
+		_draw_part_old(r, ci, it)
+		return
+	var cs = it.get("_cols")
+	if cs == null:
+		cs = _part_cols(it)
+		it["_cols"] = cs
+	var P: Array = r._pal(ci, WAVE)
+	var now: float = r.g.t
+	var t0: float = float(it.t0)
+	var tier: int = int(it.tier)
+	for w in cs:
+		var u: float = now - t0 - float(w[0])
+		if u < 0.0 or u >= PART_LIFE:
+			continue
+		var lu: float = u - float(w[1])
+		if lu >= 0.0:
+			_wave_col_f(r, nc, P, w[2], w[3], lu, w[4], tier, w[5], w[6])
+
+
+const WAVE := [Color("#294a78"), Color("#4c80c7"), Color("#6ec6d8"), Color("#c9d9ee"), Color("#7a6cc8"), Color("#8bacdb"), Color("#ffffff"), Color("#b3a8ee")]   # C[2] C[4] CYAN C[6] ACC2 C[5] C[7] ACC
+
+## 这一段里每一列不随时间变的量：[推迟, 层推迟, 位置, 朝外方向, 高度, 散布种子, 有没有浪舌]，先后同 _draw_part_old
+static func _part_cols(it: Dictionary) -> Array:
+	var out: Array = []
+	var tier: int = int(it.tier)
+	var a: Vector2 = it.a
+	var d: Vector2 = it.d
+	var L: float = float(it.L)
+	var nrm := Vector2(-d.y, d.x * SY).normalized()
+	var hmax: float = [10.0, 13.0, 17.0][tier]
+	var s: float = float(it.s0)
+	while s < float(it.s1):
+		var taper: float = clampf((s - 28.0) / 30.0, 0.0, 1.0) * clampf((L - 8.0 - s) / 24.0, 0.0, 1.0)
+		for layer in (2 if tier >= 2 else 1):
+			for sg in [-1.0, 1.0]:
+				var gv: float = _vn(s / 14.0 + sg * 1.7 + float(layer) * 3.1)
+				if gv < 0.3:
+					continue
+				var hs: float = _vn(s / 9.0 + sg * 3.0 + float(layer))
+				var off: float = 14.0 + 8.0 * float(layer)
+				var bp: Vector2 = a + d * s + nrm * sg * off * (1.0 + 0.12 * hs)
+				var hl: float = hmax * (1.0 - 0.45 * float(layer))
+				out.append([PART_ZIP * (s / maxf(1.0, L)), 0.06 * float(layer), bp, nrm * sg,
+					hl * (0.6 + 0.4 * hs) * (0.4 + 0.6 * taper) * clampf((gv - 0.3) / 0.08, 0.3, 1.0), s + sg * 31.0 + float(layer) * 7.0, gv > 0.36])
+		s += 2.0
+	return out
+
+
+## _wave_col 的快写法：格子、颜色、先后相同；连着的同色格（同一 x、往上一格）合成一条。P = 调好色的 WAVE
+static func _wave_col_f(r, nc: CanvasItem, P: Array, bp: Vector2, out: Vector2, u: float, H: float, tier: int, sd: float, tongue: bool) -> void:
+	var rise: float = 1.0 - pow(1.0 - clampf(u / 0.1, 0.0, 1.0), 3.0)
+	var fall: float = clampf((u - 0.45) / 0.25, 0.0, 1.0)
+	var curl: float = clampf(u / 0.3, 0.0, 1.0)
+	var h: float = H * rise * (1.0 - fall)
+	var hp: int = int(round(h))
+	var one := Vector2(2.0, 2.0)
+	if hp >= 1:
+		var x0 := 0.0
+		var y0 := 0.0
+		var y1 := 0.0
+		var rc := -1
+		for z in hp + 1:
+			var kz: float = float(z) / float(hp)
+			var c: int = 0 if kz < 0.3 else (1 if kz < 0.6 else (2 if kz < 0.85 else 3))
+			if kz > 0.2 and kz < 0.8:
+				if tier >= 2 and kz > 0.25 and kz < 0.6 and fposmod(sin((sd * 0.7 + float(z) * 1.3) * 12.9898 + 78.233) * 43758.5453, 1.0) > 0.55:
+					c = 4   # 精二：浪身里透出深渊紫
+				if fposmod(sin((sd * 0.3 + float(z) * 0.9 + u * 15.0) * 12.9898 + 78.233) * 43758.5453, 1.0) > 0.86:
+					c = 5   # 少量海流纹
+			var q: Vector2 = ((bp + out * (kz * kz * 4.0 * curl) + Vector2(0, -2.0 * float(z))) / 2.0).round() * 2.0
+			if c == rc and q.x == x0 and q.y == y1 - 2.0:
+				y1 = q.y
+				continue
+			if rc >= 0:
+				nc.draw_rect(Rect2(x0, y1, 2.0, y0 - y1 + 2.0), P[rc])
+			x0 = q.x
+			y0 = q.y
+			y1 = q.y
+			rc = c
+		nc.draw_rect(Rect2(x0, y1, 2.0, y0 - y1 + 2.0), P[rc])
+		if tongue and curl > 0.3 and u < 0.36:
+			var top: Vector2 = bp + out * (4.0 * curl) + Vector2(0, -2.0 * float(hp))
+			var tl: int = (1 if absf(out.y) > 0.7 else 2) + int(_h(sd) * 2.0)
+			for q in tl:
+				nc.draw_rect(Rect2(((top + out * 2.0 * float(q + 1)) / 2.0).round() * 2.0, one), P[6])
+			nc.draw_rect(Rect2(((top + out * 2.0 * float(tl) + Vector2(0, 2)) / 2.0).round() * 2.0, one), P[3])
+			if _h(sd * 1.9 + floorf(u * 15.0)) > 0.72:
+				r._glow(top + out * 2.0, C[7])
+				nc.draw_rect(Rect2(((top + out * 2.0 + Vector2(0, -2)) / 2.0).round() * 2.0, one), P[6])
+	if u > 0.32 and u < 0.62 and _h(sd * 0.57) > 0.4:
+		var v: float = u - 0.32
+		var dp: Vector2 = bp + out * (8.0 + 70.0 * v) + Vector2(0, -2.0 * H * 0.85 - 40.0 * v + 420.0 * v * v)
+		if dp.y < bp.y:
+			nc.draw_rect(Rect2((dp / 2.0).round() * 2.0, one), P[7] if tier >= 2 and _h(sd * 2.3) > 0.7 else P[3])
+			if _h(sd * 3.1) > 0.5:
+				nc.draw_rect(Rect2(((dp + Vector2(2, 0)) / 2.0).round() * 2.0, one), P[5])
+
+
+static func _draw_part_old(r, ci, it: Dictionary) -> void:
 	var g = r.g
 	var tier: int = int(it.tier)
 	var a: Vector2 = it.a
@@ -565,6 +667,46 @@ static func _draw_wake(r, cv, it: Dictionary) -> void:
 
 
 static func _draw_trench(r, cv, it: Dictionary) -> void:
+	var nc: CanvasItem = r._nc(cv)
+	if nc == null:
+		_draw_trench_old(r, cv, it)
+		return
+	var n: int = maxi(0, ceili((float(it.L) - 8.0 - 28.0) / 2.0))
+	var hh = it.get("_hh")   # 每步 7 个散布值（只跟沿线距离有关），件出来时算一次（docs/449）
+	if hh == null:
+		hh = PackedFloat64Array()
+		for i in n:
+			var s0: float = 28.0 + 2.0 * float(i)
+			hh.append_array([_h(s0 * 0.41), _h(s0 * 0.9 - 5.0), _h(s0 * 1.7 - 1.0), _h(s0 * 1.3 - 9.0), _h(s0 * 0.9 + 5.0), _h(s0 * 1.7 + 1.0), _h(s0 * 1.3 + 9.0)])
+		it["_hh"] = hh
+	var P: Array = r._pal(cv, [C[0], C[5], C[2], ACC, C[6]])
+	var u: float = r.g.t - float(it.t0)
+	var gone: float = clampf((u - 0.45) / 0.55, 0.0, 1.0)
+	var tier: int = int(it.tier)
+	var a: Vector2 = it.a
+	var d: Vector2 = it.d
+	var nrm := Vector2(-d.y, d.x * SY).normalized()
+	var w: float = 8.0 + 6.0 * (1.0 - pow(1.0 - clampf(u / 0.15, 0.0, 1.0), 3.0))
+	var one := Vector2(2.0, 2.0)
+	for i in n:
+		var k: int = i * 7
+		var base: Vector2 = a + d * (28.0 + 2.0 * float(i)) + Vector2(0, 2)
+		if hh[k] > 0.2 + 0.8 * gone:
+			nc.draw_rect(Rect2((base / 2.0).round() * 2.0, one), P[0])
+		for m in 2:
+			var sg: float = -1.0 if m == 0 else 1.0
+			var kk: int = k + 1 + m * 3
+			var q: float = hh[kk]
+			if q > 0.3 + 0.7 * gone:
+				var c: Color = P[1] if q > 0.6 else P[2]
+				if tier >= 2 and hh[kk + 1] > 0.9:
+					c = P[3]
+				nc.draw_rect(Rect2(((base + nrm * sg * w) / 2.0).round() * 2.0, one), c)
+			if tier >= 1 and hh[kk + 2] > 0.78 + 0.22 * gone:
+				nc.draw_rect(Rect2(((base + nrm * sg * (w + 3.0)) / 2.0).round() * 2.0, one), P[4])
+
+
+static func _draw_trench_old(r, cv, it: Dictionary) -> void:
 	var g = r.g
 	var u: float = g.t - float(it.t0)
 	var gone: float = clampf((u - 0.45) / 0.55, 0.0, 1.0)
@@ -600,6 +742,25 @@ static func _draw_sunk(r, cv, ch: Dictionary) -> void:
 	else:
 		gone = 0.6
 	var pts: Array = _line(a, c)
+	var nc: CanvasItem = r._nc(cv)
+	if nc != null:   # 同下面逐格的写法（点已对齐 2 像素格），直接交引擎矩形（docs/449）
+		var cy1: Color = CYAN
+		cy1.a = 0.85 * (1.0 - gone)
+		var P: Array = r._pal(cv, [cy1, CH[3], CH[2], CH[1], C[6]])
+		var c0: Color = P[0]
+		var one := Vector2(2.0, 2.0)
+		var h0: float = a.x * 0.01
+		for i in pts.size():
+			var hv: float = fposmod(sin((float(i) * 0.53 + h0) * 12.9898 + 78.233) * 43758.5453, 1.0)
+			if hv < gone:
+				continue
+			var q: Vector2 = pts[i]
+			nc.draw_rect(Rect2(q + Vector2(0, -2), one), c0)
+			nc.draw_rect(Rect2(q + Vector2(0, 2), one), c0)
+			nc.draw_rect(Rect2(q, one), P[1] if i % 4 == 0 else (P[2] if i % 2 == 0 else P[3]))
+			if hv > 0.86:
+				nc.draw_rect(Rect2(q + Vector2(0, -4), one), P[4])
+		return
 	for i in pts.size():
 		var hq: float = _h(float(i) * 0.53 + a.x * 0.01)
 		if hq < gone:

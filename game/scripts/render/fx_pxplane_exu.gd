@@ -362,6 +362,36 @@ func _bul_px(key: String, t: int, small: bool, ai: int) -> Array:
 	return out
 
 
+## _bul_px 合成横条：[[左上角, 边长, 色号（0 描边，1–4 = 色阶 3–6）]…]，[进发光层的格子…]，坐标都已乘 px
+var _brun := {}
+
+func _bul_runs(key: String, t: int, small: bool, ai: int, px: float) -> Array:
+	var ck: String = "%s|%d|%d|%d" % [key, t, 1 if small else 0, ai]
+	var hit = _brun.get(ck)
+	if hit != null:
+		return hit
+	var runs: Array = []
+	var glows: Array = []
+	var x1 := 0
+	var y0 := 0
+	var k0 := -9
+	for q in _bul_px(key, t, small, ai):   # 按行、从左到右
+		var x: int = int(q[0])
+		var k: int = int(q[2])
+		if k == k0 and int(q[1]) == y0 and x == x1:
+			runs[runs.size() - 1][1] += Vector2(px, 0.0)
+		else:
+			runs.append([Vector2(float(x), float(q[1])) * px, Vector2(px, px), 0 if k < 0 else k - 2])
+		x1 = x + 1
+		y0 = int(q[1])
+		k0 = k
+		if q[3]:
+			glows.append(Vector2(float(x), float(q[1])) * px)
+	_bpx.erase(ck)   # 逐格表比横条大几倍，合成完就丢
+	_brun[ck] = [runs, glows]
+	return _brun[ck]
+
+
 ## 一颗光弹（同 pxplane_exu_art.bullet，肉鸽式高可读弹）：弹身中线白芯 + 两侧亮色（4 宽）+ 一圈光晕描边（精一起金色）、两头圆钝，
 ## 芯进发光层；亮尾前 3 格 3 宽、之后 1 宽渐暗；精二弹头两侧按拍闪金点；额外弹小一号无描边。back = 只画面的后移（美术像素）
 func _bullet(ci, pos: Vector2, vel: Vector2, kind: String, t: int, small: bool, tracer: bool, back := 0.0) -> void:
@@ -372,12 +402,27 @@ func _bullet(ci, pos: Vector2, vel: Vector2, kind: String, t: int, small: bool, 
 	var px: float = g.PX
 	var head: Vector2 = Pxp._snap(pos) - (d * back).round() * px
 	var rim: Color = _c("g", 4) if (t >= 1 and not small and not tracer) else _c(rp, 3)
+	var nc: CanvasItem = r._nc(ci)
+	if nc != null:   # 同下面逐格的写法：格子互不重叠，同一行同色的合成横条（docs/449）
+		var bl: Array = _bul_runs(key, t, small, ai, px)
+		var P: Array = r._pal(ci, [rim, _c(rp, 3), _c(rp, 4), _c(rp, 5), _c(rp, 6)])
+		for w in bl[0]:
+			nc.draw_rect(Rect2(head + (w[0] as Vector2), w[1]), P[w[2]])
+		var gc: Color = _c(rp, 6)
+		for gp in bl[1]:
+			r._glow(head + (gp as Vector2), gc)
+		_bullet_spark(ci, head, d, px, t, small)
+		return
 	for q in _bul_px(key, t, small, ai):
 		var at: Vector2 = head + Vector2(float(q[0]), float(q[1])) * px
 		var k: int = int(q[2])
 		ci.draw_rect(Rect2(at, Vector2(px, px)), rim if k < 0 else _c(rp, k))
 		if q[3]:
 			r._glow(at, _c(rp, 6))
+	_bullet_spark(ci, head, d, px, t, small)
+
+
+func _bullet_spark(ci, head: Vector2, d: Vector2, px: float, t: int, small: bool) -> void:
 	if t >= 2 and not small and int(floor(g.t * 15.0)) % 2 == 0:
 		var nv := Vector2(-d.y, d.x)
 		r._px(ci, head - d * px - nv * px * 4.0, _c("g", 6))
@@ -399,6 +444,14 @@ func _stun_bullet(ci, pos: Vector2, vel: Vector2) -> void:
 	var nv := Vector2(-d.y, d.x)
 	var head: Vector2 = Pxp._snap(pos)
 	var fl: int = int(floor(g.t * 15.0)) % 2
+	var nc: CanvasItem = r._nc(ci)
+	if nc != null:   # 格子只跟方向（32 档）和残光抖动拍有关：算一次、合成竖条缓存（docs/449），原来每颗每帧重判 2025 格
+		var P: Array = r._pal(ci, [STN_RIM, STN_BODY, STN_CORE, STN_HOT, STN_RIM_D, STN_TR[0], STN_TR[1], STN_TR[2]])
+		for w in _stun_runs(ai, fl, d, nv, px):
+			nc.draw_rect(Rect2(head + (w[0] as Vector2), w[1]), P[w[2]])
+		r._glow(head, STN_CORE)
+		r._glow(head + d * px * 2.0, STN_RIM)
+		return
 	for ix in range(-22, 23):
 		for iy in range(-22, 23):
 			var q := Vector2(float(ix), float(iy))
@@ -425,6 +478,47 @@ func _stun_bullet(ci, pos: Vector2, vel: Vector2) -> void:
 					ci.draw_rect(Rect2(at, Vector2(px, px)), STN_TR[mini(2, int(k * 3.0))])
 	r._glow(head, STN_CORE)
 	r._glow(head + d * px * 2.0, STN_RIM)
+
+
+var _srun := {}
+
+## 眩晕弹的竖条表：判形同 _stun_bullet；[[左上角, 边长, 色号]…]，坐标已乘 px
+func _stun_runs(ai: int, fl: int, d: Vector2, nv: Vector2, px: float) -> Array:
+	var ck: int = ai * 2 + fl
+	var hit = _srun.get(ck)
+	if hit != null:
+		return hit
+	var out: Array = []
+	for ix in range(-22, 23):
+		var k0 := -1   # 上一格的色号（-1 = 空）
+		for iy in range(-22, 23):
+			var q := Vector2(float(ix), float(iy))
+			var u: float = q.dot(d)
+			var w: float = absf(q.dot(nv))
+			var dep: float = -1.0
+			if u >= -1.0:
+				dep = 4.0 - q.length() if u > 0.0 else maxf(4.0 - q.length(), 3.3 - w)
+			elif u >= -9.0:
+				dep = 3.3 - w
+			var c := -1
+			if dep >= 0.0:
+				c = 0 if dep < 1.0 else (1 if dep < 1.9 else 2)
+				if u > 1.0 and dep >= 1.0 and w < 1.6:
+					c = 3
+			elif dep >= -1.0 and u < -1.0 and u >= -9.0:
+				c = 4
+			elif u < -9.0 and u >= -21.0:
+				var k: float = (-9.0 - u) / 12.0
+				if w <= 2.8 * (1.0 - k) + 0.4 and not (k > 0.5 and (ix + iy + fl) % 2 == 0):
+					c = 5 + mini(2, int(k * 3.0))
+			if c >= 0:
+				if c == k0:
+					out[out.size() - 1][1] += Vector2(0.0, px)
+				else:
+					out.append([q * px, Vector2(px, px), c])
+			k0 = c
+	_srun[ck] = out
+	return out
 
 
 ## 后坐（只改画面，character.draw_body 读）：开火那一拍本体往枪口反方向挪 1 美术像素
