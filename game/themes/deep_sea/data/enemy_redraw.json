@@ -48,7 +48,7 @@
   "loop": false,
   "duration": 1.2999999523162842
  },
- "e_archon_feign": {
+ "e_archon_revive": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,
@@ -60,8 +60,9 @@
    0.8222222328186035,
    1.0277777910232544
   ],
-  "loop": true,
-  "duration": 1.2333333492279053
+  "loop": false,
+  "duration": 1.2333333492279053,
+  "done_at": 0.8222
  },
  "e_archon_death": {
   "frames": 8,
@@ -80,7 +81,7 @@
   "loop": false,
   "duration": 1
  },
- "e_archon_revive": {
+ "e_archon_feign": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,
@@ -154,7 +155,7 @@
   "loop": false,
   "duration": 1.2000000476837158
  },
- "e_bishop_feign": {
+ "e_bishop_revive": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,
@@ -166,8 +167,9 @@
    0.7333333492279053,
    0.9166666865348816
   ],
-  "loop": true,
-  "duration": 1.100000023841858
+  "loop": false,
+  "duration": 1.100000023841858,
+  "done_at": 0.55
  },
  "e_bishop_death": {
   "frames": 8,
@@ -186,7 +188,7 @@
   "loop": false,
   "duration": 1.399999976158142
  },
- "e_bishop_revive": {
+ "e_bishop_feign": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,
@@ -899,7 +901,7 @@
   "loop": false,
   "duration": 1.2999999523162842
  },
- "e_immortal_feign": {
+ "e_immortal_revive": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,
@@ -911,8 +913,9 @@
    0.8222222328186035,
    1.0277777910232544
   ],
-  "loop": true,
-  "duration": 1.2333333492279053
+  "loop": false,
+  "duration": 1.2333333492279053,
+  "done_at": 0.8222
  },
  "e_immortal_death": {
   "frames": 8,
@@ -931,7 +934,7 @@
   "loop": false,
   "duration": 1
  },
- "e_immortal_revive": {
+ "e_immortal_feign": {
   "frames": 6,
   "event_frames": [],
   "release_frame": null,

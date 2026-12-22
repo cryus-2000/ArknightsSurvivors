@@ -1311,8 +1311,12 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 			var anchor := A.enemy_pixel_anchor(death_name, Vector2(0.5, 1.0))
 			var origin: Vector2 = foot if g.foot_anchor.has(e.tex) else e.pos
 			dsc = D.enemy_scale(e, g.t, g.PX) * A.enemy_pixel_scale(death_name)
-			if g.vfx.fx_sprite(death_name, origin, dsc, 0.0, e.fx < 0.0, false, Color.WHITE, false, anchor * size) and lean:
-				shattered = g.vfx.death_shatter(e, death_name, origin, dsc, anchor)
+			if g.vfx.fx_sprite(death_name, origin, dsc, 0.0, e.fx < 0.0, false, Color.WHITE, false, anchor * size):
+				if lean:
+					shattered = g.vfx.death_shatter(e, death_name, origin, dsc, anchor)
+				if e.has("vis_down"):   # 接潮假死中真正倒下（boss_ai）：已经播过的那段跳过，至少留 0.3 秒躺着的画面
+					var df: Dictionary = g.fx[-1]
+					df.life = clampf(float(df.max) - float(e.vis_down), minf(0.3, float(df.max)), float(df.max))
 		else:
 			var dp: Vector2 = foot + Vector2(0, -(dtx.get_height() - 3) * dsc * 0.5)
 			if g.vfx.fx_sprite(death_name, dp, dsc, 0.0) and lean:

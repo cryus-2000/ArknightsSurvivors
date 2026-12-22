@@ -18,6 +18,10 @@ OUT = ROOT / "game" / "themes" / "deep_sea" / "data" / "enemy_redraw.json"
 ART_GD = ROOT / "game" / "scripts" / "art.gd"
 BEGIN = "\t# >>> enemy_redraw 死亡帧条（tools/install_enemy_redraw.py 生成，别手改）\n"
 END = "\t# <<< enemy_redraw\n"
+# 原稿把接潮三只的两条动作名写反了：标 feign 的是「爬起来」（原作 Die_Idle），标 revive 的是「躺着」（Die_Loop）。装的时候对调；
+# 爬起来只播一次，done_at 秒站好就让位（world._vis_anim），后半段只是站着
+SWAP = {f"e_{b}_{x}": f"e_{b}_{y}" for b in ("bishop", "archon", "immortal") for x, y in (("feign", "revive"), ("revive", "feign"))}
+DONE_AT = {"e_bishop_revive": 0.55, "e_archon_revive": 0.8222, "e_immortal_revive": 0.8222}
 BOSS_1X = {"e_path", "e_izumik", "e_saint", "e_saint_dark", "e_bishop", "e_archon", "e_immortal", "e_paranoia", "e_ishar", "e_knight"}
 
 
@@ -56,7 +60,7 @@ def main() -> int:
     meta = {}
     manifests = {}
     for row in imap["files"]:
-        key = row["candidate_runtime_key"]
+        key = SWAP.get(row["candidate_runtime_key"], row["candidate_runtime_key"])
         fid = row["id"]
         if fid not in manifests:
             manifests[fid] = json.loads((SRC / fid / "manifest.json").read_text(encoding="utf-8"))
@@ -76,6 +80,8 @@ def main() -> int:
         pix[key] = {"anchor": [ox / w, oy / h], "scale": 1.0, "preserve_palette": True, "frames": row["frames"], "frame_size": [w, h]}
         meta[key] = {"frames": row["frames"], "event_frames": row["event_frames"], "release_frame": row["release_frame"],
                      "sample_times": act.get("sample_times", []), "loop": act.get("loop", False), "duration": act.get("duration_seconds", 0.0)}
+        if key in DONE_AT:
+            meta[key].update({"loop": False, "done_at": DONE_AT[key]})
     PIX.write_text(json.dumps(pix, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     OUT.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     patch_art_gd(meta)

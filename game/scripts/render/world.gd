@@ -2322,6 +2322,8 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 						return {"name": "e_path_charge", "frames": 4, "frame": 0 if float(w.t) < float(w.dur) * 0.5 else 1}
 		"bishop", "archon", "immortal":
 			# 接潮三体（docs/95 §8.4 / §9.4 / §10.4，Codex 第 3 批）：出招帧条随预警进度 f0 → f1、结算 f2 / f3；缺图沿用原帧条
+			if e.coma:
+				return {}   # 假死躺着：倒下前放出去的招还会落地，身体不再跟着站起来挥一下
 			var tacts: Array = {"bishop": ["pillar", "pattern_ring", "pattern_fan", "tide_link"], "archon": ["sweep", "breath"], "immortal": ["stab", "erupt"]}[e.type]
 			var ta := _boss_warn_strip(e, tacts, "e_%s_attack" % e.type, 4)
 			if not ta.is_empty():
@@ -2440,6 +2442,7 @@ func _sfx_pose(e: Dictionary) -> Dictionary:
 
 ## 重画新增动作（10-23）的一次性画面：现形 reveal / 复苏 revive / 落地变身 change / 扎根收势 root_end，由触发点写 e.vis_act / e.vis_t0（纯画面字段）。
 ## 条名 = 基础帧条名 + "_" + 动作；时长取原作动画时长，播完清掉。没有这条帧条返回 {}
+## 登记里有 done_at 的（接潮复苏：后半段只是站着）到这一刻就清掉，不盖住接着起手的招式动作
 func _vis_anim(e: Dictionary) -> Dictionary:
 	var act: String = e.get("vis_act", "")
 	if act == "":
@@ -2456,7 +2459,7 @@ func _vis_anim(e: Dictionary) -> Dictionary:
 		return {}
 	var d: float = maxf(0.2, float(rd.get("duration", 1.0)))
 	var k: float = (g.t - float(e.get("vis_t0", -99.0))) / d
-	if k < 0.0 or k >= 1.0:
+	if k < 0.0 or k >= minf(1.0, float(rd.get("done_at", d)) / d):
 		e.erase("vis_act")
 		return {}
 	var n: int = int(rd.frames)
@@ -3376,9 +3379,9 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		bpos.x += _wl_dx
 	var shot_post: bool = str(e.get("ai", "")) == "ranged" and absf(float(e.get("pose_max", 0.0)) - 0.4) < 0.001   # Boss 普通弹出手后（enemy_ai.shoot 写 pose 0.4）
 	# Boss 攻击姿态：蓄力时后仰变亮，出手瞬间前倾拉伸；有 _attack 帧条时改用帧条
-	if e.boss and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
+	if e.boss and not e.coma and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
 		var pk: float = e.pose / e.pose_max
-		if (e.tex_attack or g.tex.get(tbase + "_attack") != null) and not e.coma:
+		if e.tex_attack or g.tex.get(tbase + "_attack") != null:
 			name = tbase + "_attack"
 			frames = 4
 			frame = clampi(int((1.0 - pk) * 4.0), 0, 3)

@@ -19,6 +19,7 @@ extends Node
 
 const Bal = preload("res://scripts/core/balance.gd")
 const Game = preload("res://scripts/game.gd")
+const A = preload("res://scripts/art.gd")
 const EPS := 0.0001
 
 var game: Node
@@ -1439,8 +1440,15 @@ func test_lore1() -> void:
 		c.damage(ar, ar.maxhp)
 		k2 += 1
 	ok(ar.coma and ar.get("count_max", 0.0) > 0.0, "蔑死体归零假死，挂 %.0f 秒倒计时" % ar.get("count_max", 0.0))
+	ok(ar.get("vis_act", "") == "death", "假死先播一遍倒下")
 	bai._boss_ai(ar, Bal.v("boss/pair_race", 8.0) + 0.1, Vector2.LEFT, 500.0)
 	ok(not ar.coma and ar.revives == 1 and absf(ar.hp - ar.maxhp * 0.5) < 1.0, "8 秒没打倒另一具：复苏到 50%%（第 %d 次）" % ar.revives)
+	ok(ar.get("vis_act", "") == "revive", "复苏播一遍爬起来")
+	for bn in ["bishop", "archon", "immortal"]:   # 原稿两条帧条的名字是反的，装的时候对调（install_enemy_redraw.SWAP）：别再装反
+		var up: int = _strip_h("e_%s_death" % bn, 0)
+		var down: int = _strip_h("e_%s_death" % bn, 7)
+		ok(down < up and absi(_strip_h("e_%s_feign" % bn, 0) - down) <= 4 and absi(_strip_h("e_%s_feign" % bn, 5) - down) <= 4, "%s 假死整条躺着（站 %d、躺 %d）" % [bn, up, down])
+		ok(absi(_strip_h("e_%s_revive" % bn, 0) - down) <= 4 and absi(_strip_h("e_%s_revive" % bn, 5) - up) <= 4, "%s 复苏从躺到站" % bn)
 	ar.revives = 2
 	ar.invuln = false
 	k2 = 0
@@ -1450,6 +1458,13 @@ func test_lore1() -> void:
 	ok(ar.dead, "复苏满 2 次后直接倒下")
 	bi.dead = true
 	game.warns.clear()
+
+
+## 帧条第 f 帧里不透明部分有多高（贴图像素）
+func _strip_h(n: String, f: int) -> int:
+	var im := Image.load_from_file(ProjectSettings.globalize_path("res://art/enemies/%s/%s@2x.png" % [n.get_slice("_", 1), n]))
+	var fw: int = im.get_width() / int(A.enemy_redraw(n).frames)
+	return im.get_region(Rect2i(f * fw, 0, fw, im.get_height())).get_used_rect().size.y
 
 
 ## docs/38 §8 第二批：圣徒装填打断（伤害 5% / 冲刺穿身 → 5 秒破绽；没打断 → 三连瞄准）与卡门第二幕炮身近战（原换剑）
