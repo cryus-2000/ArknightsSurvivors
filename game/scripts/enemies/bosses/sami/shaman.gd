@@ -9,7 +9,7 @@
 ## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰棱余波（现走 _icicles；_chips 已无调用方）。
 ## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 齐鸣）；原出招组删
 ## 12-06 v4（docs/393 §17.4）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
-## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：重拍 / 齐鸣本体圈 = 大（tier 2），第 2 拍扇 / 各招余波主体 = 中（tier 1；余波 12-22 docs/448 C1 从小档升上来，
+## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：齐鸣本体圈 = 大（tier 2），祭鼓甩链（重拍 / 第 2 拍扇）/ 各招余波主体 = 中（tier 1；重拍原为大，用户 12-22 定背景层 ≤1 档；余波 12-22 docs/448 C1 从小档升上来，
 ## 判定半径 9 → 10、面积 +23%，画面都是 bR 7 不变），小怪崩出 = 小（tier 0）；
 ## 围笼 / 链扫打中队长加轻震（打击反馈）。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
@@ -18,8 +18,8 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：冰链甩出的冰棱，中弹，hold 0.25 秒显形后飞
 const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
 const T_S := 0            # 12-06 弹三档（spec/bullets §1，水月 danmaku_v2）：小 4.5 = 小怪崩出
-const T_M := 1            # 中 6 = 第 2 拍甩链扇 / 各招余波主体（12-22 docs/448 C1，§19 #2：A 落点、C 冰枝、D 链崩、F 链断、G 笼边；原来是小档）
-const T_L := 2            # 大 9 = 重拍甩链 / 齐鸣本体圈
+const T_M := 1            # 中 6 = 祭鼓甩链扇（重拍 / 第 2 拍）/ 各招余波主体（12-22 docs/448 C1，§19 #2：A 落点、C 冰枝、D 链崩、F 链断、G 笼边；原来是小档）
+const T_L := 2            # 大 9 = 齐鸣本体圈（点名招）
 
 
 func _hol(e: Dictionary) -> bool:
@@ -175,7 +175,7 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 	if pos == 0:
 		Sfx.play("shaman_drum_hi", -2.0, 1.0, 0.02)
 		if not e.mv_bars.has(bar):   # 本小节没招结算：重拍上甩链 A
-			_icicles(e, e.pos, a, deg_to_rad(25.0), cnt_k(e, [7, 9, 11][seg]), 30.0, 520.0, [], T_L, "祭鼓")   # 重拍 = 大弹
+			_icicles(e, e.pos, a, deg_to_rad(25.0), cnt_k(e, [7, 9, 11][seg]), 30.0, 520.0, [], T_M, "祭鼓")   # 没招时的压力层：中档（用户 12-22 定背景层 ≤1 档，原大档）
 		return
 	if pos == 3:
 		Sfx.play("shaman_drum", -10.0, 0.9, 0.03)

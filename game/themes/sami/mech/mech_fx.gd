@@ -845,6 +845,45 @@ func _wave_bullet(cv, b: Dictionary, v: Vector2) -> void:
 	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, sd)
 
 
+## 画即判（用户 12-22 定，docs/448 §4 第 10 条：刀光判定比画面每侧宽 6–7 px，改画面、不动判定）：整道刀光的外形 = 判定带。
+## 判定是沿中线排的一串弹（blade.gd _arc），每颗按 shot_pool.hit_r 画圆；外形取中线两侧各 R，两端从最外一颗的圆切线收成刀尖（尖长 WAVE_TIP × R），
+## 所以画面外一定不中；画得到、判不到的只有刀尖末段（≤ (WAVE_TIP − 1) × R）。纯几何、不读运行时状态：快检 sami_boss_load 拿它对 _arc 真放出的弹
+const WAVE_TIP := 2.6
+
+
+static func wave_outline(c: Vector2, dir: Vector2, L: float, bow: float, R: float) -> PackedVector2Array:
+	var nv: Vector2 = dir.orthogonal()
+	var n: int = maxi(8, int(L / 20.0))
+	var out := PackedVector2Array()
+	var back := PackedVector2Array()
+	for i in n + 1:
+		var f: float = float(i) / float(n) * 2.0 - 1.0
+		var q: Vector2 = c + nv * (f * L * 0.5) + dir * bow * (1.0 - f * f)
+		var m: Vector2 = (dir * L * 0.5 + nv * 2.0 * bow * f).normalized()   # 中线法线（朝飞行方向一侧）
+		out.append(q + m * R)
+		back.append(q - m * R)
+	out.append_array(_wave_tip(c + nv * L * 0.5, (nv * L * 0.5 - dir * 2.0 * bow).normalized(), (dir * L * 0.5 + nv * 2.0 * bow).normalized(), R))
+	for i in range(n, -1, -1):
+		out.append(back[i])
+	out.append_array(_wave_tip(c - nv * L * 0.5, (-nv * L * 0.5 - dir * 2.0 * bow).normalized(), (-dir * L * 0.5 + nv * 2.0 * bow).normalized(), R))
+	return out
+
+
+## 刀尖：E 最外一颗弹、t 朝外的切线、m 先走到的那侧法线。沿判定圆走到切点，再直线收到尖
+static func _wave_tip(E: Vector2, t: Vector2, m: Vector2, R: float) -> PackedVector2Array:
+	var ph: float = acos(1.0 / WAVE_TIP)
+	var md: float = (PI * 0.5 + ph) * 0.5
+	return PackedVector2Array([E + (t * cos(md) + m * sin(md)) * R, E + (t * cos(ph) + m * sin(ph)) * R, E + t * WAVE_TIP * R,
+		E + (t * cos(ph) - m * sin(ph)) * R, E + (t * cos(md) - m * sin(md)) * R])
+
+
+func _wave_poly(cv, pts: PackedVector2Array, c: Color) -> void:
+	for i in pts.size():
+		pts[i] = (pts[i] / PX).round() * PX   # 四舍五入吸附（±1 px），不用 _snap 的向下取整，免得一侧少画 2 px
+	if Geometry2D.triangulate_polygon(pts).size() > 0:
+		cv.draw_colored_polygon(pts, c)
+
+
 func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var gp: Dictionary = b.wv
 	var fr: int = Engine.get_process_frames()
@@ -870,14 +909,19 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 		hot = true
 	var life: float = float(b.life)
 	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
+	var R: float = g.shots.hit_r(b)   # 判定半径（三档 15、二档 13）
 	var seed0: int = int(gp.get("sd", 0))
 	var ink: bool = gp.get("big", false) or float(gp.L) <= 150.0   # 12-03：同行者短弧刃（弧长 90）也走墨棕——一排红色短弧读成「红色小月牙」
 	if age >= hold + 0.05 and brk <= 0.0:
-		_long_wave_shape(cv, c - dir * (th + 6.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0, ink)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
+		_long_wave_shape(cv, c - dir * (R + 7.0), dir, nv, L * 0.45, bow * 0.45, th * 0.45, 0.0, true, false, seed0, ink)   # 拖影：只在中段一小截（整道拖影会和斩波叠成一排梳子）
 		if rng.randf() < (0.6 if ink else 0.35):
 			var sq: float = rng.randf_range(-0.45, 0.45) * L
 			_add(c + nv * sq - dir * 6.0 + (Vector2(0, 16) if ink else Vector2.ZERO), -dir * 50.0 + Vector2(0, -16), 0.3, (SNOW_DUST if rng.randf() < 0.6 else Color(0.41, 0.3, 0.21)) if ink else BLOOD[rng.randi_range(1, 2)], 2.0 if not ink else 3.0, 0)
-	_long_wave_shape(cv, c, dir, nv, L * lk, bow * lk, th, brk, false, hot, seed0, ink)
+	# 刀身（深色 + 1 格暗边）= 判定带：弹从出现到消失一直在判，所以显形期、飞行、末 0.16 秒都整条画满，只在头 0.1 秒由淡变实、末段略淡
+	var show: float = minf(minf(1.0, 0.55 + 4.5 * age), 1.0 - 0.4 * brk)
+	_wave_poly(cv, wave_outline(c, dir, L, bow, R), Color(0.25, 0.18, 0.13, show) if ink else Color(0.36, 0.05, 0.07, show))
+	_wave_poly(cv, wave_outline(c, dir, L, bow, R - PX), Color(0.03, 0.025, 0.02, show) if ink else Color(0.02, 0.01, 0.03, show))
+	_long_wave_shape(cv, c, dir, nv, L, bow, (R - 3.0) * 2.5, brk, false, hot, seed0, ink, lk * (1.0 + (WAVE_TIP - 1.0) * R * 1.5 / L))   # 刀口亮层：随刀身加粗、伸进两端刀尖，显形期从正中往两端亮开
 	if ink and not gp.get("fx_lift", false) and age >= hold:
 		gp["fx_lift"] = true   # 12-03 冲击波出手：整道弧下翻起一排雪尘 + 墨棕碎块（往前冲）
 		for j in 12:
@@ -886,8 +930,10 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 			_add(q2, dir * rng.randf_range(80.0, 160.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.35, 0.55), [SNOW_DUST, Color(0.41, 0.3, 0.21), SNOW_DUST][j % 3], 3.0, 3, 420.0)
 
 
-func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: float, th: float, brk: float, ghost: bool, hot: bool, sd: int, ink := false) -> void:
+## span > 0 = 画在刀身（wave_outline）上面的亮层：不画最外的深色层，沿整条中线只画正中 span 比例的一段；0 = 自带深色外沿的单片（拖影 / 单发刃片）
+func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: float, th: float, brk: float, ghost: bool, hot: bool, sd: int, ink := false, span := 0.0) -> void:
 	var N: int = maxi(8, int(L / 10.0))
+	var sk: float = span if span > 0.0 else 1.0
 	# 层：[后沿系数, 前沿系数, 颜色]（以中线为 0，前 = +dir；乘本处厚度的一半）
 	var layers: Array
 	if ink:   # 12-03 利刃大斩冲击波（grp.big）：墨棕 / 雪灰，不要红色激光感；外沿深墨边、刃口雪白一线
@@ -904,15 +950,17 @@ func _long_wave_shape(cv, c: Vector2, dir: Vector2, nv: Vector2, L: float, bow: 
 	else:
 		layers = [[-1.0, 1.0, Color(0.02, 0.01, 0.03)], [-0.7, 0.8, Color(0.06, 0.035, 0.06)], [-0.15, 0.8, Color(0.59, 0.07, 0.09)], [0.3, 0.8, Color(0.91, 0.2, 0.15)], [0.58, 0.8, Color(1, 0.96, 0.91)]]
 	for ly in layers:
+		if span > 0.0 and ly == layers[0]:
+			continue
 		var fwd := PackedVector2Array()
 		var bwd := PackedVector2Array()
 		var lo: float = float(ly[0])
 		var hi: float = float(ly[1])
 		for i in N + 1:
 			var f: float = float(i) / float(N) * 2.0 - 1.0
-			var taper: float = pow(maxf(0.0, 1.0 - f * f), 0.7)
+			var taper: float = pow(maxf(0.0, 1.0 - f * f), 0.7 if span <= 0.0 else 0.5)
 			var hw: float = th * 0.5 * taper + (1.5 if ly == layers[0] else 0.0)
-			var q: Vector2 = c + nv * (f * L * 0.5) + dir * bow * (1.0 - f * f)
+			var q: Vector2 = c + nv * (f * sk * L * 0.5) + dir * bow * (1.0 - f * f * sk * sk)
 			fwd.append(_snap(q + dir * hw * hi))
 			bwd.append(_snap(q + dir * hw * lo))
 		if brk > 0.0:
@@ -3132,10 +3180,14 @@ func _mk_draw_all(now: float) -> void:
 
 
 func status_items() -> Array:
+	var out: Array = []
+	var en = g.combat.slows.get("entangle")   # 古老藤蔓缠腿减速（vine.gd ROOT_T 1.2 秒；原来走 g.root_t，状态签写「束缚 · 冲刺挣脱」）
+	if en != null:
+		out.append(["缠绕 · 冲刺挣脱", Color(0.86, 0.66, 0.42), clampf(float(en[0]) / 1.2, 0.0, 1.0)])
 	var ld = g.squad.leader() if g.squad != null else null
-	if ld == null or float(f4_mk.get(str(ld.id), [0.0])[0]) < 0.5:
-		return _NO_SORT
-	return [["国度 · 攻速 −50%", MK_RED, -1.0]]
+	if ld != null and float(f4_mk.get(str(ld.id), [0.0])[0]) >= 0.5:
+		out.append(["国度 · 攻速 −50%", MK_RED, -1.0])
+	return out if not out.is_empty() else _NO_SORT
 
 
 func draw_air(w) -> void:
@@ -7308,8 +7360,8 @@ func _vine_front(w, now: float) -> void:
 	w.tb_flush()
 
 
-## 古老藤蔓缠住（12-03 第二批，vine.gd e.rooted_at / g.root_t 1.2 秒，冲刺挣开）：队长脚下 4–5 根土褐根须从地里钻出、
-## 0.15 秒长到膝盖高并绕腿打一个弯，暗描边 + 受光一列；挣开 / 到时：根须断成几截往外甩、溅土
+## 古老藤蔓缠腿（12-03 第二批，vine.gd e.rooted_at；用户 12-22 定由定身改减速 = combat.slows.entangle 1.2 秒，冲刺挣开）：队长脚下 4–5 根土褐根须从地里钻出、
+## 0.15 秒长到膝盖高并绕腿打一个弯，暗描边 + 受光一列；走动时根脚拖在身后（被拽着走）；挣开 / 到时：根须断成几截往外甩、溅土
 func _rooted_legs(w, now: float) -> void:
 	var at := -9.0
 	for e in g.bosses:
@@ -7318,7 +7370,7 @@ func _rooted_legs(w, now: float) -> void:
 	if at < 0.0:
 		return
 	var age: float = now - at
-	var held: bool = g.root_t > 0.0 and age < 1.3
+	var held: bool = g.combat.slows.has("entangle") and age < 1.3
 	if not held:
 		if age < 1.6 and int(at * 100.0) != rt_burst:
 			rt_burst = int(at * 100.0)
@@ -7328,14 +7380,15 @@ func _rooted_legs(w, now: float) -> void:
 		return
 	var gk: float = clampf(age / 0.15, 0.0, 1.0)
 	var p: Vector2 = g.ppos
+	var lag: Vector2 = (-g.pvel * 0.09).limit_length(16.0)   # 走动时根脚落在身后，越往上越贴腿
 	for i in 5:
 		var hs: int = absi(hash(Vector2i(int(at * 10.0), i)))
 		var bx: float = (float(i) - 2.0) * 7.0 + float(hs % 5 - 2)
 		var hgt: float = (22.0 + float(hs % 10)) * gk
-		var prv: Vector2 = _snap(p + Vector2(bx, 3))
+		var prv: Vector2 = _snap(p + Vector2(bx, 3) + lag)
 		for j in 6:
 			var f: float = float(j + 1) / 6.0
-			var q: Vector2 = _snap(p + Vector2(bx * (1.0 - f * 0.6) + sin(f * 4.0 + float(i)) * 6.0, 3.0 - hgt * f))
+			var q: Vector2 = _snap(p + Vector2(bx * (1.0 - f * 0.6) + sin(f * 4.0 + float(i)) * 6.0, 3.0 - hgt * f) + lag * (1.0 - f) * (1.0 - f))
 			var wd: float = 6.0 * (1.0 - f * 0.6)
 			w.tb_line(prv, q, OLC, wd + 2.0)
 			w.tb_line(prv, q, Color(0.42, 0.29, 0.17) if i % 2 == 0 else Color(0.34, 0.23, 0.13), wd)

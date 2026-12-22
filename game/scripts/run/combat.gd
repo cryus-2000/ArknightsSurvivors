@@ -228,10 +228,17 @@ func _ctrl_tally(dt: float) -> void:
 		ctrl_slow_any += dt
 
 
-## 冲刺时（game._try_dash 清 root_t 之前）：正在冻结就记一次挣脱
+## 冲刺能挣开的减速种类（slow_leader 的 kind）。entangle = 萨米古老藤蔓【致幻缠绕】（用户 12-22 定：不定身队长，改减速、冲刺挣开）；别的减速照旧不受冲刺影响
+const DASH_SLOWS := ["entangle"]
+
+
+## 冲刺时（game._try_dash 清 root_t 之前）：正在冻结就记一次挣脱；缠绕类减速当场解除
 func on_dash_break() -> void:
 	if g.root_t > 0.0 and root_kind == "冻结":
 		_ctrl_entry(root_cat).dash_break_n += 1
+	for k in DASH_SLOWS:
+		slows.erase(k)
+		slow_cat.erase(k)
 
 
 ## 冰霜减速（g.frost 秒）：取较长的时长，记下来源

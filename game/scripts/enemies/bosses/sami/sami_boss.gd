@@ -430,12 +430,12 @@ func ambient(e: Dictionary, dt: float, kind: String) -> void:
 			while float(e.amb_acc) >= iv:   # 每 3.2 秒一股（12-07 协调人审片：双王总量减半，1.6 → 3.2），自西向东 110
 				e.amb_acc = float(e.amb_acc) - iv
 				k += 1
-				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚小弹 → 相邻 3 道成一组的 3 枚中弹（不带 small），
+				# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小红弹均匀点阵太散）：一行 6 枚 → 相邻 3 道成一组的 3 枚（用户 12-22 定：背景弹用小档，档位 2 → 0，成组不变），
 				# 组的位置每行换（7 道里取连续 3 道，起点按 k 跳），读成一股一股的沙流
 				var i0: int = (k * 3) % 5
 				for i in range(i0, mini(i0 + cnt_k(e, 3), 7)):   # 12-22 D1：道数 × boss/twin_cnt（7 道封顶）
 					var y: float = c.y - ar * 0.85 + ar * 1.7 * (float(i) + 0.5) / 7.0 + float(k % 3) * 20.0
-					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 2, 0.04, {"life": 9.8, "lay": "沙流"})   # 大档：颗数砍半后补最终 Boss 线
+					shot(e, Vector2(c.x - ar - 20.0, y), 0.0, 110.0, 0, 0.04, {"life": 9.8, "lay": "沙流"})   # 小档（用户 12-22 定，大小表示威胁轻重；12-03 起曾用大档补当量）
 	e["amb_n"] = k
 
 

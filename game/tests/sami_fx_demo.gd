@@ -845,7 +845,90 @@ func _twin_hp() -> void:
 			float(k.maxhp), float(l.maxhp), l_old, str(g.spawner.is_final_boss_type("lion"))])
 
 
-## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空
+## 画即判（用户 12-22 定，docs/448 §4 第 10 条）：利刃 / 游荡者整道刀光的外形（mech_fx.wave_outline）对 blade._arc 真放出的那串弹——
+## 每颗弹的判定圆都落在外形里（画面外一定不中），弹所在处外形又不比判定宽（±1.5 px）；刀尖末段最多多画 (WAVE_TIP − 1) × R。返回失败数
+func _wave_check() -> int:
+	var fails := 0
+	var fx = load("res://themes/sami/mech/mech_fx.gd")
+	for t in ["blade", "wanderer"]:
+		var e: Dictionary = g.spawner.new_enemy(t, O)
+		var sc = g.bai.boss(t)
+		for p in [[300.0, 34.0, 3], [260.0, 32.0, 3], [200.0, 26.0, 2], [140.0, 20.0, 2], [90.0, 14.0, 2]]:   # 冲击波 / 大弧 / 中弧 / 铺场 / 同行者
+			g.ebullets.clear()
+			sc._arc(e, O, 0.7, float(p[0]), float(p[1]), 14.0, 150.0, 560.0, int(p[2]), 0.3)
+			if g.ebullets.size() < 3:
+				print("FAIL sami_wave %s L%d 只有 %d 颗弹" % [t, int(p[0]), g.ebullets.size()])
+				fails += 1
+				continue
+			var gp: Dictionary = g.ebullets[0].wv
+			var dir := Vector2.from_angle(float(gp.a))
+			var nv: Vector2 = dir.orthogonal()
+			var R: float = g.shots.hit_r(g.ebullets[0])
+			var c: Vector2 = g.shots.hit_c(g.ebullets[0]) - nv * float(g.ebullets[0].wv_s) - dir * float(g.ebullets[0].wv_f)
+			var ol: PackedVector2Array = fx.wave_outline(c, dir, float(gp.L), float(gp.bow), R)
+			var bad_in := 0
+			var bad_out := 0
+			for b in g.ebullets:
+				var hc: Vector2 = g.shots.hit_c(b)
+				for k in 24:   # 判定圆周（往里收 0.6 px，容许折线近似）都要画到
+					if not Geometry2D.is_point_in_polygon(hc + Vector2.from_angle(TAU * float(k) / 24.0) * (R - 0.6), ol):
+						bad_in += 1
+				var f: float = float(b.wv_s) / (float(gp.L) * 0.5)
+				var m: Vector2 = (dir * float(gp.L) * 0.5 + nv * 2.0 * float(gp.bow) * f).normalized()
+				for s in [-1.0, 1.0]:   # 弹所在处，画面边不超出判定边
+					if Geometry2D.is_point_in_polygon(hc + m * s * (R + 1.5), ol):
+						bad_out += 1
+			var far := 0.0
+			for q in ol:
+				var d := INF
+				for b in g.ebullets:
+					d = minf(d, q.distance_to(g.shots.hit_c(b)))
+				far = maxf(far, d - R)
+			if bad_in > 0 or bad_out > 0 or far > (float(fx.WAVE_TIP) - 1.0) * R + 0.5:
+				print("FAIL sami_wave %s L%d R%.0f 判定在画面外 %d 处、画面比判定宽 %d 处、刀尖多画 %.1f" % [t, int(p[0]), R, bad_in, bad_out, far])
+				fails += 1
+	g.ebullets.clear()
+	return fails
+
+
+## 用户 12-22 定（docs/448 §4）：古老藤蔓【致幻缠绕】破土命中 → 队长只减速（entangle），不定身（root_t 恒 0）；冲刺挣开，且不清别的来源的减速 / 寒冷。返回失败数
+func _entangle_check() -> int:
+	var e: Dictionary = g.spawner.new_enemy("vine2", O + Vector2(300, 0))
+	g.enemies.append(e)
+	var sc = g.bai.boss("vine2")
+	g.combat.slows.clear()
+	g.root_t = 0.0
+	g.invuln = 0.0
+	g.dash_t = 0.0
+	var n0: int = g.warns.size()
+	sc._surface(e, g.ppos, 75.0, 0.16, "", true)
+	var w = g.warns.back() if g.warns.size() > n0 else null
+	var bad := []
+	if w == null:
+		bad.append("没起破土预警")
+	else:
+		(w.cb as Callable).call(w)
+		g.warns.erase(w)
+		if g.root_t > 0.0 or g.pstun > 0.0:
+			bad.append("队长被定身 root %.2f / 僵直 %.2f" % [g.root_t, g.pstun])
+		if not g.combat.slows.has("entangle") or absf(float(g.combat.slows.entangle[0]) - float(sc.ROOT_T)) > 0.01:
+			bad.append("没挂缠绕减速 %s" % [g.combat.slows])
+		g.combat.slow_leader("boss_move", 1.0, 0.7)
+		g.combat.frost_leader(1.0, "other")
+		g.combat.on_dash_break()
+		if g.combat.slows.has("entangle") or not g.combat.slows.has("boss_move") or g.frost <= 0.0:
+			bad.append("冲刺后减速 %s、寒冷 %.2f（该只清掉缠绕）" % [g.combat.slows, g.frost])
+	g.combat.slows.clear()
+	g.frost = 0.0
+	g.ebullets.clear()
+	g.enemies.erase(e)
+	for b in bad:
+		print("FAIL sami_entangle %s" % b)
+	return bad.size()
+
+
+## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）
 func _sami_load() -> void:
 	var fails := 0
 	var dir := "res://scripts/enemies/bosses/sami/"
@@ -871,6 +954,8 @@ func _sami_load() -> void:
 	if n == 0 or nb == 0:
 		print("FAIL sami_load scripts=%d bosses=%d" % [n, nb])
 		fails += 1
+	fails += _wave_check()
+	fails += _entangle_check()
 	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
 
 

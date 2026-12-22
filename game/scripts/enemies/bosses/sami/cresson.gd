@@ -111,7 +111,7 @@ func _stardust(e: Dictionary) -> void:
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
 		for sd in fan_k([-0.2, 0.2], cnt_k(e, 2)):   # 12-07：每块 3 → 2 枚（一对对飘出）
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 1, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 0, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend；用户 12-22 定：背景弹用小档（1 → 0），圆珠，和花瓣余波的米粒分开
 		i += 1
 
 

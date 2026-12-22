@@ -20,6 +20,7 @@ const LASH_R := 200.0   # 11-28 难度 r3：170 → 200（+18%，覆盖面属数
 # 火星 / 熔岩团的弹形与暖色待定（docs/448 §4），先照旧
 const THORN := {"bshape": "diamond", "bR": 7.0}
 const CLOD := {"bshape": "orb", "bR": 6.0}
+const CLOD_S := {"bshape": "orb", "bR": 4.5}   # 用户 12-22 定：背景弹用小档——根涌（古老压力层）崩的土块，配 tier 0（bR 4.5 = 小档画面，6 会画得比判定大）
 const CLOD_L := {"bshape": "orb", "bR": 8.5, "life": 1.2}   # 12-22 第三步补充 B24：大地之怒自身圈 r150，土块从圈心飞 150 × 1.0 正好停在圈边（重击大弹大半落在已结算的圈里）→ 飞 1.2 秒（180，出圈 ≥30）
 const LOB_SEP := 90.0   # §19 #5：同一轮落点圈（r45）互相尽量 ≥ 1 个直径（按地面椭圆距离 ground_d，同圈的判定和画法；_apart 抽 30 次取最远，不保证）
 
@@ -407,15 +408,18 @@ func _root_go(e: Dictionary, from: Vector2, a: float, i: int, left: int, pct: fl
 
 
 ## 破土：r 圈（锁定按公式），到点崩 4 块土块；离熔岩口 ≤90 的那个口提前喷
-## 12-03 §16.7 古老「缠绕晕眩」（原作【致幻缠绕】数次攻击后晕眩我方，stun 15）：root = true 时破土命中队长 → 缠住 1.2 秒（g.root_t：不能移动、能攻击，冲刺立刻挣开）
+## 古老【致幻缠绕】（原作数次攻击后晕眩我方，stun 15）：root = true 时破土命中队长 → 根须缠腿减速 1.2 秒，冲刺立刻挣开。
+## 用户 12-22 定：不再定身队长（docs/38：硬控只打编队，永远不打主控；12-03 §16.7 曾写 g.root_t 定身 1.2 秒）。倍率用 frost 减速的 0.6（combat.ctrl_slow），
+## Boss 战里同样有移速下限 0.7（180 → 126 px/秒）；走 slow_leader 的单独种类 entangle，不写 g.frost——那是全局一个计时，冲刺清它会把小怪给的寒冷一起清掉
 const ROOT_T := 1.2
+const ROOT_MULT := 0.6
 
 
 func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root := false) -> void:
 	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != "", "fx": "root" if root else "", "mv": "致幻缠绕"})
 	w.cb = func(_ww):
 		if root and g.combat.ground_d(g.ppos, p) < r + 10.0 and g.invuln <= 0.0 and g.dash_t <= 0.0:
-			g.root_t = maxf(g.root_t, ROOT_T)
+			g.combat.slow_leader("entangle", ROOT_T, ROOT_MULT)   # 冲刺挣开：combat.DASH_SLOWS
 			e["rooted_at"] = g.t   # 画面：根须缠腿
 
 		_chips(e, p, (p - e.pos).angle(), 4, PI * 0.6, CLOD)
@@ -434,7 +438,7 @@ func _vent_near(e: Dictionary, p: Vector2, rr: float) -> void:
 
 
 ## 余波：n 根短程荆刺 / 土块 / 火星，沿 ang 两侧 ±spread 散开，飞约 150 就消失（大档土块 180）。
-## el = 弹形（THORN 荆刺 / CLOD 土块 / CLOD_L 大档土块；空 = 火星，照旧），tier = 档位（§19 #2：重击 2，余波主体 1）
+## el = 弹形（THORN 荆刺 / CLOD 土块 / CLOD_L 大档土块 / CLOD_S 小档土块；空 = 火星，照旧），tier = 档位（§19 #2：重击 2，余波主体 1，背景层 0）
 func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6, el := {}, tier := 1) -> void:
 	for i in n:
 		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
@@ -658,7 +662,7 @@ func _root_surge(e: Dictionary) -> void:
 		var q: Vector2 = pp if k == 0 else _apart(pp, 110.0, pts, LOB_SEP)   # 12-22 §19 #5：第一处固定落在预测点 pp，其余离已有点尽量 ≥90（第三步补充 B19：原写「互相 ≥90，不叠」不成立）
 		pts.append(q)
 		var w := w_circle(e, q, 45.0, 1.0, 0.08 / ppx, "", {"lock": false, "root": true, "mv": "根涌"})
-		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD.merged({"lay": "根涌"}))   # lay：12-22 docs/448 A5 记来源（只记账）
+		w.cb = func(_ww): _chips(e, q, rng.randf() * TAU, cnt_k(e, 4), PI, CLOD_S.merged({"lay": "根涌"}), 0)   # lay：12-22 docs/448 A5 记来源（只记账）；用户 12-22 定：背景层小档（1 → 0）
 
 
 ## §19 #5 落点防重叠：在 c 周围 0–rr 内随机取点（arena_clamp 40），离 taken 里每个点 ≥ sep；抽 30 次都不行就取离得最远的那次（不保证 ≥ sep）。
@@ -773,8 +777,8 @@ func _vents_follow(e: Dictionary) -> void:
 			if p.distance_to(g.ppos) > 90.0:
 				var a0: float = (g.ppos - p).angle()
 				for sd in fan_k([-0.3, 0.0, 0.3], cnt_k(e, 3)):   # 12-22 D1：团数 × boss/<种类>_cnt
-					shot(e, p, a0 + sd, 150.0, 1, 0.05 / ppx, {"hold": 0.2, "life": 2.4, "lay": "喷口吐弹"})
-	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.0 秒一轮（11-30 云端 1.2 → 1.0），从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（0–80 内），
+					shot(e, p, a0 + sd, 150.0, 0, 0.05 / ppx, {"hold": 0.2, "life": 2.4, "lay": "喷口吐弹"})   # 用户 12-22 定：背景层小档（1 → 0）
+	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.0 秒一轮（11-30 云端 1.2 → 1.0），从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（第一团正中预测点，另两团散在 0–110 内；用户 12-22 定，原 0–80 放不开三个互隔 90 的点），
 	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
 	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
 		e.lob_t = g.t + 1.0 / dens_k(e)   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒
@@ -785,7 +789,7 @@ func _vents_follow(e: Dictionary) -> void:
 		var sides: Array = [g.combat.arena_clamp(pp + side * 140.0, 40.0), g.combat.arena_clamp(pp - side * 140.0, 40.0)]
 		var pts: Array = []
 		for k in cnt_k(e, 3):   # 12-22 D1：近身落点团数 × boss/<种类>_cnt（两侧夹击 2 团不变）
-			pts.append(pp if k == 0 else _apart(pp, 80.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：第一团固定落在预测点 pp，其余离已有点和两侧夹击点尽量 ≥90（第三步补充 B19：原写「都 ≥90，不叠」不成立）
+			pts.append(pp if k == 0 else _apart(pp, 110.0, pts + sides, LOB_SEP))   # 12-22 §19 #5：第一团固定落在预测点 pp，其余离已有点和两侧夹击点尽量 ≥90（第三步补充 B19：原写「都 ≥90，不叠」不成立）
 		pts.append_array(sides)
 		for k in pts.size():
 			var src: Vector2 = order[k % mini(order.size(), 3)]

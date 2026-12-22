@@ -292,7 +292,8 @@ func _shock(e: Dictionary) -> void:
 
 
 ## 一整道弧形刃（12-03：冲击波 / 压力层弧刃共用）：沿弧排一串弹（间距 32，同速同向，受击无敌内只扣一次），画面由 mech_fx._long_wave 按 bb.wv 画成一整道；
-## L 弧长、bow 弓高、th 粗细、tier 2 中大 / 3 重；grp.big = tier ≥ 3。弧心从 c 朝 a 前出 60
+## L 弧长、bow 弓高、th 拖影粗细、tier 2 中大 / 3 重；grp.big = tier ≥ 3。弧心从 c 朝 a 前出 60。
+## 画即判（用户 12-22 定）：整道刀光的厚度按这串弹的判定半径画（mech_fx.wave_outline，三档 15 / 二档 13），不再按 th
 func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, spd: float, reach: float, tier: int, hold: float, lay := "") -> void:
 	var dir := Vector2.from_angle(a)
 	var nv: Vector2 = dir.orthogonal()
@@ -316,11 +317,14 @@ func _arc(e: Dictionary, c: Vector2, a: float, L: float, bow: float, th: float, 
 
 ## ---- 放猎犬（利刃，12-03 招式类型表 §16.7：召唤 + 打掉；原作「利刃所指」同场敌人乌萨斯裂兽）：
 ## 本体举刃 0.6 秒，从离队长最近的国度（没有就本体身边）窜出 2 只裂兽（现成敌人 uterer，生命 ×4）；
-## 裂兽照常追人，另外每 2.2 秒各扑一次：短线预警 0.5 秒（长 180、半宽 20，8%）→ 朝预警方向扑出。
+## 裂兽照常追人，另外每 2.2 秒各扑一次：短线预警 0.8 秒（长 180、半宽 40；追踪 0.2 → 锁定 0.60 ≥ (40 + 12) ÷ 105 + 0.1 = 0.595，359 §2.3）→ 朝预警方向扑出。
+## 用户 12-22 定（docs/448 §4 第 10 条，只修公平）：预警 0.5 → 0.8（原来通用下限兜到 0.6、锁定只有 0.40）；伤害封顶设计的 8%（原来乘完招式倍率实打 40%）
 ## 8 秒内没全清掉 → 下一记处刑伤害 ×1.3（本作拟）。猎犬不回收，留到被打死
 const HOUND_N := 2
 const HOUND_HP := 4.0
 const HOUND_T := 8.0
+const POUNCE_T := 0.8       # 扑击预警（追踪 0.2 → 锁定 0.60）
+const HIT_POUNCE := 0.08    # 扑击实际伤害封顶（占队长最大生命）
 
 
 func _k_hounds(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -365,7 +369,10 @@ func _hounds(e: Dictionary) -> void:
 			continue
 		h.pounce_t = g.t + 2.2
 		var hp: Vector2 = h.pos
-		var w := w_line(e, (g.ppos - hp).angle(), 180.0, 40.0, 0.5, 0.08, "", {"pos": hp, "track": 0.2, "fx": "pounce"})
+		var wd0: float = float(e.get("wind", 0.0))
+		var w := w_line(e, (g.ppos - hp).angle(), 180.0, 40.0, POUNCE_T, 0.08, "", {"pos": hp, "track": 0.2, "fx": "pounce"})
+		e.wind = maxf(wd0, 0.6)   # 预警挂在本体名下、会锁本体：预警加长到 0.8，本体照旧只停 0.6 秒（利刃冻结，不改它的出招节奏）
+		_hpcap(w, HIT_POUNCE)
 		var hh: Dictionary = h
 		w.cb = func(ww):
 			if not hh.get("dead", false):
@@ -478,11 +485,11 @@ func _beat(e: Dictionary, km) -> void:
 
 ## ---- H 定点引爆（12-02 用户加、同日改进招序替换投刃，docs/393 §15.18；只利刃，游荡者不带）：
 ## 本体抬手、手上凝一团暗红 / 墨黑光团（0.3 秒）→ 队长脚下 + 突击中离队长 ≥200 的队友脚下各一个预警圈（12-02 用户加大：r 80 → 120，
-## 最多 3 个，出现即锁定、不追踪，0.9 → 1.2 秒）→ 引爆，伤害 16%；队长圈和第一个队友圈原地各留一块国度（r 70 → 100，12 秒，和脚印国度同一套地块 /
-## 上限 12 / 1/4 屏总覆盖封顶）。只在处刑斩光落下后的空拍里出：处刑起手 +1.2 到 +1.9 之间抬手，引爆最晚 +3.4 落下，不进下一记处刑的静场，4 秒重拍不动；
+## 最多 3 个，出现即锁定、不追踪，0.9 → 1.2 → 1.36 秒：用户 12-22 定补到 359 §2.3 下限 (120 + 12) ÷ 105 + 0.1 = 1.357）→ 引爆，伤害 16%；队长圈和第一个队友圈原地各留一块国度（r 70 → 100，12 秒，和脚印国度同一套地块 /
+## 上限 12 / 1/4 屏总覆盖封顶）。只在处刑斩光落下后的空拍里出：处刑起手 +1.6 到 +2.1 之间抬手（12-03 重骑士），引爆最晚 +3.76 落下，在下一记处刑起手（+4.0）之前，4 秒重拍不动；
 ## 出招组排到它而窗口没开时整组等着（不跳过），场上还有它别的伤害预警也等。
-const BLAST_R := 120.0    # 12-02 加大：150 移速 0.8 秒走出圈心，预警 1.2（余量 0.4）
-const BLAST_T := 1.2
+const BLAST_R := 120.0
+const BLAST_T := 1.36     # 不追踪，锁定 = 全程（用户 12-22 定：1.2 → 1.36，只修公平；抬手窗口不变，最晚落点 +3.6 → +3.76）
 const BLAST_PCT := 0.16
 const BLAST_KR := 100.0   # 留下的国度半径（脚印国度 70）
 
@@ -490,7 +497,7 @@ func _blast_ok(e: Dictionary) -> bool:
 	if _wand(e) or kingdoms() == null or _sunk(e) or e.get("coma", false):
 		return false
 	var t0: float = float(e.get("beat_at", -INF))
-	if float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.6 or g.t > t0 + 2.1:   # 12-03 重骑士：处刑结算 1.15 + 硬直 0.45 之后才抬手，引爆最晚 +3.6 落下
+	if float(e.get("bl_last", -INF)) >= t0 or g.t < t0 + 1.6 or g.t > t0 + 2.1:   # 12-03 重骑士：处刑结算 1.15 + 硬直 0.45 之后才抬手，引爆最晚 +3.76 落下（2.1 + 0.3 + BLAST_T）
 		return false
 	for w in g.warns:
 		if is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0:
@@ -679,25 +686,27 @@ const SLAM_R := 130.0     # 重砸落地判定半径（利刃；冻结）
 const SLAM_R_W := 150.0
 const SLAM_T_W := 1.65
 ## 12-03 用户看 v23：小斩击太多太散 → 每招「一记大斩 + 紧跟一记小斩」：各招刀出的刃波（3–5 道散开的长斩波）全部删掉，
-## 大斩落地后补一刀收尾小斩：从本体朝队长当下方向，扇形半角 18°、r 150（短、窄），预警 0.4（锁定 0.25 前追踪），实际伤害封顶最大生命 12%
-const FOLLOW_T := 0.4
-# 12-22 第三步补充 B21：游荡者收尾小斩预警 0.81（追踪 0.15 → 锁定 0.66 ≥ (150·sin 18° = 46.35 + 12) ÷ 105 + 0.1 = 0.656；
-# 二次复核 blade:F3：原 0.8 锁定 0.65，差 6 ms）；利刃冻结仍 0.4（通用下限兜到总长 0.6、锁定 0.45）。
-# 游荡者四招（雾中突袭 / 黑毯·回旋 / 国度猎斩 / 皇帝的猎杀）的收招硬直和占用跟着 +0.41（顺延 = 小斩预警长，协调人定保留，blade:F2；393 §15.27 同读法）
-const FOLLOW_T_W := 0.81
+## 大斩落地后补一刀收尾小斩：从本体朝队长当下方向，扇形半角 18°、r 150（短、窄），预警 0.81（前 0.15 追踪），实际伤害封顶最大生命 12%
+# 预警：追踪 0.15 → 锁定 0.66 ≥ (150·sin 18° = 46.35 + 12) ÷ 105 + 0.1 = 0.656（359 §2.3）。游荡者 12-22 第三步补充 B21 / 二次复核 blade:F3 起；
+# 利刃用户 12-22 定一起改（只修公平；原写 0.4、通用下限兜到总长 0.6，锁定只有 0.45）
+const FOLLOW_T := 0.81
+# 大斩之后的硬直和占用给小斩让出的时长。游荡者 = 小斩预警长 0.81（比原来 +0.41，协调人定保留，blade:F2；393 §15.27 同读法）；
+# 利刃冻结：只跟着小斩实际晚落的 0.21 秒走（0.4 → 0.61），小斩落下以后的硬直 / 空当和原来逐招相同
+const FOLLOW_ADD_W := 0.81
+const FOLLOW_ADD := 0.61
 const FOLLOW_R := 150.0
 const FOLLOW_HALF := 0.314   # 18°
 const HIT_FOLLOW := 0.12
 
 
 func _ft(e: Dictionary) -> float:
-	return FOLLOW_T_W if _wand(e) else FOLLOW_T
+	return FOLLOW_ADD_W if _wand(e) else FOLLOW_ADD
 
 
 func _follow(e: Dictionary, delay := 0.0) -> void:
 	later(e, delay, func():
 		var o: Vector2 = e.pos
-		var w := w_cone(e, (g.ppos - o).angle(), FOLLOW_HALF, FOLLOW_R, _ft(e), 0.10, "", {"track": 0.15, "follow": false, "pos": o, "fx": "follow"})
+		var w := w_cone(e, (g.ppos - o).angle(), FOLLOW_HALF, FOLLOW_R, FOLLOW_T, 0.10, "", {"track": 0.15, "follow": false, "pos": o, "fx": "follow"})
 		_hpcap(w, HIT_FOLLOW)
 		w.cb = func(ww): _ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": FOLLOW_R, "life": 0.25, "small": true}))
 
@@ -733,11 +742,11 @@ func _a_sweep(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, SWEEP_T)
 	var w := w_cone(e, ang, PI / 4.0, SWEEP_R, SWEEP_T, 0.24, "斩击·横扫", {"track": 0.07, "follow": false, "pos": o})
 	w.cb = func(ww):
-		_recover(e, 0.6 + FOLLOW_T)
+		_recover(e, 0.6 + _ft(e))
 		_ent(e, {"k": "slash", "pos": o, "ang": float(ww.ang), "r": SWEEP_R, "life": 0.35})
 		_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 		_follow(e, 0.15)   # 12-03：刃波 → 收尾小斩
-	return SWEEP_T + 0.15 + FOLLOW_T + 0.45
+	return SWEEP_T + 0.15 + _ft(e) + 0.45
 
 
 ## ---- C 雾中突袭（①；12-03 重骑士改「雾下短滑 + 跃起重砸」）：落点圈 r 130 画在队长 1.2 秒后的预判位置（锁定、不追），预警 1.6；
@@ -823,7 +832,7 @@ func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			_ent(e, {"k": "brake", "pos": e.pos, "ang": dv.angle(), "r": 60.0, "life": 0.4})
 			_shock(e)   # 12-03 协调人：大斩只甩 1 道宽而慢的冲击波（补删刃波后的当量）
 			_follow(e, 0.1))   # 12-03：刹地 60° 扇 5 道刃波 → 收尾小斩（刹地回身补一刀）
-	return CHARGE_T + ts + CHARGE_REC + FOLLOW_T
+	return CHARGE_T + ts + CHARGE_REC + _ft(e)
 
 
 ## ---- F 国度猎斩（② ×3）：沉进国度，依次从离队长最近的 3 块国度里钻出（每块 1.3 秒）：钻出时刃尖聚一团暗红漩涡（0.7 秒预警，
