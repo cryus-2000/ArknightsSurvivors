@@ -660,7 +660,8 @@ func _ai_group(key: String) -> void:
 ## 只量某几幕：--acts=<从 0 起的序号，逗号分开>，例：--boss=twin --free=120 --acts=3,4
 ## 每幕再一行 SAMI_FREE_IN = 只数离场心 FREE_IN_R（520，结局 Boss 真场地的半径）以内的弹（预警照旧全算）：当量均值 / 峰值 / 90 分位、场内弹数均值 / 峰值、
 ##   out = 全场当量里落在场外的比例。演示把场地推到 2400，弹会飞出真场地，SAMI_FREE_THR 偏高，docs/448 §8.6 起按这一行看（协调人 12-22）
-## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "thr_in": 每帧场内当量, "bul_in": 每帧场内弹数, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
+## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "thr_in": 每帧场内当量, "bul_in": 每帧场内弹数, "spill_in": 其中的余波弹数,
+##   "beat": 每帧在第几拍（雪祀 0–3，别的 Boss −1；查余波进没进空拍）, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
 ##   拟补弹时把余波离线叠上去估均值 / 峰值用（docs/448 §8）
 ## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
@@ -880,6 +881,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var isum := 0.0   # 场内（离场心 FREE_IN_R 以内）的当量 / 弹数
 		var iall: Array = []
 		var ibul: Array = []
+		var isp: Array = []
+		var ibeat: Array = []
 		var tsum := 0.0
 		var tpk := 0.0
 		var twn := 0.0
@@ -1029,6 +1032,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var tw := 0.0
 				var ti := 0.0
 				var bi := 0
+				var si := 0
 				for eb in g.ebullets:
 					if eb.life <= 0.0 or not eb.get("boss", false):
 						continue
@@ -1037,6 +1041,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 					if (eb.pos as Vector2).distance_squared_to(O) <= FREE_IN_R * FREE_IN_R:
 						ti += q
 						bi += 1
+						si += int(eb.has("spill"))
 					var lk: String = str(eb.get("lay", ""))
 					if eb.has("spill"):
 						lk = "余波·" + str(eb.spill)
@@ -1062,6 +1067,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				isum += ti
 				iall.append(ti)
 				ibul.append(bi)
+				isp.append(si)
+				ibeat.append(posmod(floori((g.t - float(bs[0].bar0)) / float(bsc._bt(bs[0]))), 4) if bs[0].has("bar0") and bsc.has_method("_bt") else -1)
 				bsum += on
 				bpk = maxi(bpk, on)
 				lsum += lon
@@ -1114,7 +1121,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var tf := FileAccess.open("%s/%s_%d.json" % [tl_dir, key, ai], FileAccess.WRITE)
 			if tf != null:
 				tf.store_string(JSON.stringify({"group": key, "act": str(acts[ai]), "dt": DT, "thr": tall.map(func(x): return snappedf(x, 0.1)),
-					"thr_in": iall.map(func(x): return snappedf(x, 0.1)), "bul_in": ibul, "casts": tcast}))
+					"thr_in": iall.map(func(x): return snappedf(x, 0.1)), "bul_in": ibul, "spill_in": isp, "beat": ibeat, "casts": tcast}))
 				tf.close()
 		tall.sort()
 		var by := {}
