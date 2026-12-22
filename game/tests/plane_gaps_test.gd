@@ -1,6 +1,6 @@
 extends Node
 ## 转平面开着时不漏画（docs/449 §10）：离队那一刻，塞雷娅立着的晶柱、维什戴尔的魂灵之影、凯尔希 / 浊心斯卡蒂的召唤物都要有退场画面
-## （图鉴演示每段重建干员，不播，用户 10-24）；逻各斯「墓志铭」的大咒文爆开要画圈；拉普兰德的反斩被「狼魂」那一道用掉时要画大剑气。
+## （图鉴演示每段重建干员，不播，用户 10-24）；逻各斯「墓志铭」的大咒文爆开要有画面；拉普兰德的反斩被「狼魂」那一道用掉时要画大剑气。
 ## 快检的无界面局转平面是关的（headless_batch），旧画法照画，这类漏画在别的测试里看不出来；这里把当帧当成开着。
 ## godot --headless --path game res://tests/plane_gaps_test.tscn -- --balance --seed=1 --op=texas
 ## 全部通过时打印 "PLANE GAPS failures=0"。
@@ -154,11 +154,20 @@ func _logos() -> void:
 	b.erase("cond")   # 节点「墓志铭」的条件：只看爆开这一下
 	o._exec_list([b], g.ppos + Vector2(120, 0))
 	ok(o.hw.pools.size() == 1, "墓志铭大咒文放下了（%d）" % o.hw.pools.size())
-	var r: float = float(o.hw.pools[0].r) if not o.hw.pools.is_empty() else 0.0
+	var at: Vector2 = o.hw.pools[0].pos if not o.hw.pools.is_empty() else Vector2.INF
 	px.cues.clear()
-	_run(o, 1.5)
+	_run(o, 0.6)
+	ok(not _burst_at(at), "还没到时不画")
+	_run(o, 0.9)
 	ok(o.hw.pools.is_empty(), "到时爆开")
-	ok(px.cues.any(func(c): return str(c.get("shape", "")) == "ring" and is_equal_approx(float(c.get("r", 0.0)), r)), "爆开画一圈，半径跟判定一致（%.0f）" % r)
+	ok(_burst_at(at), "爆开在原处画他自己的处决画面（墨柱 + 咒文链 + 地上的墨）")
+	ok(px.cues.is_empty(), "不另画圆环（%d）" % px.cues.size())
+
+
+## 大咒文爆开的画面：立着的和贴地的两张都在 at
+func _burst_at(at: Vector2) -> bool:
+	var ks: Array = px.items.filter(func(i): return (i.gp as Vector2).distance_to(at) <= 4.0 if i.has("gp") else false).map(func(i): return str(i.k))
+	return ks.any(func(k): return k.begins_with("lg_exec_") and k.ends_with("_up")) and ks.any(func(k): return k.begins_with("lg_exec_") and k.ends_with("_gd"))
 
 
 func _lappland() -> void:

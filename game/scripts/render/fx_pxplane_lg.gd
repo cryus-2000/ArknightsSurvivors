@@ -75,7 +75,13 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 	var px: float = g.PX
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用（tools/pxplane_shots.py）：事件的游戏时间
 		print("PXPLOG lg %s %s %.3f" % [kind, str(d.get("i", "")), g.t])
-	if kind == "shape" and d.get("circle", false) and str(d.get("src", "")) in ["提喻", "墓志铭"]:   # 转喻·共振 / 墓志铭爆开（docs/310 §2）：原来没有画面，补一圈咒文紫环 + 墨点
+	if kind == "shape" and d.get("circle", false) and str(d.get("src", "")) == "墓志铭":   # 大咒文爆开：用他自己处决那套（原作 hit_03：竖墨柱 + 交叉咒文链 + 地上的墨），不另画圈（docs/449 §10；范围在书写的那一秒里已经画在地上）
+		var ec: Vector2 = d.get("c", o.pos)
+		_lg_up(pv, o, "exec_e%d_up" % maxi(t, 1), ec, ec.y + 1.0)
+		_lg_gd(pv, "exec_e%d_gd" % maxi(t, 1), ec + Vector2(0, 2))
+		R._light(o, ec + Vector2(0, -40), 150.0, 0.75, 0.14, p.light)
+		return
+	if kind == "shape" and d.get("circle", false) and str(d.get("src", "")) == "提喻":   # 转喻·共振（docs/310 §2）：原来没有画面，补一圈咒文紫环 + 墨点
 		var big: bool = float(d.get("r", 60.0)) >= 100.0
 		CUE.push(pv, o, {"p": d.get("c", o.pos), "shape": "ring", "r": float(d.get("r", 60.0)), "r0": float(d.get("r", 60.0)) * 0.25, "c": LG_C[4] if not big else LG_AC, "n": 10 if not big else 6, "life": 0.4})
 		return
