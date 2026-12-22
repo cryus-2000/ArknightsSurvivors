@@ -653,9 +653,10 @@
    "glob": "game/scripts/core/meta.gd",
    "groups": [
     "core",
-    "ui"
+    "ui",
+    "sami_boss"
    ],
-   "why": ""
+   "why": "run_reward 不算双王先倒下的那位：twin_down 断言（docs/448 §6.5）"
   },
   {
    "glob": "game/scripts/core/medals.gd",
@@ -832,6 +833,18 @@
     "sami_boss"
    ],
    "why": "萨米敌人数据（含 Boss 招式参数）：另跑萨米 Boss 脚本加载 + 演示冒烟（docs/448 A7）"
+  },
+  {
+   "glob": "game/themes/sami/data/waves_full.json",
+   "groups": [
+    "core",
+    "enemy",
+    "boss",
+    "repro",
+    "smoke-sample",
+    "sami_boss"
+   ],
+   "why": "萨米正式波次表（theme.json waves）：boss_group 决定双王刷怪、按类型判最终 Boss 和演练分组，twin_down 靠它（第三轮复核 fixes:F3）"
   },
   {
    "glob": "game/themes/*/data/{waves,enemies,enemy_pixels,enemy_redraw}.json",

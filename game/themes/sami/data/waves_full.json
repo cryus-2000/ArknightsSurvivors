@@ -699,7 +699,7 @@
     "lion"
    ],
    "boss_map": "eternal_dust",
-   "_boss_map": "永恒之尘只换 Boss 战冻结场地（10:00 起），不做整局换图（docs/393 §8 第 6 条）；boss_group / boss_map 代码未读"
+   "_boss_map": "永恒之尘只换 Boss 战冻结场地（10:00 起），不做整局换图（docs/393 §8 第 6 条）；boss_map 代码未读。boss_group 有代码读：spawner._boss_group（刷怪）/ is_final_boss_type / final_group（按类型判最终 Boss）、mech_totem._final_boss、演练菜单 boss_trial_menu"
   }
  },
  "cross_deck": {

@@ -260,7 +260,7 @@ func _start_ult(e: Dictionary, m, mode: String) -> void:
 		nm = "决胜·" + nm
 		mode = "leader"   # 决胜只剩一王，不拖圈（实战走不到这里，只有演示招表会；原来按 drag 追、只锁 0.7 秒）
 		dur = 2.5         # (240 + 12) ÷ 105 + 0.1
-	var p: Vector2 = g.ppos if mode != "mate" or m == null else m.pos
+	var p: Vector2 = g.ppos if mode != "mate" or m == null else _foot(m)
 	var w := w_circle(e, p, ULT_R, dur, 0.30, nm, {"lock": true})
 	dur = float(w.dur)   # 难度放宽预警（boss_warn > 1）时预警会拉长：按实际落地时间算锁定，不提前清 e.ult
 	e["ult"] = {"w": w, "mode": mode, "t0": g.t, "dur": dur, "lock": DRAG_LOCK if mode == "drag" else ULT_LOCK}
@@ -270,6 +270,11 @@ func _start_ult(e: Dictionary, m, mode: String) -> void:
 	if m != null and mode == "drag":
 		m["walk_to"] = e.pos + ((m.pos as Vector2) - e.pos).normalized() * 280.0   # 牵制王起身走来接手，停在离施放者 280 处（不理主轴时圈砸不到他）
 	w.cb = func(ww): _ult_land(e, ww)
+
+
+## 王的着地点（影子中心 = pos + (0, 0.8 r)，同 world._draw_shadows）：大招圈砸没砸到另一个王按这点判，mate 模式的圈心也画在这里（画即判）
+func _foot(m: Dictionary) -> Vector2:
+	return (m.pos as Vector2) + Vector2(0.0, 0.8 * float(m.r))
 
 
 func _tick_ult(e: Dictionary, _c: Dictionary, m, dt: float) -> void:
@@ -284,7 +289,7 @@ func _tick_ult(e: Dictionary, _c: Dictionary, m, dt: float) -> void:
 				w.pos = (w.pos as Vector2) + (g.ppos - (w.pos as Vector2)).limit_length(DRAG_SPD * dt)
 			"mate":
 				if m != null:
-					w.pos = m.pos
+					w.pos = _foot(m)
 	elif str(u.mode) == "drag" and not u.has("locked"):
 		u["locked"] = true
 		if m != null:
@@ -299,9 +304,9 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 	var c := _ctl(e)
 	var m = mate_of(e)
 	var hit := false
-	if m != null and g.combat.ground_d((m.pos as Vector2) + Vector2(0.0, 0.8 * float(m.r)), w.pos) < float(w.r) + float(m.r) * 0.5:
+	if m != null and g.combat.ground_d(_foot(m), w.pos) < float(w.r) + float(m.r) * 0.5:
 		# 12-22 二次复核 twin:F4：按地面椭圆判（原来欧氏圆，圈正上 / 正下方多判约 80 px）；三次复核 verify-mid-twin:M2：按王的着地点
-		# （影子 / 脚底 = pos + (0, 0.8 r)，world 画影子同；队长判定也按脚底）判，原按身体中心，圈下沿外约 30 px 仍算中、上沿要进圈约 11 px
+		# （_foot，影子中心；队长判定也按脚下）判，原按身体中心，圈下沿外约 30 px 仍算中、上沿要进圈约 11 px
 		hit = true
 		var st: float = _stun() if str(e.get("ult", {}).get("mode", "")) != "mate" else 1.5   # 二幕双大招互瞄是白给的窗口，缩到 1.5 秒
 		g.combat.start_break(m, st)
@@ -500,7 +505,7 @@ func base_taken(e: Dictionary) -> float:
 
 
 ## 先倒下的王不掉额外奖励（docs/393 §8 第 7 条，enemies.json first_down_reward false）：经验清零；12-22 二次复核 twin:F5：另标 first_down，
-## combat.kill 据此不掉 Boss 宝箱 / 12 × 20 经验 / 源石锭、不记中期 Boss 倒下，meta.run_reward 也不算中期 Boss（原来只清了 e.xp）
+## combat.kill 据此不掉 Boss 宝箱 / 12 × 20 经验 / 源石锭 / 磁铁 / 回复（后两样也不掷骰）、不记中期 Boss 倒下，meta.run_reward 也不算中期 Boss（原来只清了 e.xp）
 func on_lethal(e: Dictionary) -> bool:
 	if not bool(D.ENEMIES[e.type].get("first_down_reward", true)) and mate_of(e) != null:
 		e.xp = 0.0
@@ -709,7 +714,9 @@ func _lion_shot(e: Dictionary, pos: Vector2, a: float, spd: float, tier: int, pc
 			e.my_shots.pop_front()
 
 
-## 瞬身：沿直线瞬移 450 穿过队长所在线（12-22：400 → 450；半宽 30），留下下陷的沙痕 2 秒（减速）
+## 瞬身：沿直线瞬移 450 穿过队长所在线（12-22：400 → 450；半宽 30），留下下陷的沙痕 2 秒（减速）。
+## 方向优先（393 §7.3 / §11.8「穿过队长所在线」= 原作被阻挡时穿过目标）：靠边时落点被场地夹短也不改朝向——R520、路加离队长 300–420 时约 37% 被夹短，
+## 平均 426、最短约 236（docs/448 §4 第 14 条）
 func _blink(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var from: Vector2 = e.pos
@@ -866,7 +873,7 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 			break
 
 
-## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460 停 1.2 秒，相向冲锋（约 900 px/秒），
+## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460（圈边留 30，R520 场地里近边那位常被拉近，最少离交汇点 90）停 1.2 秒，相向冲锋（约 900 px/秒），
 ## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒，受伤总倍率约 ×1.82
 ## （= 平时 GUARD 0.2 × vuln 1.3 ÷ GUARD × 破绽 break_mult 1.4；12-22 第三步补充改正注释，原来只写 ×1.3）。
 ## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒。
@@ -874,9 +881,11 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 func _duel(e: Dictionary, m) -> void:
 	var x: Vector2 = g.combat.arena_clamp(g.ppos, 120.0)
 	var a: float = (e.pos - m.pos).angle()
-	# 两侧站位离圈边 ≥80（12-22 三次复核 M3：原 30；交汇点离圈边 ≥120，冲锋线从站位指向交汇点，不需要贴边）
-	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 80.0)
-	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 80.0)
+	# 两侧站位豁免「Boss 离圈边 ≥80」（docs/38 §1.7），只留 30（第三轮复核 fixes:F1，协调人定）：R520 场地留 80 时站位离圆心最多 440 < 460，
+	# 每次对决都至少有一位被拉近（最近离交汇点 40）、冲锋线最多被夹弯约 50°，开场约 1% 会压在队长身上；留 30 时分别是 90、33°、约 0.5%。
+	# 贴边只在 1.2 秒站位里：duel_lock 期间每帧写回 hold_pos（在 boss_ai 夹 80 之后，不会跳），冲锋后落在交汇点两侧各 30。其余站位和瞬身照旧留 80
+	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 30.0)
+	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 30.0)
 	e.pos = pk
 	e.hold_pos = pk
 	m.pos = pl
