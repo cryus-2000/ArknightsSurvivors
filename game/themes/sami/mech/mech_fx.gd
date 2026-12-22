@@ -17,6 +17,10 @@ const Game = preload("res://scripts/game.gd")
 
 const D = preload("res://scripts/data.gd")
 
+const Bal = preload("res://scripts/core/balance.gd")
+
+const Look = preload("res://scripts/render/look.gd")   # 随从帧条和敌人本体同一套受光封顶
+
 const FX_DIR := "res://themes/sami/fx/"
 
 const PX := 2.0
@@ -3311,7 +3315,7 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	var L: float = float(ev[6]) if ev.size() > 6 else 150.0
 	var shade: bool = ev.size() > 7 and ev[7]
 	if shade and age < 0.45:
-		_runner_pose(w, "rider", c, Vector2.from_angle(ca), age, 0.85 * clampf((0.45 - age) / 0.15, 0.0, 1.0))
+		_runner_pose(w, "rider", c, Vector2.from_angle(ca), age, 0.85 * clampf((0.45 - age) / 0.15, 0.0, 1.0), _runner_fr("whip", age, 0.0))
 	var a0: float = ca - half - 0.25
 	var a1: float = ca + half + 0.1
 	var fade: float = clampf((0.5 - age) / 0.2, 0.0, 1.0)
@@ -4537,9 +4541,44 @@ func _will_burst(t: Dictionary) -> void:
 		glows.append([pts[0], g.t, 120.0])
 
 
-## 骑影 / 兽亲：可汗片影 = 暗红骑影（马身 + 骑者 + 长鬃旗，拖沙尘）；王者友伴 = 金橙兽影（伏身扑击）
-func _runner_pose(w, kind: String, p: Vector2, d: Vector2, k: float, al: float) -> void:
+## 随从换原作帧条（12-22 用户「遵守原著，不要自己乱改」，先出样张）：旋钮 boss/canon_runners，缺省 0 = 下面 _runner_pose 的平涂多边形。
+## 王者友伴 = e_sami_hound（鬃毛狮子），可汗片影 = e_sami_shadow（持枪步行的黑影，原作没有马）。返回这一刻用 [哪条帧条, 第几帧]，空 = 旋钮关着
+## run = 已经跑了多远（鞭影 = 抽鞭多久，秒）；left = 离到头还有多久（秒，负 = 到头以后）；d = 往哪边冲
+const RUN_STEP := 52.5      # 狮子每跑这么远换一帧（4 帧一个步子 = 210 px，王令一扑 420 = 两步）：按路程走，脚不打滑
+const SHADE_STEP := 160.0   # 片影走路帧每冲这么远换一帧（1600 px/秒 = 0.1 秒一帧）
+
+func _runner_fr(kind: String, run: float, left: float, d := Vector2.RIGHT) -> Array:
+	if Bal.v("boss/canon_runners", 0.0) <= 0.0:
+		return []
+	if kind == "whip":
+		return ["_attack", 1 if run < 0.08 else (3 if run < 0.3 else 4)]   # 跟着哈兰抽鞭：收枪 → 前刺 → 收枪
+	if kind == "beast" and left > 0.0:
+		return ["_move", int(run / RUN_STEP) % 4]
+	if kind == "rider" and absf(d.y) > absf(d.x) * 1.2:
+		return ["_move", int(run / SHADE_STEP) % 4]   # 片影偏竖着冲（离水平线 50° 以上）：举枪直立；横刺的姿势配往下掉的身子会像横漂
+	return ["_attack", 3 if left > -0.12 else 4]   # 狮子到头按爪咬下、再收势；片影横着冲走路帧会滑步，一路平举长枪前刺，到头收枪
+
+
+## 照这两种敌人平时的尺寸、锚点（脚底落在 p）、受光画一帧；左右按冲的方向翻。帧条缺了返回 false，退回多边形
+func _runner_strip(w, kind: String, p: Vector2, flip: bool, al: float, fr: Array) -> bool:
+	var base: String = "e_sami_shadow" if kind == "rider" else "e_sami_hound"
+	var nm: String = base + str(fr[0])
+	if g.tex.get(nm) == null:
+		g.ensure_enemy_tex(base)   # 网页版推迟加载：还没刷过这种怪时补读
+	var tx: Texture2D = g.tex.get(nm)
+	if tx == null:
+		return false
+	w.tb_flush()   # 先交掉排着的三角形，保住先后次序
+	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
+	g.vfx.spr(nm, Art.enemy_frames(nm, 4), int(fr[1]), p, PX / Art.hires_of(tx) * Art.enemy_pixel_scale(nm), flip, w._rimc(Color(m.r, m.g, m.b, al)), Art.enemy_pixel_anchor(nm, Vector2(0.5, 1.0)))
+	return true
+
+
+## 骑影 / 兽亲：可汗片影 = 暗红骑影（马身 + 骑者 + 长鬃旗，拖沙尘）；王者友伴 = 金橙兽影（伏身扑击）。fr 非空 = 改画原作帧条
+func _runner_pose(w, kind: String, p: Vector2, d: Vector2, k: float, al: float, fr: Array = []) -> void:
 	var fx: float = signf(d.x) if absf(d.x) > 0.1 else 1.0
+	if not fr.is_empty() and _runner_strip(w, kind, p, fx < 0.0, al, fr):
+		return
 	var bob: float = sin(k * 40.0) * 2.0
 	if kind == "rider":
 		var c: Vector2 = p + Vector2(0, -22 + bob)
@@ -4580,9 +4619,10 @@ func _draw_runners(w, now: float) -> void:
 		var d := Vector2.from_angle(float(r[2]))
 		var p: Vector2 = (r[1] as Vector2) + d * float(r[3]) * k
 		var al: float = clampf(age / 0.08, 0.0, 1.0) * clampf((dur + 0.25 - age) / 0.25, 0.0, 1.0)
+		var fr: Array = _runner_fr(str(r[0]), float(r[3]) * k, dur - age, d)
 		for gh in [2, 1]:
-			_runner_pose(w, str(r[0]), p - d * 26.0 * float(gh), d, k, al * (0.35 - 0.1 * float(gh)))
-		_runner_pose(w, str(r[0]), p, d, k, al)
+			_runner_pose(w, str(r[0]), p - d * 26.0 * float(gh), d, k, al * (0.35 - 0.1 * float(gh)), fr)
+		_runner_pose(w, str(r[0]), p, d, k, al, fr)
 		if rng.randf() < 0.7:
 			# docs/429 第 5 项：跑动碎块删掉；骑影 + 残影 + 沙尘 = 3，兽影（王令）不拖沙尘 = 兽影 + 残影 + 出手火花
 			if str(r[0]) == "rider" and gpuffs.size() < PUFF_MAX and rng.randf() < 0.5:
@@ -5108,8 +5148,8 @@ func _fin_front(w, cv, now: float) -> void:
 				cp2 = g.bai.boss(e.type).center(e)
 			for i in 6:
 				var yy: float = cp2.y - 300.0 + 120.0 * float(i)
-				_runner_pose(w, "rider", Vector2(lerpf(cp2.x - 600.0, float(ar2.x) - 20.0, k2), yy), Vector2.RIGHT, now, 1.0)
-				_runner_pose(w, "beast", Vector2(lerpf(cp2.x + 600.0, float(ar2.x) + 20.0, k2), yy + 10.0), Vector2.LEFT, now, 1.0)
+				_runner_pose(w, "rider", Vector2(lerpf(cp2.x - 600.0, float(ar2.x) - 20.0, k2), yy), Vector2.RIGHT, now, 1.0, _runner_fr("rider", 0.0, float(ar2.t1) - now))
+				_runner_pose(w, "beast", Vector2(lerpf(cp2.x + 600.0, float(ar2.x) + 20.0, k2), yy + 10.0), Vector2.LEFT, now, 1.0, _runner_fr("beast", 600.0 * k2, float(ar2.t1) - now))
 	_draw_runners(w, now)
 	_draw_spikes(w, now)
 	_draw_shards(w, now)

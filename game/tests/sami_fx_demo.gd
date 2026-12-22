@@ -448,6 +448,14 @@ func _ai_group(key: String) -> void:
 			if not _ai_only().is_empty() and not (m[1] in _ai_only()):
 				continue
 			plan.append(m)
+	var planned := false
+	for a4 in OS.get_cmdline_user_args():
+		if a4.begins_with("--plan="):   # 只放名单里的招，照名单的顺序，写两遍就放两遍（样张录像用）
+			planned = true
+			var all: Array = plan
+			plan = []
+			for nm in a4.substr(7).split(",", false):
+				plan.append_array(all.filter(func(m): return str(m[1]) == nm))
 	if "--smoke" in OS.get_cmdline_user_args():
 		plan = plan.slice(0, 2)   # 快检冒烟（check.py sami_boss_demo）：每组只演前 2 招
 	var ang := PI * 0.5
@@ -466,6 +474,12 @@ func _ai_group(key: String) -> void:
 		if a2.begins_with("--tail="):
 			tail = float(a2.substr(7))   # 最后一招后再录几秒（常驻条要看几轮）
 	var prev_p: Vector2 = g.ppos
+	var turn: Array = [g.facing, g.t]   # 队长正往哪边走（_lead_look）
+	for a5 in OS.get_cmdline_user_args():
+		if a5.begins_with("--rec="):
+			_rec_dir = a5.substr(6)
+		elif a5.begins_with("--lead="):
+			next_t = g.t + float(a5.substr(7))   # 第一招前空走几秒（等沙地铺满、入场动作做完）
 	var bul_n := 0     # 12-16 §18：每招弹数 / 同屏峰值（招间切换时打印上一招）
 	var bul_pk := 0
 	var bul_all := 0
@@ -500,14 +514,15 @@ func _ai_group(key: String) -> void:
 			np = np.normalized() * 470.0
 		g.ppos = np
 		g.pvel = (g.ppos - prev_p) / DT
-		prev_p = g.ppos
-		g.doc_pos = g.ppos + Vector2(10, 35)
+		prev_p = g.ppos   # 博士不在这里摆：update_visuals 里的 doctor.update_follow 让 ta 跟在队长身后，同正式局
 		for b in bs:
 			if b.type in ["will", "lead"]:
 				if g.t < next_t or end_t != INF:   # 收尾那几秒也不让 Boss 自己挑招（常驻条 --tail 时会自己出招混进来）
 					b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
 			else:
 				_ai_hold(b)
+				if planned and g.has_meta("twin_ctl"):
+					(g.get_meta("twin_ctl") as Dictionary)["swap_t"] = 1e9   # 双王一幕到点自己放的拖圈大招也压住
 			if b.type == "cresson":
 				for dv in b.get("devs", []):
 					dv.cd = 1e9   # 演示只看招式：稳定设施不被队长路过触发（光柱 / 花苞稳定场是主轴画面，另录）
@@ -620,6 +635,8 @@ func _ai_group(key: String) -> void:
 				continue   # 被意志「自然涌动」冻住的队友站在原地（同正式局 squad.update），解冻后再跟回队长身边
 			op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 			op.anim_t += DT
+		if _rec_dir != "":
+			_lead_look(turn)
 		g.cam.zoom = base_zoom
 		var mid: Vector2 = g.ppos
 		for b in bs:
@@ -640,6 +657,9 @@ func _ai_group(key: String) -> void:
 		if g.foe_top != null:
 			g.foe_top.queue_redraw()
 		await get_tree().process_frame
+		if _rec_dir != "":
+			_rec_shot()
+	_rec_done()
 	if cur != "":
 		print("SAMI_FX_DEMO_BUL %s spawned=%d peak=%d" % [cur, bul_n, bul_pk])
 		print(_src_line(cur, src, bul_pk))
@@ -831,6 +851,31 @@ func _rec_shot() -> void:
 	_rec_jobs.append(WorkerThreadPool.add_task(func(): im.save_png(path)))
 	if _rec_jobs.size() >= 12:
 		WorkerThreadPool.wait_for_task_completion(_rec_jobs.pop_front())
+
+
+func _rec_done() -> void:
+	for j in _rec_jobs:
+		WorkerThreadPool.wait_for_task_completion(j)
+	_rec_jobs.clear()
+	if _rec_dir != "":
+		print("SAMI_REC frames=%d" % _rec_n)
+
+
+## 队长走着时播跑步条、按移动方向转身（只画）。博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）；
+## 走法一秒能转向两次，朝一边跑满 0.4 秒才换，免得 ta 老从队长身上穿过去。turn = [正往哪边跑, 从什么时候起]，就地改
+func _lead_look(turn: Array) -> void:
+	for op in g.squad.ops:
+		op.mv = g.pvel.length()
+		op.anim_kind = "run" if op.mv > 40.0 and op.anim_tex("run") != null else "idle"
+		op.advance_run_phase(DT)
+		if absf(g.pvel.x) > 25.0:
+			op._set_face(signf(g.pvel.x), true)
+	if absf(g.pvel.x) > 25.0:
+		if signf(g.pvel.x) != turn[0]:
+			turn[0] = signf(g.pvel.x)
+			turn[1] = g.t
+		elif g.t - float(turn[1]) >= 0.4:
+			g.facing = turn[0]
 
 
 func _free_run(key: String, bs: Array, free_s: float) -> void:
@@ -1096,17 +1141,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			for op in g.squad.ops:
 				op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 				op.anim_t += DT
-				if walk != "":   # 走法开着时队长播跑步条、按移动方向转身（只画）
-					op.mv = g.pvel.length()
-					op.anim_kind = "run" if op.mv > 40.0 and op.anim_tex("run") != null else "idle"
-					op.advance_run_phase(DT)
-					if absf(g.pvel.x) > 25.0:
-						op._set_face(signf(g.pvel.x), true)
-			if walk != "" and absf(g.pvel.x) > 25.0:   # 博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）。走法一秒能转向两次，朝一边跑满 0.4 秒才换，免得 ta 老从队长身上穿过去
-				if signf(g.pvel.x) != turn[0]:
-					turn = [signf(g.pvel.x), g.t]
-				elif g.t - float(turn[1]) >= 0.4:
-					g.facing = turn[0]
+			if walk != "":
+				_lead_look(turn)
 			g.cam.zoom = base_zoom
 			var mid: Vector2 = g.ppos
 			for b in bs:
@@ -1166,11 +1202,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				float(sp_pl.filter(func(x): return x >= PILE_N).size()) / maxf(1.0, float(sp_pl.size())), JSON.stringify(sp_pt)])
 			if not sp_hd.is_empty():
 				print("SAMI_FREE_SPHIT group=%s act=%s walk=%s hits=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sp_hd)])
-	for j in _rec_jobs:
-		WorkerThreadPool.wait_for_task_completion(j)
-	_rec_jobs.clear()
-	if _rec_dir != "":
-		print("SAMI_REC frames=%d" % _rec_n)
+	_rec_done()
 
 
 ## 12-22 docs/448 第三步补充 B17：两王 10:00 登场血量（按难度预设；局内成长 enemy_hp_mult 记 1、不带危机合约），
@@ -1691,7 +1723,7 @@ func _src_line(cur: String, src: Dictionary, all_pk: int) -> String:
 	return "SAMI_FX_DEMO_SRC %s mv_spawned=%d mv_peak=%d lay_peak=%d lay_new_peak=%d lay_old_peak=%d old_peak=%d all_peak=%d lay=%s" % [cur, int(src.mv_sp), int(src.mv_pk), int(src.lay_pk), int(src.lay_new_pk), int(src.lay_old_pk), int(src.old_pk), all_pk, JSON.stringify(ly)]
 
 
-## --moves=招1,招2：只演这几招（局部确认录像用）
+## --moves=招1,招2：只演这几招（局部确认录像用）；--plan=招1,招1,招2：照名单的顺序放，写两遍放两遍；--rec=<目录>：（开窗口跑）逐帧存 f00000.png …；--lead=<秒>：第一招前先空走几秒
 func _ai_only() -> Array:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--moves="):
