@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""维什戴尔特效由红往橙金偏（docs/430，12-03 玩家反馈「一直在躲自己的技能」：她的黑红和敌方红 / 暗红 / 品红同色系）。
+"""【作废，别再跑】12-22 用户定：「维什戴尔改回原本的黑红，我们要遵守原著，不要自己乱改」，颜色已整套退回 12-03 之前（docs/430 §2）。
+留着只为看懂当时是怎么换的。原说明：维什戴尔特效由红往橙金偏（docs/430，12-03 玩家反馈「一直在躲自己的技能」：她的黑红和敌方红 / 暗红 / 品红同色系）。
 把指定脚本里的颜色字面量（Color("#hex") / Color(r, g, b[, a])，含 HDR 过曝值）里红 / 品红色相（≥300° 或 <22°、饱和度 ≥0.18）
 转到橙金（亮色 34°、暗色 28°），明度 / 饱和度 / 透明度不动；蓝、灰、白不动。JSON 里键名含 col 的三元数组同样处理（保留原排版）。
 帧条另由 tools/pxplane_bake_wisadel.py（pxplane_wisadel_art.py 的色阶已改）与 tools/ult_wd_recolor.py 重烤。
@@ -138,6 +139,7 @@ def do_png(rel, dry=False):
 
 
 if __name__ == "__main__":
+    sys.exit("作废：维什戴尔按原作用黑红（用户 12-22，docs/430 §2），不再换色")
     dry = "--dry" in sys.argv
     for rel in WHOLE:
         do_gd(rel, None, dry)
