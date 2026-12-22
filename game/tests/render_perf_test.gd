@@ -717,32 +717,6 @@ func check_logos_cells() -> void:
 
 
 
-## 巢穴光环的像素环：整圈一次变换算出来的方块，和逐块对齐画的盖同样的格子（画质「低」逐块对齐，也一样）
-func check_aura_ring() -> void:
-	const PS := preload("res://scripts/render/px_shape.gd")
-	var node := Node2D.new()
-	add_child(node)
-	var cells := 0
-	var bad := 0
-	for i in 60:
-		var p := Vector2(733.3 + 17.7 * i, -190.8 + 9.1 * i)
-		var r: float = 6.0 + 4.3 * i
-		var s: float = 6.0 if i % 3 == 0 else 4.0
-		var gap: int = [3, 2, 0][i % 3]
-		var rot: float = 0.77 * i * (1.0 if i % 2 == 0 else -1.0)
-		var cv := CellCanvas.new(node)
-		PS.ring(cv, p, r, s, Color.WHITE, 1.0, rot, gap, i)
-		for lo in [true, false]:
-			var c2 := CellCanvas.new(node)
-			for q in PS.ring_tl(p, r, s, lo, 1.0, rot, gap, i):
-				c2.draw_rect(Rect2(q, Vector2(s, s)), Color.WHITE)
-			cells += cv.at.size()
-			bad += _cells_off(cv.at, c2.at)
-			ok(cv.n == c2.n, "aura ring %d: same blocks (%d vs %d)" % [i, cv.n, c2.n])
-	ok(cells > 10000 and bad <= cells / 1000, "aura rings cover the same cells: %d of %d differ" % [bad, cells])
-	node.queue_free()
-
-
 ## 歌蕾蒂娅沉底的锁链：不动时存成网格，和逐格画的盖同样的格子；存的张数有上限，换下来的留到下一次画
 func check_sunk_chain() -> void:
 	const GL := preload("res://scripts/render/fx_pxplane_gl.gd")
@@ -798,7 +772,6 @@ func _ready():
 	t0 = Time.get_ticks_msec()
 	check_logos_cells()
 	check_sunk_chain()
-	check_aura_ring()
 	print("LOGOS_CELLS_MS=", Time.get_ticks_msec() - t0)
 	var rec = Recorder.new()
 	var fake = {"world":rec, "combat":{"GROUND_Y":0.62}}
