@@ -177,6 +177,7 @@
   - 哈兰杜汗：conquer_begin / loop / end = Skill 三段。
   - 路加萨尔古斯：combat、blink_out / in = Skill_1，edict_begin / loop / end = Skill_2。
   - 双王的 Victory 轨没出。
+  - 12-23 补：双王每一招的动作（举刀发令、征服三段、收剑握拳、敕令三段、瞬身出入，共 11 条）由 `tools/spine_px_pose.py` 从同一套骨骼取样拼出来，帧条和用法见 [448](448_sami_boss_gap_1222.md) §9.3。
 - 已知：
   - 寒霜的 Die 是整体渐隐，二值透明后几乎不变（同坍缩构造体），接入时要补溶解或特效。
   - 路加萨尔古斯 blink_in 前几帧不可见，是原作如此。
