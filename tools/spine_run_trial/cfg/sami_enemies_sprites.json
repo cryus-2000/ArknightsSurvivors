@@ -4,15 +4,15 @@
   "e_sami_husk": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
@@ -33,44 +33,48 @@
   "e_sami_husk_move": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
-    "frames": 4,
+    "frames": 8,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
-    "frames": 4,
+    "frames": 8,
     "event_frames": [],
     "release_frame": null,
     "sample_times": [
      0.0,
+     0.125,
+     0.25,
+     0.375,
      0.5,
-     1.0,
-     1.5
+     0.625,
+     0.75,
+     0.875
     ],
     "loop": true,
-    "duration": 2.0
+    "duration": 1.0
    },
    "src_anim": "Move"
   },
   "e_sami_husk_rush": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
@@ -91,15 +95,15 @@
   "e_sami_husk_attack": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
@@ -124,15 +128,15 @@
   "e_sami_husk_death": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
@@ -155,15 +159,15 @@
   "e_sami_husk_wound": {
    "pixels": {
     "anchor": [
-     0.4,
-     0.9032
+     0.3864,
+     0.9318
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     60,
-     62
+     88,
+     88
     ]
    },
    "redraw": {
@@ -181,15 +185,15 @@
   "e_sami_drone": {
    "pixels": {
     "anchor": [
-     0.4688,
-     0.8235
+     0.4792,
+     1.7391
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     64,
-     34
+     96,
+     46
     ]
    },
    "redraw": {
@@ -207,15 +211,15 @@
   "e_sami_drone_move": {
    "pixels": {
     "anchor": [
-     0.4688,
-     0.8235
+     0.4792,
+     1.7391
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     64,
-     34
+     96,
+     46
     ]
    },
    "redraw": {
@@ -233,15 +237,15 @@
   "e_sami_drone_attack": {
    "pixels": {
     "anchor": [
-     0.4688,
-     0.8235
+     0.4792,
+     1.7391
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     64,
-     34
+     96,
+     46
     ]
    },
    "redraw": {
@@ -261,15 +265,15 @@
   "e_sami_drone_death": {
    "pixels": {
     "anchor": [
-     0.4688,
-     0.8235
+     0.4792,
+     0.8696
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     64,
-     34
+     96,
+     46
     ]
    },
    "redraw": {
@@ -292,15 +296,15 @@
   "e_sami_drone_wound": {
    "pixels": {
     "anchor": [
-     0.4688,
-     0.8235
+     0.4792,
+     1.7391
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     64,
-     34
+     96,
+     46
     ]
    },
    "redraw": {
@@ -318,15 +322,15 @@
   "e_sami_caster": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
@@ -347,26 +351,30 @@
   "e_sami_caster_move": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
-    "frames": 4,
+    "frames": 8,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
-    "frames": 4,
+    "frames": 8,
     "event_frames": [],
     "release_frame": null,
     "sample_times": [
      0.0,
+     0.25,
      0.5,
+     0.75,
      1.0,
-     1.5
+     1.25,
+     1.5,
+     1.75
     ],
     "loop": true,
     "duration": 2.0
@@ -376,15 +384,15 @@
   "e_sami_caster_rush": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
@@ -405,15 +413,15 @@
   "e_sami_caster_attack": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
@@ -438,15 +446,15 @@
   "e_sami_caster_death": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
@@ -469,15 +477,15 @@
   "e_sami_caster_wound": {
    "pixels": {
     "anchor": [
-     0.4839,
-     0.9118
+     0.4737,
+     0.9286
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     62,
-     68
+     76,
+     84
     ]
    },
    "redraw": {
@@ -2276,15 +2284,15 @@
   "e_sami_snsbr": {
    "pixels": {
     "anchor": [
-     0.475,
+     0.4746,
      0.8235
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     80,
-     68
+     118,
+     102
     ]
    },
    "redraw": {
@@ -2305,26 +2313,30 @@
   "e_sami_snsbr_move": {
    "pixels": {
     "anchor": [
-     0.475,
+     0.4746,
      0.8235
     ],
     "scale": 1.0,
     "preserve_palette": true,
-    "frames": 4,
+    "frames": 8,
     "frame_size": [
-     80,
-     68
+     118,
+     102
     ]
    },
    "redraw": {
-    "frames": 4,
+    "frames": 8,
     "event_frames": [],
     "release_frame": null,
     "sample_times": [
      0.0,
+     0.1,
      0.2,
+     0.3,
      0.4,
-     0.6
+     0.5,
+     0.6,
+     0.7
     ],
     "loop": true,
     "duration": 0.8
@@ -2334,15 +2346,15 @@
   "e_sami_snsbr_attack": {
    "pixels": {
     "anchor": [
-     0.475,
+     0.4746,
      0.8235
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     80,
-     68
+     118,
+     102
     ]
    },
    "redraw": {
@@ -2367,15 +2379,15 @@
   "e_sami_snsbr_death": {
    "pixels": {
     "anchor": [
-     0.475,
+     0.4746,
      0.8235
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     80,
-     68
+     118,
+     102
     ]
    },
    "redraw": {
@@ -2398,15 +2410,15 @@
   "e_sami_snsbr_wound": {
    "pixels": {
     "anchor": [
-     0.475,
+     0.4746,
      0.8235
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     80,
-     68
+     118,
+     102
     ]
    },
    "redraw": {
@@ -2728,15 +2740,15 @@
   "e_sami_snmage": {
    "pixels": {
     "anchor": [
-     0.5676,
-     0.8824
+     0.5652,
+     0.9024
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 4,
     "frame_size": [
-     74,
-     68
+     92,
+     82
     ]
    },
    "redraw": {
@@ -2757,26 +2769,30 @@
   "e_sami_snmage_move": {
    "pixels": {
     "anchor": [
-     0.5676,
-     0.8824
+     0.5652,
+     0.9024
     ],
     "scale": 1.0,
     "preserve_palette": true,
-    "frames": 4,
+    "frames": 8,
     "frame_size": [
-     74,
-     68
+     92,
+     82
     ]
    },
    "redraw": {
-    "frames": 4,
+    "frames": 8,
     "event_frames": [],
     "release_frame": null,
     "sample_times": [
      0.0,
+     0.1667,
      0.3333,
+     0.5,
      0.6666,
-     1.0
+     0.8333,
+     1.0,
+     1.1666
     ],
     "loop": true,
     "duration": 1.3333
@@ -2786,15 +2802,15 @@
   "e_sami_snmage_attack": {
    "pixels": {
     "anchor": [
-     0.5676,
-     0.8824
+     0.5652,
+     0.9024
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     74,
-     68
+     92,
+     82
     ]
    },
    "redraw": {
@@ -2819,15 +2835,15 @@
   "e_sami_snmage_death": {
    "pixels": {
     "anchor": [
-     0.5676,
-     0.8824
+     0.5652,
+     0.9024
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     74,
-     68
+     92,
+     82
     ]
    },
    "redraw": {
@@ -2850,15 +2866,15 @@
   "e_sami_snmage_wound": {
    "pixels": {
     "anchor": [
-     0.5676,
-     0.8824
+     0.5652,
+     0.9024
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     74,
-     68
+     92,
+     82
     ]
    },
    "redraw": {
@@ -5324,14 +5340,14 @@
    "src": "sami_shell",
    "tier": "normal",
    "frame_size_2x": [
-    60,
-    62
+    88,
+    88
    ],
    "idle_body_2x": [
-    51,
-    52
+    76,
+    78
    ],
-   "top_to_foot_2x": 52,
+   "top_to_foot_2x": 78,
    "clipped": []
   },
   "drone": {
@@ -5340,14 +5356,14 @@
    "src": "sami_drone",
    "tier": "normal",
    "frame_size_2x": [
-    64,
-    34
+    96,
+    46
    ],
    "idle_body_2x": [
-    59,
-    25
+    89,
+    37
    ],
-   "top_to_foot_2x": 25,
+   "top_to_foot_2x": 37,
    "clipped": []
   },
   "caster": {
@@ -5356,14 +5372,14 @@
    "src": "sami_caster",
    "tier": "normal",
    "frame_size_2x": [
-    62,
-    68
+    76,
+    84
    ],
    "idle_body_2x": [
-    37,
-    58
+    46,
+    72
    ],
-   "top_to_foot_2x": 58,
+   "top_to_foot_2x": 72,
    "clipped": []
   },
   "icebug": {
@@ -5564,14 +5580,14 @@
    "src": "snow_sbr",
    "tier": "normal",
    "frame_size_2x": [
-    80,
-    68
+    118,
+    102
    ],
    "idle_body_2x": [
-    60,
-    50
+    89,
+    75
    ],
-   "top_to_foot_2x": 50,
+   "top_to_foot_2x": 75,
    "clipped": []
   },
   "mhshep": {
@@ -5596,14 +5612,14 @@
    "src": "snow_mage",
    "tier": "normal",
    "frame_size_2x": [
-    74,
-    68
+    92,
+    82
    ],
    "idle_body_2x": [
-    46,
-    56
+    58,
+    70
    ],
-   "top_to_foot_2x": 56,
+   "top_to_foot_2x": 70,
    "clipped": []
   },
   "rockback": {

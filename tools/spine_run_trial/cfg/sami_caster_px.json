@@ -2,8 +2,8 @@
  "id": "sami_caster",
  "rig": "sami_caster.json",
  "tex_prefix": "e_sami_caster",
- "scale": 0.151,
- "canvas": 192,
+ "scale": 0.18875,
+ "canvas": 240,
  "dens": [
   2,
   1
@@ -38,16 +38,24 @@
     "anim": "Move",
     "times": [
      0.0,
+     0.25,
      0.5,
+     0.75,
      1.0,
-     1.5
+     1.25,
+     1.5,
+     1.75
     ]
    },
    "durations": [
-    0.5,
-    0.5,
-    0.5,
-    0.5
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25
    ]
   },
   "rush": {
@@ -121,5 +129,6 @@
    ]
   }
  },
+ "keep_colors": [],
  "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"
 }
