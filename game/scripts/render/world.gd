@@ -2883,9 +2883,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 	if e.air > 0.0:
 		var alk: Vector2 = Pxp.air_look(g, e)   # 影子与抬高：同 _draw_enemy_full（影子直接画，--dccheck 比对那次由原路径画一次）
 		if _rec == null:
-			g.wcv.draw_set_transform(e.pos + Vector2(0, e.r * 0.8), 0.0, Vector2(1.0, 0.45))
-			g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
-			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
 	if c[15]:
 		_espr_outline(body, frames, frame, bpos, sc, flip, _ol_col(e), anc, sq)
@@ -3541,9 +3539,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_sword_glint(e, bpos)
 	if e.get("air", 0.0) > 0.0:
 		var alk: Vector2 = Pxp.air_look(g, e)   # 转平面（docs/267）：安洁莉娜托起的敌人影子随高度缩小变淡、悬停时上下浮动 1 美术像素（只画；其余 (1, 0) 原样）
-		g.wcv.draw_set_transform(e.pos + Vector2(0, e.r * 0.8), 0.0, Vector2(1.0, 0.45))
-		g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
-		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
 	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
 	if snk > 0.0:
@@ -4296,6 +4292,17 @@ func ground_y() -> float:
 	if _gy < 0.0:
 		_gy = float(load("res://scripts/run/combat.gd").get_script_constant_map().get("GROUND_Y", 1.0))
 	return _gy
+
+
+## 被托起的敌人留在地上的影子：k = 随高度缩小变淡的比例。影子开关（render/shadow_fine）开着时同样取对应大小的一档，不画平涂圆片
+func _air_shadow(e: Dictionary, k: float) -> void:
+	var p: Vector2 = e.pos + Vector2(0, e.r * 0.8)
+	if g.map.shadow_fine_now():
+		g.map.shadow_blit(g.wcv, p, e.r * 0.9 * k, 0.4 + 0.6 * k)
+		return
+	g.wcv.draw_set_transform(p, 0.0, Vector2(1.0, 0.45))
+	g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * k, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * k)))
+	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## V7 预警帧条（docs/13 §V7，docs/48 ⑥ 接入闲置素材）：圆形涟漪 64px（radius_px 30）/ 直线流动水纹 16px 平铺 / 终点漩涡 32px

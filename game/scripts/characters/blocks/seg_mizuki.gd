@@ -439,7 +439,7 @@ static func _h3mz_draw_keep(o) -> void:
 	var cv = o.cv
 	var mz: Dictionary = o.hw.mz
 	_g202_mz_draw(o)
-	var uni: bool = g.world.fxu   # 特效统一（docs/451）：范围圈的扁度跟地面判定一致（0.72）
+	var uni: bool = g.world.fxu   # 特效统一（docs/451）：扁度和别的地面圈一样 0.72（这两个圈按正圆算命中，原来画得太扁）
 	for s in mz.stakes:
 		var a: float = clampf(s.t / 0.4, 0.0, 1.0)
 		var sr: float = float(s.b.get("r", 60.0))
