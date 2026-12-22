@@ -1566,7 +1566,8 @@ func _spill_min(bl: Array) -> float:
 	return best
 
 
-## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；回荡第一道放满 36 片；从一点开的花飞开 0.5–1 秒后簇间空够 80（圆心距 100）。返回毛病
+## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；双击·回声的花印朝着花飞的方向；三跳第二层不开到第一层最外那簇的外侧；
+## 回荡第一道放满 36 片；从一点开的花飞开 0.5–1 秒后簇间空够 80（圆心距 100）。返回毛病
 func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
 	e["prev_pos"] = O + Vector2(120, -200)
@@ -1584,6 +1585,17 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	if g.ebullets.size() != 2 or g.ebullets[0].life <= 0.0 or g.ebullets[1].life > 0.0:
 		bad.append("无之花：瓣间的余波没散 / 瓣里的也散了")
 	e.erase("fl_lane")
+	g.ebullets.clear()
+	_spill_call(e, func(): sc._double_spill(e, {"pos": e.pos, "ang": 0.2, "len": 1000.0}, true))
+	var mk: Array = e.spill_marks[0].pts
+	var eb: Array = g.ebullets.filter(func(b): return str(b.spill) == "双击·回声")
+	if eb.is_empty() or not eb.all(func(b): return mk.any(func(q): return (q[0] as Vector2).distance_to(b.pos) < 1.0 and absf(angle_difference(float(q[1]), (b.v0 as Vector2).angle())) < 0.2)):
+		bad.append("双击·回声：花印的朝向和花飞的方向对不上")
+	e.erase("spill_marks")
+	for ds in [[-1.2, 0.1, 1.5], [0.2, 1.4], [0.9, -0.9, 1.8, 0.0]]:
+		for ina in [0.0, 3.0]:
+			if not sc._between(ds.map(func(x): return x + ina), ina).all(func(x): return angle_difference(ina, x) > ds.min() + 0.3 and angle_difference(ina, x) < ds.max() - 0.3):
+				bad.append("三跳第二层开到了第一层最外那簇的外侧")
 	var sum := 0
 	for k in 12:
 		g.ebullets.clear()
@@ -1626,7 +1638,49 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	return bad
 
 
-## 双王：敕令的簇隔得开、颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉。返回毛病
+## 雪祀：旋钮不是 1 时颗数也对（寒链的冰按落点平分、冰柱寒链四段合起来）；沿链的雪要得多不会反而落得少；霜陷的冰和雪不朝着他自己崩。返回毛病
+func _shaman_spill_check(sc, e: Dictionary) -> Array:
+	var bad: Array = []
+	var kk: String = "boss/spill_x_" + str(sc.knob_key(e))
+	e.pos = O + Vector2(-150, -250)
+	g.ppos = O + Vector2(200, -300)
+	for x in [0.9, 1.1, 1.0]:
+		Bal.run_over({kk: x})
+		for segs in [1, 2, 4]:
+			g.ebullets.clear()
+			var sn := {"ice": sc.spill_n(e, 18), "left": 0, "segs": segs}
+			for i in segs:
+				var p: Vector2 = O + Vector2(-300 + 200 * i, 120)
+				sc._chain_spill(e, p - Vector2(100, 150), p, sn)
+			if g.ebullets.size() != sc.spill_n(e, 18):
+				bad.append("寒链 %d 个落点、旋钮 %.1f：冰 %d 颗，该 %d" % [segs, x, g.ebullets.size(), sc.spill_n(e, 18)])
+		g.ebullets.clear()
+		for k in 4:
+			_spill_call(e, func(): sc._cage_spill(e, O + Vector2(0, 120), TAU * (float(k) + 0.3) / 4.0, 120.0, k))
+		if g.ebullets.size() != sc.spill_n(e, 12) + sc.spill_n(e, 24):
+			bad.append("冰柱寒链、旋钮 %.1f：%d 颗，该 %d" % [x, g.ebullets.size(), sc.spill_n(e, 12) + sc.spill_n(e, 24)])
+	var last := 0
+	for n in range(6, 40):
+		g.ebullets.clear()
+		var put: int = sc._snow_along(e, "踏雪·收屑", O + Vector2(-210, 150), O + Vector2(210, 150), n, 34.0)
+		if put < last or put != g.ebullets.size():
+			bad.append("沿链的雪：要 %d 颗只落 %d，少要一颗倒落 %d" % [n, put, last])
+		last = put
+	g.ebullets.clear()
+	if sc._snow_along(e, "踏雪·收屑", O + Vector2(-175, 150), O + Vector2(175, 150), 18, 34.0) != 18:   # 350 长：每侧两片只放得下 6 颗，一片能放 9
+		bad.append("沿链的雪：350 长的链子没挑落得多的那种，只落 %d / 18" % g.ebullets.size())
+	for k in 12:
+		g.ebullets.clear()
+		var p: Vector2 = O + Vector2(20, 60)
+		e.pos = p + Vector2.from_angle(TAU * float(k) / 12.0) * 170.0
+		_spill_call(e, func(): sc._crystal_spill(e, p, 0.3))
+		if g.ebullets.any(func(b): return absf(angle_difference(((b.pos as Vector2) - p).angle(), ((e.pos as Vector2) - p).angle())) < 0.2):
+			bad.append("霜陷的冰朝着雪祀自己崩")
+			break
+	return bad
+
+
+## 双王：敕令的簇隔得开、颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉；鞭梢收回来的沙避开哈兰。返回毛病
 func _twin_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
 	if str(e.type) == "khan":
@@ -1642,6 +1696,13 @@ func _twin_spill_check(sc, e: Dictionary) -> Array:
 			bad.append("冲阵起手后马缝里的余波没散")
 		e.erase("ride_lane")
 		g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
+		g.ebullets.clear()
+		e.pos = O + Vector2(-60, 170)
+		g.ppos = O + Vector2(-300, -250)
+		var tp: Vector2 = O + Vector2(210, -40)
+		sc._tip_spill(e, tp, ((e.pos as Vector2) - tp).angle(), 12)
+		if g.ebullets.size() != 12 or g.ebullets.any(func(b): return absf(((e.pos as Vector2) - b.pos).cross((b.v0 as Vector2).normalized())) < 70.0):
+			bad.append("鞭梢收回来的沙没避开哈兰")
 		return bad
 	var tot := 0
 	var near := 9999.0
@@ -1782,6 +1843,8 @@ func _spill_check() -> int:
 		if t == "cresson":
 			g.ebullets.clear()
 			bad.append_array(_cresson_spill_check(sc, e))
+		if t in ["shaman", "shaman2"]:
+			bad.append_array(_shaman_spill_check(sc, e))
 		e.pos = O + Vector2(-150, 0)
 		g.ppos = O + Vector2(180, 0)
 		if t == "cresson":
