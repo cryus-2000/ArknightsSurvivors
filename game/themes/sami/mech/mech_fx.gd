@@ -87,6 +87,8 @@ var puffs: Array = []        # 顶层雾团 [p0, v, 出生 t, 寿命, 尺寸 0, 
 
 var gpuffs: Array = []       # 地面雾团（黑毯 / 呼吸 / 预警渗雾，压在单位之下）
 
+var dust_puff: Array = []    # 沙尘团（可汗冲阵马后，旋钮 boss/khan_dust）：和黑雾同一种硬边烟团，换成沙色；用到才烘
+
 const PUFF_MAX := 160
 
 const FOG_CAP := 12          # 同屏黑雾团上限（11-30 协调人）
@@ -181,8 +183,8 @@ func _fog_tex(w: int, h: int, seed: int, radial: bool, c_lo := Color(0.2, 0.13, 
 	return ImageTexture.create_from_image(img)
 
 
-## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 FOG[2] / 身 FOG[1] / 下沿暗 FOG[0]）+ 1 格深描边；1 纹素 = 2 世界像素
-func _smoke_tex(sz: int, seed: int) -> Texture2D:
+## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 pal[2] / 身 pal[1] / 下沿暗 pal[0]）+ 1 格描边 ol；1 纹素 = 2 世界像素
+func _smoke_tex(sz: int, seed: int, pal: Array = FOG, ol := Color(0.02, 0.01, 0.03)) -> Texture2D:
 	var n := FastNoiseLite.new()
 	n.seed = seed
 	n.frequency = 0.16
@@ -203,11 +205,11 @@ func _smoke_tex(sz: int, seed: int) -> Texture2D:
 			var up2: bool = y > 1 and m[(y - 2) * sz + x] == 0
 			var dn: bool = y < sz - 1 and m[(y + 1) * sz + x] == 0
 			var dn2: bool = y < sz - 2 and m[(y + 2) * sz + x] == 0
-			var col: Color = FOG[1]
+			var col: Color = pal[1]
 			if up or (up2 and (x + y) % 2 == 0):
-				col = FOG[2]
+				col = pal[2]
 			elif dn or dn2:
-				col = FOG[0]
+				col = pal[0]
 			img.set_pixel(x, y, col)
 	for y in sz:
 		for x in sz:
@@ -217,7 +219,7 @@ func _smoke_tex(sz: int, seed: int) -> Texture2D:
 				var xx: int = x + dd.x
 				var yy: int = y + dd.y
 				if xx >= 0 and yy >= 0 and xx < sz and yy < sz and m[yy * sz + xx] == 1:
-					img.set_pixel(x, y, Color(0.02, 0.01, 0.03))
+					img.set_pixel(x, y, ol)
 					break
 	return ImageTexture.create_from_image(img)
 
@@ -1492,13 +1494,16 @@ func _draw_puffs(cv, arr: Array, now: float) -> Array:
 		var pos: Vector2 = q[0] + q[1] * age * (1.0 - 0.45 * u)
 		var sz: float = lerpf(float(q[4]), float(q[5]), 1.0 - (1.0 - u) * (1.0 - u))
 		var al: float = float(q[7]) * pow(1.0 - u, 1.4) * minf(1.0, age * 12.0)
-		if int(q[8]) == 0:
-			al = 1.0   # 11-30：黑雾烟团不透明（半透明会读成模糊污渍），收尾按体积缩小散掉
+		if int(q[8]) in [0, 3]:
+			al = 1.0   # 11-30：黑雾烟团不透明（半透明会读成模糊污渍），收尾按体积缩小散掉；3 = 沙尘，同一套
 			sz *= clampf((1.0 - u) / 0.4, 0.0, 1.0) * minf(1.0, 0.4 + age * 6.0)
 			if sz < 6.0:
 				continue
 		var r := Rect2(((pos - Vector2(sz, sz) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.8))
-		var tx: Texture2D = ice_puff[int(q[6]) % 3] if int(q[8]) == 1 else (lil_puff[int(q[6]) % 3] if int(q[8]) == 2 else fog_puff[int(q[6])])
+		if int(q[8]) == 3 and dust_puff.is_empty():
+			for i in 4:
+				dust_puff.append(_smoke_tex(32, 911 + i, DUSTC, DUSTC[0]))
+		var tx: Texture2D = ice_puff[int(q[6]) % 3] if int(q[8]) == 1 else (lil_puff[int(q[6]) % 3] if int(q[8]) == 2 else (dust_puff if int(q[8]) == 3 else fog_puff)[int(q[6])])
 		cv.draw_texture_rect(tx, r, false, Color(1, 1, 1, al))
 		if int(q[8]) == 1:
 			cv.draw_texture_rect(ice_puff[(int(q[6]) + 1) % 3], r.grow(-sz * 0.12), false, Color(1, 1, 1, al))   # 冰雾叠一层更浓
@@ -3685,6 +3690,8 @@ func _final_front(w, cv, now: float) -> void:
 ## ==== 结局 Boss 有体积的预警（协调人 11-25 退回：和利刃同一套——裂缝 / 渗雾 / 实物先冒头，各按自己的元素）
 const SANDC := [Color(0.24, 0.16, 0.08), Color(0.45, 0.33, 0.2), Color(0.66, 0.53, 0.37), Color(0.82, 0.7, 0.52)]
 
+const DUSTC := [Color8(206, 171, 134), Color8(225, 192, 151), Color8(241, 210, 170)]   # 沙尘：取自双王场地地砖 sand_arena.png 的暗 / 中 / 亮三档沙色
+
 
 func _gpoly_ring(c: Vector2, r: float, gy: float, a: float) -> Vector2:
 	return c + Vector2(cos(a) * r, sin(a) * r * gy)
@@ -4626,7 +4633,8 @@ func _draw_runners(w, now: float) -> void:
 		if rng.randf() < 0.7:
 			# docs/429 第 5 项：跑动碎块删掉；骑影 + 残影 + 沙尘 = 3，兽影（王令）不拖沙尘 = 兽影 + 残影 + 出手火花
 			if str(r[0]) == "rider" and gpuffs.size() < PUFF_MAX and rng.randf() < 0.5:
-				gpuffs.append([p - d * 20.0, -d * 40.0 + Vector2(0, -6), now, 0.6, 24.0, 44.0, rng.randi() % 4, 0.45, 0])
+				# 旋钮 boss/khan_dust（12-22 样张，缺省 0）：0 = 黑团（11-30 黑雾改不透明时一起变黑的），1 = 沙色
+				gpuffs.append([p - d * 20.0, -d * 40.0 + Vector2(0, -6), now, 0.6, 24.0, 44.0, rng.randi() % 4, 0.45, 3 if Bal.v("boss/khan_dust", 0.0) > 0.0 else 0])
 	runners = keep
 
 
