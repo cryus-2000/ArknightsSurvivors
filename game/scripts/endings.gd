@@ -1180,7 +1180,8 @@ func _tick_away() -> void:
 		else:
 			if str(a.route) != "":
 				o.route = str(a.route)
-			var sq0: int = g.show_queue.size()
+			o.arrive_t = o.ARRIVE_WAIT   # 先标成正在落下：继承来的节点不放成长提示环（character._node_cue_ok）
+			var m0: Array = g.squad.show_marks()
 			for k in int(a.prog):
 				var n: Dictionary = o.next_node()
 				if n.is_empty():
@@ -1190,10 +1191,8 @@ func _tick_away() -> void:
 				o.advance(str(chs.keys()[0]) if not chs.is_empty() else "")
 				if o.prog == p0:
 					break
-			if g.show_queue.size() > sq0:
-				g.show_queue.resize(sq0)
+			g.squad.drop_shows(m0)
 			g.sync_stats()
-			o.arrive_t = o.ARRIVE_WAIT
 			o.play_entry(o.ARRIVE_FALL)
 			g.vfx.show_banner("「%s」带着物资归队" % a.name)
 		for x in a.get("reward", []):

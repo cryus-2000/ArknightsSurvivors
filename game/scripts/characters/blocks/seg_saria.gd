@@ -254,6 +254,8 @@ static func _h4sa_tick(o, sa: Dictionary, dt: float) -> void:
 				sa.shatter_t = float(cs.get("every", 1.2))
 	else:
 		sa.pillars.clear()
+		if not sa.slots.is_empty():
+			_h4_slots_wind(o, sa, dt)
 		# 碎晶（平时）：每 every 秒击碎一枚环绕钙晶，碎片飞向附近敌人，regrow 秒后重新长出
 		if not shb.is_empty() and orb_n > 0:
 			sa.shatter_t = float(sa.shatter_t) - dt
@@ -834,7 +836,24 @@ static func _h4_slots_tick(o, sa: Dictionary, cb: Dictionary, dt: float) -> void
 					sl.life = 9.0
 
 
-## 技能结束 / 队长离队：立着的晶柱一起碎掉
+## 钙质化自然结束：还立着的晶柱一起碎（只画，不击退不眩晕），碎完清掉。
+## SkillLifecycle 的收尾回调只在离队时调，10-29 起十根晶柱会一直留在地图上，直到下次放 S3 或离队（docs/449 §5）
+static func _h4_slots_wind(o, sa: Dictionary, dt: float) -> void:
+	var busy := false
+	for sl in sa.slots:
+		if int(sl.st) <= 1:
+			sl.st = 2
+			sl.t = 0.0
+			_FXR.ev(o, "sa_slot", {"at": sl.pos})
+			busy = true
+		elif int(sl.st) == 2:
+			sl.t = float(sl.t) + dt
+			busy = busy or float(sl.t) < SLOT_BREAK
+	if not busy:
+		sa.slots = []
+
+
+## 离队（SkillLifecycle.cancel）：立着的晶柱一起碎掉
 static func _h4_slots_end(o, sa: Dictionary) -> void:
 	var g = o.g
 	for sl in sa.slots:

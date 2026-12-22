@@ -230,7 +230,8 @@ static func on_hit(o, e: Dictionary, dmg: float, h) -> void:
 			cur = nx
 
 
-## 没有专属扩散画面的干员（近战各人）：上面那道通用环转平面接管后不画，改发通用提示——判定半径上一圈断续的本人色短环，0.25 秒散掉。
+## 没有专属扩散画面的干员（近战各人）：上面那道通用环从来不画（用户 10-13：攻击命中的圆圈不要，character.draw_pfx 跳过；转平面后整张列表也不画），
+## 买了「扩散」就没有任何反馈。改成六粒本人色碎火花从目标往外崩到判定半径，0.25 秒散掉，不画圈。
 ## 同一拍（1/15 秒）全队最多 2 个：近战快攻叠在一起时不铺满地面。只画
 static var _sp_beat := -1
 static var _sp_n := 0
@@ -243,7 +244,7 @@ static func _splash_cue(o, at: Vector2, r: float) -> void:
 	if _sp_n >= 2:
 		return
 	_sp_n += 1
-	_FXR.ev(o, "node_cue", {"p": at, "shape": "ring", "r": r, "r0": r * 0.4, "c": o.col(), "gap": 0.35, "n": 3, "life": 0.25, "tag": "扩散"})
+	_FXR.ev(o, "node_cue", {"p": at, "shape": "burst", "r": r / 1.35, "r0": 8.0, "c": o.col(), "n": 6, "life": 0.25, "tag": "扩散"})   # burst 的火花最远飞到 r × 1.35
 
 
 static func _src(o, key: String) -> String:

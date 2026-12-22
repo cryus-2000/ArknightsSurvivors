@@ -1088,9 +1088,18 @@ func _advance(choice: String) -> void:
 		if pos != Vector2.INF:
 			fx({"kind": "ring", "pos": pos, "r": 46.0, "r0": 6.0, "life": 0.45, "col": col(), "floor": true, "w": 3.0, "keep": true})
 			fx_sparks(pos + Vector2(0, -24), col().lerp(Color.WHITE, 0.4), 12, 180.0, 0.5, 3.0, -120.0)
-			Fxr.ev(self, "node_cue", {"p": pos, "shape": "ring", "r": 46.0, "r0": 6.0, "c": col(), "n": 10, "life": 0.45, "tag": "成长"})   # 转平面接管的干员上面两行不画，走通用提示（docs/310 §2）
+			if _node_cue_ok():
+				Fxr.ev(self, "node_cue", {"p": pos, "shape": "ring", "r": 46.0, "r0": 6.0, "c": col(), "n": 10, "life": 0.45, "tag": "成长"})   # 转平面接管的干员上面两行不画，走通用提示（docs/310 §2）
 	if n.has("banner"):
 		show_banner(n.banner % display_name() if "%s" in n.banner else n.banner)
+
+
+## 成长提示环只给真的刚点亮一个节点。图鉴 / 精英化演示每段重建干员、换人和归队继承节点（人还在落下）、Boss 演练开局直推，都会一口气推好几个节点，不放
+func _node_cue_ok() -> bool:
+	if g.demo_op != "" or arriving():
+		return false
+	var tr = g.get("trial")
+	return tr == null or not tr.active
 
 
 ## 干员深度卡：下一个成长节点（elite 带 choices 时每个选项一张）+ 子类追加的卡（技能进阶等）
