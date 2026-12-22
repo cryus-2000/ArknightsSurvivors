@@ -157,6 +157,10 @@ func _index_props() -> void:
 		if not _props_by_name.has(pr.tex):
 			_props_by_name[pr.tex] = pr
 		_load(pr.tex)
+	if not _gv.is_empty():   # 第二版清单里没有、别处还在用的名字（前景剪影的海草）照原主题的条目查帧数
+		for pr in _gv[1][0].get("props", []):
+			if not _props_by_name.has(pr.tex):
+				_props_by_name[pr.tex] = pr
 
 
 ## --optab 同局轮换（OPT_ART451）：换上另一套小景物和它自己的区块缓存
@@ -350,8 +354,11 @@ func draw_ground(vs: Vector2) -> void:
 	var tpc: int = int(CHUNK / T)   # 每块的格数
 	var props: Array = []
 	var made0: int = _chunks_made
-	for kx in range(floori(float(x0) / tpc), floori(float(x0 + nx - 1) / tpc) + 1):
-		for ky in range(floori(float(y0) / tpc), floori(float(y0 + ny - 1) / tpc) + 1):
+	var k0 := Vector2i(floori(float(x0) / tpc), floori(float(y0) / tpc))
+	var k1 := Vector2i(floori(float(x0 + nx - 1) / tpc), floori(float(y0 + ny - 1) / tpc))
+	_vis = Rect2i(k0, k1 - k0 + Vector2i.ONE)
+	for kx in range(k0.x, k1.x + 1):
+		for ky in range(k0.y, k1.y + 1):
 			var ch: Array = _ground_chunk(Vector2i(kx, ky))
 			if ch[0] != null:
 				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false, grade)
@@ -360,7 +367,7 @@ func draw_ground(vs: Vector2) -> void:
 				if pr[3] >= x0 and pr[3] < x0 + nx and pr[4] >= y0 and pr[4] < y0 + ny:
 					props.append(pr)
 	if _chunks_made == made0 and bool(theme.get("chunk_prefetch", false)):
-		_prefetch_chunk(x0, y0, nx, ny, tpc)   # 这帧没生成新块：预生成视野外一圈里最近的一块（12-01：新块进视野那帧生成开销中位 5 ms、最长 18 ms）
+		_prefetch_chunk()   # 这帧没生成新块：预生成视野外一圈里最近的一块（12-01：新块进视野那帧生成开销中位 5 ms、最长 18 ms）
 	# 地形区域块已合成进区块贴图；区块贴图缺失（没有地砖图）时退回逐块画
 	if tex.get(theme.tiles.tex) == null:
 		_draw_patches(vs)
@@ -466,12 +473,30 @@ static func _tone_of(img: Image) -> Color:
 	return Color(s.x, s.y, s.z)
 
 
-## 区块缓存满了：丢掉离 k 最远的一半（原来整表清空，下一帧可见的几块要一起重新合成，卡一下）
+var _vis := Rect2i()   # 这一帧看得见的区块范围
+
+
+## 区块缓存上限。手机网页少留（docs/50 §30：走得越远区块越多，一块按地砖原分辨率合成，九分钟能攒几十到上百 MB）；
+## 开着预生成时（萨米、第二版海床）「看得见的 + 外面一圈」就有三十块上下，20 块装不下，会一直边丢边重做，给 32（一块 256 KB，多约 3 MB）
+func _ground_cap() -> int:
+	if not Cfg.mobile_web():
+		return 96
+	return 32 if bool(theme.get("chunk_prefetch", false)) else 20
+
+
+## 区块缓存满了：丢掉离 k 最远的一半（原来整表清空，下一帧可见的几块要一起重新合成，卡一下）；看得见的不丢
 func _ground_evict(k: Vector2i, cap: int) -> void:
-	var keys: Array = ground_cache.keys()
+	_ground_drop(k, _vis, maxi(1, ground_cache.size() - cap / 2))
+
+
+## 从离 k 最远的开始丢 n 块，keep 范围里的不动；返回丢了几块
+func _ground_drop(k: Vector2i, keep: Rect2i, n: int) -> int:
+	var keys: Array = ground_cache.keys().filter(func(q): return not keep.has_point(q))
 	keys.sort_custom(func(a, b): return (a - k).length_squared() > (b - k).length_squared())
-	for i in maxi(1, keys.size() - cap / 2):
+	n = mini(n, keys.size())
+	for i in n:
 		ground_cache.erase(keys[i])
+	return n
 
 
 ## 生成 / 取一块地面缓存：[贴图, 道具列表 [tex, pos, hash, cx, cy]]
@@ -550,7 +575,7 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 								var ei: Array = theme.edge_in   # [左右, 上, 下]
 								pos = pos.clamp(Vector2(k) * CHUNK + Vector2(ei[0], ei[1]), Vector2(k) * CHUNK + Vector2(CHUNK - float(ei[0]), CHUNK - float(ei[2])))
 							if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
-								baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
+								baked.append([pr.tex, pos, h, cx, cy, pr])   # 带上条目本身：同一张图可以有两种摆法（簇里 / 零星），压色不同。烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
 							else:
 								props.append([pr.tex, pos, h, cx, cy])
 							break
@@ -569,13 +594,13 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 			if img != null and shadow_img != null and theme.has("prop_shadow"):
 				_bake_prop_shadows(img, k, sc, job.props)   # 烘进地面的草 / 雪丛 / 小灌丛是平贴的，不另烘影子
 				for bp in job.baked:                          # 例外：小景物自己写了 bake_shadow（石头这类立着的）
-					if _prop_def(bp[0]).get("bake_shadow", false):
+					if bp[5].get("bake_shadow", false):
 						_bake_one_shadow(img, Vector2(k) * CHUNK, sc, bp[0], bp[1], theme.prop_shadow)
 			if img != null and not (job.baked as Array).is_empty():
 				_bake_small_props(img, k, sc, job.baked)
 			job.stage = 4
 		4:
-			var cap: int = 20 if Cfg.mobile_web() else 96   # 手机网页少留（docs/50 §30：走得越远区块越多，一块按地砖原分辨率合成，九分钟能攒几十到上百 MB）
+			var cap: int = _ground_cap()
 			if ground_cache.size() >= cap:
 				_ground_evict(k, cap)
 			var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
@@ -590,16 +615,18 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 var _chunks_made := 0
 
 
-func _prefetch_chunk(x0: int, y0: int, nx: int, ny: int, tpc: int) -> void:
+## 预生成看得见的范围外面一圈，由近到远一块块来
+func _prefetch_chunk() -> void:
 	if not _gc_job.is_empty():
 		if _gc_step(_gc_job, 4):   # 每帧推进一段（地砖每段 4 列）
 			_gc_job = {}
 		return
-	if ground_cache.size() >= (20 if Cfg.mobile_web() else 96) - 2:
-		return   # 缓存将满时不预生成（免得预生成 → 淘汰 → 再生成来回抖）
-	var k0 := Vector2i(floori(float(x0) / tpc) - 1, floori(float(y0) / tpc) - 1)
-	var k1 := Vector2i(floori(float(x0 + nx - 1) / tpc) + 1, floori(float(y0 + ny - 1) / tpc) + 1)
-	var c := (Vector2(k0) + Vector2(k1) + Vector2.ONE) * 0.5
+	var ring: Rect2i = _vis.grow(1)
+	var k0: Vector2i = ring.position
+	var k1: Vector2i = ring.end - Vector2i.ONE
+	var c := Vector2(ring.position) + Vector2(ring.size) * 0.5
+	if ground_cache.size() >= _ground_cap() - 2 and _ground_drop(Vector2i(c), ring, 4) == 0:
+		return   # 快满了：先丢这一圈以外最远的几块再接着做；全在圈里就停手（免得预生成 → 淘汰 → 再生成来回抖）
 	var best := Vector2i.ZERO
 	var bd := INF
 	for kx in range(k0.x, k1.x + 1):
@@ -646,17 +673,18 @@ func _bake_small_props(img: Image, k: Vector2i, sc: float, baked: Array) -> void
 	var origin := Vector2(k.x, k.y) * CHUNK
 	for b in baked:
 		var flip: bool = int(b[2]) % 2 == 0
-		var key: String = "%s:%d" % [b[0], int(flip)]
+		var bd: Dictionary = b[5]
+		var mix: float = float(bd.get("bake_mix", 0.35))
+		var key: String = "%s:%d:%d" % [b[0], int(flip), roundi(mix * 100.0)]
 		var pi: Image = _bake_imgs.get(key)
 		if pi == null:
 			var t: Texture2D = tex.get(b[0])
 			if t == null:
 				continue
 			pi = _rgba(t).duplicate()
-			var fr: int = int(_prop_def(b[0]).get("frames", 1))
+			var fr: int = int(bd.get("frames", 1))
 			if fr > 1:
 				pi = pi.get_region(Rect2i(0, 0, pi.get_width() / fr, pi.get_height()))   # 会动的景物烘第一帧
-			var mix: float = float(_prop_def(b[0]).get("bake_mix", 0.35))
 			for y in pi.get_height():
 				for x in pi.get_width():
 					var c: Color = pi.get_pixel(x, y)
