@@ -11,6 +11,8 @@ const Look = preload("res://scripts/render/look.gd")
 
 const FD = preload("res://scripts/render/frame_dst.gd")
 
+const Fill = preload("res://themes/sami/mech/warn_fill.gd")
+
 const PX := 2.0
 
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
@@ -38,9 +40,16 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"gaze": [508, 296, 120, 32, 1],
 	"coil_w": [628, 296, 52, 40, 1],
 	"wind": [0, 368, 136, 40, 5],
+	"wave": [0, 408, 60, 42, 12],
+	"wave_e": [0, 450, 44, 42, 6],
+	"felled": [264, 450, 46, 46, 9],
+	"slide_head": [0, 496, 100, 60, 4],
+	"slide_body": [400, 496, 100, 64, 2],
+	"slide_tail": [600, 496, 100, 64, 1],
+	"gust": [0, 560, 64, 64, 10],
 }
 
-const SIZE := Vector2(768, 408)
+const SIZE := Vector2(768, 624)
 
 const STEP: Array[Vector2i] = [Vector2i(11, 0), Vector2i(10, 4), Vector2i(8, 8), Vector2i(4, 10), Vector2i(0, 11), Vector2i(-4, 10), Vector2i(-8, 8), Vector2i(-10, 4),
 	Vector2i(-11, 0), Vector2i(-10, -4), Vector2i(-8, -8), Vector2i(-4, -10), Vector2i(0, -11), Vector2i(4, -10), Vector2i(8, -8), Vector2i(10, -4)]
@@ -67,6 +76,10 @@ const RAMP := [Color8(255, 255, 255), Color8(224, 238, 252), Color8(168, 200, 23
 
 const WP := 10                           # 预警配色 mech_fx.WPAL[10]：深冷蓝实底、冰白边
 
+const WARN_K := 0.5                      # 占半个屏幕的预警，实底压淡（12-09 木裂同例）
+
+const WAVE_N := 32                       # 雪浪最多分几段
+
 var g
 
 var tx: Texture2D
@@ -84,6 +97,16 @@ var groves: Array = []     # 冰藤环生 {l: [[位置, 第几圈, 随机数]…
 var beams: Array = []      # 注视落下那一下的余光 [脚下, 长, 出生 t]
 
 var river := {}            # 冰藤蔓行 {t0, vines, top}
+
+var wave := {}             # 雪浪 {t0, o, a, r, end, lv, l: [[朝向, 第几段, 出生 t, 随机数]…]}
+
+var slides: Array = []     # 正在冲的雪崩 {x, n, s, spd, t0, i, hit}
+
+var breath := {}           # 寒息 {t0, fill}
+
+var fells: Array = []      # 倒下来的银凇 {p, a, t0, t1, stood, hit, h}
+
+var sheet: Texture2D       # 大块预警的实底（warn_fill.gd）
 
 var rope: Vine             # 本体脚下连到冰藤那一根
 
@@ -230,7 +253,7 @@ func _spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := f
 
 
 ## 从雪里往上冒：只露出上头 u（0–1）那么高，底边贴着地
-func _rise(cell: String, i: int, p: Vector2, foot: Vector2, u: float, mod: Color) -> void:
+func _rise(cell: String, i: int, p: Vector2, foot: Vector2, u: float, mod: Color, flip := false) -> void:
 	var c: Array = CELLS[cell]
 	var vis: float = floorf(foot.y * clampf(u, 0.0, 1.0))
 	if u >= 1.0:
@@ -238,7 +261,7 @@ func _rise(cell: String, i: int, p: Vector2, foot: Vector2, u: float, mod: Color
 	if vis < 1.0:
 		return
 	var tl: Vector2 = (p / PX).floor() - Vector2(foot.x, minf(vis, foot.y))
-	g.wcv.draw_texture_rect_region(tx, Rect2(tl * PX, Vector2(c[2], vis) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], vis), mod)
+	g.wcv.draw_texture_rect_region(tx, Rect2(tl * PX, Vector2(-c[2] if flip else c[2], vis) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], vis), mod)
 
 
 func _lit(p: Vector2) -> Color:
@@ -328,6 +351,9 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 					t["wc"] = true
 					_grove_new(t, now)
 				groves.back().seen = now
+			elif k == "fell" and not t.has("wc"):
+				t["wc"] = true
+				fells.append({"p": t.pos, "a": float(t.ang), "t0": now, "t1": now + float(t.dur) - float(t.t), "stood": t.get("stood", true), "hit": -1.0, "h": _h(t.pos)})
 			continue
 		if k == "" or t.get("fx_burst", false):
 			continue
@@ -354,6 +380,13 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 			"gaze":
 				beams.append([t.pos, float(t.len), now])
 				look_t = now
+			"wave", "breath":
+				look_t = now
+			"fell":
+				for s in fells:
+					if s.p == t.pos and s.hit < 0.0:
+						s.hit = now
+				burst(fx, t)
 
 
 ## 没单独画法的招（银凇抖雪、塌落、崩落）到点：落点上同一套冰碴、雪块和雾
@@ -393,7 +426,54 @@ func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
 			_gaze(t.pos, float(t.len), clampf(k * 3.0, 0.0, 1.0) * (0.45 + 0.3 * k))
 			look_t = maxf(look_t, g.t - 0.2)
 			return true
+		"wave", "breath":   # 伤害由雪浪、寒风自己算，预警登记的是 0 伤害；画面照伤人的画
+			if not t.has("wf") or absf(angle_difference(t.wf.ang, float(t.ang))) > 0.02:
+				t["wf"] = Fill.new()
+				t.wf.cone(t.pos, float(t.ang), float(t.half), float(t.r), sd)
+			w.tb_flush()
+			t.wf.put(cv, sheet, minf(1.0, k * 4.0), WARN_K * (0.45 + 0.35 * k))
+			_edges(fx, cv, t, k, sd, func(sg: float, f: float, u: float) -> Vector2: return t.pos + Vector2.from_angle(float(t.ang) + sg * float(t.half) * f) * lerpf(70.0, float(t.r), u))
+			return true
+		"fell":   # 银凇的影子先倒下去，树再砸在影子上；不描敌方那圈方框
+			t["mark_rim"] = false
+			fx.wpal = WP
+			fx._area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
+			fx.wpal = 0
+			return true
+		"aval":
+			_lane(fx, w, cv, t, k, sd)
+			return true
 	return false
+
+
+## 大块预警的两条边：外头一道毛边是判定，往里收的那道亮边合拢 = 到点。at(哪边 ±1, 收到几成, 走到哪) = 边上那一点；
+## 只画两条长边，不画横边（12-07：连成框不好看）
+func _edges(fx, cv, t: Dictionary, k: float, sd: int, at: Callable) -> void:
+	fx.wpal = WP
+	var fl: bool = float(t.dur) - float(t.t) < 0.15 and int(g.t * 20.0) % 2 == 0
+	var n := 16
+	for j in 2:
+		for sg in [-1.0, 1.0]:
+			var pl := PackedVector2Array()
+			for i in n + 1:
+				var jt := Vector2(float(absi(hash(Vector2i(sd + int(sg) + j * 7, i))) % 7) - 3.0, float(absi(hash(Vector2i(sd + int(sg) + j * 7, i + 40))) % 5) - 2.0)
+				pl.append(((at.call(sg, 1.0 if j == 0 else 1.0 - 0.85 * k, float(i) / float(n)) + jt) / PX).floor() * PX)
+			if j == 1:
+				cv.draw_polyline(pl, fx._wsh(), 5.0)
+			cv.draw_polyline(pl, fx._wout(k, fl) if j == 0 else Color(fx._wedge(k, fl), 0.75 + 0.25 * k), 3.0)
+	fx.wpal = 0
+
+
+## 雪崩的一条道：实底从北往南铺开
+func _lane(fx, w, cv, t: Dictionary, k: float, sd: int) -> void:
+	var hw: float = float(t.wid) + 6.0   # 判定是整条道（will.gd _tick_aval 看 x0–x1），预警登记时两侧各缩了 6
+	var L: float = float(t.len)
+	if not t.has("wf"):
+		t["wf"] = Fill.new()
+		t.wf.line(t.pos, float(t.ang), L, hw, sd)
+	w.tb_flush()
+	t.wf.put(cv, sheet, minf(1.0, k * 4.0), WARN_K * (0.45 + 0.35 * k))
+	_edges(fx, cv, t, k, sd, func(sg: float, f: float, u: float) -> Vector2: return t.pos + Vector2(sg * hw * f, L * u))
 
 
 ## 鹿角：枝条贴着地从根往梢长，预警走到七成长满，到点整枝碎开。地上压暗的宽窄就是判定
@@ -636,6 +716,205 @@ func _crys(e: Dictionary, front: bool) -> void:
 				_rise("crys", h / 13 % 4, p, Vector2(19, 30), u, _lit(p))
 
 
+## ---- 雪浪：枝条在雪底下往前拱，把雪掀成一道弧着往外推的浪。浪脚就是判定的前沿（will.gd _swave_front，按直线距离算，不压扁）
+func _wave_add(i: int, born: float) -> void:
+	var b: float = float(wave.a) + lerpf(-PI / 6.0, PI / 6.0, float(i) / float(WAVE_N))
+	wave.l.append([Vector2.from_angle(b), i, born, absi(hash(Vector2i(int(float(wave.t0) * 60.0), i)))])
+
+
+func _wave_tick(fx, e: Dictionary, now: float, dt: float) -> void:
+	var sw = e.get("swave")
+	if sw is Dictionary and float(sw.t0) != float(wave.get("t0", -1.0)):
+		wave = {"t0": float(sw.t0), "o": sw.o, "a": float(sw.a), "r": 40.0, "end": -1.0, "lv": 1, "l": []}
+		_wave_add(0, now)
+		_wave_add(WAVE_N, now)
+	if wave.is_empty():
+		return
+	if wave.end >= 0.0:
+		if now > wave.end + 0.22:
+			wave = {}
+		return
+	if not (sw is Dictionary):   # 推到头，塌下去
+		wave.end = now
+		for q in wave.l:
+			var p: Vector2 = wave.o + q[0] * float(wave.r)
+			_bits(fx, p + Vector2(0, -14), 3, "lump", 110.0, 0.7)
+			if int(q[3]) % 2 == 0 and mists.size() < 28:
+				mists.append([p + Vector2(0, 6), now + 0.02 * float(int(q[3]) % 5), int(q[3]) % 3 == 0])
+		return
+	wave.r = 40.0 + (now - float(wave.t0)) * 150.0
+	var gap: float = lerpf(66.0, 36.0, absf(cos(float(wave.a))))   # 横着推的时候一段叠一段，要排得密些
+	while int(wave.lv) < WAVE_N and float(wave.r) * PI / 3.0 / float(wave.lv) > gap:   # 撑得太开，两段之间再拱出一段
+		var st: int = WAVE_N / int(wave.lv) / 2
+		for i in range(st, WAVE_N, st * 2):
+			_wave_add(i, now)
+		wave.lv *= 2
+		wave.l.sort_custom(func(a, b): return a[0].y < b[0].y)
+	var n: int = wave.l.size()
+	if fx.rng.randf() < dt * 26.0:
+		_bits(fx, wave.o + wave.l[fx.rng.randi() % n][0] * (float(wave.r) + 4.0) + Vector2(0, -20), 1, "lump", 120.0, 0.6)
+	if fx.rng.randf() < dt * 9.0 and mists.size() < 28:
+		mists.append([wave.o + wave.l[fx.rng.randi() % n][0] * maxf(10.0, float(wave.r) - 34.0), now, fx.rng.randf() < 0.5])
+
+
+func _wave(now: float, front: bool) -> void:
+	if wave.is_empty():
+		return
+	var c: float = cos(float(wave.a))
+	for q in wave.l:
+		var h: int = q[3]
+		var p: Vector2 = wave.o + q[0] * (float(wave.r) + 8.0) + Vector2(float(h % 9) - 4.0, float(h / 9 % 5) - 2.0)
+		if (p.y > g.ppos.y + 4.0) != front:
+			continue
+		var u: float = 1.0 - (now - float(wave.end)) / 0.22 if wave.end >= 0.0 else clampf((now - float(q[2])) / 0.16, 0.25, 1.0)
+		var f: int = (int(now * 9.0) + h) % 3
+		var m := _lit(p)
+		if q[1] == 0 or q[1] == WAVE_N:
+			_rise("wave_e", h % 2 * 3 + f, p, Vector2(22, 36), u, m, q[0].x > c)
+			continue
+		if h % 3 == 0 and u >= 1.0:   # 顶着雪走的枝条，从浪背后伸出头来
+			_spr("sprout", h / 3 % 3 * 4 + 1 + (int(now * 5.0) + h) % 2, p + Vector2(float(h % 37) - 18.0, -8.0), Vector2(18, 53), m, h % 2 == 0)
+		_rise("wave", h % 4 * 3 + f, p, Vector2(30, 36), u, m, h / 4 % 2 == 0)
+
+
+## ---- 雪崩：一整股雪顺着道冲到南边。浪头脚下 = 判定的前沿，身后拖着 380 像素的身子；地上的刨痕还是 mech_fx._aval_lane 画
+func _slide_tick(fx, e: Dictionary, now: float, dt: float) -> void:
+	var av = e.get("aval")
+	if av is Dictionary:
+		for i in av.lanes.size():
+			var ln: Dictionary = av.lanes[i]
+			if now >= float(ln.t0) and not ln.has("wc"):
+				ln["wc"] = true
+				slides.append({"x": (float(ln.x0) + float(ln.x1)) * 0.5, "n": float(av.n), "s": float(av.s), "spd": float(av.spd), "t0": float(ln.t0), "i": i, "hit": false})
+				for j in 3:
+					mists.append([Vector2(float(ln.x0) + 30.0 + 56.0 * float(j), float(av.n) + 26.0), now, j % 2 == 0])
+	var keep: Array = []
+	for q in slides:
+		var fy: float = q.n + (now - q.t0) * q.spd + 14.0
+		if fy - 474.0 > q.s:
+			continue
+		keep.append(q)
+		if fy >= q.s and not q.hit:   # 冲到南边，浪头拍碎
+			q.hit = true
+			for j in 6:
+				_bits(fx, Vector2(q.x - 70.0 + 28.0 * float(j), q.s - 16.0), 3, "lump", 130.0, 0.9)
+				if j % 2 == 0 and mists.size() < 28:
+					mists.append([Vector2(q.x - 56.0 + 28.0 * float(j), q.s + 6.0), now + 0.03 * float(j), j % 4 == 0])
+		elif not q.hit and fx.rng.randf() < dt * 30.0:
+			_bits(fx, Vector2(q.x + fx.rng.randf_range(-78.0, 78.0), fy - 20.0), 1, "lump", 150.0, 0.7)
+	slides = keep
+
+
+## 上下能接的一段，只露出 y0–y1 之间的
+func _strip(cell: String, i: int, x: float, y: float, y0: float, y1: float, flip: bool, mod: Color) -> void:
+	var c: Array = CELLS[cell]
+	var a: float = maxf(y, floorf(y0 / PX) * PX)
+	var b: float = minf(y + c[3] * PX, floorf(y1 / PX) * PX)
+	if b > a:
+		g.wcv.draw_texture_rect_region(tx, Rect2(floorf(x / PX - c[2] * 0.5) * PX, a, (-c[2] if flip else c[2]) * PX, b - a), Rect2(c[0] + c[2] * i, c[1] + (a - y) / PX, c[2], (b - a) / PX), mod)
+
+
+func _slide(now: float, front: bool) -> void:
+	for q in slides:
+		var fy: float = floorf((q.n + (now - q.t0) * q.spd + 14.0) / PX) * PX
+		var top: float = fy - 104.0   # 浪头那格的上沿
+		var fl: bool = q.i % 2 == 1
+		var m := _lit(Vector2(q.x, clampf(fy, q.n, q.s)))
+		if (minf(fy, q.s) > g.ppos.y + 4.0) == front and not q.hit:
+			_strip("slide_head", (int(now * 12.0) + q.i) % 4, q.x, top, q.n, q.s + 16.0, fl, m)
+		if not front:
+			_strip("slide_body", q.i % 2, q.x, top - 128.0, q.n, q.s, fl, m)
+			_strip("slide_body", 1 - q.i % 2, q.x, top - 256.0, q.n, q.s, fl, m)
+			_strip("slide_tail", 0, q.x, top - 384.0, q.n, q.s, fl, m)
+
+
+## ---- 寒息：本体呼出来的寒风，一阵一阵贴着地往外刮，越刮越宽；地上压暗的就是正在伤人的范围
+func _breath(w, e: Dictionary, now: float, front: bool) -> void:
+	var br = e.get("breath")
+	if not (br is Dictionary) or now < float(br.t0) or now > float(br.t0) + 3.0:
+		if not front:
+			breath = {}
+		return
+	if breath.get("t0", -1.0) != float(br.t0):
+		breath = {"t0": float(br.t0), "fill": Fill.new()}
+		breath.fill.cone(e.pos, float(br.a), deg_to_rad(50.0), 600.0, _h(e.pos), true)
+	var el: float = now - float(br.t0)
+	var half: float = deg_to_rad(lerpf(30.0, 50.0, el / 3.0))
+	var al: float = minf(minf(el / 0.15, 1.0), (3.0 - el) / 0.3)
+	if not front:
+		w.tb_flush()
+		breath.fill.put(g.wcv, sheet, half, 0.26 * al)
+	for i in 26:
+		var h0: int = absi(hash(Vector2i(i, 77)))
+		var u: float = el * (0.95 + 0.4 * float(h0 % 10) / 10.0) + float(h0 / 10 % 100) / 100.0
+		var h: int = absi(hash(Vector2i(i, int(u))))
+		var x: float = fmod(u, 1.0)
+		if u < 1.0 and x > el * 3.2:   # 刚开始吹：风头还没到那么远
+			continue
+		var a: float = float(br.a) + half * (float(h % 200) / 100.0 - 1.0) * 0.97
+		var p: Vector2 = e.pos + Vector2.from_angle(a) * (70.0 + 520.0 * x)
+		if (i % 3 == 0) != front:
+			continue
+		var m: float = al * minf(1.0, (1.0 - x) * 5.0)
+		if i % 4 == 1:
+			_spr("mist", 1 + int(x * 4.0), p, Vector2(20, 24), Color(_lit(p), m), h % 2 == 0)
+		else:
+			_gust(p, a, h / 200 % 2, Color(1, 1, 1, m))
+
+
+## 一阵白风：烘了五个方向，其余左右上下翻
+func _gust(p: Vector2, a: float, v: int, mod: Color) -> void:
+	var d := Vector2.from_angle(a)
+	var c: Array = CELLS.gust
+	var sz := Vector2(c[2], c[3]) * PX
+	var k: int = clampi(roundi(atan2(absf(d.y), absf(d.x)) / (PI / 8.0)), 0, 4)
+	g.wcv.draw_texture_rect_region(tx, Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(sz.x if d.x >= 0.0 else -sz.x, sz.y if d.y >= 0.0 else -sz.y)), Rect2(c[0] + c[2] * (k + 5 * v), c[1], c[2], c[3]), mod)
+
+
+## ---- 崩落：银凇先被压得一晃一晃地歪过去，最后 0.2 秒整棵砸下来，在雪里躺一下再碎。已经碎了的那棵先从雪里顶出来
+func _fells(fx, now: float, front: bool) -> void:
+	var c: Array = CELLS.felled
+	for s in fells:
+		if (s.p.y > g.ppos.y + 4.0) != front:
+			continue
+		var dx: float = cos(s.a)
+		var fl: bool = dx < 0.0
+		var end: int = clampi(roundi((atan2(sin(s.a), absf(dx)) + PI * 0.5) / (PI / 8.0)), 0, 8)
+		var m := _lit(s.p)
+		var foot: Vector2 = s.p + Vector2(0, -14)   # 树身的根（雪堆顶上）
+		var rem: float = s.t1 - now
+		var i := end
+		if s.hit < 0.0 and rem > 0.2:
+			var u: float = 1.0 if s.stood else clampf((now - s.t0) / 0.22, 0.0, 1.0)
+			var k: float = clampf(1.0 - (rem - 0.2) / 0.8, 0.0, 1.0)
+			var lean: float = 7.0 * k * k + (float(int(now * 24.0 + float(s.h)) % 2) if k > 0.45 else 0.0)
+			for j in 7:   # 一层一层往旁边错开：越靠树尖歪得越多
+				var y: float = 5.0 + 5.0 * float(j)
+				if y >= 5.0 + 36.0 * (1.0 - u):
+					var off: float = roundf(lean * pow(1.0 - (float(j) + 0.5) / 7.0, 1.5)) * (-1.0 if fl else 1.0)
+					g.wcv.draw_texture_rect_region(tx, Rect2(((foot / PX).floor() + Vector2(off - 23.0, y - 40.0 + 36.0 * (1.0 - u))) * PX, Vector2(-c[2] if fl else c[2], 5.0) * PX), Rect2(c[0], c[1] + y, c[2], 5.0), m)
+			continue
+		if s.hit < 0.0:
+			var u: float = clampf(1.0 - rem / 0.2, 0.0, 1.0)
+			i = roundi(float(end) * u * u)
+		elif now - s.hit > 0.3:
+			continue
+		var a: float = -PI * 0.5 + PI / 8.0 * float(i)
+		_spr("felled", i, foot + Vector2(cos(a) * (-1.0 if fl else 1.0), sin(a)) * 35.0, Vector2(23, 23), m, fl)
+	if front:
+		return
+	var keep: Array = []
+	for s in fells:
+		if s.hit < 0.0 and now > s.t1 + 0.2 or s.hit >= 0.0 and now > s.hit + 0.3:
+			if s.hit >= 0.0:   # 躺一下就碎：碎块沿树身散开
+				var d := Vector2.from_angle(s.a)
+				for j in 5:
+					_bits(fx, s.p + Vector2(0, -8) + d * (14.0 + 15.0 * float(j)), 2, "chip" if j % 2 == 0 else "lump", 90.0, 0.8)
+			continue
+		keep.append(s)
+	fells = keep
+
+
 ## ---- 冰桩（冰凌林）
 func _stakes(fx, e: Dictionary, now: float, front: bool) -> void:
 	for o in e.get("obst", []):
@@ -803,7 +1082,7 @@ func _bursts(now: float) -> void:
 
 ## 它倒下以后还有没有没画完的
 func busy() -> bool:
-	return not (hits.is_empty() and chips.is_empty() and mists.is_empty() and surges.is_empty() and groves.is_empty() and beams.is_empty() and river.is_empty()) or rope != null
+	return not (hits.is_empty() and chips.is_empty() and mists.is_empty() and surges.is_empty() and groves.is_empty() and beams.is_empty() and river.is_empty() and wave.is_empty() and slides.is_empty() and fells.is_empty()) or rope != null
 
 
 ## ---- 每帧三遍，都压在敌弹下面。它倒下以后 e 是空的，还在飞的碎块照样落完
@@ -811,7 +1090,11 @@ func busy() -> bool:
 func ground(fx, w, e: Dictionary, now: float) -> void:
 	var dt: float = clampf(now - last_t, 0.0, 0.1)
 	last_t = now
+	if sheet == null:
+		sheet = Fill.sheet(fx, fx.WPAL[WP][0])
 	_watch(fx, w, e, now)
+	_wave_tick(fx, e, now, dt)
+	_slide_tick(fx, e, now, dt)
 	w.tb_flush()
 	_river(fx, e, now)
 	_rope(fx, e, now)
@@ -821,9 +1104,13 @@ func ground(fx, w, e: Dictionary, now: float) -> void:
 ## 立着的、在队长身后的：预警上面、单位底下
 func mid(fx, w, e: Dictionary, now: float) -> void:
 	w.tb_flush()
+	_breath(w, e, now, false)
+	_slide(now, false)
 	_root(fx, e, now)
 	_coils(fx, now, false)
 	_crys(e, false)
+	_wave(now, false)
+	_fells(fx, now, false)
 	_grove(fx, now, false)
 	_stakes(fx, e, now, false)
 	if not e.is_empty():
@@ -843,6 +1130,10 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 	_grove(fx, now, true)
 	_stakes(fx, e, now, true)
 	_crys(e, true)
+	_slide(now, true)
+	_wave(now, true)
+	_fells(fx, now, true)
+	_breath(w, e, now, true)
 	_coils(fx, now, true)
 	if not e.is_empty():
 		_wind(e, now, true)

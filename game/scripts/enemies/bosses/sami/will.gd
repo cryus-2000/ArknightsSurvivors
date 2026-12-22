@@ -428,7 +428,7 @@ func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	e["sf_quiet"] = g.t + 4.0   # 雪帘让路（出手 → 余波结算后 1.5 秒）
-	var w := w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "雪浪", {"track": 0.3})
+	var w := w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "雪浪", {"track": 0.3, "wk": "wave"})
 	_body(e, 0.8, "surge", 3.7)   # 撑到浪推完
 	later(e, 0.8, func(): e["swave"] = {"t0": g.t, "a": float(w.ang), "o": e.pos, "hit": false})
 	# 12-16 §18：浪头推到 300 时从浪顶往前甩出一排 12 枚雪团（比浪快，飞在浪前面）
@@ -732,7 +732,7 @@ func _m_aval(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var i: int = order[k]
 		var x0: float = c.x - ar + lw * float(i)
 		var dur: float = 1.3 + 0.3 * float(k)
-		var w := w_line(e, PI * 0.5, ln, lw * 0.5 - 6.0, dur, 0.0, "雪崩" if k == 0 else "", {"lock": k == 0, "shake": 2.0 if k == 0 else 0.0})
+		var w := w_line(e, PI * 0.5, ln, lw * 0.5 - 6.0, dur, 0.0, "雪崩" if k == 0 else "", {"lock": k == 0, "shake": 2.0 if k == 0 else 0.0, "wk": "aval"})
 		w.pos = Vector2(x0 + lw * 0.5, _north(e) - 30.0)
 		lanes.append({"x0": x0, "x1": x0 + lw, "t0": g.t + dur})
 	_body(e, 1.3, "sigh", 0.9)   # 第一道崩下那一刻顶起来，撑到第四道
@@ -870,9 +870,10 @@ func _m_fall(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for t in e.trees:
 		var src: Vector2 = t.orig
 		var a: float = (g.ppos - src).angle()
-		var w := w_line(e, a, 160.0, 30.0, 1.0, 0.15, "崩落" if not any else "", {"lock": not any, "shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+		var w := w_line(e, a, 160.0, 30.0, 1.0, 0.15, "崩落" if not any else "", {"lock": not any, "shake": 2.5, "wk": "fell", "stood": float(t.dead_t) <= 0.0})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = src
 		t.dead_t = g.t
+		t["felled"] = g.t   # 只给画面：树是倒下去的，不是当场碎的
 		any = true
 	_body(e, 1.0, "sigh")
 	return 1.4
@@ -881,7 +882,7 @@ func _m_fall(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 寒息：白雾锥从北向南 3 秒内慢慢张大（60° → 100°），雾里每秒 4% + 寒冷
 func _m_breath(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
-	w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "寒息")
+	w_cone(e, a, PI / 6.0, 600.0, 0.8, 0.0, "寒息", {"wk": "breath"})
 	_body(e, 0.8, "surge", 3.0)   # 撑到吹完
 	e["breath"] = {"t0": g.t + 0.8, "a": a, "tick": 0.0}
 	return 1.2

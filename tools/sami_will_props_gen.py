@@ -9,7 +9,10 @@
   枝 sprout       本体脚下、圈里窜出来的枝条（四格长高）
   缠 coil / ring  缠在人腿上的藤（带雪带小冰晶）和缠住那一下的冰环
   眼 eye / flare  本体蓝冰里并排的两颗白四芒星；亮起来那一下两颗之间拉一道光
-  风 wind         绕着本体的寒风
+  风 wind / gust  绕着本体的寒风；吹出去的那一阵一阵（寒息）
+  浪 wave         枝条在雪底下往前拱、掀起来的一段雪浪（雪浪）：浪唇、背光的浪面、脚下翻着的雪块；wave_e 是收下去的那一头
+  崩 slide_*      一整股冲下来的雪（雪崩）：打头的浪 head、身后顺流的雪 body（上下能接）、散开的尾 tail
+  倒 felled       银凇倒下来（崩落）：树身绕着根转，从直立到倒向正南九格，往左倒 = 左右翻
   光 gaze         从那双眼睛落下来的冷光（能上下接）
   冰藤 root       砸断的粗藤，断口露着蓝冰芯
 
@@ -60,8 +63,15 @@ CELLS = {
     "gaze": [508, 296, 120, 32, 1],
     "coil_w": [628, 296, 52, 40, 1],
     "wind": [0, 368, 136, 40, 5],
+    "wave": [0, 408, 60, 42, 12],
+    "wave_e": [0, 450, 44, 42, 6],
+    "felled": [264, 450, 46, 46, 9],
+    "slide_head": [0, 496, 100, 60, 4],
+    "slide_body": [400, 496, 100, 64, 2],
+    "slide_tail": [600, 496, 100, 64, 1],
+    "gust": [0, 560, 64, 64, 10],
 }
-SIZE = (768, 408)
+SIZE = (768, 624)
 # 藤一节一节拼：16 个方向，每节的位移是整数格，接口才严丝合缝（will_canon.gd 的 STEP 同一张表）
 STEP = [(11, 0), (10, 4), (8, 8), (4, 10), (0, 11), (-4, 10), (-8, 8), (-10, 4), (-11, 0), (-10, -4), (-8, -8), (-4, -10), (0, -11), (4, -10), (8, -8), (10, -4)]
 
@@ -551,6 +561,216 @@ def root(i):
     return rim(im) if i == 1 else im
 
 
+def chunk(m, X, Y, x, y, r, seed, a, dark, line=0.95):
+    """一块带棱的碎雪：顶面受光、侧面背光，外头一道暗线把它和后面的雪分开"""
+    rng = np.random.default_rng(seed)
+    n = 5 + seed % 2
+    P = [(x + r * q * math.cos(t), y + r * q * 0.80 * math.sin(t)) for t, q in ((math.tau * (k + rng.uniform(-0.3, 0.3)) / n, rng.uniform(0.76, 1.16)) for k in range(n))]
+    d = np.full(X.shape, -1e9)
+    for (x0, y0), (x1, y1) in zip(P, P[1:] + P[:1]):
+        ln = math.hypot(x1 - x0, y1 - y0) + 1e-9
+        d = np.maximum(d, ((X - x0) * (y1 - y0) - (Y - y0) * (x1 - x0)) / ln)
+    m[d < line] = dark
+    q = d < 0
+    c = rng.uniform(-0.22, 0.10) * r
+    m[q] = a + 1
+    m[q & ((X - x) * rng.uniform(0.2, 0.6) + (Y - y) < c)] = a
+    m[q & ((X - x) * rng.uniform(0.5, 0.9) + (Y - y) > c + 0.62 * r)] = a + 2
+
+
+FACE = [(120, 138, 188), (88, 104, 156)]     # 浪面背光的两档
+
+
+def crest(m, X, Y, top, gy, lip, u, f, nf, seed, a=1):
+    """一道浪从正面看：浪顶到浪唇是亮的，唇下一道深影，浪面背光、往脚下渐亮。a = 白、淡蓝、灰蓝、影、深影 的起始编号"""
+    dep, bot = Y - top, top + lip
+    in_ = (dep > 0) & (Y < gy)
+    m[in_] = a + 2
+    m[in_ & (Y - bot < (gy - bot) * 0.62)] = a + 3
+    m[in_ & (Y - bot < 2.6 + 1.2 * np.sin(u * 9 + seed))] = a + 4
+    lp = in_ & (Y < bot)
+    m[lp] = a
+    m[lp & (Y > bot - 3.0 - 1.4 * np.sin(u * 13 + seed * 1.7 + math.tau * f / nf))] = a + 1
+    for q in range(4):                                        # 顺着往下淌的几道
+        x0 = -0.86 + 0.5 * q + 0.16 * math.sin(seed * 3.1 + q)
+        m[lp & (np.abs(u - x0 - 0.05 * np.sin(dep * 0.5)) < 0.022) & (dep > 2.2 + q % 2 * 2)] = a + 1
+    return in_
+
+
+def lobes(u, seed, f, nf, n=5):
+    """浪唇的下沿：几条长短不一往下探的舌头，三四格里往下淌一圈"""
+    rng = np.random.default_rng(seed)
+    v = np.zeros(u.shape)
+    for k in range(n):
+        c = -0.95 + 1.9 * (k + rng.uniform(0.2, 0.8)) / n
+        ph = (rng.uniform(0, 1) + f / nf) % 1.0
+        ln = rng.uniform(3.0, 6.5) * (0.45 + 0.75 * math.sin(math.pi * ph))
+        v = np.maximum(v, ln * np.clip(1 - np.abs(u - c) / rng.uniform(0.15, 0.26), 0, 1) ** 0.8)
+    return v
+
+
+def tumble(m, X, Y, x0, x1, gy, n, r0, r1, seed, f, nf, a, dark):
+    """浪脚下被推着滚的雪块"""
+    rng = np.random.default_rng(seed)
+    L = []
+    for q in range(n):
+        ph = (rng.uniform(0, 1) + f / nf) % 1.0
+        r = rng.uniform(r0, r1) * (0.75 + 0.35 * math.sin(math.pi * ph))
+        x = x0 + (x1 - x0) * (q + rng.uniform(0.25, 0.75)) / n
+        L.append((gy - r * 0.35 - 4.2 * math.sin(math.pi * ph) + rng.uniform(-0.8, 1.2), x, r, seed + 7 * q + 31 * f))
+    for y, x, r, sd in sorted(L):
+        chunk(m, X, Y, x, y, r, sd, a, dark, 0.7)
+
+
+def top_edge(im, m, w, h, col=INK):
+    """只在朝上、朝外的轮廓勾深边：一段叠一段的时候接成一整道浪，不会一格一格分开"""
+    al = im[:, :, 3] > 0
+    p = np.pad(al, 1)
+    ring = (p[2:, 1:-1] | ((p[1:-1, :-2] | p[1:-1, 2:]) & p[2:, 1:-1])) & ~al
+    im[ring] = (*col, 255)
+    return im
+
+
+def wave(i, end=False):
+    """枝条在雪底下往前拱，掀起来的一段雪浪（三格一圈）。end = 往左收下去的那一头。
+    依据：原作自然涌动起手那一下，本体脚下的雪被顶开，一片白扑出来，碎雪块往外飞，随后银灰的枝条窜出来"""
+    w, h = CELLS["wave_e" if end else "wave"][2:4]
+    X, Y = grid(w, h)
+    k, f = divmod(i, 3)
+    sd = 40 + 9 * k + (100 if end else 0)
+    cx, gy = w / 2, h - 6.0
+    half, H = (18.5, 24.0) if end else (26.5, 26.0)
+    u = (X - cx) / half
+    hump = 1 - 0.42 * np.abs(u) ** 2.4
+    if end:
+        hump = np.where(u < 0.25, 1 - 0.95 * np.clip((0.25 - u) / 1.25, 0, 1) ** 1.5, hump)
+    rng = np.random.default_rng(sd)
+    a1, a2 = rng.uniform(0, 6, 2)
+    top = gy - H * hump * (1 + 0.075 * np.sin(u * 5.2 + a1) + 0.045 * np.sin(u * 11 + a2 + 2.1 * f))
+    m = np.zeros(X.shape, int)
+    lip = H * hump * 0.40 + lobes(u, sd, f, 3, 3 if end else 5) * np.clip(hump, 0, 1)
+    q = crest(m, X, Y, top, gy, lip, u, f, 3, sd)
+    m[np.abs(u) > 1.0 - 0.05 * np.sin(Y * 1.1 + a1)] = 0
+    tumble(m, X, Y, cx - half * 0.98, cx + half * 0.98, gy + 1.5, 4 if end else 6, 2.4, 4.6, sd, f, 3, 1, 6)
+    im = vote(m, w, h, SNOW + FACE + [SNOW_INK], 0.42, edge=None, weight=[1, 1, 1, 1, 1, 0.95])
+    return top_edge(im, m, w, h, SNOW_INK if end else (30, 40, 70))
+
+
+def flow(X, Y, seed, per=64.0):
+    """顺着往下流的雪：竖着拉长的噪声，上下能接"""
+    rng = np.random.default_rng(seed)
+    v = np.zeros(X.shape)
+    for sx, sy, k in ((7.0, 32.0, 1.0), (3.6, 16.0, 0.55)):
+        nx, ny = int(math.ceil(X.max() / sx)) + 3, int(per / sy)
+        t = rng.uniform(-1, 1, (ny, nx))
+        gx, gyy = X / sx + 0.6 * np.sin(math.tau * Y / per + seed), Y / sy
+        x0, y0 = np.floor(gx).astype(int), np.floor(gyy).astype(int)
+        fx, fy = gx - x0, gyy - y0
+        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        g = lambda a, b: t[b % ny, np.clip(a, 0, nx - 1)]
+        v += k * ((g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy)
+    return v
+
+
+def flanks(X, Y, w, seed, per=64.0):
+    """雪道两侧毛糙的边：离边还有多远（负 = 外头），上下能接"""
+    a, b = (seed * 1.3) % 6, (seed * 2.7) % 6
+    L = 6.5 + 2.2 * np.sin(math.tau * Y / per * 2 + a) + 1.6 * np.sin(math.tau * Y / per * 5 + b)
+    R = 6.5 + 2.2 * np.sin(math.tau * Y / per * 2 + b + 1) + 1.6 * np.sin(math.tau * Y / per * 4 + a + 2)
+    return np.minimum(X - L, w - R - X)
+
+
+def slide(i, part):
+    """雪崩：一整股雪顺着道冲下来。head 四格一圈；body 上下能接；tail 越往后越散。三样的流纹是同一张，叠起来接得上"""
+    w, h = CELLS["slide_" + part][2:4]
+    X, Y = grid(w, h)
+    m = np.zeros(X.shape, int)
+    v = flow(X, Y, 3)
+    ed = flanks(X, Y, w, 5)
+    gy = h - 8.0
+    if part == "head":
+        u = (X - w / 2) / (w / 2 - 6.0)
+        top = gy - 31.0 * (1 - 0.30 * np.abs(u) ** 2.6) + 1.8 * np.sin(u * 6 + 1) + 1.2 * np.sin(u * 13 + math.tau * i / 4)
+        a = (Y <= top + 1) & (ed > 0)                          # 浪头后面接着身子
+    elif part == "tail":
+        t = 1 - Y / h                                          # 上头 = 最后面
+        a = (ed > 13 * t) & (np.clip(0.5 + 0.42 * flow(X * 1.5, Y, 12), 0, 1) > t * 0.92 - 0.10)
+    else:
+        a = ed > 0
+    m[a] = 2
+    m[a & (v > 0.30)] = 1
+    m[a & (v < -0.42)] = 3
+    m[a & (ed < 2.4)] = 3
+    m[a & (X > w / 2) & (ed < 3.4)] = 4
+    if part != "head":
+        rng = np.random.default_rng(60 + 3 * i + (part == "tail"))
+        for q in range(8 if part == "body" else 5):            # 浮在上头跟着冲的雪块
+            r = rng.uniform(2.4, 5.2)
+            x, y = rng.uniform(16, w - 16), rng.uniform(r + 3, h - r - 3) if part == "body" else rng.uniform(h * 0.45, h - r - 3)
+            chunk(m, X, Y, x, y, r, 300 + 11 * q + 5 * i, 1, 4, 0.8)
+    else:
+        lip = 12.0 * (1 - 0.3 * np.abs(u) ** 2) + lobes(u, 77, i, 4, 8) * 1.25
+        crest(m, X, Y, top, gy, lip, u, i, 4, 7)
+        m[(Y > top - 1.6) & (Y < top + 0.5) & (np.abs(u) < 0.96)] = 4      # 浪顶后面一道影，把浪头抬起来
+        m[(np.abs(u) > 1.0) & (Y > top)] = 0
+        tumble(m, X, Y, 7, w - 7, gy + 2.0, 11, 2.6, 5.6, 210, i, 4, 1, 6)
+    im = vote(m, w, h, SNOW + FACE + [SNOW_INK], 0.42, edge=None, weight=[1, 1, 1, 1, 1, 0.95])
+    al = im[:, :, 3] > 0
+    p = np.pad(al, 1)
+    side = (p[1:-1, :-2] | p[1:-1, 2:]) & ~al                  # 两侧勾深边；上下是接缝，不勾
+    im[side] = (*SNOW_INK, 255)
+    return im
+
+
+def gust(i):
+    """吹出去的一阵风：并排两三笔，头圆尾尖、弯成同一道弧，下沿一线淡蓝。五个方向（0、22.5、45、67.5、90 度），其余左右上下翻；各两种"""
+    w, h = CELLS["gust"][2:4]
+    X, Y = grid(w, h)
+    k, v = i % 5, i // 5
+    a = math.radians(22.5 * k)
+    x, y = (X - w / 2) * math.cos(a) + (Y - h / 2) * math.sin(a), -(X - w / 2) * math.sin(a) + (Y - h / 2) * math.cos(a)
+    m = np.zeros(X.shape, int)
+    for off, x0, ln, th in [[(-4.5, -24, 50, 2.6), (3.2, -30, 46, 1.8), (9.0, -12, 26, 1.2)], [(3.0, -30, 58, 2.7), (-5.2, -14, 32, 1.7)]][v]:
+        u = np.clip((x - x0) / ln, 0, 1)
+        yy = off + [5.5, -6.5][v] * np.cos((x + 3) / 21.0) - [3.0, -3.5][v]            # 几笔同一道弧
+        t = th * np.clip(u / 0.78, 0, 1) ** 0.75 * np.sqrt(np.clip((1 - u) / 0.10, 0, 1))
+        q = (x > x0) & (x < x0 + ln) & (np.abs(y - yy) < t)
+        m[q] = 2
+        m[q & (y - yy < t * 0.35) & (u > 0.16)] = 1
+        m[q & (np.abs(y - yy - 0.2) < 0.42) & (u > 0.2) & (u < 0.62)] = 2        # 一笔里头裂开一丝
+    for q in range(3):                                         # 跟着跑的几粒雪
+        rng = np.random.default_rng(31 * i + q)
+        m[np.hypot(x - rng.uniform(-20, 27), y - rng.uniform(-11, 11)) < rng.uniform(0.8, 1.4)] = 1
+    return vote(m, w, h, [(255, 255, 255), (170, 200, 230)], 0.40, edge=None)
+
+
+TREE = Image.open(os.path.join(ROOT, "game", "themes", "sami", "fx", "will", "rime_tree_lit.png")).convert("RGBA")
+TREE_FOOT = (11.5, 35.0)                                       # 树身和脚下雪堆分界的地方，绕着它转
+
+
+def felled(i):
+    """倒下来的银凇：现成的树图绕着根转 22.5 × i 度（0 = 直立，4 = 倒向正右，8 = 倒向正下），每个像素取占得最多的颜色，不糊。格子中心 = 树身中点"""
+    w, h = CELLS["felled"][2:4]
+    X, Y = grid(w, h)
+    a = math.radians(22.5 * i)
+    px, py = w / 2 - math.sin(a) * TREE_FOOT[1] / 2, h / 2 + math.cos(a) * TREE_FOOT[1] / 2      # 根在格子里的位置
+    dx, dy = X - px, Y - py
+    sx, sy = TREE_FOOT[0] + dx * math.cos(a) + dy * math.sin(a), TREE_FOOT[1] - dx * math.sin(a) + dy * math.cos(a)
+    src = np.array(TREE)
+    ix, iy = np.floor(sx).astype(int), np.floor(sy).astype(int)
+    ok = (ix >= 0) & (ix < src.shape[1]) & (iy >= 0) & (iy < TREE_FOOT[1])
+    col = np.where(ok[..., None], src[np.clip(iy, 0, src.shape[0] - 1), np.clip(ix, 0, src.shape[1] - 1)], 0)
+    im = np.zeros((h, w, 4), np.uint8)
+    for y in range(h):
+        for x in range(w):
+            q = col[y * SS:(y + 1) * SS, x * SS:(x + 1) * SS].reshape(-1, 4)
+            q = q[q[:, 3] > 127]
+            if len(q) >= SS * SS * 0.45:
+                v, n = np.unique(q[:, :3], axis=0, return_counts=True)
+                im[y, x] = (*v[n.argmax()], 255)
+    return im
+
+
 def mist(f):
     from sami_twin_props_gen import smoke
     return smoke(f, ((236, 243, 248), (196, 211, 223), (156, 176, 196), (222, 236, 246)), None)
@@ -604,7 +824,9 @@ def gaze(_i):
 
 SETS = {"spear_l": lambda i: spear("l", i), "spear_m": lambda i: spear("m", i), "spear_s": lambda i: spear("s", i), "chip": chip, "lump": lump, "eye": eye, "flare": flare, "stake": stake,
         "hit": hit, "vine_o": lambda i: vine(i, True), "vine_b": lambda i: vine(i, False), "tip_o": lambda i: tip(i, True), "tip_b": lambda i: tip(i, False), "twig": twig,
-        "sprout": sprout, "coil": coil, "coil_b": lambda i: coil(2, True), "coil_w": lambda i: rim(coil(2)), "ring": ring, "crys": crys, "root": root, "mist": mist, "wind": wind, "gaze": gaze}
+        "sprout": sprout, "coil": coil, "coil_b": lambda i: coil(2, True), "coil_w": lambda i: rim(coil(2)), "ring": ring, "crys": crys, "root": root, "mist": mist, "wind": wind, "gaze": gaze,
+        "wave": wave, "wave_e": lambda i: wave(i, True), "gust": gust, "felled": felled,
+        "slide_head": lambda i: slide(i, "head"), "slide_body": lambda i: slide(i, "body"), "slide_tail": lambda i: slide(i, "tail")}
 
 
 def main():
@@ -627,7 +849,7 @@ def main():
             assert im.shape == (h, w, 4), (name, im.shape)
             sheet[y:y + h, x + w * i:x + w * (i + 1)] = im
             al = im[:, :, 3] > 0
-            if name not in ("gaze",) and (al[:, 0].any() or al[:, -1].any() or al[0].any() or al[-1].any()):
+            if name != "gaze" and not name.startswith("slide") and (al[:, 0].any() or al[:, -1].any() or al[0].any() or al[-1].any()):
                 print("  %s 第 %d 格贴边" % (name, i))
     if a.preview:
         ys, xs = np.where(sheet[:, :, 3] > 0)

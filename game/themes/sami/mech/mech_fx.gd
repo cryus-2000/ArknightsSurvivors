@@ -5421,7 +5421,8 @@ func _fin_front(w, cv, now: float) -> void:
 		match str(e.type):
 			"will":
 				_will_quake(w, cv, e, now)
-				_will_wave(w, cv, e, now)            # 雪浪积雪墙（11-28）
+				if not wcanon.on():
+					_will_wave(w, cv, e, now)            # 雪浪积雪墙（11-28）
 				_will_curtain_front(w, cv, e, now)   # 北侧雪幕边界
 				var tu = e.get("tundra")
 				if tu is Dictionary and now >= float(tu.t0):
@@ -5457,7 +5458,7 @@ func _fin_front(w, cv, now: float) -> void:
 							if rng.randf() < 0.15:
 								_icefog(b.pos, Vector2(0, -8), 0.5, 22.0, 0.6)
 				var br = e.get("breath")
-				if br is Dictionary and now >= float(br.t0) and now < float(br.t0) + 3.0:
+				if br is Dictionary and now >= float(br.t0) and now < float(br.t0) + 3.0 and not wcanon.on():
 					# 寒息：白雾锥从北往南慢慢张大（雾团顺着锥飘出去，锥边冒雪粒）
 					var kb: float = (now - float(br.t0)) / 3.0
 					var half: float = deg_to_rad(lerpf(30.0, 50.0, kb))
@@ -5581,6 +5582,8 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 		var dt0: float = float(t.dead_t)
 		if dt0 > 0.0 and float(t.get("fx_dead", -1.0)) != dt0:
 			t["fx_dead"] = dt0
+			if wcanon.on() and float(t.get("felled", -1.0)) == dt0:
+				continue   # 崩落：整棵倒下去再碎（will_canon._fells）
 			var tp: Vector2 = t.pos
 			_shatter("rime_tree", tp, 1.0, 300.0)   # 银凇贴图按 Voronoi 碎块炸开（pixgen 像素贴图，docs/401 §21）
 			glows.append([tp + Vector2(0, -30), now, 140.0])   # 照地光（不计）
@@ -9085,7 +9088,7 @@ func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
 ## 圆形走 _blast_warn（椭圆，同 telegraph 地面距离判定）
 ## soft（处刑 / 国度猎斩的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
 ## 倒计时靠墨色加深，最后 0.15 秒带里冒几粒暗红余烬（不闪亮边）
-func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false) -> void:
+func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false, bare := false) -> void:   # bare = 实底另画，这里只画边
 	if soft:
 		L = maxf(L, 80.0)   # 12-02 协调人：队长贴近时刑道最短也要有约 80 px 看得见
 	var p: Vector2 = t.pos
@@ -9100,7 +9103,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 		al *= 0.4   # 12-09 协调人审木裂：大扇形 / 矩形灰黑实底压暗半屏 → 对齐水月 Boss 预警填充（约 0.2–0.3），边 + 裂纹不变
 	# 实底：26 px 格撒墨团，按到边的距离缩小（不溢出判定边太多）
 	_ensure_blobs()
-	if not ink_blob.is_empty():
+	if not ink_blob.is_empty() and not bare:
 		var st := 26.0
 		if kind == "cone":
 			var r: float = float(t.r)
@@ -9909,7 +9912,7 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 				if al > 0.03:
 					cv.draw_texture_rect_region(atl, Rect2(Vector2(bx, y), Vector2(96.0, y2 - y)), Rect2(Vector2(float(ti) * 48.0, 64.0), Vector2(48.0, (y2 - y) * 0.5)), Color(1, 1, 1, al))
 				y = y2
-	if amp < 0.03:
+	if amp < 0.03 or wcanon.on():   # 照原作改的那版只留刨痕，雪由 will_canon.gd 画
 		return el < run + 2.6
 	# 雪团（12-09 协调人审 v4b：要「一整股压下来」）：每 22 px 一列，前沿逐列算一次（判定前沿 + 样张波动 + 树前堆弧）；
 	# 前排连成一整条横贯雪道（单团约 1.6 倍、相互叠 4 层），身后 0.5 秒行程（约 310 px）每 20 px 一排把道填满，往尾部渐小渐稀散开

@@ -1,0 +1,92 @@
+extends RefCounted
+## 大块预警的实底做成一张网，一次提交。撒法、大小、浓淡同 mech_fx._area_warn（26 像素一格撒墨团，靠边的缩小）；
+## 那边一团一次 draw_texture_rect，四条雪道同时在就是一千多次，这里先把 4 种墨团 × 5 档浓淡烘在一张图上，整张网共用一个颜色。
+
+const ST := 26.0
+
+const N := 24   # 墨团贴图边长
+
+var pts := PackedVector2Array()
+
+var uv := PackedVector2Array()
+
+var idx := PackedInt32Array()
+
+var keys := PackedFloat32Array()   # 每团什么时候露出来，小的在前
+
+var ang := INF                     # 按哪个朝向撒的（跟着人转的扇形要重撒）
+
+
+## 4 种墨团 × 5 档浓淡，c = 实底颜色
+static func sheet(fx, c: Color) -> Texture2D:
+	var im := Image.create(N * 4, N * 5, false, Image.FORMAT_RGBA8)
+	for j in 4:
+		var b: Image = fx._ink_blob_bake(3301 + j * 17).get_image()
+		for y in N:
+			for x in N:
+				var a: float = b.get_pixel(x, y).a
+				if a > 0.0:
+					for v in 5:
+						im.set_pixel(j * N + x, v * N + y, Color(c, a * (0.75 + 0.125 * float(v))))
+	return ImageTexture.create_from_image(im)
+
+
+## 扇形：by_side = 按离中线多远露出来（越张越大的那种），否则从尖往外露
+func cone(p: Vector2, a0: float, half: float, r: float, sd: int, by_side := false) -> void:
+	ang = a0
+	var l: Array = []
+	var n: int = int(ceil(r / ST))
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var h: int = absi(hash(Vector2i(sd + ix * 31, iy)))
+			var off := Vector2(float(ix) * ST + float(h % 11) - 5.0, float(iy) * ST + float((h >> 4) % 11) - 5.0)
+			var ln: float = off.length()
+			var da: float = absf(angle_difference(off.angle(), a0)) if ln > 1.0 else 0.0
+			if ln > r or da > half:
+				continue
+			var edge: float = r - ln if by_side else minf(r - ln, ln * sin(half - da) + 8.0)
+			var sz: float = minf(ST * (2.1 + float((h >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / r), edge * 2.0 + 14.0)
+			if sz >= 8.0:
+				l.append([da + 14.0 / maxf(ln, 14.0) if by_side else ln / r, p + off, sz, h])
+	_build(l)
+
+
+## 长条：从起点往前露
+func line(p: Vector2, a0: float, L: float, hw: float, sd: int) -> void:
+	ang = a0
+	var d := Vector2.from_angle(a0)
+	var nv := d.orthogonal()
+	var l: Array = []
+	var nw: int = int(ceil(hw / ST))
+	for iu in range(0, int(L / ST) + 1):
+		for iv in range(-nw, nw + 1):
+			var h: int = absi(hash(Vector2i(sd + iu * 31, iv)))
+			var u: float = clampf(float(iu) * ST + float(h % 11) - 5.0, 0.0, L)
+			var v: float = clampf(float(iv) * ST + float((h >> 4) % 11) - 5.0, -hw, hw)
+			var sz: float = minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), minf(hw - absf(v), minf(u, L - u) + 10.0) * 2.0 + 14.0)
+			if sz >= 8.0:
+				l.append([float(iu) * ST / L, p + d * u + nv * v, sz, h])
+	_build(l)
+
+
+func _build(l: Array) -> void:
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for a in [pts, uv, idx, keys]:
+		a.clear()
+	for q in l:
+		var h: int = q[3]
+		var tl: Vector2 = ((q[1] as Vector2 - Vector2(q[2], q[2]) * 0.5) / 2.0).round() * 2.0
+		var u := Vector2(float(h % 4) / 4.0, float((h >> 12) % 5) / 5.0)
+		var b: int = pts.size()
+		for o in [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]:
+			pts.append(tl + o * float(q[2]))
+			uv.append(u + o * Vector2(0.25, 0.2))
+		idx.append_array(PackedInt32Array([b, b + 1, b + 2, b, b + 2, b + 3]))
+		keys.append(q[0])
+
+
+## 露到 upto 为止，al = 浓度
+func put(cv, tx: Texture2D, upto: float, al: float) -> void:
+	var n: int = keys.bsearch(upto, false)
+	if n > 0 and al > 0.0:
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx if n == keys.size() else idx.slice(0, n * 6), pts, PackedColorArray([Color(1, 1, 1, al)]), uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
