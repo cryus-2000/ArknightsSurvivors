@@ -80,7 +80,8 @@ static func _sk_lite() -> bool:
 
 
 static func _sk_mesh_on(pv: P, cv) -> bool:
-	return not (pv.g.opt_old & pv.g.OPT_SKMESH) and not pv._sk_test and cv is BatchCanvas and cv.mesh_ok()
+	var g = pv.g   # 另两个旧写法的开关置位时也不存（建网格会用到它们）：拿它们量耗时，差里就含整块存下来省的那部分；只比画面就两边都带上 OPT_SKMESH
+	return not (g.opt_old & (g.OPT_SKMESH | g.OPT_SKDOM | g.OPT_SKARC)) and not pv._sk_test and cv is BatchCanvas and cv.mesh_ok()
 
 
 static func _sk_keep(pv: P, key: Array, m) -> void:
@@ -1135,7 +1136,7 @@ static func _sk_pillar(pv: P, ci, foot: Vector2, W: int, H: float, f: int) -> vo
 	var px: float = g.PX
 	var x0: float = foot.x - float(W / 2) * px
 	var steps: int = maxi(1, int(H / (px * 4.0)))
-	if not (g.opt_old & g.OPT_SKMESH):   # 同色的相邻格子合成一块画（原来一根柱子约 400 格）
+	if not (g.opt_old & g.OPT_SKMESH):   # 同色的相邻格子合成一块画（原来最粗的一根柱子 300 格上下）
 		var full: int = maxi(1, steps - 2) if steps > 3 else steps   # 下面这些段一样亮，只有最上面两段变淡
 		for run in _sk_pillar_runs(W, f):
 			var rx: float = x0 + float(run[0]) * px
