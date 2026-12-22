@@ -276,7 +276,8 @@ static func _draw_fx(wv: W) -> void:
 					continue   # docs/139 §8：敌方结算后的装饰环（伤害已结算，不是预警）不画
 				var rr: float = f.r * (1.15 - a * 0.3)
 				if fxu:   # 贴着地面往外推的几段像素弧，不画正圆细环
-					FxU.arcs(wv, f.pos, rr, Color(f.col.r, f.col.g, f.col.b, minf(1.0, a * 1.2)), wv.ground_y(), int(f.pos.x) + int(f.pos.y))
+					var ab: float = FxU.beat(f)
+					FxU.arcs(wv, f.pos, f.r * (1.15 - ab * 0.3), Color(f.col.r, f.col.g, f.col.b, minf(1.0, ab * 1.2)), wv.ground_y(), int(f.pos.x) + int(f.pos.y))
 					continue
 				g.wcv.draw_arc(f.pos, rr, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.9), 4.0)
 				g.wcv.draw_arc(f.pos, rr - 6.0, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.35), 2.0)
@@ -369,6 +370,8 @@ static func _draw_fx(wv: W) -> void:
 				var c: Color = f.col
 				if fxu:   # 硬边火团 + 断开的弧（原来是两张平涂圆片 + 一圈细环）
 					var es: int = int(f.pos.x) + int(f.pos.y)
+					a = FxU.beat(f)
+					k = 1.0 - a
 					FxU.puff(g.wcv, f.pos, f.r * (0.3 + 0.7 * k), Color(c.r * 2.2, c.g * 1.8, c.b * 1.2, minf(1.0, 0.75 * a)), es)
 					FxU.puff(g.wcv, f.pos, f.r * 0.5 * a, Color(2.8, 2.4, 1.6, a), es + 1)
 					if not f.get("op_hit", false):

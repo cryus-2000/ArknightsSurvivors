@@ -220,7 +220,14 @@ func tris(p: PackedVector2Array, c: PackedColorArray) -> void:
 ## 已展开的单色模板：只平移顶点，颜色仍随本帧的呼吸 / 闪光变化。
 func translated_solid(p: PackedVector2Array, center: Vector2, col: Color) -> void:
 	pts.append_array(Transform2D(0.0, center) * p)
-	_fill(p.size(), col)
+	var n: int = p.size()
+	if n > 384:   # 长短不一的大块（特效统一的像素弧）：填色数组不按长度存，免得每种长度各留一份
+		var c := PackedColorArray()
+		c.resize(n)
+		c.fill(col)
+		cols.append_array(c)
+		return
+	_fill(n, col)
 
 
 ## 模板缓存（docs/50 §24，10-30）：circle_n / ring_n 每个顶点一次 GDScript 循环（圆 10–14 段约 10–14 µs、环 16 段约 20 µs），

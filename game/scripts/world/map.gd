@@ -8,6 +8,7 @@ const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const Bal = preload("res://scripts/core/balance.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 
 var g                              # Game (Node2D)
 var id := ""
@@ -1626,8 +1627,11 @@ func draw_mire(m: Dictionary) -> void:
 	var ek: float = g.world.env_dim   # docs/251 V10（render/crowd_env_dim）：怪群密集时溟痕本体压暗（判定圈不压）；关时恒 1
 	if mire_v2:
 		draw_mire_cells(_mire_disc(m), int(t * 2.0 + m.seed) % 2, Color(ek, ek, ek, a))
-		if not g.world.fxu:   # 特效统一（docs/451 §1）：溟痕格子本来就占满这个半径，外面不再描一圈细环
-			g.world.tb_ring(m.pos, m.r, 1.5, Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint(), 36)
+		var rc: Color = Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint()
+		if g.world.fxu:   # 特效统一（docs/451 §1）：和灯标同款的虚线，压成判定用的椭圆（combat.ground_d）；段间空一半，深一点才看得清
+			FxU.dash(g.world, m.pos, m.r, Color(rc.r, rc.g, rc.b, rc.a * 1.6), g.world.ground_y())
+		else:
+			g.world.tb_ring(m.pos, m.r, 1.5, rc, 36)
 		return
 	var mt: Texture2D = tex.get(mire_cfg().get("tex", "terrain_mire"))
 	if mt != null:

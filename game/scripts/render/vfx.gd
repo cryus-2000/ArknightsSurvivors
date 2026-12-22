@@ -1533,6 +1533,8 @@ func elite_entrance(e: Dictionary) -> void:
 	var c := Color(1.0, 0.3, 0.72)
 	if _wv().fxu:   # 特效统一：四段断开的洋红弧往外推 + 五道高低不一的竖光；帧条里的同心圈和放射线不画
 		var gu: float = _wv().ground_y()
+		k = floorf(age * 15.0) / 15.0 / 0.9   # 按每秒 15 拍跳格
+		a = 1.0 - k
 		var ru: float = r * 1.1 + 70.0 * (1.0 - (1.0 - k) * (1.0 - k))
 		FxU.arcs(_wv(), pos + Vector2(0, 2), ru, Color(c.r * 1.5, c.g * 1.2, c.b * 1.5, minf(1.0, a * 1.4)), gu, key)
 		for q in 5:

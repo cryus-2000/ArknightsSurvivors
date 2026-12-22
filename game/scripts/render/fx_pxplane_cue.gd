@@ -48,7 +48,8 @@ static func push(r, o, d: Dictionary) -> void:
 	elif (sh == "ring" or sh == "in") and base.r >= 120.0 and Bal.v("fx/ring_lite", 0.0) > 0.0:   # docs/450：半径 120 以上的提示环（外扩 / 往里收）一律留断口、短一点，不画完整的大椭圆
 		base["gap"] = 0.35
 		base["life"] = minf(base.life, 0.28)
-	if (sh == "ring" or sh == "in") and r.g.world != null and r.g.world.fxu:   # 特效统一（docs/451 §1）：提示环一律剩三段弧（不是一圈虚线）；缺口只有两种摆法，环身的模板才存得住
+	if (sh == "ring" or sh == "in") and not d.get("zone", false) and r.g.world != null and r.g.world.fxu:   # 特效统一（docs/451 §1）：提示环一律剩三段弧（不是一圈虚线）；缺口只有两种摆法，环身的模板才存得住。
+		# zone = 每跳画一次的伤害区（凯尔希「余焰」）：那是范围，照画整圈
 		base["gap"] = -1.0
 		base["gs"] = int(base.seed) & 1
 	if d.has("glow"):   # 可选：进光学发光层的颜色（缺省主色）；a = 0 不进
@@ -165,6 +166,9 @@ static func floor_layer(r, o) -> void:
 
 static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int, cols: Array = [], gap := 0.0, gcol: Color = Color(-1, 0, 0)) -> void:
 	var px: float = r.g.PX
+	var sy: float = _sy(gap)
+	if gap < 0.0:
+		rr = maxf(px, roundf(rr / px) * px)   # 半径取整到一格：同样的模板才能反复用
 	var n: int = maxi(12, int(TAU * rr / px))
 	var dk: Color = col.darkened(0.55) if cols.size() < 3 else cols[0]
 	var mc: Color = col if cols.size() < 3 else cols[1]
@@ -196,7 +200,7 @@ static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int,
 		if gap != 0.0 and _off(i, n, seed, gap):
 			continue
 		var ang: float = TAU * float(i) / float(n)
-		var dv := Vector2(cos(ang), sin(ang) * _sy(gap))
+		var dv := Vector2(cos(ang), sin(ang) * sy)
 		if bat:
 			k = _qpx(pts, cls, k, c + dv * (rr + px), px, dk)
 			k = _qpx(pts, cls, k, c + dv * rr, px, mc)
@@ -226,11 +230,12 @@ static func _ring_fast(r, ci, c: Vector2, rr: float, n: int, px: float, dk: Colo
 	var dk_key: int = n if gap >= 0.0 else -n
 	var dirs = _dirs.get(dk_key)
 	if dirs == null:
+		var sy: float = _sy(gap)
 		dirs = PackedVector2Array()
 		dirs.resize(n)
 		for i in n:
 			var ang: float = TAU * float(i) / float(n)
-			dirs[i] = Vector2(cos(ang), sin(ang) * _sy(gap))
+			dirs[i] = Vector2(cos(ang), sin(ang) * sy)
 		_dirs[dk_key] = dirs
 	var pts := PackedVector2Array()
 	var cls := PackedColorArray()
@@ -319,11 +324,12 @@ static func _ring_pat(r, ci, c: Vector2, rr: float, n: int, px: float, cols: Arr
 		ci.add_solid(at * (pat[m] as PackedVector2Array), P[m])
 	if a > 0.5 and gcol.a > 0.0:
 		var gl := 0
+		var sy: float = _sy(gap)
 		var i: int = seed % 9
 		while i < n and gl < 8:
 			if gap == 0.0 or not _off(i, n, seed, gap):
 				var ang: float = TAU * float(i) / float(n)
-				r._glow(c + Vector2(cos(ang), sin(ang) * _sy(gap)) * rr, gcol)
+				r._glow(c + Vector2(cos(ang), sin(ang) * sy) * rr, gcol)
 				gl += 1
 			i += 9
 
@@ -331,13 +337,14 @@ static func _ring_pat(r, ci, c: Vector2, rr: float, n: int, px: float, cols: Arr
 ## 以原点为圆心的一圈：每层一个三角形表（同一行连着的格子合成横条；同层不重叠，次序无所谓）
 static func _ring_bake(rr: float, n: int, px: float, lt_on: bool, seed: int, gap: float) -> Array:
 	var out: Array = []
+	var sy: float = _sy(gap)
 	for rad in ([rr + px, rr, rr - px] if lt_on else [rr + px, rr]):
 		var rows := {}   # 行 y → {x: true}
 		for i in n:
 			if gap != 0.0 and _off(i, n, seed, gap):
 				continue
 			var ang: float = TAU * float(i) / float(n)
-			var q: Vector2 = (Vector2(cos(ang), sin(ang) * _sy(gap)) * float(rad) / px).round()
+			var q: Vector2 = (Vector2(cos(ang), sin(ang) * sy) * float(rad) / px).round()
 			if not rows.has(int(q.y)):
 				rows[int(q.y)] = {}
 			rows[int(q.y)][int(q.x)] = true
