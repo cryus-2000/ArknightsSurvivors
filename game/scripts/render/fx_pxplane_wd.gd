@@ -139,6 +139,11 @@ const FOG5_LO := Color(0.34, 0.05, 0.05)
 const SMOKE_C := Color(0.3, 0.08, 0.07)
 var _fog_puffs := -1
 
+## 雾和烟换不换成硬边雾团。「体积雾 + 烟团」是用户 11-06 选定的，特效统一（fx/unify = 1）不动它；= 2 才连它一起换，要用户另外点头
+func _fog_px() -> bool:
+	return g.world.fxu and Bal.v("fx/unify", 0.0) > 1.5
+
+
 func _fog_v() -> int:
 	return int(Bal.v("fx/wd_fog_v", 1.0))
 
@@ -158,7 +163,7 @@ func _draw_fogs_v5(o, cv) -> void:
 	var now: float = g.t
 	_fogs = _fogs.filter(func(F): return now - float(F.t0) < float(F.life) * 1.6)
 	var np: int = _puff_n()
-	var fu: bool = g.world.fxu   # 特效统一：同样的团数、位置、颜色，平涂圆片换成硬边雾团
+	var fu: bool = _fog_px()   # 换的话：同样的团数、位置、颜色，平涂圆片换成硬边雾团
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue
@@ -207,7 +212,7 @@ func _draw_smoke(o, cv) -> void:
 	if Bal.v("fx/wd_smoke", 0.0) <= 0.0:
 		return
 	var now: float = g.t
-	var fu: bool = g.world.fxu
+	var fu: bool = _fog_px()
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue

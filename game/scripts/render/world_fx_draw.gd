@@ -683,7 +683,11 @@ static func _draw_fx(wv: W) -> void:
 				var dbc: Color = f.get("bcol", Color(1.0, 0.95, 1.0))   # 专属色系（亮 → 本色 → 暗），核心不再白闪
 				if el < 0.3:
 					var ck: float = el / 0.3
-					g.wcv.draw_circle(f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55))
+					if fxu:   # 硬边亮团，和帧条同一拍子换大小
+						ck = floorf(el * 15.0) / 4.5
+						FxU.puff(g.wcv, f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55), int(f.pos.x) + int(f.pos.y))
+					else:
+						g.wcv.draw_circle(f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55))
 				var cols := [Color(dbc.r * 0.5 + 0.7, dbc.g * 0.5 + 0.7, dbc.b * 0.5 + 0.7), Color(dbc.r * 1.2, dbc.g * 1.2, dbc.b * 1.2), Color(dbc.r * 0.6, dbc.g * 0.6, dbc.b * 0.6)]
 				if fxu:
 					var de: float = 1.0 - pow(1.0 - clampf(el / 0.9, 0.0, 1.0), 3.0)

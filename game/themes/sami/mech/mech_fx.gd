@@ -17,6 +17,8 @@ const Game = preload("res://scripts/game.gd")
 
 const D = preload("res://scripts/data.gd")
 
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素圆片（特效统一，docs/451 §1）
+
 const FX_DIR := "res://themes/sami/fx/"
 
 const PX := 2.0
@@ -9717,10 +9719,14 @@ func _collapse_hole(w, cv, p: Vector2, el: float, dur: float) -> void:
 		return
 	var gy: float = g.combat.GROUND_Y
 	w.tb_flush()
-	cv.draw_set_transform(p, 0.0, Vector2(1.0, gy))
-	cv.draw_circle(Vector2.ZERO, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8))
-	cv.draw_circle(Vector2.ZERO, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95))
-	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if w.fxu:   # 特效统一（docs/451 §1）：同样大小、同样颜色的硬边像素椭圆
+		PxShape.disc(cv, p, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8), gy)
+		PxShape.disc(cv, p, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95), gy)
+	else:
+		cv.draw_set_transform(p, 0.0, Vector2(1.0, gy))
+		cv.draw_circle(Vector2.ZERO, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8))
+		cv.draw_circle(Vector2.ZERO, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95))
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for arm in 3:
 		var prev := Vector2.INF
 		for i in 10:

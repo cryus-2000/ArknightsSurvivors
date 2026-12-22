@@ -146,8 +146,9 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 		var hh: float = maxf(e.r, (foot.y - top.y - 18.0) / 2.0) * 1.15
 		var br: float = 0.5 + 0.5 * sin(g.t * 9.0)
 		if wv.fxu:   # 特效统一：硬边像素环，不铺平涂圆片，也不画往里收的同心圈
-			PxShape.ring(g.wcv, cc, hh, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
-			PxShape.ring(g.wcv, cc, hh, 4.0, Color(1.8, 1.4, 0.5, 0.6 + 0.4 * br), 1.0, 0.0, 4, int(e.id))
+			PxShape.ring_tb(wv.ring_b, cc, hh, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+			PxShape.ring_tb(wv.ring_b, cc, hh, 4.0, Color(1.8, 1.4, 0.5, 0.6 + 0.4 * br), 1.0, 0.0, 4, int(e.id))
+			wv.ring_b.flush(g.wcv)
 		else:
 			g.wcv.draw_circle(cc, hh, Color(1.6, 1.2, 0.4, 0.07 + 0.06 * br))
 			g.wcv.draw_arc(cc, hh, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.35 * br), 2.5)

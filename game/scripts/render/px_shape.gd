@@ -72,7 +72,7 @@ static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, r
 	var base = _ang.get(key)
 	if base == null:
 		if _ang.size() > 512:
-			_ang.clear()
+			_ang.erase(_ang.keys()[0])   # 满了只丢最早的一条，不整表重算
 		base = PackedFloat64Array()
 		base.resize(n)
 		for i in n:

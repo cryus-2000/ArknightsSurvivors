@@ -3340,6 +3340,11 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		pass
 	if e.get("under", false):
 		# 潜行中：只画地面波纹与影子
+		if fxu:   # 特效统一：硬边像素椭圆 + 断开的几段弧
+			PxShape.disc(g.wcv, e.pos + Vector2(0, 4), e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6), 0.45)
+			FxU.arcs(self, e.pos + Vector2(0, 4), e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), Color(0.7, 0.5, 1.0, 0.5), 0.45, int(e.id))
+			tb_flush()
+			return
 		g.wcv.draw_set_transform(e.pos + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
 		g.wcv.draw_circle(Vector2.ZERO, e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6))
 		g.wcv.draw_arc(Vector2.ZERO, e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), 0.0, TAU, 20, Color(0.7, 0.5, 1.0, 0.5), 2.0)
@@ -3378,8 +3383,9 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
 		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
-			PxShape.ring(g.wcv, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
-			PxShape.ring(g.wcv, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
+			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
+			ring_b.flush(g.wcv)
 		else:
 			g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
 			g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
@@ -3555,7 +3561,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
 		var hb: float = _heartbeat(e)
 		sq *= 1.0 + 0.1 * hb
-		g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
+		if fxu:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
+			FxU.puff(g.wcv, e.pos, e.r * (1.3 + 0.5 * hb) * 1.25, Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb), int(e.id))
+		else:
+			g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
 		if not Cfg.outline and g.tex.has(name + "_white"):
 			_spr_outline(name, frames, frame, bpos, sc, flip, Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.8), anc, sq)
 	var srim = e.get("sfx_rim")   # 主题机制要求的本体描边（萨米意志震落跪地：金色描边 + 心跳 = 现在去打，themes/sami/mech/mech_fx._will_quake 写，纯画面）
@@ -4195,6 +4204,7 @@ func _tide_trail(b: Dictionary) -> void:
 var weak_marks: Array = []      # 本帧敌人弱点菱形 [位置, 颜色]
 var _tbb := TriBatch.new()   # 无贴图图形批（docs/101 B4 ③：几何与次序照旧，存储 / 提交统一走 TriBatch）
 var _tbb_minw := _tbb_minw_init()
+var ring_b := TriBatch.new()   # 特效统一：Boss 护盾 / 装填的像素环（PxShape.ring_tb），画完当场提交，不和上面那批混
 
 func _tbb_minw_init() -> bool:
 	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
