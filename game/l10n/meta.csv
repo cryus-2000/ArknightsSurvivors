@@ -169,19 +169,19 @@ meta.cards.passives.squad_crit.desc,Squad Operator skill power +10%,全体オペ
 meta.cards.passives.pierce.name,Pierce,貫通,관통,贯穿,模型,,自译,自译
 meta.cards.passives.pierce.desc,Ranged normal attacks pierce 2 additional enemies.,遠距離通常攻撃はさらに敵を2体貫通する。,원거리 일반 공격이 적 2명을 추가로 관통.,远程普攻可再穿透 2 名敌人。,模型,,自译,自译
 meta.cards.passives.splash.name,Splash,拡散,확산,扩散,模型,,自译,自译
-meta.cards.passives.splash.desc,"When normal attacks from Melee Extended Range, Stationary Summon, and Crowd-Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,校对,校对：漏译“驻场”（Stationary），需与 p12 保持术语一致。,自译,自译
+meta.cards.passives.splash.desc,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.chain.name,Chain,連鎖,연쇄,连锁,模型,,自译,自译
-meta.cards.passives.chain.desc,"Normal attacks from Multi-Projectile Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,校对,校对：“多弹”翻译前后不一致，应与 p10 统一为 Multi-Projectile。,自译,自译
+meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_melee.name,Melee · Expansion,近距離・拡域,근거리·범위 확장,近战·扩域,模型,,自译,自译
-meta.cards.passives.lane_melee.desc,Melee Extended Range Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,模型,,自译,自译
+meta.cards.passives.lane_melee.desc,Melee Range Expansion Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_multi.name,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,多弹·连射,模型,,自译,自译
-meta.cards.passives.lane_multi.desc,Multi-Projectile Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,多弹火力干员攻击速度 +10%,模型,,自译,自译
+meta.cards.passives.lane_multi.desc,Multi-Shot Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,多弹火力干员攻击速度 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_summon.name,Summon · Co-Strike,召喚・協撃,소환·협공,召唤·协击,模型,,自译,自译
-meta.cards.passives.lane_summon.desc,Stationary Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,召唤驻场干员的追击与召唤物伤害 +10%,模型,,自译,自译
+meta.cards.passives.lane_summon.desc,Persistent Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,召唤驻场干员的追击与召唤物伤害 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_control.name,Control · Extension,牽制・遅延,제어·지연,控场·延时,模型,,自译,自译
 meta.cards.passives.lane_control.desc,"Stun, Bind, and Slow duration +15%",スタン、バインド、減速の継続時間+15%,"기절, 속박, 감속 지속 시간 +15%",眩晕、束缚、减速的持续时间 +15%,模型,,自译,自译
 meta.cards.passives.lane_weak.name,Weakness · Insight,弱点・洞察,약점·통찰,弱点·洞察,模型,,自译,自译
-meta.cards.passives.lane_weak.desc,Weakness Harvesting Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,弱点收割干员的弱点伤害额外 +10%,模型,,自译,自译
+meta.cards.passives.lane_weak.desc,Weakness Harvest Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,弱点收割干员的弱点伤害额外 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_shield.name,Shield · Charge,シールド値・充填,실드·충전,护盾·充能,模型,,自译,自译
 meta.cards.passives.lane_shield.desc,Leader Shield generation interval -8%,リーダーのシールド値生成間隔-8%,리더 실드 생성 간격 -8%,队长护盾生成间隔 -8%,模型,,自译,自译
 meta.cards.fillers.0.name,First Aid Supplies,応急処置補給,응급처치 보급,急救补给,模型,,自译,自译
@@ -403,18 +403,18 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 贯穿,Pierce,貫通,관통,,原文键,模型,自译,自译
 远程普攻可再穿透 2 名敌人。,Ranged normal attacks pierce 2 additional enemies.,遠距離通常攻撃はさらに敵を2体貫通する。,원거리 일반 공격이 적 2명을 추가로 관통.,,原文键,模型,自译,自译
 扩散,Splash,拡散,확산,,原文键,模型,自译,自译
-近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,"When normal attacks from Melee Extended Range, Stationary Summon, and Crowd-Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",,原文键,校对,自译,自译
-多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Projectile Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,校对,自译,自译
+近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",,原文键,人改,自译,自译
+多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译,自译
 近战·扩域,Melee · Expansion,近距離・拡域,근거리·범위 확장,,原文键,模型,自译,自译
-近战扩域干员攻击范围 +12%,Melee Extended Range Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,模型,自译,自译
+近战扩域干员攻击范围 +12%,Melee Range Expansion Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,人改,自译,自译
 多弹·连射,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,,原文键,模型,自译,自译
-多弹火力干员攻击速度 +10%,Multi-Projectile Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,,原文键,模型,自译,自译
+多弹火力干员攻击速度 +10%,Multi-Shot Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,,原文键,人改,自译,自译
 召唤·协击,Summon · Co-Strike,召喚・協撃,소환·협공,,原文键,模型,自译,自译
-召唤驻场干员的追击与召唤物伤害 +10%,Stationary Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,,原文键,模型,自译,自译
+召唤驻场干员的追击与召唤物伤害 +10%,Persistent Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,,原文键,人改,自译,自译
 控场·延时,Control · Extension,牽制・遅延,제어·지연,,原文键,模型,自译,自译
 眩晕、束缚、减速的持续时间 +15%,"Stun, Bind, and Slow duration +15%",スタン、バインド、減速の継続時間+15%,"기절, 속박, 감속 지속 시간 +15%",,原文键,模型,自译,自译
 弱点·洞察,Weakness · Insight,弱点・洞察,약점·통찰,,原文键,模型,自译,自译
-弱点收割干员的弱点伤害额外 +10%,Weakness Harvesting Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,,原文键,模型,自译,自译
+弱点收割干员的弱点伤害额外 +10%,Weakness Harvest Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,,原文键,人改,自译,自译
 护盾·充能,Shield · Charge,シールド値・充填,실드·충전,,原文键,模型,自译,自译
 队长护盾生成间隔 -8%,Leader Shield generation interval -8%,リーダーのシールド値生成間隔-8%,리더 실드 생성 간격 -8%,,原文键,模型,自译,自译
 急救补给,First Aid Supplies,応急処置補給,응급처치 보급,,原文键,模型,自译,自译

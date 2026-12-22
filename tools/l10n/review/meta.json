@@ -4,5 +4,11 @@
  "每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害": {"en": "Once per run: Leader revives with 30% Max HP, immune for 3s", "note": "自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下"},
  "每次探索限一次：刷新行商货架时不消耗源石锭": {"en": "Once per run: Merchant refresh costs no Originium Ingots", "note": "自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）"},
  "队长每秒回复 +0.3 生命": {"en": "Leader HP recovery +0.3/s", "note": "自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下"},
- "达成结局「静谧时代」。": {"en": "Reach the ending 'Age of the Silence'.", "note": "说明里点名的名字改用它自己的官方译名（结局「静谧时代」 roguelike_topic_table.rogue_2.archiveComp.endbook），其余照旧"}
+ "达成结局「静谧时代」。": {"en": "Reach the ending 'Age of the Silence'.", "note": "说明里点名的名字改用它自己的官方译名（结局「静谧时代」 roguelike_topic_table.rogue_2.archiveComp.endbook），其余照旧"},
+ "多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。": {"en": "Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "多弹火力干员攻击速度 +10%": {"en": "Multi-Shot Firepower Operators ATK speed +10%", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "近战扩域干员攻击范围 +12%": {"en": "Melee Range Expansion Operators attack range +12%", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "召唤驻场干员的追击与召唤物伤害 +10%": {"en": "Persistent Summon Operators' follow-up and summon damage +10%", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "弱点收割干员的弱点伤害额外 +10%": {"en": "Weakness Harvest Operators deal +10% additional Weakness damage", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。": {"en": "When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.", "note": "自译；流派名照 review/canon.json（docs/276 §16）"}
 }

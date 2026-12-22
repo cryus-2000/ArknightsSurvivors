@@ -257,5 +257,9 @@
  "解锁二技能「冲锋号令·γ型」；解锁天赋「战术快递」：队长每次冲刺，她同向冲刺一次；穿过敌人时为全队回技力，拔刀每次出手再回一点；普通攻击强化「钉剑」：被阻挡的敌人各插一柄源石剑，定住时间延长到 {$pin_dur} 秒（精英减半，Boss 除外）": {
   "en": "Unlocks Skill 2 'Charge γ'. Unlocks Talent 'Tactical Delivery': Whenever the Leader dashes, she dashes once in the same direction; passing through enemies restores SP to all squad members, and each Sword Draw attack restores a small amount of SP. Basic attack upgraded to 'Pinning Sword': Enemies Blocked are each pierced by an Originium sword, extending the immobilization time to {$pin_dur}s (halved on Elites, Bosses excepted).",
   "note": "统一译名"
+ },
+ "灯塔守望·回光": {
+  "en": "Lighthouse Watch - Returning Light",
+  "note": "自译；回光指灯塔的光，Terminal Lucidity 是医学词「回光返照」（docs/276 §16）"
  }
 }
