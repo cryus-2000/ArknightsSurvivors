@@ -4075,7 +4075,7 @@ func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> 
 		var q1: Vector2 = _gpoly_ring(c, r - 6.0, gy, TAU * float(i + 1) / float(ns))
 		_band_tex(cv, band, q0, q1, 12.0, 0.55 + 0.4 * k)
 	var rw: float = r * (1.0 - 0.85 * k)   # 沙雾墙半径
-	var nf: int = clampi(int(TAU * r / 36.0), 10, 40)
+	var nf: int = clampi(int(TAU * r / 36.0), 10, 76 if canon.on() else 40)   # 决胜的大圈（r 440）40 团排不满，读成一串珠子
 	for i in nf:
 		var hj: int = absi(hash(Vector2i(sd, i)))
 		var a: float = TAU * (float(i) + float(hj % 10) / 10.0) / float(nf)
