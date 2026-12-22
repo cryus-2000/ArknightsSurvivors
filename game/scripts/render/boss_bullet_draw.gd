@@ -214,6 +214,13 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			var e := 1.0 - pow(minf(1.0, r / maxf(1.0, R - 1.0)), 1.5)
 			var sp := 1.0 if R >= 5.0 and Vector2(x + R * 0.36, y + R * 0.36).length() < maxf(0.7, R * 0.16) else 0.0
 			return [r - R, e, sp, 1.0]
+		"dial":
+			# 历法刻度（萨米路加，boss/twin_canon）：一枚小日盘，亮心，外圈八道亮刻度隔着深铜色
+			var r := sqrt(u * u + v * v)
+			var e := 1.0
+			if r > R * 0.36:
+				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
+			return [r - R, e, 0.0, 1.0]
 		"bubble":
 			var r := sqrt(u * u + v * v)
 			var t := (R - 1.0) - r
@@ -454,7 +461,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 

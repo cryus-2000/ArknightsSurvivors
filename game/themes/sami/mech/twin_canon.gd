@@ -1,0 +1,380 @@
+extends RefCounted
+## 双王画面照原作改（docs/448 §10.8，旋钮 boss/twin_canon，缺省 0 = 现状）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
+## 归属照 docs/448 §10.5：沙归场地和路加；哈兰归钢刃、红黑火、黑石和红白雷。
+## 小件烘在 fx/twin/props.png（tools/sami_twin_props_gen.py，1 纹素 = 2 世界像素），格子表和那边核对，两边要一起改。
+## mech_fx 每次当参数传进来，不存在自己身上：两边互相存着会成环，退出时漏资源。
+
+const Bal = preload("res://scripts/core/balance.gd")
+
+const Look = preload("res://scripts/render/look.gd")
+
+const FD = preload("res://scripts/render/frame_dst.gd")
+
+const D = preload("res://scripts/data.gd")
+
+const Art = preload("res://scripts/art.gd")
+
+const BossPose = preload("res://scripts/render/boss_pose.gd")
+
+const PX := 2.0
+
+const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
+	"khan_flag": [0, 0, 44, 84, 4],
+	"luka_flag": [176, 0, 52, 84, 4],
+	"star": [0, 84, 64, 72, 5],
+	"spark": [320, 84, 26, 30, 4],
+	"rock": [320, 114, 13, 13, 8],
+	"flare": [320, 128, 44, 18, 2],
+	"beam": [0, 156, 22, 64, 4],
+	"bolt": [88, 156, 52, 112, 3],
+	"smoke": [244, 156, 40, 38, 6],
+	"sand": [244, 194, 40, 38, 6],
+	"arms": [244, 232, 40, 74, 2],
+}
+
+const STAR_T := [0.04, 0.1, 0.17, 0.24, 0.3]     # 四角星五格各到几秒
+
+const BEAM_T := [0.07, 0.15, 0.25, 0.35]         # 光柱四格越来越细
+
+const GLOW := Color(1.3, 1.3, 1.3)               # 自己发亮的（雷、光柱、星）：抵掉场地压暗
+
+const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营地离场心，同 twin.gd CAMP_DX
+
+const ARM_AT := {"khan": 2.35, "lion": 2.75}     # 倒下后几秒兵器落地：两位的倒下帧条到这时人已经散完
+
+var g
+
+var tx: Texture2D
+
+var bolts: Array = []      # [落点, 出生 t, 种子, 几段高]
+
+var pillars: Array = []    # [落点, 出生 t]
+
+var stars: Array = []      # [中心, 出生 t, 大不大]
+
+var rocks: Array = []      # [起点, 初速, 出生 t, 落地时比起点低多少, 图号]
+
+var smokes: Array = []     # [脚下, 出生 t, 翻不翻, 往外滚多远, 黑烟还是沙]
+
+var ghosts: Array = []     # 对决冲过来的残影 [脚下, 出生 t, 灭的 t, 帧条那一格 {name, frames, frame}, 朝左]
+
+var fv := 0.0              # 头上的火攒到第几颗
+
+var fv_t := -1.0
+
+var arm_done := -1.0       # 哪一次倒下的兵器已经落过地（倒下那一刻的 t）
+
+var _band: Texture2D
+
+var _puff: Texture2D
+
+
+func _init(game) -> void:
+	g = game
+
+
+func on() -> bool:
+	if Bal.v("boss/twin_canon", 0.0) <= 0.0:
+		return false
+	if tx == null:
+		tx = load("res://themes/sami/fx/twin/props.png")
+	return tx != null
+
+
+## 哈兰预警用的黑烟带 / 黑烟团：和沙带、沙团同一套烘法，换成近黑带红
+func band(fx) -> Texture2D:
+	if _band == null:
+		_band = fx._fog_tex(128, 32, 2051, false, Color(0.3, 0.05, 0.04), Color(0.07, 0.04, 0.05))
+	return _band
+
+
+func puff(fx) -> Texture2D:
+	if _puff == null:
+		_puff = fx._fog_tex(32, 32, 2071, true, Color(0.34, 0.07, 0.05), Color(0.07, 0.045, 0.055))
+	return _puff
+
+
+## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）
+func _spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := false) -> void:
+	var c: Array = CELLS[cell]
+	var sz := Vector2(c[2], c[3])
+	FD.blit(g.wcv, tx, Rect2(Vector2(c[0] + c[2] * i, c[1]), sz), (p / PX).floor() * PX, sz * PX, foot / sz, flip, mod)
+
+
+func _lit(p: Vector2) -> Color:
+	return Look.actor_mod(g, p) * Look.enemy_k()
+
+
+## ---- 出手 / 落地
+## 四角星：原作路加每个技能预制体里都有（cross_star）
+func star(p: Vector2, big := false, delay := 0.0) -> void:
+	if stars.size() < 24:
+		stars.append([p, g.t + delay, big])
+
+
+## 哈兰【征服】落地：红白雷劈在圆心，一圈黑烟窜起来，黑石崩开（原作 smkght_skill_end_01 / 04）
+func khan_land(fx, c: Vector2, r: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(hash(Vector2i(int(c.x), int(c.y)))) % 997
+	bolts.append([c, g.t, sd, 4])
+	if r > 300.0:   # 终局那一下圈大，旁边再落两道，错开一点
+		for s in [-1.0, 1.0]:
+			bolts.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s, sd + 5 + int(s), 4])
+	var n: int = 9 if r <= 300.0 else 13
+	for i in n:
+		var a: float = TAU * (float(i) + float((sd + i * 37) % 60) / 100.0) / float(n)
+		var o := Vector2(cos(a), sin(a) * gy)
+		roll("smoke", c + o * r * 0.42, o * r * (0.3 + 0.02 * float((sd + i * 13) % 8)), 0.012 * float((i * 5) % 7))
+	throw_rocks(fx, c, 8, 1.0)
+
+
+## 一团烟 / 沙从 p 起，贴地往外滚 v 这么远
+func roll(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
+	if smokes.size() < 48:
+		smokes.append([p, g.t + delay, v.x < 0.0, v, cell])
+
+
+func throw_rocks(fx, c: Vector2, n: int, k: float) -> void:
+	for i in n:
+		if rocks.size() >= 24:
+			return
+		var a: float = TAU * (float(i) + fx.rng.randf() * 0.6) / float(n)
+		var o := Vector2(cos(a), sin(a) * g.combat.GROUND_Y)
+		rocks.append([c + o * 18.0 * k, o * fx.rng.randf_range(90.0, 190.0) * k + Vector2(0, -fx.rng.randf_range(260.0, 400.0) * k), g.t, 0.0, (i % 3 / 2) * 4 + i % 4])
+
+
+## 路加【敕令】落地：一道窄金光柱 + 一颗四角星（原作实机是高光柱，cross_star 每招都有），一圈沙贴地滚开
+func lion_land(c: Vector2, r: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	pillars.append([c, g.t])
+	star(c + Vector2(0, -8), true, 0.03)
+	if r > 300.0:
+		for s in [-1.0, 1.0]:
+			pillars.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s])
+	var n: int = 8 if r <= 300.0 else 12
+	for i in n:
+		var a: float = TAU * (float(i) + 0.5) / float(n)
+		var o := Vector2(cos(a), sin(a) * gy)
+		roll("sand", c + o * r * 0.36, o * r * (0.34 + 0.05 * float(i * 3 % 4)), 0.012 * float(i * 5 % 7))
+
+
+## 决胜那一位的终局大招砸下：倒下那位留在场上的兵器应一声——哈兰的刀引下一道雷，路加的剑亮一颗星（换掉原来那圈细环）
+func answer(fx) -> void:
+	var f := fallen()
+	if f.is_empty() or g.t < float(f.t0) + ARM_AT[f.who]:
+		return
+	var p: Vector2 = foot(f)
+	if f.who == "khan":
+		bolts.append([p, g.t + 0.06, 17, 4])
+		throw_rocks(fx, p, 4, 0.7)
+	else:
+		star(p + Vector2(0, -92), true, 0.06)
+
+
+## 开场对撞 / 对决相撞：头顶兵器交上的地方一颗金星，脚下一边滚黑烟、一边扬沙
+func clash(fx, p: Vector2) -> void:
+	star(p + Vector2(0, -76), true)
+	for i in 6:
+		var a: float = TAU * (float(i) + 0.5) / 6.0
+		var o := Vector2(cos(a), sin(a) * g.combat.GROUND_Y)
+		roll("smoke" if cos(a) < 0.0 else "sand", p + o * 34.0, o * 60.0, 0.012 * float(i % 3))
+	throw_rocks(fx, p, 5, 0.9)
+
+
+## 对决：两位从 460 外对冲过来，那一下位置是直接跳过去的 → 沿路补三个残影，一溜烟 / 沙从起步的地方追到相撞点，都往后甩
+func duel(fx, p: Vector2, pk: Vector2, pl: Vector2, khan: Dictionary, lion: Dictionary) -> void:
+	clash(fx, p)
+	for it in [[pk, khan, "smoke"], [pl, lion, "sand"]]:
+		var d: Vector2 = p - it[0]
+		for i in 5:
+			var u: float = (float(i) + 0.4) / 5.6
+			roll(it[2], it[0] + d * u + d.orthogonal().normalized() * (9.0 if i % 2 == 0 else -9.0), -d.normalized() * (54.0 - 7.0 * float(i)), 0.02 * float(i))
+		var ln: Dictionary = BossPose.line(str(it[1].tex) + "_command") if Bal.v("boss/twin_pose", 0.0) > 0.0 else {}
+		if ln.is_empty():
+			continue
+		var fr: Dictionary = BossPose.pick(ln, {"t0": g.t - 1.2, "rel": g.t}, g.t)   # 挥平指前的那一格
+		for i in 3:
+			ghosts.append([it[0] + d * (0.4 + 0.18 * float(i)) + Vector2(0, float(it[1].r) * 0.8), g.t, g.t + 0.1 + 0.05 * float(i), fr, d.x < 0.0])
+
+
+## ---- 一直在场的
+## 倒下的那位 {who, pos, t0}；场上没有活着的王（或是上一场留下的记录）就是空的
+func fallen() -> Dictionary:
+	var c = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
+	if not (c is Dictionary) or (c.get("fall", {}) as Dictionary).is_empty():
+		return {}
+	for b in g.bosses:
+		if not b.dead and str(b.type) in ["khan", "lion"] and int(c.key) in [int(b.id), int(b.get("twin_id", -1))]:
+			return c.fall
+	return {}
+
+
+func foot(f: Dictionary) -> Vector2:
+	var p: Vector2 = (f.pos as Vector2) + Vector2(0, float(D.ENEMIES.get(str(f.who), {}).get("r", 28.0)) * 0.8 + 6.0)
+	for who in CAMP:   # 倒在自己营旗跟前：兵器往场心让一步，不和旗杆叠成一根
+		var d: Vector2 = p - g.bai.boss(who).center(f) - CAMP[who]
+		if absf(d.x) < 44.0 and absf(d.y) < 60.0:
+			p.x += -signf(CAMP[who].x) * (44.0 - d.x * -signf(CAMP[who].x))
+	return p
+
+
+## 站着的东西（营旗、插地的兵器）平时画在单位下面；只有队长绕到它背后、跟前又没站着哪位王，才画到单位上面（半透，不挡人）
+func _behind(p: Vector2, wid: float) -> bool:
+	if absf(g.ppos.x - p.x) > wid or g.ppos.y + 10.0 >= p.y or g.ppos.y < p.y - 170.0:
+		return false
+	for b in g.bosses:
+		if not b.dead and absf(b.pos.x - p.x) < wid + 50.0 and b.pos.y > p.y - 40.0 and b.pos.y < p.y + 130.0:
+			return false
+	return true
+
+
+func _standing(front: bool, center: Vector2, now: float) -> void:
+	for who in CAMP:
+		var p: Vector2 = center + CAMP[who]
+		if _behind(p, 90.0) != front:
+			continue
+		var m := _lit(p)
+		if front:
+			m.a = 0.5
+		_spr("khan_flag" if who == "khan" else "luka_flag", int(now * 7.0 + (0.0 if who == "khan" else 1.7)) % 4, p, Vector2(15 if who == "khan" else 7, 83), m)
+
+
+func _arm(fx, front: bool, now: float) -> void:
+	var f := fallen()
+	if f.is_empty():
+		return
+	var u: float = now - float(f.t0) - ARM_AT[f.who]
+	if u < 0.0:
+		return
+	var p := foot(f)
+	if u >= 0.1 and arm_done != float(f.t0):   # 落地那一下
+		arm_done = float(f.t0)
+		roll("sand", p + Vector2(-14, 2), Vector2(-26, 4))
+		roll("sand", p + Vector2(14, 0), Vector2(26, -2), 0.03)
+		g.world.kick(Vector2.DOWN, 2, 0.08)
+		if f.who == "lion":
+			star(p + Vector2(0, -92))
+	if _behind(p, 34.0) != front:
+		return
+	var m := _lit(p)
+	if front:
+		m.a = 0.6
+	_spr("arms", 0 if f.who == "khan" else 1, p + Vector2(0, -150.0 * maxf(0.0, 1.0 - u / 0.1)), Vector2(20, 72), m)
+
+
+## 战意（0–10 层）：哈兰的头发真的烧起来，层数越高火苗越高越密，尖上带黑烟，往后飘
+func fervor(fx, e: Dictionary, now: float) -> void:
+	var dt: float = clampf(now - fv_t, 0.0, 0.1)
+	fv_t = now
+	var n: int = int(e.get("fervor", 0))
+	if n <= 0:
+		return
+	fv += dt * (16.0 + 5.0 * float(n))
+	var back: float = -1.0 if float(e.fx) >= 0.0 else 1.0
+	var wid: float = 9.0 + 1.1 * float(n)
+	while fv >= 1.0:
+		fv -= 1.0
+		var u: float = fx.rng.randf_range(-1.0, 1.0)
+		var q: Vector2 = e.pos + Vector2(back * (2.0 + wid * (u * 0.5 + 0.3)), -72.0 - 6.0 * (1.0 - u * u))
+		var v := Vector2(back * fx.rng.randf_range(16.0, 44.0), -fx.rng.randf_range(0.6, 1.15) * (52.0 + 9.0 * float(n)) * (1.0 - 0.5 * absf(u)))
+		fx._add(q, v, fx.rng.randf_range(0.36, 0.62), Color.WHITE, fx.rng.randf_range(5.5, 8.5) + 0.12 * float(n), 4)
+
+
+## ---- 每帧两遍：单位下面 / 单位上面（在敌弹和预警下面：光柱、雷不挡弹）
+func ground(fx, w, center: Vector2, now: float) -> void:
+	w.tb_flush()
+	_standing(false, center, now)
+	_arm(fx, false, now)
+	if not ghosts.is_empty():
+		var left: Array = []
+		for q in ghosts:
+			if now >= float(q[2]):
+				continue
+			left.append(q)
+			var fr: Dictionary = q[3]
+			var nm: String = str(fr.name)
+			if w._lazy_tex(nm) == null:
+				continue
+			var m := _lit(q[0])
+			m.a = 0.65 * (float(q[2]) - now) / (float(q[2]) - float(q[1]))
+			g.vfx.spr(nm, int(fr.frames), int(fr.frame), q[0], PX / Art.hires_of(g.tex[nm]) * Art.enemy_pixel_scale(nm), q[4], m, Art.enemy_pixel_anchor(nm, Vector2(0.5, 1.0)))
+		ghosts = left
+	if smokes.is_empty():
+		return
+	var keep: Array = []
+	for s in smokes:
+		var age: float = now - float(s[1])
+		if age >= 0.54:
+			continue
+		keep.append(s)
+		if age >= 0.0:
+			var u: float = age / 0.54
+			var p: Vector2 = s[0] + s[3] * (1.0 - (1.0 - u) * (1.0 - u))   # 贴地往外滚，越滚越慢
+			_spr(s[4], int(age / 0.09), p, Vector2(16, 36), _lit(p), bool(s[2]))
+	smokes = keep
+
+
+func front(fx, w, center: Vector2, now: float) -> void:
+	w.tb_flush()
+	_standing(true, center, now)
+	_arm(fx, true, now)
+	if not rocks.is_empty():
+		var keep: Array = []
+		for r in rocks:
+			var age: float = now - float(r[2])
+			var v: Vector2 = r[1]
+			var land: float = -2.0 * v.y / 1000.0   # 落回起跳那么高
+			if age > land + 0.25:
+				continue
+			keep.append(r)
+			var ta: float = minf(age, land)
+			var p: Vector2 = r[0] + v * ta + Vector2(0, 500.0 * ta * ta)
+			var k: int = int(r[4])
+			_spr("rock", k / 4 * 4 + (k + int(ta * 16.0)) % 4, p, Vector2(6, 6), _lit(p))
+		rocks = keep
+	if not pillars.is_empty():
+		var keep: Array = []
+		for q in pillars:
+			var age: float = now - float(q[1])
+			if age >= BEAM_T[3]:
+				continue
+			keep.append(q)
+			var i := 0
+			while age >= BEAM_T[i]:
+				i += 1
+			for j in 6:
+				_spr("beam", i, q[0] + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
+			if i < 2:
+				_spr("flare", i, q[0], Vector2(22, 11), GLOW)
+		pillars = keep
+	if not bolts.is_empty():
+		var keep: Array = []
+		for b in bolts:
+			var age: float = now - float(b[1])
+			if age >= 0.2:
+				continue
+			keep.append(b)
+			if age < 0.0:
+				continue
+			var ph: int = int(age / 0.066)                     # 每 0.066 秒换一条路，最后一拍只剩贴地两段
+			for j in (int(b[3]) if ph < 2 else 2):
+				var h: int = int(b[2]) + ph * 5 + j * 7
+				_spr("bolt", h % 3, b[0] + Vector2(0, -224.0 * float(j)), Vector2(26, 112), GLOW, (h / 3) % 2 == 1)
+		bolts = keep
+	if not stars.is_empty():
+		var keep: Array = []
+		for s in stars:
+			var age: float = now - float(s[1])
+			if age >= STAR_T[4 if s[2] else 3]:
+				continue
+			keep.append(s)
+			if age < 0.0:
+				continue
+			var i := 0
+			while age >= STAR_T[i]:
+				i += 1
+			if s[2]:
+				_spr("star", i, s[0], Vector2(32, 36), GLOW)
+			else:
+				_spr("spark", i, s[0], Vector2(13, 15), GLOW)
+		stars = keep

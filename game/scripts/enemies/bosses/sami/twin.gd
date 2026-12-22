@@ -48,6 +48,12 @@ func _act(nm: String) -> String:
 	return nm if _acts() else ""
 
 
+## 画面照原作改（docs/448 §10.8，旋钮 boss/twin_canon，缺省 0 = 现状）：画法在 themes/sami/mech/twin_canon.gd，这里只管弹的颜色 / 弹形、招名和报时机。
+## 预警、时长、伤害都不动；唯一碰到判定的是历盘的弹收一档（判定半径 13 → 10）
+func _canon() -> bool:
+	return Bal.v("boss/twin_canon", 0.0) > 0.0
+
+
 func _khan(e: Dictionary) -> bool:
 	return e.type == "khan"
 
@@ -241,7 +247,10 @@ func _intro(e: Dictionary, c: Dictionary) -> void:
 		if not e.get("intro_hit", false) and _khan(e):
 			e.intro_hit = true
 			g.vfx.shake_screen(0.3)
-			g.fx.append({"kind": "ring", "pos": cp, "r": 160.0, "life": 0.5, "max": 0.5, "col": Color(0.95, 0.85, 0.6)})
+			if _canon():
+				_fx("clash", cp)
+			else:
+				g.fx.append({"kind": "ring", "pos": cp, "r": 160.0, "life": 0.5, "max": 0.5, "col": Color(0.95, 0.85, 0.6)})
 	else:
 		p = mid.lerp(cp + (camp - cp).normalized() * 150.0, clampf((el - 1.4) / 0.8, 0.0, 1.0))
 	e.pos = p
@@ -340,9 +349,12 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 		_ult_spill(e, w)
 	if e.get("decisive", false):
 		vuln(e, 1.5, 1.5)
-		# 带对方的标志（只改画面）：哈兰砸地多一道金色光柱，路加落下多一圈暗红鞭痕
-		g.fx.append({"kind": "ring", "pos": w.pos, "r": float(w.r) * 0.6, "life": 0.8, "max": 0.8,
-			"col": Color(1.0, 0.85, 0.3) if _khan(e) else Color(0.75, 0.2, 0.18)})
+		if _canon():
+			_fx("answer", w.pos)   # 倒下那位留在场上的兵器应一声：剑亮一颗金星 / 刀引一道雷
+		else:
+			# 带对方的标志（只改画面）：哈兰砸地多一道金色光柱，路加落下多一圈暗红鞭痕
+			g.fx.append({"kind": "ring", "pos": w.pos, "r": float(w.r) * 0.6, "life": 0.8, "max": 0.8,
+				"col": Color(1.0, 0.85, 0.3) if _khan(e) else Color(0.75, 0.2, 0.18)})
 	if int(c.phase) == 0 and str(c.attacker) == _nm(e) and m != null:
 		c.attacker = _nm(m)
 		c.swap_t = g.t + (_stun() + 8.5 if hit else 9.0)
@@ -583,6 +595,8 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 		if int(b.get("source_id", -1)) in [int(e.id), int(e.twin_id)]:
 			b.life = 0.0
 	g.vfx.stop(0.15, "twin_fall")
+	if _canon() and _acts():
+		pose(e, 3.0, "command")   # 举起兵器送对方一程，一直举到决胜开打那一刻挥下
 	_music("fall")
 
 
@@ -991,7 +1005,7 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in 3:
 		later(e, gap * k, func():
 			var a: float = (g.ppos - e.pos).angle() + (0.4 if k % 2 == 0 else -0.4)
-			var w := w_cone(e, a, deg_to_rad(25.0), 220.0, 0.8, 0.14, "战意鞭笞" if k == 0 else "", {"lock": k == 0})
+			var w := w_cone(e, a, deg_to_rad(25.0), 220.0, 0.8, 0.14, ("鞭笞" if _canon() else "战意鞭笞") if k == 0 else "", {"lock": k == 0})
 			w.dmg = float(w.dmg) * (1.0 + 0.03 * float(e.get("fervor", 0)))   # 12-03 §16.7：补原作战意「攻击 +30%」（每层 +3%，10 层 +30%）
 			pose(e, 0.8)
 			w.cb = func(ww):
@@ -1061,6 +1075,9 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 					continue
 				for j in 2:   # 12-07：每组 3 → 2 枚
 					var a: float = cm + TAU / 24.0 * (float(j) - 0.5)
+					if _canon():   # 历法刻度：一枚枚带刻痕的小日盘；大档圆弹比别的弹大出一截，收一档
+						_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.625, "bshape": "dial", "bR": 7.5})
+						continue
 					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 3.625}))   # 12-22 第三步补充（审计 P7 lion）：射程按设计 r80 → 660（160 × 3.625 = 580）；原 4.6（12-07 为补峰值从 3.8 加长）飞到 816，§19 #4 no_extend 后也按寿命散
 	return 2.4
 
@@ -1195,7 +1212,7 @@ func _myriad(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				pose(e, 0.8, "cast", {"hold": 0.4})   # 手一直举着，跳一格握一下拳
 			for q in 4:
 				var a: float = a0 + TAU / 12.0 * j + PI * 0.5 * q + TAU / 24.0
-				var w := w_cone(e, a, TAU / 24.0, 660.0, 0.8, 0.12, "万历" if j == 0 and q == 0 else "", {"lock": j == 0 and q == 0})
+				var w := w_cone(e, a, TAU / 24.0, 660.0, 0.8, 0.12, ("过去与未来" if _canon() else "万历") if j == 0 and q == 0 else "", {"lock": j == 0 and q == 0})
 				w.follow = false
 				w.pos = c0)
 	return 1.2 + 0.8 * 6
@@ -1282,13 +1299,16 @@ func _duel(e: Dictionary, m) -> void:
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
+		var fxm = g.mech("fx") if _canon() else null
+		if fxm != null:
+			fxm.canon.duel(fxm, x, pk, pl, e, m)
 		# 12-03 弹密度：两层 56 枚小弹 → 10 组 × 3 枚（共 30，约一半，不带 small），快慢组交替（200 / 165），落进两个缺口的组整组不出
 		for c in 10:
 			var cm: float = TAU * float(c) / 10.0 + a + TAU / 20.0
 			if gaps.any(func(ga): return absf(angle_difference(cm, float(ga))) < GAP + 0.15):
 				continue
 			for j in 2:   # 12-07：每组 3 → 2 枚
-				shot(e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
+				shot(m if _canon() and c % 2 == 1 else e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
 		var lean: float = DUEL_LEAN_ULT if _in_ult(x, [e, m]) else DUEL_LEAN
 		e.duel_lock = maxf(float(e.duel_lock), g.t + lean - 0.3)
 		m.duel_lock = maxf(float(m.duel_lock), g.t + lean - 0.3)

@@ -143,6 +143,10 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			var life: float = clampf(float(f.life) / maxf(0.001, float(f.max)), 0.0, 1.0)
 			if not _fxsz.has(nm):
 				_fxsz[nm] = g.tex[nm].get_height() / A.hires_of(g.tex[nm])
+				if nm in ["e_sami_khan_death", "e_sami_lion_death"] and Bal.v("boss/twin_canon", 0.0) > 0.0:
+					_fxsz[nm] = 0.0   # 样张：倒下的王不是发光特效，不然身下垫着一块大圆光斑
+			if float(_fxsz[nm]) <= 0.0:
+				continue
 			var r: float = clampf(float(_fxsz[nm]) * float(f.get("scale", g.PX)) * 0.9, 32.0, 170.0)
 			var inten: float = life * (0.6 + r / 170.0)
 			cand.append([inten, p, r, particles.fx_color(nm), 1 if (f.get("enemy", false) or nm.begins_with("fx_boss") or nm.begins_with("fx_enemy")) else 0, int(f.get("lt", 1))])

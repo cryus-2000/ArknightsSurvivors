@@ -458,6 +458,8 @@ func _ai_group(key: String) -> void:
 			plan = []
 			for nm in a4.substr(7).split(",", false):
 				plan.append_array(all.filter(func(m): return str(m[1]) == nm))
+				if nm.begins_with("倒下·"):   # 双王：倒下·khan / 倒下·lion，让这一位照正式局倒下（定格 3 秒后剩下那位进决胜），录兵器留场和决胜用
+					plan.append_array(bs.filter(func(b): return "倒下·" + str(b.type) == nm).map(func(b): return [b, nm, Callable()]))
 	if "--smoke" in OS.get_cmdline_user_args():
 		plan = plan.slice(0, 2)   # 快检冒烟（check.py sami_boss_demo）：每组只演前 2 招
 	var ang := PI * 0.5
@@ -471,6 +473,10 @@ func _ai_group(key: String) -> void:
 	var cur := ""
 	var end_t := INF
 	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
+	var fervor := -1   # --fervor=N：哈兰的战意一直压在 N 层（录他身上随层数变的画面；真局里打中队长才涨）
+	for a1 in OS.get_cmdline_user_args():
+		if a1.begins_with("--fervor="):
+			fervor = int(a1.substr(9))
 	var tail := 0.5 if "--smoke" in OS.get_cmdline_user_args() else 2.5
 	for a2 in OS.get_cmdline_user_args():
 		if a2.begins_with("--tail="):
@@ -523,6 +529,9 @@ func _ai_group(key: String) -> void:
 					b.busy_t = maxf(float(b.get("busy_t", 0.0)), maxf(next_t, minf(end_t, g.t + 1.0)) + 0.5)
 			else:
 				_ai_hold(b)
+				if fervor >= 0 and b.type == "khan":
+					b["fervor"] = fervor
+					b["fervor_t"] = g.t
 				if planned and g.has_meta("twin_ctl"):
 					(g.get_meta("twin_ctl") as Dictionary)["swap_t"] = 1e9   # 双王一幕到点自己放的拖圈大招也压住
 			if b.type == "cresson":
@@ -541,6 +550,13 @@ func _ai_group(key: String) -> void:
 			else:
 				var it: Array = plan[mi]
 				var b: Dictionary = it[0]
+				if str(it[1]).begins_with("倒下·"):
+					b.hp = 1.0
+					g.combat.last_hold_end(b)
+					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=3.00" % [Engine.get_frames_drawn(), g.t, it[1]])
+					mi += 1
+					next_t = g.t + 3.4
+					continue
 				var sc = g.bai.boss(b.type)
 				var st: Array = _ai_act(sc, b, str(it[1]))
 				if not st.is_empty():
@@ -2126,7 +2142,7 @@ func _src_line(cur: String, src: Dictionary, all_pk: int) -> String:
 	return "SAMI_FX_DEMO_SRC %s mv_spawned=%d mv_peak=%d lay_peak=%d lay_new_peak=%d lay_old_peak=%d old_peak=%d all_peak=%d lay=%s" % [cur, int(src.mv_sp), int(src.mv_pk), int(src.lay_pk), int(src.lay_new_pk), int(src.lay_old_pk), int(src.old_pk), all_pk, JSON.stringify(ly)]
 
 
-## --moves=招1,招2：只演这几招（局部确认录像用）；--plan=招1,招1,招2：照名单的顺序放，写两遍放两遍；--rec=<目录>：（开窗口跑）逐帧存 f00000.png …；--lead=<秒>：第一招前先空走几秒
+## --moves=招1,招2：只演这几招（局部确认录像用）；--plan=招1,招1,招2：照名单的顺序放，写两遍放两遍（双王还能写 倒下·khan / 倒下·lion）；--fervor=<层>：哈兰的战意一直压在这么多层；--rec=<目录>：（开窗口跑）逐帧存 f00000.png …；--lead=<秒>：第一招前先空走几秒
 func _ai_only() -> Array:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--moves="):

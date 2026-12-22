@@ -45,6 +45,8 @@ const BLOOD := [Color(0.04, 0.0, 0.0), Color(0.62, 0.0, 0.0), Color(1.0, 0.17, 0
 
 var g: Game
 
+var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
+
 var bul = preload("res://themes/sami/mech/sami_bul.gd").new()   # 萨米 Boss 弹体贴图（样板 v3，docs/401 §19）
 
 var tex := {}
@@ -135,6 +137,7 @@ const OWN := {"caster": "needle", "blade": "blade", "wanderer": "blade", "khan":
 
 func _init(game: Game) -> void:
 	g = game
+	canon = preload("res://themes/sami/mech/twin_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -622,6 +625,10 @@ func draw_front(w) -> void:
 				var q3 := _snap(pos)
 				var s3: float = maxf(PX, floorf(float(p[5]) * (1.0 - u * 0.75) / PX) * PX)
 				w.tb_quad(q3, q3 + Vector2(s3, 0), q3 + Vector2(s3, s3), q3 + Vector2(0, s3), col)
+			4:   # 火苗（哈兰的战意，twin_canon.fervor）：边升边收，亮红 → 暗红 → 黑
+				var s4: float = maxf(PX, floorf(float(p[5]) * (1.0 - u * 0.7) / PX) * PX)
+				var q4 := _snap(pos - Vector2(s4, s4) * 0.5)
+				w.tb_quad(q4, q4 + Vector2(s4, 0), q4 + Vector2(s4, s4), q4 + Vector2(0, s4), KHAN[3] if u < 0.24 else (KHAN[2] if u < 0.5 else (KHAN[1] if u < 0.7 else Color(0.09, 0.06, 0.08))))
 			_:
 				var c3 := col
 				c3.a = 1.0 - u * u
@@ -709,6 +716,8 @@ func _bb_on() -> bool:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes"):
 				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
+		if canon.on():
+			w.bbv2.add_shapes("lion", [["dial", 7.5]])
 	return w.bbv2.on()
 
 
@@ -1462,6 +1471,13 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 		"flash":
 			# 路加出手火光（王令 / 历法环 / 逆历 / 瞬身）：手边一团金橙火花往外溅 + 金黄余烬
 			sparks(p + Vector2(0, -34), a, b if b > 0.0 else PI, 14, 280.0, [Color(1, 1, 0.92), LUKA, LUKA_O, LUKA_D], true, 0.35)   # docs/429 第 5 项：金黄余烬删掉
+			if canon.on():
+				canon.star(p + Vector2(0, -34))
+		"clash":
+			if canon.on():
+				canon.clash(self, p)
+		"answer":
+			canon.answer(self)
 
 
 ## 雾团：柔边雾贴图往外翻卷、慢慢胀大淡出（ground = 压在单位之下）
@@ -2497,7 +2513,7 @@ var fimps: Array = []
 var fimp_kick_t := -9.0
 
 
-func _fin_impact(p: Vector2, r: float, pid: int, crack := true) -> void:
+func _fin_impact(p: Vector2, r: float, pid: int, crack := true, dust := SNOW_DUST) -> void:
 	var gy: float = g.combat.GROUND_Y
 	var sd: int = absi(hash(Vector2i(int(p.x), int(p.y)))) % 9973
 	var pal: Array = WPAL[pid]
@@ -2510,11 +2526,11 @@ func _fin_impact(p: Vector2, r: float, pid: int, crack := true) -> void:
 		var o := Vector2(cos(aa), sin(aa) * gy)
 		var q: Vector2 = p + o * rr * (0.3 + float((hs >> 4) % 40) / 100.0)
 		for j in 2:
-			_add(q, o * (90.0 + float((hs >> 9) % 80)) * (0.6 + 0.4 * float(j)) + Vector2(0, -rng.randf_range(20.0, 60.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if (i + j) % 3 != 0 else (pal[0] as Color), 3.0 if j == 0 else 2.0, 3, 260.0)
+			_add(q, o * (90.0 + float((hs >> 9) % 80)) * (0.6 + 0.4 * float(j)) + Vector2(0, -rng.randf_range(20.0, 60.0)), rng.randf_range(0.3, 0.5), dust if (i + j) % 3 != 0 else (pal[0] as Color), 3.0 if j == 0 else 2.0, 3, 260.0)
 	for i in clampi(int(rr / 8.0), 6, 16):
 		var a2: float = rng.randf() * TAU
 		var o2 := Vector2(cos(a2), sin(a2) * gy)
-		_add(p + o2 * rr * rng.randf_range(0.1, 0.5), o2 * rng.randf_range(60.0, 150.0) + Vector2(0, -rng.randf_range(90.0, 180.0)), rng.randf_range(0.4, 0.6), [pal[0], SNOW_DUST, pal[1]][i % 3], rng.randf_range(3.0, 5.0), 3, 560.0)
+		_add(p + o2 * rr * rng.randf_range(0.1, 0.5), o2 * rng.randf_range(60.0, 150.0) + Vector2(0, -rng.randf_range(90.0, 180.0)), rng.randf_range(0.4, 0.6), [pal[0], dust, pal[1]][i % 3], rng.randf_range(3.0, 5.0), 3, 560.0)
 	if g.t - fimp_kick_t > 0.05:
 		fimp_kick_t = g.t
 		g.world.kick(Vector2.from_angle(rng.randf() * TAU), 2 if rr >= 90.0 else 1, 0.08)
@@ -3240,6 +3256,7 @@ func draw_air(w) -> void:
 	_draw_air_fog(w)   # 先雾后标记：标记压在雾上
 	_mk_tick(g.mech("kingdom"))
 	_mk_draw_all(maxf(g.t, 0.0))
+	_twin_canon(w, g.t, true)
 
 
 func _draw_air_fog(w) -> void:
@@ -3984,7 +4001,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			var L: float = float(t.len)
 			var hw: float = float(t.wid)
 			_fin_tex()
-			var btx: Texture2D = {"will": ice_band, "lead": teal_band, "cresson": lil_band, "khan": sand_band, "lion": gold_band}.get(ot, fog_band)
+			var btx: Texture2D = {"will": ice_band, "lead": teal_band, "cresson": lil_band, "khan": _kband(), "lion": gold_band}.get(ot, fog_band)
 			var d0 := Vector2.from_angle(float(t.ang))
 			var harm: bool = float(t.get("dmg", 0.0)) > 0.0
 			if ot == "lead" and harm:
@@ -4010,7 +4027,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			var ce2: Color = {"will": WILLC[0], "lead": OLC, "cresson": LIL[0], "khan": SANDC[0], "lion": LUKA_D}.get(ot, OLC)
 			if r3 > 300.0 and (ot == "lion" or ot == "khan"):
 				_fin_tex()
-				_band_tex(cv, gold_band if ot == "lion" else sand_band, c, c + Vector2.from_angle(float(t.ang)) * (r3 - 8.0) * k, 14.0, 0.75)
+				_band_tex(cv, gold_band if ot == "lion" else _kband(), c, c + Vector2.from_angle(float(t.ang)) * (r3 - 8.0) * k, 14.0, 0.75)
 			if ot == "cresson":
 				# 11-28 无之花：扇区里地面从中心往外发裂（结算后整片被吃成洞，cres_petal_void），不画半透明花瓣
 				for i in 3:
@@ -4022,7 +4039,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 				_crack_col(w, c, ai, r3 - 8.0, k, sd + i * 13, cc2, ce2, 5.0 if ncr == 1 else 4.0)
 			# 外弧一道连续元素纹理弧带（从中间往两头长），不再一排物件（读成虚线）
 			_fin_tex()
-			var btx2: Texture2D = {"will": ice_band, "lead": teal_band, "cresson": lil_band, "khan": sand_band, "lion": gold_band}.get(ot, fog_band)
+			var btx2: Texture2D = {"will": ice_band, "lead": teal_band, "cresson": lil_band, "khan": _kband(), "lion": gold_band}.get(ot, fog_band)
 			var na: int = maxi(3, int((a1 - a0) * r3 / 50.0))
 			var hk: float = (a1 - a0) * 0.5 * clampf(k * 1.3, 0.0, 1.0)
 			var am: float = (a0 + a1) * 0.5
@@ -4041,11 +4058,17 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			_fog(seep, 1, 0.7, 0.0, true, 0.7)
 
 
+## 哈兰预警的带子：旋钮 boss/twin_canon 开着换黑烟（原作他没有沙），关着还是沙带
+func _kband() -> Texture2D:
+	return canon.band(self) if canon.on() else sand_band
+
+
 func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> void:
 	_fin_tex()
 	var gy: float = g.combat.GROUND_Y
-	var band: Texture2D = gold_band if gold else sand_band
-	var puff: Texture2D = gold_puff if gold else sand_puff
+	var blk: bool = not gold and canon.on()   # 哈兰：黑烟往里收，白 / 黑 / 红火星被吸进去（原作 smkght_skill_end_01 lizi_in）
+	var band: Texture2D = gold_band if gold else _kband()
+	var puff: Texture2D = gold_puff if gold else (canon.puff(self) if blk else sand_puff)
 	var ns: int = clampi(int(TAU * r / 40.0), 12, 48)
 	for i in ns:
 		var q0: Vector2 = _gpoly_ring(c, r - 6.0, gy, TAU * float(i) / float(ns))
@@ -4062,13 +4085,14 @@ func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> 
 		var sw: float = 56.0 + float((hj >> 12) % 20)
 		cv.draw_texture_rect(puff, Rect2(_snap(_gpoly_ring(c, rw, gy, a) - Vector2(sw, sw * 0.7) * 0.5), Vector2(sw, sw * 0.7)), false, Color(1, 1, 1, 0.7))
 	var cc: Color = LUKA if gold else KHAN[2]
-	var ce: Color = LUKA_D if gold else SANDC[0]
+	var ce: Color = LUKA_D if gold else (KHAN[0] if blk else SANDC[0])
 	for i in 3:
 		_crack_col(w, c, TAU * float(i) / 3.0 + 1.0 + float(sd % 5), r * 0.7 * k, 1.0, sd + i, cc, ce, 5.0)
 	if rng.randf() < 0.8:
 		var a6: float = rng.randf() * TAU
 		var q6: Vector2 = _gpoly_ring(c, r, gy, a6)
-		_add(q6, (c - q6) * 1.2, 0.6, (SANDC[rng.randi_range(1, 3)] if not gold else [LUKA, LUKA_O, SANDC[2]][rng.randi() % 3]), 3.0, 0)
+		var gc: Color = [Color(1, 0.95, 0.9), Color(0.1, 0.06, 0.08), KHAN[3]][rng.randi() % 3] if blk else (SANDC[rng.randi_range(1, 3)] if not gold else [LUKA, LUKA_O, SANDC[2]][rng.randi() % 3])
+		_add(q6, (c - q6) * 1.2, 0.6, gc, 4.0 if blk else 3.0, 0)
 
 
 ## 破绽（render/break_ring 调，萨米结局 Boss）：脚下一圈连续金沙带慢呼吸 + 剩余时间那段加粗加亮（不画细描边环）
@@ -4509,14 +4533,21 @@ func _draw_spikes(w, now: float) -> void:
 func _warn_burst(t: Dictionary, ot: String) -> void:
 	var c: Vector2 = t.pos
 	# 12-03 协调人：结局 Boss 落点冲击按利刃那套补（不规整尘环 + 专属色裂纹 + 轻震），各自原有的元素爆点照旧叠在上面
+	var tk: bool = (ot == "khan" or ot == "lion") and canon.on()   # 双王照原作改（docs/448 §10.8）
 	if ot in ["will", "lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0:
+		var du: Color = (Color(0.27, 0.22, 0.26) if ot == "khan" else SANDC[3]) if tk else SNOW_DUST   # 时光之沙没有雪：哈兰扬黑烟，路加扬沙
 		match str(t.shape):
 			"circle":
-				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will")
+				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will", du)
+				if tk and float(t.r) >= 100.0:
+					if ot == "khan":
+						canon.khan_land(self, c, float(t.r))
+					else:
+						canon.lion_land(c, float(t.r))
 			"line":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will")
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will", du)
 			"cone":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will")
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will", du)
 	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三跳落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
@@ -4575,6 +4606,11 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			var a1: float = float(t.ang) + float(t.half)
 			var inner: float = float(t.get("inner_r", 0.0))
 			var n3: int = 2 if (ot == "khan" or ot == "lion") else clampi(int((a1 - a0) * r3 / 30.0), 3, 16)
+			if tk:   # 外弧：路加扬沙、哈兰滚黑烟，三团贴着弧往外（原来 9 团不透明黑雾，11-30 黑雾改硬边时一起变黑的）
+				for i in 3:
+					var ak: float = lerpf(a0, a1, (float(i) + 0.5) / 3.0)
+					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * 0.84, Vector2.from_angle(ak) * 44.0, 0.02 * float(i % 2))
+				return
 			if ot == "khan" or ot == "lion":
 				for i in 9:
 					var as0: float = lerpf(a0, a1, float(i) / 8.0)
@@ -4594,7 +4630,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			if gpuffs.size() < PUFF_MAX:
 				gpuffs.append([c, Vector2(0, -10), g.t, 0.7, 30.0, 60.0, rng.randi() % 3, 0.7, 2])
 		"khan", "lion":
-			if float(t.get("r", 99.0)) > 30.0:   # 鞭梢回甩小圈只留小地刺（鞭身 + 爆星 + 地刺 = 3）
+			if float(t.get("r", 99.0)) > 30.0 and not tk:   # 鞭梢回甩小圈只留小地刺（鞭身 + 爆星 + 地刺 = 3）
 				embers(c, 6, SANDC[2], 140.0, 280.0, 0.5, 4.0)
 		# 木裂：尖刺就是主形，尘删掉（泯灭冲 = 尖刺 + 冲刺地痕 + 冰屑弹 才压得到 3；docs/429 第 5 项）
 
@@ -5150,7 +5186,12 @@ func _twin_turn(w, cv, now: float) -> void:
 		_add(act.pos + Vector2(rng.randf_range(-22, 22), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 60)), 0.5, col if rng.randf() < 0.6 else dk, 2.0, 0)
 	w.tb_flush()
 	cv.draw_set_transform(act.pos, 0.0, Vector2(1.0, g.combat.GROUND_Y))
-	cv.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 24, Color(col, 0.55 + 0.2 * sin(now * 6.0)), 2.0)
+	if canon.on():   # 整圈细线断成三段粗的，慢慢转
+		for i in 3:
+			var a3: float = now * 0.9 + TAU * float(i) / 3.0
+			cv.draw_arc(Vector2.ZERO, 34.0, a3, a3 + 1.1, 7, Color(col, 0.7 + 0.2 * sin(now * 6.0)), 4.0)
+	else:
+		cv.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 24, Color(col, 0.55 + 0.2 * sin(now * 6.0)), 2.0)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -5268,6 +5309,22 @@ func _fin_ground(w, cv, now: float) -> void:
 					for sg in [-1.0, 1.0]:
 						_dune(w, (tr.a as Vector2) + dv / L4 * x + nv * 30.0 * sg, 6.0 * al4)
 					x += 26.0
+	_twin_canon(w, now, false)
+
+
+## 双王照原作改的营旗、插地的兵器、雷、光柱、星、黑石、黑烟（themes/sami/mech/twin_canon.gd）。两位活着哪一位都由这里画一遍
+func _twin_canon(w, now: float, top: bool) -> void:
+	for id in fin_list:
+		var e: Dictionary = fin_list[id][0]
+		if e.dead or not str(e.type) in ["khan", "lion"] or absf(now - float(fin_list[id][1])) > 0.2:
+			continue
+		if canon.on():
+			var c: Vector2 = g.bai.boss(e.type).center(e)
+			if top:
+				canon.front(self, w, c, now)
+			else:
+				canon.ground(self, w, c, now)
+		return
 
 
 ## 顶层：物件 / 前沿 / 骑影 / 爆点
@@ -5431,8 +5488,11 @@ func _fin_front(w, cv, now: float) -> void:
 				var sc0 = g.bai.boss(e.type)
 				if sc0 != null and sc0.has_method("center"):
 					var cp: Vector2 = sc0.center(e)
-					_standard(w, cp + Vector2(-380.0, 0.0), now)
-					_scale_stone(w, cp + Vector2(380.0, 0.0))
+					if canon.on():
+						canon.fervor(self, e, now)
+					else:
+						_standard(w, cp + Vector2(-380.0, 0.0), now)
+						_scale_stone(w, cp + Vector2(380.0, 0.0))
 			"lion":
 				var sd = e.get("sundial")
 				if sd is Dictionary and sd.has("a"):
@@ -10307,6 +10367,12 @@ func _hourglass(w, hg: Dictionary, now: float) -> void:
 		if not hg.get("fx%d" % i, false) and now >= float(hg.t[i]) - 0.02:
 			hg["fx%d" % i] = true
 			var cc: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
+			if canon.on():   # 流沙砸下来：三角里一片扬沙，从正中往三个角滚 + 一颗星（原作没有尖锥）
+				for j in 6:
+					var q9: Vector2 = cc.lerp(tri[j % 3] if j < 3 else (tri[j % 3] + tri[(j + 1) % 3]) * 0.5, 0.42)
+					canon.roll("sand", q9, (q9 - cc) * 0.75, 0.02 * float(j % 3))
+				canon.star(cc + Vector2(0, -20), true)
+				continue
 			for j in 8:
 				_spike(tri[0].lerp(cc, 0.3 + 0.1 * float(j % 4)) + (tri[1] - tri[2]) * (float(j) / 8.0 - 0.45) * 0.6, 34.0, 18.0, "lion")   # 路加的招用金色（docs/429b）
 
