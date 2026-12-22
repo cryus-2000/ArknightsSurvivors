@@ -56,8 +56,6 @@ static func condition_lines(selected: int) -> Array:
 		var value := float(mods[row[0]])
 		if not is_equal_approx(value, 1.0):
 			lines.append("%s %+d%%" % [row[1], roundi((value - 1.0) * 100.0)])
-	if float(mods.dmg_late_cap) >= 0.0:
-		lines.append("后期敌人伤害成长上限 +%d%%" % roundi(float(mods.dmg_late_cap) * 100.0))
 	if float(mods.boss_fight_enemy_hp) >= 0.0:
 		lines.append("终局战新增敌人生命倍率 ×%.2f" % float(mods.boss_fight_enemy_hp))
 	return lines

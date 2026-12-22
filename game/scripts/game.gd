@@ -1374,7 +1374,7 @@ func _ready() -> void:
 	endg = Endings.new(self)
 	knight = ThemePack.make_module(self, "knight", "res://scripts/core/knight_none.gd")   # 猎潮的骑士同伴（主题模块 themes/deep_sea/mod/knight.gd，docs/368 §3；核心多处直接读，新主题要给空实现）
 	touch = Touch.new(self)
-	if D.ENEMIES.has("knight"):
+	if demo_op == "" and D.ENEMIES.has("knight"):   # 演示局（精英化演出、图鉴）和正局共用这张表，不能替正局重置
 		D.ENEMIES.knight.no_spawn = true  # 敌对骑士只在同伴骑士阵亡后进入精英池（每局重置）
 	RL = rfx.table()
 	Meta.apply_run(self)   # 认知塑造（docs/109 §4）：已点节点写进属性块与开局资源；测试局缺省不带，--meta=N 才带
@@ -1624,7 +1624,7 @@ func _ready() -> void:
 		_fps_osd_add()
 	if mobile_cap():
 		spawner.auto_cap = AQ_CAP
-	if Cfg.guard_lowered:
+	if Cfg.guard_lowered and demo_op == "":   # 演示局开着时正局的内存最紧，不在这时恢复
 		Cfg.guard_lowered = false
 		# 上局护栏临时降过：这局开局恢复（手选档恢复手选的；推荐档恢复降档前的）
 		Cfg.set_quality(Cfg.quality_mode if Cfg.quality_mode != "auto" else (Cfg.guard_prev if Cfg.guard_prev != "" else Cfg.quality))

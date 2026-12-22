@@ -83,7 +83,7 @@ const DIFFICULTY_TIERS := [
 	{"name": "潮位 6 · 渊影", "short": "渊影", "en": "ABYSSAL SHADOW", "desc": "Boss 生命加重到 +35%，预警缩短加重到 20%；Boss 造成的伤害再 +15%。", "level": 6},
 	{"name": "潮位 7 · 甲潮", "short": "甲潮", "en": "HARD SHELL", "desc": "敌人生命加重到 +70%，造成的伤害加重到 +25%。", "level": 7},
 	{"name": "潮位 8 · 漫灌", "short": "漫灌", "en": "FLOOD", "desc": "大群加重到 +60%，Boss 在场时照常来袭。", "key": "extreme", "level": 8},
-	{"name": "潮位 9 · 夜潮", "short": "夜潮", "en": "NIGHT TIDE", "desc": "后期敌人伤害的成长上限提高到 +50%；敌人造成的伤害加重到 +35%。", "level": 9},
+	{"name": "潮位 9 · 夜潮", "short": "夜潮", "en": "NIGHT TIDE", "desc": "敌人造成的伤害加重到 +35%。", "level": 9},
 	{"name": "潮位 10 · 残烛", "short": "残烛", "en": "GUTTERING", "desc": "受击时灯火损失加重到 +60%，灯油掉落加重到 -60%。", "level": 10},
 ]
 ## 界面上的三档难度（用户 10-22：「难度改成三档，作为潮位系统的三个预设」）。潮位阶梯 0–10 的代码与数据保留但不在界面（10-29 删掉三档用不到的 11–15 级）露出
@@ -156,7 +156,7 @@ const TIDE_SET := {
 	6: {"boss_hp": 1.35, "boss_warn": 0.8, "boss_dmg": 1.15},
 	7: {"enemy_hp": 1.7, "enemy_dmg": 1.25, "boss_fight_enemy_hp": 1.0},
 	8: {"ctrl_start": 300.0, "frost_max": 2.0},
-	9: {"dmg_late_cap": 0.5, "enemy_dmg": 1.35},
+	9: {"enemy_dmg": 1.35},   # 原来还有 dmg_late_cap 0.5：10-29 起伤害只走 dmg_curve 一条曲线，这个键不再起作用
 	10: {"lamp_hit": 1.6, "oil_drop": 0.4},
 }
 ## 难度修正表：倍率（1.0 = 不变）与开关（0 / 1）

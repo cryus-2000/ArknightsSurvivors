@@ -407,7 +407,7 @@ ui.gd.data.057,Inundation,氾濫,범람,漫灌,模型,,自译,自译
 ui.gd.data.058,"We Many scale increased to +60%, attacks as usual when Boss is present.",大群の規模が+60%に増加、ボスが存在する場合でも通常通り襲来する。,"위매니 규모 +60%로 증가, 보스 존재 시 평소대로 습격.",大群加重到 +60%，Boss 在场时照常来袭。,校对,校对：修正标点符号，与中文逗号保持一致,自译,自译
 ui.gd.data.059,Tide Level 9 · Night Tide,潮位 9・夜潮,조위 9 · 밤의 해일,潮位 9 · 夜潮,模型,,自译,自译
 ui.gd.data.060,Night Tide,夜潮,밤의 해일,夜潮,模型,,自译,自译
-ui.gd.data.061,Late-game enemy damage growth cap increased to +50%; damage dealt by enemies increased to +35%.,終盤の敵のダメージ成長上限が+50%に上昇。敵が与えるダメージが+35%に増加。,후반 적 피해량의 성장 상한이 +50%로 증가; 적이 가하는 피해가 +35%로 증가.,后期敌人伤害的成长上限提高到 +50%；敌人造成的伤害加重到 +35%。,校对,校对：修正不必要的大写，并优化语法（Enemy -> enemies）,自译,自译
+ui.gd.data.061,Damage dealt by enemies increased to +35%.,敵が与えるダメージが+35%に増加。,적이 가하는 피해가 +35%로 증가.,敌人造成的伤害加重到 +35%。,校对,12-22 去掉不起作用的「后期敌人伤害的成长上限」,自译,自译
 ui.gd.data.062,Tide Level 10 · Dying Candle,潮位 10・残燭,조위 10 · 잔촉,潮位 10 · 残烛,模型,,自译,自译
 ui.gd.data.063,Dying Candle,残燭,잔촉,残烛,模型,,自译,自译
 ui.gd.data.064,"Light loss when hit increased to +60%, Lamp Oil drop penalty increased to -60%.",被撃時の灯火減少量が+60%に増加、灯油のドロップペナルティが-60%に増加。,"피격 시 등불 손실 +60%로 증가, 등유 드롭률 -60%로 감소.",受击时灯火损失加重到 +60%，灯油掉落加重到 -60%。,校对,校对：修正不必要的大写（Hit -> hit），并统一“加重到”的翻译（drop penalty increased to）,自译,自译
@@ -1329,7 +1329,6 @@ ui.gd.screens.command_wheel.028,"Hold %s, push joystick to Select, release to co
 ui.gd.screens.command_wheel.029,"Select Command, or ENTER to confirm · ESC / %s to Cancel",指令をクリック、またはENTERで確認 ・ ESC / %sでキャンセル,"지령 선택, 또는 ENTER 확인 · ESC / %s 취소",点选指令，或 ENTER 确认 · ESC / %s 取消,模型,,自译,自译
 ui.gd.screens.command_wheel.030,"Push joystick to Select, Ⓐ Confirm · %s Cancel",スティックで選択、Ⓐ 確認・%s キャンセル,"스틱을 밀어 선택, Ⓐ 확인 · %s 취소",推摇杆选择，Ⓐ 确认 · %s 取消,模型,,自译,自译
 ui.gd.screens.difficulty_screen.000,Beacon Refresh Interval,灯標の更新間隔,등표 갱신 간격,灯标刷新间隔,模型,,自译,自译
-ui.gd.screens.difficulty_screen.001,Late-game Enemy Damage Growth cap +%d%%,終盤の敵ダメージ成長上限 +%d%%,후반 적 피해 성장 상한 +%d%%,后期敌人伤害成长上限 +%d%%,模型,,自译,自译
 ui.gd.screens.difficulty_screen.002,Endgame new Enemy HP Multiplier ×%.2f,終局戦の新規敵HP倍率 ×%.2f,최종전 신규 적 HP 배율 ×%.2f,终局战新增敌人生命倍率 ×%.2f,模型,,自译,自译
 ui.gd.screens.difficulty_screen.003,‹   Select Difficulty,‹   難易度選択,‹   난이도 선택,‹   选择难度,模型,,自译,自译
 ui.gd.screens.difficulty_screen.004,Run Depth,探索深度,탐험 깊이,探索深度,模型,,自译,自译
@@ -2989,7 +2988,7 @@ Boss 生命加重到 +35%，预警缩短加重到 20%；Boss 造成的伤害再 
 大群加重到 +60%，Boss 在场时照常来袭。,"We Many scale increased to +60%, attacks as usual when Boss is present.",大群の規模が+60%に増加、ボスが存在する場合でも通常通り襲来する。,"위매니 규모 +60%로 증가, 보스 존재 시 평소대로 습격.",,原文键,校对,自译,自译
 潮位 9 · 夜潮,Tide Level 9 · Night Tide,潮位 9・夜潮,조위 9 · 밤의 해일,,原文键,模型,自译,自译
 夜潮,Night Tide,夜潮,밤의 해일,,原文键,模型,自译,自译
-后期敌人伤害的成长上限提高到 +50%；敌人造成的伤害加重到 +35%。,Late-game enemy damage growth cap increased to +50%; damage dealt by enemies increased to +35%.,終盤の敵のダメージ成長上限が+50%に上昇。敵が与えるダメージが+35%に増加。,후반 적 피해량의 성장 상한이 +50%로 증가; 적이 가하는 피해가 +35%로 증가.,,原文键,校对,自译,自译
+敌人造成的伤害加重到 +35%。,Damage dealt by enemies increased to +35%.,敵が与えるダメージが+35%に増加。,적이 가하는 피해가 +35%로 증가.,,原文键,校对,自译,自译
 潮位 10 · 残烛,Tide Level 10 · Dying Candle,潮位 10・残燭,조위 10 · 잔촉,,原文键,模型,自译,自译
 残烛,Dying Candle,残燭,잔촉,,原文键,模型,自译,自译
 受击时灯火损失加重到 +60%，灯油掉落加重到 -60%。,"Light loss when hit increased to +60%, Lamp Oil drop penalty increased to -60%.",被撃時の灯火減少量が+60%に増加、灯油のドロップペナルティが-60%に増加。,"피격 시 등불 손실 +60%로 증가, 등유 드롭률 -60%로 감소.",,原文键,校对,自译,自译
@@ -3745,7 +3744,6 @@ Boss 优先,Prioritize Bosses,ボス優先,보스 우선,,原文键,人改,自�
 点选指令，或 ENTER 确认 · ESC / %s 取消,"Select Command, or ENTER to confirm · ESC / %s to Cancel",指令をクリック、またはENTERで確認 ・ ESC / %sでキャンセル,"지령 선택, 또는 ENTER 확인 · ESC / %s 취소",,原文键,模型,自译,自译
 推摇杆选择，Ⓐ 确认 · %s 取消,"Push joystick to Select, Ⓐ Confirm · %s Cancel",スティックで選択、Ⓐ 確認・%s キャンセル,"스틱을 밀어 선택, Ⓐ 확인 · %s 취소",,原文键,模型,自译,自译
 灯标刷新间隔,Beacon Refresh Interval,灯標の更新間隔,등표 갱신 간격,,原文键,模型,自译,自译
-后期敌人伤害成长上限 +%d%%,Late-game Enemy Damage Growth cap +%d%%,終盤の敵ダメージ成長上限 +%d%%,후반 적 피해 성장 상한 +%d%%,,原文键,模型,自译,自译
 终局战新增敌人生命倍率 ×%.2f,Endgame new Enemy HP Multiplier ×%.2f,終局戦の新規敵HP倍率 ×%.2f,최종전 신규 적 HP 배율 ×%.2f,,原文键,模型,自译,自译
 ‹   选择难度,‹   Select Difficulty,‹   難易度選択,‹   난이도 선택,,原文键,模型,自译,自译
 探索深度,Run Depth,探索深度,탐험 깊이,,原文键,模型,自译,自译

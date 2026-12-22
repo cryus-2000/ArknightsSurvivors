@@ -49,6 +49,7 @@ func run() -> void:
 	_apply()
 	_finish()
 	_adv()
+	await _regen_first_run()
 	Cfg.contract_rec = saved_rec
 	Bal.run_over({})
 	print("CONTRACT failures=%d" % failures)
@@ -172,6 +173,23 @@ func _adv() -> void:
 		check(absf(Bal.v("enemy/adv_frac", 0.0) - float(x[1])) < 1e-4, "进阶杂兵 %d 级：adv_frac = %s，实为 %s" % [x[0], x[1], Bal.v("enemy/adv_frac", 0.0)])
 	Contract.disarm()
 	Bal.run_over({})
+
+
+## 真开局（game.tscn，约 12 秒）：降回复的条目第一局就要降到队长自带回复上。12-22 前队长入队比覆盖层早，第一局不降、「再来一局」才降
+func _regen_first_run() -> void:
+	Bal.run_over({})
+	Contract.arm({"medshort": 1})
+	var g = load("res://game.tscn").instantiate()
+	add_child(g)
+	await get_tree().process_frame
+	var v: float = float(g.stats.breakdown(&"regen").base)
+	Bal.run_over({})   # 撤掉覆盖层再写一遍 = 不带合约的值
+	g.squad._apply_leader_regen(g.squad.leader())
+	var base: float = float(g.stats.breakdown(&"regen").base)
+	check(base > 0.0 and absf(v - base * 0.55) < 1e-4, "医疗短缺：第一局队长自带回复应为 %.3f，实为 %.3f" % [base * 0.55, v])
+	g.queue_free()
+	await get_tree().process_frame
+	Contract.disarm()
 
 
 func _finish() -> void:
