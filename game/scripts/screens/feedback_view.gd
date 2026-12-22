@@ -216,12 +216,12 @@ func _draw() -> void:
 	var ow: float = 150.0 if ph else 130.0
 	if toy:   # Toy 不跳转：只有「再复制一次」和「关闭」（关闭当主按钮，Enter / Esc 都关）
 		btns = {"close": Rect2(pr.end.x - 28.0 - ow, by, ow, bh), "copy": Rect2(x, by, ow, bh)}
-		_btn("close", "关闭", "" if (tl or Pad.using) else "ESC", true)
+		_btn("close", UI.Loc.k("contract.close", "关闭"), "" if (tl or Pad.using) else "ESC", true)   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键（docs/276 §16）
 	else:
 		btns = {"go": Rect2(pr.end.x - 28.0 - gw, by, gw, bh), "close": Rect2(pr.end.x - 28.0 - gw - 14.0 - ow, by, ow, bh),
 			"copy": Rect2(x, by, ow, bh)}
 		_btn("go", "打开问卷", gk, true)
-		_btn("close", "关闭", ck, false)
+		_btn("close", UI.Loc.k("contract.close", "关闭"), ck, false)
 	_btn("copy", "再复制一次", "" if (tl or Pad.using) else "C", false)
 
 

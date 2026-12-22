@@ -43,7 +43,7 @@ meta.meta_tree.nodes.def4.name,Self-Preservation IV,自己防衛Ⅳ,자기 보�
 meta.meta_tree.nodes.def4.desc,"Damage taken by Leader -2%. After taking no damage for 5s, the next damage taken -50%",リーダーの被ダメージ-2%。5秒間ダメージを受けなかった場合、次の被ダメージ-50%,리더가 받은 피해 -2%. 5초 동안 피해를 받지 않으면 다음 피해 -50%,队长受到伤害 -2%。连续 5 秒未受伤后，下一次 -50%,模型,,自译,自译
 meta.meta_tree.nodes.reg1.line,Recovery,回復,회복,回复,模型,,自译,自译
 meta.meta_tree.nodes.reg1.name,Vitality I,HPの悟りⅠ,HP 각성 Ⅰ,生命感悟Ⅰ,模型,,自译,自译
-meta.meta_tree.nodes.reg1.desc,Leader HP recovery per second +0.3,リーダーのHP毎秒回復+0.3,리더 초당 HP 회복 +0.3,队长每秒回复 +0.3 生命,模型,,自译,自译
+meta.meta_tree.nodes.reg1.desc,Leader HP recovery +0.3/s,リーダーのHP毎秒回復+0.3,리더 초당 HP 회복 +0.3,队长每秒回复 +0.3 生命,人改,自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
 meta.meta_tree.nodes.reg2.line,Recovery,回復,회복,回复,模型,,自译,自译
 meta.meta_tree.nodes.reg2.name,Vitality II,HPの悟りⅡ,HP 각성 Ⅱ,生命感悟Ⅱ,模型,,自译,自译
 meta.meta_tree.nodes.reg2.desc,Leader HP recovery +0.1/s,リーダーのHP毎秒回復+0.1,리더 초당 HP 회복 +0.1,队长每秒回复 +0.1 生命,模型,,自译,自译
@@ -88,7 +88,7 @@ meta.meta_tree.nodes.disp1.name,Multithreaded Processing,マルチスレッド�
 meta.meta_tree.nodes.disp1.desc,First level up grants 1 additional option (choose 1 of 4),最初のレベルアップ時にオプションが1つ追加される(4択),첫 레벨 업 시 옵션 1개 추가(4택 1),第一次升级多一个选项（四选一）,模型,,自译,自译
 meta.meta_tree.nodes.disp2.line,Dispatch,配置,파견,调度,模型,,自译,自译
 meta.meta_tree.nodes.disp2.name,Introspection,自己省察,자기 성찰,自我审视,模型,,自译,自译
-meta.meta_tree.nodes.disp2.desc,Once per run: Refreshing the Merchant's wares costs 0 Originium Ingots,探索ごとに1回のみ：行商人の商品を更新する際、源石錐を消費しない,탐험당 1회 제한: 상인 진열대 갱신 시 오리지늄각뿔을 소모하지 않음,每次探索限一次：刷新行商货架时不消耗源石锭,模型,,自译,自译
+meta.meta_tree.nodes.disp2.desc,Once per run: Merchant refresh costs no Originium Ingots,探索ごとに1回のみ：行商人の商品を更新する際、源石錐を消費しない,탐험당 1회 제한: 상인 진열대 갱신 시 오리지늄각뿔을 소모하지 않음,每次探索限一次：刷新行商货架时不消耗源石锭,人改,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）
 meta.meta_tree.nodes.disp3.line,Dispatch,配置,파견,调度,模型,,自译,自译
 meta.meta_tree.nodes.disp3.name,Loot Awareness,戦利品への意識,전리품 의식,战利品意识,模型,,自译,自译
 meta.meta_tree.nodes.disp3.desc,"At the start of a run, choose 1 of 3 basic Collectibles",開始時に3つの基礎秘宝から1つを選択,시작 시 기초 소장품 3개 중 1개 선택,开局从 3 件基础藏品中选 1 件,模型,,自译,自译
@@ -115,7 +115,7 @@ meta.meta_tree.nodes.pick4.name,Curiosity IV,好奇心Ⅳ,호기심Ⅳ,好奇心
 meta.meta_tree.nodes.pick4.desc,Pickup range +14,獲得範囲 +14,획득 범위 +14,拾取范围 +14,模型,,自译,自译
 meta.meta_tree.nodes.disp4.line,Dispatch,配置,파견,调度,模型,,自译,自译
 meta.meta_tree.nodes.disp4.name,Second Wind,起死回生,기사회생,绝处逢生,模型,,自译,自译
-meta.meta_tree.nodes.disp4.desc,"Once per run: when Leader falls, revives with 30% Max HP and takes no damage for 3s",探索中1回のみ：リーダー死亡時、最大HPの30%で復活し、3秒間ダメージを受けない,"탐험당 1회 제한: 리더 사망 시 최대 HP의 30%로 부활, 3초 동안 피해를 받지 않음",每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害,模型,,自译,自译
+meta.meta_tree.nodes.disp4.desc,"Once per run: Leader revives with 30% Max HP, immune for 3s",探索中1回のみ：リーダー死亡時、最大HPの30%で復活、3秒間無敵,"탐험당 1회 제한: 리더 사망 시 최대 HP의 30%로 부활, 3초 동안 무적",每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害,人改,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
 meta.meta_tree.nodes.dodge1.line,Dodge,回避,회피,闪避,模型,,自译,自译
 meta.meta_tree.nodes.dodge1.name,Forethought I,未雨綢繆Ⅰ,유비무환 Ⅰ,未雨绸缪Ⅰ,模型,,自译,自译
 meta.meta_tree.nodes.dodge1.desc,Leader Dodge +5%,リーダーの回避率+5%,리더 회피율 +5%,队长闪避率 +5%,模型,,自译,自译
@@ -149,7 +149,7 @@ meta.cards.passives.pickup.desc,Leader pickup range +30%,リーダー獲得範�
 meta.cards.passives.wick.name,Lamp Guard,護灯,등불 보호,护灯,模型,,自译,自译
 meta.cards.passives.wick.desc,Light lost when Leader is attacked -15%,リーダー被撃時の灯火減少量-15%,리더 피격 시 등불 손실 -15%,队长受击时灯火损失 -15%,模型,,自译,自译
 meta.cards.passives.speed.name,Agility,俊敏,경쾌함,轻盈,模型,,自译,自译
-meta.cards.passives.speed.desc,Leader movement speed +10%,リーダーの移動速度+10%,리더 이동 속도 +10%,队长移动速度 +10%,模型,,自译,自译
+meta.cards.passives.speed.desc,Leader movement speed +7%,リーダーの移動速度+7%,리더 이동 속도 +7%,队长移动速度 +7%,人改,自译；原文 +10% 改成 +7%，译文跟上,自译；原文 +10% 改成 +7%，译文跟上,自译；原文 +10% 改成 +7%，译文跟上
 meta.cards.passives.dash_cd.name,Swiftness,迅速,신속,迅捷,模型,,自译,自译
 meta.cards.passives.dash_cd.desc,Dash cooldown -12%,ダッシュクールダウン-12%,대시 쿨타임 -12%,冲刺冷却 -12%,模型,,自译,自译
 meta.cards.passives.dash_dist.name,Long Leap,遠躍,원거리 도약,远跃,模型,,自译,自译
@@ -196,7 +196,7 @@ meta.medals.medals.0.desc,Obtain the other 8 medals in the 'Beneath the Deep Blu
 meta.medals.medals.1.name,Faded Illusions,泡影散尽,흩어진 물거품,泡影散尽,模型,,自译,自译
 meta.medals.medals.1.desc,Reach the ending 'Precious Days'.,エンディング「平凡こそ幸せ」に到達する。,엔딩 '소중한 일상' 달성.,达成结局「平凡即是喜乐」。,模型,,自译,自译
 meta.medals.medals.2.name,Knight's Return to the Tide,騎士帰潮,파도로 돌아간 기사,骑士归潮,模型,,自译,自译
-meta.medals.medals.2.desc,Reach the ending 'Age of Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,达成结局「静谧时代」。,校对,校对：官方英文结局名为 Age of Silence，多了一个 the。；官方名未用上：Age of the Silence；「静谧时代」本表译 Age of the Silence，这里没对上,自译,自译
+meta.medals.medals.2.desc,Reach the ending 'Age of the Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,达成结局「静谧时代」。,人改,说明里点名的名字改用它自己的官方译名（结局「静谧时代」 roguelike_topic_table.rogue_2.archiveComp.endbook），其余照旧,自译,自译
 meta.medals.medals.3.name,Silence of the Tides,潮声止息,멎은 파도 소리,潮声止息,模型,,自译,自译
 meta.medals.medals.3.desc,Reach the ending 'Price of Peace'.,エンディング「凪の代償」に到達する。,엔딩 '평화의 대가' 달성.,达成结局「息潮的代价」。,模型,,自译,自译
 meta.medals.medals.4.name,Caerula Arbor,紺碧の樹,카이룰라 아버,深蓝之树,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name
@@ -307,7 +307,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 队长受到伤害 -2%。连续 5 秒未受伤后，下一次 -50%,"Damage taken by Leader -2%. After taking no damage for 5s, the next damage taken -50%",リーダーの被ダメージ-2%。5秒間ダメージを受けなかった場合、次の被ダメージ-50%,리더가 받은 피해 -2%. 5초 동안 피해를 받지 않으면 다음 피해 -50%,,原文键,模型,自译,自译
 回复,Recovery,回復,회복,,原文键,模型,自译,自译
 生命感悟Ⅰ,Vitality I,HPの悟りⅠ,HP 각성 Ⅰ,,原文键,模型,自译,自译
-队长每秒回复 +0.3 生命,Leader HP recovery per second +0.3,リーダーのHP毎秒回復+0.3,리더 초당 HP 회복 +0.3,,原文键,模型,自译,自译
+队长每秒回复 +0.3 生命,Leader HP recovery +0.3/s,リーダーのHP毎秒回復+0.3,리더 초당 HP 회복 +0.3,,原文键,人改,自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
 生命感悟Ⅱ,Vitality II,HPの悟りⅡ,HP 각성 Ⅱ,,原文键,模型,自译,自译
 队长每秒回复 +0.1 生命,Leader HP recovery +0.1/s,リーダーのHP毎秒回復+0.1,리더 초당 HP 회복 +0.1,,原文键,模型,自译,自译
 生命感悟Ⅲ,Vitality III,HPの悟りⅢ,HP 각성 Ⅲ,,原文键,模型,自译,自译
@@ -339,7 +339,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 多程信息处理,Multithreaded Processing,マルチスレッド処理,멀티스레드 정보 처리,,原文键,模型,自译,自译
 第一次升级多一个选项（四选一）,First level up grants 1 additional option (choose 1 of 4),最初のレベルアップ時にオプションが1つ追加される(4択),첫 레벨 업 시 옵션 1개 추가(4택 1),,原文键,模型,自译,自译
 自我审视,Introspection,自己省察,자기 성찰,,原文键,模型,自译,自译
-每次探索限一次：刷新行商货架时不消耗源石锭,Once per run: Refreshing the Merchant's wares costs 0 Originium Ingots,探索ごとに1回のみ：行商人の商品を更新する際、源石錐を消費しない,탐험당 1회 제한: 상인 진열대 갱신 시 오리지늄각뿔을 소모하지 않음,,原文键,模型,自译,自译
+每次探索限一次：刷新行商货架时不消耗源石锭,Once per run: Merchant refresh costs no Originium Ingots,探索ごとに1回のみ：行商人の商品を更新する際、源石錐を消費しない,탐험당 1회 제한: 상인 진열대 갱신 시 오리지늄각뿔을 소모하지 않음,,原文键,人改,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）
 战利品意识,Loot Awareness,戦利品への意識,전리품 의식,,原文键,模型,自译,自译
 开局从 3 件基础藏品中选 1 件,"At the start of a run, choose 1 of 3 basic Collectibles",開始時に3つの基礎秘宝から1つを選択,시작 시 기초 소장품 3개 중 1개 선택,,原文键,模型,自译,自译
 生命感悟Ⅳ,Vitality IV,HPの悟りⅣ,HP 각성 Ⅳ,,原文键,模型,自译,自译
@@ -355,7 +355,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 拾取范围 +14,Pickup range +14,獲得範囲 +14,획득 범위 +14,,原文键,模型,自译,自译
 好奇心Ⅳ,Curiosity IV,好奇心Ⅳ,호기심Ⅳ,,原文键,模型,自译,自译
 绝处逢生,Second Wind,起死回生,기사회생,,原文键,模型,自译,自译
-每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害,"Once per run: when Leader falls, revives with 30% Max HP and takes no damage for 3s",探索中1回のみ：リーダー死亡時、最大HPの30%で復活し、3秒間ダメージを受けない,"탐험당 1회 제한: 리더 사망 시 최대 HP의 30%로 부활, 3초 동안 피해를 받지 않음",,原文键,模型,自译,自译
+每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害,"Once per run: Leader revives with 30% Max HP, immune for 3s",探索中1回のみ：リーダー死亡時、最大HPの30%で復活、3秒間無敵,"탐험당 1회 제한: 리더 사망 시 최대 HP의 30%로 부활, 3초 동안 무적",,原文键,人改,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
 闪避,Dodge,回避,회피,,原文键,模型,自译,自译
 未雨绸缪Ⅰ,Forethought I,未雨綢繆Ⅰ,유비무환 Ⅰ,,原文键,模型,自译,自译
 队长闪避率 +5%,Leader Dodge +5%,リーダーの回避率+5%,리더 회피율 +5%,,原文键,模型,自译,自译
@@ -383,7 +383,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 护灯,Lamp Guard,護灯,등불 보호,,原文键,模型,自译,自译
 队长受击时灯火损失 -15%,Light lost when Leader is attacked -15%,リーダー被撃時の灯火減少量-15%,리더 피격 시 등불 손실 -15%,,原文键,模型,自译,自译
 轻盈,Agility,俊敏,경쾌함,,原文键,模型,自译,自译
-队长移动速度 +10%,Leader movement speed +10%,リーダーの移動速度+10%,리더 이동 속도 +10%,,原文键,模型,自译,自译
+队长移动速度 +7%,Leader movement speed +7%,リーダーの移動速度+7%,리더 이동 속도 +7%,,原文键,人改,自译；原文 +10% 改成 +7%，译文跟上,自译；原文 +10% 改成 +7%，译文跟上
 迅捷,Swiftness,迅速,신속,,原文键,模型,自译,自译
 冲刺冷却 -12%,Dash cooldown -12%,ダッシュクールダウン-12%,대시 쿨타임 -12%,,原文键,模型,自译,自译
 远跃,Long Leap,遠躍,원거리 도약,,原文键,模型,自译,自译
@@ -428,7 +428,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 泡影散尽,Faded Illusions,泡影散尽,흩어진 물거품,,原文键,模型,自译,自译
 达成结局「平凡即是喜乐」。,Reach the ending 'Precious Days'.,エンディング「平凡こそ幸せ」に到達する。,엔딩 '소중한 일상' 달성.,,原文键,模型,自译,自译
 骑士归潮,Knight's Return to the Tide,騎士帰潮,파도로 돌아간 기사,,原文键,模型,自译,自译
-达成结局「静谧时代」。,Reach the ending 'Age of Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,,原文键,校对,自译,自译
+达成结局「静谧时代」。,Reach the ending 'Age of the Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,,原文键,人改,自译,自译
 潮声止息,Silence of the Tides,潮声止息,멎은 파도 소리,,原文键,模型,自译,自译
 达成结局「息潮的代价」。,Reach the ending 'Price of Peace'.,エンディング「凪の代償」に到達する。,엔딩 '평화의 대가' 달성.,,原文键,模型,自译,自译
 深蓝之树,Caerula Arbor,紺碧の樹,카이룰라 아버,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name

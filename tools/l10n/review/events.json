@@ -1,0 +1,5 @@
+{
+ "_doc": "人工复核改稿 / 补条（docs/276 §16）：键 = 中文原文，覆盖模型初稿；csv 来源记「人改」",
+ "在开端选择「决定潜入深海」，并在实验室的园林里找到深蓝之心。": {"en": "Choose 'Decide to dive into the abyss' at the beginning, and find the Caerula Animus in the laboratory's garden.", "note": "说明里点名的名字改用它自己的官方译名（选项「决定潜入深海」 roguelike_topic_table.rogue_2.choices.choice_ro2_bossb1_1.title），其余照旧"},
+ "在「狂徒妄念」中得到海潮的气息，并让猎潮的骑士活到 10:00。": {"en": "Obtain Breath of the Tide in 'Delusions of Lunacy', and keep the Tide-Hunt Knight alive until 10:00.", "note": "说明里点名的名字改用它自己的官方译名（事件「狂徒妄念」 roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossa1_*.title），其余照旧"}
+}

@@ -1,0 +1,8 @@
+{
+ "_doc": "人工复核改稿 / 补条（docs/276 §16）：键 = 中文原文，覆盖模型初稿；csv 来源记「人改」",
+ "队长移动速度 +7%": {"en": "Leader movement speed +7%", "note": "自译；原文 +10% 改成 +7%，译文跟上"},
+ "每次探索限一次：队长倒下时以 30% 最大生命复活，3 秒内不受伤害": {"en": "Once per run: Leader revives with 30% Max HP, immune for 3s", "note": "自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下"},
+ "每次探索限一次：刷新行商货架时不消耗源石锭": {"en": "Once per run: Merchant refresh costs no Originium Ingots", "note": "自译；手机详情条一行最窄 474；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下（日 / 韩文本来放得下，照旧）"},
+ "队长每秒回复 +0.3 生命": {"en": "Leader HP recovery +0.3/s", "note": "自译；同一条线其余节点的写法（+0.1/s、+0.2/s）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下"},
+ "达成结局「静谧时代」。": {"en": "Reach the ending 'Age of the Silence'.", "note": "说明里点名的名字改用它自己的官方译名（结局「静谧时代」 roguelike_topic_table.rogue_2.archiveComp.endbook），其余照旧"}
+}

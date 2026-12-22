@@ -399,7 +399,7 @@ func _draw() -> void:
 		UI.text_fit(self, font, Vector2(x, by + bh * 0.5 + 6.0), note, 17 if tl else 15, UI.CYAN if note_ok else UI.GOLD, iw - ow - 24.0 - (aw + 12.0 if aw > 0.0 else 0.0), 11)
 	# 关闭
 	btns["close"] = Rect2(pr.end.x - 28.0 - ow, by, ow, bh)
-	_btn("close", "关闭", "ESC" if kb else "", false)
+	_btn("close", UI.Loc.k("contract.close", "关闭"), "ESC" if kb else "", false)   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键（docs/276 §16）
 	if _fx_t >= 0.0:   # 领取动效：「+N 寻访凭证」从按钮处上浮淡出，按钮一圈金光扩开
 		var e: float = clampf(_fx_t / 1.4, 0.0, 1.0)
 		var al: float = 1.0 - e * e
