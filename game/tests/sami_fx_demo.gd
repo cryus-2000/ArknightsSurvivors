@@ -578,7 +578,7 @@ func _ai_group(key: String) -> void:
 			if eb.life > 0.0:
 				var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
 				var born: float = float(eb.get("born", -1.0))
-				var ly: String = str(eb.get("lay", ""))
+				var ly: String = "" if eb.has("spill") else str(eb.get("lay", ""))
 				if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
 					alive += 1
 					if ly != "":
@@ -662,6 +662,13 @@ func _ai_group(key: String) -> void:
 ##   拟补弹时把余波离线叠上去估均值 / 峰值用（docs/448 §8）
 ## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
+## ---- 补弹（docs/448 §8，协调人 12-22）的附加量法，不给就和原来一样：
+## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹
+## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
+##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
+## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
+## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
+##   dmg = 单颗真扣血占最大生命的最小 / 最大。再一行 SAMI_FREE_SPMV 按招分列：[把数, 碰到队长的把数, 实际飞的时间 ÷ 该飞的时间, 飞出圈散掉的比例]
 func _free_acts(key: String) -> Array:
 	match key:
 		"twin":
@@ -676,6 +683,7 @@ func _free_acts(key: String) -> Array:
 func _free_set_act(bs: Array, key: String, ai: int) -> float:
 	for eb in g.ebullets:
 		eb.life = 0.0
+		eb["sp_wi"] = 0   # 上一幕的余波不记到这一幕
 	if key == "twin" and ai >= 3:
 		if ai == 4 or bs.size() < 2:   # 决胜·哈兰：上一段的路加撤掉，换一对新的
 			for b in bs:
@@ -699,6 +707,8 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 				b.hp = float(b.maxhp) * [1.0, 0.5, 0.2][ai]   # 双王按两王合计血量分幕（>66% / >33% / 其余）
 			"cresson":
 				if ai >= 3:
+					if not b.has("cps"):
+						g.bai.boss("cresson").step(b, 0.0, Vector2.DOWN, 300.0, false, null)   # 只量回荡段（--acts=3）时 Boss 还没走过一帧：先让它把落点建好
 					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三跳）
 					return 6.0
 				b["gates_passed"] = ai
@@ -714,16 +724,131 @@ var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "
 const FREE_IN_R := 520.0   # 结局 Boss 真场地半径（enemies.json arena_r / boss/arena_r）
 
 
+## 队长走法（--walk）
+const WALK_SPD := 180.0
+var _wk := {}               # 最近一次结算的招：{"t", "d": 离危险区边, "n": 往外, "u": 沿线 / 切向}
+var _wk_live: Array = []    # 上一帧还没结算的伤害预警
+var _wk_to := Vector2.INF   # 正在往哪个出口躲
+
+
+## 一条预警对站在 p 的队长（缺省现在的位置）：[离危险区边多远（负 = 在里面）, 往外的方向, 沿线 / 切向的方向（朝场心那头）]
+func _walk_geo(w: Dictionary, p := Vector2.INF) -> Array:
+	if p == Vector2.INF:
+		p = g.ppos
+	var d: Vector2 = p - (w.pos as Vector2)
+	var ina: Vector2 = O - p
+	if str(w.shape) == "line":
+		var u := Vector2.from_angle(float(w.ang))
+		var nv: Vector2 = u.orthogonal()
+		var off: float = (d - u * clampf(d.dot(u), 0.0, float(w.len))).length()
+		return [off - float(w.wid) - 12.0, nv if d.dot(nv) >= 0.0 else -nv, u if ina.dot(u) >= 0.0 else -u]
+	var r: float = d.length()
+	var rd: Vector2 = d / r if r > 1.0 else Vector2.RIGHT
+	var tn: Vector2 = rd.orthogonal()
+	if ina.dot(tn) < 0.0:
+		tn = -tn
+	if str(w.shape) == "cone":
+		var da: float = angle_difference(float(w.ang), d.angle())
+		var side: float = (float(w.half) - absf(da)) * r   # 离扇边的弧长（正 = 在扇里）
+		if r < float(w.r) + 12.0 and side > 0.0 and side < float(w.r) - r:
+			return [-side, -rd.orthogonal() * (1.0 if da >= 0.0 else -1.0), rd]
+		return [maxf(r - float(w.r) - 12.0, -side), rd, tn]
+	return [r - float(w.r) - 12.0, rd, tn]
+
+
+## 这一帧走到哪（orbit = 原来绕圈该走到的点）
+func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
+	var sp: float = WALK_SPD * g.combat.move_mult(1.0)
+	if walk == "stand":
+		return g.ppos
+	if walk == "bot":
+		var mvv: Vector2 = bot.move(DT)
+		g.move_in = mvv
+		if g.autotest_sys.want_dash:
+			g.autotest_sys.want_dash = false
+			g._try_dash()
+		var np: Vector2 = g.ppos + mvv.limit_length(1.0) * sp * DT
+		g.dash_cd = maxf(0.0, g.dash_cd - DT)
+		if g.dash_t > 0.0:
+			g.dash_t -= DT
+			np += g.dash_dir * g.dash_dist() / g.DASH_TIME * DT
+			g.invuln = maxf(g.invuln, 0.05)
+		return np
+	var fin: Array = _wk_live.filter(func(w): return w.done)
+	for w in fin:
+		var q: Array = _walk_geo(w)
+		var x := 0   # 往外跑 220 会横穿几条同时结算的线
+		for w2 in fin:
+			if str(w2.shape) == "line" and not is_same(w, w2):
+				x += int(Geometry2D.segment_intersects_segment(g.ppos, g.ppos + (q[1] as Vector2) * 220.0, w2.pos, (w2.pos as Vector2) + Vector2.from_angle(float(w2.ang)) * float(w2.len)) != null)
+		var sc: float = float(q[0]) + 1000.0 * float(x)
+		if float(q[0]) < 220.0 and (_wk.is_empty() or g.t - float(_wk.t) > 0.25 or sc < float(_wk.d)):
+			_wk = {"t": g.t, "d": sc, "n": q[1], "u": q[2]}
+	_wk_live = []
+	var soon: Array = []   # 1.2 秒内要结算的
+	for w in g.warns:
+		if w.done or float(w.get("dmg", 0.0)) <= 0.0 or not bs.any(func(b): return is_same(b, w.owner)):
+			continue
+		_wk_live.append(w)
+		if float(w.dur) - float(w.t) < 1.2:
+			soon.append(w)
+	var dv := Vector2.ZERO
+	if soon.any(func(w): return float(_walk_geo(w)[0]) < 10.0):
+		var ok := func(p: Vector2) -> bool: return p.length() < 470.0 and soon.all(func(w): return float(_walk_geo(w, p)[0]) >= 10.0)
+		if _wk_to == Vector2.INF or not ok.call(_wk_to):   # 离得最近、对所有预警都干净的出口；还干净就不换
+			_wk_to = Vector2.INF
+			for i in 12:
+				for k in 24:
+					var p2: Vector2 = g.ppos + Vector2.from_angle(TAU * float(k) / 24.0) * 20.0 * float(i + 1)
+					if _wk_to == Vector2.INF and ok.call(p2):
+						_wk_to = p2
+		if _wk_to != Vector2.INF:
+			dv = (_wk_to - g.ppos).normalized()
+	else:
+		_wk_to = Vector2.INF
+	if dv == Vector2.ZERO and not _wk.is_empty() and g.t - float(_wk.t) < 1.6:
+		dv = _wk.u if walk == "along" else _wk.n
+	return g.ppos + dv * sp * DT if dv != Vector2.ZERO else orbit
+
+
+## 存帧（--rec）：画布取帧，线程里写 PNG
+var _rec_dir := ""
+var _rec_n := 0
+var _rec_jobs: Array = []
+
+
+func _rec_shot() -> void:
+	var im: Image = get_viewport().get_texture().get_image()
+	var path := "%s/f%05d.png" % [_rec_dir, _rec_n]
+	_rec_n += 1
+	_rec_jobs.append(WorkerThreadPool.add_task(func(): im.save_png(path)))
+	if _rec_jobs.size() >= 12:
+		WorkerThreadPool.wait_for_task_completion(_rec_jobs.pop_front())
+
+
 func _free_run(key: String, bs: Array, free_s: float) -> void:
 	var prev_p: Vector2 = g.ppos
 	var acts: Array = _free_acts(key)
 	var only: Array = []
 	var tl_dir := ""
+	var ar := 0.0
+	var walk := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--acts="):
 			only = Array(a.substr(7).split(",", false)).map(func(s): return int(s))
 		elif a.begins_with("--thrlog="):
 			tl_dir = a.substr(9)
+		elif a.begins_with("--arena="):
+			ar = float(a.substr(8))
+		elif a.begins_with("--walk="):
+			walk = a.substr(7)
+		elif a.begins_with("--seed="):
+			g.rng_enemy.seed = 40122 + int(a.substr(7))
+		elif a.begins_with("--rec="):
+			_rec_dir = a.substr(6)
+	var bot = load("res://scripts/core/bot.gd").new(g, "master", 1) if walk == "bot" else null
+	if walk != "":
+		g.speed = WALK_SPD
 	for ai in acts.size():
 		if not only.is_empty() and not only.has(ai):
 			continue
@@ -742,6 +867,13 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var cn0 := {}
 		for b in bs:
 			cn0[int(b.id)] = (b.get("cast_n", {}) as Dictionary).duplicate()   # cast_n 是整场累加的：每幕从当时的数起算（12-22 协调人：原来从空表起算，第二幕起第一帧把前几幕放过的招全记成刚出手）
+		var sp_n := {}    # 余波：招名 → 颗数
+		var sp_w := 0     # 几把（同一招两颗隔 ≥0.25 秒算新一把）
+		var sp_hw := {}   # 碰到队长的那几把
+		var sp_h := 0
+		var sp_mv := {}   # 招名 → [把数, 碰到队长的把数, 散掉的颗数, 实际飞的秒数, 该飞的秒数, 飞出圈的颗数]
+		var sp_last := {}   # 招名 → [最近一颗的时刻, 第几把]
+		var sp_d: Array = []
 		var vb0 := {}
 		var isum := 0.0   # 场内（离场心 FREE_IN_R 以内）的当量 / 弹数
 		var iall: Array = []
@@ -763,8 +895,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var t_prev: float = g.t
 			g.t += DT
 			g.hp = g.max_hp
-			g.zone_r = 2400.0
-			g.zone_next_r = 2400.0
+			g.zone_r = ar if ar > 0.0 else 2400.0
+			g.zone_next_r = g.zone_r
 			g.invuln = maxf(0.0, g.invuln - DT)
 			g.state = g.S.PLAY
 			if not _free_fall.is_empty() and g.t >= float(_free_fall.t):
@@ -785,6 +917,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var tang: Vector2 = rel.normalized().orthogonal() * sgn
 			var radial: Vector2 = rel.normalized() * clampf((240.0 - rel.length()) / 120.0, -1.0, 1.0)
 			var np: Vector2 = g.ppos + (tang * 0.75 + radial).limit_length(1.0) * 150.0 * DT
+			if walk != "":
+				np = _walk_np(walk, bs, bot, np)
 			if np.length() > 470.0:
 				np = np.normalized() * 470.0
 			g.ppos = np
@@ -801,9 +935,44 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var nfx: int = g.fx.size()
 			g.enemies_sys.update(DT)
 			g.vfx.mark_enemy_fx(nfx)
+			var hp_s: float = g.hp
 			g.shots.step(DT)
-			g.tele.update_warns(DT)
 			var counting: bool = g.t >= t_cnt
+			var sp_hb: Array = g.ebullets.filter(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit" and not b.has("sp_c"))
+			for eb in sp_hb:
+				eb["sp_c"] = true
+				if counting and int(eb.get("sp_wi", 0)) > 0:
+					sp_h += 1
+					if not sp_hw.has(int(eb.sp_wi)):
+						sp_mv[str(eb.spill)][1] += 1
+					sp_hw[int(eb.sp_wi)] = true
+			if counting and sp_hb.size() == 1 and sp_hb[0].has("spill") and g.hp < hp_s:
+				sp_d.append((hp_s - g.hp) / g.max_hp)
+			for eb in g.ebullets:
+				if eb.life <= 0.0 and int(eb.get("sp_wi", 0)) > 0 and not eb.has("sp_e"):
+					eb["sp_e"] = true
+					var se: Array = sp_mv[str(eb.spill)]
+					se[2] += 1
+					se[3] += float(eb.age)
+					se[4] += float(eb.sp_l0)
+					se[5] += 1 if ar > 0.0 and (eb.pos as Vector2).distance_to(O) > ar else 0
+			g.tele.update_warns(DT)
+			for eb in g.ebullets:
+				if eb.has("spill") and not eb.has("sp_wi"):
+					eb["sp_wi"] = 0
+					eb["sp_l0"] = eb.life
+					if counting:
+						var sk: String = str(eb.spill)
+						var sl: Array = sp_last.get(sk, [-9.0, 0])
+						if not sp_mv.has(sk):
+							sp_mv[sk] = [0, 0, 0, 0.0, 0.0, 0]
+						if g.t - float(sl[0]) >= 0.25:
+							sp_w += 1
+							sp_mv[sk][0] += 1
+							sl = [g.t, sp_w]
+						sp_last[sk] = [g.t, sl[1]]
+						eb["sp_wi"] = sl[1]
+						sp_n[sk] = int(sp_n.get(sk, 0)) + 1
 			for b in bs:
 				var cn: Dictionary = b.get("cast_n", {})
 				var old: Dictionary = cn0.get(int(b.id), {})
@@ -841,7 +1010,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				for eb in g.ebullets:
 					if eb.life <= 0.0:
 						continue
-					var ly: String = str(eb.get("lay", ""))
+					var ly: String = "" if eb.has("spill") else str(eb.get("lay", ""))   # 余波算招式自己的，不进压力层
 					var dd: Vector2 = (eb.pos as Vector2) - g.cam.position
 					if absf(dd.x) < vh.x and absf(dd.y) < vh.y:
 						on += 1
@@ -866,7 +1035,9 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 						ti += q
 						bi += 1
 					var lk: String = str(eb.get("lay", ""))
-					if lk != "":
+					if eb.has("spill"):
+						lk = "余波·" + str(eb.spill)
+					elif lk != "":
 						tly += q
 						lk = "层·" + lk
 					elif eb.has("dmv"):
@@ -894,12 +1065,20 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				lpk = maxi(lpk, lon)
 			g.enemies_sys.update_status(DT)
 			g.enemies = g.enemies.filter(func(e): return not e.dead)
-			title.text = "%s · %s（真 AI）" % [str(AI_GROUPS[key][1]), str(acts[ai])]
+			if ar > 0.0:
+				g.ebullets = g.ebullets.filter(func(b): return b.life > 0.0)   # 同 game._cleanup（不给 --arena 时照旧留着，和以前的数对得上）
+			title.text = "%s · %s%s" % [str(AI_GROUPS[key][1]), str(acts[ai]), "" if _rec_dir != "" else "（真 AI）"]
 			g.vfx.update(DT)
 			g.fx = g.fx.filter(func(f): return f.life > 0.0)
 			for op in g.squad.ops:
 				op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 				op.anim_t += DT
+				if walk != "":   # 走法开着时队长播跑步条、按移动方向转身（只画）
+					op.mv = g.pvel.length()
+					op.anim_kind = "run" if op.mv > 40.0 and op.anim_tex("run") != null else "idle"
+					op.advance_run_phase(DT)
+					if absf(g.pvel.x) > 25.0:
+						op._set_face(signf(g.pvel.x), true)
 			g.cam.zoom = base_zoom
 			var mid: Vector2 = g.ppos
 			for b in bs:
@@ -916,6 +1095,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			if g.foe_top != null:
 				g.foe_top.queue_redraw()
 			await get_tree().process_frame
+			if counting and _rec_dir != "":
+				_rec_shot()
 		var pm: float = 60.0 / maxf(1.0, free_s)
 		var lays := {}
 		for ly in lay_n:
@@ -945,6 +1126,19 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			float(ibul.reduce(func(a, x): return a + x, 0)) / fk, int(ibul.max()) if not ibul.is_empty() else 0, 1.0 - isum / maxf(0.001, tsum)])
 		if exe:
 			print("SAMI_FREE_EXEC group=%s act=%s xquiet=%.2f beats=%.1f" % [key, str(acts[ai]), float(xq) / maxf(1.0, float(fr)), float(bt_n) * pm])
+		if sp_w > 0:
+			print("SAMI_FREE_SPILL group=%s act=%s walk=%s waves=%d hit=%d rate=%.2f touch=%d dmg=%.4f/%.4f n=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", sp_w, sp_hw.size(),
+				float(sp_hw.size()) / float(sp_w), sp_h, float(sp_d.min()) if not sp_d.is_empty() else 0.0, float(sp_d.max()) if not sp_d.is_empty() else 0.0, JSON.stringify(sp_n)])
+			var sm := {}
+			for k in sp_mv:
+				var s6: Array = sp_mv[k]
+				sm[k] = [s6[0], s6[1], snappedf(float(s6[3]) / maxf(0.01, float(s6[4])), 0.01), snappedf(float(s6[5]) / maxf(1.0, float(s6[2])), 0.01)]
+			print("SAMI_FREE_SPMV group=%s act=%s walk=%s mv=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sm)])
+	for j in _rec_jobs:
+		WorkerThreadPool.wait_for_task_completion(j)
+	_rec_jobs.clear()
+	if _rec_dir != "":
+		print("SAMI_REC frames=%d" % _rec_n)
 
 
 ## 12-22 docs/448 第三步补充 B17：两王 10:00 登场血量（按难度预设；局内成长 enemy_hp_mult 记 1、不带危机合约），
@@ -1132,8 +1326,108 @@ func _lunge_check() -> int:
 	return fails
 
 
+## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 不出弹、不动敌人随机流；旋钮 1 时离队长 60 以内 / 圈外不出、
+## 沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、飞出圈边当帧散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤。返回失败数
+func _spill_check() -> int:
+	var fails := 0
+	var sv := [g.zone_r, g.zone_next_r, g.ppos, g.rng_enemy.state]
+	g.zone_r = 520.0
+	g.zone_next_r = 520.0
+	for t in ["cresson", "khan", "lion", "shaman", "shaman2", "vine2"]:
+		var e: Dictionary = g.spawner.new_enemy(t, O + Vector2(-150, 0))
+		var sc = g.bai.boss(t)
+		var bad: Array = []
+		g.enemies.append(e)
+		g.ebullets.clear()
+		g.ppos = O + Vector2(180, 0)
+		var st: int = g.rng_enemy.state
+		if sc.spill(e, "试", O, 0.0, 100.0, 1, 2.0) or not g.ebullets.is_empty() or g.rng_enemy.state != st:
+			bad.append("旋钮 0 也出弹 / 动随机流")
+		Bal.run_over({"boss/spill_x_" + str(sc.knob_key(e)): 1.0})
+		if sc.spill(e, "试", g.ppos + Vector2(40, 0), 0.0, 100.0, 1, 2.0) or sc.spill(e, "试", O + Vector2(0, 512), 0.0, 100.0, 1, 2.0):
+			bad.append("离队长 40 / 圈边也出")
+		var lost := 0
+		for k in 60:
+			var a: Vector2 = O + Vector2.from_angle(2.4 * k) * (7.0 * k)
+			var u := Vector2.from_angle(1.7 * k)
+			var sg: Array = sc.spill_seg(a, a + u * 1000.0)
+			if sg.is_empty():
+				continue
+			var ps: Array = sc.spill_line(a, a + u * 1000.0, 36, 14.0, [1.0, -1.0], 0.1 * float(k % 7))
+			var xs := {1.0: [], -1.0: []}
+			for q in ps:
+				lost += int(not sc.spill_in(q[0]))
+				xs[q[1]].append(((q[0] as Vector2) - a).dot(u))
+			for s in xs:
+				xs[s].sort()
+				for i in range(1, xs[s].size()):
+					var gp: float = float(xs[s][i]) - float(xs[s][i - 1])
+					if gp > 30.0 and gp < sc.SPILL_CLEAR - 0.5:
+						bad.append("沿线两簇只隔 %.0f" % gp)
+			if ps.size() != 36:
+				bad.append("沿线少了：%d / 36" % ps.size())
+		var out_n := 0
+		for k in 60:
+			var c: Vector2 = O + Vector2.from_angle(2.4 * k) * (5.0 * k)
+			var pa: Array = sc.spill_arc(c, 220.0, 1.1 * k, 1.05, 20, 3)
+			for q in pa:
+				out_n += int(not sc.spill_in(q[0], 0.0))
+				if absf(angle_difference(float(q[1]), (g.ppos - c).angle())) < sc.SPILL_FACE - 0.13:
+					bad.append("弧上正对队长")
+				for q2 in pa:
+					if q2[2] != q[2] and (q2[0] as Vector2).distance_to(q[0]) < sc.SPILL_CLEAR - 14.0:
+						bad.append("弧上两簇只隔 %.0f" % (q2[0] as Vector2).distance_to(q[0]))
+			if not pa.is_empty() and pa.size() != 20:
+				bad.append("弧上少了：%d / 20" % pa.size())
+		if out_n > 0 or lost > 60 * 36 * 0.03:
+			bad.append("弧上 %d 颗、沿线 %d / 2160 颗在圈外出不来" % [out_n, lost])
+		g.ebullets.clear()
+		sc.spill(e, "试", O + Vector2(0, 470), PI * 0.5, 300.0, 1, 5.0, {"hold": 0.0})
+		for i in 12:
+			g.shots.step(DT)
+			if not g.ebullets.is_empty() and g.ebullets[0].life > 0.0 and (g.ebullets[0].pos as Vector2).length() > 520.0:
+				bad.append("飞出圈边没散")
+				break
+		if g.ebullets.is_empty() or g.ebullets[0].life > 0.0:
+			bad.append("圈边那颗没出 / 没散")
+		g.ebullets.clear()
+		g.t += 3.0   # 错开主控保护的 2 秒合计
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		g.combat.enemy_hit(0.05 * g.max_hp, {"boss": true, "src_type": t}, false, false, ["远程", "法术"], "bullet")   # 参照：同一条管线打 5% 最大生命，量出队长自己的减伤（水月法抗等）
+		var own_k: float = (g.max_hp - g.hp) / (0.05 * g.max_hp)
+		g.t += 3.0
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		sc.spill(e, "试", g.ppos + Vector2(-100, 2), 0.0, 200.0, 1, 3.0, {"hold": 0.0})
+		for i in 30:
+			g.shots.step(DT)
+			if g.hp < g.max_hp:
+				break
+		var dif: float = float(e.dmg) / float(D.ENEMIES[t].dmg) / Bal.v("boss/dmg_x_" + t, 1.0)   # 难度和局内涨伤照常乘
+		var want: float = sc.SPILL_PCT * dif * own_k
+		var got: float = (g.max_hp - g.hp) / g.max_hp
+		print("SPILL_DMG %s 真扣血 %.4f（该 %.4f = 5%% × 难度 %.2f × 队长自己的减伤 %.2f）；沿线出不来 %d / 2160" % [t, got, want, dif, own_k, lost])
+		if absf(got - want) > 0.004:
+			bad.append("单颗真扣血 %.3f，该 %.3f" % [got, want])
+		Bal.run_over({})
+		g.ebullets.clear()
+		g.enemies.erase(e)
+		for b in bad.slice(0, 4):
+			print("FAIL sami_spill %s %s" % [t, b])
+		fails += bad.size()
+	g.zone_r = sv[0]
+	g.zone_next_r = sv[1]
+	g.ppos = sv[2]
+	g.rng_enemy.state = sv[3]
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	return fails
+
+
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
-## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）、木裂连冲预警起点（_lunge_check）
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）、木裂连冲预警起点（_lunge_check）、
+## 招式余波公共函数（_spill_check）
 func _sami_load() -> void:
 	var fails := 0
 	var dir := "res://scripts/enemies/bosses/sami/"
@@ -1164,6 +1458,7 @@ func _sami_load() -> void:
 	fails += _shard_seed_check()
 	fails += _pounce_gate_check()
 	fails += _lunge_check()
+	fails += _spill_check()
 	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
 
 
