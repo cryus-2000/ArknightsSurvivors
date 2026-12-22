@@ -13,6 +13,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const LateShape = preload("res://scripts/characters/blocks/late_shape.gd")
+const Loc = preload("res://scripts/core/loc.gd")
 const RANGED_SHAPES := ["projectile", "shell", "bolt", "cannon", "point_aoe", "foxfire", "lantern"]
 
 
@@ -64,8 +65,13 @@ static func extra_shots(o) -> float:
 	return kn("shots", 0.2) * float(o.node_lv)
 
 
-## 普通节点卡面末尾（取代「；攻击 +6%」）：写这一个节点带来的那一项与拿完后的累计
+## 普通节点卡面末尾（取代「；攻击 +6%」）：写这一个节点带来的那一项与拿完后的累计。
+## 说明在读表时就按键名换成了外文，拼上中文再整段查是查不到的，所以这里先译好再接（docs/449 §10）；中文不变
 static func node_text(o) -> String:
+	return Loc.s(_node_text(o))
+
+
+static func _node_text(o) -> String:
 	match lane(o):
 		"melee":
 			return "；攻击范围 +%d%%" % _pc(kn("range", 0.06))
@@ -125,10 +131,10 @@ static func team_text(o) -> String:
 static func elite_text(o, level: int) -> String:
 	if level < 2:
 		return ""
-	var s := "\n精英二：攻击 +%d%%，攻击速度 +%d%%" % [_pc(kn("e2_atk", 0.12)), _pc(kn("e2_aspd", 0.06))]
+	var s := ["\n精英二：攻击 +%d%%，攻击速度 +%d%%" % [_pc(kn("e2_atk", 0.12)), _pc(kn("e2_aspd", 0.06))]]
 	if str(team_def(o).get("stat", "none")) != "none" and team_text(o) != "":
-		s += "；" + team_text(o)   # 已有全队效果的（能天使、凯尔希）卡面本来就写了，不重复
-	return s
+		s.append(team_text(o))   # 已有全队效果的（能天使、凯尔希）卡面本来就写了，不重复
+	return Loc.list(s, "；")
 
 
 static func _pc(v: float) -> int:

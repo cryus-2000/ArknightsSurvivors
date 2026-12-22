@@ -13,6 +13,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const LANES := ["melee", "multi", "summon", "control"]
+const Loc = preload("res://scripts/core/loc.gd")
 const VisNodesL = preload("res://scripts/characters/blocks/vis_nodes.gd")   # docs/249：节点弹数走 op_summary
 const _FXR = preload("res://scripts/render/fx_recipe.gd")   # 转平面（docs/255）：流明的连锁弹射改画流明折光细光，只画
 
@@ -103,7 +104,7 @@ static func elite_text(o, level: int) -> String:
 			parts.append("控制时长 +%d%%" % int(round(kn("control_dur", 0.08) * w * 100.0)))
 		_:
 			return ""
-	return "\n形状：" + "，".join(parts)
+	return Loc.s("\n形状：") + Loc.list(parts, "，")
 
 
 static func _n(v: float) -> String:

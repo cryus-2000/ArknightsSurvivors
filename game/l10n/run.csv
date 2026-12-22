@@ -2287,3 +2287,15 @@ Boss 优先,Prioritize Bosses,ボス優先,보스 우선,,原文键,人改,自�
 婉拒「%s」—— 改为%s,Decline '%s' — %s instead,「%s」を辞退 ―― 代わりに%s,'%s' 거절 —— 대신 %s,,原文键,模型,自译,自译
 编队已满，改为%s,Squad full — %s instead,編成上限 ―― 代わりに%s,편성 가득 참 —— 대신 %s,,原文键,模型,自译,自译
 改为%s,%s instead,代わりに%s,대신 %s,,原文键,模型,自译,自译
+当前：%s成长节点 %d/%d。,Current: %s Growth Node %d/%d.,現在：%s成長ノード %d/%d。,현재: %s 성장 노드 %d/%d.,,原文键,模型,自译,自译
+当前：成长节点 %d/%d。,Current: Growth Node %d/%d.,現在：成長ノード %d/%d。,현재: 성장 노드 %d/%d.,,原文键,模型,自译,自译
+「%s」接替，继承%s成长节点 %d/%d。,'%s' takes over and inherits %s Growth Node %d/%d.,「%s」が交代で加入し、%s成長ノード %d/%d を引き継ぐ。,"'%s' 교체 합류, %s 성장 노드 %d/%d 계승.",,原文键,模型,自译,自译
+「%s」接替，继承成长节点 %d/%d。,'%s' takes over and inherits Growth Node %d/%d.,「%s」が交代で加入し、成長ノード %d/%d を引き継ぐ。,"'%s' 교체 합류, 성장 노드 %d/%d 계승.",,原文键,模型,自译,自译
+离队后仍可能再被招募。,May still be recruited again after leaving.,離脱後も再び招集される可能性がある。,이탈 후에도 다시 모집될 수 있음.,,原文键,模型,自译,自译
+"保留当前编队，返回上一步重新选择。
+这次升级不消耗。","Keep the current squad and return to the previous step to reselect.
+This Upgrade is not consumed.","現在の編成を維持し、前のステップに戻り再選択する。
+今回のレベルアップは消費されない。","현재 편성을 유지하고 이전 단계로 돌아가 다시 선택합니다.
+이번 레벨 업은 소모되지 않습니다.",,原文键,模型,自译,自译
+队长移动速度 +%d%%,Leader movement speed +%d%%,リーダーの移動速度+%d%%,리더 이동 속도 +%d%%,,原文键,模型,自译,自译
+控制持续时间,CC duration,牽制継続時間,제어 지속 시간,,原文键,模型,自译,自译

@@ -139,7 +139,7 @@ func recruit_lines(cid: String) -> String:
 			now.append("%s（%s）" % [g.RL[rid].name, _join(m.now)])
 	var out: Array = []
 	if not now.is_empty():
-		out.append("入队即生效：" + "、".join(now))
+		out.append(Loc.label("入队即生效：", Loc.list(now)))
 	var cb := combo_line(cid)
 	if cb != "":
 		out.append(cb)
@@ -278,7 +278,7 @@ func swap_lines(old_op, new_cid: String) -> String:
 	var sk: Array = nd.get("skills", [])
 	for i in mini(sk.size(), elite + 1):
 		skills.append(str(sk[i].get("name", "")))
-	var out: Array = ["继承后：%s，技能 %s" % [["精英零", "精英一", "精英二"][elite], " / ".join(skills) if not skills.is_empty() else "无"]]
+	var out: Array = ["继承后：%s，技能 %s" % [["精英零", "精英一", "精英二"][elite], Loc.list(skills, " / ") if not skills.is_empty() else "无"]]
 	var gain: Array = []
 	var lose: Array = []
 	for rid in owned_chain_relics():
@@ -290,16 +290,16 @@ func swap_lines(old_op, new_cid: String) -> String:
 		elif was and not will:
 			lose.append(nm)
 	if not gain.is_empty():
-		out.append("新增受益：" + "、".join(gain))
+		out.append(Loc.label("新增受益：", Loc.list(gain)))
 	if not lose.is_empty():
-		out.append("失去受益：" + "、".join(lose))
+		out.append(Loc.label("失去受益：", Loc.list(lose)))
 	var rest: Array = g.squad.ops.filter(func(o): return o != old_op)   # 换人后留下的队友
 	var cb_gain := combo_partners(new_cid, rest)
 	var cb_lose := combo_partners(str(old_op.id), rest)
 	if not cb_gain.is_empty():
-		out.append("新增联动：" + _combo_list(cb_gain))
+		out.append(Loc.label("新增联动：", _combo_list(cb_gain)))
 	if not cb_lose.is_empty():
-		out.append("失去联动：" + _combo_list(cb_lose))
+		out.append(Loc.label("失去联动：", _combo_list(cb_lose)))
 	return "\n".join(out)
 
 
@@ -316,7 +316,7 @@ func relic_lines(rid: String, compact := false) -> String:
 	for other in STACK.get(rid, {}):
 		if g.relics.has(other):
 			tail.append("与%s%s" % [g.RL[other].name, STACK[rid][other]])
-	return " · ".join(tail)
+	return Loc.list(tail, " · ")   # 逐句译完再拼：两件都叠加时，整串查会被「与%s叠加」模板吞成一句
 
 
 static func _join(names: Array) -> String:
