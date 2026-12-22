@@ -4,7 +4,7 @@
 
 读 game/art/fx/pxp/pxp_<键>.png 和 data/pxp_eyjafjalla.json 里的同名条目，出 pxp_<键>_rg.png 和「<键>_rg」条目。
 只挪像素：不加颜色、不加半透明档；张数、每秒张数、落点都不变，四边各加 PAD 格透明边（挪出去的火舌不被裁掉）。
-  - 第一张（闪光）：原来是正圆，拉出长短、间隔都不齐的几个尖
+  - 第一张（闪光）：原来是正圆，拉出长短、间隔都不齐的几个尖；试 24 组，取最不对称的一组
   - 火团：按随帧慢慢换形的噪声错位，圆边变成火舌；细火星线不动（弯了像毛刺）
   - 尾巴：暗红的部分从外往里按竖长的噪声咬掉，剩成块的烟缕；小于 MIN_BIT 格的碎点直接去掉
 随机数按键名取种子，重跑结果不变。重烤原图（tools/pxplane_bake_eyja.py）以后要再跑一次。
@@ -77,8 +77,37 @@ def bits(m):
     return np.array(size)[lab]
 
 
+def symmetry(a):
+    """轮廓有多对称：绕重心翻过来、转 90 / 180 度以后和自己的重合度，取最大"""
+    b = thick(a[..., 3] > 0)
+    ys, xs = np.nonzero(b)
+    cy, cx = ys.mean(), xs.mean()
+    dy, dx = ys - cy, xs - cx
+    best = 0.0
+    for my, mx in ((dy, -dx), (-dy, dx), (-dy, -dx), (dx, dy), (-dx, -dy), (dx, -dy), (-dx, dy)):
+        y, x = np.rint(cy + my).astype(int), np.rint(cx + mx).astype(int)
+        ok = (y >= 0) & (y < b.shape[0]) & (x >= 0) & (x < b.shape[1])
+        hit = b[y[ok], x[ok]].sum()
+        best = max(best, hit / (2 * len(ys) - hit))
+    return best
+
+
 def flare(f, seed):
-    """闪光帧：最大的那一团按方向伸缩，圆盘变成长短不齐的尖；面积差不多，别的火星原样留着"""
+    """闪光帧：试 24 组尖，不碰图边、面积和原来差不多的里头取最不对称的"""
+    a0 = thick(f[..., 3] > 0).sum()
+    best = None
+    for t in range(24):
+        a = spikes(f, seed + t * 977)
+        m = a[..., 3] > 0
+        edge = m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any()
+        p = symmetry(a) + (1.0 if edge else 0.0) + (0.0 if 0.84 < thick(m).sum() / a0 < 1.08 else 0.2)
+        if best is None or p < best[0]:
+            best = (p, a)
+    return best[1]
+
+
+def spikes(f, seed):
+    """最大的那一团按方向伸缩，圆盘变成长短不齐的尖；别的火星原样留着"""
     h, w = f.shape[:2]
     body = thick(f[..., 3] > 0)
     sz = bits(body)
