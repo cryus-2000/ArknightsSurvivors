@@ -1,8 +1,14 @@
 # -*- coding: utf-8 -*-
 """水月海床小景物第二版（docs/451 §2.2，缺省关 render/ground_v2）：程序生成，不用外部素材。
-原来只有海藻 / 珊瑚 / 石头 / 贝壳各一张、均匀撒开，石头和贝壳的亮面接近纯白，比怪物还亮、容易看成掉落物。
-这里出成套的大中小：海藻三种、珊瑚一小种、石头三种、碎贝一种；主光从右上来（跟光束与 deep_sea.json 的 shadow 偏向一致），
-右上受光、左下背光；最亮只到中灰，描边用深冷色不用纯黑，受光一侧不描边。
+原来只有海草 / 珊瑚 / 石头 / 贝壳各一张、均匀撒开，石头和贝壳的亮面接近纯白，比怪物还亮、容易看成掉落物。
+这里出成套的大中小：海草三种、珊瑚一小种、石头三种、碎贝一种，种类和原来一样，没加新东西。
+
+配色和造型照原作水月肉鸽的场景（只看图，没用原图的像素；下面的色值取自这两张关卡地图）：
+  第五层 https://prts.wiki/w/ISW-NO_好梦在何方 —— 海草是蓝紫色的宽带子、两头收尖、弯成 S 形；石缝里长着暗粉色的小珊瑚枝；石面浅灰紫、裂纹近黑
+  第六层 https://prts.wiki/w/ISW-DF_大群所向 —— 石块紫灰、棱面分明、带斜裂纹；石头边上叠着黄褐色的贝片
+主光从右上来（跟光束与 deep_sea.json 的 shadow 偏向一致），右上受光、左下背光；比原作整体压暗，最亮只到中灰，
+描边用深冷色不用纯黑，受光一侧不描边。地图加载时还会统一降饱和（env_sat 0.4），所以这里的饱和度给得比原作高一些，
+到画面上才还看得出是蓝紫的海草、暗粉的珊瑚。
 输出 game/art/world/ds/*.png（脚底在下边中点；两帧的横排，摆动只动上半截）。用法：python tools/ds_props_gen.py [预览图路径]
 """
 import math, os, random, sys
@@ -12,13 +18,14 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "art", "world", "ds")
 
-OL = (12, 22, 32)          # 描边：深冷色
-# 海藻：背光 / 本色 / 受光 / 梢头
-KELP = [(17, 44, 52), (28, 68, 72), (52, 104, 100), (92, 150, 134)]
-KELP_BACK = [(14, 34, 42), (20, 50, 56), (32, 72, 74), (48, 92, 90)]   # 后排的叶子压一档，前后分得开
-CORAL = [(38, 32, 56), (66, 56, 92), (100, 88, 126), (142, 130, 162)]
-STONE = [(30, 40, 48), (48, 60, 68), (70, 84, 90), (100, 114, 116)]
-SHELL = [(52, 56, 66), (92, 94, 104), (134, 136, 140)]
+OL = (14, 17, 30)          # 描边：深冷色
+# 海草（第五层）：背光 / 本色 / 受光 / 叶尖
+KELP = [(25, 33, 62), (46, 57, 104), (66, 80, 136), (88, 104, 162)]
+KELP_BACK = [(16, 21, 42), (30, 38, 70), (43, 53, 94), (55, 67, 114)]   # 后排的叶子压一档，前后分得开
+CORAL = [(62, 32, 50), (108, 52, 72), (150, 76, 92), (176, 100, 114)]  # 第五层石缝里的暗粉小枝
+STONE = [(33, 35, 56), (56, 58, 86), (80, 81, 114), (102, 103, 138)]    # 第六层石块的紫灰
+CRACK = (24, 25, 40)
+SHELL = [(58, 50, 52), (94, 78, 66), (128, 107, 84)]                    # 第六层的黄褐贝片
 
 
 def blank(w, h):
@@ -49,67 +56,64 @@ def outline(img, lit_open=True):
     return out
 
 
-def kelp(w, h, n, seed, frame):
-    """n 条长叶从同一个根散开往上飘：叶身两像素宽（左暗右亮）、边走边弯，梢头收成一像素；条与条之间留空，不糊成一丛草。
+def kelp(w, h, blades, frame):
+    """宽带子一条条分开长：根部细、中段最宽、梢头收尖，弯成 S 形；带子翻面的地方亮边换到另一侧。
+    blades = [(根的位置, 往哪边倒, 高（占画布）, 弯的幅度, 弯的起点, 最宽几格, 后排？, 在哪翻面)]，后排的写前面。
     摆动只动上半截（第二帧弯曲的相位往前走一点）"""
-    rnd = random.Random(seed)
     img = blank(w, h)
-    blades = []
-    for i in range(n):
-        u = ((i + 0.5) / n * 2.0 - 1.0) if n > 1 else 0.0
-        blades.append((u, h * rnd.uniform(0.72, 1.0) * (1.0 - 0.30 * u * u), u * w * 0.40 + rnd.uniform(-0.8, 0.8),
-                       rnd.uniform(1.0, 1.9), rnd.uniform(0, math.tau), i % 2 == 1))
-    blades.sort(key=lambda b: not b[5])      # 后排先画
-    for (u, bh, lean, amp, ph, back) in blades:
+    for (dx, lean, hk, amp, ph, wide, back, turn) in blades:
         pal = KELP_BACK if back else KELP
-        bh = int(round(bh)) - 2
+        bh = int(round(h * hk)) - 2
+        one = blank(w, h)
         for s in range(bh):
             t = s / max(1, bh - 1)
-            wob = amp * math.sin(ph + t * 5.0 + frame * 0.9 * t) * min(1.0, t * 1.6)
-            x = w / 2.0 + u * 1.6 + lean * t ** 0.8 + wob
+            wob = amp * (math.sin(ph + t * 5.6 + frame * 0.8 * t) - math.sin(ph)) * min(1.0, t * 1.3)
+            cx = w / 2.0 + dx + lean * t + wob
+            wd = 1.0 + (wide - 1.0) * max(0.0, math.sin(math.pi * min(1.0, t ** 0.85 * 1.02))) ** 0.75   # 这一行有多宽
+            n_px = max(1, int(round(wd)))
+            x0 = int(round(cx - n_px / 2.0))
             y = h - 2 - s
-            xi = int(round(x - 0.5))
-            put(img, xi, y, pal[1])
-            if t < 0.86:
-                put(img, xi + 1, y, pal[2] if s % 4 < 2 else pal[1])     # 叶缘的亮面隔两格断一下，像皱边
-                put(img, xi, y, pal[0] if s % 6 < 3 else pal[1])
-            if t > 0.90:
-                put(img, xi, y, pal[3])
+            for k in range(n_px):
+                lit = k == n_px - 1 if t < turn else k == 0          # 亮边：翻面以后换到左边
+                dark = k == 0 if t < turn else k == n_px - 1
+                c = pal[1]
+                if n_px == 1:
+                    c = pal[3] if t > 0.8 else pal[1]
+                elif lit:
+                    c = pal[3] if t > 0.5 and not back else pal[2]
+                elif dark and n_px > 2:
+                    c = pal[0]
+                put(one, x0 + k, y, c)
+        one = outline(one)                 # 每条自己描边，条与条之间分得开
+        m = one[..., 3] > 0
+        img[m] = one[m]
+    return img
+
+
+def coral(w, h, stems):
+    """小珊瑚：几根分开的细枝，枝头亮、根部暗。stems = [(根 x, [从根往上每格往哪边走 -1 / 0 / 1], [(第几格分叉, 往哪边, 几格)])]"""
+    img = blank(w, h)
+    for (x, path, forks) in stems:
+        y = h - 2
+        pts = []
+        for i, st in enumerate(path):
+            x += st
+            pts.append((x, y - i))
+        for (at, side, n) in forks:
+            fx, fy = pts[at]
+            for k in range(1, n + 1):
+                put(img, fx + side * k, fy - (k + 1) // 2, CORAL[3] if k == n else CORAL[2])
+        for i, (px, py) in enumerate(pts):
+            put(img, px, py, CORAL[3] if i == len(pts) - 1 else CORAL[0] if i == 0 else CORAL[1] if i < len(pts) * 0.5 else CORAL[2])
     return outline(img)
 
 
-def coral(w, h, n, seed):
-    """小珊瑚：从根部分叉的短枝，一像素宽，枝头亮"""
+def stone(w, h, top, ridge, cracks, seed=0):
+    """石头：平顶、缺角、棱面分明（top = 顶上的折点，按格）；三个面——右上受光、正面中灰、左侧背光；顶棱断断续续亮一格；
+    cracks = 斜裂纹经过的格"""
     rnd = random.Random(seed)
     img = blank(w, h)
-    tips = []
-
-    def grow(x, y, ang, ln, d):
-        for _ in range(ln):
-            x += math.cos(ang)
-            y -= math.sin(ang)
-            put(img, int(round(x)), int(round(y)), CORAL[2] if d == 0 else CORAL[1])
-            ang += rnd.uniform(-0.15, 0.15)
-        tips.append((int(round(x)), int(round(y))))
-        if d > 0:
-            for s in (-1, 1):
-                grow(x, y, ang + s * rnd.uniform(0.45, 0.75), max(2, int(ln * 0.8)), d - 1)
-
-    for i in range(n):
-        grow(w / 2.0, h - 2, math.radians(146 - 112 * (i + 0.5) / n), max(2, int(h * 0.36)), 1)
-    for (x, y) in tips:
-        put(img, x, y, CORAL[3])
-    return outline(img)
-
-
-def stone(w, h, seed):
-    """石头：带棱角的剪影（顶上三四个折点、底边平），三个面——右上受光、正面中灰、左侧背光；顶棱断断续续亮一格"""
-    rnd = random.Random(seed)
-    k = rnd.uniform(0.40, 0.62)
-    top = [(1, h - 2), (max(1, w * 0.06), h * rnd.uniform(0.52, 0.66)), (w * k * 0.55, h * rnd.uniform(0.12, 0.26)), (w * k, 0.6),
-           (w * rnd.uniform(0.76, 0.86), h * rnd.uniform(0.20, 0.36)), (w - 2, h * rnd.uniform(0.60, 0.74)), (w - 2, h - 2)]
-    img = blank(w, h)
-    ridge = w * k
+    top = [(1, h - 2)] + list(top) + [(w - 2, h - 2)]
     for x in range(1, w - 1):
         yt = h - 2.0
         for (x0, y0), (x1, y1) in zip(top, top[1:]):
@@ -121,8 +125,11 @@ def stone(w, h, seed):
             split = ridge + (y / h - 0.5) * w * 0.20           # 棱线往右下斜
             face = 2 if x > split and v < 0.55 else (1 if x > split - w * 0.22 else 0)
             put(img, x, y, STONE[face])
-        if x > w * 0.28 and yt < h - 3 and rnd.random() < 0.75:
+        if x > w * 0.28 and yt < h - 3 and rnd.random() < 0.8:
             put(img, x, yt, STONE[3])
+    for (x, y) in cracks:
+        if img[y, x, 3] > 0:
+            put(img, x, y, CRACK)
     return outline(img)
 
 
@@ -146,14 +153,14 @@ def pebbles(w, h, seed, n):
 
 
 def shells(w, h, seed):
-    """碎贝：两片小弧，最亮只到中灰"""
-    rnd = random.Random(seed)
+    """贝片：两三片扁圆叠在一起，上沿亮一线、下沿暗"""
     img = blank(w, h)
-    for (cx, cy, r) in ((3, h - 2, 2), (w - 4, h - 2, 1)):
-        for x in range(-r, r + 1):
-            hh = int(round(math.sqrt(max(0, r * r - x * x)) * 0.9))
-            for y in range(hh + 1):
-                put(img, cx + x, cy - y, SHELL[2] if y == hh and x >= 0 else SHELL[1] if (x + r) % 2 == 0 else SHELL[0])
+    for (cx, cy, rx, ry) in ((w * 0.66, h - 3.1, 2.6, 1.3), (w * 0.30, h - 2.6, 2.9, 1.5)):
+        for y in range(h):
+            for x in range(w):
+                dx, dy = (x - cx) / rx, (y - cy) / ry
+                if dx * dx + dy * dy <= 1.0:
+                    put(img, x, y, SHELL[2] if dy < -0.25 and dx > -0.55 else SHELL[1] if dy < 0.5 else SHELL[0])
     return outline(img)
 
 
@@ -161,15 +168,23 @@ def strip(fs):
     return np.concatenate(fs, axis=1)
 
 
+# 根的位置, 往哪边倒, 高, 弯的幅度, 弯的起点, 最宽, 后排, 翻面
+KELP_L = [(1.0, 6.5, 0.70, 1.3, 2.6, 3, True, 0.5), (-1.0, -2.5, 1.00, 1.7, 0.6, 3, True, 0.6),
+          (-2.0, -6.5, 0.60, 1.2, 3.4, 4, False, 0.45), (1.5, 2.5, 0.88, 1.8, 3.9, 4, False, 0.55)]
+KELP_M = [(0.5, 4.5, 0.72, 1.0, 2.6, 3, True, 0.5), (-1.5, -4.5, 0.74, 1.1, 3.2, 3, False, 0.5), (0.5, 0.5, 1.00, 1.4, 0.4, 4, False, 0.6)]
+KELP_S = [(-1.0, -2.5, 0.80, 0.7, 3.0, 2, False, 0.5), (1.0, 2.0, 1.00, 0.8, 0.5, 3, False, 0.6)]
+
 SPRITES = {
-    "ds_kelp_l": lambda: strip([kelp(24, 28, 5, 41, f) for f in (0, 1)]),
-    "ds_kelp": lambda: strip([kelp(18, 19, 4, 17, f) for f in (0, 1)]),
-    "ds_kelp_s": lambda: kelp(12, 10, 3, 6, 0),
-    "ds_coral_s": lambda: coral(18, 14, 3, 8),
-    "ds_stone_l": lambda: stone(21, 14, 12),
-    "ds_stone": lambda: stone(13, 9, 7),
+    "ds_kelp_l": lambda: strip([kelp(24, 28, KELP_L, f) for f in (0, 1)]),
+    "ds_kelp": lambda: strip([kelp(18, 19, KELP_M, f) for f in (0, 1)]),
+    "ds_kelp_s": lambda: kelp(12, 10, KELP_S, 0),
+    "ds_coral_s": lambda: coral(18, 14, [(6, [0, -1, 0, -1, 0, 0, -1], [(2, 1, 2), (4, -1, 2)]), (9, [0, 0, 1, 0, 0, 0, 0, 1, 0, 0], [(3, 1, 3), (5, -1, 2), (7, 1, 2)]),
+                                          (13, [0, 1, 0, 0, 1], [(2, -1, 1), (3, 1, 1)])]),
+    "ds_stone_l": lambda: stone(21, 14, [(2, 8), (5, 2.6), (8, 1), (15, 1), (18, 5)], 10.5,
+                                [(12, 2), (13, 3), (13, 4), (14, 5), (14, 6), (15, 7), (16, 4), (15, 4), (7, 6), (6, 7), (6, 8)], 12),
+    "ds_stone": lambda: stone(13, 9, [(2, 4), (4, 1), (9, 1), (11, 5)], 6.2, [(8, 2), (8, 3), (9, 4), (9, 5)], 7),
     "ds_pebbles": lambda: pebbles(17, 7, 4, 4),
-    "ds_shells": lambda: shells(11, 5, 2),
+    "ds_shells": lambda: shells(11, 6, 2),
 }
 
 if __name__ == "__main__":
