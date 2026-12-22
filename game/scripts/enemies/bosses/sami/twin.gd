@@ -1076,7 +1076,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				for j in 2:   # 12-07：每组 3 → 2 枚
 					var a: float = cm + TAU / 24.0 * (float(j) - 0.5)
 					if _canon():   # 历法刻度：一枚枚带刻痕的小日盘；大档圆弹比别的弹大出一截，收一档
-						_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.625, "bshape": "dial", "bR": 7.5})
+						_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.625, "bshape": "dial", "bR": 7.25})
 						continue
 					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 3.625}))   # 12-22 第三步补充（审计 P7 lion）：射程按设计 r80 → 660（160 × 3.625 = 580）；原 4.6（12-07 为补峰值从 3.8 加长）飞到 816，§19 #4 no_extend 后也按寿命散
 	return 2.4

@@ -4068,22 +4068,25 @@ func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> 
 	var gy: float = g.combat.GROUND_Y
 	var blk: bool = not gold and canon.on()   # 哈兰：黑烟往里收，白 / 黑 / 红火星被吸进去（原作 smkght_skill_end_01 lizi_in）
 	var band: Texture2D = gold_band if gold else _kband()
-	var puff: Texture2D = gold_puff if gold else (canon.puff(self) if blk else sand_puff)
+	var puff: Texture2D = gold_puff if gold else sand_puff
 	var ns: int = clampi(int(TAU * r / 40.0), 12, 48)
 	for i in ns:
 		var q0: Vector2 = _gpoly_ring(c, r - 6.0, gy, TAU * float(i) / float(ns))
 		var q1: Vector2 = _gpoly_ring(c, r - 6.0, gy, TAU * float(i + 1) / float(ns))
 		_band_tex(cv, band, q0, q1, 12.0, 0.55 + 0.4 * k)
 	var rw: float = r * (1.0 - 0.85 * k)   # 沙雾墙半径
-	var nf: int = clampi(int(TAU * r / 36.0), 10, 76 if canon.on() else 40)   # 决胜的大圈（r 440）40 团排不满，读成一串珠子
-	for i in nf:
-		var hj: int = absi(hash(Vector2i(sd, i)))
-		var a: float = TAU * (float(i) + float(hj % 10) / 10.0) / float(nf)
-		var rr: float = lerpf(rw, r, float((hj >> 4) % 100) / 100.0)
-		var sz: float = 44.0 + float((hj >> 8) % 30)
-		cv.draw_texture_rect(puff, Rect2(_snap(_gpoly_ring(c, rr, gy, a) - Vector2(sz, sz * 0.7) * 0.5), Vector2(sz, sz * 0.7)), false, Color(1, 1, 1, 0.3 + 0.3 * k))
-		var sw: float = 56.0 + float((hj >> 12) % 20)
-		cv.draw_texture_rect(puff, Rect2(_snap(_gpoly_ring(c, rw, gy, a) - Vector2(sw, sw * 0.7) * 0.5), Vector2(sw, sw * 0.7)), false, Color(1, 1, 1, 0.7))
+	if canon.on():
+		canon.gust_ring(self, cv, c, r, rw, k, sd, gold)
+	else:
+		var nf: int = clampi(int(TAU * r / 36.0), 10, 40)
+		for i in nf:
+			var hj: int = absi(hash(Vector2i(sd, i)))
+			var a: float = TAU * (float(i) + float(hj % 10) / 10.0) / float(nf)
+			var rr: float = lerpf(rw, r, float((hj >> 4) % 100) / 100.0)
+			var sz: float = 44.0 + float((hj >> 8) % 30)
+			cv.draw_texture_rect(puff, Rect2(_snap(_gpoly_ring(c, rr, gy, a) - Vector2(sz, sz * 0.7) * 0.5), Vector2(sz, sz * 0.7)), false, Color(1, 1, 1, 0.3 + 0.3 * k))
+			var sw: float = 56.0 + float((hj >> 12) % 20)
+			cv.draw_texture_rect(puff, Rect2(_snap(_gpoly_ring(c, rw, gy, a) - Vector2(sw, sw * 0.7) * 0.5), Vector2(sw, sw * 0.7)), false, Color(1, 1, 1, 0.7))
 	var cc: Color = LUKA if gold else KHAN[2]
 	var ce: Color = LUKA_D if gold else (KHAN[0] if blk else SANDC[0])
 	for i in 3:

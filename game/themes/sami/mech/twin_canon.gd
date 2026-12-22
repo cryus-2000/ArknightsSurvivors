@@ -66,7 +66,7 @@ var arm_done := -1.0       # 哪一次倒下的兵器已经落过地（倒下那
 
 var _band: Texture2D
 
-var _puff: Texture2D
+var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 / "lion" 金沙 → 六张
 
 
 func _init(game) -> void:
@@ -88,10 +88,52 @@ func band(fx) -> Texture2D:
 	return _band
 
 
-func puff(fx) -> Texture2D:
-	if _puff == null:
-		_puff = fx._fog_tex(32, 32, 2071, true, Color(0.34, 0.07, 0.05), Color(0.07, 0.045, 0.055))
-	return _puff
+## 贴地的一团烟沙：横着拉长、四周散开；1 格 = 2 世界像素
+func _gust(w: int, sd: int, lo: Color, hi: Color) -> Texture2D:
+	var h: int = w * 5 / 8
+	var n := FastNoiseLite.new()
+	n.seed = sd
+	n.frequency = 0.1
+	n.fractal_octaves = 3
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var f: float = clampf(1.0 - Vector2((x + 0.5) / w * 2.0 - 1.0, (y + 0.5) / h * 2.0 - 1.0).length(), 0.0, 1.0)
+			var v: float = n.get_noise_2d(x * 0.7, y * 1.5) * 0.5 + 0.5
+			var a: float = floorf(clampf((v * 1.7 - 0.3) * smoothstep(0.0, 0.6, f) * 1.5, 0.0, 1.0) * 4.0) / 4.0
+			img.set_pixel(x, y, Color(lo.lerp(hi, clampf(v * 1.6 - 0.3, 0.0, 1.0)), a))
+	return ImageTexture.create_from_image(img)
+
+
+## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
+## 只有一张图、一个朝向时，预审两次都读成「同一块贴图等距排一圈」
+func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool) -> void:
+	var key: String = "lion" if gold else "khan"
+	if not _gusts.has(key):
+		var lo: Color = Color(0.7, 0.5, 0.18) if gold else Color(0.34, 0.07, 0.05)
+		var hi: Color = Color(0.98, 0.82, 0.4) if gold else Color(0.07, 0.045, 0.055)
+		_gusts[key] = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, lo, hi))
+	var T: Array = _gusts[key]
+	var gy: float = g.combat.GROUND_Y
+	var n: int = clampi(int(TAU * r / 34.0), 12, 84)
+	var turn: float = (0.5 if gold else -0.5) * k
+	for i in n:
+		var h: int = absi(hash(Vector2i(sd, i)))
+		var f0: float = float(h % 97) / 97.0
+		var f1: float = float((h >> 7) % 89) / 89.0
+		var f2: float = float((h >> 14) % 83) / 83.0
+		var a: float = TAU * (float(i) + f0) / float(n) + turn
+		var den: float = 0.5 + 0.28 * sin(a * 3.0 + float(sd % 7)) + 0.22 * sin(a * 7.0 - float(sd % 5) + g.t * 1.5)
+		var t: Texture2D = T[clampi(int(den * 2.0 + f2 * 1.3), 0, 2) * 2 + h % 2]
+		_gust_at(cv, t, fx._gpoly_ring(c, rw + (f1 - 0.5) * lerpf(40.0, 18.0, den), gy, a), h, lerpf(0.4, 0.9, den))
+		if f2 < 0.75:   # 墙后面拖着的：越靠圈边越稀
+			var q: float = f1 * f1
+			_gust_at(cv, T[(h >> 3) % 4], fx._gpoly_ring(c, lerpf(rw, r, q), gy, a - turn * 0.4 + 0.1 * f0), h >> 5, (0.25 + 0.3 * k) * (1.0 - 0.6 * q))
+
+
+func _gust_at(cv, t: Texture2D, p: Vector2, h: int, a: float) -> void:
+	var sz: Vector2 = t.get_size() * PX
+	cv.draw_texture_rect(t, Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(-sz.x if h & 1 else sz.x, -sz.y if h & 2 else sz.y)), false, Color(1, 1, 1, a))
 
 
 ## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）
