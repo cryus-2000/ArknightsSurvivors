@@ -104,12 +104,16 @@ static func draw_fills(g) -> void:
 		var fa := 0.10 + 0.14 * k
 		var oa := 0.55 + 0.35 * pulse * k
 		var st: int = int(w.get("style", 1))
+		var lk := 1.0   # 轮廓线宽倍率
 		if w.done:
 			var f: float = clampf(1.0 - (w.t - w.dur) / 0.25, 0.0, 1.0)
 			c = Color(2.0, 2.0, 2.0)
 			fa = 0.45 * f * Bal.v("render/warn_flash_fill", 1.0)   # docs/139 §8：结算白闪的整片白填充（0 = 只闪轮廓）
 			if w.get("no_fx", false):
 				fa = 0.0   # 放招方自画结算特效（萨米 Boss，docs/401）：只闪轮廓，不铺整片白盘
+			elif g.world.fxu and not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
+				fa = 0.0   # 特效统一（docs/451 §1）：伤害已经结算，只闪轮廓（加粗到两像素）；Boss 的招式不动
+				lk = 1.6
 			oa = 0.9 * f
 			k = 1.0
 		# 颜色不再乘 1.7–2.0：乘完在灯光里褪成白色 / 粉彩，色相丢失（docs/48 全局 ④）；亮度靠 alpha 和白芯（world.draw_warn_outlines）
@@ -144,7 +148,7 @@ static func draw_fills(g) -> void:
 					else:
 						g.wcv.draw_circle(Vector2.ZERO, w.r, fill)
 						g.wcv.draw_circle(Vector2.ZERO, w.r * k, Color(c.r * 1.7, c.g * 1.7, c.b * 1.7, fa * 1.6))
-						g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 40, line, 2.5)
+						g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 40, line, 2.5 * lk)
 					g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				"line":
 					g.wcv.draw_set_transform(w.pos, w.ang, Vector2.ONE)
@@ -159,7 +163,7 @@ static func draw_fills(g) -> void:
 							x += 28.0
 					else:
 						g.wcv.draw_rect(Rect2(0.0, -w.wid * k, w.len, w.wid * 2.0 * k), Color(c.r * 1.7, c.g * 1.7, c.b * 1.7, fa * 1.6))
-					g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), line, false, 2.0)
+					g.wcv.draw_rect(Rect2(0.0, -w.wid, w.len, w.wid * 2.0), line, false, 2.0 * lk)
 					g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				"cone":
 					var pts := PackedVector2Array([w.pos])
@@ -173,7 +177,7 @@ static func draw_fills(g) -> void:
 					if k > 0.05:
 						g.wcv.draw_colored_polygon(pts2, Color(c.r * 1.7, c.g * 1.7, c.b * 1.7, fa * (1.0 if st == 3 else 1.6)))
 					pts.append(w.pos)
-					g.wcv.draw_polyline(pts, line, 2.5)
+					g.wcv.draw_polyline(pts, line, 2.5 * lk)
 					if st == 3 and not w.done:
 						g.wcv.draw_arc(w.pos, w.r, w.ang - w.half, w.ang + w.half, 20, bright, 3.5)   # ③ 亮边：外弧 130% 亮
 		# 连发序号（凝视 1 / 2 / 3、叠影圈号）：circle 画在圈心上方，line / cone 画在起点

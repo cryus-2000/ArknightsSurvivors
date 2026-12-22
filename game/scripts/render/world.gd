@@ -4516,7 +4516,10 @@ func draw_warn_outlines(ground := false) -> void:
 					# ① 落点圈：内圈随结算时间长满，最后 0.12 秒整圈白闪
 					g.wcv.draw_arc(Vector2.ZERO, maxf(2.0, w.r * k), 0.0, TAU, 48, Color(1, 1, 1, (0.35 + 0.35 * k) * da), 1.5)
 					if w.dur - w.t < 0.12:
-						g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.35))
+						if fxu and not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
+							g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, Color(2.0, 2.0, 2.0, 0.9 * da), 4.0)   # 特效统一（docs/451 §1）：同一时刻边线变白加粗，不铺整片白圆片；接 telegraph_draw 落地后的边线闪光
+						else:
+							g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.35))
 				if lock_flash > 0.0:
 					g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.4 * lock_flash))
 				g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
