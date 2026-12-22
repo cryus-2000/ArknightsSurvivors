@@ -1,13 +1,13 @@
 ## 哈兰杜汗（khan）与路加萨尔古斯（lion）（结局四 终始，双 Boss）：docs/393 §13 重写（用户 11-25 重点）+ §11.8 招式 + §12.4 威慑下限。
 ## 整只的读法：鞭、刻度、沙、两支军队。阶段按两王合计生命：
 ##   一幕「对峙」（>66%）：轮流单打。主攻王追人出整套招，牵制王退回自己的营地（西 = 哈兰、东 = 路加）只放小件；
-##       主攻 9 秒后蓄大招（征服 / 敕令，r240，2.8 秒），牵制王起身走来接手 = 借刀；砸完换手。
+##       主攻 9 秒后蓄大招（征服 / 敕令，r240，拖圈 2.1 + 锁定 2.5 = 4.6 秒），牵制王起身走来接手 = 借刀；砸完换手。
 ##   二幕「分兵」（66–33%）：两王都上场，哈兰压近、路加控场（离队长 300–420）；合击「影下冲阵」「沙漏鞭笞」；每 15 秒双大招互瞄对方。
 ##   三幕「两军」（<33%）：流沙河；新合招「对决」（每 12 秒，两王相向冲锋 460、撞后沙浪、后仰 1.5 秒，受伤总倍率约 ×1.82；交汇点在大招圈里时 3.5 秒，见 _duel）。
 ##       （12-03 §16.7 开幕「两军」对冲已删，只留开场延时；12-22 第三步补充改正注释）
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
-## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD，比走路 180 慢 = 150 × squad/leader_speed_mult 1.2；原写 90，二次复核前写走路 150），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
+## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长 2.1 秒（DRAG_SPD，比走路 180 慢 = 150 × squad/leader_speed_mult 1.2），落定前 2.5 秒锁定（用户 12-22 定，原 0.7：不冲刺走不出去）——把圈牵到另一个王身上再走出去；
 ##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×3.0（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.2（GUARD，「王者护卫」）。三个都可用 boss/twin_stun / twin_window / twin_guard 调（12-22 docs/448 D1 接线、改正注释，原写 ×2.0 / ×0.6）。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
@@ -15,8 +15,14 @@ extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const CAMP_DX := 380.0
 const ULT_R := 240.0
-const ULT_DUR := 2.8
+const ULT_DUR := 2.8       # 双大招互瞄（mate）：圈跟着王走、不追队长，从圈心走出去要 (240 + 12) ÷ 105 + 0.1 = 2.5 ≤ 2.8
 const ULT_LOCK := 0.7
+## 拖圈（drag）= 追队长 DRAG_T 秒 → 锁定 DRAG_LOCK 秒 → 落下。用户 12-22 定：改回走路能躲开。圈一直贴着队长，锁定那一刻最坏就站在圈心，
+## 所以锁定段自己要够从圈心直线走出去：359 §2.3 (240 + 12) ÷ 105 + 0.1 = 2.5 秒（原 0.7 秒，按走路 180 也只走 126 px，不冲刺出不去）。
+## 拖动 130 < 走路 180，追踪段 2.1 秒不变（够把圈拖到另一个王身上）；总长 2.8 → 4.6 秒（原作征服 / 敕令都蓄力 5 秒）。快检 twin_down 逐帧走一遍
+const DRAG_T := 2.1
+const DRAG_LOCK := 2.5
+const DRAG_DUR := DRAG_T + DRAG_LOCK
 const DRAG_SPD := 130.0   # 11-26 测试台：90 时 2 秒多只能拖 190，够不到牵制王
 const STUN_T := 4.0
 const GUARD := 0.2         # 平时受伤（王者护卫；§15.4 A 原拟 0.6，11-26 测试台多轮后下调）
@@ -129,11 +135,11 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			# 现行（12-03 / 12-07 改过）：每 3.2 秒（决胜 2.0）放 2 组 × 3 枚（_src / _cnt 可调）；原写每 1.6 秒（决胜 1.0）一圈 12 枚
 			e.tick_t = g.t + (2.0 if e.get("decisive", false) else 3.2) / dens_k(e)   # 12-07 协调人审片（双王满屏又刺眼，总量减半）：1.6 / 1.0 → 3.2 / 2.0 秒
 			e["tick_n"] = int(e.get("tick_n", 0)) + 1
-			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚小弹螺旋 → 2 组 × 3 枚中弹（组内间隔 7°，两组至少隔 60°，组心不朝队长）
+			# 12-03 弹密度（协调人审 695bbce2c 第 4 条：满屏小黄弹太散）：12 枚螺旋 → 2 组 × 3 枚（组内间隔 7°，两组至少隔 60°，组心不朝队长；用户 12-22 定：背景弹用小档，档位 2 → 0，成组不变）
 			var nj: int = cnt_k(e, 3)   # 12-22 docs/448 D1：间隔 ÷ boss/twin_dens、组数 × twin_src、每组枚数 × twin_cnt
 			for a in _cluster_dirs(e, cnt_k(e, 2, "src"), deg_to_rad(60.0)):
 				for j in nj:
-					shot(e, e.pos, float(a) + deg_to_rad(7.0) * (float(j) - float(nj - 1) * 0.5), 70.0, 2, 0.03, {"life": 5.0, "lay": "刻度"})   # 大档：颗数砍半后补最终 Boss 线
+					shot(e, e.pos, float(a) + deg_to_rad(7.0) * (float(j) - float(nj - 1) * 0.5), 70.0, 0, 0.03, {"life": 5.0, "lay": "刻度"})   # 小档（用户 12-22 定；12-03 起曾用大档补当量）
 	var c := _ctl(e)
 	var m = mate_of(e)
 	if _khan(e) or m == null or m.dead:
@@ -246,15 +252,18 @@ func _tick_pos(e: Dictionary, c: Dictionary, m, role: String, dt: float) -> void
 		e.kb = (e.pos - m.pos).normalized() * 220.0
 
 
-## ---- 大招（征服 / 敕令）：mode = drag（圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD；原写 90），落定前 0.7 秒锁定）/ mate（画在另一个王脚下、跟着他）/ leader（决胜：瞄队长）
+## ---- 大招（征服 / 敕令）：mode = drag（圈先画在队长身上，以 130 px/秒追队长 2.1 秒，落定前 2.5 秒锁定，见 DRAG_*）/ mate（画在另一个王脚下、跟着他，落定前 0.7 秒锁定）/ leader（决胜：瞄队长，出现即锁定）
 func _start_ult(e: Dictionary, m, mode: String) -> void:
 	var nm: String = "征服" if _khan(e) else "敕令"
+	var dur: float = DRAG_DUR if mode == "drag" else ULT_DUR
 	if e.get("decisive", false):
 		nm = "决胜·" + nm
+		mode = "leader"   # 决胜只剩一王，不拖圈（实战走不到这里，只有演示招表会；原来按 drag 追、只锁 0.7 秒）
+		dur = 2.5         # (240 + 12) ÷ 105 + 0.1
 	var p: Vector2 = g.ppos if mode != "mate" or m == null else m.pos
-	var dur: float = ULT_DUR if not e.get("decisive", false) else 1.8 + ULT_LOCK
 	var w := w_circle(e, p, ULT_R, dur, 0.30, nm, {"lock": true})
-	e["ult"] = {"w": w, "mode": mode, "t0": g.t, "dur": dur}
+	dur = float(w.dur)   # 难度放宽预警（boss_warn > 1）时预警会拉长：按实际落地时间算锁定，不提前清 e.ult
+	e["ult"] = {"w": w, "mode": mode, "t0": g.t, "dur": dur, "lock": DRAG_LOCK if mode == "drag" else ULT_LOCK}
 	pose(e, dur)
 	e.channel = dur
 	_quiet_both(e, dur + BG_QUIET)
@@ -269,13 +278,17 @@ func _tick_ult(e: Dictionary, _c: Dictionary, m, dt: float) -> void:
 		return
 	var w: Dictionary = u.w
 	var left: float = float(u.dur) - (g.t - float(u.t0))
-	if left > ULT_LOCK:
+	if left > float(u.get("lock", ULT_LOCK)):
 		match str(u.mode):
 			"drag":
 				w.pos = (w.pos as Vector2) + (g.ppos - (w.pos as Vector2)).limit_length(DRAG_SPD * dt)
 			"mate":
 				if m != null:
 					w.pos = m.pos
+	elif str(u.mode) == "drag" and not u.has("locked"):
+		u["locked"] = true
+		if m != null:
+			m["walk_to"] = m.pos   # 圈锁定，来接手的王也站住：锁定 2.5 秒里他还能走约 216 px（54 × 1.6），会自己走出已经拖到他身上的圈
 	if left <= -0.3:
 		e.erase("ult")
 		if m != null:
@@ -375,7 +388,7 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 			var caster = e if int(c.combo_i) % 2 == 0 else m
 			c.combo_i = int(c.combo_i) + 1
 			_start_ult(caster, e if caster == m else m, "drag")
-			_dir_mark(c, caster, "征服" if _khan(caster) else "敕令", 12.0, ULT_DUR)
+			_dir_mark(c, caster, "征服" if _khan(caster) else "敕令", 12.0, DRAG_DUR)
 
 
 ## 两王都空着：没在蓄大招（ult）、没在对决硬直（duel_lock）、没在被砸晕的破绽里（break_t）、没在出招占用里（busy_t）
@@ -440,7 +453,7 @@ func all_moves(e: Dictionary) -> Array:
 
 func _m_ult(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_start_ult(e, mate_of(e), "drag")
-	return ULT_DUR
+	return float(e.ult.dur)
 
 
 func _m_armies(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -965,9 +978,16 @@ func axis_do(e: Dictionary, p: Vector2) -> Vector2:
 		return Vector2.INF
 	var w: Dictionary = u.w
 	var left: float = float(u.dur) - (g.t - float(u.t0))
-	if left > ULT_LOCK + 0.2:
+	if left > float(u.get("lock", ULT_LOCK)) + 0.2:
 		var beyond: Vector2 = m.pos + ((m.pos as Vector2) - (w.pos as Vector2)).normalized() * 120.0
 		return go_to(p, beyond, 20.0)
+	return _bot_leave(p, w)
+
+
+## 圈锁定后往外走；已经出圈（多留 40）就交回平常走位接着打（锁定有 2.5 秒，不用一路跑到落地）
+func _bot_leave(p: Vector2, w: Dictionary) -> Vector2:
+	if g.combat.ground_d(p, w.pos) > float(w.r) + 40.0:
+		return Vector2.INF
 	return (p - (w.pos as Vector2)).normalized()
 
 
@@ -977,9 +997,9 @@ func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
 	if not (u is Dictionary) or str(u.mode) != "drag":
 		return Vector2.INF
 	var left: float = float(u.dur) - (g.t - float(u.t0))
-	if left > ULT_LOCK + 0.2:
+	if left > float(u.get("lock", ULT_LOCK)) + 0.2:
 		return go_to(p, e.pos, 60.0)
-	return (p - (u.w.pos as Vector2)).normalized()
+	return _bot_leave(p, u.w)
 
 
 ## 机器人危险区：瞬身沙痕（12-22 docs/448 B13 补）、沙漏落沙三角、流沙河道

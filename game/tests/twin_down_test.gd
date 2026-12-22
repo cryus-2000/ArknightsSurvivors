@@ -5,6 +5,7 @@ extends Node
 ## 血量同吃最终 Boss 倍率），final_boss 是哈兰。哈兰先被打倒（combat.last_hold_end：先问 on_lethal 再 kill，同正式归零路径）、路加还在：
 ## 哈兰记 first_down，什么都不掉（宝箱 / 经验 / 源石锭 / 磁铁 / 回复），不算中期 Boss（mid_boss_down、结算 mid 不加），final_boss 交给路加；
 ## 击杀计数照旧。之后路加倒下按最终 Boss 照常掉（宝箱、源石锭）。全部通过打印 "TWIN DOWN failures=0"。
+## 另并进拖圈公平（用户 12-22 定「走路能躲开」，_drag_walk）：最坏站位（锁定时站在圈心）直线走，落下前必须出圈。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Meta = preload("res://scripts/core/meta.gd")
@@ -63,6 +64,8 @@ func _ready() -> void:
 		return
 	check(is_same(g.final_boss, kh), "final_boss 是哈兰（group[0]）")
 	check(absf(float(li.maxhp) - float(kh.maxhp)) < 1.0, "路加血量同吃最终 Boss 倍率（%.0f / %.0f）" % [float(li.maxhp), float(kh.maxhp)])
+	_drag_walk(kh, li)
+	_drag_walk(li, kh)
 	# 哈兰先倒
 	var gems0: int = g.gems.size()
 	var ing0 := _n_gems("ingot")
@@ -89,6 +92,42 @@ func _ready() -> void:
 	check(_n_gems("chest") == chest0 + 1, "路加掉 Boss 宝箱")
 	check(_n_gems("ingot") > ing1, "路加掉源石锭（%d → %d）" % [ing1, _n_gems("ingot")])
 	_end()
+
+
+## 拖圈逐帧走一遍（真的 _start_ult / _tick_ult，60 帧）：追踪段队长站着不动 → 锁定时圈心就在脚下（最坏站位）；锁定 0.1 秒后才起步，
+## 按 359 §2.3 的保守速度 105 px/秒直线走（走路 180，Boss 战减速下限 0.7 时还有 126），8 个方向都要在落下前出圈；接手的王锁定后站住不走
+func _drag_walk(e: Dictionary, m: Dictionary) -> void:
+	var sc = g.bai.boss(str(e.type))
+	check(float(sc.DRAG_SPD) < 180.0, "拖动速度 %.0f 低于走路 180" % float(sc.DRAG_SPD))
+	var c: Dictionary = sc._ctl(e)
+	var p0: Vector2 = g.ppos
+	var t0: float = g.t
+	var dt := 1.0 / 60.0
+	for k in 8:
+		var dir := Vector2.from_angle(TAU * float(k) / 8.0)
+		g.ppos = p0
+		sc._start_ult(e, m, "drag")
+		var w: Dictionary = e.ult.w
+		var walk_t := INF
+		while g.t - float(e.ult.t0) < float(w.dur) - dt * 0.5:
+			g.t += dt
+			sc._tick_ult(e, c, m, dt)
+			if e.ult.has("locked"):
+				if walk_t == INF:
+					walk_t = g.t + 0.1
+					check((w.pos as Vector2).distance_to(g.ppos) < 1.0, "站着不动时锁定的圈心就在队长脚下")
+					check((m.walk_to as Vector2).distance_to(m.pos) < 1.0, "%s 锁定后站住" % str(m.type))
+				if g.t >= walk_t:
+					g.ppos += dir * 105.0 * dt
+		var d: float = g.combat.ground_d(g.ppos, w.pos)
+		check(d >= float(w.r), "%s 拖圈方向 %d：落下时离圈心 %.0f，没走出 r%.0f" % [str(e.type), k, d, float(w.r)])
+		g.warns.erase(w)
+		e.erase("ult")
+		m.erase("walk_to")
+	e.channel = 0.0
+	e.wind = 0.0
+	g.ppos = p0
+	g.t = t0
 
 
 func _end() -> void:

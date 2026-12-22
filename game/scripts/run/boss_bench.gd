@@ -134,6 +134,17 @@ func _kin_t() -> float:
 	return float(km.in_t) if km != null else 0.0
 
 
+## Boss 此刻的总受伤倍率 = 分类型抗性（物理那一项）× 脚本倍率 taken_mult × 破绽 boss/break_mult（12-22 docs/448 §4 第 18 / 19 条：主轴倍率收窄按各状态占时加权取值，只记账）
+func _taken_now(e: Dictionary) -> String:
+	var bh = g.bai.boss(e.type)
+	var m: float = float(e.get("phys_taken", D.ENEMIES.get(e.type, {}).get("phys_taken", 1.0)))
+	if bh != null:
+		m *= bh.taken_mult(e)
+	if float(e.get("break_t", 0.0)) > 0.0:
+		m *= Bal.v("boss/break_mult", 1.4)
+	return "%.2f" % m
+
+
 ## 打在 Boss 身上的实际伤害（combat._damage）；破绽 = e.break_t > 0 或 Boss 脚本受伤倍率 > 1（骑士撞柱 / 泡影坠地等）
 func boss_hit(e: Dictionary, eff: float) -> void:
 	if eff <= 0.0:
@@ -143,6 +154,10 @@ func boss_hit(e: Dictionary, eff: float) -> void:
 	for f in fights:
 		if not f.done and f.targets.any(func(x): return is_same(x, e)):
 			f.dmg += eff
+			var tkk: String = _taken_now(e)
+			if not f.has("tk_d"):
+				f["tk_d"] = {}
+			f.tk_d[tkk] = float(f.tk_d.get(tkk, 0.0)) + eff
 			var mk: String = _seg(e)   # 12-18 秒伤诊断：按 Boss 当前招式段分伤害
 			f.dseg[mk] = float(f.dseg.get(mk, 0.0)) + eff
 			if brk:
@@ -219,6 +234,15 @@ func _tick_fights() -> void:
 				f.phases.append([str(e.type), ph, snappedf(g.t - float(f.t0), 0.1)])
 		if bh_any:
 			f.brk_t += dt
+		if dt > 0.0:   # 受伤倍率占时：多目标取当时最高的那只（主轴打法会去打它，同 brk_t 的读法）
+			var tkb := ""
+			for e in f.targets:
+				if not e.dead and (tkb == "" or float(_taken_now(e)) > float(tkb)):
+					tkb = _taken_now(e)
+			if tkb != "":
+				if not f.has("tk_t"):
+					f["tk_t"] = {}
+				f.tk_t[tkb] = float(f.tk_t.get(tkb, 0.0)) + dt
 		# 12-18 秒伤诊断：各招式段时长、队长到最近目标 Boss 的距离分布（<150 / 150–300 / 300–500 / ≥500）
 		var live_t: Array = f.targets.filter(func(x): return not x.dead)
 		if not live_t.is_empty() and dt > 0.0:
@@ -345,7 +369,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"kingdom_t": snappedf(_kin_t() - float(f.get("kin0", 0.0)), 0.1), "kingdom_share": snappedf((_kin_t() - float(f.get("kin0", 0.0))) / maxf(0.1, ft), 0.001),   # 12-22 docs/448 D2：这场队长站在国度里的秒数 / 占比（国度内受伤 ×1.5）
 		"boss_hp_left": snappedf(hp_left / maxf(1.0, hp_max), 0.001), "boss_maxhp": snappedf(hp_max, 1.0),
 		"dmg": snappedf(f.dmg, 1.0), "brk_dmg_share": snappedf(f.dmg_brk / maxf(1.0, f.dmg), 0.001),
-		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "hbin": f.get("hbin", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
+		"brk_time_share": snappedf(f.brk_t / maxf(0.1, ft), 0.001), "tk_t": f.get("tk_t", {}), "tk_d": f.get("tk_d", {}), "dseg": f.get("dseg", {}), "tseg": f.get("tseg", {}), "dist": f.get("dist", []), "phases": f.phases, "moves": f.moves, "src": f.src, "hit_max": f.get("hit_max", {}), "hits": int(f.get("hits", 0)), "hn": f.get("hn", {}), "hbin": f.get("hbin", {}), "k_evict": f.targets.reduce(func(acc, x): return acc + int(x.get("k_evict", 0)), 0), "k_merge": f.targets.reduce(func(acc, x): return acc + int(x.get("k_merge", 0)), 0), "hit_log": f.targets.map(func(x): return x.get("hit_log", {})), "bt_off": f.get("bt_off", []), "bt_new": int(f.get("bt_new", 0)), "bt_rest": int(f.get("bt_rest", 0)), "bt_rest_q": int(f.get("bt_rest_q", 0)),
 		"leader": str(g.ch.id) if g.ch != null else "", "squad": g.squad.ids(), "level": g.level, "max_hp": snappedf(g.max_hp, 1.0)}
 	if on:
 		r["snap"] = str(snap.get("name", ""))
