@@ -156,9 +156,31 @@ static func _grid(p: PackedVector2Array, px: float) -> PackedVector2Array:
 
 ## 左上角 tl、颜色 col、边长 sz（世界像素）的一批小方块。会往 tl / col 尾部补透明格凑到档位，调用方用完即弃
 static func quads(ci: RID, tl: PackedVector2Array, col: PackedColorArray, sz: float) -> void:
-	var n: int = tl.size()
-	if n == 0:
+	if tl.is_empty():
 		return
+	var q: Array = _corners(tl, col, sz)
+	TriBatch.n_sub += 1
+	RenderingServer.canvas_item_add_triangle_array(ci, q[0], q[1], q[2])
+
+
+## 同 quads，存成网格反复用（位置相对图形自己的原点）；没有格子 = null
+static func mesh_of(tl: PackedVector2Array, col: PackedColorArray, sz: float) -> ArrayMesh:
+	if tl.is_empty():
+		return null
+	var q: Array = _corners(tl, col, sz)
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_INDEX] = q[0]
+	a[Mesh.ARRAY_VERTEX] = q[1]
+	a[Mesh.ARRAY_COLOR] = q[2]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## [下标, 顶点, 颜色]：格子补到档位（64、96、128、192……），下标表按档位存着反复用
+static func _corners(tl: PackedVector2Array, col: PackedColorArray, sz: float) -> Array:
+	var n: int = tl.size()
 	var cap: int = 64
 	while cap < n:
 		if cap + cap / 2 >= n:
@@ -186,8 +208,7 @@ static func quads(ci: RID, tl: PackedVector2Array, col: PackedColorArray, sz: fl
 	var cs := PackedColorArray()
 	for _k in 4:
 		cs.append_array(col)
-	TriBatch.n_sub += 1
-	RenderingServer.canvas_item_add_triangle_array(ci, ix, pts, cs)
+	return [ix, pts, cs]
 
 
 static func _mk_idx(cap: int) -> PackedInt32Array:

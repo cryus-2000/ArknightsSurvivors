@@ -9,6 +9,8 @@ extends RefCounted
 
 const P = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
+const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const CUE = preload("res://scripts/render/fx_pxplane_cue.gd")   # 成长节点通用提示（docs/310 §2）   # 归溟幽灵鲨一节（docs/268）单独成文件
 const LG_C := [Color("#28355f"), Color("#495694"), Color("#6a78ca"), Color("#8c99ff"), Color("#b4bdff"), Color("#dce0ff"), Color("#ffffff")]   # house.js OP.logos 7 阶
 const LG_INK := [Color("#0b0d22"), Color("#161c3e")]   # 墨（压底两阶）
@@ -214,6 +216,7 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 static func _lg_draw_floor(pv: P, o) -> void:
 	var g = pv.g
 	var cv = o.cv
+	pv._lg_old.clear()
 	for it in pv.items_for("logos"):
 		if str(it.ly) != "gd":
 			continue
@@ -268,6 +271,16 @@ static func _lg_bow_ctrl(a: Vector2, b: Vector2, bow: float) -> Vector2:
 
 static func _lg_glyph(pv: P, ci, p: Vector2, gi: int, col: Color, sc := 1) -> void:
 	var g = pv.g
+	var nc: CanvasItem = _lg_nc(pv, ci)
+	if nc != null:
+		var k0: float = float(sc)
+		var at: Vector2 = (p / 2.0).round() * 2.0 - Vector2(2.0, 4.0) * k0
+		var one := Vector2(2.0, 2.0) * k0
+		if ci is BatchCanvas and ci.mod_on:
+			col = ci._dim(col)
+		for q in _lg_gt(gi):
+			nc.draw_rect(Rect2(at + q * k0, one), col)
+		return
 	var px: float = g.PX * float(sc)   # sc 2 = 每笔 2×2 美术像素（铭文浮字，docs/310 §4.2）
 	var s: String = LG_GL[posmod(gi, LG_GL.size())]
 	var o0: Vector2 = pv._snap(p) - Vector2(px, 2.0 * px)
@@ -283,8 +296,12 @@ static func _lg_pool(pv: P, ci, l: Dictionary) -> void:
 	var burst: bool = l.b.get("burst", false)
 	var k: float = 1.0 - float(l.t) / maxf(0.01, float(l.dur)) if burst else 1.0
 	var r: float = float(l.r) / g.PX
-	_lg_ell(pv, ci, l.pos, r * (0.6 + 0.4 * k), al, 1, int(l.pos.x))
-	_lg_ell(pv, ci, l.pos, r * (0.6 + 0.4 * k) + 1.0, al, 1, int(l.pos.x) + 5)   # docs/310 §4.2：环加到 2 像素
+	var nc: CanvasItem = _lg_nc(pv, ci) if ci is BatchCanvas and ci.mesh_ok() else null
+	if nc != null:
+		_lg_pool_ring(pv, ci, nc, l.pos, r * (0.6 + 0.4 * k), al, not burst)
+	else:
+		_lg_ell(pv, ci, l.pos, r * (0.6 + 0.4 * k), al, 1, int(l.pos.x))
+		_lg_ell(pv, ci, l.pos, r * (0.6 + 0.4 * k) + 1.0, al, 1, int(l.pos.x) + 5)   # docs/310 §4.2：环加到 2 像素
 	var beat: int = int(floor(g.t * 15.0))
 	var n: int = 3 if not burst else 1 + int(k * 4.0)
 	for i in n:
@@ -363,6 +380,11 @@ static func _lg_fill(pv: P, R: int) -> Texture2D:
 
 static func _lg_fan(pv: P, ci, o, fn: Dictionary) -> void:
 	var g = pv.g
+	if ci is BatchCanvas and ci.mesh_ok():
+		var nc: CanvasItem = _lg_nc(pv, ci)
+		if nc != null:
+			_lg_fan_f(pv, ci, nc, o, fn)
+			return
 	var b: Dictionary = fn.b
 	var px: float = g.PX
 	var r: float = float(load("res://scripts/characters/blocks/seg_logos.gd").hw_fan_r(o, b))
@@ -592,6 +614,12 @@ static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, al := 1.0, bi
 static func _lg_draw_rt(pv: P, ci, it: Dictionary) -> void:
 	var g = pv.g
 	var px: float = g.PX
+	var nc: CanvasItem = _lg_nc(pv, ci)
+	if nc != null:
+		var q: Array = _lg_rt_cells(pv, ci, it)
+		if not q.is_empty():
+			PxCells.quads(nc.get_canvas_item(), q[0] if g.optical_lo else PxCells._grid(q[0], px), q[1], px)
+		return
 	match str(it.lrt):
 		"bolt":   # 「言」：画面走弧线（a = 出手点，b = 目标，u = 飞行进度），玩法弹位照旧追踪；只记画面专用键 _pxs0 / _pxu
 			var bo: Dictionary = it.b
@@ -809,3 +837,551 @@ static func _lg_draw_raw(pv: P, o) -> void:
 			var u: float = (g.t - float(it.t0)) / maxf(0.01, float(it.life))
 			if u >= 0.0 and u <= 1.0:
 				cv.draw_line(it.a, (it.a as Vector2).lerp(it.b, u), Color(0.55, 0.6, 1.0, 0.9), 4.0)
+
+
+# ================================================================ 快写法（docs/449 §12，OPT_LGCELL）
+## 样子同上面逐格的画法，少的是重复计算：彗星的截面（每一步几格、离中线多远、什么颜色）只跟精英化和拍子有关，每拍算一次、所有彗星共用，
+## 每颗只算自己的弧线；扇形的边线在朝右的正圆上算好，转向和压扁交给一次变换；咒文每拍算一次。边线和咒文存成网格，圆心移动只平移。
+## 格子不逐个对齐（原因见 px_cells.gd 文件头），画质「低」没有那张低分辨率画布，照旧对齐
+
+static var _lg_tpl: Array = []   # 每个细字亮的格子，相对字的左上角
+static var _lg_side := PackedVector2Array()   # 扇形侧边的格子：每 9 步画 6 步
+
+static func _lg_nc(pv: P, ci) -> CanvasItem:   # null = 走逐格的旧写法
+	return null if pv.g.opt_old & pv.g.OPT_LGCELL else pv._nc(ci)
+
+
+static func _lg_gt(gi: int) -> PackedVector2Array:
+	if _lg_tpl.is_empty():
+		for s in LG_GL:
+			var c := PackedVector2Array()
+			for k in 15:
+				if s.unicode_at(k) == 49:
+					c.append(Vector2(k % 3, k / 3) * 2.0)
+			_lg_tpl.append(c)
+	return _lg_tpl[posmod(gi, _lg_tpl.size())]
+
+
+## 彗星截面：[每格离中线几格, 画到第 i 步为止共几格, 颜色, 尾饰颜色]。尾饰颜色 = 白、浅蓝、淡金、淡金 × 0.7，再每个尾字两种
+static func _lg_cut(pv: P, ci, t: int, big: bool, beat: int) -> Array:
+	var key: int = t + (3 if big else 0)
+	var e = pv._lg_ct.get(key)
+	if e == null or e[0] != beat:
+		var nL: float = 36.0 if big else float(LG_BOLT_LEN[t])
+		var W: float = 2.6 if big else 2.0
+		var lat := PackedFloat32Array()
+		var ends := PackedInt32Array([0, 0])
+		var cols := PackedColorArray()
+		for i in range(2, int(nL) + 1):
+			var v: float = float(i) / nL
+			var w: float = W * (1.0 - pow((v - 0.3) / 0.7, 1.5)) if v > 0.3 else W * smoothstep(0.05, 0.3, v)
+			var split: float = (1.2 + 2.6 * v) * absf(sin(v * 5.0 + float(beat) * 0.4)) + 0.8 if (t >= 1 and v > 0.12) else 0.0
+			var two: bool = split > 0.6
+			var ww: int = int(round(w * (0.6 if two else 1.0)))
+			var al: float = 1.0 if v < 0.75 else maxf(0.0, 1.0 - (v - 0.75) * 2.4)
+			var core: Color = LG_C[5] if ((i + beat) % 6 == 0 and v < 0.8) else (LG_C[3] if v < 0.7 else LG_C[2])
+			for sgn in ([-1.0, 1.0] if two else [0.0]):
+				for q in range(-ww, ww + 1):
+					lat.append(float(sgn) * split + float(q))
+					cols.append(Color(core if q == 0 else LG_INK[0 if absi(q) == ww else 1], al))
+			ends.append(lat.size())
+		var fix := PackedColorArray([Color.WHITE, LG_C[5], LG_GOLD, Color(LG_GOLD, 0.7)])
+		for k in t + 1:
+			var a: float = (0.9 - 0.25 * k) * (1.0 if t >= 2 else 0.7)
+			fix.append(Color(LG_AC if t >= 2 else LG_C[3 + t], a))
+			fix.append(Color(LG_C[5] if t >= 2 else LG_C[3 + t], a))
+		e = [beat, lat, ends, cols, fix]
+		pv._lg_ct[key] = e
+		pv._lg_ctn.erase(key)
+	if not (ci is BatchCanvas and ci.mod_on):
+		return [e[1], e[2], e[3], e[4]]
+	var tone := Vector4(ci.amul, ci.boost, ci.dsat, ci.tint)
+	var n = pv._lg_ctn.get(key)
+	if n == null or n[4] != tone:
+		n = [e[1], e[2], PackedColorArray(Array(e[3]).map(ci._dim)), PackedColorArray(Array(e[4]).map(ci._dim)), tone]
+		pv._lg_ctn[key] = n
+	return n
+
+
+## 一颗彗星的格子：[左上角, 颜色]，叠放先后同逐格的画法
+static func _lg_comet_cells(pv: P, ci, path: PackedVector2Array, t: int, big: bool, sd: int) -> Array:
+	var L: int = path.size() - 1
+	if L < 1:
+		return [PackedVector2Array(), PackedColorArray()]
+	var g = pv.g
+	var beat: int = int(floor(g.t * 15.0))
+	var cut: Array = _lg_cut(pv, ci, mini(t, 2), big, beat)
+	var lat: PackedFloat32Array = cut[0]
+	var ends: PackedInt32Array = cut[1]
+	var fix: PackedColorArray = cut[3]
+	var p := PackedVector2Array()
+	p.resize(ends[L])
+	var c: PackedColorArray = (cut[2] as PackedColorArray).slice(0, ends[L])
+	# 墨尾
+	var a: Vector2 = path[1]
+	for i in range(2, L + 1):
+		var b: Vector2 = path[i]
+		var d: Vector2 = (a - b).normalized() * 2.0
+		var n := Vector2(-d.y, d.x)
+		for k in range(ends[i - 1], ends[i]):
+			p[k] = b + n * lat[k]
+		a = b
+	# 弹头
+	var h0: Vector2 = (path[0] / 2.0).round() * 2.0
+	var u: Vector2 = (path[0] - path[1]).normalized() * 2.0
+	var w := Vector2(-u.y, u.x)
+	p.append_array(PackedVector2Array([h0 + u, h0, h0 - u, h0 - u + w, h0 - u - w, h0 - u * 2.0]))
+	c.append_array(PackedColorArray([fix[0], fix[0], fix[0], fix[1], fix[1], fix[0]]))
+	pv._glow(h0, LG_C[6])
+	pv._glow(h0 - u, LG_C[5])
+	# 淡金小星
+	for k in 2:
+		var j: int = int(L * (0.55 + 0.3 * k))
+		if j > L or j < 2:
+			continue
+		var ph: float = _lg_h(sd * 13 + k * 7 + beat / 2)
+		if ph < 0.35:
+			continue
+		var dk: Vector2 = (path[j - 1] - path[j]).normalized()
+		var s: Vector2 = ((path[j] + Vector2(-dk.y, dk.x) * (8.0 if k == 0 else -10.0)) / 2.0).round() * 2.0
+		p.append(s)
+		c.append(fix[2])
+		if ph > 0.7:
+			p.append_array(PackedVector2Array([s + Vector2(2, 0), s + Vector2(-2, 0), s + Vector2(0, 2), s + Vector2(0, -2)]))
+			c.append_array(PackedColorArray([fix[3], fix[3], fix[3], fix[3]]))
+	# 尾后细字
+	var dt: Vector2 = (path[L - 1] - path[L]).normalized()
+	for k in t + 1:
+		var m: int = k + beat / 3
+		var q: PackedVector2Array = _lg_gt(m + sd)
+		p.append_array(Transform2D(0.0, ((path[L] - dt * float(10 + 12 * k)) / 2.0).round() * 2.0 - Vector2(2, 4)) * q)
+		c.append_array(PxCells.solid(q.size(), fix[4 + 2 * k + (0 if m % 3 == 0 else 1)]))
+	return [p, c]
+
+
+## 一个细字的格子接到 p / c 后面（两个数组按引用改）
+static func _lg_word(p: PackedVector2Array, c: PackedColorArray, at: Vector2, gi: int, col: Color) -> void:
+	var q: PackedVector2Array = _lg_gt(gi)
+	p.append_array(Transform2D(0.0, (at / 2.0).round() * 2.0 - Vector2(2, 4)) * q)
+	c.append_array(PxCells.solid(q.size(), col))
+
+
+## 运行时件（_lg_draw_rt）的格子：[左上角, 颜色]，叠放先后同逐格的画法；空 = 这一帧不画
+static func _lg_rt_cells(pv: P, ci, it: Dictionary) -> Array:
+	var g = pv.g
+	var px: float = g.PX
+	var beat: int = int(floor(g.t * 15.0))
+	var p := PackedVector2Array()
+	var c := PackedColorArray()
+	var kind: String = it.lrt
+	match kind:
+		"bolt":
+			var bo: Dictionary = it.b
+			var a0: Vector2
+			var u0: float
+			if bo.has("visual"):
+				a0 = bo.visual.start
+				u0 = float(bo.visual.u)
+			else:
+				if not bo.has("_pxs0"):
+					bo["_pxs0"] = bo.pos
+				a0 = bo._pxs0
+				u0 = maxf(float(bo.get("_pxu", 0.0)), clampf(1.0 - (bo.pos as Vector2).distance_to(bo.to) / maxf(1.0, a0.distance_to(bo.to)), 0.0, 1.0))
+				bo["_pxu"] = u0
+			var tt: int = pv.tier(it.o)
+			var sd: int = int(bo.get("rune", 0)) & 1023
+			return _lg_comet_cells(pv, ci, _lg_arc_pts(a0, bo.to, u0, LG_BOLT_LEN[tt], minf(26.0, a0.distance_to(bo.to) * 0.12), 1.0 if sd % 2 == 0 else -1.0), tt, false, sd)
+		"xbolt":
+			var xb: Dictionary = it.b
+			return _lg_comet_cells(pv, ci, _lg_line_path(pv, (xb.p as Vector2) + Vector2(0, -16), (xb.v as Vector2).normalized(), 14), mini(1, pv.tier(it.o)), false, 0)
+		"vbolt":
+			var u: float = (g.t - float(it.t0)) / float(it.life)
+			if u < 0.0 or u > 1.0:
+				return []
+			var big: bool = it.get("big", false)
+			var side: float = it.get("side", 1.0)
+			return _lg_comet_cells(pv, ci, _lg_arc_pts(it.a, it.b, u, 36 if big else 24, minf(24.0, (it.a as Vector2).distance_to(it.b) * 0.12), side), int(it.tier), big, int(side > 0.0))
+	var C: Array = pv._pal(ci, LG_C)
+	var K: Array = pv._pal(ci, [LG_INK[0], LG_INK[1], LG_AC, LG_GOLD])
+	match kind:
+		"lock":
+			var lk: Dictionary = it.o.hw.lock
+			var t: int = pv.tier(it.o)
+			var a: Vector2 = _lg_tip(pv, it.o)
+			var b: Vector2 = lk.e.pos + Vector2(0, -float(lk.e.r) * 0.5)
+			var tick: float = lk.b.get("tick", 0.25)
+			var head: float = minf(1.0, (int(lk.n) * tick + float(lk.tick)) / maxf(0.05, tick))
+			var Lf: float = a.distance_to(b) / px
+			if Lf < 2.0:
+				return []
+			var m: Vector2 = _lg_bow_ctrl(a, b, (clampf(Lf * 0.1, 4.0, 16.0) + sin(float(beat) * 0.35)) * px)
+			var rows: Array = [6.0] if t < 1 else ([6.0, -6.0] if t < 2 else [7.0, 0.0, -7.0])
+			var ng: int = int(Lf * head / 5.0)
+			var prev: Vector2 = a
+			var cum := 0.0
+			var nextg := 3.0
+			var k := 0
+			for i in int(Lf * head):
+				var s: float = float(i) / Lf
+				var u: float = 1.0 - s
+				var q: Vector2 = a * (u * u) + m * (2.0 * u * s) + b * (s * s)
+				p.append(q)
+				c.append(K[1] if t >= 2 and i % 3 == 1 else (C[3] if (i + beat) % 7 != 0 else C[5]))
+				cum += q.distance_to(prev) / px
+				prev = q
+				if cum < nextg:
+					continue
+				nextg += 5.0
+				var tg: Vector2 = (_lg_bez(a, m, b, minf(1.0, s + 0.02)) - q).normalized()
+				var nv := Vector2(-tg.y, tg.x)
+				if nv.y > 0.0:
+					nv = -nv
+				var col: Color = K[2] if t >= 2 and (k + beat / 2) % 2 == 0 else (C[6] if k == ng - 1 else C[5])
+				for ri in rows.size():
+					_lg_word(p, c, q + nv * float(rows[ri]) * px, k * 3 + ri * 5 - beat / 2, col)
+				k += 1
+			pv._glow(prev, LG_C[5])
+		"links":
+			var mm: Array = it.l.m
+			var e0: Dictionary = mm[0]
+			if e0.dead:
+				return []
+			var al: float = clampf(float(it.l.t) / 0.25, 0.0, 1.0)
+			var a: Vector2 = e0.pos + Vector2(0, -float(e0.r) * 0.6)
+			for j in range(1, mm.size()):
+				var e: Dictionary = mm[j]
+				if e.dead:
+					continue
+				var b: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.6)
+				var n: int = int(a.distance_to(b) / px)
+				if n < 2:
+					continue
+				var sag: Vector2 = (a + b) * 0.5 + Vector2(0, minf(float(n) * 0.2, 14.0) * px)
+				var m: Vector2 = sag * 2.0 - (a + b) * 0.5
+				var hot: int = beat % maxi(1, n / 2)
+				var cl: Array = [C[6], C[3], K[1], C[5], K[2]]
+				for q in 5:
+					cl[q].a *= al
+				for i in range(0, n, 2):
+					var s: float = float(i) / n
+					var u: float = 1.0 - s
+					p.append(a * (u * u) + m * (2.0 * u * s) + b * (s * s))
+					c.append(cl[0] if i / 2 == hot else (cl[1] if i % 4 == 0 else cl[2]))
+				for q in range(1, n / 9):
+					_lg_word(p, c, _lg_bez(a, m, b, float(q * 9) / n) + Vector2(0, -4.0 * px), q + j * 4 + beat / 4, cl[3] if q % 2 else cl[4])
+		"jump":
+			var f: int = pv.frame_of(float(it.t0))
+			if f < 0:
+				return []
+			var a: Vector2 = it.a
+			var n: int = int(a.distance_to(it.b) / px)
+			if n < 2:
+				return []
+			var d: Vector2 = ((it.b as Vector2) - a) / (float(n) * px)
+			var i1: int = int(n * (0.7 if f == 0 else 1.0))
+			for i in range(0 if f <= 1 else int(n * (0.4 * (f - 1))), i1):
+				var q: Vector2 = a + d * float(i) * px
+				var hot: bool = i >= i1 - 3
+				p.append(q)
+				c.append(C[6] if hot else C[3])
+				var v: float = float(i) / n
+				if not hot and v > 0.15 and v < 0.85:
+					p.append(q + Vector2(-d.y, d.x) * px)
+					c.append(K[1])
+			if i1 > 0:
+				pv._glow(a + d * float(i1 - 1) * px, LG_C[6])
+		"seal":
+			var u: float = (g.t - float(it.t0)) / float(it.life)
+			if u < 0.0 or u > 1.0:
+				return []
+			var r: float = it.r
+			var n: int = clampi(int(TAU * r / px / 8.0), 16, 56)
+			var up: float = (minf(1.0, u / 0.15) * 10.0 + u * 8.0) * px
+			var a0: float = float(beat - int(floor(float(it.t0) * 15.0))) * 0.03
+			for i in n:
+				if u > 0.6 and _lg_h(i * 17 + 3) < (u - 0.6) * 2.5:
+					continue
+				var d := Vector2.from_angle(TAU * float(i) / n + a0)
+				var q: Vector2 = (it.c as Vector2) + Vector2(d.x * r, d.y * r * LG_SY) + Vector2(0, -up)
+				var foot: Vector2 = (q / 2.0).round() * 2.0 + Vector2(0, 3.0 * px)
+				p.append(foot)
+				c.append(K[0])
+				p.append(foot + Vector2(px, 0))
+				c.append(C[3])
+				if u < 0.3 and i % 2 == 0:
+					pv._glow(q, LG_C[5])
+				_lg_word(p, c, q, i * 3 + beat / 3, C[6] if u < 0.08 else (K[3] if i % 4 == 0 else (C[4] if d.y < -0.2 else C[6])))
+		"pop":
+			var f: int = pv.frame_of(float(it.t0))
+			if f < 0 or f > 6:
+				return []
+			var at: Vector2 = pv._snap(it.c)
+			if f == 0:
+				p = PackedVector2Array([at, at + Vector2(px, 0), at + Vector2(0, px), at + Vector2(px, px)])
+				c = PxCells.solid(4, C[6])
+			elif f <= 2:
+				for y in range(-1, 3):
+					for x in range(-1, 3):
+						var md: int = absi(x * 2 - 1) + absi(y * 2 - 1)
+						if md <= 4:
+							p.append(at + Vector2(x, y) * px)
+							c.append(K[0] if md < 4 else C[2])
+			else:
+				_lg_word(p, c, (it.c as Vector2) + Vector2(0, float((f - 2) * (f - 2)) * px), int(it.gi), C[4] if f < 5 else C[2])
+		"ring":
+			var u: float = (g.t - float(it.t0)) / float(it.life)
+			if u < 0.0 or u > 1.0:
+				return []
+			var r: float = float(it.r) / px
+			var a: float = 1.0 if u < 0.12 else 1.0 - (u - 0.12) / 0.88
+			var n: int = int(TAU * r)
+			for i in n:
+				var hv: float = _lg_h(i * 7 + 11)
+				if hv > a + 0.15 or hv < 0.12:
+					continue
+				var d := Vector2.from_angle(TAU * float(i) / n)
+				d.y *= LG_SY
+				var q: Vector2 = (it.c as Vector2) + d * r * px
+				p.append(q)
+				c.append(C[6] if u < 0.1 else (C[4] if hv > 0.5 else C[3]))
+				p.append(q - d * px * 1.2)
+				c.append(K[1])
+	return [] if p.is_empty() else [p, c]
+
+
+## 同 _lg_arc_path，一次算完（少每点一次函数调用）
+static func _lg_arc_pts(a: Vector2, b: Vector2, u: float, n: int, lift: float, side: float) -> PackedVector2Array:
+	var d: Vector2 = b - a
+	var nv: Vector2 = Vector2(-d.y, d.x).normalized() * side
+	var ds: float = 2.0 / maxf(8.0, a.distance_to(b) * 1.15)
+	var out := PackedVector2Array()
+	for k in n + 1:
+		var s: float = u - float(k) * ds
+		if s < 0.0:
+			break
+		out.append(a.lerp(b, s) + nv * (lift * sin(PI * s) + 0.3 * lift * sin(TAU * s)))
+	return out
+
+
+## 咒文池的两圈断续墨环。写着的那些（半径不变、没开始淡）存成网格；正在长大或淡掉的当帧算
+static func _lg_pool_ring(pv: P, ci, nc: CanvasItem, at: Vector2, r: float, al: float, still: bool) -> void:
+	var g = pv.g
+	var key := Vector3(at.x, at.y, r)
+	var m = pv._lg_pm.get(key)
+	if m == null:
+		var q: Array = _lg_pool_cells(at, r, al)
+		if not still or al < 1.0:
+			var P: Array = pv._pal(ci, [LG_C[4], LG_C[2], LG_INK[1]])
+			var c := PackedColorArray()
+			for i in q[1]:
+				c.append(P[i])
+			PxCells.quads(nc.get_canvas_item(), q[0] if g.optical_lo else PxCells._grid(q[0], g.PX), c, g.PX)
+			return
+		var cs := PackedColorArray()
+		for i in q[1]:
+			cs.append([LG_C[4], LG_C[2], LG_INK[1]][i])
+		m = PxCells.mesh_of(PxCells._grid(Transform2D(0.0, -pv._snap(at)) * (q[0] as PackedVector2Array), g.PX), cs, g.PX)
+		if pv._lg_pm.size() >= 24:
+			var k0 = pv._lg_pm.keys()[0]
+			pv._lg_old.append(pv._lg_pm[k0])
+			pv._lg_pm.erase(k0)
+		pv._lg_pm[key] = m
+	elif al < 1.0:   # 开始淡：断口一帧比一帧多，不能再用存的
+		pv._lg_old.append(m)
+		pv._lg_pm.erase(key)
+		_lg_pool_ring(pv, ci, nc, at, r, al, false)
+		return
+	ci.put_mesh(m, Transform2D(0.0, pv._snap(at)))
+
+
+## [左上角, 颜色号（0 亮 1 中 2 墨）]：同 _lg_ell 画两圈（r、r + 1）
+static func _lg_pool_cells(at: Vector2, r: float, al: float) -> Array:
+	var p := PackedVector2Array()
+	var c := PackedByteArray()
+	var cc: Vector2 = (at / 2.0).round() * 2.0
+	for w in 2:
+		var rr: float = r + float(w)
+		var sd: int = (int(at.x) + 5 * w) * 977
+		var n: int = maxi(12, int(TAU * rr))
+		for i in n:
+			var hv: float = _lg_h(sd + i)
+			if hv < 0.22 or hv > al + 0.22:
+				continue
+			var d := Vector2.from_angle(TAU * i / n)
+			p.append(cc + Vector2(d.x * rr, d.y * rr * LG_SY) * 2.0)
+			c.append(0 if d.y > 0.3 and hv > 0.55 else (1 if hv > 0.7 else 2))
+	return [p, c]
+
+
+## 从扇形平面（圆心、朝右、没压扁）到世界：转 fa、压扁
+static func _lg_turn(fa: float, k: float, at: Vector2) -> Transform2D:
+	return Transform2D(Vector2(cos(fa), sin(fa) * LG_SY) * k, Vector2(-sin(fa), cos(fa) * LG_SY) * k, at)
+
+
+static func _lg_fan_f(pv: P, ci, nc: CanvasItem, o, fn: Dictionary) -> void:
+	var g = pv.g
+	var b: Dictionary = fn.b
+	var px: float = g.PX
+	var r: float = float(load("res://scripts/characters/blocks/seg_logos.gd").hw_fan_r(o, b))
+	var half: float = deg_to_rad(float(b.get("deg", 100.0))) * 0.5
+	var fa: float = float(o.hw.fan_ang)
+	var dur: float = float(b.get("dur", 12.0))
+	var el: float = dur - float(fn.t)
+	var open: float = clampf(floor(el * 15.0) / 15.0 / 0.33, 0.0, 1.0)
+	var fade: float = clampf(float(fn.t) / 0.35, 0.0, 1.0)
+	var rr: float = r * (0.55 + 0.45 * (1.0 - pow(1.0 - open, 2.0)))
+	var c: Vector2 = pv._snap(o.pos)
+	var pulse: bool = float(fn.get("tick", 0.0)) > float(b.get("tick", 0.5)) - 1.0 / 15.0
+	var e: Array = _lg_fan_base(pv, half, rr)
+	# 渐变填充：同一个扇形按 UV 取整盘渐变里的一块
+	var R: int = maxi(8, int(round(r / px)))
+	var tex: Texture2D = _lg_fill(pv, R)
+	var ry: float = ceil(R * LG_SY)
+	var uv: Transform2D = _lg_turn(fa, float(R), Vector2.ZERO)
+	var ts := Vector2(2.0 * R + 1.0, 2.0 * ry + 1.0)
+	RenderingServer.canvas_item_add_triangle_array(nc.get_canvas_item(), e[6], _lg_turn(fa, rr, c) * (e[5] as PackedVector2Array),
+		PackedColorArray(pv._pal(ci, [Color(1, 1, 1, fade * float(g.world.late_fill_k()))])),
+		Transform2D(uv.x / ts, uv.y / ts, (Vector2(R, ry) + Vector2(0.5, 0.5)) / ts) * (e[5] as PackedVector2Array),
+		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+	# 边线：外亮内墨 + 两侧断续
+	var turn: Transform2D = _lg_turn(fa, 1.0, Vector2.ZERO)
+	var at := Transform2D(0.0, c)
+	var m: Array = _lg_kept(pv, "edge", [fa, half, rr, pulse, g.optical_lo])
+	if m[1] == null:
+		var p: PackedVector2Array = turn * (e[2] as PackedVector2Array)
+		var cs: PackedColorArray = (e[4] if pulse else e[3]).duplicate()
+		for s in [-1.0, 1.0]:
+			var dv := Vector2(cos(fa + half * s), sin(fa + half * s) * LG_SY)
+			var q: PackedVector2Array = _lg_side_n(int(dv.length() * rr / px))
+			p.append_array(Transform2D(dv.normalized() * px, Vector2.ZERO, Vector2.ZERO) * q)
+			cs.append_array(PxCells.solid(q.size(), Color(LG_C[3], 0.8)))
+		m[1] = PxCells.mesh_of(p if g.optical_lo else PxCells._grid(p, px), cs, px)
+	ci.put_mesh(m[1], at, fade)
+	if pulse:
+		pv._glow_all(_lg_turn(fa, 1.0, c) * (e[7] as PackedVector2Array), LG_C[5])
+	if open > 0.5:
+		m = _lg_kept(pv, "word", [fa, half, rr, int(floor(g.t * 15.0)), g.optical_lo])
+		if m[1] == null:
+			var w: Array = _lg_words(pv, rr / px, fa, half)
+			m[1] = PxCells.mesh_of(w[0] if g.optical_lo else PxCells._grid(w[0], px), w[1], px)
+			m[2] = w[2]
+		if m[1] != null:
+			ci.put_mesh(m[1], at, fade)
+		pv._glow_all(at * (m[2] as PackedVector2Array), LG_GLOW)
+	var R2 = load("res://scripts/render/fx_recipe.gd").of(g)
+	R2._light_follow(o, c + Vector2(cos(fa), sin(fa) * LG_SY) * rr * 0.6, rr * 0.9, (0.45 if pulse else 0.25) * fade, LG_C[3])
+
+
+## 存着的网格 [键, 网格, 发光点]：键变了就换一块空的，旧的留到下一帧再放
+static func _lg_kept(pv: P, name: String, key: Array) -> Array:
+	var m = pv._lg_fm.get(name)
+	if m == null or m[0] != key:
+		if m != null:
+			pv._lg_old.append(m[1])
+		m = [key, null, PackedVector2Array()]
+		pv._lg_fm[name] = m
+	return m
+
+
+static func _lg_side_n(m: int) -> PackedVector2Array:
+	while _lg_side.size() < (m / 9 + 1) * 6:
+		var i: int = _lg_side.size() / 6 * 9
+		for k in 6:
+			_lg_side.append(Vector2(i + k, 0.0))
+	return _lg_side.slice(0, m / 9 * 6 + mini(m % 9, 6))
+
+
+## 扇形里只跟半张角、半径有关的部分（圆心、朝右、没压扁）：边线格子和两种颜色、填充的轮廓和剖分、每跳那一拍的发光点
+static func _lg_fan_base(pv: P, half: float, rr: float) -> Array:
+	var e: Array = pv._lg_fb
+	if not e.is_empty() and e[0] == half and e[1] == rr:
+		return e
+	const px := 2.0
+	var p := PackedVector2Array()
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var gl := PackedVector2Array()
+	var n: int = maxi(16, int(2.0 * half * (rr / px)))
+	for i in n + 1:
+		var u := Vector2.from_angle(-half + 2.0 * half * i / n)
+		var hv: float = _lg_h(i * 31 + 7)
+		p.append(u * rr)
+		c0.append(LG_C[5] if hv > 0.66 else LG_C[4])
+		c1.append(LG_C[6])
+		if hv > 0.45:
+			p.append(u * (rr + px))
+			c0.append(LG_C[4])
+			c1.append(LG_C[4])
+		p.append(u * (rr - px * 1.2))
+		c0.append(LG_INK[1] if hv > 0.3 else LG_C[1])
+		c1.append(LG_INK[1] if hv > 0.3 else LG_C[1])
+		if i % 3 == 0:
+			gl.append(u * rr)
+	const N := 40
+	var f := PackedVector2Array([Vector2.ZERO])
+	for i in N + 1:
+		f.append(Vector2.from_angle(-half + 2.0 * half * i / N))
+	# 三角剖分照 draw_colored_polygon 的来（转向、压扁不影响剖法）：顶点会吸到像素上，剖法不同底纹就对不上
+	e = [half, rr, p, c0, c1, f, Geometry2D.triangulate_polygon(_lg_turn(0.0, rr, Vector2.ZERO) * f), gl]
+	pv._lg_fb = e
+	return e
+
+
+## 这一拍的咒文段：[格子, 颜色, 发光点]，相对圆心（世界像素）。每段的曲线一轮算一次（朝右），转向时整段跟着转
+static func _lg_words(pv: P, rc: float, fa: float, half: float) -> Array:
+	var p := PackedVector2Array()
+	var cs := PackedColorArray()
+	var gl := PackedVector2Array()
+	var tb: float = floor(pv.g.t * 15.0) / 15.0
+	var cf: float = cos(fa)
+	var sf: float = sin(fa)
+	for ks in LG_SEG_N:
+		var per: float = LG_SEG_P + 0.23 * float(ks % 3)
+		var lt0: float = tb + per * float(ks) / LG_SEG_N
+		var cyc: int = int(floor(lt0 / per))
+		var lt: float = lt0 - float(cyc) * per
+		var sd: int = ks * 977 + cyc * 131
+		var sp = pv._lg_sp.get(ks)
+		if sp == null or sp[0] != cyc or sp[1] != rc or sp[2] != half:
+			sp = [cyc, rc, half, _lg_seg_path(pv, sd, rc, 0.0, half)]
+			pv._lg_sp[ks] = sp
+		var path: Array = sp[3]
+		var nseg: int = path.size()
+		var hold: float = 0.8 + 0.4 * _lg_h(sd + 8)
+		for j in nseg:
+			var age: float = lt - 0.06 * j
+			var tout: float = 0.06 * nseg + hold + 0.05 * j
+			if age < 0.0 or lt > tout + 0.12:
+				continue
+			var q: Vector3 = path[j]
+			if Vector2(q.x, q.y).length() > rc * 0.97 or absf(atan2(q.y, q.x)) > half * 0.95:
+				continue
+			var al: float = clampf(1.0 - (lt - tout) / 0.12, 0.0, 1.0)
+			var wig: float = round(sin(age * 22.0) * 1.2) if age < 0.27 else 0.0
+			var x: float = q.x - sin(q.z) * wig
+			var y: float = q.y + cos(q.z) * wig
+			var at: Vector2 = Vector2(x * cf - y * sf, (x * sf + y * cf) * LG_SY).round() * 2.0
+			var glow: bool = (j + sd) % 3 == 0
+			var fresh: bool = age < 1.0 / 15.0
+			var gt: PackedVector2Array = _lg_gt(sd + j * 3)
+			p.append_array(Transform2D(0.0, at - Vector2(2, 4)) * gt)
+			cs.append_array(PxCells.solid(gt.size(), Color(LG_C[6] if fresh else (LG_AC if glow else LG_C[5]), al)))
+			if glow and not fresh and al > 0.5:
+				gl.append(at)
+				gl.append(at + Vector2(0, -4))
+		var tdone: float = 0.06 * nseg
+		var toutn: float = 0.06 * nseg + hold + 0.05 * nseg
+		if lt >= tdone and lt <= toutn + 0.12 and nseg > 0:
+			var al3: float = minf(1.0, (lt - tdone) / 0.1) * clampf(1.0 - (lt - toutn) / 0.12, 0.0, 1.0)
+			var pe: Vector3 = path[nseg - 1]
+			var e := Vector2(pe.x * cf - pe.y * sf, pe.x * sf + pe.y * cf)
+			var hv := Vector2(cos(pe.z + fa), sin(pe.z + fa))
+			for k in range(1, 7):
+				var q3: Vector2 = e + hv * float(3 + k) + Vector2(0, sin(k * 0.9) * 0.8)
+				p.append(Vector2(q3.x, q3.y * LG_SY) * 2.0)
+				cs.append(Color(LG_C[2], al3 * (1.0 - k / 8.0)))
+			for k in 3:
+				var q4: Vector2 = e + hv * [9.0, 11.5, 13.5][k] + Vector2(0, (k - 1) * 0.8)
+				p.append(Vector2(q4.x, q4.y * LG_SY) * 2.0)
+				cs.append(Color(LG_INK[1], al3))
+	return [p, cs, gl]
