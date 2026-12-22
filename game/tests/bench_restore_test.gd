@@ -10,7 +10,8 @@ extends Node
 ## 第四局：v2 快照去掉 ops（模拟永久技能漏还原）：fp_diff 报 speed（S7 那种把漏还原藏起来的情况现在会报）。
 ## 第五局（第三轮 bench:F1）：快照拍在安洁莉娜 S2 起手到出手之间（perm 真、perm_on 假）：还原后指纹照旧一致，随后补放出来——不能只写回 perm，那样整场放不出。
 ## 第六局（第三轮 bench:F2 / verify-bench:M1 / M2）：铃兰暖光之后才入队的浊心斯卡蒂没有场地加成（补放不能按全队重写）；提丰 S2 放过两次（永久、绑 permanent）；
-## 安洁莉娜 S3 正开着（光环行 = rebuild）、浊心歌域的 in_zone 光环（队员位置不进快照）都不报 lost / extra。
+## 安洁莉娜 S3 正开着（光环行 = rebuild）、浊心 S1 正开着（灯火流失 light_loss 行 = rebuild，四次复核补，原来没有灯火行、那条断言是空的）、
+## 浊心歌域的 in_zone 光环（队员位置不进快照）都不报 lost / extra。录制时没有暖光加成的，还原后也没有（四次复核）。
 ## 全部通过打印 "BENCH RESTORE failures=0"。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
@@ -274,6 +275,7 @@ func _tmp_rows_case() -> void:
 	_cast(ty, 1)
 	check(bool(ty.perm_on[1]) and int(ty.ext.ty.s2n) == 2, "提丰 S2 放两次后永久（s2n %d）" % int(ty.ext.ty.s2n))
 	_cast(g.squad.get_op("angelina"), 2)
+	_cast(g.squad.get_op("skalter"), 0)
 	g.ppos = Vector2(1500.0, -400.0)   # 离开局位置远：还原那一帧队员还在开局位置，都在歌域外（同实战快照）
 	for o in g.squad.ops:
 		o.pos = g.ppos + Vector2(20, 10)
@@ -292,16 +294,28 @@ func _tmp_rows_case() -> void:
 				zone_n += 1
 	check(zone_n > 0, "录制时有歌域 in_zone 光环行（%d 条）" % zone_n)
 	check(JSON.stringify(s.fp.tmp_op).contains("blk:angelina|op:"), "安洁莉娜 S3 的光环行记成临时积木")
+	var lr: Array = s.fp.tmp.get("light_loss", [])
+	check(lr.size() == 1 and JSON.stringify(lr) == JSON.stringify(s.fp.tmp_op.get("light_loss", [])), "浊心 S1 的灯火流失行记成临时积木：%s / %s" % [JSON.stringify(lr), JSON.stringify(s.fp.tmp_op.get("light_loss", []))])
+	g.stats.remove_source("blk4:suzuran:field")   # 录制时暖光加成不在了：快照写 []，还原也得没有
+	var s0: Dictionary = JSON.parse_string(JSON.stringify(g.bench.snapshot(2, ["vine2"])))
+	var fz: Array = (s0.ops as Array).filter(func(d): return str(d.id) == "suzuran").map(func(d): return d.get("field", null))
+	check(fz == [[]], "没有暖光加成时快照写 []：%s" % JSON.stringify(fz))
 	await _free(g)
 	var g2 = await _new_game()
 	g2.squad.extra_slot = true
 	var b2 = _restore(g2, s)
 	check(b2.fp_diff.is_empty(), "临时积木那局 fp 一致：%s" % JSON.stringify(b2.fp_diff))
 	check(not b2.fp_tmp.has("lost") and not b2.fp_tmp.has("extra"), "光环 / 灯火行不报 lost / extra：%s" % JSON.stringify(b2.fp_tmp))
+	check(JSON.stringify(b2.fp_tmp.get("rebuild", [])).contains("light_loss"), "灯火行还原后缺、记进 rebuild：%s" % JSON.stringify(b2.fp_tmp.get("rebuild", [])))
 	check(JSON.stringify(_field(g2)) == JSON.stringify(f0), "补放后暖光加成按快照（后入队的没有）：%s" % JSON.stringify(_field(g2)))
 	var ty2 = g2.squad.get_op("typhon")
 	check(ty2 != null and bool(ty2.perm_on[1]) and int(ty2.ext.ty.s2n) == 2 and str(ty2.lifecycle.get("skill:1", {}).get("unit", "")) == "permanent", "提丰 S2：永久、次数 2、绑 permanent 生命周期")
 	await _free(g2)
+	var g3 = await _new_game()
+	g3.squad.extra_slot = true
+	var b3 = _restore(g3, s0)
+	check(_field(g3).is_empty() and not b3.fp_tmp.has("extra"), "录制时没有暖光加成，还原后也没有：%s / %s" % [JSON.stringify(_field(g3)), JSON.stringify(b3.fp_tmp.get("extra", []))])
+	await _free(g3)
 
 
 func _end() -> void:

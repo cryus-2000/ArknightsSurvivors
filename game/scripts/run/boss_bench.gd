@@ -490,9 +490,8 @@ func _ops_state() -> Array:
 	for o in g.squad.ops:
 		if "perm_on" in o:
 			var d := {"id": str(o.id), "perm": (o.perm as Array).duplicate(), "perm_on": (o.perm_on as Array).duplicate(), "sp": (o.sp as Array).duplicate(), "cur_skill": int(o.cur_skill)}
-			var fr: Array = _src_rows(_field_src(o))
-			if not fr.is_empty() and not _fox_haze(o):
-				d["field"] = fr
+			if not _fox_haze(o):
+				d["field"] = _src_rows(_field_src(o))   # 没有也写 []（四次复核）：不写的话，还原时补放按全队写上的那份会留着
 			var ty = o.ext.get("ty") if o.get("ext") is Dictionary else null
 			if ty is Dictionary:
 				d["s2n"] = int(ty.s2n)

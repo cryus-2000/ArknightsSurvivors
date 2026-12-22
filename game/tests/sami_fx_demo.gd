@@ -1049,8 +1049,27 @@ func _shard_seed_check() -> int:
 	return 1
 
 
+## 利刃冻结的出招节奏（12-22 四次复核）：猎犬扑击预警加长到 0.8 之后，仍只有前 0.6 秒挡着定点引爆的抬手（blade._blast_ok）；别的伤害预警照旧挡满。返回失败数
+func _pounce_gate_check() -> int:
+	var e: Dictionary = g.spawner.new_enemy("blade", O)
+	var sc = g.bai.boss("blade")
+	e["beat_at"] = g.t - 1.8   # 抬手窗口 = 处刑起手 +1.6 到 +2.1
+	var got := [sc._blast_ok(e)]
+	var w: Dictionary = sc.w_line(e, 0.0, 180.0, 40.0, sc.POUNCE_T, 0.08, "", {"track": 0.2, "fx": "pounce"})
+	for t in [0.0, 0.59, 0.61]:
+		w.t = t
+		got.append(sc._blast_ok(e))
+	w.erase("fx")
+	got.append(sc._blast_ok(e))
+	g.warns.erase(w)
+	if got == [true, false, false, true, false]:
+		return 0
+	print("FAIL sami_pounce_gate 没预警 / 扑击 0 / 0.59 / 0.61 秒 / 别的预警：%s（该是 能、不能、不能、能、不能）" % [got])
+	return 1
+
+
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
-## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）
 func _sami_load() -> void:
 	var fails := 0
 	var dir := "res://scripts/enemies/bosses/sami/"
@@ -1079,6 +1098,7 @@ func _sami_load() -> void:
 	fails += _wave_check()
 	fails += _entangle_check()
 	fails += _shard_seed_check()
+	fails += _pounce_gate_check()
 	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
 
 

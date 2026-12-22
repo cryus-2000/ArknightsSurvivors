@@ -7,10 +7,14 @@ extends Node
 ## 击杀计数照旧。之后路加倒下按最终 Boss 照常掉（宝箱、源石锭）。全部通过打印 "TWIN DOWN failures=0"。
 ## 另并进拖圈公平（用户 12-22 定「走路能躲开」，_drag_walk）：最坏站位（锁定时站在圈心）直线走，落下前必须出圈；
 ## 终结技一路（第三轮复核 verify-fixes:M3，_ult_final）：ult._final / budget / hit / _cast_rec 都按类型认两位王是最终 Boss。
+## 大招途中倒下（第四轮复核 1，_mid_ult / _survivor_walks）：一幕哈兰拖圈途中倒下、二幕双大招互瞄途中路加倒下，剩下那位定格 3 秒进决胜后照样追队长，
+## 定格前没走完的破绽窗口不带进决胜。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Meta = preload("res://scripts/core/meta.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+
+const DT := 1.0 / 60.0
 
 var failures := 0
 var g
@@ -49,17 +53,9 @@ func _ready() -> void:
 	g.ending = ek
 	check(g.spawner.is_final_boss_type("khan") and g.spawner.is_final_boss_type("lion"), "哈兰 / 路加都按类型算最终 Boss")
 	check(g.spawner.final_group("lion") == ["khan", "lion"] and g.spawner.final_group("khan") == ["khan", "lion"], "final_group 认两种类型")
-	# 正式刷怪器：拨到最终 Boss 登场时刻，刷出这一组
-	g.spawner.boss_idx = D.BOSS_TIMES.size() - 1
-	g.t = float(D.BOSS_TIMES[D.BOSS_TIMES.size() - 1]) + 0.01
-	g.spawner.update(0.016)
-	var kh = null
-	var li = null
-	for b in g.bosses:
-		if str(b.type) == "khan":
-			kh = b
-		elif str(b.type) == "lion":
-			li = b
+	var pair := _spawn_pair()
+	var kh = pair[0]
+	var li = pair[1]
 	check(kh != null and li != null, "刷出哈兰与路加")
 	if kh == null or li == null:
 		_end()
@@ -70,7 +66,8 @@ func _ready() -> void:
 	_drag_walk(li, kh)
 	_ult_final(kh)
 	_ult_final(li)
-	# 哈兰先倒
+	var wt := _mid_ult(kh, li, "drag")
+	# 哈兰先倒（拖圈途中）
 	var gems0: int = g.gems.size()
 	var ing0 := _n_gems("ingot")
 	var kills0: int = int(g.kills)
@@ -87,6 +84,7 @@ func _ready() -> void:
 	check(int(Meta.run_reward(g, false).base) == base0, "结算 mid 不加（base %d → %d）" % [base0, int(Meta.run_reward(g, false).base)])
 	check(is_same(g.final_boss, li), "final_boss 交给路加")
 	check(int(g.kills) == kills0 + 1, "击杀计数照旧（%d → %d）" % [kills0, int(g.kills)])
+	_survivor_walks(li, wt, "拖圈途中哈兰倒下，路加")
 	# 路加倒下：最终 Boss 照常掉
 	var chest0 := _n_gems("chest")
 	var ing1 := _n_gems("ingot")
@@ -95,7 +93,85 @@ func _ready() -> void:
 	check(li.dead and not bool(li.get("first_down", false)), "路加倒下、不记 first_down")
 	check(_n_gems("chest") == chest0 + 1, "路加掉 Boss 宝箱")
 	check(_n_gems("ingot") > ing1, "路加掉源石锭（%d → %d）" % [ing1, _n_gems("ingot")])
+	# 第二对：二幕双大招互瞄途中路加倒下
+	pair = _spawn_pair()
+	kh = pair[0]
+	li = pair[1]
+	check(kh != null and li != null, "刷出第二对")
+	if kh != null and li != null:
+		wt = _mid_ult(li, kh, "mate")
+		li.hp = 1.0
+		g.combat.last_hold_end(li)
+		check(li.dead, "互瞄途中路加倒下")
+		_survivor_walks(kh, wt, "互瞄途中路加倒下，哈兰")
 	_end()
+
+
+## 正式刷怪器：拨到最终 Boss 登场时刻，刷出这一组。返回 [哈兰, 路加]
+func _spawn_pair() -> Array:
+	g.spawner.boss_idx = D.BOSS_TIMES.size() - 1
+	g.t = maxf(g.t, float(D.BOSS_TIMES[D.BOSS_TIMES.size() - 1]) + 0.01)
+	g.spawner.update(0.016)
+	var out := [null, null]
+	for b in g.bosses:
+		if b.dead:
+			continue
+		if str(b.type) == "khan":
+			out[0] = b
+		elif str(b.type) == "lion":
+			out[1] = b
+	return out
+
+
+## 按正式局推进 secs 秒（60 帧）：敌人一整步（Boss 脚本 + 移动）和预警；队长不受伤，弹不留
+func _step(secs: float) -> void:
+	for k in int(round(secs / DT)):
+		g.t += DT
+		g.invuln = 9.0
+		g.enemies_sys.build_grid()
+		g.enemies_sys.update(DT)
+		g.tele.update_warns(DT)
+		g.ebullets.clear()
+
+
+## 走正式流程起大招（drag = 一幕到换手时间，mate = 二幕导演的双大招互瞄），再走半秒。e 施放、m 走来接手；返回 m 的接手点
+func _mid_ult(e: Dictionary, m: Dictionary, mode: String) -> Vector2:
+	var sc = g.bai.boss(str(e.type))
+	var c: Dictionary = {}
+	for k in [e, m]:
+		sc.mate_of(k)
+		c = sc._ctl(k)
+		if mode == "mate":
+			k.hp = float(k.maxhp) * 0.5   # 合计 50% = 二幕
+	c.start = g.t - 5.0   # 开场已经演完
+	if mode == "mate":
+		c.double_t = g.t
+	else:
+		c.attacker = sc._nm(e)
+		c.swap_t = g.t
+	_step(0.5)
+	check(e.has("ult") and str(e.get("ult", {}).get("mode", "")) == mode, "%s 起了大招（%s）" % [str(e.type), mode])
+	check(m.has("walk_to"), "%s 走来接手" % str(m.type))
+	return m.get("walk_to", m.pos)
+
+
+## 施放者倒下之后：定格 3 秒进决胜，队长站在接手点对面。前 4 秒够他走到接手点（旧代码到了就不动），看后 4 秒离接手点最远多少
+func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
+	g.combat.start_break(e, 4.0)   # 刚被圈砸中、窗口 4 秒：定格 3 秒之后还剩 1 秒
+	g.bai.boss(str(e.type)).vuln(e, 4.0, 3.5)
+	_step(0.1)
+	check(bool(e.invuln) and not e.get("decisive", false), "%s 先定格（无敌）" % what)
+	_step(3.0)
+	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % what)
+	check(float(e.vuln_until) <= g.t and float(e.break_t) <= 0.0, "%s 的破绽窗口不带进决胜（还剩 %.2f / %.2f 秒）" % [what, float(e.vuln_until) - g.t, float(e.break_t)])
+	g.ppos = g.combat.arena_clamp(g.zone_c - (wt - g.zone_c).normalized() * 400.0, 80.0)
+	_step(4.0)
+	var far := 0.0
+	for k in 8:
+		_step(0.5)
+		far = maxf(far, (e.pos as Vector2).distance_to(wt))
+	check(far > 120.0, "%s 决胜里还会走（后 4 秒离接手点最远 %.0f px，队长在 %.0f px 外）" % [what, far, g.ppos.distance_to(wt)])
+	print("%s：后 4 秒离接手点最远 %.0f px" % [what, far])
 
 
 ## 拖圈逐帧走一遍（真的 _start_ult / _tick_ult，60 帧）：追踪段队长站着不动 → 锁定时圈心就在脚下（最坏站位）；锁定 0.1 秒后才起步，
