@@ -409,13 +409,15 @@ def cmd_csv(a):
                 op = ROOT / "game/l10n" / (om + ".csv")
                 if op.exists():
                     taken |= {r["keys"] for r in csv.DictReader(open(op, encoding="utf-8")) if r["_source"] == "原文键"}
+        extra = set()
         if not a.keys:
             for zh, h in human.items():   # 补条：拆段后的片段等没有对应抽取条目的人改稿，也写成原文键
                 if not zh.startswith("_") and zh not in srcmap and isinstance(h, dict) and h.get("en") and not h.get("zh"):
-                    srcmap[zh] = (h["en"], h.get("src", "人改"))
+                    srcmap[zh] = (h["en"], h.get("src", "人改")); extra.add(zh)
         for zh, (en, src) in srcmap.items():
             if zh != en and zh not in taken:
-                w.writerow([zh, en, "", "原文键", src])
+                own = a.module == "contract" and zh in extra and src == "人改"   # 补条没有抽取行，「自译」只能记在这里
+                w.writerow([zh, en, "", "原文键", src + ("；自译" if own else "")])
         # 短版：定宽格子（HUD 状态名、标签、按钮）用，键 short:<中文原文>（docs/276 §9 第 4 条）
         nshort = 0
         sp = ROOT / "tools/l10n/review/short.json"

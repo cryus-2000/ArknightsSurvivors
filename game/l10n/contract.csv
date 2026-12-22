@@ -302,8 +302,8 @@ Boss 招式预警缩短 25%，Boss 伤害 +15%,"Boss attack warnings 25% shorter
 一击,Top Hit,一撃,일격,,原文键,人改,自译,自译
 本局贡献,Contribution,今回の貢献,이번 기여도,,原文键,人改,自译,自译
 占比,Share,割合,비율,,原文键,人改,自译,自译
-最高等级,Best Level,最大等級,최고 레벨,,原文键,人改,自译,自译
-通关常规后开放,Clear Normal to unlock,「通常」クリアで解放,일반 클리어 후 개방,,原文键,人改,自译,自译
-危机合约在通关一次常规难度后开放,Contingency Contract unlocks after clearing Normal once,危機契約は「通常」を1回クリアすると解放される,위기 협약은 일반 난이도를 1회 클리어하면 개방됩니다,,原文键,人改,自译,自译
-限时击破 · 剩余 %d:%02d,Time Limit · %d:%02d left,時限撃破・残り %d:%02d,시간 제한 격파 · 남은 시간 %d:%02d,,原文键,人改,自译,自译
-最终 Boss 登场后 %d:%02d 内未击破,Final Boss not defeated within %d:%02d of appearing,最終ボス登場後 %d:%02d 以内に撃破できず,최종 보스 등장 후 %d:%02d 안에 격파하지 못함,,原文键,人改,自译,自译
+最高等级,Best Level,最大等級,최고 레벨,,原文键,人改；自译,自译,自译
+通关常规后开放,Clear Normal to unlock,「通常」クリアで解放,일반 클리어 후 개방,,原文键,人改；自译,自译,自译
+危机合约在通关一次常规难度后开放,Contingency Contract unlocks after clearing Normal once,危機契約は「通常」を1回クリアすると解放される,위기 협약은 일반 난이도를 1회 클리어하면 개방됩니다,,原文键,人改；自译,自译,自译
+限时击破 · 剩余 %d:%02d,Time Limit · %d:%02d left,時限撃破・残り %d:%02d,시간 제한 격파 · 남은 시간 %d:%02d,,原文键,人改；自译,自译,自译
+最终 Boss 登场后 %d:%02d 内未击破,Final Boss not defeated within %d:%02d of appearing,最終ボス登場後 %d:%02d 以内に撃破できず,최종 보스 등장 후 %d:%02d 안에 격파하지 못함,,原文键,人改；自译,自译,自译
