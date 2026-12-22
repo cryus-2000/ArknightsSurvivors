@@ -1,6 +1,7 @@
 extends Node
 const D = preload("res://scripts/data.gd")
 const A = preload("res://scripts/art.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 var g
 var failures := 0
 
@@ -61,7 +62,7 @@ func _ready() -> void:
 	check(g.world.ishar_animation(e).name == "e_ishar_t_move", "transformed move")
 	check(is_equal_approx(g.world.enemy_scale(e), 2.0), "transformed body is drawn 1:1 (10-23 redraw)")
 	g.eai.shoot(e, Vector2.RIGHT)
-	check(g.world.ishar_animation(e).name == "e_ishar_t_attack", "transformed ranged shot plays body attack")
+	check((g.world.boss_pose_now(e) if BossPose.on() else g.world.ishar_animation(e)).get("name", "") == "e_ishar_t_attack", "transformed ranged shot plays body attack")
 	check(not e.friendly and g.ebullets.size() == 3 and g.ebullets[0].vel.length() >= 335.0, "transformed enemy fires actual fast triple projectiles")
 	check(g.hud_view.bars.hostile_boss_bars().size() == 1, "hostile phase regains dangerous Boss pointer")
 	for name in ["e_stone_attack", "e_mother_attack", "e_ishar", "e_ishar_attack", "e_ishar_transform", "e_ishar_t", "e_ishar_t_move", "e_ishar_t_attack"]:

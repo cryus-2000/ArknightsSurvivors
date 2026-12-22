@@ -1,5 +1,6 @@
 extends Node
 const Bal = preload("res://scripts/core/balance.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 var g
 var failures := 0
 func check(ok: bool, label: String) -> void:
@@ -44,7 +45,8 @@ func _ready() -> void:
 	var slash: Dictionary = slashes[0] if not slashes.is_empty() else {"ang": INF, "r": 0.0}
 	check(is_equal_approx(slash.ang, 0.0), "resolved slash stays at locked direction")
 	check(is_equal_approx(slash.r, 125.0), "resolved slash stays in warned radius")
-	check(e.pose > 0.0 and is_equal_approx(e.pose, e.pose_max), "release restarts visible attack pose")
+	# 出招动作跟着预警走（render/boss_pose_sync，docs/452 §3）开着时不重播，只记下「这一刻打出来了」，画面从出手格接着放
+	check(e.has("struck") and is_equal_approx(float(e.struck.rel), g.t) if BossPose.on_for(e) else e.pose > 0.0 and is_equal_approx(e.pose, e.pose_max), "release drives visible attack pose")
 	print("BOSS PRESSURE failures=", failures)
 	g.warns.clear()
 	w.clear()
