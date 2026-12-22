@@ -18,6 +18,19 @@ var min_w := 0.0   # 线 / 环 / 弧最小线宽（docs/429 第 4 项）：世�
 var cols := PackedColorArray()
 
 
+## 低分辨率层一格的边长（世界特效批设 2，0 = 关；docs/449 §7）。那一层会把顶点吸到像素上：外扩量两个分量都不到一格时，
+## 两条长边可能吸到一起，斜线、压扁的地面圈就断成虚线（一格宽、压到 0.5 的圈平均断掉一成多）。这时改成沿短轴偏整整一格：
+## 两边吸附的量相同，每一列（行）正好留一个像素，线不断也不时粗时细
+var cell := 0.0
+
+
+## 外扩量 e（内侧到外侧的整个向量，n = 线的法线方向）不够一格时换成沿短轴一格
+func _thin(e: Vector2, n: Vector2) -> Vector2:
+	if absf(e.x) >= cell or absf(e.y) >= cell:
+		return e
+	return Vector2(cell if n.x >= 0.0 else -cell, 0.0) if absf(n.x) > absf(n.y) else Vector2(0.0, cell if n.y >= 0.0 else -cell)
+
+
 static func _fan_table() -> void:
 	for i in SEG:
 		var a0: float = i * (TAU / SEG)
@@ -310,8 +323,12 @@ func _ring_tpl(r: float, w: float, seg: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(seg * 6)
 	var d0: Vector2 = dirs[0]
-	var i0 := d0 * (r - w * 0.5)
-	var o0 := d0 * (r + w * 0.5)
+	var thin: bool = cell > 0.0 and w < cell * 1.42
+	var e: Vector2 = d0 * w * 0.5
+	if thin:
+		e = _thin(d0 * w, d0) * 0.5
+	var i0 := d0 * r - e
+	var o0 := d0 * r + e
 	var pi := i0
 	var po := o0
 	for q in seg:
@@ -319,8 +336,13 @@ func _ring_tpl(r: float, w: float, seg: int) -> PackedVector2Array:
 		var no: Vector2 = o0
 		if q < seg - 1:
 			var d: Vector2 = dirs[q + 1]
-			ni = d * (r - w * 0.5)
-			no = d * (r + w * 0.5)
+			if thin:
+				e = _thin(d * w, d) * 0.5
+				ni = d * r - e
+				no = d * r + e
+			else:
+				ni = d * (r - w * 0.5)
+				no = d * (r + w * 0.5)
 		var k: int = q * 6
 		out[k] = pi
 		out[k + 1] = po
@@ -334,6 +356,10 @@ func _ring_tpl(r: float, w: float, seg: int) -> PackedVector2Array:
 
 
 func _ring_direct(c: Vector2, r: float, w: float, col: Color, seg: int) -> void:
+	if cell > 0.0 and w < cell * 1.42:
+		pts.append_array(Transform2D(0.0, c) * _ring_tpl(r, w, seg))
+		_fill(seg * 6, col)
+		return
 	var dirs = _qdirs.get(seg)
 	if dirs == null:
 		var nd := PackedVector2Array()
@@ -392,13 +418,17 @@ func quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> voi
 ## 原 tb_line：粗线 = 沿法线外扩 w / 2 的四边形（不量化颜色；引擎同款粗线用 line）
 func line_q(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
 	w = maxf(w, min_w)
-	var n: Vector2 = (b - a).orthogonal().normalized() * w * 0.5
+	var n: Vector2 = (b - a).orthogonal().normalized() * w
+	if cell > 0.0:
+		n = _thin(n, n)
+	n *= 0.5
 	quad(a + n, b + n, b - n, a - n, col)
 
 
 ## 原 tb_arc：seg 段弧带（a0 → a1，线宽 w，sy 纵向压缩）；第 q 段 = (内q 外q 外q+1)、(内q 外q+1 内q+1)
 func arc_q(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg := 8, sy := 1.0) -> void:
 	w = maxf(w, min_w)
+	var thin: bool = cell > 0.0 and w * minf(1.0, sy) < cell * 1.42   # 再宽就不会有不够一格的地方
 	var base: int = pts.size()
 	pts.resize(base + seg * 6)
 	var pi := Vector2.ZERO
@@ -408,6 +438,11 @@ func arc_q(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg
 		var d := Vector2(cos(aq), sin(aq))
 		var ni := c + Vector2(d.x * (r - w * 0.5), d.y * (r - w * 0.5) * sy)
 		var no := c + Vector2(d.x * (r + w * 0.5), d.y * (r + w * 0.5) * sy)
+		if thin:
+			var e: Vector2 = _thin(no - ni, Vector2(d.x * sy, d.y)) * 0.5
+			var m: Vector2 = (ni + no) * 0.5
+			ni = m - e
+			no = m + e
 		if q > 0:
 			var k: int = base + (q - 1) * 6
 			pts[k] = pi

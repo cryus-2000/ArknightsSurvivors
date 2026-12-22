@@ -4123,6 +4123,7 @@ var _tbb_minw := _tbb_minw_init()
 
 func _tbb_minw_init() -> bool:
 	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
+	_tbb.cell = 2.0 * Bal.v("render/fx_line_axis", 1.0)   # 一格宽的线 / 环 / 弧不断线（docs/449 §7；0 = 关）
 	return true
 
 func tb_circle(c: Vector2, r: float, col: Color, sy := 1.0, seg := 14) -> void:
