@@ -1410,7 +1410,7 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 	if once and (fi < 0 or fi >= n):
 		return
 	fi = posmod(fi, n)
-	var cut: Array = FxU.cut(k, m) if g.world.fxu else []   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
+	var cut: Array = FxU.cut(k, m) if FxU.on else []   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
 	var w: float = float(m.w)
 	var h: float = float(m.h)
 	var px: float = g.PX

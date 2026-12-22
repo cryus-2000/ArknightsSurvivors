@@ -513,6 +513,7 @@ func draw_world() -> void:
 	_pk("")
 	wtexts.clear()
 	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	FxU.on = fxu
 	wt_on = g.optical_on and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）

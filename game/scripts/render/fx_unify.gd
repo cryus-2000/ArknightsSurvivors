@@ -32,6 +32,7 @@ const BREAK := {
 	"wd_q_": 0.55, "wd_dawng_": 0.6, "wd_lk": 0.0,
 }
 
+static var on := false   # 这一帧开着没有：world.draw_world 每帧写。画帧条时直接看它，不绕 g.world（那条路很热；测试里的假 g 也没有 world）
 static var _arc := {}
 static var _pool := {}
 static var _puff_tx: Texture2D = null
