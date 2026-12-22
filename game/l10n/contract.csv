@@ -1,0 +1,308 @@
+keys,en,ja,ko,_zh,_source,_note,_ja_note,_ko_note
+contract.gd.screens.contract_data.001,Sustain,継戦,유지력,续航,人改,自译,自译,自译
+contract.gd.screens.contract_data.002,Build,構築,빌드,构筑,人改,自译,自译,自译
+contract.gd.screens.contract_data.004,Theme,テーマ,테마,主题,人改,自译,自译,自译
+contract.gd.screens.contract_data.005,Limited Intel,情報制限,정보 제한,情报受限,人改,自译,自译,自译
+contract.gd.screens.contract_data.006,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,升级时少一个选项,人改,自译,自译,自译
+contract.gd.screens.contract_data.007,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,升级与藏品选择都少一个选项,人改,自译,自译,自译
+contract.gd.screens.contract_data.008,Crystal Loss,結晶散逸,결정 소실,结晶散逸,人改,自译,自译,自译
+contract.gd.screens.contract_data.009,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,离开画面的经验结晶会散逸,人改,自译,自译,自译
+contract.gd.screens.contract_data.010,Specialization Limit,特化制限,마스터리 제한,专精限制,人改,自译,自译,自译
+contract.gd.screens.contract_data.011,Mobility and Synergy cards no longer appear on level up,レベルアップ時に機動・協同カードが出現しなくなる,레벨 업 시 기동·협동 카드가 더 이상 등장하지 않음,升级不再出现机动类与协同类卡,人改,自译,自译,自译
+contract.gd.screens.contract_data.012,Mobility and Synergy cards no longer appear on level up; Elite 2 promotion is delayed until the Doctor gains 4 more levels after reaching it,レベルアップ時に機動・協同カードが出現しなくなる。昇進2の延期：到達後、ドクターがさらに4レベル上がるまで昇進できない,레벨 업 시 기동·협동 카드가 더 이상 등장하지 않음; 정예화 2 지연: 도달 후 박사의 레벨이 4 더 올라야 승급 가능,升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 4 级才能晋升,人改,自译,自译,自译
+contract.gd.screens.contract_data.013,Originium Zone: Erosion,制限：体力減衰,오리지늄 환경: 침식,源石环境：侵蚀,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.015,Leader's initial Max HP -7%,リーダーの初期最大HP-7%,리더의 초기 최대 HP -7%,队长初始最大生命 -7%,人改,自译,自译,自译
+contract.gd.screens.contract_data.016,Leader's initial Max HP -14%,リーダーの初期最大HP-14%,리더의 초기 최대 HP -14%,队长初始最大生命 -14%,人改,自译,自译,自译
+contract.gd.screens.contract_data.017,No Cover,掩護喪失,엄폐 상실,失去掩护,人改,自译,自译,自译
+contract.gd.screens.contract_data.018,Weaker protection against consecutive hits: cap on damage taken within 2s 70% → 85%,連続被撃保護が弱体化：2秒間の被ダメージ上限 70%→85%,연속 피격 보호 약화: 2초 내 받는 피해 상한 70% → 85%,连续受击保护减弱：2 秒内承伤上限 70% → 85%,人改,自译,自译,自译
+contract.gd.screens.contract_data.019,Weaker protection against consecutive hits: cap on damage taken within 2s 70% → 95%; invincibility after a hit 0.45s → 0.4s,連続被撃保護が弱体化：2秒間の被ダメージ上限 70%→95%。被撃後の無敵時間 0.45→0.4秒,연속 피격 보호 약화: 2초 내 받는 피해 상한 70% → 95%; 피격 후 무적 시간 0.45 → 0.4초,连续受击保护减弱：2 秒内承伤上限 70% → 95%；受击后无敌时间 0.45 → 0.4 秒,人改,自译,自译,自译
+contract.gd.screens.contract_data.020,Heavy Load,重装備行軍,완전군장 행군,负重行军,人改,自译,自译,自译
+contract.gd.screens.contract_data.021,"Dash can store 2 charges, recovering 1 every 6s",ダッシュは2回までチャージ可能、6秒ごとに1回分回復,"대시 2회 충전 가능, 6초마다 1회 회복",冲刺可储存 2 次，每 6 秒回复 1 次,人改,自译,自译,自译
+contract.gd.screens.contract_data.022,"Dash can store only 1 charge, recovering every 6s",ダッシュは1回のみチャージ可能、6秒ごとに回復,"대시 1회만 충전 가능, 6초마다 회복",冲刺只能储存 1 次，每 6 秒回复,人改,自译,自译,自译
+contract.gd.screens.contract_data.023,Medical Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
+contract.gd.screens.contract_data.024,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,生命回复与回血掉落 -45%,人改,自译,自译,自译
+contract.gd.screens.contract_data.025,Low Supplies,物資欠乏,물자 부족,物资匮乏,人改,自译,自译,自译
+contract.gd.screens.contract_data.026,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,精英不再掉落藏品,人改,自译,自译,自译
+contract.gd.screens.contract_data.027,Roster Ban,編成禁止令,편성 금지령,编制禁令,人改,自译,自译,自译
+contract.gd.screens.contract_data.028,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,招募不再出现辅助干员；医疗干员最多 1 名,人改,自译,自译,自译
+contract.gd.screens.contract_data.029,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,人改,自译,自译,自译
+contract.gd.screens.contract_data.030,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,源石环境：阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.031,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.032,Ultimate can be used up to 3 times per run; Link cooldown ×1.5,必殺技の使用は1回の探索で最大3回。連携のクールダウン×1.5,필살기는 탐험당 최대 3회 사용 가능; 연계 쿨타임 ×1.5,终结技一局最多释放 3 次；连携冷却 ×1.5,人改,自译,自译,自译
+contract.gd.screens.contract_data.033,Ultimate can be used up to 2 times per run; Link cooldown ×2.5,必殺技の使用は1回の探索で最大2回。連携のクールダウン×2.5,필살기는 탐험당 최대 2회 사용 가능; 연계 쿨타임 ×2.5,终结技一局最多释放 2 次；连携冷却 ×2.5,人改,自译,自译,自译
+contract.gd.screens.contract_data.034,Originium Zone: Activation,増幅：体力,오리지늄 환경: 활성,源石环境：活性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.035,Activation,増幅：体力,활성,活性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.036,Enemy HP +12%,敵のHP+12%,적 HP +12%,敌人生命 +12%,人改,自译,自译,自译
+contract.gd.screens.contract_data.037,Enemy HP +28%,敵のHP+28%,적 HP +28%,敌人生命 +28%,人改,自译,自译,自译
+contract.gd.screens.contract_data.038,Originium Zone: Stimulus,増幅：火力,오리지늄 환경: 자극,源石环境：刺激,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.039,Stimulus,増幅：火力,자극,刺激,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.040,Damage dealt by enemies +10%,敵の与ダメージ+10%,적이 가하는 피해 +10%,敌人造成的伤害 +10%,人改,自译,自译,自译
+contract.gd.screens.contract_data.041,Damage dealt by enemies +20%,敵の与ダメージ+20%,적이 가하는 피해 +20%,敌人造成的伤害 +20%,人改,自译,自译,自译
+contract.gd.screens.contract_data.042,Anti-Mobility,増幅：機動力,반기동,反机动,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,自译：韩服条目名没查到
+contract.gd.screens.contract_data.043,Movement speed of slow-moving normal enemies +30%,動きの遅い通常の敵の移動速度+30%,움직임이 느린 일반 적의 이동 속도 +30%,行动迟缓的普通敌人移速 +30%,人改,自译,自译,自译
+contract.gd.screens.contract_data.044,Hunter Squad,狩人小隊,사냥꾼 분대,猎杀小队,人改,自译,自译,自译
+contract.gd.screens.contract_data.045,"Every 45s, 4 hunters flank from 2 sides, fan out and circle, and take turns pouncing",45秒ごとに狩人4体が二手に分かれて包囲し、散開しながら交代で飛びかかる,"45초마다 사냥꾼 4명이 두 갈래로 포위하고, 흩어져 맴돌며 번갈아 덮침",每 45 秒 4 名猎手分两路包抄，散开游走、轮流扑击,人改,自译,自译,自译
+contract.gd.screens.contract_data.046,"Every 35s, 4 hunters flank from 3 sides, fan out and circle, and take turns pouncing more often",35秒ごとに狩人4体が三方から包囲し、散開しながら交代で、より頻繁に飛びかかる,"35초마다 사냥꾼 4명이 세 갈래로 포위하고, 흩어져 맴돌며 번갈아 더 자주 덮침",每 35 秒 4 名猎手分三路包抄，散开游走、轮流扑击，扑击更频繁,人改,自译,自译,自译
+contract.gd.screens.contract_data.047,Sniper Fire,狙撃制圧,저격 제압,狙击压制,人改,自译,自译,自译
+contract.gd.screens.contract_data.048,An off-screen sniper fires every 18s after a warning line; a hit costs about 22% Max HP,18秒ごとに画面外から狙撃、事前に警告線を表示。命中すると最大HPの約22%を失う,"18초마다 화면 밖에서 저격, 먼저 경고선 표시; 명중 시 최대 HP의 약 22% 손실",每 18 秒屏外狙击一次，先拉预警线；命中约损失 22% 最大生命,人改,自译,自译,自译
+contract.gd.screens.contract_data.049,An off-screen sniper fires every 14s with a shorter warning; a hit costs about 30% Max HP,14秒ごとに画面外から狙撃、警告時間が短縮。命中すると最大HPの約30%を失う,"14초마다 화면 밖에서 저격, 경고 시간 단축; 명중 시 최대 HP의 약 30% 손실",每 14 秒屏外狙击一次，预警更短；命中约损失 30% 最大生命,人改,自译,自译,自译
+contract.gd.screens.contract_data.050,Enhanced Foes,強化個体,강화 개체,强化个体,人改,自译,自译,自译
+contract.gd.screens.contract_data.051,A quarter of normal enemies are replaced by Enhanced Foes,通常の敵の4分の1が強化個体になる,일반 적의 4분의 1이 강화 개체로 교체됨,四分之一的普通敌人换成强化个体,人改,自译,自译,自译
+contract.gd.screens.contract_data.052,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,六成普通敌人换成强化个体,人改,自译,自译,自译
+contract.gd.screens.contract_data.053,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,源石环境：惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.054,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.055,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",带词条的敌人与寒霜、束缚、创口都提前到 5:00,人改,自译,自译,自译
+contract.gd.screens.contract_data.056,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,另加队长受到的控制时间 +30%,人改,自译,自译,自译
+contract.gd.screens.contract_data.057,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",带词条的敌人提前到 5:00 出现，出现概率上限 35%,人改,自译,自译,自译
+contract.gd.screens.contract_data.058,Originium Residue,源石残留,오리지늄 잔류물,源石残留,人改,自译,自译,自译
+contract.gd.screens.contract_data.059,Normal enemies leave a damage zone for 2s where they die,通常の敵は死亡した場所に2秒間ダメージ領域を残す,일반 적이 사망한 자리에 2초 동안 피해 구역이 남음,普通敌人死亡处留下 2 秒伤害区,人改,自译,自译,自译
+contract.gd.screens.contract_data.060,Elites burst on death; normal enemies leave a damage zone for 2s where they die,エリートは死亡時に炸裂する。通常の敵は死亡した場所に2秒間ダメージ領域を残す,엘리트 사망 시 폭발; 일반 적이 사망한 자리에 2초 동안 피해 구역이 남음,精英死亡时爆裂；普通敌人死亡处留下 2 秒伤害区,人改,自译,自译,自译
+contract.gd.screens.contract_data.061,Enhanced Boss,ボス強化,보스 강화,Boss 强化,人改,自译,自译,自译
+contract.gd.screens.contract_data.062,Boss HP +10%,ボスのHP+10%,보스 HP +10%,Boss 生命 +10%,人改,自译,自译,自译
+contract.gd.screens.contract_data.063,Boss HP +25%,ボスのHP+25%,보스 HP +25%,Boss 生命 +25%,人改,自译,自译,自译
+contract.gd.screens.contract_data.064,"Boss HP +25%, Final Boss HP a further +20%",ボスのHP+25%、最終ボスのHPはさらに+20%,"보스 HP +25%, 최종 보스 HP 추가 +20%",Boss 生命 +25%，最终 Boss 生命再 +20%,人改,自译,自译,自译
+contract.gd.screens.contract_data.065,Price Hike,物価高騰,물가 상승,物价上涨,人改,自译,自译,自译
+contract.gd.screens.contract_data.066,Store prices +60%,ショップの価格+60%,상점 가격 +60%,商店价格 +60%,人改,自译,自译,自译
+contract.gd.screens.contract_data.067,Field Rescue,戦地救護,전장 구조,战地救援,人改,自译,自译,自译
+contract.gd.screens.contract_data.068,Revival time of allies downed in Assault ×1.5,突撃中にダウンした味方の復活時間×1.5,돌격 중 쓰러진 아군의 부활 시간 ×1.5,突击中倒地的队友复活时间 ×1.5,人改,自译,自译,自译
+contract.gd.screens.contract_data.069,Revival time of allies downed in Assault ×2,突撃中にダウンした味方の復活時間×2,돌격 중 쓰러진 아군의 부활 시간 ×2,突击中倒地的队友复活时间 ×2,人改,自译,自译,自译
+contract.gd.screens.contract_data.070,Swift Boss,ボス迅撃,보스 속공,Boss 迅击,人改,自译,自译,自译
+contract.gd.screens.contract_data.071,Boss attack warnings 15% shorter,ボス攻撃の警告時間-15%,보스 공격 경고 시간 15% 단축,Boss 招式预警缩短 15%,人改,自译,自译,自译
+contract.gd.screens.contract_data.072,"Boss attack warnings 25% shorter, Boss damage +15%",ボス攻撃の警告時間-25%、ボスの与ダメージ+15%,"보스 공격 경고 시간 25% 단축, 보스 피해 +15%",Boss 招式预警缩短 25%，Boss 伤害 +15%,人改,自译,自译,自译
+contract.gd.screens.contract_data.073,Elite Escort,エリート護衛,엘리트 호위,精英护卫,人改,自译,自译,自译
+contract.gd.screens.contract_data.074,"Elites appear with 6 escorts; while any escort is present, the Elite takes -85% damage",エリートは護衛6体を伴って出現し、護衛がいる間は被ダメージ-85%,"엘리트가 호위 6마리와 함께 등장하며, 호위가 있는 동안 엘리트가 받는 피해 -85%",精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%,人改,自译,自译,自译
+contract.gd.screens.contract_data.075,"Elites appear with 10 escorts; while any escort is present, the Elite takes -95% damage",エリートは護衛10体を伴って出現し、護衛がいる間は被ダメージ-95%,"엘리트가 호위 10마리와 함께 등장하며, 호위가 있는 동안 엘리트가 받는 피해 -95%",精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%,人改,自译,自译,自译
+contract.gd.screens.contract_data.076,Time Limit,時限撃破,시간 제한 격파,限时击破,人改,自译,自译,自译
+contract.gd.screens.contract_data.077,The run fails if the Final Boss is not defeated within 3:00 of appearing,最終ボス登場後3:00以内に撃破できなければ失敗,최종 보스 등장 후 3:00 안에 격파하지 못하면 실패,最终 Boss 登场后 3:00 内未击破即失败,人改,自译,自译,自译
+contract.gd.screens.contract_data.078,The run fails if the Final Boss is not defeated within 2:00 of appearing,最終ボス登場後2:00以内に撃破できなければ失敗,최종 보스 등장 후 2:00 안에 격파하지 못하면 실패,最终 Boss 登场后 2:00 内未击破即失败,人改,自译,自译,自译
+contract.gd.screens.contract_data.080,"Light loss when attacked +20%, Lamp Oil drops -20%",被撃時の灯火減少量+20%、灯油のドロップ-20%,"피격 시 등불 손실 +20%, 등유 드롭 -20%",受击灯火损失 +20%，灯油掉落 -20%,人改,自译,自译,自译
+contract.gd.screens.contract_data.081,"Light loss when attacked +40%, Lamp Oil drops -40%",被撃時の灯火減少量+40%、灯油のドロップ-40%,"피격 시 등불 손실 +40%, 등유 드롭 -40%",受击灯火损失 +40%，灯油掉落 -40%,人改,自译,自译,自译
+contract.gd.screens.contract_data.082,Abyssal Breath,深淵の息吹,심연의 숨결,深渊之息,人改,自译,自译,自译
+contract.gd.screens.contract_data.083,Nethersea Brand damage and Nervous Impairment buildup +30%,溟痕のダメージと神経損傷の蓄積+30%,명흔 피해 및 신경 손상 누적 +30%,溟痕伤害与神经损伤累积 +30%,人改,自译,自译,自译
+contract.gd.screens.contract_data.084,"Nethersea Brand damage and Nervous Impairment buildup +100%, Guiding Beacon interval +30%",溟痕のダメージと神経損傷の蓄積+100%、導きの灯標の出現間隔+30%,"명흔 피해 및 신경 손상 누적 +100%, 길잡이 등표 간격 +30%",溟痕伤害与神经损伤累积 +100%，引航灯标间隔 +30%,人改,自译,自译,自译
+contract.gd.screens.contract_data.086,"We Many +40%, attacking even while a Boss is present; the extra enemies drop nothing",大群+40%、ボスがいる間も通常通り襲来する。増えた分の敵は何もドロップしない,"위매니 +40%, 보스가 있어도 계속 습격; 늘어난 적은 아무것도 드롭하지 않음",大群 +40%，Boss 在场时照常来袭；多出来的敌人什么都不掉,人改,自译,自译,自译
+contract.gd.screens.contract_data.088,Operation Tidewater,作戦コード「潮汐」,타이드워터 작전,潮汐行动,人改,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名
+contract.gd.screens.contract_data.089,Sami,サーミ,사미,萨米,官方,gamedata_const.termDescriptionDict.cc.g.sm,官方：gamedata_const.termDescriptionDict.cc.g.sm,官方：gamedata_const.termDescriptionDict.cc.g.sm
+contract.gd.screens.contract_data.090,Operation Snowbound,作戦コード「雪境」,스노우바운드 작전,雪境行动,人改,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名
+contract.gd.screens.contract_screen.001,Contingency Contract,危機契約,위기 협약,危机合约,官方,官方：item_table / medal_table 的活动名,官方：item_table / medal_table 的活动名,官方：item_table / medal_table 的活动名
+contract.gd.screens.contract_screen.002,%s · Permanent Contract,%s・常設契約,%s · 상시 협약,%s · 常驻合约,人改,自译,自译,自译
+contract.gd.screens.contract_screen.004,%s · Full Run,%s・全行程,%s · 전 구간,%s全程,人改,自译,自译,自译
+contract.gd.screens.contract_screen.005,Base difficulty: Normal · Contracts: %d,基本難易度：通常・契約%d件,기본 난이도: 일반 · 협약 %d개,底板固定常规 · 条目 %d 条,人改,自译,自译,自译
+contract.gd.screens.contract_screen.006,Permanent upgrades do not apply,恒久的な強化は反映されない,영구 강화는 적용되지 않음,不带局外成长,人改,自译,自译,自译
+contract.gd.screens.contract_screen.007,Unlocks after clearing Normal once,「通常」を1回クリアすると解放,일반 난이도 1회 클리어 후 개방,通关常规难度一次后开放,人改,自译,自译,自译
+contract.gd.screens.contract_screen.008,Highest Contingency Level,最大危機等級,최고 위기 레벨,最高合约等级,官方,官方：main_text「最高危机等级」（本作合约等级 = 危机等级，同一个数）,官方：main_text「最高危机等级」,官方：main_text「最高危机等级」
+contract.gd.screens.contract_screen.010,Clear Date,クリア日,클리어 날짜,通关日期,人改,自译,自译,自译
+contract.gd.screens.contract_screen.011,Total Time,総所要時間,총 소요 시간,总用时,人改,自译,自译,自译
+contract.gd.screens.contract_screen.012,Not Attempted,未挑戦,미도전,未挑战,人改,自译,自译,自译
+contract.gd.screens.contract_screen.013,No contract record for this theme yet,このテーマの契約記録はまだない,이 테마의 협약 기록이 아직 없음,本主题还没有合约纪录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.014,Contingency Level Scale,危機等級ゲージ,위기 레벨 눈금,合约刻度,人改,自译,自译,自译
+contract.gd.screens.contract_screen.015,Last Run · Contingency Level %d,前回の契約・危機等級%d,지난 협약 · 위기 레벨 %d,上次合约 · 合约等级 %d,人改,自译,自译,自译
+contract.gd.screens.contract_screen.016,Contracts: %d · Can be kept or changed,契約%d件・引き継ぎ／変更可能,협약 %d개 · 유지 또는 수정 가능,%d 条条目 · 进入后可沿用或修改,人改,自译,自译,自译
+contract.gd.screens.contract_screen.017,No Contract Records,契約記録なし,협약 기록 없음,暂无合约记录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.018,"Select contracts, then depart",契約を選択して出発,협약을 선택한 후 출발,选择条目后出发,人改,自译,自译,自译
+contract.gd.screens.contract_screen.019,Enter Contract,契約へ進む,협약 입장,进入合约,人改,自译,自译,自译
+contract.gd.screens.contract_screen.020,Locked,未解放,미개방,未开放,人改,自译,自译,自译
+contract.gd.screens.contract_screen.021,Leaderboard,ランキング,랭킹,排行,官方,官方：「排行榜」,官方：「排行榜」,官方：「排行榜」
+contract.gd.screens.contract_screen.022,Dr.,Dr.,박,博,人改,自译,自译,自译
+contract.gd.screens.contract_screen.023,My Best,自己ベスト,내 최고 기록,我的最高,人改,自译,自译,自译
+contract.gd.screens.contract_screen.024,Submitted,提出済,제출 완료,已提交,官方,官方：main_text,官方：main_text,官方：main_text
+contract.gd.screens.contract_screen.025,My Records,個人記録,내 기록,我的纪录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.026,Global leaderboard: Bilibili version only,全体ランキングはbilibili版のみ,전체 랭킹은 bilibili 버전에서만 제공,全服排行在 B站版,人改,自译,自译,自译
+contract.gd.screens.contract_screen.027,No Clear Records,クリア記録なし,클리어 기록 없음,暂无通关纪录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.028,%s · Contract Board,%s・契約ボード,%s · 협약 보드,%s · 条目板,人改,自译,自译,自译
+contract.gd.screens.contract_screen.029,Theme Best,テーマ最高,테마 최고,本主题最佳,人改,自译,自译,自译
+contract.gd.screens.contract_screen.030,Clear,クリア,비우기,清空,官方,官方：界面「清空」,官方：界面「清空」,官方：界面「清空」
+contract.gd.screens.contract_screen.031,Contingency Level,危機等級,위기 레벨,危机等级,官方,官方：main_text,官方：main_text,官方：main_text
+contract.gd.screens.contract_screen.032,"Above level %d,",等級%dを超えると,%d레벨 초과 시,超过 %d 级后,人改,自译,自译,自译
+contract.gd.screens.contract_screen.033,stat effects scale down,数値効果は比例して減衰,수치 효과가 비례하여 감소,数值类效果按比例减弱,人改,自译,自译,自译
+contract.gd.screens.contract_screen.034,Start,行動開始,작전개시,开始行动,官方,官方：关卡页「开始行动」,官方：关卡页「开始行动」,官方：关卡页「开始行动」
+contract.gd.screens.contract_screen.035,Level pending player data,等級はデータ待ち,레벨 데이터 수집 중,等级待真人数据,人改,自译,自译,自译
+contract.gd.screens.contract_screen.036,Provisional level,等級は暫定,임시 레벨,等级暂定,人改,自译,自译,自译
+contract.gd.screens.contract_screen.037,Clear with tier %s to unlock,%s級でクリアすると解放,%s단계로 클리어하면 잠금 해제,带 %s 级通关后解锁,人改,自译,自译,自译
+contract.gd.screens.contract_screen.038,Selected Contracts,選択中契約,선택한 협약,已选合约,官方,官方：main_text「已选中合约」,官方：main_text「已选中合约」,官方：main_text「已选中合约」
+contract.gd.screens.contract_screen.040,You can depart with no contracts (counts as a Normal run),契約を選ばなくても出発可能（通常の探索扱い）,협약 없이도 출발 가능(일반 탐험으로 처리),不选任何条目也能出发（算一局常规）,人改,自译,自译,自译
+contract.gd.screens.contract_screen.041,+%d more (see the list on the left),他%d件（左の一覧を参照）,외 %d개(왼쪽 목록 참고),另 %d 条（见左侧条目）,人改,自译,自译,自译
+contract.gd.screens.contract_screen.042,Contract Complete,契約達成,협약 완료,合约完成,人改,自译,自译,自译
+contract.gd.screens.contract_screen.043,Operation Failed,作戦失敗,작전 실패,行动失败,人改,自译,自译,自译
+contract.gd.screens.contract_screen.044,Not recorded,記録対象外,기록되지 않음,不计入纪录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.045,First record for this theme,このテーマ初の記録,이 테마의 첫 기록,本主题首个纪录,人改,自译,自译,自译
+contract.gd.screens.contract_screen.046,Previous best %d,これまでの最高 %d,이전 최고 %d,此前最高 %d,人改,自译,自译,自译
+contract.gd.screens.contract_screen.047,Theme best %d,テーマ最高 %d,테마 최고 %d,本主题最高 %d,人改,自译,自译,自译
+contract.gd.screens.contract_screen.048,Deploy Again,再出撃,다시 출격,再次作战,人改,自译,自译,自译
+contract.gd.screens.contract_screen.049,New Record,新記録,신기록,新纪录,官方,官方：main_text,官方：main_text,官方：main_text
+contract.gd.screens.contract_screen.050,HP Left,残りHP,남은 HP,剩余生命,人改,自译,自译,自译
+contract.gd.screens.contract_screen.052,Contracts Processed: %d,達成した契約：%d件,처리 완료 협약: %d개,已处理合约 %d 条,官方,官方：main_text「已处理合约」,官方：main_text「已处理合约」,官方：main_text「已处理合约」
+contract.gd.screens.contract_screen.053,Tap a tile for details,マスをタップで詳細表示,칸을 터치해 상세 정보 보기,点格子看详情,人改,自译,自译,自译
+contract.gd.screens.contract_screen.056,Top Damage,最多ダメージ,최다 피해량,输出最高,人改,自译,自译,自译
+contract.gd.screens.contract_screen.057,Top Healing,最多回復,최다 치료량,治疗最多,人改,自译,自译,自译
+contract.gd.screens.contract_screen.058,Boss Defeated,ボス撃破,보스 처치,击倒 Boss,人改,自译,自译,自译
+contract.gd.screens.contract_screen.059,Top Participation,最多撃破関与,최다 처치 관여,参与击杀最多,人改,自译,自译,自译
+contract.gd.screens.contract_screen.060,Top Hit,最大の一撃,최고 일격,最高一击,人改,自译,自译,自译
+contract.gd.screens.contract_screen.061,Most Skill Uses,最多スキル発動,최다 스킬 발동,技能发动最多,人改,自译,自译,自译
+contract.gd.screens.contract_screen.062,Damage,ダメージ,피해량,输出,人改,自译,自译,自译
+contract.gd.screens.contract_screen.064,Top Ultimate Kills,最多必殺技撃破,최다 필살기 처치,终结技击杀最多,人改,自译,自译,自译
+contract.gd.screens.contract_screen.067,Top Hit,一撃,일격,一击,人改,自译,自译,自译
+contract.gd.screens.contract_screen.070,Contribution,今回の貢献,이번 기여도,本局贡献,人改,自译,自译,自译
+contract.gd.screens.contract_screen.071,Share,割合,비율,占比,人改,自译,自译,自译
+contract.erosion.short,Erosion,体力減衰,침식,侵蚀,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.ult_cap.short,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.active.short,Activation,増幅：体力,활성,活性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.stim.short,Stimulus,増幅：火力,자극,刺激,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.inert.short,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.spec.short,Spec. Limit,特化制限,마스터리 제한,专精限制,人改,自译,自译,自译
+contract.medshort.short,Med Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
+contract.residue.short,Residue,源石残留,잔류물,源石残留,人改,自译,自译,自译
+contract.close,Close,閉じる,닫기,关闭,官方,官方：界面「关闭」（译表里「关闭」是开关的 Off）,官方：界面「关闭」,官方：界面「关闭」
+contract.permanent,Permanent,常設,상시,常驻,人改,自译,自译,自译
+contract.boss,Boss,ボス,보스,Boss,人改,自译,自译,自译
+contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写：标题菜单一行放不下全名，下面另有小字 CONTRACT,官方：item_table / medal_table 的活动名,官方：item_table / medal_table 的活动名
+续航,Sustain,継戦,유지력,,原文键,人改,自译,自译
+构筑,Build,構築,빌드,,原文键,人改,自译,自译
+主题,Theme,テーマ,테마,,原文键,人改,自译,自译
+情报受限,Limited Intel,情報制限,정보 제한,,原文键,人改,自译,自译
+升级时少一个选项,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,,原文键,人改,自译,自译
+升级与藏品选择都少一个选项,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,,原文键,人改,自译,自译
+结晶散逸,Crystal Loss,結晶散逸,결정 소실,,原文键,人改,自译,自译
+离开画面的经验结晶会散逸,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,,原文键,人改,自译,自译
+专精限制,Specialization Limit,特化制限,마스터리 제한,,原文键,人改,自译,自译
+升级不再出现机动类与协同类卡,Mobility and Synergy cards no longer appear on level up,レベルアップ時に機動・協同カードが出現しなくなる,레벨 업 시 기동·협동 카드가 더 이상 등장하지 않음,,原文键,人改,自译,自译
+升级不再出现机动类与协同类卡；精英二晋升推迟：到达后博士再升 4 级才能晋升,Mobility and Synergy cards no longer appear on level up; Elite 2 promotion is delayed until the Doctor gains 4 more levels after reaching it,レベルアップ時に機動・協同カードが出現しなくなる。昇進2の延期：到達後、ドクターがさらに4レベル上がるまで昇進できない,레벨 업 시 기동·협동 카드가 더 이상 등장하지 않음; 정예화 2 지연: 도달 후 박사의 레벨이 4 더 올라야 승급 가능,,原文键,人改,自译,自译
+源石环境：侵蚀,Originium Zone: Erosion,制限：体力減衰,오리지늄 환경: 침식,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+队长初始最大生命 -7%,Leader's initial Max HP -7%,リーダーの初期最大HP-7%,리더의 초기 최대 HP -7%,,原文键,人改,自译,自译
+队长初始最大生命 -14%,Leader's initial Max HP -14%,リーダーの初期最大HP-14%,리더의 초기 최대 HP -14%,,原文键,人改,自译,自译
+失去掩护,No Cover,掩護喪失,엄폐 상실,,原文键,人改,自译,自译
+连续受击保护减弱：2 秒内承伤上限 70% → 85%,Weaker protection against consecutive hits: cap on damage taken within 2s 70% → 85%,連続被撃保護が弱体化：2秒間の被ダメージ上限 70%→85%,연속 피격 보호 약화: 2초 내 받는 피해 상한 70% → 85%,,原文键,人改,自译,自译
+连续受击保护减弱：2 秒内承伤上限 70% → 95%；受击后无敌时间 0.45 → 0.4 秒,Weaker protection against consecutive hits: cap on damage taken within 2s 70% → 95%; invincibility after a hit 0.45s → 0.4s,連続被撃保護が弱体化：2秒間の被ダメージ上限 70%→95%。被撃後の無敵時間 0.45→0.4秒,연속 피격 보호 약화: 2초 내 받는 피해 상한 70% → 95%; 피격 후 무적 시간 0.45 → 0.4초,,原文键,人改,自译,自译
+负重行军,Heavy Load,重装備行軍,완전군장 행군,,原文键,人改,自译,自译
+冲刺可储存 2 次，每 6 秒回复 1 次,"Dash can store 2 charges, recovering 1 every 6s",ダッシュは2回までチャージ可能、6秒ごとに1回分回復,"대시 2회 충전 가능, 6초마다 1회 회복",,原文键,人改,自译,自译
+冲刺只能储存 1 次，每 6 秒回复,"Dash can store only 1 charge, recovering every 6s",ダッシュは1回のみチャージ可能、6秒ごとに回復,"대시 1회만 충전 가능, 6초마다 회복",,原文键,人改,自译,自译
+医疗短缺,Medical Shortage,医療不足,의료 부족,,原文键,人改,自译,自译
+生命回复与回血掉落 -45%,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,,原文键,人改,自译,自译
+物资匮乏,Low Supplies,物資欠乏,물자 부족,,原文键,人改,自译,自译
+精英不再掉落藏品,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,,原文键,人改,自译,自译
+编制禁令,Roster Ban,編成禁止令,편성 금지령,,原文键,人改,自译,自译
+招募不再出现辅助干员；医疗干员最多 1 名,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,,原文键,人改,自译,自译
+招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,,原文键,人改,自译,自译
+源石环境：阻抑,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+阻抑,Hindrance,阻害,억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+终结技一局最多释放 3 次；连携冷却 ×1.5,Ultimate can be used up to 3 times per run; Link cooldown ×1.5,必殺技の使用は1回の探索で最大3回。連携のクールダウン×1.5,필살기는 탐험당 최대 3회 사용 가능; 연계 쿨타임 ×1.5,,原文键,人改,自译,自译
+终结技一局最多释放 2 次；连携冷却 ×2.5,Ultimate can be used up to 2 times per run; Link cooldown ×2.5,必殺技の使用は1回の探索で最大2回。連携のクールダウン×2.5,필살기는 탐험당 최대 2회 사용 가능; 연계 쿨타임 ×2.5,,原文键,人改,自译,自译
+源石环境：活性,Originium Zone: Activation,増幅：体力,오리지늄 환경: 활성,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+活性,Activation,増幅：体力,활성,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+敌人生命 +12%,Enemy HP +12%,敵のHP+12%,적 HP +12%,,原文键,人改,自译,自译
+敌人生命 +28%,Enemy HP +28%,敵のHP+28%,적 HP +28%,,原文键,人改,自译,自译
+源石环境：刺激,Originium Zone: Stimulus,増幅：火力,오리지늄 환경: 자극,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+刺激,Stimulus,増幅：火力,자극,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+敌人造成的伤害 +10%,Damage dealt by enemies +10%,敵の与ダメージ+10%,적이 가하는 피해 +10%,,原文键,人改,自译,自译
+敌人造成的伤害 +20%,Damage dealt by enemies +20%,敵の与ダメージ+20%,적이 가하는 피해 +20%,,原文键,人改,自译,自译
+反机动,Anti-Mobility,増幅：機動力,반기동,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,自译：韩服条目名没查到
+行动迟缓的普通敌人移速 +30%,Movement speed of slow-moving normal enemies +30%,動きの遅い通常の敵の移動速度+30%,움직임이 느린 일반 적의 이동 속도 +30%,,原文键,人改,自译,自译
+猎杀小队,Hunter Squad,狩人小隊,사냥꾼 분대,,原文键,人改,自译,自译
+每 45 秒 4 名猎手分两路包抄，散开游走、轮流扑击,"Every 45s, 4 hunters flank from 2 sides, fan out and circle, and take turns pouncing",45秒ごとに狩人4体が二手に分かれて包囲し、散開しながら交代で飛びかかる,"45초마다 사냥꾼 4명이 두 갈래로 포위하고, 흩어져 맴돌며 번갈아 덮침",,原文键,人改,自译,自译
+每 35 秒 4 名猎手分三路包抄，散开游走、轮流扑击，扑击更频繁,"Every 35s, 4 hunters flank from 3 sides, fan out and circle, and take turns pouncing more often",35秒ごとに狩人4体が三方から包囲し、散開しながら交代で、より頻繁に飛びかかる,"35초마다 사냥꾼 4명이 세 갈래로 포위하고, 흩어져 맴돌며 번갈아 더 자주 덮침",,原文键,人改,自译,自译
+狙击压制,Sniper Fire,狙撃制圧,저격 제압,,原文键,人改,自译,自译
+每 18 秒屏外狙击一次，先拉预警线；命中约损失 22% 最大生命,An off-screen sniper fires every 18s after a warning line; a hit costs about 22% Max HP,18秒ごとに画面外から狙撃、事前に警告線を表示。命中すると最大HPの約22%を失う,"18초마다 화면 밖에서 저격, 먼저 경고선 표시; 명중 시 최대 HP의 약 22% 손실",,原文键,人改,自译,自译
+每 14 秒屏外狙击一次，预警更短；命中约损失 30% 最大生命,An off-screen sniper fires every 14s with a shorter warning; a hit costs about 30% Max HP,14秒ごとに画面外から狙撃、警告時間が短縮。命中すると最大HPの約30%を失う,"14초마다 화면 밖에서 저격, 경고 시간 단축; 명중 시 최대 HP의 약 30% 손실",,原文键,人改,自译,自译
+强化个体,Enhanced Foes,強化個体,강화 개체,,原文键,人改,自译,自译
+四分之一的普通敌人换成强化个体,A quarter of normal enemies are replaced by Enhanced Foes,通常の敵の4分の1が強化個体になる,일반 적의 4분의 1이 강화 개체로 교체됨,,原文键,人改,自译,自译
+六成普通敌人换成强化个体,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,,原文键,人改,自译,自译
+源石环境：惰性,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+惰性,Inertia,倦怠感持続,관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+带词条的敌人与寒霜、束缚、创口都提前到 5:00,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",,原文键,人改,自译,自译
+另加队长受到的控制时间 +30%,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,,原文键,人改,自译,自译
+带词条的敌人提前到 5:00 出现，出现概率上限 35%,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",,原文键,人改,自译,自译
+源石残留,Originium Residue,源石残留,오리지늄 잔류물,,原文键,人改,自译,自译
+普通敌人死亡处留下 2 秒伤害区,Normal enemies leave a damage zone for 2s where they die,通常の敵は死亡した場所に2秒間ダメージ領域を残す,일반 적이 사망한 자리에 2초 동안 피해 구역이 남음,,原文键,人改,自译,自译
+精英死亡时爆裂；普通敌人死亡处留下 2 秒伤害区,Elites burst on death; normal enemies leave a damage zone for 2s where they die,エリートは死亡時に炸裂する。通常の敵は死亡した場所に2秒間ダメージ領域を残す,엘리트 사망 시 폭발; 일반 적이 사망한 자리에 2초 동안 피해 구역이 남음,,原文键,人改,自译,自译
+Boss 强化,Enhanced Boss,ボス強化,보스 강화,,原文键,人改,自译,自译
+Boss 生命 +10%,Boss HP +10%,ボスのHP+10%,보스 HP +10%,,原文键,人改,自译,自译
+Boss 生命 +25%,Boss HP +25%,ボスのHP+25%,보스 HP +25%,,原文键,人改,自译,自译
+Boss 生命 +25%，最终 Boss 生命再 +20%,"Boss HP +25%, Final Boss HP a further +20%",ボスのHP+25%、最終ボスのHPはさらに+20%,"보스 HP +25%, 최종 보스 HP 추가 +20%",,原文键,人改,自译,自译
+物价上涨,Price Hike,物価高騰,물가 상승,,原文键,人改,自译,自译
+商店价格 +60%,Store prices +60%,ショップの価格+60%,상점 가격 +60%,,原文键,人改,自译,自译
+战地救援,Field Rescue,戦地救護,전장 구조,,原文键,人改,自译,自译
+突击中倒地的队友复活时间 ×1.5,Revival time of allies downed in Assault ×1.5,突撃中にダウンした味方の復活時間×1.5,돌격 중 쓰러진 아군의 부활 시간 ×1.5,,原文键,人改,自译,自译
+突击中倒地的队友复活时间 ×2,Revival time of allies downed in Assault ×2,突撃中にダウンした味方の復活時間×2,돌격 중 쓰러진 아군의 부활 시간 ×2,,原文键,人改,自译,自译
+Boss 迅击,Swift Boss,ボス迅撃,보스 속공,,原文键,人改,自译,自译
+Boss 招式预警缩短 15%,Boss attack warnings 15% shorter,ボス攻撃の警告時間-15%,보스 공격 경고 시간 15% 단축,,原文键,人改,自译,自译
+Boss 招式预警缩短 25%，Boss 伤害 +15%,"Boss attack warnings 25% shorter, Boss damage +15%",ボス攻撃の警告時間-25%、ボスの与ダメージ+15%,"보스 공격 경고 시간 25% 단축, 보스 피해 +15%",,原文键,人改,自译,自译
+精英护卫,Elite Escort,エリート護衛,엘리트 호위,,原文键,人改,自译,自译
+精英出场时带 6 只护卫，护卫在场时精英受到伤害 -85%,"Elites appear with 6 escorts; while any escort is present, the Elite takes -85% damage",エリートは護衛6体を伴って出現し、護衛がいる間は被ダメージ-85%,"엘리트가 호위 6마리와 함께 등장하며, 호위가 있는 동안 엘리트가 받는 피해 -85%",,原文键,人改,自译,自译
+精英出场时带 10 只护卫，护卫在场时精英受到伤害 -95%,"Elites appear with 10 escorts; while any escort is present, the Elite takes -95% damage",エリートは護衛10体を伴って出現し、護衛がいる間は被ダメージ-95%,"엘리트가 호위 10마리와 함께 등장하며, 호위가 있는 동안 엘리트가 받는 피해 -95%",,原文键,人改,自译,自译
+限时击破,Time Limit,時限撃破,시간 제한 격파,,原文键,人改,自译,自译
+最终 Boss 登场后 3:00 内未击破即失败,The run fails if the Final Boss is not defeated within 3:00 of appearing,最終ボス登場後3:00以内に撃破できなければ失敗,최종 보스 등장 후 3:00 안에 격파하지 못하면 실패,,原文键,人改,自译,自译
+最终 Boss 登场后 2:00 内未击破即失败,The run fails if the Final Boss is not defeated within 2:00 of appearing,最終ボス登場後2:00以内に撃破できなければ失敗,최종 보스 등장 후 2:00 안에 격파하지 못하면 실패,,原文键,人改,自译,自译
+受击灯火损失 +20%，灯油掉落 -20%,"Light loss when attacked +20%, Lamp Oil drops -20%",被撃時の灯火減少量+20%、灯油のドロップ-20%,"피격 시 등불 손실 +20%, 등유 드롭 -20%",,原文键,人改,自译,自译
+受击灯火损失 +40%，灯油掉落 -40%,"Light loss when attacked +40%, Lamp Oil drops -40%",被撃時の灯火減少量+40%、灯油のドロップ-40%,"피격 시 등불 손실 +40%, 등유 드롭 -40%",,原文键,人改,自译,自译
+深渊之息,Abyssal Breath,深淵の息吹,심연의 숨결,,原文键,人改,自译,自译
+溟痕伤害与神经损伤累积 +30%,Nethersea Brand damage and Nervous Impairment buildup +30%,溟痕のダメージと神経損傷の蓄積+30%,명흔 피해 및 신경 손상 누적 +30%,,原文键,人改,自译,自译
+溟痕伤害与神经损伤累积 +100%，引航灯标间隔 +30%,"Nethersea Brand damage and Nervous Impairment buildup +100%, Guiding Beacon interval +30%",溟痕のダメージと神経損傷の蓄積+100%、導きの灯標の出現間隔+30%,"명흔 피해 및 신경 손상 누적 +100%, 길잡이 등표 간격 +30%",,原文键,人改,自译,自译
+大群 +40%，Boss 在场时照常来袭；多出来的敌人什么都不掉,"We Many +40%, attacking even while a Boss is present; the extra enemies drop nothing",大群+40%、ボスがいる間も通常通り襲来する。増えた分の敵は何もドロップしない,"위매니 +40%, 보스가 있어도 계속 습격; 늘어난 적은 아무것도 드롭하지 않음",,原文键,人改,自译,自译
+潮汐行动,Operation Tidewater,作戦コード「潮汐」,타이드워터 작전,,原文键,人改,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名
+萨米,Sami,サーミ,사미,,原文键,官方,官方：gamedata_const.termDescriptionDict.cc.g.sm,官方：gamedata_const.termDescriptionDict.cc.g.sm
+雪境行动,Operation Snowbound,作戦コード「雪境」,스노우바운드 작전,,原文键,人改,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名,自译：代号照本作徽记上的拉丁字标 TIDEWATER / SNOWBOUND，格式照历届行动名
+危机合约,Contingency Contract,危機契約,위기 협약,,原文键,官方,官方：item_table / medal_table 的活动名,官方：item_table / medal_table 的活动名
+%s · 常驻合约,%s · Permanent Contract,%s・常設契約,%s · 상시 협약,,原文键,人改,自译,自译
+%s全程,%s · Full Run,%s・全行程,%s · 전 구간,,原文键,人改,自译,自译
+底板固定常规 · 条目 %d 条,Base difficulty: Normal · Contracts: %d,基本難易度：通常・契約%d件,기본 난이도: 일반 · 협약 %d개,,原文键,人改,自译,自译
+不带局外成长,Permanent upgrades do not apply,恒久的な強化は反映されない,영구 강화는 적용되지 않음,,原文键,人改,自译,自译
+通关常规难度一次后开放,Unlocks after clearing Normal once,「通常」を1回クリアすると解放,일반 난이도 1회 클리어 후 개방,,原文键,人改,自译,自译
+最高合约等级,Highest Contingency Level,最大危機等級,최고 위기 레벨,,原文键,官方,官方：main_text「最高危机等级」,官方：main_text「最高危机等级」
+通关日期,Clear Date,クリア日,클리어 날짜,,原文键,人改,自译,自译
+总用时,Total Time,総所要時間,총 소요 시간,,原文键,人改,自译,自译
+未挑战,Not Attempted,未挑戦,미도전,,原文键,人改,自译,自译
+本主题还没有合约纪录,No contract record for this theme yet,このテーマの契約記録はまだない,이 테마의 협약 기록이 아직 없음,,原文键,人改,自译,自译
+合约刻度,Contingency Level Scale,危機等級ゲージ,위기 레벨 눈금,,原文键,人改,自译,自译
+上次合约 · 合约等级 %d,Last Run · Contingency Level %d,前回の契約・危機等級%d,지난 협약 · 위기 레벨 %d,,原文键,人改,自译,自译
+%d 条条目 · 进入后可沿用或修改,Contracts: %d · Can be kept or changed,契約%d件・引き継ぎ／変更可能,협약 %d개 · 유지 또는 수정 가능,,原文键,人改,自译,自译
+暂无合约记录,No Contract Records,契約記録なし,협약 기록 없음,,原文键,人改,自译,自译
+选择条目后出发,"Select contracts, then depart",契約を選択して出発,협약을 선택한 후 출발,,原文键,人改,自译,自译
+进入合约,Enter Contract,契約へ進む,협약 입장,,原文键,人改,自译,自译
+未开放,Locked,未解放,미개방,,原文键,人改,自译,自译
+排行,Leaderboard,ランキング,랭킹,,原文键,官方,官方：「排行榜」,官方：「排行榜」
+博,Dr.,Dr.,박,,原文键,人改,自译,自译
+我的最高,My Best,自己ベスト,내 최고 기록,,原文键,人改,自译,自译
+已提交,Submitted,提出済,제출 완료,,原文键,官方,官方：main_text,官方：main_text
+我的纪录,My Records,個人記録,내 기록,,原文键,人改,自译,自译
+全服排行在 B站版,Global leaderboard: Bilibili version only,全体ランキングはbilibili版のみ,전체 랭킹은 bilibili 버전에서만 제공,,原文键,人改,自译,自译
+暂无通关纪录,No Clear Records,クリア記録なし,클리어 기록 없음,,原文键,人改,自译,自译
+%s · 条目板,%s · Contract Board,%s・契約ボード,%s · 협약 보드,,原文键,人改,自译,自译
+本主题最佳,Theme Best,テーマ最高,테마 최고,,原文键,人改,自译,自译
+清空,Clear,クリア,비우기,,原文键,官方,官方：界面「清空」,官方：界面「清空」
+危机等级,Contingency Level,危機等級,위기 레벨,,原文键,官方,官方：main_text,官方：main_text
+超过 %d 级后,"Above level %d,",等級%dを超えると,%d레벨 초과 시,,原文键,人改,自译,自译
+数值类效果按比例减弱,stat effects scale down,数値効果は比例して減衰,수치 효과가 비례하여 감소,,原文键,人改,自译,自译
+开始行动,Start,行動開始,작전개시,,原文键,官方,官方：关卡页「开始行动」,官方：关卡页「开始行动」
+等级待真人数据,Level pending player data,等級はデータ待ち,레벨 데이터 수집 중,,原文键,人改,自译,自译
+等级暂定,Provisional level,等級は暫定,임시 레벨,,原文键,人改,自译,自译
+带 %s 级通关后解锁,Clear with tier %s to unlock,%s級でクリアすると解放,%s단계로 클리어하면 잠금 해제,,原文键,人改,自译,自译
+已选合约,Selected Contracts,選択中契約,선택한 협약,,原文键,官方,官方：main_text「已选中合约」,官方：main_text「已选中合约」
+不选任何条目也能出发（算一局常规）,You can depart with no contracts (counts as a Normal run),契約を選ばなくても出発可能（通常の探索扱い）,협약 없이도 출발 가능(일반 탐험으로 처리),,原文键,人改,自译,自译
+另 %d 条（见左侧条目）,+%d more (see the list on the left),他%d件（左の一覧を参照）,외 %d개(왼쪽 목록 참고),,原文键,人改,自译,自译
+合约完成,Contract Complete,契約達成,협약 완료,,原文键,人改,自译,自译
+行动失败,Operation Failed,作戦失敗,작전 실패,,原文键,人改,自译,自译
+不计入纪录,Not recorded,記録対象外,기록되지 않음,,原文键,人改,自译,自译
+本主题首个纪录,First record for this theme,このテーマ初の記録,이 테마의 첫 기록,,原文键,人改,自译,自译
+此前最高 %d,Previous best %d,これまでの最高 %d,이전 최고 %d,,原文键,人改,自译,自译
+本主题最高 %d,Theme best %d,テーマ最高 %d,테마 최고 %d,,原文键,人改,自译,自译
+再次作战,Deploy Again,再出撃,다시 출격,,原文键,人改,自译,自译
+新纪录,New Record,新記録,신기록,,原文键,官方,官方：main_text,官方：main_text
+剩余生命,HP Left,残りHP,남은 HP,,原文键,人改,自译,自译
+已处理合约 %d 条,Contracts Processed: %d,達成した契約：%d件,처리 완료 협약: %d개,,原文键,官方,官方：main_text「已处理合约」,官方：main_text「已处理合约」
+点格子看详情,Tap a tile for details,マスをタップで詳細表示,칸을 터치해 상세 정보 보기,,原文键,人改,自译,自译
+输出最高,Top Damage,最多ダメージ,최다 피해량,,原文键,人改,自译,自译
+治疗最多,Top Healing,最多回復,최다 치료량,,原文键,人改,自译,自译
+击倒 Boss,Boss Defeated,ボス撃破,보스 처치,,原文键,人改,自译,自译
+参与击杀最多,Top Participation,最多撃破関与,최다 처치 관여,,原文键,人改,自译,自译
+最高一击,Top Hit,最大の一撃,최고 일격,,原文键,人改,自译,自译
+技能发动最多,Most Skill Uses,最多スキル発動,최다 스킬 발동,,原文键,人改,自译,自译
+输出,Damage,ダメージ,피해량,,原文键,人改,自译,自译
+终结技击杀最多,Top Ultimate Kills,最多必殺技撃破,최다 필살기 처치,,原文键,人改,自译,自译
+一击,Top Hit,一撃,일격,,原文键,人改,自译,自译
+本局贡献,Contribution,今回の貢献,이번 기여도,,原文键,人改,自译,自译
+占比,Share,割合,비율,,原文键,人改,自译,自译
+最高等级,Best Level,最大等級,최고 레벨,,原文键,人改,自译,自译
+通关常规后开放,Clear Normal to unlock,「通常」クリアで解放,일반 클리어 후 개방,,原文键,人改,自译,自译
+危机合约在通关一次常规难度后开放,Contingency Contract unlocks after clearing Normal once,危機契約は「通常」を1回クリアすると解放される,위기 협약은 일반 난이도를 1회 클리어하면 개방됩니다,,原文键,人改,自译,自译
+限时击破 · 剩余 %d:%02d,Time Limit · %d:%02d left,時限撃破・残り %d:%02d,시간 제한 격파 · 남은 시간 %d:%02d,,原文键,人改,自译,自译
+最终 Boss 登场后 %d:%02d 内未击破,Final Boss not defeated within %d:%02d of appearing,最終ボス登場後 %d:%02d 以内に撃破できず,최종 보스 등장 후 %d:%02d 안에 격파하지 못함,,原文键,人改,自译,自译

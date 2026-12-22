@@ -19,6 +19,7 @@ const Contract = preload("res://scripts/core/contract.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const A = preload("res://scripts/art.gd")
 const UI = preload("res://scripts/ui.gd")
+const Loc = preload("res://scripts/core/loc.gd")   # 本地化（docs/276 §15）：CU.txt / txt_w 收中文原文、画时查表；拼好或折好的译文用 CU.line / line_w
 const OpFig = preload("res://scripts/screens/op_figure.gd")
 const HudUltV = preload("res://scripts/screens/hud_ult_v.gd")
 const DESIGN := Vector2(1280, 720)
@@ -331,7 +332,7 @@ func _btn(c: Dictionary, r: Rect2, s: String, key: String, primary: bool, sz: in
 		CU.button(self, c, font, r, s, key, primary, sz)
 	else:
 		CU.panel(self, c, r, 3, CU.LOCK, CU.PANEL3, 1)
-		CU.txt(self, font, r.get_center(), s, sz, CU.GREY2, 1)
+		CU.txt(self, font, r.get_center(), s, sz, CU.GREY2, 1, r.size.x - 16.0)
 	_hits.append([r.grow(14.0) if Cfg.touch_device() else r, "@" + id, 0])   # 触屏触控区外扩（docs/37 点击区）
 
 
@@ -384,7 +385,10 @@ func _scale_ticks(c: Dictionary, tl: Vector2, w: int, unit: float, n := 30) -> v
 		TUI.ptext(self, c, Vector2(x, tl.y + h * p + 22), str(m), 1.5, CU.GREY2, 1, 1)
 
 
+## 返回的行画的时候用 CU.line（外文已经是译文）。外文先整句查表再折：英 / 韩按词断行、日文按禁则（UI.soft），中文照旧逐字
 func _wrap(s: String, w: float, sz: int) -> Array:
+	if Loc.on():
+		return Array(UI._wrap_lines(font, Loc.s(s), sz, w))
 	var out := []
 	var cur := ""
 	for ch in s:
@@ -400,6 +404,52 @@ func _wrap(s: String, w: float, sz: int) -> Array:
 
 func _mmss(s: float) -> String:
 	return "%d:%02d" % [int(s) / 60, int(s) % 60]
+
+
+## 条目短名（条目板的行、结算的窄列）：外文先查 contract.<条目 id>.short（官方名去前缀 / 短写），没有就按原文查。返回译文，用 CU.line 画
+func _short(e: Dictionary) -> String:
+	return Loc.s(Loc.k("contract.%s.short" % e.id, str(e.short)))
+
+
+## 六组的组名（条目板 / 雷达 / 结算共用）。「Boss」没有汉字、不会去查译表，外文用路径键（日 ボス、韩 보스）
+func _groups() -> Array:
+	if not Loc.on():
+		return CD.GROUPS
+	return CD.GROUPS.map(func(g): return Loc.k("contract.boss", g) if g == "Boss" else g)
+
+
+## 拼起来的一行里的分隔点：日文用全角中点，和译表里的写法一致
+func _dot() -> String:
+	return "・" if Loc.ja() else " · "
+
+
+## 条目板一行里的名字：中文恒是 15 号一行；外文缩到 13 号还放不下就折成两行 12 号（行高 34 够），折不成两行才缩字截断
+func _row_name(pos: Vector2, s: String, w: float, col: Color) -> void:
+	if Loc.on() and CU.line_w(font, s, 13) > w:
+		var ls: Array = UI._wrap_lines(font, s, 12, w)
+		if ls.size() == 2:
+			for li in 2:
+				CU.line(self, font, pos + Vector2(0, (li - 0.5) * 15.0), str(ls[li]), 12, col, 0, w)
+			return
+	CU.line(self, font, pos, s, 15, col, 0, w)
+
+
+## 几段说明一起排进 max_h：外文行数多，从 sz 起逐号缩（最多 3 号，行距跟着收）直到放得下；中文恒用原字号原行距。返回 [字号, 行距, [每段的行]]
+func _paras(texts: Array, w: float, sz: int, lh: float, gap: float, max_h: float) -> Array:
+	var out := []
+	for k in (4 if Loc.on() else 1):
+		var z := sz - int(k)
+		var l := lh - int(k) * 1.5
+		var h := 0.0
+		var ls := []
+		for x in texts:
+			var a := _wrap(str(x), w, z)
+			ls.append(a)
+			h += l * a.size() + gap
+		out = [z, l, ls]
+		if h <= max_h:
+			break
+	return out
 
 
 # ---------------------------------------------------------------- ① 通道主页
@@ -539,36 +589,43 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 		ey += 2.0 * p * (1.0 if int(je / 0.04) % 2 == 0 else -1.0)
 	CU.emblem(self, c, Vector2(ex, ey), 280, th, CU.BG, "", eq)
 	var sr := Rect2(ex - 140, 452, 64, 26)
+	var perm := Loc.k("contract.permanent", "常驻")   # 译表里「常驻」是效果一直在（日 常時），常驻合约另用一个键
+	if Loc.on():
+		sr.size.x = maxf(sr.size.x, CU.txt_w(font, perm, 14) + 18.0)
 	CU.panel(self, c, sr, 1, CU.WHITE)
-	CU.txt(self, font, sr.get_center(), "常驻", 14, Color8(16, 16, 20), 1)   # 不做赛季轮换（12-08 用户），原「第一季」
-	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "%s全程" % th.name, 15, CU.GREY)
+	CU.txt(self, font, sr.get_center(), perm, 14, Color8(16, 16, 20), 1)   # 不做赛季轮换（12-08 用户），原「第一季」
+	CU.txt(self, font, Vector2(sr.end.x + 10, sr.get_center().y), "%s全程" % th.name, 15, CU.GREY, 0, ex + 140 - sr.end.x - 10)
 	CU.bar_h(self, c, ex - 140, ex + 140, 494, 1, CU.PANEL3)
 	if open:
-		CU.txt(self, font, Vector2(ex - 140, 516), "底板固定常规 · 条目 %d 条" % CD.entries(theme_id).size(), 14, CU.GREY2)
-		CU.txt(self, font, Vector2(ex - 140, 538), "不带局外成长", 14, CU.GREY2)
+		CU.txt(self, font, Vector2(ex - 140, 516), "底板固定常规 · 条目 %d 条" % CD.entries(theme_id).size(), 14, CU.GREY2, 0, 280.0)
+		CU.txt(self, font, Vector2(ex - 140, 538), "不带局外成长", 14, CU.GREY2, 0, 280.0)
 	else:
-		CU.txt(self, font, Vector2(ex - 140, 516), "通关常规难度一次后开放", 14, CU.RED_HI)
+		CU.txt(self, font, Vector2(ex - 140, 516), "通关常规难度一次后开放", 14, CU.RED_HI, 0, 280.0)
 	# 左半 · 成绩
 	var x := 398.0
 	var cw := 296.0
 	CU.bar_v(self, c, x, 114, 136, 3, CU.RED)
-	CU.txt(self, font, Vector2(x + 14, 125), "最高合约等级", 18, CU.WHITE)
-	TUI.ptext(self, c, Vector2(x + cw, 126), "BEST", 1.5, Color(CU.WHITE, 0.5), 1, 2)
+	CU.txt(self, font, Vector2(x + 14, 125), "最高合约等级", 18, CU.WHITE, 0, cw - 14.0 - (0.0 if Loc.en() else 56.0))
+	if not Loc.en():   # 英文标题本身就写了 Highest，不再重复小英文
+		TUI.ptext(self, c, Vector2(x + cw, 126), "BEST", 1.5, Color(CU.WHITE, 0.5), 1, 2)
 	CU.bar_h(self, c, x, x + cw, 150, 1, CU.PANEL3)
 	var ny := 220.0
 	var shown := int(round(best * _oc(_q(0.3, 0.45))))   # 最高等级数字从 0 滚到终值
 	if best > 0:
 		var ix := _big_lv(c, x, ny, str(best), 12.0, CU.WHITE, str(shown)) + 18
-		CU.txt(self, font, Vector2(ix, ny - 34), "队长", 13, CU.GREY2)
-		CU.txt(self, font, Vector2(ix, ny - 12), _op_name(str(hb[1])) if str(hb[1]) != "" else "—", 20, CU.WHITE)
-		CU.txt(self, font, Vector2(ix, ny + 16), "通关日期", 13, CU.GREY2)
-		TUI.ptext(self, c, Vector2(ix, ny + 36), str(hb[2]), 1.5, CU.GREY, 1, 0)
-		if float(hb[3]) >= 0.0:   # 同级比通关总用时（§14.2）
-			CU.txt(self, font, Vector2(ix + 92, ny - 34), "总用时", 13, CU.GREY2)   # 和队长同一行（日期一行放不下）
-			CU.txt(self, font, Vector2(ix + 92, ny - 12), _mmss(float(hb[3])), 20, CU.WHITE)
+		if Loc.on():
+			_hub_best_l10n(c, ix, ny, hb)
+		else:
+			CU.txt(self, font, Vector2(ix, ny - 34), "队长", 13, CU.GREY2)
+			CU.txt(self, font, Vector2(ix, ny - 12), _op_name(str(hb[1])) if str(hb[1]) != "" else "—", 20, CU.WHITE)
+			CU.txt(self, font, Vector2(ix, ny + 16), "通关日期", 13, CU.GREY2)
+			TUI.ptext(self, c, Vector2(ix, ny + 36), str(hb[2]), 1.5, CU.GREY, 1, 0)
+			if float(hb[3]) >= 0.0:   # 同级比通关总用时（§14.2）
+				CU.txt(self, font, Vector2(ix + 92, ny - 34), "总用时", 13, CU.GREY2)   # 和队长同一行（日期一行放不下）
+				CU.txt(self, font, Vector2(ix + 92, ny - 12), _mmss(float(hb[3])), 20, CU.WHITE)
 	else:
-		CU.txt(self, font, Vector2(x, ny - 14), "未挑战", 44, CU.WHITE)
-		CU.txt(self, font, Vector2(x + 2, ny + 34), "本主题还没有合约纪录", 15, CU.GREY2)
+		CU.txt(self, font, Vector2(x, ny - 14), "未挑战", 44, CU.WHITE, 0, cw)
+		CU.txt(self, font, Vector2(x + 2, ny + 34), "本主题还没有合约纪录", 15, CU.GREY2, 0, cw)
 	var sy := 330.0
 	CU.txt(self, font, Vector2(x, sy - 28), "合约刻度", 13, CU.GREY2)
 	_seg_scale(c, Rect2(x, sy, cw, 18), 30, mini(shown, 30))
@@ -582,11 +639,33 @@ func _draw_hub(c: Dictionary, vs: Vector2) -> void:
 	if last.is_empty():
 		g1 = "暂无合约记录"
 		g2 = "选择条目后出发"
-	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE)
-	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY)
+	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 22), g1, 15, CU.WHITE, 0, gr.size.x - 54.0)
+	CU.txt(self, font, Vector2(gr.position.x + 44, gr.position.y + 44), g2, 13, CU.GREY, 0, gr.size.x - 54.0)
 	_btn(c, Rect2(x, 494, cw, 50), "进入合约" if open else "未开放", "ENTER" if open else "", true, 24, "main", open)
 	_hub_board(c, Rect2(812, 80, 444, 560), best, str(hb[1]), float(hb[3]))
 	_bottom(c, vs, "", "")
+
+
+## 主页「最高合约等级」右侧的队长 / 日期 / 用时（外文）：干员名和标签都比中文长，从上到下单列排
+func _hub_best_l10n(c: Dictionary, ix: float, ny: float, hb: Array) -> void:
+	var w := HUB_SPLIT - 34.0 - ix   # 斜底右缘在这个高度约 750
+	var nm := Loc.s(_op_name(str(hb[1]))) if str(hb[1]) != "" else "—"
+	CU.txt(self, font, Vector2(ix, ny - 46), "队长", 13, CU.GREY2)
+	var ls := []
+	var nfz := 16
+	while CU.line_w(font, nm, 16) > w and ls.size() != 2 and nfz > 12:   # Skadi the Corrupting Heart 这样的长名排两行
+		nfz -= 1
+		ls = UI._wrap_lines(font, nm, nfz, w)
+	if ls.size() == 2:
+		for li in 2:
+			CU.line(self, font, Vector2(ix, ny - 28 + li * 18.0), str(ls[li]), nfz, CU.WHITE, 0, w)
+	else:
+		CU.line(self, font, Vector2(ix, ny - 24), nm, 20, CU.WHITE, 0, w, 12)
+	CU.txt(self, font, Vector2(ix, ny + 11), "通关日期", 13, CU.GREY2)
+	TUI.ptext(self, c, Vector2(ix, ny + 28), str(hb[2]), 1.5, CU.GREY, 1, 0)
+	if float(hb[3]) >= 0.0:
+		CU.txt(self, font, Vector2(ix, ny + 50), "总用时", 13, CU.GREY2)
+		CU.line(self, font, Vector2(ix + CU.txt_w(font, "总用时", 13) + 10.0, ny + 50), _mmss(float(hb[3])), 16, CU.WHITE)
 
 
 ## 右：排行（Toy 开榜时的真榜 + 垫底成绩，§11.7；非 Toy 版走 _hub_mine「我的纪录」）。
@@ -601,7 +680,8 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 	var rows: Array = Contract.board_rows(5)
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
 	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "排行", 24, CU.WHITE)
-	TUI.ptext(self, c, Vector2(lr.position.x + 78, lr.position.y + 32), "RANKING", 1.5, CU.GREY2, 1, 0)
+	if not Loc.en():
+		TUI.ptext(self, c, Vector2(lr.position.x + (20 + CU.txt_w(font, "排行", 24) + 12 if Loc.on() else 78.0), lr.position.y + 32), "RANKING", 1.5, CU.GREY2, 1, 0)
 	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
 	var dk := func(col: Color) -> Color: return col
 	var y := lr.position.y + 70
@@ -670,7 +750,7 @@ func _hub_board(c: Dictionary, lr: Rect2, best: int, cid: String, best_t := -1.0
 		OpFig.draw(self, idle, Rect2(av2.position.x + 2, av2.position.y + 2, av2.size.x - 4, av2.size.y - 4), 0, Color(1, 1, 1, 1))
 	else:
 		CU.txt(self, font, av2.get_center(), "博", 18, CU.GREY, 1)
-	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), "我的最高" + ((" · 总用时 " + _mmss(best_t)) if best > 0 and best_t >= 0.0 else ""), 17, CU.WHITE)
+	CU.line(self, font, Vector2(av2.end.x + 12, me.get_center().y - 10), Loc.s("我的最高") + ((_dot() + Loc.s("总用时") + " " + _mmss(best_t)) if best > 0 and best_t >= 0.0 else ""), 17, CU.WHITE, 0, 270.0)
 	CU.txt(self, font, Vector2(av2.end.x + 12, me.get_center().y + 13), "已提交", 12, Color(CU.WHITE, 0.6))
 	TUI.ptext(self, c, Vector2(me.end.x - 16, me.get_center().y), str(best) if best > 0 else "-", 3.5, CU.WHITE, 1, 2)
 
@@ -695,9 +775,10 @@ func _hub_mine(c: Dictionary, lr: Rect2) -> void:
 	var runs: Array = _hub_runs().slice(0, 5)
 	CU.panel(self, c, lr, 4, CU.PANEL, CU.PANEL3, 2)
 	CU.txt(self, font, Vector2(lr.position.x + 20, lr.position.y + 30), "我的纪录", 24, CU.WHITE)
-	TUI.ptext(self, c, Vector2(lr.position.x + 20 + CU.txt_w(font, "我的纪录", 24) + 12, lr.position.y + 32), "RECORDS", 1.5, CU.GREY2, 1, 0)
+	if not Loc.en():   # 英文标题就是 My Records，不再重复小英文
+		TUI.ptext(self, c, Vector2(lr.position.x + 20 + CU.txt_w(font, "我的纪录", 24) + 12, lr.position.y + 32), "RECORDS", 1.5, CU.GREY2, 1, 0)
 	CU.bar_h(self, c, lr.position.x + 14, lr.end.x - 14, lr.position.y + 56, 2, CU.PANEL3)
-	CU.txt(self, font, Vector2(lr.get_center().x, lr.end.y - 26), "全服排行在 B站版", 13, CU.GREY2, 1)
+	CU.txt(self, font, Vector2(lr.get_center().x, lr.end.y - 26), "全服排行在 B站版", 13, CU.GREY2, 1, lr.size.x - 40.0)
 	if runs.is_empty():
 		if _q(0.32, 0.2) > 0.0:
 			CU.txt(self, font, Vector2(lr.get_center().x, lr.position.y + 150), "暂无通关纪录", 17, CU.GREY, 1)
@@ -742,13 +823,14 @@ func _hub_mine(c: Dictionary, lr: Rect2) -> void:
 		var tx := av.end.x + 12
 		var nm := _op_name(cid) if cid != "" else "—"
 		var ts := _mmss(float(r.t)) if float(r.t) >= 0.0 else "--:--"
+		var nw := rr.end.x - 14 - TUI.ptext_w(c, str(int(r.lv)), [5.0, 3.0, 2.0][tier], 1) - 14 - tx   # 外文干员名长：缩到不压右侧等级
 		if tier == 2:
-			CU.txt(self, font, Vector2(tx, rr.get_center().y), nm, 14, CU.GREY)
+			CU.txt(self, font, Vector2(tx, rr.get_center().y), nm, 14, CU.GREY, 0, rr.end.x - 72 - TUI.ptext_w(c, ts, 1.5, 1) - 10 - tx)
 			TUI.ptext(self, c, Vector2(rr.end.x - 72, rr.get_center().y), ts, 1.5, CU.GREY2, 1, 2)
 		else:
-			CU.txt(self, font, Vector2(tx, rr.get_center().y - (12 if tier == 0 else 8)), nm, 20 if tier == 0 else 16, CU.WHITE)
-			var sub := "总用时 " + ts + ((" · " + str(r.date)) if str(r.date) != "" else "")
-			CU.txt(self, font, Vector2(tx, rr.get_center().y + (14 if tier == 0 else 11)), sub, 13 if tier == 0 else 12, CU.GREY2)
+			CU.txt(self, font, Vector2(tx, rr.get_center().y - (12 if tier == 0 else 8)), nm, 20 if tier == 0 else 16, CU.WHITE, 0, nw, 12)
+			var sub := Loc.s("总用时") + " " + ts + ((_dot() + str(r.date)) if str(r.date) != "" else "")
+			CU.line(self, font, Vector2(tx, rr.get_center().y + (14 if tier == 0 else 11)), sub, 13 if tier == 0 else 12, CU.GREY2, 0, nw)
 		TUI.ptext(self, c, Vector2(rr.end.x - 14, rr.get_center().y), str(int(r.lv)), [5.0, 3.0, 2.0][tier], CU.WHITE if tier < 2 else CU.GREY, 1, 2)
 		_tail_draw()
 
@@ -767,9 +849,10 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 	# 顶栏右侧：本主题最佳
 	var br := Rect2(vs.x - 330, 10, 150, 40)
 	CU.panel(self, c, br, 2, CU.PANEL2)
-	CU.txt(self, font, Vector2(br.position.x + 12, br.get_center().y), "本主题最佳", 14, CU.GREY)
+	CU.txt(self, font, Vector2(br.position.x + 12, br.get_center().y), "本主题最佳", 14, CU.GREY, 0, br.size.x - 32.0 - TUI.ptext_w(c, str(best), 2.5, 1))
 	TUI.ptext(self, c, Vector2(br.end.x - 12, br.get_center().y), str(best) if best > 0 else "-", 2.5, CU.WHITE, 1, 2)
 	var all := CD.entries(theme_id)
+	var gn := _groups()
 	var x0 := 24.0
 	var cw := 268.0
 	var p := CU.P(c)
@@ -789,8 +872,8 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 			if hq > 0.0:
 				draw_set_transform(Vector2(0, -snappedf((1.0 - _oc(hq)) * 16.0, p)))
 				CU.panel(self, c, Rect2(x, y + 6, 8, 16), 0, CU.RED)
-				CU.txt(self, font, Vector2(x + 16, y + 14), CD.GROUPS[gi], 16, CU.WHITE)
-				CU.bar_h(self, c, x + 22 + CU.txt_w(font, CD.GROUPS[gi], 16), x + cw, y + 13, 1, CU.PANEL3)
+				CU.txt(self, font, Vector2(x + 16, y + 14), gn[gi], 16, CU.WHITE)
+				CU.bar_h(self, c, x + 22 + CU.txt_w(font, gn[gi], 16), x + cw, y + 13, 1, CU.PANEL3)
 				draw_set_transform(Vector2.ZERO)
 			y += HEAD_H
 			for e in all:
@@ -822,14 +905,19 @@ func _draw_board(c: Dictionary, vs: Vector2) -> void:
 	CU.bar_h(self, c, 0, vs.x, vs.y - 76, 2, CU.PANEL3)
 	_btn(c, Rect2(28, vs.y - 58, 132, 40), "返回", "ESC", false, 17, "back")
 	_btn(c, Rect2(172, vs.y - 58, 132, 40), "清空", "BKSP", false, 17, "clear")
-	CU.txt(self, font, Vector2(330, vs.y - 38), "危机等级", 16, CU.GREY)
+	if Loc.on() and CU.txt_w(font, "危机等级", 16) > 72.0:   # 英文 Contingency Level 排成两行，后面的数字和三角条不挪
+		var cl := _wrap("危机等级", 80.0, 12)
+		for li in cl.size():
+			CU.line(self, font, Vector2(322, vs.y - 38 + (li - (cl.size() - 1) * 0.5) * 16.0), cl[li], 12, CU.GREY)
+	else:
+		CU.txt(self, font, Vector2(330, vs.y - 38), "危机等级", 16, CU.GREY)
 	_odometer(c, Vector2(408, vs.y - 38), _tot, 5.0, 26.0)
 	var bx := 408.0 + TUI.ptext_w(c, str(maxi(total, int(ceil(_tot)))), 5.0) + 22.0
 	CU.tri_bar(self, c, Vector2(bx, vs.y - 54), 30, mini(int(round(_tot)), 30), 7, 1.0)
 	_scale_ticks(c, Vector2(bx, vs.y - 54), 7, 1.0)
 	if total > Contract.SOFT_FROM:   # 12-17 叠加收敛（core/contract.gd _soften）：写明规则，不是难度警告
-		CU.txt(self, font, Vector2(bx + 320, vs.y - 46), "超过 %d 级后" % Contract.SOFT_FROM, 13, CU.GREY)
-		CU.txt(self, font, Vector2(bx + 320, vs.y - 27), "数值类效果按比例减弱", 13, CU.GREY)
+		CU.txt(self, font, Vector2(bx + 320, vs.y - 46), "超过 %d 级后" % Contract.SOFT_FROM, 13, CU.GREY, 0, vs.x - 268 - bx - 330)
+		CU.txt(self, font, Vector2(bx + 320, vs.y - 27), "数值类效果按比例减弱", 13, CU.GREY, 0, vs.x - 268 - bx - 330)
 	# 原「当前合约难度极大 请谨慎行动」警告删（12-09 用户否推荐线一类提示，等级数字本身就够）
 	_btn(c, Rect2(vs.x - 268, vs.y - 62, 240, 48), "开始行动", "ENTER", true, 22, "main")
 
@@ -877,7 +965,7 @@ func _row(c: Dictionary, r: Rect2, e: Dictionary) -> void:
 	var ib := Rect2(r.position.x + 6, r.position.y + 3, r.size.y - 6, r.size.y - 6)
 	CU.panel(self, c, ib, 0, Color8(8, 8, 10))
 	CU.icon(self, c, str(e.icon), ib.get_center(), 1.0, CU.WHITE if cur > 0 else CU.GREY)
-	CU.txt(self, font, Vector2(ib.end.x + 8, r.get_center().y), str(e.short), 15, CU.WHITE if cur > 0 else CU.GREY)
+	_row_name(Vector2(ib.end.x + 8, r.get_center().y), _short(e), _tier_rect(r, 1).position.x - ib.end.x - 12, CU.WHITE if cur > 0 else CU.GREY)
 	var tw := 42.0
 	var nm := Rect2(r.position.x, r.position.y, r.size.x - 3 * (tw + 4) - 6, r.size.y)
 	_hits.append([nm, e.id, 0])   # 点名字只看说明
@@ -922,22 +1010,29 @@ func _focus_box(c: Dictionary, r: Rect2) -> void:
 	if e.is_empty() or r.size.y < 80:
 		return
 	CU.panel(self, c, r, 4, CU.PANEL, CU.PANEL3, 2)
-	CU.txt(self, font, Vector2(r.position.x + 16, r.position.y + 26), str(e.name), 18, CU.WHITE)
 	var st := {"ok": "", "human": "等级待真人数据", "code": "等级暂定"}
-	CU.txt(self, font, Vector2(r.end.x - 16, r.position.y + 26), st.get(str(e.cal), ""), 13, CU.GREY2, 2)
+	var ss := str(st.get(str(e.cal), ""))
+	CU.txt(self, font, Vector2(r.position.x + 16, r.position.y + 26), str(e.name), 18, CU.WHITE, 0, r.size.x - 32)
+	var sh := 0.0
+	if Loc.on() and ss != "":   # 外文名字和状态字都长，挤一行名字会被截断：状态字挪到框底
+		sh = 22.0
+		CU.txt(self, font, Vector2(r.position.x + 16, r.end.y - 20), ss, 12, CU.GREY2, 0, r.size.x - 32)
+	else:
+		CU.txt(self, font, Vector2(r.end.x - 16, r.position.y + 26), ss, 13, CU.GREY2, 2)
 	CU.bar_h(self, c, r.position.x + 16, r.end.x - 16, r.position.y + 44, 1, CU.PANEL3)
 	var y := r.position.y + 66
+	var fx := []
+	for k in e.lv.size():
+		fx.append("带 %s 级通关后解锁" % ["Ⅰ", "Ⅱ", "Ⅲ"][k - 1] if _locked(e, k + 1) else str(e.fx[k]))
+	var pf := _paras(fx, r.size.x - 92, 14, 20.0, 10.0, r.end.y - y - 4.0 - sh)
 	for k in e.lv.size():
 		var lit: bool = int(pick.get(e.id, 0)) == k + 1
 		CU.tier_glyph(self, c, Vector2(r.position.x + 16, y - 5), k + 1, CU.RED_HI if lit else CU.GREY2, 1.0)
 		TUI.ptext(self, c, Vector2(r.position.x + 62, y), str(e.lv[k]), 1.5, CU.WHITE if lit else CU.GREY, 1, 2)
-		var s := str(e.fx[k])
-		if _locked(e, k + 1):
-			s = "带 %s 级通关后解锁" % ["Ⅰ", "Ⅱ", "Ⅲ"][k - 1]
-		var lines := _wrap(s, r.size.x - 92, 14)
+		var lines: Array = pf[2][k]
 		for li in lines.size():
-			CU.txt(self, font, Vector2(r.position.x + 74, y + li * 20), lines[li], 14, (CU.RED_HI if _flash.has(e.id) and _locked(e, k + 1) else CU.WHITE) if lit or _locked(e, k + 1) else CU.GREY)
-		y += 20 * lines.size() + 10
+			CU.line(self, font, Vector2(r.position.x + 74, y + li * float(pf[1])), lines[li], pf[0], (CU.RED_HI if _flash.has(e.id) and _locked(e, k + 1) else CU.WHITE) if lit or _locked(e, k + 1) else CU.GREY)
+		y += float(pf[1]) * lines.size() + 10
 
 
 ## 右栏：已选效果（▲ 分数 + 效果文字）+ 分组小计
@@ -949,40 +1044,62 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 	var y := r.position.y + 70
 	var gy := r.end.y - 250   # 雷达区（12-06 常见样式放大到占满面板宽）
 	if pick.is_empty():
-		CU.txt(self, font, Vector2(r.get_center().x, y + 20), "不选任何条目也能出发（算一局常规）", 14, CU.GREY2, 1)
+		CU.txt(self, font, Vector2(r.get_center().x, y + 20), "不选任何条目也能出发（算一局常规）", 14, CU.GREY2, 1, r.size.x - 32.0)
 	# 放不下时先收紧行距（12 → 4），仍放不下就在末尾写「另 N 条」（左侧条目卡仍可看全）
 	var gap := 12
 	var need := 0
+	var fz := 15
+	var lh := 21
 	for e in CD.entries(theme_id):
 		var t0 := int(pick.get(e.id, 0))
 		if t0 > 0:
 			need += 21 * _wrap(str(e.fx[t0 - 1]), r.size.x - 96, 15).size() + 12
-	if y + need > gy - 20:
+	var lim := gy - 20   # 条目最低排到这里
+	var tgh := 24.0      # 分数牌高
+	var adv := 0.0       # 一条至少占的高（外文用）
+	if y + need > lim:
 		gap = 4
+		if Loc.on():   # 外文一条常要两三行：行距收紧后还放不下就缩字号（15 → 12），分数牌跟着矮一点；仍放不下时给末尾「另 N 条」留一行
+			tgh = 20.0
+			adv = 22.0
+			while true:
+				var h2 := 0.0
+				for e in CD.entries(theme_id):
+					var t1 := int(pick.get(e.id, 0))
+					if t1 > 0:
+						h2 += maxf(lh * _wrap(str(e.fx[t1 - 1]), r.size.x - 96, fz).size() + gap, adv)
+				if y + h2 <= lim:
+					break
+				if fz <= 12:
+					lim -= 18
+					break
+				fz -= 1
+				lh = fz + 5
 	var shown := 0
 	for e in CD.entries(theme_id):
 		var tier := int(pick.get(e.id, 0))
 		if tier <= 0:
 			continue
-		var lines := _wrap(str(e.fx[tier - 1]), r.size.x - 96, 15)
-		if y + 21 * lines.size() > gy - 20:
+		var lines := _wrap(str(e.fx[tier - 1]), r.size.x - 96, fz)
+		if y + lh * lines.size() > lim:
 			CU.txt(self, font, Vector2(r.position.x + 74, y), "另 %d 条（见左侧条目）" % (pick.size() - shown), 14, CU.GREY)
 			break
 		shown += 1
 		var lv: int = e.lv[tier - 1]
-		var tag := Rect2(r.position.x + 14, y - 12, 48, 24)
+		var tag := Rect2(r.position.x + 14, y - tgh * 0.5, 48, tgh)
 		CU.panel(self, c, tag, 1, CU.WHITE)
 		CU.ptri(self, c, Vector2(tag.position.x + 6, tag.get_center().y - 2 * CU.P(c)), 5, true, CU.RED)
 		TUI.ptext(self, c, Vector2(tag.end.x - 6, tag.get_center().y), str(lv), 1.5, Color8(20, 20, 24), 1, 2)
 		for li in lines.size():
-			CU.txt(self, font, Vector2(r.position.x + 74, y + li * 21), lines[li], 15, CU.WHITE)
-		y += 21 * lines.size() + gap
+			CU.line(self, font, Vector2(r.position.x + 74, y + li * lh), lines[li], fz, CU.WHITE)
+		y += maxf(lh * lines.size() + gap, adv)
 	# 分组得分：六维雷达（每轴按本组满选分归一）
 	CU.bar_h(self, c, r.position.x + 14, r.end.x - 14, gy - 14, 2, CU.PANEL3)
 	var gmx: Array = CD.group_max(theme_id)
 	var gh := r.end.y - gy - 6.0
-	var rR := CU.radar_fit(font, Vector2(r.size.x * 0.5 - 14.0, gh * 0.5), CD.GROUPS, gmx, 13)
-	CU.radar(self, c, font, Vector2(r.get_center().x, gy + gh * 0.5), rR, CD.group_sums(theme_id, pick), gmx, CD.GROUPS, clampf(t / 0.5, 0.0, 1.0), 1.0, 13)
+	var gn := _groups()
+	var rR := CU.radar_fit(font, Vector2(r.size.x * 0.5 - 14.0, gh * 0.5), gn, gmx, 13)
+	CU.radar(self, c, font, Vector2(r.get_center().x, gy + gh * 0.5), rR, CD.group_sums(theme_id, pick), gmx, gn, clampf(t / 0.5, 0.0, 1.0), 1.0, 13)
 
 
 # ---------------------------------------------------------------- ③ 合约结算（一页）
@@ -1014,16 +1131,16 @@ func _res_title(I: Dictionary) -> String:
 
 ## 失败说明：只记胜局（§14.2）
 func _fail_note(_I: Dictionary) -> String:
-	return "不计入纪录"
+	return Loc.s("不计入纪录")
 
 
 ## 纪录对照：「此前最高 31 · 10:48」（旧纪录没有用时只写等级）；新纪录且此前没有纪录时写「本主题首个纪录」
 func _prev_note(I: Dictionary, was: bool) -> String:
 	if I.prev <= 0:
-		return "本主题首个纪录" if was else ""
-	var s := ("此前最高 %d" if was else "本主题最高 %d") % I.prev
+		return Loc.s("本主题首个纪录") if was else ""
+	var s := Loc.s(("此前最高 %d" if was else "本主题最高 %d") % I.prev)
 	if float(I.get("prev_t", -1.0)) >= 0.0:
-		s += " · " + _mmss(float(I.prev_t))
+		s += _dot() + _mmss(float(I.prev_t))
 	return s
 
 
@@ -1049,7 +1166,7 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	var x := 40.0
 	var cy := 40.0 if ph else 62.0
 	var ttl := _res_title(I)
-	var tfs := 30
+	var tfs := 24 if ph and Loc.on() else 30
 	CU.txt(self, font, Vector2(x, cy), ttl, tfs, Color(CU.WHITE, ha))
 	x += CU.txt_w(font, ttl, tfs) + (36.0 if ph else 44.0)
 	CU.bar_v(self, c, x - (18.0 if ph else 22.0), cy - 22, cy + 22, 1, CU.PANEL3)
@@ -1061,6 +1178,8 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	var sa := clampf((t - 1.3) / 0.15, 0.0, 1.0)
 	if I.newrec:
 		var st := Rect2(x, cy - (19 if ph else 18), 96 if ph else 92, 38 if ph else 36)
+		if Loc.on():
+			st.size.x = maxf(st.size.x, CU.txt_w(font, "新纪录", 20 if ph else 18) + 22.0)
 		_stamp(c, st, ph)
 		x = st.end.x + 14.0
 	var note := ""
@@ -1071,23 +1190,26 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	elif I.prev > 0:
 		note = _prev_note(I, false)
 	if note != "":
-		CU.txt(self, font, Vector2(x, cy), note, lfs, Color(CU.GREY2, sa if won else la))
+		CU.line(self, font, Vector2(x, cy), note, lfs, Color(CU.GREY2, sa if won else la), 0, vs.x - 40.0 - x - (0.0 if ph else 190.0))
 	if ph:   # 手机：总结并进标题行（12-07：用时 / 剩余生命 / 队长）
 		var segs2 := [["总用时", _mmss(float(res.get("t", 0.0)))]]
 		if won:
 			segs2.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
-		segs2.append(["队长", _op_name(I.cid)])
+		segs2.append(["队长", Loc.s(_op_name(I.cid))])
+		if Loc.on():   # 外文一行放不下：总结另起一行（排行行高会自动让出这 24）
+			cy += 34.0
+			lfs = 17
 		var rx := vs.x - 40.0
 		for si in range(segs2.size() - 1, -1, -1):
 			var sg: Array = segs2[si]
-			rx -= CU.txt_w(font, str(sg[1]), lfs)
-			CU.txt(self, font, Vector2(rx, cy), str(sg[1]), lfs, Color(Color8(206, 206, 212), ha))
+			rx -= CU.line_w(font, str(sg[1]), lfs)
+			CU.line(self, font, Vector2(rx, cy), str(sg[1]), lfs, Color(Color8(206, 206, 212), ha))
 			rx -= CU.txt_w(font, str(sg[0]), lfs) + 8.0
 			CU.txt(self, font, Vector2(rx, cy), str(sg[0]), lfs, Color(CU.GREY2, ha))
 			if si > 0:
 				rx -= 28.0
 				CU.txt(self, font, Vector2(rx + 14.0, cy), "·", lfs, Color(CU.GREY2, ha), 1)
-		var by0 := cy + 34.0
+		var by0 := cy + (24.0 if Loc.on() else 34.0)
 		CU.bar_h(self, c, 36, vs.x - 36, by0, 1, CU.PANEL3)
 		return by0
 	if not ph:
@@ -1097,10 +1219,10 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 	# 一行总结：主题 / 用时 / 剩余生命 / 队长
 	var sy := cy + (48.0 if ph else 46.0)
 	var sfs := 20 if ph else 15
-	var segs := [["", "%s #1" % th.op], ["总用时", _mmss(float(res.get("t", 0.0)))]]
+	var segs := [["", Loc.s(str(th.op)) + " #1"], ["总用时", _mmss(float(res.get("t", 0.0)))]]
 	if won:
 		segs.append(["剩余生命", "%d%%" % int(round(float(res.get("hp", 0.0)) * 100.0))])
-	segs.append(["队长", _op_name(I.cid)])
+	segs.append(["队长", Loc.s(_op_name(I.cid))])
 	var sx := 40.0
 	for si in segs.size():
 		var sg: Array = segs[si]
@@ -1110,8 +1232,8 @@ func _head_e1(c: Dictionary, vs: Vector2, I: Dictionary, ph: bool) -> float:
 		if str(sg[0]) != "":
 			CU.txt(self, font, Vector2(sx, sy), str(sg[0]), sfs, Color(CU.GREY2, ha))
 			sx += CU.txt_w(font, str(sg[0]), sfs) + 6.0
-		CU.txt(self, font, Vector2(sx, sy), str(sg[1]), sfs, Color(Color8(206, 206, 212), ha))
-		sx += CU.txt_w(font, str(sg[1]), sfs)
+		CU.line(self, font, Vector2(sx, sy), str(sg[1]), sfs, Color(Color8(206, 206, 212), ha))
+		sx += CU.line_w(font, str(sg[1]), sfs)
 	var by := sy + (24.0 if ph else 22.0)
 	CU.bar_h(self, c, 36, vs.x - 36, by, 1, CU.PANEL3)
 	return by
@@ -1140,14 +1262,30 @@ func _stamp(c: Dictionary, st: Rect2, ph: bool) -> void:
 			draw_rect(Rect2(CU.snap(c, dp), Vector2(ds, ds)), Color(CU.RED_HI, 1.0 - ie / 0.45))
 
 
+## 平顶雷达能画多大：[R, 数值是否另起一行]。外文组名长，和数值排一行雷达只剩一点大时，数值放到组名下面
+func _radar_fit(half: Vector2, gn: Array, maxs: Array, fz: int) -> Array:
+	var r := CU.radar_fit(font, half, gn, maxs, fz, true)
+	return [CU.radar_fit(font, half, gn, maxs, fz, true, true), true] if Loc.on() and r < 40.0 else [r, false]
+
+
+## 每组选了几条
+func _group_counts() -> Array:
+	var cnt := [0, 0, 0, 0, 0, 0]
+	for e in CD.entries(theme_id):
+		if int(pick.get(e.id, 0)) > 0:
+			cnt[int(e.group)] += 1
+	return cnt
+
+
 func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 	var p := CU.P(c)
 	var grow := 1.0 if ph else clampf((t - 0.5) / 0.5, 0.0, 1.0)
 	var sums: Array = CD.group_sums(theme_id, pick)
 	var maxs: Array = CD.group_max(theme_id)
 	var rad_w := 330.0 if ph else 290.0
-	var rr := CU.radar_fit(font, Vector2(rad_w * 0.5 - 8.0, R.size.y * 0.5 - 2.0), CD.GROUPS, maxs, 23 if ph else 13, true)
-	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5 - (5.0 if ph else 15.0), R.get_center().y), rr, sums, maxs, CD.GROUPS, grow, 1.0, 23 if ph else 13, true)
+	var gn := _groups()
+	var rr := _radar_fit(Vector2(rad_w * 0.5 - 8.0, R.size.y * 0.5 - 2.0), gn, maxs, 23 if ph else 13)
+	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5 - (5.0 if ph else 15.0), R.get_center().y), rr[0], sums, maxs, gn, grow, 1.0, 23 if ph else 13, true, rr[1])
 	# 电脑：六列一排；手机：3 × 2 格，字号按手机正文下限
 	var ncol := 3 if ph else CD.GROUPS.size()
 	var gx0 := R.position.x + rad_w
@@ -1156,21 +1294,32 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 	var fs_h := 23 if ph else 15
 	var fs_e := 23 if ph else 14
 	var pk := 3.0 if ph else 1.5
+	var cnt := _group_counts()
+	var row2 := ch   # 手机第二排的起点
+	var step_ph := 36.0
+	if ph and Loc.on():   # 外文：两排按条数分高度，敌人组满 8 条时行距不至于压字
+		var m0 := maxi(1, int(cnt.slice(0, 3).max()))
+		var m1 := maxi(1, int(cnt.slice(3).max()))
+		step_ph = minf(36.0, (R.size.y - 140.0) / (m0 + m1 - 1))
+		row2 = clampf(ch, 70.0 + (m0 - 0.5) * step_ph, R.size.y - 70.0 - (m1 - 0.5) * step_ph)
+		fs_e = mini(fs_e, int(step_ph * 0.85))
 	for gi in CD.GROUPS.size():
 		var x := gx0 + (gi % ncol) * cw
-		var y := R.position.y + (12.0 if not ph else 18.0) + floorf(gi / float(ncol)) * ch
+		var y := R.position.y + (12.0 if not ph else 18.0) + (row2 if gi >= ncol else 0.0)
 		var ga := 1.0 if ph else clampf((t - 0.55 - gi * 0.04) / 0.2, 0.0, 1.0)
-		CU.txt(self, font, Vector2(x, y), str(CD.GROUPS[gi]), fs_h, Color(CU.GREY, ga))
-		var vx := x + CU.txt_w(font, str(CD.GROUPS[gi]), fs_h) + 10.0
+		CU.txt(self, font, Vector2(x, y), str(gn[gi]), fs_h, Color(CU.GREY, ga))
+		var vx := x + CU.txt_w(font, str(gn[gi]), fs_h) + 10.0
 		vx += TUI.ptext(self, c, Vector2(vx, y), str(int(sums[gi])), pk, Color(CU.WHITE if int(sums[gi]) > 0 else CU.GREY2, ga), 1, 0)
 		TUI.ptext(self, c, Vector2(vx + 2.0, y), "/%d" % int(maxs[gi]), pk, Color(CU.GREY2, ga), 1, 0)
 		CU.bar_h(self, c, x, x + cw - (24.0 if ph else 16.0), y + (20.0 if ph else 14.0), 1, CU.PANEL3)
 		var ey := y + (46.0 if ph else 36.0)
-		var n_g := 0
-		for e in CD.entries(theme_id):
-			if int(e.group) == gi and int(pick.get(e.id, 0)) > 0:
-				n_g += 1
+		var n_g := int(cnt[gi])
 		var step := minf(36.0, (ch - 60.0) / maxf(1.0, n_g)) if ph else 24.0
+		if ph and Loc.on():
+			step = step_ph
+		elif Loc.on():   # 外文电脑版：一组超过 4 条时收紧（这一块的高度见 _draw_res_e1）
+			step = 24.0 if n_g <= 4 else 17.0
+			fs_e = 14 if n_g <= 4 else 12
 		var any := false
 		for e in CD.entries(theme_id):
 			if int(e.group) != gi:
@@ -1180,12 +1329,15 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 				continue
 			any = true
 			CU.icon(self, c, str(e.icon), Vector2(x + (10 if ph else 7), ey), 1.0 if ph else 2.0 / 3.0, Color(CU.GREY, ga))
-			CU.txt(self, font, Vector2(x + (28 if ph else 20), ey), str(e.short), fs_e, Color(Color8(206, 206, 212) if won else CU.GREY, ga))
 			var rx := x + cw - (28.0 if ph else 18.0)
 			rx -= TUI.ptext(self, c, Vector2(rx, ey), str(int(e.lv[tier - 1])), pk, Color(CU.WHITE, ga), 1, 2) + 4.0
 			var tk := 8.0 if ph else 5.0
-			CU.ptri(self, c, Vector2(rx - tk * p, ey - (4.0 if ph else 3.0) * p), int(tk), true, Color(CU.GREY, ga))
-			TUI.ptext(self, c, Vector2(rx - (tk * 2.0 + 4.0) * p, ey), ["", "I", "II", "III"][tier], 2.0 if ph else 1.0, Color(CU.GREY2, ga), 1, 2)
+			if ph or not Loc.on():   # 外文条目名长，电脑版一列只有约 150 宽：省掉这个小三角，位置让给名字
+				CU.ptri(self, c, Vector2(rx - tk * p, ey - (4.0 if ph else 3.0) * p), int(tk), true, Color(CU.GREY, ga))
+				rx -= (tk * 2.0 + 4.0) * p
+			rx -= TUI.ptext(self, c, Vector2(rx, ey), ["", "I", "II", "III"][tier], 2.0 if ph else 1.0, Color(CU.GREY2, ga), 1, 2) + 6.0
+			var ex := x + (28 if ph else 20)
+			CU.line(self, font, Vector2(ex, ey), _short(e), fs_e, Color(Color8(206, 206, 212) if won else CU.GREY, ga), 0, rx - ex)
 			ey += step
 		if not any:
 			CU.txt(self, font, Vector2(x, ey), "—", fs_e, Color(CU.GREY2, ga))
@@ -1194,6 +1346,8 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 func _draw_res_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var y := _head_e1(c, vs, I, false)
 	var gh := 136.0
+	if Loc.on():   # 外文：一组选了 5 条以上（敌人组满 8 条）时这一块加高，不压到下面的排行
+		gh = maxf(gh, 44.0 + 17.0 * int(_group_counts().max()))
 	_groups_e1(c, Rect2(36, y + 10, vs.x - 72, gh), I.won)
 	var ry := y + 10 + gh + 8
 	CU.bar_h(self, c, 36, vs.x - 36, ry, 1, CU.PANEL3)
@@ -1217,9 +1371,10 @@ func _strip_e1(c: Dictionary, R: Rect2) -> void:
 	var sums: Array = CD.group_sums(theme_id, pick)
 	var maxs: Array = CD.group_max(theme_id)
 	var rad_w := 300.0
-	var rr := CU.radar_fit(font, Vector2(rad_w * 0.5 - 6.0, R.size.y * 0.5 - 2.0), CD.GROUPS, maxs, 17, true)
+	var gn := _groups()
+	var rr := _radar_fit(Vector2(rad_w * 0.5 - 6.0, R.size.y * 0.5 - 2.0), gn, maxs, 17)
 	var grow := clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5, R.get_center().y), rr, sums, maxs, CD.GROUPS, grow, 1.0, 17, true)
+	CU.radar(self, c, font, Vector2(R.position.x + rad_w * 0.5, R.get_center().y), rr[0], sums, maxs, gn, grow, 1.0, 17, true, rr[1])
 	var es: Array = []
 	for e in CD.entries(theme_id):
 		if int(pick.get(e.id, 0)) > 0:
@@ -1269,7 +1424,7 @@ func _detail_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var R := Rect2(28, 20, vs.x - 56, vs.y - 40)
 	CU.panel(self, c, R, 3, CU.PANEL, CU.PANEL3, 1)
 	CU.txt(self, font, Vector2(R.position.x + 28, R.position.y + 34), "已处理合约 %d 条" % _n_pick(), 26, CU.WHITE)
-	_btn(c, Rect2(R.end.x - 150, R.position.y + 12, 130, 44), "关闭", "", false, 23, "detail_close")
+	_btn(c, Rect2(R.end.x - 150, R.position.y + 12, 130, 44), Loc.k("contract.close", "关闭"), "", false, 23, "detail_close")   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键
 	CU.bar_h(self, c, R.position.x + 16, R.end.x - 16, R.position.y + 68, 1, CU.PANEL3)
 	_groups_e1(c, Rect2(R.position.x + 16, R.position.y + 80, R.size.x - 32, R.size.y - 92), I.won, true)
 	_hits.append([Rect2(-position / k, get_viewport_rect().size / k), "@detail_close", 0])
@@ -1399,9 +1554,14 @@ func _seg_bar(r: Rect2, n: int, frac: float, on: Color, off: Color) -> void:
 		draw_rect(Rect2(r.position.x + j * (w + gap), r.position.y, w, r.size.y), on if j < lit else off)
 
 
+func _title_s(td: Array, ph: bool) -> String:
+	var s: String = TITLE_SHORT.get(td[1], td[1]) if ph else str(td[1])
+	return Loc.k("contract.boss", s) if s == "Boss" else s
+
+
 ## 称号小牌（手机用两字短标）；返回宽
 func _title_chip(c: Dictionary, x: float, cy: float, td: Array, ph: bool, a: float, outline := false, fs_ph := 18) -> float:
-	var s: String = TITLE_SHORT.get(td[1], td[1]) if ph else str(td[1])
+	var s := _title_s(td, ph)
 	var fs := fs_ph if ph else 13
 	var bw := CU.txt_w(font, s, fs) + 14
 	var bh := (fs_ph + 10) if ph else 20
@@ -1412,6 +1572,15 @@ func _title_chip(c: Dictionary, x: float, cy: float, td: Array, ph: bool, a: flo
 		CU.panel(self, c, br, 1, Color(Color8(14, 14, 17), a), Color(CU.GREY2, a), 1)
 	CU.txt(self, font, br.get_center(), s, fs, Color(CU.WHITE, a), 1)
 	return bw
+
+
+## 排行里名字占的宽度（外文超过 mx 时按缩过的字号量，同 CU.txt 的 max_w）
+func _nm_w(cid: String, sz: int, mx: float) -> float:
+	var w := CU.txt_w(font, _op_name(cid), sz)
+	if not Loc.on() or w <= mx:
+		return w
+	var f := UI._fit_line(font, Loc.s(_op_name(cid)), sz, mx, 10)
+	return CU.line_w(font, f[0], f[1])
 
 
 ## E1「方舟终端」：斜切平行四边形行、名次点阵字（第一名主题色）、高清圆头像、分段像素块条、行间斜向细缝（12-05 视觉整理）
@@ -1441,6 +1610,8 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	var gap := 4.0
 	var rh := minf(50.0 if ph else 44.0, (R.end.y - y - hh - 6.0 - gap * (n - 1)) / (n + (0.15 if ph else 0.4)))
 	var k1 := 1.15 if ph else 1.4       # 第一名行高倍数
+	var ld_w := CU.txt_w(font, "队长", fs_chip) + 14.0 if ph else (maxf(38.0, CU.txt_w(font, "队长", 13) + 14.0) if Loc.on() else 38.0)   # 队长签宽
+	var nm_max := 230.0   # 外文干员名长：缩到这么宽，给条和右侧数字列留位置（中文不限）
 	# 名字 + 队长签 + 称号的最右端：数据块紧跟其后（12-05 r2：电脑版名字到条之间不留大空白）
 	var name_end := 0.0
 	for i in n:
@@ -1449,12 +1620,11 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 		var h := rh * (k1 if first else 1.0)
 		var ar := minf(av_r1 if first else av_r, h * 0.5 - 4.0)
 		var nx := (c_av + (av_r1 if first else av_r) + ar + 12.0) if first else c_nm
-		var ex := nx + CU.txt_w(font, _op_name(id), fs_nm + (2 if first else 0)) + 10.0
+		var ex := nx + _nm_w(id, fs_nm + (2 if first else 0), nm_max) + 10.0
 		if id == str(I.cid):
-			ex += (CU.txt_w(font, "队长", fs_chip) + 14.0 if ph else 38.0) + 8.0
+			ex += ld_w + 8.0
 		for td in P.titles.get(id, []):
-			var s: String = TITLE_SHORT.get(td[1], td[1]) if ph else str(td[1])
-			ex += CU.txt_w(font, s, fs_chip if ph else 13) + 14.0 + 6.0
+			ex += CU.txt_w(font, _title_s(td, ph), fs_chip if ph else 13) + 14.0 + 6.0
 		name_end = maxf(name_end, ex)
 	var c_bar := maxf(c_nm + (150.0 if ph else 200.0), name_end + (24.0 if ph else 36.0))
 	var x_r := x1 - (40.0 if ph else 56.0)
@@ -1465,7 +1635,7 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
 	CU.txt(self, font, Vector2(c_pct, y + hh * 0.5), "占比", fs_lab, CU.GREY2, 2)
 	for ci in cols.size():
-		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][1], fs_lab, CU.GREY2, 2)
+		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][1], fs_lab, CU.GREY2, 2, col_w - 12.0)
 	y += hh + 6.0
 	for i in n:
 		var id: String = ids[i]
@@ -1494,10 +1664,10 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 			var nx := (acx + ar + 12.0) if first else c_nm
 			var nm := _op_name(id)
 			var nfs := fs_nm + (2 if first else 0)
-			CU.txt(self, font, Vector2(nx + ox, cy), nm, nfs, Color(CU.WHITE if first else dim, a))
-			var tx := nx + CU.txt_w(font, nm, nfs) + 10.0 + ox
+			CU.txt(self, font, Vector2(nx + ox, cy), nm, nfs, Color(CU.WHITE if first else dim, a), 0, nm_max)
+			var tx := nx + _nm_w(id, nfs, nm_max) + 10.0 + ox
 			if id == str(I.cid):
-				var tw := (CU.txt_w(font, "队长", fs_chip) + 14.0) if ph else 38.0
+				var tw := ld_w
 				var th_ := float(fs_chip + 10) if ph else 20.0
 				var tg := Rect2(tx, cy - th_ * 0.5, tw, th_)
 				tx = tg.end.x + 8.0

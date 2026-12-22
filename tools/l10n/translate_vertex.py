@@ -4,6 +4,7 @@
   python tools/l10n/translate_vertex.py run ops --limit 10      # 试跑 10 条，打印用量与估价
   python tools/l10n/translate_vertex.py run ops                 # 全量（缓存在 build/l10n_work/cache_<模块>.json，断了重跑只补缺）
   python tools/l10n/translate_vertex.py csv ops                 # 合成 game/l10n/<模块>.csv（key,zh,en,source,note）
+  … run / csv 加 --keys <正则>：只管键匹配的条目。csv --keys 时已有的行一个字不动，只把 CSV 里还没有的键补进去（docs/276 §15，合约的进阶杂兵就是这样补进 enemies.csv）
 
 鉴权同 tools/imagegen/pixgen.py：gcloud 当前项目 + `gcloud auth print-access-token`，不用 API key。只用标准库。
 官方英文（en_US 原表能查到的名字、招聘合同原文）不送模型；模型输出里官方名的写法再按术语表核一遍。
@@ -116,6 +117,17 @@ def units(module):
     return u, gl, items
 
 
+def table_names(col):
+    """已提交译表里的短名：中文原文 → col 列的译文（≤ 12 字的原文键行），只进提示词作参照"""
+    import csv
+    d = {}
+    for p in sorted((ROOT / "game/l10n").glob("*.csv")):
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            if r["_source"] == "原文键" and 2 <= len(r["keys"]) <= 12 and r.get(col):
+                d[r["keys"]] = r[col]
+    return d
+
+
 def official_refs(module):
     """招募卡简介用：每名干员的官方 itemUsage / itemDesc 英文，给模型作 ref"""
     cc, ec = X.L("cn_character_table.json"), X.L("en_character_table.json")
@@ -167,6 +179,9 @@ def cmd_run(a):
     cache_p = WORK / ("cache_%s.json" % a.module)
     cache = json.load(open(cache_p, encoding="utf-8")) if cache_p.exists() else {}
     refs = official_refs(a.module)
+    if a.keys:
+        u = {z: m for z, m in u.items() if any(re.search(a.keys, k) for k in m["keys"])}
+    pool = dict(table_names("en"), **cache)   # 别的模块已定的短名也给模型作参照（新模块的缓存一开始是空的）
     todo = sorted((z for z in u if z not in cache), key=len)   # 短名先翻，长文本引用时有现成译名
     if a.limit:
         todo = todo[:a.limit]
@@ -201,7 +216,7 @@ def cmd_run(a):
                 m["ref"] = {"official_usage_zh": r.get("usage_zh"), "official_usage_en": r.get("usage"), "official_desc_zh": r.get("desc_zh"), "official_desc_en": r.get("desc")}
             ids["t%d" % i] = z
             batch.append((z, m))
-        out, um = call(build_prompt(batch, gl, cache))
+        out, um = call(build_prompt(batch, gl, pool))
         usage["in"] += um.get("promptTokenCount", 0); usage["out"] += um.get("candidatesTokenCount", 0)
         usage["think"] += um.get("thoughtsTokenCount", 0); usage["calls"] += 1
         usage["zh_chars"] += sum(len(X.CJK.findall(z)) for z in b)
@@ -223,7 +238,7 @@ def cmd_run(a):
                 bad += 1; continue
             if ph(en.replace("\\n", "\n")) != ph(z) and ph(en) != ph(z):
                 v = {"en": en, "note": "占位符不一致"} if not isinstance(v, dict) else dict(v, note=(v.get("note") or "") + "；占位符不一致")
-            cache[z] = v
+            cache[z] = pool[z] = v
         json.dump(cache, open(cache_p, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
         json.dump(usage, open(usage_p, "w", encoding="utf-8"), indent=0)
         print("  批 %d/%d：%d 条，缺 %d；累计 in %d out %d think %d" % (bi + 1, len(batches), len(b), bad, usage["in"], usage["out"], usage["think"]))
@@ -270,7 +285,8 @@ def check_term(en, zh, gl):
 def cmd_csv(a):
     import csv
     u, gl, items = units(a.module)
-    cache = json.load(open(WORK / ("cache_%s.json" % a.module), encoding="utf-8"))
+    cp0 = WORK / ("cache_%s.json" % a.module)
+    cache = json.load(open(cp0, encoding="utf-8")) if cp0.exists() else {}
     pp = WORK / ("proof_%s.json" % a.module)
     proof = json.load(open(pp, encoding="utf-8")) if pp.exists() else {}   # 第二遍校对（cmd_proof）：zh → {en, why}
     human = {}
@@ -284,6 +300,11 @@ def cmd_csv(a):
             if not z.startswith("_") and z in zhs:
                 human[z] = {"en": v, "note": "跨模块统一（review/canon.json）"}
     out = ROOT / "game/l10n" / ("%s.csv" % a.module)
+    old_rows = []
+    if a.keys:   # 只补缺：旧行原样留着，条目收窄到「键匹配且表里还没有」的
+        old_rows = list(csv.reader(open(out, encoding="utf-8")))
+        have = {r[0] for r in old_rows}
+        items = [it for it in items if re.search(a.keys, it["key"]) and it["key"] not in have]
     out.parent.mkdir(parents=True, exist_ok=True)
     stats = {"官方": 0, "暂定": 0, "模型": 0, "校对": 0, "人改": 0, "缺": 0}
     names = {}   # 本模块短名的最终译法（官方 > 人改 > 模型），查说明里「」引用是否一致
@@ -335,7 +356,7 @@ def cmd_csv(a):
                 src = "暂定" if it["official_src"].startswith("暂定") else "官方"
                 note.append(it["official_src"])
             elif zh in human:
-                h = human[zh]; en = h["en"]; src = "人改"
+                h = human[zh]; en = h["en"]; src = h.get("src", "人改")   # 官方表外查到的官方名（wiki 上的合约名）在复核表里写 "src": "官方"
                 if h.get("note"): note.append(h["note"])
             elif zh in cache:
                 v = cache[zh]
@@ -371,9 +392,16 @@ def cmd_csv(a):
                     if qe and qe.lower() not in en.lower():
                         note.append("「%s」本表译 %s，这里没对上" % (q, qe))
             stats[src] += 1
+            if a.module == "contract" and src in ("模型", "校对", "人改") and not any(n.startswith("自译") for n in note):
+                note.insert(0, "自译")
             w.writerow([it["key"], en, zh, src, "；".join(dict.fromkeys(n for n in note if n))])
             if en and (zh not in srcmap or rank.get(src, 9) < rank.get(srcmap[zh][1], 9)):
                 srcmap[zh] = (en, src)
+        # 手写的路径键（复核表里键不含中文、带 "zh" 的条目）：同一原文在某个界面要用别的译法时用，脚本里 Loc.k(键, 原文) 读（docs/276 §15）
+        for k0, h in human.items():
+            if not k0.startswith("_") and not X.CJK.search(k0) and isinstance(h, dict) and h.get("zh"):
+                w.writerow([k0, h["en"], h["zh"], h.get("src", "人改"), h.get("note", "")])
+                stats[h.get("src", "人改")] += 1
         # 原文键行：键 = 中文原文本身（Godot tr() 查不到时原样返回中文，不会出现空 key）
         taken = set()   # 已复核的 ops / enemies 原文键优先：其余模块不再重复写同一原文（TranslationServer 同键多份时取哪份不确定）
         if a.module not in ("ops", "enemies"):
@@ -381,9 +409,10 @@ def cmd_csv(a):
                 op = ROOT / "game/l10n" / (om + ".csv")
                 if op.exists():
                     taken |= {r["keys"] for r in csv.DictReader(open(op, encoding="utf-8")) if r["_source"] == "原文键"}
-        for zh, h in human.items():   # 补条：拆段后的片段等没有对应抽取条目的人改稿，也写成原文键
-            if not zh.startswith("_") and zh not in srcmap and isinstance(h, dict) and h.get("en"):
-                srcmap[zh] = (h["en"], "人改")
+        if not a.keys:
+            for zh, h in human.items():   # 补条：拆段后的片段等没有对应抽取条目的人改稿，也写成原文键
+                if not zh.startswith("_") and zh not in srcmap and isinstance(h, dict) and h.get("en") and not h.get("zh"):
+                    srcmap[zh] = (h["en"], h.get("src", "人改"))
         for zh, (en, src) in srcmap.items():
             if zh != en and zh not in taken:
                 w.writerow([zh, en, "", "原文键", src])
@@ -395,6 +424,16 @@ def cmd_csv(a):
                 if not zh.startswith("_"):
                     w.writerow(["short:" + zh, v, zh, "短版", "docs/276 §9 第 4 条"]); nshort += 1
         stats["原文键"] = len(srcmap); stats["短版"] = nshort
+    if a.keys:   # 新行插回旧表：路径键行接在旧的路径键行后面，原文键行放最后
+        new = list(csv.reader(open(out, encoding="utf-8")))[1:]
+        src_i = old_rows[0].index("_source")
+        cut = next((i for i, r in enumerate(old_rows) if r[src_i] == "原文键"), len(old_rows))
+        have = {r[0] for r in old_rows}
+        add_k = [r for r in new if r[src_i] != "原文键"]
+        add_z = [r for r in new if r[src_i] == "原文键" and r[0] not in have]
+        with open(out, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(old_rows[:cut] + add_k + old_rows[cut:] + add_z)
+        print("只补缺：路径键行 +%d，原文键行 +%d，旧行 %d 未动" % (len(add_k), len(add_z), len(old_rows) - 1))
     print(out.relative_to(ROOT), stats)
 
 
@@ -450,8 +489,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    r = sp.add_parser("run"); r.add_argument("module"); r.add_argument("--limit", type=int, default=0); r.set_defaults(f=cmd_run)
-    c = sp.add_parser("csv"); c.add_argument("module"); c.set_defaults(f=cmd_csv)
+    r = sp.add_parser("run"); r.add_argument("module"); r.add_argument("--limit", type=int, default=0); r.add_argument("--keys", default=""); r.set_defaults(f=cmd_run)
+    c = sp.add_parser("csv"); c.add_argument("module"); c.add_argument("--keys", default=""); c.set_defaults(f=cmd_csv)
     pr = sp.add_parser("proof"); pr.add_argument("module"); pr.add_argument("--limit", type=int, default=0); pr.set_defaults(f=cmd_proof)
     a = ap.parse_args(); a.f(a)
 

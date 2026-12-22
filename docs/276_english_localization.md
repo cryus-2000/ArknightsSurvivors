@@ -622,3 +622,45 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 **顺带修的（英 / 日同样受益）**：商人抬头「每购一件余货 +N%，藏品再 +M%」两段分别查表（原来后半段丢逗号查不到）；货架「源石锭 +N（按售价保底）」先译说明再替换；名字后带半角括号中文后缀（「名  (可升级)」）整段查表；图鉴羁绊条件名单先逐个译名再代入模板（原来「与%s同队」先匹配，「中至少 N 人」留中文）。
 
 **已知剩余（中低）**：藏品说明里 `{9*$pm:1}` 这类表达式占位（「每分钟 +…（10:00 约 …）」）填数后查不到整句，英 / 日 / 韩都会按拆段回退、可能留个别中文短语；「遭」单字片段（截断显示）。手机 740 宽视口下设置页右列、图鉴右栏出屏与中文相同。
+
+---
+
+## 15. 危机合约三语（12-22，分支 claude/contract-l10n，基于 main 17f87e89a）
+
+11 月三语做完以后才加的危机合约（docs/425）一直只有中文，外文玩家从入口到结算看到的全是中文。这次补齐英 / 日 / 韩，只影响 itch 版；B 站 Toy 版锁中文、不打包 `l10n/`。**中文文字和中文画面都没改**（逐像素比过，见「结果」）。
+
+**范围**：`contract_data.gd`（条目名 / 短名 / 效果 / 分组 / 主题 / 行动名，含下板条目）、`contract_screen.gd`（主页、条目板、结算、手机详情层）、标题页「危机合约」行与未开放提示、局内「限时击破」倒计时与结算击倒者（条目已下板，代码还在）、`enemies.json` 8 只进阶杂兵的名字 / 说明 / 图鉴。不翻：`@按钮` 和「警示菱 / 六角盾 / 刻印三角」（内部名）、`BOARD_SEED` 昵称（只在 Toy 版排行榜出现）、萨米主题的敌人（没上线）。
+
+**框架改动**
+- 新模块 `contract`（`game/l10n/contract.csv`，`Loc.MODULES` 加一项）。150 条不同原文 + 12 个路径键。
+- `contract_ui.gd`：`CU.txt / txt_w` 收中文原文、画时查表；`CU.line / line_w` 画已经是译文的字（折好的行、拼好的句子、路径键查到的短名），不再查第二次。`max_w` 只在外文下生效：先缩字号，再截断加「…」。
+- 带数字的句子都按整句模板查（「敌人生命 +%d%%」「另 %d 条（见左侧条目）」…），不拆段。只有「我的最高 · 总用时 10:48」「此前最高 31 · 11:40」这类由代码拼的行逐段译，分隔点日文用「・」。
+- 同一个中文在别处另有意思的，用路径键：`contract.close`（译表里「关闭」是开关的 Off）、`contract.permanent`（「常驻」在别处是效果一直在）、`contract.menu`（标题菜单放不下 Contingency Contract，英文短写 Contingency，下面小字 CONTRACT）、`contract.boss`（组名「Boss」没有汉字，`Loc.s` 不会查）、`contract.<条目>.short`（条目板的短名）。
+
+**译名来源**
+
+| 中文 | 英 | 日 | 韩 | 来源 |
+|---|---|---|---|---|
+| 危机合约 / 危机等级（合约等级） | Contingency Contract / Contingency Level | 危機契約 / 危機等級 | 위기 협약 / 위기 레벨 | 各服 `main_text`、`item_table` |
+| 最高合约等级 / 已选合约 / 已处理合约 | Highest Contingency Level / Selected Contracts / Contracts Processed | 最大危機等級 / 選択中契約 / 達成した契約 | 최고 위기 레벨 / 선택한 협약 / 처리 완료 협약 | 同上 |
+| 开始行动 / 新纪录 / 清空 / 关闭 / 排行 / 已提交 | Start / New Record / Clear / Close / Leaderboard / Submitted | 行動開始 / 新記録 / クリア / 閉じる / ランキング / 提出済 | 작전개시 / 신기록 / 비우기 / 닫기 / 랭킹 / 제출 완료 | 同上 |
+| 源石环境：活性 / 刺激 / 侵蚀 | Originium Zone: Activation / Stimulus / Erosion | 増幅：体力 / 増幅：火力 / 制限：体力減衰 | 오리지늄 환경: 활성 / 자극 / 침식 | 原作合约条目名，按效果对上（见下） |
+| 源石环境：阻抑 / 惰性 | Originium Zone: Hindrance / Inertia | 環境：阻害 / 環境：倦怠感持続 | 오리지늄 환경: 억제 / 관성 | 同上；日文只有一处来源，待进游戏核对 |
+| 反机动 | Anti-Mobility | 増幅：機動力 | 반기동（**自译**，韩服条目名没查到） | 同上 |
+| 富营养的滑动者 / 喷吐者 / 狂奔者 / 飘航者 / 收割者 | Nourished Slider / Spitter / Runner / Drifter / Reaper | 富栄養化したスライダー / スピッター / ランナー / ドリフター / リーパー | 부영양의 활주자 / 분사자 / 폭주자 / 항해자 / 수확자 | 各服 `enemy_handbook_table` |
+| 退行的奠基者 / 引痕者 / 巢涌者 | Regressed Founder / Brandguider / Swarmcaller | 退行したファウンダー / スプレッダー / ミキサー | 퇴행의 정초자 / 인도자 / 소용자 | 同上 |
+
+- 合约条目名不在客户端数据表里，来自 wiki 与攻略站：英 [arknights.wiki.gg Module:Contract/data](https://arknights.wiki.gg/wiki/Module:Contract/data)、日 [gamewith](https://gamewith.jp/arknights/article/show/228041) / [gameline](https://gameline.jp/arknights/crisiscontract12/) / [wikiru](https://arknights.wikiru.jp/)、韩 [나무위키 위기 협약](https://namu.wiki/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 与攻略视频。日服的叫法和中文不是直译（「活性」= 増幅：体力），按效果对上，不直译。
+- 其余条目名、全部效果句和界面句子都是自译，`_note / _ja_note / _ko_note` 标「自译」。行动名按官方格式自拟：「潮汐」行动 = Operation Tidewater / 作戦コード「潮汐」 / 타이드워터 작전（英文跟徽记图上的字标 TIDEWATER 走）。
+
+**工具**
+- `extract.py` 加模块 `contract`；`translate_vertex.py csv --keys <正则>`、`translate_ja.py / translate_ko.py csv --only <模块> --fill` 只补新行，旧行一个不动（enemies.csv 只加 46 行、0 删）。
+- 审校表（`tools/l10n/review/*.json`）的值可以是 `{"ja": …, "note": …}`，写明出处；带路径键的条目优先于「不含汉字就照抄英文」的规则。
+- `make_ja_font.py` 的取字规则改了：不再把 `ui_fallback.otf` 已有的字从 `ui_ja.otf` 里省掉。假名后来进了 `ui_fallback`，按旧规则重建会丢假名，而 `serif.ttf` 的日文回退只挂了 `ui_ja`（选主题页会缺字）。`ui_ja.otf` 809 字 310 KiB，`ui_ko.otf` 936 字 129 KiB。
+
+**排版（只在外文下生效，中文分支不变）**
+- 条目板：短名 13 号放不下改两行 12 号；「危机等级」排两行；说明框的状态字（等级暂定 / 待数据）挪到框底，说明从 14 号缩到最小 11 号；已选栏先缩字号再写「另 N 条」，分数牌不再粘在一起。
+- 主页：队长 / 通关日期 / 总用时改成单列，长名（Skadi the Corrupting Heart）排两行。徽记 280 档贴图里画着中文「潮汐」行动，外文跳过那一块，只画图形、#1 和拉丁字标，不另出图。
+- 结算：敌人组选满 8 条时加高分组块，不压排行；手机详情层两排按条数分高度；手机雷达放不下「组名 数值」一行时，数值放到组名下面。
+- 标题行：未开放条件放到第二行；手机上名字给等级数字让位。
+

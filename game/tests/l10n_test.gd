@@ -2,11 +2,15 @@ extends Node
 ## 本地化快检（docs/276 §10）：
 ##   ① 英文模式：原文键 / 路径键 / 模板（填过数的句子）/ 短版查得到；查不到原样返回中文，不出空串、不出裸 key；
 ##   ② 20 名干员 load_def 后：说明类长文本换成英文且没有残留 {$…} 占位；名字（ID）仍是中文，显示时 Loc.s 能译；
-##   ③ 切回中文：load_def 与 Loc.s 都是原文，和不接本地化时一字不差。
+##   ③ 切回中文：load_def 与 Loc.s 都是原文，和不接本地化时一字不差；
+##   ④ 危机合约（docs/276 §15）：条目、界面句子、强化个体三语都有译文，数字不丢，条目名和说明框放得下。
 ## 全部通过打印 "L10N TEST failures=0"
 const Loc = preload("res://scripts/core/loc.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const UI_S = preload("res://scripts/ui.gd")
+const CD = preload("res://scripts/screens/contract_data.gd")
+const CU = preload("res://scripts/screens/contract_ui.gd")
+const ContractScreen = preload("res://scripts/screens/contract_screen.gd")
 
 var n := 0
 var fails := 0
@@ -48,6 +52,64 @@ func _has_kana(t: String) -> bool:
 		if c >= 0x3041 and c <= 0x30ff:
 			return true
 	return false
+
+
+## 危机合约里代码拼数字的句子（screens/contract_screen.gd、hud_bars.gd、run_stats.gd、title.gd）：照实际会出现的样子填好
+const CC_LINES := ["危机合约", "进入合约", "未开放", "最高合约等级", "合约刻度", "未挑战", "不带局外成长", "通关常规难度一次后开放", "危机合约在通关一次常规难度后开放",
+	"通关常规后开放", "最高等级", "水月 · 常驻合约", "水月 · 条目板", "水月全程", "底板固定常规 · 条目 22 条", "上次合约 · 合约等级 31", "9 条条目 · 进入后可沿用或修改",
+	"本主题最佳", "已选合约", "9 条", "不选任何条目也能出发（算一局常规）", "另 15 条（见左侧条目）", "超过 25 级后", "数值类效果按比例减弱", "开始行动", "清空",
+	"带 Ⅱ 级通关后解锁", "合约完成", "行动失败", "新纪录", "不计入纪录", "此前最高 31", "本主题最高 31", "本主题首个纪录", "已处理合约 9 条", "点格子看详情",
+	"剩余生命", "总用时", "通关日期", "本局贡献", "占比", "参与击杀", "再次作战", "我的纪录", "暂无通关纪录", "全服排行在 B站版",
+	"限时击破 · 剩余 2:59", "最终 Boss 登场后 3:00 内未击破"]
+## 译文和原文同形的日文
+const CC_JA_SAME := ["源石残留"]
+
+func _contract_check(tag: String) -> void:
+	var zhs: Array = CC_LINES.duplicate()
+	for g in CD.GROUPS:
+		if _has_cjk(g):
+			zhs.append(g)
+	for th in CD.THEMES:
+		zhs.append_array([CD.THEMES[th].name, CD.THEMES[th].op])
+		for e in CD.entries(th) + CD.SHELVED:
+			zhs.append_array([e.name, e.short])
+			zhs.append_array(e.fx)
+	var num := RegEx.create_from_string("[0-9]+")
+	var bad := []
+	for z in zhs:
+		var t := Loc.s(z)
+		if (t == z and not (Loc.ja() and CC_JA_SAME.has(z))) or (not Loc.ja() and _has_cjk(t)) or t.contains("%d") or t.contains("%s"):
+			bad.append("%s → %s" % [z, t])
+			continue
+		var left: Array = num.search_all(t).map(func(m): return m.get_string())
+		for m in num.search_all(z):
+			if not left.has(m.get_string()):
+				bad.append("数字 %s 丢了：%s → %s" % [m.get_string(), z, t])
+			left.erase(m.get_string())
+	ok(bad.is_empty(), "%s合约文字 %d 条里有 %d 条没译好：%s" % [tag, zhs.size(), bad.size(), "；".join(bad.slice(0, 4))])
+	for id in ["slider", "spitter", "runner", "floater", "reaper", "founder", "tracer", "nest"]:
+		for f in ["name", "gallery"]:
+			var t := Loc.k("enemy.%s_adv.%s" % [id, f], "")
+			ok(t != "" and (_has_kana(t) if Loc.ja() else not _has_cjk(t)), "%s强化个体 %s_adv.%s → %s" % [tag, id, f, t.left(40)])
+	# 条目名 82 宽：12 号一行或两行放得下；说明框 176 × 258：最多缩到 11 号
+	var sc = ContractScreen.new()
+	sc.font = load("res://fonts/ui.ttf")
+	var wide := []
+	for th in CD.THEMES:
+		for e in CD.entries(th):
+			var nm: String = sc._short(e)
+			if CU.line_w(sc.font, nm, 12) > 82.0:
+				var ls: Array = UI_S._wrap_lines(sc.font, nm, 12, 82.0)
+				if ls.size() != 2 or CU.line_w(sc.font, ls[0], 12) > 82.0 or CU.line_w(sc.font, ls[1], 12) > 82.0:
+					wide.append(nm)
+			var pf: Array = sc._paras(e.fx, 176.0, 14, 20.0, 10.0, 258.0)
+			var h := 0.0
+			for ls in pf[2]:
+				h += float(pf[1]) * ls.size() + 10.0
+			if h > 258.0:
+				wide.append("%s 说明 %d 高" % [nm, h])
+	sc.free()
+	ok(wide.is_empty(), "%s合约条目放不下：%s" % [tag, "；".join(wide)])
 
 
 func _texts(node, field: String, out: Array) -> void:
@@ -118,6 +180,8 @@ func run() -> void:
 	print("L10N 干员长文本 %d 条，仍是中文 %d 条（未翻的模块回退中文属正常）" % [total, cjk_left])
 	ok(cjk_left * 10 < total, "干员长文本英文覆盖率 ≥ 90%%（仍中文 %d / %d）" % [cjk_left, total])
 
+	_contract_check("英文")
+
 	# 日文（docs/276 §13）：官方名按日服、缺条退英文、说明换日文无残留占位、Toy 锁中文
 	ok(Loc.resolve("ja", true) == "zh", "语言锁：Toy 版切不到日文")
 	ok(Loc.resolve("ja", false) == "ja", "不锁时手动选日文生效")
@@ -151,6 +215,7 @@ func run() -> void:
 	ok(jleft == 0, "日文说明里残留 {$…} 占位 %d 条" % jleft)
 	print("L10N 日文 干员长文本 %d 条，含假名 %d 条" % [jtotal, jkana])
 	ok(jkana * 10 >= jtotal * 9, "干员长文本日文覆盖率 ≥ 90%%（含假名 %d / %d）" % [jkana, jtotal])
+	_contract_check("日文")
 
 	# 韩文（docs/276 §14）：官方名按韩服、缺条退英文、说明换韩文无残留占位、Toy 锁中文、按词断行
 	ok(Loc.resolve("ko", true) == "zh", "语言锁：Toy 版切不到韩文")
@@ -185,6 +250,7 @@ func run() -> void:
 	ok(kleft == 0, "韩文说明里残留 {$…} 占位 %d 条" % kleft)
 	print("L10N 韩文 干员长文本 %d 条，含韩文 %d 条" % [ktotal, khan])
 	ok(khan * 10 >= ktotal * 9, "干员长文本韩文覆盖率 ≥ 90%%（含韩文 %d / %d）" % [khan, ktotal])
+	_contract_check("韩文")
 	# 按词断行：窄宽度折行后，每行首尾都落在空格处（原文按空格切出的词一个都不被拆开）
 	var kf: Font = load("res://fonts/ui.ttf")
 	var ks := Loc.s("水月") + " 공격력이 증가하고 적에게 지속적으로 피해를 입힌다"

@@ -1,5 +1,6 @@
 """日文回退字体 game/l10n/ui_ja.otf（docs/276 §13）：界面字体 ui.ttf（Noto Sans CJK SC 子集）没有假名和日文新字体（戦 / 撃 / 歩 …）。
-从 Noto Sans JP Bold（SIL OFL 1.1，github.com/notofonts/noto-cjk，与 ui.ttf 同族同字重）只取「日文文本用到、发行包 ui.ttf 子集与 ui_fallback.otf 都没有」的字。
+从 Noto Sans JP Bold（SIL OFL 1.1，github.com/notofonts/noto-cjk，与 ui.ttf 同族同字重）只取「日文文本用到、发行包 ui.ttf 子集没有」的字
+（ui_fallback.otf 有的也收：serif.ttf 切到日文后的回退链只有 ui_ja，没有 ui_fallback；docs/276 §15）。
 放在 game/l10n/ 下：B站 Toy 包整个不带 l10n（export_web --toy），只有 itch 包有。loc.gd 切到日文时才 load、挂到 ui.ttf / serif.ttf 的 fallbacks 末尾。
 
   python tools/l10n/make_ja_font.py [NotoSansJP-Bold.otf 路径]     # 生成（缺省 build/fonts_src/NotoSansJP-Bold.otf）
@@ -41,13 +42,15 @@ def ja_text(game=GAME):
     return {c for c in chars if ord(c) > 0x7F and not c.isspace()}
 
 
-def _have(game=GAME):
-    """发行包里日文模式能用的字：ui.ttf 子集（按运行时文本）∪ ui_fallback.otf"""
+def _have(game=GAME, fallback=True):
+    """发行包里日文模式能用的字：ui.ttf 子集（按运行时文本）∪ ui_fallback.otf（fallback=False 时不算它）"""
     from fontTools.ttLib import TTFont
     import release_slim
     ui = os.path.join(game, "fonts", "ui.ttf")
     cm = TTFont(ui).getBestCmap()
     kept = {c for c in release_slim.font_chars(game, ui) if ord(c) in cm}
+    if not fallback:
+        return kept
     fb = {chr(c) for c in TTFont(os.path.join(game, "fonts", release_slim.FALLBACK_FONT)).getBestCmap()}
     return kept | fb
 
@@ -67,7 +70,7 @@ def missing(game=GAME):
 def build(src):
     import release_slim
     from fontTools.ttLib import TTFont
-    need = ja_text() - _have()
+    need = ja_text() - _have(fallback=False)   # 假名后来进了 ui_fallback（B站排行昵称），照旧减掉的话主题选择页的衬线日文会缺假名
     cm = TTFont(src).getBestCmap()
     gap = sorted(c for c in need if ord(c) not in cm)
     data = release_slim.subset_bytes(src, need | set("田囗"))   # 田囗：FreeType 自动微调的标准字（同 release_slim AUTOHINT_CHARS）
