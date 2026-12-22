@@ -295,6 +295,20 @@ class RingCanvas:
 		return [v, k]
 
 
+## 接住 draw_rect，按 2 世界像素一格记下每格依次叠了哪些颜色
+class RectCells:
+	extends RefCounted
+	var at := {}
+	var n := 0
+
+	func draw_rect(r: Rect2, c: Color, _filled := true, _w := -1.0) -> void:
+		n += 1
+		for y in roundi(r.size.y / 2.0):
+			for x in roundi(r.size.x / 2.0):
+				var k := Vector2i(roundi(r.position.x / 2.0) + x, roundi(r.position.y / 2.0) + y)
+				at[k] = at.get(k, "") + "%.3f %.3f %.3f %.3f;" % [c.r, c.g, c.b, c.a]
+
+
 func check_ring_mesh() -> void:
 	const SK := preload("res://scripts/render/fx_pxplane_sk.gd")
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
@@ -345,6 +359,45 @@ func check_ring_mesh() -> void:
 		for i in mini(a.size(), b.size()):
 			worst = maxf(worst, absf(_ell(a[i]) - _ell(b[i])))
 		ok(a.size() == b.size() and worst < 2.6, "zone %s: turned mesh stays on the same ellipse (%d vs %d, %.2f)" % [st, a.size(), b.size(), worst])
+	# 连携「歌声」：两圈反着转，同样比到圆心的距离
+	var calls: Array = []
+	for old in [1, 0]:
+		px.g.opt_old = old
+		cv.got = []
+		cv.put = []
+		SK._sk_draw_gd(px, cv, null, {"skr": "song", "c": Vector2(41.3, 17.9), "r": 230.0, "t0": px.g.t - 2.8})
+		calls.append([_join(cv.got if old == 1 else cv.put), cv.put.size()])
+	var far := 0.0
+	for i in mini(calls[0][0][0].size(), calls[1][0][0].size()):
+		far = maxf(far, absf(_ell(calls[0][0][0][i]) - _ell(calls[1][0][0][i])))
+	ok(calls[0][1] == 0 and calls[1][1] == 2 and calls[0][0][0].size() == calls[1][0][0].size() and far < 2.6, "song rings are two turned meshes: %.2f" % far)
+	# 红光柱、水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样
+	for f in 8:
+		for w in [3, 5, 9, 11]:
+			for h in [6.0, 30.0, 96.0]:
+				var res2: Array = []
+				for old in [1, 0]:
+					px.g.opt_old = old
+					px.g.glow_next = []
+					px._emit_n = 0
+					var cells := RectCells.new()
+					SK._sk_pillar(px, cells, Vector2(40, 200), w, h, f)
+					SK._sk_column(px, cells, Vector2(140, 200), w, h, SK.SK_B, f)
+					res2.append([cells.at, str(px.g.glow_next), cells.n])
+				ok(res2[0][0] == res2[1][0] and res2[0][1] == res2[1][1] and res2[1][2] <= res2[0][2], "light pillar width %d height %d beat %d covers the same cells" % [w, h, f])
+	for f in 2:
+		for t in [0, 2]:
+			var glow: Array = []
+			for old in [1, 0]:
+				px.g.opt_old = old
+				px.g.glow_next = []
+				px._emit_n = 0
+				SK._sk_draw_up(px, cv, {"skr": "note", "c": Vector2(60, 40), "tier": t, "t0": px.g.t - float(f) / 15.0})
+				var g2: Array = px.g.glow_next.map(func(e): return str(e))
+				g2.sort()
+				glow.append(g2)
+			ok(glow[0] == glow[1] and not glow[0].is_empty(), "note beat %d tier %d: same glow points" % [f, t])
+	px.g.opt_old = 0
 	# 上限：换着半径画，存的张数到顶就丢最早的，丢下来的留到下一帧
 	for i in SK.SK_MESH_MAX + 40:
 		SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 40.0 + 2.0 * i, "t0": px.g.t})
