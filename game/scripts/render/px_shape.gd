@@ -9,6 +9,7 @@ extends RefCounted
 ##   cross    像素十字闪（白芯 + 本色臂）
 ## 「pxring」「pxblast」两种 g.fx 特效走 draw_fx（world_fx_draw 转发）。
 
+const PxCells = preload("res://scripts/render/px_cells.gd")
 const G := 2.0
 
 
@@ -57,51 +58,37 @@ static func ring(ci, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot 
 		block(ci, p + Vector2(cos(a) * r, sin(a) * r * sy), ss, col)
 
 
-## ring 的快速写法（docs/444，OPT_NESTAURA）：同一组方块、同一次序，不逐块 draw_rect，而是写成三角形追加进 tb（render/tri_batch.gd），
-## 调用方在原来那批 draw_rect 的位置一次提交。角度表 TAU × (i + 0.25 × _h(seed + i)) / n 按 (seed, n) 缓存（与原算式逐位相同，
-## 只是把 rot 之外的部分先算好）；方块位置 = block() 同一算式（snap(p + 偏移 − 半边)），矩形三角形点序同 TriBatch.rect
-static var _ang := {}
+## ring 的快速写法（OPT_NESTAURA，docs/444、docs/449 §12）：同一组方块、同一次序，整圈一次提交。各块的方向只跟 (seed, 段数, gap) 有关，存着；
+## 转动、半径、圆心合成一次变换。返回的左上角没对齐：世界层画布上 1 像素 = 2 世界像素，往左上挪 1 以后盖住的正是 snap 往下取整那一格；
+## 画质「低」没有这张画布（lo = false），照旧逐块对齐
+static var _dir := {}
 
-static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot := 0.0, gap := 3, seed := 0) -> void:
+static func ring_tl(p: Vector2, r: float, ss: float, lo: bool, sy: float, rot: float, gap: int, seed: int) -> PackedVector2Array:
+	var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
+	var key := Vector3i(seed, n, gap)
+	var u = _dir.get(key)
+	if u == null:
+		if _dir.size() > 2048:   # 往里收的那圈段数一直在变，几只巢同时在场要几百份；一份约 0.5 KB
+			_dir.clear()
+		u = PackedVector2Array()
+		for i in n:
+			if gap <= 0 or i % gap != gap - 1:
+				u.append(Vector2.from_angle(TAU * (float(i) + 0.25 * _h(seed + i)) / float(n)))
+		_dir[key] = u
+	var x := Vector2.from_angle(rot) * r
+	var at: Vector2 = p - Vector2(ss, ss) * 0.5
+	var tl: PackedVector2Array = Transform2D(Vector2(x.x, x.y * sy), Vector2(-x.y, x.x * sy), at - Vector2.ONE if lo else at) * (u as PackedVector2Array)
+	if not lo:
+		for i in tl.size():
+			tl[i] = snap(tl[i])
+	return tl
+
+
+static func ring_quads(ci: RID, p: Vector2, r: float, s: float, col: Color, lo: bool, sy := 1.0, rot := 0.0, gap := 3, seed := 0) -> void:
 	if r < 2.0:
 		return
-	var ss: float = _sz(s)
-	var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
-	var key := Vector2i(seed, n)
-	var base = _ang.get(key)
-	if base == null:
-		if _ang.size() > 512:
-			_ang.clear()
-		base = PackedFloat64Array()
-		base.resize(n)
-		for i in n:
-			base[i] = TAU * (float(i) + 0.25 * _h(seed + i)) / float(n)
-		_ang[key] = base
-	var pts := PackedVector2Array()
-	pts.resize(n * 6)
-	var k := 0
-	var hs := Vector2(ss, ss) * 0.5
-	for i in n:
-		if gap > 0 and i % gap == gap - 1:
-			continue
-		var a: float = rot + base[i]
-		var q: Vector2 = p + Vector2(cos(a) * r, sin(a) * r * sy) - hs
-		var a0 := Vector2(floorf(q.x / G) * G, floorf(q.y / G) * G)
-		var b0: Vector2 = a0 + Vector2(ss, ss)
-		pts[k] = a0
-		pts[k + 1] = Vector2(b0.x, a0.y)
-		pts[k + 2] = b0
-		pts[k + 3] = a0
-		pts[k + 4] = b0
-		pts[k + 5] = Vector2(a0.x, b0.y)
-		k += 6
-	if k == 0:
-		return
-	pts.resize(k)
-	var cs := PackedColorArray()
-	cs.resize(k)
-	cs.fill(col)
-	tb.tris(pts, cs)
+	var tl: PackedVector2Array = ring_tl(p, r, _sz(s), lo, sy, rot, gap, seed)
+	PxCells.quads(ci, tl, PxCells.solid(tl.size(), col), _sz(s))
 
 
 ## 像素折线：沿每段每 step 放一块边长 s 的方块

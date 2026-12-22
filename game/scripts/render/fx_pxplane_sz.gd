@@ -8,6 +8,7 @@ extends RefCounted
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
 
 const F := [Color("#2e2618"), Color("#5e4e34"), Color("#9a8058"), Color("#ccae78"), Color("#e8d4a8"), Color("#fbf1d8"), Color("#ffffff")]   # 淡米金：取色 PRTS 立绘尾巴 / 头发（docs/271 §1）
 const P := [Color("#2e2a24"), Color("#5a5448"), Color("#9a9282"), Color("#d8d0c0"), Color("#fffaf0")]
@@ -225,11 +226,18 @@ func draw_floor(o) -> void:
 		var mode: int = 2 if float(sz.haze_t) > 0.0 else (1 if _sz()._h4_warm(o, fl) else 0)
 		var c0: Vector2 = Pxp._snap(o.pos + Vector2(0, 4))
 		var ring: Array = _aura_px(int(round(rad * 0.5)), int(floor(g.t * 15.0)), mode)
-		if cv.active and not (g.opt_old & g.OPT_SZAURA):   # 整组展开好的矩形平移后一次接到批尾（docs/287 §3 ④）；圆心在 2 像素格上，顶点与逐个 draw_rect 逐位相同
-			if _ring_q_key != _ring_key:
-				_ring_q_key = _ring_key
-				_ring_q = _aura_quads(ring, px)
-			cv.add_quads(Transform2D(0.0, c0) * (_ring_q[0] as PackedVector2Array), _ring_q[1])
+		if cv.active and cv.mesh_ok() and not (g.opt_old & g.OPT_SZAURA):   # 两拍才变一次的圈存成网格，每帧只平移（docs/449 §12）；圆心在 2 像素格上，和逐个 draw_rect 盖的格子相同
+			_ring_old = null
+			if _ring_m_key != _ring_key:
+				_ring_m_key = _ring_key
+				_ring_old = _ring_m
+				var tl := PackedVector2Array()
+				var cs := PackedColorArray()
+				for q in ring:
+					tl.append(Vector2(q[0], q[1]) * px)
+					cs.append(q[2])
+				_ring_m = PxCells.mesh_of(tl, cs, px)
+			cv.put_mesh(_ring_m, Transform2D(0.0, c0))
 		else:
 			for q in ring:
 				cv.draw_rect(Rect2(c0 + Vector2(q[0], q[1]) * px, Vector2(px, px)), q[2])
@@ -253,31 +261,9 @@ func draw_over(_o) -> void:
 	pass
 
 
-var _ring_q_key := ""
-var _ring_q: Array = []
-
-## 光域像素 → 以圆心为原点、已展开的矩形三角形（点序同 batch_canvas._quad）与逐点颜色
-func _aura_quads(ring: Array, px: float) -> Array:
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	pts.resize(ring.size() * 6)
-	cols.resize(ring.size() * 6)
-	var k := 0
-	for q in ring:
-		var p0: Vector2 = Vector2(q[0], q[1]) * px
-		var p1: Vector2 = p0 + Vector2(px, 0.0)
-		var p2: Vector2 = p0 + Vector2(px, px)
-		var p3: Vector2 = p0 + Vector2(0.0, px)
-		pts[k] = p0
-		pts[k + 1] = p1
-		pts[k + 2] = p2
-		pts[k + 3] = p0
-		pts[k + 4] = p2
-		pts[k + 5] = p3
-		for j in 6:
-			cols[k + j] = q[2]
-		k += 6
-	return [pts, cols]
+var _ring_m_key := ""
+var _ring_m: ArrayMesh
+var _ring_old: ArrayMesh   # 刚换下来的，留到下一次画再放：清画布之前引擎还记着它
 
 
 func _aura_px(R: int, bt: int, mode: int) -> Array:
