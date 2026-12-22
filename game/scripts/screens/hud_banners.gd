@@ -121,33 +121,86 @@ func _dodge(vs: Vector2, edge: Vector2, rad: float, m: float) -> Vector2:
 
 ## 屏外指示收拾（docs/451 §2.4，ui/hud_tidy，缺省 0 = 关；1 / 2 开）：后期磁铁一颗一个圈、互不避让，常常三四个叠在顶部计时上，宝箱指示又压在磁铁上。
 ## 开着时：同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、右上源石锭与按钮、声呐、触屏按键）。
-## 商人 / Boss / 鸭爵照旧自己找位置，只把占的地方记下来给后面的让
+## 商人 / Boss / 鸭爵照旧自己找位置，只把占的地方记下来；然后依次排灯标、宝箱、磁铁
 var _tidy := false
-var _placed: Array = []            # 这一帧已经画了的指示占的矩形
+var _placed: Array = []            # 这一帧已经占了的矩形
+var _tidy_at := {}                 # 目标的世界坐标 → [上一帧定的位置, 上一帧画在哪]
+var _tidy_now := {}
+var _bcn_at := {}                  # 灯标的世界坐标 → 这一帧它的指示放哪
 
 func ptr_begin(vs: Vector2) -> void:
 	_placed.clear()
 	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2] and not (g.opt_old & 72057594037927936)   # OPT_ART451
-	if _tidy:
-		_placed = _obstacles(vs)
-		_placed.append(Rect2(vs.x - 330.0, 0.0, 330.0, 66.0))   # 右上：源石锭 / 藏品 / 暂停 / 倍速
+	if not _tidy:
+		return
+	_tidy_at = _tidy_now
+	_tidy_now = {}
+	_bcn_at.clear()
+	_placed = _obstacles(vs)
+	var P: Dictionary = h.v2.plates(vs)   # 右上：倍速 / 暂停 / 属性三块小牌 + 左边那行藏品和源石锭
+	for k in P:
+		if P[k] is Rect2:
+			_placed.append((P[k] as Rect2).grow(4.0))
+	_placed.append(h.v2.rt_box if h.v2.rt_box.has_area() else Rect2(float(P.left) - 200.0, 0.0, 200.0, float(P.y) + 40.0))
 
 
-## 沿所在的屏幕边找第一个不压别人的位置，记下来。half = 占位半宽，up / down = 圆心上下各占多少
-func _tidy_place(vs: Vector2, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
-	var side_lr: bool = absf(e0.x - vs.x / 2.0) / vs.x > absf(e0.y - vs.y / 2.0) / vs.y
-	var tn: Vector2 = Vector2(0, 1) if side_lr else Vector2(1, 0)
-	var lo := Vector2(m, m)
-	var hi := vs - Vector2(m, m + _console_lift(vs))
+func _taken(bx: Rect2) -> bool:
+	for o in _placed:
+		if (o as Rect2).intersects(bx):
+			return true
+	return false
+
+
+## 离原位最近、又不压别人的位置，记下来。half = 占位半宽，up / down = 圆心上下各占多少；key = 目标的世界坐标。
+## 候选：原位、挡路矩形朝屏幕里的那一侧，以及这几条线上每个挡路矩形的左右（上下）两侧。不按固定步长试：电脑上计时块和右上那行之间
+## 只比一个宝箱宽十几像素，按步长试会时有时无。上一帧的位置便宜 TIDY_STICK 像素，换位置时滑过去，不来回闪
+const TIDY_STICK := 70.0
+
+
+func _tidy_place(vs: Vector2, key: Vector2, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
+	var side: bool = absf(e0.x - vs.x / 2.0) / vs.x > absf(e0.y - vs.y / 2.0) / vs.y   # 落在左右边：上下挪
+	var was: Array = _tidy_at.get(key, [])   # [上一帧定的位置, 上一帧画在哪]
 	var out := e0
-	for st in 27:
-		var p: Vector2 = (e0 + tn * 24.0 * float((st + 1) / 2) * (1.0 if st % 2 == 1 else -1.0)).clamp(lo, hi)
-		var bx := Rect2(p.x - half, p.y - up, half * 2.0, up + down)
-		if not _placed.any(func(o): return (o as Rect2).intersects(bx)):
-			out = p
-			break
+	if _taken(Rect2(e0.x - half, e0.y - up, half * 2.0, up + down)):
+		var ins: Array = Cfg.hud_ins()
+		var lo := Vector2(m + float(ins[0]) - 1.0, m + float(ins[1]) - 1.0)
+		var hi := Vector2(vs.x - m - float(ins[2]) + 1.0, vs.y - m - float(ins[3]) - _console_lift(vs) + 1.0)
+		var lines: Array = [e0]
+		for o in _placed:
+			var r: Rect2 = o
+			if side and r.position.y < e0.y + down and r.end.y > e0.y - up:
+				lines.append(Vector2((r.end.x + half + 1.0) if e0.x < vs.x / 2.0 else (r.position.x - half - 1.0), e0.y))
+			elif not side and r.position.x < e0.x + half and r.end.x > e0.x - half:
+				lines.append(Vector2(e0.x, (r.end.y + up + 1.0) if e0.y < vs.y / 2.0 else (r.position.y - down - 1.0)))
+		lines.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(e0) < (b as Vector2).distance_squared_to(e0))
+		var best := INF
+		for b in lines:
+			if best < (b as Vector2).distance_to(e0) - TIDY_STICK:
+				break
+			var cand: Array = [b]
+			for o in _placed:
+				var r: Rect2 = o
+				if side and r.position.x < b.x + half and r.end.x > b.x - half:
+					cand.append(Vector2(b.x, r.position.y - down - 1.0))
+					cand.append(Vector2(b.x, r.end.y + up + 1.0))
+				elif not side and r.position.y < b.y + down and r.end.y > b.y - up:
+					cand.append(Vector2(r.position.x - half - 1.0, b.y))
+					cand.append(Vector2(r.end.x + half + 1.0, b.y))
+			for c in cand:
+				var cost: float = (c as Vector2).distance_to(e0)
+				if not was.is_empty() and (was[0] as Vector2).distance_to(c) < 60.0:
+					cost -= TIDY_STICK
+				if cost < best and c.x >= lo.x and c.x <= hi.x and c.y >= lo.y and c.y <= hi.y and not _taken(Rect2(c.x - half, c.y - up, half * 2.0, up + down)):
+					best = cost
+					out = c
 	_placed.append(Rect2(out.x - half, out.y - up, half * 2.0, up + down))
-	return out
+	var at := out
+	if not was.is_empty():
+		at = (was[1] as Vector2).lerp(out, 1.0 - exp(-14.0 * g.get_process_delta_time()))
+		if at.distance_to(out) < 1.0:
+			at = out
+	_tidy_now[key] = [out, at]
+	return at
 
 
 ## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 个数], …]，按离队长近的先
@@ -220,6 +273,8 @@ func _preview_line(at: Vector2, vs: Vector2) -> void:
 	var w := 320.0
 	var x: float = clampf(at.x - w / 2.0, 8.0, vs.x - w - 8.0)
 	var y: float = clampf(at.y, 24.0, vs.y - 8.0 - _console_lift(vs))
+	if _tidy:
+		_placed.append(Rect2(x, y - 16.0, w, 20.0))
 	UI.text(g.hud, g.font, Vector2(x, y), pv, 13, Color(1.0, 0.9, 0.6), HORIZONTAL_ALIGNMENT_CENTER, w, 3)
 
 
@@ -258,13 +313,14 @@ func draw_chest_pointers(vs: Vector2, ct: Transform2D) -> void:
 	var tx: Texture2D = g.tex.get("chest")
 	var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
 	if _tidy:
+		_beacons_tidy(vs, ct)   # 灯标最要紧，先占位置；画还在 draw_beacon_pointers
 		var cps: Array = []
 		for it in g.gems:
 			if not it.dead and it.kind == "chest" and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (it.pos as Vector2)):
 				cps.append(it.pos)
 		for q in _tidy_groups(vs, ct, cps, 52.0, 130.0):
 			var up: bool = (q[0] as Vector2).y > vs.y / 2
-			var ed: Vector2 = _tidy_place(vs, q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
+			var ed: Vector2 = _tidy_place(vs, q[1], q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
 			_chest_ptr(ed, ct * (q[1] as Vector2), tx, pulse)
 			UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2] if q[2] > 1 else ""), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
 		_magnets_tidy(vs, ct, pulse)
@@ -327,7 +383,7 @@ func _magnets_tidy(vs: Vector2, ct: Transform2D, pulse: float) -> void:
 		if not m.dead and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
 			ps.append(m.pos)
 	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0):
-		var ed: Vector2 = _tidy_place(vs, q[0], 44.0, 34.0, 34.0, 34.0)
+		var ed: Vector2 = _tidy_place(vs, q[1], q[0], 44.0, 34.0, 34.0, 34.0)
 		_magnet_ptr(ed, ct * (q[1] as Vector2), MagnetDraw.tex(), pulse)
 		if q[2] > 1:
 			UI.text(g.hud, g.font, ed + Vector2(8, 24), "×%d" % q[2], 13, Color(0.95, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
@@ -487,6 +543,19 @@ func draw_field_wave(vs: Vector2) -> void:
 		break
 
 
+func _beacons_tidy(vs: Vector2, ct: Transform2D) -> void:
+	var bs = g.get("beacons")
+	if not (bs is Array):
+		return
+	for b in bs:
+		var bp: Vector2 = b.get("pos", Vector2.ZERO)
+		if b.get("lit", false) or Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(ct * bp):
+			continue
+		var e0: Vector2 = _edge(vs, ct * bp, 64.0)
+		var up: bool = e0.y > vs.y / 2
+		_bcn_at[bp] = _tidy_place(vs, bp, e0, 64.0, 44.0, 48.0 if up else 38.0, 38.0 if up else 48.0)
+
+
 ## 未点燃的灯标在屏幕外：边缘暖金小圈 + 箭头 +「灯标 Nm」（同商人 / 祭坛指示）；
 ## 在画面内（10-28 用户「灯塔还没被激活时加提醒」）：灯标头顶一个小琥珀箭头上下轻跳，主控进了光圈或点燃后不画
 func draw_beacon_pointers(vs: Vector2, ct: Transform2D) -> void:
@@ -510,6 +579,8 @@ func draw_beacon_pointers(vs: Vector2, ct: Transform2D) -> void:
 		var c := vs / 2.0
 		var d := (sp - c).normalized()
 		var edge: Vector2 = _edge(vs, sp, 64.0)
+		if _tidy:
+			edge = _bcn_at.get(b.get("pos", Vector2.ZERO), edge)
 		d = (sp - edge).normalized()
 		var col := Color(1.0, 0.78, 0.42)
 		h._hb.circle(edge, 20.0, Color(0.06, 0.05, 0.03, 0.85), 24)

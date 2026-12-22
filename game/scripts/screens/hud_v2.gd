@@ -348,6 +348,9 @@ func plates(vs: Vector2) -> Dictionary:
 	return out
 
 
+var rt_box := Rect2()   # 藏品 + 源石锭那一行上次画到哪（屏外指示收拾时让开它；这一层有缓存，不一定每帧重画）
+
+
 func right_top(vs: Vector2) -> void:
 	var P: Dictionary = plates(vs)
 	var RY: float = float(P.y) - 12.0   # 跟右上小牌同一行（触屏让开系统顶部边距 / 胶囊；桌面 = RT_Y）
@@ -386,6 +389,7 @@ func right_top(vs: Vector2) -> void:
 	else:
 		cap(Vector2(ix, RY + 9), "INGOT", 6.5, UI.GREEN)
 	big(Vector2(ix, RY + (40 if tch else 34)), str(g.ingots), bf)
+	rt_box = Rect2(ix - 8.0, 0.0, right - ix + 8.0, RY + (46.0 if tch else 40.0))
 	# 小牌：深底细边；倍速 ≠ 1 时反白（纸白）提醒「现在是快进」
 	var lab: String = PlayClock.current_label()
 	var fast: bool = PlayClock.current_speed() != 1.0

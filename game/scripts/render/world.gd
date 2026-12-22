@@ -514,7 +514,8 @@ func draw_world() -> void:
 	wtexts.clear()
 	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	FxU.on = fxu
-	wt_on = g.optical_on and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
+	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）
 	if _lr_ab > 0 and Engine.get_process_frames() % _lr_ab == 0:
