@@ -776,12 +776,15 @@ func _triple_go(e: Dictionary) -> float:
 		q = [(c0 + 4) % 6, (c0 + 1) % 6, (c0 + 3) % 6]
 	e.next_cp = q[0]
 	e["tri_q"] = q.slice(1)
-	e.blink_t = g.t + 2.7
+	# 第 1 点提前时间按圆圈锁定公式 (r + 12) / 105 + 0.1（TRI_R 265 → 2.738 秒，原 2.7 差 0.04；12-22 三次复核 docs:F3）；
+	# 后两点跟着顺延，间隔 1.9 不变，起跳落地和圈结算仍对齐
+	var lead: float = maxf(2.7, (TRI_R + 12.0) / 105.0 + 0.1)
+	e.blink_t = g.t + lead
 	e.land_warned = true   # 第 1 跳的圈也在这里画，_tick_jump 不再补普通圈
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, 2.7 + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 

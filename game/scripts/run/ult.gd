@@ -1002,7 +1002,7 @@ func hit(o, e: Dictionary, frac: float, opt: Dictionary = {}) -> float:
 func _cast_rec(c: Dictionary, e: Dictionary, got: float, first: bool) -> void:
 	c.d = float(c.d) + got
 	if e.boss:
-		var key: String = ("f:" if e == g.final_boss else "") + str(e.get("type", "boss"))
+		var key: String = ("f:" if _final(e) else "") + str(e.get("type", "boss"))   # 最终 Boss 按类型判（12-22 三次复核 twin:F1，同 budget / hit）
 		c.b[key] = snappedf(float(e.ult_d) / maxf(1.0, e.maxhp), 0.001)
 		if e.dead:
 			c.bk = int(c.bk) + 1

@@ -30,7 +30,8 @@
   "sami_boss": {
    "scenes": [
     "sami_boss_load",
-    "sami_boss_demo"
+    "sami_boss_demo",
+    "twin_down"
    ]
   },
   "bench": {
@@ -474,6 +475,18 @@
     "repro"
    ],
    "why": ""
+  },
+  {
+   "glob": "game/scripts/run/spawner.gd",
+   "groups": [
+    "core",
+    "enemy",
+    "boss",
+    "repro",
+    "smoke-sample",
+    "sami_boss"
+   ],
+   "why": "刷怪 / Boss 登场 / 最终 Boss 按类型判（is_final_boss_type、final_group）：另跑萨米 Boss 冒烟与双王先倒（12-22 三次复核 complete:F1）"
   },
   {
    "glob": "game/themes/*/mod/ishar_encounter.gd",

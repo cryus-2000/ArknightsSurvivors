@@ -7,7 +7,7 @@
 ##       （12-03 §16.7 开幕「两军」对冲已删，只留开场延时；12-22 第三步补充改正注释）
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
-## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD，比走路 150 慢；原写 90），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
+## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长（DRAG_SPD，比走路 180 慢 = 150 × squad/leader_speed_mult 1.2；原写 90，二次复核前写走路 150），落定前 0.7 秒锁定——把圈牵到另一个王身上再跑出去；
 ##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×3.0（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.2（GUARD，「王者护卫」）。三个都可用 boss/twin_stun / twin_window / twin_guard 调（12-22 docs/448 D1 接线、改正注释，原写 ×2.0 / ×0.6）。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
@@ -237,7 +237,7 @@ func _tick_pos(e: Dictionary, c: Dictionary, m, role: String, dt: float) -> void
 	if want != null:
 		var hp: Vector2 = e.get("hold_pos", e.pos)
 		hp += ((want as Vector2) - hp).limit_length(float(e.spd) * 1.6 * dt)
-		e.hold_pos = g.combat.arena_clamp(hp, 40.0)
+		e.hold_pos = g.combat.arena_clamp(hp, 80.0)   # 离圈边 ≥80（docs/38 §1.7）；12-22 三次复核 verify-mid-twin:M3：原 40，boss_ai 的 80 夹边被这里写回盖掉、切到不驱动那帧再跳最多 40 px
 		e.pos = e.hold_pos
 	else:
 		e.hold_pos = e.pos
@@ -286,7 +286,9 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 	var c := _ctl(e)
 	var m = mate_of(e)
 	var hit := false
-	if m != null and g.combat.ground_d(m.pos, w.pos) < float(w.r) + float(m.r) * 0.5:   # 12-22 二次复核 twin:F4：按地面椭圆判（同画面、队长判定和 B20 _in_ult）；原来欧氏圆，圈正上 / 正下方多判约 80 px
+	if m != null and g.combat.ground_d((m.pos as Vector2) + Vector2(0.0, 0.8 * float(m.r)), w.pos) < float(w.r) + float(m.r) * 0.5:
+		# 12-22 二次复核 twin:F4：按地面椭圆判（原来欧氏圆，圈正上 / 正下方多判约 80 px）；三次复核 verify-mid-twin:M2：按王的着地点
+		# （影子 / 脚底 = pos + (0, 0.8 r)，world 画影子同；队长判定也按脚底）判，原按身体中心，圈下沿外约 30 px 仍算中、上沿要进圈约 11 px
 		hit = true
 		var st: float = _stun() if str(e.get("ult", {}).get("mode", "")) != "mate" else 1.5   # 二幕双大招互瞄是白给的窗口，缩到 1.5 秒
 		g.combat.start_break(m, st)
@@ -702,7 +704,7 @@ func _blink(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.8)
 	w.cb = func(ww):
 		_fx("flash", from, float(ww.ang), 0.8)
-		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 60.0)
+		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 80.0)   # 离圈边 ≥80（12-22 三次复核 M3：原 60）
 		e["trail"] = {"a": from, "b": to, "until": g.t + 2.0}
 		e.pos = to
 		e.hold_pos = to
@@ -859,8 +861,9 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 func _duel(e: Dictionary, m) -> void:
 	var x: Vector2 = g.combat.arena_clamp(g.ppos, 120.0)
 	var a: float = (e.pos - m.pos).angle()
-	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 30.0)
-	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 30.0)
+	# 两侧站位离圈边 ≥80（12-22 三次复核 M3：原 30；交汇点离圈边 ≥120，冲锋线从站位指向交汇点，不需要贴边）
+	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 80.0)
+	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 80.0)
 	e.pos = pk
 	e.hold_pos = pk
 	m.pos = pl

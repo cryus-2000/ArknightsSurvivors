@@ -78,7 +78,7 @@ func _ready() -> void:
 	for group in D.MID_POOL:
 		_add_boss_group(group)
 	for ending in D.ENDINGS.values():
-		_add_boss_group([ending.boss])
+		_add_boss_group(ending.get("boss_group", [ending.boss]))   # 双 Boss 结局（萨米终始：哈兰 + 路加）整组演练（12-22 三次复核第 12 条）；水月结局没有 boss_group
 	squad_pick = _select_row(box, "分队")
 	squad_ids = [""]
 	squad_pick.add_item("自选队长 · 成长补到打到该 Boss 时的平均水平")

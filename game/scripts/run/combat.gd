@@ -1369,8 +1369,11 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 		g.pickups.drop(e.pos, "xp", e.xp * g.xp_mult)
 	if g.rng_drop.randf() < Bal.v("lamp/oil_kill_chance", 0.006) * float(g.dmod.oil_drop):
 		if g.has_lamp: g.pickups.drop(e.pos + Vector2(8, 0), "oil", 15.0 * dk)
-	# 特殊道具：磁铁 / 回复（小怪低概率，精英与 Boss 必掉其一）；旋钮在 balance.json pickup 段
-	if e.elite or e.boss:
+	# 特殊道具：磁铁 / 回复（小怪低概率，精英与 Boss 必掉其一）；旋钮在 balance.json pickup 段。
+	# 双王先倒下的那位（twin.on_lethal 标 first_down）不掉、不掷骰：docs/393 §8 第 7 条「不掉额外奖励」，掉落都算（12-22 三次复核第 10 条，协调人定）
+	if e.get("first_down", false):
+		pass
+	elif e.elite or e.boss:
 		var mag: bool = g.rng_drop.randf() < Bal.v("pickup/elite_magnet_share", 0.5)
 		g.pickups.drop(e.pos + Vector2(-16, 8), "magnet" if mag else "heal", 1.0)
 		g.pickups.item_log["magnet_elite" if mag else "heal_elite"] += 1
