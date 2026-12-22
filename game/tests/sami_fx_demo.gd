@@ -875,6 +875,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		for b in bs:
 			cn0[int(b.id)] = (b.get("cast_n", {}) as Dictionary).duplicate()   # cast_n 是整场累加的：每幕从当时的数起算（12-22 协调人：原来从空表起算，第二幕起第一帧把前几幕放过的招全记成刚出手）
 		var sp_n := {}    # 余波：招名 → 颗数
+		var sp_pl: Array = []   # 每 0.1 秒：PILE_D 里最多挤了几颗余波（_pile）
+		var sp_pt: Array = []   # 挤成团的时刻：[第几秒, 几颗, 哪几招]
 		var sp_w := 0     # 几把（同一招两颗隔 ≥0.25 秒算新一把）
 		var sp_hw := {}   # 碰到队长的那几把
 		var sp_h := 0
@@ -985,6 +987,11 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 						sp_last[sk] = [g.t, sl[1]]
 						eb["sp_wi"] = sl[1]
 						sp_n[sk] = int(sp_n.get(sk, 0)) + 1
+			if counting and sp_w > 0 and Engine.get_process_frames() % 3 == 0:
+				var pq: Array = _pile(g.ebullets.filter(func(b): return b.life > 0.0 and b.has("spill")))
+				sp_pl.append(pq[0])
+				if int(pq[0]) >= PILE_N and (sp_pt.is_empty() or g.t - t_cnt - float(sp_pt[-1][0]) > 1.0):
+					sp_pt.append([snappedf(g.t - t_cnt, 0.1), pq[0], pq[1]])
 			for b in bs:
 				var cn: Dictionary = b.get("cast_n", {})
 				var old: Dictionary = cn0.get(int(b.id), {})
@@ -1155,6 +1162,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var s6: Array = sp_mv[k]
 				sm[k] = [s6[0], s6[1], snappedf(float(s6[3]) / maxf(0.01, float(s6[4])), 0.01), snappedf(float(s6[5]) / maxf(1.0, float(s6[2])), 0.01)]
 			print("SAMI_FREE_SPMV group=%s act=%s walk=%s mv=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sm)])
+			print("SAMI_FREE_PILE group=%s act=%s max=%d pile=%.3f at=%s" % [key, str(acts[ai]), int(sp_pl.max()) if not sp_pl.is_empty() else 0,
+				float(sp_pl.filter(func(x): return x >= PILE_N).size()) / maxf(1.0, float(sp_pl.size())), JSON.stringify(sp_pt)])
 			if not sp_hd.is_empty():
 				print("SAMI_FREE_SPHIT group=%s act=%s walk=%s hits=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sp_hd)])
 	for j in _rec_jobs:
@@ -1411,6 +1420,49 @@ func _petal_run(sc, e: Dictionary) -> Array:
 	return [near, n[0] / 24.0, (n[1] - n[0]) / 24.0, (n[2] - n[1]) / 24.0]
 
 
+## 余波挤成一团没有（docs/448 §8.1「前后两波不叠成一团」）：PILE_D 里最多几颗、是哪几招。PILE_N 颗起画面上就分不出一颗颗了
+const PILE_D := 40.0
+const PILE_N := 12
+func _pile(bl: Array) -> Array:
+	var best := 0
+	var who := {}
+	for b in bl:
+		var near: Array = bl.filter(func(x): return (x.pos as Vector2).distance_squared_to(b.pos) < PILE_D * PILE_D)
+		if near.size() > best:
+			best = near.size()
+			who = {}
+			for x in near:
+				who[str(x.spill)] = int(who.get(str(x.spill), 0)) + 1
+	return [best, who]
+
+
+## 克雷松后一拨花瓣让开前一拨：同一处、同一朝向，隔 0.3 秒先后开两簇（各 6 片），36 次。返回 [最挤的一次几颗, 平均几颗]
+func _pile_run(sc, e: Dictionary) -> Array:
+	var keep := [e.pos, g.ppos]
+	var top := 0
+	var sum := 0
+	for k in 36:
+		g.ebullets.clear()
+		var c: Vector2 = O + Vector2.from_angle(2.4 * k) * (40.0 + 8.0 * k)
+		e.pos = O - c.normalized() * 300.0
+		var a: float = (O - c).angle() + 0.9 * sin(1.7 * k)
+		g.ppos = O + (c - Vector2.from_angle(a) * 200.0 - O).limit_length(470.0)
+		sc._bloom_out(e, "播种", c, [a], 6, 45.0, 45.0, 110.0, 110.0, 1, 2.2, 1.0)
+		var m := 0
+		for i in 36:
+			if i == 9:
+				sc._bloom_out(e, "播种·环", c, [a], 6, 45.0, 45.0, 110.0, 110.0, 1, 2.2, 1.0)
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+			m = maxi(m, int(_pile(g.ebullets.filter(func(b): return b.life > 0.0))[0]))
+		top = maxi(top, m)
+		sum += m
+	g.ebullets.clear()
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [top, float(sum) / 36.0]
+
+
 ## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 不出弹、不动敌人随机流；旋钮 1 时离队长 60 以内 / 圈外不出、
 ## 沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、飞出圈边当帧散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤。返回失败数
 func _spill_check() -> int:
@@ -1475,6 +1527,10 @@ func _spill_check() -> int:
 			print("SPILL_PETAL 克雷松的花瓣离自己最近 %.0f；平均每次 落击 %.1f、三跳 %.1f、双击 %.1f 片" % pr)
 			if float(pr[0]) < 99.5 or float(pr[1]) < 12.0 or float(pr[2]) < 20.0 or float(pr[3]) < 9.0:   # 改前最近 16，颗数 14 / 24 / 14
 				bad.append("花瓣盖住 Boss / 出得太少：%s" % [pr])
+			var pi: Array = _pile_run(sc, e)
+			print("SPILL_PILE 克雷松同一处先后两簇：40 px 里最多 %d 颗，平均 %.1f" % pi)
+			if float(pi[1]) > 8.0:   # 不让开时平均 10 以上
+				bad.append("前后两拨花瓣叠成一团：%s" % [pi])
 		if t == "khan":
 			var sw: Array = _sweep_run(sc, e)
 			print("SPILL_SWEEP 鞭扫 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % sw)
