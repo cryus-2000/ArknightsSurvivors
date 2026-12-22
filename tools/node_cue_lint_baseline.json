@@ -12,8 +12,7 @@
   "fx_spawn"
  ],
  "ob_hw.gd": [
-  "_h3_vsparks",
-  "_hw2_tick"
+  "_h3_vsparks"
  ],
  "ob_summon.gd": [
   "_mf_sprite",
@@ -59,8 +58,7 @@
  "seg_saria.gd": [
   "_h4_calcite",
   "_h4_heal_fx",
-  "_h4_pillars_tick",
-  "_h4_slots_end"
+  "_h4_pillars_tick"
  ],
  "seg_siege.gd": [
   "_h4_sp_motes",
@@ -89,8 +87,7 @@
   "_hw_sparks"
  ],
  "seg_wisadel.gd": [
-  "_wfx",
-  "h4_souls_leave"
+  "_wfx"
  ],
  "vis_growth.gd": [
   "_spawn_shot"

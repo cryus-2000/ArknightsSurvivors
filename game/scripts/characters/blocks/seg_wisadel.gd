@@ -1228,12 +1228,15 @@ static func _h4_soul_native(o, k: int, s: Dictionary) -> Array:
 	return mf_visual_frame(o, st, "soul_idle", g.t + k * 0.25)
 
 
-## 离场：每个魂灵之影在原地播一次 native_soul_die（世界特效，纯画面）；下次上场重播出场
+## 离场：每个魂灵之影在原地播一次 native_soul_die（纯画面）；下次上场重播出场。直接进世界特效：转平面时干员自己的帧条（spawn_fx_sprite）不画，
+## 她人也已经离队，同一帧魂灵凭空没了（docs/449 §10）。图鉴演示每段重建干员，不播离场画面（同 squad._leave_fx）
 static func h4_souls_leave(o) -> void:
 	if not o.hw.has("wd"):
 		return
-	for s in o.hw.wd.souls:
-		o.spawn_fx_sprite("op_wisadel_soul_native_die", s.p, o.g.PX)
+	if o.g.demo_op == "":
+		for s in o.hw.wd.souls:
+			var sk: float = WdVg.summon_scale(o.g) * (WdVg.kn("sub_scale", 0.85) if s.get("sub", false) else 1.0)   # 大小同 _h4wd_draw_souls
+			o.g.vfx.fx_sprite("op_wisadel_soul_native_die", s.p, o.g.PX * sk, 0.0, false, false, Color.WHITE, false, Vector2(-1, -1), 0.01)   # 延后一点点 = 不另喷碎点（vfx 只给不延后的补）
 	o.hw.wd.erase("vis")
 
 

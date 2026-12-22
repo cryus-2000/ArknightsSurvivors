@@ -266,7 +266,7 @@ func draw_floor(o) -> void:
 	if not o.hw.is_empty() and o.hw.has("waves"):   # 剑气贴地影子
 		for w in o.hw.waves:
 			var b: Dictionary = w.b
-			if b.get("ll", false) and str(b.get("src", "")) != "狼魂":
+			if b.get("ll", false) and (str(b.get("src", "")) != "狼魂" or w.get("big", false)):
 				_qi_shadow(cv, "big" if w.get("big", false) else ("twin" if str(b.get("src", "")) == "双生刃" else "far"), r._wpos(w), w.dir)
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():
@@ -373,7 +373,8 @@ func draw_rt(ci, it: Dictionary) -> void:
 			r._draw_strip(ci, "lp_link_d%d" % int(dk[0]), 0, Pxp._snap((it.gp as Vector2) - (it.d as Vector2) * 26.0), dk[1], false, Color(1, 1, 1, 0.4), false)
 
 
-## 剑气：领主远掷 / 双生刃 = 细针；狼魂 = 狼首弹（帧条）+ 细尾，精二沿途掉菱形晶片；日晷·反斩 = 大剑气（两道平行细针 + 宽芯）
+## 剑气：领主远掷 / 双生刃 = 细针；狼魂 = 狼首弹（帧条）+ 细尾；日晷·反斩 = 大剑气（大号月牙）：待命被狼魂那一道用掉时也画大剑气，
+## 判定已经宽了一倍，照旧画小狼首看不出来（docs/449 §10）
 func _draw_wave(ci, it: Dictionary) -> void:
 	var w: Dictionary = it.w
 	var b: Dictionary = w.b
@@ -382,7 +383,7 @@ func _draw_wave(ci, it: Dictionary) -> void:
 	var hd: Vector2 = gp + Vector2(0, -16)
 	var src: String = str(b.get("src", ""))
 	var fade: Color = Color(1, 1, 1, clampf((float(w.max) - float(w.dist)) / 30.0, 0.35, 1.0))
-	if src == "狼魂":
+	if src == "狼魂" and not w.get("big", false):
 		var t: int = maxi(1, int(it.t))
 		var dk: Array = Pxp.pick_dir(dv.angle())
 		_needle(ci, hd - dv * 8.0 * g.PX, dv, 14, 1, false)

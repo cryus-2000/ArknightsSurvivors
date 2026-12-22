@@ -164,6 +164,12 @@ static func _h4_pillars_raise(o, pc: Dictionary, c: Vector2) -> void:
 	_h3_sfx(o, "hit", -2.0, 1.25)
 
 
+## 离队：立着的晶柱环也碎掉（三技能的晶柱槽由 SkillLifecycle.cancel → _h4_slots_end 收）；图鉴演示不播
+static func h4_leave(o) -> void:
+	if o.g.demo_op == "" and o.hw.has("sa") and not o.hw.sa.crystals.is_empty():
+		_h4_pillars_break(o, o.hw.sa.crystals)
+
+
 static func _h4_pillars_break(o, cr: Dictionary) -> void:
 	var g = o.g
 	_FXR.ev(o, "sa_pbreak", {"posts": cr.posts, "small": float(cr.b.get("pr", 14.0)) <= 12.0})   # 转平面（docs/269）：只画
@@ -853,13 +859,20 @@ static func _h4_slots_wind(o, sa: Dictionary, dt: float) -> void:
 		sa.slots = []
 
 
-## 离队（SkillLifecycle.cancel）：立着的晶柱一起碎掉
+## 离队（SkillLifecycle.cancel，这时人还没移出编队）：立着的晶柱一起碎掉。转平面时碎裂是按晶柱槽状态画的，槽跟着人一起没了就没人画，
+## 所以把位置交给特效层自己播完（docs/449 §10）；图鉴演示每段重建干员，不播离场画面（同 squad._leave_fx）
 static func _h4_slots_end(o, sa: Dictionary) -> void:
 	var g = o.g
-	for sl in sa.slots:
-		if int(sl.st) <= 1:
-			if not o.spawn_fx_sprite("fx_saria_pillar_break", (sl.pos as Vector2) + Vector2(0, -30), g.PX):
-				o.spawn_fx_sprite("fx_rock_burst", sl.pos, g.PX * 0.7, 0.0, false, false, Color(1.3, 1.0, 0.6))
+	var gone: Array = []
+	for k in sa.slots.size():
+		var sl: Dictionary = sa.slots[k]
+		if int(sl.st) > 2 or float(sl.t) < 0.0:   # 碎完空着的、还没冒头的
+			continue
+		gone.append([sl.pos, k, sl.flip, float(sl.t) if int(sl.st) == 2 else 0.0])
+		if int(sl.st) <= 1 and not o.spawn_fx_sprite("fx_saria_pillar_break", (sl.pos as Vector2) + Vector2(0, -30), g.PX):
+			o.spawn_fx_sprite("fx_rock_burst", sl.pos, g.PX * 0.7, 0.0, false, false, Color(1.3, 1.0, 0.6))
+	if not gone.is_empty() and g.demo_op == "":
+		_FXR.ev(o, "sa_slotend", {"sl": gone})
 	sa.slots = []
 	sa.pillars.clear()
 

@@ -75,7 +75,7 @@ static func _draw_fx(wv: W) -> void:
 				g.draw_set_transform(f.pos, 0.0, Vector2(1.0, wv.ground_y()))
 				g.draw_arc(Vector2.ZERO, lerpf(30.0, 4.0, wt) * g.PX * 0.5, 0.0, TAU, 32, Color(wc.r * 1.3, wc.g * 1.3, wc.b * 1.3, 0.85 * (1.0 - wt)), 2.0)
 				g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				wv.draw_sprite_at(f.pos, f.st.flip, Color(1.0 + 0.6 * wt, 1.0 + 0.7 * wt, 1.0 + 0.8 * wt, 1.0 - wt), f.st.frame, f.st.tex, f.st.hf, f.foot_off)
+				wv.draw_sprite_at(f.pos, f.st.flip, Color(1.0 + 0.6 * wt, 1.0 + 0.7 * wt, 1.0 + 0.8 * wt, 1.0 - wt), f.st.frame, f.st.tex, f.st.hf, f.foot_off, float(f.get("sc", 1.0)))   # sc：召唤物按体型加成放大（ObSummon._sm_leave_fx）
 				for q in 16:   # 像素碎散：身体范围里 16 个 2 像素格，向外 / 略向上散开淡出（按 seed 定位，不抽随机数）
 					var h: int = (int(f.seed) * 131 + q * 977) & 1023
 					var base := Vector2(float(h % 21) - 10.0, -float((h >> 3) % 34) - 4.0) * g.PX * 0.5
