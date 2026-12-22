@@ -55,7 +55,7 @@ func _key_hint(c: Vector2, pre: String, key: String, post: String, size: int, co
 ## 屏外指针落在屏幕边缘的位置：沿「中心 → 目标」方向，与内缩 m 的屏幕框求交；指挥台开着时底边再让出整台高度（docs/222 §20）
 func _edge(vs: Vector2, sp: Vector2, m: float) -> Vector2:
 	var ins: Array = Cfg.hud_ins()   # 触屏让开刘海 / 灵动岛 / 圆角（桌面为 0）
-	var r := Rect2(m + float(ins[0]), m + float(ins[1]), vs.x - 2.0 * m - float(ins[0]) - float(ins[2]), vs.y - 2.0 * m - _console_lift(vs) - float(ins[1]) - float(ins[3]))
+	var r := Rect2(m + float(ins[0]), m + float(ins[1]), vs.x - 2.0 * m - float(ins[0]) - float(ins[2]), vs.y - 2.0 * m - _ptr_lift(vs) - float(ins[1]) - float(ins[3]))
 	var c: Vector2 = r.get_center()
 	var d: Vector2 = (sp - c).normalized()
 	return c + d * minf(absf((r.size.x / 2.0) / maxf(absf(d.x), 0.01)), absf((r.size.y / 2.0) / maxf(absf(d.y), 0.01)))
@@ -110,7 +110,7 @@ func _dodge(vs: Vector2, edge: Vector2, rad: float, m: float) -> Vector2:
 	var side_lr: bool = absf(edge.x - vs.x / 2.0) / vs.x > absf(edge.y - vs.y / 2.0) / vs.y
 	var tn: Vector2 = Vector2(0, 1) if side_lr else Vector2(1, 0)
 	var lo := Vector2(m, m)
-	var hi := vs - Vector2(m, m + _console_lift(vs))
+	var hi := vs - Vector2(m, m + _ptr_lift(vs))
 	for step in range(1, 9):
 		for sgn in ([1.0, -1.0] if (edge.dot(tn) < (vs / 2.0).dot(tn)) else [-1.0, 1.0]):
 			var p: Vector2 = (edge + tn * sgn * 40.0 * step).clamp(lo, hi)
@@ -164,7 +164,7 @@ func _tidy_place(vs: Vector2, key: Vector2, e0: Vector2, m: float, half: float, 
 	if _taken(Rect2(e0.x - half, e0.y - up, half * 2.0, up + down)):
 		var ins: Array = Cfg.hud_ins()
 		var lo := Vector2(m + float(ins[0]) - 1.0, m + float(ins[1]) - 1.0)
-		var hi := Vector2(vs.x - m - float(ins[2]) + 1.0, vs.y - m - float(ins[3]) - _console_lift(vs) + 1.0)
+		var hi := Vector2(vs.x - m - float(ins[2]) + 1.0, vs.y - m - float(ins[3]) - _ptr_lift(vs) + 1.0)
 		var lines: Array = [e0]
 		for o in _placed:
 			var r: Rect2 = o
@@ -297,7 +297,7 @@ func draw_duck_pointer(vs: Vector2, ct: Transform2D) -> void:
 		var bs: Vector2 = _edge(vs, ct * b.pos, 72.0)
 		if bs.distance_to(edge) < 76.0:
 			var tn: Vector2 = Vector2(0, 1) if absf(edge.x - vs.x / 2.0) > absf(edge.y - vs.y / 2.0) * vs.x / vs.y else Vector2(1, 0)
-			edge = (edge + tn * 80.0).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _console_lift(vs)))
+			edge = (edge + tn * 80.0).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _ptr_lift(vs)))
 	edge = _dodge(vs, edge, 40.0, 72.0)
 	_big_pointer(vs, edge, (sp - edge).normalized(), str(e.get("tex", "e_duck")), "%s  %dm" % [D.ENEMIES.get("duck", {}).get("name", "鸭爵"), int((e.pos as Vector2).distance_to(g.ppos) / 32.0)], DUCK_PTR_COL)
 
@@ -486,7 +486,7 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 		var gap: float = 164.0 if tn.x > 0.5 else 86.0
 		var edge: Vector2 = Vector2.INF
 		for st in [0, 1, -1, 2, -2, 3, -3, 4, -4]:
-			var p: Vector2 = (e0 + tn * gap * st).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _console_lift(vs)))
+			var p: Vector2 = (e0 + tn * gap * st).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _ptr_lift(vs)))
 			var bx: Rect2 = _ptr_box(vs, p, 40.0)
 			if not placed.any(func(q): return absf((q - p).dot(tn)) < gap - 1.0 and absf((q - p).dot(tn.orthogonal())) < 60.0) and not obs.any(func(o): return o.intersects(bx)):
 				edge = p
@@ -716,6 +716,14 @@ func banner_y_top(vs: Vector2) -> float:
 ## 指挥台（docs/222 §18）占着底部中央时，开局提示往上让出整台高度
 func _console_lift(vs: Vector2) -> float:
 	return h.v3.lift(vs) if h.v3 != null and h.v3.on() else 0.0
+
+
+## 屏外指示的底边让出多高。收拾开着时从队长头像上的等级牌算起：它比指挥台的上沿还高出一截，箭头和「×N」会压在「LV」上
+func _ptr_lift(vs: Vector2) -> float:
+	var l: float = _console_lift(vs)
+	if _tidy and l > 0.0 and not h.v3._hov.is_empty():
+		l = maxf(l, vs.y - (h.v3._hov[0][0] as Rect2).position.y + 3.0)
+	return l
 
 
 ## 开局提示：先移动，再提醒 Tab 属性面板；首次升级后再提醒一次
