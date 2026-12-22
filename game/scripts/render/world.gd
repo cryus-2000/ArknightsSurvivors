@@ -2239,11 +2239,13 @@ func _bullet_tex(b: Dictionary) -> String:
 
 
 ## 出招动作跟着预警走（旋钮 render/boss_pose_sync，render/boss_pose.gd，docs/452 §3）：这一刻 Boss 画哪一帧；{} = 没有要做的，照旧待机 / 走路。
-## 先看一直保持的姿势（骑士冲着、扎着枪，伊祖米克扎根，圣徒护盾），再看出招，最后才是装填循环
+## 先看一直保持的姿势（骑士冲着、扎着枪，伊祖米克扎根），再看出招，最后才是圣徒的护盾、装填循环（护盾里照常出招，docs/38）
 func boss_pose_now(e: Dictionary) -> Dictionary:
 	var o := _boss_held(e)
 	if o.is_empty():
 		o = BossPose.now(g, e)
+	if o.is_empty():
+		o = _saint_gate(e)
 	if o.is_empty():
 		o = _saint_reload(e)
 	return o if not o.is_empty() and _lazy_tex(o.name) != null else {}
@@ -2253,7 +2255,7 @@ func _boss_held(e: Dictionary) -> Dictionary:
 	if e.type == "izumik":
 		return _izumik_root(e)
 	if e.tex != "e_knight":
-		return _saint_gate(e)
+		return {}
 	if e.get("dash_t", 0.0) > 0.0:
 		var o := {"name": "e_knight_charge_form", "frames": 4, "frame": int(g.t * 10.0 + e.id * 0.37) % 4}
 		if e.get("dash_dir") is Vector2:

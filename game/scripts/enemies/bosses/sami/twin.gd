@@ -583,6 +583,7 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 	c.decisive_t = g.t + 3.0
 	e.hold_pos = e.pos
 	e.sq = []
+	e.erase("pose_q")   # 撤掉的招不再比划（只给画面）
 	e.erase("ult")
 	e.erase("hourglass")   # 没翻完的沙漏撤掉：定格 3 秒里它不走，留着的话进决胜那一帧两半边一起结算，站在里面的队长凭空吃一下 14%
 	# 12-22 四次复核：接手 / 互瞄的站位（walk_to）只有施放者自己的大招步骤会清，施放者中途倒下就没人清，剩下那位整个决胜钉在接手点上（快检 twin_down）

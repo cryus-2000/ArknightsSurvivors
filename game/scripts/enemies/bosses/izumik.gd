@@ -702,6 +702,7 @@ func _emit_step(e: Dictionary) -> void:
 	if _blocked(e):
 		e.izu_emit = {}
 		e.izu_emit_bg = {}
+		e.erase("pose_q")   # 弹幕段作废：手跟着放下（只给画面）
 		return
 	for key in ["izu_emit_bg", "izu_emit"]:
 		var em: Dictionary = e.get(key, {})

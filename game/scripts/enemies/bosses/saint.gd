@@ -394,6 +394,7 @@ func _hop(e: Dictionary, dir: Vector2, spd: float) -> void:
 	e.kb = -dir * spd
 	e.wind = maxf(e.wind, 0.35 + Bal.v("boss/saint_stand", 1.5))
 	BossPose.old(e, 0.35)
+	pose(e, 0.0, "", {"hold": spd / 900.0, "fx": dir.x})   # 开炮那一格撑着滑完（后坐），脸朝队长；专用条等圣徒定稿（docs/452d）
 	g.vfx.sparks(e.pos, dir, Color(0.8, 0.8, 0.7), 10, 160.0)
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "退避", Color(0.9, 0.9, 0.8), 14)
 	Sfx.play("dodge", -8.0)

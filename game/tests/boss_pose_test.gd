@@ -2,7 +2,7 @@ extends Node
 ## Boss 出招动作跟着预警走（用户 12-23「这种细节也得注意，在所有的boss设计里面」；render/boss_pose.gd，docs/452 §3）：逐只 Boss、逐幕跑真实 AI 并逐招点名，
 ## 每一步记下身体画的是哪一格，再和真正打出来的时刻对三件事：
 ##   准时 = 打出来前后 0.1 秒内身体到了出手格；不抢拍 = 更早的时候没有先到出手格；不重播 = 打完以后没有退回起手格
-## 两下挨得太近（< BossPose.CHAIN）按设计停在打出去的姿势里，不查；昏迷 / 眩晕 / 过卡点 / 破绽 / 变身中不查。
+## 两下挨得太近（< BossPose.CHAIN）按设计停在打出去的姿势里，不查；昏迷 / 无敌 / 变身中不查。眩晕、破绽、阶段护盾里招照打，身体也要跟（另有一轮每 3 秒晕 0.8 秒）。
 ## 另查：表里写的帧条都登记过、格号在范围里、贴图读得到；登场前的预读会把它们读完（连白剪影），不留到起手那一帧；开关关着时一个字段都不写。
 ##   godot --headless --path game res://tests/boss_pose_test.tscn -- [--only=path,bishop+archon] [--secs=10] [--gap=2.4] [--table] [--theme=sami]
 ## 全部通过时打印 "BOSS POSE failures=0"。
@@ -65,6 +65,10 @@ func _ready() -> void:
 			_run(str(t), act, secs)
 			_check(act)
 			await get_tree().process_frame
+		_run(str(t), 0, secs, 0.8)
+		_check(0)
+		await get_tree().process_frame
+	_states(theme)
 	for k in tally:
 		print("  %s：准时 %d 下、不抢拍 %d 下、不重播 %d 下" % [k, tally[k][0], tally[k][1], tally[k][2]])
 		_ck(tally[k][0] >= 3, "%s 至少查到 3 下出手" % k)
@@ -115,7 +119,95 @@ func _static(theme: String) -> void:
 		_ck(not rd.is_empty() and int(c[0]) < int(rd.get("frames", 0)) and int(c[1]) <= int(c[0]) and int(c[1]) >= 0, "CUT 里的 %s %s 在帧数以内" % [strip, str(c)])
 
 
-func _run(kind: String, act: int, dur: float) -> void:
+## 几种特殊状态各摆一次：还会打出来的跟到底，不会打出来的不举
+func _states(theme: String) -> void:
+	var at := func(e: Dictionary) -> String:
+		return str(g.world.boss_pose_now(e).get("name", ""))
+	for kind in ["archon", "iberia", "carmen", "ishar", "knight_boss", "izumik"] if theme == "deep_sea" else ["blade", "vine", "will", "khan", "shaman"]:
+		var e: Dictionary = _fresh(kind, 1)
+		var tb: String = BossPose.base(e)
+		var w: Dictionary = g.tele.warn(e, "circle", 1.0, {"pos": g.ppos, "r": 60.0, "act": "shot", "name": "试招", "dmg": 1.0})
+		w.t = 0.8
+		var up: String = at.call(e)
+		_ck(up.begins_with(tb + "_"), "%s 预警在走：举着（%s）" % [kind, up])
+		for st in [["stun", 0.6], ["gate_hold", true], ["break_t", 2.0]]:
+			var was = e.get(st[0])
+			e[st[0]] = st[1]
+			_ck(at.call(e) == up, "%s %s 里招照打，手不放下（%s）" % [kind, st[0], at.call(e)])
+			w.act = "final_attack"
+			_ck((at.call(e) != "") == (st[0] == "gate_hold"), "%s %s 里公共大招作废就不举（%s）" % [kind, st[0], at.call(e)])
+			w.act = "shot"
+			e[st[0]] = was
+		e.stun = 0.1
+		w.act = "final_attack"
+		_ck(at.call(e) != "", "%s 打出来以前就醒了：公共大招照举" % kind)
+		w.act = "shot"
+		e.stun = 0.0
+		w.lock = false
+		w.dur = 3.0
+		_ck(at.call(e) == "", "%s 不锁身体的招还早着：照常走路（%s）" % [kind, at.call(e)])
+		w.dur = 1.0
+		_ck(at.call(e) == up, "%s 不锁身体的招临出手：举" % kind)
+		g.warns.clear()
+		_ck(at.call(e) == "", "%s 没有招：不动" % kind)
+	if theme != "deep_sea":
+		var s: Dictionary = _fresh("shaman", 0)
+		var h = g.bai.boss("shaman")
+		h.pose(s, 0.2, "", {"beat": true})
+		g.t += 0.1
+		_ck(at.call(s) != "", "雪祀抬杖")
+		BossPose.drop(s, g.t, "beat")
+		g.t += 0.15
+		_ck(at.call(s) == "", "雪祀抬杖时冻僵：不空挥（%s）" % at.call(s))
+		return
+	# 普通弹：真会打出来才举
+	var e: Dictionary = _fresh("paranoia", 0)
+	e.cdt = 0.2
+	e.pos = g.ppos + Vector2(float(e.range) * 0.5, 0)
+	_ck(at.call(e) != "", "快开火：举")
+	for st in [["ishar_p1", true], ["friendly", true], ["spd", 0.0], ["channel", 1.0], ["seal_t", g.t + 1.0], ["age", 1.0]]:
+		var was = e.get(st[0])
+		e[st[0]] = st[1]
+		_ck(at.call(e) == "", "%s（人形伊莎玛拉、站死的伊祖米克、读条、封印、刚登场）：不会开火，不举（%s）" % [st[0], at.call(e)])
+		e[st[0]] = was
+		if was == null:
+			e.erase(st[0])
+	# 骑士边走边甩冰屑：甩之前举、甩完很快接着走
+	var k: Dictionary = _fresh("knight_boss", 0)
+	k.wind = 0.0
+	k.kn_walk_shard_at = g.t + 0.1
+	_ck(at.call(k) == "e_knight_attack", "骑士走路甩冰屑：先举枪（%s）" % at.call(k))
+	k.kn_walk_shard_at = g.t
+	g.bai.boss("knight_boss")._extra_shards(k, DT)
+	var p: Dictionary = g.world.boss_pose_now(k)
+	_ck(str(p.get("name", "")) == "e_knight_attack" and int(p.get("frame", -1)) >= 2, "骑士甩出那一刻在出手格 %s" % str(p))
+	g.t += 0.3
+	k.mv_until = g.t + 0.2
+	_ck(at.call(k) == "", "甩完接着走（%s）" % at.call(k))
+	# 圣徒退避：开炮那一格撑着滑完
+	for kind in ["iberia", "carmen"]:
+		var s: Dictionary = _fresh(kind, 0)
+		g.bai.boss(kind)._hop(s, Vector2.RIGHT, 740.0)
+		for i in 8:
+			s.mv_until = g.t + 0.2
+			_ck(at.call(s) == str(s.tex) + "_attack", "%s 退避第 %.1f 秒还端着炮（%s）" % [kind, i * 0.1, at.call(s)])
+			g.t += 0.1
+
+
+## 只放一只、什么都不在走的 Boss
+func _fresh(kind: String, act: int) -> Dictionary:
+	_run(kind, act, 0.0)
+	var e: Dictionary = g.bosses[0]
+	g.warns.clear()
+	for k in ["struck", "pose_q", "vis_act", "transform_until", "learn_t", "kn_walk_shard_at"]:
+		e.erase(k)
+	for k in ["wind", "stun", "break_t", "channel", "cdt"]:
+		e[k] = 0.0
+	return e
+
+
+## daze > 0：每 3 秒晕这么久（有韧性的 Boss 会按正式规则换成韧性、攒满进破绽）
+func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 	g.t = 100.0
 	for l in [g.warns, g.enemies, g.fx, g.ebullets, g.bai.finals.hazards]:
 		l.clear()
@@ -166,7 +258,7 @@ func _run(kind: String, act: int, dur: float) -> void:
 		g.t += DT
 		for e in g.bosses:
 			e.hp = e.maxhp * [0.8, 0.55, 0.3][act]
-			e.stun = 0.0
+			e.stun = daze if daze > 0.0 and i % 90 == 60 else (float(e.stun) if daze > 0.0 else 0.0)
 		g.enemies_sys.build_grid()
 		g.enemies_sys.update(DT)
 		g.shots.step(DT)
@@ -185,10 +277,8 @@ func _run(kind: String, act: int, dur: float) -> void:
 ## 记这一步：身体画哪一格、有没有东西刚打出来
 func _note(e: Dictionary, due: Array, seen: Dictionary) -> void:
 	var why := ""
-	for q in ["dead", "coma", "gate_hold", "invuln"]:
+	for q in ["dead", "coma", "invuln"]:
 		if e.get(q, false): why = q
-	for q in ["stun", "break_t"]:
-		if float(e.get(q, 0.0)) > 0.0: why = q
 	if g.t < float(e.get("transform_until", -1.0)): why = "transform"
 	var p: Dictionary = g.world._vis_anim(e)
 	if not p.is_empty():

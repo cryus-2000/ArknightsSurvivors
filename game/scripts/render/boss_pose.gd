@@ -41,6 +41,7 @@ const KEEP := 0.3     # 打出去至少留这么久才举下一下（间隔不�
 const PRE := 0.45     # 普通弹开火前多久举起来
 const STEP := 0.45    # 打完这么久以后，一迈步就换回走路，不拖着收势平移（飘着的不管）
 const FLOAT := ["izumik", "paranoia", "will", "cresson"]
+const WALK := [0.25, 0.2]   # 骑士边走边甩的冰屑：出手前举多久、出手后多久接着走（同原来 world.knight_animation 的口径，不拖着走）
 ## 预警长的时候不定在一格上：本来就在飘 / 蠕动 / 披风在动的，等的时候在举起来的两格之间慢慢来回（人形的就举着等）
 const SWAY := ["e_izumik", "e_paranoia", "e_sami_will", "e_sami_cresson", "e_sami_vine", "e_sami_blade", "e_sami_wanderer"]
 
@@ -190,7 +191,7 @@ static func line_of(tb: String, w: Dictionary) -> Dictionary:
 
 ## 打出来的那一刻记一笔（telegraph._resolve、普通弹、当场生效的招）：只给画面用
 static func struck(e: Dictionary, now: float, w: Dictionary) -> void:
-	e["struck"] = {"rel": now, "act": w.get("act", ""), "skin": w.get("skin", ""), "strip": w.get("strip", ""), "thrust": w.get("thrust", false), "share_all": w.get("share_all", false),
+	e["struck"] = {"rel": now, "act": w.get("act", ""), "skin": w.get("skin", ""), "strip": w.get("strip", ""), "thrust": w.get("thrust", false), "share_all": w.get("share_all", false), "step": w.get("step", STEP),
 		"slide": float(w.get("spd", 0.0)) / maxf(1.0, float(w.get("dash_decel", 900.0))) if str(w.get("act", "")) in ["dash", "stab"] else 0.0, "ang": float(w.get("ang", 0.0))}
 
 
@@ -215,50 +216,73 @@ static func hit(e: Dictionary, now: float, w: Dictionary) -> void:
 			struck(o, now, w)
 
 
-## 这一刻身体该做什么：{name, frames, frame[, flip]}；没有要做的返回 {}（照旧待机 / 走路）
+## 快要打出来的普通弹（没有预警的）：照旧读现成的开火时刻。条件和真正开火那一句一样（run/enemies.gd 远程开火、knight_boss._extra_shards）——
+## 人形友方、站死的阶段、读条、封印里倒数不走或者走到 0 也不打，不能一直举着手
+static func _shot(g, e: Dictionary, tb: String) -> Dictionary:
+	if float(e.get("wind", 0.0)) > 0.0:
+		return {}
+	var left := 0.0
+	var pre := PRE
+	if str(e.get("ai", "")) == "ranged":
+		left = float(e.get("cdt", 9.0))
+		if left < PRE and (float(e.get("age", 0.0)) < 2.0 or float(e.get("spd", 0.0)) <= 0.0 or float(e.get("channel", 0.0)) > 0.0 or float(e.get("seal_t", 0.0)) > g.t \
+				or e.get("friendly", false) or e.get("ishar_p1", false) or e.pos.distance_to(g.ppos) >= float(e.get("range", 0.0))):
+			return {}
+	elif e.has("kn_walk_shard_at") and float(e.get("break_t", 0.0)) <= 0.0 and float(e.get("dash_t", 0.0)) <= 0.0:
+		left = float(e.kn_walk_shard_at) - g.t
+		pre = WALK[0]
+	if left <= 0.0 or left >= pre:
+		return {}
+	return {"rel": g.t + left, "t0": g.t + left - pre, "l": line_of(tb, {"act": "shoot"}), "shot": true}
+
+
+## 这一刻身体该做什么：{name, frames, frame[, flip]}；没有要做的返回 {}（照旧待机 / 走路）。
+## 眩晕、破绽、阶段护盾都不取消已经亮出来的招（telegraph.update_warns 照走；docs/38「护盾期间 Boss 照常出招」）：招还打，身体就跟到打完
 static func now(g, e: Dictionary) -> Dictionary:
-	if e.get("dead", false) or e.get("coma", false) or e.get("stun", 0.0) > 0.0 or e.get("gate_hold", false):
-		e.erase("pose_q")   # 被打断：点过名还没打出来的不补
+	if e.get("dead", false) or e.get("coma", false):
+		e.erase("pose_q")   # 倒下：点过名还没打出来的不补
 		return {}
 	var t: float = g.t
-	var idle: bool = e.get("break_t", 0.0) > 0.0   # 破绽：不起新动作，只把刚打出去的那一下收完
 	if t < float(e.get("transform_until", -1.0)):
 		return {}
 	var tb: String = base(e)
-	# 下一下：预警里最先结算的
-	var nw = null
-	var nrel := INF
+	var daze: float = maxf(float(e.get("break_t", 0.0)), float(e.get("stun", 0.0)) * g.control_mult)   # 还要愣几秒
+	# 下一下：已经该起手的预警里最先结算的
+	var go: Array = []   # [结算时刻, 起手时刻, 时间表, 预警]
 	for w in g.warns:
-		if idle or w.done or not (is_same(w.owner, e) or is_same(w.get("b_owner"), e)) or not drives(w):
+		if w.done or not (is_same(w.owner, e) or is_same(w.get("b_owner"), e)) or not drives(w):
 			continue
-		var r: float = t + float(w.dur) - float(w.t)
-		if r < nrel:
-			nrel = r
-			nw = w
+		var left: float = float(w.dur) - float(w.t)
+		if left < daze and str(w.act) == "final_attack":
+			continue   # 公共大招打出来那一刻人还愣着就作废（final_attacks.cancelled）：不举
+		var l := line_of(tb, w)
+		var s: float = t - float(w.t) + float(w.get("tell_after", 0.0))
+		if not w.get("lock", true) and not l.is_empty():
+			s = maxf(s, t + left - float(l.at) - 0.3)   # 不锁身体的招：临出手才举，不举着走半天
+		if s <= t:   # 还没轮到它：照常走路 / 装填
+			go.append([t + left, s, l, w])
 	var nx := {}
-	if nw != null:
-		nx = {"rel": nrel, "t0": t - float(nw.t) + float(nw.get("tell_after", 0.0)), "l": line_of(tb, nw)}
-		if str(nw.act) in ["dash", "stab", "knight_drive"]:
-			nx["fx"] = cos(float(nw.ang))
-		if not nw.get("lock", true) and not nx.l.is_empty():
-			nx.t0 = maxf(nx.t0, nrel - float(nx.l.at) - 0.3)   # 不锁身体的招：临出手才举，不举着走半天
-	elif not idle and str(e.get("ai", "")) == "ranged" and float(e.get("wind", 0.0)) <= 0.0 and float(e.get("age", 0.0)) >= 2.0:
-		var cdt: float = float(e.get("cdt", 9.0))
-		if cdt > 0.0 and cdt < PRE and e.pos.distance_to(g.ppos) < float(e.get("range", 0.0)):
-			nx = {"rel": t + cdt, "t0": t + cdt - PRE, "l": line_of(tb, {"act": "shoot"}), "shot": true}   # 普通弹：读现成的开火倒数
-			nrel = t + cdt
+	for q in go:
+		if nx.is_empty() or float(q[0]) < float(nx.rel):
+			nx = {"rel": q[0], "t0": q[1], "l": q[2], "w": q[3]}
+	for q in go:
+		if is_same(q[2], nx.l):
+			nx.t0 = minf(nx.t0, q[1])   # 手已经为后面那招举着：先打近的这一下，不放下重举
+	if nx.is_empty():
+		nx = _shot(g, e, tb)
+	elif str(nx.w.act) in ["dash", "stab", "knight_drive"]:
+		nx["fx"] = cos(float(nx.w.ang))
+	var nrel: float = float(nx.get("rel", INF))
 	# 上一下
 	var cur := {}
 	var la = e.get("struck")
 	if la is Dictionary:
-		cur = {"rel": la.rel, "t0": la.rel, "l": line_of(tb, la)}
+		cur = {"rel": la.rel, "t0": la.rel, "l": line_of(tb, la), "step": la.step}
 		if float(la.slide) > 0.0:
 			cur["hold"] = maxf(float(cur.l.keep) if not cur.l.is_empty() else 0.0, float(la.slide) - 0.15)   # 冲出去：低着头一直到快停下
 			cur["fx"] = cos(float(la.ang))
 	# 脚本点名的动作（pose()）：和预警同一刻的听脚本的；点名还没到的那一下先等它，除非有锁身体的招先打出来
 	for sp in e.get("pose_q", []):
-		if idle and float(sp.rel) > t:
-			continue
 		var c := {"rel": float(sp.rel), "t0": float(sp.t0), "l": line(tb + "_" + str(sp.act)) if sp.has("act") else line_of(tb, {})}
 		if c.l.is_empty():
 			c.l = line_of(tb, {})
@@ -280,7 +304,7 @@ static func now(g, e: Dictionary) -> Dictionary:
 	if gap < 0.1 and nx.has("own"):
 		return pick(nx.l, nx, t)   # 点名的和刚结算的是同一下：等点名的那一格
 	var keep: float = INF if gap == INF or gap < CHAIN else maxf(minf(KEEP, gap * 0.5), minf(float(cur.get("hold", 0.0)), gap - 0.5))
-	if t > float(cur.rel) + maxf(STEP, float(cur.get("hold", 0.0))) and t < float(e.get("mv_until", -1.0)) and not FLOAT.has(e.type):
+	if t > float(cur.rel) + maxf(float(cur.get("step", STEP)), float(cur.get("hold", 0.0))) and t < float(e.get("mv_until", -1.0)) and not FLOAT.has(e.type):
 		e["pose_cut"] = cur.rel
 	if t < float(cur.rel) + keep and float(e.get("pose_cut", -1.0)) != float(cur.rel):
 		var o: Dictionary = pick(cur.l, cur, t)
@@ -293,6 +317,12 @@ static func now(g, e: Dictionary) -> Dictionary:
 		nx["again"] = -1.0   # 接着打下一下：从举着的那一格起
 	nx.t0 = maxf(float(nx.t0), from)
 	return pick(nx.l, nx, t)
+
+
+## 点过名、还没打出来就作废的那一下撤掉（雪祀抬杖时被冻僵）：only = 只撤带这个记号的
+static func drop(e: Dictionary, now_t: float, only: String) -> void:
+	if e.has("pose_q"):
+		e.pose_q = e.pose_q.filter(func(p): return float(p.rel) <= now_t or not p.has(only))
 
 
 ## 脚本点名的动作排队（boss_base.pose 调；一下还没打出来又点了下一下，两下都要做）：打过的只留最近一下

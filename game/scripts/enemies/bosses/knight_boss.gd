@@ -155,6 +155,7 @@ func _extra_shards(e: Dictionary, dt: float) -> void:
 	if g.t >= float(e.get("kn_walk_shard_at", 0.0)):
 		e.kn_walk_shard_at = g.t + wt
 		ice_shards(e, e.pos, aim(e.pos), int(Bal.v("boss/knight_walk_shard_n", 2.0)), 0.25, 200.0)
+		BossPose.hit(e, g.t, {"act": "shoot", "name": "走路冰屑", "step": BossPose.WALK[1]})   # 只给画面：甩出那一刻（起手由 boss_pose 读 kn_walk_shard_at）
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:

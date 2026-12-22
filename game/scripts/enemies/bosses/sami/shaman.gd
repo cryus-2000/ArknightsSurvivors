@@ -42,6 +42,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	var frozen: bool = float(e.get("break_t", 0.0)) > 0.0
 	if frozen:
 		e.still_until = g.t + float(e.break_t)   # 12-22 docs/448 B1：冻僵期间站定（sami mech_foes.enemy_spd 读 still_until）
+		BossPose.drop(e, g.t, "beat")   # 抬起的那一拍作废（见 _strike）：杖放下，不空挥（只给画面）
 	# 踏雪：队长贴近 160 内跳开 280（§12.4）；冻僵中不跳（12-22 docs/448 B1：原来近身打冻僵窗口反而会被踏雪跳开）
 	if dist < 160.0 and float(e.get("hop_t", 0.0)) <= g.t and e.get("dash_t", 0.0) <= 0.0 and not frozen:
 		e.hop_t = g.t + 4.0
@@ -299,7 +300,7 @@ func _beat(e: Dictionary) -> void:
 		_plan(e, bar + 1)   # 下一小节的招：出招时刻 = 下一个重拍 − 预警时长（≥ 3 拍之后，够排）
 	if e.get("coma", false) or float(e.get("break_t", 0.0)) > 0.0:
 		return   # 冻僵（馈赠反噬 / 砍树都走 start_break 写 break_t）：网格照走，这几拍不敲（12-22 docs/448 B1：原来只看 coma，雪祀从不置 coma，冻僵时照敲）
-	pose(e, PRE)
+	pose(e, PRE, "", {"beat": true})
 	e["drum"] = {"t": at, "k": pos, "bar": bar, "heavy": pos == 0}
 	later(e, PRE, func(): _strike(e, pos, bar))
 
