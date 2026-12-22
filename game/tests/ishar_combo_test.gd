@@ -14,6 +14,7 @@ func check(ok: bool, label: String) -> void:
 func _ready() -> void:
 	# 图案 / 连段逻辑按原密度验：docs/201 §7 的加密旋钮（每波弹数 / 节奏 / 弹速倍率）在本测试里钉回 1
 	Bal.v("boss/count_k_ishar", 1.0)
+	var live_k := {"tempo_k_ishar": Bal.v("boss/tempo_k_ishar", 1.0), "ishar_fast_k": Bal.v("boss/ishar_fast_k", 1.0)}   # 正式局的提速倍率（6b 用）
 	for k in ["count_k_ishar", "tempo_k_ishar", "spd_all_k_ishar", "ishar_dense_k", "ishar_fast_k"]:
 		Bal._data["boss"][k] = 1.0
 	Bal._data["enemy"]["bullet_hit_lift"] = 0.0   # 判定点上移（diff-1031 / bullet-hitbox 07bd73112，缺省 16）在本测试里钉回 0：弹芯距离按影子位置核
@@ -310,6 +311,25 @@ func _ready() -> void:
 		var d1: float = angle_difference(pa, float(e.ishar_sweep.ang))
 		var d2: float = angle_difference(pa, float(e.ishar_sweep2.ang))
 		check(signf(d1) != signf(d2) and absf(d1) > 0.15 and absf(d2) > 0.15, "twin beams close in from both sides and leave a lane (%.2f, %.2f)" % [d1, d2])
+	# 6b. 读条画多久就等多久（12-23）：正式局的提速倍率只压弹幕排程，不压跟着读条的出手
+	for k in live_k:
+		Bal._data["boss"][k] = live_k[k]
+	for q in [["大群之声", "ishar_sweep", 0], ["大群之声·双束", "ishar_sweep", 2], ["大群之声·双束", "ishar_sweep2", 2], ["潮涌突进", "ishar_dash", 1]]:
+		e = fresh(q[2])
+		if q[2] == 2:
+			tick_until(e, func(): return e.get("fence_on", false) and (e.get("ishar_dash", {}) as Dictionary).is_empty())   # 三幕开幕滑到场心也走 ishar_dash，先让它走完
+		g.warns.clear()
+		e.ishar_emits = []
+		cards.play(e, q[0], Vector2.RIGHT, 300.0)
+		var wd := 0.0
+		for w in g.warns:
+			if is_same(w.owner, e) and w.name == q[0]:
+				wd = float(w.dur)
+		var t0: float = g.t
+		tick_until(e, func(): return not (e.get(q[1], {}) as Dictionary).is_empty())
+		check(wd >= 0.6 and absf(g.t - t0 - wd) <= DT * 1.5, "%s (%s) strikes when its warning ends (warning %.2f, strike %.2f)" % [q[0], q[1], wd, g.t - t0])
+	for k in live_k:
+		Bal._data["boss"][k] = 1.0
 	# 7. 判定点（enemy/bullet_core_hit，10-29）
 	core_checks(cards)
 	# 6. 同输入复现
