@@ -4098,6 +4098,9 @@ func _wt(nm: String) -> Texture2D:
 func _ground_shadow(p: Vector2, half_w: float, al := 1.0) -> void:
 	if sfx_flat:
 		return
+	if g.map.shadow_fine_now():   # docs/451 §2.1：按大小取一档，不把小图拉大两三倍
+		g.map.shadow_blit(g.wcv, p, half_w, al)
+		return
 	var stx: Texture2D = g.tex.get("shadow")
 	if stx == null:
 		return

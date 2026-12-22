@@ -503,6 +503,12 @@ func draw_spr(name: String, frames: int, frame: int, pos: Vector2, scale: float 
 	g.vfx.spr(name, frames, frame, pos, g.PX if scale < 0.0 else scale, flip, col, anchor, sq)
 
 
+## 影子（k = 倍率，1 = 干员那么大）：大小走 vfx.shadow，放大时不把格子拉粗
+func draw_shadow(pos: Vector2, k: float) -> void:
+	_cv_flush()
+	g.vfx.shadow(pos, k)
+
+
 static func A_hires(tx: Texture2D) -> float:
 	return preload("res://scripts/art.gd").hires_of(tx) if tx != null else 1.0
 

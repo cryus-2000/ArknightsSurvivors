@@ -2074,7 +2074,7 @@ static func mf_shadow(o, s: Dictionary, kd: Dictionary) -> bool:
 	var k: float = float(kd.shadow)
 	if not fl.is_empty():
 		k *= 1.0 - 0.1 * sin(o.g.t * float(fl.get("hz", 2.6)) + s.pos.x * 0.01)
-	o.draw_spr("shadow", 1, 0, s.pos + Vector2(0, 4), o.g.PX * k)
+	o.draw_shadow(s.pos + Vector2(0, 4), k)
 	return true
 
 

@@ -1182,6 +1182,14 @@ func spr(name: String, frames: int, frame: int, pos: Vector2, scale := Game.PX, 
 	FD.blit(g.wcv, tx, FD.src(fw, fh, frames, frame), pos + g.draw_off, Vector2(fw, fh) * scale * sq, anchor, flip, col)   # flip：以锚点为轴水平镜像
 
 
+## 影子：k = 倍率（1 = 干员那么大）。render/shadow_fine 开着时按大小取一档、一格一个美术像素（docs/451 §2.1）；关着照旧把小图拉大
+func shadow(pos: Vector2, k: float, al := 1.0) -> void:
+	if g.map.shadow_fine_now():
+		g.map.shadow_blit(g.wcv, pos + g.draw_off, k * 10.0, al)
+	else:
+		spr("shadow", 1, 0, pos, Game.PX * k, false, Color(1, 1, 1, al))
+
+
 func draw_add_layer() -> void:
 	g.draw_off = Vector2.ZERO
 	if Look.dbg("nogod") == "":

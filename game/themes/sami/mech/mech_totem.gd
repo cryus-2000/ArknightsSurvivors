@@ -934,7 +934,7 @@ func draw_ground(_w) -> void:
 	for sh in _shots:
 		cv.draw_line(dpos + Vector2(0, 8), sh[0], Color(1.0, 0.85, 0.5, 0.9), 2.0)
 	for gd in guards:
-		g.vfx.spr("shadow", 1, 0, gd.pos + Vector2(2, 2), Game.PX * 1.5)
+		g.vfx.shadow(gd.pos + Vector2(2, 2), 1.5)
 		var fr: int = int(g.t * GUARD_FPS) % 4
 		var hit: bool = float(gd.get("hurt_t", -9.0)) > g.t - 0.08
 		_spr("totem_guard", fr, gd.pos, Vector2(0.5, 1.0), Color(1.25, 1.25, 1.25) if hit else Color.WHITE)

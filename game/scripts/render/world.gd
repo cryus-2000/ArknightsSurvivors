@@ -1150,7 +1150,7 @@ func _draw_warns_auras() -> void:
 	if not g.merchant.is_empty():
 		var mtx: Texture2D = g.tex.merchant
 		var big_m: bool = mtx != null and mtx.get_height() >= 40
-		g.vfx.spr("shadow", 1, 0, g.merchant.pos + Vector2(0, 18), Game.PX * (1.6 if big_m else 1.2))
+		g.vfx.shadow(g.merchant.pos + Vector2(0, 18), 1.6 if big_m else 1.2)
 		if big_m:
 			var mfr: int = int(g.t * 2.0) % 2
 			var mflip: bool = g.ppos.x < g.merchant.pos.x
@@ -1605,7 +1605,7 @@ func _draw_shadows(evr: Rect2) -> void:
 				var er: float = e.r
 				var sc: Array = g.map.shadow_cell(er * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0))
 				var sz: Vector2 = sc[1]
-				g.wcv.draw_texture_rect_region(atx, Rect2(((ep + Vector2(0, er * 0.8) + doff - sz * 0.5) * 0.5).round() * 2.0, sz), sc[0])
+				g.wcv.draw_texture_rect_region(atx, Rect2((ep + Vector2(0, roundf(er * 0.8)) + doff - sz * 0.5).round(), sz), sc[0])   # 和身体同一口径取整（frame_dst.dst），走动时影子不会相对身体抖一格
 			ens = []
 		for e in ens:
 			var ep: Vector2 = e.pos
@@ -1618,7 +1618,7 @@ func _draw_shadows(evr: Rect2) -> void:
 	_pk("shd_enemy")
 	g.squad.draw_shadows()
 	if g.knight.alive:
-		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)
+		g.vfx.shadow(g.knight.pos + Vector2(0, 18), 1.6)
 	_pk("shd_squad")
 	g.squad.draw_entities_floor()
 

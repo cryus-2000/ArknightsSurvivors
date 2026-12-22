@@ -200,7 +200,7 @@ func shadow_fine_now() -> bool:
 
 
 ## 十几档大小的影子排进一张图。偏移按半径走、封顶 3 格：一侧露出一点当投影，脚底始终踩在影子里
-const SHADOW_RX := [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32, 36, 42]
+const SHADOW_RX := [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32, 36, 42]
 
 func _build_shadow_atlas(sd: Dictionary) -> void:
 	shadow_cells = []
@@ -242,6 +242,15 @@ static func shadow_def(sd: Dictionary, rx: float) -> Dictionary:
 ## 半径 r（世界像素，单位的判定半径）对应的那一档
 func shadow_cell(r: float) -> Array:
 	return shadow_cells[_shadow_ix[clampi(roundi(r * 0.8), 0, 63)]]
+
+
+## 画一片影子，中心在 p；half_w 同 shadow_cell 的口径（干员 10，巨大的冰柱 30）
+func shadow_blit(cv, p: Vector2, half_w: float, al := 1.0) -> void:
+	if half_w < 2.0:
+		return   # 刚从零长起来的（冰柱、障碍）：还没有最小一档那么大
+	var sc: Array = shadow_cell(half_w)
+	var sz: Vector2 = sc[1]
+	cv.draw_texture_rect_region(shadow_atlas, Rect2((p - sz * 0.5).round(), sz), sc[0], Color(1, 1, 1, al))
 
 
 ## 软影：外圈椭圆（半轴 rx × ry，α a1）+ 内核（半轴 × core，α a0），整体往 off（像素）偏；画布按偏移对称加边，
