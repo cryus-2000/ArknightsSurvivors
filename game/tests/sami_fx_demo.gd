@@ -732,6 +732,7 @@ const WALK_SPD := 180.0
 var _wk := {}               # 最近一次结算的招：{"t", "d": 离危险区边, "n": 往外, "u": 沿线 / 切向}
 var _wk_live: Array = []    # 上一帧还没结算的伤害预警
 var _wk_to := Vector2.INF   # 正在往哪个出口躲
+var _wk_ph := ""            # 这一帧在做什么：避 = 往出口走，跑:<招> = 那招结算后往外 / 沿线跑，绕 = 没事绕圈，站
 
 
 ## 一条预警对站在 p 的队长（缺省现在的位置）：[离危险区边多远（负 = 在里面）, 往外的方向, 沿线 / 切向的方向（朝场心那头）]
@@ -762,6 +763,7 @@ func _walk_geo(w: Dictionary, p := Vector2.INF) -> Array:
 ## 这一帧走到哪（orbit = 原来绕圈该走到的点）
 func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 	var sp: float = WALK_SPD * g.combat.move_mult(1.0)
+	_wk_ph = {"stand": "站", "bot": "高手"}.get(walk, "绕")
 	if walk == "stand":
 		return g.ppos
 	if walk == "bot":
@@ -786,7 +788,7 @@ func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 				x += int(Geometry2D.segment_intersects_segment(g.ppos, g.ppos + (q[1] as Vector2) * 220.0, w2.pos, (w2.pos as Vector2) + Vector2.from_angle(float(w2.ang)) * float(w2.len)) != null)
 		var sc: float = float(q[0]) + 1000.0 * float(x)
 		if float(q[0]) < 220.0 and (_wk.is_empty() or g.t - float(_wk.t) > 0.25 or sc < float(_wk.d)):
-			_wk = {"t": g.t, "d": sc, "n": q[1], "u": q[2]}
+			_wk = {"t": g.t, "d": sc, "n": q[1], "u": q[2], "mv": str(w.get("mv", w.get("name", "")))}
 	_wk_live = []
 	var soon: Array = []   # 1.2 秒内要结算的
 	for w in g.warns:
@@ -807,10 +809,12 @@ func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 						_wk_to = p2
 		if _wk_to != Vector2.INF:
 			dv = (_wk_to - g.ppos).normalized()
+			_wk_ph = "避"
 	else:
 		_wk_to = Vector2.INF
 	if dv == Vector2.ZERO and not _wk.is_empty() and g.t - float(_wk.t) < 1.6:
 		dv = _wk.u if walk == "along" else _wk.n
+		_wk_ph = "跑:" + str(_wk.mv)
 	return g.ppos + dv * sp * DT if dv != Vector2.ZERO else orbit
 
 
@@ -874,6 +878,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var sp_w := 0     # 几把（同一招两颗隔 ≥0.25 秒算新一把）
 		var sp_hw := {}   # 碰到队长的那几把
 		var sp_h := 0
+		var sp_hd: Array = []   # 中弹明细：[余波招名, 弹出来几秒, 队长离场心, 当时在做什么]
 		var sp_mv := {}   # 招名 → [把数, 碰到队长的把数, 散掉的颗数, 实际飞的秒数, 该飞的秒数, 飞出圈的颗数]
 		var sp_last := {}   # 招名 → [最近一颗的时刻, 第几把]
 		var sp_d: Array = []
@@ -951,6 +956,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 					sp_h += 1
 					if not sp_hw.has(int(eb.sp_wi)):
 						sp_mv[str(eb.spill)][1] += 1
+						sp_hd.append([str(eb.spill), snappedf(float(eb.age), 0.1), roundi(g.ppos.distance_to(O)), _wk_ph])
 					sp_hw[int(eb.sp_wi)] = true
 			if counting and sp_hb.size() == 1 and sp_hb[0].has("spill") and g.hp < hp_s:
 				sp_d.append((hp_s - g.hp) / g.max_hp)
@@ -1144,6 +1150,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var s6: Array = sp_mv[k]
 				sm[k] = [s6[0], s6[1], snappedf(float(s6[3]) / maxf(0.01, float(s6[4])), 0.01), snappedf(float(s6[5]) / maxf(1.0, float(s6[2])), 0.01)]
 			print("SAMI_FREE_SPMV group=%s act=%s walk=%s mv=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sm)])
+			if not sp_hd.is_empty():
+				print("SAMI_FREE_SPHIT group=%s act=%s walk=%s hits=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sp_hd)])
 	for j in _rec_jobs:
 		WorkerThreadPool.wait_for_task_completion(j)
 	_rec_jobs.clear()
