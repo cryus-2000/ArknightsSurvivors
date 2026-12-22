@@ -405,7 +405,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 
 **复核结果**：占位符不一致 0；引用名对不上 0；空缺 0。人改 152 条，主要是：标签撞名（护卫 / Guard、格挡 / Block）、连携触发条件统一句式、几个成长节点 / 终结技名意译不顺、招募卡简介 20 条逐条重写并给候选。「可能偏长」31 条留到界面适配时按截图定。模型稿未逐句精修的部分（约 1 900 条说明文字）只过了自动检查和抽读，第三步截图验收时再改。
 
-**招募卡简介**：20 条都在 CSV 备注里附了候选 2；6 条难翻的，11-05 协调人查证后定了 3 条：推进之王按 en_US 悖论模拟「头阵冲锋」关卡简介的官方措辞改写（en_US 原表没有 wiki.gg 引的 Bring the hammer out… 两句）；逻各斯 = 'Lady' + stool racing competition（档案资料三官方原文）；铃兰前句官方、后句直译。仍待用户定 3 条（凯尔希「划掉」、斯卡蒂「电工」、维什戴尔「我的天哪」），列在 docs/277 末尾。
+**招募卡简介**：20 条都在 CSV 备注里附了候选 2；6 条难翻的，11-05 协调人查证后定了 3 条：推进之王按 en_US 悖论模拟「头阵冲锋」关卡简介的官方措辞改写（en_US 原表没有 wiki.gg 引的 Bring the hammer out… 两句）；逻各斯 = 'Lady' + stool racing competition（档案资料三官方原文；'Lady' 12-23 作废，改用国际服档案的 'Hostess'，见 §16）；铃兰前句官方、后句直译。仍待用户定 3 条（凯尔希「划掉」、斯卡蒂「电工」、维什戴尔「我的天哪」），列在 docs/277 末尾。
 
 **费用**（Vertex 返回的 usageMetadata 按 Gemini 3 Pro 预览档 输入 $2 / 输出含思考 $12 每百万 token 估，以 Vertex 账单为准）：试跑 10 条 $0.06（外推干员块 $4.9）；实际干员块 $2.82（33 次调用）、怪物块 $0.68（12 次；另有一版被废弃的初稿 $0.61），加试跑合计约 **$4.2**。大头是模型思考 token（约占 60%）。照这个比例，全游戏约 10 万字全翻一遍约 $12–15。
 
@@ -696,7 +696,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 
 ## 16. 旧译表修错补漏（12-23，分支 claude/l10n-old-fixes，基于 claude/contract-l10n bd6ffc84f）
 
-做合约三语时顺手核出来的旧表问题：查实的错译、一个没跟上的数字，和 11 月以后加的、外文下直接显示中文的句子。只动译文表、审校表和 5 处关闭按钮的取词；中文文字一个字没改，只影响 itch 版。旧行改 140（路径键 77），新增 394（路径键 27）；独立复核后又改旧行 143（路径键 54）、新增 4 行，见本节末尾「独立复核后补改」。两次合起来对 `bd6ffc84f`：改旧行 246（路径键 124），新增 398（路径键 27）。
+做合约三语时顺手核出来的旧表问题：查实的错译、一个没跟上的数字，和 11 月以后加的、外文下直接显示中文的句子。只动译文表、审校表和 5 处关闭按钮的取词；中文文字一个字没改，只影响 itch 版。旧行改 140（路径键 77），新增 394（路径键 27）；第一次独立复核后又改旧行 143（路径键 54）、新增 4 行，第二次再改旧行 66（路径键 32），见本节末尾的两段补改。三次合起来对 `bd6ffc84f`：改旧行 287（路径键 145），新增 398（路径键 27）。
 
 **改错**
 
@@ -781,6 +781,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 精英化阶段还有 11 个键译成精英怪：日文「エリート」应为 昇進，韩文「엘리트」应为 정예화（`ui.gd.endings.065` / `.068`、`gallery.174`、`stats_panel.059`、`run.gd.run.progression.011` / `.040` / `.041` / `.048`、`build_affinity.008`、`elite_moment.000`、`character.019`，后两个韩文没错）。
 - 日文「沉默」有 5 条写成「押し黙る」（`op.ulpianus.skills.0.desc` / `.response.desc`、`ult.ops.lappland.ult.desc` / `.link_v2.desc`、`run.gd.run.skill_link.005`）。
 - 英文「恐鱼」有 14 条写成 Sea Seaborn，官方是 Sea Terror（`lore.*.lore` 7 条，`events` 7 条）。
+- 第二次复核时看到、不在清单里、没有改的小处：能天使的天赋英文官方是复数 Angel's Blessings，`ui.balance.vis_nodes.team.exusiai.txt` 写成单数；韩文「残影标记」别处是 표식，`op.wisadel.progression.2.attack.desc` 写 마크；日文升级卡「连锁」上一行写 跳ね返り、下一行写 跳躍回数；英文「净化」单独出现时是 Purify，带名字的飘字「净化 · …」和选人页、招募卡的「净化：…」是 Cleanse。
 - 用「、」连起来的名字在外文下是中文（`squad.gd` 归队提示、`elite_show.gd` 的横幅；`run_stats.gd` 的羁绊名只补了不换人时的 15 种组合），`claude/opus56-review` 的 `Loc.list` 合进来后可以直接用。
 
 **独立复核后补改（12-23）**
@@ -808,7 +809,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 清单只点了一种语言、另外两种错法一样的，一起改了：「影响」的日 / 韩文，「体型」「触碰净化泪滴」「路口」的另外两种，「赠送的推进」的英文短句，流派名里的 `lane_weak` 和 `events.6`。
 - 和清单写法不同的两处，都是因为放不下：
   - 「预警中」英文清单写 Winding Up，改用 Windup。手机图鉴里 Boss 二阶段那一行，Winding Up 比格子宽约 20，会压到左边的 Attack Preview。
-  - 藏品 84 的英文不只换流派名，整句写短：An enemy defeated by … explodes: enemies within a 90 radius take damage equal to 30% of its Max HP。只换流派名的话，手机卡片从 7 行变 8 行，最后一行被截。伤害按被击败的那个敌人的最大生命算（`relic_fx.gd` 的 `summon_burst`），原来的 their 会读成周围敌人自己的。
+  - 藏品 84 的英文不只换流派名，整句写短：An enemy defeated by … explodes: enemies within a 90 radius take damage equal to 30% of its Max HP。只换流派名的话，手机卡片从 7 行变 8 行，最后一行被截。伤害按被击败的那个敌人的最大生命算（`relic_fx.gd` 的 `summon_burst`），原来的 their 会读成周围敌人自己的；日、韩文的同一个歧义在第二次复核后改了。
 - 新增 4 条整句行：`本线合计  开局源石锭 +%d`（被「%s源石锭 +%d」先接住，译成 Total  StartOriginium Ingot）、`条件：%s（已满足）` 和 `需博士 Lv.%d`（合约「专精限制」Ⅱ）、`海程（召唤驻场）`（日文同字，括号里不查）。
 - 键以换行开头的行（「⏎条件：…」），整段拆成一行一行以后就查不到了，要另给一条不带换行的。
 - 日文精二卡的条件行、日文「入队即生效：海程（…）」要等 `claude/opus56-review` 合进来才走得到新加的行；英 / 韩文和属性页的「下一步」现在就生效。合到一起在真实游戏里看过（精二推迟 4 级，20 名干员 × 3 语）：条件行、下一步、招募悬停都没有中文。
@@ -816,3 +817,28 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 截断扫描：标题页 30 轮，加 502 个选择面板、商店、结算、作战统计，三种外文 × 电脑和手机。被截的记录里含这次译文的有 223 条（同一句在不同窗口、字号下各算一条），换回旧译文按同样的字号和宽度再量，只有藏品 84 那句是新冒出来的，已写短；其余是本来就放不下的长说明。
 - 快检：`slim`、`l10n`、`ui_smoke_en / ja / ko` 全过；日 / 韩文缺字 0。
 - 合并：`claude/opus56-review` 和含着它的分支改了 `run.csv` 里紧挨着的行（`build_affinity.016` 等），和这次的 `.004` / `.005` / `.014` / `.015` 及其原文键行相邻，git 报三处冲突。对方没有改这几行的内容，三处都取本分支的：先合 opus56 再合本分支时用 `git merge -X theirs claude/l10n-old-fixes`（反过来用 `-X ours`）。这样合出来的 9 张表逐行核过，两边的改动都在，没有重复键。
+
+**第二次独立复核后补改（12-23）**
+
+三种语言各由一个会话审了 `e13feaa32` 动过的 144 行，再由另外的会话逐条试着推翻，留下 14 处：英 8、日 2、韩 4。逐条对过代码、国际服档案和同一屏上的别的字，14 处都成立，全部照清单的写法改，路径键行、原文键行和整句行一起改。
+
+| 组 | 原来 | 现在 | 键 |
+|---|---|---|---|
+| 藏品 84：谁的最大生命（日、韩） | その最大HP、최대 HP의 30%，读成挨打的敌人自己的 | その敵が誘爆し、…自身の最大HP；그 적의 최대 HP 30%만큼。按被击败那名敌人算（`relic_fx.gd` 的 `summon_burst`） | `relics.relic_effects.relics.84.desc` |
+| 藏品 130：谁回技力（日） | 対象のオペレーター，和同一张卡下面的标签「対象」撞 | そのオペレーター，打出这次追击的那名 | `relics.relic_effects.relics.130.desc`、`run.csv` 里带换行的整句 |
+| 藏品 129 的卡面短句（韩） | 보조、촉수 말뚝 배치 가능 수 | 부개체、촉수 기둥 배치 상한，和完整说明同一套词 | `relics.relic_effects.relics.129.desc_squad.ops.wisadel` / `.mizuki` |
+| 引导卡「连携」（韩） | 두 명은 … 합동 공격으로 변경：成了「两个人被换成合击」 | 연계 대신 전용 합동 공격을 펼칩니다 | `ui.onboard.cards.link.text` |
+| 弹射次数（韩） | 上一行 튕기며，下一行 도약 횟수 | 튕김 횟수 | `run.gd.characters.doctor.034`、成长卡「连锁」的整句 |
+| 泪滴演示（英） | Touch to Cleanse，泪滴头顶写的是 Touch to Purify | Touch to Purify | `run.gd.run.enemy_demo.008`、图鉴演示的整句 |
+| 漏掉的撇号（英） | Operators ATK、Operators attack range | Operators' | `meta.cards.passives.lane_melee.desc` / `.lane_multi.desc`、`meta.cards.fillers.2.desc`、`ui.balance.vis_nodes.team.exusiai.txt` |
+| 紧急作战（英） | Emergency Operation；教士 bishops（主教） | Emergency Ops（§3.5，卡面标题就是它）；clerics | `events.events_v2.events.7.options.1.desc`、`ui.gd.endings.017` / `.021` / `.058` |
+| 治疗转伤（英） | Healing-to-Damage | Heal-to-Damage（`review/canon.json`） | `events.events_v2.events.4.options.1.desc` |
+| 星熊档案（英） | 特别任务组一段里两个译名；特别督察组写 Special Inspector Group，查不到出处 | Special Service（招聘合同原文）；Special Inspection Unit（国际服陈的档案） | `lore.hoshiguma.lore` |
+| 逻各斯的档案和简介（英） | 'Mistress'、'Lady'；Banshee Valley；Originium Arts Adaptability test | 'Hostess'；the Convallis of the Banshees；Originium Arts assimilation | `lore.logos.lore`、`op.logos.gallery.intro` |
+| 魂灵之影和残影（英） | 两样东西都叫 Revenant Shadow | 肩上跟着开炮的魂灵之影 = Revenant's Shadow，击杀处会爆的残影 = afterimage，都用国际服技能文本的词；残影标记没有官方写法，跟着写 afterimage mark | `op.wisadel` 的 `talent.desc`、`progression.2`–`.5` 的说明、`gallery.desc`、伤害来源名，`relics.relic_effects.relics.129.desc` / `.129.desc_squad.ops.wisadel` |
+
+- 逻各斯和陈的词在国际服 `handbook_info_table` 里在线核过：young 'Hostess' of the Convallis of the Banshees（wiki.gg 转录成 mistress），Special Inspection Unit。星熊自己的档案把两个组都写成 Special Ops，照抄分不开，所以没用。11-05 暂定的 'Lady' 作废。
+- 复核判不改的两处：招募卡的「联动 %d」英文仍写 Synergy %d，词义没错，和协同类卡的位置、样子都不同，换成 Affinity 会读成好感等级；手机标题的「【多弹火力】」仍写 [Barrage]，跟卡片左上角的英文标签（`UI.CAT_EN`）走。
+- 查表比对：同样的 9 151 句，新旧译表各查一遍，变了 38 句，都是这次改的；没有哪句退回中文。
+- 截断扫描：范围同上一次，另加维什戴尔、水月在队时的藏品 84 / 129 / 130（3、4、5 张一排），脚本错误 0。被截的记录里含这次译文的有 76 条，换回旧译文按同样的字号和宽度再量，没有一条是旧的放得下、新的放不下。引导卡不限行数，单独量过：现行版式新旧都是 4 行。
+- 快检：`slim`、`l10n`、`ui_smoke_en / ja / ko` 全过；日 / 韩文缺字 0。

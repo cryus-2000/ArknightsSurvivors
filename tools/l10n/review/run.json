@@ -52,7 +52,7 @@
  "伊莎玛拉，腐化之心 · %s · 队长为不死演示靶": {"en": "%s · Leader can't die", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起"},
  "最后的骑士 · %s · 队长为不死演示靶": {"en": "%s · Leader can't die", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起"},
  "二阶段 · %s": {"en": "Phase 2 · %s", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）"},
- "泪滴不伤害队长 · 触碰可净化；未净化时强化海嗣": {"en": "Harmless · Touch to Cleanse, or it buffs Seaborn", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起"},
+ "泪滴不伤害队长 · 触碰可净化；未净化时强化海嗣": {"en": "Harmless · Touch to Purify, or it buffs Seaborn", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起"},
  "泪滴不伤害队长 · 泪滴已净化": {"en": "Harmless · Teardrop Purified", "note": "自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起"},
  "安洁莉娜 · 潮汐锁·沉落": {"en": "Angelina · Tidal Lock - Sink", "note": "两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）"},
  "秘杖·速充模式·永久": {"en": "Arcane Staff - Quick Charge Mode · Permanent", "note": "两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）"},
@@ -173,5 +173,6 @@
  "%s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10": {"en": "%s '%s' Seabornified: Skill power +40%%, SP cost +30%%; Leader Max HP -10", "note": "自译；「技能强度」全表用同一个词（docs/276 §16）"},
  " · 赠送的推进：选定后立即生效，不消耗升级": {"en": " · Free advance: takes effect at once, uses no Upgrade", "note": "自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）"},
  "条件：%s（已满足）": {"en": "Condition: %s (Met)", "note": "自译；同带换行的那行。拆段后换行没了，带换行的键用不上（docs/276 §16）"},
- "需博士 Lv.%d": {"en": "Requires Doctor Lv.%d", "note": "自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）"}
+ "需博士 Lv.%d": {"en": "Requires Doctor Lv.%d", "note": "自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）"},
+ "触碰可净化；未净化时强化海嗣": {"en": "Touch to Purify; buffs Seaborn if not Purified", "note": "自译；泪滴头顶的标签写 Touch to Purify，同一处用同一个词（docs/276 §16）"}
 }

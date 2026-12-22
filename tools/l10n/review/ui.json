@@ -134,5 +134,9 @@
  "体型": {"en": "Size", "note": "自译；体型是大小，不是重量（docs/276 §16）"},
  "之后没有路口了": {"en": "No more intersections ahead", "note": "自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）"},
  "触碰净化泪滴": {"en": "Touch to Purify", "note": "自译；碰一下就净化，原句读成「触碰那颗净化的泪滴」（docs/276 §16）"},
- "本线合计  开局源石锭 +%d": {"en": "Total  Initial Originium Ingot +%d", "note": "自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）"}
+ "本线合计  开局源石锭 +%d": {"en": "Total  Initial Originium Ingot +%d", "note": "自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）"},
+ "天使的祝福（另外两名干员攻击速度 +15%）": {"en": "Angel's Blessing (2 other Operators' ATK speed +15%)", "note": "自译；Operators' 带撇号，和全表一致（docs/276 §16）"},
+ "紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭": {"en": "Emergency Ops: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot", "note": "自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）"},
+ "紧急作战 · ": {"en": "Emergency Ops · ", "note": "自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）"},
+ "教士们记住了你 —— 下一个路口会有一场紧急作战": {"en": "The clerics remember you — there will be an Emergency Ops card at the next intersection.", "note": "自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）；教士照事件正文写 cleric，bishop 是主教"}
 }

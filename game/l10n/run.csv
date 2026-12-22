@@ -161,7 +161,7 @@ run.gd.run.enemy_demo.004,Approaching Target,ターゲット接近,목표 접근
 run.gd.run.enemy_demo.005,Humanoid · Healing Seaborn / Conversion charge %d%%,人型・回復シーボーン / 転化チャージ %d%%,인간형 · 치료 시본 / 변환 충전 %d%%,人形 · 治疗海嗣 / 转化充能 %d%%,模型,,自译,自译
 run.gd.run.enemy_demo.006,Tears do not damage Leader · ,涙滴はリーダーにダメージを与えない・,눈물방울은 리더에게 피해를 주지 않음 · ,泪滴不伤害队长 · ,模型,,自译,自译
 run.gd.run.enemy_demo.007,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
-run.gd.run.enemy_demo.008,Touch to Cleanse; buffs Seaborn when not Cleansed,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,触碰可净化；未净化时强化海嗣,模型,,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
+run.gd.run.enemy_demo.008,Touch to Purify; buffs Seaborn if not Purified,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,触碰可净化；未净化时强化海嗣,人改,自译；泪滴头顶的标签写 Touch to Purify，同一处用同一个词（docs/276 §16）,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 run.gd.run.enemy_demo.009,%s%s · %s · Leader is an immortal demo target,%s%s・%s・リーダーは不死のプレビュー用ターゲットになる,%s%s · %s · 리더가 불사 미리보기 표적이 됨,%s%s · %s · 队长为不死演示靶,模型,,自译,自译
 run.gd.run.ishar_encounter.000,"Touch the teardrops to slow charging, and reduce her HP before she transforms",涙の滴に触れてチャージを遅らせ、変化する前にHPを削る,"눈물방울과 접촉하여 충전을 늦추고, 변환하기 전에 HP를 감소시키세요",触碰泪滴以减缓充能，在她转化前削减其生命,校对,校对：中文原文没有句号，英文不应随意添加句号。,自译,自译
 run.gd.run.ishar_encounter.001,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
@@ -1199,7 +1199,7 @@ run.gd.characters.doctor.030,Team ATK ×%.2f → ×%.2f,全体攻撃力 ×%.2f �
 run.gd.characters.doctor.031,Team ASPD ×%.2f → ×%.2f,全体攻撃速度 ×%.2f → ×%.2f,아군 전체 공격 속도 ×%.2f → ×%.2f,全队攻速 ×%.2f → ×%.2f,模型,,自译,自译
 run.gd.characters.doctor.032,Team Range ×%.2f → ×%.2f,全体範囲 ×%.2f → ×%.2f,아군 전체 범위 ×%.2f → ×%.2f,全队范围 ×%.2f → ×%.2f,模型,,自译,自译
 run.gd.characters.doctor.033,Splash damage %d%% → %d%%,拡散ダメージ %d%% → %d%%,스플래시 피해 %d%% → %d%%,溅射伤害 %d%% → %d%%,模型,,自译,自译
-run.gd.characters.doctor.034,Bounces %d → %d,跳躍回数 %d → %d,도약 횟수 %d → %d,弹射次数 %d → %d,模型,,自译,自译
+run.gd.characters.doctor.034,Bounces %d → %d,跳躍回数 %d → %d,튕김 횟수 %d → %d,弹射次数 %d → %d,模型,,自译,自译；和同一张卡上一行的 튕기며 同一个词（docs/276 §16）
 run.gd.characters.doctor.035,Skill power ×%.2f → ×%.2f,スキル威力 ×%.2f → ×%.2f,스킬 위력 ×%.2f → ×%.2f,技能强度 ×%.2f → ×%.2f,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）
 run.gd.characters.doctor.036,Multiplier,倍率,배율,倍率,模型,,自译,自译
 run.gd.characters.doctor.037,Supply  SUPPLY,補給  SUPPLY,보급  SUPPLY,补给  SUPPLY,模型,,自译,自译
@@ -1411,7 +1411,7 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 人形 · 治疗海嗣 / 转化充能 %d%%,Humanoid · Healing Seaborn / Conversion charge %d%%,人型・回復シーボーン / 転化チャージ %d%%,인간형 · 치료 시본 / 변환 충전 %d%%,,原文键,模型,自译,自译
 泪滴不伤害队长 · ,Tears do not damage Leader · ,涙滴はリーダーにダメージを与えない・,눈물방울은 리더에게 피해를 주지 않음 · ,,原文键,模型,自译,自译
 泪滴已净化,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,,原文键,人改,自译,自译
-触碰可净化；未净化时强化海嗣,Touch to Cleanse; buffs Seaborn when not Cleansed,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,,原文键,模型,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
+触碰可净化；未净化时强化海嗣,Touch to Purify; buffs Seaborn if not Purified,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,,原文键,人改,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 %s%s · %s · 队长为不死演示靶,%s%s · %s · Leader is an immortal demo target,%s%s・%s・リーダーは不死のプレビュー用ターゲットになる,%s%s · %s · 리더가 불사 미리보기 표적이 됨,,原文键,模型,自译,自译
 触碰泪滴以减缓充能，在她转化前削减其生命,"Touch the teardrops to slow charging, and reduce her HP before she transforms",涙の滴に触れてチャージを遅らせ、変化する前にHPを削る,"눈물방울과 접촉하여 충전을 늦추고, 변환하기 전에 HP를 감소시키세요",,原文键,校对,自译,自译
 全队攻速 +%s%%,Team ASPD +%s%%,全体攻撃速度+%s%%,아군 전체 공격 속도 +%s%%,,原文键,模型,自译,自译
@@ -2219,7 +2219,7 @@ Condition: %s (Met)","
 全队攻速 ×%.2f → ×%.2f,Team ASPD ×%.2f → ×%.2f,全体攻撃速度 ×%.2f → ×%.2f,아군 전체 공격 속도 ×%.2f → ×%.2f,,原文键,模型,自译,自译
 全队范围 ×%.2f → ×%.2f,Team Range ×%.2f → ×%.2f,全体範囲 ×%.2f → ×%.2f,아군 전체 범위 ×%.2f → ×%.2f,,原文键,模型,自译,自译
 溅射伤害 %d%% → %d%%,Splash damage %d%% → %d%%,拡散ダメージ %d%% → %d%%,스플래시 피해 %d%% → %d%%,,原文键,模型,自译,自译
-弹射次数 %d → %d,Bounces %d → %d,跳躍回数 %d → %d,도약 횟수 %d → %d,,原文键,模型,自译,自译
+弹射次数 %d → %d,Bounces %d → %d,跳躍回数 %d → %d,튕김 횟수 %d → %d,,原文键,模型,自译,自译；和同一张卡上一行的 튕기며 同一个词（docs/276 §16）
 控制持续时间 ×%.2f → ×%.2f,CC duration ×%.2f → ×%.2f,牽制継続時間 ×%.2f → ×%.2f,제어 지속 시간 ×%.2f → ×%.2f,,原文键,人改,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」
 护盾生成间隔 %s → %s,Shield generation interval %s → %s,シールド値生成間隔 %s → %s,실드 생성 간격 %s → %s,,原文键,人改,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」
 编队已满：选中后挑一名队友换下，可以不替换。,"Squad full: after selecting, choose a teammate to swap out, or keep the current squad.",編成上限：選択後、交代する味方を1名選択。交代しないことも可能。,"편성 가득 참: 선택 후 교체할 아군 1명을 선택하며, 교체하지 않을 수도 있음.",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
@@ -2270,7 +2270,7 @@ Squad full: after selecting, choose a teammate to swap out, or keep the current 
 伊莎玛拉，腐化之心 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
 最后的骑士 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
 二阶段 · %s,Phase 2 · %s,フェーズ2・%s,2단계 · %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
-泪滴不伤害队长 · 触碰可净化；未净化时强化海嗣,"Harmless · Touch to Cleanse, or it buffs Seaborn",無害・触れて浄化、放置でシーボーン強化,"무해 · 닿으면 정화, 방치하면 시본 강화",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+泪滴不伤害队长 · 触碰可净化；未净化时强化海嗣,"Harmless · Touch to Purify, or it buffs Seaborn",無害・触れて浄化、放置でシーボーン強化,"무해 · 닿으면 정화, 방치하면 시본 강화",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
 泪滴不伤害队长 · 泪滴已净化,Harmless · Teardrop Purified,無害・涙滴浄化完了,무해 · 눈물방울 정화됨,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
 安洁莉娜 · 潮汐锁·沉落,Angelina · Tidal Lock - Sink,アンジェリーナ・潮汐鎖・沈落,안젤리나 · 조석 고정·침몰,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
 秘杖·速充模式·永久,Arcane Staff - Quick Charge Mode · Permanent,秘杖・急収束・永続,아케인스태프 - 충전 · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
@@ -2346,7 +2346,7 @@ Splash damage %d%% → %d%%","近距離範囲拡大、召喚駐留、牽制起�
 弹射次数 %d → %d","Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.
 Bounces %d → %d","多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。
 跳躍回数 %d → %d","다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.
-도약 횟수 %d → %d",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+튕김 횟수 %d → %d",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "队长周围（半径 700）被眩晕、束缚或减速的敌人每秒受到法术伤害：伤害 9，每分钟 +{9*$pm:1}（10:00 约 {9*$m10:0}）；与「童趣玩偶」不叠加，取较高
 %s","Enemies under Stun, Bind, or Slow around the Leader (700 radius) take Arts damage per second: 9 damage, +{9*$pm:1} per minute (approx. {9*$m10:0} at 10:00); does not stack with 'Children's Puppet', takes the higher value
 %s","リーダーの周囲（半径700）でスタン、バインド、または減速状態の敵は毎秒術ダメージを受ける：ダメージ9、1分ごとに+{9*$pm:1}（10:00で約{9*$m10:0}）。「無邪気な人形」とは重複せず、高い方を適用。
@@ -2364,7 +2364,7 @@ Bounces %d → %d","多弾火力オペレーターの通常攻撃命中後、範
 %s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "增幅：召唤物体型与攻击范围 +15%；召唤驻场干员的追击与召唤物伤害 +25%，追击每命中一个敌人，该干员回复 0.2% 技力（每秒最多 1%）
 %s","Amplification: summon size and attack range +15%; Persistent Summon Operators' follow-up attacks and summon damage +25%, for each enemy hit by a follow-up attack, the Operator recovers 0.2% SP (max 1% per second)
-%s","増幅：召喚ユニットのサイズと攻撃範囲+15%。召喚駐留オペレーターの追撃と召喚ユニットのダメージ+25%、追撃が敵に命中する度、対象のオペレーターはSPを0.2%回復（毎秒最大1%）
+%s","増幅：召喚ユニットのサイズと攻撃範囲+15%。召喚駐留オペレーターの追撃と召喚ユニットのダメージ+25%、追撃が敵に命中する度、そのオペレーターのSPを0.2%回復（毎秒最大1%）
 %s","증폭: 소환물 크기 및 공격 범위 +15%. 소환 유지 오퍼레이터의 추격 및 소환물 피해 +25%, 추격이 적에게 명중할 때마다 해당 오퍼레이터의 SP 0.2% 회복(초당 최대 1%)
 %s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "召唤驻场干员的追击每命中一个敌人，该干员回复 0.5% 技力（每秒最多 2.5%）

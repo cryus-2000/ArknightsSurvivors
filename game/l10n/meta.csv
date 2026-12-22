@@ -173,9 +173,9 @@ meta.cards.passives.splash.desc,"When normal attacks from Melee Range Expansion,
 meta.cards.passives.chain.name,Chain,連鎖,연쇄,连锁,模型,,自译,自译
 meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_melee.name,Melee · Expansion,近距離・拡域,근거리·범위 확장,近战·扩域,模型,,自译,自译
-meta.cards.passives.lane_melee.desc,Melee Range Expansion Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
+meta.cards.passives.lane_melee.desc,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_multi.name,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,多弹·连射,模型,,自译,自译
-meta.cards.passives.lane_multi.desc,Multi-Shot Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,多弹火力干员攻击速度 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
+meta.cards.passives.lane_multi.desc,Multi-Shot Firepower Operators' ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,多弹火力干员攻击速度 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_summon.name,Summon · Co-Strike,召喚・協撃,소환·협공,召唤·协击,模型,,自译,自译
 meta.cards.passives.lane_summon.desc,Persistent Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,召唤驻场干员的追击与召唤物伤害 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_control.name,Control · Extension,牽制・遅延,제어·지연,控场·延时,模型,,自译,自译
@@ -189,7 +189,7 @@ meta.cards.fillers.0.desc,Leader immediately recovers 30% Max HP,リーダーは
 meta.cards.fillers.1.name,Lamp Oil Supplies,灯油補給,등유 보급,灯油补给,模型,,自译,自译
 meta.cards.fillers.1.desc,Light +30,灯火 +30,등불 +30,灯火 +30,模型,,自译,自译
 meta.cards.fillers.2.name,Temporary Synergy,臨時協同,임시 협동,临时协同,模型,,自译,自译
-meta.cards.fillers.2.desc,All Operators ATK +4% (stacks),全体オペレーターの攻撃+4%(重複可能),아군 전체 오퍼레이터 공격력 +4%(중첩 가능),全队干员攻击 +4%（可叠加）,模型,,自译,自译
+meta.cards.fillers.2.desc,All Operators' ATK +4% (stacks),全体オペレーターの攻撃+4%(重複可能),아군 전체 오퍼레이터 공격력 +4%(중첩 가능),全队干员攻击 +4%（可叠加）,人改,自译；Operators' 带撇号，和全表一致（docs/276 §16）,自译,自译
 meta.medals.set_name,Beneath the Deep Blue,紺碧の下,딥블루 아래,深蓝之下,模型,,自译,自译
 meta.medals.medals.0.name,Beneath the Deep Blue,紺碧の下,딥블루 아래,深蓝之下,模型,,自译,自译
 meta.medals.medals.0.desc,Obtain the other 8 medals in the 'Beneath the Deep Blue' medal set.,「紺碧の下」シリーズの残り8枚の勲章を獲得する。,'딥블루 아래' 세트의 나머지 훈장 8개 획득.,获得「深蓝之下」套组中的其余 8 枚蚀刻章。,模型,,自译,自译
@@ -406,9 +406,9 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",,原文键,人改,自译,自译
 多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译,自译
 近战·扩域,Melee · Expansion,近距離・拡域,근거리·범위 확장,,原文键,模型,自译,自译
-近战扩域干员攻击范围 +12%,Melee Range Expansion Operators attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,人改,自译,自译
+近战扩域干员攻击范围 +12%,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,人改,自译,自译
 多弹·连射,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,,原文键,模型,自译,自译
-多弹火力干员攻击速度 +10%,Multi-Shot Firepower Operators ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,,原文键,人改,自译,自译
+多弹火力干员攻击速度 +10%,Multi-Shot Firepower Operators' ATK speed +10%,多弾火力オペレーターの攻撃速度+10%,다중 발사 화력 오퍼레이터 공격 속도 +10%,,原文键,人改,自译,自译
 召唤·协击,Summon · Co-Strike,召喚・協撃,소환·협공,,原文键,模型,自译,自译
 召唤驻场干员的追击与召唤物伤害 +10%,Persistent Summon Operators' follow-up and summon damage +10%,召喚駐留オペレーターの追撃と召喚ユニットのダメージ+10%,소환 유지 오퍼레이터의 추격 및 소환물 피해 +10%,,原文键,人改,自译,自译
 控场·延时,Control · Extension,牽制・遅延,제어·지연,,原文键,模型,自译,自译
@@ -422,7 +422,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 灯油补给,Lamp Oil Supplies,灯油補給,등유 보급,,原文键,模型,自译,自译
 灯火 +30,Light +30,灯火 +30,등불 +30,,原文键,模型,自译,自译
 临时协同,Temporary Synergy,臨時協同,임시 협동,,原文键,模型,自译,自译
-全队干员攻击 +4%（可叠加）,All Operators ATK +4% (stacks),全体オペレーターの攻撃+4%(重複可能),아군 전체 오퍼레이터 공격력 +4%(중첩 가능),,原文键,模型,自译,自译
+全队干员攻击 +4%（可叠加）,All Operators' ATK +4% (stacks),全体オペレーターの攻撃+4%(重複可能),아군 전체 오퍼레이터 공격력 +4%(중첩 가능),,原文键,人改,自译,自译
 深蓝之下,Beneath the Deep Blue,紺碧の下,딥블루 아래,,原文键,模型,自译,自译
 获得「深蓝之下」套组中的其余 8 枚蚀刻章。,Obtain the other 8 medals in the 'Beneath the Deep Blue' medal set.,「紺碧の下」シリーズの残り8枚の勲章を獲得する。,'딥블루 아래' 세트의 나머지 훈장 8개 획득.,,原文键,模型,自译,自译
 泡影散尽,Faded Illusions,泡影散尽,흩어진 물거품,,原文键,模型,自译,自译

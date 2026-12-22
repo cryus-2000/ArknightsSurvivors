@@ -116,7 +116,7 @@ ui.onboard.cards.command.hint,Issue 1 Command,指揮を1回実行,지휘 1회 �
 ui.onboard.cards.command.toast,"Press {cmd} to open Command Disk, issue orders to allies: Follow, Assault, Deploy, Focus Fire.",{cmd}を押して指揮円盤を開き、味方に命令を出す：追従、突撃、配置、集中攻撃。,"{cmd}를 눌러 지휘 원판을 열고 아군에게 명령 하달: 동행, 돌격, 배치, 집중 공격.",按 {cmd} 打开指挥圆盘，给队友下令：随行、突击、部署、集火。,校对,校对：Ally 应为复数 allies 且不需大写,自译,自译
 ui.onboard.cards.command.toast_touch,"Tap the 'Command' button to open the disk and issue orders to Allies: Follow, Assault, Deploy, Focus Fire.",「指揮」ボタンでリングメニューを開き、味方に命令を下す：追従、突撃、配置、集中攻撃。,"'지휘' 버튼을 눌러 원형 메뉴를 열고 아군에게 명령을 내리세요: 동행, 돌격, 배치, 집중 공격.",点「指挥」键打开圆盘，给队友下令：随行、突击、部署、集火。,模型,,自译,自译
 ui.onboard.cards.link.title,Link and Bond,連携ときずな,연계와 유대,连携与羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
-ui.onboard.cards.link.text,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 전용 합동 공격으로 변경됩니다.",队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+ui.onboard.cards.link.text,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 연계 대신 전용 합동 공격을 펼칩니다.",队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名；换成合击的是连携，不是那两个人（docs/276 §16）
 ui.onboard.cards.link.hint,Wait for Leader to use a skill,リーダーのスキル発動を待つ,리더가 스킬을 사용할 때까지 대기하세요,等队长施放技能,校对,校对：修正语法和不必要的大写（use Skill -> use a skill）,自译,自译
 ui.onboard.cards.link.toast,"When Leader uses a skill, allies automatically follow up with a Link.",リーダーがスキルを発動する時、味方が自動で連携を行う。,"리더가 스킬을 사용할 때, 아군이 자동으로 연계를 1회 이어갑니다.",队长施放技能时，队友会自动接上一招连携。,校对,校对：allies 不应大写,自译,自译
 ui.onboard.cards.deploy.title,Command · Deploy,指揮・配置,지휘 · 배치,指挥 · 部署,模型,,自译,自译
@@ -157,7 +157,7 @@ ui.credits.sections.6.0,Music and SFX,音楽と効果音,음악과 효과음,音
 ui.credits.sections.7.0,Co-Developers,開発協力,개발 협력,开发协作,模型,,自译,自译
 ui.credits.footer,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,如有侵权请发邮件至 1656198110@qq.com 联系作者。,模型,,自译,自译
 ui.balance.vis_nodes.team.angelina.txt,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,全队控制时长 +10%,校对,校对：统一“全队”的翻译为Squad,自译,自译
-ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessing (2 other Operators ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,校对,校对：能天使天赋官方英文为单数Angel's Blessing；官方名未用上：Angel's Blessings,自译,自译
+ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,人改,自译；Operators' 带撇号，和全表一致（docs/276 §16）；官方名未用上：Angel's Blessings,自译,自译
 ui.balance.vis_nodes.team.eyjafjalla.txt,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,全队法术伤害 +8%,校对,校对：统一“全队”的翻译为Squad,自译,自译
 ui.balance.vis_nodes.team.gladiia.txt,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,全队对精英伤害 +10%,校对,校对：统一“全队”翻译，damage不应大写，Elite应为复数,自译,自译
 ui.balance.vis_nodes.team.hoshiguma.txt,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,队长受到的物理伤害 -8%,模型,,自译,自译
@@ -459,11 +459,11 @@ ui.gd.endings.013,Reorganize,編成を見直す,재정비,重整编制,官方,ro
 ui.gd.endings.014,Immediately recruit 1 Operator (changes to select 1 of 3 growths when squad is full),直ちにオペレーターを1名招集（編成上限時は成長（3択）1回に変更）,즉시 오퍼레이터 1명 모집(편성 가득 참 시 성장 3택 1 1회로 변경),立即招募一名干员（编队已满时改为一次成长三选一）,校对,校对：编队固定术语为 squad（小写），修正过度大写,自译,自译
 ui.gd.endings.015,Safe House,セーフハウス,안전가옥,安全屋,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title
 ui.gd.endings.016,"The firelight is Flickering, the food is steaming. Rest well, greater waves lie ahead.",火光が揺曳し、食べ物から湯気が立っている。しっかり休もう、さらなる大波が待ち受けている。,"불빛의 흔들림, 음식에서 김이 모락모락 피어오른다. 푹 쉬어두자, 더 큰 파도가 기다리고 있으니.",火光摇曳，食物冒着热气。好好休整，更大的浪涛还在前方。,模型,,自译,自译
-ui.gd.endings.017,Emergency Operation: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,校对,校对：修正过度大写,自译,自译
+ui.gd.endings.017,Emergency Ops: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）,自译,自译
 ui.gd.endings.018,Carapace,甲殻,갑각,甲壳,模型,,自译,自译
 ui.gd.endings.019,Tide Shield,潮盾,해일 방패,潮盾,模型,,自译,自译
 ui.gd.endings.020,Elite squad wiped out — Survive until Commission Time ends,エリート小隊が全滅した —— 依頼時間終了まで持ち堪える,엘리트 소대 전멸 —— 의뢰 시간 종료까지 버티기,精英小队已全灭 —— 坚持到委托时间结束,模型,,自译,自译
-ui.gd.endings.021,Emergency Operation · ,緊急作戦・ ,긴급 작전 · ,紧急作战 · ,模型,,自译,自译
+ui.gd.endings.021,Emergency Ops · ,緊急作戦・ ,긴급 작전 · ,紧急作战 · ,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）,自译,自译
 ui.gd.endings.022,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,精英小队已全灭 —— 拾取宝箱,校对,校对：修正过度大写,自译,自译
 ui.gd.endings.023,Core,コア,코어,核心,模型,,自译,自译
 ui.gd.endings.024,Light %+d,灯火 %+d,등불 %+d,灯火 %+d,模型,,自译,自译
@@ -500,7 +500,7 @@ ui.gd.endings.054,Total EXP +%d%%,総経験値 +%d%%,전체 경험치 +%d%%,整�
 ui.gd.endings.055,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,全队技力回复 +%d%%,模型,,自译,自译
 ui.gd.endings.056,Commission,依頼,의뢰,委托,模型,,自译,自译
 ui.gd.endings.057,Commission: %s — Defeat %d Enemies within %ds,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,委托：%s —— %d 秒内击败 %d 名敌人,模型,,自译,自译
-ui.gd.endings.058,The bishops remember you — there will be an Emergency Operation at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,模型,,自译,自译
+ui.gd.endings.058,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）；教士照事件正文写 cleric，bishop 是主教,自译,自译
 ui.gd.endings.059,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.endings.060,Rare,レア,희귀,稀有,模型,,自译,自译
 ui.gd.endings.061,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,模型,,自译,自译
@@ -2863,7 +2863,7 @@ Boss 在场时暂停缩圈；看清地面的预警圈，点冲刺键躲开，冲
 按 {cmd} 打开指挥圆盘，给队友下令：随行、突击、部署、集火。,"Press {cmd} to open Command Disk, issue orders to allies: Follow, Assault, Deploy, Focus Fire.",{cmd}を押して指揮円盤を開き、味方に命令を出す：追従、突撃、配置、集中攻撃。,"{cmd}를 눌러 지휘 원판을 열고 아군에게 명령 하달: 동행, 돌격, 배치, 집중 공격.",,原文键,校对,自译,自译
 点「指挥」键打开圆盘，给队友下令：随行、突击、部署、集火。,"Tap the 'Command' button to open the disk and issue orders to Allies: Follow, Assault, Deploy, Focus Fire.",「指揮」ボタンでリングメニューを開き、味方に命令を下す：追従、突撃、配置、集中攻撃。,"'지휘' 버튼을 눌러 원형 메뉴를 열고 아군에게 명령을 내리세요: 동행, 돌격, 배치, 집중 공격.",,原文键,模型,自译,自译
 连携与羁绊,Link and Bond,連携ときずな,연계와 유대,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
-队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 전용 합동 공격으로 변경됩니다.",,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 연계 대신 전용 합동 공격을 펼칩니다.",,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名；换成合击的是连携，不是那两个人（docs/276 §16）
 等队长施放技能,Wait for Leader to use a skill,リーダーのスキル発動を待つ,리더가 스킬을 사용할 때까지 대기하세요,,原文键,校对,自译,自译
 队长施放技能时，队友会自动接上一招连携。,"When Leader uses a skill, allies automatically follow up with a Link.",リーダーがスキルを発動する時、味方が自動で連携を行う。,"리더가 스킬을 사용할 때, 아군이 자동으로 연계를 1회 이어갑니다.",,原文键,校对,自译,自译
 指挥 · 部署,Command · Deploy,指揮・配置,지휘 · 배치,,原文键,模型,自译,自译
@@ -2903,7 +2903,7 @@ pixelfx（Hugo Duprez，MIT）；CodeManu「Free Pixel Effects Pack」（CC-BY 4
 开发协作,Co-Developers,開発協力,개발 협력,,原文键,模型,自译,自译
 如有侵权请发邮件至 1656198110@qq.com 联系作者。,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,,原文键,模型,自译,自译
 全队控制时长 +10%,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,,原文键,校对,自译,自译
-天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessing (2 other Operators ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,校对,自译,自译
+天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,人改,自译,自译
 全队法术伤害 +8%,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,,原文键,校对,自译,自译
 全队对精英伤害 +10%,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,,原文键,校对,自译,自译
 队长受到的物理伤害 -8%,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,,原文键,模型,自译,自译
@@ -3064,11 +3064,11 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 立即招募一名干员（编队已满时改为一次成长三选一）,Immediately recruit 1 Operator (changes to select 1 of 3 growths when squad is full),直ちにオペレーターを1名招集（編成上限時は成長（3択）1回に変更）,즉시 오퍼레이터 1명 모집(편성 가득 참 시 성장 3택 1 1회로 변경),,原文键,校对,自译,自译
 安全屋,Safe House,セーフハウス,안전가옥,,原文键,官方,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title
 火光摇曳，食物冒着热气。好好休整，更大的浪涛还在前方。,"The firelight is Flickering, the food is steaming. Rest well, greater waves lie ahead.",火光が揺曳し、食べ物から湯気が立っている。しっかり休もう、さらなる大波が待ち受けている。,"불빛의 흔들림, 음식에서 김이 모락모락 피어오른다. 푹 쉬어두자, 더 큰 파도가 기다리고 있으니.",,原文键,模型,自译,自译
-紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,Emergency Operation: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,,原文键,校对,自译,自译
+紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,Emergency Ops: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,,原文键,人改,自译,自译
 甲壳,Carapace,甲殻,갑각,,原文键,模型,自译,自译
 潮盾,Tide Shield,潮盾,해일 방패,,原文键,模型,自译,自译
 精英小队已全灭 —— 坚持到委托时间结束,Elite squad wiped out — Survive until Commission Time ends,エリート小隊が全滅した —— 依頼時間終了まで持ち堪える,엘리트 소대 전멸 —— 의뢰 시간 종료까지 버티기,,原文键,模型,自译,自译
-紧急作战 · ,Emergency Operation · ,緊急作戦・ ,긴급 작전 · ,,原文键,模型,自译,自译
+紧急作战 · ,Emergency Ops · ,緊急作戦・ ,긴급 작전 · ,,原文键,人改,自译,自译
 精英小队已全灭 —— 拾取宝箱,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,,原文键,校对,自译,自译
 核心,Core,コア,코어,,原文键,模型,自译,自译
 灯火 %+d,Light %+d,灯火 %+d,등불 %+d,,原文键,模型,自译,自译
@@ -3105,7 +3105,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 全队技力回复 +%d%%,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,,原文键,模型,自译,自译
 委托,Commission,依頼,의뢰,,原文键,模型,自译,自译
 委托：%s —— %d 秒内击败 %d 名敌人,Commission: %s — Defeat %d Enemies within %ds,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,,原文键,模型,自译,自译
-教士们记住了你 —— 下一个路口会有一场紧急作战,The bishops remember you — there will be an Emergency Operation at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,模型,自译,自译
+教士们记住了你 —— 下一个路口会有一场紧急作战,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,人改,自译,自译
 基础,Basic,基礎,기초,,原文键,人改,自译,自译
 稀有,Rare,レア,희귀,,原文键,模型,自译,自译
 暂无可得藏品 · ,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,,原文键,模型,自译,自译
