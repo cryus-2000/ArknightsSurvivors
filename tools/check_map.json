@@ -640,6 +640,15 @@
    "why": "危机合约（docs/425）：条目覆盖层与合约敌人，跑 contract 回归"
   },
   {
+   "glob": "game/scripts/core/wall.gd",
+   "groups": [
+    "core",
+    "render",
+    "ui"
+   ],
+   "why": "画面用的时钟（docs/449 §2）：血条、指挥范围格、激光淡出、光学层都读它"
+  },
+  {
    "glob": "game/scripts/core/meta.gd",
    "groups": [
     "core",
