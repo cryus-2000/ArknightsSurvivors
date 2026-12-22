@@ -4133,8 +4133,15 @@ var _tbb_minw := _tbb_minw_init()
 
 func _tbb_minw_init() -> bool:
 	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
-	_tbb.cell = 2.0 * Bal.v("render/fx_line_axis", 1.0)   # 一格宽的线 / 环 / 弧不断线（docs/449 §7；0 = 关）
 	return true
+
+
+## 一格宽的线 / 环 / 弧不断线（docs/449 §7；render/fx_line_axis 0 = 关，2 = 连从没画出来过的线也画，见 tri_batch.line_q）：只在低分辨率世界层开着时换画法。
+## 画质「低」时世界直接画进窗口，那里线本来不断，换了反而把斜线画细三成。optical._set_lo 在这一层开 / 关时调
+func line_cell(lo: bool) -> void:
+	var v: float = Bal.v("render/fx_line_axis", 1.0)
+	_tbb.cell = 2.0 if lo and v > 0.0 else 0.0
+	_tbb.grid_lines = v > 1.0
 
 func tb_circle(c: Vector2, r: float, col: Color, sy := 1.0, seg := 14) -> void:
 	_tbb.circle_n(c, r, col, sy, seg)
@@ -4583,13 +4590,18 @@ var _sh_brk_t := -9.0      # 上次碎裂（g.t）
 var _sh_chg_t := -9.0      # 上次充好一层（g.t）
 var _sh_edge_pts := PackedVector2Array()
 var _sh_edge_radius := -1.0
+var _sh_edge_cell := 0.0
 
 
-## B / C 的 48 段细边只改位置和颜色。保留原来 arc_q 的顶点（含末端），只存一圈。
+## B / C 的细边只改位置和颜色：arc_q 的一圈顶点存着平移。一格宽的画法用 24 段（段太短时两头各自吸到格子上会偏出一格，48 段仍有两成断口，
+## 24 段没有，弧度差不到 0.2 格）；画质「低」不走一格宽的画法，照旧 48 段，切画质时重建
 func _shield_edge(c: Vector2, radius: float, col: Color) -> void:
-	if radius != _sh_edge_radius:
+	if radius != _sh_edge_radius or _tbb.cell != _sh_edge_cell:
 		var template := TriBatch.new()
-		template.arc_q(Vector2.ZERO, radius, 0.0, TAU, 2.0, Color.WHITE, 48)
+		template.min_w = _tbb.min_w
+		template.cell = _tbb.cell
+		_sh_edge_cell = _tbb.cell
+		template.arc_q(Vector2.ZERO, radius, 0.0, TAU, 2.0, Color.WHITE, 24 if _tbb.cell > 0.0 else 48)
 		_sh_edge_pts = template.pts
 		_sh_edge_radius = radius
 	_tbb.translated_solid(_sh_edge_pts, c, col)

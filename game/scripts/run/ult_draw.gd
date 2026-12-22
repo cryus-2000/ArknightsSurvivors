@@ -4,6 +4,7 @@ extends RefCounted
 
 const U = preload("res://scripts/run/ult.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
 const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人的转平面画面按编队读
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
@@ -225,7 +226,7 @@ static func _px_poly_fast(uv: U, w, pts: PackedVector2Array, col: Color) -> void
 	if k > 0:
 		out.resize(k)
 		w._tbb.pts.append_array(out)
-		w._tbb._fill(k, col)
+		w._tbb.cols.append_array(PxCells.solid(k, col))   # 不走 _tbb._fill：它按个数留底，这里每帧个数都不同，会一直攒
 
 
 static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> void:
@@ -255,7 +256,7 @@ static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> 
 			y += G
 		if not out.is_empty():
 			w._tbb.pts.append_array(out)
-			w._tbb._fill(out.size(), col)
+			w._tbb.cols.append_array(PxCells.solid(out.size(), col))
 		return
 	while y < c.y + ro:
 		var dy: float = y + G * 0.5 - c.y

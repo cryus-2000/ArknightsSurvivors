@@ -152,6 +152,7 @@ static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c
 		for tb in [tb_h, tb_d, tb_g]:
 			tb.min_w = mw
 			tb.cell = sink.w._tbb.cell
+			tb.grid_lines = sink.w._tbb.grid_lines
 		for sg in cd.segs:
 			var pts: PackedVector2Array = sg.pts
 			var ws: PackedFloat32Array = sg.ws
@@ -176,6 +177,7 @@ static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c
 		for tb in [tb_r, tb_c, tb_i]:
 			tb.min_w = mw
 			tb.cell = sink.w._tbb.cell
+			tb.grid_lines = sink.w._tbb.grid_lines
 		var ring: PackedVector2Array = cd.ring
 		if not ring.is_empty():
 			var ctr: Vector2 = cd.center

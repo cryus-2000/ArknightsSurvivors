@@ -22,6 +22,13 @@ var cols := PackedColorArray()
 ## 两条长边可能吸到一起，斜线、压扁的地面圈就断成虚线（一格宽、压到 0.5 的圈平均断掉一成多）。这时改成沿短轴偏整整一格：
 ## 两边吸附的量相同，每一列（行）正好留一个像素，线不断也不时粗时细
 var cell := 0.0
+var grid_lines := false   # true = 两端都落在格子上的一格宽斜线也画（render/fx_line_axis = 2，见 line_q）
+
+
+## 整圈的段数是 8 的倍数时，45° 上正好有顶点：旁边那段一头沿 x 偏、另一头沿 y 偏，合起来不够一格，仍会缺一个像素（16 段的敌弹描边有
+## 两到五成缺）。整圈转半段，让 45° 落在一段的正中间，两头的偏移量就一样宽。模拟和实画都是 0 断口；别的段数、压扁的圈不转
+static func _half_step(seg: int) -> float:
+	return PI / seg if seg % 8 == 0 else 0.0
 
 
 ## 外扩量 e（内侧到外侧的整个向量，n = 线的法线方向）不够一格时换成沿短轴一格
@@ -216,7 +223,7 @@ func translated_solid(p: PackedVector2Array, center: Vector2, col: Color) -> voi
 ## 平移那一步 x × 1 + y × 0 + c 也无舍入），所以顶点逐位相同。
 ## 动态尺寸（每帧都不同的半径）不进缓存：同一键第二次出现才建模板（第一次只记「见过」），缓存满 256 项整表清空
 static var _ccache := {}   # Vector3(段数, 半径, 纵压) -> PackedVector2Array（seg × 3）
-static var _rcache := {}   # Vector3(段数, 半径, 线宽) -> PackedVector2Array（seg × 6）
+static var _rcache := {}   # Vector4(段数, 半径, 线宽, cell) -> PackedVector2Array（seg × 6）
 static var _cseen := {}    # 同键第一次出现的记号（超过 512 项清空）
 const _TPL_CAP := 256
 
@@ -293,7 +300,7 @@ func _circle_direct(c: Vector2, r: float, col: Color, sy: float, seg: int) -> vo
 ## 原 tb_ring：seg 段圆环（线宽 w 跨在半径 r 两侧）；第 q 段 = (内q 外q 外q+1)、(内q 外q+1 内q+1)
 func ring_n(c: Vector2, r: float, w: float, col: Color, seg := 16) -> void:
 	w = maxf(w, min_w)
-	var key := Vector3(seg, r, w)
+	var key := Vector4(seg, r, w, cell)
 	var tpl = _rcache.get(key)
 	if tpl != null:
 		pts.append_array(Transform2D(0.0, c) * tpl)
@@ -313,17 +320,19 @@ func ring_n(c: Vector2, r: float, w: float, col: Color, seg := 16) -> void:
 
 
 func _ring_tpl(r: float, w: float, seg: int) -> PackedVector2Array:
-	var dirs = _qdirs.get(seg)
+	var thin: bool = cell > 0.0 and w < cell * 1.42
+	var turn: float = _half_step(seg) if thin else 0.0
+	var dk: int = -seg if turn > 0.0 else seg   # 转过半段的方向表另存一份
+	var dirs = _qdirs.get(dk)
 	if dirs == null:
 		var nd := PackedVector2Array()
 		for q in seg:
-			nd.append(Vector2.from_angle(q * TAU / seg))
-		_qdirs[seg] = nd
+			nd.append(Vector2.from_angle(q * TAU / seg + turn))
+		_qdirs[dk] = nd
 		dirs = nd
 	var out := PackedVector2Array()
 	out.resize(seg * 6)
 	var d0: Vector2 = dirs[0]
-	var thin: bool = cell > 0.0 and w < cell * 1.42
 	var e: Vector2 = d0 * w * 0.5
 	if thin:
 		e = _thin(d0 * w, d0) * 0.5
@@ -415,11 +424,15 @@ func quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> voi
 	_fill(6, col)
 
 
-## 原 tb_line：粗线 = 沿法线外扩 w / 2 的四边形（不量化颜色；引擎同款粗线用 line）
+## 原 tb_line：粗线 = 沿法线外扩 w / 2 的四边形（不量化颜色；引擎同款粗线用 line）。
+## 不够一格宽、两端又都落在格子上的斜线，两条长边会吸到同一处，一个像素都不留：这种线从没在画面上出现过（12-22 查出 50 多处，多在萨米 Boss 招式里），
+## 用户批过的画面里都没有它们，所以不断线的画法不把它们补出来，直接不画（docs/449 §7）。写新特效时别把细斜线的两端都吸到格子上
 func line_q(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
 	w = maxf(w, min_w)
 	var n: Vector2 = (b - a).orthogonal().normalized() * w
-	if cell > 0.0:
+	if cell > 0.0 and absf(n.x) < cell and absf(n.y) < cell:
+		if not grid_lines and a == (a / cell).round() * cell and b == (b / cell).round() * cell:
+			return
 		n = _thin(n, n)
 	n *= 0.5
 	quad(a + n, b + n, b - n, a - n, col)
@@ -429,6 +442,10 @@ func line_q(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
 func arc_q(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg := 8, sy := 1.0) -> void:
 	w = maxf(w, min_w)
 	var thin: bool = cell > 0.0 and w * minf(1.0, sy) < cell * 1.42   # 再宽就不会有不够一格的地方
+	if thin and sy == 1.0 and is_equal_approx(absf(a1 - a0), TAU):
+		var turn: float = _half_step(seg)
+		a0 += turn
+		a1 += turn
 	var base: int = pts.size()
 	pts.resize(base + seg * 6)
 	var pi := Vector2.ZERO

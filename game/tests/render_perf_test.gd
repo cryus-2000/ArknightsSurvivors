@@ -97,13 +97,21 @@ func check_pixel_fx_culling() -> void:
 func check_shield_and_marks() -> void:
 	var world = preload("res://scripts/render/world.gd").new(null)
 	var reference := preload("res://scripts/render/tri_batch.gd").new()
-	for radius in [34.0, 34.0, 37.5, 34.0]:
-		for center in [Vector2(-91.625, 0.0), Vector2(850.75, -412.5)]:
-			var col := Color(1.3, 0.85, 0.5, 0.38)
-			world._shield_edge(center, radius, col)
-			reference.arc_q(center, radius, 0.0, TAU, 2.0, col, 48)
-	ok(world._tbb.pts == reference.pts and world._tbb.cols == reference.cols,
-		"translated shield preserves every original vertex and color in order")
+	var axis: float = world._tbb.cell
+	for cell in [axis, 0.0, axis, 2.0]:   # 画质切到「低」再切回来：细边跟着换画法
+		world._tbb.cell = cell
+		reference.cell = cell
+		reference.min_w = world._tbb.min_w
+		for radius in [34.0, 34.0, 37.5, 34.0]:
+			for center in [Vector2(-91.625, 0.0), Vector2(850.75, -412.5)]:
+				var col := Color(1.3, 0.85, 0.5, 0.38)
+				world._shield_edge(center, radius, col)
+				reference.arc_q(center, radius, 0.0, TAU, 2.0, col, 24 if cell > 0.0 else 48)
+	var same: bool = world._tbb.pts.size() == reference.pts.size()
+	for i in mini(world._tbb.pts.size(), reference.pts.size()):
+		same = same and (world._tbb.pts[i] as Vector2).distance_squared_to(reference.pts[i]) < 0.000001   # 一格宽时先算偏移再平移，末位舍入不同
+	ok(same and world._tbb.cols == reference.cols, "translated shield preserves every vertex and color in order")
+	world._tbb.cell = axis
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
 	px.g = {"PX": 2.0}
 	var wd := preload("res://scripts/render/fx_pxplane_wd.gd").new(px)
@@ -118,6 +126,94 @@ func check_shield_and_marks() -> void:
 			ok(expanded == wd._mark(beat, gift) and rows.size() < expanded.size(),
 				"mark rows retain ordered overdraw at beat %d gift %s" % [beat, gift])
 	ok(wd._mark_runs.size() == 12, "mark geometry bounded across repeated beats")
+
+## 一格宽的线（docs/449 §7）：低分辨率世界层会把顶点吸到整格上。环 / 弧每一段的两头，外扩量都要有一个分量够一格（吸附后不会收成零），
+## 沿短轴量的厚度也都要够一格（哪一列 / 行都不缺像素）；两端都落在格子上的细斜线照旧不画
+func check_thin_lines() -> void:
+	const TB := preload("res://scripts/render/tri_batch.gd")
+	for c in [[16, 6.5], [16, 8.25], [16, 11.0], [16, 30.0], [24, 24.0], [36, 46.0], [48, 34.0], [-24, 34.0], [-32, 60.0]]:   # 负数 = 走 arc_q 的整圈
+		var tb := TB.new()
+		tb.min_w = 2.0
+		tb.cell = 2.0
+		var seg: int = absi(c[0])
+		if c[0] > 0:
+			tb.ring_n(Vector2(3.3, -7.7), c[1], 1.5, Color.WHITE, seg)
+		else:
+			tb.arc_q(Vector2(3.3, -7.7), c[1], 0.0, TAU, 1.5, Color.WHITE, seg)
+		var worst := INF
+		for q in seg:
+			var pi: Vector2 = tb.pts[q * 6]
+			var po: Vector2 = tb.pts[q * 6 + 1]
+			var no: Vector2 = tb.pts[q * 6 + 2]
+			var ni: Vector2 = tb.pts[q * 6 + 5]
+			var d: Vector2 = (ni + no - pi - po) * 0.5
+			for e in [po - pi, no - ni]:
+				worst = minf(worst, maxf(absf(e.x), absf(e.y)))
+				worst = minf(worst, absf(e.y - e.x * d.y / d.x) if absf(d.x) >= absf(d.y) else absf(e.x - e.y * d.x / d.y))
+		ok(tb.pts.size() == seg * 6 and worst > 1.999, "thin ring keeps one full cell everywhere: seg %d r %.1f worst %.3f" % [c[0], c[1], worst])
+	var ln := TB.new()
+	ln.min_w = 2.0
+	ln.cell = 2.0
+	ln.line_q(Vector2(10, 20), Vector2(30, 26), Color.WHITE, 2.0)
+	ok(ln.pts.is_empty(), "thin slanted line with both ends on the grid stays undrawn")
+	ln.line_q(Vector2(10, 20), Vector2(30, 26), Color.WHITE, 4.0)
+	ln.line_q(Vector2(10.5, 20), Vector2(30, 26), Color.WHITE, 2.0)
+	ln.line_q(Vector2(10, 20), Vector2(30, 20), Color.WHITE, 2.0)
+	ok(ln.pts.size() == 18, "thick, off-grid and axis-aligned lines are drawn")
+	ln.grid_lines = true
+	ln.line_q(Vector2(10, 20), Vector2(30, 26), Color.WHITE, 2.0)
+	ok(ln.pts.size() == 24, "fx_line_axis = 2 draws on-grid thin lines too")
+	ln.grid_lines = false
+	ln.cell = 0.0
+	ln.line_q(Vector2(10, 20), Vector2(30, 26), Color.WHITE, 2.0)
+	ok(ln.pts.size() == 30, "without the low-resolution layer nothing is skipped")
+	var world = preload("res://scripts/render/world.gd").new(null)
+	ok(world._tbb.cell == 0.0, "thin-line drawing waits for the low-resolution layer")
+	world.line_cell(true)
+	var on: float = world._tbb.cell
+	world.line_cell(false)
+	ok(on == 2.0 and world._tbb.cell == 0.0, "thin-line drawing follows the low-resolution layer")
+
+
+## 画质「低」没有低分辨率世界层：斩线、冲击环逐行填，边都落在整格上，面积和多边形一致，几条色带互不重叠
+func check_low_quality_fill() -> void:
+	const PC := preload("res://scripts/render/px_cells.gd")
+	const TB := preload("res://scripts/render/tri_batch.gd")
+	for ang in [0.0, 0.4, PI * 0.5, 2.3, -1.1]:
+		var soft := TB.new()
+		var hard := TB.new()
+		PC.lens(soft, Vector2(13.0, -5.0), Vector2.from_angle(ang), 180.0, 21.0, Color.WHITE, 0.5)
+		PC.lens(hard, Vector2(13.0, -5.0), Vector2.from_angle(ang), 180.0, 21.0, Color.WHITE, 0.5, true)
+		ok(_on_grid(hard.pts) and hard.cols.size() == hard.pts.size() and absf(_area(hard.pts) / _area(soft.pts) - 1.0) < 0.03,
+			"row-filled slash matches the polygon at angle %.1f: %.0f vs %.0f" % [ang, _area(hard.pts), _area(soft.pts)])
+	var ed := [201.0, 195.0, 191.0, 187.0, 185.0]
+	var tb := TB.new()
+	PC.band_rows(tb, Vector2(41.0, 7.0), ed, [Color.WHITE, Color.RED, Color.GREEN, Color.BLUE], 0.72, 2.0)
+	var want: float = PI * 0.72 * (ed[0] * ed[0] - ed[4] * ed[4])
+	ok(_on_grid(tb.pts) and tb.cols.size() == tb.pts.size() and absf(_area(tb.pts) / want - 1.0) < 0.03, "row-filled ring matches its bands: %.0f vs %.0f" % [_area(tb.pts), want])
+	var seen := {}
+	var twice := 0
+	for i in range(0, tb.pts.size(), 6):   # 每行一条：左上角 i、右下角 i + 2
+		for x in range(int(tb.pts[i].x), int(tb.pts[i + 2].x), 2):
+			var k := Vector2i(x, int(tb.pts[i].y))
+			twice += int(seen.has(k))
+			seen[k] = true
+	ok(twice == 0, "ring bands never overlap: %d cells twice" % twice)
+
+
+func _on_grid(p: PackedVector2Array) -> bool:
+	for v in p:
+		if v != (v / 2.0).round() * 2.0:
+			return false
+	return not p.is_empty()
+
+
+func _area(p: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in range(0, p.size(), 3):
+		s += absf((p[i + 1] - p[i]).cross(p[i + 2] - p[i])) * 0.5
+	return s
+
 
 func check_particle_cap() -> void:
 	var sq := preload("res://scripts/characters/squad.gd").new(null)
@@ -139,6 +235,8 @@ func check_particle_cap() -> void:
 func _ready():
 	check_pixel_fx_culling()
 	check_shield_and_marks()
+	check_thin_lines()
+	check_low_quality_fill()
 	check_particle_cap()
 	var rec = Recorder.new()
 	var fake = {"world":rec, "combat":{"GROUND_Y":0.62}}

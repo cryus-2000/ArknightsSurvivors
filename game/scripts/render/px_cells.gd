@@ -3,6 +3,7 @@ extends RefCounted
 ## 一次 canvas_item_add_triangle_array 画完。每格只剩两次数组追加，不再逐格展开六个顶点、逐格过四层函数。
 ## 不用逐格取整：世界层是 1 像素 = 1 美术像素的低分辨率画布（render/optical.gd），边长一格的小方块不论落在哪儿都正好盖住一个像素，
 ## 和先取整到格子再画是同一个像素。大面（斩线、冲击环）直接画多边形，硬边由同一张画布切出来。
+## 画质「低」没有这张画布：flush 时给格子补上取整，大面改成逐行填（lens 的 hard、band_rows）。
 ## 先后：flush 时先交 w._tbb 里攒着的图形，再画 1 格的，最后画 2 格的；要让图形压在格子上面，先 flush 再往 _tbb 里加。
 
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
@@ -133,6 +134,9 @@ func flush(w) -> void:
 	w.tb_flush()
 	if p1.is_empty() and p2.is_empty():
 		return
+	if not g.optical_lo:   # 画质「低」：世界直接画进窗口，没有那张画布帮忙对齐，转过角度的格子要自己吸到整格上
+		p1 = _grid(p1, g.PX)
+		p2 = _grid(p2, g.PX)
 	var ci: RID = g.wcv.get_canvas_item()
 	if not p1.is_empty():
 		quads(ci, p1, c1, g.PX)
@@ -142,6 +146,12 @@ func flush(w) -> void:
 		quads(ci, p2, c2, g.PX * 2.0)
 		p2 = PackedVector2Array()
 		c2 = PackedColorArray()
+
+
+static func _grid(p: PackedVector2Array, px: float) -> PackedVector2Array:
+	for i in p.size():
+		p[i] = (p[i] / px).round() * px
+	return p
 
 
 ## 左上角 tl、颜色 col、边长 sz（世界像素）的一批小方块。会往 tl / col 尾部补透明格凑到档位，调用方用完即弃
@@ -231,8 +241,36 @@ static func bands(ci: RID, c: Vector2, edges: Array, cols: Array, sy: float, seg
 	RenderingServer.canvas_item_add_triangle_array(ci, ix, pts, cs)
 
 
-## 梭形斩线：中心 c、方向 d、半长 L、最宽处半宽 h（世界像素）；宽度按 sin(πu)^e 往两头收尖。进 tb（world._tbb）
-static func lens(tb, c: Vector2, d: Vector2, L: float, h: float, col: Color, e: float) -> void:
+## bands 的逐行版（画质「低」用）：每行左右各一段，按格子中心算进不进、边对齐到整格 G。进 tb（world._tbb）
+static func band_rows(tb, c: Vector2, edges: Array, cols: Array, sy: float, G: float) -> void:
+	var pts := PackedVector2Array()
+	var cs := PackedColorArray()
+	var c6: Array = cols.map(func(x): return solid(6, x))
+	var r0: float = edges[0]
+	var y: float = floorf((c.y - r0 * sy) / G) * G
+	while y < c.y + r0 * sy:
+		var q: float = pow((y + G * 0.5 - c.y) / sy, 2.0)
+		var w0: float = sqrt(maxf(0.0, r0 * r0 - q))
+		for b in cols.size():
+			var r: float = maxf(0.0, float(edges[b + 1]))
+			var w1: float = sqrt(maxf(0.0, r * r - q))
+			for s in ([-1.0, 1.0] if w1 > 0.0 else [0.0]):   # 这一行碰不到里圈 = 整段连着
+				var xa: float = ceilf((c.x + (-w0 if s <= 0.0 else w1)) / G - 0.5) * G
+				var xb: float = ceilf((c.x + (w0 if s >= 0.0 else -w1)) / G - 0.5) * G
+				if xb > xa:
+					pts.append_array(PackedVector2Array([Vector2(xa, y), Vector2(xb, y), Vector2(xb, y + G), Vector2(xa, y), Vector2(xb, y + G), Vector2(xa, y + G)]))
+					cs.append_array(c6[b])
+			if w1 <= 0.0:
+				break
+			w0 = w1
+		y += G
+	tb.pts.append_array(pts)
+	tb.cols.append_array(cs)
+
+
+## 梭形斩线：中心 c、方向 d、半长 L、最宽处半宽 h（世界像素）；宽度按 sin(πu)^e 往两头收尖。进 tb（world._tbb）。
+## hard = 逐行填、按格子中心算进不进（画质「低」用，见文件头）
+static func lens(tb, c: Vector2, d: Vector2, L: float, h: float, col: Color, e: float, hard := false) -> void:
 	var t: PackedVector2Array = _lens.get(e, PackedVector2Array())
 	if t.is_empty():
 		const N := 48
@@ -245,8 +283,48 @@ static func lens(tb, c: Vector2, d: Vector2, L: float, h: float, col: Color, e: 
 			t.append_array(PackedVector2Array([a, a2, b2, a, b2, b]))
 			a = b
 		_lens[e] = t
-	tb.pts.append_array(Transform2D(d * L, Vector2(-d.y, d.x) * h, c) * t)
-	tb.cols.append_array(solid(t.size(), col))
+	var p: PackedVector2Array = Transform2D(d * L, Vector2(-d.y, d.x) * h, c) * t
+	if hard:
+		p = _lens_rows(p, h, 2.0)
+	tb.pts.append_array(p)
+	tb.cols.append_array(solid(p.size(), col))
+
+
+## 摆好的梭形（每段六个点：上沿起、下沿起、下沿止 …… 上沿止）→ 一行一条、边对齐到整格 G 的三角形列表
+static func _lens_rows(p: PackedVector2Array, h: float, G: float) -> PackedVector2Array:
+	var a: Vector2 = p[0]
+	var z: Vector2 = p[p.size() - 1]
+	var top: float = floorf((minf(a.y, z.y) - h) / G) * G
+	var n: int = ceili((maxf(a.y, z.y) + h - top) / G) + 1
+	var lo := PackedFloat64Array()
+	var hi := PackedFloat64Array()
+	lo.resize(n)
+	hi.resize(n)
+	lo.fill(INF)
+	hi.fill(-INF)
+	for i in range(0, p.size(), 6):
+		for k in 2:   # 上沿 i → i + 5，下沿 i + 1 → i + 2
+			var u: Vector2 = p[i + k]
+			var v: Vector2 = p[i + 5 - 3 * k]
+			if u.y == v.y:
+				continue
+			var sl: float = (v.x - u.x) / (v.y - u.y)
+			for r in range(ceili((minf(u.y, v.y) - top) / G - 0.5), ceili((maxf(u.y, v.y) - top) / G - 0.5)):
+				var x: float = u.x + (top + (r + 0.5) * G - u.y) * sl
+				if x < lo[r]:
+					lo[r] = x
+				if x > hi[r]:
+					hi[r] = x
+	var out := PackedVector2Array()
+	for r in n:
+		if hi[r] < lo[r]:
+			continue
+		var xa: float = ceilf(lo[r] / G - 0.5) * G
+		var xb: float = ceilf(hi[r] / G - 0.5) * G
+		if xb > xa:
+			var y: float = top + r * G
+			out.append_array(PackedVector2Array([Vector2(xa, y), Vector2(xb, y), Vector2(xb, y + G), Vector2(xa, y), Vector2(xb, y + G), Vector2(xa, y + G)]))
+	return out
 
 
 # ================================================================ 几个终结技共用的点云

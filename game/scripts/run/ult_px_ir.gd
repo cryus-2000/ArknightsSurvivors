@@ -260,7 +260,7 @@ func draw_hf(_u, w, fg: Color) -> void:
 	var R: float = st.R
 	var dv: Vector2 = st.dv
 	if not (g.opt_old & g.OPT_ULTPX):
-		PxCells.lens(w._tbb, _ctr(c), dv, R * 1.1 * g.PX, 5.5 * g.PX, fg, 0.5)
+		PxCells.lens(w._tbb, _ctr(c), dv, R * 1.1 * g.PX, 5.5 * g.PX, fg, 0.5, not g.optical_lo)
 		var cl = _cells()
 		_crack_fast(cl, c, R, dv.angle(), 0.05, 3, 2.0, fg)
 		_crack_fast(cl, c, R, dv.angle() + PI, 0.05, 4, 2.0, fg)
@@ -1016,7 +1016,7 @@ func _blade_fast(tb, cl, a: Vector2, b: Vector2, f: int) -> void:
 	if f <= 1:
 		var m: Vector2 = _ctr(a) + d * L * 0.5
 		for k in [[4.5, LT[3]], [3.5, LT[4]], [2.5, LT[5]], [1.5, LT[6]]]:
-			PxCells.lens(tb, m, d, L * 0.5, float(k[0]) * px, k[1], 0.6)
+			PxCells.lens(tb, m, d, L * 0.5, float(k[0]) * px, k[1], 0.6, not g.optical_lo)
 		var nv := Vector2(-d.y, d.x) * 0.5 * px
 		cl.run(base, d * px * 0.5, 0, n * 2 + 1, LT[6])   # 两头收尖的部分只剩白芯，逐格画
 		cl.run(base + nv, d * px * 0.5, 0, n * 2 + 1, LT[6])
@@ -1137,20 +1137,21 @@ func _final_fast(tb, cl, c: Vector2, R: float, d: Vector2, age: float) -> void:
 	var m: Vector2 = _ctr(c)
 	var L: float = R * 1.1 * px
 	var nv := Vector2(-d.y, d.x)
+	var hard: bool = not g.optical_lo
 	var k_main: float = 1.0 if age < 0.1 else maxf(0.0, 1.0 - (age - 0.1) / 0.25)
 	if age < 0.45:
 		var a: float = 0.55 * (1.0 - age / 0.45)
 		if age <= 0.2:
 			a = 1.0 - (1.0 - a) * (1.0 - a)   # 旧写法前 0.2 秒每个像素叠两遍
-		PxCells.lens(tb, m, d, L, 10.5 * px, Color(NAVY, a), 0.5)
+		PxCells.lens(tb, m, d, L, 10.5 * px, Color(NAVY, a), 0.5, hard)
 	var hw: float = 5.0 * k_main
 	var n: int = int(R * 1.1 * 4.0)   # 逐格画的细线：采样点同旧写法（每半格一个）
 	var v: Vector2 = d * (2.0 * L / n)
 	var o: Vector2 = _base(c) - d * L
 	if hw >= 1.5:
-		PxCells.lens(tb, m, d, L, (hw + 0.5) * px, LT[4], 0.5)
-		PxCells.lens(tb, m, d, L, 0.7 * hw * px, LT[5], 0.5)
-		PxCells.lens(tb, m, d, L, 0.4 * hw * px, LT[6], 0.5)
+		PxCells.lens(tb, m, d, L, (hw + 0.5) * px, LT[4], 0.5, hard)
+		PxCells.lens(tb, m, d, L, 0.7 * hw * px, LT[5], 0.5, hard)
+		PxCells.lens(tb, m, d, L, 0.4 * hw * px, LT[6], 0.5, hard)
 		_spend(cl)
 	elif hw >= 0.3:
 		for j in range(ceili(hw * 2.0), -1, -1):   # 从外沿往白芯画；离中线 j / 2 格的那一排，刀宽到 h[k] 时换下一档颜色
@@ -1170,15 +1171,21 @@ func _final_fast(tb, cl, c: Vector2, R: float, d: Vector2, age: float) -> void:
 	cl.run(o - nv * 7.0 * px, v, floori((0.5 - half) * n) + 1, ceili((0.5 + half) * n), LT[4])
 
 
-## 收尾大爆：亮核 / 压暗用椭圆，冲击环 = 四条同心椭圆色带（同旧写法八格的颜色分档），环后地面一闪仍是逐格的断续点（采样点单位圆存着，按半径放大）
+## 收尾大爆：亮核 / 压暗用椭圆，冲击环 = 四条同心椭圆色带（同旧写法八格的颜色分档），环后地面一闪仍是逐格的断续点（采样点单位圆存着，按半径放大）。
+## 画质「低」：椭圆照旧逐行填（_disc），色带也逐行填
 func _blast_fast(u, w, cl, c: Vector2, R: float, fa: float) -> void:
 	var px: float = g.PX
+	var lo: bool = g.optical_lo
 	var tb = w._tbb
 	var m: Vector2 = _ctr(c)
 	if fa < BLAST_T + 0.2:
 		var kd: float = clampf(fa / BLAST_T, 0.0, 1.0) * (1.0 if fa < BLAST_T else clampf(1.0 - (fa - BLAST_T) / 0.2, 0.0, 1.0))
 		if kd > 0.0:
-			tb.circle_n(_base(c) + Vector2(0, 1), R * 1.05 * px, Color(0.0, 0.0, 0.02, 0.28 * kd), SQ, 96)
+			var dk := Color(0.0, 0.0, 0.02, 0.28 * kd)
+			if lo:
+				tb.circle_n(_base(c) + Vector2(0, 1), R * 1.05 * px, dk, SQ, 96)
+			else:
+				_disc(w, c, R * 1.05, R * 1.05 * SQ, dk)
 	if fa < BLAST_T:
 		var k: float = fa / BLAST_T
 		var lst: Array = []
@@ -1201,7 +1208,11 @@ func _blast_fast(u, w, cl, c: Vector2, R: float, fa: float) -> void:
 		var rx: float = R * (0.16 if bf == 0 else 0.12)
 		var mc: Vector2 = _base(c + Vector2(0, -6)) + Vector2(0, 1)
 		for k in 3:
-			tb.circle_n(mc, rx * float([1.0, 0.78, 0.52][k]) * px, LT[(4 if bf == 0 else 3) + k], SQ, 48)
+			var rk: float = rx * float([1.0, 0.78, 0.52][k])
+			if lo:
+				tb.circle_n(mc, rk * px, LT[(4 if bf == 0 else 3) + k], SQ, 48)
+			else:
+				_disc(w, c + Vector2(0, -6), rk, rk * SQ, LT[(4 if bf == 0 else 3) + k])
 		cl.flush(w)
 		var gl: Array = []
 		for i in 24:
@@ -1213,7 +1224,7 @@ func _blast_fast(u, w, cl, c: Vector2, R: float, fa: float) -> void:
 		var rr: float = R * (0.5 + 0.5 * (1.0 - (1.0 - us) * (1.0 - us)))
 		cl.flush(w)
 		if tau < SHOCK_T:
-			PxCells.bands(g.wcv.get_canvas_item(), m, [(rr + 0.5) * px, (rr - 2.5) * px, (rr - 4.5) * px, (rr - 6.5) * px, (rr - 7.5) * px], [LT[6], LT[5], LT[4], LT[3]], SQ)
+			_ring_bands(tb, m, rr, [0.5, -2.5, -4.5, -6.5, -7.5], [LT[6], LT[5], LT[4], LT[3]])
 			_spend(cl)
 			var n: int = (int(rr * 6.6) + 16 + 127) / 128 * 128
 			var uni: PackedVector2Array = _flash_unit(n)
@@ -1225,8 +1236,16 @@ func _blast_fast(u, w, cl, c: Vector2, R: float, fa: float) -> void:
 		else:
 			var al: float = clampf(1.0 - (tau - SHOCK_T) / (2.0 / 15.0), 0.0, 1.0)
 			al = 1.0 - pow(1.0 - al, 1.46)   # 旧写法一圈平均每个像素叠 1.46 遍
-			PxCells.bands(g.wcv.get_canvas_item(), m, [(rr + 0.5) * px, (rr - 1.5) * px, (rr - 3.5) * px, (rr - 5.5) * px, (rr - 7.5) * px],
-				[Color(LT[5], al), Color(LT[4], al), Color(LT[3], al), Color(LT[2], al)], SQ)
+			_ring_bands(tb, m, rr, [0.5, -1.5, -3.5, -5.5, -7.5], [Color(LT[5], al), Color(LT[4], al), Color(LT[3], al), Color(LT[2], al)])
+
+
+## 冲击环的四条色带：off = 各条边线离 rr 几格（从外到里）
+func _ring_bands(tb, m: Vector2, rr: float, off: Array, cols: Array) -> void:
+	var ed: Array = off.map(func(x): return (rr + float(x)) * g.PX)
+	if g.optical_lo:
+		PxCells.bands(g.wcv.get_canvas_item(), m, ed, cols, SQ)
+	else:
+		PxCells.band_rows(tb, m, ed, cols, SQ, g.PX)
 
 
 static var _fu := {}   # 采样点数 → 单位圆上「每三个亮两个」的点
