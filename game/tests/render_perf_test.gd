@@ -312,7 +312,7 @@ class RectCells:
 func check_ring_mesh() -> void:
 	const SK := preload("res://scripts/render/fx_pxplane_sk.gd")
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
-	px.g = {"t": 100.0 + 0.5 / 15.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "world": {"fx_dim": 0.8, "lf_emit_k": 1.0},
+	px.g = {"t": 292.0 + 0.5 / 15.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "world": {"fx_dim": 0.8, "lf_emit_k": 1.0},
 		"opt_old": 0, "OPT_SKMESH": 1, "OPT_SKDOM": 2, "OPT_SKARC": 4}
 	var node := Node2D.new()
 	add_child(node)
@@ -321,11 +321,13 @@ func check_ring_mesh() -> void:
 	var n := 0
 	for kind in SK.SK_BEATS:
 		for f in int(SK.SK_BEATS[kind]):
-			for t in 3:
+			for i in 15 if kind == "wave" else 3:   # 声浪还有几种样式：海嗣、酒红细浪、大声浪、只留粗的
+				var t: int = i % 3
 				var it := {"skr": kind, "c": Vector2(118, -46), "r": 236.0, "tier": t, "t0": px.g.t - float(f) / 15.0}
-				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形
-				if int(it.t0 * float(sd[0])) % int(sd[1]) >= SK.SK_SEEDS:
-					continue
+				it.merge([{}, {"sea": true}, {"rose": true, "thin": true}, {"big": true}, {}][i / 3])
+				px._sk_lt = i / 3 == 4
+				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形（上面的时刻就是这么挑的）
+				ok(int(it.t0 * float(sd[0])) % int(sd[1]) < SK.SK_SEEDS, "%s beat %d uses a stored pattern" % [kind, f])
 				var res: Array = []
 				for old in [1, 0, 0]:   # 逐点；整块（新存）；整块（取用）
 					px.g.opt_old = old
@@ -339,7 +341,14 @@ func check_ring_mesh() -> void:
 				ok(_same(res[0][0], res[1][1], 0.03) and _same(res[1][1], res[2][1], 0.0), "%s beat %d tier %d: stored mesh matches point-by-point" % [kind, f, t])
 				ok(str(res[0][2]) == str(res[1][2]), "%s beat %d tier %d: same glow points" % [kind, f, t])
 				n += 1
-	ok(n >= 40, "enough ring cases compared: %d" % n)
+	px._sk_lt = false
+	ok(n == 198, "every ring kind, beat, tier and style compared: %d" % n)
+	for bit in [2, 4]:   # 开发对照用的其它旧写法置位时也逐点画，免得拿存好的网格去比
+		px.g.opt_old = bit
+		cv.got = []
+		cv.put = []
+		SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 80.0, "t0": px.g.t})
+		ok(cv.put.is_empty() and not cv.got.is_empty(), "old drawing switch %d bypasses stored rings" % bit)
 	# 常驻的圈：转动交给变换，边线每个顶点离逐点画的不到一格；半径刚变的那一帧仍逐点画
 	for st in [[false, false, false], [true, false, false], [false, true, false], [false, false, true]]:
 		px.g.opt_old = 1
@@ -353,13 +362,8 @@ func check_ring_mesh() -> void:
 			cv.put = []
 			SK._sk_domain(px, cv, Vector2(41.3, 17.9), 268.0, 2, st[0], st[1], 77.4, 0.0, st[2], "a")
 			ok(cv.put.is_empty() == (pass_i == 0), "zone waits one frame before storing %s" % [st])
-		var a: PackedVector2Array = _join(want)[0]
-		var b: PackedVector2Array = _join(cv.put)[0]
-		var worst := 0.0
-		for i in mini(a.size(), b.size()):
-			worst = maxf(worst, absf(_ell(a[i]) - _ell(b[i])))
-		ok(a.size() == b.size() and worst < 2.6, "zone %s: turned mesh stays on the same ellipse (%d vs %d, %.2f)" % [st, a.size(), b.size(), worst])
-	# 连携「歌声」：两圈反着转，同样比到圆心的距离
+		_turned(_join(want), _join(cv.put), "zone %s" % [st])
+	# 连携「歌声」：两圈反着转，正在淡出
 	var calls: Array = []
 	for old in [1, 0]:
 		px.g.opt_old = old
@@ -367,10 +371,8 @@ func check_ring_mesh() -> void:
 		cv.put = []
 		SK._sk_draw_gd(px, cv, null, {"skr": "song", "c": Vector2(41.3, 17.9), "r": 230.0, "t0": px.g.t - 2.8})
 		calls.append([_join(cv.got if old == 1 else cv.put), cv.put.size()])
-	var far := 0.0
-	for i in mini(calls[0][0][0].size(), calls[1][0][0].size()):
-		far = maxf(far, absf(_ell(calls[0][0][0][i]) - _ell(calls[1][0][0][i])))
-	ok(calls[0][1] == 0 and calls[1][1] == 2 and calls[0][0][0].size() == calls[1][0][0].size() and far < 2.6, "song rings are two turned meshes: %.2f" % far)
+	ok(calls[0][1] == 0 and calls[1][1] == 2, "song rings are two stored meshes: %d" % calls[1][1])
+	_turned(calls[0][0], calls[1][0], "song")
 	# 红光柱、水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样
 	for f in 8:
 		for w in [3, 5, 9, 11]:
@@ -412,6 +414,26 @@ func check_ring_mesh() -> void:
 	node.queue_free()
 
 
+## 转动交给变换的圈和逐点画的比：笔触（透明度 0.2 以上）逐顶点比位置和颜色，差不到一格；贴边渐变整圈都一样，只比离圆心多远
+func _turned(a: Array, b: Array, label: String) -> void:
+	var far := 0.0
+	var tint := 0.0
+	var ring := 0.0
+	var strokes := 0
+	for i in mini(a[0].size(), b[0].size()):
+		var x: Color = a[1][i]
+		var y: Color = b[1][i]
+		tint = maxf(tint, maxf(maxf(absf(x.r - y.r), absf(x.g - y.g)), maxf(absf(x.b - y.b), absf(x.a - y.a))))
+		if x.a >= 0.2:
+			var d: Vector2 = (a[0][i] - b[0][i]).abs()
+			far = maxf(far, maxf(d.x, d.y))
+			strokes += 1
+		else:
+			ring = maxf(ring, absf(_ell(a[0][i]) - _ell(b[0][i])))
+	ok(a[0].size() == b[0].size() and strokes > 100 and strokes < a[0].size() and far < 1.3 and tint < 0.005 and ring < 2.6,
+		"%s: turned mesh matches point-by-point (%d vs %d vertices, %d strokes, off %.2f, colour %.4f, edge glow %.2f)" % [label, a[0].size(), b[0].size(), strokes, far, tint, ring])
+
+
 func _ell(v: Vector2) -> float:   # 离圆心多远（贴地椭圆还原成正圆）
 	return Vector2(v.x - 41.3, (v.y - 17.9) / 0.72).length()
 
@@ -442,6 +464,311 @@ func _same(a: Array, b: Array, share: float) -> bool:
 	return off <= share * a[0].size()
 
 
+## 逐格画的假画布：draw_rect 和存好的网格都折成「哪一格依次叠了哪些颜色」
+class CellCanvas:
+	extends "res://scripts/characters/batch_canvas.gd"
+	var at := {}
+	var n := 0
+	var meshes := 0
+	var fills := 0
+	var tone := false
+
+	func draw_rect(r: Rect2, c: Color, _filled := true, _w := -1.0, _aa := false) -> void:
+		if tone:
+			c = _dim(c)
+		for y in roundi(r.size.y / 2.0):
+			for x in roundi(r.size.x / 2.0):
+				cell(r.position + Vector2(x, y) * 2.0, c)
+
+	func draw_colored_polygon(_p: PackedVector2Array, _c: Color, _uv := PackedVector2Array(), _tex: Texture2D = null) -> void:
+		fills += 1
+
+	func put_mesh(m: Mesh, xf_: Transform2D, a := 1.0) -> void:
+		meshes += 1
+		var s: Array = m.surface_get_arrays(0)
+		var vs = s[Mesh.ARRAY_VERTEX]
+		var cs: PackedColorArray = s[Mesh.ARRAY_COLOR]
+		for i in cs.size() / 4:   # 每格四个角，前四分之一是左上角；补档位的格子全透明
+			if cs[i].a > 0.0:
+				cell(xf_ * Vector2(vs[i].x, vs[i].y), Color(cs[i], cs[i].a * a))
+
+	func cell(p: Vector2, c: Color) -> void:
+		n += 1
+		var k := Vector2i((p / 2.0).round())
+		if not at.has(k):
+			at[k] = []
+		at[k].append(c)
+
+
+class FakeWorld:
+	var lf_emit_k := 1.0
+	func late_fill_k() -> float:
+		return 1.0
+
+
+class FakeGame:
+	extends Node
+	const OPT_LGCELL := 1
+	const OPT_PXNAT := 2
+	var t := 0.0
+	var PX := 2.0
+	var optical_on := true
+	var optical_lo := true
+	var glow_next: Array = []
+	var world := FakeWorld.new()
+	var opt_old := 0
+
+
+class FakeOp:
+	var id := "logos"
+	var elite := 0
+	var face := 1.0
+	var pos := Vector2.ZERO
+	var hw := {}
+	var B := {"attack": {"range": 208.0}}
+	func stat(_k) -> float:
+		return 1.0
+
+
+## 两边每格叠的颜色一样；share = 允许多大一部分格子不同（正好落在两格中间的点，先转再移和先移再转会取到两边）
+func _cells_off(a: Dictionary, b: Dictionary) -> int:
+	var off := 0
+	for k in a:
+		var x: Array = a[k]
+		var y: Array = b.get(k, [])
+		var same: bool = x.size() == y.size()
+		for i in (x.size() if same else 0):
+			var d: Color = x[i] - y[i]
+			same = same and maxf(maxf(absf(d.r), absf(d.g)), maxf(absf(d.b), absf(d.a))) < 0.005   # 存的颜色是 8 位
+		off += int(not same)
+	for k in b:
+		off += int(not a.has(k))
+	return off
+
+
+## 逻各斯（docs/449 §12）：彗星、扇形咒域、细字成批画的和逐格画的是同样的格子、同样的颜色和先后、同样的发光点
+func check_logos_cells() -> void:
+	const LG := preload("res://scripts/render/fx_pxplane_lg.gd")
+	var g := FakeGame.new()
+	add_child(g)
+	var px = preload("res://scripts/render/fx_pxplane.gd").new()
+	px.g = g
+	var node := Node2D.new()
+	add_child(node)
+	var op := FakeOp.new()
+	var n := 0
+	var cells := 0
+	var bad := 0
+	# 彗星、咒文行、咒文链、墨笔、消弹字环、墨点、墨环：每种挑几个时刻和远近
+	var foe := func(x: float, y: float) -> Dictionary: return {"pos": Vector2(x, y), "r": 18.0, "dead": false}
+	var kinds := {}
+	for beat in [0, 1, 2, 7, 8, 40, 41, 42, 43, 171]:
+		g.t = 200.0 + (float(beat) + 0.4) / 15.0
+		for t in 3:
+			op.elite = t
+			op.pos = Vector2(431.7, 262.2)
+			var far: Vector2 = op.pos + Vector2.from_angle(0.7 * beat + t) * (90.0 + 17.0 * (beat % 11))
+			op.hw = {"lock": {"e": foe.call(far.x, far.y), "n": beat % 3, "tick": 0.13, "t": 1.0, "b": {"tick": 0.25}}}
+			var u: float = 0.03 + 0.1 * (beat % 10)
+			var its: Array = [{"lrt": "lock", "o": op},
+				{"lrt": "bolt", "o": op, "b": {"pos": op.pos.lerp(far, u), "to": far, "rune": beat, "_pxs0": op.pos}},
+				{"lrt": "bolt", "o": op, "b": {"pos": op.pos, "to": far, "rune": beat + 1, "visual": {"start": op.pos + Vector2(30, -36), "u": u}}},
+				{"lrt": "xbolt", "o": op, "b": {"p": far, "v": Vector2(3.0, 1.0 - t)}},
+				{"lrt": "vbolt", "a": op.pos, "b": far, "t0": g.t - 0.2 * u, "life": 0.2, "tier": t, "side": -1.0},
+				{"lrt": "vbolt", "a": op.pos, "b": far, "t0": g.t - 0.5 * u, "life": 0.5, "tier": 2, "side": 1.0, "big": true},
+				{"lrt": "links", "l": {"t": 0.05 + 0.1 * t, "m": [foe.call(300.0, 200.0), foe.call(far.x, far.y), foe.call(303.0, 201.0), foe.call(160.0, 333.0)]}},
+				{"lrt": "jump", "a": op.pos, "b": far, "t0": g.t - float(beat % 5) / 15.0},
+				{"lrt": "seal", "c": Vector2(400, 300), "r": 90.0 + 40.0 * t, "t0": g.t - 0.8 * u, "life": 0.8},
+				{"lrt": "pop", "c": Vector2(400, 300), "t0": g.t - float(beat % 7) / 15.0, "gi": beat},
+				{"lrt": "ring", "c": Vector2(400, 300), "r": 90.0 + 40.0 * t, "t0": g.t - 0.6 * u, "life": 0.6}]
+			for i in its.size():
+				var res: Array = []
+				for old in [1, 0]:
+					g.opt_old = old
+					g.glow_next = []
+					px._emit_n = 0
+					var cv := CellCanvas.new(node)
+					cv.begin()
+					cv.set_mod(0.8 if t == 1 else 1.0, 0.0, 1.35 if t == 2 else 1.0, 0.0)   # 队友变淡、队长提亮也得一样
+					if old == 1:
+						cv.tone = true
+						LG._lg_draw_rt(px, cv, its[i].duplicate(true) if i != 0 else its[i])
+					else:
+						var q: Array = LG._lg_rt_cells(px, cv, its[i].duplicate(true) if i != 0 else its[i])
+						for k in (q[0].size() if not q.is_empty() else 0):
+							cv.cell(q[0][k], q[1][k])
+					res.append([cv.at, str(g.glow_next), cv.n])
+				bad += _cells_off(res[0][0], res[1][0])
+				cells += res[0][0].size()
+				kinds[str(its[i].lrt)] = int(kinds.get(str(its[i].lrt), 0)) + int(res[0][2])
+				ok(res[0][1] == res[1][1] and res[0][2] == res[1][2], "%s beat %d tier %d: same count and glow (%d vs %d)" % [its[i].lrt, beat, t, res[0][2], res[1][2]])
+	ok(kinds.size() == 9 and kinds.values().min() > 100 and bad <= cells / 1000, "runtime pieces cover the same cells: %d of %d differ, %s" % [bad, cells, kinds])
+	# 咒文池：两圈断续墨环
+	for r in [14.0, 22.5, 31.0]:
+		for al in [1.0, 0.6, 0.1]:
+			var at := Vector2(733.3, 190.8)
+			g.opt_old = 1
+			var cv := CellCanvas.new(node)
+			LG._lg_ell(px, cv, at, r, al, 1, int(at.x))
+			LG._lg_ell(px, cv, at, r + 1.0, al, 1, int(at.x) + 5)
+			var q: Array = LG._lg_pool_cells(at, r, al)
+			var c2 := CellCanvas.new(node)
+			for i in q[0].size():
+				c2.cell(q[0][i], [LG.LG_C[4], LG.LG_C[2], LG.LG_INK[1]][q[1][i]])
+			ok(cv.n > 10 and cv.n == c2.n and _cells_off(cv.at, c2.at) <= 1, "rune pool radius %.1f fade %.1f: same cells (%d vs %d)" % [r, al, cv.n, c2.n])
+	g.opt_old = 0
+	for al in [1.0, 1.0, 0.7, 0.4]:   # 写着：存一次、照用；开始淡：放掉
+		var cv := CellCanvas.new(node)
+		cv.begin()
+		LG._lg_pool_ring(px, cv, node, Vector2(733.3, 190.8), 22.5, al, true)
+		ok(cv.meshes == int(al == 1.0) and px._lg_pm.size() == int(al == 1.0), "rune pool fade %.1f: %d kept" % [al, px._lg_pm.size()])
+	op.elite = 0
+	n = 0
+	cells = 0
+	bad = 0
+	for beat in [0, 1, 2, 7, 8, 40, 41, 42, 43, 171]:
+		g.t = 200.0 + (float(beat) + 0.4) / 15.0
+		for t in 3:
+			for v in 6:
+				var a := Vector2(100.3, 80.7)
+				var b: Vector2 = a + Vector2.from_angle(0.37 + v * 1.1) * 260.0
+				var u: float = [0.03, 0.12, 0.4, 0.7, 0.95, 1.0][v]
+				var big: bool = v == 3 and t == 2
+				var path: PackedVector2Array = LG._lg_arc_path(px, a, b, u, 36 if big else LG.LG_BOLT_LEN[t], 24.0, 1.0 if v % 2 == 0 else -1.0)
+				if v == 5:
+					path = LG._lg_line_path(px, b, (b - a).normalized(), 14)
+				var res: Array = []
+				for old in [1, 0]:
+					g.opt_old = old
+					g.glow_next = []
+					px._emit_n = 0
+					var cv := CellCanvas.new(node)
+					cv.begin()
+					if old == 1:
+						LG._lg_comet(px, cv, path, t, 1.0, big, v * 37)
+					else:
+						var q: Array = LG._lg_comet_cells(px, cv, path, t, big, v * 37)
+						for i in q[0].size():
+							cv.cell(q[0][i], q[1][i])
+					res.append([cv.at, str(g.glow_next), cv.n])
+				bad += _cells_off(res[0][0], res[1][0])
+				cells += res[0][0].size()
+				ok(res[0][1] == res[1][1] and res[0][2] == res[1][2], "comet beat %d tier %d case %d: same count and glow (%d vs %d)" % [beat, t, v, res[0][2], res[1][2]])
+				n += 1
+	ok(n == 180 and cells > 15000 and bad <= cells / 1000, "comets cover the same cells: %d of %d differ" % [bad, cells])
+	n = 0
+	cells = 0
+	bad = 0
+	var glows := 0
+	for el in [0.05, 0.2, 0.6, 1.9, 3.3, 7.7, 11.8]:   # 张开、放着、收尾
+		for tick in [0.1, 0.49]:   # 平时、每跳那一拍
+			for fa in [0.0, 0.9, 2.6, -1.3]:   # 别的都一样、只转向：存着的边线和咒文也得跟着换
+				g.t = 300.0 + el
+				op.pos = Vector2(431.7, 262.2)
+				op.hw = {"fan_ang": fa}
+				var fn := {"b": {"deg": 100.0, "dur": 12.0, "tick": 0.5}, "t": 12.0 - el, "tick": tick}
+				var res: Array = []
+				for old in [1, 0, 0]:   # 逐格；新存；取用（人挪了一步，形状该照用）
+					g.opt_old = old
+					g.glow_next = []
+					px._emit_n = 0
+					if res.size() == 2:
+						op.pos += Vector2(6, -4)
+					var cv := CellCanvas.new(node)
+					cv.begin()
+					LG._lg_fan(px, cv, op, fn)
+					res.append([cv.at, g.glow_next.duplicate(true), cv.meshes, cv.fills])
+				var moved := {}
+				for k in res[2][0]:
+					moved[k - Vector2i(3, -2)] = res[2][0][k]
+				bad += _cells_off(res[0][0], res[1][0])
+				cells += res[0][0].size()
+				ok(_cells_off(res[1][0], moved) == 0, "fan %.2f / %.1f: kept meshes move with the caster" % [el, fa])
+				ok(res[0][2] == 0 and res[0][3] == 1 and res[1][2] >= 1 and res[1][2] == res[2][2], "fan %.2f / %.1f drawn as kept meshes" % [el, fa])
+				var gb := 0
+				for i in mini(res[0][1].size(), res[1][1].size()):
+					gb += int((res[0][1][i][0] as Vector2).distance_to(res[1][1][i][0]) > 0.01 or not (res[0][1][i][2] as Color).is_equal_approx(res[1][1][i][2]))
+				ok(res[0][1].size() == res[1][1].size() and gb <= 1, "fan %.2f / %.1f / %.2f: same glow points (%d vs %d, %d moved)" % [el, fa, tick, res[0][1].size(), res[1][1].size(), gb])
+				glows += res[0][1].size()
+				n += 1
+	ok(n == 56 and cells > 25000 and glows > 500 and bad <= cells / 200, "fans cover the same cells: %d of %d differ" % [bad, cells])
+	for k in 4:   # 没动也没转，只过了一拍：咒文得换
+		g.t = 303.31 + float(k) / 15.0
+		var two: Array = []
+		for old in [1, 0]:
+			g.opt_old = old
+			var cv := CellCanvas.new(node)
+			cv.begin()
+			LG._lg_fan(px, cv, op, {"b": {"deg": 100.0, "dur": 12.0, "tick": 0.5}, "t": 303.0 + 12.0 - g.t, "tick": 0.1})
+			two.append(cv.at)
+		ok(two[0].size() > 300 and _cells_off(two[0], two[1]) <= 3, "fan words follow the beat, step %d: %d of %d cells differ" % [k, _cells_off(two[0], two[1]), two[0].size()])
+	g.opt_old = 1
+	for gi in 10:
+		for sc in [1, 2]:
+			var cv := CellCanvas.new(node)
+			LG._lg_glyph(px, cv, Vector2(33.4, 71.9), gi, LG.LG_AC, sc)
+			var c2 := CellCanvas.new(node)
+			for q in LG._lg_gt(gi):
+				c2.draw_rect(Rect2(Vector2(34.0, 72.0) - Vector2(2.0, 4.0) * sc + q * sc, Vector2(2.0, 2.0) * sc), LG.LG_AC)
+			ok(cv.n > 6 and _cells_off(cv.at, c2.at) == 0, "glyph %d size %d: same cells" % [gi, sc])
+	px.g = null
+	g.queue_free()
+	node.queue_free()
+
+
+
+## 巢穴光环的像素环：整圈一次变换算出来的方块，和逐块对齐画的盖同样的格子（画质「低」逐块对齐，也一样）
+func check_aura_ring() -> void:
+	const PS := preload("res://scripts/render/px_shape.gd")
+	var node := Node2D.new()
+	add_child(node)
+	var cells := 0
+	var bad := 0
+	for i in 60:
+		var p := Vector2(733.3 + 17.7 * i, -190.8 + 9.1 * i)
+		var r: float = 6.0 + 4.3 * i
+		var s: float = 6.0 if i % 3 == 0 else 4.0
+		var gap: int = [3, 2, 0][i % 3]
+		var rot: float = 0.77 * i * (1.0 if i % 2 == 0 else -1.0)
+		var cv := CellCanvas.new(node)
+		PS.ring(cv, p, r, s, Color.WHITE, 1.0, rot, gap, i)
+		for lo in [true, false]:
+			var c2 := CellCanvas.new(node)
+			for q in PS.ring_tl(p, r, s, lo, 1.0, rot, gap, i):
+				c2.draw_rect(Rect2(q, Vector2(s, s)), Color.WHITE)
+			cells += cv.at.size()
+			bad += _cells_off(cv.at, c2.at)
+			ok(cv.n == c2.n, "aura ring %d: same blocks (%d vs %d)" % [i, cv.n, c2.n])
+	ok(cells > 10000 and bad <= cells / 1000, "aura rings cover the same cells: %d of %d differ" % [bad, cells])
+	node.queue_free()
+
+
+## 歌蕾蒂娅沉底的锁链：不动时存成网格，和逐格画的盖同样的格子；存的张数有上限，换下来的留到下一次画
+func check_sunk_chain() -> void:
+	const GL := preload("res://scripts/render/fx_pxplane_gl.gd")
+	var g := FakeGame.new()
+	add_child(g)
+	var px = preload("res://scripts/render/fx_pxplane.gd").new()
+	px.g = g
+	var node := Node2D.new()
+	add_child(node)
+	for i in 12:
+		# 每次只换一样：散掉多少（相邻两条）、终点（隔两条）、起点（隔四条），存的键漏了哪样都会画错
+		var ch := {"a": Vector2(33.3 + 7.0 * (i / 4), 71.9), "c": Vector2(301.2, -80.4 + 40.0 * (i / 2 % 2)), "phase": "live" if i % 2 == 0 else "burst", "life": 2.0, "t": 0.5}
+		var res: Array = []
+		for bits in [FakeGame.OPT_PXNAT, 0]:
+			g.opt_old = bits
+			var cv := CellCanvas.new(node)
+			cv.begin()
+			cv.dsat = 0.3 if bits != 0 else 0.0   # 要去饱和时存不了网格：逐格画
+			GL._draw_sunk(px, cv, ch)
+			res.append(cv)
+		ok(res[0].n > 100 and res[0].meshes == 0 and res[1].meshes == 1 and _cells_off(res[0].at, res[1].at) == 0, "sunken chain %d: stored mesh covers the same cells (%d vs %d)" % [i, res[0].n, res[1].n])
+	ok(px._gl_sm.size() == 8 and px._gl_old.size() == 4, "stored chains are capped: %d kept, %d waiting" % [px._gl_sm.size(), px._gl_old.size()])
+	px.g = null
+	g.queue_free()
+	node.queue_free()
+
 func check_particle_cap() -> void:
 	var sq := preload("res://scripts/characters/squad.gd").new(null)
 	sq._pcap = 3
@@ -468,6 +795,11 @@ func _ready():
 	var t0 := Time.get_ticks_msec()
 	check_ring_mesh()
 	print("RING_MESH_MS=", Time.get_ticks_msec() - t0)
+	t0 = Time.get_ticks_msec()
+	check_logos_cells()
+	check_sunk_chain()
+	check_aura_ring()
+	print("LOGOS_CELLS_MS=", Time.get_ticks_msec() - t0)
 	var rec = Recorder.new()
 	var fake = {"world":rec, "combat":{"GROUND_Y":0.62}}
 	var w = {"shape":"circle", "pos":Vector2(123.25,-82.5),"r":360.0,"inner_r":240.0,"col":Color.CYAN}
