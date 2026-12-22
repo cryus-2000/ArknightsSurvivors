@@ -218,29 +218,13 @@ func draw_floor(o) -> void:
 		_floor_items(o)
 		return
 	var cv = o.cv
-	var px: float = g.PX
 	var sz: Dictionary = o.hw.sz
 	var fl: Dictionary = _sz()._h4_live(o, "verb.foxlight")
 	if not fl.is_empty():
 		var rad: float = _sz().h4_fox_r(o, fl)
 		var mode: int = 2 if float(sz.haze_t) > 0.0 else (1 if _sz()._h4_warm(o, fl) else 0)
 		var c0: Vector2 = Pxp._snap(o.pos + Vector2(0, 4))
-		var ring: Array = _aura_px(int(round(rad * 0.5)), int(floor(g.t * 15.0)), mode)
-		if cv.active and cv.mesh_ok() and not (g.opt_old & g.OPT_SZAURA):   # 两拍才变一次的圈存成网格，每帧只平移（docs/449 §12）；圆心在 2 像素格上，和逐个 draw_rect 盖的格子相同
-			_ring_old = null
-			if _ring_m_key != _ring_key:
-				_ring_m_key = _ring_key
-				_ring_old = _ring_m
-				var tl := PackedVector2Array()
-				var cs := PackedColorArray()
-				for q in ring:
-					tl.append(Vector2(q[0], q[1]) * px)
-					cs.append(q[2])
-				_ring_m = PxCells.mesh_of(tl, cs, px)
-			cv.put_mesh(_ring_m, Transform2D(0.0, c0))
-		else:
-			for q in ring:
-				cv.draw_rect(Rect2(c0 + Vector2(q[0], q[1]) * px, Vector2(px, px)), q[2])
+		_put_ring(cv, c0, _aura_px(int(round(rad * 0.5)), int(floor(g.t * 15.0)), mode))
 	# 精一狐火灼印：原来画在敌人脚下、被身体挡住 → 改到立起层印在身上（sort_items，docs/310 §4.2）
 	for s3 in sz.seals:   # 画地为牢：被定身的敌人脚下金色封印
 		var e2: Dictionary = s3.e
@@ -259,6 +243,27 @@ func _floor_items(o) -> void:
 
 func draw_over(_o) -> void:
 	pass
+
+
+## 画一圈（ring = _aura_px 刚给的那张），c0 圆心、在 2 像素格上。圈没变就只平移存好的网格，变了才重建（docs/449 §12）：平时两拍变一次，
+## 二技能放过以后六拍变四次，三技能期间每拍都变。盖的格子和逐个 draw_rect 相同
+func _put_ring(cv, c0: Vector2, ring: Array) -> void:
+	var px: float = g.PX
+	if cv.active and cv.mesh_ok() and not (g.opt_old & g.OPT_SZAURA):
+		_ring_old = null
+		if _ring_m_key != _ring_key:
+			_ring_m_key = _ring_key
+			_ring_old = _ring_m
+			var tl := PackedVector2Array()
+			var cs := PackedColorArray()
+			for q in ring:
+				tl.append(Vector2(q[0], q[1]) * px)
+				cs.append(q[2])
+			_ring_m = PxCells.mesh_of(tl, cs, px)
+		cv.put_mesh(_ring_m, Transform2D(0.0, c0))
+		return
+	for q in ring:
+		cv.draw_rect(Rect2(c0 + Vector2(q[0], q[1]) * px, Vector2(px, px)), q[2])
 
 
 var _ring_m_key := ""

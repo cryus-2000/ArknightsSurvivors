@@ -273,13 +273,9 @@ static func _lg_glyph(pv: P, ci, p: Vector2, gi: int, col: Color, sc := 1) -> vo
 	var g = pv.g
 	var nc: CanvasItem = _lg_nc(pv, ci)
 	if nc != null:
-		var k0: float = float(sc)
-		var at: Vector2 = (p / 2.0).round() * 2.0 - Vector2(2.0, 4.0) * k0
-		var one := Vector2(2.0, 2.0) * k0
-		if ci is BatchCanvas and ci.mod_on:
-			col = ci._dim(col)
-		for q in _lg_gt(gi):
-			nc.draw_rect(Rect2(at + q * k0, one), col)
+		var q: Array = _lg_glyph_cells(ci, p, gi, col, float(sc))
+		for v in q[0]:
+			nc.draw_rect(Rect2(v, Vector2(2.0, 2.0) * float(sc)), q[1])
 		return
 	var px: float = g.PX * float(sc)   # sc 2 = 每笔 2×2 美术像素（铭文浮字，docs/310 §4.2）
 	var s: String = LG_GL[posmod(gi, LG_GL.size())]
@@ -287,6 +283,12 @@ static func _lg_glyph(pv: P, ci, p: Vector2, gi: int, col: Color, sc := 1) -> vo
 	for k in 15:
 		if s.unicode_at(k) == 49:
 			ci.draw_rect(Rect2(o0 + Vector2(k % 3, k / 3) * px, Vector2(px, px)), col)
+
+
+## [每一笔的左上角, 调好的颜色]；k0 = 每笔边长几格
+static func _lg_glyph_cells(ci, p: Vector2, gi: int, col: Color, k0: float) -> Array:
+	return [Transform2D(Vector2(k0, 0.0), Vector2(0.0, k0), (p / 2.0).round() * 2.0 - Vector2(2.0, 4.0) * k0) * _lg_gt(gi),
+		ci._dim(col) if ci is BatchCanvas and ci.mod_on else col]
 
 
 ## 铭文 / 墓志铭（成长节点）：地上一圈断续墨环 + 上方浮着几个细字；墓志铭从少到多写满
@@ -380,11 +382,9 @@ static func _lg_fill(pv: P, R: int) -> Texture2D:
 
 static func _lg_fan(pv: P, ci, o, fn: Dictionary) -> void:
 	var g = pv.g
-	if ci is BatchCanvas and ci.mesh_ok():
-		var nc: CanvasItem = _lg_nc(pv, ci)
-		if nc != null:
-			_lg_fan_f(pv, ci, nc, o, fn)
-			return
+	if ci is BatchCanvas and ci.mesh_ok() and _lg_nc(pv, ci) != null:
+		_lg_fan_f(pv, ci, o, fn)
+		return
 	var b: Dictionary = fn.b
 	var px: float = g.PX
 	var r: float = float(load("res://scripts/characters/blocks/seg_logos.gd").hw_fan_r(o, b))
@@ -1218,7 +1218,7 @@ static func _lg_turn(fa: float, k: float, at: Vector2) -> Transform2D:
 	return Transform2D(Vector2(cos(fa), sin(fa) * LG_SY) * k, Vector2(-sin(fa), cos(fa) * LG_SY) * k, at)
 
 
-static func _lg_fan_f(pv: P, ci, nc: CanvasItem, o, fn: Dictionary) -> void:
+static func _lg_fan_f(pv: P, ci, o, fn: Dictionary) -> void:
 	var g = pv.g
 	var b: Dictionary = fn.b
 	var px: float = g.PX
@@ -1235,14 +1235,12 @@ static func _lg_fan_f(pv: P, ci, nc: CanvasItem, o, fn: Dictionary) -> void:
 	var e: Array = _lg_fan_base(pv, half, rr)
 	# 渐变填充：同一个扇形按 UV 取整盘渐变里的一块
 	var R: int = maxi(8, int(round(r / px)))
-	var tex: Texture2D = _lg_fill(pv, R)
 	var ry: float = ceil(R * LG_SY)
 	var uv: Transform2D = _lg_turn(fa, float(R), Vector2.ZERO)
 	var ts := Vector2(2.0 * R + 1.0, 2.0 * ry + 1.0)
-	RenderingServer.canvas_item_add_triangle_array(nc.get_canvas_item(), e[6], _lg_turn(fa, rr, c) * (e[5] as PackedVector2Array),
-		PackedColorArray(pv._pal(ci, [Color(1, 1, 1, fade * float(g.world.late_fill_k()))])),
+	ci.put_poly(e[6], _lg_turn(fa, rr, c) * (e[5] as PackedVector2Array),
 		Transform2D(uv.x / ts, uv.y / ts, (Vector2(R, ry) + Vector2(0.5, 0.5)) / ts) * (e[5] as PackedVector2Array),
-		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+		_lg_fill(pv, R), Color(1, 1, 1, fade * float(g.world.late_fill_k())))
 	# 边线：外亮内墨 + 两侧断续
 	var turn: Transform2D = _lg_turn(fa, 1.0, Vector2.ZERO)
 	var at := Transform2D(0.0, c)

@@ -15,6 +15,7 @@ static var _dirs := {}         # 段数 → 单位方向
 static var _bix := {}          # Vector2i(段数, 环带条数) → 下标表
 static var _lens := {}         # 收尖指数 → 单位梭形的三角形列表
 static var _ln := PackedVector2Array()   # (0,0)、(1,0)、(2,0)……
+static var tap = null          # 只给快检用：Callable(左上角, 颜色, 边长)，接住 quads 要交的每一批（tests/render_perf_test）
 
 var g
 var p1 := PackedVector2Array()   # 边长 1 格：左上角（世界坐标）
@@ -158,6 +159,8 @@ static func _grid(p: PackedVector2Array, px: float) -> PackedVector2Array:
 static func quads(ci: RID, tl: PackedVector2Array, col: PackedColorArray, sz: float) -> void:
 	if tl.is_empty():
 		return
+	if tap != null:
+		tap.call(tl, col, sz)
 	var q: Array = _corners(tl, col, sz)
 	TriBatch.n_sub += 1
 	RenderingServer.canvas_item_add_triangle_array(ci, q[0], q[1], q[2])

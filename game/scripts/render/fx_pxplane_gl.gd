@@ -703,7 +703,7 @@ static func _draw_sunk(r, cv, ch: Dictionary) -> void:
 	var gone: float = clampf(1.0 - (float(ch.life) - float(ch.t)) / 0.4, 0.0, 1.0) if live else 0.6
 	# docs/310 §4.2：原来只有 #243246 / #5c7090 一像素暗链，地面上几乎看不见 → 链身提亮 + 上下亮青描边 + 每隔几节一个亮环扣
 	var cols: Array = [Color(CYAN, 0.85 * (1.0 - gone)), CH[3], CH[2], CH[1], C[6]]
-	if (gone == 0.0 or not live) and cv is BatchCanvas and cv.mesh_ok():   # 沉着不动、没在散的时候样子不变：存成网格
+	if (gone == 0.0 or not live) and cv is BatchCanvas and cv.mesh_ok() and not (r.g.opt_old & r.g.OPT_PXNAT):   # 沉着不动、没在散的时候样子不变：存成网格；置位逐格画，给快检和 px_ab 比
 		var key: Array = [a, c, gone]
 		var m = r._gl_sm.get(key)
 		if m == null:

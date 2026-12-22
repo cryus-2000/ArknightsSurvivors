@@ -1599,7 +1599,7 @@ var _lg_fill_tex := {}
 
 var _lg_ct := {}    # 彗星截面：档位 → [拍子, 每格离中线几格, 画到第几步共几格, 颜色, 尾饰颜色]
 var _lg_ctn := {}   # 同上，按这一帧的提亮 / 透明度调过色的
-var _lg_fb: Array = []   # 扇形边线（朝右、没压扁）：[半张角, 半径, 格子, 平时的颜色, 每跳那一拍的颜色, 发光点]
+var _lg_fb: Array = []   # 扇形（圆心、朝右、没压扁）：[半张角, 半径, 边线格子, 平时的颜色, 每跳那一拍的颜色, 渐变底的轮廓, 渐变底的剖分, 发光点]
 var _lg_fm := {}    # 扇形正在用的两块网格（边线、咒文）：名 → [键, 网格, 发光点]
 var _lg_pm := {}    # 写着的咒文池：Vector3(位置, 半径) → 网格
 var _lg_old: Array = []  # 刚换下来的网格，留到下一次画再放
@@ -1704,7 +1704,7 @@ var _sk_st := {}          # 干员 id → 画面状态（缓动半径、潮涌�
 
 ## 歌域笔触弧的缓存写法（docs/287 §3 ②，OPT_SKDOM）：角度的 cos / sin 与逐点粗细只跟（a0, a1, 点数, 宽, 种子, 收尖）有关，
 ## 转动按 15 fps 节拍走，60 帧下同一拍 4 帧共用；每帧只做「圆心 + 半径 × 方向 → 对齐 2 像素格」。
-## 浮点算式与 _sk_arc_old 逐项同序（角度两种写法 span * u 与 span * i / n 各存一份），顶点逐位相同（--skdomtest 校验）
+## 浮点算式与 _sk_arc_old 逐项同序（角度两种写法 span * u 与 span * i / n 各存一份），顶点逐位相同（--skdomtest 校验；要同时置位 OPT_SKARC，分段减半以后两边点数不同）
 class _SkRec:
 	var calls: Array = []
 	func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:

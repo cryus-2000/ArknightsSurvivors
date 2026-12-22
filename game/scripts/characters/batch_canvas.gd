@@ -191,6 +191,16 @@ func put_mesh(m: Mesh, at: Transform2D, a := 1.0) -> void:
 	_ci.draw_mesh(m, null, at, Color(boost, boost, boost, a * amul))
 
 
+## 已经剖分好的一块贴图多边形，整块一色：同 draw_colored_polygon，省掉引擎每帧重新剖分（docs/449 §12）。前提也是 mesh_ok()
+func put_poly(idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D, col: Color) -> void:
+	if mute:
+		return
+	_to_native()
+	n_sub += 1   # --prof 提交计数（docs/444）
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, pts, PackedColorArray([_dim(col) if mod_on else col]), uv,
+		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+
+
 ## 直接往 g 上画之前：先提交几何，再把当前变换下发给 g（批外的贴图 / UI 画法与原来同样处在这个变换下）
 func sync() -> void:
 	flush()
