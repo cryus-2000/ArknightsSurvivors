@@ -723,29 +723,35 @@ def slide(i, part):
 
 
 def gust(i):
-    """吹出去的一阵风：并排两三笔，头圆尾尖、弯成同一道弧，下沿一线淡蓝。五个方向（0、22.5、45、67.5、90 度），其余左右上下翻；各两种"""
+    """寒息里被吹着走的一片雪：十几道长短不一的雪丝全朝一个方向，头粗尾细、尾巴淡蓝，夹几粒散雪。
+    五个方向（0、22.5、45、67.5、90 度），其余左右上下翻；各两种撒法"""
     w, h = CELLS["gust"][2:4]
     X, Y = grid(w, h)
     k, v = i % 5, i // 5
     a = math.radians(22.5 * k)
     x, y = (X - w / 2) * math.cos(a) + (Y - h / 2) * math.sin(a), -(X - w / 2) * math.sin(a) + (Y - h / 2) * math.cos(a)
     m = np.zeros(X.shape, int)
-    for off, x0, ln, th in [[(-4.5, -24, 50, 2.6), (3.2, -30, 46, 1.8), (9.0, -12, 26, 1.2)], [(3.0, -30, 58, 2.7), (-5.2, -14, 32, 1.7)]][v]:
+    rng = np.random.default_rng(912 + v)
+    put = []
+    while len(put) < 14:                                       # 中间密、边上稀，叠起来看不出一片一片的边
+        ln = float(rng.choice([7, 9, 12, 16, 21], p=[0.28, 0.26, 0.22, 0.16, 0.08]))
+        q = (rng.normal(0, 14) - ln / 2, rng.normal(0, 13), ln)
+        if max(math.hypot(q[0], q[1]), math.hypot(q[0] + ln, q[1])) > 29 or any(abs(q[1] - o[1]) < 3.2 and q[0] < o[0] + o[2] + 4 and o[0] < q[0] + ln + 4 for o in put):
+            continue
+        put.append(q)
+    for x0, y0, ln in put:
         u = np.clip((x - x0) / ln, 0, 1)
-        yy = off + [5.5, -6.5][v] * np.cos((x + 3) / 21.0) - [3.0, -3.5][v]            # 几笔同一道弧
-        t = th * np.clip(u / 0.78, 0, 1) ** 0.75 * np.sqrt(np.clip((1 - u) / 0.10, 0, 1))
-        q = (x > x0) & (x < x0 + ln) & (np.abs(y - yy) < t)
+        t = (0.75 + ln * 0.045) * np.clip(u / 0.7, 0, 1) ** 0.6
+        q = (x > x0) & (x < x0 + ln) & (np.abs(y - y0) < t)
         m[q] = 2
-        m[q & (y - yy < t * 0.35) & (u > 0.16)] = 1
-        m[q & (np.abs(y - yy - 0.2) < 0.42) & (u > 0.2) & (u < 0.62)] = 2        # 一笔里头裂开一丝
-    for q in range(3):                                         # 跟着跑的几粒雪
-        rng = np.random.default_rng(31 * i + q)
-        m[np.hypot(x - rng.uniform(-20, 27), y - rng.uniform(-11, 11)) < rng.uniform(0.8, 1.4)] = 1
-    return vote(m, w, h, [(255, 255, 255), (170, 200, 230)], 0.40, edge=None)
+        m[q & (u > 0.42)] = 1
+    for q in range(8):
+        m[np.hypot(x - rng.uniform(-22, 22), y - rng.uniform(-19, 19)) < rng.uniform(0.6, 1.1)] = 1
+    return vote(m, w, h, [(255, 255, 255), (170, 200, 230)], 0.36, edge=None)
 
 
 TREE = Image.open(os.path.join(ROOT, "game", "themes", "sami", "fx", "will", "rime_tree_lit.png")).convert("RGBA")
-TREE_FOOT = (11.5, 35.0)                                       # 树身和脚下雪堆分界的地方，绕着它转
+TREE_FOOT = (12, 34)                                           # 树身和脚下雪堆分界的地方，绕着它转（取整数，横平竖直那几格才不会差半个像素）
 
 
 def felled(i):

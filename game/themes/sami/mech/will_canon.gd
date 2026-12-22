@@ -88,7 +88,7 @@ var hits: Array = []       # 砸中的白爆 [落点, 出生 t]
 
 var chips: Array = []      # 冰碴 / 雪块 [起点, 初速, 出生 t, 哪一件, 图号]
 
-var mists: Array = []      # 雾 [脚下, 出生 t, 翻不翻]
+var mists: Array = []      # 雾 [脚下, 出生 t, 翻不翻, 往哪扑（可以没有）]
 
 var surges: Array = []     # 自然涌动 {op, vines, p, t0, hit, off}
 
@@ -386,7 +386,10 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				for s in fells:
 					if s.p == t.pos and s.hit < 0.0:
 						s.hit = now
-				burst(fx, t)
+				var d := Vector2.from_angle(float(t.ang))   # 树只有七十来长，压起来的雪往前扑到判定尽头
+				for j in 4:
+					if mists.size() < 28:
+						mists.append([t.pos + d * (66.0 + 22.0 * float(j)) + d.orthogonal() * (9.0 if j % 2 == 0 else -9.0) + Vector2(0, 14), now + 0.03 * float(j), j % 2 == 0, d * 110.0])
 
 
 ## 没单独画法的招（银凇抖雪、塌落、崩落）到点：落点上同一套冰碴、雪块和雾
@@ -829,7 +832,7 @@ func _slide(now: float, front: bool) -> void:
 
 
 ## ---- 寒息：本体呼出来的寒风，一阵一阵贴着地往外刮，越刮越宽；地上压暗的就是正在伤人的范围
-func _breath(w, e: Dictionary, now: float, front: bool) -> void:
+func _breath(fx, w, e: Dictionary, now: float, front: bool) -> void:
 	var br = e.get("breath")
 	if not (br is Dictionary) or now < float(br.t0) or now > float(br.t0) + 3.0:
 		if not front:
@@ -841,25 +844,36 @@ func _breath(w, e: Dictionary, now: float, front: bool) -> void:
 	var el: float = now - float(br.t0)
 	var half: float = deg_to_rad(lerpf(30.0, 50.0, el / 3.0))
 	var al: float = minf(minf(el / 0.15, 1.0), (3.0 - el) / 0.3)
-	if not front:
+	var cv = g.wcv
+	if not front:   # 成团的寒气：一口一口从本体往外涌，越远越宽越淡（柔边长条雾，同暴风雪的白雾带）
 		w.tb_flush()
-		breath.fill.put(g.wcv, sheet, half, 0.26 * al)
-	for i in 26:
+		breath.fill.put(cv, sheet, half, 0.3 * al)
+		var gt: Texture2D = fx._glow_tex()
+		for i in 28:
+			var h1: int = absi(hash(Vector2i(i, 131)))
+			var u1: float = el * (0.7 + 0.25 * float(h1 % 10) / 10.0) + float(i) / 28.0
+			var x1: float = fmod(u1, 1.0)
+			if u1 < 1.0 and x1 > el * 2.6:   # 刚开始吹：风头还没到那么远
+				continue
+			var h2: int = absi(hash(Vector2i(i, int(u1) + 50)))
+			var a1: float = float(br.a) + half * (float(h2 % 200) / 100.0 - 1.0) * 0.8
+			var ln: float = lerpf(150.0, 340.0, x1)
+			var hh: float = lerpf(64.0, 150.0, x1)
+			cv.draw_set_transform(((e.pos + Vector2.from_angle(a1) * (50.0 + 500.0 * x1)) / PX).round() * PX, a1, Vector2.ONE)
+			cv.draw_texture_rect(gt, Rect2(-ln * 0.5, -hh * 0.5, ln, hh), false, Color(0.88, 0.93, 1.0, 0.62 * al * minf(1.0, x1 * 8.0) * minf(1.0, (1.0 - x1) * 1.6)))
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for i in 40:   # 风里的密雪；每三片有一片贴着两边吹，判定到哪看得出来
 		var h0: int = absi(hash(Vector2i(i, 77)))
-		var u: float = el * (0.95 + 0.4 * float(h0 % 10) / 10.0) + float(h0 / 10 % 100) / 100.0
-		var h: int = absi(hash(Vector2i(i, int(u))))
+		var u: float = el * (1.05 + 0.4 * float(h0 % 10) / 10.0) + float(i) / 40.0
 		var x: float = fmod(u, 1.0)
-		if u < 1.0 and x > el * 3.2:   # 刚开始吹：风头还没到那么远
+		if (i % 3 == 0) != front or u < 1.0 and x > el * 3.2:
 			continue
-		var a: float = float(br.a) + half * (float(h % 200) / 100.0 - 1.0) * 0.97
-		var p: Vector2 = e.pos + Vector2.from_angle(a) * (70.0 + 520.0 * x)
-		if (i % 3 == 0) != front:
-			continue
-		var m: float = al * minf(1.0, (1.0 - x) * 5.0)
-		if i % 4 == 1:
-			_spr("mist", 1 + int(x * 4.0), p, Vector2(20, 24), Color(_lit(p), m), h % 2 == 0)
-		else:
-			_gust(p, a, h / 200 % 2, Color(1, 1, 1, m))
+		var h: int = absi(hash(Vector2i(i, int(u))))
+		var s: float = float(h % 200) / 100.0 - 1.0
+		if i % 3 == 1:
+			s = 0.93 if h % 2 == 0 else -0.93
+		var a: float = float(br.a) + half * s * 0.97
+		_gust(e.pos + Vector2.from_angle(a) * (70.0 + 520.0 * x), a, h / 200 % 2, Color(1, 1, 1, al * minf(1.0, (1.0 - x) * 5.0)))
 
 
 ## 一阵白风：烘了五个方向，其余左右上下翻
@@ -900,19 +914,35 @@ func _fells(fx, now: float, front: bool) -> void:
 		elif now - s.hit > 0.3:
 			continue
 		var a: float = -PI * 0.5 + PI / 8.0 * float(i)
-		_spr("felled", i, foot + Vector2(cos(a) * (-1.0 if fl else 1.0), sin(a)) * 35.0, Vector2(23, 23), m, fl)
+		_spr("felled", i, foot + Vector2(cos(a) * (-1.0 if fl else 1.0), sin(a)) * 34.0, Vector2(23, 23), m, fl)
 	if front:
 		return
 	var keep: Array = []
 	for s in fells:
-		if s.hit < 0.0 and now > s.t1 + 0.2 or s.hit >= 0.0 and now > s.hit + 0.3:
-			if s.hit >= 0.0:   # 躺一下就碎：碎块沿树身散开
-				var d := Vector2.from_angle(s.a)
-				for j in 5:
-					_bits(fx, s.p + Vector2(0, -8) + d * (14.0 + 15.0 * float(j)), 2, "chip" if j % 2 == 0 else "lump", 90.0, 0.8)
+		if s.hit < 0.0 and now > s.t1 + 0.2:
+			continue
+		if s.hit >= 0.0 and now > s.hit + 0.3:
+			_break_tree(fx, s, now)
 			continue
 		keep.append(s)
 	fells = keep
+
+
+## 躺着的树碎成树块：拿现成那套碎块图里大的几块，按倒下的方向摆好，各自弹开；树身上罩一团雪
+func _break_tree(fx, s: Dictionary, now: float) -> void:
+	var meta: Dictionary = fx._wchunks("rime")
+	var d := Vector2.from_angle(s.a)
+	var nv := d.orthogonal() * (-1.0 if d.x < 0.0 else 1.0)
+	for i in [0, 3, 4, 7, 10]:
+		var q: Dictionary = meta.chunks[i]
+		var t: Texture2D = fx._wt(str(q.file).get_basename())
+		var u: float = 34.0 - float(q.y) - float(t.get_height()) * 0.5      # 离树根多高
+		var v: float = float(q.x) + float(t.get_width()) * 0.5 - 12.0
+		var p: Vector2 = s.p + Vector2(0, -14) + (d * u + nv * v) * PX
+		fx.shards.append([t, p, d * (u - 16.0) * 6.0 + nv * signf(v + 0.1) * fx.rng.randf_range(50.0, 110.0) + Vector2(0, -fx.rng.randf_range(110.0, 190.0)), now, fx.rng.randf_range(0.26, 0.36), fx.rng.randf_range(-5.0, 5.0), p.y + fx.rng.randf_range(4.0, 14.0), 1.0])
+	for j in 2:
+		if mists.size() < 28:
+			mists.append([s.p + Vector2(0, -2) + d * (20.0 + 34.0 * float(j)), now - 0.09 + 0.04 * float(j), j == 0])
 
 
 ## ---- 冰桩（冰凌林）
@@ -1056,7 +1086,8 @@ func _bursts(now: float) -> void:
 			continue
 		keep.append(m)
 		if age >= 0.0:
-			_spr("mist", int(age / 0.09), m[0], Vector2(20, 36), _lit(m[0]), m[2])
+			var p: Vector2 = m[0] if m.size() < 4 else m[0] + m[3] * age * (1.0 - age / 1.08)   # 往前扑的那种，到散时正好停住
+			_spr("mist", int(age / 0.09), p, Vector2(20, 36), _lit(p), m[2])
 	mists = keep
 	keep = []
 	for q in hits:
@@ -1104,7 +1135,7 @@ func ground(fx, w, e: Dictionary, now: float) -> void:
 ## 立着的、在队长身后的：预警上面、单位底下
 func mid(fx, w, e: Dictionary, now: float) -> void:
 	w.tb_flush()
-	_breath(w, e, now, false)
+	_breath(fx, w, e, now, false)
 	_slide(now, false)
 	_root(fx, e, now)
 	_coils(fx, now, false)
@@ -1133,7 +1164,7 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 	_slide(now, true)
 	_wave(now, true)
 	_fells(fx, now, true)
-	_breath(w, e, now, true)
+	_breath(fx, w, e, now, true)
 	_coils(fx, now, true)
 	if not e.is_empty():
 		_wind(e, now, true)

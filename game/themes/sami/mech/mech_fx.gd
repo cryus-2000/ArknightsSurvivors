@@ -5585,7 +5585,9 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 			if wcanon.on() and float(t.get("felled", -1.0)) == dt0:
 				continue   # 崩落：整棵倒下去再碎（will_canon._fells）
 			var tp: Vector2 = t.pos
-			_shatter("rime_tree", tp, 1.0, 300.0)   # 银凇贴图按 Voronoi 碎块炸开（pixgen 像素贴图，docs/401 §21）
+			# 银凇贴图按 Voronoi 碎块炸开（docs/401 §21）。碎块表叫 rime_chunks.json，按 "rime_tree" 找不到，11-26 起一直没画出来过；
+			# 旧画法用户看过、定的就是没有碎块的样子，照旧，新画法补上
+			_shatter("rime" if wcanon.on() else "rime_tree", tp, 1.0, 300.0)
 			glows.append([tp + Vector2(0, -30), now, 140.0])   # 照地光（不计）
 			for i in 6:
 				_icefog(tp + Vector2(rng.randf_range(-30, 30), -rng.randf_range(0, 60)), Vector2(rng.randf_range(-70, 70), -rng.randf_range(10, 50)), 1.0, 88.0, 0.9)
