@@ -23,6 +23,7 @@ const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设�
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读性第二批（docs/251：light_share / ground_ring_edge / crowd_env_dim）
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const MagnetDraw = preload("res://scripts/render/magnet_draw.gd")   # 磁铁画法（docs/284 §2 A）
 const EnemyAtlas = preload("res://scripts/render/enemy_atlas.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")   # 预警填充层（docs/101 B2，原 boss_ai.draw_warns）
@@ -493,9 +494,11 @@ func _pk(k: String) -> void:
 	_pt = now
 
 
+var fxu := false              # 特效统一（docs/451 §1，fx/unify；render/fx_unify.gd）：每帧开头读一次，各处画法看它
 func draw_world() -> void:
 	bbv2.world_atlases.clear()
 	_pk("")
+	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）
 	if _lr_ab > 0 and Engine.get_process_frames() % _lr_ab == 0:
@@ -3311,13 +3314,20 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.vfx.sparks(e.pos, -e.get("dash_dir", Vector2.ZERO), Color(0.8, 0.9, 1.0), 1, 80.0)   # 骑士绕场巡猎只设 dash_t 不设 dash_dir（11-01 预览报错，整只骑士那帧画不出）
 	if e.get("nova_w", 0.0) > 0.0:
 		var nk: float = 1.0 - e.nova_w / 0.6
-		g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
+		if fxu:   # 特效统一：硬边雾团代替平涂圆片
+			FxU.puff(g.wcv, e.pos, e.r + 8.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.3 + 0.3 * nk), int(e.id))
+		else:
+			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
 	if e.get("gate_hold", false):
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
-		g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
-		g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
+		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
+			PxShape.ring(g.wcv, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+			PxShape.ring(g.wcv, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
+		else:
+			g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
+			g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
 		col = col.lerp(Color(1.8, 1.5, 0.9), 0.25)
 	if e.get("blast_w", 0.0) > 0.0:
 		# 壳海狂奔者自爆鼓胀：爆炸范围预警圈从小到大，本体胀大变亮
@@ -4158,6 +4168,11 @@ func tb_ring2(c: Vector2, r0: float, r1: float, c0: Color, c1: Color, seg := 48)
 
 func tb_quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> void:
 	_tbb.quad(p0, p1, p2, p3, col)
+
+
+## 已经展开好的三角形整块平移着写进批（render/fx_unify.gd 的像素弧）
+func tb_solid(tri: PackedVector2Array, c: Vector2, col: Color) -> void:
+	_tbb.translated_solid(tri, c, col)
 
 
 func tb_line(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:

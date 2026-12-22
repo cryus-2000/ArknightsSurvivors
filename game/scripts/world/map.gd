@@ -74,7 +74,8 @@ func load_theme(theme_id: String) -> void:
 		push_error("map theme missing: " + path)
 		theme = {"tiles": {"tex": "tiles", "size": 32, "variants": 4, "src_px": 16}, "props": [], "big_props": {"list": []}}
 	tile_size = float(theme.tiles.get("size", 32))
-	ground_cache.clear()
+	ground_cache = {}
+	ground_tone = Color(0, 0, 0, 0)
 	_tile_img = null
 	_patch_img = null
 	_decal_imgs.clear()
@@ -352,6 +353,18 @@ func ground_mean() -> Color:
 	return _gmean
 
 
+## 地面平均色（docs/451：砸地碎块 / 裂缝的颜色、界面判断是不是亮地面）：第一块区块做完时在 CPU 上取 12×12 格的平均，不回读显存；还没有时 a = 0
+var ground_tone := Color(0, 0, 0, 0)
+
+static func _tone_of(img: Image) -> Color:
+	var s := Vector3.ZERO
+	for i in 144:
+		var c: Color = img.get_pixel((i % 12 * 2 + 1) * img.get_width() / 24, (i / 12 * 2 + 1) * img.get_height() / 24)
+		s += Vector3(c.r, c.g, c.b)
+	s /= 144.0
+	return Color(s.x, s.y, s.z)
+
+
 ## 区块缓存满了：丢掉离 k 最远的一半（原来整表清空，下一帧可见的几块要一起重新合成，卡一下）
 func _ground_evict(k: Vector2i, cap: int) -> void:
 	var keys: Array = ground_cache.keys()
@@ -460,6 +473,8 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 				_ground_evict(k, cap)
 			var t2: Texture2D = ImageTexture.create_from_image(img) if img != null else null
 			ground_cache[k] = [t2, job.props]
+			if img != null and ground_tone.a == 0.0:
+				ground_tone = _tone_of(img)
 			_chunks_made += 1
 			return true
 	return false
@@ -1488,7 +1503,8 @@ func draw_mire(m: Dictionary) -> void:
 	var ek: float = g.world.env_dim   # docs/251 V10（render/crowd_env_dim）：怪群密集时溟痕本体压暗（判定圈不压）；关时恒 1
 	if mire_v2:
 		draw_mire_cells(_mire_disc(m), int(t * 2.0 + m.seed) % 2, Color(ek, ek, ek, a))
-		g.world.tb_ring(m.pos, m.r, 1.5, Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint(), 36)
+		if not g.world.fxu:   # 特效统一（docs/451 §1）：溟痕格子本来就占满这个半径，外面不再描一圈细环
+			g.world.tb_ring(m.pos, m.r, 1.5, Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint(), 36)
 		return
 	var mt: Texture2D = tex.get(mire_cfg().get("tex", "terrain_mire"))
 	if mt != null:

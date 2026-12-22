@@ -11,6 +11,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V4：帧条特效的伤害档标记（render/light_share）
 const UM = preload("res://scripts/ui_motion.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
@@ -1530,6 +1531,15 @@ func elite_entrance(e: Dictionary) -> void:
 	var k: float = age / 0.9
 	var a: float = 1.0 - k
 	var c := Color(1.0, 0.3, 0.72)
+	if _wv().fxu:   # 特效统一：四段断开的洋红弧往外推 + 五道高低不一的竖光；帧条里的同心圈和放射线不画
+		var gu: float = _wv().ground_y()
+		var ru: float = r * 1.1 + 70.0 * (1.0 - (1.0 - k) * (1.0 - k))
+		FxU.arcs(_wv(), pos + Vector2(0, 2), ru, Color(c.r * 1.5, c.g * 1.2, c.b * 1.5, minf(1.0, a * 1.4)), gu, key)
+		for q in 5:
+			var au: float = TAU * (float(q) + 0.7 * FxU._h(key, 40 + q)) / 5.0
+			var bu: Vector2 = FxU._snap(pos + Vector2(cos(au), sin(au) * gu) * ru)
+			_wv().tb_line(bu, bu + Vector2(0, -2.0 * roundf((10.0 + 20.0 * FxU._h(key, 50 + q)) * a)), Color(c.r * 1.8, c.g * 1.4, c.b * 1.8, 0.8 * minf(1.0, a * 1.6)), 2.0)
+		return
 	if strip("fx_elite_spawn"):
 		# 登场地纹帧条（96×48 × 6，0.9 秒播完）：画成和原程序环最大时一样宽（半径 r×1.1+70），脚下椭圆中心在帧内 (48,24)
 		var spec: Array = Game.V6_FRAMES["fx_elite_spawn"]

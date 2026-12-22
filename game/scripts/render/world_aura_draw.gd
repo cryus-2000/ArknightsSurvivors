@@ -61,11 +61,13 @@ static func draw_nest_auras(wv: W) -> void:
 		if fast:
 			PxShape.ring_tb(_atb, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 			PxShape.ring_tb(_atb, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-			PxShape.ring_tb(_atb, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
+			if not wv.fxu:   # 特效统一（docs/451 §1）：范围边界留着，往里收的第二圈不画（同心圈）
+				PxShape.ring_tb(_atb, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 			continue
 		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-		PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
+		if not wv.fxu:
+			PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 
 	if fast:
 		_atb.flush(g.wcv)
@@ -212,7 +214,9 @@ static func draw_beacons(wv: W) -> void:
 				for q in 36:
 					var a1: float = -g.t * 0.1 + q * TAU / 36.0
 					wv.tb_arc(pos, cr, a1, a1 + TAU / 72.0, 2.0, Color(BEACON_COL.r * 1.4, BEACON_COL.g * 1.4, BEACON_COL.b * 1.4, (0.45 if left > 5.0 else 0.45 * absf(sin(g.t * 8.0))) * LateRead2.ring_vis()), 3, wv.ground_y())
-			if LateRead2.on("ground_ring_edge"):
+			if wv.fxu:
+				pass   # 特效统一（docs/451 §1）：点亮的灯标脚下不再垫一张亮盘和细环，安全区虚线圈、灯光照地照旧
+			elif LateRead2.on("ground_ring_edge"):
 				# V9：灯标脚下的亮盘改成一圈亮边 + 极淡底（亮盘在暗场里是整片发光的半透明几何）
 				g.wcv.draw_circle(Vector2.ZERO, 46.0, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, LateRead2.fill_a(0.16)))
 				g.wcv.draw_arc(Vector2.ZERO, 46.0, 0.0, TAU, 40, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, 0.55 * br9), 2.0)

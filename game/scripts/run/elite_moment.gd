@@ -12,6 +12,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const UI = preload("res://scripts/ui.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 
 var g
 var queue: Array = []      # [{op, stage}]
@@ -142,6 +143,10 @@ func draw_ground(o, cv) -> void:
 	var r: float = (27.0 if big else 19.0) * (1.0 + 0.35 * mk)
 	var a: float = (0.36 if big else 0.26) + 0.3 * mk
 	var p: Vector2 = o.pos + Vector2(0, 4)
+	if g.world.fxu:   # 特效统一（docs/451 §1）：左右两段像素弧 + 往里稀疏的网点，不叠平涂圆片；大小、颜色照旧，精二的弧比精一长一倍
+		FxU.pool(cv, p, r, 2 if big else 1, Color(minf(1.0, c.r * 1.25), minf(1.0, c.g * 1.25), minf(1.0, c.b * 1.25)), minf(1.0, a + 0.24))
+		_draw_moment(o, cv, p, c, mk)
+		return
 	cv.draw_set_transform(p, 0.0, Vector2(1.0, 0.45))
 	cv.draw_circle(Vector2.ZERO, r, Color(c.r, c.g, c.b, a * 0.45))
 	cv.draw_circle(Vector2.ZERO, r * 0.66, Color(c.r, c.g, c.b, a * 0.6))
@@ -149,6 +154,11 @@ func draw_ground(o, cv) -> void:
 	if big:
 		cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(minf(1.0, c.r * 1.25), minf(1.0, c.g * 1.25), minf(1.0, c.b * 1.25), 0.55 + 0.3 * mk), 1.5)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_moment(o, cv, p, c, mk)
+
+
+## 时刻里的爆亮与身后光柱
+func _draw_moment(o, cv, p: Vector2, c: Color, mk: float) -> void:
 	var fl: float = flash(o)
 	if fl > 0.0:
 		# 爆亮：身后一团静止的本人颜色亮光（在本体之前画 = 在人身后；不外扩）

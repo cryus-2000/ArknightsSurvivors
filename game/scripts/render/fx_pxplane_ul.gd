@@ -565,14 +565,34 @@ static func _crest(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: floa
 	var half: int = 12 + 3 * tier
 	var H: float = (9.0 + 3.0 * float(tier)) * k
 	var th: int = 5 + tier
-	for s in range(-half, half + 1):
+	# 特效统一（fx/unify，docs/451 §1）：格子按远近排先后。原来只有往下推时顺序是对的，其余一半方向远处的浪脚盖在近处的浪身上，成了深色网点和黑块
+	var uni: bool = r.g.world.fxu
+	var s0: int = -half
+	var ss := 1
+	var j0: int = th - 1
+	var js := -1
+	var ns: int = half * 2 + 1
+	if uni:
+		if absf(d.y) < 0.3:
+			_crest_side(r, nc, P, c, d, nv, half, th, hot, sd)
+			ns = 0
+		if nv.y < 0.0:
+			s0 = half
+			ss = -1
+		if d.y < 0.0:
+			j0 = 0
+			js = 1
+	for si in ns:
+		var s: int = s0 + si * ss
 		var u: float = float(s) / float(half)
 		var hh0: float = H * (1.0 - u * u) * (0.75 + 0.5 * _h(float(s) * 0.7 + sd))
 		var cs: Vector2 = c + nv * float(s) * px
-		for j in range(th - 1, -1, -1):
+		for ji in th:
+			var j: int = j0 + ji * js
 			var p0: Vector2 = ((cs - d * float(j) * px) / 2.0).round() * 2.0
 			var hh: int = int(round(hh0 * (1.0 - 0.6 * float(j) / float(th))))
-			nc.draw_rect(Rect2(p0, one), c1)
+			if hh > 0 or not uni:
+				nc.draw_rect(Rect2(p0, one), c1)
 			if hh <= 0:
 				continue
 			var y1: float = p0.y - float(hh) * px   # 浪顶那一格的上边
@@ -596,6 +616,33 @@ static func _crest(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: floa
 			var cw: Color = c5 if j < th + 6 else c4
 			nc.draw_rect(Rect2(((p + nv * w * px) / 2.0).round() * 2.0, one), cw)
 			nc.draw_rect(Rect2(((p - nv * w * px) / 2.0).round() * 2.0, one), cw)
+
+
+## 正左、正右推的浪（fx/unify，docs/451 §1）：每一列都往上长、列与列叠在同一条竖线上，看不出浪。这里按行画：前面亮的一面、浪脊一格白沫、
+## 往后两档变暗，后缘参差；两头收窄，中间往前鼓 2 格。颜色还是那几档，矩形约为原来的四分之一
+static func _crest_side(r, nc: CanvasItem, P: Array, c: Vector2, d: Vector2, nv: Vector2, half: int, th: int, hot: bool, sd: float) -> void:
+	var px: float = r.g.PX
+	var f: float = 1.0 if d.x >= 0.0 else -1.0
+	for s in range(-half, half + 1):
+		var u: float = float(s) / float(half)
+		var w: float = 1.0 - u * u
+		var q: Vector2 = ((c + nv * float(s) * px + Vector2(f * 2.0 * w * px, 0.0)) / 2.0).round() * 2.0   # 最前面那一格
+		var face: int = 1 + int(2.6 * w)
+		var back: int = 1 + int(float(th - 1) * sqrt(w) * (0.7 + 0.5 * _h(float(s) * 0.7 + sd)))
+		var mid: int = maxi(1, back * 3 / 5)
+		var top: bool = _h(float(s) * 1.9 + sd) > 0.35
+		_run(nc, q, f, px, 0, face, P[5])
+		_run(nc, q, f, px, face, 1, P[7] if top else P[6])
+		_run(nc, q, f, px, face + 1, mid, P[4])
+		_run(nc, q, f, px, face + 1 + mid, back - mid, P[3])
+		if absi(s) * 2 < half and (hot or (s & 1) == 0):
+			r._glow(q - Vector2(f * float(face) * px, 0.0), C[6])
+
+
+## 从 q 往后（f 的反方向）第 a 格起连着 n 格
+static func _run(nc: CanvasItem, q: Vector2, f: float, px: float, a: int, n: int, col: Color) -> void:
+	if n > 0:
+		nc.draw_rect(Rect2(q.x - float(a + n - 1) * px if f > 0.0 else q.x + float(a) * px, q.y, float(n) * px, px), col)
 
 
 static func _crest_old(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: float, k: float, wake: bool) -> void:

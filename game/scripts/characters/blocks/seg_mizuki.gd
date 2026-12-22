@@ -439,16 +439,17 @@ static func _h3mz_draw_keep(o) -> void:
 	var cv = o.cv
 	var mz: Dictionary = o.hw.mz
 	_g202_mz_draw(o)
+	var uni: bool = g.world.fxu   # 特效统一（docs/451）：范围圈的扁度跟地面判定一致（0.72）
 	for s in mz.stakes:
 		var a: float = clampf(s.t / 0.4, 0.0, 1.0)
 		var sr: float = float(s.b.get("r", 60.0))
-		cv.draw_set_transform(s.pos + Vector2(0, 6), 0.0, Vector2(1.0, 0.45))
+		cv.draw_set_transform(s.pos + Vector2(0, 6), 0.0, Vector2(1.0, 0.72 if uni else 0.45))
 		pass   # 10-29 特效审查：去掉整片半透明填充圆盘（遮敌人 / 弹幕），只留描边
 		cv.draw_arc(Vector2.ZERO, sr * 0.8, 0.0, TAU, 24, Color(0.85, 0.7, 1.2, 0.45 * a), 1.5)
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var bp: Vector2 = o.pos + Vector2(0, 6)
 	var lr: float = o.lamp_radius()
-	cv.draw_set_transform(bp, 0.0, Vector2(1.0, 0.5))
+	cv.draw_set_transform(bp, 0.0, Vector2(1.0, 0.72 if uni else 0.5))
 	for q in 32:
 		if q % 2 == 0:
 			cv.draw_arc(Vector2.ZERO, lr, TAU * q / 32.0 + g.t * 0.1, TAU * (q + 1) / 32.0 + g.t * 0.1, 3, Color(1.6, 1.3, 0.8, 0.22), 1.5)

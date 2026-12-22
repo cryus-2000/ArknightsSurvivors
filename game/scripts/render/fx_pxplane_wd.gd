@@ -12,6 +12,7 @@ extends RefCounted
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 
 const FIRE := [Color("#fff0e4"), Color("#ffa868"), Color("#f04a24"), Color("#c41e18"), Color("#8e1010"), Color("#5c0a0c"), Color("#360608"), Color("#1a0305")]   # 黑红（11-05 用户：对齐原作），偏橙的血红，和敌方预警粉红拉开
 const SMOKE := [Color("#0c0607"), Color("#180a0c"), Color("#26100f"), Color("#381a18"), Color("#4e2a28")]
@@ -157,6 +158,7 @@ func _draw_fogs_v5(o, cv) -> void:
 	var now: float = g.t
 	_fogs = _fogs.filter(func(F): return now - float(F.t0) < float(F.life) * 1.6)
 	var np: int = _puff_n()
+	var fu: bool = g.world.fxu   # 特效统一：同样的团数、位置、颜色，平涂圆片换成硬边雾团
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue
@@ -170,10 +172,13 @@ func _draw_fogs_v5(o, cv) -> void:
 		# 底雾：贴地扁圆，三层同心，边柔
 		var a0: float = 0.3 * (1.0 - u * u) * fin
 		var rr: float = R * (0.8 + 0.3 * sqrt(u))
-		cv.draw_set_transform(c, 0.0, Vector2(1.0, SQ))
-		for q in 3:
-			cv.draw_circle(Vector2.ZERO, rr * (1.0 - 0.28 * q), Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 / 3.0))
-		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if fu:
+			FxU.puff(cv, c, rr, Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 * 0.8), int(absf(sd)))
+		else:
+			cv.draw_set_transform(c, 0.0, Vector2(1.0, SQ))
+			for q in 3:
+				cv.draw_circle(Vector2.ZERO, rr * (1.0 - 0.28 * q), Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 / 3.0))
+			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# 雾团：向外铺开 + 上浮，越往上越淡、越暗
 		var ap: float = 0.34 * pow(1.0 - u, 1.4) * fin
 		for i in np:
@@ -188,6 +193,9 @@ func _draw_fogs_v5(o, cv) -> void:
 			var pr: float = R * (0.3 + 0.2 * h1) * (0.85 + 0.5 * sqrt(u))
 			var k: float = clampf(lift / maxf(R * 0.6, 1.0), 0.0, 1.0)
 			var col: Color = FOG5_HI.lerp(FOG5_LO, k)
+			if fu:
+				FxU.puff(cv, pc, pr, Color(col.r, col.g, col.b, ap), int(absf(sd)) + i)
+				continue
 			cv.draw_set_transform(pc, 0.0, Vector2(1.0, 0.8))
 			cv.draw_circle(Vector2.ZERO, pr, Color(col.r, col.g, col.b, ap * 0.45))
 			cv.draw_circle(Vector2.ZERO, pr * 0.62, Color(col.r, col.g, col.b, ap * 0.55))
@@ -199,6 +207,7 @@ func _draw_smoke(o, cv) -> void:
 	if Bal.v("fx/wd_smoke", 0.0) <= 0.0:
 		return
 	var now: float = g.t
+	var fu: bool = g.world.fxu
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue
@@ -217,6 +226,9 @@ func _draw_smoke(o, cv) -> void:
 			var pc: Vector2 = c + Vector2((h1 - 0.5) * R * 0.7, -R * (0.3 + 0.9 * u) * (0.6 + 0.5 * h2))
 			pc = (pc / 2.0).round() * 2.0
 			var pr: float = R * (0.22 + 0.14 * h2) * (0.8 + 0.7 * u)
+			if fu:
+				FxU.puff(cv, pc, pr, Color(SMOKE_C.r * 1.1, SMOKE_C.g, SMOKE_C.b, a), int(absf(sd)) + i + 1)
+				continue
 			cv.draw_circle(pc, pr, Color(SMOKE_C.r, SMOKE_C.g, SMOKE_C.b, a * 0.6))
 			cv.draw_circle(pc, pr * 0.6, Color(SMOKE_C.r * 1.3, SMOKE_C.g, SMOKE_C.b, a * 0.4))
 
@@ -459,7 +471,7 @@ func draw_floor(o) -> void:
 			var rq: float = float(q3.r) * 0.5 * 0.35
 			var n: int = maxi(12, int(rq * 2.0))
 			for i in n:
-				if (i + bt) % 3 == 0:
+				if (i + bt) % 3 == 0 or (g.world.fxu and (i * 4 / n) % 2 == 0):
 					continue
 				var an: float = TAU * i / n
 				renderer._px(cv, Pxp._snap(q3.pos) + Vector2(round(rq * cos(an)), round(rq * sin(an) * SQ)) * px, Color(FIRE[5].r, FIRE[5].g, FIRE[5].b, 0.35 + 0.5 * a))
@@ -785,10 +797,13 @@ func _reticle(ra: float, k: float, beat: int) -> Array:
 	var rr: float = ra * (1.1 - 0.1 * k)
 	var n: int = maxi(24, int(rr * 6.3 / 2.0))
 	var col: Color = FIRE[4] if k < 0.6 else FIRE[3]
+	var fu: bool = g.world.fxu   # 特效统一：准星只留四段短弧 + 刻度，不画一整圈（红圈会被当成敌方预警）
 	for i in n:
 		if (i + beat) % 4 == 3:
 			continue
 		var a: float = TAU * i / n
+		if fu and absf(fposmod(a + PI / 4.0, PI / 2.0) - PI / 4.0) > 0.3:
+			continue
 		out.append([Vector2(round(rr * cos(a)), round(rr * sin(a) * SQ)), col])
 	for j in 4:
 		var a2: float = j * PI / 2.0

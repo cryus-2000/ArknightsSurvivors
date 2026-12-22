@@ -8,6 +8,7 @@ const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（特效统一，docs/451 §1）
 
 
 static func draw_enemy_tells(wv: W) -> void:
@@ -86,7 +87,7 @@ static func _tear_zone(wv: W, e: Dictionary) -> void:
 	var c: Color = info.col
 	var pulse: float = 0.5 + 0.5 * sin(g.t * 4.0 + e.id)
 	g.wcv.draw_set_transform(e.pos, 0.0, Vector2(1.0, info.ground_scale))
-	g.wcv.draw_circle(Vector2.ZERO, r, Color(c, 0.12 + 0.06 * pulse))
+	g.wcv.draw_circle(Vector2.ZERO, r, Color(c, 0.04 if wv.fxu else 0.12 + 0.06 * pulse))   # 特效统一：范围只看边线，填充和别的范围圈一样压到 0.04（docs/251 V9）
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 4.0)
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(c, 0.6 + 0.3 * pulse), 2.0)
 	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -141,10 +142,14 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 		var cc: Vector2 = (top + Vector2(0, 18) + foot) / 2.0
 		var hh: float = maxf(e.r, (foot.y - top.y - 18.0) / 2.0) * 1.15
 		var br: float = 0.5 + 0.5 * sin(g.t * 9.0)
-		g.wcv.draw_circle(cc, hh, Color(1.6, 1.2, 0.4, 0.07 + 0.06 * br))
-		g.wcv.draw_arc(cc, hh, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.35 * br), 2.5)
-		var u: float = fmod(g.t * 1.6, 1.0)
-		g.wcv.draw_arc(cc, hh * (1.6 - 0.6 * u), 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.5 * u), 1.5)
+		if wv.fxu:   # 特效统一：硬边像素环，不铺平涂圆片，也不画往里收的同心圈
+			PxShape.ring(g.wcv, cc, hh, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+			PxShape.ring(g.wcv, cc, hh, 4.0, Color(1.8, 1.4, 0.5, 0.6 + 0.4 * br), 1.0, 0.0, 4, int(e.id))
+		else:
+			g.wcv.draw_circle(cc, hh, Color(1.6, 1.2, 0.4, 0.07 + 0.06 * br))
+			g.wcv.draw_arc(cc, hh, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.35 * br), 2.5)
+			var u: float = fmod(g.t * 1.6, 1.0)
+			g.wcv.draw_arc(cc, hh * (1.6 - 0.6 * u), 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.5 * u), 1.5)
 		for q in 3:
 			var on: bool = k >= (q + 1) / 3.0
 			var pp: Vector2 = top + Vector2(-14 + q * 14, 10)
@@ -256,7 +261,10 @@ static func _tell_circle(wv: W, p: Vector2, r: float, k: float, c: Color) -> voi
 	g.wcv.draw_set_transform(p, 0.0, Vector2(1.0, wv.ground_y()))   # 地面椭圆，和判定一致
 	g.wcv.draw_circle(Vector2.ZERO, r * k, Color(c.r, c.g, c.b, (0.18 + 0.1 * k) * wv.tell_fill))
 	var rt: Texture2D = _wtex(wv, "fx_warn_ring") if not calm else null
-	if rt != null:
+	if rt != null and wv.fxu:
+		# 涟漪小图一格 = r / 30，囊海爬行者（半径 160）一格有别处两三倍粗（docs/451）：四拍半径照旧，线粗固定两个美术像素
+		g.wcv.draw_arc(Vector2.ZERO, r * [0.97, 0.75, 0.53, 0.3][int(g.t * 12.0) % 4], 0.0, TAU, 40, Color(c.r, c.g, c.b, 0.5 * wv.tell_fill), 4.0)
+	elif rt != null:
 		# V7 涟漪：从外向内收缩的水纹，按半径缩放（radius_px 30）
 		var rs: float = r / 30.0
 		g.wcv.draw_set_transform(p, 0.0, Vector2(rs, rs * wv.ground_y()))
