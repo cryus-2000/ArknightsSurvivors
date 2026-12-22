@@ -498,6 +498,7 @@ func _pk(k: String) -> void:
 ## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字糊成一团。开着时先记下来，由界面层按屏幕分辨率画
 ## （screens/hud._draw_under，和伤害数字同一层）；关着、或没有低分辨率画布（画质低）时照旧直接画进世界层
 var fxu := false              # 特效统一（docs/451 §1，fx/unify；render/fx_unify.gd）：每帧开头读一次，各处画法看它
+var step_on := false          # 步子跟速度走（docs/451 §3 第 8 项，render/step_sync）：每帧开头读一次，_step_frame 用
 var wt_on := false
 var wtexts: Array = []             # [世界坐标（字框中点、基线）, 字, 字号, 颜色]，每帧重记
 
@@ -514,6 +515,7 @@ func draw_world() -> void:
 	wtexts.clear()
 	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	FxU.on = fxu
+	step_on = Bal.v("render/step_sync", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
 	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
@@ -2732,8 +2734,27 @@ func _dc_why(e: Dictionary) -> String:
 	return "burst"
 
 
+## 步子跟速度走（docs/451 §3 第 8 项，render/step_sync，缺省 0 = 关）：走路帧条原来只按原作动画的时长放，和怪跑多快无关，
+## 收割者这类快的看着是滑过来的。data/enemy_step.json 登记了「放一遍该走过多远」的几种，换图改按走过的距离推；
+## 只会比原来快、不会更慢，每秒最多放 STEP_MAX 遍（被击退 / 拉走的那一下不至于抖腿）。
+## e.step = [放到第几张, 上次的时刻, 上次的位置]：按差值累加，速度变了也不跳帧；两条画法共用，同一帧算两次结果一样
+const STEP_MAX := 2.5
+
+func _step_frame(e: Dictionary, frames: int, fps: float, t: float, stride: float) -> int:
+	var s = e.get("step")
+	if s == null:
+		s = [t * fps + e.id * 0.37, t, e.pos]
+		e["step"] = s
+	var dt: float = t - float(s[1])
+	if dt > 0.0:
+		s[0] = fposmod(float(s[0]) + clampf(e.pos.distance_to(s[2]) / stride * frames, dt * fps, dt * maxf(fps, STEP_MAX * frames)), frames)
+		s[1] = t
+		s[2] = e.pos
+	return int(s[0]) % frames
+
+
 ## 缓存内容：[0..7] 签名，[8] 贴图名，[9] 帧数，[10] 帧率，[11] 颜色，[12] 缩放（已除高清倍率），[13] 锚点，[14] 相对 e.pos 的偏移，
-## [15] 画不画描边，[16] 白剪影名，[17]–[21] 图集区域 / 受击姿态，[22] 举肢准备选帧，[23] 准备帧要不要换算到帧条真实帧数。每一项都按 _draw_enemy_full 里的同一段代码算（只保留能缓存的敌人会走到的分支）
+## [15] 画不画描边，[16] 白剪影名，[17]–[21] 图集区域 / 受击姿态，[22] 举肢准备选帧，[23] 准备帧要不要换算到帧条真实帧数，[24] 走路帧条放一遍走多远（_step_frame，0 = 照时间放）。每一项都按 _draw_enemy_full 里的同一段代码算（只保留能缓存的敌人会走到的分支）
 func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	var name: String = e.tex
 	if e.coma and e.tex_feign:
@@ -2790,7 +2811,7 @@ func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	else:
 		wname = ""
 	return [moving, e.stun > 0.0, e.coma, e.invuln, e.dormant, e.r, _dc_prep(e), _ol_sig(),
-		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap]
+		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name)]
 
 
 ## 缓存签名第 [6] 项：举肢准备态（atk_anim 的敌人在 prepare_range 内、还没蓄力 / 出手时换攻击帧条前两帧，_draw_enemy_full 同条件）
@@ -2833,6 +2854,8 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		frame = int((g.t - float(e.get("prepare_started", g.t))) * 3.0) % 2   # 举肢准备（_dc_prep）：和 _draw_enemy_full 同一选帧，再换算到帧条真实帧数
 		if c[23]:
 			frame = A.enemy_remap_frame(c[8], 4, frame)
+	elif step_on and c[24] > 0.0:
+		frame = _step_frame(e, frames, c[10], Fxr.react_t(g, e), c[24])
 	else:
 		frame = int(Fxr.react_t(g, e) * float(c[10]) + e.id * 0.37) % frames
 	var ra = c[17]
@@ -3249,6 +3272,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			if e.enraged:
 				fps *= float(D.ENEMIES.get(e.type, _NO_DEF).get("rage_move_fps_mult", 1.0))   # 收割者狂奔时腿更快（enemies.json）
 			frame = int(vt * fps + e.id * 0.37) % frames
+			if step_on and A.enemy_step(name) > 0.0:
+				frame = _step_frame(e, frames, fps, vt, A.enemy_step(name))
 			if e.has("sfx_mf"):
 				frame = int(e.sfx_mf) % frames   # 主题机制按走过的距离推的走路帧（萨米利刃 / 游荡者迈步，mech_fx._blade_gait 写，纯画面）
 	# 冲刺帧条（V9 骑士）：蓄力用前 2 帧，冲出去用后 2 帧

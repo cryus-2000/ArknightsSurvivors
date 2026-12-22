@@ -112,6 +112,18 @@ static func enemy_loop_fps(name: String, fallback: float) -> float:
 	var d: float = float(r.get("duration", 0.0))
 	return float(r.get("frames", 0)) / d if d > 0.0 and int(r.get("frames", 0)) > 0 else fallback
 
+## 走路帧条放一遍该走过多远（世界像素，docs/451 §3 第 8 项，data/enemy_step.json）；没登记 = 0，照原作动画的时长放
+static var _step: Dictionary = {}
+static var _step_loaded := false
+
+static func enemy_step(name: String) -> float:
+	if not _step_loaded:
+		_step_loaded = true
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/enemy_step.json"))
+		if parsed is Dictionary:
+			_step = parsed
+	return float(_step.get(name, 0.0))
+
 ## 旧口径（攻击帧条 4 帧：0、1 = 蓄力，2、3 = 出手后）→ 重画帧条（N 帧，出手帧 event_frames[0]）：蓄力段摊到 0..ev-1，出手后摊到 ev..N-1；
 ## 非攻击类按比例。旧帧数 = 新帧数时原样返回（骑士冲锋 / 突刺等本来就同帧数的不动）
 static func enemy_remap_frame(name: String, legacy: int, f: int) -> int:
