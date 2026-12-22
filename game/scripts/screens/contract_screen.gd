@@ -1297,7 +1297,7 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 	var cnt := _group_counts()
 	var row2 := ch   # 手机第二排的起点
 	var step_ph := 36.0
-	if ph and Loc.on():   # 外文：两排按条数分高度，敌人组满 8 条时行距不至于压字
+	if ph:   # 两排按条数分高度，敌人组满 8 条时行距不至于压字；每组不超过 4 条时还是对半分、行距 36
 		var m0 := maxi(1, int(cnt.slice(0, 3).max()))
 		var m1 := maxi(1, int(cnt.slice(3).max()))
 		step_ph = minf(36.0, (R.size.y - 140.0) / (m0 + m1 - 1))
@@ -1314,12 +1314,10 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 		CU.bar_h(self, c, x, x + cw - (24.0 if ph else 16.0), y + (20.0 if ph else 14.0), 1, CU.PANEL3)
 		var ey := y + (46.0 if ph else 36.0)
 		var n_g := int(cnt[gi])
-		var step := minf(36.0, (ch - 60.0) / maxf(1.0, n_g)) if ph else 24.0
-		if ph and Loc.on():
-			step = step_ph
-		elif Loc.on():   # 外文电脑版：一组超过 4 条时收紧（这一块的高度见 _draw_res_e1）
+		var step := step_ph
+		if not ph:   # 电脑版：一组超过 4 条时收紧（这一块的高度见 _draw_res_e1）。12 号只给外文长名，中文不低于 13（docs/37）
 			step = 24.0 if n_g <= 4 else 17.0
-			fs_e = 14 if n_g <= 4 else 12
+			fs_e = 14 if n_g <= 4 else (12 if Loc.on() else 13)
 		var any := false
 		for e in CD.entries(theme_id):
 			if int(e.group) != gi:
@@ -1349,9 +1347,7 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 
 func _draw_res_e1(c: Dictionary, vs: Vector2, I: Dictionary) -> void:
 	var y := _head_e1(c, vs, I, false)
-	var gh := 136.0
-	if Loc.on():   # 外文：一组选了 5 条以上（敌人组满 8 条）时这一块加高，不压到下面的排行
-		gh = maxf(gh, 44.0 + 17.0 * int(_group_counts().max()))
+	var gh := maxf(136.0, 44.0 + 17.0 * int(_group_counts().max()))   # 一组选了 6 条以上（敌人组满 8 条）时这一块加高，不压到下面的排行
 	_groups_e1(c, Rect2(36, y + 10, vs.x - 72, gh), I.won)
 	var ry := y + 10 + gh + 8
 	CU.bar_h(self, c, 36, vs.x - 36, ry, 1, CU.PANEL3)
