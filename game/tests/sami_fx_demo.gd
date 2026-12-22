@@ -396,15 +396,10 @@ func _ai_act(sc, b: Dictionary, nm: String) -> Array:
 	return [0, false]
 
 
-func _ai_group(key: String) -> void:
-	var grp: Array = AI_GROUPS[key]
-	setup({"name": "", "dur": 1.0})
-	var fx = g.mech("fx")
-	if fx != null:
-		fx.sand_floor = false   # 双王沙地由 mech_sand（claude/sami-sand-arena）画；没合入就是雪地
+func _ai_spawn(types: Array) -> Array:
 	var bs: Array = []
 	var x0 := -120.0
-	for t in grp[0]:
+	for t in types:
 		var e: Dictionary = g.spawner.new_enemy(str(t), O + Vector2(x0, -60))
 		x0 += 240.0
 		e.age = 3.0
@@ -416,6 +411,16 @@ func _ai_group(key: String) -> void:
 		e.busy_t = g.t + 2.0
 		g.enemies_sys.admit(e)   # 12-22 docs/448 A3：走正式登记（by_id），双王 mate_of 才找得到对方（原来直接 append，两王 t≈103 起都进决胜）
 		bs.append(e)
+	return bs
+
+
+func _ai_group(key: String) -> void:
+	var grp: Array = AI_GROUPS[key]
+	setup({"name": "", "dur": 1.0})
+	var fx = g.mech("fx")
+	if fx != null:
+		fx.sand_floor = false   # 双王沙地由 mech_sand（claude/sami-sand-arena）画；没合入就是雪地
+	var bs: Array = _ai_spawn(grp[0])
 	g.bosses = bs
 	g.boss = bs[0]
 	if key in ["shaman", "shaman2"]:
@@ -646,12 +651,19 @@ func _ai_group(key: String) -> void:
 ##   quiet = §19 #3 让路（bg_quiet）占比；bul = 同屏 Boss 弹（镜头视野内）均值 / 峰值；lay = 只算带 lay 的压力层·常驻层；
 ##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（12-22 二次复核 M1：按出手记 e.cast_n，
 ##   sami_boss.note_cast；原来按冷却表 cds 变动记，漏组内招 / 克雷松三跳 / 双王一幕拖圈大招；藤蔓主拍按 vb_n 记「主拍」）。
+## 每幕另一行 SAMI_FREE_THR = 威胁当量（393 §15.16，算法同 boss_bench thr_avg / thr_peak：全场每颗 Boss 弹 r / 5——0 档弹抬到 r 6 后计 1.2、1 档 1.4、
+##   2 档 2.0、3 档 2.4；每个没结算的伤害预警计 3）：均值 / 峰值 / 90 分位，warn = 其中预警、lay = 其中压力层·常驻层的均值，
+##   by = 按来源的均值（弹记这只 Boss 最近一次出手的招，带 lay 的记层名；预警记自己的招名）
+## 双王另有「决胜·路加」（哈兰先倒）、「决胜·哈兰」（路加先倒，换一对新的）两段：1 秒后让一位照正式局倒下，定格 3 秒 + 再空跑 4 秒后开始计。
+## 只量某几幕：--acts=<从 0 起的序号，逗号分开>，例：--boss=twin --free=120 --acts=3,4
+## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
+##   拟补弹时把余波离线叠上去估均值 / 峰值用（docs/448 §8）
 ## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
 func _free_acts(key: String) -> Array:
 	match key:
 		"twin":
-			return ["一幕", "二幕", "三幕"]
+			return ["一幕", "二幕", "三幕", "决胜·路加", "决胜·哈兰"]
 		"cresson":
 			return ["一幕", "二幕", "三幕", "回荡段"]
 	return ["一幕", "二幕"]
@@ -662,6 +674,20 @@ func _free_acts(key: String) -> Array:
 func _free_set_act(bs: Array, key: String, ai: int) -> float:
 	for eb in g.ebullets:
 		eb.life = 0.0
+	if key == "twin" and ai >= 3:
+		if ai == 4 or bs.size() < 2:   # 决胜·哈兰：上一段的路加撤掉，换一对新的
+			for b in bs:
+				b.dead = true
+			g.warns.clear()
+			g.enemies = g.enemies.filter(func(e): return not e.dead)
+			bs.assign(_ai_spawn(AI_GROUPS[key][0]))
+			g.bosses = bs
+			g.boss = bs[0]
+		for b in bs:
+			b["gates"] = []
+			b.hp = float(b.maxhp) * 0.2
+		_free_fall = {"who": "khan" if ai == 3 else "lion", "t": g.t + 1.0}
+		return 1.0 + 3.0 + 4.0
 	for b in bs:
 		b["gates"] = []
 		b["last_done"] = true
@@ -682,10 +708,22 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 	return 4.0
 
 
+var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "t": 倒下时刻}
+
+
 func _free_run(key: String, bs: Array, free_s: float) -> void:
 	var prev_p: Vector2 = g.ppos
 	var acts: Array = _free_acts(key)
+	var only: Array = []
+	var tl_dir := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--acts="):
+			only = Array(a.substr(7).split(",", false)).map(func(s): return int(s))
+		elif a.begins_with("--thrlog="):
+			tl_dir = a.substr(9)
 	for ai in acts.size():
+		if not only.is_empty() and not only.has(ai):
+			continue
 		var t_cnt: float = g.t + _free_set_act(bs, key, ai)
 		var t_end: float = t_cnt + free_s
 		var fr := 0
@@ -700,6 +738,14 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var mv := {}
 		var cn0 := {}
 		var vb0 := {}
+		var tsum := 0.0
+		var tpk := 0.0
+		var twn := 0.0
+		var tly := 0.0
+		var tall: Array = []
+		var tcast: Array = []   # --thrlog：[相对秒, 种类, 招名]
+		var tby := {}
+		var last_mv := {}
 		var xq := 0
 		var bt0: int = int(bs[0].get("beat_n", 0))
 		var bt_n := 0
@@ -713,6 +759,13 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			g.zone_next_r = 2400.0
 			g.invuln = maxf(0.0, g.invuln - DT)
 			g.state = g.S.PLAY
+			if not _free_fall.is_empty() and g.t >= float(_free_fall.t):
+				for b in bs.duplicate():
+					if str(b.type) == str(_free_fall.who):
+						b.hp = 1.0
+						g.combat.last_hold_end(b)   # 照正式局倒下（on_lethal → kill），剩下那位由 twin._on_fall 接手
+						bs.erase(b)
+				_free_fall = {}
 			var foc: Dictionary = bs[0]
 			for b in bs:
 				if not b.dead and b.pos.distance_to(g.ppos) < foc.pos.distance_to(g.ppos):
@@ -748,6 +801,10 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var old: Dictionary = cn0.get(int(b.id), {})
 				for k in cn:
 					var dn: int = int(cn[k]) - int(old.get(k, 0))
+					if dn > 0:
+						last_mv[int(b.id)] = str(k)
+					if dn > 0 and tl_dir != "":
+						tcast.append([snappedf(g.t - t_cnt, 0.01), str(b.type), str(k)])
 					if counting and dn > 0:
 						var mk: String = (str(b.type) + ":" + str(k)) if bs.size() > 1 else str(k)
 						mv[mk] = int(mv.get(mk, 0)) + dn
@@ -755,6 +812,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var vb: int = int(b.get("vb_n", 0))
 				if counting and vb > int(vb0.get(int(b.id), vb)):
 					mv["主拍"] = int(mv.get("主拍", 0)) + vb - int(vb0.get(int(b.id), vb))
+					if tl_dir != "":
+						tcast.append([snappedf(g.t - t_cnt, 0.01), str(b.type), "主拍"])
 				vb0[int(b.id)] = vb
 			if exe:
 				var bn: int = int(bs[0].get("beat_n", 0))
@@ -787,6 +846,31 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 					if g.t - float(lay_last.get(ly, -99.0)) >= 0.25:
 						lay_r[ly] = int(lay_r.get(ly, 0)) + 1
 					lay_last[ly] = g.t
+				var tw := 0.0
+				for eb in g.ebullets:
+					if eb.life <= 0.0 or not eb.get("boss", false):
+						continue
+					var q: float = float(eb.get("r", 5.0)) / 5.0
+					tw += q
+					var lk: String = str(eb.get("lay", ""))
+					if lk != "":
+						tly += q
+						lk = "层·" + lk
+					elif eb.has("dmv"):
+						lk = str(eb.dmv)
+					else:
+						lk = str(last_mv.get(int(eb.get("source_id", -1)), "?"))
+						eb["dmv"] = lk
+					tby[lk] = float(tby.get(lk, 0.0)) + q
+				for wa in g.warns:
+					if not wa.done and float(wa.get("dmg", 0.0)) > 0.0 and wa.owner is Dictionary and bs.has(wa.owner):
+						tw += 3.0
+						twn += 3.0
+						var wk: String = "预警·" + str(wa.get("mv", wa.get("name", "")))
+						tby[wk] = float(tby.get(wk, 0.0)) + 3.0
+				tsum += tw
+				tpk = maxf(tpk, tw)
+				tall.append(tw)
 				bsum += on
 				bpk = maxi(bpk, on)
 				lsum += lon
@@ -824,6 +908,19 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			mvs[k] = snappedf(float(mv[k]) * pm, 0.1)
 		print("SAMI_FREE group=%s act=%s secs=%d quiet=%.2f bul_mean=%.1f bul_pk=%d lay_mean=%.1f lay_pk=%d lays=%s moves=%s" % [key, str(acts[ai]), int(free_s),
 			float(qf) / maxf(1.0, float(fr)), float(bsum) / maxf(1.0, float(fr)), bpk, float(lsum) / maxf(1.0, float(fr)), lpk, JSON.stringify(lays), JSON.stringify(mvs)])
+		var fk: float = maxf(1.0, float(fr))
+		if tl_dir != "":
+			var tf := FileAccess.open("%s/%s_%d.json" % [tl_dir, key, ai], FileAccess.WRITE)
+			if tf != null:
+				tf.store_string(JSON.stringify({"group": key, "act": str(acts[ai]), "dt": DT, "thr": tall.map(func(x): return snappedf(x, 0.1)), "casts": tcast}))
+				tf.close()
+		tall.sort()
+		var by := {}
+		for k in tby:
+			if float(tby[k]) / fk >= 0.3:
+				by[k] = snappedf(float(tby[k]) / fk, 0.1)
+		print("SAMI_FREE_THR group=%s act=%s thr_mean=%.1f thr_pk=%.1f thr_p90=%.1f warn=%.1f lay=%.1f by=%s" % [key, str(acts[ai]), tsum / fk, tpk,
+			float(tall[int(tall.size() * 0.9)]) if not tall.is_empty() else 0.0, twn / fk, tly / fk, JSON.stringify(by)])
 		if exe:
 			print("SAMI_FREE_EXEC group=%s act=%s xquiet=%.2f beats=%.1f" % [key, str(acts[ai]), float(xq) / maxf(1.0, float(fr)), float(bt_n) * pm])
 
