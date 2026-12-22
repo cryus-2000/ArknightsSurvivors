@@ -395,7 +395,8 @@
     "core",
     "boss",
     "prot",
-    "repro"
+    "repro",
+    "sami_boss"
    ],
    "why": "弹幕池"
   },
@@ -424,7 +425,8 @@
    "groups": [
     "core",
     "boss",
-    "repro"
+    "repro",
+    "sami_boss"
    ],
    "why": ""
   },
@@ -433,7 +435,8 @@
    "groups": [
     "core",
     "boss",
-    "enemy"
+    "enemy",
+    "sami_boss"
    ],
    "why": ""
   },

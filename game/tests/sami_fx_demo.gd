@@ -314,6 +314,7 @@ const AI_GROUPS := {
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
+const AI_FINAL := ["will", "lead", "cresson", "twin"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
 # 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
 const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}
 const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（定点引爆 / 三跳 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
@@ -418,6 +419,7 @@ func _ai_spawn(types: Array) -> Array:
 func _ai_group(key: String) -> void:
 	var grp: Array = AI_GROUPS[key]
 	setup({"name": "", "dur": 1.0})
+	g.zone_frozen = key in AI_FINAL or Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--arena="))
 	var fx = g.mech("fx")
 	if fx != null:
 		fx.sand_floor = false   # 双王沙地由 mech_sand（claude/sami-sand-arena）画；没合入就是雪地
@@ -679,18 +681,18 @@ func _ai_group(key: String) -> void:
 ## 双王另有「决胜·路加」（哈兰先倒）、「决胜·哈兰」（路加先倒，换一对新的）两段：1 秒后让一位照正式局倒下，定格 3 秒 + 再空跑 4 秒后开始计。
 ## 只量某几幕：--acts=<从 0 起的序号，逗号分开>，例：--boss=twin --free=120 --acts=3,4
 ## 每幕再一行 SAMI_FREE_IN = 只数离场心 FREE_IN_R（520，结局 Boss 真场地的半径）以内的弹（预警照旧全算）：当量均值 / 峰值 / 90 分位、场内弹数均值 / 峰值、
-##   out = 全场当量里落在场外的比例。演示把场地推到 2400，弹会飞出真场地，SAMI_FREE_THR 偏高，docs/448 §8.6 起按这一行看（协调人 12-22）
+##   out = 全场当量里落在场外的比例。中期 Boss 没有圈，这一行和全场一样。演示把场地推到 2400，弹会飞出真场地，SAMI_FREE_THR 偏高，docs/448 §8.6 起按这一行看（协调人 12-22）
 ## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "thr_in": 每帧场内当量, "bul_in": 每帧场内弹数, "spill_in": 其中的余波弹数,
 ##   "beat": 每帧在第几拍（雪祀 0–3，别的 Boss −1；查余波进没进空拍）, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
 ##   拟补弹时把余波离线叠上去估均值 / 峰值用（docs/448 §8）
 ## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
 ## ---- 补弹（docs/448 §8，协调人 12-22）的附加量法，不给就和原来一样：
-## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹
+## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹。中期 Boss 正式局没有圈，不用给（给了就照旧冻结、队长走不出 470）
 ## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
 ##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
 ## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
-## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
+## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把（一次出手的余波算一把，不管分几簇、先后几拨；回声另算）、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
 ##   dmg = 单颗真扣血占最大生命的最小 / 最大。再一行 SAMI_FREE_SPMV 按招分列：[把数, 碰到队长的把数, 实际飞的时间 ÷ 该飞的时间, 飞出圈散掉的比例]
 func _free_acts(key: String) -> Array:
 	match key:
@@ -819,7 +821,7 @@ func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 			soon.append(w)
 	var dv := Vector2.ZERO
 	if soon.any(func(w): return float(_walk_geo(w)[0]) < 10.0):
-		var ok := func(p: Vector2) -> bool: return p.length() < 470.0 and soon.all(func(w): return float(_walk_geo(w, p)[0]) >= 10.0)
+		var ok := func(p: Vector2) -> bool: return (p.length() < 470.0 or not g.zone_frozen) and soon.all(func(w): return float(_walk_geo(w, p)[0]) >= 10.0)
 		if _wk_to == Vector2.INF or not ok.call(_wk_to):   # 离得最近、对所有预警都干净的出口；还干净就不换
 			_wk_to = Vector2.INF
 			for i in 12:
@@ -922,12 +924,12 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var sp_n := {}    # 余波：招名 → 颗数
 		var sp_pl: Array = []   # 每 0.1 秒：PILE_D 里最多挤了几颗余波（_pile）
 		var sp_pt: Array = []   # 挤成团的时刻：[第几秒, 几颗, 哪几招]
-		var sp_w := 0     # 几把（同一招两颗隔 ≥0.25 秒算新一把）
+		var sp_w := 0     # 几把（一次出手的余波算一把，回声另算；批号 = sami_boss.spill_batch）
 		var sp_hw := {}   # 碰到队长的那几把
 		var sp_h := 0
 		var sp_hd: Array = []   # 中弹明细：[余波招名, 弹出来几秒, 队长离场心, 当时在做什么]
 		var sp_mv := {}   # 招名 → [把数, 碰到队长的把数, 散掉的颗数, 实际飞的秒数, 该飞的秒数, 飞出圈的颗数]
-		var sp_last := {}   # 招名 → [最近一颗的时刻, 第几把]
+		var sp_b := {}   # 招名 / 哪只 / 批号 → 第几把
 		var sp_d: Array = []
 		var vb0 := {}
 		var isum := 0.0   # 场内（离场心 FREE_IN_R 以内）的当量 / 弹数
@@ -978,7 +980,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var np: Vector2 = g.ppos + (tang * 0.75 + radial).limit_length(1.0) * 150.0 * DT
 			if walk != "":
 				np = _walk_np(walk, bs, bot, np)
-			if np.length() > 470.0:
+			if g.zone_frozen and np.length() > 470.0:
 				np = np.normalized() * 470.0
 			g.ppos = np
 			g.pvel = (g.ppos - prev_p) / DT
@@ -1022,15 +1024,14 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 					eb["sp_l0"] = eb.life
 					if counting:
 						var sk: String = str(eb.spill)
-						var sl: Array = sp_last.get(sk, [-9.0, 0])
 						if not sp_mv.has(sk):
 							sp_mv[sk] = [0, 0, 0, 0.0, 0.0, 0]
-						if g.t - float(sl[0]) >= 0.25:
+						var bk := "%s/%d/%d" % [sk, int(eb.source_id), int(eb.spill_b)]
+						if not sp_b.has(bk):
 							sp_w += 1
 							sp_mv[sk][0] += 1
-							sl = [g.t, sp_w]
-						sp_last[sk] = [g.t, sl[1]]
-						eb["sp_wi"] = sl[1]
+							sp_b[bk] = sp_w
+						eb["sp_wi"] = sp_b[bk]
 						sp_n[sk] = int(sp_n.get(sk, 0)) + 1
 			if counting and sp_w > 0 and Engine.get_process_frames() % 3 == 0:
 				var pq: Array = _pile(g.ebullets.filter(func(b): return b.life > 0.0 and b.has("spill")))
@@ -1096,7 +1097,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 						continue
 					var q: float = float(eb.get("r", 5.0)) / 5.0
 					tw += q
-					if (eb.pos as Vector2).distance_squared_to(O) <= FREE_IN_R * FREE_IN_R:
+					if not g.zone_frozen or (eb.pos as Vector2).distance_squared_to(O) <= FREE_IN_R * FREE_IN_R:
 						ti += q
 						bi += 1
 						si += int(eb.has("spill"))
@@ -1133,8 +1134,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				lpk = maxi(lpk, lon)
 			g.enemies_sys.update_status(DT)
 			g.enemies = g.enemies.filter(func(e): return not e.dead)
-			if ar > 0.0:
-				g.ebullets = g.ebullets.filter(func(b): return b.life > 0.0)   # 同 game._cleanup（不给 --arena 时照旧留着，和以前的数对得上）
+			if ar > 0.0 or not g.zone_frozen:
+				g.ebullets = g.ebullets.filter(func(b): return b.life > 0.0)   # 同 game._cleanup（最终 Boss 不给 --arena 时照旧留着，和以前的数对得上）
 			title.text = "%s · %s%s" % [str(AI_GROUPS[key][1]), str(acts[ai]), "" if _rec_dir != "" else "（真 AI）"]
 			g.vfx.update(DT)
 			g.fx = g.fx.filter(func(f): return f.life > 0.0)
@@ -1407,6 +1408,7 @@ func _sweep_run(sc, e: Dictionary) -> Array:
 		rd = (g.ppos - e.pos).normalized()
 		for i in int(2.2 / DT):
 			g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(470.0)
+			sc.MC.step_shots(g, e, DT)   # 沙要它推才飞（正式局由 Boss 自己的 tick 调）
 			g.shots.step(DT)
 			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
 				hits += 1
@@ -1495,11 +1497,201 @@ func _pile_run(sc, e: Dictionary) -> Array:
 	return [top, float(sum) / 36.0]
 
 
-## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 不出弹、不动敌人随机流；旋钮 1 时离队长 60 以内 / 圈外不出、
-## 沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、飞出圈边当帧散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤。返回失败数
+## 每只的余波入口，各给一组最小参数：[[入口, 调一次], …]。_spill_check 在旋钮 0 和 1 下逐个调一遍；加了新入口也加到这里
+func _spill_calls(sc, e: Dictionary) -> Array:
+	var p: Vector2 = e.pos
+	var a: float = (g.ppos - p).angle()
+	var ult := {"pos": O + Vector2(-40, 60), "r": 240.0}
+	match str(e.type):
+		"cresson":
+			return [["_land_spill", func(): sc._land_spill(e, true)],
+				["_double_spill", func(): sc._double_spill(e, {"pos": p, "ang": a, "len": 1000.0}, true)],
+				["_band_spill", func(): sc._band_spill(e, {"c": p, "sn": 36, "sk0": 1}, 250.0)],
+				["_sow_spill", func(): sc._sow_spill(e, "播种", O + Vector2(60, 120), 10, 2, 2.2)]]
+		"khan":
+			return [["_sweep_spill", func(): sc._sweep_spill(e, {"pos": p, "ang": a, "half": PI / 3.0, "r": 260.0})],
+				["_tip_spill", func(): sc._tip_spill(e, O + Vector2(60, 140), 0.5, 12)],
+				["_ride_spill", func(): sc._ride_spill(e, {"pos": O + Vector2(-640, 165), "ang": 0.0, "len": 1280.0}, 1.0, 16)],
+				["_ult_spill", func(): sc._ult_spill(e, ult)]]
+		"lion":
+			return [["_ult_spill", func(): sc._ult_spill(e, ult)],
+				["_edict_spill", func(): sc._edict_spill(e, {"pos": O + Vector2(-100, 0), "ang": 1.2, "len": 260.0})],
+				["_glass_spill", func(): sc._glass_spill(e, PackedVector2Array([O + Vector2(0, 40), O + Vector2(-90, 240), O + Vector2(90, 240)]))]]
+		"shaman", "shaman2":
+			return [["_chain_spill", func(): sc._chain_spill(e, p, O + Vector2(20, 130), {"ice": sc.spill_n(e, 18), "left": sc.spill_n(e, 24), "segs": 2})],
+				["_crystal_spill", func(): sc._crystal_spill(e, O + Vector2(20, -90), 0.3)],
+				["_cage_spill", func(): sc._cage_spill(e, O + Vector2(-20, 0), 1.8, 120.0, 0)],
+				["_snow_along", func(): sc._snow_along(e, "寒链·弹射", O + Vector2(-200, 120), O + Vector2(200, 120), 28, 34.0)],
+				["_snow", func(): sc._snow(e, "寒链·弹射", O + Vector2(0, -140), 0.0, 10, 2.2)]]
+	return []
+
+
+## 调一个余波入口，连它排的延时一起跑掉。返回排了几个延时
+func _spill_call(e: Dictionary, f: Callable) -> int:
+	e["sq"] = []
+	f.call()
+	var q: Array = e.sq
+	e["sq"] = []
+	for it in q:
+		(it[1] as Callable).call()
+	return q.size()
+
+
+## 从一点开的花飞开以后，簇和簇最近的两片隔多远（圆心距；一簇的片起飞方向差不到 0.24 弧度，按方向分簇）。只有一簇返回 9999
+func _spill_gap(bl: Array) -> float:
+	var srt: Array = bl.map(func(b): return [fposmod((b.v0 as Vector2).angle(), TAU), b.pos])
+	srt.sort_custom(func(x, y): return x[0] < y[0])
+	var cl: Array = [[]]
+	for i in srt.size():
+		if i > 0 and float(srt[i][0]) - float(srt[i - 1][0]) > 0.3:
+			cl.append([])
+		cl[-1].append(srt[i][1])
+	if cl.size() > 1 and float(srt[0][0]) + TAU - float(srt[-1][0]) <= 0.3:
+		cl[0].append_array(cl.pop_back())
+	var best := 9999.0
+	for i in cl.size():
+		for j in i:
+			for p in cl[i]:
+				for q in cl[j]:
+					best = minf(best, (p as Vector2).distance_to(q))
+	return best
+
+
+## 一批弹里最近的两颗隔多远
+func _spill_min(bl: Array) -> float:
+	var best := 9999.0
+	for i in bl.size():
+		for j in i:
+			best = minf(best, (bl[i].pos as Vector2).distance_to(bl[j].pos))
+	return best
+
+
+## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；回荡第一道放满 36 片；从一点开的花飞开 0.5–1 秒后簇间空够 80（圆心距 100）。返回毛病
+func _cresson_spill_check(sc, e: Dictionary) -> Array:
+	var bad: Array = []
+	e["prev_pos"] = O + Vector2(120, -200)
+	sc._flower(e, Vector2.ZERO, 300.0)
+	var cn: Array = g.warns.filter(func(w): return is_same(w.owner, e)).map(func(w): return float(w.ang))   # 各片的中线
+	var gap := [0.0, 0.0]   # [离最近一片的中线多远, 方向]：瓣间最宽的那个方向
+	for k in 72:
+		var a: float = TAU * float(k) / 72.0
+		var d: float = cn.map(func(x): return absf(angle_difference(a, x))).min()
+		if d > float(gap[0]):
+			gap = [d, a]
+	for a in [cn[0], gap[1]]:
+		sc.spill(e, "试", e.pos + Vector2.from_angle(a) * 150.0, float(a) + PI, 20.0, 1, 2.0)
+	sc._tick_spill(e)
+	if g.ebullets.size() != 2 or g.ebullets[0].life <= 0.0 or g.ebullets[1].life > 0.0:
+		bad.append("无之花：瓣间的余波没散 / 瓣里的也散了")
+	e.erase("fl_lane")
+	var sum := 0
+	for k in 12:
+		g.ebullets.clear()
+		e.pos = O + Vector2.from_angle(TAU * float(k % 6) / 6.0) * 320.0
+		g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
+		sc._bloom(e, e.pos, "回荡")
+		for i in 90:
+			sc._band_spill(e, e.bands.back(), 100.0 + 5.0 * float(i))
+		sum += g.ebullets.size()
+	e.erase("bands")
+	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
+	var line := "SPILL_BLOOM 克雷松：回荡第一道 %.1f 片（该 36）" % [float(sum) / 12.0]
+	if sum < 12 * 34:
+		bad.append("回荡第一道平均只放出 %.1f 片（该 36）" % [float(sum) / 12.0])
+	for nm in ["落击", "三跳", "落击·回声", "播种"]:
+		var gaps: Array = []
+		for k in 24:
+			g.ebullets.clear()
+			e.pos = O + Vector2.from_angle(TAU * float(k % 6) / 6.0) * 320.0
+			e["prev_pos"] = O + Vector2.from_angle(TAU * float((k + 2) % 6) / 6.0) * 320.0
+			e["ord_i"] = k
+			g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
+			if nm == "播种":
+				sc._sow_spill(e, nm, O + Vector2.from_angle(2.4 * k) * (12.0 * k), 10, 2, 2.2)
+			else:
+				_spill_call(e, func(): sc._land_spill(e, nm == "三跳"))
+			var bl: Array = g.ebullets.filter(func(b): return str(b.spill) == nm)
+			var top := 0.0
+			for i in int(1.2 / DT):   # 先停 0.2 秒再飞 1 秒
+				sc.MC.step_shots(g, e, DT)
+				g.shots.step(DT)
+				if i * DT >= 0.7:
+					top = maxf(top, _spill_gap(bl.filter(func(b): return b.life > 0.0)))
+			gaps.append(top)
+		gaps.sort()
+		line += "；%s 飞开后簇间 %d（最少 %d）" % [nm, roundi(gaps[12]), roundi(gaps[0])]
+		if float(gaps[2]) < 100.0:
+			bad.append("%s 飞开 1 秒后簇间圆心距还有不到 100 的：%s" % [nm, gaps.slice(0, 5)])
+	print(line)
+	return bad
+
+
+## 双王：敕令的簇隔得开、颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉。返回毛病
+func _twin_spill_check(sc, e: Dictionary) -> Array:
+	var bad: Array = []
+	if str(e.type) == "khan":
+		g.ppos = O + Vector2(120, 80)
+		e.pos = O + Vector2(-200, 0)
+		sc.spill(e, "试", g.ppos + Vector2(70, 0), 0.0, 20.0, 1, 2.0)
+		if g.ebullets.size() != 1 or float(sc._cavalry(e, Vector2.ZERO, 300.0)) >= 0.0 or not g.warns.filter(func(w): return is_same(w.owner, e)).is_empty():
+			bad.append("马缝里有余波也起了冲阵")
+		if float(sc._cavalry(e, Vector2.ZERO, -1.0)) < 0.0:
+			bad.append("合招的冲阵没起")
+		sc._tick_ride(e)
+		if g.ebullets[0].life > 0.0:
+			bad.append("冲阵起手后马缝里的余波没散")
+		e.erase("ride_lane")
+		g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
+		return bad
+	var tot := 0
+	var near := 9999.0
+	for k in 48:
+		g.ebullets.clear()
+		g.ppos = O + Vector2.from_angle(1.3 * k) * 200.0
+		var cl: Array = sc._glass_ring(e, O + Vector2.from_angle(2.4 * k) * (9.0 * k), 240.0, 32)
+		for i in cl.size():
+			tot += (cl[i][1] as Array).size()
+			for j in i:
+				for p in cl[i][1]:
+					for q in cl[j][1]:
+						near = minf(near, (p as Vector2).distance_to(q))
+	var gl := 9999.0
+	var gn := 0
+	var ed := 9999.0
+	var en := 0
+	for k in 24:
+		g.ebullets.clear()
+		var c: Vector2 = O + Vector2.from_angle(2.4 * k) * (12.0 * k)
+		g.ppos = O + (c + Vector2.from_angle(1.1 * k) * 230.0 - O).limit_length(470.0)
+		var ax := Vector2.from_angle((O - c).angle() + 0.3 * sin(k))
+		sc._glass_spill(e, PackedVector2Array([c, c + ax * 200.0 + ax.orthogonal() * 90.0, c + ax * 200.0 - ax.orthogonal() * 90.0]))
+		gl = minf(gl, _spill_min(g.ebullets))
+		gn += g.ebullets.size()
+		g.ebullets.clear()
+		var ww := {"pos": c - ax * 260.0, "ang": ax.angle(), "len": 260.0}
+		sc._edict_spill(e, ww)
+		for i in int(0.7 / DT):   # 两次扑击隔 0.7 秒
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+		sc._edict_spill(e, ww)
+		ed = minf(ed, _spill_min(g.ebullets.filter(func(b): return b.life > 0.0)))
+		en += g.ebullets.size()
+	print("SPILL_GLASS 路加：敕令平均 %.1f 颗、两簇最近 %d；沙漏平均 %.1f 颗、最近两颗 %d；王令同一处两扑平均 %.1f 颗、最近两颗 %d" % [float(tot) / 48.0, roundi(near), float(gn) / 24.0, roundi(gl), float(en) / 24.0, roundi(ed)])
+	if near < sc.SPILL_CLEAR - 0.5 or tot < 48 * 28:
+		bad.append("敕令两簇最近只隔 %.0f / 平均只出 %.1f 颗" % [near, float(tot) / 48.0])
+	if gl < 15.0 or ed < 15.0:
+		bad.append("时砂叠在一起：沙漏最近 %.0f、王令最近 %.0f" % [gl, ed])
+	return bad
+
+
+## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 时每个入口都不出弹、不排延时、不动敌人随机流；旋钮 1 时每个入口都放得出、
+## 在场 ≤2.6 秒、招名对得上批号，倒在地上（coma）时不出；离队长 60 以内 / 圈外不出、沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、
+## 飞出圈边当帧散、圈内到期也散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤；雪祀倒下时余波跟着散。返回失败数
 func _spill_check() -> int:
 	var fails := 0
+	var seen := {}   # 脚本路径 → [脚本, 查过的入口]
 	var sv := [g.zone_r, g.zone_next_r, g.ppos, g.rng_enemy.state]
+	g.rng_enemy.seed = 40122   # 每次跑同一组摆放
 	g.zone_r = 520.0
 	g.zone_next_r = 520.0
 	for t in ["cresson", "khan", "lion", "shaman", "shaman2", "vine2"]:
@@ -1512,7 +1704,38 @@ func _spill_check() -> int:
 		var st: int = g.rng_enemy.state
 		if sc.spill(e, "试", O, 0.0, 100.0, 1, 2.0) or not g.ebullets.is_empty() or g.rng_enemy.state != st:
 			bad.append("旋钮 0 也出弹 / 动随机流")
-		Bal.run_over({"boss/spill_x_" + str(sc.knob_key(e)): 1.0})
+		e["prev_pos"] = O + Vector2(120, -200)   # 克雷松落地要读的两项
+		e["ord_i"] = 0
+		var calls: Array = _spill_calls(sc, e)
+		var gs: GDScript = sc.get_script()
+		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三跳"]
+		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
+			if k == 1:
+				Bal.run_over({"boss/spill_x_" + str(sc.knob_key(e)): 1.0})
+			e["coma"] = k == 2
+			for c in calls:
+				g.ebullets.clear()
+				e.erase("spill_marks")
+				st = g.rng_enemy.state
+				var nq: int = _spill_call(e, c[1])
+				if k != 1:
+					if not g.ebullets.is_empty() or nq > 0 or e.has("spill_marks") or g.rng_enemy.state != st:
+						bad.append("%s %s 也出弹 / 排延时 / 动随机流" % ["旋钮 0 时" if k == 0 else "倒在地上时", c[0]])
+				elif g.ebullets.is_empty():
+					bad.append("旋钮 1 时 %s 一颗没出" % c[0])
+				for b in g.ebullets:
+					if float(b.life) > 2.6001 or not str(b.spill).trim_suffix("·回声") in names:
+						bad.append("%s：在场 %.2f 秒（该 ≤2.6）/ 招名 %s 不在招表里" % [c[0], float(b.life), str(b.spill)])
+						break
+			if t == "shaman" and k == 1:
+				sc._ice_bits(e, "试", O + Vector2(-60, 60), 0.0, 3, 1, 2.0)
+				sc.shot(e, O, 0.0, 100.0, 1, 0.05, {})
+				sc.on_kill(e)
+				if g.ebullets.filter(func(b): return b.life > 0.0).size() != 1:
+					bad.append("雪祀倒下时余波没散 / 自己的冰棱也散了")
+		e.erase("coma")
+		g.ebullets.clear()
 		if sc.spill(e, "试", g.ppos + Vector2(40, 0), 0.0, 100.0, 1, 2.0) or sc.spill(e, "试", O + Vector2(0, 512), 0.0, 100.0, 1, 2.0):
 			bad.append("离队长 40 / 圈边也出")
 		if sc.spill(e, "试", g.ppos + Vector2(-110, 10), 0.0, 200.0, 1, 2.0) or not sc.spill(e, "试", g.ppos + Vector2(-110, 10), PI, 200.0, 1, 2.0) or not sc.spill(e, "试", g.ppos + Vector2(-140, 10), 0.0, 200.0, 1, 2.0):
@@ -1550,10 +1773,17 @@ func _spill_check() -> int:
 						bad.append("弧上两簇心只隔 %.0f" % (pa[i][0] as Vector2).distance_to(pa[j][0]))
 		if out_n > 0 or lost > 60 * 36 * 0.03:
 			bad.append("弧上 %d 簇心、沿线 %d / 2160 颗在圈外出不来" % [out_n, lost])
-		if sc.has_method("_sand_rows"):
-			for n in range(1, 25):   # 簇形排出来的颗数要对
-				if sc._sand_rows(n).reduce(func(x, y): return x + y, 0) != n or sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n:
-					bad.append("簇形 %d 颗排成 %s / %s" % [n, sc._sand_rows(n), sc._glass_rows(n)])
+		for n in range(1, 25):   # 簇形排出来的颗数要对
+			if sc.spill_rows(n).reduce(func(x, y): return x + y, 0) != n or (t == "lion" and sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n):
+				bad.append("%d 颗的簇形排错了：%s" % [n, sc.spill_rows(n)])
+		if t in ["khan", "lion"]:
+			g.ebullets.clear()
+			bad.append_array(_twin_spill_check(sc, e))
+		if t == "cresson":
+			g.ebullets.clear()
+			bad.append_array(_cresson_spill_check(sc, e))
+		e.pos = O + Vector2(-150, 0)
+		g.ppos = O + Vector2(180, 0)
 		if t == "cresson":
 			var pr: Array = _petal_run(sc, e)
 			print("SPILL_PETAL 克雷松的花瓣离自己最近 %.0f；平均每次 落击 %.1f、三跳 %.1f、双击 %.1f 片" % pr)
@@ -1566,7 +1796,7 @@ func _spill_check() -> int:
 		if t == "khan":
 			var sw: Array = _sweep_run(sc, e)
 			print("SPILL_SWEEP 鞭扫 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % sw)
-			if int(sw[1]) > 1 or float(sw[2]) < 10.0:   # 不让路时 48 次中 9 次、平均 17 颗
+			if int(sw[1]) > 1 or float(sw[2]) < 10.0:   # 不让路时 48 次中 14 次、平均 16 颗
 				bad.append("鞭扫的沙挡住往外直跑的路 / 出得太少：%s" % [sw])
 		g.ebullets.clear()
 		sc.spill(e, "试", O + Vector2(0, 470), PI * 0.5, 300.0, 1, 5.0, {"hold": 0.0})
@@ -1577,6 +1807,14 @@ func _spill_check() -> int:
 				break
 		if g.ebullets.is_empty() or g.ebullets[0].life > 0.0:
 			bad.append("圈边那颗没出 / 没散")
+		g.ebullets.clear()
+		g.ppos = O + Vector2(180, 0)
+		sc.spill(e, "试", O + Vector2(-60, 200), PI, 100.0, 1, 1.0)   # 慢于 30 的弹本来就不续命，要快一点才查得出
+		for i in int(1.4 / DT):
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+		if g.ebullets.is_empty() or g.ebullets[0].life > 0.0:
+			bad.append("圈内的余波到期没散")
 		g.ebullets.clear()
 		g.t += 3.0   # 错开主控保护的 2 秒合计
 		g.hp = g.max_hp
@@ -1592,17 +1830,29 @@ func _spill_check() -> int:
 			if g.hp < g.max_hp:
 				break
 		var dif: float = float(e.dmg) / float(D.ENEMIES[t].dmg) / Bal.v("boss/dmg_x_" + t, 1.0)   # 难度和局内涨伤照常乘
-		var want: float = sc.SPILL_PCT * dif * own_k
+		var want: float = 0.05 * dif * own_k   # 5% 写死在这里，不跟着 SPILL_PCT 变
 		var got: float = (g.max_hp - g.hp) / g.max_hp
 		print("SPILL_DMG %s 真扣血 %.4f（该 %.4f = 5%% × 难度 %.2f × 队长自己的减伤 %.2f）；沿线出不来 %d / 2160" % [t, got, want, dif, own_k, lost])
 		if absf(got - want) > 0.004:
 			bad.append("单颗真扣血 %.3f，该 %.3f" % [got, want])
+		if t == "cresson":   # 第一条命打空：没出发的花瓣散、花印撤；已经飞起来的照飞
+			g.ebullets.clear()
+			sc.spill(e, "试", O + Vector2(-60, 200), PI, 20.0, 1, 2.0)
+			sc.spill(e, "试", O + Vector2(-60, -200), PI, 20.0, 1, 2.0, {"hold": 0.0})
+			e["spill_marks"] = [{}]
+			if not sc.on_lethal(e) or g.ebullets.size() != 2 or g.ebullets[0].life > 0.0 or g.ebullets[1].life <= 0.0 or e.has("spill_marks"):
+				bad.append("第一条命打空时，没出发的花瓣 / 花印还留着")
 		Bal.run_over({})
 		g.ebullets.clear()
 		g.enemies.erase(e)
 		for b in bad.slice(0, 4):
 			print("FAIL sami_spill %s %s" % [t, b])
 		fails += bad.size()
+	for k in seen:   # 新加的入口漏了自检参数
+		for m in seen[k][0].get_script_method_list():
+			if str(m.name).ends_with("_spill") and m.name != "_tick_spill" and not str(m.name) in seen[k][1]:
+				print("FAIL sami_spill %s 的 %s 没写进 _spill_calls" % [k.get_file(), m.name])
+				fails += 1
 	g.zone_r = sv[0]
 	g.zone_next_r = sv[1]
 	g.ppos = sv[2]
