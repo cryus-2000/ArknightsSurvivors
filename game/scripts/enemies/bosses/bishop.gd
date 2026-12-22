@@ -74,8 +74,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, mate
 	elif p != null and not p.dead and not p.get("coma", false) and p.hp < p.maxhp * 0.9 and _cd(e, "bless", 10.0):
 		p.hp = minf(p.maxhp, p.hp + p.maxhp * 0.08)
 		p.haste = 5.0
-		e.pose = 0.5
-		e.pose_max = 0.5
+		BossPose.old(e, 0.5)
+		pose(e, 0.0)
 		# 敌方增益用敌方洋红（docs/48 ⑤：原来借用友方治疗十字和绿环，看着像我方在回血）
 		g.fx.append({"kind": "ring", "pos": p.pos, "r": p.r * 2.0, "life": 0.5, "max": 0.5, "col": Color(1.0, 0.3, 0.72)})
 		g.fx.append({"kind": "rays", "pos": p.pos, "life": 0.5, "max": 0.5, "col": Color(1.0, 0.3, 0.72)})
@@ -83,8 +83,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, mate
 		g.vfx.add_alert(p.pos + Vector2(0, -50), "加速", Color(1.0, 0.45, 0.8), 14)
 		Sfx.play("pickup", -6.0, 0.8)
 	elif not panic and _cd(e, "summon", 14.0):
-		e.pose = 0.6
-		e.pose_max = 0.6
+		BossPose.old(e, 0.6)
+		pose(e, 0.0)
 		for k in 4:
 			var sp: Vector2 = e.pos + Vector2.from_angle(TAU * k / 4.0) * 70.0
 			g.spawner.spawn_enemy("bone" if k % 2 == 0 else "slider", sp)
@@ -299,8 +299,8 @@ func _link_wall(e: Dictionary, mate: Dictionary) -> void:
 func _spiral_pose(e: Dictionary, mate) -> void:
 	for b in [e, mate]:
 		if b is Dictionary and not b.dead and float(b.get("pose", 0.0)) <= 0.0:
-			b.pose = 0.5
-			b.pose_max = 0.5
+			BossPose.old(b, 0.5)
+			pose(b, 0.0, "", {"hold": 1.4})   # 弹臂放 1.6 秒，手一直伸着
 
 
 ## 双螺潮（二幕 B）：放的 1.6 秒里每 0.24 秒两具各出两臂小弹（100 px/s），主教的臂每秒转 +1.1 弧度、搭档的是它的镜像

@@ -4,6 +4,7 @@ extends RefCounted
 ## 原作参考与改编差异见 docs/ea_ishar_20260927.md。敌对形态的攻击仍由 BossAI 管理。
 const Game = preload("res://scripts/game.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const HEAL_COLOR := Color(0.25, 1.0, 0.85)
 var g: Game
 
@@ -63,8 +64,8 @@ func step_ally(e: Dictionary, dt: float) -> void:
 		return
 	candidates.sort_custom(func(a, b): return a.hp / a.maxhp < b.hp / b.maxhp)
 	e.ally_attack_cd = Bal.v("boss/ishar_heal_cd", 2.2)
-	e.pose = 0.55
-	e.pose_max = 0.55
+	BossPose.old(e, 0.55)
+	BossPose.hit(e, g.t, {"act": "heal", "name": "治疗"})
 	e.atk_until = g.t + 0.55
 	# 每次治疗最多强化一只；三枚泪各维持一只，净化后不再补回该名额。
 	for target in candidates:

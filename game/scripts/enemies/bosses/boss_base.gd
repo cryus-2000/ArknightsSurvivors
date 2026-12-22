@@ -6,12 +6,25 @@ extends RefCounted
 
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 
 var g  # Game (Node2D)
 
 
 func _init(game) -> void:
 	g = game
+
+
+## 点名一个出招动作（纯画面，不进判定，不抽随机数）：rel 秒后出手（0 = 就是现在）。有预警的招不用写，身体自己跟着预警走（render/boss_pose.gd）；
+## 没有预警的招（弹幕段、召唤、起跳）、要用专门帧条的招才写。act = 帧条后缀（空 = 攻击条）；x：hold 出手后停几秒、fx 脸朝哪边
+func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
+	if not BossPose.on():
+		return
+	var sp := {"t0": g.t, "rel": g.t + maxf(0.0, rel)}
+	if act != "":
+		sp["act"] = act
+	sp.merge(x)
+	BossPose.queue(e, sp, g.t)
 
 
 ## 每帧：boss_ai._boss_ai 跑完公共段（卡点、冲刺计时、假死、骑士追击、接潮统一、令牌、招式轮换）后调用。

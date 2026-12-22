@@ -685,8 +685,8 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 	e.move_name = kind
 	e.move_t = g.t
 	if float(e.get("pose", 0.0)) <= 0.0:
-		e.pose = 0.5   # 起手出招姿态（docs/429 第 6 项 A③）：pose 只有画面读，出弹时刻不变
-		e.pose_max = 0.5
+		BossPose.old(e, 0.5)   # 起手出招姿态（docs/429 第 6 项 A③）：pose 只有画面读，出弹时刻不变
+	pose(e, float(em.next) - g.t, "", {"hold": float(em.until) - float(em.next)})   # 第一发出去那一刻张开，放完才收
 	Sfx.play("tentacle", -8.0, 1.15)
 	return true
 

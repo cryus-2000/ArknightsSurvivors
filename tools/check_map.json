@@ -19,6 +19,7 @@
     "paranoia_combos",
     "izumik_card",
     "mid_boss",
+    "boss_pose",
     "final_boss_materials",
     "final_boss_animation",
     "boss_fx_geometry",
@@ -31,6 +32,7 @@
    "scenes": [
     "sami_boss_load",
     "sami_boss_demo",
+    "boss_pose_sami",
     "twin_down"
    ]
   },

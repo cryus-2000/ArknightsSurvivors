@@ -393,8 +393,7 @@ func _fire_step(e: Dictionary, dt: float) -> void:
 func _hop(e: Dictionary, dir: Vector2, spd: float) -> void:
 	e.kb = -dir * spd
 	e.wind = maxf(e.wind, 0.35 + Bal.v("boss/saint_stand", 1.5))
-	e.pose = 0.35
-	e.pose_max = 0.35
+	BossPose.old(e, 0.35)
 	g.vfx.sparks(e.pos, dir, Color(0.8, 0.8, 0.7), 10, 160.0)
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "退避", Color(0.9, 0.9, 0.8), 14)
 	Sfx.play("dodge", -8.0)

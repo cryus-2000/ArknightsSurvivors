@@ -1331,6 +1331,8 @@
   "mid_boss_scale_shaman2": 1.0,
   "mid_boss_scale_vine": 1.0,
   "mid_boss_scale_vine2": 1.0,
+  "boss_pose_sync": 0,
+  "_boss_pose_sync_doc": "Boss 出招动作跟着预警走（12-23，docs/452 §3；render/boss_pose.gd，只画）：1 = 预警时举起来等着，出手格落在结算那一刻，打完接着放收势；一招打几下就动几下，没有预警的弹幕段也有起手。0 = 原来的按姿态剩余时间平分四格。样片等用户点头，点头后默认 1、删旧写法",
   "boss_mark": 1,
   "_magnet_v2_doc": "磁铁画法（docs/284 §2 画法 A，11-06 用户「磁铁在地图上要能看见」；只画，render/magnet_draw.gd）：1 = 20 像素红 / 钢蓝双色马蹄 + 铁屑聚拢 + 像素点脉冲 + 双色落地光柱 + 屏外指针（hud_banners.draw_magnet_pointers）；0 = 旧的 14 像素粉红贴图 + 细环、无屏外指针",
   "magnet_v2": 1,

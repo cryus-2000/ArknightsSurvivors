@@ -2209,13 +2209,13 @@ func ishar_animation(e: Dictionary) -> Dictionary:
 	var base: String = "e_ishar_t" if e.phase == 2 else "e_ishar"
 	if e.phase == 2 and g.t < float(e.get("transform_until", -1.0)):
 		return {"name": "e_ishar_transform", "frames": 6, "frame": clampi(int((g.t - float(e.transform_started)) / 0.15), 0, 5)}
-	if e.phase == 2:
+	if e.phase == 2 and not BossPose.on():
 		var sa := _boss_warn_strip(e, ["song_ring"], "e_ishar_t_sing", 4)   # 大群之歌（docs/95 §2.4，Codex 第 1 批；缺图走下面的攻击帧）
 		if not sa.is_empty():
 			return sa
 	if e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
 		return {"name": base + "_attack", "frames": 4, "frame": clampi(int((1.0 - e.pose / e.pose_max) * 4.0), 0, 3)}
-	if g.t < float(e.get("atk_until", 0.0)):
+	if g.t < float(e.get("atk_until", 0.0)) and not BossPose.on():
 		return {"name": base + "_attack", "frames": 4, "frame": 2 if e.atk_until - g.t > 0.1 else 3}
 	if g.t < float(e.get("mv_until", 0.0)):
 		var mn: int = A.enemy_frames(base + "_move", 4)
@@ -2238,6 +2238,61 @@ func _bullet_tex(b: Dictionary) -> String:
 	return tn
 
 
+## 出招动作跟着预警走（旋钮 render/boss_pose_sync，render/boss_pose.gd，docs/452 §3）：这一刻 Boss 画哪一帧；{} = 没有要做的，照旧待机 / 走路。
+## 先看一直保持的姿势（骑士冲着、扎着枪，伊祖米克扎根，圣徒护盾），再看出招，最后才是装填循环
+func boss_pose_now(e: Dictionary) -> Dictionary:
+	var o := _boss_held(e)
+	if o.is_empty():
+		o = BossPose.now(g, e)
+	if o.is_empty():
+		o = _saint_reload(e)
+	return o if not o.is_empty() and _lazy_tex(o.name) != null else {}
+
+
+func _boss_held(e: Dictionary) -> Dictionary:
+	if e.type == "izumik":
+		return _izumik_root(e)
+	if e.tex != "e_knight":
+		return _saint_gate(e)
+	if e.get("dash_t", 0.0) > 0.0:
+		var o := {"name": "e_knight_charge_form", "frames": 4, "frame": int(g.t * 10.0 + e.id * 0.37) % 4}
+		if e.get("dash_dir") is Vector2:
+			o["flip"] = e.dash_dir.x < 0.0
+		return o
+	return knight_animation(e) if e.has("stake_cast") and e.stake_cast.stage != "wind" else {}
+
+
+## 圣徒过卡点阶段护盾（重画 *_skill，8 帧）：起势一次后停在后三帧循环
+func _saint_gate(e: Dictionary) -> Dictionary:
+	if e.type not in ["carmen", "iberia"] or not e.get("gate_hold", false) or _lazy_tex(e.tex + "_skill") == null:
+		return {}
+	var sn: int = A.enemy_frames(e.tex + "_skill", 8)
+	return {"name": e.tex + "_skill", "frames": sn, "frame": sn - 3 + int(g.t * 4.0) % 3}
+
+
+## 圣徒装弹读条：循环
+func _saint_reload(e: Dictionary) -> Dictionary:
+	if e.type in ["carmen", "iberia"] and e.get("channel", 0.0) > 0.0 and e.has("ammo"):
+		return {"name": e.tex + "_reload", "frames": 4, "frame": int(g.t * 6.0) % 4}
+	return {}
+
+
+## 伊祖米克学习期（phase 1）扎根：进学习期先播一次起势，之后循环
+func _izumik_root(e: Dictionary) -> Dictionary:
+	if e.phase != 1 or not e.has("learn_t"):
+		return {}
+	var el: float = float(e.get("count_max", 20.0)) - float(e.learn_t)
+	if _lazy_tex("e_izumik_root_begin") != null and _lazy_tex("e_izumik_root_loop") != null:
+		# 重画扎根（10-23）：起势 root_begin 播一次 → 学习期 root_loop 循环；收势 root_end 由 vis_act 在进阐释阶段时播
+		var bd: float = float(A.enemy_redraw("e_izumik_root_begin").get("duration", 1.0))
+		if el < bd:
+			var bn: int = A.enemy_frames("e_izumik_root_begin", 8)
+			return {"name": "e_izumik_root_begin", "frames": bn, "frame": clampi(int(el / bd * bn), 0, bn - 1)}
+		var ln: int = A.enemy_frames("e_izumik_root_loop", 6)
+		return {"name": "e_izumik_root_loop", "frames": ln, "frame": int(g.t * A.enemy_loop_fps("e_izumik_root_loop", 6.0)) % ln}
+	return {"name": "e_izumik_rooting", "frames": 4, "frame": mini(int(el * 6.0), 1) if el < 0.34 else 2 + int(g.t * 3.0) % 2}
+
+
 func boss_strip_animation(e: Dictionary) -> Dictionary:
 	var pk: float = float(e.get("pose", 0.0)) / maxf(0.01, float(e.get("pose_max", 1.0)))
 	var winding: bool = e.get("wind", 0.0) > 0.0
@@ -2258,32 +2313,22 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 				var sla = e.get("last_act")
 				if sla is Dictionary and str(sla.get("act", "")) == "pattern_ring" and g.t - float(sla.get("t", -1.0)) < 0.42:
 					return {"name": "e_carmen_spin", "frames": 6, "frame": clampi(1 + int((g.t - float(sla.t)) / 0.084), 1, 5)}
-			if e.get("gate_hold", false) and _lazy_tex(e.tex + "_skill") != null:
-				# 过卡点阶段护盾（重画 *_skill，8 帧）：起势一次后停在后三帧循环
-				var sn: int = A.enemy_frames(e.tex + "_skill", 8)
-				return {"name": e.tex + "_skill", "frames": sn, "frame": sn - 3 + int(g.t * 4.0) % 3}
+			var gh := _saint_gate(e)
+			if not gh.is_empty():
+				return gh
 			var seg: int = (0 if pk > 0.5 else 1) if winding else (2 if e.pose > 0.17 else 3)
 			if e.get("sword_t", 0.0) > 0.0 and posing:
 				return {"name": e.tex + "_melee", "frames": 4, "frame": seg}
-			if e.get("channel", 0.0) > 0.0 and e.has("ammo"):
-				return {"name": e.tex + "_reload", "frames": 4, "frame": int(g.t * 6.0) % 4}
+			var rl := _saint_reload(e)
+			if not rl.is_empty():
+				return rl
 			if posing:
 				return {"name": e.tex + "_attack", "frames": 4, "frame": seg}
 		"izumik":
-			# 学习期（phase 1）扎根：进学习期先播 f0–f1 一次，之后 f2–f3 循环；地波蓄力按进度 f0 → f2，结算释放 f3
-			if e.phase == 1 and e.has("learn_t") and _lazy_tex("e_izumik_root_begin") != null and _lazy_tex("e_izumik_root_loop") != null:
-				# 重画扎根（10-23）：起势 root_begin 播一次 → 学习期 root_loop 循环；收势 root_end 由 vis_act 在进阐释阶段时播
-				var el0: float = float(e.get("count_max", 20.0)) - float(e.learn_t)
-				var bd: float = float(A.enemy_redraw("e_izumik_root_begin").get("duration", 1.0))
-				if el0 < bd:
-					var bn: int = A.enemy_frames("e_izumik_root_begin", 8)
-					return {"name": "e_izumik_root_begin", "frames": bn, "frame": clampi(int(el0 / bd * bn), 0, bn - 1)}
-				var ln: int = A.enemy_frames("e_izumik_root_loop", 6)
-				return {"name": "e_izumik_root_loop", "frames": ln, "frame": int(g.t * A.enemy_loop_fps("e_izumik_root_loop", 6.0)) % ln}
-			if e.phase == 1 and e.has("learn_t"):
-				var el: float = float(e.get("count_max", 20.0)) - float(e.learn_t)
-				var f3: int = mini(int(el * 6.0), 1) if el < 0.34 else 2 + int(g.t * 3.0) % 2
-				return {"name": "e_izumik_rooting", "frames": 4, "frame": f3}
+			# 学习期扎根；地波蓄力按进度 f0 → f2，结算释放 f3
+			var rt := _izumik_root(e)
+			if not rt.is_empty():
+				return rt
 			# 分享 e_izumik_share（docs/95 §3.4，Codex 第 1 批：水母收缩 / 舒展）：预警 f0 收缩 → f1 鼓起，结算 f2 喷涌、f3 回落；学习期的小分享也用它
 			var za := _boss_warn_strip(e, ["sweep"], "e_izumik_share", 4)
 			if not za.is_empty():
@@ -3365,9 +3410,12 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		sq = _wl_sq
 		col = _wl_col
 		bpos.x += _wl_dx
+	var sync: bool = BossPose.on_for(e)   # 出招动作跟着预警走：下面几段按姿态剩余时间 / 预警进度选帧的旧写法都跳过
 	var shot_post: bool = str(e.get("ai", "")) == "ranged" and absf(float(e.get("pose_max", 0.0)) - 0.4) < 0.001   # Boss 普通弹出手后（enemy_ai.shoot 写 pose 0.4）
 	# Boss 攻击姿态：蓄力时后仰变亮，出手瞬间前倾拉伸；有 _attack 帧条时改用帧条
-	if e.boss and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
+	if sync:
+		pass
+	elif e.boss and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
 		var pk: float = e.pose / e.pose_max
 		if (e.tex_attack or g.tex.get(tbase + "_attack") != null) and not e.coma:
 			name = tbase + "_attack"
@@ -3398,14 +3446,14 @@ func _draw_enemy_full(e: Dictionary) -> void:
 				col = col.lerp(Color(1.8, 1.5, 1.4), 0.35 * fk)
 	# 最后的骑士 / 敌对骑士的专用帧条（Codex boss_p1，docs/38_boss_p1_art_handoff）：冲锋途中换 e_knight_charge_form 循环（原来被出招姿态盖成攻击帧），
 	# 寒冰领域插枪换 e_knight_plant（预警期间举枪 → 落枪，结算后枪尖触地一拍；原来用攻击帧定格）。只换画面，判定和时序不动
-	if e.tex == "e_knight":
+	if e.tex == "e_knight" and not sync:
 		var ka := knight_animation(e)
 		if not ka.is_empty() and _lazy_tex(ka.name) != null:
 			name = ka.name
 			frames = ka.frames
 			frame = ka.frame
 	# Codex V13 Boss 帧条（art/requests/v13_codex_boss_p2.md）：卡门斩击 / 伊比利亚射击与装填 / 伊祖米克地波蓄力与扎根 / 塑路者冲撞预警段
-	var ba := boss_strip_animation(e)
+	var ba := {} if sync else boss_strip_animation(e)
 	if not ba.is_empty() and g.tex.get(ba.name) != null:
 		name = ba.name
 		frames = ba.frames
@@ -3416,12 +3464,12 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			name = ia.name
 			frames = ia.frames
 			frame = ia.frame
-	var final_pose := final_boss_animation(e) if e.boss else {}
+	var final_pose := final_boss_animation(e) if e.boss and not sync else {}
 	if not final_pose.is_empty():
 		name = final_pose.name
 		frames = final_pose.frames
 		frame = final_pose.frame
-	var sp := _sfx_pose(e)
+	var sp := boss_pose_now(e) if sync else _sfx_pose(e)
 	if not sp.is_empty():
 		name = sp.name
 		frames = sp.frames

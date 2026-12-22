@@ -709,6 +709,9 @@ func _fx(kind: String, p: Vector2, a := 0.0, b := 0.0) -> void:
 ## 出招动作（纯画面，不进判定）：rel 秒后出手；world.gd._sfx_pose 按 <tex>_attack 帧条的出手帧对齐（docs/401 §17）。
 ## act = 这一招对应的原作动作（<tex>_<act> 帧条，render/boss_pose.gd，docs/448 §9.3），空 = 攻击条；x 见 boss_pose.gd（hold 出手后多撑几秒、fx 脸朝哪边）
 func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
+	if BossPose.on():
+		super(e, rel, act, x)
+		return
 	var sp := {"t0": g.t, "rel": g.t + maxf(0.0, rel)}
 	if act != "":
 		var o = e.get("sfx_pose")
@@ -742,7 +745,10 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 		quiet_to(e, g.t + float(w.dur) + QUIET_TAIL)   # §19 #3 A 档：这一段结算后 1.5 秒（见 cast）
 	# 出手帧对齐（docs/429 第 6 项 A④）：结局 Boss 带名字的招式预警自动按结算时刻 pose（只写画面字段 sfx_pose，不抽随机数）；
 	# 脚本已先手写了 pose 且还没出手的不覆盖；利刃 / 游荡者由 mech_fx 自己对齐，雪祀每招已手写
-	if str(e.type) in POSE_AUTO and str(w.get("name", "")) != "" and float(w.dur) > 0.25:
+	if BossPose.on():   # 身体自己跟着预警走（render/boss_pose.gd）：不锁身体、又没招名的是背景层或附带的一段，不动
+		if not w.has("pose") and not w.get("lock", true) and str(w.get("name", "")) == "":
+			w["pose"] = false
+	elif str(e.type) in POSE_AUTO and str(w.get("name", "")) != "" and float(w.dur) > 0.25:
 		var sp = e.get("sfx_pose")
 		if not (sp is Dictionary and g.t < float(sp.rel)):
 			pose(e, float(w.dur))

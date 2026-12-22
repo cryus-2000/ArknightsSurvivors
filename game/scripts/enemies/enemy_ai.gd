@@ -7,6 +7,7 @@ extends RefCounted
 
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 
 var g  # Game (Node2D)
 var next_secondary_at := 0.0  # 大群额外招式错峰，避免同帧连环预警
@@ -620,8 +621,8 @@ func shoot(e: Dictionary, dir: Vector2) -> void:
 			"mire": (e.type == "paranoia" and e.phase == 2) or d.get("shot_mire", false), "mire_r": float(d.get("shot_mire_r", 52.0)), "mire_life": float(d.get("shot_mire_life", 10.0)), "boss": e.boss, "hit_cap": e.get("hit_cap", 0.0), "src_type": e.type,
 			"tex": str(d.get("shot_tex", "")), "hit_fx": str(d.get("hit_fx", "")), "hit_org": d.get("hit_fx_origin", [12, 19])})   # 专属弹体 / 命中帧条（docs/96，纯画面；缺图回退程序画法）
 	if e.boss:
-		e.pose = 0.4
-		e.pose_max = 0.4
+		BossPose.old(e, 0.4)
+		BossPose.hit(e, g.t, {"act": "shoot", "name": "普通弹"})
 	e.atk_until = g.t + 0.2   # 小怪攻击帧条（atk_anim）：出手后播第 3、4 帧
 	afx.floater_shot(e, n)   # 进阶飘航者：神经弹画面大一档 + 命中多一层溅开（只画面字段，判定半径不变）
 	_muzzle_fx(e, d)

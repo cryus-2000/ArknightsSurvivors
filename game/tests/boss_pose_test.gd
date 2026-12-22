@@ -1,0 +1,241 @@
+extends Node
+## Boss 出招动作跟着预警走（用户 12-23「这种细节也得注意，在所有的boss设计里面」；render/boss_pose.gd，docs/452 §3）：逐只 Boss、逐幕跑真实 AI 并逐招点名，
+## 每一步记下身体画的是哪一格，再和真正打出来的时刻对三件事：
+##   准时 = 打出来前后 0.1 秒内身体到了出手格；不抢拍 = 更早的时候没有先到出手格；不重播 = 打完以后没有退回起手格
+## 两下挨得太近（< BossPose.CHAIN）按设计停在打出去的姿势里，不查；昏迷 / 眩晕 / 过卡点 / 破绽 / 变身中不查。
+## 另查：表里写的帧条都登记过、格号在范围里、贴图读得到；开关关着时一个字段都不写。
+##   godot --headless --path game res://tests/boss_pose_test.tscn -- [--only=path,bishop+archon] [--secs=10] [--gap=2.4] [--table] [--theme=sami]
+## 全部通过时打印 "BOSS POSE failures=0"。
+const Bal = preload("res://scripts/core/balance.gd")
+const A = preload("res://scripts/art.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
+const DT := 1.0 / 30.0
+const TYPES := {
+	"deep_sea": ["path", "bishop+archon", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"],
+	"sami": ["blade", "wanderer", "shaman", "shaman2", "vine", "vine2", "will", "lead", "cresson", "khan+lion", "lion+khan"],
+}
+var g
+var failures := 0
+var secs := 10.0
+var gap := 2.4
+var table := false
+var recs := {}    # Boss id → [[时刻, 帧条, 格, 查不了的原因], …]
+var hits := {}    # Boss id → [{t, l 时间表, wind 起手多长（0 = 没有起手）, own 脚本点名的, n 招名}, …]
+var tally := {}   # 类型 → [准时查了几下, 不抢拍, 不重播]
+
+
+func _ready() -> void:
+	var theme := "deep_sea"
+	var types: Array = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--theme="): theme = a.substr(8)
+		if a.begins_with("--only="): types = Array(a.substr(7).split(","))
+		if a.begins_with("--secs="): secs = float(a.substr(7))
+		if a.begins_with("--gap="): gap = float(a.substr(6))
+		if a == "--table": table = true
+	var all := types.is_empty()
+	if all:
+		types = TYPES[theme]
+	Cfg.character_id = "mizuki"
+	AudioServer.set_bus_mute(0, true)
+	g = load("res://game.tscn").instantiate()
+	add_child(g)
+	await get_tree().process_frame
+	g.set_process(false)
+	g.state = g.S.PLAY
+	g.mode = g.Mode.PLAY
+	g.panel.hide()
+	g.zone_frozen = true
+	g.zone_state = 3
+	g.zone_c = Vector2.ZERO
+	g.zone_next_c = Vector2.ZERO
+	g.zone_r = 650.0
+	g.zone_next_r = 650.0
+	Bal.run_over({"render/boss_pose_sync": 0.0})
+	_run(types[0], 0, 6.0)
+	_ck(g.bosses.all(func(e): return not e.has("struck") and not e.has("pose_q")), "开关关着：不写 struck / pose_q")
+	Bal.run_over({"render/boss_pose_sync": 1.0})
+	_static(theme)
+	for t in types:
+		var acts: int = 3 if g.spawner.is_final_boss_type(str(t).get_slice("+", 0)) else 2
+		for act in acts:
+			_run(str(t), act, secs)
+			_check(act)
+			await get_tree().process_frame
+	for k in tally:
+		print("  %s：准时 %d 下、不抢拍 %d 下、不重播 %d 下" % [k, tally[k][0], tally[k][1], tally[k][2]])
+		_ck(tally[k][0] >= 3, "%s 至少查到 3 下出手" % k)
+	Bal.run_over({})
+	print("BOSS POSE failures=%d" % failures)
+	g.queue_free()
+	await get_tree().process_frame
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _ck(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL ", what)
+
+
+## 表本身：写到的帧条都在，格号不越界
+func _static(theme: String) -> void:
+	for tb in BossPose.STRIP:
+		for k in BossPose.STRIP[tb]:
+			var v = BossPose.STRIP[tb][k]
+			var strip: String = tb + "_" + str(v[0] if v is Array else v)
+			_ck(not A.enemy_redraw(strip).is_empty() and g.world._lazy_tex(strip) != null, "STRIP 里的 %s 有登记、贴图读得到" % strip)
+	for strip in BossPose.CUT:
+		if strip.begins_with("e_sami_") and theme != "sami":
+			continue
+		var rd: Dictionary = A.enemy_redraw(strip)
+		var c: Array = BossPose.CUT[strip]
+		_ck(not rd.is_empty() and int(c[0]) < int(rd.get("frames", 0)) and int(c[1]) <= int(c[0]) and int(c[1]) >= 0, "CUT 里的 %s %s 在帧数以内" % [strip, str(c)])
+
+
+func _run(kind: String, act: int, dur: float) -> void:
+	g.t = 100.0
+	for l in [g.warns, g.enemies, g.fx, g.ebullets, g.bai.finals.hazards]:
+		l.clear()
+	g.bai.token_owner = null
+	g.rng.seed = 271027 + act
+	g.rng_enemy.seed = 271027 + act
+	seed(271029 + act)
+	recs.clear()
+	hits.clear()
+	g.bosses = []
+	for one in kind.split("+"):
+		var e: Dictionary = g.spawner.new_enemy(one, Vector2(-80 * g.bosses.size(), 40 * g.bosses.size()))
+		e.age = 20.0
+		g.enemies.append(e)
+		g.bosses.append(e)
+		recs[e.id] = []
+		hits[e.id] = []
+	var boss: Dictionary = g.bosses[0]
+	if g.bosses.size() > 1:
+		boss.partner = g.bosses[1]
+		g.bosses[1].partner = boss
+	g.boss = boss
+	if g.spawner.is_final_boss_type(boss.type):
+		g.final_boss = boss
+	for e in g.bosses:
+		if act > 0 or e.type in ["ishar", "izumik"]:
+			g.bai.setup_preview_phase2(e)
+		if act > 0:
+			e.gates_passed = act
+			g.bai.boss(e.type).on_gate(e)
+		e.invuln = false
+		e.friendly = false
+	var h = g.bai.boss(boss.type)
+	var moves: Array = h.demo_moves(boss)
+	var every := int(gap / DT)   # 每隔 gap 秒点名放一招，其余时间走正式 AI
+	var seen := {}
+	for i in maxi(int(dur / DT), every * (moves.size() + 1) if dur >= secs else 0):
+		if i % every == every / 2 and i / every < moves.size():
+			h.force_move(boss, str(moves[i / every]), (g.ppos - boss.pos).normalized(), boss.pos.distance_to(g.ppos))
+		var due := {}   # 上一步还挂着的预警：Boss id → [[结算时刻, 总长], …]
+		for w in g.warns:
+			if w.owner is Dictionary and hits.has(w.owner.get("id")) and not w.done:
+				for o in [w.owner, w.get("b_owner")]:
+					if o is Dictionary and hits.has(o.get("id")):
+						due.get_or_add(o.id, []).append([g.t + float(w.dur) - float(w.t), float(w.dur) - float(w.get("tell_after", 0.0))])
+		g.invuln = 999.0
+		g.ppos = Vector2.from_angle(PI * 0.15 + i * DT * 105.0 / 260.0) * Vector2(260.0, 220.0)
+		g.t += DT
+		for e in g.bosses:
+			e.hp = e.maxhp * [0.8, 0.55, 0.3][act]
+			e.stun = 0.0
+		g.enemies_sys.build_grid()
+		g.enemies_sys.update(DT)
+		g.shots.step(DT)
+		g.tele.update_warns(DT)
+		g.enemies_sys.update_status(DT)
+		g.vfx.update(DT)
+		g.fx = g.fx.filter(func(f): return f.life > 0.0)
+		g.ebullets = g.ebullets.filter(func(b): return b.life > 0.0)
+		for e in g.bosses:
+			if e.pos.distance_squared_to(e.get("dpos", e.pos)) > 0.04:   # 和 world._draw_enemy_full 同一句：在走路
+				e.mv_until = g.t + 0.2
+			e.dpos = e.pos
+			_note(e, due.get(e.id, []), seen)
+
+
+## 记这一步：身体画哪一格、有没有东西刚打出来
+func _note(e: Dictionary, due: Array, seen: Dictionary) -> void:
+	var why := ""
+	for q in ["dead", "coma", "gate_hold", "invuln"]:
+		if e.get(q, false): why = q
+	for q in ["stun", "break_t"]:
+		if float(e.get(q, 0.0)) > 0.0: why = q
+	if g.t < float(e.get("transform_until", -1.0)): why = "transform"
+	var p: Dictionary = g.world._vis_anim(e)
+	if not p.is_empty():
+		why = "vis"
+	elif BossPose.on():
+		p = g.world.boss_pose_now(e)
+		if not p.is_empty() and p.name in ["e_knight_charge_form", "e_izumik_root_begin", "e_izumik_root_loop"] or e.has("stake_cast") and str(e.stake_cast.get("stage", "")) != "wind":
+			why = "held"   # 一直保持的姿势（冲着、扎着）
+	recs[e.id].append([g.t, str(p.get("name", "")), int(p.get("frame", 0)), why])
+	var tb: String = BossPose.base(e)
+	var la = e.get("struck")
+	if la is Dictionary and not seen.has([e.id, la.rel]):
+		seen[[e.id, la.rel]] = true
+		var wind := BossPose.PRE if str(la.act) == "shoot" else 0.0
+		for d in due:
+			if absf(float(d[0]) - float(la.rel)) < 0.06:
+				wind = maxf(wind, float(d[1]))
+		hits[e.id].append({"t": float(la.rel), "l": BossPose.line_of(tb, la), "wind": wind, "own": false, "n": "%s·%s" % [str(e.get("move_name", "")), str(la.act)]})
+	for sp in e.get("pose_q", []):
+		if float(sp.rel) <= g.t and not seen.has([e.id, sp.rel, "own"]):
+			seen[[e.id, sp.rel, "own"]] = true
+			var l: Dictionary = BossPose.line(tb + "_" + str(sp.act)) if sp.has("act") else {}
+			hits[e.id].append({"t": float(sp.rel), "l": l if not l.is_empty() else BossPose.line_of(tb, {}), "wind": float(sp.rel) - float(sp.t0), "own": true,
+				"hold": float(sp.get("hold", 0.0)), "n": "%s·点名 %s" % [str(e.get("move_name", "")), str(sp.get("act", ""))]})
+
+
+func _check(act: int) -> void:
+	for e in g.bosses:
+		var l: Array = []
+		var raw: Array = hits[e.id]
+		raw.sort_custom(func(a, b): return a.t < b.t)
+		for x in raw:   # 同一刻（0.1 秒内）的并成一下，听脚本点名的
+			if not l.is_empty() and x.t - l[-1].t < 0.1:
+				if x.own and not l[-1].own:
+					l[-1] = x
+				continue
+			l.append(x)
+		var n: Array = tally.get_or_add(e.type, [0, 0, 0])
+		for i in l.size():
+			var x: Dictionary = l[i]
+			if x.l.is_empty():
+				continue
+			var hf: Array = x.l.f[0]   # 出手格
+			for q in x.l.f:
+				if float(q[3]) <= float(x.l.at) + 0.0001:
+					hf = q
+			var before: float = x.t - l[i - 1].t if i > 0 else x.t - 100.0
+			var after: float = l[i + 1].t - x.t if i + 1 < l.size() else recs[e.id][-1][0] - x.t
+			var near: Array = recs[e.id].filter(func(r): return absf(r[0] - x.t) <= 0.45)
+			if near.any(func(r): return r[3] != "" and r[0] - x.t < 0.3 and r[0] - x.t > -0.3) or before < BossPose.CHAIN + 0.05 or after < 0.12:
+				continue
+			var tag := "%s %d幕 %s（%.2f 秒，起手 %.2f，前一下 %.2f 后一下 %.2f）" % [e.type, act + 1, x.n, x.t, x.wind, before, after]
+			var trail := " ".join(near.map(func(r): return "%+.2f:%s#%d" % [r[0] - x.t, str(r[1]).trim_prefix(e.tex), r[2]]))
+			var at_hit := func(r): return r[1] == hf[0] and r[2] == hf[2]
+			n[0] += 1
+			var ok: bool = near.any(func(r): return absf(r[0] - x.t) < 0.105 and at_hit.call(r))
+			_ck(ok, "准时：" + tag)
+			if table or not ok:
+				print("    ", trail)
+			var held: float = float(l[i - 1].get("hold", 0.0)) if i > 0 else 0.0   # 上一招的手还伸着（弹幕没放完）：这中间的普通弹不另外起手
+			if x.wind >= 0.45 and before >= held + 1.0:
+				n[1] += 1
+				ok = not near.any(func(r): return r[0] - x.t < -0.105 and r[0] - x.t > -0.25 and at_hit.call(r))
+				_ck(ok, "不抢拍：" + tag)
+				if not ok:
+					print("    ", trail)
+			if after >= 1.0:
+				n[2] += 1
+				ok = not near.any(func(r): return r[0] - x.t > 0.105 and r[0] - x.t < 0.28 and r[1] == hf[0] and r[2] < hf[2])
+				_ck(ok, "不重播：" + tag)
+				if not ok:
+					print("    ", trail)

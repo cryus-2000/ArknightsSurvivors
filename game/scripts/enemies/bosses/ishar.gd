@@ -417,7 +417,7 @@ func _unlink(o: Dictionary) -> void:
 ## 三幕「回声」：被拆掉的连线海嗣原地留一个音圈，1.0 秒后爆开（r60，e.dmg × 0.4 真伤）
 func _echo_ring(e: Dictionary, pos: Vector2) -> void:
 	_warn(e, "circle", 1.0, {"pos": pos, "r": 60.0, "act": "ishar_strike", "true": true, "name": "", "col": COL,
-		"dmg": e.dmg * Bal.v("boss/ishar_echo_ring_mult", 0.4), "cancel_dead": true, "lock": false})
+		"dmg": e.dmg * Bal.v("boss/ishar_echo_ring_mult", 0.4), "cancel_dead": true, "lock": false, "pose": false})
 
 
 ## 二幕「濒死强化」的泪（歌眼）：bone 底子换泪的贴图，血量 = 她最大生命 × ishar_eye_hp（0.025），主轴目标；每 6 秒与她之间「共鸣」直线结算
@@ -432,7 +432,7 @@ func _eye_step(e: Dictionary) -> void:
 		var v: Vector2 = e.pos - o.pos
 		_warn(e, "line", 1.0, {"pos": o.pos, "ang": v.angle(), "len": v.length(), "wid": 13.0, "act": "ishar_echo", "true": true,
 			"name": "共鸣" if is_same(o, eyes[0]) else "", "col": COL, "kp": "ishar", "kp_k": 2.0,
-			"dmg": e.dmg * Bal.v("boss/ishar_echo_mult", 0.6), "cancel_dead": true, "source": o, "lock": false})
+			"dmg": e.dmg * Bal.v("boss/ishar_echo_mult", 0.6), "cancel_dead": true, "source": o, "lock": false, "pose": false})   # 歌眼自己放的，身体不动
 
 
 func _eyes_spawn(e: Dictionary) -> void:

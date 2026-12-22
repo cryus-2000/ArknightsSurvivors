@@ -38,7 +38,6 @@ const BG_QUIET := 1.5      # §19 #3 背景弹让路的余量
 ## 旋钮 boss/twin_pose 缺省 0 = 全部共用攻击条（现状）；冲阵 / 天途的举刀发令跟着骑兵样张（boss/khan_cavalry）一起开。只换画面，判定和时刻不动。
 ##   哈兰：attack 转身横斩（鞭扫、战意鞭笞、支援）；command 举刀 → 挥平指前（冲阵、天途、纵马、对决、鞭梢、开场对撞）；conquer 征服三段
 ##   路加：command 举剑 → 指前（王令、对决、开场对撞）；cast 举手握拳（历盘、沙漏、逆历、万历、支援）；edict 敕令三段；blink_out / blink_in 瞬身
-const BossPose = preload("res://scripts/render/boss_pose.gd")
 
 
 func _acts() -> bool:

@@ -503,7 +503,7 @@ func stake_cast_step(e: Dictionary, dir: Vector2, ready: bool) -> bool:
 	var throwing: bool=e.get("stakes_seeded",false)
 	var target: Vector2=g.combat.arena_clamp(e.pos+dir*(240.0 if throwing else 45.0),110.0)
 	e.fx=dir.x
-	var w: Dictionary=_warn(e,"circle",1.0,{"act":"knight_seed","name":"掷枪布柱" if throwing else "插枪布柱","pos":target,"r":34.0,"dmg":0.0,"cancel_dead":true,"col":Color(.48,.65,.72)})
+	var w: Dictionary=_warn(e,"circle",1.0,{"act":"knight_seed","name":"掷枪布柱" if throwing else "插枪布柱","pos":target,"r":34.0,"dmg":0.0,"cancel_dead":true,"col":Color(.48,.65,.72),"strip":"attack" if throwing else "plant"})
 	e.stake_cast={"stage":"wind","warning":w,"throw":throwing,"target":target,"phase":e.phase,"at":g.t,"face":e.fx}
 	return true
 
@@ -656,8 +656,8 @@ func _leap_step(e: Dictionary, dt: float, dir: Vector2) -> bool:
 	e.kn_leap_at = g.t + Bal.v("boss/knight_leap_cd", 12.0)
 	e.kn_hug = 0.0
 	e.wind = maxf(float(e.wind), LEAP_CROUCH + LEAP_AIR)
-	e.pose = LEAP_CROUCH
-	e.pose_max = LEAP_CROUCH
+	BossPose.old(e, LEAP_CROUCH)
+	pose(e, LEAP_CROUCH, "charge", {"hold": LEAP_AIR, "fx": (best - e.pos).x})   # 压低 → 起跳，跳着的时候枪一直端着
 	# 落点预告：无伤低亮圈（样式 0），只告诉玩家它要落在哪
 	_warn(e, "circle", LEAP_CROUCH + LEAP_AIR, {"pos": best, "r": 64.0, "act": "knight_leap", "name": "", "col": ICE, "dmg": 0.0})
 	g.vfx.sparks(e.pos, away, Color(0.8, 1.0, 1.4), 10, 140.0)

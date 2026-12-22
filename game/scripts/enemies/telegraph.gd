@@ -7,6 +7,7 @@ const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const KP_LIFE := 0.25   # Boss 激光画面总长（秒）：判定在结算那一刻已结束，画面 ≤ 0.25 秒收完（用户 10-26「打完之后消失的很慢」；原 Kanpelle 0.42、缺图光束 0.4–0.55）
 const UI = preload("res://scripts/ui.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")   # 只写画面字段：出招动作跟着预警走（docs/452 §3）
 
 var g  # Game (Node2D)
 
@@ -120,8 +121,7 @@ func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary
 		g.bai.claim_token(e, g.t + w.dur + 0.6)
 	if w.lock:
 		e.wind = maxf(e.get("wind", 0.0), w.dur)
-		e.pose = w.dur + 0.3
-		e.pose_max = w.dur + 0.3
+		BossPose.old(e, w.dur + 0.3)
 	if w.name != "":
 		# 招式名进 Boss 血条的副标题行，不再头顶浮字（docs/38 §1.15，hud.gd 读 move_name / move_t）
 		e["move_name"] = w.name
@@ -339,8 +339,8 @@ func _resolve(w: Dictionary) -> void:
 		Sfx.play_cue("beam", e.type, "hit")
 	if e.boss:
 		# 预警结束后明确重新起攻击动作，而不是沿用蓄力末帧。
-		e.pose = 0.35
-		e.pose_max = 0.35
+		BossPose.old(e, 0.35)
+		BossPose.hit(e, g.t, w)
 	# 出手事件（给画面层画攻击特效用，界面与美术读）：动作、形状、位置、朝向、范围、时刻
 	e.last_act = {"act": w.act, "shape": w.shape, "pos": w.pos, "ang": w.ang, "r": w.r, "len": w.len, "wid": w.wid, "half": w.half, "t": g.t,
 		"thrust": w.get("thrust", false), "name": w.name, "skin": w.get("skin", "")}
@@ -592,8 +592,7 @@ func _resolve(w: Dictionary) -> void:
 			e.kb_self = true
 			e.dash_dir = dv
 			e.dash_t = 0.45
-			e.pose = 0.45
-			e.pose_max = 0.45
+			BossPose.old(e, 0.45)
 			g.vfx.sparks(e.pos, -dv, Color(0.9, 0.9, 1.0), 10, 200.0)
 			Sfx.play("swing", -4.0, 0.5)
 		"stab":
@@ -602,8 +601,7 @@ func _resolve(w: Dictionary) -> void:
 			e.kb_self = true
 			e.dash_dir = dv
 			e.dash_t = 0.2
-			e.pose = 0.25
-			e.pose_max = 0.25
+			BossPose.old(e, 0.25)
 			g.fx.append({"kind": "tracer", "a": w.pos, "b": w.pos + dv * w.len, "life": 0.22, "max": 0.22, "col": c, "wid": w.wid})
 			Sfx.play("swing", -6.0, 0.7)
 			warn_damage(w)
