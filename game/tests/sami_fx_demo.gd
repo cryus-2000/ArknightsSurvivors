@@ -1090,8 +1090,50 @@ func _pounce_gate_check() -> int:
 	return 1
 
 
+## 木裂连冲（自我泯灭 / 追迹）：预警画的起点 = 出手那一刻身体所在处（协调人 12-22：第 2 段起原来按还在滑的身体画，差 180–300 px）。
+## 两招各走一遍真的位移，逐段比；30 帧一步的取整误差约 17 px，差 24 以上算不合格。返回失败数
+func _lunge_check() -> int:
+	var sc = g.bai.boss("lead")
+	var fails := 0
+	for nm in ["自我泯灭", "追迹"]:
+		g.warns.clear()
+		var e: Dictionary = g.spawner.new_enemy("lead", O + Vector2(-220, 0))
+		e["gates_passed"] = 1
+		e["gates"] = []
+		e["demo_hold"] = true
+		e["busy_t"] = 1e9
+		g.enemies.append(e)
+		g.bosses.append(e)
+		g.ppos = O + Vector2(180, 40)
+		if nm == "追迹":
+			sc._track(e, Vector2.RIGHT, 400.0)
+		else:
+			sc._annihilate(e)
+		var gap: Array = []
+		for i in int(4.5 / DT):
+			g.t += DT
+			g.hp = g.max_hp
+			g.ppos = O + Vector2.from_angle(0.2 + float(i) * DT * 0.7) * 190.0
+			g.enemies_sys.build_grid()
+			g.enemies_sys.update(DT)
+			var p: Vector2 = e.pos
+			var live: Array = g.warns.filter(func(w): return is_same(w.owner, e) and str(w.act) == "stab" and not w.done)
+			g.tele.update_warns(DT)
+			for w in live:
+				if w.done:
+					gap.append(roundi(p.distance_to(w.pos)))
+		g.warns.clear()
+		g.ebullets.clear()
+		g.bosses.erase(e)
+		g.enemies.erase(e)
+		if gap.size() < 3 or int(gap.max()) > 24:
+			print("FAIL sami_lunge %s 各段「预警起点 − 出手位置」%s px（该 ≥3 段、都 ≤24）" % [nm, gap])
+			fails += 1
+	return fails
+
+
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
-## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）、木裂连冲预警起点（_lunge_check）
 func _sami_load() -> void:
 	var fails := 0
 	var dir := "res://scripts/enemies/bosses/sami/"
@@ -1121,6 +1163,7 @@ func _sami_load() -> void:
 	fails += _entangle_check()
 	fails += _shard_seed_check()
 	fails += _pounce_gate_check()
+	fails += _lunge_check()
 	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
 
 

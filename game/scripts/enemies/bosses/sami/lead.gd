@@ -246,8 +246,8 @@ func _annihilate(e: Dictionary) -> void:
 	pose(e, 0.75)
 	for k in n:
 		later(e, 0.15 + 0.75 * k, func():
-			var w := w_stab(e, (g.ppos - e.pos).angle(), clampf(e.pos.distance_to(g.ppos) + 80.0, 200.0, 460.0), 60.0, 0.6, 0.20, "")
-			var from: Vector2 = e.pos
+			var from: Vector2 = _slide_to(e, 0.6)   # 第 2 段起身体还在滑：起点、角度、长度都按出手那一刻的位置算
+			var w := w_stab(e, (g.ppos - from).angle(), clampf(from.distance_to(g.ppos) + 80.0, 200.0, 460.0), 60.0, 0.6, 0.20, "", {"pos": from})
 			w.cb = func(ww):
 				var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 				# 12-03 弹密度：沿冲线 4 处 × 两侧 8 枚小弹 → 中段 1 处两侧各 2 枚一股（共 4 枚中档）
@@ -259,6 +259,17 @@ func _annihilate(e: Dictionary) -> void:
 	if act_i(e) >= 3:
 		for s in e.stops:
 			s.gone = true
+
+
+## 连冲（自我泯灭 / 追迹）第 2 段起：上一段冲完才 0.15 秒就画下一段的预警，身体还在滑，到出手时又滑出 180–300 px；
+## 预警要从那时的位置画起（协调人 12-22）。v = |e.kb|，每秒减 900，dur 秒里滑 v·t − 450·t²；这段时间里停得下来就是 v² ÷ 1800
+func _slide_to(e: Dictionary, dur: float) -> Vector2:
+	var kb: Vector2 = e.get("kb", Vector2.ZERO)
+	var v: float = kb.length()
+	if v < 1.0 or not e.get("kb_self", false):
+		return e.pos
+	var t: float = minf(dur, v / 900.0)
+	return g.combat.arena_clamp(e.pos + kb / v * (v * t - 450.0 * t * t), 80.0)
 
 
 func _annihil_end(e: Dictionary) -> void:
@@ -405,9 +416,9 @@ func _track(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 func _track_step(e: Dictionary, k: int) -> void:
-	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.3 - e.pos).angle()
-	var from: Vector2 = e.pos
-	var w := w_stab(e, a, 280.0, 40.0, 0.5, 0.15, "追迹" if k == 0 else "")   # 实际 0.6（Boss 预警下限），不追踪，同跃斩
+	var from: Vector2 = _slide_to(e, 0.6)   # 同自我泯灭：按出手那一刻的位置画
+	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.3 - from).angle()
+	var w := w_stab(e, a, 280.0, 40.0, 0.5, 0.15, "追迹" if k == 0 else "", {"pos": from})   # 实际 0.6（Boss 预警下限），不追踪，同跃斩
 	if k == 0:
 		_quiet(e, 0.75 * 2.0 + 0.5 + 0.84 + 0.9 + 1.5)
 	w.cb = func(ww):
