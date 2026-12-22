@@ -297,6 +297,10 @@ func update_ebullets(dt: float) -> void:
 ## 每颗最多续 boss/arena_bullet_ext 秒（防绕圈弹永不消失）。返回 true = 本帧已在场边消失，调用方跳过后续判定。
 func _arena_fly(b: Dictionary) -> bool:
 	var out: bool = b.pos.distance_squared_to(g.zone_next_c) > g.zone_next_r * g.zone_next_r
+	if out and b.has("spill"):
+		b.life = 0.0   # 萨米招式余波（docs/448 §8.1）：带 no_extend 的弹在圈边不会停，余波弹飞到圈边就散
+		b["_die"] = "expire"
+		return true
 	if b.has("_ext"):
 		if out:
 			b.life = 0.0

@@ -663,7 +663,8 @@ const BB_SHAPE := {
 ## 雪祀冰棱 _ice（小 / 中档菱形 7、大档 8.5）；藤蔓荆刺 THORN（菱形 7）、土块 CLOD（圆 6）、大档土块 CLOD_L（圆 8.5）；
 ## 意志 / 木裂是同样的老问题，脚本不动，只在这里登记（意志菱形 7 / 8、圆 6；木裂 ICE 7、ICE_L 8.5、SNOW 圆 6）
 const BB_XSHAPE := {
-	"shaman": [["diamond", 7.0], ["diamond", 8.5]], "shaman2": [["diamond", 7.0], ["diamond", 8.5]],
+	"shaman": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]], "shaman2": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],   # 圆 6 = 余波的雪
+	"khan": [["orb", 6.0], ["orb", 8.5]],   # 余波的沙（docs/448 §8.3）
 	"vine": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]], "vine2": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]],
 	"will": [["diamond", 7.0], ["diamond", 8.0], ["orb", 6.0]], "lead": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],
 }
@@ -4885,6 +4886,13 @@ func _fin_ground(w, cv, now: float) -> void:
 						var ap: float = PI * 0.5 * float(k) + PI * 0.25
 						var q3: Vector2 = p + Vector2(cos(ap), sin(ap) * gy) * 10.0
 						w.tb_poly(PackedVector2Array([p, q3 + Vector2(cos(ap - 0.6), sin(ap - 0.6) * gy) * 8.0, p + Vector2(cos(ap), sin(ap) * gy) * 22.0, q3 + Vector2(cos(ap + 0.6), sin(ap + 0.6) * gy) * 8.0]), Color(LIL[1], 0.35))
+				# 花印（招式余波的回声，docs/448 §8.2）：要开花的地方先留几片低亮花瓣，0.25 秒长出来，开花后 0.25 秒淡掉
+				for mk in e.get("spill_marks", []):
+					var mu: float = clampf((now - float(mk.t0)) / 0.25, 0.0, 1.0)
+					var mf: float = clampf((float(mk.t1) + 0.25 - now) / 0.25, 0.0, 1.0)
+					for q4 in mk.pts:
+						for k in 3:
+							_petal_dim(w, (q4[0] as Vector2) + Vector2(cos(float(q4[1]) + 2.1 * k), sin(float(q4[1]) + 2.1 * k) * gy) * 5.0, float(q4[1]) + 2.1 * float(k), (26.0 if k == 0 else 18.0) * mu, gy, 0.75 * mf)
 				var tb = e.get("tomb")
 				if tb is Dictionary:
 					# 花墓：r180 一片淡紫花海（低亮度），中间巨花另画在顶层

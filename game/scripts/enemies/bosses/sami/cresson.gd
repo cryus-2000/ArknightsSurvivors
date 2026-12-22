@@ -73,6 +73,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_hex(e, dt)
 	_tick_tomb(e, dt)
 	_tick_devs(e)
+	_tick_spill(e)
 	# 空中不出招；错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
 	if not e.has("jump") and _offbeat(e):
 		pick(e, ready, dir, dist)
@@ -155,6 +156,8 @@ func _land(e: Dictionary) -> void:
 		e.land_warned = true   # 12-22 docs/448 B9：后两跳的落点圈 _triple_go 已一起画好（原来这里清掉 land_warned，_tick_jump 又补一个 2.7 秒普通圈，落地 0.8 秒后同一点再结算一次）
 	else:
 		var tri_end: bool = e.has("tri_q")
+		if tri_end:
+			e["tri_end"] = true   # 三跳的第 3 次落地：余波多开一层（下面 _land_spill 读完就清）
 		e.erase("tri_q")   # 三跳用完就清（原来空数组留着，之后每次落地圈都带三跳的轻震）
 		e.blink_t = g.t + _gap(e)
 		if e.get("echo", false) and not tri_end:
@@ -162,6 +165,9 @@ func _land(e: Dictionary) -> void:
 			if int(e.echo_n) >= 2:
 				_tri_go(e)   # 12-22 docs/448 B11：回荡段「2 普 1 三」
 	var land: Vector2 = e.pos
+	if spill_x(e) > 0.0:
+		_land_spill(e, e.has("tri_end"))
+	e.erase("tri_end")
 	later(e, 0.5, _implode.bind(e, land))
 	later(e, 1.2, func():
 		for k in 2:
@@ -180,6 +186,140 @@ func _next_cp(cpi: int, prev: int) -> int:
 		if c != prev:
 			return c
 	return nx
+
+
+## ---- 招式余波（docs/448 §8.2，协调人 12-22；缺省关，见 sami_boss.spill）：花瓣顺着线斜飞、打旋。
+## 一片：沿 base 出去，先往 s 侧偏 50°，0.8 秒里再卷回 base 的方向
+func _petal(e: Dictionary, mv: String, p: Vector2, base: float, s: float, spd: float, tier: int, stay: float, o := {}) -> void:
+	spill(e, mv, p, base + s * 0.9, spd, tier, stay, {"turn": -s * 1.0, "turn_until": SPILL_HOLD + 0.8}.merged(o, true))
+
+
+## 从一点旋出去的几簇：dirs 各簇朝向，每簇是一小团（不排成环、不排成一条臂），径向偏 35° 出去再卷回来；sw = 打旋方向
+const BLOB := [Vector2(0, 0), Vector2(23, 7), Vector2(7, -24), Vector2(-20, 14), Vector2(30, -20), Vector2(4, 30)]
+const BLOB_L := [Vector2(-34, 0), Vector2(-9, -14), Vector2(-7, 15), Vector2(16, -13), Vector2(18, 12), Vector2(42, 2)]   # 一簇 5–6 片大瓣：窄长、尖朝外，像一整片花瓣
+
+
+func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: float, r1: float, v0: float, v1: float, tier: int, stay: float, sw: float) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var bs: float = 1.3 if tier >= 2 else 1.0   # 2 档的瓣大，放疏了才看得出一瓣一瓣
+	for i in dirs.size():
+		var a: float = float(dirs[i])
+		var cnt: int = n / dirs.size() + (1 if i < n % dirs.size() else 0)
+		var cc: Vector2 = c + Vector2.from_angle(a) * rng.randf_range(r0, r1)
+		var v: float = rng.randf_range(v0, v1)
+		var sh: Array = BLOB_L if tier >= 2 and cnt > 4 else BLOB
+		for j in cnt:
+			var q: Vector2 = cc + ((sh[j % sh.size()] as Vector2).rotated(a) + Vector2.from_angle(a) * 34.0 * float(j / sh.size())) * bs
+			spill(e, mv, q, a + sw * 0.6 + rng.randf_range(-0.12, 0.12), v * rng.randf_range(0.9, 1.1), tier, stay, {"turn": -sw * 0.9, "turn_until": SPILL_HOLD + 0.8})
+
+
+## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
+## tri = 三跳的第 3 次落地，0.6 秒后再开一层：从第一层的空当里出，等第一层飞开再接上，看得清是两层
+func _land_spill(e: Dictionary, tri: bool) -> void:
+	var p: Vector2 = e.pos
+	var dense: bool = e.get("echo", false) or act_i(e) >= 2
+	var ina: float = (center(e) - p).angle()
+	var sw: float = 1.0 if int(e.ord_i) % 2 == 0 else -1.0
+	var d1: Array = spill_dirs(p, ina, 1.9, 4, 0.87)
+	_bloom_out(e, "落击", p, d1, spill_n(e, 14), 70.0, 105.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)
+	if tri:
+		later(e, 0.6, func():
+			d1.sort()
+			var d2: Array = [float(d1[0]) - 0.5]   # 第一层每两簇的正中，加上最边上那簇的外侧
+			for i in d1.size() - 1:
+				d2.append((float(d1[i]) + float(d1[i + 1])) * 0.5)
+			_bloom_out(e, "三跳", p, d2.map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 60.0, 80.0, 80.0, 120.0, 2, 2.4, -sw))
+	if dense:
+		return
+	var pp: Vector2 = e.prev_pos
+	var dirs: Array = spill_dirs(pp, (center(e) - pp).angle(), 1.9, 3, 1.0)
+	_mark(e, dirs.map(func(a): return [pp + Vector2.from_angle(float(a)) * 62.0, float(a) - sw * 0.6]), 0.8)
+	later(e, 0.8, func(): _bloom_out(e, "落击·回声", pp, dirs.map(func(a): return spill_aside(pp, float(a))), spill_n(e, 12), 50.0, 80.0, 90.0, 125.0, 1, 2.2, -sw))
+
+
+## 花印：地上先留几片低亮花瓣，dur 秒后那里开花（mech_fx 地面层画；只画）。pts = [[点, 朝向], …]
+func _mark(e: Dictionary, pts: Array, dur: float) -> void:
+	if not e.has("spill_marks"):
+		e["spill_marks"] = []
+	e.spill_marks.append({"pts": pts, "t0": g.t, "t1": g.t + dur})
+
+
+## 双击：线结算时每侧 2–3 簇花瓣剥开、再卷回顺线飞；一幕瞄队长那条 0.8 秒后回声一次（换到空着的位置，先留印，反向打旋）。
+## 两条线常常只差十来度（队友就在队长旁边）：瞄队友那条离队长 <220 时只往背着队长的一侧剥，不然队长从自己那条线往外跑，正好穿过它的花瓣
+func _double_spill(e: Dictionary, ww: Dictionary, lead_line: bool) -> void:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var echo: bool = e.get("echo", false)
+	var a: float = float(ww.ang)
+	var p0: Vector2 = ww.pos
+	var p1: Vector2 = p0 + Vector2.from_angle(a) * (560.0 if echo else float(ww.len))   # 回荡段每分钟 16 次，只留近处
+	var n: int = 8 if echo else (18 if act_i(e) == 0 else 16)
+	var sides: Array = [1.0, -1.0]
+	var off: float = (g.ppos - p0).dot(Vector2.from_angle(a).orthogonal())
+	if not lead_line and absf(off) < 220.0:
+		sides = [-1.0 if off >= 0.0 else 1.0]
+	for q in spill_line(p0, p1, spill_n(e, n), 14.0, sides):
+		_petal(e, "双击", q[0], float(q[2]), -float(q[1]), rng.randf_range(95.0, 125.0), 1, 2.0 if echo else 2.2)   # 侧 +1 在线的逆时针那边（orthogonal），往外要取负
+	if echo or act_i(e) != 0 or not lead_line:
+		return
+	var pts: Array = spill_line(p0, p1, spill_n(e, 16), 26.0, [1.0, -1.0], 0.5 / 3.0)
+	_mark(e, pts.map(func(q): return [q[0], float(q[2]) - float(q[1]) * 0.5]), 0.8)
+	later(e, 0.8, func():
+		for q in pts:
+			_petal(e, "双击·回声", q[0], float(q[2]) + PI, float(q[1]), rng.randf_range(90.0, 115.0), 1, 2.2))
+
+
+## 回荡：环带推过去，身后每隔约 80 留一簇，慢速切向打旋；簇心离队长 ≥120、离前面的簇 ≥120
+func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
+	var k: int = int(b.get("sk", 0))
+	if k >= 6 or fr < 130.0 + 80.0 * float(k):
+		return
+	b["sk"] = k + 1
+	var tot: int = spill_n(e, int(b.sn))
+	var cnt: int = tot / 6 + (1 if k < tot % 6 else 0)
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var got: Array = b.get("sp", [])
+	var r: float = fr - 45.0
+	for t in 40:
+		var a: float = rng.randf() * TAU
+		var c: Vector2 = (b.c as Vector2) + Vector2.from_angle(a) * r
+		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0):
+			continue
+		got.append(c)
+		var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
+		var v: float = rng.randf_range(48.0, 68.0)
+		for j in cnt:
+			spill(e, "回荡", c + (BLOB[j % BLOB.size()] as Vector2).rotated(a), a + sw * (PI * 0.5) + rng.randf_range(-0.15, 0.15), v * rng.randf_range(0.9, 1.1), 1, 2.2, {"turn": sw * 0.9, "turn_until": 1.8})
+		break
+	b["sp"] = got
+
+
+## 播种 / 播种·环：一圈落下，花瓣从圈沿旋着飘出去
+func _sow_spill(e: Dictionary, mv: String, c: Vector2, n: int, nc: int, stay: float) -> void:
+	var sw: float = 1.0 if g.rng_enemy.randf() < 0.5 else -1.0
+	_bloom_out(e, mv, c, spill_dirs(c, (center(e) - c).angle(), 2.4, nc, 1.6), spill_n(e, n), 38.0, 52.0, 92.0, 128.0, 1, stay, sw)
+
+
+## 阖眼那段（起手到爆开后 2.6 秒）稳定场是队长躲的地方：余波花瓣碰到开着的场（r170）就散（docs/448 §8.1「不堵路」）。
+## 回荡段的场一直轮流开着、不是躲招用的，不挡。顺带清掉开完的花印
+func _tick_spill(e: Dictionary) -> void:
+	if e.has("spill_marks"):
+		e.spill_marks = (e.spill_marks as Array).filter(func(m): return g.t < float(m.t1) + 0.3)
+	if spill_x(e) <= 0.0 or g.t > float(e.get("eye_t", -1.0)):
+		return
+	var fs: Array = []
+	for d in e.get("devs", []):
+		if float(d.field) > g.t:
+			fs.append(d.pos)
+	if fs.is_empty():
+		return
+	var fr: float = _fk(e, "field_r", 170.0)
+	for b in g.ebullets:
+		if b.life > 0.0 and b.has("spill") and int(b.get("source_id", -1)) == int(e.id):
+			for q in fs:
+				if (b.pos as Vector2).distance_squared_to(q) < fr * fr:
+					b.life = 0.0
+					b["_die"] = "expire"
+					break
 
 
 ## ---- 设施
@@ -331,6 +471,9 @@ func _double_from(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
 	w1.pos = p
 	var w2 := w_line(e, (t2 - p).angle(), 1000.0, 22.0, 0.7, pct, "", {"lock": false, "mv": nm})
 	w2.pos = p
+	if spill_x(e) > 0.0:
+		w1.cb = func(ww): _double_spill(e, ww, true)
+		w2.cb = func(ww): _double_spill(e, ww, false)
 
 
 ## 播种（11-28 改）：2 簇 × 2 圈（r45，1.0 / 0.64）。每簇第一圈追踪队长 0.36 秒，第二圈落在第一圈旁 60–70 处、晚 0.2 秒；
@@ -359,7 +502,7 @@ func _sow_one(e: Dictionary, first: bool) -> void:
 				p = cand
 				break
 	var w := w_circle(e, p, 45.0, 1.0, 0.12, "播种" if first else "", x.merged({"mv": "播种"}))
-	w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 6.0)
+	w.cb = _sow_done.bind(e)
 	if e.has("sow_ws"):
 		e.sow_ws.append(w)
 	later(e, 0.2, func():
@@ -376,9 +519,15 @@ func _sow_one(e: Dictionary, first: bool) -> void:
 			if md >= SOW_GAP:
 				break
 		var w2 := w_circle(e, p2, 45.0, 1.0, 0.12, "", {"lock": false, "mv": "播种"})
-		w2.cb = func(ww2): _nursery_merge(e, ww2.pos, 50.0, 6.0)
+		w2.cb = _sow_done.bind(e)
 		if e.has("sow_ws"):
 			e.sow_ws.append(w2))
+
+
+func _sow_done(ww: Dictionary, e: Dictionary) -> void:
+	_nursery_merge(e, ww.pos, 50.0, 6.0)
+	if spill_x(e) > 0.0:
+		_sow_spill(e, "播种", ww.pos, 10 if act_i(e) == 0 else 12, 2, 2.2 if act_i(e) == 0 else 2.4)
 
 
 ## 花瓣风（11-28 改成苗圃蔓延）：身前 90°、r480 里它的苗圃 0.8 秒后一起往外长 60（封顶 150，长出来的部分就是苗圃，照样伤人）；
@@ -426,7 +575,7 @@ func _bloom(e: Dictionary, p: Vector2, nm: String) -> void:
 	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core", "mv": "回荡"})
 	if not e.has("bands"):
 		e["bands"] = []
-	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false})
+	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false, "sn": 36 if nm != "" else 30})   # sn：余波颗数（第一道 / 回声，docs/448 §8.2）
 
 
 func _band_front(b: Dictionary) -> float:
@@ -449,6 +598,8 @@ func _tick_bands(e: Dictionary) -> void:
 		if fr > 660.0:
 			continue
 		keep.append(b)
+		if spill_x(e) > 0.0:
+			_band_spill(e, b, fr)
 		if b.hit:
 			continue
 		var dv: Vector2 = g.ppos - (b.c as Vector2)
@@ -631,6 +782,7 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		w_circle(e, k.pos, 90.0, 1.2, 0.0, "阖眼" if first else "", {"lock": first, "mv": "阖眼"})
 		first = false
 	var pts: Array = ns.map(func(k): return k.pos)
+	e["eye_t"] = g.t + 1.2 + 2.6   # 这段稳定场里不进余波（_tick_spill）
 	later(e, 1.2, _close_eye_go.bind(e, pts))
 	return 1.6
 
@@ -715,7 +867,10 @@ func _sow_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			first = false
 			later(e, 0.35 * ci + rng.randf_range(0.0, 0.25), func():
 				var w := w_circle(e, p, 55.0, 1.0, 0.14, nm, {"lock": lk, "mv": "播种·环"})
-				w.cb = func(ww): _nursery_merge(e, ww.pos, 55.0, 12.0))
+				w.cb = func(ww):
+					_nursery_merge(e, ww.pos, 55.0, 12.0)
+					if spill_x(e) > 0.0:
+						_sow_spill(e, "播种·环", ww.pos, 4, 1, 2.2))
 	return 2.0
 
 

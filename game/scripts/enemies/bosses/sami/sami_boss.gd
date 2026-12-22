@@ -67,6 +67,170 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 		quiet_to(e, g.t + float(o.get("hold", 0.0)) + QUIET_TAIL)   # §19 #3 A 档：本招的弹显形放出后 1.5 秒（见 cast）
 
 
+## ---- 招式余波（docs/448 §8，协调人 12-22；缺省关）：招式结算时从结算点再出一把弹，来了就散，补威胁当量，不加常驻层。
+## 旋钮 boss/spill_x_<knob_key>（颗数倍率，缺省 0）：0 = 一颗不出、也不抽随机数，同种子结果不变；调用方先看 spill_x(e) > 0 再排 later / 挂 cb。
+## 共同规矩：只在场内出、离队长 SPILL_NEAR 以内不出；no_extend + spill 标记，最终场地里飞出圈边当帧散（shot_pool._arena_fly）；
+## 分簇、簇间净空 ≥80（SPILL_CLEAR = 80 + 弹的判定直径约 20）；单颗实打队长最大生命 SPILL_PCT。每只的飞法写在各自脚本里
+const SPILL_PCT := 0.05
+const SPILL_HOLD := 0.2
+const SPILL_NEAR := 60.0
+const SPILL_EDGE := 18.0
+const SPILL_STEP := 24.0
+const SPILL_CLEAR := 100.0
+const SPILL_FACE := 0.2618   # 圈和扇：朝队长 ±15° 不出
+
+
+func spill_x(e: Dictionary) -> float:
+	return Bal.v("boss/spill_x_" + knob_key(e), 0.0)
+
+
+func spill_n(e: Dictionary, n: int) -> int:
+	return roundi(float(n) * spill_x(e))
+
+
+## 单颗的 pct：shot() 打到人是 pct × 100 × pat_x × bul_x × dmg_x × dmg_k，这里全除回去，再按队长现在的最大生命折（pd 的 100% 按 100 点生命算）；
+## 难度档和局内涨伤（dmod / enemy_dmg_mult）照常乘在上面
+func spill_pct(e: Dictionary) -> float:
+	var t: String = str(e.type)
+	var k: float = Bal.v("boss/pat_x_" + t, 1.0) * Bal.v("boss/bul_x_" + t, 1.0) * Bal.v("boss/dmg_x_" + t, 1.0) * Bal.v("boss/sami_dmg_k", 1.0) * float(e.get("dmg_k", 1.0))
+	return SPILL_PCT * g.max_hp / 100.0 / maxf(0.01, k)
+
+
+## 出点在场内（离圈边 SPILL_EDGE 以上）；没冻结场地时不限
+func spill_in(p: Vector2, edge := SPILL_EDGE) -> bool:
+	return not g.zone_frozen or p.distance_to(g.zone_next_c) <= g.zone_next_r - edge
+
+
+## 放一颗：mv 记账用的招名，stay = 在场秒数（含显形）。返回放没放出来
+func spill(e: Dictionary, mv: String, p: Vector2, ang: float, spd: float, tier: int, stay: float, o := {}) -> bool:
+	if spill_x(e) <= 0.0 or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
+		return false
+	var o2: Dictionary = {"hold": SPILL_HOLD, "no_extend": true, "lay": "余波"}
+	o2.merge(o, true)
+	o2["life"] = maxf(0.1, stay - float(o2.hold))
+	var n0: int = g.ebullets.size()
+	shot(e, p, ang, spd, tier, spill_pct(e), o2)
+	if g.ebullets.size() == n0:
+		return false
+	var b: Dictionary = g.ebullets[g.ebullets.size() - 1]
+	b["spill"] = mv
+	b["bpct"] = SPILL_PCT
+	return true
+
+
+## a→b 落在场内（离圈边 SPILL_EDGE 以上）的那一段 [a', b']；整条在外面返回 []
+func spill_seg(a: Vector2, b: Vector2) -> Array:
+	if not g.zone_frozen:
+		return [a, b]
+	var d: Vector2 = b - a
+	var f: Vector2 = a - g.zone_next_c
+	var rr: float = g.zone_next_r - SPILL_EDGE
+	var l2: float = d.length_squared()
+	if l2 < 1.0:
+		return []
+	var h: float = f.dot(d)
+	var q: float = h * h - l2 * (f.length_squared() - rr * rr)
+	if q <= 0.0:
+		return []
+	var t0: float = clampf((-h - sqrt(q)) / l2, 0.0, 1.0)
+	var t1: float = clampf((-h + sqrt(q)) / l2, 0.0, 1.0)
+	return [a + d * t0, a + d * t1] if (t1 - t0) * sqrt(l2) > 40.0 else []
+
+
+## 一簇 n 颗的位置：以 c 为心，沿 u 每排 row 颗，多的朝 v 叠排。排里随机往中间收一点、排间错几像素，不排成格子（只往里收，簇间净空不变）
+func spill_clump(c: Vector2, u: Vector2, v: Vector2, n: int, row: int) -> Array:
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var out: Array = []
+	for i in n:
+		var in_row: int = mini(row, n - (i / row) * row)
+		out.append(c + u * (float(i % row) - float(in_row - 1) * 0.5) * SPILL_STEP * rng.randf_range(0.75, 1.0) + v * (float(i / row) * SPILL_STEP + rng.randf_range(-6.0, 6.0)))
+	return out
+
+
+## 沿线分簇：先裁到场内，每侧 2–3 簇（放不下就 1 簇），两侧错开，簇间净空 ≥80，颗数不减（簇里放不下的朝外叠排）。
+## sides = [1, -1] 两侧都出，[1] 只出一侧；shift 让整组沿线挪一段（回声换位置用）。返回 [[点, 侧, 线的方向角], …]，往哪飞由调用方定
+func spill_line(a: Vector2, b: Vector2, n: int, off: float, sides: Array = [1.0, -1.0], shift := 0.0) -> Array:
+	var sg: Array = spill_seg(a, b)
+	if sg.is_empty() or n <= 0:
+		return []
+	var u: Vector2 = (sg[1] as Vector2) - (sg[0] as Vector2)
+	var ln: float = u.length()
+	u /= ln
+	var m0: float = minf(40.0, ln * 0.1)   # 两端各让开一点，簇铺开不会伸出圈外
+	ln -= 2.0 * m0
+	var out: Array = []
+	for s in sides.size():
+		var m: int = n / sides.size() + (1 if s < n % sides.size() else 0)
+		var nc := 1
+		var row: int = clampi(int(ln * 0.4 / SPILL_STEP) + 1, 1, 4)
+		for k in [3, 2]:
+			var rw: int = int(floor((ln / float(k) - SPILL_CLEAR) / SPILL_STEP)) + 1
+			if rw >= 2 and m >= k * 2:
+				nc = k
+				row = clampi(rw, 2, 4)
+				break
+		var v: Vector2 = u.orthogonal() * float(sides[s])
+		var u0: float = 0.5 if sides.size() == 1 else (0.3 if s == 0 else 0.7)
+		for i in nc:
+			var cnt: int = m / nc + (1 if i < m % nc else 0)
+			var c: Vector2 = (sg[0] as Vector2) + u * (m0 + ln * fposmod((float(i) + u0) / float(nc) + shift, 1.0)) + v * off
+			for p in spill_clump(c, u, v, cnt, row):
+				out.append([p, float(sides[s]), u.angle()])
+	return out
+
+
+## 从一点往外开时各簇的朝向：[a0 ± half] 里随机取 nc 个，两两隔 sep 以上，不正对队长 ±15°；取不够就少几簇
+func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float) -> Array:
+	var la: float = (g.ppos - c).angle()
+	var out: Array = []
+	for t in 60:
+		if out.size() >= nc:
+			break
+		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
+		if absf(angle_difference(a, la)) >= SPILL_FACE and out.all(func(x): return absf(angle_difference(a, float(x))) >= sep):
+			out.append(a)
+	return out
+
+
+## 沿弧分簇：圆心 c、半径 r、[ang ± half] 的弧，场外的弧段和朝队长 ±15° 不用，随机取 nc 簇，簇间净空 ≥80；放不下就少几簇，颗数不减（朝外叠排）。
+## gy = 纵向压扁：扇形的边是正圆，传 1；落地圈画和判都是椭圆，传 combat.GROUND_Y。返回 [[点, 径向角, 簇号], …]，簇号沿弧从 ang − half 数起
+func spill_arc(c: Vector2, r: float, ang: float, half: float, n: int, nc: int, row := 3, gy := 1.0) -> Array:
+	var la: float = (g.ppos - c).angle()
+	var ok: Array = []   # [[弧上的角, 点], …]
+	for i in 72:
+		var a: float = ang - half + 2.0 * half * (float(i) + 0.5) / 72.0
+		var p0: Vector2 = c + Vector2(cos(a), sin(a) * gy) * r
+		if absf(angle_difference((p0 - c).angle(), la)) >= SPILL_FACE and spill_in(p0, SPILL_EDGE + 24.0):
+			ok.append([a, p0])
+	if ok.is_empty() or n <= 0:
+		return []
+	var sep: float = SPILL_CLEAR + float(row - 1) * SPILL_STEP
+	var cs: Array = []
+	for t in 60:
+		if cs.size() >= nc:
+			break
+		var x2: Array = ok[g.rng_enemy.randi_range(0, ok.size() - 1)]
+		if cs.all(func(x): return (x2[1] as Vector2).distance_to(x[1]) >= sep):
+			cs.append(x2)
+	cs.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	var out: Array = []
+	for i in cs.size():
+		var cnt: int = n / cs.size() + (1 if i < n % cs.size() else 0)
+		var q: Vector2 = cs[i][1]
+		var d: Vector2 = (q - c).normalized()
+		var far: float = float((cnt - 1) / row) * SPILL_STEP
+		for p in spill_clump(q, d.orthogonal(), d if spill_in(q + d * far, SPILL_EDGE + 6.0) else -d, cnt, row):   # 外圈放不下几排就朝里叠
+			out.append([p, ((p as Vector2) - c).angle(), i])
+	return out
+
+
+## 朝向 a 正对队长（±15° 以内）时挪到 ±17°：先定好朝向、晚一会儿才出的簇用（这段时间队长可能走到那个方向上）
+func spill_aside(c: Vector2, a: float) -> float:
+	var la: float = (g.ppos - c).angle()
+	var d: float = angle_difference(la, a)
+	return a if absf(d) >= SPILL_FACE else la + (0.3 if d >= 0.0 else -0.3)
+
+
 func ring(e: Dictionary, c: Vector2, n: int, spd: float, tier: int, pct: float, gaps: Array = [], a0 := 0.0, o := {}) -> void:
 	for i in n:
 		var a: float = a0 + TAU * float(i) / float(n)
