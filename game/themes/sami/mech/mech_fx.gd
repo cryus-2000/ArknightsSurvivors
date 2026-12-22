@@ -87,7 +87,7 @@ var puffs: Array = []        # 顶层雾团 [p0, v, 出生 t, 寿命, 尺寸 0, 
 
 var gpuffs: Array = []       # 地面雾团（黑毯 / 呼吸 / 预警渗雾，压在单位之下）
 
-var dust_puff: Array = []    # 沙尘团（可汗冲阵马后，旋钮 boss/khan_dust）：和黑雾同一种硬边烟团，换成沙色；用到才烘
+var dust_puff: Array = []    # 沙尘贴图（可汗冲阵马后，旋钮 boss/khan_dust）：前 4 张蓬的、后 4 张碎开的；用到才烘
 
 const PUFF_MAX := 160
 
@@ -183,8 +183,8 @@ func _fog_tex(w: int, h: int, seed: int, radial: bool, c_lo := Color(0.2, 0.13, 
 	return ImageTexture.create_from_image(img)
 
 
-## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 pal[2] / 身 pal[1] / 下沿暗 pal[0]）+ 1 格描边 ol；1 纹素 = 2 世界像素
-func _smoke_tex(sz: int, seed: int, pal: Array = FOG, ol := Color(0.02, 0.01, 0.03)) -> Texture2D:
+## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 FOG[2] / 身 FOG[1] / 下沿暗 FOG[0]）+ 1 格深描边；1 纹素 = 2 世界像素
+func _smoke_tex(sz: int, seed: int) -> Texture2D:
 	var n := FastNoiseLite.new()
 	n.seed = seed
 	n.frequency = 0.16
@@ -205,11 +205,11 @@ func _smoke_tex(sz: int, seed: int, pal: Array = FOG, ol := Color(0.02, 0.01, 0.
 			var up2: bool = y > 1 and m[(y - 2) * sz + x] == 0
 			var dn: bool = y < sz - 1 and m[(y + 1) * sz + x] == 0
 			var dn2: bool = y < sz - 2 and m[(y + 2) * sz + x] == 0
-			var col: Color = pal[1]
+			var col: Color = FOG[1]
 			if up or (up2 and (x + y) % 2 == 0):
-				col = pal[2]
+				col = FOG[2]
 			elif dn or dn2:
-				col = pal[0]
+				col = FOG[0]
 			img.set_pixel(x, y, col)
 	for y in sz:
 		for x in sz:
@@ -219,8 +219,24 @@ func _smoke_tex(sz: int, seed: int, pal: Array = FOG, ol := Color(0.02, 0.01, 0.
 				var xx: int = x + dd.x
 				var yy: int = y + dd.y
 				if xx >= 0 and yy >= 0 and xx < sz and yy < sz and m[yy * sz + xx] == 1:
-					img.set_pixel(x, y, ol)
+					img.set_pixel(x, y, Color(0.02, 0.01, 0.03))
 					break
+	return ImageTexture.create_from_image(img)
+
+
+## 沙尘贴图 24 × 14（1 纹素 = 2 世界像素）：扁椭圆加噪声，硬边、不透明，三档沙色；没有描边，几团叠着才连得成一片。loose = 碎开的
+func _dust_tex(seed: int, loose: bool) -> Texture2D:
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.frequency = 0.24
+	var img := Image.create(24, 14, false, Image.FORMAT_RGBA8)
+	for y in 14:
+		for x in 24:
+			var v: float = n.get_noise_2d(x, y)
+			var h: float = (float(y) - 6.5) / 6.5
+			if Vector2((float(x) - 11.5) / 11.5, h).length() + v * (1.6 if loose else 0.9) < (0.6 if loose else 0.95):
+				h += v * 0.7
+				img.set_pixel(x, y, DUSTC[2 if h < -0.35 else (0 if h > 0.35 else 1)])
 	return ImageTexture.create_from_image(img)
 
 
@@ -1491,23 +1507,40 @@ func _draw_puffs(cv, arr: Array, now: float) -> Array:
 		if age < 0.0:
 			continue
 		var u: float = age / float(q[3])
+		if int(q[8]) == 3:
+			_dust_puff(cv, q, age, u)
+			continue
 		var pos: Vector2 = q[0] + q[1] * age * (1.0 - 0.45 * u)
 		var sz: float = lerpf(float(q[4]), float(q[5]), 1.0 - (1.0 - u) * (1.0 - u))
 		var al: float = float(q[7]) * pow(1.0 - u, 1.4) * minf(1.0, age * 12.0)
-		if int(q[8]) in [0, 3]:
-			al = 1.0   # 11-30：黑雾烟团不透明（半透明会读成模糊污渍），收尾按体积缩小散掉；3 = 沙尘，同一套
+		if int(q[8]) == 0:
+			al = 1.0   # 11-30：黑雾烟团不透明（半透明会读成模糊污渍），收尾按体积缩小散掉
 			sz *= clampf((1.0 - u) / 0.4, 0.0, 1.0) * minf(1.0, 0.4 + age * 6.0)
 			if sz < 6.0:
 				continue
 		var r := Rect2(((pos - Vector2(sz, sz) * 0.5) / PX).floor() * PX, Vector2(sz, sz * 0.8))
-		if int(q[8]) == 3 and dust_puff.is_empty():
-			for i in 4:
-				dust_puff.append(_smoke_tex(32, 911 + i, DUSTC, DUSTC[0]))
-		var tx: Texture2D = ice_puff[int(q[6]) % 3] if int(q[8]) == 1 else (lil_puff[int(q[6]) % 3] if int(q[8]) == 2 else (dust_puff if int(q[8]) == 3 else fog_puff)[int(q[6])])
+		var tx: Texture2D = ice_puff[int(q[6]) % 3] if int(q[8]) == 1 else (lil_puff[int(q[6]) % 3] if int(q[8]) == 2 else fog_puff[int(q[6])])
 		cv.draw_texture_rect(tx, r, false, Color(1, 1, 1, al))
 		if int(q[8]) == 1:
 			cv.draw_texture_rect(ice_puff[(int(q[6]) + 1) % 3], r.grow(-sz * 0.12), false, Color(1, 1, 1, al))   # 冰雾叠一层更浓
 	return live
+
+
+## 沙尘团（gpuffs 第 3 类，q[7] = 最多带多远）：顺着跑的方向压扁，一路收小，后半段换成碎开的贴图
+func _dust_puff(cv, q: Array, age: float, u: float) -> void:
+	var sz: float = lerpf(float(q[4]), float(q[5]), u) * clampf((1.0 - u) / 0.25, 0.0, 1.0)
+	if sz < 6.0:
+		return
+	if dust_puff.is_empty():
+		for i in 8:
+			dust_puff.append(_dust_tex(911 + i, i >= 4))
+	var an: float = (q[1] as Vector2).angle()
+	if absf(an) > PI * 0.5:
+		an += PI   # 亮面一直朝上
+	var ss := Vector2(sz * 1.5, sz * 0.875)
+	cv.draw_set_transform(_snap(q[0] + (q[1] * age * (1.0 - 0.23 * u)).limit_length(float(q[7]))), an, Vector2.ONE)
+	cv.draw_texture_rect(dust_puff[int(q[6]) + (4 if u > 0.5 else 0)], Rect2(-ss * 0.5, ss), false)
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 雾带：沿 a→b 铺平铺雾贴图（宽 2·hw，上下边柔），al 控浓淡
@@ -3690,7 +3723,7 @@ func _final_front(w, cv, now: float) -> void:
 ## ==== 结局 Boss 有体积的预警（协调人 11-25 退回：和利刃同一套——裂缝 / 渗雾 / 实物先冒头，各按自己的元素）
 const SANDC := [Color(0.24, 0.16, 0.08), Color(0.45, 0.33, 0.2), Color(0.66, 0.53, 0.37), Color(0.82, 0.7, 0.52)]
 
-const DUSTC := [Color8(206, 171, 134), Color8(225, 192, 151), Color8(241, 210, 170)]   # 沙尘：取自双王场地地砖 sand_arena.png 的暗 / 中 / 亮三档沙色
+const DUSTC := [Color8(197, 172, 147), Color8(216, 193, 165), Color8(233, 211, 183)]   # 沙尘：双王场地地砖 sand_arena.png 的暗 / 中 / 亮三档沙色，各往灰里带三成（实机地面偏灰，原色会发橙）
 
 
 func _gpoly_ring(c: Vector2, r: float, gy: float, a: float) -> Vector2:
@@ -4612,7 +4645,29 @@ func _runner_pose(w, kind: String, p: Vector2, d: Vector2, k: float, al: float, 
 		w.tb_line(_snap(c2 + Vector2(-26 * fx, 2)), _snap(c2 + Vector2(-38 * fx, -6)), Color(LUKA_O, al), 4.0)   # 尾
 
 
+## 可汗冲阵马后的沙尘（旋钮 boss/khan_dust = 1）：贴着马蹄一路出，每秒 21 团，和 0 档 60 帧时一样多，帧率低也不变稀。
+## 团先跟着马往前带、再慢慢落下：骑影 1600 px/秒，不带着走的话 0.32 秒就拉开 512 px，团和团连不上；带着走，近处叠成一溜，约 200 px 内散完。
+## 大小、上下错开按序号推，不抽随机数，两档的随机数对得上
+func _ride_dust(r: Array, age: float, d: Vector2) -> void:
+	if r.size() < 7:
+		r.append(0)   # 下一团的序号
+	var sp: float = float(r[3]) / float(r[5])
+	var lane: int = absi(hash(Vector2i(int(r[1].x), int(r[1].y)))) % 9973
+	while gpuffs.size() < PUFF_MAX:
+		var at: float = (float(r[6]) + float(lane % 8) / 8.0) / 21.0   # 各条马道错开节拍
+		if at > age:
+			break
+		var h: int = absi(hash(Vector2i(lane, int(r[6]))))
+		var off: Vector2 = d.orthogonal() * (float(h % 7) - 3.0)
+		var s: float = 0.8 + 0.05 * float((h >> 4) % 8)
+		var v: float = 1290.0 + 32.0 * (float((h >> 12) % 9) - 4.0)
+		var far: float = maxf(0.0, float(r[3]) - sp * at - float((h >> 16) % 40))   # 骑影到头就停，尘不冲过它
+		gpuffs.append([r[1] + d * (sp * at - 10.0) + off + Vector2(0, 8), d * v + off * 20.0 + Vector2(0, -6), float(r[4]) + at, 0.32, 36.0 * s, 16.0 * s, (h >> 8) % 4, far, 3])
+		r[6] = int(r[6]) + 1
+
+
 func _draw_runners(w, now: float) -> void:
+	var dust: bool = Bal.v("boss/khan_dust", 0.0) > 0.0   # 12-22 样张，缺省 0：0 = 黑团（11-30 黑雾改不透明时一起变黑的），1 = 沙尘
 	var keep: Array = []
 	for r in runners:
 		var age: float = now - float(r[4])
@@ -4633,8 +4688,11 @@ func _draw_runners(w, now: float) -> void:
 		if rng.randf() < 0.7:
 			# docs/429 第 5 项：跑动碎块删掉；骑影 + 残影 + 沙尘 = 3，兽影（王令）不拖沙尘 = 兽影 + 残影 + 出手火花
 			if str(r[0]) == "rider" and gpuffs.size() < PUFF_MAX and rng.randf() < 0.5:
-				# 旋钮 boss/khan_dust（12-22 样张，缺省 0）：0 = 黑团（11-30 黑雾改不透明时一起变黑的），1 = 沙色
-				gpuffs.append([p - d * 20.0, -d * 40.0 + Vector2(0, -6), now, 0.6, 24.0, 44.0, rng.randi() % 4, 0.45, 3 if Bal.v("boss/khan_dust", 0.0) > 0.0 else 0])
+				var tx: int = rng.randi() % 4   # 两档都抽，后面的随机数才对得上
+				if not dust:
+					gpuffs.append([p - d * 20.0, -d * 40.0 + Vector2(0, -6), now, 0.6, 24.0, 44.0, tx, 0.45, 0])
+		if dust and str(r[0]) == "rider":
+			_ride_dust(r, minf(age, dur), d)
 	runners = keep
 
 
