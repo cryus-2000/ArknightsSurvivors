@@ -31,6 +31,12 @@ static func _half_step(seg: int) -> float:
 	return PI / seg if seg % 8 == 0 else 0.0
 
 
+## 一格宽的整圈分几段：段太多时相邻两段的转角不到半格，吸到格子上会错开、断口（半径 34 的护盾圈 48 段、10–46 的溟痕判定圈 36 段都有）。
+## 上限 = √(34 × 半径)，取 8 的倍数（才能转半段）。半径 5–79 × 8–48 段逐个模拟，这条线以内没有断口（docs/449 §10）；弧度差不到半格
+static func _ring_seg(seg: int, r: float) -> int:
+	return clampi(int(sqrt(34.0 * r)) & ~7, 8, maxi(8, (seg + 4) & ~7))
+
+
 ## 外扩量 e（内侧到外侧的整个向量，n = 线的法线方向）不够一格时换成沿短轴一格
 func _thin(e: Vector2, n: Vector2) -> Vector2:
 	if absf(e.x) >= cell or absf(e.y) >= cell:
@@ -300,6 +306,8 @@ func _circle_direct(c: Vector2, r: float, col: Color, sy: float, seg: int) -> vo
 ## 原 tb_ring：seg 段圆环（线宽 w 跨在半径 r 两侧）；第 q 段 = (内q 外q 外q+1)、(内q 外q+1 内q+1)
 func ring_n(c: Vector2, r: float, w: float, col: Color, seg := 16) -> void:
 	w = maxf(w, min_w)
+	if seg != 16 and cell > 0.0 and w < cell * 1.42:   # 16 段（敌弹描边，一帧几百个）实际用到的半径都不断，不进这里
+		seg = _ring_seg(seg, r)
 	var key := Vector4(seg, r, w, cell)
 	var tpl = _rcache.get(key)
 	if tpl != null:
@@ -443,6 +451,7 @@ func arc_q(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg
 	w = maxf(w, min_w)
 	var thin: bool = cell > 0.0 and w * minf(1.0, sy) < cell * 1.42   # 再宽就不会有不够一格的地方
 	if thin and sy == 1.0 and is_equal_approx(absf(a1 - a0), TAU):
+		seg = _ring_seg(seg, r)
 		var turn: float = _half_step(seg)
 		a0 += turn
 		a1 += turn

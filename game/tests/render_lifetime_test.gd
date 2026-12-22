@@ -13,6 +13,7 @@ class OpticalRun extends Node2D:
 	var optical_ops_hi := false
 	var prof_on := false
 	var squad = null
+	var world = World.new(null)
 
 func check(ok: bool, label: String) -> void:
 	if not ok:
@@ -131,6 +132,7 @@ func check_optical_lifetime() -> void:
 		run.add_child(optics)
 		await tree.process_frame  # _attach_glow is deferred in production.
 		optics._set_lo(true)
+		check(run.world._tbb.cell == 2.0, "low-resolution layer turns one-cell lines on")
 		var canvas_ref: WeakRef
 		if mode == 0:
 			check(optics.op_node == null, "default optical layer allocates no external canvas")
@@ -140,6 +142,8 @@ func check_optical_lifetime() -> void:
 			if is_instance_valid(canvas):
 				canvas_ref = weakref(canvas)
 				check(canvas.get_parent() == tree.root and canvas.visible and canvas.material == run.material, "HD canvas draws outside the culled world with its material")
+		optics._set_lo(false)
+		check(run.world._tbb.cell == 0.0, "low-resolution layer turns one-cell lines off")
 		tree.root.remove_child(run)
 		run.queue_free()
 		await tree.process_frame

@@ -97,8 +97,7 @@ func check_pixel_fx_culling() -> void:
 func check_shield_and_marks() -> void:
 	var world = preload("res://scripts/render/world.gd").new(null)
 	var reference := preload("res://scripts/render/tri_batch.gd").new()
-	var axis: float = world._tbb.cell
-	for cell in [axis, 0.0, axis, 2.0]:   # 画质切到「低」再切回来：细边跟着换画法
+	for cell in [2.0, 0.0, 2.0, 2.0]:   # 画质切到「低」再切回来：细边跟着换画法
 		world._tbb.cell = cell
 		reference.cell = cell
 		reference.min_w = world._tbb.min_w
@@ -106,12 +105,11 @@ func check_shield_and_marks() -> void:
 			for center in [Vector2(-91.625, 0.0), Vector2(850.75, -412.5)]:
 				var col := Color(1.3, 0.85, 0.5, 0.38)
 				world._shield_edge(center, radius, col)
-				reference.arc_q(center, radius, 0.0, TAU, 2.0, col, 24 if cell > 0.0 else 48)
+				reference.arc_q(center, radius, 0.0, TAU, 2.0, col, 48)
 	var same: bool = world._tbb.pts.size() == reference.pts.size()
 	for i in mini(world._tbb.pts.size(), reference.pts.size()):
 		same = same and (world._tbb.pts[i] as Vector2).distance_squared_to(reference.pts[i]) < 0.000001   # 一格宽时先算偏移再平移，末位舍入不同
 	ok(same and world._tbb.cols == reference.cols, "translated shield preserves every vertex and color in order")
-	world._tbb.cell = axis
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
 	px.g = {"PX": 2.0}
 	var wd := preload("res://scripts/render/fx_pxplane_wd.gd").new(px)
@@ -131,11 +129,12 @@ func check_shield_and_marks() -> void:
 ## 沿短轴量的厚度也都要够一格（哪一列 / 行都不缺像素）；两端都落在格子上的细斜线照旧不画
 func check_thin_lines() -> void:
 	const TB := preload("res://scripts/render/tri_batch.gd")
-	for c in [[16, 6.5], [16, 8.25], [16, 11.0], [16, 30.0], [24, 24.0], [36, 46.0], [48, 34.0], [-24, 34.0], [-32, 60.0]]:   # 负数 = 走 arc_q 的整圈
+	# 负数 = 走 arc_q 的整圈。段数会按半径减（_ring_seg）：护盾 48 段、溟痕 36 段、准星 12–20 段都是照实际调用写的
+	for c in [[16, 6.5], [16, 8.25], [16, 11.0], [16, 30.0], [24, 24.0], [36, 10.0], [36, 16.0], [36, 27.0], [36, 46.0], [12, 20.0], [20, 13.0], [18, 42.0], [-24, 34.0], [-48, 34.0], [-40, 26.0], [-32, 60.0]]:
 		var tb := TB.new()
 		tb.min_w = 2.0
 		tb.cell = 2.0
-		var seg: int = absi(c[0])
+		var seg: int = absi(c[0]) if c[0] == 16 else TB._ring_seg(absi(c[0]), c[1])
 		if c[0] > 0:
 			tb.ring_n(Vector2(3.3, -7.7), c[1], 1.5, Color.WHITE, seg)
 		else:
@@ -151,6 +150,17 @@ func check_thin_lines() -> void:
 				worst = minf(worst, maxf(absf(e.x), absf(e.y)))
 				worst = minf(worst, absf(e.y - e.x * d.y / d.x) if absf(d.x) >= absf(d.y) else absf(e.x - e.y * d.x / d.y))
 		ok(tb.pts.size() == seg * 6 and worst > 1.999, "thin ring keeps one full cell everywhere: seg %d r %.1f worst %.3f" % [c[0], c[1], worst])
+		var leaks := 0
+		for k in 24:
+			var at := Vector2(3.0 + fmod(k * 0.618034, 1.0) * 2.0, -8.0 + fmod(k * 0.754878, 1.0) * 2.0)   # 圆心落在一格里的不同位置
+			tb.pts.clear()
+			tb.cols.clear()
+			if c[0] > 0:
+				tb.ring_n(at, c[1], 1.5, Color.WHITE, c[0])
+			else:
+				tb.arc_q(at, c[1], 0.0, TAU, 1.5, Color.WHITE, -c[0])
+			leaks += int(_ring_leaks(tb.pts, at, c[1]))
+		ok(leaks == 0, "thin ring closes on the low-resolution grid: seg %d r %.1f leaks at %d of 24 centres" % [c[0], c[1], leaks])
 	var ln := TB.new()
 	ln.min_w = 2.0
 	ln.cell = 2.0
@@ -173,6 +183,49 @@ func check_thin_lines() -> void:
 	var on: float = world._tbb.cell
 	world.line_cell(false)
 	ok(on == 2.0 and world._tbb.cell == 0.0, "thin-line drawing follows the low-resolution layer")
+
+
+## 细环落到低分辨率画面上有没有断口：照低分辨率层的规则逐格画一遍（顶点落到整格、格心判内外），再从圆心往外漫，漫得出去就是断了。
+## 上面量粗细的办法看不出段太短、两头落进同一格留下的缺口
+func _ring_leaks(pts: PackedVector2Array, c: Vector2, r: float) -> bool:
+	var n: int = int(r) + 10
+	var mid := Vector2i(n / 2, n / 2)
+	var off: Vector2i = mid - Vector2i((c * 0.5).floor())
+	var on := PackedByteArray()
+	on.resize(n * n)
+	for i in range(0, pts.size(), 3):
+		var p: Array = []
+		for j in 3:
+			p.append(Vector2i((pts[i + j] * 0.5 + Vector2(0.5, 0.5)).floor()) + off)
+		var turn: int = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x)
+		if turn == 0:
+			continue
+		if turn < 0:
+			p = [p[0], p[2], p[1]]
+		for y in range(mini(p[0].y, mini(p[1].y, p[2].y)), maxi(p[0].y, maxi(p[1].y, p[2].y))):
+			for x in range(mini(p[0].x, mini(p[1].x, p[2].x)), maxi(p[0].x, maxi(p[1].x, p[2].x))):
+				var inside := true
+				for j in 3:
+					var a: Vector2i = p[j]
+					var e: Vector2i = p[(j + 1) % 3] - a
+					var k: int = e.x * (2 * (y - a.y) + 1) - e.y * (2 * (x - a.x) + 1)
+					if k < 0 or (k == 0 and not (e.y < 0 or (e.y == 0 and e.x > 0))):   # 压在边上的格心：左边、上边算里面
+						inside = false
+						break
+				if inside:
+					on[y * n + x] = 1
+	var todo: Array = [mid]
+	on[mid.y * n + mid.x] = 2
+	while not todo.is_empty():
+		var q: Vector2i = todo.pop_back()
+		if q.x == 0 or q.y == 0 or q.x == n - 1 or q.y == n - 1:
+			return true
+		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var z: Vector2i = q + d
+			if on[z.y * n + z.x] == 0:
+				on[z.y * n + z.x] = 2
+				todo.append(z)
+	return false
 
 
 ## 画质「低」没有低分辨率世界层：斩线、冲击环逐行填，边都落在整格上，面积和多边形一致，几条色带互不重叠

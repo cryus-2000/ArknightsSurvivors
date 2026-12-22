@@ -4593,15 +4593,14 @@ var _sh_edge_radius := -1.0
 var _sh_edge_cell := 0.0
 
 
-## B / C 的细边只改位置和颜色：arc_q 的一圈顶点存着平移。一格宽的画法用 24 段（段太短时两头各自吸到格子上会偏出一格，48 段仍有两成断口，
-## 24 段没有，弧度差不到 0.2 格）；画质「低」不走一格宽的画法，照旧 48 段，切画质时重建
+## B / C 的细边只改位置和颜色：arc_q 的一圈顶点存着平移。一格宽时 arc_q 会自己减段（TriBatch._ring_seg），画质「低」没有那一层、照旧 48 段，切画质时重建
 func _shield_edge(c: Vector2, radius: float, col: Color) -> void:
 	if radius != _sh_edge_radius or _tbb.cell != _sh_edge_cell:
 		var template := TriBatch.new()
 		template.min_w = _tbb.min_w
 		template.cell = _tbb.cell
 		_sh_edge_cell = _tbb.cell
-		template.arc_q(Vector2.ZERO, radius, 0.0, TAU, 2.0, Color.WHITE, 24 if _tbb.cell > 0.0 else 48)
+		template.arc_q(Vector2.ZERO, radius, 0.0, TAU, 2.0, Color.WHITE, 48)
 		_sh_edge_pts = template.pts
 		_sh_edge_radius = radius
 	_tbb.translated_solid(_sh_edge_pts, c, col)
