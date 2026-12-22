@@ -2650,8 +2650,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.type == "duck":
 		g.duck.draw(e, g.wcv)   # 鸭爵：静态图 + 代码跑动（run/duck_lord.gd）
 		return
-	if e.has("ice_root"):
-		return   # 意志冰根（12-18 v9d）：由 will.gd draw 画
+	if e.has("root_p"):
+		return   # 意志冰根（12-18 v9d）：由 will.gd draw 画。认落点不认 ice_root：意志自己身上也有 ice_root（指着这一截），原来银凇一碎本体就整只不画了
 	if _am_mode == 3:
 		_act_mod = Look.actor_mod_lut(e.pos)
 	elif _am_mode == 2:
