@@ -5237,5 +5237,31 @@
    178,
    226
   ]
+ },
+ "e_sami_will_surge": {
+  "anchor": [
+   0.5306,
+   0.9659
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 14,
+  "frame_size": [
+   196,
+   176
+  ]
+ },
+ "e_sami_will_sigh": {
+  "anchor": [
+   0.5306,
+   0.9655
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   196,
+   174
+  ]
  }
 }

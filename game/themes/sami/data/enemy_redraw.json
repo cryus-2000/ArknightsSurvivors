@@ -5813,5 +5813,72 @@
    6,
    7
   ]
+ },
+ "e_sami_will_surge": {
+  "frames": 14,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1,
+   0.22,
+   0.42,
+   0.62,
+   0.7,
+   0.77,
+   0.92,
+   1.42,
+   1.92,
+   2.42,
+   2.92,
+   3.06,
+   3.22
+  ],
+  "loop": false,
+  "duration": 3.38,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   10
+  ]
+ },
+ "e_sami_will_sigh": {
+  "frames": 13,
+  "event_frames": [
+   7
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.12,
+   0.26,
+   0.4,
+   0.75,
+   1.1,
+   1.2,
+   1.27,
+   1.42,
+   1.72,
+   2.02,
+   2.16,
+   2.32
+  ],
+  "loop": false,
+  "duration": 2.48,
+  "act": true,
+  "wait": [
+   3,
+   4
+  ],
+  "hold": [
+   8,
+   9
+  ]
  }
 }

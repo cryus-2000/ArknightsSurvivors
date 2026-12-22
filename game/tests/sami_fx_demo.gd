@@ -380,6 +380,9 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 			g.ppos = best.pos + Vector2(0, 80)
 			sc._tree_hit(e, best)
 			return 11.0])
+		out.append([b, "本体压迫", func(e, _d, _l):   # 正式局每幕开头自动；演示里关掉了自动的那一次，单独演
+			sc._press(e)
+			return 1.6])
 	return out
 
 
@@ -477,6 +480,9 @@ func _ai_group(key: String) -> void:
 	for a1 in OS.get_cmdline_user_args():
 		if a1.begins_with("--fervor="):
 			fervor = int(a1.substr(9))
+		elif a1.begins_with("--hp="):   # 从几成血开始演（半血后才有的画面）
+			for b in bs:
+				b.hp = float(b.maxhp) * float(a1.substr(5))
 	var tail := 0.5 if "--smoke" in OS.get_cmdline_user_args() else 2.5
 	for a2 in OS.get_cmdline_user_args():
 		if a2.begins_with("--tail="):

@@ -1,7 +1,7 @@
 extends RefCounted
 ## 「萨米的意志」画面照原作改（docs/448 §11，旋钮 boss/will_canon，缺省 0 = 现状）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作它只有四样东西：黑根亮尖、斜着砸下来的冰凌；从四面窜来缠人的冰冻枝条（自然涌动）；绕身的寒风；蓝冰里的一双星星眼。
-## 本作多出来的招都从这四样里长：雪震 = 脚下一圈圈窜出枝条，冰河 = 三股冰藤拧着往南爬、一簇簇蓝冰顶着藤走，鹿角 = 藤分叉，压迫 = 那双眼睛看过来。
+## 本作多出来的招都从这四样里长：雪震 = 脚下一圈圈窜出枝条，冰河 = 两股冰藤拧着往南爬、一簇簇蓝冰顶着藤走，鹿角 = 藤分叉，压迫 = 那双眼睛看过来。
 ## 小件烘在 fx/will/canon.png（tools/sami_will_props_gen.py，1 纹素 = 2 世界像素），格子表和那边核对，两边要一起改。
 ## mech_fx 每次当参数传进来，不存在自己身上：两边互相存着会成环，退出时漏资源。
 
@@ -83,7 +83,7 @@ var groves: Array = []     # 冰藤环生 {l: [[位置, 第几圈, 随机数]…
 
 var beams: Array = []      # 注视落下那一下的余光 [脚下, 长, 出生 t]
 
-var river := {}            # 冰藤蔓行 {t0, vines, t1}
+var river := {}            # 冰藤蔓行 {t0, vines, top}
 
 var rope: Vine             # 本体脚下连到冰藤那一根
 
@@ -91,7 +91,11 @@ var rope_p := Vector2.INF
 
 var rope_t := 0.0
 
-var look_t := -9.0         # 星星眼上一次亮起来
+var look_t := -9.0         # 星星眼上一次大亮
+
+var wind_up := false       # 本体正要出手
+
+var acted := -9.0          # 上一次大招出手
 
 var kick_t := -9.0
 
@@ -104,6 +108,7 @@ class Vine:
 	var d := 0                       # 朝哪个方向（22.5° 一格）
 	var n := 0                       # 几节
 	var thin := 9999                 # 从第几节起换细的
+	var lush := 62                   # 一百节里几节岔出小枝
 	var sd := 0
 	var run := 0.0                   # 边追边长的藤：攒着的节数
 	var at: Array[Vector2i] = []     # 每节的接头
@@ -163,7 +168,7 @@ class Vine:
 		var i: int = (0 if n < thin else 16) + (h % 2) * 8 + d % 8
 		io.append_array(_quad("vine_o", i, tl, c))
 		ib.append_array(_quad("vine_b", i, tl, c))
-		if n > 0 and h / 2 % 100 < 62:   # 小枝朝前斜着岔出去，两边轮着长；往回打卷的那一种 = 左右翻
+		if n > 0 and h / 2 % 100 < lush:   # 小枝朝前斜着岔出去，两边轮着长；往回打卷的那一种 = 左右翻
 			var k: int = 2 + h / 256 % 2
 			if (n + sd) % 2 == 0:
 				it.append_array(_quad("twig", posmod(d - k, 16), q - Vector2i(16, 16), c))
@@ -562,7 +567,7 @@ func _grove(fx, now: float, front: bool) -> void:
 	groves = keep
 
 
-## ---- 冰藤蔓行（冰河）：三股藤拧着顺河道往南爬；伤人的那几段由一簇簇蓝冰顶出来，跟着走
+## ---- 冰藤蔓行（冰河）：两股藤宽松地拧着顺河道往南爬，一股从本体脚下弯过来，一股在河头破雪而出；伤人的那几段由一簇簇蓝冰顶出来，跟着走
 func _river(fx, e: Dictionary, now: float) -> void:
 	var rv = e.get("river")
 	if not (rv is Dictionary):
@@ -573,23 +578,41 @@ func _river(fx, e: Dictionary, now: float) -> void:
 		return
 	if river.get("t0", -1.0) != float(rv.t0):
 		var vs: Array = []
-		for j in 3:
+		var from: Vector2 = _feet(e) + Vector2(0, -8)
+		var top: Vector2 = rv.pts[0]
+		for j in 2:
 			var line := PackedVector2Array()
 			var s := 0.0
 			for i in rv.pts.size() - 1:
 				var a: Vector2 = rv.pts[i]
 				var d: Vector2 = (rv.pts[i + 1] as Vector2) - a
 				for u in 3:
-					line.append(a + d * float(u) / 3.0 + d.orthogonal().normalized() * 17.0 * sin(s / 46.0 + TAU * float(j) / 3.0))
+					line.append(a + d * float(u) / 3.0 + d.orthogonal().normalized() * lerpf(7.0, 27.0, minf(1.0, s / 220.0)) * sin(s / 62.0 + 0.6 + PI * float(j)))
 					s += d.length() / 3.0
-			var v := Vine.new(line[0], (line[1] - line[0]).angle(), int(line[0].x) + j * 13)
+			if j == 0 and absf(from.x - top.x) > 90.0:   # 从本体脚下弯过来，汇进第四段
+				var to: Vector2 = line[9]
+				var c := Vector2(lerpf(from.x, to.x, 0.8), from.y + 24.0)
+				var n: int = int((from.distance_to(c) + c.distance_to(to)) / 20.0)
+				var arc := PackedVector2Array()
+				for i in n:
+					var u: float = float(i) / float(n)
+					arc.append(from.lerp(c, u).lerp(c.lerp(to, u), u) + Vector2(0, 7.0 * sin(u * float(n) * 0.6)))
+				arc.append_array(line.slice(9))
+				line = arc
+			var v := Vine.new(line[0], (line[1] - line[0]).angle(), int(top.x) + j * 13)
+			v.lush = 38
 			_walk(v, line)
 			vs.append(v)
-		river = {"t0": float(rv.t0), "vines": vs}
+		river = {"t0": float(rv.t0), "vines": vs, "top": vs[1].at[0]}
+		for k in 3:
+			mists.append([top + Vector2(-26.0 + 26.0 * float(k), 8.0), now + 0.05 * float(k), k % 2 == 0])
 	var k: float = clampf((now - (float(rv.t0) - 1.2)) / 1.1, 0.0, 1.0)
 	for v in river.vines:
 		v.show(ceili(float(v.n) * k))
 		_put(v)
+	var r: Vector2 = Vector2(river.top) * PX   # 河头：两截短梢和一堆雪，盖住藤的断口
+	_spr("sprout", 8, r + Vector2(-13, 7), Vector2(18, 53), _lit(r), true)
+	_spr("sprout", 4, r + Vector2(9, 11), Vector2(18, 53), _lit(r))
 
 
 func _crys(e: Dictionary, front: bool) -> void:
@@ -651,15 +674,40 @@ func _wind(e: Dictionary, now: float, front: bool) -> void:
 		g.wcv.draw_texture_rect_region(tx, Rect2(tl, Vector2(sz.x * fl, sz.y if front else -sz.y)), Rect2(c[0] + c[2] * f, c[1], c[2], c[3]), Color(1, 1, 1, 1.0 if front else 0.75))
 
 
+## 星星眼：平时亮着、偶尔闪一下；要出手时渐渐亮起来，出手那一刻大亮，两颗之间拉一道光
 func _eyes(w, e: Dictionary, now: float) -> void:
 	if e.get("coma", false):
 		return
-	var a: float = now - maxf(look_t, float(e.get("move_t", -9.0)))
-	var i: int = 3 if a < 0.12 else (2 if a < 0.5 or fmod(now, 3.1) < 0.1 else 1)
+	var a: float = now - look_t
+	var i: int = 3 if a < 0.12 else (2 if a < 0.5 or wind_up or fmod(now, 3.1) < 0.1 else 1)
 	if i > 1:
 		_spr("flare", i - 2, _feet(e) + w._eoff(e) + Vector2(signf(float(e.fx) + 0.01) * (EYES[0].x + EYES[1].x) * 0.5, EYES[0].y), Vector2(38, 3), GLOW)
 	for o in EYES:
 		_spr("eye", i, _feet(e) + w._eoff(e) + Vector2(o.x if float(e.fx) >= 0.0 else -o.x, o.y), Vector2(17, 20), GLOW)
+
+
+## 看本体这一刻在做什么动作（will.gd 点的名）：大招出手那一下眼睛大亮，身上的雪抖下来
+func _acts(fx, e: Dictionary, now: float) -> void:
+	wind_up = false
+	var l: Array = e.get("pose_q", [])
+	if e.get("sfx_pose") is Dictionary:
+		l = l + [e.sfx_pose]
+	for sp in l:
+		var act: String = str(sp.get("act", ""))
+		if act == "":
+			continue
+		var rel: float = float(sp.rel)
+		if rel > now:
+			wind_up = wind_up or rel - now < 0.6
+		elif rel > acted and now - rel < 0.2:
+			acted = rel
+			look_t = rel
+			var p: Vector2 = _feet(e)
+			for k in (9 if act == "sigh" else 5):
+				_bits(fx, p + Vector2((float(k) / (8.0 if act == "sigh" else 4.0) - 0.5) * 170.0, -96.0 + absf(float(k) / (8.0 if act == "sigh" else 4.0) - 0.5) * 130.0), 1, "lump", 70.0, 0.35)
+			if act == "sigh":
+				for q in [Vector2(-92, 2), Vector2(88, 4)]:
+					mists.append([p + q, now, q.x < 0.0])
 
 
 ## 砸断的冰藤（破绽里可以打的那一截）：从本体脚下贴地爬过来，拱出雪面，断口朝人；描金 + 心跳 = 去打它，挨打白闪
@@ -713,8 +761,10 @@ func _spears() -> void:
 		if rem >= FALL or k != "lance" and k != "stake":
 			continue
 		var h: int = _h(t.pos)
-		var cell: String = ["spear_m", "spear_s"][h % 2] if k == "stake" else ["spear_m", "spear_m", "spear_l", "spear_s"][h % 4]
-		var i: int = h / 4 % 3
+		var cell: String = "spear_s" if h % 2 == 0 else "spear_m"
+		if k == "lance" and h % 8 == 0:
+			cell = "spear_l"   # 大的一行里偶尔一根
+		var i: int = h / 8 % 3
 		var f: float = 1.0 - rem / FALL
 		_spr(cell, i, t.pos - Vector2(sin(TILT[i]), cos(TILT[i])) * DROP * (1.0 - f * f), TIP[cell][i], _lit(t.pos))
 
@@ -796,6 +846,7 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 	_coils(fx, now, true)
 	if not e.is_empty():
 		_wind(e, now, true)
+		_acts(fx, e, now)
 		_eyes(w, e, now)
 	_spears()
 	_bursts(now)
