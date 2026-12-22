@@ -1378,6 +1378,39 @@ func _sweep_run(sc, e: Dictionary) -> Array:
 	return [48, hits, float(tot) / 48.0]
 
 
+## 克雷松的花瓣不盖住自己（协调人 12-22 审样片）：回荡段状态，六个跳点各落 4 次，每次接三跳收尾和一对双击。
+## 返回 [离 Boss 最近的一片, 落击 / 三跳 / 双击平均每次几片]
+func _petal_run(sc, e: Dictionary) -> Array:
+	var keep := [e.pos, g.ppos]
+	var near := 9999.0
+	var n := [0, 0, 0]
+	e["echo"] = true
+	e["prev_pos"] = O
+	for k in 24:
+		e.pos = O + Vector2.from_angle(TAU * float(k % 6) / 6.0) * 320.0
+		e["ord_i"] = k
+		g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
+		e["sq"] = []
+		g.ebullets.clear()
+		sc._land_spill(e, true)
+		n[0] += g.ebullets.size()
+		for it in e.sq:
+			(it[1] as Callable).call()
+		n[1] += g.ebullets.size()
+		var a: float = (g.ppos - e.pos).angle()
+		sc._double_spill(e, {"pos": e.pos, "ang": a, "len": 1000.0}, true)
+		sc._double_spill(e, {"pos": e.pos, "ang": a + 0.35, "len": 1000.0}, false)
+		n[2] += g.ebullets.size()
+		for b in g.ebullets:
+			near = minf(near, (b.pos as Vector2).distance_to(e.pos))
+	g.ebullets.clear()
+	e.erase("echo")
+	e["sq"] = []
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [near, n[0] / 24.0, (n[1] - n[0]) / 24.0, (n[2] - n[1]) / 24.0]
+
+
 ## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 不出弹、不动敌人随机流；旋钮 1 时离队长 60 以内 / 圈外不出、
 ## 沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、飞出圈边当帧散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤。返回失败数
 func _spill_check() -> int:
@@ -1437,6 +1470,11 @@ func _spill_check() -> int:
 			for n in range(1, 25):   # 簇形排出来的颗数要对
 				if sc._sand_rows(n).reduce(func(x, y): return x + y, 0) != n or sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n:
 					bad.append("簇形 %d 颗排成 %s / %s" % [n, sc._sand_rows(n), sc._glass_rows(n)])
+		if t == "cresson":
+			var pr: Array = _petal_run(sc, e)
+			print("SPILL_PETAL 克雷松的花瓣离自己最近 %.0f；平均每次 落击 %.1f、三跳 %.1f、双击 %.1f 片" % pr)
+			if float(pr[0]) < 99.5 or float(pr[1]) < 12.0 or float(pr[2]) < 20.0 or float(pr[3]) < 9.0:   # 改前最近 16，颗数 14 / 24 / 14
+				bad.append("花瓣盖住 Boss / 出得太少：%s" % [pr])
 		if t == "khan":
 			var sw: Array = _sweep_run(sc, e)
 			print("SPILL_SWEEP 鞭扫 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % sw)

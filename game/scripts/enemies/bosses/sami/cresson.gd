@@ -189,9 +189,19 @@ func _next_cp(cpi: int, prev: int) -> int:
 
 
 ## ---- 招式余波（docs/448 §8.2，协调人 12-22；缺省关，见 sami_boss.spill）：花瓣顺着线斜飞、打旋。
+## 离 Boss 不到 CLEAR_R 的不出，免得一团花瓣盖住 Boss（协调人 12-22 审样片）。身子画在脚点上方，头顶那边从身子中心量
+const CLEAR_R := 100.0
+const BODY_UP := 39.0
+
+
+func _off_boss(e: Dictionary, p: Vector2, more := 0.0) -> bool:
+	return p.distance_to(e.pos) >= CLEAR_R + more and p.distance_to((e.pos as Vector2) - Vector2(0, BODY_UP)) >= CLEAR_R + more
+
+
 ## 一片：沿 base 出去，先往 s 侧偏 50°，0.8 秒里再卷回 base 的方向
 func _petal(e: Dictionary, mv: String, p: Vector2, base: float, s: float, spd: float, tier: int, stay: float, o := {}) -> void:
-	spill(e, mv, p, base + s * 0.9, spd, tier, stay, {"turn": -s * 1.0, "turn_until": SPILL_HOLD + 0.8}.merged(o, true))
+	if _off_boss(e, p):
+		spill(e, mv, p, base + s * 0.9, spd, tier, stay, {"turn": -s * 1.0, "turn_until": SPILL_HOLD + 0.8}.merged(o, true))
 
 
 ## 从一点旋出去的几簇：dirs 各簇朝向，每簇是一小团（不排成环、不排成一条臂），径向偏 35° 出去再卷回来；sw = 打旋方向
@@ -206,11 +216,14 @@ func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: 
 		var a: float = float(dirs[i])
 		var cnt: int = n / dirs.size() + (1 if i < n % dirs.size() else 0)
 		var cc: Vector2 = c + Vector2.from_angle(a) * rng.randf_range(r0, r1)
+		if c == e.pos:
+			cc += Vector2.from_angle(a) * BODY_UP * maxf(0.0, -sin(a))   # 朝上开的再往外挪，让开身子
 		var v: float = rng.randf_range(v0, v1)
 		var sh: Array = BLOB_L if tier >= 2 and cnt > 4 else BLOB
 		for j in cnt:
 			var q: Vector2 = cc + ((sh[j % sh.size()] as Vector2).rotated(a) + Vector2.from_angle(a) * 34.0 * float(j / sh.size())) * bs
-			spill(e, mv, q, a + sw * 0.6 + rng.randf_range(-0.12, 0.12), v * rng.randf_range(0.9, 1.1), tier, stay, {"turn": -sw * 0.9, "turn_until": SPILL_HOLD + 0.8})
+			if _off_boss(e, q):
+				spill(e, mv, q, a + sw * 0.6 + rng.randf_range(-0.12, 0.12), v * rng.randf_range(0.9, 1.1), tier, stay, {"turn": -sw * 0.9, "turn_until": SPILL_HOLD + 0.8})
 
 
 ## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
@@ -221,14 +234,14 @@ func _land_spill(e: Dictionary, tri: bool) -> void:
 	var ina: float = (center(e) - p).angle()
 	var sw: float = 1.0 if int(e.ord_i) % 2 == 0 else -1.0
 	var d1: Array = spill_dirs(p, ina, 1.9, 4, 0.87)
-	_bloom_out(e, "落击", p, d1, spill_n(e, 14), 70.0, 105.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)
+	_bloom_out(e, "落击", p, d1, spill_n(e, 14), 126.0, 156.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)   # 簇心这么远，簇里最靠内的一片刚好在 CLEAR_R 外
 	if tri:
 		later(e, 0.6, func():
 			d1.sort()
 			var d2: Array = [float(d1[0]) - 0.5]   # 第一层每两簇的正中，加上最边上那簇的外侧
 			for i in d1.size() - 1:
 				d2.append((float(d1[i]) + float(d1[i + 1])) * 0.5)
-			_bloom_out(e, "三跳", p, d2.map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 60.0, 80.0, 80.0, 120.0, 2, 2.4, -sw))
+			_bloom_out(e, "三跳", p, d2.map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, -sw))
 	if dense:
 		return
 	var pp: Vector2 = e.prev_pos
@@ -252,16 +265,17 @@ func _double_spill(e: Dictionary, ww: Dictionary, lead_line: bool) -> void:
 	var a: float = float(ww.ang)
 	var p0: Vector2 = ww.pos
 	var p1: Vector2 = p0 + Vector2.from_angle(a) * (560.0 if echo else float(ww.len))   # 回荡段每分钟 16 次，只留近处
+	var ps: Vector2 = p0 + Vector2.from_angle(a) * 30.0   # 分簇从这里起，头一簇正好在 CLEAR_R 外，不用减颗数
 	var n: int = 8 if echo else (18 if act_i(e) == 0 else 16)
 	var sides: Array = [1.0, -1.0]
 	var off: float = (g.ppos - p0).dot(Vector2.from_angle(a).orthogonal())
 	if not lead_line and absf(off) < 220.0:
 		sides = [-1.0 if off >= 0.0 else 1.0]
-	for q in spill_line(p0, p1, spill_n(e, n), 14.0, sides):
+	for q in spill_line(ps, p1, spill_n(e, n), 14.0, sides):
 		_petal(e, "双击", q[0], float(q[2]), -float(q[1]), rng.randf_range(95.0, 125.0), 1, 2.0 if echo else 2.2)   # 侧 +1 在线的逆时针那边（orthogonal），往外要取负
 	if echo or act_i(e) != 0 or not lead_line:
 		return
-	var pts: Array = spill_line(p0, p1, spill_n(e, 16), 26.0, [1.0, -1.0], 0.5 / 3.0)
+	var pts: Array = spill_line(ps, p1, spill_n(e, 16), 26.0, [1.0, -1.0], 0.5 / 3.0)
 	_mark(e, pts.map(func(q): return [q[0], float(q[2]) - float(q[1]) * 0.5]), 0.8)
 	later(e, 0.8, func():
 		for q in pts:
@@ -282,7 +296,7 @@ func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
 	for t in 40:
 		var a: float = rng.randf() * TAU
 		var c: Vector2 = (b.c as Vector2) + Vector2.from_angle(a) * r
-		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0):
+		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or not _off_boss(e, c, 30.0) or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0):
 			continue
 		got.append(c)
 		var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
