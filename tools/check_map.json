@@ -25,7 +25,8 @@
     "boss_fx_geometry",
     "boss_support",
     "boss_boundary",
-    "route_knight"
+    "route_knight",
+    "will_body"
    ]
   },
   "enemy": {
@@ -41,7 +42,8 @@
     "reaper_rush",
     "tide",
     "dmg_curve",
-    "nerve_rules"
+    "nerve_rules",
+    "will_body"
    ]
   },
   "command": {
