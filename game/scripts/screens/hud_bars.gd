@@ -356,15 +356,33 @@ func _boss_col(e: Dictionary) -> Color:
 	return UI.RED
 
 
+## 破绽期比平时多受多少伤，百分数（docs/449 §5）：boss/break_mult 再乘 Boss 脚本自己的倍率（和 combat 同一口径），除以「此刻没有破绽」时的倍率。
+## 最后的骑士平时只吃 0.4 倍、破绽 2.0 倍，双王被借刀砸晕是平时的 3.5 倍，原来一律写 +40%。平时打不动（倍率约 0）或没有变多的返回 -1，只写剩几秒
+const BREAK_KEYS := ["break_t", "vuln_until", "drop_until", "helm_until", "tree_vuln"]   # 各 Boss 脚本里表示「正在破绽」的字段
+
+func _break_pct(e: Dictionary) -> int:
+	var k: float = Game.Bal.v("boss/break_mult", 1.4)
+	var bh = g.bai.boss(e.type)
+	if bh != null:
+		var c: Dictionary = e.duplicate()   # 在副本上问：有的 taken_mult 会顺手写字段（_pair_shield），界面不能碰局面
+		k *= bh.taken_mult(c)
+		for n in BREAK_KEYS:
+			if c.has(n):
+				c[n] = 0.0
+		var rest: float = bh.taken_mult(c)
+		if rest <= 0.05:
+			return -1
+		k /= rest
+	return maxi(-1, roundi((k - 1.0) * 100.0))
+
+
 ## 右侧一行状态小字（只取最要紧的一条）
 func _boss_sub(e: Dictionary) -> Array:
 	var brk: float = e.get("break_t", 0.0)
 	var mv_name: String = e.get("move_name", "")
 	if brk > 0.0:
-		var bk: float = Game.Bal.v("boss/break_mult", 1.4)
-		if float(e.get("vuln_until", 0.0)) > g.t:   # 萨米 Boss 的机制窗口另有一层脆弱倍率（sami_boss.vuln）：双王被借刀砸晕实际是平时的 3.5 倍，原来只写 +40%
-			bk *= float(e.get("vuln_mult", 1.0))
-		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, roundi((bk - 1.0) * 100.0)], UI.GOLD]
+		var pct: int = _break_pct(e)
+		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, pct] if pct >= 0 else "破绽 %.1f" % brk, UI.GOLD]
 	if e.get("gate_hold", false):
 		if (e.get("gates", []) as Array).is_empty():
 			# 最后一幕护盾（combat.last_hold_*）：只挡一小段，读秒到 0 碎掉、血还卡在 3% 就直接倒下
