@@ -8,6 +8,7 @@
 --snap：先把 game/ 复制到 build/_snap/ 再跑，跑的时候可以继续改代码。
 --oldx=<游戏参数>：只加在旧的那一边（几个用 ; 隔开），比某个旋钮用，如 --old=0 --new=0 --oldx=--bal=render/fx_line_axis=0；--tag=<后缀>：结果另存一个目录。
 --old / --new：两边的 g.opt_old（置位 = 旧写法），缺省 old = 本批全部走旧写法、new = 只留提示环旧写法（提示环是近似，单独比）。
+--oldgame=<另一份 game 目录>：旧的那一边跑另一份代码（game_snap 存的快照），比两个版本的画面；这时两边开关一般取一样：--old=0 --new=0。
 --noise：再跑一次旧写法，旧对旧 = 噪声底（应当是 0）。为了能严格比到零差异：--clutterdbg=noparts 藏起显卡颗粒（落点每次随机）、
 并把画面用的真实时钟换成按帧数走（core/wall.gd）；--bal=fx/grains=0 关掉 CPU 颗粒（按帧时自适应增减）。这两类颗粒不在比对范围内。
 两边同时跑（各占一个 Godot 名额）。输出 build/px_ab/<名字>/{old,new,old2}/rec_*.png + result.json + worst.png（旧 / 新 / 差异放大）。
@@ -107,7 +108,7 @@ def main():
     extra = av[av.index("--") + 1:] if "--" in av else []
     av = av[:av.index("--")] if "--" in av else av
     o = {"op": "skalter", "squad": "texas,exusiai", "theme": "deep_sea", "t": "520", "n": "50", "stride": "12", "seed": "13", "quality": "mid",
-         "res": "1280x720", "timeout": "600", "old": str(ALL), "new": str(CUETICK), "only": "", "jobs": "2", "oldx": "", "tag": ""}
+         "res": "1280x720", "timeout": "600", "old": str(ALL), "new": str(CUETICK), "only": "", "jobs": "2", "oldx": "", "tag": "", "oldgame": ""}
     noise = "--noise" in av
     o["game"] = os.path.join(ROOT, "game")
     for x in av:
@@ -132,7 +133,8 @@ def main():
             out = os.path.join(gr.common_root(), "build", "px_ab", k + o["tag"])
             os.makedirs(out, exist_ok=True)
             oo = dict(o, op=op, squad=sq, theme=th)
-            futs[k] = (out, [ex.submit(one, out, nm, bit, oo, extra + ([x for x in o["oldx"].split(";") if x] if nm != "new" else [])) for nm, bit in sides])
+            og = dict(oo, game=o["oldgame"]) if o["oldgame"] else oo
+            futs[k] = (out, [ex.submit(one, out, nm, bit, oo if nm == "new" else og, extra + ([x for x in o["oldx"].split(";") if x] if nm != "new" else [])) for nm, bit in sides])
         for k, (out, fs) in futs.items():
             report(k, out, [f.result() for f in fs], noise)
     return 0

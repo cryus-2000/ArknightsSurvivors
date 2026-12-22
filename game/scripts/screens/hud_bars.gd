@@ -361,7 +361,10 @@ func _boss_sub(e: Dictionary) -> Array:
 	var brk: float = e.get("break_t", 0.0)
 	var mv_name: String = e.get("move_name", "")
 	if brk > 0.0:
-		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, roundi((Game.Bal.v("boss/break_mult", 1.4) - 1.0) * 100.0)], UI.GOLD]
+		var bk: float = Game.Bal.v("boss/break_mult", 1.4)
+		if float(e.get("vuln_until", 0.0)) > g.t:   # 萨米 Boss 的机制窗口另有一层脆弱倍率（sami_boss.vuln）：双王被借刀砸晕实际是平时的 3.5 倍，原来只写 +40%
+			bk *= float(e.get("vuln_mult", 1.0))
+		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, roundi((bk - 1.0) * 100.0)], UI.GOLD]
 	if e.get("gate_hold", false):
 		if (e.get("gates", []) as Array).is_empty():
 			# 最后一幕护盾（combat.last_hold_*）：只挡一小段，读秒到 0 碎掉、血还卡在 3% 就直接倒下
