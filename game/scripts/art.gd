@@ -1361,15 +1361,22 @@ static func white_of(src: Texture2D) -> Texture2D:
 	var compact := OS.has_feature("web")
 	var format := Image.FORMAT_LA8 if compact else Image.FORMAT_RGBA8
 	img.convert(format)
-	var data := img.get_data()
-	var stride := 2 if compact else 4
-	for alpha in range(stride - 1, data.size(), stride):
-		if data[alpha] != 0:
-			data[alpha - 1] = 255
-			if not compact:
-				data[alpha - 2] = 255
-				data[alpha - 3] = 255
-	img = Image.create_from_data(img.get_width(), img.get_height(), false, format, data)
+	if img.detect_alpha() == Image.ALPHA_BIT:
+		# 只有全透明和不透明两种像素（敌人、干员帧条都是）：拿一张白图按原图自己抠着盖上去，引擎里整块做完，
+		# 和下面逐像素写逐字节相同，快约 5 倍（12-23 量：一局要建的 200 张 166 → 32 毫秒，docs/449 §3）
+		var full := Image.create_empty(img.get_width(), img.get_height(), false, format)
+		full.fill(Color.WHITE)
+		img.blit_rect_mask(full, img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+	else:
+		var data := img.get_data()
+		var stride := 2 if compact else 4
+		for alpha in range(stride - 1, data.size(), stride):
+			if data[alpha] != 0:
+				data[alpha - 1] = 255
+				if not compact:
+					data[alpha - 2] = 255
+					data[alpha - 3] = 255
+		img = Image.create_from_data(img.get_width(), img.get_height(), false, format, data)
 	var w: Texture2D = ImageTexture.create_from_image(img)
 	if crop_src != null:
 		w = crop_src.with_inner(w)
