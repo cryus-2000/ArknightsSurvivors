@@ -706,9 +706,17 @@ func _fx(kind: String, p: Vector2, a := 0.0, b := 0.0) -> void:
 		fxm.blade_event(kind, p, a, b)
 
 
-## 出招动作（纯画面，不进判定）：rel 秒后出手；world.gd._sfx_pose 按 <tex>_attack 帧条的出手帧对齐（docs/401 §17）
-func pose(e: Dictionary, rel: float) -> void:
-	e["sfx_pose"] = {"t0": g.t, "rel": g.t + maxf(0.0, rel)}
+## 出招动作（纯画面，不进判定）：rel 秒后出手；world.gd._sfx_pose 按 <tex>_attack 帧条的出手帧对齐（docs/401 §17）。
+## act = 这一招对应的原作动作（<tex>_<act> 帧条，render/boss_pose.gd，docs/448 §9.3），空 = 攻击条；x 见 boss_pose.gd（hold 出手后多撑几秒、fx 脸朝哪边）
+func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
+	var sp := {"t0": g.t, "rel": g.t + maxf(0.0, rel)}
+	if act != "":
+		var o = e.get("sfx_pose")
+		if o is Dictionary and str(o.get("act", "")) == act and g.t >= float(o.rel) and g.t < float(o.rel) + float(o.get("hold", 0.0)) + 0.05:
+			sp["again"] = float(o.rel)   # 同一个动作还举着：接着打下一拍，不从头举
+		sp["act"] = act
+		sp.merge(x)
+	e["sfx_pose"] = sp
 
 
 ## 预警画法（docs/401 §12 / §15）：利刃 / 游荡者与结局四 Boss 有 fx 机制时挂 skin sami_blade，通用描边 / 填充跳过（telegraph_draw.quiet），

@@ -34,6 +34,21 @@ const DUEL_LEAN_ULT := 3.5 # 交汇点落在征服 / 敕令圈里时（§13.4 �
 const BG_QUIET := 1.5      # §19 #3 背景弹让路的余量
 
 
+## ---- 每招对应的原作动作（docs/448 §9.3；用户 12-23：「冲锋的时候可汗是不是也得有对应的起手式指挥动作？这种细节也得注意，在所有的boss设计里面」）
+## 旋钮 boss/twin_pose 缺省 0 = 全部共用攻击条（现状）；冲阵 / 天途的举刀发令跟着骑兵样张（boss/khan_cavalry）一起开。只换画面，判定和时刻不动。
+##   哈兰：attack 转身横斩（鞭扫、战意鞭笞、支援）；command 举刀 → 挥平指前（冲阵、天途、纵马、对决、鞭梢、开场对撞）；conquer 征服三段
+##   路加：command 举剑 → 指前（王令、对决、开场对撞）；cast 举手握拳（历盘、沙漏、逆历、万历、支援）；edict 敕令三段；blink_out / blink_in 瞬身
+const BossPose = preload("res://scripts/render/boss_pose.gd")
+
+
+func _acts() -> bool:
+	return Bal.v("boss/twin_pose", 0.0) > 0.0
+
+
+func _act(nm: String) -> String:
+	return nm if _acts() else ""
+
+
 func _khan(e: Dictionary) -> bool:
 	return e.type == "khan"
 
@@ -201,6 +216,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8) * float(e.get("cd_k", 1.0))   # 12-22 D1：二重奏换手间隔也乘 cd_k
 	if _khan(e) and role != "support" and dist > 380.0 and g.t >= float(e.get("ride_t", 0.0)):
 		e.ride_t = g.t + 7.0
+		if _acts():
+			pose(e, 0.7, "command", {"hold": 0.35, "fx": g.ppos.x - e.pos.x})
 		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.16, "fit_len": true})   # 纵马（不算招）；锁定 0.54 ≥ (34 + 12) ÷ 105 + 0.1 = 0.538（12-22 四次复核：追踪 0.2 → 0.16）
 
 
@@ -211,6 +228,13 @@ func _intro(e: Dictionary, c: Dictionary) -> void:
 	var camp: Vector2 = _camp(e)
 	var mid: Vector2 = cp + (camp - cp).normalized() * 30.0
 	var p: Vector2
+	if _acts() and not e.get("intro_pose", false):   # 举着兵器冲，撞上那一刻挥平
+		e["intro_pose"] = true
+		pose(e, maxf(0.05, 1.2 - el), "command", {"hold": 0.4, "fx": (mid - camp).x})
+	if not e.has("pose_warm"):   # 动作帧条趁开场分帧读进来，第一次放招不卡
+		e["pose_warm"] = BossPose.strips(str(e.tex)) if _acts() else ([str(e.tex) + "_command"] if _khan(e) and Bal.v("boss/khan_cavalry", 0.0) > 0.0 else [])
+	if not e.pose_warm.is_empty() and int(el * 60.0) % 8 == 0:
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
 	if el < 1.2:
 		p = camp.lerp(mid, el / 1.2)
 	elif el < 1.4:
@@ -265,7 +289,7 @@ func _start_ult(e: Dictionary, m, mode: String) -> void:
 	var w := w_circle(e, p, ULT_R, dur, 0.30, nm, {"lock": true})
 	dur = float(w.dur)   # 难度放宽预警（boss_warn > 1）时预警会拉长：按实际落地时间算锁定，不提前清 e.ult
 	e["ult"] = {"w": w, "mode": mode, "t0": g.t, "dur": dur, "lock": DRAG_LOCK if mode == "drag" else ULT_LOCK}
-	pose(e, dur)
+	pose(e, dur, _act("conquer" if _khan(e) else "edict"))
 	e.channel = dur
 	_quiet_both(e, dur + BG_QUIET)
 	if m != null and mode == "drag":
@@ -332,8 +356,12 @@ func _ult_land(e: Dictionary, w: Dictionary) -> void:
 func _support(e: Dictionary) -> void:
 	if q_hold(e, "small_t"):
 		return   # 12-22 第三步补充 P0（§19 #3）：主攻王放大招 / 合招 / 弹图案招时牵制王的小件也让路（暂停计时；路加的 12 枚螺旋和历盘最容易混）
+	if _acts() and not e.get("small_pose", false) and g.t >= float(e.get("small_t", 0.0)) - 0.5:
+		e["small_pose"] = true   # 放之前 0.5 秒起手；路加的手一直举着，一拍一握；哈兰只是横斩甩出去——「举刀」留给号令，看见举刀就知道有人要冲
+		pose(e, float(e.get("small_t", 0.0)) - g.t, "" if _khan(e) else "cast", {"hold": 1.5})
 	if g.t < float(e.get("small_t", 0.0)):
 		return
+	e.erase("small_pose")
 	e.small_t = g.t + 2.0 / dens_k(e)   # 12-22 D1：÷ boss/twin_dens
 	if _khan(e):
 		var a: float = (g.ppos - e.pos).angle()
@@ -595,6 +623,8 @@ func _final_ult(e: Dictionary) -> void:
 	e.final_t = g.t + 15.0
 	var w := w_circle(e, g.ppos, 440.0, 4.5, 0.30, "决胜·" + ("征服" if _khan(e) else "敕令"))
 	e.channel = 4.5
+	if _acts():
+		pose(e, float(w.dur), "conquer" if _khan(e) else "edict")
 	e["ult"] = {"w": w, "mode": "leader", "t0": g.t, "dur": 4.5}
 	note_cast(e, "决胜·" + ("征服" if _khan(e) else "敕令"))   # 量具记账
 	_quiet_both(e, 4.5 + BG_QUIET)
@@ -865,7 +895,7 @@ func _sweep(e: Dictionary, dir: Vector2, _d: float) -> float:
 func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.25 - e.pos).angle()
 	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.39})
-	pose(e, 0.8)
+	pose(e, 0.8, _act("command"), {"hold": 0.3, "fx": cos(a)})   # 从头顶往前抽直
 	w.cb = func(ww):
 		_fx("lash", e.pos, float(ww.ang), TIP_LEN)
 		var tip: Vector2 = e.pos + Vector2.from_angle(float(ww.ang)) * TIP_LEN
@@ -924,6 +954,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 	if d >= 0.0 and spill_on(e) and _ride_busy(lane):
 		return -1.0
 	var first := true
+	var lead := -1.0   # 骑兵样张：领头那骑起跑的时刻（起手后多少秒）
 	var sn: Array = []
 	var fxm = g.mech("fx")
 	if spill_x(e) > 0.0:
@@ -932,7 +963,9 @@ func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 		var p: Vector2 = g.ppos - Vector2.from_angle(a) * 640.0 + nrm * (off + shift)
 		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first, "shake": 2.5, "mv": "可汗冲阵"})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = p
-		var cav: bool = fxm != null and fxm.cav_go(w, roundi((off + 165.0) / 110.0))   # 骑兵样张（旋钮 boss/khan_cavalry，缺省关）：预警后段起跑，结算时冲到队长跟前；关着照旧结算时出骑影
+		var cav: bool = fxm != null and fxm.cav_go(w, roundi((off + 165.0) / 110.0))
+		if cav and first:
+			lead = float(w.dur) - fxm.cav_lead()   # 骑兵样张（旋钮 boss/khan_cavalry，缺省关）：预警后段起跑，结算时冲到队长跟前；关着照旧结算时出骑影
 		w.cb = func(ww):
 			if not cav:
 				_fx("rider", ww.pos, float(ww.ang), 1280.0)
@@ -942,7 +975,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 			lane["until"] = g.t + float(w.dur) + 0.8   # 结算后骑影再跑 0.8 秒
 			e["ride_lane"] = lane
 		first = false
-	pose(e, 1.0)
+	pose(e, lead if lead > 0.0 else 1.0, "command" if lead > 0.0 else _act("command"), {"hold": 0.4, "fx": cos(a)})   # 举刀发令，挥下来指着前方那一刻骑兵起跑（用户 12-23）
 	return 1.4
 
 
@@ -983,7 +1016,7 @@ func _shadow_whip(e: Dictionary, dir: Vector2, _d: float) -> float:
 func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	w_stab(e, a, 520.0, 30.0, 0.8, 0.20, "天途", {"track": 0.3, "fit_len": true})
-	pose(e, 0.8)
+	var cav := false
 	var fxm = g.mech("fx")
 	for s in [-1.0, 1.0]:
 		for k in 2:
@@ -991,6 +1024,9 @@ func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			w.pos = e.pos + Vector2.from_angle(a + s * PI * 0.5) * 60.0 * (k + 1)
 			if fxm == null or not fxm.cav_go(w, 1 - k if s < 0.0 else 2 + k, 0.0, 1100.0):   # 骑兵样张：蹲在两翼，和可汗同时起跑、并排冲（他自己约 970 起步）
 				w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 480.0)
+			else:
+				cav = true
+	pose(e, 0.8, "command" if cav else _act("command"), {"hold": 0.5, "fx": cos(a)})   # 举刀，挥平，端着刀和片影一起冲
 	return 1.6
 
 
@@ -1002,7 +1038,10 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.move_name = "历盘"
 	e.move_t = g.t
 	_quiet_both(e, 0.5 * 5.0 + 0.5 + BG_QUIET)   # 12-22 §19 #3：第 6 层显形 0.5 秒放出后 1.5 秒（刻度背景和历盘同是刻度，最容易混）
-	pose(e, 0.0)
+	if _acts():
+		pose(e, 0.5, "cast", {"hold": 2.6})   # 第一层飞出去那一刻握拳，六层放完才放下手
+	else:
+		pose(e, 0.0)
 	_fx("flash", e.pos, 0.0, PI)
 	for k in 6:
 		var ga: float = a0 + TAU / 24.0 * k
@@ -1040,8 +1079,10 @@ func _blink(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var from: Vector2 = e.pos
 	var w := w_line(e, a, BLINK_LEN, 30.0, 0.8, 0.18, "瞬身", {"track": 0.3})
-	pose(e, 0.8)
+	pose(e, 0.8, _act("blink_out"), {"fx": cos(a)})
 	w.cb = func(ww):
+		if _acts():
+			pose(e, 0.0, "blink_in", {"fx": cos(float(ww.ang))})
 		_fx("flash", from, float(ww.ang), 0.8)
 		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 80.0)   # 离圈边 ≥80（12-22 三次复核 M3：原 60）
 		e["trail"] = {"a": from, "b": to, "until": g.t + 2.0}
@@ -1061,7 +1102,7 @@ func _edict(e: Dictionary, _dir: Vector2, d: float) -> float:
 				_fx("beast", ww.pos, float(ww.ang), 420.0)
 				if d >= 0.0 and spill_x(e) > 0.0:
 					_edict_spill(e, ww))
-	pose(e, 0.8)
+	pose(e, 0.8, _act("command"), {"hold": 0.65, "fx": g.ppos.x - e.pos.x})   # 举剑号令，指出去那一刻友伴扑出，第二只扑完才收
 	return 1.6
 
 
@@ -1090,7 +1131,7 @@ func _hourglass(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.move_name = "沙漏"
 	e.move_t = g.t
 	e["hourglass"] = {"tris": tris, "t": [g.t + 1.2, g.t + 2.2], "done": [false, false]}
-	pose(e, 1.2)
+	pose(e, 1.2, _act("cast"), {"hold": 0.9})   # 上半落沙那一刻握拳，举到下半落完
 	return 2.4
 
 
@@ -1118,7 +1159,7 @@ func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.move_t = g.t
 	_quiet_both(e, 0.6 + BG_QUIET)   # 12-22 §19 #3：倒放的弹读得出（新刻度不混进来）
 	w_self(e, 50.0, 0.6, 0.0, "")
-	pose(e, 0.6)
+	pose(e, 0.6, _act("cast"), {"hold": 0.3})
 	later(e, 0.6, func():
 		_fx("flash", e.pos, 0.0, PI)
 		for x2 in e.get("my_shots", []):
@@ -1145,6 +1186,8 @@ func _myriad(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var c0: Vector2 = e.pos
 	for j in 6:
 		later(e, 0.8 * j, func():
+			if _acts():
+				pose(e, 0.8, "cast", {"hold": 0.4})   # 手一直举着，跳一格握一下拳
 			for q in 4:
 				var a: float = a0 + TAU / 12.0 * j + PI * 0.5 * q + TAU / 24.0
 				var w := w_cone(e, a, TAU / 24.0, 660.0, 0.8, 0.12, "万历" if j == 0 and q == 0 else "", {"lock": j == 0 and q == 0})
@@ -1223,6 +1266,9 @@ func _duel(e: Dictionary, m) -> void:
 	w1.pos = pk
 	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true, "mv": "对决"})
 	w2.pos = pl
+	if _acts():   # 两边都举起兵器，对冲那一刻挥平
+		pose(e, 1.2, "command", {"hold": 0.3, "fx": x.x - pk.x})
+		pose(m, 1.2, "command", {"hold": 0.3, "fx": x.x - pl.x})
 	var gaps: Array = [a + PI * 0.5, a - PI * 0.5]
 	w_circle(e, x, 380.0, 1.2, 0.0, "", {"lock": false, "gaps": gaps, "gap_half": 0.3, "mv": "对决"})
 	later(e, 1.2, func():

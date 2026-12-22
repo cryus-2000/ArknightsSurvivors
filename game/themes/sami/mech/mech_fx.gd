@@ -4701,6 +4701,11 @@ func _cav_on() -> bool:
 	return cav_tx != null
 
 
+## 领头那骑比结算早多少秒起跑（哈兰挥刀发令对齐这一刻，twin.gd）
+func cav_lead(hit := CAV_HIT, v := CAV_V) -> float:
+	return _cav_time(hit, v)
+
+
 ## 派一骑跟着预警 wr 走：结算那一刻正好跑出 hit 远（冲阵 = 冲到队长跟前；0 = 结算时才起跑，之前蹲在原地），v = 全速。
 ## 结算照旧由预警算，这里只管画。i = 从左数第几骑（0–3）。旋钮关着返回 false，调用方照旧在结算时出骑影
 func cav_go(wr: Dictionary, i: int, hit := CAV_HIT, v := CAV_V) -> bool:

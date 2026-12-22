@@ -21,6 +21,7 @@ const Look = preload("res://scripts/render/look.gd")   # 观感预设：角色�
 const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247，render/late_read）
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读性第二批（docs/251：light_share / ground_ring_edge / crowd_env_dim）
+const BossPose = preload("res://scripts/render/boss_pose.gd")   # Boss 每招对应的原作动作取帧（docs/448 §9.3）
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
 const MagnetDraw = preload("res://scripts/render/magnet_draw.gd")   # 磁铁画法（docs/284 §2 A）
@@ -2395,6 +2396,12 @@ func _sfx_pose(e: Dictionary) -> Dictionary:
 	var sp = e.get("sfx_pose")
 	if not (sp is Dictionary) or e.get("dead", false) or e.get("stun", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
 		return {}
+	if sp.has("act"):   # 这一招有对应的原作动作（sami_boss.pose 的 act）；没有这条帧条就照旧用攻击条
+		var ln: Dictionary = BossPose.line(str(e.get("tex", "")) + "_" + str(sp.act))
+		if not ln.is_empty():
+			var pk: Dictionary = BossPose.pick(ln, sp, g.t)
+			if pk.is_empty() or _lazy_tex(pk.name) != null:
+				return pk
 	var strip: String = str(e.get("tex", "")) + "_attack"
 	if _lazy_tex(strip) == null:
 		return {}
@@ -3419,6 +3426,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		name = sp.name
 		frames = sp.frames
 		frame = sp.frame
+		flip = bool(sp.get("flip", flip))   # 有朝向的招（冲阵、瞬身）脸锁在出招方向，不跟着队长转
 	var va := _vis_anim(e)
 	if not va.is_empty():
 		name = va.name
