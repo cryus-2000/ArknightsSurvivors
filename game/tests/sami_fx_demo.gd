@@ -899,6 +899,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var xq := 0
 		var bt0: int = int(bs[0].get("beat_n", 0))
 		var bt_n := 0
+		var turn: Array = [g.facing, g.t]   # [正往哪边跑, 从什么时候起]
 		var bsc = g.bai.boss(str(bs[0].type))
 		var exe: bool = str(bs[0].type) in ["blade", "wanderer"]
 		while g.t < t_end:
@@ -934,8 +935,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				np = np.normalized() * 470.0
 			g.ppos = np
 			g.pvel = (g.ppos - prev_p) / DT
-			prev_p = g.ppos
-			g.doc_pos = g.ppos + Vector2(10, 35)
+			prev_p = g.ppos   # 博士不在这里摆：update_visuals 里的 doctor.update_follow 让 ta 跟在队长身后，同正式局
 			for b in bs:
 				b["demo_hold"] = false
 				if b.type == "cresson":
@@ -1095,6 +1095,11 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 					op.advance_run_phase(DT)
 					if absf(g.pvel.x) > 25.0:
 						op._set_face(signf(g.pvel.x), true)
+			if walk != "" and absf(g.pvel.x) > 25.0:   # 博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）。走法一秒能转向两次，朝一边跑满 0.4 秒才换，免得 ta 老从队长身上穿过去
+				if signf(g.pvel.x) != turn[0]:
+					turn = [signf(g.pvel.x), g.t]
+				elif g.t - float(turn[1]) >= 0.4:
+					g.facing = turn[0]
 			g.cam.zoom = base_zoom
 			var mid: Vector2 = g.ppos
 			for b in bs:
