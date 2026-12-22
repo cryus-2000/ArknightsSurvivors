@@ -186,6 +186,11 @@ def extract():
     walk(ej["enemies"], [], out)
     for path, s in out:
         ens.append(item("enemy." + ".".join(path), s, "game/themes/deep_sea/data/enemies.json", "/".join(path), path[-1]))
+    # Boss 血条把「名字，称号」拆成两段画（hud_bossbar.split_name）：称号单独收一条，官方译名取各服全名的后半（docs/276 §15）
+    for eid, e in ej["enemies"].items():
+        nm = str(e.get("name", "")) if isinstance(e, dict) else ""
+        if "，" in nm:
+            ens.append(item("enemy.%s.title" % eid, nm.split("，", 1)[1], "game/themes/deep_sea/data/enemies.json", eid + "/name(title)", "title"))
     # 图鉴机制行：11-18 起是 enemies.json 的 gallery 字段（docs/368 §1），上面 enemies.json 整体遍历时已按 enemy.<id>.gallery 抽出，键不变
     # 敌人 / Boss 脚本里的招式名、横幅、飘字（框架阶段再挂 tr 键）
     for p in sorted((ROOT / "game/scripts/enemies").rglob("*.gd")):

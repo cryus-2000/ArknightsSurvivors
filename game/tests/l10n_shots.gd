@@ -234,7 +234,7 @@ func _cc_result(th: String, pk: Dictionary, ids: Array, won: bool, prev: int, pr
 		"squad": ids.slice(0, 6), "date": "2026/12/22 22:41", "share": share, "stat": stat}
 
 
-## 合约局内的文字：最终 Boss 在场时的「限时击破」倒计时（条目已下板，代码还在）+ 场上的强化个体；结算页的超时判负、被强化个体击倒。只改内存，不走局终流程（不写纪录）
+## 合约局内的文字：最终 Boss 在场时的「限时击破」倒计时（条目已下板，代码还在）+ 场上的进阶杂兵；结算页的超时判负、被进阶杂兵击倒。只改内存，不走局终流程（不写纪录）
 func contract_run_part() -> void:
 	const Bal = preload("res://scripts/core/balance.gd")
 	const RS = preload("res://scripts/run/run_stats.gd")
@@ -242,8 +242,11 @@ func contract_run_part() -> void:
 	var g = load("res://game.tscn").instantiate()
 	add_child(g)
 	g.headless_batch = false
-	await frames(60)
+	await frames(30)
+	g.intro_screen.release_transport()   # 不等开场运输机；不走 end_opening()：那里会接新手引导
 	g.set_process(false)
+	g.state = g.S.PLAY
+	g.t = 900.0
 	Bal.run_over({"contract/final_limit": 180.0})
 	g.enemies.clear()
 	var ids: Array = D.ENEMIES.keys().filter(func(k): return str(k).ends_with("_adv"))
@@ -261,14 +264,17 @@ func contract_run_part() -> void:
 	var killers := {"limit": {"type": "", "env": "limit", "name": "限时击破", "cause": "最终 Boss 登场后 3:00 内未击破"}}
 	for id in ["reaper_adv", "tracer_adv"]:
 		killers[id] = RS.killer_info({"key": "e:" + id})
+	g.state = g.S.DEAD
+	await _cards(g, 3)   # 换状态的那一帧 state_age 会清零，先过几帧再往后拨
 	for k in killers:
 		var raw: Dictionary = RS.fake_raw()
 		raw.result = "dead"
 		raw.killer = killers[k]
-		g.state = g.S.DEAD
-		g.state_age = 3.0
+		g.state_age = g.DEATH_T + 0.1   # 倒下过渡（「探索终止」）放完才画结算
 		g.settlement.set_model(RS.model(raw))
-		await _cards(g, 40)
+		await _cards(g, 6)
+		g.settlement.skip()
+		await _cards(g, 12)
 		await shot("c15_dead_%s" % k)
 	g.queue_free()
 	await frames(2)
