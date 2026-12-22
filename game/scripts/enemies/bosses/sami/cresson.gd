@@ -204,16 +204,27 @@ func _petal(e: Dictionary, mv: String, p: Vector2, base: float, s: float, spd: f
 		spill(e, mv, p, base + s * 0.9, spd, tier, stay, {"turn": -s * 1.0, "turn_until": SPILL_HOLD + 0.8}.merged(o, true))
 
 
-## 前后两拨不叠成一团（docs/448 §8.1）：在 c 开一簇、往 v 飞，现在和 0.6 秒后，PILE_R 里各有几片别的余波
+## 前后两拨不叠成一团（docs/448 §8.1）：场上的余波 [现在在哪, 0.6 秒后飞到哪]。挑位置要试好几处，先收成这一份再比，不反复扫全场的弹
 const PILE_R := 55.0
 
 
-func _crowd(c: Vector2, v: Vector2) -> int:
+func _spill_ahead() -> Array:
+	var a := PackedVector2Array()
+	var b := PackedVector2Array()
+	for s in g.ebullets:
+		if s.life > 0.0 and s.has("spill"):
+			var v: Vector2 = s.v0 if (s.vel as Vector2) == Vector2.ZERO else s.vel
+			a.append(s.pos)
+			b.append((s.pos as Vector2) + v * 0.6)
+	return [a, b]
+
+
+## 在 c 开一簇、往 v 飞：现在和 0.6 秒后，PILE_R 里各有几片别的余波
+func _crowd(old: Array, c: Vector2, v: Vector2) -> int:
 	var n := 0
-	for b in g.ebullets:
-		if b.life > 0.0 and b.has("spill"):
-			var bv: Vector2 = b.v0 if (b.vel as Vector2) == Vector2.ZERO else b.vel
-			n += int((b.pos as Vector2).distance_to(c) < PILE_R) + int(((b.pos as Vector2) + bv * 0.6).distance_to(c + v * 0.6) < PILE_R)
+	for k in 2:
+		for p in old[k]:
+			n += int((p as Vector2).distance_squared_to(c + v * 0.6 * float(k)) < PILE_R * PILE_R)
 	return n
 
 
@@ -222,12 +233,13 @@ func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array) -> float:
 	var la: float = (g.ppos - c).angle()
 	var best := a
 	var bn := 1 << 30
+	var old: Array = _spill_ahead()
 	for d in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
 		var x: float = a + d
 		var u := Vector2.from_angle(x)
 		if d != 0.0 and (not spill_in(c + u * r, 36.0) or not spill_in(c + u * (r + v * 0.6)) or absf(angle_difference(x, la)) < SPILL_FACE or used.any(func(y): return Vector2.from_angle(float(y)).distance_to(u) * r < minf(90.0, r * 1.3))):
 			continue
-		var n: int = _crowd(c + u * r, u * v)
+		var n: int = _crowd(old, c + u * r, u * v)
 		if n < bn:
 			bn = n
 			best = x
@@ -327,10 +339,11 @@ func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var got: Array = b.get("sp", [])
 	var r: float = fr - 45.0
+	var old: Array = _spill_ahead()
 	for t in 40:
 		var a: float = rng.randf() * TAU
 		var c: Vector2 = (b.c as Vector2) + Vector2.from_angle(a) * r
-		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or not _off_boss(e, c, 30.0) or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0) or (t < 30 and _crowd(c, Vector2.ZERO) > 0):
+		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or not _off_boss(e, c, 30.0) or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0) or (t < 30 and _crowd(old, c, Vector2.ZERO) > 0):
 			continue
 		got.append(c)
 		var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
