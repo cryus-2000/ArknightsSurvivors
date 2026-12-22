@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""Boss 每招对应的原作动作帧条（docs/448 §9.3；用户 12-23：可汗冲锋要有对应的起手 / 指挥动作，所有 Boss 的招式都要注意这种细节）。
+
+tools/spine_px_enemy.py 只出待机 / 移动 / 攻击 / 死亡 / 受击五条，所有招式共用一条攻击。这里把原作的其余动作（技能三段、胜利、死亡前的举刀……）
+按下面 POSES 表取样，拼成「起手 → 出手 → 收势」的帧条。渲染、调色板、像素化、描边全走 spine_px_enemy / spine_px 那一套，像素尺度和现有帧条相同；
+每条单独裁紧框（不动现有五条的框）。
+
+一格 = (原作轨, 取样时刻, 播放秒数)；同一条里可以跨轨、可以倒着取（举刀 = 收刀倒放）。
+  ev   = 出手帧（招式结算 / 大军起跑那一刻画的就是它）
+  wait = 预警比动作长时，多出来的时间停在第 i–j 帧循环（举着刀等）
+  hold = 出手后要多撑一会儿时，停在第 i–j 帧循环（刀指着前方）
+名字以 _begin / _loop / _end 结尾的三条由 render/boss_pose.gd 接成一段。
+
+    py -3.12 tools/spine_px_pose.py khan lion              # 渲染 → 装进 game/ → 登记 enemy_pixels / enemy_redraw → 生成 .import
+    py -3.12 tools/spine_px_pose.py khan --dst DIR --only command   # 只出图到 DIR 看，不进 game/
+原作骨骼读 build/prts_ref/（tools/prts_spine.py 的目录，不入库）。
+"""
+import argparse, glob, json, os, shutil, subprocess, sys, tempfile
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import godot_runner as gr
+import spine_px_enemy as P
+
+DATA = os.path.join(P.ROOT, "game", "themes", "sami", "data")
+SE, S2B, S2E = "Skill_End", "Skill_2_Begin", "Skill_2_End"
+
+POSES = {
+    "khan": {
+        # 举刀发令：收势里「刀从肩上举到头顶」倒放，举着等，再把「平 → 举」倒放 = 挥下来指着前方
+        "command": {"f": [(SE, 1.95, .05), (SE, 1.85, .05), (SE, 1.75, .06), (SE, 1.45, .2), (SE, 1.1, .2), (SE, .757, .035), (SE, .737, .035),
+                          (SE, .7185, .09), (SE, .7265, .2), (SE, .7235, .2), ("Attack", 1.6, .1), ("Attack", 1.78, .1)], "ev": 7, "wait": [3, 4], "hold": [8, 9]},
+        "conquer_begin": {"f": [("Skill_Begin", t, d) for t, d in [(0, .2), (.2, .2), (.4, .1), (.5, .1), (.6, .2), (.8, .2), (1.0, .2), (1.2, .2333)]]},
+        "conquer_loop": {"f": [("Skill_Loop", k / 6.0, 1 / 6.0) for k in range(6)]},
+        "conquer_end": {"f": [(SE, 0, .3), (SE, .3, .2), (SE, .5, .13), (SE, .63, .03), (SE, .66, .03), (SE, .69, .03), (SE, .72, .03), (SE, .75, .05), (SE, .8, .4),
+                              (SE, 1.2, .55), (SE, 1.75, .2), (SE, 1.95, .15)], "ev": 6, "hold": [8, 9]},
+    },
+    "lion": {
+        # 举剑号令：胜利动作举剑，再挥到身前指出去
+        "command": {"f": [("Victory", .1, .05), ("Victory", .22, .05), ("Victory", .32, .05), ("Victory", .45, .2), ("Victory", .65, .2), (S2B, .22, .035), (S2B, .185, .035),
+                          (S2B, .155, .2), (S2B, .165, .2), (S2B, .1, .08), (S2B, .04, .08)], "ev": 7, "wait": [3, 4], "hold": [7, 8]},
+        "blink_out": {"f": [("Skill_1_Begin", t, d) for t, d in [(0, .1), (.1, .1), (.2, .1), (.3, .16), (.46, .16), (.62, .1467)]]},   # 原作最后 0.07 秒（和落地头 0.15 秒）是半透明残影，像素里 alpha 只有 0 / 255 会糊成一团，不取
+        "blink_in": {"f": [("Skill_1_End", t, d) for t, d in [(.16, .11), (.22, .1), (.32, .13), (.45, .15), (.6, .2), (.8, .2333)]], "ev": 0},
+        # 举手握拳（时间的招）：敕令的收剑、举手接成一条快的。张着手等，握拳那一下出手
+        "cast": {"f": [(S2B, .19, .06), (S2B, .29, .06), (S2B, .38, .07), (S2B, .52, .07), (S2E, .42, .06), (S2E, .5, .2), (S2E, .56, .2), (S2E, .6, .04),
+                       (S2E, .635, .2), (S2E, .9, .4), (S2E, 1.3, .4), (S2E, 1.6, .15), (S2E, 1.9, .12), (S2E, 2.1, .1), (S2E, 2.3, .12)], "ev": 8, "wait": [5, 6], "hold": [9, 10]},
+        "edict_begin": {"f": [(S2B, t, d) for t, d in [(.1, .09), (.19, .1), (.29, .09), (.38, .12), (.5, .3), (.8, .2), (1.0, .14), (1.14, .1933)]]},
+        "edict_loop": {"f": [("Skill_2_Loop", k / 6.0, 1 / 6.0) for k in range(6)]},
+        "edict_end": {"f": [(S2E, 0, .3), (S2E, .3, .1), (S2E, .4, .08), (S2E, .48, .08), (S2E, .56, .075), (S2E, .635, .2), (S2E, .9, .4), (S2E, 1.3, .3),
+                            (S2E, 1.6, .3), (S2E, 1.9, .2), (S2E, 2.1, .2), (S2E, 2.3, .2)], "ev": 5, "hold": [6, 7]},
+    },
+}
+
+
+def split(acts):
+    """一条帧条按「连续同一轨」拆成几段分别渲染（run_trial 一段只认一条轨）"""
+    out = {}
+    for name, a in acts.items():
+        runs = []
+        for anim, t, d in a["f"]:
+            if not runs or runs[-1][0] != anim:
+                runs.append((anim, []))
+            runs[-1][1].append(round(float(t), 4))
+        for i, (anim, ts) in enumerate(runs):
+            out["%s__%d" % (name, i)] = {"anim": anim, "n": len(ts), "times": ts, "loop": False, "dur": ts[-1] + 0.1}
+    return out
+
+
+def render(eid, acts, dst):
+    P.SUFFIX = "_pose"
+    k = "sami_" + eid + P.SUFFIX
+    e = dict(P.ENEMIES[eid], acts=split(acts))
+    P.durs = lambda a, t: [0.1] * len(t)   # 播放时长在本表里，渲染配置里的不用
+    P.write_cfg(eid, e)
+    try:
+        r = subprocess.run([sys.executable, os.path.join(P.ROOT, "tools", "spine_px.py"), k], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            sys.exit(eid + " 渲染失败\n" + r.stdout[-1500:] + r.stderr[-1500:])
+    finally:
+        for f in glob.glob(os.path.join(P.CFG, k + "*.json")):
+            os.remove(f)
+    work = os.path.join(P.COMMON, "build", "spine_px", k)
+    sd, s1 = os.path.join(work, "strips"), e["canvas"] // 2
+    pad = (e["canvas"] - 128) // 2
+    ox, oy = (64 + pad) // 2, (120 + pad) // 2   # 1 倍画布里的脚底锚点
+    spec = {}
+    for name, a in acts.items():
+        fr = []
+        for sub in [x for x in e["acts"] if x.rsplit("__", 1)[0] == name]:
+            im = Image.open(os.path.join(sd, "e_%s_%s@1x.png" % (k, sub))).convert("RGBA")
+            fr += [im.crop((s1 * i, 0, s1 * (i + 1), s1)) for i in range(im.width // s1)]
+        assert len(fr) == len(a["f"]), (name, len(fr), len(a["f"]))
+        bb = [f.getbbox() for f in fr if f.getbbox()]
+        x0, y0, x1, y1 = (max(0, min(b[0] for b in bb) - 1), max(0, min(b[1] for b in bb) - 1), min(s1, max(b[2] for b in bb) + 1), min(s1, max(max(b[3] for b in bb), oy + 2) + 1))
+        edge = any(b[0] <= 0 or b[1] <= 0 or b[2] >= s1 or b[3] >= s1 for b in bb)
+        w, h, n = x1 - x0, y1 - y0, len(fr)
+        o1 = Image.new("RGBA", (w * n, h))
+        for i, f in enumerate(fr):
+            o1.paste(f.crop((x0, y0, x1, y1)), (w * i, 0))
+        key = "e_sami_%s_%s" % (eid, name)
+        o1.resize((o1.width * 2, o1.height * 2), Image.NEAREST).save(os.path.join(dst, key + "@2x.png"))   # @2x = 1 倍 ×2 最近邻，同现有帧条
+        t, ts = 0.0, []
+        for _, _, d in a["f"]:
+            ts.append(round(t, 4))
+            t += d
+        red = {"frames": n, "event_frames": [a["ev"]] if "ev" in a else [], "release_frame": None, "sample_times": ts, "loop": name.endswith("_loop"), "duration": round(t, 4), "act": True}
+        for q in ("wait", "hold"):
+            if q in a:
+                red[q] = a[q]
+        spec[key] = ({"anchor": [round((ox - x0) / w, 4), round((oy - y0) / h, 4)], "scale": 1.0, "preserve_palette": True, "frames": n, "frame_size": [w * 2, h * 2]}, red)
+        print("%s %d 帧 框 %dx%d 长 %.2f 秒 整条宽 %d%s" % (key, n, w * 2, h * 2, t, w * 2 * n, "  贴边！" if edge else ""), flush=True)
+    shutil.rmtree(work, ignore_errors=True)
+    return spec
+
+
+def register(spec):
+    for fn, i in (("enemy_pixels.json", 0), ("enemy_redraw.json", 1)):
+        p = os.path.join(DATA, fn)
+        d = json.load(open(p, encoding="utf-8"))
+        for key, v in spec.items():
+            d[key] = v[i]
+        open(p, "w", encoding="utf-8", newline="\n").write(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
+
+
+def imports(pngs):
+    """新 png 的 .import 由 Godot 在临时工程里生成（uid 不手写），fix_alpha_border 改 false 同现有敌人。
+    重出的 png 清掉旧导入缓存，下次起游戏时重新导入（不清的话登记是新帧宽、贴图是旧的，画面会花）"""
+    for p in pngs:
+        for f in glob.glob(os.path.join(P.ROOT, "game", ".godot", "imported", glob.escape(os.path.basename(p)) + "-*")):
+            os.remove(f)
+    pngs = [p for p in pngs if not os.path.exists(p + ".import")]
+    if not pngs:
+        return
+    tmp = tempfile.mkdtemp(prefix="poseimp_")
+    try:
+        d = os.path.join(tmp, "art", "enemies", "sami")
+        os.makedirs(d)
+        open(os.path.join(tmp, "project.godot"), "w", encoding="utf-8").write('config_version=5\n\n[application]\n\nconfig/name="imp"\n')
+        for p in pngs:
+            shutil.copy(p, d)
+        subprocess.run([gr.find_godot(), "--headless", "--path", tmp, "--import", "--audio-driver", "Dummy"], capture_output=True, timeout=900)
+        for p in pngs:
+            f = os.path.join(d, os.path.basename(p) + ".import")
+            txt = open(f, encoding="utf-8").read()
+            assert "uid=" in txt, f
+            open(p + ".import", "w", encoding="utf-8", newline="\n").write(txt.replace("process/fix_alpha_border=true", "process/fix_alpha_border=false"))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("ids", nargs="*")
+    ap.add_argument("--only", help="只做这几条，逗号分隔")
+    ap.add_argument("--dst", help="只出图到这个目录看，不进 game/、不登记")
+    a = ap.parse_args()
+    dst = a.dst or P.DST
+    os.makedirs(dst, exist_ok=True)
+    done = {}
+    for eid in a.ids or list(POSES):
+        acts = {k: v for k, v in POSES[eid].items() if not a.only or k in a.only.split(",")}
+        done.update(render(eid, acts, dst))
+    if a.dst:
+        json.dump(done, open(os.path.join(dst, "pose_spec.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        return
+    register(done)
+    imports([os.path.join(dst, k + "@2x.png") for k in done])
+
+
+if __name__ == "__main__":
+    main()

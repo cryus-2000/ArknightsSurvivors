@@ -5,16 +5,18 @@
 做的事（可重复运行）：
   1. 按 game/themes/sami/data/enemies.json 每个敌人的 tex_final，把现有敌人帧条契约里的五条复制进 game/art/enemies/sami/：
      本体（待机）/ _move / _attack / _death / _wound（有的才装）；Boss 另装 1 倍本体与各动作（同 install_enemy_redraw.BOSS_1X：boss_intro 读 1 倍）。
-     目录里不在本次清单的旧帧条（11-20 的原生 @2x 样例、rush / combat 等契约外动作）连同 .import 一起删掉。
+     目录里没登记的旧帧条（11-20 的原生 @2x 样例、rush / combat 等契约外动作）连同 .import 一起删掉；
+     已登记但不归本工具出的（tools/spine_px_pose.py 的每招动作 docs/448 §9.3、别处接的 snsbr_adv 等）连同登记原样留着，
+     帧数和框没变的条目也留着后来手调的 scale / anchor（12-23 起；之前重跑一遍会全冲掉）。
   2. 写 game/themes/sami/data/enemy_pixels.json / enemy_redraw.json = 水月同名文件 + 萨米条目（萨米局里仍有水月贴图的东西，比如鸭爵），
      theme.json 的 enemy_pixels / enemy_redraw 指过去；水月主题一个字不动。
   3. art.gd V6_FRAMES 里登记萨米 _death 帧条 [帧数, 帧数 / 时长]（单独一段标记，别手改）。
   4. enemies.json 的 tex 换成 tex_final（水月占位退役）。
-新 png 的 .import 由 Godot 生成（--imports，在 F 盘临时工程里跑一次 --import，fix_alpha_border 改 false 同现有敌人）。
+新 png 的 .import 由 Godot 生成（--imports，在临时工程里跑一次 --import，fix_alpha_border 改 false 同现有敌人）。
 
     python tools/install_sami_enemies.py --src F:/ArknightsSurvivors_build/kind-dijkstra/sami_px [--imports]
 """
-import argparse, glob, json, os, re, shutil, subprocess, sys
+import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,8 +53,7 @@ def patch_art_gd(deaths: dict) -> None:
 
 def gen_imports(pngs: list) -> None:
     import godot_runner as gr
-    tmp = Path("F:/ArknightsSurvivors_build/sami_enemy_sprites/_imp")
-    shutil.rmtree(tmp, ignore_errors=True)
+    tmp = Path(tempfile.mkdtemp(prefix="sami_enemy_imp_"))
     d = tmp / "art" / "enemies" / "sami"
     d.mkdir(parents=True)
     (tmp / "project.godot").write_text('config_version=5\n\n[application]\n\nconfig/name="imp"\n', encoding="utf-8")
@@ -82,6 +83,7 @@ def main() -> int:
     pix = json.loads((DEEP / "enemy_pixels.json").read_text(encoding="utf-8"))
     red = json.loads((DEEP / "enemy_redraw.json").read_text(encoding="utf-8"))
     keep, deaths, n_files = set(), {}, 0
+    old_pix, old_red = (json.loads((THEME / "data" / f).read_text(encoding="utf-8")) for f in ("enemy_pixels.json", "enemy_redraw.json"))
     ART.mkdir(parents=True, exist_ok=True)
     for eid, e in edata["enemies"].items():
         if not isinstance(e, dict) or not str(e.get("tex_final", "")).startswith("e_sami_"):
@@ -103,13 +105,18 @@ def main() -> int:
                 keep.add(os.path.basename(dst))
                 n_files += 1
             sp = spec[key]
-            pix[key] = sp["pixels"]
+            o = old_pix.get(key, {})
+            pix[key] = o if all(o.get(q) == sp["pixels"].get(q) for q in ("frames", "frame_size")) else sp["pixels"]   # 图没变就留着后来手调的 scale / anchor
             red[key] = sp["redraw"]
             if suf == "_death":
                 r = sp["redraw"]
                 deaths[key] = (r["frames"], r["frames"] / max(0.1, r["duration"]))
         if e.get("tex") != base:
             e["tex"] = base
+    extra = [k for k in old_red if k.startswith("e_sami_") and k not in red and k in old_pix]
+    for k in extra:
+        pix[k], red[k] = old_pix[k], old_red[k]
+        keep |= {k + "@2x.png", k + ".png"}
     removed = 0
     for p in glob.glob(str(ART / "*.png")):
         if os.path.basename(p) not in keep:
@@ -126,7 +133,7 @@ def main() -> int:
     t["data"]["enemy_redraw"] = "res://themes/sami/data/enemy_redraw.json"
     tf.write_text(json.dumps(t, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     patch_art_gd(deaths)
-    print("装 %d 个文件，删旧 %d 个，死亡帧条 %d 条" % (n_files, removed, len(deaths)))
+    print("装 %d 个文件，删旧 %d 个，死亡帧条 %d 条，别处出的留着 %d 条" % (n_files, removed, len(deaths), len(extra)))
     if a.imports:
         gen_imports([p for p in glob.glob(str(ART / "*.png")) if not os.path.exists(p + ".import")])
     return 0

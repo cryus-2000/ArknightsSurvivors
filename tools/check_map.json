@@ -867,6 +867,11 @@
    "why": "贴图：静态项（art_lint / asset_lint / asset_index / fx_budget 特效预算 docs/368）已覆盖；运行时贴图缺失靠 graph_lint"
   },
   {
+   "glob": "game/themes/*/fx/**.png",
+   "groups": [],
+   "why": "主题特效贴图：同 game/art/**，静态项覆盖"
+  },
+  {
    "glob": "art/**",
    "groups": [],
    "why": "素材源：静态项覆盖"

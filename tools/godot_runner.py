@@ -398,7 +398,14 @@ def ensure_imported(game_dir, timeout=900):
             return 0
         # 缓存在但不全：从 main 拉来新图 / 新音频后没导入过，引用它们的测试会失败（2026-09-29 Boss与怪物报告 ea_ui 失败）
         print("导入资源（%s 缺 %d 个导入文件，例如 %s）" % (game_dir, len(miss), miss[0]), flush=True)
-        run_godot([find_godot(), "--headless", "--path", game_dir, "--import"], timeout)
+        _, _, timed_out = run_godot([find_godot(), "--headless", "--path", game_dir, "--import"], timeout)
+        # Godot 按内容判断要不要重导入，上面按修改时间判断：git 切分支把 CSV 的时间改新、内容没变时，导入不会重写译文，
+        # 下次又判成旧的，每起一次测试都白导入一遍（12-23）。导入跑完就把译文的时间也跟上
+        for m in [x for x in miss if x.endswith(".csv")] if not timed_out else []:
+            d, stem = os.path.split(os.path.join(game_dir, m[:-4]))
+            for x in os.listdir(d):
+                if x.startswith(stem + ".") and x.endswith(".translation"):
+                    os.utime(os.path.join(d, x))
         return 1
     passes = 0
     last = -1
