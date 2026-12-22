@@ -3,11 +3,12 @@ extends Node
 ## 每一步记下身体画的是哪一格，再和真正打出来的时刻对三件事：
 ##   准时 = 打出来前后 0.1 秒内身体到了出手格；不抢拍 = 更早的时候没有先到出手格；不重播 = 打完以后没有退回起手格
 ## 两下挨得太近（< BossPose.CHAIN）按设计停在打出去的姿势里，不查；昏迷 / 眩晕 / 过卡点 / 破绽 / 变身中不查。
-## 另查：表里写的帧条都登记过、格号在范围里、贴图读得到；开关关着时一个字段都不写。
+## 另查：表里写的帧条都登记过、格号在范围里、贴图读得到；登场前的预读会把它们读完（连白剪影），不留到起手那一帧；开关关着时一个字段都不写。
 ##   godot --headless --path game res://tests/boss_pose_test.tscn -- [--only=path,bishop+archon] [--secs=10] [--gap=2.4] [--table] [--theme=sami]
 ## 全部通过时打印 "BOSS POSE failures=0"。
 const Bal = preload("res://scripts/core/balance.gd")
 const A = preload("res://scripts/art.gd")
+const D = preload("res://scripts/data.gd")
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 const DT := 1.0 / 30.0
 const TYPES := {
@@ -54,7 +55,9 @@ func _ready() -> void:
 	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
 	_ck(g.bosses.all(func(e): return not e.has("struck") and not e.has("pose_q")), "开关关着：不写 struck / pose_q")
+	_prefetch(theme, false)
 	Bal.run_over({"render/boss_pose_sync": 1.0})
+	_prefetch(theme, true)
 	_static(theme)
 	for t in types:
 		var acts: int = 3 if g.spawner.is_final_boss_type(str(t).get_slice("+", 0)) else 2
@@ -76,6 +79,25 @@ func _ck(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1
 		print("FAIL ", what)
+
+
+## 登场前的预读（spawner 提前 10 / 30 秒调 prefetch_enemy）：出招专用的帧条也在里面；开关关着不多读
+func _prefetch(theme: String, on: bool) -> void:
+	g._pf_q.clear()
+	for kind in TYPES[theme]:
+		for one in str(kind).split("+"):
+			g.prefetch_enemy(str(D.ENEMIES[one].tex))
+	_ck(on or not g._pf_q.any(func(it): return it[0] == "strip"), "开关关着：预读不多读出招帧条")
+	if not on or theme != "deep_sea":
+		g._pf_q.clear()
+		return
+	for i in 600:
+		g._prefetch_step()
+	_ck(g._pf_q.is_empty(), "预读队列走得完")
+	for tb in BossPose.STRIP:
+		for v in BossPose.STRIP[tb].values():
+			var strip: String = tb + "_" + str(v[0] if v is Array else v)
+			_ck(g.tex.get(strip) != null and g.tex.get(strip + "_white") != null, "登场前预读到 %s 和它的白剪影" % strip)
 
 
 ## 表本身：写到的帧条都在，格号不越界

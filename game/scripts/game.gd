@@ -1068,6 +1068,11 @@ func prefetch_enemy(n: String, white_from := 0.0) -> void:
 		for nm in [k] + Array(ENEMY_SUFFIXES).map(func(sf): return k + sf):
 			_pf_q.append(["tex", nm])
 		_pf_q.append(["done", k])
+	if world.BossPose.on():   # 出招专用帧条（凝视、歌唱……后缀表里没有）：连白剪影一起提前读，不等起手那一帧现读（docs/452 §3）
+		for tb in world.BossPose.STRIP:
+			if _enemy_strip_of(tb, n):
+				for v in world.BossPose.STRIP[tb].values():
+					_pf_q.append(["strip", tb + "_" + str(v[0] if v is Array else v)])
 	if lazy_white:
 		_pf_q.append(["white", n, white_from])
 	if not Cfg.dev_args().is_empty():
@@ -1086,6 +1091,9 @@ func _prefetch_step() -> void:
 				_pf_q.pop_front()
 				if tex.get(nm) == null and (tex_deferred.has(nm) or _pf_deferred_of(nm)):
 					tex[nm] = A.tex(nm)
+			"strip":
+				_pf_q.pop_front()
+				world._lazy_tex(nm)
 			"done":
 				_pf_q.pop_front()
 				if tex_deferred.has(nm):
