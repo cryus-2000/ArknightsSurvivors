@@ -319,6 +319,8 @@ func draw_hud(vs: Vector2) -> void:
 
 # ---------------------------------------------------------------- 狙击压制
 
+const SNIPE_SFX := "op_exusiai_atk"   # 枪声录音（CC0，docs/113 §8）降调用；原来写的 "shot" 没有这个文件，一直没声
+
 func _snipe_tick() -> void:
 	var every: float = Bal.v("enemy/snipe_every", 0.0)
 	if every <= 0.0:
@@ -331,6 +333,7 @@ func _snipe_tick() -> void:
 	if not _reg and g.world != null and g.world.bbv2 != null:
 		_reg = true
 		g.world.bbv2.register("cc_sniper", SNIPE_RAMP, ["orb", "orb"], ["glint", 0.1, 0.15, 0.35])
+		Sfx.ensure([SNIPE_SFX])   # 拉第一条预警线时读进来，开枪那一帧不读盘
 	var dir := Vector2.from_angle(rng.randf() * TAU)
 	var dist: float = g.spawner._view_half_diag() + 40.0
 	var p: Vector2 = g.ppos + dir * dist
@@ -359,6 +362,6 @@ func _snipe_fire(w: Dictionary) -> void:
 	var tail: Vector2 = (w.pos as Vector2) + dv * float(w.len)
 	if g.vfx != null:
 		g.vfx.sparks(tail, -dv, Color(2.0, 1.2, 0.6), 10, 260.0)
-	Sfx.play("shot", -8.0, 0.7, 0.0)
+	Sfx.play(SNIPE_SFX, -4.0, 0.7, 0.0)
 	if Cfg.dev_args().has("--balance"):
 		print("CFOE snipe t=%.1f hp=%.0f/%.0f" % [g.t, g.hp, g.max_hp])

@@ -311,10 +311,24 @@ def check_cc_lint():
 
 
 def check_node_cue_lint():
-    """不开 Godot（<0.1 秒）：成长节点画面出口棘轮（docs/310 §2）——seg_*.gd 里新写的 o.fx / o.sparks 函数必须同时发 _FXR.ev / ncue"""
+    """不开 Godot（<0.1 秒）：干员画面出口棘轮（docs/310 §2，12-22 扩到 characters/ 全部脚本）——新写的 fx / sparks / slash_fx 函数必须同时发 _FXR.ev / ncue"""
     import node_cue_lint
     errs, detail = node_cue_lint.check()
     return {"name": "节点画面出口 node_cue_lint", "ok": not errs, "detail": detail, "errors": errs[:8]}
+
+
+def check_fx_dispatch():
+    """转平面特效的干员分发链：每个干员分支都要以 return / continue 收尾（合并冲突最容易丢这一行，丢了会落进斯卡蒂的缺省画法，没有报错）"""
+    import fx_dispatch_lint
+    errs, detail = fx_dispatch_lint.check(ROOT)
+    return {"name": "特效分发链收尾", "ok": not errs, "detail": detail, "errors": errs[:5], "log": None}
+
+
+def check_sfx_names():
+    """不开 Godot（<1 秒）：Sfx.play 写死的音名都得有声音（没有的名字直接不响、不报错；tools/sfx_name_lint.py，docs/449 §5）"""
+    import sfx_name_lint
+    errs, detail = sfx_name_lint.check()
+    return {"name": "写死的音名 sfx_names", "ok": not errs, "detail": detail, "errors": errs[:8]}
 
 
 def check_enemy_art():
@@ -1481,7 +1495,7 @@ def main():
     ap.add_argument("--ab", metavar="REF", help="与某个提交做 A/B 对比（机器人标准矩阵）")
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="A/B 结束后保留临时工作树")
-    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
+    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "fx_dispatch", "sfx_names", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
     ap.add_argument("--jobs", type=int, default=GR.MAX_PROCS,
                     help="本次快检最多同时开几个 Godot（缺省 = 全机上限）；全机总数另受 GODOT_MAX_PROCS 限制")
     ap.add_argument("--bal", action="append", default=[], metavar="段/键=值",
@@ -1561,6 +1575,10 @@ def main():
         jobs.append(check_map)
     if a.only in (None, "node_cue_lint"):
         jobs.append(check_node_cue_lint)   # 不开 Godot；--auto 也跑（docs/310 §2：新节点提示别只写 o.fx）
+    if a.only in (None, "fx_dispatch"):
+        jobs.append(check_fx_dispatch)   # 不开 Godot，<1 秒；--auto 也跑（docs/449 §1：合并冲突丢掉分支末尾的 return）
+    if a.only in (None, "sfx_names"):
+        jobs.append(check_sfx_names)   # 不开 Godot，<1 秒；--auto 也跑
     if a.only in (None, "web_music"):
         jobs.append(check_web_music)   # 不开 Godot，<1 秒；--auto 也跑（docs/332 §2）
     if a.only in (None, "cc_lint"):
