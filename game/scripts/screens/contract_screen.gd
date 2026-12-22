@@ -1329,6 +1329,10 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 				continue
 			any = true
 			CU.icon(self, c, str(e.icon), Vector2(x + (10 if ph else 7), ey), 1.0 if ph else 2.0 / 3.0, Color(CU.GREY, ga))
+			var ex := x + (28 if ph else 20)
+			var nc := Color(Color8(206, 206, 212) if won else CU.GREY, ga)
+			if not Loc.on():   # 中文照原来的先后画：「Boss 强化」和右边的 III 贴着，上下层换了会差几个像素
+				CU.txt(self, font, Vector2(ex, ey), str(e.short), fs_e, nc)
 			var rx := x + cw - (28.0 if ph else 18.0)
 			rx -= TUI.ptext(self, c, Vector2(rx, ey), str(int(e.lv[tier - 1])), pk, Color(CU.WHITE, ga), 1, 2) + 4.0
 			var tk := 8.0 if ph else 5.0
@@ -1336,8 +1340,8 @@ func _groups_e1(c: Dictionary, R: Rect2, won: bool, ph := false) -> void:
 				CU.ptri(self, c, Vector2(rx - tk * p, ey - (4.0 if ph else 3.0) * p), int(tk), true, Color(CU.GREY, ga))
 				rx -= (tk * 2.0 + 4.0) * p
 			rx -= TUI.ptext(self, c, Vector2(rx, ey), ["", "I", "II", "III"][tier], 2.0 if ph else 1.0, Color(CU.GREY2, ga), 1, 2) + 6.0
-			var ex := x + (28 if ph else 20)
-			CU.line(self, font, Vector2(ex, ey), _short(e), fs_e, Color(Color8(206, 206, 212) if won else CU.GREY, ga), 0, rx - ex)
+			if Loc.on():
+				CU.line(self, font, Vector2(ex, ey), _short(e), fs_e, nc, 0, rx - ex)
 			ey += step
 		if not any:
 			CU.txt(self, font, Vector2(x, ey), "—", fs_e, Color(CU.GREY2, ga))
