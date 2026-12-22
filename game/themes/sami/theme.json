@@ -32,7 +32,9 @@
     "difficulty_colors": ["#dfe6ec", "#a9b8c6", "#b4a3dd"],
     "difficulty_mark": "#8fa0ad",
     "event_skin": "res://themes/sami/ui/event_skin.gd",
-    "loading_skin": "res://themes/sami/ui/loading_skin.gd"
+    "loading_skin": "res://themes/sami/ui/loading_skin.gd",
+    "hud_slot": "res://themes/sami/ui/hud_collapse.gd",
+    "_hud_slot": "指挥台左翼的主题机制区（docs/397 §11）：坍缩值顶掉马灯 / 灯火一行 / 灯火档；balance.json ui/hud_slot = 1 才用，缺省不用"
   },
   "mechanics": [
     {

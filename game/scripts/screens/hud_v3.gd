@@ -11,6 +11,7 @@ const Game = preload("res://scripts/game.gd")
 const PlayKeys = preload("res://scripts/core/play_keys.gd")
 const Squad = preload("res://scripts/characters/squad.gd")
 const M3 = preload("res://scripts/characters/blocks/m3_hp.gd")   # Mon3tr 小牌（docs/298）
+const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题机制区（docs/397 §11）
 const LANTERN: Texture2D = preload("res://art/ui/hud/console_lantern.png")   # 马灯四档帧条（tools/probes/hud_hurricane_rows.py + pixelfx fire/hud-hurricane）
 const LANT_FW := 56.0
 const LANT_FH := 72.0
@@ -41,6 +42,7 @@ var _dash_last := -1
 var _dash_t := -99.0
 var _mode_last := -1
 var _mode_t := -99.0
+var _slot_t := -99.0
 var _active_t := -99.0
 var _alpha := 1.0
 var _top := 0.0   # 本帧整台上沿（界面坐标），开局提示等底部中央的字往上让
@@ -93,6 +95,22 @@ func _key(action: String) -> String:
 	return Pad.hint(PlayKeys.hint(action, true, false), PlayKeys.hint(action, true, true))
 
 
+## 主题自己的机制区（清单 ui.hud_slot 给脚本；样张旋钮 ui/hud_slot，缺省 0 = 现状）：没有灯火的主题（萨米）用它顶掉马灯、
+## 灯火一行和状态行里的灯火档（docs/397 §11 坍缩值）。清单没写（水月）恒为 null = 走原画法
+var _slot = null
+var _slot_done := false
+
+func slot():
+	if not _slot_done:
+		_slot_done = true
+		var sp := str((ThemePack.manifest().get("ui", {}) as Dictionary).get("hud_slot", ""))
+		if sp != "" and Bal.vi("ui/hud_slot", 0) > 0 and ResourceLoader.exists(sp):
+			_slot = load(sp).new(g)
+			if _slot.cm == null:   # 这一局没有这套机制（演示台等）：走原画法
+				_slot = null
+	return _slot
+
+
 # ================================================================ 状态：闪一下 / 提亮
 
 func _tick() -> void:
@@ -114,7 +132,10 @@ func _tick() -> void:
 	_mode_last = md
 	var hot: bool = g.hp < g.max_hp * 0.3 or g.lamp < 30.0 or (g.ult != null and g.ult.full()) \
 		or _mates().any(func(o): return o.cmd_down > 0.0) or g.state != Game.S.PLAY
-	var last: float = maxf(maxf(_hit_t, _down_t), maxf(_dash_t, _mode_t))
+	var sl = slot()
+	if sl != null and sl.tick():
+		_slot_t = g.t
+	var last: float = maxf(maxf(maxf(_hit_t, _down_t), maxf(_dash_t, _mode_t)), _slot_t)
 	if hot or g.t - last < Bal.v("ui/console_hold", 2.5):
 		_active_t = g.t
 	var want: float = 1.0 if g.t - _active_t < 0.05 else Bal.v("ui/console_idle", 0.45)
@@ -386,6 +407,9 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	var sy: float = minf(hb - 19.0 * s, hb - lks - 6.0)   # 状态行底线：在大数字之上
 	_status_line(Vector2(x0, sy), lw)
 	_top = sy - 0.85 * float(UI._ks(g.hud, int(round(8.0 * k())))) - 4.0   # 整台上沿（lift 用）
+	var sl = slot()
+	if sl != null:
+		_top = minf(_top, sy - sl.tag_h(self, s) - 3.0)   # 图标比字高
 	# 生命细线（从右往左长：靠头像那端是满的）
 	var f: float = clampf(g.hp / g.max_hp, 0.0, 1.0)
 	var tr: float = clampf(g.hp_trail / g.max_hp, 0.0, 1.0)
@@ -396,6 +420,11 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	if hit and not Cfg.reduce_motion:
 		g.hud.draw_rect(Rect2(gx - lw * f - 2.0, hy - 3.0, lw * f + 4.0, 7.6), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.25 * (1.0 - (g.t - _hit_t) / 0.4)))
 	h.corrode_seg(Rect2(Vector2(gx - lw * f, hy - 0.8), Vector2(lw * f, 3.2)), 1.0)
+	if sl != null:   # 主题自己的机制：同一行、同一个位置
+		sl.draw_row(self, x0, gx, lrow, lab, lks, s)
+		_dash_row(gx, base + 9.0 * s, s)
+		sl.draw_badge(self, Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
+		return
 	# 灯火一行：标签（左）· 粗条（中，深色底槽 + 金色填充，同生命从右往左长）· 数字（右，金色）
 	var lamp_low: bool = g.lamp < 30.0
 	var lc: Color = UI.GOLD if not lamp_low else UI.RED.lerp(UI.GOLD, 0.5 + 0.5 * sin(g.t * 8.0))
@@ -422,14 +451,16 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 
 ## 状态行：灯火档 + 状态效果，一行灰字，放不下收成「+N」
 func _status_line(p: Vector2, w: float) -> void:
-	var items: Array = [h.v2.lamp_item()] + h.bars.status_items()
+	var sl = slot()
+	var items: Array = ([h.v2.lamp_item()] if sl == null else []) + h.bars.status_items()
 	var fs: int = int(round(8.0 * k()))
-	var x: float = p.x
+	var x: float = p.x if sl == null else sl.draw_tags(self, p, k())   # 主题机制的图标排在最前面，算第一项
 	for i in items.size():
 		var it: Array = items[i]
 		var t: String = it[0]
 		var tw: float = h.v2.twidth(t, fs)
-		if (x + tw > p.x + w - 4.0 or (g.touch.active and Cfg.phone_ui())) and i > 0:   # 手机只留第一项（字号有下限，放不下两项）
+		var room: float = w - 4.0 - (14.0 * k() if sl != null and i < items.size() - 1 else 0.0)   # 图标占了地方，后面还有的话给「+N」留个位置
+		if (x + tw > p.x + room or (g.touch.active and Cfg.phone_ui())) and x > p.x:   # 手机只留第一项（字号有下限，放不下两项）
 			h.v2.txt(Vector2(x, p.y), "+%d" % (items.size() - i), fs, GREY)
 			break
 		h.v2.txt(Vector2(x, p.y), t, fs, (it[1] as Color).lerp(GREY, 0.45))
