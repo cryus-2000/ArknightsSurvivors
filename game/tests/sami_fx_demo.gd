@@ -656,7 +656,9 @@ func _ai_group(key: String) -> void:
 ##   by = 按来源的均值（弹记这只 Boss 最近一次出手的招，带 lay 的记层名；预警记自己的招名）
 ## 双王另有「决胜·路加」（哈兰先倒）、「决胜·哈兰」（路加先倒，换一对新的）两段：1 秒后让一位照正式局倒下，定格 3 秒 + 再空跑 4 秒后开始计。
 ## 只量某几幕：--acts=<从 0 起的序号，逗号分开>，例：--boss=twin --free=120 --acts=3,4
-## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
+## 每幕再一行 SAMI_FREE_IN = 只数离场心 FREE_IN_R（520，结局 Boss 真场地的半径）以内的弹（预警照旧全算）：当量均值 / 峰值 / 90 分位、场内弹数均值 / 峰值、
+##   out = 全场当量里落在场外的比例。演示把场地推到 2400，弹会飞出真场地，SAMI_FREE_THR 偏高，docs/448 §8.6 起按这一行看（协调人 12-22）
+## 时间线：--thrlog=<目录> 每幕另写一个 <组>_<幕序号>.json = {"dt", "thr": 每帧当量, "thr_in": 每帧场内当量, "bul_in": 每帧场内弹数, "casts": [[秒, 种类, 招名], …]}（秒从开始计起算），
 ##   拟补弹时把余波离线叠上去估均值 / 峰值用（docs/448 §8）
 ## 利刃 / 游荡者另一行 SAMI_FREE_EXEC：xquiet = 处刑静场（_quiet 为真，含 A 档让路）占比，beats = 每分钟处刑次数（beat_n 增量）（二次复核 blade:F6）。
 ## 让路档位缺省 0（只关让路）；量 1 档 / 半档加 --bal=boss/<knob>_bg_quiet=1 / 0.5；视野同 §7：--bal=render/view_h_desk=1920
@@ -709,6 +711,7 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 
 
 var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "t": 倒下时刻}
+const FREE_IN_R := 520.0   # 结局 Boss 真场地半径（enemies.json arena_r / boss/arena_r）
 
 
 func _free_run(key: String, bs: Array, free_s: float) -> void:
@@ -737,7 +740,12 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		var lay_last := {}
 		var mv := {}
 		var cn0 := {}
+		for b in bs:
+			cn0[int(b.id)] = (b.get("cast_n", {}) as Dictionary).duplicate()   # cast_n 是整场累加的：每幕从当时的数起算（12-22 协调人：原来从空表起算，第二幕起第一帧把前几幕放过的招全记成刚出手）
 		var vb0 := {}
+		var isum := 0.0   # 场内（离场心 FREE_IN_R 以内）的当量 / 弹数
+		var iall: Array = []
+		var ibul: Array = []
 		var tsum := 0.0
 		var tpk := 0.0
 		var twn := 0.0
@@ -847,11 +855,16 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 						lay_r[ly] = int(lay_r.get(ly, 0)) + 1
 					lay_last[ly] = g.t
 				var tw := 0.0
+				var ti := 0.0
+				var bi := 0
 				for eb in g.ebullets:
 					if eb.life <= 0.0 or not eb.get("boss", false):
 						continue
 					var q: float = float(eb.get("r", 5.0)) / 5.0
 					tw += q
+					if (eb.pos as Vector2).distance_squared_to(O) <= FREE_IN_R * FREE_IN_R:
+						ti += q
+						bi += 1
 					var lk: String = str(eb.get("lay", ""))
 					if lk != "":
 						tly += q
@@ -865,12 +878,16 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				for wa in g.warns:
 					if not wa.done and float(wa.get("dmg", 0.0)) > 0.0 and wa.owner is Dictionary and bs.has(wa.owner):
 						tw += 3.0
+						ti += 3.0
 						twn += 3.0
 						var wk: String = "预警·" + str(wa.get("mv", wa.get("name", "")))
 						tby[wk] = float(tby.get(wk, 0.0)) + 3.0
 				tsum += tw
 				tpk = maxf(tpk, tw)
 				tall.append(tw)
+				isum += ti
+				iall.append(ti)
+				ibul.append(bi)
 				bsum += on
 				bpk = maxi(bpk, on)
 				lsum += lon
@@ -912,7 +929,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		if tl_dir != "":
 			var tf := FileAccess.open("%s/%s_%d.json" % [tl_dir, key, ai], FileAccess.WRITE)
 			if tf != null:
-				tf.store_string(JSON.stringify({"group": key, "act": str(acts[ai]), "dt": DT, "thr": tall.map(func(x): return snappedf(x, 0.1)), "casts": tcast}))
+				tf.store_string(JSON.stringify({"group": key, "act": str(acts[ai]), "dt": DT, "thr": tall.map(func(x): return snappedf(x, 0.1)),
+					"thr_in": iall.map(func(x): return snappedf(x, 0.1)), "bul_in": ibul, "casts": tcast}))
 				tf.close()
 		tall.sort()
 		var by := {}
@@ -921,6 +939,10 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				by[k] = snappedf(float(tby[k]) / fk, 0.1)
 		print("SAMI_FREE_THR group=%s act=%s thr_mean=%.1f thr_pk=%.1f thr_p90=%.1f warn=%.1f lay=%.1f by=%s" % [key, str(acts[ai]), tsum / fk, tpk,
 			float(tall[int(tall.size() * 0.9)]) if not tall.is_empty() else 0.0, twn / fk, tly / fk, JSON.stringify(by)])
+		iall.sort()
+		print("SAMI_FREE_IN group=%s act=%s thr_mean=%.1f thr_pk=%.1f thr_p90=%.1f bul_mean=%.1f bul_pk=%d out=%.2f" % [key, str(acts[ai]), isum / fk,
+			float(iall.back()) if not iall.is_empty() else 0.0, float(iall[int(iall.size() * 0.9)]) if not iall.is_empty() else 0.0,
+			float(ibul.reduce(func(a, x): return a + x, 0)) / fk, int(ibul.max()) if not ibul.is_empty() else 0, 1.0 - isum / maxf(0.001, tsum)])
 		if exe:
 			print("SAMI_FREE_EXEC group=%s act=%s xquiet=%.2f beats=%.1f" % [key, str(acts[ai]), float(xq) / maxf(1.0, float(fr)), float(bt_n) * pm])
 
