@@ -925,14 +925,17 @@ func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 		return -1.0
 	var first := true
 	var sn: Array = []
+	var fxm = g.mech("fx")
 	if spill_x(e) > 0.0:
 		sn = _ride_counts(e, a, [-165.0, 165.0].map(func(o): return g.ppos - Vector2.from_angle(a) * 640.0 + nrm * (float(o) + shift)))
 	for off in [-165.0, -55.0, 55.0, 165.0]:
 		var p: Vector2 = g.ppos - Vector2.from_angle(a) * 640.0 + nrm * (off + shift)
 		var w := w_line(e, a, 1280.0, 26.0, 1.0, 0.18, "可汗冲阵" if first else "", {"lock": first, "shake": 2.5, "mv": "可汗冲阵"})   # 结算轻震（docs/429 第 6 项 C2）
 		w.pos = p
+		var cav: bool = fxm != null and fxm.cav_go(w, roundi((off + 165.0) / 110.0))   # 骑兵样张（旋钮 boss/khan_cavalry，缺省关）：预警后段起跑，结算时冲到队长跟前；关着照旧结算时出骑影
 		w.cb = func(ww):
-			_fx("rider", ww.pos, float(ww.ang), 1280.0)
+			if not cav:
+				_fx("rider", ww.pos, float(ww.ang), 1280.0)
 			if absf(off) > 100.0 and not sn.is_empty():
 				_ride_spill(e, ww, signf(off), int(sn[0 if off < 0.0 else 1]))
 		if first and spill_x(e) > 0.0:
@@ -981,11 +984,13 @@ func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	w_stab(e, a, 520.0, 30.0, 0.8, 0.20, "天途", {"track": 0.3, "fit_len": true})
 	pose(e, 0.8)
+	var fxm = g.mech("fx")
 	for s in [-1.0, 1.0]:
 		for k in 2:
 			var w := w_line(e, a + s * (0.35 + 0.15 * k), 480.0, 24.0, 0.8, 0.14, "", {"lock": false, "mv": "天途"})
 			w.pos = e.pos + Vector2.from_angle(a + s * PI * 0.5) * 60.0 * (k + 1)
-			w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 480.0)
+			if fxm == null or not fxm.cav_go(w, 1 - k if s < 0.0 else 2 + k, 0.0, 1100.0):   # 骑兵样张：蹲在两翼，和可汗同时起跑、并排冲（他自己约 970 起步）
+				w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 480.0)
 	return 1.6
 
 
