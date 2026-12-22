@@ -795,13 +795,19 @@ func _glass_rows(n: int) -> Array:
 
 
 ## 路加 = 时砂：以 c 为钟心、朝 a 的一小簇，按钟点位（每格 30°、一圈圈往外）显形，停半拍，再按钟点一颗颗放（外圈先放）；方向往簇心收，不等角散开。
+## 离钟心 90 以外按半点排（每格 15°），不然一股散得比落沙的三角还宽；哪一列偏过去会进朝队长的 ±15° 就不偏，不然队长站着次次中。
 ## r0 = 最里圈的半径，i0 = 前面已经排了几颗（接着往后放）
 func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, r0 := 38.0, i0 := 0) -> void:
 	var v: float = g.rng_enemy.randf_range(145.0, 165.0)
 	var rings: int = (n + 2) / 3
+	var step: float = TAU / (24.0 if r0 > 90.0 else 12.0)
+	var da: float = angle_difference(a, (g.ppos - c).angle())
 	for i in n:
 		var h: float = float(i % 3) - 1.0
-		spill(e, mv, c + Vector2.from_angle(a + h * TAU / 12.0) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + h * 0.16, v, tier, stay, {"hold": 0.5 + 0.06 * float(i0 + i)})
+		var w: float = h * 0.16
+		if absf(da - w) < SPILL_FACE:
+			w = 0.0
+		spill(e, mv, c + Vector2.from_angle(a + h * step) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + w, v, tier, stay, {"hold": 0.5 + 0.06 * float(i0 + i)})
 
 
 ## 王令：每次扑击的尽头两簇时砂；尽头靠圈边时朝场内。两次扑击常常落在一处：第一扑的时砂还占着地方，第二扑的就往外挪一截、或者换到别的方向；

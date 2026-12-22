@@ -148,8 +148,8 @@ func on_kill(e: Dictionary) -> void:
 
 
 ## 沿一段链子两侧掉雪：每侧 2 片或 1 片，哪种落得多用哪种（一片最多 9 颗，两片之间隔不开时每片再少几颗），沿链挪一挪，
-## 和同一侧别的雪净空 ≥80 才落；一侧落不下的归另一侧。返回落了几颗
-func _snow_along(e: Dictionary, mv: String, a: Vector2, b: Vector2, n: int, off: float) -> int:
+## 和同一侧别的雪净空 ≥80 才落；一侧落不下的归另一侧。run = [起点, 终点]：队长正往外跑的那一路，盖得住它的位置不落。返回落了几颗
+func _snow_along(e: Dictionary, mv: String, a: Vector2, b: Vector2, n: int, off: float, run := []) -> int:
 	var sg: Array = spill_seg(a, b)
 	if sg.is_empty() or not spill_on(e):
 		return 0
@@ -169,7 +169,7 @@ func _snow_along(e: Dictionary, mv: String, a: Vector2, b: Vector2, n: int, off:
 				continue
 			for f in ([0.5, 0.36, 0.64] if nc == 2 else [0.5, 0.34, 0.66, 0.2, 0.8]):
 				var cs: Array = range(nc).map(func(i): return (sg[0] as Vector2) + u * ln * (float(i) + float(f)) / float(nc) + v * (off + r))
-				if cs.all(func(c): return spill_in(c, 30.0) and _snow_free(c, r, a, v)):
+				if cs.all(func(c): return spill_in(c, 30.0) and _snow_free(c, r, a, v) and (run.is_empty() or Geometry2D.get_closest_point_to_segment(c, run[0], run[1]).distance_to(c) > r + SNOW_RUN)):
 					for i in int(nc):
 						_snow(e, mv, cs[i], v.angle(), m / int(nc) + (1 if i < m % int(nc) else 0), 2.2)
 					put += m
@@ -181,6 +181,7 @@ func _snow_along(e: Dictionary, mv: String, a: Vector2, b: Vector2, n: int, off:
 
 
 const SNOW_GAP := 110.0   # 两片雪之间：净空 80 + 一颗弹画出来的大小
+const SNOW_RUN := 40.0    # 雪离队长往外跑的那一路：两边的判定半径约 17 + 他跑到之前雪飘的二十来 px
 
 
 ## c 处半径 r 的一片雪，和场上别的雪隔没隔开。只比同一侧的（过 a、朝 v 那半边）：隔着链子的另一侧不挡路
@@ -204,7 +205,10 @@ func _chain_spill(e: Dictionary, a: Vector2, b: Vector2, sn: Dictionary) -> void
 		_ice_bits(e, "寒链·弹射", b + Vector2.from_angle(float(ds[i])) * (62.0 + 34.0 * float(maxi(0, (c1 + 2) / 3 - 2))), float(ds[i]), c1, T_M, 2.2)   # 超过两排的往外挪，后排不退到落点上
 	if not ds.is_empty():
 		sn.ice = int(sn.ice) - m
-	sn.left = int(sn.left) - _snow_along(e, "寒链·弹射", a, b, ceili(float(sn.left) / segs), 22.0)
+	# 躲这招是背着落点往外直跑（1.6 秒约 290）。雪几乎不动，SPILL_REACT 只按弹自己的速度算，管不到他自己跑进刚落下的雪里：那一路不落
+	var d: Vector2 = g.ppos - b
+	var run: Array = [g.ppos, g.ppos + d.normalized() * 290.0] if d.length() > 1.0 and d.length() < 260.0 else []
+	sn.left = int(sn.left) - _snow_along(e, "寒链·弹射", a, b, ceili(float(sn.left) / segs), 22.0, run)
 	sn.segs = int(sn.segs) - 1
 
 

@@ -1393,22 +1393,30 @@ func _lunge_check() -> int:
 
 ## 鞭扫 48 次：队长刚跑出扇，接着往外直跑、到圈边顺着滑，看沙绺扫不扫得到他。返回 [次数, 中弹次数, 平均颗数]
 func _sweep_run(sc, e: Dictionary) -> Array:
+	return _walk_run(sc, e, 2.2, func(k: int) -> Vector2:
+		e.pos = O + Vector2.from_angle(2.4 * k) * (120.0 + 6.5 * k)   # 照真局量到的摆：哈兰离场心 120–430，队长在他斜侧（和场心→哈兰夹 35°–120°）
+		var rd := Vector2.from_angle(2.4 * k + (1.0 if k % 2 == 0 else -1.0) * (0.6 + 0.25 * float(k % 7)))
+		g.ppos = O + (e.pos + rd * 285.0 - O).limit_length(470.0)
+		sc._sweep_spill(e, {"pos": e.pos, "ang": (g.ppos - e.pos).angle() + 0.5 * sin(3.1 * k), "half": PI / 3.0, "r": 260.0})
+		return (g.ppos - e.pos).normalized())
+
+
+## 固定场景里走 48 次：place.call(k) 摆好位置、放出余波、返回队长往哪走（ZERO = 站着）；走 secs 秒，到了圈边就顺着圈边滑。返回 [次数, 中弹次数, 平均每次几颗]
+func _walk_run(sc, e: Dictionary, secs: float, place: Callable) -> Array:
 	var keep := [e.pos, g.ppos]
 	var hits := 0
 	var tot := 0
 	for k in 48:
 		g.ebullets.clear()
-		e.pos = O + Vector2.from_angle(2.4 * k) * (120.0 + 6.5 * k)   # 照真局量到的摆：哈兰离场心 120–430，队长在他斜侧（和场心→哈兰夹 35°–120°）
-		var rd := Vector2.from_angle(2.4 * k + (1.0 if k % 2 == 0 else -1.0) * (0.6 + 0.25 * float(k % 7)))
-		g.ppos = O + (e.pos + rd * 285.0 - O).limit_length(470.0)
 		g.hp = g.max_hp
 		g.invuln = 0.0
-		sc._sweep_spill(e, {"pos": e.pos, "ang": (g.ppos - e.pos).angle() + 0.5 * sin(3.1 * k), "half": PI / 3.0, "r": 260.0})
+		var dir: Vector2 = place.call(k)
 		tot += g.ebullets.size()
-		rd = (g.ppos - e.pos).normalized()
-		for i in int(2.2 / DT):
-			g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(470.0)
-			sc.MC.step_shots(g, e, DT)   # 沙要它推才飞（正式局由 Boss 自己的 tick 调）
+		for i in int(secs / DT):
+			g.ppos = O + (g.ppos + dir * WALK_SPD * DT - O).limit_length(470.0)
+			if sc.has_method("_tick_snow"):
+				sc._tick_snow(e)
+			sc.MC.step_shots(g, e, DT)   # 弹要它推才飞（正式局由 Boss 自己的 tick 调）
 			g.shots.step(DT)
 			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
 				hits += 1
@@ -1419,6 +1427,28 @@ func _sweep_run(sc, e: Dictionary) -> Array:
 	e.pos = keep[0]
 	g.ppos = keep[1]
 	return [48, hits, float(tot) / 48.0]
+
+
+## 路加的沙漏：腰口在他自己、轴正对队长（二幕他离队长 300–420）。落沙那一刻起，队长一直站着 / 背着他往外直跑 1.6 秒
+func _glass_run(sc, e: Dictionary, stand: bool) -> Array:
+	return _walk_run(sc, e, 2.6 if stand else 1.6, func(k: int) -> Vector2:
+		g.ppos = O + Vector2.from_angle(1.7 * k) * (40.0 + 4.0 * k)
+		var ax := Vector2.from_angle(1.7 * k + 2.4 * float(k % 5))
+		var c: Vector2 = O + (g.ppos - ax * (270.0 + 30.0 * float(k % 6)) - O).limit_length(460.0)
+		ax = (g.ppos - c).normalized()
+		sc._glass_spill(e, PackedVector2Array([c, c + ax * 460.0 + ax.orthogonal() * 230.0, c + ax * 460.0 - ax.orthogonal() * 230.0]))
+		return Vector2.ZERO if stand else ax)
+
+
+## 雪祀的寒链：旁边没有小怪、只有队长这一个落点（雪全落在这一节两侧）时，他刚走出落点圈就背着落点往外直跑 1.6 秒，会不会跑进雪里。返回 [次数, 中弹次数, 平均每次几颗]
+func _chain_run(sc, e: Dictionary) -> Array:
+	return _walk_run(sc, e, 1.6, func(k: int) -> Vector2:
+		var b: Vector2 = O + Vector2.from_angle(1.7 * k) * 60.0
+		e.pos = b + Vector2.from_angle(2.4 * k) * (230.0 + 20.0 * float(k % 5))
+		var rd := Vector2.from_angle(2.4 * k + TAU * (float(k) + 0.5) / 48.0)   # 和链子的夹角一圈都走到
+		g.ppos = b + rd * 100.0
+		sc._chain_spill(e, e.pos, b, {"ice": 18, "left": 24, "segs": 1})
+		return rd)
 
 
 ## 克雷松的花瓣不盖住自己（协调人 12-22 审样片）：回荡段状态，六个跳点各落 4 次，每次接三跳收尾和一对双击。
@@ -1742,6 +1772,11 @@ func _twin_spill_check(sc, e: Dictionary) -> Array:
 		bad.append("敕令两簇最近只隔 %.0f / 平均只出 %.1f 颗" % [near, float(tot) / 48.0])
 	if gl < 15.0 or ed < 15.0:
 		bad.append("时砂叠在一起：沙漏最近 %.0f、王令最近 %.0f" % [gl, ed])
+	var st: Array = _glass_run(sc, e, true)
+	var ot: Array = _glass_run(sc, e, false)
+	print("SPILL_GLASS 沙漏 48 次，站着中弹 %d 次、往外直跑 %d 次，平均每次 %.1f 颗" % [st[1], ot[1], st[2]])
+	if int(st[1]) > 2 or int(ot[1]) > 2 or float(st[2]) < 14.0:
+		bad.append("沙漏的沙冲着队长去 / 出得太少：站着 %s、往外 %s" % [st, ot])
 	return bad
 
 
@@ -1855,6 +1890,10 @@ func _spill_check() -> int:
 			bad.append_array(_cresson_spill_check(sc, e))
 		if t in ["shaman", "shaman2"]:
 			bad.append_array(_shaman_spill_check(sc, e))
+			var ch: Array = _chain_run(sc, e)
+			print("SPILL_CHAIN %s 寒链 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % ([t] + ch))
+			if int(ch[1]) > 2 or float(ch[2]) < 24.0:
+				bad.append("寒链的雪挡住往外直跑的路 / 出得太少：%s" % [ch])
 		e.pos = O + Vector2(-150, 0)
 		g.ppos = O + Vector2(180, 0)
 		if t == "cresson":
