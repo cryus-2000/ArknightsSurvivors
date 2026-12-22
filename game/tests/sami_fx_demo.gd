@@ -1535,6 +1535,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 	match str(e.type):
 		"cresson":
 			return [["_land_spill", func(): sc._land_spill(e, true)],
+				["_tri_spill", func(): sc._tri_spill(e, p, [a - 1.2, a + 0.1, a + 1.4], a, 1.0)],
 				["_double_spill", func(): sc._double_spill(e, {"pos": p, "ang": a, "len": 1000.0}, true)],
 				["_band_spill", func(): sc._band_spill(e, {"c": p, "sn": 36, "sk0": 1}, 250.0)],
 				["_sow_spill", func(): sc._sow_spill(e, "播种", O + Vector2(60, 120), 10, 2, 2.2)]]
@@ -1596,6 +1597,25 @@ func _spill_min(bl: Array) -> float:
 	return best
 
 
+## 第 k 种三跳收尾：六个跳点轮着来，照真局的节拍，落地开第一层，0.6 秒后再开第二层。返回两层各簇实际开出去的朝向（朝场内算 0，从小到大）
+func _tri_open(sc, e: Dictionary, k: int) -> Array:
+	g.ebullets.clear()
+	e["sq"] = []
+	e.pos = O + Vector2.from_angle(TAU * float(k % 6) / 6.0) * 320.0
+	e["ord_i"] = k
+	g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
+	var d1: Array = sc._land_spill(e, true)
+	for i in int(0.6 / DT):
+		sc.MC.step_shots(g, e, DT)
+		g.shots.step(DT)
+	var d2: Array = (e.sq[0][1] as Callable).call()
+	e["sq"] = []
+	return [d1, d2].map(func(ds):
+		var rs: Array = ds.map(func(a): return angle_difference((sc.center(e) - e.pos).angle(), float(a)))
+		rs.sort()
+		return rs)
+
+
 ## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；双击·回声的花印朝着花飞的方向；三跳第二层不开到第一层最外那簇的外侧；
 ## 回荡第一道放满 36 片；从一点开的花飞开 0.5–1 秒后簇间空够 80（圆心距 100）。返回毛病
 func _cresson_spill_check(sc, e: Dictionary) -> Array:
@@ -1622,10 +1642,6 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	if eb.is_empty() or not eb.all(func(b): return mk.any(func(q): return (q[0] as Vector2).distance_to(b.pos) < 1.0 and absf(angle_difference(float(q[1]), (b.v0 as Vector2).angle())) < 0.2)):
 		bad.append("双击·回声：花印的朝向和花飞的方向对不上")
 	e.erase("spill_marks")
-	for ds in [[-1.2, 0.1, 1.5], [0.2, 1.4], [0.9, -0.9, 1.8, 0.0]]:
-		for ina in [0.0, 3.0]:
-			if not sc._between(ds.map(func(x): return x + ina), ina).all(func(x): return angle_difference(ina, x) > ds.min() + 0.3 and angle_difference(ina, x) < ds.max() - 0.3):
-				bad.append("三跳第二层开到了第一层最外那簇的外侧")
 	var sum := 0
 	for k in 12:
 		g.ebullets.clear()
@@ -1640,6 +1656,13 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	var line := "SPILL_BLOOM 克雷松：回荡第一道 %.1f 片（该 36）" % [float(sum) / 12.0]
 	if sum < 12 * 34:
 		bad.append("回荡第一道平均只放出 %.1f 片（该 36）" % [float(sum) / 12.0])
+	var wide := 0
+	var nar := 9.0
+	for k in 96:   # 三跳第二层：不开到第一层最外那簇的外侧，自己两簇的朝向隔 0.6 弧度以上
+		var ds: Array = _tri_open(sc, e, k)
+		wide += (ds[1] as Array).filter(func(a): return ds[0].size() > 1 and (a < ds[0][0] or a > ds[0][-1])).size()
+		for i in range(1, ds[1].size()):
+			nar = minf(nar, float(ds[1][i]) - float(ds[1][i - 1]))
 	for nm in ["落击", "三跳", "落击·回声", "播种"]:
 		var gaps: Array = []
 		for k in 24:
@@ -1650,8 +1673,10 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 			g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
 			if nm == "播种":
 				sc._sow_spill(e, nm, O + Vector2.from_angle(2.4 * k) * (12.0 * k), 10, 2, 2.2)
+			elif nm == "三跳":
+				_tri_open(sc, e, k)
 			else:
-				_spill_call(e, func(): sc._land_spill(e, nm == "三跳"))
+				_spill_call(e, func(): sc._land_spill(e, false))
 			var bl: Array = g.ebullets.filter(func(b): return str(b.spill) == nm)
 			var top := 0.0
 			for i in int(1.2 / DT):   # 先停 0.2 秒再飞 1 秒
@@ -1664,7 +1689,9 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 		line += "；%s 飞开后簇间 %d（最少 %d）" % [nm, roundi(gaps[12]), roundi(gaps[0])]
 		if float(gaps[2]) < 100.0:
 			bad.append("%s 飞开 1 秒后簇间圆心距还有不到 100 的：%s" % [nm, gaps.slice(0, 5)])
-	print(line)
+	print(line + "；三跳第二层 96 次开到外侧 %d 簇、两簇最少隔 %.2f 弧度" % [wide, nar])
+	if wide > 0 or nar < 0.59:
+		bad.append("三跳第二层有 %d 簇开到了第一层最外那簇的外侧 / 两簇只隔 %.2f 弧度" % [wide, nar])
 	return bad
 
 
@@ -1710,7 +1737,7 @@ func _shaman_spill_check(sc, e: Dictionary) -> Array:
 	return bad
 
 
-## 双王：敕令的簇隔得开、颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉；鞭梢收回来的沙避开哈兰。返回毛病
+## 双王：征服的绺、敕令的簇隔得开，颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉；鞭梢收回来的沙避开哈兰。返回毛病
 func _twin_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
 	if str(e.type) == "khan":
@@ -1733,19 +1760,33 @@ func _twin_spill_check(sc, e: Dictionary) -> Array:
 		sc._tip_spill(e, tp, ((e.pos as Vector2) - tp).angle(), 12)
 		if g.ebullets.size() != 12 or g.ebullets.any(func(b): return absf(((e.pos as Vector2) - b.pos).cross((b.v0 as Vector2).normalized())) < 70.0):
 			bad.append("鞭梢收回来的沙没避开哈兰")
+		var cn := 0
+		var cg := 9999.0
+		for k in 96:   # 圈靠边，多数只放得下两三绺，一绺 11–16 颗
+			g.ebullets.clear()
+			g.ppos = O + Vector2.from_angle(1.3 * k) * 200.0
+			sc._ult_spill(e, {"pos": O + Vector2.from_angle(2.4 * k) * (250.0 + 2.0 * k), "r": 240.0})
+			cn += g.ebullets.size()
+			cg = minf(cg, _spill_gap(g.ebullets))
+		print("SPILL_GLASS 哈兰：征服平均 %.1f 颗、两绺最近 %d" % [float(cn) / 96.0, roundi(cg)])
+		if cg < 94.0 or cn < 96 * 26:   # 每颗随机错开 ±3：两绺各错一点，最多比 100 少 6
+			bad.append("征服两绺最近只隔 %.0f / 平均只出 %.1f 颗" % [cg, float(cn) / 96.0])
 		return bad
 	var tot := 0
 	var near := 9999.0
-	for k in 48:
-		g.ebullets.clear()
-		g.ppos = O + Vector2.from_angle(1.3 * k) * 200.0
-		var cl: Array = sc._glass_ring(e, O + Vector2.from_angle(2.4 * k) * (9.0 * k), 240.0, 32)
-		for i in cl.size():
-			tot += (cl[i][1] as Array).size()
-			for j in i:
-				for p in cl[i][1]:
-					for q in cl[j][1]:
-						near = minf(near, (p as Vector2).distance_to(q))
+	for x in [1.1, 1.0]:   # 1.1 = 以后开让路时余波加一成；那一轮圈心放到靠边，多数放不下 4 簇
+		Bal.run_over({"boss/spill_x_twin": x})
+		tot = 0
+		for k in (48 if x == 1.0 else 144):
+			g.ebullets.clear()
+			g.ppos = O + Vector2.from_angle(1.3 * k) * 200.0
+			var cl: Array = sc._glass_ring(e, O + Vector2.from_angle(2.4 * k) * (9.0 * k if x == 1.0 else 300.0 + k), 240.0, sc.spill_n(e, 32))
+			for i in cl.size():
+				tot += (cl[i][1] as Array).size()
+				for j in i:
+					for p in cl[i][1]:
+						for q in cl[j][1]:
+							near = minf(near, (p as Vector2).distance_to(q))
 	var gl := 9999.0
 	var gn := 0
 	var ed := 9999.0

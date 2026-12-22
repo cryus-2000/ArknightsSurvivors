@@ -735,7 +735,7 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 			for k in (x[1] as Array).size():
 				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
 		return
-	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 255.0, g.combat.GROUND_Y)
+	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 270.0, g.combat.GROUND_Y)
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
 	for i in cs.size():
 		_sand(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
@@ -743,7 +743,7 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 
 
 ## 敕令的几簇沙漏摆哪：4 簇放不下就 3 簇、2 簇，颗数不减、每簇变大，簇心也跟着隔开（一簇 8 颗隔 230，每多 1 颗加 16）。
-## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗。
+## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗（隔 230 只放得开 8 颗，倍率开大也不加）。
 ## 返回 [[朝向, 各颗的位置（从外往里）], …]
 func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int) -> Array:
 	var ina: float = (center(e) - c).angle()
@@ -754,7 +754,7 @@ func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int) -> Array:
 		var out: Array = range(nc).map(func(i): return [cs[i][1], _glass_spots(cs[i][0], float(cs[i][1]), n / nc + (1 if i < n % nc else 0))])
 		if _glass_clear(out):
 			return out
-	return spill_arc(c, r, ina, PI, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), spill_n(e, 8))])
+	return spill_arc(c, r, ina, PI, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), mini(8, spill_n(e, 8)))])
 
 
 func _glass_clear(cl: Array) -> bool:

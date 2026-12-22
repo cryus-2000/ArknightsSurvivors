@@ -228,8 +228,9 @@ func _crowd(old: Array, c: Vector2, v: Vector2) -> int:
 	return n
 
 
-## 从 c 朝 a 开一簇（簇心离 c 有 r 远、速度 v）：那边挤就往两侧一点点换，都挤就挑最空的。不出圈、不朝队长、不贴着同一把的别的簇（used）
-func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array) -> float:
+## 从 c 朝 a 开一簇（簇心离 c 有 r 远、速度 v）：那边挤就往两侧一点点换，都挤就挑最空的。不出圈、不朝队长、不贴着同一把的别的簇（used）。
+## lim = [中线, 半宽]：只换到这个范围里的朝向，空 = 不限
+func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array, lim := []) -> float:
 	var la: float = (g.ppos - c).angle()
 	var best := a
 	var bn := 1 << 30
@@ -237,6 +238,8 @@ func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array) -> float:
 	for d in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
 		var x: float = a + d
 		var u := Vector2.from_angle(x)
+		if d != 0.0 and not lim.is_empty() and absf(angle_difference(float(lim[0]), x)) > float(lim[1]):
+			continue
 		if d != 0.0 and (not spill_in(c + u * r, 36.0) or not spill_in(c + u * (r + v * 0.6)) or absf(angle_difference(x, la)) < SPILL_FACE or used.any(func(y): return Vector2.from_angle(float(y)).distance_to(u) * r < minf(90.0, r * 1.3))):
 			continue
 		var n: int = _crowd(old, c + u * r, u * v)
@@ -265,15 +268,15 @@ func _spots(n: int, big: bool) -> Array:
 
 
 ## 从一点旋出去的几簇：dirs 各簇朝向，每簇是一小团（不排成环、不排成一条臂），径向偏 35° 出去再卷回来；sw = 打旋方向。
-## 刚开时几簇挨得近，飞开 0.5–1 秒后簇间空 80。返回各簇实际开出去的朝向（_open_dir 会换）
-func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: float, r1: float, v0: float, v1: float, tier: int, stay: float, sw: float) -> Array:
+## 刚开时几簇挨得近，飞开 0.5–1 秒后簇间空 80。返回各簇实际开出去的朝向（_open_dir 会换，lim 见那里）
+func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: float, r1: float, v0: float, v1: float, tier: int, stay: float, sw: float, lim := []) -> Array:
 	if not spill_on(e):
 		return []
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var bs: float = 1.3 if tier >= 2 else 1.0   # 2 档的瓣大，放疏了才看得出一瓣一瓣
 	var used: Array = []
 	for i in dirs.size():
-		var a: float = _open_dir(c, float(dirs[i]), (r0 + r1) * 0.5, (v0 + v1) * 0.5, used + dirs.slice(i + 1))
+		var a: float = _open_dir(c, float(dirs[i]), (r0 + r1) * 0.5, (v0 + v1) * 0.5, used + dirs.slice(i + 1), lim)
 		used.append(a)
 		var cnt: int = n / dirs.size() + (1 if i < n % dirs.size() else 0)
 		var cc: Vector2 = c + Vector2.from_angle(a) * rng.randf_range(r0, r1)
@@ -303,11 +306,28 @@ func _between(ds: Array, ina: float) -> Array:
 	return out
 
 
-## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
-## tri = 三跳的第 3 次落地，0.6 秒后再开一层：从第一层的空当里出，等第一层飞开再接上，看得清是两层
-func _land_spill(e: Dictionary, tri: bool) -> void:
+## 三跳第二层：从 p 往第一层（d1 = 实际开出去的朝向）的空当里开。嫌挤要换地方，也只在第一层最外两簇以内 0.3 弧度换，不挪到外侧去；
+## 让开队长以后和上一簇隔不到 0.7 弧度的不加，颗数摊给别的簇。返回各簇实际开出去的朝向
+func _tri_spill(e: Dictionary, p: Vector2, d1: Array, ina: float, sw: float) -> Array:
 	if not spill_on(e):
-		return
+		return []
+	var rs: Array = d1.map(func(a): return angle_difference(ina, float(a)))
+	var lim: Array = []
+	if rs.size() > 1:
+		lim = [ina + (float(rs.min()) + float(rs.max())) * 0.5, (float(rs.max()) - float(rs.min())) * 0.5 - 0.3]
+	var dirs: Array = []
+	for a in _between(d1, ina):
+		var x: float = spill_aside(p, float(a))
+		if dirs.is_empty() or absf(angle_difference(float(dirs[-1]), x)) >= 0.7:
+			dirs.append(x)
+	return _bloom_out(e, "三跳", p, dirs, spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, sw, lim)
+
+
+## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
+## tri = 三跳的第 3 次落地，0.6 秒后再开一层（_tri_spill）：等第一层飞开再接上，看得清是两层。返回第一层各簇实际开出去的朝向
+func _land_spill(e: Dictionary, tri: bool) -> Array:
+	if not spill_on(e):
+		return []
 	e["land_n"] = int(e.get("land_n", 0)) + 1
 	var p: Vector2 = e.pos
 	var dense: bool = e.get("echo", false) or act_i(e) >= 2
@@ -315,13 +335,14 @@ func _land_spill(e: Dictionary, tri: bool) -> void:
 	var sw: float = 1.0 if int(e.ord_i) % 2 == 0 else -1.0
 	var d1: Array = _bloom_out(e, "落击", p, spill_dirs(p, ina, 1.9, 4, 0.87), spill_n(e, 14), 126.0, 156.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)   # 簇心这么远，簇里最靠内的一片刚好在 CLEAR_R 外
 	if tri:
-		later(e, 0.6, func(): _bloom_out(e, "三跳", p, _between(d1, ina).map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, -sw))
+		later(e, 0.6, func(): return _tri_spill(e, p, d1, ina, -sw))
 	if dense:
-		return
+		return d1
 	var pp: Vector2 = e.prev_pos
 	var dirs: Array = spill_dirs(pp, (center(e) - pp).angle(), 1.9, 3, 1.0)
 	_mark(e, dirs.map(func(a): return [pp + Vector2.from_angle(float(a)) * 62.0, float(a) - sw * 0.6]), 0.8)
 	later(e, 0.8, func(): _bloom_out(e, "落击·回声", pp, dirs.map(func(a): return spill_aside(pp, float(a))), spill_n(e, 12), 50.0, 80.0, 90.0, 125.0, 1, 2.2, -sw))
+	return d1
 
 
 ## 花印：地上先留几片低亮花瓣，dur 秒后那里开花（mech_fx 地面层画；只画）。pts = [[点, 朝向], …]
