@@ -602,32 +602,38 @@ func _final_ult(e: Dictionary) -> void:
 
 
 ## ---- 招式余波（docs/448 §8.3，协调人 12-22；缺省关，见 sami_boss.spill）。都不走 _lion_shot：逆历不倒放余波。
-## 哈兰 = 沙：顺着鞭子 / 马蹄的方向切向甩出去，先快后慢，沿挥动方向先后起
-const SAND := {"bshape": "orb", "bR": 6.0, "acc": -60.0, "vmin": 130.0}
-const SAND_L := {"bshape": "orb", "bR": 8.5, "acc": -60.0, "vmin": 130.0}
+## 哈兰 = 火星：顺着鞭子 / 马蹄的方向切向甩出去，先快后慢，沿挥动方向先后起。不指定弹形，就是他自己的米粒（中档 5、大档 7）：
+## 原作他没有沙，12-23 从圆珠改过来（docs/448 §10.5 B）
+const SPARK := {"acc": -60.0, "vmin": 130.0}
 
 
-## 一绺沙：以 c 为中，顺着飞的方向 a 一排排排开，头尖、中间宽、尾巴细（1-2-3-…-2-1）。头先走、快一些，尾慢，越飞越长。
-## 排距按弹画出来的大小给（_sand_st），不叠成一堆
-func _sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, v: float, hold: float, o := {}) -> void:
+## 一绺火星：以 c 为中，顺着飞的方向 a 一排排排开，头尖、中间宽、尾巴细（1-2-3-…-2-1）。头先走、快一些，尾慢，越飞越长。
+## 跟前一排对齐的那排错开半列、一次左一次右：米粒又长又窄，一颗嵌在前一排的空里，排得紧也不叠，也不成格子
+func _sparks(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, v: float, hold: float, o := {}) -> void:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var rows: Array = spill_rows(n)
-	var st: float = _sand_st(tier)
+	var st: float = _spark_st(tier)
 	var u := Vector2.from_angle(a)
+	var side := 0.5
 	for i in rows.size():
 		var k: float = lerpf(1.12, 0.86, float(i) / float(maxi(1, rows.size() - 1)))
+		var off := 0.0
+		if (i + int(rows[i])) % 2 == 0:
+			off = side
+			side = -side
 		for j in int(rows[i]):
-			var q: Vector2 = c + (u * (float(rows.size() - 1) * 0.5 - float(i)) + u.orthogonal() * (float(j) - float(int(rows[i]) - 1) * 0.5)) * st
-			spill(e, mv, q + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0)), a + rng.randf_range(-0.08, 0.08), v * k * rng.randf_range(0.97, 1.03), tier, stay,
-				(SAND_L if tier >= 2 else SAND).merged({"hold": hold + 0.015 * float(i), "vmin": float(SAND.vmin) * k}, true).merged(o, true))
+			var q: Vector2 = c + (u * (float(rows.size() - 1) * 0.5 - float(i)) + u.orthogonal() * (float(j) - float(int(rows[i]) - 1) * 0.5 + off) * 0.96) * st
+			spill(e, mv, q + u * rng.randf_range(-4.0, 4.0) + u.orthogonal() * rng.randf_range(-3.0, 3.0), a + rng.randf_range(-0.08, 0.08), v * k * rng.randf_range(0.95, 1.05), tier, stay,
+				SPARK.merged({"hold": hold + 0.015 * float(i), "vmin": float(SPARK.vmin) * k}, true).merged(o, true))
 
 
-func _sand_st(tier: int) -> float:
-	return 36.0 if tier >= 2 else 27.0
+## 一绺里两排隔多远
+func _spark_st(tier: int) -> float:
+	return 34.0 if tier >= 2 else 25.0
 
 
-## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），沙在鞭梢经过时起。
-## 躲这招就是往扇外直跑，常常一跑就贴到圈边：会在这条路上扫到他的位置不出沙（_sand_meets）
+## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），火星在鞭梢经过时起。
+## 躲这招就是往扇外直跑，常常一跑就贴到圈边：会在这条路上扫到他的位置不出（_sparks_meet）
 func _sweep_spill(e: Dictionary, ww: Dictionary) -> void:
 	if not spill_on(e):
 		return
@@ -635,14 +641,14 @@ func _sweep_spill(e: Dictionary, ww: Dictionary) -> void:
 	var h: float = float(ww.half)
 	var n: int = spill_n(e, 20)
 	var hold := func(pa: float) -> float: return 0.18 + 0.16 * (1.0 - pow(1.0 - clampf(0.5 + angle_difference(float(ww.ang), pa) / (2.0 * h), 0.0, 1.0), 0.45))
-	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0, 1.0, 42.0, func(p, pa): return _sand_meets(e.pos, p, float(pa) + PI * 0.5 - 0.5, hold.call(float(pa)), 2.2, 0.4))
+	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0, 1.0, 42.0, func(p, pa): return _sparks_meet(e.pos, p, float(pa) + PI * 0.5 - 0.5, hold.call(float(pa)), 2.2, 0.4))
 	for i in cs.size():
-		_sand(e, "鞭扫", cs[i][0], float(cs[i][1]) + PI * 0.5 - rng.randf_range(0.4, 0.6), n / cs.size() + (1 if i < n % cs.size() else 0), 1, 2.2, rng.randf_range(185.0, 210.0),
+		_sparks(e, "鞭扫", cs[i][0], float(cs[i][1]) + PI * 0.5 - rng.randf_range(0.4, 0.6), n / cs.size() + (1 if i < n % cs.size() else 0), 1, 2.2, rng.randf_range(185.0, 210.0),
 			hold.call(float(cs[i][1])), {"turn": 0.4, "turn_until": 1.5})
 
 
-## 一绺沙从 p 朝 a 甩出去（按 SAND 减速，头 1.5 秒每秒转 turn），在场 stay 秒里会不会扫到从 c 往外直跑的队长（到了圈边就顺着圈边滑）。站着不动的不管：SPILL_REACT 保证来得及躲
-func _sand_meets(c: Vector2, p: Vector2, a: float, hold: float, stay: float, turn: float) -> bool:
+## 一绺火星从 p 朝 a 甩出去（按 SPARK 减速，头 1.5 秒每秒转 turn），在场 stay 秒里会不会扫到从 c 往外直跑的队长（到了圈边就顺着圈边滑）。站着不动的不管：SPILL_REACT 保证来得及躲
+func _sparks_meet(c: Vector2, p: Vector2, a: float, hold: float, stay: float, turn: float) -> bool:
 	var rd: Vector2 = (g.ppos - c).normalized()
 	var run: Vector2 = g.ppos
 	var v := 197.0
@@ -653,7 +659,7 @@ func _sand_meets(c: Vector2, p: Vector2, a: float, hold: float, stay: float, tur
 			run = g.zone_next_c + (run - g.zone_next_c).limit_length(g.zone_next_r - 50.0)
 		if t > hold:
 			a += turn * 0.2 if t - hold < 1.5 else 0.0
-			v = maxf(float(SAND.vmin), v + float(SAND.acc) * 0.2)
+			v = maxf(float(SPARK.vmin), v + float(SPARK.acc) * 0.2)
 			p += Vector2.from_angle(a) * v * 0.2
 		var ax: Vector2 = Vector2.from_angle(a) * (95.0 + 25.0 * t)   # 按最长最宽的一绺（20 颗）算，绺越飞越长
 		if Geometry2D.get_closest_point_to_segment(run, p - ax, p + ax).distance_to(run) < 75.0:
@@ -661,7 +667,7 @@ func _sand_meets(c: Vector2, p: Vector2, a: float, hold: float, stay: float, tur
 	return false
 
 
-## 鞭梢：鞭子收回来，S 形落点上的沙顺着回收的方向甩。落点相隔 71–95，一绺 11–14 颗长约 160：从场内最远的落点起每隔 3 个出一绺，绺间空 ≥80；
+## 鞭梢：鞭子收回来，S 形落点上的火星顺着回收的方向甩。落点相隔 71–95，一绺 11–14 颗长约 160：从场内最远的落点起每隔 3 个出一绺，绺间空 ≥80；
 ## 鞭子 640 长，远端常在圈外：32 颗全摊在场内的那几绺上（一绺最多 14 颗，再长就接上了）。pts = 8 个落点（最后一个贴着哈兰，不出），返回每处几颗
 func _tip_counts(e: Dictionary, pts: Array) -> Array:
 	var ks: Array = []
@@ -683,10 +689,10 @@ func _tip_spill(e: Dictionary, p: Vector2, ang: float, n: int) -> void:
 	var need: float = asin(minf(1.0, 125.0 / maxf(125.0, tk.length())))
 	if absf(da) < need:   # 回收的方向冲着哈兰：偏开一点，从他身边过，不糊在他身上
 		ang = tk.angle() + (need if da >= 0.0 else -need)
-	_sand(e, "鞭梢", p, ang, n, 1, 1.8, g.rng_enemy.randf_range(165.0, 190.0), SPILL_HOLD)
+	_sparks(e, "鞭梢", p, ang, n, 1, 1.8, g.rng_enemy.randf_range(165.0, 190.0), SPILL_HOLD)
 
 
-## 可汗冲阵：只有最外两骑往外侧扬沙（中间三条马缝是路，不出），一骑 n 颗、分 1–3 绺。骑影 1600 px/秒跑过，沙在马蹄经过时起，顺着跑的方向往外甩。
+## 可汗冲阵：只有最外两骑往外侧甩火星（中间三条马缝是路，不出），一骑 n 颗、分 1–3 绺。骑影 1600 px/秒跑过，火星在马蹄经过时起，顺着跑的方向往外甩。
 ## s = 外侧（+1 = 线的 orthogonal() 那边）
 func _ride_spill(e: Dictionary, ww: Dictionary, s: float, n: int) -> void:
 	if not spill_on(e):
@@ -702,7 +708,7 @@ func _ride_spill(e: Dictionary, ww: Dictionary, s: float, n: int) -> void:
 	var ln: float = (sg[0] as Vector2).distance_to(sg[1])
 	var nc := 1
 	for k in [3, 2]:
-		if ln / float(k) * 0.8 >= float(spill_rows((n + k - 1) / k).size()) * _sand_st(1) + 80.0:   # 0.8：两绺都往中间偏时的最小间隔
+		if ln / float(k) * 0.8 >= float(spill_rows((n + k - 1) / k).size()) * _spark_st(1) + 84.0:   # 0.8：两绺都往中间偏时的最小间隔
 			nc = k
 			break
 	for i in nc:
@@ -710,7 +716,7 @@ func _ride_spill(e: Dictionary, ww: Dictionary, s: float, n: int) -> void:
 		var at: float = a - s * rng.randf_range(0.5, 0.7)
 		var v: float = rng.randf_range(180.0, 205.0)
 		var cnt: int = n / nc + (1 if i < n % nc else 0)
-		later(e, maxf(0.0, (c - p0).dot(u) / 1600.0 - 0.1), func(): _sand(e, "可汗冲阵", c, at, cnt, 1, 2.2, v, SPILL_HOLD, {"turn": s * 0.3, "turn_until": 1.4}))
+		later(e, maxf(0.0, (c - p0).dot(u) / 1600.0 - 0.1), func(): _sparks(e, "可汗冲阵", c, at, cnt, 1, 2.2, v, SPILL_HOLD, {"turn": s * 0.3, "turn_until": 1.4}))
 
 
 ## 最外两骑各分几颗：共 32，按各自跑在场内的长度分（靠边的那骑场内可能只有一小截）
@@ -722,7 +728,7 @@ func _ride_counts(e: Dictionary, a: float, ps: Array) -> Array:
 	return ls.map(func(l): return mini(n * 5 / 8, roundi(float(n) * float(l) / maxf(1.0, float(ls[0]) + float(ls[1])))))
 
 
-## 征服 / 敕令：大圈落下，圈外缘 4 簇，共 32 颗。哈兰的沙绕着圈切向甩，一绺接一绺（放不下就少几绺，一绺最多 16 颗）；
+## 征服 / 敕令：大圈落下，圈外缘 4 簇，共 32 颗。哈兰的火星绕着圈切向甩，一绺接一绺（放不下就少几绺，一绺最多 16 颗）；
 ## 路加的时砂排成竖着的沙漏（两头宽、腰上单颗），停半拍，再从外往里一颗颗放
 func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 	if not spill_on(e):
@@ -735,10 +741,10 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 			for k in (x[1] as Array).size():
 				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
 		return
-	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 270.0, g.combat.GROUND_Y)
+	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 275.0, g.combat.GROUND_Y)
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
 	for i in cs.size():
-		_sand(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
+		_sparks(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
 			SPILL_HOLD + 0.1 * float(i if sw > 0.0 else cs.size() - 1 - i), {"turn": sw * 0.35, "turn_until": 1.5})
 
 

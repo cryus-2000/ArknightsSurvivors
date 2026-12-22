@@ -690,7 +690,6 @@ const BB_SHAPE := {
 ## 意志 / 木裂是同样的老问题，脚本不动，只在这里登记（意志菱形 7 / 8、圆 6；木裂 ICE 7、ICE_L 8.5、SNOW 圆 6）
 const BB_XSHAPE := {
 	"shaman": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]], "shaman2": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],   # 圆 6 = 余波的雪
-	"khan": [["orb", 6.0], ["orb", 8.5]],   # 余波的沙（docs/448 §8.3）
 	"vine": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]], "vine2": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]],
 	"will": [["diamond", 7.0], ["diamond", 8.0], ["orb", 6.0]], "lead": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],
 }
@@ -3349,6 +3348,45 @@ func _draw_whip_line(w, pts: PackedVector2Array, k: float, cols: Array) -> void:
 			w.tb_line(_snap(pts[i] + Vector2(0, -wd2 * 0.22)), _snap(pts[i + 1] + Vector2(0, -wd2 * 0.22)), cols[2], maxf(2.0, wd2 * 0.3))
 
 
+## 刀节鞭（docs/448 §10.7）：鞭身换成哈兰手里那两把刀的样子，一节节钢灰刀刃串在暗红的绳上，梢上是黑弯钩。旋钮 boss/khan_whip，缺省 0 = 上面那根红带子。
+## 只换画面：轨迹、判定、时长和鞭梢的爆星都不动；挥扫的拖影一直铺到鞭身，不再叠两条红带子残影。贴图 fx/twin/whip.png 由 tools/sami_whip_gen.py 烘焙：列 = 朝向，行 = 刀节从粗到细，最后一行弯钩
+const WB_CELL := 28      # 一格见方（美术像素），原点在正中
+const WB_DIRS := 32
+const WB_SIZES := 4
+const WB_LEN := 24.0     # 一节刀多长（px）：取鞭子上这一段的两头定位置和朝向
+var wb_tx: Texture2D
+
+
+func _wb_on() -> bool:
+	if Bal.v("boss/khan_whip", 0.0) <= 0.0:
+		return false
+	if wb_tx == null:
+		wb_tx = load(FX_DIR + "twin/whip.png")
+	return wb_tx != null
+
+
+## 沿鞭子 pts（根 → 梢）从梢往根一节节摆，节距 gap；里面一节压住外面一节的绳头。L = 整条鞭子伸直多长（定每节多粗）
+func _draw_blades(w, pts: PackedVector2Array, L: float, gap: float, al := 1.0) -> void:
+	var cu := Curve2D.new()
+	for q in pts:
+		cu.add_point(q)
+	var ln: float = cu.get_baked_length()
+	w.tb_flush()
+	var j := 0
+	while float(j) * gap + WB_LEN <= ln:
+		var a: Vector2 = cu.sample_baked(ln - float(j) * gap)
+		var b: Vector2 = cu.sample_baked(ln - float(j) * gap - WB_LEN)
+		var p: Vector2 = (a + b) * 0.5
+		var row: int = WB_SIZES if j == 0 else clampi(WB_SIZES - 1 - int(float(j - 1) * gap / L * float(WB_SIZES)), 0, WB_SIZES - 1)
+		j += 1
+		if ((p - pts[0] + Vector2(0, 23)) / Vector2(34, 49)).length_squared() < 1.0:
+			continue   # 身子挡着的那一段不画，鞭子从身侧出来，不盖住他的脸；椭圆贴着头冠，再大鞭子朝上时根部会悬空
+		var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
+		m.a = al
+		var cs := Vector2(WB_CELL, WB_CELL)
+		FD.blit(g.wcv, wb_tx, Rect2(cs * Vector2(posmod(roundi((a - b).angle() / TAU * float(WB_DIRS)), WB_DIRS), row), cs), _snap(p), cs * PX, Vector2(0.5, 0.5), false, m)
+
+
 func _draw_whip(w, ev: Array, age: float) -> void:
 	var c: Vector2 = ev[1]
 	var ca: float = ev[2]
@@ -3361,23 +3399,27 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	var a0: float = ca - half - 0.25
 	var a1: float = ca + half + 0.1
 	var fade: float = clampf((0.5 - age) / 0.2, 0.0, 1.0)
+	var bl: bool = _wb_on()
 	# 挥动弧：鞭身扫过的区域一层层暗红拖影（相邻时刻鞭身之间填成带子，越旧越暗越淡）
 	var prev := _whip_pts(hand, a0, a1, maxf(0.0, age - 0.1), L)
-	for gh in [3, 2, 1]:
+	for gh in [3, 2, 1, 0] if bl else [3, 2, 1]:   # 刀节鞭不叠红带子残影，拖影一直铺到鞭身
 		var ta: float = age - 0.03 * float(gh)
 		if ta <= 0.0:
 			continue
 		var cur := _whip_pts(hand, a0, a1, ta, L)
-		var cc: Color = Color(KHAN[1 if gh > 1 else 2], (0.75 - 0.18 * float(gh)) * fade)
+		var cc: Color = Color(KHAN[1 if gh > 1 else 2], (0.75 - 0.18 * float(maxi(gh, 1))) * fade)
 		for i in range(2, cur.size() - 1):
 			w.tb_quad(_snap(prev[i]), _snap(prev[i + 1]), _snap(cur[i + 1]), _snap(cur[i]), cc)
 		prev = cur
-	for gh in [2, 1]:
+	for gh in [] if bl else [2, 1]:
 		var ta2: float = age - 0.035 * float(gh)
 		if ta2 > 0.0:
 			_draw_whip_line(w, _whip_pts(hand, a0, a1, ta2, L), (0.6 - 0.15 * float(gh)) * fade, [KHAN[0], KHAN[1], KHAN[2]])
 	var pts := _whip_pts(hand, a0, a1, age, L)
-	_draw_whip_line(w, pts, fade, [OLC, KHAN[2], KHAN[3]])
+	if bl:
+		_draw_blades(w, pts, L, 27.0, fade)
+	else:
+		_draw_whip_line(w, pts, fade, [OLC, KHAN[2], KHAN[3]])
 	var tip: Vector2 = pts[pts.size() - 1]
 	if age >= 0.16 and age < 0.26:
 		_crack_star(w, tip, 1.0 - (age - 0.16) / 0.1)
@@ -3415,7 +3457,10 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 		var f: float = float(i) / float(n)
 		var amp: float = 14.0 * f * (1.0 - ext * 0.8)
 		pts.append(hand + d * L * ext * f + nv * sin(f * 9.0 - age * 40.0) * amp)
-	_draw_whip_line(w, pts, 1.0, [OLC, KHAN[2], KHAN[3]])
+	if _wb_on():
+		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)   # 抽得越长节缝拉得越开，收回来又合上
+	else:
+		_draw_whip_line(w, pts, 1.0, [OLC, KHAN[2], KHAN[3]])
 	if age >= 0.18 and age < 0.28:
 		_crack_star(w, c + d * L, 1.0 - (age - 0.18) / 0.1)
 	if not ev[4] and age >= 0.18:

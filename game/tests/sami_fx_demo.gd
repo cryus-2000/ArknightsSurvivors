@@ -1391,7 +1391,7 @@ func _lunge_check() -> int:
 	return fails
 
 
-## 鞭扫 48 次：队长刚跑出扇，接着往外直跑、到圈边顺着滑，看沙绺扫不扫得到他。返回 [次数, 中弹次数, 平均颗数]
+## 鞭扫 48 次：队长刚跑出扇，接着往外直跑、到圈边顺着滑，看火星扫不扫得到他。返回 [次数, 中弹次数, 平均颗数]
 func _sweep_run(sc, e: Dictionary) -> Array:
 	return _walk_run(sc, e, 2.2, func(k: int) -> Vector2:
 		e.pos = O + Vector2.from_angle(2.4 * k) * (120.0 + 6.5 * k)   # 照真局量到的摆：哈兰离场心 120–430，队长在他斜侧（和场心→哈兰夹 35°–120°）
@@ -1737,7 +1737,7 @@ func _shaman_spill_check(sc, e: Dictionary) -> Array:
 	return bad
 
 
-## 双王：征服的绺、敕令的簇隔得开，颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉；鞭梢收回来的沙避开哈兰。返回毛病
+## 双王：征服的绺、敕令的簇隔得开，颗数不减；沙漏两股、王令两扑的时砂不叠；马缝里有余波时先不选冲阵，起手后进了缝的散掉；鞭梢收回来的火星避开哈兰。返回毛病
 func _twin_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
 	if str(e.type) == "khan":
@@ -1759,7 +1759,7 @@ func _twin_spill_check(sc, e: Dictionary) -> Array:
 		var tp: Vector2 = O + Vector2(210, -40)
 		sc._tip_spill(e, tp, ((e.pos as Vector2) - tp).angle(), 12)
 		if g.ebullets.size() != 12 or g.ebullets.any(func(b): return absf(((e.pos as Vector2) - b.pos).cross((b.v0 as Vector2).normalized())) < 70.0):
-			bad.append("鞭梢收回来的沙没避开哈兰")
+			bad.append("鞭梢收回来的火星没避开哈兰")
 		var cn := 0
 		var cg := 9999.0
 		for k in 96:   # 圈靠边，多数只放得下两三绺，一绺 11–16 颗
@@ -1769,7 +1769,7 @@ func _twin_spill_check(sc, e: Dictionary) -> Array:
 			cn += g.ebullets.size()
 			cg = minf(cg, _spill_gap(g.ebullets))
 		print("SPILL_GLASS 哈兰：征服平均 %.1f 颗、两绺最近 %d" % [float(cn) / 96.0, roundi(cg)])
-		if cg < 94.0 or cn < 96 * 26:   # 每颗随机错开 ±3：两绺各错一点，最多比 100 少 6
+		if cg < 94.0 or cn < 96 * 26:   # 净空 80 + 判定直径约 20，再让每颗随机错开的那一点
 			bad.append("征服两绺最近只隔 %.0f / 平均只出 %.1f 颗" % [cg, float(cn) / 96.0])
 		return bad
 	var tot := 0
@@ -1950,7 +1950,7 @@ func _spill_check() -> int:
 			var sw: Array = _sweep_run(sc, e)
 			print("SPILL_SWEEP 鞭扫 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % sw)
 			if int(sw[1]) > 1 or float(sw[2]) < 10.0:   # 不让路时 48 次中 14 次、平均 16 颗
-				bad.append("鞭扫的沙挡住往外直跑的路 / 出得太少：%s" % [sw])
+				bad.append("鞭扫的火星挡住往外直跑的路 / 出得太少：%s" % [sw])
 		g.ebullets.clear()
 		sc.spill(e, "试", O + Vector2(0, 470), PI * 0.5, 300.0, 1, 5.0, {"hold": 0.0})
 		for i in 12:
