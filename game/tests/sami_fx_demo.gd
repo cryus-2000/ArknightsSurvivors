@@ -127,6 +127,7 @@ func _ready() -> void:
 				g.zone_r = 2400.0
 				g.zone_next_r = 2400.0   # 结局 Boss 会冻结场地缩圈；演示里推远，暴风雪白边不进画面
 				g.invuln = maxf(0.0, g.invuln - DT)
+				g.hurt_flash = maxf(0.0, g.hurt_flash - DT)   # 队长受击闪白：正式局在 game._process 里减，这里自己减，不然挨一下就一直白着
 				g.state = g.S.PLAY   # 开场飞行器只在 OPENING 画；游戏自己可能延后切回开场
 				var rad: float = float(seg.get("rad", 40.0))
 				var a: float = el * 0.6
@@ -479,6 +480,7 @@ func _ai_group(key: String) -> void:
 		g.zone_r = 2400.0
 		g.zone_next_r = 2400.0
 		g.invuln = maxf(0.0, g.invuln - DT)
+		g.hurt_flash = maxf(0.0, g.hurt_flash - DT)
 		g.state = g.S.PLAY
 		# 队长：离最近的 Boss 保持约 240，绕着它慢慢走（每 6 秒换一次方向）；场地内
 		var foc: Dictionary = bs[0]
@@ -898,6 +900,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			g.zone_r = ar if ar > 0.0 else 2400.0
 			g.zone_next_r = g.zone_r
 			g.invuln = maxf(0.0, g.invuln - DT)
+			g.hurt_flash = maxf(0.0, g.hurt_flash - DT)
 			g.state = g.S.PLAY
 			if not _free_fall.is_empty() and g.t >= float(_free_fall.t):
 				for b in bs.duplicate():
