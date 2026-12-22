@@ -615,6 +615,14 @@
    "why": "译文拼接与对照表：l10n / ui_smoke_* 在 ui 组，bond_link / card_desc 在 relic 组（docs/449 §10）"
   },
   {
+   "glob": "game/l10n/*.csv",
+   "groups": [
+    "core",
+    "ui"
+   ],
+   "why": "其余译文表（contract / enemies / relics …）：l10n、ui_smoke_* 在 ui 组"
+  },
+  {
    "glob": "game/scripts/run/elite_moment.gd",
    "groups": [
     "core",
