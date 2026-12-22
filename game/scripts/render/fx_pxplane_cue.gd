@@ -45,6 +45,9 @@ static func push(r, o, d: Dictionary) -> void:
 		base["cols"] = d.cols
 	if d.has("gap"):    # 可选：断口比例（每 5 格一段按哈希跳过），缺省 0 = 整环
 		base["gap"] = float(d.gap)
+	elif (sh == "ring" or sh == "in") and base.r >= 120.0 and Bal.v("fx/ring_lite", 0.0) > 0.0:   # docs/450：半径 120 以上的提示环（外扩 / 往里收）一律留断口、短一点，不画完整的大椭圆
+		base["gap"] = 0.35
+		base["life"] = minf(base.life, 0.28)
 	if d.has("glow"):   # 可选：进光学发光层的颜色（缺省主色）；a = 0 不进
 		base["glow"] = d.glow
 	if d.get("top", false):

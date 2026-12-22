@@ -455,6 +455,63 @@ def star_gd(R, flames=False):
     return frames
 
 
+def blast_gd(R, flames=False):
+    """星形焦痕的替换样张（docs/450 §3，未接烘焙，等用户点头）：中间一块边缘参差的焦斑，外面甩 6 束长短悬殊、会拐弯、断成几截的焦痕，
+    束尾带飞溅碎斑；第 0–1 拍束里暗金。帧数、精二 5 簇余火同 star_gd，余火落在焦斑里"""
+    seed = 191 + R
+    rc = R * 0.4
+    n = 6
+    wts = [0.45 + 1.3 * hf(k, 21, seed) for k in range(n)]
+    arms, a = [], hf(0, 22, seed) * math.tau
+    for w in wts:   # 束和束的夹角也不等
+        arms.append(a)
+        a += w / sum(wts) * math.tau
+    frames = []
+    for f in range(10 if flames else 6):
+        b = Buf()
+        for y in range(-int(rc * 1.4), int(rc * 1.4) + 1):
+            for x in range(-int(rc * 1.6), int(rc * 1.6) + 1):
+                d = math.hypot(x, y / SQ)
+                a = math.atan2(y / SQ, x)
+                edge = rc * (0.62 + 0.75 * vnoise(math.cos(a) * 7 + 40, math.sin(a) * 7 + 40, seed, 2.2))
+                if d < edge and vnoise(x, y, seed + 3, 2.4) > 0.16 + 0.34 * (d / edge) ** 3:
+                    b.put(x, y, SCORCH[0] if d < edge * 0.55 else (SCORCH[1] if d < edge * 0.85 else SCORCH[2]))
+        for k, a0 in enumerate(arms):
+            big = k % 2 == 0
+            L = R * (0.62 + 0.42 * hf(k, 2, seed)) if big else R * (0.42 + 0.22 * hf(k, 2, seed))
+            s, a = rc * 0.5, a0
+            while s < L:
+                u = (s - rc * 0.5) / (L - rc * 0.5)
+                a = a0 + (vnoise(k * 13, s, seed, 9.0) - 0.5) * 0.7 * u
+                if u > 0.45 and vnoise(k * 7, s, seed + 5, 3.0) < 0.36:
+                    s += 1.0
+                    continue
+                iw = int(round((2.6 if big else 1.6) * (1 - u) ** 0.8 * (0.6 + 0.8 * vnoise(k * 3, s, seed + 9, 3.0))))
+                x, y = gpt(s, a)
+                for dw in range(-iw, iw + 1):
+                    b.put(x - math.sin(a) * dw, y + math.cos(a) * dw * SQ, SCORCH[0] if abs(dw) < iw else SCORCH[1])
+                if f <= 1 and u < 0.55:
+                    b.put(x, y, FIRE[3] if f == 0 else FIRE[5])
+                s += 1.0
+            for i in range(5):
+                r = L * (1.02 + 0.2 * hf(i, 31 + k, seed))
+                aa = a + (hf(i, 41 + k, seed) - 0.5) * 0.3
+                if r < R * 1.08:
+                    x, y = gpt(r, aa)
+                    b.put(x, y, SCORCH[1])
+                    if hf(i, 51 + k, seed) > 0.5:
+                        b.put(x + 1, y, SCORCH[2])
+        for j in range(5 if flames and f >= 1 else 0):
+            x, y = gpt(R * (0.2 + 0.45 * hf(j, 5, seed)), hf(j, 61, seed) * math.tau)
+            L = [0, 5, 6, 4, 5, 3, 4, 2, 3, 1][f] + (j % 2) - (1 if f >= 8 else 0)
+            for s in range(max(0, L)):
+                b.put(x + ((s + f + j) % 3 == 0), y - s, FIRE[1] if s == 0 else (FIRE[2] if s < L * 0.5 else FIRE[4]))
+                if s < L * 0.4:
+                    b.put(x + 1, y - s, FIRE[3])
+        frames.append(b)
+    return frames
+
+
 # ================================================================ S3 爆裂黎明：巨炮（地平线白光 + 升起的光穹 + 烟环）
 
 def dawn_gd(R):

@@ -213,6 +213,7 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			_dl_col[i] = Vector4.ZERO
 	_dl_stat(cand, n)
 	mat.set_shader_parameter("dl_n", n)
+	mat.set_shader_parameter("dl_bright", _tv("dl_bright", "render/optical_dl_bright", 1.0))   # 雪原：亮地面上照地光压低，不把雪地和队伍截成白盘（docs/450）
 	mat.set_shader_parameter("dl_pos", _dl_pos)
 	mat.set_shader_parameter("dl_col", _dl_col)
 

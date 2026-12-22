@@ -10,6 +10,7 @@ extends RefCounted
 
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 var g: Game
@@ -302,6 +303,9 @@ func _draw_top() -> void:
 	var col: Color = card.col
 	var low: bool = Cfg.quality == "low"
 	var touch: bool = g.touch.active
+	var dark: bool = Bal.v("boss/intro_dark", 0.0) > 0.0   # 1 = 暗角真的压暗、画在黑边下面（docs/450 样张；缺省 0 = 照旧：半亮的名片色边画在黑边上面，黑边发灰）
+	if dark:
+		_vignette(ci, vs, Color(col.r * 0.1, col.g * 0.1, col.b * 0.12, 0.72), t, low)
 	# 黑边：0–0.25 滑入，末 0.25 滑出（触屏黑边薄一点，别盖住摇杆 / 技能键）
 	var kb: float = _ss(0.0, BAR_T, t) * (1.0 - _ss(DUR - BAR_T, DUR, t))
 	var bh: float = vs.y * (0.085 if touch else 0.12) * kb
@@ -313,12 +317,8 @@ func _draw_top() -> void:
 		for yy in [bh, vs.y - bh]:
 			UI.hairline(ci, Vector2(vs.x / 2.0, yy), Vector2(vs.x / 2.0 - vs.x * 0.5 * lk, yy), col, 0.9 * kb, 0.0)
 			UI.hairline(ci, Vector2(vs.x / 2.0, yy), Vector2(vs.x / 2.0 + vs.x * 0.5 * lk, yy), col, 0.9 * kb, 0.0)
-	# 暗角：0.1–0.4 进、末 0.3 退（低画质不画）
-	if not low:
-		var kv: float = _ss(0.1, 0.4, t) * (1.0 - _ss(DUR - 0.3, DUR, t))
-		if kv > 0.01:
-			ci.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.0, 0.01, 0.02, 0.30 * kv))
-			_edge_glow(ci, vs, Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 0.55 * kv), 150.0)
+	if not dark:
+		_vignette(ci, vs, Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 0.55), t, low)
 	# 名片：0.2 起从左滑入，1.25 起淡出
 	var a: float = _ss(0.2, 0.45, t) * (1.0 - _ss(DUR - 0.25, DUR - 0.05, t))
 	if a <= 0.01:
@@ -375,6 +375,14 @@ func _draw_top() -> void:
 		var la: float = a * _ss(0.45, 0.7, t)
 		var fl: Array = UI.fit_line(font, card.line, 14, vs.x * 0.72, 11)
 		UI.text(ci, font, Vector2(0, y0 + 64.0), fl[0], fl[1], Color(0.8, 0.85, 0.88, la), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+
+
+## 暗角：0.1–0.4 进、末 0.3 退（低画质不画）；col 的 a = 最深处的不透明度
+static func _vignette(ci: CanvasItem, vs: Vector2, col: Color, t: float, low: bool) -> void:
+	var kv: float = 0.0 if low else _ss(0.1, 0.4, t) * (1.0 - _ss(DUR - 0.3, DUR, t))
+	if kv > 0.01:
+		ci.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.0, 0.01, 0.02, 0.30 * kv))
+		_edge_glow(ci, vs, Color(col.r, col.g, col.b, col.a * kv), 150.0)
 
 
 ## 四边渐隐的边光（同 hud.edge_glow，画在自己的画布上）

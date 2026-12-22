@@ -28,6 +28,7 @@ uniform float glow = 0.9;
 uniform vec4 dl_pos[12];               // ⑥ 特效动态照明（render/optical.gd _dyn_lights）：xy 窗口像素、z 半径（窗口像素）
 uniform vec4 dl_col[12];               // rgb = 颜色 × 强度（随寿命衰减）
 uniform int dl_n = 0;
+uniform float dl_bright = 1.0;          // 亮地面（雪原）上照地光的倍数：1 = 照旧（雪地本来就亮，几盏叠起来会截成白盘、把队伍洗白）；< 1 = 亮处压低、暗处（敌人 / 暗地）照旧（docs/450）
 // 防油腻（10-23 用户同意，特效处理第 1 步）：辉光 / 光池 / 特效照明一律 steps 阶硬边环（不平滑），在美术像素格上算；
 // 以队长（灯火）为中心 local_r 窗口像素内的发光单独限量（local_budget），中心不糊
 uniform float steps = 0.0;              // 0 = 平滑（旧）；3 = 三阶硬边
@@ -393,7 +394,10 @@ void fragment() {
 		dla += dl_col[i].rgb * f;
 	}
 	dla = min(dla, vec3(1.2));
-	base += base * dla * 0.9 * (1.0 - em);   // 只照亮已有颜色，不加白（防油腻 ④）
+	vec3 up = base * dla * 0.9 * (1.0 - em);   // 只照亮已有颜色，不加白（防油腻 ④）
+	if (dl_bright < 0.999)
+		up *= mix(1.0, dl_bright, smoothstep(0.26, 0.56, luma(base)));
+	base += up;
 	// ③ LUT
 	if (lut_on > 0.5) {
 		base = lut_apply(base * brightness);

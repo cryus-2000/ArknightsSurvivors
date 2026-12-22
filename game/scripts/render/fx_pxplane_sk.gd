@@ -463,7 +463,10 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 						for q in g.squad.ops:   # 增益挂在吃到增益的人身上：歌域里的每名干员头顶一枚往上飘的双箭头（攻速 / 攻击提升），每圈声浪一次
 							if q.pos != Vector2.INF and o.in_zone(q.pos):
 								_sk_push(pv, o, {"skr": "buff", "c": q.pos, "tgt": q, "s3": o.skill_active_left(2) > 0.0, "ly": "up", "gy": q.pos.y + 2.0, "life": 8.0 / 15.0})
-					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true})
+					if Bal.v("fx/ring_lite", 0.0) > 0.0:   # docs/450：同一时刻只留最新一道声浪（攻速高时上一道没散、下一道又来，叠成同心圈）
+						var oid: String = str(o.id)
+						pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == oid))
+					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					_sk_notes(pv, o, es, t, R, p)
 					var lp: Vector2 = c + Vector2(0, -6)
 					for e0 in es:
@@ -486,7 +489,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "sea": true, "ly": "gd", "life": 6.0 / 15.0})
 					_sk_notes(pv, o, es.slice(0, 2), t, R, p, true)
 				"共鸣":   # 歌域内击杀处的小声浪
-					if _sk_count(pv, o, "mini") < 6:
+					if Bal.v("fx/ring_lite", 0.0) <= 0.0 and _sk_count(pv, o, "mini") < 6:   # docs/450：击杀处已有一圈专属浅青提示环（cue），不再叠第二圈
 						_sk_push(pv, o, {"skr": "mini", "c": c, "r": r, "ly": "gd", "life": 4.0 / 15.0})
 				_:
 					if _sk_count(pv, o, "mini") < 6:
