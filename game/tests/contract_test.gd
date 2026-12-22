@@ -45,6 +45,7 @@ func _ready() -> void:
 func run() -> void:
 	var saved_rec = Cfg.contract_rec
 	Cfg.contract_rec = {}
+	_keys()
 	_data()
 	_apply()
 	_finish()
@@ -53,6 +54,18 @@ func run() -> void:
 	Bal.run_over({})
 	print("CONTRACT failures=%d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## 按钮上的键名小牌（CU.key_cap）：触屏没接手柄不画；用手柄时写手柄键，清空没有对应键、不画；键盘照旧
+func _keys() -> void:
+	var was := [Pad.touch, Pad.using]
+	for c in [[false, false, ["ESC", "ENTER", "BKSP"]], [true, false, ["", "", ""]], [false, true, ["B", "A", ""]], [true, true, ["B", "A", ""]]]:
+		Pad.touch = c[0]
+		Pad.using = c[1]
+		var got: Array = ["ESC", "ENTER", "BKSP"].map(func(k): return CU.key_cap(k))
+		check(got == c[2], "按钮键名（触屏 %s，手柄 %s）应为 %s，实为 %s" % [c[0], c[1], c[2], got])
+	Pad.touch = was[0]
+	Pad.using = was[1]
 
 
 func _data() -> void:

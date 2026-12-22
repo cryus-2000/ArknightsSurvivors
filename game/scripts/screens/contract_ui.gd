@@ -341,8 +341,15 @@ static func line_w(font: Font, s: String, size: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
-## 红底按钮（切角）+ 白字 + 键名小牌
+## 键名小牌写什么（和别的界面同一规则，例 run_log_screen 的「返回结算」）：触屏没接手柄不画；用手柄时换成手柄键，没有对应键的（清空）不画；键盘照旧
+const PAD_KEY := {"ESC": "B", "ENTER": "A"}
+static func key_cap(key: String) -> String:
+	return Pad.hint(key, str(PAD_KEY.get(key, "")), "")
+
+
+## 红底按钮（切角）+ 白字 + 键名小牌（不画键名时字居中）
 static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: String, key: String, primary := true, size := 22) -> void:
+	key = key_cap(key)
 	panel(ci, c, r, 3, RED if primary else PANEL2, RED_HI if primary else PANEL3, 1)
 	var ky := r.position.y + r.size.y * 0.5
 	if key != "":
