@@ -8,6 +8,9 @@ extends Node
 ## 第三局：同一份快照去掉 v / tmp / ops / totem_live、mobs 去掉第 5 项（旧快照）照常读：不比 speed、不还原时机和永久技能，fp_diff 只报最大生命；
 ## 开局自己宣告的时机同样撤掉（旧快照按没有时机还原）。
 ## 第四局：v2 快照去掉 ops（模拟永久技能漏还原）：fp_diff 报 speed（S7 那种把漏还原藏起来的情况现在会报）。
+## 第五局（第三轮 bench:F1）：快照拍在安洁莉娜 S2 起手到出手之间（perm 真、perm_on 假）：还原后指纹照旧一致，随后补放出来——不能只写回 perm，那样整场放不出。
+## 第六局（第三轮 bench:F2 / verify-bench:M1 / M2）：铃兰暖光之后才入队的浊心斯卡蒂没有场地加成（补放不能按全队重写）；提丰 S2 放过两次（永久、绑 permanent）；
+## 安洁莉娜 S3 正开着（光环行 = rebuild）、浊心歌域的 in_zone 光环（队员位置不进快照）都不报 lost / extra。
 ## 全部通过打印 "BENCH RESTORE failures=0"。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
@@ -193,7 +196,112 @@ func _ready() -> void:
 	var b4 = _restore(g4, nops)
 	check(JSON.stringify(b4.fp_diff).contains("stats.speed"), "永久技能漏还原时 fp_diff 报 speed：%s" % JSON.stringify(b4.fp_diff))
 	await _free(g4)
+	await _windup_case()
+	await _tmp_rows_case()
 	_end()
+
+
+## 撤掉开局机器人自己宣告的时机
+func _clear_wins(g) -> void:
+	var tm = g.mech("totem")
+	for w in tm.wins:
+		if str(w.st) == "on":
+			g.stats.remove_source("totem_%d" % int(w.id))
+	tm.wins.clear()
+	tm.drones.clear()
+	tm.guards.clear()
+	g.sync_stats()
+
+
+func _windup_case() -> void:
+	var g = await _new_game()
+	_clear_wins(g)
+	var an = g.squad.get_op("angelina")
+	var spd0: float = g.speed
+	an.start_skill(Vector2.RIGHT, 1)
+	check(bool(an.perm[1]) and not bool(an.perm_on[1]), "起手到出手之间：perm 真、perm_on 假")
+	var s: Dictionary = JSON.parse_string(JSON.stringify(g.bench.snapshot(2, ["vine2"])))
+	await _free(g)
+	var g2 = await _new_game()
+	var b2 = _restore(g2, s)
+	var an2 = g2.squad.get_op("angelina")
+	check(b2.fp_diff.is_empty(), "起手中的快照：fp 一致（补放在核对之后）：%s" % JSON.stringify(b2.fp_diff))
+	check(bool(an2.perm_on[1]) and bool(an2.perm[1]), "起手中的永久技能补放出来（perm_on %s / perm %s）" % [str(an2.perm_on[1]), str(an2.perm[1])])
+	check(absf(g2.speed / maxf(1.0, spd0) - 1.08) < 0.002, "补放后队长移速 ×1.08（实际 ×%.4f）" % (g2.speed / maxf(1.0, spd0)))
+	check(JSON.stringify(b2.fp_tmp.get("windup", [])) == JSON.stringify(["angelina S2"]), "记进 fp_tmp.windup：%s" % JSON.stringify(b2.fp_tmp))
+	await _free(g2)
+
+
+func _join(g, id: String, ev: Array):
+	ev.append(["add", [id, false], str(g.rng.state), g.t])
+	var o = g.squad.add(id, false)
+	check(o != null, "%s 入队" % id)
+	return o
+
+
+func _cast(o, i: int) -> void:
+	o.cur_skill = i
+	if o.skill_def(i).get("permanent", false):
+		o.perm[i] = true
+		o.sp[i] = o.sp_need(i)
+	o._release_skill()
+
+
+func _field(g) -> Array:
+	var out: Array = []
+	for m in g.stats._mods.get(&"op_atk", []):
+		if str(m.source) == "blk4:suzuran:field":
+			out.append("%s|%.4f" % [str(m.scope), float(m.value)])
+	out.sort()
+	return out
+
+
+func _tmp_rows_case() -> void:
+	var g = await _new_game()
+	_clear_wins(g)
+	g.squad.extra_slot = true   # 四人：安洁莉娜、提丰（换下凯尔希）、铃兰、浊心斯卡蒂
+	var ev: Array = [["replace", ["kaltsit", "typhon", ""], str(g.rng.state), g.t]]
+	g.squad.replace("kaltsit", "typhon", "")
+	var ty = g.squad.get_op("typhon")
+	var sz = _join(g, "suzuran", ev)
+	if ty == null or sz == null:
+		check(false, "提丰 / 铃兰没入队")
+		return
+	_cast(sz, 1)
+	check(bool(sz.perm_on[1]), "铃兰 S2 永久生效")
+	_join(g, "skalter", ev)
+	_cast(ty, 1)
+	_cast(ty, 1)
+	check(bool(ty.perm_on[1]) and int(ty.ext.ty.s2n) == 2, "提丰 S2 放两次后永久（s2n %d）" % int(ty.ext.ty.s2n))
+	_cast(g.squad.get_op("angelina"), 2)
+	g.ppos = Vector2(1500.0, -400.0)   # 离开局位置远：还原那一帧队员还在开局位置，都在歌域外（同实战快照）
+	for o in g.squad.ops:
+		o.pos = g.ppos + Vector2(20, 10)
+	for k in 2:   # 第一遍算出歌域半径，第二遍光环才按站位写
+		for o in g.squad.ops:
+			o._restat()
+	g.sync_stats()
+	var f0: Array = _field(g)
+	check(f0.size() == 2 and not JSON.stringify(f0).contains("skalter"), "暖光加成只给施放时在队的两人：%s" % JSON.stringify(f0))
+	g.bench.events = ev
+	var s: Dictionary = JSON.parse_string(JSON.stringify(g.bench.snapshot(2, ["vine2"])))
+	var zone_n := 0
+	for k in s.fp.tmp:
+		for row in s.fp.tmp[k]:
+			if (s.fp.tmp_zone.get(k, []) as Array).has(row):
+				zone_n += 1
+	check(zone_n > 0, "录制时有歌域 in_zone 光环行（%d 条）" % zone_n)
+	check(JSON.stringify(s.fp.tmp_op).contains("blk:angelina|op:"), "安洁莉娜 S3 的光环行记成临时积木")
+	await _free(g)
+	var g2 = await _new_game()
+	g2.squad.extra_slot = true
+	var b2 = _restore(g2, s)
+	check(b2.fp_diff.is_empty(), "临时积木那局 fp 一致：%s" % JSON.stringify(b2.fp_diff))
+	check(not b2.fp_tmp.has("lost") and not b2.fp_tmp.has("extra"), "光环 / 灯火行不报 lost / extra：%s" % JSON.stringify(b2.fp_tmp))
+	check(JSON.stringify(_field(g2)) == JSON.stringify(f0), "补放后暖光加成按快照（后入队的没有）：%s" % JSON.stringify(_field(g2)))
+	var ty2 = g2.squad.get_op("typhon")
+	check(ty2 != null and bool(ty2.perm_on[1]) and int(ty2.ext.ty.s2n) == 2 and str(ty2.lifecycle.get("skill:1", {}).get("unit", "")) == "permanent", "提丰 S2：永久、次数 2、绑 permanent 生命周期")
+	await _free(g2)
 
 
 func _end() -> void:

@@ -425,7 +425,7 @@ func snapshot(slot: int, group: Array) -> Dictionary:
 	for e in g.enemies:
 		if e.dead or e.boss or e.get("chest", false) or e.get("friendly", false) or mobs.size() >= 400:
 			continue
-		# 第 5 项是敌人 id（12-22 三次复核 gauge:F2：开着的密文板精英时机按它改绑到重生的那只）
+		# 第 5 项是敌人 id（12-22 三次复核 gauge:F1：开着的密文板精英时机按它改绑到重生的那只）
 		mobs.append([str(e.type), snappedf(e.pos.x, 0.1), snappedf(e.pos.y, 0.1), snappedf(float(e.hp) / maxf(1.0, float(e.maxhp)), 0.001), int(e.id)])
 	var mires: Array = []
 	for m in g.mires:
@@ -482,19 +482,51 @@ func _restore_mech() -> void:
 			m._apply()   # 坍缩范式：技力回复块（sami_chaos）、国度块数按还原后的范式重挂
 
 
-## 干员技能状态（12-22 三次复核 gauge:F1：原来没存——安洁莉娜 S2 的移速 ×1.08 是永久技能，不是临时加成，还原后丢；twin1222b 有 26 份快照对不上，全是这一项）
+## 干员技能状态（12-22 三次复核 gauge:F2：原来没存——安洁莉娜 S2 的移速 ×1.08 是永久技能，不是临时加成，还原后丢；twin1222b 有 26 份快照对不上，全是这一项）。
+## 第三轮 verify-bench:M1 加两样：field = 铃兰暖光给其他干员的攻击加成（来源 blk4:<id>:field，只给施放那一刻在队的人、按当时的技能强度；迷雾期间不存：
+## 迷雾一结束本来就按当时全队重写成暖光那档，和补放写的一样）；s2n = 提丰 S2 放过几次（第 2 次起才永久）
 func _ops_state() -> Array:
 	var out: Array = []
 	for o in g.squad.ops:
 		if "perm_on" in o:
-			out.append({"id": str(o.id), "perm": (o.perm as Array).duplicate(), "perm_on": (o.perm_on as Array).duplicate(), "sp": (o.sp as Array).duplicate(), "cur_skill": int(o.cur_skill)})
+			var d := {"id": str(o.id), "perm": (o.perm as Array).duplicate(), "perm_on": (o.perm_on as Array).duplicate(), "sp": (o.sp as Array).duplicate(), "cur_skill": int(o.cur_skill)}
+			var fr: Array = _src_rows(_field_src(o))
+			if not fr.is_empty() and not _fox_haze(o):
+				d["field"] = fr
+			var ty = o.ext.get("ty") if o.get("ext") is Dictionary else null
+			if ty is Dictionary:
+				d["s2n"] = int(ty.s2n)
+			out.append(d)
+	return out
+
+
+func _field_src(o) -> String:
+	return "blk4:%s:field" % str(o.id)
+
+
+## 铃兰狐火迷雾（S3，非永久）正开着
+func _fox_haze(o) -> bool:
+	var sz = o.hw.get("sz") if o.get("hw") is Dictionary else null
+	return sz is Dictionary and float(sz.get("haze_t", 0.0)) > 0.0
+
+
+## 某个来源现有的属性修正行 [属性, op, 值, 作用域]
+func _src_rows(src: String) -> Array:
+	var out: Array = []
+	for k in g.stats._mods:
+		for m in g.stats._mods[k]:
+			if str(m.source) == src:
+				out.append([str(k), int(m.op), float(m.value), str(m.scope)])
 	return out
 
 
 ## 还原永久技能：快照里 perm_on 为真、这一局还没放的，走一遍真实的释放（_release_skill：执行技能的 do、绑永久生效；不经过 spend_sp，
 ## 藏品触发 / 语音 / 遥测 / 连携那些副作用不重放）；队长开技能的计数复原，响应动作不会当成刚开了技能。之后写回技力与起手序号，
-## 全队按常驻积木重算一遍属性（_restat：只写属性修正，不跑治疗 / 计时）——指纹比的是还原后这一刻
-func _restore_ops() -> void:
+## 全队按常驻积木重算一遍属性（_restat：只写属性修正，不跑治疗 / 计时）——指纹比的是还原后这一刻。
+## 返回 [[干员, 技能序号]…] = 快照正好拍在永久技能起手到出手之间的（perm 真、perm_on 假，起手 0.19–0.57 秒；第三轮 bench:F1）：当成正在起手，
+## 核对完指纹再补放（_restore 末尾）。单独写回 perm 会让测试台整场放不出这个技能（自动出手一律跳过 perm）
+func _restore_ops() -> Array:
+	var wind: Array = []
 	var lsn: int = int(g.leader_skill_n)
 	var lsi: int = int(g.leader_skill_i)
 	for d in snap.get("ops", []):
@@ -502,29 +534,57 @@ func _restore_ops() -> void:
 		if o == null or not ("perm_on" in o):
 			continue
 		var po: Array = d.get("perm_on", [])
-		for i in mini(po.size(), (o.perm_on as Array).size()):
-			if bool(po[i]) and not bool(o.perm_on[i]):
-				o.cur_skill = i
-				o.perm[i] = true
-				o._release_skill()
-				o.perm_on[i] = true   # 提丰 S2 第 2 次起才永久（seg_typhon ty_s2）：按快照直接算永久
-				o.s_t[i] = 0.0
 		var pm: Array = d.get("perm", [])
-		for i in mini(pm.size(), (o.perm as Array).size()):
-			if bool(pm[i]):
-				o.perm[i] = true
+		for i in mini(maxi(po.size(), pm.size()), (o.perm_on as Array).size()):
+			if bool(o.perm_on[i]):
+				continue
+			if i < po.size() and bool(po[i]):
+				_release_perm(o, i, d)
+			elif i < pm.size() and bool(pm[i]):
+				wind.append([o, i])
+		if d.has("s2n"):
+			_ty_st(o)["s2n"] = int(d.s2n)
 		var sp: Array = d.get("sp", [])
 		for i in mini(sp.size(), (o.sp as Array).size()):
 			o.sp[i] = float(sp[i])
 		o.cur_skill = int(d.get("cur_skill", o.cur_skill))
 	g.leader_skill_n = lsn
 	g.leader_skill_i = lsi
+	_restat_all()
+	return wind
+
+
+func _restat_all() -> void:
 	for o in g.squad.ops:
 		if o.has_method("_restat"):
 			o._restat()
 
 
-## 密文板进行中的时机（12-22 三次复核 gauge:F2：原来只存跨整局的变量——古老 kaltsit_m0_s6 第 2 位录制时开着「沉默」（最大生命 ×1.5 + 盾卫），
+## 补放一个永久技能；d = 这名干员的快照（空 = 起手中的那种，按此刻的全队和技能强度算，同实战出手）
+func _release_perm(o, i: int, d: Dictionary) -> void:
+	o.cur_skill = i
+	o.perm[i] = true
+	if d.has("s2n"):
+		_ty_st(o)["s2n"] = maxi(0, int(d.s2n) - 1)   # 提丰 ty_s2 自己 +1，满 2 次才置永久并绑 permanent 生命周期
+	o._release_skill()
+	if not bool(o.perm_on[i]):   # 兜底：快照说已永久，按永久算
+		o.perm_on[i] = true
+		o.s_t[i] = 0.0
+		o.bind_skill_duration(i)
+	if d.has("field"):   # 铃兰：补放按还原后的全队重写了一遍，换回快照里的（施放后才入队的人没有）
+		var src := _field_src(o)
+		g.stats.remove_source(src)
+		for r in d.field:
+			g.stats.add(StringName(str(r[0])), int(r[1]), float(r[2]), src, str(r[3]))
+		o.refresh_stats()
+
+
+## 提丰段的状态（seg_typhon.ty_st；别的干员没有就建个空的，不影响）
+func _ty_st(o) -> Dictionary:
+	return o.ObCore._S(&"seg_typhon").ty_st(o)
+
+
+## 密文板进行中的时机（12-22 三次复核 gauge:F1：原来只存跨整局的变量——古老 kaltsit_m0_s6 第 2 位录制时开着「沉默」（最大生命 ×1.5 + 盾卫），
 ## 还原后 279 → 186；twin1222b kaltsit_m18_s1_slot3 同根）。INF（Boss / 本阶段时机的结束时刻）存成 INF_SAVE
 const INF_SAVE := 1.0e18
 
@@ -634,8 +694,8 @@ static func _inf_in(v):
 	return v
 
 
-## 指纹比的属性。speed：12-22 二次复核 S7 曾去掉（当时以为只差临时移速加成、快照里没有对应的修正条）；三次复核查明 twin1222b fp 不一致的 10 局里
-## 都有 speed 差（其中 6 局只差它），根因是安洁莉娜 S2（永久移速 ×1.08）没还原（gauge:F1 / verify-yield-gauge:M1）——S7 等于把漏还原藏了起来。
+## 指纹比的属性。speed：12-22 二次复核 S7 曾去掉（当时以为只差临时移速加成、快照里没有对应的修正条）；三次复核查明 twin1222b 双王（第 3 位）fp 不一致的 15 局里
+## 10 局带 speed 差（其中 6 局只差它），根因是安洁莉娜 S2（永久移速 ×1.08）没还原（gauge:F2 / verify-yield-gauge:M1）——S7 等于把漏还原藏了起来。
 ## 现在 speed 放回，两边都先剔掉能解释的临时项再比（_val_wo：按规则重建的来源整条不算；干员临时积木的行各去一条，见 _op_tmp_rows）。
 ## regen_pct 仍跳过：灯标庇护按站位临时 +1.5%
 const FP_STATS := ["max_hp", "armor", "regen", "dmg_mult", "arts_mult", "ally_mult", "boss_mult", "dodge", "dmg_taken_mult", "followup_mult", "sp_mult", "heal_mult", "shield_max", "speed"]
@@ -664,7 +724,7 @@ func _tmp_src(src: String) -> bool:
 func _fp_norm(fp: Dictionary) -> Dictionary:
 	var o: Dictionary = fp.duplicate(true)
 	var v2: bool = int(o.get("v", 0)) >= FP_VER
-	for k in ["v", "tmp", "tmp_op"]:
+	for k in ["v", "tmp", "tmp_op", "tmp_zone"]:
 		o.erase(k)
 	if o.get("stats") is Dictionary:
 		for k in (o.stats as Dictionary).keys():
@@ -684,8 +744,9 @@ func _fp_norm(fp: Dictionary) -> Dictionary:
 	return o
 
 
-## 干员临时积木这一刻写的属性行（行格式同指纹 op|值|来源|作用域；同 data_operator._sustain 第二遍的写法，只取 buff_self / buff_timed 的非局部属性与 buff_leader）：
-## 非永久技能生效期间的 do、响应动作的站定类被动（trig.passive，如安洁莉娜 resp_idle < 3 时队长移速 ×1.15）、精英化限时增益（el.timed）
+## 干员临时积木这一刻写的属性行（行格式同指纹 op|值|来源|作用域；同 data_operator._sustain 第二遍的写法，见 _block_rows）：
+## 非永久技能生效期间的 do（如安洁莉娜 S3：队长移速 ×(1 + s3_speed 0.15)、全队攻速光环）、响应动作的站定类被动（trig.passive；响应关着时没有）、
+## 精英化限时增益（el.timed），加上铃兰迷雾期间的场地加成。还原后技能不在，这些行要等下次放技能才回来
 func _op_tmp_rows() -> Dictionary:
 	var out := {}
 	for o in g.squad.ops:
@@ -696,28 +757,94 @@ func _op_tmp_rows() -> Dictionary:
 		for i in mini(3, sk.size()):
 			if o.skill_on(i) and not bool(o.perm_on[i]):
 				o._collect_trig({"_tag": "trig.passive", "do": sk[i].get("do", [])}, act)   # 借 _collect_trig 逐块求 cond（同 _sustain）
-		for t in o.B.get("response", []):
-			if str(t.get("_tag", "")) == "trig.passive":
-				o._collect_trig(t, act)
-		var el = o.get("el")
-		if el is Dictionary and el.get("timed") is Dictionary:
-			for k in el.timed:
-				if float(el.timed[k].until) > float(g.t):
-					act.append(el.timed[k].b)
+		if o.Responses.on():
+			for t in o.B.get("response", []):
+				if str(t.get("_tag", "")) == "trig.passive":
+					o._collect_trig(t, act)
+		_timed_act(o, act)
 		for b in act:
-			var r: Array = []
-			match str(b.get("_tag", "")):
-				"verb.buff_self", "verb.buff_timed":
-					if not (o.loc as Dictionary).has(str(b.stat)):
-						r = [str(b.stat), str(b.get("op", "add")), float(b.value) * (o.skill_power() if b.get("power", false) else 1.0), str(o.op_key)]
-				"verb.buff_leader":
-					r = [str(b.stat), str(b.op), float(b.value), ""]
-			if r.is_empty():
-				continue
-			var opi: int = int(OP_ID.get(r[1], int(r[1]) if str(r[1]).is_valid_int() else 1))
-			if not out.has(r[0]):
-				out[r[0]] = []
-			out[r[0]].append("%d|%s|%s|%s" % [opi, str(snappedf(float(r[2]), 0.0001)), str(o._src_tag()), r[3]])
+			for r in _block_rows(o, b):
+				_put_row(out, r, str(o._src_tag()))
+		if _fox_haze(o):
+			for r in _src_rows(_field_src(o)):
+				_put_row(out, r, _field_src(o))
+	return out
+
+
+func _timed_act(o, act: Array) -> void:
+	var el = o.get("el")
+	if el is Dictionary and el.get("timed") is Dictionary:
+		for k in el.timed:
+			if float(el.timed[k].until) > float(g.t):
+				act.append(el.timed[k].b)
+
+
+## 一块常驻积木写的属性行 [属性, op, 值, 作用域]，同 data_operator._sustain 第二遍（第三轮 bench:F2 补 aura.* 和 verb.lamp）；
+## any_pos：光环不看成员站位，全队都算（只给 _zone_rows 用）
+func _block_rows(o, b: Dictionary, any_pos := false) -> Array:
+	var out: Array = []
+	match str(b.get("_tag", "")):
+		"verb.buff_self", "verb.buff_timed":
+			if not (o.loc as Dictionary).has(str(b.stat)):
+				out.append([str(b.stat), str(b.get("op", "add")), float(b.value) * (float(o.skill_power()) if b.get("power", false) else 1.0), str(o.op_key)])
+		"verb.lamp":
+			if b.has("loss_mult"):
+				out.append(["light_loss", "mult", float(b.loss_mult), ""])
+			if b.has("decay_mult"):
+				out.append(["light_decay", "mult", float(b.decay_mult), ""])
+		"verb.buff_leader":
+			out.append([str(b.stat), str(b.op), float(b.value), ""])
+		"aura.atk", "aura.aspd", "aura.skill_power", "aura.range":
+			var v: float = float(b.value)
+			if b.get("power", false):
+				v *= float(o.skill_power())
+			if b.has("per"):
+				v *= float(mini(int(o.ObCore.count_others(o, str(b.per))), int(b.get("cap", 99))))
+			if v != 0.0:
+				for m in (g.squad.ops if any_pos else o.ObCore.aura_members(o, str(b.scope))):
+					if not (b.get("exclude_self", false) and is_same(m, o)):
+						out.append([str(o.ObCore.AURA_STAT[str(b.aura)]), "add", v, str(m.op_key)])
+	return out
+
+
+func _put_row(out: Dictionary, r: Array, src: String) -> void:
+	var opi: int = int(OP_ID.get(r[1], int(r[1]) if str(r[1]).is_valid_int() else 1))
+	if not out.has(str(r[0])):
+		out[str(r[0])] = []
+	out[str(r[0])].append("%d|%s|%s|%s" % [opi, str(snappedf(float(r[2]), 0.0001)), src, str(r[3])])
+
+
+## 按站位判的光环（scope = in_zone，如浊心斯卡蒂的歌域）此刻可能写出的全部行，不看谁站在区里（第三轮 verify-bench:M2）：队员位置不进快照，
+## 还原那一帧全队还没归位（下一帧瞬移回队长身边才重写），这些行缺了 / 多了都不算没还原。所有生效中的常驻积木都要过一遍（特性 / 天赋 / 成长节点 / 永久技能）
+func _zone_rows() -> Dictionary:
+	var out := {}
+	for o in g.squad.ops:
+		if not ("perm_on" in o) or not o.has_method("_collect_trig"):
+			continue
+		var act: Array = []
+		for t in o.B.get("trait", []):
+			o._collect_trig(t, act)
+		var sk: Array = o.B.get("skills", [])
+		for i in mini(3, sk.size()):
+			if o.skill_on(i):
+				o._collect_trig({"_tag": "trig.passive", "do": sk[i].get("do", [])}, act)
+		if int(o.elite) >= 1:
+			for t in o.B.get("talent", []):
+				o._collect_trig(t, act)
+		var pg: Dictionary = o.B.get("progression", {})
+		var nodes: Array = (o.taken as Array).duplicate()
+		for k in o._ELITE_KEYS:
+			if int(o.elite) >= int(k[1]):
+				nodes.append(k[0])
+		for nid in nodes:
+			if pg.has(nid):
+				for t in o._node_list(pg[nid]):
+					o._collect_trig(t, act)
+		_timed_act(o, act)
+		for b in act:
+			if str(b.get("scope", "")) == "in_zone" and str(b.get("_tag", "")).begins_with("aura."):
+				for r in _block_rows(o, b, true):
+					_put_row(out, r, str(o._src_tag()))
 	return out
 
 
@@ -801,16 +928,19 @@ func fingerprint(clean := true) -> Dictionary:
 		out["v"] = FP_VER
 		out["tmp"] = tmp
 		out["tmp_op"] = drops
+		out["tmp_zone"] = _zone_rows()
 	return out
 
 
-## 还原后临时修正的去向（只对 v2 快照）：rebuild = 按规则会自己回来的（规则来源；录制时属于干员临时积木的 blk 行），
-## lost = 不会自己回来的（没还原的密文板时机 totem_<id>、录制时不属于临时积木却缺了的 blk 行，加上 _restore_totem 没还原的时机），
-## extra = 还原后多出来的（不含规则来源）
+## 还原后临时修正的去向（只对 v2 快照）：rebuild = 会回来的——规则来源和按站位判的光环下一帧就重写，录制时属于干员临时积木的行（非永久技能 / 限时增益）
+## 要等下次放技能才回来，剩余时长不还原；lost = 不会自己回来的（没还原的密文板时机 totem_<id>、录制时不属于临时积木却缺了的 blk 行，
+## 加上 _restore_totem 没还原的时机）；extra = 还原后多出来的（不含规则来源、按站位判的光环）；windup = 快照拍在起手中、核对完指纹才补放的永久技能
 func _tmp_diff(fp0: Dictionary, got: Dictionary) -> Dictionary:
 	var out := {}
 	var wt: Dictionary = fp0.get("tmp", {})
 	var wop: Dictionary = fp0.get("tmp_op", {})
+	var wz: Dictionary = fp0.get("tmp_zone", {})
+	var gz: Dictionary = got.get("tmp_zone", {})
 	var gt: Dictionary = got.get("tmp", {})
 	for k in wt:
 		var pool: Array = (gt.get(k, []) as Array).duplicate()
@@ -824,7 +954,7 @@ func _tmp_diff(fp0: Dictionary, got: Dictionary) -> Dictionary:
 			var j := opk.find(row)
 			if j >= 0:
 				opk.remove_at(j)
-			var cls: String = "rebuild" if (f.size() >= 4 and _rule_tmp(f[2])) or j >= 0 else "lost"
+			var cls: String = "rebuild" if (f.size() >= 4 and _rule_tmp(f[2])) or j >= 0 or (wz.get(k, []) as Array).has(row) else "lost"
 			if not out.has(cls):
 				out[cls] = []
 			out[cls].append("%s:%s" % [k, row])
@@ -836,7 +966,7 @@ func _tmp_diff(fp0: Dictionary, got: Dictionary) -> Dictionary:
 				pool.remove_at(i)
 				continue
 			var f: PackedStringArray = str(row).split("|")
-			if f.size() >= 4 and _rule_tmp(f[2]):
+			if (f.size() >= 4 and _rule_tmp(f[2])) or (gz.get(k, []) as Array).has(row):
 				continue
 			if not out.has("extra"):
 				out["extra"] = []
@@ -891,8 +1021,8 @@ func _restore() -> void:
 		if m is Dictionary:
 			g.mires.append(m)
 	_restore_mech()
-	_restore_ops()           # 12-22 三次复核 gauge:F1：永久技能（v2 快照）
-	_restore_totem(idmap)    # 12-22 三次复核 gauge:F2：密文板时机（v2 快照；旧快照只重记已见过的精英）
+	var wind: Array = _restore_ops()   # 12-22 三次复核 gauge:F2：永久技能（v2 快照）
+	_restore_totem(idmap)    # 12-22 三次复核 gauge:F1：密文板时机（v2 快照；旧快照只重记已见过的精英）
 	_backfill_mods()
 	g.pickups.sync_level_pickup()   # 拾取范围随等级（来源「等级」）：等级是直接写回的，不经过升级
 	g.rfx._fuse_sync()              # 源石锭熔铸的伤害加成按恢复后的熔铸池重算
@@ -939,6 +1069,15 @@ func _restore() -> void:
 		else:
 			fp_diff.append("%s: %s -> %s" % [k, JSON.stringify(want[k]), JSON.stringify(got.get(k))])
 	fp_tmp = _tmp_diff(fp0, got) if v2 else {}
+	if not wind.is_empty():   # 快照拍在起手中的永久技能：指纹比完（两边都还没出手）再补放
+		for x in wind:
+			_release_perm(x[0], int(x[1]), {})
+		_restat_all()
+		g.sync_stats()
+		if hp_mode != "snap":
+			g.hp = g.max_hp
+			g.hp_trail = g.hp
+		fp_tmp["windup"] = wind.map(func(x): return "%s S%d" % [str(x[0].id), int(x[1]) + 1])
 	print("BENCHRESTORE events=%d mobs=%d fp_diff=%d %s fp_tmp=%s totem_fresh=%s" % [snap.get("events", []).size(), snap.get("mobs", []).size(), fp_diff.size(), JSON.stringify(fp_diff),
 		JSON.stringify(fp_tmp), JSON.stringify(totem_fresh)])
 

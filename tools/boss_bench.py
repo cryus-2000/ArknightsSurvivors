@@ -253,18 +253,24 @@ def table(paths):
 
 def _tmp_table(data):
     """12-22 三次复核（docs/448 §6.5）：v2 快照还原后「不会重建」的临时修正（fp_tmp.lost：没还原的密文板时机、录制时不属于临时积木却缺了的 blk 行），
-    按局列出；「会按规则重建」（rebuild）只计局数。旧快照没有 fp_tmp"""
-    rows, nreb = [], 0
+    按局列出；「会回来」（rebuild）只计局数：规则来源和按站位判的光环下一帧重写，录制时正开着的非永久技能 / 限时增益要等下次放技能才回来
+    （剩余时长不还原）。windup = 快照拍在永久技能起手中、还原后补放的。旧快照没有 fp_tmp"""
+    rows, nreb, wind = [], 0, []
     for d in data:
         for r in d["records"]:
             ft = r.get("fp_tmp") or {}
             if ft.get("rebuild"):
                 nreb += 1
+            if ft.get("windup"):
+                wind.append("%s %s（%s）" % (r["boss"], r.get("snap", ""), "、".join(ft["windup"])))
             if ft.get("lost"):
                 rows.append("| %s | %s | %s | %s |" % (d["tag"], BOSSES.get(r["boss"], (0, 0, r["boss"]))[2], r.get("snap", ""), "；".join(ft["lost"])[:400]))
-    if not rows and not nreb:
+    if not rows and not nreb and not wind:
         return []
-    L = ["", "## 快照临时项还原（fp_tmp）", "", "会按规则重建（rebuild）的局 %d 个；下表是有「不会重建」（lost）的局：" % nreb, ""]
+    L = ["", "## 快照临时项还原（fp_tmp）", "", "有会回来的临时项（rebuild：规则 / 站位光环下一帧重写；录制时正开着的非永久技能要等下次放，剩余时长不还原）的局 %d 个；"
+         "下表是有「不会重建」（lost）的局：" % nreb, ""]
+    if wind:
+        L[3] += "起手中补放的永久技能：" + "；".join(wind[:20])
     if rows:
         L += ["| 版本 | Boss | 快照 | 缺的行 |", "|---|---|---|---|"] + rows
     else:
