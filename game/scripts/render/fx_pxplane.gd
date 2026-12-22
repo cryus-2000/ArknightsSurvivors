@@ -1574,6 +1574,20 @@ func _glow(p: Vector2, c: Color) -> void:
 	g.glow_next.append([(p / 2.0).round() * 2.0, g.PX, Color(c.r, c.g, c.b, _emk * float(g.world.lf_emit_k))])   # lf_emit_k：后期队友减量（docs/293）
 
 
+## 一批发光点（同色）：上限、对齐、颜色同逐点的 _glow
+func _glow_all(pts: PackedVector2Array, c: Color) -> void:
+	if not g.optical_on or pts.is_empty():
+		return
+	_glow(pts[0], c)   # 换帧清零、读一次强度
+	var k: float = _emk * float(g.world.lf_emit_k)
+	var col := Color(c.r, c.g, c.b, k)
+	var px: float = g.PX
+	var out: Array = g.glow_next
+	for i in range(1, mini(pts.size(), EMIT_CAP - _emit_n + 1)):
+		out.append([(pts[i] / 2.0).round() * 2.0, px, col])
+		_emit_n += 1
+
+
 # ================================================================ 逻各斯（docs/258，照斯卡蒂 docs/246 / 流明 docs/255 的做法） → fx_pxplane_lg.gd（docs/286 §4 第三批拆出）
 
 
@@ -1701,6 +1715,12 @@ var _sk_ac := {}          # 弧几何缓存：键 → [cos(a), sin(a), 粗细, �
 var _sk_ac_beat := -1
 var _sk_idx := {}
 var _sk_gc := {}          # 贴边渐变：点数 → [cos, sin, 下标表]         # 条带下标表：点数 → PackedInt32Array（只跟点数有关）
+## 整块缓存（docs/449 §11，OPT_SKMESH）
+var _sk_q := 2.0          # 顶点对齐的格子（世界像素）；只有存歌域底网格时改细，转动交给变换
+var _sk_ms := {}          # [种类, 第几拍, 断口花样, 半径, 精英化, 样式] → 网格；放满了丢最早的
+var _sk_dead: Array = []  # 放满时丢掉的网格，留到下一帧再放
+var _sk_lt := false       # fx/sk_lite，每帧读一次
+var _sk_dm := {}          # 常驻的歌域 / 小歌域："干员|哪一圈" → [键, 边线 + 渐变, 内侧细线]
 
 
 ## 小图案的合批写法（docs/287 §3 ⑧，OPT_SKPAT）：同一（图案, 翻转, 颜色, 头色, 投影色）把逐像素矩形展开成三角形（先投影后本体、

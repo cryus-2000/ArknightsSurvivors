@@ -177,6 +177,20 @@ func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32A
 	_cols.append_array(qc)
 
 
+## 存好的整块网格（docs/449 §11）：先交前面攒的三角形，再原样交引擎——顶点留在显存里，不用每帧重算、重传。提亮和透明度走 modulate；
+## 去饱和 / 暖色偏移要逐色换算，这时 mesh_ok() 为假，调用方照旧逐点画
+func mesh_ok() -> bool:
+	return _ci != null and dsat <= 0.0 and tint <= 0.0 and xf == Transform2D.IDENTITY
+
+
+func put_mesh(m: Mesh, at: Transform2D, a := 1.0) -> void:
+	if mute or m == null:
+		return
+	_to_native()
+	n_sub += 1   # --prof 提交计数（docs/444）
+	_ci.draw_mesh(m, null, at, Color(boost, boost, boost, a * amul))
+
+
 ## 直接往 g 上画之前：先提交几何，再把当前变换下发给 g（批外的贴图 / UI 画法与原来同样处在这个变换下）
 func sync() -> void:
 	flush()

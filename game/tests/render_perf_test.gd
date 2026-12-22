@@ -268,6 +268,127 @@ func _area(p: PackedVector2Array) -> float:
 	return s
 
 
+## 浊心的圈存成整块网格画（OPT_SKMESH，docs/449 §11）：和逐点画的一样，存的张数有上限
+class RingCanvas:
+	extends "res://scripts/characters/batch_canvas.gd"
+	var got: Array = []   # 逐点画：[顶点, 颜色]，按下标展开
+	var put: Array = []   # 整块画：同上，已换到世界坐标
+
+	func add_tris(p: PackedVector2Array, c: PackedColorArray, i: PackedInt32Array) -> void:
+		got.append(_flat(p, c, i, Transform2D.IDENTITY, 1.0))
+
+	func put_mesh(m: Mesh, at: Transform2D, a := 1.0) -> void:
+		if m != null:
+			var s: Array = m.surface_get_arrays(0)
+			var p := PackedVector2Array()
+			for v in s[Mesh.ARRAY_VERTEX]:
+				p.append(Vector2(v.x, v.y))
+			put.append(_flat(p, s[Mesh.ARRAY_COLOR], s[Mesh.ARRAY_INDEX], at, a))
+
+	func _flat(p: PackedVector2Array, c: PackedColorArray, i: PackedInt32Array, at: Transform2D, a: float) -> Array:
+		var v := PackedVector2Array()
+		var k := PackedColorArray()
+		for j in i:
+			v.append(at * p[j])
+			var q: Color = c[j] if c.size() > 1 else c[0]
+			k.append(Color(q.r, q.g, q.b, q.a * a))
+		return [v, k]
+
+
+func check_ring_mesh() -> void:
+	const SK := preload("res://scripts/render/fx_pxplane_sk.gd")
+	var px = preload("res://scripts/render/fx_pxplane.gd").new()
+	px.g = {"t": 100.0 + 0.5 / 15.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "world": {"fx_dim": 0.8, "lf_emit_k": 1.0},
+		"opt_old": 0, "OPT_SKMESH": 1, "OPT_SKDOM": 2, "OPT_SKARC": 4}
+	var node := Node2D.new()
+	add_child(node)
+	var cv := RingCanvas.new(node)
+	cv.active = true
+	var n := 0
+	for kind in SK.SK_BEATS:
+		for f in int(SK.SK_BEATS[kind]):
+			for t in 3:
+				var it := {"skr": kind, "c": Vector2(118, -46), "r": 236.0, "tier": t, "t0": px.g.t - float(f) / 15.0}
+				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形
+				if int(it.t0 * float(sd[0])) % int(sd[1]) >= SK.SK_SEEDS:
+					continue
+				var res: Array = []
+				for old in [1, 0, 0]:   # 逐点；整块（新存）；整块（取用）
+					px.g.opt_old = old
+					px.g.glow_next = []
+					px._emit_n = 0
+					cv.got = []
+					cv.put = []
+					SK._sk_draw_gd(px, cv, null, it)
+					res.append([_join(cv.got), _join(cv.put), px.g.glow_next.duplicate(true)])
+				ok(res[1][0][0].is_empty() and res[2][0][0].is_empty() and not res[1][1][0].is_empty(), "%s beat %d tier %d drawn as one stored mesh" % [kind, f, t])
+				ok(_same(res[0][0], res[1][1], 0.03) and _same(res[1][1], res[2][1], 0.0), "%s beat %d tier %d: stored mesh matches point-by-point" % [kind, f, t])
+				ok(str(res[0][2]) == str(res[1][2]), "%s beat %d tier %d: same glow points" % [kind, f, t])
+				n += 1
+	ok(n >= 40, "enough ring cases compared: %d" % n)
+	# 常驻的圈：转动交给变换，边线每个顶点离逐点画的不到一格；半径刚变的那一帧仍逐点画
+	for st in [[false, false, false], [true, false, false], [false, true, false], [false, false, true]]:
+		px.g.opt_old = 1
+		cv.got = []
+		cv.put = []
+		SK._sk_domain(px, cv, Vector2(41.3, 17.9), 268.0, 2, st[0], st[1], 77.4, 0.0, st[2], "x")
+		var want: Array = cv.got
+		px.g.opt_old = 0
+		for pass_i in 2:
+			cv.got = []
+			cv.put = []
+			SK._sk_domain(px, cv, Vector2(41.3, 17.9), 268.0, 2, st[0], st[1], 77.4, 0.0, st[2], "a")
+			ok(cv.put.is_empty() == (pass_i == 0), "zone waits one frame before storing %s" % [st])
+		var a: PackedVector2Array = _join(want)[0]
+		var b: PackedVector2Array = _join(cv.put)[0]
+		var worst := 0.0
+		for i in mini(a.size(), b.size()):
+			worst = maxf(worst, absf(_ell(a[i]) - _ell(b[i])))
+		ok(a.size() == b.size() and worst < 2.6, "zone %s: turned mesh stays on the same ellipse (%d vs %d, %.2f)" % [st, a.size(), b.size(), worst])
+	# 上限：换着半径画，存的张数到顶就丢最早的，丢下来的留到下一帧
+	for i in SK.SK_MESH_MAX + 40:
+		SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 40.0 + 2.0 * i, "t0": px.g.t})
+	ok(px._sk_ms.size() == SK.SK_MESH_MAX and px._sk_dead.size() >= 40, "stored rings are capped: %d kept, %d waiting" % [px._sk_ms.size(), px._sk_dead.size()])
+	# 去饱和（队友）时不能整块画，退回逐点
+	cv.dsat = 0.3
+	cv.got = []
+	cv.put = []
+	SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 80.0, "t0": px.g.t})
+	ok(cv.put.is_empty() and not cv.got.is_empty(), "desaturated owner falls back to point-by-point")
+	px.g = null
+	node.queue_free()
+
+
+func _ell(v: Vector2) -> float:   # 离圆心多远（贴地椭圆还原成正圆）
+	return Vector2(v.x - 41.3, (v.y - 17.9) / 0.72).length()
+
+
+func _join(calls: Array) -> Array:
+	var v := PackedVector2Array()
+	var k := PackedColorArray()
+	for c in calls:
+		v.append_array(c[0])
+		k.append_array(c[1])
+	return [v, k]
+
+
+## 两组三角形一样；share = 允许多大一部分顶点差一格（正好落在两格中间的点，圆心不同时会取到两边）
+func _same(a: Array, b: Array, share: float) -> bool:
+	if a[0].size() != b[0].size():
+		return false
+	var off := 0
+	for i in a[0].size():
+		var d: Vector2 = (a[0][i] - b[0][i]).abs()
+		if maxf(d.x, d.y) > 2.01:
+			return false
+		off += int(maxf(d.x, d.y) > 0.01)
+		var x: Color = a[1][i]
+		var y: Color = b[1][i]
+		if maxf(maxf(absf(x.r - y.r), absf(x.g - y.g)), maxf(absf(x.b - y.b), absf(x.a - y.a))) > 0.005:   # 存的颜色是 8 位
+			return false
+	return off <= share * a[0].size()
+
+
 func check_particle_cap() -> void:
 	var sq := preload("res://scripts/characters/squad.gd").new(null)
 	sq._pcap = 3
@@ -291,6 +412,9 @@ func _ready():
 	check_thin_lines()
 	check_low_quality_fill()
 	check_particle_cap()
+	var t0 := Time.get_ticks_msec()
+	check_ring_mesh()
+	print("RING_MESH_MS=", Time.get_ticks_msec() - t0)
 	var rec = Recorder.new()
 	var fake = {"world":rec, "combat":{"GROUND_Y":0.62}}
 	var w = {"shape":"circle", "pos":Vector2(123.25,-82.5),"r":360.0,"inner_r":240.0,"col":Color.CYAN}
