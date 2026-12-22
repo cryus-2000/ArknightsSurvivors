@@ -1,7 +1,7 @@
 extends Node
 ## 英文 / 日文版界面截图（docs/276 §10 第三步验收用；§13 日文加商人 / 事件 / 分享卡 / 新手引导）：标题页（选人 / 图鉴干员档案·属性·技能·成长 / 敌人 / Boss / 设置）与局内（HUD / 招募卡 / 升级卡）各截一张。
 ##   godot --path game --resolution 1280x720 res://tests/l10n_shots.tscn -- --lang=en --shot_dir=<目录>（不带 --balance / --op 等开局参数，否则标题页直接开局换场景）
-## --part=title,contract,ccrun,game 只跑其中几段（缺省全跑；ccrun = 合约局内，docs/276 §15）。
+## --part=title,contract,ccrun,game 只跑其中几段（缺省全跑；ccrun = 合约局内，docs/276 §15）。--part=ccres 只截合约的结算几张（contract 段的一部分）
 ## 不判对错，只出图；脚本错误由调用方扫输出。--lang=zh 出中文对照。打印 "L10N SHOTS done=<张数>"
 const Loc = preload("res://scripts/core/loc.gd")
 const CD = preload("res://scripts/screens/contract_data.gd")
@@ -48,6 +48,8 @@ func run() -> void:
 		await title_part()
 	if parts.has("contract"):
 		await contract_part()
+	elif parts.has("ccres"):
+		await contract_part(true)
 	if parts.has("ccrun"):
 		await contract_run_part()
 	if parts.has("game"):
@@ -133,30 +135,32 @@ func title_part() -> void:
 
 ## 危机合约（docs/276 §15）：标题入口（未开放 / 已开放）、通道主页（没纪录 / 有纪录）、条目板（没选 / 全选 / 逐条说明）、
 ## 结算（首个纪录 / 新纪录 / 没破纪录 / 失败，手机另截详情层）、图鉴里合约才出现的强化个体。
-## 纪录和结果都是假的，只改内存（带启动参数时 Cfg.save 不落盘）；队长、队员挑本语言名字最长的几个
-func contract_part() -> void:
+## 纪录和结果都是假的，只改内存（带启动参数时 Cfg.save 不落盘）；队长、队员挑本语言名字最长的几个。res_only = 只截结算
+func contract_part(res_only := false) -> void:
 	var rm: bool = Cfg.reduce_motion
 	Cfg.reduce_motion = true   # 各屏直接画定格
 	Cfg.diff_best.erase("0")
 	Cfg.contract_rec = {}
 	await _open_title()
 	var ui = title.contract_ui
-	title.sel = 12
-	title.cc_deny = title.t   # 没开放时点一下：底部提示
-	await frames(20)
-	await shot("c01_title_locked")
-	ui.open("hub")
-	await frames(6)
-	await shot("c02_hub_locked")
-	ui.close()
+	if not res_only:
+		title.sel = 12
+		title.cc_deny = title.t   # 没开放时点一下：底部提示
+		await frames(20)
+		await shot("c01_title_locked")
+		ui.open("hub")
+		await frames(6)
+		await shot("c02_hub_locked")
+		ui.close()
+		Cfg.diff_best["0"] = {"wins": 1}
+		ui.open("hub")
+		await frames(6)
+		await shot("c03_hub_empty")
+		ui.open("board")
+		await frames(6)
+		await shot("c04_board_empty")
+		ui.close()
 	Cfg.diff_best["0"] = {"wins": 1}
-	ui.open("hub")
-	await frames(6)
-	await shot("c03_hub_empty")
-	ui.open("board")
-	await frames(6)
-	await shot("c04_board_empty")
-	ui.close()
 	var th: String = Contract.cur_theme()
 	var full := {}
 	for e in CD.entries(th):
@@ -167,31 +171,43 @@ func contract_part() -> void:
 	for id in ids:
 		nw[id] = f.get_string_size(Loc.s(str(Character.load_def(id).get("name", id))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	ids.sort_custom(func(a, b): return nw[a] > nw[b])
-	var runs := []
-	for i in 5:
-		runs.append({"lv": 31 - i * 4, "cid": ids[i], "t": 648.0 + i * 37.0, "date": "12-%02d" % (22 - i)})
-	Cfg.contract_rec = {th: {"top": 31, "top_t": 648.0, "top_cid": ids[0], "top_date": "2026-12-22", "last": full, "runs": runs}}
-	title._cc_best = 31
-	title.cc_deny = -9.0
-	await frames(20)
-	await shot("c05_title_open")
-	ui.open("hub")
-	await frames(6)
-	await shot("c06_hub_record")
-	ui.open("board")
-	ui._tot = float(CD.total(th, full))
-	await frames(6)
-	await shot("c07_board_full")
-	ui.pick = {}
+	if not res_only:
+		var runs := []
+		for i in 5:
+			runs.append({"lv": 31 - i * 4, "cid": ids[i], "t": 648.0 + i * 37.0, "date": "12-%02d" % (22 - i)})
+		Cfg.contract_rec = {th: {"top": 31, "top_t": 648.0, "top_cid": ids[0], "top_date": "2026-12-22", "last": full, "runs": runs}}
+		title._cc_best = 31
+		title.cc_deny = -9.0
+		await frames(20)
+		await shot("c05_title_open")
+		ui.open("hub")
+		await frames(6)
+		await shot("c06_hub_record")
+		ui.open("board")
+		ui._tot = float(CD.total(th, full))
+		await frames(6)
+		await shot("c07_board_full")
+		ui.pick = {}
+		for e in CD.entries(th):
+			ui.focus_id = e.id
+			ui.pick = {e.id: e.lv.size()}
+			await frames(3)
+			await shot("c08_entry_%s" % e.id)
+	var four := {}   # 每组最多 4 条：中文这时要和收紧之前一模一样
+	var n4 := {}
 	for e in CD.entries(th):
-		ui.focus_id = e.id
-		ui.pick = {e.id: e.lv.size()}
-		await frames(3)
-		await shot("c08_entry_%s" % e.id)
+		n4[e.group] = int(n4.get(e.group, 0)) + 1
+		if n4[e.group] <= 4:
+			four[e.id] = e.lv.size()
 	var some := {}
 	for e in CD.entries(th).slice(0, 7):
 		some[e.id] = 1
+	var longest := _cc_result(th, full, ids, true, 0, -1.0)   # 名字最长的当队长，又拿两枚称号（输出最高 + 击倒 Boss）：手机排行右侧两列最挤
+	longest.cid = ids[0]
+	longest.stat[ids[1]].erase("boss")
+	longest.stat[ids[0]]["boss"] = 1
 	for q in [["c09_res_first", _cc_result(th, full, ids, true, 0, -1.0)], ["c10_res_record", _cc_result(th, full, ids, true, 31, 700.0)],
+			["c10c_res_long", longest], ["c10d_res_four", _cc_result(th, four, ids, true, 31, 700.0)],
 			["c11_res_win", _cc_result(th, some, ids, true, 31, 648.0)], ["c12_res_fail", _cc_result(th, some, ids, false, 31, 648.0)]]:
 		if q[0] == "c11_res_win":   # 另外三种称号
 			q[1]["share"] = {}
@@ -201,11 +217,16 @@ func contract_part() -> void:
 		ui.open("res", q[1])
 		await frames(6)
 		await shot(q[0])
-		if Cfg.touch_device() and q[0] == "c10_res_record":
+		if Cfg.touch_device() and q[0] in ["c10_res_record", "c10d_res_four"]:
 			ui._res_detail = true
 			await frames(6)
-			await shot("c10b_res_detail")
+			await shot("c10b_res_detail" if q[0] == "c10_res_record" else "c10e_detail_four")
 	ui.close()
+	if res_only:
+		Cfg.reduce_motion = rm
+		title.queue_free()
+		await frames(3)
+		return
 	var gl = title.gallery
 	gl.open()
 	gl.intro.skip()   # 开场凭证动画不截

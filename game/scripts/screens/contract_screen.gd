@@ -1634,12 +1634,16 @@ func _rank_e1(c: Dictionary, R: Rect2, I: Dictionary, ph: bool) -> void:
 	var x_r := x1 - (40.0 if ph else 56.0)
 	# 占比紧跟条，右侧数字列在剩余宽度里匀开（终结技列删掉后宽度自然匀给其余列）
 	var c_pct := c_bar + bar_w + (70.0 if ph else 76.0)
+	if ph and Loc.on() and x_r - c_pct < 140.0:   # 外文长名 + 两枚称号把右侧两列挤窄（16:9 手机、平板）：占比条让出宽度，最短 120
+		bar_w = maxf(120.0, bar_w - (140.0 - (x_r - c_pct)))
+		c_pct = c_bar + bar_w + 70.0
 	var col_w := (x_r - c_pct) / maxf(1.0, cols.size())
 	var c_col := c_pct
 	CU.txt(self, font, Vector2(x0 + sk, y + hh * 0.5), "本局贡献", fs_lab, CU.GREY2)
 	CU.txt(self, font, Vector2(c_pct, y + hh * 0.5), "占比", fs_lab, CU.GREY2, 2)
 	for ci in cols.size():
-		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), cols[ci][1], fs_lab, CU.GREY2, 2, col_w - 12.0)
+		var hd: String = cols[ci][2] if ph and Loc.on() else cols[ci][1]   # 列头：外文手机用短标（Kills / 撃破 / 처치）
+		CU.txt(self, font, Vector2(c_col + (ci + 1) * col_w - 6, y + hh * 0.5), hd, fs_lab, CU.GREY2, 2, col_w - 12.0)
 	y += hh + 6.0
 	for i in n:
 		var id: String = ids[i]
