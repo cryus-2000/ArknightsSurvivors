@@ -3750,7 +3750,7 @@ func _petal_dim(w, q: Vector2, ang: float, L: float, gy: float, al: float) -> vo
 	var wd: float = L * 0.3
 	w.tb_poly(PackedVector2Array([q, q + d * L * 0.45 + n * wd, q + d * L, q + d * L * 0.45 - n * wd]), Color(0.22, 0.12, 0.32, al))
 	w.tb_poly(PackedVector2Array([q + d * L * 0.1, q + d * L * 0.45 + n * wd * 0.55, q + d * L * 0.9, q + d * L * 0.45 - n * wd * 0.55]), Color(0.36, 0.22, 0.5, al))
-	w.tb_line(_snap(q + d * L * 0.12), _snap(q + d * L * 0.85), Color(0.55, 0.4, 0.72, al), 2.0)
+	w.tb_line(q + d * L * 0.12, q + d * L * 0.85, Color(0.55, 0.4, 0.72, al), 3.0)   # 叶脉：两端别吸附，也别用 2：斜着的两条长边会吸到一处，一个像素都不剩
 
 
 ## 眼纹（克雷松）：杏仁形眼眶 + 虹膜 + 瞳孔，open 0–1 = 睁开程度
