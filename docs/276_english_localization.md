@@ -629,13 +629,13 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 
 11 月三语做完以后才加的危机合约（docs/425）一直只有中文，外文玩家从入口到结算看到的全是中文。这次补齐英 / 日 / 韩，只影响 itch 版；B 站 Toy 版锁中文、不打包 `l10n/`。**中文文字和中文画面都没改**（逐像素比过，见「结果」）。
 
-**范围**：`contract_data.gd`（条目名 / 短名 / 效果 / 分组 / 主题 / 行动名，含下板条目）、`contract_screen.gd`（主页、条目板、结算、手机详情层）、标题页「危机合约」行与未开放提示、局内「限时击破」倒计时与结算击倒者（条目已下板，代码还在）、`enemies.json` 8 只进阶杂兵的名字 / 说明 / 图鉴。不翻：`@按钮` 和「警示菱 / 六角盾 / 刻印三角」（内部名）、`BOARD_SEED` 昵称（只在 Toy 版排行榜出现）、萨米主题的敌人（没上线）。
+**范围**：`contract_data.gd`（条目名 / 短名 / 效果 / 分组 / 主题 / 行动名，含下板条目）、`contract_screen.gd`（主页、条目板、结算、手机详情层）、标题页「危机合约」行与未开放提示、局内「限时击破」倒计时与结算击倒者（条目已下板，代码还在）、`enemies.json` 8 只进阶杂兵的名字 / 说明 / 图鉴，两只最终 Boss 的称号（血条上单独画，原来没有译文）。不翻：`@按钮` 和「警示菱 / 六角盾 / 刻印三角」（内部名）、`BOARD_SEED` 昵称（只在 Toy 版排行榜出现）、萨米主题的敌人（没上线）。
 
 **框架改动**
-- 新模块 `contract`（`game/l10n/contract.csv`，`Loc.MODULES` 加一项）。150 条不同原文 + 12 个路径键。
+- 新模块 `contract`（`game/l10n/contract.csv`，`Loc.MODULES` 加一项）。150 条不同原文 + 13 个路径键。
 - `contract_ui.gd`：`CU.txt / txt_w` 收中文原文、画时查表；`CU.line / line_w` 画已经是译文的字（折好的行、拼好的句子、路径键查到的短名），不再查第二次。`max_w` 只在外文下生效：先缩字号，再截断加「…」。
 - 带数字的句子都按整句模板查（「敌人生命 +%d%%」「另 %d 条（见左侧条目）」…），不拆段。只有「我的最高 · 总用时 10:48」「此前最高 31 · 11:40」这类由代码拼的行逐段译，分隔点日文用「・」。
-- 同一个中文在别处另有意思的，用路径键：`contract.close`（译表里「关闭」是开关的 Off）、`contract.permanent`（「常驻」在别处是效果一直在）、`contract.menu`（标题菜单放不下 Contingency Contract，英文短写 Contingency，下面小字 CONTRACT）、`contract.boss`（组名「Boss」没有汉字，`Loc.s` 不会查）、`contract.<条目>.short`（条目板的短名）。
+- 同一个中文在别处另有意思的，用路径键：`contract.close`（译表里「关闭」是开关的 Off）、`contract.permanent`（「常驻」在别处是效果一直在）、`contract.menu`（标题菜单放不下 Contingency Contract，英文短写 Contingency，下面小字 CONTRACT）、`contract.boss`（组名「Boss」没有汉字，`Loc.s` 不会查）、`contract.count`（通用的「%d 条」日文是「個」，合约统一用「件」）、`contract.<条目>.short`（条目板的短名）。
 
 **译名来源**
 
@@ -649,12 +649,13 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 | 反机动 | Anti-Mobility | 増幅：機動力 | 반기동（**自译**，韩服条目名没查到） | 同上 |
 | 富营养的滑动者 / 喷吐者 / 狂奔者 / 飘航者 / 收割者 | Nourished Slider / Spitter / Runner / Drifter / Reaper | 富栄養化したスライダー / スピッター / ランナー / ドリフター / リーパー | 부영양의 활주자 / 분사자 / 폭주자 / 항해자 / 수확자 | 各服 `enemy_handbook_table` |
 | 退行的奠基者 / 引痕者 / 巢涌者 | Regressed Founder / Brandguider / Swarmcaller | 退行したファウンダー / スプレッダー / ミキサー | 퇴행의 정초자 / 인도자 / 소용자 | 同上 |
+| 生态泉源 / 腐化之心（Boss 称号） | Source of Ecology / Heart of Corruption | 生態の源 / 腐蝕された心 | 생태의 원천 / 부식의 마음 | 同上，取全名的后半 |
 
-- 合约条目名不在客户端数据表里，来自 wiki 与攻略站：英 [arknights.wiki.gg Module:Contract/data](https://arknights.wiki.gg/wiki/Module:Contract/data)、日 [gamewith](https://gamewith.jp/arknights/article/show/228041) / [gameline](https://gameline.jp/arknights/crisiscontract12/) / [wikiru](https://arknights.wikiru.jp/)、韩 [나무위키 위기 협약](https://namu.wiki/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 与攻略视频。日服的叫法和中文不是直译（「活性」= 増幅：体力），按效果对上，不直译。
+- 合约条目名不在客户端数据表里，来自 wiki 与攻略站：英 [arknights.wiki.gg Module:Contract/data](https://arknights.wiki.gg/wiki/Module:Contract/data)、日 [gamewith](https://gamewith.jp/arknights/article/show/228041) / [gameline](https://gameline.jp/arknights/crisiscontract12/) / [wikiru](https://arknights.wikiru.jp/)、韩 [나무위키 위기 협약](https://namu.wiki/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 与攻略视频。wiki.gg 和 나무위키 不让程序直接打开，那两处看的是搜索结果里带出的页面内容，不是整页。日服的叫法和中文不是直译（「活性」= 増幅：体力），按效果对上，不直译。
 - 其余条目名、全部效果句和界面句子都是自译，`_note / _ja_note / _ko_note` 标「自译」。行动名按官方格式自拟：「潮汐」行动 = Operation Tidewater / 作戦コード「潮汐」 / 타이드워터 작전（英文跟徽记图上的字标 TIDEWATER 走）。
 
 **工具**
-- `extract.py` 加模块 `contract`；`translate_vertex.py csv --keys <正则>`、`translate_ja.py / translate_ko.py csv --only <模块> --fill` 只补新行，旧行一个不动（enemies.csv 只加 46 行、0 删）。
+- `extract.py` 加模块 `contract`，Boss 名「名字，称号」的后半单独收成 `enemy.<id>.title`；`translate_vertex.py csv --keys <正则>`、`translate_ja.py / translate_ko.py csv --only <模块> --fill` 只补新行，旧行一个不动（enemies.csv 只加 50 行、0 删）。
 - 审校表（`tools/l10n/review/*.json`）的值可以是 `{"ja": …, "note": …}`，写明出处；带路径键的条目优先于「不含汉字就照抄英文」的规则。
 - `make_ja_font.py` 的取字规则改了：不再把 `ui_fallback.otf` 已有的字从 `ui_ja.otf` 里省掉。假名后来进了 `ui_fallback`，按旧规则重建会丢假名，而 `serif.ttf` 的日文回退只挂了 `ui_ja`（选主题页会缺字）。`ui_ja.otf` 809 字 310 KiB，`ui_ko.otf` 936 字 129 KiB。
 
@@ -663,4 +664,5 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 主页：队长 / 通关日期 / 总用时改成单列，长名（Skadi the Corrupting Heart）排两行。徽记 280 档贴图里画着中文「潮汐」行动，外文跳过那一块，只画图形、#1 和拉丁字标，不另出图。
 - 结算：敌人组选满 8 条时加高分组块，不压排行；手机详情层两排按条数分高度；手机雷达放不下「组名 数值」一行时，数值放到组名下面。
 - 标题行：未开放条件放到第二行；手机上名字给等级数字让位。
+- Boss 血条：名字宽按译文量，日文名不再压住称号。
 

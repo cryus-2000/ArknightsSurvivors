@@ -158,6 +158,7 @@
  "contract.medshort.short": {"en": "Med Shortage", "zh": "医疗短缺", "note": "自译"},
  "contract.residue.short": {"en": "Residue", "zh": "源石残留", "note": "自译"},
  "contract.close": {"en": "Close", "zh": "关闭", "src": "官方", "note": "官方：界面「关闭」（译表里「关闭」是开关的 Off）"},
+ "contract.count": {"en": "%d", "zh": "%d 条", "note": "自译：条目板抬头的已选条数（通用的「%d 条」日文是「個」，合约统一用「件」）"},
  "contract.permanent": {"en": "Permanent", "zh": "常驻", "note": "自译"},
  "contract.boss": {"en": "Boss", "zh": "Boss", "note": "自译"},
  "contract.menu": {"en": "Contingency", "zh": "危机合约", "note": "短写：标题菜单一行放不下全名，下面另有小字 CONTRACT"}

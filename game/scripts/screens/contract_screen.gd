@@ -1040,7 +1040,7 @@ func _selected_panel(c: Dictionary, r: Rect2, total: int) -> void:
 	CU.panel(self, c, r, 5, Color8(14, 14, 16), CU.PANEL3, 2)
 	CU.panel(self, c, Rect2(r.position.x + 2 * CU.P(c), r.position.y + 2 * CU.P(c), r.size.x - 4 * CU.P(c), 44), 0, CU.RED_DK, Color(0, 0, 0, 0), 0, false, false)
 	CU.txt(self, font, Vector2(r.position.x + 18, r.position.y + 26), "已选合约", 18, CU.WHITE)
-	CU.txt(self, font, Vector2(r.end.x - 18, r.position.y + 26), "%d 条" % pick.size(), 15, CU.WHITE, 2)
+	CU.line(self, font, Vector2(r.end.x - 18, r.position.y + 26), Loc.k("contract.count", "%d 条") % pick.size(), 15, CU.WHITE, 2)   # 通用的「%d 条」日文是「個」，合约统一用「件」
 	var y := r.position.y + 70
 	var gy := r.end.y - 250   # 雷达区（12-06 常见样式放大到占满面板宽）
 	if pick.is_empty():

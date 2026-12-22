@@ -244,8 +244,9 @@ func contract_run_part() -> void:
 	g.headless_batch = false
 	await frames(30)
 	g.intro_screen.release_transport()   # 不等开场运输机；不走 end_opening()：那里会接新手引导
-	g.set_process(false)
 	g.state = g.S.PLAY
+	await frames(4)   # 走几帧把运输机那一帧的画面换掉再停
+	g.set_process(false)
 	g.t = 900.0
 	Bal.run_over({"contract/final_limit": 180.0})
 	g.enemies.clear()

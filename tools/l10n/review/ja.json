@@ -171,6 +171,7 @@
  "contract.medshort.short": {"ja": "医療不足", "note": "自译"},
  "contract.residue.short": {"ja": "源石残留", "note": "自译"},
  "contract.close": {"ja": "閉じる", "note": "官方：界面「关闭」"},
+ "contract.count": {"ja": "%d件", "note": "自译：合约统一用「件」"},
  "contract.permanent": {"ja": "常設", "note": "自译"},
  "contract.boss": {"ja": "ボス", "note": "自译"},
  "contract.menu": {"ja": "危機契約", "note": "官方：item_table / medal_table 的活动名"},

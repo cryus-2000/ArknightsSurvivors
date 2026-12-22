@@ -174,6 +174,7 @@
  "contract.medshort.short": {"ko": "의료 부족", "note": "自译"},
  "contract.residue.short": {"ko": "잔류물", "note": "自译"},
  "contract.close": {"ko": "닫기", "note": "官方：界面「关闭」"},
+ "contract.count": {"ko": "%d개", "note": "自译"},
  "contract.permanent": {"ko": "상시", "note": "自译"},
  "contract.boss": {"ko": "보스", "note": "自译"},
  "contract.menu": {"ko": "위기 협약", "note": "官方：item_table / medal_table 的活动名"},

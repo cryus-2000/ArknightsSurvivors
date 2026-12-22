@@ -153,6 +153,7 @@ contract.spec.short,Spec. Limit,特化制限,마스터리 제한,专精限制,�
 contract.medshort.short,Med Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
 contract.residue.short,Residue,源石残留,잔류물,源石残留,人改,自译,自译,自译
 contract.close,Close,閉じる,닫기,关闭,官方,官方：界面「关闭」（译表里「关闭」是开关的 Off）,官方：界面「关闭」,官方：界面「关闭」
+contract.count,%d,%d件,%d개,%d 条,人改,自译：条目板抬头的已选条数（通用的「%d 条」日文是「個」，合约统一用「件」）,自译：合约统一用「件」,自译
 contract.permanent,Permanent,常設,상시,常驻,人改,自译,自译,自译
 contract.boss,Boss,ボス,보스,Boss,人改,自译,自译,自译
 contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写：标题菜单一行放不下全名，下面另有小字 CONTRACT,官方：item_table / medal_table 的活动名,官方：item_table / medal_table 的活动名
