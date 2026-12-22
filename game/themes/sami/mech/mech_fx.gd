@@ -47,6 +47,8 @@ var g: Game
 
 var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
 
+var wcanon   # 「萨米的意志」画面照原作改（themes/sami/mech/will_canon.gd，docs/448 §11，旋钮 boss/will_canon 缺省 0）
+
 var bul = preload("res://themes/sami/mech/sami_bul.gd").new()   # 萨米 Boss 弹体贴图（样板 v3，docs/401 §19）
 
 var tex := {}
@@ -138,6 +140,7 @@ const OWN := {"caster": "needle", "blade": "blade", "wanderer": "blade", "khan":
 func _init(game: Game) -> void:
 	g = game
 	canon = preload("res://themes/sami/mech/twin_canon.gd").new(game)
+	wcanon = preload("res://themes/sami/mech/will_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -509,6 +512,7 @@ func draw_ground(w) -> void:
 	_blade_ground(w, g.t)
 	if not cavs.is_empty():
 		_cav_ground(w, g.wcv, g.t)   # 压在马道预警之上、单位之下
+	_will_canon(w, g.t, 1)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -712,9 +716,12 @@ func _bb_on() -> bool:
 		_bb_reg = true
 		for t in ["blade", "wanderer"]:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+		if wcanon.on():   # 冷蓝白；带 bshape 的冰锥换成冰凌弹（深根亮尖，照头顶砸下来那一根缩的，will.gd _ice_shape）
+			w.bbv2.register("will", wcanon.RAMP, BB_SHAPE.will[0], BB_SHAPE.will[1], true, 0.0, false, true)
+			w.bbv2.add_shapes("will", [["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
 		for t in BB_SHAPE:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
-			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes"):
+			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes") and not (t == "will" and wcanon.on()):
 				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 		if canon.on():
 			w.bbv2.add_shapes("lion", [["dial", 7.5]])
@@ -2583,13 +2590,18 @@ const WPAL := {
 	7: [Color(0.3, 0.05, 0.04), Color(0.72, 0.1, 0.06), Color(0.95, 0.32, 0.2), Color(1.0, 0.94, 0.9), Color(0.16, 0.02, 0.02), Color(0.08, 0.0, 0.0, 0.7)],   # 哈兰杜汗暗红 4°
 	8: [Color(0.34, 0.23, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],
 	9: [Color(0.41, 0.3, 0.21), Color(0.24, 0.17, 0.12), Color(0.2, 0.14, 0.1), Color(0.82, 0.84, 0.88), Color(0.62, 0.6, 0.58), Color(0.06, 0.04, 0.03, 0.7)],   # 12-03 利刃大斩落地：墨棕碎块 / 深棕裂纹 / 雪灰裂边   # 路加萨尔古斯：深铜实底 + 金橙 → 金黄 64°
+	10: [Color(0.1, 0.16, 0.29), Color(0.42, 0.6, 0.84), Color(0.82, 0.93, 1.0), Color(1.0, 1.0, 1.0), Color(0.07, 0.13, 0.27), Color(0.02, 0.05, 0.12, 0.7)],   # 意志照原作：深冷蓝实底 + 冰白边（原作冰凌的黑根亮尖、蓝冰，没有紫）
 }
 
-const WPAL_EXTRA := 9   # 9 = 利刃大斩落地冲击（墨棕实底 / 雪灰裂纹），见 WPAL[9]
+const WPAL_EXTRA := 9   # 9 = 利刃大斩落地冲击（墨棕实底 / 雪灰裂纹），见 WPAL[9]；10 = 「萨米的意志」照原作改（will_canon.gd）
 
 const WPAL_OF := {"shaman": 1, "shaman2": 1, "vine": 2, "vine2": 3, "will": 4, "lead": 5, "cresson": 6, "khan": 7, "lion": 8}
 
 var wblobs := {}
+
+
+func _wp(ot: String) -> int:
+	return 10 if ot == "will" and wcanon.on() else int(WPAL_OF[ot])
 
 
 func _wblob(i: int) -> Texture2D:
@@ -3257,6 +3269,7 @@ func draw_air(w) -> void:
 	_mk_tick(g.mech("kingdom"))
 	_mk_draw_all(maxf(g.t, 0.0))
 	_twin_canon(w, g.t, true)
+	_will_canon(w, g.t, 2)
 
 
 func _draw_air_fog(w) -> void:
@@ -3690,7 +3703,7 @@ var lance_plants: Array = []   # 插在雪里的冰晶 [落点, t0]（0.3 秒后
 func _final_front(w, cv, now: float) -> void:
 	# 意志【冰凌】= 坠落冰晶（12-07 用户定 B，docs/393 §17.6）：预警后 45%，一枚多面长晶体（参照 PRTS 意志 Spine 顶部冰晶）从上方加速落下，
 	# 落点影子由小变大；到点插进雪里（下 1/3 没入、四周雪块）停 0.3 秒，再碎成冰屑。落地不画裂地纹，只有雪尘
-	for t in g.warns:
+	for t in ([] if wcanon.on() else g.warns):
 		if str(t.get("skin0", t.get("skin", ""))) != "ice_lance" or not (t.get("owner") is Dictionary) or str(t.owner.get("type", "")) != "will":
 			continue
 		var k: float = clampf(float(t.t) / maxf(0.01, float(t.dur)), 0.0, 1.0)
@@ -3905,6 +3918,8 @@ func _tick(w, q: Vector2, d: Vector2, L: float, wd: float) -> void:
 
 
 func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
+	if ot == "will" and wcanon.on() and wcanon.warn(self, w, cv, t, k, sd):
+		return
 	if str(t.get("skin0", "")) == "vine_burrow":
 		_vine_warn(w, cv, t, k, sd)   # 藤蔓根须钻地拱痕（11-28，fm_v1）
 		return
@@ -3919,7 +3934,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		return
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
 	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot) and str(t.get("skin0", "")) != "will_pillar":
-		wpal = int(WPAL_OF[ot])
+		wpal = _wp(ot)
 		match str(t.shape):
 			"circle":
 				_blast_warn(w, cv, t, k, sd, g.t)
@@ -4541,16 +4556,16 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		var du: Color = (Color(0.27, 0.22, 0.26) if ot == "khan" else SANDC[3]) if tk else SNOW_DUST   # 时光之沙没有雪：哈兰扬黑烟，路加扬沙
 		match str(t.shape):
 			"circle":
-				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(c, float(t.r), _wp(ot), ot != "will", du)
 				if tk and float(t.r) >= 100.0:
 					if ot == "khan":
 						canon.khan_land(self, c, float(t.r))
 					else:
 						canon.lion_land(c, float(t.r))
 			"line":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), _wp(ot), ot != "will", du)
 			"cone":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, _wp(ot), ot != "will", du)
 	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三跳落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
@@ -4570,6 +4585,9 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 	var pal: Array = PAL.get(ot, PAL.will)
 	# 12-03 协调人：落地后冒出的一簇簇元素尖刺（双王沙刺、木裂 / 克雷松同款）是装饰、读成地上的东西 → 有落点冲击（_fin_impact）的伤人预警不再出尖刺
 	var fin_imp: bool = ot in ["lead", "cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0
+	if ot == "will" and wcanon.on():
+		wcanon.burst(self, t)
+		return
 	if ot == "will":
 		_will_burst(t)   # 意志：像素冰凌碎块 + 冰雾 + 亮点（用户 11-26：平面矢量尖刺 → pixelfx 主形 + Noita 粒子）
 		return
@@ -5239,7 +5257,7 @@ func _fin_ground(w, cv, now: float) -> void:
 					var pts: Array = rv.pts
 					var al: float = clampf((now - (float(rv.t0) - 1.2)) / 0.6, 0.0, 1.0) * clampf((float(rv.until) + 0.5 - now) / 0.5, 0.0, 1.0)
 					for i in pts.size() - 1:
-						_band_tex(cv, ice_band, pts[i], pts[i + 1], 40.0, 0.7 * al)
+						_band_tex(cv, ice_band, pts[i], pts[i + 1], 40.0, (0.35 if wcanon.on() else 0.7) * al)
 				for t in e.get("trees", []):
 					if float(t.dead_t) > 0.0:
 						# 银凇原址：地上一团冰白微光（叹息段安全列就是这些遗址）
@@ -5313,6 +5331,23 @@ func _fin_ground(w, cv, now: float) -> void:
 						_dune(w, (tr.a as Vector2) + dv / L4 * x + nv * 30.0 * sg, 6.0 * al4)
 					x += 26.0
 	_twin_canon(w, now, false)
+	_will_canon(w, now, 0)
+
+
+## 「萨米的意志」照原作改的冰凌、冰藤、寒风、星星眼（themes/sami/mech/will_canon.gd）：layer 0 = 预警下面，1 = 预警上面单位下面，2 = 单位上面。
+## 它倒下以后还在飞的碎块、断开的藤照样画完
+func _will_canon(w, now: float, layer: int) -> void:
+	var e := {}
+	for id in fin_list:
+		var x: Dictionary = fin_list[id][0]
+		if str(x.type) == "will" and not x.dead and absf(now - float(fin_list[id][1])) <= 0.2:
+			e = x
+	if (e.is_empty() and not wcanon.busy()) or not wcanon.on():
+		return
+	match layer:
+		0: wcanon.ground(self, w, e, now)
+		1: wcanon.mid(self, w, e, now)
+		_: wcanon.front(self, w, e, now)
 
 
 ## 双王照原作改的营旗、插地的兵器、雷、光柱、星、黑石、黑烟（themes/sami/mech/twin_canon.gd）。两位活着哪一位都由这里画一遍
@@ -5359,6 +5394,8 @@ func _fin_front(w, cv, now: float) -> void:
 		for o in e.get("obst", []):
 			if str(o.get("kind", "")) == "pillar":
 				_will_pillar(w, o, now)
+				continue
+			if str(e.type) == "will" and wcanon.on():
 				continue
 			if not o.has("fx_t0"):
 				o["fx_t0"] = now
@@ -5413,7 +5450,7 @@ func _fin_front(w, cv, now: float) -> void:
 				if bz is Dictionary and now >= float(bz.t0):
 					_blizzard(w, cv, e, bz, now)
 				var rv = e.get("river")
-				if rv is Dictionary:
+				if rv is Dictionary and not wcanon.on():
 					for b in rv.blocks:
 						if b.has("pos"):
 							_ice_chunk(w, b.pos, (b.pos as Vector2).y - 8.0, 18.0, float(b.s) * 0.7, 1.0)
@@ -5431,6 +5468,8 @@ func _fin_front(w, cv, now: float) -> void:
 				var sos: Array = e.get("surge_ops", [])   # 12-03 第二批：半血后 2 个目标（e.surge_ops）；旧字段 surge_op 兜底
 				if sos.is_empty() and str(e.get("surge_op", "")) != "":
 					sos = [str(e.surge_op)]
+				if wcanon.on():
+					sos = []
 				for so in sos:
 					var op = g.squad.get_op(str(so))
 					if op != null and op.pos != Vector2.INF:
@@ -5563,6 +5602,8 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 		_ice_chunk(w, q, q.y, float(d[4]), float(d[5]) * ta, al)
 	ice_debris = keep
 	_draw_white_flash(w, now)
+	if wcanon.on():
+		return   # 冰甲 = 绕身的寒风（will_canon._wind）
 	var home_y: float = e.pos.y
 	# 平时冰甲：本体外一层冰壳（多面冰晶、白棱高光），读成「打不动」；破绽窗口（打碎银凇后 8 秒）冰壳不画，本体原地不动
 	var vuln: bool = float(e.get("tree_vuln", 0.0)) > now

@@ -182,7 +182,7 @@ func mine(b: Dictionary) -> bool:
 ## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
-const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62}
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.5}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -226,7 +226,7 @@ func _kind_base(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -246,6 +246,24 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if r > R * 0.36:
 				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
 			return [r - R, e, 0.0, 1.0]
+		"icicle":
+			# 冰凌（萨米的意志，boss/will_canon）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子
+			var c0 := -0.78 * R
+			var hw := R * 0.56
+			var sdf: float
+			if u < c0:
+				sdf = Vector2(u - c0, v).length() - hw
+			else:
+				sdf = maxf((absf(v) - hw * (1.0 - pow(minf(1.0, (u - c0) / (2.18 * R)), 1.5))) * 0.9, u - 1.4 * R)
+			var s := (u + 1.34 * R) / (2.74 * R) + (0.05 if v < 0.0 else -0.05)
+			var e := 0.0
+			if s >= 0.62:
+				e = 1.0
+			elif s >= 0.4:
+				e = 0.85 if v < 0.0 else 0.5
+			elif s >= 0.2:
+				e = 0.5 if v < 0.0 else 0.25
+			return [sdf, e, 0.0, 1.0]
 		"bubble":
 			var r := sqrt(u * u + v * v)
 			var t := (R - 1.0) - r
@@ -374,7 +392,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 const _BOX := {"orb": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
-	"crescent": [1.5, 1.0, 1.0]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+	"crescent": [1.5, 1.0, 1.0], "icicle": [1.34, 1.4, 0.56]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ramp: Array = RAMP[t]
@@ -384,7 +402,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var bold: bool = _bold.has(t)
 	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else 1.0)))) + glow + 1.5 + (1.0 if mark else 0.0)
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.45 if sh == "icicle" else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -501,7 +519,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 

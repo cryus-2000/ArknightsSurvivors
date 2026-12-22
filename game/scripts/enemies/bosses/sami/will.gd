@@ -26,6 +26,15 @@ const V10_CURTAIN := [1.3, 0.95, 0.8, 0.8]   # 雪帘一排间隔（原 2.0 / 1.
 const V10_SHARD_SPD := 185.0          # 风暴段冰柱崩锥速度（原 160）
 
 
+## 画面照原作改（themes/sami/mech/will_canon.gd，docs/448 §11，缺省 0）：预警里的 wk = 哪一种画法，只给画面看
+func _canon() -> bool:
+	return Bal.v("boss/will_canon", 0.0) > 0.0
+
+
+func _ice_shape() -> String:
+	return "icicle" if _canon() else "diamond"
+
+
 func _ar(e: Dictionary) -> float:
 	return float(D.ENEMIES[e.type].get("arena_r", 520.0))
 
@@ -195,7 +204,7 @@ func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := fals
 			# 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；
 			# 12-16 §18：平静段主拍的列也崩（隔一根一对，慢一档 130），平静段不再整段空屏
 			for sd in [-1.0, 1.0]:
-				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, V10_SHARD_SPD if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": "diamond", "bR": 7.0})
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, V10_SHARD_SPD if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": _ice_shape(), "bR": 7.0})
 		if roll:
 			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
 			for sd in [-1.0, 1.0]:
@@ -314,7 +323,7 @@ func _collapse_tree(e: Dictionary, t: Dictionary) -> void:
 ## ---- 本体压迫：阴影向南压到场地 1/3 处（预警 1.2 / 锁定 1.0），阴影里 10%
 func _press(e: Dictionary) -> void:
 	var ln: float = _ar(e) * 0.55 + _ar(e) * 0.66
-	w_line(e, PI * 0.5, ln, 120.0, 1.2, 0.10, "", {"track": 0.0, "lock": false, "skin": "mc_line"})
+	w_line(e, PI * 0.5, ln, 120.0, 1.2, 0.10, "", {"track": 0.0, "lock": false, "skin": "mc_line", "wk": "gaze"})
 
 
 ## ---- 一幕
@@ -335,7 +344,7 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e["sf_quiet"] = g.t + 4.3   # 雪帘让路（出手 → 余波结算后 1.5 秒）
-	w_self(e, 230.0, 2.3, 0.25, "雪震", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+	w_self(e, 230.0, 2.3, 0.25, "雪震", {"shake": 2.5, "wk": "grove"})   # 结算轻震（docs/429 第 6 项 C2）
 	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（每圈 24，第二圈晚 0.25 秒错半格）
 	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
 	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, {"small": true, "life": 2.4}))
@@ -424,12 +433,12 @@ func _m_forest(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 func _stake(e: Dictionary, p: Vector2, first: bool) -> void:
-	var w := w_circle(e, p, 24.0, 0.8, 0.08, "冰凌林" if first else "", {"lock": first})
+	var w := w_circle(e, p, 24.0, 0.8, 0.08, "冰凌林" if first else "", {"lock": first, "wk": "stake"})
 	w.cb = func(_ww):
 		add_obst(e, p, 16.0, 5.0)
 		# 12-16 §18：冰桩破土朝东西崩一对小冰锥（按位置上下斜 30° 交替，12 根织成斜网；4 枚一圈同屏过密，减成一对）
 		var a0: float = 0.52 if (int(p.x / 50.0) + int(p.y / 50.0)) % 2 == 0 else -0.52
-		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"life": 2.2, "bshape": "diamond", "bR": 7.0})
+		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"life": 2.2, "bshape": _ice_shape(), "bR": 7.0})
 
 
 ## ---- 二幕
@@ -447,7 +456,7 @@ func _m_surge(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e["surge_ops"] = []
 	for k in tg.size():
 		var o = tg[k]
-		var w := w_circle(e, o.pos, 44.0, 0.8, 0.0, "自然涌动" if k == 0 else "")
+		var w := w_circle(e, o.pos, 44.0, 0.8, 0.0, "自然涌动" if k == 0 else "", {"wk": "surge", "op": str(o.id)})
 		w.cb = func(_ww):
 			e.surge_ops.append(str(o.id))
 			e["surge_until"] = g.t + 3.0
@@ -525,10 +534,10 @@ func _branch(e: Dictionary, p: Vector2, a: float, ln: float, delay: float, nm: S
 
 
 func _branch_go(e: Dictionary, p: Vector2, a: float, ln: float, nm: String, tip := false) -> void:
-	var w := w_line(e, a, ln, 24.0, 0.8, 0.13, nm, {"lock": nm != ""})
+	var w := w_line(e, a, ln, 24.0, 0.8, 0.13, nm, {"lock": nm != "", "wk": "antler"})
 	w.pos = p
 	if tip:
-		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2, "bshape": "diamond", "bR": 8.0})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
+		w.cb = func(_ww): fan(e, p + Vector2.from_angle(a) * ln, a, 0.3, 3, 150.0, 1, 0.03, {"life": 2.2, "bshape": _ice_shape(), "bR": 8.0})   # 12-16 §18：末梢冰枝碎开，梢头顺枝射 3 枚扇形冰刺
 
 
 ## ---- 暴风雪（12-18 用户改，v9）：风从队长所在那一侧的场边起，风雪带横向朝另一侧延伸（预警 1.0 秒、420 px/秒），
@@ -719,7 +728,7 @@ func _peak(e: Dictionary, p: Vector2, first: bool, r := 40.0, ang := PI * 0.5) -
 		e.obst.back()["ang"] = ang       # 簇朝裂纹走向斜
 		# 12-16 §18：主干冰柱 3 秒后碎开，崩一圈 4 枚冰锥（斜十字）；支干不崩（全崩同屏近百）
 		if r >= 40.0:
-			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"life": 2.2, "bshape": "diamond", "bR": 7.0}))
+			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"life": 2.2, "bshape": _ice_shape(), "bR": 7.0}))
 
 
 ## 冰河：一条冰河从北往南蜿蜒流下（宽 90，河道先画 1.2 秒），冰块顺河道流下（碰到 13%）
@@ -734,7 +743,7 @@ func _m_river(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		y += 50.0
 	var first := true
 	for p in pts:
-		w_circle(e, p, 45.0, 1.2, 0.0, "冰河" if first else "", {"lock": first})
+		w_circle(e, p, 45.0, 1.2, 0.0, "冰河" if first else "", {"lock": first, "wk": "river"})
 		first = false
 	e["river"] = {"pts": pts, "t0": g.t + 1.2, "blocks": [], "next": 0.0, "until": g.t + 1.2 + 4.0}
 	return 2.0
@@ -862,7 +871,7 @@ func _sigh(e: Dictionary) -> void:
 
 func draw(e: Dictionary, cv) -> void:
 	var ro = e.get("ice_root")
-	if ro is Dictionary and not ro.dead:   # 冰根占位：三根冰刺 + 金色心跳描边（部件读法同 world PART_COL），挨打白闪
+	if ro is Dictionary and not ro.dead and not _canon():   # 冰根占位：三根冰刺 + 金色心跳描边（部件读法同 world PART_COL），挨打白闪
 		var rp: Vector2 = ro.root_p
 		var hit: bool = g.t - float(ro.get("hurt_t", -9.0)) < 0.08
 		var ic: Color = Color(1.0, 1.0, 1.0) if hit else Color(0.72, 0.88, 1.0)
