@@ -35,7 +35,7 @@ static func _se(pv: P):
 
 static func _ey_push(pv: P, o, k: String, at: Vector2, ly: String, extra := {}) -> void:
 	var g = pv.g
-	var it := {"k": "ey_" + k, "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": ly, "oid": str(o.id)}
+	var it := {"k": P.FxU.rag("ey_" + k), "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": ly, "oid": str(o.id)}   # 特效统一（docs/451）开着时爆炸换参差边的那张
 	it.merge(extra, true)
 	pv._push(it)
 

@@ -1,12 +1,14 @@
 extends RefCounted
 ## 特效统一（docs/451 §1，样张旋钮 fx/unify，缺省 0 = 关）。用户 12-23：「主要是各种特效的风格是否统一？」，不统一「会很杂乱」。
-## 帧条本来就是一套（2796 张：硬边、每张约 6 色、1 像素 = 1 美术像素）；杂乱来自两处：代码直接画的平涂圆片、细圆环、放射线，
+## 帧条本来就是一套（2822 张：硬边、每张约 6 色、1 像素 = 1 美术像素）；杂乱来自两处：代码直接画的平涂圆片、细圆环、放射线，
 ## 和「不管什么招都在地上画一整个圈」。这里只改形状和数量，颜色、大小、出现时间照原样：
 ##   arcs    细圆环 → 断开的几段像素弧，按地面比例压扁
 ##   pool    精英化脚下叠三层的平涂圆片 → 左右两段像素弧 + 往里稀疏的网点，中间空给影子
 ##   shield  星熊挡住的敌人身上那块半透明多边形 → 脚前一枚像素小盾
 ##   puff    红雾的平涂圆片 → 硬边雾团（art/fx/fx_puff.png，tools/fx_puff_gen.py 生成；白图，颜色由调用方给）
 ##   strip   一次性招式的整圈帧条 → 切掉对角两块，剩两段弧（不出新图）。常驻的范围圈保持完整：整圈只留给「这是范围」这一个意思
+##   rag     艾雅法拉的爆炸：一堆平涂圆片 → 同一张图把圆边打散成火舌和烟缕（tools/pxp_rag.py 从原图算出来，颜色、大小、张数不变）。
+##           后期人多时队友特效会变淡（render/declutter 3），原图那时看着就是一堆半透明圆片
 ## 不抽随机数，形状按落点或名字取哈希，开关两边局面完全一样。几何、小图都存着，画的时候只平移
 
 const G := 2.0   # 1 美术像素 = 2 世界像素
@@ -32,6 +34,8 @@ const BREAK := {
 	"wd_q_": 0.55, "wd_dawng_": 0.6, "wd_lk": 0.0,
 }
 
+const RAG := ["ey_boom_", "ey_s1boom_", "ey_s3boom_", "ey_ignite_"]   # 有「_rg」版的立起帧条
+
 static var on := false   # 这一帧开着没有：world.draw_world 每帧写。画帧条时直接看它，不绕 g.world（那条路很热；测试里的假 g 也没有 world）
 static var _arc := {}
 static var _pool := {}
@@ -46,6 +50,15 @@ static func _h(i: int, k: int) -> float:
 
 static func _snap(p: Vector2) -> Vector2:
 	return Vector2(roundf(p.x / G), roundf(p.y / G)) * G
+
+
+## 立起的爆炸帧条换成边缘参差的那张；不在表里的原样返回
+static func rag(k: String) -> String:
+	if on and k.ends_with("_up"):
+		for p in RAG:
+			if k.begins_with(p):
+				return k + "_rg"
+	return k
 
 
 # ---------------------------------------------------------------- 断开的弧
