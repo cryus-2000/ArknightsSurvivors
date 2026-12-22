@@ -202,11 +202,25 @@ func _ready() -> void:
 	ok(tg.size() == 2 and tg[0][0] == "企鹅物流" and tg[0][1] and tg[1][0] == "宿敌" and not tg[1][1], "德克萨斯：企鹅物流点亮、宿敌灰显（%s）" % str(tg))
 	var th: Array = Bond.tags_for("skadi", ["ulpianus"])
 	ok(th.size() == 1 and th[0][0] == "深海猎人" and th[0][1], "深海猎人同名标签合并、有一对成立就点亮（%s）" % str(th))
+	ok(str(th[0][2]) == "全队技力回复 +8%", "点亮的标签只写已成立那条的加成（%s）" % str(th[0][2]))
+	ok(str(Bond.tags_for("skadi", [])[0][2]).split("，").size() == 3 and not Bond.tags_for("skadi", [])[0][1], "一条都没成立：三条加成全列、灰显")
 	ok(Bond.tags_for("saria", ["texas"]).is_empty(), "没有羁绊的干员不列")
 	for oid in ["texas", "skadi", "lumen", "skalter"]:
 		var rows: Array = Bond.gallery_rows(oid)
 		ok(not rows.is_empty() and rows.all(func(r): return not str(r[2]).contains("{") and str(r[2]).contains("羁绊 · ")), "%s：图鉴有羁绊行、无占位" % oid)
 	ok(Bond.gallery_rows("skalter").size() == 1 and str(Bond.gallery_rows("skalter")[0][2]).contains("至少 2 人"), "浊心斯卡蒂只在群猎里，写明人数条件")
+	# 9. 招募卡「与 X 连携」（docs/434 对比 2，12-22 改读羁绊表）：只写队长是当事人、入队就能打出来的合击，名字都在 BONDS 里
+	var af = g.progression.affinity
+	_team(["hoshiguma"])   # 队长德克萨斯
+	ok(af.synergy_names("exusiai") == ["德克萨斯"] and str(af.synergy_line("exusiai")).contains("急件专送"), "德克萨斯队招能天使：与德克萨斯连携「急件专送」（%s）" % af.synergy_line("exusiai"))
+	ok(af.synergy_names("lappland") == ["德克萨斯"] and str(af.synergy_line("lappland")).contains("旧怨交锋"), "德克萨斯队招拉普兰德：旧怨交锋（%s）" % af.synergy_line("lappland"))
+	ok(af.synergy_names("saria").is_empty() and af.synergy_line("saria") == "", "塞雷娅没有羁绊：不写")
+	_team(["skadi"])
+	ok(af.synergy_names("ulpianus").is_empty(), "斯卡蒂是队友、队长是德克萨斯：招乌尔比安打不出合击，不写连携")
+	ok(Bond.tags_for("ulpianus", ["texas", "skadi"])[0][1], "这时羁绊标签仍点亮（全队加成照给）")
+	for c in preload("res://scripts/characters/character.gd").list_ids():
+		for x in af.synergy_partners(str(c), sq.ops):
+			ok(names.has(str(x.name)), "%s 卡上的连携名「%s」在羁绊表里" % [c, x.name])
 	_done()
 
 

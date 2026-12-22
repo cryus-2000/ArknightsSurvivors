@@ -14,6 +14,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 
 const RelicDb = preload("res://scripts/core/relic_db.gd")
 const Synergy = preload("res://scripts/characters/synergy.gd")
+const Bond = preload("res://scripts/run/link_bond.gd")
 ## 卡面上的触发条件补充（技术手册口吻，docs/76 §1.1）：藏品说明本身已写明触发时机（命中 / 开启 / 每 8 秒……），这里只补说明里
 ## 没有、判定上容易误会的一句；没有补充的不写（卡面空间有限，10-21 桌面 / 手机截图实测三行说明 + 三行受益就会截断）
 const COND := {
@@ -180,17 +181,31 @@ func combo_partners(cid: String, ops: Array) -> Array:
 	return out
 
 
-## 干员连携技（docs/160，data/synergy.json；12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁触发连携。
+## 招募卡写的连携对象（12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁打出合击。
+## 局里真正触发的是羁绊连携（docs/217，skill_link.BONDS）：队长放技能触发，队长和羁绊搭档一起出手，所以只列队长是当事人的那几条
+##（队长不在其中时两人只有全队加成，由「羁绊 · X」标签写）。12-22 前这里读的是旧连携技表 synergy.json，终结技开着时它根本不运行，
+## 卡上写的名字局里看不到（docs/449 §6）；羁绊关掉时才退回旧表。
+## 旧表（docs/160，data/synergy.json）：
 ## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名。
 ## pairs：另一方在队即成立；groups（集群狩猎）：在队成员 + 候选 ≥ min 才成立，列在队的成员。synergy/on 关掉时为空
 func synergy_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
-	if not Synergy.on():
-		return out
 	var ids: Array = []
 	for o in ops:
 		if str(o.id) != cid:
 			ids.append(str(o.id))
+	if Bond.ui_on():
+		var lid: String = str(g.ch.id) if g.ch != null else ""
+		if lid == cid:
+			return out
+		for r in Bond.of(cid):
+			var b: Dictionary = r.bond
+			var here: Array = r.mates.filter(func(m): return ids.has(str(m)))
+			if here.has(lid) and here.size() + 1 >= int(b.get("min", 2)):
+				out.append({"name": str(b.name), "with": here})
+		return out
+	if not Synergy.on() or g.ult != null:   # 终结技开着时旧连携技不运行（squad.syn_skill）
+		return out
 	var d: Dictionary = Synergy.data()
 	for pr in d.get("pairs", []):
 		var mem := {}

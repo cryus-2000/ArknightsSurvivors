@@ -122,10 +122,13 @@ static func of(oid: String) -> Array:
 	return out
 
 
-## 和这些干员同队时成立的羁绊标签（去重，按表序）：[[标签, 是否成立]]；ids = 当前编队
+## 和这些干员同队时成立的羁绊标签（去重，按表序）：[[标签, 是否成立, 加成文案]]；ids = 当前编队。
+## 同名标签有几条羁绊（深海猎人五条）时合成一条：点亮的只写已成立那几条的加成，一条都没成立才全列
 static func tags_for(oid: String, ids: Array) -> Array:
 	var out: Array = []
 	var seen := {}
+	var all: Array = []   # 每个标签全部加成 / 已成立的加成
+	var lit: Array = []
 	for r in of(oid):
 		var b: Dictionary = r.bond
 		var n: int = 0
@@ -135,15 +138,20 @@ static func tags_for(oid: String, ids: Array) -> Array:
 		var ok: bool = n >= int(b.get("min", 2)) - 1
 		var tag: String = str(b.tag)
 		var bt: String = buff_text(str(b.id)) if buff_on() else ""
-		if seen.has(tag):   # 同名羁绊（深海猎人）合并：任一条成立就点亮，加成文案并列
-			var row: Array = out[int(seen[tag])]
+		if not seen.has(tag):
+			seen[tag] = out.size()
+			out.append([tag, false, ""])
+			all.append([])
+			lit.append([])
+		var i: int = seen[tag]
+		if ok:
+			out[i][1] = true
+		if bt != "":
+			all[i].append(bt)
 			if ok:
-				row[1] = true
-			if bt != "":
-				row[2] = (str(row[2]) + "，" if str(row[2]) != "" else "") + bt
-			continue
-		seen[tag] = out.size()
-		out.append([tag, ok, bt])
+				lit[i].append(bt)
+	for i in out.size():
+		out[i][2] = "，".join(lit[i] if out[i][1] else all[i])
 	return out
 
 
