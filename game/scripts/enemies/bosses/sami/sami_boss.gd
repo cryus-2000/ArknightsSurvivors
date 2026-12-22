@@ -69,11 +69,12 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 
 ## ---- 招式余波（docs/448 §8，协调人 12-22；缺省关）：招式结算时从结算点再出一把弹，来了就散，补威胁当量，不加常驻层。
 ## 旋钮 boss/spill_x_<knob_key>（颗数倍率，缺省 0）：0 = 一颗不出、也不抽随机数，同种子结果不变；调用方先看 spill_x(e) > 0 再排 later / 挂 cb。
-## 共同规矩：只在场内出、离队长 SPILL_NEAR 以内不出；no_extend + spill 标记，最终场地里飞出圈边当帧散（shot_pool._arena_fly）；
+## 共同规矩：只在场内出、离队长 SPILL_NEAR 以内不出、冲着队长不到 SPILL_REACT 秒就碰上的不出；no_extend + spill 标记，最终场地里飞出圈边当帧散（shot_pool._arena_fly）；
 ## 分簇、簇间净空 ≥80（SPILL_CLEAR = 80 + 弹的判定直径约 20）；单颗实打队长最大生命 SPILL_PCT。每只的飞法写在各自脚本里
 const SPILL_PCT := 0.05
 const SPILL_HOLD := 0.2
 const SPILL_NEAR := 60.0
+const SPILL_REACT := 0.7   # 从显形到碰着队长（按他此刻的位置、弹的初速和朝向）至少这么久，来得及躲
 const SPILL_EDGE := 18.0
 const SPILL_STEP := 24.0
 const SPILL_CLEAR := 100.0
@@ -104,6 +105,10 @@ func spill_in(p: Vector2, edge := SPILL_EDGE) -> bool:
 ## 放一颗：mv 记账用的招名，stay = 在场秒数（含显形）。返回放没放出来
 func spill(e: Dictionary, mv: String, p: Vector2, ang: float, spd: float, tier: int, stay: float, o := {}) -> bool:
 	if spill_x(e) <= 0.0 or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
+		return false
+	var to: Vector2 = g.ppos - p
+	var fw: float = to.dot(Vector2.from_angle(ang))
+	if fw > 0.0 and to.length_squared() - fw * fw < 900.0 and float(o.get("hold", SPILL_HOLD)) + (fw - 25.0) / maxf(1.0, spd) < SPILL_REACT:   # 横着差不到 30 = 会碰上；25 = 队长 + 弹的判定半径再留一点
 		return false
 	var o2: Dictionary = {"hold": SPILL_HOLD, "no_extend": true, "lay": "余波"}
 	o2.merge(o, true)

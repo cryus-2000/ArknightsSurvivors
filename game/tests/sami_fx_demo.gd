@@ -1364,6 +1364,8 @@ func _spill_check() -> int:
 		Bal.run_over({"boss/spill_x_" + str(sc.knob_key(e)): 1.0})
 		if sc.spill(e, "试", g.ppos + Vector2(40, 0), 0.0, 100.0, 1, 2.0) or sc.spill(e, "试", O + Vector2(0, 512), 0.0, 100.0, 1, 2.0):
 			bad.append("离队长 40 / 圈边也出")
+		if sc.spill(e, "试", g.ppos + Vector2(-110, 10), 0.0, 200.0, 1, 2.0) or not sc.spill(e, "试", g.ppos + Vector2(-110, 10), PI, 200.0, 1, 2.0) or not sc.spill(e, "试", g.ppos + Vector2(-140, 10), 0.0, 200.0, 1, 2.0):
+			bad.append("0.7 秒内会碰上的也出 / 不该拦的拦了")
 		var lost := 0
 		for k in 60:
 			var a: Vector2 = O + Vector2.from_angle(2.4 * k) * (7.0 * k)
@@ -1419,8 +1421,8 @@ func _spill_check() -> int:
 		g.t += 3.0
 		g.hp = g.max_hp
 		g.invuln = 0.0
-		sc.spill(e, "试", g.ppos + Vector2(-100, 2), 0.0, 200.0, 1, 3.0, {"hold": 0.0})
-		for i in 30:
+		sc.spill(e, "试", g.ppos + Vector2(-180, 2), 0.0, 200.0, 1, 3.0, {"hold": 0.0})
+		for i in 40:
 			g.shots.step(DT)
 			if g.hp < g.max_hp:
 				break
