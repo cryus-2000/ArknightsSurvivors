@@ -545,14 +545,15 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 	e.hold_pos = e.pos
 	e.sq = []
 	e.erase("ult")
+	e.erase("hourglass")   # 没翻完的沙漏撤掉：定格 3 秒里它不走，留着的话进决胜那一帧两半边一起结算，站在里面的队长凭空吃一下 14%
 	# 12-22 四次复核：接手 / 互瞄的站位（walk_to）只有施放者自己的大招步骤会清，施放者中途倒下就没人清，剩下那位整个决胜钉在接手点上（快检 twin_down）
 	e.erase("walk_to")
 	var f = g.enemies_sys.by_id(int(e.get("twin_id", -1)))
 	if f is Dictionary:
 		f.erase("walk_to")
 	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
-	for b in g.ebullets:
-		if int(b.get("source_id", -1)) == int(e.id):
+	for b in g.ebullets:   # 两位的弹都清（docs/393:1279、1388）：倒下那位没人再推进他的弹，留着的话没出发的会停在原地扣血
+		if int(b.get("source_id", -1)) in [int(e.id), int(e.twin_id)]:
 			b.life = 0.0
 	g.vfx.stop(0.15, "twin_fall")
 	_music("fall")

@@ -8,7 +8,7 @@ extends Node
 ## 另并进拖圈公平（用户 12-22 定「走路能躲开」，_drag_walk）：最坏站位（锁定时站在圈心）直线走，落下前必须出圈；
 ## 终结技一路（第三轮复核 verify-fixes:M3，_ult_final）：ult._final / budget / hit / _cast_rec 都按类型认两位王是最终 Boss。
 ## 大招途中倒下（第四轮复核 1，_mid_ult / _survivor_walks）：一幕哈兰拖圈途中倒下、二幕双大招互瞄途中路加倒下，剩下那位定格 3 秒进决胜后照样追队长，
-## 定格前没走完的破绽窗口不带进决胜。
+## 定格前没走完的破绽窗口不带进决胜；倒下那一刻两位在场的弹都散、没翻完的沙漏撤掉（12-22 补弹审查 C4 / C5）。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Meta = preload("res://scripts/core/meta.gd")
@@ -159,7 +159,15 @@ func _mid_ult(e: Dictionary, m: Dictionary, mode: String) -> Vector2:
 func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 	g.combat.start_break(e, 4.0)   # 刚被圈砸中、窗口 4 秒：定格 3 秒之后还剩 1 秒
 	g.bai.boss(str(e.type)).vuln(e, 4.0, 3.5)
+	e["hourglass"] = {"tris": [PackedVector2Array(), PackedVector2Array()], "t": [g.t + 0.5, g.t + 1.0], "done": [false, false]}
+	g.ebullets.clear()
+	for id in [e.id, e.twin_id]:
+		g.bai.boss(str(e.type)).shot(e, g.ppos + Vector2(200, 0), 0.0, 50.0, 1, 0.05, {"hold": 1.0, "life": 5.0})
+		g.ebullets.back()["source_id"] = id
+	var bl: Array = g.ebullets.duplicate()
 	_step(0.1)
+	check(bl.size() == 2 and bl.all(func(b): return b.life <= 0.0), "%s：倒下时两位在场的弹都散" % what)
+	check(not e.has("hourglass"), "%s：没翻完的沙漏撤掉" % what)
 	check(bool(e.invuln) and not e.get("decisive", false), "%s 先定格（无敌）" % what)
 	_step(3.0)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % what)
