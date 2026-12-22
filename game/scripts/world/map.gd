@@ -65,11 +65,21 @@ static func list_ids() -> Array:
 	return out
 
 
+## 太亮的小景物换成压暗的那张（地图 json 的 dim 表：贴图名 → 贴图名；docs/396 §15，render/props_dim，缺省 0 = 不换）。
+## 只换贴图：摆放按格子哈希、不看贴图名，尺寸也一样，所以位置和影子不变
+func _dim_props() -> void:
+	if not theme.has("dim") or Bal.v("render/props_dim", 0.0) <= 0.0:
+		return
+	for pr in theme.get("props", []):
+		pr.tex = theme.dim.get(pr.tex, pr.tex)
+
+
 func load_theme(theme_id: String) -> void:
 	id = theme_id
 	var path := ThemePack.map_path(theme_id)
 	var f := FileAccess.open(path, FileAccess.READ)
 	theme = JSON.parse_string(f.get_as_text()) if f != null else {}
+	_dim_props()
 	if theme.is_empty():
 		push_error("map theme missing: " + path)
 		theme = {"tiles": {"tex": "tiles", "size": 32, "variants": 4, "src_px": 16}, "props": [], "big_props": {"list": []}}

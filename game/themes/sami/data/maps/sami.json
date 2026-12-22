@@ -14,6 +14,8 @@
     {"tex": "sami_antler", "every": 211, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
     {"tex": "sami_mushroom", "every": 181, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true}
   ],
+  "dim": {"sami_antler": "sami_antler_d"},
+  "_dim": "太亮的小景物换成压暗两档的那张（docs/396 §15，render/props_dim = 1 时用，缺省不用）；形状、位置、影子不变，贴图由 tools/sami_props_dim.py 生成",
   "big_props": {
     "cell": 560,
     "chance": 55,
