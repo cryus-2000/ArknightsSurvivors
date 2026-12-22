@@ -311,10 +311,24 @@ def check_cc_lint():
 
 
 def check_node_cue_lint():
-    """不开 Godot（<0.1 秒）：成长节点画面出口棘轮（docs/310 §2）——seg_*.gd 里新写的 o.fx / o.sparks 函数必须同时发 _FXR.ev / ncue"""
+    """不开 Godot（<0.1 秒）：干员画面出口棘轮（docs/310 §2，12-22 扩到 characters/ 全部脚本）——新写的 fx / sparks / slash_fx 函数必须同时发 _FXR.ev / ncue"""
     import node_cue_lint
     errs, detail = node_cue_lint.check()
     return {"name": "节点画面出口 node_cue_lint", "ok": not errs, "detail": detail, "errors": errs[:8]}
+
+
+def check_fx_dispatch():
+    """转平面特效的干员分发链：每个干员分支都要以 return / continue 收尾（合并冲突最容易丢这一行，丢了会落进斯卡蒂的缺省画法，没有报错）"""
+    import fx_dispatch_lint
+    errs, detail = fx_dispatch_lint.check(ROOT)
+    return {"name": "特效分发链收尾", "ok": not errs, "detail": detail, "errors": errs[:5], "log": None}
+
+
+def check_sfx_names():
+    """不开 Godot（<1 秒）：Sfx.play 写死的音名都得有声音（没有的名字直接不响、不报错；tools/sfx_name_lint.py，docs/449 §5）"""
+    import sfx_name_lint
+    errs, detail = sfx_name_lint.check()
+    return {"name": "写死的音名 sfx_names", "ok": not errs, "detail": detail, "errors": errs[:8]}
 
 
 def check_enemy_art():
@@ -1233,6 +1247,7 @@ SCENE_REGRESSIONS = {
     "final_boss_tells": ("最终 Boss 预警不退回通用画法（docs/215 §5）", "final_boss_tells_test", r"FINAL BOSS TELLS failures=0", []),
     "paranoia_combos": ("偏执泡影连携攻势：连段轮换、打断、转幕、复现", "paranoia_combos_test", r"PARANOIA COMBOS failures=0", []),
     "izumik_card": ("伊祖米克连携、弹幕与拦截通道", "izumik_card_test", r"IZUMIK CARD failures=0", []),
+    "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1；开关 render/bullet_true_r 开着时，点头改缺省后去掉这个参数）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10", "--bal=render/bullet_true_r=1"]),
     "mid_boss": ("塑路者 / 接潮组弹幕与连段（docs/170）", "mid_boss_test", r"MID BOSS failures=0", []),
     "boss_pose": ("水月 Boss 出招动作跟着预警走（docs/452 §3，render/boss_pose_sync，测试里自己打开）：出手格落在打出来前后 0.1 秒内、不抢拍、打完不重播；帧条表都登记过；开关关着一个字段都不写", "boss_pose_test", r"BOSS POSE failures=0", []),
     "final_boss_materials": ("Boss 实体材质与安全区", "final_boss_materials_test", r"FINAL BOSS MATERIALS failures=0", []),
@@ -1262,6 +1277,7 @@ SCENE_REGRESSIONS = {
     "hoshiguma_taunt": ("星熊 S1 重斩 + 拉怪（10-30 改版，docs/140）", "hoshiguma_taunt_test", r"HOSHIGUMA TAUNT failures=0", ["--balance", "--op=mizuki", "--squad=hoshiguma"]),
     "ulpianus_charge": ("乌尔比安 S3 冲锋：沿途 + 落地伤害（10-24）", "ulpianus_charge_test", r"ULPIANUS CHARGE failures=0", ["--bal=ult/rework=0", "--bal=growth/late_shape=0", "--bal=growth/visible_nodes=0", "--bal=growth/elite_show=0", "--balance", "--op=ulpianus"]),
     "ulpianus_click": ("乌尔比安 S3 左键点场地释放、点 HUD 不误触（10-26）", "ulpianus_click_test", r"ULPIANUS CLICK failures=0", ["--bal=ult/on=0", "--balance", "--op=ulpianus"]),
+    "plane_gaps": ("转平面开着时不漏画：离队退场画面、墓志铭爆开、狼魂大剑气（docs/449 §10）", "plane_gaps_test", r"PLANE GAPS failures=0", ["--balance", "--seed=1", "--op=texas"]),
     "saria_slots": ("塞雷娅 S3 晶柱碰怪即碎、原位重新长出（10-29）", "saria_slots_test", r"SARIA SLOTS failures=0", ["--balance", "--op=saria"]),
     "exusiai_blocks": ("能天使积木（docs/61 §14）", "exusiai_blocks_test", r"EXUSIAI BLOCKS failures=0", ["--balance", "--op=exusiai"]),
     "suzuran_skill_anim": ("多条技能帧条 + 循环状态（docs/87 §3.5，铃兰）", "suzuran_skill_anim_test", r"SUZURAN SKILL ANIM failures=0", ["--balance", "--op=suzuran", "--squad=lumen"]),
@@ -1488,7 +1504,7 @@ def main():
     ap.add_argument("--ab", metavar="REF", help="与某个提交做 A/B 对比（机器人标准矩阵）")
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="A/B 结束后保留临时工作树")
-    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
+    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "fx_dispatch", "sfx_names", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
     ap.add_argument("--jobs", type=int, default=GR.MAX_PROCS,
                     help="本次快检最多同时开几个 Godot（缺省 = 全机上限）；全机总数另受 GODOT_MAX_PROCS 限制")
     ap.add_argument("--bal", action="append", default=[], metavar="段/键=值",
@@ -1568,6 +1584,10 @@ def main():
         jobs.append(check_map)
     if a.only in (None, "node_cue_lint"):
         jobs.append(check_node_cue_lint)   # 不开 Godot；--auto 也跑（docs/310 §2：新节点提示别只写 o.fx）
+    if a.only in (None, "fx_dispatch"):
+        jobs.append(check_fx_dispatch)   # 不开 Godot，<1 秒；--auto 也跑（docs/449 §1：合并冲突丢掉分支末尾的 return）
+    if a.only in (None, "sfx_names"):
+        jobs.append(check_sfx_names)   # 不开 Godot，<1 秒；--auto 也跑
     if a.only in (None, "web_music"):
         jobs.append(check_web_music)   # 不开 Godot，<1 秒；--auto 也跑（docs/332 §2）
     if a.only in (None, "cc_lint"):

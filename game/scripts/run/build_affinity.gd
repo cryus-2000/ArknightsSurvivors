@@ -14,6 +14,8 @@ const Bal = preload("res://scripts/core/balance.gd")
 
 const RelicDb = preload("res://scripts/core/relic_db.gd")
 const Synergy = preload("res://scripts/characters/synergy.gd")
+const Bond = preload("res://scripts/run/link_bond.gd")
+const Loc = preload("res://scripts/core/loc.gd")
 ## 卡面上的触发条件补充（技术手册口吻，docs/76 §1.1）：藏品说明本身已写明触发时机（命中 / 开启 / 每 8 秒……），这里只补说明里
 ## 没有、判定上容易误会的一句；没有补充的不写（卡面空间有限，10-21 桌面 / 手机截图实测三行说明 + 三行受益就会截断）
 const COND := {
@@ -137,7 +139,7 @@ func recruit_lines(cid: String) -> String:
 			now.append("%s（%s）" % [g.RL[rid].name, _join(m.now)])
 	var out: Array = []
 	if not now.is_empty():
-		out.append("入队即生效：" + "、".join(now))
+		out.append(Loc.label("入队即生效：", Loc.list(now)))
 	var cb := combo_line(cid)
 	if cb != "":
 		out.append(cb)
@@ -180,17 +182,33 @@ func combo_partners(cid: String, ops: Array) -> Array:
 	return out
 
 
-## 干员连携技（docs/160，data/synergy.json；12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁触发连携。
+## 招募卡写的连携对象（12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁打出合击。
+## 局里真正触发的是羁绊连携（docs/217，skill_link.BONDS）：队长放技能触发，队长和羁绊搭档一起出手，所以只列队长是当事人的那几条
+##（队长不在其中时两人只有全队加成，由「羁绊 · X」标签写）。12-22 前这里读的是旧连携技表 synergy.json，终结技开着时它根本不运行，
+## 卡上写的名字局里看不到（docs/449 §6）；羁绊关掉时才退回旧表。
+## 旧表（docs/160，data/synergy.json）：
 ## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名。
 ## pairs：另一方在队即成立；groups（集群狩猎）：在队成员 + 候选 ≥ min 才成立，列在队的成员。synergy/on 关掉时为空
 func synergy_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
-	if not Synergy.on():
-		return out
 	var ids: Array = []
 	for o in ops:
 		if str(o.id) != cid:
 			ids.append(str(o.id))
+	if Bond.ui_on():
+		var lid: String = str(g.ch.id) if g.ch != null else ""
+		if lid == cid:
+			return out
+		for r in Bond.of(cid):
+			var b: Dictionary = r.bond
+			var here: Array = r.mates.filter(func(m): return ids.has(str(m)))
+			if here.has(lid) and here.size() + 1 >= int(b.get("min", 2)):
+				if b.has("group"):   # 凑够人数后队长放技能只出群体这招（link_bond.pick「群体优先」），两人的合击不再写
+					return [{"name": str(b.name), "with": here}]
+				out.append({"name": str(b.name), "with": here})
+		return out
+	if not Synergy.on() or g.ult != null:   # 终结技开着时旧连携技不运行（squad.syn_skill）
+		return out
 	var d: Dictionary = Synergy.data()
 	for pr in d.get("pairs", []):
 		var mem := {}
@@ -230,14 +248,19 @@ func synergy_line(cid: String) -> String:
 	var ss := synergy_partners(cid, g.squad.ops)
 	if ss.is_empty():
 		return ""
-	return "连携：" + "；".join(ss.map(func(s): return "与%s「%s」" % ["、".join(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]))
+	return "连携：" + Loc.list(ss.map(func(s): return "与%s「%s」" % [Loc.list(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]), "；")
 
 
 func combo_line(cid: String) -> String:
 	var ps := combo_partners(cid, g.squad.ops)
 	if ps.is_empty():
 		return ""
-	return "联动：" + "、".join(ps.map(func(x): return "与%s「%s」" % [x.name, x.combo]))
+	return "联动：" + _combo_list(ps)
+
+
+## 「与 X「招名」」几段拼一行：逐段译完再拼（整串再查，模板会把第二段吞进第一段的招名里）
+static func _combo_list(ps: Array) -> String:
+	return Loc.list(ps.map(func(x): return "与%s「%s」" % [x.name, x.combo]))
 
 
 ## 换人卡（换下 old_op、换上 new_cid）：继承后的阶段与技能、新增 / 失去的藏品受益
@@ -255,7 +278,7 @@ func swap_lines(old_op, new_cid: String) -> String:
 	var sk: Array = nd.get("skills", [])
 	for i in mini(sk.size(), elite + 1):
 		skills.append(str(sk[i].get("name", "")))
-	var out: Array = ["继承后：%s，技能 %s" % [["精英零", "精英一", "精英二"][elite], " / ".join(skills) if not skills.is_empty() else "无"]]
+	var out: Array = ["继承后：%s，技能 %s" % [["精英零", "精英一", "精英二"][elite], Loc.list(skills, " / ") if not skills.is_empty() else "无"]]
 	var gain: Array = []
 	var lose: Array = []
 	for rid in owned_chain_relics():
@@ -267,16 +290,16 @@ func swap_lines(old_op, new_cid: String) -> String:
 		elif was and not will:
 			lose.append(nm)
 	if not gain.is_empty():
-		out.append("新增受益：" + "、".join(gain))
+		out.append(Loc.label("新增受益：", Loc.list(gain)))
 	if not lose.is_empty():
-		out.append("失去受益：" + "、".join(lose))
+		out.append(Loc.label("失去受益：", Loc.list(lose)))
 	var rest: Array = g.squad.ops.filter(func(o): return o != old_op)   # 换人后留下的队友
 	var cb_gain := combo_partners(new_cid, rest)
 	var cb_lose := combo_partners(str(old_op.id), rest)
 	if not cb_gain.is_empty():
-		out.append("新增联动：" + "、".join(cb_gain.map(func(x): return "与%s「%s」" % [x.name, x.combo])))
+		out.append(Loc.label("新增联动：", _combo_list(cb_gain)))
 	if not cb_lose.is_empty():
-		out.append("失去联动：" + "、".join(cb_lose.map(func(x): return "与%s「%s」" % [x.name, x.combo])))
+		out.append(Loc.label("失去联动：", _combo_list(cb_lose)))
 	return "\n".join(out)
 
 
@@ -293,7 +316,7 @@ func relic_lines(rid: String, compact := false) -> String:
 	for other in STACK.get(rid, {}):
 		if g.relics.has(other):
 			tail.append("与%s%s" % [g.RL[other].name, STACK[rid][other]])
-	return " · ".join(tail)
+	return Loc.list(tail, " · ")   # 逐句译完再拼：两件都叠加时，整串查会被「与%s叠加」模板吞成一句
 
 
 static func _join(names: Array) -> String:

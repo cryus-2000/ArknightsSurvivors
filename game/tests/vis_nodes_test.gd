@@ -98,6 +98,21 @@ func _process(_d: float) -> void:
 	game.mode = m0
 	var c: Color = EM.safe_col(ex)
 	ok(not ((c.h < 0.05 or c.h > 0.92) and c.s > 0.35), "能天使的红调淡（h %.2f s %.2f）" % [c.h, c.s])
+	# 换人继承来的节点：效果照生效，不重播精英化演出；成长提示环只给真的点亮一个节点（docs/449 §5.1；无头不画转平面特效，这里查放不放的条件）
+	while ks.elite < 1:
+		ks.advance("")
+	game.show_queue.clear()
+	em.queue.clear()
+	var lp = game.squad.replace("kaltsit", "lappland")
+	ok(lp != null and lp.prog == ks.prog and lp.elite >= 1, "拉普兰德接替凯尔希，继承成长节点")
+	ok(game.show_queue.is_empty() and em.queue.is_empty(), "换人不重播精英化演出（全屏 %d、时刻 %d）" % [game.show_queue.size(), em.queue.size()])
+	ok(not lp._node_cue_ok() and ex._node_cue_ok(), "换上来的人还在落下：不放成长提示环；站定的干员放")
+	game.demo_op = "texas"
+	ok(not ex._node_cue_ok(), "图鉴 / 精英化演示不放")
+	game.demo_op = ""
+	game.trial.active = true
+	ok(not ex._node_cue_ok(), "Boss 演练开局直推不放")
+	game.trial.active = false
 	# 离队撤销全队效果
 	game.squad.remove("texas")
 	ok(is_equal_approx(game.stats.value_for(&"op_skill_sp", ["squad"]), sp0), "离队撤销全队效果")

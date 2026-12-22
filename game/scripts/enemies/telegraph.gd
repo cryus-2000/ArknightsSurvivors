@@ -558,11 +558,9 @@ func _resolve(w: Dictionary) -> void:
 			_heavy_shake(e)
 			warn_damage(w)
 		"breath":
-			# 蚀潮吐息（蔑死体，docs/95 §9.2 C）：口部射出的腐蚀流；Codex fx_archon_breath（左中原点朝右，按线长拉伸）缺图走程序光束
+			# 蚀潮吐息（蔑死体，docs/95 §9.2 C）：口部射出的腐蚀流，走 kp 光束；没有 kp 的退回程序光束
 			if not _kp(w, w.pos + Vector2(0, -16), w.pos + dv * w.len):
 				g.fx.append({"kind": "bbeam", "a": w.pos + Vector2(0, -16), "b": w.pos + dv * w.len, "life": KP_LIFE, "max": KP_LIFE, "col": c, "wid": w.wid, "enemy": true})
-				if g.vfx.fx_sprite("fx_archon_breath", w.pos + Vector2(0, -16), g.PX * w.len / 320.0, w.ang, false, false, Color.WHITE, false, Vector2(0, 24)):
-					g.fx[g.fx.size() - 1]["enemy"] = true
 			Sfx.play("tentacle", -6.0, 1.3)
 			g.vfx.shake_screen(0.3)
 			warn_damage(w)
@@ -630,8 +628,6 @@ func _resolve(w: Dictionary) -> void:
 					e.burn_acc = 0.0
 		"bite":
 			g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.25, "max": 0.25, "col": c})
-			if w.get("thrust", false) and g.vfx.fx_sprite("fx_knight_thrust", w.pos + dv * w.r * 0.55, g.PX * 1.3, w.ang):
-				g.fx[g.fx.size() - 1]["enemy"] = true   # 连刺第 3 段前刺的枪尖寒光（Codex fx_knight_thrust；缺图只有刀光）
 			if w.get("mirror", false) and g.vfx.fx_sprite("fx_ishar_maw_red", w.pos + dv * w.r * 0.5, g.PX * 1.2, w.ang):
 				g.fx[g.fx.size() - 1]["enemy"] = true   # 伊莎玛拉濒死强化第 2 段的红色牙光（Codex fx_ishar_maw_red）
 			g.vfx.sparks(w.pos + dv * w.r * 0.65, dv, c, 6, 150.0)

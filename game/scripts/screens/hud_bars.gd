@@ -4,6 +4,7 @@ extends RefCounted
 const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 const Tris = preload("res://scripts/screens/hud_tris.gd")
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
@@ -298,7 +299,7 @@ func _boss_rows(bars: Array) -> Array:
 
 ## 延迟白条 / 受击闪烁：按真实时间推进（暂停时 HUD 照画，白条照追）
 func _bt_step(e: Dictionary, r: float) -> Dictionary:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Wall.ms() / 1000.0
 	var s: Dictionary = _bt.get(e.id, {})
 	if s.is_empty():
 		s = {"trail": r, "last": r, "hold": 0.0, "flash": -9.0, "t": now}
@@ -326,7 +327,7 @@ func _boss_strip(e: Dictionary, r: Rect2, bcol: Color) -> void:
 	g.hud.draw_rect(r, Color(1, 1, 1, 0.08))
 	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * float(s.trail), r.size.y)), Color(1, 1, 1, 0.55))
 	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y)), bcol)
-	var fl: float = 1.0 - (Time.get_ticks_msec() / 1000.0 - float(s.flash)) / 0.12
+	var fl: float = 1.0 - (Wall.ms() / 1000.0 - float(s.flash)) / 0.12
 	if fl > 0.0:
 		g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y)), Color(1, 1, 1, 0.6 * fl))
 	var gl: Array = e.get("gates", [])
@@ -355,12 +356,34 @@ func _boss_col(e: Dictionary) -> Color:
 	return UI.RED
 
 
+## 破绽期比平时多受多少伤，百分数（docs/449 §5）：boss/break_mult 再乘 Boss 脚本自己的倍率（和 combat 同一口径），除以「此刻没有破绽」时的倍率。
+## 最后的骑士平时只吃 0.4 倍、破绽 2.0 倍，双王被借刀砸晕是平时的 15 倍，原来一律写 +40%。平时打不动（倍率约 0）或没有变多的返回 -1，只写剩几秒
+const BREAK_KEYS := ["break_t", "vuln_until", "drop_until", "helm_until", "tree_vuln", "aura_off_until"]   # 各 Boss 脚本里表示「正在破绽」的字段（最后一个：偏执泡影二阶段光环散开）
+
+func _break_pct(e: Dictionary) -> int:
+	var k: float = Game.Bal.v("boss/break_mult", 1.4)
+	var bh = g.bai.boss(e.type)
+	if bh != null:
+		var c: Dictionary = e.duplicate()   # 在副本上问：有的 taken_mult 会顺手写字段（_pair_shield），界面不能碰局面
+		k *= bh.taken_mult(c)
+		for n in BREAK_KEYS:
+			if c.has(n):
+				c[n] = 0.0
+		var rest: float = bh.taken_mult(c)
+		if rest <= 0.05:
+			return -1
+		k /= rest
+	var pct: int = roundi((k - 1.0) * 100.0)
+	return pct if pct > 0 else -1
+
+
 ## 右侧一行状态小字（只取最要紧的一条）
 func _boss_sub(e: Dictionary) -> Array:
 	var brk: float = e.get("break_t", 0.0)
 	var mv_name: String = e.get("move_name", "")
 	if brk > 0.0:
-		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, roundi((Game.Bal.v("boss/break_mult", 1.4) - 1.0) * 100.0)], UI.GOLD]
+		var pct: int = _break_pct(e)
+		return ["破绽 %.1f 秒 · 受伤 +%d%%" % [brk, pct] if pct >= 0 else "破绽 %.1f" % brk, UI.GOLD]
 	if e.get("gate_hold", false):
 		if (e.get("gates", []) as Array).is_empty():
 			# 最后一幕护盾（combat.last_hold_*）：只挡一小段，读秒到 0 碎掉、血还卡在 3% 就直接倒下

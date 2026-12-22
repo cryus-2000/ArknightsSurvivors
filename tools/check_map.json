@@ -18,6 +18,7 @@
     "final_boss_tells",
     "paranoia_combos",
     "izumik_card",
+    "bullet_size",
     "mid_boss",
     "boss_pose",
     "final_boss_materials",
@@ -71,6 +72,7 @@
   "relic": {
    "scenes": [
     "relic_impl",
+    "bond_link",
     "relic_reclassification",
     "vis_growth",
     "calc_truth",
@@ -94,6 +96,7 @@
   "ui": {
    "scenes": [
     "ea_ui",
+    "boss_support",
     "op_select",
     "codex",
     "credits",
@@ -146,6 +149,7 @@
    "scenes": [
     "render_perf",
     "render_lifetime",
+    "plane_gaps",
     "hud_lifetime",
     "memory_pressure",
     "solid_triangle",
@@ -187,6 +191,7 @@
     "synergy_conflict_a",
     "synergy_conflict_b",
     "summon_visual",
+    "plane_gaps",
     "summon_seal_blocks",
     "op_dummy",
     "invuln_skill_hold",
@@ -220,7 +225,8 @@
    "angelina_skill_anim"
   ],
   "skalter": [
-   "skalter_specter_anim"
+   "skalter_specter_anim",
+   "plane_gaps"
   ],
   "specter_unchained": [
    "skalter_specter_anim"
@@ -230,7 +236,8 @@
    "mizuki_skill_anim"
   ],
   "lappland": [
-   "lappland_presentation"
+   "lappland_presentation",
+   "plane_gaps"
   ],
   "gladiia": [
    "gladiia_hook",
@@ -243,22 +250,26 @@
    "texas_contract"
   ],
   "logos": [
-   "logos_projectiles"
+   "logos_projectiles",
+   "plane_gaps"
   ],
   "wisadel": [
    "wisadel_s2",
    "wisadel_soul",
    "wisadel_cannon",
    "wisadel_fx_radius",
-   "wisadel_boom"
+   "wisadel_boom",
+   "plane_gaps"
   ],
   "kaltsit": [
    "mon3tr_fx",
    "m3_hp",
-   "m3_hp_off"
+   "m3_hp_off",
+   "plane_gaps"
   ],
   "saria": [
-   "saria_slots"
+   "saria_slots",
+   "plane_gaps"
   ]
  },
  "op_alias": {
@@ -362,6 +373,15 @@
    ],
    "why": "干员帧条",
    "ops": "art"
+  },
+  {
+   "glob": "game/scripts/characters/batch_canvas.gd",
+   "groups": [
+    "core",
+    "render",
+    "op_shared"
+   ],
+   "why": "全员共用的合批画布，不是哪一名干员的脚本（docs/449 §10）"
   },
   {
    "glob": "game/scripts/characters/*.gd",
@@ -640,6 +660,31 @@
    "why": "事件结算"
   },
   {
+   "glob": "game/{scripts/core/loc.gd,l10n/ui.csv,l10n/run.csv,l10n/ops.csv}",
+   "groups": [
+    "core",
+    "ui",
+    "relic"
+   ],
+   "why": "译文拼接与对照表：l10n / ui_smoke_* 在 ui 组，bond_link / card_desc 在 relic 组（docs/449 §10）"
+  },
+  {
+   "glob": "game/l10n/*.csv",
+   "groups": [
+    "core",
+    "ui"
+   ],
+   "why": "其余译文表（contract / enemies / relics …）：l10n、ui_smoke_* 在 ui 组"
+  },
+  {
+   "glob": "game/scripts/run/elite_moment.gd",
+   "groups": [
+    "core",
+    "relic"
+   ],
+   "why": "精英化演出：vis_nodes / node_cards"
+  },
+  {
    "glob": "game/scripts/core/relic_db.gd",
    "groups": [
     "core",
@@ -655,6 +700,15 @@
     "enemy"
    ],
    "why": "危机合约（docs/425）：条目覆盖层与合约敌人，跑 contract 回归"
+  },
+  {
+   "glob": "game/scripts/core/wall.gd",
+   "groups": [
+    "core",
+    "render",
+    "ui"
+   ],
+   "why": "画面用的时钟（docs/449 §2）：血条、指挥范围格、激光淡出、光学层都读它"
   },
   {
    "glob": "game/scripts/core/meta.gd",
@@ -695,6 +749,15 @@
     "core"
    ],
    "why": "局内遥测（只读记录，批跑 / 对内包用）"
+  },
+  {
+   "glob": "game/scripts/run/run_setup.gd",
+   "groups": [
+    "core",
+    "ui",
+    "smoke-sample"
+   ],
+   "why": "开局装配：合约词条、队长回复在这里套上，由 contract 守着"
   },
   {
    "glob": "game/scripts/run/build_affinity.gd",

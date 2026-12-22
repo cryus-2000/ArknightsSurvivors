@@ -30,6 +30,7 @@ func _ready() -> void:
 	ok(Sfx.sfx_prio("op_exusiai_atk") == 2, "gunshots yield to boss cues")
 	ok(Sfx.voice_group("op_exusiai_atk_b") == Sfx.voice_group("op_exusiai_atk_c"), "rotating guns share voice cap")
 	ok(Sfx.voice_group("op_exusiai_big") == Sfx.voice_group("op_exusiai_s3"), "burst recordings share voice cap")
+	check_break_label(g)
 	check_ishar(g)
 	check_audio()
 	if DisplayServer.get_name() != "headless" and Cfg.dev_args().has("--capture-ui"):
@@ -37,6 +38,37 @@ func _ready() -> void:
 	print("BOSS SUPPORT failures=", failures)
 	g.queue_free()
 	get_tree().quit(0 if failures == 0 else 1)
+
+## 血条旁「破绽 N 秒 · 受伤 +M%」要等于真打出来的差（docs/449 §5）：同样一下，破绽前后各打一次，比扣血
+func check_break_label(g) -> void:
+	var bars = g.hud_view.bars
+	g.combat.hit("test")
+	var h: Dictionary = g.hit.duplicate()
+	h["kind"] = "真实"   # 不吃防御、弱点和各种增伤，只剩 Boss 受伤倍率
+	for row in [["path", 0], ["knight_boss", 0], ["izumik", 2], ["ishar", 2], ["paranoia", 1], ["paranoia", 2]]:
+		var b: Dictionary = g.spawner.new_enemy(row[0], Vector2(400, 0))
+		b.phase = row[1]
+		b.invuln = false
+		b.maxhp = 1.0e7
+		var lost: Array = []
+		for brk in [0.0, 3.0]:
+			b.hp = b.maxhp
+			b.break_t = brk
+			g.combat.damage(b, 100.0, h)
+			lost.append(b.maxhp - b.hp)
+		var before: Dictionary = b.duplicate()
+		var txt: String = bars._boss_sub(b)[0]
+		var want: String = "+%d%%" % roundi((lost[1] / maxf(0.001, lost[0]) - 1.0) * 100.0)
+		ok(lost[0] > 0.0 and txt.ends_with(want), "%s break label %s matches real damage %s -> %s (%s)" % [row[0], txt, lost[0], lost[1], want])
+		ok(before == b, "%s label leaves the boss untouched" % row[0])
+		if row[0] == "paranoia" and row[1] == 2:   # 收招时光环正散着：照旧和「平时」（光环在）比，不能写成 +0%
+			b["aura_off_until"] = g.t + 5.0
+			b.hp = b.maxhp
+			g.combat.damage(b, 100.0, h)
+			var want2: String = "+%d%%" % roundi((b.maxhp - b.hp) / lost[0] * 100.0 - 100.0)
+			var txt2: String = bars._boss_sub(b)[0]
+			ok(txt2.ends_with(want2) and not txt2.contains("+0%"), "paranoia aura-off break label %s matches real damage (%s)" % [txt2, want2])
+
 
 func check_ishar(g) -> void:
 	g.enemies.clear()

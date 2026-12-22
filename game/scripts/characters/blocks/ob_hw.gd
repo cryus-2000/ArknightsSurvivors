@@ -2214,7 +2214,8 @@ static func _hw2_tick(o, dt: float) -> bool:
 				continue
 			l.t -= dt
 			if l.t <= 0.0:
-				o.area_hit(str(b2.get("src", "")), l.pos, l.r, l.dmg, float(b2.get("kb", 0.0)), 0.0, b2.get("tags", []))
+				var hs: Array = o.area_hit(str(b2.get("src", "")), l.pos, l.r, l.dmg, float(b2.get("kb", 0.0)), 0.0, b2.get("tags", []))
+				_FXR.ev(o, "shape", {"src": str(b2.get("src", "")), "circle": true, "c": l.pos, "r": l.r, "es": hs, "tags": b2.get("tags", [])})   # 转平面：墓志铭大咒文爆开（fx_pxplane_lg），只画（docs/449 §10）
 				if b2.has("fx"):
 					fx_play(o, b2.fx, l.pos, l.r)
 		h.pools = h.pools.filter(func(l): return l.t > 0.0)

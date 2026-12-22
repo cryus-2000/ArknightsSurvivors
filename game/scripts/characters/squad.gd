@@ -251,7 +251,7 @@ func _replace(old_id: String, new_id: String, route: String):
 	op.pos = g.ppos + _slot_offset(op.slot)
 	op.arrive_t = 0.0   # 等被换下的就地解散后从上方落下（纯画面，character.arrive_dy）
 	op.play_entry(op.ARRIVE_WAIT + op.ARRIVE_FALL)   # 着地接入场条
-	var sq0: int = g.show_queue.size()
+	var m0: Array = show_marks()
 	if route != "":
 		op.route = route
 	for k in inherit:
@@ -263,10 +263,24 @@ func _replace(old_id: String, new_id: String, route: String):
 		op.advance(chs.keys()[0] if not chs.is_empty() else "")
 		if op.prog == p0:
 			break   # 没推进（分支节点在等玩家选路线）：不空转
-	if g.show_queue.size() > sq0:
-		g.show_queue.resize(sq0)   # 继承来的精英化不弹演出
+	drop_shows(m0)   # 继承来的精英化不弹演出
 	g.sync_stats()
 	return op
+
+
+## 继承来的精英化（中途换人、队友归队）不重播演出：推节点前记下两条队列的长度，推完退回去——
+## 全屏演出（show_queue）和精英化时刻（定格 + 横幅 + 光柱，docs/249 §2）都不排
+func show_marks() -> Array:
+	var em = g.get("elite_moment")
+	return [g.show_queue.size(), em.queue.size() if em != null else 0]
+
+
+func drop_shows(m: Array) -> void:
+	if g.show_queue.size() > int(m[0]):
+		g.show_queue.resize(int(m[0]))
+	var em = g.get("elite_moment")
+	if em != null and em.queue.size() > int(m[1]):
+		em.queue.resize(int(m[1]))
 
 
 ## 入队加成（docs/83，用户 10-13 定：每入队一名干员，编队生命与自动回复各上一个台阶；招募时写明）。
@@ -1515,6 +1529,8 @@ func draw_skill_over() -> void:
 	g.world.fx_dim = d0
 	cv.mute = false
 	cv.set_mod(1.0, 0.0)
+	if g.get("elite_moment") != null:
+		g.elite_moment.draw_over(cv)   # 精英化升起的光点（docs/249 §2）
 	cv.end()
 
 

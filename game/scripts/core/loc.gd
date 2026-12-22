@@ -290,19 +290,34 @@ static func _split_fallback(text: String) -> String:
 		if t2 != "  " + text and t2 != "":
 			return t2.strip_edges()
 	if text.contains("\n"):
-		# 排版折行折在名字中间（「S1「指令\n结构加固」」）：先去掉换行整串查，查到了就交给英文自己折行
+		# 换行有两种来历：一个名字 / 一句话被排版折成几行（「S1「指令\n结构加固」」），或几段各自成句的说明叠在一起（说明 + 「影响：…」+ 「连携：…」）。
+		# 依次试：去掉换行的整串表里就有（交给外文自己折行）→ 逐行译，行行译全才收 → 去掉换行再按下面的拆段规则译 → 逐行译到哪算哪。
+		# 12-22 前逐行排在最后：日文只要整串有一处变了就收，叠起来的说明整段留着中文、只换了个别词（docs/449 §10）
+		var joins: Array = []
 		if not text.contains("\n\n") and text.count("\n") <= 2:
 			for jc in ["", "：", "·"]:   # 折在冒号 / 中点处的（「指令：结构加固」排成两行、冒号被吃掉）把它补回来
-				var jn0 := text.replace("\n", jc)
-				var rm0 := record_missing
-				record_missing = false   # 试拼出来的串查不到不算缺译（不然 missing 里全是两行粘在一起的假条目）
-				var je0 := s(jn0)
-				record_missing = rm0
-				if je0 != jn0 and (lang == "ja" or _cjk.search(je0) == null):
-					return je0
+				joins.append(text.replace("\n", jc))
+		for j0 in joins:
+			var je := hit(j0)
+			if je != "" and _done(j0, je):
+				return je
 		var lines := text.split("\n")
+		var done_n := 0
 		for li in lines.size():
-			lines[li] = s(lines[li])
+			var le := s(lines[li])
+			if _done(lines[li], le):
+				done_n += 1
+			lines[li] = le
+		if done_n < lines.size() and (lang != "ja" or done_n == 0):   # 日文看不出剩下的汉字是没译还是本来就这么写：有一行已经译好，就是几段各自成句的，不再粘
+			var mid := String.chr(0x30fb)
+			var rm0 := record_missing
+			record_missing = false   # 试拼出来的串查不到不算缺译（不然 missing 里全是两行粘在一起的假条目）
+			for j0 in joins:
+				var je := s(j0)
+				if je.replace(mid, "·") != j0.replace(mid, "·") and _done(j0, je):   # 只有中点换了写法的不算变
+					record_missing = rm0
+					return je
+			record_missing = rm0
 		return "\n".join(lines)
 	# 「触发：<整句线索>」：冒号前后各自整串查得到就先这么拆（不然下面的括号 / 逗号规则会把整句线索拆碎）
 	var c0 := text.find("：")
@@ -384,6 +399,11 @@ static func _split_fallback(text: String) -> String:
 	return text
 
 
+## 这一段算不算译全了：没有汉字就算。日文自己也用汉字，只能看有没有变，或者原本就是日文
+static func _done(src: String, out: String) -> bool:
+	return _cjk.search(out) == null or (lang == "ja" and (out != src or _is_kana_text(src)))
+
+
 ## 韩文按词断行（docs/276 §14）：直接 draw_multiline_string 的地方（开机提示）用。韩文时去掉 BREAK_GRAPHEME_BOUND（它允许任意两字间断行），
 ## 并在韩文音节与紧挨的非空白字符间插词连接符 U+2060（同 UI.soft）；其他语言原样返回
 static func brk(flags: int) -> int:
@@ -413,6 +433,28 @@ static func hit(text: String) -> String:
 	if record_missing and t != text and t != "":
 		_outs[t] = true
 	return t if t != text and t != "" else ""
+
+
+## 几个名字 / 短句拼一串：先各自译再拼。拼好的「A、B」整串查不到，套进模板会留中文（docs/276 §14）；中文与 zh.join 逐字相同
+static func list(items: Array, zh := "、") -> String:
+	if lang == "zh":
+		return zh.join(items)
+	var sep: String = ({"，": "、"} if lang == "ja" else {"、": ", ", "，": ", ", "；": "; "}).get(zh, zh)
+	return sep.join(items.map(func(x): return s(str(x))))
+
+
+## 「标签：内容」：标签带着冒号单独译，再接已经译好的内容；英 / 韩文冒号后补一个空格（译表里的标签不带尾空格）。
+## 整行交给 s() 会先撞上「新%s」这类模板，标签只译一半（docs/449 §10）；中文就是原样相接
+static func label(lab: String, body: String) -> String:
+	var l := s(lab)
+	return l + (" " if (lang == "en" or lang == "ko") and not l.ends_with(" ") else "") + body
+
+
+## 说明末尾再接一句已经译好的话（「；攻击范围 +6%」）：外文说明自带句号的先去掉，免得「.;」「。；」连着；中文就是原样相接
+static func tail(desc: String, extra: String) -> String:
+	if lang != "zh" and extra != "" and extra[0] in ["；", ";", "、"]:
+		desc = desc.strip_edges(false, true).trim_suffix(".").trim_suffix("。")
+	return desc + extra
 
 
 ## 定宽格子用的短版（short:<原文>），没有短版就同 s()

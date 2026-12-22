@@ -56,6 +56,8 @@ func boss_step(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 			p.coma = false
 			e.invuln = false
 			p.invuln = false
+			for b in [e, p]:
+				b.vis_down = g.t - float(b.get("vis_t0", g.t))   # 已经躺下多久：死亡帧条从这里接着播，不再站起来倒一遍（combat.kill，纯画面）
 			g.combat.kill(e)
 			g.combat.kill(p)
 			g.vfx.show_banner("接潮双体 同时倒下")

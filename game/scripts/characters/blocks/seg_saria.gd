@@ -164,6 +164,12 @@ static func _h4_pillars_raise(o, pc: Dictionary, c: Vector2) -> void:
 	_h3_sfx(o, "hit", -2.0, 1.25)
 
 
+## 离队：立着的晶柱环也碎掉（三技能的晶柱槽由 SkillLifecycle.cancel → _h4_slots_end 收）；图鉴演示不播
+static func h4_leave(o) -> void:
+	if o.g.demo_op == "" and o.hw.has("sa") and not o.hw.sa.crystals.is_empty():
+		_h4_pillars_break(o, o.hw.sa.crystals)
+
+
 static func _h4_pillars_break(o, cr: Dictionary) -> void:
 	var g = o.g
 	_FXR.ev(o, "sa_pbreak", {"posts": cr.posts, "small": float(cr.b.get("pr", 14.0)) <= 12.0})   # 转平面（docs/269）：只画
@@ -254,6 +260,8 @@ static func _h4sa_tick(o, sa: Dictionary, dt: float) -> void:
 				sa.shatter_t = float(cs.get("every", 1.2))
 	else:
 		sa.pillars.clear()
+		if not sa.slots.is_empty():
+			_h4_slots_wind(o, sa, dt)
 		# 碎晶（平时）：每 every 秒击碎一枚环绕钙晶，碎片飞向附近敌人，regrow 秒后重新长出
 		if not shb.is_empty() and orb_n > 0:
 			sa.shatter_t = float(sa.shatter_t) - dt
@@ -834,13 +842,37 @@ static func _h4_slots_tick(o, sa: Dictionary, cb: Dictionary, dt: float) -> void
 					sl.life = 9.0
 
 
-## 技能结束 / 队长离队：立着的晶柱一起碎掉
-static func _h4_slots_end(o, sa: Dictionary) -> void:
-	var g = o.g
+## 钙质化自然结束：还立着的晶柱一起碎（只画，不击退不眩晕），碎完清掉。
+## SkillLifecycle 的收尾回调只在离队时调，10-29 起十根晶柱会一直留在地图上，直到下次放 S3 或离队（docs/449 §5）
+static func _h4_slots_wind(o, sa: Dictionary, dt: float) -> void:
+	var busy := false
 	for sl in sa.slots:
 		if int(sl.st) <= 1:
-			if not o.spawn_fx_sprite("fx_saria_pillar_break", (sl.pos as Vector2) + Vector2(0, -30), g.PX):
-				o.spawn_fx_sprite("fx_rock_burst", sl.pos, g.PX * 0.7, 0.0, false, false, Color(1.3, 1.0, 0.6))
+			sl.st = 2
+			sl.t = 0.0
+			_FXR.ev(o, "sa_slot", {"at": sl.pos})
+			busy = true
+		elif int(sl.st) == 2:
+			sl.t = float(sl.t) + dt
+			busy = busy or float(sl.t) < SLOT_BREAK
+	if not busy:
+		sa.slots = []
+
+
+## 离队（SkillLifecycle.cancel，这时人还没移出编队）：立着的晶柱一起碎掉。转平面时碎裂是按晶柱槽状态画的，槽跟着人一起没了就没人画，
+## 所以把位置交给特效层自己播完（docs/449 §10）；图鉴演示每段重建干员，不播离场画面（同 squad._leave_fx）
+static func _h4_slots_end(o, sa: Dictionary) -> void:
+	var g = o.g
+	var gone: Array = []
+	for k in sa.slots.size():
+		var sl: Dictionary = sa.slots[k]
+		if int(sl.st) > 2 or float(sl.t) < 0.0:   # 碎完空着的、还没冒头的
+			continue
+		gone.append([sl.pos, k, sl.flip, float(sl.t) if int(sl.st) == 2 else 0.0])
+		if int(sl.st) <= 1 and not o.spawn_fx_sprite("fx_saria_pillar_break", (sl.pos as Vector2) + Vector2(0, -30), g.PX):
+			o.spawn_fx_sprite("fx_rock_burst", sl.pos, g.PX * 0.7, 0.0, false, false, Color(1.3, 1.0, 0.6))
+	if not gone.is_empty() and g.demo_op == "":
+		_FXR.ev(o, "sa_slotend", {"sl": gone})
 	sa.slots = []
 	sa.pillars.clear()
 

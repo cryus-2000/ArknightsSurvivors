@@ -6,7 +6,12 @@ static var n_sub := 0   # 三角形提交次数（--prof 按世界绘制分段�
 ## canvas_item_add_triangle_array 提交（Godot 4 只合批贴图矩形，每个 draw_circle / draw_arc 都是一次绘制调用）。
 ## 层序：画贴图（draw_texture_rect_region、干员的 draw_spr / draw_sprite_at 等）之前先 flush，所以「底圈 → 贴图 → 盖圈」照旧叠放。
 ## 不同：批里没有抗锯齿（干员这里本来都没开）；宽度 ≤ 0 的细线按 1 像素画
-var g
+var g:
+	set(v):
+		g = v
+		_ci = v if v is CanvasItem else null
+var _ci: CanvasItem = null   # 带类型的 g：原生调用不走动态分派
+var _game                    # 建的时候那个 g（对局）；g 会临时换成顶层画布，开关从这里读
 var active := false
 var xf := Transform2D.IDENTITY    # 当前 draw_set_transform（合批时只记下，不下发）
 var _gxf := Transform2D.IDENTITY  # 已经下发给 g 的变换
@@ -26,6 +31,14 @@ static var _fans := {}     # 段数 -> 单位扇形三角形表（圆心 + 第 q
 static var _adirs := {}    # 点数 -> 整圈弧（0 → TAU）的单位方向（算式同 _arc）
 static var _rings := {}    # Vector3(点数, 内半径, 外半径) -> 整圈弧以原点为心的三角形表（c + 表 = 旧写法的 c + d × r）
 static var _cbuf := {}     # 顶点数 -> 填色临时数组
+## 实心矩形直交（docs/449，OPT_PXNAT）：转平面特效大多是逐个美术像素的 2×2 小矩形，每格展开成六个顶点要过四层函数（约 1.5 微秒），
+## 引擎自己的矩形命令一次原生调用（约 0.15 微秒）且连着的矩形本来就合成一次绘制。批里没有攒着的三角形就直接交；有的话先接着攒，
+## 连着来满 RUN 个再提交、后面改走原生（小图形夹杂时不多断批）。先后次序不变
+const RUN := 12
+var _nat := false                                # 这一阶段走不走原生（begin 时定）
+var _rn := 0                                     # 有三角形攒着时，连着来的实心矩形个数
+var _in := Color(-9.0, 0.0, 0.0, 0.0)            # 上一次调色的原色（同色连着来不重算）
+var _out := Color()
 
 
 ## 降噪 / 主次分层：透明度乘 amul、颜色往同亮度灰拉 dsat（亮度按 Rec.709）
@@ -36,6 +49,7 @@ func set_mod(a: float, d: float, b := 1.0, t := 0.0) -> void:
 	boost = b
 	tint = t
 	mod_on = a < 1.0 or d > 0.0 or absf(b - 1.0) > 0.001 or t > 0.0
+	_in = Color(-9.0, 0.0, 0.0, 0.0)
 
 
 const LEAD_TINT := Color(1.0, 0.78, 0.42)
@@ -52,7 +66,37 @@ func _dim(c: Color) -> Color:
 	return c
 
 
+## 整组颜色按当前调色算一遍（逐格特效先调好色板，再逐格直画）
+func pal(cols: Array) -> Array:
+	return cols.map(_dim) if mod_on else cols
+
+
+## 逐格特效直画：提交攒着的三角形，返回可以直接 draw_rect 的原生画布；颜色要先过 pal()。
+## 返回 null = 现在不能直画（量测静音 / 对照旧写法），调用方走原来逐格的写法
+func native() -> CanvasItem:
+	if not active:
+		return null if mute else _ci
+	if mute or not _nat or xf != Transform2D.IDENTITY:
+		return null
+	_to_native()
+	return _ci
+
+
+func _to_native() -> void:
+	if not _pts.is_empty():
+		flush()
+	elif _gxf != Transform2D.IDENTITY:
+		g.draw_set_transform_matrix(Transform2D.IDENTITY)
+		_gxf = Transform2D.IDENTITY
+
+
+func _old() -> bool:
+	var o = _game.get("opt_old")
+	return o != null and (int(o) & 281474976710656) != 0   # Game.OPT_PXNAT
+
+
 func _init(game) -> void:
+	_game = game
 	g = game
 
 
@@ -61,6 +105,8 @@ func begin() -> void:
 		var cfg = g.get_node_or_null("/root/Cfg") if g is Node and g.is_inside_tree() else null   # 不直接写自动加载：-s 契约测试编译链会带进本脚本（11-07 Codex 后期优化合入后 core 编译失败）
 		_off = 1 if cfg != null and cfg.dev_args().has("--nobatch") else 0   # 对照测量：--nobatch 关掉合批，逐条画（与改动前相同）
 	active = _off == 0
+	_nat = _ci != null and not _old()
+	_rn = 0
 	xf = Transform2D.IDENTITY
 	_gxf = Transform2D.IDENTITY
 
@@ -76,6 +122,7 @@ func end() -> void:
 
 ## 把攒下的三角形提交（提交时画布变换回到单位矩阵：顶点已是世界坐标）
 func flush() -> void:
+	_rn = 0
 	if _pts.is_empty():
 		return
 	if _gxf != Transform2D.IDENTITY:
@@ -125,8 +172,33 @@ func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32A
 		var i: int = idx[k]
 		q[k] = pts[i]
 		qc[k] = cols[0] if solid else cols[i]
+	_rn = 0
 	_pts.append_array(q)
 	_cols.append_array(qc)
+
+
+## 存好的整块网格（docs/449 §11）：先交前面攒的三角形，再原样交引擎——顶点留在显存里，不用每帧重算、重传。提亮和透明度走 modulate；
+## 去饱和 / 暖色偏移要逐色换算，这时 mesh_ok() 为假，调用方照旧逐点画
+func mesh_ok() -> bool:
+	return _ci != null and dsat <= 0.0 and tint <= 0.0 and xf == Transform2D.IDENTITY
+
+
+func put_mesh(m: Mesh, at: Transform2D, a := 1.0) -> void:
+	if mute or m == null:
+		return
+	_to_native()
+	n_sub += 1   # --prof 提交计数（docs/444）
+	_ci.draw_mesh(m, null, at, Color(boost, boost, boost, a * amul))
+
+
+## 已经剖分好的一块贴图多边形，整块一色：同 draw_colored_polygon，省掉引擎每帧重新剖分（docs/449 §12）。前提也是 mesh_ok()
+func put_poly(idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D, col: Color) -> void:
+	if mute:
+		return
+	_to_native()
+	n_sub += 1   # --prof 提交计数（docs/444）
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, pts, PackedColorArray([_dim(col) if mod_on else col]), uv,
+		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 
 ## 直接往 g 上画之前：先提交几何，再把当前变换下发给 g（批外的贴图 / UI 画法与原来同样处在这个变换下）
@@ -252,10 +324,11 @@ func draw_colored_polygon(points: PackedVector2Array, col: Color, uvs := PackedV
 
 ## 已展开的实心矩形（每 6 点一个，点序同 _quad：p0 p1 p2 p0 p2 p3；cols 逐点）：合批时整组接到批尾，与逐个 draw_rect 同结果（docs/287 §3 ④）。
 ## 只在合批中（active）用；调用方在批外照旧逐个 draw_rect
-func add_quads(pts: PackedVector2Array, cols: PackedColorArray) -> void:
+func add_quads(pts: PackedVector2Array, cols: PackedColorArray, dimmed_in := false) -> void:   # dimmed_in：颜色已经过 pal() 调好
 	if mute:
 		return
-	if mod_on:
+	_rn = 0
+	if mod_on and not dimmed_in:
 		cols = cols.duplicate()
 		var previous := Color()
 		var dimmed := Color()
@@ -270,13 +343,39 @@ func add_quads(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 	_cols.append_array(cols)
 
 
+## 现成的单色三角形（世界坐标、三点一个，颜色已经过 pal()）：整组接到批尾
+func add_solid(pts: PackedVector2Array, col: Color) -> void:
+	if mute or pts.is_empty():
+		return
+	_rn = 0
+	_pts.append_array(pts if xf == Transform2D.IDENTITY else xf * pts)
+	var c := PackedColorArray()   # 不走 _fill 的按顶点数缓存：图案大小各不相同，会越攒越多
+	c.resize(pts.size())
+	c.fill(col)
+	_cols.append_array(c)
+
+
 func draw_rect(rect: Rect2, col: Color, filled := true, width := -1.0, aa := false) -> void:
 	if mute:
 		return
 	if mod_on:
-		col = _dim(col)
+		if col != _in:
+			_in = col
+			_out = _dim(col)
+		col = _out
 	if not active:
 		g.draw_rect(rect, col, filled, width, aa)
+		return
+	if filled and _nat and xf == Transform2D.IDENTITY:   # 带变换的照旧进批：直交要把变换下发给 g，后面没 sync 就直接画的代码会跟着歪
+		if _pts.is_empty() or _rn >= RUN:
+			_to_native()
+			_ci.draw_rect(rect, col)
+			return
+		var n: int = _rn + 1
+		var e := rect.end
+		_pts.append_array(PackedVector2Array([rect.position, Vector2(e.x, rect.position.y), e, rect.position, e, Vector2(rect.position.x, e.y)]))
+		_fill(6, col)
+		_rn = n
 		return
 	var p0 := rect.position
 	var p1 := rect.position + Vector2(rect.size.x, 0.0)
@@ -377,6 +476,7 @@ func _arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, width:
 # ---------------------------------------------------------------- 合批几何（docs/50 §14 OPT_CV）
 
 func _fill(n: int, col: Color) -> void:
+	_rn = 0
 	var c: PackedColorArray = _cbuf.get(n, PackedColorArray())
 	if c.size() != n:
 		c.resize(n)

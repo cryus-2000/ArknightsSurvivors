@@ -12,6 +12,8 @@ const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（doc
 const Bal = preload("res://scripts/core/balance.gd")
 const CUE = preload("res://scripts/render/fx_pxplane_cue.gd")   # 成长节点提示（docs/310）
 const MI = preload("res://scripts/render/melee_impact.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
+const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const C := [Color("#0d1a2e"), Color("#182f51"), Color("#294a78"), Color("#3a65a0"), Color("#4c80c7"), Color("#8bacdb"), Color("#c9d9ee"), Color("#ffffff")]   # OP.gladiia 7 阶 + 压底
 const CH := [Color("#243246"), Color("#5c7090"), Color("#8798b3"), Color("#dbe2ec"), Color("#f6f8fb")]   # 链：OP.gladiia_tide 冷灰蓝
 const ACC := Color("#b3a8ee")   # 精二点缀深渊紫（OP.gladiia_abyss）
@@ -243,9 +245,52 @@ const PART_ZIP := 0.25    # 从脚边掀到目标处用的时间（拉链）
 const PART_LIFE := 0.7    # 每一处浪从掀起到塌完
 
 
-## 一段翻卷浪（两侧）：u = 这一处的局部时刻（按离她的距离依次推迟）
+## 一批格子交给引擎：p 左上角、c 颜色（颜色先过 _tone）。没有能直画的画布时逐格画
+static func _put(r, ci, nc: CanvasItem, p: PackedVector2Array, c: PackedColorArray) -> void:
+	if nc != null:
+		PxCells.quads(nc.get_canvas_item(), p if r.g.optical_lo else PxCells._grid(p, 2.0), c, 2.0)
+		return
+	for i in p.size():
+		r._px(ci, p[i], c[i])
+
+
+static func _tone(r, ci, nc: CanvasItem, cols: Array) -> Array:
+	return cols if nc == null else r._pal(ci, cols)
+
+
+## 一段翻卷浪（两侧）：u = 这一处的局部时刻（按离她的距离依次推迟）。整段攒成一批格子（docs/449 §12，后期每帧 250 列上下）：
+## 每列的位置 / 高度 / 空隙只跟沿线距离有关，掀到这一段时算一次记在件上；浪身各格的位置是「几格高」那张表的一次变换
 static func _draw_part(r, ci, it: Dictionary) -> void:
-	var g = r.g
+	var age: float = r.g.t - float(it.t0)
+	if age < PART_ZIP * (float(it.s0) / maxf(1.0, float(it.L))):   # 还没掀到这一段
+		return
+	var cs = it.get("_cols")
+	if cs == null:
+		cs = _part_cols(it)
+		it["_cols"] = cs
+	var nc: CanvasItem = r._nc(ci)
+	var P: Array = _tone(r, ci, nc, WAVE)
+	if r._gl_bc.is_empty() or r._gl_bc[0] != P:   # 几格高 → 浪身底色，调色没变就一直用
+		r._gl_bc = [P, {}]
+	var tier: int = int(it.tier)
+	var p := PackedVector2Array()
+	var c := PackedColorArray()
+	for w in cs:
+		var u: float = age - float(w[0])
+		if u < 0.0 or u >= PART_LIFE:
+			continue
+		u -= float(w[1])
+		if u >= 0.0:
+			_wave_col(r, P, r._gl_bc[1], p, c, w, u, tier)
+	_put(r, ci, nc, p, c)
+
+
+const WAVE := [Color("#294a78"), Color("#4c80c7"), Color("#6ec6d8"), Color("#c9d9ee"), Color("#7a6cc8"), Color("#8bacdb"), Color("#ffffff"), Color("#b3a8ee")]   # C[2] C[4] CYAN C[6] ACC2 C[5] C[7] ACC
+
+## 这一段里每一列不随时间变的量：[推迟, 层推迟, 位置, 朝外方向, 高度, 散布种子, 有没有浪舌]，精二多一项（_wave_col 补）：透深渊紫的格子。
+## 沿钩线每步一列，每层两侧；空隙成段（中间被拉的怪看得见），浪高沿钩线缓缓起伏（不成梳齿）
+static func _part_cols(it: Dictionary) -> Array:
+	var out: Array = []
 	var tier: int = int(it.tier)
 	var a: Vector2 = it.a
 	var d: Vector2 = it.d
@@ -254,61 +299,101 @@ static func _draw_part(r, ci, it: Dictionary) -> void:
 	var hmax: float = [10.0, 13.0, 17.0][tier]
 	var s: float = float(it.s0)
 	while s < float(it.s1):
-		var u: float = g.t - float(it.t0) - PART_ZIP * (s / maxf(1.0, L))
-		if u >= 0.0 and u < PART_LIFE:
-			var taper: float = clampf((s - 28.0) / 30.0, 0.0, 1.0) * clampf((L - 8.0 - s) / 24.0, 0.0, 1.0)
-			for layer in (2 if tier >= 2 else 1):
-				var lu: float = u - 0.06 * float(layer)
-				if lu < 0.0:
+		var taper: float = clampf((s - 28.0) / 30.0, 0.0, 1.0) * clampf((L - 8.0 - s) / 24.0, 0.0, 1.0)
+		for layer in (2 if tier >= 2 else 1):
+			for sg in [-1.0, 1.0]:
+				var gv: float = _vn(s / 14.0 + sg * 1.7 + float(layer) * 3.1)
+				if gv < 0.3:
 					continue
-				for sg in [-1.0, 1.0]:
-					var gv: float = _vn(s / 14.0 + sg * 1.7 + float(layer) * 3.1)
-					if gv < 0.3:   # 空隙（成段，中间被拉的怪看得见）
-						continue
-					var hs: float = _vn(s / 9.0 + sg * 3.0 + float(layer))   # 浪高沿钩线缓缓起伏（不成梳齿）
-					var off: float = 14.0 + 8.0 * float(layer)
-					var bp: Vector2 = a + d * s + nrm * sg * off * (1.0 + 0.12 * hs)
-					var hl: float = hmax * (1.0 - 0.45 * float(layer))
-					_wave_col(r, ci, bp, nrm * sg, lu, hl * (0.6 + 0.4 * hs) * (0.4 + 0.6 * taper) * clampf((gv - 0.3) / 0.08, 0.3, 1.0), tier, s + sg * 31.0 + float(layer) * 7.0, gv > 0.36)
+				var hs: float = _vn(s / 9.0 + sg * 3.0 + float(layer))
+				var off: float = 14.0 + 8.0 * float(layer)
+				var bp: Vector2 = a + d * s + nrm * sg * off * (1.0 + 0.12 * hs)
+				var hl: float = hmax * (1.0 - 0.45 * float(layer))
+				out.append([PART_ZIP * (s / maxf(1.0, L)), 0.06 * float(layer), bp, nrm * sg,
+					hl * (0.6 + 0.4 * hs) * (0.4 + 0.6 * taper) * clampf((gv - 0.3) / 0.08, 0.3, 1.0), s + sg * 31.0 + float(layer) * 7.0, gv > 0.36])
 		s += 2.0
+	return out
 
 
-## 翻卷浪的一列：0.1 秒掀起 → 浪身外倾、浪顶卷出白色浪舌 → 0.32 秒起浪舌碎成水沫甩出水滴 → 0.45–0.7 秒塌下
-static func _wave_col(r, ci, bp: Vector2, out: Vector2, u: float, H: float, tier: int, sd: float, tongue := true) -> void:
+## 浪身 hp 格高时各格的样子：[(kz², z)……, 底色号, 海流纹从第几格, 到第几格, 能透深渊紫的格子（按位）]，kz = z / hp
+static var _body := {}
+
+static func _body_of(hp: int) -> Array:
+	var e = _body.get(hp)
+	if e == null:
+		e = [PackedVector2Array(), PackedByteArray(), hp, 0, 0]
+		for z in hp + 1:
+			var kz: float = float(z) / float(hp)
+			e[0].append(Vector2(kz * kz, z))
+			e[1].append(0 if kz < 0.3 else (1 if kz < 0.6 else (2 if kz < 0.85 else 3)))
+			if kz > 0.2 and kz < 0.8:
+				e[2] = mini(e[2], z)
+				e[3] = z + 1
+				if kz > 0.25 and kz < 0.6:
+					e[4] |= 1 << z
+		_body[hp] = e
+	return e
+
+
+## 翻卷浪的一列（格子接到 p / c 后面）：0.1 秒掀起 → 浪身外倾、浪顶卷出白色浪舌 → 0.32 秒起浪舌碎成水沫甩出水滴 → 0.45–0.7 秒塌下。
+## P = 调好色的 WAVE，base = 几格高 → 底色，w = _part_cols 的一列
+static func _wave_col(r, P: Array, base: Dictionary, p: PackedVector2Array, c: PackedColorArray, w: Array, u: float, tier: int) -> void:
+	var bp: Vector2 = w[2]
+	var out: Vector2 = w[3]
+	var H: float = w[4]
+	var sd: float = w[5]
 	var rise: float = 1.0 - pow(1.0 - clampf(u / 0.1, 0.0, 1.0), 3.0)
 	var fall: float = clampf((u - 0.45) / 0.25, 0.0, 1.0)
 	var curl: float = clampf(u / 0.3, 0.0, 1.0)
-	var h: float = H * rise * (1.0 - fall)
-	var hp: int = int(round(h))
+	var hp: int = int(round(H * rise * (1.0 - fall)))
 	if hp >= 1:
-		for z in hp + 1:
-			var kz: float = float(z) / maxf(1.0, float(hp))
-			var c: Color = C[2] if kz < 0.3 else (C[4] if kz < 0.6 else (CYAN if kz < 0.85 else C[6]))
-			if tier >= 2 and kz > 0.25 and kz < 0.6 and _h(sd * 0.7 + float(z) * 1.3) > 0.55:
-				c = ACC2   # 精二：浪身里透出深渊紫
-			if kz > 0.2 and kz < 0.8 and _h(sd * 0.3 + float(z) * 0.9 + u * 15.0) > 0.86:
-				c = C[5]   # 少量海流纹
-			var lean: Vector2 = out * (kz * kz * 4.0 * curl)
-			r._px(ci, bp + lean + Vector2(0, -2.0 * float(z)), c)
+		var b: Array = _body_of(hp)
+		var bc = base.get(hp)
+		if bc == null:
+			bc = PackedColorArray()
+			for k in b[1]:
+				bc.append(P[k])
+			base[hp] = bc
+		var at: int = c.size()
+		p.append_array(Transform2D(out * (4.0 * curl), Vector2(0.0, -2.0), bp) * (b[0] as PackedVector2Array))
+		c.append_array(bc)
+		var vm := 0
+		if tier >= 2:   # 精二：浪身里透出深渊紫。哪几格只跟这一列有关，掀起来时算一次
+			if w.size() < 8:
+				for z in range(1, int(H * 0.6) + 2):
+					vm |= int(fposmod(sin((sd * 0.7 + float(z) * 1.3) * 12.9898 + 78.233) * 43758.5453, 1.0) > 0.55) << z
+				w.append(vm)
+			vm = int(w[7]) & int(b[4])
+		var fl: float = sd * 0.3 + u * 15.0
+		for z in range(b[2], b[3]):
+			if fposmod(sin((fl + float(z) * 0.9) * 12.9898 + 78.233) * 43758.5453, 1.0) > 0.86:
+				c[at + z] = P[5]   # 少量海流纹
+			elif vm >> z & 1:
+				c[at + z] = P[4]
 		# 浪舌：浪顶往外卷出 2–3 格白，再往下垂一格
-		if tongue and curl > 0.3 and u < 0.36:   # 空隙边上不画（免得孤零零一根竖白）；朝镜头 / 背镜头的浪舌压短
+		if w[6] and curl > 0.3 and u < 0.36:   # 空隙边上不画（免得孤零零一根竖白）；朝镜头 / 背镜头的浪舌压短
 			var top: Vector2 = bp + out * (4.0 * curl) + Vector2(0, -2.0 * float(hp))
 			var tl: int = (1 if absf(out.y) > 0.7 else 2) + int(_h(sd) * 2.0)
 			for q in tl:
-				r._px(ci, top + out * 2.0 * float(q + 1), C[7])
-			r._px(ci, top + out * 2.0 * float(tl) + Vector2(0, 2), C[6])
+				p.append(top + out * 2.0 * float(q + 1))
+				c.append(P[6])
+			p.append(top + out * 2.0 * float(tl) + Vector2(0, 2))
+			c.append(P[3])
 			if _h(sd * 1.9 + floorf(u * 15.0)) > 0.72:   # 浪尖细碎亮光
 				r._glow(top + out * 2.0, C[7])
-				r._px(ci, top + out * 2.0 + Vector2(0, -2), C[7])
+				p.append(top + out * 2.0 + Vector2(0, -2))
+				c.append(P[6])
 	# 浪舌碎成水沫、甩出成团水滴（有重力）
 	if u > 0.32 and u < 0.62 and _h(sd * 0.57) > 0.4:
 		var v: float = u - 0.32
 		var dp: Vector2 = bp + out * (8.0 + 70.0 * v) + Vector2(0, -2.0 * H * 0.85 - 40.0 * v + 420.0 * v * v)
 		if dp.y < bp.y:
-			var dc: Color = ACC if tier >= 2 and _h(sd * 2.3) > 0.7 else C[6]
-			r._px(ci, dp, dc)
+			p.append(dp)
+			c.append(P[7] if tier >= 2 and _h(sd * 2.3) > 0.7 else P[3])
 			if _h(sd * 3.1) > 0.5:
-				r._px(ci, dp + Vector2(2, 0), C[5])
+				p.append(dp + Vector2(2, 0))
+				c.append(P[5])
+
 
 # ================================================================ 绘制
 
@@ -317,6 +402,7 @@ static func floor_layer(r, o) -> void:
 	var cv = o.cv
 	var g = r.g
 	var id: String = str(o.id)
+	r._gl_old.clear()
 	if o.skill_active_left(1) > 0.0:
 		r._draw_strip(cv, "gl_s2aura_e%d_gd" % maxi(r.tier(o), 1), r.frame_of(0.0), r._snap(o.pos + Vector2(0, 2)), false, false)
 	# S3 龙卷的地面圈（s3open_gd / s3loop_gd）删去：docs/429 第 5 项，碎漩狂舞 = 龙卷 + 收尾小水爆
@@ -463,8 +549,8 @@ static func _draw_pop(r, ci, it: Dictionary) -> void:
 # ---------------------------------------------------------------- 运行时线状件
 
 ## 两点间逐美术像素的格点（2 世界像素一格）
-static func _line(a: Vector2, b: Vector2) -> Array:
-	var out: Array = []
+static func _line(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
 	var n: int = int(ceilf(maxf(absf(b.x - a.x), absf(b.y - a.y)) / 2.0))
 	var last := Vector2.INF
 	for i in n + 1:
@@ -489,6 +575,10 @@ static func _draw_hooks(r, o, cv) -> void:
 	if not o.hw.has("hooks") or o.pos == Vector2.INF:
 		return
 	var s2: bool = o.skill_active_left(1) > 0.0
+	var nc: CanvasItem = r._nc(cv)
+	var K: Array = _tone(r, cv, nc, LINK)
+	var q := PackedVector2Array()
+	var c := PackedColorArray()
 	for hk in o.hw.hooks:
 		var b: Dictionary = hk.b
 		var heavy: bool = str(b.get("src", "")) == "大洋裂断"
@@ -497,41 +587,44 @@ static func _draw_hooks(r, o, cv) -> void:
 		if o.def.has("native_motion") and str(hk.phase) == "fly":
 			p = hand.lerp(hk.to, clampf(float(hk.t) / maxf(float(hk.dur), 0.001), 0.0, 1.0)) + Vector2(0, -6)
 		var flash: bool = hk.has("_pxf") and int(floor(g.t * 15.0)) - int(floor(float(hk._pxf) * 15.0)) <= 0
-		chain(r, cv, hand, p, heavy, flash, s2)
+		_chain(r, K, q, c, hand, p, heavy, flash, s2)
 		if str(hk.phase) == "drag":
 			for dg in hk.drag:
 				if not dg.e.dead:
-					chain(r, cv, p, dg.e.pos + Vector2(0, -float(dg.e.r) * 0.5), false, false, s2)
+					_chain(r, K, q, c, p, dg.e.pos + Vector2(0, -float(dg.e.r) * 0.5), false, false, s2)
 		var dirv: Vector2 = ((hk.to as Vector2) - (hk.from as Vector2)).normalized()
-		head(r, cv, p, -dirv if str(hk.phase) == "drag" else dirv, heavy)
+		_head(r, K, q, c, p, -dirv if str(hk.phase) == "drag" else dirv, heavy)
+	_put(r, cv, nc, q, c)
 
 
-static func chain(r, cv, a: Vector2, b: Vector2, heavy: bool, flash: bool, s2: bool) -> void:
-	var pts: Array = _line(a, b)
+const LINK := [CH[0], CH[1], CH[2], CH[3], CH[4], ACC, C[4], C[5], C[6], C[7]]   # 链 5 阶、深渊紫、钩头 4 阶
+
+## 链 / 钩头的格子接到 q / col 后面；K = 调好色的 LINK
+static func _chain(r, K: Array, q: PackedVector2Array, col: PackedColorArray, a: Vector2, b: Vector2, heavy: bool, flash: bool, s2: bool) -> void:
+	var pts: PackedVector2Array = _line(a, b)
 	var dv: Vector2 = (b - a).normalized()
-	var nrm := Vector2(-dv.y, dv.x)
-	var off: Vector2 = ((nrm * 2.0) / 2.0).round() * 2.0
+	var off: Vector2 = Vector2(-dv.y, dv.x).round() * 2.0
 	for i in pts.size():
-		var q: Vector2 = pts[i]
-		var c: Color = CH[4] if flash else (CH[3] if i % 3 == 0 else CH[2])
-		if s2 and not flash and i % 6 == 3:
-			c = ACC
-		r._px(cv, q, c)
+		q.append(pts[i])
+		col.append(K[4] if flash else (K[5] if s2 and i % 6 == 3 else (K[3] if i % 3 == 0 else K[2])))
 		if heavy:
-			r._px(cv, q + off, CH[0] if not flash else CH[3])
+			q.append(pts[i] + off)
+			col.append(K[3] if flash else K[0])
 	if flash and pts.size() > 0:
 		r._glow(pts[pts.size() - 1], CH[4])
 
 
-static func head(r, cv, p: Vector2, dir: Vector2, heavy: bool) -> void:
+static func _head(r, K: Array, q: PackedVector2Array, col: PackedColorArray, p: Vector2, dir: Vector2, heavy: bool) -> void:
 	var L: int = 6 if heavy else 4
 	var bl: int = 4 if heavy else 3
 	for s in L + 1:
-		r._px(cv, p - dir * float(s) * 2.0, C[7] if s == 0 else C[6])
+		q.append(p - dir * float(s) * 2.0)
+		col.append(K[9] if s == 0 else K[8])
 	for sg in [-1.0, 1.0]:
 		var bd: Vector2 = (-dir).rotated(0.62 * sg)
 		for s in range(1, bl + 1):
-			r._px(cv, p + bd * float(s) * 2.0, C[5] if s < bl else C[4])
+			q.append(p + bd * float(s) * 2.0)
+			col.append(K[7] if s < bl else K[6])
 	r._glow(p, C[7])
 
 
@@ -565,53 +658,89 @@ static func _draw_wake(r, cv, it: Dictionary) -> void:
 
 
 static func _draw_trench(r, cv, it: Dictionary) -> void:
-	var g = r.g
-	var u: float = g.t - float(it.t0)
+	var n: int = maxi(0, ceili((float(it.L) - 8.0 - 28.0) / 2.0))
+	var hh = it.get("_hh")   # 每步 7 个散布值（只跟沿线距离有关），件出来时算一次（docs/449）
+	if hh == null:
+		hh = PackedFloat64Array()
+		for i in n:
+			var s0: float = 28.0 + 2.0 * float(i)
+			hh.append_array([_h(s0 * 0.41), _h(s0 * 0.9 - 5.0), _h(s0 * 1.7 - 1.0), _h(s0 * 1.3 - 9.0), _h(s0 * 0.9 + 5.0), _h(s0 * 1.7 + 1.0), _h(s0 * 1.3 + 9.0)])
+		it["_hh"] = hh
+	var nc: CanvasItem = r._nc(cv)
+	var P: Array = _tone(r, cv, nc, [C[0], C[5], C[2], ACC, C[6]])
+	var u: float = r.g.t - float(it.t0)
 	var gone: float = clampf((u - 0.45) / 0.55, 0.0, 1.0)
 	var tier: int = int(it.tier)
-	var a: Vector2 = it.a
 	var d: Vector2 = it.d
 	var nrm := Vector2(-d.y, d.x * SY).normalized()
 	var w: float = 8.0 + 6.0 * (1.0 - pow(1.0 - clampf(u / 0.15, 0.0, 1.0), 3.0))   # 两侧白沫往外推开（浪塌后外扩细涟漪删去，docs/429 第 5 项）
-	var s: float = 28.0
-	while s < float(it.L) - 8.0:
-		var base: Vector2 = a + d * s + Vector2(0, 2)
-		if _h(s * 0.41) > 0.2 + 0.8 * gone:
-			r._px(cv, base, C[0])
-		for sg in [-1.0, 1.0]:
-			var q: float = _h(s * 0.9 + sg * 5.0)
+	var p := PackedVector2Array()
+	var c := PackedColorArray()
+	for i in n:
+		var k: int = i * 7
+		var base: Vector2 = (it.a as Vector2) + d * (28.0 + 2.0 * float(i)) + Vector2(0, 2)
+		if hh[k] > 0.2 + 0.8 * gone:
+			p.append(base)
+			c.append(P[0])
+		for m in 2:
+			var sg: float = -1.0 if m == 0 else 1.0
+			var kk: int = k + 1 + m * 3
+			var q: float = hh[kk]
 			if q > 0.3 + 0.7 * gone:
-				var c: Color = C[5] if q > 0.6 else C[2]
-				if tier >= 2 and _h(s * 1.7 + sg) > 0.9:
-					c = ACC
-				r._px(cv, base + nrm * sg * w, c)
-			if tier >= 1 and _h(s * 1.3 + sg * 9.0) > 0.78 + 0.22 * gone:
-				r._px(cv, base + nrm * sg * (w + 3.0), C[6])
-		s += 2.0
+				p.append(base + nrm * sg * w)
+				c.append(P[3] if tier >= 2 and hh[kk + 1] > 0.9 else (P[1] if q > 0.6 else P[2]))
+			if tier >= 1 and hh[kk + 2] > 0.78 + 0.22 * gone:
+				p.append(base + nrm * sg * (w + 3.0))
+				c.append(P[4])
+	_put(r, cv, nc, p, c)
 
 
 ## 沉底的锁链（怒海，读 o.hw.glc，只读）：地上一道暗链（暗 / 中相间）+ 零星白沫；到期前 0.4 秒按噪声散
 static func _draw_sunk(r, cv, ch: Dictionary) -> void:
 	var a: Vector2 = (ch.a as Vector2) + Vector2(0, 2)
 	var c: Vector2 = (ch.c as Vector2) + Vector2(0, 2)
-	var gone: float = 0.0
-	if str(ch.phase) == "live":
-		gone = clampf(1.0 - (float(ch.life) - float(ch.t)) / 0.4, 0.0, 1.0)
-	else:
-		gone = 0.6
-	var pts: Array = _line(a, c)
-	for i in pts.size():
-		var hq: float = _h(float(i) * 0.53 + a.x * 0.01)
-		if hq < gone:
+	var live: bool = str(ch.phase) == "live"
+	var gone: float = clampf(1.0 - (float(ch.life) - float(ch.t)) / 0.4, 0.0, 1.0) if live else 0.6
+	# docs/310 §4.2：原来只有 #243246 / #5c7090 一像素暗链，地面上几乎看不见 → 链身提亮 + 上下亮青描边 + 每隔几节一个亮环扣
+	var cols: Array = [Color(CYAN, 0.85 * (1.0 - gone)), CH[3], CH[2], CH[1], C[6]]
+	if (gone == 0.0 or not live) and cv is BatchCanvas and cv.mesh_ok() and not (r.g.opt_old & r.g.OPT_PXNAT):   # 沉着不动、没在散的时候样子不变：存成网格；置位逐格画，给快检和 px_ab 比
+		var key: Array = [a, c, gone]
+		var m = r._gl_sm.get(key)
+		if m == null:
+			var q0: Array = _sunk_cells(a, c, gone, cols)
+			m = PxCells.mesh_of(q0[0], q0[1], 2.0)
+			if r._gl_sm.size() >= 8:
+				var k0 = r._gl_sm.keys()[0]
+				r._gl_old.append(r._gl_sm[k0])
+				r._gl_sm.erase(k0)
+			r._gl_sm[key] = m
+		cv.put_mesh(m, Transform2D.IDENTITY)
+		return
+	var nc: CanvasItem = r._nc(cv)
+	var q: Array = _sunk_cells(a, c, gone, _tone(r, cv, nc, cols))
+	_put(r, cv, nc, q[0], q[1])
+
+
+static func _sunk_cells(a: Vector2, c: Vector2, gone: float, P: Array) -> Array:
+	var p := PackedVector2Array()
+	var col := PackedColorArray()
+	var h0: float = a.x * 0.01
+	var i := -1
+	for q in _line(a, c):
+		i += 1
+		var hv: float = fposmod(sin((float(i) * 0.53 + h0) * 12.9898 + 78.233) * 43758.5453, 1.0)
+		if hv < gone:
 			continue
-		# docs/310 §4.2：原来只有 #243246 / #5c7090 一像素暗链，地面上几乎看不见 → 链身提亮 + 上下亮青描边 + 每隔几节一个亮环扣
-		var cy: Color = CYAN
-		cy.a = 0.85 * (1.0 - gone)
-		r._px(cv, pts[i] + Vector2(0, -2), cy)
-		r._px(cv, pts[i] + Vector2(0, 2), cy)
-		r._px(cv, pts[i], CH[3] if i % 4 == 0 else (CH[2] if i % 2 == 0 else CH[1]))
-		if hq > 0.86:
-			r._px(cv, pts[i] + Vector2(0, -4), C[6])
+		p.append(q + Vector2(0, -2))
+		p.append(q + Vector2(0, 2))
+		p.append(q)
+		col.append(P[0])
+		col.append(P[0])
+		col.append(P[1] if i % 4 == 0 else (P[2] if i % 2 == 0 else P[3]))
+		if hv > 0.86:
+			p.append(q + Vector2(0, -4))
+			col.append(P[4])
+	return [p, col]
 
 
 ## 连携「聚拢」：甩钩 0.14 秒（链头从她手里飞向每只）→ 拖 0.36 秒（链连着怪）→ 落地后链残留 0.5 秒按噪声散
@@ -619,17 +748,23 @@ static func _draw_lchain(r, o, cv, it: Dictionary) -> void:
 	var g = r.g
 	var u: float = g.t - float(it.t0)
 	var hand: Vector2 = o.pos + Vector2(0, -20)
+	var nc: CanvasItem = r._nc(cv)
+	var K: Array = _tone(r, cv, nc, LINK)
+	var q := PackedVector2Array()
+	var c := PackedColorArray()
 	for e in it.es:
 		if e.get("dead", false):
 			continue
 		var tgt: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.5)
 		var tip: Vector2 = hand.lerp(tgt, clampf(u / 0.14, 0.0, 1.0))
 		if u < 0.5:
-			chain(r, cv, hand, tip, false, u >= 0.14 and u < 0.2, false)
-			head(r, cv, tip, (tgt - hand).normalized() if u < 0.14 else (hand - tgt).normalized(), false)
+			_chain(r, K, q, c, hand, tip, false, u >= 0.14 and u < 0.2, false)
+			_head(r, K, q, c, tip, (tgt - hand).normalized() if u < 0.14 else (hand - tgt).normalized(), false)
 		else:
 			var gone: float = clampf((u - 0.5) / 0.5, 0.0, 1.0)
-			var pts: Array = _line(hand, tgt)
+			var pts: PackedVector2Array = _line(hand, tgt)
 			for i in pts.size():
 				if _h(float(i) * 0.61 + float(e.get("id", 0))) > gone:
-					r._px(cv, pts[i], CH[2] if i % 3 else CH[1])
+					q.append(pts[i])
+					c.append(K[2] if i % 3 else K[1])
+	_put(r, cv, nc, q, c)

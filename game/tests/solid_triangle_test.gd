@@ -4,10 +4,10 @@ const Batch = preload("res://scripts/characters/batch_canvas.gd")
 var failures := 0
 
 class BaselineQuads extends Batch:
-	func add_quads(pts: PackedVector2Array, cols: PackedColorArray) -> void:
+	func add_quads(pts: PackedVector2Array, cols: PackedColorArray, dimmed_in := false) -> void:
 		if mute:
 			return
-		if mod_on:
+		if mod_on and not dimmed_in:
 			cols = cols.duplicate()
 			for i in cols.size():
 				cols[i] = _dim(cols[i])

@@ -48,8 +48,6 @@ func pending() -> bool:
 	if st >= 2 and Bal.v("growth/visible_nodes", 0.0) > 0.0:
 		cur.team = load("res://scripts/characters/blocks/vis_nodes.gd").team_text(q.op)
 	hist.append({"t": snappedf(float(g.t), 0.01), "op": str(q.op.id), "stage": st})
-	if q.op.pos != Vector2.INF:
-		_burst(q.op, st)
 	var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null   # 核心契约测试不加载自动加载单例（同 link_bond.gd）
 	if sfx != null:
 		sfx.play("levelup", -2.0, 0.8 if st >= 2 else 0.95, 0.0)
@@ -102,15 +100,31 @@ func flash(o) -> float:
 	return k * (0.55 if _reduce() else 1.0)
 
 
-func _burst(o, st: int) -> void:
-	## 一次性光点上升（只用 vrng；不外扩环）
-	var c: Color = safe_col(o).lerp(Color.WHITE, 0.35)
-	for k in (18 if st >= 2 else 10):
-		o.fx({"kind": "mote", "pos": o.pos + Vector2(g.vrng.randf_range(-16, 16), g.vrng.randf_range(-6, 2)), "vel": Vector2(g.vrng.randf_range(-10, 10), -g.vrng.randf_range(70, 150)),
-			"life": g.vrng.randf_range(0.6, 1.0), "col": Color(c.r * 1.3, c.g * 1.3, c.b * 1.3), "sz": g.vrng.randf_range(1.6, 2.6), "keep": true})
+static func _h(i: int, k: int) -> float:
+	return fposmod(sin(float(i) * 12.9898 + float(k) * 78.233) * 43758.5453, 1.0)
 
 
 # ---------------------------------------------------------------- 绘制
+
+## 从脚下升起的本人颜色光点（精一 10 颗、精二 18 颗，docs/249 §2；squad.draw_skill_over 调，压在干员本体之上，不被挤在一起的队友挡住）：
+## 按时刻自己算、自己画，散布按序号哈希。原来挂在干员粒子列表上，转平面接管后那张列表整个不画，这层就丢了（docs/449 §5.1）
+func draw_over(cv) -> void:
+	if cur.is_empty() or cur.op.pos == Vector2.INF:
+		return
+	var p: Vector2 = cur.op.pos + Vector2(0, 4)
+	var c: Color = safe_col(cur.op)
+	var px: float = g.PX
+	for i in (18 if int(cur.stage) >= 2 else 10):
+		var t: float = cur.t - 0.25 * _h(i, 1)
+		var life: float = 0.6 + 0.4 * _h(i, 2)
+		if t <= 0.0 or t >= life:
+			continue
+		var q := Vector2((_h(i, 3) - 0.5) * 44.0 + (_h(i, 4) - 0.5) * 20.0 * t, -2.0 - (70.0 + 80.0 * _h(i, 5)) * t)
+		var big: bool = i % 2 == 0   # 大颗本人颜色，小颗偏白
+		var k: Color = c.lerp(Color.WHITE, 0.1 if big else 0.6)
+		k.a = minf(1.0, 2.0 * (1.0 - t / life))
+		cv.draw_rect(Rect2(((p + q) / px).round() * px, Vector2.ONE * px * (2.0 if big else 1.0)), k)
+
 
 ## 脚下光池（squad.draw_shadows，在影子之前）：常驻 + 时刻里的放大与光柱
 func draw_ground(o, cv) -> void:

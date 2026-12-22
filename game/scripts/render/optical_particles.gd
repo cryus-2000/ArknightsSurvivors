@@ -10,6 +10,7 @@ extends Node
 const A = preload("res://scripts/art.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Dc = preload("res://scripts/render/declutter.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")
 
@@ -185,7 +186,7 @@ func _meas(p: GPUParticles2D) -> void:
 	p.use_fixed_seed = true
 	p.seed = 9001 + _meas_seed
 	_meas_seed += 1
-	if Dc.dbg("nofriend"):
+	if Dc.dbg("nofriend") or Dc.dbg("noparts"):   # noparts：只藏显卡颗粒（新旧画法逐像素比对用，tools/probes/px_ab.py，docs/449）
 		p.self_modulate.a = 0.0
 
 
@@ -494,12 +495,21 @@ func step_trails(danger: Color, on: bool) -> void:
 			_tp_img.set_pixel(n, 0, Color(b.pos.x, b.pos.y, 0, 1))
 			_tc_img.set_pixel(n, 0, _bullet_col(b))
 			n += 1
+		var bb = g.world.bbv2 if g.world != null else null
+		var tail: bool = bb != null and bb._true_r   # render/bullet_true_r：重弹的曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
 		for b in g.ebullets:
 			if n >= TRAIL_PTS:
 				break
 			if b.life <= 0.0 or b.get("sfx_own", false):   # sfx_own：萨米专属弹体自带拖尾（themes/sami/mech/mech_fx，docs/401）
 				continue
-			_tp_img.set_pixel(n, 0, Color(b.pos.x, b.pos.y - 16.0, 0, 1))
+			var ep: Vector2 = b.pos
+			if tail:
+				var bk: float = bb.tail_of(b)
+				if bk > 0.0:
+					if not bb.pointed(b):
+						continue   # 圆的重弹走得慢，曳光缩成一小截戳在外面像引信：不出（弹尾的碎光点照旧）
+					ep -= (b.get("vel", Vector2.ZERO) as Vector2).normalized() * bk
+			_tp_img.set_pixel(n, 0, Color(ep.x, ep.y - 16.0, 0, 1))
 			_tc_img.set_pixel(n, 0, g.optical.eb_col(b) if g.optical != null else danger)   # Boss 弹危险色、杂兵弹敌弹色（docs/139 §7.3）
 			n += 1
 	trails.visible = n > 0
@@ -541,7 +551,7 @@ func fx_color(name: String) -> Color:
 func fx_burst(name: String, pos: Vector2, scale: float) -> void:
 	if not active or skill.is_empty() or name == "fx_death_dissolve" or _ab_half():
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Wall.ms() / 1000.0
 	if now - _skill_t < SKILL_GAP:
 		return
 	_skill_t = now
@@ -588,7 +598,7 @@ func tier_burst(pos: Vector2, col: Color, tier: int) -> void:
 	_tii[tier - 1] += 1
 	var a := 1.0
 	if pos.distance_to(g.ppos) < Bal.v("render/optical_local_r", 120.0):
-		var now := Time.get_ticks_msec() / 1000.0
+		var now := Wall.ms() / 1000.0
 		_near_load = _near_load * exp(-(now - _near_t) / 0.5) + tier * 0.34
 		_near_t = now
 		if _near_load > Bal.v("render/optical_local_bursts", 4.0) and not (tier >= 3 and LateRead2.on("light_share")):
@@ -603,7 +613,7 @@ func tier_burst(pos: Vector2, col: Color, tier: int) -> void:
 func hit_spark(pos: Vector2, col: Color) -> void:
 	if not active or sparks.is_empty() or _ab_half():
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := Wall.ms() / 1000.0
 	if now - _spark_t < SPARK_GAP:
 		return
 	_spark_t = now

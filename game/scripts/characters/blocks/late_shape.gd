@@ -13,6 +13,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const LANES := ["melee", "multi", "summon", "control"]
+const Loc = preload("res://scripts/core/loc.gd")
 const VisNodesL = preload("res://scripts/characters/blocks/vis_nodes.gd")   # docs/249：节点弹数走 op_summary
 const _FXR = preload("res://scripts/render/fx_recipe.gd")   # 转平面（docs/255）：流明的连锁弹射改画流明折光细光，只画
 
@@ -103,7 +104,7 @@ static func elite_text(o, level: int) -> String:
 			parts.append("控制时长 +%d%%" % int(round(kn("control_dur", 0.08) * w * 100.0)))
 		_:
 			return ""
-	return "\n形状：" + "，".join(parts)
+	return Loc.s("\n形状：") + Loc.list(parts, "，")
 
 
 static func _n(v: float) -> String:
@@ -193,6 +194,8 @@ static func on_hit(o, e: Dictionary, dmg: float, h) -> void:
 			_FXR.ev(o, "wd_splash", {"at": e.pos})   # 转平面（docs/274）：只画
 		elif str(o.id) == "skalter":
 			_FXR.ev(o, "splash", {"at": e.pos, "r": r})   # 转平面（docs/260）：浊心斯卡蒂溅射环，只画
+		else:
+			_splash_cue(o, e.pos, r)
 	if ch > 0:
 		var cur: Dictionary = e
 		var done := {e.id: true}
@@ -226,6 +229,23 @@ static func on_hit(o, e: Dictionary, dmg: float, h) -> void:
 			o.log_hit(_src(o, "连锁"), ["lshape"])
 			o.deal_damage(nx, d * (kn("boss_k", 1.0) if nx.boss else 1.0))
 			cur = nx
+
+
+## 没有专属扩散画面的干员（近战各人）：上面那道通用环从来不画（用户 10-13：攻击命中的圆圈不要，character.draw_pfx 跳过；转平面后整张列表也不画），
+## 买了「扩散」就没有任何反馈。改成六粒本人色碎火花从目标往外崩到判定半径，0.25 秒散掉，不画圈。
+## 同一拍（1/15 秒）全队最多 2 个：近战快攻叠在一起时不铺满地面。只画
+static var _sp_beat := -1
+static var _sp_n := 0
+
+static func _splash_cue(o, at: Vector2, r: float) -> void:
+	var b: int = int(float(o.g.t) * 15.0)
+	if b != _sp_beat:
+		_sp_beat = b
+		_sp_n = 0
+	if _sp_n >= 2:
+		return
+	_sp_n += 1
+	_FXR.ev(o, "node_cue", {"p": at, "shape": "burst", "r": r / 1.35, "r0": 8.0, "c": o.col(), "n": 6, "life": 0.25, "tag": "扩散"})   # burst 的火花最远飞到 r × 1.35
 
 
 static func _src(o, key: String) -> String:

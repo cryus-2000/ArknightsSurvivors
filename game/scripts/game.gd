@@ -561,8 +561,8 @@ const OPT_CPP := 131072   # 原生代码对照位（docs/101 §4.7 / B8）：置
 const OPT_HUDSQ := 524288   # HUD 编队栏：各干员 skill_hud() / portrait() 每帧取一次共用，每帧层不再算名字 / 精英标签；置位走旧写法（每帧取 2–3 次）。画面相同
 const OPT_HUDNC := 2097152   # HUD 块缓存（docs/126 §9.2）：置位时所有 HUD 块每帧画（同 --hudnocache），供 --optab 同局轮换量缓存的净收益。画面相同
 const OPT_PARA := 4194304   # 偏执狂二阶段「海嗣滴」弹：两个多边形进 TriBatch（Geometry2D 三角化后随批提交），不再每颗弹 tb_flush + 两次 draw_colored_polygon；置位走旧写法。画面相同（同一三角化）
-const OPT_SKDOM := 8388608   # 浊心斯卡蒂歌域笔触弧（fx_pxplane._sk_arc，docs/287 §3 ②）：角度 cos / sin 与粗细按节拍缓存；置位走旧写法（逐点重算）。画面逐位相同（--skdomtest）
-const OPT_SZAURA := 16777216   # 铃兰狐火光域（fx_pxplane_sz.draw_floor，docs/287 §3 ④）：展开好的像素矩形整组平移进批；置位走旧写法（逐像素 draw_rect）。画面逐位相同
+const OPT_SKDOM := 8388608   # 浊心斯卡蒂歌域笔触弧（fx_pxplane._sk_arc，docs/287 §3 ②）：角度 cos / sin 与粗细按节拍缓存；置位走旧写法（逐点重算），同时不用 OPT_SKMESH 存好的网格，量到的差里含网格省的那部分。两边都带 OPT_SKMESH | OPT_SKARC 再比才逐位相同（--skdomtest 也要带 OPT_SKARC）
+const OPT_SZAURA := 16777216   # 铃兰狐火光域（fx_pxplane_sz._put_ring，docs/449 §12）：圈平时两拍变一次，存成网格，没变的帧只平移；置位走最早的写法（逐像素 draw_rect），不是改前那版。画面相同
 const OPT_PXSTEP := 33554432   # 转平面条目清理（fx_pxplane._step，docs/287 §3 ⑤）：一帧只跑一次；置位走旧写法（每名干员每层都跑）。画面相同
 const OPT_WDFOG := 67108864   # 维什戴尔红色体积雾（fx_pxplane_wd，fx/wd_fog_v）：置位画 11-05 淡薄雾，供 --optab 同局轮换量雾的帧时净差。只改画面
 const OPT_SKPAT := 134217728   # 浊心斯卡蒂小图案（fx_pxplane._sk_pat：鱼 / 音符 / 上浮箭头，docs/287 §3 ⑧）：逐像素矩形展开成三角形缓存、一次提交；置位走旧写法（逐个 draw_rect）。画面相同
@@ -577,11 +577,17 @@ const OPT_MCHOLD := 137438953472  # 中期 Boss 弹显形期点环（render/mid_
 const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bullet_draw._draw_parts_pk，萨米弹余烬尾焰等，docs/50 §45）：方块顶点直写本地 Packed 数组、一次进批；置位走 _draw_parts_fast（逐个 tb.quad）。画面相同
 const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面代码（敌方标记：敌弹深色外描边 + 白芯、预警白芯；后期队友第二档）：置位走改前画法。只供 --optab 量净差
 const OPT_CUERING := 4398046511104   # 成长节点提示环（render/fx_pxplane_cue._ring，docs/443 §3）：方向表按格数缓存、同一层相邻两步吸附到同一格时只画一次；置位走旧写法（每步三格照画），同时关掉后期提示减量（late_fx_cue_cap / cue_sparks）。不透明时逐像素相同
-const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段。画面近似
+const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段，也不用 OPT_SKMESH 存好的网格。画面近似
 const OPT_FARAI := 17592186044416   # 屏幕外普通敌人隔帧决策（run/enemies.gd A 段，balance enemy/far_ai，docs/443 §2）：置位按关处理，供 --optab 同局量净差
 const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
 const OPT_NESTAURA := 70368744177664   # 巢穴光环像素环（render/world_aura_draw.draw_nest_auras → px_shape.ring_tb，docs/444）：方块写成三角形一批提交、角度表按 (seed, 段数) 缓存；置位走旧写法（逐块 draw_rect）。画面相同
 const OPT_MIREMERGE := 140737488355328   # 溟痕格合并提交（world/map._mire_group_*，docs/444）：互不重叠的相邻几片溟痕的内区 / 围边各合成一次三角形提交（原来每片两次）；置位走旧写法。画面相同
+const OPT_PXNAT := 281474976710656   # 逐格像素特效（docs/449）：合批画布的实心矩形在批空着时直接交引擎原生矩形、不再逐格展开成三角形；乌尔比安冲击波等大户按列合并。置位走旧写法；歌蕾蒂娅的旧写法已删（docs/449 §12.3），置位只是把同一批格子逐个画，要和改动前比用 px_ab.py --oldgame。画面相同
+const OPT_STORM := 562949953421312   # 萨米风雪边界（render/world_zone_draw，docs/449）：渐变环方向 / 下标缓存、贴图层逐顶点只算一次透明度、雪粒参数预先算好。置位走旧写法。画面相同
+const OPT_CUETICK := 1125899906842624   # 两处近似画法（docs/449 §3）：成长节点提示环（render/fx_pxplane_cue._ring_pat，圆心对齐 2 像素格后整圈是只跟半径有关的图案，算一次、之后平移；逐格最多差一格，三层改成分层叠）；安全区在动时圈边溟痕隔 4 像素才重算（render/world_zone_draw.draw_zone_band，停住后和逐帧重算相同）。置位走旧写法
+const OPT_ULTPX := 2251799813685248   # 终结技画面（docs/449 §4，render/px_cells.gd）：逐格像素整批提交，共用的多边形 / 圆逐行填充一次进批（run/ult_draw，画面相同）；艾丽妮的收尾斩击和冲击环、水月的冲击环改成多边形 / 存好的采样环（近似）。置位走旧写法
+const OPT_SKMESH := 4503599627370496   # 浊心斯卡蒂的圈（docs/449 §11，render/fx_pxplane_sk）：歌域、声浪、余音、潮涌、旋涡的形状算一次存成网格，之后只平移 / 旋转交给引擎；红光柱、水柱同色格子合成一块，音符亮点的位置只算一次。断口花样从 23–97 种里挑改成 8 种里挑，歌域边线最多差一个美术像素，其余画面相同。置位走旧写法
+const OPT_LGCELL := 9007199254740992   # 逻各斯的彗星、扇形咒域、咒文（docs/449 §12，render/fx_pxplane_lg）：彗星截面每拍算一次、所有彗星共用，扇形边线和咒文存成网格，格子成批交引擎；置位走旧写法（逐格重算、逐格提交）。画面相同
 const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）
@@ -1378,7 +1384,7 @@ func _ready() -> void:
 	endg = Endings.new(self)
 	knight = ThemePack.make_module(self, "knight", "res://scripts/core/knight_none.gd")   # 猎潮的骑士同伴（主题模块 themes/deep_sea/mod/knight.gd，docs/368 §3；核心多处直接读，新主题要给空实现）
 	touch = Touch.new(self)
-	if D.ENEMIES.has("knight"):
+	if demo_op == "" and D.ENEMIES.has("knight"):   # 演示局（精英化演出、图鉴）和正局共用这张表，不能替正局重置
 		D.ENEMIES.knight.no_spawn = true  # 敌对骑士只在同伴骑士阵亡后进入精英池（每局重置）
 	RL = rfx.table()
 	Meta.apply_run(self)   # 认知塑造（docs/109 §4）：已点节点写进属性块与开局资源；测试局缺省不带，--meta=N 才带
@@ -1628,7 +1634,7 @@ func _ready() -> void:
 		_fps_osd_add()
 	if mobile_cap():
 		spawner.auto_cap = AQ_CAP
-	if Cfg.guard_lowered:
+	if Cfg.guard_lowered and demo_op == "":   # 演示局开着时正局的内存最紧，不在这时恢复
 		Cfg.guard_lowered = false
 		# 上局护栏临时降过：这局开局恢复（手选档恢复手选的；推荐档恢复降档前的）
 		Cfg.set_quality(Cfg.quality_mode if Cfg.quality_mode != "auto" else (Cfg.guard_prev if Cfg.guard_prev != "" else Cfg.quality))

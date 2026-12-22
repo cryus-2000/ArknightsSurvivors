@@ -912,7 +912,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 				var nl: int = g.progression.affinity.recruit_link_count(str(o.id))
 				var syn: Array = g.progression.affinity.synergy_names(str(o.id)) if g.progression.affinity.ui_on() else []
 				if not syn.is_empty():   # 连携技（docs/160；12-04 docs/434 §对比 2）：卡面直接写出能和谁连携，悬停列连携名
-					chips = [["与%s连携" % "、".join(syn), UI.CYAN]] + chips
+					chips = [["与%s连携" % Loc.list(syn), UI.CYAN]] + chips
 				if nl > 0:
 					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 和已持有藏品 / 在队干员的联动，详情在悬停提示
 				if nl > 0 or not syn.is_empty():
@@ -1804,18 +1804,12 @@ func draw_panel_tip() -> void:
 		var it: Dictionary = card.get_meta("item", {})
 		var title: String = it.get("name", "") if not it.is_empty() else (g.choices[card.get_index()].get("name", "") if card.get_index() < g.choices.size() else "")
 		var fallback: String = it.get("desc", "") if not it.is_empty() else (g.choices[card.get_index()].get("desc", "") if card.get_index() < g.choices.size() else "")
-		var desc: String = card.get_meta("full_desc", fallback)
-		if cut:
-			# 「联动 N」「与 X 连携」的明细在 links 里单独成行，「影响」只列作用对象
-			var aff: Array = card.get_meta("affects", []).map(func(c): return str(c[0])).filter(func(t): return not (t.begins_with("联动 ") or t.ends_with("连携")))
-			if not aff.is_empty():
-				desc += "\n影响：" + "、".join(PackedStringArray(aff))
+		var desc: String = tip_text(card.get_meta("full_desc", fallback), card.get_meta("affects", []) if cut else [], links if card.has_meta("brief") else "")
 		if card.has_meta("brief") and card.get_meta("phone", false):
-			_draw_phone_detail(card, title, desc + ("\n" + links if links != "" else ""))
+			_draw_phone_detail(card, title, desc)
 			return
 		if card.has_meta("brief"):
-			g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, "完整说明",
-				desc + ("\n" + links if links != "" else ""), "", UI.CYAN, g.panel_tip)
+			g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, "完整说明", desc, "", UI.CYAN, g.panel_tip)
 			return
 		var sub := "完整说明"
 		if links != "" and not card.has_meta("brief"):
@@ -1823,6 +1817,15 @@ func draw_panel_tip() -> void:
 			sub = "联动与连携" if links.contains("连携：") and (links.contains("联动：") or links.contains("入队即生效：")) else ("连携" if links.contains("连携：") else "联动")
 		g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, sub, desc, "", UI.CYAN, g.panel_tip)
 		return
+
+
+## 完整说明的正文：说明 + 收成「+N」的作用对象（chips，没收起时给空数组）+ 联动 / 连携明细，各占一行，画的时候逐行译
+static func tip_text(desc: String, chips: Array, links: String) -> String:
+	# 「联动 N」「与 X 连携」的明细在 links 里单独成行，「影响」只列作用对象
+	var aff: Array = chips.map(func(c): return str(c[0])).filter(func(t): return not (t.begins_with("联动 ") or t.ends_with("连携")))
+	if not aff.is_empty():
+		desc += "\n影响：" + Loc.list(aff)
+	return desc + ("\n" + links if links != "" else "")
 
 
 ## 手机「详情」：完整说明直接盖在这张卡上（卡头标签和「详情」键、底部选择条露在外面，点「详情」收起、点选择条照常选），

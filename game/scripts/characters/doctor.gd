@@ -15,6 +15,7 @@ var rej_log: Array = []        # 每次排异的说明文字
 ## 选满种类后只出已有种类。desc 里的数字由 passive_desc() 按 balance.json 现值生成的，以它为准。
 ## 卡的定义在 data/cards.json（10-22 从这里的常量原样迁出，docs/126 A1）：键序 = 出卡 / 机器人遍历的顺序；新卡只填 json
 const LateShape = preload("res://scripts/characters/blocks/late_shape.gd")
+const LocC = preload("res://scripts/core/loc.gd")
 static var _card_data = null
 static var PASSIVES: Dictionary = _cards().get("passives", {})
 static var FILLERS: Array = _cards().get("fillers", [])
@@ -454,8 +455,8 @@ func passive_preview(pid: String) -> String:
 		var now: float = st.value(sn)
 		var nxt: float = st.value_with(sn, str(c.op), card_value(c))
 		if is_equal_approx(float(d.get("base", 0.0)), 1.0):
-			return "%s ×%.2f → ×%.2f" % [label.trim_suffix("倍率"), now, nxt]
-		return "%s %s → %s" % [label, _num(now), _num(nxt)]
+			return "%s ×%.2f → ×%.2f" % [LocC.s(label.trim_suffix("倍率")), now, nxt]
+		return "%s %s → %s" % [LocC.s(label), _num(now), _num(nxt)]
 	return ""
 
 

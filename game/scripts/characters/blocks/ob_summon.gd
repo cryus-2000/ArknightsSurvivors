@@ -178,9 +178,24 @@ static func sm_clear(o) -> void:
 	if o.sm.is_empty():
 		return
 	for s in o.sm.list.duplicate():
+		_sm_leave_fx(o, s)
 		_sm_end(o, s, "leave")
 	o.sm.shield = 0.0
 	o.sm.seal = {}
+
+
+## 召唤物跟着离队：和干员本人一样就地碎散淡出（squad._leave_fx 的 warp_out，只画）。以前她本人在淡出，旁边的 Mon3tr / 海嗣同一帧凭空没了（docs/449 §10）。
+## 终结技里收着的（uh）、倒地的不播；图鉴演示每段重建干员，也不播
+static func _sm_leave_fx(o, s: Dictionary) -> void:
+	var g = o.g
+	var kd := sm_kind(o, str(s.kind))
+	if g.demo_op != "" or not kd.has("anim") or s.has("uh") or (s.has("m3") and M3.is_down(s)):
+		return
+	var fr := _mf_frame(o, s, kd, str(s.ak), float(s.at))
+	if fr.is_empty():
+		return
+	g.fx.append({"kind": "warp_out", "pos": s.pos + Vector2(0, _mf_hover(o, s, kd)), "st": {"tex": fr[0], "frame": fr[1], "hf": fr[2], "flip": (float(s.face) < 0.0) != o.sprite_mirror(str(fr[3]))},
+		"foot_off": o.foot_off(fr[0], str(fr[3])), "sc": VisGrowth.summon_scale(g), "col": _sm_col(o, kd), "seed": int(s.id) * 7, "life": o.WARP_OUT, "max": o.WARP_OUT})
 
 
 ## 目标在锚点看来是否落在瞄准方向 ±manual/aim_cone_deg 内（按住瞄准时召唤物换目标用）

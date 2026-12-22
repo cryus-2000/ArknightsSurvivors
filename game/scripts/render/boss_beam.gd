@@ -6,6 +6,7 @@ extends RefCounted
 ## 3. 卡门火线、塑路者生路、泡影悬浮圈、伊莎玛拉连线、伊祖米克子代与茧（地面层）；接潮组同步护盾、泡影坠地 / 光环散开倒计时、伊莎玛拉音符与护盾格、伊祖米克来向箭头与强化层数（顶层）。
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const ParanoiaComboDraw = preload("res://scripts/render/paranoia_combo_draw.gd")
 const BreakRing = preload("res://scripts/render/break_ring.gd")
 
@@ -31,7 +32,7 @@ static func grains(g):
 ## 判定在结算那一刻已结束，画面只看真实时间也不会和判定错开。正常帧率下两者相同
 static func laser_el(f: Dictionary) -> float:
 	var el: float = float(f.max) - float(f.life)
-	var now: int = Time.get_ticks_msec()
+	var now: int = Wall.ms()
 	if not f.has("rt0"):
 		f["rt0"] = now - int(el * 1000.0)
 	return maxf(el, float(now - int(f.rt0)) / 1000.0)
@@ -39,7 +40,7 @@ static func laser_el(f: Dictionary) -> float:
 
 ## 从预算里要 n 颗，返回实际给的颗数（0..n）
 static func take(g, n: int) -> int:
-	var now: int = Time.get_ticks_usec()
+	var now: int = Wall.us()
 	var hi: bool = g.optical.grains.level >= 2
 	var rate: float = Bal.v("render/boss_grain_rate", 600.0) * (1.0 if hi else 0.5)
 	var cap: float = Bal.v("render/boss_grain_burst", 160.0) * (1.0 if hi else 0.5)

@@ -1361,15 +1361,22 @@ static func white_of(src: Texture2D) -> Texture2D:
 	var compact := OS.has_feature("web")
 	var format := Image.FORMAT_LA8 if compact else Image.FORMAT_RGBA8
 	img.convert(format)
-	var data := img.get_data()
-	var stride := 2 if compact else 4
-	for alpha in range(stride - 1, data.size(), stride):
-		if data[alpha] != 0:
-			data[alpha - 1] = 255
-			if not compact:
-				data[alpha - 2] = 255
-				data[alpha - 3] = 255
-	img = Image.create_from_data(img.get_width(), img.get_height(), false, format, data)
+	if img.detect_alpha() == Image.ALPHA_BIT:
+		# 只有全透明和不透明两种像素（敌人、干员帧条都是）：拿一张白图按原图自己抠着盖上去，引擎里整块做完，
+		# 和下面逐像素写逐字节相同，快约 5 倍（12-23 量：一局要建的 200 张 166 → 32 毫秒，docs/449 §3）
+		var full := Image.create_empty(img.get_width(), img.get_height(), false, format)
+		full.fill(Color.WHITE)
+		img.blit_rect_mask(full, img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+	else:
+		var data := img.get_data()
+		var stride := 2 if compact else 4
+		for alpha in range(stride - 1, data.size(), stride):
+			if data[alpha] != 0:
+				data[alpha - 1] = 255
+				if not compact:
+					data[alpha - 2] = 255
+					data[alpha - 3] = 255
+		img = Image.create_from_data(img.get_width(), img.get_height(), false, format, data)
 	var w: Texture2D = ImageTexture.create_from_image(img)
 	if crop_src != null:
 		w = crop_src.with_inner(w)
@@ -1533,13 +1540,13 @@ const V6_FRAMES := {
 	"fx_paranoia_gaze_hit": [4, 16.0], "fx_paranoia_stack": [6, 14.0], "fx_paranoia_howl": [6, 12.0], "fx_paranoia_aura_rune": [2, 2.0],
 	"fx_ishar_song_ring": [4, 12.0], "fx_ishar_maw_red": [4, 14.0], "fx_ishar_line_muzzle": [3, 16.0],
 	"fx_izumik_share": [6, 12.0], "fx_izumik_wave_rim": [4, 12.0], "fx_izumik_lamp_safe": [2, 4.0],
-	"fx_knight_frost_burst": [5, 14.0], "fx_knight_frost_floor": [2, 2.0], "fx_knight_thrust": [3, 16.0],
+	"fx_knight_frost_burst": [5, 14.0], "fx_knight_frost_floor": [2, 2.0],
 	"fx_saint_shell_burst": [6, 14.0],
 	# 第 2 批（docs/95 §5.4 / §6.4 / §7.4；帧条 e_path_slam / e_saint_dark_lob / e_carmen_spin 由 world.boss_strip_animation 按帧数取，不在这里登记）
 	"fx_path_fractal_rise": [5, 12.0], "fx_path_correct_ring": [4, 12.0], "fx_path_reflow": [3, 12.0],
 	"proj_saint_shell": [2, 8.0], "fx_saint_scatter": [3, 16.0], "fx_saint_clear_ring": [4, 12.0], "fx_carmen_smash": [4, 14.0],
 	# 第 3 批（docs/95 §8.4 / §9.4 / §10.4；帧条 e_bishop_attack / e_archon_attack / e_immortal_attack 在 world.boss_strip_animation）
-	"fx_bishop_wave": [6, 12.0], "fx_tide_link_tile": [4, 12.0], "fx_archon_breath": [5, 14.0], "fx_immortal_burst": [5, 16.0],
+	"fx_bishop_wave": [6, 12.0], "fx_tide_link_tile": [4, 12.0], "fx_immortal_burst": [5, 16.0],
 	# 第三方开放许可素材魔改（tools/fx_import.py，docs/25 §3）：圣光 / 治疗 / 火 / 爪 / 斩 / 碎石 / 弹道
 	"fx_holy_pillar": [16, 14.0], "fx_holy_pillar_amber": [16, 14.0], "fx_holy_impact": [7, 16.0],
 	"fx_heal_aura_green": [5, 10.0], "fx_heal_aura_amber": [5, 10.0], "fx_circle_gold": [4, 8.0], "fx_circle_amber": [4, 8.0], "fx_shield_amber": [6, 12.0],

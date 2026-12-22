@@ -139,6 +139,13 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			var at2: Vector2 = d.at
 			R._light(o, at2 + Vector2(0, -16), 70.0, 0.45, 0.1, p.light)
 			R._grains(o, at2 + Vector2(0, -16), at2.y + 2.0, "shard", 3, {"tier": t, "grain_sz": CHIP_SZ})
+		"sa_slotend":   # 离队时晶柱还立着：槽状态跟着人没了，碎裂帧条改成立起件自己播完；头两根照地（碎晶颗粒要本人在队才画，不出）
+			for j in d.sl.size():
+				var q: Array = d.sl[j]
+				var sp: Vector2 = q[0]
+				_up(o, "cal%d_brk" % (int(q[1]) % 2), sp, sp.y, {"flip": bool(q[2]), "t0": g.t - float(q[3])})
+				if j < 2:
+					R._light(o, sp + Vector2(0, -16), 70.0, 0.45, 0.1, p.light)
 		"sa_heal":   # S1 急救 / S2 药物配置（医疗绿，跟着队长）
 			if int(d.get("s", 1)) == 2:
 				_on_lead(o, "s2_e%d_gd" % maxi(1, t), "gd")

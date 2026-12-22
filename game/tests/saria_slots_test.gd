@@ -88,3 +88,16 @@ func test_slots(o) -> void:
 		step(o)
 	ok(int(sl.st) in [0, 1], "约 3 秒后原位重新长出（st %d）" % int(sl.st))
 	ok(left > 3.0, "S3 仍在持续（剩余 %.1f 秒）" % left)
+	# 自然结束：立着的一起碎（只画，不推怪），碎完晶柱全部消失
+	for i in 1200:
+		if float(sa.calc) <= 0.0:
+			break
+		step(o)
+	ok(float(sa.calc) <= 0.0, "S3 自然结束")
+	var e2 := spawn(sa.slots[7].pos + Vector2(30, 0)) if sa.slots.size() > 7 else spawn(o.pos + Vector2(200, 0))
+	step(o)
+	ok(not states(sa).is_empty() and states(sa).all(func(s): return s >= 2), "结束后立着的晶柱都在碎 %s" % str(states(sa)))
+	ok(e2.kb.length() < 1.0, "收尾的碎裂不推怪")
+	for i in 30:
+		step(o)
+	ok(sa.slots.is_empty() and o.extra_bodies().filter(func(it): return str(it.get("h4", "")) == "calc").is_empty(), "碎完晶柱全部消失（剩 %d 根）" % sa.slots.size())

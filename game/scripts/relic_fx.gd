@@ -1007,7 +1007,7 @@ func _class_pulse(id: String, a: Dictionary) -> void:
 			continue
 		var dmg: float = base * g.combat.enemy_hp_time_mult() * o._dmg_bonus()
 		_area(src, o.pos, r, dmg)
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": r, "life": 0.35, "max": 0.35, "col": col})
+		_hit_ring({"pos": o.pos, "r": r, "life": 0.35, "max": 0.35, "col": col})
 		if id != "174":
 			g.vfx.sparks(o.pos, Vector2.ZERO, col, 10, 220.0)
 
@@ -1105,6 +1105,15 @@ func on_overheal(v: float) -> void:
 		overheal += v
 
 
+## 藏品范围伤害的命中圈（会反复触发的五种：职业范围伤、食腐、护盾脉冲、击杀爆炸、冰冻扩散）；fx/ring_lite 1 = 不画，
+## 与 10-13「去掉攻击 / 技能命中的装饰扩散环」一致（docs/450 样张；缺省 0 = 照旧）。布置 / 救命类的圈（医疗包、地雷、归处……）不走这里
+func _hit_ring(d: Dictionary) -> void:
+	if Bal.v("fx/ring_lite", 0.0) > 0.0:
+		return
+	d["kind"] = "ring"
+	g.fx.append(d)
+
+
 ## 食腐者手杖：把累计的溢出回复转成主控身边的法术伤害
 func _scavenge() -> void:
 	var amt := overheal
@@ -1113,7 +1122,7 @@ func _scavenge() -> void:
 	if dmg < 1.0:
 		return
 	_area("食腐", g.ppos, 150.0, dmg)
-	g.fx.append({"kind": "ring", "pos": g.ppos, "r": 150.0, "life": 0.3, "max": 0.3, "col": Color(0.6, 1.0, 0.55, 0.4)})
+	_hit_ring({"pos": g.ppos, "r": 150.0, "life": 0.3, "max": 0.3, "col": Color(0.6, 1.0, 0.55, 0.4)})
 
 
 ## 遥乡之引：区域每 60 秒换一次位置（主控身边 220–360，且在黑潮圈内）；站在里面每秒回复 3% 生命、技力回复 +30%
@@ -1864,7 +1873,7 @@ func on_shield_gain() -> void:
 	var a: Dictionary = _rule_args("shield_pulse")
 	var r: float = float(a.get("r", 120.0))
 	_area("真实", g.ppos, r, Meta.leader_atk(g) * float(a.get("mult", 1.5)))
-	g.fx.append({"kind": "ring", "pos": g.ppos, "r": r, "life": 0.35, "max": 0.35, "col": Color(0.55, 0.9, 1.0)})
+	_hit_ring({"pos": g.ppos, "r": r, "life": 0.35, "max": 0.35, "col": Color(0.55, 0.9, 1.0)})
 
 
 func _tick_trim() -> void:
@@ -1897,7 +1906,7 @@ func _tick_trim() -> void:
 						if n > 0:
 							g.fx.append({"kind": "tracer", "a": p, "b": e2.pos, "life": 0.15, "max": 0.15, "col": Color(1.0, 0.85, 0.5), "wid": 4.0})
 				if n < 0:
-					g.fx.append({"kind": "ring", "pos": p, "r": r, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.75, 0.45) if x.size() < 8 else Color(0.75, 1.0, 0.6)})
+					_hit_ring({"pos": p, "r": r, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.75, 0.45) if x.size() < 8 else Color(0.75, 1.0, 0.6)})
 			"thrust":
 				var a0: Vector2 = x[1]
 				var dir: Vector2 = x[2]
@@ -1923,7 +1932,7 @@ func _tick_trim() -> void:
 							continue
 						e4["chain_t"] = g.t + float(x[3]) + 0.2   # 被波及的不再炸开
 					g.enemies_sys.add_cc(e4, float(x[3]))
-				g.fx.append({"kind": "ring", "pos": c, "r": rr, "life": 0.3, "max": 0.3, "col": Color(0.6, 0.85, 1.0)})
+				_hit_ring({"pos": c, "r": rr, "life": 0.3, "max": 0.3, "col": Color(0.6, 0.85, 1.0)})
 			"pass":
 				var pp: Vector2 = x[1]
 				var best = null

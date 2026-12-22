@@ -142,7 +142,7 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 const _TB = preload("res://scripts/render/tri_batch.gd")
 
 static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c: Color, hot: float, dark: Color) -> void:
-	var key: int = 1 if hot > 0.0 else 0
+	var key: int = (1 if hot > 0.0 else 0) + (2 if sink.w._tbb.cell > 0.0 else 0)   # 局中切到 / 切出画质「低」时细线换画法，几何重建
 	var fc = cd.get("fast")
 	if fc == null or int(fc[0]) != key:
 		var mw: float = sink.w._tbb.min_w
@@ -151,6 +151,8 @@ static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c
 		var tb_g = _TB.new()
 		for tb in [tb_h, tb_d, tb_g]:
 			tb.min_w = mw
+			tb.cell = sink.w._tbb.cell
+			tb.grid_lines = sink.w._tbb.grid_lines
 		for sg in cd.segs:
 			var pts: PackedVector2Array = sg.pts
 			var ws: PackedFloat32Array = sg.ws
@@ -174,6 +176,8 @@ static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c
 		var tb_i = _TB.new()
 		for tb in [tb_r, tb_c, tb_i]:
 			tb.min_w = mw
+			tb.cell = sink.w._tbb.cell
+			tb.grid_lines = sink.w._tbb.grid_lines
 		var ring: PackedVector2Array = cd.ring
 		if not ring.is_empty():
 			var ctr: Vector2 = cd.center

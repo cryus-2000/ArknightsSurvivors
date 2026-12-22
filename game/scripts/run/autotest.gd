@@ -85,6 +85,7 @@ var perf_kills := 0
 const A_ = preload("res://scripts/art.gd")
 const PlayClockT = preload("res://scripts/run/play_clock.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（--clutterab / --clutterlog 量测，tools/late_clutter.py）
+const WallT = preload("res://scripts/core/wall.gd")   # 画面用真实时钟
 const IceGrains = preload("res://scripts/render/final_attack_grains.gd")   # --iceab：骑士冰颗粒同局轮换（10-27 骑士特效打磨）
 const OutWin = preload("res://scripts/run/outwin_probe.gd")   # --outwin：骑士战输出窗口统计（10-27）
 var outwin = null
@@ -856,6 +857,8 @@ func step() -> void:
 	_cdpshot_step()
 	_prof_dump()
 	g.at_frames += 1
+	if Dc.dbg("noparts"):
+		WallT.frame = g.at_frames   # 逐像素对照（tools/probes/px_ab.py）：画面时钟按帧数走，两次运行逐帧相同
 	if parity_every < 0:
 		parity_every = 0
 		for a in Cfg.dev_args():
@@ -868,7 +871,11 @@ func step() -> void:
 			if a == "--ultbench" or a.begins_with("--ultbench="):
 				g.ult_bench = preload("res://scripts/run/ult_bench.gd").new(g, a.substr(11) if a.length() > 10 else "")
 	if g.ult_bench != null:
+		if Cfg.dev_args().has("--perf"):
+			_perf_sample()
 		g.ult_bench.step()   # 终结技对齐测试：整局只走测试台（不刷怪、不选卡、机器人不动）
+		_opt_ab()     # --optold / --optab：新旧画法对照也能在测试台里做（tools/probes/px_ab.py ult）
+		_rec_step()   # 配 --ub_once --recframes=300,N：录第一次放招（测试台把时间拨到 300 秒、静置 60 帧、按下时再拨回 300，所以前 60 张是静置）
 		return
 	if g.prof_on:   # --prof：同屏敌弹 / 我方子弹峰值（docs/50 §37 子弹系统量测）
 		g.prof["peak_ebul"] = maxi(int(g.prof.get("peak_ebul", 0)), g.ebullets.size())

@@ -72,7 +72,8 @@ run.gd.run.build_affinity.012,Benefit Added:,恩恵追加：,추가된 혜택:,�
 run.gd.run.build_affinity.013,Benefit Lost:,恩恵喪失：,상실한 혜택:,失去受益：,模型,,自译,自译
 run.gd.run.build_affinity.014,Synergy Added:,連携追加：,추가된 연계:,新增联动：,模型,,自译,自译
 run.gd.run.build_affinity.015,Synergy Lost:,連携喪失：,상실한 연계:,失去联动：,模型,,自译,自译
-run.gd.run.build_affinity.016,With %s%s,%sと%s,%s와(과) %s,与%s%s,模型,,自译,自译
+run.gd.run.build_affinity.016,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,与%s取高,人改,,自译,自译
+run.gd.run.build_affinity.018,Stacks with %s,%sと重複可能,%s와(과) 중첩,与%s叠加,人改,,自译,自译
 run.gd.run.build_affinity.017,Lv.,Lv.,Lv.,等,模型,,自译,自译
 run.gd.run.build_guide.000,Guard,前衛,가드,近卫,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 run.gd.run.build_guide.001,Defender,重装,디펜더,重装,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -1342,6 +1343,8 @@ Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress no
 入队即生效：,Takes effect upon joining:,加入時に発動：,합류 시 즉시 적용:,,原文键,模型,自译,自译
 联动,Synergy,連携,연계,,原文键,模型,自译,自译
 联动：,Synergy:,連動：,연계:,,原文键,模型,自译,自译
+与%s连携,Links with %s,%sと連携,%s와(과) 연계,,原文键,模型,自译,自译
+连携：,Link:,連携：,연계:,,原文键,模型,自译,自译
 与%s「%s」,With %s '%s',%sと「%s」,%s '%s'와 함께,,原文键,模型,自译,自译
 继承后：%s，技能 %s,"After inheritance: %s, Skill %s",継承後：%s、スキル %s,"계승 후: %s, 스킬 %s",,原文键,模型,自译,自译
 精英零,Elite 0,エリート0,엘리트 0,,原文键,模型,自译,自译
@@ -1350,7 +1353,8 @@ Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress no
 失去受益：,Benefit Lost:,恩恵喪失：,상실한 혜택:,,原文键,模型,自译,自译
 新增联动：,Synergy Added:,連携追加：,추가된 연계:,,原文键,模型,自译,自译
 失去联动：,Synergy Lost:,連携喪失：,상실한 연계:,,原文键,模型,自译,自译
-与%s%s,With %s%s,%sと%s,%s와(과) %s,,原文键,模型,自译,自译
+与%s取高,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,,原文键,人改,自译,自译
+与%s叠加,Stacks with %s,%sと重複可能,%s와(과) 중첩,,原文键,人改,自译,自译
 等,Lv.,Lv.,Lv.,,原文键,模型,自译,自译
 升华,Sublimation,昇華,승화,,原文键,官方,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
 核心,Core,コア,코어,,原文键,模型,自译,自译
@@ -2283,3 +2287,15 @@ Boss 优先,Prioritize Bosses,ボス優先,보스 우선,,原文键,人改,自�
 婉拒「%s」—— 改为%s,Decline '%s' — %s instead,「%s」を辞退 ―― 代わりに%s,'%s' 거절 —— 대신 %s,,原文键,模型,自译,自译
 编队已满，改为%s,Squad full — %s instead,編成上限 ―― 代わりに%s,편성 가득 참 —— 대신 %s,,原文键,模型,自译,自译
 改为%s,%s instead,代わりに%s,대신 %s,,原文键,模型,自译,自译
+当前：%s成长节点 %d/%d。,Current: %s Growth Node %d/%d.,現在：%s成長ノード %d/%d。,현재: %s 성장 노드 %d/%d.,,原文键,模型,自译,自译
+当前：成长节点 %d/%d。,Current: Growth Node %d/%d.,現在：成長ノード %d/%d。,현재: 성장 노드 %d/%d.,,原文键,模型,自译,自译
+「%s」接替，继承%s成长节点 %d/%d。,'%s' takes over and inherits %s Growth Node %d/%d.,「%s」が交代で加入し、%s成長ノード %d/%d を引き継ぐ。,"'%s' 교체 합류, %s 성장 노드 %d/%d 계승.",,原文键,模型,自译,自译
+「%s」接替，继承成长节点 %d/%d。,'%s' takes over and inherits Growth Node %d/%d.,「%s」が交代で加入し、成長ノード %d/%d を引き継ぐ。,"'%s' 교체 합류, 성장 노드 %d/%d 계승.",,原文键,模型,自译,自译
+离队后仍可能再被招募。,May still be recruited again after leaving.,離脱後も再び招集される可能性がある。,이탈 후에도 다시 모집될 수 있음.,,原文键,模型,自译,自译
+"保留当前编队，返回上一步重新选择。
+这次升级不消耗。","Keep the current squad and return to the previous step to reselect.
+This Upgrade is not consumed.","現在の編成を維持し、前のステップに戻り再選択する。
+今回のレベルアップは消費されない。","현재 편성을 유지하고 이전 단계로 돌아가 다시 선택합니다.
+이번 레벨 업은 소모되지 않습니다.",,原文键,模型,自译,自译
+队长移动速度 +%d%%,Leader movement speed +%d%%,リーダーの移動速度+%d%%,리더 이동 속도 +%d%%,,原文键,模型,自译,自译
+控制持续时间,CC duration,牽制継続時間,제어 지속 시간,,原文键,模型,自译,自译

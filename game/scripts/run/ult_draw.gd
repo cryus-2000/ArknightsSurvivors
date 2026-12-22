@@ -4,6 +4,7 @@ extends RefCounted
 
 const U = preload("res://scripts/run/ult.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
 const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人的转平面画面按编队读
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
@@ -125,6 +126,9 @@ static func _span(uv: U, w, y: float, x0: float, x1: float, G: float, col: Color
 static func _px_poly(uv: U, w, pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 3 or col.a <= 0.003:
 		return
+	if not (uv.g.opt_old & uv.g.OPT_ULTPX):
+		_px_poly_fast(uv, w, pts, col)
+		return
 	var G: float = uv._pxg()
 	var y0: float = INF
 	var y1: float = -INF
@@ -149,11 +153,111 @@ static func _px_poly(uv: U, w, pts: PackedVector2Array, col: Color) -> void:
 		y += G
 
 
+## _px_poly 的快写法（docs/449 §4，逐像素相同）：原来每行把所有边都试一遍、每行一条再过四层函数进批；
+## 现在每条边只走它跨过的那些行，记下每行最左 / 最右的交点，整块一次进批。交点多于两个的行（凹多边形）照旧逐边求、排序、两两成段
+static func _px_poly_fast(uv: U, w, pts: PackedVector2Array, col: Color) -> void:
+	var G: float = uv._pxg()
+	var y0: float = INF
+	var y1: float = -INF
+	for p in pts:
+		y0 = minf(y0, p.y)
+		y1 = maxf(y1, p.y)
+	var y: float = floorf(y0 / G) * G
+	var rows: int = ceili((y1 - y) / G)
+	if rows <= 0:
+		return
+	var n: int = pts.size()
+	var lo := PackedFloat64Array()
+	var hi := PackedFloat64Array()
+	var cnt := PackedInt32Array()
+	lo.resize(rows)
+	hi.resize(rows)
+	cnt.resize(rows)
+	lo.fill(INF)
+	hi.fill(-INF)
+	cnt.fill(0)
+	var yc0: float = y + G * 0.5
+	for i in n:
+		var p: Vector2 = pts[i]
+		var q: Vector2 = pts[(i + 1) % n]
+		if p.y == q.y:
+			continue
+		var dx: float = q.x - p.x
+		var dy: float = q.y - p.y
+		for r in range(ceili((minf(p.y, q.y) - yc0) / G), ceili((maxf(p.y, q.y) - yc0) / G)):   # 行中线在 [低端, 高端) 里的行
+			var x: float = p.x + (yc0 + r * G - p.y) * dx / dy
+			if x < lo[r]:
+				lo[r] = x
+			if x > hi[r]:
+				hi[r] = x
+			cnt[r] += 1
+	var out := PackedVector2Array()
+	out.resize(rows * 6)
+	var k := 0
+	for r in rows:
+		if cnt[r] == 0:
+			continue
+		var ya: float = y + r * G
+		if cnt[r] > 2:
+			var xs: Array = []
+			var yc: float = ya + G * 0.5
+			for i in n:
+				var p: Vector2 = pts[i]
+				var q: Vector2 = pts[(i + 1) % n]
+				if (p.y <= yc and q.y > yc) or (q.y <= yc and p.y > yc):
+					xs.append(p.x + (yc - p.y) * (q.x - p.x) / (q.y - p.y))
+			xs.sort()
+			for j in range(0, xs.size() - 1, 2):
+				_span(uv, w, ya, xs[j], xs[j + 1], G, col)
+			continue
+		var a: float = floorf(lo[r] / G) * G
+		var b: float = ceilf(hi[r] / G) * G
+		if b - a < G * 0.5:
+			continue
+		var tl := Vector2(a, ya)
+		var br := Vector2(b, ya + G)
+		out[k] = tl
+		out[k + 1] = Vector2(b, ya)
+		out[k + 2] = br
+		out[k + 3] = tl
+		out[k + 4] = br
+		out[k + 5] = Vector2(a, ya + G)
+		k += 6
+	if k > 0:
+		out.resize(k)
+		w._tbb.pts.append_array(out)
+		w._tbb.cols.append_array(PxCells.solid(k, col))   # 不走 _tbb._fill：它按个数留底，这里每帧个数都不同，会一直攒
+
+
 static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> void:
 	if ro <= 0.0 or col.a <= 0.003:
 		return
 	var G: float = uv._pxg()
 	var y: float = floorf((c.y - ro) / G) * G
+	if not (uv.g.opt_old & uv.g.OPT_ULTPX):   # 快写法（docs/449 §4，逐像素相同）：各行直接写进一个数组再一次进批
+		var out := PackedVector2Array()
+		var ye: float = c.y + ro
+		while y < ye:
+			var dy: float = y + G * 0.5 - c.y
+			if absf(dy) < ro:
+				var ho: float = sqrt(ro * ro - dy * dy)
+				var a: float = floorf((c.x - ho) / G) * G
+				var b: float = ceilf((c.x + ho) / G) * G
+				if ri > 0.0 and absf(dy) < ri:
+					var hi: float = sqrt(ri * ri - dy * dy)
+					var a2: float = ceilf((c.x - hi) / G) * G
+					var b2: float = floorf((c.x + hi) / G) * G
+					if a2 - a >= G * 0.5:
+						out.append_array(PackedVector2Array([Vector2(a, y), Vector2(a2, y), Vector2(a2, y + G), Vector2(a, y), Vector2(a2, y + G), Vector2(a, y + G)]))
+					if b - b2 >= G * 0.5:
+						out.append_array(PackedVector2Array([Vector2(b2, y), Vector2(b, y), Vector2(b, y + G), Vector2(b2, y), Vector2(b, y + G), Vector2(b2, y + G)]))
+				elif b - a >= G * 0.5:
+					out.append_array(PackedVector2Array([Vector2(a, y), Vector2(b, y), Vector2(b, y + G), Vector2(a, y), Vector2(b, y + G), Vector2(a, y + G)]))
+			y += G
+		if not out.is_empty():
+			w._tbb.pts.append_array(out)
+			w._tbb.cols.append_array(PxCells.solid(out.size(), col))
+		return
 	while y < c.y + ro:
 		var dy: float = y + G * 0.5 - c.y
 		if absf(dy) < ro:

@@ -148,6 +148,16 @@ func _process(_dt: float) -> void:
 		E._tick_away()
 		var back = game.squad.get_op("lappland")
 		check(back != null and back.elite >= 1, "teammate returns promoted (elite %s)" % [back.elite if back != null else -1])
+		# 已经精一的人再走一趟、不带奖励：归队时继承的节点不重播精英化演出、不放成长提示环（docs/449 §5.1）
+		var px = load("res://scripts/render/fx_pxplane.gd").of(game)
+		E.sub_ctx = {"queue": [{"away": {"reward": []}}], "promoted": ""}
+		E._sub_pick("away", "lappland")
+		var n0: Array = [game.show_queue.size(), game.elite_moment.queue.size(), px.cues.size()]
+		game.t += 121.0
+		E._tick_away()
+		back = game.squad.get_op("lappland")
+		var n1: Array = [game.show_queue.size(), game.elite_moment.queue.size(), px.cues.size()]
+		check(back != null and back.elite >= 1 and n1 == n0, "inherited promotion is not replayed on return (%s -> %s)" % [n0, n1])
 	print("ET step 8")
 	# 8 途中路口
 	_close()

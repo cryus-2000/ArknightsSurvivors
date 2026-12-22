@@ -11,12 +11,12 @@ tools/pxplane_gif_wisadel.py 用它拼送审 GIF；运行时件在游戏里由 f
 - 炮弹 IRON：黑铁。"""
 import math
 
-FIRE = ["#fff6dc", "#ffcc58", "#f0b02a", "#c88e18", "#8a600c", "#5a3e08", "#322406", "#181204"]   # 12-03 由黑红改金（色相约 40°，和伊比利亚橙弹 25–30° 拉开）（docs/430：玩家反馈「一直在躲自己的技能」，和敌方红 / 暗红 / 品红拉开；11-05 的黑红版见 git 历史）
-SMOKE = ["#0c0a06", "#18130a", "#261e10", "#382c18", "#4e3e28"]
-SOUL = ["#140e0480", "#2a1c08b0", "#3e2a0cc0", "#7a5614", "#b8861e", "#e8b83c", "#ffe8b0"]   # 魂灵之影：暗琥珀半透明身（前三阶带透明度）+ 橙描边，比主炮暗、薄（12-03 由暗红改，docs/430）
-DUST = ["#1e1a14", "#342c1e", "#4e4230", "#6e5e44", "#8e7c5e"]
+FIRE = ["#fff0e4", "#ffa868", "#f04a24", "#c41e18", "#8e1010", "#5c0a0c", "#360608", "#1a0305"]   # 11-05 用户：炮击要原作的黑红（原作 wisdel_*_hit：纯红 + 暗血红 + 近黑，橙火星）；偏橙的血红，和敌方预警粉红 #ff2667 拉开
+SMOKE = ["#0c0607", "#180a0c", "#26100f", "#381a18", "#4e2a28"]
+SOUL = ["#14040680", "#2a080cb0", "#3e0c12c0", "#7a141c", "#b82228", "#e8443c", "#ffb0a0"]   # 11-05 用户「紫色是不是不需要」：魂灵之影改黑红体系——暗红半透明身（前三阶带透明度）+ 红描边，比主炮暗、薄
+DUST = ["#1e1414", "#34221e", "#4e3430", "#6e4c44", "#8e6a5e"]
 IRON = ["#141012", "#2a2226", "#463c40", "#6a5e60"]
-SCORCH = ["#100c06", "#1a1208", "#261c0c"]
+SCORCH = ["#100606", "#1a0a0a", "#261010"]
 SQ = 0.72   # 贴地压扁（combat.GROUND_Y）
 DIRS = [-90, -45, 0, 45, 90]
 
@@ -451,6 +451,63 @@ def star_gd(R, flames=False):
                     b.put(x + ((s + f + j) % 3 == 0), y - s, c)
                     if s < L * 0.4:
                         b.put(x + 1, y - s, FIRE[3])
+        frames.append(b)
+    return frames
+
+
+def blast_gd(R, flames=False):
+    """星形焦痕的替换样张（docs/450 §3，未接烘焙，等用户点头）：中间一块边缘参差的焦斑，外面甩 6 束长短悬殊、会拐弯、断成几截的焦痕，
+    束尾带飞溅碎斑；第 0–1 拍束里暗金。帧数、精二 5 簇余火同 star_gd，余火落在焦斑里"""
+    seed = 191 + R
+    rc = R * 0.4
+    n = 6
+    wts = [0.45 + 1.3 * hf(k, 21, seed) for k in range(n)]
+    arms, a = [], hf(0, 22, seed) * math.tau
+    for w in wts:   # 束和束的夹角也不等
+        arms.append(a)
+        a += w / sum(wts) * math.tau
+    frames = []
+    for f in range(10 if flames else 6):
+        b = Buf()
+        for y in range(-int(rc * 1.4), int(rc * 1.4) + 1):
+            for x in range(-int(rc * 1.6), int(rc * 1.6) + 1):
+                d = math.hypot(x, y / SQ)
+                a = math.atan2(y / SQ, x)
+                edge = rc * (0.62 + 0.75 * vnoise(math.cos(a) * 7 + 40, math.sin(a) * 7 + 40, seed, 2.2))
+                if d < edge and vnoise(x, y, seed + 3, 2.4) > 0.16 + 0.34 * (d / edge) ** 3:
+                    b.put(x, y, SCORCH[0] if d < edge * 0.55 else (SCORCH[1] if d < edge * 0.85 else SCORCH[2]))
+        for k, a0 in enumerate(arms):
+            big = k % 2 == 0
+            L = R * (0.62 + 0.42 * hf(k, 2, seed)) if big else R * (0.42 + 0.22 * hf(k, 2, seed))
+            s, a = rc * 0.5, a0
+            while s < L:
+                u = (s - rc * 0.5) / (L - rc * 0.5)
+                a = a0 + (vnoise(k * 13, s, seed, 9.0) - 0.5) * 0.7 * u
+                if u > 0.45 and vnoise(k * 7, s, seed + 5, 3.0) < 0.36:
+                    s += 1.0
+                    continue
+                iw = int(round((2.6 if big else 1.6) * (1 - u) ** 0.8 * (0.6 + 0.8 * vnoise(k * 3, s, seed + 9, 3.0))))
+                x, y = gpt(s, a)
+                for dw in range(-iw, iw + 1):
+                    b.put(x - math.sin(a) * dw, y + math.cos(a) * dw * SQ, SCORCH[0] if abs(dw) < iw else SCORCH[1])
+                if f <= 1 and u < 0.55:
+                    b.put(x, y, FIRE[3] if f == 0 else FIRE[5])
+                s += 1.0
+            for i in range(5):
+                r = L * (1.02 + 0.2 * hf(i, 31 + k, seed))
+                aa = a + (hf(i, 41 + k, seed) - 0.5) * 0.3
+                if r < R * 1.08:
+                    x, y = gpt(r, aa)
+                    b.put(x, y, SCORCH[1])
+                    if hf(i, 51 + k, seed) > 0.5:
+                        b.put(x + 1, y, SCORCH[2])
+        for j in range(5 if flames and f >= 1 else 0):
+            x, y = gpt(R * (0.2 + 0.45 * hf(j, 5, seed)), hf(j, 61, seed) * math.tau)
+            L = [0, 5, 6, 4, 5, 3, 4, 2, 3, 1][f] + (j % 2) - (1 if f >= 8 else 0)
+            for s in range(max(0, L)):
+                b.put(x + ((s + f + j) % 3 == 0), y - s, FIRE[1] if s == 0 else (FIRE[2] if s < L * 0.5 else FIRE[4]))
+                if s < L * 0.4:
+                    b.put(x + 1, y - s, FIRE[3])
         frames.append(b)
     return frames
 

@@ -404,7 +404,95 @@ func _lite() -> bool:
 
 # ---------- 贴地吹雪 ----------
 
+## 快写法（docs/449，OPT_STORM）：每点的沿线比例 / 透明度权重只跟点号有关，弯曲的正弦只有 7 种相位（hc % 7），一帧算 70 个查表；
+## 雪粒的速度 / 起点只跟序号有关，存表。点位、颜色、先后同 _draw_drift_old
+const DR_NP := 10
+var _dr_us := PackedFloat64Array()
+var _dr_sw := PackedFloat64Array()
+var _dr_g := PackedFloat64Array()   # 每颗雪粒 5 个数：速度、起点比例 x、y、相位、亮度
+
 func _draw_drift(cv: CanvasItem, vr: Rect2, k: float) -> void:
+	if g.opt_old & Game.OPT_STORM:
+		_draw_drift_old(cv, vr, k)
+		return
+	if _dr_us.is_empty():
+		for q in DR_NP:
+			var u: float = float(q) / float(DR_NP - 1)
+			_dr_us.append(u)
+			_dr_sw.append(sin((u - 0.5 / float(DR_NP - 1)) * PI))
+	var sn := PackedFloat64Array()   # [相位 × 10 + 点号]
+	for m in 7:
+		for q in DR_NP:
+			sn.append(sin(_dr_us[q] * 5.0 + vt * 2.2 + float(m)))
+	var w: Vector2 = wind
+	var nrm := Vector2(-w.y, w.x)
+	var bc: Color = _col(cfg.get("drift_col", [0.9, 0.93, 0.98]), 1.0)
+	var da: float = float(cfg.get("drift_a", 0.4)) * k
+	var CELL := 300.0
+	var spd: float = float(cfg.get("drift_speed", 110.0))
+	var cx0 := floori(vr.position.x / CELL)
+	var cy0 := floori(vr.position.y / CELL)
+	var ncx := int(ceil(vr.size.x / CELL)) + 1
+	var ncy := int(ceil(vr.size.y / CELL)) + 1
+	var s0 := PackedVector2Array()   # 细
+	var s1 := PackedVector2Array()   # 粗
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	var nper: int = int(cfg.get("drift_n", 3))
+	for cy in range(cy0, cy0 + ncy):
+		for cx in range(cx0, cx0 + ncx):
+			var h: int = abs(hash(Vector2i(cx * 31 + 7, cy * 17 + 3)))
+			for s in nper:
+				var hs: int = abs(hash(h + s * 977))
+				var life := 2.6 + float(hs % 100) / 45.0
+				var t0: float = vt / life + float((hs / 100) % 1000) / 1000.0
+				var ph: float = fposmod(t0, 1.0)
+				var fade: float = sin(ph * PI)
+				if fade < 0.05:
+					continue
+				var hc: int = abs(hash(hs + floori(t0) * 131))
+				var p0: Vector2 = Vector2(cx * CELL + float(hc % 300), cy * CELL + float((hc / 300) % 300)) + w * (ph * spd * life * 0.6)
+				var sl := 90.0 + float((hc / 7) % 120)
+				var amp := 3.0 + float((hc / 11) % 7)
+				var thin: bool = (hc / 17) % 3 != 0
+				var sa2: float = da * fade * (1.0 if thin else 0.6)
+				var k7: int = (hc % 7) * DR_NP
+				var pp := PackedVector2Array()
+				var pc := PackedColorArray()
+				var prev: Vector2 = ((p0 + w * (_dr_us[0] * sl) + nrm * (sn[k7] * amp)) / 2.0).round() * 2.0
+				for q in range(1, DR_NP):
+					var pt: Vector2 = ((p0 + w * (_dr_us[q] * sl) + nrm * (sn[k7 + q] * amp)) / 2.0).round() * 2.0
+					pp.append(prev)
+					pp.append(pt)
+					pc.append(Color(bc, sa2 * _dr_sw[q]))
+					prev = pt
+				if thin:
+					s0.append_array(pp)
+					c0.append_array(pc)
+				else:
+					s1.append_array(pp)
+					c1.append_array(pc)
+	if not s0.is_empty():
+		cv.draw_multiline_colors(s0, c0, 2.0)
+	if not s1.is_empty():
+		cv.draw_multiline_colors(s1, c1, 4.0)
+	# 贴地雪粒：顺风快跑的 2 像素颗粒（视口内循环）
+	var gn: int = int(float(cfg.get("grains", 90)) * k)
+	while _dr_g.size() < gn * 5:
+		var h: int = abs(hash((_dr_g.size() / 5) * 7919 + 5))
+		_dr_g.append_array([130.0 + float(h % 140), float(h % 1013) / 1013.0, float((h / 1013) % 991) / 991.0, float(h % 11), 0.5 + 0.5 * float((h / 7) % 2)])
+	var o: Vector2 = vr.position
+	var W2: float = vr.size.x
+	var H2: float = vr.size.y
+	var ga: float = float(cfg.get("grain_a", 0.45))
+	var i := 0
+	for n in gn:
+		var a0: Vector2 = Vector2(_dr_g[i + 1] * W2, _dr_g[i + 2] * H2) + w * (vt * _dr_g[i]) + Vector2(0, sin(vt * 3.0 + _dr_g[i + 3]) * 3.0)
+		cv.draw_rect(Rect2(Vector2(o.x + fposmod(a0.x - o.x, W2), o.y + fposmod(a0.y - o.y, H2)).round(), Vector2(2, 2)), Color(bc, ga * _dr_g[i + 4]))
+		i += 5
+
+
+func _draw_drift_old(cv: CanvasItem, vr: Rect2, k: float) -> void:
 	var nrm := Vector2(-wind.y, wind.x)
 	var dcol: Array = cfg.get("drift_col", [0.9, 0.93, 0.98])
 	var da: float = float(cfg.get("drift_a", 0.4)) * k

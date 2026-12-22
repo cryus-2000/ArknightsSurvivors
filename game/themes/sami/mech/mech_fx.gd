@@ -9705,6 +9705,9 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, now: float) -> void:
 	var H: float = ys - yn
 	var per: float = float(bz.len) + 80.0
 	var wy := 0.16   # 风略往南斜
+	# 拖尾两端都对齐到格子、只有一格宽，在低分辨率世界层里收成零面积，一直没画出来过；用户 12-18 批的画面就是没有拖尾的，所以这一层开着时不画
+	#（docs/449 §7：补出来是一千六百多条，会盖花子弹和队长）。画质「低」没有这一层，拖尾原来就看得见，照旧
+	var tails: bool = not g.optical_lo or w._tbb.grid_lines
 	# 飞雪：铺满整区的 + 前沿 140 px 加密的一批
 	for gi in 1700:
 		var hg: int = absi(hash(Vector2i(gi, 9203)))
@@ -9720,11 +9723,10 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, now: float) -> void:
 			continue
 		var py: float = yn + fposmod(v * H + now * spd * wy, H)
 		var hx: Vector2 = Vector2(x0 + sd * pu, py)
-		var tl: float = spd * 0.07
 		var ga: float = (0.55 + 0.4 * clampf(1.0 - (fr - pu) / 300.0, 0.0, 1.0)) * al
 		var gc: Color = ICEL[0] if (hg >> 6) % 4 != 0 else ICEL[1]
-		var tp: Vector2 = hx - Vector2(sd, wy).normalized() * tl
-		w.tb_line(_snap(tp), _snap(hx), Color(gc, 0.5 * ga), 2.0)
+		if tails:
+			w.tb_line(_snap(hx - Vector2(sd, wy).normalized() * (spd * 0.07)), _snap(hx), Color(gc, 0.5 * ga), 2.0)
 		var gs: float = 2.0 if (hg >> 8) % 3 != 0 else 4.0
 		var q: Vector2 = _snap(hx)
 		w.tb_quad(q, q + Vector2(gs, 0), q + Vector2(gs, gs), q + Vector2(0, gs), Color(gc, ga))

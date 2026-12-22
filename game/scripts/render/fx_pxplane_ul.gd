@@ -546,7 +546,59 @@ static func _draw_qi(r, ci, it: Dictionary) -> void:
 	_crest(r, ci, r._snap(it.gp), d, int(it.tier), float(q.t) < 1.0 / 15.0, float(q.get("o0", Vector2.ZERO).x) * 0.13, 1.0, true)
 
 
+## 一道浪约 2300 格、后期常驻三道：同一列同色的格子连着画，合成一个竖条直接交引擎矩形（docs/449；格子、颜色、先后同 _crest_old）
 static func _crest(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: float, k: float, wake: bool) -> void:
+	var nc: CanvasItem = r._nc(ci)
+	if nc == null:
+		_crest_old(r, ci, c, d, tier, hot, sd, k, wake)
+		return
+	var px: float = r.g.PX
+	var P: Array = r._pal(ci, C)
+	var c1: Color = P[1]
+	var c3: Color = P[3]
+	var c4: Color = P[4]
+	var c5: Color = P[5]
+	var c6: Color = P[6]
+	var c7: Color = P[7]
+	var one := Vector2(px, px)
+	var nv := Vector2(-d.y, d.x * SY).normalized()
+	var half: int = 12 + 3 * tier
+	var H: float = (9.0 + 3.0 * float(tier)) * k
+	var th: int = 5 + tier
+	for s in range(-half, half + 1):
+		var u: float = float(s) / float(half)
+		var hh0: float = H * (1.0 - u * u) * (0.75 + 0.5 * _h(float(s) * 0.7 + sd))
+		var cs: Vector2 = c + nv * float(s) * px
+		for j in range(th - 1, -1, -1):
+			var p0: Vector2 = ((cs - d * float(j) * px) / 2.0).round() * 2.0
+			var hh: int = int(round(hh0 * (1.0 - 0.6 * float(j) / float(th))))
+			nc.draw_rect(Rect2(p0, one), c1)
+			if hh <= 0:
+				continue
+			var y1: float = p0.y - float(hh) * px   # 浪顶那一格的上边
+			if j > 0:
+				nc.draw_rect(Rect2(p0.x, y1, px, float(hh) * px), c4 if j < th - 2 else c3)
+				continue
+			var lo: int = maxi(0, hh - 2)   # 顶上两格亮一档
+			if lo > 0:
+				nc.draw_rect(Rect2(p0.x, p0.y - float(lo) * px, px, float(lo) * px), c5)
+			nc.draw_rect(Rect2(p0.x, y1, px, float(hh - lo) * px), c6)
+			var top := Vector2(p0.x, y1 - px)
+			nc.draw_rect(Rect2(top, one), c7)
+			if absi(s) * 2 < half and (hot or (s & 1) == 0):
+				r._glow(top, C[6])
+	if wake:
+		for j in range(th + 1, th + 12):
+			if _h(float(j) + sd) <= 0.25:
+				continue
+			var p: Vector2 = c - d * float(j) * px
+			var w: float = float(half) * (1.0 - float(j - th) / 14.0)
+			var cw: Color = c5 if j < th + 6 else c4
+			nc.draw_rect(Rect2(((p + nv * w * px) / 2.0).round() * 2.0, one), cw)
+			nc.draw_rect(Rect2(((p - nv * w * px) / 2.0).round() * 2.0, one), cw)
+
+
+static func _crest_old(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: float, k: float, wake: bool) -> void:
 	var g = r.g
 	var px: float = g.PX
 	var nv := Vector2(-d.y, d.x * SY).normalized()

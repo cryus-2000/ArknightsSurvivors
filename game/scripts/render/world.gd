@@ -1186,6 +1186,8 @@ func _draw_pickups_fast() -> void:
 	if _gt_fan14.is_empty():
 		_gt_tables()
 	tb_flush()   # 之前各段留在 tb 批里的三角形先交（旧写法和掉落一起交，前后顺序相同）
+	_gv2_on.clear()
+	_gv2_rest.clear()
 	var vr: Rect2 = view_rect(40.0)
 	gem_qa = lerpf(0.7, Dc.p("gem_quiet_a"), dcrowd)
 	var n_all: int = g.gems.size()
@@ -1200,6 +1202,7 @@ func _draw_pickups_fast() -> void:
 	var tw_t: float = t * 6.0
 	var cells := {}
 	var cell_values := {}
+	var gem_cols := {}
 	var small_p := PackedVector2Array()   # 小结晶贴图：位置 / 颜色
 	var small_c := PackedColorArray()
 	var big_p := PackedVector2Array()
@@ -1275,7 +1278,12 @@ func _draw_pickups_fast() -> void:
 			var quiet: bool = many and far
 			var rest: bool = rest_on and not mag and gz <= 1.0 and pos.distance_squared_to(pp) > near2
 			if gem_v2:
-				lit_s = _gem_v2_color(float(g_item.val), rest)
+				var gck: float = float(g_item.val) if rest else -1.0 - float(g_item.val)   # 同值同状态的结晶一帧只算一次颜色
+				var gcv = gem_cols.get(gck)
+				if gcv == null:
+					gcv = _gem_v2_color(float(g_item.val), rest)
+					gem_cols[gck] = gcv
+				lit_s = gcv
 				lit_b = lit_s
 				lit_m = lit_s * near_k
 				lit_m.a = 1.0
@@ -1359,7 +1367,14 @@ func _draw_pickups_fast() -> void:
 	_gem_sprites("gem_big", Game.PX, mp_b, mc_b if gem_v2 else qc)
 
 
+var _gv2_on := {}     # 本帧已算过的结晶颜色：价值 → 颜色（同一帧同价值必同色，原来每颗各读一次表）；_draw_pickups_fast 开头清空
+var _gv2_rest := {}   # 同上，静止压暗的
+
 func _gem_v2_color(value: float, rest: bool) -> Color:
+	var memo: Dictionary = _gv2_rest if rest else _gv2_on
+	var hit = memo.get(value)
+	if hit != null:
+		return hit
 	var levels: Array = Bal.sec("render").get("gem_v2_values", [2, 5, 20])
 	var tier := 0
 	for threshold in levels:
@@ -1370,6 +1385,7 @@ func _gem_v2_color(value: float, rest: bool) -> Color:
 	if rest:
 		color *= Bal.v("render/gem_v2_rest_k", 0.82)
 		color.a = 1.0
+	memo[value] = color
 	return color
 
 
@@ -2354,6 +2370,8 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 						return {"name": "e_path_charge", "frames": 4, "frame": 0 if float(w.t) < float(w.dur) * 0.5 else 1}
 		"bishop", "archon", "immortal":
 			# 接潮三体（docs/95 §8.4 / §9.4 / §10.4，Codex 第 3 批）：出招帧条随预警进度 f0 → f1、结算 f2 / f3；缺图沿用原帧条
+			if e.coma:
+				return {}   # 假死躺着：倒下前放出去的招还会落地，身体不再跟着站起来挥一下
 			var tacts: Array = {"bishop": ["pillar", "pattern_ring", "pattern_fan", "tide_link"], "archon": ["sweep", "breath"], "immortal": ["stab", "erupt"]}[e.type]
 			var ta := _boss_warn_strip(e, tacts, "e_%s_attack" % e.type, 4)
 			if not ta.is_empty():
@@ -2478,6 +2496,7 @@ func _sfx_pose(e: Dictionary) -> Dictionary:
 
 ## 重画新增动作（10-23）的一次性画面：现形 reveal / 复苏 revive / 落地变身 change / 扎根收势 root_end，由触发点写 e.vis_act / e.vis_t0（纯画面字段）。
 ## 条名 = 基础帧条名 + "_" + 动作；时长取原作动画时长，播完清掉。没有这条帧条返回 {}
+## 登记里有 done_at 的（接潮复苏：后半段只是站着）到这一刻就清掉，不盖住接着起手的招式动作
 func _vis_anim(e: Dictionary) -> Dictionary:
 	var act: String = e.get("vis_act", "")
 	if act == "":
@@ -2494,7 +2513,7 @@ func _vis_anim(e: Dictionary) -> Dictionary:
 		return {}
 	var d: float = maxf(0.2, float(rd.get("duration", 1.0)))
 	var k: float = (g.t - float(e.get("vis_t0", -99.0))) / d
-	if k < 0.0 or k >= 1.0:
+	if k < 0.0 or k >= minf(1.0, float(rd.get("done_at", d)) / d):
 		e.erase("vis_act")
 		return {}
 	var n: int = int(rd.frames)
@@ -3417,9 +3436,9 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# Boss 攻击姿态：蓄力时后仰变亮，出手瞬间前倾拉伸；有 _attack 帧条时改用帧条
 	if sync:
 		pass
-	elif e.boss and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
+	elif e.boss and not e.coma and e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0:
 		var pk: float = e.pose / e.pose_max
-		if (e.tex_attack or g.tex.get(tbase + "_attack") != null) and not e.coma:
+		if e.tex_attack or g.tex.get(tbase + "_attack") != null:
 			name = tbase + "_attack"
 			frames = 4
 			frame = clampi(int((1.0 - pk) * 4.0), 0, 3)
@@ -4177,6 +4196,14 @@ func _tbb_minw_init() -> bool:
 	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
 	return true
 
+
+## 一格宽的线 / 环 / 弧不断线（docs/449 §7；render/fx_line_axis 0 = 关，2 = 连从没画出来过的线也画，见 tri_batch.line_q）：只在低分辨率世界层开着时换画法。
+## 画质「低」时世界直接画进窗口，那里线本来不断，换了反而把斜线画细三成。optical._set_lo 在这一层开 / 关时调
+func line_cell(lo: bool) -> void:
+	var v: float = Bal.v("render/fx_line_axis", 1.0)
+	_tbb.cell = 2.0 if lo and v > 0.0 else 0.0
+	_tbb.grid_lines = v > 1.0
+
 func tb_circle(c: Vector2, r: float, col: Color, sy := 1.0, seg := 14) -> void:
 	_tbb.circle_n(c, r, col, sy, seg)
 
@@ -4581,6 +4608,8 @@ func draw_warn_outlines(ground := false) -> void:
 ## 弧段两端按 4 个采样取整（多出的格子在视野外扩 80 像素之外，屏内画面不变），圈不动时镜头走动多数帧直接复用；缩圈时半径每帧在变照旧重算
 var _zc_key: Array = []
 var _zc_val: Array = []
+var _zq_now: Array = [Vector2.INF, 0.0]   # 圈边溟痕：上一帧的圈 [圆心, 半径]（判断圈是不是在动）
+var _zq_at: Array = [Vector2.INF, 0.0]    # 圈边溟痕：上次重算格子用的圈（docs/449）
 
 
 ## 黑潮边缘的溟痕带（2026-09-27 用户要求：原来是沿圈摆一个个分开的溟痕贴图 → 连成一圈 → 再改成溟痕本身的样子）：
@@ -4622,12 +4651,16 @@ var _sh_brk_t := -9.0      # 上次碎裂（g.t）
 var _sh_chg_t := -9.0      # 上次充好一层（g.t）
 var _sh_edge_pts := PackedVector2Array()
 var _sh_edge_radius := -1.0
+var _sh_edge_cell := 0.0
 
 
-## B / C 的 48 段细边只改位置和颜色。保留原来 arc_q 的顶点（含末端），只存一圈。
+## B / C 的细边只改位置和颜色：arc_q 的一圈顶点存着平移。一格宽时 arc_q 会自己减段（TriBatch._ring_seg），画质「低」没有那一层、照旧 48 段，切画质时重建
 func _shield_edge(c: Vector2, radius: float, col: Color) -> void:
-	if radius != _sh_edge_radius:
+	if radius != _sh_edge_radius or _tbb.cell != _sh_edge_cell:
 		var template := TriBatch.new()
+		template.min_w = _tbb.min_w
+		template.cell = _tbb.cell
+		_sh_edge_cell = _tbb.cell
 		template.arc_q(Vector2.ZERO, radius, 0.0, TAU, 2.0, Color.WHITE, 48)
 		_sh_edge_pts = template.pts
 		_sh_edge_radius = radius

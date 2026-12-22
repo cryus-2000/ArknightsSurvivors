@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 杂兵弹色按主题取（docs/432 §6）
 const Bal = preload("res://scripts/core/balance.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const D = preload("res://scripts/data.gd")
 const A = preload("res://scripts/art.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
@@ -216,6 +217,7 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			_dl_col[i] = Vector4.ZERO
 	_dl_stat(cand, n)
 	mat.set_shader_parameter("dl_n", n)
+	mat.set_shader_parameter("dl_bright", _tv("dl_bright", "render/optical_dl_bright", 1.0))   # 雪原：亮地面上照地光压低，不把雪地和队伍截成白盘（docs/450）
 	mat.set_shader_parameter("dl_pos", _dl_pos)
 	mat.set_shader_parameter("dl_col", _dl_col)
 
@@ -517,6 +519,8 @@ func _set_lo(on: bool) -> void:
 	if not on and g.has_method("_apply_zoom"):
 		g._apply_zoom()   # 关掉时镜头缩放回到设置里的「战斗画面缩放」
 	g.optical_lo = on
+	if g.get("world") != null:   # 单测的替身场景没有 world
+		g.world.line_cell(on)
 	# 10-23 干员 1 倍帧条合入（claude/op-1x）后缺省 0：干员进低分辨率层，与怪物同一像素格、同一次脚底 y 排序（恢复前后遮挡）；1 = 旧的高清干员层
 	g.optical_ops_hi = on and Bal.v("render/optical_ops_hi", 0.0) > 0.0
 	lo_layer.visible = on
@@ -681,7 +685,7 @@ func _draw_ground_glow() -> void:
 	var c: Vector2 = g.cam.get_screen_center_position()
 	var x0: int = floori((c.x - vs.x * 0.5) / 64.0)
 	var y0: int = floori((c.y - vs.y * 0.5) / 64.0)
-	var t: float = Time.get_ticks_msec() / 1000.0
+	var t: float = Wall.ms() / 1000.0
 	var warm: float = Bal.v("render/ground_glow_warm", 0.4)
 	for cy in range(y0, y0 + ceili(vs.y / 64.0) + 1):
 		for cx in range(x0, x0 + ceili(vs.x / 64.0) + 1):
@@ -824,7 +828,7 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("vignette_pow", _tv("vignette_pow", "render/optical_vignette_pow", 1.0))
 	mat.set_shader_parameter("sea_depth", _tv("sea_depth", "render/optical_sea_depth", 0.06))
 	mat.set_shader_parameter("caustics", _tv("caustics", "render/optical_caustics", 0.02))
-	mat.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
+	mat.set_shader_parameter("time", Wall.ms() / 1000.0)
 	if Cfg.dev_args().has("--opticaldbg") and Engine.get_process_frames() % 60 == 0:
 		print("OPTICAL cell=%.2f origin=%s lamp=%s r=%.1f scale=%s" % [g.PX * k, str(xf * Vector2.ZERO), str(xf * L.global_position) if L != null else "-", 64.0 * (L.texture_scale if L != null else 0.0) * k, str(L.texture_scale if L != null else 0.0)])
 	if g.post != null:

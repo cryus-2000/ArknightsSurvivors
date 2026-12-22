@@ -202,12 +202,122 @@ func _ready() -> void:
 	ok(tg.size() == 2 and tg[0][0] == "企鹅物流" and tg[0][1] and tg[1][0] == "宿敌" and not tg[1][1], "德克萨斯：企鹅物流点亮、宿敌灰显（%s）" % str(tg))
 	var th: Array = Bond.tags_for("skadi", ["ulpianus"])
 	ok(th.size() == 1 and th[0][0] == "深海猎人" and th[0][1], "深海猎人同名标签合并、有一对成立就点亮（%s）" % str(th))
+	ok(str(th[0][2]) == "全队技力回复 +8%", "点亮的标签只写已成立那条的加成（%s）" % str(th[0][2]))
+	ok(str(Bond.tags_for("skadi", [])[0][2]).split("，").size() == 3 and not Bond.tags_for("skadi", [])[0][1], "一条都没成立：三条加成全列、灰显")
 	ok(Bond.tags_for("saria", ["texas"]).is_empty(), "没有羁绊的干员不列")
 	for oid in ["texas", "skadi", "lumen", "skalter"]:
 		var rows: Array = Bond.gallery_rows(oid)
 		ok(not rows.is_empty() and rows.all(func(r): return not str(r[2]).contains("{") and str(r[2]).contains("羁绊 · ")), "%s：图鉴有羁绊行、无占位" % oid)
 	ok(Bond.gallery_rows("skalter").size() == 1 and str(Bond.gallery_rows("skalter")[0][2]).contains("至少 2 人"), "浊心斯卡蒂只在群猎里，写明人数条件")
+	# 9. 招募卡「与 X 连携」（docs/434 对比 2，12-22 改读羁绊表）：只写队长是当事人、入队就能打出来的合击，名字都在 BONDS 里
+	var af = g.progression.affinity
+	_team(["hoshiguma"])   # 队长德克萨斯
+	ok(af.synergy_names("exusiai") == ["德克萨斯"] and str(af.synergy_line("exusiai")).contains("急件专送"), "德克萨斯队招能天使：与德克萨斯连携「急件专送」（%s）" % af.synergy_line("exusiai"))
+	ok(af.synergy_names("lappland") == ["德克萨斯"] and str(af.synergy_line("lappland")).contains("旧怨交锋"), "德克萨斯队招拉普兰德：旧怨交锋（%s）" % af.synergy_line("lappland"))
+	ok(af.synergy_names("saria").is_empty() and af.synergy_line("saria") == "", "塞雷娅没有羁绊：不写")
+	_team(["skadi"])
+	ok(af.synergy_names("ulpianus").is_empty(), "斯卡蒂是队友、队长是德克萨斯：招乌尔比安打不出合击，不写连携")
+	ok(Bond.tags_for("ulpianus", ["texas", "skadi"])[0][1], "这时羁绊标签仍点亮（全队加成照给）")
+	for c in preload("res://scripts/characters/character.gd").list_ids():
+		for x in af.synergy_partners(str(c), sq.ops):
+			ok(names.has(str(x.name)), "%s 卡上的连携名「%s」在羁绊表里" % [c, x.name])
+	# 10. 群猎凑齐时只写群猎（队长放技能「群体优先」，两人的合击轮不到）；译文里名字、短句逐个译再拼
+	var Loc = preload("res://scripts/core/loc.gd")
+	var af2 = preload("res://scripts/run/build_affinity.gd").new({"ch": {"id": "skadi"}, "squad": {"ops": [{"id": "skadi"}, {"id": "gladiia"}]}})
+	ok(af2.synergy_line("ulpianus") == "连携：与斯卡蒂、歌蕾蒂娅「群猎」", "群猎凑齐时只写群猎（%s）" % af2.synergy_line("ulpianus"))
+	for lang in ["en", "ja", "ko"]:
+		Loc.setup(lang)
+		var one: String = Loc.s("与%s连携" % Loc.list(["德克萨斯"]))
+		var two: String = Loc.s("与%s连携" % Loc.list(af2.synergy_names("ulpianus")))
+		var line: String = Loc.s(af2.synergy_line("ulpianus"))
+		var tag: String = Loc.s("羁绊 · 深海猎人：" + str(Bond.tags_for("skadi", [])[0][2]))
+		print("  ", lang, " | ", one, " | ", two, " | ", line, " | ", tag)
+		ok(one.contains(Loc.s("德克萨斯")), "%s：一个名字不被拆开（%s）" % [lang, one])
+		for rid in af2.STACK:   # 藏品卡「与 X 取高 / 叠加」
+			for other in af2.STACK[rid]:
+				var rn: String = str(g.RL[other].name)
+				var stk: String = Loc.s("与%s%s" % [rn, af2.STACK[rid][other]])
+				ok(Loc.s(rn) != rn and stk.contains(Loc.s(rn)) and not stk.contains("取高") and not stk.contains("叠加"), "%s：藏品叠加说明译完整（%s）" % [lang, stk])
+		for nm in ["斯卡蒂", "歌蕾蒂娅"]:
+			ok(two.contains(Loc.s(nm)) and line.contains(Loc.s(nm)), "%s：「%s」译出来了（%s / %s）" % [lang, nm, two, line])
+		for bid in ["b_hunt", "b_lesson", "b_fins"]:
+			ok(tag.contains(Loc.s(Bond.buff_text(bid))), "%s：标签里「%s」译出来了（%s）" % [lang, Bond.buff_text(bid), tag])
+	# 11. 玩家看到的整段文字：说明 +「影响」+ 联动 / 连携、藏品说明 + 叠加、换人卡全文、成长卡、升级卡悬停。
+	# 单条都译得出，拼成一段才留中文或粘成一行，所以要整段查（docs/449 §10）
+	for lang in ["en", "ja", "ko"]:
+		Loc.setup(lang)
+		_paragraphs(Loc, lang)
+	Loc.setup("zh")
 	_done()
+
+
+func _paragraphs(Loc, lang: String) -> void:
+	const CP := preload("res://scripts/screens/choice_panel.gd")
+	const Affects := preload("res://scripts/run/affects.gd")
+	const Character := preload("res://scripts/characters/character.gd")
+	var af = g.progression.affinity
+	var texts := {}
+	for sq in [["hoshiguma"], ["skadi", "gladiia"]]:
+		_team([])
+		_team(sq)   # 重建队友：干员说明按当前语言读
+		for rs in [[], ["54"], ["97", "95"], ["130", "171", "234"]]:
+			g.relics = rs.duplicate()
+			for cid in ["exusiai", "lappland", "angelina", "ulpianus", "wisadel", "saria"]:
+				var chips: Array = Affects.chips(g, {"kind": "recruit", "id": cid})
+				if not af.synergy_names(cid).is_empty():
+					chips = [["与%s连携" % Loc.list(af.synergy_names(cid)), Color.WHITE]] + chips
+				for bt in Bond.tags_for(cid, g.squad.ops.map(func(p): return str(p.id))):
+					chips.append(["羁绊 · " + str(bt[0]) + ("：" + str(bt[2]) if str(bt[2]) != "" else ""), Color.WHITE])
+				texts[CP.tip_text(str(Character.load_def(cid).get("gallery", {}).get("intro", "")), chips, af.recruit_lines(cid))] = "招募"
+	for rid in af.STACK:   # 每件都摆成「别的全有了」
+		g.relics = (af.STACK as Dictionary).keys().filter(func(x): return x != rid)
+		var o := {"kind": "relic", "id": rid, "desc": g.rfx.display_desc(rid)}
+		texts[CP.tip_text(g.panel_ui.option_description(o), Affects.chips(g, o), "")] = "藏品"
+	g.relics = ["54", "171", "234"]
+	for sq in [["kaltsit", "gladiia"], ["ulpianus", "exusiai"]]:
+		_team([])
+		_team(sq)
+		for el in 3:
+			for op in g.squad.ops:
+				op.elite = el if not op.is_leader else op.elite
+				op.prog = el * 3 if not op.is_leader else op.prog
+			for cid in ["skadi", "saria"]:
+				g.choices = []
+				g.progression.open_swap({"kind": "recruit", "id": cid, "name": "斯卡蒂" if cid == "skadi" else "塞雷娅", "cls": "近卫"}, 0)
+				for c in g.choices:
+					texts[str(c.get("full", c.get("desc", "")))] = "换人"
+	g.relics = []
+	for cid in ["exusiai", "kaltsit", "skalter", "hoshiguma"]:   # 多弹 / 召唤 / 控场 / 近战各一名，末句各不相同
+		_team([])
+		_team([cid])
+		var op = g.squad.get_op(cid)
+		for k in 8:
+			var n: Dictionary = op.next_node()
+			if n.is_empty():
+				break
+			for c in op.deep_cards():
+				texts[str(c.get("desc", ""))] = "成长"
+			var chs: Dictionary = op.elite_choices(n) if n.get("type", "") == "elite" else {}
+			op.advance(op.bot_route(n) if op.needs_route() else (str(chs.keys()[0]) if not chs.is_empty() else ""))
+	for pid in g.doctor.PASSIVES:
+		texts[g.doctor.passive_desc(pid) + "\n" + g.doctor.passive_preview(pid)] = "升级"
+	# 英 / 韩文不该剩汉字；日文自己也用汉字，查只有中文才这么写的词
+	var zh := RegEx.create_from_string("[\\x{4e00}-\\x{9fff}]" if lang != "ja" else "影响|入队|新增|失去|受益|联动|连携|羁绊|叠加|取高|不算|接替|继承|离队|当前|选定后|攻击|普攻|伤害|编队|干员|炸裂之手|岁怒|悬丝傀儡|凯旋号角|衍生者|近战扩域|控场引爆|德克萨斯|歌蕾蒂娅")
+	var n_kind := {}
+	var bad := {"留着中文": [], "行数变了": [], "再译一遍又变": []}
+	for p in texts:
+		n_kind[texts[p]] = int(n_kind.get(texts[p], 0)) + 1
+		var out: String = Loc.s(p)
+		if zh.search(out) != null:
+			bad["留着中文"].append(out)
+		if out.count("\n") != str(p).count("\n"):
+			bad["行数变了"].append(out)
+		if Loc.s(out) != out:
+			bad["再译一遍又变"].append(out)
+	print("  ", lang, " 整段 ", n_kind)
+	ok(n_kind.size() == 5 and texts.size() > 60, "%s：五类整段文字都收到了（%s）" % [lang, n_kind])
+	for b in bad:
+		ok(bad[b].is_empty(), "%s：%d 段%s，例如：%s" % [lang, bad[b].size(), b, str(bad[b][0]).replace("\n", "⏎") if not bad[b].is_empty() else ""])
 
 
 func _done() -> void:

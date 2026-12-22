@@ -132,6 +132,16 @@ static func draw_zone_band(wv: W, pulse: float) -> void:
 	var mt: Texture2D = null if g.map.mire_v2 else g.tex.get("terrain_mire")
 	if g.map.mire_v2:
 		var cw: float = g.map.MIRE_CELL * Game.PX
+		if not (g.opt_old & Game.OPT_CUETICK):   # 近似画法：圈在动时圈边溟痕最多落后浪线不到 4 像素
+			# 圈在挪 / 在缩时每帧差零点几像素，原来每帧重算一遍格子、围边和三角形。现在离上次算的圈不到 4 像素（两个美术像素，格子边长 32）
+			# 就沿用上次的圈；圈停住后用准确值再算一次，所以静止时和逐帧重算逐像素相同（docs/449）
+			var mv: bool = c != wv._zq_now[0] or r != wv._zq_now[1]
+			wv._zq_now = [c, r]
+			if mv and c.distance_to(wv._zq_at[0]) + absf(r - float(wv._zq_at[1])) < 4.0:
+				c = wv._zq_at[0]
+				r = wv._zq_at[1]
+			else:
+				wv._zq_at = [c, r]
 		var nb2: int = clampi(int(TAU * r / (cw * 0.5)), 24, 4000)
 		var rj: Vector2i = _arc_range(wv, nb2, c, r, vc, view)
 		if rj.y >= rj.x:
@@ -385,6 +395,9 @@ static func _storm_top(wv: W, _outer_r: float) -> void:
 	var oy: float = vc.y - H2 / 2.0
 	var white: Color = _scr(g, sts[0], 1.0)
 	var dark: Color = _scr(g, sts[1], 1.0)
+	if not (g.opt_old & Game.OPT_STORM):
+		_storm_flakes(g, c, r, t, Vector2(ox, oy), W2, H2, white, dark)
+		return
 	for j in 460:
 		var h: int = abs(hash(j * 7919 + 13))
 		var kind: int = 0 if j < 300 else (1 if j < 400 else 2)   # 0 雪粒、1 亮短线、2 暗短线
@@ -404,6 +417,40 @@ static func _storm_top(wv: W, _outer_r: float) -> void:
 			var ln: float = 6.0 + float((h / 7) % 11)
 			var col: Color = white if kind == 1 else dark
 			g.wcv.draw_line(p, p + dir * ln, Color(col.r, col.g, col.b, a * (0.85 if kind == 1 else 0.6)), 2.0)
+
+
+## 斜飞雪的快写法（docs/449，OPT_STORM）：每粒的速度 / 方向 / 起点 / 出现门槛 / 大小只跟序号有关，算一次存表；视口整个在圈内 180 像素以里时不用看。
+## 位置、颜色、先后同上面旧写法
+static var _fk_dir := PackedVector2Array()
+static var _fk_n := PackedFloat64Array()   # 每粒 5 个数：速度、起点比例 x、y、出现门槛、边长 / 线长
+
+static func _storm_flakes(g: Game, c: Vector2, r: float, t: float, org: Vector2, W2: float, H2: float, white: Color, dark: Color) -> void:
+	var far: Vector2 = (org + Vector2(W2, H2) * 0.5 - c).abs() + Vector2(W2, H2) * 0.5
+	if far.length() - r < -181.0:
+		return
+	if _fk_dir.is_empty():
+		for j in 460:
+			var h: int = abs(hash(j * 7919 + 13))
+			_fk_dir.append(Vector2(-1.0, 0.38 + float((h / 31) % 40) / 100.0).normalized())
+			_fk_n.append_array([150.0 + float(h % 330) + (120.0 if j >= 300 else 0.0), float(h % 1009) / 1009.0, float((h / 1009) % 997) / 997.0,
+				float((h / 13) % 1000) / 1000.0, 2.0 + float((h / 97) % 3) if j < 300 else 6.0 + float((h / 7) % 11)])
+	var ci: CanvasItem = g.wcv
+	var k := 0
+	for j in 460:
+		var dir: Vector2 = _fk_dir[j]
+		var p0: Vector2 = Vector2(_fk_n[k + 1] * W2, _fk_n[k + 2] * H2) + dir * (t * _fk_n[k])
+		var p: Vector2 = Vector2(org.x + fposmod(p0.x, W2), org.y + fposmod(p0.y, H2)).round()
+		var dens: float = clampf((p.distance_to(c) - r + 180.0) / 220.0, 0.0, 1.0)
+		if _fk_n[k + 3] < dens * dens:
+			var a: float = clampf(0.3 + 0.7 * dens, 0.0, 1.0)
+			var sz: float = _fk_n[k + 4]
+			if j < 300:
+				ci.draw_rect(Rect2(p, Vector2(sz, sz)), Color(white, a * 0.95))
+			elif j < 400:
+				ci.draw_line(p, p + dir * sz, Color(white, a * 0.85), 2.0)
+			else:
+				ci.draw_line(p, p + dir * sz, Color(dark, a * 0.6), 2.0)
+		k += 5
 
 
 ## 贴图层：在视口上铺按贴图格对齐的小网格（每格只落在一块贴图内，不靠 repeat 采样），
@@ -435,6 +482,9 @@ static func _storm_tex(wv: W, tx: Texture2D, f: float, vel: Vector2, period_y: f
 		return
 	var qx0: float = floorf((x0 + off.x) / cw) * cw
 	var qy0: float = floorf((y0 + off.y) / chh) * chh
+	if not (g.opt_old & Game.OPT_STORM):
+		_storm_tex_f(wv, tx, c, r, off, qx0, qy0, x1, y1, cw, chh, th, nx, py, col, stops)
+		return
 	var pts := PackedVector2Array()
 	var cs := PackedColorArray()
 	var uvs := PackedVector2Array()
@@ -473,6 +523,157 @@ static func _storm_tex(wv: W, tx: Texture2D, f: float, vel: Vector2, period_y: f
 	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), ix, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
+## _storm_tex 的快写法（docs/449，OPT_STORM）：格子布局同上，三处省法——
+## ① 透明度按格线交点算（原来每格四角各算一遍，相邻格重复四次），且每条横线只算过渡带里的点，两侧平台段整段填；
+## ② 顶点 / 贴图坐标按「一条横线」的样板整组平移，下标按排缓存（只跟列数和贴图接缝在第几列有关）；
+## ③ 四角都看不见的格子（圈内）照旧不交：在每排里是连着的一段，切掉即可。stops 的透明度须从小到大（现有三层都是）。
+## 坐标全程用双精度算到最后一步：贴图随时间平移到十万像素量级，中途存进 Vector2 / Rect2 会丢掉百分之一像素，贴图采样就跟着错位
+static var _stx := {}   # Vector3i(列数, 相位, 每张贴图列数) → [左上角顶点序号, 各排下标]
+
+static func _storm_tex_f(wv: W, tx: Texture2D, c: Vector2, r: float, off: Vector2, qx0: float, qy0: float, x1: float, y1: float, cw: float, chh: float, th: float, nx: int, py: float, col: Color, stops: Array) -> void:
+	var g: Game = wv.g
+	var ph: int = posmod(int(roundf(qx0 / cw)), nx)
+	var lx := PackedVector2Array()   # 一条横线上各顶点 (x, 0)；贴图接缝处同一个 x 放两个（u = 1 与 u = 0）
+	var lu := PackedVector2Array()   # (u, 0)
+	var nc := 0
+	var qx: float = qx0
+	while qx - off.x < x1:
+		var ku: int = (ph + nc) % nx
+		if nc == 0 or ku == 0:
+			lx.append(Vector2(qx - off.x, 0.0))
+			lu.append(Vector2(float(ku) / float(nx), 0.0))
+		qx += cw
+		lx.append(Vector2(qx - off.x, 0.0))
+		lu.append(Vector2(float(ku + 1) / float(nx), 0.0))
+		nc += 1
+	var m: int = lx.size()
+	var key := Vector3i(nc, ph, nx)
+	var tm = _stx.get(key)
+	if tm == null:
+		if _stx.size() > 256:
+			_stx.clear()
+		var lv := PackedInt32Array()
+		var at := 0
+		for i in nc:
+			if i > 0 and (ph + i) % nx == 0:
+				at += 1
+			lv.append(at)
+			at += 1
+		tm = [lv, []]
+		_stx[key] = tm
+	var cl: PackedInt32Array = tm[0]
+	var rix: Array = tm[1]
+	var ns: int = stops.size()
+	var sd := PackedFloat64Array()
+	var sa := PackedFloat64Array()
+	for st in stops:
+		sd.append(float(st[0]) + r)
+		sa.append(float(st[1]))
+	var r_in: float = maxf(0.0, sd[0])       # 这以内透明度 = 第一档
+	var r_out: float = maxf(0.0, sd[ns - 1])  # 这以外 = 最后一档
+	var c_in := Color(col, col.a * sa[0])
+	var c_out := Color(col, col.a * sa[ns - 1])
+	var pts := PackedVector2Array()
+	var cs := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var prev_q := NAN                        # 上一条算过的横线（相邻两排共用）
+	var prev: Array = []
+	var row := 0
+	var qy: float = qy0
+	while qy - off.y < y1:
+		var ly: float = fposmod(qy, py)
+		if ly < th - 0.5:
+			var yt := Vector2(0.0, qy - off.y)
+			var yb: Vector2 = yt + Vector2(0.0, chh)
+			var top: Array = prev if prev_q == qy else _storm_line(lx, c.x, yt.y - c.y, r_in, r_out, sd, sa, col, c_in, c_out)
+			var bot: Array = _storm_line(lx, c.x, yb.y - c.y, r_in, r_out, sd, sa, col, c_in, c_out)
+			prev = bot
+			prev_q = qy + chh
+			# 上下两条线都看不见的那一段格子不交
+			var z0: int = maxi(top[1], bot[1])
+			var z1: int = mini(top[2], bot[2])
+			var a := nc
+			var b := nc
+			if z1 > z0:
+				a = 0
+				while a < nc and cl[a] < z0:
+					a += 1
+				b = a
+				while b < nc and cl[b] + 1 <= z1:
+					b += 1
+			if a > 0 or b < nc:
+				while rix.size() <= row:
+					rix.append(_storm_row_idx(cl, m, rix.size()))
+				var ri: PackedInt32Array = rix[row]
+				if a >= b:
+					ix.append_array(ri)
+				else:
+					ix.append_array(ri.slice(0, a * 6))
+					ix.append_array(ri.slice(b * 6))
+				pts.append_array(Transform2D(Vector2.RIGHT, Vector2.DOWN, yt) * lx)
+				pts.append_array(Transform2D(Vector2.RIGHT, Vector2.DOWN, yb) * lx)
+				uvs.append_array(Transform2D(Vector2.RIGHT, Vector2.DOWN, Vector2(0.0, ly / th)) * lu)
+				uvs.append_array(Transform2D(Vector2.RIGHT, Vector2.DOWN, Vector2(0.0, minf(1.0, (ly + chh) / th))) * lu)
+				cs.append_array(top[0])
+				cs.append_array(bot[0])
+				row += 1
+		qy += chh
+	if ix.is_empty():
+		return
+	wv.tb_flush()
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), ix, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+## 第 row 排格子的下标：每排 2 × m 个顶点（上线、下线），三角形次序同旧写法 (0 1 2)(0 2 3)
+static func _storm_row_idx(cl: PackedInt32Array, m: int, row: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var b0: int = row * m * 2
+	for v in cl:
+		var t0: int = b0 + v
+		var b1: int = t0 + m
+		out.append_array([t0, t0 + 1, b1 + 1, t0, b1 + 1, b1])
+	return out
+
+
+## 一条横线上各顶点的颜色 + 看不见（透明度 ≤ 0.003）的那一段顶点 [首, 末]（没有 = [m, −1]）。cx = 圆心 x，dy = 线相对圆心的高度
+static func _storm_line(lx: PackedVector2Array, cx: float, dy: float, r_in: float, r_out: float, sd: PackedFloat64Array, sa: PackedFloat64Array, col: Color, c_in: Color, c_out: Color) -> Array:
+	var m: int = lx.size()
+	var cs := PackedColorArray()
+	cs.resize(m)
+	cs.fill(c_out)
+	var dy2: float = dy * dy
+	var z0: int = m
+	var z1 := -1
+	if dy2 < r_out * r_out:
+		var hw: float = sqrt(r_out * r_out - dy2)   # 线在过渡带外沿以内的半宽
+		var in2: float = r_in * r_in if r_in > 0.0 else -1.0
+		var ns: int = sd.size()
+		for k in m:
+			var dx: float = lx[k].x - cx
+			if dx <= -hw:
+				continue
+			if dx >= hw:
+				break
+			var d2: float = dx * dx + dy2
+			if d2 <= in2:
+				cs[k] = c_in
+				if sa[0] <= 0.003:
+					z0 = mini(z0, k)
+					z1 = k
+				continue
+			var d: float = sqrt(d2)
+			for i in range(1, ns):
+				if d <= sd[i]:
+					var al: float = lerpf(sa[i - 1], sa[i], (d - sd[i - 1]) / maxf(1.0, sd[i] - sd[i - 1]))
+					cs[k] = Color(col, col.a * al)
+					if al <= 0.003:
+						z0 = mini(z0, k)
+						z1 = k
+					break
+	return [cs, z0, z1]
+
+
 static func _stop_a(stops: Array, d: float) -> float:
 	if d <= float(stops[0][0]):
 		return float(stops[0][1])
@@ -484,6 +685,9 @@ static func _stop_a(stops: Array, d: float) -> float:
 	return float(stops[stops.size() - 1][1])
 
 
+static var _sr_dir := PackedVector2Array()
+static var _sr_idx := {}   # 档数 → 下标表
+
 ## 一整圈按半径分段渐变：stops = [[相对 zone_r 的半径偏移, 颜色], …]（偏移从小到大）
 static func _storm_ring(wv: W, ci: CanvasItem, stops: Array) -> void:
 	var g: Game = wv.g
@@ -494,6 +698,28 @@ static func _storm_ring(wv: W, ci: CanvasItem, stops: Array) -> void:
 	var pts := PackedVector2Array()
 	var cs := PackedColorArray()
 	var ix := PackedInt32Array()
+	if not (g.opt_old & Game.OPT_STORM):   # 方向表 / 下标表只跟段数、档数有关：缓存，每档整圈一次变换 + 一次填色（docs/449；顶点、三角形次序同下）
+		if _sr_dir.is_empty():
+			for i in seg + 1:
+				_sr_dir.append(Vector2.from_angle(TAU * i / seg))
+		var m: int = seg + 1
+		if not _sr_idx.has(ns):
+			for i in seg:
+				for k in ns - 1:
+					var a0: int = k * m + i
+					var b0: int = a0 + m
+					ix.append_array([a0, a0 + 1, b0 + 1, a0, b0 + 1, b0])
+			_sr_idx[ns] = ix
+		var cb := PackedColorArray()
+		cb.resize(m)
+		for st in stops:
+			var rr: float = maxf(0.0, r + float(st[0]))
+			pts.append_array(Transform2D(Vector2(rr, 0.0), Vector2(0.0, rr), c) * _sr_dir)
+			cb.fill(st[1])
+			cs.append_array(cb)
+		wv.tb_flush()
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _sr_idx[ns], pts, cs)
+		return
 	for i in seg + 1:
 		var d := Vector2.from_angle(TAU * i / seg)
 		for st in stops:

@@ -48,6 +48,7 @@ static func _h3_mend(o, h: float, size: int, sub: String) -> Vector2:
 	var m3: Array = M3.heal_pick_mate(g)
 	if not m3.is_empty():
 		M3.heal_from_mate(o, m3[0], m3[1], h, H3_WARM)
+		_FXR.ev(o, "lm_mend", {"at": m3[1].pos, "m3": true})   # 治疗落点的水流画在 Mon3tr 身上（heal_fx 的粒子转平面接管后不画）
 		o.spawn_fx_sprite("fx_holy_impact_lantern", m3[1].pos + Vector2(0, -34), g.PX * 0.9)
 		return m3[1].pos
 	o.heal_leader(h, o.display_name(), sub)

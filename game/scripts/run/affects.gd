@@ -17,6 +17,7 @@ extends RefCounted
 const UI = preload("res://scripts/ui.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const Combat = preload("res://scripts/run/combat.gd")
+const Loc = preload("res://scripts/core/loc.gd")
 
 ## 只作用于主控干员的属性（唯一受击体）；敌人伤害 / 攻速也只落在主控身上
 const LEADER_STATS := ["max_hp", "regen", "regen_pct", "armor", "phys_taken", "dmg_taken", "dodge", "dodge_phys", "dodge_arts", "arts_res", "heal_mult",
@@ -166,7 +167,7 @@ static func _effect(g, res: Dictionary, ef: Dictionary) -> void:
 				if tgt != null:
 					_mark(res, "op:" + str(tgt.id), false)
 				else:
-					_miss(res, ("%s无可推进" if _has_class(g, cls) else "编队无%s") % cls + " → 成长三选一")
+					_miss(res, Loc.s(("%s无可推进" if _has_class(g, cls) else "编队无%s") % cls) + Loc.s(" → 成长三选一"))
 			elif what == "contract":
 				_mark(res, "random", false)
 			elif what == "silver_seal":
@@ -381,7 +382,7 @@ static func _minor_chip(s: String, col: Color, short: String) -> Array:
 
 static func _chip(g, s: String, col: Color, bad: bool) -> Array:
 	if bad:
-		return [s + ("↓" if g.font.has_char(0x2193) else " -"), UI.RED, true]
+		return [Loc.short(s) + ("↓" if g.font.has_char(0x2193) else " -"), UI.RED, true]
 	return [s, col, false]
 
 

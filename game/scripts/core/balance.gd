@@ -162,14 +162,30 @@ static func _preset(key: String, table: Dictionary) -> void:
 
 ## 按「段/键」路径取数值
 static func v(path: String, default: float) -> float:
-	_load()
+	if not _loaded:
+		_load()
+	var ks = _ks.get(path)
+	if ks == null:
+		ks = path.split("/")
+		_ks[path] = ks
+	if ks.size() == 2:
+		var s = _data.get(ks[0])
+		if s is Dictionary:
+			var x = s.get(ks[1])
+			if x is float or x is int:
+				return float(x)
+		return default
 	var cur: Variant = _data
-	for k in path.split("/"):
+	for k in ks:
 		if cur is Dictionary and cur.has(k):
 			cur = cur[k]
 		else:
 			return default
 	return float(cur) if (cur is float or cur is int) else default
+
+
+## 路径 → 拆好的键（docs/449 §3）：后期一帧查 700–2900 次，拆字符串占四成。只存拆法，值照样每次现读，测试直接改 _data、合约换覆盖层都不受影响
+static var _ks := {}
 
 
 static func vi(path: String, default: int) -> int:

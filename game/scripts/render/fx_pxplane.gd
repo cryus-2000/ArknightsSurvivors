@@ -563,6 +563,7 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		return
 	if str(o.id) == "typhon":
 		_ty().ev(o, kind, d, t, R, p)
+		return
 	if str(o.id) == "sbell2":
 		_sb().ev(o, kind, d, t, R, p)
 		return
@@ -969,6 +970,7 @@ func draw_floor(o) -> void:
 		return
 	if id == "typhon":
 		_ty().draw_floor(o)
+		return
 	if id == "sbell2":
 		_sb().draw_floor(o)
 		return
@@ -1127,6 +1129,7 @@ static func sort_items(game) -> Array:
 				continue
 			if str(o.id) == "typhon":
 				r._ty().sort_items(o, out)
+				continue
 			if str(o.id) == "sbell2":
 				r._sb().sort_items(o, out)
 				continue
@@ -1535,9 +1538,25 @@ func _lm_beat_n(o, k: String) -> int:
 	return PxU.beat_n(_beat_cnt, g.t, str(o.id) + k)
 
 
-func _px(ci, p: Vector2, c: Color) -> void:
-	ci.draw_rect(Rect2(_snap(p), Vector2(g.PX, g.PX)), c)
+const PXV := Vector2(2.0, 2.0)   # 一格 = g.PX 见方
 
+func _px(ci, p: Vector2, c: Color) -> void:
+	ci.draw_rect(Rect2((p / 2.0).round() * 2.0, PXV), c)   # 对齐同 _snap，内联少一层调用（docs/449）
+
+
+## 逐格特效的快写法用：能直接 draw_rect 的原生画布，颜色先过 _pal；null = 走原来逐格 _px 的写法（量测静音 / 对照旧写法）
+func _nc(ci) -> CanvasItem:
+	if g.opt_old & g.OPT_PXNAT:
+		return null
+	return ci.native() if ci is BatchCanvas else ci
+
+
+func _pal(ci, cols: Array) -> Array:
+	return ci.pal(cols) if ci is BatchCanvas else cols
+
+
+var _emk := 0.8          # fx/px_plane_emit，一帧读一次
+var _emk_frame := -1
 
 func _glow(p: Vector2, c: Color) -> void:
 	if not g.optical_on:
@@ -1549,7 +1568,24 @@ func _glow(p: Vector2, c: Color) -> void:
 	if _emit_n >= EMIT_CAP:
 		return
 	_emit_n += 1
-	g.glow_next.append([_snap(p), g.PX, Color(c.r, c.g, c.b, Bal.v("fx/px_plane_emit", 0.8) * float(g.world.lf_emit_k))])   # lf_emit_k：后期队友减量（docs/293）
+	if fr != _emk_frame:
+		_emk_frame = fr
+		_emk = Bal.v("fx/px_plane_emit", 0.8)
+	g.glow_next.append([(p / 2.0).round() * 2.0, g.PX, Color(c.r, c.g, c.b, _emk * float(g.world.lf_emit_k))])   # lf_emit_k：后期队友减量（docs/293）
+
+
+## 一批发光点（同色）：上限、对齐、颜色同逐点的 _glow
+func _glow_all(pts: PackedVector2Array, c: Color) -> void:
+	if not g.optical_on or pts.is_empty():
+		return
+	_glow(pts[0], c)   # 换帧清零、读一次强度
+	var k: float = _emk * float(g.world.lf_emit_k)
+	var col := Color(c.r, c.g, c.b, k)
+	var px: float = g.PX
+	var out: Array = g.glow_next
+	for i in range(1, mini(pts.size(), EMIT_CAP - _emit_n + 1)):
+		out.append([(pts[i] / 2.0).round() * 2.0, px, col])
+		_emit_n += 1
 
 
 # ================================================================ 逻各斯（docs/258，照斯卡蒂 docs/246 / 流明 docs/255 的做法） → fx_pxplane_lg.gd（docs/286 §4 第三批拆出）
@@ -1559,6 +1595,21 @@ var _lg_fire_t := -9.0
 
 
 var _lg_fill_tex := {}
+
+
+var _lg_ct := {}    # 彗星截面：档位 → [拍子, 每格离中线几格, 画到第几步共几格, 颜色, 尾饰颜色]
+var _lg_ctn := {}   # 同上，按这一帧的提亮 / 透明度调过色的
+var _lg_fb: Array = []   # 扇形（圆心、朝右、没压扁）：[半张角, 半径, 边线格子, 平时的颜色, 每跳那一拍的颜色, 渐变底的轮廓, 渐变底的剖分, 发光点]
+var _lg_fm := {}    # 扇形正在用的两块网格（边线、咒文）：名 → [键, 网格, 发光点]
+var _lg_pm := {}    # 写着的咒文池：Vector3(位置, 半径) → 网格
+var _lg_old: Array = []  # 刚换下来的网格，留到下一次画再放
+var _lg_sp := {}    # 第几段咒文 → [第几轮, 半径, 半张角, 朝右时的曲线]
+
+
+# ================================================================ 歌蕾蒂娅（docs/263） → fx_pxplane_gl.gd。这里只放按局存的缓存（docs/449 §12）
+var _gl_bc: Array = []   # [调好色的 8 色, {浪身几格高 → 各格底色}]
+var _gl_sm := {}         # 沉着不动的锁链：[起点, 终点, 散掉多少] → 网格
+var _gl_old: Array = []  # 刚换下来的网格，留到下一次画再放
 
 
 func _op_by_id(oid: String):
@@ -1653,7 +1704,7 @@ var _sk_st := {}          # 干员 id → 画面状态（缓动半径、潮涌�
 
 ## 歌域笔触弧的缓存写法（docs/287 §3 ②，OPT_SKDOM）：角度的 cos / sin 与逐点粗细只跟（a0, a1, 点数, 宽, 种子, 收尖）有关，
 ## 转动按 15 fps 节拍走，60 帧下同一拍 4 帧共用；每帧只做「圆心 + 半径 × 方向 → 对齐 2 像素格」。
-## 浮点算式与 _sk_arc_old 逐项同序（角度两种写法 span * u 与 span * i / n 各存一份），顶点逐位相同（--skdomtest 校验）
+## 浮点算式与 _sk_arc_old 逐项同序（角度两种写法 span * u 与 span * i / n 各存一份），顶点逐位相同（--skdomtest 校验；要同时置位 OPT_SKARC，分段减半以后两边点数不同）
 class _SkRec:
 	var calls: Array = []
 	func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
@@ -1679,6 +1730,12 @@ var _sk_ac := {}          # 弧几何缓存：键 → [cos(a), sin(a), 粗细, �
 var _sk_ac_beat := -1
 var _sk_idx := {}
 var _sk_gc := {}          # 贴边渐变：点数 → [cos, sin, 下标表]         # 条带下标表：点数 → PackedInt32Array（只跟点数有关）
+## 整块缓存（docs/449 §11，OPT_SKMESH）
+var _sk_q := 2.0          # 顶点对齐的格子（世界像素）；只有存歌域底网格时改细，转动交给变换
+var _sk_ms := {}          # [种类, 第几拍, 断口花样, 半径, 精英化, 样式] → 网格；放满了丢最早的
+var _sk_dead: Array = []  # 放满时丢掉的网格，留到下一帧再放
+var _sk_lt := false       # fx/sk_lite，每帧读一次
+var _sk_dm := {}          # 常驻的歌域 / 小歌域："干员|哪一圈" → [键, 边线 + 渐变, 内侧细线]
 
 
 ## 小图案的合批写法（docs/287 §3 ⑧，OPT_SKPAT）：同一（图案, 翻转, 颜色, 头色, 投影色）把逐像素矩形展开成三角形（先投影后本体、

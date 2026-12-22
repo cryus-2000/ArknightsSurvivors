@@ -235,6 +235,7 @@ func on_leave() -> void:
 		ObCore._S(&"seg_mizuki").h3_cancel(self)
 	ObCore._S(&"seg_angelina").airborne_clear(self)
 	ObCore._S(&"seg_wisadel").h4_souls_leave(self)   # 魂灵之影离场画面（seg_wisadel，纯画面；积木链末端 SegSkalter 可调全链静态函数）
+	ObCore._S(&"seg_saria").h4_leave(self)   # 晶柱环碎裂（seg_saria，纯画面）
 	ObSummon.sm_clear(self)   # 召唤 / 封印段
 	g.stats.remove_source(_src_tag())
 	_mods = []

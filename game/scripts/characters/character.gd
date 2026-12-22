@@ -40,6 +40,7 @@ var node_lv := 0           # 已拿的普通成长节点数（0–4），驱动�
 const NODE_ATK := 0.06
 const LateShapeC = preload("res://scripts/characters/blocks/late_shape.gd")   # 后期形状随成长（docs/248）
 const VisNodesC = preload("res://scripts/characters/blocks/vis_nodes.gd")   # 看得见的成长节点（docs/249 §3，开关 growth/visible_nodes）
+const LocC = preload("res://scripts/core/loc.gd")
 const EliteMomentC = preload("res://scripts/run/elite_moment.gd")   # 精英化时刻演出（docs/249 §2，开关 growth/elite_show）
 var aura_t := 0.0
 var voice_t := 25.0        # 战斗台词计时（squad.gd 每帧递减）
@@ -1088,8 +1089,18 @@ func _advance(choice: String) -> void:
 		if pos != Vector2.INF:
 			fx({"kind": "ring", "pos": pos, "r": 46.0, "r0": 6.0, "life": 0.45, "col": col(), "floor": true, "w": 3.0, "keep": true})
 			fx_sparks(pos + Vector2(0, -24), col().lerp(Color.WHITE, 0.4), 12, 180.0, 0.5, 3.0, -120.0)
+			if _node_cue_ok():
+				Fxr.ev(self, "node_cue", {"p": pos, "shape": "ring", "r": 46.0, "r0": 6.0, "c": col(), "n": 10, "life": 0.45, "tag": "成长"})   # 转平面接管的干员上面两行不画，走通用提示（docs/310 §2）
 	if n.has("banner"):
 		show_banner(n.banner % display_name() if "%s" in n.banner else n.banner)
+
+
+## 成长提示环只给真的刚点亮一个节点。图鉴 / 精英化演示每段重建干员、换人和归队继承节点（人还在落下）、Boss 演练开局直推，都会一口气推好几个节点，不放
+func _node_cue_ok() -> bool:
+	if g.demo_op != "" or arriving():
+		return false
+	var tr = g.get("trial")
+	return tr == null or not tr.active
 
 
 ## 干员深度卡：下一个成长节点（elite 带 choices 时每个选项一张）+ 子类追加的卡（技能进阶等）
@@ -1105,7 +1116,7 @@ func deep_cards() -> Array:
 			# 卡面两条路线各一行「「路线」：一句效果」+ 一行「选定后…」（11-07 用户「卡面上的文字只描述了第一个效果，但是点进去是两个分支」：
 			# 以前标题用节点名 = 第一条路线名、手机一句话只取到 branch_desc 的第一段）。完整说明在点开后的二选一里
 			var bl: Array = branch_lines(n)
-			var tail: String = "选定后，之后的节点沿该路线强化" + (VisNodesC.node_text(self) if VisNodesC.on(g) else ("；攻击 +%d%%" % int(round(NODE_ATK * 100.0))))
+			var tail: String = LocC.tail(LocC.s("选定后，之后的节点沿该路线强化"), VisNodesC.node_text(self) if VisNodesC.on(g) else LocC.s("；攻击 +%d%%" % int(round(NODE_ATK * 100.0))))
 			out.append({"kind": "prog", "op": id, "choice": "", "branch": true, "name": "%s · 选择成长路线" % display_name(),
 				"desc": "\n".join(bl) + "\n" + tail + (("\n条件：%s（已满足）" % node_requires_text(n)) if node_requires_text(n) != "" and avail else ""),
 				"brief": "\n".join(branch_lines(n, true)),
@@ -1119,7 +1130,7 @@ func deep_cards() -> Array:
 			n = node_view(n)   # 节点 5：按已选路线的名字 / 说明 / 图标
 			var req_txt := node_requires_text(n)
 			# 普通节点另带统一的攻击 +6%（NODE_ATK，advance()）：写在卡面说明末尾，免得这部分成长看不见
-			var node_atk: String = ("；攻击 +%d%%" % int(round(NODE_ATK * 100.0))) if n.get("type", "") != "elite" else ""
+			var node_atk: String = LocC.s("；攻击 +%d%%" % int(round(NODE_ATK * 100.0))) if n.get("type", "") != "elite" else ""
 			if n.get("type", "") != "elite" and VisNodesC.on(g):
 				node_atk = VisNodesC.node_text(self)   # 看得见的节点（docs/249 §3）
 			if n.get("type", "") == "elite" and LateShapeC.on(g):
@@ -1127,7 +1138,7 @@ func deep_cards() -> Array:
 			if n.get("type", "") == "elite" and VisNodesC.on(g):
 				node_atk += VisNodesC.elite_text(self, int(n.get("level", 1)))   # 精二基础属性 + 全队效果（docs/249 §3）
 			out.append({"kind": "prog", "op": id, "choice": "", "name": "%s · %s" % [display_name(), n.get("name", "成长 " + stage_txt)],
-				"desc": n.get("desc", "") + node_atk + (("\n条件：%s（已满足）" % req_txt) if req_txt != "" and avail else ""), "brief": n.get("brief", ""), "icon": n.get("icon", ""), "avail": avail, "req": req_txt, "elite": n.get("level", 0)})
+				"desc": LocC.tail(str(n.get("desc", "")), node_atk) + (("\n条件：%s（已满足）" % req_txt) if req_txt != "" and avail else ""), "brief": n.get("brief", ""), "icon": n.get("icon", ""), "avail": avail, "req": req_txt, "elite": n.get("level", 0)})
 	out.append_array(extra_cards())
 	return out
 

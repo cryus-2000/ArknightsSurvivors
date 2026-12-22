@@ -244,7 +244,8 @@ func _emit(e: Dictionary, at: float, d: Dictionary) -> void:
 		d.n = maxi(1, int(round(float(d.n) * ck)))
 		if d.has("gap"):
 			d.gap = int(round(float(d.gap) * ck))
-	d.at = g.t + maxf(0.0, at - g.t) * Bal.v("boss/tempo_k_ishar", 0.75)
+	# 跟着读条走的出手（带 w：大群之声、双束、潮涌突进）不乘：读条画多久就等多久。12-23 前一起乘了，读条才走一半多（1.6 秒的 0.9 秒、0.9 秒的 0.5 秒）就打人
+	d.at = at if d.has("w") else g.t + maxf(0.0, at - g.t) * Bal.v("boss/tempo_k_ishar", 0.75)
 	if not e.has("ishar_emits"):
 		e.ishar_emits = []
 	e.ishar_emits.append(d)

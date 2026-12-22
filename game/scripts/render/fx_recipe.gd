@@ -716,13 +716,17 @@ static func lights_for(game, vr: Rect2, nmax: int) -> Array:
 
 ## 我方照地份额（late-read-b2 的 V4 render/light_share 合入后生效）：light_share.gd 若提供 static func recipe_share(game, nmax) -> int，
 ## 配方灯盏数取它与 fx/recipe_dl 的较小值；没有这个脚本 / 方法时原样返回（docs/245 §5.9）
+static var _ls = null
+static var _ls_seen := false   # 文件有没有只查一次（原来每帧两次 ResourceLoader.exists，约 0.1 ms；docs/449）
+
 static func _share(game, nmax: int, n: int) -> int:
-	if not ResourceLoader.exists("res://scripts/render/light_share.gd"):
-		return n
-	var LS = load("res://scripts/render/light_share.gd")
-	if LS == null or not LS.has_method("recipe_share"):
-		return n
-	return int(LS.recipe_share(game, nmax))
+	if not _ls_seen:
+		_ls_seen = true
+		if ResourceLoader.exists("res://scripts/render/light_share.gd"):
+			_ls = load("res://scripts/render/light_share.gd")
+			if _ls != null and not _ls.has_method("recipe_share"):
+				_ls = null
+	return n if _ls == null else int(_ls.recipe_share(game, nmax))
 
 
 # ================================================================ 绘制

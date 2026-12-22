@@ -8,6 +8,7 @@ extends RefCounted
 ## 每行几十个矩形 / 线 / 多边形，不建贴图，网页开销与旧条同级。--bbstyle=0（开发版）回旧细条；--bbdemo 画五只最终 Boss 的状态演示
 const UI = preload("res://scripts/ui.gd")
 const D = preload("res://scripts/data.gd")
+const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 var g
 ## The HUD owns its sections; the return link must not retain it after a run.
 var _owner_ref: WeakRef
@@ -62,7 +63,7 @@ func view_of(e: Dictionary) -> Dictionary:
 
 
 func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return Wall.ms() / 1000.0
 
 
 ## 画若干行（每项是一个视图，或成对的 [视图, 视图] = 双体同一行）；返回用掉的高度
