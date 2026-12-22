@@ -221,6 +221,28 @@ func _ready() -> void:
 	for c in preload("res://scripts/characters/character.gd").list_ids():
 		for x in af.synergy_partners(str(c), sq.ops):
 			ok(names.has(str(x.name)), "%s 卡上的连携名「%s」在羁绊表里" % [c, x.name])
+	# 10. 群猎凑齐时只写群猎（队长放技能「群体优先」，两人的合击轮不到）；译文里名字、短句逐个译再拼
+	var Loc = preload("res://scripts/core/loc.gd")
+	var af2 = preload("res://scripts/run/build_affinity.gd").new({"ch": {"id": "skadi"}, "squad": {"ops": [{"id": "skadi"}, {"id": "gladiia"}]}})
+	ok(af2.synergy_line("ulpianus") == "连携：与斯卡蒂、歌蕾蒂娅「群猎」", "群猎凑齐时只写群猎（%s）" % af2.synergy_line("ulpianus"))
+	for lang in ["en", "ja", "ko"]:
+		Loc.setup(lang)
+		var one: String = Loc.s("与%s连携" % Loc.list(["德克萨斯"]))
+		var two: String = Loc.s("与%s连携" % Loc.list(af2.synergy_names("ulpianus")))
+		var line: String = Loc.s(af2.synergy_line("ulpianus"))
+		var tag: String = Loc.s("羁绊 · 深海猎人：" + str(Bond.tags_for("skadi", [])[0][2]))
+		print("  ", lang, " | ", one, " | ", two, " | ", line, " | ", tag)
+		ok(one.contains(Loc.s("德克萨斯")), "%s：一个名字不被拆开（%s）" % [lang, one])
+		for rid in af2.STACK:   # 藏品卡「与 X 取高 / 叠加」
+			for other in af2.STACK[rid]:
+				var rn: String = str(g.RL[other].name)
+				var stk: String = Loc.s("与%s%s" % [rn, af2.STACK[rid][other]])
+				ok(Loc.s(rn) != rn and stk.contains(Loc.s(rn)) and not stk.contains("取高") and not stk.contains("叠加"), "%s：藏品叠加说明译完整（%s）" % [lang, stk])
+		for nm in ["斯卡蒂", "歌蕾蒂娅"]:
+			ok(two.contains(Loc.s(nm)) and line.contains(Loc.s(nm)), "%s：「%s」译出来了（%s / %s）" % [lang, nm, two, line])
+		for bid in ["b_hunt", "b_lesson", "b_fins"]:
+			ok(tag.contains(Loc.s(Bond.buff_text(bid))), "%s：标签里「%s」译出来了（%s）" % [lang, Bond.buff_text(bid), tag])
+	Loc.setup("zh")
 	_done()
 
 

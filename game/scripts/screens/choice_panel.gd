@@ -912,7 +912,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 				var nl: int = g.progression.affinity.recruit_link_count(str(o.id))
 				var syn: Array = g.progression.affinity.synergy_names(str(o.id)) if g.progression.affinity.ui_on() else []
 				if not syn.is_empty():   # 连携技（docs/160；12-04 docs/434 §对比 2）：卡面直接写出能和谁连携，悬停列连携名
-					chips = [["与%s连携" % "、".join(syn), UI.CYAN]] + chips
+					chips = [["与%s连携" % Loc.list(syn), UI.CYAN]] + chips
 				if nl > 0:
 					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 和已持有藏品 / 在队干员的联动，详情在悬停提示
 				if nl > 0 or not syn.is_empty():

@@ -15,6 +15,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const RelicDb = preload("res://scripts/core/relic_db.gd")
 const Synergy = preload("res://scripts/characters/synergy.gd")
 const Bond = preload("res://scripts/run/link_bond.gd")
+const Loc = preload("res://scripts/core/loc.gd")
 ## 卡面上的触发条件补充（技术手册口吻，docs/76 §1.1）：藏品说明本身已写明触发时机（命中 / 开启 / 每 8 秒……），这里只补说明里
 ## 没有、判定上容易误会的一句；没有补充的不写（卡面空间有限，10-21 桌面 / 手机截图实测三行说明 + 三行受益就会截断）
 const COND := {
@@ -202,6 +203,8 @@ func synergy_partners(cid: String, ops: Array) -> Array:
 			var b: Dictionary = r.bond
 			var here: Array = r.mates.filter(func(m): return ids.has(str(m)))
 			if here.has(lid) and here.size() + 1 >= int(b.get("min", 2)):
+				if b.has("group"):   # 凑够人数后队长放技能只出群体这招（link_bond.pick「群体优先」），两人的合击不再写
+					return [{"name": str(b.name), "with": here}]
 				out.append({"name": str(b.name), "with": here})
 		return out
 	if not Synergy.on() or g.ult != null:   # 终结技开着时旧连携技不运行（squad.syn_skill）
@@ -245,14 +248,19 @@ func synergy_line(cid: String) -> String:
 	var ss := synergy_partners(cid, g.squad.ops)
 	if ss.is_empty():
 		return ""
-	return "连携：" + "；".join(ss.map(func(s): return "与%s「%s」" % ["、".join(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]))
+	return "连携：" + Loc.list(ss.map(func(s): return "与%s「%s」" % [Loc.list(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]), "；")
 
 
 func combo_line(cid: String) -> String:
 	var ps := combo_partners(cid, g.squad.ops)
 	if ps.is_empty():
 		return ""
-	return "联动：" + "、".join(ps.map(func(x): return "与%s「%s」" % [x.name, x.combo]))
+	return "联动：" + _combo_list(ps)
+
+
+## 「与 X「招名」」几段拼一行：逐段译完再拼（整串再查，模板会把第二段吞进第一段的招名里）
+static func _combo_list(ps: Array) -> String:
+	return Loc.list(ps.map(func(x): return "与%s「%s」" % [x.name, x.combo]))
 
 
 ## 换人卡（换下 old_op、换上 new_cid）：继承后的阶段与技能、新增 / 失去的藏品受益
@@ -289,9 +297,9 @@ func swap_lines(old_op, new_cid: String) -> String:
 	var cb_gain := combo_partners(new_cid, rest)
 	var cb_lose := combo_partners(str(old_op.id), rest)
 	if not cb_gain.is_empty():
-		out.append("新增联动：" + "、".join(cb_gain.map(func(x): return "与%s「%s」" % [x.name, x.combo])))
+		out.append("新增联动：" + _combo_list(cb_gain))
 	if not cb_lose.is_empty():
-		out.append("失去联动：" + "、".join(cb_lose.map(func(x): return "与%s「%s」" % [x.name, x.combo])))
+		out.append("失去联动：" + _combo_list(cb_lose))
 	return "\n".join(out)
 
 

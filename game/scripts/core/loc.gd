@@ -415,6 +415,14 @@ static func hit(text: String) -> String:
 	return t if t != text and t != "" else ""
 
 
+## 几个名字 / 短句拼一串：先各自译再拼。拼好的「A、B」整串查不到，套进模板会留中文（docs/276 §14）；中文与 zh.join 逐字相同
+static func list(items: Array, zh := "、") -> String:
+	if lang == "zh":
+		return zh.join(items)
+	var sep: String = ({"，": "、"} if lang == "ja" else {"、": ", ", "，": ", ", "；": "; "}).get(zh, zh)
+	return sep.join(items.map(func(x): return s(str(x))))
+
+
 ## 定宽格子用的短版（short:<原文>），没有短版就同 s()
 static func short(text: String) -> String:
 	if lang == "zh" or text == "":

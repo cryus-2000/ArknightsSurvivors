@@ -150,8 +150,9 @@ static func tags_for(oid: String, ids: Array) -> Array:
 			all[i].append(bt)
 			if ok:
 				lit[i].append(bt)
+	var LocS = load("res://scripts/core/loc.gd")
 	for i in out.size():
-		out[i][2] = "，".join(lit[i] if out[i][1] else all[i])
+		out[i][2] = LocS.list(lit[i] if out[i][1] else all[i], "，")   # 译文逐条译再拼：整串再查时最后一条会留中文
 	return out
 
 

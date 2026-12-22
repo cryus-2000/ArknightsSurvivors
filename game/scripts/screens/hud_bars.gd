@@ -357,8 +357,8 @@ func _boss_col(e: Dictionary) -> Color:
 
 
 ## 破绽期比平时多受多少伤，百分数（docs/449 §5）：boss/break_mult 再乘 Boss 脚本自己的倍率（和 combat 同一口径），除以「此刻没有破绽」时的倍率。
-## 最后的骑士平时只吃 0.4 倍、破绽 2.0 倍，双王被借刀砸晕是平时的 3.5 倍，原来一律写 +40%。平时打不动（倍率约 0）或没有变多的返回 -1，只写剩几秒
-const BREAK_KEYS := ["break_t", "vuln_until", "drop_until", "helm_until", "tree_vuln"]   # 各 Boss 脚本里表示「正在破绽」的字段
+## 最后的骑士平时只吃 0.4 倍、破绽 2.0 倍，双王被借刀砸晕是平时的 15 倍，原来一律写 +40%。平时打不动（倍率约 0）或没有变多的返回 -1，只写剩几秒
+const BREAK_KEYS := ["break_t", "vuln_until", "drop_until", "helm_until", "tree_vuln", "aura_off_until"]   # 各 Boss 脚本里表示「正在破绽」的字段（最后一个：偏执泡影二阶段光环散开）
 
 func _break_pct(e: Dictionary) -> int:
 	var k: float = Game.Bal.v("boss/break_mult", 1.4)
@@ -373,7 +373,8 @@ func _break_pct(e: Dictionary) -> int:
 		if rest <= 0.05:
 			return -1
 		k /= rest
-	return maxi(-1, roundi((k - 1.0) * 100.0))
+	var pct: int = roundi((k - 1.0) * 100.0)
+	return pct if pct > 0 else -1
 
 
 ## 右侧一行状态小字（只取最要紧的一条）
