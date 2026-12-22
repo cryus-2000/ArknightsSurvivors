@@ -9,6 +9,7 @@
 --oldx=<游戏参数>：只加在旧的那一边（几个用 ; 隔开），比某个旋钮用，如 --old=0 --new=0 --oldx=--bal=render/fx_line_axis=0；--tag=<后缀>：结果另存一个目录。
 --old / --new：两边的 g.opt_old（置位 = 旧写法），缺省 old = 本批全部走旧写法、new = 只留提示环旧写法（提示环是近似，单独比）。
 --oldgame=<另一份 game 目录>：旧的那一边跑另一份代码（game_snap 存的快照），比两个版本的画面；这时两边开关一般取一样：--old=0 --new=0。
+--noprog：不开成长拉满（缺省带 --maxprog），比中等成长的画面；配 --t=500 能盖到安全区收缩那一段。
 --noise：再跑一次旧写法，旧对旧 = 噪声底（应当是 0）。为了能严格比到零差异：--clutterdbg=noparts 藏起显卡颗粒（落点每次随机）、
 并把画面用的真实时钟换成按帧数走（core/wall.gd）；--bal=fx/grains=0 关掉 CPU 颗粒（按帧时自适应增减）。这两类颗粒不在比对范围内。
 两边同时跑（各占一个 Godot 名额）。输出 build/px_ab/<名字>/{old,new,old2}/rec_*.png + result.json + worst.png（旧 / 新 / 差异放大）。
@@ -51,7 +52,7 @@ def one(out, name, optold, o, extra):
     else:
         args = [gr.find_godot(), "--path", o["game"], "--audio-driver", "Dummy", "--fixed-fps", "60", "--resolution", o["res"], "--",
             "--balance", "--realtime", "--nodeath", "--bot=expert", "--seed=" + o["seed"], "--op=" + o["op"], "--squad=" + o["squad"], "--theme=" + o["theme"],
-            "--quality=" + o["quality"], "--maxprog", "--rtfrom=%g" % t, "--maxt=%g" % (t + n * st / 60.0 + 3.0), "--recframes=%g,%d" % (t + 0.3, (n - 1) * st + 1),
+            "--quality=" + o["quality"], *([] if o["noprog"] else ["--maxprog"]), "--rtfrom=%g" % t, "--maxt=%g" % (t + n * st / 60.0 + 3.0), "--recframes=%g,%d" % (t + 0.3, (n - 1) * st + 1),
             "--recstride=%d" % st, shot, "--bal=fx/grains=0", "--clutterdbg=noparts", "--optold=%d" % optold] + extra
     t0 = time.time()
     so, se, to = gr.run_godot(args, int(o["timeout"]))
@@ -108,7 +109,7 @@ def main():
     extra = av[av.index("--") + 1:] if "--" in av else []
     av = av[:av.index("--")] if "--" in av else av
     o = {"op": "skalter", "squad": "texas,exusiai", "theme": "deep_sea", "t": "520", "n": "50", "stride": "12", "seed": "13", "quality": "mid",
-         "res": "1280x720", "timeout": "600", "old": str(ALL), "new": str(CUETICK), "only": "", "jobs": "2", "oldx": "", "tag": "", "oldgame": ""}
+         "res": "1280x720", "timeout": "600", "old": str(ALL), "new": str(CUETICK), "only": "", "jobs": "2", "oldx": "", "tag": "", "oldgame": "", "noprog": "--noprog" in av}
     noise = "--noise" in av
     o["game"] = os.path.join(ROOT, "game")
     for x in av:
