@@ -35,6 +35,7 @@ var _done_pt := Vector2.ZERO
 var _done_target = null
 var _clear_at := Vector2.INF   # 肃清目标格最近一次「亮起」的位置与时刻（毫秒）：下令 / 目标区挪动超过 2 格时整片亮 1.5 秒
 var _clear_ms := 0
+var _low := {}               # 小标正放在锁定框下面的敌人 id（_mark_at）
 # 触屏点选确认（docs/315）
 var tap := false            # 本次选点走「点选 → 预选 → 再点确认」
 var pre_set := false        # 已有预选
@@ -461,7 +462,8 @@ func _draw_tap(hud: CanvasItem, font: Font, ct: Transform2D, vs: Vector2, e: flo
 			else:
 				_corners(hud, sp, r, Color(0, 0, 0, 0.6 * e), 5.0)
 				_corners(hud, sp, r, Color(col.r, col.g, col.b, (0.75 + 0.25 * pu) * e), 2.6)
-				UI.ctext(hud, font, sp + Vector2(-r, -r - 7.0), "BOSS" if en.boss else "ELITE", 11, Color(col.r, col.g, col.b, 0.9 * e), HORIZONTAL_ALIGNMENT_LEFT, 80)
+				var s: String = "BOSS" if en.boss else "ELITE"
+				UI.ctext(hud, font, _mark_at(en, sp, r, UI.cwidth(font, s, 11), 13.0) + Vector2(0, 10), s, 11, Color(col.r, col.g, col.b, 0.9 * e), HORIZONTAL_ALIGNMENT_LEFT, 80)
 			var hp: float = clampf(float(en.hp) / maxf(1.0, float(en.maxhp)), 0.0, 1.0)
 			hud.draw_rect(Rect2(sp + Vector2(-r, r + 6.0), Vector2(r * 2.0, 4)), Color(0, 0, 0, 0.7 * e))
 			hud.draw_rect(Rect2(sp + Vector2(-r, r + 6.0), Vector2(r * 2.0 * hp, 4)), Color(PRE_COL if pre else col, 0.95 * e))
@@ -610,7 +612,24 @@ func _lock(hud: CanvasItem, font: Font, ct: Transform2D, en: Dictionary, col: Co
 	hud.draw_rect(Rect2(sp + Vector2(-r, r + 6.0), Vector2(bw, 4)), Color(0, 0, 0, 0.7 * e))
 	hud.draw_rect(Rect2(sp + Vector2(-r, r + 6.0), Vector2(bw * hp, 4)), Color(col.r, col.g, col.b, 0.95 * e))
 	if picked:
-		UI.ctext(hud, font, sp + Vector2(-r, -r - 8.0), "LOCK // " + ("BOSS" if en.boss else "ELITE"), 10, col, HORIZONTAL_ALIGNMENT_LEFT, 120)
+		var s: String = "LOCK // " + ("BOSS" if en.boss else "ELITE")
+		UI.ctext(hud, font, _mark_at(en, sp, r, UI.cwidth(font, s, 10), 13.0) + Vector2(0, 9), s, 10, col, HORIZONTAL_ALIGNMENT_LEFT, 120)
+
+
+## 锁定框的小标（BOSS / LOCK // BOSS / ELITE）放哪：返回左上角，字宽 w、高 14。平时在框的左上角外；会压到顶部 Boss 血条（名字、状态小字、条）时
+## 改放左下角外、离框 under 像素，那里也压着血条就贴着血条下沿（docs/451 §3.2）。放下去以后，框离开血条才放回上面（左右下多留 12 像素），不来回跳
+func _mark_at(en: Dictionary, sp: Vector2, r: float, w: float, under := 3.0) -> Vector2:
+	var tl: Vector2 = sp + Vector2(-r, -r - 17.0)
+	var bars = g.hud_view.bars
+	if bars.boss_bottom > 0.0:
+		var bw: float = minf(bars.BB_W_MAX, g.hud.size.x * 0.5)
+		var bar := Rect2((g.hud.size.x - bw) * 0.5, bars.BB_Y - 4.0, bw, bars.boss_bottom - bars.BB_Y)
+		var whole := Rect2(tl, Vector2(maxf(w, r * 2.0), r * 2.0 + 17.0))   # 框连同上方的小标
+		if bar.intersects(Rect2(tl, Vector2(w, 14.0))) or (_low.has(en.id) and bar.grow_individual(12.0, 0.0, 12.0, 12.0).intersects(whole)):
+			_low[en.id] = true
+			return Vector2(tl.x, maxf(sp.y + r + under, bar.end.y))
+	_low.erase(en.id)
+	return tl
 
 
 ## 中期 Boss 常驻锁定框（docs/283 §6 第 1 条，11-06 用户「中期 Boss 不明显」）：集火时才有的取景角标 + 「BOSS」小字，改成中期 Boss
@@ -635,7 +654,7 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 		# 深色衬底再画亮色角（特效堆里也读得出来）
 		_corners(hud, sp, r, Color(0, 0, 0, 0.6), 4.5)
 		_corners(hud, sp, r, col, 2.4)
-		var tl: Vector2 = sp + Vector2(-r, -r - 17.0)
+		var tl: Vector2 = _mark_at(b, sp, r, maxf(38.0, 5.0 + UI.cwidth(g.font, "BOSS", 11)))
 		hud.draw_rect(Rect2(tl, Vector2(38, 14)), Color(W.C_PLATE.r, W.C_PLATE.g, W.C_PLATE.b, 0.85))
 		hud.draw_rect(Rect2(tl, Vector2(2, 14)), col)
 		UI.ctext(hud, g.font, tl + Vector2(5, 11), "BOSS", 11, col, HORIZONTAL_ALIGNMENT_LEFT, 60)

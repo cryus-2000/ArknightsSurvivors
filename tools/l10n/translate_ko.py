@@ -4,6 +4,7 @@
   python tools/l10n/translate_ko.py run [--limit N]      # Vertex Gemini 翻译（缓存 build/l10n_work/cache_ko.json，断了重跑只补缺）
   python tools/l10n/translate_ko.py qa [--drop]          # 查占位符 / 汉字假名残留 / 没有韩文 / 空译，--drop 从缓存删掉（再 run 重翻）
   python tools/l10n/translate_ko.py csv                  # 写回各 CSV 的 ko 列与 _ko_note 列
+  … run / csv 加 --only <模块,…>：只管这几个模块。缓存不在时一定要带，否则 csv 会把别的模块写成空；--fill 只填空格（docs/276 §15）
 
 口径：
 - 原文（中文）是源语言；英文列只作意思参照。官方韩文（ArknightsGameData_YoStar ko_KR 原表能整串查到的名字、藏品、事件标题、招聘合同）不送模型。
@@ -20,7 +21,7 @@ import translate_vertex as TV  # noqa: E402
 ROOT = TV.ROOT
 WORK = TV.WORK
 REF = ROOT / "build/l10n_ref"
-MODULES = ["ops", "enemies", "ui", "relics", "events", "meta", "run", "extra"]
+MODULES = ["ops", "enemies", "ui", "relics", "events", "meta", "run", "extra", "contract"]
 CACHE_P = WORK / "cache_ko.json"
 PH = re.compile(r"\{\$[^}]*\}|%[-+0-9.]*[dsf]|%%|\{[a-z_0-9]+\}")
 HAN = re.compile(r"[一-鿿]")
@@ -178,9 +179,14 @@ def cmd_glossary(a):
     print("韩服官方表", len(g), "条 →", WORK / "glossary_ko.json")
 
 
-def read_rows():
+def only(a):
+    """--only a,b：只管这几个模块（docs/276 §15：给一个新模块补译文时，别的模块不重翻、csv 也不重写）"""
+    return [m for m in MODULES if m in a.only.split(",")] if a.only else MODULES
+
+
+def read_rows(mods=None):
     out = []
-    for m in MODULES:
+    for m in mods or MODULES:
         p = ROOT / "game/l10n" / (m + ".csv")
         for r in csv.DictReader(open(p, encoding="utf-8")):
             out.append((m, r))
@@ -210,11 +216,11 @@ def field_of(key):
     return ""
 
 
-def units():
+def units(mods=None, blank=False):
     u = {}
-    for m, r in read_rows():
+    for m, r in read_rows(mods):
         zh, short = unit_of(r)
-        if not zh or not HAN.search(zh):
+        if not zh or not HAN.search(zh) or (blank and r.get("ko")):
             continue
         uid = ("short:" + zh) if short else zh
         e = u.setdefault(uid, {"zh": zh, "en": "", "fields": set(), "ctx": ""})
@@ -305,7 +311,8 @@ def bad_reason(zh, ko):
 
 def cmd_run(a):
     terms, usage = load_glossary()
-    u = units()
+    u = units(only(a), bool(a.only))   # --only 时已有译文的行不再送模型
+    pool = TV.table_names("ko") if a.only else {}   # 别的模块已定的短名，只进提示词作参照
     cache = json.load(open(CACHE_P, encoding="utf-8")) if CACHE_P.exists() else {}
     opn = opname_ko(terms)
     todo = [uid for uid in u if uid not in cache and not (not uid.startswith("short:") and official_hit(u[uid]["zh"], terms))]
@@ -350,7 +357,7 @@ def cmd_run(a):
         def work(b):
             batch = [("t%d" % i, meta(z)) for i, z in enumerate(b)]
             with _lock:
-                prompt = build_prompt(batch, terms, cache)
+                prompt = build_prompt(batch, terms, dict(pool, **cache))
             out, um = TV.call(prompt)
             if isinstance(out, list):
                 norm = {}
@@ -439,18 +446,23 @@ def cmd_csv(a):
     cache = json.load(open(CACHE_P, encoding="utf-8")) if CACHE_P.exists() else {}
     human = ko_review()
     stats = {"官方": 0, "暂定": 0, "人改": 0, "自译": 0, "缺": 0, "非中文": 0}
-    for m in MODULES:
+    for m in only(a):
         p = ROOT / "game/l10n" / (m + ".csv")
         rows = list(csv.DictReader(open(p, encoding="utf-8")))
         for r in rows:
             zh, short = unit_of(r)
             uid = ("short:" + zh) if short else zh
+            if a.fill and r["ko"]:   # --fill：只填空格，已有译文不动
+                continue
+            if r["keys"] in human:   # 手写路径键（同一原文在这个界面用别的译法）按键取
+                uid = r["keys"]
             ko, note = "", ""
-            if not zh or not HAN.search(zh):
+            if (not zh or not HAN.search(zh)) and r["keys"] not in human:
                 ko = r["en"] if r["en"] and not HAN.search(r["en"]) else ""
                 note = "无中文"; stats["非中文"] += 1
             elif uid in human:
-                ko, note = human[uid], "人改"; stats["人改"] += 1
+                h = human[uid]   # 字符串，或 {"ko": 译文, "note": 来源}（官方表外查到的官方名、要写明出处的自译）
+                ko, note = (h["ko"], h.get("note", "人改")) if isinstance(h, dict) else (h, "人改"); stats["人改"] += 1
             elif not short and official_hit(zh, terms):
                 ko, src = official_hit(zh, terms)
                 tag = "暂定" if src.startswith("暂定") else "官方"
@@ -481,9 +493,9 @@ def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("glossary").set_defaults(f=cmd_glossary)
-    r = sp.add_parser("run"); r.add_argument("--limit", type=int, default=0); r.add_argument("--jobs", type=int, default=6); r.set_defaults(f=cmd_run)
+    r = sp.add_parser("run"); r.add_argument("--limit", type=int, default=0); r.add_argument("--jobs", type=int, default=6); r.add_argument("--only", default=""); r.set_defaults(f=cmd_run)
     q = sp.add_parser("qa"); q.add_argument("--drop", action="store_true"); q.set_defaults(f=cmd_qa)
-    sp.add_parser("csv").set_defaults(f=cmd_csv)
+    c = sp.add_parser("csv"); c.add_argument("--only", default=""); c.add_argument("--fill", action="store_true"); c.set_defaults(f=cmd_csv)
     a = ap.parse_args(); a.f(a)
 
 
