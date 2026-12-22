@@ -90,6 +90,15 @@ const CC_JA_SAME := ["源石残留"]
 const CC_JA_LATIN := ["博"]
 
 func _contract_check(tag: String) -> void:
+	# 先看 CSV 本身有没有空格子：整列没填时 Godot 导入会跳过这门语言、留着旧的 .translation，只查译表看不出来
+	var csv := FileAccess.open("res://l10n/contract.csv", FileAccess.READ)
+	var col := csv.get_csv_line().find(Loc.lang)
+	var blank := []
+	while not csv.eof_reached():
+		var row := csv.get_csv_line()
+		if row.size() > col and row[0] != "" and row[col].strip_edges() == "":
+			blank.append(row[0])
+	ok(col > 0 and blank.is_empty(), "%s contract.csv 有 %d 行没填：%s" % [tag, blank.size(), "、".join(blank.slice(0, 4))])
 	var zhs: Array = _script_lines("res://scripts/screens/contract_screen.gd")
 	ok(zhs.size() >= 60, "%s合约界面脚本里只取到 %d 句（取字规则失灵）" % [tag, zhs.size()])
 	zhs.append_array(CC_LINES)
