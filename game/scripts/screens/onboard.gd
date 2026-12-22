@@ -1530,7 +1530,7 @@ func _draw_view(vs: Vector2) -> void:
 	view_rects["close"] = Rect2(Vector2(vs.x / 2.0 - 60.0, by), Vector2(120, bh))
 	UI.button(hud, font, view_rects.prev, "‹ 上一张", "outline", false, 14)
 	UI.button(hud, font, view_rects.next, "下一张 ›", "outline", false, 14)
-	UI.button(hud, font, view_rects.close, "关闭", "primary", false, 14)
+	UI.button(hud, font, view_rects.close, UI.Loc.k("contract.close", "关闭"), "primary", false, 14)   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键（docs/276 §16）
 	UI.en(hud, font, Vector2(pr.position.x, pr.position.y - 12.0), "DEMO  %d / %d" % [view_i + 1, ids.size()], 11, UI.CYAN, 3.0)
 	if not touch:
 		UI.text(hud, font, Vector2(vs.x / 2.0 - 120.0, by + bh + 28.0), "← → 翻页　Esc 关闭", 12, UI.SUB)

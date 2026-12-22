@@ -1,0 +1,10 @@
+{
+ "_doc": "人工复核改稿 / 补条（docs/276 §16）：键 = 中文原文，覆盖模型初稿；csv 来源记「人改」",
+ "在开端选择「决定潜入深海」，并在实验室的园林里找到深蓝之心。": {"en": "Choose 'Decide to dive into the abyss' at the beginning, and find the Caerula Animus in the laboratory's garden.", "note": "说明里点名的名字改用它自己的官方译名（选项「决定潜入深海」 roguelike_topic_table.rogue_2.choices.choice_ro2_bossb1_1.title），其余照旧"},
+ "在「狂徒妄念」中得到海潮的气息，并让猎潮的骑士活到 10:00。": {"en": "Obtain Breath of the Tide in 'Delusions of Lunacy', and keep the Tide-Hunt Knight alive until 10:00.", "note": "说明里点名的名字改用它自己的官方译名（事件「狂徒妄念」 roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossa1_*.title），其余照旧"},
+ "获得一件近战扩域 / 弱点收割 / 多弹火力藏品": {"en": "Obtain a Melee Range Expansion / Weakness Harvest / Multi-Shot Firepower Collectible", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "获得一件弱点收割核心藏品": {"en": "Obtain a Weakness Harvest Core Collectible", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
+ "下一个路口必出一张紧急作战，小队全灭掉两个宝箱": {"en": "The next intersection is guaranteed to have an Emergency Ops card; wipe out the enemy squad to drop two chests", "note": "自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）"},
+ "不翻开任何一条结局线。第一次探索必定走到这里。": {"en": "Do not reveal any Ending route. The first run will always end here.", "note": "自译；「结局线」照指南写 Ending route，lines 会读成台词（docs/276 §16）"},
+ "获得一件生存 / 护盾反击 / 治疗转伤藏品": {"en": "Obtain a Survival / Shield Counter / Heal-to-Damage Collectible", "note": "自译；流派名照 review/canon.json（docs/276 §16）"}
+}

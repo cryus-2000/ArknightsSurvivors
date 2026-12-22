@@ -34,6 +34,7 @@
 - **问卷跳转只在玩家点按里发出**（浏览器弹窗要用户手势）。所以浮层先打开、复制好反馈码，玩家再点一次主按钮才离开游戏。
 - 11-07 之前 Toy 走 `toy.navigate` 去作者视频评论区（配置 `toy_bv`），这一项已删。
 - **网页剪贴板**：先用 `navigator.clipboard.writeText`。1 秒内没成功，就在 DOM 里盖一个只读输入框，让玩家长按或全选后复制。
+  - 12-23 修：这个框（和 docs/22「性能报告」的同款）从写进来起就没弹出来过，浮层却写着「已打开文本框」。拼脚本用的是 `%` 格式化，脚本里的 CSS 有 `left:50%`，Godot 报 unsupported format character，参数填不进去，浏览器收到的脚本语法不对。改成 `replace` 填 `__T__`（同 `core/god_suite.gd`、`core/perf_hud.gd`），框上的「关闭」跟界面语言走（`contract.close`）。以后往带 CSS 的脚本里填值都用 `replace`。
 
 用户给出问卷链接后，只改 `balance.json` 的 `form_url` 即可。
 

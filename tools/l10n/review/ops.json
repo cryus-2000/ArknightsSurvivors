@@ -189,8 +189,8 @@
   "note": "候选2：She is a wolf without a pack. As a Guard Operator, she excels at breaching and clearing operations."
  },
  "女妖河谷年轻的「女主人」，罗德岛圆凳滑行赛组织创始人": {
-  "en": "The young 'Lady' of the Banshee Valley, organizer of Rhodes Island's stool racing competition.",
-  "note": "「圆凳滑行赛」出自档案资料三，en_US handbook_info_table 原文 the stool racing competition…Logos organized that；原作只说组织，不说创始人。「女主人」暂定 'Lady'，保留引号（协调人 11-05 暂定）"
+  "en": "The young 'Hostess' of the Convallis of the Banshees, organizer of Rhodes Island's stool racing competition.",
+  "note": "「圆凳滑行赛」出自档案资料三，en_US handbook_info_table 原文 the stool racing competition…Logos organized that；原作只说组织，不说创始人。「女主人」「女妖河谷」照同一份档案的客观履历：young 'Hostess' of the Convallis of the Banshees（11-05 暂定的 'Lady' 作废）（docs/276 §16）"
  },
  "无论是什么身份，他始终只是竭尽自己所能，为同伴提供支持和援助": {
   "en": "Whatever his title, he simply does all he can to support and aid his companions.",
@@ -257,5 +257,61 @@
  "解锁二技能「冲锋号令·γ型」；解锁天赋「战术快递」：队长每次冲刺，她同向冲刺一次；穿过敌人时为全队回技力，拔刀每次出手再回一点；普通攻击强化「钉剑」：被阻挡的敌人各插一柄源石剑，定住时间延长到 {$pin_dur} 秒（精英减半，Boss 除外）": {
   "en": "Unlocks Skill 2 'Charge γ'. Unlocks Talent 'Tactical Delivery': Whenever the Leader dashes, she dashes once in the same direction; passing through enemies restores SP to all squad members, and each Sword Draw attack restores a small amount of SP. Basic attack upgraded to 'Pinning Sword': Enemies Blocked are each pierced by an Originium sword, extending the immobilization time to {$pin_dur}s (halved on Elites, Bosses excepted).",
   "note": "统一译名"
+ },
+ "灯塔守望·回光": {
+  "en": "Lighthouse Watch - Returning Light",
+  "note": "自译；回光指灯塔的光，Terminal Lucidity 是医学词「回光返照」（docs/276 §16）"
+ },
+ "「龙门近卫局特别任务组干员星熊准备完毕，等待你的指示。」\n龙门近卫局特别任务组精英干员。有数项指控记录，经龙门总督魏彦吾交涉，因能力出众、表现良好，被破格吸纳进近卫局特别督察组。现作为重装干员协助罗德岛行动，为现场提供战术执行与指挥支援。她的盾名为「般若」。": {
+  "en": "'Hoshiguma, member of the Special Service of Lungmen Guard Department, is awaiting your orders.'\nElite Operator of the Special Service of the Lungmen Guard Department. She had several accusation records, but after negotiations by Lungmen Chief Executive Wei Yenwu, she was exceptionally recruited into the Guard Department's Special Inspection Unit due to her outstanding abilities and good performance. She currently assists Rhodes Island operations as a Defender Operator, providing tactical execution and command support on site. Her shield is named 'Hannya'.",
+  "note": "首句招聘合同是官方原文 character_table.char_136_hsguma.itemUsage；特别任务组照首句 Special Service，特别督察组照国际服陈的档案 Special Inspection Unit（星熊自己的档案把两个都写成 Special Ops，分不开）（docs/276 §16）"
+ },
+ "「罗德岛精英干员逻各斯，萨卡兹众魂的摆渡人。」\n咒术大师，女妖河谷年轻的「女主人」。曾以巴别塔核心成员的身份参加卡兹戴尔内战，是罗德岛建立之初的首批精英干员之一，着手制定了干员源石技艺适应性测试的标准及流程。他的身旁悬浮着一支骨笔。他的真名得到了众多女妖的加护，绝对不要在十秒内连续朗读或者书写三遍以上。": {
+  "en": "'Rhodes Island Elite Operator Logos, ferryman of the Sarkaz's myriad souls.'\nIncantation master and the young 'Hostess' of the Convallis of the Banshees. He participated in the Kazdel civil war as a core member of Babel, and was one of the first Elite Operators when Rhodes Island was founded, setting the standards and procedures for assessing Operators' Originium Arts assimilation. A bone pen levitates by his side. His true name received the blessing of many Banshees; one must absolutely not read it aloud or write it more than three times within ten seconds.",
+  "note": "首句招聘合同是官方原文 character_table.char_4133_logos.itemUsage；'Hostess'、the Convallis of the Banshees、Originium Arts assimilation 照国际服 handbook_info_table 同一份档案（docs/276 §16）"
+ },
+ "魂灵之影": {
+  "en": "Revenant's Shadow",
+  "note": "魂灵之影照国际服技能文本 Revenant's Shadow（docs/276 §16）"
+ },
+ "被炮击或余震击杀的敌人留下残影，0.25 秒后爆炸（{$shade*100}% 伤害）并眩晕 0.6 秒；炮击爆炸范围 +15%，余震伤害 {$quake*100}% → {$quake_e1*100}%": {
+  "en": "Enemies killed by Bombardment or aftershocks leave behind an afterimage that explodes after 0.25s (deals {$shade*100}% damage) and Stuns for 0.6s. Bombardment explosion radius +15%, aftershock damage {$quake*100}% -> {$quake_e1*100}%.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "解锁二技能「饱和复仇」；解锁天赋「好礼」：被炮击或余震击杀的敌人留下残影，0.25 秒后爆炸（{$shade*100}% 伤害）并眩晕 0.6 秒；炮击爆炸范围 +15%，余震伤害 {$quake*100}% → {$quake_e1*100}%；普攻「好礼」：炮击的主目标挂上残影标记 {$mark_dur} 秒，标记期间倒下必定引爆残影": {
+  "en": "Unlocks Skill 2 'Saturated Vengeance'. Unlocks Talent 'Souvenir': Enemies killed by Bombardment or aftershocks leave behind an afterimage that explodes after 0.25s (deals {$shade*100}% damage) and Stuns for 0.6s; Bombardment explosion radius +15%, aftershock damage {$quake*100}% -> {$quake_e1*100}%. Normal attack 'Souvenir': The main target of Bombardment is marked with an afterimage mark for {$mark_dur}s; falling while marked guarantees an afterimage detonation.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "炮击的主目标直接挂上残影标记 {$mark_dur} 秒，标记期间倒下必定引爆残影（{$gift_mult*100}% 伤害）": {
+  "en": "The main target of Bombardment is marked with an afterimage mark for {$mark_dur}s; falling while marked guarantees an afterimage detonation (deals {$gift_mult*100}% damage).",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "炮击与余震波及的敌人中，生命低于 {$mark_low*100}% 的直接挂上残影标记（{$mark_dur} 秒）：被标记的敌人死亡时必定引爆残影（{$mark_mult*100}% 伤害）": {
+  "en": "Enemies caught in the blast and aftershocks with less than {$mark_low*100}% HP are marked with an afterimage mark for {$mark_dur}s. When a marked enemy is defeated, an afterimage detonates, dealing {$mark_mult*100}% damage.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "「余烬未冷」使「定点清算」的余震增加至三圈并附加眩晕；「亡者回响」使炮击与余震波及的残血敌人获得残影标记": {
+  "en": "'Still-Warm Embers' increases the aftershocks of 'Localized Liquidation' to three rings and inflicts Stun; 'Echo of the Dead' marks low HP enemies caught in the blast and aftershocks with an afterimage mark.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "「定点清算」强化的 3 发炮击：击杀处的残影立即引爆（不等 0.25 秒）；下一发炮击的落点吸向 {$ash2_snap_r} 内最近的残影或标记": {
+  "en": "The 3 Bombardments enhanced by 'Localized Liquidation': afterimages at the location of defeated enemies detonate immediately (no 0.25s delay); the next Bombardment targets the nearest afterimage or mark within {$ash2_snap_r}.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "一次残影引爆杀死 {$fb_kills} 名以上敌人时，全队技能（包括自身）的技力各 +{$fb_sp} 秒，每 {$fb_cd} 秒至多一次": {
+  "en": "When an afterimage detonation defeats {$fb_kills} or more enemies, grants +{$fb_sp} SP to all squad members (including herself). Can trigger at most once every {$fb_cd}s.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "解锁三技能「爆裂黎明」：装填 {$s3_ammo} 发巨型炮弹，之后的炮击换成高速巨炮（伤害 ×{$s3_mult*$k_pow:2}、爆炸范围 ×{$s3_size}、必定余震，射击间隔 ×{$s3_cd}），打完 {$s3_ammo} 发为止；普通攻击强化「死魂灵的余息」：2 个魂灵之影悬在维什戴尔身侧，每发炮击时各自朝目标附近的敌人开一炮（{$soul_fire_mult*100}% 伤害，同样余震），命中的敌人挂上残影标记 {$mark_dur} 秒": {
+  "en": "Unlocks Skill 3 'Explosive Dawn': Loads {$s3_ammo} giant shells. Subsequent Bombardments are replaced with high-speed giant shells (damage ×{$s3_mult*$k_pow:2}, explosion radius ×{$s3_size}, guaranteed aftershock, attack interval ×{$s3_cd}) until all {$s3_ammo} shells are fired; Normal attacks are enhanced by 'Revenant's Echo': 2 Revenant's Shadows hover beside Wiš'adel, each firing a shot at enemies near the target during every Bombardment (deals {$soul_fire_mult*100}% damage, with the same aftershock), marking hit enemies with an afterimage mark for {$mark_dur}s.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "2 个魂灵之影悬在身侧，每发炮击时各自朝目标附近的敌人开一炮（炮击 {$soul_fire_mult*100}% 伤害，同样余震），优先打没有标记的敌人；命中的敌人挂上残影标记 {$mark_dur} 秒，标记期间倒下必定引爆残影（{$mark_mult*100}% 伤害）": {
+  "en": "2 Revenant's Shadows hover beside her, each firing a shot at enemies near the target during every Bombardment (deals {$soul_fire_mult*100}% of Bombardment damage, with the same aftershock), prioritizing unmarked enemies. Hit enemies are marked with an afterimage mark for {$mark_dur}s; if defeated while marked, an afterimage detonates, dealing {$mark_mult*100}% damage.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "狙击干员，巫术增幅单元开炮，命中后原地余震并留下残影诱爆：一发炮弹能在敌群里连炸三次": {
+  "en": "Sniper Operator. Fires with an Arts amplification unit, causing aftershocks on hit and leaving an afterimage that detonates: a single shell can explode three times in a group of enemies.",
+  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
  }
 }

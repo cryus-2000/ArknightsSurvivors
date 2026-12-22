@@ -13,14 +13,14 @@ run.gd.run.affects.010,CC,牽制,제어,控制,模型,,自译,自译
 run.gd.run.affects.011,Single-Target,単体,단일,单体,模型,,自译,自译
 run.gd.run.affects.012,Bonus,追加,추가,附带,模型,,自译,自译
 run.gd.run.affects.013,%s cannot advance,%sは進行不可,%s 진행 불가,%s无可推进,模型,,自译,自译
-run.gd.run.affects.014,No %s in squad,編成なし%s,%s 편성 없음,编队无%s,校对,校对：机翻痕迹，语法不通顺,自译,自译
+run.gd.run.affects.014,No %s in squad,編成に%sなし,%s 편성 없음,编队无%s,校对,校对：机翻痕迹，语法不通顺,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法,自译
 run.gd.run.affects.015, → Growth Pick 1 of 3, → 成長3択, → 성장 3택 1, → 成长三选一,模型,,自译,自译
 run.gd.run.affects.016,No Wiš'adel / Mizuki in squad,ウィシャデル / ミヅキ編成なし,위셔델 / 미즈키 편성 없음,编队无维什戴尔 / 水月,校对,校对：机翻痕迹，语法不通顺,自译,自译
 run.gd.run.affects.017,Medic,医療,메딕,医疗,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
-run.gd.run.affects.018,No %s Operator in squad,編成なし%sオペレーター,%s 오퍼레이터 편성 없음,编队无%s干员,校对,校对：机翻痕迹，语法不通顺,自译,自译
+run.gd.run.affects.018,No %s Operator in squad,編成に%sなし,%s 오퍼레이터 편성 없음,编队无%s干员,校对,校对：机翻痕迹，语法不通顺,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法；卡片标签只有 128 宽，带オペレーター会把「なし」截掉,自译
 run.gd.run.affects.019,None in squad,編成なし,편성 없음,编队无,校对,校对：机翻痕迹，语法不通顺,自译,自译
 run.gd.run.affects.020,No Follow-Up / summon in squad,編成に追撃 / 召喚なし,편성에 추격 / 소환 없음,编队暂无追击 / 召唤,模型,,自译,自译
-run.gd.run.affects.021,No CC in squad,編成なし牽制,제어 편성 없음,编队无控制,校对,校对：机翻痕迹，语法不通顺,自译,自译
+run.gd.run.affects.021,No CC in squad,編成に牽制なし,제어 편성 없음,编队无控制,校对,校对：机翻痕迹，语法不通顺,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法,自译
 run.gd.run.affects.022,No Single-Target ATK in squad,編成に単体攻撃なし,편성 단일 공격 없음,编队暂无单体攻击,校对,校对：UI文本应简短，保持与其他“编队无”文本句式一致,自译,自译
 run.gd.run.affects.023,No %s damage in squad,編成に%sダメージなし,편성 %s 피해 없음,编队暂无%s伤害,模型,,自译,自译
 run.gd.run.affects.024,Squad,全体,아군 전체,全队,校对,校对：统一术语，与“编队”的固定译名 squad 保持一致,自译,自译
@@ -60,8 +60,8 @@ run.gd.run.build_affinity.000,Levitate / Weightless excluded,浮遊 / 反重力�
 run.gd.run.build_affinity.001,Highest,最大値,최댓값,取高,模型,,自译,自译
 run.gd.run.build_affinity.002,Stack,重複,중첩,叠加,模型,,自译,自译
 run.gd.run.build_affinity.003,Takes effect upon joining:,加入時に発動：,합류 시 즉시 적용:,入队即生效：,模型,,自译,自译
-run.gd.run.build_affinity.004,Synergy,連携,연계,联动,模型,,自译,自译
-run.gd.run.build_affinity.005,Synergy:,連動：,연계:,联动：,模型,,自译,自译
+run.gd.run.build_affinity.004,Synergy,連動,시너지,联动,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+run.gd.run.build_affinity.005,Synergy:,連動：,시너지:,联动：,模型,,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 run.gd.run.build_affinity.006,With %s '%s',%sと「%s」,%s '%s'와 함께,与%s「%s」,模型,,自译,自译
 run.gd.run.build_affinity.007,"After inheritance: %s, Skill %s",継承後：%s、スキル %s,"계승 후: %s, 스킬 %s",继承后：%s，技能 %s,模型,,自译,自译
 run.gd.run.build_affinity.008,Elite 0,エリート0,엘리트 0,精英零,模型,,自译,自译
@@ -70,8 +70,8 @@ run.gd.run.build_affinity.010,Elite 2,昇進2,정예화 2,精英二,暂定,暂�
 run.gd.run.build_affinity.011,None,なし,없음,无,模型,,自译,自译
 run.gd.run.build_affinity.012,Benefit Added:,恩恵追加：,추가된 혜택:,新增受益：,模型,,自译,自译
 run.gd.run.build_affinity.013,Benefit Lost:,恩恵喪失：,상실한 혜택:,失去受益：,模型,,自译,自译
-run.gd.run.build_affinity.014,Synergy Added:,連携追加：,추가된 연계:,新增联动：,模型,,自译,自译
-run.gd.run.build_affinity.015,Synergy Lost:,連携喪失：,상실한 연계:,失去联动：,模型,,自译,自译
+run.gd.run.build_affinity.014,Synergy Added:,連動追加：,추가된 시너지:,新增联动：,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+run.gd.run.build_affinity.015,Synergy Lost:,連動喪失：,상실한 시너지:,失去联动：,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 run.gd.run.build_affinity.016,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,与%s取高,人改,,自译,自译
 run.gd.run.build_affinity.018,Stacks with %s,%sと重複可能,%s와(과) 중첩,与%s叠加,人改,,自译,自译
 run.gd.run.build_affinity.017,Lv.,Lv.,Lv.,等,模型,,自译,自译
@@ -155,13 +155,13 @@ run.gd.run.enemies.013,Light Dim: Nethersea Brand spreads toward you,灯火幽�
 run.gd.run.enemies.014,Ranged,遠距離,원거리,远程,模型,,自译,自译
 run.gd.run.enemy_demo.000,True AI · Move -> Charge -> Attack · Leader is an immortal demo target,リアルAI ・移動 → チャージ → 攻撃 ・リーダーは不死のプレビュー用ターゲット,트루 AI · 이동 → 충전 → 공격 · 리더는 불사 미리보기 표적,真实 AI · 移动 → 蓄势 → 攻击 · 队长为不死演示靶,模型,,自译,自译
 run.gd.run.enemy_demo.001, · Phase 2, ・ フェーズ2, · 2단계, · 二阶段,模型,,自译,自译
-run.gd.run.enemy_demo.002,Alerting,警戒中,경계 중,预警中,模型,,自译,自译
+run.gd.run.enemy_demo.002,Windup,攻撃予兆中,공격 예고 중,预警中,人改,自译；敌人蓄力、马上出招（enemy_demo.gd 的 wind），不是戒备（docs/276 §16）,自译；敌人蓄力、马上出招（enemy_demo.gd 的 wind），不是戒备（docs/276 §16）,自译；敌人蓄力、马上出招（enemy_demo.gd 的 wind），不是戒备（docs/276 §16）
 run.gd.run.enemy_demo.003,Attacking,攻撃中,공격 중,攻击中,模型,,自译,自译
 run.gd.run.enemy_demo.004,Approaching Target,ターゲット接近,목표 접근,接近目标,模型,,自译,自译
 run.gd.run.enemy_demo.005,Humanoid · Healing Seaborn / Conversion charge %d%%,人型・回復シーボーン / 転化チャージ %d%%,인간형 · 치료 시본 / 변환 충전 %d%%,人形 · 治疗海嗣 / 转化充能 %d%%,模型,,自译,自译
 run.gd.run.enemy_demo.006,Tears do not damage Leader · ,涙滴はリーダーにダメージを与えない・,눈물방울은 리더에게 피해를 주지 않음 · ,泪滴不伤害队长 · ,模型,,自译,自译
 run.gd.run.enemy_demo.007,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
-run.gd.run.enemy_demo.008,Touch to Cleanse; buffs Seaborn when not Cleansed,触れると浄化可能。未浄化時はシーボーンを強化する,터치 시 정화 가능; 미정화 시 시본 강화,触碰可净化；未净化时强化海嗣,模型,,自译,自译
+run.gd.run.enemy_demo.008,Touch to Purify; buffs Seaborn if not Purified,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,触碰可净化；未净化时强化海嗣,人改,自译；泪滴头顶的标签写 Touch to Purify，同一处用同一个词（docs/276 §16）,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 run.gd.run.enemy_demo.009,%s%s · %s · Leader is an immortal demo target,%s%s・%s・リーダーは不死のプレビュー用ターゲットになる,%s%s · %s · 리더가 불사 미리보기 표적이 됨,%s%s · %s · 队长为不死演示靶,模型,,自译,自译
 run.gd.run.ishar_encounter.000,"Touch the teardrops to slow charging, and reduce her HP before she transforms",涙の滴に触れてチャージを遅らせ、変化する前にHPを削る,"눈물방울과 접촉하여 충전을 늦추고, 변환하기 전에 HP를 감소시키세요",触碰泪滴以减缓充能，在她转化前削减其生命,校对,校对：中文原文没有句号，英文不应随意添加句号。,自译,自译
 run.gd.run.ishar_encounter.001,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
@@ -173,16 +173,16 @@ run.gd.run.link_bond.004,Enemy movement speed -%s%%,敵移動速度 -%s%%,적 �
 run.gd.run.link_bond.005,movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,移动速度 +%s%%,模型,,自译,自译
 run.gd.run.link_bond.006,Damage to Bosses +%s%%,ボスへのダメージ+%s%%,보스에게 주는 피해 +%s%%,对 Boss 伤害 +%s%%,模型,,自译,自译
 run.gd.run.link_bond.007,Team damage taken -%s%%,全体被ダメージ -%s%%,아군 전체 받은 피해 -%s%%,全队受到伤害 -%s%%,模型,,自译,自译
-run.gd.run.link_bond.008,%s%s · Combo '%s',%s%s・合撃「%s」,%s%s · 합동 공격 '%s',%s%s · 合击「%s」,模型,,自译,自译
-run.gd.run.link_bond.009,Bond Formed · %s: %s,信頼度成立・%s：%s,신뢰도 형성 · %s: %s,羁绊成立 · %s：%s,校对,校对：中文“羁绊成立”为单数概念，不应使用复数 Bonds。,自译,自译
+run.gd.run.link_bond.008,%s%s · Combo '%s',%s%s・合体技「%s」,%s%s · 합동 공격 '%s',%s%s · 合击「%s」,模型,,自译；「合击」日文全用 合体技（docs/276 §16）,自译
+run.gd.run.link_bond.009,Bond Formed · %s: %s,きずな成立・%s：%s,유대 형성 · %s: %s,羁绊成立 · %s：%s,校对,校对：中文“羁绊成立”为单数概念，不应使用复数 Bonds。,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 run.gd.run.link_bond.010,In squad with at least %d of %s,%sのうち少なくとも%d人と同じ編成,%s 중 최소 %d명과 같은 팀,与%s中至少 %d 人同队,模型,,自译,自译
 run.gd.run.link_bond.011,In squad with %s,%sと同編成,%s와(과) 동일 편성,与%s同队,模型,,自译,自译
-run.gd.run.link_bond.012,While in same squad %s;,同じ編成にいる期間%s,같은 편성 지속 중 %s;,同队期间%s；,模型,,自译,自译
+run.gd.run.link_bond.012,%s while in the same squad.,同じ編成にいる間%s。,같은 편성 지속 중 %s;,同队期间%s；,人改,人改：只用在羁绊说明里，配合整句的新语序,自译；补上句末标点，原来和后一句粘在一起,自译
 run.gd.run.link_bond.013,"%s.
-Bond · %s: When %s, the Link triggered by the %s Leader using a Skill is prioritized by Bond members, changing into this combo attack.","%s。
-信頼度・%s：%s時、%sリーダーのスキル発動による連携は優先的に信頼度メンバーが引き継ぎ、この合体技に変化する。","%s.
-신뢰도 · %s: %s 시, %s 리더가 스킬을 사용해 발동한 연계는 신뢰도 멤버가 우선적으로 이어받아 이 합동 공격으로 변경됨.","%s。
-羁绊 · %s：%s时，%s队长放技能触发的连携优先由羁绊成员接手，换成这招合击。",模型,,自译,自译
+Bond · %s (%s): %s The Link triggered by the Leader's skill goes to Bond members first and becomes this combo attack.","%s。
+きずな・%s：%s時、%sリーダーのスキル発動による連携はきずなメンバーが優先的に引き継ぎ、この合体技に変化する。","%s.
+유대 · %s: %s 시, %s 리더가 스킬을 사용해 발동한 연계는 유대 멤버가 우선적으로 이어받아 이 합동 공격으로 변경됨.","%s。
+羁绊 · %s：%s时，%s队长放技能触发的连携优先由羁绊成员接手，换成这招合击。",人改,人改：原句把第 4 个 %s（「同队期间…」整句）塞进了 the %s Leader，图鉴里读不通,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 run.gd.run.link_bond.014,Express Delivery,至急配達,특급 배송,急件专送,模型,,自译,自译
 run.gd.run.link_bond.015,Clash of Old Grudges,旧怨交鋒,오랜 원한의 격돌,旧怨交锋,模型,,自译,自译
 run.gd.run.link_bond.016,Lesson Beneath the Tide,潮下授業,파도 아래의 수업,潮下授课,模型,,自译,自译
@@ -261,11 +261,11 @@ This Upgrade is not consumed.","前のステップに戻り再選択する。
 这次升级不消耗。",模型,,自译,自译
 run.gd.run.progression.022,Return  BACK,戻る  BACK,돌아가기  BACK,返回  BACK,模型,,自译,自译
 run.gd.run.progression.023,Node %d,第%dノード,제%d 노드,第 %d 节点,模型,,自译,自译
-run.gd.run.progression.024,Branch Node,職分ノード,분기 노드,分支节点,模型,,自译,自译
+run.gd.run.progression.024,Branch Node,ルート分岐ノード,분기 노드,分支节点,模型,,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 run.gd.run.progression.025,'%s' %s: Select a Growth Path · Subsequent nodes will be enhanced along it,「%s」%s：成長ルートを選択・以降のノードはそれに沿って強化される,'%s' %s: 성장 루트 선택 · 이후의 노드는 해당 루트를 따라 강화됨,「%s」%s：选定一条成长路线 · 之后的节点沿它强化,模型,,自译,自译
 run.gd.run.progression.026, · Consumes only this Upgrade, · 今回のレベルアップのみ消費, · 이번 레벨 업만 소모, · 只消耗这一次升级,模型,,自译,自译
 run.gd.run.progression.027, · Inherits Growth along this path when swapped in, ・ 交代後、このルートに沿って成長を継承, · 교체 후 이 루트를 따라 성장 계승, · 换入后按此路线继承成长,模型,,自译,自译
-run.gd.run.progression.028," · Gifted progression: takes effect immediately upon selection, does not consume Upgrades",・贈与された推進：選択後直ちに発動し、レベルアップを消費しない," · 증정된 진행도: 선택 후 즉시 적용, 레벨 업 미소모", · 赠送的推进：选定后立即生效，不消耗升级,模型,,自译,自译
+run.gd.run.progression.028," · Free advance: takes effect at once, uses no Upgrade",・無料の成長：選択後すぐに適用され、レベルアップを消費しない," · 무료 성장: 선택 후 즉시 적용, 레벨 업 미소모", · 赠送的推进：选定后立即生效，不消耗升级,人改,自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）,自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）,自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）
 run.gd.run.progression.029,Growth Path,成長ルート,성장 루트,成长路线,模型,,自译,自译
 run.gd.run.progression.030,HR Bronze Seal,人事部の銅印,인사부 동인장,人事部铜印,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_69,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_69.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_69.name
 run.gd.run.progression.031,Doctor Silver Seal,ドクターの銀印,박사의 은인장,博士银印,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_70,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_70.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_70.name
@@ -302,7 +302,7 @@ run.gd.run.progression.057,Relic %d/%d · Reserved %d slots for ending,秘宝 %d
 run.gd.run.run_stats.000,Normal Attack,通常攻撃,일반 공격,普攻,模型,,自译,自译
 run.gd.run.run_stats.001,Skill,スキル,스킬,技能,模型,,自译,自译
 run.gd.run.run_stats.002,Talent,素質,재능,天赋,模型,,自译,自译
-run.gd.run.run_stats.003,Branch,職分,분기,分支,模型,,自译,自译
+run.gd.run.run_stats.003,Branch,ルート,분기,分支,模型,,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 run.gd.run.run_stats.004,Support,支援,지원,支援,模型,,自译,自译
 run.gd.run.run_stats.005,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
 run.gd.run.run_stats.006,Enemy Projectiles,敵弾幕,적 탄막,敌方弹幕,模型,,自译,自译
@@ -318,7 +318,7 @@ run.gd.run.run_stats.015, Joined, 加入, 합류, 入队,模型,,自译,自译
 run.gd.run.run_stats.016, Left, 離脱, 이탈, 离队,模型,,自译,自译
 run.gd.run.run_stats.017,Out,寂滅,꺼짐,寂灭,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.run_stats.018,Outside Safe Zone,安全圏外,안전 구역 밖,安全区外,模型,,自译,自译
-run.gd.run.run_stats.019,Standing on Nethersea Brand,溟痕上に配置,명흔 위에 위치,站在溟痕里,模型,,自译,自译
+run.gd.run.run_stats.019,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,站在溟痕里,模型,,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 run.gd.run.run_stats.020,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,灯火寂灭后的持续伤害,模型,,自译,自译
 run.gd.run.run_stats.021,Relic Cost,秘宝の代償,소장품의 대가,藏品的代价,模型,,自译,自译
 run.gd.run.run_stats.022,Relics and Support,秘宝と支援,소장품 및 지원,藏品与支援,模型,,自译,自译
@@ -341,7 +341,7 @@ run.gd.run.run_stats.038,Guiding Beacons Lit,点灯した導きの灯標,길잡�
 run.gd.run.run_stats.039,Bright Duration,明明時間,밝음 지속 시간,通明时长,模型,,自译,自译
 run.gd.run.run_stats.040,Dash,ダッシュ,대시,冲刺,模型,,自译,自译
 run.gd.run.run_stats.041,Skill Activations,スキル発動,스킬 발동,技能发动,模型,,自译,自译
-run.gd.run.run_stats.042,Bonds Formed,信頼度成立,신뢰도 형성,羁绊成立,模型,,自译,自译
+run.gd.run.run_stats.042,Bonds Formed,きずな成立,유대 형성,羁绊成立,模型,,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 run.gd.run.run_stats.043,%d,%d個,%d개,%d 条,模型,,自译,自译
 run.gd.run.run_stats.044,Originium Ingot Smelting,源石錐鋳造,오리지늄각뿔 제련,源石锭熔铸,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.run_stats.045,Squad Damage +%s%%,全体ダメージ +%s%%,아군 전체 피해 +%s%%,全队伤害 +%s%%,人改,跨模块统一（review/canon.json）,自译,自译
@@ -419,17 +419,17 @@ run.gd.run.shop.020,The bizarre Merchant packed up the stall and left.,怪しい
 run.gd.run.shop.021,The Merchant collected the Originium Ingot and left.,商人撤収、源石錐を回収し立ち去った。,상인이 오리지늄각뿔을 챙기고 떠났다.,商人收好源石锭，离开了,模型,,自译,自译
 run.gd.run.skill_link.000,Penguin Logistics,ペンギン急便,펭귄 로지스틱스,企鹅物流,模型,,自译,自译
 run.gd.run.skill_link.001,Express Delivery,至急配達,특급 배송,急件专送,模型,,自译,自译
-run.gd.run.skill_link.002,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下して配置時に爆発する。,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,校对,校对：landing作为普通名词不应大写,自译,自译
+run.gd.run.skill_link.002,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下し、着弾時に爆発する,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,校对,校对：landing作为普通名词不应大写,自译；弹体落地 = 着弾，原写「配置」是部署；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 run.gd.run.skill_link.003,Nemesis,宿敵,숙적,宿敌,模型,,自译,自译
 run.gd.run.skill_link.004,Clash of Old Grudges,旧怨交鋒,오랜 원한의 격돌,旧怨交锋,模型,,自译,自译
-run.gd.run.skill_link.005,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される。,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,校对,校对：blinks和blade wave等非专有名词不应大写；“附带沉默”译为inflicts Silence更符合官方状态描述规范,自译,自译
+run.gd.run.skill_link.005,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,校对,校对：blinks和blade wave等非专有名词不应大写；“附带沉默”译为inflicts Silence更符合官方状态描述规范,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 run.gd.run.skill_link.006,Abyssal Hunter,アビサルハンター,어비설 헌터스,深海猎人,官方,gamedata_const.termDescriptionDict.cc.g.abyssal,官方：gamedata_const.termDescriptionDict.cc.g.abyssal,官方：gamedata_const.termDescriptionDict.cc.g.abyssal
 run.gd.run.skill_link.007,Lesson Beneath the Tide,潮下授業,파도 아래의 수업,潮下授课,模型,,自译,自译
-run.gd.run.skill_link.008,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける。,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,校对,校对：“掷锚”为普通动作而非技能专有名词；enemies不应大写,自译,自译
+run.gd.run.skill_link.008,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,校对,校对：“掷锚”为普通动作而非技能专有名词；enemies不应大写,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 run.gd.run.skill_link.009,Lethal Tide,引潮奪命,치명적인 파도,引潮夺命,模型,,自译,自译
 run.gd.run.skill_link.010,"Gladiia throws her hook to drag outer enemies into the area, and Specter the Unchained immediately dashes into the center for a horizontal slash",グレイディーアがフックを投げて外周の敵をエリア内に引きずり込み、帰溟スペクターが即座に中心へ突進して横斬りを行う,"글래디아가 갈고리를 던져 외곽의 적을 구역 안으로 끌어당기고, 스펙터 디 언체인드가 즉시 중앙으로 돌진해 가로로 벰",歌蕾蒂娅甩钩把外圈的敌人拖进区域，归溟幽灵鲨随即冲进中心横斩,校对,校对：enemies不应大写,自译,自译
 run.gd.run.skill_link.011,Vortex Anchor,渦巻の錨,소용돌이 닻,漩涡钉锚,模型,,自译,自译
-run.gd.run.skill_link.012,"Gladiia creates a vortex in the center of the area, and Ulpianus's anchor smashes into the center of the vortex from above.",グレイディーアがエリアの中心に渦巻を巻き起こし、ウルピアヌスの錨が高所から渦巻の中心へ叩きつけられる,"글래디아가 구역 중심에 소용돌이를 일으키고, 울피아누스의 닻이 높은 곳에서 소용돌이 중심을 향해 내리꽂힘",歌蕾蒂娅在区域中心卷起漩涡，乌尔比安的锚从高处砸进漩涡中心,校对,校对：vortex作为普通名词不应大写,自译,自译
+run.gd.run.skill_link.012,"Gladiia creates a vortex in the center of the area, and Ulpianus's anchor smashes into the center of the vortex from above",グレイディーアがエリアの中心に渦巻を巻き起こし、ウルピアヌスの錨が高所から渦巻の中心へ叩きつけられる,"글래디아가 구역 중심에 소용돌이를 일으키고, 울피아누스의 닻이 높은 곳에서 소용돌이 중심을 향해 내리꽂힘",歌蕾蒂娅在区域中心卷起漩涡，乌尔比安的锚从高处砸进漩涡中心,人改,人改：句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译,自译
 run.gd.run.skill_link.013,Dual Fins,双鰭,쌍지느러미,双鳍,模型,,自译,自译
 run.gd.run.skill_link.014,"Skadi and Specter the Unchained's charges intersect at the center of the area, each leaving a water trace",スカジと帰溟スペクターの突撃がエリアの中心で交差し、それぞれ水痕を残す,"스카디와 스펙터 디 언체인드의 돌격이 구역 중심에서 교차하며, 각각 물자국을 하나씩 남김",斯卡蒂与归溟幽灵鲨的冲锋在区域中心交错，各留下一道水痕,校对,校对：water trace作为普通名词不应大写,自译,自译
 run.gd.run.skill_link.015,Inquisition,裁判所,재판소,审判庭,模型,,自译,自译
@@ -570,7 +570,7 @@ run.gd.run.ult_moves_c.010,Block,ガード,막기,格挡,模型,,自译,自译
 run.gd.run.ult_moves_c.011,Reflect,反動,반동,反震,模型,,自译,自译
 run.gd.run.ult_moves_c.012,Hot Sand,熱砂,열사,热砂,模型,,自译,自译
 run.gd.run.ult_moves_c.013,Ground Smash,叩きつけ,지면 강타,砸地,模型,,自译,自译
-run.gd.run.ult_moves_c.014,Landing,配置,배치,落地,人改,跨模块统一（review/canon.json）,自译,自译
+run.gd.run.ult_moves_c.014,Landing,着地,착지,落地,人改,跨模块统一（review/canon.json）,自译；人 / 物落地 = 着地（日服 uniequip_002_glider「落地之后」= 着地の後），原写「配置」是部署,自译；人 / 物落地 = 착지（韩服 skchr_aroma_2「浮空落地时」= 착지 시），原写「배치」是部署
 run.gd.run.ult_moves_c.015,Gust,舞風,불어오는 바람,起风,官方,skill_table.skchr_irene_1,官方：skill_table.skchr_irene_1,官方：skill_table.skchr_irene_1
 run.gd.run.ult_moves_c.016,Combo Slash,連斬,연속 베기,连斩,模型,,自译,自译
 run.gd.run.ult_moves_c.017,Hand Cannon,ハンドキャノン,핸드 캐논,手炮,模型,,自译,自译
@@ -1132,7 +1132,7 @@ run.gd.characters.character.010,Skill,スキル,스킬,技,模型,,自译,自译
 run.gd.characters.character.011,Active,発動中,적용 중,生效中,模型,,自译,自译
 run.gd.characters.character.012,Temporarily Off-Field,一時離脱,일시적 퇴각,暂时离场,模型,,自译,自译
 run.gd.characters.character.013,Insufficient SP,SP不足,SP 부족,技力不足,模型,,自译,自译
-run.gd.characters.character.014,"%s '%s' Seabornified: Skill intensity +40%%, SP cost +30%%; Leader Max HP -10",%s「%s」シーボーン化：スキル強度+40%%、必要SP+30%%。リーダー最大HP-10,"%s '%s' 시본화: 스킬 위력 +40%%, 필요 SP +30%%; 리더 최대 HP -10",%s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10,模型,,自译,自译
+run.gd.characters.character.014,"%s '%s' Seabornified: Skill power +40%%, SP cost +30%%; Leader Max HP -10",%s「%s」シーボーン化：スキル威力+40%%、必要SP+30%%。リーダー最大HP-10,"%s '%s' 시본화: 스킬 위력 +40%%, 필요 SP +30%%; 리더 최대 HP -10",%s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）,自译
 run.gd.characters.character.015,Talent,素質,재능,天赋,模型,,自译,自译
 run.gd.characters.character.016,Talent,素質,재능,赋,模型,,自译,自译
 run.gd.characters.character.017,Normal Attack,通常攻撃,일반 공격,普攻,模型,,自译,自译
@@ -1199,8 +1199,8 @@ run.gd.characters.doctor.030,Team ATK ×%.2f → ×%.2f,全体攻撃力 ×%.2f �
 run.gd.characters.doctor.031,Team ASPD ×%.2f → ×%.2f,全体攻撃速度 ×%.2f → ×%.2f,아군 전체 공격 속도 ×%.2f → ×%.2f,全队攻速 ×%.2f → ×%.2f,模型,,自译,自译
 run.gd.characters.doctor.032,Team Range ×%.2f → ×%.2f,全体範囲 ×%.2f → ×%.2f,아군 전체 범위 ×%.2f → ×%.2f,全队范围 ×%.2f → ×%.2f,模型,,自译,自译
 run.gd.characters.doctor.033,Splash damage %d%% → %d%%,拡散ダメージ %d%% → %d%%,스플래시 피해 %d%% → %d%%,溅射伤害 %d%% → %d%%,模型,,自译,自译
-run.gd.characters.doctor.034,Bounces %d → %d,跳躍回数 %d → %d,도약 횟수 %d → %d,弹射次数 %d → %d,模型,,自译,自译
-run.gd.characters.doctor.035,Skill Intensity ×%.2f → ×%.2f,スキル強度 ×%.2f → ×%.2f,스킬 강도 ×%.2f → ×%.2f,技能强度 ×%.2f → ×%.2f,模型,,自译,自译
+run.gd.characters.doctor.034,Bounces %d → %d,跳躍回数 %d → %d,튕김 횟수 %d → %d,弹射次数 %d → %d,模型,,自译,自译；和同一张卡上一行的 튕기며 同一个词（docs/276 §16）
+run.gd.characters.doctor.035,Skill power ×%.2f → ×%.2f,スキル威力 ×%.2f → ×%.2f,스킬 위력 ×%.2f → ×%.2f,技能强度 ×%.2f → ×%.2f,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）
 run.gd.characters.doctor.036,Multiplier,倍率,배율,倍率,模型,,自译,自译
 run.gd.characters.doctor.037,Supply  SUPPLY,補給  SUPPLY,보급  SUPPLY,补给  SUPPLY,模型,,自译,自译
 run.gd.characters.doctor.038,Filler Card,ダミーカード,보충 카드,填充卡,模型,,自译,自译
@@ -1294,6 +1294,8 @@ run.gd.allies.knight.003,Knight,騎士,기사,骑士,官方,gamedata_const.termD
 run.gd.allies.knight.004,The Knight retreated behind you,騎士はあなたの後ろに下がった,기사가 당신의 뒤로 물러났다,骑士退到了你身后,模型,,自译,自译
 run.gd.allies.knight.005,Entered Tide,潮汐突入,밀물 진입,已入潮,模型,,自译,自译
 run.gd.allies.knight.006,Retreat,撤退,퇴각,撤退,模型,,自译,自译
+run.gd.characters.blocks.seg_ling.001,Tipsiness ×%d,酔い ×%d,취기 ×%d,酒意 ×%d,人改,自译；同令的天赋说明,自译；同令的天赋说明,自译；同令的天赋说明
+run.gd.characters.blocks.seg_ling.004,Thunderer · Merged,弦驚・合,시엔징 · 합,弦惊 · 合,人改,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）
 物伤,Phys. DMG,物理ダメ,물리 대미지,,原文键,模型,自译,自译
 法伤,Arts DMG,術ダメ,마법 대미지,,原文键,模型,自译,自译
 近战伤害,Melee Damage,近距離ダメージ,근거리 피해,,原文键,模型,自译,自译
@@ -1301,13 +1303,13 @@ run.gd.allies.knight.006,Retreat,撤退,퇴각,撤退,模型,,自译,自译
 追击伤害,Follow-Up Damage,追撃ダメージ,추격 피해,,原文键,模型,自译,自译
 附带,Bonus,追加,추가,,原文键,模型,自译,自译
 %s无可推进,%s cannot advance,%sは進行不可,%s 진행 불가,,原文键,模型,自译,自译
-编队无%s,No %s in squad,編成なし%s,%s 편성 없음,,原文键,校对,自译,自译
+编队无%s,No %s in squad,編成に%sなし,%s 편성 없음,,原文键,校对,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法,自译
  → 成长三选一, → Growth Pick 1 of 3, → 成長3択, → 성장 3택 1,,原文键,模型,自译,自译
 编队无维什戴尔 / 水月,No Wiš'adel / Mizuki in squad,ウィシャデル / ミヅキ編成なし,위셔델 / 미즈키 편성 없음,,原文键,校对,自译,自译
-编队无%s干员,No %s Operator in squad,編成なし%sオペレーター,%s 오퍼레이터 편성 없음,,原文键,校对,自译,自译
+编队无%s干员,No %s Operator in squad,編成に%sなし,%s 오퍼레이터 편성 없음,,原文键,校对,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法；卡片标签只有 128 宽，带オペレーター会把「なし」截掉,自译
 编队无,None in squad,編成なし,편성 없음,,原文键,校对,自译,自译
 编队暂无追击 / 召唤,No Follow-Up / summon in squad,編成に追撃 / 召喚なし,편성에 추격 / 소환 없음,,原文键,模型,自译,自译
-编队无控制,No CC in squad,編成なし牽制,제어 편성 없음,,原文键,校对,自译,自译
+编队无控制,No CC in squad,編成に牽制なし,제어 편성 없음,,原文键,校对,自译；原来词序反了，照「編成に単体攻撃なし」一类的写法,自译
 编队暂无单体攻击,No Single-Target ATK in squad,編成に単体攻撃なし,편성 단일 공격 없음,,原文键,校对,自译,自译
 编队暂无%s伤害,No %s damage in squad,編成に%sダメージなし,편성 %s 피해 없음,,原文键,模型,自译,自译
 全队,Squad,全体,아군 전체,,原文键,校对,自译,自译
@@ -1341,8 +1343,8 @@ Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress no
 取高,Highest,最大値,최댓값,,原文键,模型,自译,自译
 叠加,Stack,重複,중첩,,原文键,模型,自译,自译
 入队即生效：,Takes effect upon joining:,加入時に発動：,합류 시 즉시 적용:,,原文键,模型,自译,自译
-联动,Synergy,連携,연계,,原文键,模型,自译,自译
-联动：,Synergy:,連動：,연계:,,原文键,模型,自译,自译
+联动,Synergy,連動,시너지,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+联动：,Synergy:,連動：,시너지:,,原文键,模型,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 与%s连携,Links with %s,%sと連携,%s와(과) 연계,,原文键,模型,自译,自译
 连携：,Link:,連携：,연계:,,原文键,模型,自译,自译
 与%s「%s」,With %s '%s',%sと「%s」,%s '%s'와 함께,,原文键,模型,自译,自译
@@ -1351,8 +1353,8 @@ Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress no
 无,None,なし,없음,,原文键,模型,自译,自译
 新增受益：,Benefit Added:,恩恵追加：,추가된 혜택:,,原文键,模型,自译,自译
 失去受益：,Benefit Lost:,恩恵喪失：,상실한 혜택:,,原文键,模型,自译,自译
-新增联动：,Synergy Added:,連携追加：,추가된 연계:,,原文键,模型,自译,自译
-失去联动：,Synergy Lost:,連携喪失：,상실한 연계:,,原文键,模型,自译,自译
+新增联动：,Synergy Added:,連動追加：,추가된 시너지:,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+失去联动：,Synergy Lost:,連動喪失：,상실한 시너지:,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 与%s取高,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,,原文键,人改,自译,自译
 与%s叠加,Stacks with %s,%sと重複可能,%s와(과) 중첩,,原文键,人改,自译,自译
 等,Lv.,Lv.,Lv.,,原文键,模型,自译,自译
@@ -1403,13 +1405,13 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 灯火暗淡：溟痕向你蔓延,Light Dim: Nethersea Brand spreads toward you,灯火幽幽：溟痕が自身に蔓延,등불 희미함: 명흔이 당신을 향해 확산,,原文键,模型,自译,自译
 真实 AI · 移动 → 蓄势 → 攻击 · 队长为不死演示靶,True AI · Move -> Charge -> Attack · Leader is an immortal demo target,リアルAI ・移動 → チャージ → 攻撃 ・リーダーは不死のプレビュー用ターゲット,트루 AI · 이동 → 충전 → 공격 · 리더는 불사 미리보기 표적,,原文键,模型,自译,自译
  · 二阶段, · Phase 2, ・ フェーズ2, · 2단계,,原文键,模型,自译,自译
-预警中,Alerting,警戒中,경계 중,,原文键,模型,自译,自译
+预警中,Windup,攻撃予兆中,공격 예고 중,,原文键,人改,自译；敌人蓄力、马上出招（enemy_demo.gd 的 wind），不是戒备（docs/276 §16）,自译；敌人蓄力、马上出招（enemy_demo.gd 的 wind），不是戒备（docs/276 §16）
 攻击中,Attacking,攻撃中,공격 중,,原文键,模型,自译,自译
 接近目标,Approaching Target,ターゲット接近,목표 접근,,原文键,模型,自译,自译
 人形 · 治疗海嗣 / 转化充能 %d%%,Humanoid · Healing Seaborn / Conversion charge %d%%,人型・回復シーボーン / 転化チャージ %d%%,인간형 · 치료 시본 / 변환 충전 %d%%,,原文键,模型,自译,自译
 泪滴不伤害队长 · ,Tears do not damage Leader · ,涙滴はリーダーにダメージを与えない・,눈물방울은 리더에게 피해를 주지 않음 · ,,原文键,模型,自译,自译
 泪滴已净化,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,,原文键,人改,自译,自译
-触碰可净化；未净化时强化海嗣,Touch to Cleanse; buffs Seaborn when not Cleansed,触れると浄化可能。未浄化時はシーボーンを強化する,터치 시 정화 가능; 미정화 시 시본 강화,,原文键,模型,自译,自译
+触碰可净化；未净化时强化海嗣,Touch to Purify; buffs Seaborn if not Purified,触れると浄化可能。未浄化時はシーボーンを強化する,닿으면 정화 가능; 정화하지 않으면 시본 강화,,原文键,人改,自译,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 %s%s · %s · 队长为不死演示靶,%s%s · %s · Leader is an immortal demo target,%s%s・%s・リーダーは不死のプレビュー用ターゲットになる,%s%s · %s · 리더가 불사 미리보기 표적이 됨,,原文键,模型,自译,自译
 触碰泪滴以减缓充能，在她转化前削减其生命,"Touch the teardrops to slow charging, and reduce her HP before she transforms",涙の滴に触れてチャージを遅らせ、変化する前にHPを削る,"눈물방울과 접촉하여 충전을 늦추고, 변환하기 전에 HP를 감소시키세요",,原文键,校对,自译,自译
 全队攻速 +%s%%,Team ASPD +%s%%,全体攻撃速度+%s%%,아군 전체 공격 속도 +%s%%,,原文键,模型,自译,自译
@@ -1420,16 +1422,16 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 移动速度 +%s%%,movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,,原文键,模型,自译,自译
 对 Boss 伤害 +%s%%,Damage to Bosses +%s%%,ボスへのダメージ+%s%%,보스에게 주는 피해 +%s%%,,原文键,模型,自译,自译
 全队受到伤害 -%s%%,Team damage taken -%s%%,全体被ダメージ -%s%%,아군 전체 받은 피해 -%s%%,,原文键,模型,自译,自译
-%s%s · 合击「%s」,%s%s · Combo '%s',%s%s・合撃「%s」,%s%s · 합동 공격 '%s',,原文键,模型,自译,自译
-羁绊成立 · %s：%s,Bond Formed · %s: %s,信頼度成立・%s：%s,신뢰도 형성 · %s: %s,,原文键,校对,自译,自译
+%s%s · 合击「%s」,%s%s · Combo '%s',%s%s・合体技「%s」,%s%s · 합동 공격 '%s',,原文键,模型,自译；「合击」日文全用 合体技（docs/276 §16）,自译
+羁绊成立 · %s：%s,Bond Formed · %s: %s,きずな成立・%s：%s,유대 형성 · %s: %s,,原文键,校对,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 与%s中至少 %d 人同队,In squad with at least %d of %s,%sのうち少なくとも%d人と同じ編成,%s 중 최소 %d명과 같은 팀,,原文键,模型,自译,自译
 与%s同队,In squad with %s,%sと同編成,%s와(과) 동일 편성,,原文键,模型,自译,自译
-同队期间%s；,While in same squad %s;,同じ編成にいる期間%s,같은 편성 지속 중 %s;,,原文键,模型,自译,自译
+同队期间%s；,%s while in the same squad.,同じ編成にいる間%s。,같은 편성 지속 중 %s;,,原文键,人改,自译；补上句末标点，原来和后一句粘在一起,自译
 "%s。
 羁绊 · %s：%s时，%s队长放技能触发的连携优先由羁绊成员接手，换成这招合击。","%s.
-Bond · %s: When %s, the Link triggered by the %s Leader using a Skill is prioritized by Bond members, changing into this combo attack.","%s。
-信頼度・%s：%s時、%sリーダーのスキル発動による連携は優先的に信頼度メンバーが引き継ぎ、この合体技に変化する。","%s.
-신뢰도 · %s: %s 시, %s 리더가 스킬을 사용해 발동한 연계는 신뢰도 멤버가 우선적으로 이어받아 이 합동 공격으로 변경됨.",,原文键,模型,自译,自译
+Bond · %s (%s): %s The Link triggered by the Leader's skill goes to Bond members first and becomes this combo attack.","%s。
+きずな・%s：%s時、%sリーダーのスキル発動による連携はきずなメンバーが優先的に引き継ぎ、この合体技に変化する。","%s.
+유대 · %s: %s 시, %s 리더가 스킬을 사용해 발동한 연계는 유대 멤버가 우선적으로 이어받아 이 합동 공격으로 변경됨.",,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 急件专送,Express Delivery,至急配達,특급 배송,,原文键,模型,自译,自译
 旧怨交锋,Clash of Old Grudges,旧怨交鋒,오랜 원한의 격돌,,原文键,模型,自译,自译
 潮下授课,Lesson Beneath the Tide,潮下授業,파도 아래의 수업,,原文键,模型,自译,自译
@@ -1491,11 +1493,11 @@ This Upgrade is not consumed.","前のステップに戻り再選択する。
 이번 레벨 업은 소모되지 않습니다.",,原文键,模型,自译,自译
 返回  BACK,Return  BACK,戻る  BACK,돌아가기  BACK,,原文键,模型,自译,自译
 第 %d 节点,Node %d,第%dノード,제%d 노드,,原文键,模型,自译,自译
-分支节点,Branch Node,職分ノード,분기 노드,,原文键,模型,自译,自译
+分支节点,Branch Node,ルート分岐ノード,분기 노드,,原文键,模型,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 「%s」%s：选定一条成长路线 · 之后的节点沿它强化,'%s' %s: Select a Growth Path · Subsequent nodes will be enhanced along it,「%s」%s：成長ルートを選択・以降のノードはそれに沿って強化される,'%s' %s: 성장 루트 선택 · 이후의 노드는 해당 루트를 따라 강화됨,,原文键,模型,自译,自译
  · 只消耗这一次升级, · Consumes only this Upgrade, · 今回のレベルアップのみ消費, · 이번 레벨 업만 소모,,原文键,模型,自译,自译
  · 换入后按此路线继承成长, · Inherits Growth along this path when swapped in, ・ 交代後、このルートに沿って成長を継承, · 교체 후 이 루트를 따라 성장 계승,,原文键,模型,自译,自译
- · 赠送的推进：选定后立即生效，不消耗升级," · Gifted progression: takes effect immediately upon selection, does not consume Upgrades",・贈与された推進：選択後直ちに発動し、レベルアップを消費しない," · 증정된 진행도: 선택 후 즉시 적용, 레벨 업 미소모",,原文键,模型,自译,自译
+ · 赠送的推进：选定后立即生效，不消耗升级," · Free advance: takes effect at once, uses no Upgrade",・無料の成長：選択後すぐに適用され、レベルアップを消費しない," · 무료 성장: 선택 후 즉시 적용, 레벨 업 미소모",,原文键,人改,自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）,自译；白送一次成长节点推进，原来是逐字照搬（docs/276 §16）
 成长路线,Growth Path,成長ルート,성장 루트,,原文键,模型,自译,自译
 人事部铜印,HR Bronze Seal,人事部の銅印,인사부 동인장,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_69.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_69.name
 博士银印,Doctor Silver Seal,ドクターの銀印,박사의 은인장,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_70.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_70.name
@@ -1530,7 +1532,7 @@ Growth node 1/%d","エリート0で加入
 普攻,Normal Attack,通常攻撃,일반 공격,,原文键,模型,自译,自译
 技能,Skill,スキル,스킬,,原文键,模型,自译,自译
 天赋,Talent,素質,재능,,原文键,模型,自译,自译
-分支,Branch,職分,분기,,原文键,模型,自译,自译
+分支,Branch,ルート,분기,,原文键,模型,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 支援,Support,支援,지원,,原文键,模型,自译,自译
 敌方弹幕,Enemy Projectiles,敵弾幕,적 탄막,,原文键,模型,自译,自译
 藏品代价,Relic Cost,秘宝代償,소장품 대가,,原文键,模型,自译,自译
@@ -1541,7 +1543,7 @@ Growth node 1/%d","エリート0で加入
  离队, Left, 離脱, 이탈,,原文键,模型,自译,自译
 寂灭,Out,寂滅,꺼짐,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 安全区外,Outside Safe Zone,安全圏外,안전 구역 밖,,原文键,模型,自译,自译
-站在溟痕里,Standing on Nethersea Brand,溟痕上に配置,명흔 위에 위치,,原文键,模型,自译,自译
+站在溟痕里,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,,原文键,模型,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 灯火寂灭后的持续伤害,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,,原文键,模型,自译,自译
 藏品的代价,Relic Cost,秘宝の代償,소장품의 대가,,原文键,模型,自译,自译
 藏品与支援,Relics and Support,秘宝と支援,소장품 및 지원,,原文键,模型,自译,自译
@@ -1562,7 +1564,9 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 通明时长,Bright Duration,明明時間,밝음 지속 시간,,原文键,模型,自译,自译
 冲刺,Dash,ダッシュ,대시,,原文键,模型,自译,自译
 技能发动,Skill Activations,スキル発動,스킬 발동,,原文键,模型,自译,自译
-羁绊成立,Bonds Formed,信頼度成立,신뢰도 형성,,原文键,模型,自译,自译
+羁绊成立,Bonds Formed,きずな成立,유대 형성,,原文键,模型,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+酒意 ×%d,Tipsiness ×%d,酔い ×%d,취기 ×%d,,原文键,人改,自译；同令的天赋说明,自译；同令的天赋说明
+弦惊 · 合,Thunderer · Merged,弦驚・合,시엔징 · 합,,原文键,人改,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）
 %d 条,%d,%d個,%d개,,原文键,模型,自译,自译
 源石锭熔铸,Originium Ingot Smelting,源石錐鋳造,오리지늄각뿔 제련,,原文键,人改,自译,自译
 全队伤害 +%s%%,Squad Damage +%s%%,全体ダメージ +%s%%,아군 전체 피해 +%s%%,,原文键,人改,自译,自译
@@ -1611,12 +1615,12 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 商人,Merchant,商人,상인,,原文键,模型,自译,自译
 诡意行商收起货摊离开了,The bizarre Merchant packed up the stall and left.,怪しい旅商人は店を畳んで立ち去った。,교활한 상인이 가판대를 정리하고 떠났다.,,原文键,模型,自译,自译
 商人收好源石锭，离开了,The Merchant collected the Originium Ingot and left.,商人撤収、源石錐を回収し立ち去った。,상인이 오리지늄각뿔을 챙기고 떠났다.,,原文键,模型,自译,自译
-能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下して配置時に爆発する。,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",,原文键,校对,自译,自译
+能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下し、着弾時に爆発する,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",,原文键,校对,自译；弹体落地 = 着弾，原写「配置」是部署；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 宿敌,Nemesis,宿敵,숙적,,原文键,模型,自译,自译
-一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される。,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",,原文键,校对,自译,自译
-乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける。,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,,原文键,校对,自译,自译
+一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",,原文键,校对,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
+乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,,原文键,校对,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 歌蕾蒂娅甩钩把外圈的敌人拖进区域，归溟幽灵鲨随即冲进中心横斩,"Gladiia throws her hook to drag outer enemies into the area, and Specter the Unchained immediately dashes into the center for a horizontal slash",グレイディーアがフックを投げて外周の敵をエリア内に引きずり込み、帰溟スペクターが即座に中心へ突進して横斬りを行う,"글래디아가 갈고리를 던져 외곽의 적을 구역 안으로 끌어당기고, 스펙터 디 언체인드가 즉시 중앙으로 돌진해 가로로 벰",,原文键,校对,自译,自译
-歌蕾蒂娅在区域中心卷起漩涡，乌尔比安的锚从高处砸进漩涡中心,"Gladiia creates a vortex in the center of the area, and Ulpianus's anchor smashes into the center of the vortex from above.",グレイディーアがエリアの中心に渦巻を巻き起こし、ウルピアヌスの錨が高所から渦巻の中心へ叩きつけられる,"글래디아가 구역 중심에 소용돌이를 일으키고, 울피아누스의 닻이 높은 곳에서 소용돌이 중심을 향해 내리꽂힘",,原文键,校对,自译,自译
+歌蕾蒂娅在区域中心卷起漩涡，乌尔比安的锚从高处砸进漩涡中心,"Gladiia creates a vortex in the center of the area, and Ulpianus's anchor smashes into the center of the vortex from above",グレイディーアがエリアの中心に渦巻を巻き起こし、ウルピアヌスの錨が高所から渦巻の中心へ叩きつけられる,"글래디아가 구역 중심에 소용돌이를 일으키고, 울피아누스의 닻이 높은 곳에서 소용돌이 중심을 향해 내리꽂힘",,原文键,人改,自译,自译
 斯卡蒂与归溟幽灵鲨的冲锋在区域中心交错，各留下一道水痕,"Skadi and Specter the Unchained's charges intersect at the center of the area, each leaving a water trace",スカジと帰溟スペクターの突撃がエリアの中心で交差し、それぞれ水痕を残す,"스카디와 스펙터 디 언체인드의 돌격이 구역 중심에서 교차하며, 각각 물자국을 하나씩 남김",,原文键,校对,自译,自译
 流明提灯照亮区域，其中的敌人受到的伤害提高；艾丽妮随后一刺穿过目标,"Lumen's lantern leaves the area Illuminated, increasing damage taken by enemies within; Irene then pierces through the target",ルーメンのランタンがエリアを照明し、範囲内の敵の被ダメージが上昇する。その後、アイリーニが標的を貫く一撃を放つ,루멘의 랜턴이 범위를 조명하여 범위 내 적이 받은 피해 증가; 이후 아이린이 목표를 꿰뚫는 찌르기 공격,,原文键,校对,自译,自译
 其余深海猎人依次扑向同一个目标；浊心斯卡蒂改为原地吟唱，提高全队攻击,"The other Abyssal Hunters pounce on the same target in sequence; Skadi the Corrupting Heart instead begins chanting in place, increasing squad ATK",他のアビサルハンターは順に同じ目標へ飛びかかる。濁心スカジは代わりにその場で詠唱し、全体の攻撃力を上昇させる,나머지 어비설 헌터스가 순차적으로 같은 목표를 덮침; 스카디 더 커럽팅 하트는 제자리 영창으로 변경되어 아군 전체 공격력 증가,,原文键,校对,自译,自译
@@ -1692,7 +1696,7 @@ Mon3tr 掩护,Mon3tr Cover,Mon3tr 援護,Mon3tr 엄호,,原文键,模型,自译,
 瞬身,Blink,瞬身,순신,,原文键,模型,自译,自译
 斩痕,Slash Mark,斬痕,참격흔,,原文键,模型,自译,自译
 咒文,Incantation,呪文,주문,,原文键,模型,自译,自译
-落地,Landing,配置,배치,,原文键,人改,自译,自译
+落地,Landing,着地,착지,,原文键,人改,自译；人 / 物落地 = 着地（日服 uniequip_002_glider「落地之后」= 着地の後），原写「配置」是部署,自译；人 / 物落地 = 착지（韩服 skchr_aroma_2「浮空落地时」= 착지 시），原写「배치」是部署
 定罪,Conviction,断罪,단죄,,原文键,模型,自译,自译
 行刑,Execution,処刑,처형,,原文键,模型,自译,自译
 宣判,Verdict,判決,선고,,原文键,模型,自译,自译
@@ -2158,11 +2162,12 @@ Elite 2: ATK +%d%%, ATK speed +%d%%","
 生效中,Active,発動中,적용 중,,原文键,模型,自译,自译
 暂时离场,Temporarily Off-Field,一時離脱,일시적 퇴각,,原文键,模型,自译,自译
 技力不足,Insufficient SP,SP不足,SP 부족,,原文键,模型,自译,自译
-%s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10,"%s '%s' Seabornified: Skill intensity +40%%, SP cost +30%%; Leader Max HP -10",%s「%s」シーボーン化：スキル強度+40%%、必要SP+30%%。リーダー最大HP-10,"%s '%s' 시본화: 스킬 위력 +40%%, 필요 SP +30%%; 리더 최대 HP -10",,原文键,模型,自译,自译
+%s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10,"%s '%s' Seabornified: Skill power +40%%, SP cost +30%%; Leader Max HP -10",%s「%s」シーボーン化：スキル威力+40%%、必要SP+30%%。リーダー最大HP-10,"%s '%s' 시본화: 스킬 위력 +40%%, 필요 SP +30%%; 리더 최대 HP -10",,原文键,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译
 赋,Talent,素質,재능,,原文键,模型,自译,自译
 攻,ATK,攻撃,공격력,,原文键,模型,自译,自译
 持有藏品「%s」,Holds Relic '%s',秘宝「%s」所持,소장품 '%s' 보유,,原文键,模型,自译,自译
 博士 Lv.%d,Doctor Lv.%d,ドクター Lv.%d,박사 Lv.%d,,原文键,模型,自译,自译
+需博士 Lv.%d,Requires Doctor Lv.%d,ドクター Lv.%dが必要,박사 Lv.%d 필요,,原文键,人改,自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）,自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）
 编队中有%s干员,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,,原文键,模型,自译,自译
 %s卡「%s」,%s card '%s',%sカード「%s」,%s 카드 '%s',,原文键,人改,自译,自译
 使,Use,させる,부여,,原文键,模型,自译,自译
@@ -2174,6 +2179,7 @@ Elite 2: ATK +%d%%, ATK speed +%d%%","
 Condition: %s (Met)","
 条件：%s（達成）","
 조건: %s(충족됨)",,原文键,模型,自译,自译
+条件：%s（已满足）,Condition: %s (Met),条件：%s（達成）,조건: %s(충족됨),,原文键,人改,自译；同带换行的那行。拆段后换行没了，带换行的键用不上（docs/276 §16）,自译；同带换行的那行。拆段后换行没了，带换行的键用不上（docs/276 §16）
 精英化,Promotion,昇進,정예화,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 成长 ,Growth ,成長 ,성장 ,,原文键,模型,自译,自译
 区域半径,Area Radius,範囲半径,영역 반경,,原文键,模型,自译,自译
@@ -2213,8 +2219,224 @@ Condition: %s (Met)","
 全队攻速 ×%.2f → ×%.2f,Team ASPD ×%.2f → ×%.2f,全体攻撃速度 ×%.2f → ×%.2f,아군 전체 공격 속도 ×%.2f → ×%.2f,,原文键,模型,自译,自译
 全队范围 ×%.2f → ×%.2f,Team Range ×%.2f → ×%.2f,全体範囲 ×%.2f → ×%.2f,아군 전체 범위 ×%.2f → ×%.2f,,原文键,模型,自译,自译
 溅射伤害 %d%% → %d%%,Splash damage %d%% → %d%%,拡散ダメージ %d%% → %d%%,스플래시 피해 %d%% → %d%%,,原文键,模型,自译,自译
-弹射次数 %d → %d,Bounces %d → %d,跳躍回数 %d → %d,도약 횟수 %d → %d,,原文键,模型,自译,自译
-技能强度 ×%.2f → ×%.2f,Skill Intensity ×%.2f → ×%.2f,スキル強度 ×%.2f → ×%.2f,스킬 강도 ×%.2f → ×%.2f,,原文键,模型,自译,自译
+弹射次数 %d → %d,Bounces %d → %d,跳躍回数 %d → %d,튕김 횟수 %d → %d,,原文键,模型,自译,自译；和同一张卡上一行的 튕기며 同一个词（docs/276 §16）
+控制持续时间 ×%.2f → ×%.2f,CC duration ×%.2f → ×%.2f,牽制継続時間 ×%.2f → ×%.2f,제어 지속 시간 ×%.2f → ×%.2f,,原文键,人改,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」
+护盾生成间隔 %s → %s,Shield generation interval %s → %s,シールド値生成間隔 %s → %s,실드 생성 간격 %s → %s,,原文键,人改,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」,自译；升级卡「现值 → 选中后」，属性名由代码拼在前面（characters/doctor.gd passive_preview）；用词同表里「控制持续时间」「护盾生成间隔」
+编队已满：选中后挑一名队友换下，可以不替换。,"Squad full: after selecting, choose a teammate to swap out, or keep the current squad.",編成上限：選択後、交代する味方を1名選択。交代しないことも可能。,"편성 가득 참: 선택 후 교체할 아군 1명을 선택하며, 교체하지 않을 수도 있음.",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s编队已满：选中后挑一名队友换下，可以不替换。,"%s
+Squad full: after selecting, choose a teammate to swap out, or keep the current squad.","%s
+編成上限：選択後、交代する味方を1名選択。交代しないことも可能。","%s
+편성 가득 참: 선택 후 교체할 아군 1명을 선택하며, 교체하지 않을 수도 있음.",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；接在干员简介后另起一行,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；接在干员简介后另起一行
+更换,Swap,変更,교체,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+换下 %s,Swap Out %s,%sと交代,%s 교체,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+「%s」%s：选定一条成长路线 · 之后的节点沿它强化 · 只消耗这一次升级,'%s' %s: Select a Growth Path · Later nodes follow it · Consumes only this Upgrade,「%s」%s：成長ルートを選択・以降のノードはそれに沿って強化される・今回のレベルアップのみ消費,'%s' %s: 성장 루트 선택 · 이후의 노드는 해당 루트를 따라 강화됨 · 이번 레벨 업만 소모,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+「%s」%s：选定一条成长路线 · 之后的节点沿它强化 · 换入后按此路线继承成长,'%s' %s: Select a Growth Path · Later nodes follow it · Inherits Growth along this path when swapped in,「%s」%s：成長ルートを選択・以降のノードはそれに沿って強化される・交代後、このルートに沿って成長を継承,'%s' %s: 성장 루트 선택 · 이후의 노드는 해당 루트를 따라 강화됨 · 교체 후 이 루트를 따라 성장 계승,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+「%s」%s：选定一条成长路线 · 之后的节点沿它强化 · 赠送的推进：选定后立即生效，不消耗升级,"'%s' %s: Select a Growth Path · Later nodes follow it · Free advance: takes effect at once, uses no Upgrade",「%s」%s：成長ルートを選択・以降のノードはそれに沿って強化される・無料の成長：選択後すぐに適用され、レベルアップを消費しない,"'%s' %s: 성장 루트 선택 · 이후의 노드는 해당 루트를 따라 강화됨 · 무료 성장: 선택 후 즉시 적용, 레벨 업 미소모",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+「%s」接替「%s」加入编队,'%s' replaces '%s' to join the squad,「%s」が「%s」と交代して編成加入,"'%s', '%s' 대체하여 편성 합류",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+一次成长三选一,1 Growth selection (1 of 3),成長（3択）1回,성장(3택 1) 1회,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+两次成长三选一,2 Growth selections (1 of 3 each),成長（3択）2回,성장(3택 1) 2회,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【遭诅】%s,[Cursed] %s,【呪い】%s,[저주] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 出现了,%s appeared,%s が出現した,%s 출현,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+（按售价保底：源石锭 +%d）,(Guaranteed by price: Originium Ingot +%d),（売価による保証：源石錐 +%d）,(판매가 보장: 오리지늄각뿔 +%d),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+企鹅物流 · %s · 合击「%s」,Penguin Logistics · %s · '%s',ペンギン急便・%s・合体技「%s」,펭귄 로지스틱스 · %s · 합동 공격 '%s',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短
+深海猎人 · %s · 合击「%s」,Abyssal · %s · '%s',アビサルハンター・%s・合体技「%s」,어비설 헌터스 · %s · 합동 공격 '%s',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短
+审判庭 · %s · 合击「%s」,Inquisition · %s · '%s',裁判所・%s・合体技「%s」,재판소 · %s · 합동 공격 '%s',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短
+宿敌 · %s · 合击「%s」,Nemesis · %s · '%s',宿敵・%s・合体技「%s」,숙적 · %s · 합동 공격 '%s',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，电脑版 310 宽，英文写短
+深海猎人 · 全队技力回复 +8% · 合击「潮下授课」,Abyssal · Team SP Recovery +8% · 'Lesson Beneath the Tide',アビサルハンター・全体のSP回復+8%・合体技「潮下授業」,어비설 헌터스 · 아군 전체 SP 회복 +8% · 합동 공격 '파도 아래의 수업',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，英文套模板超宽,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，英文套模板超宽
+审判庭 · 对 Boss 伤害 +10% · 合击「灯下审决」,Inquisition · DMG to Bosses +10% · 'Judgment Under Light',裁判所・ボスへのダメージ+10%・合体技「灯下の審決」,재판소 · 보스에게 주는 피해 +10% · 합동 공격 '등불 아래의 심판',,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，英文套模板超宽,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；属性面板「羁绊」一行，英文套模板超宽
+全队受到伤害,Team damage taken,全体被ダメージ,아군 전체 받은 피해,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅物伤,%s Phys. DMG Only,%s 物理ダメのみ,%s 물리 대미지만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅法伤,%s Arts DMG Only,%s 術ダメのみ,%s 마법 대미지만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅近战伤害,%s Melee Damage Only,%s 近距離ダメージのみ,%s 근거리 피해만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅远程伤害,%s Ranged Damage Only,%s 遠距離ダメージのみ,%s 원거리 피해만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅追击伤害,%s Follow-Up Damage Only,%s 追撃ダメージのみ,%s 추격 피해만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s 仅附带,%s Bonus Only,%s 追加のみ,%s 추가만,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+全队效果：%s,Team Effect: %s,全体効果：%s,아군 전체 효과: %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+队长受到的物理伤害 -%d%%,Physical damage taken by Leader -%d%%,リーダーの被物理ダメージ-%d%%,리더가 받는 물리 대미지 -%d%%,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+另外两名干员攻击速度 +%d%%,ASPD +%d%% for two other Operators,他のオペレーター2名の攻撃速度 +%d%%,다른 오퍼레이터 2명의 공격 속도 +%d%%,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+队长受击时 Mon3tr 跃回队长身边,Mon3tr leaps back to the Leader when the Leader is hit,リーダーの被弾時、Mon3trがリーダーのそばへ跳び戻る,리더가 피격될 때 Mon3tr가 리더 곁으로 도약해 돌아옴,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s · 预警中 · 队长为不死演示靶,Windup · Leader can't die,攻撃予兆中・リーダーは不死,공격 예고 중 · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+%s · 攻击中 · 队长为不死演示靶,Attacking · Leader can't die,攻撃中・リーダーは不死,공격 중 · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+%s · 接近目标 · 队长为不死演示靶,Approaching · Leader can't die,接近中・リーダーは不死,접근 중 · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+%s · 镰肢劈砍 · 队长为不死演示靶,Scythe Limb Cleave · Leader can't die,鎌肢の斬撃・リーダーは不死,낫다리 베기 · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+塑路者 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+伊祖米克，生态泉源 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+圣徒伊比利亚 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+圣徒卡门 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+接潮主教 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+接潮蔑死体 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+接潮斥亡体 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+"""偏执泡影"" · %s · 队长为不死演示靶",%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+伊莎玛拉，腐化之心 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+最后的骑士 · %s · 队长为不死演示靶,%s · Leader can't die,%s・リーダーは不死,%s · 리더는 불사,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+二阶段 · %s,Phase 2 · %s,フェーズ2・%s,2단계 · %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+泪滴不伤害队长 · 触碰可净化；未净化时强化海嗣,"Harmless · Touch to Purify, or it buffs Seaborn",無害・触れて浄化、放置でシーボーン強化,"무해 · 닿으면 정화, 방치하면 시본 강화",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+泪滴不伤害队长 · 泪滴已净化,Harmless · Teardrop Purified,無害・涙滴浄化完了,무해 · 눈물방울 정화됨,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；同一行左边已有名字，略去名字、缩短，免得两段压在一起
+安洁莉娜 · 潮汐锁·沉落,Angelina · Tidal Lock - Sink,アンジェリーナ・潮汐鎖・沈落,안젤리나 · 조석 고정·침몰,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+秘杖·速充模式·永久,Arcane Staff - Quick Charge Mode · Permanent,秘杖・急収束・永続,아케인스태프 - 충전 · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+秘杖·微粒模式·永久,Arcane Staff - Particle Mode · Permanent,秘杖・微粒子・永続,아케인스태프 - 미립자 · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+秘杖·反重力模式·永久,Arcane Staff - Anti-Gravity Mode · Permanent,秘杖・反重力・永続,아케인스태프 - 반중력 · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+能天使 · 跳弹·碎裂,Exusiai · Ricochet: Fragmentation,エクシア・跳弾・破砕,엑시아 · 도탄·파쇄,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+艾雅法拉 · 星火燎原·蔓延,Eyjafjalla · Spreading Sparks - Spread,エイヤフィヤトラ・星火燎原・蔓延,에이야퍄들라 · 요원의 불꽃·확산,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+艾雅法拉 · 熔岩天降·引燃,Eyjafjalla · Falling Magma - Ignite,エイヤフィヤトラ・溶岩落下・引火,에이야퍄들라 · 용암 낙하·점화,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+星熊 · 热砂·落刃,Hoshiguma · Hot Sand: Falling Blade,ホシグマ・熱砂・落刃,호시구마 · 열사·떨어지는 칼날,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+星熊 · 热砂·沸腾,Hoshiguma · Hot Sand: Boiling,ホシグマ・熱砂・沸騰,호시구마 · 열사·비등,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+艾丽妮 · 卷风·追斩,Irene · Whirlwind - Pursuit,アイリーニ・旋風・追斬,아이린 · 돌풍·추격,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+艾丽妮 · 裂潮·三度,Irene · Shattertide - Third,アイリーニ・裂潮・三度,아이린 · 갈라지는 파도·세 번째,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+凯尔希 · 结构加固·再生,Kal'tsit · Structural Fortification: Regeneration,ケルシー・構造強化・再生,켈시 · 구조 강화·재생,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+凯尔希 · 不毁重构·余焰,Kal'tsit · Non-Damaging Restructuring: Embers,ケルシー・ブレークリビルド・余焔,켈시 · 비파괴 재구성·잔염,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+拉普兰德 · 断喝·传染,Lappland · Bark - Contagion,ラップランド・一喝・伝染,라플란드 · 일갈·전염,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+令 · 鸣瑟·连,Ling · Mingse · Chain,リィン・鳴瑟・連,링 · 명슬·연,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+逻各斯 · 转喻·共振,Logos · Metonymy - Resonance,ロゴス・換喩・共振,로고스 · 환유·공명,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+流明 · 光雨·澄明,Lumen · Light Rain - Clarity,ルーメン・光雨・澄明,루멘 · 빛의 비·맑음,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+流明 · 灯塔守望·回光,Lumen · Lighthouse Watch - Returning Light,ルーメン・灯台の守護・回光,루멘 · 등대 수호·회광,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+水月 · 惊跳反射·余悸,Mizuki · Startle Reflex: Aftershock,ミヅキ・驚愕反射・余悸,미즈키 · 놀람 반사·여파,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+水月 · 病理性依恋·重斩,Mizuki · Pathological Attachment: Heavy Cleave,ミヅキ・病的愛着・重斬,미즈키 · 병리적 애착·중참,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+塞雷娅 · 针剂·回流,Saria · Syringe: Reflux,サリア・注射剤・逆流,사리아 · 주사제·역류,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+推进之王 · 万兽之王·威令,Siege · King of Beasts - Command,シージ・万獣の王・威令,시즈 · 백수의 왕·위령,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+冲锋号令·γ型·永久,Charge γ · Permanent,突撃指令γ・永続,돌격 지령 γ · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+斯卡蒂 · 跃浪·回澜,Skadi · Leaping Wave: Returning Swell,スカジ・躍浪・回瀾,스카디 · 도약·회란,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+斯卡蒂 · 涌潮·怒涛,Skadi · Surging Tide: Raging Billows,スカジ・湧潮・怒涛,스카디 · 해일·노도,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+迅捷打击·γ型·永久,Swift Strike γ · Permanent,迅速攻撃γ・永続,신속 공격 γ · 영구,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+浊心斯卡蒂 · 潮汐和声·叠唱,Skadi the Corrupting Heart · Tidal Harmony: Chorus,濁心スカジ・潮汐のハーモニー・重唱,스카디 더 커럽팅 하트 · 조석의 화음·중창,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+归溟幽灵鲨 · 困兽·反噬,Specter the Unchained · Trapped Beast - Backlash,帰溟スペクター・窮鼠・反噬,스펙터 디 언체인드 · 갇힌 짐승·반발,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+归溟幽灵鲨 · 锯鸣·共振,Specter the Unchained · Saw Resonance - Tremor,帰溟スペクター・鋸鳴・共振,스펙터 디 언체인드 · 톱날의 울음·공진,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+铃兰 · 画地为牢·禁足,Suzuran · Binding Circle - Grounded,スズラン・狐の祟り・禁足,스즈란 · 획지위뢰·금족,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+铃兰 · 围炉·添薪,Suzuran · Hearth - Kindling,スズラン・囲炉裏・添薪,스즈란 · 화로·장작 추가,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+德克萨斯 · 剑雨·连,Texas · Sword Rain: Chain,テキサス・剣雨・連,텍사스 · 검의 비·연,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+德克萨斯 · 回马剑·回技,Texas · Turnback Blade: SP Return,テキサス・反転斬・SP回復,텍사스 · 회마검·SP 회복,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+德克萨斯 · 剑雨·连绵,Texas · Sword Rain: Continuous,テキサス・剣雨・連綿,텍사스 · 검의 비·연속,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+乌尔比安 · 不容挣脱·绞杀,Ulpianus · No Escape - Strangle,ウルピアヌス・もがくこと能わず・絞殺,울피아누스 · 고투 불허·교살,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+维什戴尔 · 余烬未冷·续燃,Wiš'adel · Still-Warm Embers: Rekindle,ウィシャデル・冷めやらぬ余燼・続燃,위셔델 · 식지 않은 잔불·재점화,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+维什戴尔 · 亡者回响·回馈,Wiš'adel · Echo of the Dead - Feedback,ウィシャデル・亡者の残響・還元,위셔델 · 망자의 메아리·피드백,,原文键,人改,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）,两段都用表里已有的译名；名字里带「·」，整句才查得到（docs/276 §16）
+当前：%s · 节点 %d/%d,Current: %s · Node %d/%d,現在：%s・ノード %d/%d,현재: %s · 노드 %d/%d,,原文键,人改,自译；手机卡片只写第一行、单独查一次（docs/276 §16）,自译；手机卡片只写第一行、单独查一次（docs/276 §16）
+回到上一步重新选择。,Return to the previous step and reselect.,前のステップに戻り再選択する。,이전 단계로 돌아가 다시 선택합니다.,,原文键,人改,自译；手机卡片只写第一行、单独查一次（docs/276 §16）,自译；手机卡片只写第一行、单独查一次（docs/276 §16）
+保留当前编队，返回上一步重新选择。,Keep the current squad and return to the previous step to reselect.,現在の編成を維持し、前のステップに戻り再選択する。,현재 편성을 유지하고 이전 단계로 돌아가 다시 선택합니다.,,原文键,人改,自译；同「保留当前编队…这次升级不消耗。」那条的第一行；手机卡片只写第一行、单独查一次（docs/276 §16）,自译；同「保留当前编队…这次升级不消耗。」那条的第一行；手机卡片只写第一行、单独查一次（docs/276 §16）
+"冲刺可储存 2 次，冷却逐次恢复
+可储存次数 %d → %d","Dash can store 2 charges; cooldown recovers sequentially
+Charges %d → %d","ダッシュは2回までチャージ可能、クールダウンは順次回復
+チャージ可能回数 %d → %d","대시 2회 충전 가능, 쿨타임 순차 회복
+충전 가능 횟수 %d → %d",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"全队干员攻击范围 +8%
+全队范围 ×%.2f → ×%.2f","Squad Operator attack range +8%
+Team Range ×%.2f → ×%.2f","味方全体の攻撃範囲+8%
+全体範囲 ×%.2f → ×%.2f","아군 전체 오퍼레이터 공격 범위 +8%
+아군 전체 범위 ×%.2f → ×%.2f",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"全队干员技能强度 +10%
+技能强度 ×%.2f → ×%.2f","Squad Operator skill power +10%
+Skill power ×%.2f → ×%.2f","全体オペレーターのスキル威力+10%
+スキル威力 ×%.2f → ×%.2f","아군 전체 오퍼레이터 스킬 위력 +10%
+스킬 위력 ×%.2f → ×%.2f",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"眩晕、束缚、减速的持续时间 +15%
+控制持续时间 ×%.2f → ×%.2f","Stun, Bind, and Slow duration +15%
+CC duration ×%.2f → ×%.2f","スタン、バインド、減速の継続時間+15%
+牽制継続時間 ×%.2f → ×%.2f","기절, 속박, 감속 지속 시간 +15%
+제어 지속 시간 ×%.2f → ×%.2f",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"队长护盾生成间隔 -8%
+护盾生成间隔 %s → %s","Leader Shield generation interval -8%
+Shield generation interval %s → %s","リーダーのシールド値生成間隔-8%
+シールド値生成間隔 %s → %s","리더 실드 생성 간격 -8%
+실드 생성 간격 %s → %s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。
+溅射伤害 %d%% → %d%%","Normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators splash 25% of the damage within a 60 radius.
+Splash damage %d%% → %d%%","近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。
+拡散ダメージ %d%% → %d%%","근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.
+스플래시 피해 %d%% → %d%%",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。
+弹射次数 %d → %d","Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.
+Bounces %d → %d","多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。
+跳躍回数 %d → %d","다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.
+튕김 횟수 %d → %d",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"队长周围（半径 700）被眩晕、束缚或减速的敌人每秒受到法术伤害：伤害 9，每分钟 +{9*$pm:1}（10:00 约 {9*$m10:0}）；与「童趣玩偶」不叠加，取较高
+%s","Enemies under Stun, Bind, or Slow around the Leader (700 radius) take Arts damage per second: 9 damage, +{9*$pm:1} per minute (approx. {9*$m10:0} at 10:00); does not stack with 'Children's Puppet', takes the higher value
+%s","リーダーの周囲（半径700）でスタン、バインド、または減速状態の敵は毎秒術ダメージを受ける：ダメージ9、1分ごとに+{9*$pm:1}（10:00で約{9*$m10:0}）。「無邪気な人形」とは重複せず、高い方を適用。
+%s","리더 주변(반경 700)에서 기절, 속박 또는 감속 상태인 적이 초당 마법 대미지를 입음: 피해량 9, 분당 +{9*$pm:1}(10:00에 약 {9*$m10:0}). '동심 저격 인형'과 중첩되지 않으며 더 높은 수치 적용.
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"队长周围（半径 700）被眩晕、束缚或减速的敌人每秒受到法术伤害：伤害 12.6，每分钟 +{12.6*$pm:1}（10:00 约 {12.6*$m10:0}）；与「悬丝傀儡」不叠加，取较高
+%s","Enemies under Stun, Bind, or Slow around the Leader (700 radius) take Arts damage per second: 12.6 damage, +{12.6*$pm:1} per minute (approx. {12.6*$m10:0} at 10:00); does not stack with 'String Puppet', takes the higher value
+%s","リーダーの周囲（半径700）でスタン、バインド、または減速状態の敵に毎秒術ダメージを与える：ダメージ12.6、1分ごとに+{12.6*$pm:1}（10:00で約{12.6*$m10:0}）。「操り人形」と重複せず、高い方を適用する
+%s","리더 주위(반경 700)의 기절, 속박 또는 감속된 적이 초당 마법 대미지를 받음: 피해 12.6, 분당 +{12.6*$pm:1}(10:00에 약 {12.6*$m10:0}); '마리오네트'와 중첩되지 않으며, 더 높은 수치가 적용됨
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"处于眩晕或减速中的敌人受到的伤害 +20%
+%s","Enemies inflicted with Stun or Slow take +20% damage
+%s","スタンまたは減速状態の敵の被ダメージ+20%
+%s","기절 또는 감속 상태인 적이 받은 피해 +20%
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"增幅：召唤物体型与攻击范围 +15%；召唤驻场干员的追击与召唤物伤害 +25%，追击每命中一个敌人，该干员回复 0.2% 技力（每秒最多 1%）
+%s","Amplification: summon size and attack range +15%; Persistent Summon Operators' follow-up attacks and summon damage +25%, for each enemy hit by a follow-up attack, the Operator recovers 0.2% SP (max 1% per second)
+%s","増幅：召喚ユニットのサイズと攻撃範囲+15%。召喚駐留オペレーターの追撃と召喚ユニットのダメージ+25%、追撃が敵に命中する度、そのオペレーターのSPを0.2%回復（毎秒最大1%）
+%s","증폭: 소환물 크기 및 공격 범위 +15%. 소환 유지 오퍼레이터의 추격 및 소환물 피해 +25%, 추격이 적에게 명중할 때마다 해당 오퍼레이터의 SP 0.2% 회복(초당 최대 1%)
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"召唤驻场干员的追击每命中一个敌人，该干员回复 0.5% 技力（每秒最多 2.5%）
+%s","For each enemy hit by a Persistent Summon Operator's follow-up attack, that Operator recovers 0.5% SP (max 2.5% per second)
+%s","召喚駐留オペレーターの追撃が敵に命中する度、そのオペレーターのSPを0.5%回復（毎秒最大2.5%まで）
+%s","소환 유지 오퍼레이터의 추격이 적에게 명중할 때마다 해당 오퍼레이터의 SP 0.5% 회복(초당 최대 2.5%)
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+"每 8 秒，召唤驻场干员的下一次追击会在目标处引发一次法术爆炸（半径 130）：伤害 {$wrath_dmg}，每分钟 +{$wrath_dmg*$pm:0}（10:00 约 {$wrath_dmg*$m10:0}）
+%s","Every 8s, Persistent Summon Operators' next follow-up attack triggers an Arts explosion at the target's location (130 radius): {$wrath_dmg} damage, +{$wrath_dmg*$pm:0} per minute (approx. {$wrath_dmg*$m10:0} at 10:00)
+%s","8秒ごとに、召喚駐留オペレーターの次の追撃が目標の位置で術爆発（半径130）を引き起こす。ダメージ{$wrath_dmg}、1分ごとに+{$wrath_dmg*$pm:0}（10:00で約{$wrath_dmg*$m10:0}）
+%s","8초마다 소환 유지 오퍼레이터의 다음 추격이 목표 위치에 마법 폭발을 일으킴(반경 130): 피해 {$wrath_dmg}, 분당 +{$wrath_dmg*$pm:0}(10:00 기준 약 {$wrath_dmg*$m10:0})
+%s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
+与炸裂之手叠加 · 与“岁怒”叠加,Stacks with Hand of Diffusion · Stacks with 'Sui's Wrath',炸裂の手と重複可能・「歳怒」と重複可能,작열의 손와(과) 중첩 · '쉐이의 분노'와(과) 중첩,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句
+与衍生者终端-超级改叠加 · 与“岁怒”叠加,Stacks with Derivative Terminal - Supercharged Mod · Stacks with 'Sui's Wrath',デリバティブターミナル-スーパーと重複可能・「歳怒」と重複可能,파생자 단말 - 초개량와(과) 중첩 · '쉐이의 분노'와(과) 중첩,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句
+与衍生者终端-超级改叠加 · 与炸裂之手叠加,Stacks with Derivative Terminal - Supercharged Mod · Stacks with Hand of Diffusion,デリバティブターミナル-スーパーと重複可能・炸裂の手と重複可能,파생자 단말 - 초개량와(과) 중첩 · 작열의 손와(과) 중첩,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；单句的模板「与%s叠加」会把两句吞成一句
+【近战扩域】%s,[Melee] %s,【近距離範囲拡大】%s,[근거리 범위 확장] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【多弹火力】%s,[Barrage] %s,【多弾火力】%s,[다중 발사 화력] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【召唤驻场】%s,[Summon] %s,【召喚駐留】%s,[소환 유지] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【控场引爆】%s,[Control] %s,【牽制起爆】%s,[제어 폭발] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【弱点收割】%s,[Weakness] %s,【弱点収穫】%s,[약점 수확] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【护盾反击】%s,[Shield] %s,【シールド値反撃】%s,[실드 반격] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【治疗转伤】%s,[Healing] %s,【回復ダメージ変換】%s,[치료 피해 전환] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【职业】%s,[Class] %s,【職業】%s,[포지션] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【通用】%s,[General] %s,【汎用】%s,[공용] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【生存】%s,[Survival] %s,【生存】%s,[생존] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+【经济】%s,[Economy] %s,【経済】%s,[경제] %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+接受入队 · %s,Accept · %s,編成に加える・%s,합류 수락 · %s,,原文键,人改,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）
+保留编队,Keep Squad,編成を維持,편성 유지,,原文键,人改,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）
+火力,Firepower,火力,화력,,原文键,人改,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）,自译；卡片左上角标签「中文  ENGLISH」拆开后只查中文那半，原来只有整串的译文或没有译文（docs/276 §16）
+真伤,True Damage,確定ダメージ,트루 대미지,,原文键,人改,自译；伤害来源「Mon3tr · 真伤 35%」按「·」切开后单独查，用词同「Mon3tr · 真伤」（docs/276 §16）,自译；伤害来源「Mon3tr · 真伤 35%」按「·」切开后单独查，用词同「Mon3tr · 真伤」（docs/276 §16）
+%s（安洁莉娜）,%s (Angelina),%s（アンジェリーナ）,%s (안젤리나),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（夕）,%s (Dusk),%s（シー）,%s (시),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（能天使）,%s (Exusiai),%s（エクシア）,%s (엑시아),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（艾雅法拉）,%s (Eyjafjalla),%s（エイヤフィヤトラ）,%s (에이야퍄들라),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（菲亚梅塔）,%s (Fiammetta),%s（フィアメッタ）,%s (피아메타),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（歌蕾蒂娅）,%s (Gladiia),%s（グレイディーア）,%s (글래디아),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（星熊）,%s (Hoshiguma),%s（ホシグマ）,%s (호시구마),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（艾丽妮）,%s (Irene),%s（アイリーニ）,%s (아이린),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（凯尔希）,%s (Kal'tsit),%s（ケルシー）,%s (켈시),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（拉普兰德）,%s (Lappland),%s（ラップランド）,%s (라플란드),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（令）,%s (Ling),%s（リィン）,%s (링),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（逻各斯）,%s (Logos),%s（ロゴス）,%s (로고스),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（流明）,%s (Lumen),%s（ルーメン）,%s (루멘),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（水月）,%s (Mizuki),%s（ミヅキ）,%s (미즈키),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（傀影）,%s (Phantom),%s（ファントム）,%s (팬텀),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（塞雷娅）,%s (Saria),%s（サリア）,%s (사리아),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（黍）,%s (Shu),%s（シュウ）,%s (슈),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（推进之王）,%s (Siege),%s（シージ）,%s (시즈),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（斯卡蒂）,%s (Skadi),%s（スカジ）,%s (스카디),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（浊心斯卡蒂）,%s (Skadi the Corrupting Heart),%s（濁心スカジ）,%s (스카디 더 커럽팅 하트),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（归溟幽灵鲨）,%s (Specter the Unchained),%s（帰溟スペクター）,%s (스펙터 디 언체인드),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（史尔特尔）,%s (Surtr),%s（スルト）,%s (수르트),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（铃兰）,%s (Suzuran),%s（スズラン）,%s (스즈란),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（德克萨斯）,%s (Texas),%s（テキサス）,%s (텍사스),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（乌尔比安）,%s (Ulpianus),%s（ウルピアヌス）,%s (울피아누스),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+%s（维什戴尔）,%s (Wiš'adel),%s（ウィシャデル）,%s (위셔델),,原文键,人改,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,官方名；技能名日文和中文同字时，括号里的干员名不会再查；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+企鹅物流、审判庭,"Penguin Logistics, Inquisition",ペンギン急便、裁判所,"펭귄 로지스틱스, 재판소",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+企鹅物流、宿敌,"Penguin Logistics, Nemesis",ペンギン急便、宿敵,"펭귄 로지스틱스, 숙적",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+企鹅物流、深海猎人,"Penguin Logistics, Abyssal",ペンギン急便、アビサル,"펭귄 로지스틱스, 어비설",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+审判庭、企鹅物流,"Inquisition, Penguin Logistics",裁判所、ペンギン急便,"재판소, 펭귄 로지스틱스",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+审判庭、宿敌,"Inquisition, Nemesis",裁判所、宿敵,"재판소, 숙적",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+审判庭、深海猎人,"Inquisition, Abyssal Hunter",裁判所、アビサルハンター,"재판소, 어비설 헌터스",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+宿敌、企鹅物流,"Nemesis, Penguin Logistics",宿敵、ペンギン急便,"숙적, 펭귄 로지스틱스",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+宿敌、审判庭,"Nemesis, Inquisition",宿敵、裁判所,"숙적, 재판소",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+宿敌、深海猎人,"Nemesis, Abyssal Hunter",宿敵、アビサルハンター,"숙적, 어비설 헌터스",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、企鹅物流,"Abyssal, Penguin Logistics",アビサル、ペンギン急便,"어비설, 펭귄 로지스틱스",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、审判庭,"Abyssal Hunter, Inquisition",アビサルハンター、裁判所,"어비설 헌터스, 재판소",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、宿敌,"Abyssal Hunter, Nemesis",アビサルハンター、宿敵,"어비설 헌터스, 숙적",,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、深海猎人,Abyssal Hunter ×2,アビサルハンター ×2,어비설 헌터스 ×2,,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、深海猎人、深海猎人,Abyssal Hunter ×3,アビサルハンター ×3,어비설 헌터스 ×3,,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+深海猎人、深海猎人、深海猎人、深海猎人、深海猎人,Abyssal Hunter ×5,アビサルハンター ×5,어비설 헌터스 ×5,,原文键,人改,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）,沿用表里的羁绊名，同名的写 ×N（格子窄）；作战统计把本局成立的羁绊用「、」连起来，连好的整串才查表（docs/276 §16）
+技能强度 ×%.2f → ×%.2f,Skill power ×%.2f → ×%.2f,スキル威力 ×%.2f → ×%.2f,스킬 위력 ×%.2f → ×%.2f,,原文键,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译；「技能强度」全表用同一个词（docs/276 §16）
 倍率,Multiplier,倍率,배율,,原文键,模型,自译,自译
 补给  SUPPLY,Supply  SUPPLY,補給  SUPPLY,보급  SUPPLY,,原文键,模型,自译,自译
 填充卡,Filler Card,ダミーカード,보충 카드,,原文键,模型,自译,自译

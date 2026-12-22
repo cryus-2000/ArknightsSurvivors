@@ -115,8 +115,8 @@ ui.onboard.cards.command.touch,"Tap the 'Command' button to open the disk and is
 ui.onboard.cards.command.hint,Issue 1 Command,指揮を1回実行,지휘 1회 하달,下达一次指挥,校对,校对：修正语法（1 Times -> 1 Command）,自译,自译
 ui.onboard.cards.command.toast,"Press {cmd} to open Command Disk, issue orders to allies: Follow, Assault, Deploy, Focus Fire.",{cmd}を押して指揮円盤を開き、味方に命令を出す：追従、突撃、配置、集中攻撃。,"{cmd}를 눌러 지휘 원판을 열고 아군에게 명령 하달: 동행, 돌격, 배치, 집중 공격.",按 {cmd} 打开指挥圆盘，给队友下令：随行、突击、部署、集火。,校对,校对：Ally 应为复数 allies 且不需大写,自译,自译
 ui.onboard.cards.command.toast_touch,"Tap the 'Command' button to open the disk and issue orders to Allies: Follow, Assault, Deploy, Focus Fire.",「指揮」ボタンでリングメニューを開き、味方に命令を下す：追従、突撃、配置、集中攻撃。,"'지휘' 버튼을 눌러 원형 메뉴를 열고 아군에게 명령을 내리세요: 동행, 돌격, 배치, 집중 공격.",点「指挥」键打开圆盘，给队友下令：随行、突击、部署、集火。,模型,,自译,自译
-ui.onboard.cards.link.title,Link and Trust,連携と信頼度,연계와 신뢰도,连携与羁绊,校对,校对：“与”应翻译为 and,自译,自译
-ui.onboard.cards.link.text,"When Leader uses a skill, allies will automatically follow up with a Link; two with Trust will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。信頼度がある2人の場合は専用の合体攻撃に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 신뢰도가 있는 두 명은 전용 합격기로 변경됩니다.",队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,校对,"校对：修正语法和不必要的大写（uses Skill -> uses a skill, Ally will Auto -> allies will automatica",自译,自译
+ui.onboard.cards.link.title,Link and Bond,連携ときずな,연계와 유대,连携与羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+ui.onboard.cards.link.text,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 연계 대신 전용 합동 공격을 펼칩니다.",队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名；换成合击的是连携，不是那两个人（docs/276 §16）
 ui.onboard.cards.link.hint,Wait for Leader to use a skill,リーダーのスキル発動を待つ,리더가 스킬을 사용할 때까지 대기하세요,等队长施放技能,校对,校对：修正语法和不必要的大写（use Skill -> use a skill）,自译,自译
 ui.onboard.cards.link.toast,"When Leader uses a skill, allies automatically follow up with a Link.",リーダーがスキルを発動する時、味方が自動で連携を行う。,"리더가 스킬을 사용할 때, 아군이 자동으로 연계를 1회 이어갑니다.",队长施放技能时，队友会自动接上一招连携。,校对,校对：allies 不应大写,自译,自译
 ui.onboard.cards.deploy.title,Command · Deploy,指揮・配置,지휘 · 배치,指挥 · 部署,模型,,自译,自译
@@ -157,7 +157,7 @@ ui.credits.sections.6.0,Music and SFX,音楽と効果音,음악과 효과음,音
 ui.credits.sections.7.0,Co-Developers,開発協力,개발 협력,开发协作,模型,,自译,自译
 ui.credits.footer,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,如有侵权请发邮件至 1656198110@qq.com 联系作者。,模型,,自译,自译
 ui.balance.vis_nodes.team.angelina.txt,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,全队控制时长 +10%,校对,校对：统一“全队”的翻译为Squad,自译,自译
-ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessing (2 other Operators ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,校对,校对：能天使天赋官方英文为单数Angel's Blessing；官方名未用上：Angel's Blessings,自译,自译
+ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,人改,自译；Operators' 带撇号，和全表一致（docs/276 §16）；官方名未用上：Angel's Blessings,自译,自译
 ui.balance.vis_nodes.team.eyjafjalla.txt,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,全队法术伤害 +8%,校对,校对：统一“全队”的翻译为Squad,自译,自译
 ui.balance.vis_nodes.team.gladiia.txt,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,全队对精英伤害 +10%,校对,校对：统一“全队”翻译，damage不应大写，Elite应为复数,自译,自译
 ui.balance.vis_nodes.team.hoshiguma.txt,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,队长受到的物理伤害 -8%,模型,,自译,自译
@@ -459,11 +459,11 @@ ui.gd.endings.013,Reorganize,編成を見直す,재정비,重整编制,官方,ro
 ui.gd.endings.014,Immediately recruit 1 Operator (changes to select 1 of 3 growths when squad is full),直ちにオペレーターを1名招集（編成上限時は成長（3択）1回に変更）,즉시 오퍼레이터 1명 모집(편성 가득 참 시 성장 3택 1 1회로 변경),立即招募一名干员（编队已满时改为一次成长三选一）,校对,校对：编队固定术语为 squad（小写），修正过度大写,自译,自译
 ui.gd.endings.015,Safe House,セーフハウス,안전가옥,安全屋,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title
 ui.gd.endings.016,"The firelight is Flickering, the food is steaming. Rest well, greater waves lie ahead.",火光が揺曳し、食べ物から湯気が立っている。しっかり休もう、さらなる大波が待ち受けている。,"불빛의 흔들림, 음식에서 김이 모락모락 피어오른다. 푹 쉬어두자, 더 큰 파도가 기다리고 있으니.",火光摇曳，食物冒着热气。好好休整，更大的浪涛还在前方。,模型,,自译,自译
-ui.gd.endings.017,Emergency Operation: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,校对,校对：修正过度大写,自译,自译
+ui.gd.endings.017,Emergency Ops: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）,自译,自译
 ui.gd.endings.018,Carapace,甲殻,갑각,甲壳,模型,,自译,自译
 ui.gd.endings.019,Tide Shield,潮盾,해일 방패,潮盾,模型,,自译,自译
 ui.gd.endings.020,Elite squad wiped out — Survive until Commission Time ends,エリート小隊が全滅した —— 依頼時間終了まで持ち堪える,엘리트 소대 전멸 —— 의뢰 시간 종료까지 버티기,精英小队已全灭 —— 坚持到委托时间结束,模型,,自译,自译
-ui.gd.endings.021,Emergency Operation · ,緊急作戦・ ,긴급 작전 · ,紧急作战 · ,模型,,自译,自译
+ui.gd.endings.021,Emergency Ops · ,緊急作戦・ ,긴급 작전 · ,紧急作战 · ,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）,自译,自译
 ui.gd.endings.022,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,精英小队已全灭 —— 拾取宝箱,校对,校对：修正过度大写,自译,自译
 ui.gd.endings.023,Core,コア,코어,核心,模型,,自译,自译
 ui.gd.endings.024,Light %+d,灯火 %+d,등불 %+d,灯火 %+d,模型,,自译,自译
@@ -480,7 +480,7 @@ ui.gd.endings.034,Return to Combat,戦闘に戻る,전투 복귀,回到战斗,�
 ui.gd.endings.035,Cannot be selected when HP is below %d%%,HPが%d%%未満の時は選択不可,HP %d%% 미만 시 선택 불가,生命低于 %d%% 时不可选,模型,,自译,自译
 ui.gd.endings.036,Requires at least 1 Ally,味方1名以上が必要,최소 1명의 아군 필요,需要至少 1 名队友,模型,,自译,自译
 ui.gd.endings.037,No Relic to Submit,提出できる秘宝がない,제출할 소장품 없음,没有可交出的藏品,模型,,自译,自译
-ui.gd.endings.038,No paths ahead,この先に分岐なし,이후 갈림길 없음,之后没有路口了,模型,,自译,自译
+ui.gd.endings.038,No more intersections ahead,この先に交差点なし,이후 교차로 없음,之后没有路口了,人改,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）
 ui.gd.endings.039,Squad Full,編成上限,편성 가득 참,编队已满,模型,,自译,自译
 ui.gd.endings.040,Originium Ingot -%d,源石錐 -%d,오리지늄각뿔 -%d,源石锭 -%d,模型,,自译,自译
 ui.gd.endings.041,Cursed Relic,呪われた秘宝,저주받은 소장품,遭诅藏品,模型,,自译,自译
@@ -500,7 +500,7 @@ ui.gd.endings.054,Total EXP +%d%%,総経験値 +%d%%,전체 경험치 +%d%%,整�
 ui.gd.endings.055,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,全队技力回复 +%d%%,模型,,自译,自译
 ui.gd.endings.056,Commission,依頼,의뢰,委托,模型,,自译,自译
 ui.gd.endings.057,Commission: %s — Defeat %d Enemies within %ds,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,委托：%s —— %d 秒内击败 %d 名敌人,模型,,自译,自译
-ui.gd.endings.058,The bishops remember you — there will be an Emergency Operation at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,模型,,自译,自译
+ui.gd.endings.058,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）；教士照事件正文写 cleric，bishop 是主教,自译,自译
 ui.gd.endings.059,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.endings.060,Rare,レア,희귀,稀有,模型,,自译,自译
 ui.gd.endings.061,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,模型,,自译,自译
@@ -557,10 +557,10 @@ ui.gd.gallery.009,"Melee, hits inflict 'Corrosion'.",近距離。命中時に「
 ui.gd.gallery.010,Melee; extinguishes an additional 8 Light when hitting Leader with Dash.,近距離。ダッシュでリーダーに衝突した時、追加で灯火を8失う。,근거리; 대시하여 리더와 충돌 시 등불 추가로 8 감소.,近战；冲刺撞上队长时额外熄灭 8 点灯火。,模型,,自译,自译
 ui.gd.gallery.011,"Throws rubble from range. Enters a stance for 20s upon first engagement, during which Physical damage taken is reduced by 45% and Arts damage taken is increased by 50%.",遠距離から砕石を投擲する。初めて敵と接触した際、20秒間構え状態になり、その期間中は受ける物理ダメージが45%減少、術ダメージが50%増加する。,"원거리에서 쇄석을 투척한다. 첫 교전 시 20초 동안 자세를 잡으며, 지속 중 받는 물리 대미지가 45% 감소하고 마법 대미지가 50% 증가한다.",远程投掷碎石。首次接敌架起 20 秒，期间受到的物理伤害减少 45%，法术伤害增加 50%。,模型,,自译,自译
 ui.gd.gallery.012,Izumik's Offspring. Slow movement but high HP; molts into 2 other Seaborn upon Contact with Leader.,イズミックの後裔。動きは遅いがHPが高い。リーダーに触れると他のシーボーン2体へと進化する。,"이주미크의 파생, 행동이 느리지만 HP가 매우 높음; 리더와 접촉 시 2마리의 기타 시본으로 진화.",伊祖米克的子代，行动迟缓但生命很高；碰到队长时蜕变成 2 只其他海嗣。,模型,,自译,自译
-ui.gd.gallery.013,Offspring hurled by Retching Broodmother and hatched upon landing. Cannot Move and gradually decays. Contact inflicts Corrosion.,仔を投げる母体から投げ出され、着地して孵化した仔。移動せず徐々に衰弱する。接触すると侵蝕を与える。,"의태 투척자가 던져, 배치 시 부화하는 개체. 이동하지 않고 점차 쇠약해지며, 접촉 시 침식을 가함.",由投嗣育母投出、落地孵化的子体，不会移动并逐渐衰亡，接触造成侵蚀。,模型,,自译,自译
+ui.gd.gallery.013,Offspring hurled by Retching Broodmother and hatched upon landing. Cannot Move and gradually decays. Contact inflicts Corrosion.,仔を投げる母体から投げ出され、着地して孵化した仔。移動せず徐々に衰弱する。接触すると侵蝕を与える。,"의태 투척자가 던져, 착지 시 부화하는 개체. 이동하지 않고 점차 쇠약해지며, 접촉 시 침식을 가함.",由投嗣育母投出、落地孵化的子体，不会移动并逐渐衰亡，接触造成侵蚀。,模型,,自译,自译；人 / 物落地 = 착지（韩服 skchr_aroma_2「浮空落地时」= 착지 시），原写「배치」是部署
 ui.gd.gallery.014,High-speed fragments released when the Pathshaper shatters.,パスファインダーが砕ける際に放出される高速の破片。,패스셰이퍼가 부서질 때 방출되는 고속 파편.,塑路者碎裂时放出的高速碎片。,模型,,自译,自译
-ui.gd.gallery.015,"Ranged acid projectile: warning appears at landing point first, deals AoE Damage upon landing and leaves Nethersea Brand. Hits inflict Corrosion.",遠距離から酸を投射：着弾点に警告が表示され、着弾時に範囲ダメージを与え溟痕を残す。命中時に侵蝕を追加。,"원거리 산성액 투척: 낙하 지점에 사전 경고 표시, 배치 시 범위 피해를 가하고 명흔 생성, 명중 시 침식 추가.",远程抛射酸液：落点先出预警，落地造成范围伤害并留下溟痕，命中附带侵蚀。,模型,,自译,自译
-ui.gd.gallery.016,"Summoned by Ishar'mla's humanoid Phase using the Skill 'Tears of Struggle', will not damage the Leader; charges up Ishar'mla's transformation when not suppressed. The Leader can suppress it by getting close, and it disappears after Ishar'mla transforms.",イシャームラの人型フェーズでスキル「抗争の涙」により召喚され、リーダーにダメージを与えない。制圧されていない間、イシャームラの形態変化をチャージする。リーダーが接近すると制圧でき、イシャームラの形態変化後に消失する。,"이샤마라 인간형 단계에서 스킬 '투쟁의 눈물'로 소환되며, 리더에게 피해를 주지 않음; 제압되지 않았을 때 이샤마라의 변신을 충전함. 리더가 접근하면 제압할 수 있으며, 이샤마라 변신 후 사라짐.",伊莎玛拉人形阶段用技能「抗争之泪」召唤，不会伤害队长；未被压制时为伊莎玛拉的转化充能。队长靠近即可压制，伊莎玛拉转化后消失。,模型,,自译,自译
+ui.gd.gallery.015,"Ranged acid projectile: warning appears at landing point first, deals AoE Damage upon landing and leaves Nethersea Brand. Hits inflict Corrosion.",遠距離から酸を投射：着弾点に警告が表示され、着弾時に範囲ダメージを与え溟痕を残す。命中時に侵蝕を追加。,"원거리 산성액 투척: 낙하 지점에 사전 경고 표시, 착탄 시 범위 피해를 가하고 명흔 생성, 명중 시 침식 추가.",远程抛射酸液：落点先出预警，落地造成范围伤害并留下溟痕，命中附带侵蚀。,模型,,自译,自译；弹体落地 = 착탄，原写「배치」是部署
+ui.gd.gallery.016,"Summoned by Ishar'mla's humanoid Phase using the Skill 'Tears of Struggle', will not damage the Leader; charges up Ishar'mla's transformation when not suppressed. The Leader can suppress it by getting close, and it disappears after Ishar'mla transforms.",イシャームラの人型フェーズでスキル「抗争の涙」により召喚され、リーダーにダメージを与えない。制圧されていない間、イシャームラの形態変化をチャージする。リーダーが接近すると制圧でき、イシャームラの形態変化後に消失する。,"이샤믈라 인간형 단계에서 스킬 '투쟁의 눈물'로 소환되며, 리더에게 피해를 주지 않음; 제압되지 않았을 때 이샤믈라의 변신을 충전함. 리더가 접근하면 제압할 수 있으며, 이샤믈라 변신 후 사라짐.",伊莎玛拉人形阶段用技能「抗争之泪」召唤，不会伤害队长；未被压制时为伊莎玛拉的转化充能。队长靠近即可压制，伊莎玛拉转化后消失。,模型,,自译,自译；伊莎玛拉 = 이샤믈라（官方 enemy_handbook_table.enemy_2039_syskad / enemy_2040_syrott）
 ui.gd.gallery.017,"Elite. A crawler carrying an air sac. When HP drops to 2/3 and 1/3, it swells for 1.1s then bursts once (Range 160), taking no damage while swelling; move away when you see it glow.",エリート。気嚢を背負う這う者。HPが2/3と1/3に低下した時、それぞれ1.1秒間膨張した後に1回爆裂する（範囲160）。膨張期間中はダメージを受けない。発光を見たら離れること。,"엘리트. 기낭을 짊어진 파충류로, HP가 2/3 및 1/3로 떨어질 때마다 1.1초 동안 부풀어 오른 후 1회 폭발한다(범위 160). 부풀어 오르는 지속 중에는 피해를 받지 않는다. 빛나는 것을 보면 떠난다.",精英。背负气囊的爬行者，生命降到 2/3 和 1/3 时各鼓胀 1.1 秒后爆裂一次（范围 160），鼓胀期间不受伤害；看到它发亮就离开。,模型,,自译,自译
 ui.gd.gallery.018,"Elite. Low-altitude Levitating ranged entity, shots inflict Corrosion; falls when crowd-controlled, switches to Melee.",エリート。低空を浮遊する遠距離個体。射撃に侵蝕を追加。牽制されると墜落し、近距離攻撃に切り替わる。,"엘리트. 저공에서 공중 부양하는 원거리 개체, 사격 시 침식 추가. 제어 시 낙하하여 근거리로 전환.",精英。低空悬浮的远程个体，射击附带侵蚀；被控制后坠落，改为近战。,模型,,自译,自译
 ui.gd.gallery.019,"Elite. Throws Baleful Broodlings at the Leader: the landing point shows a warning first, dealing damage and inflicting Corrosion upon landing. The Broodling hatches at the landing point immediately (max 6 on the field).",エリート。リーダーに向かって見放されたダミーを投擲する：着弾点に警告が表示され、着弾時にダメージを与え侵蝕を追加。その後ダミーが着弾点で孵化する（フィールド上に最大6体）。,"엘리트. 리더에게 필망의 의태를 투척한다: 낙하 지점에 먼저 경고가 표시되며, 착지 시 피해를 가하고 침식을 추가한다. 이후 낙하 지점에서 의태가 부화한다(필드에 최대 6마리).",精英。向队长投掷注亡拟嗣：落点先出预警，落地造成伤害并附加侵蚀，拟嗣随即在落点孵化（场上最多 6 只）。,模型,,自译,自译
@@ -603,7 +603,7 @@ ui.gd.gallery.047,Damage,ダメージ,피해,伤害,模型,,自译,自译
 ui.gd.gallery.048,movement speed,移動速度,이동 속도,移速,校对,校对：统一固定术语 movement speed,自译,自译
 ui.gd.gallery.049,Type,タイプ,유형,类型,模型,,自译,自译
 ui.gd.gallery.050,Range,射程,사거리,射程,模型,,自译,自译
-ui.gd.gallery.051,Weight,重量,무게,体型,模型,,自译,自译
+ui.gd.gallery.051,Size,サイズ,크기,体型,人改,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）
 ui.gd.gallery.052,Corrosion,侵蝕,침식,侵蚀,模型,,自译,自译
 ui.gd.gallery.053,Nervous Impairment,神経損傷,신경 손상,神经损伤,官方,gamedata_const.termDescriptionDict.ba.dt.neural,官方：gamedata_const.termDescriptionDict.ba.dt.neural,官方：gamedata_const.termDescriptionDict.ba.dt.neural
 ui.gd.gallery.054,Levitate,浮遊,공중 부양,悬浮,模型,,自译,自译
@@ -745,7 +745,7 @@ ui.gd.gallery.157,Full Conversion,完全変換,완전 전환,完整转化,模型
 ui.gd.gallery.158,Humanoid Healing,人形回復,인간형 치료,人形治疗,模型,,自译,自译
 ui.gd.gallery.159,Hostile,敵対,적대,敌对,模型,,自译,自译
 ui.gd.gallery.160,Phase 1,フェーズ1,1단계,一阶段,模型,,自译,自译
-ui.gd.gallery.161,%s · Attack Preview,%s・攻撃プレビュー,%s · 공격 미리보기,%s · 攻击演示,模型,,自译,自译
+ui.gd.gallery.161,Attack Preview,攻撃プレビュー,공격 미리보기,%s · 攻击演示,人改,略去名字：正下方就是大字名字；同一行右边是演示说明，外文带名字时两段压在一起；占位符不一致,略去名字：正下方就是大字名字；同一行右边是演示说明，外文带名字时两段压在一起,略去名字：正下方就是大字名字；同一行右边是演示说明，外文带名字时两段压在一起
 ui.gd.gallery.162,Archive · ,図鑑・ ,도감 · ,图鉴 · ,模型,,自译,自译
 ui.gd.gallery.163,Back,戻る,돌아가기,返回,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.gallery.164,Back  Ⓑ,戻る  Ⓑ,돌아가기  Ⓑ,返回  Ⓑ,模型,,自译,自译
@@ -776,8 +776,8 @@ ui.gd.gallery.188,LINK  //  Link,LINK  //  連携,LINK  //  연계,LINK  //  连
 ui.gd.gallery.189,Link,連携,연계,连携,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.gallery.190,LINK  //  Link Skill,LINK  //  連携スキル,LINK  //  연계 스킬,LINK  //  连携技,模型,,自译,自译
 ui.gd.gallery.191,Trigger: %s. %s,発動：%s。%s,발동: %s. %s,触发：%s。%s,模型,,自译,自译
-ui.gd.gallery.192,BOND  //  Trust · %s,BOND  //  信頼度・ %s,BOND  //  신뢰도 · %s,BOND  //  羁绊 · %s,模型,,自译,自译
-ui.gd.gallery.193,Trust,信頼度,신뢰도,羁绊,模型,,自译,自译
+ui.gd.gallery.192,BOND  //  Bond · %s,BOND  //  きずな・%s,BOND  //  유대 · %s,BOND  //  羁绊 · %s,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+ui.gd.gallery.193,Bond,きずな,유대,羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.gallery.194,%s Unlock,%s解放,%s 잠금 해제,%s解锁,模型,,自译,自译
 ui.gd.gallery.195,SP cost %d,必要SP %d,필요 SP %d,所需技力 %d,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.gallery.196,Lasts %ss,%s秒持続,%s초 지속,持续 %s 秒,模型,,自译,自译
@@ -788,7 +788,7 @@ ui.gd.gallery.200,Interval,間隔,간격,间隔,模型,,自译,自译
 ui.gd.gallery.201,Range,範囲,범위,范围,模型,,自译,自译
 ui.gd.gallery.202,Promotion,昇進,정예화,精英化,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.gallery.203,"Growth cards appear in this order; Growth nodes each grant ATK +%d%%, Promotion enhances Normal Attack",成長カードはこの順序で出現。成長ノードはそれぞれ攻撃+%d%%、昇進で通常攻撃を強化,"성장 카드는 이 순서대로 등장. 성장 노드는 각각 공격력 +%d%%, 정예화 시 일반 공격 강화",成长卡按此顺序出现；成长节点各带攻击 +%d%%，精英化强化普攻,模型,,自译,自译
-ui.gd.gallery.204,Another branch '%s': %s,別の職分「%s」：%s,다른 분기 '%s': %s,另一条分支「%s」：%s,模型,,自译,自译
+ui.gd.gallery.204,Another branch '%s': %s,別ルート「%s」：%s,다른 분기 '%s': %s,另一条分支「%s」：%s,模型,,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 ui.gd.gallery.205,After selecting '%s': '%s' %s,「%s」選択後：「%s」%s,'%s' 선택 후: '%s' %s,选了「%s」后：「%s」%s,模型,,自译,自译
 ui.gd.gallery.206,Q / E Category · Arrow Keys Select%s· Z / X Action · ENTER Tab · ESC Back,Q / E カテゴリ ・ 方向キーで選択%s・ Z / X アクション ・ ENTER タブ ・ ESC 戻る,Q / E 분류 · 방향키 선택%s· Z / X 동작 · ENTER 탭 · ESC 돌아가기,Q / E 分类 · 方向键选择%s· Z / X 动作 · ENTER 页签 · ESC 返回,模型,,自译,自译
 ui.gd.gallery.207,(Far left then ← enter Class track),（一番左からさらに←で職業ルートへ）,(가장 왼쪽에서 다시 ← 포지션 트랙 진입),（最左再 ← 进职业轨）,模型,,自译,自译
@@ -984,7 +984,7 @@ ui.gd.settings_panel.070,Synced,同期済み,동기화 완료,已同步,模型,,
 ui.gd.settings_panel.071,Not Played,未プレイ,플레이 안 함,没玩过,模型,,自译,自译
 ui.gd.settings_panel.072,Played,プレイ済み,플레이함,玩过,模型,,自译,自译
 ui.gd.settings_panel.073,Apply,適用,적용,应用,模型,,自译,自译
-ui.gd.sfx.000,Landing,配置,배치,落地,人改,跨模块统一（review/canon.json）,自译,自译
+ui.gd.sfx.000,Landing,着地,착지,落地,人改,跨模块统一（review/canon.json）,自译；人 / 物落地 = 着地（日服 uniequip_002_glider「落地之后」= 着地の後），原写「配置」是部署,自译；人 / 物落地 = 착지（韩服 skchr_aroma_2「浮空落地时」= 착지 시），原写「배치」是部署
 ui.gd.sfx.001,Charge,突撃,돌격,冲锋,模型,,自译,自译
 ui.gd.sfx.002,Beam,ビーム,광선,光束,模型,,自译,自译
 ui.gd.sfx.003,Melee,近接,근접,近身,模型,,自译,自译
@@ -1168,8 +1168,8 @@ ui.gd.screens.choice_panel.009,Choose one discovered Relic to take with you.,発
 ui.gd.screens.choice_panel.010,Choose an Operator to join the squad,オペレーターを1名選んで編成加入,편성에 합류할 오퍼레이터 선택,挑选一名干员加入编队,模型,,自译,自译
 ui.gd.screens.choice_panel.011,Select One Enhancement,強化を1つ選択,강화 항목 선택,选择一项强化,模型,,自译,自译
 ui.gd.screens.choice_panel.012,Unlock,解放,잠금 해제,解锁,模型,,自译,自译
-ui.gd.screens.choice_panel.013,Synergy %d,連携 %d,연계 %d,联动 %d,模型,,自译,自译
-ui.gd.screens.choice_panel.014,Trust · ,信頼度・ ,신뢰도 · ,羁绊 · ,模型,,自译,自译
+ui.gd.screens.choice_panel.013,Synergy %d,連動 %d,시너지 %d,联动 %d,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+ui.gd.screens.choice_panel.014,Bond · ,きずな・,유대 · ,羁绊 · ,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.choice_panel.015,Per Second,毎秒,초당,每秒,模型,,自译,自译
 ui.gd.screens.choice_panel.016,During,期間,지속 중,期间,模型,,自译,自译
 ui.gd.screens.choice_panel.017,of,の,의,的,模型,,自译,自译
@@ -1222,7 +1222,7 @@ ui.gd.screens.choice_panel.063,Decline,辞退,거절,婉拒,模型,,自译,自�
 ui.gd.screens.choice_panel.064,Change to 1 of 3 Growth choices,成長（3択）1回に変更,성장 3택 1 1회로 변경,改为一次成长三选一,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.screens.choice_panel.065,Decline · Change to select 1 of 3 Growths,辞退・成長（3択）1回に変更,거절 · 성장 3택 1 1회로 변경,婉拒 · 改为一次成长三选一,校对,校对：修正句中不必要的大写,自译,自译
 ui.gd.screens.choice_panel.066,Style,流派,스타일,流派,模型,,自译,自译
-ui.gd.screens.choice_panel.067,Effect,影響,영향,影响,模型,,自译,自译
+ui.gd.screens.choice_panel.067,Affects,対象,대상,影响,人改,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）
 ui.gd.screens.choice_panel.068,Select,選択,선택,选择,模型,,自译,自译
 ui.gd.screens.choice_panel.069,Rare,レア,희귀,稀有,模型,,自译,自译
 ui.gd.screens.choice_panel.070,Core,コア,코어,核心,模型,,自译,自译
@@ -1243,17 +1243,17 @@ ui.gd.screens.choice_panel.084,The Merchant sets up a stall on the spot. Enter t
 ui.gd.screens.choice_panel.085,Emergency Ops,緊急作戦,긴급 작전,紧急作战,官方,roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE
 ui.gd.screens.choice_panel.086,An Elite squad presses in from the edge. Defeat all to gain a chest and Originium Ingots.,エリート小隊が外縁から迫り来る。全て撃破すると、宝箱と源石錐を獲得できる。,엘리트 소대가 가장자리에서 압박해 온다. 전체 처치 시 보물상자와 오리지늄각뿔 획득.,一支精英小队从边缘压上来。全部击败，得宝箱与源石锭。,校对,校对：修正后半句中不必要的首字母大写（Title Case 不适用于普通句子）,自译,自译
 ui.gd.screens.choice_panel.087,"
-Effect:","
-影響：","
-영향:","
-影响：",模型,,自译,自译
+Affects:","
+対象：","
+대상:","
+影响：",人改,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）
 ui.gd.screens.choice_panel.088,"
 Synergy:","
 連動：","
-연계:","
-联动：",模型,,自译,自译
+시너지:","
+联动：",模型,,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 ui.gd.screens.choice_panel.089,Full Details,詳細説明,상세 설명,完整说明,模型,,自译,自译
-ui.gd.screens.choice_panel.090,Synergy,連携,연계,联动,模型,,自译,自译
+ui.gd.screens.choice_panel.090,Synergy,連動,시너지,联动,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 ui.gd.screens.command_pick.000,Command · Deploy,指揮・配置,지휘 · 배치,指挥 · 部署,模型,,自译,自译
 ui.gd.screens.command_pick.001,Direct · Move,指示・移動,지시 · 이동,指点 · 移动,模型,,自译,自译
 ui.gd.screens.command_pick.002,Direct · Purge,指示・粛清,지시 · 숙청,指点 · 肃清,模型,,自译,自译
@@ -1530,7 +1530,7 @@ ui.gd.screens.hud_bars.011,Threat %s,脅威 %s,위협 %s,威胁 %s,模型,,自�
 ui.gd.screens.hud_bars.012,Opening %.1fs · Damage taken +%d%%,隙 %.1f秒・被ダメージ +%d%%,빈틈 %.1f초 · 받는 피해 +%d%%,破绽 %.1f 秒 · 受伤 +%d%%,模型,,自译,自译
 ui.gd.screens.hud_bars.013,Phase Shield · Shatters when time is up,フェーズシールド値・時間切れで破壊,단계 실드 · 제한 시간 종료 후 파괴됨,阶段护盾 · 时限到后破碎,模型,,自译,自译
 ui.gd.screens.hud_bars.014,Reviving — Defeat the other one now,仮死中 ―― 今のうちにもう1体を撃倒する,가사 중 —— 지금 다른 개체를 처치하세요,假死中 —— 趁现在击倒另一体,模型,,自译,自译
-ui.gd.screens.hud_bars.015,Learning Phase · Invincible (Kill offspring to prevent its Growth),学習フェーズ・無敵（仔を撃破して成長を阻止する）,학습 단계 · 무적(자손을 처치해 성장을 저지),学习阶段 · 无敌（击杀子代阻止它成长）,模型,,自译,自译
+ui.gd.screens.hud_bars.015,Learning · Invincible · Kill its offspring,学習フェーズ・無敵（仔を倒して成長阻止）,학습 단계 · 무적(자손을 처치해 성장을 저지),学习阶段 · 无敌（击杀子代阻止它成长）,人改,自译：Boss 血条右侧只有 300 宽，原句 351 被截断；这句桌面 219、手机 278,自译：血条右侧只有 300 宽，原句手机上 335 被截断；这句桌面 220、手机 280,自译
 ui.gd.screens.hud_bars.016,Elucidation Phase,闡明フェーズ,해명 단계,阐释阶段,模型,,自译,自译
 ui.gd.screens.hud_bars.017,Prevent conversion · Charge %d%%,変化阻止 ・ チャージ %d%%,변이 저지 · 충전 %d%%,阻止转化 · 充能 %d%%,模型,,自译,自译
 ui.gd.screens.hud_bars.018,Converting,変換中,변환 중,转化中,模型,,自译,自译
@@ -1571,7 +1571,7 @@ ui.gd.screens.hud_bossbar.002,Invincible,無敵,무적,无敌,模型,,自译,自
 ui.gd.screens.hud_bossbar.003,Reviving,仮死,가사,假死,模型,,自译,自译
 ui.gd.screens.hud_bossbar.004,Shield ×%d,シールド値 ×%d,실드 ×%d,护盾 ×%d,模型,,自译,自译
 ui.gd.screens.hud_bossbar.005,  ·  Defeated,  ・  撃破済み,  ·  처치 완료,  ·  已击败,模型,,自译,自译
-ui.gd.screens.hud_bossbar.006,Learning Phase · Invincible (Kill offspring to prevent its Growth),学習フェーズ・無敵（仔を撃破して成長を阻止する）,학습 단계 · 무적(자손을 처치해 성장을 저지),学习阶段 · 无敌（击杀子代阻止它成长）,模型,,自译,自译
+ui.gd.screens.hud_bossbar.006,Learning · Invincible · Kill its offspring,学習フェーズ・無敵（仔を倒して成長阻止）,학습 단계 · 무적(자손을 처치해 성장을 저지),学习阶段 · 无敌（击杀子代阻止它成长）,人改,自译：Boss 血条右侧只有 300 宽，原句 351 被截断；这句桌面 219、手机 278,自译：血条右侧只有 300 宽，原句手机上 335 被截断；这句桌面 220、手机 280,自译
 ui.gd.screens.hud_relics.000,Speed,倍速,배속,倍速,模型,,自译,自译
 ui.gd.screens.hud_relics.001,Speed V,倍速 V,배속 V,倍速 V,模型,,自译,自译
 ui.gd.screens.hud_relics.002,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
@@ -1582,7 +1582,7 @@ ui.gd.screens.hud_relics.006,Press %s to View All.,%sで全て確認。,%s을(�
 ui.gd.screens.hud_relics.007,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,按 SELECT 查看全部。,模型,,自译,自译
 ui.gd.screens.hud_relics.008,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,点「属性」查看全部。,模型,,自译,自译
 ui.gd.screens.hud_squad.000,Squad %d / %d,編成 %d / %d,편성 %d / %d,编队 %d / %d,模型,,自译,自译
-ui.gd.screens.hud_squad.001,  ·  Trust %d,  ・  信頼度 %d,  ·  신뢰도 %d,  ·  羁绊 %d,模型,,自译,自译
+ui.gd.screens.hud_squad.001,  ·  Bonds %d,  ・  きずな %d,  ·  유대 %d,  ·  羁绊 %d,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.hud_squad.002,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_squad.003,Substitute,身代わり,대역,替身,模型,,自译,自译
 ui.gd.screens.hud_squad.004,Leader,リーダー,리더,队长,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -1799,7 +1799,7 @@ ui.gd.screens.onboard.002,Skip,スキップ,스킵,跳过,模型,,自译,自译
 ui.gd.screens.onboard.003,‹ Prev,‹ 前へ,‹ 이전,‹ 上一张,模型,,自译,自译
 ui.gd.screens.onboard.004,Next ›,次へ ›,다음 ›,下一张 ›,模型,,自译,自译
 ui.gd.screens.onboard.005,Off,オフ,끄기,关闭,模型,,自译,自译
-ui.gd.screens.onboard.006,← → Turn Page  Esc Close,← → ページ送り　Esc オフ,← → 페이지 넘기기　Esc 끄기,← → 翻页　Esc 关闭,校对,校对：关闭应译为 Close,自译,自译
+ui.gd.screens.onboard.006,← → Turn Page  Esc Close,← → ページ送り　Esc 閉じる,← → 페이지 넘기기　Esc 닫기,← → 翻页　Esc 关闭,校对,校对：关闭应译为 Close,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 ui.gd.screens.onboard_demos.000,Auto Attack,自動攻撃,자동 공격,自动攻击,模型,,自译,自译
 ui.gd.screens.onboard_demos.001,Upgrade! Select 1 of 3,レベルアップ！3つから1つ選択,레벨 업! 3개 중 1개 선택,升级！三选一,模型,,自译,自译
 ui.gd.screens.onboard_demos.002,Light +50,灯火 +50,등불 +50,灯火 +50,模型,,自译,自译
@@ -1965,7 +1965,7 @@ ui.gd.screens.settlement_screen.019,Default,デフォルト,기본,默认,模型
 ui.gd.screens.settlement_screen.020,Frame: %s  ›,フレーム：%s  ›,프레임: %s  ›,相框：%s  ›,模型,,自译,自译
 ui.gd.screens.settlement_screen.021,Frame: %s  F,フレーム：%s  F,프레임: %s  F,相框：%s  F,模型,,自译,自译
 ui.gd.screens.settlement_screen.022,Off,オフ,끄기,关闭,模型,,自译,自译
-ui.gd.screens.settlement_screen.023,Close  Esc,オフ  Esc,끄기  Esc,关闭  Esc,校对,校对：“关闭”在界面操作中应译为 Close，Off 通常用于开关选项。,自译,自译
+ui.gd.screens.settlement_screen.023,Close  Esc,閉じる  Esc,닫기  Esc,关闭  Esc,校对,校对：“关闭”在界面操作中应译为 Close，Off 通常用于开关选项。,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 ui.gd.screens.settlement_screen.024,Back to Settlement,リザルトへ戻る,결과로 돌아가기,返回结算,模型,,人改,人改
 ui.gd.screens.settlement_screen.025,Operation Settlement,作戦リザルト,작전 결과,作战结算,模型,,人改,人改
 ui.gd.screens.settlement_screen.026,Arknights Survivor,Arknights Survivors,Arknights Survivors,方舟幸存者,模型,,人改,人改
@@ -2086,7 +2086,7 @@ ui.gd.screens.stats_panel.027,(Requires %s),（要%s）,(%s 필요),（需%s）,
 ui.gd.screens.stats_panel.028,Full,上限,가득 참,已满,模型,,自译,自译
 ui.gd.screens.stats_panel.029,Support,支援,지원,支援,模型,,自译,自译
 ui.gd.screens.stats_panel.030,None,なし,없음,暂无,模型,,自译,自译
-ui.gd.screens.stats_panel.031,Trust,信頼度,신뢰도,羁绊,模型,,自译,自译
+ui.gd.screens.stats_panel.031,Bond,きずな,유대,羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.stats_panel.032,Growth,成長,성장,成长,模型,,自译,自译
 ui.gd.screens.stats_panel.033,Relics  %d,秘宝  %d個,소장품  %d개,藏品  %d 件,模型,,自译,自译
 ui.gd.screens.stats_panel.034,Tap icon to view effect,アイコンをタップして効果を確認,아이콘 터치 시 효과 보기,点图标查看效果,校对,校对：大小写不一致,自译,自译
@@ -2223,7 +2223,7 @@ ui.gd.screens.title_op_pick.054,Travel with Doctor,ドクターと同行,박사�
 ui.gd.screens.title_op_pick.055,Damage taken by Leader,リーダーがダメージを受ける,리더가 피해를 받음,由队长承受伤害,模型,,自译,自译
 ui.gd.screens.title_op_pick.056,Recruit via Upgrade during a run,探索中にレベルアップで招集,탐험 중 레벨 업을 통해 모집,探索中通过升级招募,模型,,自译,自译
 ui.gd.screens.title_op_pick.057,Style,流派,스타일,流派,模型,,自译,自译
-ui.gd.screens.title_op_pick.058,Trust,信頼度,신뢰도,羁绊,模型,,自译,自译
+ui.gd.screens.title_op_pick.058,Bond,きずな,유대,羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.title_op_pick.059,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,编队中有%s干员,校对,校对：统一术语大小写（squad）,自译,自译
 ui.gd.screens.title_op_pick.060,%s card '%s',%sカード「%s」,%s 카드 '%s',%s卡「%s」,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.screens.title_op_pick.061,Relic #%s,秘宝 #%s,소장품 #%s,藏品 #%s,模型,,自译,自译
@@ -2395,7 +2395,7 @@ ui.gd.core.event_book.002,Node Event,ノードイベント,노드 이벤트,节�
 ui.gd.core.frame_rec.000,Art Cache,Artキャッシュ,Art 캐시,Art 缓存,模型,,自译,自译
 ui.gd.core.frame_rec.001,Node Default,ノード固有,노드 기본,节点自带,模型,,自译,自译
 ui.gd.core.god_suite.000,'Paranoia Illusion',偏執の泡沫,파라노이아 일루전,偏执泡影,官方,enemy_handbook_table.enemy_2037_sygirl,官方：enemy_handbook_table.enemy_2037_sygirl,官方：enemy_handbook_table.enemy_2037_sygirl
-ui.gd.core.god_suite.001,Ishar'mla,イシャームラ,이샤마라,伊莎玛拉,模型,,自译,自译
+ui.gd.core.god_suite.001,Ishar'mla,イシャームラ,이샤믈라,伊莎玛拉,模型,,自译,伊莎玛拉 = 이샤믈라（官方 enemy_handbook_table.enemy_2039_syskad / enemy_2040_syrott）
 ui.gd.core.god_suite.002,Izumik,イズミック,이주미크,伊祖米克,模型,,自译,自译
 ui.gd.core.god_suite.003,The Last Knight,最後の騎士,마지막 기사,最后的骑士,官方,enemy_handbook_table.enemy_2038_sydonq,官方：enemy_handbook_table.enemy_2038_sydonq,官方：enemy_handbook_table.enemy_2038_sydonq
 ui.gd.core.god_suite.004,Kal'tsit,ケルシー,켈시,凯尔希,官方,character_table.char_003_kalts,官方：character_table.char_003_kalts,官方：character_table.char_003_kalts
@@ -2553,7 +2553,7 @@ ui.gd.core.stat_defs.038,Operator Attack Multiplier,オペレーター攻撃倍�
 ui.gd.core.stat_defs.039,Operator ASPD Multiplier,オペレーター攻撃速度倍率,오퍼레이터 공격 속도 배율,干员攻速倍率,模型,,自译,自译
 ui.gd.core.stat_defs.040,Operator Range / Range multiplier,オペレーターの射程 / 範囲倍率,오퍼레이터 사거리 / 범위 배율,干员射程 / 范围倍率,模型,,自译,自译
 ui.gd.core.stat_defs.041,Operator SP Recovery Multiplier,オペレーターSP回復倍率,오퍼레이터 SP 회복 배율,干员技力回复倍率,模型,,自译,自译
-ui.gd.core.stat_defs.042,Operator Skill Power Multiplier,オペレータースキル強度倍率,오퍼레이터 스킬 위력 배율,干员技能强度倍率,模型,,自译,自译
+ui.gd.core.stat_defs.042,Operator Skill Power Multiplier,オペレータースキル威力倍率,오퍼레이터 스킬 위력 배율,干员技能强度倍率,模型,,自译；「技能强度」全表用同一个词（docs/276 §16）,自译
 ui.gd.core.stat_defs.043,"Operator multiplier for bullets per shot (projectile Normal Attack shape.projectile reads: bullets = shots × this value, add +1.0 = single-shot Operator gains 1 extra shot; Exusiai docs/61 §14)",オペレーターの毎回の射撃の装弾数倍率（弾道通常攻撃shape.projectileの読み取り：装弾数 = shots × 本値、add +1.0 = 単発オペレーターの弾数+1。エクシア docs/61 §14）,"오퍼레이터 매 사격 시 탄약수 배율 (투사체 일반 공격 shape.projectile 읽기: 탄약수 = shots × 본 값, add +1.0 = 단발 오퍼레이터 1발 추가; 엑시아 docs/61 §14)",干员每次射击子弹数倍率（弹道普攻 shape.projectile 读：子弹数 = shots × 本值，add +1.0 = 单发干员多 1 发；能天使 docs/61 §14）,模型,,自译,自译
 ui.gd.core.stat_defs.044,"Normal Attack hit splash damage ratio (Upgrade card 'Diffusion', read by late_shape.on_hit; docs/248)",通常攻撃命中の拡散ダメージ割合（レベルアップカード「拡散」、late_shape.on_hit 読込；docs/248）,"일반 공격 명중 스플래시 피해 비율(레벨 업 카드 '확산', late_shape.on_hit 읽기; docs/248)",普攻命中溅射伤害比例（升级卡「扩散」，late_shape.on_hit 读；docs/248）,模型,,自译,自译
 ui.gd.core.stat_defs.045,"Normal Attack hit bounce count (Upgrade card 'Chain', read by late_shape.on_hit; docs/248)",通常攻撃命中の跳飛回数（レベルアップカード「連鎖」、late_shape.on_hitが読み取る。docs/248）,"일반 공격 명중 시 튕기는 횟수(레벨 업 카드 '연쇄', late_shape.on_hit에서 읽음; docs/248)",普攻命中弹射次数（升级卡「连锁」，late_shape.on_hit 读；docs/248）,模型,,自译,自译
@@ -2707,7 +2707,7 @@ ui.gd.render.world.000,Physical,物理,물리,物理,模型,,自译,自译
 ui.gd.render.world.001,Arts,術,마법,法术,模型,,自译,自译
 ui.gd.render.world.002,Weak,脆弱,취약,弱,模型,,自译,自译
 ui.gd.render.world.003,Double,ダブル,2배,双,模型,,自译,自译
-ui.gd.render.world.004,Double Weak,双弱,이중 약화,双弱,模型,,自译,自译
+ui.gd.render.world.004,Both,両方弱点,모두 약점,双弱,人改,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）
 ui.gd.render.world.005,Frozen,凍結,빙결,冻结,官方,gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen
 ui.gd.render.world.006,Stun,スタン,기절,眩晕,模型,,自译,自译
 ui.gd.render.world.007,Bind,バインド,속박,束缚,官方,gamedata_const.termDescriptionDict.ba.root,官方：gamedata_const.termDescriptionDict.ba.root,官方：gamedata_const.termDescriptionDict.ba.root
@@ -2717,7 +2717,7 @@ ui.gd.render.world.010,Break Shell,外殻破壊,외각 파괴,打破外壳,模�
 ui.gd.render.world.011,Safe Zone %ds,安全圏 %d秒,안전 구역 %d초,安全区 %d 秒,模型,,自译,自译
 ui.gd.render.world.012,Break,破壊,파괴,破,模型,,自译,自译
 ui.gd.render.world.013,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
-ui.gd.render.world.014,Touch Purifying Teardrop,浄化の涙に触れる,정화의 눈물방울 터치,触碰净化泪滴,模型,,自译,自译
+ui.gd.render.world.014,Touch to Purify,涙滴に触れて浄化,눈물방울에 닿아 정화,触碰净化泪滴,人改,自译；碰一下就净化，原句读成「触碰那颗净化的泪滴」（docs/276 §16）,自译；碰一下就净化，原句读成「触碰净化之泪」（docs/276 §16）,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 ui.gd.render.world.015,Reviving %ds · Simultaneously defeat the other,仮死 %d秒・同時にもう1体を撃倒,가사 %d초 · 동시에 다른 개체 처치,假死 %d 秒 · 同时击倒另一体,模型,,自译,自译
 ui.gd.render.world.016,Reloading · Attack interrupts,装填中 ・ 攻撃で中断,장전 중 · 공격 시 중단,装填中 · 攻击打断,模型,,自译,自译
 ui.gd.render.world.017,Opening,隙,빈틈,破绽,模型,,自译,自译
@@ -2726,6 +2726,29 @@ ui.gd.render.world.019,Reload Interrupted · Opening %.1f,装填中断 ・ 隙 %
 ui.gd.render.world.020,Stun %.1f,スタン %.1f,기절 %.1f,眩晕 %.1f,模型,,自译,自译
 ui.gd.render.world.021,Opening %.1f,隙 %.1f,빈틈 %.1f,破绽 %.1f,模型,,自译,自译
 ui.gd.render.world.022,Reload Interrupted · Stun %.1f,装填中断 ・ スタン %.1f,장전 중단됨 · 기절 %.1f,装填被打断 · 眩晕 %.1f,模型,,自译,自译
+ui.onboard.ask_stick.title,Joystick Mode,スティック方式,조이스틱 방식,摇杆方式,人改,自译,自译,自译
+ui.onboard.ask_stick.q,How should the Move Joystick work?,移動スティックはどちらの方式にしますか？,이동 조이스틱을 어떤 방식으로 사용하시겠습니까?,移动摇杆想怎么用？,人改,自译,自译,自译
+ui.onboard.ask_stick.opts.0.0,Floating Joystick,追従スティック,유동 조이스틱,跟手摇杆,人改,自译,自译,自译
+ui.onboard.ask_stick.opts.0.1,The joystick appears where your finger presses,指で押した場所にスティックが現れる,손가락으로 누른 곳에 조이스틱이 나타남,摇杆出现在手指按下的地方,人改,自译,自译,自译
+ui.onboard.ask_stick.opts.1.0,Fixed Joystick,固定スティック,고정 조이스틱,固定摇杆,人改,自译,自译,自译
+ui.onboard.ask_stick.opts.1.1,The joystick stays at the bottom left; hold and drag it,スティックは左下に固定、押したままドラッグ,"조이스틱을 왼쪽 아래에 고정, 누른 채 드래그",摇杆固定在左下角，按住它拖动,人改,自译,自译,自译
+ui.gd.settings_panel.079,Fixed Joystick,固定スティック,고정 조이스틱,固定摇杆,人改,自译,自译,自译
+ui.gd.settings_panel.080,Off: joystick appears at your finger,オフの時、スティックは指の位置に現れる,끄면 조이스틱이 손가락으로 누른 곳에 나타남,关闭时摇杆跟着手指出现,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译
+ui.gd.screens.choice_panel.091,Links with %s,%sと連携,%s와(과) 연계,与%s连携,人改,自译,自译,自译
+ui.gd.screens.choice_panel.102,Synergy and Link,連動と連携,시너지 및 연계,联动与连携,人改,自译,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+ui.gd.screens.choice_panel.103,Link:,連携：,연계:,连携：,人改,自译,自译,自译
+ui.gd.screens.hud_banners.034,Joystick: Move · Auto Attack · Drag Aim: Direction,スティックで移動・自動攻撃・照準ボタンで方向転換,조이스틱으로 이동 · 자동 공격 · 조준 버튼으로 방향 변경,拖动摇杆移动 · 攻击自动 · 拖动瞄准键改方向,人改,自译；固定摇杆时这句夹在摇杆和瞄准键中间，手机字号下只有约 500 宽，照译整句会压上去,自译；固定摇杆时这句夹在摇杆和瞄准键中间，手机字号下只有约 500 宽，照译整句会压上去,自译；固定摇杆时这句夹在摇杆和瞄准键中间，手机字号下只有约 500 宽，照译整句会压上去
+ui.gd.screens.keybind_view.012,Esc Cancel,Esc キャンセル,Esc 취소,Esc 取消,人改,自译,自译,自译
+ui.gd.screens.onboard.007,Hold and drag left half of screen to move,画面左半分をドラッグして移動,화면 좌측 절반 드래그를 유지해 이동,按住左半屏拖动移动,人改,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头
+ui.gd.screens.onboard.008,Drag the joystick to move,スティックをドラッグして移動,조이스틱을 드래그해 이동,拖动摇杆移动,人改,自译,自译,自译
+ui.gd.screens.onboard.009,Hold and drag right half of screen to move,画面右半分をドラッグして移動,화면 우측 절반 드래그를 유지해 이동,按住右半屏拖动移动,人改,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头
+ui.gd.screens.run_stats_screen.063,Smelt · Squad Damage,鋳造・全体ダメージ,제련 · 아군 전체 피해,熔铸 · 全队伤害,人改,自译,自译,自译
+ui.gd.screens.settlement_screen.049,Loading avatar...,アイコン取得中……,프로필 이미지 불러오는 중...,正在获取头像……,人改,自译,自译,自译
+ui.gd.screens.touch_editor.012,Lefty,左手用,왼손 모드,左手模式,人改,自译；触屏布局面板的按钮只有 86 宽，左边还有开关小方块，长了会被切掉,自译；触屏布局面板的按钮只有 86 宽，左边还有开关小方块，长了会被切掉,自译；触屏布局面板的按钮只有 86 宽，左边还有开关小方块，长了会被切掉
+ui.gd.screens.tour.024,"Drag the joystick to move; tap Dash button to dash, invincible during dash.",スティックをドラッグして移動。ダッシュボタンでダッシュ、ダッシュ中は無敵。,"조이스틱을 드래그하여 이동; 대시 버튼을 터치해 대시, 대시 중 무적.",拖动摇杆移动；点冲刺键冲刺，冲刺中无敌。,人改,自译；同「按住左半屏拖动移动；…」一句,自译；同「按住左半屏拖动移动；…」一句,自译；同「按住左半屏拖动移动；…」一句
+ui.gd.screens.settle.settle_base.024,Roster Fully Unlocked,名簿全開放,명부 전체 해금,名册已全开,人改,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」
+ui.gd.core.roster.000,Roster Fully Unlocked,名簿全開放,명부 전체 해금,名册已全开,人改,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」
+ui.gd.core.roster.002,No Headhunting Permits available,使用可能なスカウト券なし,사용 가능한 헤드헌팅 허가증 없음,无可用凭证,人改,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증
 生命与灯火,HP and Light,HPと灯火,HP와 등불,,原文键,校对,自译,自译
 灯火｜受击时损失，拾取灯油补充。< 30 暗淡：受到伤害更多；0 寂灭：每秒失去 3 点生命。,"Light | Lost on hit, replenished by picking up Lamp Oil. < 30 Dim: take more damage; 0 Out: lose 3 HP per second.",灯火｜被撃時に喪失、灯油を獲得して補充。< 30 幽幽：被ダメージ増加。0 寂滅：毎秒HPを3失う。,"등불｜피격 시 상실, 등유를 획득하여 보충. < 30 희미함: 받은 피해 증가; 0 꺼짐: 초당 3의 HP 상실.",,原文键,校对,自译,自译
 溟痕｜地面的紫黑色溟痕会减速并持续伤害，点燃引航灯标才能净化。,"Nethersea Brand | Purple-black Nethersea Brand on the ground Slows and deals continuous damage, requires igniting a Guiding Beacon to cleanse.",溟痕｜地面の紫黒色の溟痕は減速と継続ダメージを与える。導きの灯標をイグニッションすることで浄化できる。,"명흔｜지면의 자흑색 명흔은 감속 및 지속 피해를 입히며, 길잡이 등표 이그니션으로만 정화할 수 있다.",,原文键,校对,自译,自译
@@ -2838,8 +2861,8 @@ Boss 在场时暂停缩圈；看清地面的预警圈，点冲刺键躲开，冲
 下达一次指挥,Issue 1 Command,指揮を1回実行,지휘 1회 하달,,原文键,校对,自译,自译
 按 {cmd} 打开指挥圆盘，给队友下令：随行、突击、部署、集火。,"Press {cmd} to open Command Disk, issue orders to allies: Follow, Assault, Deploy, Focus Fire.",{cmd}を押して指揮円盤を開き、味方に命令を出す：追従、突撃、配置、集中攻撃。,"{cmd}를 눌러 지휘 원판을 열고 아군에게 명령 하달: 동행, 돌격, 배치, 집중 공격.",,原文键,校对,自译,自译
 点「指挥」键打开圆盘，给队友下令：随行、突击、部署、集火。,"Tap the 'Command' button to open the disk and issue orders to Allies: Follow, Assault, Deploy, Focus Fire.",「指揮」ボタンでリングメニューを開き、味方に命令を下す：追従、突撃、配置、集中攻撃。,"'지휘' 버튼을 눌러 원형 메뉴를 열고 아군에게 명령을 내리세요: 동행, 돌격, 배치, 집중 공격.",,原文键,模型,自译,自译
-连携与羁绊,Link and Trust,連携と信頼度,연계와 신뢰도,,原文键,校对,自译,自译
-队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,"When Leader uses a skill, allies will automatically follow up with a Link; two with Trust will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。信頼度がある2人の場合は専用の合体攻撃に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 신뢰도가 있는 두 명은 전용 합격기로 변경됩니다.",,原文键,校对,自译,自译
+连携与羁绊,Link and Bond,連携ときずな,연계와 유대,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+队长施放技能时，队友会自动接上一招连携；有羁绊的两人会换成专属合击。,"When Leader uses a skill, allies will automatically follow up with a Link; two with a Bond will perform an exclusive combo instead.",リーダーがスキルを発動すると、味方が自動で連携攻撃を行う。きずなのある2人の場合は専用の合体技に変化する。,"리더가 스킬 사용 시, 아군이 자동으로 연계를 이어갑니다; 유대가 있는 두 명은 연계 대신 전용 합동 공격을 펼칩니다.",,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名；换成合击的是连携，不是那两个人（docs/276 §16）
 等队长施放技能,Wait for Leader to use a skill,リーダーのスキル発動を待つ,리더가 스킬을 사용할 때까지 대기하세요,,原文键,校对,自译,自译
 队长施放技能时，队友会自动接上一招连携。,"When Leader uses a skill, allies automatically follow up with a Link.",リーダーがスキルを発動する時、味方が自動で連携を行う。,"리더가 스킬을 사용할 때, 아군이 자동으로 연계를 1회 이어갑니다.",,原文键,校对,自译,自译
 指挥 · 部署,Command · Deploy,指揮・配置,지휘 · 배치,,原文键,模型,自译,自译
@@ -2879,7 +2902,7 @@ pixelfx（Hugo Duprez，MIT）；CodeManu「Free Pixel Effects Pack」（CC-BY 4
 开发协作,Co-Developers,開発協力,개발 협력,,原文键,模型,自译,自译
 如有侵权请发邮件至 1656198110@qq.com 联系作者。,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,,原文键,模型,自译,自译
 全队控制时长 +10%,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,,原文键,校对,自译,自译
-天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessing (2 other Operators ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,校对,自译,自译
+天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,人改,自译,自译
 全队法术伤害 +8%,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,,原文键,校对,自译,自译
 全队对精英伤害 +10%,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,,原文键,校对,自译,自译
 队长受到的物理伤害 -8%,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,,原文键,模型,自译,自译
@@ -3040,11 +3063,11 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 立即招募一名干员（编队已满时改为一次成长三选一）,Immediately recruit 1 Operator (changes to select 1 of 3 growths when squad is full),直ちにオペレーターを1名招集（編成上限時は成長（3択）1回に変更）,즉시 오퍼레이터 1명 모집(편성 가득 참 시 성장 3택 1 1회로 변경),,原文键,校对,自译,自译
 安全屋,Safe House,セーフハウス,안전가옥,,原文键,官方,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title
 火光摇曳，食物冒着热气。好好休整，更大的浪涛还在前方。,"The firelight is Flickering, the food is steaming. Rest well, greater waves lie ahead.",火光が揺曳し、食べ物から湯気が立っている。しっかり休もう、さらなる大波が待ち受けている。,"불빛의 흔들림, 음식에서 김이 모락모락 피어오른다. 푹 쉬어두자, 더 큰 파도가 기다리고 있으니.",,原文键,模型,自译,自译
-紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,Emergency Operation: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,,原文键,校对,自译,自译
+紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭,Emergency Ops: Elite squad incoming · %s — Defeat all to gain chest and Originium Ingot,緊急作戦：エリート小隊襲来・%s —— 全て撃破で宝箱と源石錐を獲得,긴급 작전: 엘리트 소대 습격 · %s —— 전체 처치 시 보물상자와 오리지늄각뿔 획득,,原文键,人改,自译,自译
 甲壳,Carapace,甲殻,갑각,,原文键,模型,自译,自译
 潮盾,Tide Shield,潮盾,해일 방패,,原文键,模型,自译,自译
 精英小队已全灭 —— 坚持到委托时间结束,Elite squad wiped out — Survive until Commission Time ends,エリート小隊が全滅した —— 依頼時間終了まで持ち堪える,엘리트 소대 전멸 —— 의뢰 시간 종료까지 버티기,,原文键,模型,自译,自译
-紧急作战 · ,Emergency Operation · ,緊急作戦・ ,긴급 작전 · ,,原文键,模型,自译,自译
+紧急作战 · ,Emergency Ops · ,緊急作戦・ ,긴급 작전 · ,,原文键,人改,自译,自译
 精英小队已全灭 —— 拾取宝箱,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,,原文键,校对,自译,自译
 核心,Core,コア,코어,,原文键,模型,自译,自译
 灯火 %+d,Light %+d,灯火 %+d,등불 %+d,,原文键,模型,自译,自译
@@ -3061,7 +3084,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 生命低于 %d%% 时不可选,Cannot be selected when HP is below %d%%,HPが%d%%未満の時は選択不可,HP %d%% 미만 시 선택 불가,,原文键,模型,自译,自译
 需要至少 1 名队友,Requires at least 1 Ally,味方1名以上が必要,최소 1명의 아군 필요,,原文键,模型,自译,自译
 没有可交出的藏品,No Relic to Submit,提出できる秘宝がない,제출할 소장품 없음,,原文键,模型,自译,自译
-之后没有路口了,No paths ahead,この先に分岐なし,이후 갈림길 없음,,原文键,模型,自译,自译
+之后没有路口了,No more intersections ahead,この先に交差点なし,이후 교차로 없음,,原文键,人改,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）
 编队已满,Squad Full,編成上限,편성 가득 참,,原文键,模型,自译,自译
 源石锭 -%d,Originium Ingot -%d,源石錐 -%d,오리지늄각뿔 -%d,,原文键,模型,自译,自译
 遭诅藏品,Cursed Relic,呪われた秘宝,저주받은 소장품,,原文键,模型,自译,自译
@@ -3081,7 +3104,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 全队技力回复 +%d%%,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,,原文键,模型,自译,自译
 委托,Commission,依頼,의뢰,,原文键,模型,自译,自译
 委托：%s —— %d 秒内击败 %d 名敌人,Commission: %s — Defeat %d Enemies within %ds,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,,原文键,模型,自译,自译
-教士们记住了你 —— 下一个路口会有一场紧急作战,The bishops remember you — there will be an Emergency Operation at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,模型,自译,自译
+教士们记住了你 —— 下一个路口会有一场紧急作战,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,人改,自译,自译
 基础,Basic,基礎,기초,,原文键,人改,自译,自译
 稀有,Rare,レア,희귀,,原文键,模型,自译,自译
 暂无可得藏品 · ,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,,原文键,模型,自译,自译
@@ -3151,7 +3174,7 @@ Unlock with Headhunting Permit after run settlement.","未招集。
 移速,movement speed,移動速度,이동 속도,,原文键,校对,自译,自译
 类型,Type,タイプ,유형,,原文键,模型,自译,自译
 射程,Range,射程,사거리,,原文键,模型,自译,自译
-体型,Weight,重量,무게,,原文键,模型,自译,自译
+体型,Size,サイズ,크기,,原文键,人改,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）
 成对,Paired,ペア,한 쌍,,原文键,模型,自译,自译
 装填,Reload,装填,장전,,原文键,模型,自译,自译
 "
@@ -3269,7 +3292,7 @@ Mon3tr 熔毁,Mon3tr Meltdown,Mon3tr メルトダウン,Mon3tr 멜트다운,,原
 人形治疗,Humanoid Healing,人形回復,인간형 치료,,原文键,模型,自译,自译
 敌对,Hostile,敵対,적대,,原文键,模型,自译,自译
 一阶段,Phase 1,フェーズ1,1단계,,原文键,模型,自译,自译
-%s · 攻击演示,%s · Attack Preview,%s・攻撃プレビュー,%s · 공격 미리보기,,原文键,模型,自译,自译
+%s · 攻击演示,Attack Preview,攻撃プレビュー,공격 미리보기,,原文键,人改,略去名字：正下方就是大字名字；同一行右边是演示说明，外文带名字时两段压在一起,略去名字：正下方就是大字名字；同一行右边是演示说明，外文带名字时两段压在一起
 图鉴 · ,Archive · ,図鑑・ ,도감 · ,,原文键,模型,自译,自译
 返回,Back,戻る,돌아가기,,原文键,人改,自译,自译
 返回  Ⓑ,Back  Ⓑ,戻る  Ⓑ,돌아가기  Ⓑ,,原文键,模型,自译,自译
@@ -3291,8 +3314,8 @@ LINK  //  连携,LINK  //  Link,LINK  //  連携,LINK  //  연계,,原文键,模
 连携,Link,連携,연계,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 LINK  //  连携技,LINK  //  Link Skill,LINK  //  連携スキル,LINK  //  연계 스킬,,原文键,模型,自译,自译
 触发：%s。%s,Trigger: %s. %s,発動：%s。%s,발동: %s. %s,,原文键,模型,自译,自译
-BOND  //  羁绊 · %s,BOND  //  Trust · %s,BOND  //  信頼度・ %s,BOND  //  신뢰도 · %s,,原文键,模型,自译,自译
-羁绊,Trust,信頼度,신뢰도,,原文键,模型,自译,自译
+BOND  //  羁绊 · %s,BOND  //  Bond · %s,BOND  //  きずな・%s,BOND  //  유대 · %s,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
+羁绊,Bond,きずな,유대,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 %s解锁,%s Unlock,%s解放,%s 잠금 해제,,原文键,模型,自译,自译
 所需技力 %d,SP cost %d,必要SP %d,필요 SP %d,,原文键,人改,自译,自译
 持续 %s 秒,Lasts %ss,%s秒持続,%s초 지속,,原文键,模型,自译,自译
@@ -3302,7 +3325,7 @@ BOND  //  羁绊 · %s,BOND  //  Trust · %s,BOND  //  信頼度・ %s,BOND  // 
 间隔,Interval,間隔,간격,,原文键,模型,自译,自译
 精英化,Promotion,昇進,정예화,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 成长卡按此顺序出现；成长节点各带攻击 +%d%%，精英化强化普攻,"Growth cards appear in this order; Growth nodes each grant ATK +%d%%, Promotion enhances Normal Attack",成長カードはこの順序で出現。成長ノードはそれぞれ攻撃+%d%%、昇進で通常攻撃を強化,"성장 카드는 이 순서대로 등장. 성장 노드는 각각 공격력 +%d%%, 정예화 시 일반 공격 강화",,原文键,模型,自译,自译
-另一条分支「%s」：%s,Another branch '%s': %s,別の職分「%s」：%s,다른 분기 '%s': %s,,原文键,模型,自译,自译
+另一条分支「%s」：%s,Another branch '%s': %s,別ルート「%s」：%s,다른 분기 '%s': %s,,原文键,模型,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 选了「%s」后：「%s」%s,After selecting '%s': '%s' %s,「%s」選択後：「%s」%s,'%s' 선택 후: '%s' %s,,原文键,模型,自译,自译
 Q / E 分类 · 方向键选择%s· Z / X 动作 · ENTER 页签 · ESC 返回,Q / E Category · Arrow Keys Select%s· Z / X Action · ENTER Tab · ESC Back,Q / E カテゴリ ・ 方向キーで選択%s・ Z / X アクション ・ ENTER タブ ・ ESC 戻る,Q / E 분류 · 방향키 선택%s· Z / X 동작 · ENTER 탭 · ESC 돌아가기,,原文键,模型,自译,自译
 （最左再 ← 进职业轨）,(Far left then ← enter Class track),（一番左からさらに←で職業ルートへ）,(가장 왼쪽에서 다시 ← 포지션 트랙 진입),,原文键,模型,自译,自译
@@ -3462,7 +3485,7 @@ Boss 轮廓光,Boss Highlight,ボスハイライト,보스 윤곽선,,原文键,
 查看,View,確認,보기,,原文键,模型,自译,自译
 打开记录文件夹,Open log folder,ログフォルダを開く,기록 폴더 열기,,原文键,模型,自译,自译
 应用,Apply,適用,적용,,原文键,模型,自译,自译
-落地,Landing,配置,배치,,原文键,人改,自译,自译
+落地,Landing,着地,착지,,原文键,人改,自译；人 / 物落地 = 着地（日服 uniequip_002_glider「落地之后」= 着地の後），原写「配置」是部署,自译；人 / 物落地 = 착지（韩服 skchr_aroma_2「浮空落地时」= 착지 시），原写「배치」是部署
 光束,Beam,ビーム,광선,,原文键,模型,自译,自译
 近身,Melee,近接,근접,,原文键,模型,自译,自译
 全场,Global,全体,전체,,原文键,模型,自译,自译
@@ -3606,8 +3629,8 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 挑选一名干员加入编队,Choose an Operator to join the squad,オペレーターを1名選んで編成加入,편성에 합류할 오퍼레이터 선택,,原文键,模型,自译,自译
 选择一项强化,Select One Enhancement,強化を1つ選択,강화 항목 선택,,原文键,模型,自译,自译
 解锁,Unlock,解放,잠금 해제,,原文键,模型,自译,自译
-联动 %d,Synergy %d,連携 %d,연계 %d,,原文键,模型,自译,自译
-羁绊 · ,Trust · ,信頼度・ ,신뢰도 · ,,原文键,模型,自译,自译
+联动 %d,Synergy %d,連動 %d,시너지 %d,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+羁绊 · ,Bond · ,きずな・,유대 · ,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 每秒,Per Second,毎秒,초당,,原文键,模型,自译,自译
 期间,During,期間,지속 중,,原文键,模型,自译,自译
 的,of,の,의,,原文键,模型,自译,自译
@@ -3650,7 +3673,7 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 婉拒,Decline,辞退,거절,,原文键,模型,自译,自译
 改为一次成长三选一,Change to 1 of 3 Growth choices,成長（3択）1回に変更,성장 3택 1 1회로 변경,,原文键,人改,自译,自译
 婉拒 · 改为一次成长三选一,Decline · Change to select 1 of 3 Growths,辞退・成長（3択）1回に変更,거절 · 성장 3택 1 1회로 변경,,原文键,校对,自译,自译
-影响,Effect,影響,영향,,原文键,模型,自译,自译
+影响,Affects,対象,대상,,原文键,人改,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）
 成长  GROWTH,Growth  GROWTH,成長  GROWTH,성장  GROWTH,,原文键,模型,自译,自译
 招募 · ,Recruit · ,招集・ ,모집 · ,,原文键,模型,自译,自译
 精英化  ELITE,Promotion  ELITE,昇進  ELITE,정예화  ELITE,,原文键,模型,自译,自译
@@ -3666,16 +3689,16 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 一支精英小队从边缘压上来。全部击败，得宝箱与源石锭。,An Elite squad presses in from the edge. Defeat all to gain a chest and Originium Ingots.,エリート小隊が外縁から迫り来る。全て撃破すると、宝箱と源石錐を獲得できる。,엘리트 소대가 가장자리에서 압박해 온다. 전체 처치 시 보물상자와 오리지늄각뿔 획득.,,原文键,校对,自译,自译
 "
 影响：","
-Effect:","
-影響：","
-영향:",,原文键,模型,自译,自译
+Affects:","
+対象：","
+대상:",,原文键,人改,自译；后面列的是这张卡作用到的干员（docs/276 §16）,自译；后面列的是这张卡作用到的干员（docs/276 §16）
 "
 联动：","
 Synergy:","
 連動：","
-연계:",,原文键,模型,自译,自译
+시너지:",,原文键,模型,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 完整说明,Full Details,詳細説明,상세 설명,,原文键,模型,自译,自译
-联动,Synergy,連携,연계,,原文键,模型,自译,自译
+联动,Synergy,連動,시너지,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 指点 · 移动,Direct · Move,指示・移動,지시 · 이동,,原文键,模型,自译,自译
 指点 · 肃清,Direct · Purge,指示・粛清,지시 · 숙청,,原文键,模型,自译,自译
 指点 · 集火,Direct · Focus Fire,指示・集中攻撃,지시 · 집중 공격,,原文键,模型,自译,自译
@@ -3918,7 +3941,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 破绽 %.1f 秒 · 受伤 +%d%%,Opening %.1fs · Damage taken +%d%%,隙 %.1f秒・被ダメージ +%d%%,빈틈 %.1f초 · 받는 피해 +%d%%,,原文键,模型,自译,自译
 阶段护盾 · 时限到后破碎,Phase Shield · Shatters when time is up,フェーズシールド値・時間切れで破壊,단계 실드 · 제한 시간 종료 후 파괴됨,,原文键,模型,自译,自译
 假死中 —— 趁现在击倒另一体,Reviving — Defeat the other one now,仮死中 ―― 今のうちにもう1体を撃倒する,가사 중 —— 지금 다른 개체를 처치하세요,,原文键,模型,自译,自译
-学习阶段 · 无敌（击杀子代阻止它成长）,Learning Phase · Invincible (Kill offspring to prevent its Growth),学習フェーズ・無敵（仔を撃破して成長を阻止する）,학습 단계 · 무적(자손을 처치해 성장을 저지),,原文键,模型,自译,自译
+学习阶段 · 无敌（击杀子代阻止它成长）,Learning · Invincible · Kill its offspring,学習フェーズ・無敵（仔を倒して成長阻止）,학습 단계 · 무적(자손을 처치해 성장을 저지),,原文键,人改,自译：血条右侧只有 300 宽，原句手机上 335 被截断；这句桌面 220、手机 280,自译
 阐释阶段,Elucidation Phase,闡明フェーズ,해명 단계,,原文键,模型,自译,自译
 阻止转化 · 充能 %d%%,Prevent conversion · Charge %d%%,変化阻止 ・ チャージ %d%%,변이 저지 · 충전 %d%%,,原文键,模型,自译,自译
 转化中,Converting,変換中,변환 중,,原文键,模型,自译,自译
@@ -3966,7 +3989,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 按 SELECT 查看全部。,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,,原文键,模型,自译,自译
 点「属性」查看全部。,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,,原文键,模型,自译,自译
 编队 %d / %d,Squad %d / %d,編成 %d / %d,편성 %d / %d,,原文键,模型,自译,自译
-  ·  羁绊 %d,  ·  Trust %d,  ・  信頼度 %d,  ·  신뢰도 %d,,原文键,模型,自译,自译
+  ·  羁绊 %d,  ·  Bonds %d,  ・  きずな %d,  ·  유대 %d,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 点技能键释放「%s」,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を解放,스킬 버튼을 클릭하여 '%s' 방출,,原文键,模型,自译,自译
 按 %s 释放「%s」,Press %s to cast '%s',%sキーで「%s」を解放,%s을(를) 눌러 '%s' 방출,,原文键,模型,自译,自译
 左键点地面或按 %s 释放「%s」,Left Click ground or press %s to cast '%s',地面を左クリック、または%sキーで「%s」を解放,지면을 좌클릭하거나 %s을(를) 눌러 '%s' 방출,,原文键,模型,自译,自译
@@ -4101,7 +4124,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 跳过演示,Skip Demo,プレビュースキップ,미리보기 스킵,,原文键,校对,自译,自译
 ‹ 上一张,‹ Prev,‹ 前へ,‹ 이전,,原文键,模型,自译,自译
 下一张 ›,Next ›,次へ ›,다음 ›,,原文键,模型,自译,自译
-← → 翻页　Esc 关闭,← → Turn Page  Esc Close,← → ページ送り　Esc オフ,← → 페이지 넘기기　Esc 끄기,,原文键,校对,自译,自译
+← → 翻页　Esc 关闭,← → Turn Page  Esc Close,← → ページ送り　Esc 閉じる,← → 페이지 넘기기　Esc 닫기,,原文键,校对,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 自动攻击,Auto Attack,自動攻撃,자동 공격,,原文键,模型,自译,自译
 升级！三选一,Upgrade! Select 1 of 3,レベルアップ！3つから1つ選択,레벨 업! 3개 중 1개 선택,,原文键,模型,自译,自译
 灯火 +50,Light +50,灯火 +50,등불 +50,,原文键,模型,自译,自译
@@ -4214,7 +4237,7 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 保存图片  Enter,Save Image  Enter,画像保存  Enter,이미지 저장  Enter,,原文键,模型,自译,自译
 相框：%s  ›,Frame: %s  ›,フレーム：%s  ›,프레임: %s  ›,,原文键,模型,自译,自译
 相框：%s  F,Frame: %s  F,フレーム：%s  F,프레임: %s  F,,原文键,模型,自译,自译
-关闭  Esc,Close  Esc,オフ  Esc,끄기  Esc,,原文键,校对,自译,自译
+关闭  Esc,Close  Esc,閉じる  Esc,닫기  Esc,,原文键,校对,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 作战结算,Operation Settlement,作戦リザルト,작전 결과,,原文键,模型,人改,人改
 方舟幸存者,Arknights Survivor,Arknights Survivors,Arknights Survivors,,原文键,模型,人改,人改
 探索用时,Run Time,探索所要時間,탐험 소요 시간,,原文键,人改,自译,自译
@@ -4491,7 +4514,7 @@ WASM 堆增长（页面秒 原→实得 MB 阶段）：,WASM Heap Growth (Page s
 Art 缓存,Art Cache,Artキャッシュ,Art 캐시,,原文键,模型,自译,自译
 节点自带,Node Default,ノード固有,노드 기본,,原文键,模型,自译,自译
 偏执泡影,'Paranoia Illusion',偏執の泡沫,파라노이아 일루전,,原文键,官方,官方：enemy_handbook_table.enemy_2037_sygirl,官方：enemy_handbook_table.enemy_2037_sygirl
-伊莎玛拉,Ishar'mla,イシャームラ,이샤마라,,原文键,模型,自译,自译
+伊莎玛拉,Ishar'mla,イシャームラ,이샤믈라,,原文键,模型,自译,伊莎玛拉 = 이샤믈라（官方 enemy_handbook_table.enemy_2039_syskad / enemy_2040_syrott）
 伊祖米克,Izumik,イズミック,이주미크,,原文键,模型,自译,自译
 （没有找到这一局的崩溃快照）,(No crash snapshot found for this run),（この探索のクラッシュスナップショットなし）,(이번 게임의 크래시 스냅샷을 찾을 수 없음),,原文键,模型,自译,自译
 （这一局没有性能报告：对局太短或报告未开启）,(No Performance Report for this run: run too short or report not On),（今回のパフォーマンスレポートなし：プレイ時間が短すぎるか、レポートがオフです）,(이번 게임은 성능 보고서 없음: 게임이 너무 짧거나 보고서가 켜지지 않음),,原文键,模型,自译,自译
@@ -4619,7 +4642,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 干员攻速倍率,Operator ASPD Multiplier,オペレーター攻撃速度倍率,오퍼레이터 공격 속도 배율,,原文键,模型,自译,自译
 干员射程 / 范围倍率,Operator Range / Range multiplier,オペレーターの射程 / 範囲倍率,오퍼레이터 사거리 / 범위 배율,,原文键,模型,自译,自译
 干员技力回复倍率,Operator SP Recovery Multiplier,オペレーターSP回復倍率,오퍼레이터 SP 회복 배율,,原文键,模型,自译,自译
-干员技能强度倍率,Operator Skill Power Multiplier,オペレータースキル強度倍率,오퍼레이터 스킬 위력 배율,,原文键,模型,自译,自译
+干员技能强度倍率,Operator Skill Power Multiplier,オペレータースキル威力倍率,오퍼레이터 스킬 위력 배율,,原文键,模型,自译；「技能强度」全表用同一个词（docs/276 §16）,自译
 干员每次射击子弹数倍率（弹道普攻 shape.projectile 读：子弹数 = shots × 本值，add +1.0 = 单发干员多 1 发；能天使 docs/61 §14）,"Operator multiplier for bullets per shot (projectile Normal Attack shape.projectile reads: bullets = shots × this value, add +1.0 = single-shot Operator gains 1 extra shot; Exusiai docs/61 §14)",オペレーターの毎回の射撃の装弾数倍率（弾道通常攻撃shape.projectileの読み取り：装弾数 = shots × 本値、add +1.0 = 単発オペレーターの弾数+1。エクシア docs/61 §14）,"오퍼레이터 매 사격 시 탄약수 배율 (투사체 일반 공격 shape.projectile 읽기: 탄약수 = shots × 본 값, add +1.0 = 단발 오퍼레이터 1발 추가; 엑시아 docs/61 §14)",,原文键,模型,自译,自译
 普攻命中溅射伤害比例（升级卡「扩散」，late_shape.on_hit 读；docs/248）,"Normal Attack hit splash damage ratio (Upgrade card 'Diffusion', read by late_shape.on_hit; docs/248)",通常攻撃命中の拡散ダメージ割合（レベルアップカード「拡散」、late_shape.on_hit 読込；docs/248）,"일반 공격 명중 스플래시 피해 비율(레벨 업 카드 '확산', late_shape.on_hit 읽기; docs/248)",,原文键,模型,自译,自译
 普攻命中弹射次数（升级卡「连锁」，late_shape.on_hit 读；docs/248）,"Normal Attack hit bounce count (Upgrade card 'Chain', read by late_shape.on_hit; docs/248)",通常攻撃命中の跳飛回数（レベルアップカード「連鎖」、late_shape.on_hitが読み取る。docs/248）,"일반 공격 명중 시 튕기는 횟수(레벨 업 카드 '연쇄', late_shape.on_hit에서 읽음; docs/248)",,原文键,模型,自译,自译
@@ -4666,7 +4689,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 骑士,Knight,騎士,기사,,原文键,官方,官方：gamedata_const.termDescriptionDict.cc.tag.knight,官方：gamedata_const.termDescriptionDict.cc.tag.knight
 形态,Form,形態,형태,,原文键,模型,自译,自译
 弱,Weak,脆弱,취약,,原文键,模型,自译,自译
-双弱,Double Weak,双弱,이중 약화,,原文键,模型,自译,自译
+双弱,Both,両方弱点,모두 약점,,原文键,人改,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）
 冻结,Frozen,凍結,빙결,,原文键,官方,官方：gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen
 安全,Safe,安全,안전,,原文键,模型,自译,自译
 抵抗,Status Resistance,レジスト,저항,,原文键,官方,官方：gamedata_const.termDescriptionDict.ba.buffres,官方：gamedata_const.termDescriptionDict.ba.buffres
@@ -4674,7 +4697,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 安全区 %d 秒,Safe Zone %ds,安全圏 %d秒,안전 구역 %d초,,原文键,模型,自译,自译
 破,Break,破壊,파괴,,原文键,模型,自译,自译
 泪滴已净化,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,,原文键,人改,自译,自译
-触碰净化泪滴,Touch Purifying Teardrop,浄化の涙に触れる,정화의 눈물방울 터치,,原文键,模型,自译,自译
+触碰净化泪滴,Touch to Purify,涙滴に触れて浄化,눈물방울에 닿아 정화,,原文键,人改,自译；碰一下就净化，原句读成「触碰净化之泪」（docs/276 §16）,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 假死 %d 秒 · 同时击倒另一体,Reviving %ds · Simultaneously defeat the other,仮死 %d秒・同時にもう1体を撃倒,가사 %d초 · 동시에 다른 개체 처치,,原文键,模型,自译,自译
 装填中 · 攻击打断,Reloading · Attack interrupts,装填中 ・ 攻撃で中断,장전 중 · 공격 시 중단,,原文键,模型,自译,自译
 收招 · 破绽 %.1f,Recovery · Opening %.1f,硬直・隙 %.1f,자세 회복 · 빈틈 %.1f,,原文键,模型,自译,自译
@@ -4733,11 +4756,11 @@ Esc 固定为暂停 / 返回,Esc is fixed to Pause / Back,Esc は一時停止 / 
 默认键位,Default Bindings,デフォルトキー設定,기본 키 설정,,原文键,模型,自译,自译
 探索用时 %s,Run Time %s,探索所要時間 %s,탐험 소요 시간 %s,,原文键,模型,自译,自译
 认知塑造 %d,Cognitive Shaping %d,認知形成 %d,인지 형성 %d,,原文键,模型,自译,自译
-ui.gd.settings_panel.074,Effects,エフェクト表示,이펙트 표시,特效显示,模型,,自译,自译
-ui.gd.settings_panel.075,Full,フル,전체,完整,模型,,自译,自译
-ui.gd.settings_panel.076,Reduced,軽量,간소,精简,模型,,自译,自译
-ui.gd.settings_panel.077,Minimal,最小,최소,最少,模型,,自译,自译
-ui.gd.settings_panel.078,Reduced and Minimal fade ally effects; Leader and danger warnings stay unchanged,軽量と最小は味方のエフェクトを薄くします。リーダーと危険予告は変わりません,간소와 최소는 아군 이펙트를 흐리게 합니다. 리더와 위험 예고는 그대로입니다,精简与最少会淡化队友特效，队长与危险预警不变,模型,,自译,自译
+ui.gd.settings_panel.074,Effects,エフェクト表示,이펙트 표시,特效显示,人改,自译,自译,自译
+ui.gd.settings_panel.075,Full,フル,전체,完整,人改,自译,自译,自译
+ui.gd.settings_panel.076,Reduced,軽量,간소,精简,人改,自译,自译,自译
+ui.gd.settings_panel.077,Minimal,最小,최소,最少,人改,自译,自译,自译
+ui.gd.settings_panel.078,Reduced/Minimal fade ally effects only,軽量・最小は味方エフェクトのみ薄く表示,간소·최소는 아군 이펙트만 흐리게,精简与最少会淡化队友特效，队长与危险预警不变,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短
 确定,Confirm,決定,확정,,原文键,模型,自译,自译
 确定婉拒 · 改为一次成长三选一,Confirm decline · Change to select 1 of 3 Growths,辞退を決定・成長（3択）1回に変更,거절 확정 · 성장 3택 1 1회로 변경,,原文键,模型,自译,自译
 点击或按 1–%d 选中，再点一次或按 Enter 确定,"Click or press 1–%d to select, then click again or press Enter to confirm",クリックまたは1–%dで選択、もう一度クリックかEnterで決定,"클릭하거나 1–%d을(를) 눌러 선택, 한 번 더 클릭하거나 Enter로 확정",,原文键,模型,自译,自译
@@ -4753,3 +4776,152 @@ ui.gd.settings_panel.078,Reduced and Minimal fade ally effects; Leader and dange
 按住右半屏拖动移动，点冲刺键冲刺（冲刺中无敌），攻击会自动打出去。,"Hold and drag right half of screen to move, tap 'Dash' button to dash (invincible during dash), attacks fire automatically.",画面右半分をドラッグして移動、ダッシュボタンでダッシュ（ダッシュ中は無敵）。攻撃は自動で行われる。,"화면 우측 절반 드래그를 유지해 이동, 대시 버튼을 터치해 대시(대시 중 무적), 공격은 자동으로 발동됩니다.",,原文键,模型,自译,自译
 按住右半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向,Drag Right Half Screen to Move · Auto Attack · Drag Aim Button to change direction,画面右半分をドラッグして移動・自動攻撃・照準ボタンをドラッグして方向転換,화면 우측 절반 드래그하여 이동 · 자동 공격 · 조준 버튼 드래그하여 방향 변경,,原文键,模型,自译,自译
 按住右半屏拖动移动；点冲刺键冲刺，冲刺中无敌。,"Hold and drag right half of screen to move; tap Dash button to dash, invincible during dash.",画面右半分をドラッグして移動。ダッシュボタンでダッシュ、ダッシュ中は無敵。,"화면 우측 절반 드래그하여 이동; 대시 버튼을 터치해 대시, 대시 중 무적.",,原文键,模型,自译,自译
+特效显示,Effects,エフェクト表示,이펙트 표시,,原文键,人改,自译,自译
+精简与最少会淡化队友特效，队长与危险预警不变,Reduced/Minimal fade ally effects only,軽量・最小は味方エフェクトのみ薄く表示,간소·최소는 아군 이펙트만 흐리게,,原文键,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短
+完整,Full,フル,전체,,原文键,人改,自译,自译
+精简,Reduced,軽量,간소,,原文键,人改,自译,自译
+最少,Minimal,最小,최소,,原文键,人改,自译,自译
+摇杆方式,Joystick Mode,スティック方式,조이스틱 방식,,原文键,人改,自译,自译
+移动摇杆想怎么用？,How should the Move Joystick work?,移動スティックはどちらの方式にしますか？,이동 조이스틱을 어떤 방식으로 사용하시겠습니까?,,原文键,人改,自译,自译
+跟手摇杆,Floating Joystick,追従スティック,유동 조이스틱,,原文键,人改,自译,自译
+摇杆出现在手指按下的地方,The joystick appears where your finger presses,指で押した場所にスティックが現れる,손가락으로 누른 곳에 조이스틱이 나타남,,原文键,人改,自译,自译
+固定摇杆,Fixed Joystick,固定スティック,고정 조이스틱,,原文键,人改,自译,自译
+摇杆固定在左下角，按住它拖动,The joystick stays at the bottom left; hold and drag it,スティックは左下に固定、押したままドラッグ,"조이스틱을 왼쪽 아래에 고정, 누른 채 드래그",,原文键,人改,自译,自译
+关闭时摇杆跟着手指出现,Off: joystick appears at your finger,オフの時、スティックは指の位置に現れる,끄면 조이스틱이 손가락으로 누른 곳에 나타남,,原文键,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译
+与%s连携,Links with %s,%sと連携,%s와(과) 연계,,原文键,人改,自译,自译
+联动与连携,Synergy and Link,連動と連携,시너지 및 연계,,原文键,人改,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
+连携：,Link:,連携：,연계:,,原文键,人改,自译,自译
+拖动摇杆移动 · 攻击自动 · 拖动瞄准键改方向,Joystick: Move · Auto Attack · Drag Aim: Direction,スティックで移動・自動攻撃・照準ボタンで方向転換,조이스틱으로 이동 · 자동 공격 · 조준 버튼으로 방향 변경,,原文键,人改,自译；固定摇杆时这句夹在摇杆和瞄准键中间，手机字号下只有约 500 宽，照译整句会压上去,自译；固定摇杆时这句夹在摇杆和瞄准键中间，手机字号下只有约 500 宽，照译整句会压上去
+Esc 取消,Esc Cancel,Esc キャンセル,Esc 취소,,原文键,人改,自译,自译
+按住左半屏拖动移动,Hold and drag left half of screen to move,画面左半分をドラッグして移動,화면 좌측 절반 드래그를 유지해 이동,,原文键,人改,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头
+拖动摇杆移动,Drag the joystick to move,スティックをドラッグして移動,조이스틱을 드래그해 이동,,原文键,人改,自译,自译
+按住右半屏拖动移动,Hold and drag right half of screen to move,画面右半分をドラッグして移動,화면 우측 절반 드래그를 유지해 이동,,原文键,人改,自译；同引导卡「移动」整句的开头,自译；同引导卡「移动」整句的开头
+熔铸 · 全队伤害,Smelt · Squad Damage,鋳造・全体ダメージ,제련 · 아군 전체 피해,,原文键,人改,自译,自译
+正在获取头像……,Loading avatar...,アイコン取得中……,프로필 이미지 불러오는 중...,,原文键,人改,自译,自译
+左手模式,Lefty,左手用,왼손 모드,,原文键,人改,自译；触屏布局面板的按钮只有 86 宽，左边还有开关小方块，长了会被切掉,自译；触屏布局面板的按钮只有 86 宽，左边还有开关小方块，长了会被切掉
+拖动摇杆移动；点冲刺键冲刺，冲刺中无敌。,"Drag the joystick to move; tap Dash button to dash, invincible during dash.",スティックをドラッグして移動。ダッシュボタンでダッシュ、ダッシュ中は無敵。,"조이스틱을 드래그하여 이동; 대시 버튼을 터치해 대시, 대시 중 무적.",,原文键,人改,自译；同「按住左半屏拖动移动；…」一句,自译；同「按住左半屏拖动移动；…」一句
+名册已全开,Roster Fully Unlocked,名簿全開放,명부 전체 해금,,原文键,人改,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」
+无可用凭证,No Headhunting Permits available,使用可能なスカウト券なし,사용 가능한 헤드헌팅 허가증 없음,,原文键,人改,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증
+拖动摇杆移动，点冲刺键冲刺（冲刺中无敌），攻击会自动打出去。,"Drag the joystick to move, tap 'Dash' button to dash (invincible during dash), attacks fire automatically.",スティックをドラッグして移動、ダッシュボタンでダッシュ（ダッシュ中は無敵）。攻撃は自動で行われる。,"조이스틱을 드래그해 이동, 대시 버튼을 터치해 대시(대시 중 무적), 공격은 자동으로 발동됩니다.",,原文键,人改,自译；固定摇杆时引导卡「移动」的整句（onboard.gd text_of 换字后才查表）,自译；固定摇杆时引导卡「移动」的整句（onboard.gd text_of 换字后才查表）
+反馈码（版本）,Feedback Code (Version),フィードバックコード（バージョン）,피드백 코드 (버전),,原文键,人改,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上
+反馈码（版本与本局摘要）,Feedback Code (Version and Run Summary),フィードバックコード（バージョンと探索の概要）,피드백 코드 (버전 및 이번 탐험 요약),,原文键,人改,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上
+反馈码只含版本号，不含任何个人信息。填写问卷时把它粘贴进去，方便定位问题。,Contains only the version number; no personal info. Paste it in the survey to help locate the issue.,バージョン番号のみで、個人情報は含まれません。アンケートに貼り付けると、問題の特定に役立ちます。,버전 번호만 포함되며 개인 정보는 없습니다. 설문조사에 붙여넣으면 문제 파악에 도움이 됩니다.,,原文键,人改,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上；手机局内只放得下两行，写短,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上；手机局内只放得下两行，写短
+反馈码只含版本号与本局的干员、难度、结果和用时，不含任何个人信息。填写问卷时把它粘贴进去，方便定位问题。,"Contains only the version and this run's Operators, difficulty, result and time; no personal info. Paste it in the survey to help locate the issue.",バージョン番号と今回のオペレーター、難易度、結果、所要時間のみで、個人情報は含まれません。アンケートに貼り付けると、問題の特定に役立ちます。,"버전 번호와 이번 탐험의 오퍼레이터, 난이도, 결과, 소요 시간만 포함되며 개인 정보는 없습니다. 설문조사에 붙여넣으면 문제 파악에 도움이 됩니다.",,原文键,人改,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上；手机局内只放得下两行，写短,自译；反馈页把几段拼成一句才查表（feedback_view.gd），原来只有分段的译文、用不上；手机局内只放得下两行，写短
+已击败,Defeated,撃破済み,처치 완료,,原文键,人改,自译；Boss 血条「名字  ·  已击败」拆开后按这两个字查（hud_bossbar.gd），表里原来只有带分隔点的一行,自译；Boss 血条「名字  ·  已击败」拆开后按这两个字查（hud_bossbar.gd），表里原来只有带分隔点的一行
+弱法,Arts,術弱点,마법 약점,,原文键,人改,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）
+弱物,Phys,物理弱点,물리 약점,,原文键,人改,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）,自译；Boss 身上弱点菱形旁的小字（render/world.gd），代码拼成「弱」+ 类型首字；框只有 40 宽，放不下 Weak: Arts（53）、弱点：物理（50）
+%s（源石锭不足）,%s (Insufficient Originium Ingots),%s（源石錐不足）,%s (오리지늄각뿔 부족),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（生命低于 %d%% 时不可选）,%s (Cannot be selected when HP is below %d%%),%s（HPが%d%%未満の時は選択不可）,%s (HP %d%% 미만 시 선택 불가),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（需要至少 1 名队友）,%s (Requires at least 1 Ally),%s（味方1名以上が必要）,%s (최소 1명의 아군 필요),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（没有可交出的藏品）,%s (No Relic to Submit),%s（提出できる秘宝がない）,%s (제출할 소장품 없음),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（之后没有路口了）,%s (No more intersections ahead),%s（この先に交差点なし）,%s (이후 교차로 없음),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（编队已满）,%s (Squad Full),%s（編成上限）,%s (편성 가득 참),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+已精英二：改为两次成长三选一,"Elite 2 reached: changed to two Growth selections, choose 1 of 3",昇進2到達済み：成長3択を2回に変更,정예화 2 달성: 3개 중 1개 선택하는 성장 2회로 변경,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+左键确认 · 右键 / Esc 取消  ·  选点每秒 −3% 作战时限,Left click: confirm · Right click / Esc: cancel  ·  Time Limit -3%/s,左クリックで確認・右クリック / Escでキャンセル  ・  作戦制限時間-3%/秒,좌클릭 확인 · 우클릭 / Esc 취소  ·  작전 제한 시간 -3%/초,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短
+点空白处或「取消」退出 · 选点每秒 −3% 作战时限,Tap outside or 'Cancel' to exit · Time Limit -3%/s,余白か「キャンセル」で終了・作戦制限時間-3%/秒,빈 곳이나 '취소'로 나가기 · 작전 제한 시간 -3%/초,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短
+点「取消」或「指挥」键退出 · 选点每秒 −3% 作战时限,Tap 'Cancel' or 'Command' to exit · Time Limit -3%/s,「キャンセル」または「指揮」ボタンで退出・作戦制限時間-3%/秒,'취소' 또는 '지휘' 버튼을 터치하여 나가기 · 작전 제한 시간 -3%/초,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；一行只有 400（手机 336）宽，比分段的旧译文短
+突击 · 队友攻速 +%d%% · 技力回复 ×%s,Assault · Ally ASPD +%d%% · SP Recovery ×%s,突撃・味方攻撃速度 +%d%%・SP回復 ×%s,돌격 · 아군 공격 속도 +%d%% · SP 회복 ×%s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+目标,Target,目標,목표,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s  ·  新能力解锁,%s  ·  New Ability Unlocked,%s  ・  新能力解放,%s  ·  새로운 능력 잠금 해제,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+已加入名册。出发时可选为队长。   剩余寻访凭证 × %d,Added to roster. Can be selected as Leader upon departure.   Remaining Headhunting Permits × %d,名簿に追加済み。出発時にリーダーとして選択可能。   残りスカウト券 × %d,명부 추가 완료. 출발 시 리더로 선택 가능.   남은 헤드헌팅 허가증 × %d,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+以上为队长、精零、无藏品时的数值；队长受到的伤害 %s%d%%,"Stats as Leader, Elite 0, no Relics; Damage Taken %s%d%%",リーダー、昇進0、秘宝なしの数値。被ダメージ %s%d%%,"리더, 정예화 0, 소장품 없음 기준; 받는 피해 %s%d%%",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短
+本线合计,Total,合計,합계,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；这一行最窄只有 201 宽，用短词,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；这一行最窄只有 201 宽，用短词
+首通,First Clear,初回クリア,첫 클리어,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s · 被击中 %s 次,%s · Hit %s Times,%s・%s回被弾,%s · %s회 피격,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s，物理伤害 -%d%% / %d%%,"%s, Physical damage -%d%% / %d%%",%s、物理ダメージ-%d%% / %d%%,"%s, 물리 대미지 -%d%% / %d%%",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s / 秒（入队 +%.1f）,%s / s (Join squad +%.1f),%s / 秒（加入 +%.1f）,%s / 초 (합류 +%.1f),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+上下拖动翻看,Drag up or down to scroll,上下にドラッグしてスクロール,위아래로 드래그하여 확인,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s是队友的生命。突击中队友会受伤，生命归零即倒地，%d 秒后原地复活；队长站到倒地的队友身边，复活快 %d 倍。,"%s: this is the ally's HP. In Assault, allies will take damage. Reaching zero HP means they are downed, reviving on the spot after %ds; if the Leader stands next to a downed ally, revival is %d times faster.",%sは味方のHPです。突撃中、味方はダメージを受け、HPがゼロになるとダウンし、%d秒後にその場で復活します。リーダーがダウンした味方のそばに立つと、復活速度が%d倍になります。,"%s: 아군의 HP입니다. 돌격 중 아군이 피해를 입을 수 있으며, HP가 0이 되면 쓰러짐 상태가 되고 %d초 후 제자리에서 부활합니다. 리더가 쓰러진 아군 곁에 있으면 부활 속도가 %d배 빨라집니다.",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（已永久生效）,%s (Permanent Effect),%s（永続有効）,%s (영구 적용),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（所需技力 %d · %d%%）,%s (SP cost %d · %d%%),%s（必要SP %d・%d%%）,%s (필요 SP %d · %d%%),,原文键,人改,技能名日文和中文同字时（裂潮、狼魂、化被草木），括号里的不会再查；整句补,技能名日文和中文同字时（裂潮、狼魂、化被草木），括号里的不会再查；整句补
+熔铸 · 全队伤害 +%s%%,Smelt · squad damage +%s%%,鋳造・全体ダメージ +%s%%,제련 · 아군 전체 피해 +%s%%,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+读取,Loading,読み込み,불러오기,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+编译,Compiling,コンパイル,컴파일,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+迷雾散去,Fog Cleared,霧散,안개 걷힘,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+特性  近战 · 范围 · 聚怪 · 精英克制,Trait  Melee · AoE · Grouping · Anti-Elite,特性  近距離・範囲・集敵・エリート特効,특성  근거리 · 범위 · 적 모으기 · 엘리트 제압,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+特性  远程 · 爆炸 · 精英克制 · 连锁,Trait  Ranged · Explosion · Anti-Elite · Chain,特性  遠距離・爆発・エリート特効・連鎖,특성  원거리 · 폭발 · 엘리트 제압 · 연쇄,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+全体伤害,All damage,全体ダメージ,전체 피해,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+队长受到伤害,Damage taken by Leader,リーダー被ダメージ,리더 받은 피해,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+开局源石锭,Initial Originium Ingot,開始時源石錐,시작 오리지늄각뿔,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+行商价格,Merchant price,行商人価格,상인 가격,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+队长闪避率,Leader Dodge,リーダーの回避率,리더 회피율,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+队长护盾上限,Leader Shield limit,リーダーのシールド値上限,리더 실드 상한,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+队长护盾上限 +1（每 15 秒生成一层）,Leader Shield limit +1 (generates 1 stack every 15s),リーダーのシールド値上限+1（15秒ごとに1層生成）,리더 실드 상한 +1(15초마다 1스택 생성),,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+处决：普通敌人生命低于 15%、精英低于 8% 时直接击杀（Boss 除外）,"Execute: instantly kills normal enemies when their HP is below 15%, and Elite enemies below 8% (Bosses excepted)",処刑：通常の敵のHPが15%未満、エリートが8%未満になった時、即座に撃破する（ボスを除く）,"처형: 일반 적 HP 15% 미만, 엘리트 8% 미만일 시 즉시 처치(보스 제외)",,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+每次探索限一次：受到致命伤时保留 1 点生命，1.5 秒内不受伤害,"Once per run: when taking fatal damage, survives with 1 HP and takes no damage for 1.5s",1回の探索につき1回のみ：致命傷を受けた時、HPを1残して生き残り、1.5秒間ダメージを受けない,"탐험당 1회 제한: 치명상 피해를 받을 시 HP를 1 남기고, 1.5초 동안 피해를 받지 않음",,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+连续 5 秒未受伤后，下一次 -50%,"After taking no damage for 5s, the next damage taken -50%",5秒間ダメージを受けなかった場合、次の被ダメージ-50%,5초 동안 피해를 받지 않으면 다음 피해 -50%,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+生命低于 35% 时回复翻倍,Recovery doubles when HP is below 35%,HPが35%未満の時、回復量が倍になる,HP가 35% 미만일 때 회복량 2배,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+护盾破碎时反震：周围 140 范围敌人受队长攻击 ×3 物理伤害并击退（Boss 免疫击退）,"When Shield breaks, reflects: enemies within a 140 radius take Physical damage equal to 300% of Leader ATK and suffer knockback (Bosses immune to knockback)",シールド値破壊時に反動：周囲140範囲の敵にリーダーの攻撃力×3の物理ダメージを与え突き飛ばす（ボスは突き飛ばし無効）,실드 파괴 시 반동: 주변 140 범위 내 적에게 리더 공격의 ×3 물리 대미지를 가하고 밀어내기(보스는 밀어내기 면역),,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+升级有 10% 概率再升一级,Leveling up has a 10% chance to grant an additional level,レベルアップ時、10%の確率でさらに1レベルアップ,레벨 업 시 10% 확률로 추가 레벨 업,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
+队长每秒回复 +%s 生命,Leader HP recovery +%s/s,リーダーのHP毎秒回復+%s,리더 초당 HP 회복 +%s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+本线合计  队长护盾上限 +1，护盾生成间隔 -3 秒,"Total  Shield limit +1, interval -3s",合計  シールド値上限+1、生成間隔-3秒,"합계  실드 상한 +1, 생성 간격 -3초",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
+本线合计  四选一，免费刷新，开局藏品,"Total  1 of 4, Refresh, Relic",合計  4択、無料更新、開始時秘宝,"합계  4택 1, 무료 새로고침, 시작 소장품",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
+本线合计  四选一，免费刷新，开局藏品，绝处逢生,"Total  1 of 4, Refresh, Relic, Revive",合計  4択、更新、秘宝、起死回生,"합계  4택 1, 새로고침, 소장품, 기사회생",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
+本线合计  开局源石锭 +%d,Total  Initial Originium Ingot +%d,合計  開始時源石錐 +%d,합계  시작 오리지늄각뿔 +%d,,原文键,人改,自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）,自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）
+%s × %d 段,%s × %d Hits,%s × %d Hit,%s × %d타,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s × %d 发,%s × %d Shots,%s × %d発,%s × %d발,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s + 余震 %s,%s + Aftersh. %s,%s + 余震 %s,%s + 여진 %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s + 触手 %s,%s + Tentacle %s,%s + 触手 %s,%s + 촉수 %s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s × 最多 %d 名,%s × Max %d,%s × 最大%d名,%s × 최대 %d명,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+每秒伤害 · 单体 · 含领唱,Single + Lead Singer,単体+リードシンガー,단일 · 리드 싱어 포함,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；图鉴属性页一栏手机只有 76 宽，前面已印着 DPS，不再写「每秒伤害」,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；图鉴属性页一栏手机只有 76 宽，前面已印着 DPS，不再写「每秒伤害」
+拔刀  瞬身穿过连携区域的主目标（精英优先），停在它身后；路径上的敌人受到伤害并眩晕 0.5 秒（精英减半）,Sword Draw  Instantly passes through the main target in the Link area (prioritizes Elites) and stops behind it; enemies along the path take damage and are Stunned for 0.5s (halved on Elites).,抜刀  連携範囲内の主目標（エリート優先）を瞬身で通り抜け、その後ろに停止する。経路上の敵にダメージを与え、0.5秒間スタンさせる（エリートには半減）,발도  연계 구역의 주 목표(엘리트 우선)를 순신으로 통과하여 그 뒤에 멈춤; 경로상의 적은 피해를 받고 0.5초 동안 기절(엘리트는 절반),,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+天意  原地朝区域打出 8 发穿透曳光，每发穿过区域后再飞 250,Providence  Fires 8 piercing tracers toward the area from her current position. Each tracer flies an additional 250 distance after passing through the area.,天意  その場から対象エリアに向けて貫通する曳光弾を8発撃ち出す。各弾はエリアを通過後、さらに距離250を飛ぶ,"천의  제자리에서 해당 구역을 향해 관통하는 예광탄 8발 발사, 각 예광탄은 구역을 통과한 후 250만큼 추가로 비행",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+猎物  甩出钩索，把区域外 210 内最近的 6 名敌人拖进区域，眩晕 0.4 秒（精英减半）,"Prey  Throws a grappling hook, dragging the 6 closest enemies within 210 outside the area into the area, and Stuns them for 0.4s (halved on Elites).",獲物  鉤縄を投げ、エリア外の距離210以内にいる最も近い敵6体をエリア内に引き寄せ、0.4秒間スタンさせる（エリートには半減）,"사냥감  갈고리를 던져 구역 밖 210 내의 가장 가까운 적 6명을 구역 안으로 끌어당기고, 0.4초 동안 기절시킴(엘리트는 절반)",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+多谢款待  区域里 6 名敌人脚下钻出触手，束缚 1 秒（精英减半）,"Thanks for the Treat  Tentacles emerge beneath 6 enemies in the area, Binding them for 1s (halved on Elites).",ごちそうさま  範囲内の敵6体の足元から触手が出現し、1秒間バインドする（エリートには半減）,"잘 먹었습니다  범위 내 6명의 적 발아래에서 촉수가 솟아올라, 1초 동안 속박 (엘리트는 절반)",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+防壁  给队长一层护盾，挡一次伤害（1.5 秒内没用掉就收回）；区域地面钙化 1.5 秒，踩在上面的敌人减速 40%,"Bulwark  Grants the Leader 1 Shield, blocking 1 instance of damage (retracted if unused within 1.5s). Calcifies the ground in the area for 1.5s, Slowing enemies on it by 40%.",防壁  リーダーにシールド値を1層付与し、ダメージを1回防ぐ（1.5秒以内に消費されなければ回収）。エリアの地面を1.5秒間硬質化させ、上の敵を40%減速させる,"방벽  리더에게 실드 1스택 부여, 피해 1회 방어(1.5초 내에 소모되지 않으면 회수); 1.5초 동안 해당 구역 지면을 칼슘화하여, 밟고 있는 적에게 40% 감속 부여",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+般若  盾「般若」砸地，嘲讽全场并把敌人吸到盾前，硬挡片刻后盾甲反震炸开,"Hannya  Smashes the shield 'Hannya' into the ground, Taunting all enemies and drawing them toward the shield. After blocking for a brief moment, the shield rebounds and explodes.",般若  盾「般若」を地面に叩きつけ、敵全体を挑発して盾の前に引き寄せる。少しの間防御した後、盾が反動で爆発する,"반야  방패 '반야'로 지면 강타, 전체 적을 도발하고 방패 앞으로 끌어당김, 잠시 막아낸 뒤 방패의 반동으로 폭발",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+闪开  从队长身边冲进区域，撞开沿途的敌人，到尽头一锤砸地，眩晕 0.5 秒（精英减半）,"Step Aside  Charges into the area from the Leader's side, knocking away enemies along the path; smashes the ground with her hammer at the end, inflicting Stun for 0.5s (halved on Elites).",退け  リーダーの傍からエリアに突進し、道中の敵を突き飛ばす。突進の終点でハンマーの叩きつけを行い、0.5秒間スタンさせる（エリートには半減）,"비켜라  리더의 곁에서 구역으로 돌진하여 경로상의 적을 밀치고, 끝에 도달하면 망치로 지면 강타, 0.5초 동안 기절(엘리트는 절반)",,原文键,人改,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）,两段都用表里已有的译文；说明里有括号、引号或以数字结尾，拆开查不到，整句才行（docs/276 §16）
+线索,Clue,手がかり,단서,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+尚未达成。,Not yet achieved.,未達成。,미달성.,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+触发：不翻开任何一条结局线。第一次探索必定走到这里。,Trigger: Do not reveal any Ending route. The first run will always end here.,発動：いずれのエンディングルートも解放しない。1回目の探索は必ずここに到達する。,발동: 어떠한 엔딩 루트도 개방하지 않음. 첫 1회 탐험 시 반드시 이곳에 도달함.,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+"选了「%s」后：「%s」%s
+选了「%s」后：「%s」%s","After selecting '%s': '%s' %s
+After selecting '%s': '%s' %s","「%s」選択後：「%s」%s
+「%s」選択後：「%s」%s","'%s' 선택 후: '%s' %s
+'%s' 선택 후: '%s' %s",,原文键,人改,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）
+"另一条分支「%s」：%s
+另一条分支「%s」：%s","Another branch '%s': %s
+Another branch '%s': %s","別ルート「%s」：%s
+別ルート「%s」：%s","다른 분기 '%s': %s
+다른 분기 '%s': %s",,原文键,人改,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）
+"精英一「%s」：%s
+精英二「%s」：%s","Elite 1 '%s': %s
+Elite 2 '%s': %s","昇進1「%s」：%s
+昇進2「%s」：%s","정예화 1 '%s': %s
+정예화 2 '%s': %s",,原文键,人改,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）；精英一 / 二是干员的精英化阶段，官方 昇進 / 정예화,自译；两行一起查：日文会先把两行粘起来试查、翻了一半也收下（docs/276 §16）；精英一 / 二是干员的精英化阶段，官方 昇進 / 정예화
+性别：女　出身地：哥伦比亚　种族：瓦伊凡　所属：莱茵生命（前）,Gender: Female  Birthplace: Columbia  Race: Vouivre  Affiliation: Rhine Lab (Former),性別：女　出身地：クルビア　種族：ヴイーヴル　陣営：ライン生命（元）,성별: 여  출신지: 컬럼비아  종족: 와이번  소속: 라인 랩(전),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+性别：男　出身地：卡兹戴尔　种族：萨卡兹（女妖）　所属：罗德岛精英干员,Gender: Male  Birthplace: Kazdel  Race: Sarkaz (Banshee)  Affiliation: Rhodes Island Elite Operator,性別：男　出身地：カズデル　種族：サルカズ（バンシー）　陣営：ロドスエリートオペレーター,성별: 남  출신지: 카즈델  종족: 살카즈(밴시)  소속: 로도스 아일랜드 정예 오퍼레이터,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+性别：男　出身地：伊比利亚　种族：阿戈尔　所属：罗德岛（驻伊比利亚）,Gender: Male  Birthplace: Iberia  Race: Ægir  Affiliation: Rhodes Island (Stationed in Iberia),性別：男　出身地：イベリア　種族：エーギル　陣営：ロドス（イベリア駐在）,성별: 남  출신지: 이베리아  종족: 에기르  소속: 로도스 아일랜드(이베리아 주재),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+× %d 段,× %d Hits,× %d Hit,× %d타,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+× %d 发,× %d Shots,× %d発,× %d발,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+（可叠加，本级 %d%%）,"(Stackable, this level %d%%)",（重複可能、本レベル %d%%）,"(중첩 가능, 현재 레벨 %d%%)",,原文键,人改,同「说明 + 换行 + 括注」那条的第二行；六件藏品的说明整段一起查时，括注由 %s 接住再查（docs/276 §16）,同「说明 + 换行 + 括注」那条的第二行；六件藏品的说明整段一起查时，括注由 %s 接住再查（docs/276 §16）
+（商人已全部离开：源石锭改为熔铸，%d 枚 ≈ 全队伤害 +%s%%；当前熔铸 +%s%% / 上限 +%d%%）,"(All Merchants have left: Originium Ingots are now Smelted, %d Ingots ≈ squad damage +%s%%; current Smelt +%s%% / limit +%d%%)",（商人は全て離れた：源石錐は鋳造に変更され、%d個 ≈ 全体ダメージ +%s%%。現在の鋳造 +%s%% / 上限 +%d%%）,"(상인이 모두 떠남: 오리지늄각뿔이 제련으로 변경, %d개 ≈ 아군 전체 피해 +%s%%; 현재 제련 +%s%% / 상한 +%d%%)",,原文键,人改,同「说明 + 换行 + 括注」那条的第二行；六件藏品的说明整段一起查时，括注由 %s 接住再查（docs/276 §16）,同「说明 + 换行 + 括注」那条的第二行；六件藏品的说明整段一起查时，括注由 %s 接住再查（docs/276 §16）
+结局二,Ending 2,エンディング2,엔딩 2,,原文键,人改,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）
+结局三,Ending 3,エンディング3,엔딩 3,,原文键,人改,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）
+结局四,Ending 4,エンディング4,엔딩 4,,原文键,人改,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）,自译；手机属性页「难度 · 结局」按「·」切开后单独查，写法同「结局一」（docs/276 §16）
+婉拒 · 改为一次成长三选一   [%d],Decline · Change to select 1 of 3 Growths   [%d],辞退・成長（3択）1回に変更   [%d],거절 · 성장 3택 1 1회로 변경   [%d],,原文键,人改,自译；按钮字后面带键位；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,自译；按钮字后面带键位；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+确定婉拒 · 改为一次成长三选一   [%d],Confirm decline · Change to select 1 of 3 Growths   [%d],辞退を決定・成長（3択）1回に変更   [%d],거절 확정 · 성장 3택 1 1회로 변경   [%d],,原文键,人改,自译；按钮字后面带键位；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）,自译；按钮字后面带键位；代码把几段拼成一句才查表，整句一行才译得全（docs/276 §16）
+"%s
+影响：%s","%s
+Affects: %s","%s
+対象：%s","%s
+대상: %s",,原文键,人改,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）
+"%s
+%s
+影响：%s","%s
+%s
+Affects: %s","%s
+%s
+対象：%s","%s
+%s
+대상: %s",,原文键,人改,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）
+"%s
+影响：%s
+%s","%s
+Affects: %s
+%s","%s
+対象：%s
+%s","%s
+대상: %s
+%s",,原文键,人改,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）,自译；完整说明后面接的「影响：…」行（choice_panel.gd），带换行整条查；日文不这样会整段留中文（docs/276 §16）
+影响：编队无%s干员,Affects: No %s Operator in squad,対象：編成に%sオペレーターなし,대상: %s 오퍼레이터 편성 없음,,原文键,人改,自译；单独一行查时会先被「%s干员」接住，词序全乱（docs/276 §16）,自译；单独一行查时会先被「%s干员」接住，词序全乱（docs/276 §16）
