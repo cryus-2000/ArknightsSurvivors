@@ -37,12 +37,26 @@ func _blocks() -> bool:
 	return (g.mode == g.Mode.PLAY or g.playclock_test) and g.demo_op == ""
 
 
+var _held := false   # 等 Boss 名片收掉再播（ui/hud_tidy 1 / 3）
+
+
+## 两块大字不叠在一起（ui/hud_tidy 1 / 3，docs/451）：Boss 登场名片还在场（≤ 1.5 秒）就先等它收掉
+func _wait_card() -> bool:
+	if not (Bal.vi("ui/hud_tidy", 0) in [1, 3]):
+		return false
+	var bi = g.get("_lz_boss_intro")
+	return bi != null and bi.active()
+
+
 ## game.check_pending 调：有待播的就开播；定格中返回 true（挡住后面的全屏演出 / 选卡）
 func pending() -> bool:
 	if not cur.is_empty() and cur.t < cur.freeze:
 		return _blocks()
 	if queue.is_empty():
 		return false
+	if _wait_card():
+		_held = true
+		return _blocks()
 	var q: Dictionary = queue.pop_front()
 	var st: int = int(q.stage)
 	cur = {"op": q.op, "stage": st, "t": 0.0, "freeze": Bal.v("elite_show/freeze_e2", 0.7) if st >= 2 else Bal.v("elite_show/freeze_e1", 0.45), "team": ""}
@@ -57,19 +71,32 @@ func pending() -> bool:
 
 ## 每帧（真实时间）：game._process 调。定格结束那一帧接着走 check_pending（弹出后面排着的全屏演出 / 选卡）
 func tick(delta: float) -> void:
+	if _held and cur.is_empty() and g.state == g.S.PLAY and not _wait_card():
+		_held = false
+		if _blocks():
+			g.check_pending()
+		else:
+			pending()   # 批跑 / 演示：只起播横幅，不多查一次弹窗，模拟步不变
 	if cur.is_empty() or g.state != g.S.PLAY:
 		return
 	var was: bool = cur.t < cur.freeze
 	cur.t += delta
+	if _wait_card():
+		cur["lag"] = float(cur.get("lag", 0.0)) + delta   # 横幅已经开播、名片才来：字先收起、它的计时停住，名片收掉再接着播
 	if was and cur.t >= cur.freeze:
 		g.check_pending()
-	if cur.t > cur.freeze + 0.9:
+	if _tt() > cur.freeze + 0.9:
 		cur = {}
 
 
 ## 本时刻的横幅在场（hud_banners：普通横幅只是不画，计时照走，同 Boss 名片）
 func banner_busy() -> bool:
-	return not cur.is_empty() and g.state == g.S.PLAY and cur.t < cur.freeze + 0.6
+	return not cur.is_empty() and g.state == g.S.PLAY and _tt() < cur.freeze + 0.6
+
+
+## 横幅自己的时刻：扣掉给 Boss 名片让位的那段（不让位时就是 cur.t）
+func _tt() -> float:
+	return cur.t - float(cur.get("lag", 0.0))
 
 
 ## 定格中（game._process 用它跳过模拟步，同 hitstop 分支）
@@ -179,9 +206,9 @@ func _draw_moment(o, cv, p: Vector2, c: Color, mk: float) -> void:
 func draw_hud(vs: Vector2) -> void:
 	if cur.is_empty() or g.state != g.S.PLAY:
 		return
-	var t: float = cur.t
+	var t: float = _tt()
 	var a: float = clampf(t / 0.12, 0.0, 1.0) * clampf(1.0 - (t - cur.freeze - 0.2) / 0.4, 0.0, 1.0)
-	if a <= 0.0:
+	if a <= 0.0 or _wait_card():
 		return
 	var o = cur.op
 	var st: int = int(cur.stage)

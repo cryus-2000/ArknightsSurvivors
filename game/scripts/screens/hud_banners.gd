@@ -119,6 +119,54 @@ func _dodge(vs: Vector2, edge: Vector2, rad: float, m: float) -> Vector2:
 	return edge
 
 
+## 屏外指示收拾（docs/451 §2.4，ui/hud_tidy，缺省 0 = 关；1 / 2 开）：后期磁铁一颗一个圈、互不避让，常常三四个叠在顶部计时上，宝箱指示又压在磁铁上。
+## 开着时：同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、右上源石锭与按钮、声呐、触屏按键）。
+## 商人 / Boss / 鸭爵照旧自己找位置，只把占的地方记下来给后面的让
+var _tidy := false
+var _placed: Array = []            # 这一帧已经画了的指示占的矩形
+
+func ptr_begin(vs: Vector2) -> void:
+	_placed.clear()
+	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	if _tidy:
+		_placed = _obstacles(vs)
+		_placed.append(Rect2(vs.x - 330.0, 0.0, 330.0, 66.0))   # 右上：源石锭 / 藏品 / 暂停 / 倍速
+
+
+## 沿所在的屏幕边找第一个不压别人的位置，记下来。half = 占位半宽，up / down = 圆心上下各占多少
+func _tidy_place(vs: Vector2, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
+	var side_lr: bool = absf(e0.x - vs.x / 2.0) / vs.x > absf(e0.y - vs.y / 2.0) / vs.y
+	var tn: Vector2 = Vector2(0, 1) if side_lr else Vector2(1, 0)
+	var lo := Vector2(m, m)
+	var hi := vs - Vector2(m, m + _console_lift(vs))
+	var out := e0
+	for st in 27:
+		var p: Vector2 = (e0 + tn * 24.0 * float((st + 1) / 2) * (1.0 if st % 2 == 1 else -1.0)).clamp(lo, hi)
+		var bx := Rect2(p.x - half, p.y - up, half * 2.0, up + down)
+		if not _placed.any(func(o): return (o as Rect2).intersects(bx)):
+			out = p
+			break
+	_placed.append(Rect2(out.x - half, out.y - up, half * 2.0, up + down))
+	return out
+
+
+## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 个数], …]，按离队长近的先
+func _tidy_groups(vs: Vector2, ct: Transform2D, pts: Array, m: float, merge: float) -> Array:
+	pts.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(g.ppos) < (b as Vector2).distance_squared_to(g.ppos))
+	var out: Array = []
+	for p in pts:
+		var e: Vector2 = _edge(vs, ct * (p as Vector2), m)
+		var hit := false
+		for q in out:
+			if (q[0] as Vector2).distance_to(e) < merge:
+				q[2] += 1
+				hit = true
+				break
+		if not hit:
+			out.append([e, p, 1])
+	return out
+
+
 func draw_merchant_pointer(vs: Vector2, ct: Transform2D) -> void:
 	# 商人方向指示
 	if not g.merchant.is_empty():
@@ -133,6 +181,7 @@ func draw_merchant_pointer(vs: Vector2, ct: Transform2D) -> void:
 			var c := vs / 2.0
 			var d := (sp - c).normalized()
 			var edge: Vector2 = _edge(vs, sp, 64.0)
+			_placed.append(Rect2(edge - Vector2(42, 42), Vector2(84, 84)))
 			d = (sp - edge).normalized()
 			var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
 			g.hud.draw_circle(edge, 30.0 + 4.0 * pulse + 6.0 * lk, Color(1.0, 0.7, 0.3, 0.12) if not leaving else Color(1.0, 0.4, 0.3, 0.25 * lk))
@@ -208,6 +257,18 @@ func draw_chest_pointers(vs: Vector2, ct: Transform2D) -> void:
 		return
 	var tx: Texture2D = g.tex.get("chest")
 	var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
+	if _tidy:
+		var cps: Array = []
+		for it in g.gems:
+			if not it.dead and it.kind == "chest" and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (it.pos as Vector2)):
+				cps.append(it.pos)
+		for q in _tidy_groups(vs, ct, cps, 52.0, 130.0):
+			var up: bool = (q[0] as Vector2).y > vs.y / 2
+			var ed: Vector2 = _tidy_place(vs, q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
+			_chest_ptr(ed, ct * (q[1] as Vector2), tx, pulse)
+			UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2] if q[2] > 1 else ""), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
+		_magnets_tidy(vs, ct, pulse)
+		return
 	var n := 0
 	for it in g.gems:
 		if it.dead or it.kind != "chest":
@@ -219,19 +280,23 @@ func draw_chest_pointers(vs: Vector2, ct: Transform2D) -> void:
 		if n > 3:
 			break
 		var edge: Vector2 = _dodge(vs, _edge(vs, sp, 52.0), 30.0, 52.0)
-		var d: Vector2 = (sp - edge).normalized()
-		g.hud.draw_circle(edge, 28.0 + 4.0 * pulse, Color(CHEST_PTR_COL.r, CHEST_PTR_COL.g, CHEST_PTR_COL.b, 0.16))
-		g.hud.draw_circle(edge, 22.0, Color(0.06, 0.05, 0.03, 0.88))
-		g.hud.draw_arc(edge, 22.0, 0.0, TAU, 28, CHEST_PTR_COL, 2.0)
-		if tx != null:
-			var k: float = floorf(30.0 / float(tx.get_width()))
-			var sz := Vector2(tx.get_width(), tx.get_height()) * maxf(1.0, k)
-			g.hud.draw_texture_rect(tx, Rect2((edge - sz * 0.5).round(), sz), false)
-		var tip: Vector2 = edge + d * (36.0 + 5.0 * pulse)
-		var base: Vector2 = edge + d * 26.0
-		var sd := d.orthogonal() * 10.0
-		g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base - sd]), CHEST_PTR_COL)
+		_chest_ptr(edge, sp, tx, pulse)
 		UI.text(g.hud, g.font, _label_at(vs, edge, 22.0, 120.0), "宝箱  %dm" % int((it.pos as Vector2).distance_to(g.ppos) / 32.0), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
+
+
+func _chest_ptr(edge: Vector2, sp: Vector2, tx: Texture2D, pulse: float) -> void:
+	var d: Vector2 = (sp - edge).normalized()
+	g.hud.draw_circle(edge, 28.0 + 4.0 * pulse, Color(CHEST_PTR_COL.r, CHEST_PTR_COL.g, CHEST_PTR_COL.b, 0.16))
+	g.hud.draw_circle(edge, 22.0, Color(0.06, 0.05, 0.03, 0.88))
+	g.hud.draw_arc(edge, 22.0, 0.0, TAU, 28, CHEST_PTR_COL, 2.0)
+	if tx != null:
+		var k: float = floorf(30.0 / float(tx.get_width()))
+		var sz := Vector2(tx.get_width(), tx.get_height()) * maxf(1.0, k)
+		g.hud.draw_texture_rect(tx, Rect2((edge - sz * 0.5).round(), sz), false)
+	var tip: Vector2 = edge + d * (36.0 + 5.0 * pulse)
+	var base: Vector2 = edge + d * 26.0
+	var sd := d.orthogonal() * 10.0
+	g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base - sd]), CHEST_PTR_COL)
 
 
 ## 磁铁屏外指示（docs/284 §2 A，11-06 用户「磁铁在地图上要能看见」）：磁铁在画面外时屏幕边缘一枚深色小圈，里面是磁铁贴图，
@@ -243,24 +308,43 @@ func draw_magnet_pointers(vs: Vector2, ct: Transform2D) -> void:
 	for i in range(mags.size() - 1, -1, -1):
 		if mags[i].dead:
 			mags.remove_at(i)
+	if _tidy:
+		return   # 收拾版在宝箱之后画（draw_chest_pointers → _magnets_tidy）：带字的宝箱先占位置
 	var tx: Texture2D = MagnetDraw.tex()
 	var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
 	for m in mags:
 		var sp: Vector2 = ct * (m.pos as Vector2)
 		if Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(sp):
 			continue
-		var edge: Vector2 = _edge(vs, sp, 44.0)
-		var d: Vector2 = (sp - edge).normalized()
-		g.hud.draw_circle(edge, 22.0 + 3.0 * pulse, Color(0.95, 0.4, 0.45, 0.10))
-		g.hud.draw_circle(edge, 18.0, Color(0.04, 0.04, 0.06, 0.85))
-		g.hud.draw_arc(edge, 18.0, PI / 2.0, PI * 1.5, 16, MagnetDraw.RED, 2.0)
-		g.hud.draw_arc(edge, 18.0, -PI / 2.0, PI / 2.0, 16, MagnetDraw.BLUE, 2.0)
-		g.hud.draw_texture_rect(tx, Rect2((edge - Vector2(10, 10)).round(), Vector2(20, 20)), false)
-		var tip: Vector2 = edge + d * (30.0 + 4.0 * pulse)
-		var base: Vector2 = edge + d * 21.0
-		var sd := d.orthogonal() * 8.0
-		g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base]), MagnetDraw.RED)
-		g.hud.draw_colored_polygon(PackedVector2Array([tip, base, base - sd]), MagnetDraw.BLUE)
+		_magnet_ptr(_edge(vs, sp, 44.0), sp, tx, pulse)
+
+
+func _magnets_tidy(vs: Vector2, ct: Transform2D, pulse: float) -> void:
+	if not MagnetDraw.on():
+		return
+	var ps: Array = []
+	for m in g.pickups.magnets:
+		if not m.dead and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
+			ps.append(m.pos)
+	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0):
+		var ed: Vector2 = _tidy_place(vs, q[0], 44.0, 34.0, 34.0, 34.0)
+		_magnet_ptr(ed, ct * (q[1] as Vector2), MagnetDraw.tex(), pulse)
+		if q[2] > 1:
+			UI.text(g.hud, g.font, ed + Vector2(8, 24), "×%d" % q[2], 13, Color(0.95, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+
+
+func _magnet_ptr(edge: Vector2, sp: Vector2, tx: Texture2D, pulse: float) -> void:
+	var d: Vector2 = (sp - edge).normalized()
+	g.hud.draw_circle(edge, 22.0 + 3.0 * pulse, Color(0.95, 0.4, 0.45, 0.10))
+	g.hud.draw_circle(edge, 18.0, Color(0.04, 0.04, 0.06, 0.85))
+	g.hud.draw_arc(edge, 18.0, PI / 2.0, PI * 1.5, 16, MagnetDraw.RED, 2.0)
+	g.hud.draw_arc(edge, 18.0, -PI / 2.0, PI / 2.0, 16, MagnetDraw.BLUE, 2.0)
+	g.hud.draw_texture_rect(tx, Rect2((edge - Vector2(10, 10)).round(), Vector2(20, 20)), false)
+	var tip: Vector2 = edge + d * (30.0 + 4.0 * pulse)
+	var base: Vector2 = edge + d * 21.0
+	var sd := d.orthogonal() * 8.0
+	g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base]), MagnetDraw.RED)
+	g.hud.draw_colored_polygon(PackedVector2Array([tip, base, base - sd]), MagnetDraw.BLUE)
 
 
 ## Boss 屏外指示（docs/48 P1：Boss 在屏幕外登场，商人有指示，Boss 没有）：
@@ -360,6 +444,7 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 
 ## Boss / 鸭爵共用的屏外大指示：双圈脉动 + 常态帧头像（≤ 44）+ 外侧箭头 + 名字与距离
 func _big_pointer(vs: Vector2, edge: Vector2, d: Vector2, tex_name: String, label: String, col: Color) -> void:
+	_placed.append(_ptr_box(vs, edge, 44.0))
 	var pulse := 0.5 + 0.5 * sin(g.t * 7.0)
 	g.hud.draw_circle(edge, 36.0 + 5.0 * pulse, Color(col.r, col.g, col.b, 0.14))
 	g.hud.draw_circle(edge, 28.0, Color(0.07, 0.02, 0.04, 0.88))

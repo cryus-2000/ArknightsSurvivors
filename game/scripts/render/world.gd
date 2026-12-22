@@ -494,11 +494,26 @@ func _pk(k: String) -> void:
 	_pt = now
 
 
+## 世界里的提示字（docs/451 §2.3，render/world_text_hud，缺省 0 = 关）：画质中 / 高时世界层画在低分辨率画布上，12–13 号的字只剩六七个美术像素高，
+## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字糊成一团。开着时先记下来，由界面层按屏幕分辨率画
+## （screens/hud._draw_under，和伤害数字同一层）；关着、或没有低分辨率画布（画质低）时照旧直接画进世界层
 var fxu := false              # 特效统一（docs/451 §1，fx/unify；render/fx_unify.gd）：每帧开头读一次，各处画法看它
+var wt_on := false
+var wtexts: Array = []             # [世界坐标（字框中点、基线）, 字, 字号, 颜色]，每帧重记
+
+func wtext(pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0, ow := 0) -> void:
+	if wt_on:
+		wtexts.append([pos + Vector2(maxf(w, 0.0) * 0.5, 0.0), s, size, col])
+	else:
+		UI.text(g.wcv, g.font, pos, s, size, col, align, w, ow)
+
+
 func draw_world() -> void:
 	bbv2.world_atlases.clear()
 	_pk("")
+	wtexts.clear()
 	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	wt_on = g.optical_on and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）
 	if _lr_ab > 0 and Engine.get_process_frames() % _lr_ab == 0:
@@ -3587,7 +3602,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		var wp: Vector2 = e.pos + Vector2(e.r * 0.8 + 6.0, -e.r - 4.0)
 		weak_marks.append([wp, wc])   # 弱点菱形攒到排序实体画完后一次合批（每只一个多边形会打断敌人贴图的合批，性能 9/30）
 		if e.boss:
-			UI.text(g.wcv, g.font, wp + Vector2(-20, 16), ("弱" + wk.substr(0, 1)) if wk != "双" else "双弱", 10, wc, HORIZONTAL_ALIGNMENT_CENTER, 40)
+			wtext(wp + Vector2(-20, 16), ("弱" + wk.substr(0, 1)) if wk != "双" else "双弱", 10, wc, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	# 精英血条与标识改到 HUD 层（hud.draw_elite_marks）：不受灯光压暗，也不受「怪物轮廓光」开关影响（docs/48 P1）
 	g.draw_off = Vector2.ZERO
 
@@ -3973,7 +3988,7 @@ func _stake_cap(w: Dictionary) -> void:
 	g.wcv.draw_line(c - d.orthogonal() * (w.wid + 10.0), c + d.orthogonal() * (w.wid + 10.0), Color(1.8, 1.5, 0.6, 0.8 + 0.2 * pk), 3.5)
 	g.wcv.draw_circle(c + Vector2(0, -26), 12.0, Color(0.05, 0.05, 0.08, 0.85))
 	g.wcv.draw_arc(c + Vector2(0, -26), 12.0, 0.0, TAU, 20, Color(1.8, 1.5, 0.6, 0.9), 1.5)
-	UI.text(g.wcv, g.font, c + Vector2(-12, -20), "破", 14, Color(1.0, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 24, 2)
+	wtext(c + Vector2(-12, -20), "破", 14, Color(1.0, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 24, 2)
 
 
 ## 长枪脱手（knight_boss 撞桩后的 5 秒大破绽上升沿）：一杆长枪从骑士手里旋转飞出，抛物线落到身后，落地冰屑

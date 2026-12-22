@@ -76,6 +76,9 @@ static func _count_ring(wv: W, e: Dictionary) -> void:
 	wv._ground_ring(foot, rr, k, c)
 	var tag := "%d" % ceili(left)
 	var tp: Vector2 = foot + Vector2(rr + 6.0, -4.0)
+	if wv.wt_on:
+		wv.wtext(tp + Vector2(-20, 1), tag, 16, c, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 3)
+		return
 	g.wcv.draw_rect(Rect2(tp + Vector2(-2, -12), Vector2(UI.cond(g.font).get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8.0, 17)), Color(0.02, 0.03, 0.05, 0.8))
 	UI.ctext(g.wcv, g.font, tp + Vector2(2, 1), tag, 13, c)
 
@@ -92,7 +95,7 @@ static func _tear_zone(wv: W, e: Dictionary) -> void:
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(c, 0.6 + 0.3 * pulse), 2.0)
 	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if info.label != "":
-		UI.text(g.wcv, g.font, e.pos + Vector2(-70, -e.r - 20), info.label, 11, c, HORIZONTAL_ALIGNMENT_CENTER, 140, 2)
+		wv.wtext(e.pos + Vector2(-70, -e.r - 20), info.label, 11, c, HORIZONTAL_ALIGNMENT_CENTER, 140, 2)
 	var owner: Dictionary = info.owner
 	if not owner.is_empty() and not info.blocked:
 		var d: Vector2 = owner.pos - e.pos
@@ -120,7 +123,7 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 			left = maxf(0.0, float(e.count_end) - g.t)   # 假死赛跑（combat：count_end / count_max），环由 _count_ring 画
 		else:
 			wv._ground_ring(foot, rr, k, tc)
-		UI.text(g.wcv, g.font, top + Vector2(-120, -4), "假死 %d 秒 · 同时击倒另一体" % ceili(left), 13, tc, HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+		wv.wtext(top + Vector2(-120, -4), "假死 %d 秒 · 同时击倒另一体" % ceili(left), 13, tc, HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		var p = e.get("partner")
 		if p != null and not p.dead:
 			var d: Vector2 = p.pos - e.pos
@@ -155,7 +158,7 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 			var pp: Vector2 = top + Vector2(-14 + q * 14, 10)
 			g.wcv.draw_rect(Rect2(pp - Vector2(3, 5), Vector2(6, 10)), gc if on else Color(0.2, 0.15, 0.1, 0.8))
 			g.wcv.draw_rect(Rect2(pp - Vector2(3, 5), Vector2(6, 10)), Color(0, 0, 0, 0.7), false, 1.0)
-		UI.text(g.wcv, g.font, top + Vector2(-120, -6), "装填中 · 攻击打断", 13, gc, HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+		wv.wtext(top + Vector2(-120, -6), "装填中 · 攻击打断", 13, gc, HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		return
 	var brk: float = e.get("break_t", 0.0)
 	if e.stun > 0.05 or brk > 0.0:
@@ -164,25 +167,25 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 		if recovering and quiet:
 			pass
 		elif recovering:
-			UI.text(g.wcv, g.font, top + Vector2(-120,-12), "收招 · 破绽 %.1f" % brk, 13, Color(.65,.85,.95), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+			wv.wtext(top + Vector2(-120,-12), "收招 · 破绽 %.1f" % brk, 13, Color(.65,.85,.95), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		else:
 			for q in 3:
 				var a: float = g.t * 5.0 + q * TAU / 3.0
 				var sp: Vector2 = top + Vector2(cos(a) * 18.0, sin(a) * 5.0)
 				UI.diamond(g.wcv, sp, 4.0, Color(1.8, 1.6, 0.6), Color(0, 0, 0, 0.6))
 		if e.has("ammo") and brk > 0.0:
-			UI.text(g.wcv, g.font, top + Vector2(-120, -12), "装填被打断 · 破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+			wv.wtext(top + Vector2(-120, -12), "装填被打断 · 破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif brk > 0.0 and e.type == "knight_boss":
 			# 骑士（用户 10-25）：只在撞冰柱眩晕时写「眩晕」读秒，别的破绽不写字
 			if str(e.get("brk_label", "")) == "眩晕":
-				UI.text(g.wcv, g.font, top + Vector2(-120, -12), "眩晕 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+				wv.wtext(top + Vector2(-120, -12), "眩晕 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif quiet:
 			pass
 		elif brk > 0.0:
 			# 其他 Boss 的破绽（伊莎玛拉潮涌迫近落地、塑路者核心碎裂等）：同一套星 + 剩余秒数
-			UI.text(g.wcv, g.font, top + Vector2(-120, -12), "破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+			wv.wtext(top + Vector2(-120, -12), "破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif e.type in ["iberia", "carmen"] and e.get("ammo", 1) == 0:
-			UI.text(g.wcv, g.font, top + Vector2(-120, -12), "装填被打断 · 眩晕 %.1f" % e.stun, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+			wv.wtext(top + Vector2(-120, -12), "装填被打断 · 眩晕 %.1f" % e.stun, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 
 
 ## 泡影茧（e.cocoon_t > 0；外壳 e.shell_hp / e.shell_max）：半透明紫色泡壳包住本体，按外壳损失比例出现裂纹，壳下方一条壳量条
@@ -198,7 +201,7 @@ static func _cocoon_fx(wv: W, e: Dictionary, top: Vector2, foot: Vector2) -> voi
 	if e.flash > 0.0:
 		# 外壳受伤速度有上限（每秒最多 1/4）：挨打时壳面白闪 +「抵抗」，提示打得再快也要等
 		g.wcv.draw_arc(c, rr * wob, 0.0, TAU, 48, Color(2.0, 2.0, 2.0, g.vfx.boss_flash_alpha(e, 0.8)), 4.0)
-		UI.text(g.wcv, g.font, c + Vector2(-40, -rr - 8.0), "抵抗", 13, Color(1.0, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
+		wv.wtext(c + Vector2(-40, -rr - 8.0), "抵抗", 13, Color(1.0, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
 	# 裂纹：最多 6 道，从壳面往里，按外壳损失依次出现
 	var n: int = int(ceil(dmg * 6.0))
 	for q in n:
@@ -212,7 +215,7 @@ static func _cocoon_fx(wv: W, e: Dictionary, top: Vector2, foot: Vector2) -> voi
 	var by: Vector2 = c + Vector2(-bw / 2.0, rr + 10.0)
 	g.wcv.draw_rect(Rect2(by, Vector2(bw, 5)), Color(0, 0, 0, 0.7))
 	g.wcv.draw_rect(Rect2(by, Vector2(bw * (1.0 - dmg), 5)), Color(1.2, 0.7, 1.7))
-	UI.text(g.wcv, g.font, by + Vector2(0, -4), "打破外壳", 12, Color(0.95, 0.75, 1.0), HORIZONTAL_ALIGNMENT_CENTER, bw, 3)
+	wv.wtext(by + Vector2(0, -4), "打破外壳", 12, Color(0.95, 0.75, 1.0), HORIZONTAL_ALIGNMENT_CENTER, bw, 3)
 
 
 ## dash = 杂兵冲刺预警（docs/139 §7，用户 10-24「后期冲刺的那些太着眼」）：render/dash_tell_alpha 整体透明度倍率、

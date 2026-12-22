@@ -29,6 +29,11 @@ var lo_layer: CanvasLayer
 var lo_rect: TextureRect
 var op_node: Node2D         # 高清干员层（可见层 1，主视口画；squad.cv 合批画布在它的 draw 回调里临时改指到这里）
 var _lo_on := false
+
+## 世界层现在是不是画在低分辨率画布上（world.wtext 用）
+func lowres_on() -> bool:
+	return _lo_on
+
 var _was_on := false
 var _pa_last := false   # GPU 粒子上次 set_active 的值（光学开关 + --stackab 第 2 位）
 ## --stackab（docs/50 §26，仅测试）：同局逐层关闭的位掩码，只关画面。1 CPU 颗粒（fx_grains 全关，调用方退回非粒子画法）、2 GPU 粒子、
