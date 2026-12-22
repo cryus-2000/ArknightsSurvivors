@@ -26,8 +26,8 @@ contract.gd.screens.contract_data.026,Elites no longer drop Relics,エリート�
 contract.gd.screens.contract_data.027,Roster Ban,編成禁止令,편성 금지령,编制禁令,人改,自译,自译,自译
 contract.gd.screens.contract_data.028,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,招募不再出现辅助干员；医疗干员最多 1 名,人改,自译,自译,自译
 contract.gd.screens.contract_data.029,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,人改,自译,自译,自译
-contract.gd.screens.contract_data.030,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,源石环境：阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-contract.gd.screens.contract_data.031,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.030,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,源石环境：阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.031,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.gd.screens.contract_data.032,Ultimate can be used up to 3 times per run; Link cooldown ×1.5,必殺技の使用は1回の探索で最大3回。連携のクールダウン×1.5,필살기는 탐험당 최대 3회 사용 가능; 연계 쿨타임 ×1.5,终结技一局最多释放 3 次；连携冷却 ×1.5,人改,自译,自译,自译
 contract.gd.screens.contract_data.033,Ultimate can be used up to 2 times per run; Link cooldown ×2.5,必殺技の使用は1回の探索で最大2回。連携のクールダウン×2.5,필살기는 탐험당 최대 2회 사용 가능; 연계 쿨타임 ×2.5,终结技一局最多释放 2 次；连携冷却 ×2.5,人改,自译,自译,自译
 contract.gd.screens.contract_data.034,Originium Zone: Activation,増幅：体力,오리지늄 환경: 활성,源石环境：活性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
@@ -38,7 +38,7 @@ contract.gd.screens.contract_data.038,Originium Zone: Stimulus,増幅：火力,�
 contract.gd.screens.contract_data.039,Stimulus,増幅：火力,자극,刺激,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.gd.screens.contract_data.040,Damage dealt by enemies +10%,敵の与ダメージ+10%,적이 가하는 피해 +10%,敌人造成的伤害 +10%,人改,自译,自译,自译
 contract.gd.screens.contract_data.041,Damage dealt by enemies +20%,敵の与ダメージ+20%,적이 가하는 피해 +20%,敌人造成的伤害 +20%,人改,自译,自译,自译
-contract.gd.screens.contract_data.042,Anti-Mobility,増幅：機動力,반기동,反机动,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,自译：韩服条目名没查到
+contract.gd.screens.contract_data.042,Anti-Mobility,増幅：機動力,증폭: 기동,反机动,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki，按效果对上）
 contract.gd.screens.contract_data.043,Movement speed of slow-moving normal enemies +30%,動きの遅い通常の敵の移動速度+30%,움직임이 느린 일반 적의 이동 속도 +30%,行动迟缓的普通敌人移速 +30%,人改,自译,自译,自译
 contract.gd.screens.contract_data.044,Hunter Squad,狩人小隊,사냥꾼 분대,猎杀小队,人改,自译,自译,自译
 contract.gd.screens.contract_data.045,"Every 45s, 4 hunters flank from 2 sides, fan out and circle, and take turns pouncing",45秒ごとに狩人4体が二手に分かれて包囲し、散開しながら交代で飛びかかる,"45초마다 사냥꾼 4명이 두 갈래로 포위하고, 흩어져 맴돌며 번갈아 덮침",每 45 秒 4 名猎手分两路包抄，散开游走、轮流扑击,人改,自译,自译,自译
@@ -49,8 +49,8 @@ contract.gd.screens.contract_data.049,An off-screen sniper fires every 14s with 
 contract.gd.screens.contract_data.050,Enhanced Foes,強化個体,강화 개체,强化个体,人改,自译,自译,自译
 contract.gd.screens.contract_data.051,A quarter of normal enemies are replaced by Enhanced Foes,通常の敵の4分の1が強化個体になる,일반 적의 4분의 1이 강화 개체로 교체됨,四分之一的普通敌人换成强化个体,人改,自译,自译,自译
 contract.gd.screens.contract_data.052,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,六成普通敌人换成强化个体,人改,自译,自译,自译
-contract.gd.screens.contract_data.053,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,源石环境：惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-contract.gd.screens.contract_data.054,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.053,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,源石环境：惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.gd.screens.contract_data.054,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.gd.screens.contract_data.055,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",带词条的敌人与寒霜、束缚、创口都提前到 5:00,人改,自译,自译,自译
 contract.gd.screens.contract_data.056,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,另加队长受到的控制时间 +30%,人改,自译,自译,自译
 contract.gd.screens.contract_data.057,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",带词条的敌人提前到 5:00 出现，出现概率上限 35%,人改,自译,自译,自译
@@ -131,7 +131,7 @@ contract.gd.screens.contract_screen.047,Theme best %d,テーマ最高 %d,테마 
 contract.gd.screens.contract_screen.048,Deploy Again,再出撃,다시 출격,再次作战,人改,自译,自译,自译
 contract.gd.screens.contract_screen.049,New Record,新記録,신기록,新纪录,官方,官方：main_text,官方：main_text,官方：main_text
 contract.gd.screens.contract_screen.050,HP Left,残りHP,남은 HP,剩余生命,人改,自译,自译,自译
-contract.gd.screens.contract_screen.052,Contracts Processed: %d,達成した契約：%d件,처리 완료 협약: %d개,已处理合约 %d 条,官方,官方：main_text「已处理合约」,官方：main_text「已处理合约」,官方：main_text「已处理合约」
+contract.gd.screens.contract_screen.052,Contracts Processed: %d,選択した契約：%d件,처리 완료 협약: %d개,已处理合约 %d 条,官方,官方：main_text「已处理合约」,自译：官方 main_text 是「達成した契約」，行动失败的结算页也显示这句，改成中性说法（同「選択中契約」）,官方：main_text「已处理合约」
 contract.gd.screens.contract_screen.053,Tap a tile for details,マスをタップで詳細表示,칸을 터치해 상세 정보 보기,点格子看详情,人改,自译,自译,自译
 contract.gd.screens.contract_screen.056,Top Damage,最多ダメージ,최다 피해량,输出最高,人改,自译,自译,自译
 contract.gd.screens.contract_screen.057,Top Healing,最多回復,최다 치료량,治疗最多,人改,自译,自译,自译
@@ -145,10 +145,10 @@ contract.gd.screens.contract_screen.067,Top Hit,一撃,일격,一击,人改,自�
 contract.gd.screens.contract_screen.070,Contribution,今回の貢献,이번 기여도,本局贡献,人改,自译,自译,自译
 contract.gd.screens.contract_screen.071,Share,割合,비율,占比,人改,自译,自译,自译
 contract.erosion.short,Erosion,体力減衰,침식,侵蚀,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-contract.ult_cap.short,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.ult_cap.short,Hindrance,阻害,억제,阻抑,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.active.short,Activation,増幅：体力,활성,活性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.stim.short,Stimulus,増幅：火力,자극,刺激,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-contract.inert.short,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+contract.inert.short,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.spec.short,Spec. Limit,特化制限,마스터리 제한,专精限制,人改,自译,自译,自译
 contract.medshort.short,Med Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
 contract.residue.short,Residue,源石残留,잔류물,源石残留,人改,自译,自译,自译
@@ -184,8 +184,8 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 编制禁令,Roster Ban,編成禁止令,편성 금지령,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,,原文键,人改,自译,自译
-源石环境：阻抑,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-阻抑,Hindrance,阻害,억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+源石环境：阻抑,Originium Zone: Hindrance,環境：阻害,오리지늄 환경: 억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+阻抑,Hindrance,阻害,억제,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 终结技一局最多释放 3 次；连携冷却 ×1.5,Ultimate can be used up to 3 times per run; Link cooldown ×1.5,必殺技の使用は1回の探索で最大3回。連携のクールダウン×1.5,필살기는 탐험당 최대 3회 사용 가능; 연계 쿨타임 ×1.5,,原文键,人改,自译,自译
 终结技一局最多释放 2 次；连携冷却 ×2.5,Ultimate can be used up to 2 times per run; Link cooldown ×2.5,必殺技の使用は1回の探索で最大2回。連携のクールダウン×2.5,필살기는 탐험당 최대 2회 사용 가능; 연계 쿨타임 ×2.5,,原文键,人改,自译,自译
 源石环境：活性,Originium Zone: Activation,増幅：体力,오리지늄 환경: 활성,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
@@ -196,7 +196,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 刺激,Stimulus,増幅：火力,자극,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 敌人造成的伤害 +10%,Damage dealt by enemies +10%,敵の与ダメージ+10%,적이 가하는 피해 +10%,,原文键,人改,自译,自译
 敌人造成的伤害 +20%,Damage dealt by enemies +20%,敵の与ダメージ+20%,적이 가하는 피해 +20%,,原文键,人改,自译,自译
-反机动,Anti-Mobility,増幅：機動力,반기동,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,自译：韩服条目名没查到
+反机动,Anti-Mobility,増幅：機動力,증폭: 기동,,原文键,官方,官方：危機契約の契約名（日服攻略站 gamewith / gameline / wikiru，按效果对上）,官方：위기 협약 조항명（韩服 wiki，按效果对上）
 行动迟缓的普通敌人移速 +30%,Movement speed of slow-moving normal enemies +30%,動きの遅い通常の敵の移動速度+30%,움직임이 느린 일반 적의 이동 속도 +30%,,原文键,人改,自译,自译
 猎杀小队,Hunter Squad,狩人小隊,사냥꾼 분대,,原文键,人改,自译,自译
 每 45 秒 4 名猎手分两路包抄，散开游走、轮流扑击,"Every 45s, 4 hunters flank from 2 sides, fan out and circle, and take turns pouncing",45秒ごとに狩人4体が二手に分かれて包囲し、散開しながら交代で飛びかかる,"45초마다 사냥꾼 4명이 두 갈래로 포위하고, 흩어져 맴돌며 번갈아 덮침",,原文键,人改,自译,自译
@@ -207,8 +207,8 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 强化个体,Enhanced Foes,強化個体,강화 개체,,原文键,人改,自译,自译
 四分之一的普通敌人换成强化个体,A quarter of normal enemies are replaced by Enhanced Foes,通常の敵の4分の1が強化個体になる,일반 적의 4분의 1이 강화 개체로 교체됨,,原文键,人改,自译,自译
 六成普通敌人换成强化个体,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,,原文键,人改,自译,自译
-源石环境：惰性,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-惰性,Inertia,倦怠感持続,관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，只有一处来源，待进游戏核对）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+源石环境：惰性,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
+惰性,Inertia,倦怠感持続,관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 带词条的敌人与寒霜、束缚、创口都提前到 5:00,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",,原文键,人改,自译,自译
 另加队长受到的控制时间 +30%,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,,原文键,人改,自译,自译
 带词条的敌人提前到 5:00 出现，出现概率上限 35%,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",,原文键,人改,自译,自译
@@ -289,7 +289,7 @@ Boss 招式预警缩短 25%，Boss 伤害 +15%,"Boss attack warnings 25% shorter
 再次作战,Deploy Again,再出撃,다시 출격,,原文键,人改,自译,自译
 新纪录,New Record,新記録,신기록,,原文键,官方,官方：main_text,官方：main_text
 剩余生命,HP Left,残りHP,남은 HP,,原文键,人改,自译,自译
-已处理合约 %d 条,Contracts Processed: %d,達成した契約：%d件,처리 완료 협약: %d개,,原文键,官方,官方：main_text「已处理合约」,官方：main_text「已处理合约」
+已处理合约 %d 条,Contracts Processed: %d,選択した契約：%d件,처리 완료 협약: %d개,,原文键,官方,自译：官方 main_text 是「達成した契約」，行动失败的结算页也显示这句，改成中性说法（同「選択中契約」）,官方：main_text「已处理合约」
 点格子看详情,Tap a tile for details,マスをタップで詳細表示,칸을 터치해 상세 정보 보기,,原文键,人改,自译,自译
 输出最高,Top Damage,最多ダメージ,최다 피해량,,原文键,人改,自译,自译
 治疗最多,Top Healing,最多回復,최다 치료량,,原文键,人改,自译,自译

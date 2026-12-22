@@ -642,16 +642,17 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 | 中文 | 英 | 日 | 韩 | 来源 |
 |---|---|---|---|---|
 | 危机合约 / 危机等级（合约等级） | Contingency Contract / Contingency Level | 危機契約 / 危機等級 | 위기 협약 / 위기 레벨 | 各服 `main_text`、`item_table` |
-| 最高合约等级 / 已选合约 / 已处理合约 | Highest Contingency Level / Selected Contracts / Contracts Processed | 最大危機等級 / 選択中契約 / 達成した契約 | 최고 위기 레벨 / 선택한 협약 / 처리 완료 협약 | 同上 |
+| 最高合约等级 / 已选合约 / 已处理合约 | Highest Contingency Level / Selected Contracts / Contracts Processed | 最大危機等級 / 選択中契約 / 選択した契約（**自译**） | 최고 위기 레벨 / 선택한 협약 / 처리 완료 협약 | 同上；日服「已处理合约」是「達成した契約」，行动失败的结算页也显示这句，会和「作戦失敗」打架，改成中性说法 |
 | 开始行动 / 新纪录 / 清空 / 关闭 / 排行 / 已提交 | Start / New Record / Clear / Close / Leaderboard / Submitted | 行動開始 / 新記録 / クリア / 閉じる / ランキング / 提出済 | 작전개시 / 신기록 / 비우기 / 닫기 / 랭킹 / 제출 완료 | 同上 |
 | 源石环境：活性 / 刺激 / 侵蚀 | Originium Zone: Activation / Stimulus / Erosion | 増幅：体力 / 増幅：火力 / 制限：体力減衰 | 오리지늄 환경: 활성 / 자극 / 침식 | 原作合约条目名，按效果对上（见下） |
-| 源石环境：阻抑 / 惰性 | Originium Zone: Hindrance / Inertia | 環境：阻害 / 環境：倦怠感持続 | 오리지늄 환경: 억제 / 관성 | 同上；日文只有一处来源，待进游戏核对 |
-| 反机动 | Anti-Mobility | 増幅：機動力 | 반기동（**自译**，韩服条目名没查到） | 同上 |
+| 源石环境：阻抑 / 惰性 | Originium Zone: Hindrance / Inertia | 環境：阻害 / 環境：倦怠感持続 | 오리지늄 환경: 억제 / 관성 | 同上 |
+| 反机动 | Anti-Mobility | 増幅：機動力 | 증폭: 기동 | 同上 |
 | 富营养的滑动者 / 喷吐者 / 狂奔者 / 飘航者 / 收割者 | Nourished Slider / Spitter / Runner / Drifter / Reaper | 富栄養化したスライダー / スピッター / ランナー / ドリフター / リーパー | 부영양의 활주자 / 분사자 / 폭주자 / 항해자 / 수확자 | 各服 `enemy_handbook_table` |
 | 退行的奠基者 / 引痕者 / 巢涌者 | Regressed Founder / Brandguider / Swarmcaller | 退行したファウンダー / スプレッダー / ミキサー | 퇴행의 정초자 / 인도자 / 소용자 | 同上 |
 | 生态泉源 / 腐化之心（Boss 称号） | Source of Ecology / Heart of Corruption | 生態の源 / 腐蝕された心 | 생태의 원천 / 부식의 마음 | 同上，取全名的后半 |
 
-- 合约条目名不在客户端数据表里，来自 wiki 与攻略站：英 [arknights.wiki.gg Module:Contract/data](https://arknights.wiki.gg/wiki/Module:Contract/data)、日 [gamewith](https://gamewith.jp/arknights/article/show/228041) / [gameline](https://gameline.jp/arknights/crisiscontract12/) / [wikiru](https://arknights.wikiru.jp/)、韩 [나무위키 위기 협약](https://namu.wiki/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 与攻略视频。wiki.gg 和 나무위키 不让程序直接打开，那两处看的是搜索结果里带出的页面内容，不是整页。日服的叫法和中文不是直译（「活性」= 増幅：体力），按效果对上，不直译。
+- 合约条目名不在客户端数据表里，来自 wiki 与攻略站：英 [arknights.wiki.gg Module:Contract/data](https://arknights.wiki.gg/wiki/Module:Contract/data)、日 [gamewith](https://gamewith.jp/arknights/article/show/228041) / [gameline](https://gameline.jp/arknights/crisiscontract12/) / [wikiru](https://arknights.wikiru.jp/)、韩 [나무위키 위기 협약](https://namu.wiki/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 与攻略视频。wiki.gg 不让程序直接打开，看的是搜索结果里带出的页面内容，不是整页。
+- 12-23 复核：韩文 6 个条目名在镜像 [namu.moe](https://namu.moe/w/%EC%9C%84%EA%B8%B0%20%ED%98%91%EC%95%BD/%EC%9E%91%EC%A0%84%20%EC%A7%80%EC%A0%90) 的页面原文里逐个对上，反机动是「증폭: 기동 Ⅰ｜1등급｜적 이동속도 +50%」（原来自译的「반기동」整页没有）；日文「環境：阻害」另见 [wiki3.jp 危機契約シーズン1](https://wiki3.jp/arknightsjp/page/499)（技能消耗 SP +25% / +50%），「環境：倦怠感持続」另见 [arknights-kouryaku 危機契約#2 黄鉄の峡谷](https://arknights-kouryaku.com/2021/02/08/%E3%82%A2%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%83%84-%E5%8D%B1%E6%A9%9F%E5%A5%91%E7%B4%842-%E9%BB%84%E9%89%84%E3%81%AE%E5%B3%A1%E8%B0%B7-2021-02-08%E7%89%88/)，写法和原来那处一致。日韩的叫法和中文不全是直译（「活性」= 増幅：体力，「反机动」= 증폭: 기동），按效果对上。
 - 其余条目名、全部效果句和界面句子都是自译，`_note / _ja_note / _ko_note` 标「自译」（英文的「原文键」副本行按全表老格式只写「人改」；没有抽取行的 5 条补条写「人改；自译」）。行动名按官方格式自拟：「潮汐」行动 = Operation Tidewater / 作戦コード「潮汐」 / 타이드워터 작전（英文跟徽记图上的字标 TIDEWATER 走）。
 
 **工具**
@@ -671,12 +672,11 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - `tests/l10n_shots` 加两段：`--part=contract`（标题行未开放 / 开放，主页未开放 / 空 / 有纪录，条目板空 / 满，22 张说明卡，结算四种，手机详情层，图鉴进阶杂兵）、`--part=ccrun`（局内限时倒计时，超时 / 进阶杂兵击倒的倒下原因）。
 
 **结果（12-22）**
-- 每种语言补 188 条（合约 163 + 敌人 25）。官方名：英 37、日 38、韩 37；自译：英 151、日 150、韩 151。Vertex（gemini-3.1-pro-preview）16 次调用约 $1，初稿由 Claude 逐条复核改定（`review/contract.json`、`ja.json`、`ko.json`），没有母语者看过。
+- 每种语言补 188 条（合约 163 + 敌人 25）。官方名：英 37、日 37、韩 38；自译：英 151、日 151、韩 150。Vertex（gemini-3.1-pro-preview）16 次调用约 $1，初稿由 Claude 逐条复核改定（`review/contract.json`、`ja.json`、`ko.json`），没有母语者看过。
 - 截图逐屏看过：三种外文各桌面 36 张、手机 37 张、局内 4 张，没有中文残留，没有超框或互相压字。
 - 中文画面：云端把改过的 5 个脚本换回 main 版（`17f87e89a`）截一遍，改动后的截两遍，桌面 36 张 + 手机 37 张全部逐像素相同。以后照做要先空跑一遍再比：机器冷启动的第一轮，标题页和图鉴页会偶发整张白帧，和改动无关。
 - 快检：`l10n` 213 项、`contract`、`ui_smoke_en / ja / ko` 各 100 项、`release_slim` 全过。云端全量快检（最后一个代码提交 `9e7c6feca`）232 项 0 失败；「积木等价」在分支上本来会报「金样过期」，用 `ARK_EQ_FORCE=1` 强制和旧金样比，14 组全相同，玩法没变。合进 main 后照例重录金样。
 
 **已知剩余**
-- 日文「環境：阻害」「環境：倦怠感持続」只有一处来源，韩文「반기동」没查到官方叫法，等能进日服 / 韩服核对的人改 `review/ja.json`、`review/ko.json`。
 - 以后加合约条目：`contract_data.gd` 写中文后，按本节「工具」补三语（`_note` 写来源），条目板放不下的加 `contract.<条目>.short`，再跑 `check.py --only l10n`。
 - 中文版自己的问题（这次不改中文）：结算页「敌人」组选满 8 条时，桌面版后 4 行压到下面的排行表头和第一行；手机详情层同一处行距不够。外文版已处理，中文要不要一起改由协调人定。
