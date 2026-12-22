@@ -60,6 +60,7 @@ var _dt := 0.0
 var _hooked := false
 var _flash_n := 0
 var _on := true
+var _true_r := false   # render/bullet_true_r：弹体画出来不小于判定（见 _cover）
 var _mobile := false
 const KINDS := ["trail", "foam", "mote", "glint", "biolum", "ember", "bubble", "drip", "spark", "debris"]
 
@@ -106,6 +107,7 @@ func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := fals
 ## 每帧一次（world.draw_world 开头，bullet_fx.frame 之前）：推进时钟、注册钩子
 func frame(bulfx) -> void:
 	_on = Bal.v("render/danmaku_v2", 1.0) > 0.0
+	_true_r = Bal.vi("render/bullet_true_r", 0) > 0
 	if g.has_meta("danmaku_ab"):   # --danmakuab=N（仅测试，autotest 写 meta）：每 N 帧轮换新 / 旧画法，同局量帧时
 		var nab: int = int(g.get_meta("danmaku_ab"))
 		_on = (int(g.at_frames) / nab) % 2 == 0
@@ -169,9 +171,32 @@ func mine(b: Dictionary) -> bool:
 	return true
 
 
-## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
+## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
+## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
+## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62}
+const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
+	var kr: Array = _kind_base(t, b)
+	if not _true_r or not _COVER.has(kr[0]):
+		return kr
+	var hit: float = g.shots.hit_r(b)
+	if t == "izumik" and not b.has("izu_rk"):
+		hit += float(b.r) * (Bal.v("boss/izumik_r_k", 1.0) - 1.0)   # 他的弹出膛后第一步才乘 izumik_r_k（bosses/izumik.gd _bullet_step），这里先按乘过的算：弹形只挑一次
+	var k: float = _COVER[kr[0]]
+	var need: float = ceilf((hit - 3.0) * 0.5 - 0.01)
+	if floorf(float(kr[1]) * k + 0.01) >= need:
+		return kr
+	if need >= 10.0 and kr[0] != "drop":
+		need = maxf(need, HEAVY_R)
+	return [kr[0], ceilf(need / k - 0.01)]
+
+
+## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
+func _kind_base(t: String, b: Dictionary) -> Array:
 	var r: float = float(b.get("r", 6.0))
+	if _true_r and t == "izumik" and b.has("izu_rk"):
+		r /= maxf(0.01, Bal.v("boss/izumik_r_k", 1.0))   # 按放大前的半径分档（和现在同一档），盖不住判定的再由 _kind 抬
 	if b.has("bshape"):
 		return [str(b.bshape), float(b.get("bR", 6.0))]   # 12-16 萨米意志：同一 Boss 按元素分弹形（冰锥 = 菱形长弹，雪 = 圆珠）
 	var sh: Array = SHAPE[t]
@@ -333,6 +358,8 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 	return [r0 - R, 1.0 - r0 / R, 0.0, 1.0]
 
 
+const _BOX := {"orb": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
+	"crescent": [1.5, 1.0, 1.0]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ramp: Array = RAMP[t]
@@ -349,11 +376,24 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	inside.resize(n * n)
 	var info := []
 	info.resize(n * n)
+	# 弹形外接框（弹体自己的坐标，留 2.1 格边）：框外一定是空的，不用算（长条弹转 16 个方向，方图里大半是空格；逐像素相同）
+	var bx: Array = _BOX.get(sh, [])
+	var u0 := -INF
+	var u1 := INF
+	var v1 := INF
+	if not bx.is_empty():
+		u0 = -float(bx[0]) * R - 2.1
+		u1 = float(bx[1]) * R + 2.1
+		v1 = float(bx[2]) * R + 2.1
 	for py in n:
 		for px in n:
 			var x := px - c
 			var y := py - c
-			var s: Array = _shape(sh, x * ca + y * sa, -x * sa + y * ca, R, x, y, ph)
+			var u := x * ca + y * sa
+			var v := -x * sa + y * ca
+			if u < u0 or u > u1 or v > v1 or v < -v1:
+				continue
+			var s: Array = _shape(sh, u, v, R, x, y, ph)
 			info[py * n + px] = s
 			var sd: float = s[0]
 			var cov := 0.0
@@ -507,6 +547,8 @@ func _pump(n: int) -> void:
 		made += 1
 
 
+## 开着 render/bullet_true_r 时按真实弹半径预排（tests/bullet_size_test --table 量出来的；伊祖米克写放大前的）；没列的 Boss 照旧
+const _TRUE_WARM := {"izumik": [6.0, 7.0, 8.0, 9.0, 14.0, 15.0], "ishar": [6.0, 7.0, 21.0], "paranoia": [6.0, 7.0, 9.0, 12.0, 21.0], "path": [6.0, 7.0, 10.0, 12.0]}
 ## Boss 出场时预排这只 Boss 会用到的全部格（world 每帧对场上 Boss 调一次，已排过就跳过）
 var _warmed := {}
 func warm(t: String) -> void:
@@ -516,8 +558,8 @@ func warm(t: String) -> void:
 	if not _atlas.has(t):
 		_atlas[t] = {"img": Image.create(512, 512, false, Image.FORMAT_RGBA8), "tex": null, "x": 0, "y": 0, "row": 0, "cells": {}, "dirty": false}
 	var sizes := []
-	for r in [6.0, 7.0, 11.0, 13.0]:
-		sizes.append(_kind(t, {"r": r}))
+	for r in (_TRUE_WARM.get(t, [6.0, 7.0, 11.0, 13.0]) if _true_r else [6.0, 7.0, 11.0, 13.0]):
+		sizes.append(_kind(t, {"r": r, "boss": true}))
 	if t == "immortal":
 		sizes = [_kind(t, {"r": 12.0})]
 	var seen := {}
@@ -738,6 +780,19 @@ func _emit(t: String, p: Vector2, z: float, v: Vector2, vz: float, life: float, 
 	parts.append([p, z, v, vz, 0.0, life, kind, rng.randf() * TAU, t])
 
 
+## 重弹（画 R ≥ 10）弹心到弹尾边缘的距离（世界像素）；普通弹、开关关着时返回 0（拖尾照旧从弹心一侧出）
+func tail_of(b: Dictionary) -> float:
+	var kr = b.get("_bv2k") if _true_r else null
+	if kr == null or float(kr[1]) < 10.0 or not _BOX.has(kr[0]):
+		return 0.0
+	return float(kr[1]) * float(_BOX[kr[0]][0]) * PX * 0.9
+
+
+## 弹形有没有朝向（水滴 / 菱形 / 弹壳…；圆珠、泡泡没有）。只在 tail_of > 0 时问
+func pointed(b: Dictionary) -> bool:
+	return _directional(str(b["_bv2k"][0]))
+
+
 func _step_parts(list: Array) -> void:
 	var dt := _dt
 	if dt <= 0.0:
@@ -751,9 +806,11 @@ func _step_parts(list: Array) -> void:
 		var fk := dt / 0.05   # 发射率按 20 帧 / 秒标定
 		var rate: float = (0.6 if r <= 6.0 else (1.2 if r < 10.0 else 2.0)) * fk * (0.5 if _mobile else 1.0)
 		var n := int(rate) + (1 if rng.randf() < rate - int(rate) else 0)
+		# 拖尾小点从弹尾边缘出（重弹走得慢，从弹心附近出的话一路盖在弹体上，看着像一根钟表指针）
+		var back: float = maxf(r * 0.6, tail_of(b))
 		for i in n:
 			var j := rng.randfn(0.0, r * 0.35)
-			_emit(t, b.pos - u * r * 0.6 + u.orthogonal() * j, 16.0, -vel * 0.12 + Vector2(rng.randfn(0, 14), rng.randfn(0, 14)), rng.randfn(0, 6), rng.randf_range(0.18, 0.45), 0)
+			_emit(t, b.pos - u * back + u.orthogonal() * j, 16.0, -vel * 0.12 + Vector2(rng.randfn(0, 14), rng.randfn(0, 14)), rng.randfn(0, 6), rng.randf_range(0.18, 0.45), 0)
 		var am: Array = AMB[t]
 		if rng.randf() < float(am[1]) * fk * (1.6 if r >= 10.0 else 1.0) * (0.5 if _mobile else 1.0):
 			var L := rng.randf_range(am[2], am[3])
