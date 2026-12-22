@@ -8,6 +8,7 @@ extends RefCounted
 ##   puff    红雾的平涂圆片、爆点的白芯 → 硬边雾团（art/fx/fx_puff.png，tools/fx_puff_gen.py 生成；白图，颜色由调用方给）
 ##   strip   一次性招式的整圈帧条 → 切掉对角两块，剩两段弧（不出新图）。常驻的范围圈保持完整：整圈只留给「这是范围」这一个意思
 ##   rag     艾雅法拉的爆炸：一堆平涂圆片 → 同一张图把圆边打散成火舌和烟缕，第一张闪光拉出不齐的尖（tools/pxp_rag.py 从原图算出来，颜色、大小、张数不变）。
+##           这 27 张不进提交（现有干员的图只许持平，docs/368）：先看就本地生成一份，点头以后 --apply 顶替原图，这个函数就可以删。没有本地预览时照旧画原图
 ##           后期人多时队友特效会变淡（render/declutter 3），原图那时看着就是一堆半透明圆片
 ## 不抽随机数，形状按落点或名字取哈希，开关两边局面完全一样。几何、小图都存着，画的时候只平移
 
@@ -34,9 +35,10 @@ const BREAK := {
 	"wd_q_": 0.55, "wd_dawng_": 0.6, "wd_lk": 0.0,
 }
 
-const RAG := ["ey_boom_", "ey_s1boom_", "ey_s3boom_", "ey_ignite_"]   # 有「_rg」版的立起帧条
+const RAG := "res://data/pxp_ey_rg.json"   # 本地预览的条目
 
 static var on := false   # 这一帧开着没有：world.draw_world 每帧写。画帧条时直接看它，不绕 g.world（那条路很热；测试里的假 g 也没有 world）
+static var _rg = null
 static var _arc := {}
 static var _pool := {}
 static var _puff_tx: Texture2D = null
@@ -52,13 +54,17 @@ static func _snap(p: Vector2) -> Vector2:
 	return Vector2(roundf(p.x / G), roundf(p.y / G)) * G
 
 
-## 立起的爆炸帧条换成边缘参差的那张；不在表里的原样返回
-static func rag(k: String) -> String:
-	if on and k.ends_with("_up"):
-		for p in RAG:
-			if k.begins_with(p):
-				return k + "_rg"
-	return k
+## 立起的爆炸帧条换成边缘参差的那张（本地有预览才换）；meta = 转平面的条目表，第一次用到时把预览的条目补进去
+static func rag(k: String, meta: Dictionary) -> String:
+	if not on:
+		return k
+	if _rg == null:
+		_rg = JSON.parse_string(FileAccess.get_file_as_string(RAG)) if FileAccess.file_exists(RAG) else {}
+	var e = _rg.get(k.trim_prefix("ey_") + "_rg")
+	if e == null:
+		return k
+	meta[k + "_rg"] = e
+	return k + "_rg"
 
 
 # ---------------------------------------------------------------- 断开的弧

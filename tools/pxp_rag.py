@@ -2,16 +2,21 @@
 # -*- coding: utf-8 -*-
 """把「一堆平涂圆片」的爆炸帧条改成边缘参差的火团和烟缕（docs/451 §1.3，样张旋钮 fx/unify）。
 
-读 game/art/fx/pxp/pxp_<键>.png 和 data/pxp_eyjafjalla.json 里的同名条目，出 pxp_<键>_rg.png 和「<键>_rg」条目。
+读 game/art/fx/pxp/pxp_<键>.png 和 data/pxp_eyjafjalla.json 里的同名条目，27 张。
+现有干员的图只许持平（docs/368），所以新旧两份不能都进提交：没点头之前只在本地出一份预览，点头以后直接顶替原图。
 只挪像素：不加颜色、不加半透明档；张数、每秒张数、落点都不变，四边各加 PAD 格透明边（挪出去的火舌不被裁掉）。
   - 第一张（闪光）：原来是正圆，拉出长短、间隔都不齐的几个尖；试 24 组，取最不对称的一组
   - 火团：按随帧慢慢换形的噪声错位，圆边变成火舌；细火星线不动（弯了像毛刺）
   - 尾巴：暗红的部分从外往里按竖长的噪声咬掉，剩成块的烟缕；小于 MIN_BIT 格的碎点直接去掉
-随机数按键名取种子，重跑结果不变。重烤原图（tools/pxplane_bake_eyja.py）以后要再跑一次。
+随机数按键名取种子，重跑结果不变。
 
-用法（仓库根目录）：py -3.12 tools/pxp_rag.py [--check]     --check 只比对，不写文件
+用法（仓库根目录）：
+  py -3.12 tools/pxp_rag.py            本地预览：出 pxp_<键>_rg.png 和 data/pxp_ey_rg.json（都在 .gitignore 里）；之后导入一次、重建贴图索引
+  py -3.12 tools/pxp_rag.py --check    预览图和原图还对不对得上，不写文件
+  py -3.12 tools/pxp_rag.py --clean    删掉预览
+  py -3.12 tools/pxp_rag.py --apply    点头以后：顶替同名原图和条目（条目记 "rag": 1，再跑不会打散第二遍；重烤原图以后要再跑一次）
 """
-import argparse, hashlib, io, json, os, re, sys, zlib
+import argparse, glob, hashlib, io, json, os, re, sys, zlib
 
 import numpy as np
 from PIL import Image
@@ -19,6 +24,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "game", "art", "fx", "pxp")
 META = os.path.join(ROOT, "game", "data", "pxp_eyjafjalla.json")
+PREV = os.path.join(ROOT, "game", "data", "pxp_ey_rg.json")
 PRE = "ey_"
 PICK = re.compile(r"^(boom|s1boom|s3boom|ignite)_r(\d+)(_e\d)?_up$")   # 爆团 / 二重咏唱 / 火山 / 点燃，立起层
 PAD = 3
@@ -207,14 +213,33 @@ def write_import(name, tmpl):
     open(dst, "w", encoding="utf-8", newline="\n").write(s)
 
 
+def clean():
+    n = 0
+    for f in glob.glob(os.path.join(ART, "pxp_%s*_rg.png*" % PRE)) + [PREV]:
+        if os.path.exists(f):
+            os.remove(f)
+            n += 1
+    print("删掉预览 %d 个文件" % n)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true")
+    for q in ("--check", "--clean", "--apply"):
+        ap.add_argument(q, action="store_true")
     a = ap.parse_args()
+    if a.clean:
+        clean()
+        return 0
     reg = json.load(open(META, encoding="utf-8"))
-    doc = reg.pop("_doc", None)
+    keys = sorted(k for k in reg if PICK.match(k))
+    if any(reg[k].get("rag") for k in keys):
+        print("已经顶替过 %d / %d 张" % (sum(1 for k in keys if reg[k].get("rag")), len(keys)))
+        keys = [k for k in keys if not reg[k].get("rag")]
+        if not keys:
+            return 0
+    prev = json.load(open(PREV, encoding="utf-8")) if a.check and os.path.exists(PREV) else {}
     bad, old_b, new_b = [], 0, 0
-    for key in sorted(k for k in reg if PICK.match(k)):
+    for key in keys:
         src = os.path.join(ART, "pxp_%s%s.png" % (PRE, key))
         name = "pxp_%s%s_rg.png" % (PRE, key)
         png, m = one(key, reg[key], src)
@@ -222,21 +247,24 @@ def main():
         dst = os.path.join(ART, name)
         if a.check:
             same = os.path.exists(dst) and np.array_equal(np.asarray(Image.open(dst).convert("RGBA")), np.asarray(Image.open(io.BytesIO(png)).convert("RGBA")))
-            if not same or reg.get(key + "_rg") != m:
+            if not same or prev.get(key + "_rg") != m:
                 bad.append(key)
+            continue
+        if a.apply:
+            open(src, "wb").write(png)
+            reg[key] = dict(m, rag=1)
             continue
         open(dst, "wb").write(png)
         write_import(name, src + ".import")
-        reg[key + "_rg"] = m
-    n = sum(1 for k in reg if PICK.match(k))
+        prev[key + "_rg"] = m
+    n = len(keys)
     if a.check:
         print("和原图对得上 %d / %d 张" % (n - len(bad), n), " ".join(bad))
         return 1 if bad else 0
-    reg = {k: reg[k] for k in sorted(reg)}
-    if doc is not None:
-        reg["_doc"] = doc
-    json.dump(reg, open(META, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("%d 张：原图 %.0f KB → 新图 %.0f KB" % (n, old_b / 1024, new_b / 1024))
+    if a.apply:
+        clean()
+    json.dump(reg if a.apply else prev, open(META if a.apply else PREV, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("%s %d 张：原图 %.0f KB → 新图 %.0f KB" % ("顶替" if a.apply else "预览", n, old_b / 1024, new_b / 1024))
     return 0
 
 
