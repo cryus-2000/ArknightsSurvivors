@@ -151,15 +151,20 @@ func _taken(bx: Rect2) -> bool:
 	return false
 
 
-## 离原位最近、又不压别人的位置，记下来。half = 占位半宽，up / down = 圆心上下各占多少；key = 目标的世界坐标。
-## 候选：原位、挡路矩形朝屏幕里的那一侧，以及这几条线上每个挡路矩形的左右（上下）两侧。不按固定步长试：电脑上计时块和右上那行之间
-## 只比一个宝箱宽十几像素，按步长试会时有时无。上一帧的位置便宜 TIDY_STICK 像素，换位置时滑过去，不来回闪
+## 离原位最近、又不压别人的位置，记下来。half = 占位半宽，up / down = 圆心上下各占多少；keys = 这一组目标的世界坐标。
+## 候选：上一帧的位置、原位、挡路矩形朝屏幕里的那一侧，以及这几条线上每个挡路矩形的左右（上下）两侧。不按固定步长试：电脑上计时块和右上那行之间
+## 只比一个宝箱宽十几像素，按步长试会时有时无。上一帧的位置便宜 TIDY_STICK 像素，换位置时滑过去，不来回闪。
+## 一个都放不下：往屏幕里一排一排挪，不弹回原位（弹回去就压在别人身上，下一帧又放得下，看着就是闪）
 const TIDY_STICK := 70.0
 
 
-func _tidy_place(vs: Vector2, key: Vector2, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
+func _tidy_place(vs: Vector2, keys: Array, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
 	var side: bool = absf(e0.x - vs.x / 2.0) / vs.x > absf(e0.y - vs.y / 2.0) / vs.y   # 落在左右边：上下挪
-	var was: Array = _tidy_at.get(key, [])   # [上一帧定的位置, 上一帧画在哪]
+	var was: Array = []   # [上一帧定的位置, 上一帧画在哪]；一组里最近的那个会换人，认得组里任何一个就算同一组
+	for k in keys:
+		if _tidy_at.has(k):
+			was = _tidy_at[k]
+			break
 	var out := e0
 	if _taken(Rect2(e0.x - half, e0.y - up, half * 2.0, up + down)):
 		var ins: Array = Cfg.hud_ins()
@@ -174,6 +179,11 @@ func _tidy_place(vs: Vector2, key: Vector2, e0: Vector2, m: float, half: float, 
 				lines.append(Vector2(e0.x, (r.end.y + up + 1.0) if e0.y < vs.y / 2.0 else (r.position.y - down - 1.0)))
 		lines.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(e0) < (b as Vector2).distance_squared_to(e0))
 		var best := INF
+		if not was.is_empty():
+			var w: Vector2 = was[0]
+			if w.x >= lo.x and w.x <= hi.x and w.y >= lo.y and w.y <= hi.y and not _taken(Rect2(w.x - half, w.y - up, half * 2.0, up + down)):
+				best = w.distance_to(e0) - TIDY_STICK
+				out = w
 		for b in lines:
 			if best < (b as Vector2).distance_to(e0) - TIDY_STICK:
 				break
@@ -193,17 +203,26 @@ func _tidy_place(vs: Vector2, key: Vector2, e0: Vector2, m: float, half: float, 
 				if cost < best and c.x >= lo.x and c.x <= hi.x and c.y >= lo.y and c.y <= hi.y and not _taken(Rect2(c.x - half, c.y - up, half * 2.0, up + down)):
 					best = cost
 					out = c
+		if best == INF:
+			var inw := (Vector2(signf(vs.x / 2.0 - e0.x), 0) if side else Vector2(0, signf(vs.y / 2.0 - e0.y))) * ((half * 2.0 if side else up + down) + 6.0)
+			out = was[0] if not was.is_empty() else e0 + inw
+			for row in range(1, 5):
+				var c: Vector2 = e0 + inw * row
+				if not _taken(Rect2(c.x - half, c.y - up, half * 2.0, up + down)):
+					out = c
+					break
 	_placed.append(Rect2(out.x - half, out.y - up, half * 2.0, up + down))
 	var at := out
 	if not was.is_empty():
 		at = (was[1] as Vector2).lerp(out, 1.0 - exp(-14.0 * g.get_process_delta_time()))
 		if at.distance_to(out) < 1.0:
 			at = out
-	_tidy_now[key] = [out, at]
+	for k in keys:
+		_tidy_now[k] = [out, at]
 	return at
 
 
-## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 个数], …]，按离队长近的先
+## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 这一组的世界坐标], …]，按离队长近的先
 func _tidy_groups(vs: Vector2, ct: Transform2D, pts: Array, m: float, merge: float) -> Array:
 	pts.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(g.ppos) < (b as Vector2).distance_squared_to(g.ppos))
 	var out: Array = []
@@ -212,11 +231,11 @@ func _tidy_groups(vs: Vector2, ct: Transform2D, pts: Array, m: float, merge: flo
 		var hit := false
 		for q in out:
 			if (q[0] as Vector2).distance_to(e) < merge:
-				q[2] += 1
+				q[2].append(p)
 				hit = true
 				break
 		if not hit:
-			out.append([e, p, 1])
+			out.append([e, p, [p]])
 	return out
 
 
@@ -320,9 +339,9 @@ func draw_chest_pointers(vs: Vector2, ct: Transform2D) -> void:
 				cps.append(it.pos)
 		for q in _tidy_groups(vs, ct, cps, 52.0, 130.0):
 			var up: bool = (q[0] as Vector2).y > vs.y / 2
-			var ed: Vector2 = _tidy_place(vs, q[1], q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
+			var ed: Vector2 = _tidy_place(vs, q[2], q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
 			_chest_ptr(ed, ct * (q[1] as Vector2), tx, pulse)
-			UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2] if q[2] > 1 else ""), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
+			UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2].size() if q[2].size() > 1 else ""), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
 		_magnets_tidy(vs, ct, pulse)
 		return
 	var n := 0
@@ -383,10 +402,10 @@ func _magnets_tidy(vs: Vector2, ct: Transform2D, pulse: float) -> void:
 		if not m.dead and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
 			ps.append(m.pos)
 	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0):
-		var ed: Vector2 = _tidy_place(vs, q[1], q[0], 44.0, 34.0, 34.0, 34.0)
+		var ed: Vector2 = _tidy_place(vs, q[2], q[0], 44.0, 34.0, 34.0, 34.0)
 		_magnet_ptr(ed, ct * (q[1] as Vector2), MagnetDraw.tex(), pulse)
-		if q[2] > 1:
-			UI.text(g.hud, g.font, ed + Vector2(8, 24), "×%d" % q[2], 13, Color(0.95, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		if q[2].size() > 1:
+			UI.text(g.hud, g.font, ed + Vector2(8, 24), "×%d" % q[2].size(), 13, Color(0.95, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
 
 func _magnet_ptr(edge: Vector2, sp: Vector2, tx: Texture2D, pulse: float) -> void:
@@ -553,7 +572,7 @@ func _beacons_tidy(vs: Vector2, ct: Transform2D) -> void:
 			continue
 		var e0: Vector2 = _edge(vs, ct * bp, 64.0)
 		var up: bool = e0.y > vs.y / 2
-		_bcn_at[bp] = _tidy_place(vs, bp, e0, 64.0, 44.0, 48.0 if up else 38.0, 38.0 if up else 48.0)
+		_bcn_at[bp] = _tidy_place(vs, [bp], e0, 64.0, 44.0, 48.0 if up else 38.0, 38.0 if up else 48.0)
 
 
 ## 未点燃的灯标在屏幕外：边缘暖金小圈 + 箭头 +「灯标 Nm」（同商人 / 祭坛指示）；
