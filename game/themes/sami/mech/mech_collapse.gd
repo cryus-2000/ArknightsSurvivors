@@ -8,6 +8,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 const MJ := "res://themes/sami/data/mechanics.json"
 const POOL := ["chaos_3", "chaos_4", "chaos_6", "chaos_9"]   # 第 1 条固定 chaos_2，之后从这里等概率抽
 
@@ -192,9 +193,9 @@ func _apply() -> void:
 		km.on_paradigm()
 
 
-## 坍缩值 / 等级 / 范式的占位显示：队长头顶一行小字（正式 HUD 等界面会话）
+## 坍缩值 / 等级 / 范式的占位显示：队长脚下一行小字。指挥台上的坍缩值区打开时（ui/hud_slot，docs/397 §11）不再画
 func draw_ground(_w) -> void:
-	if level <= 0 and value < 1.0:
+	if (level <= 0 and value < 1.0) or Bal.vi("ui/hud_slot", 0) > 0:
 		return
 	var names: Array = []
 	for id in slots:
