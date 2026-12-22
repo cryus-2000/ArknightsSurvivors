@@ -237,7 +237,7 @@ func _spill_free(old: PackedVector2Array, p: Vector2, d: float) -> bool:
 	return true
 
 
-## 一绺沙 / 一片花瓣 n 颗每排几颗：两头细、中间宽。12 颗以内最宽 3，再多最宽 4
+## 一绺沙 n 颗每排几颗：两头细、中间宽。12 颗以内最宽 3，再多最宽 4
 func spill_rows(n: int) -> Array:
 	if n < 6:
 		return [[], [1], [1, 1], [1, 2], [1, 2, 1], [1, 2, 2]][maxi(n, 0)]

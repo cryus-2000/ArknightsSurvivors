@@ -248,22 +248,19 @@ func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array) -> float:
 	return best
 
 
-## 一簇 n 片摆哪（+x 朝外）：小瓣是一小团，8 片一组；大瓣 5 片起窄长、两头收尖，像一整片花瓣。片数再多就往外接，不叠
+## 一簇 n 片摆哪（+x 朝外）：小瓣是一小团，8 片一组；大瓣 5 片起用 BLOB_L：头 6 片窄长、像一整片花瓣，再多就散在两侧和前头，不成排。一组用完往外再接一组，不叠
 const BLOB := [Vector2(0, 0), Vector2(23, 7), Vector2(7, -24), Vector2(-20, 14), Vector2(30, -20), Vector2(4, 30), Vector2(-22, -12), Vector2(27, 30)]
-const BLOB_L := [Vector2(-34, 0), Vector2(-9, -14), Vector2(-7, 15), Vector2(16, -13), Vector2(18, 12), Vector2(42, 2)]
+const BLOB_L := [Vector2(-34, 0), Vector2(-9, -14), Vector2(-7, 15), Vector2(16, -13), Vector2(18, 12), Vector2(42, 2),
+	Vector2(42, -29), Vector2(56, 24), Vector2(4, -39), Vector2(71, -6), Vector2(11, 37), Vector2(-27, -36), Vector2(-15, 43), Vector2(70, -34), Vector2(86, 16),
+	Vector2(32, 53), Vector2(30, -55), Vector2(96, -27), Vector2(75, 41), Vector2(112, 17), Vector2(60, -58), Vector2(-17, -61), Vector2(86, -54), Vector2(3, 69)]
 
 
 func _spots(n: int, big: bool) -> Array:
+	var l: bool = big and n > 4
+	var sh: Array = BLOB_L if l else BLOB
 	var out: Array = []
-	if big and n > 6:
-		var rows: Array = spill_rows(n)
-		for i in rows.size():
-			for j in int(rows[i]):   # 每片错开一两像素，不排成格子
-				out.append(Vector2(-34.0 + 25.0 * float(i) + 2.0 * sin(3.0 * float(i) + 5.0 * float(j)), (float(j) - float(int(rows[i]) - 1) * 0.5) * 28.0 + 2.0 * sin(5.0 * float(i) + 2.0 * float(j))))
-		return out
-	var sh: Array = BLOB_L if big and n > 4 else BLOB
 	for j in n:
-		out.append((sh[j % sh.size()] as Vector2) + Vector2(62.0, 0.0) * float(j / sh.size()))
+		out.append((sh[j % sh.size()] as Vector2) + Vector2(172.0 if l else 76.0, 0.0) * float(j / sh.size()))
 	return out
 
 

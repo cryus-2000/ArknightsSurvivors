@@ -1837,6 +1837,16 @@ func _spill_check() -> int:
 		for n in range(1, 25):   # 簇形排出来的颗数要对
 			if sc.spill_rows(n).reduce(func(x, y): return x + y, 0) != n or (t == "lion" and sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n):
 				bad.append("%d 颗的簇形排错了：%s" % [n, sc.spill_rows(n)])
+		if t == "cresson":   # 一簇花瓣：片数对、两两不叠
+			for n in range(1, 33):
+				for big in [false, true]:
+					var sp: Array = sc._spots(n, big)
+					var nd := INF
+					for i in sp.size():
+						for j in i:
+							nd = minf(nd, (sp[i] as Vector2).distance_to(sp[j]))
+					if sp.size() != n or nd < 22.0:
+						bad.append("一簇 %d 片摆出 %d 片、最近 %.0f（大瓣 %s）" % [n, sp.size(), nd, big])
 		if t in ["khan", "lion"]:
 			g.ebullets.clear()
 			bad.append_array(_twin_spill_check(sc, e))
