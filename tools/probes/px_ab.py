@@ -135,12 +135,25 @@ def main():
         o["ult"] = "1"
         o["n"], o["stride"] = ("400" if o["n"] == "50" else o["n"]), ("3" if o["stride"] == "12" else o["stride"])
         cases = {"u_" + k: [k, "", o["theme"]] for k in o["only"].split(",") if k}
-    for op, sq, _ in cases.values():
+    lost = [k for k in o["only"].split(",") if k and name == "all" and k not in CASES]   # 写错组名 / 一组都没选上时不能悄悄「全过」
+    if lost or not cases:
+        print("没有这一组：" + ",".join(lost) if lost else "没有要比的组（ult 要写 --only=<干员>,…）")
+        return 1
+    if o["quality"] not in ("low", "mid", "high"):   # 画质写错时游戏照缺省跑
+        print("没有这个画质：" + o["quality"])
+        return 1
+    for op, sq, th in cases.values():
         for x in [op] + [y for y in sq.split(",") if y]:   # 名字写错时游戏会悄悄换成水月，比出来是她自己和自己
             if not os.path.exists(os.path.join(ROOT, "game", "data", "characters", x + ".json")):
                 print("没有这名干员：" + x)
                 return 1
+        if not os.path.exists(os.path.join(ROOT, "game", "themes", th, "theme.json")):   # 同上：主题写错会悄悄换成深海
+            print("没有这个主题：" + th)
+            return 1
     if "--snap" in av:
+        if o["oldgame"] and os.path.realpath(o["oldgame"]) == os.path.realpath(os.path.join(gr.common_root(), "build", "_snap", "px_" + name, "game")):
+            print("--oldgame 正是 --snap 要覆盖的那一份，换个名字另存")
+            return 1
         from game_snap import snap
         o["game"] = snap("px_" + name)
     sides = [("old", int(o["old"])), ("new", int(o["new"]))] + ([("old2", int(o["old"]))] if noise else [])

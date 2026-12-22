@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """写死的音名有没有声音（docs/449 §5）：Sfx.play("名字") 遇到没有的名字直接不响、也不报错，
 危机合约狙击手的 "shot" 就这样一直没声。本检查扫 game/scripts 和 game/themes 里 Sfx.play( / Sfx.play_at( 第一个参数写死的名字
-（含同一个文件里 const 起的名字；拿 /root/Sfx 存成 sfx、rsfx 这类局部变量再调的也算；和别的字符串拼起来的不算），两种情况报错：
+（含同一个文件里 const 起的名字；拿 /root/Sfx 存成 sfx、rsfx、sx 这类局部变量再调的也算；和别的字符串拼起来的不算），两种情况报错：
   - game/audio/sfx 里没有这个文件，也不在 sfx.gd 的 ALT（缺文件借近似音）里；
   - 有文件，但不在开局预载（NAMES / OP_SFX），也没有任何地方 ensure 过它。
 
@@ -11,7 +11,7 @@
 import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CALL = re.compile(r"\b\w*[sS]fx\w*\.play(?:_at)?\(")
+CALL = re.compile(r"\b(?:\w*[sS]fx\w*|sx)\.play(?:_at)?\(")
 JOIN = re.compile(r'"[^"]*"\s*\+|\+\s*"[^"]*"')   # 拼出来的名字（"boss_" + k）只写了一半，核不了
 STR = re.compile(r'"([^"]+)"')
 CMP = re.compile(r'(?:==|!=)\s*"[^"]*"|"[^"]*"\s*(?:==|!=)|\.get\([^)]*\)|\[[^\]]*\]')   # 条件里比较的字符串、查表的键不是音名
