@@ -3,14 +3,17 @@ extends Node
 ##   ① 英文模式：原文键 / 路径键 / 模板（填过数的句子）/ 短版查得到；查不到原样返回中文，不出空串、不出裸 key；
 ##   ② 20 名干员 load_def 后：说明类长文本换成英文且没有残留 {$…} 占位；名字（ID）仍是中文，显示时 Loc.s 能译；
 ##   ③ 切回中文：load_def 与 Loc.s 都是原文，和不接本地化时一字不差；
-##   ④ 危机合约（docs/276 §15）：条目、界面句子、强化个体三语都有译文，数字不丢，条目名和说明框放得下。
+##   ④ 危机合约（docs/276 §15）：条目、界面句子、强化个体、Boss 称号三语都有本语言的译文（漏了日 / 韩文会退成英文，也算没译），
+##      数字不丢，条目名和说明框放得下。
 ## 全部通过打印 "L10N TEST failures=0"
 const Loc = preload("res://scripts/core/loc.gd")
+const D = preload("res://scripts/data.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const UI_S = preload("res://scripts/ui.gd")
 const CD = preload("res://scripts/screens/contract_data.gd")
 const CU = preload("res://scripts/screens/contract_ui.gd")
 const ContractScreen = preload("res://scripts/screens/contract_screen.gd")
+const Bossbar = preload("res://scripts/screens/hud_bossbar.gd")
 
 var n := 0
 var fails := 0
@@ -54,18 +57,42 @@ func _has_kana(t: String) -> bool:
 	return false
 
 
-## 危机合约里代码拼数字的句子（screens/contract_screen.gd、hud_bars.gd、run_stats.gd、title.gd）：照实际会出现的样子填好
-const CC_LINES := ["危机合约", "进入合约", "未开放", "最高合约等级", "合约刻度", "未挑战", "不带局外成长", "通关常规难度一次后开放", "危机合约在通关一次常规难度后开放",
-	"通关常规后开放", "最高等级", "水月 · 常驻合约", "水月 · 条目板", "水月全程", "底板固定常规 · 条目 22 条", "上次合约 · 合约等级 31", "9 条条目 · 进入后可沿用或修改",
-	"本主题最佳", "已选合约", "9 条", "不选任何条目也能出发（算一局常规）", "另 15 条（见左侧条目）", "超过 25 级后", "数值类效果按比例减弱", "开始行动", "清空",
-	"带 Ⅱ 级通关后解锁", "合约完成", "行动失败", "新纪录", "不计入纪录", "此前最高 31", "本主题最高 31", "本主题首个纪录", "已处理合约 9 条", "点格子看详情",
-	"剩余生命", "总用时", "通关日期", "本局贡献", "占比", "参与击杀", "再次作战", "我的纪录", "暂无通关纪录", "全服排行在 B站版",
-	"限时击破 · 剩余 2:59", "最终 Boss 登场后 3:00 内未击破"]
-## 译文和原文同形的日文
+## 当前外文有没有真译出来：漏了日 / 韩文会退到英文，要看有没有本语言的字
+func _own(t: String) -> bool:
+	if Loc.ja():
+		return _has_kana(t) or _has_cjk(t)
+	return not _has_cjk(t) and (not Loc.ko() or _has_hangul(t))
+
+
+## 脚本里带汉字的句子（注释、打印的行不算），占位填好。%s 填拉丁字母：填「水月」的话译出来自带本语言的字，漏译就看不出来了
+func _script_lines(path: String) -> Array:
+	var lit := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"|#.*$")
+	var log_line := RegEx.create_from_string("^[^#]*\\b(print|prints|printerr|push_warning|push_error|assert)\\(")
+	var out := []
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if log_line.search(line) != null:
+			continue
+		for m in lit.search_all(line):
+			var z := m.get_string(1).c_unescape().replace("%s", "Q").replace("%d", "37")
+			if _has_cjk(z) and not out.has(z):
+				out.append(z)
+	return out
+
+
+## 危机合约写在别的脚本里的句子（title.gd、title_jelly_menu.gd、hud_bars.gd、run_stats.gd），拼数字的照实际会出现的样子填好。
+## 合约界面自己的句子从 contract_screen.gd 里现取，条目 / 组名 / 行动名从 contract_data.gd 取，都不手抄
+const CC_LINES := ["危机合约在通关一次常规难度后开放", "危机合约", "最高等级", "通关常规后开放",
+	"限时击破 · 剩余 2:59", "限时击破", "最终 Boss 登场后 3:00 内未击破"]
+## 同一个中文在别处另有意思、或没有汉字查不了表的，用路径键（Loc.k）
+const CC_KEYS := ["contract.count", "contract.close", "contract.permanent", "contract.boss", "contract.menu"]
+## 日文：译文和原文同形；没有假名也没有汉字（日服就写 Dr.）
 const CC_JA_SAME := ["源石残留"]
+const CC_JA_LATIN := ["博"]
 
 func _contract_check(tag: String) -> void:
-	var zhs: Array = CC_LINES.duplicate()
+	var zhs: Array = _script_lines("res://scripts/screens/contract_screen.gd")
+	ok(zhs.size() >= 60, "%s合约界面脚本里只取到 %d 句（取字规则失灵）" % [tag, zhs.size()])
+	zhs.append_array(CC_LINES)
 	for g in CD.GROUPS:
 		if _has_cjk(g):
 			zhs.append(g)
@@ -74,11 +101,19 @@ func _contract_check(tag: String) -> void:
 		for e in CD.entries(th) + CD.SHELVED:
 			zhs.append_array([e.name, e.short])
 			zhs.append_array(e.fx)
+	for id in D.ENEMIES:   # 图鉴、血条、结算都拿中文原文查，不走 enemy.* 路径键
+		var full := str(D.ENEMIES[id].name)
+		if str(id).ends_with("_adv"):
+			zhs.append_array([full, str(D.ENEMIES[id].gallery)])
+		var title: String = Bossbar.split_name(full)[1]
+		if title != "":
+			zhs.append(title)
 	var num := RegEx.create_from_string("[0-9]+")
 	var bad := []
 	for z in zhs:
 		var t := Loc.s(z)
-		if (t == z and not (Loc.ja() and CC_JA_SAME.has(z))) or (not Loc.ja() and _has_cjk(t)) or t.contains("%d") or t.contains("%s"):
+		var own := _own(t) or (Loc.ja() and CC_JA_LATIN.has(z))
+		if (t == z and not (Loc.ja() and CC_JA_SAME.has(z))) or not own or t.contains("%d") or t.contains("%s") or t.count("Q") != z.count("Q"):
 			bad.append("%s → %s" % [z, t])
 			continue
 		var left: Array = num.search_all(t).map(func(m): return m.get_string())
@@ -87,17 +122,18 @@ func _contract_check(tag: String) -> void:
 				bad.append("数字 %s 丢了：%s → %s" % [m.get_string(), z, t])
 			left.erase(m.get_string())
 	ok(bad.is_empty(), "%s合约文字 %d 条里有 %d 条没译好：%s" % [tag, zhs.size(), bad.size(), "；".join(bad.slice(0, 4))])
-	for id in ["slider", "spitter", "runner", "floater", "reaper", "founder", "tracer", "nest"]:
-		for f in ["name", "gallery"]:
-			var t := Loc.k("enemy.%s_adv.%s" % [id, f], "")
-			ok(t != "" and (_has_kana(t) if Loc.ja() else not _has_cjk(t)), "%s强化个体 %s_adv.%s → %s" % [tag, id, f, t.left(40)])
+	for key in CC_KEYS:
+		var t := Loc.k(key, "")
+		ok(t != "" and _own(t) and (key != "contract.count" or t.contains("%d")), "%s路径键 %s → %s" % [tag, key, t])
 	# 条目名 82 宽：12 号一行或两行放得下；说明框 176 × 258：最多缩到 11 号
 	var sc = ContractScreen.new()
 	sc.font = load("res://fonts/ui.ttf")
 	var wide := []
 	for th in CD.THEMES:
 		for e in CD.entries(th):
-			var nm: String = sc._short(e)
+			var nm: String = sc._short(e)   # contract.<条目>.short 路径键优先，漏了日 / 韩文会退成英文短名
+			if not _own(nm):
+				wide.append("%s 的短名没译：%s" % [e.name, nm])
 			if CU.line_w(sc.font, nm, 12) > 82.0:
 				var ls: Array = UI_S._wrap_lines(sc.font, nm, 12, 82.0)
 				if ls.size() != 2 or CU.line_w(sc.font, ls[0], 12) > 82.0 or CU.line_w(sc.font, ls[1], 12) > 82.0:
@@ -109,7 +145,7 @@ func _contract_check(tag: String) -> void:
 			if h > 258.0:
 				wide.append("%s 说明 %d 高" % [nm, h])
 	sc.free()
-	ok(wide.is_empty(), "%s合约条目放不下：%s" % [tag, "；".join(wide)])
+	ok(wide.is_empty(), "%s合约条目短名漏译或放不下：%s" % [tag, "；".join(wide)])
 
 
 func _texts(node, field: String, out: Array) -> void:
