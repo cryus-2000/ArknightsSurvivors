@@ -96,6 +96,8 @@ var groves: Array = []     # 冰藤环生 {l: [[位置, 第几圈, 随机数]…
 
 var beams: Array = []      # 注视落下那一下的余光 [脚下, 长, 出生 t]
 
+var glare: Array = []      # 这一帧的目光 [脚下, 长, 多亮, 时刻]，它身前那一段晚点画
+
 var river := {}            # 冰藤蔓行 {t0, vines, top}
 
 var wave := {}             # 雪浪 {t0, o, a, r, end, lv, l: [[朝向, 第几段, 出生 t, 随机数]…]}
@@ -301,7 +303,7 @@ func _chase(v: Vine, to: Vector2) -> bool:
 
 func _bits(fx, p: Vector2, n: int, cell: String, spd: float, up := 1.0) -> void:
 	for i in n:
-		if chips.size() >= 150:
+		if chips.size() >= 170:
 			return
 		var a: float = fx.rng.randf() * TAU
 		chips.append([p, Vector2(cos(a) * spd * fx.rng.randf_range(0.35, 1.0), sin(a) * spd * 0.35 - up * fx.rng.randf_range(130.0, 280.0)), g.t, cell, fx.rng.randi() % 8])
@@ -315,12 +317,13 @@ func _snap_vine(fx, v: Vine) -> void:
 
 ## 冰凌砸进雪里就碎：白的硬爆、冰碴、雪块，留一团雾（原作【冰凌】）
 func _land(fx, p: Vector2, small: bool) -> void:
-	if hits.size() < 24:
+	var many: bool = hits.size() >= 10   # 叹息那样一齐落几十根：每根都炸，但少崩几块，别让头几根把数占满
+	if hits.size() < 80:
 		hits.append([p, g.t])
-	if mists.size() < 28:
+	if mists.size() < 80:
 		mists.append([p + Vector2(0, 4), g.t + 0.04, _h(p) % 2 == 0])
-	_bits(fx, p, 4 if small else 6, "chip", 150.0)
-	_bits(fx, p, 2 if small else 3, "lump", 90.0, 0.8)
+	_bits(fx, p, 1 if many else (4 if small else 6), "chip", 150.0)
+	_bits(fx, p, 1 if many else (2 if small else 3), "lump", 90.0, 0.8)
 	if g.t - kick_t > 0.05:
 		kick_t = g.t
 		g.world.kick(Vector2(0.3, 1.0), 1, 0.07)
@@ -421,12 +424,11 @@ func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
 		"antler":
 			_antler(fx, w, cv, t, k)
 			return true
-		"gaze":
-			fx.wpal = WP
-			fx._area_warn(w, cv, t, "line", k, sd, g.t, float(t.len))
-			fx.wpal = 0
-			w.tb_flush()
-			_gaze(t.pos, float(t.len), clampf(k * 3.0, 0.0, 1.0) * (0.45 + 0.3 * k))
+		"gaze":   # 目光先淡淡落下来，越来越亮；两边毛边是判定
+			t["mark_rim"] = false
+			_lane(fx, w, cv, t, k, sd, float(t.wid))
+			glare = [t.pos, float(t.len), 0.16 + 0.44 * k * k, g.t]
+			_gaze(w, {}, glare)
 			look_t = maxf(look_t, g.t - 0.2)
 			return true
 		"wave", "breath":   # 伤害由雪浪、寒风自己算，预警登记的是 0 伤害；画面照伤人的画
@@ -444,7 +446,7 @@ func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
 			fx.wpal = 0
 			return true
 		"aval":
-			_lane(fx, w, cv, t, k, sd)
+			_lane(fx, w, cv, t, k, sd, float(t.wid) + 6.0)   # 判定是整条道（will.gd _tick_aval 看 x0–x1），预警登记时两侧各缩了 6
 			return true
 	return false
 
@@ -467,9 +469,8 @@ func _edges(fx, cv, t: Dictionary, k: float, sd: int, at: Callable) -> void:
 	fx.wpal = 0
 
 
-## 雪崩的一条道：实底从北往南铺开
-func _lane(fx, w, cv, t: Dictionary, k: float, sd: int) -> void:
-	var hw: float = float(t.wid) + 6.0   # 判定是整条道（will.gd _tick_aval 看 x0–x1），预警登记时两侧各缩了 6
+## 从北往南的一条宽道（雪崩、注视）：实底从北往南铺开，hw = 半宽
+func _lane(fx, w, cv, t: Dictionary, k: float, sd: int, hw: float) -> void:
 	var L: float = float(t.len)
 	if not t.has("wf"):
 		t["wf"] = Fill.new()
@@ -511,14 +512,26 @@ func _antler(fx, w, cv, t: Dictionary, k: float) -> void:
 	_put(t.wv)
 
 
-## 冷光从本体脚下往南铺一道，里头的雪粒停住不落
-func _gaze(p: Vector2, ln: float, a: float) -> void:
+## 目光（注视）：从两只眼睛里落下来的冷光，往下越来越宽，落到地上就是判定那么宽。q = [脚下, 长, 多亮, 时刻]；
+## e 空 = 只画地上那一段（压在单位底下），不空 = 只画从眼睛到地上那一段（压在它身前）
+func _gaze(w, e: Dictionary, q: Array) -> void:
 	var c: Array = CELLS.gaze
-	var y := 0.0
-	while y < ln:
-		var h: float = minf(float(c[3]), (ln - y) / PX)
-		g.wcv.draw_texture_rect_region(tx, Rect2((Vector2(p.x, p.y + y) / PX).floor() * PX - Vector2(c[2], 0), Vector2(c[2], h) * PX), Rect2(c[0], c[1], c[2], h), Color(1, 1, 1, a))
-		y += float(c[3]) * PX
+	var x: float = roundf(q[0].x / PX)
+	var yg: float = roundf(q[0].y / PX) + 62.0   # 到这里已经和道一样宽
+	if e.is_empty():
+		var ye: float = roundf((q[0].y + q[1]) / PX)
+		var y: float = yg
+		while y < ye:
+			var hh: float = minf(float(c[3]), ye - y)
+			g.wcv.draw_texture_rect_region(tx, Rect2(Vector2(x - c[2] * 0.5, y) * PX, Vector2(c[2], hh) * PX), Rect2(c[0], c[1], c[2], hh), Color(1, 1, 1, q[2]))
+			y += hh
+		return
+	var ey: Vector2 = ((_feet(e) + w._eoff(e) + Vector2(signf(float(e.fx) + 0.01) * (EYES[0].x + EYES[1].x) * 0.5, EYES[0].y)) / PX).round()
+	var n: int = int((yg - ey.y) / 2.0)
+	for i in n:
+		var u: float = (float(i) + 0.5) / float(n)
+		var ww: float = roundf(lerpf(24.0, float(c[2]), u) * 0.5) * 2.0
+		g.wcv.draw_texture_rect_region(tx, Rect2(Vector2(roundf(lerpf(ey.x, x, u)) - ww * 0.5, yg - 2.0 * float(n - i)) * PX, Vector2(ww, 2.0) * PX), Rect2(c[0], c[1] + (i % 16) * 2, c[2], 2.0), Color(1, 1, 1, q[2] * (0.85 + 0.15 * u)))
 
 
 ## ---- 自然涌动：藤从场外窜过来，缠住那名队友；挣开（或时候到）就断
@@ -1148,10 +1161,11 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 		_wind(e, now, false)
 	var keep: Array = []
 	for b in beams:
-		var u: float = (now - float(b[2])) / 0.28
+		var u: float = (now - float(b[2])) / 0.42
 		if u < 1.0:
 			keep.append(b)
-			_gaze(b[0], b[1], 1.0 if u < 0.25 else 1.0 - u)
+			glare = [b[0], b[1], 1.0 if u < 0.3 else (1.0 - u) / 0.7, now]
+			_gaze(w, {}, glare)
 	beams = keep
 
 
@@ -1169,6 +1183,8 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 	if not e.is_empty():
 		_wind(e, now, true)
 		_acts(fx, e, now)
+		if not glare.is_empty() and float(glare[3]) == now:
+			_gaze(w, e, glare)
 		_eyes(w, e, now)
 	_spears()
 	_bursts(now)

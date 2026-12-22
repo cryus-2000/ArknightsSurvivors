@@ -820,7 +820,7 @@ def gaze(_i):
     for i in range(w):
         u = abs((i + 0.5) / w * 2 - 1)
         v = 1.0 - max(0.0, (u - 0.30) / 0.70) ** 1.3 + col[i]
-        a = 0 if v < 0.16 else 60 if v < 0.45 else 104 if v < 0.8 else 150
+        a = 0 if v < 0.16 else 64 if v < 0.45 else 122 if v < 0.8 else 180
         im[:, i] = (232, 246, 255, a) if a else (0, 0, 0, 0)
     for k in range(26):                                     # 光里停住的雪粒
         i, j = int(rng.integers(12, w - 12)), int(rng.integers(0, h))
