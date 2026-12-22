@@ -248,12 +248,30 @@ func _open_dir(c: Vector2, a: float, r: float, v: float, used: Array) -> float:
 	return best
 
 
-## 从一点旋出去的几簇：dirs 各簇朝向，每簇是一小团（不排成环、不排成一条臂），径向偏 35° 出去再卷回来；sw = 打旋方向
-const BLOB := [Vector2(0, 0), Vector2(23, 7), Vector2(7, -24), Vector2(-20, 14), Vector2(30, -20), Vector2(4, 30)]
-const BLOB_L := [Vector2(-34, 0), Vector2(-9, -14), Vector2(-7, 15), Vector2(16, -13), Vector2(18, 12), Vector2(42, 2)]   # 一簇 5–6 片大瓣：窄长、尖朝外，像一整片花瓣
+## 一簇 n 片摆哪（+x 朝外）：小瓣是一小团，8 片一组；大瓣 5 片起窄长、两头收尖，像一整片花瓣。片数再多就往外接，不叠
+const BLOB := [Vector2(0, 0), Vector2(23, 7), Vector2(7, -24), Vector2(-20, 14), Vector2(30, -20), Vector2(4, 30), Vector2(-22, -12), Vector2(27, 30)]
+const BLOB_L := [Vector2(-34, 0), Vector2(-9, -14), Vector2(-7, 15), Vector2(16, -13), Vector2(18, 12), Vector2(42, 2)]
 
 
-func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: float, r1: float, v0: float, v1: float, tier: int, stay: float, sw: float) -> void:
+func _spots(n: int, big: bool) -> Array:
+	var out: Array = []
+	if big and n > 6:
+		var rows: Array = spill_rows(n)
+		for i in rows.size():
+			for j in int(rows[i]):   # 每片错开一两像素，不排成格子
+				out.append(Vector2(-34.0 + 25.0 * float(i) + 2.0 * sin(3.0 * float(i) + 5.0 * float(j)), (float(j) - float(int(rows[i]) - 1) * 0.5) * 28.0 + 2.0 * sin(5.0 * float(i) + 2.0 * float(j))))
+		return out
+	var sh: Array = BLOB_L if big and n > 4 else BLOB
+	for j in n:
+		out.append((sh[j % sh.size()] as Vector2) + Vector2(62.0, 0.0) * float(j / sh.size()))
+	return out
+
+
+## 从一点旋出去的几簇：dirs 各簇朝向，每簇是一小团（不排成环、不排成一条臂），径向偏 35° 出去再卷回来；sw = 打旋方向。
+## 刚开时几簇挨得近，飞开 0.5–1 秒后簇间空 80。返回各簇实际开出去的朝向（_open_dir 会换）
+func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: float, r1: float, v0: float, v1: float, tier: int, stay: float, sw: float) -> Array:
+	if not spill_on(e):
+		return []
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var bs: float = 1.3 if tier >= 2 else 1.0   # 2 档的瓣大，放疏了才看得出一瓣一瓣
 	var used: Array = []
@@ -265,29 +283,42 @@ func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: 
 		if c == e.pos:
 			cc += Vector2.from_angle(a) * BODY_UP * maxf(0.0, -sin(a))   # 朝上开的再往外挪，让开身子
 		var v: float = rng.randf_range(v0, v1)
-		var sh: Array = BLOB_L if tier >= 2 and cnt > 4 else BLOB
-		for j in cnt:
-			var q: Vector2 = cc + ((sh[j % sh.size()] as Vector2).rotated(a) + Vector2.from_angle(a) * 34.0 * float(j / sh.size())) * bs
+		for s in _spots(cnt, tier >= 2):
+			var q: Vector2 = cc + (s as Vector2).rotated(a) * bs
 			if _off_boss(e, q):
 				spill(e, mv, q, a + sw * 0.6 + rng.randf_range(-0.12, 0.12), v * rng.randf_range(0.9, 1.1), tier, stay, {"turn": -sw * 0.9, "turn_until": SPILL_HOLD + 0.8})
+	return used
+
+
+## 三跳第二层朝哪开：第一层（ds = 实际开出去的朝向）相邻两簇之间的空当，窄的正中一处、宽的两处。
+## 不往最外那簇的外侧开：那边贴着圈边，花瓣大多飞出圈。第一层只开出 1 簇时放在它朝场内（ina）的那一侧
+func _between(ds: Array, ina: float) -> Array:
+	var rs: Array = ds.map(func(a): return angle_difference(ina, float(a)))
+	rs.sort()
+	var out: Array = []
+	for i in rs.size() - 1:
+		var w: float = float(rs[i + 1]) - float(rs[i])
+		var m: int = maxi(1, int(w / 0.72))   # 一层里相邻两簇至少隔 0.72 弧度，离第一层的簇至少一半
+		for j in m:
+			out.append(ina + float(rs[i]) + w * (float(j) + 0.5) / float(m))
+	if out.is_empty():
+		out.append(ina + (float(rs[0]) + (0.87 if float(rs[0]) < 0.0 else -0.87) if not rs.is_empty() else 0.0))
+	return out
 
 
 ## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
 ## tri = 三跳的第 3 次落地，0.6 秒后再开一层：从第一层的空当里出，等第一层飞开再接上，看得清是两层
 func _land_spill(e: Dictionary, tri: bool) -> void:
+	if not spill_on(e):
+		return
+	e["land_n"] = int(e.get("land_n", 0)) + 1
 	var p: Vector2 = e.pos
 	var dense: bool = e.get("echo", false) or act_i(e) >= 2
 	var ina: float = (center(e) - p).angle()
 	var sw: float = 1.0 if int(e.ord_i) % 2 == 0 else -1.0
-	var d1: Array = spill_dirs(p, ina, 1.9, 4, 0.87)
-	_bloom_out(e, "落击", p, d1, spill_n(e, 14), 126.0, 156.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)   # 簇心这么远，簇里最靠内的一片刚好在 CLEAR_R 外
+	var d1: Array = _bloom_out(e, "落击", p, spill_dirs(p, ina, 1.9, 4, 0.87), spill_n(e, 14), 126.0, 156.0, 95.0, 145.0, 2, 1.6 if dense else 2.2, sw)   # 簇心这么远，簇里最靠内的一片刚好在 CLEAR_R 外
 	if tri:
-		later(e, 0.6, func():
-			d1.sort()
-			var d2: Array = [float(d1[0]) - 0.5]   # 第一层每两簇的正中，加上最边上那簇的外侧
-			for i in d1.size() - 1:
-				d2.append((float(d1[i]) + float(d1[i + 1])) * 0.5)
-			_bloom_out(e, "三跳", p, d2.map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, -sw))
+		later(e, 0.6, func(): _bloom_out(e, "三跳", p, _between(d1, ina).map(func(a): return spill_aside(p, float(a))), spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, -sw))
 	if dense:
 		return
 	var pp: Vector2 = e.prev_pos
@@ -306,6 +337,8 @@ func _mark(e: Dictionary, pts: Array, dur: float) -> void:
 ## 双击：线结算时每侧 2–3 簇花瓣剥开、再卷回顺线飞；一幕瞄队长那条 0.8 秒后回声一次（换到空着的位置，先留印，反向打旋）。
 ## 两条线常常只差十来度（队友就在队长旁边）：瞄队友那条离队长 <220 时只往背着队长的一侧剥，不然队长从自己那条线往外跑，正好穿过它的花瓣
 func _double_spill(e: Dictionary, ww: Dictionary, lead_line: bool) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var echo: bool = e.get("echo", false)
 	var a: float = float(ww.ang)
@@ -322,20 +355,24 @@ func _double_spill(e: Dictionary, ww: Dictionary, lead_line: bool) -> void:
 	if echo or act_i(e) != 0 or not lead_line:
 		return
 	var pts: Array = spill_line(ps, p1, spill_n(e, 16), 26.0, [1.0, -1.0], 0.5 / 3.0)
-	_mark(e, pts.map(func(q): return [q[0], float(q[2]) - float(q[1]) * 0.5]), 0.8)
+	_mark(e, pts.map(func(q): return [q[0], float(q[2]) + PI + float(q[1]) * 0.9]), 0.8)   # 花印朝着花要飞的方向（同 _petal：base + s × 0.9）
 	later(e, 0.8, func():
 		for q in pts:
 			_petal(e, "双击·回声", q[0], float(q[2]) + PI, float(q[1]), rng.randf_range(90.0, 115.0), 1, 2.2))
 
 
-## 回荡：环带推过去，身后每隔约 80 留一簇，慢速切向打旋；簇心离队长 ≥120、离前面的簇 ≥120
+## 回荡：环带推过去，身后每隔约 80 留一簇，慢速切向打旋；簇心离队长 ≥120，离这道的别的簇 ≥170（簇间空 80；实在找不到才放宽到 120）。
+## 从 Boss 脚下推的那道，头一簇的地方贴着它自己、开不了：从第 2 簇开始（b.sk0 = 1），颗数全分给后 5 簇
 func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
-	var k: int = int(b.get("sk", 0))
+	if not spill_on(e):
+		return
+	var k0: int = int(b.get("sk0", 0))
+	var k: int = int(b.get("sk", k0))
 	if k >= 6 or fr < 130.0 + 80.0 * float(k):
 		return
 	b["sk"] = k + 1
 	var tot: int = spill_n(e, int(b.sn))
-	var cnt: int = tot / 6 + (1 if k < tot % 6 else 0)
+	var cnt: int = tot / (6 - k0) + (1 if k - k0 < tot % (6 - k0) else 0)
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var got: Array = b.get("sp", [])
 	var r: float = fr - 45.0
@@ -343,44 +380,55 @@ func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
 	for t in 40:
 		var a: float = rng.randf() * TAU
 		var c: Vector2 = (b.c as Vector2) + Vector2.from_angle(a) * r
-		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or not _off_boss(e, c, 30.0) or got.any(func(x): return (x as Vector2).distance_to(c) < 120.0) or (t < 30 and _crowd(old, c, Vector2.ZERO) > 0):
+		if not spill_in(c, 60.0) or c.distance_to(g.ppos) < 120.0 or not _off_boss(e, c, 40.0) or got.any(func(x): return (x as Vector2).distance_to(c) < (170.0 if t < 30 else 120.0)) or (t < 30 and _crowd(old, c, Vector2.ZERO) > 0):
 			continue
 		got.append(c)
 		var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
 		var v: float = rng.randf_range(48.0, 68.0)
-		for j in cnt:
-			spill(e, "回荡", c + (BLOB[j % BLOB.size()] as Vector2).rotated(a), a + sw * (PI * 0.5) + rng.randf_range(-0.15, 0.15), v * rng.randf_range(0.9, 1.1), 1, 2.2, {"turn": sw * 0.9, "turn_until": 1.8})
+		for s in _spots(cnt, false):
+			spill(e, "回荡", c + (s as Vector2).rotated(a), a + sw * (PI * 0.5) + rng.randf_range(-0.15, 0.15), v * rng.randf_range(0.9, 1.1), 1, 2.2, {"turn": sw * 0.9, "turn_until": 1.8})
 		break
 	b["sp"] = got
 
 
 ## 播种 / 播种·环：一圈落下，花瓣从圈沿旋着飘出去
 func _sow_spill(e: Dictionary, mv: String, c: Vector2, n: int, nc: int, stay: float) -> void:
+	if not spill_on(e):
+		return
 	var sw: float = 1.0 if g.rng_enemy.randf() < 0.5 else -1.0
 	_bloom_out(e, mv, c, spill_dirs(c, (center(e) - c).angle(), 2.4, nc, 1.6), spill_n(e, n), 38.0, 52.0, 92.0, 128.0, 1, stay, sw)
 
 
-## 阖眼那段（起手到爆开后 2.6 秒）稳定场是队长躲的地方：余波花瓣碰到开着的场（r170）就散（docs/448 §8.1「不堵路」）。
-## 回荡段的场一直轮流开着、不是躲招用的，不挡。顺带清掉开完的花印
+## 队长躲招站的地方，余波花瓣一进去就散（docs/448 §8.1「不堵路」）：阖眼那段（起手到爆开后 2.6 秒）是开着的稳定场（r170），
+## 无之花是瓣间（起手到最后一片凋落）。回荡段的场一直轮流开着、不是躲招用的，不挡。顺带清掉开完的花印
 func _tick_spill(e: Dictionary) -> void:
 	if e.has("spill_marks"):
 		e.spill_marks = (e.spill_marks as Array).filter(func(m): return g.t < float(m.t1) + 0.3)
-	if spill_x(e) <= 0.0 or g.t > float(e.get("eye_t", -1.0)):
+	if not spill_on(e):
 		return
-	var fs: Array = []
-	for d in e.get("devs", []):
-		if float(d.field) > g.t:
-			fs.append(d.pos)
-	if fs.is_empty():
-		return
-	var fr: float = _fk(e, "field_r", 170.0)
-	for b in g.ebullets:
-		if b.life > 0.0 and b.has("spill") and int(b.get("source_id", -1)) == int(e.id):
-			for q in fs:
-				if (b.pos as Vector2).distance_squared_to(q) < fr * fr:
-					b.life = 0.0
-					b["_die"] = "expire"
-					break
+	if g.t <= float(e.get("eye_t", -1.0)):
+		var fs: Array = e.get("devs", []).filter(func(d): return float(d.field) > g.t)
+		var fr: float = _fk(e, "field_r", 170.0)
+		if not fs.is_empty():
+			spill_clear(func(b): return fs.any(func(d): return (b.pos as Vector2).distance_squared_to(d.pos) < fr * fr))
+	var fl = e.get("fl_lane")
+	if fl is Dictionary:
+		if g.t > float(fl.until):
+			e.erase("fl_lane")
+		else:
+			spill_clear(func(b): return _in_lane(fl, b.pos))
+
+
+## 无之花的瓣间：离花心 410（最长的一片）以内、不在任何一片扇区里。fl = {c 花心, ps [[中线角, 半角, 半径], …], until 最后一片凋落}
+func _in_lane(fl: Dictionary, p: Vector2) -> bool:
+	var d: Vector2 = p - (fl.c as Vector2)
+	var r: float = d.length()
+	return r < 410.0 and not (fl.ps as Array).any(func(x): return r < float(x[2]) and absf(angle_difference(float(x[0]), d.angle())) < float(x[1]))
+
+
+## 落击 / 三跳不走招表，按落地次数记把
+func spill_batch(e: Dictionary, mv: String) -> int:
+	return int(e.get("land_n", 0)) if mv.begins_with("落击") or mv == "三跳" else super(e, mv)
 
 
 ## ---- 设施
@@ -469,6 +517,9 @@ func on_lethal(e: Dictionary) -> bool:
 	# 二次复核 cresson:F6：撤掉本 Boss 还没结算的落击 / 闪现落击圈（复活后落点重排，Boss 不会落到那里；原来倒地 3 秒里照样在空点落击）
 	g.warns = g.warns.filter(func(w): return not (is_same(w.owner, e) and not w.get("done", false) and str(w.get("mv", "")) in ["落击", "闪现落击"]))
 	e["tomb"] = {"pos": e.pos, "next": g.t + 4.5}
+	# 倒下的 3 秒里没人推进它的弹：还没出发的花瓣会定在原地扣血，散掉；要回声的花印也撤（延时队列上面清了，花不会来）
+	spill_clear(func(b): return int(b.get("source_id", -1)) == int(e.id) and float(b.hold) > 0.0)
+	e.erase("spill_marks")
 	return true
 
 
@@ -636,7 +687,7 @@ func _bloom(e: Dictionary, p: Vector2, nm: String) -> void:
 	w_circle(e, p, 60.0, 0.9, 0.0, nm, {"lock": nm != "", "fx": "echo_core", "mv": "回荡"})
 	if not e.has("bands"):
 		e["bands"] = []
-	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false, "sn": 36 if nm != "" else 30})   # sn：余波颗数（第一道 / 回声，docs/448 §8.2）
+	e.bands.append({"c": p, "t0": g.t + 0.9, "gaps": gaps, "hit": false, "sn": 36 if nm != "" else 30, "sk0": 1 if p.distance_to(e.pos) < 130.0 else 0})   # sn：余波颗数（第一道 / 回声，docs/448 §8.2）；sk0：从第几簇起（_band_spill）
 
 
 func _band_front(b: Dictionary) -> float:
@@ -792,9 +843,15 @@ func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var tmp = rs[i]
 		rs[i] = rs[j]
 		rs[j] = tmp
+	var ps: Array = []
+	var last := 0.0
 	for k in angs.size():
 		var w := w_cone(e, float(angs[k]), float(halfs[k]), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
+		ps.append([float(angs[k]), float(halfs[k]), float(rs[k])])
+		last = maxf(last, float(w.dur))   # 难度会拉长预警，按实际时长记
+	if spill_x(e) > 0.0:
+		e["fl_lane"] = {"c": e.pos, "ps": ps, "until": g.t + last}   # 瓣间是队长躲的路，余波不进（_tick_spill）
 	return 2.4
 
 

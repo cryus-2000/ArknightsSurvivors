@@ -177,6 +177,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if _khan(e):
 		_director(e, c, m)
 		_tick_river(e, c, dt)
+		_tick_ride(e)
 	_tick_trail(e)
 	_tick_hourglass(e)
 	if e.has("ult") or e.get("duel_lock", 0.0) > g.t:
@@ -370,7 +371,7 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 			c.combo_i = int(c.combo_i) + 1
 			if int(c.combo_i) % 2 == 1:   # 12-03 §16.7：日晷删（路加区域第 3 招），「影下冲阵」改王令 + 冲阵
 				_dir_mark(c, m, "王令", 10.0, _edict(m, Vector2.ZERO, -1.0))   # −1：这里不出时砂（docs/448 §8.1「不堵路」）
-				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, 0.0))
+				later(e, 1.5, func(): _cavalry(e, Vector2.ZERO, -1.0))
 				_dir_mark(c, e, "可汗冲阵", 12.0, 1.5 + 1.4)   # 冲阵 1.5 秒后起手（_cavalry 占 1.4）
 				_quiet_both(e, 1.5 + 1.0 + BG_QUIET)   # 冲阵 1.5 秒后起手、预警 1.0 结算
 			else:
@@ -609,7 +610,7 @@ const SAND_L := {"bshape": "orb", "bR": 8.5, "acc": -60.0, "vmin": 130.0}
 ## 排距按弹画出来的大小给（_sand_st），不叠成一堆
 func _sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, v: float, hold: float, o := {}) -> void:
 	var rng: RandomNumberGenerator = g.rng_enemy
-	var rows: Array = _sand_rows(n)
+	var rows: Array = spill_rows(n)
 	var st: float = _sand_st(tier)
 	var u := Vector2.from_angle(a)
 	for i in rows.size():
@@ -624,21 +625,11 @@ func _sand_st(tier: int) -> float:
 	return 36.0 if tier >= 2 else 27.0
 
 
-## 一绺 n 颗每排几颗：12 颗以内最宽 3，再多最宽 4，都是 4–8 排
-func _sand_rows(n: int) -> Array:
-	if n < 6:
-		return [[], [1], [1, 1], [1, 2], [1, 2, 1], [1, 2, 2]][maxi(n, 0)]
-	var m: int = 3 if n <= 12 else 4
-	var rows: Array = [1, 2]
-	for k in (n - 6) / m:
-		rows.append(m)
-	rows.append_array([[2, 1], [2, 1, 1], [2, 2, 1], [3, 2, 1]][(n - 6) % m])
-	return rows
-
-
 ## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），沙在鞭梢经过时起。
 ## 躲这招就是往扇外直跑，常常一跑就贴到圈边：会在这条路上扫到他的位置不出沙（_sand_meets）
 func _sweep_spill(e: Dictionary, ww: Dictionary) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var h: float = float(ww.half)
 	var n: int = spill_n(e, 20)
@@ -684,7 +675,9 @@ func _tip_counts(e: Dictionary, pts: Array) -> Array:
 
 
 func _tip_spill(e: Dictionary, p: Vector2, ang: float, n: int) -> void:
-	var tk: Vector2 = center(e) - p
+	if not spill_on(e):
+		return
+	var tk: Vector2 = (e.pos as Vector2) - p
 	var da: float = angle_difference(tk.angle(), ang)
 	var need: float = asin(minf(1.0, 125.0 / maxf(125.0, tk.length())))
 	if absf(da) < need:   # 回收的方向冲着哈兰：偏开一点，从他身边过，不糊在他身上
@@ -695,6 +688,8 @@ func _tip_spill(e: Dictionary, p: Vector2, ang: float, n: int) -> void:
 ## 可汗冲阵：只有最外两骑往外侧扬沙（中间三条马缝是路，不出），一骑 n 颗、分 1–3 绺。骑影 1600 px/秒跑过，沙在马蹄经过时起，顺着跑的方向往外甩。
 ## s = 外侧（+1 = 线的 orthogonal() 那边）
 func _ride_spill(e: Dictionary, ww: Dictionary, s: float, n: int) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var a: float = float(ww.ang)
 	var u := Vector2.from_angle(a)
@@ -706,7 +701,7 @@ func _ride_spill(e: Dictionary, ww: Dictionary, s: float, n: int) -> void:
 	var ln: float = (sg[0] as Vector2).distance_to(sg[1])
 	var nc := 1
 	for k in [3, 2]:
-		if ln / float(k) * 0.8 >= float(_sand_rows((n + k - 1) / k).size()) * _sand_st(1) + 80.0:   # 0.8：两绺都往中间偏时的最小间隔
+		if ln / float(k) * 0.8 >= float(spill_rows((n + k - 1) / k).size()) * _sand_st(1) + 80.0:   # 0.8：两绺都往中间偏时的最小间隔
 			nc = k
 			break
 	for i in nc:
@@ -726,29 +721,59 @@ func _ride_counts(e: Dictionary, a: float, ps: Array) -> Array:
 	return ls.map(func(l): return mini(n * 5 / 8, roundi(float(n) * float(l) / maxf(1.0, float(ls[0]) + float(ls[1])))))
 
 
-## 征服 / 敕令：大圈落下，圈外缘 4 簇（放不下就少几簇，一簇最多 16 颗）。哈兰的沙绕着圈切向甩，一绺接一绺；路加的时砂排成竖着的沙漏（两头宽、腰上单颗），停半拍，再从外往里一颗颗放
+## 征服 / 敕令：大圈落下，圈外缘 4 簇，共 32 颗。哈兰的沙绕着圈切向甩，一绺接一绺（放不下就少几绺，一绺最多 16 颗）；
+## 路加的时砂排成竖着的沙漏（两头宽、腰上单颗），停半拍，再从外往里一颗颗放
 func _ult_spill(e: Dictionary, w: Dictionary) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = w.pos
 	var n: int = spill_n(e, 32)
-	var kh: bool = _khan(e)
-	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 255.0 if kh else 230.0, g.combat.GROUND_Y, 42.0 if kh else 80.0)
+	if not _khan(e):
+		for x in _glass_ring(e, c, float(w.r), n):
+			for k in (x[1] as Array).size():
+				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
+		return
+	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 255.0, g.combat.GROUND_Y)
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
 	for i in cs.size():
-		var p: Vector2 = cs[i][0]
-		var a: float = float(cs[i][1])
-		var cnt: int = mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0))
-		if kh:
-			_sand(e, "征服", p, a + sw * rng.randf_range(0.95, 1.15), cnt, 2, 2.4, rng.randf_range(185.0, 210.0),
-				SPILL_HOLD + 0.1 * float(i if sw > 0.0 else cs.size() - 1 - i), {"turn": sw * 0.35, "turn_until": 1.5})
+		_sand(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
+			SPILL_HOLD + 0.1 * float(i if sw > 0.0 else cs.size() - 1 - i), {"turn": sw * 0.35, "turn_until": 1.5})
+
+
+## 敕令的几簇沙漏摆哪：4 簇放不下就 3 簇、2 簇，颗数不减、每簇变大，簇心也跟着隔开（一簇 8 颗隔 230，每多 1 颗加 16）。
+## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗。
+## 返回 [[朝向, 各颗的位置（从外往里）], …]
+func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int) -> Array:
+	var ina: float = (center(e) - c).angle()
+	for nc in [4, 4, 3, 3, 3, 2, 2, 2]:   # 簇心是随机挑的，一次没挑好再挑
+		var cs: Array = spill_arc(c, r, ina, PI, nc, 230.0 + 16.0 * maxf(0.0, float(n) / float(nc) - 8.0), g.combat.GROUND_Y, 80.0)
+		if cs.size() < nc:
 			continue
-		var d := Vector2.from_angle(a)
-		var rows: Array = _glass_rows(cnt)
-		var k := 0
-		for r in rows.size():
-			for j in int(rows[r]):
-				spill(e, "敕令", p + d * (float(rows.size() - 1) * 0.5 - float(r)) * 36.0 + d.orthogonal() * (float(j) - float(int(rows[r]) - 1) * 0.5) * 40.0, a, 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
-				k += 1
+		var out: Array = range(nc).map(func(i): return [cs[i][1], _glass_spots(cs[i][0], float(cs[i][1]), n / nc + (1 if i < n % nc else 0))])
+		if _glass_clear(out):
+			return out
+	return spill_arc(c, r, ina, PI, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), spill_n(e, 8))])
+
+
+func _glass_clear(cl: Array) -> bool:
+	for i in cl.size():
+		for j in i:
+			for p in cl[i][1]:
+				if not _spill_free(PackedVector2Array(cl[j][1]), p, SPILL_CLEAR):
+					return false
+	return true
+
+
+## 一簇 n 颗沙漏各颗在哪：以 p 为心、朝 a 竖着排，从外往里
+func _glass_spots(p: Vector2, a: float, n: int) -> Array:
+	var d := Vector2.from_angle(a)
+	var rows: Array = _glass_rows(n)
+	var out: Array = []
+	for r in rows.size():
+		for j in int(rows[r]):
+			out.append(p + d * (float(rows.size() - 1) * 0.5 - float(r)) * 36.0 + d.orthogonal() * (float(j) - float(int(rows[r]) - 1) * 0.5) * 40.0)
+	return out
 
 
 ## 一簇 n 颗排成沙漏：两头各一排，腰上单颗（8 = 3-1-1-3）
@@ -768,17 +793,21 @@ func _glass_rows(n: int) -> Array:
 	return rows
 
 
-## 路加 = 时砂：以 c 为钟心、朝 a 的一小簇，按钟点位（每格 30°、一圈圈往外）显形，停半拍，再按钟点一颗颗放（外圈先放）；方向往簇心收，不等角散开
-func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float) -> void:
+## 路加 = 时砂：以 c 为钟心、朝 a 的一小簇，按钟点位（每格 30°、一圈圈往外）显形，停半拍，再按钟点一颗颗放（外圈先放）；方向往簇心收，不等角散开。
+## r0 = 最里圈的半径，i0 = 前面已经排了几颗（接着往后放）
+func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, r0 := 38.0, i0 := 0) -> void:
 	var v: float = g.rng_enemy.randf_range(145.0, 165.0)
 	var rings: int = (n + 2) / 3
 	for i in n:
 		var h: float = float(i % 3) - 1.0
-		spill(e, mv, c + Vector2.from_angle(a + h * TAU / 12.0) * (38.0 + 24.0 * float(rings - 1 - i / 3)), a + h * 0.16, v, tier, stay, {"hold": 0.5 + 0.06 * float(i)})
+		spill(e, mv, c + Vector2.from_angle(a + h * TAU / 12.0) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + h * 0.16, v, tier, stay, {"hold": 0.5 + 0.06 * float(i0 + i)})
 
 
-## 王令：每次扑击的尽头两簇时砂；尽头靠圈边时朝场内
+## 王令：每次扑击的尽头两簇时砂；尽头靠圈边时朝场内。两次扑击常常落在一处：第一扑的时砂还占着地方，第二扑的就往外挪一截、或者换到别的方向；
+## 都没有空位就少出一簇，不叠上去
 func _edict_spill(e: Dictionary, ww: Dictionary) -> void:
+	if not spill_on(e):
+		return
 	var a: float = float(ww.ang)
 	var sg: Array = spill_seg(ww.pos, (ww.pos as Vector2) + Vector2.from_angle(a) * float(ww.len))
 	if sg.is_empty():
@@ -786,19 +815,31 @@ func _edict_spill(e: Dictionary, ww: Dictionary) -> void:
 	var c: Vector2 = g.combat.arena_clamp(sg[1], 70.0)
 	var n: int = spill_n(e, 12)
 	var a0: float = a if c.distance_to(center(e)) < 300.0 else (center(e) - c).angle()
-	var ds: Array = spill_dirs(c, a0, 1.3, 2, 1.1, 55.0)
-	if ds.is_empty():
-		ds = spill_dirs(c, a0, 1.3, 2, 1.1)
+	var ds: Array = []
+	var r0 := 38.0
+	for t in [[1.3, 38.0, 100.0], [1.3, 86.0, 100.0], [2.6, 38.0, 70.0], [2.6, 86.0, 90.0]]:   # [朝向最多偏多少, 最里圈的半径, 离别的余波至少多远]
+		var d2: Array = spill_dirs(c, a0, float(t[0]), 2, 1.6, float(t[1]) + 17.0, float(t[2]))   # 1.6：一簇左右各占 30°，两簇边上的不贴着
+		if d2.size() > ds.size():
+			ds = d2
+			r0 = t[1]
+		if ds.size() >= 2:
+			break
 	for i in ds.size():
-		_tick_sand(e, "王令", c, float(ds[i]), n / ds.size() + (1 if i < n % ds.size() else 0), 1, 2.6)
+		_tick_sand(e, "王令", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6, r0)
 
 
-## 沙漏：每次翻转，从腰口往刚落沙的那半边漏两股
+## 沙漏：每次翻转，从腰口往刚落沙的那半边漏两股。两股挨得近，前后错开：一股接在另一股外圈后面、先放；只找到一个朝向就全排成一股
 func _glass_spill(e: Dictionary, tri: PackedVector2Array) -> void:
+	if not spill_on(e):
+		return
 	var n: int = spill_n(e, 18)
 	var ds: Array = spill_dirs(tri[0], ((tri[1] + tri[2]) * 0.5 - tri[0]).angle(), 0.36, 2, 0.4)
-	for i in ds.size():
-		_tick_sand(e, "沙漏", tri[0], float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6)
+	if ds.is_empty():
+		return
+	var n1: int = (n + 1) / 2 if ds.size() > 1 else n   # 里面那股
+	_tick_sand(e, "沙漏", tri[0], float(ds[0]), n1, 1, 2.6, 38.0, n - n1)
+	if ds.size() > 1:
+		_tick_sand(e, "沙漏", tri[0], float(ds[1]), n - n1, 1, 2.6, 38.0 + 24.0 * float((n1 + 2) / 3))
 
 
 ## ---- 哈兰的招
@@ -837,11 +878,44 @@ func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 1.6
 
 
-## 可汗冲阵：4 骑可汗片影并排冲过场地（每骑半宽 26，全长 1280），骑与骑之间的缝是路
-func _cavalry(e: Dictionary, _dir: Vector2, _d: float) -> float:
+## 三条马缝那条带子（离中线 137 以内，长 1280）：是队长躲冲阵的路，余波不进（docs/448 §8.1）。ln = {c 中心, a 方向}
+func _in_ride(ln: Dictionary, p: Vector2) -> bool:
+	var d: Vector2 = (p - (ln.c as Vector2)).rotated(-float(ln.a))
+	return absf(d.x) < 640.0 and absf(d.y) < 137.0
+
+
+## 带子里现在有余波、或者 1 秒预警里会飞进来
+func _ride_busy(ln: Dictionary) -> bool:
+	for b in g.ebullets:
+		if b.life <= 0.0 or not b.has("spill"):
+			continue
+		var wait: float = maxf(0.0, float(b.hold) - float(b.age)) if float(b.hold) > 0.0 else 0.0
+		var v: Vector2 = b.v0 if wait > 0.0 else b.vel
+		for t in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			if float(b.life) > t and _in_ride(ln, (b.pos as Vector2) + v * maxf(0.0, t - wait)):
+				return true
+	return false
+
+
+## 起手到骑影跑完，进了马缝的余波按到期散掉
+func _tick_ride(e: Dictionary) -> void:
+	var ln = e.get("ride_lane")
+	if ln is Dictionary:
+		if g.t > float(ln.until):
+			e.erase("ride_lane")
+		else:
+			spill_clear(func(b): return _in_ride(ln, b.pos))
+
+
+## 可汗冲阵：4 骑可汗片影并排冲过场地（每骑半宽 26，全长 1280），骑与骑之间的缝是路。
+## 前一招的余波还占着马缝就先不放（返回 −1，pick 换下一招，过后再试）；d = −1：合招「影下冲阵」定好了时刻，照放，缝里的余波起手时散掉
+func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var nrm: Vector2 = Vector2.from_angle(a).orthogonal()
 	var shift: float = float((int(g.t * 10.0) % 3) - 1) * 40.0
+	var lane := {"c": g.ppos + nrm * shift, "a": a}
+	if d >= 0.0 and spill_on(e) and _ride_busy(lane):
+		return -1.0
 	var first := true
 	var sn: Array = []
 	if spill_x(e) > 0.0:
@@ -854,6 +928,9 @@ func _cavalry(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			_fx("rider", ww.pos, float(ww.ang), 1280.0)
 			if absf(off) > 100.0 and not sn.is_empty():
 				_ride_spill(e, ww, signf(off), int(sn[0 if off < 0.0 else 1]))
+		if first and spill_x(e) > 0.0:
+			lane["until"] = g.t + float(w.dur) + 0.8   # 结算后骑影再跑 0.8 秒
+			e["ride_lane"] = lane
 		first = false
 	pose(e, 1.0)
 	return 1.4

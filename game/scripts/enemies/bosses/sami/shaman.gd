@@ -109,6 +109,8 @@ const SNOW_K := 18.0   # 一片雪 n 颗，半径 18·√n；相邻约 34，弹�
 
 ## 一小把冰块：从 c 朝 a 呈扇面崩出去，前排快、后排慢，约 1.6 秒停下，走 0.8 × v
 func _ice_bits(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, v := 150.0) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var d := Vector2.from_angle(a)
 	for i in n:
@@ -120,6 +122,8 @@ func _ice_bits(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: in
 
 ## 一片松松散开的雪：以 c 为心葵花籽式铺开，不叠；先后落下，大致朝 a 慢慢飘，左右摆（_tick_snow）
 func _snow(e: Dictionary, mv: String, c: Vector2, a: float, n: int, stay: float) -> void:
+	if not spill_on(e):
+		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var a1: float = rng.randf() * TAU
 	for i in n:
@@ -131,29 +135,37 @@ func _snow(e: Dictionary, mv: String, c: Vector2, a: float, n: int, stay: float)
 
 
 func _tick_snow(e: Dictionary) -> void:
-	if spill_x(e) <= 0.0:
+	if not spill_on(e):
 		return
 	for b in g.ebullets:
 		if b.life > 0.0 and b.has("sway") and int(b.source_id) == int(e.id):
 			b["turn"] = float(b.sway) * cos(TAU * float(b.age) / 1.3 + float(b.sway_ph))
 
 
-## 沿一段链子两侧掉雪：每侧 2 片（放不下就 1 片，一片最多 9 颗），沿链挪一挪，和同一侧别的雪净空 ≥80 才落；一侧落不下的归另一侧。返回落了几颗
+## 倒下以后没人推进它的弹：冰块不再减速、没出发的定在原地，所以余波按到期散掉（它自己的冰棱照旧）
+func on_kill(e: Dictionary) -> void:
+	spill_clear(func(b): return int(b.get("source_id", -1)) == int(e.id))
+
+
+## 沿一段链子两侧掉雪：每侧 2 片或 1 片，哪种落得多用哪种（一片最多 9 颗，两片之间隔不开时每片再少几颗），沿链挪一挪，
+## 和同一侧别的雪净空 ≥80 才落；一侧落不下的归另一侧。返回落了几颗
 func _snow_along(e: Dictionary, mv: String, a: Vector2, b: Vector2, n: int, off: float) -> int:
 	var sg: Array = spill_seg(a, b)
-	if sg.is_empty():
+	if sg.is_empty() or not spill_on(e):
 		return 0
 	var u: Vector2 = (sg[1] as Vector2) - (sg[0] as Vector2)
 	var ln: float = u.length()
 	u /= ln
+	var cap: int = mini(9, int(pow(maxf(0.0, ln * 0.5 - SNOW_GAP) * 0.5 / SNOW_K, 2.0)))   # 每侧两片时一片最多几颗
 	var put := 0
 	for s in 2:
 		var v: Vector2 = u.orthogonal() * (1.0 if s == 0 else -1.0)
+		var want: int = (n + 1) / 2 if s == 0 else n - put
 		var done := false
-		for nc in [2, 1]:
-			var m: int = mini((n + 1) / 2 if s == 0 else n - put, 9 * int(nc))
+		for nc in ([2, 1] if mini(want, cap * 2) >= mini(want, 9) else [1, 2]):
+			var m: int = mini(want, cap * 2 if nc == 2 else 9)
 			var r: float = SNOW_K * sqrt(ceilf(float(m) / float(nc)))
-			if m < 3 * int(nc) or (nc == 2 and ln * 0.5 < 2.0 * r + SNOW_GAP):
+			if m < 3 * int(nc):
 				continue
 			for f in ([0.5, 0.36, 0.64] if nc == 2 else [0.5, 0.34, 0.66, 0.2, 0.8]):
 				var cs: Array = range(nc).map(func(i): return (sg[0] as Vector2) + u * ln * (float(i) + float(f)) / float(nc) + v * (off + r))
@@ -179,21 +191,31 @@ func _snow_free(c: Vector2, r: float, a: Vector2, v: Vector2) -> bool:
 	return true
 
 
-## 寒链：落点 b 顺着链子抽来的方向多崩两小把冰；连到这个落点的那节链子（a → b）抖下雪。sn = {left 还剩几颗雪, segs 还剩几节}，这一节落不下的留给后面
+## 寒链：落点 b 顺着链子抽来的方向多崩几小把冰；连到这个落点的那节链子（a → b）抖下雪。
+## sn = {ice 还剩几颗冰, left 还剩几颗雪, segs 还剩几节}：冰和雪都按落点平分，这一节落不下的留给后面
 func _chain_spill(e: Dictionary, a: Vector2, b: Vector2, sn: Dictionary) -> void:
-	var ds: Array = spill_dirs(b, (b - a).angle(), 1.9, 2, 1.3, 90.0)
+	if not spill_on(e):
+		return
+	var segs: float = maxf(1.0, float(sn.segs))
+	var m: int = ceili(float(sn.ice) / segs)
+	var ds: Array = spill_dirs(b, (b - a).angle(), 1.9, clampi(ceili(float(m) / 6.0), 2, 3), 1.3, 90.0)   # 平时两把；整条链只有一个落点时冰多，分三把
 	for i in ds.size():
-		_ice_bits(e, "寒链·弹射", b + Vector2.from_angle(float(ds[i])) * 62.0, float(ds[i]), spill_n(e, 6) / ds.size(), T_M, 2.2)
-	sn.left = int(sn.left) - _snow_along(e, "寒链·弹射", a, b, ceili(float(sn.left) / float(maxi(1, int(sn.segs)))), 22.0)
+		var c1: int = m / ds.size() + (1 if i < m % ds.size() else 0)
+		_ice_bits(e, "寒链·弹射", b + Vector2.from_angle(float(ds[i])) * (62.0 + 34.0 * float(maxi(0, (c1 + 2) / 3 - 2))), float(ds[i]), c1, T_M, 2.2)   # 超过两排的往外挪，后排不退到落点上
+	if not ds.is_empty():
+		sn.ice = int(sn.ice) - m
+	sn.left = int(sn.left) - _snow_along(e, "寒链·弹射", a, b, ceili(float(sn.left) / segs), 22.0)
 	sn.segs = int(sn.segs) - 1
 
 
 ## 霜陷：冰晶炸开的大块分三把从冰枝之间崩出去，0.6 秒后雪粉落在每把冰块走过的地方；三把之间是空的。a0 = 冰枝的起始角。
 ## 冰枝之间有 6 个空，隔一个用一个；雪祀就在旁边时取不朝着他的那三个，免得糊在他身上
 func _crystal_spill(e: Dictionary, p: Vector2, a0: float) -> void:
+	if not spill_on(e):
+		return
 	var n1: int = spill_n(e, 14)
 	var n2: int = spill_n(e, 20)
-	var ab: float = (center(e) - p).angle()
+	var ab: float = ((e.pos as Vector2) - p).angle()
 	var far: Array = [0.25, 0.75].map(func(o): return range(3).map(func(k): return absf(angle_difference(ab, a0 + TAU * (float(k) + float(o)) / 3.0))).min())
 	var o0: float = 0.25 if float(far[0]) >= float(far[1]) else 0.75
 	for k in 3:
@@ -202,10 +224,14 @@ func _crystal_spill(e: Dictionary, p: Vector2, a0: float) -> void:
 		later(e, 0.6, func(): _snow(e, "霜陷·冰晶", p + Vector2.from_angle(a) * 118.0, a, n2 / 3 + (1 if k < n2 % 3 else 0), 2.2))
 
 
-## 冰柱寒链：四段好链崩开，每段几块大冰往外崩，0.6 秒后链子收过的那片地落雪；两段断口是出口，不出。mid = 这一段的中点方向，r = 收到底的半径
-func _cage_spill(e: Dictionary, c: Vector2, mid: float, r: float) -> void:
-	_ice_bits(e, "冰柱寒链", c + Vector2.from_angle(mid) * (r + 40.0), mid + 0.17, spill_n(e, 12) / 4, T_L, 2.2, 185.0)   # 0.17：和原有那 3 枚冰棱（中点 ±0.35）错开
-	later(e, 0.6, func(): _snow(e, "冰柱寒链", c + Vector2.from_angle(mid) * 200.0, mid, spill_n(e, 24) / 4, 2.0))
+## 冰柱寒链：四段好链崩开，每段几块大冰往外崩，0.6 秒后链子收过的那片地落雪；两段断口是出口，不出。mid = 这一段的中点方向，r = 收到底的半径，k = 四段好链里的第几段
+func _cage_spill(e: Dictionary, c: Vector2, mid: float, r: float, k: int) -> void:
+	if not spill_on(e):
+		return
+	var n1: int = spill_n(e, 12)
+	var n2: int = spill_n(e, 24)
+	_ice_bits(e, "冰柱寒链", c + Vector2.from_angle(mid) * (r + 40.0), mid + 0.17, n1 / 4 + (1 if k < n1 % 4 else 0), T_L, 2.2, 185.0)   # 0.17：和原有那 3 枚冰棱（中点 ±0.35）错开
+	later(e, 0.6, func(): _snow(e, "冰柱寒链", c + Vector2.from_angle(mid) * 200.0, mid, n2 / 4 + (1 if k < n2 % 4 else 0), 2.0))
 
 
 ## ---- 冰棱（11-30 水月框架，docs/393 §15.4）：从 c 处沿 ang ±half 排出 n 枚冰棱，hold 0.25 秒显形后以 200 px/秒飞到 reach；
@@ -487,7 +513,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		cur = best.pos
 		path.append(cur)
 	var n: int = path.size()   # 小怪落点数 = n - 1，再加一个队长落点
-	var sn := {"left": spill_n(e, 24), "segs": n}   # 余波：整条链子抖下的雪
+	var sn := {"ice": spill_n(e, 18), "left": spill_n(e, 24), "segs": n}   # 余波：整条链子崩的冰、抖下的雪
 	# 画面：链一节节拱到每只小怪、最后到队长落点。12-22 二次复核 shaman:F5：最后一节画到实际的队长落点圈（先按出手时的队长位置占位，
 	# 队长落点生成时改成 q）；原来一直画到出手时的队长位置，B2 预判、B22 横挪后链尾和冰晶圈对不上
 	var full: Array = path.duplicate()
@@ -608,6 +634,7 @@ func _tick_cage(e: Dictionary) -> void:
 			if hit_now(e, g.ppos, 1.0, 0.12, {"mv": "冰柱寒链"}) and g.ult != null:
 				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	if g.t - float(cg.t0) >= 1.2:
+		var sk := 0
 		for k in 6:
 			var mid: float = float(cg.a0) + TAU * (float(k) + 0.5) / 6.0
 			var broken := false
@@ -617,7 +644,8 @@ func _tick_cage(e: Dictionary) -> void:
 			if not broken:
 				_icicles(e, (cg.c as Vector2) + Vector2.from_angle(mid) * r, mid, 0.35, 3, 0.0, 420.0, [], T_M)   # 11-30：链崩断每段外甩 3 枚
 				if spill_x(e) > 0.0:
-					_cage_spill(e, cg.c, mid, r)
+					_cage_spill(e, cg.c, mid, r, sk)
+				sk += 1
 		e.erase("cage")
 
 

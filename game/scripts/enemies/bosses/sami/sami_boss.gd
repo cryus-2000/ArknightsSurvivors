@@ -68,7 +68,8 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 
 
 ## ---- 招式余波（docs/448 §8，协调人 12-22；缺省关）：招式结算时从结算点再出一把弹，来了就散，补威胁当量，不加常驻层。
-## 旋钮 boss/spill_x_<knob_key>（颗数倍率，缺省 0）：0 = 一颗不出、也不抽随机数，同种子结果不变；调用方先看 spill_x(e) > 0 再排 later / 挂 cb。
+## 旋钮 boss/spill_x_<knob_key>（颗数倍率，缺省 0）：0 = 一颗不出、也不抽随机数，同种子结果不变；各招的 *_spill 入口第一句都问 spill_on(e)，
+## 快检 sami_fx_demo._spill_check 在旋钮 0 和 1 下把每个入口都调一遍。
 ## 共同规矩：只在场内出、离队长 SPILL_NEAR 以内不出、冲着队长不到 SPILL_REACT 秒就碰上的不出；no_extend + spill 标记，最终场地里飞出圈边当帧散（shot_pool._arena_fly）；
 ## 分簇、簇间净空 ≥80（SPILL_CLEAR = 80 + 弹的判定直径约 20）；单颗实打队长最大生命 SPILL_PCT。每只的飞法写在各自脚本里
 const SPILL_PCT := 0.05
@@ -83,6 +84,11 @@ const SPILL_FACE := 0.2618   # 圈和扇：朝队长 ±15° 不出
 
 func spill_x(e: Dictionary) -> float:
 	return Bal.v("boss/spill_x_" + knob_key(e), 0.0)
+
+
+## 旋钮开着、Boss 也没倒在地上（克雷松第一条命打空的 3 秒里没人推进它的弹，放出来只会定在原地）
+func spill_on(e: Dictionary) -> bool:
+	return spill_x(e) > 0.0 and not e.get("coma", false)
 
 
 func spill_n(e: Dictionary, n: int) -> int:
@@ -104,7 +110,7 @@ func spill_in(p: Vector2, edge := SPILL_EDGE) -> bool:
 
 ## 放一颗：mv 记账用的招名，stay = 在场秒数（含显形）。返回放没放出来
 func spill(e: Dictionary, mv: String, p: Vector2, ang: float, spd: float, tier: int, stay: float, o := {}) -> bool:
-	if spill_x(e) <= 0.0 or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
+	if not spill_on(e) or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
 		return false
 	var to: Vector2 = g.ppos - p
 	var fw: float = to.dot(Vector2.from_angle(ang))
@@ -119,8 +125,22 @@ func spill(e: Dictionary, mv: String, p: Vector2, ang: float, spd: float, tier: 
 		return false
 	var b: Dictionary = g.ebullets[g.ebullets.size() - 1]
 	b["spill"] = mv
+	b["spill_b"] = spill_batch(e, mv)
 	b["bpct"] = SPILL_PCT
 	return true
+
+
+## 这颗算哪一把：一次出手的余波算一把，回声另算一把（docs/448 §8.6 的中弹率按把数）。只记账
+func spill_batch(e: Dictionary, mv: String) -> int:
+	return int((e.get("cast_n", {}) as Dictionary).get(mv.trim_suffix("·回声"), 0))
+
+
+## 场上的余波里 hit.call(弹) 为真的，按到期散掉（让路、倒下时用）。只碰带 spill 标记的弹
+func spill_clear(hit: Callable) -> void:
+	for b in g.ebullets:
+		if b.life > 0.0 and b.has("spill") and hit.call(b):
+			b.life = 0.0
+			b["_die"] = "expire"
 
 
 ## a→b 落在场内（离圈边 SPILL_EDGE 以上）的那一段 [a', b']；整条在外面返回 []
@@ -185,8 +205,8 @@ func spill_line(a: Vector2, b: Vector2, n: int, off: float, sides: Array = [1.0,
 
 
 ## 从一点往外开时各簇的朝向：[a0 ± half] 里随机取 nc 个，两两隔 sep 以上，不正对队长 ±15°；取不够就少几簇。
-## at > 0：簇心离 c 这么远，那里要在场内、100 px 里没有别的余波弹
-func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float, at := 0.0) -> Array:
+## at > 0：簇心离 c 这么远，那里要在场内、near 以内没有别的余波弹
+func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float, at := 0.0, near := 100.0) -> Array:
 	var la: float = (g.ppos - c).angle()
 	var old: PackedVector2Array = _spill_old() if at > 0.0 else PackedVector2Array()
 	var out: Array = []
@@ -194,7 +214,7 @@ func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float, at := 0
 		if out.size() >= nc:
 			break
 		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
-		if at > 0.0 and not (spill_in(c + Vector2.from_angle(a) * at, 36.0) and _spill_free(old, c + Vector2.from_angle(a) * at, 100.0)):
+		if at > 0.0 and not (spill_in(c + Vector2.from_angle(a) * at, 36.0) and _spill_free(old, c + Vector2.from_angle(a) * at, near)):
 			continue
 		if absf(angle_difference(a, la)) >= SPILL_FACE and out.all(func(x): return absf(angle_difference(a, float(x))) >= sep):
 			out.append(a)
@@ -215,6 +235,18 @@ func _spill_free(old: PackedVector2Array, p: Vector2, d: float) -> bool:
 		if q.distance_squared_to(p) < d * d:
 			return false
 	return true
+
+
+## 一绺沙 / 一片花瓣 n 颗每排几颗：两头细、中间宽。12 颗以内最宽 3，再多最宽 4
+func spill_rows(n: int) -> Array:
+	if n < 6:
+		return [[], [1], [1, 1], [1, 2], [1, 2, 1], [1, 2, 2]][maxi(n, 0)]
+	var m: int = 3 if n <= 12 else 4
+	var rows: Array = [1, 2]
+	for k in (n - 6) / m:
+		rows.append(m)
+	rows.append_array([[2, 1], [2, 1, 1], [2, 2, 1], [3, 2, 1]][(n - 6) % m])
+	return rows
 
 
 ## 沿弧挑簇心：圆心 c、半径 r、[ang ± half] 的弧上随机取 nc 个，两两隔 sep 以上；离圈边 edge 以内、朝队长 ±15°、120 px 里已经有余波弹的地方不用，放不下就少取几个。
