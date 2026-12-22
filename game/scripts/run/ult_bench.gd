@@ -9,6 +9,8 @@
 ## 每行另报 dmg = 本次终结技对场景内全部敌人造成的伤害合计（基准生命的倍数）、hit_n = 被打到的小怪只数。
 ## --ub_t=秒（均匀 / 聚怪档）：时间锁在这一刻（缺省 300），小怪按 waves.json 这一刻的威胁档刷怪池轮流摆（代替固定的 fractal / offspring），
 ##   另报 clear = 被打到的小怪里倒下的比例（「范围内清光」口径，协调人 10-31）与各种类的 [倒下, 被打到]。
+## --ub_once：只放第一次（瞄右），余韵多等到 2.5 秒再收工。画面比对用（tools/probes/px_ab.py ult）：每一轮开头都把时间拨回 T0，
+##   上一次留下的画面状态会变成「未来」的，正常对局没有这种情形，不能拿来比。
 ## 每次打印 ULTBENCH {…}，最后打印 ULTBENCH_AVG {…} 并退出。
 extends RefCounted
 
@@ -31,6 +33,7 @@ var cluster := false
 var T0 := 300.0
 var pool: Array = []
 var area := false
+var once := false
 var _f := 0
 var _trial := -1
 var _stage := ""
@@ -46,6 +49,7 @@ func _init(game, arg: String) -> void:
 	g = game
 	cluster = arg == "cluster"
 	area = arg == "area"
+	once = Cfg.dev_args().has("--ub_once")
 	for a in Cfg.dev_args():
 		if a.begins_with("--ub_t="):
 			T0 = float(a.substr(7))
@@ -86,10 +90,10 @@ func step() -> void:
 				_stage = "tail"
 		"tail":
 			_wait += 1.0 / 60.0
-			if _wait >= 0.6:
+			if _wait >= (2.5 if once else 0.6):
 				_measure()
 				_trial += 1
-				if _trial >= (3 if area else AIMS.size()):
+				if once or _trial >= (3 if area else AIMS.size()):
 					_stage = "done"
 					_finish()
 				else:

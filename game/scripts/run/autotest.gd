@@ -875,7 +875,7 @@ func step() -> void:
 			_perf_sample()
 		g.ult_bench.step()   # 终结技对齐测试：整局只走测试台（不刷怪、不选卡、机器人不动）
 		_opt_ab()     # --optold / --optab：新旧画法对照也能在测试台里做（tools/probes/px_ab.py ult）
-		_rec_step()   # 配 --recframes=300.9,N：录第一次放招（测试台把时间锁在 300 秒、静置 1 秒后按下）
+		_rec_step()   # 配 --ub_once --recframes=300,N：录第一次放招（测试台把时间拨到 300 秒、静置 60 帧、按下时再拨回 300，所以前 60 张是静置）
 		return
 	if g.prof_on:   # --prof：同屏敌弹 / 我方子弹峰值（docs/50 §37 子弹系统量测）
 		g.prof["peak_ebul"] = maxi(int(g.prof.get("peak_ebul", 0)), g.ebullets.size())

@@ -56,6 +56,7 @@
   "relic": {
    "scenes": [
     "relic_impl",
+    "bond_link",
     "relic_reclassification",
     "vis_growth",
     "calc_truth",
@@ -79,6 +80,7 @@
   "ui": {
    "scenes": [
     "ea_ui",
+    "boss_support",
     "op_select",
     "codex",
     "credits",
@@ -641,6 +643,15 @@
     "core"
    ],
    "why": "局内遥测（只读记录，批跑 / 对内包用）"
+  },
+  {
+   "glob": "game/scripts/run/run_setup.gd",
+   "groups": [
+    "core",
+    "ui",
+    "smoke-sample"
+   ],
+   "why": "开局装配：合约词条、队长回复在这里套上，由 contract 守着"
   },
   {
    "glob": "game/scripts/run/build_affinity.gd",

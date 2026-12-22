@@ -3,7 +3,7 @@
   py -3.12 tools/probes/px_ab.py all [--only=mz1,sm2,…] [--n=50 --stride=12]      # CASES 里八组队伍（两个主题、后期 520 秒起）各比一遍
   py -3.12 tools/probes/px_ab.py <名字> --op=irene --squad=ulpianus,specter_unchained --theme=sami [--t=520] [--n=40] [--stride=6]
         [--old=<位>] [--new=<位>] [--noise] [--seed=13] [--quality=mid] [--res=1280x720] [--timeout=420] [--snap] [-- 其它游戏参数…]
-  py -3.12 tools/probes/px_ab.py ult --only=irene,mizuki,… [--n=60] [--stride=3]    # 终结技测试台（run/ult_bench）里第一次放招，从按下起录；结果在 build/px_ab/u_<干员>/
+  py -3.12 tools/probes/px_ab.py ult --only=irene,mizuki,… [--stride=3]    # 终结技测试台（run/ult_bench）里第一次放招：静置 1 秒 → 按下 → 放完再等 2.5 秒；结果在 build/px_ab/u_<干员>/
 
 --snap：先把 game/ 复制到 build/_snap/ 再跑，跑的时候可以继续改代码。
 --oldx=<游戏参数>：只加在旧的那一边（几个用 ; 隔开），比某个旋钮用，如 --old=0 --new=0 --oldx=--bal=render/fx_line_axis=0；--tag=<后缀>：结果另存一个目录。
@@ -14,6 +14,7 @@
 并把画面用的真实时钟换成按帧数走（core/wall.gd）；--bal=fx/grains=0 关掉 CPU 颗粒（按帧时自适应增减）。这两类颗粒不在比对范围内。
 两边同时跑（各占一个 Godot 名额）。输出 build/px_ab/<名字>/{old,new,old2}/rec_*.png + result.json + worst.png（旧 / 新 / 差异放大）。
 对局快进到 --t 再按 1/60 秒走（--rtfrom），所以两边局面逐帧相同；局面不同（画法影响了模拟）会表现成大片差异。
+退出码：有一组没录全、超时或有脚本错误 = 1（那一组的「没有差异」不算数）；画面有差异不算失败，看打印。
 """
 import json, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,8 @@ sys.path.insert(0, TOOLS)
 import godot_runner as gr  # noqa: E402
 
 PXNAT, STORM, CUETICK, ULTPX = 1 << 48, 1 << 49, 1 << 50, 1 << 51
+ULT_PRE = 60   # 终结技测试台：时间拨到 300 秒、静置 60 帧、按下时又拨回 300。从 300 秒起录 = 静置 60 帧 + 按下后全程（12-22 前从 300.95 起录，漏了按下后头 0.95 秒，多数干员的斩击正在那一段）。
+# 配 --ub_once：放完一次就收工；接着放第二轮会把时间拨回去，上一次的画面状态变成「未来」的，两种画法对它处理不同，比出来是假差异
 ALL = PXNAT | STORM | CUETICK | ULTPX
 
 
@@ -48,7 +51,7 @@ def one(out, name, optold, o, extra):
     if o.get("ult"):
         args = [gr.find_godot(), "--path", o["game"], "--audio-driver", "Dummy", "--fixed-fps", "60", "--resolution", o["res"], "--", "--balance", "--realtime",
                 "--bot=expert", "--seed=" + o["seed"], "--op=" + o["op"], "--squad=" + o["squad"], "--theme=" + o["theme"], "--quality=" + o["quality"], "--maxt=900",
-                "--ultbench", "--recframes=300.95,%d" % ((n - 1) * st + 1), "--recstride=%d" % st, shot, "--bal=fx/grains=0", "--clutterdbg=noparts", "--optold=%d" % optold] + extra
+                "--ultbench", "--ub_once", "--recframes=300,%d" % (ULT_PRE + (n - 1) * st + 1), "--recstride=%d" % st, shot, "--bal=fx/grains=0", "--clutterdbg=noparts", "--optold=%d" % optold] + extra
     else:
         args = [gr.find_godot(), "--path", o["game"], "--audio-driver", "Dummy", "--fixed-fps", "60", "--resolution", o["res"], "--",
             "--balance", "--realtime", "--nodeath", "--bot=expert", "--seed=" + o["seed"], "--op=" + o["op"], "--squad=" + o["squad"], "--theme=" + o["theme"],
@@ -59,7 +62,11 @@ def one(out, name, optold, o, extra):
     with open(os.path.join(out, name + ".log"), "w", encoding="utf-8") as fh:
         fh.write(so + "\n" + se)
     errs = gr.script_errors(so, se)
-    return {"name": name, "secs": round(time.time() - t0, 1), "timeout": to, "errors": errs[:5], "frames": len([f for f in os.listdir(d) if f.endswith(".png")])}
+    got = len([f for f in os.listdir(d) if f.startswith("rec_") and f.endswith(".png")])
+    want = ((ULT_PRE if o.get("ult") else 0) + (n - 1) * st) // st + 1
+    if o.get("ult") and "ULTBENCH_AVG" in so and got > ULT_PRE // st + 20:
+        want = got   # 放完一次自己收工：有多少张算多少张（两边张数要一样，report 里查）
+    return {"name": name, "secs": round(time.time() - t0, 1), "timeout": to, "errors": errs[:5], "want": want, "frames": got}
 
 
 def diff(out, a, b, save=None):
@@ -94,14 +101,18 @@ def report(name, out, res, noise):
     if noise:
         rep["old_old"] = diff(out, "old", "old2")
     json.dump(rep, open(os.path.join(out, "result.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    head = " ".join("%s %.0fs %s帧%s%s" % (r["name"], r["secs"], r["frames"], " 超时" if r["timeout"] else "", " 脚本错误 %s" % r["errors"] if r["errors"] else "") for r in res)
+    head = " ".join("%s %.0fs %s帧%s%s%s" % (r["name"], r["secs"], r["frames"], "（应 %d，没录全）" % r["want"] if r["frames"] != r["want"] else "", " 超时" if r["timeout"] else "", " 脚本错误 %s" % r["errors"] if r["errors"] else "") for r in res)
+    good = all(r["frames"] == r["want"] and not r["timeout"] and not r["errors"] for r in res) and len({r["frames"] for r in res}) == 1
     for lab, rr in [("旧对新", rows)] + ([("旧对旧", rep["old_old"])] if noise else []):
         bad = [x for x in rr if x[1]]
         print("%-6s %s | %s：%d 帧里 %d 帧有差异；每帧差异像素（>0 / >8 / >32 级）最大 %d / %d / %d，最大色差 %d" % (
             name, head, lab, len(rr), len(bad), max((x[1] for x in rr), default=0), max((x[2] for x in rr), default=0), max((x[3] for x in rr), default=0), max((x[4] for x in rr), default=0)))
         for x in sorted(bad, key=lambda x: -x[1])[:3]:
             print("         ", x)
+    if not good:
+        print("       **%s 这一组不算数：没录全、两边张数不同、超时或有脚本错误**" % name)
     sys.stdout.flush()
+    return good
 
 
 def main():
@@ -122,8 +133,13 @@ def main():
         cases = {k: v for k, v in CASES.items() if not o["only"] or k in o["only"].split(",")}
     if name == "ult":
         o["ult"] = "1"
-        o["n"], o["stride"] = ("60" if o["n"] == "50" else o["n"]), ("3" if o["stride"] == "12" else o["stride"])
+        o["n"], o["stride"] = ("400" if o["n"] == "50" else o["n"]), ("3" if o["stride"] == "12" else o["stride"])
         cases = {"u_" + k: [k, "", o["theme"]] for k in o["only"].split(",") if k}
+    for op, sq, _ in cases.values():
+        for x in [op] + [y for y in sq.split(",") if y]:   # 名字写错时游戏会悄悄换成水月，比出来是她自己和自己
+            if not os.path.exists(os.path.join(ROOT, "game", "data", "characters", x + ".json")):
+                print("没有这名干员：" + x)
+                return 1
     if "--snap" in av:
         from game_snap import snap
         o["game"] = snap("px_" + name)
@@ -133,12 +149,14 @@ def main():
         for k, (op, sq, th) in cases.items():
             out = os.path.join(gr.common_root(), "build", "px_ab", k + o["tag"])
             os.makedirs(out, exist_ok=True)
+            for f in ("worst.png", "result.json"):   # 上一次留下的结果先删，免得和这次的混在一起
+                if os.path.exists(os.path.join(out, f)):
+                    os.remove(os.path.join(out, f))
             oo = dict(o, op=op, squad=sq, theme=th)
             og = dict(oo, game=o["oldgame"]) if o["oldgame"] else oo
             futs[k] = (out, [ex.submit(one, out, nm, bit, oo if nm == "new" else og, extra + ([x for x in o["oldx"].split(";") if x] if nm != "new" else [])) for nm, bit in sides])
-        for k, (out, fs) in futs.items():
-            report(k, out, [f.result() for f in fs], noise)
-    return 0
+        ok = [report(k, out, [f.result() for f in fs], noise) for k, (out, fs) in futs.items()]
+    return 0 if all(ok) else 1
 
 
 if __name__ == "__main__":
