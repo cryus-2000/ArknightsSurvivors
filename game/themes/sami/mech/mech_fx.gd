@@ -21,6 +21,8 @@ const Bal = preload("res://scripts/core/balance.gd")
 
 const Look = preload("res://scripts/render/look.gd")   # 随从帧条和敌人本体同一套受光封顶
 
+const FD = preload("res://scripts/render/frame_dst.gd")   # 取帧、落点、翻转的统一写法
+
 const FX_DIR := "res://themes/sami/fx/"
 
 const PX := 2.0
@@ -502,6 +504,8 @@ func draw_ground(w) -> void:
 	_aval_ground(w, g.wcv, g.t, true)   # 12-16 协调人：雪崩压在三幕北侧雪幕（_fin_ground 里 _will_curtain_ground 的白雾带）之上，不被洗淡
 	if pf: t0 = g.prof_add("fx_final_ground", t0)
 	_blade_ground(w, g.t)
+	if not cavs.is_empty():
+		_cav_ground(w, g.wcv, g.t)   # 压在马道预警之上、单位之下
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -4666,6 +4670,186 @@ func _ride_dust(r: Array, age: float, d: Vector2) -> void:
 		r[6] = int(r[6]) + 1
 
 
+## ---- 可汗骑兵（12-23 用户「可汗那个冲锋我觉得可以做成骑兵的样子」「要充分参考原作的样式」「冲锋的那种冲刺感要做出来，以及前面的那个三角形」，先出样张）
+## 旋钮 boss/khan_cavalry，缺省 0 = 现状；只换画面，判定、预警、时长不动。依据和画法见 docs/448 §9.2。
+## 帧条 fx/twin/cavalry.png（tools/sami_cavalry_gen.py 烘焙，分块见那边）：坐骑照官方插图里可汗骑的那匹，骑手照可汗片影，按冲的方向挑行，朝左镜像。
+## 一骑 = 骑兵 + 枪尖前的破风尖锥 + 蹄后拉长的沙尘。起跑前从影子里冒出来、蹲住往后收一下，再一下子蹿出去，原地留一两道灰影
+const CAV_FR := Vector2(112, 90)     # 一格（美术像素）
+const CAV_ORG := Vector2(46, 66)     # 格里马脚下的原点
+const CAV_WO := [Vector2(53, 84), Vector2(55, 86), Vector2(42, 78), Vector2(30, 66), Vector2(26, 67), Vector2(30, 65), Vector2(46, 55), Vector2(56, 49), Vector2(53, 49)]   # 尖锥每行的原点
+const CAV_DU := Vector2(44, 40)      # 沙尘一格，原点在正中
+const CAV_V := 2200.0                # 冲阵的全速（px/秒）
+const CAV_UP := 0.1                  # 从蹲住到全速（秒）
+const CAV_STEP := 42.0               # 每跑这么远换一帧：8 帧一大步 = 336 px，约三个马身，蹄子不打滑
+const CAV_WAIT := 0.34               # 起跑前在原地蓄势多久（秒）
+const CAV_HIT := 590.0               # 冲阵结算那一刻跑到马道的哪里：队长站在 640 那儿，枪尖在马前一百多
+const CAV_LAG := [64.0, 0.0, 26.0, 92.0]                                # 四骑各落后多少 px：前后参差，不排成一条线
+const CAV_DARK := Color(0.09, 0.08, 0.1)                                # 从影子里冒出来、到头散回去的黑影
+const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 灰影：深、浅
+const CAV_DUST := [0.045, 0.12, 0.21, 0.31]                             # 一绺沙尘四段各到什么时候（秒）
+var cavs: Array = []         # [起点, 方向角, 长, 起跑 t, 第几骑, 跟着的预警（撤掉后 = null）, 预警上次走到哪, 那时的 t, 结算前多久起跑, 全速]
+var cav_tx: Texture2D
+var cav_sh: Array = []       # 脚下的影子，按冲的方向离水平线 0 / 22.5 / 45 / 67.5 / 90° 各一张
+var cav_top: Array = []      # 这一帧画在单位之上的几骑
+
+
+func _cav_on() -> bool:
+	if Bal.v("boss/khan_cavalry", 0.0) <= 0.0:
+		return false
+	if cav_tx == null:
+		cav_tx = load(FX_DIR + "twin/cavalry.png")
+	return cav_tx != null
+
+
+## 派一骑跟着预警 wr 走：结算那一刻正好跑出 hit 远（冲阵 = 冲到队长跟前；0 = 结算时才起跑，之前蹲在原地），v = 全速。
+## 结算照旧由预警算，这里只管画。i = 从左数第几骑（0–3）。旋钮关着返回 false，调用方照旧在结算时出骑影
+func cav_go(wr: Dictionary, i: int, hit := CAV_HIT, v := CAV_V) -> bool:
+	if not _cav_on():
+		return false
+	cavs.append([wr.pos, float(wr.ang), float(wr.len), INF, i, wr, -1.0, g.t, _cav_time(hit, v) - float(CAV_LAG[i]) / v, v])
+	return true
+
+
+## 起跑 t 秒后跑了多远；反过来，跑到 s 要多久。v = 全速
+func _cav_run(t: float, v: float) -> float:
+	return 0.0 if t <= 0.0 else (v * t * t / (2.0 * CAV_UP) if t < CAV_UP else v * (t - CAV_UP * 0.5))
+
+
+func _cav_time(s: float, v: float) -> float:
+	return sqrt(2.0 * CAV_UP * maxf(0.0, s) / v) if s < v * CAV_UP * 0.5 else s / v + CAV_UP * 0.5
+
+
+## 往 a 冲用哪一行：x = 第几行（0 正上，4 正右，8 正下），y = 1 朝左，要镜像
+func _cav_row(a: float) -> Vector2i:
+	var left: bool = cos(a) < -0.001
+	return Vector2i(clampi(roundi(wrapf(PI - a if left else a, -PI, PI) / (PI / 8.0)) + 4, 0, 8), int(left))
+
+
+## 画一骑：p = 马脚下，fr = 第几帧（0 = 收拢蹲住）；flat 不透明 = 按这个颜色画平涂剪影（只有前 4 帧）；wf ≥ 0 = 先在身后垫上破风尖锥的第几帧
+func _cav_spr(w, p: Vector2, a: float, fr: int, flat := Color.TRANSPARENT, wf := -1) -> void:
+	var rw: Vector2i = _cav_row(a)
+	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
+	p = _snap(p)
+	if wf >= 0:
+		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(4 + wf, rw.x + 9), CAV_FR), p, CAV_FR * PX, (CAV_WO[rw.x] as Vector2) / CAV_FR, rw.y == 1, Color.WHITE)
+	if flat.a > 0.0:
+		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(posmod(fr, 4), rw.x + 9), CAV_FR), p, CAV_FR * PX, CAV_ORG / CAV_FR, rw.y == 1, flat * m)
+	else:
+		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(posmod(fr, 8), rw.x), CAV_FR), p, CAV_FR * PX, CAV_ORG / CAV_FR, rw.y == 1, w._rimc(m))
+
+
+## 一绺沙尘：d = 顺着哪边拉长，age = 起了多久，h = 挑样子
+func _cav_puff(cv, p: Vector2, d: Vector2, age: float, h: int) -> void:
+	for st in 4:
+		if age < float(CAV_DUST[st]):
+			var row: int = clampi(roundi(atan2(absf(d.y), absf(d.x)) / (PI / 8.0)), 0, 4)
+			FD.blit(cv, cav_tx, Rect2(Vector2(CAV_DU.x * float(st + 4 * posmod(h, 3)), CAV_FR.y * 18.0 + CAV_DU.y * float(row)), CAV_DU), _snap(p), CAV_DU * PX, Vector2(0.5, 0.5), d.x * d.y < 0.0, Color.WHITE)
+			return
+
+
+## 每帧先走这里（地面层）：推进各骑，画沙尘、影子、起步留下的灰影，和站在别人身后的几骑；其余的交给 _cav_front
+func _cav_ground(w, cv, now: float) -> void:
+	w.tb_flush()
+	cav_top.clear()
+	var keep: Array = []
+	var under: Array = []
+	for c in cavs:
+		var wr = c[5]
+		var v: float = c[9]
+		if wr != null and (not wr.done or c[3] == INF):
+			var off: bool = wr.owner.dead   # 可汗倒了，这一下不会结算
+			if float(wr.t) > float(c[6]) and not off:
+				c[6] = float(wr.t)
+				c[7] = now
+				c[3] = now + float(wr.dur) - float(wr.t) - float(c[8])
+			elif off or now - float(c[7]) > 0.1:   # 预警被撤掉也一样：没起跑的不出来，跑起来的就地散回影子里
+				if now < float(c[3]):
+					continue
+				c[5] = null
+				c[2] = minf(float(c[2]), _cav_run(now - float(c[3]), v) + 140.0)
+		var t: float = now - float(c[3])
+		var ln: float = c[2]
+		if t > _cav_time(ln, v) + float(CAV_DUST[3]):
+			continue
+		keep.append(c)
+		if t < -CAV_WAIT:
+			continue
+		var d := Vector2.from_angle(float(c[1]))
+		var p0: Vector2 = c[0]
+		var i: int = c[4]
+		# 沙尘：按路程每 46 px 起一绺，留在原地慢慢往后飘；起步那一下往后炸开一蓬
+		if t > 0.0:
+			for n in range(ceili(_cav_run(t - float(CAV_DUST[3]), v) / 46.0), floori(minf(_cav_run(t, v), ln) / 46.0) + 1):
+				var h: int = absi(hash(Vector2i(n + 71 * i, int(p0.x))))
+				var age: float = t - _cav_time(46.0 * float(n), v)
+				_cav_puff(cv, p0 + d * (46.0 * float(n) - 34.0 - 90.0 * age) + d.orthogonal() * (float(h % 7) - 3.0) * 1.6 - Vector2(0, 4.0 + 40.0 * age), d, age, h >> 4)
+			if t < 0.31:
+				for n in 6:
+					var b: Vector2 = (-d).rotated((float(n) - 2.5) * 0.3)
+					_cav_puff(cv, p0 + b * (18.0 + (74.0 + 9.0 * float(n % 3)) * (1.0 - exp(-t * 11.0))), b, maxf(0.0, t - 0.012 * float(n % 3)), n + i)
+			for n in 2 if v >= CAV_V else 1:   # 起步的灰影：留在原地一道、前面一个马身一道；天途四骑从一处散开，各留一道，不然堆成一团
+				var ag: float = t - _cav_time(120.0 * float(n), v) - 0.03
+				if ag >= 0.0 and ag < 0.13:
+					_cav_spr(w, p0 + d * 120.0 * float(n), c[1], 2 * n, CAV_GREY[0 if ag < 0.06 else 1])
+		var run: float = _cav_run(t, v)
+		if run >= ln:
+			continue
+		var fr: int = int(run / CAV_STEP + 3.0 * float(i) * minf(run / 336.0, 1.0))   # 起步都是收拢的一帧，跑开以后相邻的步子错开 3 帧
+		var flat := Color.TRANSPARENT
+		if t < 0.0:
+			var k: float = 1.0 + t / CAV_WAIT
+			flat = CAV_GREY[0] if k < 0.18 else (CAV_DARK if k < 0.4 else flat)
+			run = -14.0 * smoothstep(0.3, 1.0, k) + (2.0 if k > 0.6 and int(now * 30.0) % 2 == 0 else 0.0)   # 往后收着劲，微微发颤
+		elif ln - run < 130.0:
+			flat = CAV_GREY[0] if ln - run < 60.0 else CAV_DARK
+		var q: Vector2 = p0 + d * run
+		var wf := -1
+		if t > CAV_UP * 0.6 and ln - run >= 130.0:
+			wf = 0 if t < CAV_UP * 0.6 + 0.035 else 1 + posmod(int(now * 24.0) + i, 3)
+		var it: Array = [q, c[1], fr, flat, wf]
+		if _cav_hidden(q):
+			under.append(it)
+		else:
+			cav_top.append(it)
+		var tx: Texture2D = _cav_shadow(c[1])
+		cv.draw_texture_rect(tx, Rect2(_snap(q) - tx.get_size() * PX * 0.5, tx.get_size() * PX), false)
+	cavs = keep
+	_cav_list(w, under)
+
+
+func _cav_list(w, a: Array) -> void:
+	a.sort_custom(func(x, y): return x[0].y < y[0].y)
+	for it in a:
+		_cav_spr(w, it[0], it[1], it[2], it[3], it[4])
+
+
+func _cav_front(w) -> void:
+	w.tb_flush()   # 先交掉排着的三角形，保住先后次序
+	_cav_list(w, cav_top)
+	cav_top.clear()
+
+
+## 从两位王或队长身后跑过（脚下比他们靠上、身形叠得到）：画在单位层之下
+func _cav_hidden(q: Vector2) -> bool:
+	for id in fin_list:
+		var e: Dictionary = fin_list[id][0]
+		if not e.dead and q.y < e.pos.y and q.y > e.pos.y - 130.0 and absf(q.x - e.pos.x) < 130.0:
+			return true
+	return q.y < g.ppos.y and q.y > g.ppos.y - 80.0 and absf(q.x - g.ppos.x) < 90.0
+
+
+## 脚下的影子：颜色、偏移照本图单位的影子，长短按冲的方向
+func _cav_shadow(a: float) -> Texture2D:
+	if cav_sh.is_empty():
+		var sd: Dictionary = (g.map.theme.get("shadow", {}) as Dictionary).duplicate()
+		for i in 5:
+			var s: float = sin(PI / 8.0 * float(i))
+			sd["rx"] = lerpf(26.0, 15.0, s)
+			sd["ry"] = lerpf(5.0, 8.0, s)
+			cav_sh.append(ImageTexture.create_from_image(g.map._make_shadow(sd)))
+	return cav_sh[absi(_cav_row(a).x - 4)]
+
+
 func _draw_runners(w, now: float) -> void:
 	var dust: bool = Bal.v("boss/khan_dust", 0.0) > 0.0   # 12-22 样张，缺省 0：0 = 黑团（11-30 黑雾改不透明时一起变黑的），1 = 沙尘
 	var keep: Array = []
@@ -5214,9 +5398,16 @@ func _fin_front(w, cv, now: float) -> void:
 				cp2 = g.bai.boss(e.type).center(e)
 			for i in 6:
 				var yy: float = cp2.y - 300.0 + 120.0 * float(i)
-				_runner_pose(w, "rider", Vector2(lerpf(cp2.x - 600.0, float(ar2.x) - 20.0, k2), yy), Vector2.RIGHT, now, 1.0, _runner_fr("rider", 0.0, float(ar2.t1) - now))
+				var rp := Vector2(lerpf(cp2.x - 600.0, float(ar2.x) - 20.0, k2), yy)
+				if _cav_on():
+					w.tb_flush()
+					_cav_spr(w, rp, 0.0, int(600.0 * k2 / CAV_STEP) + 3 * i)
+				else:
+					_runner_pose(w, "rider", rp, Vector2.RIGHT, now, 1.0, _runner_fr("rider", 0.0, float(ar2.t1) - now))
 				_runner_pose(w, "beast", Vector2(lerpf(cp2.x + 600.0, float(ar2.x) + 20.0, k2), yy + 10.0), Vector2.LEFT, now, 1.0, _runner_fr("beast", 600.0 * k2, float(ar2.t1) - now))
 	_draw_runners(w, now)
+	if not cav_top.is_empty():
+		_cav_front(w)
 	_draw_spikes(w, now)
 	_draw_shards(w, now)
 	_cimp_front(w, now)
