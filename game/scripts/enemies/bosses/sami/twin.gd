@@ -8,7 +8,7 @@
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
 ## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长 2.1 秒（DRAG_SPD，比走路 180 慢 = 150 × squad/leader_speed_mult 1.2），落定前 2.5 秒锁定（用户 12-22 定，原 0.7：不冲刺走不出去）——把圈牵到另一个王身上再走出去；
-##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×1.54（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.44（GUARD，「王者护卫」）。用户 12-22 定：照意志把两档收到 3.5 倍，原 ×3.0 / ×0.2 差 15 倍（docs/393 §20.4）。三个都可用 boss/twin_stun / twin_window / twin_guard 调。
+##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×1.54（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.44（GUARD，「王者护卫」）。用户 12-22 定：照意志把两档收到 3–4 倍（取 3.5；绝对值按用时不变取，按占时加权的平均 0.66 → 0.63），原 ×3.0 / ×0.2 差 15 倍（docs/393 §20.4）。三个都可用 boss/twin_stun / twin_window / twin_guard 调。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
@@ -25,7 +25,7 @@ const DRAG_LOCK := 2.5
 const DRAG_DUR := DRAG_T + DRAG_LOCK
 const DRAG_SPD := 130.0   # 11-26 测试台：90 时 2 秒多只能拖 190，够不到牵制王
 const STUN_T := 4.0
-const GUARD := 0.44        # 平时受伤（王者护卫）；用户 12-22 定比例收到 3.5 倍，取值办法见 docs/393 §20.4（11-26 起是 0.2 / 3.0）
+const GUARD := 0.44        # 平时受伤（王者护卫）；用户 12-22 定比例收到 3–4 倍（取 3.5），取值办法见 docs/393 §20.4（11-26 起是 0.2 / 3.0）
 const WINDOW := 1.54       # 被砸中窗口的总受伤倍率
 const BLINK_LEN := 450.0   # 瞬身（12-22：400 → 450，§14.10 / 359 §2.6 爆发位移下限 450）
 const TIP_LEN := 640.0     # 鞭梢（12-22：620 → 640，359 §2.6 射程 ≥640）
@@ -200,7 +200,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8) * float(e.get("cd_k", 1.0))   # 12-22 D1：二重奏换手间隔也乘 cd_k
 	if _khan(e) and role != "support" and dist > 380.0 and g.t >= float(e.get("ride_t", 0.0)):
 		e.ride_t = g.t + 7.0
-		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.2, "fit_len": true})   # 纵马（不算招）
+		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.16, "fit_len": true})   # 纵马（不算招）；锁定 0.54 ≥ (34 + 12) ÷ 105 + 0.1 = 0.538（12-22 四次复核：追踪 0.2 → 0.16）
 
 
 ## ---- 开场：两王从营地冲到场中撞一次，各退回（3 秒，不出招）
@@ -542,6 +542,11 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 	e.hold_pos = e.pos
 	e.sq = []
 	e.erase("ult")
+	# 12-22 四次复核：接手 / 互瞄的站位（walk_to）只有施放者自己的大招步骤会清，施放者中途倒下就没人清，剩下那位整个决胜钉在接手点上（快检 twin_down）
+	e.erase("walk_to")
+	var f = g.enemies_sys.by_id(int(e.get("twin_id", -1)))
+	if f is Dictionary:
+		f.erase("walk_to")
 	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
 	for b in g.ebullets:
 		if int(b.get("source_id", -1)) == int(e.id):
@@ -553,6 +558,10 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 func _go_decisive(e: Dictionary) -> void:
 	e.decisive = true
 	e.invuln = false
+	# 12-22 四次复核：倒下前刚开的破绽窗口（4 秒 − 定格 3 秒，还剩不到 1 秒）不带进决胜
+	e["vuln_until"] = 0.0
+	e["break_ring_until"] = 0.0
+	e.break_t = 0.0
 	var dc: Dictionary = D.ENEMIES[e.type].get("decisive", {})
 	e.spd = float(dc.get("spd", 100.0))
 	e.cd_k = float(dc.get("cd_k", 0.6)) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：再乘 cd_x（缺省 1）
@@ -597,10 +606,10 @@ func _sweep(e: Dictionary, dir: Vector2, _d: float) -> float:
 	return 1.6
 
 
-## 鞭梢：长鞭直线抽出 640（12-22：620 → 640；半宽 20，0.8 / 0.4），再沿 S 形曲线甩回
+## 鞭梢：长鞭直线抽出 640（12-22：620 → 640；半宽 20，预警 0.8、锁定 0.41 ≥ (20 + 12) ÷ 105 + 0.1 = 0.405；四次复核：追踪 0.4 → 0.39），再沿 S 形曲线甩回
 func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.25 - e.pos).angle()
-	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.4})
+	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.39})
 	pose(e, 0.8)
 	w.cb = func(ww):
 		_fx("lash", e.pos, float(ww.ang), TIP_LEN)

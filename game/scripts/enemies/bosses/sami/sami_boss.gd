@@ -328,7 +328,7 @@ func note_cast(e: Dictionary, nm: String) -> void:
 func vuln(e: Dictionary, dur: float, mult: float) -> void:
 	var live: bool = g.t < float(e.get("vuln_until", 0.0))
 	e["vuln_until"] = maxf(float(e.get("vuln_until", 0.0)), g.t + dur)
-	# 12-22 第三步补充 B20：窗口没过期时倍率取大（原来直接覆盖：双王三幕对决后仰 ×6.5 会把借刀砸中的 ×10.71 窗口降档，每 60 秒至少一次）
+	# 12-22 第三步补充 B20：窗口没过期时倍率取大（原来直接覆盖，后开的低倍率会把没走完的高倍率窗口降档：双王的对决后仰和借刀砸中会叠上，每 60 秒至少一次；现值 ×2.95 / ×2.5）
 	e["vuln_mult"] = maxf(float(e.get("vuln_mult", 1.0)), mult) if live else mult
 	e["brk_len"] = dur
 	e["break_ring_until"] = e.vuln_until

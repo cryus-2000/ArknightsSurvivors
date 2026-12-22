@@ -3,7 +3,7 @@
 ## 移动 = 真跳（§12.4，用户 11-25）：6 个检查点（圈半径 320）隔点跳（1→3→5→2→6→4，每跳跨度 ≥554；12-22 原 6→1 回头那跳只有 320，改顺序，docs/448 §3）：起跳 0.4 秒 → 空中 0.5 秒（抛物弧 + 4 残影，空中不可受击）→ 落地落击 r250（一幕 12%，二幕起 20%）。
 ## 落点眼纹提前 2.7 秒亮；跳的间隔 6 / 4.5 / 3.5（一 / 二 / 三幕），回荡段 3.0。
 ## 主轴「稳定」：3 台空间稳定设施（内移到 r250，避开维度回荡的六边形跑道），队长跑过（r40）启动，充能 1.0 秒（三幕 1.6）后放稳定场 r170，9 秒（三幕 7），设施冷却 11 秒；
-## 平时受伤 ×0.35（数据 phys_taken / arts_taken），在稳定场里 ×1.22（stab_taken；用户 12-22 定：照意志把两档收到 3.5 倍，原 0.2 / 3.5 差 17.5 倍，docs/393 §20.4；现值以 enemies.json 为准，也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
+## 平时受伤 ×0.35（数据 phys_taken / arts_taken），在稳定场里 ×1.22（stab_taken；用户 12-22 定：照意志把两档收到 3–4 倍（取 3.5；绝对值按用时不变取，按占时加权的平均 0.65 → 0.48），原 0.2 / 3.5 差 17.5 倍，docs/393 §20.4；现值以 enemies.json 为准，也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
 ## 「回荡」段：第一条命打空后倒下 3 秒，以一半最大生命重生，招式伤害 ×1.5，设施自动轮流启动；倒下处留「花墓」。
 ## 招：一幕 双击 ② / 播种 ① / 花瓣风 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
 ## 三幕 阖眼 ① / 花雨 / 维度回荡 / 播种·环 ① / 眼中之园 ①；回荡段 三跳 ① / 播种·终 ① / 花墓 ③。画面全部占位。
@@ -229,7 +229,7 @@ func _in_field(e: Dictionary, p := Vector2.INF) -> bool:
 ## 平时受伤 × phys_taken / arts_taken（combat 已乘）；在稳定场里按 stab_taken 算，这里乘回差值（现值见 enemies.json，取值见 docs/393 §20.4）。
 ## 12-22 docs/448 D1：三个都可用键调——boss/cresson_phys_taken / arts_taken（step 写进 e，combat 按实例读）、boss/cresson_stab_taken；缺省 = enemies.json 现值。
 ## phys_taken 和 arts_taken 要同值：这里只除以 phys_taken，单调 arts_taken 时稳定场里的法术倍率会算错（arts 单独翻倍，场内的法术伤害也跟着翻倍；
-## main 起就是这个公式，二次复核 cresson:F7，收敛前不改）
+## main 起就是这个公式，二次复核 cresson:F7，收敛前不改）。真伤没乘过 phys_taken（combat 的抗性只管物理 / 法术），所以场外 ×1.0、场内 ×3.49，也留到收敛时定（四次复核）
 func base_taken(e: Dictionary) -> float:
 	if not _in_field(e):
 		return 1.0
@@ -316,7 +316,7 @@ func all_moves(e: Dictionary) -> Array:
 
 
 ## ---- 一幕
-## 双击：两道花刺线（长 1000、半宽 22），一道瞄队长，一道瞄最近的队友
+## 双击：两道花刺线（长 1000、半宽 22），一道瞄队长，一道瞄最近的队友。预警 0.7、锁定 0.43 ≥ (22 + 12) ÷ 105 + 0.1 = 0.424（12-22 四次复核：追踪 0.3 → 0.27）
 func _double(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_double_from(e, e.pos, "双击", 0.14)
 	return 1.0
@@ -327,7 +327,7 @@ func _double_from(e: Dictionary, p: Vector2, nm: String, pct: float) -> void:
 	var mates: Array = g.squad.ops.filter(func(o): return not o.is_leader and o.pos != Vector2.INF)
 	mates.sort_custom(func(x, y): return x.pos.distance_to(p) < y.pos.distance_to(p))
 	var t2: Vector2 = mates[0].pos if not mates.is_empty() else g.ppos + Vector2.from_angle(a + 1.2) * 120.0
-	var w1 := w_line(e, a, 1000.0, 22.0, 0.7, pct, nm, {"track": 0.3, "lead": 0.25})
+	var w1 := w_line(e, a, 1000.0, 22.0, 0.7, pct, nm, {"track": 0.27, "lead": 0.25})
 	w1.pos = p
 	var w2 := w_line(e, (t2 - p).angle(), 1000.0, 22.0, 0.7, pct, "", {"lock": false, "mv": nm})
 	w2.pos = p

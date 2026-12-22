@@ -418,7 +418,7 @@ const ROOT_MULT := 0.6
 func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root := false) -> void:
 	var w := w_circle(e, p, r, (r + 12.0) / 105.0 + 0.12, pct, nm, {"lock": nm != "", "fx": "root" if root else "", "mv": "致幻缠绕"})
 	w.cb = func(_ww):
-		if root and g.combat.ground_d(g.ppos, p) < r + 10.0 and g.invuln <= 0.0 and g.dash_t <= 0.0:
+		if root and g.combat.ground_d(g.ppos, p) < r and g.invuln <= 0.0 and g.dash_t <= 0.0:   # 和伤害同一个圈，画即判（12-22 四次复核：原来多判 10 px）
 			g.combat.slow_leader("entangle", ROOT_T, ROOT_MULT)   # 冲刺挣开：combat.DASH_SLOWS
 			e["rooted_at"] = g.t   # 画面：根须缠腿
 

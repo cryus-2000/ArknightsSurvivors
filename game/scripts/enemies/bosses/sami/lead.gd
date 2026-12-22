@@ -290,11 +290,12 @@ func _breath(e: Dictionary) -> void:
 					s.lit = 0.0
 
 
-## 树痕劈：120° r200（1.9 / 1.8），劈完在扇区地面刻 3 道树痕（各到 420），0.8 秒后裂开 10%；队长离他 >260 时先跃进 240（跃斩，0.45 秒）
+## 树痕劈：120° r200（1.9 / 1.8），劈完在扇区地面刻 3 道树痕（各到 420），0.8 秒后裂开 10%；队长离他 >260 时先跃进 240（跃斩，写 0.45，按 Boss 预警下限实际 0.6；
+## 不追踪，锁定 0.6 ≥ (40 + 12) ÷ 105 + 0.1 = 0.595，12-22 四次复核去掉 0.1 秒追踪，追迹同）
 func _cleave(e: Dictionary, dir: Vector2, d: float) -> float:
 	var lead_t := 0.0
 	if d > 260.0:
-		w_stab(e, dir.angle(), 240.0, 40.0, 0.45, 0.06, "", {"track": 0.1})
+		w_stab(e, dir.angle(), 240.0, 40.0, 0.45, 0.06, "")
 		lead_t = 0.55
 	later(e, lead_t, _cleave_go.bind(e))
 	e.channel = 2.0 + lead_t
@@ -406,7 +407,7 @@ func _track(e: Dictionary, _dir: Vector2, _d: float) -> float:
 func _track_step(e: Dictionary, k: int) -> void:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.3 - e.pos).angle()
 	var from: Vector2 = e.pos
-	var w := w_stab(e, a, 280.0, 40.0, 0.5, 0.15, "追迹" if k == 0 else "", {"track": 0.1})
+	var w := w_stab(e, a, 280.0, 40.0, 0.5, 0.15, "追迹" if k == 0 else "")   # 实际 0.6（Boss 预警下限），不追踪，同跃斩
 	if k == 0:
 		_quiet(e, 0.75 * 2.0 + 0.5 + 0.84 + 0.9 + 1.5)
 	w.cb = func(ww):

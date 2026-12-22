@@ -324,7 +324,8 @@ const HOUND_N := 2
 const HOUND_HP := 4.0
 const HOUND_T := 8.0
 const POUNCE_T := 0.8       # 扑击预警（追踪 0.2 → 锁定 0.60）
-const HIT_POUNCE := 0.08    # 扑击实际伤害封顶（占队长最大生命）
+const POUNCE_HOLD := 0.6    # 扑击预警只有前 0.6 秒算占着本体（= 加长前的预警长；利刃冻结，不改它的出招节奏）：停步 e.wind、定点引爆的抬手判断 _blast_ok 都按它
+const HIT_POUNCE := 0.08    # 扑击实际伤害封顶（占队长最大生命）；站在国度里另 ×1.5 = 12%（docs/393 §15.24：国度 ×1.5 只有处刑 / 追猎·冲锋不吃）
 
 
 func _k_hounds(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -371,7 +372,7 @@ func _hounds(e: Dictionary) -> void:
 		var hp: Vector2 = h.pos
 		var wd0: float = float(e.get("wind", 0.0))
 		var w := w_line(e, (g.ppos - hp).angle(), 180.0, 40.0, POUNCE_T, 0.08, "", {"pos": hp, "track": 0.2, "fx": "pounce"})
-		e.wind = maxf(wd0, 0.6)   # 预警挂在本体名下、会锁本体：预警加长到 0.8，本体照旧只停 0.6 秒（利刃冻结，不改它的出招节奏）
+		e.wind = maxf(wd0, POUNCE_HOLD)   # 预警挂在本体名下、会锁本体：预警加长到 0.8，本体照旧只停 0.6 秒
 		_hpcap(w, HIT_POUNCE)
 		var hh: Dictionary = h
 		w.cb = func(ww):
@@ -452,7 +453,7 @@ func _wpct(e: Dictionary) -> float:
 
 
 ## ---- 本体节拍「处刑」（11-30 用户定：按原作改成远程、出手慢、每一下很重，docs/393 §15.9）：每 4.0 秒（原作攻击间隔 4.0；游荡者 4.8）一记重击，
-## 不占出招令牌。刃尖先聚暗红漩涡（0.9 秒，锁定 ≥0.46）→ 一道红色斩光（长 = 锁定时到队长投影 + 40，上限 900；半宽 26），伤害 26%；斩光打在国度里的人身上 ×1.5（国度规则照旧）。
+## 不占出招令牌。刃尖先聚暗红漩涡（EXEC_T 1.15 秒，锁定 0.60；半宽 52 按公式要 0.71，等用户定）→ 一道红色斩光（长 = 锁定时到队长投影 + 40，上限 900；半宽 52），伤害 17%，不吃国度 ×1.5（§15.22；起初 26%、照吃）。
 ## 原作依据：BV1ru41157cJ 166.6–167.2 秒「暗红漩涡 → 红色斩光」；攻击范围 2.4 格（远程）
 func _beat(e: Dictionary, km) -> void:
 	if _sunk(e) or e.get("coma", false):
@@ -501,6 +502,8 @@ func _blast_ok(e: Dictionary) -> bool:
 		return false
 	for w in g.warns:
 		if is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0:
+			if str(w.get("fx", "")) == "pounce" and float(w.t) >= POUNCE_HOLD:
+				continue   # 12-22 四次复核：扑击预警加长出来的 0.2 秒不算占着，免得更常把 0.5 秒的抬手窗口整段盖住
 			return false
 	return true
 
@@ -835,8 +838,8 @@ func _e_chase(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return CHARGE_T + ts + CHARGE_REC + _ft(e)
 
 
-## ---- F 国度猎斩（② ×3）：沉进国度，依次从离队长最近的 3 块国度里钻出（每块 1.3 秒）：钻出时刃尖聚一团暗红漩涡（0.7 秒预警，
-## 锁定 0.5，半宽 26，长 900——11-28 从 700 提到 900、删掉斩光后的 7 发月牙扇），然后朝队长打出一道红色斩光，尽头溅 2 片碎屑；再沉下去，黑影滑到下一块
+## ---- F 国度猎斩（② ×3）：沉进国度，依次从离队长最近的 3 块国度里钻出（每块 1.0 秒）：钻出时刃尖聚一团暗红漩涡（0.7 秒预警，
+## 锁定 0.5（按公式要 0.71，等用户定），半宽 52，长 900——11-28 从 700 提到 900、删掉斩光后的 7 发月牙扇），然后朝队长打出一道红色斩光，尽头溅 2 片碎屑；再沉下去，黑影滑到下一块
 func _f_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
 	if km == null:
