@@ -1,4 +1,28 @@
 {
+ "m3_hp.gd": [
+  "_revive",
+  "down",
+  "heal_fx"
+ ],
+ "ob_elite.gd": [
+  "el_dash_step",
+  "el_tick"
+ ],
+ "ob_fx.gd": [
+  "fx_spawn"
+ ],
+ "ob_hw.gd": [
+  "_h3_vsparks",
+  "_hw2_tick"
+ ],
+ "ob_summon.gd": [
+  "_mf_sprite",
+  "_sm_end",
+  "_uh_tick",
+  "mf_fx_spawn",
+  "sm_spawn",
+  "sm_strike"
+ ],
  "seg_angelina.gd": [
   "lens_tick"
  ],
@@ -8,23 +32,19 @@
  "seg_eyjafjalla.gd": [
   "_hw_lob_burst"
  ],
- "seg_gladiia.gd": [],
  "seg_hoshiguma.gd": [
   "gm_block_mark"
  ],
  "seg_irene.gd": [
-  "_h3_thrust_fx",
-  "_h3_vsparks"
+  "_e3_crescent_fx",
+  "_h3_cleave_fx",
+  "_h3_thrust_fx"
  ],
  "seg_lappland.gd": [
   "ll_wave_tick"
  ],
  "seg_logos.gd": [
-  "_hw3_bolts",
-  "_hw3_fan",
-  "_hw3_lock",
-  "_hw_draw_shots",
-  "hw_execute"
+  "_hw_draw_shots"
  ],
  "seg_lumen.gd": [
   "_e3_beam_shot",
@@ -33,35 +53,30 @@
   "_h3_units_tick"
  ],
  "seg_mizuki.gd": [
+  "_e3_pull",
   "h3_cast_push"
  ],
  "seg_saria.gd": [
   "_h4_calcite",
   "_h4_heal_fx",
-  "_h4_pillars_tick"
+  "_h4_pillars_tick",
+  "_h4_slots_end"
  ],
  "seg_siege.gd": [
-  "_h4_breach",
-  "_h4_crash_fx",
-  "_h4_hammer_after",
-  "_h4_hammer_release",
-  "_h4_quake",
-  "_h4_slam",
   "_h4_sp_motes",
-  "_h4_spikes_tick",
-  "_h4_start_leap"
+  "_h4_spikes_tick"
  ],
  "seg_skadi.gd": [
   "_hw_blade",
   "hw_fx_spawn"
  ],
- "seg_skalter.gd": [],
  "seg_specter.gd": [
   "_g202_blades_tick",
   "_h3sp_tick"
  ],
  "seg_suzuran.gd": [
   "_h4_attach",
+  "_h4_fox_start",
   "h4_fox_cast"
  ],
  "seg_texas.gd": [
@@ -74,6 +89,31 @@
   "_hw_sparks"
  ],
  "seg_wisadel.gd": [
-  "_wfx"
+  "_wfx",
+  "h4_souls_leave"
+ ],
+ "vis_growth.gd": [
+  "_spawn_shot"
+ ],
+ "character.gd": [
+  "_tick_pfx",
+  "fx_sparks"
+ ],
+ "data_operator.gd": [
+  "_tick_shots",
+  "exec_any_shape"
+ ],
+ "magma_projectile.gd": [
+  "fireball_impact",
+  "ignite_hit",
+  "impact"
+ ],
+ "ulpianus_charge_fx.gd": [
+  "burst",
+  "burst_tick"
+ ],
+ "ulpianus_impact.gd": [
+  "spawn",
+  "splash"
  ]
 }

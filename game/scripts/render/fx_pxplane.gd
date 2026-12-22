@@ -563,6 +563,7 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		return
 	if str(o.id) == "typhon":
 		_ty().ev(o, kind, d, t, R, p)
+		return
 	if str(o.id) == "sbell2":
 		_sb().ev(o, kind, d, t, R, p)
 		return
@@ -969,6 +970,7 @@ func draw_floor(o) -> void:
 		return
 	if id == "typhon":
 		_ty().draw_floor(o)
+		return
 	if id == "sbell2":
 		_sb().draw_floor(o)
 		return
@@ -1127,6 +1129,7 @@ static func sort_items(game) -> Array:
 				continue
 			if str(o.id) == "typhon":
 				r._ty().sort_items(o, out)
+				continue
 			if str(o.id) == "sbell2":
 				r._sb().sort_items(o, out)
 				continue

@@ -1088,6 +1088,7 @@ func _advance(choice: String) -> void:
 		if pos != Vector2.INF:
 			fx({"kind": "ring", "pos": pos, "r": 46.0, "r0": 6.0, "life": 0.45, "col": col(), "floor": true, "w": 3.0, "keep": true})
 			fx_sparks(pos + Vector2(0, -24), col().lerp(Color.WHITE, 0.4), 12, 180.0, 0.5, 3.0, -120.0)
+			Fxr.ev(self, "node_cue", {"p": pos, "shape": "ring", "r": 46.0, "r0": 6.0, "c": col(), "n": 10, "life": 0.45, "tag": "成长"})   # 转平面接管的干员上面两行不画，走通用提示（docs/310 §2）
 	if n.has("banner"):
 		show_banner(n.banner % display_name() if "%s" in n.banner else n.banner)
 

@@ -108,14 +108,15 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				_lm_hit_light(pv, R, o, p, es[0], 70.0, 0.4)
 		"lm_mend":   # 荧光治疗：队长身前一侧卷上去一缕水流
 			var at2: Vector2 = d.at
+			var on_m3: bool = d.get("m3", false)   # 治的是 Mon3tr：画在它那儿，不跟队长走，也不让位给队长脚下的沐雨
 			for it in pv.items:   # 沐雨同一拍也会回血：只画沐雨，不再叠一缕水流（同一招元素 ≤ 3）
-				if str(it.k).begins_with("lm_drizzle") or str(it.k).begins_with("lm_raw_drizzle"):
+				if not on_m3 and (str(it.k).begins_with("lm_drizzle") or str(it.k).begins_with("lm_raw_drizzle")):
 					if is_equal_approx(float(it.t0), g.t):
 						return
 			if raw:
 				_lm_raw(pv, o, "raw_mend_e%d" % t, at2, 0.0, px * 1.15)
 				return
-			_lm_up(pv, o, "mend_e%d_up" % t, at2, at2.y + 1.0, true)
+			_lm_up(pv, o, "mend_e%d_up" % t, at2, at2.y + 1.0, not on_m3)
 			R._light(o, at2 + Vector2(0, -30), 70.0, 0.35, 0.12, p.light)
 		"lm_link":   # 提灯到治疗落点的细光（2 拍）
 			if raw:
@@ -185,7 +186,7 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			var i: int = int(d.get("i", -1))
 			var lp: Vector2 = g.ppos
 			if i == 0:   # 沐雨 v3：脚下涟漪弧法阵（贴地）+ 斜细雨 / 十字星 / 精二灯塔光柱（立起）
-				pv.items = pv.items.filter(func(it): return not ((str(it.k).begins_with("lm_mend") or str(it.k).begins_with("lm_raw_mend")) and is_equal_approx(float(it.t0), g.t)))
+				pv.items = pv.items.filter(func(it): return not ((str(it.k).begins_with("lm_mend") or str(it.k).begins_with("lm_raw_mend")) and is_equal_approx(float(it.t0), g.t) and (it.has("fol") or raw)))
 				if raw:
 					_lm_raw(pv, o, "raw_drizzle_e%d" % t, lp, 0.0, px * 1.07)
 					return

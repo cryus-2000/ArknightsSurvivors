@@ -1515,6 +1515,8 @@ func draw_skill_over() -> void:
 	g.world.fx_dim = d0
 	cv.mute = false
 	cv.set_mod(1.0, 0.0)
+	if g.get("elite_moment") != null:
+		g.elite_moment.draw_over(cv)   # 精英化升起的光点（docs/249 §2）
 	cv.end()
 
 
