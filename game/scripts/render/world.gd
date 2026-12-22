@@ -1564,7 +1564,8 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 ## Boss 登场聚光、博士 / 敌人 / 干员 / 骑士的影子、干员脚下层；evr：ENTITY_MARGIN 视野矩形（排序层共用）
 func _draw_shadows(evr: Rect2) -> void:
 	g.boss_intro.draw_world()   # Boss 登场：脚下聚光圈 + 扩散环（合批；没有登场时直接返回）
-	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * 1.3)
+	var fine: bool = g.map.shadow_fine_now()   # docs/451 §2.1（render/shadow_fine）
+	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * (1.0 if fine else 1.3))
 	_pk("shd_pre")
 	g.squad.draw_auras()
 	_pk("shd_auras")
@@ -1575,6 +1576,18 @@ func _draw_shadows(evr: Rect2) -> void:
 		var dims := stx.get_size()
 		var src := Rect2(Vector2.ZERO, dims)
 		var doff: Vector2 = g.draw_off
+		if fine:
+			# 按体型从图集取一档，贴图一格 = 一个美术像素；同一张图，照旧一批画完
+			var atx: Texture2D = g.map.shadow_atlas
+			for e in ens:
+				var ep: Vector2 = e.pos
+				if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):
+					continue
+				var er: float = e.r
+				var sc: Array = g.map.shadow_cell(er * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0))
+				var sz: Vector2 = sc[1]
+				g.wcv.draw_texture_rect_region(atx, Rect2(((ep + Vector2(0, er * 0.8) + doff - sz * 0.5) * 0.5).round() * 2.0, sz), sc[0])
+			ens = []
 		for e in ens:
 			var ep: Vector2 = e.pos
 			if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):

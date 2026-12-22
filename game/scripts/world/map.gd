@@ -39,6 +39,18 @@ var shadow_img: Image = null       # 生成的软影（RGBA8），烘景物影�
 var _shadow_tex: Texture2D = null
 var _shadow_sc: Dictionary = {}    # 景物影子：目标宽（贴图像素）→ 缩放好的 Image
 var look_off := false              # --samiab：同局轮换「雪原氛围层 + 软影」开 / 关（只测帧时用）
+## 地面小景物第二版（docs/451 §2.2，render/ground_v2，缺省 0 = 关）：地图 json 的 "v2" 块盖掉同名键（小景物清单成簇、景物影子、预生成），其余键照旧。
+## 只换画面：小景物没有碰撞，位置只用哈希、不抽随机数；有碰撞的大景物不在 v2 里。空 = 没开；开着时存 [第二版主题, 原主题] 和各自的区块缓存，
+## 让 --optab（OPT_ART451）能同局轮换
+var _gv: Array = []
+var _gv_cur := 0
+## 影子按实际大小生成（docs/451 §2.1，render/shadow_fine，缺省 0 = 关）：原来所有单位共用一张 16×6 的小图按体型拉大，一格被拉成两三格、
+## 偏移也跟着拉大，影子成了阶梯状的一块、离开脚底。开着时一张图里排好十几档大小（一格 = 一个美术像素），画的时候按体型取一档
+var shadow_atlas: Texture2D = null
+var shadow_cells: Array = []       # 每档 [贴图里的矩形, 世界像素尺寸]，按半径从小到大
+var _shadow_ix := PackedByteArray()   # 半径（美术像素，0–63）→ 用哪一档
+var _shadow_fine_tex: Texture2D = null   # 开着时替换 g.tex.shadow 的那张（干员等 1:1 画的，只改偏移）
+var _shadow_was := false
 
 
 func _init(game, theme_id := "deep_sea") -> void:
@@ -73,6 +85,13 @@ func load_theme(theme_id: String) -> void:
 	if theme.is_empty():
 		push_error("map theme missing: " + path)
 		theme = {"tiles": {"tex": "tiles", "size": 32, "variants": 4, "src_px": 16}, "props": [], "big_props": {"list": []}}
+	_gv = []
+	_gv_cur = 0
+	if theme.has("v2") and Bal.v("render/ground_v2", 0.0) > 0.0:
+		var th2: Dictionary = theme.duplicate()
+		th2.merge(theme.v2, true)
+		_gv = [[th2, {}], [theme, {}]]
+		theme = th2
 	tile_size = float(theme.tiles.get("size", 32))
 	ground_cache = {}
 	ground_tone = Color(0, 0, 0, 0)
@@ -97,11 +116,7 @@ func load_theme(theme_id: String) -> void:
 		_load(dd.tex)
 	if theme.has("relief"):
 		_load(theme.relief.tex)
-	_props_by_name.clear()
-	for pr in theme.get("props", []):
-		if not _props_by_name.has(pr.tex):
-			_props_by_name[pr.tex] = pr
-		_load(pr.tex)
+	_index_props()
 	for n in theme.get("big_props", {}).get("list", []):
 		_load(n)
 	if theme.has("mire"):
@@ -127,7 +142,33 @@ func load_theme(theme_id: String) -> void:
 	_shadow_sc.clear()
 	shadow_img = _make_shadow(theme.get("shadow", {}))
 	_shadow_tex = ImageTexture.create_from_image(shadow_img) if shadow_img != null else null
+	shadow_atlas = null
+	_shadow_fine_tex = null
+	if shadow_img != null and Bal.v("render/shadow_fine", 0.0) > 0.0:
+		_build_shadow_atlas(theme.shadow)
 	apply_shadow()
+
+
+## 小景物按贴图名建表 + 读贴图
+func _index_props() -> void:
+	_props_by_name.clear()
+	for pr in theme.get("props", []):
+		if not _props_by_name.has(pr.tex):
+			_props_by_name[pr.tex] = pr
+		_load(pr.tex)
+
+
+## --optab 同局轮换（OPT_ART451）：换上另一套小景物和它自己的区块缓存
+func _ground_ver() -> void:
+	var w: int = 1 if g.opt_old & 72057594037927936 else 0   # OPT_ART451
+	if w == _gv_cur:
+		return
+	_gv[_gv_cur][1] = ground_cache
+	_gv_cur = w
+	theme = _gv[w][0]
+	ground_cache = _gv[w][1]
+	_gc_job = {}
+	_index_props()
 
 
 ## 换上 / 换回影子贴图（look_off = 轮换测帧时的「关」）
@@ -139,6 +180,63 @@ func apply_shadow() -> void:
 		if _shadow0 == null:
 			return   # 基础贴图还没读（地图比 BASE_TEX 先建）：game 读完基础贴图后再调一次
 	g.tex["shadow"] = _shadow_tex if _shadow_tex != null and not look_off else _shadow0
+	_shadow_was = _shadow_fine_tex != null and not look_off and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	if _shadow_was:
+		g.tex["shadow"] = _shadow_fine_tex
+
+
+## 这一帧用不用按大小生成的影子（render/world 画影子前调）；--optab 轮换时顺手换 g.tex.shadow
+func shadow_fine_now() -> bool:
+	if shadow_atlas == null:
+		return false
+	if _shadow_was != (not look_off and not (g.opt_old & 72057594037927936)):   # OPT_ART451
+		apply_shadow()
+	return _shadow_was
+
+
+## 十几档大小的影子排进一张图。偏移按半径走、封顶 3 格：一侧露出一点当投影，脚底始终踩在影子里
+const SHADOW_RX := [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32, 36, 42]
+
+func _build_shadow_atlas(sd: Dictionary) -> void:
+	shadow_cells = []
+	_shadow_ix.resize(64)
+	var ims: Array = []
+	var w := 0
+	var h := 0
+	for rx in SHADOW_RX:
+		var im: Image = _make_shadow(shadow_def(sd, float(rx)))
+		ims.append(im)
+		w = maxi(w, im.get_width())
+		h += im.get_height() + 1
+	var at := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var y := 0
+	for im in ims:
+		at.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(0, y))
+		shadow_cells.append([Rect2(0, y, im.get_width(), im.get_height()), Vector2(im.get_width(), im.get_height()) * px])
+		y += im.get_height() + 1
+	shadow_atlas = ImageTexture.create_from_image(at)
+	for r in 64:
+		var best := 0
+		for i in SHADOW_RX.size():
+			if absf(SHADOW_RX[i] - r) < absf(SHADOW_RX[best] - r):
+				best = i
+		_shadow_ix[r] = best
+	_shadow_fine_tex = ImageTexture.create_from_image(_make_shadow(shadow_def(sd, float(sd.get("rx", 8.0)))))
+
+
+## 半径 rx（美术像素）那一档的影子参数：颜色 / 浓淡 / 偏向照主题，高 = 主题的高宽比，偏移 = 半径的四分之一、最多 3 格
+static func shadow_def(sd: Dictionary, rx: float) -> Dictionary:
+	var d: Dictionary = sd.duplicate()
+	var off: Array = sd.get("off", [4, 1])
+	d.rx = rx
+	d.ry = maxf(2.0, roundf(rx * float(sd.get("ry", 3.0)) / maxf(1.0, float(sd.get("rx", 8.0)))))
+	d.off = [signi(int(off[0])) * clampi(roundi(rx * 0.25), 1, 3), signi(int(off[1]))]
+	return d
+
+
+## 半径 r（世界像素，单位的判定半径）对应的那一档
+func shadow_cell(r: float) -> Array:
+	return shadow_cells[_shadow_ix[clampi(roundi(r * 0.8), 0, 63)]]
 
 
 ## 软影：外圈椭圆（半轴 rx × ry，α a1）+ 内核（半轴 × core，α a0），整体往 off（像素）偏；画布按偏移对称加边，
@@ -240,6 +338,8 @@ func _prop_def(n: String) -> Dictionary:
 
 ## 地砖 + 地纹 + 小道具；需要 2.5D 排序的道具进 sort_props，其余直接画在地上
 func draw_ground(vs: Vector2) -> void:
+	if not _gv.is_empty():
+		_ground_ver()
 	var T := tile_size
 	var ppos: Vector2 = g.cam_center()   # 镜头看着的位置（图鉴演示里镜头不跟博士；镜头一瞥时跟着镜头铺满）
 	var x0 := floori((ppos.x - vs.x / 2.0) / T) - 1
@@ -445,6 +545,9 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 								var jit: float = float(cl.get("jitter", 12))
 								pos += Vector2(float((h / 31) % 1000) / 1000.0 - 0.5, float((h / 997) % 1000) / 1000.0 - 0.5) * 2.0 * jit
 								pos = pos.round()
+							if theme.has("edge_in"):   # 离区块边留一点，烘进地面的图和影子不会被区块边切掉（v2）
+								var ei: Array = theme.edge_in   # [左右, 上, 下]
+								pos = pos.clamp(Vector2(k) * CHUNK + Vector2(ei[0], ei[1]), Vector2(k) * CHUNK + Vector2(CHUNK - float(ei[0]), CHUNK - float(ei[2])))
 							if float(pr.get("bake", 0.0)) * 100.0 > float((h / 13) % 100):
 								baked.append([pr.tex, pos, h, cx, cy])   # 烘进地面块：颜色往地面压、在影子之上，不进逐帧小道具
 							else:
@@ -464,6 +567,9 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 		3:
 			if img != null and shadow_img != null and theme.has("prop_shadow"):
 				_bake_prop_shadows(img, k, sc, job.props)   # 烘进地面的草 / 雪丛 / 小灌丛是平贴的，不另烘影子
+				for bp in job.baked:                          # 例外：小景物自己写了 bake_shadow（石头这类立着的）
+					if _prop_def(bp[0]).get("bake_shadow", false):
+						_bake_one_shadow(img, Vector2(k) * CHUNK, sc, bp[0], bp[1], theme.prop_shadow)
 			if img != null and not (job.baked as Array).is_empty():
 				_bake_small_props(img, k, sc, job.baked)
 			job.stage = 4
@@ -546,6 +652,9 @@ func _bake_small_props(img: Image, k: Vector2i, sc: float, baked: Array) -> void
 			if t == null:
 				continue
 			pi = _rgba(t).duplicate()
+			var fr: int = int(_prop_def(b[0]).get("frames", 1))
+			if fr > 1:
+				pi = pi.get_region(Rect2i(0, 0, pi.get_width() / fr, pi.get_height()))   # 会动的景物烘第一帧
 			var mix: float = float(_prop_def(b[0]).get("bake_mix", 0.35))
 			for y in pi.get_height():
 				for x in pi.get_width():
@@ -738,10 +847,24 @@ func _bake_one_shadow(img: Image, origin: Vector2, sc: float, nm: String, pos: V
 	var fr: int = int(_prop_def(nm).get("frames", 1))
 	var w_world: float = float(tx.get_width()) / maxf(1.0, float(fr)) * px * float(ps.get("k", 0.8))
 	var tw: int = maxi(4, roundi(w_world * sc * shadow_img.get_width() / (2.0 * float(theme.get("shadow", {}).get("rx", 8.0)))))
+	var fine: bool = bool(ps.get("fine", false)) or shadow_atlas != null
+	var lift: float = float(ps.get("lift", 0.3))
+	if fine:
+		if ps.has("big_k") and not _props_by_name.has(nm):   # 大型景物：脚底比整张图窄，影子收一点、往上提，大半压在景物下面
+			w_world *= float(ps.big_k)
+			lift = float(ps.get("big_lift", lift))
+		tw = -maxi(3, roundi(w_world * sc * 0.5))   # 负数 = 按半径生成的那种，和按宽度拉伸的分开存
 	var si: Image = _shadow_sc.get(tw)
 	if si == null:
-		si = shadow_img.duplicate()
-		si.resize(tw, maxi(2, roundi(float(tw) * shadow_img.get_height() / shadow_img.get_width())), Image.INTERPOLATE_NEAREST)
+		if fine:
+			# 大景物的投影偏得多一些（东西越高影子越长），小件最多 3 格
+			var sd: Dictionary = shadow_def(theme.shadow, float(-tw))
+			if tw < -14:
+				sd.off = [int(sd.off[0]) * 2, int(sd.off[1]) * 2]
+			si = _make_shadow(sd)
+		else:
+			si = shadow_img.duplicate()
+			si.resize(tw, maxi(2, roundi(float(tw) * shadow_img.get_height() / shadow_img.get_width())), Image.INTERPOLATE_NEAREST)
 		# 烘进地面后还要被雪面提白层（atmos.veil）罩一遍，对比度会掉一半：烘的时候按 bake_a 加浓，叠完与单位影子接近
 		var ba: float = float(ps.get("bake_a", 1.0))
 		if ba != 1.0:
@@ -752,7 +875,7 @@ func _bake_one_shadow(img: Image, origin: Vector2, sc: float, nm: String, pos: V
 						c0.a = minf(1.0, c0.a * ba)
 						si.set_pixel(x, y, c0)
 		_shadow_sc[tw] = si
-	var c: Vector2 = (pos - origin) * sc - Vector2(0.0, si.get_height() * float(ps.get("lift", 0.3)) * 0.5)
+	var c: Vector2 = (pos - origin) * sc - Vector2(0.0, si.get_height() * lift * 0.5)
 	img.blend_rect(si, Rect2i(Vector2i.ZERO, si.get_size()), Vector2i(roundi(c.x - si.get_width() / 2.0), roundi(c.y - si.get_height() / 2.0)))
 
 
