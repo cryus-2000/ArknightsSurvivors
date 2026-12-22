@@ -954,10 +954,10 @@
     0.95
    ],
    "hover": true,
-   "phys_taken": 0.2,
-   "arts_taken": 0.2,
-   "stab_taken": 3.5,
-   "_taken": "用户 11-20 定（docs/393 §8 第 4 条）：不做真无敌，平时受伤 ×0.5（phys_taken / arts_taken），空间稳定场里 ×1.0（stab_taken）。现值 0.2 / 3.5 是 11-26 起测试台上调（没找到批准记录，docs/448 §5 列为待用户定）。代码都已读：combat.gd 乘 phys / arts_taken，cresson.gd base_taken 在场里换成 stab_taken；12-22 起也可用 balance boss/cresson_phys_taken / arts_taken / stab_taken 覆盖（缺省 = 这里的值）",
+   "phys_taken": 0.35,
+   "arts_taken": 0.35,
+   "stab_taken": 1.22,
+   "_taken": "用户 11-20 定（docs/393 §8 第 4 条）：不做真无敌，平时受伤 ×0.5（phys_taken / arts_taken），空间稳定场里 ×1.0（stab_taken）。11-26 起测试台上调成 0.2 / 3.5；用户 12-22 定照意志收到 3.5 倍、整体用时不变，现值 0.35 / 1.22，取值办法见 docs/393 §20.4。代码都已读：combat.gd 乘 phys / arts_taken，cresson.gd base_taken 在场里换成 stab_taken；12-22 起也可用 balance boss/cresson_phys_taken / arts_taken / stab_taken 覆盖（缺省 = 这里的值）",
    "echo_hp_frac": 0.5,
    "echo_dmg_k": 1.5,
    "_echo": "回荡段（形态变化）：额外生命 = 出场生命 × 0.5（约 16.1 千），伤害再 ×1.5；代码未读"

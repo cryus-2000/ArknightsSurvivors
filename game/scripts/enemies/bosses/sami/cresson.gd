@@ -3,7 +3,7 @@
 ## 移动 = 真跳（§12.4，用户 11-25）：6 个检查点（圈半径 320）隔点跳（1→3→5→2→6→4，每跳跨度 ≥554；12-22 原 6→1 回头那跳只有 320，改顺序，docs/448 §3）：起跳 0.4 秒 → 空中 0.5 秒（抛物弧 + 4 残影，空中不可受击）→ 落地落击 r250（一幕 12%，二幕起 20%）。
 ## 落点眼纹提前 2.7 秒亮；跳的间隔 6 / 4.5 / 3.5（一 / 二 / 三幕），回荡段 3.0。
 ## 主轴「稳定」：3 台空间稳定设施（内移到 r250，避开维度回荡的六边形跑道），队长跑过（r40）启动，充能 1.0 秒（三幕 1.6）后放稳定场 r170，9 秒（三幕 7），设施冷却 11 秒；
-## 平时受伤 ×0.2（数据 phys_taken / arts_taken），在稳定场里 ×3.5（stab_taken；docs/392 §15.3 A 原拟 1.5，11-26 起测试台上调，现值以 enemies.json 为准；12-22 起也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
+## 平时受伤 ×0.35（数据 phys_taken / arts_taken），在稳定场里 ×1.22（stab_taken；用户 12-22 定：照意志把两档收到 3.5 倍，原 0.2 / 3.5 差 17.5 倍，docs/393 §20.4；现值以 enemies.json 为准，也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
 ## 「回荡」段：第一条命打空后倒下 3 秒，以一半最大生命重生，招式伤害 ×1.5，设施自动轮流启动；倒下处留「花墓」。
 ## 招：一幕 双击 ② / 播种 ① / 花瓣风 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
 ## 三幕 阖眼 ① / 花雨 / 维度回荡 / 播种·环 ① / 眼中之园 ①；回荡段 三跳 ① / 播种·终 ① / 花墓 ③。画面全部占位。
@@ -226,9 +226,9 @@ func _in_field(e: Dictionary, p := Vector2.INF) -> bool:
 	return false
 
 
-## 平时受伤 × phys_taken / arts_taken（现 0.2，combat 已乘）；在稳定场里按 stab_taken（现 3.5）算，这里乘回差值。
+## 平时受伤 × phys_taken / arts_taken（combat 已乘）；在稳定场里按 stab_taken 算，这里乘回差值（现值见 enemies.json，取值见 docs/393 §20.4）。
 ## 12-22 docs/448 D1：三个都可用键调——boss/cresson_phys_taken / arts_taken（step 写进 e，combat 按实例读）、boss/cresson_stab_taken；缺省 = enemies.json 现值。
-## phys_taken 和 arts_taken 要同值：这里只除以 phys_taken，单调 arts_taken 时稳定场里的法术倍率会算错（如 arts 0.5 → 场内 3.5 × 0.5 / 0.2 = 8.75 倍；
+## phys_taken 和 arts_taken 要同值：这里只除以 phys_taken，单调 arts_taken 时稳定场里的法术倍率会算错（arts 单独翻倍，场内的法术伤害也跟着翻倍；
 ## main 起就是这个公式，二次复核 cresson:F7，收敛前不改）
 func base_taken(e: Dictionary) -> float:
 	if not _in_field(e):

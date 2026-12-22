@@ -8,7 +8,7 @@
 ##   决胜：一王倒下 → 3 秒定格演出（剩下那位无敌、停手、致意），之后移速 100、冷却 ×0.6、受伤 × decisive.taken（现 1.0；12-22 docs/448 D1 改正注释，原写 ×0.7），大招改瞄队长；终局大招每 15 秒（4.5 秒蓄力、r440）；
 ##       倒下那位跪在原地，剩下那位的弹绕开他（r60）。
 ## 主轴「借刀」（docs/392 §15.4 A）：大招圈先画在队长身上，以 130 px/秒追队长 2.1 秒（DRAG_SPD，比走路 180 慢 = 150 × squad/leader_speed_mult 1.2），落定前 2.5 秒锁定（用户 12-22 定，原 0.7：不冲刺走不出去）——把圈牵到另一个王身上再走出去；
-##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×3.0（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.2（GUARD，「王者护卫」）。三个都可用 boss/twin_stun / twin_window / twin_guard 调（12-22 docs/448 D1 接线、改正注释，原写 ×2.0 / ×0.6）。
+##   砸中另一个王：晕眩 4 秒（STUN_T）、窗口里总受伤 ×1.54（WINDOW，已含破绽 break_mult）；两王平时受伤 ×0.44（GUARD，「王者护卫」）。用户 12-22 定：照意志把两档收到 3.5 倍，原 ×3.0 / ×0.2 差 15 倍（docs/393 §20.4）。三个都可用 boss/twin_stun / twin_window / twin_guard 调。
 ## 配乐钩子（音频接，docs/393 §13.7）：_music("swap", 主攻王) / ("both") / ("fall") / ("decisive", 胜者) / ("end")；有 g.music.twin_event 就调，否则写 g 的 meta twin_music。
 ## 画面全部占位（营地、随从、沙河、门扉都只画简单图形），正式特效交 fx-declutter。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
@@ -25,8 +25,8 @@ const DRAG_LOCK := 2.5
 const DRAG_DUR := DRAG_T + DRAG_LOCK
 const DRAG_SPD := 130.0   # 11-26 测试台：90 时 2 秒多只能拖 190，够不到牵制王
 const STUN_T := 4.0
-const GUARD := 0.2         # 平时受伤（王者护卫；§15.4 A 原拟 0.6，11-26 测试台多轮后下调）
-const WINDOW := 3.0        # 被砸中窗口的总受伤倍率（§15.4 A 原拟 2.0）
+const GUARD := 0.44        # 平时受伤（王者护卫）；用户 12-22 定比例收到 3.5 倍，取值办法见 docs/393 §20.4（11-26 起是 0.2 / 3.0）
+const WINDOW := 1.54       # 被砸中窗口的总受伤倍率
 const BLINK_LEN := 450.0   # 瞬身（12-22：400 → 450，§14.10 / 359 §2.6 爆发位移下限 450）
 const TIP_LEN := 640.0     # 鞭梢（12-22：620 → 640，359 §2.6 射程 ≥640）
 const DUEL_LEAN := 1.5     # 对决撞完后仰
@@ -497,7 +497,7 @@ func _stun() -> float:
 	return Bal.v("boss/twin_stun", STUN_T)
 
 
-## ---- 主轴收益（docs/392 §15.4 A 原拟平时 ×0.6、决胜 ×0.7）：现平时 × GUARD 0.2（boss/twin_guard）、决胜 × decisive.taken（现 1.0）（12-22 docs/448 D1 改正注释）
+## ---- 主轴收益（docs/392 §15.4 A 原拟平时 ×0.6、决胜 ×0.7）：现平时 × GUARD（boss/twin_guard，0.44）、决胜 × decisive.taken（现 1.0）；取值见 docs/393 §20.4
 func base_taken(e: Dictionary) -> float:
 	if e.get("decisive", false):
 		return float(D.ENEMIES[e.type].get("decisive", {}).get("taken", 0.7))
@@ -875,7 +875,7 @@ func _tick_river(e: Dictionary, c: Dictionary, dt: float) -> void:
 
 ## 对决（三幕合招，每 12 秒）：交汇点 = 起手时队长位置；两王闪到两侧各 460（圈边留 30，R520 场地里近边那位常被拉近，最少离交汇点 90）停 1.2 秒，相向冲锋（约 900 px/秒），
 ## 相撞处炸开沙浪（外扩 200 px/秒到 r380，缺口 2 个开在冲锋线垂直方向）；撞完两王后仰 1.5 秒，受伤总倍率约 ×1.82
-## （= 平时 GUARD 0.2 × vuln 1.3 ÷ GUARD × 破绽 break_mult 1.4；12-22 第三步补充改正注释，原来只写 ×1.3）。
+## （= 平时 GUARD × vuln 1.3 ÷ GUARD × 破绽 break_mult 1.4，和 GUARD 取多少无关；12-22 第三步补充改正注释，原来只写 ×1.3）。
 ## 12-22 借刀加成（§13.4）：相撞那一刻交汇点落在征服 / 敕令圈里（任一王的大招圈，还在蓄力或刚砸下），后仰延长到 3.5 秒。
 ## 注：B12（导演起招前查两王空闲）后对决只在两王都没有大招圈时起手、对决硬直里也起不了大招，这一支实战走不到（docs/448 §4 双王项，等用户 / 协调人定）
 func _duel(e: Dictionary, m) -> void:
