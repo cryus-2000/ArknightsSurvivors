@@ -82,10 +82,10 @@ o=document.createElement('div');o.id='sy-fb-copy';
 o.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);width:min(90%,520px);z-index:99999;background:#0d1419;border:1px solid #3fd2e6;padding:12px;box-sizing:border-box;display:flex;gap:8px';
 var a=document.createElement('input');a.value=t;a.readOnly=true;
 a.style.cssText='flex:1;min-width:0;font-size:18px;letter-spacing:1px;color:#e6eef2;background:#05090c;border:1px solid #2a3a44;padding:8px';
-var b=document.createElement('button');b.textContent='关闭';
+var b=document.createElement('button');b.textContent=__C__;
 b.style.cssText='font-size:17px;padding:0 16px;color:#0d1419;background:#3fd2e6;border:0';
 b.onclick=function(){o.remove()};o.appendChild(a);o.appendChild(b);document.body.appendChild(o);
-setTimeout(function(){a.focus();a.select();a.setSelectionRange(0,t.length)},50)})(%s)""" % JSON.stringify(fb_code)
+setTimeout(function(){a.focus();a.select();a.setSelectionRange(0,t.length)},50)})(__T__)""".replace("__C__", JSON.stringify(UI.Loc.k("contract.close", "关闭"))).replace("__T__", JSON.stringify(fb_code))   # CSS 里有 %，不能用 % 格式化（会报错、填不进去，文本框打不开）
 	JavaScriptBridge.eval(js, true)
 
 
