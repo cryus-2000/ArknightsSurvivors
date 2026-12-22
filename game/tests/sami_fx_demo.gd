@@ -1372,18 +1372,20 @@ func _spill_check() -> int:
 		var out_n := 0
 		for k in 60:
 			var c: Vector2 = O + Vector2.from_angle(2.4 * k) * (5.0 * k)
-			var pa: Array = sc.spill_arc(c, 220.0, 1.1 * k, 1.05, 20, 3)
-			for q in pa:
-				out_n += int(not sc.spill_in(q[0], 0.0))
-				if absf(angle_difference(float(q[1]), (g.ppos - c).angle())) < sc.SPILL_FACE - 0.13:
+			var pa: Array = sc.spill_arc(c, 220.0, 1.1 * k, 1.05, 3, 190.0)
+			for i in pa.size():
+				out_n += int(not sc.spill_in(pa[i][0], 40.0))
+				if absf(angle_difference(float(pa[i][1]), (g.ppos - c).angle())) < sc.SPILL_FACE - 0.001:
 					bad.append("弧上正对队长")
-				for q2 in pa:
-					if q2[2] != q[2] and (q2[0] as Vector2).distance_to(q[0]) < sc.SPILL_CLEAR - 14.0:
-						bad.append("弧上两簇只隔 %.0f" % (q2[0] as Vector2).distance_to(q[0]))
-			if not pa.is_empty() and pa.size() != 20:
-				bad.append("弧上少了：%d / 20" % pa.size())
+				for j in i:
+					if (pa[i][0] as Vector2).distance_to(pa[j][0]) < 189.5:
+						bad.append("弧上两簇心只隔 %.0f" % (pa[i][0] as Vector2).distance_to(pa[j][0]))
 		if out_n > 0 or lost > 60 * 36 * 0.03:
-			bad.append("弧上 %d 颗、沿线 %d / 2160 颗在圈外出不来" % [out_n, lost])
+			bad.append("弧上 %d 簇心、沿线 %d / 2160 颗在圈外出不来" % [out_n, lost])
+		if sc.has_method("_sand_rows"):
+			for n in range(1, 25):   # 簇形排出来的颗数要对
+				if sc._sand_rows(n).reduce(func(x, y): return x + y, 0) != n or sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n:
+					bad.append("簇形 %d 颗排成 %s / %s" % [n, sc._sand_rows(n), sc._glass_rows(n)])
 		g.ebullets.clear()
 		sc.spill(e, "试", O + Vector2(0, 470), PI * 0.5, 300.0, 1, 5.0, {"hold": 0.0})
 		for i in 12:

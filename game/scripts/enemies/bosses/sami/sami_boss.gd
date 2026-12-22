@@ -179,49 +179,60 @@ func spill_line(a: Vector2, b: Vector2, n: int, off: float, sides: Array = [1.0,
 	return out
 
 
-## 从一点往外开时各簇的朝向：[a0 ± half] 里随机取 nc 个，两两隔 sep 以上，不正对队长 ±15°；取不够就少几簇
-func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float) -> Array:
+## 从一点往外开时各簇的朝向：[a0 ± half] 里随机取 nc 个，两两隔 sep 以上，不正对队长 ±15°；取不够就少几簇。
+## at > 0：簇心离 c 这么远，那里要在场内、100 px 里没有别的余波弹
+func spill_dirs(c: Vector2, a0: float, half: float, nc: int, sep: float, at := 0.0) -> Array:
 	var la: float = (g.ppos - c).angle()
+	var old: PackedVector2Array = _spill_old() if at > 0.0 else PackedVector2Array()
 	var out: Array = []
 	for t in 60:
 		if out.size() >= nc:
 			break
 		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
+		if at > 0.0 and not (spill_in(c + Vector2.from_angle(a) * at, 36.0) and _spill_free(old, c + Vector2.from_angle(a) * at, 100.0)):
+			continue
 		if absf(angle_difference(a, la)) >= SPILL_FACE and out.all(func(x): return absf(angle_difference(a, float(x))) >= sep):
 			out.append(a)
 	return out
 
 
-## 沿弧分簇：圆心 c、半径 r、[ang ± half] 的弧，场外的弧段和朝队长 ±15° 不用，随机取 nc 簇，簇间净空 ≥80；放不下就少几簇，颗数不减（朝外叠排）。
-## gy = 纵向压扁：扇形的边是正圆，传 1；落地圈画和判都是椭圆，传 combat.GROUND_Y。返回 [[点, 径向角, 簇号], …]，簇号沿弧从 ang − half 数起
-func spill_arc(c: Vector2, r: float, ang: float, half: float, n: int, nc: int, row := 3, gy := 1.0) -> Array:
+## 场上还活着的余波弹在哪（挑新簇的地方时避开，免得前后两波叠成一团）
+func _spill_old() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for b in g.ebullets:
+		if b.life > 0.0 and b.has("spill"):
+			out.append(b.pos)
+	return out
+
+
+func _spill_free(old: PackedVector2Array, p: Vector2, d: float) -> bool:
+	for q in old:
+		if q.distance_squared_to(p) < d * d:
+			return false
+	return true
+
+
+## 沿弧挑簇心：圆心 c、半径 r、[ang ± half] 的弧上随机取 nc 个，两两隔 sep 以上；离圈边 edge 以内、朝队长 ±15°、120 px 里已经有余波弹的地方不用，放不下就少取几个。
+## gy = 纵向压扁：扇形的边是正圆，传 1；落地圈画和判都是椭圆，传 combat.GROUND_Y。返回 [[点, 径向角], …]，沿弧从 ang − half 数起；簇排成什么样由调用方定
+func spill_arc(c: Vector2, r: float, ang: float, half: float, nc: int, sep: float, gy := 1.0, edge := 42.0) -> Array:
 	var la: float = (g.ppos - c).angle()
-	var ok: Array = []   # [[弧上的角, 点], …]
-	for i in 72:
-		var a: float = ang - half + 2.0 * half * (float(i) + 0.5) / 72.0
-		var p0: Vector2 = c + Vector2(cos(a), sin(a) * gy) * r
-		if absf(angle_difference((p0 - c).angle(), la)) >= SPILL_FACE and spill_in(p0, SPILL_EDGE + 24.0):
-			ok.append([a, p0])
-	if ok.is_empty() or n <= 0:
-		return []
-	var sep: float = SPILL_CLEAR + float(row - 1) * SPILL_STEP
+	var old: PackedVector2Array = _spill_old()
+	var ok: Array = []
+	for i in 48:
+		var a: float = ang - half + 2.0 * half * (float(i) + 0.5) / 48.0
+		var p: Vector2 = c + Vector2(cos(a), sin(a) * gy) * r
+		var pa: float = (p - c).angle()
+		if absf(angle_difference(pa, la)) >= SPILL_FACE and spill_in(p, edge) and _spill_free(old, p, 120.0):
+			ok.append([p, pa])
 	var cs: Array = []
 	for t in 60:
-		if cs.size() >= nc:
+		if ok.is_empty() or cs.size() >= nc:
 			break
-		var x2: Array = ok[g.rng_enemy.randi_range(0, ok.size() - 1)]
-		if cs.all(func(x): return (x2[1] as Vector2).distance_to(x[1]) >= sep):
-			cs.append(x2)
-	cs.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
-	var out: Array = []
-	for i in cs.size():
-		var cnt: int = n / cs.size() + (1 if i < n % cs.size() else 0)
-		var q: Vector2 = cs[i][1]
-		var d: Vector2 = (q - c).normalized()
-		var far: float = float((cnt - 1) / row) * SPILL_STEP
-		for p in spill_clump(q, d.orthogonal(), d if spill_in(q + d * far, SPILL_EDGE + 6.0) else -d, cnt, row):   # 外圈放不下几排就朝里叠
-			out.append([p, ((p as Vector2) - c).angle(), i])
-	return out
+		var k: int = g.rng_enemy.randi_range(0, ok.size() - 1)
+		if cs.all(func(j): return (ok[k][0] as Vector2).distance_to(ok[j][0]) >= sep):
+			cs.append(k)
+	cs.sort()
+	return cs.map(func(j): return ok[j])
 
 
 ## 朝向 a 正对队长（±15° 以内）时挪到 ±17°：先定好朝向、晚一会儿才出的簇用（这段时间队长可能走到那个方向上）
