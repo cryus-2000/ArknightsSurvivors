@@ -218,8 +218,8 @@ func _spill_free(old: PackedVector2Array, p: Vector2, d: float) -> bool:
 
 
 ## 沿弧挑簇心：圆心 c、半径 r、[ang ± half] 的弧上随机取 nc 个，两两隔 sep 以上；离圈边 edge 以内、朝队长 ±15°、120 px 里已经有余波弹的地方不用，放不下就少取几个。
-## gy = 纵向压扁：扇形的边是正圆，传 1；落地圈画和判都是椭圆，传 combat.GROUND_Y。返回 [[点, 径向角], …]，沿弧从 ang − half 数起；簇排成什么样由调用方定
-func spill_arc(c: Vector2, r: float, ang: float, half: float, nc: int, sep: float, gy := 1.0, edge := 42.0) -> Array:
+## gy = 纵向压扁：扇形的边是正圆，传 1；落地圈画和判都是椭圆，传 combat.GROUND_Y。skip(点, 径向角) 返回真 = 这个位置不用。返回 [[点, 径向角], …]，沿弧从 ang − half 数起；簇排成什么样由调用方定
+func spill_arc(c: Vector2, r: float, ang: float, half: float, nc: int, sep: float, gy := 1.0, edge := 42.0, skip := Callable()) -> Array:
 	var la: float = (g.ppos - c).angle()
 	var old: PackedVector2Array = _spill_old()
 	var ok: Array = []
@@ -230,12 +230,16 @@ func spill_arc(c: Vector2, r: float, ang: float, half: float, nc: int, sep: floa
 		if absf(angle_difference(pa, la)) >= SPILL_FACE and spill_in(p, edge) and _spill_free(old, p, 120.0):
 			ok.append([p, pa])
 	var cs: Array = []
+	var no := {}
 	for t in 60:
 		if ok.is_empty() or cs.size() >= nc:
 			break
 		var k: int = g.rng_enemy.randi_range(0, ok.size() - 1)
-		if cs.all(func(j): return (ok[k][0] as Vector2).distance_to(ok[j][0]) >= sep):
-			cs.append(k)
+		if not no.has(k) and cs.all(func(j): return (ok[k][0] as Vector2).distance_to(ok[j][0]) >= sep):
+			if skip.is_valid() and skip.call(ok[k][0], ok[k][1]):
+				no[k] = true   # 抽到才算：skip 可能不便宜
+			else:
+				cs.append(k)
 	cs.sort()
 	return cs.map(func(j): return ok[j])
 

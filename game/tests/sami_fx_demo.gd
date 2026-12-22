@@ -1344,6 +1344,35 @@ func _lunge_check() -> int:
 	return fails
 
 
+## 鞭扫 48 次：队长刚跑出扇，接着往外直跑、到圈边顺着滑，看沙绺扫不扫得到他。返回 [次数, 中弹次数, 平均颗数]
+func _sweep_run(sc, e: Dictionary) -> Array:
+	var keep := [e.pos, g.ppos]
+	var hits := 0
+	var tot := 0
+	for k in 48:
+		g.ebullets.clear()
+		e.pos = O + Vector2.from_angle(2.4 * k) * (120.0 + 6.5 * k)   # 照真局量到的摆：哈兰离场心 120–430，队长在他斜侧（和场心→哈兰夹 35°–120°）
+		var rd := Vector2.from_angle(2.4 * k + (1.0 if k % 2 == 0 else -1.0) * (0.6 + 0.25 * float(k % 7)))
+		g.ppos = O + (e.pos + rd * 285.0 - O).limit_length(470.0)
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		sc._sweep_spill(e, {"pos": e.pos, "ang": (g.ppos - e.pos).angle() + 0.5 * sin(3.1 * k), "half": PI / 3.0, "r": 260.0})
+		tot += g.ebullets.size()
+		rd = (g.ppos - e.pos).normalized()
+		for i in int(2.2 / DT):
+			g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(470.0)
+			g.shots.step(DT)
+			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
+				hits += 1
+				break
+	g.ebullets.clear()
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [48, hits, float(tot) / 48.0]
+
+
 ## 招式余波公共函数（docs/448 §8.1，协调人 12-22；sami_boss.spill 一族），逐只查：旋钮 0 不出弹、不动敌人随机流；旋钮 1 时离队长 60 以内 / 圈外不出、
 ## 沿线和沿弧的出点颗数不少、都在场内、簇间圆心距够（净空 ≥80）、弧上不朝队长 ±15°、飞出圈边当帧散、单颗真扣血 = 最大生命 5% × 难度 × 队长自己的减伤。返回失败数
 func _spill_check() -> int:
@@ -1403,6 +1432,11 @@ func _spill_check() -> int:
 			for n in range(1, 25):   # 簇形排出来的颗数要对
 				if sc._sand_rows(n).reduce(func(x, y): return x + y, 0) != n or sc._glass_rows(n).reduce(func(x, y): return x + y, 0) != n:
 					bad.append("簇形 %d 颗排成 %s / %s" % [n, sc._sand_rows(n), sc._glass_rows(n)])
+		if t == "khan":
+			var sw: Array = _sweep_run(sc, e)
+			print("SPILL_SWEEP 鞭扫 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % sw)
+			if int(sw[1]) > 1 or float(sw[2]) < 10.0:   # 不让路时 48 次中 9 次、平均 17 颗
+				bad.append("鞭扫的沙挡住往外直跑的路 / 出得太少：%s" % [sw])
 		g.ebullets.clear()
 		sc.spill(e, "试", O + Vector2(0, 470), PI * 0.5, 300.0, 1, 5.0, {"hold": 0.0})
 		for i in 12:

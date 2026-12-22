@@ -636,16 +636,37 @@ func _sand_rows(n: int) -> Array:
 	return rows
 
 
-## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），沙在鞭梢经过时起
+## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），沙在鞭梢经过时起。
+## 躲这招就是往扇外直跑，常常一跑就贴到圈边：会在这条路上扫到他的位置不出沙（_sand_meets）
 func _sweep_spill(e: Dictionary, ww: Dictionary) -> void:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var h: float = float(ww.half)
 	var n: int = spill_n(e, 20)
-	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0)
+	var hold := func(pa: float) -> float: return 0.18 + 0.16 * (1.0 - pow(1.0 - clampf(0.5 + angle_difference(float(ww.ang), pa) / (2.0 * h), 0.0, 1.0), 0.45))
+	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0, 1.0, 42.0, func(p, pa): return _sand_meets(e.pos, p, float(pa) + PI * 0.5 - 0.5, hold.call(float(pa)), 2.2, 0.4))
 	for i in cs.size():
-		var u: float = clampf(0.5 + angle_difference(float(ww.ang), float(cs[i][1])) / (2.0 * h), 0.0, 1.0)
 		_sand(e, "鞭扫", cs[i][0], float(cs[i][1]) + PI * 0.5 - rng.randf_range(0.4, 0.6), n / cs.size() + (1 if i < n % cs.size() else 0), 1, 2.2, rng.randf_range(185.0, 210.0),
-			0.18 + 0.16 * (1.0 - pow(1.0 - u, 0.45)), {"turn": 0.4, "turn_until": 1.5})
+			hold.call(float(cs[i][1])), {"turn": 0.4, "turn_until": 1.5})
+
+
+## 一绺沙从 p 朝 a 甩出去（按 SAND 减速，头 1.5 秒每秒转 turn），在场 stay 秒里会不会扫到从 c 往外直跑的队长（到了圈边就顺着圈边滑）。站着不动的不管：SPILL_REACT 保证来得及躲
+func _sand_meets(c: Vector2, p: Vector2, a: float, hold: float, stay: float, turn: float) -> bool:
+	var rd: Vector2 = (g.ppos - c).normalized()
+	var run: Vector2 = g.ppos
+	var v := 197.0
+	for k in int(stay * 5.0):   # 0.2 秒一步
+		var t: float = 0.2 * float(k + 1)
+		run += rd * 36.0   # 每秒 180
+		if not spill_in(run, 50.0):
+			run = g.zone_next_c + (run - g.zone_next_c).limit_length(g.zone_next_r - 50.0)
+		if t > hold:
+			a += turn * 0.2 if t - hold < 1.5 else 0.0
+			v = maxf(float(SAND.vmin), v + float(SAND.acc) * 0.2)
+			p += Vector2.from_angle(a) * v * 0.2
+		var ax: Vector2 = Vector2.from_angle(a) * (95.0 + 25.0 * t)   # 按最长最宽的一绺（20 颗）算，绺越飞越长
+		if Geometry2D.get_closest_point_to_segment(run, p - ax, p + ax).distance_to(run) < 75.0:
+			return true
+	return false
 
 
 ## 鞭梢：鞭子收回来，S 形落点上的沙顺着回收的方向甩。落点相隔 71–95，一绺 11–14 颗长约 160：从场内最远的落点起每隔 3 个出一绺，绺间空 ≥80；
