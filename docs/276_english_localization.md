@@ -657,6 +657,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 
 **工具**
 - `extract.py` 加模块 `contract`，Boss 名「名字，称号」的后半单独收成 `enemy.<id>.title`；`translate_vertex.py csv --keys <正则>`、`translate_ja.py / translate_ko.py csv --only <模块> --fill` 只补新行，旧行一个不动（enemies.csv 只加 50 行、0 删）。
+- `csv --keys` 怎么认「表里还没有」：脚本里的句子（键带 `.gd.`）键是出现序号，改一句或中间插一条就错位，所以按中文原文比，新句子往后取空号；数据文件的条目按键比。没有译文的不写进表，数据文件里原文改了、译文没跟上的旧行也不动，两种都在跑完后列出来，照提示补。什么都没改时文件逐字节不变。
 - 审校表（`tools/l10n/review/*.json`）的值可以是 `{"ja": …, "note": …}`，写明出处；带路径键的条目优先于「不含汉字就照抄英文」的规则。
 - `make_ja_font.py` 的取字规则改了：不再把 `ui_fallback.otf` 已有的字从 `ui_ja.otf` 里省掉。假名后来进了 `ui_fallback`，按旧规则重建会丢假名，而 `serif.ttf` 的日文回退只挂了 `ui_ja`（选主题页会缺字）。`ui_ja.otf` 809 字 310 KiB，`ui_ko.otf` 936 字 129 KiB。
 

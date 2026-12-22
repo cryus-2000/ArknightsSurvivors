@@ -4,7 +4,8 @@
   python tools/l10n/translate_vertex.py run ops --limit 10      # 试跑 10 条，打印用量与估价
   python tools/l10n/translate_vertex.py run ops                 # 全量（缓存在 build/l10n_work/cache_<模块>.json，断了重跑只补缺）
   python tools/l10n/translate_vertex.py csv ops                 # 合成 game/l10n/<模块>.csv（key,zh,en,source,note）
-  … run / csv 加 --keys <正则>：只管键匹配的条目。csv --keys 时已有的行一个字不动，只把 CSV 里还没有的键补进去（docs/276 §15，合约的进阶杂兵就是这样补进 enemies.csv）
+  … run / csv 加 --keys <正则>：只管键匹配的条目。csv --keys 时已有的行一个字不动，只补 CSV 里还没有的（脚本串按中文原文比、数据文件按键比）；
+    没有译文的、原文变了译文没跟上的不写，跑完列出来（docs/276 §15，合约的进阶杂兵就是这样补进 enemies.csv）
 
 鉴权同 tools/imagegen/pixgen.py：gcloud 当前项目 + `gcloud auth print-access-token`，不用 API key。只用标准库。
 官方英文（en_US 原表能查到的名字、招聘合同原文）不送模型；模型输出里官方名的写法再按术语表核一遍。
@@ -303,8 +304,20 @@ def cmd_csv(a):
     old_rows = []
     if a.keys:   # 只补缺：旧行原样留着，条目收窄到「键匹配且表里还没有」的
         old_rows = list(csv.reader(open(out, encoding="utf-8")))
-        have = {r[0] for r in old_rows}
-        items = [it for it in items if re.search(a.keys, it["key"]) and it["key"] not in have]
+        zi = old_rows[0].index("_zh")
+        have, old_zh = {r[0] for r in old_rows}, {r[0]: r[zi] for r in old_rows}
+        items = [it for it in items if re.search(a.keys, it["key"])]
+        # 数据文件的键不随原文变：原文改了而表里还是旧译文的，旧行照样不动，跑完报出来
+        stale = [it for it in items if ".gd." not in it["key"] and old_zh.get(it["key"], it["zh"]) != it["zh"]]
+        # 脚本串的键是出现序号，改一句 / 插一条就错位：按中文原文判断表里有没有
+        have_zh = have | set(old_zh.values())
+        items = [it for it in items if (it["zh"] not in have_zh if ".gd." in it["key"] else it["key"] not in have)]
+        for it in items:
+            if ".gd." in it["key"]:   # 序号已被旧行占用时往后取空号
+                b, n = it["key"].rsplit(".", 1); n = int(n)
+                while "%s.%03d" % (b, n) in have:
+                    n += 1
+                it["key"] = "%s.%03d" % (b, n); have.add(it["key"])
     out.parent.mkdir(parents=True, exist_ok=True)
     stats = {"官方": 0, "暂定": 0, "模型": 0, "校对": 0, "人改": 0, "缺": 0}
     names = {}   # 本模块短名的最终译法（官方 > 人改 > 模型），查说明里「」引用是否一致
@@ -431,12 +444,23 @@ def cmd_csv(a):
         src_i = old_rows[0].index("_source")
         cut = next((i for i, r in enumerate(old_rows) if r[src_i] == "原文键"), len(old_rows))
         have = {r[0] for r in old_rows}
-        add_k = [r for r in new if r[src_i] != "原文键"]
+        add_k = [r for r in new if r[src_i] not in ("原文键", "缺") and r[0] not in have]   # 没有译文的先不写，否则下次会被当成已有
         add_z = [r for r in new if r[src_i] == "原文键" and r[0] not in have]
         with open(out, "w", encoding="utf-8", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows(old_rows[:cut] + add_k + old_rows[cut:] + add_z)
-        print("只补缺：路径键行 +%d，原文键行 +%d，旧行 %d 未动" % (len(add_k), len(add_z), len(old_rows) - 1))
-    print(out.relative_to(ROOT), stats)
+        print("%s 只补缺：路径键行 +%d，原文键行 +%d，旧行 %d 未动" % (out.relative_to(ROOT), len(add_k), len(add_z), len(old_rows) - 1))
+        # 没有译文的：名字类游戏按中文原文查，表里已有同一原文就不算缺；说明类（loc.gd 的 LONG）按路径键查，照报
+        lack = [r for r in new if r[src_i] == "缺" and (r[zi] not in have_zh or re.search(r"\.(desc|brief|branch_desc|intro|lore|trigger|banner|line)(\.|$)", r[0]))]
+        if lack:
+            print("！没有译文、没写进表 %d 条（先跑 run，或在 review/%s.json 里写好，再跑一次 csv --keys）：" % (len(lack), a.module))
+            for r in lack:
+                print("   ", r[0], r[zi])
+        if stale:
+            print("！原文变了、译文没跟上 %d 条（旧行没动；从 CSV 删掉这些键的行，再跑一次 csv --keys，日 / 韩文用 --fill 补）：" % len(stale))
+            for it in stale:
+                print("   ", it["key"], old_zh[it["key"]], "→", it["zh"])
+    else:
+        print(out.relative_to(ROOT), stats)
 
 
 PROOF = """You are proofreading an English localization of a Chinese fan game (Arknights squad survivor roguelike, Integrated Strategies #2 'Mizuki & Caerula Arbor' setting).
