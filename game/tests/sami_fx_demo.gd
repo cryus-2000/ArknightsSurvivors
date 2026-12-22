@@ -1024,8 +1024,33 @@ func _entangle_check() -> int:
 	return bad.size()
 
 
+## 同种子复现（协调人 12-22）：木裂泯灭冲收尾的冰屑（lead._arc_shards）只吃 g.rng_enemy——敌人随机流起点相同时，全局随机种子换 8 个，放出的弹逐颗一样。返回失败数
+func _shard_seed_check() -> int:
+	var e: Dictionary = g.spawner.new_enemy("lead", O)
+	var sc = g.bai.boss("lead")
+	var st: int = g.rng_enemy.state
+	var ref: Array = []
+	var diff := 0
+	for s in 8:
+		seed(1000 + s)
+		g.rng_enemy.state = st
+		g.ebullets.clear()
+		sc._arc_shards(e, O, 180.0, 0.08, {"hold": 0.6, "life": 3.0})
+		var row: Array = g.ebullets.map(func(b): return [b.pos, b.v0])
+		if s == 0:
+			ref = row
+		elif row != ref:
+			diff += 1
+	g.rng_enemy.state = st
+	g.ebullets.clear()
+	if ref.size() >= 3 and diff == 0:
+		return 0
+	print("FAIL sami_shard_seed 冰屑 %d 颗，换全局种子后 %d / 7 次不一样" % [ref.size(), diff])
+	return 1
+
+
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
-## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）
 func _sami_load() -> void:
 	var fails := 0
 	var dir := "res://scripts/enemies/bosses/sami/"
@@ -1053,6 +1078,7 @@ func _sami_load() -> void:
 		fails += 1
 	fails += _wave_check()
 	fails += _entangle_check()
+	fails += _shard_seed_check()
 	print("SAMI BOSS LOAD failures=%d scripts=%d bosses=%d" % [fails, n, nb])
 
 

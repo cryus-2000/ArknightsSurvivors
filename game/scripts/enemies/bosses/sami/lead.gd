@@ -123,7 +123,11 @@ func _arc_shards(e: Dictionary, c: Vector2, spd: float, pct: float, o: Dictionar
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var spans: Array = _arc_spans((g.ppos - c).angle(), deg_to_rad(20.0))
 	var r0s: Array = [10.0, 55.0, 100.0]
-	r0s.shuffle()
+	for i in range(r0s.size() - 1, 0, -1):   # 12-22 打乱改用 g.rng_enemy（原来 Array 自带的打乱走全局随机，同种子两局起点次序会不同；写法同克雷松无之花）
+		var k: int = rng.randi_range(0, i)
+		var tmp: float = r0s[i]
+		r0s[i] = r0s[k]
+		r0s[k] = tmp
 	for j in spans.size():
 		var a: float = float(spans[j][0]) + rng.randf_range(0.0, deg_to_rad(8.0))
 		while a <= float(spans[j][1]):
