@@ -255,6 +255,10 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if r > R * 0.36:
 				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
 			return [r - R, e, 0.0, 1.0]
+		"star4":
+			# 四芒星（萨米克雷松的星屑，boss/cresson_canon）：四个尖朝上下左右，不转
+			var q := pow(pow(absf(x) / R, 0.62) + pow(absf(y) / R, 0.62), 1.0 / 0.62)
+			return [(q - 1.0) * R * 0.45, 1.0 - 1.5 * sqrt(x * x + y * y) / R, 0.0, 1.0]
 		"icicle":
 			# 冰凌（萨米的意志）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
 			var c0 := -0.78 * R
@@ -410,15 +414,17 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
 	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
-	var ramp: Array = RAMP[t]
+	var star: bool = sh == "star4"   # 红身、淡紫一圈、最外面还是深色一圈
+	var ramp: Array = STAR if star else RAMP[t]
 	var ang := TAU * di / DIRS
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var bold: bool = _bold.has(t)
 	var slim: bool = sh == "icicle"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
-	var soft: bool = slim or sh == "snow"   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
+	var soft: bool = slim or star or sh == "snow"   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
 	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
 	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.5 if slim else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
@@ -511,6 +517,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 		var ring := cur.duplicate()
 		var dk: Color = ramp[5].lerp(Color(0.02, 0.01, 0.05), 0.6)
 		dk.a = 0.95
+		if star:
+			dk = ramp[4]
 		for py in n:
 			for px in n:
 				var i := py * n + px
@@ -534,13 +542,13 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 				if (px > 0 and cur[py * n + px - 1] == 1) or (px < n - 1 and cur[py * n + px + 1] == 1) or (py > 0 and cur[(py - 1) * n + px] == 1) or (py < n - 1 and cur[(py + 1) * n + px] == 1):
 					grow[py * n + px] = 1
 					if inside[py * n + px] == 0:
-						body.set_pixel(px, py, Color(main.r, main.g, main.b, lv[gi]))
+						body.set_pixel(px, py, Color(main.r, main.g, main.b, lv[gi]) if not star or gi > 0 else Color(ramp[5], 0.95))
 		cur = grow
 	return [body, core]
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 

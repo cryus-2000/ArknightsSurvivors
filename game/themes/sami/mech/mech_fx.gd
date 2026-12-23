@@ -49,6 +49,8 @@ var g: Game
 
 var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
 
+var ccanon   # 克雷松照原作改的画面（themes/sami/mech/cresson_canon.gd，docs/448 §12；旋钮 boss/cresson_canon）
+
 var wcanon   # 「萨米的意志」的画面（themes/sami/mech/will_canon.gd，docs/448 §11）
 
 var bul = preload("res://themes/sami/mech/sami_bul.gd").new()   # 萨米 Boss 弹体贴图（样板 v3，docs/401 §19）
@@ -143,6 +145,7 @@ func _init(game: Game) -> void:
 	g = game
 	canon = preload("res://themes/sami/mech/twin_canon.gd").new(game)
 	wcanon = preload("res://themes/sami/mech/will_canon.gd").new(game)
+	ccanon = preload("res://themes/sami/mech/cresson_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -513,6 +516,7 @@ func draw_ground(w) -> void:
 	if not cavs.is_empty():
 		_cav_ground(w, g.wcv, g.t)   # 压在马道预警之上、单位之下
 	_will_canon(w, g.t, 1)
+	_cres_canon(w, g.t, 1)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -722,6 +726,8 @@ func _bb_on() -> bool:
 				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 		if canon.on():
 			w.bbv2.add_shapes("lion", [["dial", 7.5]])
+		if ccanon.on():
+			w.bbv2.add_shapes("cresson", [["star4", 7.0]])
 	return w.bbv2.on()
 
 
@@ -2434,8 +2440,14 @@ func kingdom_draw(km) -> void:
 			_tl("layer", "%s %s r=%d" % [str(k.get("owner_type", "")), str(k.kind), int(float(k.r))])
 		if k.kind == "nursery":
 			if k.has("b"):
+				if ccanon.on():
+					ccanon.strip(self, g.world, k, g.t)
+					continue
 				_void_strip_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃带（12-22 docs/448 C2：克雷松裂隙裂过的地方留 3 秒）
 			else:
+				if ccanon.on():
+					ccanon.nursery(self, g.wcv, g.world, k, g.t, g.combat.GROUND_Y)
+					continue
 				_void_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
 	if pf: g.prof_add(_pk("fx_kingdom"), t0)
 
@@ -3271,6 +3283,7 @@ func draw_air(w) -> void:
 	_mk_draw_all(maxf(g.t, 0.0))
 	_twin_canon(w, g.t, true)
 	_will_canon(w, g.t, 2)
+	_cres_canon(w, g.t, 2)
 
 
 func _draw_air_fog(w) -> void:
@@ -3720,6 +3733,8 @@ func _final_front(w, cv, now: float) -> void:
 		if e.dead or absf(now - float(it[1])) > 0.2:
 			cres_list.erase(id)
 			continue
+		if ccanon.on():
+			continue   # 设施照原作画成金属塔（cresson_canon._devs / _pillars）
 		var gy: float = g.combat.GROUND_Y
 		for d in e.get("devs", []):
 			var ready: bool = now >= float(d.cd)
@@ -3900,6 +3915,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			"cone":
 				_area_warn(w, cv, t, "cone", k, sd, g.t)
 		wpal = 0
+	if ot == "cresson" and ccanon.on() and ccanon.warn(self, w, t, k, sd):
+		return
 	var gy: float = g.combat.GROUND_Y
 	var c: Vector2 = t.pos
 	match t.shape:
@@ -4422,9 +4439,13 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		_vine_wburst(t)
 		return
 	if ot == "cresson" and t.shape == "line":
+		if ccanon.on():
+			ccanon.burst(t)
 		cres_rift(t)   # 双击 / 裂隙：空间被切开
 		return
 	if ot == "cresson" and t.shape == "cone":
+		if ccanon.on():
+			ccanon.burst(t)
 		cres_petal_void(c, float(t.ang), float(t.half), float(t.r))   # 无之花：扇区被吃成洞
 		return
 	var gy: float = g.combat.GROUND_Y
@@ -5033,6 +5054,9 @@ func _fin_ground(w, cv, now: float) -> void:
 	_cimp_ground(cv, w, now)
 	for it in cres_list.values():
 		if not it[0].dead:
+			if ccanon.on():
+				ccanon.rings(self, w, it[0], now)
+				continue
 			_band_draw(w, cv, it[0], now, g.combat.GROUND_Y)   # 苗圃环（回荡新判定）
 	_cvoids_draw(w, cv, now, g.combat.GROUND_Y)
 	_vine_ground(w, cv, now)
@@ -5089,7 +5113,7 @@ func _fin_ground(w, cv, now: float) -> void:
 						for k in 3:
 							_petal_dim(w, (q4[0] as Vector2) + Vector2(cos(float(q4[1]) + 2.1 * k), sin(float(q4[1]) + 2.1 * k) * gy) * 5.0, float(q4[1]) + 2.1 * float(k), (26.0 if k == 0 else 18.0) * mu, gy, 0.75 * mf)
 				var tb = e.get("tomb")
-				if tb is Dictionary:
+				if tb is Dictionary and not ccanon.on():
 					# 花墓：r180 一片淡紫花海（低亮度），中间巨花另画在顶层
 					for i in 7:
 						var an: float = float(i) * 2.399 + now * 0.1
@@ -5125,6 +5149,24 @@ func _fin_ground(w, cv, now: float) -> void:
 					x += 26.0
 	_twin_canon(w, now, false)
 	_will_canon(w, now, 0)
+	_cres_canon(w, now, 0)
+
+
+## 克雷松的眼、金带、竖缝、无根花、设施（themes/sami/mech/cresson_canon.gd），三层同下
+func _cres_canon(w, now: float, layer: int) -> void:
+	if not ccanon.on():
+		return
+	var e := {}
+	for id in fin_list:
+		var x: Dictionary = fin_list[id][0]
+		if str(x.type) == "cresson" and not x.dead and absf(now - float(fin_list[id][1])) <= 0.2:
+			e = x
+	if e.is_empty() and not ccanon.busy():
+		return
+	match layer:
+		0: ccanon.ground(self, w, e, now)
+		1: ccanon.mid(self, w, e, now)
+		_: ccanon.front(self, w, e, now)
 
 
 ## 「萨米的意志」的冰凌、冰藤、寒风、星星眼（themes/sami/mech/will_canon.gd）：layer 0 = 预警下面，1 = 预警上面单位下面，2 = 单位上面。
@@ -5225,6 +5267,8 @@ func _fin_front(w, cv, now: float) -> void:
 						w.tb_poly(PackedVector2Array([q4 + Vector2(0, -10), q4 + Vector2(5, 0), q4 + Vector2(0, 6), q4 + Vector2(-5, 0)]), OLC)
 						w.tb_poly(PackedVector2Array([q4 + Vector2(0, -8), q4 + Vector2(3, 0), q4 + Vector2(0, 4), q4 + Vector2(-3, 0)]), TEALC[4])
 			"cresson":
+				if ccanon.on():
+					continue   # 缝、触须、影子、花墓都在 cresson_canon 里
 				var j = e.get("jump")
 				if j is Dictionary:
 					var kj: float = (now - float(j.t0) - 0.4) / 0.5
@@ -5757,6 +5801,8 @@ func _cvoids_draw(w, cv, now: float, gy: float) -> void:
 		var half: float = float(v[2]) * 1.15
 		var r: float = float(v[3])
 		var sd: int = v[5]
+		if ccanon.on():
+			gy = 1.0   # 扇形判定不压扁：洞开在花瓣原来的地方
 		var poly := PackedVector2Array()
 		var ns := 16
 		var r0: float = 36.0
@@ -5768,6 +5814,9 @@ func _cvoids_draw(w, cv, now: float, gy: float) -> void:
 			var a: float = lerpf(ang - half * 0.6, ang + half * 0.6, float(j) / float(ns))
 			poly.append(c + Vector2(cos(a), sin(a) * gy) * r0)
 		var mid: Vector2 = c + Vector2(cos(ang), sin(ang) * gy) * r * 0.55
+		if ccanon.on():
+			ccanon.hole(self, w, poly, mid, r * 0.3, gy, sd)
+			continue
 		_void_render(w, cv, poly, mid, r * 0.3, sd, now, gy, false)
 	cvoids = keep
 
@@ -5921,6 +5970,8 @@ func _cimp_front(w, now: float) -> void:
 				var sp: float = rng.randf_range(160.0, 360.0)
 				_add(c + Vector2(rng.randf_range(-20, 20), -10), Vector2(cos(a) * sp, sin(a) * sp * 0.7 - 120.0), rng.randf_range(0.5, 0.8), [A1_LIT, A1_MID, Color(0.24, 0.2, 0.3), Color(0.36, 0.3, 0.42)][i % 4], rng.randf_range(7.0, 13.0), 3, 1000.0)
 			glows.append([c + Vector2(0, -20), now, 120.0])
+		if ccanon.on():
+			continue   # 原作落地是缝里撑开一只球：刺会把睁眼挡住，只留雪块和一圈冲开的光（cresson_canon._lands）
 		var grow: float = clampf(u / 0.08, 0.0, 1.0)
 		grow = 1.0 - (1.0 - grow) * (1.0 - grow)
 		var sink: float = clampf((u - 0.35) / 0.4, 0.0, 1.0)

@@ -3409,7 +3409,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.wcv.draw_arc(Vector2.ZERO, e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), 0.0, TAU, 20, Color(0.7, 0.5, 1.0, 0.5), 2.0)
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
-	if e.invuln and e.type != "ishar":   # 伊莎玛拉一阶段人形（friendly + invuln）画本色：蓝灰半透明会把白金配色洗成灰（用户 10-24「一阶段人形态是灰色的」）
+	if e.invuln and e.type != "ishar" and not e.has("fr_want"):   # 伊莎玛拉一阶段人形（friendly + invuln）画本色：蓝灰半透明会把白金配色洗成灰（用户 10-24「一阶段人形态是灰色的」）
 		col = Color(0.7, 0.85, 1.0, 0.75)
 	if e.chest:
 		frame = 0
@@ -3666,6 +3666,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)
 	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
+	if e.has("fr_want"):   # 主题要跟着这一帧画东西（克雷松的眼和金带，themes/sami/mech/cresson_canon.gd）：记下画的是哪一格、脚在哪；它自己画无敌的样子，上面也不染蓝
+		e["fr"] = [name, frame, bpos + g.draw_off, flip, sq, g.t]
 	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
 	var sbi: float = float(e.get("sb_ice", -1.0))

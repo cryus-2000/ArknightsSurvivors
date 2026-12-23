@@ -5263,5 +5263,70 @@
    196,
    174
   ]
+ },
+ "e_sami_cresson_close": {
+  "anchor": [
+   0.5455,
+   0.9186
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   154,
+   172
+  ]
+ },
+ "e_sami_cresson_open": {
+  "anchor": [
+   0.5526,
+   0.9286
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   152,
+   168
+  ]
+ },
+ "e_sami_cresson_pulse": {
+  "anchor": [
+   0.5455,
+   0.9186
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   154,
+   172
+  ]
+ },
+ "e_sami_cresson_down": {
+  "anchor": [
+   0.5526,
+   0.8431
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   152,
+   204
+  ]
+ },
+ "e_sami_cresson_rise": {
+  "anchor": [
+   0.5526,
+   0.8387
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   152,
+   186
+  ]
  }
 }

@@ -35,6 +35,24 @@ func _gap(e: Dictionary) -> float:
 const NURSERY_MAX := 6
 
 
+## ---- 照原作改的画面（旋钮 boss/cresson_canon，缺省关，docs/448 §12；themes/sami/mech/cresson_canon.gd 画）：这里只点名身体动作，判定、时间都不动
+func _canon() -> bool:
+	return Bal.v("boss/cresson_canon", 0.0) > 0.0
+
+
+## 一次放完的动作：close 收进眼里 / open 撑开 / down 倒下 / rise 复起
+func _act(e: Dictionary, a: String) -> void:
+	if _canon():
+		e["vis_act"] = a
+		e["vis_t0"] = g.t
+
+
+## 收拢再撑开，rel 秒后撑开；赶得上起跳就不做（身子要先合上）
+func _pulse(e: Dictionary, rel: float, x := {}) -> void:
+	if _canon() and float(e.blink_t) - 0.9 - g.t > rel + 0.2:
+		pose(e, rel, "pulse", x)
+
+
 func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	var km = kingdoms()
 	if km != null:
@@ -54,6 +72,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		var dd: Dictionary = D.ENEMIES[e.type]
 		e["phys_taken"] = Bal.v("boss/" + str(e.type) + "_phys_taken", float(dd.get("phys_taken", 1.0)))
 		e["arts_taken"] = Bal.v("boss/" + str(e.type) + "_arts_taken", float(dd.get("arts_taken", 1.0)))
+		if _canon():
+			e["fr_want"] = true   # world 记下画的是哪一格，眼和金带照着放
+			e["no_glow"] = true   # 眼自己会亮，不再另点暖色光点
 		e["cps"] = []
 		for k in 6:
 			e.cps.append(c + Vector2.from_angle(TAU * k / 6.0) * CP_R)
@@ -112,7 +133,7 @@ func _stardust(e: Dictionary) -> void:
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
 		for sd in fan_k([-0.2, 0.2], cnt_k(e, 2)):   # 12-07：每块 3 → 2 枚（一对对飘出）
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 0, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend；用户 12-22 定：背景弹用小档（1 → 0），圆珠，和花瓣余波的米粒分开
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 0, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"}.merged({"bshape": "star4", "bR": 7.0} if _canon() else {}))   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend；用户 12-22 定：背景弹用小档（1 → 0），圆珠，和花瓣余波的米粒分开
 		i += 1
 
 
@@ -124,9 +145,10 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击"})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击"}.merged({"pose": false} if _canon() else {}))   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
+		_act(e, "close")
 	if e.has("jump"):
 		var j: Dictionary = e.jump
 		var k: float = (g.t - float(j.t0) - 0.4) / 0.5
@@ -147,6 +169,7 @@ func _land(e: Dictionary) -> void:
 	e.prev_pos = j.from
 	e["prev_cp"] = int(e.cp)   # 12-22 第三步补充 B25：上一落点（三跳选方向、下一跳避开折返用）
 	e.pos = j.to
+	_act(e, "open")
 	e.cp = int(e.next_cp)
 	e.ord_i = ORDER.find(int(e.cp))   # 12-22：按落下的点在轮转里的位置接着跳（三跳插队之后原来会接到相邻点甚至原地）
 	e.next_cp = _next_cp(int(e.cp), int(e.prev_cp))
@@ -513,6 +536,7 @@ func on_lethal(e: Dictionary) -> bool:
 	e.hp = 1.0
 	e.coma = true
 	e.invuln = true
+	_act(e, "down")
 	e.stun = 0.0
 	e.coma_t = maxf(0.0, Bal.v("boss/pair_race", 8.0) - 3.0)
 	e.revives = 0
@@ -548,6 +572,7 @@ func on_revive(e: Dictionary) -> void:
 	e.gates = []
 	e.invuln = false
 	e.blink_t = g.t + 3.0
+	_act(e, "rise")
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "回荡", col(e), 18)
 	_tri_go(e)   # 12-22 docs/448 B11：回荡段一开始就是三跳（同原来复活那一帧冷却正好到），之后每 2 次普通落地一次
 
@@ -665,6 +690,7 @@ func _sow_done(ww: Dictionary, e: Dictionary) -> void:
 func _petal_wind(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
 	var w := w_cone(e, a, PI / 4.0, 480.0, 0.8, 0.0, "花瓣风", {"track": 0.3})
+	_pulse(e, 0.8)
 	later(e, 0.8, func(): _petal_wind_go(e, float(w.ang)))
 	return 1.6
 
@@ -866,6 +892,8 @@ func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for k in angs.size():
 		var w := w_cone(e, float(angs[k]), float(halfs[k]), float(rs[k]), 1.0 + 0.3 * k, 0.13, "无之花" if k == 0 else "", {"lock": k == 0})
 		w.follow = false
+		if k == 0:
+			_pulse(e, float(w.dur), {"hold": 0.3 * (angs.size() - 1)})
 		ps.append([float(angs[k]), float(halfs[k]), float(rs[k])])
 		last = maxf(last, float(w.dur))   # 难度会拉长预警，按实际时长记
 	if spill_x(e) > 0.0:
@@ -881,6 +909,7 @@ func _scissor(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for s in [-1.0, 1.0]:
 		var w := w_line(e, a0 + s * deg_to_rad(60.0), 640.0, 20.0, 0.9, 0.0, "剪枝" if s < 0 else "", {"lock": s < 0, "mv": "剪枝"})
 		w.pos = pivot
+	_pulse(e, 0.9)
 	e["scissor"] = {"pivot": pivot, "a0": a0, "t0": g.t + 0.9, "hit": false}
 	return 2.2
 
@@ -919,6 +948,7 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		first = false
 	var pts: Array = ns.map(func(k): return k.pos)
 	e["eye_t"] = g.t + 1.2 + 2.6   # 这段稳定场里不进余波（_tick_spill）
+	_pulse(e, 1.2)
 	later(e, 1.2, _close_eye_go.bind(e, pts))
 	return 1.6
 
@@ -941,6 +971,7 @@ func _dim_echo(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var w := w_line(e, (b - a).angle(), a.distance_to(b), 18.0, 1.0, 0.0, "维度回荡" if first else "", {"lock": first, "mv": "维度回荡"})
 		w.pos = a
 		first = false
+	_pulse(e, 1.0)
 	var i0: int = int(e.cp)
 	var i1: int = e.cps.find(e.get("prev_pos", e.pos))
 	if i1 < 0 or i1 == i0:
@@ -1075,7 +1106,7 @@ func _triple_go(e: Dictionary) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true})   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true}.merged({"pose": false} if _canon() else {}))   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 

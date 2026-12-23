@@ -767,6 +767,10 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 				if ai >= 3:
 					if not b.has("cps"):
 						g.bai.boss("cresson").step(b, 0.0, Vector2.DOWN, 300.0, false, null)   # 只量回荡段（--acts=3）时 Boss 还没走过一帧：先让它把落点建好
+					if "--fall" in OS.get_cmdline_user_args():   # 录倒下和复起：站着录 1.5 秒再倒（_free_fall 同双王决胜段）
+						b.hp = float(b.maxhp) * 0.2
+						_free_fall = {"who": "cresson", "t": g.t + 5.5}
+						return 4.0
 					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三跳）
 					return 6.0
 				b["gates_passed"] = ai
@@ -1005,6 +1009,9 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				for b in bs.duplicate():
 					if str(b.type) == str(_free_fall.who):
 						b.hp = 1.0
+						if b.type == "cresson":   # 它 3 秒后自己复起，不从场上摘掉
+							g.bai.boss("cresson").on_lethal(b)
+							continue
 						g.combat.last_hold_end(b)   # 照正式局倒下（on_lethal → kill），剩下那位由 twin._on_fall 接手
 						bs.erase(b)
 				_free_fall = {}
@@ -1030,6 +1037,11 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				b["demo_hold"] = false
 				if b.type == "cresson":
 					for dv in b.get("devs", []):
+						if "--dev" in OS.get_cmdline_user_args():   # 录设施：它落在哪台旁边，哪台就启动（队长不用跑过去）
+							if dv.cd <= g.t and dv.charge < 0.0 and not b.has("jump") and b.pos.distance_to(dv.pos) < 150.0 and g.ppos.distance_to(dv.pos) >= 40.0:
+								dv.charge = g.t + 1.0
+								dv.cd = g.t + 99.0
+							continue
 						dv.cd = 1e9   # 同演示：稳定设施不被队长路过触发
 						dv.charge = -1.0
 			g.enemies_sys.build_grid()
