@@ -770,6 +770,12 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三跳）
 					return 6.0
 				b["gates_passed"] = ai
+			"will":
+				b["gates_passed"] = ai
+				if ai >= 3:
+					b.hp = float(b.maxhp) * 0.03   # 叹息段直接从最后 3% 起：崩落 → 叹息 → 注视
+					if not b.has("call_t"):
+						b["call_t"] = g.t + 8.0   # 正式局三幕就开始数了，不会和进段同一帧
 			"shaman", "shaman2":
 				b["gates_passed"] = ai
 				b.hp = float(b.maxhp) * (1.0 if ai == 0 else 0.5)
