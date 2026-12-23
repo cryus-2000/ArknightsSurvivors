@@ -93,7 +93,7 @@ const RAMP := [Color8(255, 255, 255), Color8(240, 245, 255), Color8(214, 224, 24
 
 const WP := 10                           # 预警配色 mech_fx.WPAL[10]：深冷蓝实底、冰白边
 
-const WARN_K := 0.5                      # 占半个屏幕的预警，实底压淡（12-09 木裂同例）
+const WARN_K := 0.5                      # 占半个屏幕的预警，实底压到五成（木裂 12-09 是四成）
 
 const WARN_KA := 0.36                    # 雪崩四道连着，再淡一档
 
@@ -119,7 +119,7 @@ var fore: Array = []       # 这一帧要压在单位上面的 [画到哪, 取�
 
 var body := Vector2.INF    # 本体脚下
 
-var hits: Array = []       # 砸中的白爆 [落点, 出生 t, 哪一种]
+var hits: Array = []       # 砸中的白爆 [落点, 出生 t, 哪一种, 是不是小根]
 
 var chips: Array = []      # 冰碴 / 雪块 / 断藤 [起点, 初速, 出生 t, 哪一件, 图号, 颜色]；断藤的图号 = 从哪个方向转起 + 细的加 16
 
@@ -351,31 +351,39 @@ func _spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := f
 	_emit(Rect2(tl * PX, Vector2(-c[2] if flip else c[2], c[3]) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], c[3]), mod, fwd)
 
 
-## 立在地上的一件：从雪里冒出 u（0–1）那么高，底边贴着地。挡着队长的那几件半透明，看得见自己
-func _stand(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := false, u := 1.0) -> void:
+## 立在地上的一件：从雪里冒出 u（0–1）那么高，底边贴着地。挡着队长、挡着被藤缠住的队友的那几件半透明
+func _stand(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := false, u := 1.0, top := false) -> void:
 	var c: Array = CELLS[cell]
 	var vis: float = float(c[3]) if u >= 1.0 else floorf(foot.y * maxf(u, 0.0))
 	if vis < 1.0:
 		return
 	var up: float = minf(vis, foot.y)
-	var fwd := _fore(p)
-	if fwd and _hides(p, float(c[2]) * 0.6, up * PX):
+	var fwd: bool = top or _fore(p)
+	if fwd and _hides(p, float(c[2]) * 0.6, up * PX) or _on_held(p):
 		mod.a *= 0.5
 	var tl: Vector2 = (p / PX).floor() - Vector2(c[2] - foot.x if flip else foot.x, up)
 	_emit(Rect2(tl * PX, Vector2(-c[2] if flip else c[2], vis) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], vis), mod, fwd)
 
 
 ## 从雪里升起来、缩回去的一件：切口前头压着脚下那堆雪（和整张图里的同一堆），升满了换整张
-func _rise(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, heap: String, flip := false, u := 1.0) -> void:
-	_stand(cell, i, p, foot, mod, flip, u)
+func _rise(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, heap: String, flip := false, u := 1.0, top := false) -> void:
+	_stand(cell, i, p, foot, mod, flip, u, top)
 	if u > 0.0 and u < 1.0:
-		_spr(heap, i % 4, p, Vector2(19, 10) if heap == "heap_c" else Vector2(33, 9), mod, flip, _fore(p))
+		_spr(heap, i % 4, p, Vector2(19, 10) if heap == "heap_c" else Vector2(33, 9), mod, flip, top or _fore(p))
 
 
 ## 脚下在 p、半宽 hw、高 h 的东西是不是正挡着队长
 func _hides(p: Vector2, hw: float, h: float) -> bool:
 	var q: Vector2 = g.ppos
 	return absf(p.x - q.x) < hw + 14.0 and p.y > q.y - 4.0 and p.y - h < q.y - 12.0
+
+
+## 脚下在 p 的东西是不是正立在被藤缠住、等人救的队友身前
+func _on_held(p: Vector2) -> bool:
+	for s in surges:
+		if s.hit >= 0.0 and s.off < 0.0 and absf(p.x - s.p.x) < 50.0 and p.y > s.p.y and p.y < s.p.y + 90.0:
+			return true
+	return false
 
 
 func _tri(v: Vine, idx: PackedInt32Array, col: PackedColorArray) -> void:
@@ -469,7 +477,7 @@ func _snap(v: Vine, dur := 0.3) -> void:
 
 ## 第 i 节飞出去一截：各歪各的、有高有低，别排成一串
 func _piece(fx, v: Vine, i: int, spd: float) -> void:
-	if chips.size() < 130 and i < v.dirs.size():
+	if chips.size() < 150 and i < v.dirs.size():
 		var d := Vector2(STEP[v.dirs[i]]).normalized()
 		var p: Vector2 = Vector2(v.at[i]) * PX + d * fx.rng.randf_range(-12.0, 12.0)
 		var side: Vector2 = d.orthogonal() * (1.0 if fx.rng.randf() < 0.5 else -1.0)
@@ -483,10 +491,13 @@ func _snaps(fx, now: float) -> void:
 		var v: Vine = s.v
 		var k: int = ceili(float(s.n) * (1.0 - (now - s.t0) / (s.t1 - s.t0)))
 		for i in range(maxi(k, 0), v.shown):
-			if i % 2 == 0:
-				_piece(fx, v, i, 90.0)
-			else:
-				_bits(fx, Vector2(v.at[i]) * PX, 1, "lump" if i % 4 == 1 else "chip", 70.0, 0.7)
+			while chips.size() >= 129:   # 满了先丢最老的碎屑：收藤和炸枝撞在一起，藤也得一截截断
+				chips.pop_front()
+			var r: float = fx.rng.randf()   # 有的地方飞一截，有的地方崩一把碎的，有的地方空着：一节一样会沿着原路排成一串
+			if r < 0.36:
+				_piece(fx, v, i, 170.0)
+			elif r < 0.6:
+				_bits(fx, Vector2(v.at[i]) * PX + Vector2(fx.rng.randf_range(-22.0, 22.0), fx.rng.randf_range(-22.0, 22.0)), 3, "lump" if i % 3 == 1 else "chip", 190.0, 0.8)
 		if k <= 0:
 			continue
 		v.show(k)
@@ -496,13 +507,14 @@ func _snaps(fx, now: float) -> void:
 
 
 ## 冰凌砸进雪里就碎：白的硬爆、冰碴，留一小团雾（原作【冰凌】）
-func _land(fx, p: Vector2, small: bool) -> void:
-	var many: bool = hits.size() >= 10   # 叹息那样一齐落几十根：每根都炸，但少崩几块，别让头几根把数占满；前后错开几十毫秒，隔一根冲起一股雪
+func _land(fx, p: Vector2, small: bool, n: int) -> void:
+	var many: bool = hits.size() >= 10   # 叹息那样一齐落几十根：每根都炸，但少崩几块，别让头几根把数占满；一行一行错开几十毫秒（n = 这一帧第几根），没轮到的先插在雪里（_smoke），隔一根冲起一股雪
 	var h: int = _h(p)
+	var wait: float = 0.02 * float((n * 3 + n / 8) % 4) if many else 0.0
 	if hits.size() < 80:
-		hits.append([p, g.t + (0.02 * float(h % 4) if many else 0.0), h % 4])
+		hits.append([p, g.t + wait, h % 4, small])
 	if not many or h % 3 > 0:
-		_mist(p + Vector2(0, 6), 0.03 + 0.03 * float(h % 3), Vector2.ZERO, many and h % 3 == 1)
+		_mist(p + Vector2(0, 6), maxf(wait, 0.03 + 0.03 * float(h % 3)), Vector2.ZERO, many and h % 3 == 1)
 	_bits(fx, p, 1 if many else (3 if small else 5), "chip", 150.0)
 	if not many:
 		_bits(fx, p, 2, "lump", 90.0, 0.8)
@@ -550,12 +562,12 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 		match k:
 			"lance", "stake":
 				if eye.has_point(t.pos):
-					_land(fx, t.pos, k == "stake")
+					_land(fx, t.pos, k == "stake", fell)
 					fell += 1
 					if fell == 12:   # 叹息：满场一齐砸下来，地皮重重一震
 						g.world.kick(Vector2(0.2, 1.0), 3, 0.16)
 						kick_t = now + 0.2
-				if t.get("crater", false):   # 冰凌连落、列落那几列（12-07 定冰凌样式时定的：落地只有雪尘，不画裂地纹；叹息落完不留坑）
+				if t.get("crater", false):   # 冰凌列落那几列（12-07 定冰凌样式时定的：落地只有雪尘，不画裂地纹；叹息落完不留坑）
 					if fx.lcraters.size() >= 40:
 						fx.lcraters.pop_front()
 					fx.lcraters.append([t.pos, now, true])   # true = 照原作改的：坑底不垫那块方的
@@ -594,9 +606,10 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				var d := Vector2.from_angle(float(t.ang))
 				for j in 6:
 					var sd: Vector2 = d.orthogonal() * (1.0 if j % 2 == 0 else -1.0)
-					_mist(t.pos + SOUTH + d * (44.0 + 22.0 * float(j)) + sd * 38.0, 0.015 * float(j / 2), sd * 90.0 + d * 30.0, j / 2 == 1)
-				_bits(fx, t.pos + SOUTH + d * 120.0, 5, "lump", 150.0)
-				_spill(t.pos + SOUTH + d * 120.0)
+					_mist(t.pos + SOUTH + d * (44.0 + 22.0 * float(j)) + sd * (84.0 if absf(sd.x) > 0.7 else (70.0 if sd.y > 0.0 else 34.0)), 0.015 * float(j / 2), sd * 90.0 + d * 30.0, j / 2 == 1 and sd.y < 0.7)   # 一团雪沫宽 128、高 50，站开这么远才不压着树身
+					if j < 4:
+						_bits(fx, t.pos + SOUTH + d * (90.0 + 40.0 * float(j / 2)) + sd * 60.0, 1, "lump", 110.0)
+				_spill(t.pos + SOUTH + d * 112.0)
 
 
 ## 没单独画法的招（银凇抖雪、塌落）到点：落点上同一套冰碴、雪块和雾
@@ -1496,40 +1509,62 @@ func shatter(fx, p: Vector2) -> void:
 		_mist(p + Vector2(-30.0 + 30.0 * float(i), 4.0 + 6.0 * float(i % 2)), 0.03 * float(i), Vector2(40.0 * float(i - 1), 0.0), i == 1)
 
 
-## ---- 冰桩（冰凌林）、冰峰：立着挡路的。冰峰照它身上扎出来的蓝冰刺，从地里捅出来（天上落的才是黑根亮尖）
+## ---- 冰桩（冰凌林）、冰峰：立着挡路的。冰峰照它身上扎出来的蓝冰刺，从地里捅出来（天上落的才是黑根亮尖）。
+## 从北往南画，南边的盖着北边的
 func _stakes(fx, e: Dictionary, now: float) -> void:
+	var l: Array = []   # [脚下, 预警或者立着的, 是不是预警]
 	for t in g.warns:
-		if t.done or not _mine(t) or _kind(t) != "peak":
-			continue
-		var k: float = float(t.t) / maxf(0.01, float(t.dur))
-		var h: int = _h(t.pos)
-		var d := Vector2.from_angle(float(t.get("pang", PI * 0.5)))
-		if k < 0.75 and _h(t.pos) % 3 > 0:   # 一路往这边拱过来：两根冰峰中间先冒一簇小的
-			var p: Vector2 = t.pos - d * 36.0
-			_rise("crys", h % 4, p, Vector2(19, 30), _lit(p), "heap_c", false, 0.75 * sin(PI * clampf(k / 0.75, 0.0, 1.0)))
-		if k > 0.35:
-			var sh: float = (2.0 if (int(now * 24.0) + h) % 2 == 0 else -2.0) if k > 0.7 else 0.0
-			_rise("peak", h % 4, t.pos + Vector2(sh, 6.0), Vector2(33, 57), _lit(t.pos), "heap_p", false, 0.34 * (k - 0.35) / 0.65)
+		if not t.done and _mine(t) and _kind(t) == "peak":
+			l.append([t.pos, t, true])
 	for o in e.get("obst", []):
-		var big: bool = str(o.get("kind", "")) == "pillar"
-		if not big and float(o.r) > 18.0:
-			continue
-		if not o.has("fx_t0"):
-			o["fx_t0"] = now   # 落影（mech_fx._will_lightpass）照它算
-		if float(o.until) - now < 0.12:
-			if not o.get("fx_shat", false):
-				o["fx_shat"] = true
-				_bits(fx, o.pos + Vector2(0, -40 if big else -16), 12 if big else 6, "chip", 160.0 if big else 130.0)
-				_bits(fx, o.pos, 3, "lump", 80.0, 0.8)
-				_mist(o.pos + Vector2(0, 6))
-			continue
-		var h: int = _h(o.pos)
-		if big:
-			var u: float = clampf((now - float(o.fx_t0)) / 0.1, 0.0, 1.0)
-			fx._ground_shadow(o.pos + Vector2(8, 5), 26.0 * u, 0.9)
-			_rise("peak", h % 4, o.pos + Vector2(0, 6), Vector2(33, 57), _lit(o.pos), "heap_p", false, lerpf(0.34, 1.0 if float(o.get("ps", 1.0)) > 0.9 else 0.8, u))   # 岔出去的那几根埋得深，矮一截
+		if str(o.get("kind", "")) == "pillar" or float(o.r) <= 18.0:
+			l.append([o.pos, o, false])
+	if l.size() > 1:
+		l.sort_custom(func(a, b): return a[0].y < b[0].y)
+	var tops := PackedVector2Array()
+	for it in l:
+		var p: Vector2 = it[0]
+		var top := _fore(p)
+		if not top and (g.ppos.y - p.y > 90.0 or absf(p.x - g.ppos.x) > 90.0):
+			for q in tops:   # 北边挨着的那丛压在单位上面，它更靠南，也得跟上去，不然尖头被那丛的雪堆削平
+				top = top or absf(q.x - p.x) < 100.0 and p.y - q.y < 130.0
+		if top:
+			tops.append(p)
+		if it[2]:
+			_peak_warn(it[1], now, top)
 		else:
-			_stand("stake", h % 6, o.pos + Vector2(0, 4), Vector2(22, 48), _lit(o.pos))
+			_stake(fx, it[1], now, top)
+
+
+func _peak_warn(t: Dictionary, now: float, top: bool) -> void:
+	var k: float = float(t.t) / maxf(0.01, float(t.dur))
+	var h: int = _h(t.pos)
+	if k < 0.75 and h % 3 > 0:   # 一路往这边拱过来：两根冰峰中间先冒一簇小的
+		var p: Vector2 = t.pos - Vector2.from_angle(float(t.get("pang", PI * 0.5))) * 36.0
+		_rise("crys", h % 4, p, Vector2(19, 30), _lit(p), "heap_c", false, 0.75 * sin(PI * clampf(k / 0.75, 0.0, 1.0)), top)
+	if k > 0.35:
+		var sh: float = (2.0 if (int(now * 24.0) + h) % 2 == 0 else -2.0) if k > 0.7 else 0.0
+		_rise("peak", h % 4, t.pos + Vector2(sh, 6.0), Vector2(33, 57), _lit(t.pos), "heap_p", false, 0.34 * (k - 0.35) / 0.65, top)
+
+
+func _stake(fx, o: Dictionary, now: float, top: bool) -> void:
+	var big: bool = str(o.get("kind", "")) == "pillar"
+	if not o.has("fx_t0"):
+		o["fx_t0"] = now   # 落影（mech_fx._will_lightpass）照它算
+	if float(o.until) - now < 0.12:
+		if not o.get("fx_shat", false):
+			o["fx_shat"] = true
+			_bits(fx, o.pos + Vector2(0, -40 if big else -16), 12 if big else 6, "chip", 160.0 if big else 130.0)
+			_bits(fx, o.pos, 3, "lump", 80.0, 0.8)
+			_mist(o.pos + Vector2(0, 6))
+		return
+	var h: int = _h(o.pos)
+	if big:
+		var u: float = clampf((now - float(o.fx_t0)) / 0.1, 0.0, 1.0)
+		fx._ground_shadow(o.pos + Vector2(8, 5), 26.0 * u, 0.9)
+		_rise("peak", h % 4, o.pos + Vector2(0, 6), Vector2(33, 57), _lit(o.pos), "heap_p", false, lerpf(0.34, 1.0 if float(o.get("ps", 1.0)) > 0.9 else 0.8, u), top)   # 岔出去的那几根埋得深，矮一截
+	else:
+		_stand("stake", h % 6, o.pos + Vector2(0, 4), Vector2(22, 48), _lit(o.pos), false, 1.0, top)
 
 
 ## 完好的银凇：脚下那圈雪一直贴在地上；树在队长南边的压在人上面，正好挡着他、或者挡着被藤捆住等人救的队友就半透明，其余画在单位底下。弹幕都露在树上面
@@ -1541,7 +1576,7 @@ func _trees(fx, e: Dictionary, now: float, over: bool) -> void:
 		if not over:
 			fx._snow_skirt(p, fx._beat(now))
 		if (p.y > g.ppos.y + 4.0) == over:
-			var hide: bool = over and (_hides(p, 26.0, 84.0) or surges.any(func(s): return s.hit >= 0.0 and s.off < 0.0 and absf(p.x - s.p.x) < 50.0 and p.y > s.p.y and p.y < s.p.y + 90.0))
+			var hide: bool = over and (_hides(p, 26.0, 84.0) or _on_held(p))
 			fx._wdraw("rime_tree_cracked" if int(t.hits) > 0 else "rime_tree", p, 1.0, Color(1, 1, 1, 0.5) if hide else Color.WHITE)
 
 
@@ -1649,6 +1684,12 @@ func _root(fx, e: Dictionary, now: float) -> void:
 		_stand("root", 0, rope_p, Vector2(28, 44), _lit(rope_p), false, up)
 
 
+## 落在 p 的是哪一根 [大中小, 哪种斜度]：大的一行里偶尔一根
+func _spear(p: Vector2, small: bool) -> Array:
+	var h: int = _h(p)
+	return ["spear_l" if h % 8 == 0 and not small else ("spear_s" if h % 2 == 0 else "spear_m"), h / 8 % 3]
+
+
 ## ---- 空中：砸下来的冰凌。头两帧还淡着，越落越快；落点在队长北边的画在人底下（under），从他头上过的那根半透明
 func _spears(under: bool) -> void:
 	var q: Vector2 = g.ppos
@@ -1661,11 +1702,9 @@ func _spears(under: bool) -> void:
 		var k: String = _kind(t)
 		if k != "lance" and k != "stake":
 			continue
-		var h: int = _h(t.pos)
-		var cell: String = "spear_s" if h % 2 == 0 else "spear_m"
-		if k == "lance" and h % 8 == 0:
-			cell = "spear_l"   # 大的一行里偶尔一根
-		var i: int = h / 8 % 3
+		var s := _spear(t.pos, k == "stake")
+		var cell: String = s[0]
+		var i: int = s[1]
 		var f: float = 1.0 - rem / FALL
 		var p: Vector2 = t.pos - Vector2(sin(TILT[i]), cos(TILT[i])) * DROP * (1.0 - 0.35 * f - 0.65 * f * f)
 		var m := _lit(t.pos)
@@ -1674,9 +1713,8 @@ func _spears(under: bool) -> void:
 		_spr(cell, i, p, TIP[cell][i], m)
 
 
-## 白爆、雪沫、树块（在队长身后的画在单位下面）
-func _smoke(now: float) -> void:
-	var cv = g.wcv
+## 铺在地上的碎雪：垫在所有立着、躺着的东西底下
+func _spilt(now: float) -> void:
 	var keep: Array = []
 	for q in spills:
 		var u: float = (now - float(q[1])) / float(q[4])
@@ -1684,7 +1722,12 @@ func _smoke(now: float) -> void:
 			keep.append(q)
 			_spr("spill", q[2], q[0], Vector2(33, 14), Color(_snow(q[0]), minf(1.0, (1.0 - u) * 2.0)), q[3])
 	spills = keep
-	keep = []
+
+
+## 白爆、雪沫、树块（在队长身后的画在单位下面）
+func _smoke(now: float) -> void:
+	var cv = g.wcv
+	var keep: Array = []
 	for m in mists:
 		var age: float = now - float(m[1])
 		if age >= 0.48:
@@ -1718,6 +1761,8 @@ func _smoke(now: float) -> void:
 		var age: float = now - float(q[1])
 		if age < 0.0:
 			keep.append(q)
+			var s := _spear(q[0], q[3])
+			_spr(s[0], s[1], q[0], TIP[s[0]][s[1]], _lit(q[0]), false, _fore(q[0]))
 		elif age < 0.2:
 			keep.append(q)
 			_spr("hit", int(q[2]) / 2 * 4 + int(age / 0.05), q[0], Vector2(31, 35), glow, int(q[2]) % 2 == 1, _fore(q[0]))
@@ -1796,7 +1841,8 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 	if not e.is_empty():
 		var open: float = float(e.get("tree_vuln", 0.0)) - now
 		if open > 0.0:   # 砸碎银凇的破绽：脚下一圈金沙倒着走（docs/spec/boss.md，最终 Boss 破绽都有这圈；render/break_ring 只认 break_t）
-			fx.break_ring({"pos": e.pos + Vector2(0, 10), "r": 84.0}, clampf(open / maxf(0.1, float(e.get("brk_len", open))), 0.0, 1.0))
+			fx.break_ring({"pos": e.pos + Vector2(0, 10), "r": 84.0}, clampf(open / maxf(0.1, float(e.get("brk_len", open))), 0.0, 1.0), true)   # 亮的那段往身前收：收在背后会被身子挡住
+	_spilt(now)
 	_beams(now)
 	_horns(now)
 	_slide(now)

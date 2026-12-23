@@ -720,7 +720,7 @@ func _bb_on() -> bool:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 		if wcanon.on():   # 冷蓝白；带 bshape 的冰锥换成冰凌弹（深根亮尖，照头顶砸下来那一根缩的，will.gd _ice_shape）
 			w.bbv2.register("will", wcanon.RAMP, BB_SHAPE.will[0], BB_SHAPE.will[1], true, 0.0, false, true)
-			w.bbv2.add_shapes("will", [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
+			w.bbv2.add_shapes("will", [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]])
 		for t in BB_SHAPE:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes") and not (t == "will" and wcanon.on()):
@@ -4127,8 +4127,9 @@ func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> 
 		_add(q6, (c - q6) * 1.2, 0.6, gc, 4.0 if blk else 3.0, 0)
 
 
-## 破绽（render/break_ring 调，萨米结局 Boss）：脚下一圈连续金沙带慢呼吸 + 剩余时间那段加粗加亮（不画细描边环）
-func break_ring(e: Dictionary, frac: float) -> void:
+## 破绽（render/break_ring 调，萨米结局 Boss）：脚下一圈连续金沙带慢呼吸 + 剩余时间那段加粗加亮（不画细描边环）。
+## south = 亮的那段两头一起往正南收（圈画在身子底下的，收在背后看不见），缺省从正北顺时针收
+func break_ring(e: Dictionary, frac: float, south := false) -> void:
 	_fin_tex()
 	var cv = g.wcv
 	var gy: float = g.combat.GROUND_Y
@@ -4137,7 +4138,7 @@ func break_ring(e: Dictionary, frac: float) -> void:
 	for i in n:
 		var a0: float = -PI * 0.5 + TAU * float(i) / float(n)
 		var a1: float = -PI * 0.5 + TAU * float(i + 1) / float(n)
-		var lit: bool = float(i) / float(n) < frac
+		var lit: bool = absf(angle_difference(PI * 0.5, (a0 + a1) * 0.5)) < PI * frac if south else float(i) / float(n) < frac
 		_band_tex(cv, gold_band, _gpoly_ring(e.pos, r, gy, a0), _gpoly_ring(e.pos, r, gy, a1), 9.0 if lit else 6.0, 0.95 if lit else 0.35)
 
 

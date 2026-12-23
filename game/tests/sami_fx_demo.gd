@@ -475,7 +475,7 @@ func _ai_group(key: String) -> void:
 		next_t = g.t + 5.5
 	var mi := 0
 	var cur := ""
-	var cur_nm := ""   # 标题上显示的招名（照原作改名的招，will.gd _nm）
+	var cur_nm := ""   # 标题上显示的招名（照原作改名的招，will.gd _move_nm）
 	var end_t := INF
 	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
 	var fervor := -1   # --fervor=N：哈兰的战意一直压在 N 层（录他身上随层数变的画面；真局里打中队长才涨）

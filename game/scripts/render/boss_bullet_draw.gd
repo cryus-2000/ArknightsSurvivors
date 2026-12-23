@@ -182,7 +182,7 @@ func mine(b: Dictionary) -> bool:
 ## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
-const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67}
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "snow": 0.94}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -226,6 +226,15 @@ func _kind_base(t: String, b: Dictionary) -> Array:
 	return [sh[1], big.x if r < 10.0 else big.y]
 
 
+## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
+const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "snow": true}
+
+
+## 雪团弹边飞边滚，一圈 8 格：往右飞顺着滚，往左飞倒着滚
+func _roll(vel: Vector2, bid: int) -> int:
+	return posmod(int(g.t * 12.0) * (1 if vel.x >= 0.0 else -1) + bid * 3, 8)
+
+
 const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
@@ -264,6 +273,14 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			elif s >= 0.2:
 				e = 0.5 if v < 0.0 else 0.25
 			return [sdf, e, 0.0, 1.0]
+		"snow":
+			# 雪团：边上缺三小块、面上两个浅坑，跟着 ph 滚；光一直从左上来，白 / 淡 / 灰蓝三档，右下贴边一道深的。暗边见 _make 的 soft
+			var q := Vector2(x, y).rotated(-TAU * ph / 8.0) / R
+			var qa := q.angle()
+			var lit := (-0.55 * x - 0.62 * y) / R + 0.56 * sqrt(maxf(0.0, 1.0 - (x * x + y * y) / (R * R))) + 0.1 * cos(5.0 * qa)
+			if Vector2(q.x - 0.36, q.y - 0.12).length() < 0.2 or Vector2(q.x + 0.3, q.y - 0.36).length() < 0.17:
+				lit -= 0.4
+			return [(q.length() - 0.99 + 0.13 * pow(maxf(0.0, cos(qa - 1.0)), 6.0) + 0.12 * pow(maxf(0.0, cos(qa + 2.3)), 8.0) + 0.09 * pow(maxf(0.0, cos(qa + 0.4)), 10.0)) * R, 1.0 if lit > 0.46 else (0.5 if lit > 0.12 else (0.25 if lit > -0.42 else 0.0)), 0.0, 1.0]
 		"bubble":
 			var r := sqrt(u * u + v * v)
 			var t := (R - 1.0) - r
@@ -391,7 +408,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 	return [r0 - R, 1.0 - r0 / R, 0.0, 1.0]
 
 
-const _BOX := {"orb": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
+const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
 	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
@@ -401,6 +418,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var sa := sin(ang)
 	var bold: bool = _bold.has(t)
 	var slim: bool = sh == "icicle"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
+	var soft: bool = slim or sh == "snow"   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
 	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
 	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.5 if slim else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
@@ -453,7 +471,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			var a: float = s[3]
 			var edge := false
 			if a >= 0.999:
-				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold and not slim else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
+				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold and not soft else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
 					var qx: int = px + d.x
 					var qy: int = py + d.y
 					if qx < 0 or qy < 0 or qx >= n or qy >= n or inside[qy * n + qx] == 0:
@@ -461,7 +479,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 						break
 			var col: Color
 			var is_core := false
-			if edge and slim and ((px - c) * ca + (py - c) * sa) > -0.3 * R:
+			if edge and (((px - c) * ca + (py - c) * sa) > -0.3 * R if slim else (soft and mark)):
 				edge = false
 			if edge and sh == "crescent":
 				var x := px - c
@@ -472,7 +490,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			else:
 				var f := (1.0 - clampf(float(s[1]), 0.0, 1.0)) * 4.0
 				var idx := mini(4, int(floor(f + 0.32 + 0.36 * BAYER[py % 2][px % 2])))
-				if bold and not slim:
+				if bold and not soft:
 					idx = maxi(0, idx - 1)   # 芯亮一档（近白）
 				col = ramp[idx]
 				if float(s[2]) > 0.8:
@@ -505,7 +523,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var lv := [0.22, 0.1, 0.05] if mark else [0.5, 0.26, 0.12]   # 敌方标记开着时光晕压淡，最外缘读成深色描边
 	var main: Color = ramp[3]
 	if bold:
-		lv = [0.45, 0.22, 0.1] if slim else [0.75, 0.45, 0.2]   # 冰凌自己就是白的，光晕收一收，挤在一起不糊成一片
+		lv = [0.45, 0.22, 0.1] if soft else [0.75, 0.45, 0.2]   # 冰凌、雪团自己就是白的，光晕收一收，挤在一起不糊成一片
 		main = ramp[1]   # 浅色光晕：蓝灰雪地上把弹托出来
 	for gi in glow:
 		var grow := cur.duplicate()
@@ -522,7 +540,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -604,8 +622,8 @@ func warm(t: String) -> void:
 		var sh: String = s[0]
 		var R: float = s[1]
 		var dirs: int = DIRS if _directional(sh) else 1
-		var phs: int = 3 if sh == "crescent" else 1
-		var Rs := [R] if _directional(sh) or sh == "crescent" else [R, R + 0.4]
+		var phs: int = 3 if sh == "crescent" else (8 if sh == "snow" else 1)
+		var Rs := [R] if _directional(sh) or sh == "crescent" or sh == "snow" else [R, R + 0.4]
 		for RR in Rs:
 			for di in dirs:
 				for ph in phs:
@@ -690,8 +708,11 @@ func draw(w, pre = null) -> void:
 			var bid: int = int(b.get("_bid", 0))
 			if sh == "crescent":
 				ph = int(g.t * 6.0 + bid) % 3
-			elif not _directional(sh) and (int(g.t * 10.0) + bid) % 4 < 2:
-				R += 0.4   # 芯脉动（两帧交替，pixelfx 逐格感）
+			elif not _directional(sh):
+				if sh == "snow":
+					ph = _roll(vel, bid)
+				elif (int(g.t * 10.0) + bid) % 4 < 2:
+					R += 0.4   # 芯脉动（两帧交替，pixelfx 逐格感）
 			items.append([b, sh, R, di, ph, Rect2(), Rect2()])
 		# 先取格（缺格当帧补生成：预生成没赶上时，少见），再一次性取贴图提交
 		var A: Dictionary = _atlas.get(t, {})
@@ -702,7 +723,7 @@ func draw(w, pre = null) -> void:
 				_cell(t, it[1], it[2], it[3], it[4], false, true)
 				A = _atlas[t]
 			it[5] = A.cells[k]
-			if it[1] != "shell" and it[1] != "crescent":
+			if not _NO_CORE.has(it[1]):
 				it[6] = A.cells[k + 1]
 				need_core = true
 		var tex := _tex(t)
@@ -735,16 +756,18 @@ func draw(w, pre = null) -> void:
 	if pf: g.prof_add("bb_parts_draw", t0)
 
 
-## 出现展开缩放：出生 GROW_T 秒内 0.35 → 1.12（前 70%）→ 1；之后返回 -1（照常画）
+## 出现展开缩放：出生 GROW_T 秒内 0.35 → 1.12（前 70%）→ 1；之后返回 -1（照常画）。
+## 弹上写了 grow = 用这么多秒长大（整圈弹从 Boss 身子里同一点荡出来时，免得头几帧叠成一朵花）
 func _grow(b: Dictionary, nowt: float) -> float:
 	var t0 = b.get("_bv2t")
 	if t0 == null:
 		return -1.0
-	var u: float = (nowt - float(t0)) / GROW_T
+	var gt: float = b.get("grow", GROW_T)
+	var u: float = (nowt - float(t0)) / gt
 	if u >= 1.0 or u < 0.0:
 		b.erase("_bv2t")
 		return -1.0
-	return lerpf(0.35, 1.12, u / 0.7) if u < 0.7 else lerpf(1.12, 1.0, (u - 0.7) / 0.3)
+	return lerpf(0.35 if gt <= GROW_T else 0.12, 1.12, u / 0.7) if u < 0.7 else lerpf(1.12, 1.0, (u - 0.7) / 0.3)
 
 
 ## 按缩放 / 透明度画一格（缩放后仍吸附 2 像素格、最近邻）
@@ -789,10 +812,12 @@ func _add_ghost(b: Dictionary, reason: String) -> void:
 	var ph := 0
 	if sh == "crescent":
 		ph = int(g.t * 6.0 + int(b.get("_bid", 0))) % 3
+	elif sh == "snow":
+		ph = _roll(b.get("vel", Vector2.ZERO), int(b.get("_bid", 0)))
 	var kb: int = _key(sh, float(kr[1]), di, ph, false)
 	if not _has(t, kb):
 		return
-	var kc: int = kb + 1 if sh != "shell" and sh != "crescent" and _has(t, kb + 1) else -1
+	var kc: int = kb + 1 if not _NO_CORE.has(sh) and _has(t, kb + 1) else -1
 	var vel: Vector2 = b.get("vel", Vector2.ZERO)
 	match reason:
 		"hit":

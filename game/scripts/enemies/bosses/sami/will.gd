@@ -3,7 +3,7 @@
 ## （队长站在树后时砸 1 次就碎 → 开破绽窗口，平时有「冰甲」，倍率都在 base_taken，docs/392 §15.1；银凇原地塌落，隔 boss/will_regrow 秒重新长出）。整只的读法：把冰凌引到银凇上。
 ## 一幕：冰凌林 / 冰凌连落 / 雪震 / 雪浪；二幕：暴风雪 / 自然涌动 / 鹿角 / 冰峰；银凇塌落（自动）；
 ## 三幕（12-09 用户定）：雪崩 / 冰河 / 冰凌交叉 / 冰凌列落；叹息段（最后一道卡点后）：崩落 / 寒息 / 冰凌。
-## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后 8 秒破绽窗口（受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
+## 破绽（11-26 定招，12-07 用户改：意志完全不动、不跪，docs/393 §3.1）：银凇被冰凌砸碎后开破绽窗口（boss/will_brk_len，现在 10 秒；受伤 ×2.2、不出新招），只靠破绽环表示，本体留在北侧原位。
 ## 会主轴 = 引冰凌砸树开破绽窗口；不理主轴 = 冰甲 ×0.5（12-18 v9d 用户批 A：0.25 → 0.5）。
 ## 12-18 v9d 用户批 B：砸碎银凇开破绽时，塌树处伸出一截冰根（部件，自动攻击先打），打它的伤害原样转给意志；本体仍不动。
 ## 12-18 v10（用户批：意志按阵亡率 + 用时算，加强靠弹幕密度 / 威胁 / 压迫走位，不加生命）：旋钮全在 V10_* 常量，docs/393 §19.5。
@@ -125,7 +125,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	obst_tick(e)
 	var c: Vector2 = center(e)
 	var home: Vector2 = c + Vector2(0, -_ar(e) * 0.55)
-	var brk: bool = float(e.get("tree_vuln", 0.0)) > g.t   # 破绽窗口（打碎银凇后 8 秒）
+	var brk: bool = float(e.get("tree_vuln", 0.0)) > g.t   # 破绽窗口（打碎银凇后 boss/will_brk_len 秒）
 	e.pos = home   # 12-07 用户：意志完全不动（docs/393 §3.1），钉在 home；原「滑到碎树前跪 8 秒 + 冰甲碎屑」是本作自加演出，删掉
 	if not e.has("trees"):
 		e["trees"] = []
@@ -270,7 +270,7 @@ func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := fals
 			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
 			for sd in [-1.0, 1.0]:
 				for i in 3:
-					shot(e, p + Vector2(sd * 12.0, 6.0), 0.0 if sd > 0.0 else PI, 110.0 + 30.0 * float(i), 1, 0.03, {"life": 3.0, "bshape": "orb", "bR": 6.0})
+					shot(e, p + Vector2(sd * 12.0, 6.0), 0.0 if sd > 0.0 else PI, 110.0 + 30.0 * float(i), 1, 0.03, _snow({"life": 3.0, "bshape": "orb", "bR": 6.0}))
 
 
 ## ---- 呼吸（11-30 角色节奏「风雪」，docs/393 §15.7）：平静段 → 风暴段交替。平静段只落零星冰凌、不出招；风暴段招式连着出（冷却在平静段照常走完，
@@ -412,11 +412,21 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 2.6
 
 
-## 背景的小弹（雪帘、雪震荡出来的两圈）：照原作改以后也是小冰凌，比招式崩出来的小一号
+## 背景的小弹（雪帘）：照原作改以后也是小冰凌，比招式崩出来的小一号
 func _ice_small(o: Dictionary) -> Dictionary:
 	if _canon():
 		o["bshape"] = "icicle"
 		o["bR"] = 6.0
+	return o
+
+
+## 雪团弹（冰凌连落滚出来的、雪浪甩出来的 6；雪震荡出来的两圈、暴风雪吹出来的雪粒 4.5）：照原作改以后画成滚着的雪球；大小和原来的圆弹一样
+func _snow(o: Dictionary, r := 6.0, grow := 0.0) -> Dictionary:
+	if _canon():
+		o["bshape"] = "snow"
+		o["bR"] = r
+		if grow > 0.0:
+			o["grow"] = grow
 	return o
 
 
@@ -427,8 +437,8 @@ func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_body(e, 2.3, "sigh")
 	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（第二圈晚 0.25 秒错半格）
 	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
-	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, _ice_small({"small": true, "life": 2.4})))
-	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, _ice_small({"small": true, "life": 2.4})))
+	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, _snow({"small": true, "life": 2.4}, 4.5, 0.8)))
+	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, _snow({"small": true, "life": 2.4}, 4.5, 0.8)))
 	for t in _trees_alive(e):
 		later(e, 1.3, func(): w_circle(e, t.pos, 60.0, 1.0, 0.12, "", {"lock": false}))
 	return 2.5
@@ -451,7 +461,7 @@ func _m_wave(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			if sw is Dictionary:
 				for i in 16:
 					var aa: float = float(sw.a) + lerpf(-PI / 6.0, PI / 6.0, (float(i) + 0.5 * float(wi + 1)) / 16.0)
-					shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * rr, aa, 230.0, 1, 0.03, {"life": 1.6, "bshape": "orb", "bR": 6.0}))
+					shot(e, (sw.o as Vector2) + Vector2.from_angle(aa) * rr, aa, 230.0, 1, 0.03, _snow({"life": 1.6, "bshape": "orb", "bR": 6.0})))
 	return 1.8
 
 
@@ -488,7 +498,7 @@ func _tick_curtain(e: Dictionary) -> void:
 		hit_now(e, g.ppos, 1.0, 0.0075, {"chill": 0.5})
 
 
-## 冰凌林：队长周围 12 根冰凌落地插成两排交错冰桩（间距 ≥80），立 5 秒：挡路、挡冰凌
+## 冰凌林：队长周围 12 根冰凌落地插成两排交错冰桩（间距 ≥80），立 5 秒：只挡路（12-16 起招式不受地形影响，冰凌照穿）
 ## 11-30 协调人：等距成排像栅栏 → 打散。两排前后交错（后排起点错半格），排内间距 100 ± 30%（相邻两根最近 70，扣掉冰桩半径 16 后缝 ≥38，仍能钻），
 ## 排的纵向位置 ±25 抖动、每根再随机偏 ±18；落下次序也打乱（每根 0.05–0.11 秒）。仍是 12 根、立 5 秒
 func _m_forest(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -657,7 +667,7 @@ func _m_blizzard(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var fx: float = x0 + sd * ln
 			for i in 10:
 				var yy: float = lerpf(_north(e) + 20.0, _south(e) - 20.0, (float(i) + 0.25 + 0.5 * float(si % 2)) / 10.0)
-				shot(e, Vector2(fx, yy), (0.0 if sd > 0.0 else PI) + 0.18 * sd, 200.0, 0, 0.02, {"small": true, "life": 2.6}))
+				shot(e, Vector2(fx, yy), (0.0 if sd > 0.0 else PI) + 0.18 * sd, 200.0, 0, 0.02, _snow({"small": true, "life": 2.6}, 4.5)))
 	# 12-18 v10 压迫走位：风雪区成形后，每 1.3 秒在没被风雪盖住的那半场瞄队长落一列冰凌（和风雪区一起把人往一角挤；列照常互相错开、照常能砸树）
 	for ci in 4:
 		later(e, 1.0 + run + 0.6 + 1.3 * float(ci), func():
@@ -777,7 +787,7 @@ func _tick_aval(e: Dictionary) -> void:
 
 ## 冰峰（11-28 改，docs/393 §12.2）：冰峰沿一条裂纹从意志脚下朝队长推进——每一步重新瞄准队长当下位置（每步最多转 28°）、
 ## 步长 60–90、间隔 0.22–0.36 秒随机，第 3 / 6 步各岔出一条 2 节的短支（±30–45°，r32）；冲过队长 80 后收尾。
-## 单节 r40、0.9 / 0.6 不变，留 3 秒当障碍，也挡冰凌
+## 单节 r40、0.9 / 0.6 不变，留 3 秒当障碍（只挡路）
 const PEAK_MAX := 12
 
 
