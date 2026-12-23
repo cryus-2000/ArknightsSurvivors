@@ -38,11 +38,12 @@ const NURSERY_MAX := 6
 ## ---- 逐段加难（用户 12-24「每个阶段都更难」；旋钮 boss/cresson_ramp，缺省关；docs/448 §12.6）：每进一段多一样压力，前一段的照旧
 ## 一幕：只加少量余波，单招单躲。二幕：余波加密，出招窗口放宽（每次闪现之间多出一招），裂隙同时裂向两个目标（原作能力「同时攻击两个目标」）。
 ## 三幕：再加三重闪现，进幕第一次落地就来，之后每 4 次普通闪现一次、约 20 秒（原作园丁情报「每 20 秒连换三次位置」），三次落定接剪枝；苗圃上限 7。
-## （真打一局三幕只有 16 秒左右，原来等满 4 次才来，多数对局见不到）
+## （真打一局三幕只有 16 秒左右，原来等满 4 次才来，多数对局见不到）三重闪现途中照样双击（原作换位之间一直在普通攻击），伤害 ×1.2
 ## 回荡段：再加维度回荡（它走过的位置在重放），苗圃上限 8（原作拖久后全场变苗圃），余波最密
 const RAMP_SPILL := [0.6, 0.7, 1.1, 1.2]   # 余波颗数倍率：一幕 / 二幕 / 三幕 / 回荡段
 const RAMP_NURSERY := [6, 6, 7, 8]
 const RAMP_TRI := 4   # 三幕每几次普通闪现接一次三重闪现
+const RAMP_DMG := [1.0, 1.0, 1.2]   # 一到三幕的伤害倍率；回荡段是原作的 +50%（echo_dmg_k）。三幕最重的闪现落击 20% → 24%，仍在单发 20–35% 里
 
 
 func _ramp() -> float:
@@ -121,8 +122,13 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_devs(e)
 	_tick_spill(e)
 	# 空中不出招；错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
+	if _ramp() > 0.0 and not e.get("echo", false) and not e.get("coma", false):
+		e.dmg_k = float(RAMP_DMG[clampi(act_i(e), 0, 2)])
 	if not e.has("jump") and _offbeat(e):
+		if _ramp() > 0.0 and e.has("tri_q") and not e.get("echo", false):
+			e["only_mv"] = "双击"   # 三幕的三重闪现途中只出双击
 		pick(e, ready, dir, dist)
+		e.erase("only_mv")
 	# 12-22 第三步补充 P0：星屑挪到出招之后（原来在前，出招 / 三跳起手那一帧星屑先放，复核：回荡段剩下的星屑约 95% 出在选招帧）
 	_stardust(e)
 
@@ -137,7 +143,7 @@ func _offbeat(e: Dictionary) -> bool:
 	var top := 0.75
 	if _ramp() > 0.0:
 		if e.has("tri_q"):
-			return false   # 三幕的三重闪现途中不出招：三个圈自己就是一招
+			return true   # 三幕的三重闪现途中只出双击（step 里限定），大招留给回荡段叠
 		if act_i(e) >= 1:
 			top = 0.9
 	return left >= gap * 0.35 and left <= gap * top
@@ -635,7 +641,7 @@ func moves(e: Dictionary) -> Array:
 		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double]]   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
 	if _ramp() > 0.0:
 		m3.append(["剪枝", 8.0, 0.0, 9999.0, _scissor])
-	return m3
+	return m3 if not e.has("only_mv") else m3.filter(func(m): return m[0] == e.only_mv)
 
 
 func all_moves(e: Dictionary) -> Array:
