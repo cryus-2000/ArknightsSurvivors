@@ -109,12 +109,11 @@ func _fallback() -> void:
 		var js := """(function(t){var o=document.getElementById('sy-perf-copy');if(o)o.remove();
 o=document.createElement('div');o.id='sy-perf-copy';
 o.style.cssText='position:fixed;left:5%;top:8%;width:90%;height:76%;z-index:99999;background:#0d1419;border:1px solid #3fd2e6;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px';
-var a=document.createElement('textarea');a.value=t;a.readOnly=true;
-a.style.cssText='flex:1;width:100%;font-size:15px;line-height:1.5;color:#e6eef2;background:#05090c;border:1px solid #2a3a44;padding:8px;box-sizing:border-box';
+var a=__BOX__(t,'flex:1;min-height:0;width:100%;font-size:15px;line-height:1.5;color:#e6eef2;background:#05090c;border:1px solid #2a3a44;padding:8px;box-sizing:border-box');
 var b=document.createElement('button');b.textContent=__C__;
 b.style.cssText='height:44px;font-size:17px;color:#0d1419;background:#3fd2e6;border:0';
 b.onclick=function(){o.remove()};o.appendChild(a);o.appendChild(b);document.body.appendChild(o);
-setTimeout(function(){a.focus();a.select();a.setSelectionRange(0,t.length)},50)})(__T__)""".replace("__C__", JSON.stringify(UI.Loc.k("contract.close", "关闭"))).replace("__T__", JSON.stringify(_full()))   # CSS 里有 %，不能用 % 格式化（会报错、填不进去，文本框打不开）
+setTimeout(function(){a.focus();a.select()},50)})(__T__)""".replace("__BOX__", preload("res://scripts/core/web_text.gd").BOX).replace("__C__", JSON.stringify(UI.Loc.k("contract.close", "关闭"))).replace("__T__", JSON.stringify(_full()))   # CSS 里有 %，不能用 % 格式化（会报错、填不进去，文本框打不开）
 		JavaScriptBridge.eval(js, true)
 		return
 	if box == null:

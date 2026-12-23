@@ -21,6 +21,7 @@
    最后才拷到画布，画布的深度从来不用。改成 depth:false；window.__syGLDepth === 1 时照旧要深度（测量页 ?gldepth=1 对照用）。
 3. WASM 堆增长记录：每次 emscripten_resize_heap 记 [秒, 原容量 MB, 请求 MB, 阶段, 调用栈（只在 window.__syGrowStack 时，--memlive 打开；docs/50 §51）] 到 window.__syWasmGrows（崩溃前快照 / --memlog 读；阶段 = window.__syPhase，游戏在开机 / 标题 / 建局各段写）。
 """
+import re
 
 ANCHOR = "GodotAudio.samples.set(params.id,sample);"
 LEGACY_INJECT = ("if(!window.__syAudioFree){window.__syAudioFree=function(id){const s=GodotAudio.Sample.getSampleOrNull(String(id));if(s){s.clear();}};"
@@ -73,6 +74,14 @@ GLID_B = "getNewId:table=>{var f=table.__syFree;if(f&&f.length)return f.pop();va
 GLN_A = "counter:1,"
 GLN_B = ("counter:1,_syN:(window.__syGLN=function(){var n=0;for(var k of ['buffers','textures','framebuffers','vaos','syncs']){n+=(GL[k]||[]).length}"
          "return [GL.counter,n]}),")
+# 11. 拆掉引擎自带的文字输入（12-23，docs/99）：输入法的隐藏可编辑块、手机虚拟键盘的 input / textarea（连密码、邮箱类型都有）、
+#     标准输入的浏览器弹窗。本作没有打字的地方，html/experimental_virtual_keyboard 也是关的；Toy 审核见到输入框就要求接玩家输入内容检测。
+#     这两个对象的其余函数开头都判了空（ime == null / !textinput），不建元素就什么也不做。每项 = (开头, 结尾)，中间清空。
+TEXT_IN = [("init:function(ime_cb,key_cb,code,key){", "},clear:function(){if(GodotIME.ime==null)"),
+           ("init:function(input_cb){", "},show:function(text,type,start,end){"),
+           ("show:function(text,type,start,end){", "},hide:function(){if(!GodotDisplayVK.textinput")]
+STDIN_A = 'result=window.prompt("Input: ")'
+STDIN_B = "result=null"
 GL_FREE_TABLES = ("buffers", "framebuffers", "renderbuffers", "vaos", "queries", "syncs", "textures")
 
 
@@ -105,5 +114,20 @@ def patch_index_js(path: str) -> None:
         if s.count(a) != 1:
             raise SystemExit("index.js 主包 / 堆增长补丁锚点不匹配：%s（docs/319 §10）" % a[:40])
         s = s.replace(a, b, 1)
+    for a, z in TEXT_IN:
+        i = s.find(a)
+        j = s.find(z, i)
+        if i < 0 or j < 0 or s.count(a) != 1:
+            raise SystemExit("index.js 文字输入补丁锚点不匹配：%s（docs/99）" % a[:40])
+        s = s[:i + len(a)] + s[j:]
+    s = s.replace(STDIN_A, STDIN_B)
+    hits = text_inputs(s)
+    if hits:
+        raise SystemExit("index.js 里还有能打字的地方：%s（docs/99）" % hits)
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(s)
+
+
+def text_inputs(s: str) -> list:
+    """网页文本里能让玩家打字的地方（export_web.py 出包时也查一遍 index.html / index.js 和 GDScript 里的 JS）。"""
+    return sorted(set(re.findall(r"""<input\b|<textarea\b|create(?:Element)?\(["'](?:input|textarea)["']|content[eE]ditable|\.prompt\(""", s)))

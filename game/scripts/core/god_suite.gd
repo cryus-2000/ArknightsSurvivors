@@ -216,8 +216,7 @@ static func show_summary() -> void:
 	JavaScriptBridge.eval("""(function(t){var o=document.getElementById(__ID__);if(o)o.remove();
 o=document.createElement('div');o.id=__ID__;
 o.style.cssText='position:fixed;left:3%;top:4%;width:94%;height:88%;z-index:99999;background:#0d1419;border:1px solid #3fd2e6;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;font-family:sans-serif';
-var a=document.createElement('textarea');a.value=t;a.readOnly=true;
-a.style.cssText='flex:1;width:100%;font-size:12px;line-height:1.45;color:#e6eef2;background:#05090c;border:1px solid #2a3a44;padding:6px;box-sizing:border-box';
+var a=__BOX__(t,'flex:1;min-height:0;width:100%;font-size:12px;line-height:1.45;color:#e6eef2;background:#05090c;border:1px solid #2a3a44;padding:6px;box-sizing:border-box');
 var n=document.createElement('div');n.style.cssText='color:#f2c94c;font-size:14px;min-height:18px';
 var row=document.createElement('div');row.style.cssText='display:flex;gap:8px';
 function B(s,f){var b=document.createElement('button');b.textContent=s;b.style.cssText='flex:1;height:46px;font-size:16px;color:#0d1419;background:#3fd2e6;border:0;border-radius:4px';b.onclick=f;row.appendChild(b);return b}
@@ -227,7 +226,7 @@ catch(e){a.focus();a.select();try{document.execCommand('copy');ok()}catch(e2){n.
 B('保存文件',function(){try{var u=URL.createObjectURL(new Blob([t],{type:'text/plain'}));var l=document.createElement('a');l.href=u;l.download='suite_log.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);n.textContent='已保存（在「文件」或下载里）'}catch(e){n.textContent='这里不能存文件：请用「复制」'}});
 B('重新连测',function(){if(!confirm('清掉这一轮的记录，从偏执泡影重新开始？'))return;try{localStorage.setItem(__PK__,localStorage.getItem(__K__)||'');localStorage.removeItem(__K__)}catch(e){}location.reload()});
 B('关闭',function(){o.remove()});
-o.appendChild(a);o.appendChild(n);o.appendChild(row);document.body.appendChild(o)})(__T__)""".replace("__T__", JSON.stringify(t)).replace("__ID__", JSON.stringify(PANEL_ID)).replace("__K__", JSON.stringify(KEY)).replace("__PK__", JSON.stringify(PREV_KEY)), true)   # CSS 里有 %，不能用 % 格式化
+o.appendChild(a);o.appendChild(n);o.appendChild(row);document.body.appendChild(o)})(__T__)""".replace("__BOX__", preload("res://scripts/core/web_text.gd").BOX).replace("__T__", JSON.stringify(t)).replace("__ID__", JSON.stringify(PANEL_ID)).replace("__K__", JSON.stringify(KEY)).replace("__PK__", JSON.stringify(PREV_KEY)), true)   # CSS 里有 %，不能用 % 格式化
 
 
 static func panel_open() -> bool:
