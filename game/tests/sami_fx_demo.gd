@@ -60,6 +60,12 @@ func _ready() -> void:
 	Cfg.character_id = "mizuki"
 	Cfg.water_filter = false   # 水下滤镜带暗角（用户 11-25：看不清）
 	AudioServer.set_bus_mute(0, true)
+	if Array(OS.get_cmdline_user_args()).any(func(x): return x.begins_with("--rec=")):   # 录像：随机数和显卡粒子固定种子，同一份代码录两遍逐帧一样，改完能逐帧比
+		seed(7)
+		get_tree().node_added.connect(func(n):
+			if n is GPUParticles2D:
+				n.use_fixed_seed = true
+				n.seed = 7)
 	g = load("res://game.tscn").instantiate()
 	add_child(g)
 	g.set_process(false)
@@ -381,7 +387,7 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 			g.ppos = best.pos + Vector2(0, 80)
 			sc._tree_hit(e, best)
 			return 11.0])
-		out.append([b, "本体压迫", func(e, _d, _l):   # 正式局每幕开头自动；演示里关掉了自动的那一次，单独演
+		out.append([b, "注视", func(e, _d, _l):   # 正式局每幕开头自动；演示里关掉了自动的那一次，单独演
 			sc._press(e)
 			return 1.6])
 	return out

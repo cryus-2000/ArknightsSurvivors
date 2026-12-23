@@ -52,9 +52,9 @@ static func on() -> bool:
 	return Bal.v("render/boss_pose_sync", 0.0) > 0.0
 
 
-## 这只 Boss 走不走：全局旋钮，或者它自己的样片要靠排队才接得上（「萨米的意志」照原作改，boss/will_canon，docs/448 §11）
+## 这只 Boss 走不走：全局旋钮；「萨米的意志」每招都点名动作，一直走（12-23 用户定稿，docs/448 §11）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("type", "")) == "will" and Bal.v("boss/will_canon", 0.0) > 0.0
+	return on() or str(e.get("type", "")) == "will"
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

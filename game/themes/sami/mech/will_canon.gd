@@ -1,5 +1,5 @@
 extends RefCounted
-## 「萨米的意志」画面照原作改（docs/448 §11，旋钮 boss/will_canon，缺省 0 = 现状）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
+## 「萨米的意志」的画面（照原作改，12-23 用户定稿，docs/448 §11）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作它只有四样东西：黑根亮尖、斜着砸下来的冰凌；从四面窜来缠人的冰冻枝条（自然涌动）；绕身的寒风；蓝冰里的一双星星眼。
 ## 本作多出来的招都从这四样里长：冰藤环生（雪震）= 脚下窜出一圈枝条，雪浪 = 枝条在雪底下往前拱，冰藤蔓行（冰河）= 两股冰藤拧着往南爬、一簇簇蓝冰顶着藤走，
 ## 鹿角 = 藤分叉，冰峰 = 它身上那种蓝冰刺从地里捅出来，寒息 = 绕身的风吹出去，注视（本体压迫）= 那双眼睛看过来。
@@ -7,7 +7,6 @@ extends RefCounted
 ## 伤人的范围都描到判定边：线外面最多再有 4 像素（docs/38 §1.9）；不伤人的藤描灰蓝边（Vine.soft）。线形判定是两头圆的长条，半宽 wid + 12，量的是脚上 14 像素那一点，落到地上整条往南挪 14（telegraph.hits_leader）。
 ## mech_fx 每次当参数传进来，不存在自己身上：两边互相存着会成环，退出时漏资源。
 
-const Bal = preload("res://scripts/core/balance.gd")
 
 const Look = preload("res://scripts/render/look.gd")
 
@@ -89,9 +88,8 @@ const SOFT := Color(3.0, 2.6, 2.2)      # 墨色 (14, 20, 30) 乘上去是灰蓝
 
 const EYES := [Vector2(-26, -86), Vector2(14, -86)]   # 星星眼离脚下多远（脸朝右）：原骨骼里那块蓝冰哪个动作都不动，不用逐帧记
 
-const RAMP := [Color8(255, 255, 255), Color8(240, 245, 255), Color8(214, 224, 240), Color8(178, 189, 214), Color8(62, 80, 118), Color8(18, 24, 46)]   # 弹：芯白、身子冰白低饱和三档（docs/393 §10.6），只有根和描边是深的
 
-const WP := 10                           # 预警配色 mech_fx.WPAL[10]：深冷蓝实底、冰白边
+const WP := 4                            # 预警配色 mech_fx.WPAL[4]：深冷蓝实底、冰白边
 
 const WARN_K := 0.5                      # 占半个屏幕的预警，实底压到五成（木裂 12-09 是四成）
 
@@ -305,14 +303,6 @@ class Vine:
 
 func _init(game) -> void:
 	g = game
-
-
-func on() -> bool:
-	if Bal.v("boss/will_canon", 0.0) <= 0.0:
-		return false
-	if tx == null:
-		tx = load("res://themes/sami/fx/will/canon.png")
-	return tx != null
 
 
 ## ---- 小工具
@@ -594,7 +584,7 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				if t.get("crater", false):   # 冰凌列落那几列（12-07 定冰凌样式时定的：落地只有雪尘，不画裂地纹；叹息落完不留坑）
 					if fx.lcraters.size() >= 40:
 						fx.lcraters.pop_front()
-					fx.lcraters.append([t.pos, now, true])   # true = 照原作改的：坑底不垫那块方的
+					fx.lcraters.append([t.pos, now])
 			"peak":
 				_bits(fx, t.pos, 4, "lump", 130.0)
 				_bits(fx, t.pos, 3, "chip", 150.0)
@@ -1867,6 +1857,8 @@ func busy() -> bool:
 ## ---- 每帧三遍，都压在敌弹下面。它倒下以后 e 是空的，还在飞的碎块照样落完
 ## 地上的藤、河道、雪道：预警底下
 func ground(fx, w, e: Dictionary, now: float) -> void:
+	if tx == null:   # 手机网页登场前已经提前读好（game.PF_RES）
+		tx = load("res://themes/sami/fx/will/canon.png")
 	var dt: float = clampf(now - last_t, 0.0, 0.1)
 	last_t = now
 	body = _feet(e) if not e.is_empty() else Vector2(1e6, 1e6)

@@ -1064,7 +1064,10 @@ func load_op_fx(cid: String) -> void:
 ## 读帧条项读完才把这种怪从推迟名单拿掉；期间真的刷出来了，ensure_enemy_tex 照旧当场补读剩下的。白剪影先建变体、最后建本体
 ## （ensure_white 只看本体有没有白剪影）
 const PF_BUDGET := 3000
+## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
+const PF_RES := {"e_sami_will": "res://themes/sami/fx/will/canon.png"}
 var _pf_q: Array = []
+var _pf_res := {}
 
 func prefetch_enemy(n: String, white_from := 0.0) -> void:
 	var ks: Array = []
@@ -1080,6 +1083,8 @@ func prefetch_enemy(n: String, white_from := 0.0) -> void:
 			if _enemy_strip_of(tb, n):
 				for v in world.BossPose.STRIP[tb].values():
 					_pf_q.append(["strip", tb + "_" + str(v[0] if v is Array else v)])
+	if PF_RES.has(n):
+		_pf_q.append(["res", n])
 	if lazy_white:
 		_pf_q.append(["white", n, white_from])
 	if not Cfg.dev_args().is_empty():
@@ -1101,6 +1106,9 @@ func _prefetch_step() -> void:
 			"strip":
 				_pf_q.pop_front()
 				world._lazy_tex(nm)
+			"res":
+				_pf_q.pop_front()
+				_pf_res[nm] = load(PF_RES[nm])
 			"done":
 				_pf_q.pop_front()
 				if tex_deferred.has(nm):

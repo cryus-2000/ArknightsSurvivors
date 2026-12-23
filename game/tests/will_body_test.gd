@@ -1,7 +1,7 @@
 extends Node
-## 萨米的意志：银凇被砸碎、塌树处伸出冰根以后，本体要照样画（12-23）。
-## 原来 world.draw_enemy 用 e.has("ice_root") 认那截冰根来跳过；意志自己身上也有这个字段（指着冰根），于是第一棵银凇一碎，本体整只就再也不画了。
-## 这里照正式路径砸碎一棵树，真的走一遍绘制，用 --prof 那套计数看 draw_enemy 有没有画：本体要画，冰根不画（它由 will.gd draw 画）。
+## 萨米的意志：银凇被砸碎、塌树处伸出冰藤以后，本体要照样画（12-23）。
+## 原来 world.draw_enemy 用 e.has("ice_root") 认那截冰藤来跳过；意志自己身上也有这个字段（指着冰藤），于是第一棵银凇一碎，本体整只就再也不画了。
+## 这里照正式路径砸碎一棵树，真的走一遍绘制，用 --prof 那套计数看 draw_enemy 有没有画：本体要画，冰藤不画（它由 will.gd draw 画）。
 ##   godot --headless --path game res://tests/will_body_test.tscn -- --theme=sami
 ## 通过时打印 "WILL BODY failures=0"。
 var g
@@ -33,12 +33,12 @@ func _ready() -> void:
 	g.ppos = tree.pos + Vector2(0, 80)
 	h._tree_hit(e, tree)
 	var o = e.get("ice_root")
-	_ck(o is Dictionary and g.enemies.has(o), "银凇砸碎，伸出冰根")
-	_ck(await _drawn(e), "伸出冰根以后本体还在画")
+	_ck(o is Dictionary and g.enemies.has(o), "银凇砸碎，伸出冰藤")
+	_ck(await _drawn(e), "伸出冰藤以后本体还在画")
 	if o is Dictionary:
-		_ck(not await _drawn(o), "冰根不走小怪画法")
+		_ck(not await _drawn(o), "冰藤不走小怪画法")
 		o.dead = true
-	_ck(await _drawn(e), "冰根收回以后本体还在画")
+	_ck(await _drawn(e), "冰藤收回以后本体还在画")
 	print("WILL BODY failures=%d" % fails)
 	g.queue_free()
 	await get_tree().process_frame

@@ -256,7 +256,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
 			return [r - R, e, 0.0, 1.0]
 		"icicle":
-			# 冰凌（萨米的意志，boss/will_canon）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
+			# 冰凌（萨米的意志）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
 			var c0 := -0.78 * R
 			var hw := R * 0.66
 			var sdf: float

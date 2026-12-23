@@ -52,12 +52,12 @@ func _ready() -> void:
 	g.zone_next_c = Vector2.ZERO
 	g.zone_r = 650.0
 	g.zone_next_r = 650.0
-	var canon: bool = types == ["will"] and Bal.v("boss/will_canon", 0.0) > 0.0   # 意志照原作改以后自己带动作：总开关关着也要准
-	Bal.run_over({"render/boss_pose_sync": 0.0, "boss/will_canon": 0.0})
+	var own: bool = types == ["will"]   # 意志每招自己点名动作：总开关关着也要准
+	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
-	_ck(g.bosses.all(func(e): return not e.has("struck") and not e.has("pose_q")), "开关关着：不写 struck / pose_q")
+	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志照写）")
 	_prefetch(theme, false)
-	Bal.run_over({} if canon else {"render/boss_pose_sync": 1.0})
+	Bal.run_over({} if own else {"render/boss_pose_sync": 1.0})
 	_prefetch(theme, true)
 	_static(theme)
 	for t in types:
@@ -69,7 +69,7 @@ func _ready() -> void:
 		_run(str(t), 0, secs, 0.8)
 		_check(0)
 		await get_tree().process_frame
-	_states(theme, canon)
+	_states(theme, own)
 	for k in tally:
 		print("  %s：准时 %d 下、不抢拍 %d 下、不重播 %d 下" % [k, tally[k][0], tally[k][1], tally[k][2]])
 		_ck(tally[k][0] >= 3, "%s 至少查到 3 下出手" % k)
@@ -121,10 +121,10 @@ func _static(theme: String) -> void:
 
 
 ## 几种特殊状态各摆一次：还会打出来的跟到底，不会打出来的不举
-func _states(theme: String, canon: bool) -> void:
+func _states(theme: String, own: bool) -> void:
 	var at := func(e: Dictionary) -> String:
 		return str(g.world.boss_pose_now(e).get("name", ""))
-	for kind in ["archon", "iberia", "carmen", "ishar", "knight_boss", "izumik"] if theme == "deep_sea" else (["will"] if canon else ["blade", "vine", "will", "khan", "shaman"]):
+	for kind in ["archon", "iberia", "carmen", "ishar", "knight_boss", "izumik"] if theme == "deep_sea" else (["will"] if own else ["blade", "vine", "will", "khan", "shaman"]):
 		var e: Dictionary = _fresh(kind, 1)
 		var tb: String = BossPose.base(e)
 		var w: Dictionary = g.tele.warn(e, "circle", 1.0, {"pos": g.ppos, "r": 60.0, "act": "shot", "name": "试招", "dmg": 1.0})
@@ -151,7 +151,7 @@ func _states(theme: String, canon: bool) -> void:
 		_ck(at.call(e) == up, "%s 不锁身体的招临出手：举" % kind)
 		g.warns.clear()
 		_ck(at.call(e) == "", "%s 没有招：不动" % kind)
-	if canon:
+	if own:
 		return
 	if theme != "deep_sea":
 		var s: Dictionary = _fresh("shaman", 0)

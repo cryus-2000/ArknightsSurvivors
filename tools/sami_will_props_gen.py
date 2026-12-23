@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""「萨米的意志」照原作改用的小件（docs/448 §11，旋钮 boss/will_canon），烘成一张图 game/themes/sami/fx/will/canon.png。
+"""「萨米的意志」照原作改用的小件（docs/448 §11），烘成一张图 game/themes/sami/fx/will/canon.png。
 
 1 纹素 = 2 世界像素，硬边不透明。造型依据：原作实机录像（build/ark_ref/will/，来源见那里的 来源.txt）和原始骨骼 enemy_2054_smdeer：
   冰凌 spear_*    近黑的钝根、灰青的碎面、发亮的尖，斜着砸下来，大小不一；插在雪里的 stake 是同一根

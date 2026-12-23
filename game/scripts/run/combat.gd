@@ -1008,7 +1008,7 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 		return
 	var dto = e.get("dmg_to")
 	if dto is Dictionary:
-		# 代受击部件（12-18 意志冰根，docs/393 §19.3）：打它的伤害原样转给本体（本体的防御 / 受伤倍率 / 卡点照常结算），部件自己不掉血
+		# 代受击部件（12-18 意志冰藤，docs/393 §19.3）：打它的伤害原样转给本体（本体的防御 / 受伤倍率 / 卡点照常结算），部件自己不掉血
 		e["hurt_t"] = g.t
 		if not dto.dead:
 			_damage(dto, dmg, h)
