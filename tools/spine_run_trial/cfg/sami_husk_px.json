@@ -2,8 +2,8 @@
  "id": "sami_husk",
  "rig": "sami_husk.json",
  "tex_prefix": "e_sami_husk",
- "scale": 0.2115,
- "canvas": 288,
+ "scale": 0.141,
+ "canvas": 192,
  "dens": [
   2,
   1
@@ -38,24 +38,16 @@
     "anim": "Move",
     "times": [
      0.0,
-     0.125,
-     0.25,
-     0.375,
      0.5,
-     0.625,
-     0.75,
-     0.875
+     1.0,
+     1.5
     ]
    },
    "durations": [
-    0.125,
-    0.125,
-    0.125,
-    0.125,
-    0.125,
-    0.125,
-    0.125,
-    0.125
+    0.5,
+    0.5,
+    0.5,
+    0.5
    ]
   },
   "rush": {
@@ -129,6 +121,5 @@
    ]
   }
  },
- "keep_colors": [],
  "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"
 }

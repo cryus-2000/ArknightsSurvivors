@@ -2,8 +2,8 @@
  "id": "sami_drone",
  "rig": "sami_drone.json",
  "tex_prefix": "e_sami_drone",
- "scale": 0.2955,
- "canvas": 288,
+ "scale": 0.197,
+ "canvas": 192,
  "dens": [
   2,
   1
@@ -82,6 +82,5 @@
    ]
   }
  },
- "keep_colors": [],
  "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"
 }

@@ -3,7 +3,7 @@
  "src": "sami_caster.src.json",
  "name": "歪曲施法者",
  "pack": {
-  "scale": 0.18875,
+  "scale": 0.151,
   "root": [
    64,
    120

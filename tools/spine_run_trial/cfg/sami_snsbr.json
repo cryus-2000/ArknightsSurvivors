@@ -3,7 +3,7 @@
  "src": "sami_snsbr.src.json",
  "name": "雪怪小队",
  "pack": {
-  "scale": 0.2055,
+  "scale": 0.137,
   "root": [
    64,
    120
