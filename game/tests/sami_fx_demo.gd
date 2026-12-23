@@ -474,6 +474,7 @@ func _ai_group(key: String) -> void:
 		next_t = g.t + 5.5
 	var mi := 0
 	var cur := ""
+	var cur_nm := ""   # 标题上显示的招名（照原作改名的招，will.gd _nm）
 	var end_t := INF
 	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
 	var fervor := -1   # --fervor=N：哈兰的战意一直压在 N 层（录他身上随层数变的画面；真局里打中队长才涨）
@@ -595,6 +596,7 @@ func _ai_group(key: String) -> void:
 					bul_pk = 0
 					src = _src_new(g.t)
 					cur = str(it[1])
+					cur_nm = str(sc._nm(cur)) if sc.has_method("_nm") else cur
 					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 					if busy < 0.0:
 						next_t = g.t + 0.1
@@ -650,7 +652,7 @@ func _ai_group(key: String) -> void:
 		bul_all = maxi(bul_all, alive)
 		g.enemies_sys.update_status(DT)
 		g.enemies = g.enemies.filter(func(e): return not e.dead)
-		title.text = "%s · %s" % [grp[1], cur] if cur != "" else str(grp[1])
+		title.text = "%s · %s" % [grp[1], cur_nm] if cur != "" else str(grp[1])
 		g.vfx.update(DT)
 		g.fx = g.fx.filter(func(f): return f.life > 0.0)
 		for op in g.squad.ops:

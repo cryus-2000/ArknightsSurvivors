@@ -18,7 +18,7 @@ func _init(game) -> void:
 ## 点名一个出招动作（纯画面，不进判定，不抽随机数）：rel 秒后出手（0 = 就是现在）。有预警的招不用写，身体自己跟着预警走（render/boss_pose.gd）；
 ## 没有预警的招（弹幕段、召唤、起跳）、要用专门帧条的招才写。act = 帧条后缀（空 = 攻击条）；x：hold 出手后停几秒、fx 脸朝哪边
 func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
-	if not BossPose.on():
+	if not BossPose.on_e(e):
 		return
 	var sp := {"t0": g.t, "rel": g.t + maxf(0.0, rel)}
 	if act != "":

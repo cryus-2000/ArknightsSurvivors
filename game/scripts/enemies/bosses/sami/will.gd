@@ -56,26 +56,16 @@ func _body(e: Dictionary, rel: float, act := "", hold := 0.0, tag := "") -> void
 	pose(e, rel, act, x)
 
 
-## 点过名的动作（两套写法：跟着预警走的 pose_q、旧的 sfx_pose）
-func _poses(e: Dictionary) -> Array:
-	var l: Array = e.get("pose_q", []).duplicate()
-	if e.get("sfx_pose") is Dictionary:
-		l.append(e.sfx_pose)
-	return l
-
-
 ## 带这个记号的那一下撑到 until 为止（冰峰还在长就一直撑着，队友挣开了就放下）
 func _hold(e: Dictionary, tag: String, until: float) -> void:
-	if not _canon():
-		return
-	for sp in _poses(e):
+	for sp in e.get("pose_q", []):
 		if str(sp.get("tag", "")) == tag:
 			sp["hold"] = maxf(0.05, until - float(sp.rel))
 
 
-## 身子闲着：没有还没打出来的，上一下也放完了
+## 身子闲着：点过名的专用动作没有还没打出来的，上一下也放完了（主拍那种顶一下刺随时可以打断，不算）
 func _body_free(e: Dictionary) -> bool:
-	return _poses(e).all(func(sp): return g.t > float(sp.rel) + float(sp.get("hold", 0.0)) + 0.4)
+	return e.get("pose_q", []).all(func(sp): return not sp.has("act") or g.t > float(sp.rel) + float(sp.get("hold", 0.0)) + 0.4)
 
 
 ## 没有预警可跟的两处起手：平静段最后一秒沉下去、风暴起的那一刻顶起来；召唤前一秒也顶一下
@@ -121,6 +111,11 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	e.cd_k = Bal.v("boss/cd_x_will", 1.0)   # 12-18 v10：出招冷却倍率（同中期 Boss 的 cd_x_<种类>）
 	if _canon():
 		tint2_col = Color.WHITE   # 原作半血后身上不变色，换成绕身的风加倍
+		e["no_glow"] = true       # 眼睛自己会亮（will_canon._eyes），不再另点暖色光点
+		if not e.has("pose_warm"):   # 动作帧条一帧读一条，第一次放招不卡
+			e["pose_warm"] = BossPose.strips(str(e.tex))
+		elif not e.pose_warm.is_empty():
+			g.world._lazy_tex(str(e.pose_warm.pop_back()))
 	tick(e, dt)
 	obst_tick(e)
 	var c: Vector2 = center(e)
@@ -304,8 +299,8 @@ func _drizzle(e: Dictionary) -> void:
 	_column(e, g.ppos.x, "", 0.0, 0.10, true)
 	# 12-18 v10：第二列从开场就落（队长左 / 右 160 逐拍交替，不吸附银凇）；半血后两侧各一列，平静段读法 = 站在两列中间的通道里
 	e.drz_n = int(e.get("drz_n", 0)) + 1
-	if int(e.drz_n) % 3 == 1 and float(e.get("br_end", 0.0)) - g.t > 1.8:
-		_body(e, 0.8)   # 主拍约半秒一列：每三拍顶一下刺，第一根砸下来那一刻顶到最高
+	if int(e.drz_n) % 3 == 1 and float(e.get("br_end", 0.0)) - g.t > 1.8 and _body_free(e):
+		_body(e, 0.8)   # 主拍约半秒一列：每三拍顶一下刺，第一根砸下来那一刻顶到最高；雪浪还举着、注视还没压完时不插进来
 	var sd: float = 160.0 if int(e.drz_n) % 2 == 0 else -160.0
 	_column(e, g.ppos.x + sd, "", 0.0, 0.10, false)
 	if float(e.hp) <= float(e.maxhp) * 0.5:
@@ -355,6 +350,8 @@ func _root_spawn(e: Dictionary, t: Dictionary) -> void:
 	o.ice_root = true
 	o.root_p = p
 	o.no_shadow = true
+	if _canon():
+		g.set_meta("no_shadow_on", true)   # 藤断口自己带雪堆，不要怪物那种圆影子（world._draw_shadows）
 	o["dcs"] = true
 	o.part = true
 	g.enemies_sys.part_add(o)
@@ -387,8 +384,9 @@ func _collapse_tree(e: Dictionary, t: Dictionary) -> void:
 ## ---- 本体压迫：阴影向南压到场地 1/3 处（预警 1.2 / 锁定 1.0），阴影里 10%
 func _press(e: Dictionary) -> void:
 	var ln: float = _ar(e) * 0.55 + _ar(e) * 0.66
-	w_line(e, PI * 0.5, ln, 120.0, 1.2, 0.10, _nm("本体压迫") if _canon() else "", {"track": 0.0, "lock": false, "skin": "mc_line", "wk": "gaze"})
-	if _body_free(e) and act_i(e) < 3:
+	var free: bool = _body_free(e) and act_i(e) < 3
+	w_line(e, PI * 0.5, ln, 120.0, 1.2, 0.10, "", {"track": 0.0, "lock": false, "skin": "mc_line", "wk": "gaze"})
+	if free:
 		_body(e, 1.2, "sigh")
 
 
@@ -409,6 +407,14 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 2.6
 
 
+## 背景的小弹（雪帘、雪震荡出来的两圈）：照原作改以后也是小冰凌，比招式崩出来的小一号
+func _ice_small(o: Dictionary, r: float) -> Dictionary:
+	if _canon():
+		o["bshape"] = "icicle"
+		o["bR"] = r
+	return o
+
+
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e["sf_quiet"] = g.t + 4.3   # 雪帘让路（出手 → 余波结算后 1.5 秒）
@@ -416,8 +422,8 @@ func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_body(e, 2.3, "sigh")
 	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（每圈 24，第二圈晚 0.25 秒错半格）
 	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
-	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, {"small": true, "life": 2.4}))
-	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, {"small": true, "life": 2.4}))
+	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, _ice_small({"small": true, "life": 2.4}, 5.0)))
+	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, _ice_small({"small": true, "life": 2.4}, 5.0)))
 	for t in _trees_alive(e):
 		later(e, 1.3, func(): w_circle(e, t.pos, 60.0, 1.0, 0.12, "", {"lock": false}))
 	return 2.5
@@ -525,13 +531,14 @@ func _m_surge(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	if two:
 		tg.append(mates[(i0 + 1) % mates.size()])
 	e["surge_ops"] = []
-	_body(e, 0.8, "surge", 3.0, "nature")
+	_body(e, 0.8, "surge", 0.2, "nature")   # 真缠住了才一直撑着
 	for k in tg.size():
 		var o = tg[k]
 		var w := w_circle(e, o.pos, 44.0, 0.8, 0.0, "自然涌动" if k == 0 else "", {"wk": "surge", "op": str(o.id)})
 		w.cb = func(_ww):
 			e.surge_ops.append(str(o.id))
 			e["surge_until"] = g.t + 3.0
+			_hold(e, "nature", g.t + 3.0)
 			g.squad.hold_until[str(o.id)] = g.t + 3.0   # 12-18 用户：被冻的这名队友原地不动（其余照常跟队长），解冻后再追上
 			g.rfx._apply_stat("op_aspd", "mult", 0.05, "will_surge_" + str(o.id), "op:" + str(o.id))
 	return 1.0
@@ -1106,4 +1113,4 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		for j in n:
 			if j == gap or j == gap + 1:
 				continue
-			shot(e, Vector2(x0 + 56.0 * float(j), _north(e) - 20.0), PI * 0.5, 150.0, 1, 0.02, {"life": (_south(e) - _north(e) + 54.0) / 150.0})
+			shot(e, Vector2(x0 + 56.0 * float(j), _north(e) - 20.0), PI * 0.5, 150.0, 1, 0.02, _ice_small({"life": (_south(e) - _north(e) + 54.0) / 150.0}, 6.0))

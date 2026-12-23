@@ -1569,7 +1569,7 @@ func _draw_shadows(evr: Rect2) -> void:
 	var stx: Texture2D = g.tex.get("shadow")
 	if stx != null and not _dbg_enemy:
 		var ens: Array = _vis_ent if _vis_on else g.enemies
-		var nsh: bool = g.has_meta("boss_decoys")   # 只有真身有影子
+		var nsh: bool = g.has_meta("boss_decoys") or g.has_meta("no_shadow_on")   # 只有真身有影子
 		var dims := stx.get_size()
 		var src := Rect2(Vector2.ZERO, dims)
 		var doff: Vector2 = g.draw_off
@@ -2989,6 +2989,8 @@ var _glow_cache := {}
 ## 位置取帧条首帧最亮的几处像素；颜色按颜色语言统一（render/optical.gd enemy_glow：普通 / 精英 / Boss），不用像素自身颜色。
 ## 普通怪 3 处，精英 / Boss 多一处、大一号
 func _glow_pts(name: String, frames: int, pos: Vector2, sc: float, flip: bool, anc: Vector2, e: Dictionary, frame: int = 0) -> void:
+	if e.has("no_glow"):
+		return
 	var pts = _emit_pts(name, frames, frame)   # 重画帧条（10-23）带独立 _emit 发光层：读它，不再自动取最亮像素
 	if pts == null:
 		pts = _glow_cache.get(name)

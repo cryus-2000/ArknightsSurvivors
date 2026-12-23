@@ -52,6 +52,11 @@ static func on() -> bool:
 	return Bal.v("render/boss_pose_sync", 0.0) > 0.0
 
 
+## 这只 Boss 走不走：全局旋钮，或者它自己的样片要靠排队才接得上（「萨米的意志」照原作改，boss/will_canon，docs/448 §11）
+static func on_e(e: Dictionary) -> bool:
+	return on() or str(e.get("type", "")) == "will" and Bal.v("boss/will_canon", 0.0) > 0.0
+
+
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；
 ## 没标 act 的帧条（攻击条和旧的专用条）没登记 wait / hold：等待格、出手格按 CUT 补，one = 等待只有一格，lead = 跳过开头站着不动的第 0 格
 static func line(base: String, ev := -1, wt := -1) -> Dictionary:
@@ -197,7 +202,7 @@ static func struck(e: Dictionary, now: float, w: Dictionary) -> void:
 
 ## 开着、而且这只 Boss 有出招帧条（没有的照旧后仰 / 前冲）
 static func on_for(e: Dictionary) -> bool:
-	return e.get("boss", false) and on() and not line_of(base(e), {}).is_empty()
+	return e.get("boss", false) and on_e(e) and not line_of(base(e), {}).is_empty()
 
 
 ## 旧的「姿态」写法（t 秒里把攻击条平分四格放一遍）：跟着预警走时不写
@@ -209,10 +214,10 @@ static func old(e: Dictionary, t: float) -> void:
 
 ## 预警结算 / 当场生效的招（普通弹、治疗、召唤）：记下这一下，画面从出手格接着放收势
 static func hit(e: Dictionary, now: float, w: Dictionary) -> void:
-	if not on() or not drives(w):
+	if not drives(w):
 		return
 	for o in [e, w.get("b_owner")]:   # 接潮连线两具一起出手
-		if o is Dictionary and o.get("boss", false):
+		if o is Dictionary and o.get("boss", false) and on_e(o):
 			struck(o, now, w)
 
 

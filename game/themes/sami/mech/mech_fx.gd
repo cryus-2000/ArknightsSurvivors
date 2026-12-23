@@ -718,7 +718,7 @@ func _bb_on() -> bool:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 		if wcanon.on():   # 冷蓝白；带 bshape 的冰锥换成冰凌弹（深根亮尖，照头顶砸下来那一根缩的，will.gd _ice_shape）
 			w.bbv2.register("will", wcanon.RAMP, BB_SHAPE.will[0], BB_SHAPE.will[1], true, 0.0, false, true)
-			w.bbv2.add_shapes("will", [["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
+			w.bbv2.add_shapes("will", [["icicle", 5.0], ["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
 		for t in BB_SHAPE:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes") and not (t == "will" and wcanon.on()):
@@ -3933,7 +3933,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		_safe_patch(w, cv, t, k, sd)   # 12-03 协调人：回荡安全点不画同心双圈 → 亮的不规则雪斑
 		return
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
-	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot) and str(t.get("skin0", "")) != "will_pillar":
+	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot) and (str(t.get("skin0", "")) != "will_pillar" or wcanon.on()):
 		wpal = _wp(ot)
 		match str(t.shape):
 			"circle":
@@ -3955,7 +3955,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			match ot:
 				"will":
 					if str(t.get("skin0", "")) == "will_pillar":
-						_pillar_warn(w, cv, t, k, sd)
+						if not wcanon.on():
+							_pillar_warn(w, cv, t, k, sd)
 						return
 					# 落影 + 冰雾（11-26：细裂纹读成平面矢量 → 去掉）：中间一团落影越来越浓，大圈再加圈边冰带（冰凌另画在顶层）
 					if float(t.get("dmg", 0.0)) > 0.0:
@@ -5253,11 +5254,11 @@ func _fin_ground(w, cv, now: float) -> void:
 						_band_tex(cv, ice_band, Vector2(cx - ar, yy), Vector2(cx + ar, yy), 18.0, 0.45)
 						yy += 30.0
 				var rv = e.get("river")
-				if rv is Dictionary:
+				if rv is Dictionary and not wcanon.on():
 					var pts: Array = rv.pts
 					var al: float = clampf((now - (float(rv.t0) - 1.2)) / 0.6, 0.0, 1.0) * clampf((float(rv.until) + 0.5 - now) / 0.5, 0.0, 1.0)
 					for i in pts.size() - 1:
-						_band_tex(cv, ice_band, pts[i], pts[i + 1], 40.0, (0.35 if wcanon.on() else 0.7) * al)
+						_band_tex(cv, ice_band, pts[i], pts[i + 1], 40.0, 0.7 * al)
 				for t in e.get("trees", []):
 					if float(t.dead_t) > 0.0:
 						# 银凇原址：地上一团冰白微光（叹息段安全列就是这些遗址）
@@ -5392,10 +5393,10 @@ func _fin_front(w, cv, now: float) -> void:
 			continue
 		# 障碍：冰凌林冰桩（r≤18）/ 冰峰（意志）/ 长冬冰柱（木裂）——从地里顶出 0.15 秒、到期碎掉
 		for o in e.get("obst", []):
+			if str(e.type) == "will" and wcanon.on():
+				continue   # will_canon._stakes
 			if str(o.get("kind", "")) == "pillar":
 				_will_pillar(w, o, now)
-				continue
-			if str(e.type) == "will" and wcanon.on():
 				continue
 			if not o.has("fx_t0"):
 				o["fx_t0"] = now
@@ -5423,7 +5424,7 @@ func _fin_front(w, cv, now: float) -> void:
 				_will_quake(w, cv, e, now)
 				if not wcanon.on():
 					_will_wave(w, cv, e, now)            # 雪浪积雪墙（11-28）
-				_will_curtain_front(w, cv, e, now)   # 北侧雪幕边界
+					_will_curtain_front(w, cv, e, now)   # 北侧雪幕边界
 				var tu = e.get("tundra")
 				if tu is Dictionary and now >= float(tu.t0):
 					# 冻原前沿：一整排冰晶从地里顶出往南推，银凇阴影里断开（出口），前沿冒冰雾
@@ -5582,12 +5583,14 @@ func _will_quake(w, cv, e: Dictionary, now: float) -> void:
 		var dt0: float = float(t.dead_t)
 		if dt0 > 0.0 and float(t.get("fx_dead", -1.0)) != dt0:
 			t["fx_dead"] = dt0
-			if wcanon.on() and float(t.get("felled", -1.0)) == dt0:
-				continue   # 崩落：整棵倒下去再碎（will_canon._fells）
 			var tp: Vector2 = t.pos
+			if wcanon.on():
+				if float(t.get("felled", -1.0)) != dt0:   # 崩落：整棵倒下去再碎（will_canon._fells）
+					wcanon.shatter(self, tp)
+				continue
 			# 银凇贴图按 Voronoi 碎块炸开（docs/401 §21）。碎块表叫 rime_chunks.json，按 "rime_tree" 找不到，11-26 起一直没画出来过；
-			# 旧画法用户看过、定的就是没有碎块的样子，照旧，新画法补上
-			_shatter("rime" if wcanon.on() else "rime_tree", tp, 1.0, 300.0)
+			# 旧画法用户看过、定的就是没有碎块的样子，照旧，新画法补上（will_canon.shatter）
+			_shatter("rime_tree", tp, 1.0, 300.0)
 			glows.append([tp + Vector2(0, -30), now, 140.0])   # 照地光（不计）
 			for i in 6:
 				_icefog(tp + Vector2(rng.randf_range(-30, 30), -rng.randf_range(0, 60)), Vector2(rng.randf_range(-70, 70), -rng.randf_range(10, 50)), 1.0, 88.0, 0.9)
@@ -5720,6 +5723,8 @@ var ptex := {}
 
 
 func will_crack(a: Vector2, b: Vector2, n: int, step: float, hold: float, lead := 1.0, wk := 1.0) -> void:
+	if wcanon.on():
+		return   # 12-07「落地不画裂地纹」：照原作改的那版，往哪长由先冒头的小冰簇交代（will_canon._stakes）
 	var d: Vector2 = b - a
 	var L: float = d.length()
 	if L < 10.0:
@@ -9090,7 +9095,7 @@ func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
 ## 圆形走 _blast_warn（椭圆，同 telegraph 地面距离判定）
 ## soft（处刑 / 国度猎斩的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
 ## 倒计时靠墨色加深，最后 0.15 秒带里冒几粒暗红余烬（不闪亮边）
-func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false, bare := false) -> void:   # bare = 实底另画，这里只画边
+func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false) -> void:
 	if soft:
 		L = maxf(L, 80.0)   # 12-02 协调人：队长贴近时刑道最短也要有约 80 px 看得见
 	var p: Vector2 = t.pos
@@ -9105,7 +9110,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 		al *= 0.4   # 12-09 协调人审木裂：大扇形 / 矩形灰黑实底压暗半屏 → 对齐水月 Boss 预警填充（约 0.2–0.3），边 + 裂纹不变
 	# 实底：26 px 格撒墨团，按到边的距离缩小（不溢出判定边太多）
 	_ensure_blobs()
-	if not ink_blob.is_empty() and not bare:
+	if not ink_blob.is_empty():
 		var st := 26.0
 		if kind == "cone":
 			var r: float = float(t.r)
@@ -9886,6 +9891,8 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 	var run: float = (ys - yn) / spd
 	if el > run + 2.6:
 		return false
+	if wcanon.on():
+		return true   # 照原作改的那版由 will_canon.gd 画（_slide_ground / _slide）；雪冲开雪幕边界那一段（_aval_gap）照旧
 	if el <= 0.0:
 		_av_atlas()
 		if el > -0.7 and rng.randf() < 0.9:   # 预兆：雪道里零星雪粒弹起
@@ -9914,7 +9921,7 @@ func _aval_lane(cv, e: Dictionary, av: Dictionary, ln: Dictionary, now: float) -
 				if al > 0.03:
 					cv.draw_texture_rect_region(atl, Rect2(Vector2(bx, y), Vector2(96.0, y2 - y)), Rect2(Vector2(float(ti) * 48.0, 64.0), Vector2(48.0, (y2 - y) * 0.5)), Color(1, 1, 1, al))
 				y = y2
-	if amp < 0.03 or wcanon.on():   # 照原作改的那版只留刨痕，雪由 will_canon.gd 画
+	if amp < 0.03:
 		return el < run + 2.6
 	# 雪团（12-09 协调人审 v4b：要「一整股压下来」）：每 22 px 一列，前沿逐列算一次（判定前沿 + 样张波动 + 树前堆弧）；
 	# 前排连成一整条横贯雪道（单团约 1.6 倍、相互叠 4 层），身后 0.5 秒行程（约 310 px）每 20 px 一排把道填满，往尾部渐小渐稀散开

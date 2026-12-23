@@ -6,6 +6,8 @@ const ST := 26.0
 
 const N := 24   # 墨团贴图边长
 
+const EDGE := 12.0   # 长条里最靠边的墨团，圆心离边多远
+
 var pts := PackedVector2Array()
 
 var uv := PackedVector2Array()
@@ -51,21 +53,53 @@ func cone(p: Vector2, a0: float, half: float, r: float, sd: int, by_side := fals
 	_build(l)
 
 
-## 长条：从起点往前露
-func line(p: Vector2, a0: float, L: float, hw: float, sd: int) -> void:
+## 长条：从起点往前露。cap = 两头是圆的（线形判定的样子），半径就是半宽
+func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false) -> void:
 	ang = a0
 	var d := Vector2.from_angle(a0)
 	var nv := d.orthogonal()
 	var l: Array = []
 	var nw: int = int(ceil(hw / ST))
-	for iu in range(0, int(L / ST) + 1):
+	var ex: float = hw if cap else 0.0
+	for iu in range(int(-ex / ST), int((L + ex) / ST) + 1):
 		for iv in range(-nw, nw + 1):
 			var h: int = absi(hash(Vector2i(sd + iu * 31, iv)))
-			var u: float = clampf(float(iu) * ST + float(h % 11) - 5.0, 0.0, L)
-			var v: float = clampf(float(iv) * ST + float((h >> 4) % 11) - 5.0, -hw, hw)
-			var sz: float = minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), minf(hw - absf(v), minf(u, L - u) + 10.0) * 2.0 + 14.0)
-			if sz >= 8.0:
-				l.append([float(iu) * ST / L, p + d * u + nv * v, sz, h])
+			var u: float = float(iu) * ST + float(h % 11) - 5.0
+			var q := Vector2(u, float(iv) * ST + float((h >> 4) % 11) - 5.0)
+			var o := Vector2(clampf(u, 0.0, L), 0.0)   # 离中线最近的那一点
+			if not cap:
+				q.x = clampf(u, 6.0, L - 6.0)
+				o.x = q.x
+			var off: float = o.distance_to(q)
+			if off > hw + 10.0:
+				continue
+			var r: float = minf(off, hw - EDGE)   # 靠边的往里收：不缩成边上一串小点
+			if off > 0.0:
+				q = o + (q - o) * r / off
+			l.append([(float(iu) * ST + ex) / (L + 2.0 * ex), p + d * q.x + nv * q.y, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - r) * 2.0 + 8.0), h])
+	_build(l)
+
+
+## 顺着一条折线铺（河道）：从头往后露
+func path(ln: PackedVector2Array, hw: float, sd: int) -> void:
+	ang = 0.0
+	var l: Array = []
+	var L := 0.0
+	for i in ln.size() - 1:
+		L += ln[i].distance_to(ln[i + 1])
+	var nw: int = int(ceil(hw / ST))
+	var i := 0
+	var s0 := 0.0   # 第 i 段从哪开始
+	for iu in int(L / ST) + 1:
+		var s: float = float(iu) * ST
+		while i < ln.size() - 2 and s0 + ln[i].distance_to(ln[i + 1]) < s:
+			s0 += ln[i].distance_to(ln[i + 1])
+			i += 1
+		var d: Vector2 = (ln[i + 1] - ln[i]).normalized()
+		for iv in range(-nw, nw + 1):
+			var h: int = absi(hash(Vector2i(sd + iu * 31, iv)))
+			var v: float = clampf(float(iv) * ST + float((h >> 4) % 11) - 5.0, EDGE - hw, hw - EDGE)
+			l.append([s / L, ln[i] + d * (s - s0 + float(h % 11) - 5.0) + d.orthogonal() * v, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - absf(v)) * 2.0 + 8.0), h])
 	_build(l)
 
 
@@ -85,8 +119,9 @@ func _build(l: Array) -> void:
 		keys.append(q[0])
 
 
-## 露到 upto 为止，al = 浓度
-func put(cv, tx: Texture2D, upto: float, al: float) -> void:
+## 从 from 露到 upto，al = 浓度
+func put(cv, tx: Texture2D, upto: float, al: float, from := 0.0) -> void:
 	var n: int = keys.bsearch(upto, false)
-	if n > 0 and al > 0.0:
-		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx if n == keys.size() else idx.slice(0, n * 6), pts, PackedColorArray([Color(1, 1, 1, al)]), uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+	var i: int = keys.bsearch(from) if from > 0.0 else 0
+	if n > i and al > 0.0:
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx if i == 0 and n == keys.size() else idx.slice(i * 6, n * 6), pts, PackedColorArray([Color(1, 1, 1, al)]), uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
