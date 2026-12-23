@@ -35,6 +35,30 @@ func _gap(e: Dictionary) -> float:
 const NURSERY_MAX := 6
 
 
+## ---- 逐段加难（用户 12-24「每个阶段都更难」；旋钮 boss/cresson_ramp，缺省关；docs/448 §12.6）：每进一段多一样压力，前一段的照旧
+## 一幕：只加少量余波，单招单躲。二幕：余波加密，出招窗口放宽（每次闪现之间多出一招），裂隙同时裂向两个目标（原作能力「同时攻击两个目标」）。
+## 三幕：再加三重闪现，每 4 次普通闪现一次、约 20 秒（原作园丁情报「每 20 秒连换三次位置」），苗圃上限 7。
+## 回荡段：再加维度回荡（它走过的位置在重放），苗圃上限 8（原作拖久后全场变苗圃），余波最密
+const RAMP_SPILL := [0.6, 0.7, 1.1, 1.2]   # 余波颗数倍率：一幕 / 二幕 / 三幕 / 回荡段
+const RAMP_NURSERY := [6, 6, 7, 8]
+const RAMP_TRI := 4   # 三幕每几次普通闪现接一次三重闪现
+
+
+func _ramp() -> float:
+	return Bal.v("boss/cresson_ramp", 0.0)
+
+
+## 第几段：0 / 1 / 2 = 一到三幕，3 = 回荡段
+func _stage(e: Dictionary) -> int:
+	return 3 if e.get("echo", false) else clampi(act_i(e), 0, 2)
+
+
+## 开了逐段加难：余波按段给（× 旋钮）；没开照旧读 boss/spill_x_cresson
+func spill_x(e: Dictionary) -> float:
+	var k: float = _ramp()
+	return k * float(RAMP_SPILL[_stage(e)]) if k > 0.0 else super(e)
+
+
 ## ---- 照原作改的画面（旋钮 boss/cresson_canon，缺省关，docs/448 §12；themes/sami/mech/cresson_canon.gd 画）：这里只点名身体动作，判定、时间都不动
 func _canon() -> bool:
 	return Bal.v("boss/cresson_canon", 0.0) > 0.0
@@ -57,7 +81,7 @@ func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	var km = kingdoms()
 	if km != null:
 		var mine: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b"))   # 裂隙留的苗圃带（带 b）不占名额
-		while mine.size() >= NURSERY_MAX:
+		while mine.size() >= (int(RAMP_NURSERY[_stage(e)]) if _ramp() > 0.0 else NURSERY_MAX):
 			km._remove(mine.pop_front(), false)
 		var nk: Dictionary = km.add(p, r, "nursery", e, life)
 		nk.dps = 0.03
@@ -109,7 +133,13 @@ func _offbeat(e: Dictionary) -> bool:
 		return true
 	var gap: float = _gap(e)
 	var left: float = float(e.blink_t) - g.t
-	return left >= gap * 0.35 and left <= gap * 0.75
+	var top := 0.75
+	if _ramp() > 0.0:
+		if e.has("tri_q"):
+			return false   # 三幕的三重闪现途中不出招：三个圈自己就是一招
+		if act_i(e) >= 1:
+			top = 0.9
+	return left >= gap * 0.35 and left <= gap * top
 
 
 ## ---- 压力层「星屑」（不算招）：离队长最近的 3 块它的苗圃，每 1.6 秒（三幕 1.2）各冒 2 枚星屑，慢慢飘向队长当时的位置（90 px/秒，飞 3 秒），
@@ -187,6 +217,10 @@ func _land(e: Dictionary) -> void:
 			e.echo_n = int(e.get("echo_n", 0)) + 1
 			if int(e.echo_n) >= 2:
 				_tri_go(e)   # 12-22 docs/448 B11：回荡段「2 普 1 三」
+		elif _ramp() > 0.0 and act_i(e) >= 2 and not tri_end:
+			e.echo_n = int(e.get("echo_n", 0)) + 1
+			if int(e.echo_n) >= RAMP_TRI:
+				_tri_go(e)
 	var land: Vector2 = e.pos
 	if spill_x(e) > 0.0:
 		_land_spill(e, e.has("tri_end"))
@@ -581,7 +615,10 @@ func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
 		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
 		# 12-22 docs/448 B11：三跳不进招式表，按「2 普 1 三」由 _land / on_revive 直接起（_tri_go）
-		return [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
+		var em: Array = [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
+		if _ramp() > 0.0:
+			em.append(["维度回荡", 12.0, 0.0, 9999.0, _dim_echo])
+		return em
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
@@ -831,19 +868,62 @@ func _tick_implode(e: Dictionary) -> void:
 ## 12-22 docs/448 C2（§14.9「裂过的地方留 3 秒苗圃（宽 40）」）：每段结算时沿线留一条苗圃带（_rift_strip）
 func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var tgt: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.3
+	_rift_to(e, tgt, true)
+	if _ramp() > 0.0:
+		_rift_to(e, _rift_second(e, tgt), false)
+	return 1.3
+
+
+## 一道裂隙：5 段折线到 tgt，再直着延 300。main = 瞄队长的那道（带招名、出余波）
+func _rift_to(e: Dictionary, tgt: Vector2, main: bool) -> void:
 	var d: Vector2 = tgt - e.pos
 	var n := 5
 	var prev: Vector2 = e.pos
 	for k in n:
 		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (60.0 if k % 2 == 0 else -60.0) * (0.0 if k == n - 1 else 1.0)
-		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 else "", {"lock": k == 0, "mv": "裂隙"})
+		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 and main else "", {"lock": k == 0 and main, "mv": "裂隙"})
 		w.pos = prev
-		w.cb = func(ww): _rift_strip(e, ww)
+		w.cb = _rift_done.bind(e, k, main)
 		prev = q
 	var ext := w_line(e, d.angle(), 300.0, 22.0, 0.9, 0.16, "", {"lock": false, "mv": "裂隙"})
 	ext.pos = prev
-	ext.cb = func(ww): _rift_strip(e, ww)
-	return 1.3
+	ext.cb = _rift_done.bind(e, n, main)
+
+
+func _rift_done(ww: Dictionary, e: Dictionary, k: int, main: bool) -> void:
+	_rift_strip(e, ww)
+	if main and spill_x(e) > 0.0:
+		_rift_spill(e, ww, k)
+
+
+## 第二道裂向谁：和队长方向差 0.5–2.2 弧度里最接近队长的队友（两道裂隙叉开，中间留得出路）；没有这样的队友就朝场心那侧偏 0.7 弧度
+func _rift_second(e: Dictionary, tgt: Vector2) -> Vector2:
+	var d: Vector2 = tgt - e.pos
+	var best := Vector2.INF
+	var bd := 2.2
+	for o in g.squad.ops:
+		if o.is_leader or o.pos == Vector2.INF or (o.pos as Vector2).distance_to(e.pos) < 120.0:
+			continue
+		var x: float = absf(angle_difference(d.angle(), ((o.pos as Vector2) - e.pos).angle()))
+		if x >= 0.5 and x < bd:
+			bd = x
+			best = o.pos
+	if best != Vector2.INF:
+		return best
+	var s: float = signf(angle_difference(d.angle(), (center(e) - e.pos).angle()))
+	return e.pos + Vector2.from_angle(d.angle() + (s if s != 0.0 else 1.0) * 0.7) * maxf(200.0, d.length())
+
+
+## 裂隙的余波：每段裂开时往一侧剥一簇，段与段左右交替；顺着裂缝往回飘（队长多半在裂缝那头，不追着他去圈边）
+func _rift_spill(e: Dictionary, ww: Dictionary, k: int) -> void:
+	if not spill_on(e):
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var a: float = float(ww.ang)
+	var s: float = 1.0 if k % 2 == 0 else -1.0
+	var c: Vector2 = (ww.pos as Vector2) + Vector2.from_angle(a) * float(ww.len) * 0.5 + Vector2.from_angle(a).orthogonal() * s * 40.0
+	for q in _spots(spill_n(e, 7), false):
+		_petal(e, "裂隙", c + (q as Vector2).rotated(a), a + PI, s, rng.randf_range(90.0, 120.0), 1, 2.4)
 
 
 ## 苗圃带：沿结算的裂线铺 a→b 的条带苗圃（半宽 RIFT_HW、RIFT_LIFE 秒、3%/秒，同苗圃口径）。走 add_strip：
@@ -898,7 +978,18 @@ func _flower(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		last = maxf(last, float(w.dur))   # 难度会拉长预警，按实际时长记
 	if spill_x(e) > 0.0:
 		e["fl_lane"] = {"c": e.pos, "ps": ps, "until": g.t + last}   # 瓣间是队长躲的路，余波不进（_tick_spill）
+		later(e, last + 0.05, _flower_spill.bind(e, e.pos, ps))
 	return 2.4
+
+
+## 无之花的余波：最后一片凋落以后，花瓣从每片的外缘旋出去（凋落完才出，瓣间那条路一直是空的）。外缘在圈外的那几片不出，颗数摊给别的
+func _flower_spill(e: Dictionary, c: Vector2, ps: Array) -> void:
+	if not spill_on(e):
+		return
+	var ok: Array = ps.filter(func(x): return spill_in(c + Vector2.from_angle(float(x[0])) * (float(x[2]) - 20.0), 36.0))
+	for i in ok.size():
+		var a: float = float(ok[i][0])
+		_bloom_out(e, "无之花", c + Vector2.from_angle(a) * (float(ok[i][2]) - 20.0), [a], mini(spill_n(e, 40) / ok.size(), spill_n(e, 14)), 0.0, 10.0, 85.0, 115.0, 1, 2.4, 1.0 if i % 2 == 0 else -1.0, [a, 0.9])
 
 
 ## 剪枝：两条长刃（640、半宽 20）从队长两侧出现，绕身后 200 处的支点像剪刀一样转着合拢（60°/秒）；往远离支点的方向跑出剪口
@@ -921,6 +1012,8 @@ func _tick_scissor(e: Dictionary) -> void:
 	var el: float = g.t - float(sc.t0)
 	if el > 1.0:
 		e.erase("scissor")
+		if spill_x(e) > 0.0:
+			_scissor_spill(e, sc)
 		return
 	var half: float = deg_to_rad(60.0) * (1.0 - el)
 	for s in [-1.0, 1.0]:
@@ -931,6 +1024,18 @@ func _tick_scissor(e: Dictionary) -> void:
 			sc.hit = true
 			hit_now(e, g.ppos, 1.0, 0.13, {"mv": "剪枝"})
 	sc["half"] = half
+
+
+## 剪枝的余波：两条刃合到底那一下，沿刃两侧剥开，背着支点飞（队长多半从支点那头跑出去）；队长离刃不到 220 就只往背着他的一侧剥
+func _scissor_spill(e: Dictionary, sc: Dictionary) -> void:
+	if not spill_on(e):
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var u := Vector2.from_angle(float(sc.a0))
+	var off: float = (g.ppos - (sc.pivot as Vector2)).dot(u.orthogonal())
+	var sides: Array = [1.0, -1.0] if absf(off) >= 220.0 else [-1.0 if off >= 0.0 else 1.0]
+	for q in spill_line(sc.pivot, (sc.pivot as Vector2) + u * 640.0, spill_n(e, 40 if sides.size() == 2 else 28), 14.0, sides):
+		_petal(e, "剪枝", q[0], float(q[2]), -float(q[1]), rng.randf_range(95.0, 125.0), 1, 2.4)
 
 
 ## ---- 三幕
@@ -954,12 +1059,22 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 func _close_eye_go(e: Dictionary, pts: Array) -> void:
+	if spill_x(e) > 0.0:
+		for p in pts:
+			_eye_spill(e, p)
 	if _in_field(e, g.ppos):
 		return
 	for p in pts:
 		if g.combat.ground_d(g.ppos, p) < 90.0:
 			hit_now(e, p, 90.0, 0.15, {"mv": "阖眼"})
 			return
+
+
+## 阖眼的余波：每块苗圃爆开时旋出一簇
+func _eye_spill(e: Dictionary, p: Vector2) -> void:
+	if not spill_on(e):
+		return
+	_bloom_out(e, "阖眼", p, spill_dirs(p, (center(e) - p).angle(), 2.4, 1, 1.0), spill_n(e, 7), 55.0, 75.0, 85.0, 120.0, 1, 2.4, 1.0 if g.rng_enemy.randf() < 0.5 else -1.0)
 
 
 ## 维度回荡：6 个检查点连成的六边形上，花瓣串沿边绕圈（逆时针 120 px/秒），当前和上一个落点各一串
@@ -993,11 +1108,30 @@ func _tick_hex(e: Dictionary, dt: float) -> void:
 		var i: int = int(r.s)
 		var p: Vector2 = (e.cps[i] as Vector2).lerp(e.cps[(i + 1) % 6], r.s - float(i))
 		r["pos"] = p
+		if spill_x(e) > 0.0:
+			_hex_spill(e, r, ((e.cps[(i + 1) % 6] as Vector2) - (e.cps[i] as Vector2)).angle())
 		for k in 4:
 			var tail: Vector2 = p - ((e.cps[(i + 1) % 6] as Vector2) - (e.cps[i] as Vector2)).normalized() * 30.0 * k
 			if g.combat.ground_d(g.ppos, tail) < 20.0 and g.t >= float(r.get("cd", 0.0)):
 				r.cd = g.t + 1.0
 				hit_now(e, tail, 20.0, 0.12, {"mv": "维度回荡"})
+
+
+## 维度回荡的余波：影子跑过的地方，每隔约 1.7 秒留一簇，切向慢飘；离队长 120 以内、已经有余波的地方不留，过一会儿再试
+func _hex_spill(e: Dictionary, r: Dictionary, a: float) -> void:
+	if not spill_on(e) or g.t < float(r.get("sp_t", 0.0)):
+		return
+	var c: Vector2 = (r.pos as Vector2) - Vector2.from_angle(a) * 110.0
+	if c.distance_to(g.ppos) < 120.0 or _crowd(_spill_ahead(), c, Vector2.ZERO) > 0:
+		r["sp_t"] = g.t + 0.2
+		return
+	r["sp_t"] = g.t + 1.7
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
+	var v: float = rng.randf_range(48.0, 68.0)
+	for s in _spots(spill_n(e, 7), false):
+		if _off_boss(e, c + (s as Vector2).rotated(a)):
+			spill(e, "维度回荡", c + (s as Vector2).rotated(a), a + PI + sw * 0.5 + rng.randf_range(-0.15, 0.15), v * rng.randf_range(0.9, 1.1), 1, 2.0, {"turn": sw * 0.9, "turn_until": 1.6})
 
 
 ## 播种·环（11-28 改，docs/393 §12.2）：不再 6 个检查点各落一圈，改成离队长最近的 2 个检查点 + 队长脚下各落一簇，

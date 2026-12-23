@@ -111,6 +111,9 @@ func on_lose(amount: float, boss := false, src := "") -> void:
 			var sk_b: String = sk + ("/" + lay if lay != "" else "") + ("@" + str(snappedf(float(g.get_meta("bench_pct")), 0.001)) if g.has_meta("bench_pct") else "")   # 12-19 单发分布按招式 pct 分开（12-22 D2：预警 / 弹也带 pct）
 			f.src[sk] = float(f.src.get(sk, 0.0)) + amount / maxf(1.0, float(f.maxhp0))   # 承伤来源（占登场时最大生命）
 			if ds.begins_with("boss_") or ds == "bullet" or (dot and boss):
+				var ar: Array = _act_row(f)
+				ar[1] += amount / maxf(1.0, float(f.maxhp0))
+				ar[2] += int(not dot)
 				f["taken_boss"] = float(f.get("taken_boss", 0.0)) + amount   # Boss 来源（招式 + 敌弹；12-22 D2 加 Boss 的持续伤害：苗圃 / 花墓 / 源石 / 藤痕）
 			if dot:
 				continue   # 12-22 docs/448 D2：持续伤害按帧切的小跳不算受击：不进 hits / hn / hit_max / hbin（只记 src）
@@ -126,6 +129,20 @@ func on_lose(amount: float, boss := false, src := "") -> void:
 			if not f.hbin.has(sk_b):
 				f.hbin[sk_b] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 			f.hbin[sk_b][mini(8, int(amount / maxf(1.0, g.max_hp) * 20.0 + 0.001))] += 1   # 12-19 单发分布：每 5% 一档（占当时最大生命），末档 = 40% 封顶
+
+
+## 12-24 docs/448 §12.6：按 Boss 的幕分开记（只记账）：f.acts[幕] = [秒数, Boss 来源掉血（占登场时最大生命）, 受击次数, 当量逐帧和, 帧数]。
+## 幕 = 过了几道血线；克雷松的回荡段记 3，倒在地上的 3 秒不记。多目标按第一只算
+func _act_row(f: Dictionary) -> Array:
+	if f.targets.is_empty() or f.targets[0].get("coma", false):
+		return [0.0, 0.0, 0, 0.0, 0]
+	var e: Dictionary = f.targets[0]
+	var k := str(3 if e.get("echo", false) else int(e.get("gates_passed", 0)))
+	if not f.has("acts"):
+		f["acts"] = {}
+	if not f.acts.has(k):
+		f.acts[k] = [0.0, 0.0, 0, 0.0, 0]
+	return f.acts[k]
 
 
 ## 队长站在国度里的累计秒数（萨米 mech_kingdom.in_t；没有国度机制 = 0）
@@ -276,6 +293,10 @@ func _tick_fights() -> void:
 		f.bul_n = int(f.get("bul_n", 0)) + 1
 		f.bul_peak = maxi(int(f.get("bul_peak", 0)), nb)
 		f.thr_sum = float(f.get("thr_sum", 0.0)) + tw
+		var ar: Array = _act_row(f)
+		ar[0] += dt
+		ar[3] += tw
+		ar[4] += 1
 		f.thr_peak = maxf(float(f.get("thr_peak", 0.0)), tw)
 		# 空窗（11-30 协调人：水月框架「两次威胁之间没有任何危险物」的时长）：这一帧场上既没有 Boss 的预警（未结算），也没有 Boss 的弹 → 算空窗；
 		# 连续空窗段结束时记一段长度（秒）。只在 Boss 可受伤时计（登场无敌 / 撤走不算）
@@ -360,7 +381,7 @@ func _finish(f: Dictionary, res: String) -> void:
 		"boss_src_share": snappedf(float(f.get("taken_boss", 0.0)) / maxf(1.0, float(f.taken)), 0.001),
 		"q_ready0": bool(f.q_ready0), "q_casts": int(f.q_casts), "q_brk": int(f.q_brk),
 		"bul_avg": snappedf(float(f.get("bul_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "bul_peak": int(f.get("bul_peak", 0)),
-		"thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
+		"acts": f.get("acts", {}), "thr_avg": snappedf(float(f.get("thr_sum", 0.0)) / maxf(1.0, float(f.get("bul_n", 0))), 0.1), "thr_peak": snappedf(float(f.get("thr_peak", 0.0)), 0.1),
 		"gaps": (f.get("gaps", []) as Array).map(func(x): return snappedf(float(x), 0.05)),
 		"shield_max0": int(f.get("shmax0", 0)), "blocks": int(g.telemetry.blocks) - int(f.get("blk0", 0)),   # 12-18 意志 v10 查认知 18：这场护盾抵挡次数 / 抵挡掉的原始伤害 / 有效治疗（占最大生命）
 		"shield_abs_pct": snappedf((float(g.telemetry.shield_abs) - float(f.get("sha0", 0.0))) / maxf(1.0, float(f.maxhp0)), 0.001),

@@ -1591,7 +1591,12 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 				["_tri_spill", func(): sc._tri_spill(e, p, [a - 1.2, a + 0.1, a + 1.4], a, 1.0)],
 				["_double_spill", func(): sc._double_spill(e, {"pos": p, "ang": a, "len": 1000.0}, true)],
 				["_band_spill", func(): sc._band_spill(e, {"c": p, "sn": 36, "sk0": 1}, 250.0)],
-				["_sow_spill", func(): sc._sow_spill(e, "播种", O + Vector2(60, 120), 10, 2, 2.2)]]
+				["_sow_spill", func(): sc._sow_spill(e, "播种", O + Vector2(60, 120), 10, 2, 2.2)],
+				["_rift_spill", func(): sc._rift_spill(e, {"pos": O + Vector2(0, 40), "ang": 1.2, "len": 120.0}, 0)],
+				["_flower_spill", func(): sc._flower_spill(e, p, [[a + 0.9, 0.3, 310.0], [a - 1.1, 0.3, 260.0]])],
+				["_scissor_spill", func(): sc._scissor_spill(e, {"pivot": g.ppos + Vector2(200, 0), "a0": PI})],
+				["_eye_spill", func(): sc._eye_spill(e, O + Vector2(60, 120))],
+				["_hex_spill", func(): sc._hex_spill(e, {"pos": O + Vector2(0, -280)}, 0.0)]]
 		"khan":
 			return [["_sweep_spill", func(): sc._sweep_spill(e, {"pos": p, "ang": a, "half": PI / 3.0, "r": 260.0})],
 				["_tip_spill", func(): sc._tip_spill(e, O + Vector2(60, 140), 0.5, 12)],
