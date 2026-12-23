@@ -731,6 +731,8 @@ func _free_acts(key: String) -> Array:
 			return ["一幕", "二幕", "三幕", "决胜·路加", "决胜·哈兰"]
 		"cresson":
 			return ["一幕", "二幕", "三幕", "回荡段"]
+		"will":
+			return ["一幕", "二幕", "三幕", "叹息段"]
 	return ["一幕", "二幕"]
 
 
@@ -938,6 +940,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		if not only.is_empty() and not only.has(ai):
 			continue
 		var t_cnt: float = g.t + _free_set_act(bs, key, ai)
+		if "--from_start" in OS.get_cmdline_user_args():   # 从进幕那一刻录起（看幕开头的招，如意志的注视、召唤）
+			t_cnt = g.t
 		var t_end: float = t_cnt + free_s
 		var fr := 0
 		var qf := 0

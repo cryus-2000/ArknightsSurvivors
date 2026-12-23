@@ -71,6 +71,7 @@ const OWN_GAP := 0.4
 ## 每招从出手到最后一下打出来要几秒（没写的 0.8）
 const STRIKE := {"冰凌连落": 2.0, "冰藤环生": 2.3, "冰凌林": 1.6, "暴风雪": 1.0, "鹿角": 1.4, "冰峰": 0.9, "雪崩": 2.2, "冰藤蔓行": 1.2, "冰凌列落": 3.2, "崩落": 1.0}
 const CALL_WIND := 1.0
+const CALL := "uterer2"
 const CALL_N := 4   # 待定
 
 
@@ -110,10 +111,17 @@ func _own_tick(e: Dictionary) -> void:
 	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + dur + OWN_GAP)
 
 
-## 召唤（二幕起每 20 秒）：乌萨斯裂兽族母，原作【巍峨银凇】这一关就有（PRTS ISW-DF）；起手一秒，出手那一刻从场边一圈冒出来
+## 召唤（二幕起每 20 秒）：乌萨斯裂兽族母，原作【巍峨银凇】这一关就有（PRTS ISW-DF）；起手一秒，围着场心一圈拱出来；
+## 这一秒里落点的雪先翻起来（will_canon._pack，只画）：它跑得快，凭空出现在队长脚边躲不开
 func _call(e: Dictionary) -> float:
+	var ps: Array = []
+	for i in CALL_N:
+		ps.append(center(e) + Vector2.from_angle(TAU * float(i) / float(CALL_N) + float(e.id % 7)) * 160.0)
+	e["pack"] = {"p": ps, "t0": g.t, "t1": g.t + CALL_WIND}
 	_body(e, CALL_WIND, "surge", 0.5)
-	later(e, CALL_WIND, func(): summon(e, "uterer2", CALL_N, 160.0, center(e)))
+	later(e, CALL_WIND, func():
+		for p in ps:
+			g.spawner.spawn_enemy(CALL, p))
 	return CALL_WIND
 
 
@@ -147,6 +155,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	e["no_glow"] = true       # 眼睛自己会亮（will_canon._eyes），不再另点暖色光点
 	if not e.has("pose_warm"):   # 动作帧条一帧读一条，第一次放招不卡
 		e["pose_warm"] = BossPose.strips(str(e.tex))
+		g.prefetch_enemy(str(D.ENEMIES[CALL].tex))   # 召来的族母平常只随敌群来袭出现，网页上可能还没读过贴图
 	elif not e.pose_warm.is_empty():
 		g.world._lazy_tex(str(e.pose_warm.pop_back()))
 	tick(e, dt)

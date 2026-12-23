@@ -1719,6 +1719,30 @@ func _rope(fx, e: Dictionary, now: float) -> void:
 	_put(rope)
 
 
+## 召来的裂兽族母：落点的雪先一下一下翻起来，到点冲起一股，它从里面钻出来（will.gd _call）
+func _pack(fx, e: Dictionary, now: float) -> void:
+	var o = e.get("pack")
+	if not (o is Dictionary):
+		return
+	var n: int = int((now - float(o.t0)) / 0.16)
+	if now >= float(o.t1):
+		e.erase("pack")
+		for p in o.p:
+			_spill(p, 1.6)
+			_mist(p + Vector2(0, 6), 0.0, Vector2.ZERO, true)
+			_mist(p + Vector2(-16, 8), 0.04, Vector2(-50, 0))
+			_mist(p + Vector2(16, 8), 0.04, Vector2(50, 0))
+			_bits(fx, p, 5, "lump", 130.0)
+	elif n > int(o.get("n", -1)):
+		o["n"] = n
+		for i in o.p.size():
+			var p: Vector2 = o.p[i] + Vector2(fx.rng.randf_range(-14.0, 14.0), fx.rng.randf_range(0.0, 10.0))
+			_mist(p, 0.03 * float(i))
+			_bits(fx, p, 1, "lump", 60.0, 0.5)
+			if n == 1 or n == 4:
+				_spill(o.p[i], 1.2)
+
+
 func _root(fx, e: Dictionary, now: float) -> void:
 	var o = e.get("ice_root")
 	if rope == null or not (o is Dictionary):
@@ -1888,6 +1912,7 @@ func ground(fx, w, e: Dictionary, now: float) -> void:
 		_spread(g.wcv, wave.o, float(wave.a), PI / 6.0, WAVE_R, [wave.ws[0].slice(i0), wave.ws[1].slice(i0)], 0.4, false)
 	_river(e, now)
 	_rope(fx, e, now)
+	_pack(fx, e, now)
 	_surge(fx, e, now, dt)
 	_snaps(fx, now)
 	_breath(w, e, now)   # 贴着地刮：接着来的崩落、冰凌，道子和边都露在雪沫上面

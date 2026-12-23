@@ -47,7 +47,7 @@ func _ready() -> void:
 	var gy: float = g.combat.GROUND_Y
 	var cv := Cv.new()
 	add_child(cv)
-	for wp in [4, 10, 6]:
+	for wp in [4, 6]:
 		fx.wpal = wp
 		for cell in [0.0, 2.0]:
 			for r in ([20.0, 24.0, 30.0, 40.0, 44.0, 45.0, 60.0] if wp == 4 else [40.0]):
