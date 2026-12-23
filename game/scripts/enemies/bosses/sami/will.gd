@@ -72,7 +72,7 @@ const OWN_GAP := 0.4
 const STRIKE := {"冰凌连落": 2.0, "冰藤环生": 2.3, "冰凌林": 1.6, "暴风雪": 1.0, "鹿角": 1.4, "冰峰": 0.9, "雪崩": 2.2, "冰藤蔓行": 1.2, "冰凌列落": 3.2, "崩落": 1.0}
 const CALL_WIND := 1.0
 const CALL := "uterer2"
-const CALL_N := 4   # 待定
+const CALL_N := 4   # 测试台 2 / 3 / 4 只分不出难易（docs/448 §11.10），照原来的只数
 
 
 func cast(e: Dictionary, m: Array, dir: Vector2, dist: float) -> float:
@@ -200,6 +200,13 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if not e.get("sighed", false) and e.hp <= e.maxhp * 0.03 and act_i(e) >= 3:
 		e.sighed = true
 		_own(e, _sigh, -99.0)   # 排在最前
+	if e.get("sighed", false) and not e.has("sigh_t") and e.get("gate_hold", false):
+		# 叹息在等手上那一招打完：最后 3% 的护盾（3 秒）从它起手才开始数，不然盾先碎、本体在蓄力途中倒下，叹息落不下来
+		# 护盾另一个碎法是这一幕满 act_min 秒，也一起留出 3 秒
+		if not e.has("hold_at"):
+			e["hold_at"] = minf(e.act_t, e.act_min - 3.0)
+		e.act_t = e.hold_at
+		e.hold_t = 0.0
 	if brk:
 		return   # 破绽窗口里不出新招（已排好的冰凌照落）
 	if not _storm(e):
@@ -952,6 +959,7 @@ func _m_sigh(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 叹息（最后 3%）：全场冰凌一次性齐落（2.5 秒），只留银凇原址那几列不落
 func _sigh(e: Dictionary) -> float:
+	e["sigh_t"] = g.t
 	e.move_name = "叹息"
 	e.move_t = g.t
 	_body(e, 2.5, "sigh", 0.6)
