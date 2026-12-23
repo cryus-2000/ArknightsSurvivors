@@ -541,7 +541,10 @@ func burst(fx, t: Dictionary) -> void:
 
 ## 预警怎么画（mech_fx._warn_final 先问这里）；返回 true = 这里画完了
 func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
-	match _kind(t):
+	var kind: String = _kind(t)
+	if kind in ["antler", "gaze", "wave", "breath", "fell"]:
+		fx.rings.flush(w, cv)   # 攒着的冰凌圈先落下去，次序和预警表一样
+	match kind:
 		"surge", "river", "aval":
 			return true   # 追过来的藤自己就是预告，不伤队长；河道、雪道画在 ground 里（过卡点把预警清掉以后它们照样伤人，得一直看得见）
 		"antler":

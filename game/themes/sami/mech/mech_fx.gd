@@ -23,6 +23,8 @@ const Look = preload("res://scripts/render/look.gd")   # 随从帧条和敌人�
 
 const FD = preload("res://scripts/render/frame_dst.gd")   # 取帧、落点、翻转的统一写法
 
+const Rings = preload("res://themes/sami/mech/warn_ring.gd")
+
 const FX_DIR := "res://themes/sami/fx/"
 
 const PX := 2.0
@@ -1753,7 +1755,9 @@ func _blade_ground(w, now: float) -> void:
 			if not (sp0 is Dictionary) or now > float(sp0.rel) + 0.3:
 				t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}
 		if ot != "" and ot != "blade" and ot != "wanderer":
+			rings_hold = ot == "will"
 			_warn_final(w, cv, t, k, sd, ot)
+			rings_hold = false
 			continue
 		match t.shape:
 			"cone":
@@ -1823,6 +1827,7 @@ func _blade_ground(w, now: float) -> void:
 				var ow = t.get("owner")
 				if k > 0.6 and ow is Dictionary and float(ow.get("sunk_until", 0.0)) > now:
 					_tip(w, t.pos + Vector2(4, 2), 16.0 * (k - 0.6) / 0.4)
+	rings.flush(w, cv)
 	w.tb_flush()
 	if pf: t0 = g.prof_add(_pk("fxg_warns"), t0)
 	for id in blade_list.keys():
@@ -2512,6 +2517,12 @@ func _kd_seg(cells: Dictionary, a: Vector2, b: Vector2, hw: float, age: float, f
 ## 统一预警配色（12-03 协调人：雪祀等 Boss 沿用利刃那套「实底 + 收缩边 + 判定边 + 结算前闪」，但换自己的专属色）：
 ## wpal 0 = 利刃墨黑暗红（缺省）；1 = 雪祀冰靛。调用方画前设、画完复位 0
 var wpal := 0
+
+var rings = Rings.new()    # 小圆预警存着用（docs/449 §13）
+
+var rings_on := true       # 关掉 = 逐点算（warn_ring_test 拿来对照）
+
+var rings_hold := false    # 「萨米的意志」一次几十个圈：攒到这一轮预警画完一起提交；别家的圈上面还要盖东西，当场提交
 
 ## 结局 Boss 落点冲击（12-03）：[位置, r, 出生 t, 种子, 配色 id]。结算瞬间：一圈不规整的尘团往外推（有缺口、远近起伏）+ 碎块翻起
 ## （专属色实底 / 雪两色）+ 轻震（r ≥ 90 2 px，否则 1 px，同一帧多处只震一次）；地上 5–7 道专属色裂纹 0.08 秒长满、0.5 秒淡掉
@@ -9242,6 +9253,11 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 	var p: Vector2 = t.pos
 	var rem: float = float(t.dur) - float(t.t)
 	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
+	if rings_on and r <= Rings.R_MAX and wpal != 5:   # 小圈：存着的那份挪过来用（docs/449 §13）
+		rings.add(self, w, cv, p, r, k, sd, fl, gy)
+		if not rings_hold:
+			rings.flush(w, cv)
+		return
 	if r >= 250.0 or wpal == 5:
 		_big_rim_warn(w, cv, t, k, sd, now, fl, 0.15 if r >= 250.0 else 0.55)   # 12-03 协调人：r250 以上的大预警不铺实底（docs/spec/bullets.md §3）；木裂圈不画收缩内圈线
 		return

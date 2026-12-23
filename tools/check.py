@@ -1321,6 +1321,7 @@ SCENE_REGRESSIONS = {
     "twin_down": ("双王先倒下的那位（docs/393 §8 第 7 条、docs/448 §6.5；12-22 三次复核 complete:F1 / 第 10 条）：正式刷怪器刷出哈兰 + 路加，两位都按类型算最终 Boss、血量同吃最终 Boss 倍率；哈兰先倒什么都不掉（宝箱 / 经验 / 源石锭 / 磁铁 / 回复）、不算中期 Boss、final_boss 交给路加、击杀计数照旧；路加倒下照常掉宝箱与源石锭；另走一遍拖圈公平（用户 12-22 定：锁定时站在圈心也能走出去）、终结技预算 / 命中 / 记录按类型认两位王是最终 Boss（第三轮复核）；大招途中倒下一位，剩下那位决胜里照样会走、破绽窗口不带进决胜（第四轮复核）", "twin_down_test", r"TWIN DOWN failures=0", ["--balance", "--theme=sami", "--op=kaltsit"]),
     "sami_onboard": ("萨米新手引导与指南（docs/413 §4）：指南合并后无水月词、第 0 页生命与寒冷；演示局两条线有寒冷 / 密文板、无灯火 / 灯标；寒冷一步拉高寒冷值；密文板一步发一对能配的板、宣告即完成", "sami_onboard_test", r"SAMI ONBOARD failures=0", ["--balance", "--seed=1", "--op=mizuki", "--onboard=ask", "--theme=sami"]),
     "will_body": ("“萨米的意志”银凇被砸碎、伸出冰根以后，本体照样画（12-23）：照正式路径砸碎一棵，真的走一遍绘制，本体画、冰根不走小怪画法", "will_body_test", r"WILL BODY failures=0", ["--theme=sami"]),
+    "warn_ring": ("萨米小圆预警存着用（themes/sami/mech/warn_ring.gd，docs/449 §13）：六种花样 × 二十四档倒计时逐个和逐点画的那份比，实底每一团、两道边每个顶点和颜色都一样；几十个圈只算一次、一次提交；大圈照旧", "warn_ring_test", r"WARN RING failures=0", ["--theme=sami"]),
     "tour": ("首局聚光框引导 + 到点小提示（screens/tour.gd）：小提示每样只弹一次并记存档 / 排队、老存档不再弹、TIPS 与 Cfg.TIP_IDS 一致", "tour_test", r"TOUR failures=0", ["--roster=new"]),
     "theme_save": ("存档按主题分开（docs/366）：典型旧存档迁移前后可见进度一致、写出再读幂等、旧位置给旧版本、降级再升级不丢、第二主题各存各的、云存档 th 兼容与冲突合并", "theme_save_test", r"THEME SAVE checks=\d+ failures=0", []),
     "hidden_ops_save": ("暂不上线干员的老存档兜底（11-25）：封面 / 意向 / 刚解锁里的 HIDDEN id 退回缺省、名册 id 留档但名册 / 寻访看不到；打包副本里 load_def 静默", "hidden_ops_save_test", r"HIDDEN OPS SAVE failures=0", ["--roster=keep"]),

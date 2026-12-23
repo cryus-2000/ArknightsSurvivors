@@ -38,7 +38,8 @@
     "sami_will_canon",
     "boss_pose_will",
     "boss_pose_sami",
-    "twin_down"
+    "twin_down",
+    "warn_ring"
    ]
   },
   "bench": {
@@ -160,7 +161,8 @@
     "look",
     "gem_v2_tiers",
     "warn_v2_contract",
-    "elite_mark_v2_review"
+    "elite_mark_v2_review",
+    "warn_ring"
    ]
   },
   "ult": {
