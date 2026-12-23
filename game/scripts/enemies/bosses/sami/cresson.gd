@@ -37,7 +37,8 @@ const NURSERY_MAX := 6
 
 ## ---- 逐段加难（用户 12-24「每个阶段都更难」；旋钮 boss/cresson_ramp，缺省关；docs/448 §12.6）：每进一段多一样压力，前一段的照旧
 ## 一幕：只加少量余波，单招单躲。二幕：余波加密，出招窗口放宽（每次闪现之间多出一招），裂隙同时裂向两个目标（原作能力「同时攻击两个目标」）。
-## 三幕：再加三重闪现，每 4 次普通闪现一次、约 20 秒（原作园丁情报「每 20 秒连换三次位置」），苗圃上限 7。
+## 三幕：再加三重闪现，进幕第一次落地就来，之后每 4 次普通闪现一次、约 20 秒（原作园丁情报「每 20 秒连换三次位置」），三次落定接剪枝；苗圃上限 7。
+## （真打一局三幕只有 16 秒左右，原来等满 4 次才来，多数对局见不到）
 ## 回荡段：再加维度回荡（它走过的位置在重放），苗圃上限 8（原作拖久后全场变苗圃），余波最密
 const RAMP_SPILL := [0.6, 0.7, 1.1, 1.2]   # 余波颗数倍率：一幕 / 二幕 / 三幕 / 回荡段
 const RAMP_NURSERY := [6, 6, 7, 8]
@@ -211,6 +212,9 @@ func _land(e: Dictionary) -> void:
 		var tri_end: bool = e.has("tri_q")
 		if tri_end:
 			e["tri_end"] = true   # 三跳的第 3 次落地：余波多开一层（下面 _land_spill 读完就清）
+			if _ramp() > 0.0 and not e.get("echo", false):   # 三幕：三次落定后先出剪枝（选招按最久没用的先出，记成从没用过、冷却清掉）
+				e.get("cds", {}).erase("剪枝")
+				e.get("used_t", {})["剪枝"] = -9.0
 		e.erase("tri_q")   # 三跳用完就清（原来空数组留着，之后每次落地圈都带三跳的轻震）
 		e.blink_t = g.t + _gap(e)
 		if e.get("echo", false) and not tri_end:
@@ -219,7 +223,8 @@ func _land(e: Dictionary) -> void:
 				_tri_go(e)   # 12-22 docs/448 B11：回荡段「2 普 1 三」
 		elif _ramp() > 0.0 and act_i(e) >= 2 and not tri_end:
 			e.echo_n = int(e.get("echo_n", 0)) + 1
-			if int(e.echo_n) >= RAMP_TRI:
+			if int(e.echo_n) >= RAMP_TRI or not e.has("tri_in"):
+				e["tri_in"] = true
 				_tri_go(e)
 	var land: Vector2 = e.pos
 	if spill_x(e) > 0.0:
@@ -626,8 +631,11 @@ func moves(e: Dictionary) -> Array:
 		1:
 			return [["无之花", 10.0, 0.0, 9999.0, _flower], ["裂隙", 8.0, 0.0, 9999.0, _rift], ["剪枝", 8.0, 0.0, 9999.0, _scissor],
 				["播种", 8.0, 0.0, 9999.0, _sow]]   # 12-03 §16.7：回荡·双击删（直线第 3 招），播种补进二幕
-	return [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
+	var m3: Array = [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
 		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double]]   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
+	if _ramp() > 0.0:
+		m3.append(["剪枝", 8.0, 0.0, 9999.0, _scissor])
+	return m3
 
 
 func all_moves(e: Dictionary) -> Array:
