@@ -2522,7 +2522,7 @@ var rings = Rings.new()    # 小圆预警存着用（docs/449 §13）
 
 var rings_on := true       # 关掉 = 逐点算（warn_ring_test 拿来对照）
 
-var rings_hold := false    # 「萨米的意志」一次几十个圈：攒到这一轮预警画完一起提交；别家的圈上面还要盖东西，当场提交
+var rings_hold := false    # 「萨米的意志」一次几十个圈：连着的圈攒成一批提交，碰到别的招先交，次序不变；别家的圈上面还要盖东西，当场提交
 
 ## 结局 Boss 落点冲击（12-03）：[位置, r, 出生 t, 种子, 配色 id]。结算瞬间：一圈不规整的尘团往外推（有缺口、远近起伏）+ 碎块翻起
 ## （专属色实底 / 雪两色）+ 轻震（r ≥ 90 2 px，否则 1 px，同一帧多处只震一次）；地上 5–7 道专属色裂纹 0.08 秒长满、0.5 秒淡掉
@@ -3931,6 +3931,8 @@ func _tick(w, q: Vector2, d: Vector2, L: float, wd: float) -> void:
 func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if ot == "will" and wcanon.on() and wcanon.warn(self, w, cv, t, k, sd):
 		return
+	if rings_hold and not (str(t.shape) == "circle" and float(t.r) <= Rings.R_MAX and float(t.get("dmg", 0.0)) > 0.0 and (wcanon.on() or str(t.get("skin0", "")) != "will_pillar")):
+		rings.flush(w, cv)   # 这一条不进攒着的那批：先出的圈先落下去，后出的招照旧盖在上面
 	if str(t.get("skin0", "")) == "vine_burrow":
 		_vine_warn(w, cv, t, k, sd)   # 藤蔓根须钻地拱痕（11-28，fm_v1）
 		return

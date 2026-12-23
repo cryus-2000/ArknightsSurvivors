@@ -1,7 +1,8 @@
 extends Node
 ## 小圆预警存着用的那份（themes/sami/mech/warn_ring.gd，docs/449 §13）要和逐个画的一样：
 ## 圆心在格子上、倒计时正好走到一档中间、花样号在 PAT 以内时，实底每一团（哪张图、多大、放哪、多浓）、两道边的每个顶点和颜色都相同。
-## 再查：同一种只算一次；几十个圈的实底合成一次提交；画质换档以后线宽跟着变；大圈照旧逐个画。
+## 再查：同一种只算一次；几十个圈的实底合成一次提交；画质换档以后线宽跟着变；大圈照旧逐个画；
+## 刚出来还没有实底的那几帧，两道边当帧就交；攒着的圈在后出的招之前交。
 ##   godot --headless --path game res://tests/warn_ring_test.tscn -- --theme=sami
 ## 通过时打印 "WARN RING failures=0"。
 const Ring = preload("res://themes/sami/mech/warn_ring.gd")
@@ -23,6 +24,12 @@ class Cv:
 
 class Wd:
 	var _tbb := TriBatch.new()
+	var ring = null
+	var late := false   # 画别的招时，圈还攒着没交
+	func tb_quad(_a, _b, _c, _d, _col) -> void:
+		late = late or ring != null and not ring.epts.is_empty()
+	func tb_poly(_p, _col) -> void:
+		late = late or ring != null and not ring.epts.is_empty()
 	func tb_line(a: Vector2, b: Vector2, c: Color, w := 1.0) -> void:
 		_tbb.line_q(a, b, c, w)
 	func tb_flush() -> void:
@@ -50,6 +57,7 @@ func _ready() -> void:
 	fx.wpal = 4
 	_once(cv, gy)
 	_big(cv, gy)
+	_order(cv, gy)
 	fx.wpal = 0
 	cv.free()
 	print("WARN RING failures=%d" % fails)
@@ -134,6 +142,26 @@ func _once(cv: Cv, gy: float) -> void:
 		for x in s["in"]:
 			made += 1 if x != null else 0
 	_ck(made == 1, "格长变了要重算")
+
+
+## 谁先交
+func _order(cv: Cv, gy: float) -> void:
+	for r in [20.0, 40.0, 60.0]:
+		for sd in Ring.PAT:
+			var ring = Ring.new()
+			var w := Wd.new()
+			ring.add(fx, w, cv, Vector2.ZERO, r, 0.01, sd, false, gy)
+			ring.flush(w, cv)
+			_ck(ring.epts.is_empty() and ring.ecols.is_empty() and not w._tbb.pts.is_empty(), "半径 %d 花样 %d 刚出来：两道边当帧就交" % [int(r), sd])
+	var w := Wd.new()
+	w.ring = fx.rings
+	var own := {"type": "will", "id": 1, "pos": Vector2.ZERO, "dead": false}
+	fx.rings_hold = true
+	fx._warn_final(w, cv, {"shape": "circle", "pos": Vector2.ZERO, "r": 40.0, "dur": 0.9, "t": 0.5, "dmg": 10.0, "skin": "sami_blade", "skin0": "ice_lance", "owner": own}, 0.55, 5, "will")
+	_ck(not fx.rings.epts.is_empty(), "意志连着的圈攒着一起交")
+	fx._warn_final(w, cv, {"shape": "line", "pos": Vector2(-60, 0), "ang": 0.0, "len": 200.0, "wid": 24.0, "dur": 0.8, "t": 0.3, "dmg": 10.0, "skin": "sami_blade", "skin0": "", "owner": own}, 0.38, 5, "will")
+	fx.rings_hold = false
+	_ck(not w.late and fx.rings.epts.is_empty(), "后出的鹿角画之前，攒着的圈先交")
 
 
 ## 大圈不存，照旧逐个画

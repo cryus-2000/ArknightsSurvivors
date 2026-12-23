@@ -42,7 +42,7 @@ var epts := PackedVector2Array()      # 这一批的两道边：实底提交以�
 
 var ecols := PackedColorArray()
 
-var pal := 0          # 这一批是谁的颜色
+var pal := -1         # 这一批是谁的颜色
 
 
 ## 第几档；档的正中间代表这一档
@@ -98,9 +98,10 @@ func add(fx, w, cv, p: Vector2, r: float, k: float, sd: int, fl: bool, gy: float
 
 ## 攒着的圈：实底一次提交，两道边交给 w 的批（等它提交，盖在实底上）
 func flush(w, cv) -> void:
-	if pts.is_empty():
+	if epts.is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), PackedInt32Array(), pts, cols, uv, PackedInt32Array(), PackedFloat32Array(), sheets[pal].get_rid())
+	if not pts.is_empty():   # 刚出来的头一档，墨团还没铺开，只有两道边
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), PackedInt32Array(), pts, cols, uv, PackedInt32Array(), PackedFloat32Array(), sheets[pal].get_rid())
 	w._tbb.pts.append_array(epts)
 	w._tbb.cols.append_array(ecols)
 	for a in [pts, uv, cols, epts, ecols]:
