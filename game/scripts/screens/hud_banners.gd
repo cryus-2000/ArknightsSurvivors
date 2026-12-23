@@ -120,7 +120,7 @@ func _dodge(vs: Vector2, edge: Vector2, rad: float, m: float) -> Vector2:
 
 
 ## 屏外指示收拾（docs/451 §2.4，ui/hud_tidy，缺省 0 = 关；1 / 2 开）：后期磁铁一颗一个圈、互不避让，常常三四个叠在顶部计时上，宝箱指示又压在磁铁上。
-## 开着时：同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、右上源石锭与按钮、声呐、触屏按键）。
+## 开着时：同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、Boss 血条、右上源石锭与按钮、声呐、触屏按键）。
 ## 商人 / Boss / 鸭爵照旧自己找位置，只把占的地方记下来；然后依次排灯标、宝箱、磁铁
 var _tidy := false
 var _placed: Array = []            # 这一帧已经占了的矩形
@@ -141,6 +141,9 @@ func ptr_begin(vs: Vector2) -> void:
 	for k in P:
 		if P[k] is Rect2:
 			_placed.append((P[k] as Rect2).grow(4.0))
+	if h.bars.boss_bottom > 0.0:   # Boss 血条（上一帧排到哪）：不算进去的话，计时块把宝箱、灯标往下挤，正好压在血条上
+		var bw: float = minf(h.bars.BB_W_MAX, vs.x * 0.5) + 8.0
+		_placed.append(Rect2((vs.x - bw) / 2.0, h.bars.BB_Y - 4.0, bw, h.bars.boss_bottom - h.bars.BB_Y + 4.0))
 	_placed.append(h.v2.rt_box if h.v2.rt_box.has_area() else Rect2(float(P.left) - 200.0, 0.0, 200.0, float(P.y) + 40.0))
 
 
