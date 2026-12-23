@@ -11,7 +11,9 @@
   黑环 rings      倒下以后的一圈圈黑环，往里收
   空眼 gape       苗圃里睁开的眼（空洞之眼）：竖缝越睁越大
   无根花 flower / big   郁金香一样收口的品红 / 紫花，芯里蓝白光，花下一小截细杆，断着、不着地；六格 = 花苞 → 开 → 枯 → 碎
-  球影 ball       维度回荡的小球：同一颗黑蓝球、一只眼
+  触须 tent       剪枝：本体身上那两条触须拉直的样子（骨骼图集的 Tape_c / Tape_d 逐段量的粗细和颜色）：根粗尖细像毛笔甩出来的，
+                  黑身透蓝；一条脖子上斜抹一截品红、尖是暗红；一条青白和亮蓝沿身子分两半、接一道红、黑尖。根在左，尖在右
+  撕口 tear       触须钻出来的地方：地面撕开一个洞，紫边、里面是黑的星空；tear_f 只有靠前那道边，压在触须根上；tear_s 是它脚下的小口
   塔 tower / post 空间稳定设施：黑色格架，左右各一块铜边灰板，顶上平放一块铜框方银晶；四格 = 熄、亮、充能、放光。post 是场边的小桩
 
 每件的位置写在 CELLS 里，跑完核对 cresson_canon.gd 的 CELLS，对不上就报错。
@@ -21,6 +23,7 @@ import argparse, math, os, re, sys
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import label
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sami_twin_props_gen import SS, curve, grid, vote  # noqa: E402
@@ -53,14 +56,18 @@ CELLS = {
     "tower": [446, 134, 44, 64, 4],
     "tower_w": [622, 134, 48, 68, 1],
     "post": [670, 134, 18, 34, 2],
-    "ball": [550, 212, 28, 32, 2],
     "flower": [706, 134, 24, 26, 12],
     "big": [706, 160, 40, 48, 4],
     "beam_s": [868, 162, 57, 5, 1],
     "beam_m": [868, 168, 101, 7, 1],
     "beam_l": [868, 176, 151, 7, 1],
+    "tent": [0, 246, 320, 34, 2],
+    "tear": [0, 280, 80, 48, 4],
+    "tear_f": [320, 280, 80, 48, 4],
+    "tear_s": [640, 280, 40, 22, 3],
+    "echo": [760, 280, 40, 44, 4],
 }
-SIZE = (1024, 246)
+SIZE = (1024, 328)
 
 
 def blank(w, h):
@@ -326,34 +333,6 @@ def big(i):
 
 
 # ---- 石环的一段：灰白石弧，朝向 i×22.5°；两种断法
-def ball(i):
-    w, h = CELLS["ball"][2:4]
-    X, Y = grid(w, h)
-    cx, cy, R = w / 2, h - 13.5, 10.2
-    m = np.zeros(X.shape, int)
-    s = [-1, 1][i]
-    for P, tone in (([(cx - 6, cy - 7), (cx - 9 - s, cy - 11), (cx - 6 + s, cy - 15.5)], 5), ([(cx + 6, cy - 7), (cx + 9 + s, cy - 11), (cx + 8 - s, cy - 16.5)], 6)):
-        on, at, _ = curve(X, Y, P, 1.7, 0.7)
-        m[on] = tone
-        m[on & (at < 0.4)] = 1
-    x, y = X - cx, Y - cy
-    q = np.hypot(x, y) * (1 + 0.05 * np.sin(np.arctan2(y, x) * 9 + i))
-    m[q < R] = 1
-    m[(q < R * 0.82) & (x > 1.0) & (np.sin(y * 0.6 + x * 0.3) > -0.4)] = 2
-    m[(q < R * 0.7) & (np.hypot(x - 4, y - 2) < 3)] = 3
-    im = vote(m, w, h, [(18, 14, 44), (34, 34, 128), (70, 72, 220), (10, 8, 22), (232, 60, 150), (190, 236, 250)], 0.42, edge=INK)
-    ex, ey = int(cx), int(cy)
-    for dy in range(-3, 4):
-        for dx in range(-3, 4):
-            d = math.hypot(dx, dy)
-            if d < 1.2: im[ey + dy, ex + dx] = (8, 6, 20, 255)
-            elif d < 2.7: im[ey + dy, ex + dx] = (255, 255, 255, 255)
-    for dx in range(3, 9):
-        for sg in (-1, 1):
-            im[ey, ex + sg * dx] = (*((255, 255, 255) if dx < 6 else (170, 176, 255)), 255)
-    return im
-
-
 # ---- 塔：黑色格架往下收，左右各一块铜边灰板，顶上平放一块方晶（斜着看是菱形）、铜框，四角出铜榫
 def tower_m(w, h, small=False):
     X, Y = grid(w, h)
@@ -432,9 +411,163 @@ def post(i):
     return vote(tower_m(w, h, True), w, h, STEEL + [INK, BRASS[0], BRASS[1]] + cry, 0.4, edge=INK)
 
 
+# ---- 触须：一条拉直的长条；宽窄按原作逐段量的（纹素），颜色斜着抹
+TW = [[12, 20, 21, 20, 19, 18, 18, 17, 18, 18, 17, 16, 14, 11, 11, 12, 11, 9, 7, 5, 1],
+      [12, 19, 20, 19, 18, 17, 16, 17, 18, 19, 19, 18, 17, 15, 12, 11, 11, 9, 7, 5, 1]]
+TC = [[INK, (22, 16, 70), (40, 32, 176), (96, 96, 244), (150, 20, 136), (240, 40, 222), (255, 168, 246), (122, 16, 62), (196, 44, 100)],
+      [INK, (22, 16, 70), (24, 26, 214), (92, 128, 255), (58, 128, 138), (172, 240, 250), (255, 255, 255), (150, 14, 24), (236, 40, 34)]]
+
+
+def tent(k):
+    w, h = CELLS["tent"][2:4]
+    X, Y = grid(w, h)
+    f = X / w
+    rng = np.random.RandomState(7 + k)
+    ph = rng.rand(8) * 6.28
+    mid = h / 2 + 1.4 * np.sin(f * 9.0 + ph[0]) + 0.8 * np.sin(f * 21.0 + ph[1])
+    half = np.interp(f, np.linspace(0, 0.99, 21), TW[k]) / 2 * 1.12
+    half = half * (1 + 0.05 * np.sin(f * 47.0 + ph[2]) + 0.04 * np.sin(f * 83.0 + ph[3]))
+    root = np.clip((X - 1.2) / 7.0, 0, 1)
+    half = half * np.sqrt(1 - (1 - root) ** 2)
+    v = (Y - mid) / np.maximum(half, 1e-3)   # −1 上沿 … 1 下沿
+    st = 0.018 * np.sin(v * 9.0 + ph[4]) + 0.010 * np.sin(v * 23.0 + ph[5])   # 笔触的毛边
+    g = f + st
+    m = np.zeros(X.shape, int)
+    on = np.abs(v) < 1
+    m[on] = 1
+    # 黑身上的蓝光：几笔顺着身子走的弧，靠上沿
+    for a, b, v0, dv, wd in [(0.03, 0.27, -0.35, 0.55, 0.36), (0.24, 0.47, 0.05, -0.5, 0.30), (0.43, 0.66, -0.5, 0.45, 0.24)]:
+        t = (g - a) / (b - a)
+        c = v0 + dv * t
+        q = wd * np.clip(np.sin(np.clip(t, 0, 1) * math.pi), 0, 1) ** 0.7
+        z = on & (t > 0) & (t < 1)
+        m[z & (np.abs(v - c) < q)] = 2
+        m[z & (np.abs(v - c) < q * 0.66)] = 3
+        m[z & (np.abs(v - c + q * 0.42) < q * 0.16)] = 4
+    if k == 0:
+        m[on & (g > 0.50) & (g < 0.62) & (v < -0.62 + 0.3 * (g - 0.5))] = 5
+        s0 = 0.635 + 0.022 * v
+        s1 = 0.80 + 0.055 * v
+        neck = on & (g > s0)
+        m[neck] = 5
+        m[neck & (g > s0 + 0.022)] = 6
+        m[neck & (g > s0 + 0.03) & (v < -0.15) & (v > -0.62) & (g < s1 - 0.02)] = 7
+        m[on & (np.abs(g - s0 - 0.045 - 0.012 * v) < 0.0035)] = 5
+        m[on & (g > s1)] = 8
+        m[on & (g > s1 + 0.02) & (np.abs(v + 0.25) < 0.26) & (g < 0.955)] = 9
+    else:
+        s0 = 0.33 + 0.05 * -v
+        split = 0.30 - 1.0 * np.clip((g - 0.62) / 0.14, 0, 1) * -1.0   # 青白在上、亮蓝在下，往前蓝的那半越收越窄
+        bel = on & (g > s0)
+        m[bel] = 5
+        m[bel & (g > s0 + 0.02)] = 6
+        m[bel & (v < -0.05) & (g > 0.47 + 0.06 * v) & (v > -0.72)] = 7
+        blue = on & (g > 0.30) & (v > split)
+        m[blue] = 3
+        m[blue & (v < split + 0.2)] = 4
+        s1 = 0.70 - 0.05 * v
+        m[on & (g > s1)] = 8
+        m[on & (g > s1 + 0.012) & (v > -0.55)] = 9
+        s2 = 0.845 + 0.03 * v
+        m[on & (g > s2)] = 1
+        m[on & (g > s2 + 0.02) & (g < 0.96) & (np.abs(v + 0.3) < 0.2)] = 2
+    # 甩出来的墨丝：贴着边、往根那头撇的小钩
+    for a, sd, ln, up in [(0.10, 1, 0.034, 6.5), (0.225, -1, 0.030, 6.0), (0.36, 1, 0.032, 6.0), (0.52, -1, 0.026, 5.0), (0.585, 1, 0.022, 4.5)]:
+        a += 0.02 * k
+        t = np.clip((f - (a - ln)) / ln, 0, 1)   # 0 = 钩尖（靠根），1 = 长在身上
+        d = (Y - mid - sd * half * 0.85) * sd
+        c = up * (1 - t) ** 0.7
+        m[(t > 0) & (t < 1) & (np.abs(d - c) < 0.35 + 1.5 * t) & (m == 0)] = 1
+    im = vote(m, w, h, TC[k], 0.4, edge=None)
+    lb, n = label(im[:, :, 3] > 0, np.ones((3, 3)))   # 没连上身子的碎点去掉
+    if n > 1:
+        im[lb != 1 + np.argmax(np.bincount(lb.ravel())[1:])] = 0
+    return im
+
+
+# ---- 撕口：贴地的洞（横着的长圆，边上毛刺往外撕），一格比一格大
+def _tear(w, h, q, front, sd):
+    X, Y = grid(w, h)
+    x, y = X - w / 2, Y - h / 2
+    a = np.arctan2(y / (h * 0.36), x / (w * 0.36))
+    jag = 1 + 0.06 * np.sin(a * 7 + sd) + 0.05 * np.sin(a * 13 + sd * 2.3) + 0.16 * np.clip(np.sin(a * 4 + sd * 1.7), 0, 1) ** 8
+    ry = max(0.10, q ** 1.6)
+    r = np.hypot(x / (w * 0.36 * (0.45 + 0.55 * q)), y / (h * 0.36 * ry)) / jag
+    m = np.zeros(X.shape, int)
+    m[r < 1.18] = 5
+    m[r < 1.0] = 3
+    m[r < 0.90] = 2
+    m[r < 0.80] = 4
+    m[r < 0.70] = 6
+    rng = np.random.RandomState(sd)
+    for _ in range(int(26 * q)):
+        u, z = rng.rand() * 6.28, rng.rand() ** 0.5 * 0.62
+        px, py = math.cos(u) * z * w * 0.36 * q, math.sin(u) * z * h * 0.36 * ry
+        m[(np.abs(x - px) < 0.55) & (np.abs(y - py) < 0.55) & (r < 0.68)] = 2 if rng.rand() < 0.5 else 3
+    if front:   # 只留靠前（下）那半圈边
+        m[(y < h * 0.02) | (r < 0.80)] = 0
+    im = vote(m, w, h, [VIO[0], VIO[1], VIO[2], VIO[3], VIO[4], (10, 6, 26)], 0.45, edge=None)
+    return im
+
+
+def tear(i, front=False):
+    return _tear(*CELLS["tear"][2:4], [0.25, 0.5, 0.78, 1.0][i], front, 5)
+
+
+# ---- 维度回荡的影子：就是它自己（本体待机帧缩小压成几档暗紫），眼睛留白
+BODY = os.path.join(os.path.dirname(GD), "../../../art/enemies/sami/e_sami_cresson.png")
+
+
+def echo(i):
+    w, h = CELLS["echo"][2:4]
+    sh = np.asarray(Image.open(BODY).convert("RGBA")).astype(float)
+    fw = sh.shape[1] // 6
+    a = sh[:, fw * [0, 2, 3, 5][i]:fw * ([0, 2, 3, 5][i] + 1)]
+    ys, xs = np.where(sh.reshape(sh.shape[0], 6, fw, 4)[..., 3].max(1) > 60)   # 六帧共用一个框，影子不跳
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    k = min((w - 4) / a.shape[1], (h - 4) / a.shape[0])
+    nw, nh = int(a.shape[1] * k), int(a.shape[0] * k)
+    pm = a.copy()
+    pm[..., :3] *= pm[..., 3:] / 255
+    q = np.asarray([np.asarray(Image.fromarray(pm[..., c]).resize((nw, nh), Image.BOX)) for c in range(4)]).transpose(1, 2, 0)
+    al = q[..., 3] / 255
+    rgb = q[..., :3] / np.maximum(al, 0.01)[..., None]
+    lum = rgb @ np.array([0.3, 0.45, 0.25])
+    sat = rgb.max(2) - rgb.min(2)
+    im = blank(w, h)
+    x0, y0 = (w - nw) // 2, h - 2 - nh
+    for y in range(nh):
+        for x in range(nw):
+            if al[y, x] < 0.42:
+                continue
+            if sat[y, x] < 60 and lum[y, x] > 150:
+                c = (244, 238, 255)
+            else:
+                c = [(18, 9, 38), (40, 22, 78), (74, 40, 128), (118, 82, 190)][int(np.clip(lum[y, x] / 34, 0, 3))]
+            im[y0 + y, x0 + x] = (*c, 255)
+    on = im[:, :, 3] > 0
+    p = np.pad(on, 1)
+    ring = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~on
+    im[ring] = (*VIO[3], 255)   # 淡紫的边：和真身分得开
+    ex, ey = x0 + int(round((62 - xs.min()) * k)), y0 + int(round((76 - ys.min()) * k))   # 眼睛（本体的眼是另外画的，帧条里没有）
+    for y in range(-4, 5):
+        for x in range(-4, 5):
+            d = math.hypot(x, y)
+            if d < 4.3:
+                im[ey + y, ex + x] = (*((18, 9, 38) if d < 1.5 else (VIO[0] if d < 3.3 else VIO[2])), 255)
+    for x in list(range(-11, -4)) + list(range(5, 12)):
+        im[ey, ex + x] = (*VIO[1], 255)
+    return im
+
+
+def tear_s(i):
+    return _tear(*CELLS["tear_s"][2:4], [0.4, 0.7, 1.0][i], False, 9)
+
+
 SETS = {"band_f": lambda i: band(i, True), "band_b": lambda i: band(i, False), "mist": mist, "gape": gape, "slit": slit, "rings": rings, "eye": eye, "gold": gold,
-        "tower": tower, "tower_w": tower_w, "post": post, "ball": ball, "flower": flower, "big": big,
-        "beam_s": lambda i: beam("beam_s"), "beam_m": lambda i: beam("beam_m"), "beam_l": lambda i: beam("beam_l")}
+        "tower": tower, "tower_w": tower_w, "post": post, "flower": flower, "big": big,
+        "beam_s": lambda i: beam("beam_s"), "beam_m": lambda i: beam("beam_m"), "beam_l": lambda i: beam("beam_l"),
+        "tent": tent, "tear": tear, "tear_f": lambda i: tear(i, True), "tear_s": tear_s, "echo": echo}
 
 
 def main():

@@ -3613,6 +3613,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			return
 		g.draw_off.y += snk * 34.0
 		col.a *= 1.0 - snk
+	if e.has("sfx_off"):   # 主题机制要求的本体后坐 / 蓄力发抖（克雷松，themes/sami/mech/cresson_canon._feel 写，纯画面）
+		g.draw_off += e.sfx_off
 	var ssq = e.get("sfx_sq")   # 主题机制要求的本体压扁 / 下沉（萨米利刃步伐 / 出招压重心 / 落地，themes/sami/mech/mech_fx._blade_gait 写，纯画面；锚点在脚底）
 	if ssq is Vector2:
 		sq *= ssq

@@ -3904,6 +3904,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if str(t.get("fx", "")) == "echo_core":
 		_safe_patch(w, cv, t, k, sd)   # 12-03 协调人：回荡安全点不画同心双圈 → 亮的不规则雪斑
 		return
+	if ot == "cresson" and ccanon.on() and ccanon.rift(self, w, t, k):
+		return   # 裂隙：几段折线连成一条画，不一段一个框
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
 	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot):
 		wpal = int(WPAL_OF[ot])
@@ -4439,13 +4441,9 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		_vine_wburst(t)
 		return
 	if ot == "cresson" and t.shape == "line":
-		if ccanon.on():
-			ccanon.burst(t)
-		cres_rift(t)   # 双击 / 裂隙：空间被切开
+		cres_rift(t, not (ccanon.on() and t.get("cr_b", false)))   # 双击 / 裂隙：空间被切开
 		return
 	if ot == "cresson" and t.shape == "cone":
-		if ccanon.on():
-			ccanon.burst(t)
 		cres_petal_void(c, float(t.ang), float(t.half), float(t.r))   # 无之花：扇区被吃成洞
 		return
 	var gy: float = g.combat.GROUND_Y
@@ -5796,13 +5794,14 @@ func _cvoids_draw(w, cv, now: float, gy: float) -> void:
 		var open: float = clampf(age / 0.18, 0.0, 1.0) * clampf((1.1 - age) / 0.4, 0.0, 1.0)
 		if open <= 0.02:
 			continue
+		if ccanon.on():
+			ccanon.petal_hole(self, w, v, open, now)
+			continue
 		var c: Vector2 = v[0]
 		var ang: float = v[1]
 		var half: float = float(v[2]) * 1.15
 		var r: float = float(v[3])
 		var sd: int = v[5]
-		if ccanon.on():
-			gy = 1.0   # 扇形判定不压扁：洞开在花瓣原来的地方
 		var poly := PackedVector2Array()
 		var ns := 16
 		var r0: float = 36.0
@@ -5814,9 +5813,6 @@ func _cvoids_draw(w, cv, now: float, gy: float) -> void:
 			var a: float = lerpf(ang - half * 0.6, ang + half * 0.6, float(j) / float(ns))
 			poly.append(c + Vector2(cos(a), sin(a) * gy) * r0)
 		var mid: Vector2 = c + Vector2(cos(ang), sin(ang) * gy) * r * 0.55
-		if ccanon.on():
-			ccanon.hole(self, w, poly, mid, r * 0.3, gy, sd)
-			continue
 		_void_render(w, cv, poly, mid, r * 0.3, sd, now, gy, false)
 	cvoids = keep
 
@@ -5864,8 +5860,9 @@ func _rift_warn(w, t: Dictionary, k: float, sd: int) -> void:
 		_add(a + d * L, Vector2(rng.randf_range(-40, 40), rng.randf_range(-60, -10)), 0.3, RIFT_EDGE, 4.0, 3, 0.0)
 
 
-func cres_rift(t: Dictionary) -> void:
-	crifts.append([t.pos, float(t.ang), float(t.len), float(t.wid), g.t, absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973])
+func cres_rift(t: Dictionary, cut := true) -> void:   # cut = false：裂口由 cresson_canon 连成一条画，这里只崩碎屑
+	if cut:
+		crifts.append([t.pos, float(t.ang), float(t.len), float(t.wid), g.t, absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973])
 	var d := Vector2.from_angle(float(t.ang))
 	for i in 10:
 		var q: Vector2 = (t.pos as Vector2) + d * float(t.len) * rng.randf()
