@@ -31,6 +31,7 @@ func _ready() -> void:
 	ok(Sfx.voice_group("op_exusiai_atk_b") == Sfx.voice_group("op_exusiai_atk_c"), "rotating guns share voice cap")
 	ok(Sfx.voice_group("op_exusiai_big") == Sfx.voice_group("op_exusiai_s3"), "burst recordings share voice cap")
 	check_break_label(g)
+	check_ptr_bar(g)
 	check_ishar(g)
 	check_audio()
 	if DisplayServer.get_name() != "headless" and Cfg.dev_args().has("--capture-ui"):
@@ -38,6 +39,19 @@ func _ready() -> void:
 	print("BOSS SUPPORT failures=", failures)
 	g.queue_free()
 	get_tree().quit(0 if failures == 0 else 1)
+
+## 屏外指示不压 Boss 血条（12-23 送审前实拍：计时块把上沿的宝箱指示往下挤，正好盖在血条上）。照画血条的先后走：先有上一帧的 boss_bottom，再排指示
+func check_ptr_bar(g) -> void:
+	var bn = g.hud_view.banners
+	var bars = g.hud_view.bars
+	var vs := Vector2(1280, 720)
+	var bar := Rect2(vs.x / 2.0 - bars.BB_W_MAX / 2.0, bars.BB_Y, bars.BB_W_MAX, bars.BB_ROW)
+	bars.boss_bottom = bars.BB_Y + bars.BB_ROW + 4.0
+	for x in [420.0, 520.0, 640.0, 760.0, 860.0]:
+		bn.ptr_begin(vs)
+		var c: Vector2 = bn._tidy_place(vs, [Vector2(x, -900.0)], Vector2(x, 52.0), 52.0, 62.0, 40.0, 62.0)   # 宝箱那一档的占位
+		ok(not Rect2(c.x - 62.0, c.y - 40.0, 124.0, 102.0).intersects(bar), "marker from x=%d stays off the boss bar (%s)" % [int(x), c])
+	bars.boss_bottom = 0.0
 
 ## 血条旁「破绽 N 秒 · 受伤 +M%」要等于真打出来的差（docs/449 §5）：同样一下，破绽前后各打一次，比扣血
 func check_break_label(g) -> void:

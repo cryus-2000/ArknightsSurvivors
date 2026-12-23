@@ -97,7 +97,34 @@ func line_bar(x: float, y: float, w: float, frac: float, col: Color, hh := 2.0, 
 
 ## 一片很淡的暗带（不是面板）：只为在亮特效上托住浮字
 func shade(r: Rect2, a := 0.32) -> void:
+	if h.readable():
+		# 直接画，不进合批段：顶部中央这一块在 h.batch_begin 里，进了合批段要到 batch_end 才画，压在已经画好的字上面（击杀 / 计时因此一直暗 26%）
+		if h.bright_ground():
+			_shade_soft(r.grow_individual(20, 4, 20, 16), Color(0.03, 0.06, 0.1, minf(0.72, a * 2.1)))
+		else:
+			var sk = UI.sink
+			UI.sink = null
+			UI.fade_band(g.hud, r, Color(0.008, 0.03, 0.055, a), minf(40.0, r.size.x * 0.25))
+			UI.sink = sk
+		return
 	UI.fade_band(g.hud, r, Color(0.008, 0.03, 0.055, a), minf(40.0, r.size.x * 0.25))
+
+
+## 四周渐隐的底衬（亮地面用）：左右各 60、下沿 26 像素渐到透明，看不出方块边
+func _shade_soft(r: Rect2, c: Color) -> void:
+	var e: float = minf(60.0, r.size.x * 0.3)
+	var ym: float = r.end.y - minf(26.0, r.size.y * 0.5)
+	soft_box(r.position.x, r.position.x + e, r.end.x - e, r.end.x, r.position.y, ym, r.end.y, c)
+
+
+## 上边实、左右和下边渐隐的一块：x0..x1 渐入、x1..x2 实、x2..x3 渐出；y0..y1 实、y1..y2 渐隐
+func soft_box(x0: float, x1: float, x2: float, x3: float, y0: float, y1: float, y2: float, c: Color) -> void:
+	var z := Color(c.r, c.g, c.b, 0.0)
+	for q in [[x0, x1, y0, y1, z, c, c, z], [x1, x2, y0, y1, c, c, c, c], [x2, x3, y0, y1, c, z, z, c],
+			[x0, x1, y1, y2, z, c, z, z], [x1, x2, y1, y2, c, c, z, z], [x2, x3, y1, y2, c, z, z, z]]:
+		if q[1] <= q[0] or q[3] <= q[2]:
+			continue
+		g.hud.draw_polygon(PackedVector2Array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]), PackedColorArray([q[4], q[5], q[6], q[7]]))
 
 
 func plate(r: Rect2, col: Color) -> void:
@@ -321,6 +348,9 @@ func plates(vs: Vector2) -> Dictionary:
 	return out
 
 
+var rt_box := Rect2()   # 藏品 + 源石锭那一行上次画到哪（屏外指示收拾时让开它；这一层有缓存，不一定每帧重画）
+
+
 func right_top(vs: Vector2) -> void:
 	var P: Dictionary = plates(vs)
 	var RY: float = float(P.y) - 12.0   # 跟右上小牌同一行（触屏让开系统顶部边距 / 胶囊；桌面 = RT_Y）
@@ -359,6 +389,7 @@ func right_top(vs: Vector2) -> void:
 	else:
 		cap(Vector2(ix, RY + 9), "INGOT", 6.5, UI.GREEN)
 	big(Vector2(ix, RY + (40 if tch else 34)), str(g.ingots), bf)
+	rt_box = Rect2(ix - 8.0, 0.0, right - ix + 8.0, RY + (46.0 if tch else 40.0))
 	# 小牌：深底细边；倍速 ≠ 1 时反白（纸白）提醒「现在是快进」
 	var lab: String = PlayClock.current_label()
 	var fast: bool = PlayClock.current_speed() != 1.0

@@ -137,5 +137,23 @@
     ],
     "max_count": 24,
     "life_base": 45
+  },
+  "v2": {
+    "_": "docs/451 §2.2（render/ground_v2 = 1 时盖掉上面的同名键，缺省不用）：海床小景物成簇——海草丛 / 碎石滩 / 空沙地三种地面，石头和贝片压暗，立着的都烘接地影；小件烘进地面区块，每帧不画。贴图 tools/ds_props_gen.py 程序生成，海草、珊瑚、石头、贝片的配色和造型照原作关卡「好梦在何方」（第五层）和「大群所向」（第六层）的场景，种类和原来一样。同一 salt 的几种按 boost / every 从小到大排，各占一段概率",
+    "chunk_prefetch": true,
+    "edge_in": [26, 42, 8],
+    "prop_shadow": {"k": 1.0, "lift": 0.0, "fine": true, "big_k": 0.84, "big_lift": 0.7},
+    "props": [
+      {"tex": "ds_kelp_l", "every": 167, "cluster": {"cell": 10, "th": [0.42, 0.7], "boost": 5.0, "jitter": 14, "salt": 3}, "frames": 2, "fps": 1.5, "offset": [16, 22], "sort": true},
+      {"tex": "ds_coral_s", "every": 60, "cluster": {"cell": 10, "th": [0.42, 0.7], "boost": 5.0, "jitter": 14, "salt": 3}, "bake": 1.0, "bake_mix": 0.0, "bake_shadow": true, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+      {"tex": "ds_kelp", "every": 35, "cluster": {"cell": 10, "th": [0.42, 0.7], "boost": 5.0, "jitter": 14, "salt": 3}, "bake": 0.5, "bake_mix": 0.1, "bake_shadow": true, "frames": 2, "fps": 1.5, "offset": [16, 22], "sort": true},
+      {"tex": "ds_kelp_s", "every": 19, "cluster": {"cell": 10, "th": [0.42, 0.7], "boost": 5.0, "jitter": 14, "salt": 3}, "bake": 1.0, "bake_mix": 0.15, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+      {"tex": "ds_stone_l", "every": 400, "cluster": {"cell": 13, "th": [0.55, 0.82], "boost": 4.0, "jitter": 13, "salt": 11}, "frames": 1, "fps": 0, "offset": [16, 22], "sort": true},
+      {"tex": "ds_stone", "every": 100, "cluster": {"cell": 13, "th": [0.55, 0.82], "boost": 4.0, "jitter": 13, "salt": 11}, "bake": 1.0, "bake_mix": 0.0, "bake_shadow": true, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+      {"tex": "ds_pebbles", "every": 44, "cluster": {"cell": 13, "th": [0.55, 0.82], "boost": 4.0, "jitter": 13, "salt": 11}, "bake": 1.0, "bake_mix": 0.1, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+      {"tex": "ds_shells", "every": 38, "cluster": {"cell": 13, "th": [0.55, 0.82], "boost": 4.0, "jitter": 13, "salt": 11}, "bake": 1.0, "bake_mix": 0.2, "frames": 1, "fps": 0, "offset": [16, 22], "sort": false},
+      {"tex": "ds_pebbles", "every": 191, "bake": 1.0, "bake_mix": 0.25, "frames": 1, "fps": 0, "offset": [14, 20], "sort": false},
+      {"tex": "ds_kelp_s", "every": 239, "bake": 1.0, "bake_mix": 0.2, "frames": 1, "fps": 0, "offset": [18, 24], "sort": false}
+    ]
   }
 }

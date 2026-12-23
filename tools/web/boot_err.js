@@ -119,13 +119,15 @@
     if (head && c && c.className.indexOf('on') === 0) t = head.textContent + '\n' + t;
     function said(s) { if (!b) return; b.textContent = s; setTimeout(function () { b.textContent = T('复制诊断信息'); }, 2000); }
     function legacy() {
-      var ok = false, ta = document.createElement('textarea');
-      ta.value = t; ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      var ok = false, ta = document.createElement('div');   // 普通文字块，不用输入框（Toy 审核见到输入框就要求接内容检测，docs/99）
+      ta.textContent = t;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;white-space:pre;-webkit-user-select:text;user-select:text';
       document.body.appendChild(ta);
-      ta.select();
-      try { ta.setSelectionRange(0, t.length); } catch (e) {}
-      try { ok = document.execCommand('copy'); } catch (e) {}
+      try {
+        var tr = document.createRange(), ts = window.getSelection();
+        tr.selectNodeContents(ta); ts.removeAllRanges(); ts.addRange(tr);
+        ok = document.execCommand('copy');
+      } catch (e) {}
       ta.parentNode.removeChild(ta);
       if (ok) return said(T('已复制'));
       try {   // 都不行：选中卡上的文字，玩家长按复制

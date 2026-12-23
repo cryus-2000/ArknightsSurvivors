@@ -371,10 +371,21 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 	if is_cc and not cc_open:
 		tc = Color(0.55, 0.57, 0.6).lerp(Color(0.8, 0.8, 0.83), w)   # 未开放：灰字
 	var ty: float = 7.0 if tt.en > 0 and not tt.en_inline else (h - tt.fs * 1.3) / 2.0
-	var cw := _txt(ci, font, P.call(tt.tx, ty), m.cn, fs, _fa(tc, a * dm))
+	var sub_low := n2 and UI.Loc.on() and not cc_open   # 外文的开放条件长，放右侧会压到名字：改占下面那行小英文的位置，名字上移让开
+	if sub_low:
+		ty -= 8.0
+	var nm: String = UI.Loc.k("contract.menu", m.cn) if is_cc else m.cn   # 英文 Contingency Contract 一行放不下：短写 Contingency + 下面小字 CONTRACT
+	if is_cc and cc_open and UI.Loc.on():   # 外文名字长：给右侧的等级数字让位，放不下缩字号（_txt 在手机上会加一号，按加过的字号量）
+		var pstep := func(z: int) -> int: return UI.phone_body_step(z) if Cfg.phone_ui() else z
+		var fe: int = pstep.call(fs)
+		var bw2: float = font.get_string_size(str(int(cc.get("best", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, pstep.call(int(round(22 * k)))).x
+		var fit: int = UI._fit_line(font, nm, fe, (tt.sw - 56.0 - tt.tx - 8.0) * k - bw2, int(fe * 0.75))[1]
+		if fit < fe:
+			fs = fit * 2 - pstep.call(fit)
+	var cw := _txt(ci, font, P.call(tt.tx, ty), nm, fs, _fa(tc, a * dm))
 	var tx: Vector2 = P.call(tt.tx, ty) + Vector2(cw + 10.0 * k, 0)
-	if n2 and not UI.Loc.en():
-		_en(ci, font, P.call(tt.tx + 1, 37), "CONTINGENCY", int(round(tt.en * k)), _fa(CC_RED_HI if cc_open else CC_GREY, a), 2.4 * k)
+	if n2 and not sub_low:
+		_en(ci, font, P.call(tt.tx + 1, 37), "CONTRACT" if UI.Loc.en() else "CONTINGENCY", int(round(tt.en * k)), _fa(CC_RED_HI if cc_open else CC_GREY, a), 2.4 * k)
 	if tt.en > 0 and not UI.Loc.en() and not is_cc:   # 英文版不画重复的装饰小英文；危机合约行右侧放等级，不写小英文
 		var efs := int(round(tt.en * k))
 		if tt.en_inline:
@@ -396,7 +407,9 @@ static func _draw_row(ci: CanvasItem, o: Vector2, k: float, font: Font, m: Dicti
 		var sub := "最高等级" if cc_open else "通关常规后开放"
 		var sw2: float = font.get_string_size(UI.Loc.s(sub), HORIZONTAL_ALIGNMENT_LEFT, -1, sfe).x
 		var sp := top + Vector2(-nw2 - 6.0 * k - sw2, font.get_ascent(nfe) - font.get_ascent(sfe))
-		if sp.x >= tx.x or not cc_open:
+		if sub_low:
+			_txt(ci, font, P.call(tt.tx + 1, 34.0), sub, sfs, _fa(CC_GREY.lerp(Color.WHITE, w), a))
+		elif sp.x >= tx.x or not cc_open:
 			_txt(ci, font, sp, sub, sfs, _fa(CC_GREY.lerp(Color.WHITE, w), a))
 	if m.has("tag"):
 		var tfs := int(round((10 if tt.ring > 0.0 else 9) * k))

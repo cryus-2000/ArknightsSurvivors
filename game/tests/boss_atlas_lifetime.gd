@@ -16,9 +16,12 @@ class Run extends Canvas:
 	var t := 0.0
 	var spawner: Object
 	var world: Object
+	var shots: Object   # render/bullet_true_r（12-23 起缺省开）按判定半径挑弹形
 	var wcv: Object
 	func is_final_boss_type(kind: String) -> bool:
 		return kind == "paranoia"
+	func hit_r(b: Dictionary) -> float:
+		return float(b.r)
 	func mobile_cap() -> bool:
 		return true
 	func view_rect(_margin: float) -> Rect2:
@@ -36,6 +39,7 @@ static func run(check: Callable) -> void:
 	var g := Run.new()
 	g.spawner = g
 	g.world = g
+	g.shots = g
 	g.wcv = g
 	var top := Canvas.new()
 	var d = BossDraw.new(g)

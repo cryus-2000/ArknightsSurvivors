@@ -5,7 +5,7 @@
 只读 game/ 与 build/l10n_ref/（ArknightsGameData zh_CN / en_US 原表，不进 git，见 docs/276 文首）。不改游戏文件。
 条目：{key, zh, file, path, field, official?, note?}；official 有值的不送模型，直接用官方英文。
 """
-import json, os, re, sys
+import csv, json, os, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,6 +186,11 @@ def extract():
     walk(ej["enemies"], [], out)
     for path, s in out:
         ens.append(item("enemy." + ".".join(path), s, "game/themes/deep_sea/data/enemies.json", "/".join(path), path[-1]))
+    # Boss 血条把「名字，称号」拆成两段画（hud_bossbar.split_name）：称号单独收一条，官方译名取各服全名的后半（docs/276 §15）
+    for eid, e in ej["enemies"].items():
+        nm = str(e.get("name", "")) if isinstance(e, dict) else ""
+        if "，" in nm:
+            ens.append(item("enemy.%s.title" % eid, nm.split("，", 1)[1], "game/themes/deep_sea/data/enemies.json", eid + "/name(title)", "title"))
     # 图鉴机制行：11-18 起是 enemies.json 的 gallery 字段（docs/368 §1），上面 enemies.json 整体遍历时已按 enemy.<id>.gallery 抽出，键不变
     # 敌人 / Boss 脚本里的招式名、横幅、飘字（框架阶段再挂 tr 键）
     for p in sorted((ROOT / "game/scripts/enemies").rglob("*.gd")):
@@ -233,12 +238,15 @@ def extract():
 MODULES = {
     "ui": {"json": ["guide.json", "onboard.json", "credits.json", "balance.json", "boot_order.json", "boot_operator_order.json", "doctor.json"],
            "gd": ["scripts/*.gd", "scripts/screens/*.gd", "scripts/screens/settle/*.gd", "scripts/core/*.gd", "scripts/render/*.gd", "scripts/world/*.gd", "scripts/native/*.gd"],
-           "skip": ["screens/ak_mock.gd", "core/perf_report.gd", "core/loc.gd", "screens/perf_view.gd"]},
+           "skip": ["screens/ak_mock.gd", "core/perf_report.gd", "core/loc.gd", "screens/perf_view.gd",
+                    "screens/contract_data.gd", "screens/contract_screen.gd", "screens/contract_ui.gd", "core/contract.gd"]},   # 危机合约单列一个模块；contract_ui 的图标名、core/contract 的排行昵称（只在锁中文的 B站版出现）不翻
     "relics": {"json": ["relics.json", "relic_effects.json"], "gd": [], "skip": []},
     "events": {"json": ["waves.json", "events_v2.json"], "gd": [], "skip": []},
     "meta": {"json": ["meta_tree.json", "meta_roots.json", "cards.json", "medals.json", "synergy.json", "practice_squads.json"],
              "gd": [], "skip": []},
     "run": {"json": [], "gd": ["scripts/run/*.gd", "scripts/characters/**/*.gd", "scripts/allies/*.gd", "themes/*/mech/*.gd", "themes/*/mod/*.gd"], "skip": []},   # 主题包的机制 / 模块（docs/364、368）
+    # 危机合约（docs/276 §15）：fresh = 别的模块已经按原文键译过的（返回 / 技能 / 击杀……）不再收，沿用那份，免得同一原文两种译法
+    "contract": {"json": [], "gd": ["scripts/screens/contract_data.gd", "scripts/screens/contract_screen.gd"], "skip": [], "fresh": True},
 }
 # 只给代码 / 工具看的字段（中文也不翻）
 JSON_SKIP = {"src", "_doc", "requires", "conflicts", "id", "tex", "icon", "sfx", "script", "set", "lane", "pool"}
@@ -300,6 +308,12 @@ def extract_modules(g):
                     continue
                 for i, (ln, s) in enumerate(gd_strings(Path(p))):
                     items.append(item("%s.gd.%s.%03d" % (name, rel[:-3].replace("/", "."), i), s, "game/scripts/" + rel, "L%d" % ln, "gd"))
+        if spec.get("fresh"):
+            have = set()
+            for p in (ROOT / "game/l10n").glob("*.csv"):
+                if p.stem != name:
+                    have |= {r["keys"] for r in csv.DictReader(open(p, encoding="utf-8"))}
+            items = [it for it in items if it["zh"] not in have]
         for it in items:
             zh = it["zh"].strip()
             hit = PROVISIONAL.get(zh) and (PROVISIONAL[zh], "暂定（docs/276 §3.6）") or g.get(zh) or ex.get(zh)

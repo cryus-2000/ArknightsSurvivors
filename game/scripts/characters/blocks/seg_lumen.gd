@@ -667,7 +667,7 @@ static func _h3lm_shadow(o) -> void:
 	if _h3_tower_on(o):
 		var sp: Vector2 = _h3_tower_sprite_pos(o)
 		var tp: Vector2 = o.hw.lm.tower_pos
-		o.draw_spr("shadow", 1, 0, Vector2(sp.x, tp.y + 4.0), o.g.PX * (1.3 - 0.02 * (tp.y - sp.y - 8.0)))
+		o.draw_shadow(Vector2(sp.x, tp.y + 4.0), 1.3 - 0.02 * (tp.y - sp.y - 8.0))
 
 
 static func _h3lm_status(o) -> Array:

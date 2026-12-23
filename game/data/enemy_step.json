@@ -1,0 +1,9 @@
+{
+  "_doc": "走路帧条放一遍该走过多远（世界像素，docs/451 §3 第 8 项；render/step_sync = 1 时用，world.gd _step_frame）。只登记步子明显跟不上移速的：一步的长度从帧条里量（脚前后张开的宽度，两步一个循环）；收割者两种的 4 张其实是同一个循环放两遍，按两个身位算。漂的、游的、步子本来就对得上的不登记",
+  "e_reaper_move": 114,
+  "e_reaper_adv_move": 122,
+  "e_fractal_move": 50,
+  "e_mimic_move": 60,
+  "e_sami_caster_move": 62,
+  "e_sami_vinebox_move": 60
+}

@@ -24,6 +24,7 @@ const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读
 const BossPose = preload("res://scripts/render/boss_pose.gd")   # Boss 每招对应的原作动作取帧（docs/448 §9.3）
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const MagnetDraw = preload("res://scripts/render/magnet_draw.gd")   # 磁铁画法（docs/284 §2 A）
 const EnemyAtlas = preload("res://scripts/render/enemy_atlas.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")   # 预警填充层（docs/101 B2，原 boss_ai.draw_warns）
@@ -494,9 +495,32 @@ func _pk(k: String) -> void:
 	_pt = now
 
 
+## 世界里的提示字（docs/451 §2.3，render/world_text_hud，缺省 0 = 关）：画质中 / 高时世界层画在低分辨率画布上，12–13 号的字只剩六七个美术像素高，
+## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字糊成一团。开着时先记下来，由界面层按屏幕分辨率画
+## （screens/hud._draw_under，和伤害数字同一层）；关着、或没有低分辨率画布（画质低）时照旧直接画进世界层
+var fxu := false              # 特效统一（docs/451 §1，fx/unify；render/fx_unify.gd）：每帧开头读一次，各处画法看它
+var step_on := false          # 步子跟速度走（docs/451 §3 第 8 项，render/step_sync）：每帧开头读一次，_step_frame 用
+var wt_on := false
+var wtexts: Array = []             # [世界坐标（字框中点、基线）, 字, 字号, 颜色]，每帧重记
+
+func wtext(pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0, ow := 0) -> void:
+	if wt_on:
+		wtexts.append([pos + Vector2(maxf(w, 0.0) * 0.5, 0.0), s, size, col])
+	else:
+		UI.text(g.wcv, g.font, pos, s, size, col, align, w, ow)
+
+
 func draw_world() -> void:
 	bbv2.world_atlases.clear()
 	_pk("")
+	wtexts.clear()
+	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	FxU.on = fxu
+	if fxu and FxU._puff_tx == null:   # 雾团小图开局第一帧就读，不等第一次爆炸
+		FxU._puff_load()
+	step_on = Bal.v("render/step_sync", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
+	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）
 	if _lr_ab > 0 and Engine.get_process_frames() % _lr_ab == 0:
@@ -1129,7 +1153,7 @@ func _draw_warns_auras() -> void:
 	if not g.merchant.is_empty():
 		var mtx: Texture2D = g.tex.merchant
 		var big_m: bool = mtx != null and mtx.get_height() >= 40
-		g.vfx.spr("shadow", 1, 0, g.merchant.pos + Vector2(0, 18), Game.PX * (1.6 if big_m else 1.2))
+		g.vfx.shadow(g.merchant.pos + Vector2(0, 18), 1.6 if big_m else 1.2)
 		if big_m:
 			var mfr: int = int(g.t * 2.0) % 2
 			var mflip: bool = g.ppos.x < g.merchant.pos.x
@@ -1562,7 +1586,8 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 ## Boss 登场聚光、博士 / 敌人 / 干员 / 骑士的影子、干员脚下层；evr：ENTITY_MARGIN 视野矩形（排序层共用）
 func _draw_shadows(evr: Rect2) -> void:
 	g.boss_intro.draw_world()   # Boss 登场：脚下聚光圈 + 扩散环（合批；没有登场时直接返回）
-	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * 1.3)
+	var fine: bool = g.map.shadow_fine_now()   # docs/451 §2.1（render/shadow_fine）
+	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * (1.0 if fine else 1.3))
 	_pk("shd_pre")
 	g.squad.draw_auras()
 	_pk("shd_auras")
@@ -1573,6 +1598,18 @@ func _draw_shadows(evr: Rect2) -> void:
 		var dims := stx.get_size()
 		var src := Rect2(Vector2.ZERO, dims)
 		var doff: Vector2 = g.draw_off
+		if fine:
+			# 按体型从图集取一档，贴图一格 = 一个美术像素；同一张图，照旧一批画完
+			var atx: Texture2D = g.map.shadow_atlas
+			for e in ens:
+				var ep: Vector2 = e.pos
+				if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):
+					continue
+				var er: float = e.r
+				var sc: Array = g.map.shadow_cell(er * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0))
+				var sz: Vector2 = sc[1]
+				g.wcv.draw_texture_rect_region(atx, Rect2((ep + Vector2(0, roundf(er * 0.8)) + doff - sz * 0.5).round(), sz), sc[0])   # 和身体同一口径取整（frame_dst.dst），走动时影子不会相对身体抖一格
+			ens = []
 		for e in ens:
 			var ep: Vector2 = e.pos
 			if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):
@@ -1584,7 +1621,7 @@ func _draw_shadows(evr: Rect2) -> void:
 	_pk("shd_enemy")
 	g.squad.draw_shadows()
 	if g.knight.alive:
-		g.vfx.spr("shadow", 1, 0, g.knight.pos + Vector2(0, 18), Game.PX * 1.6)
+		g.vfx.shadow(g.knight.pos + Vector2(0, 18), 1.6)
 	_pk("shd_squad")
 	g.squad.draw_entities_floor()
 
@@ -2756,8 +2793,27 @@ func _dc_why(e: Dictionary) -> String:
 	return "burst"
 
 
+## 步子跟速度走（docs/451 §3 第 8 项，render/step_sync，缺省 0 = 关）：走路帧条原来只按原作动画的时长放，和怪跑多快无关，
+## 收割者这类快的看着是滑过来的。data/enemy_step.json 登记了「放一遍该走过多远」的几种，换图改按走过的距离推；
+## 只会比原来快、不会更慢，每秒最多放 STEP_MAX 遍（被击退 / 拉走的那一下不至于抖腿）。
+## e.step = [放到第几张, 上次的时刻, 上次的位置]：按差值累加，速度变了也不跳帧；两条画法共用，同一帧算两次结果一样
+const STEP_MAX := 2.5
+
+func _step_frame(e: Dictionary, frames: int, fps: float, t: float, stride: float) -> int:
+	var s = e.get("step")
+	if s == null:
+		s = [t * fps + e.id * 0.37, t, e.pos]
+		e["step"] = s
+	var dt: float = t - float(s[1])
+	if dt > 0.0:
+		s[0] = fposmod(float(s[0]) + clampf(e.pos.distance_to(s[2]) / stride * frames, dt * fps, dt * maxf(fps, STEP_MAX * frames)), frames)
+		s[1] = t
+		s[2] = e.pos
+	return int(s[0]) % frames
+
+
 ## 缓存内容：[0..7] 签名，[8] 贴图名，[9] 帧数，[10] 帧率，[11] 颜色，[12] 缩放（已除高清倍率），[13] 锚点，[14] 相对 e.pos 的偏移，
-## [15] 画不画描边，[16] 白剪影名，[17]–[21] 图集区域 / 受击姿态，[22] 举肢准备选帧，[23] 准备帧要不要换算到帧条真实帧数。每一项都按 _draw_enemy_full 里的同一段代码算（只保留能缓存的敌人会走到的分支）
+## [15] 画不画描边，[16] 白剪影名，[17]–[21] 图集区域 / 受击姿态，[22] 举肢准备选帧，[23] 准备帧要不要换算到帧条真实帧数，[24] 走路帧条放一遍走多远（_step_frame，0 = 照时间放）。每一项都按 _draw_enemy_full 里的同一段代码算（只保留能缓存的敌人会走到的分支）
 func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	var name: String = e.tex
 	if e.coma and e.tex_feign:
@@ -2814,7 +2870,7 @@ func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	else:
 		wname = ""
 	return [moving, e.stun > 0.0, e.coma, e.invuln, e.dormant, e.r, _dc_prep(e), _ol_sig(),
-		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap]
+		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name)]
 
 
 ## 缓存签名第 [6] 项：举肢准备态（atk_anim 的敌人在 prepare_range 内、还没蓄力 / 出手时换攻击帧条前两帧，_draw_enemy_full 同条件）
@@ -2857,6 +2913,8 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		frame = int((g.t - float(e.get("prepare_started", g.t))) * 3.0) % 2   # 举肢准备（_dc_prep）：和 _draw_enemy_full 同一选帧，再换算到帧条真实帧数
 		if c[23]:
 			frame = A.enemy_remap_frame(c[8], 4, frame)
+	elif step_on and c[24] > 0.0:
+		frame = _step_frame(e, frames, c[10], Fxr.react_t(g, e), c[24])
 	else:
 		frame = int(Fxr.react_t(g, e) * float(c[10]) + e.id * 0.37) % frames
 	var ra = c[17]
@@ -2884,9 +2942,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 	if e.air > 0.0:
 		var alk: Vector2 = Pxp.air_look(g, e)   # 影子与抬高：同 _draw_enemy_full（影子直接画，--dccheck 比对那次由原路径画一次）
 		if _rec == null:
-			g.wcv.draw_set_transform(e.pos + Vector2(0, e.r * 0.8), 0.0, Vector2(1.0, 0.45))
-			g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
-			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
 	if c[15]:
 		_espr_outline(body, frames, frame, bpos, sc, flip, _ol_col(e), anc, sq)
@@ -3275,6 +3331,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			if e.enraged:
 				fps *= float(D.ENEMIES.get(e.type, _NO_DEF).get("rage_move_fps_mult", 1.0))   # 收割者狂奔时腿更快（enemies.json）
 			frame = int(vt * fps + e.id * 0.37) % frames
+			if step_on and A.enemy_step(name) > 0.0:
+				frame = _step_frame(e, frames, fps, vt, A.enemy_step(name))
 			if e.has("sfx_mf"):
 				frame = int(e.sfx_mf) % frames   # 主题机制按走过的距离推的走路帧（萨米利刃 / 游荡者迈步，mech_fx._blade_gait 写，纯画面）
 	# 冲刺帧条（V9 骑士）：蓄力用前 2 帧，冲出去用后 2 帧
@@ -3341,6 +3399,11 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		pass
 	if e.get("under", false):
 		# 潜行中：只画地面波纹与影子
+		if fxu:   # 特效统一：硬边像素椭圆 + 断开的几段弧
+			PxShape.disc(g.wcv, e.pos + Vector2(0, 4), e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6), 0.45)
+			FxU.arcs(self, e.pos + Vector2(0, 4), e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), Color(0.7, 0.5, 1.0, 0.5), 0.45, int(e.id))
+			tb_flush()
+			return
 		g.wcv.draw_set_transform(e.pos + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
 		g.wcv.draw_circle(Vector2.ZERO, e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6))
 		g.wcv.draw_arc(Vector2.ZERO, e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), 0.0, TAU, 20, Color(0.7, 0.5, 1.0, 0.5), 2.0)
@@ -3370,13 +3433,21 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		g.vfx.sparks(e.pos, -e.get("dash_dir", Vector2.ZERO), Color(0.8, 0.9, 1.0), 1, 80.0)   # 骑士绕场巡猎只设 dash_t 不设 dash_dir（11-01 预览报错，整只骑士那帧画不出）
 	if e.get("nova_w", 0.0) > 0.0:
 		var nk: float = 1.0 - e.nova_w / 0.6
-		g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
+		if fxu:   # 特效统一：硬边雾团代替平涂圆片
+			FxU.puff(g.wcv, e.pos, e.r + 8.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.3 + 0.3 * nk), int(e.id))
+		else:
+			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
 	if e.get("gate_hold", false):
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
-		g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
-		g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
+		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
+			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
+			ring_b.flush(g.wcv)
+		else:
+			g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
+			g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
 		col = col.lerp(Color(1.8, 1.5, 0.9), 0.25)
 	if e.get("blast_w", 0.0) > 0.0:
 		# 壳海狂奔者自爆鼓胀：爆炸范围预警圈从小到大，本体胀大变亮
@@ -3533,9 +3604,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_sword_glint(e, bpos)
 	if e.get("air", 0.0) > 0.0:
 		var alk: Vector2 = Pxp.air_look(g, e)   # 转平面（docs/267）：安洁莉娜托起的敌人影子随高度缩小变淡、悬停时上下浮动 1 美术像素（只画；其余 (1, 0) 原样）
-		g.wcv.draw_set_transform(e.pos + Vector2(0, e.r * 0.8), 0.0, Vector2(1.0, 0.45))
-		g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * alk.x, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * alk.x)))
-		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
 	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
 	if snk > 0.0:
@@ -3553,7 +3622,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
 		var hb: float = _heartbeat(e)
 		sq *= 1.0 + 0.1 * hb
-		g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
+		if fxu:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
+			FxU.puff(g.wcv, e.pos, e.r * (1.3 + 0.5 * hb) * 1.25, Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb), int(e.id))
+		else:
+			g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
 		if not Cfg.outline and g.tex.has(name + "_white"):
 			_spr_outline(name, frames, frame, bpos, sc, flip, Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.8), anc, sq)
 	var srim = e.get("sfx_rim")   # 主题机制要求的本体描边（萨米意志震落跪地：金色描边 + 心跳 = 现在去打，themes/sami/mech/mech_fx._will_quake 写，纯画面）
@@ -3627,7 +3699,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		var wp: Vector2 = e.pos + Vector2(e.r * 0.8 + 6.0, -e.r - 4.0)
 		weak_marks.append([wp, wc])   # 弱点菱形攒到排序实体画完后一次合批（每只一个多边形会打断敌人贴图的合批，性能 9/30）
 		if e.boss:
-			UI.text(g.wcv, g.font, wp + Vector2(-20, 16), ("弱" + wk.substr(0, 1)) if wk != "双" else "双弱", 10, wc, HORIZONTAL_ALIGNMENT_CENTER, 40)
+			wtext(wp + Vector2(-20, 16), ("弱" + wk.substr(0, 1)) if wk != "双" else "双弱", 10, wc, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	# 精英血条与标识改到 HUD 层（hud.draw_elite_marks）：不受灯光压暗，也不受「怪物轮廓光」开关影响（docs/48 P1）
 	g.draw_off = Vector2.ZERO
 
@@ -4013,7 +4085,7 @@ func _stake_cap(w: Dictionary) -> void:
 	g.wcv.draw_line(c - d.orthogonal() * (w.wid + 10.0), c + d.orthogonal() * (w.wid + 10.0), Color(1.8, 1.5, 0.6, 0.8 + 0.2 * pk), 3.5)
 	g.wcv.draw_circle(c + Vector2(0, -26), 12.0, Color(0.05, 0.05, 0.08, 0.85))
 	g.wcv.draw_arc(c + Vector2(0, -26), 12.0, 0.0, TAU, 20, Color(1.8, 1.5, 0.6, 0.9), 1.5)
-	UI.text(g.wcv, g.font, c + Vector2(-12, -20), "破", 14, Color(1.0, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 24, 2)
+	wtext(c + Vector2(-12, -20), "破", 14, Color(1.0, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 24, 2)
 
 
 ## 长枪脱手（knight_boss 撞桩后的 5 秒大破绽上升沿）：一杆长枪从骑士手里旋转飞出，抛物线落到身后，落地冰屑
@@ -4193,6 +4265,7 @@ func _tide_trail(b: Dictionary) -> void:
 var weak_marks: Array = []      # 本帧敌人弱点菱形 [位置, 颜色]
 var _tbb := TriBatch.new()   # 无贴图图形批（docs/101 B4 ③：几何与次序照旧，存储 / 提交统一走 TriBatch）
 var _tbb_minw := _tbb_minw_init()
+var ring_b := TriBatch.new()   # 特效统一：Boss 护盾 / 装填的像素环（PxShape.ring_tb），画完当场提交，不和上面那批混
 
 func _tbb_minw_init() -> bool:
 	_tbb.min_w = 2.0 * Bal.v("render/fx_min_line", 1.0)   # 世界特效线宽下限 1 美术像素（docs/429 第 4 项；0 = 关）
@@ -4221,6 +4294,11 @@ func tb_ring2(c: Vector2, r0: float, r1: float, c0: Color, c1: Color, seg := 48)
 
 func tb_quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> void:
 	_tbb.quad(p0, p1, p2, p3, col)
+
+
+## 已经展开好的三角形整块平移着写进批（render/fx_unify.gd 的像素弧）
+func tb_solid(tri: PackedVector2Array, c: Vector2, col: Color) -> void:
+	_tbb.translated_solid(tri, c, col)
 
 
 func tb_line(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
@@ -4279,6 +4357,17 @@ func ground_y() -> float:
 	if _gy < 0.0:
 		_gy = float(load("res://scripts/run/combat.gd").get_script_constant_map().get("GROUND_Y", 1.0))
 	return _gy
+
+
+## 被托起的敌人留在地上的影子：k = 随高度缩小变淡的比例。影子开关（render/shadow_fine）开着时同样取对应大小的一档，不画平涂圆片
+func _air_shadow(e: Dictionary, k: float) -> void:
+	var p: Vector2 = e.pos + Vector2(0, e.r * 0.8)
+	if g.map.shadow_fine_now():
+		g.map.shadow_blit(g.wcv, p, e.r * 0.9 * k, 0.4 + 0.6 * k)
+		return
+	g.wcv.draw_set_transform(p, 0.0, Vector2(1.0, 0.45))
+	g.wcv.draw_circle(Vector2.ZERO, e.r * 0.9 * k, Color(0, 0, 0, 0.35 * (0.4 + 0.6 * k)))
+	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## V7 预警帧条（docs/13 §V7，docs/48 ⑥ 接入闲置素材）：圆形涟漪 64px（radius_px 30）/ 直线流动水纹 16px 平铺 / 终点漩涡 32px
@@ -4535,7 +4624,10 @@ func draw_warn_outlines(ground := false) -> void:
 					# ① 落点圈：内圈随结算时间长满，最后 0.12 秒整圈白闪
 					g.wcv.draw_arc(Vector2.ZERO, maxf(2.0, w.r * k), 0.0, TAU, 48, Color(1, 1, 1, (0.35 + 0.35 * k) * da), 1.5)
 					if w.dur - w.t < 0.12:
-						g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.35))
+						if fxu and not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
+							g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, Color(2.0, 2.0, 2.0, 0.9 * da), 4.0)   # 特效统一（docs/451 §1）：同一时刻边线变白加粗，不铺整片白圆片；接 telegraph_draw 落地后的边线闪光
+						else:
+							g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.35))
 				if lock_flash > 0.0:
 					g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.4 * lock_flash))
 				g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

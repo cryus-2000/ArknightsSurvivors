@@ -494,7 +494,7 @@ static func exec_shape(o, b: Dictionary, at: Vector2 = Vector2.INF) -> Array:
 	return hits
 
 
-## 数据里的 cue（docs/310 §4.3）：{shape, c "#rrggbb", rk 半径倍数（缺省 1）, r0k 起始半径倍数（缺省 0.3）, n, life}；位置 = 形状中心
+## 数据里的 cue（docs/310 §4.3）：{shape, c "#rrggbb", rk 半径倍数（缺省 1）, r0k 起始半径倍数（缺省 0.3）, n, life, zone 每跳重复的伤害区（特效统一开着时照画整圈）}；位置 = 形状中心
 static func cue_shape(o, cu: Dictionary, c: Vector2, r: float) -> void:
 	var d: Dictionary = cu.duplicate()
 	d["p"] = c

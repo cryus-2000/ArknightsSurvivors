@@ -683,7 +683,7 @@ static func sb_demo(o) -> void:
 static func _sb_demo_bless(o, st: Dictionary) -> void:
 	if bool(st.get("demo_bl", false)) or not OS.is_debug_build():
 		return
-	for a in OS.get_cmdline_user_args():
+	for a in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
 		if a.begins_with("--sbbless=") and float(o.g.t) >= float(a.substr(10)) and int(o.elite) >= 1:
 			st.demo_bl = true
 			st.bless = false

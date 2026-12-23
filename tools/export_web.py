@@ -498,6 +498,16 @@ def finish(a, tmp, out_dir, toy, commit, src):
     # 加载页语言（tools/web/boot_l10n.js）：最先跑，选好语言再画壳；Toy 包锁中文、不带外语字典
     boot_l10n = web_loader_l10n.boot_js(ROOT, toy)
     html = html.replace(MARK, "<script>\n%s</script>\n<script>\n%s</script>\n<style>\n%s</style>\n<script>\n%s</script>" % (boot_l10n, boot_err, css, js))
+    # 网页里不许出现能打字的地方（12-23 Toy 审核「未接入玩家输入内容检测 SDK」，docs/99）：index.js 在 patch_index_js 里查过，这里查壳和 GDScript 里拼的 JS
+    typed = [("index.html", engine_patch.text_inputs(html))]
+    for d, _, fs in os.walk(os.path.join(src, "game", "scripts")):
+        for f in fs:
+            if f.endswith(".gd"):
+                with open(os.path.join(d, f), encoding="utf-8") as fh:
+                    typed.append((f, engine_patch.text_inputs(fh.read())))
+    typed = [t for t in typed if t[1]]
+    if typed:
+        sys.exit("网页包里有能打字的地方，Toy 审核会退：%s（给玩家复制的文字用 core/web_text.gd）" % typed)
     with open(html_p, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(html)
     shutil.copy2(os.path.join(src, "game", "art", "ui", "title_deep", "logo_mark.png"), os.path.join(tmp, "loader_logo.png"))   # 启动加载页左上标志（loader.css）

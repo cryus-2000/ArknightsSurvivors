@@ -4317,6 +4317,9 @@ func _wt(nm: String) -> Texture2D:
 func _ground_shadow(p: Vector2, half_w: float, al := 1.0) -> void:
 	if sfx_flat:
 		return
+	if g.map.shadow_fine_now():   # docs/451 §2.1：按大小取一档，不把小图拉大两三倍
+		g.map.shadow_blit(g.wcv, p, half_w, al)
+		return
 	var stx: Texture2D = g.tex.get("shadow")
 	if stx == null:
 		return
@@ -10351,10 +10354,14 @@ func _collapse_hole(w, cv, p: Vector2, el: float, dur: float) -> void:
 		return
 	var gy: float = g.combat.GROUND_Y
 	w.tb_flush()
-	cv.draw_set_transform(p, 0.0, Vector2(1.0, gy))
-	cv.draw_circle(Vector2.ZERO, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8))
-	cv.draw_circle(Vector2.ZERO, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95))
-	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if w.fxu:   # 特效统一（docs/451 §1）：同样大小、同样颜色的硬边像素椭圆
+		w.PxShape.disc(cv, p, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8), gy)
+		w.PxShape.disc(cv, p, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95), gy)
+	else:
+		cv.draw_set_transform(p, 0.0, Vector2(1.0, gy))
+		cv.draw_circle(Vector2.ZERO, 46.0 * k, Color(0.1, 0.06, 0.16, 0.8))
+		cv.draw_circle(Vector2.ZERO, 30.0 * k, Color(0.03, 0.01, 0.06, 0.95))
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for arm in 3:
 		var prev := Vector2.INF
 		for i in 10:

@@ -3,6 +3,8 @@ extends RefCounted
 ## 面板 45° 像素阶梯切角、粗分隔条（≥ 3 屏幕像素一格）、像素三角危机等级条、像素图标与赛季徽章。
 ## 所有尺寸按「格」算：一格 = TUI.cell(c, 2) 个屏幕像素（1920×1080 下 3 像素），换回本地单位 = P(c)。
 const TUI = preload("res://scripts/screens/tide_ui.gd")
+const UI = preload("res://scripts/ui.gd")
+const Loc = preload("res://scripts/core/loc.gd")   # 本地化（docs/276 §15）
 
 const BG := Color8(18, 18, 20)          # 炭黑底 #121214
 const PANEL := Color8(28, 28, 32)       # 深灰面板 #1c1c20
@@ -167,6 +169,8 @@ static var _em_cache := {}
 ## art/ui/contract/emblem_<theme.emblem_tex>_<280|88|52>.png，一个贴图像素 = 一格；280 档自带字标组合（「潮汐」行动 #1 / TIDEWATER）。
 ## 换方案只替换这六张图；theme 没有 emblem_tex 或指定了 style 时退回下面的程序画法。
 const EMBLEM_TEX_DIR := "res://art/ui/contract/emblem_%s_%d.png"
+## 外文（docs/276 §15）：280 档贴图里「潮汐」行动 是画进去的中文字，跳过那一块，只取图形、#1、拉丁字标三块往中间收拢，不另出图。[源区域, 下移格数]
+const EMBLEM_LATIN := [[Rect2(0, 0, 140, 84), 14], [Rect2(118, 93, 16, 8), 4], [Rect2(0, 122, 140, 16), -13]]
 static var _em_tex := {}
 
 
@@ -189,7 +193,13 @@ static func emblem(ci: CanvasItem, c: Dictionary, center: Vector2, size: float, 
 		var tx := emblem_tex(theme, size)
 		if tx != null:
 			var sz := Vector2(tx.get_width(), tx.get_height()) * p
-			ci.draw_texture_rect(tx, Rect2(snap(c, center - sz * 0.5), sz), false, Color(1, 1, 1, alpha))
+			var o0 := snap(c, center - sz * 0.5)
+			if Loc.on() and tx.get_height() >= 140:
+				for q in EMBLEM_LATIN:
+					var src: Rect2 = q[0]
+					ci.draw_texture_rect_region(tx, Rect2(o0 + (src.position + Vector2(0, q[1])) * p, src.size * p), src, Color(1, 1, 1, alpha))
+				return
+			ci.draw_texture_rect(tx, Rect2(o0, sz), false, Color(1, 1, 1, alpha))
 			return
 	var W := int(round(size / p))
 	if W % 2 == 0:
@@ -306,19 +316,40 @@ static func _motif(motif: String, st: String, u: float, v: float) -> int:
 	return 0
 
 
-## 中文字：以 (x, 中线 y) 定位；align 0 左 / 1 中 / 2 右
-static func txt(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := 0) -> void:
+## 一行字：以 (x, 中线 y) 定位；align 0 左 / 1 中 / 2 右。s 是中文原文，在这里查译表（docs/276 §15），中文模式原样。
+## max_w > 0：外文太宽先缩字号（到 min_sz），再放不下截断加「…」；中文的格子本来就按原文定宽，不套这条
+static func txt(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := 0.0, min_sz := 10) -> void:
+	line(ci, font, pos, Loc.s(s), size, col, align, max_w, min_sz)
+
+
+static func txt_w(font: Font, s: String, size: int) -> float:
+	return line_w(font, Loc.s(s), size)
+
+
+## 已经是译文的一行（折好的行、拼好的句子、路径键查到的短名）：不再查表，免得日文汉字串又被当成原文查一次
+static func line(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := 0.0, min_sz := 10) -> void:
+	if max_w > 0.0 and Loc.on():
+		var f := UI._fit_line(font, s, size, max_w, min_sz)
+		s = f[0]
+		size = f[1]
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := pos.x - (w * 0.5 if align == 1 else (w if align == 2 else 0.0))
 	ci.draw_string(font, Vector2(x, pos.y + size * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
-static func txt_w(font: Font, s: String, size: int) -> float:
+static func line_w(font: Font, s: String, size: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
-## 红底按钮（切角）+ 白字 + 键名小牌
+## 键名小牌写什么（和别的界面同一规则，例 run_log_screen 的「返回结算」）：触屏没接手柄不画；用手柄时换成手柄键，没有对应键的（清空）不画；键盘照旧
+const PAD_KEY := {"ESC": "B", "ENTER": "A"}
+static func key_cap(key: String) -> String:
+	return Pad.hint(key, str(PAD_KEY.get(key, "")), "")
+
+
+## 红底按钮（切角）+ 白字 + 键名小牌（不画键名时字居中）
 static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: String, key: String, primary := true, size := 22) -> void:
+	key = key_cap(key)
 	panel(ci, c, r, 3, RED if primary else PANEL2, RED_HI if primary else PANEL3, 1)
 	var ky := r.position.y + r.size.y * 0.5
 	if key != "":
@@ -326,9 +357,9 @@ static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: Strin
 		var kr := Rect2(r.end.x - kw - 14.0, ky - 11.0, kw, 22.0)
 		panel(ci, c, kr, 0, RED if primary else PANEL2, Color(1, 1, 1, 0.75), 1)
 		txt(ci, font, kr.get_center(), key, 12, WHITE, 1)
-		txt(ci, font, Vector2(r.position.x + 22.0, ky), s, size, WHITE, 0)
+		txt(ci, font, Vector2(r.position.x + 22.0, ky), s, size, WHITE, 0, kr.position.x - r.position.x - 30.0)
 	else:
-		txt(ci, font, r.get_center(), s, size, WHITE, 1)
+		txt(ci, font, r.get_center(), s, size, WHITE, 1, r.size.x - 16.0)
 
 
 ## 分组得分六维雷达（条目板 / 结算 / 手机结算第一步共用一套）。用户 12-06 定方案 1（刻度雷达）并要求按常见雷达图样式：
@@ -336,8 +367,9 @@ static func button(ci: CanvasItem, c: Dictionary, font: Font, r: Rect2, s: Strin
 ##   得分面 = 半透明红填充 + 亮红描边 + 顶点小实心方点；每轴按「本轴得分 / 本轴满分」归一，满分落在最外圈；
 ##   轴端只写组名，数值小字跟在后面（「敌人 12/23」），不用数值牌。grow 0–1 = 由中心展开；alpha = 整体淡入。
 ## flat：平顶（左右各一轴、上下各两轴，竖向矮，手机结算第一步用）；缺省尖顶（上下各一轴）。
+## stack：数值放到组名下面一行（只和 flat 一起用；外文组名长，排一行会把手机上的雷达挤没，docs/276 §15）。
 const RADAR_RINGS := 4
-static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, flat := false) -> void:
+static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R: float, vals: Array, maxs: Array, labels: Array, grow := 1.0, alpha := 1.0, lab_size := 13, flat := false, stack := false) -> void:
 	var p := P(c)
 	var n := vals.size()
 	var dirs := []
@@ -396,6 +428,12 @@ static func radar(ci: CanvasItem, c: Dictionary, font: Font, center: Vector2, R:
 		else:
 			x0 = v.x + 10.0 if d.x > 0.0 else v.x - 10.0 - w
 			y = v.y
+		if stack:
+			var al := 0 if d.x > 0.0 else 2
+			var ax := v.x + signf(d.x) * (10.0 if absf(d.y) < 0.3 else 10.0 + lab_size * 0.4)   # 斜向四轴的字有一行落在图形变宽的一侧，多让一点
+			txt(ci, font, Vector2(ax, y - (vsz + 3) * 0.5), nm, lab_size, Color(WHITE if on else GREY, la), al)
+			txt(ci, font, Vector2(ax, y + (lab_size + 3) * 0.5), vs, vsz, Color(GREY if on else GREY2, la), al)
+			continue
 		txt(ci, font, Vector2(x0, y), nm, lab_size, Color(WHITE if on else GREY, la))
 		txt(ci, font, Vector2(x0 + nw + 5.0, y + (lab_size - vsz) * 0.3), vs, vsz, Color(GREY if on else GREY2, la))
 
@@ -411,7 +449,14 @@ static func radar_ext(font: Font, R: float, labels: Array, maxs: Array, lab_size
 
 
 ## 给定可用半宽 / 半高（含标签），反推最大的 R
-static func radar_fit(font: Font, half: Vector2, labels: Array, maxs: Array, lab_size := 13, flat := false) -> float:
+static func radar_fit(font: Font, half: Vector2, labels: Array, maxs: Array, lab_size := 13, flat := false, stack := false) -> float:
+	if stack:   # 平顶 + 数值另起一行：左右两轴（0 / 3）吃满宽，其余四轴只伸出半个 R；三行标签上下不相碰
+		var vsz := maxi(9, lab_size - 3)
+		var r := (half.y - (lab_size + vsz + 3) * 0.5) / 0.866
+		for i in labels.size():
+			var w := maxf(txt_w(font, str(labels[i]), lab_size), txt_w(font, "%d/%d" % [int(maxs[i]), int(maxs[i])], vsz))
+			r = minf(r, half.x - 10.0 - w if i % 3 == 0 else (half.x - 10.0 - lab_size * 0.4 - w) * 2.0)
+		return maxf(10.0, r)
 	var e0 := radar_ext(font, 0.0, labels, maxs, lab_size, flat)
 	if flat:
 		return maxf(10.0, minf(half.x - e0.x, (half.y - e0.y) / 0.866))

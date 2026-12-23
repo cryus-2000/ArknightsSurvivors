@@ -527,7 +527,7 @@ func _share_side(ci: CanvasItem) -> void:
 		_text_key(ci, fb.position.x + 16, fb.position.y + 10, ("相框：%s  ›" % fname) if Pad.touch_ui() else ("相框：%s  F" % fname), 16, HH.LIGHT, fb.size.x - 24.0)
 	var c := _share_close()
 	ci.draw_rect(c, Color(HH.DARK2, _fa))
-	_text_key(ci, c.position.x + 16, c.position.y + 10, "关闭" if Pad.touch_ui() else "关闭  Esc", 16, HH.LIGHT, c.size.x - 24.0)
+	_text_key(ci, c.position.x + 16, c.position.y + 10, UI.Loc.k("contract.close", "关闭") + ("" if Pad.touch_ui() else "  Esc"), 16, HH.LIGHT, c.size.x - 24.0)   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键（docs/276 §16）
 
 
 func _set_hover(id: String) -> void:

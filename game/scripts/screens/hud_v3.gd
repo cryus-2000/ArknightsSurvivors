@@ -138,7 +138,7 @@ func _tick() -> void:
 	var last: float = maxf(maxf(maxf(_hit_t, _down_t), maxf(_dash_t, _mode_t)), _slot_t)
 	if hot or g.t - last < Bal.v("ui/console_hold", 2.5):
 		_active_t = g.t
-	var want: float = 1.0 if g.t - _active_t < 0.05 else Bal.v("ui/console_idle", 0.45)
+	var want: float = 1.0 if g.t - _active_t < 0.05 else (Bal.v("ui/console_idle_bright", 0.85) if h.bright_ground() else Bal.v("ui/console_idle", 0.45))
 	_alpha = move_toward(_alpha, want, 0.05 if want < _alpha else 0.25)   # 变淡慢（约 1 秒）、提亮快
 
 
@@ -182,7 +182,17 @@ func _console(vs: Vector2) -> void:
 	# 底部渐变：只托字，不是底板
 	var gh: float = 66.0 * s
 	var cols := PackedColorArray([Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.62), Color(0.016, 0.024, 0.031, 0.62)])
-	g.hud.draw_polygon(PackedVector2Array([Vector2(cx - ext - 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y), Vector2(cx - ext - 60.0, vs.y)]), cols)
+	if h.bright_ground():   # 雪地：上沿早一点进深色，两头渐隐，不留竖直硬边
+		var kc := Color(0.03, 0.06, 0.1, 0.74)
+		var z := Color(kc, 0.0)
+		var xs := [cx - ext - 90.0, cx - ext + 40.0, cx + ext - 40.0, cx + ext + 90.0]
+		var yt: float = vs.y - gh * 1.12
+		var ym: float = vs.y - gh * 0.62
+		for q in [[xs[0], xs[1], yt, ym, z, z, kc, z], [xs[1], xs[2], yt, ym, z, z, kc, kc], [xs[2], xs[3], yt, ym, z, z, z, kc],
+				[xs[0], xs[1], ym, vs.y, z, kc, kc, z], [xs[1], xs[2], ym, vs.y, kc, kc, kc, kc], [xs[2], xs[3], ym, vs.y, kc, z, z, kc]]:
+			g.hud.draw_polygon(PackedVector2Array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]), PackedColorArray([q[4], q[5], q[6], q[7]]))
+	else:
+		g.hud.draw_polygon(PackedVector2Array([Vector2(cx - ext - 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y), Vector2(cx - ext - 60.0, vs.y)]), cols)
 	var pt := Time.get_ticks_usec() if g.prof_on else 0   # --prof：指挥台三块细分（hc_leader / hc_left / hc_right）
 	_leader(Vector2(cx, by), r, RR, base, s)
 	if g.prof_on:
