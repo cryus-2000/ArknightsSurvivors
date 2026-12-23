@@ -392,6 +392,8 @@ def vine(i, outline):
     k = [0.9, 0.7, 1.0][th]
     wob = (0.7 if var == 0 else -0.9) * k
     knot = (0.8 if var == 0 else -0.5) * k
+    if d % 4 == 0:      # 正横、正竖的：上面那两组数在受光那边正好抵掉，边成了一条尺子画的直线；换成两边都拱、往光那边拱
+        wob, knot = ((0.1, 1.0) if var == 0 else (-1.2, 0.0))
     if outline:
         a, _, _ = seg_mat(X, Y, p, q, VR[th] + 1.05, VR[th] + 1.05, wob, knot)
         return vote(np.where(a, 1, 0), w, h, [INK], 0.45, edge=None)
@@ -630,8 +632,8 @@ def crys(i):
     gy, bx = h - 6.0, w / 2
     for x, a, l, r in [[(-6, -36, 14, 2.8), (6.5, 32, 15, 3.0), (-1, -9, 24, 3.9)], [(-6.5, -28, 18, 3.2), (2.5, 9, 25, 3.8), (8, 44, 11, 2.4)],
                        [(6, 24, 20, 3.4), (-2.5, -13, 23, 3.8), (-9, -46, 11, 2.4)], [(0.5, 5, 25, 4.0), (-7, -26, 15, 2.9)]][i]:
-        crystal(m, X, Y, bx + x, gy, math.radians(a), l, r)
-    return over(vote(m, w, h, CRYS, 0.42, edge=INK, weight=[1, 1, 1, 1, 1.2]), mound(w, h, bx, gy + 1.0, 11.5, 4.6, 213 + 5 * i))
+        crystal(m, X, Y, bx + 0.8 * x, gy, math.radians(0.72 * a), l, r)      # 两边的不往外撇太开：升到一半时脚要还在雪堆里
+    return over(vote(m, w, h, CRYS, 0.42, edge=INK, weight=[1, 1, 1, 1, 1.2]), mound(w, h, bx, gy + 1.0, 14.0, 4.6, 213 + 5 * i))
 
 
 def root(i):
@@ -699,7 +701,7 @@ def stick(i):
 def heap_c(i):
     """冰刺簇脚下那堆雪，单独一件：冰刺升降的时候压在切口前头。和 crys 里的一模一样"""
     w, h = CELLS["crys"][2:4]
-    return mound(w, h, w / 2, h - 5.0, 11.5, 4.6, 213 + 5 * i)[h - CELLS["heap_c"][3]:]
+    return mound(w, h, w / 2, h - 5.0, 14.0, 4.6, 213 + 5 * i)[h - CELLS["heap_c"][3]:]
 
 
 def heap_p(i):
