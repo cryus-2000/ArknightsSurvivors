@@ -57,12 +57,39 @@ MAX_PROCS = _max_procs()
 _LOCK = os.path.join(common_root(), "build", ".godot_launch.lock")
 
 
+def _win_procs():
+    """全机进程名（小写）。直接取系统进程快照，几毫秒；原来每半秒叫一次 tasklist，它走 WMI，整机满载时一次要几十秒，排队的录制和快检跟着卡住"""
+    import ctypes
+    from ctypes import wintypes as wt
+
+    class Entry(ctypes.Structure):
+        _fields_ = [("dwSize", wt.DWORD), ("cntUsage", wt.DWORD), ("pid", wt.DWORD), ("heap", ctypes.c_size_t), ("module", wt.DWORD),
+                    ("threads", wt.DWORD), ("ppid", wt.DWORD), ("pri", wt.LONG), ("flags", wt.DWORD), ("exe", wt.WCHAR * 260)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateToolhelp32Snapshot.argtypes, k.CreateToolhelp32Snapshot.restype = [wt.DWORD, wt.DWORD], wt.HANDLE
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [wt.HANDLE, ctypes.POINTER(Entry)]
+    k.CloseHandle.argtypes = [wt.HANDLE]
+    h = k.CreateToolhelp32Snapshot(2, 0)
+    if h is None or h == wt.HANDLE(-1).value:
+        raise OSError("取不到进程快照")
+    names = []
+    try:
+        e = Entry()
+        e.dwSize = ctypes.sizeof(Entry)
+        ok = k.Process32FirstW(h, ctypes.byref(e))
+        while ok:
+            names.append(e.exe.lower())
+            ok = k.Process32NextW(h, ctypes.byref(e))
+    finally:
+        k.CloseHandle(h)
+    return names
+
+
 def count_godot():
     """正在运行的 Godot 进程数（Windows 上 _console 包装进程与真正的进程各算一边，取大的那个）"""
     try:
         if os.name == "nt":
-            out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True).stdout.decode("mbcs", "replace")
-            names = [l.split(",")[0].strip('"').lower() for l in out.splitlines() if l.lower().startswith('"godot')]
+            names = [n for n in _win_procs() if n.startswith("godot")]
             con = sum(1 for n in names if "_console" in n)
             return max(con, len(names) - con)
         out = subprocess.run(["ps", "-A", "-o", "comm="], capture_output=True, text=True).stdout
