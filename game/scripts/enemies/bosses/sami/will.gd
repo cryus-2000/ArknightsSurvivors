@@ -79,13 +79,76 @@ func _body_tick(e: Dictionary, brk: bool) -> void:
 		return
 	var u: float = float(e.get("br_end", 0.0)) - g.t
 	if act_i(e) < 3 and not brk and not e.get("br_storm", true) and u > 0.0 and u <= 1.0 and float(e.get("br_told", -1.0)) != float(e.br_end):
+		if Bal.v("boss/will_slot", 0.0) > 0.0:
+			if u < 0.4 or g.t < float(e.get("strike_end", 0.0)) + 0.2:
+				return
+			e["strike_end"] = float(e.br_end)
 		e["br_told"] = e.br_end
 		_body(e, u, "surge", 0.3)
+	if Bal.v("boss/will_slot", 0.0) > 0.0:
+		return
 	var c: float = float(e.get("call_t", 0.0)) - g.t
 	if act_i(e) >= 2 and c > 0.0 and c <= 1.0 and float(e.get("call_told", -1.0)) != float(e.call_t):
 		e["call_told"] = e.call_t
 		if _body_free(e):
 			_body(e, c, "surge", 0.5)
+
+
+## ---- 召唤、注视、叹息排队出手（12-23 用户定，docs/448 §11.10）：这三样不走选招，原来到点就放，常和正在打的招撞在一起，身体只能做一个动作。
+## 现在等手上这一招打出去 OWN_GAP 秒再起手，从到点到打出来这段不挑新招
+const OWN_GAP := 0.4
+## 每招从出手到最后一下打出来要几秒（没写的 0.8）
+const STRIKE := {"冰凌连落": 2.0, "雪震": 2.3, "冰凌林": 1.6, "暴风雪": 1.0, "鹿角": 1.4, "冰峰": 0.9, "雪崩": 2.2, "冰河": 1.2, "冰凌列落": 3.2, "崩落": 1.0}
+const CALL_WIND := 1.0
+
+
+func cast(e: Dictionary, m: Array, dir: Vector2, dist: float) -> float:
+	var busy: float = super(e, m, dir, dist)
+	if busy >= 0.0:
+		e["strike_end"] = g.t + float(STRIKE.get(str(m[0]), 0.8))
+	return busy
+
+
+## f(e) 返回从起手到打出来几秒；delay 秒后到点，先到点的先放
+func _own(e: Dictionary, f: Callable, delay := 0.0) -> void:
+	if not e.has("own_q"):
+		e["own_q"] = []
+	e.own_q.append([g.t + delay, f])
+	e.own_q.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+
+
+func _own_tick(e: Dictionary) -> void:
+	if Bal.v("boss/will_slot", 0.0) <= 0.0 or e.get("coma", false):
+		return
+	if act_i(e) >= 2:
+		if not e.has("call_t"):
+			e["call_t"] = g.t + CALL_WIND
+		if g.t >= float(e.call_t) - CALL_WIND:
+			e.call_t = float(e.call_t) + 20.0
+			_own(e, _call)
+	var q: Array = e.get("own_q", [])
+	if q.is_empty() or g.t < float(q[0][0]):
+		return
+	if g.t < float(e.get("strike_end", 0.0)) + OWN_GAP:
+		e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 0.1)   # 轮到它了：等着，不挑新招
+		return
+	var it: Array = q.pop_front()
+	var dur: float = float((it[1] as Callable).call(e))
+	if OS.has_environment("WILL_LOG"):
+		print("OWN t=%.2f late=%.2f dur=%.1f act=%d %s" % [g.t, g.t - float(it[0]), dur, act_i(e), (it[1] as Callable).get_method()])
+	e["strike_end"] = g.t + dur
+	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + dur + OWN_GAP)
+
+
+func _call(e: Dictionary) -> float:
+	_body(e, CALL_WIND, "surge", 0.5)
+	later(e, CALL_WIND, func(): _call_in(e))
+	return CALL_WIND
+
+
+func _call_in(e: Dictionary) -> void:
+	var n: int = int(Bal.v("boss/will_call", 0.0))
+	summon(e, "uterer2" if n > 0 else "husk", n if n > 0 else 4, 160.0, center(e))
 
 
 func _ar(e: Dictionary) -> float:
@@ -146,10 +209,14 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	# 每幕开头 / 过卡点：本体阴影南压
 	if act_i(e) != int(e.get("press_act", -1)):
 		e.press_act = act_i(e)
-		later(e, 0.9, func(): _press(e))
-	if act_i(e) >= 2 and g.t >= float(e.get("call_t", 0.0)):
+		if Bal.v("boss/will_slot", 0.0) > 0.0:
+			_own(e, _press, 0.9)
+		else:
+			later(e, 0.9, func(): _press(e))
+	if Bal.v("boss/will_slot", 0.0) <= 0.0 and act_i(e) >= 2 and g.t >= float(e.get("call_t", 0.0)):
 		e.call_t = g.t + 20.0
-		summon(e, "husk", 4, 160.0, c)
+		_call_in(e)
+	_own_tick(e)
 	_body_tick(e, brk)
 	_root_tick(e)
 	_tick_surge(e)
@@ -162,9 +229,13 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	if act_i(e) >= 3 and not e.get("fell", false):
 		e.fell = true
 		_fall(e)
+		e["strike_end"] = g.t + 1.0
 	if not e.get("sighed", false) and e.hp <= e.maxhp * 0.03 and act_i(e) >= 3:
 		e.sighed = true
-		_sigh(e)
+		if Bal.v("boss/will_slot", 0.0) > 0.0:
+			_own(e, _sigh, -99.0)
+		else:
+			_sigh(e)
 	if brk:
 		return   # 破绽窗口里不出新招（已排好的冰凌照落）
 	if not _storm(e):
@@ -387,12 +458,13 @@ func _collapse_tree(e: Dictionary, t: Dictionary) -> void:
 
 
 ## ---- 本体压迫：往南一道，长 1.21 倍场地半径、半宽 120（预警 1.2），里头 10%；boss/will_canon 开着时画成目光（注视）
-func _press(e: Dictionary) -> void:
+func _press(e: Dictionary) -> float:
 	var ln: float = _ar(e) * 0.55 + _ar(e) * 0.66
-	var free: bool = _body_free(e) and act_i(e) < 3
+	var free: bool = Bal.v("boss/will_slot", 0.0) > 0.0 or _body_free(e) and act_i(e) < 3
 	w_line(e, PI * 0.5, ln, 120.0, 1.2, 0.10, "", {"track": 0.0, "lock": false, "skin": "mc_line", "wk": "gaze"})
 	if free:
 		_body(e, 1.2, "sigh")
+	return 1.2
 
 
 ## ---- 一幕
@@ -959,10 +1031,13 @@ func _m_sigh(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## 叹息（最后 3%）：全场冰凌一次性齐落（2.5 秒），只留银凇原址那几列不落
-func _sigh(e: Dictionary) -> void:
+func _sigh(e: Dictionary) -> float:
 	e.move_name = "叹息"
 	e.move_t = g.t
 	_body(e, 2.5, "sigh", 0.6)
+	if OS.has_environment("WILL_LOG"):
+		print("OWN SIGH t=%.2f" % g.t)
+		later(e, 2.55, func(): print("OWN SIGHLAND t=%.2f" % g.t))
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)
 	var x: float = c.x - ar
@@ -977,6 +1052,7 @@ func _sigh(e: Dictionary) -> void:
 				w_circle(e, Vector2(x, y), COL_W * 0.5, 2.5, 0.30, "", {"skin": "ice_lance", "lock": false})
 				y += COL_W
 		x += COL_W
+	return 2.5
 
 
 func draw(e: Dictionary, cv) -> void:
