@@ -71,8 +71,8 @@ def strips():
             sp("pil_r%d_e%d" % (R, t), lambda kk, R=R, t=t: A.pillar_up(R, t, kk), A.n_pillar(R))
     for R in A.S2_R:
         sp("dome_r%d" % R, lambda kk, R=R: A.dome_up(R, kk), A.n_dome(R))
-        out["st_r%d_e1" % R] = (A.star_gd(R), False)
-        out["st_r%d_e2" % R] = (A.star_gd(R, flames=True), False)
+        out["st_r%d_e1" % R] = (A.blast_gd(R), False)
+        out["st_r%d_e2" % R] = (A.blast_gd(R, flames=True), False)
     for R in A.S3_R:
         sp("dawn_r%d" % R, lambda kk, R=R: A.dawn_up(R, kk), A.n_dawn(R))
         sp("dawn2_r%d" % R, lambda kk, R=R: A.dawn2_up(R, kk), A.n_dawn(R))   # 11-07 照原作（fx/wd_dawn_v 1）

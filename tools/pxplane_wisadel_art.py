@@ -413,51 +413,9 @@ def bracket_px(r, beat):
 
 # ================================================================ S2 饱和复仇：贴地扁爆（立起，矮）+ 放射焦星（贴地）
 
-def star_gd(R, flames=False):
-    """放射焦星：8–10 道黑色放射焦痕（从 0.25R 到 1.0R，越外越细），第 0–1 拍道缝里暗金；flames = 精二：焦痕上留 5 簇小地火（跳 9 拍）"""
-    seed = 191 + R
-    n = 8 + R // 20
-    frames = []
-    nf = 6 if not flames else 10
-    for f in range(nf):
-        b = Buf()
-        for k in range(n):
-            a = k * math.tau / n + (hf(k, 1, seed) - 0.5) * 0.4
-            r0, r1 = R * 0.22, R * (0.8 + 0.18 * hf(k, 2, seed))
-            s = r0
-            while s < r1:
-                u = (s - r0) / (r1 - r0)
-                w = max(0, int(round(2.2 * (1.0 - u))))
-                x, y = gpt(s, a)
-                for dw in range(-w, w + 1):
-                    nx, ny = -math.sin(a) * dw, math.cos(a) * dw * SQ
-                    b.put(x + nx, y + ny, SCORCH[0] if abs(dw) < w else SCORCH[1])
-                if f <= 1 and u < 0.6:
-                    b.put(x, y, FIRE[3] if f == 0 else FIRE[5])
-                s += 1.0
-        for i in range(int(R * 0.9)):
-            a = hf(i, 3, seed) * math.tau
-            x, y = gpt(R * 0.25 * math.sqrt(hf(i, 4, seed)), a)
-            b.put_if_empty(x, y, SCORCH[0])
-        if flames and f >= 1:
-            for j in range(5):
-                a = j * math.tau / 5 + 0.3
-                x, y = gpt(R * (0.45 + 0.25 * hf(j, 5, seed)), a)
-                L = [0, 5, 6, 4, 5, 3, 4, 2, 3, 1][f] + (j % 2)
-                if f >= 8:
-                    L = max(0, L - 1)
-                for s in range(L):
-                    c = FIRE[1] if s == 0 else (FIRE[2] if s < L * 0.5 else FIRE[4])
-                    b.put(x + ((s + f + j) % 3 == 0), y - s, c)
-                    if s < L * 0.4:
-                        b.put(x + 1, y - s, FIRE[3])
-        frames.append(b)
-    return frames
-
-
 def blast_gd(R, flames=False):
-    """星形焦痕的替换样张（docs/450 §3，未接烘焙，等用户点头）：中间一块边缘参差的焦斑，外面甩 6 束长短悬殊、会拐弯、断成几截的焦痕，
-    束尾带飞溅碎斑；第 0–1 拍束里暗金。帧数、精二 5 簇余火同 star_gd，余火落在焦斑里"""
+    """不规则焦痕（docs/450 §3，12-23 用户点头，换掉十道放射线的 star_gd）：中间一块边缘参差的焦斑，外面甩 6 束长短悬殊、会拐弯、断成几截的焦痕，
+    束尾带飞溅碎斑；第 0–1 拍束里暗金。帧数、精二 5 簇余火和原来一样，余火落在焦斑里"""
     seed = 191 + R
     rc = R * 0.4
     n = 6

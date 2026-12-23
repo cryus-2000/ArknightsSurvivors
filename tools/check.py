@@ -980,7 +980,12 @@ def logic_entries(game=GAME):
                 e[path] = b
             elif path.lower().endswith(".png") and path.startswith(rel + "/art/"):   # 同 scope_hashes：game/art 贴图按尺寸
                 e[path] = _png_size(path)
+        # 没进仓库的素材不算（协调人主目录里放着 Suno 配乐，12-23 因此误报「金样过期」）
+        inc = subprocess.run(["git", "ls-files", "-z", "--", "art/incoming"], cwd=ROOT, capture_output=True).stdout.decode("utf-8", "replace")
+        tracked = set(inc.split("\0"))
         for path, b in _blobs("art/incoming").items():
+            if path not in tracked:
+                continue
             low = path.lower()
             if low.endswith(".png"):
                 e[path] = _png_size(path)
@@ -1247,7 +1252,7 @@ SCENE_REGRESSIONS = {
     "final_boss_tells": ("最终 Boss 预警不退回通用画法（docs/215 §5）", "final_boss_tells_test", r"FINAL BOSS TELLS failures=0", []),
     "paranoia_combos": ("偏执泡影连携攻势：连段轮换、打断、转幕、复现", "paranoia_combos_test", r"PARANOIA COMBOS failures=0", []),
     "izumik_card": ("伊祖米克连携、弹幕与拦截通道", "izumik_card_test", r"IZUMIK CARD failures=0", []),
-    "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1；开关 render/bullet_true_r 开着时，点头改缺省后去掉这个参数）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10", "--bal=render/bullet_true_r=1"]),
+    "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10"]),
     "mid_boss": ("塑路者 / 接潮组弹幕与连段（docs/170）", "mid_boss_test", r"MID BOSS failures=0", []),
     "final_boss_materials": ("Boss 实体材质与安全区", "final_boss_materials_test", r"FINAL BOSS MATERIALS failures=0", []),
     "final_boss_animation": ("Boss 原生动作与发射时刻", "final_boss_animation_test", r"FINAL BOSS ANIMATION failures=0", []),

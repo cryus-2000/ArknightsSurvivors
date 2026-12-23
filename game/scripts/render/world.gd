@@ -515,6 +515,8 @@ func draw_world() -> void:
 	wtexts.clear()
 	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	FxU.on = fxu
+	if fxu and FxU._puff_tx == null:   # 雾团小图开局第一帧就读，不等第一次爆炸
+		FxU._puff_load()
 	step_on = Bal.v("render/step_sync", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
 	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
