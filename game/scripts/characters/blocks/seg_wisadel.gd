@@ -1177,6 +1177,14 @@ static func h4wd_draw_back(o) -> void:
 	_h4wd_draw_souls(o)
 
 
+## 魂灵之影身后的红光：平涂圆片；特效统一（docs/451 §1，fx/unify）开着时换成硬边小雾团
+static func _soul_halo(g, cv, p: Vector2, i: int) -> void:
+	if g.world.fxu:
+		load("res://scripts/render/fx_unify.gd").puff(cv, p, 20.0, Color(1.0, 0.06, 0.12, 0.3 + 0.06 * sin(g.t * 6.0)), i)
+	else:
+		cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+
+
 static func _h4wd_draw_souls(o) -> void:
 	var g = o.g
 	var cv = o.cv
@@ -1186,7 +1194,7 @@ static func _h4wd_draw_souls(o) -> void:
 		var p: Vector2 = s.p
 		var native := _h4_soul_native(o, i, s)
 		if o._fx_tex("fx_wisadel_soul") != null:
-			cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+			_soul_halo(g, cv, p, i)
 			if str(s.st) == "go":
 				var tg = s.tgt
 				var fl: bool = tg != null and not tg.dead and tg.pos.x < p.x
@@ -1204,7 +1212,7 @@ static func _h4wd_draw_souls(o) -> void:
 		for q in 5:
 			tail.append(p + Vector2(sin(g.t * 5.0 + q * 0.9) * (1.0 + q), 8.0 + q * 4.0))
 		cv.draw_polyline(tail, Color(0.08, 0.03, 0.05, 0.7), 5.0)
-		cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+		_soul_halo(g, cv, p, i)
 		_h4_shade_body(o, p, 9.5, 0.95)
 
 

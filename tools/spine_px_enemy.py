@@ -48,17 +48,19 @@ BLADE_WALK = {"mode": "move_attack", "legs": {"L": ["Thigh_L", "Calf_L", "Foot_L
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
+# 五种杂兵（husk / drone / snsbr ×1.5，caster / snmage ×1.25）12-23 起 scale、canvas 也按 12-01 的放大倍数重渲、走路 4 → 8 张（docs/451 §5.6），
+# enemy_pixels.json 的 scale 回到 1.0：屏幕上一样大，1 美术像素 = 1 格同地面和干员
 # 中期 Boss（萨米 waves_full.json mid_pool：利刃 / 游荡者 / 雪祀 / 空洞雪祀 / 藤蔓 / 古老藤蔓）11-25 起 scale、canvas 已乘 1.35（docs/399 §11 方案 A）：
 # 体型靠多画像素变大，运行时 render/mid_boss_scale_<id> = 1.0 不再放大像素格
 ENEMIES = {
-    "husk": {"src": "sami_shell", "name": "染污躯壳", "tier": "normal", "scale": 0.141, "canvas": 192,
-             "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 4, 2.0), "rush": A("Run", 4, 0.6667),
+    "husk": {"src": "sami_shell", "name": "染污躯壳", "tier": "normal", "scale": 0.2115, "canvas": 288,
+             "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 8, 1.0), "rush": A("Run", 4, 0.6667),   # Move 轨 2 秒里是同一个 1 秒循环放两遍，只取一遍
                       "attack": A("Attack", 6, 1.1667, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "drone": {"src": "sami_drone", "name": "坍缩构造体", "tier": "normal", "scale": 0.197, "canvas": 192, "post": "post_drone",
+    "drone": {"src": "sami_drone", "name": "坍缩构造体", "tier": "normal", "scale": 0.2955, "canvas": 288, "post": "post_drone", "hover": 40,   # 飞行单位离地 40（用户 11-30，docs/spec/art.md §1）；倒下那条不抬
               "acts": {"idle": A("Idle", 1, 0, at=0.0), "move": A("Move", 1, 0, at=0.0), "attack": A("Attack", 1, 0, at=0.0),
                        "death": A("Die", 6, 0.5, False), "wound": A("Die", 1, 0, at=0.05)}},
-    "caster": {"src": "sami_caster", "name": "歪曲施法者", "tier": "normal", "scale": 0.151, "canvas": 192,
-               "acts": {"idle": A("Idle", 4, 2.0), "move": A("Move", 4, 2.0), "rush": A("Run", 4, 0.6667),
+    "caster": {"src": "sami_caster", "name": "歪曲施法者", "tier": "normal", "scale": 0.18875, "canvas": 240,
+               "acts": {"idle": A("Idle", 4, 2.0), "move": A("Move", 8, 2.0), "rush": A("Run", 4, 0.6667),
                         "attack": A("Attack", 6, 1.6667, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "icebug": {"src": "snslime_a", "name": "冰爆源石虫·α", "tier": "normal", "scale": 0.166, "canvas": 192,
                "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 4, 1.0), "attack": A("Attack", 6, 2.5, False),
@@ -98,14 +100,14 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 4, 2.6667), "move": A("Move_Loop", 4, 0.6), "attack": A("Attack", 6, 1.0, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "frostd": {"src": "frost_drone", "name": "寒霜", "tier": "elite", "scale": 0.159, "canvas": 256,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move_Loop", 6, 2.0), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "snsbr": {"src": "snow_sbr", "name": "雪怪小队", "tier": "normal", "scale": 0.137, "canvas": 192,
-        "acts": {"idle": A("Idle", 4, 1.0), "move": A("Run_Loop", 4, 0.8), "attack": A("Attack", 6, 1.0, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
+    "snsbr": {"src": "snow_sbr", "name": "雪怪小队", "tier": "normal", "scale": 0.2055, "canvas": 288,
+        "acts": {"idle": A("Idle", 4, 1.0), "move": A("Run_Loop", 8, 0.8), "attack": A("Attack", 6, 1.0, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "icechisel": {"src": "snow_icechisel", "name": "雪怪小队凿冰人", "tier": "elite", "scale": 0.183, "canvas": 256,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 1.2), "attack": A("Attack", 8, 3.0, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "mhshep": {"src": "mh_shep", "name": "角兽", "tier": "normal", "scale": 0.185, "canvas": 192,
         "acts": {"idle": A("Idle", 4, 9.3333), "move": A("Move", 4, 1.2667), "attack": A("Attack", 6, 0.8, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "snmage": {"src": "snow_mage", "name": "雪怪术师组长", "tier": "normal", "scale": 0.151, "canvas": 192,
-        "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 4, 1.3333), "attack": A("Attack", 6, 1.1667, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
+    "snmage": {"src": "snow_mage", "name": "雪怪术师组长", "tier": "normal", "scale": 0.18875, "canvas": 240,
+        "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 8, 1.3333), "attack": A("Attack", 6, 1.1667, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "rockback": {"src": "mh_rockback", "name": "坚岩冠兽", "tier": "high", "scale": 0.177, "canvas": 256,
         "acts": {"idle": A("Idle", 4, 1.6667), "move": A("Move", 4, 1.6667), "attack": A("Attack", 6, 1.3333, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "uamord": {"src": "ursus_amord", "name": "乌萨斯高级着铠术师", "tier": "elite", "scale": 0.202, "canvas": 256,
@@ -291,11 +293,14 @@ def post_drone(outs, w, h):
     这里按图鉴头像手补进帧条（本体中心）；原作 Die 轨是整体渐隐，二值透明后整段消失，死亡帧改为：光核爆亮 → 本体按点溶解、光核收缩"""
     import math
     K, W, L, P = (11, 8, 32), (244, 240, 255), (201, 184, 242), (233, 163, 184)
+    BIG = ENEMIES["drone"]["scale"] / 0.197   # 光核跟着本体放大（下面的尺寸是按 0.197 画的）
 
     def core(im, cx, cy, d, r=1.0):
         """d = 密度（2 = @2x，1 = @1x），r = 大小倍数（死亡时收缩）"""
         px = im.load()
-        R = 8 * d // 2
+        small = r <= 0.15
+        r *= BIG
+        R = math.ceil(8 * max(1.0, BIG)) * d // 2
         for dy in range(-R, R + 1):
             for dx in range(-R, R + 1):
                 x, y = cx + dx, cy + dy
@@ -314,7 +319,7 @@ def post_drone(outs, w, h):
                     c = W if adx <= 5 else L
                 elif dx == 0 and ady <= 6:
                     c = W if ady <= 4.5 else P
-                if c and (r > 0.15 or q <= 2.7):
+                if c and (not small or q <= 2.7):
                     px[x, y] = c + (255,)
 
     def center(f):
@@ -421,7 +426,8 @@ def finish(eid, e):
         for et in events(e["src"], a["anim"]):
             idx = next((i for i, tt in enumerate(t) if tt >= et - 1e-3), len(t) - 1)
             ev.append(idx)
-        spec[key] = {"pixels": {"anchor": [round((ox - x0) / w, 4), round((oy - y0) / h, 4)], "scale": 1.0, "preserve_palette": True,
+        lift = 0 if name == "death" else e.get("hover", 0)
+        spec[key] = {"pixels": {"anchor": [round((ox - x0) / w, 4), round((oy - y0 + lift) / h, 4)], "scale": 1.0, "preserve_palette": True,
                                 "frames": len(fr), "frame_size": [w, h]},
                      "redraw": {"frames": len(fr), "event_frames": sorted(set(ev)), "release_frame": None, "sample_times": t,
                                 "loop": a["loop"], "duration": a["dur"] if a["n"] > 1 else 0.12},

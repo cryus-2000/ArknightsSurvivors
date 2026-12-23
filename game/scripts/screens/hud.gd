@@ -292,6 +292,7 @@ func _draw_body() -> void:
 		# 触屏事件（节点卡的不期而遇）的标题与剧情行占左上角，生命 / 灯火条不画（10-13 手机实测压字）
 		_layer("top_left", bars.top_left_sig(vs), func(): bars.draw_top_left(vs))
 	_layer("pointers", null, func():
+		banners.ptr_begin(vs)
 		banners.draw_leader_hints(ct)
 		banners.draw_merchant_pointer(vs, ct)
 		banners.draw_boss_pointers(vs, ct)
@@ -400,6 +401,27 @@ func _draw_body() -> void:
 		g.headhunt.draw(vs)
 
 
+## 亮地面（萨米雪地）上界面要不要加底衬（docs/451 §2.4，ui/hud_tidy 1 / 3；缺省 0 = 关）：指挥台闲时降到 45% 不透明是照着暗海床调的，
+## 雪地上灰白字压在灰白地上，生命、灯火、技能格都看不清。开着时闲时停在 ui/console_idle_bright，三块底衬加深并把硬边渐隐掉
+func bright_ground() -> bool:
+	return g.map.ground_tone.a > 0.0 and g.map.ground_tone.get_luminance() > 0.4 and readable()
+
+
+## ui/hud_tidy 的「读得清」那一半开着没有（1 或 3）
+func readable() -> bool:
+	return Bal.vi("ui/hud_tidy", 0) in [1, 3] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+
+
+## 世界里的提示字按屏幕分辨率画（docs/451 §2.3；world.wtext 记的）。选卡 / 商店开着时不画，免得亮在压暗层上面
+func _world_texts(ct: Transform2D) -> void:
+	if g.world.wtexts.is_empty() or g.panel.visible or g.state != Game.S.PLAY:
+		return
+	for wt in g.world.wtexts:
+		var c: Color = wt[3]
+		var m: float = maxf(1.0, maxf(c.r, maxf(c.g, c.b)))   # 世界层的颜色可以大于 1，界面层按比例压回来，不偏色
+		UI.text(g.hud, g.font, ct * (wt[0] as Vector2) - Vector2(200, 0), wt[1], maxi(13, int(wt[2])), Color(c.r / m, c.g / m, c.b / m, c.a), HORIZONTAL_ALIGNMENT_CENTER, 400, 4)
+
+
 ## 原 _draw_body 开头那段：精英标记、伤害数字（图鉴演示 / 精英化演出时也画），以及之后的升级字样、全屏闪光 / 溟痕 / 受伤红 / 低血 / 低灯暗角、
 ## 头顶小血条（演示 / 演出时不画）。挪到底层子画布里画，藏品栏、编队栏缓存层才能照原来的层次压在它们上面（docs/50 §9.10）
 func _draw_under(vs: Vector2, ct: Transform2D) -> void:
@@ -429,6 +451,7 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 	if g.demo_op != "" or g.state == Game.S.SHOW:
 		return
 	allyhp.draw_m3_overhead(vs, ct)
+	_world_texts(ct)
 	# 升级字样：弹出放大 -> 轻微上浮 -> 淡出
 	if g.lvup_show > 0.0 and g.state == Game.S.PLAY and (g.ult == null or not g.ult.show_busy()):
 		var age := 1.3 - g.lvup_show

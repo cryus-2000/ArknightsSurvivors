@@ -61,11 +61,13 @@ static func draw_nest_auras(wv: W) -> void:
 		if fast:
 			PxShape.ring_tb(_atb, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 			PxShape.ring_tb(_atb, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-			PxShape.ring_tb(_atb, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
+			if not wv.fxu:   # 特效统一（docs/451 §1）：范围边界留着，往里收的第二圈不画（同心圈）
+				PxShape.ring_tb(_atb, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 			continue
 		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-		PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
+		if not wv.fxu:
+			PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 
 	if fast:
 		_atb.flush(g.wcv)
@@ -155,7 +157,7 @@ static func _izu_lamps(wv: W, e: Dictionary) -> void:
 			g.vfx.spr("prop_lamp_post", 3, (1 + int(g.t * 4.0) % 2) if lit else 0, p, wv._hpx("prop_lamp_post"), false, Color.WHITE, Vector2(0.5, 30.0 / 32.0))
 			if lit:
 				g.wcv.draw_circle(p + Vector2(0, -40), 14.0 + 3.0 * pulse, Color(1.8, 1.4, 0.7, 0.25))
-				UI.text(g.wcv, g.font, p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
+				wv.wtext(p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
 			continue
 		var base := Color(0.32, 0.36, 0.42) if not lit else Color(0.5, 0.48, 0.44)
 		g.wcv.draw_rect(Rect2(p + Vector2(-11, -8), Vector2(22, 8)), Color(0.1, 0.11, 0.14))
@@ -167,7 +169,7 @@ static func _izu_lamps(wv: W, e: Dictionary) -> void:
 		g.wcv.draw_rect(Rect2(p + Vector2(-10, -51), Vector2(20, 4)), Color(0.1, 0.11, 0.14))
 		if lit:
 			g.wcv.draw_circle(p + Vector2(0, -40), 14.0 + 3.0 * pulse, Color(1.8, 1.4, 0.7, 0.25))
-			UI.text(g.wcv, g.font, p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
+			wv.wtext(p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
 
 
 static func draw_beacons(wv: W) -> void:
@@ -212,7 +214,9 @@ static func draw_beacons(wv: W) -> void:
 				for q in 36:
 					var a1: float = -g.t * 0.1 + q * TAU / 36.0
 					wv.tb_arc(pos, cr, a1, a1 + TAU / 72.0, 2.0, Color(BEACON_COL.r * 1.4, BEACON_COL.g * 1.4, BEACON_COL.b * 1.4, (0.45 if left > 5.0 else 0.45 * absf(sin(g.t * 8.0))) * LateRead2.ring_vis()), 3, wv.ground_y())
-			if LateRead2.on("ground_ring_edge"):
+			if wv.fxu:
+				pass   # 特效统一（docs/451 §1）：点亮的灯标脚下不再垫一张亮盘和细环，安全区虚线圈、灯光照地照旧
+			elif LateRead2.on("ground_ring_edge"):
 				# V9：灯标脚下的亮盘改成一圈亮边 + 极淡底（亮盘在暗场里是整片发光的半透明几何）
 				g.wcv.draw_circle(Vector2.ZERO, 46.0, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, LateRead2.fill_a(0.16)))
 				g.wcv.draw_arc(Vector2.ZERO, 46.0, 0.0, TAU, 40, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, 0.55 * br9), 2.0)
@@ -239,7 +243,7 @@ static func draw_beacons(wv: W) -> void:
 			g.wcv.draw_circle(lamp, 16.0, Color(1.8, 1.5, 0.9, 0.25 + 0.1 * pulse))
 			var lf: float = float(b.get("safe_end", 0.0)) - g.t
 			if lf > 0.0:
-				UI.text(g.wcv, g.font, pos + Vector2(-80, 30), "安全区 %d 秒" % ceili(lf), 12, Color(1.0, 0.85, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 160, 3)
+				wv.wtext(pos + Vector2(-80, 30), "安全区 %d 秒" % ceili(lf), 12, Color(1.0, 0.85, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 160, 3)
 		else:
 			# 未点燃：灯室一点琥珀色呼吸光（10-28 用户「灯塔还没被激活时加提醒」；原来是很淡的灰蓝，看不出在等人点）
 			var br: float = 0.5 + 0.5 * sin(g.t * 2.4)

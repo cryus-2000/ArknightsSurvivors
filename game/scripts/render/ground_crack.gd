@@ -94,8 +94,13 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 	if hot > 0.0:
 		glow = maxf(glow, a * hot)
 	var dark := Color(0.045, 0.035, 0.04, 0.9 * al)
+	var pit: Array = [Color(0.06, 0.05, 0.05, al), Color(0.02, 0.015, 0.02, al), Color(0.16, 0.13, 0.13, 0.8 * al)]   # 碎坑 / 坑心 / 坑内裂纹
+	if cd.has("tone"):   # 裂缝底色（docs/451 §1：雪地上用雪的深冷色，不画成黑线）
+		var tn: Color = cd.tone
+		dark = Color(tn, 0.9 * al)
+		pit = [Color(tn, al), Color(tn.r * 0.6, tn.g * 0.6, tn.b * 0.65, al), Color(tn.r * 1.9, tn.g * 1.9, tn.b * 1.9, 0.8 * al)]
 	if grow >= 1.0 and sink is TbSink and not (sink.w.g.opt_old & 35184372088832):   # OPT_GCRACK
-		_draw_fast(cd, sink, a, al, glow, c, hot, dark)
+		_draw_fast(cd, sink, a, al, glow, c, hot, dark, pit)
 		return
 	# 裂缝：逐段画实心梯形（中心线两侧按该点半宽展开）
 	for sg in cd.segs:
@@ -127,13 +132,13 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 	var rp := PackedVector2Array()
 	for v in ring:
 		rp.append(ctr + (v - ctr) * sc)
-	sink.poly(rp, Color(0.06, 0.05, 0.05, al))
+	sink.poly(rp, pit[0])
 	var core := PackedVector2Array()
 	for v in rp:
 		core.append(ctr + (v - ctr) * 0.55)
-	sink.poly(core, Color(0.02, 0.015, 0.02, al))
+	sink.poly(core, pit[1])
 	for ln in cd.inner:
-		sink.line(ctr + (ln[0] - ctr) * sc, ctr + (ln[1] - ctr) * sc, Color(0.16, 0.13, 0.13, 0.8 * al), 1.0)
+		sink.line(ctr + (ln[0] - ctr) * sc, ctr + (ln[1] - ctr) * sc, pit[2], 1.0)
 
 
 ## 长满后的快速写法（docs/443 §3，进阶杂兵 Ⅱ 局后期每帧 4 条左右、逐段 200 多次画线调用）：几何与下面逐段写法相同
@@ -141,7 +146,7 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 ## 每帧只按本帧透明度填一次颜色。差别只在层间次序：旧写法逐段交错（第 i 段的发光带、暗缝、亮芯，再第 i+1 段），这里整层先后画，接缝处叠放略有不同
 const _TB = preload("res://scripts/render/tri_batch.gd")
 
-static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c: Color, hot: float, dark: Color) -> void:
+static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c: Color, hot: float, dark: Color, pit: Array) -> void:
 	var key: int = (1 if hot > 0.0 else 0) + (2 if sink.w._tbb.cell > 0.0 else 0)   # 局中切到 / 切出画质「低」时细线换画法，几何重建
 	var fc = cd.get("fast")
 	if fc == null or int(fc[0]) != key:
@@ -191,8 +196,7 @@ static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c
 		fc = [key, tb_h.pts, tb_d.pts, tb_g.pts, tb_r.pts, tb_c.pts, tb_i.pts]
 		cd["fast"] = fc
 	var cols: Array = [Color(c.r * 1.3, c.g * 1.2, c.b * 1.2, 0.45 * a * hot), dark,
-		Color(c.r * 1.6, c.g * 1.4, c.b * 1.2, (0.75 if hot <= 0.0 else 0.95) * glow),
-		Color(0.06, 0.05, 0.05, al), Color(0.02, 0.015, 0.02, al), Color(0.16, 0.13, 0.13, 0.8 * al)]
+		Color(c.r * 1.6, c.g * 1.4, c.b * 1.2, (0.75 if hot <= 0.0 else 0.95) * glow), pit[0], pit[1], pit[2]]
 	for k in 6:
 		var pts: PackedVector2Array = fc[k + 1]
 		if pts.is_empty() or (k == 0 and hot <= 0.0) or (k == 2 and glow <= 0.0):

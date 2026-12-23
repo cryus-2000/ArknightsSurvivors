@@ -1108,7 +1108,7 @@ func on_overheal(v: float) -> void:
 ## 藏品范围伤害的命中圈（会反复触发的五种：职业范围伤、食腐、护盾脉冲、击杀爆炸、冰冻扩散）；fx/ring_lite 1 = 不画，
 ## 与 10-13「去掉攻击 / 技能命中的装饰扩散环」一致（docs/450 样张；缺省 0 = 照旧）。布置 / 救命类的圈（医疗包、地雷、归处……）不走这里
 func _hit_ring(d: Dictionary) -> void:
-	if Bal.v("fx/ring_lite", 0.0) > 0.0:
+	if Bal.v("fx/ring_lite", 0.0) > 0.0 or g.world.fxu:   # 特效统一（docs/451 §1）也不画
 		return
 	d["kind"] = "ring"
 	g.fx.append(d)
@@ -1211,7 +1211,8 @@ func draw() -> void:
 		g.draw_circle(Vector2.ZERO, HOME_R, Color(0.4, 1.0, 0.85, LateRead2.fill_a(0.07 + 0.05 * bl2 + (0.06 if inside else 0.0))))   # docs/251 V9：填充封顶 0.04（边本来就呼吸）
 		var rv: float = LateRead2.ring_vis()
 		g.draw_arc(Vector2.ZERO, HOME_R, 0.0, TAU, 48, Color(0.55, 1.0, 0.9, (0.45 + 0.25 * bl2) * rv), 2.0)
-		g.draw_arc(Vector2.ZERO, HOME_R * (0.35 + 0.6 * fmod(g.t * 0.4, 1.0)), 0.0, TAU, 40, Color(0.7, 1.0, 0.95, 0.35 * (1.0 - fmod(g.t * 0.4, 1.0)) * rv), 1.5)
+		if not g.world.fxu:   # 特效统一（docs/451 §1）：里面往外扩的细圈不画，范围线留着
+			g.draw_arc(Vector2.ZERO, HOME_R * (0.35 + 0.6 * fmod(g.t * 0.4, 1.0)), 0.0, TAU, 40, Color(0.7, 1.0, 0.95, 0.35 * (1.0 - fmod(g.t * 0.4, 1.0)) * rv), 1.5)
 		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 旗帜：金色地圈 + 旗杆与飘动的三角旗
 	for id in zones:

@@ -11,6 +11,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const MECH_BOSS_KINGDOM := ["blade", "wanderer", "cresson"]
 
 var g: Game
@@ -309,6 +310,10 @@ func draw_ground(_w) -> void:
 		if e.dead:
 			continue
 		if float(e.get("gift_until", 0.0)) > g.t:
-			cv.draw_arc(e.pos, float(e.r) + 6.0, 0.0, TAU, 16, Color(0.45, 0.5, 1.0, 0.7), 2.0)
+			if g.world.fxu:   # 收了馈赠的小怪：脚边断开的几段弧，不套正圆细环；当场提交，后面还有别的地面层
+				FxU.arcs(g.world, e.pos, float(e.r) + 6.0, Color(0.45, 0.5, 1.0, 0.7), g.world.ground_y(), int(e.id))
+				g.world.tb_flush()
+			else:
+				cv.draw_arc(e.pos, float(e.r) + 6.0, 0.0, TAU, 16, Color(0.45, 0.5, 1.0, 0.7), 2.0)
 		elif e.get("k_prop", false):
 			cv.draw_colored_polygon(PackedVector2Array([e.pos + Vector2(0, -float(e.r) - 16), e.pos + Vector2(5, -float(e.r) - 10), e.pos + Vector2(0, -float(e.r) - 4), e.pos + Vector2(-5, -float(e.r) - 10)]), Color(0.7, 0.9, 1.0, 0.9))

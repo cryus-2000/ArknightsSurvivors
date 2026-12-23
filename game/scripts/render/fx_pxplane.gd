@@ -20,6 +20,7 @@ extends RefCounted
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 # 大部分帧条在读取时补上干员前缀，另四张表在烘焙时已把前缀写进键名。斯卡蒂的通用键没有统一前缀。
 const META_PREFIXED := {
 	"an": "angelina", "ey": "eyjafjalla", "ex": "exusiai", "gl": "gladiia",
@@ -1409,6 +1410,7 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 	if once and (fi < 0 or fi >= n):
 		return
 	fi = posmod(fi, n)
+	var cut: Array = FxU.cut(k, m) if FxU.on else []   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
 	var w: float = float(m.w)
 	var h: float = float(m.h)
 	var px: float = g.PX
@@ -1419,7 +1421,7 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 		if flip:
 			_reset_skipped_transform(ci, k)
 		if emit and g.optical_on and _has_strip(k):
-			_emit(m, fi, dst.position, w, flip)
+			_emit(m, fi, dst.position, w, flip, cut)
 		return
 	var tx: Texture2D = _tex(k)
 	if tx == null:
@@ -1427,16 +1429,21 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 	var src := _frame_region(m, fi)
 	if flip:   # 水平翻转用镜像变换，不用负宽矩形：负宽矩形在 GL 兼容渲染下整张往右错开一个帧宽（11-05 德克萨斯旋斩实测，发光点却在原位）
 		ci.draw_set_transform(Vector2(left + w * px, top), 0.0, Vector2(-1.0, 1.0))
-		ci.draw_texture_rect_region(tx, Rect2(Vector2.ZERO, Vector2(w * px, h * px)), src, mod)
+		if cut.is_empty():
+			ci.draw_texture_rect_region(tx, Rect2(Vector2.ZERO, Vector2(w * px, h * px)), src, mod)
+		else:
+			FxU.strip(ci, tx, src, Vector2.ZERO, px, cut, mod)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
+	elif cut.is_empty():
 		ci.draw_texture_rect_region(tx, dst, src, mod)
+	else:
+		FxU.strip(ci, tx, src, dst.position, px, cut, mod)
 	if emit:   # 残影 / 半透明副本可以不发光（docs/273 拉普兰德剑气残光，体检 emit 顶上限）
-		_emit(m, fi, Vector2(left, top), w, flip)
+		_emit(m, fi, Vector2(left, top), w, flip, cut)
 
 
 ## 热芯像素进光学发光层（同 world._glow_pts 的格式：[左上角, 边长, 颜色]）
-func _emit(m: Dictionary, fi: int, tl: Vector2, w: float, flip: bool) -> void:
+func _emit(m: Dictionary, fi: int, tl: Vector2, w: float, flip: bool, cut := []) -> void:
 	if not g.optical_on:
 		return
 	var fr: int = Engine.get_process_frames()
@@ -1453,8 +1460,10 @@ func _emit(m: Dictionary, fi: int, tl: Vector2, w: float, flip: bool) -> void:
 	for q in pts:
 		if _emit_n >= EMIT_CAP:
 			return
-		_emit_n += 1
 		var x: float = float(q[0])
+		if not cut.is_empty() and FxU.gone(cut, x, float(q[1])):
+			continue
+		_emit_n += 1
 		if flip:
 			x = w - 1.0 - x
 		var c: Color = _hexc(str(q[2]))
