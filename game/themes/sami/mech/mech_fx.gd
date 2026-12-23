@@ -8241,7 +8241,7 @@ func _will_wave(w, cv, e: Dictionary, now: float) -> void:
 		return
 	var o: Vector2 = sw.o
 	var a: float = float(sw.a)
-	var gy: float = g.combat.GROUND_Y
+	var gy := 1.0   # 判定（will.gd _tick_swave）按真实距离算，不压扁；11-28 起画面按 0.72 压扁，正南方向人先挨打、浪还差两三成没到
 	var half: float = PI / 6.0 + 0.06
 	var n: int = clampi(int(2.0 * half * maxf(fr, 120.0) / 16.0), 10, 72)
 	var H: float = 110.0
