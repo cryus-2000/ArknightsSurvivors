@@ -81,6 +81,13 @@ static func _poly_line_k(w: Dictionary, k: float) -> PackedVector2Array:
 	return PackedVector2Array([w.pos + n, w.pos + d * w.len * k + n, w.pos + d * w.len * k - n, w.pos - n])
 
 
+## 连发序号：深色小圆 + 白边 + 数字
+static func _seq_mark(g, p: Vector2, n: int, r: float, fs: int) -> void:
+	g.wcv.draw_circle(p, r, Color(0.02, 0.02, 0.05, 0.8))
+	g.wcv.draw_arc(p, r, 0.0, TAU, 16, Color(1, 1, 1, 0.9), 1.5)
+	g.world.wtext(p + Vector2(-r, float(fs) * 0.42), str(n), fs, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+
+
 static func draw_fills(g) -> void:
 	for w in g.warns:
 		if w.get("saint_beam", false):
@@ -88,6 +95,8 @@ static func draw_fills(g) -> void:
 				SaintDraw.charge(g, w)   # 圣徒光束蓄力（docs/171 §7）：代替斜纹填充与轮廓；结算白闪也不画（由消散接上）
 			continue
 		if w.get("dim", false) or quiet(w):
+			if w.get("seq_show", false) and not w.done:
+				_seq_mark(g, w.pos, int(w.seq_no), 14.0, 18)   # 自己画预警的招也标先后（克雷松三重闪现，docs/448 §12.6）：圈大，标在圈心
 			continue   # 打不到主控的杂兵预警只画淡轮廓（world.classify_tells / draw_warn_outlines，可读性 1.1.1，界面与美术）
 		if MinionWarn.owns(w):
 			MinionWarn.fill(g, w)
@@ -184,6 +193,4 @@ static func draw_fills(g) -> void:
 		var sq: int = int(w.get("seq_no", 0))
 		if sq > 0 and not w.done:
 			var sp: Vector2 = w.pos + (Vector2(0, -w.r * g.combat.GROUND_Y - 18.0) if w.shape == "circle" else Vector2.from_angle(w.ang) * 26.0 + Vector2(0, -22.0))
-			g.wcv.draw_circle(sp, 9.0, Color(0.02, 0.02, 0.05, 0.8))
-			g.wcv.draw_arc(sp, 9.0, 0.0, TAU, 16, Color(1, 1, 1, 0.9), 1.5)
-			g.world.wtext(sp + Vector2(-9.0, 5.0), str(sq), 12, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 18.0)
+			_seq_mark(g, sp, sq, 9.0, 12)

@@ -251,6 +251,7 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 	var b: Dictionary = _body(e)
 	if not b.is_empty():
 		_band(e, b, now, false)
+	_order(e, now)
 	_mist(e, now)
 	w.tb_flush()
 
@@ -483,6 +484,21 @@ func _mist(e: Dictionary, now: float) -> void:
 		_mid("slit", 1 if u < 0.48 else 0, (j.from as Vector2) + ft + up, glow)
 	if u >= 0.5:   # 落地前 0.4 秒，新的点上先开一道缝
 		_mid("slit", clampi(int((u - 0.5) / 0.1), 0, 3), (j.to as Vector2) + ft + up, glow)
+
+
+## 三重闪现的三个落点先亮着：第几个落就先开几道缝（Ⅰ / Ⅱ / Ⅲ），马上要落的那个最亮；它起跳以后换成落地那道大缝（_mist）
+func _order(e: Dictionary, now: float) -> void:
+	var ws: Array = g.warns.filter(func(x): return is_same(x.owner, e) and int(x.get("seq_no", 0)) > 0 and not x.get("done", false))
+	if ws.is_empty():
+		return
+	var nx: int = ws.map(func(x): return int(x.seq_no)).min()
+	for x in ws:
+		var n: int = int(x.seq_no)
+		if float(x.dur) - float(x.t) < 0.4:
+			continue
+		var hot: bool = n == nx
+		for i in n:
+			_mid("slit", 1 if hot and fmod(now, 0.5) < 0.3 else 0, (x.pos as Vector2) + Vector2((float(i) - float(n - 1) * 0.5) * 26.0, -22.0), Color(glow, glow.a * (1.0 if hot else 0.6)))
 
 
 func _lands(w, now: float) -> void:

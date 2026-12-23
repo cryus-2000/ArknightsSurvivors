@@ -722,6 +722,7 @@ func _ai_group(key: String) -> void:
 ## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹。中期 Boss 正式局没有圈，不用给（给了就照旧冻结、队长走不出 470）
 ## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
 ##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
+## --ladder=<k>：跑完比各幕的场内当量，每幕该是上一幕的 k 倍以上，打一行 SAMI_LADDER（用户 12-24「每个阶段都更难」，docs/448 §12.6）
 ## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
 ## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把（一次出手的余波算一把，不管分几簇、先后几拨；回声另算）、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
 ##   dmg = 单颗真扣血占最大生命的最小 / 最大。再一行 SAMI_FREE_SPMV 按招分列：[把数, 碰到队长的把数, 实际飞的时间 ÷ 该飞的时间, 飞出圈散掉的比例]
@@ -930,8 +931,12 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 	var tl_dir := ""
 	var ar := 0.0
 	var walk := ""
+	var lad_k := 0.0
+	var lad: Array = []
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--acts="):
+		if a.begins_with("--ladder="):
+			lad_k = float(a.substr(9))
+		elif a.begins_with("--acts="):
 			only = Array(a.substr(7).split(",", false)).map(func(s): return int(s))
 		elif a.begins_with("--thrlog="):
 			tl_dir = a.substr(9)
@@ -1239,6 +1244,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 		print("SAMI_FREE_THR group=%s act=%s thr_mean=%.1f thr_pk=%.1f thr_p90=%.1f warn=%.1f lay=%.1f by=%s" % [key, str(acts[ai]), tsum / fk, tpk,
 			float(tall[int(tall.size() * 0.9)]) if not tall.is_empty() else 0.0, twn / fk, tly / fk, JSON.stringify(by)])
 		iall.sort()
+		lad.append(snappedf(isum / fk, 0.1))
 		print("SAMI_FREE_IN group=%s act=%s thr_mean=%.1f thr_pk=%.1f thr_p90=%.1f bul_mean=%.1f bul_pk=%d out=%.2f" % [key, str(acts[ai]), isum / fk,
 			float(iall.back()) if not iall.is_empty() else 0.0, float(iall[int(iall.size() * 0.9)]) if not iall.is_empty() else 0.0,
 			float(ibul.reduce(func(a, x): return a + x, 0)) / fk, int(ibul.max()) if not ibul.is_empty() else 0, 1.0 - isum / maxf(0.001, tsum)])
@@ -1256,6 +1262,10 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				float(sp_pl.filter(func(x): return x >= PILE_N).size()) / maxf(1.0, float(sp_pl.size())), JSON.stringify(sp_pt)])
 			if not sp_hd.is_empty():
 				print("SAMI_FREE_SPHIT group=%s act=%s walk=%s hits=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sp_hd)])
+	if lad_k > 0.0:
+		var low: Array = range(1, lad.size()).filter(func(i): return float(lad[i]) < float(lad[i - 1]) * lad_k)
+		print("SAMI_LADDER failures=%d group=%s 每幕场内当量 %s（每幕该是上一幕的 %.2f 倍以上）%s" % [low.size() + int(lad.size() < 2), key, str(lad), lad_k,
+			"" if low.is_empty() else "；没涨够的：" + "、".join(low.map(func(i): return str(acts[i])))])
 	_rec_done()
 
 

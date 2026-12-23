@@ -878,9 +878,10 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 func _rift_to(e: Dictionary, tgt: Vector2, main: bool) -> void:
 	var d: Vector2 = tgt - e.pos
 	var n := 5
+	var amp: float = 60.0 if _ramp() <= 0.0 else clampf(d.length() * 0.15, 15.0, 60.0)   # 队长贴得近时折幅收窄：两道都从脚下裂出去，不缠成一团
 	var prev: Vector2 = e.pos
 	for k in n:
-		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (60.0 if k % 2 == 0 else -60.0) * (0.0 if k == n - 1 else 1.0)
+		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (amp if k % 2 == 0 else -amp) * (0.0 if k == n - 1 else 1.0)
 		var w := w_line(e, (q - prev).angle(), prev.distance_to(q) + 10.0, 22.0, 0.9, 0.16, "裂隙" if k == 0 and main else "", {"lock": k == 0 and main, "mv": "裂隙"})
 		w.pos = prev
 		w.cb = _rift_done.bind(e, k, main)
@@ -1240,7 +1241,7 @@ func _triple_go(e: Dictionary) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true}.merged({"pose": false} if _canon() else {}))   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "seq_show": _ramp() > 0.0 and not _canon(), "shake": 2.5, "cres_land": true}.merged({"pose": false} if _canon() else {}))   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 
