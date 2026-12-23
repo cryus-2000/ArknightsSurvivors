@@ -212,6 +212,7 @@ func setup(seg: Dictionary) -> void:
 		fx.trails.clear()
 		fx.cres_list.clear()
 		fx.obj_list.clear()
+		fx.wcanon = fx.wcanon.get_script().new(g)   # 每遍从头来：眼睛、碎冰、震屏的时刻都不带过来
 		fx.sand_floor = seg.get("sand", false)
 		fx.blade_list.clear()
 	var foes = g.mech("foes")
@@ -596,7 +597,7 @@ func _ai_group(key: String) -> void:
 					bul_pk = 0
 					src = _src_new(g.t)
 					cur = str(it[1])
-					cur_nm = str(sc._nm(cur)) if sc.has_method("_nm") else cur
+					cur_nm = str(sc._move_nm(cur)) if sc.has_method("_move_nm") else cur
 					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 					if busy < 0.0:
 						next_t = g.t + 0.1

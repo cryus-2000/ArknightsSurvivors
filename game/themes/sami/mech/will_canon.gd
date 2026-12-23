@@ -1,10 +1,10 @@
 extends RefCounted
 ## 「萨米的意志」画面照原作改（docs/448 §11，旋钮 boss/will_canon，缺省 0 = 现状）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作它只有四样东西：黑根亮尖、斜着砸下来的冰凌；从四面窜来缠人的冰冻枝条（自然涌动）；绕身的寒风；蓝冰里的一双星星眼。
-## 本作多出来的招都从这四样里长：雪震 = 脚下窜出一圈枝条，雪浪 = 枝条在雪底下往前拱，冰河 = 两股冰藤拧着往南爬、一簇簇蓝冰顶着藤走，鹿角 = 藤分叉，
-## 冰峰 = 它身上那种蓝冰刺从地里捅出来，寒息 = 绕身的风吹出去，压迫 = 那双眼睛看过来。
+## 本作多出来的招都从这四样里长：冰藤环生（雪震）= 脚下窜出一圈枝条，雪浪 = 枝条在雪底下往前拱，冰藤蔓行（冰河）= 两股冰藤拧着往南爬、一簇簇蓝冰顶着藤走，
+## 鹿角 = 藤分叉，冰峰 = 它身上那种蓝冰刺从地里捅出来，寒息 = 绕身的风吹出去，注视（本体压迫）= 那双眼睛看过来。
 ## 小件烘在 fx/will/canon.png（tools/sami_will_props_gen.py，1 纹素 = 2 世界像素），格子表和那边核对，两边要一起改。
-## 伤人的范围都画到判定边：冰白线外面最多再有 4 像素（docs/38 §1.9）。线形判定是两头圆的长条，半宽 wid + 12，量的是脚上 14 像素那一点，落到地上整条往南挪 14（telegraph.hits_leader）。
+## 伤人的范围都描到判定边：线外面最多再有 4 像素（docs/38 §1.9）；不伤人的藤描灰蓝边（Vine.soft）。线形判定是两头圆的长条，半宽 wid + 12，量的是脚上 14 像素那一点，落到地上整条往南挪 14（telegraph.hits_leader）。
 ## mech_fx 每次当参数传进来，不存在自己身上：两边互相存着会成环，退出时漏资源。
 
 const Bal = preload("res://scripts/core/balance.gd")
@@ -41,22 +41,28 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"splash": [372, 296, 90, 40, 4],
 	"twig": [0, 336, 24, 24, 32],
 	"thick": [0, 360, 60, 64, 12],
-	"wind": [0, 424, 136, 40, 5],
+	"stick": [0, 424, 28, 28, 16],
+	"heap_c": [448, 424, 38, 14, 4],
+	"heap_p": [448, 438, 66, 18, 4],
 	"felled": [0, 464, 46, 46, 9],
 	"peak": [414, 464, 66, 66, 4],
-	"slide": [0, 530, 104, 176, 6],
-	"rut": [624, 530, 72, 64, 2],
-	"wave_a": [0, 706, 76, 76, 9],
-	"wave_b": [0, 782, 76, 76, 9],
-	"wave_c": [0, 858, 76, 76, 9],
-	"gust": [0, 934, 64, 64, 10],
-	"puff": [0, 998, 64, 36, 12],
-	"plume": [0, 1034, 64, 58, 12],
-	"gaze": [0, 1092, 120, 64, 6],
-	"spill": [0, 1156, 66, 28, 3],
+	"slide": [0, 530, 104, 300, 6],
+	"wave_a": [0, 830, 76, 76, 9],
+	"wave_b": [0, 906, 76, 76, 9],
+	"wave_c": [0, 982, 76, 76, 9],
+	"gust": [0, 1058, 64, 64, 10],
+	"puff": [0, 1122, 64, 36, 12],
+	"plume": [0, 1158, 64, 58, 12],
+	"gaze": [0, 1216, 120, 64, 6],
+	"spill": [0, 1280, 66, 28, 3],
+	"fat_o": [0, 1308, 24, 24, 16],
+	"fat_b": [384, 1308, 24, 24, 16],
+	"rut": [0, 1332, 88, 64, 3],
+	"wind": [264, 1332, 50, 92, 5],
+	"seam": [514, 1332, 50, 92, 5],
 }
 
-const SIZE := Vector2(768, 1184)
+const SIZE := Vector2(768, 1424)
 
 const STEP: Array[Vector2i] = [Vector2i(11, 0), Vector2i(10, 4), Vector2i(8, 8), Vector2i(4, 10), Vector2i(0, 11), Vector2i(-4, 10), Vector2i(-8, 8), Vector2i(-10, 4),
 	Vector2i(-11, 0), Vector2i(-10, -4), Vector2i(-8, -8), Vector2i(-4, -10), Vector2i(0, -11), Vector2i(4, -10), Vector2i(8, -8), Vector2i(10, -4)]
@@ -79,17 +85,23 @@ const GLOW := Color(1.3, 1.3, 1.3)       # 自己发亮的（星星眼、冰爆�
 
 const GOLD := Color(0.957, 0.753, 0.306)
 
+const SOFT := Color(3.0, 2.6, 2.2)      # 墨色 (14, 20, 30) 乘上去是灰蓝
+
 const EYES := [Vector2(-26, -86), Vector2(14, -86)]   # 星星眼离脚下多远（脸朝右）：原骨骼里那块蓝冰哪个动作都不动，不用逐帧记
 
-const RAMP := [Color8(255, 255, 255), Color8(224, 238, 252), Color8(168, 200, 236), Color8(88, 128, 186), Color8(42, 68, 120), Color8(12, 22, 50)]   # 弹：冰白 → 冷蓝 → 深根（216°，低饱和）
+const RAMP := [Color8(255, 255, 255), Color8(240, 245, 255), Color8(214, 224, 240), Color8(178, 189, 214), Color8(62, 80, 118), Color8(18, 24, 46)]   # 弹：芯白、身子冰白低饱和三档（docs/393 §10.6），只有根和描边是深的
 
 const WP := 10                           # 预警配色 mech_fx.WPAL[10]：深冷蓝实底、冰白边
 
 const WARN_K := 0.5                      # 占半个屏幕的预警，实底压淡（12-09 木裂同例）
 
+const WARN_KA := 0.36                    # 雪崩四道连着，再淡一档
+
 const RIM := Color(0.86, 0.95, 1.0)      # 判定边
 
 const SOUTH := Vector2(0, 14)            # 线形判定落到地上往南挪这么多
+
+const WAVE_R := 626.0                    # 雪浪最远打到 630
 
 const LANE := 84.0                       # 雪道半宽（判定 86.7，will.gd _tick_aval 看 x0–x1）
 
@@ -109,7 +121,7 @@ var body := Vector2.INF    # 本体脚下
 
 var hits: Array = []       # 砸中的白爆 [落点, 出生 t, 哪一种]
 
-var chips: Array = []      # 冰碴 / 雪块 / 断藤 [起点, 初速, 出生 t, 哪一件, 图号, 颜色]
+var chips: Array = []      # 冰碴 / 雪块 / 断藤 [起点, 初速, 出生 t, 哪一件, 图号, 颜色]；断藤的图号 = 从哪个方向转起 + 细的加 16
 
 var mists: Array = []      # 雪沫 [脚下, 出生 t, 哪一件, 第几格起, 翻不翻, 往哪飘, 颜色]
 
@@ -121,7 +133,7 @@ var snaps: Array = []      # 正在从梢往根断的藤 {v, n, t0, t1}
 
 var surges: Array = []     # 自然涌动 {op, vines, p, t1, hit, off}
 
-var groves: Array = []     # 窜出来的一圈枝条 {l: [[位置, 出生 t, 随机数, 大丛, 翻不翻]…], t1, hit, seen}
+var groves: Array = []     # 窜出来的一圈枝条 {l: [[位置, 出生 t, 随机数, 大丛, 翻不翻, 缩没缩完]…], t1, hit, seen, wait}（wait = 到 t1 自己窜满，不等预警）
 
 var horns: Array = []      # 鹿角的一节 {v, lv, t0, t1, seen, hit}
 
@@ -137,7 +149,13 @@ var river := {}            # 冰藤蔓行 {t0, vines, top, fill, ws, n}
 
 var wave := {}             # 雪浪 {t0, o, a, r, end, l: [[横着在哪 −1…1, 出生 t, 随机数]…], fill, ws, sp}
 
-var breath := {}           # 寒息 {t0, fill, ws}
+var breath := {}           # 寒息 {t0, o, a, half, fill, ws}
+
+var hold := {}             # 雪浪、寒息的预警到点了、伤人的那张还没接上的一两帧：预警原样留着 {t, k, until}
+
+var cover := false         # 这一帧有雪浪、雪崩压在队长身上：front 末尾把队长再画一遍
+
+var risky: Array = []      # 这一帧还没到点、伤人的几道（崩落、鹿角、注视）[一头, 另一头, 半宽²]：雪沫落在上面就淡下来
 
 var rope: Vine             # 本体脚下连到冰藤那一根
 
@@ -161,6 +179,7 @@ class Vine:
 	var q: Vector2i                  # 长到哪（纹素）
 	var d := 0                       # 朝哪个方向（22.5° 一格）
 	var n := 0                       # 几节
+	var fat := 0                     # 根上最粗的有几节
 	var thin := 9999                 # 从第几节起换细的
 	var lush := 22                   # 一百节里几节岔出小枝
 	var sd := 0
@@ -178,12 +197,16 @@ class Vine:
 	var c0 := 0                      # 描边从第几个下标起
 	var c1 := 0                      # 藤身从第几个下标起
 	var shown := 0
+	var fork := -1                   # 下一根岔藤从第几节长出来（-1 = 不岔）
+	var kids: Array = []             # 岔出去打卷的细藤：[从第几节岔的, 藤]，母藤过去一节它长一节
+	var soft := false                # 不伤人的藤：描边不用墨色，用灰蓝
 
-	func _init(a: Vector2, ang: float, s: int, th := 9999) -> void:
+	func _init(a: Vector2, ang: float, s: int, th := 9999, ft := 0) -> void:
 		q = Vector2i((a / PX).floor())
 		d = posmod(roundi(ang * 8.0 / PI), 16)
 		sd = s
 		thin = th
+		fat = ft
 		at.append(q)
 		_quad("tip_o", 0, q, Color.WHITE)   # 头两块留给梢头，长到哪挪到哪
 		_quad("tip_b", 0, q, Color.WHITE)
@@ -202,7 +225,7 @@ class Vine:
 			col.append(c)
 		return PackedInt32Array([b, b + 1, b + 2, b, b + 2, b + 3])
 
-	## 第 i 节用哪一格
+	## 第 i 节用哪一格（最粗的那几节在 fat_o / fat_b 里，排法一样）
 	func cell(i: int) -> int:
 		return (0 if i < thin else 16) + absi(hash(Vector2i(sd, i))) % 2 * 8 + dirs[i] % 8
 
@@ -217,15 +240,19 @@ class Vine:
 			if m < best:
 				best = m
 				nd = j
-		d = nd
+		go(nd, c)
+
+	## 往 nd 那边长一节
+	func go(nd: int, c: Color) -> void:
+		d = posmod(nd, 16)
 		dirs.append(d)
 		var e: Vector2i = q + STEP[d]
 		var a: Vector2i = q if d < 8 else e   # 反方向是同一格，两头对调
 		var s: Vector2i = STEP[d % 8]
 		var tl := a + Vector2i(floori(s.x * 0.5), floori(s.y * 0.5)) - Vector2i(12, 12)
 		var i: int = cell(n)
-		io.append_array(_quad("vine_o", i, tl, c))
-		ib.append_array(_quad("vine_b", i, tl, c))
+		io.append_array(_quad("fat_o" if n < fat else "vine_o", i, tl, c * SOFT if soft else c))
+		ib.append_array(_quad("fat_b" if n < fat else "vine_b", i, tl, c))
 		var h: int = absi(hash(Vector2i(sd + 101, n)))
 		if n > 0 and h % 100 < lush:   # 小枝朝前斜着岔出去，两边轮着长，有长有短；往另一边弯 = 左右翻
 			var k: int = 2 + h / 128 % 2
@@ -245,6 +272,8 @@ class Vine:
 		if k == shown:
 			return
 		shown = k
+		for o in kids:
+			o[1].show(k - o[0])
 		if k == 0:
 			idx.clear()
 			return
@@ -256,7 +285,7 @@ class Vine:
 			for j in 4:
 				pts[i * 4 + j] = (Vector2(at[k] - Vector2i(14, 14)) + o[j]) * PX
 				uv[i * 4 + j] = (u + o[j]) / SIZE
-				col[i * 4 + j] = col[col.size() - 1]
+				col[i * 4 + j] = col[col.size() - 1] * (SOFT if soft and i == 0 else Color.WHITE)
 		idx = it.slice(0, nt[maxi(k - 1, 0)])
 		c0 = idx.size()
 		idx.append_array(PackedInt32Array([0, 1, 2, 0, 2, 3]))
@@ -336,6 +365,13 @@ func _stand(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip :=
 	_emit(Rect2(tl * PX, Vector2(-c[2] if flip else c[2], vis) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], vis), mod, fwd)
 
 
+## 从雪里升起来、缩回去的一件：切口前头压着脚下那堆雪（和整张图里的同一堆），升满了换整张
+func _rise(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, heap: String, flip := false, u := 1.0) -> void:
+	_stand(cell, i, p, foot, mod, flip, u)
+	if u > 0.0 and u < 1.0:
+		_spr(heap, i % 4, p, Vector2(19, 10) if heap == "heap_c" else Vector2(33, 9), mod, flip, _fore(p))
+
+
 ## 脚下在 p、半宽 hw、高 h 的东西是不是正挡着队长
 func _hides(p: Vector2, hw: float, h: float) -> bool:
 	var q: Vector2 = g.ppos
@@ -351,6 +387,8 @@ func _tri(v: Vine, idx: PackedInt32Array, col: PackedColorArray) -> void:
 func _put(v: Vine, hot := 0.0, gain := 1.0) -> void:
 	if v.shown <= 0:
 		return
+	for o in v.kids:
+		_put(o[1], hot, gain)
 	if hot <= 0.0 and gain == 1.0:
 		_tri(v, v.idx, v.col)
 		return
@@ -372,15 +410,33 @@ func _walk(v: Vine, line: PackedVector2Array) -> void:
 		v.step(line[i], 3, _lit(v.tip()))
 
 
-## 追着 to 长一节，东拐西拐地走；到跟前返回 false
+## 追着 to 长一节，一个大弯接一个大弯地绕过去（原作的藤是一道道长弧，没有急拐）；到跟前返回 false
 func _chase(v: Vine, to: Vector2) -> bool:
 	var dv: Vector2 = to - v.tip()
 	var L: float = dv.length()
 	if L < 24.0 or v.n >= 140:
 		return false
-	var u: float = float(v.n) + float(v.sd % 23)
-	v.step(v.tip() + dv * minf(1.0, 60.0 / L) + dv.orthogonal() / L * (0.8 * sin(u * 0.37) + 0.75 * sin(u * 0.93 + 1.3)) * minf(52.0, L * 0.3), 2, _lit(v.tip()) * Color(0.8, 0.82, 0.88))   # 不伤人的，压暗一档
+	var c := _lit(v.tip()) * Color(0.92, 0.94, 0.98)
+	if v.n == v.fork:
+		if L > 130.0:
+			_kid(v, c)
+		v.fork += 7 + absi(hash(v.sd + v.n)) % 5
+	var a: float = dv.angle() + 1.15 * minf(1.0, L / 260.0) * sin(float(v.n) * (0.24 + 0.012 * float(v.sd % 7)) + float(v.sd % 97) * 0.065)
+	v.step(v.tip() + Vector2.from_angle(a) * 80.0, 1 if L > 90.0 else 2, c)
 	return true
+
+
+## 岔出一根细藤，末了打个卷（原作的枝条梢上都卷着）
+func _kid(v: Vine, c: Color) -> void:
+	var side: int = 1 if (v.kids.size() + v.sd) % 2 == 0 else -1
+	var o := Vine.new(v.tip(), 0.0, v.sd + v.n, 0)
+	o.lush = 0
+	o.soft = v.soft
+	o.d = v.d + side * 2
+	var m: int = 4 + absi(hash(Vector2i(v.sd + 53, v.n))) % 2
+	for j in m:
+		o.go(o.d + (0 if j == 0 else side * (1 if j < m - 2 else 2)), c)
+	v.kids.append([v.n, o])
 
 
 func _bits(fx, p: Vector2, n: int, cell: String, spd: float, up := 1.0) -> void:
@@ -393,7 +449,7 @@ func _bits(fx, p: Vector2, n: int, cell: String, spd: float, up := 1.0) -> void:
 
 ## 一团雪沫：贴地散开的，tall = 往上冲的
 func _mist(p: Vector2, wait := 0.0, v := Vector2.ZERO, tall := false) -> void:
-	if mists.size() < 64:
+	if mists.size() < 90:
 		var h := _h(p)
 		mists.append([p, g.t + wait, "plume" if tall else "puff", h % 2 * 6, h / 2 % 2 == 0, v, _snow(p)])
 
@@ -411,12 +467,14 @@ func _snap(v: Vine, dur := 0.3) -> void:
 		snaps.append({"v": v, "n": v.shown, "t0": g.t, "t1": g.t + dur})
 
 
-## 第 i 节飞出去一截
+## 第 i 节飞出去一截：各歪各的、有高有低，别排成一串
 func _piece(fx, v: Vine, i: int, spd: float) -> void:
 	if chips.size() < 130 and i < v.dirs.size():
-		var p := Vector2(v.at[i]) * PX
-		var side := Vector2(STEP[v.dirs[i]]).orthogonal().normalized() * (1.0 if i % 2 == 0 else -1.0)
-		chips.append([p, side * spd * fx.rng.randf_range(0.6, 1.1) + Vector2(0, -fx.rng.randf_range(90.0, 210.0)), g.t, "vine", fx.rng.randi() % 32, _lit(p)])
+		var d := Vector2(STEP[v.dirs[i]]).normalized()
+		var p: Vector2 = Vector2(v.at[i]) * PX + d * fx.rng.randf_range(-12.0, 12.0)
+		var side: Vector2 = d.orthogonal() * (1.0 if fx.rng.randf() < 0.5 else -1.0)
+		chips.append([p, side * spd * fx.rng.randf_range(0.5, 1.5) + d * fx.rng.randf_range(-70.0, 70.0) + Vector2(0, -fx.rng.randf_range(60.0, 250.0)), g.t, "stick",
+			posmod(int(v.dirs[i]) + fx.rng.randi() % 5 - 2, 16) + (16 if i >= v.thin else 0), _lit(p)])
 
 
 func _snaps(fx, now: float) -> void:
@@ -425,10 +483,10 @@ func _snaps(fx, now: float) -> void:
 		var v: Vine = s.v
 		var k: int = ceili(float(s.n) * (1.0 - (now - s.t0) / (s.t1 - s.t0)))
 		for i in range(maxi(k, 0), v.shown):
-			if i % 3 == 0:
+			if i % 2 == 0:
 				_piece(fx, v, i, 90.0)
-			elif i % 3 == 1:
-				_bits(fx, Vector2(v.at[i]) * PX, 1, "chip", 70.0, 0.7)
+			else:
+				_bits(fx, Vector2(v.at[i]) * PX, 1, "lump" if i % 4 == 1 else "chip", 70.0, 0.7)
 		if k <= 0:
 			continue
 		v.show(k)
@@ -439,11 +497,12 @@ func _snaps(fx, now: float) -> void:
 
 ## 冰凌砸进雪里就碎：白的硬爆、冰碴，留一小团雾（原作【冰凌】）
 func _land(fx, p: Vector2, small: bool) -> void:
-	var many: bool = hits.size() >= 10   # 叹息那样一齐落几十根：每根都炸，但少崩几块，别让头几根把数占满
+	var many: bool = hits.size() >= 10   # 叹息那样一齐落几十根：每根都炸，但少崩几块，别让头几根把数占满；前后错开几十毫秒，隔一根冲起一股雪
+	var h: int = _h(p)
 	if hits.size() < 80:
-		hits.append([p, g.t, _h(p) % 4])
-	if not many or _h(p) % 3 == 0:
-		_mist(p + Vector2(0, 6), 0.05)
+		hits.append([p, g.t + (0.02 * float(h % 4) if many else 0.0), h % 4])
+	if not many or h % 3 > 0:
+		_mist(p + Vector2(0, 6), 0.03 + 0.03 * float(h % 3), Vector2.ZERO, many and h % 3 == 1)
 	_bits(fx, p, 1 if many else (3 if small else 5), "chip", 150.0)
 	if not many:
 		_bits(fx, p, 2, "lump", 90.0, 0.8)
@@ -467,6 +526,7 @@ func _kind(t: Dictionary) -> String:
 ## ---- 预警开始 / 到点
 func _watch(fx, w, e: Dictionary, now: float) -> void:
 	var eye: Rect2 = w.view_rect(120.0)
+	var fell := 0   # 这一帧落地几根
 	for t in g.warns:
 		if not _mine(t):
 			continue
@@ -479,6 +539,7 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 			elif k == "grove" or k == "antler" or k == "fell":
 				if not t.has("wc"):
 					t["wc"] = _grove_new(t, now) if k == "grove" else (_horn_new(t, now) if k == "antler" else _fell_new(fx, t, now))
+					t["shrink"] = 0.35   # 冰藤环生往里收的那圈停在本体外面（半径 150），不缩到它身子底下去
 				t.wc.seen = now
 			continue
 		if t.get("fx_burst", false):
@@ -490,10 +551,14 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 			"lance", "stake":
 				if eye.has_point(t.pos):
 					_land(fx, t.pos, k == "stake")
-				if t.get("crater", false) or float(t.dur) > 2.0 and _h(t.pos) % 2 == 0:   # 叹息落完，满地留坑
+					fell += 1
+					if fell == 12:   # 叹息：满场一齐砸下来，地皮重重一震
+						g.world.kick(Vector2(0.2, 1.0), 3, 0.16)
+						kick_t = now + 0.2
+				if t.get("crater", false):   # 冰凌连落、列落那几列（12-07 定冰凌样式时定的：落地只有雪尘，不画裂地纹；叹息落完不留坑）
 					if fx.lcraters.size() >= 40:
 						fx.lcraters.pop_front()
-					fx.lcraters.append([t.pos, now])
+					fx.lcraters.append([t.pos, now, true])   # true = 照原作改的：坑底不垫那块方的
 			"peak":
 				_bits(fx, t.pos, 4, "lump", 130.0)
 				_bits(fx, t.pos, 3, "chip", 150.0)
@@ -501,29 +566,36 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				g.world.kick(Vector2(0.0, -1.0), 1, 0.06)
 			"grove":
 				look_t = now
-				for i in 6:
-					_mist(t.pos + Vector2.from_angle(TAU * (float(i) + 0.3) / 6.0) * Vector2(1.0, g.combat.GROUND_Y) * float(t.r) * 0.7, 0.03 * float(i % 3))
+				for i in 12:
+					var q: Vector2 = t.pos + Vector2.from_angle(TAU * float(i) / 12.0) * Vector2(1.0, g.combat.GROUND_Y) * float(t.r) * 0.75
+					_bits(fx, q, 2, "lump", 150.0)
+					if i % 6 == 0:
+						_mist(q + Vector2(0, 8))
 			"antler":
 				if t.has("wc"):
 					var v: Vine = t.wc.v
-					for i in range(1, v.shown):
-						if i % 3 == 1:
+					for i in range(1, v.shown):   # 整根都有去处：隔一节飞一截，其余碎成雪和冰碴
+						if i % 2 == 1:
 							_piece(fx, v, i, 170.0)
-						_bits(fx, Vector2(v.at[i]) * PX, 1, "chip", 150.0)
+						_bits(fx, Vector2(v.at[i]) * PX, 1, "chip" if i % 3 > 0 else "lump", 150.0)
 						if i % 4 == 1:
 							_mist(Vector2(v.at[i]) * PX + Vector2(0, 10))
 			"gaze":
 				beams.append([t.pos + SOUTH, float(t.len), now])
 				look_t = now
+				g.world.kick(Vector2(0.0, 1.0), 2, 0.1)
 				for i in 8:   # 目光落地，两边的雪被掀开
 					var sg: float = -1.0 if i % 2 == 0 else 1.0
 					_mist(t.pos + Vector2(sg * 104.0, 60.0 + float(t.len) * (float(i) + 0.5) / 8.0), 0.02 * float(i % 3), Vector2(sg * 90.0, 0.0))
 			"wave", "breath":
 				look_t = now
-			"fell":
+				hold = {"t": t, "k": k, "until": now + 0.2}   # 高难度只缩短预警、不缩短出手的定时，空档能到 0.1 秒
+			"fell":   # 雪往树身两边掀，别盖住树
 				var d := Vector2.from_angle(float(t.ang))
-				for j in 5:
-					_mist(t.pos + SOUTH + d * (70.0 + 26.0 * float(j)) + d.orthogonal() * (16.0 if j % 2 == 0 else -16.0), 0.02 * float(j), d * 70.0, j == 4)
+				for j in 6:
+					var sd: Vector2 = d.orthogonal() * (1.0 if j % 2 == 0 else -1.0)
+					_mist(t.pos + SOUTH + d * (44.0 + 22.0 * float(j)) + sd * 38.0, 0.015 * float(j / 2), sd * 90.0 + d * 30.0, j / 2 == 1)
+				_bits(fx, t.pos + SOUTH + d * 120.0, 5, "lump", 150.0)
 				_spill(t.pos + SOUTH + d * 120.0)
 
 
@@ -548,10 +620,10 @@ func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
 		"surge", "river", "aval":
 			return true   # 追过来的藤自己就是预告，不伤队长；河道、雪道画在 ground 里（过卡点把预警清掉以后它们照样伤人，得一直看得见）
 		"antler":
-			t["mark_rim"] = false   # 12-03 用户：一节节矩形框连成折线方框很难看，这招不描敌方红边
+			t["mark_rim"] = false   # 12-03 协调人：一节节矩形框连成折线方框很难看。这里描的是同一刻到点的几节合起来最外那一圈，圆头毛边，不是一节一个框
 			if t.has("wc"):
 				w.tb_flush()
-				t.wc.fill.put(cv, sheet, minf(1.0, k * 3.0), 0.5 + 0.4 * k)
+				_strip(cv, t, k, 0.5 + 0.35 * k, horns)
 			return true
 		"gaze":
 			_gaze_warn(w, cv, t, k, sd)
@@ -563,13 +635,34 @@ func warn(fx, w, cv, t: Dictionary, k: float, sd: int) -> bool:
 			t["mark_rim"] = false
 			if t.has("wc"):
 				w.tb_flush()
-				t.wc.fill.put(cv, sheet, minf(1.0, k * 4.0), 0.45 + 0.35 * k)
-				if not t.wc.has("out"):
-					t.wc["out"] = _outline(t.wc)
-				for pl in t.wc.out:
-					_rim(cv, pl, k, _blink(float(t.dur) - float(t.t)))
+				_strip(cv, t, k, 0.45 + 0.35 * k, fells)
 			return true
 	return false
+
+
+## 两头圆的一道（鹿角的一节、砸下来的树）：实底 + 判定边；l = 同一种的都在里头
+func _strip(cv, t: Dictionary, k: float, al: float, l: Array) -> void:
+	var s: Dictionary = t.wc
+	s.fill.put(cv, sheet, minf(1.0, k * 4.0), al)
+	var live: int = l.reduce(func(n, o): return n + int(o.hit < 0.0), 0)
+	if int(s.get("live", 0)) != live:   # 前一级炸掉、后一级长出来，接头处的边要重新并一遍
+		s["live"] = live
+		s["out"] = _outline(s, l)
+	for pl in s.out:
+		_rim(cv, pl, k, _blink(float(t.dur) - float(t.t)))
+	_mind(s.o, s.o + Vector2.from_angle(s.a) * s.L, s.r)
+
+
+## 记下这一道：雪沫落在上面要淡
+func _mind(a: Vector2, b: Vector2, r: float) -> void:
+	risky.append([a, b, (r + 34.0) * (r + 34.0)])
+
+
+func _dim(p: Vector2, al: float) -> float:
+	for o in risky:
+		if al > 0.3 and Geometry2D.get_closest_point_to_segment(p, o[0], o[1]).distance_squared_to(p) < o[2]:
+			al = 0.3
+	return al
 
 
 ## ---- 大块预警的边。外头一道冰白线是判定，一直亮着；往里收的两道淡的合拢 = 到点。12-07：长条不画横边（连成直角方框不好看）
@@ -613,9 +706,9 @@ func _capsule(p: Vector2, a: float, L: float, r: float, sd: int) -> PackedVector
 	return pl
 
 
-## 几棵一起砸下来、道子叠在一起：压在别的道子里的那段边不描，只剩最外一圈
-func _outline(s: Dictionary) -> Array:
-	var by: Array = fells.filter(func(o): return not is_same(o, s) and o.hit < 0.0 and absf(o.t1 - s.t1) < 0.05)
+## 还没到点的几道叠在一起（崩落的几棵、鹿角前后两级）：压在别的道子里的那段边不描，只剩最外一圈
+func _outline(s: Dictionary, l: Array) -> Array:
+	var by: Array = l.filter(func(o): return not is_same(o, s) and o.hit < 0.0)
 	var out: Array = []
 	var cur := PackedVector2Array()
 	for i in (s.rim.size() - 1) * 4 + 1:
@@ -639,8 +732,8 @@ func _close(cv, ws: Array, off: Vector2, k: float) -> void:
 	cv.draw_set_transform(Vector2.ZERO)
 
 
-## 扇形的两条边：ws = 沿 +x 摆好的两条毛边线，转到各自的方向上画；shut = 往里收几成（< 0 不画）
-func _spread(cv, p: Vector2, a: float, half: float, ws: Array, k: float, fl: bool, shut := -1.0, al := 1.0) -> void:
+## 扇形的边：两条侧边（ws = 沿 +x 摆好的两条毛边线，转到各自的方向上画）+ 最远处一道弧；shut = 往里收几成（< 0 不画）
+func _spread(cv, p: Vector2, a: float, half: float, R: float, ws: Array, k: float, fl: bool, shut := -1.0, al := 1.0) -> void:
 	for j in 2:
 		var sg: float = 1.0 if j == 0 else -1.0
 		if shut >= 0.0:
@@ -649,12 +742,19 @@ func _spread(cv, p: Vector2, a: float, half: float, ws: Array, k: float, fl: boo
 		cv.draw_set_transform(p, a + sg * half)
 		_rim(cv, ws[j], k, fl, al)
 	cv.draw_set_transform(Vector2.ZERO)
+	var st: float = 38.0 / R   # 拐点钉在方向上：张开的时候弧往两头长，中间的不动
+	var m: int = int(half / st)
+	var pl := PackedVector2Array([p + Vector2.from_angle(a - half) * R])
+	for i in range(-m, m + 1):
+		pl.append(((p + Vector2.from_angle(a + st * float(i)) * (R + float(absi(hash(Vector2i(i, 77))) % 5) - 2.0)) / PX).round() * PX)
+	pl.append(p + Vector2.from_angle(a + half) * R)
+	_rim(cv, pl, k, fl, al)
 
 
 ## 扇形（雪浪、寒息）。跟着人转的那几帧把铺好的实底整张转过去，锁定了再按准确的方向重铺一次
 func _cone_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
 	var a: float = float(t.ang)
-	var R: float = float(t.r)
+	var R: float = float(t.r) + (26.0 if _kind(t) == "wave" else -4.0)   # 雪浪推到 600 为止，浪前后 30 以内都算中
 	if not t.has("wf") or float(t.t) >= float(t.get("track", 0.0)) and absf(angle_difference(t.wf.ang, a)) > 0.005:
 		t["wf"] = Fill.new()
 		t.wf.cone(t.pos, a, float(t.half), R, sd)
@@ -665,7 +765,7 @@ func _cone_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
 	if absf(dv) > 0.005:
 		cv.draw_set_transform_matrix(Transform2D(dv, t.pos) * Transform2D(0.0, -t.pos))
 	t.wf.put(cv, sheet, minf(1.0, k * 4.0), WARN_K * (0.5 + 0.35 * k))
-	_spread(cv, t.pos, a, float(t.half), t.ws, k, _blink(float(t.dur) - float(t.t)), k)
+	_spread(cv, t.pos, a, float(t.half), R, t.ws, k, _blink(float(t.dur) - float(t.t)), k)
 
 
 ## ---- 注视（本体压迫）：两只眼睛里落下来的冷光。先是细细一道，越来越亮，到点一下照满整条
@@ -683,8 +783,12 @@ func _gaze_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
 	t.wf.put(cv, sheet, minf(1.0, k * 4.0), WARN_K * (0.5 + 0.35 * k))
 	_close(cv, t.ws, Vector2(r * 0.85 * k, 0), k)
 	_rim(cv, t.rim, k, _blink(float(t.dur) - float(t.t)))
+	_mind(c, c + Vector2.from_angle(float(t.ang)) * L, r)
 	glare = [g.t, 0.25 + 0.45 * k * k]
-	_beam(c, L, 4, glare[1])
+	var y0: float = roundf((_feet(t.owner).y + 4.0) / PX) * PX
+	for x in _eyes_x(w, t.owner):
+		cv.draw_rect(Rect2(x - 6.0, y0, 12.0, c.y + L + 60.0 - y0), Color(0.62, 0.82, 1.0, 0.6 * glare[1]))
+		cv.draw_rect(Rect2(x - 2.0, y0, 4.0, c.y + L + 60.0 - y0), Color(glow, glare[1]))
 	look_t = maxf(look_t, g.t - 0.2)
 
 
@@ -696,7 +800,7 @@ func _beam(c: Vector2, L: float, i: int, al: float) -> void:
 	var y0: float = roundf(c.y / PX)
 	var y1: float = y0 + roundf(L / PX)
 	var sx: float = q[0] + q[2] * i
-	var m := Color(1, 1, 1, al)
+	var m := Color(glow, al)
 	var y: float = y0
 	while y < y1:
 		var hh: float = minf(q[3], y1 - y)
@@ -726,13 +830,17 @@ func _beams(now: float) -> void:
 
 ## 眼睛到地上那一段：身前两道硬光
 func _rays(w, e: Dictionary, al: float) -> void:
-	var o: Vector2 = _feet(e) + w._eoff(e)
 	var y1: float = roundf((_feet(e).y + 4.0) / PX) * PX
-	for q in EYES:
-		var x: float = roundf((o.x + (q.x if float(e.fx) >= 0.0 else -q.x)) / PX) * PX
-		var y0: float = roundf((o.y + q.y + 10.0) / PX) * PX
+	var y0: float = roundf((_feet(e).y + w._eoff(e).y + EYES[0].y + 10.0) / PX) * PX
+	for x in _eyes_x(w, e):
 		g.wcv.draw_rect(Rect2(x - 6.0, y0, 12.0, y1 - y0), Color(0.62, 0.82, 1.0, 0.6 * al))
-		g.wcv.draw_rect(Rect2(x - 2.0, y0, 4.0, y1 - y0), Color(1, 1, 1, al))
+		g.wcv.draw_rect(Rect2(x - 2.0, y0, 4.0, y1 - y0), Color(glow, al))
+
+
+## 两只眼睛这一刻在世界里的横坐标
+func _eyes_x(w, e: Dictionary) -> Array:
+	var x: float = _feet(e).x + w._eoff(e).x
+	return EYES.map(func(q): return roundf((x + (q.x if float(e.fx) >= 0.0 else -q.x)) / PX) * PX)
 
 
 ## ---- 鹿角：枝条贴着地窜出去，0.3 秒长满，描边越烧越白，到点整枝炸开；没炸的枝子接在上一节的断茬上。地上压暗的宽窄就是判定
@@ -740,7 +848,7 @@ func _horn_new(t: Dictionary, now: float) -> Dictionary:
 	var d := Vector2.from_angle(float(t.ang))
 	var L: float = float(t.len)
 	var lv: int = 0 if L > 200.0 else (2 if t.get("cb") is Callable else 1)   # 主枝、第二节、末梢
-	var v := Vine.new(t.pos, float(t.ang), _h(t.pos + d * 50.0), [9, 3, 0][lv])
+	var v := Vine.new(t.pos, float(t.ang), _h(t.pos + d * 50.0), [10, 4, 0][lv], [5, 0, 0][lv])
 	var line := PackedVector2Array()
 	var n: int = int(L / 20.0)
 	for j in n + 1:
@@ -748,8 +856,9 @@ func _horn_new(t: Dictionary, now: float) -> Dictionary:
 		line.append(t.pos + d * L * u + d.orthogonal() * sin(u * PI * (2.0 if lv == 0 else 1.0)) * (9.0 if v.sd % 2 == 0 else -9.0))
 	_walk(v, line)
 	var fill := Fill.new()
-	fill.line(t.pos + SOUTH, float(t.ang), L, float(t.wid) + 10.0, v.sd, true)
-	var s := {"v": v, "lv": lv, "t0": now, "t1": now + float(t.dur) - float(t.t), "seen": now, "hit": -1.0, "fill": fill}
+	fill.line(t.pos + SOUTH, float(t.ang), L, float(t.wid) + 12.0, v.sd, true)
+	var s := {"v": v, "lv": lv, "t0": now, "t1": now + float(t.dur) - float(t.t), "seen": now, "hit": -1.0, "fill": fill,
+		"o": t.pos + SOUTH, "a": float(t.ang), "L": L, "r": float(t.wid) + 8.0, "rim": _capsule(t.pos + SOUTH, float(t.ang), L, float(t.wid) + 8.0, v.sd)}
 	horns.append(s)
 	return s
 
@@ -779,7 +888,7 @@ func _horns(now: float) -> void:
 	horns = keep
 
 
-## ---- 自然涌动：藤从画面外头窜进来，缠住那名队友；挣开（或时候到）就断。不伤队长，藤细一档、暗一档
+## ---- 自然涌动：藤从画面外头窜进来，根粗梢细、一路岔出打卷的细枝，缠住那名队友；挣开（或时候到）就断。不伤队长：地上不压暗、不描边
 func _surge_new(w, e: Dictionary, t: Dictionary, now: float) -> Dictionary:
 	var h: int = _h(t.pos)
 	var eye: Rect2 = w.view_rect(70.0)
@@ -792,22 +901,30 @@ func _surge_new(w, e: Dictionary, t: Dictionary, now: float) -> Dictionary:
 			far = minf(far, ((eye.end.x if d.x > 0.0 else eye.position.x) - t.pos.x) / d.x)
 		if absf(d.y) > 0.01:
 			far = minf(far, ((eye.end.y if d.y > 0.0 else eye.position.y) - t.pos.y) / d.y)
-		vs.append(Vine.new(t.pos + d * maxf(far, 260.0), a + PI, h + i * 7, 0))
+		far = maxf(far, 260.0)
+		var v := Vine.new(t.pos + d * (far + 320.0), a + PI, h + i * 7, 9999, 9999)
+		v.soft = true
+		while v.n < 40 and v.tip().distance_to(t.pos) > far and _chase(v, t.pos):   # 画面外头那一段先长好：镜头跟着人走，根不会一下露出来
+			pass
+		v.fat = v.n + int(far * 0.02)      # 看得见的一共 far × 1.3 / 22 节上下：前三成半最粗，后三成细
+		v.thin = v.n + int(far * 0.043)
+		v.fork = v.n + 3 + v.sd % 4
+		vs.append(v)
 	var s := {"op": str(t.get("op", "")), "vines": vs, "p": t.pos, "t1": now + float(t.dur) - float(t.t), "hit": -1.0, "off": -1.0}
 	surges.append(s)
-	if not e.is_empty():   # 出手那一下，本体身前先窜几根短的
+	if not e.is_empty():   # 起手：本体身前先窜几根短的（原作也是先从它脚下冒出来）
 		var l: Array = []
 		for i in 4:
 			var q: Vector2 = body + Vector2([-74.0, -30.0, 26.0, 70.0][i], [6.0, 22.0, 26.0, 8.0][i])
-			l.append([q, now, _h(q), false, i < 2])
-		groves.append({"l": l, "t1": now, "hit": now, "seen": now})
-	look_t = now
+			l.append([q, now + 0.03 * float(i % 3), _h(q), false, i < 2, false])
+		groves.append({"l": l, "t1": now + 0.14, "hit": -1.0, "seen": now, "wait": true})
 	return s
 
 
 func _surge(fx, e: Dictionary, now: float, dt: float) -> void:
 	var keep: Array = []
 	var held: Array = e.get("surge_ops", [])
+	var eye: Rect2 = g.world.view_rect(50.0)
 	for s in surges:
 		if s.off >= 0.0:
 			if now < s.off + 0.12:
@@ -832,10 +949,13 @@ func _surge(fx, e: Dictionary, now: float, dt: float) -> void:
 		for v in s.vines:
 			var L: float = v.tip().distance_to(s.p)
 			if s.hit < 0.0 or L > 60.0:   # 缠上以后人就不动了，够得着就不再长
-				v.run = minf(v.run + dt * L * 1.18 / (22.0 * rem), 12.0)
+				v.run = minf(v.run + dt * L * 1.4 / (22.0 * rem), 12.0)
 				while v.run >= 1.0 and _chase(v, s.p):
 					v.run -= 1.0
 			v.show(v.n)
+			var root := Vector2(v.at[0]) * PX
+			if eye.has_point(root):
+				_spr("burrow", 0, root + Vector2(0, 6), Vector2(30, 21), _snow(root))
 			_put(v)
 	surges = keep
 
@@ -873,7 +993,9 @@ func _grove_new(t: Dictionary, now: float) -> Dictionary:
 			var h: int = absi(hash(Vector2i(sd + j * 31, i)))
 			var a: float = TAU * (float(i) + 0.5 * float(j) + float(h % 40) / 100.0 - 0.2) / float(n)
 			var q: Vector2 = t.pos + Vector2(cos(a), sin(a) * gy) * (float(t.r) * [0.5, 0.84][j] + float(h / 40 % 19) - 9.0)
-			l.append([q, now + 0.15 + 0.5 * float(h / 800 % 10) / 10.0 + 0.3 * float(j), h, h / 8000 % 5 < 3, cos(a) < 0.0])
+			if absf(q.x - t.pos.x) < 100.0 and q.y < t.pos.y - 20.0:   # 本体正背后的不长：从头顶冒出来像长了犄角
+				continue
+			l.append([q, now + 0.15 + 0.5 * float(h / 800 % 10) / 10.0 + 0.3 * float(j), h, h / 8000 % 5 < 3, cos(a) < 0.0, false])
 	l.sort_custom(func(a, b): return a[0].y < b[0].y)
 	var s := {"l": l, "t1": now + float(t.dur) - float(t.t), "hit": -1.0, "seen": now}
 	groves.append(s)
@@ -883,33 +1005,49 @@ func _grove_new(t: Dictionary, now: float) -> Dictionary:
 func _groves(fx, now: float) -> void:
 	var keep: Array = []
 	for s in groves:
+		var cut := false
+		if s.hit < 0.0:
+			if s.has("wait"):
+				if now >= s.t1:
+					s.hit = now
+			elif now - s.seen > 0.05:   # 过卡点，预警没了：立刻缩回去
+				s.hit = now - 0.34
+				s.l = s.l.filter(func(it): return now >= float(it[1]))
 		var age: float = now - s.hit if s.hit >= 0.0 else -1.0
-		if s.hit < 0.0 and now - s.seen > 0.05 or age > 0.46:   # 站够了，或者过卡点预警没了：碎
-			for it in s.l:
-				if now >= float(it[1]):
-					_bits(fx, it[0] + Vector2(0, -24), 4 if it[3] else 2, "chip", 110.0, 0.8)
-			continue
-		keep.append(s)
 		for it in s.l:
-			if now < float(it[1]):
+			if now < float(it[1]) or it[5]:
+				cut = cut or not it[5]
 				continue
 			var p: Vector2 = it[0]
 			var h: int = it[2]
 			var f := 0
-			var u := 1.0
+			var u: float = lerpf(0.6, 1.0, minf(1.0, (now - float(it[1])) / 0.14))   # 头一格矮：格子上头六成是空的
 			if age < 0.0:
-				var k: float = (now - float(it[1])) / maxf(0.1, s.t1 - float(it[1]))
-				f = 0 if k < 0.55 else 1
-				u = minf(1.0, (now - float(it[1])) / 0.25)
+				if now - float(it[1]) > 0.55 * (s.t1 - float(it[1])):
+					f = 1
 				if s.t1 - now < 0.3:
 					p.x += 2.0 if (int(now * 24.0) + h) % 2 == 0 else -2.0
 			else:
-				f = clampi(1 + int((age - 0.015 * float(h % 4)) / 0.035), 1, 3 if it[3] or h % 3 > 0 else 2)
+				var top: int = 3 if it[3] or h % 3 > 0 else 2
+				var back: float = age - 0.34 - 0.035 * float(h / 3 % 6)   # 站够了，一丛一丛缩回雪里
+				f = clampi(1 + int((age - 0.015 * float(h % 4)) / 0.035), 1, top)
+				if back > 0.0:
+					f = top - 1 - int(back / 0.04)
+					if f < 0:
+						f = 0
+						u = lerpf(1.0, 0.6, (back - 0.04 * float(top)) / 0.1)
+						if u <= 0.6:
+							it[5] = true
+							_bits(fx, p + Vector2(0, -8), 2, "lump", 90.0, 0.6)
+							continue
+			cut = true
 			var v: int = h / 7 % 3
 			if it[3]:
-				_stand("thick", v * 4 + f, p, Vector2(THICK_X[v], 58), _lit(p), it[4], u)
+				_rise("thick", v * 4 + f, p, Vector2(THICK_X[v], 58), _lit(p), "heap_c", it[4], u if f == 0 else 1.0)
 			else:
-				_stand("sprout", v * 4 + f, p, Vector2(20, 48), _lit(p), it[4], u)
+				_rise("sprout", v * 4 + f, p, Vector2(20, 48), _lit(p), "heap_c", it[4], u if f == 0 else 1.0)
+		if cut:
+			keep.append(s)
 	groves = keep
 
 
@@ -939,7 +1077,11 @@ func _river_new(e: Dictionary, rv: Dictionary, now: float) -> void:
 				arc.append(from.lerp(c, u).lerp(c.lerp(to, u), u) + Vector2(0, 7.0 * sin(u * float(n) * 0.6)))
 			arc.append_array(line.slice(9))
 			line = arc
-		var v := Vine.new(line[0], (line[1] - line[0]).angle(), sd + j * 13)
+		var ln := 0.0
+		for i in line.size() - 1:
+			ln += line[i].distance_to(line[i + 1])
+		var v := Vine.new(line[0], (line[1] - line[0]).angle(), sd + j * 13, int(ln / 22.0 * 0.86), int(ln / 22.0 * 0.45))
+		v.soft = true   # 伤人的是顶着藤走的蓝冰，不是藤
 		_walk(v, line)
 		vs.append(v)
 	var fill := Fill.new()
@@ -1009,8 +1151,8 @@ func _crys(e: Dictionary) -> void:
 			if u > 0.08:
 				var p: Vector2 = (pts[j / 2] as Vector2).lerp(pts[j / 2 + 1], 0.5 * float(j % 2))
 				var h: int = _h(p)
-				p += Vector2(float(h % 13) - 6.0, 6.0)
-				_stand("crys", h / 13 % 4, p, Vector2(19, 30), _lit(p), false, u)
+				p += Vector2(float(h % 13) - 6.0, 4.0 + float(h / 52 % 3) * 2.0)
+				_rise("crys", h / 13 % 4, p, Vector2(19, 30), _lit(p), "heap_c", h / 7 % 2 == 0, u)
 
 
 ## ---- 雪浪：枝条在雪底下往前拱，把雪掀成一道弧着往外推的浪。浪脚就是判定的前沿（will.gd _swave_front，按直线距离算，不压扁）；还没推到的地方一直压暗、描着边
@@ -1020,9 +1162,9 @@ func _wave_tick(fx, e: Dictionary, now: float, dt: float) -> void:
 		var a: float = float(sw.a)
 		var sd: int = int(absf(a) * 100.0) + int(float(sw.t0) * 10.0)
 		var fill := Fill.new()
-		fill.cone(sw.o, a, PI / 6.0, 600.0, sd)
+		fill.cone(sw.o, a, PI / 6.0, WAVE_R, sd)
 		wave = {"t0": float(sw.t0), "o": sw.o, "a": a, "r": 40.0, "end": -1.0, "l": [[-1.0, now, 5], [1.0, now, 11]], "z": [], "sp": 90.0, "fill": fill,
-			"ws": [_ragged(Vector2(64, 0), Vector2(600, 0), sd), _ragged(Vector2(64, 0), Vector2(600, 0), sd + 5)]}
+			"ws": [_ragged(Vector2(64, 0), Vector2(WAVE_R, 0), sd), _ragged(Vector2(64, 0), Vector2(WAVE_R, 0), sd + 5)]}
 		for i in 3:   # 起步那一下：身前的雪炸开
 			var d := Vector2.from_angle(a + 0.42 * float(i - 1))
 			_mist(sw.o + d * 80.0 + Vector2(0, 20), 0.02 * float(i), d * 130.0, i == 1)
@@ -1081,7 +1223,11 @@ func _wave(now: float) -> void:
 		var p: Vector2 = _wave_at(q[0]) - d * 26.0 * maxf(0.0, 1.0 - (now - float(q[1])) / 0.2)
 		var i: int = clampi(roundi((PI * 0.5 - atan2(d.y, absf(d.x))) / (PI / 8.0)), 0, 8)
 		var f: int = (int(now * 9.0) + int(q[2])) % 3
-		_spr(["wave_a", "wave_b", "wave_c"][f], i, p, Vector2(38, 38), _snow(p), d.x < 0.0, _fore(p + d * 40.0))
+		var m := _snow(p)
+		var fwd := _fore(p + d * 40.0)
+		if fwd and absf(p.x - g.ppos.x) < 80.0 and absf(p.y + 34.0 - g.ppos.y) < 100.0:
+			cover = true   # 一处叠着两三张，调淡也还是盖住
+		_spr(["wave_a", "wave_b", "wave_c"][f], i, p, Vector2(38, 38), m, d.x < 0.0, fwd)
 
 
 ## ---- 雪崩：一整股雪从北边山上顺着道冲下来，一路冲出场地。浪头脚下 = 判定的前沿；道子从亮出来到雪过完一直压暗、描着边（照 e.aval 画，过卡点清了预警也看得见）
@@ -1095,13 +1241,13 @@ func _slide_tick(fx, e: Dictionary, now: float, dt: float) -> void:
 	var keep: Array = []
 	var made := false
 	for q in slides:
-		if now > q.t0 + (q.s - q.n) / q.spd + 2.6:
+		if now > q.t0 + (q.s - q.n) / q.spd + 3.0 or e.is_empty() and now < q.t0:   # 它倒下了，还没崩的就不崩了
 			continue
 		keep.append(q)
 		if q.fill == null and not made:   # 一帧铺一道
 			made = true
 			q.fill = Fill.new()
-			q.fill.line(Vector2(q.x, q.n - 32.0), PI * 0.5, q.s - q.n + 64.0, LANE, q.i * 77 + 5)
+			q.fill.line(Vector2(q.x, q.n - 32.0), PI * 0.5, q.s - q.n + 64.0, LANE, q.i * 77 + 5, false, 90.0)
 			q["ws"] = [_ragged(Vector2(q.x - LANE, q.n - 34.0), Vector2(q.x - LANE, q.s + 34.0), q.i * 5 + 1), _ragged(Vector2(q.x + LANE, q.n - 34.0), Vector2(q.x + LANE, q.s + 34.0), q.i * 5 + 2)]
 		var fy: float = q.n + (now - q.t0) * q.spd
 		if now > q.t0 and fy < q.s + 200.0 and fx.rng.randf() < dt * 20.0:
@@ -1109,97 +1255,146 @@ func _slide_tick(fx, e: Dictionary, now: float, dt: float) -> void:
 	slides = keep
 
 
-## 雪道的预警和冲过以后的沟
+## 雪道的预警和冲过以后留下的雪堆。往里收的两道只给下一个要崩的：四道挨个收，看得出先后
 func _slide_ground(now: float) -> void:
 	var cv = g.wcv
+	var next := INF
+	var last := -INF
+	for q in slides:
+		if now < q.t0:
+			next = minf(next, q.t0)
+		else:
+			last = maxf(last, q.t0)
 	for q in slides:
 		var L: float = q.s - q.n + 64.0
 		if now < q.t0:
 			if q.fill != null:
 				var k: float = clampf((now - q.b) / maxf(0.1, q.t0 - q.b), 0.0, 1.0)
-				q.fill.put(cv, sheet, minf(1.0, (now - q.b) * 3.0), WARN_K * (0.5 + 0.4 * k))
-				_close(cv, q.ws, Vector2(LANE * 0.85 * k, 0), k)
-				for pl in q.ws:
-					_rim(cv, pl, k, _blink(q.t0 - now))
+				q.fill.put(cv, sheet, minf(1.0, (now - q.b) * 3.0), WARN_KA * (0.6 + 0.4 * k))
+				if q.t0 == next:
+					var b: float = maxf(q.b, last)
+					_close(cv, q.ws, Vector2(LANE * 0.85 * clampf((now - b) / maxf(0.1, q.t0 - b), 0.0, 1.0), 0), k)
+				var by: bool = slides.any(func(o): return now < o.t0 and absf(o.x - q.x - 2.0 * LANE) < 10.0)   # 右边紧挨着还有一道：那条边归它描
+				for j in (1 if by else 2):
+					_fade_rim(cv, q.ws[j], k, _blink(q.t0 - now))
 			continue
 		var fr: float = (now - q.t0) * q.spd + 32.0
 		if fr < L and q.fill != null:
-			q.fill.put(cv, sheet, 1.0, WARN_K * 0.9, fr / L)
+			q.fill.put(cv, sheet, 1.0, WARN_KA * 0.9, fr / L)
 			for pl in q.ws:
 				_rim(cv, pl.slice(int(fr / L * float(pl.size() - 1))), 1.0, false)
 		var c: Array = CELLS.rut
-		var y: float = q.n - 20.0
-		var tail: float = q.n + (now - q.t0) * q.spd - 300.0   # 雪的尾巴到哪了
-		while y < minf(q.s, tail + 170.0):
-			var al: float = clampf(1.0 - ((tail - y) / q.spd - 0.5) / 1.1, 0.0, 1.0)
+		var y: float = q.n - 20.0 - float(q.i * 23 % 40) * PX   # 几道错开，不排成行
+		var n: int = q.i
+		var tail: float = q.n + (now - q.t0) * q.spd - 540.0   # 雪的尾巴到哪了
+		while y < minf(q.s, tail + 160.0):
+			var al: float = clampf(1.0 - ((tail - y) / q.spd - 0.6) / 1.1, 0.0, 1.0)
 			if al > 0.0:
 				var tl := (Vector2(q.x, y) / PX).floor() - Vector2(c[2] * 0.5, 0)
-				cv.draw_texture_rect_region(tx, Rect2(tl * PX, Vector2(c[2] if q.i % 4 < 2 else -c[2], c[3]) * PX), Rect2(c[0] + c[2] * (q.i % 2), c[1], c[2], c[3]), Color(1, 1, 1, al))
+				cv.draw_texture_rect_region(tx, Rect2(tl * PX, Vector2(c[2] if n % 4 < 2 else -c[2], c[3]) * PX), Rect2(c[0] + c[2] * (n % 3), c[1], c[2], c[3]), Color(1, 1, 1, al))
 			y += float(c[3]) * PX
+			n += 1
+
+
+## 雪道的边：北头八十来像素渐渐隐掉，不切成直角
+func _fade_rim(cv, pl: PackedVector2Array, k: float, fl: bool) -> void:
+	var c0 := PackedColorArray()
+	var c1 := PackedColorArray()
+	for p in pl:
+		var u: float = clampf((p.y - pl[0].y) / 100.0, 0.0, 1.0)
+		c0.append(Color(0.02, 0.05, 0.12, 0.55 * u))
+		c1.append(Color(1, 1, 1, u) if fl else Color(RIM, (0.7 + 0.3 * k) * u))
+	cv.draw_polyline_colors(pl, c0, 7.0)
+	cv.draw_polyline_colors(pl, c1, 3.0)
 
 
 func _slide(now: float) -> void:
 	var c: Array = CELLS.slide
+	var q0: Vector2 = g.ppos
 	for j in slides.size():
 		var q: Dictionary = slides[slides.size() - 1 - j]   # 后崩的在北边，先画
 		var fy: float = q.n + (now - q.t0) * q.spd + 30.0
-		if now < q.t0 - 0.5 or fy > q.s + 760.0:
+		if now < q.t0 - 0.5 or fy > q.s + 860.0:
 			continue
 		var f: int = (int(now * 12.0) + int(q.i) * 2) % 6
-		var tl := Vector2(roundf(q.x / PX) - 52.0, floorf(fy / PX) - 168.0)
+		var tl := Vector2(roundf(q.x / PX) - 52.0, floorf(fy / PX) - float(c[3]) + 8.0)
 		var m := _snow(Vector2(q.x, clampf(fy, q.n, q.s)))
 		var fl: bool = int(q.i) % 2 == 1
 		var sx: float = c[0] + c[2] * f
 		var wd: float = -c[2] if fl else c[2]
-		if fy <= g.ppos.y + 4.0:
+		var up: float = c[3] - 52.0
+		_emit(Rect2((tl + Vector2(3, up + 7.0)) * PX, Vector2(wd, 52) * PX), Rect2(sx, c[1] + up, c[2], 52), Color(0.08, 0.12, 0.24, 0.4), false)   # 浪头投在前面雪地上的影子
+		if fy <= q0.y + 4.0:
 			_emit(Rect2(tl * PX, Vector2(wd, c[3]) * PX), Rect2(sx, c[1], c[2], c[3]), m, false)
 			continue
-		_emit(Rect2(tl * PX, Vector2(wd, 124) * PX), Rect2(sx, c[1], c[2], 124), m, false)   # 浪头过了队长：前脸那一截压在人上面
-		_emit(Rect2((tl + Vector2(0, 124)) * PX, Vector2(wd, 52) * PX), Rect2(sx, c[1] + 124, c[2], 52), m, true)
+		_emit(Rect2(tl * PX, Vector2(wd, up) * PX), Rect2(sx, c[1], c[2], up), m, false)   # 浪头过了队长：前脸那一截压在人上面，正好压着他的时候 front 里再把他画一遍
+		if absf(q.x - q0.x) < LANE + 22.0 and fy - 104.0 < q0.y:
+			cover = true
+		_emit(Rect2((tl + Vector2(0, up)) * PX, Vector2(wd, 52) * PX), Rect2(sx, c[1] + up, c[2], 52), m, true)
+	# 挨着的两道中间盖一片没描边的雪，从后一道的前脸往上接两片：并成一整股压下来（12-09 协调人审）
+	var s: Array = CELLS.seam
+	for q in slides:
+		var fy: float = q.n + (now - q.t0) * q.spd + 26.0
+		if now < q.t0 or fy > q.s + 500.0:
+			continue
+		for o in slides:
+			if absf(absf(o.x - q.x) - 2.0 * LANE) < 10.0 and o.t0 < q.t0 and q.t0 - o.t0 < 0.7:
+				var x: float = roundf((q.x + o.x) * 0.5 / PX) - s[2] * 0.5
+				for i in 2:
+					var y: float = floorf(fy / PX) - s[3] - 58.0 * float(1 - i)
+					var f: int = (int(now * 12.0) + int(q.i) * 2 + i * 3) % 5
+					_emit(Rect2(Vector2(x, y) * PX, Vector2(s[2] if (int(q.i) + i) % 2 == 0 else -s[2], s[3]) * PX), Rect2(s[0] + s[2] * f, s[1], s[2], s[3]), _snow(Vector2(q.x, clampf(fy, q.n, q.s))), false)
 
 
 ## ---- 寒息：绕身的寒风吹出去，一团团雪沫贴着地往外滚，越刮越宽；压暗的、描着边的就是正在伤人的范围，边跟着张开
 func _breath(w, e: Dictionary, now: float) -> void:
 	var br = e.get("breath")
-	if not (br is Dictionary) or now < float(br.t0) or now > float(br.t0) + 3.0:
+	if br is Dictionary and now >= float(br.t0) and breath.get("t0", -1.0) != float(br.t0):
+		breath = {"t0": float(br.t0), "o": e.pos, "a": float(br.a), "half": 0.0, "fill": Fill.new(), "ws": [_ragged(Vector2(64, 0), Vector2(600, 0), 3), _ragged(Vector2(64, 0), Vector2(600, 0), 8)]}
+		breath.fill.cone(e.pos, float(br.a), deg_to_rad(50.0), 600.0, _h(e.pos), true)
+		for i in 5:   # 头一口：从脸上喷出来
+			var d := Vector2.from_angle(float(br.a) + 0.24 * float(i - 2))
+			_mist(e.pos + d * 66.0 + Vector2(0, 12), 0.02 * absf(float(i - 2)), d * 170.0, i % 2 == 0)
+	if breath.is_empty():
+		return
+	if not (br is Dictionary) and now < breath.t0 + 2.95:   # 半路被打断：不再伤人，剩下的飘完
+		breath.t0 = now - 3.0
+	var el: float = now - breath.t0
+	if el > 3.5:
 		breath = {}
 		return
-	var o: Vector2 = e.pos
-	var a0: float = float(br.a)
-	if breath.get("t0", -1.0) != float(br.t0):
-		breath = {"t0": float(br.t0), "fill": Fill.new(), "ws": [_ragged(Vector2(64, 0), Vector2(600, 0), 3), _ragged(Vector2(64, 0), Vector2(600, 0), 8)]}
-		breath.fill.cone(o, a0, deg_to_rad(50.0), 600.0, _h(o), true)
-		for i in 5:   # 头一口：从脸上喷出来
-			var d := Vector2.from_angle(a0 + 0.24 * float(i - 2))
-			_mist(o + d * 66.0 + Vector2(0, 12), 0.02 * absf(float(i - 2)), d * 170.0, i % 2 == 0)
-	var el: float = now - float(br.t0)
-	var half: float = deg_to_rad(lerpf(30.0, 50.0, el / 3.0))
-	var cv = g.wcv
-	w.tb_flush()
-	breath.fill.put(cv, sheet, half, 0.36 * minf(1.0, (3.0 - el) / 0.2))
-	_spread(cv, o, a0, half, breath.ws, 0.6, false)
+	var o: Vector2 = breath.o
+	var a0: float = breath.a
+	if el < 3.0:
+		breath.half = deg_to_rad(lerpf(30.0, 50.0, el / 3.0))
+		var al: float = minf(1.0, (3.0 - el) / 0.2)
+		w.tb_flush()
+		breath.fill.put(g.wcv, sheet, breath.half, 0.36 * al)
+		_spread(g.wcv, o, a0, breath.half, 596.0, breath.ws, 0.6, false, -1.0, al)
+	var half: float = breath.half
+	var out: float = clampf((3.5 - el) / 0.4, 0.0, 1.0)
 	for i in 36:
 		var h0: int = absi(hash(Vector2i(i, 131)))
 		var u: float = el * (0.62 + 0.3 * float(h0 % 10) / 10.0) + float(i) / 36.0
 		var x: float = fmod(u, 1.0)
-		if u < 1.0 and x > el * 2.4 or x < (el - 2.7) * 1.6:   # 风头还没到那么远；最后几口已经离了嘴边
+		if u < 1.0 and x > el * 2.4 or x < (el - 2.7) * 1.6:   # 风头还没到那么远；最后几口已经离了嘴边，不再出新的
 			continue
 		var h: int = absi(hash(Vector2i(i, int(u) + 50)))
 		var d := Vector2.from_angle(a0 + half * (float(h % 200) / 100.0 - 1.0) * 0.88)
 		var p: Vector2 = o + d * (46.0 + 530.0 * pow(x, 0.85)) + Vector2(0, 14)
 		var m := _snow(p)
-		m.a = minf(1.0, (1.0 - x) * 3.0) * (0.45 if absf(p.x - g.ppos.x) < 78.0 and absf(p.y - 20.0 - g.ppos.y) < 64.0 else 0.92)
-		_spr("puff", h / 800 % 2 * 6 + mini(int(x * 5.0), 4), p, Vector2(32, 25), m, d.x < 0.0, _fore(p))
-	for i in 9:   # 顺风的几道雪丝，有几道贴着两边
+		m.a = minf(out, (1.0 - x) * 3.0) * 0.92
+		_spr("puff", h / 800 % 2 * 6 + mini(int(x * 5.0) + int(3.0 * (1.0 - out)), 5), p, Vector2(32, 25), m, d.x < 0.0)
+	for i in 7:   # 顺风的几道雪丝，压在人脚下，有几道贴着两边
 		var h0: int = absi(hash(Vector2i(i, 77)))
-		var u: float = el * (1.05 + 0.4 * float(h0 % 10) / 10.0) + float(i) / 9.0
+		var u: float = el * (1.05 + 0.4 * float(h0 % 10) / 10.0) + float(i) / 7.0
 		var x: float = fmod(u, 1.0)
-		if u < 1.0 and x > el * 3.2:
+		if u < 1.0 and x > el * 3.2 or x < (el - 2.8) * 2.4:
 			continue
 		var h: int = absi(hash(Vector2i(i, int(u))))
 		var s: float = float(h % 200) / 100.0 - 1.0 if i % 3 > 0 else (0.93 if h % 2 == 0 else -0.93)
 		var a: float = a0 + half * s * 0.97
-		_gust(o + Vector2.from_angle(a) * (90.0 + 480.0 * x), a, h / 200 % 2, Color(1, 1, 1, minf(1.0, (1.0 - x) * 5.0)))
+		_gust(o + Vector2.from_angle(a) * (90.0 + 480.0 * x), a, h / 200 % 2, Color(1, 1, 1, minf(0.85 * out, (1.0 - x) * 5.0)))
 
 
 ## 一阵白风：烘了五个方向，其余左右上下翻
@@ -1208,7 +1403,7 @@ func _gust(p: Vector2, a: float, v: int, mod: Color) -> void:
 	var c: Array = CELLS.gust
 	var sz := Vector2(c[2], c[3]) * PX
 	var k: int = clampi(roundi(atan2(absf(d.y), absf(d.x)) / (PI / 8.0)), 0, 4)
-	_emit(Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(sz.x if d.x >= 0.0 else -sz.x, sz.y if d.y >= 0.0 else -sz.y)), Rect2(c[0] + c[2] * (k + 5 * v), c[1], c[2], c[3]), mod, true)
+	_emit(Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(sz.x if d.x >= 0.0 else -sz.x, sz.y if d.y >= 0.0 else -sz.y)), Rect2(c[0] + c[2] * (k + 5 * v), c[1], c[2], c[3]), mod, false)
 
 
 ## ---- 崩落：银凇先被压得一晃一晃地歪过去，最后 0.2 秒整棵被掀起来、顺着道砸出去，在雪里躺一下再碎。已经碎了的那棵先从雪里顶出来
@@ -1231,7 +1426,7 @@ func _fells(fx, now: float) -> void:
 	var c: Array = CELLS.felled
 	var keep: Array = []
 	for s in fells:
-		if s.hit < 0.0 and now - s.seen > 0.05 or s.hit >= 0.0 and now > s.hit + 0.32:
+		if s.hit < 0.0 and now - s.seen > 0.05 or s.hit >= 0.0 and now > s.hit + 0.5:
 			_break_tree(fx, s, now)
 			continue
 		keep.append(s)
@@ -1260,6 +1455,8 @@ func _fells(fx, now: float) -> void:
 		var i: int = roundi(float(end) * u)
 		var a: float = -PI * 0.5 + PI / 8.0 * float(i)
 		var q: Vector2 = root.lerp(s.p + SOUTH, u) + d * 76.0 * u + Vector2(0, -44.0 * sin(PI * u))
+		if s.hit >= 0.0 and now - s.hit < 0.1:   # 砸进雪里：往下一沉，弹一下
+			q.y += 4.0 if now - s.hit < 0.05 else -2.0
 		_spr("felled", i, q + Vector2(cos(a) * (-1.0 if fl else 1.0), sin(a)) * 34.0, Vector2(23, 23), m, fl, _fore(q))
 	fells = keep
 
@@ -1309,10 +1506,10 @@ func _stakes(fx, e: Dictionary, now: float) -> void:
 		var d := Vector2.from_angle(float(t.get("pang", PI * 0.5)))
 		if k < 0.75 and _h(t.pos) % 3 > 0:   # 一路往这边拱过来：两根冰峰中间先冒一簇小的
 			var p: Vector2 = t.pos - d * 36.0
-			_stand("crys", h % 4, p, Vector2(19, 30), _lit(p), false, 0.75 * sin(PI * clampf(k / 0.75, 0.0, 1.0)))
+			_rise("crys", h % 4, p, Vector2(19, 30), _lit(p), "heap_c", false, 0.75 * sin(PI * clampf(k / 0.75, 0.0, 1.0)))
 		if k > 0.35:
 			var sh: float = (2.0 if (int(now * 24.0) + h) % 2 == 0 else -2.0) if k > 0.7 else 0.0
-			_stand("peak", h % 4, t.pos + Vector2(sh, 6.0), Vector2(33, 57), _lit(t.pos), false, 0.34 * (k - 0.35) / 0.65)
+			_rise("peak", h % 4, t.pos + Vector2(sh, 6.0), Vector2(33, 57), _lit(t.pos), "heap_p", false, 0.34 * (k - 0.35) / 0.65)
 	for o in e.get("obst", []):
 		var big: bool = str(o.get("kind", "")) == "pillar"
 		if not big and float(o.r) > 18.0:
@@ -1330,9 +1527,22 @@ func _stakes(fx, e: Dictionary, now: float) -> void:
 		if big:
 			var u: float = clampf((now - float(o.fx_t0)) / 0.1, 0.0, 1.0)
 			fx._ground_shadow(o.pos + Vector2(8, 5), 26.0 * u, 0.9)
-			_stand("peak", h % 4, o.pos + Vector2(0, 6), Vector2(33, 57), _lit(o.pos), false, lerpf(0.34, 1.0 if float(o.get("ps", 1.0)) > 0.9 else 0.8, u))   # 岔出去的那几根埋得深，矮一截
+			_rise("peak", h % 4, o.pos + Vector2(0, 6), Vector2(33, 57), _lit(o.pos), "heap_p", false, lerpf(0.34, 1.0 if float(o.get("ps", 1.0)) > 0.9 else 0.8, u))   # 岔出去的那几根埋得深，矮一截
 		else:
 			_stand("stake", h % 6, o.pos + Vector2(0, 4), Vector2(22, 48), _lit(o.pos))
+
+
+## 完好的银凇：脚下那圈雪一直贴在地上；树在队长南边的压在人上面，正好挡着他、或者挡着被藤捆住等人救的队友就半透明，其余画在单位底下。弹幕都露在树上面
+func _trees(fx, e: Dictionary, now: float, over: bool) -> void:
+	for t in e.get("trees", []):
+		if float(t.dead_t) > 0.0:
+			continue
+		var p: Vector2 = t.pos
+		if not over:
+			fx._snow_skirt(p, fx._beat(now))
+		if (p.y > g.ppos.y + 4.0) == over:
+			var hide: bool = over and (_hides(p, 26.0, 84.0) or surges.any(func(s): return s.hit >= 0.0 and s.off < 0.0 and absf(p.x - s.p.x) < 50.0 and p.y > s.p.y and p.y < s.p.y + 90.0))
+			fx._wdraw("rime_tree_cracked" if int(t.hits) > 0 else "rime_tree", p, 1.0, Color(1, 1, 1, 0.5) if hide else Color.WHITE)
 
 
 ## ---- 本体
@@ -1340,19 +1550,20 @@ func _feet(e: Dictionary) -> Vector2:
 	return e.pos + Vector2(0, float(e.r) * 0.8 + 6.0)
 
 
-## 冰甲 = 绕身的寒风（换掉八边形冰壳）：身前的贴着雪堆绕（不横在眼睛底下），身后的只露出两边；半血后加倍、更快；银凇砸碎的破绽里没有风
+## 冰甲 = 绕身的寒风（换掉八边形冰壳）：身子两侧各一弯往上卷的风，一前一后；半血后多一对、更快；银凇砸碎的破绽里没有风
 func _wind(e: Dictionary, now: float, front: bool) -> void:
 	if float(e.get("tree_vuln", 0.0)) > now or e.get("coma", false):
 		return
 	var low: bool = float(e.hp) <= float(e.maxhp) * 0.5
 	var c: Array = CELLS.wind
 	var sz := Vector2(c[2], c[3]) * PX
+	var o: Vector2 = _feet(e)
 	for i in (2 if low else 1):
-		var f: int = int(now * (15.0 if low else 9.0) + float(i) * 2.7 + (0.0 if front else 1.4)) % 5
-		var y: float = ([-52.0, -78.0] if front else [-126.0, -164.0])[i]   # 弧顶（两头）离脚下多高；身后的上下翻，中间拱过去
-		var tl: Vector2 = ((_feet(e) + Vector2(-sz.x * 0.5, y)) / PX).floor() * PX
-		var fl: float = 1.0 if (i % 2 == 0) == front else -1.0
-		g.wcv.draw_texture_rect_region(tx, Rect2(tl, Vector2(sz.x * fl, sz.y if front else -sz.y)), Rect2(c[0] + c[2] * f, c[1], c[2], c[3]), Color(1, 1, 1, 1.0 if front else 0.75))
+		var sg: float = 1.0 if front == (i == 0) else -1.0
+		var f: int = int(now * (15.0 if low else 9.0) + float(i) * 2.3 + (0.0 if front else 2.6)) % 5
+		var x: float = roundf((o.x + sg * (30.0 + 8.0 * float(i))) / PX) * PX
+		var y: float = roundf((o.y - 172.0 + 10.0 * float(i)) / PX) * PX
+		g.wcv.draw_texture_rect_region(tx, Rect2(x if sg > 0.0 else x - sz.x, y, sz.x * sg, sz.y), Rect2(c[0] + c[2] * f, c[1], c[2], c[3]), Color(1, 1, 1, 0.62 if front else 0.8))
 
 
 ## 星星眼：平时亮着、偶尔闪一下；要出手时渐渐亮起来，出手那一刻大亮，两颗之间拉一道光
@@ -1412,7 +1623,8 @@ func _rope(fx, e: Dictionary, now: float) -> void:
 		for i in n + 1:
 			var u: float = float(i) / float(n)
 			line.append(a + d * u + d.orthogonal().normalized() * sin(u * TAU) * minf(34.0, d.length() * 0.12))
-		rope = Vine.new(a, (line[1] - line[0]).angle(), _h(rope_p))
+		rope = Vine.new(a, (line[1] - line[0]).angle(), _h(rope_p), 9999, 9999)
+		rope.soft = true
 		_walk(rope, line)
 	rope.show(ceili(float(rope.n) * clampf((now - rope_t) / 0.22, 0.0, 1.0)))
 	_put(rope)
@@ -1437,13 +1649,14 @@ func _root(fx, e: Dictionary, now: float) -> void:
 		_stand("root", 0, rope_p, Vector2(28, 44), _lit(rope_p), false, up)
 
 
-## ---- 空中：砸下来的冰凌。头两帧还淡着，越落越快；从队长头上过的那根半透明
-func _spears() -> void:
+## ---- 空中：砸下来的冰凌。头两帧还淡着，越落越快；落点在队长北边的画在人底下（under），从他头上过的那根半透明
+func _spears(under: bool) -> void:
+	var q: Vector2 = g.ppos
 	for t in g.warns:
 		if t.done or not _mine(t):
 			continue
 		var rem: float = float(t.dur) - float(t.t)
-		if rem >= FALL:
+		if rem >= FALL or (t.pos.y < q.y - 4.0) != under:
 			continue
 		var k: String = _kind(t)
 		if k != "lance" and k != "stake":
@@ -1456,7 +1669,7 @@ func _spears() -> void:
 		var f: float = 1.0 - rem / FALL
 		var p: Vector2 = t.pos - Vector2(sin(TILT[i]), cos(TILT[i])) * DROP * (1.0 - 0.35 * f - 0.65 * f * f)
 		var m := _lit(t.pos)
-		if f < 0.1 or _hides(p + Vector2(0, 6), 18.0, float(CELLS[cell][3]) * PX):
+		if f < 0.1 or not under and absf(p.x - 10.0 - q.x) < 36.0 and p.y > q.y - 78.0 and p.y - float(CELLS[cell][3]) * PX < q.y:
 			m.a = 0.5
 		_spr(cell, i, p, TIP[cell][i], m)
 
@@ -1484,6 +1697,7 @@ func _smoke(now: float) -> void:
 			var tall: bool = m[2] == "plume"
 			if fwd and _hides(p, 44.0, 84.0 if tall else 40.0):
 				c.a = 0.4
+			c.a = _dim(p, c.a)
 			_spr(m[2], int(m[3]) + int(age / 0.08), p, Vector2(32, 50) if tall else Vector2(32, 25), c, m[4], fwd)
 	mists = keep
 	keep = []
@@ -1502,7 +1716,9 @@ func _smoke(now: float) -> void:
 	keep = []
 	for q in hits:
 		var age: float = now - float(q[1])
-		if age < 0.2:
+		if age < 0.0:
+			keep.append(q)
+		elif age < 0.2:
 			keep.append(q)
 			_spr("hit", int(q[2]) / 2 * 4 + int(age / 0.05), q[0], Vector2(31, 35), glow, int(q[2]) % 2 == 1, _fore(q[0]))
 	hits = keep
@@ -1524,16 +1740,15 @@ func _chips(now: float) -> void:
 				_spr("lump", q[4], p, Vector2(8, 8), q[5])
 			"chip":
 				_spr("chip", (int(q[4]) + int(ta * 14.0)) % 8, p, Vector2(5, 5), q[5])
-			_:   # 断藤：一头尖的一截，翻着飞
-				var i: int = posmod(int(q[4]) + int(ta * 16.0) * (1 if int(q[4]) < 16 else -1), 16)
-				_spr("tip_o", i, p, Vector2(14, 14), q[5])
-				_spr("tip_b", i, p, Vector2(14, 14), q[5])
+			_:   # 断藤：两头是断茬的一截，顺着原来的方向断下来，翻着飞
+				var n: int = q[4]
+				_spr("stick", posmod(n + int(ta * 14.0) * (1 if v.x > 0.0 else -1), 8) + (8 if n >= 16 else 0), p, Vector2(14, 14), q[5])
 	chips = keep
 
 
 ## 它倒下以后还有没有没画完的
 func busy() -> bool:
-	return rope != null or not (river.is_empty() and wave.is_empty()) or [hits, chips, mists, spills, bits, snaps, surges, groves, horns, fells, slides, beams].any(func(l): return not l.is_empty())
+	return rope != null or not (river.is_empty() and wave.is_empty() and breath.is_empty()) or [hits, chips, mists, spills, bits, snaps, surges, groves, horns, fells, slides, beams].any(func(l): return not l.is_empty())
 
 
 ## ---- 每帧三遍，都压在敌弹下面。它倒下以后 e 是空的，还在飞的碎块照样落完
@@ -1548,28 +1763,42 @@ func ground(fx, w, e: Dictionary, now: float) -> void:
 		Look.actor_mod_lut_build()
 	if sheet == null:
 		sheet = Fill.sheet(fx, fx.WPAL[WP][0])
+	risky.clear()
 	_watch(fx, w, e, now)
 	_wave_tick(fx, e, now, dt)
 	_slide_tick(fx, e, now, dt)
 	w.tb_flush()
+	if not e.is_empty():
+		fx._will_curtain_front(w, g.wcv, e, now)   # 三幕北边雪幕的边：垫在预警、人和弹底下
 	_slide_ground(now)
+	if not hold.is_empty():
+		var br = e.get("breath")
+		if now > hold.until or (wave.get("end", 0.0) < 0.0 if hold.k == "wave" else br is Dictionary and now >= float(br.t0)):
+			hold = {}
+		else:
+			_cone_warn(w, g.wcv, hold.t, 1.0, 0)
 	if not wave.is_empty() and wave.end < 0.0:
-		var i0: int = clampi(ceili((float(wave.r) - 64.0) / 536.0 * float(wave.ws[0].size() - 1)), 0, wave.ws[0].size())
-		wave.fill.put(g.wcv, sheet, 1.0, WARN_K * 0.8, float(wave.r) / 600.0)
-		_spread(g.wcv, wave.o, float(wave.a), PI / 6.0, [wave.ws[0].slice(i0), wave.ws[1].slice(i0)], 0.4, false)
+		var i0: int = clampi(ceili((float(wave.r) - 64.0) / (WAVE_R - 64.0) * float(wave.ws[0].size() - 1)), 0, wave.ws[0].size())
+		wave.fill.put(g.wcv, sheet, 1.0, WARN_K * 0.8, float(wave.r) / WAVE_R)
+		_spread(g.wcv, wave.o, float(wave.a), PI / 6.0, WAVE_R, [wave.ws[0].slice(i0), wave.ws[1].slice(i0)], 0.4, false)
 	_river(e, now)
 	_rope(fx, e, now)
 	_surge(fx, e, now, dt)
 	_snaps(fx, now)
+	_breath(w, e, now)   # 贴着地刮：接着来的崩落、冰凌，道子和边都露在雪沫上面
 
 
 ## 立着的、贴地滚的：预警上面。在队长身前的先排着，front 里压到单位上面画
 func mid(fx, w, e: Dictionary, now: float) -> void:
 	w.tb_flush()
 	fore.clear()
+	cover = false
+	if not e.is_empty():
+		var open: float = float(e.get("tree_vuln", 0.0)) - now
+		if open > 0.0:   # 砸碎银凇的破绽：脚下一圈金沙倒着走（docs/spec/boss.md，最终 Boss 破绽都有这圈；render/break_ring 只认 break_t）
+			fx.break_ring({"pos": e.pos + Vector2(0, 10), "r": 84.0}, clampf(open / maxf(0.1, float(e.get("brk_len", open))), 0.0, 1.0))
 	_beams(now)
 	_horns(now)
-	_breath(w, e, now)
 	_slide(now)
 	_root(fx, e, now)
 	_coils(fx, now)
@@ -1578,24 +1807,30 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 	_fells(fx, now)
 	_groves(fx, now)
 	_stakes(fx, e, now)
+	_trees(fx, e, now, false)
 	_smoke(now)
+	_spears(true)
 	if not e.is_empty():
 		_wind(e, now, false)
 
 
 func front(fx, w, e: Dictionary, now: float) -> void:
 	w.tb_flush()
-	if not e.is_empty():
-		fx._will_curtain_front(w, g.wcv, e, now)   # 三幕北边雪幕的边：弹幕要露在它上面
+	_trees(fx, e, now, true)
 	for q in fore:
 		g.wcv.draw_texture_rect_region(tx, q[0], q[1], q[2])
 	fore.clear()
+	if cover and g.squad != null:   # 队长什么时候都得看得见；敌弹照样在他上面
+		var o = g.squad.leader()
+		if o != null and o.pos != Vector2.INF and o.cmd_down <= 0.0 and not o.arriving():
+			o.draw_body()
+			o._cv_flush()
 	_chips(now)
 	if not e.is_empty():
 		_wind(e, now, true)
 		_acts(fx, e, now)
 		if glare[0] == now:
 			_rays(w, e, glare[1])
-	_spears()
+	_spears(false)
 	if not e.is_empty():
 		_eyes(w, e, now)

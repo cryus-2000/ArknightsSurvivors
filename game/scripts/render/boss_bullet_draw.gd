@@ -182,7 +182,7 @@ func mine(b: Dictionary) -> bool:
 ## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
-const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.5}
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -247,20 +247,20 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
 			return [r - R, e, 0.0, 1.0]
 		"icicle":
-			# 冰凌（萨米的意志，boss/will_canon）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子
+			# 冰凌（萨米的意志，boss/will_canon）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
 			var c0 := -0.78 * R
-			var hw := R * 0.56
+			var hw := R * 0.66
 			var sdf: float
 			if u < c0:
 				sdf = Vector2(u - c0, v).length() - hw
 			else:
 				sdf = maxf((absf(v) - hw * (1.0 - pow(minf(1.0, (u - c0) / (2.18 * R)), 1.5))) * 0.9, u - 1.4 * R)
-			var s := (u + 1.34 * R) / (2.74 * R) + (0.05 if v < 0.0 else -0.05)
+			var s := (u + 1.44 * R) / (2.84 * R) + (0.05 if v < 0.0 else -0.05)
 			var e := 0.0
-			if s >= 0.62:
-				e = 1.0
-			elif s >= 0.4:
-				e = 0.85 if v < 0.0 else 0.5
+			if s >= 0.66:
+				e = 1.0 if v < 0.0 else 0.75
+			elif s >= 0.38:
+				e = 1.0 if v < 0.0 else 0.5
 			elif s >= 0.2:
 				e = 0.5 if v < 0.0 else 0.25
 			return [sdf, e, 0.0, 1.0]
@@ -392,7 +392,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 const _BOX := {"orb": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
-	"crescent": [1.5, 1.0, 1.0], "icicle": [1.34, 1.4, 0.56]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ramp: Array = RAMP[t]
@@ -400,9 +400,10 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var bold: bool = _bold.has(t)
+	var slim: bool = sh == "icicle"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
 	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.45 if sh == "icicle" else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.5 if slim else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -452,7 +453,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			var a: float = s[3]
 			var edge := false
 			if a >= 0.999:
-				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
+				for d in ([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)] if bold and not slim else [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]):
 					var qx: int = px + d.x
 					var qy: int = py + d.y
 					if qx < 0 or qy < 0 or qx >= n or qy >= n or inside[qy * n + qx] == 0:
@@ -460,6 +461,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 						break
 			var col: Color
 			var is_core := false
+			if edge and slim and ((px - c) * ca + (py - c) * sa) > -0.3 * R:
+				edge = false
 			if edge and sh == "crescent":
 				var x := px - c
 				var y := py - c
@@ -469,7 +472,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 			else:
 				var f := (1.0 - clampf(float(s[1]), 0.0, 1.0)) * 4.0
 				var idx := mini(4, int(floor(f + 0.32 + 0.36 * BAYER[py % 2][px % 2])))
-				if bold:
+				if bold and not slim:
 					idx = maxi(0, idx - 1)   # 芯亮一档（近白）
 				col = ramp[idx]
 				if float(s[2]) > 0.8:
@@ -502,7 +505,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var lv := [0.22, 0.1, 0.05] if mark else [0.5, 0.26, 0.12]   # 敌方标记开着时光晕压淡，最外缘读成深色描边
 	var main: Color = ramp[3]
 	if bold:
-		lv = [0.75, 0.45, 0.2]
+		lv = [0.45, 0.22, 0.1] if slim else [0.75, 0.45, 0.2]   # 冰凌自己就是白的，光晕收一收，挤在一起不糊成一片
 		main = ramp[1]   # 浅色光晕：蓝灰雪地上把弹托出来
 	for gi in glow:
 		var grow := cur.duplicate()

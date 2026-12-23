@@ -35,11 +35,16 @@ func _ice_shape() -> String:
 	return "icicle" if _canon() else "diamond"
 
 
+## 招式崩出来的冰锥画多大（只管画，判定不变）：冰凌崩的 8，冰桩、冰峰崩的小一档 7，雪帘和雪粒环 6；和判定的比值都在 1.0–1.6（docs/452 §1）
+func _ice_r(tier := 1) -> float:
+	return 8.0 if _canon() and tier > 0 else 7.0
+
+
 ## 招名（只换显示的字，moves() 里的键不动）：照原作改以后，这几招画的就是冰藤
 const NAMES := {"雪震": "冰藤环生", "冰河": "冰藤蔓行", "冰根": "冰藤", "本体压迫": "注视"}
 
 
-func _nm(nm: String) -> String:
+func _move_nm(nm: String) -> String:
 	return NAMES.get(nm, nm) if _canon() else nm
 
 
@@ -260,7 +265,7 @@ func _lance_at(e: Dictionary, p: Vector2, nm: String, pct: float, crater := fals
 			# 11-30 压力层：风暴段冰柱破土即碎，向东西两侧各崩 1 枚冰锥（160 px/秒，飞 300）；
 			# 12-16 §18：平静段主拍的列也崩（隔一根一对，慢一档 130），平静段不再整段空屏
 			for sd in [-1.0, 1.0]:
-				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, V10_SHARD_SPD if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": _ice_shape(), "bR": 7.0})
+				shot(e, p, (0.0 if sd > 0.0 else PI) + 0.15 * sd, V10_SHARD_SPD if storm else 130.0, 1, 0.05, {"life": 1.9, "hold": 0.2, "bshape": _ice_shape(), "bR": _ice_r()})
 		if roll:
 			# 12-16 §18 冰凌连落：每列最后一根落地，向东西各滚出一串 3 枚雪球（贴地，快慢错开读成一串）
 			for sd in [-1.0, 1.0]:
@@ -333,7 +338,7 @@ func _root_spawn(e: Dictionary, t: Dictionary) -> void:
 		old.dead = true
 	var p: Vector2 = (t.orig as Vector2) + Vector2(0, 28)
 	var o: Dictionary = g.spawner.spawn_enemy("husk", p)
-	o.name = _nm("冰根")
+	o.name = _move_nm("冰根")
 	o.tex_move = false
 	o.tex_attack = false
 	o.r = 24.0
@@ -408,22 +413,22 @@ func _m_triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## 背景的小弹（雪帘、雪震荡出来的两圈）：照原作改以后也是小冰凌，比招式崩出来的小一号
-func _ice_small(o: Dictionary, r: float) -> Dictionary:
+func _ice_small(o: Dictionary) -> Dictionary:
 	if _canon():
 		o["bshape"] = "icicle"
-		o["bR"] = r
+		o["bR"] = 6.0
 	return o
 
 
 ## 雪震：自身 r230（2.3）25%；同时每棵银凇抖雪 r60（1.0 / 0.8）12%
 func _m_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e["sf_quiet"] = g.t + 4.3   # 雪帘让路（出手 → 余波结算后 1.5 秒）
-	w_self(e, 230.0, 2.3, 0.25, _nm("雪震"), {"shake": 2.5, "wk": "grove"})   # 结算轻震（docs/429 第 6 项 C2）
+	w_self(e, 230.0, 2.3, 0.25, _move_nm("雪震"), {"shake": 2.5, "wk": "grove"})   # 结算轻震（docs/429 第 6 项 C2）
 	_body(e, 2.3, "sigh")
 	# 12-16 §18：震开的积雪从本体脚下荡出两圈雪粒环（第二圈晚 0.25 秒错半格）
 	var a0: float = float(int(g.t * 31.0) % 100) / 100.0 * TAU
-	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, _ice_small({"small": true, "life": 2.4}, 5.0)))
-	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, _ice_small({"small": true, "life": 2.4}, 5.0)))
+	later(e, 2.3, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0, _ice_small({"small": true, "life": 2.4})))
+	later(e, 2.55, func(): ring(e, e.pos + Vector2(0, 30), 16, 110.0, 0, 0.02, [], a0 + PI / 16.0, _ice_small({"small": true, "life": 2.4})))
 	for t in _trees_alive(e):
 		later(e, 1.3, func(): w_circle(e, t.pos, 60.0, 1.0, 0.12, "", {"lock": false}))
 	return 2.5
@@ -515,7 +520,7 @@ func _stake(e: Dictionary, p: Vector2, first: bool) -> void:
 		add_obst(e, p, 16.0, 5.0)
 		# 12-16 §18：冰桩破土朝东西崩一对小冰锥（按位置上下斜 30° 交替，12 根织成斜网；4 枚一圈同屏过密，减成一对）
 		var a0: float = 0.52 if (int(p.x / 50.0) + int(p.y / 50.0)) % 2 == 0 else -0.52
-		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"life": 2.2, "bshape": _ice_shape(), "bR": 7.0})
+		ring(e, p, 2, 120.0, 0, 0.02, [], a0, {"life": 2.2, "bshape": _ice_shape(), "bR": _ice_r(0)})
 
 
 ## ---- 二幕
@@ -818,7 +823,7 @@ func _peak(e: Dictionary, p: Vector2, first: bool, r := 40.0, ang := PI * 0.5) -
 		e.obst.back()["ang"] = ang       # 簇朝裂纹走向斜
 		# 12-16 §18：主干冰柱 3 秒后碎开，崩一圈 4 枚冰锥（斜十字）；支干不崩（全崩同屏近百）
 		if r >= 40.0:
-			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"life": 2.2, "bshape": _ice_shape(), "bR": 7.0}))
+			later(e, 3.0, func(): ring(e, p, 4, 105.0, 0, 0.02, [], ang + PI / 4.0, {"life": 2.2, "bshape": _ice_shape(), "bR": _ice_r(0)}))
 
 
 ## 冰河：一条冰河从北往南蜿蜒流下（宽 90，河道先画 1.2 秒），冰块顺河道流下（碰到 11%）
@@ -833,7 +838,7 @@ func _m_river(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		y += 50.0
 	var first := true
 	for p in pts:
-		w_circle(e, p, 45.0, 1.2, 0.0, _nm("冰河") if first else "", {"lock": first, "wk": "river"})
+		w_circle(e, p, 45.0, 1.2, 0.0, _move_nm("冰河") if first else "", {"lock": first, "wk": "river"})
 		first = false
 	_body(e, 1.2, "surge", 4.0)   # 撑到最后一簇冰冒出来
 	e["river"] = {"pts": pts, "t0": g.t + 1.2, "blocks": [], "next": 0.0, "until": g.t + 1.2 + 4.0}
@@ -1113,4 +1118,4 @@ func _snowfall(e: Dictionary, dt: float) -> void:
 		for j in n:
 			if j == gap or j == gap + 1:
 				continue
-			shot(e, Vector2(x0 + 56.0 * float(j), _north(e) - 20.0), PI * 0.5, 150.0, 1, 0.02, _ice_small({"life": (_south(e) - _north(e) + 54.0) / 150.0}, 6.0))
+			shot(e, Vector2(x0 + 56.0 * float(j), _north(e) - 20.0), PI * 0.5, 150.0, 1, 0.02, _ice_small({"life": (_south(e) - _north(e) + 54.0) / 150.0}))

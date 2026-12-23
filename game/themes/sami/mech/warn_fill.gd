@@ -53,8 +53,8 @@ func cone(p: Vector2, a0: float, half: float, r: float, sd: int, by_side := fals
 	_build(l)
 
 
-## 长条：从起点往前露。cap = 两头是圆的（线形判定的样子），半径就是半宽
-func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false) -> void:
+## 长条：从起点往前露。cap = 两头是圆的（线形判定的样子），半径就是半宽；fade = 起头这么长一段墨团越来越稀、越来越小，不切成直角
+func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false, fade := 0.0) -> void:
 	ang = a0
 	var d := Vector2.from_angle(a0)
 	var nv := d.orthogonal()
@@ -76,7 +76,10 @@ func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false) -> 
 			var r: float = minf(off, hw - EDGE)   # 靠边的往里收：不缩成边上一串小点
 			if off > 0.0:
 				q = o + (q - o) * r / off
-			l.append([(float(iu) * ST + ex) / (L + 2.0 * ex), p + d * q.x + nv * q.y, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - r) * 2.0 + 8.0), h])
+			var f: float = 1.0 if fade <= 0.0 else clampf(u / fade, 0.0, 1.0)
+			if f < float((h >> 16) % 100) / 100.0:
+				continue
+			l.append([(float(iu) * ST + ex) / (L + 2.0 * ex), p + d * q.x + nv * q.y, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - r) * 2.0 + 8.0) * (0.55 + 0.45 * f), h])
 	_build(l)
 
 

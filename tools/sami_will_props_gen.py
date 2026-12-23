@@ -10,8 +10,9 @@
   缠 coil / splash 缠在人身上的细藤（两三圈，各斜各的）和缠住那一下脚下溅开的冰
   眼 eye / flare  本体蓝冰里并排的两颗白四芒星；亮起来那一下两颗之间拉一道光
   风 wind / gust  绕着本体的寒风；吹出去的那一阵一阵（寒息）
-  浪 wave         枝条在雪底下往前拱、掀起来的一段雪浪（雪浪）：浪唇、背光的浪面、脚下翻着的雪块；wave_e 是收下去的那一头
-  崩 slide_*      一整股冲下来的雪（雪崩）：打头的浪 head、身后顺流的雪 body（上下能接）、散开的尾 tail
+  浪 wave_a/b/c   枝条在雪底下往前拱、掀起来的一段雪浪（雪浪），三种轮着用，各九个朝向（朝西的左右翻）
+  崩 slide / rut  一整股冲下来的雪（雪崩）：前脸翻滚的雪团、中间实的一长段、越来越稀的尾巴，六格一圈；冲过的道留下 rut，东一座西一座的矮雪堆
+  堆 heap_c / _p  冰刺簇、冰峰脚下那堆雪单独一件，刺升降的时候压在切口前头
   倒 felled       银凇倒下来（崩落）：树身绕着根转，从直立到倒向正南九格，往左倒 = 左右翻
   光 gaze         从那双眼睛落下来的冷光（能上下接）
   冰藤 root       砸断的粗藤，断口露着蓝冰芯
@@ -33,7 +34,7 @@ GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "will_canon.gd")
 INK = (14, 20, 30)
 SNOW = [(252, 254, 255), (208, 219, 240), (150, 168, 208)]
 SNOW_INK = (52, 64, 98)
-BARK = [(214, 226, 238), (150, 166, 188), (96, 110, 136), (54, 64, 88)]   # 霜、亮、身、背光
+BARK = [(226, 235, 244), (166, 181, 201), (112, 127, 153), (62, 74, 100)]   # 霜、亮、身、背光
 ICE = [(16, 28, 34), (30, 52, 60), (56, 92, 102), (98, 146, 158), (160, 208, 218), (222, 246, 250), (255, 255, 255)]
 CRYS = [(24, 44, 104), (40, 92, 176), (84, 158, 230), (178, 220, 250), (255, 255, 255)]
 
@@ -62,21 +63,27 @@ CELLS = {
     "splash": [372, 296, 90, 40, 4],
     "twig": [0, 336, 24, 24, 32],
     "thick": [0, 360, 60, 64, 12],
-    "wind": [0, 424, 136, 40, 5],
+    "stick": [0, 424, 28, 28, 16],
+    "heap_c": [448, 424, 38, 14, 4],
+    "heap_p": [448, 438, 66, 18, 4],
     "felled": [0, 464, 46, 46, 9],
     "peak": [414, 464, 66, 66, 4],
-    "slide": [0, 530, 104, 176, 6],
-    "rut": [624, 530, 72, 64, 2],
-    "wave_a": [0, 706, 76, 76, 9],
-    "wave_b": [0, 782, 76, 76, 9],
-    "wave_c": [0, 858, 76, 76, 9],
-    "gust": [0, 934, 64, 64, 10],
-    "puff": [0, 998, 64, 36, 12],
-    "plume": [0, 1034, 64, 58, 12],
-    "gaze": [0, 1092, 120, 64, 6],
-    "spill": [0, 1156, 66, 28, 3],
+    "slide": [0, 530, 104, 300, 6],
+    "wave_a": [0, 830, 76, 76, 9],
+    "wave_b": [0, 906, 76, 76, 9],
+    "wave_c": [0, 982, 76, 76, 9],
+    "gust": [0, 1058, 64, 64, 10],
+    "puff": [0, 1122, 64, 36, 12],
+    "plume": [0, 1158, 64, 58, 12],
+    "gaze": [0, 1216, 120, 64, 6],
+    "spill": [0, 1280, 66, 28, 3],
+    "fat_o": [0, 1308, 24, 24, 16],
+    "fat_b": [384, 1308, 24, 24, 16],
+    "rut": [0, 1332, 88, 64, 3],
+    "wind": [264, 1332, 50, 92, 5],
+    "seam": [514, 1332, 50, 92, 5],
 }
-SIZE = (768, 1184)
+SIZE = (768, 1424)
 # 藤一节一节拼：16 个方向，每节的位移是整数格，接口才严丝合缝（will_canon.gd 的 STEP 同一张表）
 STEP = [(11, 0), (10, 4), (8, 8), (4, 10), (0, 11), (-4, 10), (-8, 8), (-10, 4), (-11, 0), (-10, -4), (-8, -8), (-4, -10), (0, -11), (4, -10), (8, -8), (10, -4)]
 
@@ -153,9 +160,17 @@ DRIFT = [(252, 254, 255), (222, 231, 247), (184, 199, 230), (144, 162, 205), (10
 class Drift:
     """一整片涌动的雪：先一团一团叠出高低，再统一从左上打光。团和团之间是软的暗沟，不是一圈圈黑边"""
 
-    def __init__(self, w, h):
+    def __init__(self, w, h, flow=False):
+        """flow = 顺着上下流的雪：左右不抖（抖了两侧全是一层层的横片），改成上下错"""
         self.w, self.h = w, h
-        self.X, self.Y = grid(w, h)
+        X, Y = grid(w, h)
+        k1, k2 = (math.tau * round(h * q / math.tau) / h for q in (0.50, 1.15))      # 上下接得上
+        self.X = X + 1.0 * np.sin(Y * k1 + 0.7) + 0.35 * np.sin(Y * k2 + 2.1)
+        self.Y = Y + 0.7 * np.sin(X * 0.46 + 1.3)
+        if flow:                                               # 脚下那一截照旧，往上才顺
+            c = np.clip((h - 30 - Y) / 34, 0, 1)
+            self.X = self.X * (1 - c) + c * (X + 1.6 * np.sin(Y * 0.105 + 0.7) + 0.5 * np.sin(Y * 0.27 + 2.0))
+            self.Y = self.Y * (1 - c) + c * (Y + 1.6 * np.sin(X * 0.33 + 1.3) + 0.6 * np.sin(X * 0.81))
         self.Z = np.full(self.X.shape, -20.0)
         self.M = np.zeros(self.X.shape, bool)
 
@@ -217,22 +232,26 @@ def mound(w, h, cx, gy, half, up, seed, add=0.0):
 
 
 def stake(i):
-    """插在地里的冰凌：尖和半截身子都进去了，露着最粗的那半截，顶上积雪，脚下拱起一圈雪（那圈雪就是挡路的大小）。
-    比天上落的那种短、粗、亮，一眼分得出是立着的"""
+    """插在地里的冰凌：就是刚砸下来的那一根（同样的斜度、同样黑根亮尖），尖扎进雪里，断口参差，脚下拱起一圈雪（那圈雪就是挡路的大小）"""
     w, h = CELLS["stake"][2:4]
     X, Y = grid(w, h)
-    ang = math.radians([14, 7, 22, 3, 18, 10][i])
-    L, R = [66, 60, 58, 70, 54, 62][i], [9.4, 8.4, 8.8, 8.0, 9.2, 7.8][i]
-    bury = [0.52, 0.50, 0.54, 0.50, 0.55, 0.46][i]
-    bx, gy = w / 2, h - 8.0
+    ang = math.radians([17, 13, 19, 15, 21, 12][i])
+    L, R = [59, 61, 55, 63, 52, 60][i], [7.9, 7.3, 7.7, 7.1, 7.6, 6.9][i]
+    bury = [0.66, 0.68, 0.70, 0.67, 0.71, 0.65][i]
+    bx, gy = w / 2 + 2.0, h - 8.0
     x0, y0 = bx - L * bury * math.sin(ang), gy - L * bury * math.cos(ang)
-    m = spear_mat(X, Y, (x0, y0), ang, L, R, 911 + 17 * i, bury)
-    m[m > 0] = np.minimum(m[m > 0] + 1, 7)
+    m = spear_mat(X, Y, (x0, y0), ang, L, R, 911 + 17 * i, bury + 0.05)
+    # 断口：根上不是圆头，是崩断的几个尖角；尖角里头露一条亮的断面
+    rng = np.random.default_rng(560 + i)
+    ux, uy = math.sin(ang), math.cos(ang)
+    U = (X - x0) * ux + (Y - y0) * uy
+    V = ((X - x0) * uy - (Y - y0) * ux) / R
+    ks = np.linspace(-1.05, 1.05, 6)
+    cut = np.interp(V, ks, rng.permutation([-0.5, 3.4, 0.8, 4.6, 1.8, 5.6])[:6])
+    m[U < cut] = 0
+    m[(m > 0) & (U < cut + 1.7)] = 5
     m[Y > gy + 1] = 0
-    D = Drift(w, h)
-    for k, (u, r) in enumerate([(-0.55, 3.0), (0.0, 3.8), (0.5, 2.7)]):       # 顶上的雪
-        D.drop(x0 + u * R + 0.6, y0 - R * 0.34 + abs(u) * 2.6, r * R / 8.6, 0.0, 9 * i + k, 0.6, 1.0, flat=0.72)
-    return over(vote(m, w, h, ICE, 0.42, edge=INK, weight=[1] * 5 + [1.1, 1.2]), vote(D.tones(0.0, 0.05), w, h, DRIFT, 0.5, edge=None), mound(w, h, bx, gy + 1.6, [14.5, 13.5, 14, 13.5, 14, 13][i], 5.6, 40 + i))
+    return over(vote(m, w, h, ICE, 0.42, edge=INK, weight=[1] * 5 + [1.1, 1.2]), mound(w, h, bx - 1.0, gy + 1.6, [13.0, 12.5, 13, 12.5, 13, 12][i], 5.2, 40 + i))
 
 
 def hit(i):
@@ -281,6 +300,7 @@ def chip(i):
 
 
 def lump(i):
+    """崩出来的雪块。不描圈：落在雪上会变成一个个空心圈；只在背光那半边压一道暗边"""
     w, h = CELLS["lump"][2:4]
     X, Y = grid(w, h)
     rng = np.random.default_rng(520 + i)
@@ -288,12 +308,16 @@ def lump(i):
     k = [2, 3, 2, 3, 4, 2, 3, 1][i]
     sz = [1.0, 0.95, 0.7, 0.8, 1.0, 0.85, 0.7, 0.75][i]
     for q in range(k):
-        x, y, r = w / 2 + (q - (k - 1) / 2) * 2.5 * sz + rng.uniform(-0.5, 0.5), h / 2 + rng.uniform(-1.1, 1.1) * sz, rng.uniform(1.9, 2.9) * sz + 0.35
-        d = np.hypot(X - x, Y - y)
-        m[(d < r)] = 1
-    lo = (Y - h / 2) + 0.35 * (X - w / 2) > 1.1 * sz
-    m[(m > 0) & lo] = 2
-    return vote(m, w, h, SNOW[:2], 0.42, edge=SNOW_INK)
+        x, y, r = w / 2 + (q - (k - 1) / 2) * 2.5 * sz + rng.uniform(-0.5, 0.5), h / 2 + rng.uniform(-1.1, 1.1) * sz, rng.uniform(2.1, 3.1) * sz + 0.4
+        m[np.hypot(X - x, Y - y) < r] = 1
+    d = (Y - h / 2) + 0.45 * (X - w / 2)
+    m[(m > 0) & (d > 0.5 * sz)] = 2
+    m[(m > 0) & (d > 2.0 * sz)] = 3
+    im = vote(m, w, h, [DRIFT[0], DRIFT[2], DRIFT[3]], 0.42, edge=None)
+    al = np.pad(im[:, :, 3] > 0, 1)
+    ring = (al[1:-1, :-2] | al[:-2, 1:-1]) & ~al[1:-1, 1:-1]           # 右边和下边
+    im[ring] = (*SNOW_INK, 255)
+    return im
 
 
 def eye(f):
@@ -325,10 +349,10 @@ def flare(f):
 # ---- 藤
 def bark(m, inside, side, t, x_up, a=1, grain=0.0):
     """一截枝条上色：朝左上的一面亮、挂霜，另一面暗；顺着身子有一两道暗纹。side = 离中线多少（−1 受光 … 1 背光）"""
-    m[inside] = a + 2
-    m[inside & (side < -0.08)] = a + 1
-    m[inside & (side < -0.55) & x_up] = a
-    m[inside & (side > 0.42)] = a + 3
+    m[inside] = a + 1
+    m[inside & (side > 0.22)] = a + 2
+    m[inside & (side < -0.46) & x_up] = a
+    m[inside & (side > 0.66)] = a + 3
     if grain:
         m[inside & (np.abs(side - 0.12 - 0.16 * np.sin(t * grain)) < 0.11)] = a + 3
 
@@ -352,11 +376,12 @@ def seg_mat(X, Y, p, q, r0, r1, wob, knot=0.0):
     return np.hypot(s, al) < r, s / r, t
 
 
-VR = (3.1, 1.9)       # 粗藤、细藤的半径（美术格）
+VR = (3.1, 2.0, 4.3)       # 中、细、根上最粗的那几节，半径（美术格）
 
 
 def vine(i, outline):
-    """一节藤：每种粗细两张样子（0 = 鼓出一个节疤，1 = 往另一边拱、收细），八个方向（反方向同一张）。vine_o 是底下的描边"""
+    """一节藤：三种粗细（前 16 格中、后 16 格细、再 16 格是根上最粗的，格子另放在 fat_o / fat_b），各两张样子（0 = 鼓出一个节疤，1 = 往另一边拱、收细）、
+    八个方向（反方向同一张）。vine_o 是底下的描边。依据：原作自然涌动的藤灰白光滑，根粗梢细，顺着身子有几道细纹"""
     w, h = CELLS["vine_o"][2:4]
     X, Y = grid(w, h)
     th, d, var = i // 16, (i % 16) % 8, (i % 16) // 8
@@ -364,23 +389,25 @@ def vine(i, outline):
     c = (w // 2, h // 2)
     p = (c[0] - sx // 2 + 0.5, c[1] - sy // 2 + 0.5)
     q = (p[0] + sx, p[1] + sy)
-    wob = (0.9 if var == 0 else -1.3) * (1.0 if th == 0 else 0.8)
-    knot = (1.0 if var == 0 else -0.7) * (1.0 if th == 0 else 0.7)
+    k = [0.9, 0.7, 1.0][th]
+    wob = (0.7 if var == 0 else -0.9) * k
+    knot = (0.8 if var == 0 else -0.5) * k
     if outline:
-        a, _, _ = seg_mat(X, Y, p, q, VR[th] + 1.25, VR[th] + 1.25, wob, knot)
+        a, _, _ = seg_mat(X, Y, p, q, VR[th] + 1.05, VR[th] + 1.05, wob, knot)
         return vote(np.where(a, 1, 0), w, h, [INK], 0.45, edge=None)
     a, s, t = seg_mat(X, Y, p, q, VR[th], VR[th], wob, knot)
     m = np.zeros(X.shape, int)
-    m[a] = 3
-    m[a & (s < 0.0)] = 2
-    m[a & (s > 0.46)] = 4
-    m[a & (np.abs(s - 0.18 - 0.2 * np.sin(t * 7 + var)) < (0.13 if th == 0 else 0.0))] = 4      # 顺着身子的一道裂
-    if var == 0:                                                          # 节疤：横着一道深纹，迎光那边一点亮
-        m[a & (np.abs(t - 0.5 - 0.10 * s) < 0.06) & (s > -0.35)] = 4
-    m[a & (s < -0.30 - 0.32 * np.sin(t * 5.2 + 1.7 * var + th))] = 1       # 霜：一块宽一块窄
-    if var == 1 and abs(sx) >= 8:                                         # 横着的节上头压一条雪
-        m[a & (s < -0.30) & (np.abs(t - 0.5) < 0.30)] = 5
-    return vote(m, w, h, BARK + [SNOW[0]], 0.45, edge=None, weight=[1.25, 1, 1, 1, 1.3])
+    m[a] = 2
+    m[a & (s > 0.34)] = 3
+    m[a & (s > 0.74)] = 4
+    m[a & (s < -0.34 - 0.26 * np.sin(t * 5.2 + 1.7 * var + th))] = 1       # 霜：一块宽一块窄
+    if th != 1:
+        m[a & (np.abs(s - 0.08 - 0.16 * np.sin(t * 6 + var * 2)) < 0.10) & (np.abs(t - 0.45) < 0.38)] = 3      # 顺着身子的细纹，断断续续
+        if var == 0:
+            m[a & (np.abs(t - 0.5 - 0.10 * s) < 0.05) & (s > 0.0)] = 4      # 节疤下头一道深纹
+        elif abs(sx) >= 8:
+            m[a & (s < -0.30) & (np.abs(t - 0.5) < 0.30)] = 5               # 横着的节上头压一条雪
+    return vote(m, w, h, BARK + [SNOW[0]], 0.45, edge=None, weight=[1.2, 1, 1, 1, 1.3])
 
 
 def tip(i, outline):
@@ -424,47 +451,53 @@ def twig(i):
     return vote(m, w, h, BARK + [CRYS[3]], 0.40, edge=INK, weight=[1, 1, 1, 1, 1.1])
 
 
-def stem(X, Y, pts, w0, w1, T, n=70):
-    """枝干长到 T（0–1）为止：同 curve，末了收尖"""
+def stem(X, Y, pts, w0, w1, T, curl=0.0, n=70):
+    """枝干长到 T（0–1）为止：同 curve，末了收尖。curl = 长满以后梢上再打个卷（弧度，正负是往哪边卷）"""
+    k = len(pts) - 1
+    P = []
+    for t in np.linspace(0, T, n):
+        x = sum(math.comb(k, j) * t ** j * (1 - t) ** (k - j) * p[0] for j, p in enumerate(pts))
+        y = sum(math.comb(k, j) * t ** j * (1 - t) ** (k - j) * p[1] for j, p in enumerate(pts))
+        P.append((x, y))
+    c = max(0.0, (T - 0.86) / 0.14)
+    if curl and c > 0:
+        a = math.atan2(P[-1][1] - P[-4][1], P[-1][0] - P[-4][0])
+        m = int(26 * c)
+        for i in range(m):
+            a += curl / 26 * (0.55 + 0.9 * i / 26)                 # 越往里卷得越紧
+            P.append((P[-1][0] + 0.62 * math.cos(a), P[-1][1] + 0.62 * math.sin(a)))
     best = np.full(X.shape, 1e9)
     at = np.zeros(X.shape)
     side = np.zeros(X.shape)
-    wd = np.ones(X.shape)
-    k = len(pts) - 1
-    prev = None
-    for t in np.linspace(0, T, n):
-        c = [0.0, 0.0]
-        for j, p in enumerate(pts):
-            b = math.comb(k, j) * t ** j * (1 - t) ** (k - j)
-            c[0] += b * p[0]
-            c[1] += b * p[1]
-        r = (w0 + (w1 - w0) * t) * min(1.0, 0.22 + (T - t) / 0.26)
-        d = np.hypot(X - c[0], Y - c[1]) - r
-        if prev is not None:
-            tx, ty = c[0] - prev[0], c[1] - prev[1]
+    N = len(P)
+    for i, (x, y) in enumerate(P):
+        t = i / max(1, N - 1)
+        r = (w0 + (w1 - w0) * t) * min(1.0, 0.30 + (1 - t) / 0.24)
+        d = np.hypot(X - x, Y - y) - r
+        if i:
+            tx, ty = x - P[i - 1][0], y - P[i - 1][1]
             l = math.hypot(tx, ty) + 1e-9
             nx, ny = -ty / l, tx / l
             if nx * LIGHT[0] + ny * LIGHT[1] > 0:
                 nx, ny = -nx, -ny
-            s = ((X - c[0]) * nx + (Y - c[1]) * ny) / r
+            s = ((X - x) * nx + (Y - y) * ny) / r
             q = d < best
             side = np.where(q, s, side)
-            at = np.where(q, t, at)
-            best = np.minimum(best, d)
-        prev = c
+            at = np.where(q, t * T, at)
+        best = np.minimum(best, d)
     return best < 0, side, at
 
 
 # 每丛：几根藤（四个控制点、根粗、从第几格开始长）；坐标以根为原点、y 往上为负。都往右外侧倒，互相交叉，末了打弯（往左倒 = 左右翻）
 SPROUTS = [
-    [((0, 0), (2, -14), (15, -20), (11, -36), 2.4, 0), ((-2, 0), (-7, -10), (5, -20), (-2, -31), 1.9, 0)],
-    [((1, 0), (-7, -14), (9, -24), (2, -40), 2.4, 0), ((3, 0), (11, -5), (17, -13), (14, -22), 1.7, 1)],
-    [((-1, 0), (8, -12), (-4, -24), (8, -35), 2.2, 0), ((1, 0), (13, -8), (10, -18), (18, -27), 1.8, 0)],
+    [((0, 0), (2, -14), (15, -20), (9, -32), 2.6, 0, 3.6), ((-2, 0), (-7, -10), (5, -20), (-3, -28), 2.1, 0, -3.4)],
+    [((1, 0), (-7, -14), (9, -24), (2, -36), 2.6, 0, -3.8), ((3, 0), (9, -4), (14, -10), (10, -20), 1.9, 1, 2.8)],
+    [((-1, 0), (8, -12), (-4, -24), (7, -32), 2.4, 0, 3.4), ((1, 0), (12, -8), (9, -18), (15, -23), 2.0, 0, 2.8)],
 ]
 THICKS = [
-    [((0, 0), (0, -22), (30, -22), (17, -52), 2.8, 0), ((-3, 0), (-13, -18), (16, -33), (-2, -47), 2.3, 0), ((3, 0), (17, -3), (34, -12), (28, -32), 1.9, 1), ((14, -24), (22, -23), (31, -34), (23, -41), 1.1, 1)],
-    [((0, 0), (-12, -20), (19, -35), (0, -57), 2.8, 0), ((3, 0), (18, -10), (3, -30), (20, -45), 2.2, 0), ((-3, 0), (-17, -4), (-8, -23), (-20, -30), 1.8, 1)],
-    [((-2, 0), (-19, -12), (-2, -33), (-22, -47), 2.5, 0), ((2, 0), (20, -10), (1, -31), (18, -53), 2.6, 0), ((0, 0), (8, -14), (-10, -28), (4, -40), 1.8, 1), ((9, -16), (18, -15), (26, -26), (20, -34), 1.1, 1)],
+    [((0, 0), (0, -22), (30, -22), (15, -47), 3.4, 0, -4.2), ((-3, 0), (-13, -18), (16, -33), (-3, -43), 2.8, 0, -3.8), ((3, 0), (15, -3), (30, -9), (23, -25), 2.3, 1, 3.2)],
+    [((0, 0), (-12, -20), (19, -32), (0, -48), 3.4, 0, -4.2), ((3, 0), (18, -10), (3, -30), (19, -41), 2.7, 0, 3.8), ((-3, 0), (-16, -4), (-7, -23), (-16, -27), 2.2, 1, -3.2)],
+    [((-2, 0), (-19, -12), (-2, -31), (-19, -42), 3.0, 0, -3.8), ((2, 0), (20, -10), (1, -31), (16, -48), 3.2, 0, 4.2), ((0, 0), (7, -12), (-7, -22), (0, -29), 2.2, 1, -2.4)],
 ]
 THICK_X = [21, 28, 30]                                         # 根在格子里的横坐标（will_canon.gd 的 THICK_X 同一张表）
 
@@ -474,16 +507,16 @@ def clump(w, h, bx, up, L, f, seed, half):
     m = np.zeros(X.shape, int)
     gy = h - up
     T = [0.34, 0.68, 0.93, 1.0][f]
-    for p0, p1, p2, p3, r, late in L:
+    for p0, p1, p2, p3, r, late, curl in L:
         tt = T if late == 0 else max(0.0, (T - 0.40) / 0.60)
         if tt <= 0.05:
             continue
         P = [(bx + x, gy + y) for x, y in (p0, p1, p2, p3)]
-        dark, _, _ = stem(X, Y, P, r + 1.0, 1.5, tt)
-        m[dark] = 5                                            # 后头的藤在交叉处被压出一道暗边
-        a, s, t = stem(X, Y, P, r, 0.7, tt)
-        bark(m, a, s, t, True, 1, 15.0 if r > 2.2 else 0)
-        m[a & (t > 0.88 * tt) & (tt > 0.8)] = 1
+        dark, _, _ = stem(X, Y, P, r + 1.0, 1.9, tt, curl)
+        m[dark & (m > 0)] = 5                                  # 后头的藤在交叉处被压出一道暗边
+        a, s, t = stem(X, Y, P, r, 1.0, tt, curl)
+        bark(m, a, s, t, True, 1, 15.0 if r > 2.4 else 0)
+        m[a & (t > 0.90 * tt) & (tt > 0.8) & (s < 0.3)] = 1
     m[Y > gy + 1] = 0
     return over(vote(m, w, h, BARK + [INK], 0.42, edge=INK, weight=[1.25, 1, 1, 1, 1]), mound(w, h, bx, gy + 1.5, half * [0.6, 0.85, 1.0, 1.0][f], 4.6, seed))
 
@@ -602,38 +635,77 @@ def crys(i):
 
 
 def root(i):
-    """砸断的粗冰藤：从雪里拱出来、朝人这边折断，断口是个圆面，一圈皮、一圈霜，里头透着蓝冰芯。第 1 格是它的剪影（描金边用）"""
+    """砸断的粗冰藤：从雪里拱出来、朝天折断的一截，断口参差，藤皮里头戳出几块有棱角的蓝冰（可以打的就是它）。第 1 格是剪影（描金边用）"""
     w, h = CELLS["root"][2:4]
     X, Y = grid(w, h)
-    m = np.zeros(X.shape, int)
     gy = h - 7.0
-    for pts, r0, r1 in [([(13, gy), (6, 34), (3, 26), (7, 17)], 1.9, 0.5), ([(40, gy), (47, 36), (51, 33), (50, 24)], 1.7, 0.5)]:      # 旁边两根细的
-        a, s, t = stem(X, Y, pts, r0, r1, 1.0)
-        bark(m, a, s, t, True)
-    a, t, sd = curve(X, Y, [(17, gy + 4), (10, 27), (17, 13), (33, 19)], 8.4, 9.2)
-    v = sd / (8.4 + 0.8 * t)                                   # 顺着往外走，左手边是负
-    m[a] = 3
-    m[a & (v < 0.05)] = 2
-    m[a & (v < -0.62)] = 1
-    m[a & (v > 0.50)] = 4
-    for k in (-0.34, 0.02, 0.34):                              # 顺着身子的裂纹
-        m[a & (np.abs(v - k - 0.09 * np.sin(t * 8 + k * 9)) < 0.05)] = 4
-    fx, fy = 35.0, 21.5                                        # 断口
-    A = np.arctan2(Y - fy, X - fx)
-    c, n = math.cos(0.35), math.sin(0.35)
-    d = np.hypot(((X - fx) * c + (Y - fy) * n) / 8.4, (-(X - fx) * n + (Y - fy) * c) / 10.2)
-    jag = 1 + 0.07 * np.sin(A * 9 + 1) + 0.05 * np.sin(A * 5 + 2) + 0.16 * np.clip(np.sin(A * 4 - 0.6), 0, 1) ** 6
-    m[d < jag * 1.02] = 4
-    m[d < jag * 0.90] = 1
-    m[d < 0.74] = 6
-    m[(d < 0.74) & (np.abs(d - 0.60) < 0.045)] = 5
-    m[d < 0.50] = 7
-    m[(d < 0.50) & ((X - fx) * 0.7 + (Y - fy) < -1.0)] = 8
-    m[(d < 0.72) & (np.abs((X - fx) * 0.85 - (Y - fy) * 0.35 + 1.5 + 0.6 * np.sin(Y)) < 0.55)] = 8                # 裂纹里透光
-    m[(d < 0.34) & (np.hypot(X - fx + 2.2, Y - fy + 3.0) < 1.7)] = 9
-    m[Y > gy + 1] = 0
-    im = over(vote(m, w, h, BARK + CRYS, 0.42, edge=INK), mound(w, h, w / 2 - 1, gy + 2.6, 24.0, 6.8, 271))
+    back = np.zeros(X.shape, int)
+    for pts, r0, curl in [([(14, gy), (9, 35), (15, 27), (12.5, 20)], 2.0, -3.2), ([(42, gy), (47, 35), (41, 28), (43.5, 21)], 1.9, 3.0)]:      # 旁边两根细的，梢上打卷
+        a, q, t = stem(X, Y, pts, r0, r0 * 0.5, 1.0, curl)
+        bark(back, a, q, t, True)
+    # 主干：下粗上细，往右歪；顶上按一条锯齿线断开
+    ang = math.radians(13)
+    ux, uy = math.sin(ang), -math.cos(ang)
+    U, V = (X - 25) * ux + (Y - gy - 2) * uy, (X - 25) * -uy + (Y - gy - 2) * ux
+    V = V - 1.6 * np.sin(U * 0.16 + 0.4)
+    r = np.interp(U, [0, 8, 20, 34], [11.5, 9.4, 8.6, 9.2])
+    ks = np.linspace(-1.05, 1.05, 9)
+    front = np.interp(V / r, ks, [27, 30.5, 24.5, 28.0, 22.5, 26.0, 21.5, 27.0, 23.0])                 # 朝人这半边皮断得矮
+    rear = np.interp(V / r, ks, [28, 33.0, 29.5, 35.0, 31.0, 36.5, 30.5, 33.5, 25.0])                 # 后头那半边高
+    m = back.copy()
+    m[(np.abs(V) < r) & (U > 0) & (U < rear)] = 4                                                     # 断口里头：背光的藤芯
+    ice = np.zeros(X.shape, int)
+    for x, a, l, rr in ((-4.6, 1, 15, 2.7), (4.8, 27, 15, 2.8), (0.4, 13, 21, 3.6)):                   # 冰芯：三块，有棱角
+        crystal(ice, X, Y, 25 + ux * 21 - uy * 0 + x, gy + 2 + uy * 21 + x * 0.22, math.radians(a), l, rr, a=1, tip=0.58)
+    q = np.abs(V) < r
+    skin = q & (U > 0) & (U < front)
+    v = V / r
+    body = np.zeros(X.shape, int)
+    body[skin] = 2
+    body[skin & (v < -0.42 - 0.2 * np.sin(U * 0.55))] = 1
+    body[skin & (v > 0.30)] = 3
+    body[skin & (v > 0.70)] = 4
+    for k in (-0.30, 0.08, 0.46):                                                                     # 顺着身子拧着走的纹
+        body[skin & (np.abs(v - k - 0.16 * np.sin(U * 0.24 + k * 7)) < 0.055)] = 4
+    body[skin & (U > front - 1.3)] = 1                                                                # 断茬上一道白
+    ims = [vote(m, w, h, BARK, 0.42, edge=INK), vote(ice, w, h, CRYS, 0.42, edge=INK, weight=[1, 1, 1, 1, 1.2]), vote(body, w, h, BARK, 0.42, edge=INK)]
+    a, q, t = stem(X, Y, [(38, gy + 2), (36, 30), (20, 33), (13, 22)], 2.7, 1.6, 1.0, 2.6)               # 一根细藤从前面绕过去
+    m = np.zeros(X.shape, int)
+    bark(m, a, q, t, True)
+    ims.append(vote(m, w, h, BARK, 0.42, edge=INK))
+    im = over(*ims, mound(w, h, w / 2 - 1, gy + 2.6, 24.0, 6.8, 271))
     return rim(im) if i == 1 else im
+
+
+def stick(i):
+    """炸断的一截藤：两头是参差的断茬，中间一道弯；前 8 格粗、后 8 格细，八个方向（再转半圈用同一张）"""
+    w, h = CELLS["stick"][2:4]
+    X, Y = grid(w, h)
+    v, k = divmod(i, 8)
+    a = math.pi / 8 * k
+    x, y = (X - w / 2) * math.cos(a) + (Y - h / 2) * math.sin(a), -(X - w / 2) * math.sin(a) + (Y - h / 2) * math.cos(a)
+    sg = 1 if -math.sin(a) * LIGHT[0] + math.cos(a) * LIGHT[1] < 0 else -1                             # y 往哪边是背光
+    L, r = [10.6, 8.2][v], [3.5, 2.3][v]
+    s = (y - [1.7, -1.4][v] * np.cos(x / L * 1.5)) / r * sg
+    ks = np.linspace(-1.05, 1.05, 6)
+    e0, e1 = np.interp(s, ks, np.array([6.5, 4.0, 0.0, 1.6, 4.6, 7.5]) * [1, 0.7][v]), np.interp(s, ks, np.array([2.4, 0.4, 3.0, 0.8, 2.6, 4.2]) * [1, 0.7][v])
+    a = (np.abs(s) < 1) & (x > -L + e0) & (x < L - e1)
+    m = np.zeros(X.shape, int)
+    bark(m, a, s, (x + L) / (2 * L), True, 1, 9.0 if v == 0 else 0)
+    m[a & (x > L - e1 - 1.1) & (s < 0.2)] = 1
+    return vote(m, w, h, BARK, 0.42, edge=INK)
+
+
+def heap_c(i):
+    """冰刺簇脚下那堆雪，单独一件：冰刺升降的时候压在切口前头。和 crys 里的一模一样"""
+    w, h = CELLS["crys"][2:4]
+    return mound(w, h, w / 2, h - 5.0, 11.5, 4.6, 213 + 5 * i)[h - CELLS["heap_c"][3]:]
+
+
+def heap_p(i):
+    """冰峰脚下那堆雪，同上"""
+    w, h = CELLS["peak"][2:4]
+    return mound(w, h, w / 2, h - 7.4, 20.0, 7.4, 840 + i)[h - CELLS["heap_p"][3]:]
 
 
 def peak(i):
@@ -700,52 +772,87 @@ def heap(seed, n, gap, r0, r1, wide=40.0, per=HEAP):
 
 
 def slide(i):
-    """雪崩：一整股雪顺着道冲下来。前脸一排翻滚的雪团，和判定一样宽；后面的雪越铺越薄，断成一片一片落在地上。
-    六格一圈：雪团在脚下鼓出来、往后退（前沿跑得比后头快）；脚下那一排只上下翻，前沿总是满的"""
+    """雪崩：一整股雪顺着道冲下来。前脸一排翻滚的雪团，和判定一样宽；中间一长段是实的（相邻两道前后差 186 像素，并排能搭上），
+    后面的雪越铺越薄，断成一片一片落在地上。六格一圈：雪团在脚下鼓出来、往后退（前沿跑得比后头快）；脚下那一排只上下翻，前沿总是满的"""
     w, h = CELLS["slide"][2:4]
-    D = Drift(w, h)
+    D = Drift(w, h, True)
     foot, hw = h - 8.0, 43.0                                   # 脚下 = 判定的前沿；半宽 = 雪道的一半（520 × 2 / 6 / 2 世界像素）
+    long = h - 176.0                                           # 中间那一段拉长多少
+    S = lambda t: np.where(t < 56, t, np.maximum(56.0, t - long))              # 拉长的一段都当离脚下 56 的地方画
     WIDE = ([0, 10, 34, 80, 120, 170], [40, 42.5, hw, 41, 37, 31])
-    half = lambda t: float(np.interp(t, *WIDE))
+    half = lambda t: float(np.interp(S(t), *WIDE)) + 1.2 * math.sin(t * 0.11)
     bow = lambda u, t: 6.0 * np.abs(u) ** 2.4 * np.clip(1 - t / 50, 0, 1)      # 中间往前鼓
     back = (i / 6 - 1) * HEAP
-    for lap in range(-1, 4):
+    calm = lambda t: float(np.interp(t, [26, 60, 56 + long, 84 + long], [0, 1, 1, 0]))                 # 前脸是翻滚的，身子平下来、顺着往后拉长
+    for lap in range(-1, 6):
         for u, t, r, sd, rnd in heap(31, 26, 9, 4.5, 9.5):     # 落在后头的雪：扁扁一片一片，越往后越小、越稀
             t += lap * HEAP + back
-            if 40 <= t <= 158 and rnd >= (t - 74) / 92:
-                r *= np.interp(t, [40, 84, 158], [1.15, 0.9, 0.34])
+            q = float(S(t))
+            if 40 <= t and q <= 158 and rnd >= (q - 74) / 92:
+                r *= np.interp(q, [40, 84, 158], [1.15, 0.9, 0.34])
                 D.drop(w / 2 + u * (half(t) - r * 0.8), foot - t, r, 0.0, sd, 0.30, 0.0, flat=0.62)
     for L, k, lift in ((heap(8, 10, 18, 15, 20), 0.62, 0.0), (heap(5, 24, 10, 6.5, 10), 0.55, 5.5)):   # 大团，再压一层小团
-        for lap in range(-1, 4):
+        for lap in range(-1, 6):
             for u, t, r, sd, _ in L:
                 t += lap * HEAP + back
-                if -4 <= t <= 104:
-                    r *= np.interp(t, [-4, 4, 22, 62, 104], [0.42, 0.68, 1.0, 0.84, 0.40])
-                    D.drop(w / 2 + u * (half(t) - r * 0.94), foot - t - bow(u, t) - r * 0.35, r, np.interp(t, [0, 20, 60, 104], [0.0, 0.15, 0.45, 0.30]), sd, k * np.interp(t, [40, 104], [1.0, 0.5]), lift * min(1.0, r / 7), flat=np.interp(t, [30, 104], [0.88, 0.68]))
+                q = float(S(t))
+                if -4 <= t and q <= 104:
+                    r *= np.interp(q, [-4, 4, 22, 62, 104], [0.42, 0.68, 1.0, 0.84, 0.40])
+                    c = calm(t)
+                    D.drop(w / 2 + u * (half(t) - r * 0.94), foot - t - bow(u, t) - r * 0.35, r, np.interp(q, [0, 20, 60, 104], [0.0, 0.15, 0.45, 0.30]) + 0.9 * c, sd, k * np.interp(q, [40, 104], [1.0, 0.5]) * (1 - 0.45 * c), lift * min(1.0, r / 7) * (1 - 0.6 * c), flat=np.interp(q, [30, 104], [0.88, 0.68]))
     for j in range(9):                                         # 脚下那一排，大小不一，两头的小
         u, ph = -1 + 2 * (j + 0.5) / 9 + 0.05 * math.sin(j * 2.3), math.tau * (i / 6 + j * 0.37)
         r = [5.2, 8.6, 6.0, 9.4, 6.6, 8.2, 9.6, 6.4, 5.4][j] * (1 + 0.13 * math.sin(ph))
         D.drop(w / 2 + u * (hw - 1.5), foot - 4.5 - bow(u, 0) - 1.8 * math.sin(ph + 1.0), r, 0.0, 40 + 13 * j, 1.0, 2.0 + 3.0 * (j % 2))
     u = (D.X - w / 2) / hw
     t = foot - D.Y - bow(np.clip(u, -1, 1), foot - D.Y)
-    wide = np.interp(t, *WIDE)
-    D.M |= (t > 4) & (t < 64) & (np.abs(u) * hw < wide - 11)   # 中间是实的，团和团之间不漏地面
-    ridge = 0.80 * np.interp(t, [0, 3, 9, 20, 34, 80, 150], [0, 10, 20, 28, 30, 18, 4]) * np.sqrt(np.clip(1 - (u * hw / (wide + 3)) ** 2, 0, 1))      # 前脸陡，往后慢慢低下去
-    im = vote(D.tones(ridge, np.interp(t, [0, 8, 20, 40, 90, 120, 170], [0.17, 0.10, 0.03, 0.05, 0.02, -0.10, -0.24])), w, h, DRIFT, 0.5, edge=None)
+    q = S(t)
+    wide = np.interp(q, *WIDE)
+    D.M |= (t > 4) & (t < 62 + long + 4 * np.sin(u * 9)) & (np.abs(u) * hw < wide - 13 + 3 * np.sin(t * 0.33 + np.sign(u)))   # 中间是实的，团和团之间不漏地面
+    ridge = 0.80 * np.interp(q, [0, 3, 9, 20, 34, 80, 150], [0, 10, 20, 28, 30, 18, 4]) * np.sqrt(np.clip(1 - (u * hw / (wide + 3)) ** 2, 0, 1))      # 前脸陡，往后慢慢低下去
+    im = vote(D.tones(ridge, np.interp(q, [0, 8, 20, 40, 90, 120, 170], [0.17, 0.10, 0.03, 0.05, 0.02, -0.10, -0.24])), w, h, DRIFT, 0.5, edge=None)
     ring, row = side_ring(im), np.arange(h)[:, None] * np.ones((1, w))      # 两侧和脚下勾边，越往后越浅，尾巴不勾
     im[ring & (row > h - 40)] = (*SNOW_INK, 255)
-    im[ring & (row <= h - 40) & (row > h - 96)] = (*DRIFT[4], 255)
+    im[ring & (row <= h - 40) & (row > h - 96 - long)] = (*DRIFT[4], 255)
     return im
 
 
+def seam(i):
+    """并排两道雪崩中间那条缝上盖的一片雪：和雪崩的身子一样的雪，不描边，盖上去两道就并成一整股；下沿是后一道前脸的高度"""
+    w, h = CELLS["seam"][2:4]
+    D = Drift(w, h, True)
+    foot = h - 5.0
+    half = lambda t: float(np.interp(t, [-4, 6, 24, 56, 84], [8, 16, 20, 16, 7]))
+    back = (i / 5 - 1) * HEAP
+    for L, k in ((heap(57, 4, 15, 12, 17, wide=18.0), 0.32), (heap(63, 5, 10, 6, 9, wide=18.0), 0.28)):
+        for lap in range(-1, 4):
+            for u, t, r, sd, _ in L:
+                t += lap * HEAP + back
+                if 2 <= t <= 80:
+                    r *= np.interp(t, [2, 10, 50, 80], [0.5, 1.0, 0.95, 0.35])
+                    D.drop(w / 2 + u * max(1.0, half(t) - r * 0.7), foot - t, r, np.interp(t, [0, 40], [0.2, 0.9]), sd, k, 0.0, flat=0.85)
+    t = foot - D.Y
+    return vote(D.tones(np.interp(t, [0, 12, 60, 86], [2, 8, 9, 2]), np.interp(t, [0, 10, 40, 80], [0.10, 0.03, 0.04, 0.0])), w, h, DRIFT, 0.5, edge=None)
+
+
 def rut(i):
-    """雪崩冲过以后留在道上的雪：扁扁一片一片，大小不一，顺着道略长；上下能接"""
+    """雪崩冲过的道：中间刮平了，雪往两边推成东一座西一座的矮雪堆，大小不一；上下能接，三种轮着铺"""
     w, h = CELLS["rut"][2:4]
-    D = Drift(w, h)
-    for u, t, r, sd, rnd in heap(640 + i, 13, 10, 1.6, 6.4, w / 2, h):
-        for lap in (-1, 0, 1):
-            D.drop(w / 2 + u * (w / 2 - 7), t + lap * h, r * (0.55 + 0.6 * rnd), 0.0, sd, 0.26, 0.0, flat=0.6)
-    return vote(D.tones(0.0, -0.10), w, h, DRIFT, 0.5, edge=None)
+    rng = np.random.default_rng(650 + i)
+    put = []
+    for sg, n in ((-1, [2, 3, 1][i]), (1, [2, 1, 3][i])):
+        y = rng.uniform(0, h)
+        for k in range(n):
+            half = rng.uniform(7.0, 17.0)
+            put.append((w / 2 + sg * (w / 2 - half - 1.5 - rng.uniform(0, 5)), y % h, half, half * rng.uniform(0.30, 0.38) + 1.6))
+            y += h / n * rng.uniform(0.75, 1.2)
+    for k in range([3, 2, 4][i]):
+        put.append((w / 2 + rng.uniform(-0.5, 0.5) * w / 2, rng.uniform(0, h), rng.uniform(4.0, 8.0), rng.uniform(2.6, 3.8)))
+    ims = []
+    for x, y, half, up in sorted(((x, y + lap * h, a, b) for x, y, a, b in put for lap in (-1, 0, 1)), key=lambda q: q[1]):
+        if -8 < y < h + 12:
+            ims.append(mound(w, h, x, y, half, up, int(x * 7 + (y % h) * 3)))
+    return over(*ims)
 
 
 WAVE_FOOT = 20.0                                               # 浪脚在格子中心往前多少（美术格）
@@ -781,7 +888,7 @@ def wave(i, f):
         D.drop(*P(u, 2.6 + 2.2 * math.sin(ph + 1.0) + 1.5 * math.sin(j * 2.1 + i)), [6.6, 3.8, 5.4, 4.2, 6.0, 3.6][(j + i) % 6] * (1 + 0.15 * math.sin(ph)), 0.0, 40 + 13 * j + i, 0.85, 2.5 + 1.5 * (j % 2))
     t = (fx - D.X) * dx + (fy - D.Y) * dy
     u = (D.Y - fy) * dx - (D.X - fx) * dy
-    D.M |= (t > 3) & (t < 17) & (np.abs(u) < hw - 4)
+    D.M |= (t > 3) & (t < 16 + 2 * np.sin(u * 0.6 + f * 2)) & (np.abs(u) < hw - 6 + 2.5 * np.sin(t * 0.8 + i))      # 团和团之间补实，边上不齐
     ridge = 0.8 * np.interp(t, [-6, 0, 5, 12, 20, 40], [0, 2, 8, 14, 11, 1])
     im = vote(D.tones(ridge, np.interp(t, [0, 6, 14, 26, 42], [-0.05, -0.03, 0.02, -0.06, -0.34])), w, h, DRIFT, 0.5, edge=None)
     al = np.pad(im[:, :, 3] > 0, 1)
@@ -815,26 +922,27 @@ def puff(i):
 
 
 def plume(i):
-    """往上冲起来的一股雪：两种撒法，各六格 = 顶起、冲高、头和尾断开、落散"""
+    """往上冲起来的一股雪：底下是一整堆，越往上越碎、越小，到顶散成几块（一根根尖的像火苗，一根根圆头的像棍子，都不要）；
+    两种撒法，各六格 = 拱起、冲起、到顶、断开、往下落、剩几点"""
     w, h = CELLS["plume"][2:4]
     D = Drift(w, h)
     v, f = divmod(i, 6)
     rng = np.random.default_rng(431 + v)
     cx, gy = w / 2, h - 8.0
-    n = 11
-    for k in range(n):
-        a = math.radians(-90 + (-1 + 2 * (k + rng.uniform(0.2, 0.8)) / n) * 66)
-        ln, r, sd, cut = rng.uniform(0.55, 1.0) * (0.62 + 0.38 * -math.sin(a)), rng.uniform(0.7, 1.25), int(rng.integers(1, 999)), rng.random()
-        if f >= 4 and cut < 0.4 * (f - 3):
+    for k in range(34):
+        t = (k + rng.uniform(0, 1)) / 34                       # 0 脚下 → 1 顶上
+        u, r, sd, cut, z = rng.uniform(-1, 1), rng.uniform(0.75, 1.3), int(rng.integers(1, 999)), rng.random(), rng.uniform(0.75, 1.1)
+        top = 41 * (1 - 0.45 * u * u) * z
+        y = t ** 0.9 * top * [0.26, 0.68, 0.96, 1.02, 0.96, 0.84][f] - [0, 0, 0, 1, 5, 9][f] * (0.4 + t)
+        x = u * (9 + 13 * t) * [0.75, 0.95, 1.0, 1.08, 1.15, 1.2][f]
+        rr = r * (6.4 * (1 - t) ** 0.8 + 1.5) * [0.85, 1.0, 0.86, 0.60, 0.40, 0.28][f]
+        if f >= 2 and cut < [0.10 + 0.25 * t, 0.42, 0.62, 0.80][f - 2] or y < 0:
             continue
-        far = [13, 27, 38, 43, 44, 43][f] * ln
-        x, y = cx + math.cos(a) * far * 1.05, gy + math.sin(a) * far + [0, 0, 0, 1.5, 5, 9][f] * (0.5 + cut)
-        rr = [3.6, 4.2, 3.5, 2.7, 2.0, 1.4][f] * r
-        D.drop(x, y, rr, min(max(0.0, far / rr - 1.2), [2.6, 4.6, 3.6, 2.2, 1.2, 0.5][f]), sd, 0.7, 1.0, a + math.pi)
+        D.drop(cx + x, gy - y, rr, 0.25 if f < 3 else 0.0, sd, 0.64, 1.5 * (1 - t), math.radians(90 - u * 40))
     if f < 4:
         for k in range(6):
             u = -1 + 2 * (k + 0.5) / 6
-            D.drop(cx + u * [7, 10, 12, 13][f], gy - rng.uniform(0.5, 3.5), [5.4, 6.6, 5.0, 3.0][f] * rng.uniform(0.75, 1.15), 0.0, 17 * k + v, 0.62, 1.5)
+            D.drop(cx + u * [8, 12, 14, 15][f], gy - rng.uniform(0.5, 3.0), [5.4, 6.2, 5.0, 3.0][f] * rng.uniform(0.75, 1.15), 0.0, 17 * k + v, 0.62, 1.5)
     return vote(D.tones(0.0, [0.05, 0.03, 0.0, -0.05, -0.12, -0.18][f]), w, h, DRIFT, 0.46, edge=None)
 
 
@@ -850,8 +958,7 @@ def spill(i):
 
 
 def gust(i):
-    """寒息里被吹着走的一片雪：六道长短不一的雪丝全朝一个方向，头粗尾细、尾巴淡蓝。
-    五个方向（0、22.5、45、67.5、90 度），其余左右上下翻；各两种撒法"""
+    """寒息里被吹着走的几道雪丝：细，两头收尖，带一点弯，淡冰蓝。五个方向（0、22.5、45、67.5、90 度），其余左右上下翻；各两种撒法"""
     w, h = CELLS["gust"][2:4]
     X, Y = grid(w, h)
     k, v = i % 5, i // 5
@@ -860,19 +967,19 @@ def gust(i):
     m = np.zeros(X.shape, int)
     rng = np.random.default_rng(912 + v)
     put = []
-    while len(put) < 6:                                        # 中间密、边上稀，叠起来看不出一片一片的边
-        ln = [26.0, 19.0, 15.0, 22.0, 12.0, 17.0][len(put)]
-        q = (rng.normal(0, 12) - ln / 2, rng.normal(0, 14), ln)
-        if max(math.hypot(q[0], q[1]), math.hypot(q[0] + ln, q[1])) > 29 or any(abs(q[1] - o[1]) < 5.5 and q[0] < o[0] + o[2] + 4 and o[0] < q[0] + ln + 4 for o in put):
+    while len(put) < 4:
+        ln = [38.0, 27.0, 32.0, 21.0][len(put)]
+        q = (rng.normal(0, 9) - ln / 2, rng.normal(0, 13), ln, rng.uniform(1.6, 3.4) * (1 if len(put) % 2 else -1))
+        if max(math.hypot(q[0], q[1]), math.hypot(q[0] + ln, q[1])) > 28 or any(abs(q[1] - o[1]) < 7.5 for o in put):
             continue
         put.append(q)
-    for x0, y0, ln in put:
+    for x0, y0, ln, bend in put:
         u = np.clip((x - x0) / ln, 0, 1)
-        t = (0.75 + ln * 0.045) * np.clip(u / 0.7, 0, 1) ** 0.6
-        q = (x > x0) & (x < x0 + ln) & (np.abs(y - y0) < t)
+        t = (0.62 + ln * 0.016) * np.sin(math.pi * u ** 0.8) ** 0.75
+        q = (x > x0) & (x < x0 + ln) & (np.abs(y - y0 - bend * np.sin(math.pi * u)) < t)
         m[q] = 2
-        m[q & (u > 0.42)] = 1
-    return vote(m, w, h, [(255, 255, 255), (170, 200, 230)], 0.36, edge=None)
+        m[q & (u > 0.38) & (u < 0.86)] = 1
+    return vote(m, w, h, [(238, 246, 255), (178, 206, 236)], 0.34, edge=None)
 
 
 TREE = Image.open(os.path.join(ROOT, "game", "themes", "sami", "fx", "will", "rime_tree_lit.png")).convert("RGBA")
@@ -903,27 +1010,24 @@ def felled(i):
 
 
 def wind(f):
-    """绕身的寒风：一条往下弯的弧带，里头几道长短不一的白风，五格转过一段（比本体宽，两头露在外面）"""
+    """绕身的寒风：本体旁边一弯往上卷的风，几道粗细不一、两头收尖的白气叠成一个月牙；五格一圈往上走。这是右边那一弯，左边 = 左右翻。
+    依据：录像里它半血以后身子两侧卷着的灰白弯风"""
     w, h = CELLS["wind"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
-    cx = w / 2
-    rng = np.random.default_rng(21)
+    cx, cy = -8.0, h * 0.52
+    A = np.degrees(np.arctan2(Y - cy, (X - cx) * 0.92))
+    R = np.hypot((X - cx) * 0.92, Y - cy)
+    rng = np.random.default_rng(26)
     for k in range(5):
-        rx = 66.0 - 3.0 * k + rng.uniform(-1, 1)
-        ry = 23.0 - 1.8 * k
-        c = np.clip((X - cx) / rx, -1, 1)
-        yy = 3.0 + k * 2.7 + ry * np.sqrt(1 - c ** 2)
-        ph = np.arccos(-c) / math.pi                      # 0 左端 → 1 右端
-        for q in range(2):
-            s0 = (rng.uniform(0, 1) + f / 5.0) % 1.0
-            ln = rng.uniform(0.16, 0.36)
-            u = (ph - (s0 * 1.35 - 0.35)) / ln
-            th = rng.uniform(1.1, 2.1) * np.clip(np.sin(math.pi * np.clip(u, 0, 1)) ** 0.7, 0, 1)
-            a = (u > 0) & (u < 1) & (np.abs(Y - yy) < th) & (np.abs(X - cx) < rx * 0.995)
-            m[a] = 2
-            m[a & (u > 0.45) & (np.abs(Y - yy + 0.2) < th * 0.62)] = 1
-    return vote(m, w, h, [(255, 255, 255), (186, 212, 236)], 0.40, edge=None)
+        r0, ln, th, ph = [47.0, 42.5, 38.0, 44.5, 34.5][k], rng.uniform(44, 74), [2.7, 2.1, 1.6, 1.3, 1.3][k], (k * 0.37 + f / 5.0) % 1.0
+        a1 = 72 - 150 * ph                                     # 风头在哪（下 → 上）
+        u = (a1 + ln - A) / ln                                 # 0 = 尾，1 = 头
+        t = th * np.clip(np.sin(math.pi * np.clip(u, 0, 1)) ** 0.8, 0, 1) * min(1.0, 4.0 * ph + 0.2, 4.5 * (1 - ph) + 0.2)
+        q = (u > 0) & (u < 1) & (np.abs(R - r0 - 2.0 * np.sin(u * 4 + k)) < t) & (np.abs(A) < 82)
+        m[q] = 2
+        m[q & (u > 0.34) & (R - r0 - 2.0 * np.sin(u * 4 + k) < 0.25 * t)] = 1
+    return vote(m, w, h, [(232, 242, 254), (164, 192, 226)], 0.40, edge=None)
 
 
 def gaze(i):
@@ -960,10 +1064,23 @@ def gaze(i):
 
 
 SETS = {"spear_l": lambda i: spear("l", i), "spear_m": lambda i: spear("m", i), "spear_s": lambda i: spear("s", i), "chip": chip, "lump": lump, "eye": eye, "flare": flare, "stake": stake,
-        "hit": hit, "vine_o": lambda i: vine(i, True), "vine_b": lambda i: vine(i, False), "tip_o": lambda i: tip(i, True), "tip_b": lambda i: tip(i, False), "twig": twig,
-        "sprout": sprout, "coil": coil, "coil_b": lambda i: coil(2, True), "coil_w": lambda i: rim(coil(2)), "splash": splash, "rut": rut, "crys": crys, "root": root, "peak": peak, "burrow": burrow, "thick": thick, "wind": wind, "gaze": gaze,
+        "hit": hit, "vine_o": lambda i: vine(i, True), "vine_b": lambda i: vine(i, False), "fat_o": lambda i: vine(i + 32, True), "fat_b": lambda i: vine(i + 32, False), "tip_o": lambda i: tip(i, True), "tip_b": lambda i: tip(i, False), "twig": twig,
+        "sprout": sprout, "coil": coil, "coil_b": lambda i: coil(2, True), "coil_w": lambda i: rim(coil(2)), "splash": splash, "rut": rut, "seam": seam, "crys": crys, "root": root, "peak": peak, "burrow": burrow, "thick": thick, "wind": wind, "gaze": gaze,
         "wave_a": lambda i: wave(i, 0), "wave_b": lambda i: wave(i, 1), "wave_c": lambda i: wave(i, 2), "gust": gust, "felled": felled, "slide": slide,
-        "puff": puff, "plume": plume, "spill": spill}
+        "puff": puff, "plume": plume, "spill": spill, "stick": stick, "heap_c": heap_c, "heap_p": heap_p}
+
+
+def straight(im):
+    """雪的外形上最长的一条直边（上下或左右）有几格"""
+    best = 0
+    for M in (im[:, :, 3] > 0, im[:, :, 3].T > 0):
+        d = np.diff(np.pad(M, 1).astype(int), axis=1)
+        for x in range(d.shape[1]):
+            run = 0
+            for y in range(1, d.shape[0]):
+                run = run + 1 if d[y, x] and d[y, x] == d[y - 1, x] else int(d[y, x] != 0)
+                best = max(best, run)
+    return best
 
 
 def main():
@@ -989,6 +1106,8 @@ def main():
             al = im[:, :, 3] > 0
             if name != "gaze" and (al[:, 0].any() or al[:, -1].any() or al[0].any() or al[-1].any()):
                 print("  %s 第 %d 格贴边" % (name, i))
+            if name in ("puff", "plume", "wave_a", "wave_b", "wave_c", "slide", "spill", "rut", "seam") and straight(im) >= 8:
+                print("  %s 第 %d 格有一条 %d 格的直边" % (name, i, straight(im)))
     if a.preview:
         ys, xs = np.where(sheet[:, :, 3] > 0)
         im = Image.new("RGBA", SIZE, (168, 178, 190, 255))

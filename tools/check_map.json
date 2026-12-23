@@ -19,6 +19,7 @@
     "paranoia_combos",
     "izumik_card",
     "bullet_size",
+    "will_bullet_size",
     "mid_boss",
     "boss_pose",
     "final_boss_materials",
@@ -37,6 +38,7 @@
     "sami_twin_canon",
     "sami_will_canon",
     "boss_pose_will",
+    "will_bullet_size",
     "boss_pose_sami",
     "twin_down",
     "warn_ring"

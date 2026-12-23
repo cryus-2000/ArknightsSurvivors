@@ -720,7 +720,7 @@ func _bb_on() -> bool:
 			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
 		if wcanon.on():   # 冷蓝白；带 bshape 的冰锥换成冰凌弹（深根亮尖，照头顶砸下来那一根缩的，will.gd _ice_shape）
 			w.bbv2.register("will", wcanon.RAMP, BB_SHAPE.will[0], BB_SHAPE.will[1], true, 0.0, false, true)
-			w.bbv2.add_shapes("will", [["icicle", 5.0], ["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
+			w.bbv2.add_shapes("will", [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["orb", 6.0]])
 		for t in BB_SHAPE:
 			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
 			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes") and not (t == "will" and wcanon.on()):
@@ -4236,6 +4236,8 @@ func _obj_front(w, now: float) -> void:
 			w.tb_poly(body, Color(0.22, 0.26, 0.32) if on else Color(0.16, 0.18, 0.22))
 			w.tb_poly(PackedVector2Array([p + Vector2(-8, -20), p + Vector2(-3, -30), p + Vector2(4, -28), p + Vector2(2, -22)]), WILLC[2] if on else WILLC[1])
 		# 意志银凇（用户 11-26：程序三角松是占位 → pixgen 出图像素化 23×42，同萨米地图景物画风）：完好时金色描边 + 心跳
+		if str(e.type) == "will" and wcanon.on():
+			continue   # 照原作改以后银凇在 will_canon._trees 里画：弹幕露在树上面，站在树前的人也不会被树盖住
 		for t in e.get("trees", []):
 			if float(t.dead_t) > 0.0:
 				continue
@@ -8409,7 +8411,7 @@ func _will_curtain_front(w, cv, e: Dictionary, now: float) -> void:
 				var sz: float = (130.0 + float(hj % 50)) * (1.0 - 0.25 * float(rr)) * (1.0 + 0.08 * roll)
 				var oy: float = -sz * (0.55 + 0.35 * float(rr)) - 6.0 * roll
 				cv.draw_texture_rect(snow_puff, Rect2(_snap(Vector2(x - sz * 0.5 + 20.0 * float(rr), yy + oy)), Vector2(sz, sz * 0.75)), false, Color(0.9, 0.94, 1.0, 0.75))
-			if rng.randf() < 0.05:
+			if not wcanon.on() and rng.randf() < 0.05:   # 这种雾画在最顶层，盖住队长和敌弹；照原作改以后不要它
 				_icefog(Vector2(x, yy), Vector2(rng.randf_range(-20, 20), 24), 0.9, 60.0, 0.7)
 		x += 60.0 + float(hj % 20)
 		col += 1
@@ -9265,7 +9267,7 @@ func _blast_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
 		return
 	_ink_disc(cv, p, r, clampf(k * 4.0, 0.0, 1.0), 0.45 + 0.35 * k, sd + 3)
 	var n := 32
-	var rr: float = r * (1.0 - 0.85 * k)
+	var rr: float = r * (1.0 - float(t.get("shrink", 0.85)) * k)
 	var ec: Color = _wedge(k, fl)
 	var prev := Vector2.INF
 	for i in n + 1:
@@ -10204,7 +10206,9 @@ func _crater_ground(w, cv, now: float, top: bool) -> void:
 			continue
 		var p: Vector2 = cr[0]
 		var sd: int = absi(hash(Vector2i(int(p.x), int(p.y))))
-		if not top:
+		if not top and cr.size() > 2:
+			pass   # “萨米的意志”照原作改：坑底不垫方块，只留坑心那块椭圆暗面（will_canon 往这里塞的带第三项）
+		elif not top:
 			_gblit(cv, Rect2(_snap(p + Vector2(-20, -10)), Vector2(40, 20)), Vector2.ZERO, Color(1.0 - 0.4 * k, 1.0 - 0.4 * k, 1.0 - 0.32 * k))
 			_gblit(cv, Rect2(_snap(p + Vector2(-12, -6)), Vector2(24, 12)), Vector2(0, PX), Color(1.0 - 0.62 * k, 1.0 - 0.62 * k, 1.0 - 0.52 * k))
 		else:
