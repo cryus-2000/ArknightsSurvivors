@@ -34,6 +34,8 @@ const ICE := [Color8(255, 255, 255), Color8(206, 220, 250), Color8(134, 152, 226
 const BLK := [Color8(10, 8, 16), Color8(40, 40, 92), Color8(150, 162, 236)]   # 深缝：芯、边、刚裂开时的边
 const VIO := [Color8(206, 140, 255), Color8(134, 62, 206), Color8(70, 28, 118)]
 const GOLD := Color(0.957, 0.753, 0.306)
+const SPLAT := [Color8(58, 66, 118), Color8(120, 138, 196), Color8(226, 234, 252)]   # 冻炸了甩出来的：露出来的冻土影、碎冰、雪
+const GLARE := Color(0.42, 0.68, 1.2)     # 冰里透出来的冷光
 
 var items: Array = []      # 这一帧立着的东西 [格子, 哪一格, 点, 颜色, 翻不翻, 埋着几纹素]：攒齐了按前后排好再画
 var ropes: Array = []      # 这一帧压在队长前面的绳
@@ -54,11 +56,12 @@ func _init(game) -> void:
 	cells = CELLS
 	chunk_spin = {"chip": true, "shell": true, "flake": true}
 	chunk_glow = {"chip": true}
+	hot = [ICE[0], ICE[2], ICE[3]]   # 裂缝里的冷光：白 → 浅靛 → 深靛，再暗成黑缝
 
 
 func busy() -> bool:
 	return not (ices.is_empty() and frosts.is_empty() and drags.is_empty() and snaps.is_empty() and boughs.is_empty() and beams.is_empty() and waves.is_empty()
-		and chunks.is_empty() and clods.is_empty() and stars.is_empty())
+		and chunks.is_empty() and stars.is_empty() and not hit.busy())
 
 
 static func kind(e) -> int:
@@ -67,8 +70,8 @@ static func kind(e) -> int:
 
 func wave_pal(q: Dictionary) -> Array:
 	if q.get("gold", false):
-		return [Color(1.2, 1.05, 0.6, 0.4), Color(1.3, 1.15, 0.7), Color(1.1, 0.9, 0.42), Color(GOLD, 0.8), Color8(140, 96, 40)]
-	return [Color(1.1, 1.14, 1.3, 0.38), Color(1.2, 1.24, 1.35), ICE[1], ICE[2], ICE[3]]
+		return [Color(1.3, 1.2, 0.8), Color(1.3, 1.15, 0.7), Color(1.1, 0.9, 0.42), Color(GOLD, 0.8), Color8(140, 96, 40)]
+	return [Color(1.2, 1.22, 1.35), Color(1.2, 1.24, 1.35), ICE[1], ICE[2], ICE[3]]
 
 
 func side(e: Dictionary) -> float:
@@ -362,7 +365,10 @@ func _burst(t: Dictionary, now: float) -> void:
 			stars.append([p, now, sd, r * 0.95, 0.8])
 			frosts.append({"p": p, "r": r * 0.8, "t0": now, "life": 1.5, "sd": sd})
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 16.0, "r1": r, "t0": now, "dur": 0.26, "sd": sd})
-			clod(p, 10, Vector2.ZERO, 210.0, 280.0, ICE)
+			clod(p, 14, Vector2.ZERO, 210.0, 280.0, SNOW)
+			hit.light(p, r * 2.0, GLARE, 0.4)
+			hit.splat(p, r * 1.2, now, sd, SPLAT, 2.2, 84)
+			hit.frost_bits(p, 12, r)
 			_throw(p, 6 if t.get("last", false) else 4, Vector2.ZERO, 190.0, 380.0, "chip")
 			_strike(null, Vector2.ZERO, now, 2.4 if t.get("last", false) else 1.4)
 		"frost":
@@ -422,6 +428,17 @@ func _ices(now: float) -> void:
 			put(c[1], c[2], c[0], Color(1.7, 1.7, 1.8) if u < 0.06 else (glow if c[1] == "ice" else lit(c[0])), c[3], up * hide)
 
 
+## 结霜的一片：边上一根根霜针，长短不齐，几个方向伸得远、几个方向缩进去
+func frost_edge(c: Vector2, r: float, sd: int) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in 44:
+		var a: float = TAU * (float(i) + float(h2(sd, i) % 60) / 100.0) / 44.0
+		var lobe: float = 0.82 + 0.18 * sin(a * 3.0 + float(sd % 60) * 0.1) * cos(a * 2.0 + float(sd % 37))
+		var k: float = (0.8 + float(h2(sd + 3, i) % 34) / 100.0) if i % 2 == 0 else (0.52 + float(h2(sd + 5, i) % 24) / 100.0)
+		p.append(snap(gp(c, r * lobe * k, a)))
+	return p
+
+
 func _frosts(w, now: float) -> void:
 	frosts = frosts.filter(func(q): return now - float(q.t0) < float(q.life))
 	for q in frosts:
@@ -430,9 +447,9 @@ func _frosts(w, now: float) -> void:
 		var u: float = now - float(q.t0)
 		var al: float = clampf((float(q.life) - u) / 0.6, 0.0, 1.0)
 		var r: float = float(q.r) * ease_out(0.25 + u / 0.2)
-		fan_fill(w, q.p, disc(q.p, r, q.sd, 7.0), Color(ICE[2], 0.5 * al))
-		fan_fill(w, q.p, disc(q.p, r * 0.84, int(q.sd) + 1, 7.0), Color(ICE[1], 0.62 * al))
-		fan_fill(w, q.p, disc(q.p, r * 0.46, int(q.sd) + 2, 6.0), Color(ICE[0], 0.5 * al))
+		al = ceilf(al * 4.0) / 4.0
+		fan_fill(w, q.p, frost_edge(q.p, r, q.sd), Color(ICE[2], 0.5 * al))
+		fan_fill(w, q.p, frost_edge(q.p, r * 0.74, int(q.sd) + 1), Color(ICE[1], 0.62 * al))
 
 
 func _drags(w, now: float) -> void:

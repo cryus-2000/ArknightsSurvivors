@@ -67,7 +67,7 @@ func _init(game) -> void:
 
 ## 还有没散完的（他倒下以后照样画完）
 func busy() -> bool:
-	return not (vines.is_empty() and novas.is_empty() and drags.is_empty() and clods.is_empty() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty() and tufts_wind.is_empty())
+	return not (vines.is_empty() and novas.is_empty() and drags.is_empty() and not hit.busy() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty() and tufts_wind.is_empty())
 
 
 static func raging(e: Dictionary, now: float) -> bool:

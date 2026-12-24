@@ -697,17 +697,17 @@ const BB_RAMP := {
 ## [小弹, 中大弹] 弹形（只用小圆弹 orb / 米粒 drop / 尖刃 diamond）+ 环境粒子；双王同场：哈兰米粒、路加圆弹，形状也分开
 const BB_SHAPE := {
 	"shaman": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]], "shaman2": [["orb", "drop"], ["glint", 0.1, 0.15, 0.35]],
-	"vine": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]], "vine2": [["orb", "orb"], ["mote", 0.1, 0.3, 0.6]],
+	"vine": [["orb", "orb"], ["debris", 0.3, 0.4, 0.8]], "vine2": [["orb", "orb"], ["debris", 0.3, 0.4, 0.8]],   # 土块、断枝边飞边掉渣，落地停住
 	"will": [["orb", "drop"], ["glint", 0.08, 0.15, 0.35]], "lead": [["orb", "orb"], ["glint", 0.08, 0.15, 0.35]],
 	"cresson": [["orb", "drop"], ["mote", 0.15, 0.3, 0.7]], "khan": [["orb", "drop"], ["ember", 0.15, 0.3, 0.7]],
 	"lion": [["orb", "orb"], ["glint", 0.15, 0.2, 0.45]], "caster": [["drop", "drop"], ["glint", 0.05, 0.15, 0.3]],
 }
 
 ## 12-22 第三步补充 B23：Boss 脚本用 bshape 指定的弹形 [弹形, 半径]（boss_bullet_draw._kind 按 r 推不出来），出场时一起预生成。
-## 雪祀冰棱 _ice（小 / 中档冰凌 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
+## 雪祀冰棱 _ice（小 / 中档冰碴子 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
 ## 意志冰凌 6 / 7 / 8（深根亮尖，照头顶砸下来那一根缩的）、雪团 6 / 4.5；木裂棘刺 7、黑雪 6.5 / 9、雪球 6 / 4.5
 const BB_XSHAPE := {
-	"shaman": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]], "shaman2": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0], ["flake", 6.5]],   # 雪团 6 = 余波的雪
+	"shaman": [["splint", 7.0], ["splint", 8.5], ["snow", 6.0]], "shaman2": [["splint", 7.0], ["splint", 8.5], ["snow", 6.0], ["flake", 6.5]],   # 雪团 6 = 余波的雪
 	"vine": [["lump", 6.0], ["lump", 8.5], ["twig", 7.0], ["lava", 6.0], ["lava", 4.5]], "vine2": [["lump", 6.0], ["lump", 8.5], ["lump", 4.5], ["twig", 7.0]],
 	"will": [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]], "lead": [["thorn", 7.0], ["flake", 6.5], ["flake", 9.0], ["snow", 6.0], ["snow", 4.5]],
 }

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Look = preload("res://scripts/render/look.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
+const Hit = preload("res://themes/sami/mech/canon_hit.gd")
 
 const PX := 2.0
 const GLOW := Color(1.25, 1.25, 1.25)   # 自己发亮的：抵掉场地压暗
@@ -15,14 +16,16 @@ var cells := {}
 var glow := GLOW
 var lit_on := false
 var fore: Array = []       # 这一帧要压在单位上面的 [画到哪, 取哪块, 颜色]：mid 里排好，front 里画
-var clods: Array = []      # 崩起来的雪块 [地上的点, 横着的速度, 往上的速度, 几时, 几秒, 边长, 颜色]
+var hit                    # 命中质感（canon_hit.gd）：照地光、爆亮、碎块、溅痕
 var stars: Array = []      # 砸出来的放射裂痕 [中心, 几时, 种子, 多长, 留几秒]
+var hot: Array = []        # 裂缝刚裂开时的热色 [亮, 中, 暗]：一档一档冷下去；空 = 直接变深缝
 var kick := {}             # 本体后坐 {d: 往哪边, t0}
 var own := Vector2.INF     # 它脚下在哪：站在它身后的东西不压它
 
 
 func _init(game) -> void:
 	g = game
+	hit = Hit.new(game)
 
 
 ## path：小件贴图（手机网页登场前已经提前读好，game.PF_RES）
@@ -225,13 +228,7 @@ func shake(px: float) -> void:
 
 ## 崩一把雪块：dir = 往哪边崩（ZERO = 四面），spd = 横着多快，up = 往上多快
 func clod(p: Vector2, n: int, dir: Vector2, spd: float, up := 240.0, pal: Array = SNOW) -> void:
-	var rng: RandomNumberGenerator = g.vrng
-	for i in maxi(1, roundi(float(n) * Cfg.fx_density())):
-		if clods.size() >= 150:
-			clods.pop_front()
-		var a: float = rng.randf() * TAU if dir == Vector2.ZERO else dir.angle() + rng.randf_range(-0.7, 0.7)
-		clods.append([p + Vector2(rng.randf_range(-7, 7), rng.randf_range(-4, 4)), Vector2(cos(a), sin(a) * 0.7) * spd * rng.randf_range(0.35, 1.0), up * rng.randf_range(0.5, 1.0), g.t, rng.randf_range(0.5, 0.75),
-			[4.0, 6.0, 8.0, 10.0][rng.randi() % 4], pal[rng.randi() % pal.size()]])
+	hit.clod(p, n, dir, spd, up, pal)
 
 
 func clod_line(a: Vector2, b: Vector2, step: float, spd: float, pal: Array = SNOW) -> void:
@@ -243,33 +240,12 @@ func clod_line(a: Vector2, b: Vector2, step: float, spd: float, pal: Array = SNO
 
 
 func clods_draw(w, now: float) -> void:
-	clods = clods.filter(func(q): return now - float(q[3]) < float(q[4]))
-	for q in clods:
-		var u: float = now - float(q[3])
-		var ft: float = 2.0 * float(q[2]) / 1000.0   # 落地的时刻：之后停在原地
-		var p: Vector2 = (q[0] as Vector2) + (q[1] as Vector2) * minf(u, ft)
-		var z: float = maxf(0.0, float(q[2]) * u - 500.0 * u * u)
-		var s: float = q[5]
-		if float(q[4]) - u < 0.12:
-			s = maxf(2.0, s - 4.0)
-		var o: Vector2 = snap(p)
-		if z > 3.0:
-			w.tb_quad(o + Vector2(0, 0), o + Vector2(s, 0), o + Vector2(s, 2), o + Vector2(0, 2), Color(0.05, 0.08, 0.16, 0.35))
-		o.y -= roundf(z / PX) * PX + s
-		var h: int = h2(int(float(q[3]) * 997.0), int(q[0].x * 7.0))
-		var f: float = float(h % 3) * 0.12
-		var a: Vector2 = o + Vector2(s * (0.1 + f), -s * 0.15)
-		var b: Vector2 = o + Vector2(s * 1.05, s * (0.1 + f))
-		var c: Vector2 = o + Vector2(s * (0.95 - f), s)
-		var d: Vector2 = o + Vector2(-s * 0.1, s * (0.9 - f))
-		w.tb_quad(a, b, c, d, q[6])
-		if s > 4.0:   # 背光的下半边
-			w.tb_quad(d.lerp(a, 0.42), c.lerp(b, 0.42), c, d, (q[6] as Color).darkened(0.42))
-	w.tb_flush()
+	hit.clods_draw(w, now)
 
 
-## 砸裂的地：放射裂缝，头两帧芯子发白，之后变成 dk 的深缝，最后从里往外合上
+## 砸裂的地：先是溅开的痕，再是放射裂缝。头两帧芯子发白，按 hot 冷下去，之后变成 dk 的深缝，最后从里往外合上
 func stars_draw(w, now: float, dk: Array) -> void:
+	hit.splats_draw(w, now)
 	stars = stars.filter(func(q): return now - float(q[1]) < float(q[4]))
 	for q in stars:
 		var u: float = now - float(q[1])
@@ -278,7 +254,18 @@ func stars_draw(w, now: float, dk: Array) -> void:
 			var h: int = h2(int(q[2]), i)
 			var a: float = TAU * (float(i) + float(h % 60) / 100.0) / 9.0
 			var p: PackedVector2Array = crack(q[0], a, float(q[3]) * 0.14, float(q[3]) * (0.6 + float(h / 60 % 90) / 200.0), h)
-			rag(w, p, clampf((u - life + 0.4) / 0.4, 0.0, 1.0), clampf(u / 0.07, 0.0, 1.0), 9.0 if u < 0.07 else 7.0, h, [[1.0, dk[2]], [0.6, Color(1.25, 1.25, 1.25)]] if u < 0.07 else [[1.0, dk[1]], [0.6, dk[0]]])
+			var lays: Array = [[1.0, dk[1]], [0.6, dk[0]]]
+			if u < 0.07:
+				lays = [[1.0, dk[2]], [0.6, Color(1.25, 1.25, 1.25)]]
+			elif not hot.is_empty():   # 冷得有快有慢：每条缝差一点
+				var v: float = u * (0.8 + float(h % 50) / 100.0)
+				if v < 0.17:
+					lays = [[1.0, hot[1]], [0.6, hot[0]]]
+				elif v < 0.34:
+					lays = [[1.0, hot[2]], [0.55, hot[1]]]
+				elif v < 0.56:
+					lays = [[1.0, dk[1]], [0.5, hot[2]]]
+			rag(w, p, clampf((u - life + 0.4) / 0.4, 0.0, 1.0), clampf(u / 0.07, 0.0, 1.0), 9.0 if u < 0.07 else 7.0, h, lays)
 	w.tb_flush()
 
 

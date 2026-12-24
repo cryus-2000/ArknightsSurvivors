@@ -182,7 +182,7 @@ func mine(b: Dictionary) -> bool:
 ## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
-const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94}
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -227,19 +227,45 @@ func _kind_base(t: String, b: Dictionary) -> Array:
 
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
-const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true}
+const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true}
 ## 边飞边滚、一圈 8 格的弹形
 const _ROLL := {"snow": true, "lump": true, "lava": true}
 
 
-## 雪团弹边飞边滚，一圈 8 格：往右飞顺着滚，往左飞倒着滚
-func _roll(vel: Vector2, bid: int) -> int:
-	return posmod(int(g.t * 12.0) * (1 if vel.x >= 0.0 else -1) + bid * 3, 8)
+## 边飞边滚：往右飞顺着滚，往左飞倒着滚。熔岩滴一圈 8 格；雪团、冻土块是两种块头各滚 4 格（docs/453）——
+## 一圈里哪颗是哪种、滚多快都看编号，整圈甩出去也不会齐刷刷像一朵花
+func _roll(sh: String, vel: Vector2, bid: int) -> int:
+	var way: int = 1 if vel.x >= 0.0 else -1
+	if sh == "lava":
+		return posmod(int(g.t * 12.0) * way + bid * 3, 8)
+	var h: int = absi(hash(bid * 7 + 3))
+	return (h % 2) * 4 + posmod(int(g.t * (4.0 + float(h / 2 % 5))) * way + h / 16, 4)
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "thorn": true, "twig": true}
+## 土块、雪团刚崩出来是抛起来的：头 0.45 秒里弹两下落到平常的高度，高矮看编号。只抬画面，影子和判定一直在原处
+func _toss(b: Dictionary, sh: String) -> Vector2:
+	var u: float = float(g.t) - float(b.get("_bv2t", -9.0)) - float(b.get("hold", 0.0))
+	if u >= 0.45 or u < 0.0 or not (sh == "lump" or sh == "snow"):
+		return LIFT
+	var hh: float = float(absi(hash(int(b.get("_bid", 0)) * 13 + 1)) % 100) / 100.0
+	hh = (8.0 + 26.0 * hh) if sh == "lump" else (4.0 + 10.0 * hh)
+	var k: float = 4.0 * (u / 0.3) * (1.0 - u / 0.3) if u < 0.3 else 1.4 * ((u - 0.3) / 0.15) * (1.0 - (u - 0.3) / 0.15)
+	return LIFT + Vector2(0, -roundf(hh * k / PX) * PX)
+
+
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
+
+
+## 雪团由哪几坨捏成 [横, 竖, 多大]（÷ R）
+const _CLUMP_A := [Vector3(0.05, 0.08, 0.76), Vector3(0.5, -0.36, 0.42), Vector3(-0.56, 0.3, 0.44), Vector3(-0.3, -0.52, 0.42)]
+const _CLUMP_B := [Vector3(-0.2, 0.0, 0.7), Vector3(0.44, 0.16, 0.58), Vector3(-0.42, -0.5, 0.36), Vector3(0.1, 0.62, 0.36)]
+
+
+## 一格一个固定的深浅（0–1）：土块、雪团表面的粗粒和边上掉的渣
+static func _grit(q: Vector2, k: int) -> float:
+	return float(absi(hash(Vector3i(roundi(q.x), roundi(q.y), k))) % 1000) / 1000.0
 
 
 ## ---- 形状（解析 SDF，与 tools/danmaku_v2.py 一致）：返回 [sdf, e, spec, alpha]
@@ -279,20 +305,24 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			var d := maxf(maxf((absf(v - vc) - 0.42 * R * (1.0 - pow(t, 1.25))) * 0.92, u - 1.4 * R), -1.15 * R - u)
 			return [d, (1.0 if t > 0.72 else (0.7 if t > 0.45 else 0.35)) if v < vc else (0.7 if t > 0.8 else (0.35 if t > 0.5 else 0.0)), 0.0, 1.0]
 		"lump":
-			# 冻土块（藤蔓）：五个角的土疙瘩，面是平的，一面一档明暗；一头带着雪皮，跟着 ph 滚
-			var q := Vector2(x, y).rotated(-TAU * ph / 8.0)
+			# 冻土块（藤蔓）：崩下来的一坨土，棱角不齐、边上掉渣，面是平的，一面一档明暗；夹着石子。前 4 格带雪皮的方坨，后 4 格没雪的长条，各自一格转四分之一圈
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0)
+			var nz := _grit(q, ph / 4)
 			var qa := q.angle()
-			var fa := TAU / 5.0
+			var fa := TAU / 6.0
 			var fi := floorf(fposmod(qa, TAU) / fa)
-			var fc := (fi + 0.5) * fa
-			var ap: float = [0.8, 0.88, 0.76, 0.92, 0.82][int(fi)] * R   # 每一面离中心多远：不等，才不像五边形
-			var d := q.length() * cos(qa - fc) - ap
-			var wa := fc + TAU * ph / 8.0   # 这一面转到哪了：光从左上来
-			var lit := cos(wa + 2.3)
-			var e := 0.62 if lit > 0.35 else (0.4 if lit > -0.45 else 0.12)
+			var fc: float = (fi + 0.5) * fa + [0.16, -0.12, 0.1, -0.2, 0.05, 0.14][int(fi)]
+			var ap: float = ([0.92, 0.74, 0.96, 0.8, 0.98, 0.72] if ph < 4 else [1.08, 0.72, 0.7, 1.1, 0.76, 0.66])[int(fi)] * R
+			var d := q.length() * cos(qa - fc) - ap + (nz - 0.5) * 1.5
+			var lit := cos(fc + TAU * (ph % 4) / 4.0 + 2.3)   # 这一面转到哪了：光从左上来
+			var e := 0.75 if lit > 0.35 else (0.5 if lit > -0.45 else 0.25)   # 四分之一一档：正好一面一个实色，不落网点
 			if q.length() < 0.34 * R:
 				e = 0.5
-			return [d, e, 1.0 if q.y < (-0.3 + 0.16 * sin(q.x * 5.0 / R)) * R else 0.0, 1.0]   # 一头还冻着雪：和招式崩起来的冻土块是一种东西
+			if nz > 0.93:
+				e = 0.75   # 石子
+			elif nz < 0.08:
+				e = 0.0
+			return [d, e, 1.0 if ph < 4 and q.y < (-0.34 + 0.2 * sin(q.x * 5.0 / R)) * R and nz > 0.08 else 0.0, 1.0]   # 一头还冻着雪：和招式崩起来的冻土块是一种东西
 		"twig":
 			# 断枝（藤蔓）：一小截弯的枝条，梢头染着它的颜色朝前，断口在后，侧面支着半截小杈。前后粗细差不多，不像刺
 			var vc := 0.2 * R * sin(u / R * 1.5)
@@ -329,14 +359,37 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			elif s >= 0.2:
 				e = 0.5 if v < 0.0 else 0.25
 			return [sdf, e, 0.0, 1.0]
+		"splint":
+			# 冰碴子（雪祀，docs/453）：从一整块冻透的地里崩下来的一条，后头是犬牙交错的断口，尖头朝前；两边不对称，棱线偏在一侧，中间横着一道裂
+			var nz := _grit(Vector2(x, y), 21)
+			var t := clampf((u + 1.15 * R) / (2.55 * R), 0.0, 1.0)
+			var hu := lerpf(0.42, 0.72, t / 0.3) if t < 0.3 else 0.72 * pow((1.0 - t) / 0.7, 0.8)
+			var hd := lerpf(0.66, 0.5, t / 0.52) if t < 0.52 else 0.5 * (1.0 - t) / 0.48
+			var jag := absf(fposmod(v / R * 1.5 + 0.2, 1.0) * 2.0 - 1.0)
+			var d := maxf((absf(v) - (hu if v < 0.0 else hd) * R) * 0.9, maxf(u - 1.4 * R, -u - (1.15 - 0.42 * jag) * R))
+			if t < 0.62:
+				d += (nz - 0.5) * 1.1
+			var up := v < (0.16 - 0.2 * t) * R   # 棱线上面朝光
+			var e := (1.0 if t > 0.46 else 0.75) if up else (0.5 if t > 0.6 else 0.25)
+			if absf(u - 0.1 * R + v * 0.8) < 0.55:
+				e = 0.5 if up else 0.75
+			if t < 0.2 and nz < 0.55:
+				e = 0.0
+			return [d, e, 0.0, 1.0]
 		"snow":
-			# 雪团：边上缺三小块、面上两个浅坑，跟着 ph 滚；光一直从左上来，白 / 淡 / 灰蓝三档，右下贴边一道深的。暗边见 _make 的 soft
-			var q := Vector2(x, y).rotated(-TAU * ph / 8.0) / R
-			var qa := q.angle()
-			var lit := (-0.55 * x - 0.62 * y) / R + 0.56 * sqrt(maxf(0.0, 1.0 - (x * x + y * y) / (R * R))) + 0.1 * cos(5.0 * qa)
-			if Vector2(q.x - 0.36, q.y - 0.12).length() < 0.2 or Vector2(q.x + 0.3, q.y - 0.36).length() < 0.17:
-				lit -= 0.4
-			return [(q.length() - 0.99 + 0.13 * pow(maxf(0.0, cos(qa - 1.0)), 6.0) + 0.12 * pow(maxf(0.0, cos(qa + 2.3)), 8.0) + 0.09 * pow(maxf(0.0, cos(qa + 0.4)), 10.0)) * R, 1.0 if lit > 0.46 else (0.5 if lit > 0.12 else (0.25 if lit > -0.42 else 0.0)), 0.0, 1.0]
+			# 雪团：几坨雪胡乱捏在一起，边上往下掉渣，不是一颗圆球；光从左上来，背光的一侧发蓝。两种块头，各自一格转四分之一圈。暗边见 _make 的 soft
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0)
+			var nz := _grit(q, 7 + ph / 4)
+			var d := INF
+			var n := Vector2.ZERO
+			for o in (_CLUMP_A if ph < 4 else _CLUMP_B):
+				var c: Vector2 = q - Vector2(o.x, o.y) * R
+				if c.length() - o.z * R < d:
+					d = c.length() - o.z * R
+					n = c / (o.z * R)
+			n = n.rotated(TAU * (ph % 4) / 4.0)
+			var lit := -0.5 * n.x - 0.6 * n.y + 0.5 * sqrt(maxf(0.0, 1.0 - n.length_squared())) - 0.3 * (x + y) / R + (nz - 0.5) * 0.5
+			return [d + (nz - 0.5) * 1.3, 1.0 if lit > 0.5 else (0.5 if lit > 0.1 else (0.25 if lit > -0.45 else 0.0)), 0.0, 1.0]
 		"bubble":
 			var r := sqrt(u * u + v * v)
 			var t := (R - 1.0) - r
@@ -465,13 +518,13 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "flake": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
-	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
 ## 有几种弹形不跟着这只 Boss 的色带走：黑雪黑身白边；木裂的雪球是白的（他的色带是棘刺的木褐暗红）
 const FLAKE := [Color8(235, 242, 250), Color8(200, 212, 228), Color8(92, 98, 120), Color8(48, 50, 66), Color8(20, 20, 30), Color8(226, 236, 246)]
 const SNOW_W := [Color8(255, 255, 255), Color8(240, 245, 255), Color8(214, 224, 240), Color8(178, 189, 214), Color8(62, 80, 118), Color8(18, 24, 46)]
 ## 藤蔓两只：冻土块、断枝（梢头纠缠青绿、古老酒红）、熔岩滴，各是各的颜色
-const SOIL := [Color8(244, 248, 252), Color8(176, 134, 94), Color8(130, 92, 62), Color8(90, 62, 44), Color8(58, 40, 32), Color8(22, 14, 12)]
+const SOIL := [Color8(238, 244, 250), Color8(148, 110, 78), Color8(108, 77, 54), Color8(76, 53, 40), Color8(48, 34, 29), Color8(20, 13, 12)]
 const LAVA := [Color8(255, 250, 214), Color8(255, 214, 104), Color8(255, 146, 44), Color8(214, 66, 22), Color8(96, 24, 16), Color8(34, 8, 8)]
 const TWIG := {"vine": [Color8(150, 255, 206), Color8(38, 188, 132), Color8(158, 134, 112), Color8(112, 92, 78), Color8(66, 52, 46), Color8(22, 16, 16)],
 	"vine2": [Color8(255, 170, 200), Color8(204, 48, 100), Color8(150, 134, 130), Color8(106, 92, 92), Color8(62, 52, 54), Color8(22, 16, 18)]}
@@ -484,7 +537,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var bold: bool = _bold.has(t)
-	var slim: bool = sh == "icicle" or sh == "thorn" or sh == "twig"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
+	var slim: bool = sh == "icicle" or sh == "splint" or sh == "thorn" or sh == "twig"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
 	var soft: bool = slim or star or flake or _ROLL.has(sh)   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
 	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
 	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
@@ -611,7 +664,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -781,7 +834,7 @@ func draw(w, pre = null) -> void:
 				ph = int(g.t * 6.0 + bid) % 3
 			elif not _directional(sh):
 				if _ROLL.has(sh):
-					ph = _roll(vel, bid)
+					ph = _roll(sh, vel, bid)
 				elif sh == "flake":
 					ph = (int(g.t * 3.0) + bid) % 2
 				elif (int(g.t * 10.0) + bid) % 4 < 2:
@@ -811,9 +864,9 @@ func draw(w, pre = null) -> void:
 				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
 			it.append(gs)
 			if gs < 0.0:
-				_blit(tex, (it[0].pos as Vector2) + LIFT, it[5])
+				_blit(tex, (it[0].pos as Vector2) + _toss(it[0], it[1]), it[5])
 			else:
-				_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(it[0].get("hold", 0.0)) > 0.0 else 1.0))
+				_blit_k(tex, (it[0].pos as Vector2) + _toss(it[0], it[1]), it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(it[0].get("hold", 0.0)) > 0.0 else 1.0))
 		if need_core and items.size() > 1:
 			for it in items:
 				if it[6] != Rect2():
@@ -886,7 +939,7 @@ func _add_ghost(b: Dictionary, reason: String) -> void:
 	if sh == "crescent":
 		ph = int(g.t * 6.0 + int(b.get("_bid", 0))) % 3
 	elif _ROLL.has(sh):
-		ph = _roll(b.get("vel", Vector2.ZERO), int(b.get("_bid", 0)))
+		ph = _roll(sh, b.get("vel", Vector2.ZERO), int(b.get("_bid", 0)))
 	elif sh == "flake":
 		ph = (int(g.t * 3.0) + int(b.get("_bid", 0))) % 2
 	var kb: int = _key(sh, float(kr[1]), di, ph, false)

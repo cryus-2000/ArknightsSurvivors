@@ -78,12 +78,12 @@ func _freeze(e: Dictionary, t: float) -> void:
 	pose(e, 0.12, "frozen", {"hold": maxf(0.1, t - 0.6)})
 
 
-## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 → 尖头长弹（12-24 起用冰凌形，原来是菱形，读不出是冰棱）、弹头朝飞行方向（小 / 中档 bR 7、大档 8.5；木裂冰弹只有中档 ICE bR 7 / 大档 ICE_L 8.5，
+## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 → 尖头长弹（12-24 起用冰碴子形，断口粗糙、不对称；原来是菱形，后来是和意志一样的冰凌，太光滑，docs/453）、弹头朝飞行方向（小 / 中档 bR 7、大档 8.5；木裂冰弹只有中档 ICE bR 7 / 大档 ICE_L 8.5，
 ## 雪祀多一个小档、也画 bR 7，补充更正：原写「同木裂」）。
 ## 只改画面（boss_bullet_draw._kind），判定半径仍按档
 func _ice(tier: int, o: Dictionary) -> Dictionary:
 	var d: Dictionary = o.duplicate()
-	d["bshape"] = "icicle"
+	d["bshape"] = "splint"
 	d["bR"] = 8.5 if tier >= T_L else 7.0
 	return d
 

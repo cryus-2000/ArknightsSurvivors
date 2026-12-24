@@ -38,6 +38,8 @@ const FIRE := [Color8(255, 250, 214), Color8(255, 196, 78), Color8(246, 116, 30)
 const BARK := [Color8(150, 132, 118), Color8(92, 76, 68), Color8(46, 38, 38)]
 const TIP := [[Color8(120, 236, 186), Color8(30, 158, 112)], [Color8(240, 112, 152), Color8(168, 36, 84)]]
 const GOLD := Color(0.957, 0.753, 0.306)
+const SPLAT := [Color8(44, 32, 30), Color8(84, 60, 44), Color8(122, 90, 64)]   # 甩在雪地上的泥点，由深到浅
+const GLARE := Color(1.2, 0.56, 0.12)    # 地底下的热透上来的光
 
 var arms: Array = []       # 刺出去的藤臂 {p, a, L, t0, k: 哪一只}
 var sweeps: Array = []     # 横扫的藤臂 {p, a, half, r, t0, k}
@@ -62,20 +64,21 @@ func _init(game) -> void:
 	chunk_mix = {"slab": "lump"}
 	chunk_spin = {"shard": true}
 	chunk_glow = {"shard": true}
+	hot = [FIRE[1], FIRE[2], FIRE[3]]   # 裂开的地里透着热：亮黄 → 橙 → 暗红，再冷成黑缝
 
 
 ## 浪的颜色：土浪，或者火浪
 func wave_pal(q: Dictionary) -> Array:
 	if q.get("fire", false):
-		return [Color(1.25, 0.95, 0.55, 0.55), Color(FIRE[1].r * 1.2, FIRE[1].g * 1.2, FIRE[1].b * 1.2), Color(FIRE[1].r * 1.2, FIRE[1].g * 1.2, FIRE[1].b * 1.2), FIRE[2], FIRE[3]]
-	return [Color(1.2, 1.2, 1.2, 0.36), Color(1.12, 1.16, 1.2), SOIL[0], SOIL[1], SOIL[3]]
+		return [Color(1.3, 1.2, 0.9), Color(FIRE[1].r * 1.2, FIRE[1].g * 1.2, FIRE[1].b * 1.2), Color(FIRE[1].r * 1.2, FIRE[1].g * 1.2, FIRE[1].b * 1.2), FIRE[2], FIRE[3]]
+	return [Color(1.25, 1.2, 1.1), Color(1.12, 1.16, 1.2), SOIL[0], SOIL[1], SOIL[3]]
 
 
 
 ## 还有没散完的（它倒下以后照样画完）
 func busy() -> bool:
 	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and pits.is_empty() and waves.is_empty()
-		and chunks.is_empty() and jets.is_empty() and pools.is_empty() and burns.is_empty() and fires.is_empty() and clods.is_empty() and stars.is_empty())
+		and chunks.is_empty() and jets.is_empty() and pools.is_empty() and burns.is_empty() and fires.is_empty() and stars.is_empty() and not hit.busy())
 
 
 static func kind(e) -> int:
@@ -204,7 +207,10 @@ func _strike(e, dir: Vector2, now: float, px: float) -> void:
 func _erupt_body(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	var sd: int = h2(int(p.x), int(p.y)) % 997
 	stars.append([p, now, sd, r * 1.1, 1.4])
-	pits.append({"p": p, "r": 50.0, "t0": now, "life": 1.6, "sd": sd})
+	pits.append({"p": p, "r": 50.0, "t0": now, "life": 2.4, "sd": sd, "hot": true})
+	hit.light(p, r * 1.7, GLARE, 0.42)
+	hit.splat(p, r * 1.15, now, sd, SPLAT, 2.6, 110)
+	hit.sparks(p, 12, FIRE[2], r * 0.7)
 	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 34.0, "r1": r, "t0": now, "dur": 0.34, "sd": sd})
 	clod(p, 26, Vector2.ZERO, 320.0, 330.0, SOIL_S)
 	_throw(p, 7, Vector2.ZERO, 230.0, 460.0, "slab" if k == 1 else "lump")
@@ -454,6 +460,9 @@ func _burst(t: Dictionary, now: float) -> void:
 				roots.append({"p": q, "L": float(l[1]), "t0": now, "grow": 0.16, "t1": now + (0.95 if big else 0.7), "k": kd})
 				var e1: Vector2 = Vector2.from_angle(l[0])
 				clod_line(p + e1 * 60.0, p + e1 * float(l[1]), 50.0, 190.0, SOIL_S)
+				hit.scar(q, 22.0, now, sd + i * 7, SPLAT, 3.4, 170)
+				hit.light(p + e1 * float(l[1]) * 0.92, 130.0, GLARE, 0.34)
+				hit.splat(p + e1 * float(l[1]) * 0.9, 74.0, now, sd + i, SPLAT, 2.2, 44, e1)
 				bursts.append({"c": [[p + e1 * float(l[1]) * 0.94, (sd + i) % 3, i % 2 == 0], [p + e1 * float(l[1]) * 0.55 + e1.orthogonal() * 22.0, (sd + i + 1) % 3, i % 2 == 1]], "t0": now + 0.07, "life": 0.8, "k": kd, "big": false})
 				_throw(p + e1 * float(l[1]) * 0.6, 3 if big else 2, e1, 170.0, 430.0, "slab" if kd == 1 else "lump")
 			if big:
@@ -516,7 +525,10 @@ func _pits(w, now: float) -> void:
 		fan_fill(w, q.p, disc(q.p, r * 1.3, q.sd, 5.0), Color(SOIL[2], al))
 		fan_fill(w, q.p, disc(q.p + Vector2(0, -2), r * 1.14, int(q.sd) + 3, 5.0), Color(SOIL[1], al))
 		fan_fill(w, q.p, disc(q.p + Vector2(0, 2), r * 0.92, int(q.sd) + 1, 4.0), Color(SOIL[3], al))
-		fan_fill(w, q.p, disc(q.p + Vector2(0, 4), r * 0.64, int(q.sd) + 2, 4.0), Color(DARK[0], al))
+		var core: Color = DARK[0]
+		if q.get("hot", false) and u < 0.75:   # 坑底先烧红着，一档一档冷下去
+			core = FIRE[1] if u < 0.1 else (FIRE[2] if u < 0.24 else (FIRE[3] if u < 0.46 else FIRE[4]))
+		fan_fill(w, q.p, disc(q.p + Vector2(0, 4), r * 0.64, int(q.sd) + 2, 4.0), Color(core, al))
 	w.tb_flush()
 
 

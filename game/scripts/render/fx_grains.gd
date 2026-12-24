@@ -236,9 +236,12 @@ func push(name: String, p: Vector2, dir: Vector2, c: Color, emit_delay := 0.0, g
 
 
 ## 颗粒簇登记一盏短灯（乌尔比安冲锋前沿等，docs/138 §8）：p 世界坐标、r 半径（世界像素）、c 颜色、life 秒；按剩余寿命线性变暗。纯画面
-func light(p: Vector2, r: float, c: Color, life: float) -> void:
+## ground > 0 = 贴地的光（压扁、边不齐、网点过渡，optical.gdshader 的 dl_pos.w），数值是形状种子；0 = 原来的圆
+func light(p: Vector2, r: float, c: Color, life: float, ground := 0.0) -> void:
 	if not on() or lights.size() >= LIGHT_MAX:
 		return
+	if ground > 0.0:
+		c.a = 1.0 + ground
 	lights.append([p, r, c, life, life])
 
 
