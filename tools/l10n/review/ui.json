@@ -234,5 +234,8 @@
  "内存约 %s GB": {"en": "about %s GB RAM", "note": "自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）"},
  "%s · %s · %s · 屏幕 %d×%d · 内存 %s GB": {"en": "%s · %s · %s · Screen %d×%d · RAM %s GB", "note": "自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）"},
  "更早的记录": {"en": "Earlier runs", "note": "自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）"},
- "%s  %s  %s  P95 %.1f 毫秒  最低 %s 帧": {"en": "%s  %s  %s  P95 %.1f ms  Lowest %s FPS", "note": "自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）"}
+ "%s  %s  %s  P95 %.1f 毫秒  最低 %s 帧": {"en": "%s  %s  %s  P95 %.1f ms  Lowest %s FPS", "note": "自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）"},
+ "%d 秒内击败 %d": {"en": "Within %ds: Defeat %d", "note": "自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，60 秒内击败 150 显示成 Defeat 60 within 150s（docs/276 §16）"},
+ "委托：%s —— %d 秒内击败 %d 名敌人": {"en": "%s — %ds to defeat %d enemies", "note": "自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，60 秒内击败 150 名显示成 Defeat 60 Enemies within 150s。名字里已有 Commission，省去前缀，手机上不碰右侧按钮（docs/276 §16）"},
+ "委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%": {"en": "%s — Next %ds: Enemies +%d%% HP/DMG", "note": "自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，90 秒 +30% 显示成 +90% for the next 30s。名字里已有 Commission，省去前缀；百分比放前面，手机上不会压在右侧按钮底下（docs/276 §16）"}
 }
