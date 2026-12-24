@@ -56,6 +56,8 @@ const SPLAT := {"khan": [Color8(24, 16, 22), Color8(66, 46, 54), Color8(140, 38,
 var g
 var hit                      # 命中质感（canon_hit.gd）：照地光、溅痕、火星
 
+var ride                     # 决胜换形态的坐骑（twin_ride.gd，docs/448 §10.10）
+
 var tx: Texture2D
 
 var bolts: Array = []      # [落点, 出生 t, 种子, 几段高]
@@ -80,10 +82,15 @@ var _band: Texture2D
 
 var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 / "lion" 金沙 → 六张
 
+var _last := {}            # 两位都倒下以后接着画营旗和插地的兵器用：{c 场心, f 先倒的那位, t 最后一次有人活着}
+
+const LINGER := 8.0        # 最后一位倒下后还画几秒：击破演出不到 3 秒，不让旗和兵器在那一帧凭空没掉
+
 
 func _init(game) -> void:
 	g = game
 	hit = Hit.new(game)
+	ride = preload("res://themes/sami/mech/twin_ride.gd").new(game)
 
 
 func on() -> bool:
@@ -409,7 +416,7 @@ func duel(fx, p: Vector2, pk: Vector2, pl: Vector2, khan: Dictionary, lion: Dict
 
 
 ## ---- 一直在场的
-## 倒下的那位 {who, pos, t0}；场上没有活着的王（或是上一场留下的记录）就是空的
+## 倒下的那位 {who, pos, t0}；场上没有活着的王（或是上一场留下的记录）就是空的，刚打完那几秒照旧（lingers）
 func fallen() -> Dictionary:
 	var c = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
 	if not (c is Dictionary) or (c.get("fall", {}) as Dictionary).is_empty():
@@ -417,7 +424,20 @@ func fallen() -> Dictionary:
 	for b in g.bosses:
 		if not b.dead and str(b.type) in ["khan", "lion"] and int(c.key) in [int(b.id), int(b.get("twin_id", -1))]:
 			return c.fall
-	return {}
+	return _last.f if lingers(g.t) and is_same(_last.f, c.fall) else {}
+
+
+## 有一位活着：记下来，两位都倒下以后照这个接着画
+func seen(center: Vector2, now: float) -> void:
+	_last = {"c": center, "f": fallen(), "t": now}
+
+
+func lingers(now: float) -> bool:
+	return not _last.is_empty() and now >= float(_last.t) and now - float(_last.t) < LINGER
+
+
+func last_center() -> Vector2:
+	return _last.c
 
 
 func foot(f: Dictionary) -> Vector2:
@@ -483,12 +503,23 @@ func fervor(fx, e: Dictionary, now: float) -> void:
 	fv += dt * (16.0 + 5.0 * float(n))
 	var back: float = -1.0 if float(e.fx) >= 0.0 else 1.0
 	var wid: float = 9.0 + 1.1 * float(n)
+	var hd := Vector2.ZERO
+	if str(e.tex).ends_with("_ride"):   # 骑在马上：头高出一截，跑起来往前探
+		hd = Vector2(-back * (6.0 if str(e.get("fr", [""])[0]).contains("_charge") else -15.0), -31.0)
 	while fv >= 1.0:
 		fv -= 1.0
 		var u: float = fx.rng.randf_range(-1.0, 1.0)
-		var q: Vector2 = e.pos + Vector2(back * (2.0 + wid * (u * 0.5 + 0.3)), -72.0 - 6.0 * (1.0 - u * u))
+		var q: Vector2 = e.pos + hd + Vector2(back * (2.0 + wid * (u * 0.5 + 0.3)), -72.0 - 6.0 * (1.0 - u * u))
 		var v := Vector2(back * fx.rng.randf_range(16.0, 44.0), -fx.rng.randf_range(0.6, 1.15) * (52.0 + 9.0 * float(n)) * (1.0 - 0.5 * absf(u)))
 		fx._add(q, v, fx.rng.randf_range(0.36, 0.62), Color.WHITE, fx.rng.randf_range(5.5, 8.5) + 0.12 * float(n), 4)
+
+
+## 决胜换形态：翻身上去、人立长啸，前蹄落地那一下。哈兰踩起黑烟和碎石，路加的狮子一吼扬起沙
+func stomp(fx, who: String, p: Vector2) -> void:
+	_heaps("smoke" if who == "khan" else "sand", p, 150.0, 5)
+	if who == "khan":
+		throw_rocks(fx, p, 5, 0.8)
+	mark(who, p, 130.0, 20)
 
 
 ## ---- 每帧两遍：单位下面 / 单位上面（在敌弹和预警下面：光柱、雷不挡弹）
@@ -497,6 +528,7 @@ func ground(fx, w, center: Vector2, now: float) -> void:
 	hit.splats_draw(w, now)
 	_standing(false, center, now)
 	_arm(fx, false, now)
+	ride.ground(self, w, now)
 	if not ghosts.is_empty():
 		var left: Array = []
 		for q in ghosts:

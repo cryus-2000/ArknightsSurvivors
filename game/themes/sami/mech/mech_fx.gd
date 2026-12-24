@@ -1484,11 +1484,11 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 			embers(p, 5, BLOOD[1], 80.0, -30.0, 0.8, 4.0)
 		"erupt", "rain":
 			bevents.append([kind, p, a, g.t + b, false])
-		"flake", "lash":
+		"flake", "lash", "snap":   # snap = 骑着马连抽两下的第一下：抽直就收，不落地弯成 S 形
 			bevents.append([kind, p, a, g.t, false, b])
 		"whip", "shade":
 			# 鞭长按扇形半径：鞭扫 120°/r260、鞭影 90°/r200、战意鞭笞 50°/r220；shade = 片影跟着抽（暗一档 + 片影身形）
-			var wl: float = 260.0 if b > 0.9 else (200.0 if b > 0.6 else 220.0)
+			var wl: float = 260.0 if absf(b) > 0.9 else (200.0 if absf(b) > 0.6 else 220.0)   # b < 0 = 反手，从另一头扫过来
 			bevents.append(["whip", p, a, g.t, false, b, wl, kind == "shade"])
 		"rider":
 			runners.append(["rider", p, a, b, g.t, b / 1600.0])   # 可汗片影冲过（1600 px/秒）
@@ -1769,11 +1769,11 @@ func _blade_ground(w, now: float) -> void:
 			# 12-02 原作：红线从刃尖连到落点就停；判定长度 t.len 已由 Boss 侧算成「刃尖到队长投影 + 40」（eed13152f），画面直接用同一个数
 			bevents.append(["exec", t.pos, float(t.ang), now + float(t.dur) - float(t.t) - 0.08, false, _hunt_len(t) if hunt else float(t.len), sd, float(t.wid), _hunt_len(t) if hunt else float(t.len), 0.0 if hunt else float(t.len)])
 		# 12-03 结局 Boss 本体出招动作：判定侧没有每招都点名动作的那几只（意志、木裂每招自己点名，不在此列），大多数招本体站着不动、节拍读不出 →
-		# 伤人预警一开就给本体挂原作攻击条（出手帧对齐结算，world.gd._sfx_pose）；正在播的不打断
+		# 伤人预警一开就给本体挂原作攻击条（出手帧对齐结算，world.gd._sfx_pose）；正在播的（含出手后举着的那几秒）不打断
 		if ot in ["cresson", "khan", "lion"] and float(t.get("dmg", 0.0)) > 0.0 and not t.get("fx_posed", false) and float(t.dur) - float(t.t) > 0.25:
 			t["fx_posed"] = true
 			var sp0 = t.owner.get("sfx_pose")
-			if not (sp0 is Dictionary) or now > float(sp0.rel) + 0.3:
+			if not (sp0 is Dictionary) or now > float(sp0.rel) + maxf(0.3, float(sp0.get("hold", 0.0))):
 				t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}
 		if t.has("whip"):
 			_whip_early(t)
@@ -2016,6 +2016,11 @@ func _blade_front(w, now: float) -> void:
 				continue
 			keep.append(ev)
 			_draw_whip(w, ev, age)
+			continue
+		if ev[0] == "snap":
+			if age <= 0.5:
+				keep.append(ev)
+				_draw_lash(w, ev, age)
 			continue
 		if ev[0] == "lash":
 			if age > (LASH_HIT + 1.0 if canon.on() else 0.5):
@@ -3455,26 +3460,47 @@ func _draw_blades(w, pts: PackedVector2Array, L: float, gap: float, al := 1.0) -
 		FD.blit(g.wcv, wb_tx, Rect2(cs * Vector2(posmod(roundi((a - b).angle() / TAU * float(WB_DIRS)), WB_DIRS), row), cs), _snap(p), cs * PX, Vector2(0.5, 0.5), false, m)
 
 
+## 握鞭的手离 c（起手时哈兰的 pos）多远：决胜骑在马上时高出一截
+func _whip_hand(c: Vector2) -> Vector2:
+	for id in fin_list:
+		var e: Dictionary = fin_list[id][0]
+		if str(e.type) == "khan" and not e.dead and str(e.tex).ends_with("_ride") and (e.pos as Vector2).distance_to(c) < 160.0:
+			return Vector2(0, -60)
+	return Vector2(0, -26)
+
+
+## 一条鞭子，根再抬高 up（0 = 站着）：抬高的那截越往梢越没
+func _whip_from(hand: Vector2, up: float, a0: float, a1: float, t: float, L: float) -> PackedVector2Array:
+	var pts := _whip_pts(hand, a0, a1, t, L)
+	if up != 0.0:
+		for i in pts.size():
+			var f: float = 1.0 - float(i) / float(pts.size() - 1)
+			pts[i].y += up * f * f
+	return pts
+
+
 func _draw_whip(w, ev: Array, age: float) -> void:
 	var c: Vector2 = ev[1]
 	var ca: float = ev[2]
-	var half: float = ev[5]
+	var half: float = absf(ev[5])
+	var sw: float = -1.0 if float(ev[5]) < 0.0 else 1.0
 	var hand: Vector2 = c + Vector2(0, -26)
+	var up: float = _whip_hand(c).y + 26.0   # 骑着马手高出一截；梢还是扫在地上那道弧上
 	var L: float = float(ev[6]) if ev.size() > 6 else 150.0
 	var shade: bool = ev.size() > 7 and ev[7]
 	if shade and age < 0.45:
 		_runner_pose(w, "rider", c, Vector2.from_angle(ca), age, 0.85 * clampf((0.45 - age) / 0.15, 0.0, 1.0), _runner_fr("whip", age, 0.0))
-	var a0: float = ca - half - 0.25
-	var a1: float = ca + half + 0.1
+	var a0: float = ca - sw * (half + 0.25)
+	var a1: float = ca + sw * (half + 0.1)
 	var fade: float = clampf((0.5 - age) / 0.2, 0.0, 1.0)
 	var bl: bool = _wb_on()
 	# 挥动弧：鞭身扫过的区域一层层暗红拖影（相邻时刻鞭身之间填成带子，越旧越暗越淡）
-	var prev := _whip_pts(hand, a0, a1, maxf(0.0, age - 0.1), L)
+	var prev := _whip_from(hand, up, a0, a1, maxf(0.0, age - 0.1), L)
 	for gh in [3, 2, 1, 0] if bl else [3, 2, 1]:   # 刀节鞭不叠红带子残影，拖影一直铺到鞭身
 		var ta: float = age - 0.03 * float(gh)
 		if ta <= 0.0:
 			continue
-		var cur := _whip_pts(hand, a0, a1, ta, L)
+		var cur := _whip_from(hand, up, a0, a1, ta, L)
 		var cc: Color = Color(KHAN[1 if gh > 1 else 2], (0.75 - 0.18 * float(maxi(gh, 1))) * fade)
 		for i in range(2, cur.size() - 1):
 			if bl:   # 一道道拖影：有宽有窄、中间空着，越靠鞭梢越亮（原来整片平涂）
@@ -3491,8 +3517,8 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	for gh in [] if bl else [2, 1]:
 		var ta2: float = age - 0.035 * float(gh)
 		if ta2 > 0.0:
-			_draw_whip_line(w, _whip_pts(hand, a0, a1, ta2, L), (0.6 - 0.15 * float(gh)) * fade, [KHAN[0], KHAN[1], KHAN[2]])
-	var pts := _whip_pts(hand, a0, a1, age, L)
+			_draw_whip_line(w, _whip_from(hand, up, a0, a1, ta2, L), (0.6 - 0.15 * float(gh)) * fade, [KHAN[0], KHAN[1], KHAN[2]])
+	var pts := _whip_from(hand, up, a0, a1, age, L)
 	if bl:
 		_draw_blades(w, pts, L, 27.0, fade)
 	else:
@@ -3504,7 +3530,7 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	if not ev[4] and age >= at:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
 		if canon.on() and not shade:
-			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -1.0)   # 顺着扫过去的方向溅
+			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -sw)   # 顺着扫过去的方向溅
 			canon.scorch(c, L - 6.0, ca - half, ca + half)
 
 
@@ -3531,13 +3557,13 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 	ext = 1.0 - pow(1.0 - ext, 2.0)
 	if age > 0.3:
 		ext *= clampf(1.0 - (age - 0.3) / 0.2, 0.0, 1.0)
-	var hand: Vector2 = c + Vector2(0, -26)
+	var hand: Vector2 = _whip_hand(c)
 	var n := 22
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		var f: float = float(i) / float(n)
 		var amp: float = 14.0 * f * (1.0 - ext * 0.8)
-		pts.append(hand + d * L * ext * f + nv * sin(f * 9.0 - age * 40.0) * amp)
+		pts.append(c + hand * ((1.0 - f) * (1.0 - f) if canon.on() else 1.0) + d * L * ext * f + nv * sin(f * 9.0 - age * 40.0) * amp)   # 照原作那版从手里垂到预警线上，梢打在地上
 	if _wb_on():
 		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)   # 抽得越长节缝拉得越开，收回来又合上
 	else:
@@ -3568,10 +3594,10 @@ const LASH_HIT := 0.18    # 起手到抽到头
 
 
 func _whip_early(t: Dictionary) -> void:
-	var lash: bool = str(t.whip) == "lash"
+	var lash: bool = str(t.whip) in ["lash", "snap"]
 	if float(t.dur) - float(t.t) > (LASH_HIT if lash else WHIP_HIT):
 		return
-	blade_event(str(t.whip), t.pos, float(t.ang), float(t.len) if lash else float(t.half))
+	blade_event(str(t.whip), t.pos, float(t.ang), float(t.len) if lash else float(t.half) * float(t.get("whip_s", 1.0)))
 	t.erase("whip")
 
 
@@ -3591,12 +3617,13 @@ func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
 		if str(e.type) == "khan" and not e.dead and (e.pos as Vector2).distance_to(c) < 160.0:
 			off = e.pos - c
 	var ext: float = 1.0 - pow(1.0 - clampf(1.0 + t / LASH_HIT, 0.0, 1.0), 2.0)
+	var hand: Vector2 = off + _whip_hand(c)
 	var bend: float = 90.0 * smoothstep(0.06, 0.5, t)
 	var u0: float = clampf((t - 0.55) / 0.45, 0.0, 1.0)
 	var pts := PackedVector2Array()
 	for i in range(26, -1, -1):
 		var u: float = lerpf(u0, 1.0, float(i) / 26.0)   # 1 = 根（手里），0 = 梢
-		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + (off + Vector2(0, -26)) * u * u)
+		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + hand * u * u)
 	if _wb_on():
 		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)
 	else:
@@ -4941,8 +4968,10 @@ func _fin_ground(w, cv, now: float) -> void:
 						var si: int = rng.randi() % (pts3.size() - 1)
 						var dd: Vector2 = ((pts3[si + 1] as Vector2) - (pts3[si] as Vector2))
 						_add((pts3[si] as Vector2).lerp(pts3[si + 1], rng.randf()) + dd.orthogonal().normalized() * rng.randf_range(-40, 40), dd.normalized() * 120.0, 0.8, SANDC[rng.randi_range(0, 2)], 2.0, 0)
-		var tr = e.get("trail")
-		if tr is Dictionary:
+		for trk in ["trail0", "trail"]:
+			var tr = e.get(trk)
+			if not (tr is Dictionary):
+				continue
 			# 瞬身沙痕：下陷的暗沙带 + 两侧翻起的沙唇
 			var al4: float = clampf((float(tr.until) - now) / 0.4, 0.0, 1.0)
 			_band_tex(cv, sand_band, tr.a, tr.b, 26.0, 0.9 * al4)
@@ -5054,8 +5083,14 @@ func _twin_canon(w, now: float, top: bool) -> void:
 			if top:
 				canon.front(self, w, c, now)
 			else:
+				canon.seen(c, now)
 				canon.ground(self, w, c, now)
 		return
+	if canon.lingers(now) and canon.on():   # 两位都倒下了：营旗、插地的兵器、跑开的坐骑和没散完的烟照画完
+		if top:
+			canon.front(self, w, canon.last_center(), now)
+		else:
+			canon.ground(self, w, canon.last_center(), now)
 
 
 ## 顶层：物件 / 前沿 / 骑影 / 爆点
