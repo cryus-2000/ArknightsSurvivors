@@ -32,8 +32,9 @@ func setup(game) -> void:
 	_bits = j.bits
 	_names = j.tex
 	on = true
-	for n in _bits:   # 本局主题的图集开局就读，第一只怪倒下时不卡
-		if g.tex.get(n) != null:
+	var have = g.get("tex")
+	for n in (_bits if have is Dictionary else {}):   # 本局主题的图集开局就读，第一只怪倒下时不卡
+		if have.get(n) != null:
 			_atlas(_bits[n].t)
 			break
 
