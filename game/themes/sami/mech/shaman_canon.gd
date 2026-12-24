@@ -794,18 +794,42 @@ func _gale_ground(w, e: Dictionary, now: float) -> void:
 		for s in [[-700.0, float(sw.gap) - GALE_G], [float(sw.gap) + GALE_G, 700.0]]:
 			var a := PackedVector2Array()
 			var b := PackedVector2Array()
-			var z := PackedVector2Array()
 			var n: int = maxi(2, int((float(s[1]) - float(s[0])) / 40.0))
 			for i in n + 1:
 				var x: float = lerpf(s[0], s[1], float(i) / float(n))
 				var j: float = float(h2(int(sw.t0 * 10.0), int(x / 40.0)) % 9) - 4.0
 				a.append(snap(c + nn * x + wv * (24.0 + j)))
 				b.append(snap(c + nn * x - wv * 24.0))
-				z.append(snap(c + nn * x - wv * (70.0 + 6.0 * j)))
-			w.tb_band(b, z, Color(ICE[1], 0.5 * up * gone))   # 扫过去留下的雪
+			_puff(w, c - wv * 24.0, nn, -wv, float(s[0]), float(s[1]), int(sw.t0 * 10.0), now, up * gone)
 			w.tb_band(a, b, Color(FILL, (0.3 + 0.35 * up) * gone))
 			w.tb_lines(a, Color(BLK[1], gone), 7.0, false)
 			w.tb_lines(a, Color(LO.lerp(HI, up), gone), 3.0, false)
+
+
+## 雪浪身后扬起的雪粉：一鼓一鼓的圆边，远的一层淡、近的一层浓，各自一涨一落（原来是一条直折线的边，像碎玻璃）
+func _puff(w, o: Vector2, nn: Vector2, bk: Vector2, x0: float, x1: float, sd: int, now: float, k: float) -> void:
+	for lay in 2:
+		var step: float = 58.0 if lay == 0 else 44.0
+		var n: int = maxi(1, int((x1 - x0) / step))
+		var a := PackedVector2Array()
+		var z := PackedVector2Array()
+		for i in n:
+			var m: float = lerpf(x0, x1, (float(i) + 0.5) / float(n))
+			if not seen(o + nn * m, 120.0):
+				if a.size() > 1:
+					w.tb_band(a, z, Color(ICE[1], (0.2 if lay == 0 else 0.42) * k))
+				a = PackedVector2Array()
+				z = PackedVector2Array()
+				continue
+			var h: int = h2(sd + lay * 31, i)
+			var d: float = (50.0 if lay == 0 else 20.0) + float(h % 20) + 5.0 * sin(now * 5.0 + float(h % 63) * 0.1)
+			var hw: float = (x1 - x0) / float(n) * 0.5
+			for q in 7:
+				var t: float = float(q) / 3.0 - 1.0
+				a.append(o + nn * (m + hw * t))
+				z.append(snap(o + nn * (m + hw * t) + bk * (d * 0.62 + d * 0.38 * sqrt(1.0 - t * t))))
+		if a.size() > 1:
+			w.tb_band(a, z, Color(ICE[1], (0.2 if lay == 0 else 0.42) * k))
 
 
 func _gale(e: Dictionary, now: float) -> void:
@@ -823,7 +847,7 @@ func _gale(e: Dictionary, now: float) -> void:
 			var i := 0
 			while x < float(s[1]):
 				var h: int = h2(int(sw.t0 * 10.0), int(x))
-				var p: Vector2 = c + nn * x - wv * (6.0 + float(h % 14))
+				var p: Vector2 = c + nn * x - wv * (6.0 + float(h % 14) + 36.0 * maxf(0.0, -wv.y))   # 往上推的时候浪头立着会挡住前沿那条线，往后挪一截让它露出来
 				put("roll", (int(now * 11.0) + h) % 4, p, Color(lit(p), gone), wv.x < 0.0, ease_out(up) * (0.8 + float(h % 21) / 100.0) * (0.5 + 0.5 * gone))
 				x += 44.0
 				i += 1
