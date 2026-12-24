@@ -80,6 +80,21 @@ def vine_look(c, dk, gem, gem_dk, blue=None):
 
 VINE_ACTS = {"idle": A("Idle", 8, 2.6667), "move": A("Move", 8, 2.6667), "attack": A("Attack", 10, 1.8333, False), "death": A("Die", 10, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}
 
+# 雪祀两只（12-24，docs/448 §15）：杖头垂下来的那根绳是它唯一的武器——绳上一颗菱形珠、一截骨管、末端一只根爪，1 倍里断成几截看不清。
+# 绳和爪加粗连住，珠子 / 骨管 / 腰间三枚扇坠 / 帽扣按骨骼位置贴小图，角上的骨环提亮；颜色全取自原作贴图
+_BEAD = [".Y.", "YLY", ".Y."]
+_TUBE = ["YL", "YL", "KY"]
+_FANS = ["GYG", "YKY"]
+SHAMAN_LOOK = {
+    "colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.88, "keep": ["#f8e8c4", "#e9c793", "#b98c5a", "#ffffff", "#0c0a0c"],
+    "detail": [{"r": "C_Weapon_Rope", "pick": ("lum", .0, .2), "grow": 2, "c": "#0c0a0c"}, {"r": "C_Horn", "pick": ("lum", .62, 1.0), "grow": 1, "c": "#e9c793"}],
+    "fix": {"eyes": {"bones": {"f1": "C_Ornament", "f2": "C_Ornament2", "f3": "C_Ornament3", "b1": "C_Weapon_Rope3", "b2": "C_Weapon_Rope5"},
+                     "colors": {"Y": "#e9c793", "L": "#f8e8c4", "G": "#b98c5a", "K": "#3a2a20"},
+                     "pattern": {"f1": _FANS, "f2": _FANS, "f3": _FANS, "b1": _BEAD, "b2": _TUBE},
+                     "anchor": {"f1": [1, 0], "f2": [1, 0], "f3": [1, 0], "b1": [1, 1], "b2": [0, 1]},
+                     "x1": {"pattern": {"f1": _FANS, "f2": _FANS, "f3": _FANS, "b1": _BEAD, "b2": _TUBE},
+                            "anchor": {"f1": [1, 0], "f2": [1, 0], "f3": [1, 0], "b1": [1, 1], "b2": [0, 1]}}}}}
+
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
@@ -149,9 +164,9 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 4, 1.6667), "move": A("Move", 4, 1.6667), "attack": A("Attack", 6, 1.3333, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "uamord": {"src": "ursus_amord", "name": "乌萨斯高级着铠术师", "tier": "elite", "scale": 0.202, "canvas": 256,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move_Loop", 6, 1.0), "attack": A("Attack", 8, 1.2, False), "death": A("Die", 8, 0.8333, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "shaman": {"src": "sami_shaman", "name": "陷落雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352,
+    "shaman": {"src": "sami_shaman", "name": "陷落雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352, **SHAMAN_LOOK,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "shaman2": {"src": "sami_shaman2", "name": "空洞雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352,
+    "shaman2": {"src": "sami_shaman2", "name": "空洞雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352, **SHAMAN_LOOK,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
     "vine": {"src": "sami_vine", "name": "纠缠藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448, **vine_look("#1f8a55", "#0f5a38", "#35f0a4", "#0c7a50"),
         "acts": VINE_ACTS},

@@ -8,13 +8,10 @@
   2,
   1
  ],
- "colors": 64,
+ "colors": 96,
  "palette_alpha": 230,
  "palette_protect": false,
- "outline": {
-  "color": "#0a1418",
-  "mix": 0.55
- },
+ "outline": null,
  "actions": {
   "idle": {
    "sample": {
@@ -145,6 +142,123 @@
    ]
   }
  },
- "keep_colors": [],
+ "keep_colors": [
+  "#f8e8c4",
+  "#e9c793",
+  "#b98c5a",
+  "#ffffff",
+  "#0c0a0c"
+ ],
+ "fix": {
+  "eyes": {
+   "bones": {
+    "f1": "C_Ornament",
+    "f2": "C_Ornament2",
+    "f3": "C_Ornament3",
+    "b1": "C_Weapon_Rope3",
+    "b2": "C_Weapon_Rope5"
+   },
+   "colors": {
+    "Y": "#e9c793",
+    "L": "#f8e8c4",
+    "G": "#b98c5a",
+    "K": "#3a2a20"
+   },
+   "pattern": {
+    "f1": [
+     "GYG",
+     "YKY"
+    ],
+    "f2": [
+     "GYG",
+     "YKY"
+    ],
+    "f3": [
+     "GYG",
+     "YKY"
+    ],
+    "b1": [
+     ".Y.",
+     "YLY",
+     ".Y."
+    ],
+    "b2": [
+     "YL",
+     "YL",
+     "KY"
+    ]
+   },
+   "anchor": {
+    "f1": [
+     1,
+     0
+    ],
+    "f2": [
+     1,
+     0
+    ],
+    "f3": [
+     1,
+     0
+    ],
+    "b1": [
+     1,
+     1
+    ],
+    "b2": [
+     0,
+     1
+    ]
+   },
+   "x1": {
+    "pattern": {
+     "f1": [
+      "GYG",
+      "YKY"
+     ],
+     "f2": [
+      "GYG",
+      "YKY"
+     ],
+     "f3": [
+      "GYG",
+      "YKY"
+     ],
+     "b1": [
+      ".Y.",
+      "YLY",
+      ".Y."
+     ],
+     "b2": [
+      "YL",
+      "YL",
+      "KY"
+     ]
+    },
+    "anchor": {
+     "f1": [
+      1,
+      0
+     ],
+     "f2": [
+      1,
+      0
+     ],
+     "f3": [
+      1,
+      0
+     ],
+     "b1": [
+      1,
+      1
+     ],
+     "b2": [
+      0,
+      1
+     ]
+    }
+   }
+  }
+ },
  "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"
 }
