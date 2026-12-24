@@ -15,6 +15,7 @@ const TYPES := {
 	"deep_sea": ["path", "bishop+archon", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"],
 	"sami": ["blade", "wanderer", "shaman", "shaman2", "vine", "vine2", "will", "lead", "cresson", "khan+lion", "lion+khan"],
 }
+const TWINS := ["khan+lion", "lion+khan"]   # 双王多跑一段决胜：倒下后写的那位，量剩下那位
 var g
 var failures := 0
 var secs := 10.0
@@ -62,8 +63,12 @@ func _ready() -> void:
 	_static(theme)
 	for t in types:
 		var acts: int = 3 if g.spawner.is_final_boss_type(str(t).get_slice("+", 0)) else 2
+		if str(t) in TWINS:
+			acts = 4
 		for act in acts:
-			_run(str(t), act, secs)
+			_run(str(t), act, secs if act < 3 else maxf(secs, 24.0))
+			if str(t) in TWINS:
+				_ck(bool(g.bosses[0].get("decisive", false)) == (act == 3), "%s 第 %d 段量的是该量的那一段" % [t, act + 1])
 			_check(act)
 			await get_tree().process_frame
 		_run(str(t), 0, secs, 0.8)
@@ -224,7 +229,7 @@ func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 	for one in kind.split("+"):
 		var e: Dictionary = g.spawner.new_enemy(one, Vector2(-80 * g.bosses.size(), 40 * g.bosses.size()))
 		e.age = 20.0
-		g.enemies.append(e)
+		g.enemies_sys.admit(e)   # 走正式登记：双王按编号互相找，直接 append 的话第二帧起都以为对方倒下了
 		g.bosses.append(e)
 		recs[e.id] = []
 		hits[e.id] = []
@@ -239,19 +244,23 @@ func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 		if act > 0 or e.type in ["ishar", "izumik"]:
 			g.bai.setup_preview_phase2(e)
 		if act > 0:
-			e.gates_passed = act
+			e.gates_passed = mini(act, 2)
 			g.bai.boss(e.type).on_gate(e)
 		e.invuln = false
 		e.friendly = false
 	var h = g.bai.boss(boss.type)
-	var moves: Array = h.demo_moves(boss)
+	var moves: Array = h.demo_moves(boss) if act < 3 else []   # 决胜只有四样招，让它自己挑
 	var every := int(gap / DT)   # 每隔 gap 秒点名放一招，其余时间走正式 AI
-	var solo: bool = boss.type in ["lead", "vine", "vine2"]   # 木裂的追迹 / 泯灭冲 / 剥离本我连着做三五秒，藤蔓横抽后面接直刺、破土要在地下走一段，硬插一招会把后半段的动作顶掉（正式打的时候不会）：等上一招做完再点名
+	var solo: bool = boss.type in ["lead", "vine", "vine2"] or kind in TWINS   # 双王的大招、合招两位一起蓄；木裂的追迹 / 泯灭冲 / 剥离本我连着做三五秒，藤蔓横抽后面接直刺、破土要在地下走一段，硬插一招会把后半段的动作顶掉（正式打的时候不会）：等上一招做完再点名
 	var done := 0
-	var due_i := every / 2
+	var lead: int = int(3.2 / DT) if kind in TWINS and dur >= secs else 0   # 双王先演完开场对撞
+	var due_i := lead + every / 2
 	var seen := {}
-	for i in maxi(int(dur / DT), every * (moves.size() * (2 if solo else 1) + 1) if dur >= secs else 0):
-		if i >= due_i and done < moves.size() and (not solo or (float(boss.get("busy_t", 0.0)) <= g.t and not boss.get("under", false))):
+	for i in lead + maxi(int(dur / DT), every * (moves.size() * (2 if solo else 1) + 1) if dur >= secs else 0):
+		if act == 3 and i == 2:   # 两位已经互相认上：剩下那位定格 3 秒再开打
+			g.bosses[1].dead = true
+			g.enemies = g.enemies_sys.sweep_dead(g.enemies)
+		if i >= due_i and done < moves.size() and (not solo or (float(boss.get("busy_t", 0.0)) <= g.t and not boss.get("under", false) and not boss.has("ult"))):
 			var dv: Vector2 = g.ppos - boss.pos
 			if solo:
 				var m: Array = h.all_moves(boss).filter(func(x): return str(x[0]) == str(moves[done]))[0]
@@ -270,7 +279,7 @@ func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 		g.ppos = Vector2.from_angle(PI * 0.15 + i * DT * 105.0 / 260.0) * Vector2(260.0, 220.0)
 		g.t += DT
 		for e in g.bosses:
-			e.hp = e.maxhp * [0.8, 0.55, 0.3][act]
+			e.hp = e.maxhp * [0.8, 0.55, 0.3][mini(act, 2)]
 			e.stun = daze if daze > 0.0 and i % 90 == 60 else (float(e.stun) if daze > 0.0 else 0.0)
 		g.enemies_sys.build_grid()
 		g.enemies_sys.update(DT)
@@ -352,7 +361,7 @@ func _check(act: int) -> void:
 			if table or not ok:
 				print("    ", trail)
 			var held: float = float(l[i - 1].get("hold", 0.0)) if i > 0 else 0.0   # 上一招的手还伸着（弹幕没放完）：这中间的普通弹不另外起手
-			if x.wind >= 0.45 and before >= held + 1.0:
+			if x.wind >= 0.45 and before >= held + 1.0 and float(x.l.at) < float(x.l.dur) - 0.01:   # 演到头才算数的（瞬身散掉）最后一格本来就要占一会儿
 				n[1] += 1
 				ok = not near.any(func(r): return r[0] - x.t < -0.105 and r[0] - x.t > -0.25 and at_hit.call(r))
 				_ck(ok, "不抢拍：" + tag)
