@@ -93,7 +93,7 @@ func _ipct(e: Dictionary) -> float:
 	return ICE_PCT / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 
 
-## ---- 招式余波（docs/448 §8.4，协调人 12-22；12-24 照原作改招时打开，boss/spill_x_shaman、_shaman2 = 1，二幕每招更多，见 §15.5）。冰块只崩一小段就停；雪在原地慢飘、左右摆，不外冲。
+## ---- 招式余波（docs/448 §8.4，协调人 12-22；12-24 照原作改招时打开，boss/spill_x_shaman、_shaman2 = 1.4，二幕每招更多，见 §15.5）。冰块只崩一小段就停；雪在原地慢飘、左右摆，不外冲。
 ## 只跟重拍上的招，最晚重拍后 3.4 秒散光，第 4 拍（空拍，重拍后 4.8 秒）里没有
 const SNOW := {"bshape": "snow", "bR": 6.0}
 const SNOW_K := 18.0   # 一片雪 n 颗，半径 18·√n；相邻约 34，弹画出来约 30
