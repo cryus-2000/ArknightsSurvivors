@@ -776,11 +776,11 @@ func _night_ground(w, e: Dictionary, now: float) -> void:
 	var fa: float = _night_a(now)
 	var c: Vector2 = night.c
 	var n := 48
-	for i in n:   # 圈外整片压暗，边就藏在荆棘底下（分深浅会多出一圈假边界）
+	for i in n:   # 圈外整片压暗，边就藏在荆棘底下（分深浅会多出一圈假边界；要铺得比屏幕远，他在场边时人还在另一头）
 		var a0: float = TAU * float(i) / float(n)
 		var a1: float = TAU * float(i + 1) / float(n)
 		var r: float = night.r
-		w.tb_quad(gp(c, r, a0), gp(c, r, a1), gp(c, r + 1100.0, a1), gp(c, r + 1100.0, a0), Color(NIGHT, 0.48 * fa))
+		w.tb_quad(gp(c, r, a0), gp(c, r, a1), gp(c, r + 3000.0, a1), gp(c, r + 3000.0, a0), Color(NIGHT, 0.48 * fa))
 	if float(night.t1) == INF and g.vrng.randf() < 0.8:
 		_shed(gp(c, float(night.r) + g.vrng.randf_range(20.0, 340.0), g.vrng.randf() * TAU) + Vector2(0, -60), 1)
 

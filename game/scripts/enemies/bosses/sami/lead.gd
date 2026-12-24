@@ -215,12 +215,12 @@ func _aim_dirs(c: Vector2, n: int) -> Array:
 func moves(e: Dictionary) -> Array:
 	match act_i(e):
 		0:
-			return [["树痕重锤", 3.5, 0.0, 520.0, _slam], ["冬夜", 8.0, 0.0, 9999.0, _winter], ["荆棘所指", 6.0, 120.0, 800.0, _point], ["扫雪", 7.0, 0.0, 520.0, _sweep]]
+			return [["树痕重锤", 3.5, 0.0, 520.0, _slam], ["冬夜", 8.0, 0.0, WN_CAST, _winter], ["荆棘所指", 6.0, 120.0, 800.0, _point], ["扫雪", 7.0, 0.0, 520.0, _sweep]]
 		1:   # 荆棘所指留下来：他越往前压，荆棘长得越远
 			return [["英雄之誓", 9.0, 0.0, 9999.0, _oath], ["追迹", 8.0, 0.0, 700.0, _track], ["黑痕", 8.0, 0.0, 9999.0, _scar], ["树痕重锤", 3.5, 0.0, 520.0, _slam], ["荆棘所指", 8.0, 120.0, 800.0, _point]]
 		2:
 			return [["战士碑林", 14.0, 0.0, 9999.0, _steles], ["树痕重锤", 3.5, 0.0, 520.0, _slam], ["战士之誓", 14.0, 0.0, 9999.0, _oath_warriors], ["追迹", 9.0, 0.0, 700.0, _track]]
-	return [["剥离本我", 12.0, 0.0, 9999.0, _strip], ["树痕重锤", 6.0, 0.0, 520.0, _slam], ["泯灭冲", 9.0, 0.0, 9999.0, _cross]]
+	return [["剥离本我", 12.0, 0.0, WN_CAST, _strip], ["树痕重锤", 6.0, 0.0, 520.0, _slam], ["泯灭冲", 9.0, 0.0, 9999.0, _cross]]
 
 
 func all_moves(_e: Dictionary) -> Array:
@@ -415,6 +415,7 @@ const WN_R0 := 700.0
 const WN_R1 := 220.0
 const WN_V := 200.0
 const WN_T := 4.0
+const WN_CAST := 420.0   # 人离他这么近才起冬夜：起手 0.9 秒加圈收拢 2.4 秒，走路 150 px/秒刚好进得了圈（横穿完他在场边，人可能在六七百外）
 
 
 func _winter(e: Dictionary, _dir: Vector2, _d: float) -> float:
