@@ -7,6 +7,7 @@ extends Node
 var g
 var title: Label
 var base_zoom := Vector2.ONE
+var cam_s := Vector2.INF   # 录像时匀着走的取景中心
 const DT := 1.0 / 30.0
 const O := Vector2(0, 0)
 const MCD = preload("res://scripts/enemies/mid_cards.gd")
@@ -683,6 +684,9 @@ func _ai_group(key: String) -> void:
 		for b in bs:
 			mid += b.pos
 		var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+		if _rec_dir != "" and bs[0].type != "will":   # 录像：Boss 瞬移时取景的中点一步跳开上百像素，镜头匀着跟过去（游戏里镜头跟队长，没有这一下）
+			cam_s = cam_p if cam_s == Vector2.INF else cam_s.lerp(cam_p, 0.18)
+			cam_p = cam_s.round()
 		if bs[0].type != "will":
 			g.view_override = cam_p   # 12-22 docs/448 A6：update_visuals 按 view_center（= view_override）摆镜头，要先设好；原来先摆后设，非意志组的镜头和计数框一直冻在队长出生点
 		g.cam.position = cam_p

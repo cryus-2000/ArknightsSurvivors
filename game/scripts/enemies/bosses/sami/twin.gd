@@ -673,10 +673,11 @@ func _sparks(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int,
 
 ## 一绺里两排隔多远
 func _spark_st(tier: int) -> float:
-	return 34.0 if tier >= 2 else 25.0
+	return 34.0 if tier >= 2 and not _canon() else 25.0
 
 
-## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），火星在鞭梢经过时起。
+## 鞭扫：外缘 2–3 绺。鞭梢 0.18 秒到扇的一头、再 0.16 秒扫到另一头（mech_fx._whip_pts），火星按这个先后一绺绺飞出去
+## （照原作那版鞭子提前 0.22 秒起手：扫过去时亮起来，停 0.2 秒再飞；飞的时刻两版一样）。
 ## 躲这招就是往扇外直跑，常常一跑就贴到圈边：会在这条路上扫到他的位置不出（_sparks_meet）
 func _sweep_spill(e: Dictionary, ww: Dictionary) -> void:
 	if not spill_on(e):
@@ -818,12 +819,13 @@ func _glass_clear(cl: Array) -> bool:
 
 ## 一簇 n 颗沙漏各颗在哪：以 p 为心、朝 a 竖着排，从外往里
 func _glass_spots(p: Vector2, a: float, n: int) -> Array:
+	var gp: Vector2 = Vector2(29, 31) if _canon() else Vector2(36, 40)   # 排距、列距：跟着弹体大小走
 	var d := Vector2.from_angle(a)
 	var rows: Array = _glass_rows(n)
 	var out: Array = []
 	for r in rows.size():
 		for j in int(rows[r]):
-			out.append(p + d * (float(rows.size() - 1) * 0.5 - float(r)) * 36.0 + d.orthogonal() * (float(j) - float(int(rows[r]) - 1) * 0.5) * 40.0)
+			out.append(p + d * (float(rows.size() - 1) * 0.5 - float(r)) * gp.x + d.orthogonal() * (float(j) - float(int(rows[r]) - 1) * 0.5) * gp.y)
 	return out
 
 
@@ -900,12 +902,24 @@ func _glass_spill(e: Dictionary, tri: PackedVector2Array) -> void:
 
 
 ## ---- 哈兰的招
+## 抽鞭子的画面。照原作那版（旋钮 boss/twin_canon）记在预警上，鞭子提前抽出来，结算那一刻正好扫到（mech_fx._whip_early）；关着照旧结算时才起
+func _whip_on(w: Dictionary, kind: String) -> void:
+	if _canon():
+		w["whip"] = kind
+
+
+func _whip_fx(ww: Dictionary, kind: String, p: Vector2, b: float) -> void:
+	if not _canon():
+		_fx(kind, p, float(ww.ang), b)
+
+
 ## 鞭扫：120°、r260，只伤外缘弧带（内圈 100 安全）
 func _sweep(e: Dictionary, dir: Vector2, _d: float) -> float:
 	var w := w_cone(e, dir.angle(), PI / 3.0, 260.0, 1.4, 0.16, "鞭扫", {"track": 0.3, "inner_r": 100.0, "skin": "ice_field", "arena_center": e.pos, "arena_radius": 99999.0})
+	_whip_on(w, "whip")
 	pose(e, 1.4)
 	w.cb = func(ww):
-		_fx("whip", e.pos, float(ww.ang), PI / 3.0)
+		_whip_fx(ww, "whip", e.pos, PI / 3.0)
 		if spill_x(e) > 0.0:
 			_sweep_spill(e, ww)
 	return 1.6
@@ -915,9 +929,10 @@ func _sweep(e: Dictionary, dir: Vector2, _d: float) -> float:
 func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos + g.pvel.limit_length(150.0) * 0.25 - e.pos).angle()
 	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.39})
+	_whip_on(w, "lash")
 	pose(e, 0.8, _act("command"), {"hold": 0.3, "fx": cos(a)})   # 从头顶往前抽直
 	w.cb = func(ww):
-		_fx("lash", e.pos, float(ww.ang), TIP_LEN)
+		_whip_fx(ww, "lash", e.pos, TIP_LEN)
 		var tip: Vector2 = e.pos + Vector2.from_angle(float(ww.ang)) * TIP_LEN
 		var nrm: Vector2 = Vector2.from_angle(float(ww.ang)).orthogonal()
 		var tc: Array = []
@@ -1008,9 +1023,10 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var a: float = (g.ppos - e.pos).angle() + (0.4 if k % 2 == 0 else -0.4)
 			var w := w_cone(e, a, deg_to_rad(25.0), 220.0, 0.8, 0.14, ("鞭笞" if _canon() else "战意鞭笞") if k == 0 else "", {"lock": k == 0})
 			w.dmg = float(w.dmg) * (1.0 + 0.03 * float(e.get("fervor", 0)))   # 12-03 §16.7：补原作战意「攻击 +30%」（每层 +3%，10 层 +30%）
+			_whip_on(w, "whip")
 			pose(e, 0.8)
 			w.cb = func(ww):
-				_fx("whip", e.pos, float(ww.ang), deg_to_rad(25.0))
+				_whip_fx(ww, "whip", e.pos, deg_to_rad(25.0))
 				fan(e, e.pos, float(ww.ang), deg_to_rad(25.0), 4, 230.0, 1, 0.08, {"life": 2.5}))   # 12-07：7 → 4
 	return 0.8 + gap * 3.0
 
@@ -1024,10 +1040,12 @@ func _shadow_whip(e: Dictionary, dir: Vector2, _d: float) -> float:
 		var w := w_cone(e, a, PI / 4.0, 200.0, 1.1, 0.16, "鞭影" if first else "", {"lock": first})
 		w.follow = false
 		w.pos = e.pos + nrm * 110.0 * s
-		w.cb = func(ww): _fx("shade", ww.pos, float(ww.ang), PI / 4.0)
+		_whip_on(w, "shade")
+		w.cb = func(ww): _whip_fx(ww, "shade", ww.pos, PI / 4.0)
 		first = false
 	var w0 := w_cone(e, a, PI / 4.0, 200.0, 1.1, 0.16, "", {"lock": false})
-	w0.cb = func(ww): _fx("whip", e.pos, float(ww.ang), PI / 4.0)
+	_whip_on(w0, "whip")
+	w0.cb = func(ww): _whip_fx(ww, "whip", e.pos, PI / 4.0)
 	pose(e, 1.1)
 	return 1.4
 
@@ -1077,7 +1095,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 				for j in 2:   # 12-07：每组 3 → 2 枚
 					var a: float = cm + TAU / 24.0 * (float(j) - 0.5)
 					if _canon():   # 历法刻度：一枚枚带刻痕的小日盘；大档圆弹比别的弹大出一截，收一档
-						_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.625, "bshape": "dial", "bR": 7.25})
+						_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 1, 0.13, {"hold": 0.5, "life": 3.625, "bshape": "dial", "bR": 4.9})
 						continue
 					_lion_shot(e, e.pos + Vector2.from_angle(a) * 80.0, a, 160.0, 2, 0.13, {"hold": 0.5, "life": 3.625}))   # 12-22 第三步补充（审计 P7 lion）：射程按设计 r80 → 660（160 × 3.625 = 580）；原 4.6（12-07 为补峰值从 3.8 加长）飞到 816，§19 #4 no_extend 后也按寿命散
 	return 2.4
@@ -1116,16 +1134,20 @@ func _blink(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 ## 王令：绕着路加的 2 只王者友伴依次扑向队长（扑击 420、半宽 26）。d = −1：合招「影下冲阵」里用，不出余波（会落进后面冲阵的马缝）
 func _edict(e: Dictionary, _dir: Vector2, d: float) -> float:
+	var fxm = g.mech("fx")
 	for k in 2:
 		later(e, 0.5 * k, func():
 			var src: Vector2 = e.pos + Vector2.from_angle(TAU * k / 2.0 + g.t) * 60.0
 			var w := w_line(e, (g.ppos - src).angle(), 420.0, 26.0, 0.8, 0.14, "王令" if k == 0 else "", {"lock": k == 0, "track": 0.3, "mv": "王令"})
 			w.pos = src
+			var leap: bool = fxm != null and fxm.leo.go(w)   # 友伴跟着预警扑（旋钮 boss/canon_runners，缺省关）：结算那一刻前爪落地；关着照旧结算时出影子
 			w.cb = func(ww):
-				_fx("beast", ww.pos, float(ww.ang), 420.0)
+				if not leap:
+					_fx("beast", ww.pos, float(ww.ang), 420.0)
 				if d >= 0.0 and spill_x(e) > 0.0:
 					_edict_spill(e, ww))
-	pose(e, 0.8, _act("command"), {"hold": 0.65, "fx": g.ppos.x - e.pos.x})   # 举剑号令，指出去那一刻友伴扑出，第二只扑完才收
+	var early: bool = fxm != null and Bal.v("boss/canon_runners", 0.0) > 0.0   # 剑指出去 = 第一只蹬地那一刻（比结算早 twin_leo.LEAP）
+	pose(e, 0.5 if early else 0.8, _act("command"), {"hold": 0.95 if early else 0.65, "fx": g.ppos.x - e.pos.x})   # 举剑号令，指出去友伴扑出，第二只扑完才收
 	return 1.6
 
 
@@ -1309,7 +1331,7 @@ func _duel(e: Dictionary, m) -> void:
 			if gaps.any(func(ga): return absf(angle_difference(cm, float(ga))) < GAP + 0.15):
 				continue
 			for j in 2:   # 12-07：每组 3 → 2 枚
-				shot(m if _canon() and c % 2 == 1 else e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3})
+				shot(m if _canon() and c % 2 == 1 else e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3, "grow": 0.3})   # grow：都从相撞那一点出来，边飞边长大，不叠成一坨
 		var lean: float = DUEL_LEAN_ULT if _in_ult(x, [e, m]) else DUEL_LEAN
 		e.duel_lock = maxf(float(e.duel_lock), g.t + lean - 0.3)
 		m.duel_lock = maxf(float(m.duel_lock), g.t + lean - 0.3)
@@ -1455,7 +1477,12 @@ func _spiral(e: Dictionary, n: int, spd: float, pct: float, a0: float, step: flo
 
 ## 12-22 §19 #4（docs/393 §19、docs/448 §3）：双王的弹一律按招里写的寿命散掉——结局场地冻结后 shot_pool._arena_fly 会把快到寿命的弹续飞到场边，满屏残弹糊掉图案。
 ## 背景沙粒 / 刻度（sami_boss.ambient、step 里的刻度圈）、ring / fan 都走这里
+## 照原作改的画面里（用户 12-25「弹会不会有点太大了」）：不出大档，弹体都画到约 21 px（干员头宽的一半），贴着判定（直径 16 / 20）
 func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: float, o := {}) -> void:
 	var o2: Dictionary = o.duplicate()
 	o2["no_extend"] = true
+	if _canon():
+		tier = mini(tier, 1)
+		o2.merge({"bshape": "cinder", "bR": 4.0 if tier > 0 else 3.5} if _khan(e) else {"bshape": "sand", "bR": 5.0 if tier > 0 else 4.5})
+		o2["calm"] = true   # 白沙地上一颗弹一盏灯，显成一个个浅色圆盘，看着比弹大一倍（docs/453 §3）
 	super(e, pos, ang, spd, tier, pct, o2)

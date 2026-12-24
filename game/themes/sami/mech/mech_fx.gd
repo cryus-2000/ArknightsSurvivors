@@ -49,6 +49,8 @@ var g: Game
 
 var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
 
+var leo     # 王令的王者友伴：伏低、扑出、按住咬（themes/sami/mech/twin_leo.gd，docs/448 §10.9，旋钮 boss/canon_runners 缺省 0）
+
 var ccanon   # 克雷松的画面（themes/sami/mech/cresson_canon.gd，docs/448 §12）
 
 var lcanon   # 木裂的画面（themes/sami/mech/lead_canon.gd，docs/448 §13）
@@ -143,6 +145,7 @@ const OWN := {"caster": "needle", "blade": "blade", "wanderer": "blade", "khan":
 func _init(game: Game) -> void:
 	g = game
 	canon = preload("res://themes/sami/mech/twin_canon.gd").new(game)
+	leo = preload("res://themes/sami/mech/twin_leo.gd").new(game)
 	wcanon = preload("res://themes/sami/mech/will_canon.gd").new(game)
 	ccanon = preload("res://themes/sami/mech/cresson_canon.gd").new(game)
 	lcanon = preload("res://themes/sami/mech/lead_canon.gd").new(game)
@@ -516,6 +519,10 @@ func draw_ground(w) -> void:
 	_blade_ground(w, g.t)
 	if not cavs.is_empty():
 		_cav_ground(w, g.wcv, g.t)   # 压在马道预警之上、单位之下
+	if leo.busy():
+		leo.ground(self, w, g.wcv, g.t)
+	if canon.on():
+		_twin_low(w)
 	_will_canon(w, g.t, 1)
 	_cres_canon(w, g.t, 1)
 	_lead_canon(w, g.t, 1)
@@ -727,7 +734,8 @@ static func reg_bullets(bb, canon_on := true) -> void:
 		if BB_XSHAPE.has(t) and bb.has_method("add_shapes"):
 			bb.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 	if canon_on:
-		bb.add_shapes("lion", [["dial", 7.5]])
+		bb.add_shapes("khan", [["cinder", 4.0], ["cinder", 3.5]])   # twin.gd shot()：双王的弹都收到这几档
+		bb.add_shapes("lion", [["sand", 5.0], ["sand", 4.5], ["dial", 4.9]])
 	bb.add_shapes("cresson", [["star4", 7.0]])
 	bb.register("mob_s", bb.MOB_RAMP, ["bead", "bead"], ["drip", 0.0, 0.5, 0.9], false, 0.0, false, true)   # 小怪弹：雪地上加粗暗边
 	bb.mob_shapes("mob_s", MOB_SHAPE)
@@ -1767,6 +1775,8 @@ func _blade_ground(w, now: float) -> void:
 			var sp0 = t.owner.get("sfx_pose")
 			if not (sp0 is Dictionary) or now > float(sp0.rel) + 0.3:
 				t.owner["sfx_pose"] = {"t0": now, "rel": now + float(t.dur) - float(t.t)}
+		if t.has("whip"):
+			_whip_early(t)
 		if ot != "" and ot != "blade" and ot != "wanderer":
 			rings_hold = ot == "will"
 			_warn_final(w, cv, t, k, sd, ot)
@@ -2008,10 +2018,13 @@ func _blade_front(w, now: float) -> void:
 			_draw_whip(w, ev, age)
 			continue
 		if ev[0] == "lash":
-			if age > 0.5:
+			if age > (LASH_HIT + 1.0 if canon.on() else 0.5):
 				continue
 			keep.append(ev)
-			_draw_lash(w, ev, age)
+			if canon.on():
+				_draw_reel(w, ev, age - LASH_HIT, false)
+			else:
+				_draw_lash(w, ev, age)
 			continue
 		if ev[0] == "dial":
 			if age > float(ev[5]) + 0.12 * 20.0 + 0.5:
@@ -2614,6 +2627,7 @@ const WPAL := {
 	7: [Color(0.3, 0.05, 0.04), Color(0.72, 0.1, 0.06), Color(0.95, 0.32, 0.2), Color(1.0, 0.94, 0.9), Color(0.16, 0.02, 0.02), Color(0.08, 0.0, 0.0, 0.7)],   # 哈兰杜汗暗红 4°
 	8: [Color(0.34, 0.23, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],
 	9: [Color(0.41, 0.3, 0.21), Color(0.24, 0.17, 0.12), Color(0.2, 0.14, 0.1), Color(0.82, 0.84, 0.88), Color(0.62, 0.6, 0.58), Color(0.06, 0.04, 0.03, 0.7)],   # 12-03 利刃大斩落地：墨棕碎块 / 深棕裂纹 / 雪灰裂边   # 路加萨尔古斯：深铜实底 + 金橙 → 金黄 64°
+	10: [Color(0.56, 0.37, 0.08), Color(0.85, 0.62, 0.15), Color(0.95, 1.0, 0.3), Color(1.0, 1.0, 0.9), Color(0.3, 0.2, 0.08), Color(0.14, 0.08, 0.02, 0.7)],   # 路加，旋钮 boss/twin_canon 开着时：实底换成金沙（8 号的深铜铺在白沙上发灰发脏）
 }
 
 const WPAL_EXTRA := 9   # 9 = 利刃大斩落地冲击（墨棕实底 / 雪灰裂纹），见 WPAL[9]
@@ -3370,6 +3384,7 @@ func _draw_flake(w, c: Vector2, age: float, hold: float) -> void:
 ## 扫到头鞭梢炸响（火星 + 沙尘），再往回收；粗 7 → 2 像素，暗红 + 亮脊 + 暗描边
 func _whip_pts(hand: Vector2, a0: float, a1: float, age: float, L: float) -> PackedVector2Array:
 	var pts := PackedVector2Array([hand])
+	var gnd: bool = canon.on()   # 照原作那版：上下不压扁、梢上落到地面，正好扫在判定的外弧上
 	var n := 16
 	var q: Vector2 = hand
 	for i in range(1, n + 1):
@@ -3378,7 +3393,7 @@ func _whip_pts(hand: Vector2, a0: float, a1: float, age: float, L: float) -> Pac
 		u = 1.0 - pow(1.0 - u, 2.2)
 		var over: float = 0.18 * sin(clampf((tt - 0.16) / 0.2, 0.0, 1.0) * PI) if tt > 0.16 else 0.0
 		var a: float = lerpf(a0, a1, u) + over * signf(a1 - a0)
-		q += Vector2(cos(a), sin(a) * 0.8) * (L / float(n))
+		q += Vector2(cos(a), sin(a) * (1.0 if gnd else 0.8)) * (L / float(n)) + Vector2(0, 26.0 / float(n) if gnd else 0.0)
 		pts.append(q)
 	return pts
 
@@ -3483,17 +3498,19 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	else:
 		_draw_whip_line(w, pts, fade, [OLC, KHAN[2], KHAN[3]])
 	var tip: Vector2 = pts[pts.size() - 1]
-	if age >= 0.16 and age < 0.26:
-		_crack_star(w, tip, 1.0 - (age - 0.16) / 0.1)
-	if not ev[4] and age >= 0.16:
+	var at: float = 0.3 if canon.on() else 0.16   # 梢上 0.34 秒扫到头；原来 0.16 秒梢还没动就炸了
+	if age >= at and age < at + 0.1:
+		_crack_star(w, tip, 1.0 - (age - at) / 0.1)
+	if not ev[4] and age >= at:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
 		if canon.on() and not shade:
-			canon.mark("khan", tip, 70.0, 12, Vector2.from_angle(ca))
+			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -1.0)   # 顺着扫过去的方向溅
+			canon.scorch(c, L - 6.0, ca - half, ca + half)
 
 
 ## 鞭梢炸响：0.1 秒的八角爆星（白芯 + 暗红外圈 + 暗边），k 1 → 0 收掉
-func _crack_star(w, p: Vector2, k: float) -> void:
-	var R: float = 30.0 * (0.6 + 0.4 * k)
+func _crack_star(w, p: Vector2, k: float, sz := 30.0) -> void:
+	var R: float = sz * (0.6 + 0.4 * k)
 	for layer in 3:
 		var rr: float = R * [1.15, 1.0, 0.55][layer]
 		var cc: Color = [OLC, KHAN[3], Color(1.0, 0.96, 0.9)][layer]
@@ -3531,6 +3548,71 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 爆星（回甩点小地刺另算）
 		if canon.on():
 			canon.mark("khan", c + d * L, 60.0, 8, d)
+
+
+## 照原作那版双王贴地的两样，画在预警之上、单位之下：鞭梢抽到头以后落在地上的那一段、沙漏的两个三角
+func _twin_low(w) -> void:
+	for ev in bevents:
+		if ev[0] == "lash":
+			_draw_reel(w, ev, g.t - float(ev[3]) - LASH_HIT, true)
+	for id in fin_list:
+		var hg = fin_list[id][0].get("hourglass")
+		if hg is Dictionary:
+			_hourglass(w, hg, g.t)
+
+
+## 照原作那版（旋钮 boss/twin_canon）鞭子提前抽出来：扇形的结算那一刻梢正好扫到正中，直线的正好抽到头。
+## 原来结算以后才起手，队长掉血 0.2 秒后鞭子才到。twin.gd _whip_on 在预警上记 whip = 哪种画法
+const WHIP_HIT := 0.22    # 起手到梢扫到扇形正中（_whip_pts）
+const LASH_HIT := 0.18    # 起手到抽到头
+
+
+func _whip_early(t: Dictionary) -> void:
+	var lash: bool = str(t.whip) == "lash"
+	if float(t.dur) - float(t.t) > (LASH_HIT if lash else WHIP_HIT):
+		return
+	blade_event(str(t.whip), t.pos, float(t.ang), float(t.len) if lash else float(t.half))
+	t.erase("whip")
+
+
+## 鞭梢照原作那版，t = 抽到头以后多久：抽直（t < 0）→ 落在地上弯成 S 形 → 从梢上往回抽，经过一个落点炸响一下。
+## 落点照 twin.gd _whip_tip：0.6 秒第一个响，之后每 0.05 秒一个共 8 个，第 k 个在线上 (k + 1) / 9 处、左右摆 90。
+## low = 地面那一遍，只画躺在地上的那一段；根一直连着哈兰的手，他走开了也跟着
+func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
+	if low != (t >= 0.08 and t < 0.52) or t < -LASH_HIT:
+		return
+	var c: Vector2 = ev[1]
+	var d := Vector2.from_angle(float(ev[2]))
+	var nv := d.orthogonal()
+	var L: float = ev[5]
+	var off := Vector2.ZERO
+	for id in fin_list:
+		var e: Dictionary = fin_list[id][0]
+		if str(e.type) == "khan" and not e.dead and (e.pos as Vector2).distance_to(c) < 160.0:
+			off = e.pos - c
+	var ext: float = 1.0 - pow(1.0 - clampf(1.0 + t / LASH_HIT, 0.0, 1.0), 2.0)
+	var bend: float = 90.0 * smoothstep(0.06, 0.5, t)
+	var u0: float = clampf((t - 0.55) / 0.45, 0.0, 1.0)
+	var pts := PackedVector2Array()
+	for i in range(26, -1, -1):
+		var u: float = lerpf(u0, 1.0, float(i) / 26.0)   # 1 = 根（手里），0 = 梢
+		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + (off + Vector2(0, -26)) * u * u)
+	if _wb_on():
+		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)
+	else:
+		_draw_whip_line(w, pts, 1.0, [OLC, KHAN[2], KHAN[3]])
+	if low:
+		return
+	if t >= 0.0 and t < 0.1:
+		_crack_star(w, c + d * L, 1.0 - t / 0.1)
+	if not ev[4] and t >= 0.0:
+		ev[4] = true
+		canon.mark("khan", c + d * L, 60.0, 8, d)
+	for k in 8:
+		var tk: float = t - 0.6 - 0.05 * float(k)
+		if tk >= 0.0 and tk < 0.08:
+			var uk: float = float(k + 1) / 9.0
+			_crack_star(w, c + d * L * (1.0 - uk) + nv * sin(uk * TAU) * 90.0, 1.0 - tk / 0.08, 20.0)
 
 
 ## 路加【日晷】：地上 20 道金黄刻度依次长出（每 5 道一道长的），中间一根晷针投下暗影、按刻度顺时针扫；
@@ -3731,7 +3813,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		return   # 裂隙：几段折线连成一条画，不一段一个框
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
 	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot):
-		wpal = int(WPAL_OF[ot])
+		wpal = 10 if ot == "lion" and canon.on() else int(WPAL_OF[ot])
 		match str(t.shape):
 			"circle":
 				_blast_warn(w, cv, t, k, sd, g.t)
@@ -3776,7 +3858,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 				"khan", "lion":
 					# 沙雾从外往里收（协调人 11-26：敕令粉圆盘 / 路加刻度短划圈退回）：圈边一道连续沙带（路加金沙），
 					# 一圈沙雾墙从圈边往圆心收拢，墙外到圈边铺满沙雾；圆心三道地裂往外爬，沙粒往里流
-					_sand_close(w, cv, c, r, k, sd, ot == "lion")
+					if not (canon.on() and r < 40.0 and float(t.get("dmg", 0.0)) > 0.0):   # 鞭梢甩回来的 8 个小落点（r 22）只留统一预警：黑烟一团 80 px，八团排下来读成一串黑球
+						_sand_close(w, cv, c, r, k, sd, ot == "lion")
 		"line":
 			# 沿线一条连续元素纹理带（宽 = 判定宽）往前铺到 k + 中线裂缝；两侧不再每 22 摆一个物件（读成虚线，协调人清单）
 			var L: float = float(t.len)
@@ -4181,16 +4264,16 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		var du: Color = (Color(0.27, 0.22, 0.26) if ot == "khan" else SANDC[3]) if tk else SNOW_DUST   # 时光之沙没有雪：哈兰扬黑烟，路加扬沙
 		match str(t.shape):
 			"circle":
-				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(c, float(t.r), int(WPAL_OF[ot]), ot != "will" and not tk, du)   # 双王不出从中心往外爬的裂纹：几道一样长，读成米字、叉（docs/448 §10.9）
 				if tk and float(t.r) >= 100.0:
 					if ot == "khan":
 						canon.khan_land(self, c, float(t.r))
 					else:
 						canon.lion_land(c, float(t.r))
 			"line":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(t.get("fx_at", c + Vector2.from_angle(float(t.ang)) * float(t.len)), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will" and not tk, du)
 			"cone":
-				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will", du)
+				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will" and not tk, du)
 				if tk and ot == "lion":   # 哈兰的扇是鞭子扫的，等鞭梢炸响再亮（_draw_whip）
 					canon.mark(ot, c + Vector2.from_angle(float(t.ang)) * minf(180.0, float(t.r) * 0.62), 100.0, 16, Vector2.from_angle(float(t.ang)))
 	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三重闪现落点圈 r265 带 cres_land（12-22 docs/448 C2）
@@ -4245,10 +4328,12 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			var a1: float = float(t.ang) + float(t.half)
 			var inner: float = float(t.get("inner_r", 0.0))
 			var n3: int = 2 if (ot == "khan" or ot == "lion") else clampi(int((a1 - a0) * r3 / 30.0), 3, 16)
-			if tk:   # 外弧：路加扬沙、哈兰滚黑烟，三团贴着弧往外（原来 9 团不透明黑雾，11-30 黑雾改硬边时一起变黑的）
+			if tk:   # 外弧：路加扬沙、哈兰滚黑烟，贴着弧往外：两团挨着、一团落单（等距三团一样大，几个扇区一起放时读成一串珠子）
+				var fd: int = absi(hash(Vector2i(int(a0 * 100.0), int(c.x)))) % 2
 				for i in 3:
-					var ak: float = lerpf(a0, a1, (float(i) + 0.5) / 3.0)
-					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * 0.84, Vector2.from_angle(ak) * 44.0, 0.02 * float(i % 2))
+					var z: Array = [[0.14, 0.86, 48.0, 0.0], [0.32, 0.79, 62.0, 0.05], [0.8, 0.84, 38.0, 0.02]][i]
+					var ak: float = lerpf(a0, a1, float(z[0]) if fd == 0 else 1.0 - float(z[0]))
+					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * float(z[1]), Vector2.from_angle(ak) * float(z[2]), float(z[3]))
 				return
 			if ot == "khan" or ot == "lion":
 				for i in 9:
@@ -5037,7 +5122,7 @@ func _fin_front(w, cv, now: float) -> void:
 				if sd is Dictionary and sd.has("a"):
 					_sundial(w, cv, sd, now)
 				var hg = e.get("hourglass")
-				if hg is Dictionary:
+				if hg is Dictionary and not canon.on():   # 照原作那版画在单位底下（_twin_low）
 					_hourglass(w, hg, now)
 		var ar2 = e.get("armies")
 		if ar2 is Dictionary and now < float(ar2.t1) + 0.3:
@@ -5057,6 +5142,7 @@ func _fin_front(w, cv, now: float) -> void:
 	_draw_runners(w, now)
 	if not cav_top.is_empty():
 		_cav_front(w)
+	leo.front(w)
 	_draw_spikes(w, now)
 	_cimp_front(w, now)
 	_vroots_draw(w, now)
@@ -7038,10 +7124,17 @@ func _sundial(w, cv, sd: Dictionary, now: float) -> void:
 ## 沙漏：上下两个三角的边沿一圈沙丘（不平涂），先上半落沙（沙流从高处往下坠），再流到下半
 func _hourglass(w, hg: Dictionary, now: float) -> void:
 	for i in 2:
-		if hg.done[i]:
+		if canon.on() and not hg.get("fx%d" % i, false) and (hg.done[i] or now >= float(hg.t[i]) - 0.02):
+			hg["fx%d" % i] = true
+			canon.glass_fall(self, hg.tris[i])
+		if hg.done[i] and not canon.on():
 			continue
 		var tri: PackedVector2Array = hg.tris[i]
 		var k: float = clampf(1.0 - (float(hg.t[i]) - now) / (1.2 if i == 0 else 2.2), 0.0, 1.0)
+		if canon.on():
+			var rem: float = float(hg.t[i]) - now
+			canon.glass(self, w, tri, i, minf(rem, -0.001) if hg.get("fx%d" % i, false) else rem)   # 星一亮，沙同一帧落
+			continue
 		for e2 in 3:
 			var a: Vector2 = tri[e2]
 			var b: Vector2 = tri[(e2 + 1) % 3]
@@ -7058,12 +7151,6 @@ func _hourglass(w, hg: Dictionary, now: float) -> void:
 		if not hg.get("fx%d" % i, false) and now >= float(hg.t[i]) - 0.02:
 			hg["fx%d" % i] = true
 			var cc: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
-			if canon.on():   # 流沙砸下来：三角里一片扬沙，从正中往三个角滚 + 一颗星（原作没有尖锥）
-				for j in 6:
-					var q9: Vector2 = cc.lerp(tri[j % 3] if j < 3 else (tri[j % 3] + tri[(j + 1) % 3]) * 0.5, 0.42)
-					canon.roll("sand", q9, (q9 - cc) * 0.75, 0.02 * float(j % 3))
-				canon.star(cc + Vector2(0, -20), true)
-				continue
 			for j in 8:
 				_spike(tri[0].lerp(cc, 0.3 + 0.1 * float(j % 4)) + (tri[1] - tri[2]) * (float(j) / 8.0 - 0.45) * 0.6, 34.0, 18.0, "lion")   # 路加的招用金色（docs/429b）
 

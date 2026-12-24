@@ -251,7 +251,7 @@ func _mob_mine(b: Dictionary) -> bool:
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
-	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.9, "slug": 0.74, "spit": 0.6}
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 1.0, "sand": 0.8, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.9, "slug": 0.74, "spit": 0.6}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -1295,13 +1295,15 @@ func draw(w, pre = null) -> void:
 			var b: Dictionary = bs[i]
 			var gs: float = _grow(b, nowt) if b.has("_bv2t") else -1.0
 			var hold: bool = held and float(b.get("hold", 0.0)) > 0.0
+			var dim := false   # calm 的弹显形期整段压暗
 			if hold and float(b.get("age", 0.0)) < float(b.hold):
-				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
+				dim = b.get("calm", false)
+				gs = (gs if gs >= 0.0 else 1.0) * (1.0 if dim else 0.75)   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小；calm 的弹本来就小，再缩花纹就糊了，只画半透明
 			var at: Vector2 = (b.pos as Vector2) + (_toss(b, b["_bv2k"][0]) if _TOSS.has(b["_bv2k"][0]) else LIFT)
 			if gs < 0.0:
 				_blit(tex, at, rcs[i])
 			else:
-				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0 else 1.0))
+				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if dim or (gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0) else 1.0))   # 不压的话，长大时冲到 1.12 倍那一帧会亮一下
 			if cores[i] != null:
 				over.append([b.pos + LIFT, cores[i], gs])
 		if over.size() > 1:
@@ -1346,7 +1348,7 @@ func _prep(t: String, b: Dictionary, kr) -> Array:
 		bk = R * float(_BOX[sh][0] if _BOX.has(sh) else 1.0) * PX * 0.9
 	elif _true_r and R >= 10.0 and _BOX.has(sh):
 		bk = R * float(_BOX[sh][0]) * PX * 0.9
-	kr.append_array([bk, bk <= 0.0 or hot or _directional(sh), not (own and not hot and _bold.has(t))])
+	kr.append_array([bk, bk <= 0.0 or hot or _directional(sh), not (own and not hot and _bold.has(t)) and not b.get("calm", false)])
 	b["_bv2k"] = kr
 	return kr
 
@@ -1970,8 +1972,8 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 	b["_bv2t"] = float(g.t)   # 出现展开（draw 里 _grow）
 	var vel: Vector2 = b.get("vel", b.get("v0", Vector2.ZERO))
 	var a := vel.angle()
-	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）
-	var near := false
+	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）；calm 的弹成簇落在地上慢慢长出来（hold > 0），不放：一颗一个十字，排开就是一张网格
+	var near: bool = b.get("calm", false) and float(b.get("hold", 0.0)) > 0.0
 	for fl in flashes:
 		if float(fl[3]) < 0.1 and (fl[2] as Vector2).distance_squared_to(p) < 24.0 * 24.0:
 			near = true

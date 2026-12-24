@@ -38,6 +38,10 @@ const STAR_T := [0.04, 0.1, 0.17, 0.24, 0.3]     # 四角星五格各到几秒
 
 const BEAM_T := [0.07, 0.15, 0.25, 0.35]         # 光柱四格越来越细
 
+const DUEL_ROLL := [[0.05, -6.0, 66.0, 0.0], [0.09, 13.0, 40.0, -0.08], [0.16, -15.0, 58.0, 0.03], [0.4, 8.0, 46.0, 0.02], [0.47, -10.0, 26.0, -0.1], [0.74, 4.0, 30.0, 0.05]]   # 对冲沿路的烟沙：[走到几成, 偏左右, 往后滚多远, 晚几秒（负 = 已经散了一截）]
+
+const GLASS_FALL := [[0.4, 0.2], [0.58, -0.5], [0.64, 0.5], [0.9, -0.96], [0.97, -0.8], [0.92, -0.62], [0.95, -0.14], [0.98, 0.02], [0.9, 0.42], [0.97, 0.6], [0.92, 0.92]]   # 沙漏落沙扬起来的几团：[离腰口几成, 偏左右几成]；底边分三堆往外推，不等距
+
 const GLOW := Color(1.3, 1.3, 1.3)               # 自己发亮的（雷、光柱、星）：抵掉场地压暗
 
 const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营地离场心，同 twin.gd CAMP_DX
@@ -169,11 +173,7 @@ func khan_land(fx, c: Vector2, r: float) -> void:
 	if r > 300.0:   # 终局那一下圈大，旁边再落两道，错开一点
 		for s in [-1.0, 1.0]:
 			bolts.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s, sd + 5 + int(s), 4])
-	var n: int = 9 if r <= 300.0 else 13
-	for i in n:
-		var a: float = TAU * (float(i) + float((sd + i * 37) % 60) / 100.0) / float(n)
-		var o := Vector2(cos(a), sin(a) * gy)
-		roll("smoke", c + o * r * 0.42, o * r * (0.3 + 0.02 * float((sd + i * 13) % 8)), 0.012 * float((i * 5) % 7))
+	_heaps("smoke", c, r, 5 if r <= 300.0 else 7)
 	throw_rocks(fx, c, 8, 1.0)
 	mark("khan", c, r * 0.9, 36)
 	hit.sparks(c, 12, Color(1.2, 0.5, 0.3), r * 0.5)
@@ -186,10 +186,138 @@ func mark(who: String, p: Vector2, r: float, n: int, dir := Vector2.ZERO) -> voi
 		hit.splat(p, minf(r, 190.0), g.t, absi(hash(Vector2i(p))) % 997, SPLAT[who], 1.3, n, dir)
 
 
+## 鞭梢在地上划出来的一道弧：一截截长短、粗细不一，中间断开，像鞭子真抽在地上；从头到尾一截截没掉
+func scorch(c: Vector2, r: float, a0: float, a1: float) -> void:
+	var sd: int = absi(hash(Vector2i(c))) % 9973
+	var n: int = maxi(3, int(absf(a1 - a0) * r / 26.0))
+	var dark := PackedVector2Array()
+	var hot := PackedVector2Array()
+	for i in n:
+		var h: int = absi(hash(Vector2i(sd, i)))
+		if h % 7 == 0:
+			continue
+		var u0: float = (float(i) + 0.05 * float(h % 5)) / float(n)
+		var u1: float = (float(i) + 0.85 + 0.07 * float((h >> 5) % 6)) / float(n)
+		var p0: Vector2 = Vector2.from_angle(lerpf(a0, a1, u0)) * (r + float((h >> 3) % 7) - 3.0)
+		var p1: Vector2 = Vector2.from_angle(lerpf(a0, a1, u1)) * (r + float((h >> 8) % 7) - 3.0)
+		var o: Vector2 = (p1 - p0).orthogonal().normalized() * (2.0 + 4.0 * sin(PI * clampf(u0, 0.0, 1.0)) + float((h >> 11) % 2))
+		dark.append_array([snap2(p0 - o), snap2(p1 - o * 0.6), snap2(p1 + o * 0.6), snap2(p0 - o), snap2(p1 + o * 0.6), snap2(p0 + o)])
+		if (h >> 13) % 5 < 2 and o.length() > 3.5:   # 有几截里头还红着
+			hot.append_array([snap2(p0 - o * 0.4), snap2(p1 - o * 0.3), snap2(p1 + o * 0.3), snap2(p0 - o * 0.4), snap2(p1 + o * 0.3), snap2(p0 + o * 0.4)])
+	hit.splats.append({"p": snap2(c), "t0": g.t, "life": 0.9, "lay": [[dark, SPLAT.khan[0]], [hot, SPLAT.khan[2]]]})
+
+
+static func snap2(p: Vector2) -> Vector2:
+	return (p / PX).round() * PX
+
+
+## 沙漏的一个三角（tri[0] = 腰口）：和别的伤人预警同一套——实底、判定边、往腰口收的亮边，沙粒跟着漏。
+## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算
+func glass(fx, w, tri: PackedVector2Array, i: int, rem: float) -> void:
+	var cv = g.wcv
+	var c: Vector2 = tri[0]
+	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
+	var hw: Vector2 = (tri[1] - tri[2]) * 0.5
+	var k: float = clampf(1.0 - rem / (1.2 if i == 0 else 1.0), 0.0, 1.0)
+	var wait: bool = i == 1 and k <= 0.0
+	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
+	var sd: int = 31 + i * 57
+	if rem <= 0.0:   # 落下来：整片亮一下，沙再一档档散掉
+		if rem > -0.02:
+			w.tb_poly(PackedVector2Array([snap2(tri[0]), snap2(tri[1]), snap2(tri[2])]), Color(1.0, 0.92, 0.68, 0.5))
+		if rem > -0.3:
+			_glass_sand(cv, c, ax, hw, sd, 1.0, [1.0, 0.8, 0.5, 0.24][int(-rem / 0.076)])
+		return
+	fx.wpal = int(fx.WPAL_OF.lion)
+	if not wait:
+		_glass_sand(cv, c, ax, hw, sd, clampf(k * 4.0, 0.0, 1.0), 0.34 + 0.3 * k)
+	for z in 1 if wait else 2:   # 判定边，和往腰口收的亮边
+		var f: float = 1.0 if z == 0 else 1.0 - 0.85 * k
+		var j := 0
+		for s in 3:
+			var a: Vector2 = c + (tri[s] - c) * f
+			var b: Vector2 = c + (tri[(s + 1) % 3] - c) * f
+			var n: int = maxi(1, int(a.distance_to(b) / 22.0))
+			var o: Vector2 = (b - a).orthogonal().normalized()
+			for x in n:
+				j += 1
+				var h: int = absi(hash(Vector2i(sd + z * 7, j)))
+				if h % (7 if z == 0 else 11) == 0:
+					continue
+				var q0: Vector2 = snap2(a.lerp(b, float(x) / float(n)) + o * (float(absi(hash(Vector2i(sd + z, j))) % 5) - 2.0))
+				var q1: Vector2 = snap2(a.lerp(b, float(x + 1) / float(n)) + o * (float(absi(hash(Vector2i(sd + z, j + 1))) % 5) - 2.0))
+				if z == 0:
+					var oc: Color = fx._wout(k, fl)
+					oc.a *= 0.55 if wait else 1.0
+					w.tb_line(q0, q1, oc, 3.0)
+				else:
+					w.tb_line(q0, q1, fx._wsh(), 5.0)
+					w.tb_line(q0, q1, Color(fx._wedge(k, fl), 0.75 + 0.25 * k), 3.0)
+	fx.wpal = 0
+	if not wait:   # 沙粒：上半往腰口流，下半从腰口往下淌
+		for x in 3:
+			var u2: float = sqrt(fx.rng.randf())
+			var q2: Vector2 = c + ax * u2 + hw * fx.rng.randf_range(-0.9, 0.9) * u2
+			var dv: Vector2 = (c - q2).normalized() * (1.0 if i == 0 else -1.0)
+			fx._add(q2, dv * fx.rng.randf_range(90.0, 170.0), 0.42, fx.SANDC[fx.rng.randi_range(1, 3)], 4.0, 0)
+
+
+## 三角里铺的金沙：和敕令那圈往里收的沙同一套图（_gust）。rev = 从腰口铺到几成，al = 多浓。按图分批画，一张图一批
+func _glass_sand(cv, c: Vector2, ax: Vector2, hw: Vector2, sd: int, rev: float, al: float) -> void:
+	if not _gusts.has("lion"):
+		_gusts["lion"] = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, Color(0.7, 0.5, 0.18), Color(0.98, 0.82, 0.4)))
+	var T: Array = _gusts["lion"]
+	for z in 4:
+		var t: Texture2D = T[2 + z]
+		for iy in 13:
+			var u: float = (float(iy) + 1.0) / 13.4
+			if u > rev:
+				break
+			var m: int = maxi(1, int(hw.length() * 2.0 * u / 44.0))
+			for ix in m:
+				var h: int = absi(hash(Vector2i(sd + ix * 31, iy)))
+				if h % 4 != z:
+					continue
+				var v: float = (float(ix) + 0.15 + 0.1 * float((h >> 2) % 8)) / float(m) * 2.0 - 1.0
+				_gust_at(cv, t, c + ax * (u + 0.005 * float((h >> 5) % 7 - 3)) + hw * v * u * 0.9, h >> 8, al * (0.7 + 0.1 * float((h >> 10) % 5)))
+
+
+## 沙漏的一半落下来：沙从高处砸进整个三角，底边一道沙浪往外推，正中一颗星
+func glass_fall(fx, tri: PackedVector2Array) -> void:
+	var c: Vector2 = tri[0]
+	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
+	var hw: Vector2 = (tri[1] - tri[2]) * 0.5
+	for j in GLASS_FALL.size():
+		var z: Array = GLASS_FALL[j]
+		roll("sand", c + ax * float(z[0]) + hw * float(z[1]) * float(z[0]), ax.normalized() * (30.0 + 30.0 * float(z[0]) + 9.0 * float(j * 5 % 4)), 0.1 * float(z[0]) - 0.03 + 0.03 * float(j * 2 % 5))
+	for i in 60:
+		var u: float = sqrt(fx.rng.randf())
+		var p: Vector2 = c + ax * u + hw * fx.rng.randf_range(-0.94, 0.94) * u
+		fx._add(p + Vector2(0, -120), Vector2(0, 900), 0.13, fx.SANDC[fx.rng.randi_range(2, 3)], 4.0, 1, 0.0, 0.08 * u)
+	var m: Vector2 = c + ax * 0.62
+	star(m + Vector2(0, -20), true)
+	mark("lion", m, 190.0, 40, ax)
+	g.world.kick(Vector2.DOWN, 2, 0.08)
+
+
 ## 一团烟 / 沙从 p 起，贴地往外滚 v 这么远
 func roll(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
 	if smokes.size() < 48:
 		smokes.append([p, g.t + delay, v.x < 0.0, v, cell])
+
+
+## 砸下来往外滚的烟 / 沙：分几堆，堆间空开；一堆一到三团挨着，有先有后、有远有近（原来等距一圈、一样大，读成一个圆环）
+func _heaps(cell: String, c: Vector2, r: float, piles: int) -> void:
+	var gy: float = g.combat.GROUND_Y
+	var sd: int = absi(hash(Vector2i(c))) % 997
+	var a: float = float(sd % 63) * 0.1
+	for i in piles:
+		var h: int = absi(hash(Vector2i(sd, i + 3)))
+		a += TAU / float(piles) * (0.65 + 0.1 * float(h % 8))
+		for j in 1 + (h >> 3) % 3:
+			var b: float = a + float([0.0, 0.24, -0.2][j])
+			var o := Vector2(cos(b), sin(b) * gy) * r
+			roll(cell, c + o * (0.3 + 0.04 * float((h >> (5 + 2 * j)) % 4)), o * float([0.44, 0.3, 0.2][j]) * (0.85 + 0.08 * float((h >> 11) % 4)), float([0.0, 0.05, 0.12][j]) + 0.016 * float((h >> 13) % 4))
 
 
 func throw_rocks(fx, c: Vector2, n: int, k: float) -> void:
@@ -209,11 +337,7 @@ func lion_land(c: Vector2, r: float) -> void:
 	if r > 300.0:
 		for s in [-1.0, 1.0]:
 			pillars.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s])
-	var n: int = 8 if r <= 300.0 else 12
-	for i in n:
-		var a: float = TAU * (float(i) + 0.5) / float(n)
-		var o := Vector2(cos(a), sin(a) * gy)
-		roll("sand", c + o * r * 0.36, o * r * (0.34 + 0.05 * float(i * 3 % 4)), 0.012 * float(i * 5 % 7))
+	_heaps("sand", c, r, 5 if r <= 300.0 else 7)
 	mark("lion", c, r * 0.8, 36)
 
 
@@ -250,9 +374,10 @@ func duel(fx, p: Vector2, pk: Vector2, pl: Vector2, khan: Dictionary, lion: Dict
 	clash(fx, p)
 	for it in [[pk, khan, "smoke"], [pl, lion, "sand"]]:
 		var d: Vector2 = p - it[0]
-		for i in 5:
-			var u: float = (float(i) + 0.4) / 5.6
-			roll(it[2], it[0] + d * u + d.orthogonal().normalized() * (9.0 if i % 2 == 0 else -9.0), -d.normalized() * (54.0 - 7.0 * float(i)), 0.02 * float(i))
+		var o: Vector2 = d.orthogonal().normalized()
+		for i in DUEL_ROLL.size():   # 三堆，一堆比一堆小；原来五团一样大、一样远，读成一串珠子
+			var z: Array = DUEL_ROLL[i]
+			roll(it[2], it[0] + d * float(z[0]) + o * float(z[1]) * (1.0 if d.x > 0.0 else -1.0), -d.normalized() * float(z[2]), float(z[3]))
 		var ln: Dictionary = BossPose.line(str(it[1].tex) + "_command") if Bal.v("boss/twin_pose", 0.0) > 0.0 else {}
 		if ln.is_empty():
 			continue
