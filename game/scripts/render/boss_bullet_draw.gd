@@ -1458,7 +1458,7 @@ func _draw_shards(vr: Rect2) -> void:
 			var tl: float = (vz + sqrt(vz * vz + 2.0 * 900.0 * 16.0)) / 900.0   # 落地
 			var z: float = 16.0 + vz * u - 450.0 * u * u if u < tl else maxf(0.0, 56.0 * (u - tl) - 450.0 * (u - tl) * (u - tl))
 			var go: float = minf(u, tl) + 0.35 * clampf(u - tl, 0.0, 0.12)
-			var rc: Rect2 = _cell(q[0], sh, bits[0 if i == 0 else 1], (int(q[7]) + h % 5 - 2 + 16) % 16 if _directional(sh) else 0, 0 if _directional(sh) else (h / 3 + int(minf(u, tl) * 14.0)) % 8, false, true)
+			var rc: Rect2 = _cell(q[0], sh, bits[0 if i == 0 else 1], (int(q[7]) + h % 5 - 2 + 16) % 16 if _directional(sh) else 0, 0 if _directional(sh) else (h / 3 + int(minf(u, tl) * 14.0)) % _phases(sh), false, true)
 			var tex := _tex(q[0])
 			if tex == null:
 				continue
