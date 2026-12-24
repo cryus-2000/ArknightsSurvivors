@@ -43,9 +43,9 @@ var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], 
 const MAT := {"cresson": {"orb": "petal", "drop": "petal"}, "khan": {"orb": "cinder", "drop": "cinder"}, "lion": {"orb": "sand"}, "izumik": {"orb": "spore"},
 	"ishar": {"orb": "bead"}, "bishop": {"orb": "bead"}, "iberia": {"shell": "slug"}, "carmen": {"shell": "slug"}, "caster": {"drop": "needle"}}
 ## 普通怪、精英的弹（旋钮 render/mob_bullet；0 = 旧画法 render/world_ebullet_draw）：同一套弹体，全部共用一张图集。颜色仍是杂兵弹的海嗣蓝（docs/432），
-## 分得出谁打的靠弹形：酸 = 一坨酸沫，神经弹 = 带倒刺的长针，子代的新星 = 孢子，其余按 mob_shapes 登记，没登记的是水珠
+## 分得出谁打的靠弹形：酸 = 一坨酸沫，神经弹 = 带倒刺的长针，漂移体 = 滚着的墨团，子代的新星 = 孢子，其余按 mob_shapes 登记，没登记的是水珠
 const MOB := {"acid": "glob", "nerve": "nerve", "nova": "spore"}
-const MOB_SRC := {"skimmer": "spit"}   # 按怪认的（原来自带贴图的也归这里画）
+const MOB_SRC := {"skimmer": "ink"}   # 按怪认的（原来自带贴图的也归这里画）
 const MOB_RAMP := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(10, 134, 184), Color8(6, 66, 94), Color8(4, 43, 56)]
 var _mob_t := "mob"      # 这一局的小怪弹用哪张图集（萨米雪地要加粗暗边，另登记一张 mob_s）
 var _mob_sh := {}        # 小怪类型 → 弹形（主题登记）
@@ -251,7 +251,7 @@ func _mob_mine(b: Dictionary) -> bool:
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
-	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "spit": 0.6}
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -307,7 +307,7 @@ func _kind_raw(t: String, b: Dictionary) -> Array:
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
 const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true,
-	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "spit": true, "splash": true, "pop": true, "foot": true}
+	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "ink": true, "splash": true, "pop": true, "foot": true}
 const _TOSS := {"lump": true, "snow": true}
 ## 不是弹，是弹没了那一下的帧：[几帧, 一帧几秒]
 const _FRAMES := {"splash": [4, 0.07], "pop": [3, 0.05]}
@@ -317,11 +317,11 @@ const _BREAK := {"snow": true, "lump": true, "splint": true, "icicle": true, "fl
 const _INTO := {"slug": "cinder"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
 const _HOT := {"cinder": true, "lava": true}     # 烧着的：碎了就一路冷下去，发黑
 ## 水做的弹：没了就溅开；泡：破掉（都是 _FRAMES 里那几帧，一颗一次贴图）
-const _WET := {"drop": "splash", "bead": "splash", "glob": "splash", "spit": "splash", "bubble": "pop", "bubble_ring": "pop"}
+const _WET := {"drop": "splash", "bead": "splash", "glob": "splash", "ink": "splash", "bubble": "pop", "bubble_ring": "pop"}
 ## 飞着时两格交替的弹形（一秒几格）：花瓣翻面、水珠晃、酸沫一鼓一缩、神经刺上一粒光往前走
-const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 6.0, "spit": 7.0}
+const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 6.0}
 ## 边飞边滚、一圈 8 格的弹形
-const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true}
+const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "ink": true}
 
 
 ## 边飞边滚：往右飞顺着滚，往左飞倒着滚。熔岩滴一圈 8 格；雪团、冻土块是两种块头各滚 4 格（docs/453）——
@@ -370,7 +370,7 @@ func _toss(b: Dictionary, sh: String) -> Vector2:
 	return LIFT + Vector2(0, -roundf(hh * k / PX) * PX)
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true, "spit": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -379,6 +379,9 @@ static func _directional(sh: String) -> bool:
 const _CLUMP_A := [Vector3(0.05, 0.08, 0.76), Vector3(0.5, -0.36, 0.42), Vector3(-0.56, 0.3, 0.44), Vector3(-0.3, -0.52, 0.42)]
 ## 神经刺的倒刺：[根在哪（沿飞行方向）, 往哪边长多高, 往后掠多长]（÷ R）
 const _BARB := [Vector3(0.36, -0.66, 0.66), Vector3(-0.12, 0.66, 0.66), Vector3(-0.72, -0.5, 0.5)]
+## 墨弹的墨角：[朝哪边（弧度）, 伸出去多长（÷ R）, 半宽（弧度）]，两种样子
+const _INK_A := [Vector3(0.25, 0.5, 0.42), Vector3(1.2, 0.26, 0.4), Vector3(2.5, 0.44, 0.42), Vector3(3.7, 0.24, 0.36), Vector3(4.75, 0.5, 0.42)]
+const _INK_B := [Vector3(0.8, 0.46, 0.42), Vector3(2.05, 0.28, 0.4), Vector3(3.3, 0.5, 0.42), Vector3(4.95, 0.36, 0.4)]
 ## 时砂是哪几粒：[横, 竖, 多大]（÷ R）
 const _SAND_A := [Vector3(-0.14, 0.12, 0.6), Vector3(0.5, -0.38, 0.4), Vector3(0.5, 0.52, 0.28)]
 const _SAND_B := [Vector3(0.12, -0.16, 0.56), Vector3(-0.52, 0.34, 0.42), Vector3(0.46, 0.5, 0.3)]
@@ -618,19 +621,26 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if t > 0.74:
 				e = 1.0
 			return [d, e, 0.0, 1.0]
-		"spit":
-			# 侵蚀唾液（掠海漂移体）：细长的一股，前头鼓、后头甩成一条弯尾巴；背上一道亮，肚子是紫的，ph 两格尾巴左右甩
-			var s := 1.0 if ph == 0 else -1.0
-			var t := clampf((-u + 0.5 * R) / (2.4 * R), 0.0, 1.0)
-			var vc := 0.42 * R * s * t * sin(t * 4.2)
-			var d := maxf(absf(v - vc) - R * lerpf(0.66, 0.16, pow(t, 0.7)), -u - 1.9 * R)
-			if u > 0.3 * R:
-				d = Vector2((u - 0.3 * R) / 1.25, v).length() - 0.66 * R
-			var up := (y - x * 0.15) < 0.0
-			var e := (0.75 if t < 0.5 else 0.5) if up else 0.25
-			if Vector2(u - 0.42 * R, v).length() < 0.3 * R:
+		"ink":
+			# 墨弹（掠海漂移体）：一团泼出去的墨，边飞边滚；四周几个长短不一、往一边卷的短墨角，墨身近黑，外沿一圈边：朝光亮青、背光蓝。两种样子各滚 4 格。
+			# 依据：漂移体出手时蓝点往身上聚，弹尾洒由蓝变黑的点，命中是墨迹泼开。不画头加尾（连着断开都像蝌蚪，用户 12-25）
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0) / R
+			var r := q.length()
+			var rim := 0.74
+			for o in (_INK_A if ph < 4 else _INK_B):
+				var da: float = absf(wrapf(q.angle() - o.x - 0.7 * (r - 0.74), -PI, PI))
+				rim = maxf(rim, 0.74 + o.y * (1.0 - da / o.z))
+			var d := (r - rim) * 0.85
+			var n := Vector2(x, y) / R   # 光不跟着转
+			var lit := (-0.5 * n.x - 0.86 * n.y) / maxf(0.2, r)
+			var e := 0.0   # 墨身近黑，一圈边：朝光亮青、背光蓝
+			if d > -0.24:
+				e = 0.75 if lit > 0.45 else (0.5 if lit > -0.25 else 0.25)
+			elif lit > 0.55 and d > -0.46:
+				e = 0.25
+			if (n - Vector2(-0.24, -0.3)).length() < 0.17:
 				e = 1.0
-			return [d, e, 0.0, 1.0]
+			return [d * R, e, 0.0, 1.0]
 		"slug":
 			# 炮弹（圣徒两位）：平底、圆柱身、尖头，身上箍着一道铜带；上中下三条明暗是金属面，弹底熏黑
 			var hw := 0.74 * R
@@ -852,7 +862,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 ## 比半径长的新弹形：画布要多大（÷ R）
-const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "spit": 1.95}
+const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "ink": 1.3}
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "flake": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
 	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
@@ -864,12 +874,12 @@ const SOIL := [Color8(238, 244, 250), Color8(148, 110, 78), Color8(108, 77, 54),
 const LAVA := [Color8(255, 250, 214), Color8(255, 214, 104), Color8(255, 146, 44), Color8(214, 66, 22), Color8(96, 24, 16), Color8(34, 8, 8)]
 const TWIG := {"vine": [Color8(150, 255, 206), Color8(38, 188, 132), Color8(158, 134, 112), Color8(112, 92, 78), Color8(66, 52, 46), Color8(22, 16, 16)],
 	"vine2": [Color8(255, 170, 200), Color8(204, 48, 100), Color8(150, 134, 130), Color8(106, 92, 92), Color8(62, 52, 54), Color8(22, 16, 18)]}
-## 也不跟色带走的新弹形（docs/453 §3.1）：黑针黑身冰蓝刃；火炭黑壳红芯；时砂四档金；神经刺白 → 亮青 → 深蓝（原作巢涌者命中那把尖刺的色带）；侵蚀唾液青背紫肚
+## 也不跟色带走的新弹形（docs/453 §3.1）：黑针黑身冰蓝刃；火炭黑壳红芯；时砂四档金；神经刺白 → 亮青 → 深蓝（原作巢涌者命中那把尖刺的色带）；墨弹白边、蓝身、往后发黑（原作漂移体弹尾和命中的色带）
 const NEEDLE := [Color8(255, 255, 255), Color8(206, 238, 255), Color8(116, 206, 250), Color8(46, 74, 106), Color8(14, 20, 34), Color8(6, 12, 24)]
 const CINDER := [Color8(255, 240, 196), Color8(255, 168, 92), Color8(226, 66, 44), Color8(112, 32, 28), Color8(52, 22, 24), Color8(20, 6, 8)]
 const SAND := [Color8(255, 246, 208), Color8(244, 208, 122), Color8(206, 156, 66), Color8(140, 96, 38), Color8(72, 46, 20), Color8(34, 20, 8)]
 const NERVE := [Color8(255, 255, 255), Color8(178, 240, 255), Color8(62, 212, 255), Color8(26, 112, 232), Color8(14, 44, 128), Color8(5, 14, 46)]
-const SPIT := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(112, 92, 236), Color8(52, 40, 132), Color8(10, 16, 48)]
+const INK := [Color8(255, 255, 255), Color8(150, 228, 255), Color8(51, 186, 255), Color8(22, 86, 196), Color8(8, 18, 62), Color8(3, 6, 28)]
 const UMBRA := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(60, 52, 128), Color8(24, 18, 48), Color8(8, 8, 24)]
 func _ramp(t: String, sh: String) -> Array:
 	match sh:
@@ -883,13 +893,13 @@ func _ramp(t: String, sh: String) -> Array:
 		"cinder": return CINDER
 		"sand": return SAND
 		"nerve": return NERVE
-		"spit": return SPIT
+		"ink": return INK
 		"umbra": return UMBRA
 	return RAMP[t]
 
 
 ## 自己分好了明暗的新弹形：不再描内暗边、不提亮芯（同雪团、冰凌）
-const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "spit": true}
+const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true}
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	if sh == "foot":
@@ -1031,7 +1041,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "spit", "foot"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
