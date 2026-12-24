@@ -112,8 +112,8 @@ func spill_in(p: Vector2, edge := SPILL_EDGE) -> bool:
 
 ## 放一颗：mv 记账用的招名，stay = 在场秒数（含显形）。返回放没放出来
 func spill(e: Dictionary, mv: String, p: Vector2, ang: float, spd: float, tier: int, stay: float, o := {}) -> bool:
-	if not spill_on(e) or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
-		return false
+	if not p.is_finite() or not spill_on(e) or p.distance_to(g.ppos) < SPILL_NEAR or not spill_in(p):
+		return false   # 坐标坏掉的弹打不到人，可照地光会跟着它铺满全屏
 	var to: Vector2 = g.ppos - p
 	var fw: float = to.dot(Vector2.from_angle(ang))
 	if fw > 0.0 and to.length_squared() - fw * fw < 900.0 and float(o.get("hold", SPILL_HOLD)) + (fw - 25.0) / maxf(1.0, spd) < SPILL_REACT:   # 横着差不到 30 = 会碰上；25 = 队长 + 弹的判定半径再留一点
@@ -145,10 +145,10 @@ func spill_clear(hit: Callable) -> void:
 			b["_die"] = "expire"
 
 
-## a→b 落在场内（离圈边 SPILL_EDGE 以上）的那一段 [a', b']；整条在外面返回 []
+## a→b 落在场内（离圈边 SPILL_EDGE 以上）的那一段 [a', b']；整条在外面、两头叠在一起（12-24：没有方向，除出来是 nan）返回 []
 func spill_seg(a: Vector2, b: Vector2) -> Array:
 	if not g.zone_frozen:
-		return [a, b]
+		return [a, b] if a.distance_squared_to(b) > 1.0 else []
 	var d: Vector2 = b - a
 	var f: Vector2 = a - g.zone_next_c
 	var rr: float = g.zone_next_r - SPILL_EDGE

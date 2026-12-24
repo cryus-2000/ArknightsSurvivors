@@ -1833,6 +1833,14 @@ func _shaman_spill_check(sc, e: Dictionary) -> Array:
 	g.ebullets.clear()
 	if sc._snow_along(e, "根爪牵行", O + Vector2(-175, 150), O + Vector2(175, 150), 18, 34.0) != 18:   # 350 长：每侧两片只放得下 6 颗，一片能放 9
 		bad.append("沿链的雪：350 长的链子没挑落得多的那种，只落 %d / 18" % g.ebullets.size())
+	var frz: bool = g.zone_frozen
+	for z in [true, false]:   # 队长站着不动时，二幕多弹的那一下起点落点是同一处：没有方向可撒雪，也不许放出坐标坏掉的弹
+		g.zone_frozen = z
+		g.ebullets.clear()
+		_spill_call(e, func(): sc._chain_spill(e, O + Vector2(0, 120), O + Vector2(0, 120), {"ice": 9, "left": 9, "segs": 1}))
+		if g.ebullets.is_empty() or g.ebullets.any(func(b): return not (b.pos as Vector2).is_finite() or not (b.vel as Vector2).is_finite()):
+			bad.append("寒链原地再弹一下（场地冻结 %s）：%d 颗，有坐标坏掉的或一颗没出" % [z, g.ebullets.size()])
+	g.zone_frozen = frz
 	for k in 12:
 		g.ebullets.clear()
 		var p: Vector2 = O + Vector2(20, 60)
