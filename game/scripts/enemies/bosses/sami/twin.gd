@@ -1298,6 +1298,10 @@ func _duel(e: Dictionary, m) -> void:
 	# 贴边只在 1.2 秒站位里：duel_lock 期间每帧写回 hold_pos（在 boss_ai 夹 80 之后，不会跳），冲锋后落在交汇点两侧各 30。其余站位和瞬身照旧留 80
 	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 30.0)
 	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 30.0)
+	var fx0 = g.mech("fx") if _canon() else null
+	if fx0 != null:   # 只画：就位是直接跳过去的，沿路补残影和烟沙
+		fx0.canon.sidestep(e, pk, x)
+		fx0.canon.sidestep(m, pl, x)
 	e.pos = pk
 	e.hold_pos = pk
 	m.pos = pl

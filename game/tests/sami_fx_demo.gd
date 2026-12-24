@@ -685,7 +685,7 @@ func _ai_group(key: String) -> void:
 			mid += b.pos
 		var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
 		if _rec_dir != "" and bs[0].type != "will":   # 录像：Boss 瞬移时取景的中点一步跳开上百像素，镜头匀着跟过去（游戏里镜头跟队长，没有这一下）
-			cam_s = cam_p if cam_s == Vector2.INF else cam_s.lerp(cam_p, 0.18)
+			cam_s = cam_p if cam_s == Vector2.INF else cam_s + ((cam_p - cam_s) * 0.18).limit_length(14.0)
 			cam_p = cam_s.round()
 		if bs[0].type != "will":
 			g.view_override = cam_p   # 12-22 docs/448 A6：update_visuals 按 view_center（= view_override）摆镜头，要先设好；原来先摆后设，非意志组的镜头和计数框一直冻在队长出生点
@@ -695,6 +695,8 @@ func _ai_group(key: String) -> void:
 			g.cam.position = ((g.ppos + bs[0].pos) * 0.5).round()   # 意志：镜头取 Boss 与队长正中（update_visuals 会按队长重设镜头），整排冰柱都在画面里
 		else:
 			g.cam.position = cam_p
+		if _rec_dir != "":
+			g.cam.force_update_scroll()   # 光照层按这一帧的镜头取景；不催一下它慢一帧，镜头一快边上就露一条没压暗的亮边
 		g.view_override = g.cam.position   # 12-16 协调人：地砖区块按 view_center 铺，镜头被挪开后要同步，否则屏幕一侧露出没铺地砖的暗条
 		g.queue_redraw()
 		g.fx_add.queue_redraw()

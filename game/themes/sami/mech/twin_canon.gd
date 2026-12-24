@@ -40,6 +40,8 @@ const BEAM_T := [0.07, 0.15, 0.25, 0.35]         # 光柱四格越来越细
 
 const DUEL_ROLL := [[0.05, -6.0, 66.0, 0.0], [0.09, 13.0, 40.0, -0.08], [0.16, -15.0, 58.0, 0.03], [0.4, 8.0, 46.0, 0.02], [0.47, -10.0, 26.0, -0.1], [0.74, 4.0, 30.0, 0.05]]   # 对冲沿路的烟沙：[走到几成, 偏左右, 往后滚多远, 晚几秒（负 = 已经散了一截）]
 
+const STEP_ROLL := [[0.0, -9.0, -46.0, 0.0], [0.05, 11.0, -26.0, 0.03], [0.42, -7.0, 34.0, 0.02], [0.97, 6.0, 40.0, 0.06], [0.92, -12.0, 24.0, 0.1]]   # 对决就位沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远, 晚几秒]
+
 const GLASS_FALL := [[0.4, 0.2], [0.58, -0.5], [0.64, 0.5], [0.9, -0.96], [0.97, -0.8], [0.92, -0.62], [0.95, -0.14], [0.98, 0.02], [0.9, 0.42], [0.97, 0.6], [0.92, 0.92]]   # 沙漏落沙扬起来的几团：[离腰口几成, 偏左右几成]；底边分三堆往外推，不等距
 
 const GLOW := Color(1.3, 1.3, 1.3)               # 自己发亮的（雷、光柱、星）：抵掉场地压暗
@@ -367,6 +369,26 @@ func clash(fx, p: Vector2) -> void:
 	mark("lion", p, 120.0, 14, Vector2.RIGHT)
 	hit.splat(p, 110.0, g.t, 31, SPLAT.khan, 1.3, 14, Vector2.LEFT)
 	hit.sparks(p + Vector2(0, -40), 12, Color(1.2, 0.86, 0.4), 60.0)
+
+
+## 对决就位：两位撤到两侧各 460，位置是直接跳过去的 → 蹬地留一团烟 / 沙，一串残影面朝交汇点追过去（近起步的先没），站定那儿再扬一小团
+func sidestep(e: Dictionary, to: Vector2, face: Vector2) -> void:
+	var d: Vector2 = to - e.pos
+	var L: float = d.length()
+	if L < 60.0:
+		return
+	var dn: Vector2 = d / L
+	var o: Vector2 = dn.orthogonal()
+	for z in STEP_ROLL:
+		roll("smoke" if str(e.type) == "khan" else "sand", e.pos + d * float(z[0]) + o * float(z[1]), dn * float(z[2]), float(z[3]))
+	var ln: Dictionary = BossPose.line(str(e.tex) + "_command") if Bal.v("boss/twin_pose", 0.0) > 0.0 else {}
+	if ln.is_empty():
+		return
+	var fr: Dictionary = BossPose.pick(ln, {"t0": g.t, "rel": g.t + 1.2}, g.t)   # 起手第一格，和站定以后的样子接得上
+	var n: int = clampi(roundi(L / 130.0), 1, 3)   # 身宽约 110，隔开一个身位，不叠成一条
+	for i in n:
+		var u: float = (float(i) + 0.3) / float(n)
+		ghosts.append([e.pos + d * u + Vector2(0, float(e.r) * 0.8), g.t, g.t + 0.1 + 0.2 * u, fr, face.x < to.x])
 
 
 ## 对决：两位从 460 外对冲过来，那一下位置是直接跳过去的 → 沿路补三个残影，一溜烟 / 沙从起步的地方追到相撞点，都往后甩
