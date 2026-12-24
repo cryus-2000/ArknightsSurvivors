@@ -509,7 +509,7 @@ func _director(e: Dictionary, c: Dictionary, m) -> void:
 			_duel(e, m)
 			_dir_mark(c, e, "对决", 12.0, 3.0)
 			_dir_mark(c, m, "对决", 12.0, 3.0)
-		if c.river.is_empty() or g.t > float(c.river.get("until", 0.0)) + 8.0:
+		if (c.river.is_empty() or g.t > float(c.river.get("until", 0.0)) + 8.0) and (not _form() or (e.pos as Vector2).distance_to(m.pos) >= 240.0):   # 对决刚撞完两位只隔 60：等走开了再起，不然河缩成一坨
 			_sand_river(e, m)
 		if g.t >= float(c.swap_t) and _both_free(e, m):
 			c.swap_t = g.t + 15.0 / dens_k(e)

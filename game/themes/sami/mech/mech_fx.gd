@@ -3831,6 +3831,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		return
 	if ot.begins_with("shaman") and scanon.warn(self, w, t, k, sd):
 		return
+	if canon.on() and str(t.get("mv", "")) == "流沙":
+		return   # 沙自己漫过来，twin_canon.river 画
 	if rings_hold and not (str(t.shape) == "circle" and float(t.r) <= Rings.R_MAX and float(t.get("dmg", 0.0)) > 0.0):
 		rings.flush(w, cv)   # 这一条不进攒着的那批：先出的圈先落下去，后出的招照旧盖在上面
 	if str(t.get("fx", "")) == "echo_core":
@@ -4284,6 +4286,8 @@ func _draw_spikes(w, now: float) -> void:
 func _warn_burst(t: Dictionary, ot: String) -> void:
 	if ot == "lead" or ot.begins_with("vine"):
 		return   # lead_canon._burst / vine_canon._burst
+	if canon.on() and str(t.get("mv", "")) == "流沙":
+		return
 	var c: Vector2 = t.pos
 	# 12-03 协调人：结局 Boss 落点冲击按利刃那套补（不规整尘环 + 专属色裂纹 + 轻震），各自原有的元素爆点照旧叠在上面
 	var tk: bool = (ot == "khan" or ot == "lion") and canon.on()   # 双王照原作改（docs/448 §10.8）
@@ -4963,7 +4967,7 @@ func _fin_ground(w, cv, now: float) -> void:
 					var al3: float = clampf((now - (float(rv2.t0) - 1.0)) / 0.6, 0.0, 1.0) * clampf((float(rv2.until) + 0.5 - now) / 0.5, 0.0, 1.0)
 					var pts3: Array = rv2.pts
 					if canon.on():
-						canon.river(cv, rv2, al3, now)
+						canon.river(self, w, cv, rv2, al3, now)
 					else:
 						for i in pts3.size() - 1:
 							_band_tex(cv, sand_band, pts3[i], pts3[i + 1], 50.0, 0.8 * al3)
