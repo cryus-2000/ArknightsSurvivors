@@ -4,6 +4,7 @@
 
 1 纹素 = 2 世界像素，硬边不透明。造型依据：
   战士 war / ghost   原作敌人「木裂战士」的骨骼（青兜帽尖喙、鹿角、刻符文的锤），取三个姿势：立锤、扛锤、砸地。war = 盖着雪站在那里的碑（长冬、战士之誓从雪里站起来），
+                     bare = 雪被队长冲刺带起的风拂掉以后的同一尊碑；rim = 碑外面一圈两格宽的边（白，画的时候染金：现在冲过去能拂）
                      参照剧情图里他身后那排落满雪、披斗篷、戴尖盔长角的战士；ghost = 青色的影子（英雄之誓）
   荆棘 thorn / twig  树痕部落的荆棘（原作攻击特效里的藤条）：两股绞在一起，根粗梢细，刺朝前弯，朝上的一面落着雪。根在左、梢在右
   手 hand            剥离本我：黑水里伸出来的手，四个姿势
@@ -20,6 +21,7 @@ import argparse, math, os, re, sys, tempfile
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sami_twin_props_gen import SS, curve, grid, vote  # noqa: E402
@@ -48,8 +50,10 @@ CELLS = {
     "smoke": [706, 40, 24, 28, 5],
     "foot": [630, 68, 11, 8, 2],
     "ice": [630, 77, 20, 18, 4],
+    "bare": [0, 96, 56, 52, 3],
+    "rim": [168, 96, 60, 56, 3],
 }
-SIZE = (940, 96)
+SIZE = (940, 152)
 
 
 def ramp(im, t, cols):
@@ -159,7 +163,7 @@ def shots():
     return _WAR
 
 
-def war(i):
+def war(i, snow=True):
     rgb, on = shots()[i]
     h, w = on.shape
     lum = (rgb @ [0.3, 0.59, 0.11]) / 255.0
@@ -170,7 +174,7 @@ def war(i):
     # 积雪：从上往下每一列，身子的上表面压一层；越宽的面压得越厚
     rng = np.random.default_rng(31 + i)
     wob = np.round(np.sin(np.arange(w) * 0.9 + i) * 0.8 + rng.uniform(-0.5, 0.5, w)).astype(int)
-    for x in range(w):
+    for x in range(w if snow else 0):
         y = 0
         while y < h:
             if on[y, x] and (y == 0 or not on[y - 1, x]):
@@ -190,10 +194,19 @@ def war(i):
     foot = h - 3
     for x in range(w):   # 脚下的雪堆
         u = 1 - ((x - w * 0.42) / 19.0) ** 2
-        d = 4.4 * u + math.sin(x * 0.8 + i) * 0.7 if u > 0.06 else 0.0
+        d = (4.4 if snow else 2.2) * u + math.sin(x * 0.8 + i) * 0.7 if u > 0.06 else 0.0
         for y in range(int(round(foot - d)), h):
             if d > 0.6 and y >= 0:
                 im[y, x] = (*(FROST[0] if y < foot - d + 1.6 else FROST[1] if y < foot - d + 3.6 else FROST[2]), 255)
+    return im
+
+
+def rim(i):
+    a = ndimage.binary_fill_holes(np.pad(war(i)[..., 3] > 0, 2))   # 只描外圈，锤柄和胳膊中间的空不描
+    b = a | ring_of(a)
+    b |= ring_of(np.pad(b, 1))[1:-1, 1:-1]
+    im = np.zeros(a.shape + (4,), np.uint8)
+    im[b & ~a] = 255
     return im
 
 
@@ -347,7 +360,7 @@ def ice(i):
     return vote(m, w, h, FROST, 0.42, edge=(26, 40, 62))
 
 
-MAKE = {"thorn": thorn, "twig": twig, "war": war, "ghost": ghost, "hand": hand, "helm": helm, "smoke": smoke, "foot": foot, "ice": ice,
+MAKE = {"thorn": thorn, "twig": twig, "war": war, "bare": lambda i: war(i, False), "rim": rim, "ghost": ghost, "hand": hand, "helm": helm, "smoke": smoke, "foot": foot, "ice": ice,
         "fl_l": lambda i: flake("fl_l", i), "fl_m": lambda i: flake("fl_m", i), "fl_s": lambda i: flake("fl_s", i)}
 
 

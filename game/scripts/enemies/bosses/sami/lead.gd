@@ -41,6 +41,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e["pose_warm"] = BossPose.strips(str(e.tex))
 	elif not e.pose_warm.is_empty():
 		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+	_brush(e)
 	obst_tick(e)
 	e.cd_k = pow(0.8, float(act_i(e)))   # 11-30 角色节奏「英雄」（docs/393 §15.8）：每过一道卡点招式冷却 ×0.8（一幕 1.0 → 末段 0.51）
 	_shard_ring(e, dt)
@@ -611,7 +612,7 @@ func _sweep_go(e: Dictionary, a: float, src: Array) -> void:
 
 
 ## ---- 三幕
-## 战士碑林：他砸一锤，场上 8 处站起覆雪的战士立像（r50，1.0 秒 13%），立 4 秒挡路，之后按次序一尊尊碎成黑雪。
+## 战士碑林：他砸一锤，场上 8 处站起覆雪的战士立像（r50，1.0 秒 13%），立 4 秒挡路，之后按次序一尊尊碎成黑雪；队长冲刺掠过能把雪拂掉（_brush）。
 ## 三幕里立完就接英雄之誓：石像和停驻点的战士一起举起武器，荆棘从他们身上汇到锤上
 func _steles(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var c: Vector2 = center(e)
@@ -633,7 +634,7 @@ func _steles(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	later(e, 2.4, func():
 		var src: Array = []
 		for o in e.get("obst", []):
-			if o.has("lc_v"):
+			if o.has("lc_v") and not o.has("off"):
 				src.append(o.pos)
 				o["lc_up"] = g.t
 		for s in e.stops:
@@ -644,16 +645,34 @@ func _steles(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 3.8
 
 
+## 拂去积雪（用户 12-24；依据 RO3-END-2：寒檀走过碑林，用风拂去断角上的雪）：队长冲刺掠过一尊石像，它身上的雪和黑雪就被带走，
+## 不再响应英雄之誓（正冒头的那根荆棘也收回）、不再散黑雪、也不再挡路。只认冲刺，走过去碰到照样挡
+func _brush(e: Dictionary) -> void:
+	if g.dash_t <= 0.0:
+		return
+	for o in e.get("obst", []):
+		if not o.has("lc_v") or o.has("off") or g.ppos.distance_to(o.pos) > float(o.r) + 22.0:
+			continue
+		o["off"] = g.t
+		o["off_d"] = g.dash_dir
+		o.r = -10.0   # 不再挡路（obst_tick 按 r + 10 推人）
+		g.warns = g.warns.filter(func(w): return w.done or str(w.get("lc", "")) != "oath" or not is_same(w.owner, e) or (w.pos as Vector2).distance_to(o.pos) > 6.0)
+		Sfx.play("dodge", -8.0, 0.8, 0.05)
+
+
 func _stele(e: Dictionary, p: Vector2, k: int) -> void:
 	var w := w_circle(e, p, 50.0, 1.0, 0.13, "战士碑林" if k == 0 else "", {"lock": k == 0, "lc": "stele", "lc_k": k})
 	w.cb = func(_ww):
 		add_obst(e, p, 30.0, 4.0)
 		e.obst.back()["lc_v"] = k % 3
+		var ob: Dictionary = e.obst.back()
 		if act_i(e) >= 2:
 			later(e, 4.0, func():   # 碎成黑雪：慢慢飘开一圈
+				if ob.has("off"):
+					return   # 雪已经被拂走了
 				var a0: float = g.rng_enemy.randf() * TAU
-				for i in 9:
-					shot(e, p + Vector2.from_angle(a0 + TAU * float(i) / 9.0) * 22.0, a0 + TAU * float(i) / 9.0, 85.0 + 30.0 * float(i % 2), 1, 0.04, _o(FLAKE, {"hold": 0.3, "life": 3.6})))
+				for i in 10:
+					shot(e, p + Vector2.from_angle(a0 + TAU * float(i) / 10.0) * 24.0, a0 + TAU * float(i) / 10.0, 85.0 + 30.0 * float(i % 2), 1, 0.04, _o(FLAKE, {"hold": 0.3, "life": 3.6})))
 
 
 ## ---- 末段

@@ -793,7 +793,7 @@ var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "
 const FREE_IN_R := 520.0   # 结局 Boss 真场地半径（enemies.json arena_r / boss/arena_r）
 
 
-## 队长走法（--walk）
+## 队长走法（--walk）；brush = 同 out，再加上：石像够得着、冲刺好了就冲过去拂雪（木裂的战士碑林）
 const WALK_SPD := 180.0
 var _wk := {}               # 最近一次结算的招：{"t", "d": 离危险区边, "n": 往外, "u": 沿线 / 切向}
 var _wk_live: Array = []    # 上一帧还没结算的伤害预警
@@ -826,6 +826,11 @@ func _walk_geo(w: Dictionary, p := Vector2.INF) -> Array:
 	return [r - float(w.r) - 12.0, rd, tn]
 
 
+var _br := {}               # --walk=brush：正冲过去拂的那尊石像；冲了几次、几次没拂掉
+var _br_n := 0
+var _br_bad := 0
+
+
 ## 这一帧走到哪（orbit = 原来绕圈该走到的点）
 func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 	var sp: float = WALK_SPD * g.combat.move_mult(1.0)
@@ -845,6 +850,30 @@ func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 			np += g.dash_dir * g.dash_dist() / g.DASH_TIME * DT
 			g.invuln = maxf(g.invuln, 0.05)
 		return np
+	if walk == "brush":
+		g.dash_cd = maxf(0.0, g.dash_cd - DT)
+		if g.dash_t > 0.0:
+			g.dash_t -= DT
+			g.invuln = maxf(g.invuln, 0.05)
+			return g.ppos + g.dash_dir * g.dash_dist() / g.DASH_TIME * DT
+		if not _br.is_empty():   # 刚才那一冲：拂掉了没有，它那根荆棘还在不在
+			_br_n += 1
+			_br_bad += int(not _br.has("off") or g.warns.any(func(w): return not w.done and str(w.get("lc", "")) == "oath" and (w.pos as Vector2).distance_to(_br.pos) < 6.0))
+			_br = {}
+		var bo := {}   # 最近那尊还盖着雪的石像：先走近到差一次冲刺，立满 0.8 秒再冲（人也要看一眼才按）
+		for b in bs:
+			for o in b.get("obst", []):
+				if o.has("lc_v") and not o.has("off") and float(o.until) - g.t > 0.5 and (bo.is_empty() or g.ppos.distance_to(o.pos) < g.ppos.distance_to(bo.pos)):
+					bo = o
+		if not bo.is_empty() and g.dash_ready():
+			var bd: float = g.ppos.distance_to(bo.pos)
+			if bd < g.dash_dist() + 10.0 and float(bo.until) - g.t < 3.2:
+				g.move_in = (bo.pos - g.ppos).normalized()
+				g._try_dash()
+				_br = bo
+				return g.ppos
+			if bd < 300.0 and bd > g.dash_dist():
+				return g.ppos + (bo.pos - g.ppos).normalized() * sp * DT
 	var fin: Array = _wk_live.filter(func(w): return w.done)
 	for w in fin:
 		var q: Array = _walk_geo(w)
@@ -1264,7 +1293,10 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				print("SAMI_FREE_SPHIT group=%s act=%s walk=%s hits=%s" % [key, str(acts[ai]), walk if walk != "" else "orbit", JSON.stringify(sp_hd)])
 	if lad_k > 0.0:
 		var low: Array = range(1, lad.size()).filter(func(i): return float(lad[i]) < float(lad[i - 1]) * lad_k)
-		print("SAMI_LADDER failures=%d group=%s 每幕场内当量 %s（每幕该是上一幕的 %.2f 倍以上）%s" % [low.size() + int(lad.size() < 2), key, str(lad), lad_k,
+		var brf: int = _br_bad + int(_br_n == 0) if walk == "brush" else 0
+		if walk == "brush":
+			print("SAMI_BRUSH tries=%d bad=%d" % [_br_n, _br_bad])
+		print("SAMI_LADDER failures=%d group=%s 每幕场内当量 %s（每幕该是上一幕的 %.2f 倍以上）%s" % [low.size() + int(lad.size() < 2) + brf, key, str(lad), lad_k,
 			"" if low.is_empty() else "；没涨够的：" + "、".join(low.map(func(i): return str(acts[i])))])
 	_rec_done()
 

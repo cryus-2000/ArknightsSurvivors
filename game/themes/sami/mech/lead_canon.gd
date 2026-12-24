@@ -22,6 +22,8 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"smoke": [706, 40, 24, 28, 5],
 	"foot": [630, 68, 11, 8, 2],
 	"ice": [630, 77, 20, 18, 4],
+	"bare": [0, 96, 56, 52, 3],
+	"rim": [168, 96, 60, 56, 3],
 }
 
 const RED := Color8(158, 34, 38)          # 伤人的边：暗红起，越近越冷白
@@ -39,6 +41,7 @@ var vines: Array = []      # 冒出来的荆棘 {cell, v, p: 中线点, L, t0, t
 var novas: Array = []      # 迸出来的寒气 {p, r, t0, dark}
 var drags: Array = []      # 锤子拖过的地 {p: 折线点, t0, ang}
 var tufts: Array = []      # 脚印里冒出来的荆棘丛 {p, t0, sd}
+var tufts_wind: Array = []     # 拂雪的风 {p, d, t0}
 var ghosts: Array = []     # 举完誓的战士影子 {p, t0, flip}
 var smokes: Array = []     # 头顶的黑烟 [起点, 几时, 种子]
 var flakes: Array = []     # 飘着的黑雪 [起点, 速度, 几时, 几秒, 哪种]
@@ -64,7 +67,7 @@ func _init(game) -> void:
 
 ## 还有没散完的（他倒下以后照样画完）
 func busy() -> bool:
-	return not (vines.is_empty() and novas.is_empty() and drags.is_empty() and clods.is_empty() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty())
+	return not (vines.is_empty() and novas.is_empty() and drags.is_empty() and clods.is_empty() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty() and tufts_wind.is_empty())
 
 
 static func raging(e: Dictionary, now: float) -> bool:
@@ -116,6 +119,7 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 	if not e.is_empty():
 		_cracks(w, e, now)
 	_swipes(w, now)
+	_winds(w, now)
 	if not e.is_empty() and vel.y >= -vel.length() * 0.3:   # 往上冲时雪犁在他身后那一层画（见 mid）
 		_plough(w, e, now)
 	_nova_flakes(w, now)
@@ -937,6 +941,10 @@ func _steles(e: Dictionary, now: float) -> void:
 		var p: Vector2 = o.pos
 		var up: float = now - float(o.lc_t0)
 		var left: float = float(o.until) - now
+		var off: float = now - float(o.get("off", now + 1.0))   # 队长冲过去带起的风把雪拂掉了多久（负 = 没拂）
+		if off >= 0.0:
+			_brushed(o, p, now, off, left)
+			continue
 		if left < 0.05 and not o.has("lc_x"):   # 碎成黑雪
 			o["lc_x"] = true
 			clod(p + Vector2(0, -30), 12, Vector2.ZERO, 170.0, 220.0, BLACK_SNOW)
@@ -947,13 +955,58 @@ func _steles(e: Dictionary, now: float) -> void:
 		var cut: float = 52.0 * (1.0 - ease_out(up / 0.12)) if up < 0.12 else 0.0
 		var raise: float = now - float(o.get("lc_up", -9.0))
 		var i: int = int(o.lc_v)
-		if raise >= 0.0 and raise < 1.35:   # 和他一起举起武器：换成立锤的姿势，青影从雪里透出来
+		var arm: bool = raise >= 0.0 and raise < 1.35   # 和他一起举起武器：换成立锤的姿势，青影从雪里透出来
+		if arm:
 			flip = own.x < p.x
 			i = 0 if raise < 1.0 else 2
-			stand("war", i, q, FOOT, lit(p), flip, cut)
+		if up > 0.12 and left > 0.35 and g.dash_ready() and p.distance_to(g.ppos) < g.dash_dist() + 40.0:   # 够得着、冲刺也好了：套一圈金边（和点亮的盔同一种金，都是对你有利的）
+			var hb: float = 0.5 + 0.5 * sin(now * 9.0)
+			stand("rim", i, q, FOOT + Vector2(2, 2), Color(GOLD.r * (1.0 + 0.4 * hb), GOLD.g * (1.0 + 0.4 * hb), GOLD.b * (1.0 + 0.3 * hb)), flip, cut)
+		stand("war", i, q, FOOT, Color(1.8, 1.8, 1.9) if up < 0.07 else lit(p), flip, cut)
+		if arm:
 			stand("ghost", i, q, FOOT, Color(1, 1, 1, 0.85 if raise < 1.0 else 0.6), flip, cut)
-		else:
-			stand("war", i, q, FOOT, Color(1.8, 1.8, 1.9) if up < 0.07 else lit(p), flip, cut)
+
+
+## 拂去积雪（RO3-END-2：寒檀走过碑林，用风拂去断角上的雪）：雪和黑雪顺着冲刺的方向吹走，露出底下的盔和披风，不再响应他；到时候新雪又把它盖回去
+func _brushed(o: Dictionary, p: Vector2, now: float, off: float, left: float) -> void:
+	var d: Vector2 = o.get("off_d", Vector2.RIGHT)
+	if not o.has("lc_off"):
+		o["lc_off"] = true
+		for k in 4:   # 从盔顶到脚一层层吹掉
+			clod(p + Vector2(0, -6), 6, d, 300.0, 200.0 + 70.0 * float(k))
+		clod(p + Vector2(0, -6), 8, d, 340.0, 320.0, BLACK_SNOW)
+		tufts_wind.append({"p": p, "d": d, "t0": now})
+	if left < 0.3 and not o.has("lc_x"):
+		o["lc_x"] = true
+		clod(p, 10, Vector2.ZERO, 120.0, 160.0)
+	var i: int = int(o.lc_v)
+	stand("bare", i, p + Vector2(0, 4), FOOT, Color(1.7, 1.7, 1.8) if off < 0.07 else lit(p), h2(int(p.x), 3) % 2 == 0, 52.0 * ease_out(1.0 - left / 0.3) if left < 0.3 else 0.0)
+
+
+## 冲刺掠过带起的风：三圈风贴着碑身从下往上绕过去，再顺着冲刺的方向散
+func _winds(w, now: float) -> void:
+	tufts_wind = tufts_wind.filter(func(q): return now - float(q.t0) < 0.45)
+	for q in tufts_wind:
+		for i in 3:
+			var u: float = clampf((now - float(q.t0) - 0.04 * float(i)) / 0.37, 0.0, 1.0)
+			if u <= 0.0 or u >= 1.0:
+				continue
+			var d: Vector2 = q.d
+			var turn: float = 1.0 if d.x >= 0.0 else -1.0
+			var head: float = (-PI * 1.1 if turn > 0.0 else PI * 0.1) + turn * TAU * 0.95 * ease_out(u)
+			var tail: float = turn * lerpf(0.5, 2.5, sin(u * PI))
+			var c: Vector2 = (q.p as Vector2) + Vector2(0, -8.0 - 28.0 * float(i)) + d * 34.0 * u * u
+			var rx: float = 54.0 - 8.0 * float(i) + 14.0 * u
+			var pts := PackedVector2Array()
+			for k in 15:
+				var a: float = head - tail * (1.0 - float(k) / 14.0)
+				pts.append(snap(c + Vector2(cos(a) * rx, sin(a) * rx * 0.34)))
+			var al: float = 1.0 - u * u * u
+			for k in 14:   # 雪地本来就白：底下衬一道深蓝，风才看得见；尾细头粗
+				w.tb_line(pts[k], pts[k + 1], Color(0.1, 0.2, 0.34, 0.6 * al * minf(1.0, float(k + 2) / 6.0)), 5.0 if k < 7 else 8.0)
+			for k in 14:
+				w.tb_line(pts[k], pts[k + 1], Color(1.2, 1.25, 1.3, al * minf(1.0, float(k + 2) / 5.0)), 2.0 if k < 7 else 4.0)
+	w.tb_flush()
 
 
 ## 停驻点站起来的战士影子：举着武器等，荆棘冒头那一下甩出去，然后散掉
