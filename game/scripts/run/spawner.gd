@@ -4,6 +4,7 @@ extends RefCounted
 
 const D = preload("res://scripts/data.gd")
 const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（docs/412）
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const DmgCurve = preload("res://scripts/run/dmg_curve.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json 数值旋钮（docs/27）
@@ -1351,6 +1352,7 @@ func spawn_enemy(type: String, pos: Vector2) -> Dictionary:
 	if g.foe != null:
 		g.foe.on_enemy_spawned(e)   # 主题（萨米）：坍缩范式改生命 / 移速（docs/394 §2）
 	g.enemies_sys.admit(e)   # 唯一出生口（docs/101 B5）：槽位 + id 表
+	FoeRise.born(g, e)   # 刷在镜头里的从水里（萨米从雪里）冒出来，不凭空出现（纯画面）
 	check_enemy(e, type)
 	return e
 

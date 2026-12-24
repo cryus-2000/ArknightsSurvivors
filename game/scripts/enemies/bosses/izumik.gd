@@ -15,6 +15,7 @@
 ##   boss/izumik_cards = 0 退回旧轮转（云端 A/B）。连携组与新弹幕都是本作改编，组名只给文档 / 测试用，不上界面。
 extends "res://scripts/enemies/bosses/boss_base.gd"
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const Beam = preload("res://scripts/render/boss_beam.gd")
 const COL := Color(0.4, 0.6, 1.0)   # 群青蓝（docs/142b §8.4）
 const MOVES := ["潮汐坠落", "解读旋涡", "分享", "震撼"]
@@ -251,7 +252,7 @@ func _izumik_lamps(e: Dictionary) -> void:
 	var a0: float = g.rng_enemy.randf() * TAU
 	for k in 3:
 		var p: Vector2 = g.combat.arena_clamp(e.pos + Vector2.from_angle(a0 + TAU * k / 3.0) * g.rng_enemy.randf_range(220.0, 300.0), 90.0)
-		e.lamps.append({"pos": p, "lit": false, "prog": 0.0})
+		e.lamps.append({"pos": p, "lit": false, "prog": 0.0, "born": g.t + 0.12 * k, "ring0": g.t + 0.12 * k})
 
 
 func _izumik_lamp_step(e: Dictionary, dt: float) -> void:
@@ -264,6 +265,7 @@ func _izumik_lamp_step(e: Dictionary, dt: float) -> void:
 				l.prog += dt
 				if l.prog >= 1.0:
 					l.lit = true
+					l.ring0 = g.t   # 光圈从灯脚下铺开（render/world_aura_draw._izu_lamps）
 					g.fx.append({"kind": "ring", "pos": l.pos, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
 					g.vfx.add_alert(l.pos + Vector2(0, -40), "灯柱点亮", Color(1.0, 0.85, 0.4), 16)
 					Sfx.play("izu_lamp_lit", -4.0, 1.0, 0.0)
@@ -386,11 +388,12 @@ func on_gate(e: Dictionary) -> void:
 	var gp: int = int(e.get("gates_passed", 0))
 	if gp >= 2:
 		e.lamp_r = Bal.v("boss/izumik_lamp_r", 120.0)
+		e.lamps_out = {"t0": g.t, "l": e.get("lamps", [])}   # 旧灯沉下去（纯画面）
 		e.lamps = []
 		var a0: float = g.rng_enemy.randf() * TAU
 		for k in 4:
 			var p: Vector2 = g.combat.arena_clamp(e.pos + Vector2.from_angle(a0 + TAU * k / 4.0) * 280.0, 90.0)
-			e.lamps.append({"pos": p, "lit": true, "prog": 1.0})
+			e.lamps.append({"pos": p, "lit": true, "prog": 1.0, "born": g.t + 0.1 * k, "ring0": g.t + 0.25 + 0.1 * k})
 			g.fx.append({"kind": "ring", "pos": p, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
 		e.share_all_next = g.t + 4.0
 
@@ -1085,6 +1088,7 @@ func _blink_start(e: Dictionary, c: Vector2) -> void:
 	e.izu_blink = {"from": e.pos, "to": to, "t": 0.0, "dur": dur, "dive": Bal.v("boss/izumik_blink_dive", 0.6)}
 	e.izu_wander = to
 	g.vfx.sparks(e.pos, Vector2.UP, COL, 14, 140.0)
+	FoeRise.well(g, e.pos, float(e.r), 0.18, int(e.id))
 
 
 ## 闪现进行中：返回 true（这一帧位置由它定）
@@ -1096,10 +1100,22 @@ func _blink_step(e: Dictionary, dt: float) -> bool:
 	var dive: float = float(b.dive)
 	var k: float = clampf((float(b.t) - dive) / maxf(0.05, float(b.dur) - dive), 0.0, 1.0)
 	e.pos = Vector2(b.from).lerp(Vector2(b.to), k)
+	# 本体沉下去、水下一路拱过去、到了再冒出来（纯画面；判定照旧跟着 e.pos）
+	e["sfx_sink"] = clampf((float(b.t) - dive + 0.4) / 0.36, 0.01, 1.0)
+	e["sink_t"] = g.t
+	e["rise_cut"] = true
+	if k > 0.0 and k < 0.9 and float(b.t) >= float(b.get("wake", 0.0)):
+		var wn: int = int(b.get("wn", 0))   # 大小、间隔、左右都错开，不排成一串
+		var wh: int = absi((wn * 7919 + int(e.id) * 104729) % 97)
+		b["wn"] = wn + 1
+		b["wake"] = float(b.t) + 0.045 + 0.05 * float(wh % 7) / 7.0
+		FoeRise.well(g, e.pos + (Vector2(b.to) - Vector2(b.from)).normalized().orthogonal() * (float(wh % 23) - 11.0), float(e.r) * (0.25 + 0.4 * float(wh % 11) / 11.0), 0.0, wh)
 	if k > 0.0 and k < 1.0:
 		g.vfx.sparks(e.pos, Vector2(b.to) - Vector2(b.from), COL, 2, 90.0)
 	if float(b.t) >= float(b.dur):
 		e.erase("izu_blink")
+		e.erase("sink_t")
+		FoeRise.up(g, e)
 	return true
 
 

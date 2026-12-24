@@ -2,6 +2,7 @@
 ## 全部是 static func，第一个参数 wv = world（render/world.gd 实例）；读写的成员都经 wv.、常量经 W.。画面随机只用 g.vrng，消耗次序与拆分前相同。
 extends RefCounted
 
+const IzumikDraw = preload("res://scripts/render/izumik_attack_draw.gd")
 const W = preload("res://scripts/render/world.gd")
 const LaserDraw = preload("res://scripts/render/laser_draw.gd")
 const FinalAttackDraw = preload("res://scripts/render/boss_attack_draw.gd")
@@ -128,6 +129,11 @@ static func _draw_fx(wv: W) -> void:
 				wv.bulfx.beam_px(f, LaserDraw._unit(f.get("col", Color.WHITE)), LaserDraw._base_w(f) * 0.5)   # Boss 光束颗粒（docs/206 §3）
 			continue
 		match f.kind:
+			"foe_well":
+				W.FoeRise.top(wv, f)
+			"tide_ebb":
+				f["ebb"] = 1.0 - a
+				IzumikDraw.tide_wall(g, f, 1.0)
 			"warp_out":   # 队友就地解散（squad._leave_fx，11-02 取代向上跳出屏幕）：脚下光圈收拢 + 身体泛青白、像素碎散淡出
 				var wt: float = (f.max - f.life) / f.max
 				var wc: Color = f.col

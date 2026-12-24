@@ -15,6 +15,7 @@
 ##   召出来的东西先有雾丘再爬出来（_mark / _rise），没有一样是凭空冒出来的。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const LEAD := 0.35        # 预判秒数（落点类）
 const SWEEP_R := 180.0    # A 大横斩（11-30 水月框架重排，docs/393 §15）：90° r 180，半宽 127 → 锁定 ≥1.43；远处由刀出的刃波补（飞到 620）
 const SWEEP_T := 1.75     # A 预警总长（12-03 重骑士 1.5 → 1.75，原地举刃、不再冲出国度）
@@ -85,6 +86,7 @@ func _fogged(e: Dictionary, dur: float) -> void:
 ## 召出来的从黑雾里爬起来（world 按负的 sfx_sink = −几时开始爬，0.3 秒站直）
 func _rise(h) -> void:
 	if h is Dictionary and sfx() != null:
+		FoeRise.none(g, h)   # 这几只从黑雾里爬，不走雪坑
 		h["sfx_sink"] = -g.t
 
 

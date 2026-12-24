@@ -374,6 +374,7 @@ func _web_mob(e: Dictionary, pos: Vector2, i: int) -> Dictionary:
 ## 走到空位：连线（护盾层、回血、发射源都只认连上的）
 func _web_link(e: Dictionary, o: Dictionary) -> Dictionary:
 	o.web_of = e
+	o.web_t0 = g.t
 	o.part = true
 	o.shield_hp = float(o.get("shield_hp", 0.0)) + o.maxhp * Bal.v("boss/ishar_web_shield", 0.2)   # 连线护盾（10-28）：拆网要多打一层
 	g.enemies_sys.part_add(o)

@@ -4,6 +4,7 @@
 ## 将来的原生 EnemyShotPool.step 替换这里的函数体（docs/101 §4.2 ②）
 extends RefCounted
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Game = preload("res://scripts/game.gd")
@@ -71,6 +72,7 @@ func _brood_land(l: Dictionary) -> void:
 		return
 	var nb: Dictionary = g.spawner.spawn_enemy(kind, hp)
 	if hatch > 0.0:
+		FoeRise.none(g, nb)   # 有自己的展开帧条
 		nb["hatch_until"] = g.t + hatch
 		nb.cdt = maxf(nb.cdt, hatch)   # 展开期间不吐酸
 

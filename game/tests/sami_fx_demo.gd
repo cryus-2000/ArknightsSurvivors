@@ -326,7 +326,15 @@ const AI_GROUPS := {
 	"vine2": [["vine2"], "古老藤蔓"],
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
 	"knight": [["knight_boss"], "最后的骑士"],
+	"izumik": [["izumik"], "伊祖米克"],
+	"ishar": [["ishar"], "伊莎玛拉"],
+	"paranoia": [["paranoia"], "偏执泡影"],
+	"path": [["path"], "塑路者"],
+	"pair": [["bishop", "archon"], "接潮主教与执政官"],
+	"iberia": [["iberia"], "圣徒伊比利亚"],
+	"carmen": [["carmen"], "圣徒卡门"],
 }
+const SEA_KEYS := ["knight", "izumik", "ishar", "paranoia", "path", "pair", "iberia", "carmen"]
 ## 水月的最终 Boss（12-25 docs/448 §17，配 --theme=deep_sea）：[招, 第几幕（3 = 重生）, 演多久]。没有招表，按名字 force_move
 const SEA := {
 	"knight_boss": [["冲锋", 0, 1.8], ["再冲锋", 2, 1.8], ["冰线", 0, 1.6], ["寒冷追击", 0, 1.8], ["长枪连刺", 0, 2.6], ["踏冰裂阵", 0, 3.4], ["断潮劈击", 0, 2.8], ["侧踏挑枪", 0, 2.2],
@@ -334,7 +342,7 @@ const SEA := {
 		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
-const AI_FINAL := ["will", "lead", "cresson", "twin", "knight"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
+const AI_FINAL := ["will", "lead", "cresson", "twin", "knight", "izumik", "ishar", "paranoia"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
 # 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
 const AI_SKIP := {"wanderer": ["雾中突袭", "漆黑长枪"]}
 const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（降下国度 / 三重闪现 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
@@ -345,7 +353,7 @@ func _ai_run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--boss="):
 			want = a.substr(7)
-	for key in AI_ORDER if want != "knight" else [want]:   # 水月的 Boss 只在点名时演
+	for key in AI_ORDER if want not in SEA_KEYS else [want]:   # 水月的 Boss 只在点名时演
 		if want != "" and key != want:
 			continue
 		await _ai_group(key)
@@ -597,7 +605,7 @@ func _ai_group(key: String) -> void:
 		g.t += DT
 		g.hp = g.max_hp
 		_lamp()
-		g.zone_r = 520.0 if SEA.has(bs[0].type) else 2400.0   # 骑士的长驱冲锋 / 绕场要真场地
+		g.zone_r = 520.0 if SEA.has(bs[0].type) or str(D.ENEMIES[bs[0].type].get("role", "")) == "boss" and bs[0].type in ["izumik", "ishar", "paranoia"] else 2400.0   # 骑士的长驱冲锋 / 绕场要真场地
 		g.zone_next_r = g.zone_r
 		g.invuln = maxf(0.0, g.invuln - DT)
 		g.hurt_flash = maxf(0.0, g.hurt_flash - DT)
@@ -822,6 +830,10 @@ func _free_acts(key: String) -> Array:
 			return ["一幕", "二幕", "三幕", "叹息段"]
 		"lead":
 			return ["一幕", "二幕", "三幕", "末段"]
+		"izumik", "path", "paranoia":
+			return ["一幕", "二幕", "三幕"]
+		"ishar":
+			return ["人形", "一幕", "二幕", "三幕"]
 	return ["一幕", "二幕"]
 
 
@@ -888,7 +900,19 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 				if "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
 					_free_fall = {"who": b.type, "t": g.t + 4.0}
 			_:
-				b["gates_passed"] = ai
+				if key in SEA_KEYS:
+					if key == "ishar" and b.phase == 1 and ai > 0:   # 0 = 人形，1–3 = 转化后三幕
+						g.bai.boss("ishar").transform_ishar(b)
+					if key == "izumik":
+						b["learn_t"] = 5.0 if ai == 0 else 0.1   # 扎根学习 20 秒太长，5 秒够看
+						b.count_end = g.t + b.learn_t
+						b.count_max = 20.0
+					var gp: int = maxi(0, ai - 1) if key == "ishar" else ai
+					b["gates_passed"] = gp
+					if gp > 0:
+						g.bai.boss(b.type).on_gate(b)
+				else:
+					b["gates_passed"] = ai
 	return 4.0
 
 

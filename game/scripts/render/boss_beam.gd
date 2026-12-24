@@ -164,24 +164,73 @@ static func _fire_lines(g, e: Dictionary) -> void:
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## 塑路者的生路（path.gd 写 e.paths）：钢蓝折线（低亮度宽线 + 亮芯）、每段末端金色路标；截断的路变暗、断口画叉
+## 塑路者的生路（path.gd 写 e.paths）：钢蓝折线（低亮度宽线 + 亮芯）、每段末端金色路标；截断的路变暗、断口画叉。
+## 路是一段段铺出去的（0.55 秒，分形从哪头来就从哪头铺），撤掉时也从那头一段段暗下去（e.paths_out）——不许整条一下出现、一下没掉
+const PATH_LAY := 0.55
+
+
 static func _paths(g, e: Dictionary) -> void:
+	for q in e.get("paths_out", []):
+		var u: float = clampf((g.t - float(q.t0)) / 0.5, 0.0, 1.0)
+		if u < 1.0:
+			_path_line(g, q.p, u, 1.0, 1.0 - u * 0.6)
 	for p in e.get("paths", []):
-		var pts: Array = p.pts
-		var cut: bool = p.cut
-		var al: float = 0.18 if cut else 0.42
-		var pa := PackedVector2Array(pts)
-		g.wcv.draw_polyline(pa, Color(0.55, 0.65, 1.0, al * 0.6), 9.0)
-		g.wcv.draw_polyline(pa, Color(0.8, 0.88, 1.0, al * 1.6), 2.0)
-		for i in range(1, pts.size()):
-			var q: Vector2 = pts[i]
-			if cut and i == int(p.get("cut_i", -1)):
-				g.wcv.draw_line(q + Vector2(-8, -8), q + Vector2(8, 8), Color(1.0, 0.85, 0.4, 0.9), 3.0)
-				g.wcv.draw_line(q + Vector2(-8, 8), q + Vector2(8, -8), Color(1.0, 0.85, 0.4, 0.9), 3.0)
-				continue
-			var c := Color(1.0, 0.82, 0.3, 0.35 if cut else 1.0)
-			g.wcv.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(7, 0), q + Vector2(0, 9), q + Vector2(-7, 0)]), c)
-			g.wcv.draw_polyline(PackedVector2Array([q + Vector2(0, -9), q + Vector2(7, 0), q + Vector2(0, 9), q + Vector2(-7, 0), q + Vector2(0, -9)]), Color(1, 1, 1, c.a), 1.5)
+		var k: float = clampf((g.t - float(p.get("born", -9.0))) / PATH_LAY, 0.0, 1.0)
+		_path_line(g, p, 0.0, 1.0 - (1.0 - k) * (1.0 - k), 1.0)
+
+
+## 画一条路露出来的那一截：u0–u1 = 沿路的比例（从分形出发的那头量）
+static func _path_line(g, p: Dictionary, u0: float, u1: float, fade: float) -> void:
+	var pts: Array = p.pts
+	var n: int = pts.size()
+	var rev: bool = p.get("inward", false)
+	var cut: bool = p.cut
+	var total := 0.0
+	for i in n - 1:
+		total += (pts[i] as Vector2).distance_to(pts[i + 1])
+	if total < 1.0:
+		return
+	var a: float = u0 * total
+	var b: float = u1 * total
+	var run := 0.0
+	var show := PackedVector2Array()
+	var marks: Array = []   # [下标, 露出来多久（像素）]
+	for s in n:
+		var i: int = n - 1 - s if rev else s
+		if s > 0:
+			var from: Vector2 = pts[i + 1 if rev else i - 1]
+			var L: float = from.distance_to(pts[i])
+			if L > 0.01 and run + L > a and run < b:
+				var q0: Vector2 = from.lerp(pts[i], clampf((a - run) / L, 0.0, 1.0))
+				var q1: Vector2 = from.lerp(pts[i], clampf((b - run) / L, 0.0, 1.0))
+				if show.is_empty():
+					show.append(q0)
+				show.append(q1)
+			run += L
+		if i > 0 and run >= a and run <= b:
+			marks.append([i, b - run if u1 < 1.0 else 99.0])
+	if show.size() < 2:
+		return
+	var al: float = (0.18 if cut else 0.42) * fade
+	g.wcv.draw_polyline(show, Color(0.55, 0.65, 1.0, al * 0.6), 9.0)
+	g.wcv.draw_polyline(show, Color(0.8, 0.88, 1.0, al * 1.6), 2.0)
+	if u1 < 1.0:   # 正铺着的那头亮一截
+		g.wcv.draw_circle(show[-1], 7.0, Color(0.75, 0.85, 1.2, 0.5))
+	for m in marks:
+		var i: int = m[0]
+		var q: Vector2 = pts[i]
+		if cut and i == int(p.get("cut_i", -1)):
+			g.wcv.draw_line(q + Vector2(-8, -8), q + Vector2(8, 8), Color(1.0, 0.85, 0.4, 0.9 * fade), 3.0)
+			g.wcv.draw_line(q + Vector2(-8, 8), q + Vector2(8, -8), Color(1.0, 0.85, 0.4, 0.9 * fade), 3.0)
+			continue
+		var z: float = clampf(float(m[1]) / 60.0, 0.0, 1.0)
+		var c := Color(1.0, 0.82, 0.3, (0.35 if cut else 1.0) * fade)
+		var dm := PackedVector2Array([q + Vector2(0, -9) * z, q + Vector2(7, 0) * z, q + Vector2(0, 9) * z, q + Vector2(-7, 0) * z])
+		if z < 0.15:
+			continue
+		g.wcv.draw_colored_polygon(dm, c)
+		dm.append(dm[0])
+		g.wcv.draw_polyline(dm, Color(1, 1, 1, c.a), 1.5)
 
 
 ## 偏执泡影「打落」读法（docs/142b §3.5）：悬浮时身下白色双描边椭圆（主控冲刺可用时加亮）；
@@ -223,15 +272,17 @@ static func _web_ground(g, e: Dictionary) -> void:
 		var o = sl.o
 		if o == null or o.dead:
 			continue
-		g.wcv.draw_line(e.pos, o.pos, Color(ISHAR_LINK.r, ISHAR_LINK.g, ISHAR_LINK.b, 0.28), 1.5)
+		var lk: float = clampf((g.t - float(o.get("web_t0", -9.0))) / 0.35, 0.0, 1.0)   # 线从海嗣那头牵到她身上
+		g.wcv.draw_line((o.pos as Vector2).lerp(e.pos, lk), o.pos, Color(ISHAR_LINK.r, ISHAR_LINK.g, ISHAR_LINK.b, 0.28), 1.5)
 		g.wcv.draw_set_transform(o.pos + Vector2(0, o.r * 0.8), 0.0, Vector2(1.0, 0.5))
-		g.wcv.draw_arc(Vector2.ZERO, o.r + 6.0, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2.0)
+		g.wcv.draw_arc(Vector2.ZERO, (o.r + 6.0) * lk, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.8 * lk), 2.0)
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var beat: float = pow(maxf(0.0, sin(g.t * 5.0)), 6.0)
 	for o in e.get("eyes", []):
 		if o.dead:
 			continue
-		g.wcv.draw_arc(o.pos, o.r + 8.0 + beat * 6.0, 0.0, TAU, 28, Color(GOLD.r, GOLD.g, GOLD.b, 0.6 + beat * 0.4), 2.5)
+		var ek: float = clampf((float(o.age) - 0.2) / 0.4, 0.0, 1.0)
+		g.wcv.draw_arc(o.pos, (o.r + 8.0 + beat * 6.0) * ek, 0.0, TAU, 28, Color(GOLD.r, GOLD.g, GOLD.b, (0.6 + beat * 0.4) * ek), 2.5)
 
 
 static func _web_top(g, e: Dictionary) -> void:
@@ -263,11 +314,13 @@ static func _izumik_ground(g, e: Dictionary) -> void:
 			continue
 		if o.get("izu_cocoon", false):
 			var left: float = clampf((float(o.cocoon_until) - g.t) / maxf(0.1, Bal.v("boss/izumik_cocoon_t", 4.0)), 0.0, 1.0)
-			g.wcv.draw_arc(o.pos, o.r + 12.0, -PI * 0.5, -PI * 0.5 + TAU * left, 32, Color(0.45, 0.95, 1.0, 0.9), 3.0)
+			var ck: float = clampf((1.0 - left) * Bal.v("boss/izumik_cocoon_t", 4.0) / 0.3, 0.0, 1.0)
+			g.wcv.draw_arc(o.pos, (o.r + 12.0) * (2.0 - ck), -PI * 0.5, -PI * 0.5 + TAU * left, 32, Color(0.45, 0.95, 1.0, 0.9 * ck), 3.0)
 			continue
-		g.wcv.draw_line(o.pos, e.pos, Color(GOLD.r, GOLD.g, GOLD.b, 0.16), 1.0)
+		var bk: float = clampf((float(o.age) - 0.2) / 0.4, 0.0, 1.0)   # 冒出来站稳了再亮圈
+		g.wcv.draw_line(o.pos, e.pos, Color(GOLD.r, GOLD.g, GOLD.b, 0.16 * bk), 1.0)
 		g.wcv.draw_set_transform(o.pos + Vector2(0, o.r * 0.8), 0.0, Vector2(1.0, 0.5))
-		g.wcv.draw_arc(Vector2.ZERO, o.r + 6.0, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 2.0)
+		g.wcv.draw_arc(Vector2.ZERO, (o.r + 6.0) * bk, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.8 * bk), 2.0)
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

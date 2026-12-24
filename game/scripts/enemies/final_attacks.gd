@@ -255,7 +255,7 @@ func update(e: Dictionary, dt: float) -> void:
 	var live: Array = []
 	for h in hazards:
 		if cancelled(h) or not g.bosses.has(h.owner):
-			if h.owner.type=="knight_boss": _pop(h)
+			_pop(h)   # Boss 换幕 / 倒下时场上还在的：照样破开、落下，不一下没掉
 			continue
 		if not is_same(h.owner, e):
 			live.append(h)
@@ -302,6 +302,11 @@ func update(e: Dictionary, dt: float) -> void:
 	hazards = live
 
 func _pop(h: Dictionary) -> void:
+	if h.get("skin", "") == "tide" and h.get("motion", "") == "wall" and not g is Dictionary:
+		var ebb: Dictionary = h.duplicate()
+		ebb.erase("owner")
+		ebb.merge({"kind": "tide_ebb", "life": 0.42, "max": 0.42, "enemy": true}, true)
+		g.fx.append(ebb)   # 浪头落回去
 	if h.owner.type=="knight_boss":
 		var tail: Dictionary = h.duplicate()
 		tail.erase("age")

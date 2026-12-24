@@ -7,6 +7,7 @@
 ## 末段 剥离本我（冬夜同时往里收）/ 重锤（五道根）/ 泯灭冲。霜息每 5 秒一次，黑雪是背景弹。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const STOP_R := 60.0
 const TIER_SH := 2   # 冰屑成组弹的档位（12-03 弹密度：中档时当量 54 / 109 掉出最终 Boss 线 → 大档）
 ## 荆棘类的招甩棘刺，霜雪类的招甩黑雪和雪球（docs/448 §13.3）
@@ -306,6 +307,7 @@ func _raise(e: Dictionary, n: int, r: float, at: Vector2) -> Array:
 	var ms: Array = summon(e, "warrior", n, r, at)
 	for m in ms:
 		m["own_rise"] = true
+		FoeRise.none(g, m)
 		e.get_or_add("rises", []).append(m.pos)
 	return ms
 

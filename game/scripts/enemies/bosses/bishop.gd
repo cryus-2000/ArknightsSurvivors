@@ -153,6 +153,8 @@ func _pillar(e: Dictionary, dir: Vector2) -> void:
 ## 二幕「换位」（docs/142b §3.8）：两体连线（双端跟随 0.6 秒后锁定，Kanpelle 靛蓝光束）+ 各自连向主控的两条线，1.0 秒同时结算；
 ## 连线结算那一刻两具互换位置（telegraph tide_link 的 swap）。读法：别站两体之间、也别站在任一体与自己的连线上，往三角外斜走，换完重新选边
 func _swap(e: Dictionary, mate: Dictionary) -> void:
+	e["dive_at"] = g.t + 1.0   # 两具各自沉下去，换到对面再冒出来（world 画，判定不变）
+	mate["dive_at"] = g.t + 1.0
 	_warn(e, "line", 1.0, {"ang": (mate.pos - e.pos).angle(), "len": e.pos.distance_to(mate.pos), "wid": 24.0, "track": 0.6, "act": "tide_link", "name": "换位",
 		"col": g.vfx.boss_color(e.type), "dmg": e.dmg * 0.47, "cancel_dead": true, "b_owner": mate, "lock": false, "swap": true, "kp": "bishop", "kp_k": 1.0, "skin": "mc_link"})
 	# 各自连向主控的线 + 穿过主控、与两体连线平行的第 4 道（10-25 加密：原三角 3 道；×0.78）

@@ -30,6 +30,7 @@ const EnemyAtlas = preload("res://scripts/render/enemy_atlas.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")   # 预警填充层（docs/101 B2，原 boss_ai.draw_warns）
 const LAMP_READ_EXT := 1.6   # 可读灯圈：余光延到灯半径的倍数，game.gd 的灯光贴图按它生成
 const TriBatch = preload("res://scripts/render/tri_batch.gd")   # 引擎同款几何的无贴图三角形批（docs/50 §13）
+const FoeRise = preload("res://scripts/render/foe_rise.gd")   # 召唤物从水里 / 雪里冒出来、收走时沉下去
 const FxDraw = preload("res://scripts/render/world_fx_draw.gd")   # g.fx 特效分派绘制（docs/286 §4 第三批从本文件拆出）
 const AuraDraw = preload("res://scripts/render/world_aura_draw.gd")   # 巢穴 / 光环 / 灯标地面层绘制（docs/286 §4 第三批拆出）
 const TellsDraw = preload("res://scripts/render/world_tells_draw.gd")   # 敌人出招前摇提示（draw_enemy_tells 一族，docs/286 §4 第三批拆出）
@@ -691,7 +692,7 @@ func _draw_ground_sprites() -> void:
 			AdvFx.draw_ground(g, f)   # 进阶收割者劈空地槽（render/adv_fx.gd）
 			continue
 		if kind != "gsprite":
-			if kind == "ice_sheet" or kind == "src_pool" or (kind == "gcrack" and f.get("ground", false)):
+			if kind == "ice_sheet" or kind == "src_pool" or kind == "foe_well" or (kind == "gcrack" and f.get("ground", false)):
 				_ground_foe.append(f)
 			elif kind == "src_tell" or kind == "src_flash" or kind == "src_shards":
 				_src_top.append(f)   # 源石晶核压在倒下的精英身上画（_draw_tells_outlines）
@@ -707,6 +708,10 @@ func _draw_ground_foe_fx(candidates: Array) -> void:
 	for f in candidates:
 		if f.kind == "ice_sheet" and f.life > 0.0 and not f.has("cr_own"):
 			_draw_ice_sheet(f)
+	for f in candidates:
+		if f.kind == "foe_well" and f.life > 0.0:
+			FoeRise.ground(self, f)
+	tb_flush()
 	for f in candidates:
 		if f.kind == "gcrack" and f.get("ground", false) and f.life > 0.0:
 			if not f.has("cd"):
@@ -1608,19 +1613,21 @@ func _draw_shadows(evr: Rect2) -> void:
 				var ep: Vector2 = e.pos
 				if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):
 					continue
-				var er: float = e.r
+				var er: float = e.r * (_sink_k(e) if e.has("sfx_sink") else 1.0)
+				if er < 2.0:
+					continue
 				var sc: Array = g.map.shadow_cell(er * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0))
 				var sz: Vector2 = sc[1]
-				g.wcv.draw_texture_rect_region(atx, Rect2((ep + Vector2(0, roundf(er * 0.8)) + doff - sz * 0.5).round(), sz), sc[0])   # 和身体同一口径取整（frame_dst.dst），走动时影子不会相对身体抖一格
+				g.wcv.draw_texture_rect_region(atx, Rect2((ep + Vector2(0, roundf(float(e.r) * 0.8)) + doff - sz * 0.5).round(), sz), sc[0])   # 和身体同一口径取整（frame_dst.dst），走动时影子不会相对身体抖一格
 			ens = []
 		for e in ens:
 			var ep: Vector2 = e.pos
 			if (not _vis_on and not evr.has_point(ep)) or (nsh and e.has("no_shadow")):
 				continue
-			var er: float = e.r
+			var er: float = e.r * (_sink_k(e) if e.has("sfx_sink") else 1.0)
 			var sc2: float = Game.PX * er / 10.0 * (1.0 - minf(e.kb.length() * 0.03, 14.0) / 40.0)
 			var size := dims * sc2
-			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, er * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
+			g.wcv.draw_texture_rect_region(stx, Rect2((ep + Vector2(0, float(e.r) * 0.8) + doff - size * Vector2(0.5, 0.5)).round(), size), src)
 	_pk("shd_enemy")
 	g.squad.draw_shadows()
 	if g.knight.alive:
@@ -2695,6 +2702,12 @@ func _mid_k(ty: String) -> float:
 var _no_flash: bool = Look.dbg("noflash") != ""
 var _act_mod := Color.WHITE   # 当前这只敌人的受光封顶缩放（Look.actor_mod；_espr 乘在本体 / 白闪上，描边不乘）
 
+## 正在冒出来 / 沉下去的那只还剩几成在地面上（影子跟着大小走）
+func _sink_k(e: Dictionary) -> float:
+	var s: float = float(e.sfx_sink)
+	return 1.0 - clampf(s, 0.0, 1.0) if s >= 0.0 else clampf((g.t + s) / 0.3, 0.0, 1.0)
+
+
 func draw_enemy(e: Dictionary) -> void:
 	if e.type == "duck":
 		g.duck.draw(e, g.wcv)   # 鸭爵：静态图 + 代码跑动（run/duck_lord.gd）
@@ -2763,6 +2776,8 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false   # OPT_DCSQ（仅 --optab 对照）：受击形变 / 托起的敌人走原路径（11-07 前的写法）
 	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
 		return false
+	if e.has("sfx_sink"):
+		return false   # 正从地里冒出来 / 往下沉（render/foe_rise）
 	if e.has("vis_act"):
 		return false   # 现形 / 复苏 / 落地变身一次性帧条在播（_vis_anim）：走原路径
 	if float(e.get("hatch_until", 0.0)) > g.t:
@@ -2792,6 +2807,8 @@ func _dc_why(e: Dictionary) -> String:
 		return "squash"
 	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
 		return "part"
+	if e.has("sfx_sink"):
+		return "sink"
 	if e.has("vis_act"):
 		return "vis"
 	if float(e.get("hatch_until", 0.0)) > g.t:
@@ -3034,6 +3051,41 @@ func _hit_white(e: Dictionary) -> Color:
 
 
 ## 贴图绘制的包装：--dccheck 比对时只记参数（含 draw_off，vfx.spr / _spr_outline 会加上它），平时直接画
+var _sunk := 0.0   # 正在画的这只有几成在水面以下（0 = 全在上面）
+
+
+## 半截在水里的：整张往下移、水面以下那几行不画（不是变透明）
+func _sunk_spr(name: String, frames: int, frame: int, pos: Vector2, sc: float, flip: bool, col: Color, anc: Vector2, sq: Vector2) -> void:
+	var tx: Texture2D
+	var src: Rect2
+	var r = atlas.reg.get(name) if atlas != null else null
+	if r != null:
+		tx = r[0]
+		src = FD.src(int(r[2]) / frames, r[3], frames, frame, r[1])
+	else:
+		tx = g.tex.get(name)
+		if tx == null:
+			return
+		src = FD.src(tx.get_width() / frames, tx.get_height(), frames, frame)
+	_sunk_blit(tx, src, pos, src.size * sc * sq, anc, flip, col)
+
+
+func _sunk_blit(tx: Texture2D, src: Rect2, pos: Vector2, size: Vector2, anc: Vector2, flip: bool, col: Color) -> void:
+	var rows: float = floorf(src.size.y * (1.0 - _sunk))
+	if rows < 1.0:
+		return
+	var px: float = size.y / src.size.y
+	src.size.y = rows
+	var rp: Vector2 = pos.round()
+	var top: float = rp.y + size.y * (1.0 - anc.y) - rows * px
+	if flip:
+		g.wcv.draw_set_transform(rp, 0.0, Vector2(-1, 1))
+		g.wcv.draw_texture_rect_region(tx, Rect2(-size.x * anc.x, top - rp.y, size.x, rows * px), src, col)
+		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		g.wcv.draw_texture_rect_region(tx, Rect2(rp.x - size.x * anc.x, top, size.x, rows * px), src, col)
+
+
 func _espr(name: String, frames: int, frame: int, pos: Vector2, sc: float, flip: bool, col: Color, anc: Vector2, sq: Vector2) -> void:
 	if _no_flash and name.ends_with("_white"):
 		return   # --lookdbg=noflash：量受击闪白对「白灰」的贡献
@@ -3043,6 +3095,9 @@ func _espr(name: String, frames: int, frame: int, pos: Vector2, sc: float, flip:
 	if _dbg_enemy:
 		col.a = 0.0   # --clutterdbg=noenemy（量测）
 	var cm: Color = col * _act_mod if name.ends_with("_white") else _rimc(col * _act_mod)
+	if _sunk > 0.0:
+		_sunk_spr(name, frames, frame, pos + g.draw_off, sc, flip, cm, anc, sq)
+		return
 	if atlas != null:
 		var r = atlas.reg.get(name)
 		if r != null:
@@ -3312,6 +3367,7 @@ func _wind_look(e: Dictionary, ed: Dictionary, sq: Vector2, col: Color) -> void:
 
 
 func _draw_enemy_full(e: Dictionary) -> void:
+	_sunk = 0.0
 	if float(e.get("hatch_until", 0.0)) > g.t:
 		return   # 注亡拟嗣落地展开中（enemies/shot_pool._brood_land）：本体由 fx_brood_land 帧条代画
 	var name: String = e.tex
@@ -3620,17 +3676,37 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		var alk: Vector2 = Pxp.air_look(g, e)   # 转平面（docs/267）：安洁莉娜托起的敌人影子随高度缩小变淡、悬停时上下浮动 1 美术像素（只画；其余 (1, 0) 原样）
 		_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
+	if e.has("dive_at"):   # 到点要换位置的（接潮换位）：快到点时先沉下去，换完再从那边冒出来（纯画面）
+		var dk: float = g.t - float(e.dive_at)
+		if dk > 0.1:
+			e.erase("dive_at")
+			e["sfx_sink"] = -g.t
+		elif dk > -0.28:
+			if not e.has("sfx_sink"):
+				FoeRise.well(g, e.pos, float(e.r), 0.0, int(e.id))
+			e["rise_cut"] = true
+			e["sfx_sink"] = clampf((dk + 0.28) / 0.24, 0.01, 1.0)
+	if e.has("sink_t") and g.t - float(e.sink_t) > 0.12:   # 水下赶路半道停了（破绽、换幕）：就地冒出来
+		e.erase("sink_t")
+		if float(e.get("sfx_sink", 0.0)) > 0.0:
+			e["sfx_sink"] = -g.t
 	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
 	if snk < 0.0:   # 负数 = −几时从黑雾里往上爬（利刃召出来的裂兽、躯壳，bosses/sami/blade.gd _rise）：0.3 秒站直
 		snk = 1.0 - clampf((g.t + snk) / 0.3, 0.0, 1.0)
+		if e.has("rise_cut"):   # 从水里站起来：先快后慢，水面以下不画（render/foe_rise）
+			snk = snk * snk
 		if snk <= 0.0:
 			e.erase("sfx_sink")
+			e.erase("rise_cut")
 	if snk > 0.0:
 		if snk >= 0.98:
 			g.draw_off = Vector2.ZERO
 			return
-		g.draw_off.y += snk * 34.0
-		col.a *= 1.0 - snk
+		if e.has("rise_cut"):
+			_sunk = snk
+		else:
+			g.draw_off.y += snk * 34.0
+			col.a *= 1.0 - snk
 	if e.has("sfx_off"):   # 主题机制要求的本体后坐 / 蓄力发抖（克雷松，themes/sami/mech/cresson_canon._feel 写，纯画面）
 		g.draw_off += e.sfx_off
 	var ssq = e.get("sfx_sq")   # 主题机制要求的本体压扁 / 下沉（萨米利刃步伐 / 出招压重心 / 落地，themes/sami/mech/mech_fx._blade_gait 写，纯画面；锚点在脚底）
@@ -3688,7 +3764,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
 	if e.has("fr_want") or e.has("fr_see"):   # fr_see = 只记下来，无敌照旧染蓝（木裂身上的裂痕，themes/sami/mech/lead_canon.gd）；fr_want = 主题要跟着这一帧画东西（克雷松的眼和金带，themes/sami/mech/cresson_canon.gd）：记下画的是哪一格、脚在哪；它自己画无敌的样子，上面也不染蓝
 		e["fr"] = [name, frame, bpos + g.draw_off, flip, sq, g.t]
-	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
+	if _sunk <= 0.0 and (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
 	var sbi: float = float(e.get("sb_ice", -1.0))
 	if (sbi > g.t or float(e.get("sb_coat", -1.0)) > g.t) and g.tex.has(name + "_white") and not e.boss:
@@ -4265,6 +4341,9 @@ func _spr_outline(name: String, frames: int, frame: int, pos: Vector2, scale: fl
 	var src := Rect2((fw + 2) * (frame % frames), 0, fw + 2, fh + 2)
 	var size := Vector2(fw, fh) * scale * sq
 	var pad := Vector2(scale, scale) * sq
+	if _sunk > 0.0:   # 描边贴图四周多一圈：左右留着，最底下那行跟着水面走
+		_sunk_blit(t, src, pos + Vector2(0, pad.y), size + pad * 2.0, (size * anchor + pad) / (size + pad * 2.0), flip, col)
+		return
 	if flip:
 		g.wcv.draw_set_transform(pos.round(), 0.0, Vector2(-1, 1))
 		g.wcv.draw_texture_rect_region(t, Rect2(-size * anchor - pad, size + pad * 2.0), src, col)

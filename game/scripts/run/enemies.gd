@@ -3,6 +3,7 @@ extends RefCounted
 ## 空间网格与索敌查询（query / nearest / arc_hit / densest_point，干员经 characters/op_api.gd 调用）。2026-09-26 从 game.gd 拆出。
 
 const D = preload("res://scripts/data.gd")
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json 数值旋钮（docs/27）
 
 const Game = preload("res://scripts/game.gd")
@@ -1033,6 +1034,7 @@ func sweep_dead(arr: Array) -> Array:
 			_slot_free.append(int(e.slot))
 			_by_id.erase(e.id)
 		if e.dead:
+			FoeRise.swept(g, e)   # 不是打死的（到时候收走、被吸收、Boss 撤离）沉下去，不凭空没掉（纯画面）
 			# 成对 Boss 互相记着对方（spawner：a.partner = b、b.partner = a），两个字典成环，死了也放不掉（docs/50 §52）。
 			# 两个都死了才拆（活着的那只复活 / 连线还要读死掉的搭档）
 			var pt = e.get("partner")

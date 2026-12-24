@@ -86,7 +86,10 @@ static func _count_ring(wv: W, e: Dictionary) -> void:
 static func _tear_zone(wv: W, e: Dictionary) -> void:
 	var g: Game = wv.g
 	var info := wv.tear_zone_info(e)
-	var r: float = info.r
+	var bk: float = wv._sink_k(e) if e.has("sfx_sink") else 1.0   # 圈跟着泪一起长出来
+	if bk <= 0.0:
+		return
+	var r: float = float(info.r) * bk
 	var c: Color = info.col
 	var pulse: float = 0.5 + 0.5 * sin(g.t * 4.0 + e.id)
 	g.wcv.draw_set_transform(e.pos, 0.0, Vector2(1.0, info.ground_scale))
@@ -94,7 +97,7 @@ static func _tear_zone(wv: W, e: Dictionary) -> void:
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 4.0)
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(c, 0.6 + 0.3 * pulse), 2.0)
 	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if info.label != "":
+	if info.label != "" and bk >= 1.0:
 		wv.wtext(e.pos + Vector2(-70, -e.r - 20), info.label, 11, c, HORIZONTAL_ALIGNMENT_CENTER, 140, 2)
 	var owner: Dictionary = info.owner
 	if not owner.is_empty() and not info.blocked:
@@ -194,6 +197,8 @@ static func _cocoon_fx(wv: W, e: Dictionary, top: Vector2, foot: Vector2) -> voi
 	var g: Game = wv.g
 	var c: Vector2 = (top + Vector2(0, 18) + foot) / 2.0
 	var rr: float = maxf(e.r * 1.2, (foot.y - top.y) * 0.6)
+	var ak: float = clampf((float(e.get("count_max", 0.0)) - float(e.cocoon_t)) / 0.4, 0.0, 1.0)   # 泡壳从她身边鼓起来，不是一下罩上
+	rr *= 0.25 + 0.75 * (1.0 - pow(1.0 - ak, 3.0))
 	var dmg: float = 1.0 - clampf(float(e.get("shell_hp", 0.0)) / maxf(1.0, float(e.get("shell_max", 1.0))), 0.0, 1.0)
 	var wob: float = 1.0 + 0.03 * sin(g.t * 3.0)
 	g.wcv.draw_circle(c, rr * wob, Color(0.75, 0.4, 1.2, 0.22))

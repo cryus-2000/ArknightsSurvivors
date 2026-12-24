@@ -149,14 +149,19 @@ static func tide_wall(g, w: Dictionary, alpha: float) -> void:
 	var length: float = float(w.len)
 	var wid: float = float(w.wid)
 	var age: float = float(w.get("age", 0.0))
+	# 从地里涌起来、最后落回去：不是一整面墙一下立在那
+	var up: float = clampf(age / 0.32, 0.0, 1.0) if not w.has("ebb") else clampf(1.0 - float(w.ebb), 0.0, 1.0)
+	up = 1.0 - (1.0 - up) * (1.0 - up)
+	wid *= 0.4 + 0.6 * up
+	alpha *= minf(1.0, up * 1.5)
 	var steps: int = clampi(int(length / 8.0), 3, 140)
 	for i in steps:
 		var u0: float = float(i) / steps
 		var u1: float = float(i + 1) / steps
 		var a: Vector2 = w.pos + d * length * u0
 		var b: Vector2 = w.pos + d * length * u1
-		var ha: float = 26.0 + sin(u0 * length * 0.045 + age * 5.0) * 6.0 + sin(u0 * length * 0.13 - age * 7.0) * 3.0
-		var hb: float = 26.0 + sin(u1 * length * 0.045 + age * 5.0) * 6.0 + sin(u1 * length * 0.13 - age * 7.0) * 3.0
+		var ha: float = (26.0 + sin(u0 * length * 0.045 + age * 5.0) * 6.0 + sin(u0 * length * 0.13 - age * 7.0) * 3.0) * up
+		var hb: float = (26.0 + sin(u1 * length * 0.045 + age * 5.0) * 6.0 + sin(u1 * length * 0.13 - age * 7.0) * 3.0) * up
 		r.tb_quad(a - v * wid * 3.0, b - v * wid * 3.0, b - v * wid, a - v * wid, Color(SEA.r, SEA.g, SEA.b, 0.16 * alpha))
 		r.tb_quad(a - v * wid, b - v * wid, b + v * wid, a + v * wid, Color(DEEP.r, DEEP.g, DEEP.b, 0.8 * alpha))
 		var fa: Vector2 = a + v * wid

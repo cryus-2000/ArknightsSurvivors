@@ -12,6 +12,7 @@
 ##   连携攻势（docs/170，10-27）：每幕两组有限连段轮流 + 本作弹幕图案，在 paranoia_combos.gd；boss/paranoia_combos 0 = 回到下面的独立轮换
 extends "res://scripts/enemies/bosses/boss_base.gd"
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const COL := Color(0.9, 0.4, 1.0)
 const BossBeam = preload("res://scripts/render/boss_beam.gd")
 const MOVES := ["叠影", "凝视", "泡影环", "呼号"]
@@ -165,6 +166,9 @@ func _howl(e: Dictionary, dir: Vector2) -> void:
 func _paranoia_p2(e: Dictionary) -> void:
 	if e.phase == 2:
 		return
+	FoeRise.gone(g, e, 1.3)   # 摔进水里，再以落地的样子站起来：换贴图不能一帧换掉
+	e.erase("gone_fx")
+	FoeRise.up(g, e, 0.2)
 	e.phase = 2
 	e.range = 400.0
 	e.weak = "物理"
@@ -277,13 +281,22 @@ func _decoy_make(e: Dictionary, k: int) -> Dictionary:
 	o.decoy_of = e
 	o.no_shadow = true
 	o["dcs"] = true   # 不走画法缓存（world._dc_ok）
+	FoeRise.none(g, o)
+	o["sfx_sink"] = -g.t   # 从她身上分出来：淡入，不走水坑
 	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 1.6, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
 	return o
+
+
+## 幻影没了：泡影破开
+func _decoy_burst(o: Dictionary) -> void:
+	o["gone_fx"] = true
+	g.fx.append({"kind": "bubble_pop", "pos": o.pos, "r": float(o.r) * 1.3, "life": 0.48, "max": 0.48, "ang": 0.0, "enemy": true})
 
 
 func _decoy_pop(e: Dictionary, sl: Dictionary, dashed: bool) -> void:
 	var o: Dictionary = sl.o
 	o.dead = true
+	_decoy_burst(o)
 	sl.o = null
 	sl.next = g.t + Bal.v("boss/paranoia_decoy_respawn", 6.0)
 	g.fx.append({"kind": "ring", "pos": o.pos, "r": o.r * 2.0, "life": 0.45, "max": 0.45, "col": COL, "enemy": true})
@@ -434,6 +447,7 @@ func on_kill(e: Dictionary) -> void:
 	for sl in e.get("decoys", []):
 		if sl.o != null and not sl.o.dead:
 			sl.o.dead = true
+			_decoy_burst(sl.o)
 	g.remove_meta("boss_decoys")
 	g.stats.remove_source("paranoia_aura")
 	g.sync_stats()

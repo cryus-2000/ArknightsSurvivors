@@ -1256,6 +1256,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	if e.dead:
 		return
 	e.dead = true
+	e["killed"] = true   # 打死的有倒下 / 碎开的画面；别的原因没了的走 render/foe_rise 沉下去
 	if barren:
 		g.spawner.barren_killed += 1
 	if e.has("cc_gof"):

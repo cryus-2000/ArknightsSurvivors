@@ -3,6 +3,7 @@
 ## 有名字的 Boss 招式占「招式令牌」仍由 boss_ai 管（warn 里调 g.bai.claim_token）。填充层绘制在 render/telegraph_draw.gd，轮廓在 world.draw_warn_outlines
 extends RefCounted
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const KP_LIFE := 0.25   # Boss 激光画面总长（秒）：判定在结算那一刻已结束，画面 ≤ 0.25 秒收完（用户 10-26「打完之后消失的很慢」；原 Kanpelle 0.42、缺图光束 0.4–0.55）
@@ -390,6 +391,9 @@ func _resolve(w: Dictionary) -> void:
 				var tmp: Vector2 = e.pos
 				e.pos = sw.pos
 				sw.pos = tmp
+				for o in [e, sw]:
+					o.erase("dive_at")
+					FoeRise.up(g, o)
 				g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.2, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
 				g.fx.append({"kind": "ring", "pos": sw.pos, "r": sw.r * 2.2, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
 				Sfx.play("tentacle", -4.0, 0.7)
@@ -618,6 +622,7 @@ func _resolve(w: Dictionary) -> void:
 						g.vfx.add_alert(l.pos + Vector2(0, -40), "灯柱熄灭", Color(0.7, 0.75, 0.9), 15)
 						l.out = true
 						l.lit = false
+						l.ring1 = g.t   # 光圈收回灯脚下
 						break
 			if g.invuln <= 0.0 and not safe:
 				g.combat.enemy_hit(w.dmg, {"boss": true, "src_type": e.type}, false, true, ["远程", "法术"], "boss_" + e.type)
@@ -681,5 +686,6 @@ func _spawn_after(e: Dictionary, w: Dictionary, dv: Vector2) -> void:
 	e["spawned_after"] = lst
 	if g.vfx.fx_sprite("fx_path_fractal_rise", at, g.PX, 0.0, false, true):
 		g.fx[g.fx.size() - 1]["enemy"] = true
+		o["sfx_sink"] = -(g.t + maxf(0.0, float(g.fx[-1].max) - 0.25))   # 从劈痕里长出来的帧条放到快完，本体才接上
 	else:
 		g.fx.append({"kind": "ring", "pos": at, "r": 26.0, "life": 0.35, "max": 0.35, "col": w.col, "enemy": true})

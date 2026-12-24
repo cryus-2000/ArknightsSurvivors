@@ -12,6 +12,7 @@
 ## 躲招：冲撞（② 直线；队长靠近某条路线时顺着那条路冲——截路就是跑进冲撞道）/ 震地（① 落点圈）/ 订正（④ 断口刃环，二幕）
 extends "res://scripts/enemies/bosses/boss_base.gd"
 
+const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const MC = preload("res://scripts/enemies/mid_cards.gd")
 const MOVES := ["冲撞", "震地", "订正", "探路分形", "错误路线", "回流", "定向演化"]
 const TINT2 := Color(0.86, 0.95, 1.16)   # 第二幕常驻钢蓝亮边（docs/95 §5.2）
@@ -359,6 +360,7 @@ func _paths_step(e: Dictionary, dt: float, p2: bool) -> void:
 	var paths: Array = e.get("paths", [])
 	var want: int = 2 if p2 else 1
 	# 铺新路：没断的路少于 want 条、冷却到了
+	e.paths_out = e.get("paths_out", []).filter(func(q): return g.t - float(q.t0) < 0.6)
 	var live: int = paths.filter(func(p): return not p.cut).size()
 	if live < want and g.t >= float(e.get("path_next", 0.0)):
 		paths.append(_new_path(e, p2))
@@ -375,6 +377,7 @@ func _paths_step(e: Dictionary, dt: float, p2: bool) -> void:
 		if p.cut and p2 and float(p.get("reroute_at", INF)) <= g.t:
 			p.reroute_at = INF
 			var np: Dictionary = _new_path(e, true)
+			_path_out(e, p)
 			p.pts = np.pts
 			p.cut = false
 			p.cut_i = -1
@@ -421,6 +424,9 @@ func _paths_step(e: Dictionary, dt: float, p2: bool) -> void:
 			keep.append(f)
 		p.frs = keep
 	# 旧路（一幕没断、存在超过 path_life 秒）撤掉
+	for p in paths:
+		if not p.cut and g.t - float(p.born) >= Bal.v("boss/path_life", 16.0):
+			_path_out(e, p)
 	paths = paths.filter(func(p): return p.cut and p2 or g.t - float(p.born) < Bal.v("boss/path_life", 16.0) or p.cut)
 	e.paths = paths
 	# 迷路：有过路、全部截断
@@ -496,7 +502,16 @@ func _lost(e: Dictionary) -> void:
 	e.path_next = g.t + Bal.v("boss/path_lost", 3.0) + 0.5
 
 
+## 撤掉的路从走过的那头起一段段暗下去（只画，render/boss_beam._paths；0.6 秒）
+func _path_out(e: Dictionary, p: Dictionary) -> void:
+	var l: Array = e.get("paths_out", [])
+	l.append({"p": {"pts": (p.pts as Array).duplicate(), "cut": p.cut, "cut_i": p.cut_i, "inward": p.inward, "born": -9.0}, "t0": g.t})
+	e.paths_out = l
+
+
 func _clear_paths(e: Dictionary) -> void:
+	for p in e.get("paths", []):
+		_path_out(e, p)
 	e.paths = []
 
 

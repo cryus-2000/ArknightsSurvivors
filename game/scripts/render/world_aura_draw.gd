@@ -139,23 +139,45 @@ static func _izu_lamps(wv: W, e: Dictionary) -> void:
 	for w in g.warns:
 		if not w.done and w.get("act", "") == "izu_wave":
 			waving = true
+	var lout = e.get("lamps_out")
+	if lout is Dictionary:   # 换幕时撤掉的旧灯：光圈收回去、灯沉进水里
+		var lk: float = 1.0 - (g.t - float(lout.t0)) / 0.45
+		if lk <= 0.0:
+			e.erase("lamps_out")
+		else:
+			for lp in lout.l:
+				if lp.get("lit", false):
+					g.wcv.draw_set_transform(lp.pos, 0.0, Vector2(1.0, wv.ground_y()))
+					g.wcv.draw_arc(Vector2.ZERO, lr * lk * lk, 0.0, TAU, 56, Color(1.8, 1.4, 0.6, 0.55 * lk), 2.0)
+					g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				if g.tex.get("prop_lamp_post") != null:
+					g.vfx.spr("prop_lamp_post", 3, 0, (lp.pos as Vector2) + Vector2(0, 30.0 * (1.0 - lk)), wv._hpx("prop_lamp_post"), false, Color(1, 1, 1, lk), Vector2(0.5, 30.0 / 32.0))
 	for lp in e.lamps:
 		var p: Vector2 = lp.get("pos", Vector2.ZERO)
+		var bk: float = clampf((g.t - float(lp.get("born", -9.0)) - 0.1) / 0.35, 0.0, 1.0)   # 灯从水里升上来
+		if bk <= 0.0:
+			continue
+		bk = 1.0 - (1.0 - bk) * (1.0 - bk)
+		var rk: float = clampf((g.t - float(lp.get("ring0", -9.0))) / 0.4, 0.0, 1.0)   # 光圈从灯脚下铺开
+		rk = 1.0 - pow(1.0 - rk, 3.0)
 		var lit: bool = lp.get("lit", false)
 		var pulse: float = 0.5 + 0.5 * sin(g.t * (10.0 if waving else 3.0))
 		g.wcv.draw_set_transform(p, 0.0, Vector2(1.0, wv.ground_y()))
 		if lit:
-			g.wcv.draw_circle(Vector2.ZERO, lr, Color(1.0, 0.8, 0.4, LateRead2.fill_a((0.12 + 0.08 * pulse) if waving else 0.08)))   # docs/251 V9：填充封顶 0.04（地波蓄力时边本来就加粗脉动）
-			g.wcv.draw_arc(Vector2.ZERO, lr, 0.0, TAU, 56, Color(1.8, 1.4, 0.6, 0.6 + 0.35 * pulse if waving else 0.55), 3.0 if waving else 2.0)
+			g.wcv.draw_circle(Vector2.ZERO, lr * rk, Color(1.0, 0.8, 0.4, LateRead2.fill_a((0.12 + 0.08 * pulse) if waving else 0.08)))   # docs/251 V9：填充封顶 0.04（地波蓄力时边本来就加粗脉动）
+			g.wcv.draw_arc(Vector2.ZERO, lr * rk, 0.0, TAU, 56, Color(1.8, 1.4, 0.6, 0.6 + 0.35 * pulse if waving else 0.55), 3.0 if waving else 2.0)
 		else:
-			g.wcv.draw_arc(Vector2.ZERO, 40.0, 0.0, TAU, 32, Color(1.0, 0.8, 0.45, 0.35), 1.5)
+			g.wcv.draw_arc(Vector2.ZERO, 40.0 * rk, 0.0, TAU, 32, Color(1.0, 0.8, 0.45, 0.35 * rk), 1.5)
+			var ck: float = 1.0 - (g.t - float(lp.get("ring1", -9.0))) / 0.4
+			if ck > 0.0:
+				g.wcv.draw_arc(Vector2.ZERO, maxf(2.0, lr * ck * ck), 0.0, TAU, 56, Color(1.8, 1.4, 0.6, 0.55 * ck), 2.0)
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if not lit and float(lp.get("prog", 0.0)) > 0.0:
 			wv._ground_ring(p + Vector2(0, 2), 40.0, clampf(float(lp.prog), 0.0, 1.0), Color(1.6, 1.3, 0.6))
 		# 石灯本体：Codex v14 prop_lamp_post（20×32，f0 熄灭、f1–f2 点亮循环，脚底第 29 行）；缺图时退回程序拼图
 		if g.tex.get("prop_lamp_post") != null:
-			g.vfx.spr("prop_lamp_post", 3, (1 + int(g.t * 4.0) % 2) if lit else 0, p, wv._hpx("prop_lamp_post"), false, Color.WHITE, Vector2(0.5, 30.0 / 32.0))
-			if lit:
+			g.vfx.spr("prop_lamp_post", 3, (1 + int(g.t * 4.0) % 2) if lit else 0, p + Vector2(0, 30.0 * (1.0 - bk)), wv._hpx("prop_lamp_post"), false, Color(1, 1, 1, bk), Vector2(0.5, 30.0 / 32.0))
+			if lit and bk >= 1.0:
 				g.wcv.draw_circle(p + Vector2(0, -40), 14.0 + 3.0 * pulse, Color(1.8, 1.4, 0.7, 0.25))
 				wv.wtext(p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
 			continue
