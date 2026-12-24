@@ -680,7 +680,7 @@ func ground(fx, w, center: Vector2, now: float) -> void:
 	hit.splats_draw(w, now)
 	_standing(false, center, now)
 	_arm(fx, false, now)
-	ride.ground(self, w, now)
+	ride.ground(self, fx, w, now)
 	if not ghosts.is_empty():
 		var left: Array = []
 		for q in ghosts:

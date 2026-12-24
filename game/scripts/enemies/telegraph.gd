@@ -595,7 +595,9 @@ func _resolve(w: Dictionary) -> void:
 			Sfx.play("swing", -4.0, 0.5)
 		"stab":
 			e.kb = dv * w.get("spd", 800.0)
-			e.dash_decel = 900.0
+			e.dash_decel = float(w.get("dash_decel", 900.0))
+			if float(w.get("dash_run", 0.0)) > 0.0:
+				e["dash_run"] = float(w.dash_run)   # 先不减速冲这么远，再照 dash_decel 刹住（双王骑着冲，twin._gallop）；别的突刺没有这一项，一出手就开始减速
 			e.kb_self = true
 			e.dash_dir = dv
 			e.dash_t = 0.2

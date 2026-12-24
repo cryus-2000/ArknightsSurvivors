@@ -252,11 +252,55 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	check((e.pos as Vector2).distance_to(p0) < 1.0, "%s：骑着举动作时滑了 %.0f px" % [who, (e.pos as Vector2).distance_to(p0)])
 	_step(1.6)
 	check((e.pos as Vector2).distance_to(p0) > 40.0, "%s：动作放完接着走（走了 %.0f px）" % [who, (e.pos as Vector2).distance_to(p0)])
+	_mounted_dash(sc, e, who, ride)
 	var r1: float = e.r
 	e.hp = 1.0
 	g.combat.last_hold_end(e)
 	check(bool(e.dead) and str(e.tex) == "e_sami_" + who and str(ride.going.get("who", "")) == who, "%s：再倒下换回步行、坐骑跑开（%s）" % [who, str(e.tex)])
 	print("%s 骑上去：受击半径 %.0f → %.0f" % [who, r0, r1])
+
+
+## 骑着冲出去：哈兰一路全速、最后一小段才刹，停在预警画到的地方（原来一出手就减速，滑一秒多）；狮子扑出去画面上飞过去
+func _mounted_dash(sc, e: Dictionary, who: String, ride) -> void:
+	g.warns.clear()
+	ride.stamps.clear()
+	e.pos = sc.center(e) + Vector2(-240.0, 0.0)
+	e.hold_pos = e.pos
+	g.ppos = e.pos + Vector2(430.0, 60.0)
+	if who == "khan":
+		sc._vee(e, "")
+	else:
+		sc._leap(e, "")
+	var w: Dictionary = g.warns.filter(func(x): return is_same(x.owner, e))[0]
+	var n := 0
+	while not w.done and n < 120:
+		_step(DT)
+		n += 1
+	var a: Vector2 = w.pos
+	if who != "khan":
+		var far: float = (g.world._eoff(e) as Vector2).length()
+		check((e.pos as Vector2).distance_to(a) > 380.0 and far > 300.0 and not (ride.stamps as Array).is_empty(), "狮子扑出去：判定到了落点，画面还在路上（扑了 %.0f px，还差 %.0f）" % [(e.pos as Vector2).distance_to(a), far])
+		check(absf(sc.LEAP_FLY - ride.FLY) < 0.001, "两边写的飞行时间一样")
+		check(e.has("no_shadow"), "飞着的时候公共那片影子先不画")
+		_step(0.15)
+		ride.settle(g.t)
+		check((g.world._eoff(e) as Vector2).length() < 6.0 and not e.has("no_shadow") and (ride.land as Dictionary).is_empty(), "0.15 秒后画面也到了，影子还回来")
+		return
+	check(not (ride.rush as Dictionary).is_empty(), "哈兰冲出去那一刻身边带起风和沙")
+	var want: float = float(w.len) - float(e.r)
+	var half := 0.0
+	n = 0
+	while e.get("kb_self", false) and n < 120:
+		if half == 0.0 and (e.pos as Vector2).distance_to(a) > want * 0.5:
+			half = (e.kb as Vector2).length()
+		_step(DT)
+		n += 1
+	var got: float = (e.pos as Vector2).distance_to(a)
+	check(absf(got - want) < 14.0, "哈兰骑着冲了 %.0f px，预警画到 %.0f" % [got, want])
+	check(is_equal_approx(half, sc.GAL_V), "冲到一半还是全速（%.0f）" % half)
+	check(absf(float(n) * DT - sc._gal_t(want, float(w.dash_run))) < 0.05, "哈兰冲了 %.2f 秒，算出来 %.2f" % [float(n) * DT, sc._gal_t(want, float(w.dash_run))])
+	check(not e.has("dash_run"), "停下来以后不留着没跑完的路")
+	print("哈兰骑着冲：%.0f px / %.2f 秒" % [got, float(n) * DT])
 
 
 ## 拖圈逐帧走一遍（真的 _start_ult / _tick_ult，60 帧）：追踪段队长站着不动 → 锁定时圈心就在脚下（最坏站位）；锁定 0.1 秒后才起步，

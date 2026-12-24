@@ -72,8 +72,12 @@ const FORM_HP := 0.4       # 骑上去时血补到自己最大生命的这么多
 const FORM_TAKEN := 0.7    # 骑着的受伤倍率（boss/twin_form_taken）：用户 11-20 定的数，原作「决胜」也是防御、法抗大涨。旋钮关着照旧用 enemies.json 的 decisive.taken（1.0，11-26 为缩短这一段改的）
 const SWEEP_2ND := 0.1     # 鞭扫：正手扫完多久亮反手
 const TIP_2ND := 0.55      # 鞭梢两下隔多久
-const SKY_2ND := 0.9       # 天途：第一趟冲出去多久后拨马回身（这时刚好刹住）
+const SKY_2ND := 0.9       # 天途：第一趟冲出去多久后拨马回身（0.52 秒刹住，喘口气再起手）
+const GAL_V := 1100.0      # 骑着冲的全速：和四骑亲随一样快，五骑一起到
+const GAL_BR := 90.0       # 最后这么远才刹，前面一路不减速
+const REIN_T := 0.24       # 刹住、收势那两格一共多久（charge_end 末两格）
 const LEAP_2ND := 0.45     # 瞬身：落地多久后再扑
+const LEAP_FLY := 0.12     # 骑着扑过去，画面上飞多久才落地（同 twin_ride.FLY；判定和位置照旧结算那一刻就到）
 const BACK_AT := 3.0       # 历盘：起手多久后开始倒放（0.6 秒后弹转头；这时六层都放出来了，头一层还没到寿命）
 const FREE_GAP := 0.8      # 三幕另一位蓄大招时自己出招，两招之间空多久
 const PAIR_GAP := 11.0     # 三幕合招隔多久
@@ -312,12 +316,12 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		c.turn_t = g.t + (1.4 if int(c.phase) >= 2 else 1.8) * float(e.get("cd_k", 1.0))   # 12-22 D1：二重奏换手间隔也乘 cd_k
 	if _khan(e) and role != "support" and dist > 380.0 and g.t >= float(e.get("ride_t", 0.0)) and not (_riding(e) and g.t < float(e.get("busy_t", 0.0))):
 		e.ride_t = g.t + (5.0 if _riding(e) else 7.0)
+		var w := w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.16, "fit_len": true})   # 纵马（不算招）；锁定 0.54 ≥ (34 + 12) ÷ 105 + 0.1 = 0.538（12-22 四次复核：追踪 0.2 → 0.16）
 		if _riding(e):
 			e.busy_t = g.t + 1.6
-			pose(e, 0.7, "charge", {"hold": 0.75, "fx": g.ppos.x - e.pos.x})
+			_gallop(e, w)
 		elif _acts():
 			pose(e, 0.7, "command", {"hold": 0.35, "fx": g.ppos.x - e.pos.x})
-		w_stab(e, (g.ppos - e.pos).angle(), 460.0, 34.0, 0.7, 0.10, "", {"track": 0.16, "fit_len": true})   # 纵马（不算招）；锁定 0.54 ≥ (34 + 12) ÷ 105 + 0.1 = 0.538（12-22 四次复核：追踪 0.2 → 0.16）
 
 
 ## ---- 开场：两王从营地冲到场中撞一次，各退回（3 秒，不出招）
@@ -1500,7 +1504,7 @@ func _vee(e: Dictionary, nm: String) -> void:
 		for k in 2:
 			var w := w_line(e, a + s * (0.35 + 0.15 * k), 480.0, 24.0, 0.8, 0.14, "", {"lock": false, "mv": "天途"})
 			w.pos = e.pos + Vector2.from_angle(a + s * PI * 0.5) * 60.0 * (k + 1)
-			if fxm == null or not fxm.cav_go(w, 1 - k if s < 0.0 else 2 + k, 0.0, 1100.0):   # 骑兵样张：蹲在两翼，和可汗同时起跑、并排冲（他自己约 970 起步）
+			if fxm == null or not fxm.cav_go(w, 1 - k if s < 0.0 else 2 + k, 0.0, 1100.0):   # 骑兵样张：蹲在两翼，和可汗同时起跑、并排冲（他步行时约 970 起步，骑着同样 1100）
 				w.cb = func(ww): _fx("rider", ww.pos, float(ww.ang), 480.0)
 			else:
 				cav = true
@@ -1511,14 +1515,35 @@ func _vee(e: Dictionary, nm: String) -> void:
 						cb0.call(ww)
 					_sky_spill(e, ww, s, sn)
 	if _riding(e):
-		pose(e, 0.8, "charge", {"hold": 0.85, "fx": cos(a)})
-		w0.cb = func(ww):
-			var v0: float = sqrt(1800.0 * (520.0 - float(e.r)))   # 起步速度，每秒减 900（telegraph 的 fit_len）
-			_line_spill(e, "天途", ww.pos, float(ww.ang), 520.0, func(d): return 0.06 + (v0 - sqrt(maxf(0.0, v0 * v0 - 1800.0 * d))) / 900.0)
+		_gallop(e, w0, func(ww):
+			_line_spill(e, "天途", ww.pos, float(ww.ang), 520.0, func(d): return 0.06 + _gal_t(d, float(ww.dash_run)))
 			if nm != "":
-				later(e, SKY_2ND, func(): _vee(e, ""))
+				later(e, SKY_2ND, func(): _vee(e, "")))
 		return
 	pose(e, 0.8, "command" if cav else _act("command"), {"hold": 0.5, "fx": cos(a)})   # 举刀，挥平，端着刀和片影一起冲
+
+
+## 骑着冲出去：一路全速，最后 GAL_BR 才刹住（步行的突刺一出手就在减速，放在马上像在滑）。冲到哪、判定、预警都不变；after = 结算时还要做的
+func _gallop(e: Dictionary, w: Dictionary, after := Callable()) -> void:
+	var run: float = maxf(0.0, float(w.len) - float(e.r) - GAL_BR)
+	w.spd = GAL_V
+	w["dash_run"] = run
+	w["dash_decel"] = GAL_V * GAL_V / (2.0 * GAL_BR)
+	pose(e, float(w.dur), "charge", {"hold": run / GAL_V, "fx": cos(float(w.ang))})
+	w.cb = func(ww):
+		e["plant_t"] = g.t + run / GAL_V + REIN_T   # 冲着、刹着的时候不另外走路：不然冲过头三十来像素
+		var fxm = g.mech("fx")
+		if fxm != null:
+			fxm.canon.ride.charge(fxm.canon, e, _soles(e), float(ww.ang), GAL_V, run, GAL_BR)
+		if after.is_valid():
+			after.call(ww)
+
+
+## 骑着冲，冲到 d 远要多久；run = 前面不减速的那一段
+func _gal_t(d: float, run: float) -> float:
+	if d <= run:
+		return d / GAL_V
+	return (run + 2.0 * GAL_BR * (1.0 - sqrt(maxf(0.0, 1.0 - (d - run) / GAL_BR)))) / GAL_V
 
 
 ## ---- 路加的招
@@ -1598,14 +1623,19 @@ func _leap(e: Dictionary, nm: String) -> Dictionary:
 	pose(e, 0.8, _act("blink_out"), {"fx": cos(a)})
 	w.cb = func(ww):
 		if _acts():
-			pose(e, 0.0, "blink_in", {"fx": cos(float(ww.ang))})
-		_fx("flash", from, float(ww.ang), 0.8)
+			pose(e, LEAP_FLY if _riding(e) else 0.0, "blink_in", {"fx": cos(float(ww.ang))})
+		if not _riding(e):   # 骑着是狮子扑出去，不是一闪
+			_fx("flash", from, float(ww.ang), 0.8)
 		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 80.0)   # 离圈边 ≥80（12-22 三次复核 M3：原 60）
 		if _riding(e) and e.has("trail"):
 			e["trail0"] = e.trail   # 头一次的沙痕还没平，另放一处
 		e["trail"] = {"a": from, "b": to, "until": g.t + 2.0}
+		var s0: Vector2 = _soles(e)
 		e.pos = to
 		e.hold_pos = to
+		if _riding(e) and g.mech("fx") != null:
+			var cn = g.mech("fx").canon
+			cn.ride.leap(cn, e, s0, _soles(e))
 		if spill_x(e) > 0.0 and _form() and _stage(e) >= 2:
 			if nm != "":   # 连扑的第二次从头一次的落点起跳，那里已经有两簇了
 				_blink_spill(e, from, float(ww.ang) + PI)
