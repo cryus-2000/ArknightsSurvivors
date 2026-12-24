@@ -4962,8 +4962,11 @@ func _fin_ground(w, cv, now: float) -> void:
 					# 流沙河：两王之间一条弯曲沙河（流动的沙纹贴图 + 往下游走的沙粒）
 					var al3: float = clampf((now - (float(rv2.t0) - 1.0)) / 0.6, 0.0, 1.0) * clampf((float(rv2.until) + 0.5 - now) / 0.5, 0.0, 1.0)
 					var pts3: Array = rv2.pts
-					for i in pts3.size() - 1:
-						_band_tex(cv, sand_band, pts3[i], pts3[i + 1], 50.0, 0.8 * al3)
+					if canon.on():
+						canon.river(cv, rv2, al3, now)
+					else:
+						for i in pts3.size() - 1:
+							_band_tex(cv, sand_band, pts3[i], pts3[i + 1], 50.0, 0.8 * al3)
 					if rng.randf() < 0.9 * al3:
 						var si: int = rng.randi() % (pts3.size() - 1)
 						var dd: Vector2 = ((pts3[si + 1] as Vector2) - (pts3[si] as Vector2))
@@ -4974,6 +4977,9 @@ func _fin_ground(w, cv, now: float) -> void:
 				continue
 			# 瞬身沙痕：下陷的暗沙带 + 两侧翻起的沙唇
 			var al4: float = clampf((float(tr.until) - now) / 0.4, 0.0, 1.0)
+			if canon.on():
+				canon.trail(self, cv, trk, tr, al4)
+				continue
 			_band_tex(cv, sand_band, tr.a, tr.b, 26.0, 0.9 * al4)
 			var dv: Vector2 = ((tr.b as Vector2) - (tr.a as Vector2))
 			var L4: float = dv.length()

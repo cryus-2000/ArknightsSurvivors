@@ -82,6 +82,8 @@ var _band: Texture2D
 
 var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 / "lion" 金沙 → 六张
 
+var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 沙包 [位置, 大小], 全长]
+
 var _last := {}            # 两位都倒下以后接着画营旗和插地的兵器用：{c 场心, f 先倒的那位, t 最后一次有人活着}
 
 const LINGER := 8.0        # 最后一位倒下后还画几秒：击破演出不到 3 秒，不让旗和兵器在那一帧凭空没掉
@@ -125,15 +127,131 @@ func _gust(w: int, sd: int, lo: Color, hi: Color) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
-## 只有一张图、一个朝向时，预审两次都读成「同一块贴图等距排一圈」
-func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool) -> void:
+func _gust_set(gold: bool) -> Array:
 	var key: String = "lion" if gold else "khan"
 	if not _gusts.has(key):
 		var lo: Color = Color(0.7, 0.5, 0.18) if gold else Color(0.34, 0.07, 0.05)
 		var hi: Color = Color(0.98, 0.82, 0.4) if gold else Color(0.07, 0.045, 0.055)
 		_gusts[key] = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, lo, hi))
-	var T: Array = _gusts[key]
+	return _gusts[key]
+
+
+## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻，盖满判定半宽 hw。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
+## 每条只排一次，之后整片交给画布。sz = 用哪一档沙团（0 小 / 1 中 / 2 大）；step = 沿路隔沙团的几成放下一团；gap > 0 时两边再散几个沙包，疏密不等
+func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float, gap := 0.0) -> Array:
+	if beds.has(key) and beds[key][0] == tag:
+		return beds[key]
+	var T: Array = _gust_set(true).slice(sz * 2, sz * 2 + 2)
+	var ts: Vector2 = T[0].get_size() * PX
+	var lay: Array = T.map(func(t): return [PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), t])
+	var dunes: Array = []
+	var sd: int = int(tag * 1000.0)
+	var i := 0
+	var s := 0.0
+	var next := [gap * 0.3, gap * 0.7]
+	var len0 := 0.0
+	for k in pts.size() - 1:
+		var a: Vector2 = pts[k]
+		var L: float = a.distance_to(pts[k + 1])
+		if L < 1.0:
+			continue
+		var d: Vector2 = ((pts[k + 1] as Vector2) - a) / L
+		var n: Vector2 = d.orthogonal()
+		var room: float = maxf(4.0, hw - 0.36 * (ts * n).length())   # 沙团扁：路横着走时上下错开得多，竖着走时左右错开得少
+		while s < L:
+			var h: int = absi(hash(Vector2i(sd, i)))
+			var side: float = room * (float(h % 97) / 48.0 - 1.0)
+			var tl: Vector2 = ((a + d * s + n * side - ts * 0.5) / PX).floor() * PX
+			var q: Array = lay[(h >> 5) % 2]
+			var b: int = q[0].size()
+			var u0: float = float((h >> 8) & 1)
+			var v0: float = float((h >> 9) & 1)
+			q[0].append_array([tl, tl + Vector2(ts.x, 0), tl + ts, tl + Vector2(0, ts.y)])
+			q[1].append_array([Vector2(u0, v0), Vector2(1.0 - u0, v0), Vector2(1.0 - u0, 1.0 - v0), Vector2(u0, 1.0 - v0)])
+			q[2].append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+			s += (ts * d).length() * step * (0.7 + 0.6 * float((h >> 11) % 83) / 83.0)
+			i += 1
+		s -= L
+		for j in 2:
+			while gap > 0.0 and float(next[j]) < len0 + L:
+				var h2: int = absi(hash(Vector2i(sd + 7 + j, int(next[j]))))
+				dunes.append([(a + d * (float(next[j]) - len0) + n * (hw + 5.0 * (float(h2 % 89) / 44.0 - 1.0)) * (1.0 if j == 0 else -1.0)).snapped(Vector2(PX, PX)), 3.5 + 4.0 * float((h2 >> 7) % 71) / 71.0])
+				next[j] = float(next[j]) + gap * (0.45 + 1.4 * float((h2 >> 13) % 79) / 79.0)
+		len0 += L
+	beds[key] = [tag, lay, dunes, len0]
+	return beds[key]
+
+
+func _bed_draw(cv, b: Array, col: Color) -> void:
+	for q in b[1]:
+		if not q[0].is_empty():
+			RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), q[2], q[0], PackedColorArray([col]), q[1], PackedInt32Array(), PackedFloat32Array(), q[3].get_rid())
+
+
+## 流沙河：暗沙的河床，中间一道亮沙，上面的沙纹顺着弯往下漂（长短不一，头尾渐隐）。往哪边漂就往哪边推
+func river(cv, rv: Dictionary, al: float, now: float) -> void:
+	var b: Array = _bed("river", float(rv.t0), rv.pts, 50.0, 2, 0.15)
+	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al))   # 乘在金沙上，调回场地的沙色
+	_bed_draw(cv, _bed("river2", float(rv.t0), rv.pts, 26.0, 1, 0.23), Color(0.95, 1.0, 1.6, 0.42 * al))
+	var L: float = maxf(120.0, float(b[3]))
+	if b.size() == 4:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
+		b.append(range(clampi(int(L / 50.0), 5, 14)).map(func(i):
+			var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0), 500 + i)))
+			var f2: float = float((h >> 8) % 89) / 89.0
+			return [float(h % 97) / 97.0, (28.0 + 44.0 * f2) / L, (70.0 + 50.0 * f2) / L, 56.0 * (float((h >> 15) % 83) / 82.0 - 0.5), Color(0.93, 0.83, 0.62, 0.85) if h % 3 > 0 else Color(0.36, 0.26, 0.16, 0.7)]))
+	var p0: Vector2 = rv.pts[0]
+	var ax: Vector2 = (rv.pts[-1] as Vector2) - p0
+	var n: Vector2 = ax.orthogonal().normalized()
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	for q in b[4]:
+		var du: float = q[1]
+		var u: float = fposmod(q[0] + (now - float(rv.t0)) * q[2], 1.0) * (1.0 + du) - du
+		var col: Color = q[4]
+		col.a *= clampf(minf(u + du, 1.0 - u) * L / 36.0, 0.0, 1.0) * al
+		var a := Vector2.ZERO
+		for j in 4:
+			var v: float = clampf(u + du * float(j) / 3.0, 0.0, 1.0)
+			var e: Vector2 = p0 + ax * v + n * (sin(v * TAU) * 90.0 + q[3])   # 同 twin.gd _sand_river 的弯法
+			if j > 0:
+				P.append(a)
+				P.append(e)
+				C.append(col)
+			a = e
+	cv.draw_multiline_colors(P, C, 3.0)
+
+
+## 瞬身沙痕：扑过去犁出来的一道，两边翻起几个沙包。沙包分四档变平，换档才重排
+func trail(fx, cv, key: String, tr: Dictionary, al: float) -> void:
+	var b: Array = _bed(key, float(tr.until), [tr.a, tr.b], 30.0, 0, 0.17, 34.0)
+	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al))
+	var lv: int = ceili(al * 4.0)
+	if b.size() == 4 or b[4][0] != lv:
+		var P := PackedVector2Array()
+		var C := PackedColorArray()
+		var I := PackedInt32Array()
+		for q in b[2]:
+			var s: float = float(q[1]) * float(lv) / 4.0
+			if s < 1.0:
+				continue
+			for sh in [[[-1.6, 0.0], [-0.6, -0.7], [0.7, -0.6], [1.6, 0.0]], [[-1.2, 0.0], [-0.4, -0.55], [0.5, -0.45], [1.2, 0.0]], [[-0.4, -0.55], [0.5, -0.45], [0.0, -0.2]]]:   # 形状同 mech_fx._dune：暗底、沙身、亮顶
+				var i0: int = P.size()
+				for v in sh:
+					P.append(q[0] + Vector2(v[0], v[1]) * s)
+					C.append(fx.SANDC[0 if sh.size() == 4 and sh[0][0] < -1.4 else (2 if sh.size() == 4 else 3)])
+				I.append_array([i0, i0 + 1, i0 + 2])
+				if sh.size() == 4:
+					I.append_array([i0, i0 + 2, i0 + 3])
+		b.resize(4)
+		b.append([lv, P, C, I])
+	if not b[4][3].is_empty():
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), b[4][3], b[4][1], b[4][2])
+
+
+## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
+## 只有一张图、一个朝向时，预审两次都读成「同一块贴图等距排一圈」
+func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool) -> void:
+	var T: Array = _gust_set(gold)
 	var gy: float = g.combat.GROUND_Y
 	var n: int = clampi(int(TAU * r / 34.0), 12, 84)
 	var turn: float = (0.5 if gold else -0.5) * k

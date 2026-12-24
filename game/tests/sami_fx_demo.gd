@@ -1271,10 +1271,15 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			for b in bs:
 				mid += b.pos
 			var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+			if _rec_dir != "" and bs[0].type != "will":   # 同上面按计划演招那边：录像时镜头匀着走，不跟着瞬移一步跳开
+				cam_s = cam_p if cam_s == Vector2.INF else cam_s + ((cam_p - cam_s) * 0.18).limit_length(14.0)
+				cam_p = cam_s.round()
 			g.view_override = cam_p
 			g.cam.position = cam_p
 			g.world.update_visuals(DT)
 			g.cam.position = cam_p
+			if _rec_dir != "":
+				g.cam.force_update_scroll()
 			g.view_override = cam_p
 			g.queue_redraw()
 			g.fx_add.queue_redraw()
@@ -1568,6 +1573,44 @@ func _glass_run(sc, e: Dictionary, stand: bool) -> Array:
 		ax = (g.ppos - c).normalized()
 		sc._glass_spill(e, PackedVector2Array([c, c + ax * 460.0 + ax.orthogonal() * 230.0, c + ax * 460.0 - ax.orthogonal() * 230.0]))
 		return Vector2.ZERO if stand else ax)
+
+
+## 双王决胜大招蓄力（boss/twin_form）：大圈以起手时队长站的地方为心，他愣 0.3 秒后背着圈心往外直跑，会不会撞进从圈心漫出来的那几批。
+## 四十八个方向各跑一次，放招那位的位置也换着来。返回 [次数, 中弹次数, 平均每次几颗]
+func _brew_run(sc, e: Dictionary) -> Array:
+	var keep := [e.pos, g.ppos]
+	var hits := 0
+	var tot := 0
+	for k in 48:
+		g.ebullets.clear()
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		var c: Vector2 = O + Vector2.from_angle(1.7 * k) * (4.0 * float(k % 12))
+		var rd := Vector2.from_angle(TAU * (float(k) + 0.5) / 48.0)
+		e.pos = O + (c + Vector2.from_angle(2.4 * k) * (110.0 + 50.0 * float(k % 5)) - O).limit_length(440.0)
+		g.ppos = c
+		var w := {"pos": c, "r": 440.0, "dur": 4.5, "t": 0.0, "done": false}
+		var nb := 0
+		for i in int(3.2 / DT):
+			w.t = DT * float(i)
+			if nb < 6 and float(w.t) >= sc.BREW_T + sc.BREW_GAP * float(nb):
+				var n0: int = g.ebullets.size()
+				sc._brew_spill(e, w)
+				tot += g.ebullets.size() - n0
+				nb += 1
+			if float(w.t) > 0.3:
+				g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(490.0)
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
+				hits += 1
+				break
+	g.ebullets.clear()
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [48, hits, float(tot) / 48.0]
 
 
 ## 雪祀的寒链：旁边没有小怪、只有队长这一个落点（雪全落在这一节两侧）时，他刚走出落点圈就背着落点往外直跑 1.6 秒，会不会跑进雪里。返回 [次数, 中弹次数, 平均每次几颗]
@@ -2090,6 +2133,14 @@ func _spill_check() -> int:
 		if t in ["khan", "lion"]:
 			g.ebullets.clear()
 			bad.append_array(_twin_spill_check(sc, e))
+			Bal.run_over({x_key: 1.0, "boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0})
+			e["decisive"] = true
+			var bw: Array = _brew_run(sc, e)
+			e.erase("decisive")
+			Bal.run_over({x_key: x_one})
+			print("SPILL_BREW %s 决胜大招蓄力 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % ([t] + bw))
+			if int(bw[1]) > 1 or float(bw[2]) < 40.0:
+				bad.append("圈心漫出来的弹挡住往外直跑的路 / 出得太少：%s" % [bw])
 		if t == "cresson":
 			g.ebullets.clear()
 			bad.append_array(_cresson_spill_check(sc, e))
