@@ -734,6 +734,8 @@ func _free_acts(key: String) -> Array:
 			return ["一幕", "二幕", "三幕", "回荡段"]
 		"will":
 			return ["一幕", "二幕", "三幕", "叹息段"]
+		"lead":
+			return ["一幕", "二幕", "三幕", "末段"]
 	return ["一幕", "二幕"]
 
 
