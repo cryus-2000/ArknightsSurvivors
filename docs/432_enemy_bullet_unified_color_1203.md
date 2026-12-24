@@ -76,6 +76,7 @@ docs/img/432/cand_<A|B|C|now>_<ds|sami>.jpg，共 8 张：A / B / C 三案各两
 用户：「弹的形状我觉得原型就行？只要把现在的这个改个颜色就行了吧」。§5 对照图里离线画的弹（水滴形、D3 大白芯）都不用，弹形 / 大小 / 芯 / 描边 / 各层亮度关系保持游戏现状，只换颜色。
 
 - 改法：balance.json render 段加 `optical_col_ebullet_h_deep_sea: 0.54`（海嗣蓝 194°，11-08 改红前的色相）；饱和 / 明度沿用通用键 s 0.9 / v 1.0。
+- 12-25 起杂兵弹是预先烘好的图（docs/453 §7），194° 直接写在 `boss_bullet_draw.gd` 的 `MOB_RAMP` 里；这个旋钮只管关掉新画法时的旧弹。
 - optical.gd `_eb_key`：`optical_col_ebullet_<h|s|v>_<主题 id>` 有值就覆盖通用键。萨米没设，仍走通用键正红，等用户定。
 - 总开关 `render/ebullet_theme_col`：0 = 全部回到通用键（即现行正红），可用 `--bal=render/ebullet_theme_col=0` 对照。
 - 神经弹 proj_floater_nerve：敌弹色是青蓝时换色区间下限回到 240（留蓝身、只换粉紫部分），同 11-08 前。
