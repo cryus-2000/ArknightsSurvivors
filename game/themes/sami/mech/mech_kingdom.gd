@@ -25,6 +25,7 @@ var _seeded := false
 var breaks := 0               # 遥测：本局瓦解数
 var prop_kills := 0
 var in_t := 0.0               # 队长站在国度里的秒数
+var gone: Array = []          # 只给画面用：刚散掉的国度（中心、半径、几时散的），黑雾从边上往里收干，不一帧消失
 var cuts: Array = []          # 投刃切口（利刃 B 投刃·切雾，docs/393 §11.2）：{a, b, w, until}，切口里不算国度
 
 
@@ -293,6 +294,11 @@ func _break(k: Dictionary) -> void:
 
 func _remove(k: Dictionary, _broken: bool) -> void:
 	list.erase(k)
+	if k.kind != "nursery" and float(k.life) <= 0.0 and gone.size() < 24:   # 限时的自己会淡掉
+		var o := {"pos": k.pos, "r": k.r, "t": g.t}
+		if k.has("b"):
+			o["b"] = k.b
+		gone.append(o)
 	for pid in k.props:
 		var e = g.enemies_sys.by_id(int(pid))
 		if e != null and not e.dead:
@@ -387,7 +393,7 @@ func _tick_aspd() -> void:
 
 ## 占位画法：地块 = 低亮度圆 + 描边，连接带 = 粗线；裂纹 = 描边弧长
 func draw_ground(_w) -> void:
-	if list.is_empty() or (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--nokingdomdraw"):   # --nokingdomdraw：特效审片不画国度占位（国度画面暂停，docs/401）
+	if (list.is_empty() and gone.is_empty()) or (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--nokingdomdraw"):   # --nokingdomdraw：特效审片不画国度占位（国度画面暂停，docs/401）
 		return
 	var cv = g.wcv
 	if _links_dirty:

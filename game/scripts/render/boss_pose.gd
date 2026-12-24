@@ -53,9 +53,9 @@ static func on() -> bool:
 	return Bal.v("render/boss_pose_sync", 0.0) > 0.0
 
 
-## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只每招都点名动作，一直走（docs/448 §11–§15）
+## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2"]
+	return on() or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

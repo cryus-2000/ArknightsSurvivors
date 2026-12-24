@@ -55,6 +55,7 @@ var lcanon   # 木裂的画面（themes/sami/mech/lead_canon.gd，docs/448 §13�
 
 var scanon   # 雪祀两只的画面（themes/sami/mech/shaman_canon.gd，docs/448 §15）
 var vcanon   # 藤蔓两只的画面（themes/sami/mech/vine_canon.gd，docs/448 §14）
+var bcanon   # 利刃、游荡者的画面（themes/sami/mech/blade_canon.gd，docs/448 §16）
 
 var wcanon   # 「萨米的意志」的画面（themes/sami/mech/will_canon.gd，docs/448 §11）
 
@@ -148,6 +149,7 @@ func _init(game: Game) -> void:
 	lcanon = preload("res://themes/sami/mech/lead_canon.gd").new(game)
 	vcanon = preload("res://themes/sami/mech/vine_canon.gd").new(game)
 	scanon = preload("res://themes/sami/mech/shaman_canon.gd").new(game)
+	bcanon = preload("res://themes/sami/mech/blade_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -311,19 +313,16 @@ func on_player_hit(dmg: float, src: Dictionary) -> void:
 			sparks(hp, ang, 0.7, 10, 260.0, ICE)
 			embers(hp, 6, Color(0.85, 0.93, 1.0), 170.0, 260.0, 0.5, 4.0)
 		"blade", "wanderer":
-			bevents.append(["star", hp, 0.0, g.t, false])   # 12-01 原作：命中处红色四角星
+			bcanon.star(hp, g.t)   # 12-01 原作：命中处红色四角星
 			var big := false   # 处刑命中（预警结算、斩光刚出手）：顿帧 0.1
 			if src.get("warn", false):
-				for ev0 in bevents:
-					if ev0[0] == "exec" and absf(g.t - float(ev0[3])) < 0.2:
-						big = true
+				big = bcanon.cutting(g.t)
 			var hs_ok: bool = g.vfx.stop(0.1 if big else 0.07, "boss_hit", true)  # 11-30 打击感：命中顿帧（must：干员打怪的顿帧 0.5 秒间隔规则会把这一下吞掉，实录 21 次命中都没停）
 			_tl("hitstop", "ok=%d hs=%.2f" % [1 if hs_ok else 0, float(g.hitstop)])
 			g.world.kick(Vector2.from_angle(ang), 3, 0.12)        # 轻震 3 px 0.12 秒（用户批过同量级）
 			for j in 10:
 				var aj: float = ang + rng.randf_range(-0.9, 0.9)
 				_add(hp, Vector2.from_angle(aj) * rng.randf_range(160, 320), 0.18, Color(1.6, 1.6, 1.6), 4.0, 3, 0.0)   # 白闪：一圈白像素迸开
-			play("blade_pop", hp, ang)
 			sparks(hp, ang, 0.6, 9, 320.0, BLOOD)
 			smoke(hp, 3, Color(0.0, 0.0, 0.0, 0.4), 9.0, 14.0, 0.6)
 
@@ -521,6 +520,7 @@ func draw_ground(w) -> void:
 	_lead_canon(w, g.t, 1)
 	_vine_canon(w, g.t, 1)
 	_sham_canon(w, g.t, 1)
+	_bld_canon(w, g.t, 1)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -967,6 +967,8 @@ func _long_wave(cv, b: Dictionary, v: Vector2) -> void:
 	var life: float = float(b.life)
 	var brk: float = clampf((0.16 - life) / 0.16, 0.0, 1.0)   # 末段断开
 	var R: float = g.shots.hit_r(b)   # 判定半径（三档 15、二档 13）
+	if bcanon.tx != null:   # 12-25 黑潮（docs/448 §16）贴地，在单位下面画（blade_canon._tides）；下面是旧的墨棕 / 红刀光
+		return
 	var seed0: int = int(gp.get("sd", 0))
 	var ink: bool = gp.get("big", false) or float(gp.L) <= 150.0   # 12-03：同行者短弧刃（弧长 90）也走墨棕——一排红色短弧读成「红色小月牙」
 	if age >= hold + 0.05 and brk <= 0.0:
@@ -1047,25 +1049,9 @@ func _crescent(c: Vector2, d: Vector2, nrm: Vector2, L: float, W: float) -> Pack
 ## ---- 邪魔的利刃 / 游荡者
 func blade_draw(e: Dictionary) -> void:
 	blade_list[int(e.id)] = [e, g.t]
-	# 沉进国度 / 钻出（§11.2 C、雾行、国度猎斩）：e.sfx_sink 0–1 给 world.gd 画本体时往下沉、变淡（纯画面）；
-	# 沉下 0.3 秒、钻出 0.15 秒；沉下去翻起黑雾，钻出时黑雾往上冲 + 深红火花 + 碎屑
+	# 塌进黑雾 / 拼回来：e.sfx_sink 0–1 给 world.gd 画本体时往下沉、变淡（纯画面），雾柱在 blade_canon 画（docs/448 §16）
 	var now: float = g.t
-	if float(e.get("sunk_until", 0.0)) > now:
-		if float(e.get("fx_sk0", -1.0)) < 0.0:
-			e["fx_sk0"] = now
-			_fog(e.pos, 6, 0.7, 0.0, true, 1.0)
-		e["sfx_sink"] = clampf((now - float(e.fx_sk0)) / 0.3, 0.0, 1.0)
-	else:
-		if float(e.get("fx_sk0", -1.0)) >= 0.0:
-			e["fx_sk0"] = -1.0
-			e["fx_up0"] = now
-			_fog(e.pos, 4, 0.5, 0.0, false, 0.9, Vector2(0, -40))
-			sparks(e.pos + Vector2(0, -20), -PI * 0.5, 0.9, 8, 300.0, BLOOD, true, 0.3)
-			if e.has("leap"):
-				_takeoff(e, now)
-			else:
-				_land(e, now)
-		e["sfx_sink"] = clampf(1.0 - (now - float(e.get("fx_up0", -9.0))) / 0.05, 0.0, 1.0)   # 12-02 用户「漂浮感」：0.15 秒淡入 → 0.05 秒冒出即落地
+	e["sfx_sink"] = bcanon.veil(e, now)
 	_blade_gait(e, now)
 
 ## ---- 本体重量感（12-02 用户：利刃漂浮感太强，没有战士的沉重感）。只写画面字段 e.sfx_sq（压扁，锚点脚底）/ e.sfx_dy（world.gd 读），
@@ -1092,7 +1078,6 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		hidden = true   # 空中：不落脚、不踢尘、不犁地
 	elif e.get("fx_air", false):
 		e["fx_air"] = false
-		_land(e, now)
 	var walking: bool = not hidden and sp > 6.0 and sp < 180.0
 	var dashing: bool = not hidden and sp >= 180.0 and sp < 3000.0
 	# 12-02 走路帧条换成迈步（8 帧，spine_px_enemy BLADE_WALK：上半身原作 Move + 腿按步态表；第 0 / 4 帧左右脚各着地一次）：
@@ -1241,7 +1226,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 	if la < 0.24:   # 落地：头 2 帧（0.067 秒）压到底不动（顿），再缓回
 		var env3: float = 1.0 if la < 0.067 else pow(1.0 - (la - 0.067) / 0.173, 2.0)
 		sq *= Vector2(1.0 + 0.1 * env3, 1.0 - 0.13 * env3)
-	e["sfx_sq"] = sq
+	e["sfx_sq"] = sq * bcanon.feel(e, now)   # 压低发抖、后坐（canon_kit.body_feel，同时写 sfx_off）
 	var kb = e.get("kb")
 	e["sfx_dy"] = (minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0) + dip   # 抵消击退上抬 + 落脚往下坐
 	if fx_tl and _fxbpos:
@@ -1735,6 +1720,8 @@ func _blade_ground(w, now: float) -> void:
 		if fx_tl and ot != "" and not t.get("fx_tl", false):
 			t["fx_tl"] = true
 			_tl("warn", "%s %s %s dur=%.2f dmg=%d" % [ot, str(t.get("name", "")) if str(t.get("name", "")) != "" else "-", str(t.shape), float(t.dur), 1 if float(t.get("dmg", 0.0)) > 0.0 else 0])
+		if (ot == "blade" or ot == "wanderer") and bcanon.warn(self, w, t, k, sd):
+			continue
 		if (ot == "blade" or ot == "wanderer") and str(t.get("fx", "")) == "charge" and not t.get("fx_plant", false):
 			t["fx_plant"] = true   # 12-03 重冲锋起手：站定、压低、脚下雪地被压出裂纹（画在 _blade_ground）
 			t.owner["fx_plant"] = [now - float(t.t), now + float(t.dur) - float(t.t), absi(hash(Vector2i(int(t.pos.x), int(t.pos.y)))) % 9973]
@@ -1754,7 +1741,7 @@ func _blade_ground(w, now: float) -> void:
 			t["fx_pre"] = true
 			blade_event("fslash" if str(t.get("fx", "")) == "follow" else "slash", t.pos, float(t.ang), float(t.r), float(t.dur) - float(t.t))
 		# 处刑（11-30 原作设定重写）：斩光比结算早 0.08 秒出手（0.06 秒伸满），命中顿帧冻住的是整道斩光
-		# 12-02 用户截图（猎斩没预警、没落点爆炸、红线射出屏外）：国度猎斩同一套刑道缝 / 斩线 / 落点冲击，只是不竖两侧小黑刃（处刑专属仪式感）
+		# 12-02 用户截图（猎斩没预警、没落点爆炸、红线射出屏外）：漆黑长枪同一套刑道缝 / 斩线 / 落点冲击，只是不竖两侧小黑刃（处刑专属仪式感）
 		var hunt: bool = _is_hunt(t)
 		if (ot == "blade" or ot == "wanderer") and (str(t.get("name", "")) == "处刑" or hunt) and not t.get("fx_pre", false) and float(t.dur) - float(t.t) <= 0.1:
 			t["fx_pre"] = true
@@ -1858,7 +1845,7 @@ func _blade_ground(w, now: float) -> void:
 			cv.draw_circle(Vector2.ZERO, cr, Color(0.03, 0.04, 0.08, 0.32 * (1.0 - snk)))
 			cv.draw_circle(Vector2.ZERO, cr * 0.62, Color(0.02, 0.02, 0.05, 0.38 * (1.0 - snk)))
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if snk > 0.05:
+		if snk > 0.05 and bcanon.tx == null:
 			# 雾下黑影（§11.2 画面要求：黑影是实心椭圆 + 露出雾面的刃尖，穿过非国度地面也看得见）
 			var rr: float = float(e.r) * 0.8   # 12-02：雾下黑影缩小（v6 读成地上一大团黑斑）
 			var sp: Vector2 = e.pos
@@ -1905,7 +1892,7 @@ func _blade_ground(w, now: float) -> void:
 
 
 func _blade_front(w, now: float) -> void:
-	for id in blade_list:
+	for id in ([] if bcanon.tx != null else blade_list.keys()):   # 12-25 全部改由 blade_canon 画
 		var e: Dictionary = blade_list[id][0]
 		if e.dead:
 			continue
@@ -1972,7 +1959,7 @@ func _blade_front(w, now: float) -> void:
 							if ev0[0] == "exec" and (ev0[1] as Vector2).distance_to(x.pos) < 40.0 and absf(now - float(ev0[3])) < 0.4:
 								x["fx_skip"] = true   # 处刑：斩光已由 exec 画
 					if not x.get("fx_skip", false):
-						_redslash2(w, x, u, first)   # 国度猎斩：贴地飞行的窄斩波（11-28）
+						_redslash2(w, x, u, first)   # 漆黑长枪：贴地飞行的窄斩波（11-28）
 				_:
 					pass   # 12-02：投刃·切雾已删（Boss 19f726d5c），未知实体不再兜底画成投刃刃片
 		# 呼吸：它的国度往外胀时，边上一圈雾块往外涌（不画细环）
@@ -2257,7 +2244,7 @@ func _big_slash(w, cv, p: Vector2, ca: float, SR: float, age: float) -> void:
 		sparks(hp, hd + PI * 0.5, 0.6, 3, 320.0, [Color(1, 0.96, 0.9), Color(1.0, 0.62, 0.3), BLOOD[3], BLOOD[2]], true, 0.3)
 
 
-## 地上斩痕（国度猎斩，fm_b2）：锯齿黑痕 + 暗红芯，1.4 秒淡掉，芯里零星火星；只一条窄带，不铺红光
+## 地上斩痕（漆黑长枪，fm_b2）：锯齿黑痕 + 暗红芯，1.4 秒淡掉，芯里零星火星；只一条窄带，不铺红光
 func _draw_bscars(w, cv, now: float) -> void:
 	if bscars.is_empty():
 		return
@@ -2362,7 +2349,7 @@ func _spin(w, x: Dictionary, u: float, first: bool) -> void:
 	_arc_band(w, p, R, tl, hd, gy, 18.0)
 
 
-## 红漩（国度猎斩起手，原作 BV1ru41157cJ 166.6–166.9 秒：本体身边聚起一团暗红漩涡，变成黑红的洞）：
+## 红漩（漆黑长枪起手，原作 BV1ru41157cJ 166.6–166.9 秒：本体身边聚起一团暗红漩涡，变成黑红的洞）：
 ## 刃尖高度四条旋臂往里卷、越卷越紧，中心黑洞越来越大，暗红颗粒被吸进去
 func _vortex(w, x: Dictionary, t: float, life: float, first: bool, e := {}) -> void:
 	# 11-30：聚在刃尖（本体朝队长那侧、刀举起的位置），处刑（0.9 秒）大一号
@@ -2394,7 +2381,7 @@ func _vortex(w, x: Dictionary, t: float, life: float, first: bool, e := {}) -> v
 		_add(c + Vector2.from_angle(aq) * (R + 26.0), -Vector2.from_angle(aq) * (R + 26.0) / 0.25, 0.25, BLOOD[rng.randi_range(1, 3)], 2.0, 2)
 
 
-## 红色斩光（国度猎斩，原作 167.2 秒）：一道细长的红色刀光沿线劈出（白芯 + 红身 + 暗边，前粗后尖），
+## 红色斩光（漆黑长枪，原作 167.2 秒）：一道细长的红色刀光沿线劈出（白芯 + 红身 + 暗边，前粗后尖），
 ## 0.25 秒内变细淡掉；沿线溅深红火花，起点一团红十字闪光
 func _redslash(w, x: Dictionary, u: float, first: bool) -> void:
 	var p: Vector2 = x.pos + Vector2(0, -24)
@@ -2750,6 +2737,19 @@ func _kd_grid(cv, km, now: float) -> void:
 					continue
 				var rev: float = clampf((age - (1.0 - d / r) * 0.25) / 0.4, 0.0, 1.0)   # 12-01：0.4 秒从地面渗出，边缘先出
 				_kd_put(cells, Vector2i(ix, iy), rev * fade, d / r)
+	if not km.gone.is_empty():   # 散掉的国度：从边上往里收，0.8 秒收干
+		km.gone = km.gone.filter(func(o): return now - float(o.t) < 0.8 and now >= float(o.t))
+		for o in km.gone:
+			var left: float = 1.0 - (now - float(o.t)) / 0.8
+			if o.has("b"):
+				_kd_seg(cells, o.pos, o.b, float(o.r) * left, 9.0, 1.0, -1.0)
+				continue
+			var r: float = float(o.r) * left
+			for iy in range(int(floorf((o.pos.y - r) / KC_H)), int(floorf((o.pos.y + r) / KC_H)) + 1):
+				for ix in range(int(floorf((o.pos.x - r) / KC_W)), int(floorf((o.pos.x + r) / KC_W)) + 1):
+					var d: float = Vector2((float(ix) + 0.5) * KC_W, (float(iy) + 0.5) * KC_H).distance_to(o.pos)
+					if d < r * (0.8 + 0.2 * float(absi(hash(Vector2i(ix, iy))) % 10) / 9.0):
+						_kd_put(cells, Vector2i(ix, iy), 1.0, d / r)
 	for l in km.links:
 		_kd_seg(cells, l[0].pos, l[1].pos, float(l[2]), 9.0, 1.0, -1.0)
 	for id in blade_list:   # 黑毯铺开中（毯头往前推）：同一套格沿路铺出
@@ -3293,6 +3293,7 @@ func draw_air(w) -> void:
 	_lead_canon(w, g.t, 2)
 	_vine_canon(w, g.t, 2)
 	_sham_canon(w, g.t, 2)
+	_bld_canon(w, g.t, 2)
 
 
 func _draw_air_fog(w) -> void:
@@ -4876,6 +4877,7 @@ func _fin_ground(w, cv, now: float) -> void:
 	_lead_canon(w, now, 0)
 	_vine_canon(w, now, 0)
 	_sham_canon(w, now, 0)
+	_bld_canon(w, now, 0)
 
 
 ## 克雷松的眼、金带、竖缝、无根花、设施（themes/sami/mech/cresson_canon.gd），三层同下
@@ -4923,6 +4925,23 @@ func _sham_canon(w, now: float, layer: int) -> void:
 		0: scanon.ground(self, w, es, now)
 		1: scanon.mid(self, w, es, now)
 		_: scanon.front(self, w, es, now)
+
+
+## 利刃、游荡者的黑潮、黑枪、斩光、亡魂、封冻的国度（themes/sami/mech/blade_canon.gd），三层同上
+func _bld_canon(w, now: float, layer: int) -> void:
+	var es: Array = []
+	for id in blade_list.keys():
+		var it: Array = blade_list[id]
+		if it[0].dead or absf(now - float(it[1])) > 0.2:
+			blade_list.erase(id)
+		else:
+			es.append(it[0])
+	if es.is_empty() and not bcanon.busy() and g.mech("kingdom") == null:
+		return
+	match layer:
+		0: bcanon.ground(self, w, es, now)
+		1: bcanon.mid(self, w, es, now)
+		_: bcanon.front(self, w, es, now)
 
 
 ## 藤蔓的藤臂、根、熔岩口、活性源石（themes/sami/mech/vine_canon.gd），三层同上；两只可能同场，一起交过去
@@ -6009,11 +6028,11 @@ func _exec_blades(p: Vector2, d: Vector2, L: float, hw: float, sd: int) -> Array
 	return out
 
 
-## 国度猎斩（blade.gd _f_hunt）：只有第 1 块预警带名字「国度猎斩」，第 2、3 块名字空、mv（测试台对账：最近一次有名字的招）= 国度猎斩
+## 漆黑长枪（blade.gd _f_hunt）：只有第 1 块预警带名字「漆黑长枪」，第 2、3 块名字空、mv（测试台对账：最近一次有名字的招）= 漆黑长枪
 func _is_hunt(t: Dictionary) -> bool:
 	if str(t.get("shape", "")) != "line":
 		return false
-	return str(t.get("fx", "")) == "hunt" or str(t.get("name", "")) == "国度猎斩" or (str(t.get("name", "")) == "" and str(t.get("mv", "")) == "国度猎斩")
+	return str(t.get("fx", "")) == "hunt" or str(t.get("name", "")) == "漆黑长枪" or (str(t.get("name", "")) == "" and str(t.get("mv", "")) == "漆黑长枪")
 
 
 ## 猎斩画面长度：Boss 侧带 aim_len 后 t.len 已是「刃尖到队长投影 + 40」；旧版 900 判定时画面自己截到队长投影 + 40（不拉到屏外）
@@ -6246,7 +6265,7 @@ func _orb(w, x: Dictionary, t: float, life: float, e: Dictionary) -> void:
 ##   cone = 扇形（圆心 t.pos、半径 t.r、半角 t.half，不压扁，同 telegraph 扇形判定）；收缩边 = 两条半径 + 弧一起往圆心收
 ##   line = 长条（t.pos 沿 t.ang 长 L、半宽 t.wid，同判定胶囊）；收缩边 = 两条长边往中线收（长度不变，读成「越压越窄」）
 ## 圆形走 _blast_warn（椭圆，同 telegraph 地面距离判定）
-## soft（处刑 / 国度猎斩的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
+## soft（处刑 / 漆黑长枪的刑道，12-02 用户「像激光」）：只画墨色带——中间实、两端各 30% 渐隐、不画收缩边 / 判定边；
 ## 倒计时靠墨色加深，最后 0.15 秒带里冒几粒暗红余烬（不闪亮边）
 func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: float, L := 0.0, soft := false) -> void:
 	if soft:

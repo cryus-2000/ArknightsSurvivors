@@ -3612,6 +3612,10 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
 	var snk: float = float(e.get("sfx_sink", 0.0))   # 萨米利刃 / 游荡者沉进国度（themes/sami/mech/mech_fx.blade_draw 写，纯画面）：往下沉、变淡；全沉下去只剩雾下黑影（mech_fx 画）
+	if snk < 0.0:   # 负数 = −几时从黑雾里往上爬（利刃召出来的裂兽、躯壳，bosses/sami/blade.gd _rise）：0.3 秒站直
+		snk = 1.0 - clampf((g.t + snk) / 0.3, 0.0, 1.0)
+		if snk <= 0.0:
+			e.erase("sfx_sink")
 	if snk > 0.0:
 		if snk >= 0.98:
 			g.draw_off = Vector2.ZERO

@@ -1,7 +1,7 @@
 extends Node
 ## 萨米敌人攻击特效试点演示（docs/401 §4 / §9）：--theme=sami 下跑正式 enemies_sys / Boss 脚本 / 弹幕 / 预警。
 ## 每个镜头录两遍：先 1 倍全景，再 2 倍放大中心（同种子重放，画面一致）。镜头：染污躯壳（爪击 + 受击暴冲）→ 歪曲施法者（黑针法术弹）
-## → 冰爆源石虫（死亡冰爆）→ 邪魔的利刃逐招（现行 6 招 + 游荡者皇帝的猎杀 + 呼吸，每招一个镜头；队长绕小圈走，看瞄准 / 落点跟人）。
+## → 冰爆源石虫（死亡冰爆）→ 邪魔的利刃逐招（现行 6 招 + 游荡者非线性行动 + 呼吸，每招一个镜头；队长绕小圈走，看瞄准 / 落点跟人）。
 ## 队长不会死（每帧补满血，照常挨打好看命中件）；水下滤镜（含暗角）关掉。
 ## 录像：--write-movie <avi> --fixed-fps 30，加 --nokingdomdraw 不画国度占位（国度画面暂停）；--seg=N 只录第 N 个镜头；--z1 只录 1 倍不放大；--check 无头只跑模拟。
 var g
@@ -13,8 +13,8 @@ const MCD = preload("res://scripts/enemies/mid_cards.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 # 12-22 第三步补充 B27：换成利刃现行 6 招（12-03 §16.7 后的招表，blade.gd all_moves）；原 docs/393 §11.2 旧招名（斩击·竖刃 / 投刃·切雾 / 国度爆发 / 黑毯 / 追猎·卷毯 / 国度刃雨）已作废，force_move 找不到会空录
-const BLADE_MOVES := ["斩击·横扫", "雾中突袭", "放猎犬", "追猎·冲锋", "国度猎斩", "定点引爆"]
-const KINGDOM_SEGS := ["国度猎斩", "放猎犬", "定点引爆"]   # 这几镜先摆 3 块它的国度
+const BLADE_MOVES := ["斩击·横扫", "雾中突袭", "裂兽同行", "非线性移动", "漆黑长枪", "降下国度"]
+const KINGDOM_SEGS := ["漆黑长枪", "裂兽同行", "降下国度"]   # 这几镜先摆 3 块它的国度
 
 
 func _shots() -> Array:
@@ -27,7 +27,7 @@ func _shots() -> Array:
 	]
 	for m in BLADE_MOVES:
 		a.append({"name": "邪魔的利刃 · " + m, "dur": 4.0, "boss": "blade", "move": m, "orbit": 200.0})
-	a.append({"name": "邪魔的利刃，游荡者 · 皇帝的猎杀", "dur": 4.0, "boss": "wanderer", "move": "皇帝的猎杀", "orbit": 200.0})
+	a.append({"name": "邪魔的利刃，游荡者 · 非线性行动", "dur": 4.0, "boss": "wanderer", "move": "非线性行动", "orbit": 200.0})
 	a.append({"name": "邪魔的利刃 · 呼吸（国度外胀）", "dur": 4.2, "boss": "blade", "rad": 0.0, "kd": true})
 	return a
 
@@ -165,8 +165,8 @@ func _ready() -> void:
 					var b: Dictionary = g.bosses[0]
 					var sc = g.bai.boss(b.type)
 					var dv: Vector2 = g.ppos - b.pos
-					if str(seg.move) == "定点引爆":
-						b["beat_at"] = g.t - 1.7   # 12-22 B27：定点引爆只在处刑结算后 1.6–2.1 秒抬手（_blast_ok），单镜头里把处刑节拍摆到 1.7 秒前
+					if str(seg.move) == "降下国度":
+						b["beat_at"] = g.t - 1.7   # 12-22 B27：降下国度只在处刑结算后 1.6–2.1 秒抬手（_blast_ok），单镜头里把处刑节拍摆到 1.7 秒前
 					if sc != null and sc.force_move(b, str(seg.move), dv.normalized(), dv.length()):
 						counts[str(seg.move)] = 1
 					b.busy_t = g.t + 9.0
@@ -321,8 +321,8 @@ const AI_GROUPS := {
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
 const AI_FINAL := ["will", "lead", "cresson", "twin"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
 # 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
-const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}
-const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（定点引爆 / 三重闪现 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
+const AI_SKIP := {"wanderer": ["雾中突袭", "漆黑长枪"]}
+const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（降下国度 / 三重闪现 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
 
 
 func _ai_run() -> void:
@@ -591,7 +591,7 @@ func _ai_group(key: String) -> void:
 				# 12-22 第三步补充 P0：走 sami_boss.cast（共用出招入口），§19 #3 让路和正式局一样由招自己记，演示不再补写 bg_quiet
 				var busy: float = float(sc.cast(b, [str(it[1]), 0.0, 0.0, 9999.0, it[2]], dv.normalized(), dv.length())) if sc.has_method("cast") else float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
 				if busy < 0.0 and b.type not in ["will", "lead"]:
-					# 12-22 docs/448 A1：放不出（定点引爆等处刑后的空拍、三重闪现等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
+					# 12-22 docs/448 A1：放不出（降下国度等处刑后的空拍、三重闪现等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
 					if try_t0 < 0.0:
 						try_t0 = g.t
 					if g.t - try_t0 < AI_RETRY:
@@ -794,6 +794,10 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 			"shaman", "shaman2":
 				b["gates_passed"] = ai
 				b.hp = float(b.maxhp) * (1.0 if ai == 0 else 0.5)
+			"blade", "wanderer":
+				b["gates_passed"] = ai
+				if "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+					_free_fall = {"who": b.type, "t": g.t + 4.0}
 			_:
 				b["gates_passed"] = ai
 	return 4.0
@@ -1057,8 +1061,17 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 							g.bai.boss("cresson").on_lethal(b)
 							continue
 						g.combat.last_hold_end(b)   # 照正式局倒下（on_lethal → kill），剩下那位由 twin._on_fall 接手
-						bs.erase(b)
+						if bs.size() > 1:
+							bs.erase(b)
 				_free_fall = {}
+			if exe and "--kbreak" in OS.get_cmdline_user_args() and g.t > t_end - free_s + 3.0:   # 录封冻国度：最近的一块接一块封住、崩碎，三块之后它踉跄
+				var km = g.mech("kingdom")
+				var mine: Array = km.list.filter(func(k): return k.kind == "boss")
+				mine.sort_custom(func(p, q): return p.pos.distance_squared_to(g.ppos) < q.pos.distance_squared_to(g.ppos))
+				if not mine.is_empty():
+					mine[0].crack += DT / 0.9
+					if mine[0].crack >= 1.0:
+						km._break(mine[0])
 			var foc: Dictionary = bs[0]
 			for b in bs:
 				if not b.dead and b.pos.distance_to(g.ppos) < foc.pos.distance_to(g.ppos):
@@ -1435,7 +1448,7 @@ func _shard_seed_check() -> int:
 	return 1
 
 
-## 利刃冻结的出招节奏（12-22 四次复核）：猎犬扑击预警加长到 0.8 之后，仍只有前 0.6 秒挡着定点引爆的抬手（blade._blast_ok）；别的伤害预警照旧挡满。返回失败数
+## 利刃冻结的出招节奏（12-22 四次复核）：猎犬扑击预警加长到 0.8 之后，仍只有前 0.6 秒挡着降下国度的抬手（blade._blast_ok）；别的伤害预警照旧挡满。返回失败数
 func _pounce_gate_check() -> int:
 	var e: Dictionary = g.spawner.new_enemy("blade", O)
 	var sc = g.bai.boss("blade")
@@ -2138,7 +2151,7 @@ func _spill_check() -> int:
 
 
 ## 12-22 docs/448 A7（快检 sami_boss_load）：bosses/sami 下每个脚本都能加载、实例化；enemies.json 里每只萨米 Boss 都能生成、all_moves 非空；
-## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡定点引爆（_pounce_gate_check）、木裂连冲预警起点（_lunge_check）、
+## 另并进利刃刀光画即判（_wave_check）、古老缠绕只减速不定身（_entangle_check）、木裂冰屑同种子一致（_shard_seed_check）、扑击不多挡降下国度（_pounce_gate_check）、木裂连冲预警起点（_lunge_check）、
 ## 招式余波公共函数（_spill_check）
 func _sami_load() -> void:
 	var fails := 0
@@ -2177,7 +2190,7 @@ func _sami_load() -> void:
 ## ---- 12-22 docs/448 A1–A5：挡住自己挑招 / 出招前摆场 / 出招后补正式选招会写的东西 / 按来源计数
 
 ## 挡住 Boss 自己挑招，但不碰 busy_t：利刃处刑与静场、雪祀祭鼓、各压力层照常按自己的节拍走
-## （原来每帧把 busy_t 顶到下一招之后：利刃 _beat 饿死、处刑一次不放、_quiet 恒真，弧刃 / 同行者 / 铺场全停，定点引爆恒 -1）。
+## （原来每帧把 busy_t 顶到下一招之后：利刃 _beat 饿死、处刑一次不放、_quiet 恒真，弧刃 / 同行者 / 铺场全停，降下国度恒 -1）。
 ## 意志 / 木裂这次不动，照旧顶 busy_t（主循环里）
 func _ai_hold(b: Dictionary) -> void:
 	b["demo_hold"] = true   # sami_boss.pick、雪祀 _plan / _rest 直接返回
