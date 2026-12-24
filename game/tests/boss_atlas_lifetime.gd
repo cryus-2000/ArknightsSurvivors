@@ -35,7 +35,18 @@ class Run extends Canvas:
 	func tb_circle(_pos, _r, _color, _scale, _sides) -> void:
 		pass
 
+## 预先烘好的图集（docs/453 §7）和缺图时现画的图集，两条路都要能放掉
 static func run(check: Callable) -> void:
+	_run(check, true)
+	_run(check, false)
+
+
+static func _pixels(A: Dictionary) -> PackedByteArray:
+	var im: Image = A.img if A.img != null else (A.tex as Texture2D).get_image()
+	return im.get_data()
+
+
+static func _run(check: Callable, baked: bool) -> void:
 	var g := Run.new()
 	g.spawner = g
 	g.world = g
@@ -43,6 +54,7 @@ static func run(check: Callable) -> void:
 	g.wcv = g
 	var top := Canvas.new()
 	var d = BossDraw.new(g)
+	d.use_baked = baked
 	d.warm("carmen")
 	d._release_idle_atlases()
 	check.call(d._atlas.has("carmen"), "queued cells retain atlas")
@@ -56,7 +68,8 @@ static func run(check: Callable) -> void:
 	g.ebullets = [b]
 	d.draw(g)
 	var first: Array = g.submissions.duplicate()
-	check.call(first.size() == 1, "boss projectile submits one shell")
+	check.call(first.size() == 2 and first[0][0] == first[1][0], "boss projectile submits its shadow and one shell from one texture")
+	check.call(d.made.is_empty() == baked, "baked atlas draws nothing at run time")
 	g.bosses.clear()
 	b.hidden = true
 	d.world_atlases.clear()
@@ -80,7 +93,7 @@ static func run(check: Callable) -> void:
 	d._release_idle_atlases()
 	check.call(d._atlas.has("carmen"), "unfinished upper canvas retains atlas")
 	d.top_atlases.clear()
-	var pixels: PackedByteArray = d._atlas.carmen.img.get_data()
+	var pixels: PackedByteArray = _pixels(d._atlas.carmen)
 	var image_ref: WeakRef = weakref(d._atlas.carmen.img)
 	var texture_ref: WeakRef = weakref(d._atlas.carmen.tex)
 	d.warm("paranoia")
@@ -94,7 +107,8 @@ static func run(check: Callable) -> void:
 	d.warm("carmen")
 	while not d._queue.is_empty():
 		d._pump(3)
-	check.call(pixels == d._atlas.carmen.img.get_data(), "rewarmed atlas pixels match")
+	check.call(pixels == _pixels(d._atlas.carmen), "rewarmed atlas pixels match")
 	g.spawner = null
 	g.world = null
+	g.shots = null
 	g.wcv = null
