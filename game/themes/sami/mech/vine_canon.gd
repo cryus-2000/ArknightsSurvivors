@@ -168,6 +168,7 @@ func _watch(_w, e: Dictionary, now: float) -> void:
 		if now - float(b.t0) < 0.3:
 			var f: Vector2 = (b.a as Vector2) + (feet(e) - e.pos)
 			clod(f, 18, Vector2.ZERO, 170.0, 260.0, SOIL_S)
+			hit.splat(f, 64.0, now, id, SPLAT, 1.2, 16)
 			pits.append({"p": f, "r": 40.0, "t0": now, "life": 1.3, "sd": id})
 			shake(1.5)
 	if now - float(e.get("rooted_at", -9.0)) < 1.0:   # 致幻：看见它左右晃着两重影
@@ -415,6 +416,8 @@ func _burst(t: Dictionary, now: float) -> void:
 			pits.append({"p": tip, "r": 26.0, "t0": now, "life": 1.0, "sd": sd})
 			stars.append([tip, now, sd, 74.0, 0.9])
 			_throw(tip, 3, d, 200.0, 360.0, "lump")
+			hit.light(tip, 120.0, GLARE, 0.34)
+			hit.splat(tip, 66.0, now, sd, SPLAT, 1.2, 14, d)
 			_strike(ow, d, now, 2.5)
 		"lash":
 			sweeps.append({"p": p, "a": a, "half": float(t.half), "r": float(t.r), "t0": now, "k": kd})
@@ -423,6 +426,10 @@ func _burst(t: Dictionary, now: float) -> void:
 				var a1: float = a + float(t.half) * lerpf(-1.0, 1.0, float(i) / 10.0)
 				clod(p + Vector2.from_angle(a1) * 150.0, 2, Vector2.from_angle(a1), 260.0, 260.0, SOIL_S)
 			_throw(p + d * 130.0, 4, d, 280.0, 340.0, "lump")
+			hit.light(p + d * float(t.r) * 0.6, float(t.r) * 0.95, GLARE, 0.36)
+			for i in 3:   # 抽过去以后，泥雪顺着扇面往外甩三绺
+				var a2: float = a + float(t.half) * 0.62 * float(i - 1)
+				hit.splat(p + Vector2.from_angle(a2) * float(t.r) * 0.72, 62.0, now, sd + i, SPLAT, 1.2, 9, Vector2.from_angle(a2))
 			_strike(ow, d, now, 3.0)
 		"root":
 			_root_up(p, float(t.r), kd, now, sd, 2.0)
@@ -432,6 +439,7 @@ func _burst(t: Dictionary, now: float) -> void:
 			pits.append({"p": p, "r": 28.0, "t0": now, "life": 0.9, "sd": sd})
 			clod(p, 9, Vector2.ZERO, 190.0, 280.0, SOIL_S)
 			_throw(p, 2, Vector2.ZERO, 120.0, 340.0, "lump")
+			hit.light(p, 84.0, GLARE, 0.3)
 			shake(1.6)
 		"burrow":
 			_erupt_body(p + (feet(ow) - (ow.pos as Vector2) if ow is Dictionary else Vector2.ZERO), float(t.r), kd, now, 0.0)
@@ -443,6 +451,7 @@ func _burst(t: Dictionary, now: float) -> void:
 			bursts.append({"c": c, "t0": now, "life": 0.5, "k": kd, "big": false})
 			pits.append({"p": p, "r": 17.0, "t0": now, "life": 0.6, "sd": sd})
 			clod(p, 5, Vector2.ZERO, 130.0, 230.0, SOIL_S)
+			hit.light(p, 54.0, GLARE, 0.24)
 		"coil":
 			var vp: PackedVector2Array = t.vp
 			if int(t.vk) == 0:
@@ -454,6 +463,7 @@ func _burst(t: Dictionary, now: float) -> void:
 				pits.append({"p": p, "r": 26.0, "t0": now, "life": 1.3, "sd": sd})
 				clod(p, 8, d, 160.0, 280.0, SOIL_S)
 			clod_line(p, vp[int(t.vk) + 1], 44.0, 150.0, SOIL_S)
+			hit.light(vp[int(t.vk) + 1], 76.0, GLARE, 0.28)
 			shake(1.2)
 		"quake", "echo":
 			var big: bool = str(t.vc) == "quake"
@@ -484,19 +494,26 @@ func _burst(t: Dictionary, now: float) -> void:
 			pools.append({"p": p, "r": float(t.r) * 0.8, "t0": now, "life": 1.2, "sd": sd, "mouth": true})
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 30.0, "r1": float(t.r), "t0": now, "dur": 0.3, "sd": sd, "fire": true})
 			clod(p, 20, Vector2.ZERO, 260.0, 420.0, [FIRE[0], FIRE[1], FIRE[2], FIRE[3], FIRE[4]])
+			hit.light(p, float(t.r) * 2.0, GLARE, 0.42)
+			hit.sparks(p, 12, FIRE[2], float(t.r) * 0.8)
 			shake(2.5)
 		"fissure":
 			burns.append({"a": p, "b": p + d * float(t.len), "t0": now, "sd": sd})
 			clod_line(p, p + d * float(t.len), 40.0, 120.0, [FIRE[1], FIRE[2], FIRE[3]])
+			for i in 2:
+				hit.light(p + d * float(t.len) * (0.28 + 0.44 * float(i)), 96.0, GLARE, 0.34)
 			shake(1.5)
 		"lob":
 			pools.append({"p": p, "r": float(t.r) * 0.8, "t0": now, "life": 0.75, "sd": sd})
 			clod(p, 6, Vector2.ZERO, 150.0, 240.0, [FIRE[0], FIRE[1], FIRE[2], FIRE[3]])
+			hit.light(p, float(t.r) * 1.8, GLARE, 0.34)
 		"slime":   # 肚子里的源石炸开
 			pools.append({"p": p, "r": float(t.r) * 0.75, "t0": now, "life": 0.9, "sd": sd})
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 14.0, "r1": float(t.r), "t0": now, "dur": 0.24, "sd": sd, "fire": true})
 			_throw(p, 9, Vector2.ZERO, 210.0, 380.0, "shard")
 			clod(p, 10, Vector2.ZERO, 220.0, 300.0, [FIRE[1], FIRE[2], Color8(34, 30, 34), Color8(62, 54, 54)])
+			hit.light(p, float(t.r) * 2.0, GLARE, 0.36)
+			hit.sparks(p, 8, FIRE[2], float(t.r) * 0.6)
 			shake(2.0)
 
 
@@ -512,6 +529,8 @@ func _root_up(p: Vector2, r: float, kd: int, now: float, sd: int, px: float) -> 
 	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 20.0, "r1": r, "t0": now, "dur": 0.26, "sd": sd})
 	clod(p, 14, Vector2.ZERO, 210.0, 320.0, SOIL_S)
 	_throw(p, 4, Vector2.ZERO, 150.0, 420.0, "slab" if kd == 1 else "lump")
+	hit.light(p, r * 1.8, GLARE, 0.38)
+	hit.splat(p, r * 1.1, now, sd, SPLAT, 1.3, 24)
 	shake(px)
 
 

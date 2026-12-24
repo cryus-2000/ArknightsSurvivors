@@ -45,6 +45,7 @@ var drags: Array = []      # 根爪拖出来的三道抓痕 {a, b, t0, life, sd}
 var snaps: Array = []      # 崩断的绳 {a, b, t0, k, h: 离地多高}
 var boughs: Array = []     # 长满了的枯枝 {p, lanes, t0, k, sd}
 var beams: Array = []      # 道标打下来的影子 {a, b, t0}
+var gale_t := 0.0          # 寒灾：下一把雪块几时甩出来
 var hit_t := -9.0          # 上一次落杖 / 出手的时刻
 var kick_id := -1
 var seen_e := {}           # 每只看到哪儿了
@@ -253,6 +254,9 @@ func _arrive(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	for i in 5:
 		c.append([gp(p, r * (0.8 + 0.14 * float(h2(sd, i) % 3)), TAU * (float(i) + 0.25 + float(h2(sd, i + 9) % 40) / 100.0) / 5.0), "stake", i % 4, i % 2 == 0])
 	ices.append({"c": c, "t0": now, "life": 1.7})
+	hit.light(p, r * 1.7, GLARE, 0.42)
+	hit.splat(p, r * 1.15, now, sd, SPLAT, 1.4, 40)
+	hit.frost_bits(p, 12, r)
 	shake(px)
 
 
@@ -276,6 +280,8 @@ func _thump(e: Dictionary, dr: Dictionary, now: float) -> void:
 	if big:
 		waves.append({"p": p, "a": 0.0, "half": PI, "r0": 12.0, "r1": 84.0, "t0": now, "dur": 0.26, "sd": sd})
 		_throw(p, 3, Vector2.ZERO, 130.0, 300.0, "chip")
+		hit.light(p, 128.0, GLARE, 0.34)   # 重拍才亮，轻拍只掉几块雪
+		hit.splat(p, 62.0, now, sd, SPLAT, 1.1, 14)
 	_strike(e, Vector2.ZERO, now, 1.4 if big else 0.0)
 
 
@@ -377,6 +383,9 @@ func _burst(t: Dictionary, now: float) -> void:
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 10.0, "r1": float(t.r) * 1.2, "t0": now, "dur": 0.22, "sd": sd})
 			clod(p, 12, Vector2.ZERO, 190.0, 300.0)
 			_throw(p, 4, Vector2.ZERO, 150.0, 380.0, "chip")
+			hit.light(p, float(t.r) * 2.0, GLARE, 0.38)
+			hit.splat(p, float(t.r) * 1.15, now, sd, SPLAT, 1.3, 20)
+			hit.frost_bits(p, 8, float(t.r))
 			_strike(ow, Vector2.ZERO, now, 2.2)
 		"boughs":
 			boughs.append({"p": p, "lanes": t.lanes, "t0": now, "k": kd, "sd": sd})
@@ -385,6 +394,8 @@ func _burst(t: Dictionary, now: float) -> void:
 				_throw(q, 1, Vector2.from_angle(l[0]), 190.0, 280.0, "chip")
 				clod_line(p, q, 34.0, 130.0, ICE)
 			ices.append({"c": [[p, "snag", kd * 2 + sd % 2, sd % 3 == 0]], "t0": now - 0.2, "life": 0.85})
+			hit.light(p, 118.0, GLARE, 0.34)
+			hit.frost_bits(p, 8, 60.0)
 			shake(1.8)
 		"pull":
 			var b: Vector2 = p + d * (float(t.len) - 22.0)
@@ -392,6 +403,8 @@ func _burst(t: Dictionary, now: float) -> void:
 			drags.append({"a": p, "b": b, "t0": now, "life": 2.0, "sd": sd})
 			clod(p, 14, -d, 260.0, 280.0)
 			clod_line(p + d * 40.0, b, 56.0, 170.0)
+			hit.light(b, 124.0, GLARE, 0.36)
+			hit.splat(b, 70.0, now, sd, SPLAT, 1.2, 16, -d)
 			_strike(ow, -d, now, 2.6)
 		"rope":
 			var b: Vector2 = p + d * float(t.len)
@@ -399,6 +412,8 @@ func _burst(t: Dictionary, now: float) -> void:
 			clod_line(p, b, 40.0, 160.0, ICE)
 			for i in 4:
 				_throw(p.lerp(b, 0.2 + 0.2 * float(i)), 1, Vector2.ZERO, 170.0, 300.0, "chip")
+			for i in 2:
+				hit.light(p.lerp(b, 0.3 + 0.4 * float(i)), 104.0, GLARE, 0.32)
 			shake(1.8)
 		"edge":
 			var b: Vector2 = p + d * float(t.len)
@@ -408,6 +423,9 @@ func _burst(t: Dictionary, now: float) -> void:
 				c.append([p.lerp(b, (float(i) + 0.8) / 10.6) + d.orthogonal() * (float(h2(sd, i) % 14) - 7.0), "twig" if i % 2 == 0 else "ice", kd * 3 + i % 3 if i % 2 == 0 else (sd + i) % 3, i % 3 == 0])
 			ices.append({"c": c, "t0": now + 0.03, "life": 0.55})
 			clod_line(p, b, 46.0, 150.0, ICE)
+			for i in 2:
+				hit.light(p.lerp(b, 0.28 + 0.44 * float(i)), 112.0, GLARE, 0.34)
+			hit.frost_bits(b, 6, 40.0)
 			shake(1.6)
 
 
@@ -868,6 +886,13 @@ func _gale(e: Dictionary, now: float) -> void:
 				put("roll", (int(now * 11.0) + h) % 4, p, Color(lit(p), gone), wv.x < 0.0, ease_out(up) * (0.8 + float(h % 21) / 100.0) * (0.5 + 0.5 * gone))
 				x += 44.0
 				i += 1
+		if now >= gale_t and gone > 0.5 and up >= 1.0:   # 浪头推着雪块往前滚，一路甩下来
+			gale_t = now + 0.07
+			for z in 3:
+				var x1: float = g.vrng.randf_range(-420.0, 420.0) + (g.ppos - c).dot(nn)
+				var p1: Vector2 = c + nn * x1 + wv * 20.0
+				if absf(x1) < 700.0 and absf(x1 - float(sw.gap)) > GALE_G + 14.0 and seen(p1, 10.0):
+					clod(p1, 1, wv, 250.0, 210.0, SNOW)
 		for i in 4:   # 两排木桩之间是活路
 			for z in [1.0, -1.0]:
 				var p: Vector2 = (sw.p0 as Vector2) + wv * (30.0 + 165.0 * float(i)) + nn * (float(sw.gap) + z * (GALE_G + 4.0))
