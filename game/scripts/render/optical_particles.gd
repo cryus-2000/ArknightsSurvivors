@@ -496,7 +496,7 @@ func step_trails(danger: Color, on: bool) -> void:
 			_tc_img.set_pixel(n, 0, _bullet_col(b))
 			n += 1
 		var bb = g.world.bbv2 if g.world != null else null
-		var tail: bool = bb != null and bb._true_r   # render/bullet_true_r：重弹的曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
+		var tail: bool = bb != null   # 重弹、有自己材料的弹：曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
 		for b in g.ebullets:
 			if n >= TRAIL_PTS:
 				break

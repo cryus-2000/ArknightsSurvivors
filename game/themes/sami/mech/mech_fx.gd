@@ -712,7 +712,25 @@ const BB_XSHAPE := {
 	"will": [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]], "lead": [["thorn", 7.0], ["flake", 6.5], ["flake", 9.0], ["snow", 6.0], ["snow", 4.5]],
 }
 
+## 小怪各打什么弹（原作特效解包 docs/401 §4）：雪怪术师组长 = 冰弹；寒霜 = 冰屑；着铠术师 = 黑紫的法术团。歪曲施法者的黑针单独登记在上面
+const MOB_SHAPE := {"snmage": "splint", "frostd": "splint", "uamord": "umbra"}
+
 var _bb_reg := false
+
+
+## 往弹体类里登记本主题的弹（烘图集的 tests/bullet_atlas_test 也走这里）
+static func reg_bullets(bb, canon_on := true) -> void:
+	for t in ["blade", "wanderer"]:
+		bb.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
+	for t in BB_SHAPE:
+		bb.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
+		if BB_XSHAPE.has(t) and bb.has_method("add_shapes"):
+			bb.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
+	if canon_on:
+		bb.add_shapes("lion", [["dial", 7.5]])
+	bb.add_shapes("cresson", [["star4", 7.0]])
+	bb.register("mob_s", bb.MOB_RAMP, ["bead", "bead"], ["drip", 0.0, 0.5, 0.9], false, 0.0, false, true)   # 小怪弹：雪地上加粗暗边
+	bb.mob_shapes("mob_s", MOB_SHAPE)
 
 
 func _bb_on() -> bool:
@@ -721,15 +739,7 @@ func _bb_on() -> bool:
 		return false
 	if not _bb_reg:
 		_bb_reg = true
-		for t in ["blade", "wanderer"]:
-			w.bbv2.register(t, BB_RAMP.blade, ["qi", "qi"], ["ember", 0.15, 0.3, 0.7], true, 11.0)   # 12-01 合并减数：重弹（tier 3 r12）美术半径 11，比大弹 9 大一档   # 显形期也画成刃光（不出方块点环）   # 12-01 用户：三档都是弧形刃光；余烬 0.15（泡影 0.1）   # 12-01 用户：三档都是刃片
-		for t in BB_SHAPE:
-			w.bbv2.register(t, BB_RAMP[t], BB_SHAPE[t][0], BB_SHAPE[t][1], true, 0.0, t == "caster", true)   # 12-03 协调人：雪地上加粗暗边 + 亮芯 + 浅光晕   # 显形期也由水月弹画（由小长大）；施法者是小怪弹
-			if BB_XSHAPE.has(t) and w.bbv2.has_method("add_shapes"):
-				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
-		if canon.on():
-			w.bbv2.add_shapes("lion", [["dial", 7.5]])
-		w.bbv2.add_shapes("cresson", [["star4", 7.0]])
+		reg_bullets(w.bbv2, canon.on())
 	return w.bbv2.on()
 
 

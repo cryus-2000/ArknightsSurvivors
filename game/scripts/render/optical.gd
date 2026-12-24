@@ -165,10 +165,11 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			nb += 1
 			cand.append([0.7, b.pos, 84.0, particles._bullet_col(b), 0, 1])
 		var ne := 0
+		var bbl = g.world.bbv2 if g.world != null else null
 		for b in g.ebullets:
 			if ne >= 40:
 				break
-			if b.life <= 0.0 or not vr.has_point(b.pos) or b.get("sfx_own", false):
+			if b.life <= 0.0 or not vr.has_point(b.pos) or b.get("sfx_own", false) or (bbl != null and not bbl.lit(b)):
 				continue
 			ne += 1
 			cand.append([0.3, b.pos + Vector2(0, -16), 44.0, eb_col(b), 1, 0])
@@ -648,12 +649,13 @@ func _draw_trails(list: Array, enemy: bool) -> void:
 	if fx1 and not enemy:
 		return   # fx1 开着时我方弹拖尾全由 GPU 粒子簇画，这里原来逐颗取速度后 continue，什么也不画（docs/50 §26）
 	var n := 0
+	var bb = g.world.bbv2 if enemy and g.world != null else null
 	for b in list:
 		if n >= 300:
 			break
 		var v: Vector2 = b.get("vel", Vector2.ZERO)
 		var sp := v.length()
-		if enemy and fx1 and b.get("life", 1.0) > 0.0 and not b.get("sfx_own", false):   # sfx_own：萨米专属弹体自带白芯（mech_fx，docs/401 §10）
+		if enemy and fx1 and b.get("life", 1.0) > 0.0 and not b.get("sfx_own", false) and not (bb != null and bb.own_core(b)):   # sfx_own：萨米专属弹体自带白芯（mech_fx，docs/401 §10）；own_core：有自己材料的弹形（docs/453）
 			var c0: Vector2 = ((b.pos + Vector2(0, -16)) / 2.0).floor() * 2.0   # 敌弹红核心（危险色，所有敌弹，不只快的）
 			var ecc: Color = eb_col(b)
 			glow_node.draw_rect(Rect2(c0 - Vector2(1, 1), Vector2(4, 4)), Color(ecc.r, ecc.g, ecc.b, 0.95))

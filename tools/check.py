@@ -1253,6 +1253,7 @@ SCENE_REGRESSIONS = {
     "paranoia_combos": ("偏执泡影连携攻势：连段轮换、打断、转幕、复现", "paranoia_combos_test", r"PARANOIA COMBOS failures=0", []),
     "izumik_card": ("伊祖米克连携、弹幕与拦截通道", "izumik_card_test", r"IZUMIK CARD failures=0", []),
     "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10"]),
+    "bullet_atlas": ("敌弹图集和现在的画法一致、一格不缺（docs/453 §7；改了弹形要 -- --write 重烘）", "bullet_atlas_test", r"BULLET ATLAS failures=0", []),
     "mid_boss": ("塑路者 / 接潮组弹幕与连段（docs/170）", "mid_boss_test", r"MID BOSS failures=0", []),
     "boss_pose": ("水月 Boss 出招动作跟着预警走（docs/452 §3，render/boss_pose_sync，测试里自己打开）：出手格落在打出来前后 0.1 秒内、不抢拍、打完不重播；帧条表都登记过；开关关着一个字段都不写", "boss_pose_test", r"BOSS POSE failures=0", []),
     "final_boss_materials": ("Boss 实体材质与安全区", "final_boss_materials_test", r"FINAL BOSS MATERIALS failures=0", []),

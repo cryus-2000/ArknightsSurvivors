@@ -170,5 +170,18 @@ func _report() -> void:
 		if bad or table:
 			print("%s %s %s R%.2f 画 %.0f×%.0f 判定直径 %.0f（r %.1f）比 %.2f 次 %d ｜ %s" % ["FAIL 画得比判定小" if bad else "  ", w.t, w.sh, w.R, w.half * 2.0, w.len * 2.0, w.hit * 2.0, w.r,
 				w.half / w.hit, w.n, "、".join(w.moves.keys().slice(0, 9))])
+	# 战斗里只贴图、不现算（docs/453 §7）：实战用到的每一种大小都得在烘好的图集里
+	# （连同碎开的小块、溅开的帧、脚下的影子；缺了也能画，只是出现的那一帧要现算）
+	var cells := {}
+	for w in ks:
+		if not cells.has(w.t):
+			cells[w.t] = bbd._new_atlas(w.t).cells
+		var miss := {}
+		for q in bbd.needs(w.t, [[w.sh, w.R]]):
+			if not cells[w.t].has(bbd._key(q[0], q[1], q[2], q[3], false)):
+				miss["%s %.1f" % [q[0], q[1]]] = true
+		if not miss.is_empty():
+			failures += 1
+			print("FAIL 没有预先烘好：%s [\"%s\", %.1f] → %s（加进 bullet_atlas_test 的 USE 再重烘）" % [w.t, w.sh, w.R, "、".join(PackedStringArray(miss.keys()))])
 	if table:
 		print("不归这套画法的弹：", other)

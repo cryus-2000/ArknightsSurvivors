@@ -12,6 +12,7 @@
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
+const D = preload("res://scripts/data.gd")
 
 const PX := 2.0
 const LIFT := Vector2(0, -16)     # 弹飞行高度（world._ebp）
@@ -31,14 +32,42 @@ var RAMP := {
 	"carmen": [Color8(255, 255, 250), Color8(255, 250, 232), Color8(250, 236, 200), Color8(232, 208, 158), Color8(190, 152, 96), Color8(87, 62, 30)],
 	"izumik": [Color8(255, 255, 255), Color8(222, 242, 255), Color8(172, 220, 255), Color8(112, 178, 250), Color8(52, 104, 200), Color8(14, 32, 78)],
 	"ishar": [Color8(255, 255, 255), Color8(199, 251, 227), Color8(140, 246, 197), Color8(64, 240, 160), Color8(8, 148, 94), Color8(4, 52, 33)],
+	"mob": MOB_RAMP,
 	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
 }
 ## [小弹弹形, 中大弹弹形]
 var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
-	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"]}
+	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"], "mob": ["bead", "bead"]}
+## 弹形换成它自己的材料（docs/453 §3.1，用户 12-25「照这套铺开」）：上面按大小挑出来的圆珠 / 米粒 / 炮弹，再按这张表换掉。
+## 克雷松 = 花瓣；哈兰 = 火炭；路加 = 时砂；伊祖米克 = 孢子；伊莎玛拉、接潮主教的小弹 = 水珠；圣徒两位 = 带铜带的炮弹；歪曲施法者 = 黑针。旋钮 render/bullet_mat（0 = 换之前的弹形）
+const MAT := {"cresson": {"orb": "petal", "drop": "petal"}, "khan": {"orb": "cinder", "drop": "cinder"}, "lion": {"orb": "sand"}, "izumik": {"orb": "spore"},
+	"ishar": {"orb": "bead"}, "bishop": {"orb": "bead"}, "iberia": {"shell": "slug"}, "carmen": {"shell": "slug"}, "caster": {"drop": "needle"}}
+## 普通怪、精英的弹（旋钮 render/mob_bullet；0 = 旧画法 render/world_ebullet_draw）：同一套弹体，全部共用一张图集。颜色仍是杂兵弹的海嗣蓝（docs/432），
+## 分得出谁打的靠弹形：酸 = 一坨酸沫，神经弹 = 拖着触丝的刺胞，子代的新星 = 孢子，其余按 mob_shapes 登记，没登记的是水珠
+const MOB := {"acid": "glob", "nerve": "nerve", "nova": "spore"}
+const MOB_SRC := {"skimmer": "spit"}   # 按怪认的（原来自带贴图的也归这里画）
+const MOB_RAMP := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(10, 134, 184), Color8(6, 66, 94), Color8(4, 43, 56)]
+var _mob_t := "mob"      # 这一局的小怪弹用哪张图集（萨米雪地要加粗暗边，另登记一张 mob_s）
+var _mob_sh := {}        # 小怪类型 → 弹形（主题登记）
+var _mob_on := true
+var _mat_on := true
+
+
+## 主题登记小怪弹：用哪张图集（已经 register 过的）、哪种怪打哪种弹形
+func mob_shapes(t: String, shapes: Dictionary) -> void:
+	_mob_t = t
+	_mob_sh = shapes
+
+
+## 这颗弹用哪张图集：Boss 和单独登记过的小怪按类型，其余小怪共用一张
+func _ty(b: Dictionary) -> String:
+	var t: String = str(b.get("src_type", ""))
+	return t if b.get("boss", false) or _any_src.has(t) else _mob_t
+
+
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
 var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
-	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0]}
+	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0], "mob": ["drip", 0.0, 0.5, 0.9]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
 
@@ -46,6 +75,8 @@ var g
 var rng := RandomNumberGenerator.new()
 var _atlas := {}      # type -> {img: Image, tex: ImageTexture, x, y, row_h, cells: {key: Rect2}, dirty}
 var _queue := []      # 待生成 [type, key]
+var made := {}        # 现算过的格（烘好的图集齐全时应当一直是空的，bullet_size_test 看它）
+var _load_q := []     # 开局分帧读进来的图集，一帧一张
 # 两张画布各自上一次提交的图集，在该画布进入下一次绘制回调时清空。
 var world_atlases := {}
 var top_atlases := {}
@@ -119,14 +150,21 @@ func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := fals
 func frame(bulfx) -> void:
 	_on = Bal.v("render/danmaku_v2", 1.0) > 0.0
 	_true_r = Bal.vi("render/bullet_true_r", 0) > 0
+	_mat_on = Bal.v("render/bullet_mat", 1.0) > 0.0
+	_mob_on = Bal.v("render/mob_bullet", 1.0) > 0.0
 	if g.has_meta("danmaku_ab"):   # --danmakuab=N（仅测试，autotest 写 meta）：每 N 帧轮换新 / 旧画法，同局量帧时
 		var nab: int = int(g.get_meta("danmaku_ab"))
 		_on = (int(g.at_frames) / nab) % 2 == 0
 	if not _hooked and bulfx != null:
 		_hooked = true
+		_load_q = TYPES.filter(func(x): return baked().has(x) and (D.ENEMIES.has(x) or x == _mob_t))
 		for t in TYPES:
 			bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
 			bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
+		for t in D.ENEMIES:
+			if not RAMP.has(t):
+				bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
+				bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
 	_mobile = g.mobile_cap()
 	var t: float = float(g.t)
 	_dt = clampf(t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
@@ -147,6 +185,12 @@ func frame(bulfx) -> void:
 				gk += 1
 		ghosts.resize(gk)
 	if _on:
+		if _mob_on:
+			warm(_mob_t)
+		if not _load_q.is_empty():
+			var lt: String = _load_q.pop_back()
+			if not _mobile and not _atlas.has(lt):   # 手机上闲着的图集会放掉，等 Boss 出场再读
+				_atlas[lt] = _new_atlas(lt)
 		for e in g.bosses:
 			if not e.dead:
 				warm(str(e.type))
@@ -159,6 +203,7 @@ func frame(bulfx) -> void:
 func _release_idle_atlases() -> void:
 	var keep := world_atlases.duplicate()
 	keep.merge(top_atlases)
+	keep[_mob_t] = true
 	for boss in g.bosses:
 		if not boss.dead:
 			keep[boss.type] = true
@@ -178,7 +223,7 @@ func mine(b: Dictionary) -> bool:
 	if not _on or b.get("own_draw", false) or b.get("hidden", false):
 		return false
 	if not b.get("boss", false) and not _any_src.has(str(b.get("src_type", ""))):
-		return false
+		return _mob_mine(b)
 	if not RAMP.has(str(b.get("src_type", ""))):
 		return false
 	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0 and float(b.get("age", 0.0)) < float(b.get("hold", 0.0)) and not _hold_own.has(str(b.get("src_type", ""))):
@@ -186,10 +231,25 @@ func mine(b: Dictionary) -> bool:
 	return true
 
 
+## 自己有材料的弹形：光学层不再往弹心补一个亮方点（黑针、黑雪的黑身子会被戳个洞）
+func own_core(b: Dictionary) -> bool:
+	var kr = b.get("_bv2k")
+	return kr != null and _NO_CORE.has(kr[0])
+
+
+## 小怪弹归不归这里画：自己带贴图的（漂移体的侵蚀弹）、别的模块接手的不管
+func _mob_mine(b: Dictionary) -> bool:
+	if not _mob_on or b.get("sfx_own", false) or b.get("mc", false) or b.get("ghost", false) or str(b.get("kind", "")) == "boss_blade":
+		return false
+	var tn: String = str(b.get("tex", ""))
+	return tn == "" or MOB_SRC.has(str(b.get("src_type", ""))) or g.tex.get(tn) == null
+
+
 ## 弹体不小于判定（render/bullet_true_r，docs/452 §1，12-23）：下面 _kind_base 的大档不管判定多大都封在 R 7.5 / 9，判定半径 24 的重弹只画 17 —— 没碰到画面就掉血
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
-const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94}
+const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.9, "slug": 0.74, "spit": 0.6}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -209,6 +269,16 @@ func _kind(t: String, b: Dictionary) -> Array:
 
 ## ---- 弹形映射（tools/danmaku_v2.py kind_for）：返回 [弹形, 半径（美术像素）]
 func _kind_base(t: String, b: Dictionary) -> Array:
+	if t == _mob_t and not b.get("boss", false):
+		var st: String = str(b.get("src_type", ""))
+		return [MOB_SRC.get(st, MOB.get(str(b.get("kind", "orb")), _mob_sh.get(st, "bead"))), (4.5 if float(b.get("r", 5.0)) <= 6.0 else 6.0) * float(b.get("vis_k", 1.0))]
+	var kr: Array = _kind_raw(t, b)
+	if _mat_on and MAT.has(t):
+		kr[0] = MAT[t].get(kr[0], kr[0])
+	return kr
+
+
+func _kind_raw(t: String, b: Dictionary) -> Array:
 	var r: float = float(b.get("r", 6.0))
 	if _true_r and t == "izumik" and b.has("izu_rk"):
 		r /= maxf(0.01, Bal.v("boss/izumik_r_k", 1.0))   # 按放大前的半径分档（和现在同一档），盖不住判定的再由 _kind 抬
@@ -234,21 +304,57 @@ func _kind_base(t: String, b: Dictionary) -> Array:
 
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
-const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true}
+const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true,
+	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "spit": true, "splash": true, "pop": true, "foot": true}
+const _TOSS := {"lump": true, "snow": true}
+## 不是弹，是弹没了那一下的帧：[几帧, 一帧几秒]
+const _FRAMES := {"splash": [4, 0.07], "pop": [3, 0.05]}
 ## 实心东西的弹：没了的时候碎成三小块、掉地、一块块没掉，不是缩小变淡（docs/453）
-const _BREAK := {"snow": true, "lump": true, "splint": true}
+const _BREAK := {"snow": true, "lump": true, "splint": true, "icicle": true, "flake": true, "thorn": true, "twig": true, "needle": true, "sand": true, "spore": true,
+	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true}
+const _INTO := {"slug": "cinder"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
+const _HOT := {"cinder": true, "lava": true}     # 烧着的：碎了就一路冷下去，发黑
+## 水做的弹：没了就溅开；泡：破掉（都是 _FRAMES 里那几帧，一颗一次贴图）
+const _WET := {"drop": "splash", "bead": "splash", "glob": "splash", "nerve": "splash", "spit": "splash", "bubble": "pop", "bubble_ring": "pop"}
+## 飞着时两格交替的弹形（一秒几格）：花瓣翻面、水珠晃、酸沫一鼓一缩、刺胞摆触丝
+const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 7.0, "spit": 7.0}
 ## 边飞边滚、一圈 8 格的弹形
-const _ROLL := {"snow": true, "lump": true, "lava": true}
+const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true}
 
 
 ## 边飞边滚：往右飞顺着滚，往左飞倒着滚。熔岩滴一圈 8 格；雪团、冻土块是两种块头各滚 4 格（docs/453）——
 ## 一圈里哪颗是哪种、滚多快都看编号，整圈甩出去也不会齐刷刷像一朵花
 func _roll(sh: String, vel: Vector2, bid: int) -> int:
 	var way: int = 1 if vel.x >= 0.0 else -1
-	if sh == "lava":
+	if sh == "lava" or sh == "umbra":
 		return posmod(int(g.t * 12.0) * way + bid * 3, 8)
 	var h: int = absi(hash(bid * 7 + 3))
 	return (h % 2) * 4 + posmod(int(g.t * (4.0 + float(h / 2 % 5))) * way + h / 16, 4)
+
+
+## 这颗弹此刻是第几格。返回 -1 = 圆弹的脉动（两帧交替大 0.4）
+func _phase(sh: String, b: Dictionary) -> int:
+	var bid: int = int(b.get("_bid", 0))
+	if sh == "crescent":
+		return int(g.t * 6.0 + bid) % 3
+	if _PH2.has(sh):
+		return (int(g.t * float(_PH2[sh])) + bid) % 2
+	if _directional(sh):
+		return 0
+	if _ROLL.has(sh):
+		return _roll(sh, b.get("vel", Vector2.ZERO), bid)
+	if sh == "flake":
+		return (int(g.t * 3.0) + bid) % 2
+	return -1 if (int(g.t * 10.0) + bid) % 4 < 2 else 0
+
+
+## 一种弹形一共几格（预先生成用）
+static func _phases(sh: String) -> int:
+	if sh == "crescent":
+		return 3
+	if _FRAMES.has(sh):
+		return int(_FRAMES[sh][0])
+	return 8 if _ROLL.has(sh) else (2 if sh == "flake" or _PH2.has(sh) else 1)
 
 
 ## 土块、雪团刚崩出来是抛起来的：头 0.45 秒里弹两下落到平常的高度，高矮看编号。只抬画面，影子和判定一直在原处
@@ -262,13 +368,16 @@ func _toss(b: Dictionary, sh: String) -> Vector2:
 	return LIFT + Vector2(0, -roundf(hh * k / PX) * PX)
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true, "spit": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
 
 ## 雪团由哪几坨捏成 [横, 竖, 多大]（÷ R）
 const _CLUMP_A := [Vector3(0.05, 0.08, 0.76), Vector3(0.5, -0.36, 0.42), Vector3(-0.56, 0.3, 0.44), Vector3(-0.3, -0.52, 0.42)]
+## 时砂是哪几粒：[横, 竖, 多大]（÷ R）
+const _SAND_A := [Vector3(-0.14, 0.12, 0.6), Vector3(0.5, -0.38, 0.4), Vector3(0.5, 0.52, 0.28)]
+const _SAND_B := [Vector3(0.12, -0.16, 0.56), Vector3(-0.52, 0.34, 0.42), Vector3(0.46, 0.5, 0.3)]
 const _CLUMP_B := [Vector3(-0.2, 0.0, 0.7), Vector3(0.44, 0.16, 0.58), Vector3(-0.42, -0.5, 0.36), Vector3(0.1, 0.62, 0.36)]
 
 
@@ -297,15 +406,18 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			var q := pow(pow(absf(x) / R, 0.62) + pow(absf(y) / R, 0.62), 1.0 / 0.62)
 			return [(q - 1.0) * R * 0.45, 1.0 - 1.5 * sqrt(x * x + y * y) / R, 0.0, 1.0]
 		"flake":
-			# 黑雪（木裂）：六角雪花，黑身子、冷白的边；六根枝，每根上一对短杈。两个朝向（ph）交替，慢慢地转
+			# 黑雪（木裂）：六角雪花，黑身子、冷白的边；六根枝，每根上一对短杈。飘下来的雪没有一片是齐整的：两根枝断了、一根短一截。两个朝向（ph）交替，慢慢地转
 			var q := Vector2(x, y).rotated(-PI / 6.0 * ph)
-			var a6 := fposmod(q.angle() + PI / 6.0, PI / 3.0) - PI / 6.0
+			var sq := fposmod(q.angle() + PI / 6.0, TAU)
+			var ln: float = [1.0, 0.94, 0.6, 1.02, 0.84, 0.56][mini(5, int(sq / (PI / 3.0)))] * R
+			var a6 := fposmod(sq, PI / 3.0) - PI / 6.0
 			var r := q.length()
 			var al := r * cos(a6)
 			var ac := absf(r * sin(a6))
-			var d := maxf(ac - 0.17 * R - 0.35, al - R)
-			d = minf(d, maxf(absf((ac - (al - 0.42 * R) * 0.75)) * 0.8 - 0.55, maxf(0.42 * R - al, ac - 0.4 * R)))
-			d = minf(d, r - 0.36 * R)
+			var d := maxf(ac - (0.06 * R + 0.45 if R >= 8.0 else 0.62), al - ln)
+			if ln > (0.7 if R >= 8.0 else 0.95) * R:   # 小号的只有两根枝带杈，再多就糊成一团
+				d = minf(d, maxf(absf(ac - (al - 0.44 * R) * 0.8) * 0.78 - (0.05 * R + 0.32 if R >= 8.0 else 0.5), maxf(0.44 * R - al, ac - (0.42 if a6 > 0.0 or ln > 0.98 * R else 0.24) * R)))
+			d = minf(d, r - (0.24 if R >= 8.0 else 0.2) * R)
 			return [d, 0.0 if d < -0.9 else 0.25, 0.0, 1.0]
 		"thorn":
 			# 棘刺（木裂）：一根弯的玫瑰刺，粗根发黑在后、亮尖朝前。不长倒钩：两边一长就成了机翼，看着像小飞机
@@ -348,13 +460,186 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if Vector2(q.x - 0.62, q.y - 0.2).length() < 0.34 or Vector2(q.x + 0.5, q.y - 0.52).length() < 0.3 or Vector2(q.x + 0.1, q.y + 0.74).length() < 0.26:
 				e = 0.1
 			return [(r - 0.96 + 0.07 * cos(3.0 * q.angle() + 0.6)) * R, e, 0.0, 1.0]
+		"petal":
+			# 花瓣（克雷松）：瓣根窄、瓣尖宽，尖上有个豁口，中间一道脉，瓣边薄、透着光；ph 1 = 翻过来只剩窄窄一条，两格交替就是在翻飞
+			var th := 1.0 if ph == 0 else 0.5
+			var t := clampf((u + 1.25 * R) / (2.35 * R), 0.0, 1.0)
+			var vc := (0.3 * sin(t * PI) - 0.1) * R * (1.0 if ph == 0 else 1.5)
+			var w := v - vc
+			var hw := R * 0.9 * th * pow(sin(PI * pow(t, 1.35)), 0.75)
+			var d := maxf(absf(w) - hw, absf(u + 0.075 * R) - 1.175 * R)
+			if ph == 0:
+				d = maxf(d, (u - 0.6 * R - absf(w - 0.08 * R) * 1.7) * 0.6)   # 豁口
+			var e := 0.5
+			if t < 0.24:
+				e = 0.0
+			elif t < 0.4:
+				e = 0.25
+			elif absf(w) < 0.55 and t < 0.72:
+				e = 0.25
+			elif d > -1.2 and w < 0.0:
+				e = 1.0
+			elif w < -0.1 * R or d > -1.2:
+				e = 0.75
+			if ph == 1:
+				e = minf(e, 0.5) if w < 0.0 else minf(e, 0.25)
+			return [d, e, 0.0, 1.0]
+		"needle":
+			# 黑针（歪曲施法者）：黑的长菱形，一侧刃口发亮，针尖是白的；后头断掉一小截
+			var a := 1.75 * R if u > 0.0 else 1.25 * R
+			var d := (absf(u) / a + absf(v) / (0.66 * R) - 1.0) * 0.58 * R
+			d = maxf(d, -u - (1.0 + 0.2 * signf(v)) * R)
+			var e := 0.0
+			if u > 0.95 * R:
+				e = 1.0
+			elif d > -1.15:
+				e = (0.75 if u > -0.2 * R else 0.5) if v < 0.0 else 0.25
+			return [d, e, 0.0, 1.0]
+		"umbra":
+			# 黑紫的法术团（着铠术师）：一团往里收的黑，边上高低不平，只有一侧拖着一道由粗到细的亮弧，边飞边转
+			var q := Vector2(x, y).rotated(-TAU * ph / 8.0) / R
+			var r := q.length()
+			var a := q.angle()
+			var rr := 0.96 + 0.1 * cos(a * 3.0 + 0.8) + 0.05 * cos(a * 5.0)
+			var t := clampf((a + 2.7) / 3.4, 0.0, 1.0)   # 亮弧从细到粗
+			var e := 0.0
+			if a > -2.7 and a < 0.7 and r > rr - 0.1 - 0.34 * t:
+				e = 1.0 if t > 0.78 and r > rr - 0.28 else (0.75 if t > 0.5 else 0.5)
+			elif r < 0.62 and q.x - q.y < 0.1 and r > 0.3:
+				e = 0.25
+			return [(r - rr) * R, e, 0.0, 1.0]
+		"cinder":
+			# 火炭（哈兰）：一块烧着的炭，棱角不齐的黑壳，裂开的口子里是红亮的；滚着飞
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0) / R
+			var fa := TAU / 5.0
+			var fi := floorf(fposmod(q.angle(), TAU) / fa)
+			var fc: float = (fi + 0.5) * fa + [0.14, -0.16, 0.08, -0.1, 0.18][int(fi)]
+			var ap: float = ([0.96, 0.8, 0.9, 0.78, 0.94] if ph < 4 else [0.8, 0.98, 0.76, 0.94, 0.8])[int(fi)]
+			var d := q.length() * cos(q.angle() - fc) - ap
+			var k := q.y - 0.55 * q.x + (0.1 if q.x > 0.12 else -0.1)
+			var e := 0.0 if q.x * 0.6 + q.y < 0.1 else 0.25
+			if absf(k) < 0.24 or (q.x > 0.1 and absf(q.x + q.y * 0.7 - 0.42) < 0.17 and q.y < 0.1):
+				e = 1.0 if absf(k) < 0.13 and absf(q.x) < 0.5 else 0.75
+			elif absf(k) < 0.42:
+				e = 0.5
+			return [d * R, e, 0.0, 1.0]
+		"sand":
+			# 时砂（路加）：几粒带棱的金砂挤成一小撮，大的拖着小的，粒与粒之间留着缝
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0) / R
+			var d := INF
+			var c := Vector2.ZERO
+			var z := 1.0
+			var gap := INF
+			for o in (_SAND_A if ph < 4 else _SAND_B):
+				var w: Vector2 = q - Vector2(o.x, o.y)
+				var dd: float = (absf(w.x) + absf(w.y)) * 0.8 - float(o.z)
+				if dd < d:
+					gap = d
+					d = dd
+					c = w
+					z = o.z
+				else:
+					gap = minf(gap, dd)
+			c = c.rotated(TAU * (ph % 4) / 4.0) / z
+			var e := 1.0 if c.x < 0.0 and c.y < 0.0 else (0.75 if c.y < 0.0 else (0.5 if c.x < 0.0 else 0.25))
+			if gap - d < 0.13:
+				e = 0.0
+			return [d * R, e, 0.0, 1.0]
+		"spore":
+			# 孢子（伊祖米克和它的子代）：一颗带刺突的囊，刺有长有短；膜是亮的，里头裹着偏在一边的深色的核
+			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0 - (0.4 if ph >= 4 else 0.0)) / R
+			var r := q.length()
+			var n6 := 6.0 if ph < 4 else 5.0
+			var fi := floorf(fposmod(q.angle(), TAU) / (TAU / n6))
+			var da := fposmod(q.angle(), TAU / n6) - TAU / n6 * 0.5
+			var ln: float = [1.12, 0.9, 1.2, 0.94, 1.06, 0.86][int(fi)]
+			var d := minf(r - 0.76, maxf(absf(r * sin(da)) - maxf(0.12, 0.42 * (ln + 0.08 - r)), r - ln))
+			var w := Vector2(x, y) / R   # 光不跟着转
+			var e := 0.75 if w.x + w.y < -0.1 else 0.5
+			if r > 0.8:
+				e = 1.0 if ln > 1.0 else 0.75
+			var nu := (q - Vector2(0.16, 0.12)).length()
+			if nu < 0.36:
+				e = 0.0 if nu < 0.24 else 0.25
+			if (w - Vector2(-0.34, -0.36)).length() < 0.2:
+				e = 1.0
+			return [d * R, e, 0.0, 1.0]
+		"bead":
+			# 水珠：不是正圆，飞着一扁一长地晃（ph）；左上一道弯的高光，右下一牙深的，底边反一点亮
+			var q := Vector2(x, y) / R
+			var sx := 1.06 if ph == 0 else 0.9
+			var w := Vector2(q.x / sx, q.y * sx + 0.08 * q.x)
+			var r := w.length()
+			var a := w.angle()
+			var e := 0.25 if (w + Vector2(0.24, 0.3)).length() > 0.92 else 0.5
+			if r > 0.36 and r < 0.8 and a > -2.75 and a < -1.5:
+				e = 1.0
+			elif r > 0.74 and a > 0.6 and a < 1.5:
+				e = 0.75
+			return [(r - 0.98) * R, e, 0.0, 1.0]
+		"glob":
+			# 酸沫：一坨黏的，前头鼓、后头拽着一截快断的，再后面掉着一小滴；ph 两格一鼓一缩
+			var w := 0.12 if ph == 0 else -0.08
+			var d := Vector2((u - 0.2 * R) / (1.0 - w), v / (1.0 + w)).length() - 0.86 * R
+			d = minf(d, (Vector2(u + 0.62 * R, v - 0.3 * R)).length() - 0.46 * R)
+			d = minf(d, Vector2(u + (1.62 if ph == 0 else 1.78) * R, v - 0.12 * R).length() - 0.32 * R)
+			var n := Vector2(x, y).rotated(0.0) / R
+			var e := 0.5 if n.x * 0.5 + n.y < 0.1 else 0.25
+			if Vector2(u - 0.2 * R, v).length() < 0.62 * R and n.x * 0.4 + n.y < -0.14:
+				e = 0.75
+			if (Vector2(x, y) - Vector2(u * 0.0, 0.0) - Vector2(-0.12, -0.42) * R).length() < 0.24 * R:
+				e = 1.0
+			return [d, e, 0.0, 1.0]
+		"nerve":
+			# 神经刺胞（浮海飘航者、巢涌者）：前头一顶半圆的伞，后头拖着两根一长一短的触丝，ph 两格来回摆
+			var s := 1.0 if ph == 0 else -1.0
+			var d := maxf(Vector2(u - 0.1 * R, v).length() - 0.95 * R, -u - 0.28 * R - 0.16 * R * cos(v / R * 5.0))
+			var t := clampf((-u - 0.2 * R) / (1.7 * R), 0.0, 1.0)
+			var w1 := absf(v - (0.44 + 0.26 * s * sin(t * 5.0)) * R) - (0.26 - 0.1 * t) * R
+			var w2 := absf(v + (0.4 - 0.26 * s * sin(t * 4.4 + 0.8)) * R) - (0.24 - 0.1 * t) * R
+			d = minf(d, maxf(w1, maxf(-u - 1.85 * R, u)))
+			d = minf(d, maxf(w2, maxf(-u - 1.25 * R, u)))
+			var e := 0.25
+			if u > -0.3 * R:
+				e = 1.0 if Vector2(u - 0.32 * R, v).length() < 0.34 * R else (0.75 if Vector2(u - 0.1 * R, v).length() > 0.62 * R else 0.5)
+			elif t > 0.55:
+				e = 0.5
+			return [d, e, 0.0, 1.0]
+		"spit":
+			# 侵蚀唾液（掠海漂移体）：细长的一股，前头鼓、后头甩成一条弯尾巴；背上一道亮，肚子是紫的，ph 两格尾巴左右甩
+			var s := 1.0 if ph == 0 else -1.0
+			var t := clampf((-u + 0.5 * R) / (2.4 * R), 0.0, 1.0)
+			var vc := 0.42 * R * s * t * sin(t * 4.2)
+			var d := maxf(absf(v - vc) - R * lerpf(0.66, 0.16, pow(t, 0.7)), -u - 1.9 * R)
+			if u > 0.3 * R:
+				d = Vector2((u - 0.3 * R) / 1.25, v).length() - 0.66 * R
+			var up := (y - x * 0.15) < 0.0
+			var e := (0.75 if t < 0.5 else 0.5) if up else 0.25
+			if Vector2(u - 0.42 * R, v).length() < 0.3 * R:
+				e = 1.0
+			return [d, e, 0.0, 1.0]
+		"slug":
+			# 炮弹（圣徒两位）：平底、圆柱身、尖头，身上箍着一道铜带；上中下三条明暗是金属面，弹底熏黑
+			var hw := 0.74 * R
+			var d := absf(v) - (hw if u < 0.2 * R else hw * sqrt(maxf(0.0, 1.0 - pow((u - 0.2 * R) / (1.3 * R), 2.0))))
+			d = maxf(d, maxf(-1.05 * R - u, u - 1.5 * R))
+			var k := v / hw
+			var e := 1.0 if k < -0.25 and k > -0.75 else (0.5 if k < 0.35 else 0.25)
+			if u > 0.9 * R:
+				e = minf(1.0, e + 0.25)
+			if u < -0.72 * R:
+				e = 0.25 if k < -0.1 else 0.0
+			elif u < -0.25 * R and u > -0.25 * R - maxf(1.0, 0.24 * R):
+				e = 0.75 if k < 0.2 else 0.0
+			return [d, e, 0.0, 1.0]
 		"icicle":
-			# 冰凌（萨米的意志）：钝圆的深色根在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
+			# 冰凌（萨米的意志）：深色的断口在后、亮尖朝前，两面冰棱一明一暗，和头顶砸下来那根同一个样子；暗边见 _make 的 slim
 			var c0 := -0.78 * R
 			var hw := R * 0.66
 			var sdf: float
-			if u < c0:
-				sdf = Vector2(u - c0, v).length() - hw
+			if u < c0:   # 根上是从大冰上崩断的茬口：犬牙交错，一边还缺了一块
+				var jag := absf(fposmod(v / R * 1.35 + 0.3, 1.0) * 2.0 - 1.0)
+				sdf = maxf(absf(v) - hw * (0.98 if v < 0.0 else 0.8), -u - (1.5 - 0.55 * jag) * R)
 			else:
 				sdf = maxf((absf(v) - hw * (1.0 - pow(minf(1.0, (u - c0) / (2.18 * R)), 1.5))) * 0.9, u - 1.4 * R)
 			var s := (u + 1.44 * R) / (2.84 * R) + (0.05 if v < 0.0 else -0.05)
@@ -398,31 +683,64 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			var lit := -0.5 * n.x - 0.6 * n.y + 0.5 * sqrt(maxf(0.0, 1.0 - n.length_squared())) - 0.3 * (x + y) / R + (nz - 0.5) * 0.5
 			return [d + (nz - 0.5) * 1.3, 1.0 if lit > 0.5 else (0.5 if lit > 0.1 else (0.25 if lit > -0.45 else 0.0)), 0.0, 1.0]
 		"bubble":
+			# 泡（偏执泡影）：一层亮膜，里头几乎是空的，看得见后面；膜一边厚一边薄，左上一道高光，右下反一点光
 			var r := sqrt(u * u + v * v)
 			var t := (R - 1.0) - r
-			var e := 0.0
-			var a := 1.0
-			if t < 1.6:
-				e = 0.55 - 0.3 * maxf(0.0, t) / 1.6
-			else:
-				e = 0.45 + 0.3 * (1.0 - r / R)
-				a = 0.55
 			var ang := atan2(y, x)
-			var sp := 0.0
-			if r > 0.42 * R and r < 0.74 * R and ang > -2.85 and ang < -1.45:
-				sp = 1.0
-			if R >= 6.0 and Vector2(x - R * 0.38, y - R * 0.38).length() < 0.75:
-				sp = 0.6
-			if R < 6.0 and Vector2(x + R * 0.3, y + R * 0.3).length() < 0.8:
-				sp = 1.0
-			return [r - R, e, sp, a]
+			var th := 1.3 + 0.9 * (0.5 + 0.5 * cos(ang - 0.7))   # 右下那边的膜厚一些
+			var e := 0.5
+			var a := 1.0
+			if t < th:
+				e = 0.75 if ang > -2.9 and ang < -0.4 else 0.5
+			else:
+				e = 0.5
+				a = 0.2
+			if r > 0.5 * R and r < 0.76 * R and ang > -2.75 and ang < -1.75:
+				e = 1.0
+				a = 1.0
+			if R >= 6.0 and Vector2(x - R * 0.36, y - R * 0.36).length() < maxf(1.0, 0.13 * R):
+				e = 0.75
+				a = 1.0
+			return [r - R, e, 0.0, a]
 		"bubble_ring":
-			var r := sqrt(u * u + v * v)
-			var inner := R * 0.42
-			var mid := (R + inner) * 0.5
-			var e := 0.9 - minf(1.0, absf(r - mid) / ((R - inner) * 0.5)) * 0.75
-			var sp := 1.0 if R >= 6.0 and Vector2(x + R * 0.5, y + R * 0.5).length() < 0.9 else 0.0
-			return [maxf(r - R, inner - r), e, sp, 1.0]
+			# 泡环（接潮主教）：一圈鼓鼓囊囊的泡沫，一边厚一边薄，里头的洞是圆的
+			var ang := atan2(y, x)
+			var r := sqrt(x * x + y * y)
+			var o := 1.0 if R >= 8.0 else 0.0
+			var inner := Vector2(x + o, y + o).length()
+			var lob := absf(sin(ang * 2.5 + 0.5))
+			var d := maxf(r - R * (0.88 + 0.13 * lob), (0.5 * R + 0.2 if R >= 8.0 else 0.585 * R) - inner)
+			var e := 0.5
+			if lob < 0.3 and r > 0.7 * R:
+				e = 0.25
+			elif ang > -2.9 and ang < -0.9:
+				e = 1.0 if r > 0.76 * R else 0.75
+			elif ang > 0.0 and ang < 2.2 and r > 0.82 * R:
+				e = 0.25
+			return [d, e, 0.0, 1.0]
+		"splash":
+			# 溅开的水（不是弹，是水弹没了那一下）：ph 0–3 四帧，贴地一圈往外推、断开，三四滴水蹦起来再落回去
+			var q := Vector2(x, y) / R
+			var k: float = [0.8, 1.2, 1.5, 1.7][ph]
+			var el := Vector2(q.x / k, (q.y - 0.42) / (0.4 * k))
+			var g0 := absf(fposmod(el.angle() * 5.0 / TAU + 0.15, 1.0) - 0.5) * 2.0
+			var d: float = maxf((absf(el.length() - 0.86) - [0.3, 0.19, 0.14, 0.12][ph]) * R * 0.5, (g0 - [1.1, 0.78, 0.55, 0.34][ph]) * R)
+			var e := 0.5
+			for i in 4:
+				var c: Vector2 = [Vector2(-0.95, 1.5), Vector2(-0.2, 2.5), Vector2(0.45, 2.0), Vector2(1.15, 1.2)][i]
+				var tt: float = [0.16, 0.42, 0.68, 0.94][ph]
+				var o := Vector2(c.x * (0.5 + tt), 0.3 - c.y * 4.0 * tt * (1.0 - tt) * 0.75)
+				var dd: float = (q - o).length() - [0.34, 0.27, 0.22, 0.0][ph] * (1.0 if i % 2 == 1 else 0.8)
+				if dd * R < d:
+					d = dd * R
+					e = 1.0 if q.y < o.y else 0.75
+			return [d, e, 0.0, 1.0]
+		"pop":
+			# 破掉的泡（同上）：ph 0–2 三帧，膜裂成几截弧，往外弹开、越来越短
+			var r := sqrt(x * x + y * y)
+			var g0 := absf(fposmod(atan2(y, x) * 5.0 / TAU + 0.1 * sin(atan2(y, x) * 2.0) + 0.2, 1.0) - 0.5) * 2.0
+			var d: float = maxf(absf(r - [1.02, 1.24, 1.42][ph] * R) - [0.95, 0.8, 0.7][ph], (g0 - [0.72, 0.46, 0.2][ph]) * R)
+			return [d, 0.75 if y < x else 1.0, 0.0, 1.0]
 		"drop":
 			var tip := -2.1 * R
 			var sdf := 0.0
@@ -509,21 +827,19 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			return [sdf, e, sp, 1.0]
 		"crescent":
 			var ro := sqrt(u * u + v * v)
-			var ri := Vector2(u + R * 0.42, v).length()
+			var ri := Vector2(u + R * 0.42, v + R * 0.1).length()   # 一头厚一头薄，刃口崩了一个小口：是块打磨过的甲壳，不是标准月牙
 			var sdf := maxf(ro - R, R * 0.93 - ri)
+			var nt := Vector2(u, v).rotated(-0.5)
+			sdf = maxf(sdf, (nt.x - 0.76 * R) * 0.75 - absf(nt.y))
 			var t := R - ro
 			var e := 1.0 - 0.6 * minf(1.0, t / (R * 0.32))
-			if sdf >= 0.0:
-				var pts := [Vector2(-0.75, -0.55), Vector2(-0.95, 0.25), Vector2(-1.25, -0.15), Vector2(-1.5, 0.5)]
-				for k in pts.size():
-					var q: Vector2 = pts[k] * R
-					if absf(u - q.x) < 0.5 and absf(v - q.y) < 0.5 and (k + ph) % 3 != 0:
-						return [-0.5, 0.9, 0.0, 0.7]
 			return [sdf, e, 0.0, 1.0]
 	var r0 := sqrt(u * u + v * v)
 	return [r0 - R, 1.0 - r0 / R, 0.0, 1.0]
 
 
+## 比半径长的新弹形：画布要多大（÷ R）
+const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "spit": 1.95}
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "flake": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
 	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
@@ -535,20 +851,47 @@ const SOIL := [Color8(238, 244, 250), Color8(148, 110, 78), Color8(108, 77, 54),
 const LAVA := [Color8(255, 250, 214), Color8(255, 214, 104), Color8(255, 146, 44), Color8(214, 66, 22), Color8(96, 24, 16), Color8(34, 8, 8)]
 const TWIG := {"vine": [Color8(150, 255, 206), Color8(38, 188, 132), Color8(158, 134, 112), Color8(112, 92, 78), Color8(66, 52, 46), Color8(22, 16, 16)],
 	"vine2": [Color8(255, 170, 200), Color8(204, 48, 100), Color8(150, 134, 130), Color8(106, 92, 92), Color8(62, 52, 54), Color8(22, 16, 18)]}
+## 也不跟色带走的新弹形（docs/453 §3.1）：黑针黑身冰蓝刃；火炭黑壳红芯；时砂四档金；神经刺胞青伞紫丝
+const NEEDLE := [Color8(255, 255, 255), Color8(206, 238, 255), Color8(116, 206, 250), Color8(46, 74, 106), Color8(14, 20, 34), Color8(6, 12, 24)]
+const CINDER := [Color8(255, 240, 196), Color8(255, 168, 92), Color8(226, 66, 44), Color8(112, 32, 28), Color8(52, 22, 24), Color8(20, 6, 8)]
+const SAND := [Color8(255, 246, 208), Color8(244, 208, 122), Color8(206, 156, 66), Color8(140, 96, 38), Color8(72, 46, 20), Color8(34, 20, 8)]
+const NERVE := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(112, 92, 236), Color8(52, 40, 132), Color8(10, 16, 48)]
+const UMBRA := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(60, 52, 128), Color8(24, 18, 48), Color8(8, 8, 24)]
+func _ramp(t: String, sh: String) -> Array:
+	match sh:
+		"star4": return STAR
+		"flake": return FLAKE
+		"snow": return RAMP[t] if t == "will" else SNOW_W
+		"lump": return SOIL
+		"lava": return LAVA
+		"twig": return TWIG.get(t, RAMP[t])
+		"needle": return NEEDLE
+		"cinder": return CINDER
+		"sand": return SAND
+		"nerve", "spit": return NERVE
+		"umbra": return UMBRA
+	return RAMP[t]
+
+
+## 自己分好了明暗的新弹形：不再描内暗边、不提亮芯（同雪团、冰凌）
+const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "spit": true}
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
+	if sh == "foot":
+		return _make_foot(t, R)
 	var star: bool = sh == "star4"   # 红身、淡紫一圈、最外面还是深色一圈
 	var flake: bool = sh == "flake"
-	var ramp: Array = STAR if star else (FLAKE if flake else (SNOW_W if sh == "snow" and t != "will" else (SOIL if sh == "lump" else (LAVA if sh == "lava" else (TWIG.get(t, RAMP[t]) if sh == "twig" else RAMP[t])))))
+	var ramp: Array = _ramp(t, sh)
 	var ang := TAU * di / DIRS
 	var ca := cos(ang)
 	var sa := sin(ang)
 	var bold: bool = _bold.has(t)
 	var slim: bool = sh == "icicle" or sh == "splint" or sh == "thorn" or sh == "twig"   # 冰凌细，里头再描两格暗边就只剩一条芯：只在根上那半截描一格，尖头一直亮到头
-	var soft: bool = slim or star or flake or _ROLL.has(sh)   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
-	var glow := (2 if R >= 5.0 else 1) + (1 if bold else 0)
-	var mark: bool = Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
-	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.5 if slim else 1.0))))) + glow + 1.5 + (1.0 if mark else 0.0)
+	var soft: bool = slim or star or flake or _ROLL.has(sh) or _SELF.has(sh)   # 自己分好了明暗的（冰凌、雪团）：芯不再提亮，光晕收一收；雪团里头不描边，两格暗边一围就成了纽扣
+	var dead: bool = _FRAMES.has(sh)   # 溅开的水、破掉的泡：已经不伤人，不描深色外边、不带光晕
+	var glow := 0 if dead else (2 if R >= 5.0 else 1) + (1 if bold else 0)
+	var mark: bool = not dead and Bal.v("render/enemy_mark", 1.0) > 0.0   # 敌方标记（docs/430）：弹体外一圈 1 美术像素深色外描边，内缘暗边改深主色（不叠成 2 格黑）
+	var ext := R * (3.7 if sh == "shell" else (2.3 if sh == "drop" else (1.7 if sh == "crescent" or sh == "edge" else (2.0 if sh == "qi" else (1.5 if slim else float(_EXT.get(sh, 1.0))))))) + glow + 1.5 + (1.0 if mark else 0.0)
 	var n := int(ceil(ext)) * 2 + 1
 	var c := (n - 1) * 0.5
 	var inside := PackedByteArray()
@@ -606,6 +949,8 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 						break
 			var col: Color
 			var is_core := false
+			if edge and dead:
+				edge = false
 			if edge and (((px - c) * ca + (py - c) * sa) > -0.3 * R if slim else (soft and mark)):
 				edge = false
 			if edge and sh == "crescent":
@@ -671,15 +1016,53 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "spit", "foot"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
+
+
+## 预先烘好的图集（用户 12-25「注意这些不要造成额外的性能损耗，如果能预烘焙也可以」）：art/fx/bul/bul_<类型>.png + data/bullet_atlas.json。
+## 由 tests/bullet_atlas_test.tscn -- --write 生成（同一套 _make）；改了弹形、色带要重烘，快检 bullet_atlas 逐格比对，过期就报。
+## 战斗里只贴图；json 里没有的格才现算补进来（多出来的那几格在图集下面接着排）
+const BAKED := "res://data/bullet_atlas.json"
+static var _baked = null
+var use_baked := true
+static func baked() -> Dictionary:
+	if _baked == null:
+		var j = JSON.parse_string(FileAccess.get_file_as_string(BAKED)) if FileAccess.file_exists(BAKED) else null
+		_baked = j if j is Dictionary else {}
+	return _baked
+
+
+func _new_atlas(t: String) -> Dictionary:
+	var A := {"img": null, "tex": null, "x": 0, "y": 0, "row": 0, "cells": {}, "dirty": false}
+	var B: Dictionary = baked().get(t, {}) if use_baked and Bal.v("render/enemy_mark", 1.0) > 0.0 else {}
+	var path := "res://art/fx/bul/bul_%s.png" % t
+	if not B.is_empty() and ResourceLoader.exists(path):
+		A.tex = load(path)
+	if A.tex == null:
+		A.img = Image.create(512, 512, false, Image.FORMAT_RGBA8)
+		return A
+	A.y = int(B.h)
+	for c in B.c:   # [弹形, 半径×10, 边长, 方向数, 帧数, 芯有没有, [x, y, …]]（先按帧、再按方向；芯紧跟在弹体后面）
+		var xy: Array = c[6]
+		var w: float = c[2]
+		var i := 0
+		for ph in int(c[4]):
+			for di in int(c[3]):
+				var k: int = _key(c[0], float(c[1]) * 0.1, di, ph, false)
+				A.cells[k] = Rect2(xy[i], xy[i + 1], w, w)
+				i += 2
+				if int(c[5]) > 0:
+					A.cells[k + 1] = Rect2(xy[i], xy[i + 1], w, w)
+					i += 2
+	return A
 
 
 func _cell(t: String, sh: String, R: float, di: int, ph: int, core: bool, now: bool) -> Rect2:
 	var A: Dictionary = _atlas.get(t, {})
 	if A.is_empty():
-		A = {"img": Image.create(512, 512, false, Image.FORMAT_RGBA8), "tex": null, "x": 0, "y": 0, "row": 0, "cells": {}, "dirty": false}
+		A = _new_atlas(t)
 		_atlas[t] = A
 	var k: int = _key(sh, R, di, ph, core)
 	if A.cells.has(k):
@@ -700,15 +1083,22 @@ func _build(t: String, sh: String, R: float, di: int, ph: int) -> void:
 	var A: Dictionary = _atlas[t]
 	if A.cells.has(_key(sh, R, di, ph, false)):
 		return
+	made["%s %s %.1f" % [t, sh, R]] = true
+	if A.img == null:   # 烘好的图里缺这一格：取回来接着排
+		A.img = (A.tex as Texture2D).get_image()
+		if A.img.is_compressed():
+			A.img.decompress()
+		A.img.convert(Image.FORMAT_RGBA8)
+		A.tex = null
 	var pair: Array = _make(t, sh, R, di, ph)
-	for ci in 2:
+	for ci in (1 if _NO_CORE.has(sh) else 2):
 		var im: Image = pair[ci]
 		var w := im.get_width()
 		if int(A.x) + w > A.img.get_width():
 			A.x = 0
 			A.y = int(A.y) + int(A.row)
 			A.row = 0
-		if int(A.y) + w > A.img.get_height():
+		while int(A.y) + w > A.img.get_height():
 			var big := Image.create(A.img.get_width(), A.img.get_height() * 2, false, Image.FORMAT_RGBA8)
 			big.blit_rect(A.img, Rect2i(0, 0, A.img.get_width(), A.img.get_height()), Vector2i.ZERO)
 			A.img = big
@@ -741,31 +1131,58 @@ func warm(t: String) -> void:
 		return
 	_warmed[t] = true
 	if not _atlas.has(t):
-		_atlas[t] = {"img": Image.create(512, 512, false, Image.FORMAT_RGBA8), "tex": null, "x": 0, "y": 0, "row": 0, "cells": {}, "dirty": false}
+		_atlas[t] = _new_atlas(t)
+	for q in needs(t):
+		_queue.append([t, q[0], q[1], q[2], q[3]])
+
+
+## 这一类会用到的全部格 [弹形, 半径, 方向, 第几格]
+func needs(t: String, more := []) -> Array:
 	var sizes := []
 	for r in (_TRUE_WARM.get(t, [6.0, 7.0, 11.0, 13.0]) if _true_r else [6.0, 7.0, 11.0, 13.0]):
 		sizes.append(_kind(t, {"r": r, "boss": true}))
 	if t == "immortal":
 		sizes = [_kind(t, {"r": 12.0})]
+	if t == _mob_t:
+		sizes = _mob_sizes()
 	sizes.append_array(_extra.get(t, []))
-	for s in _extra.get(t, []):   # 碎开时的小块
+	sizes.append_array(more)
+	for s in sizes.duplicate():   # 没了的时候：碎开的小块、溅开 / 破掉的帧
 		if _BREAK.has(s[0]):
 			for r in _bits(s[1]):
-				sizes.append([s[0], r])
+				sizes.append([_INTO.get(s[0], s[0]), r])
+		elif _WET.has(s[0]):
+			sizes.append([_WET[s[0]], _fr_r(s[1])])
 	var seen := {}
+	var out := []
 	for s in sizes:
 		var sh: String = s[0]
 		var R: float = s[1]
 		var dirs: int = DIRS if _directional(sh) else 1
-		var phs: int = 3 if sh == "crescent" else (8 if _ROLL.has(sh) else (2 if sh == "flake" else 1))
-		var Rs := [R] if _directional(sh) or sh == "crescent" or _ROLL.has(sh) or sh == "flake" else [R, R + 0.4]
+		var phs: int = _phases(sh)
+		var Rs := [R] if phs > 1 or _directional(sh) else [R, R + 0.4]
 		for RR in Rs:
 			for di in dirs:
 				for ph in phs:
 					var k: int = _key(sh, RR, di, ph, false)
 					if not seen.has(k):
 						seen[k] = true
-						_queue.append([t, sh, RR, di, ph])
+						out.append([sh, RR, di, ph])
+	for f in FOOT:
+		out.append(["foot", f, 0, 0])
+	return out
+
+
+## 小怪弹会用到的 [弹形, 半径]
+func _mob_sizes() -> Array:
+	var o := []
+	for kd in MOB:
+		o.append(_kind(_mob_t, {"r": 5.0, "kind": kd}))
+	o.append(_kind(_mob_t, {"r": 5.0, "kind": "nerve", "vis_k": 1.35}))   # 进阶飘航者
+	o.append(_kind(_mob_t, {"r": 5.0}))
+	for st in _mob_sh.keys() + MOB_SRC.keys():
+		o.append(_kind(_mob_t, {"r": 5.0, "src_type": st}))
+	return o
 
 
 func _tex(t: String) -> Texture2D:
@@ -800,91 +1217,91 @@ func draw(w, pre = null) -> void:
 	if pf: t0 = g.prof_add("bb_parts_step", t0)
 	var vr: Rect2 = w.view_rect(48.0)
 	w.tb_flush()
-	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）
-	for b in list:
-		var p: Vector2 = b.pos
-		if not vr.has_point(p):
-			continue
-		var t: String = str(b.src_type)
-		var m: Color = RAMP[t][3]
-		if float(b.get("hold", 0.0)) > 0.0 and _hold_own.has(t):
-			continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
-		var r: float = float(b.r)
-		w.tb_circle(p + Vector2(0, 2), r + 1.0, Color(0, 0, 0, 0.35), 0.45, 10)
-		w.tb_circle(p, r * 2.4, Color(m.r, m.g, m.b, 0.07), 0.5, 12)
-		w.tb_circle(p, r * 1.3, Color(m.r * 1.2, m.g * 1.2, m.b * 1.2, 0.1), 0.5, 10)
-	w.tb_flush()
-	# ② 弹体（同一 Boss 同一图集贴图，按 Boss 分组连续提交 → 合批）
+	# 先按 Boss 分组：同一组的脚下、弹体都取同一张图集，连着提交就合成一批
 	var by_t := {}
 	for b in list:
-		var p: Vector2 = b.pos + LIFT
-		if not vr.has_point(p):
+		if not vr.has_point(b.pos):
 			continue
-		var t: String = str(b.src_type)
-		if not by_t.has(t):
-			by_t[t] = []
-		by_t[t].append(b)
+		var t0y: String = _ty(b)
+		if by_t.has(t0y):
+			by_t[t0y].append(b)
+		else:
+			by_t[t0y] = [b]
+	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）：烘成一格，一颗弹贴一次（原来现画三个椭圆，docs/453 §7）
+	var keep_mod: Color = _mod
+	_mod = Color.WHITE
 	for t in by_t:
-		var items := []
+		var held: bool = _hold_own.has(t)
 		for b in by_t[t]:
+			if held and float(b.get("hold", 0.0)) > 0.0:
+				continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
+			_blit(_tex_of(t), b.pos, _foot(t, float(b.r)))
+	_mod = keep_mod
+	# ② 弹体
+	for t in by_t:
+		var bs: Array = by_t[t]
+		var A: Dictionary = _atlas.get(t, {})
+		if A.is_empty():
+			A = _new_atlas(t)
+			_atlas[t] = A
+		var cells: Dictionary = A.cells
+		# 先取格（缺格当帧补生成，烘好的图集齐全时没有这回事），再一次性取贴图提交
+		var rcs := []
+		var cores := []
+		for b in bs:
 			var kr = b.get("_bv2k")
-			if kr == null:
-				kr = _kind(t, b)
-				b["_bv2k"] = kr   # 弹形 / 半径只看 r、tier、kind，出生后不变：缓存在弹上（纯画面字段）
-			var sh: String = kr[0]
-			var R: float = kr[1]
-			var di := 0
-			var vel: Vector2 = b.get("vel", Vector2.ZERO)
-			if _directional(sh):
+			if kr == null or kr.size() < 11:
+				kr = _prep(t, b, kr)
+			var k: int = kr[5]
+			var ph := 0
+			match int(kr[3]):
+				_M_PULSE:
+					if (int(g.t * 10.0) + int(b.get("_bid", 0))) % 4 < 2:
+						k = kr[6]   # 芯脉动（两帧交替，pixelfx 逐格感）
+				_M_TWO:
+					ph = (int(g.t * float(kr[4])) + int(b.get("_bid", 0))) % 2
+				_M_MORE:
+					ph = _phase(kr[0], b)
+			if kr[2]:
+				var vel: Vector2 = b.get("vel", Vector2.ZERO)
 				var va: float = vel.angle() if vel.length_squared() > 1.0 else float(b.get("_bv2a", (b.get("v0", Vector2.RIGHT) as Vector2).angle()))   # 显形期 vel = 0：朝出发方向
 				b["_bv2a"] = va
-				di = posmod(int(round(va / (TAU / DIRS))), DIRS)
-			var ph := 0
-			var bid: int = int(b.get("_bid", 0))
-			if sh == "crescent":
-				ph = int(g.t * 6.0 + bid) % 3
-			elif not _directional(sh):
-				if _ROLL.has(sh):
-					ph = _roll(sh, vel, bid)
-				elif sh == "flake":
-					ph = (int(g.t * 3.0) + bid) % 2
-				elif (int(g.t * 10.0) + bid) % 4 < 2:
-					R += 0.4   # 芯脉动（两帧交替，pixelfx 逐格感）
-			items.append([b, sh, R, di, ph, Rect2(), Rect2()])
-		# 先取格（缺格当帧补生成：预生成没赶上时，少见），再一次性取贴图提交
-		var A: Dictionary = _atlas.get(t, {})
-		var need_core := false
-		for it in items:
-			var k: int = _key(it[1], it[2], it[3], it[4], false)
-			if A.is_empty() or not A.cells.has(k):
-				_cell(t, it[1], it[2], it[3], it[4], false, true)
-				A = _atlas[t]
-			it[5] = A.cells[k]
-			if not _NO_CORE.has(it[1]):
-				it[6] = A.cells[k + 1]
-				need_core = true
+				ph += posmod(int(round(va / (TAU / DIRS))), DIRS) * 8
+			k += ph * 2
+			if not cells.has(k):
+				_cell(t, kr[0], float(kr[1]) + (0.4 if k == int(kr[6]) and int(kr[3]) == _M_PULSE else 0.0), ph / 8, ph % 8, false, true)
+			rcs.append(cells[k])
+			if kr[7]:
+				cores.append(cells[k + 1])
+			else:
+				cores.append(null)
 		var tex := _tex(t)
 		if tex == null:
 			continue
 		var submitted: Dictionary = world_atlases if g.wcv == g else top_atlases
 		submitted[t] = tex
 		var nowt: float = float(g.t)
-		for it in items:
-			var gs: float = _grow(it[0], nowt)
-			if _hold_own.has(t) and float(it[0].get("hold", 0.0)) > 0.0 and float(it[0].get("age", 0.0)) < float(it[0].get("hold", 0.0)):
+		var held: bool = _hold_own.has(t)
+		var over := []   # 白芯最后统一补一遍（叠弹时不被旁边那颗的暗边盖掉）
+		for i in bs.size():
+			var b: Dictionary = bs[i]
+			var gs: float = _grow(b, nowt) if b.has("_bv2t") else -1.0
+			var hold: bool = held and float(b.get("hold", 0.0)) > 0.0
+			if hold and float(b.get("age", 0.0)) < float(b.hold):
 				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
-			it.append(gs)
+			var at: Vector2 = (b.pos as Vector2) + (_toss(b, b["_bv2k"][0]) if _TOSS.has(b["_bv2k"][0]) else LIFT)
 			if gs < 0.0:
-				_blit(tex, (it[0].pos as Vector2) + _toss(it[0], it[1]), it[5])
+				_blit(tex, at, rcs[i])
 			else:
-				_blit_k(tex, (it[0].pos as Vector2) + _toss(it[0], it[1]), it[5], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(it[0].get("hold", 0.0)) > 0.0 else 1.0))
-		if need_core and items.size() > 1:
-			for it in items:
-				if it[6] != Rect2():
-					if float(it[7]) < 0.0:
-						_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
-					else:
-						_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[6], float(it[7]), lerpf(0.45, 1.0, minf(1.0, float(it[7]))))
+				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0 else 1.0))
+			if cores[i] != null:
+				over.append([b.pos + LIFT, cores[i], gs])
+		if over.size() > 1:
+			for q in over:
+				if float(q[2]) < 0.0:
+					_blit(tex, q[0], q[1])
+				else:
+					_blit_k(tex, q[0], q[1], float(q[2]), lerpf(0.45, 1.0, minf(1.0, float(q[2]))))
 	_draw_shards(vr)
 	_draw_ghosts(vr)
 	if pf: t0 = g.prof_add("bb_bodies", t0)
@@ -892,6 +1309,77 @@ func draw(w, pre = null) -> void:
 	_draw_parts(w, vr)
 	w.tb_flush()
 	if pf: g.prof_add("bb_parts_draw", t0)
+
+
+## 一颗弹第一次画的时候定下来、之后每帧只读：[弹形, 半径, 有没有方向, 怎么换格, 每秒几格, 图集键, 脉动那一格的键, 有没有白芯]
+const _M_PULSE := 1
+const _M_TWO := 2
+const _M_MORE := 3
+func _prep(t: String, b: Dictionary, kr) -> Array:
+	if kr == null:
+		kr = _kind(t, b)   # 弹形 / 半径只看 r、tier、kind，出生后不变：缓存在弹上（纯画面字段）
+	kr = [kr[0], kr[1]]
+	var sh: String = kr[0]
+	var R: float = kr[1]
+	var md := 0
+	if _PH2.has(sh):
+		md = _M_TWO
+	elif sh == "crescent" or sh == "flake" or _ROLL.has(sh):
+		md = _M_MORE
+	elif not _directional(sh):
+		md = _M_PULSE
+	kr.append_array([_directional(sh), md, float(_PH2.get(sh, 0.0)), _key(sh, R, 0, 0, false), _key(sh, R + 0.4, 0, 0, false), not _NO_CORE.has(sh)])
+	# [8] 曳光从弹心往后退多少（世界像素）、[9] 出不出曳光、[10] 照不照亮地面 —— 有自己材料的弹：曳光从弹尾起（不盖在弹身上），圆的
+	# 石砂雪团不出曳光（烫的除外）；雪地上不发光的材料不点灯（白地上 44 像素的点光显成一圈浅色圆盘，docs/453 §3）
+	var own: bool = _NO_CORE.has(sh)
+	var hot: bool = _HOT.has(sh)
+	var bk := 0.0
+	if own:
+		bk = R * float(_BOX[sh][0] if _BOX.has(sh) else 1.0) * PX * 0.9
+	elif _true_r and R >= 10.0 and _BOX.has(sh):
+		bk = R * float(_BOX[sh][0]) * PX * 0.9
+	kr.append_array([bk, bk <= 0.0 or hot or _directional(sh), not (own and not hot and _bold.has(t))])
+	b["_bv2k"] = kr
+	return kr
+
+
+## 脚下那一格只备几种大小（世界像素，取不小于判定半径的最近一档）
+const FOOT := [5.0, 6.0, 7.0, 9.0, 12.0, 16.0, 22.0]
+func _foot(t: String, r: float) -> Rect2:
+	var q: float = FOOT[-1]
+	for f in FOOT:
+		if r <= f + 0.01:
+			q = f
+			break
+	return _cell(t, "foot", q, 0, 0, false, true)
+
+
+func _tex_of(t: String) -> Texture2D:
+	var A: Dictionary = _atlas.get(t, {})
+	return A.tex if not A.is_empty() and A.tex != null and not A.dirty else _tex(t)
+
+
+## 影子和地面光：黑椭圆（往下挪一格）上头两层弹色的光；小怪弹只有影子
+func _make_foot(t: String, r: float) -> Array:
+	var m: Color = RAMP[t][3]
+	var mob: bool = t.begins_with("mob")
+	var rx: float = r * (1.0 if mob else 2.4) / PX + 2.0
+	var n := int(ceil(rx)) * 2 + 1
+	var c := (n - 1) * 0.5
+	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var p := Vector2(x - c, y - c) * PX
+			var o := Color(0, 0, 0, 0)
+			if Vector2(p.x, (p.y - 2.0) / 0.45).length() <= r + 1.0:
+				o = Color(0, 0, 0, 0.35)
+			if not mob:
+				if Vector2(p.x, p.y / 0.5).length() <= r * 2.4:
+					o = o.blend(Color(m, 0.07))
+				if Vector2(p.x, p.y / 0.5).length() <= r * 1.3:
+					o = o.blend(Color(minf(1.0, m.r * 1.2), minf(1.0, m.g * 1.2), minf(1.0, m.b * 1.2), 0.1))
+			im.set_pixel(x, y, o)
+	return [im, im]
 
 
 ## 出现展开缩放：出生 GROW_T 秒内 0.35 → 1.12（前 70%）→ 1；之后返回 -1（照常画）。
@@ -923,15 +1411,36 @@ static func _bits(R: float) -> Array:
 	return [clampf(roundf(R) * 0.5, 2.5, 4.0), clampf(roundf(R * 0.8) * 0.5, 2.0, 3.0)]
 
 
+## 溅开 / 破掉的帧只备三种大小
+static func _fr_r(R: float) -> float:
+	return 4.5 if R < 5.6 else (7.0 if R < 10.0 else 12.0)
+
+
 func _draw_shards(vr: Rect2) -> void:
 	var keep: Color = _mod
-	_mod = Color(keep.r * 0.74, keep.g * 0.74, keep.b * 0.78)
 	for q in shards:
 		if not vr.has_point(q[3]):
 			continue
 		var sh: String = q[1]
-		var bits: Array = _bits(q[2])
 		var u: float = q[5]
+		if _FRAMES.has(sh):
+			var fr: int = int(u / float(_FRAMES[sh][1]))
+			if fr < int(_FRAMES[sh][0]):
+				var rf: Rect2 = _cell(q[0], sh, q[2], 0, fr, false, true)
+				_mod = Color(keep.r * 0.9, keep.g * 0.9, keep.b * 0.9)
+				_blit(_tex(q[0]), (q[3] as Vector2) + (q[4] as Vector2) * u, rf)
+			continue
+		var bits: Array = _bits(q[2])
+		var cool: float = 1.0 - 0.75 * minf(1.0, u / (SHARD_T * 0.7)) if _HOT.has(sh) else 1.0
+		_mod = Color(keep.r * 0.74 * cool, keep.g * 0.74 * cool, keep.b * 0.78 * lerpf(1.0, cool, 0.7))
+		if sh == "petal":   # 花瓣不是碎，是散成两小片，轻飘飘地打着旋落
+			for i in 2:
+				var hp: int = absi(hash(int(q[6]) * 4 + i))
+				var fall: float = maxf(0.0, 18.0 - 60.0 * u * (0.7 + 0.5 * i))
+				var sw := Vector2((12.0 + float(hp % 16)) * (1.0 if i == 0 else -1.0) * (0.4 + u * 2.0) + 4.0 * sin(u * 14.0 + i), float(hp / 5 % 9) - 4.0)
+				var rp: Rect2 = _cell(q[0], sh, bits[i], (int(q[7]) + hp % 7 + int(u * 16.0)) % 16, int(u * 12.0 + i) % 2, false, true)
+				_blit(_tex(q[0]), (q[3] as Vector2) + (q[4] as Vector2) * u + sw - Vector2(0, fall), rp)
+			continue
 		for i in 3:
 			var h: int = absi(hash(int(q[6]) * 4 + i))
 			if u > SHARD_T * [1.0, 0.7, 0.85][i]:
@@ -973,28 +1482,26 @@ func _draw_ghosts(vr: Rect2) -> void:
 
 func _add_ghost(b: Dictionary, reason: String) -> void:
 	var kr = b.get("_bv2k")
-	if kr == null or ghosts.size() >= GHOST_CAP:
+	if kr == null or kr.size() < 11 or ghosts.size() >= GHOST_CAP:
 		return   # 没被本模块画过（显形期走 mid_card 等）：不留余影
-	var t: String = str(b.get("src_type", ""))
+	var t: String = _ty(b)
 	var sh: String = kr[0]
 	var di := 0
 	if _directional(sh):
 		di = posmod(int(round(float(b.get("_bv2a", 0.0)) / (TAU / DIRS))), DIRS)
-	var ph := 0
-	if sh == "crescent":
-		ph = int(g.t * 6.0 + int(b.get("_bid", 0))) % 3
-	elif _ROLL.has(sh):
-		ph = _roll(sh, b.get("vel", Vector2.ZERO), int(b.get("_bid", 0)))
-	elif sh == "flake":
-		ph = (int(g.t * 3.0) + int(b.get("_bid", 0))) % 2
+	var ph: int = maxi(0, _phase(sh, b))
 	var kb: int = _key(sh, float(kr[1]), di, ph, false)
 	if not _has(t, kb):
 		return
 	var kc: int = kb + 1 if not _NO_CORE.has(sh) and _has(t, kb + 1) else -1
 	var vel: Vector2 = b.get("vel", Vector2.ZERO)
+	if _WET.has(sh):
+		if shards.size() < SHARD_CAP:   # 打在身上就在半空溅开，到时限的落到地上才溅
+			shards.append([t, _WET[sh], _fr_r(float(kr[1])), b.pos + (LIFT * 0.6 if reason != "expire" or sh.begins_with("bubble") else Vector2.ZERO), vel * 0.1, 0.0, int(b.get("_bid", 0)), 0])
+			return
 	if _BREAK.has(sh):
 		if shards.size() < SHARD_CAP:
-			shards.append([t, sh, float(kr[1]), b.pos, vel * (0.45 if reason == "expire" else 0.15), 0.0, int(b.get("_bid", 0)), di])
+			shards.append([t, _INTO.get(sh, sh), float(kr[1]), b.pos, vel * (0.45 if reason == "expire" else 0.15), 0.0, int(b.get("_bid", 0)), di])
 			return
 	match reason:
 		"hit":
@@ -1019,17 +1526,21 @@ func _emit(t: String, p: Vector2, z: float, v: Vector2, vz: float, life: float, 
 	parts.append([p, z, v, vz, 0.0, life, kind, rng.randf() * TAU, t])
 
 
-## 重弹（画 R ≥ 10）弹心到弹尾边缘的距离（世界像素）；普通弹、开关关着时返回 0（拖尾照旧从弹心一侧出）
+## 曳光从弹心往后退多少（见 _prep）；还没画过第一帧的返回 0
 func tail_of(b: Dictionary) -> float:
-	var kr = b.get("_bv2k") if _true_r else null
-	if kr == null or float(kr[1]) < 10.0 or not _BOX.has(kr[0]):
-		return 0.0
-	return float(kr[1]) * float(_BOX[kr[0]][0]) * PX * 0.9
+	var kr = b.get("_bv2k")
+	return float(kr[8]) if kr != null and kr.size() > 10 else 0.0
 
 
-## 弹形有没有朝向（水滴 / 菱形 / 弹壳…；圆珠、泡泡没有）。只在 tail_of > 0 时问
+## 出不出曳光。只在 tail_of > 0 时问
 func pointed(b: Dictionary) -> bool:
-	return _directional(str(b["_bv2k"][0]))
+	return b["_bv2k"][9]
+
+
+## 照不照亮周围（optical 的点光）
+func lit(b: Dictionary) -> bool:
+	var kr = b.get("_bv2k")
+	return kr == null or kr.size() < 11 or bool(kr[10])
 
 
 func _step_parts(list: Array) -> void:
@@ -1037,7 +1548,9 @@ func _step_parts(list: Array) -> void:
 	if dt <= 0.0:
 		return
 	for b in list:
-		var t: String = str(b.src_type)
+		var t: String = _ty(b)
+		if t == _mob_t:
+			continue   # 小怪弹不撒粒子（数量多；身后的曳光由 optical_particles 统一出）
 		var vel: Vector2 = b.get("vel", Vector2.ZERO)
 		var sp := vel.length()
 		var u: Vector2 = vel / sp if sp > 1.0 else Vector2.ZERO
@@ -1442,7 +1955,9 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 		return true   # 12-03：萨米弧形刃组（wv）由主题整道画，出现闪光 / 消失余影不逐颗出（否则一串小月牙）；true = 通用画法也不出
 	if not _on:
 		return false
-	var t: String = str(b.get("src_type", ""))
+	var t: String = _ty(b)
+	if t == _mob_t and not mine(b):
+		return false
 	warm(t)
 	b["_bv2t"] = float(g.t)   # 出现展开（draw 里 _grow）
 	var vel: Vector2 = b.get("vel", b.get("v0", Vector2.ZERO))
@@ -1453,9 +1968,11 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 		if float(fl[3]) < 0.1 and (fl[2] as Vector2).distance_squared_to(p) < 24.0 * 24.0:
 			near = true
 			break
-	if not near and _flash_n < 4:
+	if not near and _flash_n < (2 if t == _mob_t else 4):
 		_flash_n += 1
 		flashes.append([t, "fire", p, 0.0])
+	if t == _mob_t:
+		return true
 	for i in (1 if near else 3):
 		var aa := a + rng.randfn(0.0, 0.5)
 		var v := rng.randf_range(90.0, 200.0)
@@ -1468,13 +1985,25 @@ func _on_die(b: Dictionary, reason: String, p: Vector2) -> bool:
 		return true
 	if not _on:
 		return false
-	var t: String = str(b.get("src_type", ""))
+	var t: String = _ty(b)
+	if t == _mob_t:
+		if not mine(b):
+			return false
+		if reason == "hit" and b.get("afx_hit", false) and g.eai != null:
+			g.eai.afx.bullet_hit(b, p)
+		if reason == "hit" and str(b.get("hit_fx", "")) != "" and g.tex.get(str(b.hit_fx)) != null:
+			return true   # 自己有命中帧条
+		if str(b.get("kind", "")) == "acid" and (reason == "hit" or reason == "expire"):
+			return true   # 酸沫落地已经有溅开的帧条（shot_pool 放 fx_acid_splash）
+		_add_ghost(b, reason)
+		return true
 	_add_ghost(b, reason)
 	var brk: bool = b.get("_bv2k") != null and _BREAK.has(b["_bv2k"][0])   # 碎开的掉渣，不是冒火星
+	var wet: bool = b.get("_bv2k") != null and _WET.has(b["_bv2k"][0])
 	if reason == "expire":   # 到时限：余影淡出 + 两三点火星顺着飞行方向散开（判定已随弹删掉）
 		var fv: Vector2 = (b.get("vel", Vector2.ZERO) as Vector2) * 0.35
 		for i in 2 + rng.randi() % 2:
-			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("debris" if brk else "ember"))
+			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("debris" if brk else ("drip" if wet else "ember")))
 		return true
 	if _flash_n < 8:
 		_flash_n += 1

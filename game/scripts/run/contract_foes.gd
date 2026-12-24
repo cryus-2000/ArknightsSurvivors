@@ -332,7 +332,7 @@ func _snipe_tick() -> void:
 	next_snipe += every
 	if not _reg and g.world != null and g.world.bbv2 != null:
 		_reg = true
-		g.world.bbv2.register("cc_sniper", SNIPE_RAMP, ["orb", "orb"], ["glint", 0.1, 0.15, 0.35])
+		reg_bullets(g.world.bbv2)
 		Sfx.ensure([SNIPE_SFX])   # 拉第一条预警线时读进来，开枪那一帧不读盘
 	var dir := Vector2.from_angle(rng.randf() * TAU)
 	var dist: float = g.spawner._view_half_diag() + 40.0
@@ -344,6 +344,11 @@ func _snipe_tick() -> void:
 	g.tele.warn(src, "line", 1.0, {"pos": p, "ang": (g.ppos - p).angle(), "len": dist + 420.0, "wid": 10.0, "track": 1.0 - Bal.v("enemy/snipe_lock", 0.4), "lock": false,
 		"act": "shot", "dmg": dmg, "col": SNIPE_COL, "no_afx": true, "skin": "cc_sniper", "cb": _snipe_fire})
 	Sfx.play("skill", -14.0, 1.8, 0.0)
+
+
+## 狙击弹 = 一颗带铜带的实弹（docs/453 §3；烘图集的 tests/bullet_atlas_test 也走这里登记）
+static func reg_bullets(bb) -> void:
+	bb.register("cc_sniper", SNIPE_RAMP, ["slug", "slug"], ["glint", 0.1, 0.15, 0.35])
 
 
 ## 结算回调（在 telegraph act "shot" 的判定之前）：伤害由预警线判定（线宽内即中，同 Boss 射线），这里只出画面——
