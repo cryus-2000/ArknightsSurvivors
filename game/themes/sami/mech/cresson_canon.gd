@@ -17,6 +17,8 @@ const Bal = preload("res://scripts/core/balance.gd")
 
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 
+const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+
 const PX := 2.0
 
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
@@ -72,6 +74,8 @@ const V_MID := Color8(178, 112, 240)
 const V_LIT := Color8(226, 200, 255)
 
 const V_DEEP := Color8(18, 9, 38)
+const GLARE := Color(0.62, 0.34, 1.2)    # 缝里漏出来的紫光，照在雪上
+const SPLAT := [Color8(34, 20, 62), Color8(92, 58, 150), Color8(206, 190, 240)]   # 溅开的：缝里的暗紫、照紫的雪、碎雪
 
 ## 苗圃（实机：亮的淡紫星云地，白色细光丝）：外沿暗边、洞壁、底色、亮云、粉云、深处
 const NEB := [Color8(74, 40, 128), Color8(142, 112, 208), Color8(178, 156, 238), Color8(210, 196, 254), Color8(236, 196, 244), Color8(154, 130, 224)]
@@ -86,6 +90,7 @@ const FD_SNOW := Color8(226, 238, 250)
 const DEAD := [Color8(16, 8, 20), Color8(40, 20, 44), Color8(66, 38, 66)]
 
 var g
+var hit                    # 命中质感（canon_hit.gd）：照地光、爆亮、溅痕
 
 var tx: Texture2D
 
@@ -166,6 +171,7 @@ var strip_t := -1.0        # 裂隙带这一帧画过边了没有
 
 func _init(game) -> void:
 	g = game
+	hit = Hit.new(game)
 
 
 ## ---- 小工具
@@ -267,6 +273,7 @@ func ground(fx, w, e: Dictionary, now: float) -> void:
 func mid(fx, w, e: Dictionary, now: float) -> void:
 	w.tb_flush()
 	fore.clear()
+	hit.splats_draw(w, now)
 	_cracks(w, now)
 	_rifts(w, now)
 	_rows(fx, w, e, now)
@@ -279,6 +286,7 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 		_tomb(e, now)
 		_devs(fx, w, e, now)
 	_lands(w, now)
+	hit.booms_draw(w, now)
 	_clods(w, now)
 	if e.is_empty():
 		return
@@ -314,7 +322,7 @@ func front(fx, w, e: Dictionary, now: float) -> void:
 
 ## 还有没散完的（它倒下以后照样画完）
 func busy() -> bool:
-	return not (cracks.is_empty() and golds.is_empty() and petals.is_empty() and blooms.is_empty() and lands.is_empty())
+	return not (cracks.is_empty() and golds.is_empty() and petals.is_empty() and blooms.is_empty() and lands.is_empty() and not hit.busy())
 
 
 ## 每帧看一眼它在干什么：起跳、落地、倒下、复起、进出稳定场、几种要自己画的预警
@@ -594,6 +602,10 @@ func _clod_line(a: Vector2, b: Vector2, step: float, spd: float) -> void:
 func _land_hit(p: Vector2, now: float) -> void:
 	_shake(2.5)
 	_clod(p, 26, Vector2.ZERO, 300.0, 340.0)
+	var sd: int = _h(int(p.x), int(p.y)) % 997
+	hit.boom(p, 128.0, now, sd, [Color(1.3, 1.25, 1.35), V_LIT, V_MID])
+	hit.light(p, 250.0, GLARE, 0.42)
+	hit.splat(p, 150.0, now, sd, SPLAT, 1.4, 40)
 	stars.append([p, now, _h(int(p.x), int(p.y)) % 997])
 
 
@@ -619,7 +631,9 @@ func _cores(w, now: float) -> void:
 	for q in cores:
 		var d := Vector2.from_angle(q[1])
 		var nv: Vector2 = d.orthogonal() * float(q[3]) * (1.0 - (now - float(q[4])) / 0.1)
-		w.tb_poly(PackedVector2Array([q[0], q[0] + d * 40.0 + nv, q[0] + d * (float(q[2]) - 30.0) + nv, q[0] + d * float(q[2]), q[0] + d * (float(q[2]) - 30.0) - nv, q[0] + d * 40.0 - nv]), Color(1.3, 1.22, 1.35, 0.95))
+		for lay in [[1.0, V_MID], [0.8, V_LIT], [0.42, Color(1.3, 1.22, 1.35)]]:   # 光有边有芯：紫边、淡紫、一道白
+			var n1: Vector2 = nv * float(lay[0])
+			w.tb_poly(PackedVector2Array([q[0], q[0] + d * 40.0 + n1, q[0] + d * (float(q[2]) - 30.0) + n1, q[0] + d * float(q[2]), q[0] + d * (float(q[2]) - 30.0) - n1, q[0] + d * 40.0 - n1]), lay[1])
 	w.tb_flush()
 
 
@@ -1111,6 +1125,7 @@ func _blooms(now: float) -> void:
 		if q.t >= 0.0 and not q.has("go"):   # 花开地塌：崩一圈小块
 			q["go"] = true
 			_clod(q.p, 6, Vector2.ZERO, 190.0, 200.0)
+			hit.light(q.p, 78.0, GLARE, 0.28)
 		var fr := 0
 		if q.t < 0.0:
 			var k: float = float(q.w.t) / maxf(0.01, float(q.w.dur))
@@ -1217,6 +1232,8 @@ func rings(fx, w, e: Dictionary, now: float) -> void:
 			b["cr_go"] = true
 			_shake(2.0)
 			_clod(b.c, 16, Vector2.ZERO, 300.0, 280.0)
+			hit.light(b.c, 220.0, GLARE, 0.4)
+			hit.splat(b.c, 120.0, now, _h(int(b.c.x), int(b.c.y)) % 997, SPLAT, 1.3, 26)
 		if u >= 0.0 and b.cr_end == INF and g.vrng.randf() < 0.5:   # 推着走，前沿一路崩雪
 			var ra: float = g.vrng.randf() * TAU
 			_clod((b.c as Vector2) + Vector2.from_angle(ra) * (fr + 32.0), 2, Vector2.from_angle(ra), 130.0, 180.0)
@@ -1344,8 +1361,9 @@ func _wilts(w, now: float) -> void:
 	for q in petals:
 		var u: float = (now - float(q[4])) / 0.5
 		var pv: Array = PETAL[_petal_v(q[0], q[1])]
-		if u < 0.12:   # 打中的两帧：整瓣发白
-			w.tb_polygon(_petal_poly(q[0], q[1], q[2], q[3], 1.0, -1.0, 1.0), Color(1.3, 1.22, 1.35))
+		if u < 0.12:   # 打中的两帧：整瓣亮起来，只有中间一道是白的
+			for lay in [[1.0, V_MID], [0.84, V_LIT], [0.4, Color(1.3, 1.22, 1.35)]]:
+				w.tb_polygon(_petal_poly(q[0], q[1], q[2], q[3], 1.0, -lay[0], lay[0]), lay[1])
 			continue
 		var p := []
 		for i in 12:
@@ -1383,6 +1401,8 @@ func _eyes(w, now: float) -> void:
 		if not q.has("go"):
 			q["go"] = true
 			_clod(q.p, 16, Vector2.ZERO, 320.0, 300.0)
+			hit.light(q.p, 190.0, GLARE, 0.38)
+			hit.splat(q.p, 100.0, now, _h(int(q.p.x), int(q.p.y)) % 997, SPLAT, 1.2, 22)
 			_shake(3.0)
 			if now != boom_t:   # 这招不走预警结算，那边没有声
 				boom_t = now
@@ -1489,6 +1509,9 @@ func _scissor(fx, w, e: Dictionary, now: float) -> void:
 		var bd := Vector2.from_angle(float(cut.a0))
 		_clod_line(cut.pivot + bd * 50.0, cut.pivot + bd * 640.0, 30.0, 260.0)
 		_shake(3.0)
+		for i in 3:   # 两刃合死的那条线，一路亮过去
+			hit.light(cut.pivot + bd * (120.0 + 190.0 * float(i)), 150.0, GLARE, 0.38)
+		hit.splat(cut.pivot + bd * 90.0, 120.0, now, _h(int(cut.pivot.x), int(cut.pivot.y)) % 997, SPLAT, 1.3, 24, bd)
 		Sfx.play("boom", -3.0, 0.75, 0.0)
 	if float(cut.end) >= 0.0 and now - float(cut.end) > 0.9:
 		cut = {}
@@ -1621,6 +1644,7 @@ func _runners(w, e: Dictionary, now: float) -> void:
 			r["cr_go"] = i
 			_shake(1.5)
 			_clod(r.pos, 10, Vector2.ZERO, 230.0, 260.0)
+			hit.light(r.pos, 110.0, GLARE, 0.32)
 		elif int(r.cr_go) != i:   # 拐角甩一下
 			r["cr_go"] = i
 			_clod(r.pos, 7, -d, 220.0)
@@ -1780,11 +1804,16 @@ func burst(t: Dictionary) -> bool:
 		for i in 7:   # 花瓣砸塌的地：两边往外崩
 			for s in [-1.0, 1.0]:
 				_clod(_petal_side(t.pos, t.ang, t.half, t.r, 1.0, 0.25 + 0.11 * float(i), s), 1, Vector2.from_angle(float(t.ang)).orthogonal() * s, 170.0)
+		var pd := Vector2.from_angle(float(t.ang))
+		hit.light((t.pos as Vector2) + pd * minf(200.0, float(t.r) * 0.55), 180.0, GLARE, 0.38)
+		hit.splat((t.pos as Vector2) + pd * float(t.r) * 0.72, 100.0, g.t, _h(int(t.pos.x), int(t.pos.y)) % 997, SPLAT, 1.3, 20, pd)
 		_shake(2.0)
 	elif str(t.shape) == "line" and "双击" in [str(t.get("mv", "")), str(t.get("name", ""))]:
 		rays.append([t.pos, float(t.ang), g.t])
 		cores.append([t.pos, float(t.ang), float(t.len), float(t.wid) * 1.1, g.t])
 		_clod_line((t.pos as Vector2) + Vector2.from_angle(float(t.ang)) * 60.0, (t.pos as Vector2) + Vector2.from_angle(float(t.ang)) * minf(float(t.len), 760.0), 46.0, 170.0)
+		for i in 3:   # 光过去，沿路的雪亮一道
+			hit.light((t.pos as Vector2) + Vector2.from_angle(float(t.ang)) * minf(float(t.len), 760.0) * (0.18 + 0.3 * float(i)), 140.0, GLARE, 0.34)
 		kick = {"d": -Vector2.from_angle(float(t.ang)), "t0": g.t}
 		_shake(2.0)
 	elif t.has("cr_rift"):
@@ -1793,6 +1822,8 @@ func burst(t: Dictionary) -> bool:
 				c.hit = g.t
 				for i in c.p.size() - 1:
 					_clod_line(c.p[i], c.p[i + 1], 38.0, 190.0)
+					if i % maxi(1, c.p.size() / 4) == 0:
+						hit.light(((c.p[i] as Vector2) + (c.p[i + 1] as Vector2)) * 0.5, 130.0, GLARE, 0.36)
 				kick = {"d": ((c.p[0] as Vector2) - (c.p[c.p.size() - 1] as Vector2)).normalized(), "t0": g.t}
 				_shake(2.5)
 		return true
