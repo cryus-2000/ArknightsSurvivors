@@ -1070,11 +1070,18 @@ func _brew_spill(e: Dictionary, w: Dictionary) -> void:
 	var left := 2
 	for at in ([80.0] if _khan(e) else [80.0, 150.0, 220.0]):   # 路加的沙簇横着宽，圈心那一圈还占着就从外面一圈起
 		for a in spill_dirs(c, 0.0, PI, left, 1.6, at, 70.0):
+			var ed: Vector2 = c + Vector2.from_angle(float(a)) * at
+			if Geometry2D.get_closest_point_to_segment(e.pos, ed, ed + Vector2.from_angle(float(a)) * 200.0).distance_to(e.pos) < 75.0:
+				continue   # 会从他自己身上漫过去的不出：弹压在本体上看不清
 			left -= 1
 			if _khan(e):
 				_sparks(e, mv, c + Vector2.from_angle(float(a)) * at, float(a), n, 1, stay, BREW_V, 0.3, {"acc": 0.0, "vmin": 60.0, "turn": rng.randf_range(-0.3, 0.3), "turn_until": 1.6})
-			else:
-				_tick_sand(e, mv, c, float(a), n, 1, stay, at - 24.0, 0, BREW_V, 0.3, 0.04)
+			else:   # 一撮松散的沙堆，整撮朝外淌、外边那排先动。不照钟点排：几批接起来会连成一圈放射线
+				var u := Vector2.from_angle(float(a))
+				var o: Vector2 = c + u * at
+				var ps: Array = spill_clump(o - u * SPILL_STEP, u.orthogonal(), u, n, 3)
+				for k in n:   # 1.3：沙粒宽 18，原来的间距会叠上
+					spill(e, mv, o + ((ps[k] as Vector2) - o) * 1.3, float(a) + rng.randf_range(-0.12, 0.12), BREW_V * rng.randf_range(0.9, 1.1), 1, stay, {"hold": 0.3 + 0.04 * float(n - 1 - k)})
 		if left <= 0:
 			break
 
@@ -1163,8 +1170,8 @@ func _glass_rows(n: int) -> Array:
 
 ## 路加 = 时砂：以 c 为钟心、朝 a 的一小簇，按钟点位（每格 30°、一圈圈往外）显形，停半拍，再按钟点一颗颗放（外圈先放）；方向往簇心收，不等角散开。
 ## 离钟心 90 以外按半点排（每格 15°），不然一股散得比落沙的三角还宽；哪一列偏过去会进朝队长的 ±15° 就不偏，不然队长站着次次中。
-## r0 = 最里圈的半径，i0 = 前面已经排了几颗（接着往后放），h0 / dh = 头一颗停多久、后一颗再多停多久
-func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, r0 := 38.0, i0 := 0, v0 := 155.0, h0 := 0.5, dh := 0.06) -> void:
+## r0 = 最里圈的半径，i0 = 前面已经排了几颗（接着往后放）
+func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, r0 := 38.0, i0 := 0, v0 := 155.0) -> void:
 	var v: float = g.rng_enemy.randf_range(v0 - 10.0, v0 + 10.0)
 	var rings: int = (n + 2) / 3
 	var step: float = TAU / (24.0 if r0 > 90.0 else 12.0)
@@ -1174,7 +1181,7 @@ func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: i
 		var w: float = h * 0.16
 		if absf(da - w) < SPILL_FACE:
 			w = 0.0
-		spill(e, mv, c + Vector2.from_angle(a + h * step) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + w, v, tier, stay, {"hold": h0 + dh * float(i0 + i)})
+		spill(e, mv, c + Vector2.from_angle(a + h * step) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + w, v, tier, stay, {"hold": 0.5 + 0.06 * float(i0 + i)})
 
 
 ## 王令：每次扑击的尽头两簇时砂；尽头靠圈边时朝场内。两次扑击常常落在一处：第一扑的时砂还占着地方，第二扑的就往外挪一截、或者换到别的方向；
