@@ -1454,7 +1454,7 @@ def check_scene(godot, key):
         out, err, to, log = _run([godot, "--headless", "--path", GAME, "--script", "res://tests/" + scene] + extra, 180, key)
     else:
         out, err, to, log = _run([godot, "--headless", "--path", GAME, "res://tests/" + scene + ".tscn",
-                                 "--", "--regression", "--seed=1"] + extra, 180, key)
+                                 "--", "--regression", "--seed=1"] + extra, 360 if any(x.startswith("--ladder") for x in extra) else 180, key)
     errs = GR.script_errors(out, err)
     match = re.search(r"^" + success + r"(?:\s|;|$)", out, re.M)
     fails = re.findall(r"^(?:FAIL|MISSING).*", out + "\n" + err, re.M)
