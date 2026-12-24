@@ -1103,7 +1103,7 @@ func spr_rot(name: String, frame: int, pos: Vector2, ang: float, scale := Game.P
 
 
 ## 同 spr_rot（不转），整张往下沉、水面以下的切掉：k = 0 完整 … 1 沉没；水面 = 锚点往下 low 个美术像素，按美术像素一格一格走
-func spr_sunk(name: String, frame: int, pos: Vector2, scale: float, col: Color, anchor_px: Vector2, flip: bool, k: float, low: float) -> void:
+func spr_sunk(name: String, frame: int, pos: Vector2, scale: float, col: Color, anchor_px: Vector2, flip: bool, k: float, low: float, tall := 9999.0) -> void:
 	var tx: Texture2D = g.tex.get(name)
 	if tx == null or k >= 1.0:
 		return
@@ -1112,7 +1112,7 @@ func spr_sunk(name: String, frame: int, pos: Vector2, scale: float, col: Color, 
 	var fh: int = tx.get_height()
 	var den: float = float(A.hires_of(tx))
 	fh = mini(fh, int(anchor_px.y + low * den))
-	var cut: float = floorf(float(fh) * k / den) * den
+	var cut: float = floorf(minf(float(fh), tall * den) * k / den) * den   # tall：躺着的身子有多高（格子上头是空的，不用跟着算进去）
 	scale = int_scale(scale) / den
 	g.wcv.draw_set_transform(pos + g.draw_off, 0.0, Vector2(-scale if flip else scale, scale))
 	g.wcv.draw_texture_rect_region(tx, Rect2(-anchor_px + Vector2(0, cut), Vector2(fw, fh - cut)), Rect2(fw * (frame % frames), 0, fw, fh - cut), FD.capc(col))

@@ -1122,17 +1122,17 @@ func _gone(e: Dictionary, now: float) -> void:
 	for q in g.fx:   # 倒下的帧条播完躺一下，再慢慢沉进水里，不碎也不当场消失
 		if str(q.get("name", "")) == "e_skad_t_death" and not q.has("sink"):
 			var lie: float = float(q.max) + 0.5
-			q["sink"] = [lie, 2.3, 11.0]
-			q.max = lie + 2.3
-			q.life = float(q.life) + 2.8
+			q["sink"] = [lie, 2.0, 11.0, 74.0]
+			q.max = lie + 2.0
+			q.life = float(q.life) + 2.5
 			q.erase("shatter")
 			for i in 9:   # 沉的时候沿着水面一处一处冒水，左右不一样早；身前的压在它身上，身后的从它背后翻起来
 				var h: int = h2(int(e.id), i + 40)
 				var at: Vector2 = f + Vector2((float(i) - 4.0) * 34.0 + float(h % 17) - 8.0, 14.0 + float(h / 17 % 7))
 				if i % 3 == 1:
-					spray(at + Vector2(0, -34), now + lie + 0.2 + 0.09 * float((i * 4) % 9))
+					spray(at + Vector2(0, -34), now + lie + 0.15 + 0.17 * float((i * 4) % 9))
 				else:
-					wash.append([at, now + lie + 0.05 + 0.12 * float((i * 4) % 9), h % 2 == 0, -1])
-				wash.append([at + Vector2(float(h / 200 % 21) - 10.0, 2.0), now + lie + 0.1 + 0.1 * float((i * 5) % 9), h / 5 % 2 == 0, h % 5])
-				foams.append([f + Vector2((float(i) - 4.0) * 25.0 + float(h / 200 % 11), 6.0 + float(h / 13 % 17)), h % 5, now + lie + 0.3 + 0.12 * float((i * 5) % 9), 1.3, h % 2 == 0, red])
+					wash.append([at, now + lie + 0.05 + 0.2 * float((i * 4) % 9), h % 2 == 0, -1])
+				wash.append([at + Vector2(float(h / 200 % 21) - 10.0, 2.0), now + lie + 0.1 + 0.19 * float((i * 5) % 9), h / 5 % 2 == 0, h % 5])
+				foams.append([f + Vector2((float(i) - 4.0) * 25.0 + float(h / 200 % 11), 6.0 + float(h / 13 % 17)), h % 5, now + lie + 0.3 + 0.2 * float((i * 5) % 9), 1.3, h % 2 == 0, red])
 	shake(4.0)

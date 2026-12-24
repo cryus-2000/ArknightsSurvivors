@@ -579,9 +579,9 @@ static func _draw_fx(wv: W) -> void:
 					scol = Color(scol.r * am.r, scol.g * am.g, scol.b * am.b, scol.a)
 				if wv.lead_lv > 0 and f.get("lead", false):
 					scol = wv.lead_col(scol)   # 队长放的帧条特效：提亮 / 暖色（docs/139 §11）
-				if f.has("sink"):   # 倒下的身子躺一下再往下沉：[几秒开始沉, 沉几秒, 水面在脚底锚点下面几个美术像素]（themes/deep_sea/mech/ishar_canon.gd）
+				if f.has("sink"):   # 倒下的身子躺一下再往下沉：[几秒开始沉, 沉几秒, 水面在脚底锚点下面几个美术像素, 身子多高]（themes/deep_sea/mech/ishar_canon.gd）
 					var sk: float = clampf((el - float(f.sink[0])) / float(f.sink[1]), 0.0, 1.0)
-					g.vfx.spr_sunk(f.name, fr, f.pos, f.scale, scol, f.get("anchor", Vector2(-1, -1)), f.get("flip", false), sk * sk * (3.0 - 2.0 * sk), float(f.sink[2]))
+					g.vfx.spr_sunk(f.name, fr, f.pos, f.scale, scol, f.get("anchor", Vector2(-1, -1)), f.get("flip", false), sk * sk * (3.0 - 2.0 * sk), float(f.sink[2]), float(f.sink[3]))
 					continue
 				if g.optical != null and g.optical.grains != null and g.optical.grains.body_frame(f, fr, int(spec[0])):
 					continue   # 形状颗粒化（fx_grains.GRAIN_BODY，docs/138 §13）：这一帧由颗粒拼出形状
