@@ -1613,6 +1613,18 @@ func _brew_run(sc, e: Dictionary) -> Array:
 	return [48, hits, float(tot) / 48.0]
 
 
+## 双王对决撞完那一刻：队长躲在冲锋线一侧的缺口里，离相撞处 130–270，接着往外直跑 1.8 秒 / 原地站着，自己那半边溅出来的碰不碰得到他。返回 [次数, 中弹次数, 平均每次几颗]
+func _duel_run(sc, e: Dictionary, stand: bool) -> Array:
+	return _walk_run(sc, e, 2.6 if stand else 1.8, func(k: int) -> Vector2:
+		var x: Vector2 = O + Vector2.from_angle(2.4 * k) * (8.0 * k)
+		var a: float = 1.7 * k
+		var rd := Vector2.from_angle(a + PI * 0.5 * (1.0 if k % 2 == 0 else -1.0) + 0.12 * float(k % 5 - 2))
+		e.pos = x + Vector2.from_angle(a) * 30.0
+		g.ppos = O + (x + rd * (130.0 + 20.0 * float(k % 8)) - O).limit_length(470.0)
+		sc._duel_spill(e, x, a)
+		return Vector2.ZERO if stand else rd)
+
+
 ## 雪祀的寒链：旁边没有小怪、只有队长这一个落点（雪全落在这一节两侧）时，他刚走出落点圈就背着落点往外直跑 1.6 秒，会不会跑进雪里。返回 [次数, 中弹次数, 平均每次几颗]
 func _chain_run(sc, e: Dictionary) -> Array:
 	return _walk_run(sc, e, 1.6, func(k: int) -> Vector2:
@@ -1729,6 +1741,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 					e["foot_tex"] = str(e.tex)   # 骑着才出
 					sc._line_spill(e, "天途", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
 					e.erase("foot_tex")],
+				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
 				["_ult_spill", func(): sc._ult_spill(e, ult)]]
 		"lion":
 			return [["_ult_spill", func(): sc._ult_spill(e, ult)],
@@ -1740,6 +1753,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 					e.erase("foot_tex")],
 				["_blink_spill", func(): sc._blink_spill(e, O + Vector2(60, -140), 0.4)],
 				["_reverse_spill", func(): sc._reverse_spill(e, O + Vector2(-90, 60))],
+				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
 				["_myriad_spill", func(): sc._myriad_spill(e, p, [a + 0.2, a + 0.2 + PI * 0.5, a + 0.2 + PI, a + 0.2 - PI * 0.5])],
 				["_edict_spill", func(): sc._edict_spill(e, {"pos": O + Vector2(-100, 0), "ang": 1.2, "len": 260.0})],
 				["_glass_spill", func(): sc._glass_spill(e, PackedVector2Array([O + Vector2(0, 40), O + Vector2(-90, 240), O + Vector2(90, 240)]))]]
@@ -2053,7 +2067,7 @@ func _spill_check() -> int:
 		var calls: Array = _spill_calls(sc, e)
 		var gs: GDScript = sc.get_script()
 		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
-		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令"]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令", "对决"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
 				Bal.run_over({x_key: x_one})
@@ -2141,6 +2155,10 @@ func _spill_check() -> int:
 			print("SPILL_BREW %s 决胜大招蓄力 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % ([t] + bw))
 			if int(bw[1]) > 1 or float(bw[2]) < 40.0:
 				bad.append("圈心漫出来的弹挡住往外直跑的路 / 出得太少：%s" % [bw])
+			var dw: Array = [_duel_run(sc, e, false), _duel_run(sc, e, true)]
+			print("SPILL_DUEL %s 对决 %d 次，躲在缺口里往外直跑中弹 %d 次、站着 %d 次，平均每次 %.1f 颗" % [t, dw[0][0], dw[0][1], dw[1][1], dw[0][2]])
+			if int(dw[0][1]) + int(dw[1][1]) > 1 or float(dw[0][2]) < 8.0:
+				bad.append("对决溅出来的弹挡住缺口 / 出得太少：%s" % [dw])
 		if t == "cresson":
 			g.ebullets.clear()
 			bad.append_array(_cresson_spill_check(sc, e))

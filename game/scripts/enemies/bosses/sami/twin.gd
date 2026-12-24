@@ -1208,6 +1208,26 @@ func _reverse_spill(e: Dictionary, c: Vector2) -> void:
 		_two_heaps(e, "逆历", c, (g.ppos - c).angle() + PI, spill_n(e, 12))
 
 
+## 对决（三幕，旋钮 boss/twin_form）：两件兵器撞开，火星往哈兰那边溅、时砂往路加那边落，先躺着等沙浪过去，再往外散；撞完两位后仰的那一秒半原来场上是空的。
+## 冲锋线两侧的缺口是队长躲的地方，那两边不出。x = 相撞处，a = 从那儿朝 e 自己那边
+func _duel_spill(e: Dictionary, x: Vector2, a: float) -> void:
+	if not spill_on(e):
+		return
+	var n: int = spill_n(e, 14)
+	if not _khan(e):
+		var c: Vector2 = x + Vector2.from_angle(a) * 130.0
+		var ds: Array = spill_dirs(c, a, 1.0, 2, 1.6, 55.0, 90.0)   # 不用 _two_heaps：它靠圈边时朝场内放，会放进缺口
+		for i in ds.size():
+			_tick_sand(e, "对决", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6)
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
+	var cs: Array = spill_arc(x, 170.0, a, 0.85, 2, 190.0, 1.0, 42.0, func(p, pa): return _sparks_meet(x, p, float(pa) + sw * 0.38, 0.75, 2.5, sw * 0.2))
+	for i in cs.size():
+		_sparks(e, "对决", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.3, 0.45), n / cs.size() + (1 if i < n % cs.size() else 0), 1, 2.5, rng.randf_range(175.0, 200.0),
+			0.7 + 0.1 * float(i), {"turn": sw * 0.2, "turn_until": 1.5})
+
+
 ## 万历（决胜）：时针每跳一格，从刚扫过的扇区后沿（时针来的那边）落下一小簇时砂，往回淌；只挑离队长最近的那区和它下一区，扇区中间空着——那是他站的地方。
 ## as = 这一跳四个扇区的朝向，c = 盘心
 func _myriad_spill(e: Dictionary, c: Vector2, as_: Array) -> void:
@@ -1796,6 +1816,9 @@ func _duel(e: Dictionary, m) -> void:
 				continue
 			for j in 2:   # 12-07：每组 3 → 2 枚
 				shot(m if _canon() and c % 2 == 1 else e, x, cm + 0.07 * (float(j) - 0.5), 200.0 if c % 2 == 0 else 165.0, 2, 0.15, {"life": 1.9 if c % 2 == 0 else 2.3, "grow": 0.3})   # grow：都从相撞那一点出来，边飞边长大，不叠成一坨
+		if _form():
+			_duel_spill(e, x, a)
+			_duel_spill(m, x, a + PI)
 		var lean: float = DUEL_LEAN_ULT if _in_ult(x, [e, m]) else DUEL_LEAN
 		e.duel_lock = maxf(float(e.duel_lock), g.t + lean - 0.3)
 		m.duel_lock = maxf(float(m.duel_lock), g.t + lean - 0.3)
