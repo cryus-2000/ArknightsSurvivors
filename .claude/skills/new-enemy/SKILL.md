@@ -85,7 +85,7 @@ description: 加一种新怪物（普通怪 / 精英 / 中期 Boss / 最终 Boss
 - Boss 弹体：docs/306 运行时生成（`render/danmaku_v2` 1，包体 0），把新 Boss 加进 `boss_bullet_draw.gd` 四张表；Noita 式粒子同屏 ≤ 700（手机网页 ≤ 350），同一处 0.1 秒内一个发射闪光。
 - 预警样式与填充：`render/telegraph_draw.gd`（① 实填 ② 斜条纹 ③ 暗填亮边 ④ 空心 0 低亮度），填充用本 Boss 的 `bcol`，白芯 + 深描边；画即判（`GROUND_Y` 0.72 椭圆）。**最终 Boss 新招要接专属画法**，否则 `final_boss_tells` 快检失败；确需通用画法就加进测试的 `GENERIC_OK` 名单并写明原因（docs/215 §5）。
 - 中期 Boss 可见性：进 mid_pool 自动 ×1.35（只放大绘制，判定不变）；**不加头顶箭头 / 文字**（docs/283 推荐常驻锁定框 / 脚下环）。
-- 新 `fx_* / proj_* / e_*_death` 帧条登记 `art.gd V6_FRAMES [帧数, fps]`；普通怪新画面状态进 `world._dc_ok` 排除或画法缓存签名（`e.dc`），快检冒烟带 `--dccheck` 会抓漏（Boss 不进缓存，不受影响）。
+- 新 `fx_* / proj_* / e_*_death` 帧条登记 `art.gd V6_FRAMES [帧数, fps]`；普通怪 / 精英的 `_death` 出好后跑 `tools/gen_death_bits.py` 切死亡碎块（docs/453 §8.3，快检 `death_bits_atlas` 查漏）；普通怪新画面状态进 `world._dc_ok` 排除或画法缓存签名（`e.dc`），快检冒烟带 `--dccheck` 会抓漏（Boss 不进缓存，不受影响）。
 - 精英：`role: elite` 自动挂 `render/elite_mark_v2` 白 ▼（docs/244）。
 - 只改画面时同种子 TRACE 必须逐行一致（`tools/trace_base.py`，GCP）。
 
