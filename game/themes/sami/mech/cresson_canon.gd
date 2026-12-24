@@ -143,6 +143,8 @@ var holes := {}            # 无之花的洞 {种子: [张开几成, 外形, 三
 
 var swells: Array = []     # 花圃蔓生：要被吃掉的那圈地 {k: 苗圃, r1, t0, e}
 
+var hoops: Array = []      # 回荡：画着的石环（判定那份 e.bands 一到头就删，这里多留 0.3 秒，让它沉回地里）
+
 var route := {}            # 维度回荡：影子要跑的那圈缝 {t0, q: 六条边}
 
 var clods: Array = []      # 崩起来的雪块 [地上的点, 横着的速度, 往上的速度, 几时, 几秒, 边长, 颜色]
@@ -1190,64 +1192,100 @@ func _rows(fx, w, e: Dictionary, now: float) -> void:
 		_flower(p, fr, q.v, int(q.a * 100.0) + 300, now, _lit(p))
 
 
-## ---- 回荡：场景里那座圆环。断续的灰白石弧一圈圈往外推，沟里是星空；第二道（回声）暗一档。画在真正打人的那一圈上：半径 fr、宽 60
+## ---- 回荡：场景里那座圆环。两道灰白石沿夹着一条沟，一圈圈往外推，沟里是星空；第二道（回声）暗一档。画在真正打人的那一圈上：半径 fr、宽 60
+## 判定是整圈（没有缺口），石沿也画成连着的一整圈：石缝只刻在石面上，不断开、不缺截，不让人以为有空隙能钻
+func _hoop(w, c: Vector2, ds: PackedVector2Array, up: PackedFloat32Array, vis: PackedInt32Array, r0: float, r1: float, dy: float, col: Color) -> void:
+	for j in vis:
+		var o0 := c + Vector2(0, dy + up[j])
+		var o1 := c + Vector2(0, dy + up[j + 1])
+		w.tb_quad(o0 + ds[j] * r0, o1 + ds[j + 1] * r0, o1 + ds[j + 1] * r1, o0 + ds[j] * r1, col)
+
+
 func rings(fx, w, e: Dictionary, now: float) -> void:
 	_load()
-	for b in e.get("bands", []):
+	var act: Array = e.get("bands", [])
+	for b in act:
+		if not b.has("cr_end"):
+			b["cr_end"] = INF
+			hoops.append(b)
+	for b in hoops:
+		if b.cr_end == INF and not act.any(func(x): return is_same(x, b)):
+			b.cr_end = now
+	hoops = hoops.filter(func(b): return now < float(b.cr_end) + 0.3 and now >= float(b.t0) - 1.0)
+	for b in hoops:
 		var u: float = now - float(b.t0)
 		if u < -0.3:
 			continue
 		var fr: float = 60.0 + maxf(u, 0.0) * 150.0
-		if fr > 660.0:
-			continue
 		if u >= 0.0 and not b.has("cr_go"):   # 石环从地里顶出来那一下
 			b["cr_go"] = true
 			_shake(2.0)
 			_clod(b.c, 16, Vector2.ZERO, 300.0, 280.0)
-		if u >= 0.0 and g.vrng.randf() < 0.5:   # 推着走，前沿一路崩雪
+		if u >= 0.0 and b.cr_end == INF and g.vrng.randf() < 0.5:   # 推着走，前沿一路崩雪
 			var ra: float = g.vrng.randf() * TAU
-			_clod((b.c as Vector2) + Vector2(cos(ra), sin(ra) * g.combat.GROUND_Y) * (fr + 28.0), 2, Vector2.from_angle(ra), 130.0, 180.0)
+			_clod((b.c as Vector2) + Vector2.from_angle(ra) * (fr + 32.0), 2, Vector2.from_angle(ra), 130.0, 180.0)
 		var echo: bool = int(b.get("sn", 36)) == 30
 		var c: Vector2 = b.c
-		var up: float = clampf((u + 0.3) / 0.3, 0.0, 1.0)
+		var up: float = clampf((u + 0.3) / 0.3, 0.0, 1.0) * clampf(1.0 - (now - float(b.cr_end)) / 0.3, 0.0, 1.0)
 		var sd: int = _h(int(c.x), int(c.y)) % 997
 		var vr: Rect2 = w.view_rect(60.0)
-		var ns: int = clampi(int(TAU * fr / 24.0), 16, 160)
 		var lit: Array = [Color8(214, 216, 230), Color8(146, 146, 168), Color8(74, 70, 96)]   # 石头：受光、身、背光
 		if echo:
 			lit = [Color8(150, 144, 178), Color8(98, 92, 126), Color8(52, 46, 76)]
-		var pv: Array = []
-		for lay in 2:
-			pv = []
-			for j in ns + 1:
-				var a: float = TAU * float(j) / float(ns)
-				var h: int = _h(sd, (j % ns) * 7)
-				var d := Vector2.from_angle(a)
-				var cur := [c + d * (fr + 26.0 * up), c + d * (fr - 26.0 * up), h, d]
-				if not pv.is_empty() and (vr.has_point(cur[0]) or vr.has_point(pv[1])):
-					if lay == 0:   # 沟：暗紫的星空，中间亮一道云
-						w.tb_quad(pv[0], cur[0], cur[1], pv[1], Color8(24, 15, 48) if echo else Color8(36, 24, 74))
-						w.tb_quad(pv[0].lerp(pv[1], 0.34), cur[0].lerp(cur[1], 0.34), cur[0].lerp(cur[1], 0.66), pv[0].lerp(pv[1], 0.66), Color8(42, 28, 82) if echo else Color8(70, 46, 128))
-						if h % 2 == 0:
-							var q: Vector2 = cur[0].lerp(cur[1], 0.15 + 0.7 * float(h / 31 % 100) / 100.0)
-							var s: float = 4.0 if h % 8 == 0 else 2.0
-							w.tb_quad(q, q + Vector2(s, 0), q + Vector2(s, s), q + Vector2(0, s), Color(1, 1, 1, 0.9) if h % 3 else V_MID)
-					else:   # 沟两边断断续续的石沿：每一截高低不齐，南边露出背光的侧面
-						for sgn in [1.0, -1.0]:
-							var b2: int = _h(sd + (3 if sgn > 0.0 else 8), (j / 3) * 5)
-							if b2 % 7 == 0 or (b2 % 7 == 1 and j % 3 == 0):
-								continue
-							var r0: float = fr + sgn * (20.0 + float(b2 / 7 % 3)) * up
-							var r1: float = r0 + sgn * (11.0 + float(b2 / 21 % 5)) * up
-							var cut2: float = 0.16 if j % 3 == 0 else 0.0   # 截和截之间留缝
-							var d0: Vector2 = (pv[3] as Vector2).lerp(d, cut2)
-							var lift := Vector2(0, -(3.0 + float(b2 / 100 % 3)) * up - (roundf(absf(sin(now * 9.0 + float(j / 3) * 2.4)) * 1.5) * PX))
-							var q := PackedVector2Array([c + d0 * r0 + lift, c + d * r0 + lift, c + d * r1 + lift, c + d0 * r1 + lift])
-							w.tb_quad(q[0] + Vector2(0, 7), q[1] + Vector2(0, 7), q[2] + Vector2(0, 7), q[3] + Vector2(0, 7), Color8(18, 12, 34))
-							w.tb_quad(q[0] + Vector2(0, 4), q[1] + Vector2(0, 4), q[2] + Vector2(0, 4), q[3] + Vector2(0, 4), lit[2])
-							w.tb_quad(q[0], q[1], q[2], q[3], lit[1])
-							w.tb_quad(q[0].lerp(q[3], 0.25), q[1].lerp(q[2], 0.25), q[1].lerp(q[2], 0.6), q[0].lerp(q[3], 0.6), lit[0])
-				pv = cur
+		var ns: int = clampi(int(TAU * fr / 20.0), 24, 180)
+		var ds := PackedVector2Array()
+		var flat := PackedFloat32Array()
+		var lift := PackedFloat32Array()   # 石沿离地多高：一道浪沿着环跑，相邻两截共用端点，不会错开
+		for j in ns + 1:
+			var a: float = TAU * float(j % ns) / float(ns)
+			ds.append(Vector2.from_angle(a))
+			flat.append(0.0)
+			lift.append(-(4.0 + 2.0 * sin(a * 6.0 - now * 9.0 + float(sd))) * up)
+		var vis := PackedInt32Array()
+		for j in ns:
+			if vr.has_point(c + ds[j] * (fr + 34.0)) or vr.has_point(c + ds[j + 1] * (fr - 34.0)):
+				vis.append(j)
+		_hoop(w, c, ds, flat, vis, fr - 28.0 * up, fr + 28.0 * up, 0.0, Color8(24, 15, 48) if echo else Color8(36, 24, 74))   # 沟：暗紫的星空，中间亮一道云
+		_hoop(w, c, ds, flat, vis, fr - 9.0 * up, fr + 9.0 * up, 0.0, Color8(42, 28, 82) if echo else Color8(70, 46, 128))
+		var sn: int = 4 if fr < 150.0 else (2 if fr < 300.0 else 1)   # 星星和石缝都钉在固定的角度上，环变大只往中间添，不跳
+		for j in range(0, 96, sn):
+			var h: int = _h(sd, j * 7)
+			var q: Vector2 = c + Vector2.from_angle(TAU * (float(j) + float(h % 50) / 100.0) / 96.0) * (fr + (float(h / 31 % 100) / 100.0 - 0.5) * 34.0 * up)
+			if vr.has_point(q):
+				var s: float = 4.0 if h % 5 == 0 else 2.0
+				w.tb_quad(q, q + Vector2(s, 0), q + Vector2(s, s), q + Vector2(0, s), Color(1, 1, 1, 0.9) if h % 3 else V_MID)
+		for sgn in [-1.0, 1.0]:
+			var r0: float = fr + sgn * 20.0 * up
+			var r1: float = fr + sgn * 33.0 * up
+			_hoop(w, c, ds, lift, vis, r0, r1, 7.0, Color8(18, 12, 34))
+			_hoop(w, c, ds, lift, vis, r0 - sgn * 2.0 * up, r1 + sgn * 2.0 * up, 0.0, Color8(18, 12, 34))
+			_hoop(w, c, ds, lift, vis, r0, r1, 4.0, lit[2])
+			_hoop(w, c, ds, lift, vis, r0, r1, 0.0, lit[1])
+			_hoop(w, c, ds, lift, vis, lerpf(r0, r1, 0.22), lerpf(r0, r1, 0.66), -2.0, lit[0])   # 受光面偏上
+			var n: int = 10
+			while n <= 80:   # 石缝：10 道起，环大了在中间添新的，从里往外刻开
+				var gap: float = TAU * fr / float(n)
+				if n > 10 and gap < 34.0:
+					break
+				var grow: float = 1.0 if n == 10 else clampf((gap - 34.0) / 14.0, 0.0, 1.0)
+				for j in n:
+					if n > 10 and j % 2 == 0:
+						continue
+					var h: int = _h(sd + (3 if sgn > 0.0 else 8), j * (80 / n) + 11)
+					var a: float = TAU * (float(j) + (float(h % 100) / 100.0 - 0.5) * 0.3) / float(n)
+					var d := Vector2.from_angle(a)
+					var o: Vector2 = c + Vector2(0, -(4.0 + 2.0 * sin(a * 6.0 - now * 9.0 + float(sd))) * up)
+					if vr.has_point(o + d * r0):
+						var tv: Vector2 = d.orthogonal()
+						var x0: Vector2 = o + d * r0
+						var x1: Vector2 = o + d * lerpf(r0, r1, grow) + tv * (float(h / 100 % 5) - 2.0)
+						var bv: float = 3.0 + float(h / 500 % 4)   # 缝两边倒角：受光面到这里收住，一块一块分得清，石头本身不断
+						w.tb_quad(x0 - tv * bv, x0 + tv * bv, x1 + tv * bv, x1 - tv * bv, lit[1])
+						w.tb_quad(x0 - tv * 1.5, x0 + tv * 1.5, x1 + tv * 1.5, x1 - tv * 1.5, lit[2])
+						if grow >= 1.0 and h / 7 % 3 == 0:   # 有的石头磕掉一角（只是凹下去一块）
+							var o2: Vector2 = x1 + tv * bv
+							w.tb_quad(o2, o2 + tv * 7.0, o2 + tv * 5.0 - d * sgn * 5.0, o2 - d * sgn * 4.0, lit[2])
+				n *= 2
 		w.tb_flush()
 
 
