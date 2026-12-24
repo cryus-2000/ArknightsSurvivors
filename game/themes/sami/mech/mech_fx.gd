@@ -3462,6 +3462,15 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 		var cur := _whip_pts(hand, a0, a1, ta, L)
 		var cc: Color = Color(KHAN[1 if gh > 1 else 2], (0.75 - 0.18 * float(maxi(gh, 1))) * fade)
 		for i in range(2, cur.size() - 1):
+			if bl:   # 一道道拖影：有宽有窄、中间空着，越靠鞭梢越亮（原来整片平涂）
+				cc = KHAN[1 if gh > 1 else 2]
+				cc.a = (0.3 + 0.6 * float(i) / float(cur.size())) * (1.0 - 0.18 * float(gh)) * fade
+				for z in 2:
+					var hs: int = absi(hash(Vector2i(i, z)))
+					var wd: float = (0.12 + 0.05 * float(hs % 6)) * (1.0 - 0.22 * float(gh))   # 越旧越细
+					var f: float = 0.5 * float(z) + 0.02 * float(hs / 7 % 8)
+					w.tb_quad(_snap(prev[i].lerp(prev[i + 1], f)), _snap(prev[i].lerp(prev[i + 1], f + wd)), _snap(cur[i].lerp(cur[i + 1], f + wd * 1.15)), _snap(cur[i].lerp(cur[i + 1], f)), cc)
+				continue
 			w.tb_quad(_snap(prev[i]), _snap(prev[i + 1]), _snap(cur[i + 1]), _snap(cur[i]), cc)
 		prev = cur
 	for gh in [] if bl else [2, 1]:
@@ -3478,6 +3487,8 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 		_crack_star(w, tip, 1.0 - (age - 0.16) / 0.1)
 	if not ev[4] and age >= 0.16:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
+		if canon.on() and not shade:
+			canon.mark("khan", tip, 70.0, 12, Vector2.from_angle(ca))
 
 
 ## 鞭梢炸响：0.1 秒的八角爆星（白芯 + 暗红外圈 + 暗边），k 1 → 0 收掉
@@ -3518,6 +3529,8 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 		_crack_star(w, c + d * L, 1.0 - (age - 0.18) / 0.1)
 	if not ev[4] and age >= 0.18:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 爆星（回甩点小地刺另算）
+		if canon.on():
+			canon.mark("khan", c + d * L, 60.0, 8, d)
 
 
 ## 路加【日晷】：地上 20 道金黄刻度依次长出（每 5 道一道长的），中间一根晷针投下暗影、按刻度顺时针扫；
@@ -4178,6 +4191,8 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will", du)
 			"cone":
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will", du)
+				if tk and ot == "lion":   # 哈兰的扇是鞭子扫的，等鞭梢炸响再亮（_draw_whip）
+					canon.mark(ot, c + Vector2.from_angle(float(t.ang)) * minf(180.0, float(t.r) * 0.62), 100.0, 16, Vector2.from_angle(float(t.ang)))
 	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三重闪现落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return

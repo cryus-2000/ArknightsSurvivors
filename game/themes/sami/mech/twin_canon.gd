@@ -16,6 +16,8 @@ const Art = preload("res://scripts/art.gd")
 
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 
+const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+
 const PX := 2.0
 
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
@@ -42,7 +44,11 @@ const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营�
 
 const ARM_AT := {"khan": 2.35, "lion": 2.75}     # 倒下后几秒兵器落地：两位的倒下帧条到这时人已经散完
 
+const GLARE := {"khan": Color(1.2, 0.34, 0.26), "lion": Color(1.05, 0.56, 0.14)}   # 照地：哈兰的红雷，路加的金光
+const SPLAT := {"khan": [Color8(24, 16, 22), Color8(66, 46, 54), Color8(140, 38, 32)], "lion": [Color8(96, 70, 36), Color8(178, 140, 78), Color8(236, 208, 140)]}   # 溅开的：黑灰带火星 / 沙
+
 var g
+var hit                      # 命中质感（canon_hit.gd）：照地光、溅痕、火星
 
 var tx: Texture2D
 
@@ -71,6 +77,7 @@ var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 /
 
 func _init(game) -> void:
 	g = game
+	hit = Hit.new(game)
 
 
 func on() -> bool:
@@ -168,6 +175,15 @@ func khan_land(fx, c: Vector2, r: float) -> void:
 		var o := Vector2(cos(a), sin(a) * gy)
 		roll("smoke", c + o * r * 0.42, o * r * (0.3 + 0.02 * float((sd + i * 13) % 8)), 0.012 * float((i * 5) % 7))
 	throw_rocks(fx, c, 8, 1.0)
+	mark("khan", c, r * 0.9, 36)
+	hit.sparks(c, 12, Color(1.2, 0.5, 0.3), r * 0.5)
+
+
+## 砸中的那一下：照亮一片地、溅开一圈；dir = 往哪边溅（ZERO = 四面）
+func mark(who: String, p: Vector2, r: float, n: int, dir := Vector2.ZERO) -> void:
+	hit.light(p, clampf(r * 1.6, 70.0, 280.0), GLARE[who], 0.4)
+	if n > 0:
+		hit.splat(p, minf(r, 190.0), g.t, absi(hash(Vector2i(p))) % 997, SPLAT[who], 1.3, n, dir)
 
 
 ## 一团烟 / 沙从 p 起，贴地往外滚 v 这么远
@@ -198,6 +214,7 @@ func lion_land(c: Vector2, r: float) -> void:
 		var a: float = TAU * (float(i) + 0.5) / float(n)
 		var o := Vector2(cos(a), sin(a) * gy)
 		roll("sand", c + o * r * 0.36, o * r * (0.34 + 0.05 * float(i * 3 % 4)), 0.012 * float(i * 5 % 7))
+	mark("lion", c, r * 0.8, 36)
 
 
 ## 决胜那一位的终局大招砸下：倒下那位留在场上的兵器应一声——哈兰的刀引下一道雷，路加的剑亮一颗星（换掉原来那圈细环）
@@ -209,8 +226,10 @@ func answer(fx) -> void:
 	if f.who == "khan":
 		bolts.append([p, g.t + 0.06, 17, 4])
 		throw_rocks(fx, p, 4, 0.7)
+		mark("khan", p, 80.0, 10)
 	else:
 		star(p + Vector2(0, -92), true, 0.06)
+		mark("lion", p, 70.0, 0)
 
 
 ## 开场对撞 / 对决相撞：头顶兵器交上的地方一颗金星，脚下一边滚黑烟、一边扬沙
@@ -221,6 +240,9 @@ func clash(fx, p: Vector2) -> void:
 		var o := Vector2(cos(a), sin(a) * g.combat.GROUND_Y)
 		roll("smoke" if cos(a) < 0.0 else "sand", p + o * 34.0, o * 60.0, 0.012 * float(i % 3))
 	throw_rocks(fx, p, 5, 0.9)
+	mark("lion", p, 120.0, 14, Vector2.RIGHT)
+	hit.splat(p, 110.0, g.t, 31, SPLAT.khan, 1.3, 14, Vector2.LEFT)
+	hit.sparks(p + Vector2(0, -40), 12, Color(1.2, 0.86, 0.4), 60.0)
 
 
 ## 对决：两位从 460 外对冲过来，那一下位置是直接跳过去的 → 沿路补三个残影，一溜烟 / 沙从起步的地方追到相撞点，都往后甩
@@ -325,6 +347,7 @@ func fervor(fx, e: Dictionary, now: float) -> void:
 ## ---- 每帧两遍：单位下面 / 单位上面（在敌弹和预警下面：光柱、雷不挡弹）
 func ground(fx, w, center: Vector2, now: float) -> void:
 	w.tb_flush()
+	hit.splats_draw(w, now)
 	_standing(false, center, now)
 	_arm(fx, false, now)
 	if not ghosts.is_empty():
