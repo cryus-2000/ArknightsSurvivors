@@ -211,19 +211,26 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 	_dl_col.resize(DL_MAX)
 	var n: int = mini(nmax, cand.size())
 	var gain: float = Bal.v("render/optical_dl_gain", 1.3)
+	# 雪原（地图 optical.dl_ground）：我方的灯也贴着地、边散开，亮雪上再压低（dl_bright）。本来就贴地的（Boss 命中，docs/453）不压
+	var snow: bool = _tv("dl_ground", "render/optical_dl_ground", 0.0) > 0.0 and Bal.v("render/snow_light", 1.0) > 0.0
+	var press: float = 1.0 - _tv("dl_bright", "render/optical_dl_bright", 1.0) if Bal.v("render/snow_light", 1.0) > 0.0 else 0.0
 	for i in DL_MAX:
 		if i < n:
 			var c: Array = cand[i]
 			var sp: Vector2 = xf * (c[1] as Vector2)
 			var col: Color = c[3]
-			_dl_pos[i] = Vector4(sp.x, sp.y, float(c[2]) * k, maxf(0.0, col.a - 100.0))   # 颜色的透明度 > 100 = 贴地的光，多出来的是形状种子（fx_grains.light 的 ground）
-			_dl_col[i] = Vector4(col.r * c[0] * gain, col.g * c[0] * gain, col.b * c[0] * gain, 0.0)
+			var sd: float = maxf(0.0, col.a - 100.0)   # 颜色的透明度 > 100 = 贴地的光，多出来的是形状种子（fx_grains.light 的 ground）
+			var pr: float = 0.0 if sd > 0.0 else press
+			if snow and sd <= 0.0:   # 种子在这盏灯亮着时不能变：命中灯钉在原地，按位置取；会动的（弹、跟人的）按半径取
+				var hv: float = absf(c[1].x) + absf(c[1].y) * 3.0 if c.size() > 7 and c[7] is bool and c[7] else float(c[2])
+				sd = 1.0 + float(int(hv) & 7)
+			_dl_pos[i] = Vector4(sp.x, sp.y, float(c[2]) * k, sd)
+			_dl_col[i] = Vector4(col.r * c[0] * gain, col.g * c[0] * gain, col.b * c[0] * gain, pr)
 		else:
 			_dl_pos[i] = Vector4(0, 0, 1, 0)
 			_dl_col[i] = Vector4.ZERO
 	_dl_stat(cand, n)
 	mat.set_shader_parameter("dl_n", n)
-	mat.set_shader_parameter("dl_bright", _tv("dl_bright", "render/optical_dl_bright", 1.0))   # 雪原：亮地面上照地光压低，不把雪地和队伍截成白盘（docs/450）
 	mat.set_shader_parameter("dl_pos", _dl_pos)
 	mat.set_shader_parameter("dl_col", _dl_col)
 
@@ -447,6 +454,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/optical.gdshader")
 	mat.set_shader_parameter("lut", load("res://shaders/optical_lut.png"))
+	mat.set_shader_parameter("dl_shape", load("res://shaders/dl_shape.png"))
 	rect.material = mat
 	add_child(rect)
 	visible = false

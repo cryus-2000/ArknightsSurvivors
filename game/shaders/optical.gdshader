@@ -27,10 +27,10 @@ uniform float emissive_th = 0.72;       // 亮度高于此（且偏饱和或近�
 uniform float glow = 0.9;
 uniform vec4 dl_pos[12];               // ⑥ 特效动态照明（render/optical.gd _dyn_lights）：xy 窗口像素、z 半径（窗口像素）
 // w > 0 = 贴地的光（萨米 Boss 命中，docs/453）：按地面透视压扁、边上不齐、几阶之间用网点过渡，不成一个正圆盘；w 是形状种子
-uniform vec4 dl_col[12];               // rgb = 颜色 × 强度（随寿命衰减）
+uniform vec4 dl_col[12];               // rgb = 颜色 × 强度（随寿命衰减）；a = 照在亮地面（雪原）上时压掉几成（docs/454 §3.1）
+uniform sampler2D dl_shape : filter_linear, repeat_disable;   // 贴地光的四种形状（tools/gen_dl_shape.py 烘的）
 const float BAYER4[16] = float[](0.0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125);
 uniform int dl_n = 0;
-uniform float dl_bright = 1.0;          // 亮地面（雪原）上照地光的倍数：1 = 照旧（雪地本来就亮，几盏叠起来会截成白盘、把队伍洗白）；< 1 = 亮处压低、暗处（敌人 / 暗地）照旧（docs/450）
 // 防油腻（10-23 用户同意，特效处理第 1 步）：辉光 / 光池 / 特效照明一律 steps 阶硬边环（不平滑），在美术像素格上算；
 // 以队长（灯火）为中心 local_r 窗口像素内的发光单独限量（local_budget），中心不糊
 uniform float steps = 0.0;              // 0 = 平滑（旧）；3 = 三阶硬边
@@ -383,32 +383,47 @@ void fragment() {
 	base = mix(lit, base, em);
 	// ⑥ 特效临时光：柔和半径（平方衰减），照亮已有的颜色（乘）+ 极淡的本色（加），发光体本身不再加
 	vec3 dla = vec3(0.0);
+	float dth = 0.0;
+	float br = 0.0;
+	if (dl_n > 0) {
+		ivec2 bq = ivec2(floor((pc - grid_origin) / max(cell, 1.0))) & ivec2(3);
+		dth = (BAYER4[bq.y * 4 + bq.x] - 0.47) * 0.95;
+		br = smoothstep(0.26, 0.56, luma(base));   // 亮地面本来就亮，几盏叠起来会截成白盘；暗处（敌人 / 暗地）照旧
+	}
 	for (int i = 0; i < 12; i++) {
 		if (i >= dl_n) {
 			break;
 		}
-		vec2 dv = pc - dl_pos[i].xy;
-		float sd = dl_pos[i].w;
-		float dth = 0.0;
-		if (sd > 0.0) {
+		vec2 dv = (pc - dl_pos[i].xy) / max(dl_pos[i].z, 1.0);
+		float f = 0.0;
+		if (dl_pos[i].w > 0.0) {   // 贴地：压扁、边不齐、网点过渡；w = 形状种子
 			dv.y *= 1.6;
-			vec2 dn = dv / max(length(dv), 1.0);
-			dv *= 1.0 + 0.17 * sin(dn.x * 5.3 + sd * 3.1) + 0.15 * sin(dn.y * 7.1 + dn.x * 3.0 - sd * 1.7);
-			ivec2 bq = ivec2(floor((pc - grid_origin) / max(cell, 1.0))) & ivec2(3);
-			dth = (BAYER4[bq.y * 4 + bq.x] - 0.47) * 0.95;
+			if (max(abs(dv.x), abs(dv.y)) >= 1.5) {
+				continue;
+			}
+			int si = int(dl_pos[i].w);
+			if ((si & 4) != 0) {
+				dv.x = -dv.x;
+			}
+			f = textureLod(dl_shape, vec2((float(si & 3) + dv.x / 3.0 + 0.5) * 0.25, dv.y / 3.0 + 0.5), 0.0).r;
+			if (steps > 0.5) {
+				f = max(0.0, floor(f * steps + 0.35 + dth)) / steps;
+			}
+		} else {
+			float dd = length(dv);
+			if (dd >= 1.0) {
+				continue;
+			}
+			f = 1.0 - smoothstep(0.0, 1.0, dd);
+			f *= f;
+			if (steps > 0.5) {
+				f = floor(f * steps + 0.35) / steps;   // 三阶硬边环
+			}
 		}
-		float dd = length(dv) / max(dl_pos[i].z, 1.0);
-		float f = 1.0 - smoothstep(0.0, 1.0, dd);
-		f *= f;
-		if (steps > 0.5) {
-			f = max(0.0, floor(f * steps + 0.35 + dth)) / steps;   // 三阶硬边环
-		}
-		dla += dl_col[i].rgb * f;
+		dla += dl_col[i].rgb * f * (1.0 - dl_col[i].a * br);
 	}
 	dla = min(dla, vec3(1.2));
 	vec3 up = base * dla * 0.9 * (1.0 - em);   // 只照亮已有颜色，不加白（防油腻 ④）
-	if (dl_bright < 0.999)
-		up *= mix(1.0, dl_bright, smoothstep(0.26, 0.56, luma(base)));
 	base += up;
 	// ③ LUT
 	if (lut_on > 0.5) {
