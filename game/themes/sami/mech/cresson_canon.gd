@@ -374,15 +374,15 @@ func _watch(fx, e: Dictionary, now: float) -> void:
 	for w in g.warns:
 		if w.get("done", false) or not is_same(w.owner, e) or w.has("cr_seen"):
 			continue
-		match str(w.get("mv", w.get("name", ""))):   # 花瓣风的扇形只写了招名
-			"播种", "播种·环", "花瓣风":
+		match str(w.get("mv", w.get("name", ""))):   # 花圃蔓生的扇形只写了招名
+			"播种", "满园", "花圃蔓生":
 				if str(w.shape) == "circle":
 					w["cr_seen"] = true
 					blooms.append({"w": w, "p": w.pos, "t": -1.0, "v": _h(int(w.pos.x), int(w.pos.y)) % 2})
 				elif str(w.shape) == "cone":
 					w["cr_seen"] = true
 					_row_new(e, w)
-			"阖眼":
+			"空洞之眼":
 				w["cr_seen"] = true
 				eyes.append({"w": w, "p": w.pos, "t": -1.0, "safe": _safe(e, w.pos)})
 
@@ -1769,7 +1769,7 @@ func warn(fx, w, t: Dictionary, k: float, sd: int) -> bool:
 		"line":
 			return str(t.get("mv", "")) in ["剪枝", "维度回荡"]   # 触须自己长出来，见 _scissor；影子的路见 _route
 		"circle":
-			return str(t.get("mv", "")) == "阖眼" and _safe(t.owner, t.pos)
+			return str(t.get("mv", "")) == "空洞之眼" and _safe(t.owner, t.pos)
 	return false
 
 

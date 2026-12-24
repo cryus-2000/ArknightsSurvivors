@@ -5,11 +5,12 @@
 ## 主轴「稳定」：3 台空间稳定设施（内移到 r250，避开维度回荡的六边形跑道），队长跑过（r40）启动，充能 1.0 秒（三幕 1.6）后放稳定场 r170，9 秒（三幕 7），设施冷却 11 秒；
 ## 平时受伤 ×0.35（数据 phys_taken / arts_taken），在稳定场里 ×1.22（stab_taken；用户 12-22 定：照意志把两档收到 3–4 倍（取 3.5；绝对值按用时不变取，按占时加权的平均 0.65 → 0.48），原 0.2 / 3.5 差 17.5 倍，docs/393 §20.4；现值以 enemies.json 为准，也可用 boss/cresson_phys_taken / arts_taken / stab_taken 覆盖，缺省 = enemies.json）。二幕被苗圃缠住的设施要 2 秒内跑过两次。
 ## 「回荡」段：第一条命打空后倒下 3 秒，以一半最大生命重生，招式伤害 ×1.5，设施自动轮流启动；倒下处留「花墓」。
-## 招：一幕 双击 ② / 播种 ① / 花瓣风 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
-## 三幕 阖眼 ① / 花雨 / 维度回荡 / 播种·环 ① / 眼中之园 ①；回荡段 三跳 ① / 播种·终 ① / 花墓 ③。画面全部占位。
-## 11-28 表现改版（docs/393 §14.9）：主要表现 = 空间侵蚀（苗圃吃地 + 闪现落地内爆）。删萌发、花雨、常驻花瓣；花瓣风 → 苗圃蔓延；
+## 招：一幕 双击 ② / 播种 ① / 花圃蔓生 ③ / 回荡 ④ / 萌发 ③；二幕 裂隙 ② / 无之花 ① / 回荡·双击 ② / 剪枝 ②（闪现落击 = 每次落地）；
+## 三幕 空洞之眼 ① / 花雨 / 维度回荡 / 满园 ① / 眼中之园 ①；回荡段 三重闪现 ① / 播种·终 ① / 花墓 ③。画面全部占位。
+## 11-28 表现改版（docs/393 §14.9）：主要表现 = 空间侵蚀（苗圃吃地 + 闪现落地内爆）。删萌发、花雨、常驻花瓣；花圃蔓生 → 苗圃蔓延；
 ## 回荡 → 苗圃环（地面环带外推，不再是两层弹圈）；每次落地 0.5 秒后内爆：300 内它的苗圃往落点收 40% 并合成一块；花墓改成脉动的苗圃；
 ## 播种 / 播种·终 / 眼中之园 / 落地铺苗圃都按簇落、相邻并块（_nursery_merge）。弹只剩苗圃边缘飘出的少量花瓣。
+## 12-24 定稿改的招名（docs/448 §12.2，只在代码和文档里用）：满园 = 原播种·环，花圃蔓生 = 原花瓣风，空洞之眼 = 原阖眼，三重闪现 = 原三跳。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 const CP_R := 320.0
@@ -18,11 +19,11 @@ const LAND_R := 250.0
 const ORDER := [0, 2, 4, 1, 5, 3]   # 12-22：每跳隔点（554 / 640）；原 [0,2,4,1,3,5] 从 5 回 0 是相邻点（320），不合 §12.4「隔点跳」和 359 §2.6 注 2「单跳 ≥450」
 # 12-22 docs/448 C2（§19 #5 落点防重叠 / §14.9 / §12.4）
 const SOW_GAP := 90.0     # 播种：第 2 簇离第 1 簇任一圈的下限
-const RING_GAP := 110.0   # 播种·环：队长脚下那簇离两个检查点簇的下限
+const RING_GAP := 110.0   # 满园：队长脚下那簇离两个检查点簇的下限
 const PETAL_LANE := 0.1745   # 无之花：相邻两片之间至少留的安全道（10°；中心角差 ≥ 两片半角之和 + 它，且仍 ≥40°）
 const RIFT_HW := 20.0     # 裂隙裂过的地方留的苗圃带：半宽 20（宽 40）、3 秒、3%/秒（同苗圃）
 const RIFT_LIFE := 3.0
-const TRI_R := 265.0      # 三跳落点圈：250 → 265（相距 554 的两跳两圈合计 530 仍不重叠；三圈并集占屏稳定 ≥45%）
+const TRI_R := 265.0      # 三重闪现落点圈：250 → 265（相距 554 的两跳两圈合计 530 仍不重叠；三圈并集占屏稳定 ≥45%）
 
 
 func _gap(e: Dictionary) -> float:
@@ -76,6 +77,10 @@ func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	if not e.has("pose_warm"):   # 动作帧条一帧读一条，第一次放招不卡（同 will.gd）
+		e["pose_warm"] = BossPose.strips(str(e.tex))
+	elif not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
 	tick(e, dt)
 	e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（同 will.gd；缺省 1 = 现行为）
 	var c: Vector2 = center(e)
@@ -114,7 +119,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			e["only_mv"] = "双击"   # 三幕的三重闪现途中只出双击
 		pick(e, ready, dir, dist)
 		e.erase("only_mv")
-	# 12-22 第三步补充 P0：星屑挪到出招之后（原来在前，出招 / 三跳起手那一帧星屑先放，复核：回荡段剩下的星屑约 95% 出在选招帧）
+	# 12-22 第三步补充 P0：星屑挪到出招之后（原来在前，出招 / 三重闪现起手那一帧星屑先放，复核：回荡段剩下的星屑约 95% 出在选招帧）
 	_stardust(e)
 
 
@@ -163,7 +168,7 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击", "pose": false})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击", "pose": false})   # 三重闪现的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
 		_act(e, "close")
@@ -185,11 +190,11 @@ func _land(e: Dictionary) -> void:
 	e.invuln = false
 	e.air_h = 0.0
 	e.prev_pos = j.from
-	e["prev_cp"] = int(e.cp)   # 12-22 第三步补充 B25：上一落点（三跳选方向、下一跳避开折返用）
+	e["prev_cp"] = int(e.cp)   # 12-22 第三步补充 B25：上一落点（三重闪现选方向、下一跳避开折返用）
 	e.pos = j.to
 	_act(e, "open")
 	e.cp = int(e.next_cp)
-	e.ord_i = ORDER.find(int(e.cp))   # 12-22：按落下的点在轮转里的位置接着跳（三跳插队之后原来会接到相邻点甚至原地）
+	e.ord_i = ORDER.find(int(e.cp))   # 12-22：按落下的点在轮转里的位置接着跳（三重闪现插队之后原来会接到相邻点甚至原地）
 	e.next_cp = _next_cp(int(e.cp), int(e.prev_cp))
 	if e.has("tri_q") and not (e.tri_q as Array).is_empty():
 		e.next_cp = int(e.tri_q.pop_front())
@@ -198,11 +203,11 @@ func _land(e: Dictionary) -> void:
 	else:
 		var tri_end: bool = e.has("tri_q")
 		if tri_end:
-			e["tri_end"] = true   # 三跳的第 3 次落地：余波多开一层（下面 _land_spill 读完就清）
+			e["tri_end"] = true   # 三重闪现的第 3 次落地：余波多开一层（下面 _land_spill 读完就清）
 			if not e.get("echo", false):   # 三幕：三次落定后先出剪枝（选招按最久没用的先出，记成从没用过、冷却清掉）
 				e.get("cds", {}).erase("剪枝")
 				e.get("used_t", {})["剪枝"] = -9.0
-		e.erase("tri_q")   # 三跳用完就清（原来空数组留着，之后每次落地圈都带三跳的轻震）
+		e.erase("tri_q")   # 三重闪现用完就清（原来空数组留着，之后每次落地圈都带三重闪现的轻震）
 		e.blink_t = g.t + _gap(e)
 		if e.get("echo", false) and not tri_end:
 			e.echo_n = int(e.get("echo_n", 0)) + 1
@@ -223,8 +228,8 @@ func _land(e: Dictionary) -> void:
 			_nursery_merge(e, land + Vector2.from_angle(TAU * k / 2.0 + g.t) * 110.0, 60.0, 12.0))   # 12-07：落地苗圃留 20 → 12 秒
 
 
-## 12-22 第三步补充 B25：下一跳 = 轮转里的下一点；正好是上一落点（三跳插队之后才会出现，A→B→A 折返）就改取离当前点同样隔点、
-## 不是上一点的那个（按 +2 / −2 / 对面的顺序取第一个）。三跳后的接点因此避开 q1。
+## 12-22 第三步补充 B25：下一跳 = 轮转里的下一点；正好是上一落点（三重闪现插队之后才会出现，A→B→A 折返）就改取离当前点同样隔点、
+## 不是上一点的那个（按 +2 / −2 / 对面的顺序取第一个）。三重闪现后的接点因此避开 q1。
 ## 模拟（回荡段 2 普 1 三，18 种（起点, 上一点）× 60 跳）：折返 144 → 0 次，没有相邻跳（320），6 个点都落到
 func _next_cp(cpi: int, prev: int) -> int:
 	var nx: int = ORDER[(ORDER.find(cpi) + 1) % 6]
@@ -339,7 +344,7 @@ func _bloom_out(e: Dictionary, mv: String, c: Vector2, dirs: Array, n: int, r0: 
 	return used
 
 
-## 三跳第二层朝哪开：第一层（ds = 实际开出去的朝向）相邻两簇之间的空当，窄的正中一处、宽的两处。
+## 三重闪现第二层朝哪开：第一层（ds = 实际开出去的朝向）相邻两簇之间的空当，窄的正中一处、宽的两处。
 ## 不往最外那簇的外侧开：那边贴着圈边，花瓣大多飞出圈。第一层只开出 1 簇时放在它朝场内（ina）的那一侧
 func _between(ds: Array, ina: float) -> Array:
 	var rs: Array = ds.map(func(a): return angle_difference(ina, float(a)))
@@ -355,7 +360,7 @@ func _between(ds: Array, ina: float) -> Array:
 	return out
 
 
-## 三跳第二层：从 p 往第一层（d1 = 实际开出去的朝向）的空当里开。嫌挤要换地方，也只在第一层最外两簇以内 0.3 弧度换，不挪到外侧去；
+## 三重闪现第二层：从 p 往第一层（d1 = 实际开出去的朝向）的空当里开。嫌挤要换地方，也只在第一层最外两簇以内 0.3 弧度换，不挪到外侧去；
 ## 让开队长以后和上一簇隔不到 0.7 弧度的不加，颗数摊给别的簇。返回各簇实际开出去的朝向
 func _tri_spill(e: Dictionary, p: Vector2, d1: Array, ina: float, sw: float) -> Array:
 	if not spill_on(e):
@@ -369,11 +374,11 @@ func _tri_spill(e: Dictionary, p: Vector2, d1: Array, ina: float, sw: float) -> 
 		var x: float = spill_aside(p, float(a))
 		if dirs.is_empty() or absf(angle_difference(float(dirs[-1]), x)) >= 0.7:
 			dirs.append(x)
-	return _bloom_out(e, "三跳", p, dirs, spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, sw, lim)
+	return _bloom_out(e, "三重闪现", p, dirs, spill_n(e, 24), 145.0, 160.0, 80.0, 120.0, 2, 2.4, sw, lim)
 
 
 ## 落击：从落点开 4 簇，只朝场内；一、二幕 0.8 秒后上一个落点回声一次（先留花印，朝向在留印时定）；三幕 / 回荡段落得密，不回声、在场缩到 1.6 秒。
-## tri = 三跳的第 3 次落地，0.6 秒后再开一层（_tri_spill）：等第一层飞开再接上，看得清是两层。返回第一层各簇实际开出去的朝向
+## tri = 三重闪现的第 3 次落地，0.6 秒后再开一层（_tri_spill）：等第一层飞开再接上，看得清是两层。返回第一层各簇实际开出去的朝向
 func _land_spill(e: Dictionary, tri: bool) -> Array:
 	if not spill_on(e):
 		return []
@@ -458,7 +463,7 @@ func _band_spill(e: Dictionary, b: Dictionary, fr: float) -> void:
 	b["sp"] = got
 
 
-## 播种 / 播种·环：一圈落下，花瓣从圈沿旋着飘出去
+## 播种 / 满园：一圈落下，花瓣从圈沿旋着飘出去
 func _sow_spill(e: Dictionary, mv: String, c: Vector2, n: int, nc: int, stay: float) -> void:
 	if not spill_on(e):
 		return
@@ -466,7 +471,7 @@ func _sow_spill(e: Dictionary, mv: String, c: Vector2, n: int, nc: int, stay: fl
 	_bloom_out(e, mv, c, spill_dirs(c, (center(e) - c).angle(), 2.4, nc, 1.6), spill_n(e, n), 38.0, 52.0, 92.0, 128.0, 1, stay, sw)
 
 
-## 队长躲招站的地方，余波花瓣一进去就散（docs/448 §8.1「不堵路」）：阖眼那段（起手到爆开后 2.6 秒）是开着的稳定场（r170），
+## 队长躲招站的地方，余波花瓣一进去就散（docs/448 §8.1「不堵路」）：空洞之眼那段（起手到爆开后 2.6 秒）是开着的稳定场（r170），
 ## 无之花是瓣间（起手到最后一片凋落）。回荡段的场一直轮流开着、不是躲招用的，不挡。顺带清掉开完的花印
 func _tick_spill(e: Dictionary) -> void:
 	if e.has("spill_marks"):
@@ -493,9 +498,9 @@ func _in_lane(fl: Dictionary, p: Vector2) -> bool:
 	return r < 410.0 and not (fl.ps as Array).any(func(x): return r < float(x[2]) and absf(angle_difference(float(x[0]), d.angle())) < float(x[1]))
 
 
-## 落击 / 三跳不走招表，按落地次数记把
+## 落击 / 三重闪现不走招表，按落地次数记把
 func spill_batch(e: Dictionary, mv: String) -> int:
-	return int(e.get("land_n", 0)) if mv.begins_with("落击") or mv == "三跳" else super(e, mv)
+	return int(e.get("land_n", 0)) if mv.begins_with("落击") or mv == "三重闪现" else super(e, mv)
 
 
 ## ---- 设施
@@ -600,22 +605,22 @@ func on_revive(e: Dictionary) -> void:
 	e.blink_t = g.t + 3.0
 	_act(e, "rise")
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "回荡", col(e), 18)
-	_tri_go(e)   # 12-22 docs/448 B11：回荡段一开始就是三跳（同原来复活那一帧冷却正好到），之后每 2 次普通落地一次
+	_tri_go(e)   # 12-22 docs/448 B11：回荡段一开始就是三重闪现（同原来复活那一帧冷却正好到），之后每 2 次普通落地一次
 
 
 func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
-		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
-		# 12-22 docs/448 B11：三跳不进招式表，按「2 普 1 三」由 _land / on_revive 直接起（_tri_go）
-		return [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double], ["维度回荡", 12.0, 0.0, 9999.0, _dim_echo]]
+		# 12-03 §16.7：播种·终并进满园（落点招只留播种 / 满园两招）
+		# 12-22 docs/448 B11：三重闪现不进招式表，按「2 普 1 三」由 _land / on_revive 直接起（_tri_go）
+		return [["满园", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double], ["维度回荡", 12.0, 0.0, 9999.0, _dim_echo]]
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
-				["花瓣风", 6.0, 0.0, 9999.0, _petal_wind], ["双击", 4.0, 0.0, 9999.0, _double]]
+				["花圃蔓生", 6.0, 0.0, 9999.0, _petal_wind], ["双击", 4.0, 0.0, 9999.0, _double]]
 		1:
 			return [["无之花", 10.0, 0.0, 9999.0, _flower], ["裂隙", 8.0, 0.0, 9999.0, _rift], ["剪枝", 8.0, 0.0, 9999.0, _scissor],
 				["播种", 8.0, 0.0, 9999.0, _sow]]   # 12-03 §16.7：回荡·双击删（直线第 3 招），播种补进二幕
-	var m3: Array = [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
+	var m3: Array = [["空洞之眼", 13.0, 0.0, 9999.0, _close_eye], ["满园", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
 		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double],   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
 		["剪枝", 8.0, 0.0, 9999.0, _scissor]]   # 12-24：接在三重闪现后面
 	return m3 if not e.has("only_mv") else m3.filter(func(m): return m[0] == e.only_mv)
@@ -633,7 +638,7 @@ func all_moves(e: Dictionary) -> Array:
 				out.append([m[0], m[1], 0.0, 9999.0, m[4]])
 	e["gates_passed"] = keep_a
 	e["echo"] = keep_e
-	out.append(["三跳", 12.0, 0.0, 9999.0, _triple])   # 不在招式表里（规则起手），图鉴 / 演示照样列
+	out.append(["三重闪现", 12.0, 0.0, 9999.0, _triple])   # 不在招式表里（规则起手），图鉴 / 演示照样列
 	out.append(["花墓", 99.0, 0.0, 9999.0, _m_tomb])
 	return out
 
@@ -713,11 +718,11 @@ func _sow_done(ww: Dictionary, e: Dictionary) -> void:
 		_sow_spill(e, "播种", ww.pos, 10 if act_i(e) == 0 else 12, 2, 2.2 if act_i(e) == 0 else 2.4)
 
 
-## 花瓣风（11-28 改成苗圃蔓延）：身前 90°、r480 里它的苗圃 0.8 秒后一起往外长 60（封顶 150，长出来的部分就是苗圃，照样伤人）；
+## 花圃蔓生（11-28 改成苗圃蔓延）：身前 90°、r480 里它的苗圃 0.8 秒后一起往外长 60（封顶 150，长出来的部分就是苗圃，照样伤人）；
 ## 扇区里一块苗圃都没有时，改成在队长预判位置落一簇 2 圈（r50）铺出新苗圃。蔓延的每块边缘飘 4 片花瓣（短程余波）
 func _petal_wind(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a: float = (g.ppos - e.pos).angle()
-	var w := w_cone(e, a, PI / 4.0, 480.0, 0.8, 0.0, "花瓣风", {"track": 0.3})
+	var w := w_cone(e, a, PI / 4.0, 480.0, 0.8, 0.0, "花圃蔓生", {"track": 0.3})
 	_pulse(e, 0.8)
 	later(e, 0.8, func(): _petal_wind_go(e, float(w.ang)))
 	return 1.6
@@ -739,7 +744,7 @@ func _petal_wind_go(e: Dictionary, a: float) -> void:
 		var p: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.4
 		for i in 2:
 			var q: Vector2 = p + Vector2.from_angle(a + PI * 0.5 * (1.0 if i == 0 else -1.0)) * 35.0
-			var w := w_circle(e, q, 50.0, 0.9, 0.12, "", {"lock": false, "mv": "花瓣风"})
+			var w := w_circle(e, q, 50.0, 0.9, 0.12, "", {"lock": false, "mv": "花圃蔓生"})
 			w.cb = func(ww): _nursery_merge(e, ww.pos, 50.0, 8.0)
 
 
@@ -817,7 +822,7 @@ func _implode(e: Dictionary, c: Vector2) -> void:
 
 
 func _tick_implode(e: Dictionary) -> void:
-	# 苗圃蔓延（花瓣风）：0.8 秒长满
+	# 苗圃蔓延（花圃蔓生）：0.8 秒长满
 	var km = kingdoms()
 	if km != null:
 		for k in km.list:
@@ -918,7 +923,7 @@ func _rift_spill(e: Dictionary, ww: Dictionary, k: int) -> void:
 
 
 ## 苗圃带：沿结算的裂线铺 a→b 的条带苗圃（半宽 RIFT_HW、RIFT_LIFE 秒、3%/秒，同苗圃口径）。走 add_strip：
-## 不占国度名额、不算 RAMP_NURSERY，也不当星屑 / 花瓣风 / 内爆 / 阖眼 / 合并的源（这些都按「不带 b」筛）
+## 不占国度名额、不算 RAMP_NURSERY，也不当星屑 / 花圃蔓生 / 内爆 / 空洞之眼 / 合并的源（这些都按「不带 b」筛）
 func _rift_strip(e: Dictionary, ww: Dictionary) -> void:
 	var km = kingdoms()
 	if km == null:
@@ -1030,7 +1035,7 @@ func _scissor_spill(e: Dictionary, sc: Dictionary) -> void:
 
 
 ## ---- 三幕
-## 阖眼：全场苗圃同时枯萎爆开（r90，1.2 / 0.79）；稳定场里不受影响
+## 空洞之眼：全场苗圃同时枯萎爆开（r90，1.2 / 0.79）；稳定场里不受影响
 func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var km = kingdoms()
 	if km == null:
@@ -1040,7 +1045,7 @@ func _close_eye(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		return -1.0
 	var first := true
 	for k in ns:
-		w_circle(e, k.pos, 90.0, 1.2, 0.0, "阖眼" if first else "", {"lock": first, "mv": "阖眼"})
+		w_circle(e, k.pos, 90.0, 1.2, 0.0, "空洞之眼" if first else "", {"lock": first, "mv": "空洞之眼"})
 		first = false
 	var pts: Array = ns.map(func(k): return k.pos)
 	e["eye_t"] = g.t + 1.2 + 2.6   # 这段稳定场里不进余波（_tick_spill）
@@ -1057,15 +1062,15 @@ func _close_eye_go(e: Dictionary, pts: Array) -> void:
 		return
 	for p in pts:
 		if g.combat.ground_d(g.ppos, p) < 90.0:
-			hit_now(e, p, 90.0, 0.15, {"mv": "阖眼"})
+			hit_now(e, p, 90.0, 0.15, {"mv": "空洞之眼"})
 			return
 
 
-## 阖眼的余波：每块苗圃爆开时旋出一簇
+## 空洞之眼的余波：每块苗圃爆开时旋出一簇
 func _eye_spill(e: Dictionary, p: Vector2) -> void:
 	if not spill_on(e):
 		return
-	_bloom_out(e, "阖眼", p, spill_dirs(p, (center(e) - p).angle(), 2.4, 1, 1.0), spill_n(e, 7), 55.0, 75.0, 85.0, 120.0, 1, 2.4, 1.0 if g.rng_enemy.randf() < 0.5 else -1.0)
+	_bloom_out(e, "空洞之眼", p, spill_dirs(p, (center(e) - p).angle(), 2.4, 1, 1.0), spill_n(e, 7), 55.0, 75.0, 85.0, 120.0, 1, 2.4, 1.0 if g.rng_enemy.randf() < 0.5 else -1.0)
 
 
 ## 维度回荡：6 个检查点连成的六边形上，花瓣串沿边绕圈（逆时针 120 px/秒），当前和上一个落点各一串
@@ -1125,7 +1130,7 @@ func _hex_spill(e: Dictionary, r: Dictionary, a: float) -> void:
 			spill(e, "维度回荡", c + (s as Vector2).rotated(a), a + PI + sw * 0.5 + rng.randf_range(-0.15, 0.15), v * rng.randf_range(0.9, 1.1), 1, 2.0, {"turn": sw * 0.9, "turn_until": 1.6})
 
 
-## 播种·环（11-28 改，docs/393 §12.2）：不再 6 个检查点各落一圈，改成离队长最近的 2 个检查点 + 队长脚下各落一簇，
+## 满园（11-28 改，docs/393 §12.2）：不再 6 个检查点各落一圈，改成离队长最近的 2 个检查点 + 队长脚下各落一簇，
 ## 每簇 3 圈（r55，簇内间距 50–70、错开 0–0.25 秒）互相压住连成一片；落地变苗圃，碰到自己已有的苗圃就并进去（见 _nursery_merge）
 func _sow_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var rng: RandomNumberGenerator = g.rng_enemy
@@ -1154,15 +1159,15 @@ func _sow_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var a0: float = rng.randf() * TAU
 		for k in 3:
 			var p: Vector2 = c0 + (Vector2.ZERO if k == 0 else Vector2.from_angle(a0 + k * TAU / 3.0 + rng.randf_range(-0.4, 0.4)) * rng.randf_range(50.0, 70.0))
-			var nm: String = "播种·环" if first else ""
+			var nm: String = "满园" if first else ""
 			var lk: bool = first
 			first = false
 			later(e, 0.35 * ci + rng.randf_range(0.0, 0.25), func():
-				var w := w_circle(e, p, 55.0, 1.0, 0.14, nm, {"lock": lk, "mv": "播种·环"})
+				var w := w_circle(e, p, 55.0, 1.0, 0.14, nm, {"lock": lk, "mv": "满园"})
 				w.cb = func(ww):
 					_nursery_merge(e, ww.pos, 55.0, 12.0)
 					if spill_x(e) > 0.0:
-						_sow_spill(e, "播种·环", ww.pos, 4, 1, 2.2))
+						_sow_spill(e, "满园", ww.pos, 4, 1, 2.2))
 	return 2.0
 
 
@@ -1185,7 +1190,7 @@ func _nursery_merge(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 
 
 ## ---- 回荡段
-## 三跳：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r265（12-22 docs/448 C2：原 r250，同普通落击）），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
+## 三重闪现：连跳 3 个检查点（每跳都按跳跃过程，每跳落击 r265（12-22 docs/448 C2：原 r250，同普通落击）），3 个落点开始时一起亮出（标 1 / 2 / 3，都是 15%），每点停 1.0 秒。
 ## 12-22 docs/448 B9 / B11：三个落点圈都由这里一次画出（原来第 1 跳走普通 0.20 圈、第 2、3 跳落地后又各补一个普通圈再结算一次）；
 ## 回荡段按「2 普 1 三」规则起手（_tri_go），不走招式表；_triple 只给图鉴 / 演示用（空中或落点圈已亮时放不出）
 func _triple(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -1199,16 +1204,16 @@ func _tri_go(e: Dictionary) -> void:
 		return
 	e.echo_n = 0
 	var q0: String = str(e.get("q_cx", ""))
-	e["q_cx"] = "三跳" if quiet_on(e) else ""   # 不走招式表，同 cast 记出招上下文：三个落点圈结算后 1.5 秒都让路
+	e["q_cx"] = "三重闪现" if quiet_on(e) else ""   # 不走招式表，同 cast 记出招上下文：三个落点圈结算后 1.5 秒都让路
 	_triple_go(e)
-	note_cast(e, "三跳")   # 量具记账（不走 cast）
+	note_cast(e, "三重闪现")   # 量具记账（不走 cast）
 	e["q_cx"] = q0
 	e.busy_t = maxf(float(e.get("busy_t", 0.0)), g.t + 0.5)
 
 
-## §19 #3 A 档让路的招（12-22 第三步补充 P0）：有弹图案或大范围的招；双击 / 裂隙 / 播种 / 花瓣风这类短预警、铺地的招不让
+## §19 #3 A 档让路的招（12-22 第三步补充 P0）：有弹图案或大范围的招；双击 / 裂隙 / 播种 / 花圃蔓生这类短预警、铺地的招不让
 func quiet_moves(_e: Dictionary) -> Array:
-	return ["回荡", "无之花", "剪枝", "阖眼", "播种·环", "维度回荡", "三跳"]
+	return ["回荡", "无之花", "剪枝", "空洞之眼", "满园", "维度回荡", "三重闪现"]
 
 
 func _triple_go(e: Dictionary) -> float:
@@ -1228,10 +1233,10 @@ func _triple_go(e: Dictionary) -> float:
 	var lead: float = maxf(2.7, (TRI_R + 12.0) / 105.0 + 0.1)
 	e.blink_t = g.t + lead
 	e.land_warned = true   # 第 1 跳的圈也在这里画，_tick_jump 不再补普通圈
-	e.move_name = "三跳"
+	e.move_name = "三重闪现"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true, "pose": false})   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三重闪现" if k == 0 else "", {"lock": false, "mv": "三重闪现", "seq_no": k + 1, "shake": 2.5, "cres_land": true, "pose": false})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 
@@ -1313,7 +1318,7 @@ func axis_do(e: Dictionary, p: Vector2) -> Vector2:
 	var nxt: Vector2 = e.cps[int(e.get("next_cp", e.cp))]
 	var until_warn: float = float(e.blink_t) - 2.7 - g.t
 	var fr: float = _fk(e, "field_r", 170.0)   # 12-22 docs/448 D2：同 _in_field 的场半径键（缺省 170）
-	var lr: float = maxf(LAND_R, TRI_R)   # 12-22 docs/448 D2：三跳落点圈 TRI_R 比普通落击大，避让按大的算
+	var lr: float = maxf(LAND_R, TRI_R)   # 12-22 docs/448 D2：三重闪现落点圈 TRI_R 比普通落击大，避让按大的算
 	for d in e.devs:
 		if d.pos.distance_to(nxt) < fr and until_warn > 0.4 and g.t >= float(d.cd) and float(d.charge) < 0.0 and float(d.field) < float(e.blink_t) + 1.0:
 			if not (d.taps as Array).is_empty():

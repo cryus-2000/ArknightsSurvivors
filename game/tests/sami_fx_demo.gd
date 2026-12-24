@@ -324,7 +324,7 @@ const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "sh
 const AI_FINAL := ["will", "lead", "cresson", "twin"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
 # 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
 const AI_SKIP := {"wanderer": ["雾中突袭", "国度猎斩"]}
-const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（定点引爆 / 三跳 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
+const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（定点引爆 / 三重闪现 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
 
 
 func _ai_run() -> void:
@@ -397,8 +397,8 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 func _ai_act(sc, b: Dictionary, nm: String) -> Array:
 	if not sc.has_method("moves") or b.type in ["khan", "lion", "blade", "wanderer"]:
 		return []
-	if b.type == "cresson" and nm == "三跳":
-		return [2, true]   # 12-22 二次复核 cresson:F3：B11 后三跳不在任何幕的招表里（只在回荡段由 _land / on_revive 起），按回荡段状态放（原来回落到一幕）
+	if b.type == "cresson" and nm == "三重闪现":
+		return [2, true]   # 12-22 二次复核 cresson:F3：B11 后三重闪现不在任何幕的招表里（只在回荡段由 _land / on_revive 起），按回荡段状态放（原来回落到一幕）
 	for st in [[0, false], [1, false], [2, false], [3, false], [2, true]]:
 		b["gates_passed"] = st[0]
 		b["echo"] = st[1]
@@ -583,7 +583,7 @@ func _ai_group(key: String) -> void:
 				# 12-22 第三步补充 P0：走 sami_boss.cast（共用出招入口），§19 #3 让路和正式局一样由招自己记，演示不再补写 bg_quiet
 				var busy: float = float(sc.cast(b, [str(it[1]), 0.0, 0.0, 9999.0, it[2]], dv.normalized(), dv.length())) if sc.has_method("cast") else float((it[2] as Callable).call(b, dv.normalized(), dv.length()))
 				if busy < 0.0 and b.type not in ["will", "lead"]:
-					# 12-22 docs/448 A1：放不出（定点引爆等处刑后的空拍、三跳等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
+					# 12-22 docs/448 A1：放不出（定点引爆等处刑后的空拍、三重闪现等落地、逆历等场上有弹…）就逐帧重试，上一招的计数窗照常延续
 					if try_t0 < 0.0:
 						try_t0 = g.t
 					if g.t - try_t0 < AI_RETRY:
@@ -705,7 +705,7 @@ func _ai_group(key: String) -> void:
 ## 队长同演示：离最近的 Boss 约 240 绕圈、不掉血。每幕一行 SAMI_FREE：
 ##   quiet = §19 #3 让路（bg_quiet）占比；bul = 同屏 Boss 弹（镜头视野内）均值 / 峰值；lay = 只算带 lay 的压力层·常驻层；
 ##   lays = 各层每分钟 [轮数, 颗数]（同层两颗隔 ≥0.25 秒算新一轮）；moves = 各招每分钟出手次数（12-22 二次复核 M1：按出手记 e.cast_n，
-##   sami_boss.note_cast；原来按冷却表 cds 变动记，漏组内招 / 克雷松三跳 / 双王一幕拖圈大招；藤蔓主拍按 vb_n 记「主拍」）。
+##   sami_boss.note_cast；原来按冷却表 cds 变动记，漏组内招 / 克雷松三重闪现 / 双王一幕拖圈大招；藤蔓主拍按 vb_n 记「主拍」）。
 ## 每幕另一行 SAMI_FREE_THR = 威胁当量（393 §15.16，算法同 boss_bench thr_avg / thr_peak：全场每颗 Boss 弹 r / 5——0 档弹抬到 r 6 后计 1.2、1 档 1.4、
 ##   2 档 2.0、3 档 2.4；每个没结算的伤害预警计 3）：均值 / 峰值 / 90 分位，warn = 其中预警、lay = 其中压力层·常驻层的均值，
 ##   by = 按来源的均值（弹记这只 Boss 最近一次出手的招，带 lay 的记层名；预警记自己的招名）
@@ -772,7 +772,7 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 						b.hp = float(b.maxhp) * 0.2
 						_free_fall = {"who": "cresson", "t": g.t + 5.5}
 						return 4.0
-					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三跳）
+					g.bai.boss("cresson").on_lethal(b)   # 回荡段照正式局走：倒下 3 秒后复活（on_revive 起三重闪现）
 					return 6.0
 				b["gates_passed"] = ai
 			"will":
@@ -1514,8 +1514,8 @@ func _chain_run(sc, e: Dictionary) -> Array:
 		return rd)
 
 
-## 克雷松的花瓣不盖住自己（协调人 12-22 审样片）：回荡段状态，六个跳点各落 4 次，每次接三跳收尾和一对双击。
-## 返回 [离 Boss 最近的一片, 落击 / 三跳 / 双击平均每次几片]
+## 克雷松的花瓣不盖住自己（协调人 12-22 审样片）：回荡段状态，六个跳点各落 4 次，每次接三重闪现收尾和一对双击。
+## 返回 [离 Boss 最近的一片, 落击 / 三重闪现 / 双击平均每次几片]
 func _petal_run(sc, e: Dictionary) -> Array:
 	var keep := [e.pos, g.ppos]
 	var near := 9999.0
@@ -1578,7 +1578,7 @@ func _pile_run(sc, e: Dictionary) -> Array:
 		var m := 0
 		for i in 36:
 			if i == 9:
-				sc._bloom_out(e, "播种·环", c, [a], 6, 45.0, 45.0, 110.0, 110.0, 1, 2.2, 1.0)
+				sc._bloom_out(e, "满园", c, [a], 6, 45.0, 45.0, 110.0, 110.0, 1, 2.2, 1.0)
 			sc.MC.step_shots(g, e, DT)
 			g.shots.step(DT)
 			m = maxi(m, int(_pile(g.ebullets.filter(func(b): return b.life > 0.0))[0]))
@@ -1665,7 +1665,7 @@ func _spill_min(bl: Array) -> float:
 	return best
 
 
-## 第 k 种三跳收尾：六个跳点轮着来，照真局的节拍，落地开第一层，0.6 秒后再开第二层。返回两层各簇实际开出去的朝向（朝场内算 0，从小到大）
+## 第 k 种三重闪现收尾：六个跳点轮着来，照真局的节拍，落地开第一层，0.6 秒后再开第二层。返回两层各簇实际开出去的朝向（朝场内算 0，从小到大）
 func _tri_open(sc, e: Dictionary, k: int) -> Array:
 	g.ebullets.clear()
 	e["sq"] = []
@@ -1684,7 +1684,7 @@ func _tri_open(sc, e: Dictionary, k: int) -> Array:
 		return rs)
 
 
-## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；双击·回声的花印朝着花飞的方向；三跳第二层不开到第一层最外那簇的外侧；
+## 克雷松：无之花起手后，瓣间进了余波就散、瓣里的留着；双击·回声的花印朝着花飞的方向；三重闪现第二层不开到第一层最外那簇的外侧；
 ## 回荡第一道放满 36 片；从一点开的花飞开 0.5–1 秒后簇间空够 80（圆心距 100）。返回毛病
 func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
@@ -1726,12 +1726,12 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 		bad.append("回荡第一道平均只放出 %.1f 片（该 36）" % [float(sum) / 12.0])
 	var wide := 0
 	var nar := 9.0
-	for k in 96:   # 三跳第二层：不开到第一层最外那簇的外侧，自己两簇的朝向隔 0.6 弧度以上
+	for k in 96:   # 三重闪现第二层：不开到第一层最外那簇的外侧，自己两簇的朝向隔 0.6 弧度以上
 		var ds: Array = _tri_open(sc, e, k)
 		wide += (ds[1] as Array).filter(func(a): return ds[0].size() > 1 and (a < ds[0][0] or a > ds[0][-1])).size()
 		for i in range(1, ds[1].size()):
 			nar = minf(nar, float(ds[1][i]) - float(ds[1][i - 1]))
-	for nm in ["落击", "三跳", "落击·回声", "播种"]:
+	for nm in ["落击", "三重闪现", "落击·回声", "播种"]:
 		var gaps: Array = []
 		for k in 24:
 			g.ebullets.clear()
@@ -1741,7 +1741,7 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 			g.ppos = O + (e.pos + Vector2.from_angle(2.4 * k) * 280.0 - O).limit_length(470.0)
 			if nm == "播种":
 				sc._sow_spill(e, nm, O + Vector2.from_angle(2.4 * k) * (12.0 * k), 10, 2, 2.2)
-			elif nm == "三跳":
+			elif nm == "三重闪现":
 				_tri_open(sc, e, k)
 			else:
 				_spill_call(e, func(): sc._land_spill(e, false))
@@ -1757,9 +1757,9 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 		line += "；%s 飞开后簇间 %d（最少 %d）" % [nm, roundi(gaps[12]), roundi(gaps[0])]
 		if float(gaps[2]) < 100.0:
 			bad.append("%s 飞开 1 秒后簇间圆心距还有不到 100 的：%s" % [nm, gaps.slice(0, 5)])
-	print(line + "；三跳第二层 96 次开到外侧 %d 簇、两簇最少隔 %.2f 弧度" % [wide, nar])
+	print(line + "；三重闪现第二层 96 次开到外侧 %d 簇、两簇最少隔 %.2f 弧度" % [wide, nar])
 	if wide > 0 or nar < 0.59:
-		bad.append("三跳第二层有 %d 簇开到了第一层最外那簇的外侧 / 两簇只隔 %.2f 弧度" % [wide, nar])
+		bad.append("三重闪现第二层有 %d 簇开到了第一层最外那簇的外侧 / 两簇只隔 %.2f 弧度" % [wide, nar])
 	return bad
 
 
@@ -1917,7 +1917,7 @@ func _spill_check() -> int:
 		var calls: Array = _spill_calls(sc, e)
 		var gs: GDScript = sc.get_script()
 		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
-		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三跳"]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
 				Bal.run_over({x_key: x_one})
@@ -2010,7 +2010,7 @@ func _spill_check() -> int:
 		g.ppos = O + Vector2(180, 0)
 		if t == "cresson":
 			var pr: Array = _petal_run(sc, e)
-			print("SPILL_PETAL 克雷松的花瓣离自己最近 %.0f；平均每次 落击 %.1f、三跳 %.1f、双击 %.1f 片" % pr)
+			print("SPILL_PETAL 克雷松的花瓣离自己最近 %.0f；平均每次 落击 %.1f、三重闪现 %.1f、双击 %.1f 片" % pr)
 			if float(pr[0]) < 99.5 or float(pr[1]) < 12.0 or float(pr[2]) < 20.0 or float(pr[3]) < 9.0:   # 改前最近 16，颗数 14 / 24 / 14
 				bad.append("花瓣盖住 Boss / 出得太少：%s" % [pr])
 			var pi: Array = _pile_run(sc, e)
@@ -2141,7 +2141,7 @@ func _ai_hold(b: Dictionary) -> void:
 			b["bur_t"] = 1e9   # 位移破土不演（会把本体挪走）
 
 
-## 出招前摆场：雪祀按幕设生命（祭鼓 seg：一幕满血、二幕 0.5、齐鸣 0.3）；克雷松三跳只能在落地后、下一个落点圈亮之前起，把下一跳推到 3 秒后
+## 出招前摆场：雪祀按幕设生命（祭鼓 seg：一幕满血、二幕 0.5、齐鸣 0.3）；克雷松三重闪现只能在落地后、下一个落点圈亮之前起，把下一跳推到 3 秒后
 func _ai_prep(b: Dictionary, nm: String) -> void:
 	match str(b.type):
 		"shaman", "shaman2":
@@ -2149,7 +2149,7 @@ func _ai_prep(b: Dictionary, nm: String) -> void:
 				b["gates_passed"] = 1
 			b.hp = float(b.maxhp) * (0.3 if nm == "齐鸣" else (0.5 if int(b.get("gates_passed", 0)) >= 1 else 1.0))
 		"cresson":
-			if nm == "三跳" and not b.has("jump") and not b.has("land_warned"):
+			if nm == "三重闪现" and not b.has("jump") and not b.has("land_warned"):
 				b.blink_t = maxf(float(b.blink_t), g.t + 3.0)
 
 

@@ -4303,7 +4303,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.len), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will", du)
 			"cone":
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will", du)
-	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三跳落点圈 r265 带 cres_land（12-22 docs/448 C2）
+	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三重闪现落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
 	if ot.begins_with("shaman"):
@@ -4835,7 +4835,7 @@ func _press_bullet(cv, b: Dictionary, st: String, v: Vector2) -> void:
 				cells4.append_array([Vector2(i, 0), Vector2(-i, 0), Vector2(0, i), Vector2(0, -i)])
 			_press_px(cv, c, cells4, LIL[2], LIL[0])
 			cv.draw_rect(Rect2(c, Vector2(PX, PX)), LIL[4] if grow >= 1.0 else LIL[3])
-			# docs/429 第 5 项：星屑冒出时苗圃边溅的紫粒删掉（花瓣风 = 苗圃洞 + 落雪块 + 星屑弹）
+			# docs/429 第 5 项：星屑冒出时苗圃边溅的紫粒删掉（花圃蔓生 = 苗圃洞 + 落雪块 + 星屑弹）
 
 ## 意志呼吸（docs/393 §15.7）：风暴段 = 天色压暗（屏幕冷灰蓝叠一层，0.6 秒渐入）+ 横扫的风向线（白色短线成排斜掠）+ 大雪点；
 ## 平静段只零星飘雪。读 e.br_storm / e.br_end（will.gd）

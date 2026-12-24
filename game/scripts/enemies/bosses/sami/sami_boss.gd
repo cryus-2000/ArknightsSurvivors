@@ -535,7 +535,7 @@ func cast(e: Dictionary, m: Array, dir: Vector2, dist: float) -> float:
 
 
 ## 量具记账（12-22 二次复核 M1，只记账）：每出手一次 e.cast_n[招名] + 1，演示 --free 按它记招。
-## 原来按冷却表 cds 变大记，漏了组内不查冷却的招、克雷松三跳、双王一幕拖圈大招 / 导演招；不走 cast 的出手各自补调这里
+## 原来按冷却表 cds 变大记，漏了组内不查冷却的招、克雷松三重闪现、双王一幕拖圈大招 / 导演招；不走 cast 的出手各自补调这里
 func note_cast(e: Dictionary, nm: String) -> void:
 	var cn: Dictionary = e.get("cast_n", {})
 	cn[nm] = int(cn.get(nm, 0)) + 1
