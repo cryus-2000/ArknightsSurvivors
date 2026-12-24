@@ -207,10 +207,13 @@ func _form_swap(f: Dictionary, e: Dictionary) -> void:
 	var r0: float = e.r
 	e["demo_hold"] = true   # 不让他自己挑招：后面要看他站定和走路
 	e["ride_t"] = g.t + 99.0
+	e.pos = (f.pos as Vector2) + Vector2(10.0, 8.0)   # 对决撞完常常叠在一起
+	e.hold_pos = e.pos
 	f.hp = 1.0
 	g.combat.last_hold_end(f)
 	_step(1.0)
 	var foot: Vector2 = sc._soles(e)
+	check(absf(float(e.pos.x) - float(f.pos.x)) >= 140.0, "%s：叠在一起倒下时退开一步（横着隔 %.0f px）" % [who, absf(float(e.pos.x) - float(f.pos.x))])
 	check(bool(f.dead) and str(ride.coming.get("who", "")) == who and str(e.tex) == "e_sami_" + who and is_equal_approx(e.r, r0), "%s：倒下 1 秒时坐骑在路上、人还没骑上去" % who)
 	_step(1.2)
 	check(str(e.tex) == "e_sami_%s_ride" % who and float(e.r) > r0, "%s：2.2 秒已经骑上去（%s，受击半径 %.0f → %.0f）" % [who, str(e.tex), r0, float(e.r)])
