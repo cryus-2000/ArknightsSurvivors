@@ -77,6 +77,7 @@ var _atlas := {}      # type -> {img: Image, tex: ImageTexture, x, y, row_h, cel
 var _queue := []      # 待生成 [type, key]
 var made := {}        # 现算过的格（烘好的图集齐全时应当一直是空的，bullet_size_test 看它）
 var _load_q := []     # 开局分帧读进来的图集，一帧一张
+var _gone := [[], []] # 刚换掉的图集贴图 [这一帧, 上一帧]：同一帧前面已经拿它画过影子，当场放掉那几笔会变成白方块
 # 两张画布各自上一次提交的图集，在该画布进入下一次绘制回调时清空。
 var world_atlases := {}
 var top_atlases := {}
@@ -148,6 +149,7 @@ func register(t: String, ramp: Array, shape: Array, amb: Array, hold_own := fals
 
 ## 每帧一次（world.draw_world 开头，bullet_fx.frame 之前）：推进时钟、注册钩子
 func frame(bulfx) -> void:
+	_gone = [[], _gone[0]]
 	_on = Bal.v("render/danmaku_v2", 1.0) > 0.0
 	_true_r = Bal.vi("render/bullet_true_r", 0) > 0
 	_mat_on = Bal.v("render/bullet_mat", 1.0) > 0.0
@@ -1089,7 +1091,7 @@ func _build(t: String, sh: String, R: float, di: int, ph: int) -> void:
 		if A.img.is_compressed():
 			A.img.decompress()
 		A.img.convert(Image.FORMAT_RGBA8)
-		A.tex = null
+		_drop_tex(A)
 	var pair: Array = _make(t, sh, R, di, ph)
 	for ci in (1 if _NO_CORE.has(sh) else 2):
 		var im: Image = pair[ci]
@@ -1102,7 +1104,7 @@ func _build(t: String, sh: String, R: float, di: int, ph: int) -> void:
 			var big := Image.create(A.img.get_width(), A.img.get_height() * 2, false, Image.FORMAT_RGBA8)
 			big.blit_rect(A.img, Rect2i(0, 0, A.img.get_width(), A.img.get_height()), Vector2i.ZERO)
 			A.img = big
-			A.tex = null
+			_drop_tex(A)
 		A.img.blit_rect(im, Rect2i(0, 0, w, w), Vector2i(int(A.x), int(A.y)))
 		A.cells[_key(sh, R, di, ph, ci == 1)] = Rect2(int(A.x), int(A.y), w, w)
 		A.x = int(A.x) + w
@@ -1111,6 +1113,12 @@ func _build(t: String, sh: String, R: float, di: int, ph: int) -> void:
 
 
 ## 每帧最多生成 n 格（Boss 一出场就开始预生成，第一轮弹前基本就绪）
+func _drop_tex(A: Dictionary) -> void:
+	if A.tex != null:
+		_gone[0].append(A.tex)
+		A.tex = null
+
+
 func _pump(n: int) -> void:
 	var made := 0
 	while made < n and not _queue.is_empty():

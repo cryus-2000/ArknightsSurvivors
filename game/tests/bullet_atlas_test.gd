@@ -9,7 +9,7 @@ const Foes = preload("res://scripts/run/contract_foes.gd")
 const DIR := "res://art/fx/bul"
 const W := 512
 ## 实战里量到、单看出场预排推不出来的大小（tests/bullet_size_test 会报缺了谁）：类型 → [[弹形, 半径], …]
-const USE := {"immortal": [["crescent", 8.25], ["crescent", 6.75]], "cresson": [["petal", 7.0]], "lead": [["thorn", 8.0]], "vine": [["twig", 10.0]], "vine2": [["twig", 10.0]]}
+const USE := {"immortal": [["crescent", 8.25], ["crescent", 6.75]], "cresson": [["petal", 7.0]], "khan": [["cinder", 7.0]], "lion": [["dial", 7.3]], "lead": [["thorn", 8.0]], "vine": [["twig", 10.0]], "vine2": [["twig", 10.0]]}
 var g
 var write := false
 var failures := 0

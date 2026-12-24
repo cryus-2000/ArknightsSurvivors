@@ -335,6 +335,10 @@ func _ai_run() -> void:
 			continue
 		await _ai_group(key)
 	var fx = g.mech("fx")
+	var made: Dictionary = g.world.bbv2.made if g.world.bbv2 != null else {}   # 战斗里只贴图、不现算（docs/453 §7）：缺一格，出现那一帧就要卡一下
+	if not made.is_empty():
+		print("SAMI_FX_DEMO_AI 弹没预先烘好：%s（加进 bullet_atlas_test 的 USE 再重烘）" % "、".join(PackedStringArray(made.keys())))
+		return
 	print("SAMI_FX_DEMO_AI done hits=%s" % JSON.stringify(fx.hits if fx else {}))
 
 
