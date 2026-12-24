@@ -21,7 +21,7 @@ const DIRS := 16
 const GRAV := 320.0
 
 ## 用这套画法的 Boss（最后的骑士 12-25 并进来，docs/448 §17；接潮蔑死体没有弹幕）
-var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "paranoia2", "knight_boss"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
 var RAMP := {
@@ -34,11 +34,12 @@ var RAMP := {
 	"ishar": [Color8(255, 255, 255), Color8(199, 251, 227), Color8(140, 246, 197), Color8(64, 240, 160), Color8(8, 148, 94), Color8(4, 52, 33)],
 	"knight_boss": [Color8(255, 255, 255), Color8(222, 240, 250), Color8(166, 212, 232), Color8(98, 160, 196), Color8(40, 86, 122), Color8(10, 30, 48)],   # 冻住的海水
 	"mob": MOB_RAMP,
-	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
+	"paranoia": [Color8(255, 255, 255), Color8(212, 186, 255), Color8(156, 100, 255), Color8(114, 54, 230), Color8(66, 26, 146), Color8(32, 12, 58)],   # 12-25 压深一档：场地的灯一照原来那套就发白，看不出是紫的（用户 10-27「换成紫色泡泡」「颜色明显一点」）
+	"paranoia2": [Color8(255, 255, 255), Color8(206, 248, 255), Color8(130, 230, 246), Color8(56, 188, 222), Color8(14, 104, 142), Color8(4, 40, 60)],   # 偏执泡影二阶段（用户 10-28「换主色和弹体」）：海水的青蓝
 }
 ## [小弹弹形, 中大弹弹形]
 var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
-	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"], "knight_boss": ["splint", "lump"], "mob": ["bead", "bead"]}
+	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"], "paranoia2": ["drop", "drop"], "knight_boss": ["splint", "lump"], "mob": ["bead", "bead"]}
 ## 弹形换成它自己的材料（docs/453 §3.1，用户 12-25「照这套铺开」）：上面按大小挑出来的圆珠 / 米粒 / 炮弹，再按这张表换掉。
 ## 克雷松 = 花瓣；哈兰 = 火炭；路加 = 时砂；伊祖米克 = 孢子；伊莎玛拉、接潮主教的小弹 = 水珠；圣徒两位 = 带铜带的炮弹；歪曲施法者 = 黑针。旋钮 render/bullet_mat（0 = 换之前的弹形）
 const MAT := {"cresson": {"orb": "petal", "drop": "petal"}, "khan": {"orb": "cinder", "drop": "cinder"}, "lion": {"orb": "sand"}, "izumik": {"orb": "spore"},
@@ -62,13 +63,15 @@ func mob_shapes(t: String, shapes: Dictionary) -> void:
 
 ## 这颗弹用哪张图集：Boss 和单独登记过的小怪按类型，其余小怪共用一张
 func _ty(b: Dictionary) -> String:
+	if b.has("bty"):   # 同一只 Boss 换了形态换一张图集（偏执泡影二阶段）
+		return b.bty
 	var t: String = str(b.get("src_type", ""))
 	return t if b.get("boss", false) or _any_src.has(t) else _mob_t
 
 
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
 var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
-	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0], "knight_boss": ["glint", 0.08, 0.15, 0.35], "mob": ["drip", 0.0, 0.5, 0.9]}
+	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0], "paranoia2": ["drip", 0.2, 0.5, 0.9], "knight_boss": ["glint", 0.08, 0.15, 0.35], "mob": ["drip", 0.0, 0.5, 0.9]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
 
@@ -120,7 +123,7 @@ var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半�
 
 var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
 var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
-var _extra := {"knight_boss": [["splint", 7.0], ["icicle", 6.5], ["snow", 4.5], ["lump", 12.0]], "ishar": [["star", 5.0], ["star", 6.0], ["star", 9.0], ["star", 10.0], ["scale", 5.0]]}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
+var _extra := {"paranoia2": [["bubble", 9.0]], "knight_boss": [["splint", 7.0], ["icicle", 6.5], ["snow", 4.5], ["lump", 12.0]], "ishar": [["star", 5.0], ["star", 6.0], ["star", 9.0], ["star", 10.0], ["scale", 5.0]]}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
 
 
 ## 12-22 萨米第三步补充 B23：登记脚本会用到的 bshape 弹形（register 之后调）。不登记的话第一次出现时在绘制当帧同步建格
@@ -160,7 +163,7 @@ func frame(bulfx) -> void:
 		_on = (int(g.at_frames) / nab) % 2 == 0
 	if not _hooked and bulfx != null:
 		_hooked = true
-		_load_q = TYPES.filter(func(x): return baked().has(x) and (D.ENEMIES.has(x) or x == _mob_t))
+		_load_q = TYPES.filter(func(x): return baked().has(x) and (D.ENEMIES.has(x) or x == _mob_t or x == "paranoia2" and D.ENEMIES.has("paranoia")))
 		for t in TYPES:
 			bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
 			bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
@@ -197,6 +200,8 @@ func frame(bulfx) -> void:
 		for e in g.bosses:
 			if not e.dead:
 				warm(str(e.type))
+				if e.type == "paranoia":
+					warm("paranoia2")
 		_pump(1 if _mobile else 3)
 	if _mobile and not _atlas.is_empty() and t >= _next_atlas_sweep:
 		_next_atlas_sweep = t + 5.0
@@ -210,9 +215,11 @@ func _release_idle_atlases() -> void:
 	for boss in g.bosses:
 		if not boss.dead:
 			keep[boss.type] = true
+			if boss.type == "paranoia":
+				keep["paranoia2"] = true
 	for b in g.ebullets:
 		if b.life > 0.0:
-			keep[b.get("src_type", "")] = true   # 包括屏外、隐藏和仍在预警期的遗弹
+			keep[b.get("bty", b.get("src_type", ""))] = true   # 包括屏外、隐藏和仍在预警期的遗弹
 	for job in _queue:
 		keep[job[0]] = true
 	for t in _atlas.keys():
@@ -747,9 +754,9 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			var a := 1.0
 			if t < th:
 				e = 0.75 if ang > -2.9 and ang < -0.4 else 0.5
-			else:
-				e = 0.5
-				a = 0.2
+			else:   # 用户 10-27「泡泡颜色明显一点，太透明」：里头也有色，贴着膜深、中间淡
+				e = 0.25 if t < th + 0.16 * R else 0.5
+				a = 0.72 if t < th + 0.16 * R else 0.5
 			if r > 0.5 * R and r < 0.76 * R and ang > -2.75 and ang < -1.75:
 				e = 1.0
 				a = 1.0
@@ -1186,7 +1193,7 @@ func _pump(n: int) -> void:
 
 
 ## 开着 render/bullet_true_r 时按真实弹半径预排（tests/bullet_size_test --table 量出来的；伊祖米克写放大前的）；没列的 Boss 照旧
-const _TRUE_WARM := {"izumik": [6.0, 7.0, 8.0, 9.0, 14.0, 15.0], "ishar": [6.0], "paranoia": [6.0, 7.0, 9.0, 12.0, 21.0], "path": [6.0, 7.0, 10.0, 12.0]}
+const _TRUE_WARM := {"izumik": [6.0, 7.0, 8.0, 9.0, 14.0, 15.0], "ishar": [6.0], "paranoia": [6.0, 7.0, 9.0, 12.0, 21.0], "paranoia2": [6.0, 7.0, 9.0, 12.0, 21.0], "path": [6.0, 7.0, 10.0, 12.0]}
 ## Boss 出场时预排这只 Boss 会用到的全部格（world 每帧对场上 Boss 调一次，已排过就跳过）
 var _warmed := {}
 func warm(t: String) -> void:

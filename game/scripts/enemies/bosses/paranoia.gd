@@ -14,6 +14,7 @@ extends "res://scripts/enemies/bosses/boss_base.gd"
 
 const FoeRise = preload("res://scripts/render/foe_rise.gd")
 const COL := Color(0.9, 0.4, 1.0)
+const P2_TINT := Color(0.82, 1.0, 1.16)   # 照原作的画面里压轻一点，骨笼里那两团光还看得出是奶黄的；旧画面 (0.72, 1, 1.25)（10-28 用户：二阶段换主色，偏海嗣青蓝）
 const BossBeam = preload("res://scripts/render/boss_beam.gd")
 const MOVES := ["叠影", "凝视", "泡影环", "呼号"]
 const Combos = preload("res://scripts/enemies/bosses/paranoia_combos.gd")
@@ -27,11 +28,35 @@ func combos():
 	return _pc
 
 
+## ---- 照原作的画面（docs/448 §19）：旋钮 boss/paranoia_canon。只改画面字段和飘字、旧圈，判定、时序、随机都不动
+static func canon(e: Dictionary) -> bool:
+	return BossPose.parac(e)
+
+
+## 旧画法的圈：新画面里不出
+func fx(e: Dictionary, d: Dictionary) -> void:
+	if not canon(e):
+		g.fx.append(d)
+
+
+## 旧画法的飘字：新画面里不出（用户：屏幕上不弹提示）
+func say(e: Dictionary, p: Vector2, s: String, col: Color, size: int) -> void:
+	if not canon(e):
+		g.vfx.add_alert(p, s, col, size)
+
+
+## 旧画法的零散颗粒：新画面里不出（泡、水、骨头都由 paranoia_canon.gd 画）
+func grains(e: Dictionary):
+	return null if canon(e) else BossBeam.grains(g)
+
+
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	if e.get("cocoon_t", 0.0) > 0.0:
 		_paranoia_cocoon_step(e, dt)
 		return
+	if e.has("pc_fall") and g.t < float(e.pc_fall) + 1.5:   # 掉进水里以后才慢慢染上青蓝，不是一帧换色
+		_tint2(e, Color.WHITE.lerp(P2_TINT, clampf((g.t - float(e.pc_fall) - 0.45) / 0.8, 0.0, 1.0)))
 	_drop_step(e)
 	_beam_hold(e)
 	_decoy_step(e, dt)
@@ -56,6 +81,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 ## 图鉴 / Boss 演练：直接进入二阶段的完整状态
 func setup_preview_phase2(e: Dictionary) -> void:
 	_paranoia_p2(e)
+	if e.has("pc_fall"):   # 直接就是落地的样子，不演摔下来
+		e.erase("pc_fall")
+		_tint2(e, P2_TINT)
 
 
 func demo_moves(_e: Dictionary) -> Array:
@@ -144,7 +172,7 @@ func _beam_hold(e: Dictionary) -> void:
 
 
 func _beam_fx(w: Dictionary, tpl: String, n: int) -> void:
-	var gr = BossBeam.grains(g)
+	var gr = grains(w.owner)
 	if gr == null:
 		return
 	var d := Vector2.from_angle(w.ang)
@@ -159,6 +187,8 @@ func _beam_fx(w: Dictionary, tpl: String, n: int) -> void:
 func _howl(e: Dictionary, dir: Vector2) -> void:
 	_warn(e, "cone", 1.3, {"ang": dir.angle(), "r": 220.0, "half": 0.8, "track": 0.4, "act": "sweep", "name": "呼号", "col": Color(0.85, 0.45, 1.0),
 		"dmg": e.dmg * 1.3, "corrode": 0.5, "slow_t": 1.5, "slow_mult": 0.7, "slow_kind": "howl", "howl": true, "skin": "howl"})
+	if Combos.on(e) and Combos.ramp(e) > 0.0 and not g.warns.is_empty() and g.warns[-1].get("howl", false):
+		e["pc_howl"] = g.warns[-1]   # 落下时再呛出一把水滴（paranoia_combos._spit）
 
 
 ## ---- 偏执泡影（docs/38 §8.5）
@@ -166,9 +196,13 @@ func _howl(e: Dictionary, dir: Vector2) -> void:
 func _paranoia_p2(e: Dictionary) -> void:
 	if e.phase == 2:
 		return
-	FoeRise.gone(g, e, 1.3)   # 摔进水里，再以落地的样子站起来：换贴图不能一帧换掉
-	e.erase("gone_fx")
-	FoeRise.up(g, e, 0.2)
+	if canon(e):
+		e["pc_fall"] = g.t   # 骨笼往下一沉、砸进水里，再撑起来（boss_pose.para_hold，水由 paranoia_canon 画）
+		e.erase("pose_q")
+	else:
+		FoeRise.gone(g, e, 1.3)   # 摔进水里，再以落地的样子站起来：换贴图不能一帧换掉
+		e.erase("gone_fx")
+		FoeRise.up(g, e, 0.2)
 	e.phase = 2
 	e.range = 400.0
 	e.weak = "物理"
@@ -176,7 +210,8 @@ func _paranoia_p2(e: Dictionary) -> void:
 	e.hover_lost = true
 	e.ai = "melee"
 	e.spd = 70.0
-	_tint2(e, Color(0.72, 1.0, 1.25))   # 二阶段「她认真了」：偏海嗣青蓝的着色（10-28 用户：二阶段换主色，原 0.92/0.82/1.12）
+	if not canon(e):
+		_tint2(e, Color(0.72, 1.0, 1.25))
 
 
 ## ---- 主轴「打落」（docs/142b §3.5）
@@ -191,24 +226,34 @@ func _drop_step(e: Dictionary) -> void:
 		# 收招破绽（break_t）期间也能打落：只有正在坠地才不能再打（10-28 docs/170 §3h）
 		if float(e.get("drop_until", 0.0)) > g.t or g.t < float(e.get("drop_ok_at", 0.0)) or not _dash_through(e):
 			return
-		var t: float = Bal.v("boss/paranoia_drop_t", 5.0)
-		brk(e, t)
-		e.drop_until = g.t + t
-		e.drop_ok_at = g.t + t + Bal.v("boss/paranoia_drop_cd", 2.0)
-		g.warns = g.warns.filter(func(w): return not is_same(w.owner, e) or w.done)
-		combos().interrupt(e)   # 打落打断连段
-		g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(0.45, 0.95, 1.0), "enemy": true})
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "坠地", Color(0.45, 0.95, 1.0), 20)
-		g.vfx.shake_screen(0.6)
-		Sfx.play("shell_break", -6.0, 1.3, 0.0)
+		knock_down(e)
 	elif not _aura_off(e) and e.get("cocoon_t", 0.0) <= 0.0 and _dash_through(e):
-		var t2: float = Bal.v("boss/paranoia_aura_off", 5.0)
-		e.aura_off_until = g.t + t2
-		e.aura_off_max = t2
-		combos().interrupt(e)   # 打散光环打断连段
-		g.fx.append({"kind": "ring", "pos": e.pos, "r": float(e.get("burden_r", 300.0)), "life": 0.6, "max": 0.6, "col": Color(0.45, 0.95, 1.0), "enemy": true})
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "光环散开", Color(0.45, 0.95, 1.0), 18)
-		Sfx.play("shell_break", -6.0, 1.1, 0.0)
+		scatter(e)
+
+
+## 冲刺穿过悬着的她：坠地
+func knock_down(e: Dictionary) -> void:
+	var t: float = Bal.v("boss/paranoia_drop_t", 5.0)
+	brk(e, t)
+	e.drop_until = g.t + t
+	e.drop_ok_at = g.t + t + Bal.v("boss/paranoia_drop_cd", 2.0)
+	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e) or w.done)
+	combos().interrupt(e)   # 打落打断连段
+	fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(0.45, 0.95, 1.0), "enemy": true})
+	say(e, e.pos + Vector2(0, -70), "坠地", Color(0.45, 0.95, 1.0), 20)
+	g.vfx.shake_screen(0.6)
+	Sfx.play("shell_break", -6.0, 1.3, 0.0)
+
+
+## 冲刺穿过落了地的她：光环散开
+func scatter(e: Dictionary) -> void:
+	var t2: float = Bal.v("boss/paranoia_aura_off", 5.0)
+	e.aura_off_until = g.t + t2
+	e.aura_off_max = t2
+	combos().interrupt(e)   # 打散光环打断连段
+	fx(e, {"kind": "ring", "pos": e.pos, "r": float(e.get("burden_r", 300.0)), "life": 0.6, "max": 0.6, "col": Color(0.45, 0.95, 1.0), "enemy": true})
+	say(e, e.pos + Vector2(0, -70), "光环散开", Color(0.45, 0.95, 1.0), 18)
+	Sfx.play("shell_break", -6.0, 1.1, 0.0)
 
 
 func _aura_off(e: Dictionary) -> bool:
@@ -283,7 +328,7 @@ func _decoy_make(e: Dictionary, k: int) -> Dictionary:
 	o["dcs"] = true   # 不走画法缓存（world._dc_ok）
 	FoeRise.none(g, o)
 	o["sfx_sink"] = -g.t   # 从她身上分出来：淡入，不走水坑
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 1.6, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
+	fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 1.6, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
 	return o
 
 
@@ -291,6 +336,8 @@ func _decoy_make(e: Dictionary, k: int) -> Dictionary:
 func _decoy_burst(o: Dictionary) -> void:
 	o["gone_fx"] = true
 	g.fx.append({"kind": "bubble_pop", "pos": o.pos, "r": float(o.r) * 1.3, "life": 0.48, "max": 0.48, "ang": 0.0, "enemy": true})
+	if canon(o.decoy_of):
+		g.fx[g.fx.size() - 1]["cr_own"] = "girl"
 
 
 func _decoy_pop(e: Dictionary, sl: Dictionary, dashed: bool) -> void:
@@ -299,12 +346,13 @@ func _decoy_pop(e: Dictionary, sl: Dictionary, dashed: bool) -> void:
 	_decoy_burst(o)
 	sl.o = null
 	sl.next = g.t + Bal.v("boss/paranoia_decoy_respawn", 6.0)
-	g.fx.append({"kind": "ring", "pos": o.pos, "r": o.r * 2.0, "life": 0.45, "max": 0.45, "col": COL, "enemy": true})
-	g.vfx.sparks(o.pos, Vector2.UP, COL, 14, 160.0)
+	fx(e, {"kind": "ring", "pos": o.pos, "r": o.r * 2.0, "life": 0.45, "max": 0.45, "col": COL, "enemy": true})
+	if not canon(e):
+		g.vfx.sparks(o.pos, Vector2.UP, COL, 14, 160.0)
 	if dashed:
 		g.combat.enemy_hit(e.dmg * 0.3, {"boss": true, "src_type": e.type}, false, true, ["近战", "法术"], "boss_" + e.type)
 		g.combat.slow_leader("paranoia_decoy", 1.0, 0.7)
-		g.vfx.add_alert(o.pos + Vector2(0, -50), "幻影", Color(0.85, 0.7, 1.0), 16)
+		say(e, o.pos + Vector2(0, -50), "幻影", Color(0.85, 0.7, 1.0), 16)
 		Sfx.play("shell_break", -8.0, 1.6, 0.0)
 
 
@@ -366,8 +414,11 @@ func paranoia_cocoon(e: Dictionary) -> void:
 	g.sync_stats()
 	if g.zone_frozen:
 		g.combat.freeze_zone(Bal.v("boss/paranoia_arena2", 520.0))
-	g.vfx.show_banner("\"偏执泡影\" 结茧 —— 打破外壳", 3)
-	Sfx.play("roar", -2.0, 1.1, 0.0)
+	if canon(e):
+		Sfx.play("tentacle", -3.0, 0.5)   # 祈望堵着喉咙，她发不出声（PRTS）：不吼，只有闷在水里的响动
+	else:
+		g.vfx.show_banner("\"偏执泡影\" 结茧 —— 打破外壳", 3)
+		Sfx.play("roar", -2.0, 1.1, 0.0)
 
 
 func _paranoia_cocoon_step(e: Dictionary, dt: float) -> void:
@@ -376,11 +427,14 @@ func _paranoia_cocoon_step(e: Dictionary, dt: float) -> void:
 	var rate: float = e.shell_max / maxf(0.5, Bal.v("boss/paranoia_shell_min", 4.0))
 	e.shell_room = minf(e.get("shell_room", 0.0) + rate * dt, rate * 0.5)
 	e.shell_shot -= dt
-	if e.shell_shot <= 0.0:
-		e.shell_shot = 2.0
+	if e.shell_shot <= 0.0 and not (canon(e) and e.cocoon_t < 0.4):   # 快要挣出来了就不再挤一圈，免得她一起身脚下还叠着一圈弹
+		e.shell_shot = 1.0 if canon(e) else 2.0   # 照原作的画面里不靠加层补那一圈（那一圈留在她原来的位置上，她一动就脱开），改成自己每秒挤一圈，总数一样
 		for k in 11:   # 10-25 加密：原 8 发、e.dmg × 0.4
 			g.ebullets.append({"pos": e.pos, "vel": Vector2.from_angle(TAU * k / 11.0 + g.t) * 120.0, "dmg": e.dmg * 0.31, "slow": false, "r": 7.0,
 				"life": 3.0, "corrode": 0.0, "nerve": 0.0, "true": false, "kind": "nova", "home": false, "boss": true, "src_type": e.type})
+			if canon(e):   # 从骨肋缝里漏出来的泡：和她别的泡一个样
+				g.ebullets[g.ebullets.size() - 1].merge({"bty": "paranoia2", "no_rock": true, "own_col": Combos.DROP, "_layer": 0, "grow": 0.32})
+				g.ebullets[g.ebullets.size() - 1].pos += Vector2.from_angle(TAU * k / 11.0 + g.t) * 34.0   # 从骨肋缝里挤出来
 	if e.cocoon_t <= 0.0:
 		paranoia_hatch(e, false)
 
@@ -404,15 +458,18 @@ func paranoia_hatch(e: Dictionary, broken: bool) -> void:
 		e.act_t = 0.0
 		e.last_done = false
 		e.gate_hold = false
+	if e.has("pc_fall"):
+		e.erase("pc_fall")
+		_tint2(e, P2_TINT)
 	e.vis_act = "revive"   # 二阶段破茧：e_paranoia_phase2_revive（纯画面）
 	e.vis_t0 = g.t
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 3.0, "life": 0.6, "max": 0.6, "col": Color(0.85, 0.45, 1.0), "enemy": true})
+	fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 3.0, "life": 0.6, "max": 0.6, "col": Color(0.85, 0.45, 1.0), "enemy": true})
 	if broken:
 		brk(e, Bal.v("boss/paranoia_hatch_break", 5.0))
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "破茧！", Color(1.0, 0.85, 0.4), 22)
+		say(e, e.pos + Vector2(0, -70), "破茧！", Color(1.0, 0.85, 0.4), 22)
 	else:
 		e.gaze_bonus = int(e.get("gaze_bonus", 0)) + 1
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "蜕变 —— 凝视 +1", Color(0.9, 0.4, 1.0), 20)
+		say(e, e.pos + Vector2(0, -70), "蜕变 —— 凝视 +1", Color(0.9, 0.4, 1.0), 20)
 	Sfx.play("shell_break" if broken else "cocoon_revive", 2.0 if broken else -5.2, 1.0, 0.0)   # 破茧 / 超时蜕变
 
 
@@ -458,4 +515,4 @@ func on_kill(e: Dictionary) -> void:
 func on_gate(e: Dictionary) -> void:
 	if e.gates.is_empty() and e.phase == 1 and Bal.v("boss/paranoia_p2_at_gate", 1.0) > 0.0:
 		_paranoia_p2(e)
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "坠落", Color(0.9, 0.4, 1.0), 20)
+		say(e, e.pos + Vector2(0, -70), "坠落", Color(0.9, 0.4, 1.0), 20)

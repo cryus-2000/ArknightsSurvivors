@@ -31,7 +31,7 @@ static func draw_nest_auras(wv: W) -> void:
 	for e in g.enemies:
 		if e.dead:
 			continue
-		if float(e.get("burden_r", 0.0)) > 0.0 and e.get("cocoon_t", 0.0) <= 0.0:
+		if float(e.get("burden_r", 0.0)) > 0.0 and e.get("cocoon_t", 0.0) <= 0.0 and not W.TeleDraw.parac(e):
 			_burden_ring(wv, e)
 		# 不给每只敌人新建默认空数组 / 空字典（docs/50 §14）
 		var lm = e.get("lamps")

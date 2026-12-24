@@ -5,6 +5,7 @@ extends RefCounted
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const SaintDraw = preload("res://scripts/render/saint_draw.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const MinionWarn = preload("res://scripts/render/minion_warn.gd")
 
 
@@ -35,6 +36,11 @@ static func canon(e) -> bool:
 ## 伊莎玛拉照原作的造型（boss/ishar_canon，docs/448 §18）：预警、声、水、护盾、连线都由 themes/deep_sea/mech/ishar_canon.gd 画
 static func skad(e) -> bool:
 	return e is Dictionary and str(e.get("tex", "")).begins_with("e_skad")
+
+
+## 偏执泡影照原作的画面（boss/paranoia_canon，docs/448 §19）：themes/deep_sea/mech/paranoia_canon.gd 画
+static func parac(e) -> bool:
+	return BossPose.parac(e)
 
 
 ## 最后的骑士的线形预警（冲锋 / 再冲锋 / 寒冷追击 / 冰线 / 掷枪 / 长驱冲锋——长驱冲锋 11-01 巡检补进来，原来是通用斜线红框）：10-27 改由 boss_attack_draw 画冰裂纹（暗红低填充 + 冰裂勾边 + 路线裂纹蔓延），

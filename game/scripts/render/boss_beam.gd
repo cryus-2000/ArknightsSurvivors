@@ -9,6 +9,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const ParanoiaComboDraw = preload("res://scripts/render/paranoia_combo_draw.gd")
 const BreakRing = preload("res://scripts/render/break_ring.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 
 const SEG := 16.0     # 每段宽（美术像素）
 const HALF_H := 24.0  # 帧高 48 的一半（光束竖直居中）
@@ -388,7 +389,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -557,7 +558,7 @@ static func draw_ground(g) -> void:
 			load("res://scripts/render/saint_draw.gd").fades(g, e)   # 圣徒光束消散（docs/171 §7）；运行时 load：saint_draw 反过来 preload 本文件
 		if not e.dead and e.type == "path" and not e.get("paths", []).is_empty():
 			_paths(g, e)
-		if not e.dead and e.type == "paranoia":
+		if not e.dead and e.type == "paranoia" and not BossPose.parac(e):
 			_paranoia_ground(g, e)
 		if not e.dead and e.type == "ishar" and e.phase == 2 and not str(e.tex).begins_with("e_skad"):
 			_web_ground(g, e)
@@ -600,7 +601,7 @@ static func draw_top(g) -> void:
 	_shields(g)
 	BreakRing.draw(g)   # 萨米最终 Boss 破绽：金沙带 + 倒计时弧
 	for e in g.bosses:
-		if not e.dead and e.type == "paranoia":
+		if not e.dead and e.type == "paranoia" and not BossPose.parac(e):
 			_paranoia_top(g, e)
 		if not e.dead and e.type == "ishar" and e.phase == 2 and not str(e.tex).begins_with("e_skad"):
 			_web_top(g, e)

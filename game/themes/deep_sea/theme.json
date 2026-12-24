@@ -46,6 +46,10 @@
       "script": "res://themes/deep_sea/mech/mech_ishar.gd"
     },
     {
+      "id": "paranoia",
+      "script": "res://themes/deep_sea/mech/mech_paranoia.gd"
+    },
+    {
       "id": "tide_zone",
       "script": "res://themes/deep_sea/mech/mech_tide_zone.gd"
     }

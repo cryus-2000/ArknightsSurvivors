@@ -5,6 +5,7 @@ extends RefCounted
 ## 状态全部在敌人字典 e（pc_*）；玩法时序只读 g.t，不用随机数（同 seed 可复现）；颗粒走 g.vrng（纯画面）。
 ## boss/paranoia_combos 0 = 关，回到旧的独立轮换（paranoia.gd step 后半）
 const Bal = preload("res://scripts/core/balance.gd")
+const D = preload("res://scripts/data.gd")
 const BossBeam = preload("res://scripts/render/boss_beam.gd")
 
 ## 连段表（名字只在文档与回归里用，不上屏）。用户 10-28「每个阶段重复少、有自己的特色、攻击招式不一样」：
@@ -65,6 +66,7 @@ const TIER := {"s": [6.0, 0.34], "m": [9.0, 0.42], "l": [12.0, 0.5], "xl": [21.0
 const CORE := Color(0.85, 0.55, 1.0)   # 颗粒（泡破 / 聚光）同泡泡的紫
 ## 二阶段主色：海嗣青蓝（与一阶段紫色对比；她的档案「被那股力量拖着，一点点变成自己最痛恨的模样」）
 const SEA := Color(0.35, 0.9, 1.0)
+const DROP := Color(0.42, 0.86, 1.0)
 
 
 func core(e: Dictionary) -> Color:
@@ -72,6 +74,7 @@ func core(e: Dictionary) -> Color:
 
 var g
 var bs   # paranoia.gd 实例
+var _out_n := 0   # 已经飞出场地的弹数：不占同屏上限（没人站在外面）
 
 
 func _init(game, boss_script) -> void:
@@ -81,6 +84,29 @@ func _init(game, boss_script) -> void:
 
 static func on(e: Dictionary) -> bool:
 	return Bal.v("boss/paranoia_combos", 1.0) > 0.0 and e.type == "paranoia"
+
+
+## 每一段都比上一段难（用户 12-25；docs/448 §19.5）：二阶段补的弹、泡沼和没打破茧的后果，都乘这个；0 = 没有
+static func ramp(e: Dictionary) -> float:
+	return Bal.v("boss/paranoia_ramp", 1.0) if e.phase == 2 else 0.0
+
+
+## 哽住的祈望：喊不出来，水从喉咙里呛出来——扇形里再散出一把水滴，两层，慢的那层错开半格
+func _spit(e: Dictionary, ang: float) -> void:
+	var n: int = int(round((15.0 if act(e) == 4 else 7.0) * ramp(e)))
+	for i in n:
+		_shot(e, e.pos, ang + 0.95 * (2.0 * float(i) / maxf(1.0, float(n - 1)) - 1.0), 200.0 if i % 2 == 0 else 150.0, "m" if i % 2 else "s")
+
+
+## 溟泡撑破：溅出一圈水滴，地上留一摊
+func splash(e: Dictionary, pos: Vector2) -> void:
+	var n: int = int(round((18.0 if act(e) == 4 else 9.0) * ramp(e)))
+	if n <= 0 or g.zone_frozen and pos.distance_to(g.zone_next_c) > g.zone_next_r + 60.0:
+		return
+	var a0: float = _aim(pos)
+	for i in n:
+		_shot(e, pos, a0 + TAU * (float(i) + 0.5) / float(n), 170.0 if i % 2 == 0 else 130.0, "s" if i % 2 else "m")
+	_mire(pos)
 
 
 ## 幕：0 / 1 / 2 悬浮三幕（卡点 enemies.json gates [0.84, 0.67, 0.5]，过 50% 落地），3 落地，4 破茧后
@@ -121,6 +147,12 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool) -> b
 		start_act(e, a)
 		return true
 	_update_rush(e, dt)
+	var hw = e.get("pc_howl")
+	if hw != null and hw.done:
+		e.erase("pc_howl")
+		_spit(e, float(hw.ang))
+	elif hw != null and not g.warns.any(func(w): return is_same(w, hw)):
+		e.erase("pc_howl")   # 被打断了
 	if not ready or g.t < float(e.get("pc_next", 0.0)) or not (e.get("pc_emit", []) as Array).is_empty() 			or not (e.get("pc_rush", []) as Array).is_empty():
 		return true
 	if g.warns.any(func(w): return is_same(w.owner, e) and not w.done and float(w.dmg) > 0.0):
@@ -130,14 +162,14 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool) -> b
 		if not e.get("pc_rested", true):
 			# 收招（输出窗口，协调人 10-27「给干员输出的机会」）：等上一组的弹散到 < LOW_BULLETS 才开始，不和密集段叠；
 			# 收招期间不出招，慢慢靠近队长（停在 REST_NEAR 内，近战够得着）；悬浮幕正好冲刺打落
-			if live_bullets(e) >= LOW_BULLETS:
+			if live_bullets(e) >= LOW_BULLETS + (int(25.0 * minf(1.0, ramp(e))) if act(e) == 4 else 0):
 				return true
 			if float(e.get("pc_tire_at", 0.0)) <= 0.0:
 				e.pc_tire_at = g.t + TIRE
 				e.wind = maxf(float(e.get("wind", 0.0)), TIRE)
 				e["move_name"] = "力竭"
 				e["move_t"] = g.t
-				var gt = BossBeam.grains(g)
+				var gt = bs.grains(e)
 				if gt != null:
 					for q in BossBeam.take(g, 18):
 						gt.push("mote_shed", e.pos + Vector2((q - 8.5) * 4.0, -30.0 - (q % 3) * 10.0), Vector2((q - 8.5) * 0.08, 1.0), core(e))
@@ -163,6 +195,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool) -> b
 		var combos: Array = ACT_COMBOS[a]
 		e.pc_combo = combos[int(e.get("pc_idx", 0)) % combos.size()]
 		queue = (COMBOS[e.pc_combo].seq as Array).duplicate()
+		if a == 4 and int(e.get("gaze_bonus", 0)) > 0 and ramp(e) > 0.0:   # 茧没打破：她挣出来以后每一组末尾多盯着人放一轮五束（原来写的「凝视 +1」二阶段用不上）
+			queue.append("环流狙击")
 		e.pc_queue = queue
 		e.pc_rested = false
 		e.pc_start_t = g.t
@@ -179,9 +213,13 @@ func start_act(e: Dictionary, a: int) -> void:
 	interrupt(e)
 	if a >= 3 and was >= 0 and was < 3:
 		# 进入二阶段：一圈紫色泡沫向外迸开 + 震屏（「她认真了」；落地着色 / 地面压暗见 paranoia._paranoia_p2 与 paranoia_combo_draw）
-		g.vfx.shake_screen(0.8)
-		Sfx.play("roar", -3.0, 0.9, 0.0)
-		var gr0 = BossBeam.grains(g)
+		if bs.canon(e):   # 她发不出声：只有砸进水里那一下闷响
+			Sfx.play("boom", -6.0, 0.6, 0.0)
+			Sfx.play("tentacle", -4.0, 0.5)
+		else:
+			g.vfx.shake_screen(0.8)
+			Sfx.play("roar", -3.0, 0.9, 0.0)
+		var gr0 = bs.grains(e)
 		if gr0 != null:
 			for k in BossBeam.take(g, 60):
 				gr0.push("mote_burst", e.pos + Vector2(0, -20), Vector2.from_angle(TAU * k / 60.0), CORE)
@@ -189,10 +227,13 @@ func start_act(e: Dictionary, a: int) -> void:
 	# 破茧后与失声同一池子：接着轮下一组，不从头再来
 	e.pc_idx = int(e.get("pc_idx", 0)) if a == 4 and was == 3 else 0
 	e.pc_rested = true
-	e.pc_next = g.t + 1.0
+	var rest: float = 1.4 if e.has("pc_fall") and g.t < float(e.pc_fall) + 0.5 else 1.0   # 摔进水里再撑起来要 1.3 秒，起来了再出招
+	e.pc_next = g.t + rest
 	e.pc_gather_t = g.t
-	e.wind = maxf(float(e.get("wind", 0.0)), 1.0)
-	var gr = BossBeam.grains(g)
+	e.wind = maxf(float(e.get("wind", 0.0)), rest)
+	if rest <= 1.0 and was >= 0:
+		bs.pose(e, 0.85, "", {"hold": 0.1, "fx": e.fx})   # 过幕：骨笼往下一沉、再撑开
+	var gr = bs.grains(e)
 	if gr != null:
 		for k in BossBeam.take(g, 36):
 			var p: Vector2 = e.pos + Vector2.from_angle(TAU * k / 36.0) * 120.0
@@ -209,19 +250,23 @@ func interrupt(e: Dictionary) -> void:
 	e.pc_emit = []
 	e.pc_queue = []
 	if had:
+		if e.has("pose_q"):   # 没打出来的招，动作也撤掉
+			e.pose_q = (e.pose_q as Array).filter(func(sp): return float(sp.rel) <= g.t)
 		e.pc_rested = true
 		e.pc_idx = int(e.get("pc_idx", 0)) + 1
 		g.warns = g.warns.filter(func(w): return not is_same(w.owner, e) or w.done or float(w.dmg) <= 0.0)
 		for h in g.bai.finals.hazards:
 			if is_same(h.owner, e):
+				h["cut"] = true   # 被打断的泡只破开，不溅弹
 				g.bai.finals._pop(h)
 		g.bai.finals.hazards = g.bai.finals.hazards.filter(func(h): return not is_same(h.owner, e))
 
 
 func live_bullets(e: Dictionary) -> int:
 	var n := 0
+	var fz: bool = ramp(e) > 0.0 and g.zone_frozen
 	for b in e.get("pc_buls", []):
-		if b.life > 0.0:
+		if b.life > 0.0 and not (fz and (b.pos as Vector2).distance_squared_to(g.zone_next_c) > g.zone_next_r * g.zone_next_r):   # 飞出场地的不算：二阶段不为它们干等
 			n += 1
 	return n
 
@@ -250,6 +295,11 @@ func _cast(e: Dictionary, seg: String, dir: Vector2, dist: float) -> void:
 		for part in seg.split("+"):
 			_cast(e, part, dir, dist)
 		e["move_name"] = seg.replace("+", " · ")
+		if bs.canon(e):
+			var nms: Array = []
+			for part in seg.split("+"):
+				nms.append(D.move_label({"type": e.type, "phase": e.phase, "move_name": part}))
+			e["move_name"] = " · ".join(nms)
 		return
 	if seg == "幻象冲撞":
 		rush(e, dir)
@@ -261,6 +311,9 @@ func _cast(e: Dictionary, seg: String, dir: Vector2, dist: float) -> void:
 			# 光环散开的 5 秒里不放（docs/142b §8.2）；离得远就跳过这一段
 			if e.phase == 2 and not bs._aura_off(e) and dist < 300.0:
 				bs._howl(e, dir)
+			elif ramp(e) > 0.0 and dist >= 300.0:   # 够不着：改放侵蚀之触（原作二阶段同时盯五个目标，PRTS），这一段不再空着
+				e["move_name"] = "环流狙击"
+				_emit(e, "环流狙击", dir)
 		"叠影", "泡影环":
 			e.pattern_force = seg
 			g.bai.patterns.try_attack(e, dir, dist)
@@ -278,6 +331,8 @@ func _emit(e: Dictionary, seg: String, dir: Vector2) -> void:
 		spec.n = int(_dn(e, 4))
 	elif seg == "偏执双旋":
 		spec.n = int(_dn(e, 6))
+	elif seg == "潮涌环" and ramp(e) > 0.0:
+		spec.n = 4 if act(e) == 4 else 3   # 破茧后多一道浪
 	elif seg in ["侵蚀帘幕", "无声波环"] and act(e) >= 2:
 		spec.n = 3   # 三幕起多一道：缝 / 缺口来回错位，要读
 	if seg != "千目注视":
@@ -305,6 +360,14 @@ func _emit(e: Dictionary, seg: String, dir: Vector2) -> void:
 		var off: float = clampf((g.ppos - e.pos).dot(side), -300.0, 300.0)
 		em.gap = off
 		em.gap2 = off + (170.0 if off <= 0.0 else -170.0)
+		e.pc_gap = float(_dn(e, 10))   # 画面：起手时缝两边立金线
+	# 身体：慢的每放一轮撑起一次，快的撑着一直放到完（原作 C1 / C2_Attack：压低，再撑起来）
+	var first: float = float(em.t0) - g.t
+	if float(spec.iv) < 0.45:
+		bs.pose(e, first, "", {"hold": float(spec.iv) * (int(spec.n) - 1) + 0.15, "fx": e.fx})
+	else:
+		for k in int(spec.n):
+			bs.pose(e, first + float(spec.iv) * k, "", {"hold": 0.1, "fx": e.fx})
 	var emit: Array = e.get("pc_emit", [])
 	emit.append(em)
 	e.pc_emit = emit
@@ -315,7 +378,7 @@ func _emit(e: Dictionary, seg: String, dir: Vector2) -> void:
 	e["move_t"] = g.t
 	Sfx.play("skill", -12.0, 1.4)
 	Sfx.play_cue("land", e.type, "start")
-	var gr = BossBeam.grains(g)
+	var gr = bs.grains(e)
 	if gr != null:
 		for k in BossBeam.take(g, 20):
 			var p: Vector2 = e.pos + Vector2(0, -16) + Vector2.from_angle(TAU * k / 20.0) * 70.0
@@ -375,8 +438,11 @@ func _fire(e: Dictionary, em: Dictionary, k: int) -> void:
 			# 正反两组环交替（每环发数按幕），转角相反，交织成菱形格
 			var sgn: float = 1.0 if k % 2 == 0 else -1.0
 			var nr: int = int(_dn(e, 5))
+			var ring: Array = []
 			for i in nr:
-				_shot(e, o, float(em.a0) + TAU * i / float(nr) + sgn * 0.3 * floorf(k / 2.0) + (PI / nr if k % 2 else 0.0), 115.0, "s")
+				ring.append(_shot(e, o, float(em.a0) + TAU * i / float(nr) + sgn * 0.3 * floorf(k / 2.0) + (PI / nr if k % 2 else 0.0), 115.0, "m" if i % 3 == 0 and bs.canon(e) else "s"))   # 骨架的节点大一档
+			_link(e, "bone", ring, em.get("ring", []))
+			em["ring"] = ring
 		"无声波环":
 			# 两道 18 发泡环，先慢后加速，缺口约 1.2 弧度且错位：第一道缺口朝你，第二道偏 0.95
 			# 第三道（三幕起）错到另一侧
@@ -399,17 +465,26 @@ func _fire(e: Dictionary, em: Dictionary, k: int) -> void:
 			var side: Vector2 = d.orthogonal()
 			var gc: float = float(em.gap2) if k == 1 else float(em.gap)   # 第三排（三幕起）缝回到第一道的位置
 			var s0: float = -450.0
+			var row: Array = []
+			var at: Array = []
 			while s0 <= 450.0:
 				if absf(s0 - gc) >= float(_dn(e, 10)):
-					_shot(e, o + d * 30.0 + side * s0, float(em.a0), 120.0, "s")
+					row.append(_shot(e, o + d * 30.0 + side * s0, float(em.a0), 120.0, "s"))
+					if bs.canon(e) and not row[-1].is_empty():
+						row[-1]["grow"] = 0.2 + 0.3 * absf(s0) / 450.0   # 幕从她身上往两头展开，不是一整排同时冒出来
+						row[-1]["_layer"] = 0   # 幕只往前推：背后不再反着推一排（那一排离队长越来越远，只添乱）
+				else:
+					row.append({})
+				at.append(s0)
 				s0 += float(_dn(e, 9))
+			_link(e, "veil", row, at, float(em.a0))
 		"群愿回响":
 			# 五瓣花：先按花瓣速度散开，1 秒后全部停住 0.5 秒，再各自对准你当时的位置射出
 			var nf: int = int(_dn(e, 11))
 			for i in nf:
 				var a3: float = TAU * i / float(nf) + 0.16 * k
 				var spd: float = 70.0 + 70.0 * absf(cos(2.5 * (a3 - float(em.a0))))
-				var b2: Dictionary = _shot(e, o, a3, spd, "m")
+				var b2: Dictionary = _shot(e, o, a3, spd, "s" if spd < 112.0 and bs.canon(e) else "m")   # 花瓣尖上的大、花心里的小
 				if not b2.is_empty():
 					b2.p_stop_at = g.t + 1.0
 					b2.p_go_at = g.t + 1.5
@@ -419,8 +494,10 @@ func _fire(e: Dictionary, em: Dictionary, k: int) -> void:
 			# 快慢分层（二阶段）：一圈 10 颗慢大泡缓缓漂开，同时一圈 18 发快小弹，快弹缺口 0.7 弧度朝你当时的位置；
 			# 先穿快弹的缺口，再在慢泡之间绕
 			var ga: float = _aim(o)
-			for i in 10:
-				var bl: Dictionary = _shot(e, o, float(em.a0) + TAU * i / 10.0 + 0.3 * k, 70.0, "l")
+			var nl: int = 10 + (int(round((4.0 if act(e) == 4 else 2.0) * ramp(e))))
+			for i in nl:
+				var wob: float = sin(float(i) * 2.4 + float(k) * 1.9) if bs.canon(e) else 0.0   # 照原作的画面里一圈有快有慢、疏密不匀，不是一串一样远的珠子
+				var bl: Dictionary = _shot(e, o, float(em.a0) + TAU * (float(i) + 0.16 * wob) / float(nl) + 0.3 * k, 70.0 + 9.0 * wob, "l")
 				if not bl.is_empty() and i % (2 if act(e) == 4 else 3) == 0:
 					bl.p_mire = true   # 侵蚀泡沼：每 3 颗慢大泡里 1 颗（破茧后每 2 颗 1 颗）破开时留一小块 Boss 溟痕
 			for i in 18:
@@ -435,18 +512,46 @@ func _fire(e: Dictionary, em: Dictionary, k: int) -> void:
 			g.shocks.append({"pos": o, "r": 40.0, "maxr": 640.0, "spd": 190.0, "hit": false, "boss": true, "src_type": e.type,
 				"dmg": e.dmg * 0.6 * Bal.v("boss/paranoia_bullet_mult_p2", 1.3), "gaps": [gap], "gap_half": 0.42, "true": false,
 				"col": SEA, "owner": e})
-			g.fx.append({"kind": "ring", "pos": o, "r": 60.0, "life": 0.35, "max": 0.35, "col": SEA, "enemy": true})
+			bs.fx(e, {"kind": "ring", "pos": o, "r": 60.0, "life": 0.35, "max": 0.35, "col": SEA, "enemy": true})
+			var nd: int = int(round((20.0 if act(e) == 4 else 10.0) * ramp(e)))
+			for i in nd:   # 浪头甩下来的水滴跟在后面，慢一截；缺口那一面没有，穿过去以后还要再绕一下
+				var a5: float = gap + 0.62 + (TAU - 1.24) * (float(i) + 0.25 * float(k % 2)) / maxf(1.0, float(nd - 1))
+				_shot(e, o, a5, 120.0 if i % 3 else 140.0, "s" if i % 3 else "m")
+
+
+## 弹和弹之间搭着的骨丝 / 拖着的鳍裙（纯画面，paranoia_canon._links）：b = 按次序的弹，断开的地方是 null
+func _link(e: Dictionary, kind: String, bs2: Array, at := [], ang := 0.0) -> void:
+	if not bs.canon(e):
+		return
+	var L: Array = e.get("pc_links", [])
+	L.append({"kind": kind, "t0": g.t, "b": bs2.map(func(b): return null if b.is_empty() else b), "s": at, "a": ang})
+	while L.size() > 8:
+		L.pop_front()
+	e["pc_links"] = L
 
 
 ## 一发实弹（进 g.ebullets，判定 / 机器人躲避 / 干员消弹都走公共管线）；超上限返回 {}
 func _shot(e: Dictionary, from: Vector2, ang: float, spd: float, tier: String) -> Dictionary:
 	var buls: Array = e.get("pc_buls", [])
-	if buls.size() >= int(Bal.v("boss/paranoia_bul_cap", BUL_CAP)):   # 11-26 水月加强：120 → 160（docs/418，原上限已卡住双旋 / 群愿）
+	if buls.size() - (_out_n if ramp(e) > 0.0 else 0) >= int(Bal.v("boss/paranoia_bul_cap", BUL_CAP)):   # 11-26 水月加强：120 → 160（docs/418，原上限已卡住双旋 / 群愿）
 		return {}
 	var t: Array = TIER[tier]
 	var b := {"pos": from, "vel": Vector2.from_angle(ang) * spd, "dmg": e.dmg * float(t[1]) * (Bal.v("boss/paranoia_bullet_mult_p2", 1.3) if e.phase == 2 else Bal.v("boss/paranoia_bullet_mult", 1.0)), "slow": false, "r": float(t[0]),
 		"life": 6.5, "corrode": 0.15, "nerve": 0.0, "true": false, "kind": "orb", "home": false, "boss": true, "src_type": e.type,
 		"no_rock": true, "atk": "法术", "pc_tier": tier, "own_draw": e.phase == 2}   # 二阶段海嗣滴由 paranoia_combo_draw 整颗画
+	if bs.canon(e):   # 泡都走公共弹体图集（render/boss_bullet_draw）：一阶段紫，二阶段青蓝的水滴
+		b.own_draw = false
+		if e.phase == 2:
+			b["bty"] = "paranoia2"
+			if tier == "l":   # 沉下去的大泡
+				b["bshape"] = "bubble"
+				b["bR"] = 9.0
+			b["_layer"] = 0   # 二阶段的弹照旧不加反向的那一份
+			b["own_col"] = DROP   # 弹芯、拖尾也跟着换成青蓝
+		if from == e.pos:
+			if e.phase == 2:
+				b.pos = from + (b.vel as Vector2).normalized() * 30.0   # 从裙边底下出来，不在她身子正中叠成一朵花
+			b["grow"] = 0.32   # 从她身下荡出来、一路鼓大，免得头几帧叠成一团
 	g.ebullets.append(b)
 	buls.append(b)
 	e.pc_buls = buls
@@ -477,9 +582,11 @@ func _mire(pos: Vector2) -> void:
 
 func _update_bullets(e: Dictionary, dt: float) -> void:
 	var buls: Array = e.get("pc_buls", [])
+	_out_n = 0
 	if not buls.is_empty():
 		var live: Array = []
-		var gr = BossBeam.grains(g)
+		var r2: float = (g.zone_next_r + 40.0) * (g.zone_next_r + 40.0) if g.zone_frozen else INF
+		var gr = bs.grains(e)
 		for b in buls:
 			if b.life <= 0.0:
 				if b.get("p_mire", false):
@@ -498,6 +605,8 @@ func _update_bullets(e: Dictionary, dt: float) -> void:
 			if b.has("p_go_at") and g.t >= float(b.p_go_at):
 				b.erase("p_go_at")
 				b.vel = Vector2.from_angle(_aim(b.pos)) * float(b.p_v2)
+			if (b.pos as Vector2).distance_squared_to(g.zone_next_c) > r2:
+				_out_n += 1
 			live.append(b)
 		e.pc_buls = live
 	var fakes: Array = e.get("pc_fakes", [])
@@ -533,6 +642,8 @@ func rush(e: Dictionary, dir: Vector2) -> void:
 	e["move_t"] = g.t
 	Sfx.play("skill", -12.0, 1.4)
 	Sfx.play_cue("charge", e.type, "start")
+	for k in 2:   # 两只影子各扑一次，骨笼跟着撑两次
+		bs.pose(e, RUSH_TELL + RUSH_STAGGER * k, "", {"hold": 0.1, "fx": e.fx})
 
 
 func _update_rush(e: Dictionary, dt: float) -> void:
@@ -540,7 +651,7 @@ func _update_rush(e: Dictionary, dt: float) -> void:
 	if lanes.is_empty():
 		return
 	var live: Array = []
-	var gr = BossBeam.grains(g)
+	var gr = bs.grains(e)
 	for ln in lanes:
 		if g.t < float(ln.t_go):
 			live.append(ln)

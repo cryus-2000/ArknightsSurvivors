@@ -43,6 +43,7 @@ OPS = {
     "dusk_drgn": "小自在",   # 夕的召唤物（character_table token_10015_dusk_drgn）
     "ling_soul1": "清平", "ling_soul2": "逍遥", "ling_soul3": "弦惊",   # 令的召唤物（character_table token_10020_ling_soul1–3）
     "ling": "令", "phantom": "傀影", "dusk": "夕", "shu": "黍", "surtr": "史尔特尔", "fiammetta": "菲亚梅塔",   # 11-18 新干员（B 方案直接进包）
+    "highmo": "海沫",   # 12-25：偏执泡影变异前的那个人（docs/448 §19），泡影里的剪影照她的骨骼取
     "typhon": "提丰", "sbell2": "圣聆初雪",   # 11-20 萨米新干员（先只收参照）
 }
 # 页面缺失 / 页面给的路径在静态站 404 的干员：直接按静态站标准路径 spine38/char/<角色 id>/<角色 id>/<角色 id> 取（10-15 逐个试出来的）
@@ -54,7 +55,7 @@ TORAPPU = {"wisadel": "char_1035_wisdel", "ulpianus": "char_4145_ulpia", "logos"
            "surtr": "char_350_surtr", "fiammetta": "char_300_phenxi",
            "typhon": "char_2012_typhon", "sbell2": "char_1046_sbell2",
            "ling_soul1": "token_10020_ling_soul1", "ling_soul2": "token_10020_ling_soul2", "ling_soul3": "token_10020_ling_soul3",
-           "dusk_drgn": "token_10015_dusk_drgn"}
+           "dusk_drgn": "token_10015_dusk_drgn", "highmo": "char_4066_highmo"}
 # 敌人 / Boss（11-19 用户批准敌人也走 Spine 直转；萨米主题 docs/391）：torappu assets/enemy_spine/<敌人 id>/<敌人 id>.{skel,atlas,png}（试出，无皮肤目录）
 ENEMY = {"sami_shell": "enemy_2043_smsbr", "sami_caster": "enemy_2044_smwiz", "sami_drone": "enemy_2045_smdrn", "sami_warrior": "enemy_2046_smwar",
          "sami_vinebox": "enemy_2059_smbox", "bslime": "enemy_1021_bslime", "sami_tree": "enemy_2047_smtree", "sami_blade": "enemy_2048_smgrd", "sami_blade2": "enemy_2049_smgrd2",
@@ -70,7 +71,7 @@ ENEMY = {"sami_shell": "enemy_2043_smsbr", "sami_caster": "enemy_2044_smwiz", "s
          "ds_slider2": "enemy_1148_dssbr_2", "ds_spitter2": "enemy_1149_dsbow_2", "ds_runner2": "enemy_1147_dshond_2", "ds_floater2": "enemy_1150_dsjely_2",
          "ds_reaper2": "enemy_1151_dslntc_2", "ds_founder4": "enemy_1230_dsbudr", "ds_tracer4": "enemy_1232_dssalr", "ds_nest4": "enemy_1234_dsubrl",   # 退行版 _4 在 torappu 404，图鉴头像 = 基础型同模型缩小 + 头顶状态标，故取基础型 Spine
          "mh_shep2": "enemy_1303_mhshep_2",
-         "sea_knight": "enemy_2038_sydonq", "sea_ishar": "enemy_2039_syskad", "sea_tear": "enemy_2040_syrott"}   # 12-25 水月最终 Boss（docs/448 §17）：徒步、骑马两套动作在同一副骨骼里
+         "sea_knight": "enemy_2038_sydonq", "sea_ishar": "enemy_2039_syskad", "sea_tear": "enemy_2040_syrott", "sea_paranoia": "enemy_2037_sygirl"}   # 12-25 水月最终 Boss（docs/448 §17）：徒步、骑马两套动作在同一副骨骼里
 OPS.update({"sami_shell": "染污躯壳", "sami_caster": "歪曲施法者", "sami_drone": "坍缩构造体", "sami_warrior": "木裂战士", "sami_vinebox": "巨壳藤蔓",
             "sami_tree": "积雪银凇", "sami_blade": "“邪魔的利刃”", "sami_blade2": "“邪魔的利刃”，游荡者", "sami_will": "“萨米的意志”", "snslime_a": "冰爆源石虫·α", "snow_icebreaker": "雪怪小队破冰者",
             "sami_shaman": "陷落雪祀", "sami_shaman2": "空洞雪祀", "sami_vine": "纠缠藤蔓", "sami_vine2": "古老藤蔓", "sami_lead": "“木裂”埃克提尔尼尔",
@@ -79,7 +80,7 @@ OPS.update({"sami_shell": "染污躯壳", "sami_caster": "歪曲施法者", "sam
             "snow_sbr": "雪怪小队", "snow_icechisel": "雪怪小队凿冰人",
             "mh_shep": "角兽", "snow_mage": "雪怪术师组长", "mh_rockback": "坚岩冠兽", "ursus_amord": "乌萨斯高级着铠术师",
             "ds_slider2": "富营养的滑动者", "ds_spitter2": "富营养的喷吐者", "ds_runner2": "富营养的狂奔者", "ds_floater2": "富营养的飘航者",
-            "ds_reaper2": "富营养的收割者", "ds_founder4": "退行的奠基者", "ds_tracer4": "退行的引痕者", "ds_nest4": "退行的巢涌者", "mh_shep2": "亢角兽", "sea_knight": "最后的骑士", "sea_ishar": "伊莎玛拉，腐化之心", "sea_tear": "伊莎玛拉之泪"})
+            "ds_reaper2": "富营养的收割者", "ds_founder4": "退行的奠基者", "ds_tracer4": "退行的引痕者", "ds_nest4": "退行的巢涌者", "mh_shep2": "亢角兽", "sea_knight": "最后的骑士", "sea_ishar": "伊莎玛拉，腐化之心", "sea_tear": "伊莎玛拉之泪", "sea_paranoia": "“偏执泡影”"})
 PICK = {
     "idle": ["Idle"],
     "move": ["Move", "Move_Loop", "Run", "Run_Loop", "Walk"],

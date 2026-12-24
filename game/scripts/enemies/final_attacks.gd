@@ -1,5 +1,6 @@
 extends RefCounted
 const MaterialGrains = preload("res://scripts/render/final_attack_grains.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const KNIGHT_ICE := ["ice", "ice_field", "ice_wave", "ice_thrust", "ice_lance", "ice_javelin", "ice_wall", "crescent"]
 ## 最终首领的补充攻击。状态只存敌人字典；预警、命中与绘制使用同一份几何。
@@ -77,8 +78,9 @@ func force_move(e: Dictionary, name: String, dir: Vector2, _dist: float) -> bool
 				_warn(e, "circle", 1.0 + 0.3 * k, {"name": name if k == 0 else "", "pos": e.pos + dir * 70.0 + side * (130.0 if k == 0 else -130.0),
 					"r": 24.0, "skin": "bubble", "motion": "pursuit", "ang": dir.angle(), "speed": 115.0, "life": 6.0, "turn_rate": 1.35})
 		"溟泡迸裂":
+			# 照原作的画面里撑到最大正好 42（原来 42 撑到 55，比她身子还大；docs/448 §19.2）
 			_warn(e, "circle", 1.5, {"name": name, "pos": e.pos + dir * 85.0,
-				"r": 42.0, "skin": "bubble", "motion": "swelling", "ang": dir.angle(),
+				"r": 42.0 / 1.3 if BossPose.parac(e) else 42.0, "skin": "bubble", "motion": "swelling", "ang": dir.angle(),
 				"speed": 100.0, "life": 4.0, "dmg": e.dmg * 1.1})
 		"泡影收束":
 			var center: Vector2 = g.combat.arena_clamp(g.ppos, 140.0)
@@ -325,6 +327,11 @@ func _pop(h: Dictionary) -> void:
 		return
 	g.fx.append({"kind":"bubble_pop", "pos":h.pos, "r":float(h.r), "life":0.48, "max":0.48,
 		"ang":h.velocity.angle(), "enemy":true})
+	if BossPose.parac(h.owner):   # 泡破成水和沫，由 paranoia_canon 画
+		g.fx[g.fx.size() - 1]["cr_own"] = "orb"
+		if h.get("motion", "") == "swelling" and not h.get("cut", false) and not cancelled(h) and not h.owner.dead:
+			g.bai.boss("paranoia").combos().splash(h.owner, h.pos)
+		return
 	MaterialGrains.finish(g, h)
 
 static func _accelerated_distance(h: Dictionary, age: float) -> float:

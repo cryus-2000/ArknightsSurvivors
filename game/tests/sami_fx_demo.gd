@@ -342,7 +342,10 @@ const SEA := {
 		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
 	"ishar": [["人形", 0, 4.0], ["变身", 0, 3.0], ["三重齐击", 0, 2.6], ["歌声涟漪", 0, 8.5], ["合唱齐射", 0, 3.0], ["三线扫射", 0, 3.2], ["大群之声", 0, 4.0],
 		["潮涌突进", 1, 3.0], ["泪雨", 1, 4.0], ["潮涡", 1, 4.0], ["撕咬", 1, 2.6], ["抚愈之歌", 1, 3.0], ["泪落", 1, 3.0], ["大群之歌", 1, 4.6],
-		["网鸣", 2, 3.4], ["合围之歌", 2, 4.0], ["重生之歌", 2, 4.0], ["侵蚀之泪", 2, 4.0], ["合唱环颂", 2, 4.0], ["大群之声·双束", 2, 4.4]]
+		["网鸣", 2, 3.4], ["合围之歌", 2, 4.0], ["重生之歌", 2, 4.0], ["侵蚀之泪", 2, 4.0], ["合唱环颂", 2, 4.0], ["大群之声·双束", 2, 4.4]],
+	"paranoia": [["凝视", 0, 3.4], ["千目注视", 0, 4.6], ["环流狙击", 0, 3.4], ["坠地", 0, 6.4], ["硬化", 0, 3.4], ["凝视", 1, 3.6], ["镜影齐射", 1, 4.0], ["幻象冲撞", 1, 4.0], ["叠影", 1, 4.6], ["偏执双旋", 1, 4.4],
+		["侵蚀帘幕", 2, 5.4], ["无声波环", 2, 4.6], ["泡影环", 2, 3.8], ["追猎泡", 2, 5.0], ["坠落", 2, 3.4], ["呼号", 3, 2.8], ["潮涌环", 3, 5.4], ["群愿回响", 3, 5.4], ["沉浮双层", 3, 4.6],
+		["泡影收束", 3, 4.6], ["溟泡迸裂", 3, 5.0], ["打散", 3, 6.0], ["结茧", 3, 11.0]]
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
 const AI_FINAL := ["will", "lead", "cresson", "twin", "knight", "izumik", "ishar", "paranoia"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
@@ -453,7 +456,7 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	e.erase("seal_t")
 	if act < 3:
 		e["gates_passed"] = act
-	elif e.phase == 1:
+	elif e.phase == 1 and not (e.type == "paranoia" and nm == "坠落"):
 		if nm == "重生":
 			sc.on_lethal(e)
 			return float(q[2])
@@ -462,6 +465,8 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	if float(e.get("channel", 0.0)) > 0.0 or float(e.get("break_t", 0.0)) > 0.0 or e.has("stake_cast"):
 		return -1.0
 	e.invuln = false
+	if e.type == "paranoia":
+		e["pc_act"] = sc.combos().act(e)   # 幕数是上面硬改的：当场对上，不然下一帧按换幕把刚放的招撤掉
 	match nm:
 		"登场":   # 从头来一遍：第一眼看见他的那半秒
 			var kc = g.mech("knight").canon
@@ -470,6 +475,26 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 			return float(q[2])
 		"过幕":
 			sc.on_gate(e)
+			return float(q[2])
+		"坠地":
+			sc.knock_down(e)
+			return float(q[2])
+		"打散":
+			sc.scatter(e)
+			return float(q[2])
+		"坠落":   # 过最后一道卡点：从悬着摔下来
+			e["gates"] = []
+			sc.on_gate(e)
+			return float(q[2])
+		"结茧":
+			e.maxhp = 30000.0
+			sc.on_lethal(e)
+			e["demo_shell"] = g.t + 6.0   # 6 秒时打破（正式局每秒最多掉四分之一）
+			return float(q[2])
+		"硬化":
+			e["gate_hold"] = true
+			e["act_t"] = 0.0
+			e["hold_t"] = 0.0
 			return float(q[2])
 		"再冲锋", "寒冷追击":
 			sc._warn(e, "line", 0.8, {"ang": d.angle(), "len": 520.0 if nm == "寒冷追击" else 364.0, "wid": 34.0, "track": 0.0 if nm == "寒冷追击" else 0.35, "act": "dash", "fit_len": true, "name": nm, "dmg": e.dmg * 1.35})
@@ -853,8 +878,10 @@ func _free_acts(key: String) -> Array:
 			return ["一幕", "二幕", "三幕", "叹息段"]
 		"lead":
 			return ["一幕", "二幕", "三幕", "末段"]
-		"izumik", "path", "paranoia":
+		"izumik", "path":
 			return ["一幕", "二幕", "三幕"]
+		"paranoia":
+			return ["一幕", "二幕", "三幕", "二阶段", "破茧后"]
 		"ishar":
 			return ["人形", "一幕", "二幕", "三幕"]
 	return ["一幕", "二幕"]
@@ -932,7 +959,15 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 						b.count_max = 20.0
 					var gp: int = maxi(0, ai - 1) if key == "ishar" else ai
 					b["gates_passed"] = gp
-					if gp > 0:
+					if key == "paranoia":   # 卡点清空时 on_gate 会直接落地：前三幕只记幕数，第四段才落地
+						if ai >= 3:
+							g.bai.boss(b.type).on_gate(b)
+							if ai >= 4:   # 茧没打破、自己挣出来以后
+								b["cocoon_done"] = true
+								b["gaze_bonus"] = 1
+							if "--fall" in OS.get_cmdline_user_args():   # 录结茧：站着打 4 秒再归零
+								_free_fall = {"who": b.type, "t": g.t + 4.0}
+					elif gp > 0:
 						g.bai.boss(b.type).on_gate(b)
 					if ai >= 3 and key == "ishar" and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
 						_free_fall = {"who": b.type, "t": g.t + 4.0}
@@ -2343,6 +2378,16 @@ func _ai_hold(b: Dictionary) -> void:
 				b["seal_t"] = g.t + 1.0   # 不自己挑招、不接连段（封印只挡起新招，手上的照走完）
 				b["knight_combo_active"] = false
 				b["knight_combo_queue"] = []
+		"paranoia":
+			b["pc_next"] = 1e9   # 不自己起连段
+			b["pc_rested"] = true
+			if float(b.get("demo_shell", INF)) <= g.t:
+				b.erase("demo_shell")
+				if float(b.get("cocoon_t", 0.0)) > 0.0:
+					b.shell_room = b.shell_max   # 照正式局的路打破外壳
+					g.bai.boss("paranoia").absorb_damage(b, b.shell_max)
+			elif b.has("demo_shell") and int(g.t * 2.0) % 2 == 0 and float(b.get("shell_hp", 0.0)) > float(b.shell_max) * 0.2:
+				g.bai.boss("paranoia").absorb_damage(b, b.shell_max * 0.012)
 		"blade", "wanderer":
 			b["grp_t"] = 1e9   # 出招组不起；组空时回落的 pick 由 demo_hold 挡
 			b["grp"] = []

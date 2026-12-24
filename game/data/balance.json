@@ -780,6 +780,7 @@
   "paranoia_dense_k": 1.8,
   "paranoia_fast_k": 0.6,
   "paranoia_snipe_extra": 1,
+  "paranoia_ramp": 1.0, "_paranoia_ramp": "偏执泡影二阶段补弹（docs/448 §19.5）：哽住的祈望呛出的水滴、溟泡撑破溅出的一圈和泡沼、第四道潮涌环、溺没多几颗大泡、茧没打破之后多出来的侵蚀之触；倍率，0 = 没有",
   "ishar_dense_k": 1.8,
   "ishar_fast_k": 0.5,
   "knight_dense_k": 2.0,

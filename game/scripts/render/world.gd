@@ -415,7 +415,7 @@ func watch_bosses() -> void:
 			continue
 		if b.get("phase", 1) != s[1] and not b.dead:
 			s[1] = b.get("phase", 1)
-			if not TeleDraw.skad(b) and not TeleDraw.canon(b):   # 伊莎玛拉变身、骑士重生有自己的画面（主题 mech/*_canon.gd）
+			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
 				boss_phase_fx(b)
 		# 友方 → 敌对（伊莎玛拉转化完成）：这时才演登场（screens/boss_intro.gd；纯画面观察，不改逻辑）
 		var fr: bool = b.get("friendly", false)
@@ -1882,6 +1882,17 @@ func _draw_layer_warns() -> void:
 				tb_quad(p + Vector2(0, -s - 2), p + Vector2(s + 2, 0), p + Vector2(0, s + 2), p + Vector2(-s - 2, 0), Color8(8, 22, 34, int(200.0 * (1.0 - kk * 0.6))))
 				tb_quad(p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0), Color(0.82, 0.93, 1.0, 1.0 - kk * 0.6))
 			continue
+		if str(q[2].get("src_type", "")) == "paranoia" and BossPose.Bal.v("boss/paranoia_canon", 1.0) > 0.0:   # 偏执泡影：水里先鼓起一个泡，越鼓越大，破开就是那一份弹
+			var br: float = 4.0 + 12.0 * (1.0 - kk) * (1.0 - kk)
+			if q[2].has("bty"):   # 二阶段：青蓝的水
+				tb_circle(q[1] + Vector2(0, -10.0 * (1.0 - kk)), br, Color(0.05, 0.4, 0.56, 0.35 + 0.25 * (1.0 - kk)), 1.0, 14)
+				tb_ring(q[1] + Vector2(0, -10.0 * (1.0 - kk)), br, 3.0, Color(0.3, 0.8, 0.95, 0.6 + 0.4 * (1.0 - kk)))
+				continue
+			var bp: Vector2 = q[1] + Vector2(0, -10.0 * (1.0 - kk))
+			tb_circle(bp, br, Color(0.3, 0.16, 0.6, 0.35 + 0.25 * (1.0 - kk)), 1.0, 14)
+			tb_ring(bp, br, 3.0, Color(0.62, 0.4, 1.0, 0.6 + 0.4 * (1.0 - kk)))
+			tb_quad(bp + Vector2(-br * 0.55, -br * 0.6), bp + Vector2(-br * 0.2, -br * 0.72), bp + Vector2(-br * 0.24, -br * 0.5), bp + Vector2(-br * 0.6, -br * 0.38), Color(0.95, 0.9, 1.0, 0.9))
+			continue
 		tb_ring(q[1], 10.0 + 26.0 * kk, 2.0, Color(c.r, c.g, c.b, 0.35 + 0.5 * (1.0 - kk)))
 		tb_circle(q[1], 4.0, Color(c.r * 1.6, c.g * 1.6, c.b * 1.6, 0.3 + 0.6 * (1.0 - kk)), 1.0, 8)
 	tb_flush()
@@ -2068,8 +2079,8 @@ var bfx_grains = null   # 本帧可用的颗粒层（光学观感颗粒开着且
 
 ## 一道冲击环：地面椭圆，深色外描边 + 危险色主色 + 白芯；缺口环按缺口分段（ground 环由 _draw_ground_foe_fx 在单位之下画）
 func _draw_shock(sh: Dictionary) -> void:
-	if TeleDraw.skad(sh.get("owner")):
-		return   # 伊莎玛拉的声环由 ishar_canon.gd 画
+	if TeleDraw.skad(sh.get("owner")) or TeleDraw.parac(sh.get("owner")):
+		return   # 伊莎玛拉的声环、泡影的潮涌环由各自的 *_canon.gd 画
 	if sh.get("boss", false) and Bal.v("render/ishar_song_live", 1.0) > 0.0 and not g.perf_alt:   # perf_alt：--perfab 同局轮换的旧段
 		# Boss 冲击环：断续抖动的颗粒带 + 衰减尾带（伊莎玛拉另叠内波纹），专属色（docs/142b §9，用户 10-25）
 		BossBeam.draw_song(g, sh, ground_y(), str(sh.get("src_type", "")) == "ishar")
@@ -2336,6 +2347,8 @@ func boss_pose_now(e: Dictionary) -> Dictionary:
 
 
 func _boss_held(e: Dictionary) -> Dictionary:
+	if e.type == "paranoia":
+		return BossPose.para_hold(e, g.t)
 	if e.type == "izumik":
 		return _izumik_root(e)
 	if e.tex != "e_knight":
@@ -3382,6 +3395,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	_sunk = 0.0
 	if float(e.get("hatch_until", 0.0)) > g.t:
 		return   # 注亡拟嗣落地展开中（enemies/shot_pool._brood_land）：本体由 fx_brood_land 帧条代画
+	if e.has("decoy_of") and TeleDraw.parac(e.decoy_of):
+		return   # 幻影 = 大泡里海沫的影子，由 paranoia_canon.gd 画
 	var name: String = e.tex
 	# 形态切换：偏执泡影二阶段 / 接潮三件套昏迷时的假死造型
 	if e.type == "paranoia" and e.phase == 2 and g.tex.get("e_paranoia2") != null:
@@ -3520,7 +3535,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		else:
 			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
-	if e.get("gate_hold", false):
+	if e.get("gate_hold", false) and not TeleDraw.parac(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
 		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
@@ -3730,7 +3745,9 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		# 部件（塑路者核心等）：心跳脉动——每拍一次放大 + 金色光晕；描边不受「怪物轮廓光」开关影响
 		var hb: float = _heartbeat(e)
 		sq *= 1.0 + 0.1 * hb
-		if fxu:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
+		if e.type == "paranoia" and BossPose.parac(e):
+			pass   # 茧：骨肋、脚下的金圈和描边已经够醒目，不在水上再压一摊黄
+		elif fxu:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
 			FxU.puff(g.wcv, e.pos, e.r * (1.3 + 0.5 * hb) * 1.25, Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb), int(e.id))
 		else:
 			g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))

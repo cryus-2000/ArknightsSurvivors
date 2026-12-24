@@ -123,7 +123,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 	var top: Vector2 = wv._enemy_top(e) + Vector2(0, -18.0)
 	var foot: Vector2 = e.pos + Vector2(0, e.r * 0.8) if g.foot_anchor.has(e.tex) else e.pos
 	if e.get("cocoon_t", 0.0) > 0.0:
-		_cocoon_fx(wv, e, top, foot)
+		if not W.TeleDraw.parac(e):
+			_cocoon_fx(wv, e, top, foot)
 		return
 	if e.get("coma", false):
 		var k: float = clampf(e.hp / e.maxhp, 0.0, 1.0)

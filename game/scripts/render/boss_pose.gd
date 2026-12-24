@@ -65,9 +65,58 @@ static func skad(e) -> bool:
 	return e is Dictionary and str(e.get("tex", "")).begins_with("e_skad")
 
 
+## 偏执泡影照原作的画面（boss/paranoia_canon，docs/448 §19）：预警、光、水、骨笼、影子都由 themes/deep_sea/mech/paranoia_canon.gd 画
+static func parac(e) -> bool:
+	return e is Dictionary and str(e.get("type", "")) == "paranoia" and Bal.v("boss/paranoia_canon", 1.0) > 0.0
+
+
+## 她身上一直保持的姿势（只读状态，不碰玩法）：被撞下来躺着再弹起来、落进二阶段、光环被撞散塌一下、力竭和破绽里垂着、茧里蜷着。{} = 照旧
+static func para_hold(e: Dictionary, t: float) -> Dictionary:
+	if not parac(e) or e.get("dead", false):
+		return {}
+	var p2: bool = int(e.phase) == 2
+	var nm: String = "e_paranoia_phase2_death" if p2 else "e_paranoia_death"
+	var f := -1
+	var brk: float = float(e.get("break_t", 0.0))
+	var tire: float = float(e.get("pc_tire_at", 0.0)) - t
+	if brk <= 0.0:
+		e.erase("pb0")
+	elif not e.has("pb0"):
+		e["pb0"] = t
+	if float(e.get("cocoon_t", 0.0)) > 0.0:
+		f = 3 + mini(4, int((float(e.count_max) - float(e.cocoon_t)) / 0.15))
+	elif str(e.get("vis_act", "")) != "":
+		return {}
+	elif t < float(e.get("pc_fall", -9.0)) + 1.3:
+		var u: float = t - float(e.pc_fall)
+		if u < 0.85:
+			nm = "e_paranoia_death"
+			f = int(u / 0.11)
+		else:
+			f = 7 - int((u - 0.85) / 0.065)
+	elif not p2 and float(e.get("drop_until", 0.0)) > t:
+		var left: float = float(e.drop_until) - t
+		if left < 0.8:   # 从地上弹起来，回到悬着
+			return {"name": "e_paranoia_revive", "frames": 8, "frame": clampi(2 + int((0.8 - left) / 0.134), 2, 7)}
+		f = int((Bal.v("boss/paranoia_drop_t", 5.0) - left) / 0.1)
+	elif brk > 0.0:
+		var low: int = 5 if p2 else 2
+		f = mini(low, 2 + int((t - float(e.pb0)) / 0.12))
+		if f == low and int(t * 1.3) % 2 == 0:
+			f -= 1   # 垂着的时候还在喘
+		f = mini(f, int(brk / 0.4 * float(low)))
+	elif tire > 0.0:
+		f = int(clampf(1.0 - tire / 0.6, 0.0, 1.0) * 2.9)
+	elif p2 and float(e.get("aura_off_until", 0.0)) > t:
+		var u: float = t - (float(e.aura_off_until) - float(e.get("aura_off_max", 5.0)))
+		if u < 1.0:   # 往下一塌，再撑起来
+			f = mini(4, int(u / 0.1)) if u < 0.65 else 4 - int((u - 0.65) / 0.08)
+	return {} if f < 0 else {"name": nm, "frames": 8, "frame": clampi(f, 0, 7)}
+
+
 ## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

@@ -308,7 +308,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -513,6 +513,11 @@ func _resolve(w: Dictionary) -> void:
 			g.vfx.stop(0.05, "boss_slam")
 		"burst":
 			# 叠影每圈结算（docs/95 §1.2 C）：Codex fx_paranoia_stack（泡影从地面涌起破裂）优先，缺图走程序爆点；每圈一声「啵」按序号逐次升调
+			if BossPose.parac(e):   # 侵蚀从脚下翻上来（paranoia_canon）
+				Sfx.play("mire_splat", -3.0, 0.8 + 0.1 * float(w.get("seq_no", 1) - 1), 0.0)
+				Sfx.play("boom", -9.0 + float(w.get("seq_no", 1)), 1.1 - 0.06 * float(w.get("seq_no", 1)), 0.0)
+				warn_damage(w)
+				return
 			if not (e.type == "paranoia" and g.vfx.fx_sprite("fx_paranoia_stack", w.pos, g.PX * 1.4, 0.0)):
 				g.fx.append({"kind": "pxblast", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": Color(0.7, 0.35, 1.0)})   # 硬边兜底（协调人 12-06）
 			g.fx[g.fx.size() - 1]["enemy"] = true
@@ -531,6 +536,10 @@ func _resolve(w: Dictionary) -> void:
 			g.vfx.shake_screen(0.4)
 			warn_damage(w)
 		"beam":
+			if BossPose.parac(e):   # 光从骨笼里射出来（paranoia_canon）
+				Sfx.play("skill", -2.0, 0.5)
+				warn_damage(w, 0.0, true)
+				return
 			var b2: Vector2 = w.pos + dv * w.len
 			var eye: Vector2 = Vector2.ZERO if w.get("no_eye", false) else Vector2(0, -20)   # 眼位偏移只给从本体射出的线
 			if not _kp(w, w.pos + eye, b2):
@@ -544,6 +553,11 @@ func _resolve(w: Dictionary) -> void:
 			g.vfx.shake_screen(0.7)
 			warn_damage(w, 0.0, true)
 		"sweep":
+			if BossPose.parac(e):   # 她喊不出声：闷在水里的一口沫（paranoia_canon）
+				Sfx.play("tentacle", -1.0, 0.5)
+				Sfx.play("mire_splat", -2.0, 0.6)
+				warn_damage(w, 0.25)
+				return
 			var izu_share: bool = w.get("arts", false) and str(w.get("cone_fx", "")) == ""   # 伊祖米克分享：画面只留 izu_share 的水流喷射 + 孢子雾（docs/429 第 5 项），不叠刀光 / 喷涌贴图 / 火花
 			if not izu_share:
 				g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.3, "max": 0.3, "col": c})

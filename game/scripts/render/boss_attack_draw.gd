@@ -47,7 +47,7 @@ static func draw(g, impacts := false) -> void:
 		elif not impacts:
 			_shape(g,w,0.65+0.25*clampf(w.t/w.dur,0,1),true)
 	for h in g.bai.finals.hazards:
-		if TeleDraw.canon(h.owner) or not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
+		if TeleDraw.canon(h.owner) or TeleDraw.parac(h.owner) or not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
 		if h.get("skin", "") == "bubble":
 			if impacts: Bubble.draw(g,h,1.0)
 			else: Bubble.shadow(g.world,h,0.8)
