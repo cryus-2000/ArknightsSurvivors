@@ -585,6 +585,9 @@ func draw_world() -> void:
 	_pk("pools")
 	_draw_shadows(evr)
 	_pk("shadows")
+	if g.optical_on and g.optical.particles != null:
+		g.optical.particles.bits.draw()   # 小怪死亡碎块：在地上，不盖人、不盖弹
+	_pk("bits")
 	if g.state == Game.S.OPENING:
 		g.intro_screen.draw_transport_shadow()
 	_draw_sorted_entities(evr)

@@ -68,6 +68,7 @@ var spark_mat: ParticleProcessMaterial
 var k_amount := 1.0
 var env_col := Color(0.39, 0.7, 0.7)   # 怪死后体液 = 环境色（颜色语言，optical.step 每帧写）
 var active := false
+var bits = preload("res://scripts/render/death_bits.gd").new()   # 小怪死亡碎块（fx/death_bits，缺省 1；0 = 旧的 40 颗单格点）
 var sea_life := true          # 孢子、体液只有海里有（optical.sea_life）
 
 
@@ -80,7 +81,8 @@ func setup(game, wp: Node2D, gp: Node2D) -> void:
 	px_tex = ImageTexture.create_from_image(img)
 	# 中档颗粒量同高档（render/mid_full_fx，缺省 1；10-25 用户「以现在高档的画质作为中档的画质来保障」，docs/50 §26）；0 = 旧的中档减半
 	k_amount = 0.5 if Cfg.quality == "mid" and Bal.v("render/mid_full_fx", 1.0) <= 0.0 else 1.0
-	var dn := int(DEBRIS_POOL * k_amount)
+	bits.setup(g)
+	var dn := 4 if bits.on else int(DEBRIS_POOL * k_amount)   # 只剩 Boss 和没有倒地图的还喷单格点
 	for i in dn:
 		debris.append(_one_shot(world_parent, DEBRIS_PTS, 0.9))
 	fluid_mat = _burst_mat(Vector2(30, 70), 140.0, Vector2(0, 40), 0.9)
@@ -387,8 +389,12 @@ func _debris_mat(e: Dictionary, sc: float, anc: Vector2, src := "", frame := 0) 
 
 
 ## 新击杀（vfx.death_shatter / _shatter）：死亡帧条播完那一刻，按它最后一帧的像素碎开（位置 / 缩放 / 锚点 / 朝向与帧条绘制一致）
-func kill_burst_frame(e: Dictionary, src: String, frame: int, origin: Vector2, sc: float, anc: Vector2, flip: bool) -> void:
+func kill_burst_frame(e: Dictionary, src: String, frame: int, origin: Vector2, sc: float, anc: Vector2, flip: bool, hard := false) -> void:
 	if not active or debris.is_empty() or e.get("chest", false) or _ab_half():
+		return
+	if bits.has(src):
+		bits.burst(e, src, origin, sc, flip, hard)
+		_kill_fluid(e)
 		return
 	var mc: Array = _debris_mat(e, sc, anc, src, frame)
 	if mc[0] == null:
@@ -401,6 +407,10 @@ func kill_burst_frame(e: Dictionary, src: String, frame: int, origin: Vector2, s
 	p.scale = Vector2(-1 if flip else 1, 1)
 	p.visible = true
 	p.restart()
+	_kill_fluid(e)
+
+
+func _kill_fluid(e: Dictionary) -> void:
 	if sea_life and not fluid.is_empty():
 		var f: GPUParticles2D = fluid[_fi % fluid.size()]
 		_fi += 1
@@ -413,6 +423,10 @@ func kill_burst_frame(e: Dictionary, src: String, frame: int, origin: Vector2, s
 ## ⑦ 击杀碎屑（combat.kill 在光学观感开着时调；只做画面）
 func kill_burst(e: Dictionary) -> void:
 	if not active or debris.is_empty() or e.get("chest", false) or _ab_half():
+		return
+	if bits.has(str(e.tex) + "_death"):
+		bits.hurry(e)
+		_kill_fluid(e)
 		return
 	var foot: bool = g.foot_anchor.has(e.tex)
 	var origin: Vector2 = e.pos + Vector2(0, e.r * 0.8) if foot else e.pos
@@ -428,13 +442,7 @@ func kill_burst(e: Dictionary) -> void:
 	p.scale = Vector2(-1 if e.get("fx", 1.0) < 0.0 else 1, 1)
 	p.visible = true
 	p.restart()
-	if sea_life and not fluid.is_empty():
-		var f: GPUParticles2D = fluid[_fi % fluid.size()]
-		_fi += 1
-		f.global_position = e.pos
-		f.modulate = env_col
-		f.visible = true
-		f.restart()
+	_kill_fluid(e)
 
 
 ## ⑤ 投射物粒子簇 + 拖尾：一个 GPUParticles2D，发射点 = 这一帧所有在飞的弹（贴图里写位置 / 颜色），颗粒留在世界坐标里随弹移动拉成拖尾

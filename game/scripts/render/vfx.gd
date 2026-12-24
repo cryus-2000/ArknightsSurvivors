@@ -185,6 +185,10 @@ func death_shatter(e: Dictionary, name: String, origin: Vector2, sc: float, anch
 	var k: float = maxf(1.0, float(f.max) / maxf(0.05, cap))
 	f.fps = float(spec[1]) * k
 	f.max = float(f.max) / k
+	var bits = g.optical.particles.bits
+	if bits.has(name):   # 碎成大块（render/death_bits.gd）：末尾几帧自己散没了的帧条，在还完整的那一帧就碎
+		f.max = minf(float(f.max), float(bits.last_frame(name) + 1) / float(f.fps))
+		bits.watch(e, f)
 	f.life = f.max
 	f.shatter = {"e": e, "origin": origin, "sc": sc, "anchor": anchor, "frame": int(spec[0]) - 1, "flip": f.get("flip", false)}
 	return true
@@ -194,7 +198,7 @@ func _shatter(f: Dictionary) -> void:
 	var s: Dictionary = f.shatter
 	f.erase("shatter")
 	if g.optical_on and g.optical.particles != null:
-		g.optical.particles.kill_burst_frame(s.e, f.name, s.frame, s.origin, s.sc, s.anchor, s.flip)
+		g.optical.particles.kill_burst_frame(s.e, f.name, s.frame, s.origin, s.sc, s.anchor, s.flip, s.has("hard"))
 
 
 ## ② 开火微震（用户 10-24）：只给队长自己的普攻按命中档轻 0 / 中 fx/kick_px2 / 重 fx/kick_px3 美术像素，fx/kick_t 秒内阶梯回位；

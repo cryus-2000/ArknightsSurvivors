@@ -331,6 +331,13 @@ def check_sfx_names():
     return {"name": "写死的音名 sfx_names", "ok": not errs, "detail": detail, "errors": errs[:8]}
 
 
+def check_death_bits():
+    """不开 Godot（<1 秒）：每种小怪的死亡碎块都切过、切的是现在这张倒地图（tools/gen_death_bits.py，docs/453 §8）"""
+    import gen_death_bits
+    errs, detail = gen_death_bits.check()
+    return {"name": "小怪死亡碎块图集 death_bits_atlas", "ok": not errs, "detail": detail, "errors": errs[:8]}
+
+
 def check_enemy_art():
     import enemy_art_check
     errs, detail = enemy_art_check.check()
@@ -1253,6 +1260,7 @@ SCENE_REGRESSIONS = {
     "paranoia_combos": ("偏执泡影连携攻势：连段轮换、打断、转幕、复现", "paranoia_combos_test", r"PARANOIA COMBOS failures=0", []),
     "izumik_card": ("伊祖米克连携、弹幕与拦截通道", "izumik_card_test", r"IZUMIK CARD failures=0", []),
     "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10"]),
+    "death_bits": ("小怪死亡碎块：碎、落地、收掉、上限、终结技催碎、Boss 不碎（docs/453 §8）", "death_bits_test", r"DEATH BITS failures=0", []),
     "bullet_atlas": ("敌弹图集和现在的画法一致、一格不缺（docs/453 §7；改了弹形要 -- --write 重烘）", "bullet_atlas_test", r"BULLET ATLAS failures=0", []),
     "mid_boss": ("塑路者 / 接潮组弹幕与连段（docs/170）", "mid_boss_test", r"MID BOSS failures=0", []),
     "boss_pose": ("水月 Boss 出招动作跟着预警走（docs/452 §3，render/boss_pose_sync，测试里自己打开）：出手格落在打出来前后 0.1 秒内、不抢拍、打完不重播；帧条表都登记过；开关关着一个字段都不写", "boss_pose_test", r"BOSS POSE failures=0", []),
@@ -1545,7 +1553,7 @@ def main():
     ap.add_argument("--ab", metavar="REF", help="与某个提交做 A/B 对比（机器人标准矩阵）")
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="A/B 结束后保留临时工作树")
-    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "fx_dispatch", "sfx_names", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
+    ap.add_argument("--only", choices=["core", "smoke", "nodes", "hold_aim", "prot", "repro", "native_eq", "blocks_eq", "regressions", "art_lint", "slim", "op_text", "desc_values", "ob_tag", "cc_lint", "node_cue_lint", "fx_dispatch", "sfx_names", "death_bits_atlas", "data_lint", "graph_lint", "check_map", "text_reconcile", "shader_lint", "px_lint", "enemy_art", "asset_lint", "asset_index", "fx_budget", "onboard_reload", "opening_transport", "web_music", "theme_parity", "seg_lazy"] + list(SCENE_REGRESSIONS), help="只跑快检里的某一项")
     ap.add_argument("--jobs", type=int, default=GR.MAX_PROCS,
                     help="本次快检最多同时开几个 Godot（缺省 = 全机上限）；全机总数另受 GODOT_MAX_PROCS 限制")
     ap.add_argument("--bal", action="append", default=[], metavar="段/键=值",
@@ -1629,6 +1637,8 @@ def main():
         jobs.append(check_fx_dispatch)   # 不开 Godot，<1 秒；--auto 也跑（docs/449 §1：合并冲突丢掉分支末尾的 return）
     if a.only in (None, "sfx_names"):
         jobs.append(check_sfx_names)   # 不开 Godot，<1 秒；--auto 也跑
+    if a.only in (None, "death_bits_atlas"):
+        jobs.append(check_death_bits)   # 不开 Godot，<1 秒；--auto 也跑
     if a.only in (None, "web_music"):
         jobs.append(check_web_music)   # 不开 Godot，<1 秒；--auto 也跑（docs/332 §2）
     if a.only in (None, "cc_lint"):
