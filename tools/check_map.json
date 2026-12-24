@@ -185,6 +185,7 @@
   "render": {
    "_doc": "特效预算的静态项 fx_budget（docs/368，不开 Godot）每次快检都跑，不在这里列；运行时项 tools/fx_budget_runtime.py new --op <id> 新干员交付时手动跑",
    "scenes": [
+    "death_bits",
     "render_perf",
     "render_lifetime",
     "plane_gaps",
