@@ -4490,6 +4490,7 @@ const CAV_LAG := [64.0, 0.0, 26.0, 92.0]                                # 四骑
 const CAV_DARK := Color(0.09, 0.08, 0.1)                                # 从影子里冒出来、到头散回去的黑影
 const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 灰影：深、浅
 const CAV_DUST := [0.045, 0.12, 0.21, 0.31]                             # 一绺沙尘四段各到什么时候（秒）
+const CAV_MIX := [0, 1, 2, 1, 0, 2, 0, 1, 0, 2, 1, 2, 0, 2, 1]          # 一路上的沙依次用三种图案里的哪一种：相邻两团、隔一圈接起来都不会一样
 var cavs: Array = []         # [起点, 方向角, 长, 起跑 t, 第几骑, 跟着的预警（撤掉后 = null）, 预警上次走到哪, 那时的 t, 结算前多久起跑, 全速]
 var cav_tx: Texture2D
 var cav_sh: Array = []       # 脚下的影子，按冲的方向离水平线 0 / 22.5 / 45 / 67.5 / 90° 各一张
@@ -4555,6 +4556,11 @@ func _cav_puff(cv, p: Vector2, d: Vector2, age: float, h: int) -> void:
 			return
 
 
+## 第 n 团沙用哪种图案（相邻两团一定不同）
+static func cav_mix(n: int) -> int:
+	return CAV_MIX[posmod(n, CAV_MIX.size())]
+
+
 ## 每帧先走这里（地面层）：推进各骑，画沙尘、影子、起步留下的灰影，和站在别人身后的几骑；其余的交给 _cav_front
 func _cav_ground(w, cv, now: float) -> void:
 	w.tb_flush()
@@ -4590,7 +4596,7 @@ func _cav_ground(w, cv, now: float) -> void:
 			for n in range(ceili(_cav_run(t - float(CAV_DUST[3]), v) / 46.0), floori(minf(_cav_run(t, v), ln) / 46.0) + 1):
 				var h: int = absi(hash(Vector2i(n + 71 * i, int(p0.x))))
 				var age: float = t - _cav_time(46.0 * float(n), v)
-				_cav_puff(cv, p0 + d * (46.0 * float(n) - 34.0 - 90.0 * age) + d.orthogonal() * (float(h % 7) - 3.0) * 1.6 - Vector2(0, 4.0 + 40.0 * age), d, age, h >> 4)
+				_cav_puff(cv, p0 + d * (46.0 * float(n) - 34.0 - 90.0 * age + float((h >> 5) % 19) - 9.0) + d.orthogonal() * (float(h % 7) - 3.0) * 1.6 - Vector2(0, 4.0 + 40.0 * age), d, age, cav_mix(n + 4 * i))
 			if t < 0.31:
 				for n in 6:
 					var b: Vector2 = (-d).rotated((float(n) - 2.5) * 0.3)

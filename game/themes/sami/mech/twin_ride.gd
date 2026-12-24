@@ -29,8 +29,7 @@ const WG_O := [Vector2(73, 137), Vector2(70, 126), Vector2(67, 109), Vector2(51,
 const STAMP := 170.0       # 哈兰每冲这么远身后留一道影子（身长三百，再密就叠成一团）
 const STAMP_T := 0.17      # 影子留多久：前一半深、后一半浅
 const DUST_STEP := 40.0    # 每冲这么远蹄后起一绺沙
-const KICK_OFF := [[-78.0, -9.0, 66.0, 0.0], [-46.0, 15.0, 30.0, 0.12]]      # 蹬出去：后蹄刨起来往后滚的沙 [离脚下多远（顺着冲的方向）, 偏多少, 滚多远, 晚多久]
-const REIN_IN := [[52.0, 15.0, 34.0, 0.03], [72.0, -9.0, 66.0, 0.06], [100.0, 10.0, 48.0, 0.09], [128.0, -2.0, 30.0, 0.13]]   # 刹住：前蹄推起来往前滚，从停下的地方量，蹄子铲到哪起到哪
+const REIN_IN := [[52.0, 15.0, 34.0, 0.03], [72.0, -9.0, 66.0, 0.06], [100.0, 10.0, 48.0, 0.09], [128.0, -2.0, 30.0, 0.13]]   # 刹住：前蹄推起来往前滚的沙，从停下的地方量 [离脚下多远（顺着冲的方向）, 偏多少, 滚多远, 晚多久]
 const LAND := [[74.0, -9.0, 58.0, 0.0], [48.0, 13.0, 42.0, 0.03], [-54.0, 6.0, -34.0, 0.05]]                               # 狮子落地
 const FLY := 0.12          # 狮子扑过去在画面上飞多久
 const HOP := [0.1, 0.52]   # 飞到几成时留一道影子
@@ -44,6 +43,7 @@ var going := {}            # {who, foot, s, t0, n}
 var rush := {}             # 哈兰这一冲 {e, p 起点脚下, off 脚下离本体, a 方向, v 全速, run 不减速冲多远, br 刹多远, t0, n 留了几道影, stop 刹了没有}
 var stamps: Array = []     # 留在身后的影子 [脚下, 出生 t, 灭的 t, 帧条, 第几帧, 朝左]
 var land := {}             # 狮子这一扑 {e, t 几时落地, d 从起点到落点}
+var kicks: Array = []      # 蹬出去、身后炸开的一蓬沙 [从哪儿, 朝哪边冲, 出生 t, 炸多远（1 = 一百来像素）]
 var wedge: Texture2D
 
 
@@ -73,7 +73,8 @@ func bolt(who: String, foot: Vector2, s: float) -> void:
 ## 哈兰骑着冲出去（结算那一刻）：全速 v 冲 run 远，再用 br 远刹住
 func charge(canon, e: Dictionary, foot: Vector2, a: float, v: float, run: float, br: float) -> void:
 	rush = {"e": e, "p": foot, "off": foot - (e.pos as Vector2), "a": a, "v": v, "run": run, "br": br, "t0": g.t, "n": 0, "stop": false}
-	_throw(canon, KICK_OFF, foot, Vector2.from_angle(a), "sand")
+	var d := Vector2.from_angle(a)
+	kicks.append([foot - d * lerpf(10.0, 60.0, absf(d.x)), d, g.t, 1.0])
 
 
 ## 狮子扑出去：脚下从 a 到 b，本体已经在 b 了。画面上从 a 飞过来，借的是「后坐」那套只挪画面的偏移（data.enemy_offset，rc_*；Boss 挨打不用它）
@@ -89,7 +90,7 @@ func leap(canon, e: Dictionary, a: Vector2, b: Vector2) -> void:
 	for h in HOP:
 		var t0: float = g.t + FLY * float(h)
 		stamps.append([a + d * float(h), t0, t0 + STAMP_T, str(e.tex) + "_blink_in", 0, d.x < 0.0])
-	_throw(canon, KICK_OFF, a, d.normalized(), "sand")
+	kicks.append([a - d.normalized() * lerpf(6.0, 34.0, absf(d.normalized().x)), d.normalized(), g.t, 0.5])
 	_throw(canon, LAND, b, d.normalized(), "sand", FLY)
 	land = {"e": e, "t": g.t + FLY, "d": d}
 	e["no_shadow"] = true   # 公共那片小影子已经在落点了，飞着的时候先不画（world._draw_shadows）
@@ -111,6 +112,10 @@ func ground(canon, fx, w, now: float) -> void:
 			if not land.is_empty() and is_same(land.e, b):   # 扑在半路：影子跟着身子走
 				at -= (land.d as Vector2) * clampf((float(land.t) - now) / FLY, 0.0, 1.0)
 			g.vfx.shadow(at, SHADOW)
+	if fx.cav_tx == null and not (rush.is_empty() and kicks.is_empty()):
+		fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
+	if not kicks.is_empty():
+		_kick(fx, now)
 	if not rush.is_empty():
 		_rush(canon, fx, now)
 	if not stamps.is_empty():
@@ -164,8 +169,6 @@ func _rush(canon, fx, now: float) -> void:
 	if t < 0.0 or t > t2 + float(fx.CAV_DUST[3]) or e.dead or not str(e.tex).ends_with("_ride"):
 		rush = {}
 		return
-	if fx.cav_tx == null:
-		fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
 	if wedge == null:
 		wedge = load(fx.FX_DIR + "twin/khan_wedge.png")
 	var d := Vector2.from_angle(float(q.a))
@@ -185,21 +188,30 @@ func _rush(canon, fx, now: float) -> void:
 			break
 		var h: int = absi(hash(Vector2i(n, int(q.p.x))))
 		var lane: float = (1.0 if n % 2 == 0 else -1.0) * lerpf(52.0, 7.0, side) + float(h % 7) - 3.0
-		fx._cav_puff(g.wcv, (q.p as Vector2) + d * (s - lerpf(14.0, 82.0, side) - 80.0 * age) + o * lane - Vector2(0, 3.0 + 40.0 * age), d, age, h >> 4)
+		fx._cav_puff(g.wcv, (q.p as Vector2) + d * (s - lerpf(14.0, 82.0, side) - 80.0 * age + float((h >> 5) % 17) - 8.0) + o * lane - Vector2(0, 3.0 + 40.0 * age), d, age, fx.cav_mix(n + 7))
 	if t >= t1 and not q.stop:
 		q.stop = true
 		_throw(canon, REIN_IN, (q.p as Vector2) + d * ln, d, "sand")
 		g.world.kick(d, 3, 0.12)
-	# 蹬出去那一下，后面炸开一小蓬
-	if t < float(fx.CAV_DUST[3]):
-		for n in 5:
-			var b: Vector2 = (-d).rotated((float(n) - 2.0) * 0.34 + 0.09 * float(n % 2))
-			fx._cav_puff(g.wcv, (q.p as Vector2) - d * lerpf(10.0, 60.0, side) + b * (16.0 + (80.0 + 13.0 * float(n * 2 % 5)) * (1.0 - exp(-t * 11.0))), b, maxf(0.0, t - 0.014 * float(n % 3)), n + 5)
 	# 破风：刚成形一帧，冲着时三帧轮换，一刹就收回刚成形那一帧再没
 	if t < t1 + 0.02:
 		var rw: Vector2i = fx._cav_row(float(q.a))
 		var wf: int = 0 if t < 0.035 or t >= t1 else 1 + int(now * 24.0) % 3
 		FD.blit(g.wcv, wedge, Rect2(WG_FR * Vector2(wf, rw.x), WG_FR), fx._snap((e.pos as Vector2) + q.off), WG_FR * PX, (WG_O[rw.x] as Vector2) / WG_FR, rw.y == 1, Color.WHITE)
+
+
+## 蹬出去那一下，身后炸开一蓬
+func _kick(fx, now: float) -> void:
+	var keep: Array = []
+	for k in kicks:
+		var t: float = now - float(k[2])
+		if t < 0.0 or t >= float(fx.CAV_DUST[3]):
+			continue
+		keep.append(k)
+		for n in 5:
+			var b: Vector2 = (-(k[1] as Vector2)).rotated((float(n) - 2.0) * 0.34 + 0.09 * float(n % 2))
+			fx._cav_puff(g.wcv, (k[0] as Vector2) + b * float(k[3]) * (16.0 + (80.0 + 13.0 * float(n * 2 % 5)) * (1.0 - exp(-t * 11.0))), b, maxf(0.0, t - 0.014 * float(n % 3)), n + 5)
+	kicks = keep
 
 
 func _stamps(w, now: float) -> void:
