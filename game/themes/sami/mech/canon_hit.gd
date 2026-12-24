@@ -134,8 +134,9 @@ func booms_draw(w, now: float) -> void:
 
 
 ## ---- 溅在地上的痕
-## 从 p 往外甩出去的一地碎点：近处大、远处小，顺着几条方向一绺一绺的；到时候从外往里一颗颗没掉（不整片淡）。pal 由深到浅
-func splat(p: Vector2, r: float, now: float, sd: int, pal: Array, life: float, n := 84, dir := Vector2.ZERO) -> void:
+## 从 p 往外甩出去的几块：近处大、远处小，顺着几条方向一绺一绺的；到时候从外往里一颗颗没掉（不整片淡）。pal 由深到浅。
+## 要少、要大、要快收：最小 4 px，1.5 秒以内（撒多了、留久了就是一地纸屑，规格卡「不碎不脏」）
+func splat(p: Vector2, r: float, now: float, sd: int, pal: Array, life: float, n := 36, dir := Vector2.ZERO) -> void:
 	_rng.seed = sd * 104729 + 7
 	var gy: float = g.combat.GROUND_Y
 	n = int(float(n) * Cfg.fx_density())
@@ -149,33 +150,8 @@ func splat(p: Vector2, r: float, now: float, sd: int, pal: Array, life: float, n
 		var t: float = pow(_rng.randf(), 0.75)
 		var d: Vector2 = ray[0]
 		var c: Vector2 = d * r * (0.16 + t * float(ray[1])) + d.orthogonal() * _rng.randfn(0.0, 0.05 + 0.05 * t) * r
-		var s: float = PX * maxf(1.0, roundf(lerpf(4.0, 0.8, t) * _rng.randf_range(0.5, 1.2)))
-		pts.append([t, snap(c), Vector2(s + (PX if absf(d.x) > 0.6 else 0.0), maxf(PX, s - PX)), _rng.randi() % pal.size()])
-	_lay(p, now, pts, pal, life)
-
-
-## 顺着一条路翻开的土：中线附近大、两边小，断断续续的；从两边往中间没掉
-func scar(path: PackedVector2Array, hw: float, now: float, sd: int, pal: Array, life: float, n := 60) -> void:
-	if path.size() < 2:
-		return
-	_rng.seed = sd * 15485863 + 3
-	n = int(float(n) * Cfg.fx_density())
-	var o: Vector2 = path[0]
-	var pts: Array = []
-	for i in n:
-		var x: float = _rng.randf() * float(path.size() - 1)
-		var z: int = mini(int(x), path.size() - 2)
-		var d: Vector2 = path[z + 1] - path[z]
-		var t: float = absf(_rng.randfn(0.0, 0.42))
-		if sin(x * 1.7 + float(sd % 20)) < -0.72 or t > 1.25:   # 中间断开几处
-			continue
-		var c: Vector2 = path[z].lerp(path[z + 1], x - float(z)) - o + d.orthogonal().normalized() * t * hw * (1.0 if _rng.randf() < 0.5 else -1.0)
-		var s: float = PX * maxf(1.0, roundf(lerpf(4.5, 0.8, minf(1.0, t)) * _rng.randf_range(0.5, 1.2)))
-		pts.append([t, snap(c), Vector2(s + (PX * 2.0 if absf(d.x) > absf(d.y) else 0.0), maxf(PX, s - PX)), _rng.randi() % pal.size()])
-	_lay(o, now, pts, pal, life)
-
-
-func _lay(p: Vector2, now: float, pts: Array, pal: Array, life: float) -> void:
+		var s: float = PX * maxf(2.0, roundf(lerpf(5.0, 1.8, t) * _rng.randf_range(0.6, 1.2)))
+		pts.append([t, snap(c), Vector2(s + (PX if absf(d.x) > 0.6 else 0.0), s - PX if s > 4.0 else s), _rng.randi() % pal.size()])
 	pts.sort_custom(func(x, y): return x[0] < y[0])
 	var lay: Array = []
 	for z in pal.size():

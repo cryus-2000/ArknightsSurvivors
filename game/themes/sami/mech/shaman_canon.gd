@@ -367,7 +367,7 @@ func _burst(t: Dictionary, now: float) -> void:
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 16.0, "r1": r, "t0": now, "dur": 0.26, "sd": sd})
 			clod(p, 14, Vector2.ZERO, 210.0, 280.0, SNOW)
 			hit.light(p, r * 2.0, GLARE, 0.4)
-			hit.splat(p, r * 1.2, now, sd, SPLAT, 2.2, 84)
+			hit.splat(p, r * 1.2, now, sd, SPLAT, 1.3, 32)
 			hit.frost_bits(p, 12, r)
 			_throw(p, 6 if t.get("last", false) else 4, Vector2.ZERO, 190.0, 380.0, "chip")
 			_strike(null, Vector2.ZERO, now, 2.4 if t.get("last", false) else 1.4)

@@ -39,6 +39,7 @@ const BARK := [Color8(150, 132, 118), Color8(92, 76, 68), Color8(46, 38, 38)]
 const TIP := [[Color8(120, 236, 186), Color8(30, 158, 112)], [Color8(240, 112, 152), Color8(168, 36, 84)]]
 const GOLD := Color(0.957, 0.753, 0.306)
 const SPLAT := [Color8(44, 32, 30), Color8(84, 60, 44), Color8(122, 90, 64)]   # 甩在雪地上的泥点，由深到浅
+const FURROW := [Color8(206, 220, 236), Color8(88, 106, 142), Color8(56, 60, 84)]   # 犁开的沟：两边翻起来的雪、背光的沟壁、沟底的冻土
 const GLARE := Color(1.2, 0.56, 0.12)    # 地底下的热透上来的光
 
 var arms: Array = []       # 刺出去的藤臂 {p, a, L, t0, k: 哪一只}
@@ -47,6 +48,7 @@ var roots: Array = []      # 钻出来的长根 {p: 中线点, L, t0, grow: 几�
 var arches: Array = []     # 拱出地面又扎回去的根 {a, b, t0, k}
 var bursts: Array = []     # 顶破冻土的根丛 {c: [[点, 哪一件, 翻不翻]…], t0, life, k, big}
 var pits: Array = []       # 翻开的坑 {p, r, t0, life, sd}
+var furrows: Array = []    # 根顶过去以后雪地上犁开的沟 {p: 中线点, t0, life, sd}
 var jets: Array = []       # 喷起来的熔岩 {p, r, h: 多高, t0, sd}
 var ori_tri := {}          # 源石地切好的三角形
 var pools: Array = []      # 溅在地上的熔岩 {p, r, t0, life, sd}
@@ -77,7 +79,7 @@ func wave_pal(q: Dictionary) -> Array:
 
 ## 还有没散完的（它倒下以后照样画完）
 func busy() -> bool:
-	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and pits.is_empty() and waves.is_empty()
+	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and pits.is_empty() and furrows.is_empty() and waves.is_empty()
 		and chunks.is_empty() and jets.is_empty() and pools.is_empty() and burns.is_empty() and fires.is_empty() and stars.is_empty() and not hit.busy())
 
 
@@ -113,6 +115,7 @@ func mid(_fx, w, es: Array, now: float) -> void:
 	fore.clear()
 	_pools(w, now, false)
 	_burns(w, now)
+	_furrows(w, now)
 	_pits(w, now)
 	stars_draw(w, now, DARK)
 	_waves(w, now)
@@ -209,7 +212,7 @@ func _erupt_body(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	stars.append([p, now, sd, r * 1.1, 1.4])
 	pits.append({"p": p, "r": 50.0, "t0": now, "life": 2.4, "sd": sd, "hot": true})
 	hit.light(p, r * 1.7, GLARE, 0.42)
-	hit.splat(p, r * 1.15, now, sd, SPLAT, 2.6, 110)
+	hit.splat(p, r * 1.15, now, sd, SPLAT, 1.4, 44)
 	hit.sparks(p, 12, FIRE[2], r * 0.7)
 	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 34.0, "r1": r, "t0": now, "dur": 0.34, "sd": sd})
 	clod(p, 26, Vector2.ZERO, 320.0, 330.0, SOIL_S)
@@ -460,9 +463,9 @@ func _burst(t: Dictionary, now: float) -> void:
 				roots.append({"p": q, "L": float(l[1]), "t0": now, "grow": 0.16, "t1": now + (0.95 if big else 0.7), "k": kd})
 				var e1: Vector2 = Vector2.from_angle(l[0])
 				clod_line(p + e1 * 60.0, p + e1 * float(l[1]), 50.0, 190.0, SOIL_S)
-				hit.scar(q, 22.0, now, sd + i * 7, SPLAT, 3.4, 170)
+				furrows.append({"p": q, "t0": now, "life": 3.2 if big else 2.6, "sd": sd + i * 7})
 				hit.light(p + e1 * float(l[1]) * 0.92, 130.0, GLARE, 0.34)
-				hit.splat(p + e1 * float(l[1]) * 0.9, 74.0, now, sd + i, SPLAT, 2.2, 44, e1)
+				hit.splat(p + e1 * float(l[1]) * 0.9, 74.0, now, sd + i, SPLAT, 1.2, 14, e1)
 				bursts.append({"c": [[p + e1 * float(l[1]) * 0.94, (sd + i) % 3, i % 2 == 0], [p + e1 * float(l[1]) * 0.55 + e1.orthogonal() * 22.0, (sd + i + 1) % 3, i % 2 == 1]], "t0": now + 0.07, "life": 0.8, "k": kd, "big": false})
 				_throw(p + e1 * float(l[1]) * 0.6, 3 if big else 2, e1, 170.0, 430.0, "slab" if kd == 1 else "lump")
 			if big:
@@ -511,6 +514,18 @@ func _root_up(p: Vector2, r: float, kd: int, now: float, sd: int, px: float) -> 
 	_throw(p, 4, Vector2.ZERO, 150.0, 420.0, "slab" if kd == 1 else "lump")
 	shake(px)
 
+
+
+## 根犁开的沟：根还在的时候被它压着，缩回去以后露出来；最后一段雪从两头往中间填回去
+func _furrows(w, now: float) -> void:
+	furrows = furrows.filter(func(q): return now - float(q.t0) < float(q.life))
+	for q in furrows:
+		var u: float = now - float(q.t0)
+		var fill: float = clampf((u - float(q.life) + 0.9) / 0.9, 0.0, 1.0) * 0.5
+		if u < 0.16:   # 根还没顶到头
+			continue
+		rag(w, q.p, 0.04 + fill * 0.92, 0.98 - fill * 0.96, 17.0 * (1.0 - fill), int(q.sd), [[1.0, Color(FURROW[0], 0.85)], [0.72, Color(FURROW[1], 0.9)], [0.36, Color(FURROW[2], 0.95)]])
+	w.tb_flush()
 
 
 ## 翻开的坑：一圈翻出来的土、黑底；最后 0.4 秒被土填上
