@@ -72,7 +72,7 @@ def vine_look(c, dk, gem, gem_dk, blue=None):
     fan = [".Y.", "GLG", "K.K"]
     pt = {"pattern": {"gem": ["dgd", "ghg", "dgd"], "b1": bell, "b2": bell, "b3": bell, "f1": fan, "f2": fan, "f3": fan, "f4": fan, "f5": fan, "f6": fan},
           "anchor": {"gem": [1, 0], "b1": [1, 0], "b2": [1, 0], "b3": [1, 0], "f1": [1, 0], "f2": [1, 0], "f3": [1, 0], "f4": [1, 0], "f5": [1, 0], "f6": [1, 0]}}
-    return {"colors": 96, "outline": None, "own_outline": 0.42, "keep": [c, dk, gem, gem_dk, "#f3dcae", "#e9c793", "#b98c5a", "#e6e6ee"] + ([blue] if blue else []), "detail": dt,
+    return {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.8, "keep": [c, dk, gem, gem_dk, "#f3dcae", "#e9c793", "#b98c5a", "#e6e6ee"] + ([blue] if blue else []), "detail": dt,
             "fix": {"eyes": {"bones": {"gem": "Ornaments_F", "b1": "Bell_A", "b2": "Bell_B", "b3": "Bell_C", "f1": "Ornaments_L_A", "f2": "Ornaments_L_B", "f3": "Ornaments_R_A", "f4": "Ornaments_R_B", "f5": "Ornaments_L_C", "f6": "Ornaments_R_C"},
                              "colors": {"g": gem, "h": "#eafff6" if blue is None else "#ffe6f4", "d": gem_dk, "G": "#b98c5a", "L": "#f8e8c4", "Y": "#e9c793", "K": "#3a2a20"},
                              **pt, "x1": pt}}}
@@ -296,6 +296,19 @@ def prep_detail(k, e, base):
     return os.path.join(od, os.path.basename(atlas)).replace("\\", "/")
 
 
+def lift(im, k):
+    """提亮暗部（明度 v^k，k < 1）：萨米雪地的冷光会把单位再压暗一档，画得和原作一样暗，进游戏就比原作暗"""
+    import colorsys
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, al = px[x, y]
+            if al:
+                hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                r2, g2, b2 = colorsys.hsv_to_rgb(hh, ss, vv ** k)
+                px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), al)
+
+
 def own_outline(im, k):
     """外圈像素 = 本色 ×(1-k)，不吸回调色板（同 spine_px.outline 的判定：与透明四邻接、一像素细件不压）"""
     W, H = im.size
@@ -478,17 +491,9 @@ def finish(eid, e):
     if e.get("post"):
         globals()[e["post"]](outs, w, h)
     if e.get("lift"):
-        import colorsys
         for o2, o1 in outs.values():
             for im in (o2, o1):
-                px = im.load()
-                for y in range(im.height):
-                    for x in range(im.width):
-                        r, g, b, al = px[x, y]
-                        if al:
-                            hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-                            r2, g2, b2 = colorsys.hsv_to_rgb(hh, ss, vv ** e["lift"])
-                            px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), al)
+                lift(im, e["lift"])
     if e.get("own_outline"):
         for o2, o1 in outs.values():
             for im in (o2, o1):

@@ -151,6 +151,8 @@ def render(eid, acts, dst):
         fr = []
         for sub in [x for x in e["acts"] if x.rsplit("__", 1)[0] == name]:
             im = Image.open(os.path.join(sd, "e_%s_%s@1x.png" % (k, sub))).convert("RGBA")
+            if e.get("lift"):
+                P.lift(im, e["lift"])
             if e.get("own_outline"):
                 P.own_outline(im, e["own_outline"])
             fr += [im.crop((s1 * i, 0, s1 * (i + 1), s1)) for i in range(im.width // s1)]

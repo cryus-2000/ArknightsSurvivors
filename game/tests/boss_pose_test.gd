@@ -246,12 +246,12 @@ func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 	var h = g.bai.boss(boss.type)
 	var moves: Array = h.demo_moves(boss)
 	var every := int(gap / DT)   # 每隔 gap 秒点名放一招，其余时间走正式 AI
-	var solo: bool = boss.type == "lead"   # 木裂的追迹 / 泯灭冲 / 剥离本我连着做三五秒，硬插一招会把后半段的动作顶掉（正式打的时候不会）：等上一招做完再点名
+	var solo: bool = boss.type in ["lead", "vine", "vine2"]   # 木裂的追迹 / 泯灭冲 / 剥离本我连着做三五秒，藤蔓横抽后面接直刺、破土要在地下走一段，硬插一招会把后半段的动作顶掉（正式打的时候不会）：等上一招做完再点名
 	var done := 0
 	var due_i := every / 2
 	var seen := {}
 	for i in maxi(int(dur / DT), every * (moves.size() * (2 if solo else 1) + 1) if dur >= secs else 0):
-		if i >= due_i and done < moves.size() and (not solo or float(boss.get("busy_t", 0.0)) <= g.t):
+		if i >= due_i and done < moves.size() and (not solo or (float(boss.get("busy_t", 0.0)) <= g.t and not boss.get("under", false))):
 			var dv: Vector2 = g.ppos - boss.pos
 			if solo:
 				var m: Array = h.all_moves(boss).filter(func(x): return str(x[0]) == str(moves[done]))[0]

@@ -4921,6 +4921,156 @@
    },
    "src_anim": "Die"
   },
+  "e_sami_bslime": {
+   "pixels": {
+    "anchor": [
+     0.4,
+     0.875
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 4,
+    "frame_size": [
+     90,
+     48
+    ]
+   },
+   "redraw": {
+    "frames": 4,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.25,
+     0.5,
+     0.75
+    ],
+    "loop": true,
+    "duration": 1.0
+   },
+   "src_anim": "Idle"
+  },
+  "e_sami_bslime_move": {
+   "pixels": {
+    "anchor": [
+     0.4,
+     0.875
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     90,
+     48
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.1667,
+     0.3333,
+     0.5,
+     0.6667,
+     0.8333
+    ],
+    "loop": true,
+    "duration": 1.0
+   },
+   "src_anim": "Move"
+  },
+  "e_sami_bslime_attack": {
+   "pixels": {
+    "anchor": [
+     0.4,
+     0.875
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     90,
+     48
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [
+     1
+    ],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.5,
+     1.0,
+     1.5,
+     2.0,
+     2.499
+    ],
+    "loop": false,
+    "duration": 2.5
+   },
+   "src_anim": "Attack"
+  },
+  "e_sami_bslime_death": {
+   "pixels": {
+    "anchor": [
+     0.4,
+     0.875
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 6,
+    "frame_size": [
+     90,
+     48
+    ]
+   },
+   "redraw": {
+    "frames": 6,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8,
+     0.999
+    ],
+    "loop": false,
+    "duration": 1.0
+   },
+   "src_anim": "Die"
+  },
+  "e_sami_bslime_wound": {
+   "pixels": {
+    "anchor": [
+     0.4,
+     0.875
+    ],
+    "scale": 1.0,
+    "preserve_palette": true,
+    "frames": 1,
+    "frame_size": [
+     90,
+     48
+    ]
+   },
+   "redraw": {
+    "frames": 1,
+    "event_frames": [],
+    "release_frame": null,
+    "sample_times": [
+     0.1
+    ],
+    "loop": false,
+    "duration": 0.12
+   },
+   "src_anim": "Die"
+  },
   "e_sami_vine": {
    "pixels": {
     "anchor": [
@@ -5235,156 +5385,6 @@
     "frame_size": [
      164,
      136
-    ]
-   },
-   "redraw": {
-    "frames": 1,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.1
-    ],
-    "loop": false,
-    "duration": 0.12
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_bslime": {
-   "pixels": {
-    "anchor": [
-     0.4,
-     0.875
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 4,
-    "frame_size": [
-     90,
-     48
-    ]
-   },
-   "redraw": {
-    "frames": 4,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.25,
-     0.5,
-     0.75
-    ],
-    "loop": true,
-    "duration": 1.0
-   },
-   "src_anim": "Idle"
-  },
-  "e_sami_bslime_move": {
-   "pixels": {
-    "anchor": [
-     0.4,
-     0.875
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     90,
-     48
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.1667,
-     0.3333,
-     0.5,
-     0.6667,
-     0.8333
-    ],
-    "loop": true,
-    "duration": 1.0
-   },
-   "src_anim": "Move"
-  },
-  "e_sami_bslime_attack": {
-   "pixels": {
-    "anchor": [
-     0.4,
-     0.875
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     90,
-     48
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [
-     1
-    ],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.5,
-     1.0,
-     1.5,
-     2.0,
-     2.499
-    ],
-    "loop": false,
-    "duration": 2.5
-   },
-   "src_anim": "Attack"
-  },
-  "e_sami_bslime_death": {
-   "pixels": {
-    "anchor": [
-     0.4,
-     0.875
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 6,
-    "frame_size": [
-     90,
-     48
-    ]
-   },
-   "redraw": {
-    "frames": 6,
-    "event_frames": [],
-    "release_frame": null,
-    "sample_times": [
-     0.0,
-     0.2,
-     0.4,
-     0.6,
-     0.8,
-     0.999
-    ],
-    "loop": false,
-    "duration": 1.0
-   },
-   "src_anim": "Die"
-  },
-  "e_sami_bslime_wound": {
-   "pixels": {
-    "anchor": [
-     0.4,
-     0.875
-    ],
-    "scale": 1.0,
-    "preserve_palette": true,
-    "frames": 1,
-    "frame_size": [
-     90,
-     48
     ]
    },
    "redraw": {
