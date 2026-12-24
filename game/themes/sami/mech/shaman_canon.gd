@@ -149,7 +149,7 @@ func front(_fx, w, es: Array, now: float) -> void:
 
 
 func put(cell: String, i: int, p: Vector2, mod: Color, flip := false, up := 1.0) -> void:
-	if up > 0.02 and seen(p, 200.0):
+	if float(CELLS[cell][3]) * up >= 6.0 and seen(p, 200.0):   # 只剩薄薄一条就不画了（雪面上一道白印，看不出是什么）
 		items.append([cell, i, p, mod, flip, float(CELLS[cell][3]) * (1.0 - clampf(up, 0.0, 1.0))])
 
 
@@ -164,7 +164,7 @@ func _put_all() -> void:
 func _watch(e: Dictionary, now: float) -> void:
 	var id: int = int(e.id)
 	if not seen_e.has(id):
-		seen_e[id] = {"act": -9.0, "drum": -9.0, "cage": {}, "ice": false}
+		seen_e[id] = {"act": -9.0, "drum": -9.0, "cage": {}, "ice": false, "tr": [], "tr_t": 0.0}
 		if float(e.get("age", 0.0)) < 1.5:
 			_arrive(feet(e), 120.0, kind(e), now, 2.0)
 	var d: Dictionary = seen_e[id]
@@ -184,6 +184,21 @@ func _watch(e: Dictionary, now: float) -> void:
 		if now - float(d.cage.t0) < 1.5 and now - float(d.cage.t0) > 1.1:
 			_cage_snap(d.cage, kind(e), now)
 		d.cage = {}
+	var tr: Array = d.tr   # 冲出去 / 跳开：身后几道冰靛残影，脚下一路犁起雪
+	if e.get("kb_self", false) and (e.kb as Vector2).length() > 150.0:
+		if tr.is_empty() or (tr[-1] as Vector2).distance_to(e.pos) > 30.0:
+			tr.append(e.pos)
+			d.tr_t = now
+			clod(feet(e), 3, -(e.kb as Vector2).normalized(), 170.0, 190.0)
+			if tr.size() > 5:
+				tr.pop_front()
+	elif not tr.is_empty() and now - float(d.tr_t) > 0.04:
+		tr.pop_front()
+		d.tr_t = now
+	if tr.is_empty():
+		e.erase("sfx_trail")
+	else:
+		e["sfx_trail"] = range(tr.size()).map(func(i): return [tr[i], 0.14 + 0.1 * float(i), ICE[3]])
 	var br: bool = float(e.get("break_t", 0.0)) > 0.0
 	if br:
 		var hb: float = 0.5 + 0.5 * sin(now * 9.0)
@@ -457,11 +472,12 @@ func _whip(pts: PackedVector2Array, L: float, u: float, k: int, col: Color, hw :
 
 
 ## 拱起来的一道弧；越是上下走，越往侧面兜出去，不然看着是一根直棍
-func _arc(a: Vector2, b: Vector2, h: float) -> PackedVector2Array:
+## out：往哪边拱（缺省朝目标那边）；从杖头出去的那一段传脸朝的方向，不横在自己脸上
+func _arc(a: Vector2, b: Vector2, h: float, out := 0.0) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	var n: int = maxi(8, int(a.distance_to(b) / 18.0))
 	var d: Vector2 = (b - a).normalized()
-	var o := Vector2((1.0 if b.x >= a.x else -1.0) * absf(d.y) * 0.9, -(0.25 + 0.75 * absf(d.x))) * h
+	var o := Vector2((out if out != 0.0 else (1.0 if b.x >= a.x else -1.0)) * absf(d.y) * 0.9, -(0.25 + 0.75 * absf(d.x))) * h
 	for i in n + 1:
 		var f: float = float(i) / float(n)
 		p.append(a.lerp(b, f) + o * 4.0 * f * (1.0 - f))
@@ -477,7 +493,9 @@ func _links(w, e: Dictionary, now: float) -> void:
 		var pts: Array = l.path
 		var how: String = str(l.get("k", "bolt"))
 		for i in pts.size() - 1:
-			var a: Vector2 = tip(e) if i == 0 or how == "chorus" else (pts[i] as Vector2) + Vector2(0, -26)
+			var own: bool = (i == 0 and not l.get("off", false)) or how == "chorus"
+			var a: Vector2 = tip(e) if own else (pts[i] as Vector2) + Vector2(0, -26)
+			var out: float = side(e) if own else 0.0
 			var b: Vector2 = pts[i + 1]
 			var d: float = a.distance_to(b)
 			if how == "bolt":   # 一节一节跳：根爪抓住那一处，绳绷紧，到点冻炸
@@ -488,8 +506,8 @@ func _links(w, e: Dictionary, now: float) -> void:
 				var tight: float = clampf((now - ts - 0.24) / maxf(0.05, tr - ts - 0.24), 0.0, 1.0)
 				var h: float = minf(100.0, d * 0.34) * (1.0 - 0.72 * tight * tight) + (sin(now * 70.0) * 3.0 * tight)
 				var gr: float = ease_out((now - ts) / 0.22)
-				_shade(w, (pts[i] as Vector2) if i > 0 else feet(e), b, gr)
-				_whip(_arc(a, b, h), d, gr, k, Color(1.8, 1.8, 1.9) if now > tr - 0.05 or now - ts < 0.05 else Color.WHITE)
+				_shade(w, feet(e) if own else (pts[i] as Vector2), b, gr)
+				_whip(_arc(a, b, h, out), d, gr, k, Color(1.8, 1.8, 1.9) if now > tr - 0.05 or now - ts < 0.05 else Color.WHITE)
 				if now - ts > 0.2 and now - ts < 0.24:
 					clod(b, 3, Vector2.ZERO, 90.0, 160.0)
 			else:
@@ -502,7 +520,7 @@ func _links(w, e: Dictionary, now: float) -> void:
 					clod(b, 4, Vector2.ZERO, 110.0, 200.0, ICE)
 				var gr: float = ease_out(u / 0.1) * (1.0 - pow(clampf((u - 0.24) / 0.2, 0.0, 1.0), 2.0))
 				if gr > 0.05:
-					_whip(_arc(a, b, minf(70.0, d * 0.24)), d, gr, k, Color(1.7, 1.7, 1.8) if u < 0.06 else Color.WHITE, 0.8)
+					_whip(_arc(a, b, minf(70.0, d * 0.24), out), d, gr, k, Color(1.7, 1.7, 1.8) if u < 0.06 else Color.WHITE, 0.8)
 
 
 func _shade(w, a: Vector2, b: Vector2, u: float) -> void:

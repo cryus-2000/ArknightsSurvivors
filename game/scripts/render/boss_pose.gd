@@ -325,12 +325,6 @@ static func now(g, e: Dictionary) -> Dictionary:
 	return pick(nx.l, nx, t)
 
 
-## 点过名、还没打出来就作废的那一下撤掉（雪祀抬杖时被冻僵）：only = 只撤带这个记号的
-static func drop(e: Dictionary, now_t: float, only: String) -> void:
-	if e.has("pose_q"):
-		e.pose_q = e.pose_q.filter(func(p): return float(p.rel) <= now_t or not p.has(only))
-
-
 ## 脚本点名的动作排队（boss_base.pose 调；一下还没打出来又点了下一下，两下都要做）：打过的只留最近一下
 static func queue(e: Dictionary, sp: Dictionary, now_t: float) -> void:
 	var q: Array = []

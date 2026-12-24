@@ -707,7 +707,7 @@ const BB_SHAPE := {
 ## 雪祀冰棱 _ice（小 / 中档冰凌 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
 ## 意志冰凌 6 / 7 / 8（深根亮尖，照头顶砸下来那一根缩的）、雪团 6 / 4.5；木裂棘刺 7、黑雪 6.5 / 9、雪球 6 / 4.5
 const BB_XSHAPE := {
-	"shaman": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]], "shaman2": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]],   # 雪团 6 = 余波的雪
+	"shaman": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]], "shaman2": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0], ["flake", 6.5]],   # 雪团 6 = 余波的雪
 	"vine": [["lump", 6.0], ["lump", 8.5], ["twig", 7.0], ["lava", 6.0], ["lava", 4.5]], "vine2": [["lump", 6.0], ["lump", 8.5], ["lump", 4.5], ["twig", 7.0]],
 	"will": [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]], "lead": [["thorn", 7.0], ["flake", 6.5], ["flake", 9.0], ["snow", 6.0], ["snow", 4.5]],
 }

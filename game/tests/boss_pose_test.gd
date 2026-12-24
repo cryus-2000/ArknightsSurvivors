@@ -52,7 +52,7 @@ func _ready() -> void:
 	g.zone_next_c = Vector2.ZERO
 	g.zone_r = 650.0
 	g.zone_next_r = 650.0
-	var own: bool = types in [["will"], ["cresson"], ["lead"], ["vine"], ["vine2"]]   # 意志、克雷松、木裂每招自己点名动作：总开关关着也要准
+	var own: bool = types in [["will"], ["cresson"], ["lead"], ["vine"], ["vine2"], ["shaman"], ["shaman2"]]   # 意志、克雷松、木裂、藤蔓、雪祀每招自己点名动作：总开关关着也要准
 	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
 	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、克雷松、木裂照写）")
@@ -156,12 +156,12 @@ func _states(theme: String, own: bool) -> void:
 	if theme != "deep_sea":
 		var s: Dictionary = _fresh("shaman", 0)
 		var h = g.bai.boss("shaman")
-		h.pose(s, 0.2, "", {"beat": true})
-		g.t += 0.1
-		_ck(at.call(s) != "", "雪祀抬杖")
-		BossPose.drop(s, g.t, "beat")
-		g.t += 0.15
-		_ck(at.call(s) == "", "雪祀抬杖时冻僵：不空挥（%s）" % at.call(s))
+		h.pose(s, 0.35, "drum")
+		g.t += 0.2
+		_ck(at.call(s) == "e_sami_shaman_drum", "雪祀抬杖（%s）" % at.call(s))
+		h._freeze(s, 2.0)
+		g.t += 0.2
+		_ck(at.call(s) == "e_sami_shaman_frozen", "雪祀抬杖时冻僵：杖不落下，换成冻住（%s）" % at.call(s))
 		return
 	# 普通弹：真会打出来才举
 	var e: Dictionary = _fresh("paranoia", 0)

@@ -93,10 +93,31 @@ func _ipct(e: Dictionary) -> float:
 	return ICE_PCT / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
 
 
-## ---- 招式余波（docs/448 §8.4，协调人 12-22；缺省关，见 sami_boss.spill）。冰块只崩一小段就停；雪在原地慢飘、左右摆，不外冲。
+## ---- 招式余波（docs/448 §8.4，协调人 12-22；12-24 照原作改招时打开，boss/spill_x_shaman、_shaman2 = 1，二幕每招更多，见 §15.5）。冰块只崩一小段就停；雪在原地慢飘、左右摆，不外冲。
 ## 只跟重拍上的招，最晚重拍后 3.4 秒散光，第 4 拍（空拍，重拍后 4.8 秒）里没有
 const SNOW := {"bshape": "snow", "bR": 6.0}
 const SNOW_K := 18.0   # 一片雪 n 颗，半径 18·√n；相邻约 34，弹画出来约 30
+
+
+## 余波几颗：一幕 one、二幕 two，再乘旋钮
+func _sn(e: Dictionary, one: int, two: int) -> int:
+	return spill_n(e, two if act_i(e) >= 1 else one)
+
+
+## 腐气砸开的黑雪（空洞雪祀）：朝四周分 3 把散开，比冰块慢
+const BLACK := {"bshape": "flake", "bR": 6.5}
+
+func _black_spill(e: Dictionary, mv: String, p: Vector2, n: int) -> void:
+	if not spill_on(e):
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var a0: float = (g.ppos - p).angle() + PI / 3.0   # 正对队长的方向空着
+	for i in n:
+		var k: int = i % 3
+		var row: int = i / 3
+		var a: float = a0 + TAU * float(k) / 3.0 + rng.randf_range(-0.42, 0.42)
+		var v1: float = 120.0 - 9.0 * float(row)
+		spill(e, mv, p + Vector2.from_angle(a) * (40.0 + 6.0 * float(row)), a, maxf(40.0, v1), T_M, 2.4, BLACK.merged({"acc": -v1 / 2.0, "vmin": 10.0}))
 
 
 ## 一小把冰块：从 c 朝 a 呈扇面崩出去，前排快、后排慢，约 1.6 秒停下，走 0.8 × v
@@ -224,8 +245,8 @@ func _crystal_spill(e: Dictionary, p: Vector2, a0: float) -> void:
 func _cage_spill(e: Dictionary, c: Vector2, mid: float, r: float, k: int) -> void:
 	if not spill_on(e):
 		return
-	var n1: int = spill_n(e, 12)
-	var n2: int = spill_n(e, 24)
+	var n1: int = _sn(e, 12, 18)
+	var n2: int = _sn(e, 24, 32)
 	_ice_bits(e, "无树之部", c + Vector2.from_angle(mid) * (r + 40.0), mid + 0.17, n1 / 4 + (1 if k < n1 % 4 else 0), T_L, 2.2, 185.0)   # 0.17：和原有那 3 枚冰棱（中点 ±0.35）错开
 	later(e, 0.6, func(): _snow(e, "无树之部", c + Vector2.from_angle(mid) * 200.0, mid, n2 / 4 + (1 if k < n2 % 4 else 0), 2.0))
 
@@ -368,7 +389,9 @@ func _rest(e: Dictionary, seg: int, bar: int) -> void:
 	if g.t >= float(e.get("relo_t", 0.0)) and g.t >= float(e.get("cast_until", 0.0)) and float(e.get("break_t", 0.0)) <= 0.0:
 		e.relo_t = g.t + 10.0
 		var dir: Vector2 = (g.ppos - e.pos).normalized()
-		_hop(e, dir.orthogonal() * (1.0 if bar % 4 < 2 else -1.0), 340.0)
+		later(e, 0.3, func():   # 先把这一杖砸完再跳，不然落杖那一格看不见
+			if float(e.get("break_t", 0.0)) <= 0.0 and g.t >= float(e.get("cast_until", 0.0)):
+				_hop(e, dir.orthogonal() * (1.0 if bar % 4 < 2 else -1.0), 340.0))
 
 
 ## 部族应和（<33% 奇数小节的空拍）：本体一圈 12 枚大弹 + 520 内最多 6 只小怪各一圈 6 枚，冰链同时连上所有小怪
@@ -536,7 +559,7 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var way: float = (path[1] as Vector2).x - e.pos.x if path.size() > 1 else g.ppos.x - e.pos.x
 	_act(e, 0.5, "whip", 0.25, {"fx": 1.0 if way >= 0.0 else -1.0})   # 抡一圈把绳甩出去（原作普攻）：根爪 0.5 秒时抓住第一个
 	var n: int = path.size()   # 小怪落点数 = n - 1，再加一个队长落点
-	var sn := {"ice": spill_n(e, 18), "left": spill_n(e, 24), "segs": n}   # 余波：整条链子崩的冰、抖下的雪
+	var sn := {"ice": _sn(e, 18, 24), "left": _sn(e, 24, 28), "segs": n}   # 余波：整条链子崩的冰、抖下的雪
 	# 画面：链一节节拱到每只小怪、最后到队长落点。12-22 二次复核 shaman:F5：最后一节画到实际的队长落点圈（先按出手时的队长位置占位，
 	# 队长落点生成时改成 q）；原来一直画到出手时的队长位置，B2 预判、B22 横挪后链尾和冰晶圈对不上
 	var full: Array = path.duplicate()
@@ -558,7 +581,21 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	if not e.has("links"):
 		e["links"] = []
 	e.links.append({"path": full, "until": g.t + 0.3 * n + 0.9, "t0": g.t, "k": "bolt"})
-	return 0.3 * n + 0.5
+	if act_i(e) < 1:
+		return 0.3 * n + 0.5
+	# 二幕多弹一下：队长那一处冻炸的同时，绳头再弹起来追他一次（原作的链子本来就在目标之间来回弹）
+	later(e, 0.3 * (n - 1) + 1.05, func():
+		if float(e.get("break_t", 0.0)) > 0.0:
+			return
+		var from: Vector2 = full[full.size() - 1]
+		var q: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0)
+		var w := w_circle(e, q, 85.0, 1.05, 0.14, "", {"lock": false, "mv": "寒链·弹射", "sc": "chain", "last": true})
+		w.cb = func(ww):
+			_icicles(e, ww.pos, (ww.pos - from).angle(), PI, 5, 30.0, 280.0, [], T_M)
+			if spill_x(e) > 0.0:
+				_chain_spill(e, from, ww.pos, {"ice": spill_n(e, 9), "left": spill_n(e, 9), "segs": 1})
+		e.links.append({"path": [from, q], "until": g.t + 1.2, "t0": g.t, "k": "bolt", "off": true}))
+	return 0.3 * n + 1.8
 
 
 ## 12-22 docs/393 §19 #5（docs/448 §3）：同一条寒链的落点圈（r85）互相离开 ≥ 1 个直径；离队长 < 1 个直径的小怪也不跳
@@ -722,6 +759,13 @@ func _tick_sweep(e: Dictionary) -> void:
 		if fr > SWEEP_LEN:
 			continue
 		keep.append(sw)
+		if spill_x(e) > 0.0 and fr >= float(sw.get("sp", SWEEP_LEN * 0.5 + 20.0)):
+			sw["sp"] = fr + 66.0   # 1.4 秒里掉 4 回
+			var j: int = int(sw.get("spn", 0))
+			sw["spn"] = j + 1
+			for s in [1.0, -1.0]:   # 活路两边各一片；活路那一条不掉
+				var x: float = float(sw.gap) + s * (SWEEP_GAP + 66.0 + [0.0, 120.0, 40.0, 160.0][j % 4])
+				_snow(e, "寒灾", (sw.p0 as Vector2) + (sw.w as Vector2) * (fr - 34.0) + (sw.n as Vector2) * x, (sw.w as Vector2).angle() + PI, spill_n(e, 42) / 8 + (1 if j == 0 else 0), 2.2)
 		if sw.hit:
 			continue
 		var dv: Vector2 = g.ppos - (sw.p0 as Vector2)
@@ -735,16 +779,26 @@ func _tick_sweep(e: Dictionary) -> void:
 ## ---- F 根爪牵行（二幕 ②）：沿一条穿过队长身边的直线跳 420（393 半宽 30，代码 wid 60；方向偏队长 0.25 rad，队长站着不动、离雪祀 ≲290 也会被扫到，
 ## 按 393 半宽约 ≲170；docs/448 §4 第 5 条）（0.8 / 0.6），留 6 个冰脚印；
 ## 11-28：脚印连成冰链（0.6 秒）再崩断，不再飞回冰屑弹
+## 二幕连着拽两回：第二回隔一拍，换到队长另一侧擦过去
 func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
-	var a: float = dir.rotated(0.25).angle()
+	_pull(e, dir.rotated(0.25).angle(), "根爪牵行")
+	if act_i(e) < 1:
+		return 1.8
+	later(e, _bt(e), func():
+		if float(e.get("break_t", 0.0)) <= 0.0:
+			_pull(e, (g.ppos - (e.pos as Vector2)).rotated(-0.25).angle(), ""))
+	return _bt(e) + 1.8
+
+
+func _pull(e: Dictionary, a: float, nm: String) -> void:
 	_act(e, 0.8, "pull", 0.4, {"fx": 1.0 if cos(a) >= 0.0 else -1.0})   # 根爪抓地拽紧 0.8 → 整个人被绳子拉过去
 	var from: Vector2 = e.pos
-	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "根爪牵行", {"shake": 2.5, "sc": "pull"})   # 结算轻震（docs/429 第 6 项 C2）
+	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, nm, {"shake": 2.5, "sc": "pull", "mv": "根爪牵行"})   # 结算轻震（docs/429 第 6 项 C2）
 	w.cb = func(ww):
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 		var land: Vector2 = from + dv * (float(ww.len) - float(e.r))
 		if spill_x(e) > 0.0:   # 余波：起跳的地方往后踢起一把雪
-			_snow(e, "根爪牵行", from - dv * 60.0, dv.angle() + PI, spill_n(e, 10), 2.2)
+			_snow(e, "根爪牵行", from - dv * 60.0, dv.angle() + PI, _sn(e, 10, 14), 2.2)
 		# 11-28 改连链：6 个冰脚印连成一条冰链（393 半宽 14，代码 wid 28，docs/448 §4 第 5 条；0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
 		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from, "mv": "根爪牵行", "sc": "rope"})
 		w2.cb = func(_ww):
@@ -753,8 +807,7 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 				_icicles(e, q, dv.angle() + PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
 				_icicles(e, q, dv.angle() - PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
 			if spill_x(e) > 0.0:
-				_snow_along(e, "根爪牵行", from, land, spill_n(e, 28), 34.0)
-	return 1.8
+				_snow_along(e, "根爪牵行", from, land, _sn(e, 28, 28), 34.0)
 
 
 ## ---- G 虚无道标（11-28 改四边形围笼）：4 个道标落成以队长为心、外接半径 300 的正方形（边长约 424），道标之间连冰链（逐段预警 0.9 + 0.6k 秒结算；道标显示 3 秒）；
@@ -773,7 +826,17 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var q: Vector2 = vs[(k + 1) % 4]
 		# 12-03 §16.7：读法从「找缺口」改「卡时机」——四条边顺序结算拉开到每 0.6 秒一条，跨过已结算的那条边出去；带 seq 给画面标顺序号
 		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1, "mv": "虚无道标", "sc": "edge"})
-		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0, [], T_M)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
+		w.cb = func(_ww):
+			_icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0, [], T_M)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
+			for z in [p, q]:   # 余波：两头的图腾往笼外斜着崩；边的中段是出口，不出
+				var out: float = (z - c).angle()
+				_ice_bits(e, "虚无道标", z + Vector2.from_angle(out) * 56.0, out + (0.5 if z == p else -0.5), spill_n(e, 12) / 2, T_M, 2.2)
+	later(e, 3.0, func():   # 四根道标打完就碎：每根朝外斜着崩两把，正中间那条路留着
+		if float(e.get("break_t", 0.0)) > 0.0:
+			return
+		for z in vs:
+			for sd in [-0.75, 0.75]:
+				_ice_bits(e, "虚无道标", z, (z - c).angle() + sd, spill_n(e, 4), T_M, 2.2))
 	return 2.9
 
 
@@ -910,6 +973,8 @@ func _balls(e: Dictionary, dt: float) -> void:
 						g.foe.gifts += 1
 			elif b.tree != null:
 				b.tree.rot = g.t + 20.0
+				if b.get("rot", false):
+					_black_spill(e, "腐树", b.tree.pos, _sn(e, 20, 28))   # 余波：腐气砸进树里，黑雪溅开
 				b.tree.next = g.t
 	if live == 0:
 		e.balls = []

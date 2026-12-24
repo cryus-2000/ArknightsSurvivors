@@ -393,12 +393,17 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 
 
 ## 这招在哪一幕（结局 Boss 用 gates_passed 分幕；克雷松回荡段另有 echo）
+## --from_act=N：从第 N 幕找起（同一招后面几幕更难的，录后面那幕的样子）
 func _ai_act(sc, b: Dictionary, nm: String) -> Array:
+	var from := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--from_act="):
+			from = int(a.substr(11))
 	if not sc.has_method("moves") or b.type in ["khan", "lion", "blade", "wanderer"]:
 		return []
 	if b.type == "cresson" and nm == "三重闪现":
 		return [2, true]   # 12-22 二次复核 cresson:F3：B11 后三重闪现不在任何幕的招表里（只在回荡段由 _land / on_revive 起），按回荡段状态放（原来回落到一幕）
-	for st in [[0, false], [1, false], [2, false], [3, false], [2, true]]:
+	for st in [[0, false], [1, false], [2, false], [3, false], [2, true]].slice(from):
 		b["gates_passed"] = st[0]
 		b["echo"] = st[1]
 		for m in sc.moves(b):
@@ -1654,7 +1659,8 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 				["_crystal_spill", func(): sc._crystal_spill(e, O + Vector2(20, -90), 0.3)],
 				["_cage_spill", func(): sc._cage_spill(e, O + Vector2(-20, 0), 1.8, 120.0, 0)],
 				["_snow_along", func(): sc._snow_along(e, "寒链·弹射", O + Vector2(-200, 120), O + Vector2(200, 120), 28, 34.0)],
-				["_snow", func(): sc._snow(e, "寒链·弹射", O + Vector2(0, -140), 0.0, 10, 2.2)]]
+				["_snow", func(): sc._snow(e, "寒链·弹射", O + Vector2(0, -140), 0.0, 10, 2.2)],
+				["_black_spill", func(): sc._black_spill(e, "腐树" if e.type == "shaman2" else "无树之部", O + Vector2(30, -60), sc._sn(e, 20, 28))]]
 	return []
 
 
