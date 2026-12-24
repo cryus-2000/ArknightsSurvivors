@@ -32,6 +32,7 @@ const HOT := Color8(255, 240, 180)
 const SOIL := [Color8(196, 156, 114), Color8(150, 106, 68), Color8(100, 68, 44), Color8(58, 40, 30)]
 const SOIL_S := [Color8(238, 246, 252), Color8(158, 114, 74), Color8(108, 74, 48), Color8(66, 46, 34)]   # 崩起来的：带一点雪
 const DARK := [Color8(20, 14, 14), Color8(66, 48, 40), Color8(150, 122, 98)]   # 深缝：芯、边、刚裂开时的边
+const CRUST := Color8(74, 38, 30)   # 熔岩面上结的壳
 const FIRE := [Color8(255, 250, 214), Color8(255, 196, 78), Color8(246, 116, 30), Color8(176, 46, 18), Color8(58, 16, 12)]
 const BARK := [Color8(150, 132, 118), Color8(92, 76, 68), Color8(46, 38, 38)]
 const TIP := [[Color8(120, 236, 186), Color8(30, 158, 112)], [Color8(240, 112, 152), Color8(168, 36, 84)]]
@@ -78,6 +79,7 @@ func ground(_fx, w, es: Array, now: float) -> void:
 		if t.done and not t.has("cr_b") and t.has("vc") and float(t.t) < float(t.dur) + 0.5:
 			t["cr_b"] = true
 			_burst(t, now)
+	_pools(w, now, true)   # 喷口周围摊开的熔岩垫在口子底下：喷完口子还张着
 	for e in es:
 		if not e.get("under", false):
 			own = feet(e)
@@ -94,7 +96,7 @@ func ground(_fx, w, es: Array, now: float) -> void:
 func mid(_fx, w, es: Array, now: float) -> void:
 	w.tb_flush()
 	fore.clear()
-	_pools(w, now)
+	_pools(w, now, false)
 	_burns(w, now)
 	_pits(w, now)
 	stars_draw(w, now, DARK)
@@ -525,7 +527,7 @@ func _burst(t: Dictionary, now: float) -> void:
 			for i in 7:   # 圈里别处也往外冒：伤人的是整个圈，不只中间那根
 				var h: int = h2(sd, i)
 				jets.append({"p": gp(p, float(t.r) * (0.5 + float(h % 34) / 100.0), TAU * (float(i) + float(h / 40 % 50) / 100.0) / 7.0), "r": 34.0, "h": 50.0 + float(h % 34), "t0": now + 0.03 + 0.02 * float(i % 3), "sd": h % 997})
-			pools.append({"p": p, "r": float(t.r) * 0.8, "t0": now, "life": 1.2, "sd": sd})
+			pools.append({"p": p, "r": float(t.r) * 0.8, "t0": now, "life": 1.2, "sd": sd, "mouth": true})
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 30.0, "r1": float(t.r), "t0": now, "dur": 0.3, "sd": sd, "fire": true})
 			clod(p, 20, Vector2.ZERO, 260.0, 420.0, [FIRE[0], FIRE[1], FIRE[2], FIRE[3], FIRE[4]])
 			shake(2.5)
@@ -847,7 +849,7 @@ func _ridge(w, v: PackedVector2Array, al: float, sd: int, live: bool, now: float
 ## ==== 横抽扫过的地：细须乱挥两秒 ====
 func _field_ground(w, e: Dictionary, now: float) -> void:
 	for t in e.get("thorns", []):
-		var al: float = minf(1.0, minf((now - float(t.get("t0", now - 1.0))) / 0.12, (float(t.until) - now) / 0.25))
+		var al: float = minf(1.0, minf((now - float(t.get("t0", now - 1.0))) / 0.12, (float(t.until) - now) / 0.07))   # 伤人伤到最后一刻，边也亮到最后一刻，然后利落收掉
 		if al <= 0.0:
 			continue
 		var p: Vector2 = t.pos
@@ -988,18 +990,28 @@ func _jets(w, now: float, fwd: bool) -> void:
 	w.tb_flush()
 
 
-## 溅在地上的熔岩：摊开、结壳、缩掉
-func _pools(w, now: float) -> void:
-	pools = pools.filter(func(q): return now - float(q.t0) < float(q.life))
+## 溅在地上的熔岩：摊开，从边上往里结壳，壳裂开、缝里还红着，最后缩掉
+func _pools(w, now: float, mouth: bool) -> void:
+	if not mouth:
+		pools = pools.filter(func(q): return now - float(q.t0) < float(q.life))
 	for q in pools:
-		var u: float = (now - float(q.t0)) / float(q.life)
+		if bool(q.get("mouth", false)) != mouth:
+			continue
+		var u: float = clampf((now - float(q.t0)) / float(q.life), 0.0, 1.0)
+		var p: Vector2 = q.p
+		var sd: int = q.sd
 		var r: float = float(q.r) * ease_out((now - float(q.t0)) / 0.12) * (1.0 - 0.75 * pow(u, 3.0))
-		var cool: float = clampf((u - 0.2) / 0.6, 0.0, 1.0)
+		var cool: float = clampf((u - 0.12) / 0.6, 0.0, 1.0)
 		var al: float = clampf((1.0 - u) / 0.25, 0.0, 1.0)
-		fan_fill(w, q.p, disc(q.p, r, q.sd, 7.0), Color(FIRE[4], al))
-		fan_fill(w, q.p, disc(q.p, r * 0.84, int(q.sd) + 1, 7.0), Color(FIRE[2].lerp(FIRE[4], cool), al))
-		if cool < 0.8:
-			fan_fill(w, q.p, disc(q.p + Vector2(-2, -1), r * 0.5 * (1.0 - cool), int(q.sd) + 2, 5.0), Color(FIRE[0].lerp(FIRE[2], cool), al))
+		fan_fill(w, p, disc(p, r, sd, 7.0), Color(FIRE[4], al))
+		fan_fill(w, p, disc(p, r * 0.9, sd + 1, 7.0), Color(FIRE[2].lerp(CRUST, cool), al))
+		if cool < 0.9:   # 壳从外往里结：中间最后凉
+			fan_fill(w, p, disc(p, r * 0.8 * (1.0 - cool), sd + 2, 5.0), Color(FIRE[1].lerp(FIRE[2], cool), al))
+		if cool > 0.15 and r > 12.0:
+			var n: int = 5 if r < 34.0 else 9
+			var hot: Color = FIRE[1].lerp(FIRE[3], clampf((u - 0.3) / 0.55, 0.0, 1.0))
+			for i in n:
+				rag(w, crack(p, TAU * (float(i) + float(h2(sd, i) % 60) / 100.0) / float(n), r * 0.12, r * (0.62 + float(h2(sd, i + 9) % 26) / 100.0), sd + i, 0.5), 0.0, 1.0, 3.0 if r < 34.0 else 5.0, sd + i, [[1.0, Color(FIRE[3].lerp(FIRE[4], 0.3), al)], [0.55, Color(hot, al)]])
 	w.tb_flush()
 
 
@@ -1110,12 +1122,12 @@ func _stones_on(e: Dictionary, now: float) -> void:
 	if k <= 0.0:
 		return
 	var fl: float = signf(float(e.get("fx", 1.0)))
-	for i in 6:
-		var o: Vector2 = [Vector2(-34, -20), Vector2(26, -44), Vector2(-14, -74), Vector2(38, -8), Vector2(-46, -52), Vector2(8, -12)][i]
+	for i in 6:   # 长在背上、肩上和根上，脸（眉心宝石、金冠）留着看得见
+		var o: Vector2 = [Vector2(-40, -58), Vector2(40, -40), Vector2(-52, -6), Vector2(44, 2), Vector2(-26, -86), Vector2(24, 8)][i]
 		var u: float = clampf(k * 1.6 - float(i) * 0.1, 0.0, 1.0)
 		if u > 0.0:
 			var hb: float = 0.5 + 0.5 * sin(now * 8.0 + float(i))
-			spr("ori" if i < 3 else "shard", i % 4, (e.pos as Vector2) + Vector2(o.x * fl, o.y + 20.0), Vector2(15, 30) if i < 3 else Vector2(6, 10), Color(1.15 + 0.3 * hb, 1.1 + 0.25 * hb, 1.05), o.x < 0.0, false, (38.0 if i < 3 else 12.0) * (1.0 - (0.62 if i < 3 else 1.0) * u))
+			spr("ori" if i < 2 else "shard", i % 4, (e.pos as Vector2) + Vector2(o.x * fl, o.y + 20.0), Vector2(15, 30) if i < 2 else Vector2(6, 10), Color(1.15 + 0.3 * hb, 1.1 + 0.25 * hb, 1.05), o.x < 0.0, false, (38.0 if i < 2 else 12.0) * (1.0 - (0.5 if i < 2 else 1.0) * u))
 
 
 ## ==== 缠腿：两三道须绕着队长脚边收紧；到时候 / 冲开的时候断成几截 ====
