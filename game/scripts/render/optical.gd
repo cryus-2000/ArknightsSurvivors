@@ -243,6 +243,7 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 ##   ③ 剩下的盏数照旧在所有没入选的候选（我方 + 敌方）里按强度取。我方候选少时，空出的保底盏数自然让给敌方 / 其余。
 ## 外部来源（通用接口，「我方份额内再分配」）：share_source(名字, Callable(vr: Rect2, n: int) -> Array 候选, quota)，
 ##   候选同上格式（前 4 位必填，阵营 / 档缺省按我方普攻）；fx_recipe 合并时把 FxRecipe.lights_for 登记成 "recipe"、quota = fx/recipe_dl（见 docs/251 §5）
+var sea_life := true   # 海里才有的荧光：普通怪身上的发光器官、漂浮孢子、地面荧光斑、死后喷的体液。萨米的地图 optical.sea_life = 0 关掉（docs/454 §3.2）；render/sea_life_all = 1 全开（对照用）
 var share_sources := {}   # 名字 → [Callable, quota]
 var hit_lights: Array = []   # 我方命中（vfx.hit_react）登记的短命照地光：[pos, r, col, t0, life, tier]；只在 light_share 开时登记
 const HIT_LIGHT_MAX := 24
@@ -693,6 +694,8 @@ func _draw_trails(list: Array, enemy: bool) -> void:
 ## 地面荧光斑（环境色）：按 64 世界像素一格哈希，约 render/optical_ground_glow（缺省 0.06）的格子有一颗 2 px 斑，各自慢慢明灭。
 ## 只看格坐标，镜头怎么走都固定在地上；只画镜头内（约 500 格）
 func _draw_ground_glow() -> void:
+	if not sea_life:
+		return
 	var dens: float = Bal.v("render/optical_ground_glow", 0.1)
 	if dens <= 0.0 or g.cam == null:
 		return
@@ -776,9 +779,11 @@ func _process(_dt: float) -> void:
 		g.glow_tex_cur = g.glow_tex_next
 		g.glow_tex_next = []
 	pt = _pt("op_lowres", pt)
+	sea_life = _tv("sea_life", "render/optical_sea_life", 1.0) > 0.0 or Bal.v("render/sea_life_all", 0.0) > 0.0
 	if particles != null:
 		var pa: bool = on and ((ab_mask | auto_mask) & 2) == 0
-		if pa != _pa_last:
+		if pa != _pa_last or particles.sea_life != sea_life:
+			particles.sea_life = sea_life
 			particles.set_active(pa)
 			_pa_last = pa
 		if pa and g.cam != null and g.lamp_light != null:

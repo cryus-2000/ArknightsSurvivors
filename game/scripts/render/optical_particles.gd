@@ -68,6 +68,7 @@ var spark_mat: ParticleProcessMaterial
 var k_amount := 1.0
 var env_col := Color(0.39, 0.7, 0.7)   # 怪死后体液 = 环境色（颜色语言，optical.step 每帧写）
 var active := false
+var sea_life := true          # 孢子、体液只有海里有（optical.sea_life）
 
 
 func setup(game, wp: Node2D, gp: Node2D) -> void:
@@ -251,11 +252,11 @@ func _ab_half() -> bool:
 
 func set_active(on: bool) -> void:
 	active = on and k_amount > 0.0 and Cfg.quality != "low"
-	spores.visible = active
-	spores.emitting = active
+	spores.visible = active and sea_life
+	spores.emitting = active and sea_life
 	if warm_spores != null:
-		warm_spores.visible = active
-		warm_spores.emitting = active
+		warm_spores.visible = active and sea_life
+		warm_spores.emitting = active and sea_life
 	embers.visible = active
 	embers.emitting = active
 	for p in mates:
@@ -400,7 +401,7 @@ func kill_burst_frame(e: Dictionary, src: String, frame: int, origin: Vector2, s
 	p.scale = Vector2(-1 if flip else 1, 1)
 	p.visible = true
 	p.restart()
-	if not fluid.is_empty():
+	if sea_life and not fluid.is_empty():
 		var f: GPUParticles2D = fluid[_fi % fluid.size()]
 		_fi += 1
 		f.global_position = e.pos
@@ -427,7 +428,7 @@ func kill_burst(e: Dictionary) -> void:
 	p.scale = Vector2(-1 if e.get("fx", 1.0) < 0.0 else 1, 1)
 	p.visible = true
 	p.restart()
-	if not fluid.is_empty():
+	if sea_life and not fluid.is_empty():
 		var f: GPUParticles2D = fluid[_fi % fluid.size()]
 		_fi += 1
 		f.global_position = e.pos

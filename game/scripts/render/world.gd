@@ -3045,7 +3045,7 @@ var _glow_cache := {}
 ## 位置取帧条首帧最亮的几处像素；颜色按颜色语言统一（render/optical.gd enemy_glow：普通 / 精英 / Boss），不用像素自身颜色。
 ## 普通怪 3 处，精英 / Boss 多一处、大一号
 func _glow_pts(name: String, frames: int, pos: Vector2, sc: float, flip: bool, anc: Vector2, e: Dictionary, frame: int = 0) -> void:
-	if e.has("no_glow"):
+	if e.has("no_glow") or not (g.optical.sea_life or e.get("elite", false) or e.get("boss", false) or e.get("squad", false)):
 		return
 	var pts = _emit_pts(name, frames, frame)   # 重画帧条（10-23）带独立 _emit 发光层：读它，不再自动取最亮像素
 	if pts == null:
