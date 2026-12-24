@@ -67,7 +67,7 @@ func _canon() -> bool:
 const FORM_SPILL := [0.9, 1.0, 1.2, 1.7]   # 一 / 二 / 三幕、决胜
 const CALL_T := 0.95       # 定格演出：举兵器致意，这一刻挥下、坐骑从背后跑来
 const UP_T := 1.95         # 坐骑到跟前，翻身上去；3 秒整前蹄落地 = 开打
-const FORM_R := 36.0       # 骑着的受击半径（步行 28 / 26；四条腿跨约 120）
+const FORM_R := 36.0       # 骑着的受击半径（步行 28 / 26；四条腿跨约 120）。只管挨打；撞到队长还按步行的算（touch_r）：冲锋线半宽 30，按 36 算的话站在线外也会被蹭到
 const FORM_HP := 0.4       # 骑上去时血补到自己最大生命的这么多，本来更多的不补（boss/twin_form_hp）。两位一起挨打，头一位倒下时剩下那位中位只剩两成，不补的话决胜六七秒就打完，换了形态也看不到
 const FORM_TAKEN := 0.7    # 骑着的受伤倍率（boss/twin_form_taken）：用户 11-20 定的数，原作「决胜」也是防御、法抗大涨。旋钮关着照旧用 enemies.json 的 decisive.taken（1.0，11-26 为缩短这一段改的）
 const SWEEP_2ND := 0.1     # 鞭扫：正手扫完多久亮反手
@@ -796,6 +796,7 @@ func _set_form(e: Dictionary) -> void:
 	g._load_enemy_tex(str(e.tex))
 	e.pos.y -= (FORM_R - float(e.r)) * 0.8
 	e.hold_pos = e.pos
+	e["touch_r"] = float(e.r)
 	e.r = FORM_R
 
 

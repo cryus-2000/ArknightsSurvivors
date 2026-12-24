@@ -232,6 +232,17 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	check((sc.moves(e) as Array).size() == 4, "%s 骑着的招表 %d 招（该 4）" % [who, (sc.moves(e) as Array).size()])
 	for a in ["", "_move", "_attack"]:
 		check(g.world._lazy_tex(str(e.tex) + a) != null and int(Art.enemy_redraw(str(e.tex) + a).get("frames", 0)) > 1, "%s%s 有帧条" % [str(e.tex), a])
+	# 撞到队长还按步行的大小算：受击半径大了一圈，站在冲锋线外沿的人不该被马身蹭到
+	for q in [[r0 + 15.0, false], [r0 + 9.0, true]]:
+		g.shield = 0
+		g.dodge = 0.0
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		g.ppos = (e.pos as Vector2) + Vector2(q[0], 0.0)
+		g.enemies_sys.build_grid()
+		g.enemies_sys.update(0.001)
+		check((g.hp < g.max_hp) == q[1], "%s：骑着时离 %.0f px，该%s碰到（生命 %.0f / %.0f）" % [who, q[0], "" if q[1] else "不", g.hp, g.max_hp])
+	g.hp = g.max_hp
 	# 站定出招：举着动作那几秒不挪地方（坐骑的腿是站着的），放完接着走
 	_step(1.5)
 	g.ppos = (e.pos as Vector2) + Vector2(300.0, 0.0)
