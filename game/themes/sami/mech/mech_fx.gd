@@ -6452,6 +6452,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 	# 收缩边 + 判定边（边缘按哈希起伏、偶尔缺一段，不是规整几何线）
 	var ec: Color = _wedge(k, fl)
 	var sh: float = 1.0 - 0.85 * k
+	var tw: bool = wpal in [7, 10] and canon.on()   # 双王这版：判定边加宽（两端都吸格的 2 px 斜线会断成一粒粒的）；扇形内圈只画往里收的弧，两条直边和判定边压在一处会花成珠子
 	for pass_i in 2:
 		var outer: bool = pass_i == 0
 		var f: float = 1.0 if outer else sh
@@ -6487,10 +6488,12 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 				continue
 			if kind != "cone" and i == (pts.size() >> 1):
 				continue   # 长条：远端两条长边之间不连（尖头已收拢，免得出横边）
+			if tw and not outer and kind == "cone" and (i == 1 or i == pts.size() - 1):
+				continue
 			var q0: Vector2 = _snap(pts[i - 1])
 			var q1: Vector2 = _snap(pts[i])
 			if outer:
-				w.tb_line(q0, q1, _wout(k, fl), 2.0)
+				w.tb_line(q0, q1, _wout(k, fl), 3.0 if tw else 2.0)
 			else:
 				w.tb_line(q0, q1, _wsh(), 5.0)
 				w.tb_line(q0, q1, Color(ec, 0.75 + 0.25 * k), 3.0)
