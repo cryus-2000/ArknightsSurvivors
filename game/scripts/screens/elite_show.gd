@@ -34,7 +34,7 @@ func open(sc: Dictionary) -> void:
 		var names: Array = []
 		for it in sc["items"]:
 			names.append(it.name)
-		g.vfx.show_banner("%s：%s" % [key, "、".join(names)])
+		g.vfx.show_banner("%s：%s" % [key, UI.Loc.list(names)])
 		g.fx.append({"kind": "rays", "pos": g.ppos, "life": 0.6, "max": 0.6, "col": sc.col})
 		Sfx.play("relic", -4.0, 0.9, 0.0)
 		g._check_pending.call_deferred()

@@ -377,7 +377,7 @@ func right_top(vs: Vector2) -> void:
 	var rx: float = x - 8.0 - maxf(nw, 26.0 if tch else 40.0)
 	shade(Rect2(rx - 70, 4, vs.x - rx + 66, 58 if tch else 44), 0.26)
 	if tch:
-		txt(Vector2(rx, RY + 8), "藏品", 11, UI.SUB)
+		txt(Vector2(rx, RY + 8), UI.Loc.short("藏品"), 11, UI.SUB)
 	else:
 		cap(Vector2(rx, RY + 9), "RELICS", 6.5)
 	big(Vector2(rx, RY + (40 if tch else 34)), str(n), bf)

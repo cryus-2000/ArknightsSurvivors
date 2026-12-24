@@ -749,7 +749,7 @@ func _draw_overview(vs: Vector2) -> void:
 		for i in _ntabs():
 			var trr := Rect2(M + i * 100.0, ty, 92.0, 36.0)
 			var rr := _tile(trr, 2, tab == i)
-			_t(rr.get_center(), names[i], 15, HH.LIGHT if tab == i else HH.MUTE, 1)
+			_t(rr.get_center(), UI.Loc.short(names[i]), 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0)   # 外文长：短名，仍放不下就缩字
 			cells.append([trr.grow_individual(0, 6, 0, 6), "tab", i])
 		var body := Rect2(M, ty + 46.0, vs.x - M * 2.0, bot - ty - 46.0)
 		match tab:
@@ -901,7 +901,7 @@ func _squad_list(r: Rect2, t: float, title: bool) -> void:
 		_portrait(str(row.key), pb, kmax_l, true)   # 每人按自己的包围盒放到同一高度（10-12 制作人：共用倍数会被最宽的帧条拖小）
 		var nx := pb.end.x + 8.0
 		var cy := rr.get_center().y
-		_t(Vector2(nx, cy), str(row.name), 14 if rr.size.y >= 40.0 else 13, ink, 0, 110.0)
+		_t(Vector2(nx, cy), UI.Loc.short(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 0, 110.0)
 		var bx := nx + 120.0
 		var bw := rr.end.x - 72.0 - bx
 		var fill := _bar_k(t, i)
@@ -1072,7 +1072,7 @@ func _stats(r: Rect2, t: float, cols_in: int) -> void:
 				txt = fmt_n(v)
 		var vw := _t(Vector2(cx + 12 + dx, cy + 12.0 + (rh - 18.0) * 0.5 + 2.0), txt, big if str(s.fmt) != "txt" else 14, _fa(HH.LIGHT, a), 0, cw - 16.0)
 		if s.has("sub") and str(s.sub) != "":
-			var sub := str(s.sub)
+			var sub := UI.Loc.s(str(s.sub))   # 先译再量再截：截断过的中文查不到译文，会原样露出来
 			var sw := cw - vw - 30.0
 			while sub.length() > 1 and g.font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x > sw:
 				sub = sub.substr(0, sub.length() - 2) + "…"   # 放不下就截断，不压到右边一格

@@ -1691,7 +1691,7 @@ func _draw_top(ph: bool, vr: Rect2) -> void:
 			var r := Rect2(116 + i * 47, 5, 45, 21)   # 8 个页签（10-30 加「事件」）：步距 50 → 47，最后一格止于 490，不压右侧面板（504 起）
 			var on := i == tab
 			UI.para(self, r, 6, UI.C_ACC if on else UI.C_D_PANEL, Color(0, 0, 0, 0) if on else UI.fa(UI.C_D_INK, 0.8))
-			var tf := UI.fit_line(font, UI.Loc.s(str(TABS[i].cn)), 11, 39.0, 8)   # 英文 Operator / Ending 比两个汉字宽：缩字号塞进 45 宽的斜格
+			var tf := UI.fit_line(font, UI.Loc.short(str(TABS[i].cn)), 11, 39.0, 8)   # 英文 Operator / Ending 比两个汉字宽：缩字号塞进 45 宽的斜格
 			UI.text_at(self, font, r.get_center() + Vector2(0, 1), tf[0], tf[1], UI.C_HZ if on else UI.C_D_INK, "mm")
 			hits.append([r.grow(2.0), "cat", i])
 		var br := Rect2(W - 52 - _ir, 6, 42, 20)
@@ -2554,6 +2554,16 @@ func _row_desc(d: String, rr: Rect2, hh: float, ph: bool, a: float) -> void:
 	UI.draw_fit(self, font, Vector2(x, top - 2), f, UI.fa(UI.C_L_SUB if ph else UI.C_L_INK, a))
 
 
+## 手机：名字右边的小标。外文藏品名长，会和「藏品 · 稀有度」叠在一起：放不下就只写稀有度，再放不下就不写（下面一行有等级）；中文照旧
+func _side_tag(tag: String, room: float) -> String:
+	if not UI.Loc.on() or not tag.begins_with("藏品 · "):
+		return tag
+	for t2 in [tag, tag.trim_prefix("藏品 · ")]:
+		if font.get_string_size(UI.Loc.s(t2), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x <= room:
+			return t2
+	return ""
+
+
 ## 非干员（和博士 / 未解锁）的数据面板：类别代码 + 标签行 + 大数字属性 + 标签片 + 说明
 func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> void:
 	var locked: bool = e.get("locked", false)
@@ -2567,9 +2577,9 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 	UI.code(self, font, Vector2(x0, y), fs if ph and _ir > 0.0 else "%s FILE  //  %s" % [str(TABS[tab].en), fs], 7 if ph else 8, UI.fa(UI.C_L_SUB, a))   # 同 OPERATOR FILE：「返回」为胶囊左挪时只留短名
 	y += 20.0 if ph else 16.0
 	var tag: String = str(e.get("tag", ""))
-	UI.text_at(self, font, Vector2(x0, y), ("???" if locked else str(e.name)) if ph else tag, 15 if ph else 17, UI.fa(UI.C_L_INK, a), "la", true)
+	var nw := UI.text_at(self, font, Vector2(x0, y), ("???" if locked else str(e.name)) if ph else tag, 15 if ph else 17, UI.fa(UI.C_L_INK, a), "la", true)
 	if ph and not locked:
-		UI.text_at(self, font, Vector2(px.y, y + 4), tag, 10, UI.fa(UI.C_L_SUB, a), "ra")
+		UI.text_at(self, font, Vector2(px.y, y + 4), _side_tag(tag, w - nw - 10.0), 10, UI.fa(UI.C_L_SUB, a), "ra")
 	y += 26.0 if ph else 30.0
 	draw_line(Vector2(x0, y), Vector2(px.y, y), UI.fa(UI.C_L_INK, a), 2.0)
 	y += 10.0

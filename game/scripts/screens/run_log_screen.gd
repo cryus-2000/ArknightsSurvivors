@@ -96,7 +96,7 @@ static func summary(d: Dictionary) -> Dictionary:
 		# Boss 演练（11-01 起记录）：列表写「Boss 演练 · Boss 名（结果）」，点开照常是作战记录
 		var tr: Dictionary = run.get("trial", {})
 		var names: Array = (tr.get("group", []) as Array).map(func(id): return str(D.ENEMIES.get(str(id), {}).get("name", id)).replace("\"", ""))
-		end = "Boss 演练 · %s（%s）" % ["、".join(names), "击破" if won else ("退出" if res == "quit" else "倒下")]
+		end = "Boss 演练 · %s（%s）" % [Loc.list(names), "击破" if won else ("退出" if res == "quit" else "倒下")]
 	elif won:
 		end = str(D.ENDINGS.get(str(run.get("ending", "")), {}).get("name", "探索完成"))
 	elif res == "quit":
@@ -248,8 +248,9 @@ func draw(vs: Vector2) -> void:
 	var x1 := vs.x - M
 	# 列头
 	var cx := _cols(M, x1)
-	for h in [["时间 / 版本", cx.when], ["编队", cx.ops], ["结局", cx.end], ["用时", cx.t], ["击杀", cx.kills], ["藏品", cx.relics]]:
-		_t(Vector2(h[1], y0 - 4), str(h[0]), 11, HH.MUTE, 2 if str(h[0]) in ["用时", "击杀", "藏品"] else 0)
+	var h_rel := Loc.s("藏品")   # 英文 Collectible 长：先译好再按它的宽度靠右，不出右边（_t 量的是传进去的字）
+	for h in [["时间 / 版本", cx.when], ["编队", cx.ops], ["结局", cx.end], ["用时", cx.t], ["击杀", cx.kills], [h_rel, cx.relics]]:
+		_t(Vector2(h[1], y0 - 4), str(h[0]), 11, HH.MUTE, 2 if str(h[0]) in ["用时", "击杀", h_rel] else 0)
 	y0 += 10.0
 	for k in mini(_vis, entries.size() - top):
 		var i := top + k

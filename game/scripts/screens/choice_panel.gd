@@ -1620,6 +1620,25 @@ func draw_icon_fit(ci: CanvasItem, tx: Texture2D, c: Vector2, target: float, mod
 	ci.draw_texture_rect(tx, Rect2((c - sz / 2.0).round(), sz), false, mod)
 
 
+## 选项条的名字行（名字 + 效果小牌）：外文长，一行排不下就先缩名字（22 → 最小 16），还排不下再把小牌换成短名；中文原样。
+## 返回 [名字字号, 各小牌的字]
+func _ev_row(nm: String, chips: Array, room: float) -> Array:
+	var tags: Array = chips.map(func(c): return UI.Loc.s(str(c[0])))
+	if not UI.Loc.on():
+		return [22, tags]
+	var nw: float = maxf(1.0, serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+	var fs := 22
+	for t in [tags, chips.map(func(c): return UI.Loc.short(str(c[0])))]:
+		tags = t
+		var tw := 0.0 if tags.is_empty() else 8.0
+		for s in tags:
+			tw += g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 18.0
+		fs = clampi(int(22.0 * (room - tw) / nw), 16, 22)
+		if nw * fs / 22.0 + tw <= room:
+			break
+	return [fs, tags]
+
+
 ## 事件选项条（C 版式）：左端撕边的暗条 + 墨圈里的图标 + 衬线标题 + 效果小牌 + 说明（Label）+ 右侧序号；
 ## 选中：浅色底 + 左侧蓝色竖条 + 蓝色序号
 func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
@@ -1653,13 +1672,17 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 		draw_icon_fit(card, itx, base + Vector2(50.0 if ph else 56.0, card.size.y / 2.0), 48.0 if ph else 64.0)
 	else:
 		UI.icon(card, "exit", base + Vector2(50.0 if ph else 56.0, card.size.y / 2.0), 28.0 if ph else 32.0, ink)
-	card.draw_string(serif, base + Vector2(tx0, 30.0 if ph else 38.0), UI.Loc.s(o.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE if hov else ink)
-	var x := tx0 + serif.get_string_size(UI.Loc.s(o.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 14.0   # 按译名量（日文 / 英文更长，标签别压名字）
-	for chp in o.get("chips", []):
-		var cw := g.font.get_string_size(UI.Loc.s(chp[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+	var nm := UI.Loc.s(str(o.name))
+	var chips: Array = o.get("chips", [])
+	var row := _ev_row(nm, chips, w - 10.0 - tx0)
+	card.draw_string(serif, base + Vector2(tx0, 30.0 if ph else 38.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, row[0], Color.WHITE if hov else ink)
+	var x := tx0 + serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, row[0]).x + 14.0   # 按译名量（日文 / 英文更长，标签别压名字）
+	for k in chips.size():
+		var chp: Array = chips[k]
+		var cw := g.font.get_string_size(row[1][k], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
 		var cr := Rect2(base + Vector2(x, 12.0 if ph else 20.0), Vector2(cw, 18))
 		card.draw_rect(cr, Color(chp[1].r, chp[1].g, chp[1].b, 0.9), false, 1.0)
-		card.draw_string(g.font, cr.position + Vector2(6, 13), UI.Loc.s(chp[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, chp[1])
+		card.draw_string(g.font, cr.position + Vector2(6, 13), row[1][k], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, chp[1])
 		x += cw + 6.0
 	var fb: Dictionary = card.get_meta("fit", {})
 	if not fb.is_empty():

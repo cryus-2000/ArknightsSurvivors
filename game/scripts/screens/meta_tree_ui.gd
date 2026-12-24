@@ -1088,7 +1088,7 @@ func _card_body(ci: CanvasItem, o: Vector2, w: float, id: String, draw: bool) ->
 			else:
 				ci.draw_rect(box, HS.RIB if cst == "ok" else HS.MUTE, false, 1.5)
 		var sx := x + ch.size() * 15.0 + 6.0
-		var s2 := ("本线合计  " + sm) if sm != "" else "本线尚未塑造"
+		var s2 := UI.Loc.s(("本线合计  " + sm) if sm != "" else "本线尚未塑造")   # 先译再截：截断过的中文查不到译文
 		while s2.length() > 4 and UI.cwidth(font, s2, 12) > o.x + w - 22.0 - sx:
 			s2 = s2.substr(0, s2.length() - 2) + "…"
 		UI.text_at(ci, font, Vector2(sx, y - 2.0), s2, 12, HS.INK2)
@@ -1152,7 +1152,7 @@ func _draw_sheet(ci: CanvasItem, id: String, slide: float) -> void:
 	UI.text_at(ci, font, Vector2(x + gw / 2.0, r.position.y + 22.0), gt, 12, GROUPS[g][2], "mm", true)
 	UI.text_at(ci, font, Vector2(x + gw + 10.0, r.position.y + 8.0), str(nd.name), 22, HS.INK, "la", true)
 	var col2 := r.position.x + r.size.x * 0.46
-	var head := str(nd.desc).get_slice("。", 0)
+	var head := UI.Loc.s(str(nd.desc).get_slice("。", 0))   # 先译再截，同上
 	while head.length() > 4 and UI.cwidth(font, head, 14) > col2 - x - 16.0:
 		head = head.substr(0, head.length() - 2) + "…"
 	UI.text_at(ci, font, Vector2(x, r.position.y + 48.0), head, 14, HS.INK)

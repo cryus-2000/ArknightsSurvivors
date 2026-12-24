@@ -761,9 +761,14 @@ func _v3_header(L: float, T: float, R: float) -> void:
 	var rx: float = R - 4.0
 	for it in [["源石锭", str(g.ingots)], ["藏品", str(g.relics.size())], ["击杀", str(g.kills)], ["时间", "%02d:%02d" % [int(dt) / 60, int(dt) % 60]]]:
 		var vw: float = _hv.v2.big(Vector2(rx, T + 50), it[1], 22, V3_WHITE, 2)
-		var lb: String = UI.Loc.short(it[0])   # 英文用短写（Ingots），不压到身后 HUD 的按钮
+		var lb: String = _count_label(it[0], 11, maxf(vw, 40.0) + 22.0)
 		_hv.v2.txt(Vector2(rx - _hv.v2.twidth(lb, 11), T + 68), lb, 11, V3_GREY)
 		rx -= maxf(vw, 40.0) + 32.0
+
+
+## 右上读数的小标：全名放得下就写全名，放不下用短写（英文 Originium Ingots → Ingots），不压到身后 HUD 的按钮；中文两种写法一样
+func _count_label(zh: String, size: int, room: float) -> String:
+	return zh if _hv.v2.twidth(zh, size) <= room else UI.Loc.short(zh)
 
 
 func _v3_survival(x: float, top: float, w: float) -> void:
@@ -934,7 +939,8 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 				_hv.v2.txt(Vector2(x, ly + 12), "成长", 13, V3_GREY)
 			"rhead":
 				_hv.v2.txt(Vector2(x, ly + 12), "藏品", 13, V3_GREY)
-				_hv.v2.big(Vector2(x + 34, ly + 13), str(g.relics.size()), 13, V3_WHITE)
+				var nx: float = maxf(34.0, _hv.v2.twidth("藏品", 13) + 8.0) if UI.Loc.on() else 34.0   # 外文标题长，件数跟着往右让
+				_hv.v2.big(Vector2(x + nx, ly + 13), str(g.relics.size()), 13, V3_WHITE)
 				var hint: String = "点图标查看效果" if Pad.touch_ui() else ("悬停看效果 · 滚轮翻看" if lines.size() > 0 and _sc_more.get("squad_items", false) else "悬停看效果")
 				_hv.v2.txt(Vector2(x + w - _hv.v2.twidth(hint, 11), ly + 12), hint, 11, V3_GREY)
 			"grow":
@@ -1168,7 +1174,7 @@ func _phone_header(L: float, T: float, R: float) -> void:
 	var rx: float = R
 	for it in [["源石锭", str(g.ingots)], ["藏品", str(g.relics.size())], ["击杀", str(g.kills)], ["时间", "%02d:%02d" % [int(dt) / 60, int(dt) % 60]]]:
 		var vw: float = _hv.v2.big(Vector2(rx, T + 36), it[1], 20, V3_WHITE, 2)
-		var lb: String = UI.Loc.short(it[0])   # 英文用短写（Ingots），不压到身后 HUD 的按钮
+		var lb: String = _count_label(it[0], 13, 90.0)
 		_hv.v2.txt(Vector2(rx - _hv.v2.twidth(lb, 13), T + 58), lb, 13, V3_GREY)
 		rx -= maxf(vw, _hv.v2.twidth(lb, 13)) + 26.0
 
@@ -1330,8 +1336,9 @@ func _phone_v3_relics(b2: Rect2) -> void:
 				_hv.v2.txt(Vector2(x, ly + 20), "成长", 16, V3_GREY)
 			"rhead":
 				_hv.v2.txt(Vector2(x, ly + 20), "藏品", 16, V3_GREY)
-				_hv.v2.big(Vector2(x + 42, ly + 21), str(nr), 16, V3_WHITE)
-				_hv.v2.txt(Vector2(x + 90, ly + 20), "点图标查看效果", 14, V3_GREY)
+				var nx: float = maxf(42.0, _hv.v2.twidth("藏品", 16) + 10.0) if UI.Loc.on() else 42.0   # 外文标题长，件数和提示跟着往右让
+				_hv.v2.big(Vector2(x + nx, ly + 21), str(nr), 16, V3_WHITE)
+				_hv.v2.txt(Vector2(x + nx + 48, ly + 20), "点图标查看效果", 14, V3_GREY)
 			"grow":
 				var gc := Vector2(x, ly)
 				for gid in ln[1]:

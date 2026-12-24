@@ -844,7 +844,7 @@ func _tick_return(dt: float) -> void:
 	if _ret_names.is_empty():
 		return
 	_ret_n += 1
-	g.onboard.toast_tip("ret_%d" % _ret_n, "归队", "%s 回到队伍" % "、".join(PackedStringArray(_ret_names)), true)
+	g.onboard.toast_tip("ret_%d" % _ret_n, "归队", "%s 回到队伍" % UI.Loc.list(_ret_names), true)
 	if g.get("trace_every") != null and g.trace_every > 0.0 or not Cfg.dev_args().is_empty():
 		print("SQUAD return toast: %s" % "、".join(PackedStringArray(_ret_names)))
 	_ret_names.clear()

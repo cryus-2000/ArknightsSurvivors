@@ -32,6 +32,7 @@ static var glitch_seed := 0
 static func dec(s: String, latin := true) -> String:
 	if reveal >= 1.0:
 		return s
+	s = UI.Loc.s(s)   # 先译再逐字出现：截到一半的中文查不到译文，转场那几帧会露中文
 	var n := int(ceil(s.length() * clampf(reveal, 0.0, 1.0)))
 	var out := s.substr(0, maxi(0, n - (2 if latin else 0)))
 	if latin:
