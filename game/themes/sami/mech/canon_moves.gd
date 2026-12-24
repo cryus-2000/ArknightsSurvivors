@@ -164,9 +164,9 @@ func _waves(w, now: float) -> void:
 		var al: float = 1.0 - k * k * k
 		var pal: Array = wave_pal(q)
 		var full: bool = float(q.half) > 3.0
-		if not q.has("bm"):
+		if full and not q.has("bm"):   # 只有砸地的整圈才炸；横扫的扇面有自己的弧光
 			q["bm"] = true
-			hit.boom(q.p, float(q.r1), float(q.t0), int(q.sd), [pal[0], pal[2], pal[3]], float(q.a), float(q.half))
+			hit.boom(q.p, float(q.r1), float(q.t0), int(q.sd), [pal[0], pal[2], pal[3]])
 		var at := func(r: float, f: float) -> Vector2:
 			var a1: float = float(q.a) + float(q.half) * lerpf(-1.0, 1.0, f)
 			return gp(q.p, r, a1) if full else (q.p as Vector2) + Vector2.from_angle(a1) * r
@@ -175,7 +175,7 @@ func _waves(w, now: float) -> void:
 		var m: int = 7 if full else maxi(2, int(float(q.half) * 3.0))
 		for s in m:   # 一截一截的浪头：长短、快慢、碎得早晚都不一样
 			var h: int = h2(int(q.sd), s)
-			var cut: float = (0.03 + float(h % 20) / 100.0 + 0.5 * k * k) * 0.5
+			var cut: float = (k * float(h % 26) / 100.0 + 0.5 * k * k) * 0.5
 			var f0: float = (float(s) + cut) / float(m)
 			var f1: float = (float(s) + 1.0 - cut) / float(m)
 			var r: float = r0 * (0.9 + float(h / 20 % 12) / 100.0)

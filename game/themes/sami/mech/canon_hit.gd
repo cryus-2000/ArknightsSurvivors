@@ -19,7 +19,7 @@ const TUMBLE := [
 
 var g
 var clods: Array = []    # 崩起来的碎块 [地上的点, 横着的速度, 往上的速度, 几时, 几秒, 边长, 颜色, 种子]
-var booms: Array = []    # 炸开的那一下 {p, t0, n, out: 一圈外形, tips: [[朝哪, 多长, 多宽]…], pal: [最亮, 中间, 最深]}
+var booms: Array = []    # 炸开的那一下 {p, t0, n, out: 一圈外形, tips: [[朝哪, 多长, 多宽]…], pal}
 var splats: Array = []   # 溅在地上的痕 {p, t0, life, lay: [[三角形, 颜色]…]}
 var _rng := RandomNumberGenerator.new()
 
@@ -76,19 +76,17 @@ func frost_bits(p: Vector2, n: int, ry: float) -> void:
 
 
 ## ---- 炸开的那一下
-## 一团长短不齐的尖：头一帧全亮，接着外圈先暗，再从里往外散成一片片碎的飞出去。half < PI = 只朝 a 那一面
-func boom(p: Vector2, r: float, now: float, sd: int, pal: Array, a := 0.0, half := PI) -> void:
+## 一团长短不齐的尖：头一帧全亮，接着外圈先暗，再从里往外散成一片片碎的飞出去。pal = [最亮, 中间, 最深]
+func boom(p: Vector2, r: float, now: float, sd: int, pal: Array) -> void:
 	_rng.seed = sd * 7919 + 13
 	var gy: float = g.combat.GROUND_Y
-	var full: bool = half > 3.0
-	var n: int = maxi(5, int((14.0 + float(sd % 4)) * half / PI))
-	var out := PackedVector2Array([] if full else [Vector2.ZERO])
+	var n: int = 14 + sd % 4
+	var out := PackedVector2Array()
 	var tips: Array = []
 	for i in n:
 		var f: float = (float(i) + _rng.randf_range(0.12, 0.88)) / float(n)
-		var d := Vector2.from_angle(a + half * (2.0 * f - 1.0))
-		if full:
-			d.y *= gy
+		var d := Vector2.from_angle(TAU * f)
+		d.y *= gy
 		var big: bool = _rng.randf() < 0.36
 		var L: float = r * (_rng.randf_range(0.84, 1.0) if big else _rng.randf_range(0.42, 0.74))
 		var wd: float = r * (_rng.randf_range(0.07, 0.12) if big else _rng.randf_range(0.04, 0.08))
@@ -98,17 +96,17 @@ func boom(p: Vector2, r: float, now: float, sd: int, pal: Array, a := 0.0, half 
 		out.append(d * L)
 		out.append(d * L * 0.6 + o * wd * 0.7)
 		tips.append([d, L, wd])
-	booms.append({"p": p, "t0": now, "out": out, "tips": tips, "pal": pal, "full": full})
+	booms.append({"p": p, "t0": now, "out": out, "tips": tips, "pal": pal})
 	if booms.size() > 14:
 		booms.pop_front()
 
 
-func _star(w, c: Vector2, out: PackedVector2Array, k: float, col: Color, full: bool) -> void:
+func _star(w, c: Vector2, out: PackedVector2Array, k: float, col: Color) -> void:
 	var q := PackedVector2Array()
 	q.resize(out.size())
 	for i in out.size():
 		q[i] = snap(c + out[i] * k)
-	w.tb_star(c, q, col, full)
+	w.tb_star(c, q, col)
 
 
 func booms_draw(w, now: float) -> void:
@@ -117,12 +115,12 @@ func booms_draw(w, now: float) -> void:
 		var u: float = now - float(q.t0)
 		var pal: Array = q.pal
 		if u < 0.034:
-			_star(w, q.p, q.out, 0.94, pal[1], q.full)
-			_star(w, q.p, q.out, 0.8, pal[0], q.full)
+			_star(w, q.p, q.out, 0.94, pal[1])
+			_star(w, q.p, q.out, 0.8, pal[0])
 		elif u < 0.068:
-			_star(w, q.p, q.out, 1.02, pal[2], q.full)
-			_star(w, q.p, q.out, 0.86, pal[1], q.full)
-			_star(w, q.p, q.out, 0.5, pal[0], q.full)
+			_star(w, q.p, q.out, 1.02, pal[2])
+			_star(w, q.p, q.out, 0.86, pal[1])
+			_star(w, q.p, q.out, 0.5, pal[0])
 		else:   # 散了：每个尖自己飞出去一截，越来越短越细
 			var k: float = (u - 0.068) / 0.132
 			for t in q.tips:
