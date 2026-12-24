@@ -256,7 +256,7 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 				e = 0.95 if absf(fposmod(atan2(v, u) + PI / 8.0, PI / 4.0) - PI / 8.0) * r < 0.62 and r > R * 0.5 else -0.4
 			return [r - R, e, 0.0, 1.0]
 		"star4":
-			# 四芒星（萨米克雷松的星屑，boss/cresson_canon）：四个尖朝上下左右，不转
+			# 四芒星（萨米克雷松的星屑）：四个尖朝上下左右，不转
 			var q := pow(pow(absf(x) / R, 0.62) + pow(absf(y) / R, 0.62), 1.0 / 0.62)
 			return [(q - 1.0) * R * 0.45, 1.0 - 1.5 * sqrt(x * x + y * y) / R, 0.0, 1.0]
 		"icicle":

@@ -36,8 +36,6 @@ const KIND := {
 
 var cache := {}
 var queue: Array = []
-var _bud: ImageTexture
-var _bud_sil: ImageTexture
 
 
 func has_type(t: String) -> bool:
@@ -344,55 +342,3 @@ func _make(t: String, sz: int, d: int) -> ImageTexture:
 			if n == 0 and x2 + 1 < S:
 				img.set_pixel(x2 + 1, y2, Color(pal[0], 0.7))
 	return ImageTexture.create_from_image(img)
-
-
-## 克雷松稳定设施：晶簇花苞（三枚淡紫晶瓣合拢 + 白芯 + 暗石底座 + 霜点），34×44 美术像素，原点在底座中心
-func bud() -> ImageTexture:
-	if _bud != null:
-		return _bud
-	var rp: Array = RAMP.cresson
-	var img := Image.create(34, 44, false, Image.FORMAT_RGBA8)
-	var polys := [
-		[[Vector2(5, 41), Vector2(9, 36), Vector2(25, 36), Vector2(29, 41)], Color8(58, 54, 72)],
-		[[Vector2(9, 36), Vector2(12, 34), Vector2(22, 34), Vector2(25, 36)], Color8(96, 92, 116)],
-		[[Vector2(17, 34), Vector2(8, 22), Vector2(12, 10), Vector2(17, 4)], rp[4]],
-		[[Vector2(17, 34), Vector2(26, 22), Vector2(22, 10), Vector2(17, 4)], rp[2]],
-		[[Vector2(17, 33), Vector2(13, 20), Vector2(17, 8), Vector2(21, 20)], rp[1]],
-		[[Vector2(17, 26), Vector2(15, 18), Vector2(17, 12), Vector2(19, 18)], Color.WHITE],
-		[[Vector2(8, 22), Vector2(3, 18), Vector2(6, 12), Vector2(12, 16)], rp[3]],
-		[[Vector2(26, 22), Vector2(31, 18), Vector2(28, 12), Vector2(22, 16)], rp[2]],
-	]
-	for j in 44:
-		for i in 34:
-			var q := Vector2(float(i) + 0.5, float(j) + 0.5)
-			for pp in polys:
-				if Geometry2D.is_point_in_polygon(q, PackedVector2Array(pp[0])):
-					img.set_pixel(i, j, pp[1])
-	var img2: Image = img.duplicate()
-	for j in 34:
-		for i in 34:
-			if img.get_pixel(i, j).a > 0.0 or (i + j) % 2 != 0:
-				continue
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var xx: int = clampi(i + dx, 0, 33)
-					var yy: int = clampi(j + dy, 0, 43)
-					if img.get_pixel(xx, yy).a > 0.99:
-						img2.set_pixel(i, j, Color(FROST, 0.8))
-	_bud = ImageTexture.create_from_image(img2)
-	return _bud
-
-
-## 花苞白剪影（金色描边垫底用：染成金色、放大一圈画在花苞下面）
-func bud_sil() -> ImageTexture:
-	if _bud_sil != null:
-		return _bud_sil
-	var img: Image = bud().get_image()
-	for j in img.get_height():
-		for i in img.get_width():
-			if img.get_pixel(i, j).a > 0.9:
-				img.set_pixel(i, j, Color.WHITE)
-			else:
-				img.set_pixel(i, j, Color(0, 0, 0, 0))
-	_bud_sil = ImageTexture.create_from_image(img)
-	return _bud_sil

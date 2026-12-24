@@ -31,23 +31,15 @@ func _gap(e: Dictionary) -> float:
 	return [6.0, 4.5, 3.5][clampi(act_i(e), 0, 2)]
 
 
-## 12-07 协调人审片（苗圃 25 秒后铺满、没路走）：它自己的苗圃同时最多 NURSERY_MAX 块，多了先挤掉最旧的（花墓自己结算、不在表里）
-const NURSERY_MAX := 6
-
-
-## ---- 逐段加难（用户 12-24「每个阶段都更难」；旋钮 boss/cresson_ramp，缺省关；docs/448 §12.6）：每进一段多一样压力，前一段的照旧
+## ---- 逐段加难（用户 12-24「每个阶段都更难」，同日定稿；docs/448 §12.6）：每进一段多一样压力，前一段的照旧
 ## 一幕：只加少量余波，单招单躲。二幕：余波加密，出招窗口放宽（每次闪现之间多出一招），裂隙同时裂向两个目标（原作能力「同时攻击两个目标」）。
 ## 三幕：再加三重闪现，进幕第一次落地就来，之后每 4 次普通闪现一次、约 20 秒（原作园丁情报「每 20 秒连换三次位置」），三次落定接剪枝；苗圃上限 7。
 ## （真打一局三幕只有 16 秒左右，原来等满 4 次才来，多数对局见不到）三重闪现途中照样双击（原作换位之间一直在普通攻击），伤害 ×1.2
 ## 回荡段：再加维度回荡（它走过的位置在重放），苗圃上限 8（原作拖久后全场变苗圃），余波最密
 const RAMP_SPILL := [0.6, 0.7, 1.1, 1.2]   # 余波颗数倍率：一幕 / 二幕 / 三幕 / 回荡段
-const RAMP_NURSERY := [6, 6, 7, 8]
+const RAMP_NURSERY := [6, 6, 7, 8]   # 它自己的苗圃同时最多几块，多了先挤掉最旧的（12-07 协调人审片：25 秒后铺满、没路走；花墓自己结算、不在表里）
 const RAMP_TRI := 4   # 三幕每几次普通闪现接一次三重闪现
 const RAMP_DMG := [1.0, 1.0, 1.2]   # 一到三幕的伤害倍率；回荡段是原作的 +50%（echo_dmg_k）。三幕最重的闪现落击 20% → 24%，仍在单发 20–35% 里
-
-
-func _ramp() -> float:
-	return Bal.v("boss/cresson_ramp", 0.0)
 
 
 ## 第几段：0 / 1 / 2 = 一到三幕，3 = 回荡段
@@ -55,27 +47,21 @@ func _stage(e: Dictionary) -> int:
 	return 3 if e.get("echo", false) else clampi(act_i(e), 0, 2)
 
 
-## 开了逐段加难：余波按段给（× 旋钮）；没开照旧读 boss/spill_x_cresson
+## 余波颗数按段给，再乘 boss/spill_x_cresson（只有它缺省 1，别的 Boss 缺省 0）
 func spill_x(e: Dictionary) -> float:
-	var k: float = _ramp()
-	return k * float(RAMP_SPILL[_stage(e)]) if k > 0.0 else super(e)
+	return Bal.v("boss/spill_x_cresson", 1.0) * float(RAMP_SPILL[_stage(e)])
 
 
-## ---- 照原作改的画面（旋钮 boss/cresson_canon，缺省关，docs/448 §12；themes/sami/mech/cresson_canon.gd 画）：这里只点名身体动作，判定、时间都不动
-func _canon() -> bool:
-	return Bal.v("boss/cresson_canon", 0.0) > 0.0
-
-
+## ---- 画面照原作（docs/448 §12，themes/sami/mech/cresson_canon.gd 画）：这里只点名身体动作，判定、时间都不动
 ## 一次放完的动作：close 收进眼里 / open 撑开 / down 倒下 / rise 复起
 func _act(e: Dictionary, a: String) -> void:
-	if _canon():
-		e["vis_act"] = a
-		e["vis_t0"] = g.t
+	e["vis_act"] = a
+	e["vis_t0"] = g.t
 
 
 ## 收拢再撑开，rel 秒后撑开；赶得上起跳就不做（身子要先合上）
 func _pulse(e: Dictionary, rel: float, x := {}) -> void:
-	if _canon() and float(e.blink_t) - 0.9 - g.t > rel + 0.2:
+	if float(e.get("blink_t", 0.0)) - 0.9 - g.t > rel + 0.2:
 		pose(e, rel, "pulse", x)
 
 
@@ -83,7 +69,7 @@ func _nursery(e: Dictionary, p: Vector2, r: float, life: float) -> void:
 	var km = kingdoms()
 	if km != null:
 		var mine: Array = km.list.filter(func(k): return k.kind == "nursery" and int(k.owner_id) == int(e.id) and not k.has("b"))   # 裂隙留的苗圃带（带 b）不占名额
-		while mine.size() >= (int(RAMP_NURSERY[_stage(e)]) if _ramp() > 0.0 else NURSERY_MAX):
+		while mine.size() >= int(RAMP_NURSERY[_stage(e)]):
 			km._remove(mine.pop_front(), false)
 		var nk: Dictionary = km.add(p, r, "nursery", e, life)
 		nk.dps = 0.03
@@ -98,9 +84,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		var dd: Dictionary = D.ENEMIES[e.type]
 		e["phys_taken"] = Bal.v("boss/" + str(e.type) + "_phys_taken", float(dd.get("phys_taken", 1.0)))
 		e["arts_taken"] = Bal.v("boss/" + str(e.type) + "_arts_taken", float(dd.get("arts_taken", 1.0)))
-		if _canon():
-			e["fr_want"] = true   # world 记下画的是哪一格，眼和金带照着放
-			e["no_glow"] = true   # 眼自己会亮，不再另点暖色光点
+		e["fr_want"] = true   # world 记下画的是哪一格，眼和金带照着放
+		e["no_glow"] = true   # 眼自己会亮，不再另点暖色光点
 		e["cps"] = []
 		for k in 6:
 			e.cps.append(c + Vector2.from_angle(TAU * k / 6.0) * CP_R)
@@ -122,10 +107,10 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_tick_devs(e)
 	_tick_spill(e)
 	# 空中不出招；错拍：只在两次跳点之间的「半拍」窗口出招（11-30，docs/393 §15.7）
-	if _ramp() > 0.0 and not e.get("echo", false) and not e.get("coma", false):
+	if not e.get("echo", false) and not e.get("coma", false):
 		e.dmg_k = float(RAMP_DMG[clampi(act_i(e), 0, 2)])
 	if not e.has("jump") and _offbeat(e):
-		if _ramp() > 0.0 and e.has("tri_q") and not e.get("echo", false):
+		if e.has("tri_q") and not e.get("echo", false):
 			e["only_mv"] = "双击"   # 三幕的三重闪现途中只出双击
 		pick(e, ready, dir, dist)
 		e.erase("only_mv")
@@ -134,19 +119,15 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 
 
 ## ---- 错拍（11-30 角色节奏「虚空」：主拍 = 闪现落地，招式只落在两次落地之间的半拍上，再由回荡 0.8 秒后重放 → 主拍 / 半拍 / 回声三层错开）。
-## 窗口：离下一次落地还剩 gap × (0.35–0.75) 的那一段；回荡段（echo）不限。本作拟，取「无垠回荡」之名
+## 窗口：离下一次落地还剩 gap × (0.35–0.75) 的那一段（二、三幕放宽到 0.9，每次闪现之间多出一招）；回荡段（echo）不限。本作拟，取「无垠回荡」之名
 func _offbeat(e: Dictionary) -> bool:
 	if e.get("echo", false):
 		return true
 	var gap: float = _gap(e)
 	var left: float = float(e.blink_t) - g.t
-	var top := 0.75
-	if _ramp() > 0.0:
-		if e.has("tri_q"):
-			return true   # 三幕的三重闪现途中只出双击（step 里限定），大招留给回荡段叠
-		if act_i(e) >= 1:
-			top = 0.9
-	return left >= gap * 0.35 and left <= gap * top
+	if e.has("tri_q"):
+		return true   # 三幕的三重闪现途中只出双击（step 里限定），大招留给回荡段叠
+	return left >= gap * 0.35 and left <= gap * (0.9 if act_i(e) >= 1 else 0.75)
 
 
 ## ---- 压力层「星屑」（不算招）：离队长最近的 3 块它的苗圃，每 1.6 秒（三幕 1.2）各冒 2 枚星屑，慢慢飘向队长当时的位置（90 px/秒，飞 3 秒），
@@ -170,7 +151,7 @@ func _stardust(e: Dictionary) -> void:
 		var kp: Vector2 = k.pos
 		var a: float = (g.ppos - kp).angle()
 		for sd in fan_k([-0.2, 0.2], cnt_k(e, 2)):   # 12-07：每块 3 → 2 枚（一对对飘出）
-			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 0, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑"}.merged({"bshape": "star4", "bR": 7.0} if _canon() else {}))   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend；用户 12-22 定：背景弹用小档（1 → 0），圆珠，和花瓣余波的米粒分开
+			shot(e, kp + Vector2.from_angle(a + sd) * minf(float(k.r), 50.0), a + sd, 90.0, 0, 0.035, {"life": 3.0, "hold": 0.3, "turn": 0.25 if i % 2 == 0 else -0.25, "turn_until": 1.5, "no_extend": true, "lay": "星屑", "bshape": "star4", "bR": 7.0})   # 12-07：飞 4 → 3 秒；12-22 §19 #4 no_extend；用户 12-22 定：背景弹用小档（1 → 0），圆珠，和花瓣余波的米粒分开
 		i += 1
 
 
@@ -182,7 +163,7 @@ func _tick_jump(e: Dictionary) -> void:
 		e.land_warned = true
 		var to: Vector2 = e.cps[int(e.next_cp)]
 		var pct: float = 0.12 if act_i(e) == 0 and not e.get("echo", false) else 0.20
-		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击"}.merged({"pose": false} if _canon() else {}))   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
+		w_circle(e, to, LAND_R, 2.7, pct, "闪现落击" if act_i(e) >= 1 else "", {"lock": false, "mv": "闪现落击" if act_i(e) >= 1 else "落击", "pose": false})   # 三跳的三个落点圈（带轻震）由 _triple_go 一起画，这里只画普通落击
 	if not e.has("jump") and g.t >= float(e.blink_t) - 0.9:
 		e["jump"] = {"from": e.pos, "to": e.cps[int(e.next_cp)], "t0": g.t}
 		_act(e, "close")
@@ -218,7 +199,7 @@ func _land(e: Dictionary) -> void:
 		var tri_end: bool = e.has("tri_q")
 		if tri_end:
 			e["tri_end"] = true   # 三跳的第 3 次落地：余波多开一层（下面 _land_spill 读完就清）
-			if _ramp() > 0.0 and not e.get("echo", false):   # 三幕：三次落定后先出剪枝（选招按最久没用的先出，记成从没用过、冷却清掉）
+			if not e.get("echo", false):   # 三幕：三次落定后先出剪枝（选招按最久没用的先出，记成从没用过、冷却清掉）
 				e.get("cds", {}).erase("剪枝")
 				e.get("used_t", {})["剪枝"] = -9.0
 		e.erase("tri_q")   # 三跳用完就清（原来空数组留着，之后每次落地圈都带三跳的轻震）
@@ -227,7 +208,7 @@ func _land(e: Dictionary) -> void:
 			e.echo_n = int(e.get("echo_n", 0)) + 1
 			if int(e.echo_n) >= 2:
 				_tri_go(e)   # 12-22 docs/448 B11：回荡段「2 普 1 三」
-		elif _ramp() > 0.0 and act_i(e) >= 2 and not tri_end:
+		elif act_i(e) >= 2 and not tri_end:
 			e.echo_n = int(e.get("echo_n", 0)) + 1
 			if int(e.echo_n) >= RAMP_TRI or not e.has("tri_in"):
 				e["tri_in"] = true
@@ -626,10 +607,7 @@ func moves(e: Dictionary) -> Array:
 	if e.get("echo", false):
 		# 12-03 §16.7：播种·终并进播种·环（落点招只留播种 / 播种·环两招）
 		# 12-22 docs/448 B11：三跳不进招式表，按「2 普 1 三」由 _land / on_revive 直接起（_tri_go）
-		var em: Array = [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double]]
-		if _ramp() > 0.0:
-			em.append(["维度回荡", 12.0, 0.0, 9999.0, _dim_echo])
-		return em
+		return [["播种·环", 10.0, 0.0, 9999.0, _sow_ring], ["双击", 4.0, 0.0, 9999.0, _double], ["维度回荡", 12.0, 0.0, 9999.0, _dim_echo]]
 	match act_i(e):
 		0:
 			return [["回荡", 9.0, 0.0, 9999.0, _echo_ring], ["播种", 8.0, 0.0, 9999.0, _sow],   # 11-28 删萌发
@@ -638,9 +616,8 @@ func moves(e: Dictionary) -> Array:
 			return [["无之花", 10.0, 0.0, 9999.0, _flower], ["裂隙", 8.0, 0.0, 9999.0, _rift], ["剪枝", 8.0, 0.0, 9999.0, _scissor],
 				["播种", 8.0, 0.0, 9999.0, _sow]]   # 12-03 §16.7：回荡·双击删（直线第 3 招），播种补进二幕
 	var m3: Array = [["阖眼", 13.0, 0.0, 9999.0, _close_eye], ["播种·环", 12.0, 0.0, 9999.0, _sow_ring],   # 11-28 删花雨
-		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double]]   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
-	if _ramp() > 0.0:
-		m3.append(["剪枝", 8.0, 0.0, 9999.0, _scissor])
+		["维度回荡", 10.0, 0.0, 9999.0, _dim_echo], ["双击", 4.0, 0.0, 9999.0, _double],   # 12-03 §16.7：眼中之园删（落点第 3 招），双击补进三幕
+		["剪枝", 8.0, 0.0, 9999.0, _scissor]]   # 12-24：接在三重闪现后面
 	return m3 if not e.has("only_mv") else m3.filter(func(m): return m[0] == e.only_mv)
 
 
@@ -883,8 +860,7 @@ func _tick_implode(e: Dictionary) -> void:
 func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var tgt: Vector2 = g.ppos + g.pvel.limit_length(150.0) * 0.3
 	_rift_to(e, tgt, true)
-	if _ramp() > 0.0:
-		_rift_to(e, _rift_second(e, tgt), false)
+	_rift_to(e, _rift_second(e, tgt), false)
 	return 1.3
 
 
@@ -892,7 +868,7 @@ func _rift(e: Dictionary, _dir: Vector2, _d: float) -> float:
 func _rift_to(e: Dictionary, tgt: Vector2, main: bool) -> void:
 	var d: Vector2 = tgt - e.pos
 	var n := 5
-	var amp: float = 60.0 if _ramp() <= 0.0 else clampf(d.length() * 0.15, 15.0, 60.0)   # 队长贴得近时折幅收窄：两道都从脚下裂出去，不缠成一团
+	var amp: float = clampf(d.length() * 0.15, 15.0, 60.0)   # 队长贴得近时折幅收窄：两道都从脚下裂出去，不缠成一团
 	var prev: Vector2 = e.pos
 	for k in n:
 		var q: Vector2 = e.pos + d * float(k + 1) / float(n) + d.orthogonal().normalized() * (amp if k % 2 == 0 else -amp) * (0.0 if k == n - 1 else 1.0)
@@ -942,7 +918,7 @@ func _rift_spill(e: Dictionary, ww: Dictionary, k: int) -> void:
 
 
 ## 苗圃带：沿结算的裂线铺 a→b 的条带苗圃（半宽 RIFT_HW、RIFT_LIFE 秒、3%/秒，同苗圃口径）。走 add_strip：
-## 不占国度名额、不算 NURSERY_MAX，也不当星屑 / 花瓣风 / 内爆 / 阖眼 / 合并的源（这些都按「不带 b」筛）
+## 不占国度名额、不算 RAMP_NURSERY，也不当星屑 / 花瓣风 / 内爆 / 阖眼 / 合并的源（这些都按「不带 b」筛）
 func _rift_strip(e: Dictionary, ww: Dictionary) -> void:
 	var km = kingdoms()
 	if km == null:
@@ -1255,7 +1231,7 @@ func _triple_go(e: Dictionary) -> float:
 	e.move_name = "三跳"
 	e.move_t = g.t
 	for k in 3:
-		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "seq_show": _ramp() > 0.0 and not _canon(), "shake": 2.5, "cres_land": true}.merged({"pose": false} if _canon() else {}))   # 结算轻震（docs/429 第 6 项 C2）
+		w_circle(e, e.cps[int(q[k])], TRI_R, lead + 1.9 * k, 0.15, "三跳" if k == 0 else "", {"lock": false, "mv": "三跳", "seq_no": k + 1, "shake": 2.5, "cres_land": true, "pose": false})   # 结算轻震（docs/429 第 6 项 C2）
 	return 0.5
 
 

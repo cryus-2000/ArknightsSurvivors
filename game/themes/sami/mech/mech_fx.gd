@@ -49,7 +49,7 @@ var g: Game
 
 var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
 
-var ccanon   # 克雷松照原作改的画面（themes/sami/mech/cresson_canon.gd，docs/448 §12；旋钮 boss/cresson_canon）
+var ccanon   # 克雷松的画面（themes/sami/mech/cresson_canon.gd，docs/448 §12）
 
 var wcanon   # 「萨米的意志」的画面（themes/sami/mech/will_canon.gd，docs/448 §11）
 
@@ -726,8 +726,7 @@ func _bb_on() -> bool:
 				w.bbv2.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 		if canon.on():
 			w.bbv2.add_shapes("lion", [["dial", 7.5]])
-		if ccanon.on():
-			w.bbv2.add_shapes("cresson", [["star4", 7.0]])
+		w.bbv2.add_shapes("cresson", [["star4", 7.0]])
 	return w.bbv2.on()
 
 
@@ -2440,15 +2439,9 @@ func kingdom_draw(km) -> void:
 			_tl("layer", "%s %s r=%d" % [str(k.get("owner_type", "")), str(k.kind), int(float(k.r))])
 		if k.kind == "nursery":
 			if k.has("b"):
-				if ccanon.on():
-					ccanon.strip(self, g.world, k, g.t)
-					continue
-				_void_strip_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃带（12-22 docs/448 C2：克雷松裂隙裂过的地方留 3 秒）
+				ccanon.strip(self, g.world, k, g.t)   # 苗圃带（12-22 docs/448 C2：克雷松裂隙裂过的地方留 3 秒）
 			else:
-				if ccanon.on():
-					ccanon.nursery(self, g.wcv, g.world, k, g.t, g.combat.GROUND_Y)
-					continue
-				_void_draw(g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
+				ccanon.nursery(self, g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
 	if pf: g.prof_add(_pk("fx_kingdom"), t0)
 
 const KC_W := 32.0          # 国度格（判定无关，只是铺设单位）
@@ -3578,8 +3571,8 @@ func _flake(p: Vector2, v: Vector2) -> void:
 		flakes.pop_front()
 	flakes.append([p, v, g.t, rng.randf_range(0.6, 1.0), rng.randf_range(4.0, 7.0), rng.randf_range(-9.0, 9.0), rng.randi() % 3])
 
-## 克雷松【稳定场】（方向 B 锚桩光柱）：稳定设施 = 暗石板锚桩 + 淡紫晶尖；充能时一根光柱从桩上长高；
-## 场开着时圈边 6 根锚桩各立一根光柱，柱间升起淡紫光尘帘（不画细环）
+## 克雷松【稳定场】：设施是金属塔（cresson_canon._devs / _pillars），这里留光柱和场地纹理；
+## 场开着时圈边 6 根光柱，柱间一层淡紫光带（不画细环）
 var cres_list := {}
 
 
@@ -3600,54 +3593,9 @@ func _pillar(cv, base: Vector2, h: float, wd: float, al: float) -> void:
 		PackedColorArray([Color(LIL[4], al), Color(LIL[4], al), Color(LIL[4], 0.0), Color(LIL[4], 0.0)]))
 
 
-## 锚桩轮廓（金色描边用）：s = 缩放
-func _anchor_shape(p: Vector2, s: float) -> PackedVector2Array:
-	return PackedVector2Array([p + Vector2(-22, 4) * s, p + Vector2(-20, -6) * s, p + Vector2(-9, -9) * s, p + Vector2(-8, -38) * s, p + Vector2(-14, -48) * s, p + Vector2(0, -66) * s,
-		p + Vector2(14, -48) * s, p + Vector2(8, -38) * s, p + Vector2(9, -9) * s, p + Vector2(20, -6) * s, p + Vector2(22, 4) * s])
-
-
-## 克雷松锚桩（协调人 11-25 退回：别像散落的子弹，要做成「设施」）：暗石底座（八角台） + 两面明暗的石柱 + 顶上淡紫晶尖，
-## 和停驻点 / 银凇同一档体量（高约 60）；lit 0 = 熄（晶尖暗紫）→ 1 = 亮（晶尖淡紫白 + 柱身紫纹）
-## 稳定设施晶簇花苞（用户 11-26：锚桩像子弹 → 晶体 / 花苞形，样板 v3）：贴图 34×44，原点在底座；熄 = 压暗
-func _bud(w, p: Vector2, lit: float, s := 1.0, gold := false) -> void:
-	w.tb_flush()
-	var tx: ImageTexture = bul.bud()
-	var sz2 := Vector2(34, 44) * PX * s
-	if gold:
-		# 金色描边 + 心跳（docs/142b §1 第 2 条）：同一张贴图染金、按心跳放大一圈垫在下面，轮廓跟花苞走
-		var hb: float = _beat(g.t)
-		var gs: Vector2 = sz2 * (1.1 + 0.06 * hb)
-		g.wcv.draw_texture_rect(bul.bud_sil(), Rect2(_snap(p - Vector2(gs.x * 0.5, gs.y - 6.0 * s * 1.1)), gs), false, Color(GOLD.r * (1.0 + 0.3 * hb), GOLD.g * (1.0 + 0.3 * hb), GOLD.b * (1.0 + 0.2 * hb)))
-	var c: Color = Color(0.55, 0.52, 0.62).lerp(Color.WHITE, clampf(lit, 0.0, 1.0))
-	g.wcv.draw_texture_rect(tx, Rect2(_snap(p - Vector2(sz2.x * 0.5, sz2.y - 6.0 * s)), sz2), false, c)
-
-
-func _anchor(w, p: Vector2, lit: float, s := 1.0) -> void:
-	w.tb_poly(_anchor_shape(p, s * 1.06), OLC)
-	w.tb_poly(PackedVector2Array([p + Vector2(-20, 3) * s, p + Vector2(-18, -6) * s, p + Vector2(18, -6) * s, p + Vector2(20, 3) * s]), Color(0.14, 0.15, 0.2))
-	w.tb_poly(PackedVector2Array([p + Vector2(-18, -6) * s, p + Vector2(-10, -9) * s, p + Vector2(10, -9) * s, p + Vector2(18, -6) * s]), Color(0.3, 0.33, 0.42))
-	w.tb_poly(PackedVector2Array([p + Vector2(-8, -7) * s, p + Vector2(-7, -36) * s, p + Vector2(0, -38) * s, p + Vector2(0, -7) * s]), Color(0.36, 0.4, 0.5))
-	w.tb_poly(PackedVector2Array([p + Vector2(0, -7) * s, p + Vector2(0, -38) * s, p + Vector2(7, -36) * s, p + Vector2(8, -7) * s]), Color(0.17, 0.19, 0.26))
-	if lit > 0.0:
-		w.tb_line(_snap(p + Vector2(-3, -12) * s), _snap(p + Vector2(-3, -32) * s), LIL[2].lerp(LIL[3], lit), 2.0)
-	var c0: Color = LIL[1].lerp(LIL[3], lit)
-	var c1: Color = LIL[0].lerp(LIL[4], lit)
-	w.tb_poly(PackedVector2Array([p + Vector2(0, -36) * s, p + Vector2(-6, -38) * s, p + Vector2(-12, -48) * s, p + Vector2(0, -64) * s]), c1)
-	w.tb_poly(PackedVector2Array([p + Vector2(0, -36) * s, p + Vector2(0, -64) * s, p + Vector2(12, -48) * s, p + Vector2(6, -38) * s]), c0)
-	if lit > 0.5:
-		w.tb_line(_snap(p + Vector2(-3, -42) * s), _snap(p + Vector2(-1, -54) * s), Color(1, 1, 1), 2.0)
-
-
 func _cres_ring(c: Vector2, k: int, gy: float) -> Vector2:
 	var aa: float = TAU * float(k) / 6.0 + 0.3
 	return c + Vector2(cos(aa), sin(aa) * gy) * 170.0
-
-
-## 起光：锚桩脚下一圈淡紫光尘往外翻 + 往上溅白紫火花
-func _cres_flash(p: Vector2) -> void:
-	sparks(p + Vector2(0, -40), -PI * 0.5, 0.9, 8, 260.0, [Color(1, 1, 1), LIL[4], LIL[3], LIL[2]], true, 0.4)
-	for i in 3:
-		puffs.append([p + Vector2(rng.randf_range(-10, 10), 0), Vector2(rng.randf_range(-40, 40), -rng.randf_range(5, 20)), g.t, 0.7, 30.0, 60.0, i, 0.7, 2])
 
 
 ## 克雷松稳定场开着时的地面（142b §1 第 2 条「低亮度纹理 = 场地」）：圈内铺满淡紫雾纹（低亮度、低对比），
@@ -3726,48 +3674,10 @@ func _final_front(w, cv, now: float) -> void:
 		w.tb_poly(pts, TEALC[2 + int(fl[6]) % 3] if sq > 0.5 else TEALC[1])
 	flakes = keep
 	w.tb_flush()
-	# 克雷松锚桩 / 光柱 / 光尘帘
-	for id in cres_list.keys():
+	for id in cres_list.keys():   # 设施画成金属塔（cresson_canon._devs / _pillars），这里只清掉走了的
 		var it: Array = cres_list[id]
-		var e: Dictionary = it[0]
-		if e.dead or absf(now - float(it[1])) > 0.2:
+		if it[0].dead or absf(now - float(it[1])) > 0.2:
 			cres_list.erase(id)
-			continue
-		if ccanon.on():
-			continue   # 设施照原作画成金属塔（cresson_canon._devs / _pillars）
-		var gy: float = g.combat.GROUND_Y
-		for d in e.get("devs", []):
-			var ready: bool = now >= float(d.cd)
-			var on: bool = float(d.field) > now
-			if on and float(d.get("fx_t0", -1.0)) < 0.0:
-				d["fx_t0"] = now   # docs/429 第 5 项：开场火花 + 光尘（_cres_flash）删掉，稳定场 = 花苞 + 光柱 + 场地纹理
-			elif not on:
-				d["fx_t0"] = -1.0
-			if ready and not on and float(d.charge) < 0.0:
-				d["fx_gold"] = true   # 能启动：花苞轮廓金色描边 + 心跳（_bud 里按贴图本身放大垫底）
-			var lit: float = 1.0 if (ready or on) else 0.0
-			if float(d.charge) > 0.0:
-				lit = clampf(1.0 - (float(d.charge) - now), 0.3, 1.0)
-			_bud(w, d.pos, lit, 1.0, d.get("fx_gold", false))
-			d["fx_gold"] = false
-			if float(d.charge) > 0.0:
-				# 充能 1 秒：晶尖上方一道光柱慢慢往上长、越来越粗
-				var ck: float = clampf(1.0 - (float(d.charge) - now), 0.0, 1.0)
-				_pillar(cv, d.pos + Vector2(0, -80), 260.0 * ck * ck, 14.0 + 26.0 * ck, 0.5 + 0.5 * ck)   # 充能吸入粒删掉（docs/429 第 5 项）
-			if on:
-				var left: float = float(d.field) - now
-				var al: float = clampf(left / 0.5, 0.0, 1.0)
-				var up: float = clampf((now - float(d.fx_t0)) / 0.35, 0.0, 1.0)
-				up = 1.0 - (1.0 - up) * (1.0 - up)
-				_pillar(cv, d.pos + Vector2(0, -80), 260.0 * up, 40.0, al * (0.85 + 0.15 * sin(now * 9.0)))
-				for k in 6:
-					var ap: Vector2 = _cres_ring(d.pos, k, gy)
-					var uk: float = clampf((now - float(d.fx_t0) - 0.05 * float(k)) / 0.35, 0.0, 1.0)
-					uk = 1.0 - (1.0 - uk) * (1.0 - uk)
-					_bud(w, ap, al, 0.8)
-					_pillar(cv, ap + Vector2(0, -64), (170.0 + 14.0 * sin(now * 5.0 + float(k))) * uk, 28.0, al * 0.9)
-				# docs/429 第 5 项：锚桩冒的烟、场内上飘紫粒删掉
-		w.tb_flush()
 
 ## ==== 结局 Boss 有体积的预警（协调人 11-25 退回：和利刃同一套——裂缝 / 渗雾 / 实物先冒头，各按自己的元素）
 const SANDC := [Color(0.24, 0.16, 0.08), Color(0.45, 0.33, 0.2), Color(0.66, 0.53, 0.37), Color(0.82, 0.7, 0.52)]
@@ -3820,20 +3730,6 @@ func _gash(w, q: Vector2, ang: float, L: float) -> void:
 	w.tb_line(_snap(a.lerp(b, 0.2) - n * 3.0), _snap(b.lerp(a, 0.2) - n * 3.0), TEALC[4], 2.0)
 
 
-## 花瓣（克雷松）：根在 q、尖朝 ang，长 L
-func _petal(w, q: Vector2, ang: float, L: float) -> void:
-	if L < 2.0:
-		return
-	var d := Vector2.from_angle(ang)
-	var n := d.orthogonal()
-	var wd: float = L * 0.38
-	var pts := PackedVector2Array([q, q + d * L * 0.4 + n * wd, q + d * L, q + d * L * 0.4 - n * wd])
-	var big := PackedVector2Array([q - d * 2.0, q + d * L * 0.4 + n * (wd + 2.5), q + d * (L + 3.0), q + d * L * 0.4 - n * (wd + 2.5)])
-	w.tb_poly(big, LIL[0])
-	w.tb_poly(pts, LIL[2])
-	w.tb_poly(PackedVector2Array([q + d * 2.0, q + d * L * 0.45 + n * wd * 0.45, q + d * (L - 3.0)]), LIL[3])
-
-
 ## 暗花瓣（克雷松场地花纹）：贴地压扁、暗紫半透（低亮度纹理，不平涂高亮），中间一道稍亮的叶脉
 func _petal_dim(w, q: Vector2, ang: float, L: float, gy: float, al: float) -> void:
 	if L < 4.0:
@@ -3844,30 +3740,6 @@ func _petal_dim(w, q: Vector2, ang: float, L: float, gy: float, al: float) -> vo
 	w.tb_poly(PackedVector2Array([q, q + d * L * 0.45 + n * wd, q + d * L, q + d * L * 0.45 - n * wd]), Color(0.22, 0.12, 0.32, al))
 	w.tb_poly(PackedVector2Array([q + d * L * 0.1, q + d * L * 0.45 + n * wd * 0.55, q + d * L * 0.9, q + d * L * 0.45 - n * wd * 0.55]), Color(0.36, 0.22, 0.5, al))
 	w.tb_line(q + d * L * 0.12, q + d * L * 0.85, Color(0.55, 0.4, 0.72, al), 3.0)   # 叶脉：两端别吸附，也别用 2：斜着的两条长边会吸到一处，一个像素都不剩
-
-
-## 眼纹（克雷松）：杏仁形眼眶 + 虹膜 + 瞳孔，open 0–1 = 睁开程度
-func _eye(w, c: Vector2, rw: float, open: float) -> void:
-	var rh: float = rw * 0.42 * open
-	if rh < 1.5:
-		w.tb_line(_snap(c - Vector2(rw, 0)), _snap(c + Vector2(rw, 0)), LIL[0], 4.0)
-		return
-	var up := PackedVector2Array()
-	for i in 13:
-		var u: float = float(i) / 12.0
-		up.append(c + Vector2(lerpf(-rw, rw, u), -sin(u * PI) * rh))
-	for i in range(11, 0, -1):
-		var u2: float = float(i) / 12.0
-		up.append(c + Vector2(lerpf(-rw, rw, u2), sin(u2 * PI) * rh))
-	var big := PackedVector2Array()
-	for q in up:
-		big.append(c + (q - c) * Vector2(1.08, 1.25))
-	w.tb_poly(big, LIL[0])
-	w.tb_poly(up, LIL[3])
-	var ir: float = minf(rh * 0.95, rw * 0.36)
-	w.tb_circle(c, ir, LIL[1], 1.0, 14)
-	w.tb_circle(c, ir * 0.45, Color(0.08, 0.02, 0.14), 1.0, 10)
-	w.tb_quad(_snap(c + Vector2(-ir * 0.5, -ir * 0.6)), _snap(c + Vector2(-ir * 0.2, -ir * 0.6)), _snap(c + Vector2(-ir * 0.2, -ir * 0.3)), _snap(c + Vector2(-ir * 0.5, -ir * 0.3)), LIL[4])
 
 
 ## 沙丘 / 沙陷（哈兰）：一团沙丘（暗底 + 亮顶）
@@ -3904,7 +3776,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if str(t.get("fx", "")) == "echo_core":
 		_safe_patch(w, cv, t, k, sd)   # 12-03 协调人：回荡安全点不画同心双圈 → 亮的不规则雪斑
 		return
-	if ot == "cresson" and ccanon.on() and ccanon.rift(self, w, t, k):
+	if ot == "cresson" and ccanon.rift(self, w, t, k):
 		return   # 裂隙：几段折线连成一条画，不一段一个框
 	# 12-03 协调人：意志 / 木裂 / 克雷松 / 双王按利刃那套统一预警打底（各自专属色，WPAL），原元素画面（冰带 / 刻痕 / 裂隙 / 沙雾）盖在上面
 	if float(t.get("dmg", 0.0)) > 0.0 and WPAL_OF.has(ot):
@@ -3917,7 +3789,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 			"cone":
 				_area_warn(w, cv, t, "cone", k, sd, g.t)
 		wpal = 0
-	if ot == "cresson" and ccanon.on() and ccanon.warn(self, w, t, k, sd):
+	if ot == "cresson" and ccanon.warn(self, w, t, k, sd):
 		return
 	var gy: float = g.combat.GROUND_Y
 	var c: Vector2 = t.pos
@@ -4000,7 +3872,7 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 				_fin_tex()
 				_band_tex(cv, gold_band if ot == "lion" else _kband(), c, c + Vector2.from_angle(float(t.ang)) * (r3 - 8.0) * k, 14.0, 0.75)
 			if ot == "cresson":
-				# 11-28 无之花：扇区里地面从中心往外发裂（结算后整片被吃成洞，cres_petal_void），不画半透明花瓣
+				# 不伤人的扇区（花圃蔓生的起手）：地面从中心往外发裂。无之花伤人，画在 cresson_canon.warn
 				for i in 3:
 					_crack_col(w, c, lerpf(a0 + 0.05, a1 - 0.05, float(i) / 2.0), r3 * 0.95, clampf(k * 1.2, 0.0, 1.0), sd + i * 11, Color(0.5, 0.38, 0.7), A1_SH, 4.0)
 				return
@@ -4441,7 +4313,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		_vine_wburst(t)
 		return
 	if ot == "cresson" and t.shape == "line":
-		cres_rift(t, not (ccanon.on() and t.get("cr_b", false)))   # 双击 / 裂隙：空间被切开
+		cres_rift(t, not t.get("cr_b", false))   # 双击 / 裂隙：空间被切开
 		return
 	if ot == "cresson" and t.shape == "cone":
 		cres_petal_void(c, float(t.ang), float(t.half), float(t.r))   # 无之花：扇区被吃成洞
@@ -5052,10 +4924,7 @@ func _fin_ground(w, cv, now: float) -> void:
 	_cimp_ground(cv, w, now)
 	for it in cres_list.values():
 		if not it[0].dead:
-			if ccanon.on():
-				ccanon.rings(self, w, it[0], now)
-				continue
-			_band_draw(w, cv, it[0], now, g.combat.GROUND_Y)   # 苗圃环（回荡新判定）
+			ccanon.rings(self, w, it[0], now)   # 回荡的石环
 	_cvoids_draw(w, cv, now, g.combat.GROUND_Y)
 	_vine_ground(w, cv, now)
 	_crifts_draw(w, cv, now)
@@ -5110,14 +4979,6 @@ func _fin_ground(w, cv, now: float) -> void:
 					for q4 in mk.pts:
 						for k in 3:
 							_petal_dim(w, (q4[0] as Vector2) + Vector2(cos(float(q4[1]) + 2.1 * k), sin(float(q4[1]) + 2.1 * k) * gy) * 5.0, float(q4[1]) + 2.1 * float(k), (26.0 if k == 0 else 18.0) * mu, gy, 0.75 * mf)
-				var tb = e.get("tomb")
-				if tb is Dictionary and not ccanon.on():
-					# 花墓：r180 一片淡紫花海（低亮度），中间巨花另画在顶层
-					for i in 7:
-						var an: float = float(i) * 2.399 + now * 0.1
-						var qn: Vector2 = tb.pos + (Vector2.ZERO if i == 0 else Vector2(cos(an), sin(an) * gy) * 100.0)
-						var sz: float = 150.0 if i == 0 else 110.0
-						cv.draw_texture_rect(lil_puff[i % 3], Rect2(_snap(qn - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, 0.35))
 			"khan":
 				var cc = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
 				var rv2 = cc.get("river", {}) if cc is Dictionary else {}
@@ -5152,8 +5013,6 @@ func _fin_ground(w, cv, now: float) -> void:
 
 ## 克雷松的眼、金带、竖缝、无根花、设施（themes/sami/mech/cresson_canon.gd），三层同下
 func _cres_canon(w, now: float, layer: int) -> void:
-	if not ccanon.on():
-		return
 	var e := {}
 	for id in fin_list:
 		var x: Dictionary = fin_list[id][0]
@@ -5264,45 +5123,6 @@ func _fin_front(w, cv, now: float) -> void:
 						var q4: Vector2 = e.pos + Vector2(cos(aa2) * 26.0, -70.0 + sin(aa2) * 8.0)
 						w.tb_poly(PackedVector2Array([q4 + Vector2(0, -10), q4 + Vector2(5, 0), q4 + Vector2(0, 6), q4 + Vector2(-5, 0)]), OLC)
 						w.tb_poly(PackedVector2Array([q4 + Vector2(0, -8), q4 + Vector2(3, 0), q4 + Vector2(0, 4), q4 + Vector2(-3, 0)]), TEALC[4])
-			"cresson":
-				if ccanon.on():
-					continue   # 缝、触须、影子、花墓都在 cresson_canon 里
-				var j = e.get("jump")
-				if j is Dictionary:
-					var kj: float = (now - float(j.t0) - 0.4) / 0.5
-					# docs/429 第 5 项：起跳花粉、空中雾团删掉（闪现落击 = 晶刺 + 雪岩块 + 苗圃洞）
-					if kj >= 0.0 and kj <= 1.0:
-						var sh: float = 18.0 + 16.0 * kj
-						w.tb_flush()
-						cv.draw_set_transform(j.to, 0.0, Vector2(1.0, 0.4))
-						cv.draw_circle(Vector2.ZERO, sh, Color(0.12, 0.05, 0.2, 0.45))
-						cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				for f in e.get("flowers", []):
-					_flower(w, f.pos, 1.0, now, float(f.cd) - now)
-				var sc = e.get("scissor")
-				if sc is Dictionary and sc.has("half"):
-					for s in [-1.0, 1.0]:
-						var dsh := Vector2.from_angle(float(sc.a0) + s * float(sc.half))
-						var sdc: int = 4100 + int(s * 7.0)
-						w.tb_polygon(_rift_pts(sc.pivot, dsh, 640.0, 26.0, sdc), RIFT_EDGE)   # 11-28：剪刃 = 空间切开（原淡紫直光束）
-						w.tb_polygon(_rift_pts(sc.pivot, dsh, 640.0, 18.0, sdc), RIFT_IN)
-						if rng.randf() < 0.5:
-							_add(sc.pivot + dsh * rng.randf_range(40.0, 640.0), Vector2(rng.randf_range(-40, 40), -rng.randf_range(20, 60)), 0.3, RIFT_EDGE, 4.0, 3, 0.0)
-					w.tb_circle(sc.pivot, 12.0, OLC, 1.0, 12)
-					w.tb_circle(sc.pivot, 9.0, LIL[3], 1.0, 12)
-					w.tb_circle(sc.pivot, 4.0, LIL[4], 1.0, 8)
-				var hx = e.get("hex")
-				if hx is Dictionary:
-					for r2 in hx.runners:
-						if r2.has("pos"):
-							for k in 3:
-								var aa3: float = now * 5.0 + TAU * float(k) / 3.0
-								_petal(w, r2.pos + Vector2(0, -12), aa3, 18.0)
-							if rng.randf() < 0.5:
-								_add(r2.pos + Vector2(0, -12), Vector2(rng.randf_range(-30, 30), -30), 0.5, LIL[3], 2.0, 0)
-				var tb = e.get("tomb")
-				if tb is Dictionary:
-					_flower(w, tb.pos, 2.4, now, float(tb.get("next", 0.0)) - now)
 			"khan":
 				# 西营马鬃旗（哈兰）与东营刻度石（路加）：双王营地的标志物
 				var sc0 = g.bai.boss(e.type)
@@ -5348,8 +5168,6 @@ func _fin_front(w, cv, now: float) -> void:
 	w.tb_flush()
 
 ## A1 雪地的几档颜色（docs/396 §14.1）
-const A1_OL := Color(0.173, 0.227, 0.298)     # 深冷描边 #2C3A4C（docs/396 §14.1）
-
 const A1_SH := Color(0.118, 0.204, 0.275)     # 接地影 / 裂缝深槽 #1E3446
 
 const A1_LIT := Color(0.902, 0.949, 0.973)    # 积雪受光 #E6F2F8
@@ -5400,33 +5218,15 @@ func _pillar_draw(p: Vector2, ang: float, ps: float, vis_k: float, ys := 1.0, ji
 
 
 ## ==== 克雷松「苗圃吞地」（11-28 用户：每只 Boss 一种主表现，概念图 fm_c3 / fm_c4）：苗圃 = 地面一块块被「无」吃掉，
-## 露出淡紫 270° 星空；边缘不规则崩塌、雪块往里飘落；稳定设施周围一圈地面保持完好（洞边绕开设施）。判定照旧（国度 nursery）
-const VOID_D := Color(0.07, 0.035, 0.13)     # 洞壁 / 最深处
-
-const VOID_M := Color(0.3, 0.2, 0.48)       # 星空暗处
-
-const VOID_L := Color(0.58, 0.46, 0.8)      # 星云
-
+## 露出淡紫星空；稳定设施周围一圈地面保持完好（洞边绕开设施）。判定照旧（国度 nursery）。画在 cresson_canon.gd，这里只留外形
 const VOID_RIM := Color(0.86, 0.62, 1.0)     # 洞边淡紫光
 
 const DEV_SAFE := 120.0                      # 设施周围保持完好的半径
 
-## 洞 v3（协调人 11-28 克雷松 v2 意见）：洞里不是黑——中等明度淡紫 270° 发光星空（仍比雪地暗），内沿一圈柔和淡紫辉光、星点更亮、
-## 地面投一圈淡紫光；外形是有机崩口（大弧线 + 小锯齿，48 点，不出长直边）；北侧远壁雪层四层、北雪唇受光、崩口挂雪块、雪块落进洞。
-## 同一套画法给：苗圃（_void_draw）、苗圃环沟（_band_draw）、无之花被吃掉的扇区（cvoids）。画面半径 = 判定 × 1.2，判定不动
-const WALL := [Color(0.81, 0.87, 0.92), Color(0.62, 0.69, 0.78), Color(0.44, 0.45, 0.6), Color(0.3, 0.24, 0.44)]
-
-const SKY := Color(0.36, 0.27, 0.56)       # 中等明度淡紫（比雪面 L≈68 暗一截，不黑）
-
-const SKY_IN := Color(0.27, 0.19, 0.45)    # 洞心略深，内沿辉光往里渐暗
-
-const SKY_GLOW := Color(0.66, 0.5, 0.92)   # 内沿淡紫辉光
-
-const NEB := Color(0.86, 0.74, 1.0)
-
+## 洞的画面半径 = 判定 × 1.2，判定不动
 const VIS_K := 1.2
 
-var cvoids: Array = []   # 无之花被吃掉的扇区 [外形点, 中心, 出生 t, 寿命, 种子]
+var cvoids: Array = []   # 无之花被吃掉的扇区 [花心, 朝向, 半角, 长, 出生 t, 种子]
 
 
 func _void_shape(k: Dictionary) -> void:
@@ -5484,159 +5284,6 @@ func _shrink(pts: PackedVector2Array, c: Vector2, k: float) -> PackedVector2Arra
 	return o
 
 
-func _clip_fill(w, a: PackedVector2Array, b: PackedVector2Array, col: Color) -> Array:
-	var res: Array = Geometry2D.intersect_polygons(a, b)
-	for poly in res:
-		if (poly as PackedVector2Array).size() >= 3:
-			w.tb_polygon(poly, col)
-	return res
-
-
-## 通用「被吃掉的地」：outer = 外形（世界坐标），c = 中心，R = 大致半径，D = 远壁可见厚度
-func _void_render(w, cv, outer: PackedVector2Array, c: Vector2, R: float, sd: int, now: float, gy: float, chunks := true) -> void:
-	if outer.size() < 3:
-		return
-	var D: float = clampf(R * 0.3, 8.0, 30.0)
-	var gt: Texture2D = _glow_tex()
-	var gsz := Vector2(R * 3.0, R * 3.0 * gy)
-	cv.draw_texture_rect(gt, Rect2(((c - gsz * 0.5) / PX).floor() * PX, gsz), false, Color(VOID_RIM.r, VOID_RIM.g, VOID_RIM.b, 0.32))   # 地面投一圈淡紫光
-	w.tb_polygon(_shift(outer, Vector2(2, 4)), Color(A1_BACK, 0.45))   # 南外沿冷影
-	w.tb_polygon(outer, WALL[0])
-	for i in range(1, 4):
-		_clip_fill(w, outer, _shift(outer, Vector2(0, D * float(i) / 4.0)), WALL[i])
-	var skies: Array = _clip_fill(w, outer, _shift(outer, Vector2(0, D)), SKY_GLOW)
-	w.tb_flush()
-	if skies.is_empty():
-		return
-	var sky: PackedVector2Array = skies[0]
-	var sc: Vector2 = c + Vector2(0, D * 0.6)
-	# 内沿辉光：星空先铺辉光色，往里两层缩小的多边形依次变成星空底色 / 洞心
-	_clip_fill(w, sky, _shrink(sky, sc, 0.86), SKY)
-	_clip_fill(w, sky, _shrink(sky, sc, 0.55), SKY_IN)
-	# 星云：1–2 段弯曲斜向月牙云（浓淡两层）
-	for ni in (2 if R > 80.0 else 1):
-		var a0: float = float((sd * 7 + ni * 131) % 628) / 100.0 + now * 0.05
-		var tilt: float = -0.5 + float((sd + ni * 3) % 10) / 10.0
-		var ln: float = R * 0.95
-		var th: float = R * 0.2
-		var o1 := PackedVector2Array()
-		var o2 := PackedVector2Array()
-		for j in 9:
-			var f: float = float(j) / 8.0
-			var x: float = (f - 0.5) * ln
-			var y: float = sin(f * PI * 1.2 + a0) * R * 0.2 + x * tilt * 0.4
-			var wdt: float = th * sin(PI * f) * (0.7 + 0.3 * sin(f * 9.0 + a0 * 3.0))
-			o1.append(sc + Vector2(x, y * gy - wdt))
-			o2.append(sc + Vector2(x, y * gy + wdt))
-		var cloud := PackedVector2Array(o1)
-		for j in range(8, -1, -1):
-			cloud.append(o2[j])
-		_clip_fill(w, sky, cloud, Color(NEB, 0.3))
-		_clip_fill(w, sky, _shrink(cloud, sc + Vector2(0, (cloud[4] - sc).y), 0.55), Color(NEB, 0.42))
-	w.tb_flush()
-	# 星点：按面积，三档大小，亮
-	var ns: int = int(clampf(R * R / 70.0, 16.0, 220.0))
-	for i in ns:
-		var hs: int = absi(hash(Vector2i(sd + 77, i)))
-		var q: Vector2 = sc + Vector2(float(hs % 200) / 100.0 - 1.0, (float((hs / 200) % 200) / 100.0 - 1.0) * gy) * R
-		if not Geometry2D.is_point_in_polygon(q, sky):
-			continue
-		var tw: float = 0.5 + 0.5 * sin(now * (3.0 + float(hs % 5)) + float(hs % 97))
-		var sz: int = [1, 1, 1, 2, 2, 3][hs % 6]
-		var col: Color = Color(1.0, 0.98, 1.0) if hs % 3 else Color(0.95, 0.85, 1.0)
-		col.a = 0.55 + 0.45 * tw
-		var qq: Vector2 = _snap(q)
-		if sz == 3 and tw > 0.55:
-			cv.draw_rect(Rect2(qq + Vector2(-4, 0), Vector2(10, 2)), col)
-			cv.draw_rect(Rect2(qq + Vector2(0, -4), Vector2(2, 10)), col)
-		else:
-			cv.draw_rect(Rect2(qq, Vector2(2 * sz, 2 * sz)), col)
-	# 北雪唇受光
-	var n: int = outer.size()
-	for i in n:
-		var a0p: Vector2 = outer[i]
-		var a1p: Vector2 = outer[(i + 1) % n]
-		if a0p.y < c.y + R * 0.1 * gy and a1p.y < c.y + R * 0.1 * gy and (a0p.x - c.x) * (a1p.x - c.x) > -R * R:
-			var nn: Vector2 = Vector2(0, -1)
-			w.tb_line(_snap(a0p + nn * 3.0), _snap(a1p + nn * 3.0), A1_LIT, 4.0)
-	if chunks:
-		for i in 5:
-			var hs2: int = absi(hash(Vector2i(sd + 5, i)))
-			var q2: Vector2 = outer[hs2 % n]
-			if q2.y > c.y:
-				continue
-			var s2: float = 5.0 + float(hs2 % 5)
-			var qd: Vector2 = q2 + (c - q2).normalized() * 3.0 + Vector2(sin(now * 7.0 + float(i)), 0)
-			w.tb_poly(PackedVector2Array([_snap(qd + Vector2(-s2 - 2, -2)), _snap(qd + Vector2(s2 + 2, -3)), _snap(qd + Vector2(s2, s2 * 0.7 + 2)), _snap(qd + Vector2(-s2, s2 * 0.6 + 2))]), A1_OL)
-			w.tb_poly(PackedVector2Array([_snap(qd + Vector2(-s2, 0)), _snap(qd + Vector2(s2, -1)), _snap(qd + Vector2(s2 - 1, s2 * 0.7)), _snap(qd + Vector2(-s2 + 1, s2 * 0.6))]), Color(0.69, 0.8, 0.86))
-			w.tb_line(_snap(qd + Vector2(-s2, 0)), _snap(qd + Vector2(s2, -1)), A1_LIT, 2.0)
-	w.tb_flush()
-	if rng.randf() < 0.25 * clampf(R / 60.0, 0.6, 3.0):
-		var q3: Vector2 = outer[rng.randi() % n]
-		if q3.y < c.y:
-			_add(q3, Vector2(rng.randf_range(-10, 10), rng.randf_range(30, 70)), rng.randf_range(0.5, 0.8), A1_LIT if rng.randf() < 0.6 else Color(0.69, 0.8, 0.86), rng.randf_range(6.0, 10.0), 3, 120.0)
-
-
-## 苗圃带（12-22 docs/448 C2）：克雷松裂隙裂过的地方留 3 秒苗圃（判定 = 线段 a→b 两侧半宽 r）。
-## 画法同苗圃（地面淡紫光 + 雪壁 + 淡紫星空 + 星点 + 北雪唇），外形是沿线段的长条：画面半宽 = 判定 × VIS_K、边缘起伏；
-## 裂口（_crifts_draw）合上时从中线张开（0.15–0.5 秒），最后 0.6 秒合拢。内两层沿同一中线收窄（长条往中心缩会两头变厚）
-func _void_strip_draw(cv, w, k: Dictionary, now: float, gy: float) -> void:
-	var a: Vector2 = k.pos
-	var L: float = a.distance_to(k.b)
-	if L < 2.0:
-		return
-	var age: float = now - float(k.born)
-	var open: float = clampf((age - 0.15) / 0.35, 0.0, 1.0)
-	open = 1.0 - (1.0 - open) * (1.0 - open)
-	if float(k.life) > 0.0:
-		open *= clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
-	if open <= 0.02:
-		return
-	var sd: int = absi(hash(Vector2i(int(a.x), int(a.y)))) % 9973
-	var d: Vector2 = ((k.b as Vector2) - a) / L
-	var hw: float = float(k.r) * VIS_K * open
-	var D: float = clampf(hw * 0.35, 4.0, 10.0)
-	var gt: Texture2D = _glow_tex()
-	var gsz := Vector2(hw * 3.0, hw * 3.0 * gy)
-	var ng: int = maxi(1, int(L / maxf(hw * 1.5, 12.0)))
-	for i in ng + 1:
-		var q: Vector2 = a + d * L * float(i) / float(ng)
-		cv.draw_texture_rect(gt, Rect2(((q - gsz * 0.5) / PX).floor() * PX, gsz), false, Color(VOID_RIM.r, VOID_RIM.g, VOID_RIM.b, 0.22))
-	var outer: PackedVector2Array = _strip_poly(a, d, L, hw, sd)
-	w.tb_polygon(_shift(outer, Vector2(2, 4)), Color(A1_BACK, 0.45))
-	w.tb_polygon(outer, WALL[0])
-	for i in range(1, 4):
-		_clip_fill(w, outer, _shift(outer, Vector2(0, D * float(i) / 4.0)), WALL[i])
-	var skies: Array = _clip_fill(w, outer, _shift(outer, Vector2(0, D)), SKY_GLOW)
-	w.tb_flush()
-	if skies.is_empty():
-		return
-	var a2: Vector2 = a + Vector2(0, D * 0.6)
-	var in1: PackedVector2Array = _strip_poly(a2, d, L, hw * 0.72, sd)
-	for sky in skies:
-		_clip_fill(w, sky, in1, SKY)
-		_clip_fill(w, sky, _strip_poly(a2, d, L, hw * 0.4, sd), SKY_IN)
-	w.tb_flush()
-	var nv: Vector2 = d.orthogonal()
-	var ns: int = int(clampf(L * hw / 90.0, 6.0, 120.0))
-	for i in ns:
-		var hs: int = absi(hash(Vector2i(sd + 77, i)))
-		var q: Vector2 = a2 + d * L * (float(hs % 1000) / 1000.0) + nv * (float((hs / 1000) % 100) / 100.0 - 0.5) * hw * 1.2
-		if not Geometry2D.is_point_in_polygon(q, in1):
-			continue
-		var tw: float = 0.5 + 0.5 * sin(now * (3.0 + float(hs % 5)) + float(hs % 97))
-		var sz: int = [1, 1, 1, 2, 2][hs % 5]
-		var col: Color = Color(1.0, 0.98, 1.0) if hs % 3 else Color(0.95, 0.85, 1.0)
-		col.a = 0.55 + 0.45 * tw
-		cv.draw_rect(Rect2(_snap(q), Vector2(2 * sz, 2 * sz)), col)
-	# 北雪唇：朝北（y 小）的那条长边受光；接近竖直的条带两边都不朝北，不画
-	if absf(nv.y) > 0.3:
-		var lip: PackedVector2Array = _strip_edge(a, d, L, hw, sd, 1.0 if nv.y < 0.0 else -1.0)
-		for i in lip.size() - 1:
-			w.tb_line(_snap(lip[i] + Vector2(0, -3)), _snap(lip[i + 1] + Vector2(0, -3)), A1_LIT, 4.0)
-		w.tb_flush()
-
-
 ## 条带的一条长边：a→b 沿线每 16 px 一个点，往 side（+1 / −1）一侧偏 hw × 0.82–1.18（按 sd 哈希起伏，内外层同一套起伏）
 func _strip_edge(a: Vector2, d: Vector2, L: float, hw: float, sd: int, side: float) -> PackedVector2Array:
 	var nv: Vector2 = d.orthogonal() * side
@@ -5663,31 +5310,6 @@ func _strip_poly(a: Vector2, d: Vector2, L: float, hw: float, sd: int) -> Packed
 		var t: float = -PI * 0.5 - PI * float(i) / 6.0
 		poly.append(a + (d * cos(t) + nv * sin(t)) * hw)
 	return poly
-
-
-func _void_draw(cv, w, k: Dictionary, now: float, gy: float) -> void:
-	if not k.has("fx_rs") or (k.fx_rs as Array).size() != 48:
-		_void_shape(k)
-	var age: float = now - float(k.born)
-	var c: Vector2 = k.pos
-	var r: float = float(k.r)
-	var sd: int = int(k.fx_sd)
-	if age < 0.35:
-		return   # docs/429 第 5 项：张开前 0.35 秒的五道开裂删掉（预警已画裂），洞张开就是结算
-	var open: float = clampf((age - 0.35) / 0.65, 0.0, 1.0)
-	open = 1.0 - (1.0 - open) * (1.0 - open)
-	if float(k.life) > 0.0:
-		open *= clampf((float(k.born) + float(k.life) - now) / 0.6, 0.0, 1.0)
-	if open <= 0.02:
-		return
-	var devs: Array = []
-	for it in cres_list.values():
-		if not it[0].dead:
-			devs.append_array(it[0].get("devs", []))
-	_void_render(w, cv, _void_pts(k, open, gy, devs, VIS_K), c, r * VIS_K * open, sd, now, gy)
-	for d in devs:
-		if c.distance_to(d.pos) < DEV_SAFE * 0.9:
-			_void_island(w, d.pos, open, gy, clampf(r * open * 0.62, 18.0, DEV_SAFE * 0.6))
 
 
 ## 安全点（回荡落点 r60，12-03）：一块亮的不规则雪斑（受光冷白 + 中间调雪，边缘噪声起伏），接地一圈断续亮边 + 外侧淡冷影，
@@ -5721,65 +5343,7 @@ func _safe_patch(w, cv, t: Dictionary, k: float, sd: int) -> void:
 	w.tb_flush()
 
 
-## 苗圃环沟（回荡）：同一套洞的画法，按缺口分成几段弧形沟，沟宽沿弧不均（48–72）
-func _band_draw(w, cv, e: Dictionary, now: float, gy: float) -> void:
-	for b in e.get("bands", []):
-		if now < float(b.t0):
-			continue
-		var fr: float = 60.0 + (now - float(b.t0)) * 150.0
-		if fr > 660.0:
-			continue
-		var c: Vector2 = b.c
-		var gapk: float = maxf(0.25, 50.0 / maxf(1.0, fr))
-		var sd: int = absi(hash(Vector2i(int(c.x), int(c.y)))) % 9973
-		var gaps: Array = (b.gaps as Array).duplicate()
-		gaps.sort()
-		# 把圆周按缺口切成几段 [a0, a1]
-		var segs: Array = []
-		if gaps.is_empty():
-			segs.append([0.0, TAU])
-		else:
-			for i in gaps.size():
-				var a0: float = float(gaps[i]) + gapk
-				var a1: float = float(gaps[(i + 1) % gaps.size()]) - gapk
-				if i == gaps.size() - 1:
-					a1 += TAU
-				if a1 > a0 + 0.05:
-					segs.append([a0, a1])
-		for s in segs:
-			var a0: float = s[0]
-			var a1: float = s[1]
-			var ns: int = clampi(int((a1 - a0) * fr / 14.0), 6, 120)
-			var op := PackedVector2Array()
-			var ip := PackedVector2Array()
-			for j in ns + 1:
-				var a: float = lerpf(a0, a1, float(j) / float(ns))
-				var hw: float = 24.0 + 12.0 * sin(a * 5.0 + float(sd)) + 4.0 * sin(a * 17.0 + float(sd) * 0.3)
-				var taper: float = clampf(minf(float(j), float(ns - j)) / 3.0, 0.35, 1.0)   # 两头收成崩口
-				op.append(c + Vector2(cos(a), sin(a) * gy) * (fr + hw * taper))
-				ip.append(c + Vector2(cos(a), sin(a) * gy) * (fr - hw * taper * 0.8))
-			# 12-03 协调人：内外两道正圆线 = 同心双圈 → 裂地纹：前沿一条锯齿暗裂（宽窄起伏）+ 每 3–4 格一道往外斜伸的短裂、
-			# 后沿不画线，只沿途翻起淡紫碎屑；整体是一圈断续、远近起伏的裂地在往外推
-			var prvq := Vector2.INF
-			for j in ns + 1:
-				var a: float = lerpf(a0, a1, float(j) / float(ns))
-				var hj: int = absi(hash(Vector2i(sd + j, int(fr / 30.0))))
-				var q: Vector2 = c + Vector2(cos(a), sin(a) * gy) * (fr + float(hj % 21) - 10.0)
-				if prvq != Vector2.INF and hj % 7 != 0:
-					var wd: float = 4.0 + float(hj % 4) * 2.0
-					w.tb_line(_snap(prvq), _snap(q), Color(0.12, 0.05, 0.2, 0.95), wd + 3.0)
-					w.tb_line(_snap(prvq), _snap(q), Color(LIL[2], 0.9), maxf(2.0, wd - 3.0))
-				if hj % 4 == 0:
-					var ob: Vector2 = Vector2(cos(a + 0.15 * float(hj % 3 - 1)), sin(a) * gy).normalized()
-					w.tb_line(_snap(q), _snap(q + ob * (10.0 + float(hj % 16))), Color(0.12, 0.05, 0.2, 0.9), 3.0)
-				prvq = q
-			if rng.randf() < 0.3:
-				var ar: float = lerpf(a0, a1, rng.randf())
-				_add(c + Vector2(cos(ar), sin(ar) * gy) * fr, Vector2(cos(ar), sin(ar) * gy) * 60.0 + Vector2(0, -50), 0.4, [LIL[1], LIL[0], SNOW_DUST][rng.randi() % 3], 3.0, 3, 300.0)
-			w.tb_flush()
-
-
-## 无之花：扇区先发裂（预警），结算后扇区被吃成洞 0.9 秒再合上
+## 无之花：结算后扇区被吃成花瓣形的洞，0.9 秒再合上（cresson_canon.petal_hole）
 func cres_petal_void(c: Vector2, ang: float, half: float, r: float) -> void:
 	cvoids.append([c, ang, half, r, g.t, absi(hash(Vector2i(int(c.x * 3.0 + ang * 100.0), int(c.y)))) % 9973])
 
@@ -5794,26 +5358,7 @@ func _cvoids_draw(w, cv, now: float, gy: float) -> void:
 		var open: float = clampf(age / 0.18, 0.0, 1.0) * clampf((1.1 - age) / 0.4, 0.0, 1.0)
 		if open <= 0.02:
 			continue
-		if ccanon.on():
-			ccanon.petal_hole(self, w, v, open, now)
-			continue
-		var c: Vector2 = v[0]
-		var ang: float = v[1]
-		var half: float = float(v[2]) * 1.15
-		var r: float = float(v[3])
-		var sd: int = v[5]
-		var poly := PackedVector2Array()
-		var ns := 16
-		var r0: float = 36.0
-		for j in ns + 1:
-			var a: float = lerpf(ang - half, ang + half, float(j) / float(ns))
-			var jag: float = (float(absi(hash(Vector2i(sd, j))) % 100) / 100.0 - 0.5) * 18.0
-			poly.append(c + Vector2(cos(a), sin(a) * gy) * (r0 + (r - r0) * open + jag))
-		for j in range(ns, -1, -1):
-			var a: float = lerpf(ang - half * 0.6, ang + half * 0.6, float(j) / float(ns))
-			poly.append(c + Vector2(cos(a), sin(a) * gy) * r0)
-		var mid: Vector2 = c + Vector2(cos(ang), sin(ang) * gy) * r * 0.55
-		_void_render(w, cv, poly, mid, r * 0.3, sd, now, gy, false)
+		ccanon.petal_hole(self, w, v, open, now)
 	cvoids = keep
 
 ## 双击 / 回荡·双击 / 裂隙：「空间被切开」（参照 bs_c1）。预警 = 一道暗色缝沿线撕开（品红细亮边，越来越宽）；
@@ -5919,18 +5464,13 @@ func _void_island(w, p: Vector2, open: float, gy: float, rr: float) -> void:
 			w.tb_line(a0, a1, A1_LIT, 4.0)
 	w.tb_flush()
 
-## ---- 闪现落地内爆（fm_c4）：0.16 秒暗紫碎晶往落点收拢 → 落点炸出一簇黑紫晶刺（品红棱），
-## 地上一层淡紫放射光只画在地面层（压在队伍之下，不遮人）+ 雪 / 岩块抛出
-var cimps: Array = []   # [位置, 出生 t, r, 刺表]
+## ---- 闪现落地内爆（fm_c4）：0.16 秒后落点抛出雪 / 岩块，地上一层淡紫放射光只画在地面层（压在队伍之下，不遮人）。
+## 原作落地是缝里撑开一只球（cresson_canon._lands）：不立晶刺，刺会把睁眼挡住
+var cimps: Array = []   # [位置, 出生 t, r]，抛过雪块以后多一格
 
 
 func cres_implode(c: Vector2, r: float) -> void:
-	var sp: Array = []
-	for i in 15:
-		var a: float = TAU * float(i) / 15.0 + rng.randf_range(-0.2, 0.2)
-		sp.append([a, rng.randf_range(10.0, 34.0), rng.randf_range(50.0, 120.0), rng.randf_range(40.0, 120.0), rng.randf_range(14.0, 26.0)])
-	cimps.append([c, g.t, r, sp])
-	# docs/429 第 5 项：往里吸的暗紫碎屑删掉（闪现落击 / 三跳 = 晶刺 + 雪岩块 + 苗圃洞）
+	cimps.append([c, g.t, r])
 
 
 func _cimp_ground(cv, w, now: float) -> void:
@@ -5960,36 +5500,13 @@ func _cimp_front(w, now: float) -> void:
 		if age < 0.16:
 			continue
 		var u: float = age - 0.16
-		if not ci.size() > 4:
+		if ci.size() < 4:
 			ci.append(true)
 			for i in 16:
 				var a: float = rng.randf_range(-PI, 0.0)
 				var sp: float = rng.randf_range(160.0, 360.0)
 				_add(c + Vector2(rng.randf_range(-20, 20), -10), Vector2(cos(a) * sp, sin(a) * sp * 0.7 - 120.0), rng.randf_range(0.5, 0.8), [A1_LIT, A1_MID, Color(0.24, 0.2, 0.3), Color(0.36, 0.3, 0.42)][i % 4], rng.randf_range(7.0, 13.0), 3, 1000.0)
 			glows.append([c + Vector2(0, -20), now, 120.0])
-		if ccanon.on():
-			continue   # 原作落地是缝里撑开一只球：刺会把睁眼挡住，只留雪块和一圈冲开的光（cresson_canon._lands）
-		var grow: float = clampf(u / 0.08, 0.0, 1.0)
-		grow = 1.0 - (1.0 - grow) * (1.0 - grow)
-		var sink: float = clampf((u - 0.35) / 0.4, 0.0, 1.0)
-		var hk: float = grow * (1.0 - sink)
-		if hk <= 0.02:
-			continue
-		# 后面的刺先画（北侧 = sin<0 先），近的盖远的
-		var arr: Array = (ci[3] as Array).duplicate()
-		arr.sort_custom(func(x, y): return sin(float(x[0])) < sin(float(y[0])))
-		for s in arr:
-			var a: float = float(s[0])
-			var d := Vector2(cos(a), sin(a) * 0.5)
-			var base: Vector2 = c + d * float(s[1])
-			var tip: Vector2 = base + d * float(s[2]) * 0.55 * hk + Vector2(0, -float(s[3]) * hk)
-			var hw: float = float(s[4]) * 0.5
-			var nv := Vector2(-(tip - base).y, (tip - base).x).normalized()
-			w.tb_poly(PackedVector2Array([base + nv * (hw + 3.0), tip + (tip - base).normalized() * 4.0, base - nv * (hw + 3.0)]), Color(0.05, 0.02, 0.08))
-			w.tb_poly(PackedVector2Array([base + nv * hw, tip, base - nv * hw]), Color(0.2, 0.08, 0.3))
-			var lit_side: float = 1.0 if nv.x + nv.y < 0.0 else -1.0   # 受光面朝左上
-			w.tb_poly(PackedVector2Array([base, tip, base + nv * hw * lit_side]), Color(0.42, 0.2, 0.58))
-			w.tb_line(_snap(base.lerp(tip, 0.15)), _snap(base.lerp(tip, 0.85)), Color(0.95, 0.4, 0.9, 0.9), 2.0)   # 品红棱
 	cimps = keep
 	w.tb_flush()
 
@@ -9299,40 +8816,6 @@ func _collapse_hole(w, cv, p: Vector2, el: float, dur: float) -> void:
 		var aq: float = rng.randf() * TAU
 		var from: Vector2 = p + Vector2(cos(aq), sin(aq) * gy) * rng.randf_range(90.0, 170.0)
 		_add(from, (p - from) / 0.5, 0.5, TEALC[4] if i == 0 else WILLC[2], 3.0, 2)
-
-
-## 紫花（萌发 / 花墓）：五瓣淡紫花 + 花心；快要喷花粉时抖动（s = 缩放）
-func _flower(w, p: Vector2, s: float, now: float, cd_left: float) -> void:
-	var shake: float = 0.0
-	if cd_left > 0.0 and cd_left < 0.6:
-		shake = sin(now * 60.0) * 2.0 * s
-	var c: Vector2 = p + Vector2(shake, -14.0 * s)
-	w.tb_line(_snap(p), _snap(c), TEALC[1], maxf(2.0, 3.0 * s))
-	for k in 5:
-		var a: float = TAU * float(k) / 5.0 - PI * 0.5 + now * 0.3
-		_petal(w, c, a, 16.0 * s)
-	if s > 1.5:
-		for k in 5:
-			var a2: float = TAU * (float(k) + 0.5) / 5.0 - PI * 0.5 + now * 0.3
-			_petal(w, c, a2, 11.0 * s)
-	w.tb_circle(c, 5.0 * s, LIL[0], 1.0, 10)
-	w.tb_circle(c, 3.5 * s, Color(1.0, 0.9, 0.55), 1.0, 10)
-
-
-## 剪枝长刃：淡紫晶刃（根宽 34 → 尖，暗边 + 本体 + 亮刃口），从支点伸出 L
-func _shear(w, piv: Vector2, a: float, L: float) -> void:
-	var d := Vector2.from_angle(a)
-	var n := d.orthogonal()
-	var p0: Vector2 = piv + Vector2(0, -10)
-	# 暗紫晶刃（协调人 11-26：亮紫平涂长三角 → 降一档）：暗紫两面明暗 + 一道白芯中线 + 刃口淡紫细亮边，刃面随长度分段错色（晶体感）
-	w.tb_poly(PackedVector2Array([p0 - n * 18.0, p0 + d * L * 0.7 - n * 11.0, p0 + d * (L + 6.0), p0 + d * L * 0.7 + n * 11.0, p0 + n * 18.0]), Color(0.1, 0.04, 0.16))
-	w.tb_poly(PackedVector2Array([p0 - n * 15.0, p0 + d * L * 0.7 - n * 8.0, p0 + d * L, p0]), Color(0.24, 0.13, 0.36))
-	w.tb_poly(PackedVector2Array([p0, p0 + d * L, p0 + d * L * 0.7 + n * 8.0, p0 + n * 15.0]), Color(0.36, 0.22, 0.52))
-	for i in 4:
-		var f0: float = 0.12 + 0.2 * float(i)
-		w.tb_line(_snap(p0 + d * L * f0 - n * (15.0 - 9.0 * f0)), _snap(p0 + d * L * (f0 + 0.06)), Color(0.16, 0.08, 0.26), 2.0)
-	w.tb_line(_snap(p0 + n * 13.0 + d * 10.0), _snap(p0 + d * (L - 10.0) + n * 2.0), LIL[1], 2.0)
-	w.tb_line(_snap(p0 + d * 8.0), _snap(p0 + d * (L - 14.0)), Color(1, 1, 1), 2.0)
 
 
 ## 日晷：场中一根金橙晷针（光柱从针顶往上淡出），针影 = 暗褐楔形贴地转动，针脚一圈金黄刻度

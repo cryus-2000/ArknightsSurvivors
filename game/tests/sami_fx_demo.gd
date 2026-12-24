@@ -1907,6 +1907,9 @@ func _spill_check() -> int:
 		g.ebullets.clear()
 		g.ppos = O + Vector2(180, 0)
 		var st: int = g.rng_enemy.state
+		var x_key: String = "boss/spill_x_" + str(sc.knob_key(e))
+		var x_one: float = 1.0 / float(sc.RAMP_SPILL[0]) if t == "cresson" else 1.0   # 克雷松的颗数还按段打折（一幕 0.6）：除掉，下面照 1 倍的颗数查
+		Bal.run_over({x_key: 0.0})
 		if sc.spill(e, "试", O, 0.0, 100.0, 1, 2.0) or not g.ebullets.is_empty() or g.rng_enemy.state != st:
 			bad.append("旋钮 0 也出弹 / 动随机流")
 		e["prev_pos"] = O + Vector2(120, -200)   # 克雷松落地要读的两项
@@ -1917,7 +1920,7 @@ func _spill_check() -> int:
 		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三跳"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
-				Bal.run_over({"boss/spill_x_" + str(sc.knob_key(e)): 1.0})
+				Bal.run_over({x_key: x_one})
 			e["coma"] = k == 2
 			for c in calls:
 				g.ebullets.clear()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""「无垠回荡克雷松」照原作改用的小件（docs/448 §12，旋钮 boss/cresson_canon），烘成一张图 game/themes/sami/fx/cresson/canon.png。
+"""「无垠回荡克雷松」照原作改用的小件（docs/448 §12），烘成一张图 game/themes/sami/fx/cresson/canon.png。
 
 1 纹素 = 2 世界像素，硬边不透明。造型依据：原作实机录像（build/ark_ref/cresson/，来源见那里的 来源.txt）：
   眼 eye / beam   球正中那只空洞的眼：黑心、一圈白，左右一道横着拉开的光；出手时炸亮

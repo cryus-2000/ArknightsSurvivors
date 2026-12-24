@@ -52,10 +52,10 @@ func _ready() -> void:
 	g.zone_next_c = Vector2.ZERO
 	g.zone_r = 650.0
 	g.zone_next_r = 650.0
-	var own: bool = types == ["will"] or types == ["cresson"] and Bal.v("boss/cresson_canon", 0.0) > 0.0   # 意志、照原作改以后的克雷松每招自己点名动作：总开关关着也要准
+	var own: bool = types in [["will"], ["cresson"]]   # 意志、克雷松每招自己点名动作：总开关关着也要准
 	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
-	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、新画面的克雷松照写）")
+	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、克雷松照写）")
 	_prefetch(theme, false)
 	Bal.run_over({} if own else {"render/boss_pose_sync": 1.0})
 	_prefetch(theme, true)

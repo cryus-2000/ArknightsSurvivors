@@ -561,10 +561,6 @@
  "boss": {
   "_doc_intro_dark": "登场暗角（docs/450 §4，12-23 用户点头）：1 = 暗角真的压暗、画在黑边下面；0 = 半亮的名片色画在黑边上面。只换画面",
   "intro_dark": 1,
-  "_doc_cresson_canon": "克雷松照原作改的画面和身体动作（docs/448 §12，12-23 用户点头出样片）：1 = 开。只换画面，招式、判定、数值不动；定稿前保持 0",
-  "cresson_canon": 0,
-  "_doc_cresson_ramp": "克雷松逐段加难（用户 12-24「每个阶段都更难」，docs/448 §12.6）：1 = 开。一幕加少量余波；二幕余波加密、出招窗口放宽、裂隙裂向两个目标；三幕一进来就是三重闪现、三次落定接剪枝，之后约 20 秒一次，途中照样双击，伤害 ×1.2，苗圃上限 7；回荡段加维度回荡、苗圃上限 8。开了以后余波颗数按段给（× 本值），不看 spill_x_cresson；定稿前保持 0",
-  "cresson_ramp": 0,
   "_deepsea_1126_r3": "11-26 水月加强 r3（docs/418 §4.4）：r2 测试台伊莎玛拉 59 秒 / 骑士 79 秒偏短且胜率 50 / 42%、接潮组 Boss 来源承伤 39%：hp_x_ishar 2.4→3.2、dmg_x_ishar 1.1→0.95、hp_x_knight_boss 3.0→3.4、dmg_x_knight_boss 2.9→2.6、dmg_x_bishop 1.8→2.1、dmg_x_archon 1.8→2.1、dmg_x_immortal 1.8→2.1",
   "_deepsea_1126_r2": "11-26 水月加强 r2（docs/418 §4.3，按 r1 测试台用时拉进中期 60–90 / 最终 85–95 秒）：hp_x_bishop 3.8→6.0、hp_x_archon 3.8→6.0、hp_x_immortal 3.8→6.0、iberia_hp_k 3.4→4.2、dmg_x_bishop 1.5→1.8、dmg_x_archon 1.5→1.8、dmg_x_immortal 1.5→1.8、hp_x_ishar 1.4→2.4、dmg_x_ishar 1.3→1.1、hp_x_knight_boss 2.3→3.0、dmg_x_knight_boss 3.2→2.9、hp_x_paranoia 1.75→1.9、hp_x_izumik 3.6→3.9；接潮组 Boss 来源承伤只有 33–37%，加 dmg_x；伊莎玛拉 / 骑士拖长后降单发伤害防胜率塌",
   "_deepsea_1126": "11-26 水月加强（用户睡前「很多玩家反馈水月太简单，弹幕密度要高，Boss 要有威慑」；docs/418，按 docs/359 §2.6 威慑下限）：密度 count_k_paranoia 1.65→1.85、count_k_ishar 1.6→1.8、count_k_knight_boss 1.4→1.6（knight_shard_cap 22→30）、izumik_count_k 1.4→1.6、paranoia_bul_cap 120→160；中期 Boss 出招冷却 tempo_k_<中期> 1→0.85、塑路者 / 接潮组弹幕节拍 path_pat_* / tide_pat_* ×0.8。招式尺寸改在各 Boss 脚本（代码缺省值即新值，键可回调）",
