@@ -3,6 +3,7 @@ extends Node
 ## 圆心在格子上、倒计时正好走到一档中间、花样号在 PAT 以内时，实底每一团（哪张图、多大、放哪、多浓）、两道边的每个顶点和颜色都相同。
 ## 再查：同一种只算一次；几十个圈的实底合成一次提交；画质换档以后线宽跟着变；大圈照旧逐个画；
 ## 刚出来还没有实底的那几帧，两道边当帧就交；攒着的圈在后出的招之前交。
+## 扇形预警的实底也只算一次（12-25，mech_fx._cone_blobs）：每一团都要和每帧现算的一样，朝向、半径一变就得重算。
 ##   godot --headless --path game res://tests/warn_ring_test.tscn -- --theme=sami
 ## 通过时打印 "WARN RING failures=0"。
 const Ring = preload("res://themes/sami/mech/warn_ring.gd")
@@ -58,6 +59,7 @@ func _ready() -> void:
 	_once(cv, gy)
 	_big(cv, gy)
 	_order(cv, gy)
+	_cone(cv)
 	fx.wpal = 0
 	cv.free()
 	print("WARN RING failures=%d" % fails)
@@ -174,3 +176,37 @@ func _big(cv: Cv, _gy: float) -> void:
 	cv.l.clear()
 	fx._blast_warn(w, cv, _t(Vector2(300, 300), 40.0, 0.5), 0.5, 5, 1000.01)
 	_ck(cv.l.is_empty() and fx.rings.sets.has(40.0) and fx.rings.pts.is_empty(), "半径 40 走存着的那份，当场提交")
+
+
+## 扇形的实底：和逐格现算的逐团比；只是倒计时在走就用存着的那份，朝向 / 半径变了要重算（不重算，画出来的扇形会和判定错开）
+func _cone(cv: Cv) -> void:
+	var t := {"pos": Vector2(-310.0, 140.0), "dur": 10.0}
+	var old = null
+	for v in [[0.03, 0.4, 230.0, 0.6, false], [0.1, 0.4, 230.0, 0.6, true], [0.8, 0.4, 230.0, 0.6, true], [0.8, 2.9, 230.0, 0.6, false], [0.8, 2.9, 150.0, 0.6, false], [0.8, 2.9, 150.0, 1.3, false]]:
+		var k: float = v[0]
+		t.merge({"t": 10.0 * k, "ang": v[1], "r": v[2], "half": v[3]}, true)
+		var tag := "扇形 朝向 %.1f 半径 %d 半角 %.1f 走到 %.2f" % [v[1], int(v[2]), v[3], k]
+		cv.l.clear()
+		fx._area_warn(Wd.new(), cv, t, "cone", k, 77, 1000.01)
+		var want: Array = _cone_ref(t, k, 77)
+		_ck(want.size() > (0 if k < 0.2 else 10) and cv.l == want, tag + "：实底 %d 团，现算 %d 团" % [cv.l.size(), want.size()])
+		_ck(is_same(old, t.cone_c) == v[4], tag + ("：没变就不重算" if v[4] else "：变了要重算"))
+		old = t.cone_c
+
+
+## 逐格现算（存一份之前每帧都这么扫一遍）
+func _cone_ref(t: Dictionary, k: float, sd: int) -> Array:
+	var out: Array = []
+	var n: int = int(ceil(t.r / 26.0))
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
+			var off := Vector2(float(ix) * 26.0 + float(hs % 11) - 5.0, float(iy) * 26.0 + float((hs >> 4) % 11) - 5.0)
+			var ln: float = off.length()
+			var da: float = absf(angle_difference(off.angle(), t.ang)) if ln > 1.0 else 0.0
+			if ln > t.r or ln / t.r > clampf(k * 4.0, 0.0, 1.0) or da > t.half:
+				continue
+			var sz: float = minf(26.0 * (2.1 + float((hs >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / t.r), minf(t.r - ln, ln * sin(t.half - da) + 8.0) * 2.0 + 14.0)
+			if sz >= 8.0:
+				out.append([fx._wblob(hs), Rect2(fx._snap(t.pos + off - Vector2(sz, sz) * 0.5), Vector2(sz, sz)), Color(1, 1, 1, (0.45 + 0.35 * k) * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0))])
+	return out

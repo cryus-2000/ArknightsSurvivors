@@ -6397,24 +6397,17 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 	if not ink_blob.is_empty():
 		var st := 26.0
 		if kind == "cone":
-			var r: float = float(t.r)
-			var hf: float = float(t.half)
-			var n: int = int(ceil(r / st))
-			for iy in range(-n, n + 1):
-				for ix in range(-n, n + 1):
-					var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
-					var off := Vector2(float(ix) * st + float(hs % 11) - 5.0, float(iy) * st + float((hs >> 4) % 11) - 5.0)
-					var ln: float = off.length()
-					if ln > r or ln / r > rev:
-						continue
-					var da: float = absf(angle_difference(off.angle(), a0)) if ln > 1.0 else 0.0
-					if da > hf:
-						continue
-					var edge: float = minf(r - ln, ln * sin(hf - da) + 8.0)
-					var sz: float = minf(st * (2.1 + float((hs >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / r), edge * 2.0 + 14.0)
-					if sz < 8.0:
-						continue
-					cv.draw_texture_rect(_wblob(hs), Rect2(_snap(p + off - Vector2(sz, sz) * 0.5), Vector2(sz, sz)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
+			var cc: Array = _cone_blobs(t, sd, float(t.r), float(t.half), a0, st)
+			var c_hs: PackedInt64Array = cc[1]
+			var c_off: PackedVector2Array = cc[2]
+			var c_sz: PackedFloat64Array = cc[3]
+			var c_f: PackedFloat64Array = cc[4]
+			for i in c_hs.size():
+				if c_f[i] > rev:
+					continue
+				var hs: int = c_hs[i]
+				var sz: float = c_sz[i]
+				cv.draw_texture_rect(_wblob(hs), Rect2(_snap(p + c_off[i] - Vector2(sz, sz) * 0.5), Vector2(sz, sz)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
 		else:
 			var hw: float = float(t.wid)
 			var nu: int = int(ceil(L / st))
@@ -6497,6 +6490,41 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 			else:
 				w.tb_line(q0, q1, _wsh(), 5.0)
 				w.tb_line(q0, q1, Color(ec, 0.75 + 0.25 * k), 3.0)
+
+
+## 扇形实底那些墨团的位置和大小：只跟种子、半径、半角、朝向有关，算一次记在预警上，转向追踪时朝向变了才重算（12-25）。
+## 原来每帧把 (2n + 1)² 格全扫一遍，大半落在扇形外面：双王「过去与未来」几个大扇形一起亮时每帧 3 毫秒多。返回 [键, 哈希, 偏移, 边长, 离圆心几成]
+func _cone_blobs(t: Dictionary, sd: int, r: float, hf: float, a0: float, st: float) -> Array:
+	var key: Array = [sd, r, hf, a0]
+	var c = t.get("cone_c")
+	if c is Array and c[0] == key:
+		return c
+	var hss := PackedInt64Array()
+	var offs := PackedVector2Array()
+	var szs := PackedFloat64Array()
+	var fs := PackedFloat64Array()
+	var n: int = int(ceil(r / st))
+	for iy in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
+			var off := Vector2(float(ix) * st + float(hs % 11) - 5.0, float(iy) * st + float((hs >> 4) % 11) - 5.0)
+			var ln: float = off.length()
+			if ln > r:
+				continue
+			var da: float = absf(angle_difference(off.angle(), a0)) if ln > 1.0 else 0.0
+			if da > hf:
+				continue
+			var edge: float = minf(r - ln, ln * sin(hf - da) + 8.0)
+			var sz: float = minf(st * (2.1 + float((hs >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / r), edge * 2.0 + 14.0)
+			if sz < 8.0:
+				continue
+			hss.append(hs)
+			offs.append(off)
+			szs.append(sz)
+			fs.append(ln / r)
+	c = [key, hss, offs, szs, fs]
+	t["cone_c"] = c
+	return c
 
 
 ## 软边墨团铺满一个椭圆盘（地面透视 gy）：按 26 px 格撒墨团贴图（位置 / 大小按哈希错开），叠起来浓淡不一、边缘不规整；
