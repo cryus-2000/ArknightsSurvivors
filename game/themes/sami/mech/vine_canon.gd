@@ -32,6 +32,7 @@ const HOT := Color8(255, 240, 180)
 const SOIL := [Color8(196, 156, 114), Color8(150, 106, 68), Color8(100, 68, 44), Color8(58, 40, 30)]
 const SOIL_S := [Color8(238, 246, 252), Color8(158, 114, 74), Color8(108, 74, 48), Color8(66, 46, 34)]   # 崩起来的：带一点雪
 const DARK := [Color8(20, 14, 14), Color8(66, 48, 40), Color8(150, 122, 98)]   # 深缝：芯、边、刚裂开时的边
+const TB = preload("res://scripts/render/tri_batch.gd")
 const CRUST := Color8(74, 38, 30)   # 熔岩面上结的壳
 const FIRE := [Color8(255, 250, 214), Color8(255, 196, 78), Color8(246, 116, 30), Color8(176, 46, 18), Color8(58, 16, 12)]
 const BARK := [Color8(150, 132, 118), Color8(92, 76, 68), Color8(46, 38, 38)]
@@ -47,6 +48,8 @@ var pits: Array = []       # 翻开的坑 {p, r, t0, life, sd}
 var waves: Array = []      # 往外推的一圈土浪 {p, a, half, r0, r1, t0, dur, sd}
 var chunks: Array = []     # 飞起来的大块 [地上的点, 横着的速度, 往上的速度, 几时, 哪种, 哪一块, 翻不翻]
 var jets: Array = []       # 喷起来的熔岩 {p, r, h: 多高, t0, sd}
+var vr := Rect2(-1e6, -1e6, 2e6, 2e6)   # 屏幕范围，每帧开头取一次
+var ori_tri := {}          # 源石地切好的三角形
 var pools: Array = []      # 溅在地上的熔岩 {p, r, t0, life, sd}
 var burns: Array = []      # 沿裂缝烧过去的火 {a, b, t0, sd}
 var fires: Array = []      # 地上一簇火 {p, t0, sd, ori: 是不是源石}
@@ -62,6 +65,11 @@ func _init(game) -> void:
 
 
 ## 还有没散完的（它倒下以后照样画完）
+## 在不在屏幕里（r = 这件东西有多大）
+func seen(p: Vector2, r: float) -> bool:
+	return p.x > vr.position.x - r and p.x < vr.end.x + r and p.y > vr.position.y - r and p.y < vr.end.y + r
+
+
 func busy() -> bool:
 	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and pits.is_empty() and waves.is_empty()
 		and chunks.is_empty() and jets.is_empty() and pools.is_empty() and burns.is_empty() and fires.is_empty() and clods.is_empty() and stars.is_empty())
@@ -74,6 +82,7 @@ static func kind(e) -> int:
 ## ---- 三层：ground 预警下面，mid 预警上面单位下面，front 单位上面。es = 在场的藤蔓（一般一只）
 func ground(_fx, w, es: Array, now: float) -> void:
 	begin(PATH)
+	vr = w.view_rect(0.0)
 	own = Vector2.INF
 	for t in g.warns:   # 结算了的预警这里先接住，同一帧就长出来（mech_fx 要到最上层才处理）
 		if t.done and not t.has("cr_b") and t.has("vc") and float(t.t) < float(t.dur) + 0.5:
@@ -592,6 +601,8 @@ func _chunks(w, now: float) -> void:
 func _pits(w, now: float) -> void:
 	pits = pits.filter(func(q): return now - float(q.t0) < float(q.life))
 	for q in pits:
+		if not seen(q.p, float(q.r) * 1.3 + 8.0):
+			continue
 		var u: float = now - float(q.t0)
 		var al: float = clampf((float(q.life) - u) / 0.4, 0.0, 1.0)
 		var r: float = float(q.r) * (0.7 + 0.3 * ease_out(u / 0.08)) * (0.6 + 0.4 * al)
@@ -927,6 +938,8 @@ func _vents(w, e: Dictionary, now: float) -> void:
 			if seen_v.size() > 40:
 				seen_v.erase(seen_v.keys()[0])
 			clod(v, 9, Vector2.ZERO, 140.0, 260.0, SOIL_S)
+		if not seen(v, 90.0):
+			continue
 		var sd: int = h2(key.x, key.y) % 997
 		var born: float = ease_out((now - float(seen_v[key])) / 0.5)
 		var hot := 0.0
@@ -995,7 +1008,7 @@ func _pools(w, now: float, mouth: bool) -> void:
 	if not mouth:
 		pools = pools.filter(func(q): return now - float(q.t0) < float(q.life))
 	for q in pools:
-		if bool(q.get("mouth", false)) != mouth:
+		if bool(q.get("mouth", false)) != mouth or not seen(q.p, float(q.r) + 8.0):
 			continue
 		var u: float = clampf((now - float(q.t0)) / float(q.life), 0.0, 1.0)
 		var p: Vector2 = q.p
@@ -1008,7 +1021,7 @@ func _pools(w, now: float, mouth: bool) -> void:
 		if cool < 0.9:   # 壳从外往里结：中间最后凉
 			fan_fill(w, p, disc(p, r * 0.8 * (1.0 - cool), sd + 2, 5.0), Color(FIRE[1].lerp(FIRE[2], cool), al))
 		if cool > 0.15 and r > 12.0:
-			var n: int = 5 if r < 34.0 else 9
+			var n: int = 3 if r < 34.0 else 9
 			var hot: Color = FIRE[1].lerp(FIRE[3], clampf((u - 0.3) / 0.55, 0.0, 1.0))
 			for i in n:
 				rag(w, crack(p, TAU * (float(i) + float(h2(sd, i) % 60) / 100.0) / float(n), r * 0.12, r * (0.62 + float(h2(sd, i + 9) % 26) / 100.0), sd + i, 0.5), 0.0, 1.0, 3.0 if r < 34.0 else 5.0, sd + i, [[1.0, Color(FIRE[3].lerp(FIRE[4], 0.3), al)], [0.55, Color(hot, al)]])
@@ -1081,26 +1094,66 @@ func _lobs(w, now: float) -> void:
 func _ori_ground(w, e: Dictionary, now: float) -> void:
 	for v in e.get("ori", []):
 		var p: Vector2 = v
+		if not seen(p, 80.0):
+			continue
 		var sd: int = h2(int(p.x), int(p.y)) % 997
 		var hot: bool = p.distance_to(e.pos) < 70.0 + float(e.r) * 0.5 and not e.get("under", false)
 		var me: bool = p.distance_to(g.ppos) < 70.0
 		var hb: float = 0.5 + 0.5 * sin(now * (9.0 if hot else 3.0) + float(sd))
-		var d := PackedVector2Array()
-		for i in 40:
-			d.append(snap(p + Vector2.from_angle(TAU * float(i) / 40.0) * (70.0 + float(h2(sd, i) % 5) - 2.0)))   # 站没站上去按直线距离算，圈不压扁
-		fan_fill(w, p, d, Color(0.13, 0.09, 0.08, 0.62))
-		fan_fill(w, p, disc(p, 46.0, sd + 1, 6.0), Color(0.09, 0.06, 0.06, 0.7))
-		for i in 7:
-			rag(w, crack(p, TAU * (float(i) + 0.3) / 7.0, 8.0, 64.0, sd + i), 0.0, 1.0, 4.0, sd + i, [[1.0, FIRE[4]], [0.55, FIRE[3].lerp(FIRE[1], (0.35 + 0.65 * hb) if hot or me else 0.2 + 0.2 * hb)]])
 		var c: Color = Color(GOLD.r * (1.0 + 0.35 * hb), GOLD.g * (1.0 + 0.35 * hb), GOLD.b * (1.0 + 0.2 * hb)) if hot or me else Color(GOLD.r * 0.86, GOLD.g * 0.8, GOLD.b * 0.7)
-		for ps in 2:
-			for i in d.size():
-				w.tb_line(d[i], d[(i + 1) % d.size()], Color(0.12, 0.07, 0.02, 0.5) if ps == 0 else c, 7.0 if ps == 0 else 3.0)
+		var cs := [Color(0.13, 0.09, 0.08, 0.62), Color(0.09, 0.06, 0.06, 0.7), FIRE[4], FIRE[3].lerp(FIRE[1], (0.35 + 0.65 * hb) if hot or me else 0.2 + 0.2 * hb), Color(0.12, 0.07, 0.02, 0.5), c]
+		var ls: Array = _ori_shape(w, p, sd)
+		for i in 6:
+			w.tb_solid(ls[i], Vector2.ZERO, cs[i])
+
+
+class Cut:   # 让 rag 往单独一批里切，不进这一帧的画面
+	var tb
+
+	func tb_band(a: PackedVector2Array, b: PackedVector2Array, col: Color) -> void:
+		tb.band(a, b, col)
+
+
+## 一块源石地的形状从头到尾不变，切一次留着：地、芯子、裂缝两层、圈两层，每帧只换颜色
+func _ori_shape(w, p: Vector2, sd: int) -> Array:
+	var key := Vector2i(int(p.x), int(p.y))
+	if ori_tri.has(key):
+		return ori_tri[key]
+	if ori_tri.size() > 40:
+		ori_tri.clear()
+	var tb = TB.new()
+	tb.cell = w._tbb.cell
+	tb.min_w = w._tbb.min_w
+	tb.grid_lines = w._tbb.grid_lines
+	var shim := Cut.new()
+	shim.tb = tb
+	var out: Array = []
+	var cut := func() -> void:
+		out.append(tb.pts)
+		tb.pts = PackedVector2Array()
+	var d := PackedVector2Array()
+	for i in 40:
+		d.append(snap(p + Vector2.from_angle(TAU * float(i) / 40.0) * (70.0 + float(h2(sd, i) % 5) - 2.0)))   # 站没站上去按直线距离算，圈不压扁
+	tb.star(p, d, Color.WHITE)
+	cut.call()
+	tb.star(p, disc(p, 46.0, sd + 1, 6.0), Color.WHITE)
+	cut.call()
+	for k in [1.0, 0.55]:
+		for i in 7:
+			rag(shim, crack(p, TAU * (float(i) + 0.3) / 7.0, 8.0, 64.0, sd + i), 0.0, 1.0, 4.0, sd + i, [[k, Color.WHITE]])
+		cut.call()
+	for wd in [7.0, 3.0]:
+		tb.lines_q(d, Color.WHITE, wd)
+		cut.call()
+	ori_tri[key] = out
+	return out
 
 
 func _ori_stones(e: Dictionary, now: float) -> void:
 	for v in e.get("ori", []):
 		var p: Vector2 = v
+		if not seen(p, 110.0):
+			continue
 		var sd: int = h2(int(p.x), int(p.y)) % 997
 		var hot: bool = (p.distance_to(e.pos) < 70.0 + float(e.r) * 0.5 and not e.get("under", false)) or p.distance_to(g.ppos) < 70.0
 		var hb: float = 0.5 + 0.5 * sin(now * 8.0 + float(sd))

@@ -134,31 +134,38 @@ func strip(p: PackedVector2Array, us: PackedFloat32Array, cell: String, kind: in
 ## 连着不断的一圈边：底下深色衬线，上面亮线。判定没有缺口的招都用它，不许断开。
 ## 亮线别用 2：两头都落在像素格上的斜线，2 宽会一个像素都不剩（tri_batch.line_q），圈就黑了
 func rim(w, p: PackedVector2Array, k: float, lo: Color, hi: Color, closed := true, wd := 3.0) -> void:
-	var n: int = p.size()
-	var c: Color = Color(1.2, 1.2, 1.2) if k > 0.92 else lo.lerp(hi, clampf(k * 1.15, 0.0, 1.0))
-	for pass_i in 2:
-		for i in (n if closed else n - 1):
-			var a: Vector2 = p[i]
-			var b: Vector2 = p[(i + 1) % n]
-			if pass_i == 0:
-				w.tb_line(a, b, Color(0.02, 0.02, 0.05, 0.42 + 0.3 * k), wd + 4.0)
-			else:
-				w.tb_line(a, b, c, wd)
+	w.tb_lines(p, Color(0.02, 0.02, 0.05, 0.42 + 0.3 * k), wd + 4.0, closed)
+	w.tb_lines(p, Color(1.2, 1.2, 1.2) if k > 0.92 else lo.lerp(hi, clampf(k * 1.15, 0.0, 1.0)), wd, closed)
 
 
 ## 地上一个圆的外形，边缘带一点点起伏（不超过 2 像素）
 func disc(c: Vector2, r: float, sd: int, wob := 2.0) -> PackedVector2Array:
 	var n: int = clampi(int(r / 3.5), 18, 72)
+	var key := Vector2i(sd, n)
+	var u = _dc.get(key)
+	if u == null:   # 每个方向和它的起伏量只算一次
+		u = PackedVector3Array()
+		for i in n:
+			var d: Vector2 = gp(Vector2.ZERO, 1.0, TAU * float(i) / float(n))
+			u.append(Vector3(d.x, d.y, float(h2(sd, i) % 100) / 50.0 - 1.0))
+		if _dc.size() > 400:
+			_dc.clear()
+		_dc[key] = u
 	var p := PackedVector2Array()
-	for i in n:
-		p.append(snap(gp(c, r + (float(h2(sd, i) % 100) / 50.0 - 1.0) * wob, TAU * float(i) / float(n))))
+	p.resize(n)
+	var i := 0
+	for q: Vector3 in u:
+		p[i] = ((c + Vector2(q.x, q.y) * (r + q.z * wob)) / PX).round() * PX
+		i += 1
 	return p
+
+
+static var _dc := {}   # (种子, 点数) → 每个方向的单位向量和起伏
 
 
 ## 扇子一样从中心铺出去的一块：外沿一圈点，三角形一片片铺（不会凹进去出错）
 func fan_fill(w, c: Vector2, p: PackedVector2Array, col: Color, closed := true) -> void:
-	for i in (p.size() if closed else p.size() - 1):
-		w.tb_poly(PackedVector2Array([c, p[i], p[(i + 1) % p.size()]]), col)
+	w.tb_star(c, p, col, closed)
 
 
 ## 折线每 st 取一点，拐角留着
@@ -176,23 +183,30 @@ func rag(w, q: PackedVector2Array, f0: float, f1: float, hw: float, sd: int, lay
 	var n: int = q.size() - 1
 	if n < 1 or f1 - f0 < 0.001:
 		return
+	var i0: int = int(f0 * n)
+	var i1: int = mini(ceili(f1 * n), n)
+	var m: int = i1 - i0 + 1
+	var cs := PackedVector2Array()   # 每一点的中线、往两边伸多远，几层共用
+	var ea := PackedVector2Array()
+	var eb := PackedVector2Array()
+	for x0 in range(i0, i1 + 1):
+		var x: float = clampf(float(x0), f0 * n, f1 * n)
+		var z: int = mini(int(x), n - 1)
+		var nv: Vector2 = (q[mini(x0 + 1, n)] - q[maxi(x0 - 1, 0)]).normalized().orthogonal()
+		var h: float = hw * minf(1.0, minf(x - f0 * n, f1 * n - x) / 3.0 + 0.1)
+		cs.append(q[z].lerp(q[z + 1], x - float(z)))
+		ea.append(nv * h * (0.62 + float(h2(sd, x0) % 50) / 100.0))
+		eb.append(nv * h * (0.62 + float(h2(sd + 9, x0) % 50) / 100.0))
+	var a := PackedVector2Array()
+	var b := PackedVector2Array()
+	a.resize(m)
+	b.resize(m)
 	for lay in lays:
-		var pa := Vector2.ZERO
-		var pb := Vector2.ZERO
-		var i0: int = int(f0 * n)
-		var i1: int = mini(ceili(f1 * n), n)
-		for i in range(i0, i1 + 1):
-			var x: float = clampf(float(i), f0 * n, f1 * n)
-			var z: int = mini(int(x), n - 1)
-			var c: Vector2 = q[z].lerp(q[z + 1], x - float(z))
-			var nv: Vector2 = (q[mini(i + 1, n)] - q[maxi(i - 1, 0)]).normalized().orthogonal()
-			var h: float = hw * float(lay[0]) * minf(1.0, minf(x - f0 * n, f1 * n - x) / 3.0 + 0.1)
-			var a: Vector2 = c + nv * h * (0.62 + float(h2(sd, i) % 50) / 100.0)
-			var b: Vector2 = c - nv * h * (0.62 + float(h2(sd + 9, i) % 50) / 100.0)
-			if i > i0:
-				w.tb_quad(pa, a, b, pb, lay[1])
-			pa = a
-			pb = b
+		var k: float = lay[0]
+		for i in m:
+			a[i] = cs[i] + ea[i] * k
+			b[i] = cs[i] - eb[i] * k
+		w.tb_band(a, b, lay[1])
 
 
 ## 从 c 往外裂的一道弯弯的缝

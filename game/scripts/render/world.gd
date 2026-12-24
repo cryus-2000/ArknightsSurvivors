@@ -4325,6 +4325,18 @@ func tb_polygon(pts: PackedVector2Array, col: Color) -> void:
 	_tbb.polygon(pts, col)
 
 
+func tb_star(c: Vector2, p: PackedVector2Array, col: Color, closed := true) -> void:
+	_tbb.star(c, p, col, closed)
+
+
+func tb_lines(p: PackedVector2Array, col: Color, w: float, closed := true) -> void:
+	_tbb.lines_q(p, col, w, closed)
+
+
+func tb_band(a: PackedVector2Array, b: PackedVector2Array, col: Color) -> void:
+	_tbb.band(a, b, col)
+
+
 func tb_flush(ci: CanvasItem = null) -> void:   # ci：提交到哪个画布（缺省世界；HUD 传 g.hud）
 	_tbb.flush(ci if ci != null else g.wcv)   # g.wcv：世界画布，敌方顶层那一遍是 g.foe_top（docs/226 §1）
 

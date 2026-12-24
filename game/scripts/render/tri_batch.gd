@@ -499,6 +499,75 @@ func fan(p: PackedVector2Array, col: Color) -> void:
 	_fill((n - 2) * 3, col)
 
 
+## 从中心铺出去的一整块：每个三角形 = (圆心、第 q 点、第 q+1 点)，和一片片调 fan 顶点相同，少了每片一次的数组
+func star(c: Vector2, p: PackedVector2Array, col: Color, closed := true) -> void:
+	var n: int = p.size()
+	var m: int = n if closed else n - 1
+	if m < 1:
+		return
+	var z: int = pts.size()
+	pts.resize(z + m * 3)
+	for q in m:
+		pts[z] = c
+		pts[z + 1] = p[q]
+		pts[z + 2] = p[q + 1] if q + 1 < n else p[0]
+		z += 3
+	_fill(m * 3, col)
+
+
+## 一串粗线：和逐段调 line_q 顶点相同
+func lines_q(p: PackedVector2Array, col: Color, w: float, closed := true) -> void:
+	w = maxf(w, min_w)
+	var n: int = p.size()
+	var m: int = n if closed else n - 1
+	if m < 1:
+		return
+	var z: int = pts.size()
+	var z0: int = z
+	pts.resize(z + m * 6)
+	for q in m:
+		var a: Vector2 = p[q]
+		var b: Vector2 = p[q + 1] if q + 1 < n else p[0]
+		var e: Vector2 = (b - a).orthogonal().normalized() * w
+		if cell > 0.0 and absf(e.x) < cell and absf(e.y) < cell:
+			if not grid_lines and a == (a / cell).round() * cell and b == (b / cell).round() * cell:
+				continue
+			e = _thin(e, e)
+		e *= 0.5
+		var a0: Vector2 = a + e
+		var b1: Vector2 = b - e
+		pts[z] = a0
+		pts[z + 1] = b + e
+		pts[z + 2] = b1
+		pts[z + 3] = a0
+		pts[z + 4] = b1
+		pts[z + 5] = a - e
+		z += 6
+	if z < pts.size():
+		pts.resize(z)
+	_fill(z - z0, col)
+
+
+## 两条边之间的一条带子：第 q 段 = quad(a[q], a[q+1], b[q+1], b[q])，顶点相同
+func band(a: PackedVector2Array, b: PackedVector2Array, col: Color) -> void:
+	var m: int = a.size() - 1
+	if m < 1:
+		return
+	var z: int = pts.size()
+	pts.resize(z + m * 6)
+	for q in m:
+		var p0: Vector2 = a[q]
+		var p2: Vector2 = b[q + 1]
+		pts[z] = p0
+		pts[z + 1] = a[q + 1]
+		pts[z + 2] = p2
+		pts[z + 3] = p0
+		pts[z + 4] = p2
+		pts[z + 5] = b[q]
+		z += 6
+	_fill(m * 6, col)
+
+
 func flush(ci: CanvasItem) -> void:
 	if pts.is_empty():
 		return
