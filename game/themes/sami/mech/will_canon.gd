@@ -13,6 +13,7 @@ const Look = preload("res://scripts/render/look.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
 
 const Fill = preload("res://themes/sami/mech/warn_fill.gd")
+const Hit = preload("res://themes/sami/mech/canon_hit.gd")
 
 const PX := 2.0
 
@@ -83,6 +84,8 @@ const DROP := 420.0                      # 从多远砸下来
 const GLOW := Color(1.3, 1.3, 1.3)       # 自己发亮的（星星眼、冰爆）：抵掉场地压暗
 
 const GOLD := Color(0.957, 0.753, 0.306)
+const GLARE := Color(0.42, 0.68, 1.2)    # 砸在雪上的冷光：和雪祀、木裂同一盏
+const SPLAT := [Color8(58, 66, 118), Color8(120, 138, 196), Color8(226, 234, 252)]   # 溅开的：雪底下的暗蓝、压实的雪、碎雪
 
 const SOFT := Color(3.0, 2.6, 2.2)      # 墨色 (14, 20, 30) 乘上去是灰蓝
 
@@ -104,6 +107,7 @@ const WAVE_R := 626.0                    # 雪浪最远打到 630
 const LANE := 84.0                       # 雪道半宽（判定 86.7，will.gd _tick_aval 看 x0–x1）
 
 var g
+var hit                    # 命中质感（canon_hit.gd）：照地光、溅痕、碎冰粒
 
 var tx: Texture2D
 
@@ -303,6 +307,7 @@ class Vine:
 
 func _init(game) -> void:
 	g = game
+	hit = Hit.new(game)
 
 
 ## ---- 小工具
@@ -529,6 +534,12 @@ func _land(fx, p: Vector2, small: bool, n: int, all: int) -> void:
 	_bits(fx, p, 1 if many else (3 if small else 5), "chip", 150.0)
 	if not many:
 		_bits(fx, p, 2, "lump", 90.0, 0.8)
+		hit.light(p, 66.0 if small else 104.0, GLARE, 0.3)
+		if not small:
+			hit.splat(p, 50.0, g.t, h % 997, SPLAT, 1.0, 10)
+			hit.frost_bits(p, 3, 50.0)
+	elif n % 5 == 0:   # 一齐落的：几根合着亮一片，不一根一盏
+		hit.light(p, 150.0, GLARE, 0.34)
 	if g.t - kick_t > 0.05:
 		kick_t = g.t
 		g.world.kick(Vector2(0.3, 1.0), 1, 0.07)
@@ -589,9 +600,13 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				_bits(fx, t.pos, 4, "lump", 130.0)
 				_bits(fx, t.pos, 3, "chip", 150.0)
 				_mist(t.pos + Vector2(0, 6))
+				hit.light(t.pos, 110.0, GLARE, 0.32)
+				hit.splat(t.pos, 54.0, now, _h(t.pos) % 997, SPLAT, 1.1, 10)
 				g.world.kick(Vector2(0.0, -1.0), 1, 0.06)
 			"grove":
 				look_t = now
+				hit.light(t.pos, minf(280.0, float(t.r) * 1.25), GLARE, 0.4)
+				hit.splat(t.pos, minf(190.0, float(t.r) * 0.9), now, _h(t.pos) % 997, SPLAT, 1.3, 30)
 				for i in 12:
 					var q: Vector2 = t.pos + Vector2.from_angle(TAU * float(i) / 12.0) * Vector2(1.0, g.combat.GROUND_Y) * float(t.r) * 0.75
 					_bits(fx, q, 2, "lump", 150.0)
@@ -600,6 +615,8 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 			"antler":
 				if t.has("wc"):
 					var v: Vine = t.wc.v
+					if v.shown > 2:
+						hit.light(Vector2(v.at[v.shown / 2]) * PX, 120.0, GLARE, 0.3)
 					for i in range(1, v.shown):   # 整根都有去处：隔一节飞一截，其余碎成雪和冰碴
 						if i % 2 == 1:
 							_piece(fx, v, i, 170.0)
@@ -610,6 +627,8 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 				beams.append([t.pos + SOUTH, float(t.len), now])
 				look_t = now
 				g.world.kick(Vector2(0.0, 1.0), 2, 0.1)
+				for i in 3:   # 目光照亮的一道地
+					hit.light(t.pos + SOUTH + Vector2(0, minf(float(t.len), 700.0) * (0.2 + 0.3 * float(i))), 170.0, GLARE, 0.36)
 				for i in 8:   # 目光落地，两边的雪被掀开
 					var sg: float = -1.0 if i % 2 == 0 else 1.0
 					_mist(t.pos + Vector2(sg * 104.0, 60.0 + float(t.len) * (float(i) + 0.5) / 8.0), 0.02 * float(i % 3), Vector2(sg * 90.0, 0.0))
@@ -624,6 +643,8 @@ func _watch(fx, w, e: Dictionary, now: float) -> void:
 					if j < 4:
 						_bits(fx, t.pos + SOUTH + d * (90.0 + 40.0 * float(j / 2)) + sd * 60.0, 1, "lump", 110.0)
 				_spill(t.pos + SOUTH + d * 112.0)
+				hit.light(t.pos + SOUTH + d * 100.0, 190.0, GLARE, 0.38)
+				hit.splat(t.pos + SOUTH + d * 150.0, 90.0, now, _h(t.pos) % 997, SPLAT, 1.2, 18, d)
 
 
 ## 没单独画法的招（银凇抖雪、塌落）到点：落点上同一套冰碴、雪块和雾
@@ -636,6 +657,7 @@ func burst(fx, t: Dictionary) -> void:
 		_bits(fx, p, 2, "chip", 140.0)
 		_bits(fx, p, 1, "lump", 90.0, 0.8)
 		_mist(p + Vector2(0, 4), 0.02 * float(_h(p) % 4))
+	hit.light(t.pos, clampf(float(t.get("r", 60.0)) * 1.5, 70.0, 200.0), GLARE, 0.32)
 
 
 ## 预警怎么画（mech_fx._warn_final 先问这里）；返回 true = 这里画完了
@@ -965,6 +987,7 @@ func _surge(fx, e: Dictionary, now: float, dt: float) -> void:
 			if s.hit >= 0.0:
 				_bits(fx, s.p, 8, "chip", 160.0)
 				_bits(fx, s.p, 4, "lump", 100.0)
+				hit.light(s.p, 90.0, GLARE, 0.28)
 			continue
 		var o = g.squad.get_op(s.op)
 		if o != null and o.pos != Vector2.INF:
@@ -1196,6 +1219,8 @@ func _wave_tick(fx, e: Dictionary, now: float, dt: float) -> void:
 			var d := Vector2.from_angle(a + 0.42 * float(i - 1))
 			_mist(sw.o + d * 80.0 + Vector2(0, 20), 0.02 * float(i), d * 130.0, i == 1)
 		_bits(fx, sw.o + Vector2.from_angle(a) * 60.0, 8, "lump", 190.0)
+		hit.light(sw.o + Vector2.from_angle(a) * 110.0, 190.0, GLARE, 0.4)
+		hit.splat(sw.o + Vector2.from_angle(a) * 70.0, 130.0, now, sd, SPLAT, 1.2, 20, Vector2.from_angle(a))
 		g.world.kick(-Vector2.from_angle(a), 2, 0.09)
 	if wave.is_empty() or wave.end >= 0.0:
 		if not wave.is_empty() and now > wave.end + 0.14:
@@ -1382,6 +1407,7 @@ func _breath(w, e: Dictionary, now: float) -> void:
 		for i in 5:   # 头一口：从脸上喷出来
 			var d := Vector2.from_angle(float(br.a) + 0.24 * float(i - 2))
 			_mist(e.pos + d * 66.0 + Vector2(0, 12), 0.02 * absf(float(i - 2)), d * 170.0, i % 2 == 0)
+		hit.light(e.pos + Vector2.from_angle(float(br.a)) * 130.0, 190.0, GLARE, 0.4)
 	if breath.is_empty():
 		return
 	if not (br is Dictionary) and now < breath.t0 + 2.95:   # 半路被打断：不再伤人，剩下的飘完
@@ -1518,6 +1544,9 @@ func shatter(fx, p: Vector2) -> void:
 		var c := Vector2(float(q.x) + t.get_width() * 0.5, float(q.y) + t.get_height() * 0.5)
 		var d := (c - Vector2(tw * 0.5, th * 0.6)).normalized()
 		_chunk(fx, t, p + (c - Vector2(tw * 0.5, th)) * PX, Vector2(d.x * 230.0, d.y * 120.0 - 150.0) * fx.rng.randf_range(0.7, 1.15))
+	hit.light(p, 150.0, GLARE, 0.34)
+	hit.splat(p, 84.0, g.t, _h(p) % 997, SPLAT, 1.2, 18)
+	hit.frost_bits(p, 8, 80.0)
 	for i in 3:
 		_mist(p + Vector2(-30.0 + 30.0 * float(i), 4.0 + 6.0 * float(i % 2)), 0.03 * float(i), Vector2(40.0 * float(i - 1), 0.0), i == 1)
 
@@ -1875,7 +1904,7 @@ func _chips(now: float) -> void:
 
 ## 它倒下以后还有没有没画完的
 func busy() -> bool:
-	return rope != null or not (river.is_empty() and wave.is_empty() and breath.is_empty()) or [hits, chips, mists, spills, bits, snaps, surges, groves, horns, fells, slides, beams].any(func(l): return not l.is_empty())
+	return rope != null or hit.busy() or not (river.is_empty() and wave.is_empty() and breath.is_empty()) or [hits, chips, mists, spills, bits, snaps, surges, groves, horns, fells, slides, beams].any(func(l): return not l.is_empty())
 
 
 ## ---- 每帧三遍，都压在敌弹下面。它倒下以后 e 是空的，还在飞的碎块照样落完
@@ -1927,6 +1956,7 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 		var open: float = float(e.get("tree_vuln", 0.0)) - now
 		if open > 0.0:   # 砸碎银凇的破绽：脚下一圈金沙倒着走（docs/spec/boss.md，最终 Boss 破绽都有这圈；render/break_ring 只认 break_t）
 			fx.break_ring({"pos": e.pos + Vector2(0, 10), "r": 84.0}, clampf(open / maxf(0.1, float(e.get("brk_len", open))), 0.0, 1.0), true)   # 亮的那段往身前收：收在背后会被身子挡住
+	hit.splats_draw(w, now)
 	_spilt(now)
 	_skirts(fx, e, now)
 	_low_props()
