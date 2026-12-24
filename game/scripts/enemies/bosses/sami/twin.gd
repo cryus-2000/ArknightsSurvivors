@@ -58,6 +58,7 @@ func _canon() -> bool:
 ## ---- 一幕比一幕难 + 决胜换形态（docs/448 §10.10；用户 12-25「击败任意一个之后，另外一个变得更难，形态也改」「接着改成一幕比一幕难」）
 ## 旋钮 boss/twin_form 缺省 0 = 现状。要和 twin_pose、twin_canon 一起开：新形态整套都是动作帧条，招式画法都是照原作那版。
 ##   决胜：剩下那位把坐骑叫来骑上去（官方图：可汗骑黑鳞甲红毛马冲锋、路加骑狮举剑），每招都多打一下：
+##         骑上去时血补到四成（FORM_HP）、受伤 ×0.7（FORM_TAKEN），这一段才打得到二十来秒；
 ##         哈兰天途整队冲过去、拨马再冲回来，鞭扫正手接反手，鞭梢连抽两下，纵马更勤；
 ##         另外把三幕的可汗冲阵带过来；
 ##         路加瞬身连扑两次、头一次两只友伴夹着扑，历盘放完整盘倒着走回来，另外把王令带过来、加到三只；
@@ -67,6 +68,8 @@ const FORM_SPILL := [0.9, 1.0, 1.2, 1.7]   # 一 / 二 / 三幕、决胜
 const CALL_T := 0.95       # 定格演出：举兵器致意，这一刻挥下、坐骑从背后跑来
 const UP_T := 1.95         # 坐骑到跟前，翻身上去；3 秒整前蹄落地 = 开打
 const FORM_R := 36.0       # 骑着的受击半径（步行 28 / 26；四条腿跨约 120）
+const FORM_HP := 0.4       # 骑上去时血补到自己最大生命的这么多，本来更多的不补（boss/twin_form_hp）。两位一起挨打，头一位倒下时剩下那位中位只剩两成，不补的话决胜六七秒就打完，换了形态也看不到
+const FORM_TAKEN := 0.7    # 骑着的受伤倍率（boss/twin_form_taken）：用户 11-20 定的数，原作「决胜」也是防御、法抗大涨。旋钮关着照旧用 enemies.json 的 decisive.taken（1.0，11-26 为缩短这一段改的）
 const SWEEP_2ND := 0.1     # 鞭扫：正手扫完多久亮反手
 const TIP_2ND := 0.55      # 鞭梢两下隔多久
 const SKY_2ND := 0.9       # 天途：第一趟冲出去多久后拨马回身（这时刚好刹住）
@@ -645,6 +648,8 @@ func _stun() -> float:
 ## ---- 主轴收益（docs/392 §15.4 A 原拟平时 ×0.6、决胜 ×0.7）：现平时 × GUARD（boss/twin_guard，0.44）、决胜 × decisive.taken（现 1.0）；取值见 docs/393 §20.4
 func base_taken(e: Dictionary) -> float:
 	if e.get("decisive", false):
+		if _form():
+			return Bal.v("boss/twin_form_taken", FORM_TAKEN)
 		return float(D.ENEMIES[e.type].get("decisive", {}).get("taken", 0.7))
 	return _guard()
 
@@ -751,9 +756,18 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 		var fxm = g.mech("fx")
 		if fxm != null:
 			fxm.canon.ride.call_in(_nm(e), _soles(e), float(e.form_fx), float(c.fall.t0) + UP_T)
+	if el >= CALL_T:   # 坐骑跑来的这一秒血条跟着涨，骑上去那一刻补满
+		_refill(e, (el - CALL_T) / (UP_T - CALL_T))
 	if el >= UP_T and not _riding(e):
 		_set_form(e)
 		pose(e, float(c.decisive_t) - g.t, "mount", {"hold": 0.3, "fx": e.form_fx})
+
+
+## 血补到 FORM_HP。k = 补到几成了（0–1）；这 3 秒里无敌，不会边补边掉
+func _refill(e: Dictionary, k: float) -> void:
+	if not e.has("hp_fall"):
+		e["hp_fall"] = float(e.hp)
+	e.hp = maxf(float(e.hp), lerpf(float(e.hp_fall), float(e.maxhp) * Bal.v("boss/twin_form_hp", FORM_HP), clampf(k, 0.0, 1.0)))
 
 
 ## 脚底（world 画本体的那条地线）
@@ -808,6 +822,7 @@ func _go_decisive(e: Dictionary) -> void:
 	if _form():
 		e["ride_spd"] = e.spd
 		_set_form(e)   # 定格没演完就开打的（演示、测试台跳段）当场骑上
+		_refill(e, 1.0)
 		for n in e.get("form_warm", []):
 			g.world._lazy_tex(str(n))
 		e["form_warm"] = []

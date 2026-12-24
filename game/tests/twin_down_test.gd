@@ -114,7 +114,7 @@ func _ready() -> void:
 		pair = _spawn_pair()
 		check(pair[0] != null and pair[1] != null, "刷出第 %d 对" % (i + 3))
 		if pair[0] != null and pair[1] != null:
-			_form_swap(pair[1 - i], pair[i])
+			_form_swap(pair[1 - i], pair[i], [0.1, 0.8][i])
 	Bal.run_over({})
 	_end()
 
@@ -177,12 +177,14 @@ func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 		g.bai.boss(str(e.type)).shot(e, g.ppos + Vector2(200, 0), 0.0, 50.0, 1, 0.05, {"hold": 1.0, "life": 5.0})
 		g.ebullets.back()["source_id"] = id
 	var bl: Array = g.ebullets.duplicate()
+	var hp0: float = float(e.hp)
 	_step(0.1)
 	check(bl.size() == 2 and bl.all(func(b): return b.life <= 0.0), "%s：倒下时两位在场的弹都散" % what)
 	check(not e.has("hourglass"), "%s：没翻完的沙漏撤掉" % what)
 	check(bool(e.invuln) and not e.get("decisive", false), "%s 先定格（无敌）" % what)
 	_step(3.0)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % what)
+	check(is_equal_approx(float(e.hp), hp0) and absf(g.bai.boss(str(e.type)).taken_mult(e) - 1.0) < 0.001, "%s：旋钮关着血不补、受伤照旧 ×1.0" % what)
 	check(float(e.vuln_until) <= g.t and float(e.break_t) <= 0.0, "%s 的破绽窗口不带进决胜（还剩 %.2f / %.2f 秒）" % [what, float(e.vuln_until) - g.t, float(e.break_t)])
 	g.ppos = g.combat.arena_clamp(g.zone_c - (wt - g.zone_c).normalized() * 400.0, 80.0)
 	_step(4.0)
@@ -196,7 +198,8 @@ func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 
 ## 决胜换形态：f 倒下、e 留下。1 秒时坐骑在路上、人还站在地上；2.2 秒已经骑着，脚底没挪、还是无敌；3 秒进决胜，招表多出一招；
 ## 骑着的每条动作都有帧条可画（没点名动作的招用攻击条，缺了本体会整个不见，12-25）。再被打倒：换回步行那套（跪倒的帧条只有步行的），坐骑自己跑开
-func _form_swap(f: Dictionary, e: Dictionary) -> void:
+## h0 = 倒下那一刻 e 还剩几成血：不到四成的趁坐骑跑来时补到四成，本来更多的不动；骑着受伤 ×0.7
+func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	var sc = g.bai.boss(str(e.type))
 	var who := str(e.type)
 	var ride = g.mech("fx").canon.ride
@@ -209,9 +212,12 @@ func _form_swap(f: Dictionary, e: Dictionary) -> void:
 	e["ride_t"] = g.t + 99.0
 	e.pos = (f.pos as Vector2) + Vector2(10.0, 8.0)   # 对决撞完常常叠在一起
 	e.hold_pos = e.pos
+	e.hp = float(e.maxhp) * h0
 	f.hp = 1.0
 	g.combat.last_hold_end(f)
-	_step(1.0)
+	_step(0.8)
+	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：坐骑还没叫来，血先不动（%.2f）" % [who, float(e.hp) / float(e.maxhp)])
+	_step(0.2)
 	var foot: Vector2 = sc._soles(e)
 	check(absf(float(e.pos.x) - float(f.pos.x)) >= 140.0, "%s：叠在一起倒下时退开一步（横着隔 %.0f px）" % [who, absf(float(e.pos.x) - float(f.pos.x))])
 	check(bool(f.dead) and str(ride.coming.get("who", "")) == who and str(e.tex) == "e_sami_" + who and is_equal_approx(e.r, r0), "%s：倒下 1 秒时坐骑在路上、人还没骑上去" % who)
@@ -219,8 +225,10 @@ func _form_swap(f: Dictionary, e: Dictionary) -> void:
 	check(str(e.tex) == "e_sami_%s_ride" % who and float(e.r) > r0, "%s：2.2 秒已经骑上去（%s，受击半径 %.0f → %.0f）" % [who, str(e.tex), r0, float(e.r)])
 	check((sc._soles(e) as Vector2).distance_to(foot) < 0.5, "%s：骑上去脚底挪了 %.1f px" % [who, (sc._soles(e) as Vector2).distance_to(foot)])
 	check(bool(e.invuln) and not e.get("decisive", false), "%s：骑上去时还在定格（无敌）" % who)
+	check(absf(float(e.hp) / float(e.maxhp) - maxf(h0, sc.FORM_HP)) < 0.001, "%s：骑上去时血 %.2f（倒下时 %.2f）" % [who, float(e.hp) / float(e.maxhp), h0])
 	_step(0.9)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % who)
+	check(absf(sc.taken_mult(e) - sc.FORM_TAKEN) < 0.001 and float(e.hp) >= float(e.maxhp) * maxf(h0, sc.FORM_HP) - 1.0, "%s：骑着受伤 ×%.2f，血 %.2f" % [who, sc.taken_mult(e), float(e.hp) / float(e.maxhp)])
 	check((sc.moves(e) as Array).size() == 4, "%s 骑着的招表 %d 招（该 4）" % [who, (sc.moves(e) as Array).size()])
 	for a in ["", "_move", "_attack"]:
 		check(g.world._lazy_tex(str(e.tex) + a) != null and int(Art.enemy_redraw(str(e.tex) + a).get("frames", 0)) > 1, "%s%s 有帧条" % [str(e.tex), a])
