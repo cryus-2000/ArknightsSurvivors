@@ -14,7 +14,7 @@ BOSS = [("ice", "b_shaman", 1.8, 3.2, SHAMAN), ("wood", "b_vine", 1.8, 2.8, VINE
 # CUR2：现版实际是几条叠着放的（晋升 = 藏品音降调 + 升级音降调），单发照叠；候选按 CAND2 的音量音高放一条
 COMMON2 = [("levelup", "ds", 2.2), ("promote", "ds", 0), ("relic", "sm", 2.2), ("dodge", "ds", 2.0), ("oil", "ds", 2.0), ("beacon_lit", "n_lamp", 2.2), ("break_open", "n_break", 0)]
 CUR2 = {"promote": [("relic", 0.0, 0.8), ("levelup", -4.0, 0.7)], "break_open": [("break_open", 0.0, 1.0)]}
-CAND2 = {"promote": (-2.0, 1.0), "break_open": (0.0, 1.0)}
+CAND2 = {"promote": (2.5, 1.0), "break_open": (0.0, 1.0)}
 SOLO = {"levelup": (-2.0, 1.0), "relic": (-4.0, 1.0)}   # 单发按这个音量、音高放（这两个音各处音高不同，取中位数会落在没人用的音高上）
 # 13–17 装进去之后的实录（起点秒, 秒数, 片上小字），直接放录到的 trace，不替换任何音
 NOW = [("n_vine", 1.5, 12.0, "纠缠藤蔓 · 藤臂横抽（木） 自然之怒（土）"), ("n_vine", 16.5, 5.5, "纠缠藤蔓 · 热泵轮喷（火）"), ("n_shaman", 1.5, 8.0, "陷落雪祀（冰）"),
