@@ -214,6 +214,7 @@ const ALIAS := {
 	# 藏品图标按原作编号命名（docs/11）；代码里仍用旧 id 的护盾藏品先做对照
 	"relic_sh_base": "relic_118", "relic_sh_count": "relic_199", "relic_sh_fast": "relic_15",
 	"relic_sh_burst": "relic_100", "relic_sh_plate": "relic_200", "relic_sh_ring": "relic_202",
+	"e_sami_lion_ride_attack": "e_sami_lion_ride_cast",   # 路加骑着狮子没有单独的攻击条：没点名动作的招就握一下拳
 }
 
 
