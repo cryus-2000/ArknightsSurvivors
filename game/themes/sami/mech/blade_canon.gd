@@ -127,7 +127,10 @@ func mid(_fx, w, es: Array, now: float) -> void:
 func front(_fx, w, es: Array, now: float) -> void:
 	w.tb_flush()
 	for q in lips:
-		strip(q[0], q[1], "lip", q[2], q[3], Color.WHITE, Vector2.ZERO, false, q[4])
+		if q[0] is Dictionary:
+			_mdraw(q[0], q[1], q[2], WHITE1)
+		else:
+			strip(q[0], q[1], "lip", q[2], q[3], Color.WHITE, Vector2.ZERO, false, q[4])
 	_pillars(now)
 	flush_fore()
 	_blades(w, now)
@@ -743,6 +746,42 @@ func _tides(now: float) -> void:
 		_tide(b, b.pos - dir.orthogonal() * float(b.wv_s) - dir * float(b.wv_f) + Vector2(0, -16), g.shots.hit_r(b), now)
 
 
+const SHADOW := [Color(0.0, 0.0, 0.02, 0.28)]
+const WHITE1 := [Color(1.0, 1.0, 1.0)]
+
+
+## 一条贴图带子的网格，四格的贴图坐标都备好
+func _mesh(p: PackedVector2Array, us: PackedFloat32Array, cell: String, hw: float, off: Vector2, hws: PackedFloat32Array) -> Dictionary:
+	var c: Array = cells[cell]
+	var sz := Vector2(tx.get_size())
+	var n: int = p.size()
+	var o := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var uv: Array = []
+	for i in n:
+		var d: Vector2 = (p[mini(i + 1, n - 1)] - p[maxi(i - 1, 0)]).normalized().orthogonal() * hw * hws[i]
+		o.append(p[i] + d + off)
+		o.append(p[i] - d + off)
+		if i < n - 1:
+			for z in [0, 1, 2, 1, 3, 2]:
+				idx.append(i * 2 + z)
+	for f in 4:
+		var u := PackedVector2Array()
+		for i in n:
+			var x: float = (float(c[0] + c[2] * f) + 0.5 + (float(c[2]) - 1.0) * us[i]) / sz.x
+			u.append(Vector2(x, float(c[1] + c[3]) / sz.y))
+			u.append(Vector2(x, float(c[1]) / sz.y))
+		uv.append(u)
+	return {"i": idx, "p": o, "u": uv}
+
+
+func _mdraw(m: Dictionary, at: Vector2, f: int, col: Array) -> void:
+	var ci: RID = g.wcv.get_canvas_item()
+	RenderingServer.canvas_item_add_set_transform(ci, Transform2D(0.0, at))
+	RenderingServer.canvas_item_add_triangle_array(ci, m.i, m.p, PackedColorArray(col), m.u[f], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+	RenderingServer.canvas_item_add_set_transform(ci, Transform2D.IDENTITY)
+
+
 func _tide(b: Dictionary, c: Vector2, R: float, now: float) -> void:
 	var q: Dictionary = b.wv
 	var age: float = float(b.get("age", 0.0))
@@ -754,6 +793,17 @@ func _tide(b: Dictionary, c: Vector2, R: float, now: float) -> void:
 	var sd: int = int(q.get("sd", 0))
 	if not seen(c, L):
 		return
+	var still: bool = age > 0.16 and life > 0.32   # 长满以后外形不变：三张网格算一次存着，每帧只挪位置、换格
+	if still and q.has("cr_m"):
+		var ms: Array = q.cr_m
+		var f: int = (int(now * 9.0) + sd) % 4
+		_mdraw(ms[0], c + Vector2(0, 14), 0, SHADOW)
+		_mdraw(ms[1], c, f, WHITE1)
+		lips.append([ms[2], c, f])
+		return
+	var at: Vector2 = c
+	if still:
+		c = Vector2.ZERO
 	var up: float = 0.35 + 0.65 * ease_out(age / 0.14)
 	var out: float = clampf(life / 0.3, 0.0, 1.0)   # 剩 0.3 秒开始散
 	var ext: float = R * 2.3                      # 两头收尖的那一截，沿切线出去
@@ -780,17 +830,21 @@ func _tide(b: Dictionary, c: Vector2, R: float, now: float) -> void:
 		var k: float = clampf(1.0 - over / ext, 0.1, 1.0) if over > 0.0 else 1.0
 		if out < 1.0:   # 一截一截地矮下去
 			k *= clampf(out * 1.5 - float(h % 50) / 100.0 + 0.2, 0.3, 1.0)
-		hws.append(k * up * (0.96 + 0.04 * sin(now * 9.0 + float(h % 60) * 0.1)))
+		hws.append(k * up)
 	var hw: float = 26.0 * R / 13.0
 	var lp := PackedVector2Array(pts)
 	var off: Vector2 = -dir * (13.0 - CREST_MID) * hw / 13.0
+	for i in lp.size():
+		lp[i] += dir * R / 13.0 * (20.0 * hws[i] - 2.0 * (13.0 - CREST_MID))
+	if still:
+		q["cr_m"] = [_mesh(pts, us, "crest", hw, off, hws), _mesh(pts, us, "crest", hw, off, hws), _mesh(lp, us, "lip", 6.0 * R / 13.0, Vector2.ZERO, hws)]
+		_tide(b, at, R, now)
+		return
 	var sh := PackedVector2Array(pts)   # 贴地的影子
 	for i in sh.size():
 		sh[i] += Vector2(0, 14)
 	strip(sh, us, "crest", 0, hw, Color(0.0, 0.0, 0.02, 0.28 * up), off, false, hws)
 	strip(pts, us, "crest", (int(now * 9.0) + sd) % 4, hw, Color(1.12, 1.12, 1.12) if age < 0.06 else Color.WHITE, off, false, hws)
-	for i in lp.size():
-		lp[i] += dir * R / 13.0 * (20.0 * hws[i] - 2.0 * (13.0 - CREST_MID))
 	lips.append([lp, us, (int(now * 9.0) + sd) % 4, 6.0 * R / 13.0, hws])
 	if not q.has("cr_up") and age > 0.02:   # 涌起来那一下
 		q["cr_up"] = true
