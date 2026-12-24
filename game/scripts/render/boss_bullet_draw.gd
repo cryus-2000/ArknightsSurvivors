@@ -52,9 +52,12 @@ var top_atlases := {}
 var _next_atlas_sweep := 0.0
 var parts := []       # [pos(地面) Vector2, z, vel Vector2, vz, age, life, kind(int), ph, type]
 var flashes := []     # [type, kind, pos(屏上，已含高度), frame 计时]
+var shards := []      # 碎开的弹 [type, 弹形, 半径, pos(地面), vel, age, 种子, 朝向]
 var ghosts := []      # 消失余影（12-01 用户：弹别瞬间没掉）[type, 弹体格键, 芯格键（-1 无）, pos(地面), vel, age, dur, 缩放终值]；纯画面，判定早已随弹删掉
 const GROW_T := 0.12  # 出现：从出手点 0.12 秒展开（0.35 → 1.12 → 1）
 const GHOST_CAP := 160
+const SHARD_CAP := 90
+const SHARD_T := 0.36   # 碎开到最后一块没掉
 var _last_t := -1.0
 var _dt := 0.0
 var _hooked := false
@@ -129,6 +132,10 @@ func frame(bulfx) -> void:
 	_dt = clampf(t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = t
 	_flash_n = 0
+	if not shards.is_empty():
+		for q in shards:
+			q[5] = float(q[5]) + _dt
+		shards = shards.filter(func(q): return float(q[5]) < SHARD_T)
 	if not ghosts.is_empty():
 		var gk := 0
 		for gh in ghosts:
@@ -228,6 +235,8 @@ func _kind_base(t: String, b: Dictionary) -> Array:
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
 const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true}
+## 实心东西的弹：没了的时候碎成三小块、掉地、一块块没掉，不是缩小变淡（docs/453）
+const _BREAK := {"snow": true, "lump": true, "splint": true}
 ## 边飞边滚、一圈 8 格的弹形
 const _ROLL := {"snow": true, "lump": true, "lava": true}
 
@@ -307,22 +316,20 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 		"lump":
 			# 冻土块（藤蔓）：崩下来的一坨土，棱角不齐、边上掉渣，面是平的，一面一档明暗；夹着石子。前 4 格带雪皮的方坨，后 4 格没雪的长条，各自一格转四分之一圈
 			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0)
-			var nz := _grit(q, ph / 4)
+			var nz := _grit(q * 0.5, ph / 4)   # 两格一块：边上掉的是渣，不是毛刺
 			var qa := q.angle()
 			var fa := TAU / 6.0
 			var fi := floorf(fposmod(qa, TAU) / fa)
 			var fc: float = (fi + 0.5) * fa + [0.16, -0.12, 0.1, -0.2, 0.05, 0.14][int(fi)]
 			var ap: float = ([0.92, 0.74, 0.96, 0.8, 0.98, 0.72] if ph < 4 else [1.08, 0.72, 0.7, 1.1, 0.76, 0.66])[int(fi)] * R
-			var d := q.length() * cos(qa - fc) - ap + (nz - 0.5) * 1.5
+			var d := q.length() * cos(qa - fc) - ap + (nz - 0.5) * 1.7
 			var lit := cos(fc + TAU * (ph % 4) / 4.0 + 2.3)   # 这一面转到哪了：光从左上来
 			var e := 0.75 if lit > 0.35 else (0.5 if lit > -0.45 else 0.25)   # 四分之一一档：正好一面一个实色，不落网点
 			if q.length() < 0.34 * R:
 				e = 0.5
-			if nz > 0.93:
-				e = 0.75   # 石子
-			elif nz < 0.08:
-				e = 0.0
-			return [d, e, 1.0 if ph < 4 and q.y < (-0.34 + 0.2 * sin(q.x * 5.0 / R)) * R and nz > 0.08 else 0.0, 1.0]   # 一头还冻着雪：和招式崩起来的冻土块是一种东西
+			if maxf(absf(q.x - 0.36 * R), absf(q.y - 0.3 * R)) < 0.14 * R or maxf(absf(q.x + 0.42 * R), absf(q.y - 0.12 * R) * 1.6) < 0.16 * R:
+				e = 0.0 if e > 0.3 else 0.5   # 夹着两块石子，整块的；不撒单格的碎点（规格卡「不碎不脏」）
+			return [d, e, 1.0 if ph < 4 and q.y < (-0.34 + 0.13 * sin(q.x * 3.4 / R + 0.8)) * R else 0.0, 1.0]   # 一头还冻着雪：和招式崩起来的冻土块是一种东西
 		"twig":
 			# 断枝（藤蔓）：一小截弯的枝条，梢头染着它的颜色朝前，断口在后，侧面支着半截小杈。前后粗细差不多，不像刺
 			var vc := 0.2 * R * sin(u / R * 1.5)
@@ -741,6 +748,10 @@ func warm(t: String) -> void:
 	if t == "immortal":
 		sizes = [_kind(t, {"r": 12.0})]
 	sizes.append_array(_extra.get(t, []))
+	for s in _extra.get(t, []):   # 碎开时的小块
+		if _BREAK.has(s[0]):
+			for r in _bits(s[1]):
+				sizes.append([s[0], r])
 	var seen := {}
 	for s in sizes:
 		var sh: String = s[0]
@@ -874,6 +885,7 @@ func draw(w, pre = null) -> void:
 						_blit(tex, (it[0].pos as Vector2) + LIFT, it[6])
 					else:
 						_blit_k(tex, (it[0].pos as Vector2) + LIFT, it[6], float(it[7]), lerpf(0.45, 1.0, minf(1.0, float(it[7]))))
+	_draw_shards(vr)
 	_draw_ghosts(vr)
 	if pf: t0 = g.prof_add("bb_bodies", t0)
 	# ③ 粒子 + 瞬间闪光帧（tb 合批）
@@ -903,6 +915,39 @@ func _blit_k(tex: Texture2D, center: Vector2, rc: Rect2, k: float, a: float) -> 
 		return
 	var tl: Vector2 = ((center - sz * 0.5) / PX).floor() * PX
 	g.wcv.draw_texture_rect_region(tex, Rect2(tl + g.draw_off, sz), rc, Color(_mod.r, _mod.g, _mod.b, a))
+
+
+## 碎开的弹 → 三块小一号的同一种碎块，就地掉下去、弹一下、一块块没掉。
+## 比活着的弹暗一截、散得很近：一眼看得出已经不伤人
+static func _bits(R: float) -> Array:
+	return [clampf(roundf(R) * 0.5, 2.5, 4.0), clampf(roundf(R * 0.8) * 0.5, 2.0, 3.0)]
+
+
+func _draw_shards(vr: Rect2) -> void:
+	var keep: Color = _mod
+	_mod = Color(keep.r * 0.74, keep.g * 0.74, keep.b * 0.78)
+	for q in shards:
+		if not vr.has_point(q[3]):
+			continue
+		var sh: String = q[1]
+		var bits: Array = _bits(q[2])
+		var u: float = q[5]
+		for i in 3:
+			var h: int = absi(hash(int(q[6]) * 4 + i))
+			if u > SHARD_T * [1.0, 0.7, 0.85][i]:
+				continue
+			var a: float = TAU * (float(i) / 3.0 + float(h % 100) / 500.0) + float(int(q[6]) % 7)
+			var vz: float = 40.0 + float(h % 60)
+			var tl: float = (vz + sqrt(vz * vz + 2.0 * 900.0 * 16.0)) / 900.0   # 落地
+			var z: float = 16.0 + vz * u - 450.0 * u * u if u < tl else maxf(0.0, 56.0 * (u - tl) - 450.0 * (u - tl) * (u - tl))
+			var go: float = minf(u, tl) + 0.35 * clampf(u - tl, 0.0, 0.12)
+			var rc: Rect2 = _cell(q[0], sh, bits[0 if i == 0 else 1], (int(q[7]) + h % 5 - 2 + 16) % 16 if _directional(sh) else 0, 0 if _directional(sh) else (h / 3 + int(minf(u, tl) * 14.0)) % 8, false, true)
+			var tex := _tex(q[0])
+			if tex == null:
+				continue
+			var off := Vector2(cos(a), sin(a) * 0.72) * (float(q[2]) * 0.9 + (34.0 + float(h / 7 % 40)) * go)
+			_blit(tex, (q[3] as Vector2) + (q[4] as Vector2) * go + off - Vector2(0, z), rc)
+	_mod = keep
 
 
 ## 消失余影：弹体原样按自己的方向继续滑一点、缩小 / 放大并淡出（GHOST 0.1–0.15 秒）
@@ -947,6 +992,10 @@ func _add_ghost(b: Dictionary, reason: String) -> void:
 		return
 	var kc: int = kb + 1 if not _NO_CORE.has(sh) and _has(t, kb + 1) else -1
 	var vel: Vector2 = b.get("vel", Vector2.ZERO)
+	if _BREAK.has(sh):
+		if shards.size() < SHARD_CAP:
+			shards.append([t, sh, float(kr[1]), b.pos, vel * (0.45 if reason == "expire" else 0.15), 0.0, int(b.get("_bid", 0)), di])
+			return
 	match reason:
 		"hit":
 			ghosts.append([t, kb, kc, b.pos, vel * 0.15, 0.0, 0.10, 1.35])
@@ -1421,10 +1470,11 @@ func _on_die(b: Dictionary, reason: String, p: Vector2) -> bool:
 		return false
 	var t: String = str(b.get("src_type", ""))
 	_add_ghost(b, reason)
+	var brk: bool = b.get("_bv2k") != null and _BREAK.has(b["_bv2k"][0])   # 碎开的掉渣，不是冒火星
 	if reason == "expire":   # 到时限：余影淡出 + 两三点火星顺着飞行方向散开（判定已随弹删掉）
 		var fv: Vector2 = (b.get("vel", Vector2.ZERO) as Vector2) * 0.35
 		for i in 2 + rng.randi() % 2:
-			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("ember"))
+			_emit(t, b.pos, 16.0, fv + Vector2(rng.randfn(0, 35), rng.randfn(0, 35)), rng.randf_range(10.0, 40.0), rng.randf_range(0.3, 0.5), KINDS.find("debris" if brk else "ember"))
 		return true
 	if _flash_n < 8:
 		_flash_n += 1
