@@ -174,7 +174,7 @@ func all_moves(e: Dictionary) -> Array:
 	return [_h(e), _a(), _w(), _b(), _d(e), _g() if _old(e) else _l()].map(func(m): return [m[0], m[1], 0.0, 9999.0, m[4]])
 
 
-## 出招组：每 9 秒（古老 ×0.81）起一组，一幕「自然之怒 → 纠缠」、二幕「自然之怒 → 热泵轮喷（古老：盘根）」交替
+## 出招组：每 8 秒（古老 ×0.81）起一组，一幕「自然之怒 → 纠缠」、二幕「自然之怒 → 热泵轮喷（古老：盘根）」交替
 func _groups(e: Dictionary) -> Array:
 	return moves(e).map(func(m): return [m])
 
@@ -217,7 +217,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 		var gi: int = int(e.get("grp_i", 0))
 		e.grp_i = gi + 1
 		q = gs[gi % gs.size()].duplicate()
-		e.grp_t = g.t + 9.0 * float(e.get("cd_k", 1.0))
+		e.grp_t = g.t + 8.0 * float(e.get("cd_k", 1.0))
 	while not q.is_empty():
 		var m: Array = q.pop_front()
 		e.grp = q
@@ -300,6 +300,8 @@ func _h_quake(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		w_line(e, l[0], l[1], 44.0, QUAKE_T, 0.16, "", {"lock": false, "pos": c, "mv": nm, "vc": "part"})
 	w.cb = func(_ww):
 		_chips(e, c, a0, 12, PI, CLOD_L, 2)
+		for l in lanes:   # 每条根路的梢头顶穿地面，朝前崩一把冻土
+			_chips(e, c + Vector2.from_angle(float(l[0])) * float(l[1]), float(l[0]), 5, 1.2, CLOD)
 		var vs: Array = (e.get("vents", []) as Array).filter(func(v): return (v as Vector2).distance_to(c) <= 300.0)
 		vs.sort_custom(func(x, y): return (x as Vector2).distance_to(c) < (y as Vector2).distance_to(c))
 		for i in vs.size():
@@ -324,11 +326,12 @@ func _quake_echo(e: Dictionary, c: Vector2, used: Array, nm: String) -> void:
 	gaps.sort_custom(func(x, y): return x[0] > y[0])
 	var lanes: Array = gaps.slice(0, 3).map(func(q): return [float(q[1]) + rng.randf_range(-0.12, 0.12), rng.randf_range(340.0, 460.0)])
 	for i in lanes.size():
-		w_line(e, lanes[i][0], lanes[i][1], 44.0, 1.0, 0.12, "", {"lock": false, "pos": c, "mv": nm, "vc": "echo" if i == 0 else "part", "lanes": lanes})
+		w_line(e, lanes[i][0], lanes[i][1], 44.0, 1.0, 0.12, "", {"lock": false, "pos": c, "mv": nm, "vc": "echo" if i == 0 else "part", "lanes": lanes}).cb = func(_ww):
+			_chips(e, c + Vector2.from_angle(float(lanes[i][0])) * float(lanes[i][1]), float(lanes[i][0]), 5, 1.2, CLOD)
 
 
 ## ---- 藤臂横抽（主拍第 1、2 拍、队长 ≤260 时；动作 = 原作技能的抡臂，贴着地横扫）：100° 扇形 r 200，预警 2.0（追踪 0.3、锁定 1.7；
-## 12-22 docs/448 B7 底线：扇形侧向半宽 153 →（153 + 12）÷ 105 + 0.1 = 1.67），22%；扫过的扇区翻出细须 2 秒（每 0.5 秒站在里面 2%），藤臂甩出 3 截断枝。
+## 12-22 docs/448 B7 底线：扇形侧向半宽 153 →（153 + 12）÷ 105 + 0.1 = 1.67），22%；扫过的扇区翻出细须 2 秒（每 0.5 秒站在里面 2%），藤臂甩出 5 截断枝。
 ## 二幕横抽落地后接一下直刺（docs/448 §14.6）
 const LASH_T := 2.0
 
@@ -338,7 +341,7 @@ func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 	pose(e, LASH_T, "lash")
 	var w := w_cone(e, dir.angle(), deg_to_rad(50.0), LASH_R, LASH_T, 0.22, "藤臂横抽", {"track": 0.3, "vc": "lash", "pose": false})
 	w.cb = func(ww):
-		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 3, 0.5, TWIG)
+		_chips(e, e.pos + Vector2.from_angle(float(ww.ang)) * LASH_R, float(ww.ang), 5, 0.75, TWIG)
 		if not e.has("thorns"):
 			e["thorns"] = []
 		e.thorns.append({"pos": e.pos, "ang": float(ww.ang), "t0": g.t, "until": g.t + 2.0, "next": g.t + 0.5})
@@ -348,7 +351,7 @@ func _a_lash(e: Dictionary, dir: Vector2, _d: float) -> float:
 
 
 ## ---- 藤臂直刺（主拍第 1、2 拍、队长 >260 时）：原作普攻就是一条藤臂直着刺出去。直线，长 = 到队长 + 60（封顶 600），
-## 半宽 44，预警 1.0（追踪 0.3、锁定 0.7），14%；钩爪扎进地里崩 3 块土，梢上 90 内的熔岩口被引爆
+## 半宽 44，预警 1.0（追踪 0.3、锁定 0.7），14%；钩爪扎进地里崩 5 块土，梢上 90 内的熔岩口被引爆
 func _w_whip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_count(e)
 	pose(e, 1.0, "thrust")
@@ -357,7 +360,7 @@ func _w_whip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var w := w_line(e, (g.ppos - p).angle(), ln, 44.0, 1.0, 0.14, "藤臂直刺", {"track": 0.3, "pos": p, "vc": "thrust", "pose": false})
 	w.cb = func(ww):
 		var tip: Vector2 = p + Vector2.from_angle(float(ww.ang)) * float(ww.len)
-		_chips(e, tip, float(ww.ang), 3, 0.6, CLOD)
+		_chips(e, tip, float(ww.ang), 5, 0.9, CLOD)
 		_vent_near(e, tip, 90.0)
 	return 1.2
 
@@ -386,7 +389,7 @@ func _hit_at(e: Dictionary, pos: Vector2, r: float, pct: float) -> void:
 
 ## ---- 致幻缠绕（原作同名技能：数次攻击后，藤臂抡过头顶砸在地上、按着不放，目标晕眩）：主拍第 3 拍。
 ## 0.35 秒砸地 → 两条根钻进地里，地面隆起两道土线朝队长两侧追（每 0.1 秒走 52、最多转 24°），追到离队长 ≤50 或走满 14 步后破土：
-## 破土圈 r 75，队长 16%（古老 25%）并被缠住减速（纠缠 0.8 秒、古老 1.2 秒，冲刺挣开）；破土崩 4 块土块；离熔岩口 ≤90 的那个口提前喷发。土线（e.mounds）只画不判
+## 破土圈 r 75，队长 16%（古老 25%）并被缠住减速（纠缠 0.8 秒、古老 1.2 秒，冲刺挣开）；破土崩 6 块土块；离熔岩口 ≤90 的那个口提前喷发。土线（e.mounds）只画不判
 func _b_root_force(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.atk_n = 0
 	pose(e, 0.35, "root", {"hold": 1.7})
@@ -431,7 +434,7 @@ func _root_go(e: Dictionary, r: Dictionary) -> void:
 	later(e, 0.1, _root_go.bind(e, r))
 
 
-## 破土：r 圈（锁定按公式），到点崩 4 块土块；离熔岩口 ≤90 的那个口提前喷
+## 破土：r 圈（锁定按公式），到点崩 6 块土块；离熔岩口 ≤90 的那个口提前喷
 ## 【致幻缠绕】（原作两只都有，stun 15）：root = true 时破土命中队长 → 根须缠腿减速，冲刺立刻挣开；中招的人眼里藤蔓身边多出两重影（致幻，只画，1 秒）。
 ## 用户 12-22 定：不再定身队长（docs/38：硬控只打编队，永远不打主控；12-03 §16.7 曾写 g.root_t 定身 1.2 秒）。倍率用 frost 减速的 0.6（combat.ctrl_slow），
 ## Boss 战里同样有移速下限 0.7（180 → 126 px/秒）；走 slow_leader 的单独种类 entangle，不写 g.frost——那是全局一个计时，冲刺清它会把小怪给的寒冷一起清掉
@@ -446,7 +449,7 @@ func _surface(e: Dictionary, p: Vector2, r: float, pct: float, nm: String, root 
 		if root and g.combat.ground_d(g.ppos, p) < r and g.invuln <= 0.0 and g.dash_t <= 0.0:   # 和伤害同一个圈，画即判（12-22 四次复核：原来多判 10 px）
 			g.combat.slow_leader("entangle", ROOT_T if _old(e) else ROOT_T1, ROOT_MULT)   # 冲刺挣开：combat.DASH_SLOWS
 			e["rooted_at"] = g.t   # 画面：根须缠腿
-		_chips(e, p, (p - e.pos).angle(), 4, PI * 0.6, CLOD)
+		_chips(e, p, (p - e.pos).angle(), 6, PI * 0.7, CLOD)
 		_vent_near(e, p, 90.0)
 
 
@@ -518,7 +521,11 @@ func _d_coil(e: Dictionary, _dir: Vector2, _dist: float) -> float:
 			var u: float = float(k + 1) / 4.0
 			vp.append(st.lerp(c, u) + (c - st).orthogonal().normalized() * sin(PI * u) * 50.0 * sg)
 		for k in 4:
-			w_line(e, (vp[k + 1] - vp[k]).angle(), vp[k].distance_to(vp[k + 1]) + 6.0, 44.0, 0.8 + 0.15 * k, 0.12, nm if n == 0 and k == 0 else "", {"pos": vp[k], "lock": n == 0 and k == 0, "mv": nm, "vc": "coil", "vk": k, "vp": vp, "pose": false})
+			w_line(e, (vp[k + 1] - vp[k]).angle(), vp[k].distance_to(vp[k + 1]) + 6.0, 44.0, 0.8 + 0.15 * k, 0.12, nm if n == 0 and k == 0 else "", {"pos": vp[k], "lock": n == 0 and k == 0, "mv": nm, "vc": "coil", "vk": k, "vp": vp, "pose": false}).cb = func(_ww):
+				if k % 2 == 1:   # 根长到第 2、4 节，两侧各甩下两截断枝
+					var fa: float = (vp[k + 1] - vp[k]).angle()
+					for s in [1.0, -1.0]:
+						_chips(e, vp[k + 1], fa + s * 1.25, 2, 0.3, TWIG)
 		n += 1
 	return 1.6
 
@@ -535,7 +542,7 @@ func _f_fire(e: Dictionary) -> void:
 
 
 ## ---- G 盘根（古老，11-28 改）：两条古老根系同时从脚下朝队长钻过来（左右各偏 30°），每条 5 个破土点（r 55，11-28 r3 从 45 放大；0.9 / 0.74，14%），
-## 每步 70、最多转 30°、间隔 0.25–0.35 秒随机；每个破土点崩 2 块土块，离熔岩口 ≤90 会引爆
+## 每步 70、最多转 30°、间隔 0.25–0.35 秒随机；每个破土点崩 4 块土块，离熔岩口 ≤90 会引爆
 func _g_track(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.35, "root", {"hold": 1.7})
 	var a: float = (g.ppos - e.pos).angle()
@@ -552,7 +559,7 @@ func _g_step(e: Dictionary, from: Vector2, a: float, k: int, named: bool, side :
 	var p: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(a) * 70.0, 40.0)
 	var w := w_circle(e, p, 55.0, 0.9, 0.14, "盘根" if named and k == 0 else "", {"lock": named and k == 0, "mv": "盘根", "vc": "chain", "from": from, "pose": false})
 	w.cb = func(_ww):
-		_chips(e, p, a, 2, 0.8, CLOD)
+		_chips(e, p, a, 4, 1.3, CLOD)
 		_vent_near(e, p, 90.0)
 	later(e, g.rng_enemy.randf_range(0.25, 0.35), _g_step.bind(e, p, a, k + 1, named, side))
 
@@ -601,7 +608,7 @@ func _ignite(e: Dictionary, p: Vector2, r: float) -> void:
 		tr[i].fire = g.t + 2.0
 
 
-## ---- 位移「破土」（§12.4）：每 9 秒钻地 1.0 秒（11-28 r4 冷却 12 → 9），从队长侧面 320 处钻出（离熔岩口 <110 就换另一侧），钻出圈 r 150（预警 1.65，16%）（12-22 docs/448 D1 改正注释）
+## ---- 位移「破土」（§12.4）：每 9 秒钻地 1.0 秒（11-28 r4 冷却 12 → 9），从队长侧面 320 处钻出（离熔岩口 <110 就换另一侧），钻出圈 r 150（预警 1.65，16%），拱出来时朝四面崩 10 块冻土（12-22 docs/448 D1 改正注释）
 func _burrow(e: Dictionary, ready: bool) -> void:
 	if not e.has("bur_t"):
 		e.bur_t = g.t + 9.0
@@ -626,7 +633,7 @@ func _burrow(e: Dictionary, ready: bool) -> void:
 		e.pos = to
 		e.under = false
 		pose(e, 0.0, "rise")
-		_chips(e, to, (g.ppos - to).angle(), 4, PI * 0.6, CLOD)
+		_chips(e, to, (g.ppos - to).angle(), 10, PI, CLOD)
 
 
 ## ---- 古老藤蔓压力层「根涌」（11-30，docs/393 §15.10.3；关卡「大地醒转」：「最古老的植物也起身向着北方而去」，本作拟）：
@@ -758,7 +765,7 @@ func _vents_follow(e: Dictionary) -> void:
 	# 11-30 协调人批（docs/393 §15.10.2）：熔岩团改抛物线落点——每 1.0 秒一轮（11-30 云端 1.2 → 1.0），从离队长最近的口抛出 5 团：3 团落在队长 0.4 秒后的位置周围（第一团正中预测点，另两团散在 0–110 内；用户 12-22 定，原 0–80 放不开三个互隔 90 的点），
 	# 2 团从两侧夹击（队长左右 140）；每团先在地上画落点（① r45，1.0 秒，锁定 ≥0.6），熔岩团沿抛物线飞过去落下（画面：w.src = 出口位置）。单发 10%（不吃 pat_x）
 	if not vs.is_empty() and g.t >= float(e.get("lob_t", 0.0)):
-		e.lob_t = g.t + (1.0 if two else 1.4) / dens_k(e)   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒；docs/448 §14.6 一幕放到 1.4
+		e.lob_t = g.t + (1.3 if two else 1.4) / dens_k(e)   # 11-30 云端：纠缠 92% 偏易 → 1.2 → 1.0 秒；docs/448 §14.6 一幕 1.4、二幕 1.3
 		var order: Array = vs.duplicate()
 		order.sort_custom(func(x, y): return (x as Vector2).distance_to(g.ppos) < (y as Vector2).distance_to(g.ppos))
 		var pp: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(150.0) * 0.4, 50.0)
@@ -781,7 +788,7 @@ func _erupt_one(e: Dictionary, p: Vector2, lay := "") -> void:
 	# 和 393「移速 30、一直朝队长走，把它引过熔岩口」相反；393 没有写有意锁身）
 	w.cb = func(_ww):
 		_ignite(e, p, 130.0)
-		_splash(e, p, cnt_k(e, 9 if act_i(e) >= 1 else 7) if lay != "" else 5)
+		_splash(e, p, cnt_k(e, 8 if act_i(e) >= 1 else 7) if lay != "" else 5)
 		if g.foe != null:
 			g.foe.env_blast(p, 130.0, 10.0)
 
