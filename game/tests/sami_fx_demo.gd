@@ -771,8 +771,8 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 		for b in bs:
 			b["gates"] = []
 			b.hp = float(b.maxhp) * 0.2
-		_free_fall = {"who": "khan" if ai == 3 else "lion", "t": g.t + 1.0}
-		return 1.0 + 3.0 + 4.0
+		_free_fall = {"who": "khan" if ai == 3 else "lion", "t": g.t + _fall_lead()}
+		return _fall_lead() + 3.0 + 4.0
 	for b in bs:
 		b["gates"] = []
 		b["last_done"] = true
@@ -806,6 +806,25 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 
 
 var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "t": 倒下时刻}
+
+
+## 双王决胜段进段多久后倒下（缺省 1 秒）。--fall_lead=5 配 --from_start：等沙地铺满、开场对撞演完再倒，从倒下前 1 秒录起；
+## --fall_rec=12 改成从倒下前 12 秒录起（带上三幕的尾巴，连着看一位倒下、另一位换形态）
+func _fall_lead() -> float:
+	return _fall_arg("--fall_lead=")
+
+
+func _fall_rec() -> float:
+	return minf(_fall_arg("--fall_rec="), _fall_lead())
+
+
+func _fall_arg(k: String) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(k):
+			return maxf(1.0, float(a.substr(k.length())))
+	return 1.0
+
+
 const FREE_IN_R := 520.0   # 结局 Boss 真场地半径（enemies.json arena_r / boss/arena_r）
 
 
@@ -1001,7 +1020,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			continue
 		var t_cnt: float = g.t + _free_set_act(bs, key, ai)
 		if "--from_start" in OS.get_cmdline_user_args():   # 从进幕那一刻录起（看幕开头的招，如意志的注视、召唤）
-			t_cnt = g.t
+			t_cnt = g.t + (_fall_lead() - _fall_rec() if key == "twin" and ai >= 3 else 0.0)
 		var t_end: float = t_cnt + free_s
 		var fr := 0
 		var qf := 0
@@ -1643,6 +1662,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 	var p: Vector2 = e.pos
 	var a: float = (g.ppos - p).angle()
 	var ult := {"pos": O + Vector2(-40, 60), "r": 240.0}
+	var fin := {"pos": O + Vector2(100, 40), "r": 440.0}
 	match str(e.type):
 		"cresson":
 			return [["_land_spill", func(): sc._land_spill(e, true)],
@@ -1659,9 +1679,25 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 			return [["_sweep_spill", func(): sc._sweep_spill(e, {"pos": p, "ang": a, "half": PI / 3.0, "r": 260.0})],
 				["_tip_spill", func(): sc._tip_spill(e, O + Vector2(60, 140), 0.5, 12)],
 				["_ride_spill", func(): sc._ride_spill(e, {"pos": O + Vector2(-640, 165), "ang": 0.0, "len": 1280.0}, 1.0, 16)],
+				["_sky_spill", func(): sc._sky_spill(e, {"pos": O + Vector2(-150, 120), "ang": 0.5, "len": 480.0}, 1.0, 20)],
+				["_final_spill", func(): sc._final_spill(e, fin)],
+				["_brew_spill", func(): sc._brew_spill(e, fin.merged({"dur": 4.5, "t": 1.1, "done": false}))],
+				["_line_spill", func():
+					e["foot_tex"] = str(e.tex)   # 骑着才出
+					sc._line_spill(e, "天途", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
+					e.erase("foot_tex")],
 				["_ult_spill", func(): sc._ult_spill(e, ult)]]
 		"lion":
 			return [["_ult_spill", func(): sc._ult_spill(e, ult)],
+				["_final_spill", func(): sc._final_spill(e, fin)],
+				["_brew_spill", func(): sc._brew_spill(e, fin.merged({"dur": 4.5, "t": 1.1, "done": false}))],
+				["_line_spill", func():
+					e["foot_tex"] = str(e.tex)   # 骑着才出
+					sc._line_spill(e, "瞬身", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
+					e.erase("foot_tex")],
+				["_blink_spill", func(): sc._blink_spill(e, O + Vector2(60, -140), 0.4)],
+				["_reverse_spill", func(): sc._reverse_spill(e, O + Vector2(-90, 60))],
+				["_myriad_spill", func(): sc._myriad_spill(e, p, [a + 0.2, a + 0.2 + PI * 0.5, a + 0.2 + PI, a + 0.2 - PI * 0.5])],
 				["_edict_spill", func(): sc._edict_spill(e, {"pos": O + Vector2(-100, 0), "ang": 1.2, "len": 260.0})],
 				["_glass_spill", func(): sc._glass_spill(e, PackedVector2Array([O + Vector2(0, 40), O + Vector2(-90, 240), O + Vector2(90, 240)]))]]
 		"shaman", "shaman2":
@@ -1974,7 +2010,7 @@ func _spill_check() -> int:
 		var calls: Array = _spill_calls(sc, e)
 		var gs: GDScript = sc.get_script()
 		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
-		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现"]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
 				Bal.run_over({x_key: x_one})
