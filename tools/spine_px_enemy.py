@@ -95,6 +95,17 @@ SHAMAN_LOOK = {
                      "x1": {"pattern": {"f1": _FANS, "f2": _FANS, "f3": _FANS, "b1": _BEAD, "b2": _TUBE},
                             "anchor": {"f1": [1, 0], "f2": [1, 0], "f3": [1, 0], "b1": [1, 1], "b2": [0, 1]}}}}}
 
+# 利刃、游荡者（12-25，docs/448 §16）：护目镜是三片亮镜（一青一品红），右肘上折着一把细长的刀，肩章一块橙红。1 倍里镜片剩一两个像素、刀断成虚线、整个人黑成一团。
+# 镜片、刀、臂甲上那盏红灯、大衣翻边在贴图上加粗；颜色全取自原作贴图
+def blade_look(eye, eye2, hue, lamp):
+    return {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.78, "keep": [eye, eye2, lamp, "#dfe3ea", "#8f97a6", "#a01c1e", "#d98a1e"],
+            "detail": [{"r": "Head", "pick": ("hue", hue[0], hue[1], .2, .75), "grow": 2, "c": eye},
+                       {"r": "Arm_R_Acc", "pick": ("lum", .45, 1.0), "grow": 4, "c": "#dfe3ea"},
+                       {"r": "Forearm_R", "pick": ("hue", hue[2], 1.0, .7, .55), "grow": 2, "c": lamp}, {"r": "Forearm_R", "pick": ("hue", .0, .03, .7, .55), "grow": 2, "c": lamp},
+                       {"r": "Coat", "pick": ("lum", .72, 1.0), "grow": 2, "c": "#cfc9bc"}, {"r": "Arm_L_Cloak", "pick": ("lum", .6, 1.0, .3), "grow": 1, "c": "#cfd4cf"},
+                       {"r": "Arm_L_Cloak", "pick": ("hue", .0, .03, .6, .35), "grow": 1, "c": "#a01c1e"}]}
+
+
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
@@ -129,11 +140,11 @@ ENEMIES = {
                 "acts": {"disguised": A("Idle", 4, 2.0), "reveal": A("Start", 6, 1.1, False), "idle": A("Move", 1, 0, at=0.0),
                          "move": A("Move", 6, 1.3333), "attack": A("Attack", 6, 1.0, False), "death": A("Die", 6, 1.0, False),
                          "wound": A("Die", 1, 0, at=0.1)}},
-    "blade": {"src": "sami_blade", "name": "“邪魔的利刃”", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#a9eddc", "#62b7a6"],
+    "blade": {"src": "sami_blade", "name": "“邪魔的利刃”", "tier": "boss", "scale": 0.2619, "canvas": 352, **blade_look("#a9eddc", "#62b7a6", (.36, .56, .97), "#ff3a2e"),
               "eyes_from": ["wanderer", {"#ff2a6e": "#a9eddc", "#f02a75": "#62b7a6"}],
               "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 8, 1.3333, x=BLADE_WALK), "attack": A("Attack", 8, 2.1667, False),
                        "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "wanderer": {"src": "sami_blade2", "name": "“邪魔的利刃”，游荡者", "tier": "boss", "scale": 0.2619, "canvas": 352, "keep": ["#ff2a6e", "#f02a75"],
+    "wanderer": {"src": "sami_blade2", "name": "“邪魔的利刃”，游荡者", "tier": "boss", "scale": 0.2619, "canvas": 352, **blade_look("#ff2a6e", "#f02a75", (.86, 1.0, .88), "#f02a75"),
                  "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 8, 1.3333, x=BLADE_WALK), "attack": A("Attack", 8, 2.1667, False),
                           "combat": A("Combat", 8, 1.8333, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "will": {"src": "sami_will", "name": "“萨米的意志”", "tier": "boss", "scale": 0.135, "canvas": 448, "colors": 96,
@@ -538,8 +549,8 @@ def finish(eid, e):
         for et in events(e["src"], a["anim"]):
             idx = next((i for i, tt in enumerate(t) if tt >= et - 1e-3), len(t) - 1)
             ev.append(idx)
-        lift = 0 if name == "death" else e.get("hover", 0)
-        spec[key] = {"pixels": {"anchor": [round((ox - x0) / w, 4), round((oy - y0 + lift) / h, 4)], "scale": 1.0, "preserve_palette": True,
+        hov = 0 if name == "death" else e.get("hover", 0)   # 别叫 lift：和上面提亮用的 lift() 撞名
+        spec[key] = {"pixels": {"anchor": [round((ox - x0) / w, 4), round((oy - y0 + hov) / h, 4)], "scale": 1.0, "preserve_palette": True,
                                 "frames": len(fr), "frame_size": [w, h]},
                      "redraw": {"frames": len(fr), "event_frames": sorted(set(ev)), "release_frame": None, "sample_times": t,
                                 "loop": a["loop"], "duration": a["dur"] if a["n"] > 1 else 0.12},

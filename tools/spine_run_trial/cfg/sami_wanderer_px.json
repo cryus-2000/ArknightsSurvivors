@@ -8,13 +8,10 @@
   2,
   1
  ],
- "colors": 64,
+ "colors": 96,
  "palette_alpha": 230,
  "palette_protect": false,
- "outline": {
-  "color": "#0a1418",
-  "mix": 0.55
- },
+ "outline": null,
  "actions": {
   "idle": {
    "sample": {
@@ -190,7 +187,12 @@
  },
  "keep_colors": [
   "#ff2a6e",
-  "#f02a75"
+  "#f02a75",
+  "#f02a75",
+  "#dfe3ea",
+  "#8f97a6",
+  "#a01c1e",
+  "#d98a1e"
  ],
  "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"
 }
