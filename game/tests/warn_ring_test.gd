@@ -192,6 +192,12 @@ func _cone(cv: Cv) -> void:
 		_ck(want.size() > (0 if k < 0.2 else 10) and cv.l == want, tag + "：实底 %d 团，现算 %d 团" % [cv.l.size(), want.size()])
 		_ck(is_same(old, t.cone_c) == v[4], tag + ("：没变就不重算" if v[4] else "：变了要重算"))
 		old = t.cone_c
+	# 重算只扫扇形的外框：转一圈，宽的窄的都要和全扫的一样
+	for i in 48:
+		t.merge({"t": 10.0, "ang": -3.3 + 0.14 * i, "r": [90.0, 230.0, 440.0][i % 3], "half": [0.2, 0.8, 1.6, 3.2][i % 4]}, true)
+		cv.l.clear()
+		fx._area_warn(Wd.new(), cv, t, "cone", 1.0, 77 + i, 1000.01)
+		_ck(cv.l == _cone_ref(t, 1.0, 77 + i), "扇形 朝向 %.2f 半径 %d 半角 %.1f：重算的和全扫的一样" % [t.ang, int(t.r), t.half])
 
 
 ## 逐格现算（存一份之前每帧都这么扫一遍）

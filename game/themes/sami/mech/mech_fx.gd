@@ -6492,7 +6492,7 @@ func _area_warn(w, cv, t: Dictionary, kind: String, k: float, sd: int, now: floa
 				w.tb_line(q0, q1, Color(ec, 0.75 + 0.25 * k), 3.0)
 
 
-## 扇形实底那些墨团的位置和大小：只跟种子、半径、半角、朝向有关，算一次记在预警上，转向追踪时朝向变了才重算（12-25）。
+## 扇形实底那些墨团的位置和大小：只跟种子、半径、半角、朝向有关，算一次记在预警上，转向追踪时朝向变了才重算，重算也只扫扇形的外框（12-25）。
 ## 原来每帧把 (2n + 1)² 格全扫一遍，大半落在扇形外面：双王「过去与未来」几个大扇形一起亮时每帧 3 毫秒多。返回 [键, 哈希, 偏移, 边长, 离圆心几成]
 func _cone_blobs(t: Dictionary, sd: int, r: float, hf: float, a0: float, st: float) -> Array:
 	var key: Array = [sd, r, hf, a0]
@@ -6503,9 +6503,14 @@ func _cone_blobs(t: Dictionary, sd: int, r: float, hf: float, a0: float, st: flo
 	var offs := PackedVector2Array()
 	var szs := PackedFloat64Array()
 	var fs := PackedFloat64Array()
-	var n: int = int(ceil(r / st))
-	for iy in range(-n, n + 1):
-		for ix in range(-n, n + 1):
+	var box := Rect2()   # 外框 = 圆心、弧的两头、弧上最左 / 最右 / 最上 / 最下的点；墨团会从格子上挪开最多 5 px
+	for a in [a0 - hf, a0 + hf, 0.0, PI * 0.5, PI, -PI * 0.5]:
+		if absf(angle_difference(a, a0)) <= hf + 0.0001:
+			box = box.expand(Vector2.from_angle(a) * r)
+	var c0 := Vector2i(((box.position - Vector2(5, 5)) / st).floor())
+	var c1 := Vector2i(((box.end + Vector2(5, 5)) / st).ceil())
+	for iy in range(c0.y, c1.y + 1):
+		for ix in range(c0.x, c1.x + 1):
 			var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
 			var off := Vector2(float(ix) * st + float(hs % 11) - 5.0, float(iy) * st + float((hs >> 4) % 11) - 5.0)
 			var ln: float = off.length()
