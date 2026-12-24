@@ -57,7 +57,7 @@ TORAPPU = {"wisadel": "char_1035_wisdel", "ulpianus": "char_4145_ulpia", "logos"
            "dusk_drgn": "token_10015_dusk_drgn"}
 # 敌人 / Boss（11-19 用户批准敌人也走 Spine 直转；萨米主题 docs/391）：torappu assets/enemy_spine/<敌人 id>/<敌人 id>.{skel,atlas,png}（试出，无皮肤目录）
 ENEMY = {"sami_shell": "enemy_2043_smsbr", "sami_caster": "enemy_2044_smwiz", "sami_drone": "enemy_2045_smdrn", "sami_warrior": "enemy_2046_smwar",
-         "sami_vinebox": "enemy_2059_smbox", "sami_tree": "enemy_2047_smtree", "sami_blade": "enemy_2048_smgrd", "sami_blade2": "enemy_2049_smgrd2",
+         "sami_vinebox": "enemy_2059_smbox", "bslime": "enemy_1021_bslime", "sami_tree": "enemy_2047_smtree", "sami_blade": "enemy_2048_smgrd", "sami_blade2": "enemy_2049_smgrd2",
          "sami_will": "enemy_2054_smdeer", "snslime_a": "enemy_1067_snslime_2", "snow_icebreaker": "enemy_1069_icebrk_2",
          # 11-20 萨米全量（docs/399 §6）：其余中期 / 结局 Boss、双王随从、自走车、Boss 关借用敌人
          "sami_shaman": "enemy_2050_smsha", "sami_shaman2": "enemy_2051_smsha2", "sami_vine": "enemy_2052_smgia", "sami_vine2": "enemy_2053_smgia2",

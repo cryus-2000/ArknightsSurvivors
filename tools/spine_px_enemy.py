@@ -59,6 +59,27 @@ LEAD_LOOK = {
     "fix": {"eyes": {"bones": {"L": "F_L_Eyeball", "R": "F_R_Eyeball"}, "points": {"rune": ["F_L_Armor1", 55, -12]}, "colors": {"K": "#141c20", "I": "#6f9c94", "W": "#ffffff"},
                      "pattern": _EYE, "anchor": _EYE_AT, "x1": {"pattern": _EYE, "anchor": _EYE_AT}}}}
 
+# 藤蔓两只（12-24，docs/448 §14）：原作挂在身上的东西——额头那颗宝石、三只金铃、一排金流苏、彩色布条——在 1 倍里都并进了一团灰褐。
+# 布条和枝梢按色相加粗提亮，铃铛 / 流苏 / 宝石按骨骼位置贴小图；颜色全取自原作贴图（古老多一种蓝布条）
+def vine_look(c, dk, gem, gem_dk, blue=None):
+    lo, hi = (.36, .47) if blue is None else (.86, .96)
+    dt = [{"r": r, "pick": ("hue", lo, hi, .35, .12), "grow": 2, "c": c} for r in ("Tape_A", "Tape_B", "Tape_C", "Tape_D", "Tape_E", "Tape_F", "Tentacles_B", "Tentacles_F", "Foot_L", "Foot_R")]
+    if blue:
+        dt += [{"r": r, "pick": ("hue", .6, .7, .5, .3), "grow": 2, "c": blue} for r in ("Tape_A", "Tape_B", "Tape_C", "Tape_D", "Tape_E", "Tape_F")]
+    dt += [{"r": r, "pick": ("lum", .72, 1.0, .25), "grow": 2, "c": "#e6e6ee"} for r in ("Tape_A", "Tape_B", "Tape_C", "Tape_D", "Tape_E", "Tape_F")]
+    dt += [{"r": "Ornaments_" + r, "pick": ("lum", .0, 1.0), "grow": 0, "c": "#4a3f3e"} for r in ("L_A", "L_B", "L_C", "R_A", "R_B", "R_C")]   # 流苏原图先抹成皮色，再贴看得清的小扇子
+    bell = [".GG.", "GLYG", "GYKG", ".GK."]
+    fan = [".Y.", "GLG", "K.K"]
+    pt = {"pattern": {"gem": ["dgd", "ghg", "dgd"], "b1": bell, "b2": bell, "b3": bell, "f1": fan, "f2": fan, "f3": fan, "f4": fan, "f5": fan, "f6": fan},
+          "anchor": {"gem": [1, 0], "b1": [1, 0], "b2": [1, 0], "b3": [1, 0], "f1": [1, 0], "f2": [1, 0], "f3": [1, 0], "f4": [1, 0], "f5": [1, 0], "f6": [1, 0]}}
+    return {"colors": 96, "outline": None, "own_outline": 0.42, "keep": [c, dk, gem, gem_dk, "#f3dcae", "#e9c793", "#b98c5a", "#e6e6ee"] + ([blue] if blue else []), "detail": dt,
+            "fix": {"eyes": {"bones": {"gem": "Ornaments_F", "b1": "Bell_A", "b2": "Bell_B", "b3": "Bell_C", "f1": "Ornaments_L_A", "f2": "Ornaments_L_B", "f3": "Ornaments_R_A", "f4": "Ornaments_R_B", "f5": "Ornaments_L_C", "f6": "Ornaments_R_C"},
+                             "colors": {"g": gem, "h": "#eafff6" if blue is None else "#ffe6f4", "d": gem_dk, "G": "#b98c5a", "L": "#f8e8c4", "Y": "#e9c793", "K": "#3a2a20"},
+                             **pt, "x1": pt}}}
+
+
+VINE_ACTS = {"idle": A("Idle", 8, 2.6667), "move": A("Move", 8, 2.6667), "attack": A("Attack", 10, 1.8333, False), "death": A("Die", 10, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}
+
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
@@ -76,6 +97,10 @@ ENEMIES = {
                         "attack": A("Attack", 6, 1.6667, False), "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "icebug": {"src": "snslime_a", "name": "冰爆源石虫·α", "tier": "normal", "scale": 0.166, "canvas": 192,
                "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 4, 1.0), "attack": A("Attack", 6, 2.5, False),
+                        "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
+    # 纠缠藤蔓招来的高能源石虫（docs/448 §14）：黑壳橙裂纹，死前肚子鼓起来。没有自己的敌人条目，vine._bugs 给染污躯壳换上这身
+    "bslime": {"src": "bslime", "name": "高能源石虫", "tier": "normal", "scale": 0.166, "canvas": 192, "keep": ["#ffb01e", "#ff7a10", "#ffe27a"],
+               "acts": {"idle": A("Idle", 4, 1.0), "move": A("Move", 6, 1.0), "attack": A("Attack", 6, 2.5, False),
                         "death": A("Die", 6, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "breaker": {"src": "snow_icebreaker", "name": "雪怪小队破冰者", "tier": "high", "scale": 0.183, "canvas": 256,
                 "acts": {"idle": A("Idle", 4, 2.0), "move": A("Move", 4, 1.2), "attack": A("Attack", 8, 3.0, False),
@@ -128,10 +153,10 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
     "shaman2": {"src": "sami_shaman2", "name": "空洞雪祀", "tier": "boss", "scale": 0.2552, "canvas": 352,
         "acts": {"idle": A("Idle", 6, 2.0), "move": A("Move", 6, 0.8), "attack": A("Attack", 8, 1.5, False), "skill": A("Skill", 8, 1.6667, False), "death": A("Die", 8, 1.8, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "vine": {"src": "sami_vine", "name": "纠缠藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448,
-        "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448,
-        "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
+    "vine": {"src": "sami_vine", "name": "纠缠藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448, **vine_look("#1f8a55", "#0f5a38", "#35f0a4", "#0c7a50"),
+        "acts": VINE_ACTS},
+    "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448, **vine_look("#a02a66", "#6b1a48", "#ff3aa8", "#9a1262", "#2c34d8"),
+        "acts": VINE_ACTS},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,
@@ -228,7 +253,7 @@ def prep_tex(k, e, base):
 def prep_detail(k, e, base):
     """小件加粗（12-24 用户「boss美术也都优化一下」）：黄纹、符文、宝石这些在 1 倍里不到一个像素，4×4 平均后并进旁边的大色块。
     渲染前先在贴图上把它们涂粗（只在本附件的不透明范围里涂，颜色用本附件自己的），骨骼怎么转都跟着走。
-    e["detail"] = [{r: 附件名, pick: ("hue", 低, 高, 最低饱和, 最低明度) 或 ("lum", 低, 高), grow: 往外涂几个贴图像素, c: 颜色, box: 只在这块里挑（可省）}, …]"""
+    e["detail"] = [{r: 附件名, pick: ("hue", 低, 高, 最低饱和, 最低明度) 或 ("lum", 低, 高[, 最高饱和]), grow: 往外涂几个贴图像素, c: 颜色, box: 只在这块里挑（可省）}, …]"""
     import colorsys, shutil
     from spine_px import atlas_regions, hexrgb
     od = os.path.join(COMMON, "build", "spine_px", k, "tex")
@@ -254,7 +279,7 @@ def prep_detail(k, e, base):
                 if c[3] < 128:
                     continue
                 hh, sat, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
-                if (q[1] <= hh <= q[2] and sat >= q[3] and v >= q[4]) if q[0] == "hue" else q[1] <= v <= q[2]:
+                if (q[1] <= hh <= q[2] and sat >= q[3] and v >= q[4]) if q[0] == "hue" else (q[1] <= v <= q[2] and sat <= (q[3] if len(q) > 3 else 1.0)):
                     hit.append((x, y))
         g, col = d.get("grow", 1), hexrgb(d["c"])
         for x, y in hit:

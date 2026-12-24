@@ -3940,66 +3940,66 @@
  },
  "e_sami_vine": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 8,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine_move": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 8,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine_attack": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 10,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine_death": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 10,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine_wound": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
@@ -4070,66 +4070,66 @@
  },
  "e_sami_vine2": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 8,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine2_move": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 8,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine2_attack": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 10,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine2_death": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 10,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
  "e_sami_vine2_wound": {
   "anchor": [
-   0.4333,
+   0.4756,
    0.9559
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   180,
+   164,
    136
   ]
  },
@@ -5405,6 +5405,253 @@
   "frame_size": [
    156,
    164
+  ]
+ },
+ "e_sami_vine_thrust": {
+  "anchor": [
+   0.4,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   170,
+   136
+  ]
+ },
+ "e_sami_vine_lash": {
+  "anchor": [
+   0.3723,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 14,
+  "frame_size": [
+   188,
+   136
+  ]
+ },
+ "e_sami_vine_root": {
+  "anchor": [
+   0.3723,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 14,
+  "frame_size": [
+   188,
+   136
+  ]
+ },
+ "e_sami_vine_quake": {
+  "anchor": [
+   0.3789,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 15,
+  "frame_size": [
+   190,
+   136
+  ]
+ },
+ "e_sami_vine_shake": {
+  "anchor": [
+   0.5455,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   132,
+   136
+  ]
+ },
+ "e_sami_vine_sink": {
+  "anchor": [
+   0.5636,
+   0.9365
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   110,
+   126
+  ]
+ },
+ "e_sami_vine_rise": {
+  "anchor": [
+   0.5455,
+   0.942
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   132,
+   138
+  ]
+ },
+ "e_sami_vine2_thrust": {
+  "anchor": [
+   0.4,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   170,
+   136
+  ]
+ },
+ "e_sami_vine2_lash": {
+  "anchor": [
+   0.3723,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 14,
+  "frame_size": [
+   188,
+   136
+  ]
+ },
+ "e_sami_vine2_root": {
+  "anchor": [
+   0.3656,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 14,
+  "frame_size": [
+   186,
+   136
+  ]
+ },
+ "e_sami_vine2_quake": {
+  "anchor": [
+   0.3789,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 15,
+  "frame_size": [
+   190,
+   136
+  ]
+ },
+ "e_sami_vine2_shake": {
+  "anchor": [
+   0.5455,
+   0.9559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   132,
+   136
+  ]
+ },
+ "e_sami_vine2_sink": {
+  "anchor": [
+   0.5636,
+   0.9365
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   110,
+   126
+  ]
+ },
+ "e_sami_vine2_rise": {
+  "anchor": [
+   0.5455,
+   0.942
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   132,
+   138
+  ]
+ },
+ "e_sami_bslime": {
+  "anchor": [
+   0.4,
+   0.875
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   90,
+   48
+  ]
+ },
+ "e_sami_bslime_move": {
+  "anchor": [
+   0.4,
+   0.875
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   90,
+   48
+  ]
+ },
+ "e_sami_bslime_attack": {
+  "anchor": [
+   0.4,
+   0.875
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   90,
+   48
+  ]
+ },
+ "e_sami_bslime_death": {
+  "anchor": [
+   0.4,
+   0.875
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   90,
+   48
+  ]
+ },
+ "e_sami_bslime_wound": {
+  "anchor": [
+   0.4,
+   0.875
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   90,
+   48
   ]
  }
 }

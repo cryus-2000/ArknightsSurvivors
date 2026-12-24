@@ -35,7 +35,7 @@ const CUT := {
 	"e_archon_attack": [3, 1], "e_immortal_attack": [3, 1],   # 第 2 格镰刀还举着，第 3 格落下
 	"e_ishar_attack": [3, 1], "e_ishar_t_sing": [2, 1], "e_knight_plant": [2, 1],   # 插枪第 2 格枪尖就触地
 	"e_sami_lead_attack": [6, 4],
-	"e_sami_vine_attack": [2, 1], "e_sami_vine2_attack": [2, 1],   # 根刺出去是第 2 格，登记的第 3 格已经收回
+	"e_sami_vine_attack": [3, 2], "e_sami_vine2_attack": [3, 2],   # 藤臂伸得最长是第 3 格
 }
 const CHAIN := 0.35   # 两下间隔比这短：中间不再举
 const KEEP := 0.3     # 打出去至少留这么久才举下一下（间隔不到 0.6 秒时留一半）
@@ -53,9 +53,9 @@ static func on() -> bool:
 	return Bal.v("render/boss_pose_sync", 0.0) > 0.0
 
 
-## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂每招都点名动作，一直走（12-23 / 12-24 用户定稿，docs/448 §11 / §12 / §13）
+## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只每招都点名动作，一直走（docs/448 §11–§14）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("type", "")) in ["will", "cresson", "lead"]
+	return on() or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

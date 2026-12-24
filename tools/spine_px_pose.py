@@ -5,7 +5,7 @@ tools/spine_px_enemy.py 只出待机 / 移动 / 攻击 / 死亡 / 受击五条�
 按下面 POSES 表取样，拼成「起手 → 出手 → 收势」的帧条。渲染、调色板、像素化、描边全走 spine_px_enemy / spine_px 那一套，像素尺度和现有帧条相同；
 每条单独裁紧框（不动现有五条的框）。
 
-一格 = (原作轨, 取样时刻, 播放秒数)；同一条里可以跨轨、可以倒着取（举刀 = 收刀倒放）。
+一格 = (原作轨, 取样时刻, 播放秒数[, 往地里沉几纹素])；同一条里可以跨轨、可以倒着取（举刀 = 收刀倒放）。
   ev   = 出手帧（招式结算 / 大军起跑那一刻画的就是它）
   wait = 预警比动作长时，多出来的时间停在第 i–j 帧循环（举着刀等）
   hold = 出手后要多撑一会儿时，停在第 i–j 帧循环（刀指着前方）
@@ -93,13 +93,34 @@ POSES = {
     },
 }
 
+# 藤蔓两只（docs/448 §14.3）：同一副骨骼同一套动作。原作只有普攻（藤臂直着刺出去）和技能（藤臂抡过头顶砸到地上、按着不放）
+SK, IDL, DIE = "Skill", "Idle", "Die"
+POSES["vine"] = POSES["vine2"] = {
+    # 藤臂直刺：缩着蓄 → 一下刺直 → 收回
+    "thrust": {"f": [(AT, .1, .06), (AT, .2, .07), (AT, .3, .18), (AT, .4, .18), (AT, .5, .03), (AT, .53, .035), (AT, .56, .13), (AT, .575, .1), (AT, .62, .08), (AT, .7, .1), (AT, 1.0, .14), (AT, 1.4, .14)], "ev": 6, "wait": [2, 3], "hold": [6, 7]},
+    # 藤臂横抽：身子鼓起来 → 抡过头顶 → 扫到地上 → 马上收
+    "lash": {"f": [(SK, .1, .06), (SK, .2, .07), (SK, .3, .08), (SK, .41, .2), (SK, .47, .2), (SK, .53, .05), (SK, .56, .04), (SK, .59, .05), (SK, .62, .07), (SK, .66, .14), (SK, .72, .1), (SK, 1.55, .09), (SK, 1.63, .1), (SK, 1.75, .1)],
+             "ev": 8, "wait": [3, 4], "hold": [9, 10]},
+    # 致幻缠绕 / 纠缠 / 古根合围：快快一抡，藤臂按在地上不抬（根从那里钻下去），等根破土了才收
+    "root": {"f": [(SK, .2, .06), (SK, .41, .06), (SK, .53, .05), (SK, .56, .04), (SK, .59, .05), (SK, .62, .05), (SK, .66, .1), (SK, .75, .22), (SK, .9, .22), (SK, 1.1, .22), (SK, 1.4, .22), (SK, 1.55, .09), (SK, 1.63, .1), (SK, 1.75, .1)],
+             "ev": 6, "hold": [7, 10]},
+    # 自然之怒 / 大地醒转：整个身子缩下去，压着发抖 → 鼓起来 → 砸地
+    "quake": {"f": [(SK, .1, .08), (SK, .18, .1), (SK, .22, .24), (SK, .28, .24), (SK, .41, .08), (SK, .5, .08), (SK, .56, .04), (SK, .59, .05), (SK, .62, .05), (SK, .66, .14), (SK, .75, .2), (SK, .95, .2), (SK, 1.55, .09), (SK, 1.63, .1), (SK, 1.75, .1)],
+              "ev": 8, "wait": [2, 3], "hold": [9, 11]},
+    # 抖身子（抖落余烬 / 源石剥落 / 地上一裂它就缩）：缩、鼓来回快抖
+    "shake": {"f": [(SK, .1, .06), (SK, .2, .07)] + [(SK, t, .05) for t in (.28, .47, .28, .47, .28, .47, .28)] + [(SK, .5, .1), (SK, .41, .2), (SK, .47, .2), (IDL, .1, .1)], "ev": 9, "wait": [2, 5], "hold": [10, 11]},
+    # 钻下去 / 拱出来：第四项 = 整个身子往地里沉几纹素，地面以下的截掉
+    "sink": {"f": [(SK, .2, .06, 2), (SK, .24, .05, 9), (SK, .28, .05, 19), (SK, .28, .05, 31), (SK, .28, .05, 44), (SK, .28, .05, 57)]},
+    "rise": {"f": [(SK, .28, .04, 46), (SK, .41, .04, 26), (SK, .47, .05, 10), (SK, .5, .1, 0), (SK, .41, .08, 0), (IDL, .1, .08, 0)], "ev": 0},
+}
+
 
 def split(acts, dark=()):
     """一条帧条按「连续同一轨」拆成几段分别渲染（run_trial 一段只认一条轨）"""
     out = {}
     for name, a in acts.items():
         runs = []
-        for anim, t, d in a["f"]:
+        for anim, t, d, *_ in a["f"]:
             if not runs or runs[-1][0] != anim:
                 runs.append((anim, []))
             runs[-1][1].append(round(float(t), 4))
@@ -134,6 +155,11 @@ def render(eid, acts, dst):
                 P.own_outline(im, e["own_outline"])
             fr += [im.crop((s1 * i, 0, s1 * (i + 1), s1)) for i in range(im.width // s1)]
         assert len(fr) == len(a["f"]), (name, len(fr), len(a["f"]))
+        for i, q in enumerate(a["f"]):   # 往地里沉：整格往下挪，脚底线以下截掉
+            if len(q) > 3 and q[3]:
+                z = Image.new("RGBA", (s1, s1))
+                z.paste(fr[i].crop((0, 0, s1, oy + 3 - q[3])), (0, q[3]))
+                fr[i] = z
         bb = [f.getbbox() for f in fr if f.getbbox()]
         x0, y0, x1, y1 = (max(0, min(b[0] for b in bb) - 1), max(0, min(b[1] for b in bb) - 1), min(s1, max(b[2] for b in bb) + 1), min(s1, max(max(b[3] for b in bb), oy + 2) + 1))
         edge = any(b[0] <= 0 or b[1] <= 0 or b[2] >= s1 or b[3] >= s1 for b in bb)
@@ -144,7 +170,7 @@ def render(eid, acts, dst):
         key = "e_sami_%s_%s" % (eid, name)
         o1.resize((o1.width * 2, o1.height * 2), Image.NEAREST).save(os.path.join(dst, key + "@2x.png"))   # @2x = 1 倍 ×2 最近邻，同现有帧条
         t, ts = 0.0, []
-        for _, _, d in a["f"]:
+        for _, _, d, *_ in a["f"]:
             ts.append(round(t, 4))
             t += d
         red = {"frames": n, "event_frames": [a["ev"]] if "ev" in a else [], "release_frame": None, "sample_times": ts, "loop": name.endswith("_loop"), "duration": round(t, 4), "act": True}

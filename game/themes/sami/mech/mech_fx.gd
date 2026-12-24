@@ -53,6 +53,8 @@ var ccanon   # 克雷松的画面（themes/sami/mech/cresson_canon.gd，docs/448
 
 var lcanon   # 木裂的画面（themes/sami/mech/lead_canon.gd，docs/448 §13）
 
+var vcanon   # 藤蔓两只的画面（themes/sami/mech/vine_canon.gd，docs/448 §14）
+
 var wcanon   # 「萨米的意志」的画面（themes/sami/mech/will_canon.gd，docs/448 §11）
 
 var bul = preload("res://themes/sami/mech/sami_bul.gd").new()   # 萨米 Boss 弹体贴图（样板 v3，docs/401 §19）
@@ -143,6 +145,7 @@ func _init(game: Game) -> void:
 	wcanon = preload("res://themes/sami/mech/will_canon.gd").new(game)
 	ccanon = preload("res://themes/sami/mech/cresson_canon.gd").new(game)
 	lcanon = preload("res://themes/sami/mech/lead_canon.gd").new(game)
+	vcanon = preload("res://themes/sami/mech/vine_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -514,6 +517,7 @@ func draw_ground(w) -> void:
 	_will_canon(w, g.t, 1)
 	_cres_canon(w, g.t, 1)
 	_lead_canon(w, g.t, 1)
+	_vine_canon(w, g.t, 1)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -697,11 +701,11 @@ const BB_SHAPE := {
 }
 
 ## 12-22 第三步补充 B23：Boss 脚本用 bshape 指定的弹形 [弹形, 半径]（boss_bullet_draw._kind 按 r 推不出来），出场时一起预生成。
-## 雪祀冰棱 _ice（小 / 中档菱形 7、大档 8.5）；藤蔓荆刺 THORN（菱形 7）、土块 CLOD（圆 6）、大档土块 CLOD_L（圆 8.5）；
+## 雪祀冰棱 _ice（小 / 中档菱形 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
 ## 意志冰凌 6 / 7 / 8（深根亮尖，照头顶砸下来那一根缩的）、雪团 6 / 4.5；木裂棘刺 7、黑雪 6.5 / 9、雪球 6 / 4.5
 const BB_XSHAPE := {
 	"shaman": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]], "shaman2": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],   # 圆 6 = 余波的雪
-	"vine": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]], "vine2": [["diamond", 7.0], ["orb", 6.0], ["orb", 8.5]],
+	"vine": [["lump", 6.0], ["lump", 8.5], ["twig", 7.0], ["lava", 6.0], ["lava", 4.5]], "vine2": [["lump", 6.0], ["lump", 8.5], ["lump", 4.5], ["twig", 7.0]],
 	"will": [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]], "lead": [["thorn", 7.0], ["flake", 6.5], ["flake", 9.0], ["snow", 6.0], ["snow", 4.5]],
 }
 
@@ -3274,6 +3278,7 @@ func draw_air(w) -> void:
 	_will_canon(w, g.t, 2)
 	_cres_canon(w, g.t, 2)
 	_lead_canon(w, g.t, 2)
+	_vine_canon(w, g.t, 2)
 
 
 func _draw_air_fog(w) -> void:
@@ -3685,6 +3690,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 	if ot == "will" and wcanon.warn(self, w, cv, t, k, sd):
 		return
 	if ot == "lead" and lcanon.warn(self, w, t, k, sd):
+		return
+	if ot.begins_with("vine") and vcanon.warn(self, w, t, k, sd):
 		return
 	if rings_hold and not (str(t.shape) == "circle" and float(t.r) <= Rings.R_MAX and float(t.get("dmg", 0.0)) > 0.0):
 		rings.flush(w, cv)   # 这一条不进攒着的那批：先出的圈先落下去，后出的招照旧盖在上面
@@ -4145,8 +4152,8 @@ func _draw_spikes(w, now: float) -> void:
 
 ## 预警结算爆点（各 Boss 通用，按元素）：圈 = 圈里一圈 + 中心尖刺；线 = 沿线每 34 一根；扇 = 沿外弧 + 中间一排
 func _warn_burst(t: Dictionary, ot: String) -> void:
-	if ot == "lead":
-		return   # lead_canon._burst
+	if ot == "lead" or ot.begins_with("vine"):
+		return   # lead_canon._burst / vine_canon._burst
 	var c: Vector2 = t.pos
 	# 12-03 协调人：结局 Boss 落点冲击按利刃那套补（不规整尘环 + 专属色裂纹 + 轻震），各自原有的元素爆点照旧叠在上面
 	var tk: bool = (ot == "khan" or ot == "lion") and canon.on()   # 双王照原作改（docs/448 §10.8）
@@ -4785,7 +4792,6 @@ func _fin_ground(w, cv, now: float) -> void:
 		if not it[0].dead:
 			ccanon.rings(self, w, it[0], now)   # 回荡的石环
 	_cvoids_draw(w, cv, now, g.combat.GROUND_Y)
-	_vine_ground(w, cv, now)
 	_crifts_draw(w, cv, now)
 	_sham_ground(cv, now)
 	_vtrench_draw(w, cv, now)
@@ -4851,6 +4857,7 @@ func _fin_ground(w, cv, now: float) -> void:
 	_will_canon(w, now, 0)
 	_cres_canon(w, now, 0)
 	_lead_canon(w, now, 0)
+	_vine_canon(w, now, 0)
 
 
 ## 克雷松的眼、金带、竖缝、无根花、设施（themes/sami/mech/cresson_canon.gd），三层同下
@@ -4881,6 +4888,23 @@ func _lead_canon(w, now: float, layer: int) -> void:
 		0: lcanon.ground(self, w, e, now)
 		1: lcanon.mid(self, w, e, now)
 		_: lcanon.front(self, w, e, now)
+
+
+## 藤蔓的藤臂、根、熔岩口、活性源石（themes/sami/mech/vine_canon.gd），三层同上；两只可能同场，一起交过去
+func _vine_canon(w, now: float, layer: int) -> void:
+	var es: Array = []
+	for id in vine_list.keys():
+		var it: Array = vine_list[id]
+		if it[0].dead or absf(now - float(it[1])) > 0.2:
+			vine_list.erase(id)
+		else:
+			es.append(it[0])
+	if es.is_empty() and not vcanon.busy():
+		return
+	match layer:
+		0: vcanon.ground(self, w, es, now)
+		1: vcanon.mid(self, w, es, now)
+		_: vcanon.front(self, w, es, now)
 
 
 ## 「萨米的意志」的冰凌、冰藤、寒风、星星眼（themes/sami/mech/will_canon.gd）：layer 0 = 预警下面，1 = 预警上面单位下面，2 = 单位上面。
@@ -5005,7 +5029,6 @@ func _fin_front(w, cv, now: float) -> void:
 	_cimp_front(w, now)
 	_sham_front(w, now)
 	_vroots_draw(w, now)
-	_vine_front(w, now)
 	_draw_glows(now)
 	_frozen_front(w)
 	w.tb_flush()

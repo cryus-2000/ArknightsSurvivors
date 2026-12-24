@@ -3398,6 +3398,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		# V13 终稿已是洋红配色、落地破壳、体量 ×1.10（自带），不再程序染色、放大或加光晕（10-01）
 		pass
 	if e.get("under", false):
+		if str(e.type).begins_with("vine"):
+			return   # 藤蔓钻地：一道往目的地拱的土脊由 themes/sami/mech/vine_canon.gd 画
 		# 潜行中：只画地面波纹与影子
 		if fxu:   # 特效统一：硬边像素椭圆 + 断开的几段弧
 			PxShape.disc(g.wcv, e.pos + Vector2(0, 4), e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6), 0.45)
