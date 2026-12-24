@@ -11,6 +11,7 @@ const A = preload("res://scripts/art.gd")
 const D = preload("res://scripts/data.gd")
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 const DT := 1.0 / 30.0
+const OWN := ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]   # 每招自己点名动作的：总开关关着也要准
 const TYPES := {
 	"deep_sea": ["path", "bishop+archon", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"],
 	"sami": ["blade", "wanderer", "shaman", "shaman2", "vine", "vine2", "will", "lead", "cresson", "khan+lion", "lion+khan"],
@@ -52,10 +53,10 @@ func _ready() -> void:
 	g.zone_next_c = Vector2.ZERO
 	g.zone_r = 650.0
 	g.zone_next_r = 650.0
-	var own: bool = types in [["will"], ["cresson"], ["lead"], ["vine"], ["vine2"], ["shaman"], ["shaman2"]]   # 意志、克雷松、木裂、藤蔓、雪祀每招自己点名动作：总开关关着也要准
+	var own: bool = types.size() == 1 and types[0] in OWN
 	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
-	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、克雷松、木裂照写）")
+	_ck(g.bosses.all(func(e): return (str(e.type) in OWN) == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（自己点名动作的照写）")
 	_prefetch(theme, false)
 	Bal.run_over({} if own else {"render/boss_pose_sync": 1.0})
 	_prefetch(theme, true)

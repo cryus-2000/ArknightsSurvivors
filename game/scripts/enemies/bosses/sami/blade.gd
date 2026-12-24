@@ -59,6 +59,11 @@ func _sunk(e: Dictionary) -> bool:
 ## ---- 只给画面看的几样
 ## 招式的动作：rel 秒后出手、出手后撑 hold 秒（帧条 <tex>_<act>，tools/spine_px_pose.py）
 func _act(e: Dictionary, rel: float, act: String, hold := 0.0) -> void:
+	var at: float = g.t + rel
+	if act == "cut" and e.get("pose_q", []).any(func(q): return str(q.get("act", "")) == "form" and absf(float(q.rel) - at) < 0.3):
+		return   # 这一刻人正从雾里拼出来：斩光照落，身体不另外劈一下
+	if act == "form" and e.has("pose_q"):
+		e.pose_q = e.pose_q.filter(func(q): return str(q.get("act", "")) != "cut" or absf(float(q.rel) - at) >= 0.3)
 	pose(e, rel, act, {"hold": hold} if hold > 0.0 else {})
 
 
@@ -341,7 +346,7 @@ func _group_pick(e: Dictionary, ready: bool, dir: Vector2, dist: float) -> void:
 ## 大斩冲击波（12-03 协调人选「大斩只甩 1 道宽冲击波」）：大斩结算时从本体朝队长甩出一道宽而慢的斩波——一道，不散；
 ## 判定照长斩波写法沿弧排一串重弹（r12，间距 32，受击无敌内只扣一次），弧长 300、弓高 34，hold 0.3 显形后 150/秒飞到 560。
 ## 画面：bb.wv 组字段同 _wave（mech_fx._long_wave 画成一整道），grp.big = true 给 fx 认作大档
-const SHOCK_L := 260.0   # 12-25：300 → 260，和弧刃的大档同长；全场的黑潮只有两种长度：小 200、大 260
+const SHOCK_L := 300.0
 const SHOCK_SPD := 150.0
 const SHOCK_REACH := 560.0
 
@@ -971,7 +976,8 @@ func _g_hunt(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var ln: float = maxf(40.0, prev.distance_to(q))
 		var seg_t: float = ln / 800.0
 		var w := w_line(e, (q - prev).angle(), ln, 80.0, maxf(t + seg_t, 0.98) if k == 0 else t + seg_t, 0.20, "非线性行动" if k == 0 else "", {"pos": prev, "lock": k == 0, "vc": "hunt", "hg": hg, "seg": k})
-		_act(e, float(w.dur), "form", 0.2)
+		if k > 0 or float(w.dur) >= 1.25:   # 第一段太短时来不及塌下去再拼回来：起冲那个动作一直带到位
+			_act(e, float(w.dur), "form", 0.2)
 		var arr: float = float(w.dur) - t   # 这一段在雾里走多久
 		var qq: Vector2 = q
 		var last: bool = k == 3
