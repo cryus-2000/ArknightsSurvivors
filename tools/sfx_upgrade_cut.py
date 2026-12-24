@@ -4,7 +4,8 @@
 第二段 萨米 Boss 材料音：每种材料一招，同一段画面依次「现版 / A / B」（现版 = 五种材料共用的 cue_* 低音）
 第三段 整体：两主题实战 + Boss 各一段，现版一遍、推荐方案全换一遍
 混音沿用 tools/sfx_overhaul_rec.py（音效 0.9、配乐 0.8、末级压限），候选在 game/audio/sfx_cand_1225/，编号和取材窗口写在 PLAN。
-py -3.12 tools/sfx_upgrade_cut.py [--check]   --check 只算响度与次数，不出片
+py -3.12 tools/sfx_upgrade_cut.py [--check] [--now | --batch2]   --check 只算响度与次数，不出片；
+  --now 出 13–17 装进游戏后的 Boss 实录；--batch2 出第二批（18–24 号）候选试听
 """
 import json, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfx_overhaul_rec as R
 import sfx_upgrade_rec as U
-from sfx_upgrade_plan import COMMON, BOSS, WHOLE
+from sfx_upgrade_plan import COMMON, BOSS, WHOLE, COMMON2, CUR2, CAND2, NOW, SOLO
 
 CAND = os.path.join(R.ROOT, "game", "audio", "sfx_cand_1225")
 J = json.load(open(os.path.join(CAND, "candidates.json"), encoding="utf-8"))
@@ -137,9 +138,22 @@ class Cut:
         subprocess.run(base + ["-map", "0:v", "-map", "1:a", "-pass", "2", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", final], check=True)
 
 
+def now_cut(C, tr):
+    """13–17 装进去之后的实录：录到什么放什么"""
+    t_at = 0.0
+    for tag, t0, secs, zh in NOW:
+        T = tr(tag)
+        au = R.mix(T["trace"], T["mus"], T["frame0"] + int(t0 * FPS), int(secs * FPS), {})
+        C.seg(tag, t0, secs, au, zh, "已换新音", False)
+        print("%d:%02d  %s  峰值响度 %.1f" % (int(t_at) // 60, int(t_at) % 60, zh, U.klevel(au)))
+        t_at += secs
+    return t_at
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     check = "--check" in sys.argv
+    b2 = "--batch2" in sys.argv
     TT = {}
 
     def tr(tag):
@@ -150,15 +164,35 @@ def main():
     tmp = os.path.join(R.OUT, "tmp_cut")
     os.makedirs(tmp, exist_ok=True)
     C = Cut(tmp)
+    if "--now" in sys.argv:
+        secs = now_cut(C, tr)
+        if not check:
+            final = os.path.join(R.OUT, "Boss材料音实录_1225.mp4")
+            C.run(final)
+            shutil.rmtree(tmp, ignore_errors=True)
+            print(final, "%.1f MB" % (os.path.getsize(final) / 1e6), "时长 %.0f 秒" % secs)
+        return
     t_at = 0.0
     marks = []
-    for i, (name, tag, secs) in enumerate(COMMON, 1):
+    for i, (name, tag, secs) in enumerate(COMMON2 if b2 else COMMON, 18 if b2 else 1):
         T = tr(tag)
+        if not secs:   # 没有实战段：每版单发放两遍
+            marks.append((t_at, "%d %s，只有单发" % (i, J[name]["zh"])))
+            for k in ["现版"] + sorted(J[name]["v"]):
+                ls = CUR2[name] if k == "现版" else [(None,) + CAND2[name]]
+                y = np.zeros(int(1.4 * SR))
+                for nm, vol, pit in ls:
+                    R.place(y, R.decode(R.sfx_path(nm, {}) if nm else cand(name, k)), int(0.08 * SR), pit, 10 ** ((vol + R.BUS["SFX"]) / 20))
+                star = "  ★推荐" if k == J[name]["rec"] else ""
+                C.seg(tag, 0.5, 2.8, np.concatenate([y, y]), "%d-%s  %s%s" % (i, k, J[name]["zh"], star), "单发两遍", True)
+                t_at += 2.8
+            continue
         ev = [e for e in T["trace"] if e[1] == name]
         b = clearest(T, name, secs)
         ff = T["frame0"] + int(b * FPS)
         vol = float(np.median([e[2] for e in ev]))
         pit = float(np.median([e[3] for e in ev]))
+        vol, pit = SOLO.get(name, (vol, pit)) if b2 else (vol, pit)
         vs = [("现版", R.sfx_path(name, {}))] + [(k, cand(name, k)) for k in J[name]["v"]]
         n_in = sum(1 for e in ev if ff <= e[0] < ff + secs * FPS)
         marks.append((t_at, "%d %s（%s），窗口内 %d 次" % (i, J[name]["zh"], name, n_in)))
@@ -170,7 +204,7 @@ def main():
             C.seg(tag, b, secs, au, title, "实战", False)
             t_at += 0.7 + secs
     nb = len(COMMON)
-    for i, (m, tag, t0, secs, spec) in enumerate(BOSS, nb + 1):
+    for i, (m, tag, t0, secs, spec) in enumerate([] if b2 else BOSS, nb + 1):
         T = tr(tag)
         ff = T["frame0"] + int(t0 * FPS)
         nm = J["bm_%s_hit" % m]
@@ -185,7 +219,7 @@ def main():
             star = "  ★推荐" if k == nm["rec"] else ""
             C.seg(tag, t0, secs, R.mix(t2, T["mus"], ff, int(secs * FPS), sub), "%d-%s  Boss %s%s" % (i, k, zh, star), spec["title"], False)
             t_at += secs
-    for tag, t0, secs, zh, spec in WHOLE:
+    for tag, t0, secs, zh, spec in [] if b2 else WHOLE:
         T = tr(tag)
         ff = T["frame0"] + int(t0 * FPS)
         marks.append((t_at, "整体 · " + zh))
@@ -205,7 +239,7 @@ def main():
         print("整体短时峰值响度 %s %s %.1f" % l)
     if check:
         return
-    final = os.path.join(R.OUT, "音效候选试听_1225.mp4")
+    final = os.path.join(R.OUT, "音效候选第二批_1225.mp4" if b2 else "音效候选试听_1225.mp4")
     C.run(final)
     shutil.rmtree(tmp, ignore_errors=True)
     print(final, "%.1f MB" % (os.path.getsize(final) / 1e6), "时长 %.0f 秒" % t_at)

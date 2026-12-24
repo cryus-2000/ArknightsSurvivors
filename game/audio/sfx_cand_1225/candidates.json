@@ -2812,5 +2812,1079 @@
     "drive": 2.2
    }
   }
+ },
+ "levelup": {
+  "zh": "升级 · 选卡",
+  "cur": "levelup",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.317,
+   "att": 13,
+   "eff": 0.133,
+   "cen": 2329,
+   "band": [
+    0.02,
+    0.12,
+    0.74,
+    0.11
+   ],
+   "ton": 0.1,
+   "ring": 2.0,
+   "crisp": -15,
+   "hits": 1,
+   "peak": -2.9
+  },
+  "v": {
+   "A": {
+    "zh": "装置锁紧：清楚的一扣，中低频有身体",
+    "layers": [
+     {
+      "name": "g_ui_techupgrade",
+      "t0": 0,
+      "dur": 0.42,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 220,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_targethint",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 1,
+      "rate": 1.0,
+      "hp": 120,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_lanternsoul_h",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 150,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.261,
+     "att": 8,
+     "eff": 0.112,
+     "cen": 3425,
+     "band": [
+      0.03,
+      0.48,
+      0.17,
+      0.32
+     ],
+     "ton": 0.21,
+     "ring": 1.5,
+     "crisp": -8,
+     "hits": 1,
+     "peak": -1.4
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.8
+   },
+   "B": {
+    "zh": "翻开卡片：纸面一掀，带一口气流",
+    "layers": [
+     {
+      "name": "g_ui_unlock",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 110,
+      "lp": 0.0,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_newspopup",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_collection",
+      "t0": 0.06,
+      "dur": 0.35,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 120,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 4,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.348,
+     "att": 4,
+     "eff": 0.182,
+     "cen": 2084,
+     "band": [
+      0.11,
+      0.34,
+      0.42,
+      0.13
+     ],
+     "ton": 0.16,
+     "ring": 2.2,
+     "crisp": -8,
+     "hits": 2,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 1.5
+   }
+  }
+ },
+ "promote": {
+  "zh": "晋升 · 精英化",
+  "cur": "levelup",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.317,
+   "att": 13,
+   "eff": 0.133,
+   "cen": 2329,
+   "band": [
+    0.02,
+    0.12,
+    0.74,
+    0.11
+   ],
+   "ton": 0.1,
+   "ring": 2.0,
+   "crisp": -15,
+   "hits": 1,
+   "peak": -2.9
+  },
+  "v": {
+   "A": {
+    "zh": "落定再展开：比升级沉一点、长一倍",
+    "layers": [
+     {
+      "name": "g_ui_specialbosskill",
+      "t0": 0,
+      "dur": 0.8,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 110,
+      "lp": 7000,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.28,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_skill_shieldhitground",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": 5,
+      "rate": 1.0,
+      "hp": 85,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.22,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_targethint",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 2,
+      "rate": 1.0,
+      "hp": 110,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_techupgrade",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 200,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.616,
+     "att": 4,
+     "eff": 0.342,
+     "cen": 2576,
+     "band": [
+      0.29,
+      0.24,
+      0.24,
+      0.23
+     ],
+     "ton": 0.16,
+     "ring": 1.4,
+     "crisp": -12,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.3,
+    "drive": 0.8
+   },
+   "B": {
+    "zh": "旗帜抖开、气流冲上来",
+    "layers": [
+     {
+      "name": "g_ui_rldisasterclear",
+      "t0": 0,
+      "dur": 0.8,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 130,
+      "lp": 0.0,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_seal",
+      "t0": 0,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_lanternsoul_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 3,
+      "rate": 1.0,
+      "hp": 100,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_lightsword_n",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 130,
+      "lp": 7000,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.18,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.656,
+     "att": 7,
+     "eff": 0.327,
+     "cen": 3643,
+     "band": [
+      0.09,
+      0.17,
+      0.39,
+      0.35
+     ],
+     "ton": 0.08,
+     "ring": 2.3,
+     "crisp": -2,
+     "hits": 2,
+     "peak": -1.9
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.2
+   }
+  }
+ },
+ "relic": {
+  "zh": "获得藏品 · 补给",
+  "cur": "relic",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.323,
+   "att": 12,
+   "eff": 0.093,
+   "cen": 4898,
+   "band": [
+    0.03,
+    0.25,
+    0.29,
+    0.43
+   ],
+   "ton": 0.05,
+   "ring": 1.3,
+   "crisp": 2,
+   "hits": 1,
+   "peak": -2.3
+  },
+  "v": {
+   "A": {
+    "zh": "开箱：木箱一声闷响，里面的东西轻轻一碰",
+    "layers": [
+     {
+      "name": "p_imp_lanternsoul_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 3,
+      "rate": 1.0,
+      "hp": 100,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_unlock",
+      "t0": 0,
+      "dur": 0.35,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 150,
+      "lp": 7000,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.274,
+     "att": 6,
+     "eff": 0.168,
+     "cen": 2627,
+     "band": [
+      0.21,
+      0.13,
+      0.42,
+      0.25
+     ],
+     "ton": 0.16,
+     "ring": 1.4,
+     "crisp": 0,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.2,
+    "drive": 2.2
+   },
+   "B": {
+    "zh": "盖章：短促一按，纸面摩擦",
+    "layers": [
+     {
+      "name": "g_ui_seal",
+      "t0": 0,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_tearupstamp",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": -6,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_targethint",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": 1,
+      "rate": 1.0,
+      "hp": 110,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_lanternsoul_h",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 150,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.218,
+     "att": 8,
+     "eff": 0.112,
+     "cen": 3666,
+     "band": [
+      0.02,
+      0.17,
+      0.43,
+      0.38
+     ],
+     "ton": 0.05,
+     "ring": 1.4,
+     "crisp": -3,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.5,
+    "drive": 3.0
+   }
+  }
+ },
+ "dodge": {
+  "zh": "冲刺",
+  "cur": "dodge",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.22,
+   "att": 30,
+   "eff": 0.213,
+   "cen": 1943,
+   "band": [
+    0.0,
+    0.05,
+    0.92,
+    0.02
+   ],
+   "ton": 0.12,
+   "ring": 2.4,
+   "crisp": -35,
+   "hits": 2,
+   "peak": -5.2
+  },
+  "v": {
+   "A": {
+    "zh": "衣摆带风，蹬地一下",
+    "layers": [
+     {
+      "name": "p_skill_redflash",
+      "t0": 0,
+      "dur": 0.32,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 250,
+      "lp": 6500,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_lightoff",
+      "t0": 0,
+      "dur": 0.22,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 5000,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.245,
+     "att": 19,
+     "eff": 0.16,
+     "cen": 2537,
+     "band": [
+      0.18,
+      0.28,
+      0.21,
+      0.33
+     ],
+     "ton": 0.09,
+     "ring": 1.3,
+     "crisp": -11,
+     "hits": 1,
+     "peak": -2.2
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "更贴地：脚步蹬开，风声更低",
+    "layers": [
+     {
+      "name": "p_skill_jumphammer_1",
+      "t0": 0,
+      "dur": 0.34,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 120,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_watercannon_n",
+      "t0": 0,
+      "dur": 0.16,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.06,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.31,
+     "att": 20,
+     "eff": 0.277,
+     "cen": 2602,
+     "band": [
+      0.13,
+      0.3,
+      0.3,
+      0.27
+     ],
+     "ton": 0.13,
+     "ring": 1.2,
+     "crisp": -8,
+     "hits": 1,
+     "peak": -4.6
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   }
+  }
+ },
+ "oil": {
+  "zh": "拾取灯油",
+  "cur": "oil",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.45,
+   "att": 48,
+   "eff": 0.451,
+   "cen": 668,
+   "band": [
+    0.0,
+    0.86,
+    0.14,
+    0.0
+   ],
+   "ton": 1.0,
+   "ring": 2.7,
+   "crisp": -63,
+   "hits": 1,
+   "peak": -5.2
+  },
+  "v": {
+   "A": {
+    "zh": "油瓶一提，液体晃一下",
+    "layers": [
+     {
+      "name": "g_ui_changebottle",
+      "t0": 0,
+      "dur": 0.32,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.35,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_waterbubble_n",
+      "t0": 0,
+      "dur": 0.22,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.238,
+     "att": 68,
+     "eff": 0.131,
+     "cen": 1099,
+     "band": [
+      0.16,
+      0.51,
+      0.28,
+      0.05
+     ],
+     "ton": 0.16,
+     "ring": 2.3,
+     "crisp": -13,
+     "hits": 1,
+     "peak": -1.4
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   },
+   "B": {
+    "zh": "灌进灯里：短短一咕",
+    "layers": [
+     {
+      "name": "p_atk_watermag_s",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.1,
+      "head": 15,
+      "tail": 0.05,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_waterbubble_n",
+      "t0": 0,
+      "dur": 0.32,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "g_ui_changebottle",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -6,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.274,
+     "att": 33,
+     "eff": 0.096,
+     "cen": 1877,
+     "band": [
+      0.1,
+      0.38,
+      0.44,
+      0.08
+     ],
+     "ton": 0.11,
+     "ring": 2.3,
+     "crisp": -6,
+     "hits": 1,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.3
+   }
+  }
+ },
+ "beacon_lit": {
+  "zh": "灯标点亮",
+  "cur": "beacon_lit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 1.3,
+   "att": 137,
+   "eff": 0.931,
+   "cen": 1471,
+   "band": [
+    0.15,
+    0.62,
+    0.05,
+    0.18
+   ],
+   "ton": 0.44,
+   "ring": 4.5,
+   "crisp": -49,
+   "hits": 2,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "火一下窜着，热气往外推",
+    "layers": [
+     {
+      "name": "p_skill_fireboomcast",
+      "t0": 0,
+      "dur": 0.8,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.35,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_lanternsoul_n",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.771,
+     "att": 9,
+     "eff": 0.691,
+     "cen": 1870,
+     "band": [
+      0.19,
+      0.31,
+      0.37,
+      0.12
+     ],
+     "ton": 0.08,
+     "ring": 1.7,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.3,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "大灯合闸：重重一扣，灯芯亮起的气流",
+    "layers": [
+     {
+      "name": "g_ui_searchlight",
+      "t0": 0,
+      "dur": 0.8,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_firespear_h",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.25,
+      "head": 15,
+      "tail": 0.25,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.58,
+     "att": 17,
+     "eff": 0.468,
+     "cen": 2713,
+     "band": [
+      0.41,
+      0.19,
+      0.14,
+      0.26
+     ],
+     "ton": 0.2,
+     "ring": 1.2,
+     "crisp": -3,
+     "hits": 2,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ },
+ "break_open": {
+  "zh": "破绽打开",
+  "cur": "break_open",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 1.0,
+   "att": 3,
+   "eff": 1.002,
+   "cen": 873,
+   "band": [
+    0.0,
+    0.91,
+    0.08,
+    0.01
+   ],
+   "ton": 0.99,
+   "ring": 3.9,
+   "crisp": -4,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "护甲崩开：硬裂一声，碎片往外掉",
+    "layers": [
+     {
+      "name": "p_atk_stunpistol_n",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 100,
+      "lp": 7000,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_axe_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -1,
+      "rate": 1.0,
+      "hp": 100,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_skill_shieldhitground",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 90,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.16,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.447,
+     "att": 15,
+     "eff": 0.237,
+     "cen": 2531,
+     "band": [
+      0.18,
+      0.24,
+      0.35,
+      0.22
+     ],
+     "ton": 0.15,
+     "ring": 1.2,
+     "crisp": -12,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.2,
+    "drive": 2.2
+   },
+   "B": {
+    "zh": "岩壳裂开：更沉，碎石落地",
+    "layers": [
+     {
+      "name": "p_skill_MHshieldaxe_ground2",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 80,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_redflash_n",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.09,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.535,
+     "att": 7,
+     "eff": 0.385,
+     "cen": 2762,
+     "band": [
+      0.24,
+      0.24,
+      0.27,
+      0.26
+     ],
+     "ton": 0.18,
+     "ring": 1.1,
+     "crisp": -3,
+     "hits": 1,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.1
+   }
+  }
  }
 }

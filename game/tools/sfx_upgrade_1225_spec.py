@@ -100,3 +100,33 @@ S("op_kaltsit_heal", "凯尔希 · 治疗", "op_kaltsit_heal", "B", {
     "A": ("药剂推出去的一口气", [L("p_atk_heal_water", 0.04, 0.3, tone=0.3, tail=0.12, lp=9000)]),
     "B": ("医疗枪的轻响", [L("p_atk_healpistol_n", 0, 0.24, tone=0.3, tail=0.08)]),
 }, max=0.35, att=120)
+
+# ---- 第二批（12-25 用户「别的一些主要音效，比如说升级之类的」）。奖励类要有「得到了东西」的分量：中低频有身体、上面一下清楚的起音，不带音阶；低于 90 Hz 的收掉，免得又闷
+S("levelup", "升级 · 选卡", "levelup", "A", {
+    "A": ("装置锁紧：清楚的一扣，中低频有身体", [L("g_ui_techupgrade", 0, 0.42, tone=0.2, tail=0.12, hp=220), L("g_ui_targethint", 0, 0.3, db=1, tone=0.2, tail=0.1, hp=120), L("p_imp_lanternsoul_h", 0, 0.25, db=-3, tone=0.3, tail=0.08, hp=150)]),
+    "B": ("翻开卡片：纸面一掀，带一口气流", [L("g_ui_unlock", 0, 0.45, tone=0.25, tail=0.14, hp=110), L("g_ui_newspopup", 0, 0.3, db=-3, tone=0.3, tail=0.08), L("g_ui_collection", 0.06, 0.35, db=-5, tone=0.3, tail=0.12, hp=120, fin=4)]),
+})
+S("promote", "晋升 · 精英化", "levelup", "A", {
+    "A": ("落定再展开：比升级沉一点、长一倍", [L("g_ui_specialbosskill", 0, 0.8, tone=0.25, tail=0.28, hp=110, lp=7000), L("p_skill_shieldhitground", 0, 0.6, db=5, tone=0.4, tail=0.22, hp=85), L("g_ui_targethint", 0, 0.3, db=2, tone=0.2, tail=0.14, hp=110), L("g_ui_techupgrade", 0, 0.3, db=-4, tone=0.2, tail=0.1, hp=200)]),
+    "B": ("旗帜抖开、气流冲上来", [L("g_ui_rldisasterclear", 0, 0.8, tone=0.25, tail=0.3, hp=130), L("g_ui_seal", 0, 0.18, db=-3, tone=0.3), L("p_imp_lanternsoul_h", 0, 0.3, db=3, tone=0.3, tail=0.12, hp=100), L("p_atk_lightsword_n", 0, 0.5, db=-3, tone=0.25, tail=0.18, hp=130, lp=7000)]),
+}, ofs=1)
+S("relic", "获得藏品 · 补给", "relic", "A", {
+    "A": ("开箱：木箱一声闷响，里面的东西轻轻一碰", [L("p_imp_lanternsoul_h", 0, 0.3, db=3, tone=0.4, tail=0.12, hp=100), L("g_ui_unlock", 0, 0.35, db=-3, tone=0.2, tail=0.1, hp=150, lp=7000)]),
+    "B": ("盖章：短促一按，纸面摩擦", [L("g_ui_seal", 0, 0.18, tone=0.4), L("g_ui_tearupstamp", 0, 0.25, db=-6, tone=0.3, tail=0.07), L("g_ui_targethint", 0, 0.25, db=1, tone=0.2, tail=0.08, hp=110), L("p_imp_lanternsoul_h", 0, 0.25, db=-3, tone=0.3, tail=0.08, hp=150)]),
+})
+S("dodge", "冲刺", "dodge", "A", {
+    "A": ("衣摆带风，蹬地一下", [L("p_skill_redflash", 0, 0.32, tone=0.2, tail=0.12, hp=250, lp=6500), L("p_atk_lightoff", 0, 0.22, db=-4, tone=0.3, tail=0.08, lp=5000)]),
+    "B": ("更贴地：脚步蹬开，风声更低", [L("p_skill_jumphammer_1", 0, 0.34, tone=0.2, tail=0.12, hp=120), L("p_atk_watercannon_n", 0, 0.16, db=-5, tone=0.2, tail=0.06)]),
+}, att=90)
+S("oil", "拾取灯油", "oil", "A", {
+    "A": ("油瓶一提，液体晃一下", [L("g_ui_changebottle", 0, 0.32, tone=0.35, tail=0.12), L("p_atk_waterbubble_n", 0, 0.22, db=-5, tone=0.25, tail=0.07)]),
+    "B": ("灌进灯里：短短一咕", [L("p_atk_watermag_s", 0, 0.2, tone=0.1, tail=0.05), L("p_imp_waterbubble_n", 0, 0.32, db=-2, tone=0.3, tail=0.1), L("g_ui_changebottle", 0, 0.2, db=-6, tone=0.3, tail=0.08)]),
+}, att=90)
+S("beacon_lit", "灯标点亮", "beacon_lit", "A", {
+    "A": ("火一下窜着，热气往外推", [L("p_skill_fireboomcast", 0, 0.8, tone=0.3, tail=0.35), L("p_imp_lanternsoul_n", 0, 0.5, db=-3, tone=0.3, tail=0.15)]),
+    "B": ("大灯合闸：重重一扣，灯芯亮起的气流", [L("g_ui_searchlight", 0, 0.8, tone=0.3, tail=0.3), L("p_atk_firespear_h", 0, 0.6, db=-3, tone=0.25, tail=0.25)]),
+}, att=200)
+S("break_open", "破绽打开", "break_open", "A", {
+    "A": ("护甲崩开：硬裂一声，碎片往外掉", [L("p_atk_stunpistol_n", 0, 0.45, tone=0.3, tail=0.14, hp=100, lp=7000), L("p_imp_axe_h", 0, 0.3, db=-1, tone=0.2, tail=0.1, hp=100), L("p_skill_shieldhitground", 0, 0.5, db=-5, tone=0.4, tail=0.16, hp=90)]),
+    "B": ("岩壳裂开：更沉，碎石落地", [L("p_skill_MHshieldaxe_ground2", 0, 0.6, tone=0.3, tail=0.2, hp=80), L("p_imp_redflash_n", 0, 0.3, db=-3, tone=0.2, tail=0.09)]),
+})

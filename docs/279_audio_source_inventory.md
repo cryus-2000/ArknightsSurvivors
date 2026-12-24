@@ -523,10 +523,25 @@
 | 类别 | 个数 | 说明 |
 |---|---|---|
 | 干员 | 78 | 普攻、命中、技能发动音 |
-| Boss（起手、命中、登场、场地事件） | 43 | 含全部 `cue_*`，萨米 Boss 也用这一套 |
+| Boss（起手、命中、登场、场地事件） | 43 | 含全部 `cue_*`；萨米 Boss 里只剩克雷松、利刃、游荡者还用这一套 |
 | 其他局内 | 29 | `boom`、`roar`、`tentacle`、`swing_heavy`、`skill`、灯标、小怪 |
 | 局外 / 界面 | 12 | 12-15、12-16 用户要求还原过，不动 |
 | 配乐 / 段落提示 | 4 | |
 | 终结技 | 3 | |
 
-`game/audio/sfx_cand_1225/`（不进包）是 12 个通用音和 5 种 Boss 材料音的候选，全部由原作客户端素材分层得到（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，A 类），逐层来源在同目录 `candidates.json`。装进游戏后再把对应的音从表 3 移到 A 类。
+`game/audio/sfx_cand_1225/`（不进包）是 12 个通用音和 5 种 Boss 材料音的候选，全部由原作客户端素材分层得到（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，A 类），逐层来源在同目录 `candidates.json`。装进游戏后再把对应的音从表 3 移到 A 类。同目录还有第二批 7 个音（升级、晋升、藏品、冲刺、灯油、灯标点亮、破绽打开）的候选，来源相同，没有装。
+
+**已装（A 类，原作客户端素材分层，用户 12-25 选的 13–17 号 A 版）**：
+
+| 文件 | 用在 | 原作素材（逐层） |
+|---|---|---|
+| `sfx/bm_ice_start.wav` | 冰 · 起手 | p_skill_iceprickbuff2 + p_atk_iceprick_n |
+| `sfx/bm_ice_hit.wav` | 冰 · 命中 | p_imp_iceprick_d + p_imp_icecamera_h |
+| `sfx/bm_wood_start.wav` | 木 · 起手 | p_atk_MHPurebow_draw + p_atk_gtshpbrnch_n |
+| `sfx/bm_wood_hit.wav` | 木 · 命中 | p_imp_whip_h + p_imp_brmblhl_n |
+| `sfx/bm_earth_start.wav` | 土 · 起手 | p_skill_rocksleep + p_atk_earthprick_h |
+| `sfx/bm_earth_hit.wav` | 土 · 命中 | p_skill_MHshieldaxe_ground2 + p_atk_earthprick_s |
+| `sfx/bm_fire_start.wav` | 火 · 起手 | p_skill_fireboomcast + p_skill_fireblock_n |
+| `sfx/bm_fire_hit.wav` | 火 · 命中 | p_imp_darkfire_n + p_imp_firespear_h |
+| `sfx/bm_sand_start.wav` | 沙 · 起手 | p_atk_sandswd_s + p_atk_sandatk_h |
+| `sfx/bm_sand_hit.wav` | 沙 · 命中 | p_imp_sandexplo_n + p_imp_sandatk_n |

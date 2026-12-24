@@ -7,6 +7,7 @@ const NAMES := ["op_siege_s1_soft", "op_texas_s2_soft", "heartbeat", "swing", "s
 	"cocoon_form", "shell_break", "cocoon_revive", "izu_lamp_lit", "izu_absorb", "izu_wave_count", "apop_pause", "apop_resume", "stake_hit", "stake_shatter", "carmen_sword", "ishar_land_break", "paranoia_land_break", "bishop_panic",
 	"ulp_charge_loop", "ulp_release", "atk_gate", "beacon_fizzle", "kill_big", "kill_shell", "hurt_heavy",
 	"boss_archon", "boss_bishop", "boss_carmen", "boss_iberia", "boss_immortal", "boss_ishar", "boss_izumik", "boss_knight_boss", "boss_paranoia", "boss_path", "cue_beam_hit", "cue_beam_start", "cue_charge_hit", "cue_charge_start", "cue_global_hit", "cue_global_start", "cue_land_hit", "cue_land_start", "cue_melee_hit", "cue_melee_start", "cue_phase_start", "shaman_drum", "shaman_drum_hi",
+	"bm_ice_start", "bm_ice_hit", "bm_wood_start", "bm_wood_hit", "bm_earth_start", "bm_earth_hit", "bm_fire_start", "bm_fire_hit", "bm_sand_start", "bm_sand_hit",
 	"src_burst"]
 ## 倒下过渡的「灯灭」（music_director 触发）：-8 dB 时比同时段的 lose 乐句低约 3 dB（全频段），不盖过配乐
 const LAMP_OUT_DB := -8.0
@@ -1525,6 +1526,33 @@ func play_cue(cat: String, boss: String, stage := "start") -> void:
 		play(b, float(CUE_VOL.get(b, -22.0)), 1.0, 0.0)
 
 
+## 萨米 Boss 材料音（docs/455 第 13–17 号，用户 12-25 定）：冰 / 木 / 土 / 火 / 沙各一对起手和命中，代替五种材料共用的 cue_*；哪招是什么材料在 sami_boss.SND_MAT / SND_MV。
+## cat 是招式类别（telegraph.cue_cat），只拿来取音量。连着落的小落点走 mat_tap：轻 4 dB、同一种材料 MAT_GAP 秒内只放一声、音高小幅随机（意志的冰凌原来每秒 10 声一样的 boom）
+const MAT_GAP := 0.13
+var mat_last := {}
+var mat_soft := {}   # 这种材料上一声是不是轻的小落点
+
+
+func play_mat(mat: String, stage: String, cat := "land") -> void:
+	var v := float(CUE_VOL.get("cue_%s_%s" % [CUE_CAT.get(cat, cat), stage], -18.0))
+	var n := "bm_%s_%s" % [mat, stage]
+	if stage == "hit":
+		if mat_soft.get(mat, false):
+			last.erase(n)   # 刚放过一声轻的，也不能把招式这一声并掉
+		mat_soft[mat] = false
+		mat_last[mat] = _clock()   # 紧跟着的小落点并进这一声
+	play(n, maxf(v, -5.0 if stage == "start" else -2.0), 1.0, 0.03)
+
+
+func mat_tap(mat: String) -> void:
+	var now := _clock()
+	if now - float(mat_last.get(mat, -1.0)) < MAT_GAP:
+		return
+	mat_last[mat] = now
+	mat_soft[mat] = true
+	play("bm_%s_hit" % mat, -6.0, 1.0, 0.06)
+
+
 ## 手动操作的音量（tools/gen_sfx_events.py；外放口径）：蓄距离循环 -24、释放 -17、被闸门拦住的「咔」-28
 const ULP_LOOP_DB := -18.0
 const ULP_RELEASE_DB := -2.1
@@ -1646,6 +1674,8 @@ func sfx_prio(name: String) -> int:
 		return PRIO_NAME[name]
 	if name.begins_with("cue_") or name.begins_with("boss_"):
 		return 5
+	if name.begins_with("bm_"):   # 材料音：起手和 cue_* 一样不能被挤掉；命中有密集的小落点，低一档
+		return 5 if name.ends_with("_start") else 4
 	if name.begins_with("op_"):
 		return 3 if (name.ends_with("_s1") or name.ends_with("_s2") or name.ends_with("_s3") or name.ends_with("_big")) else 2
 	return 2
