@@ -132,12 +132,16 @@ func on_lose(amount: float, boss := false, src := "") -> void:
 
 
 ## 12-24 docs/448 §12.6：按 Boss 的幕分开记（只记账）：f.acts[幕] = [秒数, Boss 来源掉血（占登场时最大生命）, 受击次数, 当量逐帧和, 帧数]。
-## 幕 = 过了几道血线；克雷松的回荡段记 3，倒在地上的 3 秒不记。多目标按第一只算
+## 幕 = 过了几道血线；克雷松的回荡段记 3，倒在地上的 3 秒不记。多目标按第一只算；双王没有血线，问他自己（bench_act）：两位合计血量分幕、决胜记 3，头一位倒下的 3 秒不记
 func _act_row(f: Dictionary) -> Array:
 	if f.targets.is_empty() or f.targets[0].get("coma", false):
 		return [0.0, 0.0, 0, 0.0, 0]
 	var e: Dictionary = f.targets[0]
-	var k := str(3 if e.get("echo", false) else int(e.get("gates_passed", 0)))
+	var bh = g.bai.boss(str(e.type))
+	var n: int = bh.bench_act(e) if bh != null and bh.has_method("bench_act") else (3 if e.get("echo", false) else int(e.get("gates_passed", 0)))
+	if n < 0:
+		return [0.0, 0.0, 0, 0.0, 0]
+	var k := str(n)
 	if not f.has("acts"):
 		f["acts"] = {}
 	if not f.acts.has(k):

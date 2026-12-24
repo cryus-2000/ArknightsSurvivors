@@ -117,6 +117,16 @@ func _stage(e: Dictionary) -> int:
 	return clampi(int(c.phase), 0, 2) if c is Dictionary and int(c.key) in [int(e.id), int(e.get("twin_id", -1))] else 1
 
 
+## 测试台按幕记账用（boss_bench._act_row）：0 / 1 / 2 = 一 / 二 / 三幕，3 = 决胜，-1 = 头一位倒下的那 3 秒。e 先倒的话看另一位
+func bench_act(e: Dictionary) -> int:
+	var o = g.enemies_sys.by_id(int(e.get("twin_id", -1))) if e.dead else e
+	if not o is Dictionary or o.dead:
+		return -1
+	if o.get("decisive", false):
+		return 3
+	return _stage(o) if mate_of(o) != null else -1
+
+
 func spill_n(e: Dictionary, n: int) -> int:
 	return roundi(float(n) * spill_x(e) * float(FORM_SPILL[_stage(e)])) if _form() else super(e, n)
 
