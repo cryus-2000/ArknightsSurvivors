@@ -34,6 +34,10 @@ const BLOOD := [Color8(26, 6, 14), Color8(74, 14, 26)]
 const ICE := [Color8(196, 224, 238), Color8(150, 188, 212), Color8(96, 134, 168)]
 const NIGHT := Color(0.05, 0.07, 0.17)
 const GOLD := Color(0.957, 0.753, 0.306)
+const GLARE := Color(0.42, 0.68, 1.2)     # 砸在冻雪上：冷光（和雪祀同一盏）
+const GLARE_T := Color(0.36, 1.2, 1.0)    # 从他身体里迸出来的寒气
+const GLARE_R := Color(1.2, 0.3, 0.32)    # 黑痕：冰底下渗着血
+const SPLAT := [Color8(44, 48, 66), Color8(92, 108, 152), Color8(214, 226, 242)]   # 溅开的：露出来的冻土、压实的雪、碎雪
 const BLACK_SNOW := [Color8(18, 18, 26), Color8(44, 46, 60), Color8(214, 226, 238)]
 const FOOT := Vector2(23, 49)             # 战士那一格里，脚在哪
 
@@ -48,7 +52,6 @@ var flakes: Array = []     # 飘着的黑雪 [起点, 速度, 几时, 几秒, �
 var hist: Array = []       # 他刚走过的位置 [位置, 几时]：残影
 var night := {}            # 冬夜的圈：结束以后留一下，让它枯掉 {c, r, t0, t1}
 var pits: Array = []       # 砸出来的坑 {p, r, t0, life, sd}
-var waves: Array = []      # 掀起来往外推的雪浪 {p, a, half, r0, r1, t0, dur, sd}
 var swipes: Array = []     # 抡锤的弧光 {c, f: 朝哪边, t0, low: 贴着地扫, a}
 var chunks: Array = []     # 飞起来的大冰块 [地上的点, 横着的速度, 往上的速度, 几时, 哪一块, 翻不翻]
 var hit_t := -9.0          # 上一次砸下来 / 迸开的时刻
@@ -139,6 +142,8 @@ func _watch(e: Dictionary, now: float) -> void:
 		clod(p, 22, Vector2.ZERO, 230.0, 340.0)
 		pits.append({"p": p, "r": 26.0, "t0": now, "life": 1.6, "sd": int(p.x) % 97})
 		waves.append({"p": p, "a": 0.0, "half": PI, "r0": 12.0, "r1": 64.0, "t0": now, "dur": 0.32, "sd": int(p.y) % 97})
+		hit.light(p, 96.0, GLARE, 0.32)
+		hit.splat(p, 52.0, now, int(p.x) % 97, SPLAT, 1.1, 10)
 		shake(2.0)
 	e.erase("rises")
 	var dt: float = now - float(was[1])
@@ -426,13 +431,20 @@ func _burst(t: Dictionary, now: float) -> void:
 			waves.append({"p": p, "a": a, "half": float(t.half), "r0": 60.0, "r1": float(t.r), "t0": now, "dur": 0.3, "sd": sd})
 			swipes.append({"c": p + Vector2(0, -54), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": false, "a": a})
 			_throw(c, 9, d, 230.0, 460.0)
+			hit.boom(c, 132.0, now, sd, [Color(1.2, 1.2, 1.2), SNOW[0], SNOW[3]])
+			hit.light(c, 250.0, GLARE, 0.42)
+			hit.splat(c, 150.0, now, sd, SPLAT, 1.4, 40)
+			hit.frost_bits(c, 12, 110.0)
 			_strike(-d, now, 3.0)
 		"root", "aim", "oath", "trunk", "twig":
 			var L: float = float(t.len)
 			var big: bool = str(t.lc) != "twig"
 			vines.append({"cell": "thorn" if big else "twig", "v": sd % 2, "p": _path(p, a, L, sd), "L": L, "t0": now, "t1": float(t.get("lc_end", now + float(t.get("lc_len", 1.1))))})
 			clod_line(p + d * 40.0, p + d * L, 56.0, 150.0)
+			if big:   # 岔枝是跟着主藤来的，不再单独亮
+				hit.light(p + d * L * 0.45, minf(130.0, L * 0.42), GLARE, 0.32)
 			if str(t.lc) == "trunk":
+				hit.splat(p + d * 60.0, 80.0, now, sd, SPLAT, 1.2, 14, d)
 				pits.append({"p": p + d * 40.0, "r": 26.0, "t0": now, "life": float(t.get("lc_end", now + 1.0)) - now + 0.3, "sd": sd})
 				_throw(p + d * 60.0, 5, d, 260.0, 380.0)
 				_strike(-d, now, 2.0)
@@ -443,20 +455,28 @@ func _burst(t: Dictionary, now: float) -> void:
 		"breath", "pulse":
 			novas.append({"p": p, "r": float(t.r), "t0": now, "dark": str(t.lc) == "pulse"})
 			_shed(p + Vector2(0, -50), 8 if str(t.lc) == "pulse" else 3)
+			hit.light(p, minf(280.0, float(t.r) * 1.3), GLARE_T, 0.4)
 			hit_t = now
 			shake(1.5)
 		"night":
 			stars.append([p, now, sd, 110.0, 1.2])
 			clod(p, 16, Vector2.ZERO, 260.0, 280.0)
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 30.0, "r1": 150.0, "t0": now, "dur": 0.32, "sd": sd})
+			hit.light(p, 240.0, GLARE, 0.4)
+			hit.splat(p, 120.0, now, sd, SPLAT, 1.3, 26)
 			_strike(Vector2.ZERO, now, 2.5)
 		"scar":
 			clod(p, 14, Vector2.ZERO, 220.0, 280.0, [ICE[0], ICE[1], BLOOD[0], SNOW[0]])
+			hit.light(p, 150.0, GLARE_R, 0.36)
+			hit.splat(p, 74.0, now, sd, [BLOOD[0], BLOOD[1], ICE[1]], 1.3, 18)
 			_throw(p, 5, Vector2.ZERO, 150.0, 400.0)
 			stars.append([p, now, sd, 70.0, 0.7])
 			_strike(Vector2.ZERO, now, 2.0)
 		"stele":
 			clod(p, 13, Vector2.ZERO, 190.0, 300.0)
+			hit.light(p, 112.0, GLARE, 0.32)
+			if int(t.get("lc_k", 0)) == 0:
+				hit.splat(p, 60.0, now, sd, SPLAT, 1.1, 12)
 			shake(2.5 if int(t.get("lc_k", 0)) == 0 else 1.2)
 		"sweep":
 			for i in 11:
@@ -465,6 +485,10 @@ func _burst(t: Dictionary, now: float) -> void:
 			waves.append({"p": p, "a": a, "half": float(t.half), "r0": 70.0, "r1": float(t.r), "t0": now, "dur": 0.42, "sd": sd})
 			swipes.append({"c": p + Vector2(0, -16), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": true, "a": a})
 			_throw(p + d * 80.0, 4, d, 420.0, 300.0)
+			hit.light(p + d * minf(170.0, float(t.r) * 0.55), minf(180.0, float(t.r) * 0.95), GLARE, 0.36)
+			for i in 3:   # 扫开的雪顺着扇面往外甩三绺
+				var a2: float = a + float(t.half) * 0.62 * float(i - 1)
+				hit.splat(p + Vector2.from_angle(a2) * float(t.r) * 0.7, 64.0, now, sd + i, SPLAT, 1.2, 10, Vector2.from_angle(a2))
 			_strike(-d, now, 2.0)
 		"rush", "step":
 			var q := PackedVector2Array()
@@ -473,6 +497,8 @@ func _burst(t: Dictionary, now: float) -> void:
 			drags.append({"p": q, "t0": now, "ang": a, "sd": sd, "L": float(t.len)})
 			clod(p, 12, -d, 260.0, 240.0)
 			clod_line(p, p + d * float(t.len), 48.0, 190.0, SNOW if str(t.lc) == "step" else BLACK_SNOW)
+			hit.light(p + d * float(t.len) * 0.9, 128.0, GLARE, 0.34)
+			hit.splat(p + d * float(t.len) * 0.92, 66.0, now, sd, SPLAT, 1.2, 14, d)
 			hit_t = now
 			shake(2.0 if str(t.lc) == "rush" else 1.5)
 		"print":
@@ -480,6 +506,7 @@ func _burst(t: Dictionary, now: float) -> void:
 			clod(p, 7, Vector2.ZERO, 150.0, 260.0)
 		"pool":
 			clod(p, 12, Vector2.ZERO, 200.0, 260.0, BLACK_SNOW)
+			hit.splat(p, 56.0, now, sd, BLACK_SNOW, 1.2, 14)
 			shake(1.5)
 
 
@@ -579,16 +606,23 @@ func _plough(w, e: Dictionary, now: float) -> void:
 				o0 = o1
 				i0 = i1
 				continue
-			w.tb_quad(o0, o1, i1, i0, Color(1.12, 1.15, 1.2))
+			w.tb_quad(o0, o1, i1, i0, SNOW[1])
+			w.tb_quad(o0, o1, o1.lerp(i1, 0.42), o0.lerp(i0, 0.42), SNOW[0])   # 迎光的前沿亮一档
 			var out: Vector2 = (nv * s * 0.75 - d * 0.45 + Vector2(0, -0.4)).normalized()   # 甩出去的雪尖
-			w.tb_quad(o1 - d * 5.0, o1 + out * (9.0 + float(h % 22)) * k, o1 + d * 5.0, o1, Color(1.12, 1.15, 1.2, al))
+			w.tb_quad(o1 - d * 5.0, o1 + out * (9.0 + float(h % 22)) * k, o1 + d * 5.0, o1, Color(SNOW[0], al))
 			o0 = o1
 			i0 = i1
 	for z in 5:   # 顶上翻起来的雪团
 		var h: int = h2(tick, z + 50)
 		var c: Vector2 = tip - d * (6.0 + float(h % 26)) + nv * (float(h / 7 % 56) - 28.0) + Vector2(0, -8.0 - float(h % 12))
 		var r: float = 4.0 + float(h % 4)
-		w.tb_quad(c + Vector2(-r, 0), c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r * 0.7), Color(1.12, 1.15, 1.2, 0.95))
+		w.tb_quad(c + Vector2(-r, 0), c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r * 0.7), SNOW[z % 2])
+	for z in 14:   # 翻滚着往两翼让开的雪块：大小不一，明暗两三档
+		var h: int = h2(tick / 2, z + 90)
+		var x: float = fmod(float(h % 100) / 100.0 + now * 2.2, 1.0)
+		var c: Vector2 = snap(tip - d * (88.0 * x * x * k + 6.0) + nv * (1.0 if z % 2 else -1.0) * (42.0 * sqrt(x) + float(h / 9 % 12) - 4.0) + Vector2(0, -7.0 * sin(PI * x) - float(h / 11 % 9)))
+		var s1: float = PX * (2.0 + float(h / 13 % 4) * (1.0 - 0.5 * x))
+		w.tb_quad(c, c + Vector2(s1 + PX, 0), c + Vector2(s1 + PX, s1), c + Vector2(0, s1), SNOW[h / 17 % 3])
 	for i in 6:
 		var h: int = h2(tick / 2, i)
 		var c: Vector2 = f + nv * (float(h % 80) - 40.0) - d * (40.0 + float(h % 37)) + Vector2(0, -float(h % 70))
@@ -611,43 +645,6 @@ func _pits(w, now: float) -> void:
 		for i in n:   # 从后往前叠
 			var a: float = -PI * 0.5 + PI * [0.0, 0.2, -0.24, 0.42, -0.46, 0.64, -0.68, 0.84, -0.9][i]
 			mid_at("ice", h2(int(q.sd), i) % 4, gp(q.p, r * 1.1, a) + Vector2(0, -8), Color(1.7, 1.7, 1.8, al) if u < 0.06 else Color(1, 1, 1, al), i % 2 == 0)
-	w.tb_flush()
-
-
-## 掀起来往外推的雪浪：头两帧整片发白，浪头一路推到边、顶上溅着一排雪尖，后面跟着一片雪尘
-func _waves(w, now: float) -> void:
-	waves = waves.filter(func(q): return now - float(q.t0) < float(q.dur))
-	for q in waves:
-		var u: float = now - float(q.t0)
-		var k: float = u / float(q.dur)
-		var al: float = 1.0 - k * k * k
-		var n: int = clampi(int(float(q.half) * 14.0), 12, 40)
-		var full: bool = float(q.half) > 3.0
-		var at := func(r: float, f: float) -> Vector2:
-			var a1: float = float(q.a) + float(q.half) * lerpf(-1.0, 1.0, f)
-			return gp(q.p, r, a1) if full else (q.p as Vector2) + Vector2.from_angle(a1) * r
-		if u < 0.07 and not full:
-			var f := PackedVector2Array([q.p])
-			for z in n + 1:
-				f.append(at.call(float(q.r1), float(z) / float(n)))
-			fan_fill(w, q.p, f, Color(1.2, 1.25, 1.3, 0.4))
-		var r: float = lerpf(float(q.r0), float(q.r1) - 12.0, ease_out(k))
-		var arc := PackedVector2Array()
-		for z in n + 1:
-			arc.append(at.call(r, float(z) / float(n)))
-			if z > 0:   # 雪尘：越往里越淡
-				for lay in 2:
-					var ra: float = r * [1.0, 0.8][lay]
-					var rb: float = r * [0.8, 0.58][lay]
-					w.tb_quad(at.call(ra, float(z - 1) / float(n)), at.call(ra, float(z) / float(n)), at.call(rb, float(z) / float(n)), at.call(rb, float(z - 1) / float(n)), Color(0.94, 0.97, 1.0, [0.42, 0.18][lay] * al))
-		for z in n * 2:   # 浪头上溅起的雪尖，一根长一根短
-			var h: int = h2(int(q.sd) + int(now * 30.0), z)
-			var f0: float = (float(z) + 0.5) / float(n * 2)
-			var c: Vector2 = at.call(r, f0)
-			var o: Vector2 = (c - (q.p as Vector2)).normalized()
-			var wd: Vector2 = o.orthogonal() * (4.0 + float(h % 4))
-			w.tb_quad(c + wd, c + o * (10.0 + float(h % 22)) * al, c - wd, c - o * 4.0, Color(1.12, 1.16, 1.2, al))
-		rag(w, arc, 0.0, 1.0, 13.0 * (0.5 + 0.5 * al), int(q.sd), [[1.0, Color(SNOW[2], 0.9 * al)], [0.66, Color(1.12, 1.16, 1.2, al)]])
 	w.tb_flush()
 
 
@@ -674,7 +671,8 @@ func _swipes(w, now: float) -> void:
 			var p2: Vector2 = (q.c as Vector2) + o * (rr - th * 0.45)
 			if z > 0:
 				w.tb_quad(pa, p0, p1, pb, Color(0.3, 0.34, 0.46, 0.75 * (1.0 - u)))
-				w.tb_quad(pa, p0, p2, pm, Color(1.2, 1.24, 1.3, 1.0 - 0.6 * u))
+				w.tb_quad(pa, p0, p2, pm, Color(SNOW[1], 1.0 - 0.6 * u))
+				w.tb_quad(pa, p0, p0.lerp(p2, 0.4), pa.lerp(pm, 0.4), Color(1.12, 1.16, 1.2, 1.0 - 0.4 * u))   # 只有刃口一线最亮
 			pa = p0
 			pb = p1
 			pm = p2

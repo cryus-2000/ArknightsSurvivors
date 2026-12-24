@@ -3,7 +3,6 @@ extends "res://themes/sami/mech/canon_kit.gd"
 ## 从 vine_canon.gd 挪出来的（docs/448 §15）；木裂自己留着一份早先的，没有并过来。
 
 
-var waves: Array = []      # 往外推的一圈浪 {p, a, half, r0, r1, t0, dur, sd}
 var chunks: Array = []     # 飞起来的大块 [地上的点, 横着的速度, 往上的速度, 几时, 哪种, 哪一块, 翻不翻]
 var chunk_mix := {}        # 掀大块时一半换成哪种
 var chunk_spin := {}       # 小片：影子小、边飞边转
@@ -148,51 +147,3 @@ func _chunks(w, now: float) -> void:
 		var u: float = now - float(q[3])
 		var al: float = ceilf(clampf((ft + 0.55 - u) / 0.2, 0.0, 1.0) * 3.0) / 3.0
 		mid_at(q[4], (int(q[5]) + (int(minf(u, ft) * 14.0) if chunk_spin.has(q[4]) else int(h.z))) % int(cells[q[4]][4]), o + Vector2(0, -10.0 - h.y), (glow if chunk_glow.has(q[4]) else lit(o)) * Color(1, 1, 1, al), bool(q[6]) != (h.z == 1.0 or h.z == 2.0))
-
-
-## 浪的颜色 [炸开那一下最亮的, 头两帧的浪头, 浪头, 浪身, 底边]
-func wave_pal(_q: Dictionary) -> Array:
-	return [Color(1.2, 1.2, 1.2), Color(1.12, 1.16, 1.2), SNOW[0], SNOW[1], SNOW[3]]
-
-
-## 往外推的一圈浪：头一帧先炸开一团尖（hit.boom），浪头断成几截、有快有慢地推到边，越推越碎。颜色看 wave_pal
-func _waves(w, now: float) -> void:
-	waves = waves.filter(func(q): return now - float(q.t0) < float(q.dur))
-	for q in waves:
-		var u: float = now - float(q.t0)
-		var k: float = u / float(q.dur)
-		var al: float = 1.0 - k * k * k
-		var pal: Array = wave_pal(q)
-		var full: bool = float(q.half) > 3.0
-		if full and not q.has("bm"):   # 只有砸地的整圈才炸；横扫的扇面有自己的弧光
-			q["bm"] = true
-			hit.boom(q.p, float(q.r1), float(q.t0), int(q.sd), [pal[0], pal[2], pal[3]])
-		var at := func(r: float, f: float) -> Vector2:
-			var a1: float = float(q.a) + float(q.half) * lerpf(-1.0, 1.0, f)
-			return gp(q.p, r, a1) if full else (q.p as Vector2) + Vector2.from_angle(a1) * r
-		var hi: Color = pal[1] if u < 0.07 else pal[2]
-		var r0: float = lerpf(float(q.r0), float(q.r1) - 12.0, ease_out(k))
-		var m: int = 7 if full else maxi(2, int(float(q.half) * 3.0))
-		for s in m:   # 一截一截的浪头：长短、快慢、碎得早晚都不一样
-			var h: int = h2(int(q.sd), s)
-			var cut: float = (k * float(h % 26) / 100.0 + 0.5 * k * k) * 0.5
-			var f0: float = (float(s) + cut) / float(m)
-			var f1: float = (float(s) + 1.0 - cut) / float(m)
-			var r: float = r0 * (0.9 + float(h / 20 % 12) / 100.0)
-			var n: int = maxi(3, int(float(q.half) * 14.0 * (f1 - f0)))
-			var arc := PackedVector2Array()
-			for z in n + 1:
-				var f: float = lerpf(f0, f1, float(z) / float(n))
-				arc.append(at.call(r, f))
-				if z > 0:
-					var e: float = lerpf(f0, f1, float(z - 1) / float(n))
-					w.tb_quad(at.call(r, e), at.call(r, f), at.call(r * 0.78, f), at.call(r * 0.78, e), Color(pal[3], 0.36 * al))
-			for z in n * 2:   # 浪头上溅起的土尖
-				var hz: int = h2(h + int(now * 30.0), z)
-				var c: Vector2 = at.call(r, lerpf(f0, f1, (float(z) + 0.5) / float(n * 2)))
-				var o: Vector2 = (c - (q.p as Vector2)).normalized()
-				var wd: Vector2 = o.orthogonal() * (4.0 + float(hz % 4))
-				w.tb_quad(c + wd, c + o * (8.0 + float(hz % 18)) * al, c - wd, c - o * 4.0, Color(hi, al))
-			rag(w, arc, 0.0, 1.0, 12.0 * (0.5 + 0.5 * al), h, [[1.0, Color(pal[4], 0.9 * al)], [0.6, Color(hi, al)]])
-	w.tb_flush()
-	hit.booms_draw(w, now)

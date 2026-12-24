@@ -426,7 +426,7 @@ func _burst(t: Dictionary, now: float) -> void:
 				var a1: float = a + float(t.half) * lerpf(-1.0, 1.0, float(i) / 10.0)
 				clod(p + Vector2.from_angle(a1) * 150.0, 2, Vector2.from_angle(a1), 260.0, 260.0, SOIL_S)
 			_throw(p + d * 130.0, 4, d, 280.0, 340.0, "lump")
-			hit.light(p + d * float(t.r) * 0.6, float(t.r) * 0.95, GLARE, 0.36)
+			hit.light(p + d * minf(170.0, float(t.r) * 0.6), minf(180.0, float(t.r) * 0.95), GLARE, 0.36)
 			for i in 3:   # 抽过去以后，泥雪顺着扇面往外甩三绺
 				var a2: float = a + float(t.half) * 0.62 * float(i - 1)
 				hit.splat(p + Vector2.from_angle(a2) * float(t.r) * 0.72, 62.0, now, sd + i, SPLAT, 1.2, 9, Vector2.from_angle(a2))
@@ -658,11 +658,11 @@ func _sweeps(w, now: float, fwd: bool) -> void:
 				var a0: float = lerpf(tl, hd, float(z) / 14.0)
 				var a1: float = lerpf(tl, hd, float(z + 1) / 14.0)
 				var x: float = float(z + 1) / 14.0
-				for lay in 2:
-					var r0: float = float(q.r) * [1.0, 0.99][lay]
-					var r1: float = float(q.r) * [0.5, 0.86][lay]
+				for lay in 3:   # 带起来的土：背阴、本色，只有外沿一线迎光
+					var r0: float = float(q.r) * [1.0, 0.99, 0.985][lay]
+					var r1: float = float(q.r) * [0.5, 0.72, 0.95][lay]
 					w.tb_quad(c + Vector2.from_angle(a0) * r0, c + Vector2.from_angle(a1) * r0, c + Vector2.from_angle(a1) * lerpf(r0, r1, x), c + Vector2.from_angle(a0) * lerpf(r0, r1, float(z) / 14.0),
-						Color(SOIL[3], 0.5 * x) if lay == 0 else Color(1.2, 1.2, 1.15, 0.85 * x))
+						[Color(SOIL[3], 0.5 * x), Color(SOIL[1], 0.8 * x), Color(SOIL[0], x)][lay])
 			w.tb_flush()
 		var ex: float = 1.0 if u < 0.2 else 1.0 - pow((u - 0.2) / 0.2, 2.0)
 		var L: float = float(q.r) + 4.0

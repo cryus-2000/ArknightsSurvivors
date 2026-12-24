@@ -18,6 +18,7 @@ var lit_on := false
 var fore: Array = []       # 这一帧要压在单位上面的 [画到哪, 取哪块, 颜色]：mid 里排好，front 里画
 var hit                    # 命中质感（canon_hit.gd）：照地光、爆亮、碎块、溅痕
 var stars: Array = []      # 砸出来的放射裂痕 [中心, 几时, 种子, 多长, 留几秒]
+var waves: Array = []      # 往外推的一圈浪 {p, a, half, r0, r1, t0, dur, sd}
 var hot: Array = []        # 裂缝刚裂开时的热色 [亮, 中, 暗]：一档一档冷下去；空 = 直接变深缝
 var kick := {}             # 本体后坐 {d: 往哪边, t0}
 var own := Vector2.INF     # 它脚下在哪：站在它身后的东西不压它
@@ -291,3 +292,94 @@ func body_feel(e: Dictionary, now: float, left: float, since: float) -> void:
 		e.erase("sfx_sq")
 	else:
 		e["sfx_sq"] = sq
+
+
+## 浪的颜色 [炸开那一下最亮的, 头两帧的浪头, 浪头, 浪身, 底边]
+func wave_pal(_q: Dictionary) -> Array:
+	return [Color(1.2, 1.2, 1.2), Color(1.12, 1.16, 1.2), SNOW[0], SNOW[1], SNOW[3]]
+
+
+## 扇面的浪头：连成一道往前拱的料堆，前沿鼓着大小不一的包，迎光、本色、背阴三档，后面拖着碎料；越推越矮，碎成几截
+func _roll(w, at: Callable, r: float, f0: float, f1: float, L: float, k: float, sd: int, pal: Array, al: float) -> void:
+	var m: int = clampi(int(L / 17.0), 4, 36)   # 几个包
+	var big: float = lerpf(1.0, 0.4, k)
+	var a := PackedVector2Array()   # 每一列的前沿、后沿
+	var b := PackedVector2Array()
+	var on := PackedInt32Array()
+	for z in m * 3 + 1:
+		var h: int = h2(sd + 17, mini(z / 3, m - 1))
+		var t: float = (float(z % 3) + 0.5) / 3.0 * 2.0 - 1.0 if z < m * 3 else 1.0
+		var bump: float = (5.0 + float(h % 13)) * sqrt(1.0 - t * t * 0.8) * big
+		var end: float = clampf(minf(float(z), float(m * 3 - z)) / 4.0, 0.25, 1.0)   # 两头收细
+		var f: float = lerpf(f0, f1, float(z) / float(m * 3))
+		a.append(snap(at.call(r + bump * end, f)))
+		b.append(snap(at.call(r - (13.0 + float(h / 13 % 16)) * big * end, f)))
+		on.append(0 if float(h / 200 % 100) / 100.0 < (k - 0.55) * 1.6 else 1)   # 推到头了才散
+	var up := Vector2(0, -PX * roundf(5.0 * big))
+	for z in a.size() - 1:
+		if on[z] == 1:
+			w.tb_quad(a[z] + Vector2(0, 6), a[z + 1] + Vector2(0, 6), b[z + 1] + Vector2(0, 6), b[z] + Vector2(0, 6), Color(0.05, 0.08, 0.16, 0.3 * al))
+	for z in a.size() - 1:   # 背阴的底
+		if on[z] == 1:
+			w.tb_quad(a[z], a[z + 1], b[z + 1], b[z], Color(pal[4], al))
+	for z in a.size() - 1:
+		if on[z] == 1:
+			w.tb_quad(a[z] + up, a[z + 1] + up, a[z + 1].lerp(b[z + 1], 0.8) + up, a[z].lerp(b[z], 0.8) + up, Color(pal[3], al))
+	for z in a.size() - 1:
+		if on[z] == 1:
+			w.tb_quad(a[z] + up, a[z + 1] + up, a[z + 1].lerp(b[z + 1], 0.5) + up, a[z].lerp(b[z], 0.5) + up, Color(pal[1] if k < 0.35 else pal[2], al))
+	for z in m * 2:   # 前沿甩出去的碎料
+		var h: int = h2(sd + 53, z)
+		var c: Vector2 = snap(at.call(r + 10.0 + float(h % 26) * (0.4 + k), lerpf(f0, f1, float(h / 30 % 100) / 100.0)) + Vector2(0, -float(h / 7 % 16)))
+		var s1: float = PX * float(1 + h / 11 % 2)
+		w.tb_quad(c, c + Vector2(s1, 0), c + Vector2(s1, s1), c + Vector2(0, s1), Color(pal[2 + h / 5 % 2], al))
+
+
+## 往外推的一圈浪：头一帧先炸开一团尖（hit.boom），浪头断成几截、有快有慢地推到边，越推越碎。颜色看 wave_pal
+func _waves(w, now: float) -> void:
+	waves = waves.filter(func(q): return now - float(q.t0) < float(q.dur))
+	for q in waves:
+		var u: float = now - float(q.t0)
+		var k: float = u / float(q.dur)
+		var al: float = 1.0 - k * k * k
+		var pal: Array = wave_pal(q)
+		var full: bool = float(q.half) > 3.0
+		if full and not q.has("bm"):   # 只有砸地的整圈才炸；横扫的扇面有自己的弧光
+			q["bm"] = true
+			hit.boom(q.p, float(q.r1), float(q.t0), int(q.sd), [pal[0], pal[2], pal[3]])
+		var at := func(r: float, f: float) -> Vector2:
+			var a1: float = float(q.a) + float(q.half) * lerpf(-1.0, 1.0, f)
+			return gp(q.p, r, a1) if full else (q.p as Vector2) + Vector2.from_angle(a1) * r
+		var hi: Color = pal[1] if u < 0.07 else pal[2]
+		var r0: float = lerpf(float(q.r0), float(q.r1) - 12.0, ease_out(k))
+		if not full:   # 横扫的扇面：浪头是一整道翻滚的料，不断开（没有缺口的招，边缘不许画断）
+			_roll(w, at, r0, 0.0, 1.0, 2.0 * float(q.half) * r0, k, h2(int(q.sd), 0), pal, al)
+			continue
+		var m: int = 7
+		for s in m:   # 一截一截的浪头：长短、快慢、碎得早晚都不一样
+			var h: int = h2(int(q.sd), s)
+			var cut: float = (k * float(h % 26) / 100.0 + 0.5 * k * k) * 0.5
+			var f0: float = (float(s) + cut) / float(m)
+			var f1: float = (float(s) + 1.0 - cut) / float(m)
+			var r: float = r0 * (0.9 + float(h / 20 % 12) / 100.0)
+			var n: int = maxi(3, int(float(q.half) * 14.0 * (f1 - f0)))
+			var arc := PackedVector2Array()
+			for z in n + 1:
+				var f: float = lerpf(f0, f1, float(z) / float(n))
+				arc.append(at.call(r, f))
+			for z in n * 4:   # 浪身：一块块翻起来的料，越靠后越稀越小（原来是一片平涂的半透明）
+				var hz: int = h2(h + 91, z)
+				var bk: float = pow(float(hz % 100) / 100.0, 1.5)
+				var s1: float = PX * roundf(lerpf(4.0, 2.0, bk) * (1.0 - 0.4 * k) + float(hz / 100 % 2))
+				var c: Vector2 = snap(at.call(r * (0.98 - 0.3 * bk), lerpf(f0, f1, float(hz / 200 % 100) / 100.0)))
+				var bc: Color = [pal[2], pal[3], pal[3], pal[4]][hz / 20000 % 4]
+				w.tb_quad(c, c + Vector2(s1 + PX, 0), c + Vector2(s1 + PX, s1), c + Vector2(0, s1), Color(bc, al))
+			for z in n * 2:   # 浪头上溅起的土尖
+				var hz: int = h2(h + int(now * 30.0), z)
+				var c: Vector2 = at.call(r, lerpf(f0, f1, (float(z) + 0.5) / float(n * 2)))
+				var o: Vector2 = (c - (q.p as Vector2)).normalized()
+				var wd: Vector2 = o.orthogonal() * (4.0 + float(hz % 4))
+				w.tb_quad(c + wd, c + o * (8.0 + float(hz % 18)) * al, c - wd, c - o * 4.0, Color(hi, al))
+			rag(w, arc, 0.0, 1.0, 12.0 * (0.5 + 0.5 * al), h, [[1.0, Color(pal[4], 0.9 * al)], [0.6, Color(hi, al)]])
+	w.tb_flush()
+	hit.booms_draw(w, now)
