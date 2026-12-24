@@ -130,6 +130,13 @@ static func dmod_for_tide(tide: int) -> Dictionary:
 
 ## 潮位 → 界面档名：三档预设的潮位显示档名，其余（批跑 --tide）显示潮位名
 ## 难度档名 / 英文名（主题文案 diff.<档>.name / en；萨米「高寒 / 冻土 / 极地」，水月没有覆盖 = 原名）
+## 招式名给玩家看的写法（enemies.json 的 move_names：脚本里的旧名 → 照原作改的新名，[一形态, 二形态] 分开写）；没登记的照原样
+static func move_label(e: Dictionary) -> String:
+	var n: String = str(e.get("move_name", ""))
+	var v = ENEMIES.get(e.get("type", ""), {}).get("move_names", {}).get(n, n)
+	return str(v[clampi(int(e.get("phase", 1)) - 1, 0, v.size() - 1)]) if v is Array else str(v)
+
+
 static func diff_name(i: int) -> String:
 	var k: int = clampi(i, 0, DIFF_PRESETS.size() - 1)
 	return preload("res://scripts/core/theme_text.gd").t("diff.%d.name" % k, str(DIFF_PRESETS[k].name))

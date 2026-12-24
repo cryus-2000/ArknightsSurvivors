@@ -783,6 +783,7 @@
   "ishar_dense_k": 1.8,
   "ishar_fast_k": 0.5,
   "knight_dense_k": 2.0,
+  "knight_ramp": 0.0,
   "knight_melee_shards": 2,
   "knight_shard_cap": 30,
   "knight_walk_shard_t": 2.6,

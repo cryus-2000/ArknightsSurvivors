@@ -20,8 +20,8 @@ const PART_CAP := 700
 const DIRS := 16
 const GRAV := 320.0
 
-## 用这套画法的 Boss（最后的骑士不改；接潮蔑死体没有弹幕）
-var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
+## 用这套画法的 Boss（最后的骑士 12-25 并进来，docs/448 §17；接潮蔑死体没有弹幕）
+var TYPES := ["path", "bishop", "immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"]   # 主题 Boss 走 register() 登记（萨米：themes/sami/mech/mech_fx._bb_on）
 
 ## 色带：白 → 淡 → 亮 → 主 → 深 + 暗边（tools/danmaku_v2.py STYLE）
 var RAMP := {
@@ -32,12 +32,13 @@ var RAMP := {
 	"carmen": [Color8(255, 255, 250), Color8(255, 250, 232), Color8(250, 236, 200), Color8(232, 208, 158), Color8(190, 152, 96), Color8(87, 62, 30)],
 	"izumik": [Color8(255, 255, 255), Color8(222, 242, 255), Color8(172, 220, 255), Color8(112, 178, 250), Color8(52, 104, 200), Color8(14, 32, 78)],
 	"ishar": [Color8(255, 255, 255), Color8(199, 251, 227), Color8(140, 246, 197), Color8(64, 240, 160), Color8(8, 148, 94), Color8(4, 52, 33)],
+	"knight_boss": [Color8(255, 255, 255), Color8(222, 240, 250), Color8(166, 212, 232), Color8(98, 160, 196), Color8(40, 86, 122), Color8(10, 30, 48)],   # 冻住的海水
 	"mob": MOB_RAMP,
 	"paranoia": [Color8(255, 255, 255), Color8(234, 216, 255), Color8(209, 160, 255), Color8(178, 96, 255), Color8(99, 33, 158), Color8(39, 13, 56)],
 }
 ## [小弹弹形, 中大弹弹形]
 var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], "immortal": ["orb", "crescent"], "iberia": ["shell", "shell"],
-	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"], "mob": ["bead", "bead"]}
+	"carmen": ["shell", "shell"], "izumik": ["orb", "orb"], "ishar": ["orb", "drop"], "paranoia": ["bubble", "bubble"], "knight_boss": ["splint", "lump"], "mob": ["bead", "bead"]}
 ## 弹形换成它自己的材料（docs/453 §3.1，用户 12-25「照这套铺开」）：上面按大小挑出来的圆珠 / 米粒 / 炮弹，再按这张表换掉。
 ## 克雷松 = 花瓣；哈兰 = 火炭；路加 = 时砂；伊祖米克 = 孢子；伊莎玛拉、接潮主教的小弹 = 水珠；圣徒两位 = 带铜带的炮弹；歪曲施法者 = 黑针。旋钮 render/bullet_mat（0 = 换之前的弹形）
 const MAT := {"cresson": {"orb": "petal", "drop": "petal"}, "khan": {"orb": "cinder", "drop": "cinder"}, "lion": {"orb": "sand"}, "izumik": {"orb": "spore"},
@@ -67,7 +68,7 @@ func _ty(b: Dictionary) -> String:
 
 ## 环境粒子：[种类, 每颗弹每帧发射率, 寿命下限, 寿命上限]
 var AMB := {"path": ["glint", 0.08, 0.15, 0.35], "bishop": ["foam", 0.2, 0.3, 0.6], "immortal": ["mote", 0.3, 0.3, 0.7], "iberia": ["ember", 0.7, 0.4, 0.9],
-	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0], "mob": ["drip", 0.0, 0.5, 0.9]}
+	"carmen": ["glint", 0.25, 0.2, 0.45], "izumik": ["biolum", 0.2, 0.6, 1.2], "ishar": ["drip", 0.25, 0.5, 0.9], "paranoia": ["bubble", 0.1, 0.5, 1.0], "knight_boss": ["glint", 0.08, 0.15, 0.35], "mob": ["drip", 0.0, 0.5, 0.9]}
 const DRAG := {"trail": 2.5, "foam": 4.0, "mote": 1.5, "glint": 6.0, "biolum": 0.6, "ember": 1.2, "bubble": 0.8, "drip": 0.3, "spark": 1.6, "debris": 1.2}
 const BAYER := [[0.0, 0.5], [0.75, 0.25]]
 
@@ -119,7 +120,7 @@ var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半�
 
 var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
 var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
-var _extra := {}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
+var _extra := {"knight_boss": [["splint", 7.0], ["icicle", 6.5], ["snow", 4.5], ["lump", 12.0]]}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
 
 
 ## 12-22 萨米第三步补充 B23：登记脚本会用到的 bshape 弹形（register 之后调）。不登记的话第一次出现时在绘制当帧同步建格
@@ -164,7 +165,7 @@ func frame(bulfx) -> void:
 			bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
 			bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
 		for t in D.ENEMIES:
-			if not RAMP.has(t):
+			if not RAMP.has(t) and not (D.ENEMIES[t].get("boss", false) or str(D.ENEMIES[t].get("role", "")) == "boss"):   # Boss 没登记色带的走旧的通用出现 / 消失
 				bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
 				bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
 	_mobile = g.mobile_cap()
@@ -886,7 +887,7 @@ func _ramp(t: String, sh: String) -> Array:
 		"star4": return STAR
 		"flake": return FLAKE
 		"snow": return RAMP[t] if t == "will" else SNOW_W
-		"lump": return SOIL
+		"lump": return RAMP[t] if t == "knight_boss" else SOIL   # 骑士推出来的浪石：冻住的海水，不是土
 		"lava": return LAVA
 		"twig": return TWIG.get(t, RAMP[t])
 		"needle": return NEEDLE

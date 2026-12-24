@@ -213,25 +213,82 @@ func clod(p: Vector2, n: int, dir: Vector2, spd: float, up: float, pal: Array) -
 			uz, g.t, hop_t(uz) + rng.randf_range(0.25, 0.9), s, pal[rng.randi() % pal.size()], rng.randi() % 997])
 
 
+const PIT := Color(0.05, 0.08, 0.16, 0.34)   # 飞着的影子、大块落地压出来的小坑
+static var _ct := {}   # 碎块的三角形，按（大小, 哪个角朝上）：以左上角为原点；大的带背光的下半边
+static var _cc := {}   # 对应的逐点颜色，按（颜色, 带不带暗边）
+static var _cs := {}   # 影子 / 小坑的三角形，按（大小, 飞着没有）
+
+
+static func _clod_tri(s: float, r: int) -> PackedVector2Array:
+	var key := Vector2(s, r)
+	var had = _ct.get(key)
+	if had == null:
+		var tm: Array = TUMBLE[r]
+		var a: Vector2 = (tm[0] as Vector2) * s
+		var b: Vector2 = (tm[1] as Vector2) * s
+		var c: Vector2 = (tm[2] as Vector2) * s
+		var d: Vector2 = (tm[3] as Vector2) * s
+		had = PackedVector2Array([a, b, c, a, c, d])
+		if s > 4.0:   # 背光的下半边
+			var m: Vector2 = d.lerp(a, 0.42)
+			had.append_array([m, c.lerp(b, 0.42), c, m, c, d])
+		_ct[key] = had
+	return had
+
+
+static func _clod_col(col: Color, big: bool) -> PackedColorArray:
+	var key: Array = [col, big]
+	var had = _cc.get(key)
+	if had == null:
+		had = PackedColorArray()
+		for i in 12 if big else 6:
+			had.append(col if i < 6 else col.darkened(0.42))
+		_cc[key] = had
+	return had
+
+
+static func _clod_pit(s: float, fly: bool) -> PackedVector2Array:
+	var key := Vector2(s, 1.0 if fly else 0.0)
+	var had = _cs.get(key)
+	if had == null:
+		var a := Vector2(0.0 if fly else -2.0, -2)
+		had = PackedVector2Array([a, Vector2(s + 2.0, -2), Vector2(s + 2.0, 2), a, Vector2(s + 2.0, 2), Vector2(0, 2)])
+		_cs[key] = had
+	return had
+
+
+static var _pit6 := PackedColorArray([PIT, PIT, PIT, PIT, PIT, PIT])
+
+
 func clods_draw(w, now: float) -> void:
 	clods = clods.filter(func(q): return now - float(q[3]) < float(q[4]))
 	for q in clods:
 		var u: float = now - float(q[3])
+		var left: float = float(q[4]) - u
+		if q.size() > 8 and left >= 0.15:   # 落定了的：照着算好的画
+			w.tb_raw(q[8][0], q[8][1])
+			continue
 		var h: Vector3 = hop(q[2], u)
 		var s: float = q[5]
-		var left: float = float(q[4]) - u
+		var r: int = (int(q[7]) + (int(u * (18.0 - s)) if h.z < 3.0 else int(hop_t(q[2]) * (18.0 - s)))) % 4
 		if left < 0.15:   # 最后一格一格地缩没
 			s = maxf(2.0, s - 2.0 * ceilf((0.15 - left) / 0.05))
+			r = (int(q[7]) + (int(u * (18.0 - s)) if h.z < 3.0 else int(hop_t(q[2]) * (18.0 - s)))) % 4
 		var o: Vector2 = snap((q[0] as Vector2) + (q[1] as Vector2) * h.x)
-		if h.y > 3.0 or s > 5.0:   # 飞着的影子；大块落地以后压出来的小坑
-			w.tb_quad(o + Vector2(-2.0 if h.y <= 3.0 else 0.0, -2), o + Vector2(s + 2.0, -2), o + Vector2(s + 2.0, 2), o + Vector2(0, 2), Color(0.05, 0.08, 0.16, 0.34))
-		o.y -= roundf(h.y / PX) * PX + s
-		var tm: Array = TUMBLE[(int(q[7]) + (int(u * (18.0 - s)) if h.z < 3.0 else int(hop_t(q[2]) * (18.0 - s)))) % 4]
-		var a: Vector2 = o + (tm[0] as Vector2) * s
-		var b: Vector2 = o + (tm[1] as Vector2) * s
-		var c: Vector2 = o + (tm[2] as Vector2) * s
-		var d: Vector2 = o + (tm[3] as Vector2) * s
-		w.tb_quad(a, b, c, d, q[6])
-		if s > 4.0:   # 背光的下半边
-			w.tb_quad(d.lerp(a, 0.42), c.lerp(b, 0.42), c, d, (q[6] as Color).darkened(0.42))
+		var pit: bool = h.y > 3.0 or s > 5.0
+		if pit:
+			w.tb_raw(_clod_pit(s, h.y > 3.0), _pit6, o)
+		var top := Vector2(o.x, o.y - roundf(h.y / PX) * PX - s)
+		var tri: PackedVector2Array = _clod_tri(s, r)
+		var col: PackedColorArray = _clod_col(q[6], s > 4.0)
+		w.tb_raw(tri, col, top)
+		if h.z >= 3.0 and left >= 0.15 and q.size() < 9:
+			var v := PackedVector2Array()
+			var c := PackedColorArray()
+			if pit:
+				v.append_array(Transform2D(0.0, o) * _clod_pit(s, false))
+				c.append_array(_pit6)
+			v.append_array(Transform2D(0.0, top) * tri)
+			c.append_array(col)
+			q.append([v, c])
 	w.tb_flush()

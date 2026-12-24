@@ -145,7 +145,7 @@ static func _sweep_draw(g, s: Dictionary) -> void:
 static func _arena(g) -> void:
 	var gy: float = g.combat.GROUND_Y
 	for e in g.bosses:
-		if e.dead or e.phase != 2 or Bal.v("render/ishar_act_style", 1.0) <= 0.0:
+		if e.dead or str(e.type) != "ishar" or e.phase != 2 or Bal.v("render/ishar_act_style", 1.0) <= 0.0:   # 只有她：别的 Boss 二形态过两幕也会撞上这个条件（骑士重生后全场突然变红）
 			continue
 		var act: int = clampi(int(e.get("gates_passed", 0)), 0, 2)
 		var c: Color = Combos.act_mood(e)
@@ -155,7 +155,10 @@ static func _arena(g) -> void:
 			for i in 49:
 				var an: float = TAU * i / 48.0
 				pts.append(g.zone_c + Vector2(cos(an), sin(an) * gy) * R)
-			g.wcv.draw_colored_polygon(pts, Color(0.55, 0.06, 0.16, 0.2 + 0.04 * sin(g.t * TAU / 4.0)))
+			if not e.has("is_rot_t"):
+				e["is_rot_t"] = g.t   # 进三幕：红从地里慢慢泛上来，不是一帧整片盖住（画面用）
+			var up: float = clampf((g.t - float(e.is_rot_t)) / 1.6, 0.0, 1.0)
+			g.wcv.draw_colored_polygon(pts, Color(0.55, 0.06, 0.16, (0.2 + 0.04 * sin(g.t * TAU / 4.0)) * up))
 		if act >= 1:
 			var ph: float = fmod(g.t / 2.4, 1.0)
 			var rr: float = lerpf(60.0, R, ph)

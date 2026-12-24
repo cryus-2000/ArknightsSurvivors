@@ -1367,6 +1367,8 @@ SCENE_REGRESSIONS = {
     "sami_wanderer_fall": ("游荡者二幕、国度封冻崩碎、踉跄、倒下的画面（docs/448 §16）：跑通、无脚本错误", "sami_fx_demo", r"SAMI_FREE_THR", ["--ai", "--theme=sami", "--boss=wanderer", "--free=12", "--acts=1", "--from_start", "--kbreak", "--fall"]),
     "sami_wanderer_ramp": ("游荡者逐段加难（用户 12-24「每个阶段都更难」，docs/448 §16）：两幕各自己挑招 60 秒，二幕的场内当量高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=sami", "--boss=wanderer", "--free=60", "--ladder=1.1", "--seed=1"]),
     "boss_pose_wanderer": ("游荡者出招动作（docs/448 §16.3）：总开关关着也走，同 boss_pose", "boss_pose_test", r"BOSS POSE failures=0", ["--theme=sami", "--only=wanderer"]),
+    "knight_canon": ("最后的骑士的画面（docs/448 §17）：每招各演一遍（一到三幕徒步、重生骑马），跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--theme=deep_sea", "--boss=knight", "--arena=520"]),
+    "knight_fall": ("最后的骑士三幕开打、倒下、重生换骑马的画面（docs/448 §17）：跑通、无脚本错误", "sami_fx_demo", r"SAMI_FREE_THR", ["--ai", "--theme=deep_sea", "--boss=knight", "--free=12", "--acts=2", "--from_start", "--fall"]),
     "boss_pose_will": ("“萨米的意志”出招动作（docs/448 §11）：总开关关着也走，同 boss_pose，两条专用动作都准时", "boss_pose_test", r"BOSS POSE failures=0", ["--theme=sami", "--only=will"]),
     "will_bullet_size": ("“萨米的意志”弹体大小（docs/448 §11.2）：同 bullet_size，三档小冰凌和雪团画出来都不小于判定", "bullet_size_test", r"BULLET SIZE failures=0", ["--theme=sami", "--only=will", "--gap=1.5", "--secs=10"]),
     "boss_pose_sami": ("萨米 Boss 出招动作跟着预警走（docs/452 §3）：同 boss_pose，11 只", "boss_pose_test", r"BOSS POSE failures=0", ["--theme=sami"]),

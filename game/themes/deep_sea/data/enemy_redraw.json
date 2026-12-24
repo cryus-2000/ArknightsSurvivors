@@ -3454,5 +3454,521 @@
   ],
   "loop": false,
   "duration": 0.12
+ },
+ "e_donq": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2083,
+   0.4167,
+   0.625,
+   0.8334,
+   1.0417,
+   1.25,
+   1.4584
+  ],
+  "loop": true,
+  "duration": 1.6667
+ },
+ "e_donq_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.2083,
+   0.4167,
+   0.625,
+   0.8334,
+   1.0417,
+   1.25,
+   1.4584
+  ],
+  "loop": true,
+  "duration": 1.6667
+ },
+ "e_donq_thrust": {
+  "frames": 12,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.11,
+   0.29,
+   0.47,
+   0.5,
+   0.535,
+   0.655,
+   0.805,
+   0.955,
+   1.035,
+   1.115
+  ],
+  "loop": false,
+  "duration": 1.195,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_donq_throw": {
+  "frames": 12,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.11,
+   0.29,
+   0.47,
+   0.5,
+   0.535,
+   0.635,
+   0.765,
+   0.895,
+   0.995,
+   1.095
+  ],
+  "loop": false,
+  "duration": 1.215,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_donq_chop": {
+  "frames": 11,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.12,
+   0.32,
+   0.52,
+   0.555,
+   0.59,
+   0.73,
+   0.93,
+   1.13,
+   1.23
+  ],
+  "loop": false,
+  "duration": 1.33,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_donq_raise": {
+  "frames": 11,
+  "event_frames": [
+   4
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.07,
+   0.14,
+   0.2,
+   0.26,
+   0.38,
+   0.68,
+   0.98,
+   1.28,
+   1.36,
+   1.44
+  ],
+  "loop": false,
+  "duration": 1.54,
+  "act": true,
+  "hold": [
+   5,
+   7
+  ]
+ },
+ "e_donq_kneel": {
+  "frames": 11,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.1,
+   0.17,
+   0.27,
+   0.57,
+   0.87,
+   1.17,
+   1.47,
+   1.57,
+   1.67
+  ],
+  "loop": false,
+  "duration": 1.77,
+  "act": true,
+  "hold": [
+   4,
+   7
+  ]
+ },
+ "e_donq_hop": {
+  "frames": 9,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.16,
+   0.26,
+   0.3,
+   0.42,
+   0.54,
+   0.66,
+   0.74
+  ],
+  "loop": false,
+  "duration": 0.82,
+  "act": true,
+  "wait": [
+   1,
+   2
+  ],
+  "hold": [
+   4,
+   5
+  ]
+ },
+ "e_donq_call": {
+  "frames": 9,
+  "event_frames": [
+   0
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.22,
+   0.36,
+   0.44,
+   0.49,
+   0.54,
+   0.74,
+   0.94
+  ],
+  "loop": false,
+  "duration": 1.14,
+  "act": true
+ },
+ "e_donq_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_donq_ride": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.16,
+   0.32,
+   0.48,
+   0.64,
+   0.8
+  ],
+  "loop": true,
+  "duration": 0.96
+ },
+ "e_donq_ride_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1417,
+   0.2833,
+   0.425,
+   0.5666,
+   0.7083,
+   0.85,
+   0.9916
+  ],
+  "loop": true,
+  "duration": 1.1333
+ },
+ "e_donq_ride_dash": {
+  "frames": 15,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.14,
+   0.3,
+   0.46,
+   0.495,
+   0.545,
+   0.615,
+   0.685,
+   0.755,
+   0.825,
+   0.895,
+   0.965,
+   1.035,
+   1.105
+  ],
+  "loop": false,
+  "duration": 1.205,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   13
+  ]
+ },
+ "e_donq_ride_leap": {
+  "frames": 10,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1,
+   0.2,
+   0.24,
+   0.3,
+   0.42,
+   0.54,
+   0.62,
+   0.72,
+   0.82
+  ],
+  "loop": false,
+  "duration": 0.92,
+  "act": true,
+  "wait": [
+   0,
+   1
+  ],
+  "hold": [
+   4,
+   5
+  ]
+ },
+ "e_donq_ride_stomp": {
+  "frames": 12,
+  "event_frames": [
+   7
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.11,
+   0.18,
+   0.34,
+   0.5,
+   0.57,
+   0.605,
+   0.725,
+   0.885,
+   1.045,
+   1.145
+  ],
+  "loop": false,
+  "duration": 1.245,
+  "act": true,
+  "wait": [
+   3,
+   4
+  ],
+  "hold": [
+   8,
+   9
+  ]
+ },
+ "e_donq_ride_thrust": {
+  "frames": 10,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.13,
+   0.29,
+   0.45,
+   0.48,
+   0.515,
+   0.635,
+   0.785,
+   0.935
+  ],
+  "loop": false,
+  "duration": 1.035,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_donq_ride_throw": {
+  "frames": 10,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.1,
+   0.22,
+   0.34,
+   0.37,
+   0.405,
+   0.505,
+   0.605,
+   0.705
+  ],
+  "loop": false,
+  "duration": 0.805,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_donq_ride_spin": {
+  "frames": 13,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.11,
+   0.18,
+   0.34,
+   0.5,
+   0.55,
+   0.62,
+   0.69,
+   0.74,
+   0.82,
+   0.96,
+   1.06
+  ],
+  "loop": false,
+  "duration": 1.16,
+  "act": true,
+  "wait": [
+   3,
+   4
+  ]
+ },
+ "e_donq_ride_kneel": {
+  "frames": 10,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.1,
+   0.18,
+   0.46,
+   0.74,
+   1.02,
+   1.3,
+   1.4,
+   1.5
+  ],
+  "loop": false,
+  "duration": 1.6,
+  "act": true,
+  "hold": [
+   3,
+   6
+  ]
+ },
+ "e_donq_ride_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_donq_ride_death": {
+  "frames": 10,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.13,
+   0.26,
+   0.39,
+   0.52,
+   0.65,
+   0.78,
+   0.91,
+   1.04,
+   1.17
+  ],
+  "loop": false,
+  "duration": 1.3
  }
 }

@@ -131,6 +131,59 @@ func _act(e: Dictionary) -> int:
 	return int(e.get("gates_passed", 0))
 
 
+## 逐段加难（用户 12-24「每个阶段都更难」，docs/448 §17.5）：从他身上崩下来的碎冰一段比一段多、走路时甩得一段比一段勤。
+## 只动冰屑的数量和间隔，招式、预警、伤害、破绽都不动。boss/knight_ramp 0 = 每段一样
+func _ramp(e: Dictionary) -> float:
+	if Bal.v("boss/knight_ramp", 1.0) <= 0.0:
+		return 1.0
+	var i: int = 3 if int(e.get("phase", 1)) == 2 else clampi(_act(e), 0, 2)
+	return Bal.v("boss/knight_ramp_%d" % (i + 1), [1.0, 1.15, 1.8, 2.2][i])
+
+
+## ---- 照原作的身体（docs/448 §17）：一形态徒步 e_donq，重生后骑着罗辛南特 e_donq_ride；画面在 themes/deep_sea/mech/knight_canon.gd。
+## 只改画面字段（tex、pose_q、sfx_*、kn_re），判定、时序、随机都不动。旋钮 boss/knight_canon 0 = 旧的骑马造型
+const MOUNT_T := 0.95   # 重生读条里，浪炸开、换成骑马的那一刻
+
+
+static func canon(e: Dictionary) -> bool:
+	return str(e.get("tex", "")).begins_with("e_donq")
+
+
+func _body(e: Dictionary) -> void:
+	if not e.has("kn_body"):
+		e["kn_body"] = true
+		if Bal.v("boss/knight_canon", 1.0) <= 0.0:
+			e.tex = "e_knight"
+			g._load_enemy_tex(e.tex)
+		elif canon(e):
+			for n in ["e_donq", "e_donq_ride"]:
+				if not g._enemy_loaded.has(n):
+					g._load_enemy_tex(n)
+			e["pose_warm"] = BossPose.strips("e_donq")   # 动作帧条先一张张读好，不在出招那一帧卡（两套都以 e_donq_ 开头）
+	if not canon(e):
+		return
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+	var re = e.get("kn_re")
+	if re is Dictionary and e.tex == "e_donq" and g.t >= float(re.t0) + MOUNT_T:
+		e.tex = "e_donq_ride"
+		e.erase("pose_q")
+		e.erase("struck")
+		pose(e, 0.0, "leap", {"hold": 0.42, "fx": e.fx})
+	# 破绽、眩晕：跪下撑着枪，快到点了再站起来
+	var bt: float = float(e.get("break_t", 0.0))
+	if bt > float(e.get("kn_brk_was", 0.0)) + 0.05 and not e.dead and not e.get("invuln", false):
+		pose(e, 0.0, "kneel", {"hold": maxf(0.1, bt - 0.75), "fx": e.get("stun_fx", e.fx) if str(e.get("brk_label", "")) == "眩晕" else e.fx})
+	e["kn_brk_was"] = bt
+
+
+## 重生带来的那一波：水面先翻涌，再从浪里爬上来
+func _rise(o: Dictionary) -> void:
+	var m = g.mech("knight")
+	if m != null:
+		m.canon.rise(o, g.t)
+
+
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 ## 近战招配冰屑：这些名字的招不论形状都带（docs/201 §8）
 const MELEE_SHARD_MOVES := ["断潮劈击", "雪幕劈", "踏冰裂阵", "长枪回旋", "长枪连刺", "冻结重击", "侧踏挑枪"]
@@ -153,12 +206,15 @@ func _extra_shards(e: Dictionary, dt: float) -> void:
 	if wt <= 0.0 or float(e.get("wind", 0.0)) > 0.0 or float(e.get("break_t", 0.0)) > 0.0 or float(e.get("dash_t", 0.0)) > 0.0:
 		return
 	if g.t >= float(e.get("kn_walk_shard_at", 0.0)):
-		e.kn_walk_shard_at = g.t + wt
+		e.kn_walk_shard_at = g.t + wt / _ramp(e)
 		ice_shards(e, e.pos, aim(e.pos), int(Bal.v("boss/knight_walk_shard_n", 2.0)), 0.25, 200.0)
-		BossPose.hit(e, g.t, {"act": "shoot", "name": "走路冰屑", "step": BossPose.WALK[1]})   # 只给画面：甩出那一刻（起手由 boss_pose 读 kn_walk_shard_at）
+		var la = e.get("struck")
+		if not canon(e) or not la is Dictionary or str(la.act) == "shoot" or g.t - float(la.rel) > 0.45:   # 刚劈完收势还没走完：不为一把冰屑把身体扭成刺枪
+			BossPose.hit(e, g.t, {"act": "shoot", "name": "走路冰屑", "step": BossPose.WALK[1]})   # 只给画面：甩出那一刻（起手由 boss_pose 读 kn_walk_shard_at）
 
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	_body(e)
 	_extra_shards(e, dt)
 	if e.get("channel", 0.0) > 0.0:
 		e.channel -= dt
@@ -253,8 +309,12 @@ func setup_preview_phase2(e: Dictionary) -> void:
 	e.stun = 0.0
 	e.kb = Vector2.ZERO
 	e.stakes = []
-	_tint2(e, STAGE_TINT[3])
 	e.kn_reborn_pos = e.pos
+	_body(e)
+	if canon(e):
+		e.tex = "e_donq_ride"
+		return
+	_tint2(e, STAGE_TINT[3])
 	g.vfx.fx_sprite("fx_knight_rebirth", e.pos + Vector2(0, -20), g.PX * 1.4, 0.0)
 
 
@@ -420,8 +480,9 @@ func _knight_stakes(e: Dictionary, _dt: float) -> void:
 		for s in e.stakes:
 			if g.t >= float(s.born) and e.pos.distance_to(s.pos) < e.r + 22.0:
 				s.until = 0.0
-				_shatter(s.pos, 1.0)   # 撞柱崩碎
-				g.vfx.sparks(s.pos, Vector2.UP, Color(0.8, 1.2, 1.6), 16, 260.0)
+				if not canon(e):
+					_shatter(s.pos, 1.0)   # 撞柱崩碎
+					g.vfx.sparks(s.pos, Vector2.UP, Color(0.8, 1.2, 1.6), 16, 260.0)
 				e.kb = Vector2.ZERO
 				e.kb_self = false
 				e.dash_t = 0.0
@@ -436,7 +497,8 @@ func _knight_stakes(e: Dictionary, _dt: float) -> void:
 				Sfx.play("stake_hit", 2.0, 1.0, 0.0)   # 撞桩、长枪脱手
 				# 撞柱冲锋是骑士独有的招（10-27）：碎柱冰爆 = 地面星形冰裂 + 冰霜圆盘（render/boss_attack_draw）+ 碎冰 / 冷雾颗粒
 				g.fx.append({"kind": "knight_crash", "pos": s.pos, "ang": float(e.get("fx", 1.0)), "life": 1.4, "max": 1.4, "enemy": true})
-				IceFx.pillar_crash(g, s.pos)
+				if not canon(e):
+					IceFx.pillar_crash(g, s.pos)
 				Sfx.play("boom", -4.0, 1.2, 0.0)
 				break
 
@@ -444,7 +506,7 @@ func _knight_stakes(e: Dictionary, _dt: float) -> void:
 func _clear_stakes(e: Dictionary) -> void:
 	_cancel_stake_cast(e)
 	for stake in e.get("stakes", []):
-		if float(stake.until) > 0.0:
+		if float(stake.until) > 0.0 and not canon(e):
 			_shatter(stake.pos, 1.0)
 	e.stakes = []
 	e.erase("stakes_empty_at")
@@ -488,7 +550,7 @@ func stake_cast_step(e: Dictionary, dir: Vector2, ready: bool) -> bool:
 				ends.append(stake.pos)
 				cast.end_at=maxf(cast.end_at,float(stake.born)+.25)
 			g.fx.append({"kind":"final_impact","skin":"stake_roots","pos":cast.target,"ends":ends,"life":1.25,"max":1.25,"enemy":true,"owner":e})
-			g.vfx.fx_sprite("fx_knight_ice_hit",cast.target,g.PX,0.0)
+			if not canon(e): g.vfx.fx_sprite("fx_knight_ice_hit",cast.target,g.PX,0.0)
 			Sfx.play("stake_shatter",-12.0,.8,0.0)
 		if cast.stage=="rise" and g.t>=cast.end_at:
 			e.erase("stake_cast")
@@ -505,6 +567,7 @@ func stake_cast_step(e: Dictionary, dir: Vector2, ready: bool) -> bool:
 	var target: Vector2=g.combat.arena_clamp(e.pos+dir*(240.0 if throwing else 45.0),110.0)
 	e.fx=dir.x
 	var w: Dictionary=_warn(e,"circle",1.0,{"act":"knight_seed","name":"掷枪布柱" if throwing else "插枪布柱","pos":target,"r":34.0,"dmg":0.0,"cancel_dead":true,"col":Color(.48,.65,.72),"strip":"attack" if throwing else "plant"})
+	if canon(e): w["strip"]="throw" if throwing else "chop"
 	e.stake_cast={"stage":"wind","warning":w,"throw":throwing,"target":target,"phase":e.phase,"at":g.t,"face":e.fx}
 	return true
 
@@ -554,7 +617,11 @@ func on_gate(e: Dictionary) -> void:
 	if Cfg.dev_args().has("--kgate"):
 		print("KNIGHT_GATE %d t=%.2f" % [st, g.t])   # 仅测试：录像按幕切段
 	if st > 0 and st < 3:
-		_tint2(e, STAGE_TINT[st])
+		if canon(e):
+			pose(e, 0.3, "raise", {"hold": 0.3})   # 过幕：举枪向天，四面的浪一起起来
+			e["kn_gate_t"] = g.t
+		else:
+			_tint2(e, STAGE_TINT[st])
 		g.vfx.show_banner(STAGE_BANNER[st])
 
 
@@ -577,17 +644,26 @@ func on_lethal(e: Dictionary) -> bool:
 	e.kb = Vector2.ZERO
 	e.kcold = 0.0
 	e.ice_strips = []
-	e["tint2"] = STAGE_TINT[3]   # 重生常驻黑冰着色（docs/95 §4.2 → docs/169 分阶段风格；render/world 乘色，不改帧条）
+	if canon(e):
+		e["kn_re"] = {"t0": g.t}
+		if g.lazy_white:
+			g._pf_q.append(["white", "e_donq_ride", 0.0])   # 内存紧的机器上剪影可能早被放掉了：趁他跪着分帧补回来
+		pose(e, 0.0, "kneel", {"hold": 0.3, "fx": e.fx})
+		pose(e, 0.45, "call", {"fx": e.fx})   # 跪倒 → 站起来，把枪举向天：召罗辛南特
+	else:
+		e["tint2"] = STAGE_TINT[3]   # 重生常驻黑冰着色（docs/95 §4.2 → docs/169 分阶段风格；render/world 乘色，不改帧条）
 	e.kn_reborn_pos = e.pos   # 重生点：场地画放射状裂冰
 	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))   # 重生清预警（§4.3 节奏表）
-	if not g.vfx.fx_sprite("fx_knight_rebirth", e.pos + Vector2(0, -20), g.PX * 1.4, 0.0):
+	if not canon(e) and not g.vfx.fx_sprite("fx_knight_rebirth", e.pos + Vector2(0, -20), g.PX * 1.4, 0.0):
 		g.fx.append({"kind": "ring", "pos": e.pos, "r": 90.0, "life": 0.6, "max": 0.6, "col": Color(0.6, 0.9, 1.4)})
 	g.vfx.show_banner("冲锋形态：引它撞上场边就会眩晕")
 	Sfx.play("roar", 0.0, 0.9, 0.0)
 	g.vfx.shake_screen(1.2)
 	# 原作「释放当前波次」：刷一波普通海嗣（场地边缘）
 	for k in int(Bal.v("boss/knight_rebirth_wave", 16.0)):
-		g.spawner.spawn_enemy(g.spawner.pick_type(), g.combat.arena_clamp(g.spawner.edge_pos(), 60.0))   # 夹进场地圈内：别刷到够不着的地方
+		var o: Dictionary = g.spawner.spawn_enemy(g.spawner.pick_type(), g.combat.arena_clamp(g.spawner.edge_pos(), 60.0))   # 夹进场地圈内：别刷到够不着的地方
+		if canon(e):   # 从翻起来的浪里爬上来，不凭空冒出来
+			_rise(o)
 	return true
 
 ## 脱身跳（10-28 用户实玩「一直在骑士旁边转圈，他放不出攻击并且一直挨打 … 挨打超过一段时间一下子跳走」）：
@@ -616,8 +692,12 @@ func _leap_step(e: Dictionary, dt: float, dir: Vector2) -> bool:
 		e.wind = 0.0
 		e.kn_hug = 0.0
 		g.fx.append({"kind": "knight_crash", "pos": e.pos, "r": 70.0, "life": 0.9, "max": 0.9, "enemy": true})
-		IceFx.pillar_crash(g, e.pos)
-		g.vfx.shake_screen(0.6)
+		if not canon(e):
+			IceFx.pillar_crash(g, e.pos)
+			g.vfx.shake_screen(0.6)
+		else:
+			pose(e, 0.0, "hop" if e.phase == 1 else "leap")   # 落地：接着起跳那条的落地收势
+			e["kn_land_t"] = g.t
 		Sfx.play("stake_shatter", -6.0, 0.9, 0.0)
 		var to: Vector2 = g.ppos - e.pos
 		ice_shards(e, e.pos, to.angle(), int(round(5 * Bal.v("boss/knight_dense_k", 1.0))), 0.9, 170.0)   # 密度招：跳斩落地冰屑（docs/201 §8）
@@ -658,10 +738,11 @@ func _leap_step(e: Dictionary, dt: float, dir: Vector2) -> bool:
 	e.kn_hug = 0.0
 	e.wind = maxf(float(e.wind), LEAP_CROUCH + LEAP_AIR)
 	BossPose.old(e, LEAP_CROUCH)
-	pose(e, LEAP_CROUCH, "charge", {"hold": LEAP_AIR, "fx": (best - e.pos).x})   # 压低 → 起跳，跳着的时候枪一直端着
+	pose(e, LEAP_CROUCH, ("hop" if e.phase == 1 else "leap") if canon(e) else "charge", {"hold": LEAP_AIR, "fx": (best - e.pos).x})   # 压低 → 起跳，跳着的时候枪一直端着
 	# 落点预告：无伤低亮圈（样式 0），只告诉玩家它要落在哪
 	_warn(e, "circle", LEAP_CROUCH + LEAP_AIR, {"pos": best, "r": 64.0, "act": "knight_leap", "name": "", "col": ICE, "dmg": 0.0})
-	g.vfx.sparks(e.pos, away, Color(0.8, 1.0, 1.4), 10, 140.0)
+	if not canon(e):
+		g.vfx.sparks(e.pos, away, Color(0.8, 1.0, 1.4), 10, 140.0)
 	Sfx.play("swing", -4.0, 0.6, 0.0)
 	return true
 
@@ -695,6 +776,7 @@ func roll_start(e: Dictionary, dir: Vector2) -> void:
 	e.kn_roll_next = g.t + 0.8
 	e.kn_roll_end = g.t + 0.8 + Bal.v("boss/knight_roll_t", 4.0)
 	e.kn_roll_a = dir.angle()
+	pose(e, 0.8, "raise", {"hold": Bal.v("boss/knight_roll_t", 4.0) - 0.3})   # 枪举过头顶，顶住绕着他转的风暴
 	e.wind = maxf(float(e.wind), 0.8 + Bal.v("boss/knight_roll_t", 4.0))
 
 
@@ -726,7 +808,7 @@ func _snow(e: Dictionary, from: Vector2, vel: Vector2) -> void:
 		return
 	g.ebullets.append({"pos": from, "vel": vel, "dmg": e.dmg * 0.35 * Bal.v("boss/knight_ice_dmg_k", 0.8),
 		"r": 7.0, "life": 6.0, "slow": false, "frost": 0.0, "corrode": 0.0, "nerve": 0.0, "true": false, "kind": "boss_blade",
-		"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.92, 0.97, 1.0), "src_type": e.type, "knight_snow": true})
+		"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.92, 0.97, 1.0), "src_type": e.type, "knight_snow": true, "bshape": "snow", "bR": 4.5})
 
 
 ## ---- 二幕 · 冰棱带（docs/183 v2）
@@ -761,7 +843,7 @@ func _prism_step(e: Dictionary) -> void:
 func _prism_bolt(e: Dictionary, from: Vector2, vel: Vector2) -> void:
 	g.ebullets.append({"pos": from, "vel": vel, "dmg": e.dmg * 0.35 * Bal.v("boss/knight_ice_dmg_k", 0.8),
 		"r": 8.0, "life": 2.2, "slow": false, "frost": 0.0, "corrode": 0.0, "nerve": 0.0, "true": false, "kind": "boss_blade",
-		"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.55, 0.95, 1.0), "src_type": e.type, "knight_prism": true})
+		"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.55, 0.95, 1.0), "src_type": e.type, "knight_prism": true, "bshape": "icicle", "bR": 6.5})
 
 
 ## 冰面碎屑：冲锋冰面（3 秒）消失时，沿冰面均匀碎出 ≤ 6 片冰屑，向两侧慢飞（120）
@@ -789,7 +871,7 @@ func _crack_charge(e: Dictionary, ang: float) -> void:
 	for i in 3:
 		var a: float = ang + (i - 1) * 0.45
 		g.bai.finals._warn(e, "line", 0.6 + 0.15 * i, {"name": "裂地冲锋" if i == 0 else "", "pos": e.pos, "ang": a, "len": 260.0, "wid": 22.0,
-			"skin": "ice_lance", "dmg": e.dmg * 0.9, "chill": 0.6})
+			"skin": "ice_lance", "dmg": e.dmg * 0.9, "chill": 0.6, "pose": not canon(e)})   # 冲锋劈开的浪自己往前跑，身体还在刹车
 	if e.has("breath_at"):
 		e.breath_at = maxf(float(e.breath_at), g.t + 1.0)
 
@@ -887,6 +969,7 @@ func _rim(e: Dictionary) -> float:
 func _drive_start(e: Dictionary, dir: Vector2) -> void:
 	var w := _warn(e, "line", 0.9, {"ang": dir.angle(), "len": 560.0, "wid": 40.0, "track": 0.5, "act": "knight_drive", "name": "长驱冲锋",
 		"col": ICE, "dmg": _bite(e, e.dmg * Bal.v("boss/knight_charge_mult", 1.7))})
+	pose(e, float(w.dur), "dash", {"hold": Bal.v("boss/knight_drive_max", 3.0)})
 	e.kn_drive = {"w": w, "go": g.t + float(w.dur), "ang": dir.angle(), "v": 0.0, "dist": 0.0, "seg": e.pos, "seg_t": g.t + float(w.dur)}
 	e.wind = maxf(float(e.wind), float(w.dur))
 
@@ -947,7 +1030,8 @@ func _drive_end(e: Dictionary, edge: bool) -> void:
 		e.brk_label = "眩晕"
 		e.stun_fx = e.fx
 		g.fx.append({"kind": "knight_crash", "pos": e.pos, "ang": float(e.fx), "life": 1.4, "max": 1.4, "enemy": true})
-		IceFx.pillar_crash(g, e.pos)
+		if not canon(e):
+			IceFx.pillar_crash(g, e.pos)
 		Sfx.play("stake_hit", 2.0, 1.0, 0.0)
 		Sfx.play("boom", -4.0, 1.2, 0.0)
 		g.vfx.shake_screen(0.8)
@@ -968,6 +1052,7 @@ func _lap_start(e: Dictionary) -> void:
 	var a0: float = (e.pos - c).angle() if e.pos.distance_to(c) > 1.0 else 0.0
 	var rim: Vector2 = c + Vector2.from_angle(a0) * R
 	var w := _warn(e, "circle", 0.8, {"pos": rim, "r": 60.0, "act": "knight_lap", "name": "绕场巡猎", "col": ICE, "dmg": 0.0})
+	pose(e, float(w.dur), "dash", {"hold": Bal.v("boss/knight_lap_t", 4.0) + 0.6})   # 一路奔着；投出去的枪是他带起的水雾结成的，手里那支不动
 	e.kn_lap = {"stage": "wind", "go": g.t + float(w.dur), "c": c, "R": R, "a": a0, "rim": rim,
 		"s": 1.0 if g.rng_enemy.randf() < 0.5 else -1.0, "t0": 0.0, "throw": 0.0}
 	e.wind = maxf(float(e.wind), float(w.dur))
@@ -1018,7 +1103,7 @@ func _lap_step(e: Dictionary, dt: float) -> bool:
 		# 判定 = 飞行中的枪身段；碰到队长或飞到头就碎成冰晶。裂地冲锋的地缝仍是 ice_lance
 		g.bai.finals._warn(e, "line", 0.6, {"name": "", "pos": e.pos, "ang": (g.ppos - e.pos).angle(), "len": 620.0, "wid": 20.0,
 			"skin": "ice_javelin", "motion": "linear", "speed": Bal.v("boss/knight_lap_lance_spd", 1500.0),
-			"dmg": e.dmg * Bal.v("boss/knight_lap_lance", 0.7), "chill": 0.4})
+			"dmg": e.dmg * Bal.v("boss/knight_lap_lance", 0.7), "chill": 0.4, "pose": not canon(e)})
 	if k >= lt:
 		e.erase("kn_lap")
 		var to_c: Vector2 = c - e.pos
@@ -1042,7 +1127,7 @@ func ice_boulder(e: Dictionary, from: Vector2, ang: float) -> void:
 		return
 	g.ebullets.append({"pos": from + Vector2.from_angle(ang) * 30.0, "vel": Vector2.from_angle(ang) * Bal.v("boss/knight_boulder_spd", 170.0),
 		"dmg": e.dmg * Bal.v("boss/knight_boulder_dmg", 0.5), "r": 21.0, "life": 4.5, "slow": false, "frost": 0.0, "corrode": 0.0, "nerve": 0.0, "true": false,
-		"kind": "orb", "home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.62, 0.88, 1.0), "src_type": e.type})
+		"kind": "orb", "home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.62, 0.88, 1.0), "src_type": e.type, "bshape": "lump", "bR": 12.0})
 
 
 ## 从 from 指向队长的角度：骑士所有冰屑扇 / 冰棱弹都按这个瞄准（螺旋雪片、回旋冰锥是图案弹，不瞄）
@@ -1050,22 +1135,39 @@ func aim(from: Vector2) -> float:
 	return (g.ppos - from).angle() if g.ppos.distance_to(from) > 1.0 else 0.0
 
 
+const SHARD_GAP := 0.13   # 一扇冰屑里相邻两片的最小夹角（弧度）
+
+
 func ice_shards(e: Dictionary, from: Vector2, ang: float, n: int, spread: float, spd: float, gap_ang := INF, gap_half := 0.0) -> void:
 	if Bal.v("boss/knight_shards", 1.0) <= 0.0 or e.get("dead", false):
 		return
+	var rows := 1
+	var fan: bool = n > 1 and spread < TAU and Bal.v("boss/knight_ramp", 1.0) > 0.0
 	if n > 1:
-		n = int(round(n * Bal.v("boss/count_k_knight_boss", 1.4)))   # 10-29 docs/201 §7：每波冰屑数（缺口半角不变）
+		var k: float = _ramp(e) if spread < TAU else minf(_ramp(e), 1.35)   # 整圈的只加一点：密过了头钻不出去
+		n = int(round(n * Bal.v("boss/count_k_knight_boss", 1.4) * k))   # 10-29 docs/201 §7：每波冰屑数（缺口半角不变）
+		if fan:   # 一扇里两片之间至少隔 SHARD_GAP 弧度，挤不下的往后排：原来一扇十几片叠成一堵白墙，钻不过去也看不清
+			rows = clampi(ceili(float(n) / (1.0 + spread / SHARD_GAP)), 1, 3)   # 最多三道，再多就没有空当了
+			n = mini(ceili(float(n) / float(rows)), int(1.0 + spread / SHARD_GAP))
 	var own := 0
 	for b in g.ebullets:
 		if b.get("knight_shard", false) and b.get("source_id", -1) == e.id:
 			own += 1
-	for i in n:
-		if own >= int(Bal.v("boss/knight_shard_cap", SHARD_CAP)):   # 同屏上限旋钮（docs/201 §8：原 18 片把加弹全截掉了）
+	for q in rows * n:
+		var i: int = q % n
+		var row: int = q / n
+		if own >= int(Bal.v("boss/knight_shard_cap", SHARD_CAP) * _ramp(e)):   # 同屏上限旋钮（docs/201 §8：原 18 片把加弹全截掉了）
 			return
 		var a: float = ang + (lerpf(-spread * 0.5, spread * 0.5, float(i) / maxf(1.0, n - 1)) if spread < TAU else TAU * float(i) / n)
+		if row % 2 == 1:
+			a += spread * 0.5 / maxf(1.0, n - 1)   # 错开半格，前一道的空当里正好有下一道
 		if gap_ang != INF and absf(angle_difference(a, gap_ang)) < gap_half:
 			continue
-		g.ebullets.append({"pos": from, "vel": Vector2.from_angle(a) * spd, "dmg": e.dmg * 0.35 * Bal.v("boss/knight_ice_dmg_k", 0.8),
-			"r": 9.0, "life": 1.8, "slow": false, "frost": 0.0, "corrode": 0.0, "nerve": 0.0, "true": false, "kind": "boss_blade",
-			"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.62, 0.88, 1.0), "src_type": e.type, "knight_shard": true})
+		var sk := 1.0
+		if fan:   # 快慢、方向各差一点：碎冰是崩出去的，不排队
+			sk = pow(0.76, row) * (0.9 + 0.22 * fposmod(float(i) * 0.618 + float(row) * 0.37, 1.0))
+			a += SHARD_GAP * 0.35 * (fposmod(float(i) * 0.414 + float(row) * 0.73, 1.0) - 0.5)
+		g.ebullets.append({"pos": from, "vel": Vector2.from_angle(a) * spd * sk, "dmg": e.dmg * 0.35 * Bal.v("boss/knight_ice_dmg_k", 0.8),
+			"r": 9.0, "life": 1.8 / sk, "slow": false, "frost": 0.0, "corrode": 0.0, "nerve": 0.0, "true": false, "kind": "boss_blade",
+			"home": false, "boss": true, "atk": "物理", "source_id": e.id, "col": Color(0.62, 0.88, 1.0), "src_type": e.type, "knight_shard": true, "bshape": "splint", "bR": 7.0})
 		own += 1

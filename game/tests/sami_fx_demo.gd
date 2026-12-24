@@ -17,6 +17,13 @@ const BLADE_MOVES := ["斩击·横扫", "雾中突袭", "裂兽同行", "非线�
 const KINGDOM_SEGS := ["漆黑长枪", "裂兽同行", "降下国度"]   # 这几镜先摆 3 块它的国度
 
 
+## 灯火一直点满：挨打会熄；开场演出还会在第一帧把灯关掉（正式局等博士站定才点）。没有灯的场子一片黑，和实机对不上
+func _lamp() -> void:
+	g.lamp = 100.0
+	if g.lamp_light.energy <= 0.0:
+		g.lamp_light.energy = 1.15
+
+
 func _shots() -> Array:
 	if "--final" in OS.get_cmdline_user_args():
 		return _final_shots()
@@ -58,7 +65,7 @@ func _ready() -> void:
 	var check_only := "--check" in OS.get_cmdline_user_args()
 	Cfg.quality = "high"
 	Cfg.character_id = "mizuki"
-	Cfg.water_filter = false   # 水下滤镜带暗角（用户 11-25：看不清）
+	Cfg.water_filter = "--theme=deep_sea" in OS.get_cmdline_user_args()   # 水下滤镜带暗角（用户 11-25：看不清）；水月的场子留着，关了整片发黑，和实机对不上
 	AudioServer.set_bus_mute(0, true)
 	if Array(OS.get_cmdline_user_args()).any(func(x): return x.begins_with("--rec=")):   # 录像：随机数和显卡粒子固定种子，同一份代码录两遍逐帧一样，改完能逐帧比
 		seed(7)
@@ -130,6 +137,7 @@ func _ready() -> void:
 				var el: float = frame_i * DT
 				g.t += DT
 				g.hp = g.max_hp
+				_lamp()
 				g.zone_r = 2400.0
 				g.zone_next_r = 2400.0   # 结局 Boss 会冻结场地缩圈；演示里推远，暴风雪白边不进画面
 				g.invuln = maxf(0.0, g.invuln - DT)
@@ -317,9 +325,16 @@ const AI_GROUPS := {
 	"vine": [["vine"], "纠缠藤蔓"],
 	"vine2": [["vine2"], "古老藤蔓"],
 	"twin": [["khan", "lion"], "哈兰杜汗与路加萨尔古斯"],
+	"knight": [["knight_boss"], "最后的骑士"],
+}
+## 水月的最终 Boss（12-25 docs/448 §17，配 --theme=deep_sea）：[招, 第几幕（3 = 重生）, 演多久]。没有招表，按名字 force_move
+const SEA := {
+	"knight_boss": [["冲锋", 0, 1.8], ["再冲锋", 2, 1.8], ["冰线", 0, 1.6], ["寒冷追击", 0, 1.8], ["长枪连刺", 0, 2.6], ["踏冰裂阵", 0, 3.4], ["断潮劈击", 0, 2.8], ["侧踏挑枪", 0, 2.2],
+		["插枪布柱", 0, 3.0], ["掷枪布柱", 0, 3.2], ["撞柱", 0, 4.0], ["掷枪", 1, 3.0], ["脱身跳", 1, 2.6], ["寒潮回卷", 2, 8.0], ["雪幕劈", 2, 2.8], ["冻结重击", 2, 1.6], ["过幕", 1, 1.6],
+		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
-const AI_FINAL := ["will", "lead", "cresson", "twin"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
+const AI_FINAL := ["will", "lead", "cresson", "twin", "knight"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
 # 加 --skip_dup 时游荡者只演和利刃不同的招（审片录像用）。12-22 docs/448：量单招峰值（缺省）全演——游荡者有铺场、弧刃 ×1.25，同名招峰值也不同
 const AI_SKIP := {"wanderer": ["雾中突袭", "漆黑长枪"]}
 const AI_RETRY := 10.0   # 12-22 docs/448 A1：放不出的招（降下国度 / 三重闪现 / 地火 / 对决 / 逆历…）逐帧重试，最多这么多秒，还不行打 SKIP 跳过
@@ -330,7 +345,7 @@ func _ai_run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--boss="):
 			want = a.substr(7)
-	for key in AI_ORDER:
+	for key in AI_ORDER if want != "knight" else [want]:   # 水月的 Boss 只在点名时演
 		if want != "" and key != want:
 			continue
 		await _ai_group(key)
@@ -344,6 +359,10 @@ func _ai_run() -> void:
 
 func _ai_moves(sc, b: Dictionary) -> Array:
 	var out: Array = []
+	if SEA.has(b.type):
+		for q in SEA[b.type]:
+			out.append([b, str(q[0]), func(e, d, l): return _sea_cast(sc, e, q, d, l)])
+		return out
 	for m in sc.all_moves(b):
 		if b.type == "will" and str(m[0]) == "冰凌" and "--will_all" not in OS.get_cmdline_user_args():
 			continue   # 12-16 协调人：只演 12-09 定稿招表（三幕各 4 招 + 叹息段崩落 / 寒息 / 叹息）；冰凌是平静段主拍，不单列
@@ -396,6 +415,62 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 	return out
 
 
+## 水月最终 Boss 点名放一招：先把幕数 / 重生摆对，放不出返回 -1（逐帧重试）
+func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
+	var nm: String = str(q[0])
+	var act: int = int(q[1])
+	e.erase("seal_t")
+	if act < 3:
+		e["gates_passed"] = act
+	elif e.phase == 1:
+		if nm == "重生":
+			sc.on_lethal(e)
+			return float(q[2])
+		sc.setup_preview_phase2(e)
+		return -1.0
+	if float(e.get("channel", 0.0)) > 0.0 or float(e.get("break_t", 0.0)) > 0.0 or e.has("stake_cast"):
+		return -1.0
+	e.invuln = false
+	match nm:
+		"登场":   # 从头来一遍：第一眼看见他的那半秒
+			var kc = g.mech("knight").canon
+			kc.known.erase(int(e.id))
+			e.age = 0.0
+			return float(q[2])
+		"过幕":
+			sc.on_gate(e)
+			return float(q[2])
+		"再冲锋", "寒冷追击":
+			sc._warn(e, "line", 0.8, {"ang": d.angle(), "len": 520.0 if nm == "寒冷追击" else 364.0, "wid": 34.0, "track": 0.0 if nm == "寒冷追击" else 0.35, "act": "dash", "fit_len": true, "name": nm, "dmg": e.dmg * 1.35})
+			return float(q[2])
+		"三连冲":
+			e.kn_z = {"k": 0, "t": g.t}
+			sc._charge(e, d)
+			e["demo_combo"] = g.t + float(q[2])
+			return float(q[2])
+		"插枪布柱", "掷枪布柱":
+			sc._clear_stakes(e)
+			e.stakes = []
+			e.stakes_seeded = nm == "掷枪布柱"
+			e.stakes_empty_at = g.t - 1.0
+			sc.stake_cast_step(e, d, true)
+			return float(q[2])
+		"撞柱":   # 队长和他之间摆一根，冲过去撞碎
+			sc._clear_stakes(e)
+			e.erase("stake_cast")
+			e.stakes = [{"pos": e.pos + d * 170.0, "until": INF, "born": g.t - 1.0}]
+			sc._charge(e, d)
+			return float(q[2])
+		"脱身跳":
+			e.kn_hug = 99.0
+			e.kn_leap_at = 0.0
+			return float(q[2]) if sc._leap_step(e, DT, d) else -1.0
+		"冻结重击":
+			sc._frost_hit(e)
+			return float(q[2])
+	return float(q[2]) if sc.force_move(e, nm, d, l) else -1.0
+
+
 ## 这招在哪一幕（结局 Boss 用 gates_passed 分幕；克雷松回荡段另有 echo）
 ## --from_act=N：从第 N 幕找起（同一招后面几幕更难的，录后面那幕的样子）
 func _ai_act(sc, b: Dictionary, nm: String) -> Array:
@@ -403,7 +478,7 @@ func _ai_act(sc, b: Dictionary, nm: String) -> Array:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--from_act="):
 			from = int(a.substr(11))
-	if not sc.has_method("moves") or b.type in ["khan", "lion", "blade", "wanderer"]:
+	if SEA.has(b.type) or not sc.has_method("moves") or b.type in ["khan", "lion", "blade", "wanderer"]:
 		return []
 	if b.type == "cresson" and nm == "三重闪现":
 		return [2, true]   # 12-22 二次复核 cresson:F3：B11 后三重闪现不在任何幕的招表里（只在回荡段由 _land / on_revive 起），按回荡段状态放（原来回落到一幕）
@@ -521,8 +596,9 @@ func _ai_group(key: String) -> void:
 		var t_prev: float = g.t
 		g.t += DT
 		g.hp = g.max_hp
-		g.zone_r = 2400.0
-		g.zone_next_r = 2400.0
+		_lamp()
+		g.zone_r = 520.0 if SEA.has(bs[0].type) else 2400.0   # 骑士的长驱冲锋 / 绕场要真场地
+		g.zone_next_r = g.zone_r
 		g.invuln = maxf(0.0, g.invuln - DT)
 		g.hurt_flash = maxf(0.0, g.hurt_flash - DT)
 		g.state = g.S.PLAY
@@ -738,6 +814,8 @@ func _free_acts(key: String) -> Array:
 	match key:
 		"twin":
 			return ["一幕", "二幕", "三幕", "决胜·路加", "决胜·哈兰"]
+		"knight":
+			return ["一幕", "二幕", "三幕", "重生"]
 		"cresson":
 			return ["一幕", "二幕", "三幕", "回荡段"]
 		"will":
@@ -794,6 +872,17 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 			"shaman", "shaman2":
 				b["gates_passed"] = ai
 				b.hp = float(b.maxhp) * (1.0 if ai == 0 else 0.5)
+			"knight":
+				b.erase("seal_t")
+				if ai >= 3:
+					if "--fall" in OS.get_cmdline_user_args() or b.phase == 2:   # 录重生：站着打 3 秒再倒
+						_free_fall = {"who": b.type, "t": g.t + 3.0}
+					else:
+						g.bai.boss(b.type).on_lethal(b)
+				else:
+					b["gates_passed"] = ai
+					if ai > 0:
+						g.bai.boss(b.type).on_gate(b)
 			"blade", "wanderer":
 				b["gates_passed"] = ai
 				if "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
@@ -1048,6 +1137,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var t_prev: float = g.t
 			g.t += DT
 			g.hp = g.max_hp
+			_lamp()
 			g.zone_r = ar if ar > 0.0 else 2400.0
 			g.zone_next_r = g.zone_r
 			g.invuln = maxf(0.0, g.invuln - DT)
@@ -1490,6 +1580,7 @@ func _lunge_check() -> int:
 		for i in int(4.5 / DT):
 			g.t += DT
 			g.hp = g.max_hp
+			_lamp()
 			g.ppos = O + Vector2.from_angle(0.2 + float(i) * DT * 0.7) * 190.0
 			g.enemies_sys.build_grid()
 			g.enemies_sys.update(DT)
@@ -1527,6 +1618,7 @@ func _walk_run(sc, e: Dictionary, secs: float, place: Callable) -> Array:
 	for k in 48:
 		g.ebullets.clear()
 		g.hp = g.max_hp
+		_lamp()
 		g.invuln = 0.0
 		var dir: Vector2 = place.call(k)
 		tot += g.ebullets.size()
@@ -2106,11 +2198,13 @@ func _spill_check() -> int:
 		g.ebullets.clear()
 		g.t += 3.0   # 错开主控保护的 2 秒合计
 		g.hp = g.max_hp
+		_lamp()
 		g.invuln = 0.0
 		g.combat.enemy_hit(0.05 * g.max_hp, {"boss": true, "src_type": t}, false, false, ["远程", "法术"], "bullet")   # 参照：同一条管线打 5% 最大生命，量出队长自己的减伤（水月法抗等）
 		var own_k: float = (g.max_hp - g.hp) / (0.05 * g.max_hp)
 		g.t += 3.0
 		g.hp = g.max_hp
+		_lamp()
 		g.invuln = 0.0
 		sc.spill(e, "试", g.ppos + Vector2(-180, 2), 0.0, 200.0, 1, 3.0, {"hold": 0.0})
 		for i in 40:
@@ -2195,6 +2289,11 @@ func _sami_load() -> void:
 func _ai_hold(b: Dictionary) -> void:
 	b["demo_hold"] = true   # sami_boss.pick、雪祀 _plan / _rest 直接返回
 	match str(b.type):
+		"knight_boss":
+			if g.t > float(b.get("demo_combo", -1.0)):
+				b["seal_t"] = g.t + 1.0   # 不自己挑招、不接连段（封印只挡起新招，手上的照走完）
+				b["knight_combo_active"] = false
+				b["knight_combo_queue"] = []
 		"blade", "wanderer":
 			b["grp_t"] = 1e9   # 出招组不起；组空时回落的 pick 由 demo_hold 挡
 			b["grp"] = []

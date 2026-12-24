@@ -230,6 +230,12 @@ func translated_solid(p: PackedVector2Array, center: Vector2, col: Color) -> voi
 	_fill(n, col)
 
 
+## 现成的三角形 + 现成的逐点颜色，整段平移着追加（render/canon：一块碎冰一次调用，不再一个四边形一个四边形地拼）
+func raw(p: PackedVector2Array, c: PackedColorArray, at := Vector2.ZERO) -> void:
+	pts.append_array(p if at == Vector2.ZERO else Transform2D(0.0, at) * p)
+	cols.append_array(c)
+
+
 ## 模板缓存（docs/50 §24，10-30）：circle_n / ring_n 每个顶点一次 GDScript 循环（圆 10–14 段约 10–14 µs、环 16 段约 20 µs），
 ## 敌弹 / 光环这类「同一尺寸每帧画几十上百个」的调用占了弹幕战的大头。按 (段数, 半径, 纵压 / 线宽) 缓存以原点为圆心的三角形列表，
 ## 用时 Transform2D(0, c) * 模板（引擎原生，一次调用）整段平移后追加。模板里每个顶点的算式与原循环逐项相同（先算相对偏移、再加圆心，

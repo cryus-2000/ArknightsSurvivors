@@ -28,7 +28,7 @@ static func draw(g, impacts := false) -> void:
 			_knight_line_tell(g, w)
 			if not w.done and w.owner.get("stakes", []) is Array and not w.owner.get("stakes", []).is_empty(): caps.append(w)
 		for b in g.bosses:
-			if b.type != "knight_boss": continue
+			if b.type != "knight_boss" or TeleDraw.canon(b): continue
 			_stage_set(b)
 			_stage_ground(g, b)
 			if b.get("kb_self", false): Grains.dash_frost(g, b)
@@ -39,7 +39,7 @@ static func draw(g, impacts := false) -> void:
 		if w.act == "izu_wave" and not w.done and not impacts and g.optical_on:
 			IzumikDraw.field_warning(g,w)   # 伊祖米克全场预警（docs/170）
 			continue
-		if w.act != "final_attack" or w.done: continue
+		if w.act != "final_attack" or w.done or str(w.get("cr_own", "")) != "": continue
 		if preload("res://scripts/render/ishar_tell_draw.gd").owns(w): continue   # 伊莎玛拉线形预警走涟漪画法（docs/170）
 		if w.get("skin", "") == "bubble":
 			if impacts: Bubble.draw(g,w,0.95,true)
@@ -47,13 +47,14 @@ static func draw(g, impacts := false) -> void:
 		elif not impacts:
 			_shape(g,w,0.65+0.25*clampf(w.t/w.dur,0,1),true)
 	for h in g.bai.finals.hazards:
-		if not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
+		if TeleDraw.canon(h.owner) or not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
 		if h.get("skin", "") == "bubble":
 			if impacts: Bubble.draw(g,h,1.0)
 			else: Bubble.shadow(g.world,h,0.8)
 		elif not impacts: _shape(g,h,0.95,false)
 	if impacts:
 		for f in g.fx:
+			if f.has("cr_own"): continue
 			if f.kind == "bubble_pop" and f.life > 0: Bubble.pop(g,f)
 			elif f.kind == "knight_crash" and f.life > 0:
 				_crash(g, f)

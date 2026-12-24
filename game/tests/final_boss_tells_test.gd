@@ -7,6 +7,7 @@ extends Node
 const Draw = preload("res://scripts/render/boss_attack_draw.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")
 const IsharTell = preload("res://scripts/render/ishar_tell_draw.gd")
+const KnightCanon = preload("res://themes/deep_sea/mech/knight_canon.gd")
 const BOSSES := ["paranoia", "ishar", "knight_boss", "izumik"]
 ## 有意用通用描边的预警（2026-11-01 的全集）。新增前先想：这招是不是该有这只 Boss 自己的预警样式？
 ## 现有 9 类都是通用描边的设计用法：Boss 冲锋线（dash）、缺口环 / 落点圈（pattern_ring、song_ring、burst、pattern_rain）、
@@ -74,6 +75,9 @@ func _ready() -> void:
 func _classify(type: String, move: String, w: Dictionary, seen_keys: Dictionary) -> void:
 	var o = w.get("owner")
 	if not (o is Dictionary) or str(o.get("type", "")) != type:
+		return
+	if TeleDraw.canon(o):   # 骑士照原作重做后预警由 mech_knight 画：每一条都得认领，漏认的才退回通用描边
+		check(KnightCanon._kind(w) != "", "%s %s: %s / %s '%s' not claimed by knight_canon" % [type, move, str(w.get("act", "")), str(w.shape), str(w.get("skin", ""))])
 		return
 	if str(w.get("act", "")) == "final_attack":
 		if IsharTell.owns(w) or str(w.get("skin", "")) == "bubble":

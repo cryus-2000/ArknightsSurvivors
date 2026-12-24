@@ -27,6 +27,10 @@ const STRIP := {
 	"e_knight": {"ice": "plant", "ice_field": "plant", "ice_lance": "plant", "ice_wall": "plant", "frost_track": "plant", "knight_seed": "plant",
 		"ice_wave": "spin", "crescent": ["spin", 3, 1], "ice_thrust": "thrust", "ice_javelin": "thrust", "thrust": "thrust",
 		"dash": "charge", "knight_drive": "charge", "knight_lap": "charge", "step": "charge", "leap": "charge"},
+	# 照原作改（docs/448 §17）：一形态徒步，重生后骑着罗辛南特。knight_seed 由脚本点名（throw / chop）
+	"e_donq": {"": "thrust", "dash": "thrust", "frost_track": "chop", "shot": "throw", "ice_field": "chop", "crescent": "chop", "ice_wave": "chop", "step": "hop", "spear": "thrust"},
+	"e_donq_ride": {"": "dash", "dash": "dash", "knight_drive": "dash", "knight_lap": "dash", "frost_track": "stomp", "ice_field": "stomp", "ice_lance": "stomp", "ice_wall": "stomp",
+		"crescent": "stomp", "ice_wave": "spin", "ice_thrust": "thrust", "ice_javelin": "throw", "shoot": "thrust", "step": "leap", "spear": "thrust"},
 }
 ## 看帧条定的 [出手格, 等待格]；没列的：出手格 = 登记的 event_frames / release_frame（原作 OnAttack），等待格 = 出手前一格
 const CUT := {
@@ -55,7 +59,7 @@ static func on() -> bool:
 
 ## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

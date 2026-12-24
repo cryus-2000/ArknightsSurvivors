@@ -17,7 +17,7 @@
 
 **更正**：之前说「雪地上的灯是特意压低的」不对。`render/optical_dl_bright` 缺省 1.0，从没开过（docs/450 第 1 条还在等用户点头）。
 
-## 2. 共用模块 `themes/sami/mech/canon_hit.gd`
+## 2. 共用模块 `scripts/render/canon/canon_hit.gd`
 
 所有 Boss 都走这一个，不许各写各的。`canon_kit` 的子类（木裂、藤蔓、雪祀）自带 `hit`；意志、双王、克雷松有自己的画法类，接的时候 `Hit.new(g)`。
 

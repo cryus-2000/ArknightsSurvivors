@@ -38,6 +38,10 @@
       "script": "res://themes/deep_sea/mech/mech_beacon.gd"
     },
     {
+      "id": "knight",
+      "script": "res://themes/deep_sea/mech/mech_knight.gd"
+    },
+    {
       "id": "tide_zone",
       "script": "res://themes/deep_sea/mech/mech_tide_zone.gd"
     }

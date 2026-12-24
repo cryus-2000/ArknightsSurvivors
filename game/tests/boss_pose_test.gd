@@ -11,7 +11,7 @@ const A = preload("res://scripts/art.gd")
 const D = preload("res://scripts/data.gd")
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 const DT := 1.0 / 30.0
-const OWN := ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]   # 每招自己点名动作的：总开关关着也要准
+const OWN := ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer", "knight_boss"]   # 每招自己点名动作的：总开关关着也要准
 const TYPES := {
 	"deep_sea": ["path", "bishop+archon", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"],
 	"sami": ["blade", "wanderer", "shaman", "shaman2", "vine", "vine2", "will", "lead", "cresson", "khan+lion", "lion+khan"],
@@ -101,14 +101,20 @@ func _prefetch(theme: String, on: bool) -> void:
 		g._prefetch_step()
 	_ck(g._pf_q.is_empty(), "预读队列走得完")
 	for tb in BossPose.STRIP:
+		if tb == "e_knight" and str(D.ENEMIES.knight_boss.tex) != tb:
+			continue   # 旧身体：开关 boss/knight_canon 关掉才用，不提前读
+		if not BossPose.on() and not str(tb).begins_with("e_donq"):
+			continue   # 只查他一只：总开关关着，别的 Boss 不读
 		for v in BossPose.STRIP[tb].values():
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
-			_ck(g.tex.get(strip) != null and g.tex.get(strip + "_white") != null, "登场前预读到 %s 和它的白剪影" % strip)
+			_ck(g.tex.get(strip) != null and (g.tex.get(strip + "_white") != null or g.lazy_white), "登场前预读到 %s 和它的白剪影" % strip)
 
 
 ## 表本身：写到的帧条都在，格号不越界
 func _static(theme: String) -> void:
 	for tb in BossPose.STRIP:
+		if str(tb).begins_with("e_donq") and theme != "deep_sea":
+			continue   # 骑士的新帧条只登记在水月主题里
 		for k in BossPose.STRIP[tb]:
 			var v = BossPose.STRIP[tb][k]
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
@@ -180,11 +186,12 @@ func _states(theme: String, own: bool) -> void:
 	var k: Dictionary = _fresh("knight_boss", 0)
 	k.wind = 0.0
 	k.kn_walk_shard_at = g.t + 0.1
-	_ck(at.call(k) == "e_knight_attack", "骑士走路甩冰屑：先举枪（%s）" % at.call(k))
+	var kn: String = BossPose.base(k) + ("_thrust" if str(k.tex).begins_with("e_donq") else "_attack")
+	_ck(at.call(k) == kn, "骑士走路甩冰屑：先举枪（%s）" % at.call(k))
 	k.kn_walk_shard_at = g.t
 	g.bai.boss("knight_boss")._extra_shards(k, DT)
 	var p: Dictionary = g.world.boss_pose_now(k)
-	_ck(str(p.get("name", "")) == "e_knight_attack" and int(p.get("frame", -1)) >= 2, "骑士甩出那一刻在出手格 %s" % str(p))
+	_ck(str(p.get("name", "")) == kn and int(p.get("frame", -1)) >= 2, "骑士甩出那一刻在出手格 %s" % str(p))
 	g.t += 0.3
 	k.mv_until = g.t + 0.2
 	_ck(at.call(k) == "", "甩完接着走（%s）" % at.call(k))

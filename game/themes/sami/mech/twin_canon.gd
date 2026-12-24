@@ -16,7 +16,7 @@ const Art = preload("res://scripts/art.gd")
 
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 
-const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+const Hit = preload("res://scripts/render/canon/canon_hit.gd")
 
 const PX := 2.0
 

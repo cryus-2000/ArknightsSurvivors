@@ -14,6 +14,8 @@ const MinionWarn = preload("res://scripts/render/minion_warn.gd")
 ## ④ 缺口环 空心（只画线、无填充）；0 预告 低亮度（25%，不发光）；⑤ 必须冲刺 同 ①（屏幕级提示在 HUD）
 ## 10-22b 用户：普通怪（非 Boss）远程攻击（直线射击 shot / 扇形连射 extra_volley）开火前不再画预警；预警本身照常计时、到点照常开火（纯画面）
 static func quiet(w: Dictionary) -> bool:
+	if str(w.get("cr_own", "")) != "":
+		return true   # 最后的骑士照原作的画法（themes/deep_sea/mech/knight_canon.gd，docs/448 §17）已经认领
 	var o = w.get("owner")
 	if str(w.get("skin", "")).begins_with("mc_"):
 		return true   # 塑路者 / 接潮组的颗粒点预警（render/mid_card_draw，docs/170）
@@ -25,11 +27,16 @@ static func quiet(w: Dictionary) -> bool:
 	return w.get("act", "") == "final_attack" or knight_line(w) or w.get("skin", "") in ["gaze", "howl"] or o is Dictionary and not o.get("boss", false) and str(w.get("act", "")) in ["shot", "extra_volley"]
 
 
+## 这只骑士走照原作的画法（徒步 / 骑着罗辛南特的新造型，boss/knight_canon）：旧的冰面、冰裂、冰爆、着色都不画
+static func canon(e) -> bool:
+	return e is Dictionary and str(e.get("tex", "")).begins_with("e_donq")
+
+
 ## 最后的骑士的线形预警（冲锋 / 再冲锋 / 寒冷追击 / 冰线 / 掷枪 / 长驱冲锋——长驱冲锋 11-01 巡检补进来，原来是通用斜线红框）：10-27 改由 boss_attack_draw 画冰裂纹（暗红低填充 + 冰裂勾边 + 路线裂纹蔓延），
 ## 这里和 world.draw_warn_outlines 都跳过（不画斜线、箭头和结算白闪）。范围 = 判定矩形不变；render/knight_frost_tell = 0 恢复旧画法
 static func knight_line(w: Dictionary) -> bool:
 	var o = w.get("owner")
-	return w.get("shape", "") == "line" and o is Dictionary and o.get("type", "") == "knight_boss" and str(w.get("act", "")) in ["dash", "frost_track", "shot", "knight_drive"] and Bal.v("render/knight_frost_tell", 1.0) > 0.0
+	return not canon(o) and w.get("shape", "") == "line" and o is Dictionary and o.get("type", "") == "knight_boss" and str(w.get("act", "")) in ["dash", "frost_track", "shot", "knight_drive"] and Bal.v("render/knight_frost_tell", 1.0) > 0.0
 
 
 ## 预警形状的多边形（世界坐标；圆按贴地透视压扁）

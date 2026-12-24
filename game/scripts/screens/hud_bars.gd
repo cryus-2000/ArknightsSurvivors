@@ -395,7 +395,7 @@ func _boss_sub(e: Dictionary) -> Array:
 	if e.get("coma", false):
 		return ["假死中 —— 趁现在击倒另一体", Color(1, 0.82, 0.88)]
 	if mv_name != "" and g.t - float(e.get("move_t", -99.0)) < MOVE_NAME_T:
-		return [mv_name, Color(1, 0.82, 0.88)]
+		return [D.move_label(e), Color(1, 0.82, 0.88)]
 	if e.type == "izumik":
 		return ["学习阶段 · 无敌（击杀子代阻止它成长）" if e.phase == 1 else "阐释阶段", UI.SUB]
 	if e.type == "ishar":

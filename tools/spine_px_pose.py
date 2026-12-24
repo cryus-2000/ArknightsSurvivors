@@ -165,24 +165,73 @@ POSES["wanderer"] = dict(_BLADE, **{
 })
 
 
-def split(acts, dark=()):
+# 最后的骑士（12-25，docs/448 §17）：徒步一套、骑马一套。原作徒步的 Attack = 枪往后收 → 整个人跟着枪扑出去；Skill_1_Begin / Loop = 佝着喘；
+# Skill_1_End = 伏低、枪朝前 → 举枪指天 → 罗辛南特出现 → 上马 → 跃出去。骑马的只有跑（Move_2）和倒下（Die 前半段 = 前蹄扬起 → 踏落）
+S1B, S1L, S1E, M2 = "Skill_1_Begin", "Skill_1_Loop", "Skill_1_End", "Move_2"
+BARE = {"hide": True}   # 枪掷出去了，手里是空的
+HIDE = {"donq": ["F_Weapon", "F_Weapon_s"]}
+_PULL = [(AT, .1, .05), (AT, .2, .06), (AT, .3, .18), (AT, .34, .18), (AT, .45, .03), (AT, .5, .035)]   # 枪往后收着等 → 扑出去
+_BACK = [(AT, 1.14, .08), (AT, 1.25, .08), (AT, 1.36, .08)]
+POSES["donq"] = {
+    "": {"f": [("Idle", k * 1.6667 / 8, 1.6667 / 8) for k in range(8)], "loop": True},
+    "move": {"f": [(MV, k * 1.6667 / 8, 1.6667 / 8) for k in range(8)], "loop": True},
+    # 刺 / 冲：整个人扑出去，枪伸到底停住（冲的时候一直端着，脚下是推着他走的浪）
+    "thrust": {"f": _PULL + [(AT, .55, .12), (AT, .7, .15), (AT, .9, .15)] + _BACK, "ev": 6, "wait": [2, 3], "hold": [7, 8]},
+    # 掷枪：同一下扑，脱手以后手里是空的；最后一格枪才从霜里重新凝出来（knight_canon 在那一刻画霜）
+    "throw": {"f": _PULL + [(AT, .55, .1, 0, BARE), (AT, .7, .13, 0, BARE), (AT, .9, .13, 0, BARE), (AT, 1.14, .1, 0, BARE), (AT, 1.25, .1, 0, BARE), (AT, 1.36, .12)], "ev": 6, "wait": [2, 3], "hold": [7, 8]},
+    # 劈浪 / 插枪：举枪指天等着 → 整个人压下去，枪砸到身前
+    "chop": {"f": [(S1E, .28, .06), (S1E, .34, .06), (S1E, .5, .2), (S1E, .8, .2), (S1E, .36, .035), (S1E, .3, .035), (S1E, .2, .14), (S1E, .12, .2), (S1E, .2, .2), (S1B, .4, .1), (S1B, .2, .1)], "ev": 6, "wait": [2, 3], "hold": [7, 8]},
+    # 海天风暴 / 发令：枪举上去就一直举着
+    "raise": {"f": [(S1B, .3, .07), (S1E, .2, .07), (S1E, .28, .06), (S1E, .34, .06), (S1E, .42, .12), (S1E, .6, .3), (S1E, .8, .3), (S1E, 1.0, .3), (S1E, .34, .08), (S1E, .24, .08), (S1B, .3, .1)], "ev": 4, "hold": [5, 7]},
+    # 撞晕 / 喘：佝下去，肩膀一起一伏；缓过来才直起身
+    "kneel": {"f": [(S1B, .15, .05), (S1B, .35, .05), (S1B, .6, .07), (S1B, .95, .1), (S1L, .5, .3), (S1L, 1.2, .3), (S1L, 2.0, .3), (S1L, 2.8, .3), (S1B, .7, .1), (S1B, .45, .1), (S1B, .2, .1)], "ev": 3, "hold": [4, 7]},
+    # 脱身跳：伏低 → 收着枪蹿出去 → 落地还是伏着
+    "hop": {"f": [(S1B, .3, .06), (S1B, .7, .1), (S1E, .2, .1), (AT, .34, .04), (AT, .45, .12), (AT, .4, .12), (S1E, .2, .12), (S1B, .4, .08), (S1B, .2, .08)], "ev": 3, "wait": [1, 2], "hold": [4, 5]},
+    # 倒下那一下（重生前半段）：跪住 → 撑着枪站起来，举枪指天
+    "call": {"f": [(S1B, .4, .06), (S1B, .95, .16), (S1L, .5, .14), (S1E, .2, .08), (S1E, .3, .05), (S1E, .36, .05), (S1E, .45, .2), (S1E, .7, .2), (S1E, 1.0, .2)], "ev": 0},
+    "wound": {"f": [(S1B, .2, .12)], "plain": True},
+}
+_RUN = [(M2, k * 1.1333 / 8, .07) for k in range(8)]
+POSES["donq_ride"] = {
+    "": {"f": [(S1E, t, .16) for t in (1.98, 2.04, 2.1, 2.18, 2.1, 2.04)], "loop": True},
+    "move": {"f": [(M2, k * 1.1333 / 8, 1.1333 / 8) for k in range(8)], "loop": True},
+    # 冲：马身往下压住 → 蹿出去，一直跑
+    "dash": {"f": [(S1E, 2.18, .06), (S1E, 2.26, .08), (S1E, 2.33, .16), (S1E, 2.38, .16), (S1E, 2.46, .035), (S1E, 2.56, .05)] + _RUN + [(S1E, 2.1, .1)], "ev": 5, "wait": [2, 3], "hold": [6, 13]},
+    # 从浪里跃出来（重生后半段）、脱身跳
+    "leap": {"f": [(S1E, 2.33, .1), (S1E, 2.38, .1), (S1E, 2.46, .04), (S1E, 2.56, .06), (S1E, 2.64, .12), (S1E, 2.72, .12), (S1E, 2.8, .08), (DIE, .9, .1), (S1E, 2.26, .1), (S1E, 2.18, .1)], "ev": 2, "wait": [0, 1], "hold": [4, 5]},
+    # 踏：前蹄扬起来等着 → 踏落
+    "stomp": {"f": [(DIE, .1, .05), (DIE, .2, .06), (DIE, .32, .07), (DIE, .46, .16), (DIE, .58, .16), (DIE, .72, .07), (DIE, .8, .035), (DIE, .87, .12), (DIE, .92, .16), (DIE, 1.0, .16), (S1E, 2.26, .1), (S1E, 2.18, .1)], "ev": 7, "wait": [3, 4], "hold": [8, 9]},
+    # 马上出枪 / 掷枪：枪横举过头 → 往前压出去
+    "thrust": {"f": [(S1E, 1.94, .06), (S1E, 1.86, .07), (S1E, 1.78, .16), (S1E, 1.74, .16), (S1E, 1.82, .03), (S1E, 1.9, .035), (S1E, 1.98, .12), (S1E, 2.04, .15), (S1E, 2.1, .15), (S1E, 2.18, .1)], "ev": 6, "wait": [2, 3], "hold": [7, 8]},
+    "throw": {"f": [(S1E, 1.94, .05), (S1E, 1.86, .05), (S1E, 1.78, .12), (S1E, 1.74, .12), (S1E, 1.82, .03), (S1E, 1.9, .035, 0, BARE), (S1E, 1.98, .1, 0, BARE), (S1E, 2.04, .1, 0, BARE), (S1E, 2.1, .1, 0, BARE), (S1E, 2.18, .1)], "ev": 5, "wait": [2, 3], "hold": [7, 8]},
+    # 鱼尾横扫：扬蹄 → 整匹马拧过去，尾巴甩到前面，再拧回来
+    "spin": {"f": [(DIE, .1, .05), (DIE, .2, .06), (DIE, .32, .07), (DIE, .46, .16), (DIE, .58, .16), (DIE, .46, .05, 0, {"flip": True}), (M2, .28, .07, 0, {"flip": True}), (M2, .43, .07, 0, {"flip": True}), (DIE, .32, .05), (M2, .28, .08), (DIE, .9, .14), (S1E, 2.26, .1), (S1E, 2.18, .1)],
+             "ev": 5, "wait": [3, 4]},
+    "kneel": {"f": [(DIE, .72, .05), (DIE, .8, .05), (DIE, .87, .08), (DIE, .92, .28), (DIE, .96, .28), (DIE, 1.0, .28), (DIE, .96, .28), (S1E, 2.33, .1), (S1E, 2.26, .1), (S1E, 2.18, .1)], "ev": 2, "hold": [3, 6]},
+    "wound": {"f": [(DIE, .1, .12)], "plain": True},
+    "death": {"f": [(DIE, t, .13) for t in (.1, .25, .42, .58, .72, .82, .9, .98, 1.06, 1.12)], "plain": True},
+}
+
+
+def split(acts, dark=(), hide=()):
     """一条帧条按「连续同一轨」拆成几段分别渲染（run_trial 一段只认一条轨）"""
     out = {}
     for name, a in acts.items():
         runs = []
-        for anim, t, d, *_ in a["f"]:
-            if not runs or runs[-1][0] != anim:
-                runs.append((anim, []))
+        for anim, t, d, *q in a["f"]:
+            bare = len(q) > 1 and bool(q[1].get("hide"))
+            if not runs or runs[-1][0] != anim or runs[-1][2] != bare:
+                runs.append((anim, [], bare))
             runs[-1][1].append(round(float(t), 4))
-        for i, (anim, ts) in enumerate(runs):
-            out["%s__%d" % (name, i)] = {"anim": anim, "n": len(ts), "times": ts, "loop": False, "dur": ts[-1] + 0.1, "x": {"eyes": False} if anim in dark else {}}
+        for i, (anim, ts, bare) in enumerate(runs):
+            out["%s__%d" % (name or "idle", i)] = {"anim": anim, "n": len(ts), "times": ts, "loop": False, "dur": ts[-1] + 0.1, "x": {**({"eyes": False} if anim in dark else {}), **({"hide": list(hide)} if bare else {})}}
     return out
 
 
 def render(eid, acts, dst):
     P.SUFFIX = "_pose"
     k = "sami_" + eid + P.SUFFIX
-    e = dict(P.ENEMIES[eid], acts=split(acts, NO_EYES.get(eid, ())))
+    e = dict(P.ENEMIES[eid], acts=split(acts, NO_EYES.get(eid, ()), HIDE.get(eid.split("_")[0], ())))
     P.durs = lambda a, t: [0.1] * len(t)   # 播放时长在本表里，渲染配置里的不用
     P.write_cfg(eid, e)
     try:
@@ -199,7 +248,7 @@ def render(eid, acts, dst):
     spec = {}
     for name, a in acts.items():
         fr = []
-        for sub in [x for x in e["acts"] if x.rsplit("__", 1)[0] == name]:
+        for sub in [x for x in e["acts"] if x.rsplit("__", 1)[0] == (name or "idle")]:
             im = Image.open(os.path.join(sd, "e_%s_%s@1x.png" % (k, sub))).convert("RGBA")
             if e.get("lift"):
                 P.lift(im, e["lift"])
@@ -207,6 +256,11 @@ def render(eid, acts, dst):
                 P.own_outline(im, e["own_outline"])
             fr += [im.crop((s1 * i, 0, s1 * (i + 1), s1)) for i in range(im.width // s1)]
         assert len(fr) == len(a["f"]), (name, len(fr), len(a["f"]))
+        for i, q in enumerate(a["f"]):   # 第五项 flip：左右翻（以脚底为轴），转身那几格
+            if len(q) > 4 and q[4].get("flip"):
+                z = Image.new("RGBA", (s1, s1))
+                z.paste(fr[i].transpose(Image.FLIP_LEFT_RIGHT), (2 * ox - s1, 0))
+                fr[i] = z
         for i, q in enumerate(a["f"]):   # 往地里沉：整格往下挪，脚底线以下截掉
             if len(q) > 3 and q[3]:
                 z = Image.new("RGBA", (s1, s1))
@@ -219,13 +273,17 @@ def render(eid, acts, dst):
         o1 = Image.new("RGBA", (w * n, h))
         for i, f in enumerate(fr):
             o1.paste(f.crop((x0, y0, x1, y1)), (w * i, 0))
-        key = "e_sami_%s_%s" % (eid, name)
+        key = e.get("out", ["", "e_sami_" + eid])[1] + ("_" + name if name else "")
+        if not name:   # 待机另出一张 1 倍的（boss_intro 读）
+            o1.save(os.path.join(dst, key + ".png"))
         o1.resize((o1.width * 2, o1.height * 2), Image.NEAREST).save(os.path.join(dst, key + "@2x.png"))   # @2x = 1 倍 ×2 最近邻，同现有帧条
         t, ts = 0.0, []
         for _, _, d, *_ in a["f"]:
             ts.append(round(t, 4))
             t += d
-        red = {"frames": n, "event_frames": [a["ev"]] if "ev" in a else [], "release_frame": None, "sample_times": ts, "loop": name.endswith("_loop"), "duration": round(t, 4), "act": True}
+        red = {"frames": n, "event_frames": [a["ev"]] if "ev" in a else [], "release_frame": None, "sample_times": ts, "loop": a.get("loop", name.endswith("_loop")), "duration": round(t, 4)}
+        if not a.get("loop") and not a.get("plain"):
+            red["act"] = True
         for q in ("wait", "hold"):
             if q in a:
                 red[q] = a[q]
@@ -235,9 +293,9 @@ def render(eid, acts, dst):
     return spec
 
 
-def register(spec):
+def register(spec, theme="sami"):
     for fn, i in (("enemy_pixels.json", 0), ("enemy_redraw.json", 1)):
-        p = os.path.join(DATA, fn)
+        p = os.path.join(P.ROOT, "game", "themes", theme, "data", fn)
         d = json.load(open(p, encoding="utf-8"))
         for key, v in spec.items():
             d[key] = v[i]
@@ -276,17 +334,20 @@ def main():
     ap.add_argument("--only", help="只做这几条，逗号分隔")
     ap.add_argument("--dst", help="只出图到这个目录看，不进 game/、不登记")
     a = ap.parse_args()
-    dst = a.dst or P.DST
-    os.makedirs(dst, exist_ok=True)
     done = {}
     for eid in a.ids or list(POSES):
-        acts = {k: v for k, v in POSES[eid].items() if not a.only or k in a.only.split(",")}
-        done.update(render(eid, acts, dst))
+        out = P.ENEMIES[eid].get("out", ["sami", "", "sami"])
+        dst = a.dst or os.path.join(os.path.dirname(P.DST), out[0])
+        os.makedirs(dst, exist_ok=True)
+        acts = {k: v for k, v in POSES[eid].items() if not a.only or (k or "idle") in a.only.split(",")}
+        sp = render(eid, acts, dst)
+        if a.dst:
+            done.update(sp)
+            continue
+        register(sp, out[2])
+        imports([os.path.join(dst, k + "@2x.png") for k in sp] + [os.path.join(dst, k + ".png") for k in sp if os.path.exists(os.path.join(dst, k + ".png"))])
     if a.dst:
-        json.dump(done, open(os.path.join(dst, "pose_spec.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        return
-    register(done)
-    imports([os.path.join(dst, k + "@2x.png") for k in done])
+        json.dump(done, open(os.path.join(a.dst, "pose_spec.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

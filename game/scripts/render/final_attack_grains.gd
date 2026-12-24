@@ -215,6 +215,8 @@ static func _material(skin: String) -> String:
 	return "water"
 
 static func burst(g, w: Dictionary) -> void:
+	if str(w.get("cr_own", "")) != "":
+		return   # 骑士照原作的画法自己崩碎冰（knight_canon）
 	if knight_ice(w):
 		var ice = _ice_pool(g)
 		if ice != null: _ice_burst(g, ice, w)
@@ -281,6 +283,8 @@ static func burst(g, w: Dictionary) -> void:
 		pool.push(material, p, direction, color)
 
 static func trail(g, h: Dictionary, dt: float) -> void:
+	if str(h.get("cr_own", "")) != "":
+		return
 	var pool = _ice_pool(g) if knight_ice(h) else _pool(g)
 	if pool == null:
 		return
@@ -328,6 +332,8 @@ static func trail(g, h: Dictionary, dt: float) -> void:
 		pool.push(material, p, direction, color)
 
 static func finish(g, h: Dictionary) -> void:
+	if str(h.get("cr_own", "")) != "":
+		return
 	if knight_ice(h):
 		var ice = _ice_pool(g)
 		if ice != null: _ice_shatter(g, ice, h)

@@ -428,7 +428,7 @@ func watch_bosses() -> void:
 			s.resize(5)
 			s[3] = b.get("sword_t", 0.0) > 0.0
 			s[4] = bk
-		elif bk and not s[4]:
+		elif bk and not s[4] and not TeleDraw.canon(b):
 			spear_fly_fx(b)
 		s[4] = bk
 		if b.type == "ishar" and b.get("dash_t", 0.0) > 0.0 and not b.dead:
@@ -705,7 +705,7 @@ func _draw_ground_sprites() -> void:
 ## 不盖住干员和其他单位。纯画面
 func _draw_ground_foe_fx(candidates: Array) -> void:
 	for f in candidates:
-		if f.kind == "ice_sheet" and f.life > 0.0:
+		if f.kind == "ice_sheet" and f.life > 0.0 and not f.has("cr_own"):
 			_draw_ice_sheet(f)
 	for f in candidates:
 		if f.kind == "gcrack" and f.get("ground", false) and f.life > 0.0:
@@ -1865,6 +1865,15 @@ func _draw_layer_warns() -> void:
 		var left: float = float(q[0]) - g.t
 		var kk: float = clampf(left / 0.6, 0.0, 1.0)
 		var c: Color = q[3]
+		if q[2].has("bshape"):   # 骑士：几粒碎冰往一处凝，凝成了再飞出去（docs/448 §17），不画通用的收拢圈
+			for i in 6:
+				var h: int = (key.x * 31 + key.y * 17 + i * 97) & 1023
+				var r: float = 3.0 + (12.0 + float(h % 22)) * kk
+				var p: Vector2 = (q[1] + Vector2(0, -16) + Vector2.from_angle(TAU * (float(i) + float(h % 70) / 100.0) / 6.0) * r).snapped(Vector2(2, 2))
+				var s: float = 2.0 + 2.0 * float(h % 3 == 0) + 2.0 * (1.0 - kk)
+				tb_quad(p + Vector2(0, -s - 2), p + Vector2(s + 2, 0), p + Vector2(0, s + 2), p + Vector2(-s - 2, 0), Color8(8, 22, 34, int(200.0 * (1.0 - kk * 0.6))))
+				tb_quad(p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0), Color(0.82, 0.93, 1.0, 1.0 - kk * 0.6))
+			continue
 		tb_ring(q[1], 10.0 + 26.0 * kk, 2.0, Color(c.r, c.g, c.b, 0.35 + 0.5 * (1.0 - kk)))
 		tb_circle(q[1], 4.0, Color(c.r * 1.6, c.g * 1.6, c.b * 1.6, 0.3 + 0.6 * (1.0 - kk)), 1.0, 8)
 	tb_flush()
@@ -3776,6 +3785,8 @@ func _enemy_act_fx() -> void:
 		match str(la.get("act", "")):
 			"dash", "charge":
 				Sfx.play_at("knight_charge", e.pos, -6.0 if e.boss else -10.0, 1.0, 0.05)   # 冰面急冲（音频，tools/gen_sfx_events.py）
+				if TeleDraw.canon(e):
+					continue   # 两边翻起来的冻浪由 knight_canon 画
 				var L: float = float(la.get("len", 200.0))
 				var dv := Vector2.from_angle(ang)
 				var s := 0.0 if not e.boss or Bal.v("render/knight_frost_tell", 1.0) <= 0.0 else L   # 骑士 Boss 的冲锋霜纹改由 boss_attack_draw._dash_frost 按到达时间显露
@@ -4314,6 +4325,19 @@ func tb_solid(tri: PackedVector2Array, c: Vector2, col: Color) -> void:
 	_tbb.translated_solid(tri, c, col)
 
 
+func tb_raw(p: PackedVector2Array, c: PackedColorArray, at := Vector2.ZERO) -> void:
+	_tbb.raw(p, c, at)
+
+
+## 记一个位置，之后把从那里起画进批的三角形抄一份出来（不动的外形算一次、以后整块 tb_solid）
+func tb_mark() -> int:
+	return _tbb.pts.size()
+
+
+func tb_cut(from: int) -> PackedVector2Array:
+	return _tbb.pts.slice(from)
+
+
 func tb_line(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
 	_tbb.line_q(a, b, col, w)
 
@@ -4533,7 +4557,7 @@ func _warn_dash_arc(r: float, a0: float, a1: float, col: Color, wdt: float) -> v
 ## 各 Boss 补充招式（final_attack，含伊祖米克 / 骑士圆形）、萨米自画预警（skin sami_*）——在这个共用入口补外缘描边，不改各自的画面文件。
 ## 不补：dmg 为 0 的预警（安全口缺口线、预告），杂兵远程射击（用户 10-22 定不画预警）、中期 Boss 颗粒点预警（mc_*，本身已是暗底亮点）、整屏级预警（半径 > 700，描边在屏外）
 func _mark_exclusive(w: Dictionary) -> bool:
-	if w.get("mark_rim", true) == false:
+	if w.get("mark_rim", true) == false or str(w.get("cr_own", "")) != "":
 		return false   # 放招方自己声明不要外缘描边（萨米藤蔓根形预警：矩形外缘会套在弯曲的根上，fx-declutter 12-03）
 	if float(w.get("dmg", 1.0)) <= 0.0:
 		return false   # 不伤人的预警（萨米寒灾 / 无树之部的安全口缺口线等，dmg 0）不描成危险（fx-declutter 12-03 报）

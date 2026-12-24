@@ -106,6 +106,12 @@ def blade_look(eye, eye2, hue, lamp):
                        {"r": "Arm_L_Cloak", "pick": ("hue", .0, .03, .6, .35), "grow": 1, "c": "#a01c1e"}]}
 
 
+# 最后的骑士（12-25，docs/448 §17）：银甲、蓝紫的鬃毛和鱼尾，颜色全取自原作贴图
+DONQ_LOOK = {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.74, "keep": ["#eef3ff", "#b9c4dc", "#5a62d8", "#39429e"],
+             "detail": [{"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 11, "c": "#d3dbee", "over": True}, {"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 7, "c": "#eef3ff", "over": True},   # 枪尖：贴图里这块转了半圈，尖在左上角
+                        {"r": "F_Weapon", "pick": ("lum", .6, 1.0), "box": (60, 10, 230, 86), "grow": 2, "c": "#eef3ff"}, {"r": "F_Weapon", "pick": ("lum", .4, .6), "box": (60, 10, 230, 86), "grow": 1, "c": "#b9c4dc"}]}
+
+
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
 # 帧数照水月同档：普通 4 / 4 / 6 / 6 / 1，精英 6 / 6 / 8 / 8 / 1，Boss 6 / 6 / 8 / 8 + 招式 8
@@ -185,6 +191,10 @@ ENEMIES = {
         "acts": VINE_ACTS},
     "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448, **vine_look("#a02a66", "#6b1a48", "#ff3aa8", "#9a1262", "#2c34d8"),
         "acts": VINE_ACTS},
+    # 水月最终 Boss「最后的骑士」（12-25，docs/448 §17）：原作一副骨骼两套动作——徒步（Idle / Move / Attack / Skill_1_*）和骑着罗辛南特（Move_2 / Die）。
+    # 只从 spine_px_pose.py 出条（POSES 里连待机、走路一起列），out = 写到哪、用什么键、登记到哪个主题
+    "donq": {"src": "sea_knight", "name": "最后的骑士（徒步）", "tier": "boss", "scale": 0.262, "canvas": 512, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq", "deep_sea"]},
+    "donq_ride": {"src": "sea_knight", "name": "最后的骑士（骑马）", "tier": "boss", "scale": 0.262, "canvas": 704, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq_ride", "deep_sea"]},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,
@@ -297,7 +307,8 @@ def prep_detail(k, e, base):
             dr = ImageDraw.Draw(im)
             for q in d["lines"]:
                 dr.line([(rx + x, ry + y) for x, y in q], fill=hexrgb(d["c"]) + (255,), width=d.get("w", 4), joint="curve")
-            im.putalpha(al)   # 画出边的部分照原来的透明度
+            if not d.get("over"):   # over = 连透明的地方也画上（枪尖比一格还细，只在原来的像素里涂还是断的）
+                im.putalpha(al)   # 画出边的部分照原来的透明度
             continue
         px, hit, q = im.load(), [], d["pick"]
         bx = d.get("box", (0, 0, w, h))

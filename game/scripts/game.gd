@@ -1065,7 +1065,7 @@ func load_op_fx(cid: String) -> void:
 ## （ensure_white 只看本体有没有白剪影）
 const PF_BUDGET := 3000
 ## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
-const PF_RES := {"e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
+const PF_RES := {"e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
 	"e_sami_lead": "res://themes/sami/fx/lead/canon.png",
 	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png",
 	"e_sami_shaman": "res://themes/sami/fx/shaman/canon.png", "e_sami_shaman2": "res://themes/sami/fx/shaman/canon.png"}
@@ -1086,6 +1086,12 @@ func prefetch_enemy(n: String, white_from := 0.0) -> void:
 			if _enemy_strip_of(tb, n):
 				for v in world.BossPose.STRIP[tb].values():
 					_pf_q.append(["strip", tb + "_" + str(v[0] if v is Array else v)])
+	if n == "e_donq" and not _enemy_loaded.has("e_donq_ride"):   # 最后的骑士重生后换成骑马的那一套：和徒步的一起提前读
+		for sf in [""] + Array(ENEMY_SUFFIXES):
+			_pf_q.append(["pre", "e_donq_ride" + sf])
+		_pf_q.append(["enemy", "e_donq_ride"])
+		if lazy_white:
+			_pf_q.append(["white", "e_donq_ride", white_from])
 	if PF_RES.has(n):
 		_pf_q.append(["res", n])
 	if lazy_white:
@@ -1109,6 +1115,15 @@ func _prefetch_step() -> void:
 			"strip":
 				_pf_q.pop_front()
 				world._lazy_tex(nm)
+			"pre":
+				_pf_q.pop_front()
+				if tex.get(nm) == null:
+					tex[nm] = A.tex(nm)
+					if tex[nm] != null and not lazy_white and not nm.ends_with("_death"):
+						tex[nm + "_white"] = A.white_of(tex[nm])   # 受击闪白用的剪影一起备好
+			"enemy":
+				_pf_q.pop_front()
+				_load_enemy_tex(nm)
 			"res":
 				_pf_q.pop_front()
 				_pf_res[nm] = load(PF_RES[nm])

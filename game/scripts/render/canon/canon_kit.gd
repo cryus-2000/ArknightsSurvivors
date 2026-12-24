@@ -4,7 +4,7 @@ extends RefCounted
 
 const Look = preload("res://scripts/render/look.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
-const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+const Hit = preload("res://scripts/render/canon/canon_hit.gd")
 
 const PX := 2.0
 const GLOW := Color(1.25, 1.25, 1.25)   # 自己发亮的：抵掉场地压暗
@@ -87,6 +87,14 @@ func spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := fa
 ## 正中对准 p
 func mid_at(cell: String, i: int, p: Vector2, mod: Color, flip := false) -> void:
 	spr(cell, i, p, Vector2(cells[cell][2], cells[cell][3]) * 0.5, mod, flip)
+
+
+## 贴地不动的一件：贴到哪、取哪一格，算好存着，画的时候一次 draw_texture_rect_region
+func spot(cell: String, i: int, p: Vector2, flip := false) -> Array:
+	var c: Array = cells[cell]
+	var foot := Vector2(c[2], c[3]) * 0.5
+	var tl: Vector2 = (p / PX).floor() - Vector2(float(c[2]) - foot.x if flip else foot.x, foot.y).floor()
+	return [Rect2(tl * PX, Vector2(-c[2] if flip else c[2], c[3]) * PX), Rect2(c[0] + c[2] * i, c[1], c[2], c[3])]
 
 
 ## 立着的一件：在队长脚下以南的压在他上面，挡着他就半透明
@@ -251,10 +259,26 @@ func stars_draw(w, now: float, dk: Array) -> void:
 	for q in stars:
 		var u: float = now - float(q[1])
 		var life: float = q[4]
+		if q.size() < 6:   # 九条缝的走法不变，只算一次
+			var ps: Array = []
+			for i in 9:
+				var h: int = h2(int(q[2]), i)
+				ps.append(crack(q[0], TAU * (float(i) + float(h % 60) / 100.0) / 9.0, float(q[3]) * 0.14, float(q[3]) * (0.6 + float(h / 60 % 90) / 200.0), h))
+			q.append(ps)
+		var full: bool = u >= 0.07 and u <= life - 0.4   # 裂到头、还没合上：外形定住了，只换颜色
+		if full and q.size() < 7:
+			var bk: Array = []
+			for i in 9:
+				var m: int = w.tb_mark()
+				rag(w, q[5][i], 0.0, 1.0, 7.0, h2(int(q[2]), i), [[1.0, dk[1]]])
+				var one: PackedVector2Array = w.tb_cut(m)
+				m = w.tb_mark()
+				rag(w, q[5][i], 0.0, 1.0, 7.0, h2(int(q[2]), i), [[0.55, dk[0]]])
+				bk.append([one, w.tb_cut(m)])
+			q.append(bk)
 		for i in 9:
 			var h: int = h2(int(q[2]), i)
-			var a: float = TAU * (float(i) + float(h % 60) / 100.0) / 9.0
-			var p: PackedVector2Array = crack(q[0], a, float(q[3]) * 0.14, float(q[3]) * (0.6 + float(h / 60 % 90) / 200.0), h)
+			var p: PackedVector2Array = q[5][i]
 			var lays: Array = [[1.0, dk[1]], [0.6, dk[0]]]
 			if u < 0.07:
 				lays = [[1.0, dk[2]], [0.6, Color(1.25, 1.25, 1.25)]]
@@ -266,6 +290,10 @@ func stars_draw(w, now: float, dk: Array) -> void:
 					lays = [[1.0, hot[2]], [0.55, hot[1]]]
 				elif v < 0.56:
 					lays = [[1.0, dk[1]], [0.5, hot[2]]]
+			if full:
+				w.tb_solid(q[6][i][0], Vector2.ZERO, lays[0][1])
+				w.tb_solid(q[6][i][1], Vector2.ZERO, lays[1][1])
+				continue
 			rag(w, p, clampf((u - life + 0.4) / 0.4, 0.0, 1.0), clampf(u / 0.07, 0.0, 1.0), 9.0 if u < 0.07 else 7.0, h, lays)
 	w.tb_flush()
 

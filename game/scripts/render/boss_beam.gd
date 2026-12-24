@@ -335,7 +335,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -491,6 +491,7 @@ static func _song_windup(g, e: Dictionary) -> void:
 
 ## 地面层：骑士的寒气圈（低亮度，0 区域样式：只提示「进来会涨寒冷」，不伤人）；卡门的封锁线；塑路者的生路
 static func draw_ground(g) -> void:
+	BreakRing.draw(g, true)   # 水月最终 Boss 破绽：脚下金环 + 倒计时弧
 	var grains = grains(g)
 	if grains != null:
 		for e in g.bosses:
@@ -510,7 +511,7 @@ static func draw_ground(g) -> void:
 			_song_windup(g, e)
 		if not e.dead and e.type == "izumik" and e.phase == 2:
 			_izumik_ground(g, e)
-		if e.dead or e.type != "knight_boss" or e.phase == 2 or float(e.get("kcold_r", 0.0)) <= 0.0:
+		if e.dead or e.type != "knight_boss" or e.phase == 2 or str(e.tex).begins_with("e_donq") or float(e.get("kcold_r", 0.0)) <= 0.0:
 			continue
 		var r: float = float(e.kcold_r)
 		var off: bool = float(e.get("break_t", 0.0)) > 0.0   # 破绽期不涨寒冷：圈变淡
@@ -544,7 +545,7 @@ static func _shields(g) -> void:
 ## 顶层：接潮护盾；主控脚下的寒冷条（骑士在场且寒冷 > 0 时）；满了之后「冻伤」期间整条变白
 static func draw_top(g) -> void:
 	_shields(g)
-	BreakRing.draw(g)   # 最终 Boss 破绽：脚下金环 + 倒计时弧
+	BreakRing.draw(g)   # 萨米最终 Boss 破绽：金沙带 + 倒计时弧
 	for e in g.bosses:
 		if not e.dead and e.type == "paranoia":
 			_paranoia_top(g, e)

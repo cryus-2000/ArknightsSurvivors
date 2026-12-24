@@ -13,7 +13,7 @@ const Look = preload("res://scripts/render/look.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
 
 const Fill = preload("res://themes/sami/mech/warn_fill.gd")
-const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+const Hit = preload("res://scripts/render/canon/canon_hit.gd")
 
 const PX := 2.0
 

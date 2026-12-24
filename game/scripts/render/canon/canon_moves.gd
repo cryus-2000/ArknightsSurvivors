@@ -1,4 +1,4 @@
-extends "res://themes/sami/mech/canon_kit.gd"
+extends "res://scripts/render/canon/canon_kit.gd"
 ## 藤蔓、雪祀共用的几样招式画法：一条直路、从中心放出去的几条路合成的外形、长条小件沿线长出来、掀起来的大块、往外推的一圈浪。
 ## 从 vine_canon.gd 挪出来的（docs/448 §15）；木裂自己留着一份早先的，没有并过来。
 
@@ -16,7 +16,17 @@ func seen(p: Vector2, r: float) -> bool:
 
 
 ## 一条路：两条长边直着走，头上收成尖（藤臂刺过来）或圆头；边连着不断
+var _lc := {}   # 预警编号 → [位置 / 方向 / 长 / 宽, 上边, 下边, 一圈边]
+
+
 func _lane(w, p: Vector2, a: float, L: float, hw: float, k: float, sd: int, fill: Color, head: bool, lo: Color, hi: Color) -> void:
+	var key: Array = [p, a, L, hw, head, w._tbb.cell]
+	var had = _lc.get(sd)
+	if had != null and had[0] == key:   # 方向定住以后外形不变，三角形整块提交，不用每帧重算
+		w.tb_solid(had[1], Vector2.ZERO, fill)
+		w.tb_solid(had[2], Vector2.ZERO, Color(0.02, 0.02, 0.05, 0.42 + 0.3 * k))
+		w.tb_solid(had[3], Vector2.ZERO, Color(1.2, 1.2, 1.2) if k > 0.92 else lo.lerp(hi, clampf(k * 1.15, 0.0, 1.0)))
+		return
 	var d := Vector2.from_angle(a)
 	var nv := d.orthogonal()
 	var bl: float = L - hw * (0.9 if head else 0.2)
@@ -33,11 +43,26 @@ func _lane(w, p: Vector2, a: float, L: float, hw: float, k: float, sd: int, fill
 	else:
 		up.append(p + d * (L + hw * 0.7) + nv * hw * 0.45)
 		dn.append(p + d * (L + hw * 0.7) - nv * hw * 0.45)
+	var m: int = w.tb_mark()
 	for i in up.size() - 1:
 		w.tb_quad(up[i], up[i + 1], dn[i + 1], dn[i], fill)
 	dn.reverse()
 	up.append_array(dn)
-	rim(w, up, k, lo, hi)
+	var still: bool = had != null and had[0][1] == a   # 还在跟着人转的先不抄
+	if still:
+		had = [key, w.tb_cut(m)]
+		m = w.tb_mark()
+		w.tb_lines(up, Color(0.02, 0.02, 0.05, 0.42 + 0.3 * k), 7.0, true)   # 同 rim，分两层抄
+		had.append(w.tb_cut(m))
+		m = w.tb_mark()
+		w.tb_lines(up, Color(1.2, 1.2, 1.2) if k > 0.92 else lo.lerp(hi, clampf(k * 1.15, 0.0, 1.0)), 3.0, true)
+		had.append(w.tb_cut(m))
+	else:
+		if _lc.size() > 40:
+			_lc.clear()
+		had = [[p, a]]
+		rim(w, up, k, lo, hi)
+	_lc[sd] = had
 
 
 func _chevron(w, p: Vector2, a: float, s: float, col: Color) -> void:
@@ -129,15 +154,28 @@ func _throw(p: Vector2, n: int, dir: Vector2, spd: float, up: float, cell: Strin
 		chunks.append([p + Vector2(rng.randf_range(-16, 16), rng.randf_range(-10, 10)), Vector2(cos(a), sin(a) * 0.7) * spd * rng.randf_range(0.4, 1.0), up * rng.randf_range(0.6, 1.0), g.t, c, rng.randi() % int(cells[c][4]), rng.randi() % 2 == 0])
 
 
+static var _pit6 := PackedColorArray([Color(0.05, 0.04, 0.05, 0.36), Color(0.05, 0.04, 0.05, 0.36), Color(0.05, 0.04, 0.05, 0.36), Color(0.05, 0.04, 0.05, 0.36), Color(0.05, 0.04, 0.05, 0.36), Color(0.05, 0.04, 0.05, 0.36)])
+static var CHUNK_PIT: Array = [_pit(8.0), _pit(16.0)]
+
+
+static func _pit(s: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(-s, -2), Vector2(s, -2), Vector2(s - 4, 4), Vector2(-s, -2), Vector2(s - 4, 4), Vector2(-s + 4, 4)])
+
+
 func _chunks(w, now: float) -> void:
 	chunks = chunks.filter(func(q): return now - float(q[3]) < Hit.hop_t(q[2], 1200.0) + 0.55)
 	var at: Array = []
 	for q in chunks:   # 影子；落了地就是压出来的坑
+		if q.size() > 7:   # 落定了，位置不再变
+			at.append(q[7])
+			w.tb_raw(CHUNK_PIT[0 if chunk_spin.has(q[4]) else 1], _pit6, q[7][0])
+			continue
 		var h: Vector3 = Hit.hop(q[2], now - float(q[3]), 1200.0)
 		var o: Vector2 = snap((q[0] as Vector2) + (q[1] as Vector2) * h.x)
-		var s: float = 8.0 if chunk_spin.has(q[4]) else 16.0
 		at.append([o, h])
-		w.tb_quad(o + Vector2(-s, -2), o + Vector2(s, -2), o + Vector2(s - 4, 4), o + Vector2(-s + 4, 4), Color(0.05, 0.04, 0.05, 0.36))
+		if h.z >= 3.0:
+			q.append(at[-1])
+		w.tb_raw(CHUNK_PIT[0 if chunk_spin.has(q[4]) else 1], _pit6, o)
 	w.tb_flush()
 	for i in chunks.size():
 		var q: Array = chunks[i]

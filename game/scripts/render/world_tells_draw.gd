@@ -47,7 +47,7 @@ static func draw_enemy_tells(wv: W) -> void:
 		if e.get("count_max", 0.0) > 0.0 and float(e.get("count_end", 0.0)) > g.t:
 			_count_ring(wv, e)
 		var stk = e.get("stakes")   # 不给每只敌人新建默认空数组（docs/50 §14）
-		if stk is Array and not stk.is_empty():
+		if stk is Array and not stk.is_empty() and not str(e.tex).begins_with("e_donq"):
 			_draw_stakes(wv, e)
 		var armor_def: Dictionary = D.ENEMIES.get(e.type, W._NO_DEF)
 		if (float(e.get("set_t", 0.0)) > 0.0 and armor_def.has("entrench_phys_taken")) or (e.enraged and armor_def.has("enrage_phys_taken")):

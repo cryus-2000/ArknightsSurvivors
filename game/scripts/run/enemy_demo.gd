@@ -164,7 +164,7 @@ func step(dt: float) -> void:
 		reset()
 	if not subject.is_empty():
 		var stage := " · 二阶段" if subject.phase == 2 else ""
-		var action: String = subject.get("move_name", "")
+		var action: String = D.move_label(subject)
 		if action == "":
 			action = "预警中" if subject.wind > 0.0 else ("攻击中" if g.t < float(subject.get("atk_until", 0.0)) else "接近目标")
 		if subject.type == "ishar" and subject.get("friendly", false):

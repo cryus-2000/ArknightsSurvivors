@@ -17,7 +17,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 
-const Hit = preload("res://themes/sami/mech/canon_hit.gd")
+const Hit = preload("res://scripts/render/canon/canon_hit.gd")
 
 const PX := 2.0
 
