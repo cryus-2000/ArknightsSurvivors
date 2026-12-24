@@ -197,7 +197,7 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 	var k: float = 1.0 - (float(rv.t0) - now)   # 预警 0 → 1，之后就是河
 	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al), clampf(k * 1.3, 0.0, 1.0))   # 乘在金沙上，调回场地的沙色
 	if k < 1.0:
-		_banks(fx, w, rv, k)
+		_banks(fx, w, rv, k, float(b[3]))
 		return
 	al *= clampf((k - 1.0) / 0.25, 0.0, 1.0)
 	_bed_draw(cv, _bed("river2", float(rv.t0), rv.pts, 26.0, 1, 0.23), Color(0.95, 1.0, 1.6, 0.42 * al))
@@ -230,7 +230,7 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 
 
 ## 流沙河的两道沿（离河心 50 = 判定边）：颜色、断口照统一预警那套（mech_fx._area_warn），只画漫到的那一截
-func _banks(fx, w, rv: Dictionary, k: float) -> void:
+func _banks(fx, w, rv: Dictionary, k: float, L: float) -> void:
 	var p0: Vector2 = rv.pts[0]
 	var ax: Vector2 = (rv.pts[-1] as Vector2) - p0
 	var n: Vector2 = ax.orthogonal().normalized()
@@ -240,7 +240,7 @@ func _banks(fx, w, rv: Dictionary, k: float) -> void:
 	var co: Color = fx._wout(k, fl)
 	var ci: Color = Color(fx._wedge(k, fl), 0.75 + 0.25 * k)
 	fx.wpal = keep
-	var N: int = clampi(int(ax.length() / 16.0), 12, 40)
+	var N: int = clampi(int(L / 14.0), 16, 72)
 	var last := [Vector2.INF, Vector2.INF]
 	for i in int(float(N) * clampf(k * 1.3, 0.0, 1.0)) + 1:
 		var u: float = float(i) / float(N)

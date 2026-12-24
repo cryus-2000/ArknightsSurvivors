@@ -6564,11 +6564,12 @@ func _big_rim_warn(w, cv, t: Dictionary, k: float, sd: int, now: float, fl: bool
 	var gy: float = g.combat.GROUND_Y
 	var p: Vector2 = t.pos
 	var N := 48
+	var wav: float = 0.25 if wpal in [7, 10] and canon.on() else 1.0   # 双王的大圈另有一道准的判定线，起伏一大两条就对不上（决胜大招 r440 差出 40 多）
 	var pts: Array = []
 	for i in N:
 		var a: float = TAU * float(i) / float(N)
 		var nz: float = 0.06 * sin(a * 3.0 + float(sd % 11)) + 0.03 * sin(a * 7.0 + float(sd % 5)) + float(absi(hash(Vector2i(sd, i))) % 5 - 2) / 100.0
-		pts.append(p + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz))
+		pts.append(p + Vector2(cos(a), sin(a) * gy) * r * (1.0 + nz * wav))
 	var poly := PackedVector2Array()
 	for q in pts:
 		poly.append(_snap(q))
