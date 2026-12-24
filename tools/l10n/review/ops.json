@@ -325,5 +325,25 @@
  "净化": {
   "en": "Cleanse",
   "note": "自译；解除负面状态，和「净化 · X」「净化：…」同一个词；泪滴那几句另写 Purify（docs/276 §16）"
+ },
+ "由队长释放：能量满后按 {ult}": {
+  "en": "Cast by the Leader: Press {ult} when energy is full.",
+  "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
+ },
+ "由队长释放：能量满后点终结技键": {
+  "en": "Cast by the Leader: Tap the Ultimate button when energy is full.",
+  "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
+ },
+ "由队长释放：能量满后按住 {ult} 看范围（落点 / 方向类跟鼠标选），松开释放；轻点 {ult} 保持，再按一次 {ult} 或点左键释放": {
+  "en": "Cast by the Leader: Hold {ult} when energy is full to view range (target/direction follows mouse), release to cast; tap {ult} to hold, press {ult} again or left-click to cast.",
+  "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
+ },
+ "由队长释放：能量满后按住终结技键看范围（落点 / 方向类拖动选），松手释放": {
+  "en": "Cast by the Leader: Hold the Ultimate button when energy is full to view range (drag to select target/direction), release to cast.",
+  "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
+ },
+ "巨锯放大、绕身旋转，跟着队长移动；放出后 3 秒内不会倒下，受到的伤害降低": {
+  "en": "The greatsaw enlarges and spins around her, moving with the Leader; for 3s after casting, she will not fall and takes reduced damage.",
+  "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
  }
 }

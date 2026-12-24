@@ -56,6 +56,9 @@ STYLE_JA = {
     "诡意行商": "怪しい旅商人", "不期而遇": "思わぬ遭遇", "安全屋": "セーフハウス", "鸭爵": "ダック卿", "猎潮的骑士": "猟潮の騎士",
     "先锋": "先鋒", "近卫": "前衛", "重装": "重装", "狙击": "狙撃", "术师": "術師", "医疗": "医療", "辅助": "補助", "特种": "特殊",
     "希望": "希望", "精英减半": "エリートには半減",
+    # 放技能照官方「スキル発動」；解放 只当「解锁」用（docs/276 §16）
+    "释放技能": "スキルを発動", "施放技能": "スキルを発動", "自动释放": "自動発動", "手动释放": "手動発動",
+    "松手释放": "離して発動", "松开释放": "離して発動", "解锁": "解放",
 }
 
 STYLE = """You are translating a Chinese fan game (an Arknights squad survivor roguelike set in the Integrated Strategies #2 'Mizuki & Caerula Arbor' setting) into Japanese.
@@ -68,6 +71,7 @@ Rules:
 - Punctuation: Japanese 、。「」『』・！？ ー. Chinese quotes 「」 or “” become 「」. Middle dot between names → ・ . No Chinese-only punctuation （；). Keep "×1.5", "+25%", "10:00", "ATK", "DPS", "Lv." as is.
 - Never output Simplified Chinese characters (们 这 说 发 设 时 击 战 门 etc.); use Japanese forms (撃 戦 時 発 設). Every output must be natural Japanese.
 - Pronouns: avoid 彼/彼女 unless needed; prefer the name or omit the subject.
+- 释放 / 施放 a skill or ultimate (必殺技) = 発動 (スキルを発動, 自動発動, 離して発動), never 解放: in this game 解放 means 解锁 (unlock). Shockwaves, pulses, barrages are 放つ.
 - Placeholders MUST be copied exactly, same count and same spelling: {$...} (code fills numbers in; never translate or edit inside the braces), %d, %s, %.1f, %%, {name}-style names, and line breaks (\\n). Put the unit right after a placeholder like the Chinese does ("{$dur} 秒" -> "{$dur}秒"). Keep the line count when the Chinese has line breaks in a short label.
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}
 - Fixed terms (MUST use exactly): {terms}

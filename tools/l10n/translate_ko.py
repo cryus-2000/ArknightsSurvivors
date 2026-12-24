@@ -59,6 +59,9 @@ STYLE_KO = {
     "诡意行商": "교활한 상인", "不期而遇": "우연한 만남", "安全屋": "안전가옥", "猎潮的骑士": "파도 사냥의 기사",
     "先锋": "뱅가드", "近卫": "가드", "重装": "디펜더", "狙击": "스나이퍼", "术师": "캐스터", "医疗": "메딕", "辅助": "서포터", "特种": "스페셜리스트",
     "希望": "희망", "精英减半": "엘리트는 절반",
+    # 放技能照官方「스킬 발동」「스킬을 사용」；방출 是把东西放出去（docs/276 §16）
+    "释放技能": "스킬 사용", "施放技能": "스킬 사용", "自动释放": "자동 발동", "手动释放": "수동 발동",
+    "松手释放": "떼서 발동", "松开释放": "떼서 발동", "解锁": "잠금 해제",
 }
 
 STYLE = """You are translating a Chinese fan game (an Arknights squad survivor roguelike set in the Integrated Strategies #2 'Mizuki & Caerula Arbor' setting) into Korean.
@@ -72,6 +75,7 @@ Rules:
 - Punctuation: half-width , . : ! ? ( ) ; Chinese quotes 「」 or “” around names become single quotes '이름'; 【】 become [ ]. Middle dot · between names stays ·. No full-width punctuation （，。：）. Keep "×1.5", "+25%", "10:00", "ATK", "DPS", "Lv." as is.
 - Never output Chinese characters (Hanja) or Japanese kana. Every output must be natural Korean in Hangul (Latin letters only for names like Mon3tr, PRTS, Boss abbreviations already Latin).
 - Pronouns: avoid 그녀/그 unless needed; prefer the name or omit the subject.
+- 释放 / 施放 a skill or ultimate (필살기) = 사용 with a subject or object (스킬을 사용할 때마다), 발동 on its own (자동 발동, 떼서 발동), never 방출. Shockwaves, pulses, barrages are 방출.
 - Placeholders MUST be copied exactly, same count and same spelling: {$...} (code fills numbers in; never translate or edit inside the braces), %d, %s, %.1f, %%, {name}-style names, and line breaks (\\n). Put the unit right after a placeholder like the Chinese does ("{$dur} 秒" -> "{$dur}초"). Keep the line count when the Chinese has line breaks in a short label.
 - If the Chinese uses the separator "｜" (label｜text), keep "｜" in the same place.
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}

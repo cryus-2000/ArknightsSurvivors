@@ -287,6 +287,8 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 | 神经损伤 / 侵蚀损伤 / 元素损伤 / 凋亡损伤 / 灼燃损伤 | Nervous Impairment / Corrosion Damage / Elemental Injury / Necrosis Damage / Burn Damage | 同上 |
 | 鼓舞 / 浮空 / 迷彩 / 隐匿 / 屏障 | Inspiration / Levitate / Camouflage / Invisible / Barrier | 同上 |
 
+放技能、放终结技写 cast（自译）：自动释放 auto-cast，松手释放 release to cast。release 在操作说明里是「松手」，不用来写放技能。日、韩文见 §13、§14。
+
 ### 3.6 本作自创词（需用户定）
 
 | 中文 | 说明 | 候选（加粗为推荐） |
@@ -576,6 +578,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 **CSV**：列改为 `keys,en,ja,_zh,_source,_note,_ja_note`。ja 列由 `tools/l10n/translate_ja.py` 写（`glossary` → `run` → `qa` → `csv`），以已提交的 CSV 为准、按原文去重翻译，缓存 `build/l10n_work/cache_ja.json`（不进 git）。`_ja_note` 记来源：`官方：<ja_JP 表路径>` / `暂定` / `自译`（模型意译，查不到日服官方名的都算）/ `人改`（`tools/l10n/review/ja.json`）。`translate_vertex.py csv` 重写 CSV 时按键保留 ja 两列。
 - 官方日文来自 ArknightsGameData_YoStar ja_JP（character / skill / enemy_handbook / roguelike_topic / gamedata_const / uniequip，下载在 `build/l10n_ref/ja_*.json`，不进 git、不进包）：干员、技能、天赋、敌人、rogue_2 藏品名与说明、事件标题、术语（スタン、足止め…）、结局名、招聘合同。
 - 自创词定稿（`PROVISIONAL_JA`）：队长 リーダー、终结技 必殺技、连携 連携、灯火四档 明明 / 揺曳 / 幽幽 / 寂滅（官方）、引航灯标 導きの灯標、精英一 / 二 昇進1 / 2、藏品 秘宝、源石锭 源石錐、认知塑造 認知形成（后三条官方）。
+- 放技能、放终结技写 発動（官方「スキル発動」）：自动释放 自動発動，松手释放 離して発動。解放 只写「解锁」。放出冲击波、脉冲、弹幕写 放つ。
 - 招募卡简介（用户亲写）：送模型时标 `intro`，要求保留原意和梗，引用原作的句子给官方日文招聘合同作参照；模型的梗说明写在 `_ja_note`。
 
 **字体**：界面字体（Noto Sans CJK SC 子集）没有假名。`game/l10n/ui_ja.otf` = Noto Sans JP Bold（OFL，同族同字重）子集，只取「日文文本用到、发行包 ui.ttf 子集与 ui_fallback 都没有」的字（`tools/l10n/make_ja_font.py`）；切到日文时才 load，挂在 ui.ttf / serif.ttf / ui_fallback 的 fallbacks 末尾。共享汉字仍用 SC 字形（任务口径允许），假名、日文新字体走 JP 字形。放在 `l10n/` 下，Toy 包随整个目录排除（`export_web --toy` 另查 pck 里不得有 `.ja.translation` / `ui_ja.otf`）。`release_slim` 快检加「日文缺字」一项。
@@ -609,6 +612,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 **CSV**：列改为 `keys,en,ja,ko,_zh,_source,_note,_ja_note,_ko_note`。ko 列由 `tools/l10n/translate_ko.py` 写（`glossary` → `run` → `qa` → `csv`），缓存 `build/l10n_work/cache_ko.json`（不进 git）。`translate_vertex.py csv` / `translate_ja.py csv` 重写 CSV 时按键保留 ko 两列。`_ko_note` 记 `官方：<ko_KR 表路径>` / `暂定` / `自译` / `人改`（`tools/l10n/review/ko.json`）。
 - 官方韩文来自 ArknightsGameData_YoStar ko_KR（character / skill / enemy_handbook / roguelike_topic / gamedata_const / uniequip，下载在 `build/l10n_ref/ko_*.json`，不进 git、不进包）。
 - 自创词定稿（`PROVISIONAL_KO`）：队长 리더、终结技 필살기、连携 연계、引航灯标 길잡이 등표、精英一 / 二 정예화 1 / 2、中期 / 最终 Boss 중간 / 최종 보스；韩服官方：灯火 등불、灯火四档 밝음 / 흔들림 / 희미함 / 꺼짐、溟痕 명흔、藏品 소장품、源石锭 오리지늄각뿔、认知塑造 인지 형성、生机细胞 생체 세포、恐鱼 시테러、大群 위매니、审判庭 재판소。
+- 放技能、放终结技：前面有主语或宾语写 사용（官方「스킬을 사용할 때마다」），单独成词写 발동（官方「스킬 발동」，自动释放 자동 발동，松手释放 떼서 발동）。방출 只写放出冲击波、脉冲、弹幕。「解锁」是 잠금 해제。
 - 招募卡简介（用户亲写）：送模型时标 `intro`，要求保留原意和梗，给韩服招聘合同作参照；梗说明写在 `_ko_note`。
 
 **整句分支**：入队加成（squad.gd）、精英化卡一句话「스킬 N 해제 · 名」、升级卡一句话（韩文取第一句同英文 `_brief_en`）、图鉴技能 / 天赋行、敌人附加攻击 / 攻击模式、指南行整句查表（同日文）、标题「集结出发」→「작전 / 개시」（韩服作战开始按钮）。
@@ -847,7 +851,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 
 **剩下的错译和漏译改完（12-25，从 main f9ce37164 起）**
 
-前几轮记在「已知剩余」里的译名问题，和外文下还露中文的几处代码，这次改完，用户 12-25 同意接着改。中文一个字没改，中文界面取到的字也不变。对 `f9ce37164`：改旧行 309（路径键 165），新增 60 行（整句 54，短版 6）。
+前几轮记在「已知剩余」里的译名问题，和外文下还露中文的几处代码，这次改完，用户 12-25 同意接着改。中文一个字没改，中文界面取到的字也不变。对 `f9ce37164`：改旧行 433（路径键 227），新增 60 行（整句 54，短版 6）。
 
 译表：
 
@@ -864,6 +868,10 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 | 恢复默认（日、韩） | デフォルトに回復、기본으로 회복，用了回血的词 | デフォルトに戻す、기본값 복원 | `ui.gd.screens.touch_editor.004` |
 | 触发条件的短版（英） | Leader HP < 40%，漏了神经损伤 | HP < 40% / Nerve 80% | `short:队长生命低于 40%，或神经损伤达到 80%` |
 | 数字写反（英） | 查表按先后填数，译文把两个数倒了：60 秒内击败 150 显示成 Defeat 60 within 150s，90 秒 +30% 显示成 +90% for the next 30s | 照中文的先后写：Within 60s: Defeat 150；60s to defeat 150 enemies；Next 90s: Enemies +30% HP/DMG。两条横幅省去前缀 Commission:，委托的名字里已有这个词 | `ui.gd.endings.045` / `.057` / `.089` |
+| 难度页的解锁条件（三语） | 要解锁的难度粘在句尾：Unlocks after clearing 'High Pressure'Deep Tide | Clear 'High Pressure' to unlock Deep Tide、「高圧」クリア後に深潮を解放、'고압' 클리어 후 깊은 해일 잠금 해제 | `ui.gd.screens.difficulty_screen.016` |
+| 三件委托的名字（三语） | 自译，和选项对不上：The Most Troublesome / A Slightly Challenging / A Seemingly Easy Commission | 照选项的官方叫法（`choice_ro2_task_1` / `_2` / `_3`）：Trickiest / Mid-Tier / Simplest Commission，最も厄介な / 比較的手応えのある / 簡単そうな依頼，까다로운 / 도전적인 / 무난한 의뢰。横幅和提示里重复的「委托」省去：日文两条横幅去掉 依頼： 和 この後；「委托完成 / 未完成」英文写 Done: / Incomplete:，日文写 達成： / 未達成： | `events.events_v2.events.0.options.0`–`.2` 的 `ops.0.*.name`，`ui.gd.endings.057` / `.089`（日）、`.090` / `.091`（英、日） |
+| 放技能、放终结技（三语） | 日 解放，本表里是「解锁」；韩 방출，是把东西放出去；英 Released，操作说明里 release 是「松手」 | 日 発動，韩 발동 / 사용，英 cast（§3.5、§13、§14）。官方写法见 `relics.relics.items.109` / `.110` / `.175.original` | `ult.ult_note` / `.ult_note_touch` / `.ult_note_aim` / `.ult_note_aim_touch`，`ult.ops.specter_unchained.ult.desc`，`op.logos.response.desc`，`op.lumen.progression.3.branch_desc`，`op.texas.skills.0` / `.2.desc`，`ui.onboard.cards.ult.*`，`ui.guide.pages.4.more.0`，`ui.guide.touch_controls.more.0`，`ui.gd.gallery.198` / `.199`，`settings_panel.027`，`title.045` / `.046`，`choice_panel.057`–`.059`，`elite_show.000`–`.002`，`hud_squad.014`–`.016`，`onboard_demos.016`，`title_op_pick.041`–`.043`，`run.gd.run.ult_aim.004`–`.014`；韩文另有 `op.kaltsit.progression.3.branch_desc`、`relics.relics.items.175.adapt`、`ob_check.015`、`ob_elite.015` |
+| 放出冲击波、脉冲、弹幕、爆炸（日） | 解放 | 放つ，爆炸写 起こす。韩文 방출 就是这个意思，不动 | `op.siege.progression.3.branch_desc`、`op.specter_unchained.progression.5.desc` / `.5.attack.desc`、`lore.lappland.lore`、`enemy.offspring.desc`、`relics.relics.items.152.adapt`、`relics.relic_effects.relics.100.desc` |
 | 四个小处 | 能天使天赋写成单数；韩「残影标记」写 마크；日「连锁」上一行 跳ね返り、下一行 跳躍；英「净化」有 Purify 和 Cleanse | Angel's Blessings；잔영 표식；都写 跳躍；技能里的「净化」都写 Cleanse，泪滴仍是 Purify | `ui.balance.vis_nodes.team.exusiai.txt`、`op.wisadel.progression.2.attack.desc`、成长卡「连锁」、`ops.csv` 的净化 |
 
 代码（都只在外文下起作用）：
@@ -874,7 +882,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - Collectible 比 Relic 长，这几处按译文量宽再摆：属性面板右上角和藏品标题、触屏右上角、对局记录列头、图鉴手机页签和藏品名旁的小标、作战统计手机页签、编队列表的「藏品与支援」。放不下时用 `short:` 行的 Collect.。
 - 事件选项的名字和后面的小标排不进一行时，外文先缩名字（22 号，最小 16），还排不下再把小标换成短名（`choice_panel.gd` 的 `_ev_row`）。
 
-翻译工具：Sea Seaborn 是 `translate_vertex.py` 自己改出来的。那条成批修正把模型稿里的 Terror 一律换成 Seaborn，官方的 Sea Terror 就成了 Sea Seaborn，已去掉。提示词术语表补上恐鱼、藏品、酒意（英）和寻访凭证、酒意（日），以后补译照这套写。
+翻译工具：Sea Seaborn 是 `translate_vertex.py` 自己改出来的。那条成批修正把模型稿里的 Terror 一律换成 Seaborn，官方的 Sea Terror 就成了 Sea Seaborn，已去掉。提示词术语表补上恐鱼、藏品、酒意（英）和寻访凭证、酒意（日），三种语言的提示词都加上放技能的写法，以后补译照这套写。
 
 检查：
 
@@ -883,14 +891,18 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 截断扫描：标题页各页、511 个选择面板、结算、作战统计，三种外文 × 电脑和手机，脚本错误 0。被截的句子换回旧译文按同样的字号和宽度再量，只有一句是这次变坏的（英文「以上为队长、精零、无藏品时的数值；队长受到的伤害 -10%」），已写短成 Leader, Elite 0, no Collectibles; Damage Taken -10%，三处宽度单独量过都放得下。
 - 事件选项 97 条，用界面自己的排版函数量：日、韩文全放得下（改之前日文电脑 5 条、手机 3 条，韩文电脑 2 条伸出），英文见下面「还剩的」。
 - 快检：本机 `check.py --changed`（判成分支全量精简）227 项，云端全量 253 项，失败都是 0；日 / 韩文缺字 0。
-- 数字写反的 3 句是最后补的，在真实的局里打开「郁金香的委托」逐个点过，三种语言的数字都对。小标放得下；横幅在电脑上完整，手机上两个数字都露在触屏按钮外，只有第三句句尾的 DMG 压在瞄准键下。带两个以上占位的 715 行按单位（秒、%）和占位种类再核一遍，两个同类占位中间隔着「的 / 后 / 从」这类字的 53 句三种语言逐句读过，玩家看得到的没有别的写反。补完重跑 `l10n`、`slim`、`ui_smoke_en / ja / ko`，全过。
+- 数字写反的 3 句随后补的，在真实的局里打开「郁金香的委托」逐个点过，三种语言的数字都对。小标放得下；横幅在电脑上完整，手机上句尾的 DMG 压在瞄准键下，后来委托的名字改短，就避开了。带两个以上占位的 715 行按单位（秒、%）和占位种类再核一遍，两个同类占位中间隔着「的 / 后 / 从」这类字的 53 句三种语言逐句读过，玩家看得到的没有别的写反。补完重跑 `l10n`、`slim`、`ui_smoke_en / ja / ko`，全过。
+- 难度页、委托的名字、放技能这三组是最后补的，不动脚本，译表改 128 行（路径键 64）：
+  - 7 778 句新旧各查一遍，变了 112 句，都是这次改的。
+  - 按字体量宽，只有 3 条变宽（日文 `ult.ult_note`，难度页那句的日、韩文），位置都够。再跑一遍截断扫描，含改过译文而被截的 29 处里，26 处和原来一样长，3 处更短。
+  - 难度页、设置页和「郁金香的委托」真开了一遍：手机上 9 条委托横幅都离开了瞄准键（最宽 706），「自动终结技」的英文说明在电脑上放得下了。
+  - 完成 / 未完成的提示，横幅都放得下。左侧小字条（Boss 战里，或 60 秒内重复时走这里）日、韩文都放得下；英文电脑上 Incomplete: Trickiest Commission 少三个字母，手机上 6 句里 5 句的句尾被截。
+  - 重跑 `l10n`、`slim`、`ui_smoke_en / ja / ko`，全过，日 / 韩文缺字 0。
 - 合并：和当时还没合的 8 条 claude 分支各试合一次，没有冲突。译表和界面脚本都改了，合并后重新导入译表、照例重录金样。
 
 还剩的：
 
 - 事件选项里有 8 条英文太长，名字缩到 16 号、小标换了短名，最后一个小标仍伸出条外 12–121（改之前电脑 18 条、手机 16 条伸出）。例如 Transport building materials and fuel to the watchtower。要把英文写短。
 - 只有开发看得到的英文还有 4 句倒着，没改：无敌测试包汇总里的 `ui.gd.core.god_suite.023`，干员数据的报错 `run.gd.characters.blocks.ob_check.020` / `.021` 和 `run.gd.characters.operator_contract.004`。
-- 难度页「通关「高压」后解锁深潮」，三种外文都把要解锁的难度粘在句尾：Unlocks after clearing 'High Pressure'Deep Tide（`ui.gd.screens.difficulty_screen.016`）。
-- 三件委托的名字是自译的，和选项上的官方叫法对不上：英文 The Most Troublesome / A Slightly Challenging / A Seemingly Easy Commission，官方是 the trickiest / mid-tier / simplest commission；韩文三件、日文第二件也不同。照官方改，英文横幅还能再短一截。
-- 手机横幅和触屏按钮在同一高度，外文长句的句尾会压在瞄准键下，例如日文第二件委托的「+20%」。
+- 手机横幅、开局提示和触屏按钮在同一高度，长句的句尾会压在瞄准键下，例如英文开局提示末尾的 direction。委托的横幅已经避开。
 - 其余见交接笔记：排版一节、`きずな` 改汉字要重建字体、对局记录按中文量宽等。

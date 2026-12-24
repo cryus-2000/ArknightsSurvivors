@@ -42,7 +42,7 @@ ui.guide.pages.4.lines.1,Move | {move2},移動｜{move2},이동｜{move2},移动
 ui.guide.pages.4.lines.2,"Dash | {dash}. Invincible during Dash, cooldown approx. {dash_cd}s.",ダッシュ｜{dash}。ダッシュ中は無敵、クールダウン約{dash_cd}秒。,"대시｜{dash}. 대시 중 무적, 쿨타임 약 {dash_cd}초.",冲刺｜{dash}。冲刺中无敌，冷却约 {dash_cd} 秒。,模型,,自译,自译
 ui.guide.pages.4.lines.3,Command | {cmd}: Command Disk,指揮｜{cmd}：指揮円盤,지휘｜{cmd}: 지휘 원판,指挥｜{cmd}：指挥圆盘,模型,,自译,自译
 ui.guide.pages.4.lines.4,Panel | {stats2}: Stats    Esc: Pause,パネル｜{stats2}：ステータス　　Esc：一時停止,패널｜{stats2}: 능력치　　Esc: 일시 정지,面板｜{stats2}：属性　　Esc：暂停,模型,,自译,自译
-ui.guide.pages.4.more.0,"Ultimate | {ult}: Hold when energy is full to see range (target / direction follows mouse), release to cast; squad skills and Link are cast automatically.",必殺技｜{ult}：エネルギーMAX時に長押しで範囲確認（着弾点 / 方向はマウスに追従）、離して解放。全体のスキルと連携は自動で解放される。,"필살기｜{ult}: 에너지가 가득 차면 길게 눌러 범위 확인(낙하점 / 방향은 마우스로 선택), 떼면 방출; 아군 전체 스킬과 연계는 모두 자동 방출.",终结技｜{ult}：能量满后按住看范围（落点 / 方向类跟鼠标选），松开释放；全队技能与连携都自动释放。,校对,校对：不必要的大写（Range），“全队技能”误译为 global Skill，应为 squad skills。,自译,自译
+ui.guide.pages.4.more.0,"Ultimate | {ult}: Hold when energy is full to see range (target / direction follows mouse), release to cast; squad skills and Link are cast automatically.",必殺技｜{ult}：エネルギーMAX時に長押しで範囲確認（着弾点 / 方向はマウスに追従）、離して発動。全体のスキルと連携は自動で発動する。,"필살기｜{ult}: 에너지가 가득 차면 길게 눌러 범위 확인(낙하점 / 방향은 마우스로 선택), 떼면 발동; 아군 전체 스킬과 연계는 모두 자동 발동.",终结技｜{ult}：能量满后按住看范围（落点 / 方向类跟鼠标选），松开释放；全队技能与连携都自动释放。,校对,校对：不必要的大写（Range），“全队技能”误译为 global Skill，应为 squad skills。,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.guide.pages.4.more.1,"Aim | Normal attacks fire automatically; hold {aim} to attack toward cursor, release to return to auto targeting.",照準｜通常攻撃は自動で発動。{aim}長押しでカーソル方向へ攻撃し、離すと自動索敵に戻る。,"조준｜일반 공격 자동 발동; {aim} 유지 시 커서 방향으로 공격하며, 떼면 자동 색적으로 복귀.",瞄准｜普攻自动出手；按住{aim}时朝光标方向打，松开即回到自动索敌。,校对,"校对：不必要的大写（Normal Attack, Auto Targeting），且普攻应为复数。",自译,自译
 ui.guide.pages.4.more.2,Controller | Left Stick Move · {p_dash} Dash · {p_ult} Ultimate · Right Stick Aim · {p_cmd} Command Disk · START Pause · {p_stats} Stats,コントローラー｜左スティック移動・{p_dash} ダッシュ・{p_ult} 必殺技・右スティック照準・{p_cmd} 指揮円盤・START 一時停止・{p_stats} ステータス,컨트롤러｜좌측 스틱 이동 · {p_dash} 대시 · {p_ult} 필살기 · 우측 스틱 조준 · {p_cmd} 지휘 원판 · START 일시 정지 · {p_stats} 능력치,手柄｜左摇杆移动 · {p_dash} 冲刺 · {p_ult} 终结技 · 右摇杆瞄准 · {p_cmd} 指挥圆盘 · START 暂停 · {p_stats} 属性,模型,,自译,自译
 ui.guide.pages.4.more.3,Other | {music}: Music  {speed}: Speed  R: Restart,その他｜{music}：音楽　　{speed}：倍速　　R：リトライ,기타｜{music}: 음악  {speed}: 배속  R: 재시작,其他｜{music}：音乐　　{speed}：倍速　　R：重来,模型,,自译,自译
@@ -60,7 +60,7 @@ ui.guide.touch_controls.lines.0,"Objective | Survive until 10:00, defeat them.",
 ui.guide.touch_controls.lines.1,Move | Press and hold left side of screen to drag (right side in Left-Hand Mode),移動｜画面左半分を長押ししてドラッグ（左手モードでは右半分）,이동｜화면 왼쪽 절반을 길게 눌러 드래그 (왼손 모드에서는 오른쪽 절반),移动｜按住屏幕左半边拖动（左手模式为右半边）,模型,,自译,自译
 ui.guide.touch_controls.lines.2,"Dash | Tap the 'Dash' button. Invincible during dash, cooldown approx {dash_cd}s.",ダッシュ｜「ダッシュ」ボタンをタップ。ダッシュ中は無敵、クールダウン約 {dash_cd} 秒。,"대시｜'대시' 버튼을 터치. 대시 중 무적, 쿨다운 약 {dash_cd}초.",冲刺｜点「冲刺」键。冲刺中无敌，冷却约 {dash_cd} 秒。,校对,"校对：不必要的大写（Dash Button, Dash）。",自译,自译
 ui.guide.touch_controls.lines.3,Command | 'Command' button opens the disk,指揮｜「指揮」ボタンでディスクを開く,지휘｜'지휘' 버튼으로 원반을 엶,指挥｜「指挥」键打开圆盘,校对,校对：“圆盘”应统一译为 disk（与 p0 保持一致）。,自译,自译
-ui.guide.touch_controls.more.0,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して解放する。全体のスキルと連携は自動で解放される。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼어 방출; 아군 전체 스킬 및 연계가 자동 방출됨",终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,校对,校对：不必要的大写（Range），“全队技能”误译为 global Skill，应为 squad skills。,自译,自译
+ui.guide.touch_controls.more.0,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して発動する。全体のスキルと連携は自動で発動する。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼면 발동; 아군 전체 스킬 및 연계가 자동 발동됨",终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,校对,校对：不必要的大写（Range），“全队技能”误译为 global Skill，应为 squad skills。,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.guide.touch_controls.more.1,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「一時停止」「ステータス」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시 정지', '능력치' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,模型,,自译,自译
 ui.guide.touch_controls.more.2,"Aim | Normal attacks fire automatically; press and drag the aim button to change direction, release to return to auto targeting. Can be hidden in 'Touch Button Layout' when not in use",照準｜通常攻撃は自動で発動。照準ボタンを長押ししてドラッグすると方向を変更でき、離すと自動索敵に戻る。使用しない場合は「タッチボタン配置」で非表示にできる,"조준｜일반 공격은 자동으로 발동; 조준 버튼을 길게 누르고 드래그하여 방향을 변경할 수 있으며, 손을 떼면 자동 색적으로 돌아감. 사용하지 않을 때는 '터치 버튼 배치'에서 숨길 수 있음",瞄准｜普攻自动出手；按住瞄准键拖动可改方向，松开即回到自动索敌。不用时可在「触屏按键布局」里隐藏,校对,"校对：不必要的大写（Normal Attacks, Aim Button, Dash Button, Auto Targeting）。",自译,自译
 ui.guide.more_hint,"The 'Guide' in the pause menu has full details. Good luck, Doctor.",一時停止メニューの「ガイド」に詳細説明があります。幸運を祈ります、ドクター。,"일시 정지 메뉴의 '가이드'에 상세 설명이 있습니다. 행운을 빕니다, 박사.",暂停菜单里的「指南」有完整说明。祝你好运，博士。,校对,"校对：不必要的大写（Pause Menu, Full Details）。",自译,自译
@@ -84,11 +84,11 @@ ui.onboard.cards.recruit.title,Recruit,招集,모집,招募,模型,,自译,自�
 ui.onboard.cards.recruit.text,Operator cards appear upon upgrade; select to join the squad. You control the Leader (the Operator selected upon departure); allies fight automatically.,レベルアップ時にオペレーターカードが出現し、選択すると編成加入する。操作するのはリーダー（出発時に選択したオペレーター）であり、味方は自動で作戦を行う。,"레벨 업 시 오퍼레이터 카드가 나타나며, 선택 시 편성에 합류합니다. 플레이어는 리더(출발 시 선택한 오퍼레이터)를 조종하며, 아군은 자동으로 작전합니다.",升级时会出现干员卡，选中即加入编队。你操控的是队长（出发时选的干员），队友自动作战。,校对,"校对：不必要的大写（Upgrade, Depart），Depart 词性错误应为 departure，Ally 漏了复数。",自译,自译
 ui.onboard.cards.recruit.hint,Recruit an Operator,オペレーターを1名招集,오퍼레이터 1명 모집,招募一名干员,校对,校对：“一名”译为 an 更自然，1 过于生硬。,自译,自译
 ui.onboard.cards.ult.title,Ultimate,必殺技,필살기,终结技,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
-ui.onboard.cards.ult.text,"Ultimate charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して解放。,"필살기 충전 완료: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",终结技已充满：按住 {ult} 看范围，松开释放。,模型,,自译,自译
-ui.onboard.cards.ult.touch,"Ultimate is fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して解放してください。,"필살기 충전 완료: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",终结技已充满：按住终结技键看范围，松开释放。,模型,,自译,自译
-ui.onboard.cards.ult.hint,Use 1 Ultimate,必殺技を1回解放する,필살기를 1회 방출하세요,释放一次终结技,模型,,自译,自译
-ui.onboard.cards.ult.toast,"Ultimate is charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して解放。,"필살기가 충전되었습니다: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",终结技充满了：按住 {ult} 看范围，松开释放。,模型,,自译,自译
-ui.onboard.cards.ult.toast_touch,"Ultimate fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して解放してください。,"필살기가 충전되었습니다: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",终结技充满了：按住终结技键看范围，松开释放。,模型,,自译,自译
+ui.onboard.cards.ult.text,"Ultimate charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して発動。,"필살기 충전 완료: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",终结技已充满：按住 {ult} 看范围，松开释放。,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.onboard.cards.ult.touch,"Ultimate is fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して発動してください。,"필살기 충전 완료: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",终结技已充满：按住终结技键看范围，松开释放。,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.onboard.cards.ult.hint,Use 1 Ultimate,必殺技を1回発動する,필살기를 1회 사용하세요,释放一次终结技,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.onboard.cards.ult.toast,"Ultimate is charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して発動。,"필살기가 충전되었습니다: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",终结技充满了：按住 {ult} 看范围，松开释放。,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.onboard.cards.ult.toast_touch,"Ultimate fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して発動してください。,"필살기가 충전되었습니다: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",终结技充满了：按住终结技键看范围，松开释放。,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.onboard.cards.drill_end.title,Preview Ended,プレビュー終了,미리보기 종료,演示结束,模型,,自译,自译
 ui.onboard.cards.drill_end.text,"Squad, Light, and Command are covered. Other content will be prompted in the top left when encountered for the first time.",分隊、灯火、指揮についての説明は以上だ。その他の要素は初めて遭遇した際、左上にヒントが表示される。,"소대, 등불, 지휘에 대한 설명이 끝났습니다. 기타 콘텐츠는 처음 조우 시 좌측 상단에 안내됩니다.",小队、灯火、指挥都讲完了，其余内容第一次遇到时会在左上角提示。,校对,校对：encountered 不应大写,自译,自译
 ui.onboard.cards.drill_end.sub,Can be reviewed anytime in 'Guide' in the Pause Menu.,一時停止メニューの「ガイド」からいつでも再確認できる。,언제든지 일시 정지 메뉴의 '가이드'에서 다시 볼 수 있습니다.,随时可在暂停菜单的「指南」里重看。,模型,,自译,自译
@@ -499,7 +499,7 @@ ui.gd.endings.053,HP +%d%%,HP +%d%%,HP +%d%%,生命 +%d%%,模型,,自译,自译
 ui.gd.endings.054,Total EXP +%d%%,総経験値 +%d%%,전체 경험치 +%d%%,整局经验 +%d%%,模型,,自译,自译
 ui.gd.endings.055,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,全队技力回复 +%d%%,模型,,自译,自译
 ui.gd.endings.056,Commission,依頼,의뢰,委托,模型,,自译,自译
-ui.gd.endings.057,%s — %ds to defeat %d enemies,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,委托：%s —— %d 秒内击败 %d 名敌人,人改,自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，60 秒内击败 150 名显示成 Defeat 60 Enemies within 150s。名字里已有 Commission，省去前缀，手机上不碰右侧按钮（docs/276 §16）,自译,自译
+ui.gd.endings.057,%s — %ds to defeat %d enemies,%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,委托：%s —— %d 秒内击败 %d 名敌人,人改,自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，60 秒内击败 150 名显示成 Defeat 60 Enemies within 150s。名字里已有 Commission，省去前缀，手机上不碰右侧按钮（docs/276 §16）,自译；名字里已有 依頼，横幅省去前缀，手机上数字才不会压在瞄准键底下（docs/276 §16）,自译
 ui.gd.endings.058,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）；教士照事件正文写 cleric，bishop 是主教,自译,自译
 ui.gd.endings.059,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.endings.060,Rare,レア,희귀,稀有,模型,,自译,自译
@@ -531,9 +531,9 @@ ui.gd.endings.085,'%s' evacuated with the advance squad,「%s」は先遣隊と�
 ui.gd.endings.086,'%s' heads to Safe House — Regroup in %ds,「%s」がセーフハウスへ移動 —— %d秒後に復帰,'%s' 안전가옥으로 이동 —— %d초 후 복귀,「%s」前往安全屋 —— %d 秒后归队,模型,,自译,自译
 ui.gd.endings.087,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,「%s」加入编队,模型,,自译,自译
 ui.gd.endings.088,Submit Collectible: %s,秘宝提出：%s,소장품 제출: %s,交出藏品：%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
-ui.gd.endings.089,%s — Next %ds: Enemies +%d%% HP/DMG,依頼：%s —— この後%d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,人改,自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，90 秒 +30% 显示成 +90% for the next 30s。名字里已有 Commission，省去前缀；百分比放前面，手机上不会压在右侧按钮底下（docs/276 §16）,自译,自译
-ui.gd.endings.090,Commission Done: %s,依頼達成：%s,의뢰 완료: %s,委托完成：%s,模型,,自译,自译
-ui.gd.endings.091,Commission incomplete: %s,依頼未完了：%s,의뢰 미완료: %s,委托未完成：%s,模型,,自译,自译
+ui.gd.endings.089,%s — Next %ds: Enemies +%d%% HP/DMG,%s —— %d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,人改,自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，90 秒 +30% 显示成 +90% for the next 30s。名字里已有 Commission，省去前缀；百分比放前面，手机上不会压在右侧按钮底下（docs/276 §16）,自译；名字里已有 依頼，横幅省去前缀 和 この後，手机上数字才不会压在瞄准键底下（docs/276 §16）,自译
+ui.gd.endings.090,Done: %s,達成：%s,의뢰 완료: %s,委托完成：%s,人改,自译；委托的名字里已有 Commission，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译；委托的名字里已有 依頼，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译
+ui.gd.endings.091,Incomplete: %s,未達成：%s,의뢰 미완료: %s,委托未完成：%s,人改,自译；委托的名字里已有 Commission，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译；委托的名字里已有 依頼，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译
 ui.gd.endings.092,Squad Full. '%s' stays in the safe house — supplies delivered as usual.,編成上限。「%s」はセーフハウスに留まる――物資は通常通り送られる,"편성 가득 참, '%s' 안전가옥 체류 —— 물자는 평소대로 배송됨",编队已满，「%s」留在安全屋 —— 物资照常送到,模型,,自译,自译
 ui.gd.endings.093,'%s' Regroups with supplies,「%s」が物資を持って復帰,'%s' 물자를 가지고 복귀,「%s」带着物资归队,模型,,自译,自译
 ui.gd.endings.094,Commission · Enemy Buffed %ds,依頼・敵強化 %d秒,의뢰 · 적 %d초 강화,委托 · 敌人强化 %d 秒,模型,,自译,自译
@@ -782,8 +782,8 @@ ui.gd.gallery.194,%s Unlock,%s解放,%s 잠금 해제,%s解锁,模型,,自译,�
 ui.gd.gallery.195,SP cost %d,必要SP %d,필요 SP %d,所需技力 %d,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.gallery.196,Lasts %ss,%s秒持続,%s초 지속,持续 %s 秒,模型,,自译,自译
 ui.gd.gallery.197,Permanent Effect,永続有効,영구 적용,永久生效,模型,,自译,自译
-ui.gd.gallery.198,Manual Activation,手動解放,수동 방출,手动释放,模型,,自译,自译
-ui.gd.gallery.199,Auto-triggers at max SP,SP最大時自動解放,SP 충전 완료 시 자동 방출,技力回满自动释放,模型,,自译,自译
+ui.gd.gallery.198,Manual Activation,手動発動,수동 발동,手动释放,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.gallery.199,Auto-triggers at max SP,SP最大時自動発動,SP 충전 완료 시 자동 발동,技力回满自动释放,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.gallery.200,Interval,間隔,간격,间隔,模型,,自译,自译
 ui.gd.gallery.201,Range,範囲,범위,范围,模型,,自译,自译
 ui.gd.gallery.202,Promotion,昇進,정예화,精英化,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -937,7 +937,7 @@ ui.gd.settings_panel.023,Tutorial,チュートリアル,튜토리얼,新手引�
 ui.gd.settings_panel.024,Auto Link,自動連携,자동 연계,自动连携,模型,,自译,自译
 ui.gd.settings_panel.025,Automatically attack after ally portrait lights up,味方のアイコン点灯後自動で発動,아군 초상화 활성화 후 자동 공격,队友头像亮起后自动出手,校对,校对：Ally不应大写，且此处应使用副词Automatically修饰动词,自译,自译
 ui.gd.settings_panel.026,Auto Ultimate,自動必殺技,자동 필살기,自动终结技,模型,,自译,自译
-ui.gd.settings_panel.027,"When fully charged, automatically releases when enemies are dense, Elites approach, or HP is below 30%.",チャージ完了後、敵が密集、エリートが接近、またはHPが30%未満の時に自動解放,"충전 완료 후, 적이 밀집하거나 엘리트가 접근할 때, 또는 HP가 30% 미만일 때 자동 방출",充满后，敌人密集、精英靠近或生命低于 30% 时自动释放,校对,校对：语法错误（Auto不能直接作主语或副词，应为automatically），Enemies在非专有名词情况下不应大写,自译,自译
+ui.gd.settings_panel.027,"When fully charged, auto-casts if enemies are dense, an Elite is near, or HP is below 30%.",チャージ完了後、敵が密集、エリートが接近、またはHPが30%未満の時に自動発動,"충전 완료 후, 적이 밀집하거나 엘리트가 접근할 때, 또는 HP가 30% 미만일 때 자동 발동",充满后，敌人密集、精英靠近或生命低于 30% 时自动释放,人改,自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.settings_panel.028,Touch Button Layout,タッチボタン配置,터치 버튼 배치,触屏按键布局,模型,,自译,自译
 ui.gd.settings_panel.029,Run Record,探索記録,게임 기록,对局记录,模型,,自译,自译
 ui.gd.settings_panel.030,Cloud Save Data,クラウドセーブデータ,클라우드 저장 데이터,云存档,模型,,自译,自译
@@ -1035,8 +1035,8 @@ ui.gd.title.041,Pause / Stats,ポーズ / 情報,일시정지 / 정보,暂停 / 
 ui.gd.title.042,Pause Button / Stats Button,ポーズ / 情報ボタン,일시정지 / 정보 버튼,暂停键 / 属性键,模型,,人改,人改
 ui.gd.title.043,Pause Menu · Guide,一時停止メニュー・ガイド,일시 정지 메뉴 · 가이드,暂停菜单 · 指南,模型,,自译,自译
 ui.gd.title.044,Ultimate,必殺技,필살기,终结技,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
-ui.gd.title.045,"Ultimate Button · Hold to view range, release to cast",必殺技キー・長押しで範囲確認、離して解放,"필살기 키 · 길게 눌러 범위 보기, 떼서 방출",终结技键 · 按住看范围，松手释放,校对,校对：统一大小写和用词，Button 首字母大写，range 小写,自译,自译
-ui.gd.title.046,"Q (Hold to see range, release to cast)",Q（長押しで範囲確認、離して解放）,"Q (길게 눌러 범위 확인, 떼서 방출)",Q（按住看范围，松开释放）,模型,,自译,自译
+ui.gd.title.045,"Ultimate Button · Hold to view range, release to cast",必殺技キー・長押しで範囲確認、離して発動,"필살기 키 · 길게 눌러 범위 보기, 떼서 발동",终结技键 · 按住看范围，松手释放,校对,校对：统一大小写和用词，Button 首字母大写，range 小写,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.title.046,"Q (Hold to see range, release to cast)",Q（長押しで範囲確認、離して発動）,"Q (길게 눌러 범위 확인, 떼서 발동)",Q（按住看范围，松开释放）,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.title.047,Controls,操 作,조작,操 作,模型,,自译,自译
 ui.gd.title.048,Controls Guide,操作説明,조작 설명,操作说明,模型,,自译,自译
 ui.gd.title.049,Touch,タッチ,터치,触屏,模型,,自译,自译
@@ -1212,9 +1212,9 @@ ui.gd.screens.choice_panel.053,Four,4,4,四,模型,,自译；只填进「昇進%
 ui.gd.screens.choice_panel.054,Unlock %s Skill · %s,スキル%s解放・%s,%s 스킬 잠금 해제 · %s,解锁%s技能 · %s,模型,,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
 ui.gd.screens.choice_panel.055,Details,詳細,상세,详情,模型,,自译,自译
 ui.gd.screens.choice_panel.056,"^[^,]{1,15} Operator[,]?\s*","^[^，,]{1,3}オペレーター[，,]\s*","^[^,]{1,10}오퍼레이터[,]\s*","^[^，,]{1,3}干员[，,]\s*",模型,,自译,自译
-ui.gd.screens.choice_panel.057,Leader: Press skill key to cast,リーダー：スキルキーで解放,리더 스킬 키 터치 시 방출,队长点技能键释放,校对,校对：补充漏掉的冒号以与相邻文本（p8）统一格式，并修正不必要的大写,自译,自译
-ui.gd.screens.choice_panel.058,Leader: Press %s to cast,リーダー：%sキーで解放,리더 %s 키 입력 시 방출,队长按 %s 释放,模型,,自译,自译
-ui.gd.screens.choice_panel.059,Auto cast as Ally,味方として自動解放,아군일 때 자동 방출,作为队友自动释放,模型,,自译,自译
+ui.gd.screens.choice_panel.057,Leader: Press skill key to cast,リーダー：スキルキーで発動,리더 스킬 키 터치 시 발동,队长点技能键释放,校对,校对：补充漏掉的冒号以与相邻文本（p8）统一格式，并修正不必要的大写,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.choice_panel.058,Leader: Press %s to cast,リーダー：%sキーで発動,리더 %s 키 입력 시 발동,队长按 %s 释放,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.choice_panel.059,Auto cast as Ally,味方として自動発動,아군일 때 자동 발동,作为队友自动释放,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.screens.choice_panel.060,After Unlock,解放後,잠금 해제 후,解锁后,模型,,自译,自译
 ui.gd.screens.choice_panel.061,When SP Full,SP最大時,SP 최대 시,技力满后,模型,,自译,自译
 ui.gd.screens.choice_panel.062,Skill,スキル,스킬,技能,模型,,自译,自译
@@ -1343,7 +1343,7 @@ ui.gd.screens.difficulty_screen.012,Deep Water / DEEP WATER,深水 / DEEP WATER,
 ui.gd.screens.difficulty_screen.013,Abyss / ABYSS,海淵 / ABYSS,해연 / ABYSS,海渊 / ABYSS,模型,,自译,自译
 ui.gd.screens.difficulty_screen.014,Unlocks after clearing '%s',「%s」クリア後に解放,'%s' 클리어 후 잠금 해제,通关「%s」后解锁,模型,,自译,自译
 ui.gd.screens.difficulty_screen.015,No additional rules.,追加ルールなし。,추가 규칙 없음.,没有额外规则。,模型,,自译,自译
-ui.gd.screens.difficulty_screen.016,Unlocks after clearing '%s'%s,「%s」クリア後に解放%s,'%s' 클리어 후 잠금 해제%s,通关「%s」后解锁%s,模型,,自译,自译
+ui.gd.screens.difficulty_screen.016,Clear '%s' to unlock %s,「%s」クリア後に%sを解放,'%s' 클리어 후 %s 잠금 해제,通关「%s」后解锁%s,人改,自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）,自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）,自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）
 ui.gd.screens.difficulty_screen.017,We Many attacks as usual when a Boss is present.,ボスが存在する時も大群は通常通り襲来する。,보스가 필드에 있을 때도 위매니가 평소처럼 습격.,Boss 在场时大群照常来袭。,校对,校对：大群的官方译名是 the We Many，需要加定冠词 The,自译,自译
 ui.gd.screens.difficulty_screen.018,Settlement Multiplier,リザルト倍率,결산 계수,结算系数,模型,,自译,自译
 ui.gd.screens.difficulty_screen.019,Highest Rating,最高評価,최고 등급,最高评级,模型,,自译,自译
@@ -1356,9 +1356,9 @@ ui.gd.screens.difficulty_screen.025,Back,戻る,돌아가기,返回,人改,跨�
 ui.gd.screens.difficulty_screen.026,Cognitive Shaping,認知形成,인지 형성,认知塑造,模型,,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.difficulty_screen.027,Locked,未解放,잠금 미해제,未解锁,模型,,自译,自译
 ui.gd.screens.difficulty_screen.028,Confirm Difficulty,難易度確認,난이도 확인,确认难度,模型,,自译,自译
-ui.gd.screens.elite_show.000,"When Leader SP is full, tap Skill button to cast.",リーダーのSP最大時にスキルボタンで解放。,리더 SP 최대 시 스킬 버튼을 터치하여 방출.,队长技力满后点技能键释放。,校对,校对：语法错误，缺少系动词 is,自译,自译
-ui.gd.screens.elite_show.001,"When Leader SP is full, press %s to cast.",リーダーのSP最大時に%sキーで解放。,리더 SP 최대 시 %s을(를) 눌러 방출.,队长技力满后按 %s 释放。,校对,校对：语法错误，缺少系动词,自译,自译
-ui.gd.screens.elite_show.002,Auto casts when SP is full as an ally.,味方として配置時、SP最大時に自動解放。,아군일 경우 SP 최대 시 자동 방출.,作为队友技力满后自动释放。,校对,校对：语法错误，且原意是“作为队友时”,自译,自译
+ui.gd.screens.elite_show.000,"When Leader SP is full, tap Skill button to cast.",リーダーのSP最大時にスキルボタンで発動。,리더 SP 최대 시 스킬 버튼을 터치하여 발동.,队长技力满后点技能键释放。,校对,校对：语法错误，缺少系动词 is,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.elite_show.001,"When Leader SP is full, press %s to cast.",リーダーのSP最大時に%sキーで発動。,리더 SP 최대 시 %s을(를) 눌러 발동.,队长技力满后按 %s 释放。,校对,校对：语法错误，缺少系动词,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.elite_show.002,Auto casts when SP is full as an ally.,味方として配置時、SP最大時に自動発動。,아군일 경우 SP 최대 시 자동 발동.,作为队友技力满后自动释放。,校对,校对：语法错误，且原意是“作为队友时”,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.screens.elite_show.003,Skill,スキル,스킬,技能,模型,,自译,自译
 ui.gd.screens.elite_show.004,Skill,スキル,스킬,技,模型,,自译,自译
 ui.gd.screens.elite_show.005,  ·  New Ability Unlocked,  ・  新能力解放,  ·  새로운 능력 잠금 해제,  ·  新能力解锁,模型,,自译,自译
@@ -1595,9 +1595,9 @@ ui.gd.screens.hud_squad.010,Elite 0,昇進0,정예화 0,精零,模型,,自译,�
 ui.gd.screens.hud_squad.011,E1,昇進1,정예화 1,精一,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_squad.012,E2,昇進2,정예화 2,精二,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_squad.013,Skill,スキル,스킬,技能,模型,,自译,自译
-ui.gd.screens.hud_squad.014,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を解放,스킬 버튼을 클릭하여 '%s' 방출,点技能键释放「%s」,模型,,自译,自译
-ui.gd.screens.hud_squad.015,Press %s to cast '%s',%sキーで「%s」を解放,%s을(를) 눌러 '%s' 방출,按 %s 释放「%s」,模型,,自译,自译
-ui.gd.screens.hud_squad.016,Left Click ground or press %s to cast '%s',地面を左クリック、または%sキーで「%s」を解放,지면을 좌클릭하거나 %s을(를) 눌러 '%s' 방출,左键点地面或按 %s 释放「%s」,模型,,自译,自译
+ui.gd.screens.hud_squad.014,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を発動,스킬 버튼을 클릭하여 '%s' 사용,点技能键释放「%s」,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.hud_squad.015,Press %s to cast '%s',%sキーで「%s」を発動,%s을(를) 눌러 '%s' 사용,按 %s 释放「%s」,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.hud_squad.016,Left Click ground or press %s to cast '%s',地面を左クリック、または%sキーで「%s」を発動,지면을 좌클릭하거나 %s을(를) 눌러 '%s' 사용,左键点地面或按 %s 释放「%s」,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.screens.hud_squad.017,No Enemy nearby · Drag to select direction,周囲に敵がいない ・ ドラッグで方向選択,근처에 적 없음 · 드래그하여 방향 선택,附近没有敌人 · 拖动选方向,模型,,自译,自译
 ui.gd.screens.hud_squad.018,Auto Aim,自動照準,자동 조준,自动瞄准,模型,,自译,自译
 ui.gd.screens.hud_ult.000,Link Ultimate,連携必殺技,연계 필살기,连携终结技,模型,,自译,自译
@@ -1816,7 +1816,7 @@ ui.gd.screens.onboard_demos.012,"③ Select 'Deploy', tap deployment point",③�
 ui.gd.screens.onboard_demos.013,④ Deploy: Ally blocks Enemy,④配置：味方が敵をブロック,④ 배치: 아군이 적을 저지,④ 部署：队友挡住敌人,模型,,自译,自译
 ui.gd.screens.onboard_demos.014,Ultimate,終結,종결,终结,校对,校对：对应术语“终结技（Ultimate）”的简写,自译,自译
 ui.gd.screens.onboard_demos.015,Hold: View Range,長押し：範囲確認,길게 누르기: 범위 확인,按住：看范围,模型,,自译,自译
-ui.gd.screens.onboard_demos.016,Release: Cast,離す：解放,손 떼기: 방출,松开：释放,模型,,自译,自译
+ui.gd.screens.onboard_demos.016,Release: Cast,離す：発動,손 떼기: 발동,松开：释放,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.screens.onboard_demos.017,Link,連携,연계,连携,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.onboard_demos.018,Light +5,灯火 +5,등불 +5,灯火 +5,模型,,自译,自译
 ui.gd.screens.onboard_demos.019,"Enter the Beacon Ring, stay for about 3s",光輪に入り、約3秒間待機,빛무리에 들어가 약 3초 대기,走进光圈，停留约 3 秒,模型,,自译,自译
@@ -2206,9 +2206,9 @@ ui.gd.screens.title_op_pick.037,TRAIT // Trait,TRAIT // 特性,TRAIT // 특성,T
 ui.gd.screens.title_op_pick.038,Interval,間隔,간격,间隔,模型,,自译,自译
 ui.gd.screens.title_op_pick.039,HP,HP,HP,生命,模型,,自译,自译
 ui.gd.screens.title_op_pick.040,Leader %d,リーダー %d,리더 %d,队长 %d,模型,,自译,自译
-ui.gd.screens.title_op_pick.041,Leader: Press %s to cast;,リーダーは%sで解放,리더 %s 눌러 방출;,队长按 %s 释放；,模型,,自译,自译
-ui.gd.screens.title_op_pick.042,Leader: Press Ⓐ to cast;,リーダーはⒶで解放,리더 Ⓐ 눌러 방출;,队长按 Ⓐ 释放；,模型,,自译,自译
-ui.gd.screens.title_op_pick.043,Leader: Tap Skill Key to cast;,リーダーはスキルボタンで解放,리더 스킬 버튼 눌러 방출;,队长点技能键释放；,校对,校对：保持与上下文一致补充冒号，“点”译为Tap更准确,自译,自译
+ui.gd.screens.title_op_pick.041,Leader: Press %s to cast;,リーダーは%sで発動,리더 %s 눌러 발동;,队长按 %s 释放；,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.title_op_pick.042,Leader: Press Ⓐ to cast;,リーダーはⒶで発動,리더 Ⓐ 눌러 발동;,队长按 Ⓐ 释放；,模型,,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+ui.gd.screens.title_op_pick.043,Leader: Tap Skill Key to cast;,リーダーはスキルボタンで発動,리더 스킬 버튼 눌러 발동;,队长点技能键释放；,校对,校对：保持与上下文一致补充冒号，“点”译为Tap更准确,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 ui.gd.screens.title_op_pick.044,Auto as Ally.,味方として自動行動。,아군일 때 자동.,作为队友自动。,模型,,自译,自译
 ui.gd.screens.title_op_pick.045,Talent,素質,재능,天赋,模型,,自译,自译
 ui.gd.screens.title_op_pick.046,  Elite 1 Unlock,  昇進1で解放,  정예화 1 잠금 해제,  精英一解锁,模型,,自译,自译
@@ -2791,7 +2791,7 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 冲刺｜{dash}。冲刺中无敌，冷却约 {dash_cd} 秒。,"Dash | {dash}. Invincible during Dash, cooldown approx. {dash_cd}s.",ダッシュ｜{dash}。ダッシュ中は無敵、クールダウン約{dash_cd}秒。,"대시｜{dash}. 대시 중 무적, 쿨타임 약 {dash_cd}초.",,原文键,模型,自译,自译
 指挥｜{cmd}：指挥圆盘,Command | {cmd}: Command Disk,指揮｜{cmd}：指揮円盤,지휘｜{cmd}: 지휘 원판,,原文键,模型,自译,自译
 面板｜{stats2}：属性　　Esc：暂停,Panel | {stats2}: Stats    Esc: Pause,パネル｜{stats2}：ステータス　　Esc：一時停止,패널｜{stats2}: 능력치　　Esc: 일시 정지,,原文键,模型,自译,自译
-终结技｜{ult}：能量满后按住看范围（落点 / 方向类跟鼠标选），松开释放；全队技能与连携都自动释放。,"Ultimate | {ult}: Hold when energy is full to see range (target / direction follows mouse), release to cast; squad skills and Link are cast automatically.",必殺技｜{ult}：エネルギーMAX時に長押しで範囲確認（着弾点 / 方向はマウスに追従）、離して解放。全体のスキルと連携は自動で解放される。,"필살기｜{ult}: 에너지가 가득 차면 길게 눌러 범위 확인(낙하점 / 방향은 마우스로 선택), 떼면 방출; 아군 전체 스킬과 연계는 모두 자동 방출.",,原文键,校对,自译,自译
+终结技｜{ult}：能量满后按住看范围（落点 / 方向类跟鼠标选），松开释放；全队技能与连携都自动释放。,"Ultimate | {ult}: Hold when energy is full to see range (target / direction follows mouse), release to cast; squad skills and Link are cast automatically.",必殺技｜{ult}：エネルギーMAX時に長押しで範囲確認（着弾点 / 方向はマウスに追従）、離して発動。全体のスキルと連携は自動で発動する。,"필살기｜{ult}: 에너지가 가득 차면 길게 눌러 범위 확인(낙하점 / 방향은 마우스로 선택), 떼면 발동; 아군 전체 스킬과 연계는 모두 자동 발동.",,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 瞄准｜普攻自动出手；按住{aim}时朝光标方向打，松开即回到自动索敌。,"Aim | Normal attacks fire automatically; hold {aim} to attack toward cursor, release to return to auto targeting.",照準｜通常攻撃は自動で発動。{aim}長押しでカーソル方向へ攻撃し、離すと自動索敵に戻る。,"조준｜일반 공격 자동 발동; {aim} 유지 시 커서 방향으로 공격하며, 떼면 자동 색적으로 복귀.",,原文键,校对,自译,自译
 手柄｜左摇杆移动 · {p_dash} 冲刺 · {p_ult} 终结技 · 右摇杆瞄准 · {p_cmd} 指挥圆盘 · START 暂停 · {p_stats} 属性,Controller | Left Stick Move · {p_dash} Dash · {p_ult} Ultimate · Right Stick Aim · {p_cmd} Command Disk · START Pause · {p_stats} Stats,コントローラー｜左スティック移動・{p_dash} ダッシュ・{p_ult} 必殺技・右スティック照準・{p_cmd} 指揮円盤・START 一時停止・{p_stats} ステータス,컨트롤러｜좌측 스틱 이동 · {p_dash} 대시 · {p_ult} 필살기 · 우측 스틱 조준 · {p_cmd} 지휘 원판 · START 일시 정지 · {p_stats} 능력치,,原文键,模型,自译,自译
 其他｜{music}：音乐　　{speed}：倍速　　R：重来,Other | {music}: Music  {speed}: Speed  R: Restart,その他｜{music}：音楽　　{speed}：倍速　　R：リトライ,기타｜{music}: 음악  {speed}: 배속  R: 재시작,,原文键,模型,自译,自译
@@ -2808,7 +2808,7 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 移动｜按住屏幕左半边拖动（左手模式为右半边）,Move | Press and hold left side of screen to drag (right side in Left-Hand Mode),移動｜画面左半分を長押ししてドラッグ（左手モードでは右半分）,이동｜화면 왼쪽 절반을 길게 눌러 드래그 (왼손 모드에서는 오른쪽 절반),,原文键,模型,自译,自译
 冲刺｜点「冲刺」键。冲刺中无敌，冷却约 {dash_cd} 秒。,"Dash | Tap the 'Dash' button. Invincible during dash, cooldown approx {dash_cd}s.",ダッシュ｜「ダッシュ」ボタンをタップ。ダッシュ中は無敵、クールダウン約 {dash_cd} 秒。,"대시｜'대시' 버튼을 터치. 대시 중 무적, 쿨다운 약 {dash_cd}초.",,原文键,校对,自译,自译
 指挥｜「指挥」键打开圆盘,Command | 'Command' button opens the disk,指揮｜「指揮」ボタンでディスクを開く,지휘｜'지휘' 버튼으로 원반을 엶,,原文键,校对,自译,自译
-终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して解放する。全体のスキルと連携は自動で解放される。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼어 방출; 아군 전체 스킬 및 연계가 자동 방출됨",,原文键,校对,自译,自译
+终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して発動する。全体のスキルと連携は自動で発動する。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼면 발동; 아군 전체 스킬 및 연계가 자동 발동됨",,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「一時停止」「ステータス」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시 정지', '능력치' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",,原文键,模型,自译,自译
 瞄准｜普攻自动出手；按住瞄准键拖动可改方向，松开即回到自动索敌。不用时可在「触屏按键布局」里隐藏,"Aim | Normal attacks fire automatically; press and drag the aim button to change direction, release to return to auto targeting. Can be hidden in 'Touch Button Layout' when not in use",照準｜通常攻撃は自動で発動。照準ボタンを長押ししてドラッグすると方向を変更でき、離すと自動索敵に戻る。使用しない場合は「タッチボタン配置」で非表示にできる,"조준｜일반 공격은 자동으로 발동; 조준 버튼을 길게 누르고 드래그하여 방향을 변경할 수 있으며, 손을 떼면 자동 색적으로 돌아감. 사용하지 않을 때는 '터치 버튼 배치'에서 숨길 수 있음",,原文键,校对,自译,自译
 暂停菜单里的「指南」有完整说明。祝你好运，博士。,"The 'Guide' in the pause menu has full details. Good luck, Doctor.",一時停止メニューの「ガイド」に詳細説明があります。幸運を祈ります、ドクター。,"일시 정지 메뉴의 '가이드'에 상세 설명이 있습니다. 행운을 빕니다, 박사.",,原文键,校对,自译,自译
@@ -2831,11 +2831,11 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 升级时会出现干员卡，选中即加入编队。你操控的是队长（出发时选的干员），队友自动作战。,Operator cards appear upon upgrade; select to join the squad. You control the Leader (the Operator selected upon departure); allies fight automatically.,レベルアップ時にオペレーターカードが出現し、選択すると編成加入する。操作するのはリーダー（出発時に選択したオペレーター）であり、味方は自動で作戦を行う。,"레벨 업 시 오퍼레이터 카드가 나타나며, 선택 시 편성에 합류합니다. 플레이어는 리더(출발 시 선택한 오퍼레이터)를 조종하며, 아군은 자동으로 작전합니다.",,原文键,校对,自译,自译
 招募一名干员,Recruit an Operator,オペレーターを1名招集,오퍼레이터 1명 모집,,原文键,校对,自译,自译
 终结技,Ultimate,必殺技,필살기,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
-终结技已充满：按住 {ult} 看范围，松开释放。,"Ultimate charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して解放。,"필살기 충전 완료: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",,原文键,模型,自译,自译
-终结技已充满：按住终结技键看范围，松开释放。,"Ultimate is fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して解放してください。,"필살기 충전 완료: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",,原文键,模型,自译,自译
-释放一次终结技,Use 1 Ultimate,必殺技を1回解放する,필살기를 1회 방출하세요,,原文键,模型,自译,自译
-终结技充满了：按住 {ult} 看范围，松开释放。,"Ultimate is charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して解放。,"필살기가 충전되었습니다: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",,原文键,模型,自译,自译
-终结技充满了：按住终结技键看范围，松开释放。,"Ultimate fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して解放してください。,"필살기가 충전되었습니다: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 방출하세요.",,原文键,模型,自译,自译
+终结技已充满：按住 {ult} 看范围，松开释放。,"Ultimate charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して発動。,"필살기 충전 완료: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+终结技已充满：按住终结技键看范围，松开释放。,"Ultimate is fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して発動してください。,"필살기 충전 완료: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+释放一次终结技,Use 1 Ultimate,必殺技を1回発動する,필살기를 1회 사용하세요,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+终结技充满了：按住 {ult} 看范围，松开释放。,"Ultimate is charged: Hold {ult} to view Range, release to cast.",必殺技チャージ完了：{ult}長押しで範囲を確認、離して発動。,"필살기가 충전되었습니다: {ult}을(를) 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+终结技充满了：按住终结技键看范围，松开释放。,"Ultimate fully charged: Hold Ultimate button to view Range, release to cast.",必殺技チャージ完了：必殺技ボタンを長押しで範囲を確認し、離して発動してください。,"필살기가 충전되었습니다: 필살기 버튼을 길게 눌러 범위를 확인하고, 손을 떼서 발동하세요.",,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 演示结束,Preview Ended,プレビュー終了,미리보기 종료,,原文键,模型,自译,自译
 小队、灯火、指挥都讲完了，其余内容第一次遇到时会在左上角提示。,"Squad, Light, and Command are covered. Other content will be prompted in the top left when encountered for the first time.",分隊、灯火、指揮についての説明は以上だ。その他の要素は初めて遭遇した際、左上にヒントが表示される。,"소대, 등불, 지휘에 대한 설명이 끝났습니다. 기타 콘텐츠는 처음 조우 시 좌측 상단에 안내됩니다.",,原文键,校对,自译,自译
 随时可在暂停菜单的「指南」里重看。,Can be reviewed anytime in 'Guide' in the Pause Menu.,一時停止メニューの「ガイド」からいつでも再確認できる。,언제든지 일시 정지 메뉴의 '가이드'에서 다시 볼 수 있습니다.,,原文键,模型,自译,自译
@@ -3103,7 +3103,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 整局经验 +%d%%,Total EXP +%d%%,総経験値 +%d%%,전체 경험치 +%d%%,,原文键,模型,自译,自译
 全队技力回复 +%d%%,Squad SP Recovery +%d%%,全体のSP回復+%d%%,아군 전체 SP 회복 +%d%%,,原文键,模型,自译,自译
 委托,Commission,依頼,의뢰,,原文键,模型,自译,自译
-委托：%s —— %d 秒内击败 %d 名敌人,%s — %ds to defeat %d enemies,依頼：%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,,原文键,人改,自译,自译
+委托：%s —— %d 秒内击败 %d 名敌人,%s — %ds to defeat %d enemies,%s —— %d秒以内に%d名の敵を撃破,의뢰: %s —— %d초 내 적 %d명 처치,,原文键,人改,自译；名字里已有 依頼，横幅省去前缀，手机上数字才不会压在瞄准键底下（docs/276 §16）,自译
 教士们记住了你 —— 下一个路口会有一场紧急作战,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,人改,自译,自译
 基础,Basic,基礎,기초,,原文键,人改,自译,自译
 稀有,Rare,レア,희귀,,原文键,模型,自译,自译
@@ -3133,9 +3133,9 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 「%s」前往安全屋 —— %d 秒后归队,'%s' heads to Safe House — Regroup in %ds,「%s」がセーフハウスへ移動 —— %d秒後に復帰,'%s' 안전가옥으로 이동 —— %d초 후 복귀,,原文键,模型,自译,自译
 「%s」加入编队,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,,原文键,模型,自译,自译
 交出藏品：%s,Submit Collectible: %s,秘宝提出：%s,소장품 제출: %s,,原文键,人改,自译,自译
-委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,%s — Next %ds: Enemies +%d%% HP/DMG,依頼：%s —— この後%d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,,原文键,人改,自译,自译
-委托完成：%s,Commission Done: %s,依頼達成：%s,의뢰 완료: %s,,原文键,模型,自译,自译
-委托未完成：%s,Commission incomplete: %s,依頼未完了：%s,의뢰 미완료: %s,,原文键,模型,自译,自译
+委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,%s — Next %ds: Enemies +%d%% HP/DMG,%s —— %d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,,原文键,人改,自译；名字里已有 依頼，横幅省去前缀 和 この後，手机上数字才不会压在瞄准键底下（docs/276 §16）,自译
+委托完成：%s,Done: %s,達成：%s,의뢰 완료: %s,,原文键,人改,自译；委托的名字里已有 依頼，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译
+委托未完成：%s,Incomplete: %s,未達成：%s,의뢰 미완료: %s,,原文键,人改,自译；委托的名字里已有 依頼，提示省去这个词，左侧小字条才放得下（docs/276 §16）,自译
 编队已满，「%s」留在安全屋 —— 物资照常送到,Squad Full. '%s' stays in the safe house — supplies delivered as usual.,編成上限。「%s」はセーフハウスに留まる――物資は通常通り送られる,"편성 가득 참, '%s' 안전가옥 체류 —— 물자는 평소대로 배송됨",,原文键,模型,自译,自译
 「%s」带着物资归队,'%s' Regroups with supplies,「%s」が物資を持って復帰,'%s' 물자를 가지고 복귀,,原文键,模型,自译,自译
 委托 · 敌人强化 %d 秒,Commission · Enemy Buffed %ds,依頼・敵強化 %d秒,의뢰 · 적 %d초 강화,,原文键,模型,自译,自译
@@ -3320,8 +3320,8 @@ BOND  //  羁绊 · %s,BOND  //  Bond · %s,BOND  //  きずな・%s,BOND  //  �
 所需技力 %d,SP cost %d,必要SP %d,필요 SP %d,,原文键,人改,自译,自译
 持续 %s 秒,Lasts %ss,%s秒持続,%s초 지속,,原文键,模型,自译,自译
 永久生效,Permanent Effect,永続有効,영구 적용,,原文键,模型,自译,自译
-手动释放,Manual Activation,手動解放,수동 방출,,原文键,模型,自译,自译
-技力回满自动释放,Auto-triggers at max SP,SP最大時自動解放,SP 충전 완료 시 자동 방출,,原文键,模型,自译,自译
+手动释放,Manual Activation,手動発動,수동 발동,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+技力回满自动释放,Auto-triggers at max SP,SP最大時自動発動,SP 충전 완료 시 자동 발동,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 间隔,Interval,間隔,간격,,原文键,模型,自译,自译
 精英化,Promotion,昇進,정예화,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 成长卡按此顺序出现；成长节点各带攻击 +%d%%，精英化强化普攻,"Growth cards appear in this order; Growth nodes each grant ATK +%d%%, Promotion enhances Normal Attack",成長カードはこの順序で出現。成長ノードはそれぞれ攻撃+%d%%、昇進で通常攻撃を強化,"성장 카드는 이 순서대로 등장. 성장 노드는 각각 공격력 +%d%%, 정예화 시 일반 공격 강화",,原文键,模型,自译,自译
@@ -3446,7 +3446,7 @@ Boss 轮廓光,Boss Highlight,ボスハイライト,보스 윤곽선,,原文键,
 自动连携,Auto Link,自動連携,자동 연계,,原文键,模型,自译,自译
 队友头像亮起后自动出手,Automatically attack after ally portrait lights up,味方のアイコン点灯後自動で発動,아군 초상화 활성화 후 자동 공격,,原文键,校对,自译,自译
 自动终结技,Auto Ultimate,自動必殺技,자동 필살기,,原文键,模型,自译,自译
-充满后，敌人密集、精英靠近或生命低于 30% 时自动释放,"When fully charged, automatically releases when enemies are dense, Elites approach, or HP is below 30%.",チャージ完了後、敵が密集、エリートが接近、またはHPが30%未満の時に自動解放,"충전 완료 후, 적이 밀집하거나 엘리트가 접근할 때, 또는 HP가 30% 미만일 때 자동 방출",,原文键,校对,自译,自译
+充满后，敌人密集、精英靠近或生命低于 30% 时自动释放,"When fully charged, auto-casts if enemies are dense, an Elite is near, or HP is below 30%.",チャージ完了後、敵が密集、エリートが接近、またはHPが30%未満の時に自動発動,"충전 완료 후, 적이 밀집하거나 엘리트가 접근할 때, 또는 HP가 30% 미만일 때 자동 발동",,原文键,人改,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 触屏按键布局,Touch Button Layout,タッチボタン配置,터치 버튼 배치,,原文键,模型,自译,自译
 对局记录,Run Record,探索記録,게임 기록,,原文键,模型,自译,自译
 云存档,Cloud Save Data,クラウドセーブデータ,클라우드 저장 데이터,,原文键,模型,自译,自译
@@ -3582,8 +3582,8 @@ F（按住选，松开确认）,"F (Hold to select, release to confirm)",F（長
 暂停 / 属性,Pause / Stats,ポーズ / 情報,일시정지 / 정보,,原文键,模型,人改,人改
 暂停键 / 属性键,Pause Button / Stats Button,ポーズ / 情報ボタン,일시정지 / 정보 버튼,,原文键,模型,人改,人改
 暂停菜单 · 指南,Pause Menu · Guide,一時停止メニュー・ガイド,일시 정지 메뉴 · 가이드,,原文键,模型,自译,自译
-终结技键 · 按住看范围，松手释放,"Ultimate Button · Hold to view range, release to cast",必殺技キー・長押しで範囲確認、離して解放,"필살기 키 · 길게 눌러 범위 보기, 떼서 방출",,原文键,校对,自译,自译
-Q（按住看范围，松开释放）,"Q (Hold to see range, release to cast)",Q（長押しで範囲確認、離して解放）,"Q (길게 눌러 범위 확인, 떼서 방출)",,原文键,模型,自译,自译
+终结技键 · 按住看范围，松手释放,"Ultimate Button · Hold to view range, release to cast",必殺技キー・長押しで範囲確認、離して発動,"필살기 키 · 길게 눌러 범위 보기, 떼서 발동",,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+Q（按住看范围，松开释放）,"Q (Hold to see range, release to cast)",Q（長押しで範囲確認、離して発動）,"Q (길게 눌러 범위 확인, 떼서 발동)",,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 操 作,Controls,操 作,조작,,原文键,模型,自译,自译
 操作说明,Controls Guide,操作説明,조작 설명,,原文键,模型,自译,自译
 触屏,Touch,タッチ,터치,,原文键,模型,自译,自译
@@ -3719,9 +3719,9 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 解锁%s技能 · %s,Unlock %s Skill · %s,スキル%s解放・%s,%s 스킬 잠금 해제 · %s,,原文键,模型,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
 详情,Details,詳細,상세,,原文键,模型,自译,自译
 "^[^，,]{1,3}干员[，,]\s*","^[^,]{1,15} Operator[,]?\s*","^[^，,]{1,3}オペレーター[，,]\s*","^[^,]{1,10}오퍼레이터[,]\s*",,原文键,模型,自译,自译
-队长点技能键释放,Leader: Press skill key to cast,リーダー：スキルキーで解放,리더 스킬 키 터치 시 방출,,原文键,校对,自译,自译
-队长按 %s 释放,Leader: Press %s to cast,リーダー：%sキーで解放,리더 %s 키 입력 시 방출,,原文键,模型,自译,自译
-作为队友自动释放,Auto cast as Ally,味方として自動解放,아군일 때 자동 방출,,原文键,模型,自译,自译
+队长点技能键释放,Leader: Press skill key to cast,リーダー：スキルキーで発動,리더 스킬 키 터치 시 발동,,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+队长按 %s 释放,Leader: Press %s to cast,リーダー：%sキーで発動,리더 %s 키 입력 시 발동,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+作为队友自动释放,Auto cast as Ally,味方として自動発動,아군일 때 자동 발동,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 解锁后,After Unlock,解放後,잠금 해제 후,,原文键,模型,自译,自译
 技力满后,When SP Full,SP最大時,SP 최대 시,,原文键,模型,自译,自译
 婉拒,Decline,辞退,거절,,原文键,模型,自译,自译
@@ -3834,7 +3834,7 @@ LOCKED / 通关%s,LOCKED / Clear %s,LOCKED / %sをクリア,LOCKED / %s 클리�
 深水 / DEEP WATER,Deep Water / DEEP WATER,深水 / DEEP WATER,심해 / DEEP WATER,,原文键,模型,自译,自译
 海渊 / ABYSS,Abyss / ABYSS,海淵 / ABYSS,해연 / ABYSS,,原文键,模型,自译,自译
 通关「%s」后解锁,Unlocks after clearing '%s',「%s」クリア後に解放,'%s' 클리어 후 잠금 해제,,原文键,模型,自译,自译
-通关「%s」后解锁%s,Unlocks after clearing '%s'%s,「%s」クリア後に解放%s,'%s' 클리어 후 잠금 해제%s,,原文键,模型,自译,自译
+通关「%s」后解锁%s,Clear '%s' to unlock %s,「%s」クリア後に%sを解放,'%s' 클리어 후 %s 잠금 해제,,原文键,人改,自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）,自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）
 Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is present.,ボスが存在する時も大群は通常通り襲来する。,보스가 필드에 있을 때도 위매니가 평소처럼 습격.,,原文键,校对,自译,自译
 结算系数,Settlement Multiplier,リザルト倍率,결산 계수,,原文键,模型,自译,自译
 最高评级,Highest Rating,最高評価,최고 등급,,原文键,模型,自译,自译
@@ -3845,9 +3845,9 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 次,Times,回,회,,原文键,模型,自译,自译
 未解锁,Locked,未解放,잠금 미해제,,原文键,模型,自译,自译
 确认难度,Confirm Difficulty,難易度確認,난이도 확인,,原文键,模型,自译,自译
-队长技力满后点技能键释放。,"When Leader SP is full, tap Skill button to cast.",リーダーのSP最大時にスキルボタンで解放。,리더 SP 최대 시 스킬 버튼을 터치하여 방출.,,原文键,校对,自译,自译
-队长技力满后按 %s 释放。,"When Leader SP is full, press %s to cast.",リーダーのSP最大時に%sキーで解放。,리더 SP 최대 시 %s을(를) 눌러 방출.,,原文键,校对,自译,自译
-作为队友技力满后自动释放。,Auto casts when SP is full as an ally.,味方として配置時、SP最大時に自動解放。,아군일 경우 SP 최대 시 자동 방출.,,原文键,校对,自译,自译
+队长技力满后点技能键释放。,"When Leader SP is full, tap Skill button to cast.",リーダーのSP最大時にスキルボタンで発動。,리더 SP 최대 시 스킬 버튼을 터치하여 발동.,,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+队长技力满后按 %s 释放。,"When Leader SP is full, press %s to cast.",リーダーのSP最大時に%sキーで発動。,리더 SP 최대 시 %s을(를) 눌러 발동.,,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+作为队友技力满后自动释放。,Auto casts when SP is full as an ally.,味方として配置時、SP最大時に自動発動。,아군일 경우 SP 최대 시 자동 발동.,,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 技,Skill,スキル,스킬,,原文键,模型,自译,自译
   ·  新能力解锁,  ·  New Ability Unlocked,  ・  新能力解放,  ·  새로운 능력 잠금 해제,,原文键,模型,自译,自译
 实机演示 · %s,Gameplay Preview · %s,実機プレビュー・%s,미리보기 · %s,,原文键,模型,自译,自译
@@ -4044,9 +4044,9 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 点「属性」查看全部。,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,,原文键,模型,自译,自译
 编队 %d / %d,Squad %d / %d,編成 %d / %d,편성 %d / %d,,原文键,模型,自译,自译
   ·  羁绊 %d,  ·  Bonds %d,  ・  きずな %d,  ·  유대 %d,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
-点技能键释放「%s」,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を解放,스킬 버튼을 클릭하여 '%s' 방출,,原文键,模型,自译,自译
-按 %s 释放「%s」,Press %s to cast '%s',%sキーで「%s」を解放,%s을(를) 눌러 '%s' 방출,,原文键,模型,自译,自译
-左键点地面或按 %s 释放「%s」,Left Click ground or press %s to cast '%s',地面を左クリック、または%sキーで「%s」を解放,지면을 좌클릭하거나 %s을(를) 눌러 '%s' 방출,,原文键,模型,自译,自译
+点技能键释放「%s」,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を発動,스킬 버튼을 클릭하여 '%s' 사용,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+按 %s 释放「%s」,Press %s to cast '%s',%sキーで「%s」を発動,%s을(를) 눌러 '%s' 사용,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+左键点地面或按 %s 释放「%s」,Left Click ground or press %s to cast '%s',地面を左クリック、または%sキーで「%s」を発動,지면을 좌클릭하거나 %s을(를) 눌러 '%s' 사용,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 附近没有敌人 · 拖动选方向,No Enemy nearby · Drag to select direction,周囲に敵がいない ・ ドラッグで方向選択,근처에 적 없음 · 드래그하여 방향 선택,,原文键,模型,自译,自译
 自动瞄准,Auto Aim,自動照準,자동 조준,,原文键,模型,自译,自译
 连携终结技,Link Ultimate,連携必殺技,연계 필살기,,原文键,模型,自译,自译
@@ -4189,7 +4189,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 ④ 部署：队友挡住敌人,④ Deploy: Ally blocks Enemy,④配置：味方が敵をブロック,④ 배치: 아군이 적을 저지,,原文键,模型,自译,自译
 终结,Ultimate,終結,종결,,原文键,校对,自译,自译
 按住：看范围,Hold: View Range,長押し：範囲確認,길게 누르기: 범위 확인,,原文键,模型,自译,自译
-松开：释放,Release: Cast,離す：解放,손 떼기: 방출,,原文键,模型,自译,自译
+松开：释放,Release: Cast,離す：発動,손 떼기: 발동,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 灯火 +5,Light +5,灯火 +5,등불 +5,,原文键,模型,自译,自译
 走进光圈，停留约 3 秒,"Enter the Beacon Ring, stay for about 3s",光輪に入り、約3秒間待機,빛무리에 들어가 약 3초 대기,,原文键,模型,自译,自译
 溟痕退散 · 灯标庇护 30 秒,Clear Nethersea Brand · Beacon Sanctuary 30s,溟痕退散 ・ 灯標の加護30秒,명흔 제거 · 등표 가호 30초,,原文键,模型,自译,自译
@@ -4454,9 +4454,9 @@ ENTER  ·  下一步选择难度,ENTER  ·  Next Select Difficulty,ENTER  ・  �
 定位,Position,ポジション,포지션,,原文键,模型,自译,自译
 TRAIT // 特性,TRAIT // Trait,TRAIT // 特性,TRAIT // 특성,,原文键,模型,自译,自译
 队长 %d,Leader %d,リーダー %d,리더 %d,,原文键,模型,自译,自译
-队长按 %s 释放；,Leader: Press %s to cast;,リーダーは%sで解放,리더 %s 눌러 방출;,,原文键,模型,自译,自译
-队长按 Ⓐ 释放；,Leader: Press Ⓐ to cast;,リーダーはⒶで解放,리더 Ⓐ 눌러 방출;,,原文键,模型,自译,自译
-队长点技能键释放；,Leader: Tap Skill Key to cast;,リーダーはスキルボタンで解放,리더 스킬 버튼 눌러 방출;,,原文键,校对,自译,自译
+队长按 %s 释放；,Leader: Press %s to cast;,リーダーは%sで発動,리더 %s 눌러 발동;,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+队长按 Ⓐ 释放；,Leader: Press Ⓐ to cast;,リーダーはⒶで発動,리더 Ⓐ 눌러 발동;,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
+队长点技能键释放；,Leader: Tap Skill Key to cast;,リーダーはスキルボタンで発動,리더 스킬 버튼 눌러 발동;,,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
 作为队友自动。,Auto as Ally.,味方として自動行動。,아군일 때 자동.,,原文键,模型,自译,自译
   精英一解锁,  Elite 1 Unlock,  昇進1で解放,  정예화 1 잠금 해제,,原文键,模型,自译,自译
 手动 Ⓐ,Manual Ⓐ,手動 Ⓐ,수동 Ⓐ,,原文键,模型,自译,自译

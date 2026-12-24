@@ -38,6 +38,7 @@ STYLE_TERMS = {
     "罗德岛": "Rhodes Island", "海嗣": "Seaborn", "恐鱼": "Sea Terror", "藏品": "Collectible", "酒意": "Tipsiness", "深海猎人": "Abyssal Hunter", "伊比利亚": "Iberia", "阿戈尔": "Ægir",
     "审判庭": "Inquisition", "源石技艺": "Originium Arts", "源石": "Originium", "侵蚀": "Corrosion", "停顿": "Halt",
     "失重": "Weightless", "击退": "knockback", "拉拽": "pull", "护盾": "Shield", "召唤物": "summon",
+    "释放技能": "cast a skill", "自动释放": "auto-cast", "松手释放": "release to cast", "松开释放": "release to cast",   # 放技能是 cast，release 是松手（docs/276 §16）
 }
 
 

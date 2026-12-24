@@ -36,7 +36,7 @@ enemy.stone.atk,Physical,物理,물리,物理,模型,,自译,自译
 enemy.stone.extra.name,Rock-Chiseling Piercing Shot,穿石貫射,착암 관통 사격,凿石贯射,模型,,自译,自译
 enemy.stone.desc,Also uses 'Rock-Chiseling Piercing Shot' to perform a telegraphed attack.,また、「穿石貫射」による予兆攻撃を行う。,또한 '착암 관통 사격'을 사용하여 예고 공격을 가한다.,另会使用「凿石贯射」进行预警攻击。,模型,,自译,自译
 enemy.offspring.name,Izumik's Offspring,イズミックの後裔,이주미크의 파생,伊祖米克的子代,官方,enemy_handbook_table.enemy_2041_syjely,官方：enemy_handbook_table.enemy_2041_syjely,官方：enemy_handbook_table.enemy_2041_syjely
-enemy.offspring.desc,Approaches slowly and molts upon contact; charges up to release a ring-shaped barrage inflicting minor Corrosion. Also uses 'Carapace Limb Sweep' to perform a telegraphed attack.,ゆっくりと接近し、接触時に進化する。オーバーチャージ後、軽度の侵蝕を伴うリング状の弾幕を解放する。また、「殻肢なぎ払い」による予兆攻撃を行う。,"천천히 접근하며, 접촉 시 진화함; 차지 후 가벼운 침식을 동반한 고리형 탄막을 방출함. 또한 '각지 휩쓸기'를 사용하여 예고 공격을 가함.",缓慢接近，接触时蜕变；蓄力后释放带轻度侵蚀的环形弹幕。另会使用「壳肢横扫」进行预警攻击。,模型,,自译,自译
+enemy.offspring.desc,Approaches slowly and molts upon contact; charges up to release a ring-shaped barrage inflicting minor Corrosion. Also uses 'Carapace Limb Sweep' to perform a telegraphed attack.,ゆっくりと接近し、接触時に進化する。オーバーチャージ後、軽度の侵蝕を伴うリング状の弾幕を放つ。また、「殻肢なぎ払い」による予兆攻撃を行う。,"천천히 접근하며, 접촉 시 진화함; 차지 후 가벼운 침식을 동반한 고리형 탄막을 방출함. 또한 '각지 휩쓸기'를 사용하여 예고 공격을 가함.",缓慢接近，接触时蜕变；蓄力后释放带轻度侵蚀的环形弹幕。另会使用「壳肢横扫」进行预警攻击。,模型,,自译；放出冲击波、脉冲、弹幕写 放つ，本表的 解放 是「解锁」（docs/276 §16）,自译
 enemy.offspring.extra.name,Carapace Limb Sweep,殻肢なぎ払い,각지 휩쓸기,壳肢横扫,模型,,自译,自译
 enemy.brood.name,Baleful Broodling,見放されたダミー,필망의 의태,注亡拟嗣,官方,enemy_handbook_table.enemy_2024_synut,官方：enemy_handbook_table.enemy_2024_synut,官方：enemy_handbook_table.enemy_2024_synut
 enemy.brood.extra.name,Corrosive Pulse,酸蝕パルス,산성 펄스,酸蚀脉冲,模型,,自译,自译
@@ -519,7 +519,7 @@ enemy.gd.izumik.044,Sunken Tide Blink,沈潮ブリンク,조수 침잠 점멸,�
 凿石贯射,Rock-Chiseling Piercing Shot,穿石貫射,착암 관통 사격,,原文键,模型,自译,自译
 另会使用「凿石贯射」进行预警攻击。,Also uses 'Rock-Chiseling Piercing Shot' to perform a telegraphed attack.,また、「穿石貫射」による予兆攻撃を行う。,또한 '착암 관통 사격'을 사용하여 예고 공격을 가한다.,,原文键,模型,自译,自译
 伊祖米克的子代,Izumik's Offspring,イズミックの後裔,이주미크의 파생,,原文键,官方,官方：enemy_handbook_table.enemy_2041_syjely,官方：enemy_handbook_table.enemy_2041_syjely
-缓慢接近，接触时蜕变；蓄力后释放带轻度侵蚀的环形弹幕。另会使用「壳肢横扫」进行预警攻击。,Approaches slowly and molts upon contact; charges up to release a ring-shaped barrage inflicting minor Corrosion. Also uses 'Carapace Limb Sweep' to perform a telegraphed attack.,ゆっくりと接近し、接触時に進化する。オーバーチャージ後、軽度の侵蝕を伴うリング状の弾幕を解放する。また、「殻肢なぎ払い」による予兆攻撃を行う。,"천천히 접근하며, 접촉 시 진화함; 차지 후 가벼운 침식을 동반한 고리형 탄막을 방출함. 또한 '각지 휩쓸기'를 사용하여 예고 공격을 가함.",,原文键,模型,自译,自译
+缓慢接近，接触时蜕变；蓄力后释放带轻度侵蚀的环形弹幕。另会使用「壳肢横扫」进行预警攻击。,Approaches slowly and molts upon contact; charges up to release a ring-shaped barrage inflicting minor Corrosion. Also uses 'Carapace Limb Sweep' to perform a telegraphed attack.,ゆっくりと接近し、接触時に進化する。オーバーチャージ後、軽度の侵蝕を伴うリング状の弾幕を放つ。また、「殻肢なぎ払い」による予兆攻撃を行う。,"천천히 접근하며, 접촉 시 진화함; 차지 후 가벼운 침식을 동반한 고리형 탄막을 방출함. 또한 '각지 휩쓸기'를 사용하여 예고 공격을 가함.",,原文键,模型,自译；放出冲击波、脉冲、弹幕写 放つ，本表的 解放 是「解锁」（docs/276 §16）,自译
 壳肢横扫,Carapace Limb Sweep,殻肢なぎ払い,각지 휩쓸기,,原文键,模型,自译,自译
 注亡拟嗣,Baleful Broodling,見放されたダミー,필망의 의태,,原文键,官方,官方：enemy_handbook_table.enemy_2024_synut,官方：enemy_handbook_table.enemy_2024_synut
 酸蚀脉冲,Corrosive Pulse,酸蝕パルス,산성 펄스,,原文键,模型,自译,自译
