@@ -478,7 +478,7 @@ func force_move(e: Dictionary, nm: String, dir: Vector2, dist: float) -> bool:
 ## 回旋 1.65、克雷松星屑挪到选招之后）；直接改压力层的是 §19 #4 no_extend：克雷松星屑和双王全部弹不再被冻结场地续飞 6 秒
 ## （main 刻度最长约 11 秒、星屑约 9 秒）（docs/448 §4 第 7 条 / §6.4；12-22 三次复核 yield:F1）。
 ## pick / force_move / 各只出招组都走 cast，BOSSMOVES 和演示同样让路。双王由 _quiet_both 按招预先算好（同一档）。
-## 雪祀不走这里：祭鼓节奏卡「招式在场第 2 拍减半」按 mv_until = 出招 + busy 判，一幕从不触发，二幕只在寒灾第一小节和空洞道标触发，
+## 雪祀不走这里：祭鼓节奏卡「招式在场第 2 拍减半」按 cast_until = 出招 + busy 判，一幕从不触发，二幕只在寒灾第一小节和空洞道标触发，
 ## 不等于 §19 #3 让路（docs/448 §4 第 7 条，等用户定）；利刃冻结，不设
 const QUIET_TAIL := 1.5
 
@@ -587,7 +587,7 @@ func sfx():
 ## ---- 常驻弹幕（11-26 用户：结局 Boss 弹幕密度不低于水月最终 Boss，同屏均值 ≥60）：慢、可躲、低伤的底层图案，招式叠在上面
 ## kind：snow（意志，北边落雪，银凇挡）/ shard（木裂，周身冰屑环，朝队长留缺口）/ petal（克雷松，苗圃飘出的打旋花瓣）/ sand（双王，自西向东的沙粒条）
 ## ---- 12-22 docs/448 D1 密度键（等值接线：缺省 1 = 现行为，不动数值）：压力层间隔 ÷ dens_k(e)、每股颗数 × cnt_k(e, n)（取整、≥1）。
-## 键 boss/<knob_key>_dens、_cnt；cnt_k 第三个参数换后缀另数「几处源」（_src：几块苗圃 / 几处破土 / 几组刻度）和「几只小怪」（_relay：抽链 / 齐鸣）。
+## 键 boss/<knob_key>_dens、_cnt；cnt_k 第三个参数换后缀另数「几处源」（_src：几块苗圃 / 几处破土 / 几组刻度）和「几只小怪」（_relay：抽链 / 部族应和）。
 ## knob_key 缺省 = 种类（shaman / shaman2 / vine / vine2 / cresson）；双王两只共用 twin（twin.gd 覆盖）。意志用自己的 will_dens，不走这里；利刃冻结中不接
 func knob_key(e: Dictionary) -> String:
 	return str(e.type)

@@ -88,7 +88,7 @@ var _extra := {}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定�
 
 
 ## 12-22 萨米第三步补充 B23：登记脚本会用到的 bshape 弹形（register 之后调）。不登记的话第一次出现时在绘制当帧同步建格
-## （菱形 16 方向，每格 1–3 毫秒：开场头几条寒链、第一次齐鸣各卡一帧）
+## （菱形 16 方向，每格 1–3 毫秒：开场头几条寒链、第一次部族应和各卡一帧）
 func add_shapes(t: String, shapes: Array) -> void:
 	_extra[t] = shapes
 	_warmed.erase(t)   # 已经 warm 过（先出场后登记，少见）就再排一次；已建好的格 _pump 会跳过
@@ -479,7 +479,7 @@ const TWIG := {"vine": [Color8(150, 255, 206), Color8(38, 188, 132), Color8(158,
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	var star: bool = sh == "star4"   # 红身、淡紫一圈、最外面还是深色一圈
 	var flake: bool = sh == "flake"
-	var ramp: Array = STAR if star else (FLAKE if flake else (SNOW_W if sh == "snow" and t == "lead" else (SOIL if sh == "lump" else (LAVA if sh == "lava" else (TWIG.get(t, RAMP[t]) if sh == "twig" else RAMP[t])))))
+	var ramp: Array = STAR if star else (FLAKE if flake else (SNOW_W if sh == "snow" and t != "will" else (SOIL if sh == "lump" else (LAVA if sh == "lava" else (TWIG.get(t, RAMP[t]) if sh == "twig" else RAMP[t])))))
 	var ang := TAU * di / DIRS
 	var ca := cos(ang)
 	var sa := sin(ang)

@@ -1067,7 +1067,8 @@ const PF_BUDGET := 3000
 ## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
 const PF_RES := {"e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
 	"e_sami_lead": "res://themes/sami/fx/lead/canon.png",
-	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png"}
+	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png",
+	"e_sami_shaman": "res://themes/sami/fx/shaman/canon.png", "e_sami_shaman2": "res://themes/sami/fx/shaman/canon.png"}
 var _pf_q: Array = []
 var _pf_res := {}
 

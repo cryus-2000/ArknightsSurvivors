@@ -339,7 +339,7 @@ func _tick_fights() -> void:
 
 ## 12-03 雪祀祭鼓验收（docs/393 §16.1）：Boss 有拍网格（e.bar0）时统计
 ##   bt_off：带招名的伤害预警结算时刻到最近重拍（小节第 1 拍）的偏差（秒）；
-##   bt_rest / bt_new：落在空拍窗口（第 4 拍起一拍长，前移 0.05）里新生成的 Boss 弹 / 全部新生成的 Boss 弹；bt_rest_q 是其中齐鸣小节（生命 <33% 的奇数小节）的
+##   bt_rest / bt_new：落在空拍窗口（第 4 拍起一拍长，前移 0.05）里新生成的 Boss 弹 / 全部新生成的 Boss 弹；bt_rest_q 是其中部族应和小节（生命 <33% 的奇数小节）的
 func _beat_stat(f: Dictionary, t_prev: float) -> void:
 	for e in f.targets:
 		if e.dead or not e.has("bar0"):

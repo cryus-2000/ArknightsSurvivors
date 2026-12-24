@@ -354,9 +354,10 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 			continue
 		out.append([b, str(m[0]), m[4]])
 	if b.type in ["shaman", "shaman2"]:
-		out.append([b, "齐鸣", func(e, _d, _l):   # 12-22 docs/448 A2：<33% 空拍的齐鸣原来从没量过；演示挡了空拍，这里单独演一招（_ai_prep 把生命设到 0.3）
-			sc._chorus(e)
-			return 1.0])
+		out.append([b, "部族应和", func(e, _d, _l):   # 12-22 docs/448 A2：<33% 空拍的部族应和原来从没量过；演示挡了空拍，这里单独演一招（_ai_prep 把生命设到 0.3）
+			sc._chorus_pre(e)
+			sc.later(e, sc.CHORUS_PRE, func(): sc._chorus(e))
+			return 1.9])
 		# 反自然馈赠（主轴，平时每 15 秒自动）：演示里先在雪祀身侧摆一串慢走的小怪（间距约 95，折线），再立刻放一次
 		out.append([b, "反自然馈赠", func(e, _d, _l):
 			var side: Vector2 = (g.ppos - e.pos).normalized().orthogonal()
@@ -1795,7 +1796,7 @@ func _cresson_spill_check(sc, e: Dictionary) -> Array:
 	return bad
 
 
-## 雪祀：旋钮不是 1 时颗数也对（寒链的冰按落点平分、冰柱寒链四段合起来）；沿链的雪要得多不会反而落得少；霜陷的冰和雪不朝着他自己崩。返回毛病
+## 雪祀：旋钮不是 1 时颗数也对（寒链的冰按落点平分、无树之部四段合起来）；沿链的雪要得多不会反而落得少；霜陷的冰和雪不朝着他自己崩。返回毛病
 func _shaman_spill_check(sc, e: Dictionary) -> Array:
 	var bad: Array = []
 	var kk: String = "boss/spill_x_" + str(sc.knob_key(e))
@@ -1815,16 +1816,16 @@ func _shaman_spill_check(sc, e: Dictionary) -> Array:
 		for k in 4:
 			_spill_call(e, func(): sc._cage_spill(e, O + Vector2(0, 120), TAU * (float(k) + 0.3) / 4.0, 120.0, k))
 		if g.ebullets.size() != sc.spill_n(e, 12) + sc.spill_n(e, 24):
-			bad.append("冰柱寒链、旋钮 %.1f：%d 颗，该 %d" % [x, g.ebullets.size(), sc.spill_n(e, 12) + sc.spill_n(e, 24)])
+			bad.append("无树之部、旋钮 %.1f：%d 颗，该 %d" % [x, g.ebullets.size(), sc.spill_n(e, 12) + sc.spill_n(e, 24)])
 	var last := 0
 	for n in range(6, 40):
 		g.ebullets.clear()
-		var put: int = sc._snow_along(e, "踏雪·收屑", O + Vector2(-210, 150), O + Vector2(210, 150), n, 34.0)
+		var put: int = sc._snow_along(e, "根爪牵行", O + Vector2(-210, 150), O + Vector2(210, 150), n, 34.0)
 		if put < last or put != g.ebullets.size():
 			bad.append("沿链的雪：要 %d 颗只落 %d，少要一颗倒落 %d" % [n, put, last])
 		last = put
 	g.ebullets.clear()
-	if sc._snow_along(e, "踏雪·收屑", O + Vector2(-175, 150), O + Vector2(175, 150), 18, 34.0) != 18:   # 350 长：每侧两片只放得下 6 颗，一片能放 9
+	if sc._snow_along(e, "根爪牵行", O + Vector2(-175, 150), O + Vector2(175, 150), 18, 34.0) != 18:   # 350 长：每侧两片只放得下 6 颗，一片能放 9
 		bad.append("沿链的雪：350 长的链子没挑落得多的那种，只落 %d / 18" % g.ebullets.size())
 	for k in 12:
 		g.ebullets.clear()
@@ -2173,25 +2174,25 @@ func _ai_hold(b: Dictionary) -> void:
 			b["bur_t"] = 1e9   # 位移破土不演（会把本体挪走）
 
 
-## 出招前摆场：雪祀按幕设生命（祭鼓 seg：一幕满血、二幕 0.5、齐鸣 0.3）；克雷松三重闪现只能在落地后、下一个落点圈亮之前起，把下一跳推到 3 秒后
+## 出招前摆场：雪祀按幕设生命（祭鼓 seg：一幕满血、二幕 0.5、部族应和 0.3）；克雷松三重闪现只能在落地后、下一个落点圈亮之前起，把下一跳推到 3 秒后
 func _ai_prep(b: Dictionary, nm: String) -> void:
 	match str(b.type):
 		"shaman", "shaman2":
-			if nm == "齐鸣":
+			if nm == "部族应和":
 				b["gates_passed"] = 1
-			b.hp = float(b.maxhp) * (0.3 if nm == "齐鸣" else (0.5 if int(b.get("gates_passed", 0)) >= 1 else 1.0))
+			b.hp = float(b.maxhp) * (0.3 if nm == "部族应和" else (0.5 if int(b.get("gates_passed", 0)) >= 1 else 1.0))
 		"cresson":
 			if nm == "三重闪现" and not b.has("jump") and not b.has("land_warned"):
 				b.blink_t = maxf(float(b.blink_t), g.t + 3.0)
 
 
-## 强制出招后补上正式选招会写的东西：雪祀 mv_until / mv_bars（第 2 拍减半、出招那一小节的重拍让路，同 _plan / _cast）。
+## 强制出招后补上正式选招会写的东西：雪祀 cast_until / mv_bars（第 2 拍减半、出招那一小节的重拍让路，同 _plan / _cast）。
 ## 藤蔓 / 克雷松 / 游荡者的 §19 #3 让路改由 sami_boss.cast 记（12-22 第三步补充 P0），这里不再补写
 func _ai_after(sc, b: Dictionary, _nm: String, busy: float) -> void:
 	b.busy_t = g.t + busy + 0.3
 	match str(b.type):
 		"shaman", "shaman2":
-			b["mv_until"] = g.t + busy
+			b["cast_until"] = g.t + busy
 			if b.has("bar0") and b.has("mv_bars"):
 				var span: float = 4.0 * float(sc._bt(b))
 				var k0: int = maxi(0, int(ceil((g.t - float(b.bar0)) / span)))

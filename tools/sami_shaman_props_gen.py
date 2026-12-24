@@ -116,11 +116,18 @@ def ring(X, Y, m, x, y, a, hw, hh=1.5):
 
 
 def snow_foot(X, Y, m, cx, by, rx, ry=2.8):
-    """脚下堆的雪"""
-    top = ry * (1 - ((X - cx) / rx) ** 2) * (0.8 + 0.3 * np.sin(X * 0.7 + cx) + 0.16 * np.sin(X * 1.9))   # 上沿高低不平，两头薄下去
-    on = (np.abs(X - cx) < rx) & (Y > by - top) & (Y < by + ry * 0.75 * (1 - ((X - cx) / rx) ** 4))
-    m[on] = np.where((Y - by)[on] < -ry * 0.3, 9, np.where((Y - by)[on] < ry * 0.35, 10, 11))
-    m[(Y > by + ry * 0.3) & ~on] = 0   # 雪埋住的那截不露出来
+    """脚下堆的雪：几坨大小不一、高低错开的雪包，不是一条平板"""
+    m[(Y > by + ry * 0.3)] = 0   # 雪埋住的那截不露出来
+    n = max(3, int(rx / 2.6))
+    for k in range(n):
+        f = (k + 0.5) / n * 2 - 1
+        j = math.sin(k * 12.9 + cx * 3.1 + rx)
+        x, r = cx + f * rx * 0.86, rx / n * (1.5 + 0.5 * j) * (1.15 - 0.45 * abs(f))
+        y = by + 0.9 * math.sin(k * 7.3 + rx) + (0.9 if abs(f) > 0.6 else 0.0)
+        q = ((X - x) / r) ** 2 + ((Y - y) / min(ry, r * 0.72)) ** 2
+        on = q < 1
+        v = (Y - y) / ry
+        m[on] = np.where(v[on] < -0.2, 9, np.where(v[on] < 0.45, 10, 11))
 
 
 def claw(X, Y, m, x, y, s=1.0, frost=0.55, rot=0.0):
@@ -460,7 +467,7 @@ def ftree(i):
     ribbon(X, Y, m, [(cx - 7, by - 22), (cx - 2, by - 19), (cx + 6, by - 23)], 1.7)   # 系在树上的布条、骨环
     ribbon(X, Y, m, [(cx + 5, by - 22), (cx + 9, by - 16), (cx + 6, by - 9), (cx + 10, by - 3)], 1.5)
     ring(X, Y, m, cx, by - 27, 0.0, 6.2, 1.2)
-    snow_foot(X, Y, m, cx, by + 4, 22, 3.6)
+    snow_foot(X, Y, m, cx, by + 1.5, 23, 3.6)
     if i == 1:
         for x, y, r in tips[::2]:   # 枝头往下滴的腐气
             limb(X, Y, m, [(x, y + 1), (x + 0.6, y + 5), (x, y + 8)], 1.4, 0.6, 13)

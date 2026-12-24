@@ -4529,7 +4529,7 @@ func _mark_exclusive(w: Dictionary) -> bool:
 	if w.get("mark_rim", true) == false:
 		return false   # 放招方自己声明不要外缘描边（萨米藤蔓根形预警：矩形外缘会套在弯曲的根上，fx-declutter 12-03）
 	if float(w.get("dmg", 1.0)) <= 0.0:
-		return false   # 不伤人的预警（萨米寒灾 / 冰柱寒链的安全口缺口线等，dmg 0）不描成危险（fx-declutter 12-03 报）
+		return false   # 不伤人的预警（萨米寒灾 / 无树之部的安全口缺口线等，dmg 0）不描成危险（fx-declutter 12-03 报）
 	if str(w.get("skin", "")).begins_with("mc_"):
 		return false
 	if w.get("saint_beam", false) or IsharTell.owns(w):

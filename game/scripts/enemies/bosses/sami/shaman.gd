@@ -3,15 +3,17 @@
 ## 队长碰到球 → 链断、雪祀冻僵 2.5 秒受伤 ×1.5（二幕两条链：挡一条 1.5 秒、两条 3 秒）；没挡住，跳到的小怪 10 秒移速 ×2（封顶 140，mech_foes）。
 ## 空洞雪祀：场上 2 棵族树，链的最后一跳附近有树就跳树，树腐化 20 秒、每 8 秒刷 3 只躯壳。
 ## 移动：ai ranged 保持 220–300；队长贴近 160 内「踏雪」跳开 280（冷却 4）；空拍主动换位跳 340（每 ≥10 秒一次，落地不甩弹；原每 10 秒 ≥320、落地溅 8 粒雪，§12.4）。寒冷：命中 +30（cold_add）。
-## 招：一幕 A 寒链·弹射 ② / B 风雪·斜飘 ③ / C 霜陷·冰晶 ① / D 冰柱寒链 ④；二幕加 E 寒灾（波动雪带）/ F 踏雪·收屑 ②；空洞加 G 虚无道标 ② 三角，冷却 ×0.9。
+## 招：一幕 A 寒链·弹射 ② / B 风雪·斜飘 ③ / C 枯枝结霜 ① / D 无树之部 ④；二幕加 E 寒灾（波动雪带）/ F 根爪牵行 ②；空洞加 G 虚无道标 ② 三角，冷却 ×0.9。
 ## 持续压力「风向」：场上一直有风，每 12 秒换方向；雪祀自己的弹顺风偏 30 px/秒（B / E 的雪按风向飘）。
 ## 11-28 表现改版（docs/393 §14.5）：主要表现 = 冰链。常驻「风雪幕 / 雪旋」删掉；A 冰链在小怪之间弹跳（跳距按概念图 fm_s1 放大到 240 / 300），每个落点炸一团冰晶；
 ## B 风雪·斜飘删掉；D 改冰链围笼（围着队长收拢）；E 改链扫；F 冰脚印连成冰链再断；G 改四边形道标围笼；各招的弹只剩冰棱余波（现走 _icicles；_chips 已无调用方）。
-## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 齐鸣）；原出招组删
+## 12-03 祭鼓（docs/393 §16.1）：4 拍一小节（1.6 / 1.5 秒一拍），招式结算对齐第 1 拍、每幕 4 招轮换（_plan / _rotation），第 4 拍真空（只放馈赠 / 换位 / <33% 部族应和）；原出招组删
 ## 12-06 v4（docs/393 §17.4）：删「风向」（本作拟，原作无；弹不再顺风漂，寒灾链扫改由本体朝队长方向甩出）；
-## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：齐鸣本体圈 = 大（tier 2），祭鼓甩链（重拍 / 第 2 拍扇）/ 各招余波主体 = 中（tier 1；重拍原为大，用户 12-22 定背景层 ≤1 档；余波 12-22 docs/448 C1 从小档升上来，
+## 弹分三档（水月 danmaku_v2 4.5 / 6 / 9）：部族应和本体圈 = 大（tier 2），祭鼓甩链（重拍 / 第 2 拍扇）/ 各招余波主体 = 中（tier 1；重拍原为大，用户 12-22 定背景层 ≤1 档；余波 12-22 docs/448 C1 从小档升上来，
 ## 判定半径 9 → 10、面积 +23%，画面都是 bR 7 不变），小怪崩出 = 小（tier 0）；
 ## 围笼 / 链扫打中队长加轻震（打击反馈）。
+## 12-24 照原作改（docs/448 §15）：一根绳子贯穿全套——普攻就是把杖头那根挂着骨饰的黑绳甩出去，在几个目标之间跳。画面整个在 themes/sami/mech/shaman_canon.gd，
+## 按预警上的 sc 标记画；身体动作一律脚本点名（_act / _freeze），预警自己不带动身体。招名：冰柱寒链 → 无树之部、霜陷·冰晶 → 枯枝结霜、踏雪·收屑 → 根爪牵行、齐鸣 → 部族应和。
 extends "res://scripts/enemies/bosses/sami/sami_boss.gd"
 
 
@@ -19,7 +21,7 @@ const ICE_SPD := 200.0    # 冰棱（11-30 水月框架，docs/393 §15.4）：�
 const ICE_PCT := 0.06     # 冰棱单发（不吃 pat_x，同利刃刃波）
 const T_S := 0            # 12-06 弹三档（spec/bullets §1，水月 danmaku_v2）：小 4.5 = 小怪崩出
 const T_M := 1            # 中 6 = 祭鼓甩链扇（重拍 / 第 2 拍）/ 各招余波主体（12-22 docs/448 C1，§19 #2：A 落点、C 冰枝、D 链崩、F 链断、G 笼边；原来是小档）
-const T_L := 2            # 大 9 = 齐鸣本体圈（点名招）
+const T_L := 2            # 大 9 = 部族应和本体圈（点名招）
 
 
 func _hol(e: Dictionary) -> bool:
@@ -28,6 +30,11 @@ func _hol(e: Dictionary) -> bool:
 
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	tick(e, dt)
+	e.cdt = 1e9   # 普攻就是绳子，早已长成「寒链」和甩绳：引擎自己的远程计时器顶住，不另外开火（原来一场最多一发冰棱，看不出是它的招）
+	if act_i(e) >= 1 and not e.has("sc_act2"):   # 进二幕：顿一下杖，四周的木桩顶出来，黑雪飘下来
+		e["sc_act2"] = g.t + 0.35
+		if not e.get("demo_hold", false) and float(e.get("break_t", 0.0)) <= 0.0:
+			_act(e, 0.35, "drum", 0.3)
 	e.cd_k = (0.9 if _hol(e) else 1.0) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 11-26 中期加强：出招间隔倍率
 	_tick_cage(e)
 	_tick_sweep(e)
@@ -42,9 +49,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	var frozen: bool = float(e.get("break_t", 0.0)) > 0.0
 	if frozen:
 		e.still_until = g.t + float(e.break_t)   # 12-22 docs/448 B1：冻僵期间站定（sami mech_foes.enemy_spd 读 still_until）
-		BossPose.drop(e, g.t, "beat")   # 抬起的那一拍作废（见 _strike）：杖放下，不空挥（只给画面）
 	# 踏雪：队长贴近 160 内跳开 280（§12.4）；冻僵中不跳（12-22 docs/448 B1：原来近身打冻僵窗口反而会被踏雪跳开）
-	if dist < 160.0 and float(e.get("hop_t", 0.0)) <= g.t and e.get("dash_t", 0.0) <= 0.0 and not frozen:
+	if dist < 160.0 and float(e.get("hop_t", 0.0)) <= g.t and not e.get("kb_self", false) and not frozen:   # 自己正被绳子拽着走 / 正在跳的时候不改道（原来根爪牵行擦过队长身边就被这一跳打断，人没过去）
 		e.hop_t = g.t + 4.0
 		_hop(e, -dir, 280.0)
 	# 12-03 祭鼓（docs/393 §16.1）：主动换位、馈赠挪到小节第 4 拍（空拍），出招结算对齐第 1 拍，都在 _beat 里
@@ -52,47 +58,32 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	_balls(e, dt)
 	_chop(e, dt)
 	_beat(e)
-	_poke(e, dt, dir, dist)
 
 
-## 默认远程普攻改走 shot()（12-22 docs/448 B1）：数据 ai ranged / range 300 / cd 99，原来引擎 enemies.gd ranged 分支每 cd × 0.82 秒在射程内
-## 直接 eai.shoot 一发圆弹（e.dmg × 0.7，命中再 × 0.75；不吃 bul_x / bul_cap、不带 born / no_extend，冻僵中照打；一场 0–1 发）。
-## 现在由脚本接管引擎计时器 cdt（顶住不让引擎开火，首发时刻沿用出生时随机的 cdt），同射程、同节奏发一枚冰棱（中档）；
-## 伤害等值（pct 除掉 pat_x，同冰棱 _ipct；= e.dmg × 0.525），冻僵中不打。
-## 12-22 二次复核 shaman:F3：门槛补齐原引擎（enemies.gd）：晕眩时整段跳过、计时不走（held）；封印 / 锁身预警（wind）/ 蓄力（channel）时不开火、冷却留着；
-## 出手动作 pose 0.0：出手帧对齐当帧出弹，之后播收势（同 twin.gd 历盘）。12-22 三次复核 mid:F1：原 pose 0.4 照抄 eai.shoot 的出手后姿态，
-## 放进萨米 pose()（rel = 离出手还有几秒）变成冰棱先飞出约 134 px、0.4 秒后才抬杖；祭鼓每拍 pose(e, PRE) 与普攻互相覆盖的窗口是 0.2 秒
-func _poke(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
-	if not e.has("poke_t"):
-		e.poke_t = float(e.get("cdt", 0.0))
-	e.cdt = 1e9
-	if float(e.get("stun", 0.0)) > 0.0:
-		return
-	e.poke_t = float(e.poke_t) - dt
-	if float(e.poke_t) > 0.0 or dist >= float(e.get("range", 0.0)) or e.age < 2.0 or float(e.get("break_t", 0.0)) > 0.0 or e.get("coma", false):
-		return
-	if float(e.get("seal_t", 0.0)) > g.t or float(e.get("wind", 0.0)) > 0.0 or float(e.get("channel", 0.0)) > 0.0:
-		return
-	e.poke_t = float(e.cd) * 0.82
-	pose(e, 0.0)
-	Sfx.enemy(g.eai.shot_sfx(e, g.eai.def_of(e)), e.pos.distance_to(g.ppos))
-	var pct: float = 0.525 * base_dmg(e) / 100.0 / maxf(0.1, Bal.v("boss/pat_x_" + str(e.type), 1.0))
-	shot(e, e.pos, dir.angle(), 336.0, T_M, pct, _ice(T_M, {"life": 2.0, "lay": "普攻"}))
+## 招式的动作：rel 秒后出手、出手后撑 hold 秒。这段时间里落拍只出声，不抢身体（_beat 看 act_until）
+func _act(e: Dictionary, rel: float, act: String, hold := 0.0, x := {}) -> void:
+	if hold > 0.0:
+		x = x.merged({"hold": hold})
+	pose(e, rel, act, x)
+	e["act_until"] = maxf(float(e.get("act_until", 0.0)), g.t + rel + hold)
+	e["act_fx"] = float(x.get("fx", 0.0))   # 这一招脸朝哪边（0 = 照平时），杖头跟着换边
 
 
-## ---- 余波冰屑（11-28，docs/393 §14.1）：n 片短程冰屑，沿 ang 两侧 ±spread 散开，飞约 150 就化掉；不瞄队长
-func _chips(e: Dictionary, p: Vector2, ang: float, n: int, spread := 0.6) -> void:
-	for i in n:
-		var u: float = 0.0 if n == 1 else (float(i) / float(n - 1) * 2.0 - 1.0)
-		shot(e, p, ang + u * spread, 150.0, T_S, _ipct(e), _ice(T_S, {"life": 1.0}))
+## 冻僵：正要做的动作全作废，从脚往上冻住，快解冻时挣开
+func _freeze(e: Dictionary, t: float) -> void:
+	g.combat.start_break(e, t)
+	e["pose_q"] = []
+	e["act_until"] = 0.0
+	e.erase("sc_pre")
+	pose(e, 0.12, "frozen", {"hold": maxf(0.1, t - 0.6)})
 
 
-## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 / 冰屑 → 菱形长弹、弹头朝飞行方向（小 / 中档 bR 7、大档 8.5；木裂冰弹只有中档 ICE bR 7 / 大档 ICE_L 8.5，
+## 12-22 docs/393 §19 #1（docs/448 §3）：雪祀的弹全是冰棱 → 尖头长弹（12-24 起用冰凌形，原来是菱形，读不出是冰棱）、弹头朝飞行方向（小 / 中档 bR 7、大档 8.5；木裂冰弹只有中档 ICE bR 7 / 大档 ICE_L 8.5，
 ## 雪祀多一个小档、也画 bR 7，补充更正：原写「同木裂」）。
 ## 只改画面（boss_bullet_draw._kind），判定半径仍按档
 func _ice(tier: int, o: Dictionary) -> Dictionary:
 	var d: Dictionary = o.duplicate()
-	d["bshape"] = "diamond"
+	d["bshape"] = "icicle"
 	d["bR"] = 8.5 if tier >= T_L else 7.0
 	return d
 
@@ -104,7 +95,7 @@ func _ipct(e: Dictionary) -> float:
 
 ## ---- 招式余波（docs/448 §8.4，协调人 12-22；缺省关，见 sami_boss.spill）。冰块只崩一小段就停；雪在原地慢飘、左右摆，不外冲。
 ## 只跟重拍上的招，最晚重拍后 3.4 秒散光，第 4 拍（空拍，重拍后 4.8 秒）里没有
-const SNOW := {"bshape": "orb", "bR": 6.0}
+const SNOW := {"bshape": "snow", "bR": 6.0}
 const SNOW_K := 18.0   # 一片雪 n 颗，半径 18·√n；相邻约 34，弹画出来约 30
 
 
@@ -225,18 +216,18 @@ func _crystal_spill(e: Dictionary, p: Vector2, a0: float) -> void:
 	var o0: float = 0.25 if float(far[0]) >= float(far[1]) else 0.75
 	for k in 3:
 		var a: float = spill_aside(p, a0 + TAU * (float(k) + o0) / 3.0 + g.rng_enemy.randf_range(-0.12, 0.12))
-		_ice_bits(e, "霜陷·冰晶", p + Vector2.from_angle(a) * 78.0, a, n1 / 3 + (1 if k < n1 % 3 else 0), T_L, 2.2, 185.0)
-		later(e, 0.6, func(): _snow(e, "霜陷·冰晶", p + Vector2.from_angle(a) * 118.0, a, n2 / 3 + (1 if k < n2 % 3 else 0), 2.2))
+		_ice_bits(e, "枯枝结霜", p + Vector2.from_angle(a) * 78.0, a, n1 / 3 + (1 if k < n1 % 3 else 0), T_L, 2.2, 185.0)
+		later(e, 0.6, func(): _snow(e, "枯枝结霜", p + Vector2.from_angle(a) * 118.0, a, n2 / 3 + (1 if k < n2 % 3 else 0), 2.2))
 
 
-## 冰柱寒链：四段好链崩开，每段几块大冰往外崩，0.6 秒后链子收过的那片地落雪；两段断口是出口，不出。mid = 这一段的中点方向，r = 收到底的半径，k = 四段好链里的第几段
+## 无树之部：四段好链崩开，每段几块大冰往外崩，0.6 秒后链子收过的那片地落雪；两段断口是出口，不出。mid = 这一段的中点方向，r = 收到底的半径，k = 四段好链里的第几段
 func _cage_spill(e: Dictionary, c: Vector2, mid: float, r: float, k: int) -> void:
 	if not spill_on(e):
 		return
 	var n1: int = spill_n(e, 12)
 	var n2: int = spill_n(e, 24)
-	_ice_bits(e, "冰柱寒链", c + Vector2.from_angle(mid) * (r + 40.0), mid + 0.17, n1 / 4 + (1 if k < n1 % 4 else 0), T_L, 2.2, 185.0)   # 0.17：和原有那 3 枚冰棱（中点 ±0.35）错开
-	later(e, 0.6, func(): _snow(e, "冰柱寒链", c + Vector2.from_angle(mid) * 200.0, mid, n2 / 4 + (1 if k < n2 % 4 else 0), 2.0))
+	_ice_bits(e, "无树之部", c + Vector2.from_angle(mid) * (r + 40.0), mid + 0.17, n1 / 4 + (1 if k < n1 % 4 else 0), T_L, 2.2, 185.0)   # 0.17：和原有那 3 枚冰棱（中点 ±0.35）错开
+	later(e, 0.6, func(): _snow(e, "无树之部", c + Vector2.from_angle(mid) * 200.0, mid, n2 / 4 + (1 if k < n2 % 4 else 0), 2.0))
 
 
 ## ---- 冰棱（11-30 水月框架，docs/393 §15.4）：从 c 处沿 ang ±half 排出 n 枚冰棱，hold 0.25 秒显形后以 200 px/秒飞到 reach；
@@ -257,16 +248,16 @@ func _icicles(e: Dictionary, c: Vector2, ang: float, half: float, n: int, r0: fl
 		shot(e, c + Vector2.from_angle(a) * r0, a, ICE_SPD, tier, _ipct(e), _ice(tier, o))
 
 
-## ---- 祭鼓（12-03 节奏卡，docs/393 §16.1；11-30 角色：祭司 = 固定节拍像打鼓、逐段加密、末段齐鸣）。
+## ---- 祭鼓（12-03 节奏卡，docs/393 §16.1；11-30 角色：祭司 = 固定节拍像打鼓、逐段加密、末段部族应和）。
 ## 鼓点固定：陷落 1.6 秒 / 空洞 1.5 秒一拍，一幕二幕都不变速；4 拍一小节（6.4 / 6.0 秒），网格从 bar0 起算、不漂：
 ##   第 1 拍「重拍」：本小节的招式结算落在这一拍（出招时刻 = 重拍 − 该招预警时长，见 LEAD），每小节最多 1 招；没招就甩链 A；
 ##   第 2 拍「甩链 A」：雪祀朝队长甩扇形冰棱（按剩余生命 7 / 9 / 11 枚；招式在场时减半）；
 ##   第 3 拍「抽链 B」：冰链抽中最近 2 / 3 / 4 只小怪，每只崩 3 枚冰棱朝队长；没小怪改回 A；
-##   第 4 拍「空拍」：压力层全停，只放馈赠球（偶数小节）和主动换位跳；生命 <33% 时奇数小节的空拍改「齐鸣」
+##   第 4 拍「空拍」：压力层全停，只放馈赠球（偶数小节）和主动换位跳；生命 <33% 时奇数小节的空拍改「部族应和」
 ##   （本体一圈 12 枚 + 520 内最多 6 只小怪各一圈 6 枚，冰链同时连上所有小怪）。
 ## 每拍一记鼓声（重拍 shaman_drum_hi，其余 shaman_drum，空拍更轻）+ 本体击鼓动作（pose：拍前 0.2 秒抬杖、拍上落下）；
 ## e.drum = {t 落拍时刻, k 拍位 0–3, bar 小节号, heavy 是否重拍} 给画面会话做本体击鼓 / 挥杖，不用地面圆环。
-const PRE := 0.2   # 抬杖提前量：拍前 0.2 秒 pose，落杖 = 鼓声 = 拍点
+const PRE := 0.35   # 抬杖提前量：拍前 0.35 秒 pose，落杖 = 鼓声 = 拍点（12-24：0.2 太短，看不出抬手）
 
 
 func _bt(e: Dictionary) -> float:
@@ -275,7 +266,7 @@ func _bt(e: Dictionary) -> float:
 
 ## 各招「出招 → 第一下结算」的时长（结算对齐重拍）；E 链扫两道分在相邻两个小节的重拍上，占 2 小节
 func _lead(nm: String) -> float:
-	return {"寒链·弹射": 1.05, "霜陷·冰晶": 0.9, "冰柱寒链": 2.1, "寒灾": 1.0 + SWEEP_LEN * 0.5 / SWEEP_SPD, "踏雪·收屑": 0.8, "虚无道标": 0.9}.get(nm, 1.0)
+	return {"寒链·弹射": 1.05, "枯枝结霜": 0.9, "无树之部": 2.1, "寒灾": 1.0 + SWEEP_LEN * 0.5 / SWEEP_SPD, "根爪牵行": 0.8, "虚无道标": 0.9}.get(nm, 1.0)
 
 
 func _bars(nm: String) -> int:
@@ -299,9 +290,11 @@ func _beat(e: Dictionary) -> void:
 	if pos == 0:
 		_plan(e, bar + 1)   # 下一小节的招：出招时刻 = 下一个重拍 − 预警时长（≥ 3 拍之后，够排）
 	if e.get("coma", false) or float(e.get("break_t", 0.0)) > 0.0:
-		return   # 冻僵（馈赠反噬 / 砍树都走 start_break 写 break_t）：网格照走，这几拍不敲（12-22 docs/448 B1：原来只看 coma，雪祀从不置 coma，冻僵时照敲）
-	pose(e, PRE, "", {"beat": true})
-	e["drum"] = {"t": at, "k": pos, "bar": bar, "heavy": pos == 0}
+		return   # 冻僵（馈赠反噬 / 净树都走 start_break 写 break_t）：网格照走，这几拍不敲（12-22 docs/448 B1：原来只看 coma，雪祀从不置 coma，冻僵时照敲）
+	var held: bool = at < float(e.get("act_until", 0.0))   # 手上正做着别的招：这一拍只听见响
+	if not held:
+		pose(e, PRE, "drum")
+	e["drum"] = {"t": at, "k": pos, "bar": bar, "heavy": pos == 0, "mute": held}
 	later(e, PRE, func(): _strike(e, pos, bar))
 
 
@@ -315,17 +308,21 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 		Sfx.play("shaman_drum_hi", -2.0, 1.0, 0.02)
 		if not e.mv_bars.has(bar):   # 本小节没招结算：重拍上甩链 A
 			_icicles(e, e.pos, a, deg_to_rad(25.0), cnt_k(e, [7, 9, 11][seg]), 30.0, 520.0, [], T_M, "祭鼓")   # 没招时的压力层：中档（用户 12-22 定背景层 ≤1 档，原大档）
+			_swing(e, a)
 		return
 	if pos == 3:
 		Sfx.play("shaman_drum", -10.0, 0.9, 0.03)
 		_rest(e, seg, bar)
 		return
 	Sfx.play("shaman_drum", -6.0, 1.0, 0.04)
-	var moving: bool = g.t < float(e.get("mv_until", 0.0))
+	var moving: bool = g.t < float(e.get("cast_until", 0.0))
 	var ms: Array = _relay(e)
+	if pos == 2 and seg == 2 and bar % 2 == 1 and not e.get("demo_hold", false):   # 下一拍就是部族应和：提前 0.9 秒举杖，要响应的小怪先亮起来
+		later(e, _bt(e) - CHORUS_PRE, func(): _chorus_pre(e))
 	if pos == 1 or ms.is_empty():
 		var na: int = cnt_k(e, 13)   # 12-22 D1 × boss/<种类>_cnt；12-03 协调人补当量：第 2 拍扇形冰棱 7 / 9 / 11 → 13（中档 tier 1；招式在场时仍减半）
 		_icicles(e, e.pos, a, deg_to_rad(25.0), (na + 1) / 2 if moving else na, 30.0, 520.0, [], T_M, "祭鼓")
+		_swing(e, a)
 		return
 	var path2: Array = [e.pos]
 	for m in ms.slice(0, cnt_k(e, [2, 3, 4][seg], "relay")):   # 12-22 D1：只数 × boss/<种类>_relay
@@ -334,15 +331,21 @@ func _strike(e: Dictionary, pos: int, bar: int) -> void:
 		_icicles(e, mp2, (g.ppos - mp2).angle(), deg_to_rad(12.0), cnt_k(e, 5), 16.0, 420.0, [], T_S, "祭鼓")   # 12-03 协调人补当量：每只崩 3 → 5 枚，收成一束（±12°）朝队长一侧，不成圈
 	if not e.has("links"):
 		e["links"] = []
-	e.links.append({"path": path2, "until": g.t + 0.5, "t0": g.t})
+	e.links.append({"path": path2, "until": g.t + 0.62, "t0": g.t, "k": "relay"})
 
 
-## 12-22 docs/448 D1：冻僵秒数倍率（馈赠反噬 2.5 / 1.5 / 3.0、砍树 2.0 都乘；缺省 1）
+## 甩绳：冰棱是绳子从一侧抡到另一侧甩出来的，左右轮着来（只给画面）
+func _swing(e: Dictionary, a: float) -> void:
+	var o = e.get("swing")
+	e["swing"] = {"t0": g.t, "a": a, "half": deg_to_rad(25.0), "dir": -float(o.dir) if o is Dictionary else 1.0}
+
+
+## 12-22 docs/448 D1：冻僵秒数倍率（馈赠反噬 2.5 / 1.5 / 3.0、净树 2.0 都乘；缺省 1）
 func _frz_k(e: Dictionary) -> float:
 	return Bal.v("boss/" + str(e.type) + "_freeze_k", 1.0)
 
 
-## 抽链 / 齐鸣用的小怪：离队长 ≥120、离雪祀 <520，按离队长近排
+## 抽链 / 部族应和用的小怪：离队长 ≥120、离雪祀 <520，按离队长近排
 func _relay(e: Dictionary) -> Array:
 	var ms: Array = []
 	for m in g.enemies:
@@ -352,25 +355,37 @@ func _relay(e: Dictionary) -> Array:
 	return ms
 
 
-## 空拍：压力层停；<33% 奇数小节齐鸣；偶数小节放馈赠球；换位跳（每 ≥10 秒一次，落地不再甩冰棱）
+## 空拍：压力层停；<33% 奇数小节部族应和；偶数小节放馈赠球；换位跳（每 ≥10 秒一次，落地不再甩冰棱）
 func _rest(e: Dictionary, seg: int, bar: int) -> void:
 	if e.get("demo_hold", false):
-		return   # 演示（tests/sami_fx_demo --ai）逐招强制出招：空拍的齐鸣 / 馈赠 / 换位跳都不自己放（齐鸣另作一招演，12-22 docs/448 A2）
+		return   # 演示（tests/sami_fx_demo --ai）逐招强制出招：空拍的部族应和 / 馈赠 / 换位跳都不自己放（部族应和另作一招演，12-22 docs/448 A2）
 	if seg == 2 and bar % 2 == 1:
 		_chorus(e)
 		return
 	if bar % 2 == 0 and e.get("ready_now", true) and e.get("balls", []).is_empty():
 		_gift(e)
 		return
-	if g.t >= float(e.get("relo_t", 0.0)) and g.t >= float(e.get("mv_until", 0.0)) and float(e.get("break_t", 0.0)) <= 0.0:
+	if g.t >= float(e.get("relo_t", 0.0)) and g.t >= float(e.get("cast_until", 0.0)) and float(e.get("break_t", 0.0)) <= 0.0:
 		e.relo_t = g.t + 10.0
 		var dir: Vector2 = (g.ppos - e.pos).normalized()
 		_hop(e, dir.orthogonal() * (1.0 if bar % 4 < 2 else -1.0), 340.0)
 
 
-## 齐鸣（<33% 奇数小节的空拍）：本体一圈 12 枚大弹 + 520 内最多 6 只小怪各一圈 6 枚，冰链同时连上所有小怪
+## 部族应和（<33% 奇数小节的空拍）：本体一圈 12 枚大弹 + 520 内最多 6 只小怪各一圈 6 枚，冰链同时连上所有小怪
+const CHORUS_PRE := 0.9
+
+
+func _chorus_pre(e: Dictionary) -> void:
+	if float(e.get("break_t", 0.0)) > 0.0:
+		return
+	_act(e, CHORUS_PRE, "cast", 0.5)
+	e["sc_pre"] = {"t": g.t + CHORUS_PRE, "ms": _relay(e).slice(0, cnt_k(e, 6, "relay"))}
+
+
 func _chorus(e: Dictionary) -> void:
-	e.move_name = "齐鸣"
+	var dr: Dictionary = e.get("drum", {"t": g.t, "k": 3, "bar": 0, "heavy": false})
+	e["drum"] = dr.merged({"big": true, "mute": false}, true)   # 这一下砸得和重拍一样狠
+	e.move_name = "部族应和"
 	e.move_t = g.t
 	_icicles(e, e.pos, (g.ppos - e.pos).angle() + PI / 12.0, PI, cnt_k(e, 12), 30.0, 460.0, [], T_L)   # 12-22 D1：颗数 / 只数接 boss/<种类>_cnt / _relay
 	var path: Array = [e.pos]
@@ -380,7 +395,7 @@ func _chorus(e: Dictionary) -> void:
 		_icicles(e, mp, (g.ppos - mp).angle() + PI / 6.0, PI, cnt_k(e, 6), 16.0, 360.0)
 	if not e.has("links"):
 		e["links"] = []
-	e.links.append({"path": path, "until": g.t + 0.6, "t0": g.t})
+	e.links.append({"path": path, "until": g.t + 0.72, "t0": g.t, "k": "chorus"})
 
 
 ## 排第 bar 小节的招：按本幕轮换表挑下一个冷却好的，出招时刻倒推到该小节重拍 − 预警时长
@@ -425,12 +440,12 @@ func _cast(e: Dictionary, m: Array, bar: int) -> void:
 	_cd(e, str(m[0]), float(m[1]) * float(e.get("cd_k", 1.0)))
 	note_cast(e, str(m[0]))   # 量具记账（雪祀按祭鼓出招，不走 cast）
 	e.busy_t = g.t + busy
-	e.mv_until = g.t + busy
+	e["cast_until"] = g.t + busy   # 不叫 mv_until：那是引擎记「正在走路」的，会把还举着的动作切掉
 
 
-## 本幕招式轮换（每幕 4 招；个性招 = 馈赠 + 齐鸣，在空拍上，不进轮换）
+## 本幕招式轮换（每幕 4 招；个性招 = 馈赠 + 部族应和，在空拍上，不进轮换）
 func _rotation(e: Dictionary) -> Array:
-	# 12-03 招式类型表（docs/393 §16.7）：空洞招牌「腐树 + 砍树」——一幕 A / D / C / 腐树，二幕 E / A / G 道标 / 腐树；陷落不变
+	# 12-03 招式类型表（docs/393 §16.7）：空洞招牌「腐树 + 净树」——一幕 A / D / C / 腐树，二幕 E / A / G 道标 / 腐树；陷落不变
 	if _hol(e):
 		if act_i(e) < 1:
 			return [_a(), _d(), _c(), _r()]
@@ -445,6 +460,8 @@ func _hop(e: Dictionary, d: Vector2, ln: float) -> void:
 	e.kb = d.normalized() * sqrt(1800.0 * ln)
 	e.kb_self = true
 	e.dash_decel = 900.0
+	if g.t >= float(e.get("act_until", 0.0)):
+		_act(e, 0.0, "hop", 0.4, {"fx": signf(d.x) if absf(d.x) > 1.0 else 1.0})
 
 
 ## ---- 招式表 [名, 冷却, 最近, 最远, 函数]
@@ -453,11 +470,11 @@ func _a() -> Array:
 
 
 func _c() -> Array:
-	return ["霜陷·冰晶", 8.0, 0.0, 9999.0, _c_crystal]
+	return ["枯枝结霜", 8.0, 0.0, 9999.0, _c_crystal]
 
 
 func _d() -> Array:
-	return ["冰柱寒链", 8.0, 0.0, 9999.0, _d_hex]
+	return ["无树之部", 8.0, 0.0, 9999.0, _d_hex]
 
 
 func _e() -> Array:
@@ -465,7 +482,7 @@ func _e() -> Array:
 
 
 func _f() -> Array:
-	return ["踏雪·收屑", 9.0, 0.0, 700.0, _f_hop]
+	return ["根爪牵行", 9.0, 0.0, 700.0, _f_hop]
 
 
 func _g() -> Array:
@@ -491,7 +508,6 @@ func all_moves(e: Dictionary) -> Array:
 ## 12-03 起两只都每跳 ×0.85；原写空洞每跳 ×0.9），炸开处甩一圈 5 枚冰棱（11-30；原写崩 2 片冰屑）。没有小怪就直接一跳打队长。
 ## 链本身是空中的弧（只画），伤人的是每个落点的冰晶；离小怪远就安全
 func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 0.3)   # 本体动作（11-30，docs/393 §15.4）：抬杖 0.3 → 冰链射出
 	var hop: float = 300.0 if _hol(e) else 240.0
 	var jumps: int = 4 if _hol(e) else 3
 	var cur: Vector2 = e.pos
@@ -517,6 +533,8 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		used[best.id] = true
 		cur = best.pos
 		path.append(cur)
+	var way: float = (path[1] as Vector2).x - e.pos.x if path.size() > 1 else g.ppos.x - e.pos.x
+	_act(e, 0.5, "whip", 0.25, {"fx": 1.0 if way >= 0.0 else -1.0})   # 抡一圈把绳甩出去（原作普攻）：根爪 0.5 秒时抓住第一个
 	var n: int = path.size()   # 小怪落点数 = n - 1，再加一个队长落点
 	var sn := {"ice": spill_n(e, 18), "left": spill_n(e, 24), "segs": n}   # 余波：整条链子崩的冰、抖下的雪
 	# 画面：链一节节拱到每只小怪、最后到队长落点。12-22 二次复核 shaman:F5：最后一节画到实际的队长落点圈（先按出手时的队长位置占位，
@@ -532,14 +550,14 @@ func _a_chain(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			var q: Vector2 = _chain_aside(e, g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 90.0), path) if last else p
 			if last:
 				full[full.size() - 1] = q
-			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "mv": "寒链·弹射"})
+			var w := w_circle(e, q, 85.0, 1.05, pct, "寒链·弹射" if i == 1 else "", {"lock": i == 1, "mv": "寒链·弹射", "sc": "chain", "last": last})
 			w.cb = func(ww):
 				_icicles(e, ww.pos, (ww.pos - e.pos).angle(), PI, 5, 30.0, 280.0, [], T_M)   # 11-30：每个落点冰晶炸开甩一圈 5 枚冰棱
 				if spill_x(e) > 0.0:
 					_chain_spill(e, full[i - 1], ww.pos, sn))
 	if not e.has("links"):
 		e["links"] = []
-	e.links.append({"path": full, "until": g.t + 0.3 * n + 0.9, "t0": g.t})
+	e.links.append({"path": full, "until": g.t + 0.3 * n + 0.9, "t0": g.t, "k": "bolt"})
 	return 0.3 * n + 0.5
 
 
@@ -584,15 +602,16 @@ func _chain_aside(e: Dictionary, q: Vector2, path: Array) -> Vector2:
 	return q
 
 
-## ---- C 霜陷·冰晶（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70；393 宽 16 = 半宽 8，代码 wid 16 是半宽：wid 和画面是设计的 2 倍，判定带（wid + 12 队长半径）28 对 20 约 1.4 倍，docs/448 §4 第 5 条）0.6 秒长满
+## ---- C 枯枝结霜（①）：队长预判位置落圈 r 45（0.9 / 0.64），落地后长出六角冰晶：6 根冰枝（长 70；393 宽 16 = 半宽 8，代码 wid 16 是半宽：wid 和画面是设计的 2 倍，判定带（wid + 12 队长半径）28 对 20 约 1.4 倍，docs/448 §4 第 5 条）0.6 秒长满
 func _c_crystal(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 0.9)   # 本体动作（11-30，docs/393 §15.4）：杖尖指地 0.9 → 落点结晶
+	_act(e, 0.9, "cast", 0.6)   # 举杖压着，往下一指
 	var p: Vector2 = g.combat.arena_clamp(g.ppos + g.pvel.limit_length(float(g.speed) * 1.5) * 0.3, 60.0)
-	var w := w_circle(e, p, 45.0, 0.9, 0.20, "霜陷·冰晶")
+	var w := w_circle(e, p, 45.0, 0.9, 0.20, "枯枝结霜", {"sc": "frost"})
 	w.cb = func(_ww):
 		var a0: float = g.t
+		var lanes: Array = range(6).map(func(k): return [a0 + TAU * float(k) / 6.0, 70.0])
 		for k in 6:
-			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p, "mv": "霜陷·冰晶"})
+			w_line(e, a0 + TAU * k / 6.0, 70.0, 16.0, 0.6, 0.06, "", {"lock": false, "pos": p, "mv": "枯枝结霜", "sc": "boughs" if k == 0 else "part", "lanes": lanes})   # 六根枯枝的外形由头一条一起画
 		later(e, 0.6, func():
 			for k in 6:
 				_icicles(e, p + Vector2.from_angle(a0 + TAU * k / 6.0) * 70.0, a0 + TAU * k / 6.0, 0.0, 1, 0.0, 360.0, [], T_M)   # 11-30：6 根冰枝末端各射出 1 枚冰棱
@@ -608,13 +627,13 @@ const CAGE_R1 := 120.0
 
 
 func _d_hex(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 0.9)   # 本体动作（11-30，docs/393 §15.4）：杖插地 0.9 → 冰柱立起、开始收
+	_act(e, 0.9, "cast", 0.9)   # 举杖 0.9 → 往下一压，六根木桩拉着绳往里收，一直压到快收完
 	var c: Vector2 = g.ppos
 	var a0: float = (c - e.pos).angle()
 	var gaps: Array = [a0, a0 + TAU / 3.0]   # 断口方向（段中点）：背对雪祀那段 + 偏 120°
-	w_circle(e, c, CAGE_R0, 0.9, 0.0, "冰柱寒链", {"lock": true})
+	w_circle(e, c, CAGE_R0, 0.9, 0.0, "无树之部", {"lock": true, "sc": "cage"})
 	for ga in gaps:
-		w_line(e, float(ga), CAGE_R0 + 40.0, 30.0, 0.9, 0.0, "", {"lock": false, "pos": c, "mv": "冰柱寒链"})
+		w_line(e, float(ga), CAGE_R0 + 40.0, 30.0, 0.9, 0.0, "", {"lock": false, "pos": c, "mv": "无树之部", "sc": "exit"})
 	e["cage"] = {"c": c, "t0": g.t + 0.9, "a0": a0 - PI / 6.0, "gaps": gaps, "hit": false}
 	return 2.3
 
@@ -636,7 +655,7 @@ func _tick_cage(e: Dictionary) -> void:
 				in_gap = true
 		if not in_gap:
 			cg.hit = true
-			if hit_now(e, g.ppos, 1.0, 0.12, {"mv": "冰柱寒链"}) and g.ult != null:
+			if hit_now(e, g.ppos, 1.0, 0.12, {"mv": "无树之部"}) and g.ult != null:
 				g.ult.shake(2.0, 0.12)   # 打击反馈：链抽中轻震（只动镜头）
 	if g.t - float(cg.t0) >= 1.2:
 		var sk := 0
@@ -659,7 +678,6 @@ func _tick_cage(e: Dictionary) -> void:
 ## 原间隔 1.2 秒），两道断口相距 100–180；每道预警 1.0 秒、链扫 2.8 秒，整招占用 4 拍 + 3.8 = 10.2 / 9.8 秒（原写 5.0 秒）。
 ## 扫速超过步行（180 = 150 × squad/leader_speed_mult 1.2），只能靠断口躲：断口离队长最远约 100，预警 1.0 + 链走到队长 1.4 秒 = 2.4 秒够走到；扫到 10%，每道一次
 func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 1.0)   # 本体动作（11-30，docs/393 §15.4）：举杖 1.0 → 链扫开始
 	var wv: Vector2 = (g.ppos - e.pos).normalized()   # 12-06 v4：删风向，链从雪祀这一侧朝队长扫过去（本体甩出）
 	if wv == Vector2.ZERO:
 		wv = Vector2.RIGHT
@@ -677,7 +695,8 @@ func _e_bands(e: Dictionary, _dir: Vector2, _d: float) -> float:
 					wv = w1
 					nrm = wv.orthogonal()
 			var p0: Vector2 = cc - wv * SWEEP_LEN * 0.5
-			w_line(e, wv.angle(), SWEEP_LEN, 70.0, 1.0, 0.0, "寒灾" if k == 0 else "", {"lock": k == 0, "pos": p0 + nrm * gap_off, "mv": "寒灾"})
+			w_line(e, wv.angle(), SWEEP_LEN, 70.0, 1.0, 0.0, "寒灾" if k == 0 else "", {"lock": k == 0, "pos": p0 + nrm * gap_off, "mv": "寒灾", "sc": "gale"})
+			_act(e, 1.0, "cast", 0.9)   # 两道都是它压杖放出来的
 			e.sweeps.append({"p0": p0, "w": wv, "n": nrm, "gap": gap_off, "t0": g.t + 1.0, "hit": false}))
 	return 4.0 * _bt(e) + 3.8
 
@@ -713,32 +732,28 @@ func _tick_sweep(e: Dictionary) -> void:
 	e.sweeps = keep
 
 
-## ---- F 踏雪·收屑（二幕 ②）：沿一条穿过队长身边的直线跳 420（393 半宽 30，代码 wid 60；方向偏队长 0.25 rad，队长站着不动、离雪祀 ≲290 也会被扫到，
+## ---- F 根爪牵行（二幕 ②）：沿一条穿过队长身边的直线跳 420（393 半宽 30，代码 wid 60；方向偏队长 0.25 rad，队长站着不动、离雪祀 ≲290 也会被扫到，
 ## 按 393 半宽约 ≲170；docs/448 §4 第 5 条）（0.8 / 0.6），留 6 个冰脚印；
 ## 11-28：脚印连成冰链（0.6 秒）再崩断，不再飞回冰屑弹
 func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
-	pose(e, 0.8)   # 本体动作（11-30，docs/393 §15.4）：蹲身 0.8 → 跳出
 	var a: float = dir.rotated(0.25).angle()
+	_act(e, 0.8, "pull", 0.4, {"fx": 1.0 if cos(a) >= 0.0 else -1.0})   # 根爪抓地拽紧 0.8 → 整个人被绳子拉过去
 	var from: Vector2 = e.pos
-	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "踏雪·收屑", {"shake": 2.5})   # 结算轻震（docs/429 第 6 项 C2）
+	var w := w_stab(e, a, 420.0, 60.0, 0.8, 0.16, "根爪牵行", {"shake": 2.5, "sc": "pull"})   # 结算轻震（docs/429 第 6 项 C2）
 	w.cb = func(ww):
 		var dv: Vector2 = Vector2.from_angle(float(ww.ang))
 		var land: Vector2 = from + dv * (float(ww.len) - float(e.r))
-		var prints: Array = []
-		for k in 6:
-			prints.append(from + dv * (60.0 * k + 30.0) + dv.orthogonal() * (14.0 if k % 2 == 0 else -14.0))
-		e["prints"] = {"pts": prints, "until": g.t + 1.2}
 		if spill_x(e) > 0.0:   # 余波：起跳的地方往后踢起一把雪
-			_snow(e, "踏雪·收屑", from - dv * 60.0, dv.angle() + PI, spill_n(e, 10), 2.2)
+			_snow(e, "根爪牵行", from - dv * 60.0, dv.angle() + PI, spill_n(e, 10), 2.2)
 		# 11-28 改连链：6 个冰脚印连成一条冰链（393 半宽 14，代码 wid 28，docs/448 §4 第 5 条；0.6 / 0.6），亮完从两头往中间崩断（中点迸 2 片冰屑）；不再飞回冰屑弹
-		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from, "mv": "踏雪·收屑"})
+		var w2 := w_line(e, dv.angle(), from.distance_to(land), 28.0, 0.6, 0.10, "", {"lock": true, "pos": from, "mv": "根爪牵行", "sc": "rope"})
 		w2.cb = func(_ww):
 			for kk in 4:   # 11-30：冰链崩断，沿链 4 处向两侧各甩 1 枚冰棱
 				var q: Vector2 = from.lerp(land, 0.2 + 0.2 * kk)
 				_icicles(e, q, dv.angle() + PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
 				_icicles(e, q, dv.angle() - PI * 0.5, 0.0, 1, 0.0, 300.0, [], T_M)
 			if spill_x(e) > 0.0:
-				_snow_along(e, "踏雪·收屑", from, land, spill_n(e, 28), 34.0)
+				_snow_along(e, "根爪牵行", from, land, spill_n(e, 28), 34.0)
 	return 1.8
 
 
@@ -746,7 +761,7 @@ func _f_hop(e: Dictionary, dir: Vector2, _d: float) -> float:
 ## 四条边按顺时针每 0.6 秒亮一条结算（0.9 + 0.6k 秒，12-03 §16.7 从 0.5 拉开；代码 wid 16 是半宽，393 写「链宽 16」：wid 和画面是设计的 2 倍，判定带（wid + 12）28 对 20 约 1.4 倍，
 ## docs/448 §4 第 5 条），往还没亮的那条边外走；每条边结算朝笼内甩 3 枚冰棱（11-30；原写最后一条迸 2 片冰屑）
 func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	pose(e, 0.4)   # 本体动作（11-30，docs/393 §15.4）：抛道标 0.4
+	_act(e, 0.4, "cast", 1.0)   # 举杖一压，四根道标顶出来
 	var c: Vector2 = g.ppos
 	var a0: float = (e.pos - c).angle() + PI / 4.0
 	var vs: Array = []
@@ -757,7 +772,7 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var p: Vector2 = vs[k]
 		var q: Vector2 = vs[(k + 1) % 4]
 		# 12-03 §16.7：读法从「找缺口」改「卡时机」——四条边顺序结算拉开到每 0.6 秒一条，跨过已结算的那条边出去；带 seq 给画面标顺序号
-		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1, "mv": "虚无道标"})
+		var w := w_line(e, (q - p).angle(), p.distance_to(q), 16.0, 0.9 + 0.6 * k, 0.14, "虚无道标" if k == 0 else "", {"lock": k == 0, "pos": p, "seq": k + 1, "mv": "虚无道标", "sc": "edge"})
 		w.cb = func(_ww): _icicles(e, p.lerp(q, 0.5), (c - p.lerp(q, 0.5)).angle(), 0.5, 3, 0.0, 300.0, [], T_M)   # 11-30：每条边结算朝笼内甩 3 枚冰棱
 	return 2.9
 
@@ -765,7 +780,7 @@ func _g_beacon(e: Dictionary, _dir: Vector2, _d: float) -> float:
 ## ---- 腐树（空洞，12-03 招式类型表 §16.7：可破坏物 + 打掉；关卡「夺树者」：它引来躯壳，要把萨米的族树尽数腐化）：
 ## 雪祀抬杖 0.4 秒，朝离队长最近的一棵完好族树甩出一颗腐化球（同馈赠球：沿链 260 px/秒，队长身体 / 冲刺可拦下，拦下同馈赠——冻僵 2.5 秒受伤 ×1.5）；
 ## 球到树 → 树腐化 20 秒、每 8 秒刷 3 只躯壳（原有逻辑）。腐化中的树可以砍：队长站在树 70 内累计 3 秒（e.trees[i].chop 0–3，给画面画进度），
-## 砍倒 → 腐化结束、树倒 15 秒（这期间不能再被腐化），雪祀冻僵 2 秒。「站着砍」是本作拟（树不是敌人实体，没有生命条）
+## 站够 → 腐化剥落、树活过来（12-24：原来画成把树砍倒，可族树是要守的，不是要砍的；数值没动），15 秒内不会再被腐化，雪祀冻僵 2 秒。「站着净树」是本作拟（树不是敌人实体，没有生命条）
 const CHOP_R := 70.0
 const CHOP_T := 3.0
 
@@ -782,7 +797,7 @@ func _r_rot(e: Dictionary, _dir: Vector2, _d: float) -> float:
 			best = t
 	if best == null:
 		return -1.0
-	pose(e, 0.4)
+	_act(e, 0.4, "cast", 0.3)
 	if not e.has("balls") or (e.balls as Array).is_empty():
 		e["balls"] = []
 		e["gift_hit"] = 0
@@ -803,8 +818,7 @@ func _chop(e: Dictionary, dt: float) -> void:
 				t.chop = 0.0
 				t.rot = g.t
 				t["fell"] = g.t + 15.0
-				g.combat.start_break(e, 2.0 * _frz_k(e))   # 砍树冻僵 2 秒 × boss/<种类>_freeze_k（12-22 D1）
-				g.fx.append({"kind": "ring", "pos": t.pos, "r": 40.0, "life": 0.5, "max": 0.5, "col": Color(0.5, 0.85, 0.5)})
+				_freeze(e, 2.0 * _frz_k(e))   # 净树冻僵 2 秒 × boss/<种类>_freeze_k（12-22 D1）
 
 
 ## ---- 馈赠：链路 = 雪祀 → 最近的小怪（每跳 ≤ hop），球沿链跳；二幕两条（左右各一）
@@ -848,6 +862,7 @@ func _gift(e: Dictionary) -> void:
 			continue
 		e.balls.append({"path": path, "tgts": tgts, "tree": tree, "seg": 0, "p": e.pos, "t0": g.t + 0.8, "dead": false})
 	if not e.balls.is_empty():
+		_act(e, 0.8, "cast", 0.3)
 		e.move_name = "反自然馈赠"
 		e.move_t = g.t
 
@@ -878,12 +893,12 @@ func _balls(e: Dictionary, dt: float) -> void:
 		# 队长身体（或冲刺）挡下
 		if g.ppos.distance_to(b.p) < 26.0 or (g.dash_t > 0.0 and g.ppos.distance_to(b.p) < 40.0):
 			b.dead = true
+			b["caught"] = true
 			e.gift_hit = int(e.gift_hit) + 1
 			var two: bool = bs.size() > 1
 			var t: float = ((3.0 if e.gift_hit >= 2 else 1.5) if two else 2.5) * _frz_k(e)   # 12-22 docs/448 D1：冻僵秒数 × boss/<种类>_freeze_k（缺省 1）
-			g.combat.start_break(e, t)
+			_freeze(e, t)
 			vuln(e, t, Bal.v("boss/" + str(e.type) + "_freeze_x", 1.5) / maxf(0.01, Bal.v("boss/break_mult", 1.4)))   # 冻僵期间受伤 ×1.5（已含破绽 break_mult；12-22 D1 键 boss/<种类>_freeze_x）
-			g.fx.append({"kind": "ring", "pos": b.p, "r": 30.0, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.85, 0.4)})
 			continue
 		if b.p.distance_to(to) < 2.0:
 			b.seg = nxt
@@ -900,75 +915,11 @@ func _balls(e: Dictionary, dt: float) -> void:
 		e.balls = []
 
 
-## 占位画法：链路（预画 0.8 秒）、馈赠球（金描边）、族树
-func _draw_gift(e: Dictionary, cv) -> void:
-	for t in e.get("trees", []):
-		if float(t.get("fell", 0.0)) > g.t:
-			cv.draw_line(t.pos, t.pos + Vector2(30, 8), Color(0.35, 0.3, 0.25, 0.7), 8.0)   # 倒下的树（占位）
-			continue
-		cv.draw_circle(t.pos, 26.0, Color(0.45, 0.2, 0.5, 0.7) if float(t.rot) > g.t else Color(0.3, 0.5, 0.35, 0.7))
-		if float(t.get("chop", 0.0)) > 0.0:
-			cv.draw_arc(t.pos, 34.0, -PI * 0.5, -PI * 0.5 + TAU * float(t.chop) / CHOP_T, 24, Color(0.6, 1.0, 0.6, 0.9), 3.0)
-	for b in e.get("balls", []):
-		if b.dead:
-			continue
-		var path: Array = b.path
-		for i in range(maxi(0, int(b.seg)), path.size() - 1):
-			cv.draw_line(path[i], path[i + 1], Color(1.0, 0.85, 0.4, 0.35), 2.0)
-		if g.t >= float(b.t0):
-			cv.draw_circle(b.p, 9.0, Color(0.6, 0.65, 1.0, 0.95))
-			cv.draw_arc(b.p, 11.0, 0.0, TAU, 16, Color(1.0, 0.85, 0.4, 1.0), 2.0)
-
-
-## 占位画法：馈赠 + 弹跳细链、冰脚印、道标、风向箭头（雪祀头顶）
-func draw(e: Dictionary, cv) -> void:
+## 画面整个在 themes/sami/mech/shaman_canon.gd，这里只报一声它在场
+func draw(e: Dictionary, _cv) -> void:
 	var fxm = g.mech("fx")
 	if fxm != null:
-		fxm.shaman_draw(e)   # 冰链（寒链 / 围笼 / 链扫 / 踏雪 / 道标 / 馈赠）全由 mech_fx 画（11-28，fm_s1）；下面是没有 fx 机制时的占位
-		return
-	_draw_gift(e, cv)
-	var ind := Color(0.55, 0.6, 1.0)
-	for l in e.get("links", []):   # 冰链（占位）：相邻落点之间画上拱的弧，链粗 6
-		if float(l.until) > g.t:
-			var pts: Array = l.path
-			for i in range(pts.size() - 1):
-				var a: Vector2 = pts[i]
-				var b: Vector2 = pts[i + 1]
-				var arc := PackedVector2Array()
-				for j in 9:
-					var u: float = float(j) / 8.0
-					arc.append(a.lerp(b, u) + Vector2(0, -sin(PI * u) * minf(90.0, a.distance_to(b) * 0.35)))
-				cv.draw_polyline(arc, Color(ind.r, ind.g, ind.b, 0.85), 6.0)
-	var cg = e.get("cage")
-	if cg is Dictionary:
-		var r: float = _cage_r(cg) if g.t >= float(cg.t0) else CAGE_R0
-		for k in 6:
-			var va: float = float(cg.a0) + TAU * k / 6.0
-			var pa: Vector2 = (cg.c as Vector2) + Vector2.from_angle(va) * r
-			var pb: Vector2 = (cg.c as Vector2) + Vector2.from_angle(va + TAU / 6.0) * r
-			cv.draw_circle(pa, 24.0, Color(0.85, 0.92, 1.0, 0.85))
-			var mid: float = va + PI / 6.0
-			var broken := false
-			for ga in cg.gaps:
-				if absf(angle_difference(mid, float(ga))) < PI / 6.0:
-					broken = true
-			if not broken:
-				cv.draw_line(pa, pb, Color(ind.r, ind.g, ind.b, 0.9), 6.0)
-	for sw in e.get("sweeps", []):
-		if g.t >= float(sw.t0):
-			var ctr: Vector2 = (sw.p0 as Vector2) + (sw.w as Vector2) * _sweep_front(sw)
-			var n: Vector2 = sw.n
-			cv.draw_line(ctr - n * 700.0, ctr + n * (float(sw.gap) - SWEEP_GAP), Color(ind.r, ind.g, ind.b, 0.9), 8.0)
-			cv.draw_line(ctr + n * (float(sw.gap) + SWEEP_GAP), ctr + n * 700.0, Color(ind.r, ind.g, ind.b, 0.9), 8.0)
-	var pr = e.get("prints")
-	if pr != null and float(pr.until) > g.t:
-		for p in pr.pts:
-			cv.draw_circle(p, 9.0, Color(0.85, 0.9, 1.0, 0.6))
-	var bc = e.get("beacons")
-	if bc != null and float(bc.until) > g.t:
-		for p in bc.pts:
-			cv.draw_circle(p, 12.0, Color(0.9, 0.92, 1.0, 0.85))
-			cv.draw_arc(p, 16.0, 0.0, TAU, 16, Color(ind.r, ind.g, ind.b, 0.9), 2.0)
+		fxm.shaman_draw(e)
 
 
 ## 测试台逐招对账：没有名字的后续段（第 2、3 发、回程、碎片圈…）记到最近一次有名字的招下（boss_trial.move_tag 读 mv）
@@ -977,6 +928,8 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 		e["cur_mv"] = str(d.name)
 	elif not d.has("mv"):
 		d["mv"] = str(e.get("cur_mv", ""))
+	d["pose"] = false   # 动作都由 _act 点名
+	d["mark_rim"] = false   # 预警的边由 shaman_canon 自己画（连着不断），公用的危险描边不再套一层
 	return super(e, shape, dur, d)
 
 
@@ -1014,7 +967,7 @@ func axis_do(e: Dictionary, p: Vector2) -> Vector2:
 	return Vector2.INF
 
 
-## 不理主轴：躲开馈赠球（离球 80 以上）、不砍树（离腐化中的树 CHOP_R + 20 以上）
+## 不理主轴：躲开馈赠球（离球 80 以上）、不净树（离腐化中的树 CHOP_R + 20 以上）
 func axis_ignore(e: Dictionary, p: Vector2) -> Vector2:
 	for b in e.get("balls", []):
 		if not b.dead and (b.p as Vector2).distance_to(p) < 80.0:

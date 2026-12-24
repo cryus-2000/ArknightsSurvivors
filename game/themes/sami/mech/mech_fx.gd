@@ -53,6 +53,7 @@ var ccanon   # 克雷松的画面（themes/sami/mech/cresson_canon.gd，docs/448
 
 var lcanon   # 木裂的画面（themes/sami/mech/lead_canon.gd，docs/448 §13）
 
+var scanon   # 雪祀两只的画面（themes/sami/mech/shaman_canon.gd，docs/448 §15）
 var vcanon   # 藤蔓两只的画面（themes/sami/mech/vine_canon.gd，docs/448 §14）
 
 var wcanon   # 「萨米的意志」的画面（themes/sami/mech/will_canon.gd，docs/448 §11）
@@ -146,6 +147,7 @@ func _init(game: Game) -> void:
 	ccanon = preload("res://themes/sami/mech/cresson_canon.gd").new(game)
 	lcanon = preload("res://themes/sami/mech/lead_canon.gd").new(game)
 	vcanon = preload("res://themes/sami/mech/vine_canon.gd").new(game)
+	scanon = preload("res://themes/sami/mech/shaman_canon.gd").new(game)
 	rng.seed = 40121
 	var f := FileAccess.open(FX_DIR + "sami_fx.json", FileAccess.READ)
 	if f != null:
@@ -518,6 +520,7 @@ func draw_ground(w) -> void:
 	_cres_canon(w, g.t, 1)
 	_lead_canon(w, g.t, 1)
 	_vine_canon(w, g.t, 1)
+	_sham_canon(w, g.t, 1)
 	if pf: t0 = g.prof_add("fx_blade_ground", t0)
 	if marks.is_empty():
 		return
@@ -701,10 +704,10 @@ const BB_SHAPE := {
 }
 
 ## 12-22 第三步补充 B23：Boss 脚本用 bshape 指定的弹形 [弹形, 半径]（boss_bullet_draw._kind 按 r 推不出来），出场时一起预生成。
-## 雪祀冰棱 _ice（小 / 中档菱形 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
+## 雪祀冰棱 _ice（小 / 中档冰凌 7、大档 8.5）；藤蔓冻土块 6 / 8.5 / 4.5、断枝 7、熔岩滴 6 / 4.5；
 ## 意志冰凌 6 / 7 / 8（深根亮尖，照头顶砸下来那一根缩的）、雪团 6 / 4.5；木裂棘刺 7、黑雪 6.5 / 9、雪球 6 / 4.5
 const BB_XSHAPE := {
-	"shaman": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]], "shaman2": [["diamond", 7.0], ["diamond", 8.5], ["orb", 6.0]],   # 圆 6 = 余波的雪
+	"shaman": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]], "shaman2": [["icicle", 7.0], ["icicle", 8.5], ["snow", 6.0]],   # 雪团 6 = 余波的雪
 	"vine": [["lump", 6.0], ["lump", 8.5], ["twig", 7.0], ["lava", 6.0], ["lava", 4.5]], "vine2": [["lump", 6.0], ["lump", 8.5], ["lump", 4.5], ["twig", 7.0]],
 	"will": [["icicle", 6.0], ["icicle", 7.0], ["icicle", 8.0], ["snow", 6.0], ["snow", 4.5]], "lead": [["thorn", 7.0], ["flake", 6.5], ["flake", 9.0], ["snow", 6.0], ["snow", 4.5]],
 }
@@ -3279,6 +3282,7 @@ func draw_air(w) -> void:
 	_cres_canon(w, g.t, 2)
 	_lead_canon(w, g.t, 2)
 	_vine_canon(w, g.t, 2)
+	_sham_canon(w, g.t, 2)
 
 
 func _draw_air_fog(w) -> void:
@@ -3693,11 +3697,10 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		return
 	if ot.begins_with("vine") and vcanon.warn(self, w, t, k, sd):
 		return
+	if ot.begins_with("shaman") and scanon.warn(self, w, t, k, sd):
+		return
 	if rings_hold and not (str(t.shape) == "circle" and float(t.r) <= Rings.R_MAX and float(t.get("dmg", 0.0)) > 0.0):
 		rings.flush(w, cv)   # 这一条不进攒着的那批：先出的圈先落下去，后出的招照旧盖在上面
-	if ot.begins_with("shaman"):
-		_sham_warn(w, cv, t, k, sd)   # 雪祀冰链系预警（11-28）
-		return
 	if str(t.get("fx", "")) == "echo_core":
 		_safe_patch(w, cv, t, k, sd)   # 12-03 协调人：回荡安全点不画同心双圈 → 亮的不规则雪斑
 		return
@@ -4169,8 +4172,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
 	if ot.begins_with("shaman"):
-		_sham_wburst(t)
-		return
+		return   # 整个由 shaman_canon 画
 	if ot == "cresson" and t.shape == "line":
 		cres_rift(t, not t.get("cr_b", false))   # 双击 / 裂隙：空间被切开
 		return
@@ -4784,7 +4786,6 @@ func _fin_ground(w, cv, now: float) -> void:
 			ccanon.rings(self, w, it[0], now)   # 回荡的石环
 	_cvoids_draw(w, cv, now, g.combat.GROUND_Y)
 	_crifts_draw(w, cv, now)
-	_sham_ground(cv, now)
 	_vtrench_draw(w, cv, now)
 	var gy: float = g.combat.GROUND_Y
 	for id in fin_list.keys():
@@ -4849,6 +4850,7 @@ func _fin_ground(w, cv, now: float) -> void:
 	_cres_canon(w, now, 0)
 	_lead_canon(w, now, 0)
 	_vine_canon(w, now, 0)
+	_sham_canon(w, now, 0)
 
 
 ## 克雷松的眼、金带、竖缝、无根花、设施（themes/sami/mech/cresson_canon.gd），三层同下
@@ -4879,6 +4881,23 @@ func _lead_canon(w, now: float, layer: int) -> void:
 		0: lcanon.ground(self, w, e, now)
 		1: lcanon.mid(self, w, e, now)
 		_: lcanon.front(self, w, e, now)
+
+
+## 雪祀的绳、枯枝、木桩、道标、雪浪、族树（themes/sami/mech/shaman_canon.gd），三层同上
+func _sham_canon(w, now: float, layer: int) -> void:
+	var es: Array = []
+	for id in sham_list.keys():
+		var it: Array = sham_list[id]
+		if it[0].dead or absf(now - float(it[1])) > 0.2:
+			sham_list.erase(id)
+		else:
+			es.append(it[0])
+	if es.is_empty() and not scanon.busy():
+		return
+	match layer:
+		0: scanon.ground(self, w, es, now)
+		1: scanon.mid(self, w, es, now)
+		_: scanon.front(self, w, es, now)
 
 
 ## 藤蔓的藤臂、根、熔岩口、活性源石（themes/sami/mech/vine_canon.gd），三层同上；两只可能同场，一起交过去
@@ -5015,7 +5034,6 @@ func _fin_front(w, cv, now: float) -> void:
 		_cav_front(w)
 	_draw_spikes(w, now)
 	_cimp_front(w, now)
-	_sham_front(w, now)
 	_vroots_draw(w, now)
 	_draw_glows(now)
 	_frozen_front(w)
@@ -5364,289 +5382,13 @@ func _cimp_front(w, now: float) -> void:
 	cimps = keep
 	w.tb_flush()
 
-## ==== 雪祀「冰链弹跳」（11-28 用户：每只 Boss 一种主表现，概念图 fm_s1）：馈赠沿链在小怪之间折线跳 = 一道靛色冰链
-## 从上一个落点拱起一道弧连到链头（链身暗靛描边 + 靛色 + 冰白芯，带轻微电弧抖动），链头一团冰白靛光；
-## 每跳到一只小怪脚下炸出一簇靛色冰晶，沿途地上冒小冰晶；被跳过（拿到馈赠）的小怪身上泛靛光、往上飘靛色光点。判定 / 数值不动
-const IND := [Color(0.094, 0.11, 0.44), Color(0.28, 0.32, 0.87), Color(0.67, 0.71, 1.0), Color(0.93, 0.95, 1.0)]
-
+## ==== 雪祀两只：画面整个在 themes/sami/mech/shaman_canon.gd（docs/448 §15），这里只记在场的是哪几只
 var sham_list := {}
-
-var ctrails: Array = []   # 已跳过的链段 [a, b, 出生 t, 种子]
 
 
 func shaman_draw(e: Dictionary) -> void:
 	sham_list[int(e.id)] = [e, g.t]
-	_sham_body(e, g.t)
 
-
-## ---- 祭鼓节拍（12-03，Boss 侧 shaman.gd：4 拍一小节，e.drum = {t 落拍, k 拍位 0–3, bar, heavy}，拍前 0.2 秒写入并 pose）。
-## 本体动作是原作攻击条（举杖 → 杖头前击，出手帧 f2 对齐落拍，world.gd._sfx_pose）；本作补的是落拍那一下的反馈：
-## 杖头点地处（本体朝向前 26 px、脚底）—— 重拍：本体往下一坐顿 2 帧、地里顶出 3–4 根小冰棱、雪沫往上喷、1 px 轻震；
-## 第 2 / 3 拍：轻一档（一根冰棱 + 少量雪沫）；第 4 拍空拍：只溅几粒雪（压力层停，不出新东西）。不画地面圆环。
-## 跳步（_hop，kb_self）：起跳往身后踢一点雪、落地溅一圈雪沫（施法者，不震）
-func _sham_body(e: Dictionary, now: float) -> void:
-	var sq := Vector2.ONE
-	var dr = e.get("drum")
-	if dr is Dictionary and now >= float(dr.t) and float(e.get("fx_drum_t", -1.0)) != float(dr.t):
-		e["fx_drum_t"] = float(dr.t)
-		e["fx_drum_k"] = int(dr.k)
-		_sham_beat(e, int(dr.k))
-	var u: float = now - float(e.get("fx_drum_t", -9.0))
-	if u >= 0.0 and u < 0.3:
-		var kk: int = int(e.get("fx_drum_k", 1))
-		var amp: float = 1.0 if kk == 0 else (0.45 if kk < 3 else 0.2)
-		var hold: float = 0.067 if kk == 0 else 0.0
-		var env: float = 1.0 if u < hold else pow(1.0 - (u - hold) / (0.3 - hold), 2.0)
-		sq *= Vector2(1.0 + 0.05 * amp * env, 1.0 - 0.08 * amp * env)
-	var hopping: bool = e.get("kb_self", false) and e.get("kb") is Vector2 and (e.kb as Vector2).length() > 60.0
-	if hopping and not e.get("fx_hop", false):
-		e["fx_hop"] = true
-		_sham_snow(e.pos + Vector2(0, float(e.r) * 0.8), -(e.kb as Vector2).normalized(), 6, 0.9)
-	elif not hopping and e.get("fx_hop", false):
-		e["fx_hop"] = false
-		e["fx_hland"] = now
-		for i in 8:
-			_sham_snow(e.pos + Vector2(0, float(e.r) * 0.8), Vector2.from_angle(TAU * float(i) / 8.0 + rng.randf_range(-0.3, 0.3)), 1, 0.7)
-	var lh: float = now - float(e.get("fx_hland", -9.0))
-	if lh < 0.18:
-		var eh: float = pow(1.0 - lh / 0.18, 2.0)
-		sq *= Vector2(1.0 + 0.04 * eh, 1.0 - 0.06 * eh)
-	e["sfx_sq"] = sq
-	if fx_tl and _fxbpos:
-		var sc: Vector2 = g.get_viewport().get_canvas_transform() * (e.pos as Vector2)
-		print("FXBP %.3f %.1f %.1f 0" % [float(Engine.get_process_frames()) / 30.0, sc.x, sc.y])
-
-
-func _sham_snow(p: Vector2, dir: Vector2, n: int, k: float) -> void:
-	for i in n:
-		var aa: float = dir.angle() + rng.randf_range(-0.6, 0.6)
-		_add(p + Vector2(rng.randf_range(-5, 5), rng.randf_range(-2, 2)), Vector2.from_angle(aa) * rng.randf_range(40.0, 110.0) * k + Vector2(0, -rng.randf_range(30.0, 80.0) * k), rng.randf_range(0.25, 0.45), SNOW_DUST if i % 3 != 2 else IND[2], 2.0 if i % 2 == 0 else 3.0, 3, 320.0)
-
-
-func _sham_beat(e: Dictionary, k: int) -> void:
-	var fx: float = 1.0 if float(e.get("fx", 1.0)) >= 0.0 else -1.0
-	var tip: Vector2 = e.pos + Vector2(fx * 26.0, float(e.r) * 0.8)
-	_tl("beat", "k=%d bar=%d" % [k, int((e.drum as Dictionary).get("bar", -1))])
-	if k == 3:   # 空拍：杖头轻点，几粒雪
-		_sham_snow(tip, Vector2.UP, 3, 0.5)
-		return
-	if k == 0:   # 重拍
-		sripples.append([e.pos + Vector2(0, 4), g.t, absi(hash(Vector2i(int(g.t * 30.0), int(e.id)))) % 997])   # 12-03 协调人「看见节拍」：地面一圈短促不规则震纹
-		var sfx = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
-		if sfx != null:
-			sfx.ensure(["sami_drum_heavy", "sami_drum_light"])
-			sfx.play_at("sami_drum_heavy", e.pos, -4.0, 1.0, 0.03)   # 原作 bighammer 击中声降调低通（鼓面闷响）
-		for i in 4:
-			var a: float = PI * (float(i) + 0.5) / 4.0 + rng.randf_range(-0.2, 0.2)
-			_spike(tip + Vector2(cos(a) * 14.0, sin(a) * 5.0 - 2.0), rng.randf_range(14.0, 24.0), rng.randf_range(6.0, 9.0), "shaman", -cos(a) * 0.5)
-		_sham_snow(tip, Vector2.UP, 14, 1.3)
-		sparks(tip + Vector2(0, -4), -PI * 0.5, 1.4, 6, 220.0, [IND[3], IND[2], IND[1], IND[0]], true, 0.25)
-		g.world.kick(Vector2(0, 1), 1, 0.08)
-	else:
-		_spike(tip, rng.randf_range(12.0, 16.0), 6.0, "shaman", fx * 0.3)
-		_sham_snow(tip, Vector2.UP, 6, 0.9)
-		var sfx2 = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
-		if sfx2 != null:
-			sfx2.ensure(["sami_drum_heavy", "sami_drum_light"])
-			sfx2.play_at("sami_drum_light", e.pos, -9.0, 1.0, 0.04)   # 原作 blunt 击中声降调截短（轻拍）
-
-## 重拍震纹（12-03）：[中心, t0, 种子]；0.3 秒内从 r30 推到 r150，一圈断续的冰靛短弧（每段半径 / 长短按种子起伏、有 4–5 处断口），
-## 前 0.08 秒亮白、之后沉成冰靛并淡掉；不是整齐的同心圈（只一圈、不规则、很短促）
-var sripples: Array = []
-
-
-func _draw_sripples(w, now: float) -> void:
-	if sripples.is_empty():
-		return
-	var gy: float = g.combat.GROUND_Y
-	var keep: Array = []
-	for rp in sripples:
-		var age: float = now - float(rp[1])
-		if age > 0.3:
-			continue
-		keep.append(rp)
-		var u: float = age / 0.3
-		var rr: float = lerpf(30.0, 150.0, 1.0 - (1.0 - u) * (1.0 - u))
-		var al: float = 1.0 - u
-		var col: Color = Color(1, 1, 1, al) if age < 0.08 else Color(IND[2], al)
-		var sd: int = int(rp[2])
-		var N := 26
-		for i in N:
-			var hs: int = absi(hash(Vector2i(sd, i)))
-			if hs % 6 == 0:
-				continue
-			var a0: float = TAU * float(i) / float(N)
-			var a1: float = a0 + TAU / float(N) * 0.8
-			var r0: float = rr * (0.9 + 0.2 * float(hs % 10) / 10.0)
-			var q0: Vector2 = rp[0] + Vector2(cos(a0), sin(a0) * gy) * r0
-			var q1: Vector2 = rp[0] + Vector2(cos(a1), sin(a1) * gy) * r0
-			w.tb_line(_snap(q0), _snap(q1), Color(IND[0], al * 0.8), 6.0)
-			w.tb_line(_snap(q0), _snap(q1), col, 3.0)
-	sripples = keep
-
-
-func _arc_pts(a: Vector2, b: Vector2, h: float, sd: int, jit: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var n := 12
-	var nv: Vector2 = (b - a).orthogonal().normalized()
-	var fr: int = int(g.t * 20.0)
-	for i in n + 1:
-		var f: float = float(i) / float(n)
-		var j: float = 0.0
-		if i > 0 and i < n:
-			j = (float(absi(hash(Vector2i(sd + fr, i))) % 100) / 50.0 - 1.0) * jit
-		pts.append(_snap(a.lerp(b, f) + Vector2(0, -h * sin(PI * f)) + nv * j))
-	return pts
-
-
-func _chain_draw(w, pts: PackedVector2Array, al: float) -> void:
-	for pass_i in 3:
-		var wd: float = [19.0, 11.0, 4.0][pass_i]
-		var c: Color = [IND[0], IND[1], IND[3]][pass_i]
-		c.a = al
-		for i in pts.size() - 1:
-			w.tb_line(pts[i], pts[i + 1], c, wd)
-
-
-func _sham_burst(p: Vector2) -> void:
-	for i in 5:
-		var a: float = TAU * float(i) / 5.0 + rng.randf_range(-0.3, 0.3)
-		_spike(p + Vector2(cos(a), sin(a) * 0.5) * rng.randf_range(10.0, 22.0), rng.randf_range(30.0, 50.0), rng.randf_range(12.0, 18.0), "shaman", cos(a) * 0.35)
-	_spike(p, 62.0, 20.0, "shaman")
-	sparks(p + Vector2(0, -20), -PI * 0.5, 1.2, 10, 300.0, [IND[3], IND[2], IND[1], IND[0]], true, 0.3)   # docs/429 第 5 项：落点白闪 glows 删掉
-
-
-func _sham_ground(cv, now: float) -> void:
-	if sham_list.is_empty():
-		return
-	var gt: Texture2D = _glow_tex()
-	# 拿到馈赠的小怪：脚下一团靛光
-	for m in g.enemies:
-		if m.dead or float(m.get("gift_until", 0.0)) <= now:
-			continue
-		var pul: float = 0.75 + 0.25 * sin(now * 6.0 + float(m.id))
-		cv.draw_texture_rect(gt, Rect2(((m.pos - Vector2(56, 32)) / PX).floor() * PX, Vector2(112, 64)), false, Color(0.4, 0.45, 1.0, 0.8 * pul))
-	for id in sham_list.keys():
-		var e: Dictionary = sham_list[id][0]
-		for b in e.get("balls", []):
-			if b.dead or now >= float(b.t0):
-				continue
-			# 链路预画 0.8 秒：沿将要跳的路线地上亮起一串靛色柔光（越来越亮），让队长看清往哪拦
-			var k: float = clampf(1.0 - (float(b.t0) - now) / 0.8, 0.0, 1.0)
-			var path: Array = b.path
-			for i in path.size() - 1:
-				var a: Vector2 = path[i]
-				var c: Vector2 = path[i + 1]
-				var n: int = maxi(2, int(a.distance_to(c) / 30.0))
-				for j in n:
-					var q: Vector2 = a.lerp(c, (float(j) + 0.5) / float(n))
-					cv.draw_texture_rect(gt, Rect2(((q - Vector2(22, 12)) / PX).floor() * PX, Vector2(44, 24)), false, Color(0.45, 0.5, 1.0, 0.45 * k))
-
-
-## 空洞雪祀族树（12-03 第二批「腐树」，shaman.gd e.trees：rot 腐化截止、chop 0–3 砍树进度、fell 倒下截止）。之前只有 Boss 侧占位圆
-## （有 fx 机制时不画）→ 实机看不见树。完好：积雪树（同意志银凇贴图）；腐化：树身压暗紫 + 紫色腐气往上冒；
-## 砍树：脚下一道金色弧按进度长满（主轴目标金，同木裂占点），每 0.4 秒溅一下木屑雪沫；倒下：树横躺、积雪翻起，15 秒内慢慢淡
-func _sham_trees(w, e: Dictionary, now: float) -> void:
-	var gy: float = g.combat.GROUND_Y
-	for t in e.get("trees", []):
-		var p: Vector2 = t.pos
-		var fell: float = float(t.get("fell", 0.0))
-		if fell > now:
-			var k: float = clampf((fell - now) / 15.0, 0.0, 1.0)
-			var tip: Vector2 = p + Vector2(46, 10)
-			w.tb_line(_snap(p + Vector2(-4, 0)), _snap(tip), OLC, 12.0)
-			w.tb_line(_snap(p + Vector2(-4, -1)), _snap(tip + Vector2(0, -1)), Color(0.3, 0.24, 0.2, 0.6 + 0.4 * k), 8.0)
-			w.tb_line(_snap(p + Vector2(6, -4)), _snap(tip + Vector2(-4, -4)), Color(SNOW_DUST, 0.8), 3.0)
-			if float(t.get("fx_fell", 0.0)) < fell - 1.0:
-				t["fx_fell"] = fell
-				for j in 14:
-					_add(p + Vector2(rng.randf_range(-10, 50), rng.randf_range(-6, 10)), Vector2(rng.randf_range(-60, 80), -rng.randf_range(40, 120)), 0.6, [SNOW_DUST, Color(0.3, 0.24, 0.2)][j % 2], 3.0, 3, 380.0)
-			continue
-		var rot: bool = float(t.get("rot", 0.0)) > now
-		w.tb_flush()
-		_snow_skirt(p, 0.0)
-		_wdraw("rime_tree", p, 1.0, Color(0.72, 0.55, 0.95) if rot else Color.WHITE)
-		if rot and rng.randf() < 0.25:
-			_add(p + Vector2(rng.randf_range(-14, 14), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(20, 45)), 0.9, [Color(0.55, 0.3, 0.8), Color(0.35, 0.15, 0.55)][rng.randi() % 2], 3.0, 0)
-		var ck: float = clampf(float(t.get("chop", 0.0)) / 3.0, 0.0, 1.0)
-		if ck > 0.0:
-			var prv := Vector2.INF
-			for j in int(32.0 * ck) + 1:
-				var aj: float = -PI * 0.5 + TAU * float(j) / 32.0
-				var qj: Vector2 = _snap(p + Vector2(cos(aj), sin(aj) * gy) * 40.0)
-				if prv != Vector2.INF:
-					w.tb_line(prv, qj, OLC, 6.0)
-					w.tb_line(prv, qj, Color(1.0, 0.82, 0.3).lerp(Color(1, 0.97, 0.8), ck), 3.0)
-				prv = qj
-			if int(now / 0.4) != int(t.get("fx_chop", -1)):
-				t["fx_chop"] = int(now / 0.4)
-				for j in 4:
-					_add(p + Vector2(rng.randf_range(-8, 8), -rng.randf_range(6, 26)), Vector2(rng.randf_range(-90, 90), -rng.randf_range(40, 110)), 0.4, [Color(0.4, 0.3, 0.22), SNOW_DUST][j % 2], 3.0, 3, 420.0)
-	w.tb_flush()
-
-
-func _sham_front(w, now: float) -> void:
-	var keep: Array = []
-	for tr in ctrails:
-		var age: float = now - float(tr[2])
-		if age > 0.6:
-			continue
-		keep.append(tr)
-		_chain_draw(w, _arc_pts(tr[0], tr[1], 62.0 * (1.0 - age / 0.6), int(tr[3]), 4.0), 1.0 - age / 0.6)
-	ctrails = keep
-	for id in sham_list.keys():
-		var it: Array = sham_list[id]
-		var e: Dictionary = it[0]
-		if e.dead or absf(now - float(it[1])) > 0.2:
-			sham_list.erase(id)
-			continue
-		_sham_moves(w, g.wcv, e, now)
-		_sham_trees(w, e, now)
-		_draw_sripples(w, now)
-		for b in e.get("balls", []):
-			var path: Array = b.path
-			var seg: int = int(b.seg)
-			if int(b.get("fx_seg", 0)) != seg:
-				# 跳到一个落点：冰晶炸开 + 刚走完的一段留成余链
-				for s2 in range(int(b.get("fx_seg", 0)) + 1, seg + 1):
-					if s2 < path.size():
-						_sham_burst(path[s2])
-						ctrails.append([path[s2 - 1], path[s2], now, rng.randi() % 997])
-				b["fx_seg"] = seg
-			if b.dead or now < float(b.t0) or seg + 1 >= path.size():
-				continue
-			var a: Vector2 = path[seg]
-			var p: Vector2 = b.p
-			var to: Vector2 = path[seg + 1]
-			var L: float = a.distance_to(to)
-			var f: float = clampf(a.distance_to(p) / maxf(1.0, L), 0.0, 1.0)
-			var h: float = 62.0
-			var head: Vector2 = p + Vector2(0, -h * sin(PI * f))
-			# 链身：从上一个落点拱到链头（只画走过的那段弧）
-			var pts := PackedVector2Array()
-			var n := maxi(2, int(12.0 * f))
-			var nv: Vector2 = (to - a).orthogonal().normalized()
-			for i in n + 1:
-				var ff: float = f * float(i) / float(n)
-				var j: float = 0.0 if i == 0 or i == n else (float(absi(hash(Vector2i(int(now * 20.0), i))) % 100) / 50.0 - 1.0) * 4.0
-				pts.append(_snap(a.lerp(to, ff) + Vector2(0, -h * sin(PI * ff)) + nv * j))
-			_chain_draw(w, pts, 1.0)
-			# 沿途地上冒小冰晶（间距 20–56 随机）
-			var dl: float = a.distance_to(p)
-			if dl - float(b.get("fx_d", 0.0)) > float(b.get("fx_gap", 30.0)) or dl < float(b.get("fx_d", 0.0)):
-				b["fx_d"] = dl
-				b["fx_gap"] = rng.randf_range(20.0, 56.0)   # 间距 / 大小 / 偏移都随机（vreview：等距冰晶像贴纸）
-				_spike(p + nv * rng.randf_range(-16, 16), rng.randf_range(12.0, 32.0), rng.randf_range(8.0, 14.0), "shaman", rng.randf_range(-0.45, 0.45))
-			# 链头：靛色菱晶（docs/429 第 5 项：链头 60px 靛光团删掉）
-			w.tb_poly(PackedVector2Array([head + Vector2(0, -10), head + Vector2(7, 0), head + Vector2(0, 10), head + Vector2(-7, 0)]), IND[0])
-			w.tb_poly(PackedVector2Array([head + Vector2(0, -7), head + Vector2(4, 0), head + Vector2(0, 7), head + Vector2(-4, 0)]), IND[3])
-			if rng.randf() < 0.6:
-				_add(head, Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 20)), 0.3, IND[2], 4.0, 3, 0.0)
-	# 拿到馈赠的小怪：往上飘靛色光点
-	for m in g.enemies:
-		if not m.dead and float(m.get("gift_until", 0.0)) > now and rng.randf() < 0.25:
-			_add(m.pos + Vector2(rng.randf_range(-14, 14), -rng.randf_range(0, 30)), Vector2(0, -rng.randf_range(30, 60)), 0.6, IND[2] if rng.randf() < 0.6 else IND[3], 4.0, 3, 0.0)
-	w.tb_flush()
 
 ## ==== 藤蔓「根须钻地」（11-28 用户：每只 Boss 一种主表现，概念图 fm_v1）：致幻缠绕的 S 形路线 = 雪下一道隆起的拱痕
 ## 从藤蔓脚下往队长追过去（拱顶受光雪 + 背光冷面 + 顶上裂开露出土和熔红缝），结算时整条拱痕破土：根须一根根顶出来，
@@ -5736,327 +5478,6 @@ func _vroots_draw(w, now: float) -> void:
 		w.tb_quad(_snap(p + Vector2(-W, -2)), _snap(p + Vector2(W, -2)), _snap(p + Vector2(W * 0.8, 4)), _snap(p + Vector2(-W * 0.8, 4)), SOIL[0])   # 根脚翻开的土
 	vroots = keep
 	w.tb_flush()
-
-
-## ==== 雪祀 v2（11-28 新判定：冰链是主表现，跳距 240 / 300 按 fm_s1 放大）：粗冰链通用画法 + 寒链弹跳 / 冰链围笼 / 链扫 / 踏雪连链 / 道标围笼
-## 冰链 = 暗靛描边 + 靛色链身 + 冰白芯（宽 18 / 11 / 4），轻微电弧抖动，链下雪地投一串靛光；链节上零星结冰晶
-func _ichain(w, cv, a: Vector2, b: Vector2, h: float, wid: float, al: float, sd: int, grow := 1.0, bow := Vector2(0, -1)) -> void:
-	var L: float = a.distance_to(b)
-	if L < 4.0 or grow <= 0.0:
-		return
-	var n: int = clampi(int(L / 22.0), 4, 40)
-	var nv: Vector2 = (b - a).orthogonal().normalized()
-	var fr: int = int(g.t * 20.0)
-	var pts := PackedVector2Array()
-	var m: int = maxi(1, int(ceilf(float(n) * grow)))
-	for i in m + 1:
-		var f: float = minf(float(i) / float(n), grow)
-		var j: float = 0.0 if i == 0 or f >= 1.0 else (float(absi(hash(Vector2i(sd + fr, i))) % 100) / 50.0 - 1.0) * 7.0   # 电弧抖动（1× 下看得见）
-		pts.append(_snap(a.lerp(b, f) + bow * h * sin(PI * f) + nv * j))
-	var gt: Texture2D = _glow_tex()
-	for i in range(0, m + 1, 3):
-		var q: Vector2 = a.lerp(b, minf(float(i) / float(n), grow))
-		cv.draw_texture_rect(gt, Rect2(((q - Vector2(30, 16)) / PX).floor() * PX, Vector2(60, 32)), false, Color(0.45, 0.5, 1.0, 0.35 * al))
-	# 链节：一节亮一节暗（亮节带冰白芯），读得出是一节节的链
-	for i in pts.size() - 1:
-		w.tb_line(pts[i], pts[i + 1], Color(IND[0], al), wid + 8.0)
-	for i in pts.size() - 1:
-		var lit: bool = i % 2 == 0
-		var mid: Vector2 = pts[i].lerp(pts[i + 1], 0.5)
-		var hl: Vector2 = (pts[i + 1] - pts[i]) * 0.42
-		w.tb_line(mid - hl, mid + hl, Color(IND[2] if lit else IND[1], al), wid if lit else wid * 0.7)
-		if lit:
-			w.tb_line(mid - hl * 0.6, mid + hl * 0.6, Color(IND[3], al), maxf(2.0, wid * 0.35))
-	if rng.randf() < 0.5 * al:
-		var ri: int = rng.randi() % maxi(1, pts.size() - 1)
-		_add(pts[ri], Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 20)), 0.18, IND[3], 3.0, 2, 0.0)   # 电火花
-	# 冰结：每三节一颗菱晶
-	for i in range(2, pts.size() - 1, 3):
-		var q2: Vector2 = pts[i]
-		var s: float = wid * 0.7
-		w.tb_poly(PackedVector2Array([q2 + Vector2(0, -s * 1.6 - 2), q2 + Vector2(s + 2, 0), q2 + Vector2(0, s * 0.7 + 2), q2 + Vector2(-s - 2, 0)]), Color(IND[0], al))
-		w.tb_poly(PackedVector2Array([q2 + Vector2(0, -s * 1.6), q2 + Vector2(s, 0), q2 + Vector2(0, s * 0.7), q2 + Vector2(-s, 0)]), Color(IND[2], al))
-		w.tb_poly(PackedVector2Array([q2 + Vector2(0, -s * 1.6), q2 + Vector2(-s, 0), q2]), Color(IND[3], al))
-
-
-## 冰锁的墙（寒灾链扫）：a→b 一段，沿风向 wv 推进。判定带（±22）+ 前方 30 px 铺冰靛实底，前后深靛边；
-## 墙顶一排冰牙（不等高、略往前倾，按哈希起伏），pre 0–1 = 从地里顶起来的进度
-func _wall_strip(w, cv, a: Vector2, b: Vector2, wv: Vector2, pre: float, sd: int) -> void:
-	var L: float = a.distance_to(b)
-	if L < 8.0:
-		return
-	var d: Vector2 = (b - a) / L
-	var st := 22.0
-	var n: int = int(ceil(L / st))
-	for i in n + 1:
-		var hs: int = absi(hash(Vector2i(sd, i)))
-		var q: Vector2 = a + d * minf(L, float(i) * st + float(hs % 9) - 4.0)
-		for j in 3:
-			var hs2: int = absi(hash(Vector2i(sd + 17, i * 3 + j)))
-			var off: float = -22.0 + float(j) * 26.0 + float(hs2 % 9) - 4.0   # 判定半宽 22 往后 → 前方 30
-			var sz: float = 30.0 + float((hs2 >> 4) % 12)
-			var qq: Vector2 = q + wv * off
-			cv.draw_texture_rect(_wblob(hs2), Rect2(_snap(qq - Vector2(sz, sz * 0.6) * 0.5), Vector2(sz, sz * 0.6)), false, Color(1, 1, 1, (0.5 + 0.35 * float(j == 0)) * pre))
-	for sgn in [-1.0, 1.0]:   # 前后边
-		var off2: float = 34.0 if sgn > 0.0 else -24.0
-		var prev := Vector2.INF
-		for i in n + 1:
-			var hs3: int = absi(hash(Vector2i(sd + 3, i)))
-			var q3: Vector2 = _snap(a + d * minf(L, float(i) * st) + wv * (off2 + float(hs3 % 5) - 2.0))
-			if prev != Vector2.INF and hs3 % 9 != 0:
-				w.tb_line(prev, q3, Color(IND[0], 0.75 * pre), 3.0 if sgn > 0.0 else 2.0)
-			prev = q3
-	var nt: int = int(ceil(L / 15.0))
-	for i in range(0, nt + 1):   # 冰牙：深靛底 + 冰靛身 + 白亮面，往前倾；高低错落（12-03 v3：原来又矮又稀读成栅栏装饰）
-		var hs4: int = absi(hash(Vector2i(sd + 7, i)))
-		var base: Vector2 = a + d * minf(L, float(i) * 15.0 + float(hs4 % 7) - 3.0)
-		var h: float = (24.0 + float((hs4 >> 3) % 24)) * pre
-		var wd: float = 8.0 + float((hs4 >> 7) % 6)
-		var tip: Vector2 = base + Vector2(0, -h) + wv * h * 0.25
-		var l0: Vector2 = base - d * wd
-		var r0: Vector2 = base + d * wd
-		w.tb_poly(PackedVector2Array([_snap(l0 - d * 2.0), _snap(tip + Vector2(0, -2)), _snap(r0 + d * 2.0)]), Color(IND[0], 0.9))
-		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(r0)]), IND[1])
-		w.tb_poly(PackedVector2Array([_snap(l0), _snap(tip), _snap(base)]), IND[2])
-		w.tb_line(_snap(base.lerp(tip, 0.3)), _snap(tip), IND[3], 2.0)
-	if pre >= 1.0:
-		w.tb_flush()
-		_ichain(w, cv, a + Vector2(0, -18), b + Vector2(0, -18), 6.0, 9.0, 1.0, sd + 41)   # 墙腰一条冰链：冰锁住的墙
-
-
-## 靛色冰柱（围笼 / 链扫 / 道标的桩）：意志冰柱簇贴图缩小、染靛
-func _ipost(p: Vector2, s: float, up := 1.0) -> void:
-	# 12-03 协调人（雪祀演示）：细小冰晶簇读成「冰柱问题又回来了」→ 粗实靛冰柱：宽 48（≥ 中档弹直径 2 倍），从地里顶出（先快后慢）
-	var u: float = clampf(up, 0.0, 1.0)
-	u = 1.0 - (1.0 - u) * (1.0 - u)
-	if u <= 0.02:
-		return
-	_ground_shadow(p + Vector2(12, 4), 30.0 * u, 0.85)
-	_ice_pillar(g.world, p, 84.0 * s / 0.5 * 0.5 * u + 20.0 * u, 48.0, true)
-
-
-func _sham_moves(w, cv, e: Dictionary, now: float) -> void:
-	var sd0: int = int(e.id) * 31
-	# A 寒链·弹射：链从雪祀一节节拱到每只小怪、最后到队长（每节 0.3 秒，0.25 秒长满）
-	for l in e.get("links", []):
-		if now > float(l.until):
-			continue
-		var pts: Array = l.path
-		var t0: float = float(l.t0)
-		var al: float = clampf((float(l.until) - now) / 0.4, 0.0, 1.0)
-		for i in range(pts.size() - 1):
-			var ts: float = t0 + 0.3 * float(i)
-			if now < ts:
-				break
-			var gr: float = clampf((now - ts) / 0.25, 0.0, 1.0)
-			var a: Vector2 = pts[i]
-			var b: Vector2 = pts[i + 1]
-			_ichain(w, cv, a, b, minf(110.0, a.distance_to(b) * 0.38), 11.0, al, sd0 + i * 7, gr)
-	# D 冰链围笼：6 根靛色冰柱 + 柱间冰链（断口不连），收拢
-	var cg = e.get("cage")
-	if cg is Dictionary:
-		var r: float = 220.0 if now < float(cg.t0) else lerpf(220.0, 120.0, clampf((now - float(cg.t0)) / 1.2, 0.0, 1.0))
-		var up: float = clampf((now - (float(cg.t0) - 0.9)) / 0.3, 0.0, 1.0)
-		var vs: Array = []
-		for k in 6:
-			vs.append((cg.c as Vector2) + Vector2.from_angle(float(cg.a0) + TAU * k / 6.0) * r)
-		for k in 6:
-			var mid: float = float(cg.a0) + TAU * (float(k) + 0.5) / 6.0
-			var broken := false
-			for ga in cg.gaps:
-				if absf(angle_difference(mid, float(ga))) < PI / 6.0:
-					broken = true
-			if not broken and now >= float(cg.t0) - 0.3:
-				_ichain(w, cv, vs[k] + Vector2(0, -20), vs[(k + 1) % 6] + Vector2(0, -20), 10.0, 11.0, 1.0, sd0 + k, clampf((now - (float(cg.t0) - 0.3)) / 0.3, 0.0, 1.0))
-		w.tb_flush()
-		if now >= float(cg.t0):
-			wpal = 1
-			_ann_fill(cv, cg.c, 120.0, r + 10.0, cg.gaps, 0.5, sd0 + 77)
-			wpal = 0
-		for k in 6:
-			_ipost(vs[k], 0.5, up)
-	# E 寒灾链扫（12-03 v3，协调人「像栅栏装饰，看不出危险」）：链墙就是判定前沿（_tick_sweep：200 px/秒，|前沿距| < 22 且不在断口里就中），
-	# 横跨 ±700。扫前 1.0 秒：墙在起始线上从地里顶起来（冰牙长高 + 实底渐浓）；扫动中：冰靛实底带 + 深靛边 + 一排冰牙（冰锁住的墙），
-	# 断口两头亮白冰柱 + 断口里一条安全通道（亮白虚边 + 箭头）一直标到扫完
-	for sw in e.get("sweeps", []):
-		var pre: float = clampf(1.0 - (float(sw.t0) - now), 0.0, 1.0)
-		if pre <= 0.0:
-			continue
-		var fr2: float = maxf(0.0, now - float(sw.t0)) * 200.0
-		var ctr: Vector2 = (sw.p0 as Vector2) + (sw.w as Vector2) * fr2
-		var nn: Vector2 = sw.n
-		var g0: float = float(sw.gap)
-		var wv2: Vector2 = sw.w
-		wpal = 1
-		for seg in [[-700.0, g0 - 60.0], [g0 + 60.0, 700.0]]:
-			var a: Vector2 = ctr + nn * float(seg[0])
-			var b: Vector2 = ctr + nn * float(seg[1])
-			_wall_strip(w, cv, a, b, wv2, pre, sd0 + int(seg[0]))
-		wpal = 0
-		w.tb_flush()
-		_ipost(ctr + nn * (g0 - 60.0), 0.6, pre)
-		_ipost(ctr + nn * (g0 + 60.0), 0.6, pre)
-		var lane := {"pos": ctr - wv2 * 60.0 + nn * g0, "ang": wv2.angle(), "len": 560.0 - fr2 + 60.0, "wid": 54.0}
-		_safe_lane(w, cv, lane, 1.0)
-		for s2 in [-1.0, 1.0]:
-			if rng.randf() < 0.5:
-				_add(ctr + nn * (g0 + s2 * 60.0), Vector2(rng.randf_range(-30, 30), -rng.randf_range(30, 80)), 0.4, IND[3], 4.0, 3, 200.0)
-	# F 踏雪：冰脚印之间连成冰链
-	var pr = e.get("prints")
-	if pr is Dictionary and float(pr.until) > now:
-		var pp: Array = pr.pts
-		var al2: float = clampf((float(pr.until) - now) / 0.3, 0.0, 1.0)
-		for i in range(pp.size() - 1):
-			_ichain(w, cv, pp[i], pp[i + 1], 14.0, 9.0, al2, sd0 + 40 + i)
-	# G 道标围笼：4 根冰柱 + 方形冰链
-	var bc = e.get("beacons")
-	if bc is Dictionary and float(bc.until) > now:
-		var vs2: Array = bc.pts
-		for k in 4:
-			_ichain(w, cv, vs2[k] + Vector2(0, -20), vs2[(k + 1) % 4] + Vector2(0, -20), 12.0, 10.0, 1.0, sd0 + 60 + k)
-		w.tb_flush()
-		for p in vs2:
-			_ipost(p, 0.55)
-	w.tb_flush()
-
-
-## 预警（雪祀，11-28 起挂 sami_blade）：落点 = 地上一团靛光 + 冰裂纹往外爬到判定边 + 中心冰晶冒头；线 = 一条冰霜带；不伤人的出口线只铺淡带
-func _sham_warn(w, cv, t: Dictionary, k: float, sd: int) -> void:
-	# 12-03 v3（协调人：用户要加预警）：伤人的落点 / 冰棱线 / 踏雪线 = 利刃同一套统一预警（实底 + 收缩边 + 判定边 + 结算前闪），冰靛配色；
-	# 冰柱寒链外圈（不伤人、锁定）= 将要收拢扫过的环带（220 → 120，断口挖掉）；不伤人的线 = 断口 / 安全通道（亮白虚边 + 往外的箭头）
-	var now: float = g.t
-	var harm: bool = float(t.get("dmg", 0.0)) > 0.0
-	wpal = 1
-	match t.shape:
-		"circle":
-			if harm:
-				_blast_warn(w, cv, t, k, sd, now)
-			else:
-				_cage_warn(w, cv, t, k, sd, now)
-		"line":
-			if harm:
-				_area_warn(w, cv, t, "line", k, sd, now, float(t.len))
-			else:
-				_safe_lane(w, cv, t, k)
-		"cone":
-			_area_warn(w, cv, t, "cone", k, sd, now)
-	wpal = 0
-
-
-## 冰柱寒链的外圈预警：找到同一雪祀的 cage（gaps / 半径从 e.cage 读），环带 120–220 铺冰靛实底（断口扇区挖掉），
-## 外沿判定边 + 内沿 120 边，收缩边从 220 往 120 走（读成「这一圈会往里收」）
-func _cage_warn(w, cv, t: Dictionary, k: float, sd: int, now: float) -> void:
-	var o = t.get("owner")
-	var cg = o.get("cage") if o is Dictionary else null
-	var gaps: Array = cg.gaps if cg is Dictionary else []
-	var r0: float = float(t.r)
-	var r1: float = r0 * 120.0 / 220.0
-	var rem: float = float(t.dur) - float(t.t)
-	var fl: bool = rem < 0.15 and int(now * 20.0) % 2 == 0
-	_ann_fill(cv, t.pos, r1, r0, gaps, (0.45 + 0.35 * k) * clampf(k * 4.0, 0.0, 1.0), sd)
-	_ann_edge(w, t.pos, r0, gaps, _wout(k, fl), 2.0, sd + 9)
-	_ann_edge(w, t.pos, r1, gaps, Color(IND[0], 0.5 + 0.3 * k), 2.0, sd + 11)
-	var rr: float = lerpf(r0, r1, k)
-	_ann_edge(w, t.pos, rr, gaps, _wsh(), 5.0, sd + 5)
-	_ann_edge(w, t.pos, rr, gaps, Color(_wedge(k, fl), 0.75 + 0.25 * k), 3.0, sd + 5)
-
-
-func _in_gap(a: float, gaps: Array) -> bool:
-	for ga in gaps:
-		if absf(angle_difference(a, float(ga))) < PI / 6.0:
-			return true
-	return false
-
-
-## 环带实底（地面透视 gy）：r_in–r_out 之间撒冰靛软团，断口扇区挖掉
-func _ann_fill(cv, c: Vector2, r_in: float, r_out: float, gaps: Array, al: float, sd: int) -> void:
-	if al <= 0.0 or r_out <= r_in:
-		return
-	var gy: float = g.combat.GROUND_Y
-	var st := 26.0
-	var n: int = int(ceil(r_out / st))
-	for iy in range(-n, n + 1):
-		for ix in range(-n, n + 1):
-			var hs: int = absi(hash(Vector2i(sd + ix * 31, iy)))
-			var off := Vector2(float(ix) * st + float(hs % 11) - 5.0, float(iy) * st + float((hs >> 4) % 11) - 5.0)
-			var d: float = off.length()
-			if d < r_in or d > r_out or _in_gap(off.angle(), gaps):
-				continue
-			var sz: float = minf(st * (2.0 + float((hs >> 8) % 40) / 100.0), (minf(d - r_in, r_out - d) + 8.0) * 2.0)
-			if sz < 8.0:
-				continue
-			var q: Vector2 = c + Vector2(off.x, off.y * gy)
-			cv.draw_texture_rect(_wblob(hs), Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, al * (0.75 + 0.5 * float((hs >> 12) % 5) / 4.0)))
-
-
-## 环线（断口不画；按哈希起伏 ±2、偶尔缺一段，不是规整圆）
-func _ann_edge(w, c: Vector2, r: float, gaps: Array, col: Color, wd: float, sd: int) -> void:
-	var gy: float = g.combat.GROUND_Y
-	var n := 40
-	var prev := Vector2.INF
-	for i in n + 1:
-		var a: float = TAU * float(i) / float(n)
-		if _in_gap(a, gaps):
-			prev = Vector2.INF
-			continue
-		var hs: int = absi(hash(Vector2i(sd, i % n)))
-		var q: Vector2 = _snap(c + Vector2(cos(a), sin(a) * gy) * (r + float(hs % 5) - 2.0))
-		if prev != Vector2.INF and hs % 11 != 0:
-			w.tb_line(prev, q, col, wd)
-		prev = q
-
-
-## 安全通道（断口 / 不伤人的线）：两侧亮白虚边（深靛衬底，雪地上看得见）+ 中线一串往外的箭头 —— 读成「从这里走」，不是危险
-func _safe_lane(w, cv, t: Dictionary, k: float) -> void:
-	var p: Vector2 = t.pos
-	var d := Vector2.from_angle(float(t.ang))
-	var nv := d.orthogonal()
-	var L: float = float(t.len)
-	var hw: float = float(t.wid)
-	var al: float = 0.55 + 0.4 * k
-	var x := 0.0
-	var i := 0
-	while x < L:
-		var x1: float = minf(L, x + 16.0)
-		if i % 2 == 0:
-			for sgn in [-1.0, 1.0]:
-				var a: Vector2 = _snap(p + d * x + nv * sgn * hw)
-				var b: Vector2 = _snap(p + d * x1 + nv * sgn * hw)
-				w.tb_line(a, b, Color(IND[0], 0.55 * al), 5.0)
-				w.tb_line(a, b, Color(IND[3], al), 2.0)
-		x += 16.0
-		i += 1
-	var ph: float = fposmod(g.t * 60.0, 48.0)   # 箭头顺通道往外走
-	var u := 24.0 + ph
-	while u < L - 12.0:
-		var q: Vector2 = p + d * u
-		var s1: float = minf(hw * 0.5, 12.0)
-		var tip: Vector2 = _snap(q + d * s1)
-		w.tb_line(_snap(q - d * s1 * 0.2 + nv * s1), tip, Color(IND[0], 0.6 * al), 5.0)
-		w.tb_line(_snap(q - d * s1 * 0.2 - nv * s1), tip, Color(IND[0], 0.6 * al), 5.0)
-		w.tb_line(_snap(q - d * s1 * 0.2 + nv * s1), tip, Color(IND[3], al), 2.0)
-		w.tb_line(_snap(q - d * s1 * 0.2 - nv * s1), tip, Color(IND[3], al), 2.0)
-		u += 48.0
-
-
-func _sham_wburst(t: Dictionary) -> void:
-	if t.shape == "circle":
-		_sham_crystal_burst(t.pos, float(t.r))
-	elif t.shape == "line":
-		var d := Vector2.from_angle(float(t.ang))
-		for i in 4:
-			var q: Vector2 = (t.pos as Vector2) + d * float(t.len) * (float(i) + 0.5) / 4.0
-			_spike(q, 26.0, 12.0, "shaman", d.x * 0.3)
-
-
-func _sham_crystal_burst(p: Vector2, r: float) -> void:
-	var k: float = clampf(r / 70.0, 0.6, 1.4)
-	for i in 7:
-		var a: float = TAU * float(i) / 7.0 + rng.randf_range(-0.3, 0.3)
-		_spike(p + Vector2(cos(a), sin(a) * 0.5) * rng.randf_range(14.0, 34.0) * k, rng.randf_range(34.0, 60.0) * k, rng.randf_range(14.0, 22.0) * k, "shaman", cos(a) * 0.35)
-	_spike(p, 80.0 * k, 26.0 * k, "shaman")
-	sparks(p + Vector2(0, -24), -PI * 0.5, 1.2, 14, 340.0, [IND[3], IND[2], IND[1], IND[0]], true, 0.35)
-	# docs/429 第 5 项：冰块碎屑 _ice_bits、白闪 glows 删掉（寒链 / 霜陷 = 靛冰刺 + 火花）
 
 
 ## ==== 藤蔓两只：画面整个在 themes/sami/mech/vine_canon.gd（docs/448 §14），这里只记在场的是哪几只
