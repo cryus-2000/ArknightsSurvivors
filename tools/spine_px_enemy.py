@@ -15,7 +15,7 @@
     python tools/spine_px_enemy.py husk --no-render  # 只重新裁框 / 写规格（大画布帧条已出）
 """
 import argparse, json, os, subprocess, sys
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -44,6 +44,20 @@ BLADE_WALK = {"mode": "move_attack", "legs": {"L": ["Thigh_L", "Calf_L", "Foot_L
               "arms": {"L": ["Arm_L", "Forearm_L", "Hand_L"], "R": ["Arm_R", "Forearm_R", "Hand_R"]},   # move_attack 不摆手臂，只给 run_trial 写编辑台数据包用
               "params": {"maLean": 3, "hipKeep": 0.6, "bob": 1.3, "stride": 1.15, "lift": 0.75, "facing": 1}}
 
+
+# 木裂（12-24 用户「boss美术也都优化一下」，docs/448 §13.8）：原作的眼睛、黄挑染、头盔黄纹、毛领符文、锤头符文、棕色鹿角在 1 倍里都并没了，脸只剩一块白。
+# 小件先在贴图上加粗，眼睛和毛领符文按骨骼位置贴小图；颜色全取自原作贴图。外圈改压本色（原来往墨绿压，白毛领一圈都发黑）
+_YL = ("hue", .13, .23, .4, .4)
+_EYE = {"L": ["KK", "IK"], "R": ["KK", "IK"], "rune": ["W.W", ".W.", "W.W", ".W."]}
+_EYE_AT = {"L": [0, 0], "R": [0, 0], "rune": [2, 2]}
+LEAD_LOOK = {
+    "keep": ["#b1b129", "#3e6870", "#446666", "#5d7f6e", "#d8d0bf", "#ffffff", "#5e4b48", "#bdb4a0"],
+    "detail": [{"r": "F_Cape", "pick": ("lum", .93, 1.0), "grow": 1, "c": "#bdb4a0"},   # 白符文先抹成毛色，再贴一个看得清的（rune）
+               {"r": "F_Coat_A", "pick": _YL, "grow": 2, "c": "#b1b129"}, {"r": "F_L_Forearm", "pick": _YL, "grow": 2, "c": "#b1b129"}, {"r": "F_R_Bangs", "pick": _YL, "grow": 2, "c": "#b1b129"},
+               {"r": "F_Weapon", "pick": ("lum", .17, .3), "box": (56, 180, 86, 210), "grow": 0, "c": "#5d7f7e"},
+               {"r": "F_L_Horn", "pick": ("lum", .12, 1.0), "grow": 1, "c": "#5e4b48"}, {"r": "F_R_Horn", "pick": ("lum", .12, 1.0), "grow": 1, "c": "#5e4b48"}],
+    "fix": {"eyes": {"bones": {"L": "F_L_Eyeball", "R": "F_R_Eyeball"}, "points": {"rune": ["F_L_Armor1", 55, -12]}, "colors": {"K": "#141c20", "I": "#6f9c94", "W": "#ffffff"},
+                     "pattern": _EYE, "anchor": _EYE_AT, "x1": {"pattern": _EYE, "anchor": _EYE_AT}}}}
 
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
 # keep：设定色（瞳色等）补进调色板，量化时不被并掉（docs/87 §4.3；利刃青眼 / 游荡者品红眼取自原作 Head 贴图）
@@ -118,8 +132,8 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "vine2": {"src": "sami_vine2", "name": "古老藤蔓", "tier": "boss", "scale": 0.2255, "canvas": 448,
         "acts": {"idle": A("Idle", 6, 2.6667), "move": A("Move", 6, 2.6667), "attack": A("Attack", 8, 1.8333, False), "skill": A("Skill", 8, 1.8333, False), "death": A("Die", 8, 2.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384,
-        "acts": {"idle": A("Idle", 6, 3.3333), "move": A("Move_A", 6, 1.3333), "rush": A("Move_B", 6, 0.8667), "attack": A("Attack", 8, 2.5, False), "death": A("Die", 8, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
+    "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
+        "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,
         "acts": {"idle": A("Idle", 6, 4.0), "attack": A("Attack", 8, 3.1667, False), "blink_out": A("Move_Begin", 6, 0.6667, False), "blink_in": A("Move_End", 6, 0.6667, False), "death": A("Die", 10, 6.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "khan": {"src": "sami_khan", "name": "哈兰杜汗，大地之鞭", "tier": "boss", "scale": 0.253, "canvas": 448,
@@ -211,6 +225,52 @@ def prep_tex(k, e, base):
     return os.path.join(od, os.path.basename(atlas)).replace("\\", "/"), pp.replace("\\", "/")
 
 
+def prep_detail(k, e, base):
+    """小件加粗（12-24 用户「boss美术也都优化一下」）：黄纹、符文、宝石这些在 1 倍里不到一个像素，4×4 平均后并进旁边的大色块。
+    渲染前先在贴图上把它们涂粗（只在本附件的不透明范围里涂，颜色用本附件自己的），骨骼怎么转都跟着走。
+    e["detail"] = [{r: 附件名, pick: ("hue", 低, 高, 最低饱和, 最低明度) 或 ("lum", 低, 高), grow: 往外涂几个贴图像素, c: 颜色, box: 只在这块里挑（可省）}, …]"""
+    import colorsys, shutil
+    from spine_px import atlas_regions, hexrgb
+    od = os.path.join(COMMON, "build", "spine_px", k, "tex")
+    os.makedirs(od, exist_ok=True)
+    atlas = base + ".atlas"
+    shutil.copyfile(atlas, os.path.join(od, os.path.basename(atlas)))
+    pages, reg = {}, {n: (pg, b) for n, pg, b in atlas_regions(atlas)}
+    for d in e["detail"]:
+        pg, (rx, ry, w, h) = reg[d["r"]]
+        im = pages.setdefault(pg, Image.open(os.path.join(os.path.dirname(atlas), pg)).convert("RGBA"))
+        if "lines" in d:   # 在这块贴图上画几道折线（tools/spine_px_crack.py：裂纹跟着骨骼走）
+            al = im.getchannel("A")
+            dr = ImageDraw.Draw(im)
+            for q in d["lines"]:
+                dr.line([(rx + x, ry + y) for x, y in q], fill=hexrgb(d["c"]) + (255,), width=d.get("w", 4), joint="curve")
+            im.putalpha(al)   # 画出边的部分照原来的透明度
+            continue
+        px, hit, q = im.load(), [], d["pick"]
+        bx = d.get("box", (0, 0, w, h))
+        for y in range(ry + bx[1], ry + min(h, bx[3])):
+            for x in range(rx + bx[0], rx + min(w, bx[2])):
+                c = px[x, y]
+                if c[3] < 128:
+                    continue
+                hh, sat, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+                if (q[1] <= hh <= q[2] and sat >= q[3] and v >= q[4]) if q[0] == "hue" else q[1] <= v <= q[2]:
+                    hit.append((x, y))
+        g, col = d.get("grow", 1), hexrgb(d["c"])
+        for x, y in hit:
+            for dy in range(-g, g + 1):
+                for dx in range(-g, g + 1):
+                    if dx * dx + dy * dy <= g * g + 1 and rx <= x + dx < rx + w and ry <= y + dy < ry + h and px[x + dx, y + dy][3] >= 128:
+                        px[x + dx, y + dy] = col + (px[x + dx, y + dy][3],)
+        print("%s %s 加粗 %d 个贴图像素" % (k, d["r"], len(hit)), flush=True)
+    for pg in {pg for pg, _ in reg.values()}:
+        if pg in pages:
+            pages[pg].save(os.path.join(od, pg))
+        else:
+            shutil.copyfile(os.path.join(os.path.dirname(atlas), pg), os.path.join(od, pg))
+    return os.path.join(od, os.path.basename(atlas)).replace("\\", "/")
+
+
 def own_outline(im, k):
     """外圈像素 = 本色 ×(1-k)，不吸回调色板（同 spine_px.outline 的判定：与透明四邻接、一像素细件不压）"""
     W, H = im.size
@@ -237,6 +297,8 @@ def write_cfg(eid, e):
     atlas, pal = base + ".atlas", None
     if e.get("tex"):
         atlas, pal = prep_tex(k, e, base)
+    elif e.get("detail"):
+        atlas = prep_detail(k, e, base)
     json.dump({"skel": base + ".skel", "atlas": atlas}, open(os.path.join(CFG, k + ".src.json"), "w", encoding="utf-8"))
     rig = {"id": k, "src": k + ".src.json", "name": e["name"], "pack": {"scale": e["scale"], "root": [64, 120], "palette_png": ""},
            "skipAdditive": not e.get("additive"), "_doc": "萨米敌人「%s」（%s）：无腿，地线 = 待机首帧最低点（tools/spine_px_enemy.py 生成）" % (e["name"], e["src"])}
@@ -248,7 +310,7 @@ def write_cfg(eid, e):
     px = {"id": k, "rig": k + ".json", "tex_prefix": "e_" + k, "scale": e["scale"], "canvas": e["canvas"], "dens": [2, 1],
           "colors": e.get("colors", 64), "palette_alpha": 230, "palette_protect": False,
           "outline": e["outline"] if "outline" in e else {"color": "#0a1418", "mix": 0.55}, "actions": acts, "keep_colors": e.get("keep", []),
-          **({"palette_prebuilt": pal} if pal else {}),
+          **({"palette_prebuilt": pal} if pal else {}), **({"fix": e["fix"]} if e.get("fix") else {}),
           "_doc": "tools/spine_px_enemy.py 生成，别手改；改 ENEMIES 表再跑"}
     json.dump(px, open(os.path.join(CFG, k + "_px.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -264,6 +326,11 @@ def durs(a, t):
 
 def events(src, anim):
     info = os.path.join(COMMON, "build", "prts_ref", src, src + "_info.json")
+    if not os.path.exists(info):   # 没跑过 prts_spine 参照帧的：直接问骨骼
+        import glob, tempfile
+        import prts_spine as S
+        sk = glob.glob(os.path.join(RAW, src, "*.skel"))[0]
+        return [ev["t"] for ev in S.run_render({"skel": sk, "atlas": sk[:-5] + ".atlas", "out_dir": tempfile.gettempdir(), "size": 64, "flip": False, "frames": []})["anims"].get(anim, {}).get("events", []) if ev.get("name") == "OnAttack"]
     d = json.load(open(info, encoding="utf-8"))
     return [ev["t"] for ev in d["anims"].get(anim, {}).get("events", []) if ev.get("name") == "OnAttack"]
 

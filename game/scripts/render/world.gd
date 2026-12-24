@@ -3660,15 +3660,15 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		_espr_outline(name, frames, frame, bpos, sc, flip, oc, anc, sq)
 	# 囊海爬行者破膜（Codex docs/96 §1.3）：back（本体后）→ 本体 → front（本体前），两层同原点 (24,28)、同起播时间与帧号；
 	# 原点对齐脚底 bpos，按本体缩放；只有 enemies.gd 写了 burst_fx_t（爆发那一刻）的 0.375 秒内画，缺图就不画（判定不变）
-	var trl = e.get("sfx_trail")   # 主题机制要求的冲刺残影（萨米利刃 / 游荡者突进，mech_fx._blade_gait 写 [[位置, 不透明度]…]，纯画面）：白剪影染暗红墨色
+	var trl = e.get("sfx_trail")   # 主题机制要求的冲刺残影（萨米利刃 / 游荡者突进，mech_fx._blade_gait 写 [[位置, 不透明度[, 颜色]]…]，纯画面）：白剪影染暗红墨色，木裂狂奔是灰白
 	if trl is Array and _rec == null and g.tex.has(name + "_white"):
 		for it in trl:
-			_espr(name + "_white", frames, frame, bpos + ((it[0] as Vector2) - (e.pos as Vector2)), sc, flip, Color(0.3, 0.03, 0.06, float(it[1])), anc, sq)
+			_espr(name + "_white", frames, frame, bpos + ((it[0] as Vector2) - (e.pos as Vector2)), sc, flip, Color(it[2] if it.size() > 2 else Color(0.3, 0.03, 0.06), float(it[1])), anc, sq)
 	var bfx: int = _burst_fx_frame(e)
 	if bfx >= 0 and _rec == null:
 		_burst_fx_layer(e, "_back", bfx, bpos, flip)
 	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
-	if e.has("fr_want"):   # 主题要跟着这一帧画东西（克雷松的眼和金带，themes/sami/mech/cresson_canon.gd）：记下画的是哪一格、脚在哪；它自己画无敌的样子，上面也不染蓝
+	if e.has("fr_want") or e.has("fr_see"):   # fr_see = 只记下来，无敌照旧染蓝（木裂身上的裂痕，themes/sami/mech/lead_canon.gd）；fr_want = 主题要跟着这一帧画东西（克雷松的眼和金带，themes/sami/mech/cresson_canon.gd）：记下画的是哪一格、脚在哪；它自己画无敌的样子，上面也不染蓝
 		e["fr"] = [name, frame, bpos + g.draw_off, flip, sq, g.t]
 	if (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)

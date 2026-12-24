@@ -4135,67 +4135,67 @@
  },
  "e_sami_lead": {
   "anchor": [
-   0.4674,
-   0.9512
+   0.4526,
+   0.9398
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 10,
   "frame_size": [
-   184,
-   164
+   190,
+   166
   ]
  },
  "e_sami_lead_move": {
   "anchor": [
-   0.4674,
-   0.9512
+   0.4526,
+   0.9398
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 6,
+  "frames": 10,
   "frame_size": [
-   184,
-   164
+   190,
+   166
   ]
  },
  "e_sami_lead_attack": {
   "anchor": [
-   0.4674,
-   0.9512
+   0.4526,
+   0.9398
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 14,
   "frame_size": [
-   184,
-   164
+   190,
+   166
   ]
  },
  "e_sami_lead_death": {
   "anchor": [
-   0.4674,
-   0.9512
+   0.4526,
+   0.9398
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 8,
+  "frames": 12,
   "frame_size": [
-   184,
-   164
+   190,
+   166
   ]
  },
  "e_sami_lead_wound": {
   "anchor": [
-   0.4674,
-   0.9512
+   0.4526,
+   0.9398
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   184,
-   164
+   190,
+   166
   ]
  },
  "e_sami_cresson": {
@@ -5327,6 +5327,84 @@
   "frame_size": [
    152,
    186
+  ]
+ },
+ "e_sami_lead_slam": {
+  "anchor": [
+   0.413,
+   0.9512
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 15,
+  "frame_size": [
+   184,
+   164
+  ]
+ },
+ "e_sami_lead_point": {
+  "anchor": [
+   0.4,
+   0.9625
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   150,
+   160
+  ]
+ },
+ "e_sami_lead_plant": {
+  "anchor": [
+   0.4444,
+   0.9506
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   162,
+   162
+  ]
+ },
+ "e_sami_lead_sweep": {
+  "anchor": [
+   0.4045,
+   0.9512
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   178,
+   164
+  ]
+ },
+ "e_sami_lead_dash": {
+  "anchor": [
+   0.5833,
+   0.9512
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   144,
+   164
+  ]
+ },
+ "e_sami_lead_kneel": {
+  "anchor": [
+   0.5513,
+   0.939
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   156,
+   164
   ]
  }
 }

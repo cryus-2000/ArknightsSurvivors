@@ -26,6 +26,8 @@ DATA = os.path.join(P.ROOT, "game", "themes", "sami", "data")
 SE, S2B, S2E = "Skill_End", "Skill_2_Begin", "Skill_2_End"
 W1B, W1L, W1E, W2 = "Skill_01_Begin", "Skill_01_Loop", "Skill_01_End", "Skill_02"
 MB, ME, DB, DE = "Move_Begin", "Move_End", "Die_Begin", "Die_End"
+AT = "Attack"
+NO_EYES = {"lead": ["Move_B"]}   # 这几条轨里脸埋在阴影里（原作换成黑脸附件），不贴眼睛
 
 POSES = {
     "khan": {
@@ -70,10 +72,29 @@ POSES = {
         "down": {"f": [(DB, t, .07) for t in (.02, .12, .22, .34, .46, .6, .72, .82, .9, .98)]},
         "rise": {"f": [(DE, t, .09) for t in (.1, .18, .26, .34, .42, .5, .6, .72, .84, .96)], "ev": 0},
     },
+    # 木裂（docs/448 §13.3）：原作只有一条 Attack，里面有抡锤、砸地、立锤、横指四段，拆开各招用各的；狂奔 = Move_B（拖锤、脸埋进阴影），停驻 / 喘 = Die 的单膝跪地倒放起身
+    "lead": {
+        # 重锤 / 荆棘勇士 / 英雄之誓：蹲下 → 抡过头顶举着等 → 砸到身前，压着不起来
+        "slam": {"f": [(AT, .2, .07), (AT, .3, .09), (AT, .5, .09), (AT, .62, .07), (AT, .75, .25), (AT, .9, .25), (AT, 1.0, .035), (AT, 1.05, .03), (AT, 1.11, .1), (AT, 1.115, .2), (AT, 1.125, .2),
+                       (AT, 1.8, .12), (AT, 1.94, .14), (AT, 2.12, .14), (AT, 2.34, .14)], "ev": 8, "wait": [4, 5], "hold": [9, 10]},
+        # 荆棘所指 / 战士之誓：把锤立在身边 → 横着指出去
+        "point": {"f": [(AT, 1.25, .08), (AT, 1.32, .08), (AT, 1.38, .25), (AT, 1.42, .25), (AT, 1.47, .035), (AT, 1.52, .035), (AT, 1.58, .1), (AT, 1.62, .2), (AT, 1.67, .2), (AT, 1.8, .12), (AT, 1.94, .14), (AT, 2.12, .14), (AT, 2.34, .14)],
+                  "ev": 6, "wait": [2, 3], "hold": [7, 8]},
+        # 冬夜 / 剥离本我：提起锤 → 往地上一杵，拄着
+        "plant": {"f": [(AT, .2, .08), (AT, .3, .1), (AT, 1.18, .08), (AT, 1.25, .25), (AT, 1.28, .25), (AT, 1.32, .04), (AT, 1.36, .04), (AT, 1.39, .12), (AT, 1.4, .25), (AT, 1.43, .25), (AT, 1.94, .14), (AT, 2.12, .14), (AT, 2.34, .14)],
+                  "ev": 7, "wait": [3, 4], "hold": [8, 9]},
+        # 扫雪：锤压到身后低处 → 贴地往上撩
+        "sweep": {"f": [(AT, .2, .06), (AT, .24, .08), (AT, .28, .22), (AT, .33, .22), (AT, .42, .035), (AT, .5, .035), (AT, .56, .09), (AT, .62, .1), (AT, .7, .2), (AT, .82, .2), (AT, 1.94, .14), (AT, 2.12, .14), (AT, 2.34, .14)],
+                  "ev": 6, "wait": [2, 3], "hold": [8, 9]},
+        # 冲：锤压到身后、身子压低蓄着 → 拖着锤低头猛冲
+        "dash": {"f": [(AT, .2, .06), (AT, .24, .08), (AT, .28, .2), (AT, .33, .2)] + [("Move_B", k * .8667 / 8, .8667 / 16) for k in range(8)], "ev": 4, "wait": [2, 3], "hold": [4, 11]},
+        # 脚下一软单膝跪下，撑着，再站起来
+        "kneel": {"f": [("Die", .2, .07), ("Die", .38, .07), ("Die", .56, .09), ("Die", .7, .1), ("Die", .8, .1), ("Die", .88, .55), ("Die", .9, .55), ("Die", .88, .55), ("Die", .8, .14), ("Die", .68, .14), ("Die", .5, .14), ("Die", .3, .14)], "ev": 4, "hold": [5, 7]},
+    },
 }
 
 
-def split(acts):
+def split(acts, dark=()):
     """一条帧条按「连续同一轨」拆成几段分别渲染（run_trial 一段只认一条轨）"""
     out = {}
     for name, a in acts.items():
@@ -83,14 +104,14 @@ def split(acts):
                 runs.append((anim, []))
             runs[-1][1].append(round(float(t), 4))
         for i, (anim, ts) in enumerate(runs):
-            out["%s__%d" % (name, i)] = {"anim": anim, "n": len(ts), "times": ts, "loop": False, "dur": ts[-1] + 0.1}
+            out["%s__%d" % (name, i)] = {"anim": anim, "n": len(ts), "times": ts, "loop": False, "dur": ts[-1] + 0.1, "x": {"eyes": False} if anim in dark else {}}
     return out
 
 
 def render(eid, acts, dst):
     P.SUFFIX = "_pose"
     k = "sami_" + eid + P.SUFFIX
-    e = dict(P.ENEMIES[eid], acts=split(acts))
+    e = dict(P.ENEMIES[eid], acts=split(acts, NO_EYES.get(eid, ())))
     P.durs = lambda a, t: [0.1] * len(t)   # 播放时长在本表里，渲染配置里的不用
     P.write_cfg(eid, e)
     try:
@@ -109,6 +130,8 @@ def render(eid, acts, dst):
         fr = []
         for sub in [x for x in e["acts"] if x.rsplit("__", 1)[0] == name]:
             im = Image.open(os.path.join(sd, "e_%s_%s@1x.png" % (k, sub))).convert("RGBA")
+            if e.get("own_outline"):
+                P.own_outline(im, e["own_outline"])
             fr += [im.crop((s1 * i, 0, s1 * (i + 1), s1)) for i in range(im.width // s1)]
         assert len(fr) == len(a["f"]), (name, len(fr), len(a["f"]))
         bb = [f.getbbox() for f in fr if f.getbbox()]

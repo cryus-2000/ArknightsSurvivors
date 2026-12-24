@@ -37,7 +37,7 @@ func _final_shots() -> Array:
 	return [
 		{"name": "萨米的意志 · 冰凌连落（坠冰）", "dur": 4.0, "boss": "will", "move": "冰凌连落", "orbit": 200.0, "follow": true},
 		{"name": "萨米的意志 · 暴风雪", "dur": 5.0, "boss": "will", "move": "暴风雪", "orbit": 200.0, "follow": true},   # 12-22 B27：风雪环 01e376040 重做时已删（force_move 找不到会空录），换现行暴风雪
-		{"name": "木裂 · 泯灭冲（墨绿剥落）", "dur": 5.0, "boss": "lead", "move": "泯灭冲", "orbit": 200.0},
+		{"name": "木裂 · 泯灭冲", "dur": 5.0, "boss": "lead", "move": "泯灭冲", "orbit": 200.0},
 		{"name": "木裂 · 自我泯灭", "dur": 4.0, "boss": "lead", "move": "自我泯灭", "orbit": 200.0},
 		{"name": "克雷松 · 稳定场（锚桩光柱）+ 苗圃", "dur": 5.5, "boss": "cresson", "dev": true},
 		# 12-22 换成双王现行招（12-03 §16.7 后鞭影 / 鞭链 / 日晷 / 王令弹幕已删，force_move 找不到会空录）；逆历要场上先有路加的弹，单镜头不演
@@ -214,11 +214,9 @@ func setup(seg: Dictionary) -> void:
 		fx.ice_ev.clear()
 		fx.puffs.clear()
 		fx.gpuffs.clear()
-		fx.flakes.clear()
-		fx.trails.clear()
 		fx.cres_list.clear()
-		fx.obj_list.clear()
 		fx.wcanon = fx.wcanon.get_script().new(g)   # 每遍从头来：眼睛、碎冰、震屏的时刻都不带过来
+		fx.lcanon = fx.lcanon.get_script().new(g)
 		fx.sand_floor = seg.get("sand", false)
 		fx.blade_list.clear()
 	var foes = g.mech("foes")
@@ -483,7 +481,7 @@ func _ai_group(key: String) -> void:
 	var cur := ""
 	var cur_nm := ""   # 标题上显示的招名（照原作改名的招，will.gd _move_nm）
 	var end_t := INF
-	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（冰屑环 + 霜息主拍）照常放
+	var amb := "--amb" in OS.get_cmdline_user_args()   # 木裂常驻层（黑雪 + 霜息主拍）照常放
 	var fervor := -1   # --fervor=N：哈兰的战意一直压在 N 层（录他身上随层数变的画面；真局里打中队长才涨）
 	for a1 in OS.get_cmdline_user_args():
 		if a1.begins_with("--fervor="):
@@ -556,7 +554,7 @@ func _ai_group(key: String) -> void:
 				b["press_act"] = g.bai.boss("will").act_i(b)   # 演示只看招式本身：关掉幕开头的本体南压与三幕召怪
 				b["call_t"] = 1e9
 			if b.type == "lead" and not amb:
-				b["amb_acc"] = -1e9   # 12-09 协调人「一条一招」：常驻冰屑环 + 霜息主拍（每 5 秒自动）在招式条里关掉，另加 --amb 单独录一条「常驻」
+				b["amb_acc"] = -1e9   # 12-09 协调人「一条一招」：常驻黑雪 + 霜息主拍（每 5 秒自动）在招式条里关掉，另加 --amb 单独录一条「常驻」
 				b["breath_t"] = 1e9
 		if g.t >= next_t and end_t == INF:
 			if mi >= plan.size():
@@ -1370,7 +1368,7 @@ func _entangle_check() -> int:
 	return bad.size()
 
 
-## 同种子复现（协调人 12-22）：木裂泯灭冲收尾的冰屑（lead._arc_shards）只吃 g.rng_enemy——敌人随机流起点相同时，全局随机种子换 8 个，放出的弹逐颗一样。返回失败数
+## 同种子复现（协调人 12-22）：木裂泯灭冲收尾的黑雪（lead._arc_shards）只吃 g.rng_enemy——敌人随机流起点相同时，全局随机种子换 8 个，放出的弹逐颗一样。返回失败数
 func _shard_seed_check() -> int:
 	var e: Dictionary = g.spawner.new_enemy("lead", O)
 	var sc = g.bai.boss("lead")
@@ -1391,7 +1389,7 @@ func _shard_seed_check() -> int:
 	g.ebullets.clear()
 	if ref.size() >= 3 and diff == 0:
 		return 0
-	print("FAIL sami_shard_seed 冰屑 %d 颗，换全局种子后 %d / 7 次不一样" % [ref.size(), diff])
+	print("FAIL sami_shard_seed 黑雪 %d 颗，换全局种子后 %d / 7 次不一样" % [ref.size(), diff])
 	return 1
 
 

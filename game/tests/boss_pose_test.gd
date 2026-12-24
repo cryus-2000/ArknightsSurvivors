@@ -52,10 +52,10 @@ func _ready() -> void:
 	g.zone_next_c = Vector2.ZERO
 	g.zone_r = 650.0
 	g.zone_next_r = 650.0
-	var own: bool = types in [["will"], ["cresson"]]   # 意志、克雷松每招自己点名动作：总开关关着也要准
+	var own: bool = types in [["will"], ["cresson"], ["lead"]]   # 意志、克雷松、木裂每招自己点名动作：总开关关着也要准
 	Bal.run_over({"render/boss_pose_sync": 0.0})
 	_run(types[0], 0, 6.0)
-	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、克雷松照写）")
+	_ck(g.bosses.all(func(e): return own == (e.has("struck") or e.has("pose_q"))), "开关关着：不写 struck / pose_q（意志、克雷松、木裂照写）")
 	_prefetch(theme, false)
 	Bal.run_over({} if own else {"render/boss_pose_sync": 1.0})
 	_prefetch(theme, true)
@@ -246,10 +246,20 @@ func _run(kind: String, act: int, dur: float, daze := 0.0) -> void:
 	var h = g.bai.boss(boss.type)
 	var moves: Array = h.demo_moves(boss)
 	var every := int(gap / DT)   # 每隔 gap 秒点名放一招，其余时间走正式 AI
+	var solo: bool = boss.type == "lead"   # 木裂的追迹 / 泯灭冲 / 剥离本我连着做三五秒，硬插一招会把后半段的动作顶掉（正式打的时候不会）：等上一招做完再点名
+	var done := 0
+	var due_i := every / 2
 	var seen := {}
-	for i in maxi(int(dur / DT), every * (moves.size() + 1) if dur >= secs else 0):
-		if i % every == every / 2 and i / every < moves.size():
-			h.force_move(boss, str(moves[i / every]), (g.ppos - boss.pos).normalized(), boss.pos.distance_to(g.ppos))
+	for i in maxi(int(dur / DT), every * (moves.size() * (2 if solo else 1) + 1) if dur >= secs else 0):
+		if i >= due_i and done < moves.size() and (not solo or float(boss.get("busy_t", 0.0)) <= g.t):
+			var dv: Vector2 = g.ppos - boss.pos
+			if solo:
+				var m: Array = h.all_moves(boss).filter(func(x): return str(x[0]) == str(moves[done]))[0]
+				boss.busy_t = g.t + maxf(0.0, h.cast(boss, m, dv.normalized(), dv.length()))
+			else:
+				h.force_move(boss, str(moves[done]), dv.normalized(), dv.length())
+			done += 1
+			due_i = maxi(due_i + every, i)
 		var due := {}   # 上一步还挂着的预警：Boss id → [[结算时刻, 总长], …]
 		for w in g.warns:
 			if w.owner is Dictionary and hits.has(w.owner.get("id")) and not w.done:
