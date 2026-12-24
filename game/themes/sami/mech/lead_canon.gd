@@ -131,6 +131,12 @@ func _watch(e: Dictionary, now: float) -> void:
 	hist = hist.filter(func(q): return now - float(q[1]) < 0.3)
 	if hist.is_empty() or (hist.back()[0] as Vector2).distance_to(e.pos) > 6.0:
 		hist.append([e.pos, now])
+	for p in e.get("rises", []):   # 战士从这儿顶开雪站起来：雪往上掀，一圈雪浪推开，留一个坑
+		clod(p, 22, Vector2.ZERO, 230.0, 340.0)
+		pits.append({"p": p, "r": 26.0, "t0": now, "life": 1.6, "sd": int(p.x) % 97})
+		waves.append({"p": p, "a": 0.0, "half": PI, "r0": 12.0, "r1": 64.0, "t0": now, "dur": 0.32, "sd": int(p.y) % 97})
+		shake(2.0)
+	e.erase("rises")
 	var dt: float = now - float(was[1])
 	if dt > 0.0:
 		vel = ((e.pos as Vector2) - (was[0] as Vector2)) / dt if (was[0] as Vector2) != Vector2.INF and dt < 0.1 else Vector2.ZERO
@@ -904,10 +910,6 @@ func _helms(fx, w, e: Dictionary, now: float) -> void:
 		var on: bool = now >= float(st.next) and float(st.lit) > now
 		var used: bool = float(e.get("helm_until", 0.0)) > now and (e.get("helm_p", Vector2.INF) as Vector2).distance_to(p) < 1.0
 		var occ: float = clampf(float(st.get("occ", 0.0)) / 1.5, 0.0, 1.0)
-		if st.has("rise") and not st.has("lc_rise"):   # 战士从这儿顶开雪站起来
-			st["lc_rise"] = true
-			clod(p, 18, Vector2.ZERO, 230.0, 320.0)
-			shake(2.0)
 		if on or used:
 			fx._gold_beat(w, PackedVector2Array([p + Vector2(-34, 6), p + Vector2(34, 6), p + Vector2(34, -18), p + Vector2(32, -30), p + Vector2(18, -54), p + Vector2(4, -66), p + Vector2(-12, -64), p + Vector2(-26, -46), p + Vector2(-32, -18)]), p + Vector2(0, -26), now)
 		if not used and now >= float(st.next) and not (st.get("guard") is Dictionary):   # 站进这一圈里点亮；进度从顶上顺时针长满

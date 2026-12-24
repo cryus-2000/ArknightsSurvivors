@@ -2102,7 +2102,7 @@ func _draw_tells_outlines() -> void:
 	if g.vfx.p2:
 		var elr: Rect2 = view_rect(120.0)
 		for e in (_vis_ent if _vis_on else g.enemies):
-			if e.elite and not e.boss and elr.has_point(e.pos) and g.vfx.elite_entrance_due(e):
+			if e.elite and not e.boss and not e.has("own_rise") and elr.has_point(e.pos) and g.vfx.elite_entrance_due(e):   # own_rise = 谁召的谁自己画登场（木裂的战士顶开积雪）
 				g.vfx.elite_entrance(e)
 		tb_flush()
 	draw_leader_ailments()

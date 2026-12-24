@@ -297,7 +297,16 @@ func _slide_to(e: Dictionary, dur: float) -> Vector2:
 func _annihil_end(e: Dictionary) -> void:
 	_pulse(e, 180.0, 1.9)
 	pose(e, 0.3, "point", {"hold": 0.6})   # 横锤一指，战士站起来
-	summon(e, "warrior", 2, 50.0)
+	_raise(e, 2, 50.0, e.pos)
+
+
+## 战士顶开积雪站起来：登场画面由 lead_canon 画（e.rises），不用通用的精英光圈
+func _raise(e: Dictionary, n: int, r: float, at: Vector2) -> Array:
+	var ms: Array = summon(e, "warrior", n, r, at)
+	for m in ms:
+		m["own_rise"] = true
+		e.get_or_add("rises", []).append(m.pos)
+	return ms
 
 
 func _cold_hit(e: Dictionary, r: float) -> void:
@@ -661,7 +670,7 @@ func _cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	e.move_t = g.t
 	e["cross_t"] = g.t + CROSS_ST * float(CROSS_N)   # 画面：身上冒黑烟、拖残影
 	for k in CROSS_N:
-		later(e, CROSS_ST * float(k), _cross_one.bind(e))
+		later(e, CROSS_ST * float(k), _cross_one.bind(e, k))
 	later(e, CROSS_ST * float(CROSS_N), func():
 		_pulse(e, 120.0, 1.4)
 		_kneel(e, 1.4)
@@ -671,7 +680,7 @@ func _cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return CROSS_ST * float(CROSS_N) + 1.4
 
 
-func _cross_one(e: Dictionary) -> void:
+func _cross_one(e: Dictionary, k: int) -> void:
 	var from: Vector2 = _slide_to(e, 0.6)
 	var a: float = (g.ppos - from).angle()
 	var ln: float = clampf(_to_edge(from, a) - 40.0, 260.0, 1000.0)
@@ -684,6 +693,8 @@ func _cross_one(e: Dictionary) -> void:
 			var q: Vector2 = from + Vector2.from_angle(float(ww.ang)) * ln * (float(i) + 0.7) / float(n)
 			for sd in [-1.0, 1.0]:
 				shot(e, q, float(ww.ang) + sd * PI * 0.5, 110.0 + 40.0 * float(i % 2), 1, 0.05, _o(FLAKE, {"hold": 0.15, "life": 3.0}))
+		if k >= CROSS_N - 1:
+			return   # 最后一次停下是反击窗口，身边不堵弹
 		later(e, minf(0.75, sqrt(2.0 * ln / CROSS_DC)), func():   # 冲到场边站住，回身往场里迸一把
 			var back: float = (center(e) - e.pos).angle()
 			for i in 11:
@@ -715,10 +726,9 @@ func _oath_warriors(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	for s in ss.slice(0, 2):
 		var st: Dictionary = s
 		later(e, 0.6, func():
-			var ms: Array = summon(e, "warrior", 1, 0.0, st.pos)
+			var ms: Array = _raise(e, 1, 0.0, st.pos)
 			if not ms.is_empty():
 				st["guard"] = ms[0]
-				st["rise"] = g.t   # 画面：从雪里顶出来
 				st.lit = 0.0)
 	return 1.0
 
