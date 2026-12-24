@@ -4,7 +4,7 @@ contract.gd.screens.contract_data.002,Build,構築,빌드,构筑,人改,自译,�
 contract.gd.screens.contract_data.004,Theme,テーマ,테마,主题,人改,自译,自译,自译
 contract.gd.screens.contract_data.005,Limited Intel,情報制限,정보 제한,情报受限,人改,自译,自译,自译
 contract.gd.screens.contract_data.006,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,升级时少一个选项,人改,自译,自译,自译
-contract.gd.screens.contract_data.007,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,升级与藏品选择都少一个选项,人改,自译,自译,自译
+contract.gd.screens.contract_data.007,1 fewer option on level up and Collectible selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,升级与藏品选择都少一个选项,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 contract.gd.screens.contract_data.008,Crystal Loss,結晶散逸,결정 소실,结晶散逸,人改,自译,自译,自译
 contract.gd.screens.contract_data.009,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,离开画面的经验结晶会散逸,人改,自译,自译,自译
 contract.gd.screens.contract_data.010,Specialization Limit,特化制限,마스터리 제한,专精限制,人改,自译,自译,自译
@@ -22,7 +22,7 @@ contract.gd.screens.contract_data.022,"Dash can store only 1 charge, recovering 
 contract.gd.screens.contract_data.023,Medical Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
 contract.gd.screens.contract_data.024,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,生命回复与回血掉落 -45%,人改,自译,自译,自译
 contract.gd.screens.contract_data.025,Low Supplies,物資欠乏,물자 부족,物资匮乏,人改,自译,自译,自译
-contract.gd.screens.contract_data.026,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,精英不再掉落藏品,人改,自译,自译,自译
+contract.gd.screens.contract_data.026,Elites no longer drop Collectibles,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,精英不再掉落藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 contract.gd.screens.contract_data.027,Roster Ban,編成禁止令,편성 금지령,编制禁令,人改,自译,自译,自译
 contract.gd.screens.contract_data.028,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,招募不再出现辅助干员；医疗干员最多 1 名,人改,自译,自译,自译
 contract.gd.screens.contract_data.029,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,人改,自译,自译,自译
@@ -162,7 +162,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 主题,Theme,テーマ,테마,,原文键,人改,自译,自译
 情报受限,Limited Intel,情報制限,정보 제한,,原文键,人改,自译,自译
 升级时少一个选项,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,,原文键,人改,自译,自译
-升级与藏品选择都少一个选项,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,,原文键,人改,自译,自译
+升级与藏品选择都少一个选项,1 fewer option on level up and Collectible selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,,原文键,人改,自译,自译
 结晶散逸,Crystal Loss,結晶散逸,결정 소실,,原文键,人改,自译,自译
 离开画面的经验结晶会散逸,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,,原文键,人改,自译,自译
 专精限制,Specialization Limit,特化制限,마스터리 제한,,原文键,人改,自译,自译
@@ -180,7 +180,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 医疗短缺,Medical Shortage,医療不足,의료 부족,,原文键,人改,自译,自译
 生命回复与回血掉落 -45%,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,,原文键,人改,自译,自译
 物资匮乏,Low Supplies,物資欠乏,물자 부족,,原文键,人改,自译,自译
-精英不再掉落藏品,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,,原文键,人改,自译,自译
+精英不再掉落藏品,Elites no longer drop Collectibles,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,,原文键,人改,自译,自译
 编制禁令,Roster Ban,編成禁止令,편성 금지령,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,,原文键,人改,自译,自译

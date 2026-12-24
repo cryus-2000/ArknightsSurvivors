@@ -259,8 +259,8 @@ FIXES = [(r"Ishar[-‐]mla", "Ishar'mla"), (r"\b[Tt]he We Many\b", "We Many"), (
          (r"\bTide-?[Hh]unting Knight\b", "Tide-Hunt Knight"), (r"\bTidehunt Knight\b", "Tide-Hunt Knight"),
          (r"\bBasic attack", "Normal attack"), (r"\bbasic attack", "normal attack"), (r"Movement Speed", "movement speed"),
          (r"; Unlocks", "; unlocks"),
-         # 恐鱼：官方英文统一叫 Seaborn（箱形恐鱼 = Chest Seaborn）
-         (r"\bterrorfish\b", "Seaborn"), (r"\b[Tt]errors?\b(?! of)", "Seaborn"),
+         # 恐鱼：官方英文是 Sea Terror，只有箱形恐鱼叫 Chest Seaborn（docs/276 §16）。12-25 前这里把 Terror 一律换成 Seaborn，官方写法反而成了 Sea Seaborn
+         (r"\b[Tt]errorfish\b", "Sea Terror"),
          (r"\bnot Move\b", "not move"), (r"\b(sturdy|swift|robust|fast) Melee\b", r"\1 melee"), (r"\bRanged entity\b", "ranged entity"),
          (r"Defier of Death or (a )?Repeller of Death", "Archon or Immortal"), (r"\ba Archon\b", "an Archon"),
          # docs/276 §4 禁用词

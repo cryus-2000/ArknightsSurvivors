@@ -171,7 +171,7 @@ meta.cards.passives.pierce.desc,Ranged normal attacks pierce 2 additional enemie
 meta.cards.passives.splash.name,Splash,拡散,확산,扩散,模型,,自译,自译
 meta.cards.passives.splash.desc,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.chain.name,Chain,連鎖,연쇄,连锁,模型,,自译,自译
-meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
+meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳躍し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
 meta.cards.passives.lane_melee.name,Melee · Expansion,近距離・拡域,근거리·범위 확장,近战·扩域,模型,,自译,自译
 meta.cards.passives.lane_melee.desc,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_multi.name,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,多弹·连射,模型,,自译,自译
@@ -404,7 +404,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 远程普攻可再穿透 2 名敌人。,Ranged normal attacks pierce 2 additional enemies.,遠距離通常攻撃はさらに敵を2体貫通する。,원거리 일반 공격이 적 2명을 추가로 관통.,,原文键,模型,自译,自译
 扩散,Splash,拡散,확산,,原文键,模型,自译,自译
 近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",,原文键,人改,自译,自译
-多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译,自译
+多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳躍し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
 近战·扩域,Melee · Expansion,近距離・拡域,근거리·범위 확장,,原文键,模型,自译,自译
 近战扩域干员攻击范围 +12%,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,人改,自译,自译
 多弹·连射,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,,原文键,模型,自译,自译

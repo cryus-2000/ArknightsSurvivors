@@ -313,5 +313,17 @@
  "狙击干员，巫术增幅单元开炮，命中后原地余震并留下残影诱爆：一发炮弹能在敌群里连炸三次": {
   "en": "Sniper Operator. Fires with an Arts amplification unit, causing aftershocks on hit and leaving an afterimage that detonates: a single shell can explode three times in a group of enemies.",
   "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+ },
+ "酒意满 {$drink_cap} 层时，下一条散去的龙改为醉卧：原地炸开，半径 {$burst_r} 内造成攻击 {$burst_mult*100}% 的伤害并击退，酒意清空": {
+  "en": "When Tipsiness reaches {$drink_cap} stacks, the next dissipating Dragon becomes Drunken Slumber instead: explodes in place, dealing {$burst_mult*100}% of ATK as damage and knockback within a radius of {$burst_r}, and clears all Tipsiness stacks.",
+  "note": "自译；酒意同天赋说明和飘字（docs/276 §16）"
+ },
+ "「鸣瑟·连」鸣瑟多跳一名敌人；「浮白」酒意满层后下一条散去的龙原地炸开": {
+  "en": "'Mingse · Chain' allows Mingse to bounce to 1 additional enemy; 'Fubai' causes the next Dragon that dissipates to explode in place after reaching max stacks of Tipsiness.",
+  "note": "自译；酒意同天赋说明和飘字（docs/276 §16）"
+ },
+ "净化": {
+  "en": "Cleanse",
+  "note": "自译；解除负面状态，和「净化 · X」「净化：…」同一个词；泪滴那几句另写 Purify（docs/276 §16）"
  }
 }

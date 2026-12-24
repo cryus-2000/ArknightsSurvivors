@@ -23,19 +23,19 @@ ui.guide.pages.1.more.2,"Ally | The thin line under the portrait is HP; turns gr
 ui.guide.pages.1.more.3,"Command Card | Current command: Follow, Assault, Deploy, Focus Fire. Assault and Deploy count time limit along the border; Focus Fire ends when the target is defeated.",指令カード｜現在の指令：追従、突撃、配置、集中攻撃。突撃と配置は枠に沿って作戦制限時間をカウントする。集中攻撃は目標が死亡すると終了する。,"지령 카드｜현재 지령: 동행, 돌격, 배치, 집중 공격. 돌격, 배치는 테두리를 따라 작전 제한 시간이 계산되며, 집중 공격은 목표가 사망하면 종료됩니다.",指令牌｜当前指令：随行、突击、部署、集火。突击、部署沿边框计作战时限；集火目标倒下即结束。,校对,校对：修正不必要的大写,自译,自译
 ui.guide.pages.2.title,Merchant only stays for 60s,商人は60秒のみ滞在,상인은 60초만 머무름,商人只停留 60 秒,模型,,自译,自译
 ui.guide.pages.2.lines.0,"Appearance | 2:00, 5:00, 8:00. Stays for 60s only. Golden arrows at the screen edge point to him.",出現｜2:00、5:00、8:00。60秒間のみ留まる。画面端の金色の矢印が彼を指し示す。,"등장｜2:00, 5:00, 8:00. 60초 동안만 머무르며, 화면 가장자리의 금색 화살표가 그를 가리킨다.",出现｜2:00、5:00、8:00，只停留 60 秒，屏幕边缘的金色箭头指向他。,模型,,自译,自译
-ui.guide.pages.2.lines.1,"Purchase | Approach to buy Relics, First-aid Kits, and Lamp Oil with Originium Ingots.",購入｜近づくと源石錐で秘宝、応急処置キット、灯油を購入できる。,"구매｜가까이 가면 오리지늄각뿔로 소장품, 응급처치 키트, 등유를 구매할 수 있습니다.",购买｜靠近即可用源石锭购买藏品、急救包与灯油。,模型,,自译,自译
+ui.guide.pages.2.lines.1,"Purchase | Approach to buy Collectibles, First-aid Kits, and Lamp Oil with Originium Ingots.",購入｜近づくと源石錐で秘宝、応急処置キット、灯油を購入できる。,"구매｜가까이 가면 오리지늄각뿔로 소장품, 응급처치 키트, 등유를 구매할 수 있습니다.",购买｜靠近即可用源石锭购买藏品、急救包与灯油。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.guide.pages.2.more.0,"Reminder | A banner reminder appears in the last 15s, and the countdown turns red. Can consume Originium Ingots to refresh stock once per visit (Press F).",ヒント｜残り15秒でバナー通知が表示され、カウントダウンが赤くなる。訪問ごとに源石錐を消費して商品を1回更新（Fキー）可能。,"알림｜마지막 15초에 배너 알림이 표시되며, 카운트다운이 붉은색으로 변합니다. 방문할 때마다 오리지늄각뿔을 소모하여 진열대 1회 갱신(F 누르기)이 가능합니다.",提醒｜最后 15 秒有横幅提醒，倒计时变红。每次到访可消耗源石锭刷新一次货架（按 F）。,校对,校对：修正单复数（Originium Ingots），修正语法（refresh stock once）,自译,自译
 ui.guide.pages.2.more.1,"Smelt | After the last merchant leaves, remaining and subsequently obtained Originium Ingots are automatically smelted into squad damage (+1% per 15 ingots, up to +20%).",鋳造｜最後の商人が離れた後、残りの源石錐とその後獲得した源石錐は自動的に全体のダメージに鋳造される（15個につき+1%、上限+20%）。,"제련｜마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 자동으로 제련되어 아군 전체 피해를 증가시킴(15개당 +1%, 최대 +20%).",熔铸｜最后一位商人离开后，剩下的和之后获得的源石锭自动熔铸为全队伤害（每 15 枚 +1%，上限 +20%）。,校对,"校对：修正不必要的大写（merchant, smelted, ingots）",自译,自译
 ui.guide.pages.3.title,Node Cards and Endings,ノードカードとエンディング,노드 카드와 엔딩,节点卡与结局,校对,校对：“与”翻译为 and 更自然，结局应为复数,自译,自译
 ui.guide.pages.3.lines.0,"Node Card | After clearing Ending 1, defeating the Mid-Boss reveals a node card. Ending routes are hidden in 'Encounter'.",ノードカード｜エンディング1クリア後、中ボス撃破でノードカードがめくられる。エンディングルートは「思わぬ遭遇」に隠されている。,"노드 카드｜엔딩 1 클리어 후, 중간 보스 처치 시 노드 카드 오픈; 엔딩 루트는 '우연한 만남'에 숨겨져 있음",节点卡｜通关结局一后，中 Boss 打完会翻节点卡；结局线藏在「不期而遇」里。,校对,校对：统一术语（Mid-Boss）,自译,自译
 ui.guide.pages.3.more.0,Intersection | Flips once after all Mid-Bosses at 3:30 and 7:00 are defeated (latest 6:30 and 8:40). Three cards only reveal their type; select one to flip and it takes effect immediately.,交差点｜3:30、7:00の中ボスが全て死亡した後、それぞれ1回めくる（遅くとも6:30、8:40）。3枚のカードはタイプのみ表示され、1枚を選んでめくると即座に発動する。,"교차로｜3:30, 7:00의 중간 보스가 모두 사망한 후 각각 한 번씩 뒤집음(늦어도 6:30, 8:40). 세 장의 카드는 유형만 표시되며, 한 장을 선택해 뒤집으면 즉시 적용됨.",路口｜3:30、7:00 的中 Boss 全部倒下后各翻一次（最晚 6:30、8:40），三张卡只露类型，选一张翻开即生效。,校对,校对：统一术语（Mid-Bosses），修正不必要的大写,自译,自译
 ui.guide.pages.3.more.1,"Ending Route | Entrances to both Ending routes are guaranteed per run, but the event is unknown until revealed; for achieved Endings, the entrance card back is outlined in that Ending's color.",エンディングルート｜2つのエンディングルートの入口は毎回必ず出現するが、開くまでどのイベントかは分からない。到達済みのエンディングは、入口のカードの裏面にそのエンディングの色が縁取られる。,"엔딩 루트｜두 엔딩 루트의 입구는 매 게임 반드시 존재하지만, 열어보기 전까지는 어떤 사건인지 알 수 없음; 달성한 엔딩은 입구 카드 뒷면에 해당 엔딩의 색상이 칠해짐.",结局线｜两条结局线的入口每局必有，但翻开前不知道是哪件事；达成过的结局，入口卡背描上该结局的颜色。,模型,,自译,自译
-ui.guide.pages.3.more.2,Route | Ending depends solely on tokens obtained. Current route is displayed below the Relic bar in the top right and on the Tab panel; endgame warning at 9:00.,ルート｜エンディングは獲得した証にのみ依存する。現在のルートは右上秘宝欄の下とTabパネルに表示され、9:00に終局予告がある。,"진행 방향｜엔딩은 획득한 증표에 따라 결정됨. 현재 진행 방향은 우측 상단 소장품 탭 아래와 Tab 패널에 표시되며, 9:00에 종결 예고가 있음.",走向｜结局只看拿到的信物。当前走向显示在右上角藏品栏下方与 Tab 面板，9:00 有终局预告。,模型,,自译,自译
+ui.guide.pages.3.more.2,Route | Ending depends solely on tokens obtained. Current route is displayed below the Collectible bar in the top right and on the Tab panel; endgame warning at 9:00.,ルート｜エンディングは獲得した証にのみ依存する。現在のルートは右上秘宝欄の下とTabパネルに表示され、9:00に終局予告がある。,"진행 방향｜엔딩은 획득한 증표에 따라 결정됨. 현재 진행 방향은 우측 상단 소장품 탭 아래와 Tab 패널에 표시되며, 9:00에 종결 예고가 있음.",走向｜结局只看拿到的信物。当前走向显示在右上角藏品栏下方与 Tab 面板，9:00 有终局预告。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.guide.pages.3.more.3,"Ending | Four Endings each have a different Final Boss. Once achieved, they are added to the 'Ending' tab in Archive.",エンディング｜4つのエンディングにはそれぞれ異なる最終ボスが存在し、達成すると図鑑の「エンディング」タブに収録される。,"엔딩｜4개의 엔딩마다 각기 다른 최종 보스가 존재하며, 달성 후 도감의 '엔딩' 탭에 수록됩니다.",结局｜四个结局各有不同的最终 Boss，达成后收录进图鉴「结局」分页。,模型,,自译,自译
 ui.guide.pages.3.more.4,"Elite | Has a golden halo and HP bar. Drops Originium Ingots when defeated, with a chance to drop a chest. The 'Focus Fire' disc allows the whole squad to focus attacks on it.",エリート｜金色のオーラとHPバーを持つ。撃破すると源石錐をドロップし、確率で宝箱をドロップする。円盤「集中攻撃」で全体に集中攻撃させることができる。,"엘리트｜금색 오라와 HP 바를 가집니다. 처치 시 오리지늄각뿔을 드롭하며, 확률적으로 보물상자를 드롭합니다. 원판 '집중 공격'으로 아군 전체가 집중 공격하게 할 수 있습니다.",精英｜带金色光环与血条，击败掉落源石锭，有概率掉落宝箱。圆盘「集火」可以让全队集中攻击它。,校对,校对：修正单复数（Originium Ingots），修正不必要的大写（chest）,自译,自译
 ui.guide.pages.3.more.5,"Boss | Zone shrinking pauses when Mid-Boss is present, normal Seaborn spawn as usual; watch the warning circles on the ground, Dash to dodge, invincible during Dash.",ボス｜中ボスが存在する時、エリア縮小が一時停止する。通常のシーボーンは通常通り出現する。地面の警告円をよく見て、ダッシュで回避する。ダッシュ中は無敵。,"보스｜중간 보스가 필드에 있으면 자기장 축소가 일시 정지되며, 일반 시본은 평소처럼 생성됨; 지면의 경고 원을 확인하고 대시로 회피, 대시 중 무적.",Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面的预警圈，冲刺躲开，冲刺中无敌。,校对,校对：修正不必要的大写（invincible）,自译,自译
 ui.guide.pages.3.more.6,Final Boss | Appears at 10:00. Other Seaborn will no longer spawn after its appearance. Defeat it to complete the run.,最終ボス｜10:00登場。登場後、他のシーボーンは出現しなくなる。撃破すれば探索完了となる。,"최종 보스｜10:00 등장, 등장 후 다른 시본은 더 이상 생성되지 않으며, 처치 시 탐험 완료.",最终 Boss｜10:00 登场，登场后不再刷新其他海嗣，击败它即完成探索。,模型,,自译,自译
-ui.guide.pages.3.more.7,"Duck Lord | Does not attack, runs faster when attacked, and slips away if not defeated within 30s; defeated guarantees 1 Relic and a small amount of Originium Ingots.",ダック卿｜攻撃せず、攻撃を受けると移動速度が上がる。30秒以内に撃倒しないと逃走する。撃倒で秘宝1個と少量の源石錐を確定ドロップ。,"덕로드｜공격하지 않으며, 피격 시 이동 속도 증가, 30초 내에 처치하지 않으면 도망감; 처치 시 소장품 1개와 소량의 오리지늄각뿔 확정 획득.",鸭爵｜不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品与少量源石锭。,校对,校对：修正不必要的大写（defeated），修正单复数（Originium Ingots）,自译,自译
+ui.guide.pages.3.more.7,"Duck Lord | Does not attack, runs faster when attacked, and slips away if not defeated within 30s; defeating it guarantees 1 Collectible and a small amount of Originium Ingots.",ダック卿｜攻撃せず、攻撃を受けると移動速度が上がる。30秒以内に撃倒しないと逃走する。撃倒で秘宝1個と少量の源石錐を確定ドロップ。,"덕로드｜공격하지 않으며, 피격 시 이동 속도 증가, 30초 내에 처치하지 않으면 도망감; 처치 시 소장품 1개와 소량의 오리지늄각뿔 확정 획득.",鸭爵｜不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品与少量源石锭。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：修正不必要的大写（defeated），修正单复数（Originium Ingots）,自译,自译
 ui.guide.pages.4.title,Controls,操作,조작,操作,模型,,自译,自译
 ui.guide.pages.4.lines.0,"Objective | Survive until 10:00, defeat them.",目標｜10:00まで作戦を維持し、敵を撃破する。,"목표｜10:00까지 작전을 유지하고, 적을 처치하십시오.",目标｜维持作战至 10:00，击败它们。,模型,,自译,自译
 ui.guide.pages.4.lines.1,Move | {move2},移動｜{move2},이동｜{move2},移动｜{move2},校对,校对：修正不必要的大写（arrow keys）,自译,自译
@@ -99,9 +99,9 @@ ui.deep_sea.onboard.cards.lamp.text,Taking hits reduces Light. Damage taken incr
 ui.deep_sea.onboard.cards.lamp.hint,Pick Up Lamp Oil,灯油を獲得してください,등유를 획득하세요,拾取灯油,模型,,自译,自译
 ui.deep_sea.onboard.cards.lamp.toast,Taking hits reduces Light. Damage taken increases when below 30; pick up Lamp Oil to replenish.,被撃時に灯火を失う。30未満の場合、被ダメージが増加する。灯油を獲得して補充してください。,"피격 시 등불이 감소하며, 30 미만일 때 받은 피해가 증가합니다. 등유를 획득하여 보충하세요.",受击会损失灯火，低于 30 时受到的伤害更多；拾取灯油补充。,校对,"校对：修正大小写和语法（Hit -> Taking hits, Damage Taken -> Damage taken, Pick Up -> pick up）",自译,自译
 ui.onboard.cards.merchant.title,Merchant,商人,상인,商人,模型,,自译,自译
-ui.onboard.cards.merchant.text,"Merchant only stays for 60s. Follow the gold arrow to find him, use Originium Ingot to buy Relic.",商人は60秒のみ滞在。金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름. 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",商人只停留 60 秒。跟着金色箭头找到他，用源石锭购买藏品。,模型,,自译,自译
+ui.onboard.cards.merchant.text,"Merchant only stays for 60s. Follow the gold arrow to find him, use Originium Ingots to buy Collectibles.",商人は60秒のみ滞在。金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름. 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",商人只停留 60 秒。跟着金色箭头找到他，用源石锭购买藏品。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.onboard.cards.merchant.hint,Find the Merchant,商人を見つけてください,상인을 찾으세요,找到商人,模型,,自译,自译
-ui.onboard.cards.merchant.toast,"Merchant only stays for 60s, follow the gold arrow to find him, use Originium Ingot to buy Relic.",商人は60秒のみ滞在、金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름, 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",商人只停留 60 秒，跟着金色箭头找到他，用源石锭购买藏品。,模型,,自译,自译
+ui.onboard.cards.merchant.toast,"Merchant only stays for 60s, follow the gold arrow to find him, use Originium Ingots to buy Collectibles.",商人は60秒のみ滞在、金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름, 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",商人只停留 60 秒，跟着金色箭头找到他，用源石锭购买藏品。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.onboard.cards.boss.text,"Watch the warning circles on the ground, press {dash} to Dash and dodge, invincible during Dash.",地面の警告円を確認し、{dash}でダッシュして回避する。ダッシュ中は無敵。,지면의 경고 원을 확인하고 {dash}을(를) 눌러 대시하여 회피하세요. 대시 중 무적.,看清地面的预警圈，按{dash}冲刺躲开，冲刺中无敌。,校对,校对：invincible 不应大写,自译,自译
 ui.onboard.cards.boss.touch,"Watch the warning circles on the ground, tap Dash Button to dodge, invincible during Dash.",地面の警告範囲を確認し、ダッシュボタンで回避してください。ダッシュ中は無敵。,"지면의 경고 원을 확인하고, 대시 버튼을 눌러 피하세요. 대시 중 무적.",看清地面的预警圈，点冲刺键躲开，冲刺中无敌。,校对,校对：invincible 不应大写,自译,自译
 ui.onboard.cards.boss.toast,"Safe Zone shrinking paused when Boss is present; watch for warning circles on the ground, press {dash} to Dash and dodge, invincible during Dash.",ボスが存在する時は安全圏の縮小が一時停止する。地面の警告円を確認し、{dash}キーでダッシュして回避。ダッシュ中は無敵。,"보스가 필드에 있으면 자기장 축소 일시 정지; 바닥의 경고 원을 확인하고 {dash}을(를) 눌러 대시하여 회피, 대시 중 무적.",Boss 在场时暂停缩圈；看清地面的预警圈，按{dash}冲刺躲开，冲刺中无敌。,校对,"校对：修正标点符号和大小写（Press -> press, 句号改为逗号以匹配中文，Invincible -> invincible）",自译,自译
@@ -142,7 +142,7 @@ ui.deep_sea.onboard.cards.mire.toast,Nethersea Brand inflicts Slow and continuou
 ui.deep_sea.onboard.cards.final.title,Final Boss,最終ボス,최종 보스,最终 Boss,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.deep_sea.onboard.cards.final.text,"After the Final Boss appears, no other Seaborn will spawn. Defeat it to complete the run.",最終ボス登場後は他のシーボーンが出現しなくなる。撃破すれば探索完了となる。,"최종 보스 등장 후에는 다른 시본이 더 이상 생성되지 않으며, 보스를 처치하면 탐험이 완료됩니다.",最终 Boss 登场后不再刷新其他海嗣，击败它即完成探索。,校对,校对：other不应大写,自译,自译
 ui.deep_sea.onboard.cards.duck.title,Duck Lord,ダック卿,덕로드,鸭爵,官方,enemy_handbook_table.enemy_2001_duckmi,官方：enemy_handbook_table.enemy_2001_duckmi,官方：enemy_handbook_table.enemy_2001_duckmi
-ui.deep_sea.onboard.cards.duck.text,Duck Lord does not attack. Increases movement speed when attacked. Escapes if not defeated within 30s; drops 1 Relic when defeated.,ダック卿は攻撃せず、攻撃を受けると移動速度が上昇する。30秒以内に撃倒しないと逃走する。撃倒で秘宝を1つ必ず獲得。,"덕로드는 공격하지 않으며, 공격받으면 이동 속도가 점점 빨라짐. 30초 내에 처치하지 않으면 도망감. 처치 시 소장품 1개 반드시 획득.",鸭爵不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品。,校对,校对：defeated作为普通动词不应大写,自译,自译
+ui.deep_sea.onboard.cards.duck.text,Duck Lord does not attack. Increases movement speed when attacked. Escapes if not defeated within 30s; drops 1 Collectible when defeated.,ダック卿は攻撃せず、攻撃を受けると移動速度が上昇する。30秒以内に撃倒しないと逃走する。撃倒で秘宝を1つ必ず獲得。,"덕로드는 공격하지 않으며, 공격받으면 이동 속도가 점점 빨라짐. 30초 내에 처치하지 않으면 도망감. 처치 시 소장품 1개 반드시 획득.",鸭爵不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：defeated作为普通动词不应大写,自译,自译
 ui.credits.title,Credits and Disclaimer,謝辞と免責事項,크레딧 및 성명,致谢与声明,人改,页脚声明拆段后的片段,自译,自译
 ui.credits.sections.0.0,Fan Game Disclaimer,二次創作声明,2차 창작 안내,同人声明,模型,,自译,自译
 ui.credits.sections.0.1,"Unofficial Arknights fan game, free and non-commercial, not affiliated with Hypergryph. Copyrights of characters, worldviews, and settings belong to Hypergryph.",『アークナイツ』非公式二次創作作品。無料・非商用であり、Hypergryph（鷹角網絡）とは無関係。キャラクター、世界観、設定の著作権はHypergryphに帰属する。,"'명일방주' 비공식 2차 창작 게임, 무료 및 비상업용이며 하이퍼그리프(Hypergryph)와 무관함. 캐릭터, 세계관 및 설정의 저작권은 하이퍼그리프에 있음.",《明日方舟》非官方同人作品，免费、非商业，与鹰角网络（Hypergryph）无关。角色、世界观与设定版权归鹰角网络所有。,模型,,自译,自译
@@ -157,7 +157,7 @@ ui.credits.sections.6.0,Music and SFX,音楽と効果音,음악과 효과음,音
 ui.credits.sections.7.0,Co-Developers,開発協力,개발 협력,开发协作,模型,,自译,自译
 ui.credits.footer,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,如有侵权请发邮件至 1656198110@qq.com 联系作者。,模型,,自译,自译
 ui.balance.vis_nodes.team.angelina.txt,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,全队控制时长 +10%,校对,校对：统一“全队”的翻译为Squad,自译,自译
-ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,人改,自译；Operators' 带撇号，和全表一致（docs/276 §16）；官方名未用上：Angel's Blessings,自译,自译
+ui.balance.vis_nodes.team.exusiai.txt,Angel's Blessings (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),天使的祝福（另外两名干员攻击速度 +15%）,人改,自译；天赋名照官方 Angel's Blessings，Operators' 带撇号（docs/276 §16）,自译,自译
 ui.balance.vis_nodes.team.eyjafjalla.txt,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,全队法术伤害 +8%,校对,校对：统一“全队”的翻译为Squad,自译,自译
 ui.balance.vis_nodes.team.gladiia.txt,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,全队对精英伤害 +10%,校对,校对：统一“全队”翻译，damage不应大写，Elite应为复数,自译,自译
 ui.balance.vis_nodes.team.hoshiguma.txt,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,队长受到的物理伤害 -8%,模型,,自译,自译
@@ -443,8 +443,8 @@ ui.gd.data.093,"When Leader HP is below 40%, immediately use First Aid, recoveri
 ui.gd.data.094,Deploy a second drone (each recovers 2% Max HP),2機目のドローンを追加配置（それぞれ最大HPの2%を回復）,두 번째 드론 추가 파견(각각 최대 HP의 2% 회복),增派第二架无人机（各回复 2% 最大生命）,模型,,自译,自译
 ui.gd.data.095,"Two drones each recover 2.5% Max HP, interval 5s, cleanses Nervous Impairment when healing",2機がそれぞれ最大HPの2.5%を回復、間隔5秒、回復時に神経損傷をクリアする,"드론 2기가 각각 최대 HP의 2.5% 회복, 간격 5초, 치료 시 신경 손상 제거",两架各回复 2.5% 最大生命、间隔 5 秒，治疗时清除神经损伤,校对,校对：语法修正，统一回复生命值的表达，取消不必要的大写,自译,自译
 ui.gd.endings.000,Into the Ocean · Intersection %s,海の奥深く・交差点%s,바다 깊은 곳으로 · 교차로 %s,深入海洋 · 路口%s,模型,,自译,自译
-ui.gd.endings.001,1,一,1,一,模型,,自译,自译
-ui.gd.endings.002,2,二,2,二,模型,,自译,自译
+ui.gd.endings.001,1,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.endings.002,2,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 ui.gd.endings.003,"Select one to reveal, takes effect upon reveal",1枚選んでめくる。めくると即座に発動,"하나를 선택해 뒤집기, 뒤집으면 즉시 발동",选一张翻开，翻开即生效,模型,,自译,自译
 ui.gd.endings.004,Into the Ocean · En Route,海への没入・途中,바다 깊은 곳으로 · 도중,深入海洋 · 途中,校对,校对：与 p12 保持一致，统一“深入海洋”的翻译,自译,自译
 ui.gd.endings.005,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
@@ -467,7 +467,7 @@ ui.gd.endings.021,Emergency Ops · ,緊急作戦・ ,긴급 작전 · ,紧急作
 ui.gd.endings.022,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,精英小队已全灭 —— 拾取宝箱,校对,校对：修正过度大写,自译,自译
 ui.gd.endings.023,Core,コア,코어,核心,模型,,自译,自译
 ui.gd.endings.024,Light %+d,灯火 %+d,등불 %+d,灯火 %+d,模型,,自译,自译
-ui.gd.endings.025,Obtain Relic,秘宝獲得,소장품 획득,得到藏品,模型,,自译,自译
+ui.gd.endings.025,Obtain Collectible,秘宝獲得,소장품 획득,得到藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.026,Originium Ingot %+d,源石錐 %+d,오리지늄각뿔 %+d,源石锭 %+d,模型,,自译,自译
 ui.gd.endings.027,Max HP %+d%%,最大HP %+d%%,최대 HP %+d%%,最大生命 %+d%%,模型,,自译,自译
 ui.gd.endings.028,HP %+d%%,HP %+d%%,HP %+d%%,生命 %+d%%,模型,,自译,自译
@@ -479,19 +479,19 @@ ui.gd.endings.033,Event,イベント,이벤트,事件,模型,,自译,自译
 ui.gd.endings.034,Return to Combat,戦闘に戻る,전투 복귀,回到战斗,模型,,自译,自译
 ui.gd.endings.035,Cannot be selected when HP is below %d%%,HPが%d%%未満の時は選択不可,HP %d%% 미만 시 선택 불가,生命低于 %d%% 时不可选,模型,,自译,自译
 ui.gd.endings.036,Requires at least 1 Ally,味方1名以上が必要,최소 1명의 아군 필요,需要至少 1 名队友,模型,,自译,自译
-ui.gd.endings.037,No Relic to Submit,提出できる秘宝がない,제출할 소장품 없음,没有可交出的藏品,模型,,自译,自译
+ui.gd.endings.037,No Collectibles to Submit,提出できる秘宝がない,제출할 소장품 없음,没有可交出的藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.038,No more intersections ahead,この先に交差点なし,이후 교차로 없음,之后没有路口了,人改,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）
 ui.gd.endings.039,Squad Full,編成上限,편성 가득 참,编队已满,模型,,自译,自译
 ui.gd.endings.040,Originium Ingot -%d,源石錐 -%d,오리지늄각뿔 -%d,源石锭 -%d,模型,,自译,自译
-ui.gd.endings.041,Cursed Relic,呪われた秘宝,저주받은 소장품,遭诅藏品,模型,,自译,自译
+ui.gd.endings.041,Cursed Collectible,呪われた秘宝,저주받은 소장품,遭诅藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.042,Ally temporarily leaves for %ds,味方一時離脱 %d秒,아군 %d초 임시 이탈,队友暂离 %d 秒,模型,,自译,自译
 ui.gd.endings.043,Ally Leaves,味方離脱,아군 이탈,队友离队,模型,,自译,自译
 ui.gd.endings.044,Enemy Buffed %ds,敵強化 %d秒,적 %d초 강화,敌人强化 %d 秒,模型,,自译,自译
 ui.gd.endings.045,Defeat %d within %ds,%d秒以内に%d体撃破,%d초 내 %d 처치,%d 秒内击败 %d,模型,,自译,自译
-ui.gd.endings.046,%s Relic,%s秘宝,%s 소장품,%s藏品,模型,,自译,自译
-ui.gd.endings.047,Choose 1 of Three Relics,秘宝3択,소장품 3택 1,藏品三选一,模型,,自译,自译
+ui.gd.endings.046,%s Collectible,%s秘宝,%s 소장품,%s藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.endings.047,Choose 1 of 3 Collectibles,秘宝3択,소장품 3택 1,藏品三选一,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.048,Promotion 1,昇進1,정예화 1단계,精英化一级,模型,,自译,自译
-ui.gd.endings.049,Exchange Relic,秘宝交換,소장품 교환,交换藏品,模型,,自译,自译
+ui.gd.endings.049,Exchange Collectible,秘宝交換,소장품 교환,交换藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.050,Recover %d%%,回復 %d%%,%d%% 회복,回复 %d%%,校对,校对：动词应为 Recover,自译,自译
 ui.gd.endings.051,Nothing happened,何も起きなかった,아무 일도 일어나지 않음,什么都没有发生,模型,,自译,自译
 ui.gd.endings.052,They stopped approaching,これ以上近づいてこない,그것들은 더 이상 다가오지 않았다,它们没有再靠过来,模型,,自译,自译
@@ -503,14 +503,14 @@ ui.gd.endings.057,Commission: %s — Defeat %d Enemies within %ds,依頼：%s �
 ui.gd.endings.058,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,教士们记住了你 —— 下一个路口会有一场紧急作战,人改,自译；紧急作战照官方 Emergency Ops（docs/276 §3.5）；教士照事件正文写 cleric，bishop 是主教,自译,自译
 ui.gd.endings.059,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.endings.060,Rare,レア,희귀,稀有,模型,,自译,自译
-ui.gd.endings.061,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,模型,,自译,自译
-ui.gd.endings.062,Gain Relic: %s,秘宝獲得：%s,소장품 획득: %s,获得藏品：%s,模型,,自译,自译
-ui.gd.endings.063,Gain Cursed Relic: %s,呪われた秘宝を獲得：%s,저주받은 소장품 획득: %s,获得遭诅藏品：%s,模型,,自译,自译
+ui.gd.endings.061,No Collectible available · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.endings.062,Gain Collectible: %s,秘宝獲得：%s,소장품 획득: %s,获得藏品：%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.endings.063,Gain Cursed Collectible: %s,呪われた秘宝を獲得：%s,저주받은 소장품 획득: %s,获得遭诅藏品：%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.064,%s is already Elite 2 — Change to Select 1 of 3 Growths twice,%sは昇進2済 —— 成長3択を2回に変更,%s 이미 정예화 2 —— 성장 3택 1 2회로 변경,%s 已是精英二 —— 改为两次成长三选一,模型,,自译,自译
-ui.gd.endings.065,%s promoted to Elite %s,%s エリート昇進%s,%s 엘리트 %s(으)로 승급,%s 晋升至精英%s,人改,跨模块统一（review/canon.json）,自译,自译
+ui.gd.endings.065,%s promoted to Elite %s,%s 昇進%s,%s 정예화 %s로 승급,%s 晋升至精英%s,人改,跨模块统一（review/canon.json）,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 ui.gd.endings.066,Select Operator for Promotion,昇進するオペレーターを選択,정예화할 오퍼레이터 선택,选择精英化的干员,模型,,自译,自译
-ui.gd.endings.067,The Operator immediately advances to the next Elite Phase.,対象オペレーターは直ちに次のエリートフェーズへ進む。,해당 오퍼레이터는 즉시 다음 엘리트 단계로 진입.,该干员立即进到下一个精英阶段。,模型,,自译,自译
-ui.gd.endings.068,Elite 0,エリート0,엘리트 0,精英零,模型,,自译,自译
+ui.gd.endings.067,The Operator immediately advances to the next Elite Phase.,対象オペレーターは直ちに次の昇進段階へ進む。,해당 오퍼레이터는 즉시 다음 정예화 단계로 진입.,该干员立即进到下一个精英阶段。,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+ui.gd.endings.068,Elite 0,昇進0,정예화 0,精英零,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 ui.gd.endings.069,Elite 1,昇進1,정예화 1,精英一,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.endings.070,Elite 2,昇進2,정예화 2,精英二,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.endings.071,"Current %s, Growth node %d/%d",現在%s、成長ノード %d/%d,"현재 %s, 성장 노드 %d/%d",当前%s，成长节点 %d/%d,模型,,自译,自译
@@ -518,19 +518,19 @@ ui.gd.endings.072,"(Elite 2 reached: changed to two Growth selections, choose 1 
 ui.gd.endings.073,Select Ally to leave squad,離脱する味方を選択,이탈할 아군 선택,选择离队的队友,校对,校对：统一术语大小写（squad）,自译,自译
 ui.gd.endings.074,Select an Ally to transport supplies,物資を運ぶ味方を選択,물자를 운송할 아군 선택,选择运送物资的队友,模型,,自译,自译
 ui.gd.endings.075,"Leaves squad, can be Recruited again later.",編成から離れる。後で再招集可能。,"편성을 떠난다, 이후 다시 모집 가능.",离开编队，之后可再招募。,模型,,自译,自译
-ui.gd.endings.076,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Relic.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",离队 %d 秒，归队时精英化一级并带回一件藏品。,模型,,自译,自译
+ui.gd.endings.076,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",离队 %d 秒，归队时精英化一级并带回一件藏品。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.077,"%s, Growth Node %d/%d",%s、成長ノード %d/%d,"%s, 성장 노드 %d/%d",%s，成长节点 %d/%d,模型,,自译,自译
 ui.gd.endings.078,Recruit Operator,オペレーター招集,오퍼레이터 모집,招募干员,模型,,自译,自译
 ui.gd.endings.079,Class: %s.,職業：%s。,포지션: %s.,职业：%s。,模型,,自译,自译
-ui.gd.endings.080,Select Relic to receive,交換する秘宝を選択,교환할 소장품 선택,选择换来的藏品,模型,,自译,自译
+ui.gd.endings.080,Select Collectible to receive,交換する秘宝を選択,교환할 소장품 선택,选择换来的藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.081,Choose one to take.,1つ選んで獲得。,하나를 선택해 가져가세요.,选一件带走。,模型,,自译,自译
-ui.gd.endings.082,Select Relic to Submit,提出する秘宝を選択,제출할 소장품 선택,选择交出的藏品,模型,,自译,自译
-ui.gd.endings.083,Only accepts pure Stats Relics; exchanged Relic rarity is not lower.,純ステータス秘宝のみ回収。交換後の秘宝レア度は元の秘宝以上。,순수 능력치 소장품만 수집. 교환된 소장품 희귀도는 기존보다 낮지 않음.,只收纯属性藏品；换来的藏品稀有度不低于它。,模型,,自译,自译
+ui.gd.endings.082,Select Collectible to Submit,提出する秘宝を選択,제출할 소장품 선택,选择交出的藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.endings.083,Only accepts stats-only Collectibles; the one received is of equal or higher rarity.,純ステータス秘宝のみ回収。交換後の秘宝レア度は元の秘宝以上。,순수 능력치 소장품만 수집. 교환된 소장품 희귀도는 기존보다 낮지 않음.,只收纯属性藏品；换来的藏品稀有度不低于它。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.084,Submit,提出,제출,交出,模型,,自译,自译
 ui.gd.endings.085,'%s' evacuated with the advance squad,「%s」は先遣隊と共に撤退した,'%s' 선발대와 함께 퇴각,「%s」随先遣小队撤离,模型,,自译,自译
 ui.gd.endings.086,'%s' heads to Safe House — Regroup in %ds,「%s」がセーフハウスへ移動 —— %d秒後に復帰,'%s' 안전가옥으로 이동 —— %d초 후 복귀,「%s」前往安全屋 —— %d 秒后归队,模型,,自译,自译
 ui.gd.endings.087,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,「%s」加入编队,模型,,自译,自译
-ui.gd.endings.088,Submit Relic: %s,秘宝提出：%s,소장품 제출: %s,交出藏品：%s,模型,,自译,自译
+ui.gd.endings.088,Submit Collectible: %s,秘宝提出：%s,소장품 제출: %s,交出藏品：%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.089,Commission: %s — Enemy HP and Damage +%d%% for the next %ds,依頼：%s —— この後%d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,模型,,自译,自译
 ui.gd.endings.090,Commission Done: %s,依頼達成：%s,의뢰 완료: %s,委托完成：%s,模型,,自译,自译
 ui.gd.endings.091,Commission incomplete: %s,依頼未完了：%s,의뢰 미완료: %s,委托未完成：%s,模型,,自译,自译
@@ -548,7 +548,7 @@ ui.gd.gallery.000,Operator,オペレーター,오퍼레이터,干员,模型,,自
 ui.gd.gallery.001,Enemy,敵,적,敌人,模型,,自译,自译
 ui.gd.gallery.002,Elite,エリート,엘리트,精英,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.gallery.003,Item,アイテム,아이템,道具,模型,,自译,自译
-ui.gd.gallery.004,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.gallery.004,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.gallery.005,Ending,エンディング,엔딩,结局,模型,,自译,自译
 ui.gd.gallery.006,Event,イベント,이벤트,事件,模型,,自译,自译
 ui.gd.gallery.007,"When HP is 50% or lower, gains Speed Up, leaves Nethersea Brand, and reduces Physical damage taken by 35%; performs a forward thrust.",HPが50%以下の時、加速して溟痕を広げ、受ける物理ダメージが35%減少する。前方に刺突攻撃を行う。,"HP가 50% 이하일 때 가속 및 명흔 생성, 받는 물리 대미지 35% 감소. 찌르기 공격 발동.",生命不高于 50% 时加速并铺设溟痕，受到的物理伤害减少 35%；发动前刺攻击。,模型,,自译,自译
@@ -667,7 +667,7 @@ ui.gd.gallery.079,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅�
 ui.gd.gallery.080,Level,レベル,레벨,等级,模型,,自译,自译
 ui.gd.gallery.081,Style,流派,스타일,流派,模型,,自译,自译
 ui.gd.gallery.082,Category,カテゴリ,분류,分类,模型,,自译,自译
-ui.gd.gallery.083,Relic · ,秘宝・ ,소장품 · ,藏品 · ,模型,,自译,自译
+ui.gd.gallery.083,Collectible · ,秘宝・ ,소장품 · ,藏品 · ,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.gallery.084, · Unreleased, ・ 未実装, · 미구현, · 未实装,模型,,自译,自译
 ui.gd.gallery.085,Icon,アイコン,아이콘,图标,模型,,自译,自译
 ui.gd.gallery.086,Unobtained. Archive after obtained.,未獲得。獲得後に収録。,아직 획득하지 못했습니다. 획득 후 수록됩니다.,尚未获得，拿到后收录。,模型,,自译,自译
@@ -685,14 +685,14 @@ ui.gd.gallery.097,Lamp Oil,灯油,등유,灯油,暂定,暂定（docs/276 §3.6�
 ui.gd.gallery.098,"Replenishes Light. Light has three levels: Bright (≥ 70) damage taken by enemies within Light Radius +%d%%, SP Recovery +30%%; Flickering (30–70) damage taken by enemies within Light Radius +%d%%; Dim (< 30) damage taken by Leader +5%%, Seaborn movement speed and contact damage +10%%, Seaborn outside the light ring are hard to see. When Light is Out (0), lose 3 HP per second.",灯火を補充する。灯火は3段階に分かれる:明明（≥ 70）照明範囲内の敵の被ダメージ+%d%%、SP回復+30%%。揺曳（30–70）照明範囲内の敵の被ダメージ+%d%%。幽幽（< 30）リーダーの被ダメージ+5%%、シーボーンの移動速度と接触ダメージ+10%%、照明範囲外のシーボーンが視認しづらくなる。灯火寂滅（0）時、毎秒HPを3喪失する。,"등불을 보충합니다. 등불은 3단계로 나뉩니다: 밝음(≥ 70) 조명 범위 내 적이 받는 피해 +%d%%, SP 회복 +30%%; 흔들림(30–70) 조명 범위 내 적이 받는 피해 +%d%%; 희미함(< 30) 리더가 받는 피해 +5%%, 시본 이동 속도 및 접촉 피해 +10%%, 등불 범위 밖의 시본을 식별하기 어려워짐. 등불 꺼짐(0) 시 초당 3의 HP 상실.",补充灯火。灯火分三档：通明（≥ 70）照亮范围内敌人受到的伤害 +%d%%，技力回复 +30%%；摇曳（30–70）照亮范围内敌人受到的伤害 +%d%%；暗淡（< 30）队长受到的伤害 +5%%，海嗣移速与接触伤害 +10%%，灯圈外的海嗣难以看清。灯火寂灭（0）时每秒失去 3 点生命。,校对,校对：统一术语（movement speed），修正不必要的大写，修正“灯火寂灭”为Light is Out，修正复数和语法,自译,自译
 ui.gd.gallery.099,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 ui.gd.gallery.100,Currency,通貨,재화,货币,模型,,自译,自译
-ui.gd.gallery.101,"Dropped by Elites, Bosses, and Chest Seaborn. Can be used to purchase Relics and Supplies from the Merchant. After the last Merchant leaves, remaining and subsequently obtained Originium Ingots will be smelted into squad damage.",エリート、ボス、宝箱形恐魚からドロップし、商人から秘宝や補給を購入できる。最後の商人が離れた後、残りおよび以降獲得した源石錐は全体ダメージに鋳造される。,"엘리트, 보스 및 상자 시테러가 드롭하며, 상인에게서 소장품과 보급을 구매할 수 있다. 마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 제련되어 아군 전체 피해로 전환된다.",精英、Boss 与箱形恐鱼会掉落，可在商人处购买藏品与补给。最后一位商人离开后，剩余和之后获得的源石锭会熔铸为全队伤害。,校对,校对：Seaborn本身即为复数，不加s；smelted不应大写,自译,自译
+ui.gd.gallery.101,"Dropped by Elites, Bosses, and Chest Seaborn. Can be used to purchase Collectibles and Supplies from the Merchant. After the last Merchant leaves, remaining and subsequently obtained Originium Ingots will be smelted into squad damage.",エリート、ボス、宝箱形恐魚からドロップし、商人から秘宝や補給を購入できる。最後の商人が離れた後、残りおよび以降獲得した源石錐は全体ダメージに鋳造される。,"엘리트, 보스 및 상자 시테러가 드롭하며, 상인에게서 소장품과 보급을 구매할 수 있다. 마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 제련되어 아군 전체 피해로 전환된다.",精英、Boss 与箱形恐鱼会掉落，可在商人处购买藏品与补给。最后一位商人离开后，剩余和之后获得的源石锭会熔铸为全队伤害。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：Seaborn本身即为复数，不加s；smelted不应大写,自译,自译
 ui.gd.gallery.102,Magnet,磁石,자석,磁铁,模型,,自译,自译
 ui.gd.gallery.103,"Absorbs all EXP Crystals, Lamp Oil, and Originium Ingots on the field when picked up. Low chance to drop from normal enemies; Elites and Bosses are guaranteed to drop a Magnet or Recovery Potion.",獲得後、全体の経験値結晶、灯油、源石錐を吸収する。通常の敵から低確率でドロップし、エリートとボスは磁石または回復薬を確定ドロップする。,"획득 시 맵 전체의 경험치 결정, 등유 및 오리지늄각뿔을 흡수. 일반 적은 낮은 확률로 드롭하며, 엘리트 및 보스는 자석 또는 회복 포션을 확정 드롭.",拾取后吸取全场的经验结晶、灯油与源石锭。小怪低概率掉落，精英与 Boss 必掉磁铁或回复药剂。,校对,"校对：修正复数（Crystals, Ingots），统一术语（Elites and Bosses）",自译,自译
 ui.gd.gallery.104,Recovery Potion,回復薬,회복 포션,回复药剂,模型,,自译,自译
 ui.gd.gallery.105,"Restores 30% Max HP immediately upon pick up. Low drop rate from normal enemies, doubled when Leader HP is below 70%; Elites and Bosses are guaranteed to drop a Magnet or Recovery Potion.",獲得後、即座に最大HPの30%を回復する。通常の敵から低確率でドロップし、リーダーのHPが70%以下の時はドロップ率が2倍になる。エリートとボスは磁石または回復薬を必ずドロップする。,"획득 후 즉시 최대 HP의 30% 회복. 일반 적이 낮은 확률로 드롭하며, 리더 HP 70% 미만 시 드롭률 2배; 엘리트와 보스는 자석 또는 회복 포션을 확정 드롭.",拾取后立即回复 30% 最大生命。小怪低概率掉落，队长生命低于 70% 时掉率翻倍；精英与 Boss 必掉磁铁或回复药剂。,校对,校对：大小写修正，pick up不应大写,自译,自译
 ui.gd.gallery.106,Supply Box,補給箱,보급상자,补给箱,模型,,自译,自译
 ui.gd.gallery.107,Chest,宝箱,보물상자,宝箱,模型,,自译,自译
-ui.gd.gallery.108,"Appears periodically on the map, grants a Relic when opened. Some are disguised Chest Seaborn.",マップ上に定期的に出現し、開けると秘宝を獲得できる。一部は偽装した宝箱形恐魚である。,"맵에 주기적으로 등장하며, 열면 소장품을 획득한다. 일부는 위장한 상자 시테러이다.",地图上定期出现，打开后获得藏品。其中一部分是伪装的箱形恐鱼。,模型,,自译,自译
+ui.gd.gallery.108,"Appears periodically on the map, grants a Collectible when opened. Some are disguised Chest Seaborn.",マップ上に定期的に出現し、開けると秘宝を獲得できる。一部は偽装した宝箱形恐魚である。,"맵에 주기적으로 등장하며, 열면 소장품을 획득한다. 일부는 위장한 상자 시테러이다.",地图上定期出现，打开后获得藏品。其中一部分是伪装的箱形恐鱼。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.gallery.109,Ruined Pillar,遺跡の残柱,유적 잔해 기둥,遗迹残柱,模型,,自译,自译
 ui.gd.gallery.110,Broken Wall,壊れた壁,무너진 벽,断墙,模型,,自译,自译
 ui.gd.gallery.111,Shipwreck Debris,沈船の破片,난파선 파편,沉船碎片,模型,,自译,自译
@@ -705,7 +705,7 @@ ui.gd.gallery.117,"Nethersea Brand periodically appears on the ground and gradua
 ui.gd.gallery.118,"A small Guiding Beacon modeled after the lighthouses of Iberia, standing extinguished on the seabed. Step into the Beacon Ring to ignite it; the Beacon's light will dispel the surrounding Nethersea Brand, clear Nervous Impairment, and prevent Nethersea Brand from growing in this area temporarily.",イベリアの灯台を模した小型の導きの灯標。消灯したまま海底に立っている。光輪に入り点火すると、灯標の光が周囲の溟痕を解除し、神経損傷をクリアする。また、この場所には一時的に溟痕が発生しなくなる。,"이베리아 등대를 본떠 만든 소형 길잡이 등표로, 불이 꺼진 채 해저에 세워져 있다. 빛무리에 들어가 점화하면, 등표의 빛이 주변의 명흔을 정화하고 신경 손상을 제거하며, 이 지역에는 일시적으로 명흔이 다시 자라지 않는다.",仿照伊比利亚灯塔做的小型引航灯标，熄灭着立在海床上。站进光圈点燃它，灯标的光会驱散周围的溟痕、清空神经损伤，这片地方也暂时不会再长出溟痕。,模型,,自译,自译
 ui.gd.gallery.119,"Wreckage from Abyssal ruins. Base blocks movement and linear projectiles, stops upon Dash collision.",深海の遺跡の残骸。台座は移動と直線弾道をブロックし、ダッシュで衝突すると停止する。,"심해 유적의 잔해. 받침대는 이동과 직선 투사체를 저지하며, 대시로 충돌 시 멈춤.",深海遗迹中的残骸。底座阻挡移动与直线弹道，冲刺碰撞后停止。,校对,校对：语法优化，Move应为名词movement,自译,自译
 ui.gd.gallery.120,Merchant,商人,상인,商人,模型,,自译,自译
-ui.gd.gallery.121,"Appears 3 times per run, staying for 60s each time. Approach to trade: Relic, Recovery, Lamp Oil, and Refresh.",探索ごとに3回出現し、毎回60秒間留まる。近づくことで取引可能：秘宝、回復、灯油、更新。,"매 탐험마다 3회 등장하며, 매회 60초 동안 머무른다. 접근 시 거래 가능: 소장품, 회복, 등유 및 새로고침.",每次探索出现 3 次，每次停留 60 秒。靠近即可交易：藏品、回复、灯油与刷新。,模型,,自译,自译
+ui.gd.gallery.121,"Appears 3 times per run, staying for 60s each time. Approach to trade: Collectibles, Recovery, Lamp Oil, and Refresh.",探索ごとに3回出現し、毎回60秒間留まる。近づくことで取引可能：秘宝、回復、灯油、更新。,"매 탐험마다 3회 등장하며, 매회 60초 동안 머무른다. 접근 시 거래 가능: 소장품, 회복, 등유 및 새로고침.",每次探索出现 3 次，每次停留 60 秒。靠近即可交易：藏品、回复、灯油与刷新。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.gallery.122,Not yet discovered. Archived upon encounter.,未発見。遭遇後に収録。,아직 발견하지 못했습니다. 조우 후 수록됩니다.,尚未发现，遇到后收录。,校对,校对：语法错误，修正为Archived upon encounter,自译,自译
 ui.gd.gallery.123,Mon3tr Swipe,Mon3tr 爪撃,Mon3tr 할퀴기,Mon3tr 爪击,模型,,自译,自译
 ui.gd.gallery.124,Mon3tr Meltdown,Mon3tr メルトダウン,Mon3tr 멜트다운,Mon3tr 熔毁,模型,,自译,自译
@@ -721,7 +721,7 @@ ui.gd.gallery.133,Pickup,獲得,획득,拾取,人改,跨模块统一（review/ca
 ui.gd.gallery.134,Follow,追従,동행,随行,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.gallery.135,Command,指揮,지휘,指挥,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.gallery.136,Rejection,拒絶反応,거부 반응,排异,模型,,自译,自译
-ui.gd.gallery.137,"Follows behind Leader to Command the squad. Does not attack, and cannot be attacked. Leader's initial movement speed and Pick Up values come from Doctor (no initial Dodge, gained through Cognitive Shaping, Upgrade, and Relic). HP, damage reduction, and Recovery are determined by Leader Operator. Light illuminates the area around Leader. Light extinguishes slightly when Leader is hit. Survival / Mobility / Synergy cards upon Upgrade are Command bonuses from Doctor to the squad. Rejection is recorded under Doctor, and can be viewed in the Stats panel.",リーダーの後ろについて小隊を指揮する。攻撃せず、攻撃を受けることもない。リーダーの移動速度、獲得の初期値はドクターに依存する（初期状態では回避を持たず、認知形成、レベルアップ、秘宝で獲得する）。HP、被ダメ軽減、回復はリーダーのオペレーターによって決まる。灯火はリーダーの周囲を照明し、リーダーの被撃時に灯火が少し減少する。レベルアップ時の生存 / 機動 / 協同カードはドクターから小隊への指揮ボーナスである。拒絶反応はドクターの記録となり、ステータス画面で確認できる。,"리더 뒤를 따라다니며 소대를 지휘하고, 공격하지 않으며 공격받지도 않는다. 리더의 초기 이동 속도 및 획득 수치는 박사에게서 온다(초기 회피는 없으며, 인지 형성, 레벨 업 및 소장품으로 획득). HP, 피해 감소 및 회복은 리더 오퍼레이터가 결정한다. 등불은 리더 주변을 조명하며, 리더 피격 시 등불이 조금 꺼진다. 레벨 업 시의 생존 / 기동 / 협동 카드는 박사가 소대에 부여하는 지휘 보너스이다. 거부 반응은 박사 명의로 기록되며, 능력치 패널에서 볼 수 있다.",跟在队长身后指挥小队，不攻击，也不会受到攻击。队长的移速、拾取的初始值来自博士（初始没有闪避，靠认知塑造、升级与藏品获得），生命、减伤与回复由队长干员决定。灯火照亮的是队长身边，队长受击时灯火熄灭一截。升级时的生存 / 机动 / 协同卡是博士给小队的指挥加成；排异反应记在博士名下，可在属性面板查看。,校对,"校对：统一术语“movement speed”，修正不必要的大写（attack, hit, damage reduction），“排异反应”官译为Rejection",自译,自译
+ui.gd.gallery.137,"Follows behind Leader to Command the squad. Does not attack, and cannot be attacked. Leader's initial movement speed and Pick Up values come from Doctor (no initial Dodge, gained through Cognitive Shaping, Upgrade, and Collectibles). HP, damage reduction, and Recovery are determined by Leader Operator. Light illuminates the area around Leader. Light extinguishes slightly when Leader is hit. Survival / Mobility / Synergy cards upon Upgrade are Command bonuses from Doctor to the squad. Rejection is recorded under Doctor, and can be viewed in the Stats panel.",リーダーの後ろについて小隊を指揮する。攻撃せず、攻撃を受けることもない。リーダーの移動速度、獲得の初期値はドクターに依存する（初期状態では回避を持たず、認知形成、レベルアップ、秘宝で獲得する）。HP、被ダメ軽減、回復はリーダーのオペレーターによって決まる。灯火はリーダーの周囲を照明し、リーダーの被撃時に灯火が少し減少する。レベルアップ時の生存 / 機動 / 協同カードはドクターから小隊への指揮ボーナスである。拒絶反応はドクターの記録となり、ステータス画面で確認できる。,"리더 뒤를 따라다니며 소대를 지휘하고, 공격하지 않으며 공격받지도 않는다. 리더의 초기 이동 속도 및 획득 수치는 박사에게서 온다(초기 회피는 없으며, 인지 형성, 레벨 업 및 소장품으로 획득). HP, 피해 감소 및 회복은 리더 오퍼레이터가 결정한다. 등불은 리더 주변을 조명하며, 리더 피격 시 등불이 조금 꺼진다. 레벨 업 시의 생존 / 기동 / 협동 카드는 박사가 소대에 부여하는 지휘 보너스이다. 거부 반응은 박사 명의로 기록되며, 능력치 패널에서 볼 수 있다.",跟在队长身后指挥小队，不攻击，也不会受到攻击。队长的移速、拾取的初始值来自博士（初始没有闪避，靠认知塑造、升级与藏品获得），生命、减伤与回复由队长干员决定。灯火照亮的是队长身边，队长受击时灯火熄灭一截。升级时的生存 / 机动 / 协同卡是博士给小队的指挥加成；排异反应记在博士名下，可在属性面板查看。,人改,"自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：统一术语“movement speed”，修正不必要的大写（attack, hit, damage reduction），“排异反应”官译为Rejection",自译,自译
 ui.gd.gallery.138,Vanguard,先鋒,뱅가드,先锋,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 ui.gd.gallery.139,Guard,前衛,가드,近卫,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 ui.gd.gallery.140,Defender,重装,디펜더,重装,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -758,9 +758,9 @@ ui.gd.gallery.170,Affiliation,陣営,소속,所属,模型,,自译,自译
 ui.gd.gallery.171,[Position in this Game],【本作でのポジション】,[본작 포지션],【本作定位】,模型,,自译,自译
 ui.gd.gallery.172,ROLE  //  Position,ROLE  //  ポジション,ROLE  //  포지션,ROLE  //  本作定位,模型,,自译,自译
 ui.gd.gallery.173,PROFILE  //  Profile,PROFILE  //  プロファイル,PROFILE  //  파일,PROFILE  //  档案,模型,,自译,自译
-ui.gd.gallery.174,Elite %s '%s': %s,エリート%s「%s」：%s,엘리트 %s '%s': %s,精英%s「%s」：%s,模型,,自译,自译
-ui.gd.gallery.175,1,一,1,一,模型,,自译,自译
-ui.gd.gallery.176,2,二,2,二,模型,,自译,自译
+ui.gd.gallery.174,Elite %s '%s': %s,昇進%s「%s」：%s,정예화 %s '%s': %s,精英%s「%s」：%s,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+ui.gd.gallery.175,1,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.gallery.176,2,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 ui.gd.gallery.177,ATTACK  //  Normal Attack,ATTACK  //  通常攻撃,ATTACK  //  일반 공격,ATTACK  //  普攻,模型,,自译,自译
 ui.gd.gallery.178,Auto,自動,자동,自动,模型,,自译,自译
 ui.gd.gallery.179,Manual %s,手動 %s,수동 %s,手动 %s,模型,,自译,自译
@@ -801,7 +801,7 @@ ui.gd.game.001,Ranged,遠距離,원거리,远程,模型,,自译,自译
 ui.gd.game.002,Physical,物理,물리,物理,模型,,自译,自译
 ui.gd.game.003,Arts Support,術援護,마법 원호,法术援护,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.game.004,Arts,術,마법,法术,模型,,自译,自译
-ui.gd.game.005,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.game.005,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.game.006,Mine,地雷,지뢰,地雷,模型,,自译,自译
 ui.gd.game.007,Rumble,振動,우르릉,轰隆隆,模型,,自译,自译
 ui.gd.game.008,True,確定,트루,真实,模型,,自译,自译
@@ -860,7 +860,7 @@ ui.gd.relic_fx.009,All Merchants have left: Originium Ingots gained hereafter wi
 ui.gd.relic_fx.010,Light %+d,灯火 %+d,등불 %+d,灯火 %+d,模型,,自译,自译
 ui.gd.relic_fx.011,Rejection Reaction: %s,拒絶反応：%s,거부 반응: %s,排异反应：%s,模型,,自译,自译
 ui.gd.relic_fx.012,Tide-Hunt Knight joins the squad,猟潮の騎士 編成加入,파도 사냥의 기사 편성 합류,猎潮的骑士加入编队,模型,,自译,自译
-ui.gd.relic_fx.013,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.relic_fx.013,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.relic_fx.014,HP +%d%%,HP +%d%%,HP +%d%%,生命 +%d%%,模型,,自译,自译
 ui.gd.relic_fx.015,Gain 1 Growth: Choose 1 from Three,成長（3択）を1回獲得,성장 3택 1 1회 획득,获得一次成长三选一,模型,,自译,自译
 ui.gd.relic_fx.016,Gain 1 Growth: Choose 1 from Three %d times,成長の三者択一を%d回獲得,성장 3택 1 %d회 획득,获得 %d 次成长三选一,校对,校对：统一“成长三选一”的翻译，且 times 在句中不大写,自译,自译
@@ -872,8 +872,8 @@ ui.gd.relic_fx.021,HP +%d,HP +%d,HP +%d,生命 +%d,模型,,自译,自译
 ui.gd.relic_fx.022,Level +%d,レベル +%d,레벨 +%d,等级 +%d,模型,,自译,自译
 ui.gd.relic_fx.023,Rejection Reaction cleansed ×%d,拒絶反応解除 ×%d,거부 반응 해제 ×%d,排异反应解除 ×%d,模型,,自译,自译
 ui.gd.relic_fx.024,"HR Bronze Seal: squad full, changed to 1 Growth: Choose 1 from Three",人事部の銅印：編成上限、成長（3択）1回に変更,"인사부 동인장: 편성 가득 참, 성장 3택 1 1회로 변경",人事部铜印：编队已满，改为一次成长三选一,校对,校对：统一“成长三选一”的翻译，squad full 不需首字母大写,自译,自译
-ui.gd.relic_fx.025,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,模型,,自译,自译
-ui.gd.relic_fx.026,Gain Relic: %s,秘宝獲得：%s,소장품 획득: %s,获得藏品：%s,模型,,自译,自译
+ui.gd.relic_fx.025,No Collectible available · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,暂无可得藏品 · ,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.relic_fx.026,Gain Collectible: %s,秘宝獲得：%s,소장품 획득: %s,获得藏品：%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.relic_fx.027,Survivor Contract: %s damage +20%%,生還者の契約：%sのダメージ+20%%,생존자 협약: %s 피해 +20%%,生还者合约：%s 伤害 +20%%,校对,校对：damage 在句中不大写,自译,自译
 ui.gd.relic_fx.028,Caerula Arbor · Light +%d,紺碧の樹・灯火 +%d,카이룰라 아버 · 등불 +%d,深蓝之树 · 灯火 +%d,模型,,自译,自译
 ui.gd.relic_fx.029,%s · Light +%d,%s・灯火 +%d,%s · 등불 +%d,%s · 灯火 +%d,模型,,自译,自译
@@ -1042,7 +1042,7 @@ ui.gd.title.048,Controls Guide,操作説明,조작 설명,操作说明,模型,,�
 ui.gd.title.049,Touch,タッチ,터치,触屏,模型,,自译,自译
 ui.gd.title.050,Keyboard & Mouse,キーボード・マウス,키보드/마우스,键鼠,模型,,自译,自译
 ui.gd.title.051,Controller,コントローラー,컨트롤러,手柄,模型,,自译,自译
-ui.gd.title.052,"Squad, Light, Nethersea Brand, Command, Relic, Merchant: See Start Guide",編成、灯火、溟痕、指揮、秘宝、商人：開始ガイドを参照,"편성, 등불, 명흔, 지휘, 소장품, 상인: 시작 가이드 참조",编队、灯火、溟痕、指挥、藏品、商人：见开局指南,校对,校对：句首单词首字母应大写,自译,自译
+ui.gd.title.052,"Squad, Light, Nethersea Brand, Command, Collectibles, Merchant: See Start Guide",編成、灯火、溟痕、指揮、秘宝、商人：開始ガイドを参照,"편성, 등불, 명흔, 지휘, 소장품, 상인: 시작 가이드 참조",编队、灯火、溟痕、指挥、藏品、商人：见开局指南,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：句首单词首字母应大写,自译,自译
 ui.gd.title.053,Back,戻る,돌아가기,返回,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.title.054,Credits,クレジット,크레딧,致 谢,模型,,自译,自译
 ui.gd.title.055,Arknights Fan Game · Non-commercial · V2.0,アークナイツ二次創作ゲーム・非商用・V2.0,명일방주 2차 창작 게임 · 비상업 · V2.0,明日方舟同人作品 · 非商业 · V2.0,模型,,自译,自译
@@ -1164,7 +1164,7 @@ ui.gd.screens.choice_panel.005,"Click a card to reveal, or press 1–%d",カー�
 ui.gd.screens.choice_panel.006,Select One,1つ選択,항목 선택,选择一项,模型,,自译,自译
 ui.gd.screens.choice_panel.007,Tap an option,選択肢をタップ,옵션 터치,点击选项,模型,,自译,自译
 ui.gd.screens.choice_panel.008,"Click an option, or press 1–%d",選択肢をクリック、または1–%dを押す,"옵션 클릭, 또는 1–%d 누르기",点击选项，或按 1–%d,模型,,自译,自译
-ui.gd.screens.choice_panel.009,Choose one discovered Relic to take with you.,発見した秘宝から1つ選んで獲得する,발견한 소장품 중 하나를 선택해 획득하세요,从发现的藏品中挑选一件带走,模型,,自译,自译
+ui.gd.screens.choice_panel.009,Choose one discovered Collectible to take with you.,発見した秘宝から1つ選んで獲得する,발견한 소장품 중 하나를 선택해 획득하세요,从发现的藏品中挑选一件带走,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.choice_panel.010,Choose an Operator to join the squad,オペレーターを1名選んで編成加入,편성에 합류할 오퍼레이터 선택,挑选一名干员加入编队,模型,,自译,自译
 ui.gd.screens.choice_panel.011,Select One Enhancement,強化を1つ選択,강화 항목 선택,选择一项强化,模型,,自译,自译
 ui.gd.screens.choice_panel.012,Unlock,解放,잠금 해제,解锁,模型,,自译,自译
@@ -1205,11 +1205,11 @@ ui.gd.screens.choice_panel.046,Lose,喪失,상실,失去,模型,,自译,自译
 ui.gd.screens.choice_panel.047,Fire,発射,발사,射出,模型,,自译,自译
 ui.gd.screens.choice_panel.048,Explosion,爆発,폭발,爆炸,模型,,自译,自译
 ui.gd.screens.choice_panel.049,Damage,ダメージ,피해,伤害,模型,,自译,自译
-ui.gd.screens.choice_panel.050,1,一,1,一,模型,,自译,自译
-ui.gd.screens.choice_panel.051,2,二,2,二,模型,,自译,自译
-ui.gd.screens.choice_panel.052,Three,三,3,三,模型,,自译,自译
-ui.gd.screens.choice_panel.053,Four,四,4,四,模型,,自译,自译
-ui.gd.screens.choice_panel.054,Unlock %s Skill · %s,%sスキル解放・%s,%s 스킬 잠금 해제 · %s,解锁%s技能 · %s,模型,,自译,自译
+ui.gd.screens.choice_panel.050,1,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.screens.choice_panel.051,2,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.screens.choice_panel.052,Three,3,3,三,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.screens.choice_panel.053,Four,4,4,四,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.screens.choice_panel.054,Unlock %s Skill · %s,スキル%s解放・%s,%s 스킬 잠금 해제 · %s,解锁%s技能 · %s,模型,,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
 ui.gd.screens.choice_panel.055,Details,詳細,상세,详情,模型,,自译,自译
 ui.gd.screens.choice_panel.056,"^[^,]{1,15} Operator[,]?\s*","^[^，,]{1,3}オペレーター[，,]\s*","^[^,]{1,10}오퍼레이터[,]\s*","^[^，,]{1,3}干员[，,]\s*",模型,,自译,自译
 ui.gd.screens.choice_panel.057,Leader: Press skill key to cast,リーダー：スキルキーで解放,리더 스킬 키 터치 시 방출,队长点技能键释放,校对,校对：补充漏掉的冒号以与相邻文本（p8）统一格式，并修正不必要的大写,自译,自译
@@ -1235,7 +1235,7 @@ ui.gd.screens.choice_panel.076,Growth Node  NODE,成長ノード  NODE,성장 �
 ui.gd.screens.choice_panel.077,Support  ,支援  ,지원  ,支援  ,模型,,自译,自译
 ui.gd.screens.choice_panel.078,Encounter,思わぬ遭遇,우연한 만남,不期而遇,官方,roguelike_topic_table.rogue_2.nodeTypeData.INCIDENT,官方：roguelike_topic_table.rogue_2.nodeTypeData.INCIDENT,官方：roguelike_topic_table.rogue_2.nodeTypeData.INCIDENT
 ui.gd.screens.choice_panel.079,Bygone Customs,失われた習俗,사라진 풍습,消失的习俗,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_wish_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_wish_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_wish_enter.title
-ui.gd.screens.choice_panel.080,Reveals 3 Relics. Select 1 to take; can also pay HP to take 1 more.,秘宝が3つ提示され、1つを選択して獲得する。HPを支払うことでさらに1つ獲得可能。,"소장품 3개 공개, 1개 선택하여 획득; HP를 지불하여 1개 더 획득 가능.",亮出三件藏品，选一件带走；也可以付生命多拿一件。,模型,,自译,自译
+ui.gd.screens.choice_panel.080,Reveals 3 Collectibles. Select 1 to take; can also pay HP to take 1 more.,秘宝が3つ提示され、1つを選択して獲得する。HPを支払うことでさらに1つ獲得可能。,"소장품 3개 공개, 1개 선택하여 획득; HP를 지불하여 1개 더 획득 가능.",亮出三件藏品，选一件带走；也可以付生命多拿一件。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.choice_panel.081,Safe House,セーフハウス,안전가옥,安全屋,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_rest_enter.title
 ui.gd.screens.choice_panel.082,"Rest, add fuel, or reorganize the squad.",休憩、燃料を補充する、または編成を見直す。,"휴식, 연료 추가, 또는 재정비.",休整、添加燃料，或重整编制。,模型,,自译,自译
 ui.gd.screens.choice_panel.083,Rogue Trader,怪しい旅商人,교활한 상인,诡意行商,官方,roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_SHOP,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_SHOP,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_SHOP
@@ -1400,7 +1400,7 @@ ui.gd.screens.headhunt.010,Headhunting Permit,スカウト券,헤드헌팅 허�
 ui.gd.screens.headhunt.011,Gain %d upon clear settlement. Not issued if uncleared,クリアリザルト時に%d枚獲得、未クリア時配布なし,"클리어 결산 시 %d장 획득, 미클리어 시 미지급",通关结算获得 %d 张，未通关不发放,校对,"校对：大小写错误（settlement, issued, uncleared）",自译,自译
 ui.gd.screens.headhunt.012,%d locked Operators · Will not pull duplicate Operators,未解放 %d名 ・ 重複するオペレーターは排出されません,잠금 미해제 %d명 · 중복 오퍼레이터는 뽑히지 않음,未解锁 %d 名 · 不会抽到重复干员,校对,校对：语法错误，Locked %d Operators 不符合英语习惯,自译,自译
 ui.gd.screens.headhunt.013,All Operators Hired,全オペレーター着任済み,모든 오퍼레이터 채용 완료,干员已全部入职,模型,,自译,自译
-ui.gd.screens.headhunt.014,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得する資格証は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,此后获得的凭证每张折算为 %d 生机细胞,校对,校对：术语不一致：凭证应译为 Permit（如 Headhunting Permit）,自译,自译
+ui.gd.screens.headhunt.014,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,此后获得的凭证每张折算为 %d 生机细胞,校对,校对：术语不一致：凭证应译为 Permit（如 Headhunting Permit）,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.headhunt.015,Beginner Headhunt: Recruit %d different Operators at once,初心者人材発掘：一度に異なるオペレーターを%d名招集,초보자 헤드헌팅: 한 번에 서로 다른 오퍼레이터 %d명 모집,新手寻访：一次招募 %d 名不同干员,模型,,自译,自译
 ui.gd.screens.headhunt.016,Random from all Operators. Form squad and depart after recruiting.,全てのオペレーターからランダム。招集後すぐに編成して出発可能,"전체 오퍼레이터 중 무작위, 모집 후 바로 편성하여 출발 가능",从全部干员中随机，招募后即可编队出发,校对,"校对：大小写及语法错误（all, squad, depart, recruiting）",自译,自译
 ui.gd.screens.headhunt.017,First Headhunt guarantees a Medic Operator,初回人材発掘で医療オペレーターを必ず獲得,첫 헤드헌팅 시 반드시 메딕 오퍼레이터 획득,首次寻访必定获得医疗干员,模型,,自译,自译
@@ -1415,12 +1415,12 @@ ui.gd.screens.headhunt.025,Fewer than %d Locked Operators,未解放オペレー�
 ui.gd.screens.headhunt.026,Exchange Vital Cells for 1 (%d),有機細胞で1枚交換（%d）,생체 세포로 1장 교환 (%d),用生机细胞兑换 1 张（%d）,模型,,自译,自译
 ui.gd.screens.headhunt.027,Vital Cells Owned  %d,所持有機細胞  %d,보유 생체 세포  %d,持有生机细胞  %d,模型,,自译,自译
 ui.gd.screens.headhunt.028,Need %d Vital Cells  ·  Owned %d,あと%d 有機細胞  ・  所持 %d,%d 생체 세포 부족  ·  보유 %d,还差 %d 生机细胞  ·  持有 %d,模型,,自译,自译
-ui.gd.screens.headhunt.029,Owned Headhunting Permits × %d,所持人材発掘券 × %d,보유 헤드헌팅 허가증  × %d,持有寻访凭证  × %d,模型,,自译,自译
+ui.gd.screens.headhunt.029,Owned Headhunting Permits × %d,所持スカウト券 × %d,보유 헤드헌팅 허가증  × %d,持有寻访凭证  × %d,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.headhunt.030,Cost %d,今回消費 %d,이번 소모량 %d,本次消耗 %d,模型,,自译,自译
 ui.gd.screens.headhunt.031,Targeted Headhunt · Select Class,指名人材発掘・職業選択,지정 헤드헌팅 · 포지션 선택,定向寻访 · 选择职业,模型,,自译,自译
 ui.gd.screens.headhunt.032,Targeted Headhunt,指名発掘,지정 헤드헌팅,定向寻访,模型,,自译,自译
 ui.gd.screens.headhunt.033,"Select Class first, then specify 1 from Locked Operators.",まず職業を選択し、未解放のオペレーターから1名を指定する。,"먼저 포지션을 선택한 후, 잠금 미해제 오퍼레이터 중 1명을 지정하십시오.",先选职业，再从未解锁干员中指定 1 名。,模型,,自译,自译
-ui.gd.screens.headhunt.034,Consumes %d Headhunting Permits.,人材発掘券を%d枚消費。,헤드헌팅 허가증 %d장 소모.,消耗寻访凭证 %d 张。,校对,校对：复数形式错误,自译,自译
+ui.gd.screens.headhunt.034,Consumes %d Headhunting Permits.,スカウト券を%d枚消費。,헤드헌팅 허가증 %d장 소모.,消耗寻访凭证 %d 张。,校对,校对：复数形式错误,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.headhunt.035,All Unlocked,全て解放済み,전체 잠금 해제 완료,已全部解锁,模型,,自译,自译
 ui.gd.screens.headhunt.036,Locked  %d,未解放  %d,잠금 미해제  %d,未解锁  %d,模型,,自译,自译
 ui.gd.screens.headhunt.037,New Class,新職業,신규 포지션,新职业,模型,,自译,自译
@@ -1574,10 +1574,10 @@ ui.gd.screens.hud_bossbar.005,  ·  Defeated,  ・  撃破済み,  ·  처치 �
 ui.gd.screens.hud_bossbar.006,Learning · Invincible · Kill its offspring,学習フェーズ・無敵（仔を倒して成長阻止）,학습 단계 · 무적(자손을 처치해 성장을 저지),学习阶段 · 无敌（击杀子代阻止它成长）,人改,自译：Boss 血条右侧只有 300 宽，原句 351 被截断；这句桌面 219、手机 278,自译：血条右侧只有 300 宽，原句手机上 335 被截断；这句桌面 220、手机 280,自译
 ui.gd.screens.hud_relics.000,Speed,倍速,배속,倍速,模型,,自译,自译
 ui.gd.screens.hud_relics.001,Speed V,倍速 V,배속 V,倍速 V,模型,,自译,自译
-ui.gd.screens.hud_relics.002,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
-ui.gd.screens.hud_relics.003,%d other Relics,ほか%d個の秘宝,외 소장품 %d개,另有 %d 件藏品,模型,,自译,自译
+ui.gd.screens.hud_relics.002,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.hud_relics.003,%d other Collectibles,ほか%d個の秘宝,외 소장품 %d개,另有 %d 件藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.hud_relics.004,Gained Earlier,早期獲得,먼저 획득,较早获得,模型,,自译,自译
-ui.gd.screens.hud_relics.005,Relic inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,藏品栏只显示最近获得的 %d 件。%s,模型,,自译,自译
+ui.gd.screens.hud_relics.005,Collectible inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,藏品栏只显示最近获得的 %d 件。%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.hud_relics.006,Press %s to View All.,%sで全て確認。,%s을(를) 눌러 전체 보기.,按 %s 查看全部。,模型,,自译,自译
 ui.gd.screens.hud_relics.007,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,按 SELECT 查看全部。,模型,,自译,自译
 ui.gd.screens.hud_relics.008,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,点「属性」查看全部。,模型,,自译,自译
@@ -1622,7 +1622,7 @@ ui.gd.screens.hud_v2.010,Light Flickering,灯火揺曳,등불 흔들림,灯火�
 ui.gd.screens.hud_v2.011,Boss Drill,ボス演習,보스 연습,Boss 演练,校对,校对：统一“演练”的翻译为 Drill（参考 p35）,自译,自译
 ui.gd.screens.hud_v2.012,Clear progress not recorded,クリア進捗を記録しない,클리어 진도 미기록,不记录通关进度,模型,,自译,自译
 ui.gd.screens.hud_v2.013,Threat %s,脅威 %s,위협 %s,威胁 %s,模型,,自译,自译
-ui.gd.screens.hud_v2.014,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.hud_v2.014,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_v2.015,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_v2.016,Pause,ポーズ,일시정지,暂停,模型,,人改,人改
 ui.gd.screens.hud_v2.017,Stats,ステータス,능력치,属性,模型,,自译,自译
@@ -1646,7 +1646,7 @@ ui.gd.screens.hud_v3.015,ASPD +%d%% · SP Recovery ×%s,攻撃速度 +%d%% ・ S
 ui.gd.screens.hud_v3.016,Ally Takes No Damage,味方ダメージ無効,아군 피해 없음,队友不受伤,模型,,自译,自译
 ui.gd.screens.hud_v3.017,Elite,エリート,엘리트,精英,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.hud_v3.018,Target · ,目標・ ,목표 · ,目标 · ,模型,,自译,自译
-ui.gd.screens.initial_stats.000,The above are stats for Leader at Elite 0 with no Relics,上記はリーダー、昇進0、秘宝未所持時のステータス,"위는 리더, 정예화 0, 소장품이 없을 때의 수치",以上为队长、精零、无藏品时的数值,模型,,自译,自译
+ui.gd.screens.initial_stats.000,The above are stats for Leader at Elite 0 with no Collectibles,上記はリーダー、昇進0、秘宝未所持時のステータス,"위는 리더, 정예화 0, 소장품이 없을 때의 수치",以上为队长、精零、无藏品时的数值,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.initial_stats.001,Range,射程,사거리,射程,模型,,自译,自译
 ui.gd.screens.initial_stats.002,Attack Radius,攻撃半径,공격 반경,攻击半径,模型,,自译,自译
 ui.gd.screens.initial_stats.003,Mon3tr Radius,Mon3tr 半径,Mon3tr 반경,Mon3tr 半径,模型,,自译,自译
@@ -1727,7 +1727,7 @@ ui.gd.screens.loading_tips.002,"Light is only lost when hit, pick up Lamp Oil to
 ui.gd.screens.loading_tips.003,"Merchant appears at 2:00, 5:00, and 8:00, only stays for 60s.",商人は 2:00、5:00、8:00 に出現し、60秒間のみ滞在する。,"상인은 2:00, 5:00, 8:00에 출현하며 60초 동안만 머무른다.",商人在 2:00、5:00、8:00 出现，只停留 60 秒。,模型,,自译,自译
 ui.gd.screens.loading_tips.004,"From 2:30, Safe Zone shrinks in 4 phases. When you see 'Black Tide Approaching', move into the white dashed circle.",2:30より安全圏が4段階で縮小。「黒潮接近」が表示されたら白い破線の円内へ移動してください。,2:30부터 안전 구역이 4회에 걸쳐 축소됩니다. '흑조 접근 중'이 보이면 흰색 점선 원 안으로 이동하세요.,2:30 起安全区分 4 轮收缩。看到「黑潮将至」就往白色虚线圈里走。,校对,校对：move 不应大写,自译,自译
 ui.gd.screens.loading_tips.005,"Chest Seaborn disguised as a Supply Box will reveal itself and lunge, dropping 10 Originium Ingots when defeated; defeating it before its scream ends drops ×1.5.",補給箱に擬態した宝箱形恐魚が正体を現して飛びかかってくる。撃破すると源石錐を10個ドロップする。絶叫が終わる前に撃倒すると、ドロップが×1.5になる。,"보급상자로 위장한 상자 시테러가 모습을 드러내며 덮쳐오고, 처치 시 오리지늄각뿔 10개 드롭; 비명이 끝나기 전에 처치 시 드롭량 ×1.5.",伪装成补给箱的箱形恐鱼会现形扑来，击败后掉落 10 枚源石锭；趁它尖叫结束前击倒，掉落 ×1.5。,校对,校对：Originium Ingot 应为复数，scream 不应大写，语法修正,自译,自译
-ui.gd.screens.loading_tips.006,Getting the same Relic again will upgrade it.,同じ秘宝を再度獲得するとレベルアップする。,동일한 소장품을 다시 획득하면 레벨 업합니다.,同一件藏品再次拿到会升级。,校对,校对：upgrade 不应大写,自译,自译
+ui.gd.screens.loading_tips.006,Getting the same Collectible again will upgrade it.,同じ秘宝を再度獲得するとレベルアップする。,동일한 소장품을 다시 획득하면 레벨 업합니다.,同一件藏品再次拿到会升级。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：upgrade 不应大写,自译,自译
 ui.gd.screens.loading_tips.007,"Elite 1 unlocks Skill 2 and Talent, Elite 2 unlocks Skill 3.",昇進1でスキル2と素質を解放、昇進2でスキル3を解放。,"정예화 1 시 2스킬 및 재능 잠금 해제, 정예화 2 시 3스킬 잠금 해제.",精英一解锁二技能与天赋，精英二解锁三技能。,校对,校对：主谓一致，Unlock 应为 unlocks,自译,自译
 ui.gd.screens.loading_tips.008,"The purple-black Nethersea Brand inflicts Slow, deals continuous damage, and accumulates Nervous Impairment.",紫黒色の溟痕は減速させ、継続ダメージを与え、神経損傷を蓄積させる。,"자흑색의 명흔은 감속 및 지속적인 피해를 가하며, 신경 손상을 누적시킨다.",紫黑色的溟痕会减速、持续造成伤害，并累积神经损伤。,校对,校对：damage 不应大写,自译,自译
 ui.gd.screens.medals_ui.000,Medal,勲章,훈장,蚀刻章,模型,,自译,自译
@@ -1744,7 +1744,7 @@ ui.gd.screens.meta_tree_ui.004,Shieldbreak Recoil,シールド破壊反動,실�
 ui.gd.screens.meta_tree_ui.005,Upgrade Again,連続レベルアップ,연속 레벨 업,升级再升,模型,,自译,自译
 ui.gd.screens.meta_tree_ui.006,1 of 4,4択,4택 1,四选一,校对,校对：数字格式统一,自译,自译
 ui.gd.screens.meta_tree_ui.007,Free Refresh,無料更新,무료 새로고침,免费刷新,模型,,自译,自译
-ui.gd.screens.meta_tree_ui.008,Starting Relic,開始時秘宝,시작 소장품,开局藏品,校对,校对：语法优化,自译,自译
+ui.gd.screens.meta_tree_ui.008,Starting Collectible,開始時秘宝,시작 소장품,开局藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：语法优化,自译,自译
 ui.gd.screens.meta_tree_ui.009,Second Wind,起死回生,기사회생,绝处逢生,模型,,自译,自译
 ui.gd.screens.meta_tree_ui.010,run,探索,탐험,探索,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.meta_tree_ui.011,Growth,成長,성장,成长,模型,,自译,自译
@@ -1869,7 +1869,7 @@ ui.gd.screens.run_log_screen.013,Squad,編成,편성,编队,模型,,自译,自�
 ui.gd.screens.run_log_screen.014,Ending,エンディング,엔딩,结局,模型,,自译,自译
 ui.gd.screens.run_log_screen.015,Time Taken,所要時間,소요 시간,用时,模型,,自译,自译
 ui.gd.screens.run_log_screen.016,Kills,撃破,처치,击杀,人改,跨模块统一（review/canon.json）,自译,自译
-ui.gd.screens.run_log_screen.017,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.run_log_screen.017,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.run_log_screen.018,Back to Settlement,リザルトへ戻る,결과로 돌아가기,返回结算,模型,,人改,人改
 ui.gd.screens.run_log_screen.019,Select,選択,선택,选择,模型,,自译,自译
 ui.gd.screens.run_log_screen.020,View Battle Records,作戦記録,작전 기록 보기,看作战记录,模型,,自译,自译
@@ -1881,12 +1881,12 @@ ui.gd.screens.run_stats_screen.004,Run Terminated,探索終了,탐험 종료,探
 ui.gd.screens.run_stats_screen.005,Done,完了,완료,完成,模型,,自译,自译
 ui.gd.screens.run_stats_screen.006,Run Complete,探索完了,탐험 완료,探索完成,校对,校对：Run Done过于口语化，Complete更符合游戏结算界面风格,自译,自译
 ui.gd.screens.run_stats_screen.007,Squad,編成,편성,编队,模型,,自译,自译
-ui.gd.screens.run_stats_screen.008,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.run_stats_screen.008,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.run_stats_screen.009,Stats,データ,데이터,数据,模型,,自译,自译
 ui.gd.screens.run_stats_screen.010,DMG Taken,被ダメージ,받은 피해,承伤,模型,,自译,自译
 ui.gd.screens.run_stats_screen.011,DMG Taken Source,被ダメージ元,받은 피해 출처,承伤来源,模型,,自译,自译
 ui.gd.screens.run_stats_screen.012,Select Operator,オペレーター選択,오퍼레이터 선택,选干员,模型,,自译,自译
-ui.gd.screens.run_stats_screen.013,Squad / Relic,編成 / 秘宝,편성 / 소장품,编队 / 藏品,模型,,自译,自译
+ui.gd.screens.run_stats_screen.013,Squad / Collectibles,編成 / 秘宝,편성 / 소장품,编队 / 藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.run_stats_screen.014,Operator Details,オペレーター詳細,오퍼레이터 상세,干员详情,模型,,自译,自译
 ui.gd.screens.run_stats_screen.015,Drill Done,演習完了,연습 완료,演练完成,模型,,自译,自译
 ui.gd.screens.run_stats_screen.016,Drill Ended,演習終了,연습 종료,演练结束,模型,,自译,自译
@@ -1899,7 +1899,7 @@ ui.gd.screens.run_stats_screen.022,Elite 2,昇進2,정예화 2,精英二,暂定,
 ui.gd.screens.run_stats_screen.023,Defeat Final Boss,最終ボス撃破,최종 보스 격파,击破最终 Boss,模型,,自译,自译
 ui.gd.screens.run_stats_screen.024,Defeated By,撃破者,처치자,击倒者,模型,,自译,自译
 ui.gd.screens.run_stats_screen.025,Squad Damage %s · %s Per Second,全体ダメージ %s ・ 毎秒 %s,아군 전체 피해 %s · 초당 %s,全队伤害 %s · 每秒 %s,模型,,自译,自译
-ui.gd.screens.run_stats_screen.026,Did not gain any Relics this run,今回の探索では秘宝獲得なし,이번 탐험에서는 소장품을 획득하지 못했습니다,这次探索没有获得藏品,校对,校对：Gain不应大写，且relic用复数更自然,自译,自译
+ui.gd.screens.run_stats_screen.026,Did not gain any Collectibles this run,今回の探索では秘宝獲得なし,이번 탐험에서는 소장품을 획득하지 못했습니다,这次探索没有获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：Gain不应大写，且relic用复数更自然,自译,自译
 ui.gd.screens.run_stats_screen.027,Row %d–%d / Total %d Rows,第%d–%d行 / 全%d行,제%d–%d행 / 총 %d행,第 %d–%d 行 / 共 %d 行,模型,,自译,自译
 ui.gd.screens.run_stats_screen.028,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.screens.run_stats_screen.029,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
@@ -1927,7 +1927,7 @@ ui.gd.screens.run_stats_screen.050,Consumption,蝕,쉬,蚀,官方,enemy_handbook
 ui.gd.screens.run_stats_screen.051,Dmg,ダメ,피해,创,模型,,自译,自译
 ui.gd.screens.run_stats_screen.052,Nrv,神経,신경,神,模型,,自译,自译
 ui.gd.screens.run_stats_screen.053,Ammo,弾薬,탄약,弹,模型,,自译,自译
-ui.gd.screens.run_stats_screen.054,Relic,秘宝,소장품,藏,模型,,自译,自译
+ui.gd.screens.run_stats_screen.054,Collectible,秘宝,소장품,藏,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.run_stats_screen.055,Env,環境,환경,环,校对,校对：“环”是“环境”（Environment）的简写，指代环境伤害，误译为了循环（Loop）,自译,自译
 ui.gd.screens.run_stats_screen.056,Battle Records · DMG Taken Source,作戦記録・ 被ダメージ元,작전 기록 · 받은 피해 출처,作战记录 · 承伤来源,模型,,自译,自译
 ui.gd.screens.run_stats_screen.057,Damage taken by Leader,リーダーの被ダメージ,리더가 받은 피해,队长承受的伤害,模型,,自译,自译
@@ -1942,7 +1942,7 @@ ui.gd.screens.settings_shell.002,Q / E Switch Category    ↑ ↓ Select    ← 
 ui.gd.screens.settings_shell.003,LB / RB Switch Category    ↑ ↓ Select    ← → Adjust    Ⓑ Back,LB / RB カテゴリ切替    ↑ ↓ 選択    ← → 調整    Ⓑ 戻る,LB / RB 분류 전환    ↑ ↓ 선택    ← → 조정    Ⓑ 돌아가기,LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,模型,,自译,自译
 ui.gd.screens.settings_shell.004,Tap Category to switch · Drag list,カテゴリをタップして切り替え・リストをドラッグ,분류 클릭하여 전환 · 목록 드래그,点分类切换 · 拖动列表,模型,,自译,自译
 ui.gd.screens.settings_shell.005,Back,戻る,돌아가기,返回,人改,跨模块统一（review/canon.json）,自译,自译
-ui.gd.screens.settlement_screen.000,Exchange Vouchers,交換資格証,교환 증명서,兑换凭证,模型,,自译,自译
+ui.gd.screens.settlement_screen.000,Exchange Vouchers,スカウト券交換,교환 증명서,兑换凭证,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.settlement_screen.001,Share Record,戦績共有,전적 공유,分享战绩,模型,,自译,自译
 ui.gd.screens.settlement_screen.002,Share  V,共有  V,공유  V,分享  V,模型,,自译,自译
 ui.gd.screens.settlement_screen.003,Combat Stats  SELECT,作戦データ  SELECT,작전 데이터  SELECT,作战数据  SELECT,模型,,自译,自译
@@ -1981,7 +1981,7 @@ ui.gd.screens.settlement_screen.035,Squad This Run,今回編成,이번 탐험 �
 ui.gd.screens.settlement_screen.036,%d–%d / Total %d,%d–%d / 計%d名,%d–%d / 총 %d명,%d–%d / 共 %d 名,校对,校对：“名”是量词，不应直译为 Name，省略或译为 Operators 即可。,自译,自译
 ui.gd.screens.settlement_screen.037,Total Damage,総ダメージ,총 피해,总伤害,模型,,自译,自译
 ui.gd.screens.settlement_screen.038,Enemies Defeated,敵撃破,처치한 적,击败敌人,模型,,自译,自译
-ui.gd.screens.settlement_screen.039,Headhunt (None available),人材発掘（利用可能な資格証なし）,헤드헌팅(사용 가능한 증명서 없음),寻访（无可用凭证）,模型,,自译,自译
+ui.gd.screens.settlement_screen.039,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 증명서 없음),寻访（无可用凭证）,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.settlement_screen.040,Leader,リーダー,리더,队长,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.settlement_screen.041,Left Squad,離脱済,이탈,已离队,模型,,自译,自译
 ui.gd.screens.settlement_screen.042,Damage Share,ダメージ割合,피해 비율,伤害占比,模型,,自译,自译
@@ -2011,7 +2011,7 @@ ui.gd.screens.share_card.016,Enemies Defeated,敵撃破,처치한 적,击败敌�
 ui.gd.screens.share_card.017,Tide Level,潮位,조위,潮位,模型,,自译,自译
 ui.gd.screens.share_card.018,Squad,編成,편성,编队,模型,,自译,自译
 ui.gd.screens.share_card.019,%d,%d名,%d명,%d 名,校对,校对：“名”在数字后是量词，指代目标数量，误译为了名字（Name）。,自译,自译
-ui.gd.screens.share_card.020,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.share_card.020,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.share_card.021,|  Squad,|  編成,|  편성,|  编队,模型,,自译,自译
 ui.gd.screens.share_card.022,Scan to Dive into the Ocean Together,コードをスキャンして共に深海へ,QR 코드를 스캔하여 함께 심해로 잠수,扫码一起潜入深海,校对,校对：the Abyssal 作为名词指代深海存在语法问题，明日方舟中通常将海嗣所在的深海译为 the ocean,自译,自译
 ui.gd.screens.share_card.023,Dive into the Ocean Together,共に深海へ潜ろう,함께 심해로 잠수,一起潜入深海,校对,校对：the Abyssal 作为名词指代深海存在语法问题，明日方舟中通常将海嗣所在的深海译为 the ocean,自译,自译
@@ -2042,9 +2042,9 @@ ui.gd.screens.shop_screen.015,Space Reserved,枠確保済み,공간 확보됨,�
 ui.gd.screens.shop_screen.016,Sold Out,完売,품절,已售出,模型,,自译,自译
 ui.gd.screens.shop_screen.017,Insufficient,不足,부족,不足,模型,,自译,自译
 ui.gd.screens.shop_screen.018,Transaction %d · Current Price ×%.2f · %s,第%d回取引・現在の価格 ×%.2f・%s,제%d회 거래 · 현재 가격 ×%.2f · %s,第 %d 次交易 · 当前价格 ×%.2f · %s,模型,,自译,自译
-ui.gd.screens.shop_screen.019, · Can buy %d more Relics (Refresh does not reset),・ 秘宝はあと%d個購入可（更新してもリセットされない）, · 소장품 %d개 추가 구매 가능(새로고침 시 초기화되지 않음), · 藏品还可买 %d 件（刷新不重置）,模型,,自译,自译
+ui.gd.screens.shop_screen.019, · Can buy %d more Collectibles (Refresh does not reset),・ 秘宝はあと%d個購入可（更新してもリセットされない）, · 소장품 %d개 추가 구매 가능(새로고침 시 초기화되지 않음), · 藏品还可买 %d 件（刷新不重置）,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.shop_screen.020,Stock,商品,진열대,货架,模型,,自译,自译
-ui.gd.screens.shop_screen.021,; can still Upgrade existing Relics when full,最大数到達後も所持中の秘宝をレベルアップ可能,; 가득 찬 후에도 보유한 소장품 레벨 업 가능,；满后仍可升级已有藏品,模型,,自译,自译
+ui.gd.screens.shop_screen.021,; can still Upgrade existing Collectibles when full,最大数到達後も所持中の秘宝をレベルアップ可能,; 가득 찬 후에도 보유한 소장품 레벨 업 가능,；满后仍可升级已有藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.shop_screen.022,Stays for %ds,残り%d秒,%d초 더 머무름,还会停留 %d 秒,模型,,自译,自译
 ui.gd.screens.shop_screen.023,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 ui.gd.screens.shop_screen.024,Owned,所持,보유,持有,模型,,自译,自译
@@ -2088,10 +2088,10 @@ ui.gd.screens.stats_panel.029,Support,支援,지원,支援,模型,,自译,自译
 ui.gd.screens.stats_panel.030,None,なし,없음,暂无,模型,,自译,自译
 ui.gd.screens.stats_panel.031,Bond,きずな,유대,羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.stats_panel.032,Growth,成長,성장,成长,模型,,自译,自译
-ui.gd.screens.stats_panel.033,Relics  %d,秘宝  %d個,소장품  %d개,藏品  %d 件,模型,,自译,自译
+ui.gd.screens.stats_panel.033,Collectibles  %d,秘宝  %d個,소장품  %d개,藏品  %d 件,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.stats_panel.034,Tap icon to view effect,アイコンをタップして効果を確認,아이콘 터치 시 효과 보기,点图标查看效果,校对,校对：大小写不一致,自译,自译
 ui.gd.screens.stats_panel.035,Hover over icon to view effect,アイコンにカーソルを合わせて効果を確認,마우스를 아이콘에 올려 효과 보기,鼠标移到图标上查看效果,校对,校对：大小写不一致，且与前文统一单数,自译,自译
-ui.gd.screens.stats_panel.036,Relics %d  ·  Kills %d  ·  Originium Ingots %d  ·  ,秘宝 %d 個  ・  撃破 %d  ・  源石錐 %d  ・  ,소장품 %d개  ·  처치 %d  ·  오리지늄각뿔 %d  ·  ,藏品 %d 件  ·  击杀 %d  ·  源石锭 %d  ·  ,校对,校对：物品数量统计应使用复数形式,自译,自译
+ui.gd.screens.stats_panel.036,Collectibles %d  ·  Kills %d  ·  Originium Ingots %d  ·  ,秘宝 %d 個  ・  撃破 %d  ・  源石錐 %d  ・  ,소장품 %d개  ·  처치 %d  ·  오리지늄각뿔 %d  ·  ,藏品 %d 件  ·  击杀 %d  ·  源石锭 %d  ·  ,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：物品数量统计应使用复数形式,自译,自译
 ui.gd.screens.stats_panel.037,Press %s / ESC to return,%s / ESCキーで戻る,%s / ESC를 눌러 돌아가기,按 %s / ESC 返回,校对,校对：go Back 大小写错误，且与后续文本统一使用 return,自译,自译
 ui.gd.screens.stats_panel.038,Press SELECT / Ⓑ to return,SELECT / Ⓑ で戻る,SELECT / Ⓑ 눌러 돌아가기,按 SELECT / Ⓑ 返回,校对,校对：缺少 to，且与前后文本统一使用 return,自译,自译
 ui.gd.screens.stats_panel.039,Tap empty space to return,余白をタップして戻る,빈 곳을 터치하여 돌아가기,点空白处返回,校对,校对：UI 提示句统一仅句首大写即可,自译,自译
@@ -2104,7 +2104,7 @@ ui.gd.screens.stats_panel.045,Growth · Max %d,成長 ・ 上限 %d,성장 · �
 ui.gd.screens.stats_panel.046,Stats,ステータス,능력치,属性,模型,,自译,自译
 ui.gd.screens.stats_panel.047,Skill,スキル,스킬,技能,模型,,自译,自译
 ui.gd.screens.stats_panel.048,Squad,編成,편성,编队,模型,,自译,自译
-ui.gd.screens.stats_panel.049,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+ui.gd.screens.stats_panel.049,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 ui.gd.screens.stats_panel.050,Skill & Talent,スキルと素質,스킬 및 재능,技能与天赋,模型,,自译,自译
 ui.gd.screens.stats_panel.051,(Permanent Effect),（永続有効）,(영구 적용),（已永久生效）,模型,,自译,自译
 ui.gd.screens.stats_panel.052,(SP cost %d · %d%%),（必要SP %d ・ %d%%）,(필요 SP %d · %d%%),（所需技力 %d · %d%%）,模型,,自译,自译
@@ -2114,9 +2114,9 @@ ui.gd.screens.stats_panel.055,Elite 1,昇進1,정예화 1,精英一,暂定,暂�
 ui.gd.screens.stats_panel.056,Elite 2,昇進2,정예화 2,精英二,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.stats_panel.057,Skill %d,スキル %d,스킬 %d,技能 %d,模型,,自译,自译
 ui.gd.screens.stats_panel.058,(Unlocked at Elite 1),（昇進1で解放）,(정예화 1 잠금 해제),（精英一解锁）,校对,校对：Unlock 直接作名词修饰不地道，通常译为 Unlocked at,自译,自译
-ui.gd.screens.stats_panel.059,%s (Elite %s),%s（エリート%s）,%s (엘리트 %s),%s（精英%s）,模型,,自译,自译
-ui.gd.screens.stats_panel.060,1,一,1,一,模型,,自译,自译
-ui.gd.screens.stats_panel.061,2,二,2,二,模型,,自译,自译
+ui.gd.screens.stats_panel.059,%s (Elite %s),%s（昇進%s）,%s (정예화 %s),%s（精英%s）,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+ui.gd.screens.stats_panel.060,1,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+ui.gd.screens.stats_panel.061,2,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 ui.gd.screens.stats_panel.062,%s / ESC Back,%s / ESC 戻る,%s / ESC 돌아가기,%s / ESC 返回,模型,,自译,自译
 ui.gd.screens.stats_panel.063,SELECT / Ⓑ Back,SELECT / Ⓑ 戻る,SELECT / Ⓑ 돌아가기,SELECT / Ⓑ 返回,模型,,自译,自译
 ui.gd.screens.stats_panel.064,%s  /  squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,%s  /  编队 %d/%d  /  %s  /  %s,校对,校对：统一术语（编队 -> squad）,自译,自译
@@ -2226,7 +2226,7 @@ ui.gd.screens.title_op_pick.057,Style,流派,스타일,流派,模型,,自译,自
 ui.gd.screens.title_op_pick.058,Bond,きずな,유대,羁绊,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.title_op_pick.059,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,编队中有%s干员,校对,校对：统一术语大小写（squad）,自译,自译
 ui.gd.screens.title_op_pick.060,%s card '%s',%sカード「%s」,%s 카드 '%s',%s卡「%s」,人改,跨模块统一（review/canon.json）,自译,自译
-ui.gd.screens.title_op_pick.061,Relic #%s,秘宝 #%s,소장품 #%s,藏品 #%s,模型,,自译,自译
+ui.gd.screens.title_op_pick.061,Collectible #%s,秘宝 #%s,소장품 #%s,藏品 #%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.title_op_pick.062,Elite 2 Requirement:,昇進2条件：,정예화 2 조건:,精英二条件：,模型,,自译,自译
 ui.gd.screens.title_op_pick.063,ARCHIVE // Profile,ARCHIVE // プロファイル,ARCHIVE // 파일,ARCHIVE // 档案,模型,,自译,自译
 ui.gd.screens.title_tour.000,Archive,図鑑,도감,图鉴,模型,,自译,自译
@@ -2241,7 +2241,7 @@ ui.gd.screens.touch_editor.000,Touch Button Layout,タッチボタン配置,터�
 ui.gd.screens.touch_editor.001,Drag button to adjust position; select button to adjust size,ボタンをドラッグして位置を調整。選択後にサイズを調整,버튼을 드래그하여 위치 조정; 버튼 선택 후 크기 조정,拖动按键调整位置；选中按键后调整大小,校对,校对：修正大小写,自译,自译
 ui.gd.screens.touch_editor.002,Show Key,このキーを表示,이 버튼 표시,显示此键,模型,,自译,自译
 ui.gd.screens.touch_editor.003,Hide Key,このキーを非表示,이 버튼 숨김,隐藏此键,模型,,自译,自译
-ui.gd.screens.touch_editor.004,Restore Default,デフォルトに回復,기본으로 회복,恢复默认,模型,,自译,自译
+ui.gd.screens.touch_editor.004,Restore Default,デフォルトに戻す,기본값 복원,恢复默认,模型,,自译；回復 是回血，恢复设置写 戻す（同页「已恢复默认键位」）（docs/276 §16）,自译；회복 是回血，恢复设置写 복원（同页「已恢复默认键位」）（docs/276 §16）
 ui.gd.screens.touch_editor.005,Cancel,キャンセル,취소,取消,模型,,自译,自译
 ui.gd.screens.touch_editor.006,Done,完了,완료,完成,模型,,自译,自译
 ui.gd.screens.touch_editor.007,Dash,ダッシュ,대시,冲刺,模型,,自译,自译
@@ -2316,7 +2316,7 @@ ui.gd.screens.settle.settle_report.018,Headhunting Permit,スカウト券,헤드
 ui.gd.screens.settle.settle_report.019,Not Issued if Uncleared,未クリア時配布なし,미클리어 시 미지급,未通关不发放,模型,,自译,自译
 ui.gd.screens.settle.settle_report.020,"Available Vital Cells %d · 1 Permit costs %d, shared with Cognitive Shaping",利用可能な有機細胞 %d・スカウト券1枚の交換に %d 消費（認知形成と共有）,"사용 가능한 생체 세포 %d · 허가증 1장 교환에 %d개 소모, 인지 형성과 공유",可用生机细胞 %d · 兑换 1 张凭证消耗 %d 个，与认知塑造共用,模型,,自译,自译
 ui.gd.screens.settle.settle_report.021,Redeemed %d Headhunting Permits · Currently Owned %d · Remaining Vital Cells %d,交換済みスカウト券 %d枚・現在所持 %d枚・残り有機細胞 %d,교환한 헤드헌팅 허가증 %d장 · 현재 보유 %d장 · 남은 생체 세포 %d,已兑换 %d 张寻访凭证 · 现持有 %d 张 · 剩余生机细胞 %d,模型,,自译,自译
-ui.gd.screens.settle.settle_report.022,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・資格証1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,模型,,自译,自译
+ui.gd.screens.settle.settle_report.022,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 ui.gd.screens.settle.settle_report.023,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.screens.settle.settle_report.024,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
 ui.gd.core.bot.000,Guard,前衛,가드,近卫,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -2686,7 +2686,7 @@ ui.gd.render.vfx.013,Opening ,隙 ,빈틈 ,破绽 ,模型,,自译,自译
 ui.gd.render.vfx.014,join the squad,編成加入,편성 합류,加入编队,模型,,自译,自译
 ui.gd.render.vfx.015,Join Support,支援加入,지원 합류,加入支援,模型,,自译,自译
 ui.gd.render.vfx.016,Level Up to Lv,Lv上昇,Lv 달성,升至 Lv,模型,,自译,自译
-ui.gd.render.vfx.017,Promote to Elite,エリート昇進,엘리트로 승급,晋升至精英,模型,,自译,自译
+ui.gd.render.vfx.017,Promote to Elite,昇進,정예화로 승급,晋升至精英,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 ui.gd.render.vfx.018,Music:,音楽：,음악:,音乐：,模型,,自译,自译
 ui.gd.render.vfx.019,Enrage,狂暴,광폭,狂暴,模型,,自译,自译
 ui.gd.render.vfx.020,Scream,絶叫,비명,尖叫,模型,,自译,自译
@@ -2772,19 +2772,19 @@ ui.gd.core.roster.002,No Headhunting Permits available,使用可能なスカウ�
 指令牌｜当前指令：随行、突击、部署、集火。突击、部署沿边框计作战时限；集火目标倒下即结束。,"Command Card | Current command: Follow, Assault, Deploy, Focus Fire. Assault and Deploy count time limit along the border; Focus Fire ends when the target is defeated.",指令カード｜現在の指令：追従、突撃、配置、集中攻撃。突撃と配置は枠に沿って作戦制限時間をカウントする。集中攻撃は目標が死亡すると終了する。,"지령 카드｜현재 지령: 동행, 돌격, 배치, 집중 공격. 돌격, 배치는 테두리를 따라 작전 제한 시간이 계산되며, 집중 공격은 목표가 사망하면 종료됩니다.",,原文键,校对,自译,自译
 商人只停留 60 秒,Merchant only stays for 60s,商人は60秒のみ滞在,상인은 60초만 머무름,,原文键,模型,自译,自译
 出现｜2:00、5:00、8:00，只停留 60 秒，屏幕边缘的金色箭头指向他。,"Appearance | 2:00, 5:00, 8:00. Stays for 60s only. Golden arrows at the screen edge point to him.",出現｜2:00、5:00、8:00。60秒間のみ留まる。画面端の金色の矢印が彼を指し示す。,"등장｜2:00, 5:00, 8:00. 60초 동안만 머무르며, 화면 가장자리의 금색 화살표가 그를 가리킨다.",,原文键,模型,自译,自译
-购买｜靠近即可用源石锭购买藏品、急救包与灯油。,"Purchase | Approach to buy Relics, First-aid Kits, and Lamp Oil with Originium Ingots.",購入｜近づくと源石錐で秘宝、応急処置キット、灯油を購入できる。,"구매｜가까이 가면 오리지늄각뿔로 소장품, 응급처치 키트, 등유를 구매할 수 있습니다.",,原文键,模型,自译,自译
+购买｜靠近即可用源石锭购买藏品、急救包与灯油。,"Purchase | Approach to buy Collectibles, First-aid Kits, and Lamp Oil with Originium Ingots.",購入｜近づくと源石錐で秘宝、応急処置キット、灯油を購入できる。,"구매｜가까이 가면 오리지늄각뿔로 소장품, 응급처치 키트, 등유를 구매할 수 있습니다.",,原文键,人改,自译,自译
 提醒｜最后 15 秒有横幅提醒，倒计时变红。每次到访可消耗源石锭刷新一次货架（按 F）。,"Reminder | A banner reminder appears in the last 15s, and the countdown turns red. Can consume Originium Ingots to refresh stock once per visit (Press F).",ヒント｜残り15秒でバナー通知が表示され、カウントダウンが赤くなる。訪問ごとに源石錐を消費して商品を1回更新（Fキー）可能。,"알림｜마지막 15초에 배너 알림이 표시되며, 카운트다운이 붉은색으로 변합니다. 방문할 때마다 오리지늄각뿔을 소모하여 진열대 1회 갱신(F 누르기)이 가능합니다.",,原文键,校对,自译,自译
 熔铸｜最后一位商人离开后，剩下的和之后获得的源石锭自动熔铸为全队伤害（每 15 枚 +1%，上限 +20%）。,"Smelt | After the last merchant leaves, remaining and subsequently obtained Originium Ingots are automatically smelted into squad damage (+1% per 15 ingots, up to +20%).",鋳造｜最後の商人が離れた後、残りの源石錐とその後獲得した源石錐は自動的に全体のダメージに鋳造される（15個につき+1%、上限+20%）。,"제련｜마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 자동으로 제련되어 아군 전체 피해를 증가시킴(15개당 +1%, 최대 +20%).",,原文键,校对,自译,自译
 节点卡与结局,Node Cards and Endings,ノードカードとエンディング,노드 카드와 엔딩,,原文键,校对,自译,自译
 节点卡｜通关结局一后，中 Boss 打完会翻节点卡；结局线藏在「不期而遇」里。,"Node Card | After clearing Ending 1, defeating the Mid-Boss reveals a node card. Ending routes are hidden in 'Encounter'.",ノードカード｜エンディング1クリア後、中ボス撃破でノードカードがめくられる。エンディングルートは「思わぬ遭遇」に隠されている。,"노드 카드｜엔딩 1 클리어 후, 중간 보스 처치 시 노드 카드 오픈; 엔딩 루트는 '우연한 만남'에 숨겨져 있음",,原文键,校对,自译,自译
 路口｜3:30、7:00 的中 Boss 全部倒下后各翻一次（最晚 6:30、8:40），三张卡只露类型，选一张翻开即生效。,Intersection | Flips once after all Mid-Bosses at 3:30 and 7:00 are defeated (latest 6:30 and 8:40). Three cards only reveal their type; select one to flip and it takes effect immediately.,交差点｜3:30、7:00の中ボスが全て死亡した後、それぞれ1回めくる（遅くとも6:30、8:40）。3枚のカードはタイプのみ表示され、1枚を選んでめくると即座に発動する。,"교차로｜3:30, 7:00의 중간 보스가 모두 사망한 후 각각 한 번씩 뒤집음(늦어도 6:30, 8:40). 세 장의 카드는 유형만 표시되며, 한 장을 선택해 뒤집으면 즉시 적용됨.",,原文键,校对,自译,自译
 结局线｜两条结局线的入口每局必有，但翻开前不知道是哪件事；达成过的结局，入口卡背描上该结局的颜色。,"Ending Route | Entrances to both Ending routes are guaranteed per run, but the event is unknown until revealed; for achieved Endings, the entrance card back is outlined in that Ending's color.",エンディングルート｜2つのエンディングルートの入口は毎回必ず出現するが、開くまでどのイベントかは分からない。到達済みのエンディングは、入口のカードの裏面にそのエンディングの色が縁取られる。,"엔딩 루트｜두 엔딩 루트의 입구는 매 게임 반드시 존재하지만, 열어보기 전까지는 어떤 사건인지 알 수 없음; 달성한 엔딩은 입구 카드 뒷면에 해당 엔딩의 색상이 칠해짐.",,原文键,模型,自译,自译
-走向｜结局只看拿到的信物。当前走向显示在右上角藏品栏下方与 Tab 面板，9:00 有终局预告。,Route | Ending depends solely on tokens obtained. Current route is displayed below the Relic bar in the top right and on the Tab panel; endgame warning at 9:00.,ルート｜エンディングは獲得した証にのみ依存する。現在のルートは右上秘宝欄の下とTabパネルに表示され、9:00に終局予告がある。,"진행 방향｜엔딩은 획득한 증표에 따라 결정됨. 현재 진행 방향은 우측 상단 소장품 탭 아래와 Tab 패널에 표시되며, 9:00에 종결 예고가 있음.",,原文键,模型,自译,自译
+走向｜结局只看拿到的信物。当前走向显示在右上角藏品栏下方与 Tab 面板，9:00 有终局预告。,Route | Ending depends solely on tokens obtained. Current route is displayed below the Collectible bar in the top right and on the Tab panel; endgame warning at 9:00.,ルート｜エンディングは獲得した証にのみ依存する。現在のルートは右上秘宝欄の下とTabパネルに表示され、9:00に終局予告がある。,"진행 방향｜엔딩은 획득한 증표에 따라 결정됨. 현재 진행 방향은 우측 상단 소장품 탭 아래와 Tab 패널에 표시되며, 9:00에 종결 예고가 있음.",,原文键,人改,自译,自译
 结局｜四个结局各有不同的最终 Boss，达成后收录进图鉴「结局」分页。,"Ending | Four Endings each have a different Final Boss. Once achieved, they are added to the 'Ending' tab in Archive.",エンディング｜4つのエンディングにはそれぞれ異なる最終ボスが存在し、達成すると図鑑の「エンディング」タブに収録される。,"엔딩｜4개의 엔딩마다 각기 다른 최종 보스가 존재하며, 달성 후 도감의 '엔딩' 탭에 수록됩니다.",,原文键,模型,自译,自译
 精英｜带金色光环与血条，击败掉落源石锭，有概率掉落宝箱。圆盘「集火」可以让全队集中攻击它。,"Elite | Has a golden halo and HP bar. Drops Originium Ingots when defeated, with a chance to drop a chest. The 'Focus Fire' disc allows the whole squad to focus attacks on it.",エリート｜金色のオーラとHPバーを持つ。撃破すると源石錐をドロップし、確率で宝箱をドロップする。円盤「集中攻撃」で全体に集中攻撃させることができる。,"엘리트｜금색 오라와 HP 바를 가집니다. 처치 시 오리지늄각뿔을 드롭하며, 확률적으로 보물상자를 드롭합니다. 원판 '집중 공격'으로 아군 전체가 집중 공격하게 할 수 있습니다.",,原文键,校对,自译,自译
 Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面的预警圈，冲刺躲开，冲刺中无敌。,"Boss | Zone shrinking pauses when Mid-Boss is present, normal Seaborn spawn as usual; watch the warning circles on the ground, Dash to dodge, invincible during Dash.",ボス｜中ボスが存在する時、エリア縮小が一時停止する。通常のシーボーンは通常通り出現する。地面の警告円をよく見て、ダッシュで回避する。ダッシュ中は無敵。,"보스｜중간 보스가 필드에 있으면 자기장 축소가 일시 정지되며, 일반 시본은 평소처럼 생성됨; 지면의 경고 원을 확인하고 대시로 회피, 대시 중 무적.",,原文键,校对,自译,自译
 最终 Boss｜10:00 登场，登场后不再刷新其他海嗣，击败它即完成探索。,Final Boss | Appears at 10:00. Other Seaborn will no longer spawn after its appearance. Defeat it to complete the run.,最終ボス｜10:00登場。登場後、他のシーボーンは出現しなくなる。撃破すれば探索完了となる。,"최종 보스｜10:00 등장, 등장 후 다른 시본은 더 이상 생성되지 않으며, 처치 시 탐험 완료.",,原文键,模型,自译,自译
-鸭爵｜不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品与少量源石锭。,"Duck Lord | Does not attack, runs faster when attacked, and slips away if not defeated within 30s; defeated guarantees 1 Relic and a small amount of Originium Ingots.",ダック卿｜攻撃せず、攻撃を受けると移動速度が上がる。30秒以内に撃倒しないと逃走する。撃倒で秘宝1個と少量の源石錐を確定ドロップ。,"덕로드｜공격하지 않으며, 피격 시 이동 속도 증가, 30초 내에 처치하지 않으면 도망감; 처치 시 소장품 1개와 소량의 오리지늄각뿔 확정 획득.",,原文键,校对,自译,自译
+鸭爵｜不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品与少量源石锭。,"Duck Lord | Does not attack, runs faster when attacked, and slips away if not defeated within 30s; defeating it guarantees 1 Collectible and a small amount of Originium Ingots.",ダック卿｜攻撃せず、攻撃を受けると移動速度が上がる。30秒以内に撃倒しないと逃走する。撃倒で秘宝1個と少量の源石錐を確定ドロップ。,"덕로드｜공격하지 않으며, 피격 시 이동 속도 증가, 30초 내에 처치하지 않으면 도망감; 처치 시 소장품 1개와 소량의 오리지늄각뿔 확정 획득.",,原文键,人改,自译,自译
 操作,Controls,操作,조작,,原文键,模型,自译,自译
 目标｜维持作战至 10:00，击败它们。,"Objective | Survive until 10:00, defeat them.",目標｜10:00まで作戦を維持し、敵を撃破する。,"목표｜10:00까지 작전을 유지하고, 적을 처치하십시오.",,原文键,模型,自译,自译
 移动｜{move2},Move | {move2},移動｜{move2},이동｜{move2},,原文键,校对,自译,自译
@@ -2845,9 +2845,9 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 拾取灯油,Pick Up Lamp Oil,灯油を獲得してください,등유를 획득하세요,,原文键,模型,自译,自译
 受击会损失灯火，低于 30 时受到的伤害更多；拾取灯油补充。,Taking hits reduces Light. Damage taken increases when below 30; pick up Lamp Oil to replenish.,被撃時に灯火を失う。30未満の場合、被ダメージが増加する。灯油を獲得して補充してください。,"피격 시 등불이 감소하며, 30 미만일 때 받은 피해가 증가합니다. 등유를 획득하여 보충하세요.",,原文键,校对,自译,自译
 商人,Merchant,商人,상인,,原文键,模型,自译,自译
-商人只停留 60 秒。跟着金色箭头找到他，用源石锭购买藏品。,"Merchant only stays for 60s. Follow the gold arrow to find him, use Originium Ingot to buy Relic.",商人は60秒のみ滞在。金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름. 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",,原文键,模型,自译,自译
+商人只停留 60 秒。跟着金色箭头找到他，用源石锭购买藏品。,"Merchant only stays for 60s. Follow the gold arrow to find him, use Originium Ingots to buy Collectibles.",商人は60秒のみ滞在。金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름. 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",,原文键,人改,自译,自译
 找到商人,Find the Merchant,商人を見つけてください,상인을 찾으세요,,原文键,模型,自译,自译
-商人只停留 60 秒，跟着金色箭头找到他，用源石锭购买藏品。,"Merchant only stays for 60s, follow the gold arrow to find him, use Originium Ingot to buy Relic.",商人は60秒のみ滞在、金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름, 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",,原文键,模型,自译,自译
+商人只停留 60 秒，跟着金色箭头找到他，用源石锭购买藏品。,"Merchant only stays for 60s, follow the gold arrow to find him, use Originium Ingots to buy Collectibles.",商人は60秒のみ滞在、金色の矢印に従って商人を見つけ、源石錐で秘宝を購入してください。,"상인은 60초만 머무름, 금색 화살표를 따라가 상인을 찾고, 오리지늄각뿔로 소장품을 구매하세요.",,原文键,人改,自译,自译
 看清地面的预警圈，按{dash}冲刺躲开，冲刺中无敌。,"Watch the warning circles on the ground, press {dash} to Dash and dodge, invincible during Dash.",地面の警告円を確認し、{dash}でダッシュして回避する。ダッシュ中は無敵。,지면의 경고 원을 확인하고 {dash}을(를) 눌러 대시하여 회피하세요. 대시 중 무적.,,原文键,校对,自译,自译
 看清地面的预警圈，点冲刺键躲开，冲刺中无敌。,"Watch the warning circles on the ground, tap Dash Button to dodge, invincible during Dash.",地面の警告範囲を確認し、ダッシュボタンで回避してください。ダッシュ中は無敵。,"지면의 경고 원을 확인하고, 대시 버튼을 눌러 피하세요. 대시 중 무적.",,原文键,校对,自译,自译
 Boss 在场时暂停缩圈；看清地面的预警圈，按{dash}冲刺躲开，冲刺中无敌。,"Safe Zone shrinking paused when Boss is present; watch for warning circles on the ground, press {dash} to Dash and dodge, invincible during Dash.",ボスが存在する時は安全圏の縮小が一時停止する。地面の警告円を確認し、{dash}キーでダッシュして回避。ダッシュ中は無敵。,"보스가 필드에 있으면 자기장 축소 일시 정지; 바닥의 경고 원을 확인하고 {dash}을(를) 눌러 대시하여 회피, 대시 중 무적.",,原文键,校对,自译,自译
@@ -2887,7 +2887,7 @@ Boss 在场时暂停缩圈；看清地面的预警圈，点冲刺键躲开，冲
 溟痕会减速并持续造成伤害，点燃附近的引航灯标可以驱散。,Nethersea Brand inflicts Slow and continuously deals damage. Igniting nearby Guiding Beacons can dispel it.,溟痕は減速させ継続ダメージを与える。付近の導きの灯標をイグニッションすると解除できる。,명흔은 감속을 부여하고 지속적인 피해를 가합니다. 근처의 길잡이 등표를 점화하면 정화할 수 있습니다.,,原文键,校对,自译,自译
 最终 Boss,Final Boss,最終ボス,최종 보스,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 最终 Boss 登场后不再刷新其他海嗣，击败它即完成探索。,"After the Final Boss appears, no other Seaborn will spawn. Defeat it to complete the run.",最終ボス登場後は他のシーボーンが出現しなくなる。撃破すれば探索完了となる。,"최종 보스 등장 후에는 다른 시본이 더 이상 생성되지 않으며, 보스를 처치하면 탐험이 완료됩니다.",,原文键,校对,自译,自译
-鸭爵不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品。,Duck Lord does not attack. Increases movement speed when attacked. Escapes if not defeated within 30s; drops 1 Relic when defeated.,ダック卿は攻撃せず、攻撃を受けると移動速度が上昇する。30秒以内に撃倒しないと逃走する。撃倒で秘宝を1つ必ず獲得。,"덕로드는 공격하지 않으며, 공격받으면 이동 속도가 점점 빨라짐. 30초 내에 처치하지 않으면 도망감. 처치 시 소장품 1개 반드시 획득.",,原文键,校对,自译,自译
+鸭爵不攻击，受到攻击后越跑越快，30 秒内没被击倒就会溜走；击倒必得 1 件藏品。,Duck Lord does not attack. Increases movement speed when attacked. Escapes if not defeated within 30s; drops 1 Collectible when defeated.,ダック卿は攻撃せず、攻撃を受けると移動速度が上昇する。30秒以内に撃倒しないと逃走する。撃倒で秘宝を1つ必ず獲得。,"덕로드는 공격하지 않으며, 공격받으면 이동 속도가 점점 빨라짐. 30초 내에 처치하지 않으면 도망감. 처치 시 소장품 1개 반드시 획득.",,原文键,人改,自译,自译
 致谢与声明,Credits and Disclaimer,謝辞と免責事項,크레딧 및 성명,,原文键,人改,自译,自译
 同人声明,Fan Game Disclaimer,二次創作声明,2차 창작 안내,,原文键,模型,自译,自译
 《明日方舟》非官方同人作品，免费、非商业，与鹰角网络（Hypergryph）无关。角色、世界观与设定版权归鹰角网络所有。,"Unofficial Arknights fan game, free and non-commercial, not affiliated with Hypergryph. Copyrights of characters, worldviews, and settings belong to Hypergryph.",『アークナイツ』非公式二次創作作品。無料・非商用であり、Hypergryph（鷹角網絡）とは無関係。キャラクター、世界観、設定の著作権はHypergryphに帰属する。,"'명일방주' 비공식 2차 창작 게임, 무료 및 비상업용이며 하이퍼그리프(Hypergryph)와 무관함. 캐릭터, 세계관 및 설정의 저작권은 하이퍼그리프에 있음.",,原文键,模型,自译,自译
@@ -2902,7 +2902,7 @@ pixelfx（Hugo Duprez，MIT）；CodeManu「Free Pixel Effects Pack」（CC-BY 4
 开发协作,Co-Developers,開発協力,개발 협력,,原文键,模型,自译,自译
 如有侵权请发邮件至 1656198110@qq.com 联系作者。,"If there is any infringement, please email 1656198110@qq.com to contact the author.",権利侵害がある場合は、1656198110@qq.com までメールで作者にご連絡ください。,저작권 침해 문제가 있을 경우 1656198110@qq.com으로 제작자에게 문의해 주십시오.,,原文键,模型,自译,自译
 全队控制时长 +10%,Squad CC duration +10%,味方全体の牽制時間+10%,아군 전체 제어 시간 +10%,,原文键,校对,自译,自译
-天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessing (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,人改,自译,自译
+天使的祝福（另外两名干员攻击速度 +15%）,Angel's Blessings (2 other Operators' ATK speed +15%),天使の祝福（他のオペレーター2名の攻撃速度+15%）,천사의 축복(다른 오퍼레이터 2명 공격 속도 +15%),,原文键,人改,自译,自译
 全队法术伤害 +8%,Squad Arts damage +8%,全体の術ダメージ+8%,아군 전체 마법 대미지 +8%,,原文键,校对,自译,自译
 全队对精英伤害 +10%,Squad damage to Elites +10%,全体の対エリートダメージ+10%,아군 전체 엘리트 대상 피해 +10%,,原文键,校对,自译,自译
 队长受到的物理伤害 -8%,Leader takes -8% Physical damage,リーダーが受ける物理ダメージ -8%,리더가 받는 물리 대미지 -8%,,原文键,模型,自译,自译
@@ -3047,8 +3047,8 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 增派第二架无人机（各回复 2% 最大生命）,Deploy a second drone (each recovers 2% Max HP),2機目のドローンを追加配置（それぞれ最大HPの2%を回復）,두 번째 드론 추가 파견(각각 최대 HP의 2% 회복),,原文键,模型,自译,自译
 两架各回复 2.5% 最大生命、间隔 5 秒，治疗时清除神经损伤,"Two drones each recover 2.5% Max HP, interval 5s, cleanses Nervous Impairment when healing",2機がそれぞれ最大HPの2.5%を回復、間隔5秒、回復時に神経損傷をクリアする,"드론 2기가 각각 최대 HP의 2.5% 회복, 간격 5초, 치료 시 신경 손상 제거",,原文键,校对,自译,自译
 深入海洋 · 路口%s,Into the Ocean · Intersection %s,海の奥深く・交差点%s,바다 깊은 곳으로 · 교차로 %s,,原文键,模型,自译,自译
-一,1,一,1,,原文键,模型,自译,自译
-二,2,二,2,,原文键,模型,自译,自译
+一,1,1,1,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+二,2,2,2,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 选一张翻开，翻开即生效,"Select one to reveal, takes effect upon reveal",1枚選んでめくる。めくると即座に発動,"하나를 선택해 뒤집기, 뒤집으면 즉시 발동",,原文键,模型,自译,自译
 深入海洋 · 途中,Into the Ocean · En Route,海への没入・途中,바다 깊은 곳으로 · 도중,,原文键,校对,自译,自译
 遭诅古物,Cursed Curio,呪われた骨董品,저주받은 유물,,原文键,人改,自译,自译
@@ -3071,7 +3071,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 精英小队已全灭 —— 拾取宝箱,Elite squad wiped out — Pick up chest,エリート小隊全滅 ―― 宝箱を獲得,엘리트 소대 전멸 —— 보물상자 획득,,原文键,校对,自译,自译
 核心,Core,コア,코어,,原文键,模型,自译,自译
 灯火 %+d,Light %+d,灯火 %+d,등불 %+d,,原文键,模型,自译,自译
-得到藏品,Obtain Relic,秘宝獲得,소장품 획득,,原文键,模型,自译,自译
+得到藏品,Obtain Collectible,秘宝獲得,소장품 획득,,原文键,人改,自译,自译
 源石锭 %+d,Originium Ingot %+d,源石錐 %+d,오리지늄각뿔 %+d,,原文键,模型,自译,自译
 最大生命 %+d%%,Max HP %+d%%,最大HP %+d%%,최대 HP %+d%%,,原文键,模型,自译,自译
 生命 %+d%%,HP %+d%%,HP %+d%%,HP %+d%%,,原文键,模型,自译,自译
@@ -3083,19 +3083,19 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 回到战斗,Return to Combat,戦闘に戻る,전투 복귀,,原文键,模型,自译,自译
 生命低于 %d%% 时不可选,Cannot be selected when HP is below %d%%,HPが%d%%未満の時は選択不可,HP %d%% 미만 시 선택 불가,,原文键,模型,自译,自译
 需要至少 1 名队友,Requires at least 1 Ally,味方1名以上が必要,최소 1명의 아군 필요,,原文键,模型,自译,自译
-没有可交出的藏品,No Relic to Submit,提出できる秘宝がない,제출할 소장품 없음,,原文键,模型,自译,自译
+没有可交出的藏品,No Collectibles to Submit,提出できる秘宝がない,제출할 소장품 없음,,原文键,人改,自译,自译
 之后没有路口了,No more intersections ahead,この先に交差点なし,이후 교차로 없음,,原文键,人改,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）,自译；「路口」照面板标题 Intersection / 交差点 / 교차로（docs/276 §16）
 编队已满,Squad Full,編成上限,편성 가득 참,,原文键,模型,自译,自译
 源石锭 -%d,Originium Ingot -%d,源石錐 -%d,오리지늄각뿔 -%d,,原文键,模型,自译,自译
-遭诅藏品,Cursed Relic,呪われた秘宝,저주받은 소장품,,原文键,模型,自译,自译
+遭诅藏品,Cursed Collectible,呪われた秘宝,저주받은 소장품,,原文键,人改,自译,自译
 队友暂离 %d 秒,Ally temporarily leaves for %ds,味方一時離脱 %d秒,아군 %d초 임시 이탈,,原文键,模型,自译,自译
 队友离队,Ally Leaves,味方離脱,아군 이탈,,原文键,模型,自译,自译
 敌人强化 %d 秒,Enemy Buffed %ds,敵強化 %d秒,적 %d초 강화,,原文键,模型,自译,自译
 %d 秒内击败 %d,Defeat %d within %ds,%d秒以内に%d体撃破,%d초 내 %d 처치,,原文键,模型,自译,自译
-%s藏品,%s Relic,%s秘宝,%s 소장품,,原文键,模型,自译,自译
-藏品三选一,Choose 1 of Three Relics,秘宝3択,소장품 3택 1,,原文键,模型,自译,自译
+%s藏品,%s Collectible,%s秘宝,%s 소장품,,原文键,人改,自译,自译
+藏品三选一,Choose 1 of 3 Collectibles,秘宝3択,소장품 3택 1,,原文键,人改,自译,自译
 精英化一级,Promotion 1,昇進1,정예화 1단계,,原文键,模型,自译,自译
-交换藏品,Exchange Relic,秘宝交換,소장품 교환,,原文键,模型,自译,自译
+交换藏品,Exchange Collectible,秘宝交換,소장품 교환,,原文键,人改,自译,自译
 回复 %d%%,Recover %d%%,回復 %d%%,%d%% 회복,,原文键,校对,自译,自译
 什么都没有发生,Nothing happened,何も起きなかった,아무 일도 일어나지 않음,,原文键,模型,自译,自译
 它们没有再靠过来,They stopped approaching,これ以上近づいてこない,그것들은 더 이상 다가오지 않았다,,原文键,模型,自译,自译
@@ -3107,32 +3107,32 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 教士们记住了你 —— 下一个路口会有一场紧急作战,The clerics remember you — there will be an Emergency Ops card at the next intersection.,司教たちはあなたを記憶した――次の交差点で緊急作戦が発生する,주교들이 당신을 기억합니다 —— 다음 교차로에 긴급 작전이 있습니다,,原文键,人改,自译,自译
 基础,Basic,基礎,기초,,原文键,人改,自译,自译
 稀有,Rare,レア,희귀,,原文键,模型,自译,自译
-暂无可得藏品 · ,No obtainable Relic · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,,原文键,模型,自译,自译
-获得藏品：%s,Gain Relic: %s,秘宝獲得：%s,소장품 획득: %s,,原文键,模型,自译,自译
-获得遭诅藏品：%s,Gain Cursed Relic: %s,呪われた秘宝を獲得：%s,저주받은 소장품 획득: %s,,原文键,模型,自译,自译
+暂无可得藏品 · ,No Collectible available · ,獲得可能な秘宝なし・ ,획득 가능한 소장품 없음 · ,,原文键,人改,自译,自译
+获得藏品：%s,Gain Collectible: %s,秘宝獲得：%s,소장품 획득: %s,,原文键,人改,自译,自译
+获得遭诅藏品：%s,Gain Cursed Collectible: %s,呪われた秘宝を獲得：%s,저주받은 소장품 획득: %s,,原文键,人改,自译,自译
 %s 已是精英二 —— 改为两次成长三选一,%s is already Elite 2 — Change to Select 1 of 3 Growths twice,%sは昇進2済 —— 成長3択を2回に変更,%s 이미 정예화 2 —— 성장 3택 1 2회로 변경,,原文键,模型,自译,自译
-%s 晋升至精英%s,%s promoted to Elite %s,%s エリート昇進%s,%s 엘리트 %s(으)로 승급,,原文键,人改,自译,自译
+%s 晋升至精英%s,%s promoted to Elite %s,%s 昇進%s,%s 정예화 %s로 승급,,原文键,人改,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 选择精英化的干员,Select Operator for Promotion,昇進するオペレーターを選択,정예화할 오퍼레이터 선택,,原文键,模型,自译,自译
-该干员立即进到下一个精英阶段。,The Operator immediately advances to the next Elite Phase.,対象オペレーターは直ちに次のエリートフェーズへ進む。,해당 오퍼레이터는 즉시 다음 엘리트 단계로 진입.,,原文键,模型,自译,自译
-精英零,Elite 0,エリート0,엘리트 0,,原文键,模型,自译,自译
+该干员立即进到下一个精英阶段。,The Operator immediately advances to the next Elite Phase.,対象オペレーターは直ちに次の昇進段階へ進む。,해당 오퍼레이터는 즉시 다음 정예화 단계로 진입.,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+精英零,Elite 0,昇進0,정예화 0,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 当前%s，成长节点 %d/%d,"Current %s, Growth node %d/%d",現在%s、成長ノード %d/%d,"현재 %s, 성장 노드 %d/%d",,原文键,模型,自译,自译
 （已精英二：改为两次成长三选一）,"(Elite 2 reached: changed to two Growth selections, choose 1 of 3)",（昇進2到達済み：成長3択を2回に変更）,(정예화 2 달성: 3개 중 1개 선택하는 성장 2회로 변경),,原文键,模型,自译,自译
 选择离队的队友,Select Ally to leave squad,離脱する味方を選択,이탈할 아군 선택,,原文键,校对,自译,自译
 选择运送物资的队友,Select an Ally to transport supplies,物資を運ぶ味方を選択,물자를 운송할 아군 선택,,原文键,模型,自译,自译
 离开编队，之后可再招募。,"Leaves squad, can be Recruited again later.",編成から離れる。後で再招集可能。,"편성을 떠난다, 이후 다시 모집 가능.",,原文键,模型,自译,自译
-离队 %d 秒，归队时精英化一级并带回一件藏品。,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Relic.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",,原文键,模型,自译,自译
+离队 %d 秒，归队时精英化一级并带回一件藏品。,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",,原文键,人改,自译,自译
 %s，成长节点 %d/%d,"%s, Growth Node %d/%d",%s、成長ノード %d/%d,"%s, 성장 노드 %d/%d",,原文键,模型,自译,自译
 招募干员,Recruit Operator,オペレーター招集,오퍼레이터 모집,,原文键,模型,自译,自译
 职业：%s。,Class: %s.,職業：%s。,포지션: %s.,,原文键,模型,自译,自译
-选择换来的藏品,Select Relic to receive,交換する秘宝を選択,교환할 소장품 선택,,原文键,模型,自译,自译
+选择换来的藏品,Select Collectible to receive,交換する秘宝を選択,교환할 소장품 선택,,原文键,人改,自译,自译
 选一件带走。,Choose one to take.,1つ選んで獲得。,하나를 선택해 가져가세요.,,原文键,模型,自译,自译
-选择交出的藏品,Select Relic to Submit,提出する秘宝を選択,제출할 소장품 선택,,原文键,模型,自译,自译
-只收纯属性藏品；换来的藏品稀有度不低于它。,Only accepts pure Stats Relics; exchanged Relic rarity is not lower.,純ステータス秘宝のみ回収。交換後の秘宝レア度は元の秘宝以上。,순수 능력치 소장품만 수집. 교환된 소장품 희귀도는 기존보다 낮지 않음.,,原文键,模型,自译,自译
+选择交出的藏品,Select Collectible to Submit,提出する秘宝を選択,제출할 소장품 선택,,原文键,人改,自译,自译
+只收纯属性藏品；换来的藏品稀有度不低于它。,Only accepts stats-only Collectibles; the one received is of equal or higher rarity.,純ステータス秘宝のみ回収。交換後の秘宝レア度は元の秘宝以上。,순수 능력치 소장품만 수집. 교환된 소장품 희귀도는 기존보다 낮지 않음.,,原文键,人改,自译,自译
 交出,Submit,提出,제출,,原文键,模型,自译,自译
 「%s」随先遣小队撤离,'%s' evacuated with the advance squad,「%s」は先遣隊と共に撤退した,'%s' 선발대와 함께 퇴각,,原文键,模型,自译,自译
 「%s」前往安全屋 —— %d 秒后归队,'%s' heads to Safe House — Regroup in %ds,「%s」がセーフハウスへ移動 —— %d秒後に復帰,'%s' 안전가옥으로 이동 —— %d초 후 복귀,,原文键,模型,自译,自译
 「%s」加入编队,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,,原文键,模型,自译,自译
-交出藏品：%s,Submit Relic: %s,秘宝提出：%s,소장품 제출: %s,,原文键,模型,自译,自译
+交出藏品：%s,Submit Collectible: %s,秘宝提出：%s,소장품 제출: %s,,原文键,人改,自译,自译
 委托：%s —— 接下来 %d 秒敌人生命与伤害 +%d%%,Commission: %s — Enemy HP and Damage +%d%% for the next %ds,依頼：%s —— この後%d秒間、敵のHPとダメージ+%d%%,의뢰: %s —— 다음 %d초 동안 적 HP 및 피해 +%d%%,,原文键,模型,自译,自译
 委托完成：%s,Commission Done: %s,依頼達成：%s,의뢰 완료: %s,,原文键,模型,自译,自译
 委托未完成：%s,Commission incomplete: %s,依頼未完了：%s,의뢰 미완료: %s,,原文键,模型,自译,自译
@@ -3149,7 +3149,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 敌人,Enemy,敵,적,,原文键,模型,自译,自译
 精英,Elite,エリート,엘리트,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 道具,Item,アイテム,아이템,,原文键,模型,自译,自译
-藏品,Relic,秘宝,소장품,,原文键,模型,自译,暂定：暂定（docs/276 §14）
+藏品,Collectible,秘宝,소장품,,原文键,人改,自译,暂定：暂定（docs/276 §14）
 档案,Profile,プロファイル,파일,,原文键,模型,自译,自译
 属性,Stats,ステータス,능력치,,原文键,模型,自译,自译
 技能,Skill,スキル,스킬,,原文键,模型,自译,自译
@@ -3229,7 +3229,7 @@ Clue:","未達成。
 等级,Level,レベル,레벨,,原文键,模型,自译,自译
 流派,Style,流派,스타일,,原文键,模型,自译,自译
 分类,Category,カテゴリ,분류,,原文键,模型,自译,自译
-藏品 · ,Relic · ,秘宝・ ,소장품 · ,,原文键,模型,自译,自译
+藏品 · ,Collectible · ,秘宝・ ,소장품 · ,,原文键,人改,自译,自译
  · 未实装, · Unreleased, ・ 未実装, · 미구현,,原文键,模型,自译,自译
 图标,Icon,アイコン,아이콘,,原文键,模型,自译,自译
 尚未获得，拿到后收录。,Unobtained. Archive after obtained.,未獲得。獲得後に収録。,아직 획득하지 못했습니다. 획득 후 수록됩니다.,,原文键,模型,自译,自译
@@ -3247,14 +3247,14 @@ Clue:","未達成。
 补充灯火。灯火分三档：通明（≥ 70）照亮范围内敌人受到的伤害 +%d%%，技力回复 +30%%；摇曳（30–70）照亮范围内敌人受到的伤害 +%d%%；暗淡（< 30）队长受到的伤害 +5%%，海嗣移速与接触伤害 +10%%，灯圈外的海嗣难以看清。灯火寂灭（0）时每秒失去 3 点生命。,"Replenishes Light. Light has three levels: Bright (≥ 70) damage taken by enemies within Light Radius +%d%%, SP Recovery +30%%; Flickering (30–70) damage taken by enemies within Light Radius +%d%%; Dim (< 30) damage taken by Leader +5%%, Seaborn movement speed and contact damage +10%%, Seaborn outside the light ring are hard to see. When Light is Out (0), lose 3 HP per second.",灯火を補充する。灯火は3段階に分かれる:明明（≥ 70）照明範囲内の敵の被ダメージ+%d%%、SP回復+30%%。揺曳（30–70）照明範囲内の敵の被ダメージ+%d%%。幽幽（< 30）リーダーの被ダメージ+5%%、シーボーンの移動速度と接触ダメージ+10%%、照明範囲外のシーボーンが視認しづらくなる。灯火寂滅（0）時、毎秒HPを3喪失する。,"등불을 보충합니다. 등불은 3단계로 나뉩니다: 밝음(≥ 70) 조명 범위 내 적이 받는 피해 +%d%%, SP 회복 +30%%; 흔들림(30–70) 조명 범위 내 적이 받는 피해 +%d%%; 희미함(< 30) 리더가 받는 피해 +5%%, 시본 이동 속도 및 접촉 피해 +10%%, 등불 범위 밖의 시본을 식별하기 어려워짐. 등불 꺼짐(0) 시 초당 3의 HP 상실.",,原文键,校对,自译,自译
 源石锭,Originium Ingot,源石錐,오리지늄각뿔,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 货币,Currency,通貨,재화,,原文键,模型,自译,自译
-精英、Boss 与箱形恐鱼会掉落，可在商人处购买藏品与补给。最后一位商人离开后，剩余和之后获得的源石锭会熔铸为全队伤害。,"Dropped by Elites, Bosses, and Chest Seaborn. Can be used to purchase Relics and Supplies from the Merchant. After the last Merchant leaves, remaining and subsequently obtained Originium Ingots will be smelted into squad damage.",エリート、ボス、宝箱形恐魚からドロップし、商人から秘宝や補給を購入できる。最後の商人が離れた後、残りおよび以降獲得した源石錐は全体ダメージに鋳造される。,"엘리트, 보스 및 상자 시테러가 드롭하며, 상인에게서 소장품과 보급을 구매할 수 있다. 마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 제련되어 아군 전체 피해로 전환된다.",,原文键,校对,自译,自译
+精英、Boss 与箱形恐鱼会掉落，可在商人处购买藏品与补给。最后一位商人离开后，剩余和之后获得的源石锭会熔铸为全队伤害。,"Dropped by Elites, Bosses, and Chest Seaborn. Can be used to purchase Collectibles and Supplies from the Merchant. After the last Merchant leaves, remaining and subsequently obtained Originium Ingots will be smelted into squad damage.",エリート、ボス、宝箱形恐魚からドロップし、商人から秘宝や補給を購入できる。最後の商人が離れた後、残りおよび以降獲得した源石錐は全体ダメージに鋳造される。,"엘리트, 보스 및 상자 시테러가 드롭하며, 상인에게서 소장품과 보급을 구매할 수 있다. 마지막 상인이 떠난 후, 남은 오리지늄각뿔과 이후 획득한 오리지늄각뿔은 제련되어 아군 전체 피해로 전환된다.",,原文键,人改,自译,自译
 磁铁,Magnet,磁石,자석,,原文键,模型,自译,自译
 拾取后吸取全场的经验结晶、灯油与源石锭。小怪低概率掉落，精英与 Boss 必掉磁铁或回复药剂。,"Absorbs all EXP Crystals, Lamp Oil, and Originium Ingots on the field when picked up. Low chance to drop from normal enemies; Elites and Bosses are guaranteed to drop a Magnet or Recovery Potion.",獲得後、全体の経験値結晶、灯油、源石錐を吸収する。通常の敵から低確率でドロップし、エリートとボスは磁石または回復薬を確定ドロップする。,"획득 시 맵 전체의 경험치 결정, 등유 및 오리지늄각뿔을 흡수. 일반 적은 낮은 확률로 드롭하며, 엘리트 및 보스는 자석 또는 회복 포션을 확정 드롭.",,原文键,校对,自译,自译
 回复药剂,Recovery Potion,回復薬,회복 포션,,原文键,模型,自译,自译
 拾取后立即回复 30% 最大生命。小怪低概率掉落，队长生命低于 70% 时掉率翻倍；精英与 Boss 必掉磁铁或回复药剂。,"Restores 30% Max HP immediately upon pick up. Low drop rate from normal enemies, doubled when Leader HP is below 70%; Elites and Bosses are guaranteed to drop a Magnet or Recovery Potion.",獲得後、即座に最大HPの30%を回復する。通常の敵から低確率でドロップし、リーダーのHPが70%以下の時はドロップ率が2倍になる。エリートとボスは磁石または回復薬を必ずドロップする。,"획득 후 즉시 최대 HP의 30% 회복. 일반 적이 낮은 확률로 드롭하며, 리더 HP 70% 미만 시 드롭률 2배; 엘리트와 보스는 자석 또는 회복 포션을 확정 드롭.",,原文键,校对,自译,自译
 补给箱,Supply Box,補給箱,보급상자,,原文键,模型,自译,自译
 宝箱,Chest,宝箱,보물상자,,原文键,模型,自译,自译
-地图上定期出现，打开后获得藏品。其中一部分是伪装的箱形恐鱼。,"Appears periodically on the map, grants a Relic when opened. Some are disguised Chest Seaborn.",マップ上に定期的に出現し、開けると秘宝を獲得できる。一部は偽装した宝箱形恐魚である。,"맵에 주기적으로 등장하며, 열면 소장품을 획득한다. 일부는 위장한 상자 시테러이다.",,原文键,模型,自译,自译
+地图上定期出现，打开后获得藏品。其中一部分是伪装的箱形恐鱼。,"Appears periodically on the map, grants a Collectible when opened. Some are disguised Chest Seaborn.",マップ上に定期的に出現し、開けると秘宝を獲得できる。一部は偽装した宝箱形恐魚である。,"맵에 주기적으로 등장하며, 열면 소장품을 획득한다. 일부는 위장한 상자 시테러이다.",,原文键,人改,自译,自译
 遗迹残柱,Ruined Pillar,遺跡の残柱,유적 잔해 기둥,,原文键,模型,自译,自译
 断墙,Broken Wall,壊れた壁,무너진 벽,,原文键,模型,自译,自译
 沉船碎片,Shipwreck Debris,沈船の破片,난파선 파편,,原文键,模型,自译,自译
@@ -3264,7 +3264,7 @@ Clue:","未達成。
 地面上周期性出现并逐渐扩大的溟痕。站在上面会减速、持续受伤并累积神经损伤；点燃引航灯标可以驱散。,"Nethersea Brand periodically appears on the ground and gradually expands. Standing on it inflicts Slow, continuous damage, and Nervous Impairment buildup; igniting a Guiding Beacon can dispel it.",地面に周期的に出現し、徐々に拡大する溟痕。上に立つと減速、継続ダメージを受け、神経損傷が蓄積する。導きの灯標をイグニッションすることで解除できる。,"지면에 주기적으로 나타나 점차 확대되는 명흔. 그 위에 서 있으면 감속, 지속 피해를 입고 신경 손상이 누적됨; 길잡이 등표 이그니션으로 정화할 수 있음.",,原文键,校对,自译,自译
 仿照伊比利亚灯塔做的小型引航灯标，熄灭着立在海床上。站进光圈点燃它，灯标的光会驱散周围的溟痕、清空神经损伤，这片地方也暂时不会再长出溟痕。,"A small Guiding Beacon modeled after the lighthouses of Iberia, standing extinguished on the seabed. Step into the Beacon Ring to ignite it; the Beacon's light will dispel the surrounding Nethersea Brand, clear Nervous Impairment, and prevent Nethersea Brand from growing in this area temporarily.",イベリアの灯台を模した小型の導きの灯標。消灯したまま海底に立っている。光輪に入り点火すると、灯標の光が周囲の溟痕を解除し、神経損傷をクリアする。また、この場所には一時的に溟痕が発生しなくなる。,"이베리아 등대를 본떠 만든 소형 길잡이 등표로, 불이 꺼진 채 해저에 세워져 있다. 빛무리에 들어가 점화하면, 등표의 빛이 주변의 명흔을 정화하고 신경 손상을 제거하며, 이 지역에는 일시적으로 명흔이 다시 자라지 않는다.",,原文键,模型,自译,自译
 深海遗迹中的残骸。底座阻挡移动与直线弹道，冲刺碰撞后停止。,"Wreckage from Abyssal ruins. Base blocks movement and linear projectiles, stops upon Dash collision.",深海の遺跡の残骸。台座は移動と直線弾道をブロックし、ダッシュで衝突すると停止する。,"심해 유적의 잔해. 받침대는 이동과 직선 투사체를 저지하며, 대시로 충돌 시 멈춤.",,原文键,校对,自译,自译
-每次探索出现 3 次，每次停留 60 秒。靠近即可交易：藏品、回复、灯油与刷新。,"Appears 3 times per run, staying for 60s each time. Approach to trade: Relic, Recovery, Lamp Oil, and Refresh.",探索ごとに3回出現し、毎回60秒間留まる。近づくことで取引可能：秘宝、回復、灯油、更新。,"매 탐험마다 3회 등장하며, 매회 60초 동안 머무른다. 접근 시 거래 가능: 소장품, 회복, 등유 및 새로고침.",,原文键,模型,自译,自译
+每次探索出现 3 次，每次停留 60 秒。靠近即可交易：藏品、回复、灯油与刷新。,"Appears 3 times per run, staying for 60s each time. Approach to trade: Collectibles, Recovery, Lamp Oil, and Refresh.",探索ごとに3回出現し、毎回60秒間留まる。近づくことで取引可能：秘宝、回復、灯油、更新。,"매 탐험마다 3회 등장하며, 매회 60초 동안 머무른다. 접근 시 거래 가능: 소장품, 회복, 등유 및 새로고침.",,原文键,人改,自译,自译
 尚未发现，遇到后收录。,Not yet discovered. Archived upon encounter.,未発見。遭遇後に収録。,아직 발견하지 못했습니다. 조우 후 수록됩니다.,,原文键,校对,自译,自译
 Mon3tr 爪击,Mon3tr Swipe,Mon3tr 爪撃,Mon3tr 할퀴기,,原文键,模型,自译,自译
 Mon3tr 熔毁,Mon3tr Meltdown,Mon3tr メルトダウン,Mon3tr 멜트다운,,原文键,模型,自译,自译
@@ -3277,7 +3277,7 @@ Mon3tr 熔毁,Mon3tr Meltdown,Mon3tr メルトダウン,Mon3tr 멜트다운,,原
 拾取,Pickup,獲得,획득,,原文键,人改,自译,自译
 随行,Follow,追従,동행,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 排异,Rejection,拒絶反応,거부 반응,,原文键,模型,自译,自译
-跟在队长身后指挥小队，不攻击，也不会受到攻击。队长的移速、拾取的初始值来自博士（初始没有闪避，靠认知塑造、升级与藏品获得），生命、减伤与回复由队长干员决定。灯火照亮的是队长身边，队长受击时灯火熄灭一截。升级时的生存 / 机动 / 协同卡是博士给小队的指挥加成；排异反应记在博士名下，可在属性面板查看。,"Follows behind Leader to Command the squad. Does not attack, and cannot be attacked. Leader's initial movement speed and Pick Up values come from Doctor (no initial Dodge, gained through Cognitive Shaping, Upgrade, and Relic). HP, damage reduction, and Recovery are determined by Leader Operator. Light illuminates the area around Leader. Light extinguishes slightly when Leader is hit. Survival / Mobility / Synergy cards upon Upgrade are Command bonuses from Doctor to the squad. Rejection is recorded under Doctor, and can be viewed in the Stats panel.",リーダーの後ろについて小隊を指揮する。攻撃せず、攻撃を受けることもない。リーダーの移動速度、獲得の初期値はドクターに依存する（初期状態では回避を持たず、認知形成、レベルアップ、秘宝で獲得する）。HP、被ダメ軽減、回復はリーダーのオペレーターによって決まる。灯火はリーダーの周囲を照明し、リーダーの被撃時に灯火が少し減少する。レベルアップ時の生存 / 機動 / 協同カードはドクターから小隊への指揮ボーナスである。拒絶反応はドクターの記録となり、ステータス画面で確認できる。,"리더 뒤를 따라다니며 소대를 지휘하고, 공격하지 않으며 공격받지도 않는다. 리더의 초기 이동 속도 및 획득 수치는 박사에게서 온다(초기 회피는 없으며, 인지 형성, 레벨 업 및 소장품으로 획득). HP, 피해 감소 및 회복은 리더 오퍼레이터가 결정한다. 등불은 리더 주변을 조명하며, 리더 피격 시 등불이 조금 꺼진다. 레벨 업 시의 생존 / 기동 / 협동 카드는 박사가 소대에 부여하는 지휘 보너스이다. 거부 반응은 박사 명의로 기록되며, 능력치 패널에서 볼 수 있다.",,原文键,校对,自译,自译
+跟在队长身后指挥小队，不攻击，也不会受到攻击。队长的移速、拾取的初始值来自博士（初始没有闪避，靠认知塑造、升级与藏品获得），生命、减伤与回复由队长干员决定。灯火照亮的是队长身边，队长受击时灯火熄灭一截。升级时的生存 / 机动 / 协同卡是博士给小队的指挥加成；排异反应记在博士名下，可在属性面板查看。,"Follows behind Leader to Command the squad. Does not attack, and cannot be attacked. Leader's initial movement speed and Pick Up values come from Doctor (no initial Dodge, gained through Cognitive Shaping, Upgrade, and Collectibles). HP, damage reduction, and Recovery are determined by Leader Operator. Light illuminates the area around Leader. Light extinguishes slightly when Leader is hit. Survival / Mobility / Synergy cards upon Upgrade are Command bonuses from Doctor to the squad. Rejection is recorded under Doctor, and can be viewed in the Stats panel.",リーダーの後ろについて小隊を指揮する。攻撃せず、攻撃を受けることもない。リーダーの移動速度、獲得の初期値はドクターに依存する（初期状態では回避を持たず、認知形成、レベルアップ、秘宝で獲得する）。HP、被ダメ軽減、回復はリーダーのオペレーターによって決まる。灯火はリーダーの周囲を照明し、リーダーの被撃時に灯火が少し減少する。レベルアップ時の生存 / 機動 / 協同カードはドクターから小隊への指揮ボーナスである。拒絶反応はドクターの記録となり、ステータス画面で確認できる。,"리더 뒤를 따라다니며 소대를 지휘하고, 공격하지 않으며 공격받지도 않는다. 리더의 초기 이동 속도 및 획득 수치는 박사에게서 온다(초기 회피는 없으며, 인지 형성, 레벨 업 및 소장품으로 획득). HP, 피해 감소 및 회복은 리더 오퍼레이터가 결정한다. 등불은 리더 주변을 조명하며, 리더 피격 시 등불이 조금 꺼진다. 레벨 업 시의 생존 / 기동 / 협동 카드는 박사가 소대에 부여하는 지휘 보너스이다. 거부 반응은 박사 명의로 기록되며, 능력치 패널에서 볼 수 있다.",,原文键,人改,自译,自译
 效果分类,Effect Category,効果カテゴリ,효과 분류,,原文键,模型,自译,自译
 原类别,Original Class,元カテゴリ,기본 분류,,原文键,模型,自译,自译
 精零,Elite 0,昇進0,정예화 0,,原文键,模型,自译,自译
@@ -3301,7 +3301,7 @@ Mon3tr 熔毁,Mon3tr Meltdown,Mon3tr メルトダウン,Mon3tr 멜트다운,,原
 【本作定位】,[Position in this Game],【本作でのポジション】,[본작 포지션],,原文键,模型,自译,自译
 ROLE  //  本作定位,ROLE  //  Position,ROLE  //  ポジション,ROLE  //  포지션,,原文键,模型,自译,自译
 PROFILE  //  档案,PROFILE  //  Profile,PROFILE  //  プロファイル,PROFILE  //  파일,,原文键,模型,自译,自译
-精英%s「%s」：%s,Elite %s '%s': %s,エリート%s「%s」：%s,엘리트 %s '%s': %s,,原文键,模型,自译,自译
+精英%s「%s」：%s,Elite %s '%s': %s,昇進%s「%s」：%s,정예화 %s '%s': %s,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 ATTACK  //  普攻,ATTACK  //  Normal Attack,ATTACK  //  通常攻撃,ATTACK  //  일반 공격,,原文键,模型,自译,自译
 自动,Auto,自動,자동,,原文键,模型,自译,自译
 手动 %s,Manual %s,手動 %s,수동 %s,,原文键,模型,自译,自译
@@ -3478,6 +3478,60 @@ Boss 轮廓光,Boss Highlight,ボスハイライト,보스 윤곽선,,原文键,
 默认布局,Default Layout,デフォルトレイアウト,기본 레이아웃,,原文键,模型,自译,自译
 暂无记录,No Record,記録なし,기록 없음,,原文键,模型,自译,自译
 最近一局 P95 %.1f 毫秒 · 最低 %s 帧,Recent run P95 %.1f ms · Lowest %s FPS,直近の探索 P95 %.1fミリ秒・最低%sFPS,최근 게임 P95 %.1fms · 최저 %s프레임,,原文键,模型,自译,自译
+本机最近 5 局,Last 5 runs on this device,この端末での直近5回の探索,이 기기의 최근 게임 5회,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+复制报告,Copy Report,レポートコピー,보고서 복사,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+已复制到剪贴板，可以直接粘贴,"Copied to clipboard, ready to paste",クリップボードにコピーしました。そのまま貼り付けられます,클립보드에 복사되었습니다. 바로 붙여넣을 수 있습니다,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+没能直接复制：已打开文本框，长按或拖选全部文字后复制,"Failed to copy directly: Text box opened, long press or drag to select all, then copy.",直接コピー失敗：テキストボックスを開きました。長押しまたはドラッグで全文を選択してコピーしてください,직접 복사 실패: 텍스트 상자가 열렸습니다. 길게 누르거나 드래그해 전체 선택 후 복사하세요.,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+没能直接复制：已打开文本框，全选（Ctrl+A）后复制,"Failed to copy directly: Text box opened, select all (Ctrl+A) then copy.",直接コピー失敗：テキストボックスを開きました。すべて選択（Ctrl+A）してコピーしてください,직접 복사 실패: 텍스트 상자가 열렸습니다. 전체 선택(Ctrl+A) 후 복사하세요.,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+性能自检浮层已开启（左上角），再连点 5 次关闭,Performance self-test overlay on (top left). Tap 5 more times to turn it off,パフォーマンスセルフテストのオーバーレイをオンにしました（左上）。もう一度5回連続タップでオフ,성능 자체 검사 오버레이를 켰습니다(왼쪽 위). 다시 5번 연속으로 누르면 꺼집니다,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+性能自检浮层已关闭,Performance self-test overlay off,パフォーマンスセルフテストのオーバーレイをオフにしました,성능 자체 검사 오버레이를 종료했습니다,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+上次局间重载没完成，已改走普通回标题（%s） · 详见复制报告,"Previous inter-run reload incomplete, reverted to normal return to Title (%s) · Use Copy Report for details",前回のラン間リロードが未完了のため、通常のタイトルへ戻る処理に変更しました（%s）・詳細は「レポートコピー」で,"이전 런 간 리로드가 완료되지 않아, 일반 타이틀로 돌아가기로 변경되었습니다 (%s) · 자세한 내용은 보고서 복사 참조",,原文键,人改,自译；前半句同异常退出提示条（docs/276 §16）,自译；前半句同异常退出提示条（docs/276 §16）
+上次对局异常退出（开局前就停了） · 详见复制报告,Last run exited abnormally (stopped Pre-Run) · Use Copy Report for details,前回のゲームが異常退出（開始前に停止）・詳細は「レポートコピー」で,지난 게임 비정상 종료(시작 전 중단됨) · 자세한 내용은 보고서 복사 참조,,原文键,人改,自译；前半句同异常退出提示条（docs/276 §16）,自译；前半句同异常退出提示条（docs/276 §16）
+上次对局异常退出（局内 %s，显存 + 音频峰值 %d MB） · 详见复制报告,"Last run exited abnormally (In-Run %s, VRAM + audio peak %d MB) · Use Copy Report for details",前回のプレイが異常退出しました（ゲーム内 %s、VRAM + オーディオピーク %d MB）・詳細は「レポートコピー」で,"이전 게임 비정상 종료(게임 내 %s, VRAM + 오디오 피크 %d MB) · 자세한 내용은 보고서 복사 참조",,原文键,人改,自译；前半句同异常退出提示条（docs/276 §16）,自译；前半句同异常退出提示条（docs/276 §16）
+暂无对局记录。完成一局，或在开局 30 秒后退出，即可查看帧率和内存。,"No run recorded yet. Finish a run, or quit at least 30s after it starts, to see frame rate and memory.",記録はまだありません。探索を1回終えるか、開始から30秒以降に退出すると、フレームレートとメモリを確認できます。,아직 기록이 없습니다. 탐험을 한 번 마치거나 시작 30초 이후에 나가면 프레임률과 메모리를 볼 수 있습니다.,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+最近一局  ·  %s  %s,Recent run  ·  %s  %s,直近の探索・%s  %s,최근 게임  ·  %s  %s,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+P95 帧时,P95 frametime,P95 フレームタイム,P95 프레임 타임,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+最低一秒帧率,Lowest 1s FPS,最低1秒FPS,최저 1초 프레임률,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存峰值,Peak memory,メモリピーク,메모리 피크,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+帧时,Frametime,フレームタイム,프레임 타임,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+全局  ·  P50 %.1f / P95 %.1f / P99 %.1f 毫秒 · 最低 1 秒 %s 帧,Whole run  ·  P50 %.1f / P95 %.1f / P99 %.1f ms · Lowest 1s %s FPS,探索全体・P50 %.1f / P95 %.1f / P99 %.1f ミリ秒・最低1秒 %s FPS,전체  ·  P50 %.1f / P95 %.1f / P99 %.1fms · 최저 1초 %s프레임,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+7 分钟后  ·  P50 %.1f / P95 %.1f / P99 %.1f 毫秒 · 最低 1 秒 %s 帧,After 7 min  ·  P50 %.1f / P95 %.1f / P99 %.1f ms · Lowest 1s %s FPS,7分以降・P50 %.1f / P95 %.1f / P99 %.1f ミリ秒・最低1秒 %s FPS,7분 이후  ·  P50 %.1f / P95 %.1f / P99 %.1fms · 최저 1초 %s프레임,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+本局未到 7 分钟,This run ended before 7 min,この探索は7分に達していません,이번 게임은 7분에 도달하지 않음,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+掉帧档  ·  进档 %d 次，共 %d 秒,"Frame Skip  ·  triggered ×%d, %ds in total",フレームスキップ・%d回作動、計%d秒,"프레임 스킵  ·  %d회 작동, 총 %d초",,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存,Memory,メモリ,메모리,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+显存 + 音频估算  ·  %d MB,VRAM + audio (estimated)  ·  %d MB,VRAM + オーディオ（推定）・%d MB,VRAM + 오디오(추정)  ·  %d MB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+引擎内存 + 显存  ·  %d MB,Engine memory + VRAM  ·  %d MB,エンジンメモリ + VRAM・%d MB,엔진 메모리 + VRAM  ·  %d MB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存峰值  ·  %d MB,Peak memory  ·  %d MB,メモリピーク・%d MB,메모리 피크  ·  %d MB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+贴图 %s MB / 缓冲区 %s MB / 其余显存 %s MB / 音频 %s MB,Textures %s MB / Buffers %s MB / Other VRAM %s MB / Audio %s MB,テクスチャ %s MB / バッファ %s MB / その他のVRAM %s MB / オーディオ %s MB,텍스처 %s MB / 버퍼 %s MB / 기타 VRAM %s MB / 오디오 %s MB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+同次采样 %s  ·  WASM 堆容量 %.1f MiB,Sampled at %s  ·  WASM heap capacity %.1f MiB,計測時点 %s・WASMヒープ容量 %.1f MiB,측정 시점 %s  ·  WASM 힙 용량 %.1f MiB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存护栏  ·  未触发,Memory guard  ·  Not triggered,メモリ保護・作動なし,메모리 보호  ·  작동 안 함,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存护栏  ·  只清缓存,Memory guard  ·  Cleared cache only,メモリ保護・キャッシュクリアのみ,메모리 보호  ·  캐시만 지움,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存护栏  ·  降画质,Memory guard  ·  Lowered graphics,メモリ保護・画質を下げた,메모리 보호  ·  화질 낮춤,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存护栏  ·  分辨率缩放,Memory guard  ·  Resolution Scale,メモリ保護・解像度スケール,메모리 보호  ·  해상도 스케일링,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存护栏  ·  已触发,Memory guard  ·  Triggered,メモリ保護・作動あり,메모리 보호  ·  작동함,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+同屏敌人,Enemies on screen,画面内の敵,화면 내 적,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+峰值 %d  ·  普通 %s / 精英 %s / Boss %s / 补给箱 %s / 事件 / 召唤 %s,Peak %d  ·  Normal %s / Elite %s / Boss %s / Supply Box %s / Event or summon %s,ピーク %d・通常 %s / エリート %s / ボス %s / 補給箱 %s / イベント・召喚 %s,피크 %d  ·  일반 %s / 엘리트 %s / 보스 %s / 보급상자 %s / 이벤트·소환 %s,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+峰值 %d  ·  —,Peak %d  ·  —,ピーク %d・—,피크 %d  ·  —,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+最慢 %d 秒,Slowest seconds (%d),最も遅い%d秒間,가장 느린 %d초,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+%s %d 帧（最长 %d 毫秒）,%s  %d FPS (longest frame %d ms),%s  %d FPS（最長フレーム %dミリ秒）,%s  %d프레임(최장 %dms),,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+%s %d 帧（最长 %d 毫秒：%s）,%s  %d FPS (longest frame %d ms: %s),%s  %d FPS（最長フレーム %dミリ秒：%s）,%s  %d프레임(최장 %dms: %s),,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+Boss 演出,Boss Intro,ボス演出,보스 연출,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+大群,We Many,大群,위매니,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）；大群照官方 We Many,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）；大群照官方 We Many
+读贴图 %d 张,Textures loaded: %d,テクスチャ読込 %d枚,텍스처 %d장 불러오기,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+刷怪 %d 只,Spawned %d enemies,敵出現 %d体,적 %d마리 출현,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+护栏清缓存,Memory guard: Clear Cache,メモリ保護：キャッシュクリア,메모리 보호: 캐시 지우기,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+护栏低画质,Memory guard: Low Graphics,メモリ保護：低画質,메모리 보호: 저화질,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+护栏分辨率缩放,Memory guard: Resolution Scale,メモリ保護：解像度スケール,메모리 보호: 해상도 스케일링,,原文键,人改,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）,自译；性能报告「最慢 N 秒」里的事件标签（perf_report.gd）（docs/276 §16）
+运行环境,System,動作環境,실행 환경,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+画质 %s（%s）· 帧率上限 %s,Graphics %s (%s) · FPS Limit %s,画質 %s（%s）・FPS上限 %s,화질 %s(%s) · 최대 프레임 %s,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+手选,Manual,手動,수동,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+自动（已锁 30）,Auto (locked to 30),自動（30に固定中）,자동(30 고정 중),,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+开局画质  ·  %s,Graphics at start  ·  %s,開始時の画質・%s,시작 시 화질  ·  %s,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+%s（%s）· 屏幕 %d×%d @%s · 逻辑视口 %s,%s (%s) · Screen %d×%d @%s · Logical viewport %s,%s（%s）・画面 %d×%d @%s・論理ビューポート %s,%s(%s) · 화면 %d×%d @%s · 논리 표시 영역 %s,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+内存约 %s GB,about %s GB RAM,メモリ約%s GB,메모리 약 %s GB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+%s · %s · %s · 屏幕 %d×%d · 内存 %s GB,%s · %s · %s · Screen %d×%d · RAM %s GB,%s・%s・%s・画面 %d×%d・メモリ %s GB,%s · %s · %s · 화면 %d×%d · 메모리 %s GB,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+更早的记录,Earlier runs,以前の記録,이전 기록,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
+%s  %s  %s  P95 %.1f 毫秒  最低 %s 帧,%s  %s  %s  P95 %.1f ms  Lowest %s FPS,%s  %s  %s  P95 %.1fミリ秒  最低%sFPS,%s  %s  %s  P95 %.1fms  최저 %s프레임,,原文键,人改,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）,自译；设置里的「性能报告」页（perf_view.gd）（docs/276 §16）
 再点一次确认,Tap again to confirm,もう一度タップして確認,다시 터치하여 확인,,原文键,模型,自译,自译
 请更新游戏,Please update game,ゲームを更新してください,게임을 업데이트해 주세요,,原文键,校对,自译,自译
 登录后可用,Available after login,ログイン後に利用可能,로그인 후 사용 가능,,原文键,校对,自译,自译
@@ -3535,7 +3589,7 @@ Q（按住看范围，松开释放）,"Q (Hold to see range, release to cast)",Q
 触屏,Touch,タッチ,터치,,原文键,模型,自译,自译
 键鼠,Keyboard & Mouse,キーボード・マウス,키보드/마우스,,原文键,模型,自译,自译
 手柄,Controller,コントローラー,컨트롤러,,原文键,模型,自译,自译
-编队、灯火、溟痕、指挥、藏品、商人：见开局指南,"Squad, Light, Nethersea Brand, Command, Relic, Merchant: See Start Guide",編成、灯火、溟痕、指揮、秘宝、商人：開始ガイドを参照,"편성, 등불, 명흔, 지휘, 소장품, 상인: 시작 가이드 참조",,原文键,校对,自译,自译
+编队、灯火、溟痕、指挥、藏品、商人：见开局指南,"Squad, Light, Nethersea Brand, Command, Collectibles, Merchant: See Start Guide",編成、灯火、溟痕、指揮、秘宝、商人：開始ガイドを参照,"편성, 등불, 명흔, 지휘, 소장품, 상인: 시작 가이드 참조",,原文键,人改,自译,自译
 致 谢,Credits,クレジット,크레딧,,原文键,模型,自译,自译
 明日方舟同人作品 · 非商业 · V2.0,Arknights Fan Game · Non-commercial · V2.0,アークナイツ二次創作ゲーム・非商用・V2.0,명일방주 2차 창작 게임 · 비상업 · V2.0,,原文键,模型,自译,自译
 滚轮 / ↑↓ / PgUp PgDn 滚动 · 拖动右侧滚动条,Scroll wheel / ↑↓ / PgUp PgDn to scroll · Drag right scrollbar,マウスホイール / ↑↓ / PgUp PgDnでスクロール・右側のスクロールバーをドラッグ,마우스 휠 / ↑↓ / PgUp PgDn으로 스크롤 · 우측 스크롤 바 드래그,,原文键,模型,自译,自译
@@ -3625,7 +3679,7 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 选择一项,Select One,1つ選択,항목 선택,,原文键,模型,自译,自译
 点击选项,Tap an option,選択肢をタップ,옵션 터치,,原文键,模型,自译,自译
 点击选项，或按 1–%d,"Click an option, or press 1–%d",選択肢をクリック、または1–%dを押す,"옵션 클릭, 또는 1–%d 누르기",,原文键,模型,自译,自译
-从发现的藏品中挑选一件带走,Choose one discovered Relic to take with you.,発見した秘宝から1つ選んで獲得する,발견한 소장품 중 하나를 선택해 획득하세요,,原文键,模型,自译,自译
+从发现的藏品中挑选一件带走,Choose one discovered Collectible to take with you.,発見した秘宝から1つ選んで獲得する,발견한 소장품 중 하나를 선택해 획득하세요,,原文键,人改,自译,自译
 挑选一名干员加入编队,Choose an Operator to join the squad,オペレーターを1名選んで編成加入,편성에 합류할 오퍼레이터 선택,,原文键,模型,自译,自译
 选择一项强化,Select One Enhancement,強化を1つ選択,강화 항목 선택,,原文键,模型,自译,自译
 解锁,Unlock,解放,잠금 해제,,原文键,模型,自译,自译
@@ -3660,9 +3714,9 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 获得,Gain,獲得,획득,,原文键,模型,自译,自译
 失去,Lose,喪失,상실,,原文键,模型,自译,自译
 射出,Fire,発射,발사,,原文键,模型,自译,自译
-三,Three,三,3,,原文键,模型,自译,自译
-四,Four,四,4,,原文键,模型,自译,自译
-解锁%s技能 · %s,Unlock %s Skill · %s,%sスキル解放・%s,%s 스킬 잠금 해제 · %s,,原文键,模型,自译,自译
+三,Three,3,3,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+四,Four,4,4,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+解锁%s技能 · %s,Unlock %s Skill · %s,スキル%s解放・%s,%s 스킬 잠금 해제 · %s,,原文键,模型,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
 详情,Details,詳細,상세,,原文键,模型,自译,自译
 "^[^，,]{1,3}干员[，,]\s*","^[^,]{1,15} Operator[,]?\s*","^[^，,]{1,3}オペレーター[，,]\s*","^[^,]{1,10}오퍼레이터[,]\s*",,原文键,模型,自译,自译
 队长点技能键释放,Leader: Press skill key to cast,リーダー：スキルキーで解放,리더 스킬 키 터치 시 방출,,原文键,校对,自译,自译
@@ -3681,7 +3735,7 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 支援  ,Support  ,支援  ,지원  ,,原文键,模型,自译,自译
 不期而遇,Encounter,思わぬ遭遇,우연한 만남,,原文键,官方,官方：roguelike_topic_table.rogue_2.nodeTypeData.INCIDENT,官方：roguelike_topic_table.rogue_2.nodeTypeData.INCIDENT
 消失的习俗,Bygone Customs,失われた習俗,사라진 풍습,,原文键,官方,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_wish_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_wish_enter.title
-亮出三件藏品，选一件带走；也可以付生命多拿一件。,Reveals 3 Relics. Select 1 to take; can also pay HP to take 1 more.,秘宝が3つ提示され、1つを選択して獲得する。HPを支払うことでさらに1つ獲得可能。,"소장품 3개 공개, 1개 선택하여 획득; HP를 지불하여 1개 더 획득 가능.",,原文键,模型,自译,自译
+亮出三件藏品，选一件带走；也可以付生命多拿一件。,Reveals 3 Collectibles. Select 1 to take; can also pay HP to take 1 more.,秘宝が3つ提示され、1つを選択して獲得する。HPを支払うことでさらに1つ獲得可能。,"소장품 3개 공개, 1개 선택하여 획득; HP를 지불하여 1개 더 획득 가능.",,原文键,人改,自译,自译
 休整、添加燃料，或重整编制。,"Rest, add fuel, or reorganize the squad.",休憩、燃料を補充する、または編成を見直す。,"휴식, 연료 추가, 또는 재정비.",,原文键,模型,自译,自译
 诡意行商,Rogue Trader,怪しい旅商人,교활한 상인,,原文键,官方,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_SHOP,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_SHOP
 行商就地摆开货摊，进一次商店。,The Merchant sets up a stall on the spot. Enter the shop once.,行商人がその場で露店を開く。ショップに1回入る。,"상인이 그 자리에 노점을 펼치며, 상점에 1회 진입합니다.",,原文键,模型,自译,自译
@@ -3825,7 +3879,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 通关结算获得 %d 张，未通关不发放,Gain %d upon clear settlement. Not issued if uncleared,クリアリザルト時に%d枚獲得、未クリア時配布なし,"클리어 결산 시 %d장 획득, 미클리어 시 미지급",,原文键,校对,自译,自译
 未解锁 %d 名 · 不会抽到重复干员,%d locked Operators · Will not pull duplicate Operators,未解放 %d名 ・ 重複するオペレーターは排出されません,잠금 미해제 %d명 · 중복 오퍼레이터는 뽑히지 않음,,原文键,校对,自译,自译
 干员已全部入职,All Operators Hired,全オペレーター着任済み,모든 오퍼레이터 채용 완료,,原文键,模型,自译,自译
-此后获得的凭证每张折算为 %d 生机细胞,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得する資格証は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,,原文键,校对,自译,自译
+此后获得的凭证每张折算为 %d 生机细胞,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,,原文键,校对,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 新手寻访：一次招募 %d 名不同干员,Beginner Headhunt: Recruit %d different Operators at once,初心者人材発掘：一度に異なるオペレーターを%d名招集,초보자 헤드헌팅: 한 번에 서로 다른 오퍼레이터 %d명 모집,,原文键,模型,自译,自译
 从全部干员中随机，招募后即可编队出发,Random from all Operators. Form squad and depart after recruiting.,全てのオペレーターからランダム。招集後すぐに編成して出発可能,"전체 오퍼레이터 중 무작위, 모집 후 바로 편성하여 출발 가능",,原文键,校对,自译,自译
 首次寻访必定获得医疗干员,First Headhunt guarantees a Medic Operator,初回人材発掘で医療オペレーターを必ず獲得,첫 헤드헌팅 시 반드시 메딕 오퍼레이터 획득,,原文键,模型,自译,自译
@@ -3840,12 +3894,12 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 用生机细胞兑换 1 张（%d）,Exchange Vital Cells for 1 (%d),有機細胞で1枚交換（%d）,생체 세포로 1장 교환 (%d),,原文键,模型,自译,自译
 持有生机细胞  %d,Vital Cells Owned  %d,所持有機細胞  %d,보유 생체 세포  %d,,原文键,模型,自译,自译
 还差 %d 生机细胞  ·  持有 %d,Need %d Vital Cells  ·  Owned %d,あと%d 有機細胞  ・  所持 %d,%d 생체 세포 부족  ·  보유 %d,,原文键,模型,自译,自译
-持有寻访凭证  × %d,Owned Headhunting Permits × %d,所持人材発掘券 × %d,보유 헤드헌팅 허가증  × %d,,原文键,模型,自译,自译
+持有寻访凭证  × %d,Owned Headhunting Permits × %d,所持スカウト券 × %d,보유 헤드헌팅 허가증  × %d,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 本次消耗 %d,Cost %d,今回消費 %d,이번 소모량 %d,,原文键,模型,自译,自译
 定向寻访 · 选择职业,Targeted Headhunt · Select Class,指名人材発掘・職業選択,지정 헤드헌팅 · 포지션 선택,,原文键,模型,自译,自译
 定向寻访,Targeted Headhunt,指名発掘,지정 헤드헌팅,,原文键,模型,自译,自译
 先选职业，再从未解锁干员中指定 1 名。,"Select Class first, then specify 1 from Locked Operators.",まず職業を選択し、未解放のオペレーターから1名を指定する。,"먼저 포지션을 선택한 후, 잠금 미해제 오퍼레이터 중 1명을 지정하십시오.",,原文键,模型,自译,自译
-消耗寻访凭证 %d 张。,Consumes %d Headhunting Permits.,人材発掘券を%d枚消費。,헤드헌팅 허가증 %d장 소모.,,原文键,校对,自译,自译
+消耗寻访凭证 %d 张。,Consumes %d Headhunting Permits.,スカウト券を%d枚消費。,헤드헌팅 허가증 %d장 소모.,,原文键,校对,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 已全部解锁,All Unlocked,全て解放済み,전체 잠금 해제 완료,,原文键,模型,自译,自译
 未解锁  %d,Locked  %d,未解放  %d,잠금 미해제  %d,,原文键,模型,自译,自译
 新职业,New Class,新職業,신규 포지션,,原文键,模型,自译,自译
@@ -3982,9 +4036,9 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 假死,Reviving,仮死,가사,,原文键,模型,自译,自译
   ·  已击败,  ·  Defeated,  ・  撃破済み,  ·  처치 완료,,原文键,模型,自译,自译
 倍速 V,Speed V,倍速 V,배속 V,,原文键,模型,自译,自译
-另有 %d 件藏品,%d other Relics,ほか%d個の秘宝,외 소장품 %d개,,原文键,模型,自译,自译
+另有 %d 件藏品,%d other Collectibles,ほか%d個の秘宝,외 소장품 %d개,,原文键,人改,自译,自译
 较早获得,Gained Earlier,早期獲得,먼저 획득,,原文键,模型,自译,自译
-藏品栏只显示最近获得的 %d 件。%s,Relic inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,,原文键,模型,自译,自译
+藏品栏只显示最近获得的 %d 件。%s,Collectible inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,,原文键,人改,自译,自译
 按 %s 查看全部。,Press %s to View All.,%sで全て確認。,%s을(를) 눌러 전체 보기.,,原文键,模型,自译,自译
 按 SELECT 查看全部。,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,,原文键,模型,自译,自译
 点「属性」查看全部。,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,,原文键,模型,自译,自译
@@ -4011,7 +4065,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 攻速 +%d%% · 技力回复 ×%s,ASPD +%d%% · SP Recovery ×%s,攻撃速度 +%d%% ・ SP回復 ×%s,공격 속도 +%d%% · SP 회복 ×%s,,原文键,模型,自译,自译
 队友不受伤,Ally Takes No Damage,味方ダメージ無効,아군 피해 없음,,原文键,模型,自译,自译
 目标 · ,Target · ,目標・ ,목표 · ,,原文键,模型,自译,自译
-以上为队长、精零、无藏品时的数值,The above are stats for Leader at Elite 0 with no Relics,上記はリーダー、昇進0、秘宝未所持時のステータス,"위는 리더, 정예화 0, 소장품이 없을 때의 수치",,原文键,模型,自译,自译
+以上为队长、精零、无藏品时的数值,The above are stats for Leader at Elite 0 with no Collectibles,上記はリーダー、昇進0、秘宝未所持時のステータス,"위는 리더, 정예화 0, 소장품이 없을 때의 수치",,原文键,人改,自译,自译
 攻击半径,Attack Radius,攻撃半径,공격 반경,,原文键,模型,自译,自译
 Mon3tr 半径,Mon3tr Radius,Mon3tr 半径,Mon3tr 반경,,原文键,模型,自译,自译
 刺击长度,Thrust Length,刺突距離,찌르기 길이,,原文键,模型,自译,自译
@@ -4069,7 +4123,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 商人在 2:00、5:00、8:00 出现，只停留 60 秒。,"Merchant appears at 2:00, 5:00, and 8:00, only stays for 60s.",商人は 2:00、5:00、8:00 に出現し、60秒間のみ滞在する。,"상인은 2:00, 5:00, 8:00에 출현하며 60초 동안만 머무른다.",,原文键,模型,自译,自译
 2:30 起安全区分 4 轮收缩。看到「黑潮将至」就往白色虚线圈里走。,"From 2:30, Safe Zone shrinks in 4 phases. When you see 'Black Tide Approaching', move into the white dashed circle.",2:30より安全圏が4段階で縮小。「黒潮接近」が表示されたら白い破線の円内へ移動してください。,2:30부터 안전 구역이 4회에 걸쳐 축소됩니다. '흑조 접근 중'이 보이면 흰색 점선 원 안으로 이동하세요.,,原文键,校对,自译,自译
 伪装成补给箱的箱形恐鱼会现形扑来，击败后掉落 10 枚源石锭；趁它尖叫结束前击倒，掉落 ×1.5。,"Chest Seaborn disguised as a Supply Box will reveal itself and lunge, dropping 10 Originium Ingots when defeated; defeating it before its scream ends drops ×1.5.",補給箱に擬態した宝箱形恐魚が正体を現して飛びかかってくる。撃破すると源石錐を10個ドロップする。絶叫が終わる前に撃倒すると、ドロップが×1.5になる。,"보급상자로 위장한 상자 시테러가 모습을 드러내며 덮쳐오고, 처치 시 오리지늄각뿔 10개 드롭; 비명이 끝나기 전에 처치 시 드롭량 ×1.5.",,原文键,校对,自译,自译
-同一件藏品再次拿到会升级。,Getting the same Relic again will upgrade it.,同じ秘宝を再度獲得するとレベルアップする。,동일한 소장품을 다시 획득하면 레벨 업합니다.,,原文键,校对,自译,自译
+同一件藏品再次拿到会升级。,Getting the same Collectible again will upgrade it.,同じ秘宝を再度獲得するとレベルアップする。,동일한 소장품을 다시 획득하면 레벨 업합니다.,,原文键,人改,自译,自译
 精英一解锁二技能与天赋，精英二解锁三技能。,"Elite 1 unlocks Skill 2 and Talent, Elite 2 unlocks Skill 3.",昇進1でスキル2と素質を解放、昇進2でスキル3を解放。,"정예화 1 시 2스킬 및 재능 잠금 해제, 정예화 2 시 3스킬 잠금 해제.",,原文键,校对,自译,自译
 紫黑色的溟痕会减速、持续造成伤害，并累积神经损伤。,"The purple-black Nethersea Brand inflicts Slow, deals continuous damage, and accumulates Nervous Impairment.",紫黒色の溟痕は減速させ、継続ダメージを与え、神経損傷を蓄積させる。,"자흑색의 명흔은 감속 및 지속적인 피해를 가하며, 신경 손상을 누적시킨다.",,原文键,校对,自译,自译
 蚀刻章,Medal,勲章,훈장,,原文键,模型,自译,自译
@@ -4084,7 +4138,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 升级再升,Upgrade Again,連続レベルアップ,연속 레벨 업,,原文键,模型,自译,自译
 四选一,1 of 4,4択,4택 1,,原文键,校对,自译,自译
 免费刷新,Free Refresh,無料更新,무료 새로고침,,原文键,模型,自译,自译
-开局藏品,Starting Relic,開始時秘宝,시작 소장품,,原文键,校对,自译,自译
+开局藏品,Starting Collectible,開始時秘宝,시작 소장품,,原文键,人改,自译,自译
 绝处逢生,Second Wind,起死回生,기사회생,,原文键,模型,自译,自译
 探索,run,探索,탐험,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 生机细胞,Vital Cells,有機細胞,생체 세포,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -4181,13 +4235,13 @@ Boss 演练 · %s（%s）,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보�
 承伤,DMG Taken,被ダメージ,받은 피해,,原文键,模型,自译,自译
 承伤来源,DMG Taken Source,被ダメージ元,받은 피해 출처,,原文键,模型,自译,自译
 选干员,Select Operator,オペレーター選択,오퍼레이터 선택,,原文键,模型,自译,自译
-编队 / 藏品,Squad / Relic,編成 / 秘宝,편성 / 소장품,,原文键,模型,自译,自译
+编队 / 藏品,Squad / Collectibles,編成 / 秘宝,편성 / 소장품,,原文键,人改,自译,自译
 干员详情,Operator Details,オペレーター詳細,오퍼레이터 상세,,原文键,模型,自译,自译
 探索用时 ,Run Time ,探索所要時間 ,탐험 소요 시간 ,,原文键,模型,自译,自译
 击破最终 Boss,Defeat Final Boss,最終ボス撃破,최종 보스 격파,,原文键,模型,自译,自译
 击倒者,Defeated By,撃破者,처치자,,原文键,模型,自译,自译
 全队伤害 %s · 每秒 %s,Squad Damage %s · %s Per Second,全体ダメージ %s ・ 毎秒 %s,아군 전체 피해 %s · 초당 %s,,原文键,模型,自译,自译
-这次探索没有获得藏品,Did not gain any Relics this run,今回の探索では秘宝獲得なし,이번 탐험에서는 소장품을 획득하지 못했습니다,,原文键,校对,自译,自译
+这次探索没有获得藏品,Did not gain any Collectibles this run,今回の探索では秘宝獲得なし,이번 탐험에서는 소장품을 획득하지 못했습니다,,原文键,人改,自译,自译
 第 %d–%d 行 / 共 %d 行,Row %d–%d / Total %d Rows,第%d–%d行 / 全%d行,제%d–%d행 / 총 %d행,,原文键,模型,自译,自译
 （对局记录还原：只存了每名干员的合计）,(Run Record restored: only saved the total for each Operator),（探索記録の復元：各オペレーターの合計のみ保存されています）,(게임 기록 복원: 각 오퍼레이터의 합계만 저장됨),,原文键,校对,自译,自译
 作战记录 · ,Battle Records · ,作戦記録・ ,작전 기록 · ,,原文键,模型,自译,自译
@@ -4206,7 +4260,7 @@ Boss 演练 · %s（%s）,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보�
 创,Dmg,ダメ,피해,,原文键,模型,自译,自译
 神,Nrv,神経,신경,,原文键,模型,自译,自译
 弹,Ammo,弾薬,탄약,,原文键,模型,自译,自译
-藏,Relic,秘宝,소장품,,原文键,模型,自译,自译
+藏,Collectible,秘宝,소장품,,原文键,人改,自译,自译
 环,Env,環境,환경,,原文键,校对,自译,自译
 作战记录 · 承伤来源,Battle Records · DMG Taken Source,作戦記録・ 被ダメージ元,작전 기록 · 받은 피해 출처,,原文键,模型,自译,自译
 队长承受的伤害,Damage taken by Leader,リーダーの被ダメージ,리더가 받은 피해,,原文键,模型,自译,自译
@@ -4219,7 +4273,7 @@ Boss 演练 · %s（%s）,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보�
 Q / E 切换分类    ↑ ↓ 选择    ← → 调整    滚轮翻看,Q / E Switch Category    ↑ ↓ Select    ← → Adjust    Scroll to View,Q / E カテゴリ切替    ↑ ↓ 選択    ← → 調整    スクロールで閲覧,Q / E 분류 전환    ↑ ↓ 선택    ← → 조정    마우스 휠 스크롤,,原文键,模型,自译,自译
 LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB Switch Category    ↑ ↓ Select    ← → Adjust    Ⓑ Back,LB / RB カテゴリ切替    ↑ ↓ 選択    ← → 調整    Ⓑ 戻る,LB / RB 분류 전환    ↑ ↓ 선택    ← → 조정    Ⓑ 돌아가기,,原文键,模型,自译,自译
 点分类切换 · 拖动列表,Tap Category to switch · Drag list,カテゴリをタップして切り替え・リストをドラッグ,분류 클릭하여 전환 · 목록 드래그,,原文键,模型,自译,自译
-兑换凭证,Exchange Vouchers,交換資格証,교환 증명서,,原文键,模型,自译,自译
+兑换凭证,Exchange Vouchers,スカウト券交換,교환 증명서,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 分享战绩,Share Record,戦績共有,전적 공유,,原文键,模型,自译,自译
 分享  V,Share  V,共有  V,공유  V,,原文键,模型,自译,自译
 作战数据  SELECT,Combat Stats  SELECT,作戦データ  SELECT,작전 데이터  SELECT,,原文键,模型,自译,自译
@@ -4248,7 +4302,7 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 %d–%d / 共 %d 名,%d–%d / Total %d,%d–%d / 計%d名,%d–%d / 총 %d명,,原文键,校对,自译,自译
 总伤害,Total Damage,総ダメージ,총 피해,,原文键,模型,自译,自译
 击败敌人,Enemies Defeated,敵撃破,처치한 적,,原文键,模型,自译,自译
-寻访（无可用凭证）,Headhunt (None available),人材発掘（利用可能な資格証なし）,헤드헌팅(사용 가능한 증명서 없음),,原文键,模型,自译,自译
+寻访（无可用凭证）,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 증명서 없음),,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 寻访（干员已全部入职）,Headhunt (All Operators Hired),人材発掘（全オペレーター着任済み）,헤드헌팅(모든 오퍼레이터 채용 완료),,原文键,模型,自译,自译
 寻访（名册已全开）,Headhunt (Roster Fully Unlocked),人材発掘（名簿全開放）,헤드헌팅(명부 전체 해금),,原文键,模型,自译,自译
 已离队,Left Squad,離脱済,이탈,,原文键,模型,自译,自译
@@ -4292,9 +4346,9 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 已售出,Sold Out,完売,품절,,原文键,模型,自译,自译
 不足,Insufficient,不足,부족,,原文键,模型,自译,自译
 第 %d 次交易 · 当前价格 ×%.2f · %s,Transaction %d · Current Price ×%.2f · %s,第%d回取引・現在の価格 ×%.2f・%s,제%d회 거래 · 현재 가격 ×%.2f · %s,,原文键,模型,自译,自译
- · 藏品还可买 %d 件（刷新不重置）, · Can buy %d more Relics (Refresh does not reset),・ 秘宝はあと%d個購入可（更新してもリセットされない）, · 소장품 %d개 추가 구매 가능(새로고침 시 초기화되지 않음),,原文键,模型,自译,自译
+ · 藏品还可买 %d 件（刷新不重置）, · Can buy %d more Collectibles (Refresh does not reset),・ 秘宝はあと%d個購入可（更新してもリセットされない）, · 소장품 %d개 추가 구매 가능(새로고침 시 초기화되지 않음),,原文键,人改,自译,自译
 货架,Stock,商品,진열대,,原文键,模型,自译,自译
-；满后仍可升级已有藏品,; can still Upgrade existing Relics when full,最大数到達後も所持中の秘宝をレベルアップ可能,; 가득 찬 후에도 보유한 소장품 레벨 업 가능,,原文键,模型,自译,自译
+；满后仍可升级已有藏品,; can still Upgrade existing Collectibles when full,最大数到達後も所持中の秘宝をレベルアップ可能,; 가득 찬 후에도 보유한 소장품 레벨 업 가능,,原文键,人改,自译,自译
 还会停留 %d 秒,Stays for %ds,残り%d秒,%d초 더 머무름,,原文键,模型,自译,自译
 持有,Owned,所持,보유,,原文键,模型,自译,自译
 ←→ 选择 · Ⓐ 购买,←→ Select · Ⓐ Purchase,←→ 選択・Ⓐ 購入,←→ 선택 · Ⓐ 구매,,原文键,模型,自译,自译
@@ -4324,10 +4378,10 @@ F 刷新  ·  ESC 离开,F Refresh  ·  ESC Leave,F 更新  ・  ESC 離れる,F
 已满,Full,上限,가득 참,,原文键,模型,自译,自译
 支援,Support,支援,지원,,原文键,模型,自译,自译
 暂无,None,なし,없음,,原文键,模型,自译,自译
-藏品  %d 件,Relics  %d,秘宝  %d個,소장품  %d개,,原文键,模型,自译,自译
+藏品  %d 件,Collectibles  %d,秘宝  %d個,소장품  %d개,,原文键,人改,自译,自译
 点图标查看效果,Tap icon to view effect,アイコンをタップして効果を確認,아이콘 터치 시 효과 보기,,原文键,校对,自译,自译
 鼠标移到图标上查看效果,Hover over icon to view effect,アイコンにカーソルを合わせて効果を確認,마우스를 아이콘에 올려 효과 보기,,原文键,校对,自译,自译
-藏品 %d 件  ·  击杀 %d  ·  源石锭 %d  ·  ,Relics %d  ·  Kills %d  ·  Originium Ingots %d  ·  ,秘宝 %d 個  ・  撃破 %d  ・  源石錐 %d  ・  ,소장품 %d개  ·  처치 %d  ·  오리지늄각뿔 %d  ·  ,,原文键,校对,自译,自译
+藏品 %d 件  ·  击杀 %d  ·  源石锭 %d  ·  ,Collectibles %d  ·  Kills %d  ·  Originium Ingots %d  ·  ,秘宝 %d 個  ・  撃破 %d  ・  源石錐 %d  ・  ,소장품 %d개  ·  처치 %d  ·  오리지늄각뿔 %d  ·  ,,原文键,人改,自译,自译
 按 %s / ESC 返回,Press %s / ESC to return,%s / ESCキーで戻る,%s / ESC를 눌러 돌아가기,,原文键,校对,自译,自译
 按 SELECT / Ⓑ 返回,Press SELECT / Ⓑ to return,SELECT / Ⓑ で戻る,SELECT / Ⓑ 눌러 돌아가기,,原文键,校对,自译,自译
 点空白处返回,Tap empty space to return,余白をタップして戻る,빈 곳을 터치하여 돌아가기,,原文键,校对,自译,自译
@@ -4340,7 +4394,7 @@ F 刷新  ·  ESC 离开,F Refresh  ·  ESC Leave,F 更新  ・  ESC 離れる,F
 （所需技力 %d · %d%%）,(SP cost %d · %d%%),（必要SP %d ・ %d%%）,(필요 SP %d · %d%%),,原文键,模型,自译,自译
 （%s解锁）,(Unlocked at %s),（%s解放）,(%s 잠금 해제),,原文键,校对,自译,自译
 （精英一解锁）,(Unlocked at Elite 1),（昇進1で解放）,(정예화 1 잠금 해제),,原文键,校对,自译,自译
-%s（精英%s）,%s (Elite %s),%s（エリート%s）,%s (엘리트 %s),,原文键,模型,自译,自译
+%s（精英%s）,%s (Elite %s),%s（昇進%s）,%s (정예화 %s),,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 %s / ESC 返回,%s / ESC Back,%s / ESC 戻る,%s / ESC 돌아가기,,原文键,模型,自译,自译
 SELECT / Ⓑ 返回,SELECT / Ⓑ Back,SELECT / Ⓑ 戻る,SELECT / Ⓑ 돌아가기,,原文键,模型,自译,自译
 %s  /  编队 %d/%d  /  %s  /  %s,%s  /  squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,,原文键,校对,自译,自译
@@ -4413,7 +4467,7 @@ TRAIT // 特性,TRAIT // Trait,TRAIT // 特性,TRAIT // 특성,,原文键,模型
 探索中通过升级招募,Recruit via Upgrade during a run,探索中にレベルアップで招集,탐험 중 레벨 업을 통해 모집,,原文键,模型,自译,自译
 编队中有%s干员,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,,原文键,校对,自译,自译
 %s卡「%s」,%s card '%s',%sカード「%s」,%s 카드 '%s',,原文键,人改,自译,自译
-藏品 #%s,Relic #%s,秘宝 #%s,소장품 #%s,,原文键,模型,自译,自译
+藏品 #%s,Collectible #%s,秘宝 #%s,소장품 #%s,,原文键,人改,自译,自译
 精英二条件：,Elite 2 Requirement:,昇進2条件：,정예화 2 조건:,,原文键,模型,自译,自译
 ARCHIVE // 档案,ARCHIVE // Profile,ARCHIVE // プロファイル,ARCHIVE // 파일,,原文键,模型,自译,自译
 点击「图鉴」。,Tap 'Archive'.,「図鑑」をタップ。,'도감'을 클릭하세요.,,原文键,模型,自译,自译
@@ -4424,7 +4478,7 @@ ARCHIVE // 档案,ARCHIVE // Profile,ARCHIVE // プロファイル,ARCHIVE // �
 拖动按键调整位置；选中按键后调整大小,Drag button to adjust position; select button to adjust size,ボタンをドラッグして位置を調整。選択後にサイズを調整,버튼을 드래그하여 위치 조정; 버튼 선택 후 크기 조정,,原文键,校对,自译,自译
 显示此键,Show Key,このキーを表示,이 버튼 표시,,原文键,模型,自译,自译
 隐藏此键,Hide Key,このキーを非表示,이 버튼 숨김,,原文键,模型,自译,自译
-恢复默认,Restore Default,デフォルトに回復,기본으로 회복,,原文键,模型,自译,自译
+恢复默认,Restore Default,デフォルトに戻す,기본값 복원,,原文键,模型,自译；回復 是回血，恢复设置写 戻す（同页「已恢复默认键位」）（docs/276 §16）,自译；회복 是回血，恢复设置写 복원（同页「已恢复默认键位」）（docs/276 §16）
 已隐藏,Hidden,非表示,숨김,,原文键,模型,自译,自译
 带金色光环与血条，击败掉落源石锭，有概率掉落宝箱。,"Has a golden halo and HP bar. Drops Originium Ingots when defeated, with a chance to drop a Chest.",金色のオーラとHPバーを持つ。撃破すると源石錐をドロップし、確率で宝箱をドロップする。,"금색 오라와 HP 바를 가지며, 처치 시 오리지늄각뿔을 드롭하고 일정 확률로 보물상자를 드롭한다.",,原文键,模型,自译,自译
 Boss 在场时暂停缩圈；看清地面的预警圈，冲刺躲开，冲刺中无敌。,"Safe Zone shrinking paused when Boss is present; watch for warning circles on the ground, Dash to dodge. Invincible during Dash.",ボスが存在する時はエリア縮小が一時停止する。地面の警告円をよく見てダッシュで回避。ダッシュ中は無敵。,"보스 등장 시 안전 구역 축소 일시 정지; 지면의 경고 범위를 확인하고 대시로 회피, 대시 중 무적.",,原文键,模型,自译,自译
@@ -4454,7 +4508,7 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 |  03 / 编队输出,|  03 / Squad Output,|  03 / 編成火力,|  03 / 편성 화력,,原文键,模型,自译,自译
 可用生机细胞 %d · 兑换 1 张凭证消耗 %d 个，与认知塑造共用,"Available Vital Cells %d · 1 Permit costs %d, shared with Cognitive Shaping",利用可能な有機細胞 %d・スカウト券1枚の交換に %d 消費（認知形成と共有）,"사용 가능한 생체 세포 %d · 허가증 1장 교환에 %d개 소모, 인지 형성과 공유",,原文键,模型,自译,自译
 已兑换 %d 张寻访凭证 · 现持有 %d 张 · 剩余生机细胞 %d,Redeemed %d Headhunting Permits · Currently Owned %d · Remaining Vital Cells %d,交換済みスカウト券 %d枚・現在所持 %d枚・残り有機細胞 %d,교환한 헤드헌팅 허가증 %d장 · 현재 보유 %d장 · 남은 생체 세포 %d,,原文键,模型,自译,自译
-可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・資格証1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,,原文键,模型,自译,自译
+可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
 头格式不对,Invalid header format,ヘッダー形式エラー,헤더 형식 오류,,原文键,模型,自译,自译
 版本号不对：v=%d minv=%d,Incorrect version: v=%d minv=%d,バージョン不一致：v=%d minv=%d,버전 불일치: v=%d minv=%d,,原文键,模型,自译,自译
 云端存档要求版本 %d，本版 %d,"Cloud save data requires version %d, current version %d",クラウドセーブデータの要求バージョン %d、現在のバージョン %d,"클라우드 저장 데이터 요구 버전 %d, 현재 버전 %d",,原文键,校对,自译,自译
@@ -4677,7 +4731,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 加入编队,join the squad,編成加入,편성 합류,,原文键,模型,自译,自译
 加入支援,Join Support,支援加入,지원 합류,,原文键,模型,自译,自译
 升至 Lv,Level Up to Lv,Lv上昇,Lv 달성,,原文键,模型,自译,自译
-晋升至精英,Promote to Elite,エリート昇進,엘리트로 승급,,原文键,模型,自译,自译
+晋升至精英,Promote to Elite,昇進,정예화로 승급,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 音乐：,Music:,音楽：,음악:,,原文键,模型,自译,自译
 架起结束,Stance Ended,構え終了,거치 종료,,原文键,模型,自译,自译
 商人收好,Merchant Packed,商人撤収,상인 수납,,原文键,模型,自译,自译
@@ -4813,7 +4867,7 @@ Esc 取消,Esc Cancel,Esc キャンセル,Esc 취소,,原文键,人改,自译,�
 %s（源石锭不足）,%s (Insufficient Originium Ingots),%s（源石錐不足）,%s (오리지늄각뿔 부족),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（生命低于 %d%% 时不可选）,%s (Cannot be selected when HP is below %d%%),%s（HPが%d%%未満の時は選択不可）,%s (HP %d%% 미만 시 선택 불가),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（需要至少 1 名队友）,%s (Requires at least 1 Ally),%s（味方1名以上が必要）,%s (최소 1명의 아군 필요),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
-%s（没有可交出的藏品）,%s (No Relic to Submit),%s（提出できる秘宝がない）,%s (제출할 소장품 없음),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+%s（没有可交出的藏品）,%s (No Collectibles to Submit),%s（提出できる秘宝がない）,%s (제출할 소장품 없음),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（之后没有路口了）,%s (No more intersections ahead),%s（この先に交差点なし）,%s (이후 교차로 없음),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（编队已满）,%s (Squad Full),%s（編成上限）,%s (편성 가득 참),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 已精英二：改为两次成长三选一,"Elite 2 reached: changed to two Growth selections, choose 1 of 3",昇進2到達済み：成長3択を2回に変更,정예화 2 달성: 3개 중 1개 선택하는 성장 2회로 변경,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
@@ -4824,7 +4878,7 @@ Esc 取消,Esc Cancel,Esc キャンセル,Esc 취소,,原文键,人改,自译,�
 目标,Target,目標,목표,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s  ·  新能力解锁,%s  ·  New Ability Unlocked,%s  ・  新能力解放,%s  ·  새로운 능력 잠금 해제,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 已加入名册。出发时可选为队长。   剩余寻访凭证 × %d,Added to roster. Can be selected as Leader upon departure.   Remaining Headhunting Permits × %d,名簿に追加済み。出発時にリーダーとして選択可能。   残りスカウト券 × %d,명부 추가 완료. 출발 시 리더로 선택 가능.   남은 헤드헌팅 허가증 × %d,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
-以上为队长、精零、无藏品时的数值；队长受到的伤害 %s%d%%,"Stats as Leader, Elite 0, no Relics; Damage Taken %s%d%%",リーダー、昇進0、秘宝なしの数値。被ダメージ %s%d%%,"리더, 정예화 0, 소장품 없음 기준; 받는 피해 %s%d%%",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短
+以上为队长、精零、无藏品时的数值；队长受到的伤害 %s%d%%,"Leader, Elite 0, no Collectibles; Damage Taken %s%d%%",リーダー、昇進0、秘宝なしの数値。被ダメージ %s%d%%,"리더, 정예화 0, 소장품 없음 기준; 받는 피해 %s%d%%",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；选人页这行只有 270 宽，写短
 本线合计,Total,合計,합계,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；这一行最窄只有 201 宽，用短词,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；这一行最窄只有 201 宽，用短词
 首通,First Clear,初回クリア,첫 클리어,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s · 被击中 %s 次,%s · Hit %s Times,%s・%s回被弾,%s · %s회 피격,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
@@ -4855,8 +4909,8 @@ Esc 取消,Esc Cancel,Esc キャンセル,Esc 취소,,原文键,人改,自译,�
 升级有 10% 概率再升一级,Leveling up has a 10% chance to grant an additional level,レベルアップ時、10%の確率でさらに1レベルアップ,레벨 업 시 10% 확률로 추가 레벨 업,,原文键,人改,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）,自译；代码把整句说明拆成两段分别查表，原来只有整句的译文（docs/276 §16）
 队长每秒回复 +%s 生命,Leader HP recovery +%s/s,リーダーのHP毎秒回復+%s,리더 초당 HP 회복 +%s,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 本线合计  队长护盾上限 +1，护盾生成间隔 -3 秒,"Total  Shield limit +1, interval -3s",合計  シールド値上限+1、生成間隔-3秒,"합계  실드 상한 +1, 생성 간격 -3초",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
-本线合计  四选一，免费刷新，开局藏品,"Total  1 of 4, Refresh, Relic",合計  4択、無料更新、開始時秘宝,"합계  4택 1, 무료 새로고침, 시작 소장품",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
-本线合计  四选一，免费刷新，开局藏品，绝处逢生,"Total  1 of 4, Refresh, Relic, Revive",合計  4択、更新、秘宝、起死回生,"합계  4택 1, 새로고침, 소장품, 기사회생",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
+本线合计  四选一，免费刷新，开局藏品,"Total  1 of 4, Refresh, Collectible",合計  4択、無料更新、開始時秘宝,"합계  4택 1, 무료 새로고침, 시작 소장품",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
+本线合计  四选一，免费刷新，开局藏品，绝处逢生,"1 of 4, Refresh, Collectible, Revive",合計  4択、更新、秘宝、起死回生,"합계  4택 1, 새로고침, 소장품, 기사회생",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）；放不下时代码先截中文再查表，会露中文，所以译文缩短到放得下
 本线合计  开局源石锭 +%d,Total  Initial Originium Ingot +%d,合計  開始時源石錐 +%d,합계  시작 오리지늄각뿔 +%d,,原文键,人改,自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）,自译；整句先被「%s源石锭 +%d」接住，开局两个字另译一截、和后面粘在一起（docs/276 §16）
 %s × %d 段,%s × %d Hits,%s × %d Hit,%s × %d타,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s × %d 发,%s × %d Shots,%s × %d発,%s × %d발,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）

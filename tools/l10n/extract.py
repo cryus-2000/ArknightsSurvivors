@@ -35,7 +35,7 @@ STYLE_TERMS = {
     "最大生命": "Max HP", "当前生命": "current HP", "生命": "HP", "攻击力": "ATK", "防御力": "DEF", "法术抗性": "RES",
     "攻击速度": "ATK speed", "攻速": "ASPD", "移动速度": "movement speed", "所需技力": "SP cost", "Boss 除外": "Bosses excepted",
     "精英减半": "halved on Elites", "博士": "Doctor", "干员": "Operator", "编队": "squad", "加入编队": "join the squad",
-    "罗德岛": "Rhodes Island", "海嗣": "Seaborn", "深海猎人": "Abyssal Hunter", "伊比利亚": "Iberia", "阿戈尔": "Ægir",
+    "罗德岛": "Rhodes Island", "海嗣": "Seaborn", "恐鱼": "Sea Terror", "藏品": "Collectible", "酒意": "Tipsiness", "深海猎人": "Abyssal Hunter", "伊比利亚": "Iberia", "阿戈尔": "Ægir",
     "审判庭": "Inquisition", "源石技艺": "Originium Arts", "源石": "Originium", "侵蚀": "Corrosion", "停顿": "Halt",
     "失重": "Weightless", "击退": "knockback", "拉拽": "pull", "护盾": "Shield", "召唤物": "summon",
 }

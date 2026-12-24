@@ -64,7 +64,7 @@ run.gd.run.build_affinity.004,Synergy,連動,시너지,联动,模型,,自译；�
 run.gd.run.build_affinity.005,Synergy:,連動：,시너지:,联动：,模型,,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 run.gd.run.build_affinity.006,With %s '%s',%sと「%s」,%s '%s'와 함께,与%s「%s」,模型,,自译,自译
 run.gd.run.build_affinity.007,"After inheritance: %s, Skill %s",継承後：%s、スキル %s,"계승 후: %s, 스킬 %s",继承后：%s，技能 %s,模型,,自译,自译
-run.gd.run.build_affinity.008,Elite 0,エリート0,엘리트 0,精英零,模型,,自译,自译
+run.gd.run.build_affinity.008,Elite 0,昇進0,정예화 0,精英零,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 run.gd.run.build_affinity.009,Elite 1,昇進1,정예화 1,精英一,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.build_affinity.010,Elite 2,昇進2,정예화 2,精英二,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.build_affinity.011,None,なし,없음,无,模型,,自译,自译
@@ -103,7 +103,7 @@ run.gd.run.combat.015,The Black Tide surges again,黒潮が再び湧き上がる
 run.gd.run.combat.016,Black Tide approaching: Safe Zone shrinks in %ds,黒潮接近：%d秒後に安全圏縮小,흑조 도래: %d초 후 안전 구역 축소,黑潮将至：%d 秒后安全区缩小,模型,,自译,自译
 run.gd.run.combat.017,Black Tide is approaching!,黒潮が接近中！,흑조 접근 중!,黑潮正在逼近！,模型,,自译,自译
 run.gd.run.combat.018,Shield Block,シールド値防御,실드 방어,护盾抵挡,校对,校对：统一术语：护盾 -> Shield,自译,自译
-run.gd.run.combat.019,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+run.gd.run.combat.019,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 run.gd.run.combat.020,Cognitive Shaping,認知形成,인지 형성,认知塑造,模型,,自译,暂定：暂定（docs/276 §14）
 run.gd.run.combat.021,Reflect,反動,반동,反震,模型,,自译,自译
 run.gd.run.combat.022,Melee,近距離,근거리,近战,模型,,自译,自译
@@ -126,16 +126,16 @@ run.gd.run.demo.000,Melee,近距離,근거리,近战,模型,,自译,自译
 run.gd.run.demo.001,Ultimate,必殺技,필살기,终结技,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.demo.002,Ultimate '%s',必殺技「%s」,필살기 '%s',终结技「%s」,模型,,自译,自译
 run.gd.run.demo.003,Normal Attack '%s',通常攻撃「%s」,일반 공격 '%s',普攻「%s」,模型,,自译,自译
-run.gd.run.demo.004,%s Skill '%s',%sスキル「%s」,%s 스킬 '%s',%s技能「%s」,模型,,自译,自译
-run.gd.run.demo.005,I,一,1,一,模型,,自译,自译
-run.gd.run.demo.006,II,二,2,二,模型,,自译,自译
-run.gd.run.demo.007,III,三,3,三,模型,,自译,自译
+run.gd.run.demo.004,%s Skill '%s',スキル%s「%s」,%s 스킬 '%s',%s技能「%s」,模型,,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
+run.gd.run.demo.005,I,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+run.gd.run.demo.006,II,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+run.gd.run.demo.007,III,3,3,三,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 run.gd.run.diag_bins.000,Ultimate,必殺技,필살기,终结技,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.diag_bins.001,Link,連携,연계,连携,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.duck_lord.000,Escaped,逃走,도망침,溜走了,模型,,自译,自译
-run.gd.run.elite_moment.000,%s · Elite %s,%s・エリート%s,%s · 정예화 %s,%s · 精英%s,模型,,自译,自译
-run.gd.run.elite_moment.001,I,一,1,一,模型,,自译,自译
-run.gd.run.elite_moment.002,II,二,2,二,模型,,自译,自译
+run.gd.run.elite_moment.000,%s · Elite %s,%s・昇進%s,%s · 정예화 %s,%s · 精英%s,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译
+run.gd.run.elite_moment.001,I,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+run.gd.run.elite_moment.002,II,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 run.gd.run.elite_moment.003,Team Effect:,全体効果：,아군 전체 효과:,全队效果：,模型,,自译,自译
 run.gd.run.elite_moment.004,Squad,全体,아군 전체,全队,校对,校对：统一术语，与“编队”的固定译名 squad 保持一致,自译,自译
 run.gd.run.enemies.000,Stance Ended,構え終了,거치 종료,架起结束,模型,,自译,自译
@@ -198,7 +198,7 @@ run.gd.run.link_v2.003,Follow-Up,追撃,추격,追击,模型,,自译,自译
 run.gd.run.link_v2.004,Gather,集敵,모으기,聚拢,模型,,自译,自译
 run.gd.run.link_v2.005,Aftermath,余波,여파,余波,模型,,自译,自译
 run.gd.run.motion_shot.000,Upgrade,レベルアップ,레벨 업,升级,模型,,自译,自译
-run.gd.run.motion_shot.001,Obtain Relic,秘宝獲得,소장품 획득,获得藏品,模型,,自译,自译
+run.gd.run.motion_shot.001,Obtain Collectible,秘宝獲得,소장품 획득,获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.motion_shot.002,Recruit Operator,オペレーター招集,오퍼레이터 모집,招募干员,模型,,自译,自译
 run.gd.run.motion_shot.003,Upgrade! Lv.%d,レベルアップ！ Lv.%d,레벨 업! Lv.%d,升级！ Lv.%d,校对,校对：丢失了中文原有的感叹号。,自译,自译
 run.gd.run.motion_shot.004,The Seaborn Many is approaching — hold the line,シーボーンの大群が接近中 —— 戦線を維持せよ,시본 위매니 접근 중 —— 전선 유지,海嗣大群正在逼近 —— 稳住阵线,校对,校对：“大群”在明日方舟官方英文中译为 the Many，We Many 专指“我们，大群”，此处用 Seaborn We Many 语法错误且不准确。,自译,自译
@@ -207,13 +207,13 @@ run.gd.run.motion_shot.006,Rare,レア,희귀,稀有,模型,,自译,自译
 run.gd.run.motion_shot.007,Core,コア,코어,核心,模型,,自译,自译
 run.gd.run.motion_shot.008,Upgrade card selection · Deal and flip,レベルアップ選択 · カード配布と反転,레벨 업 카드 선택 · 카드 분배 및 뒤집기,升级选卡 · 发牌翻面,模型,,自译,自译
 run.gd.run.motion_shot.009,Upgrade card selection · Click while flipping = Skip to end state,レベルアップ選択・裏返し中にタップ = 最終状態へスキップ,레벨 업 카드 선택 · 뒤집는 중 터치 = 최종 상태로 건너뛰기,升级选卡 · 翻面途中点一下 = 跳到终态,模型,,自译,自译
-run.gd.run.motion_shot.010,Relic Selection · Supported by Pillar of Light (Basic / Rare / Core),秘宝選択・光柱の支え（基礎 / レア / コア）,소장품 선택 · 빛기둥 지탱(기초 / 희귀 / 코어),藏品选择 · 光柱托起（基础 / 稀有 / 核心）,模型,,自译,自译
+run.gd.run.motion_shot.010,Collectible Selection · Supported by Pillar of Light (Basic / Rare / Core),秘宝選択・光柱の支え（基礎 / レア / コア）,소장품 선택 · 빛기둥 지탱(기초 / 희귀 / 코어),藏品选择 · 光柱托起（基础 / 稀有 / 核心）,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.motion_shot.011,Recruit Operator · Deploy Landing,オペレーター招集 · 配置,오퍼레이터 모집 · 배치,招募干员 · 部署落地,模型,,自译,自译
 run.gd.run.motion_shot.012,"Wandering Merchant · Lantern flickers, shelves light up one by one",放浪商人・提灯が明滅し、商品が一つずつ照らされる,"방랑 상인 · 등불이 깜빡이고, 진열대가 한 칸씩 밝아진다",流浪商人 · 灯笼明暗，货架逐格亮起,模型,,自译,自译
 run.gd.run.motion_shot.013,HUD Banner · Draw In Letter Spacing,HUDバナー・文字間隔引き寄せ,HUD 배너 · 자간 끌어당기기,HUD 横幅 · 字距收拢,模型,,自译,自译
 run.gd.run.motion_shot.014,"Paused · The second hand stops, the menu ticks forward",一時停止・秒針が止まり、メニューが時を刻む,"일시 정지 · 초침 정지, 메뉴 틱 이동",暂停 · 秒针停摆，菜单嘀嗒步进,模型,,自译,自译
 run.gd.run.motion_shot.015,Reduce Motion · Upgrade Selection,動的エフェクト軽減・レベルアップ選択,동적 효과 감소 · 레벨 업 카드 선택,减少动态效果 · 升级选卡,模型,,自译,自译
-run.gd.run.motion_shot.016,Reduce Motion · Relic Selection,動的エフェクト軽減・秘宝選択,동적 효과 감소 · 소장품 선택,减少动态效果 · 藏品选择,模型,,自译,自译
+run.gd.run.motion_shot.016,Reduce Motion · Collectible Selection,動的エフェクト軽減・秘宝選択,동적 효과 감소 · 소장품 선택,减少动态效果 · 藏品选择,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.motion_shot.017,Reduce Motion · Merchant,動的エフェクト軽減 · 商人,동적 효과 감소 · 상인,减少动态效果 · 商人,校对,校对：统一 UI 用语，与前文的 Reduce Motion 保持一致,自译,自译
 run.gd.run.motion_shot.018,Reduce Motion · Pause,動的エフェクト軽減 · 一時停止,동적 효과 감소 · 일시 정지,减少动态效果 · 暂停,校对,校对：统一 UI 用语，与前文的 Reduce Motion 保持一致,自译,自译
 run.gd.run.motion_shot.019,Failure results · Salvage records,失敗リザルト · サルベージ記録,실패 결산 · 기록 인양,失败结算 · 打捞记录,模型,,自译,自译
@@ -232,9 +232,9 @@ run.gd.run.pickups.011,Desire to Lead · Upgrade again,指導欲・さらにレ�
 run.gd.run.progression.000,Swap · %s  SWAP,変更・%s  SWAP,교체 · %s  SWAP,更换 · %s  SWAP,模型,,自译,自译
 run.gd.run.progression.001,Recruit Operator,オペレーター招集,오퍼레이터 모집,招募干员,模型,,自译,自译
 run.gd.run.progression.002,Upgrade! Lv.%d,レベルアップ！ Lv.%d,레벨 업! Lv.%d,升级！ Lv.%d,校对,校对：丢失了中文原有的感叹号。,自译,自译
-run.gd.run.progression.003,No Relic available to Upgrade · ,レベルアップ可能な秘宝なし・,레벨 업 가능한 소장품 없음 · ,暂无可升级藏品 · ,模型,,自译,自译
+run.gd.run.progression.003,No Collectible available to Upgrade · ,レベルアップ可能な秘宝なし・,레벨 업 가능한 소장품 없음 · ,暂无可升级藏品 · ,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.progression.004,Key · One more option,鍵・オプション+1,열쇠 · 옵션 1개 추가,钥匙 · 多一个选项,模型,,自译,自译
-run.gd.run.progression.005,Obtain Relic,秘宝獲得,소장품 획득,获得藏品,模型,,自译,自译
+run.gd.run.progression.005,Obtain Collectible,秘宝獲得,소장품 획득,获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.progression.006,Medic,医療,메딕,医疗,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 run.gd.run.progression.007,Defender,重装,디펜더,重装,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 run.gd.run.progression.008,"Elite 1,",昇進1、,"정예화 1,",精英一，,模型,,自译,自译
@@ -244,7 +244,7 @@ Inherits same stage upon replacement","現在：%s・ノード %d/%d
 交替後も同フェーズを継承","현재: %s · 노드 %d/%d
 교체 후 동일 단계 계승","当前：%s · 节点 %d/%d
 接替后继承同阶段",模型,,自译,自译
-run.gd.run.progression.011,Elite 0,エリート0,엘리트 0,精英零,模型,,自译,自译
+run.gd.run.progression.011,Elite 0,昇進0,정예화 0,精英零,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 run.gd.run.progression.012,Elite 1,昇進1,정예화 1,精英一,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.progression.013,Elite 2,昇進2,정예화 2,精英二,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.progression.014,Swap Out ,交代 ,교체 ,换下 ,模型,,自译,自译
@@ -278,39 +278,39 @@ run.gd.run.progression.037,%s Decline '%s' — Change to 1 of 3 Growth choices,%
 run.gd.run.progression.038,HR Bronze Seal:,人事部の銅印：,인사부 동인장:,人事部铜印：,模型,,自译,自译
 run.gd.run.progression.039,Joins as Elite 1,昇進1で加入,정예화 1로 합류,以精英一加入,模型,,自译,自译
 run.gd.run.progression.040,"Joins as Elite 0
-Growth node 1/%d","エリート0で加入
-成長ノード 1/%d","엘리트 0으로 합류
+Growth node 1/%d","昇進0で加入
+成長ノード 1/%d","정예화 0으로 합류
 성장 노드 1/%d","以精英零加入
-成长节点 1/%d",模型,,自译,自译
-run.gd.run.progression.041,Joins as Elite 0,エリート0で加入,엘리트 0으로 합류,以精英零加入,模型,,自译,自译
+成长节点 1/%d",模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+run.gd.run.progression.041,Joins as Elite 0,昇進0で加入,정예화 0으로 합류,以精英零加入,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 run.gd.run.progression.042,Accept to squad · %s  JOIN,編成に加える ・ %s  JOIN,합류 수락 · %s  JOIN,接受入队 · %s  JOIN,模型,,自译,自译
 run.gd.run.progression.043,Decline,辞退,거절,婉拒,模型,,自译,自译
 run.gd.run.progression.044,Decline  DECLINE,辞退  DECLINE,거절  DECLINE,婉拒  DECLINE,模型,,自译,自译
 run.gd.run.progression.045,"Entire squad advances 1 Growth node each, and obtains 1 Growth choice out of 3",全体がそれぞれ成長ノードを1進め、さらに成長（3択）1回を獲得,"아군 전체가 각각 성장 노드 1개 전진, 추가로 성장 3택 1 1회 획득",全队各推进 1 个成长节点，另获一次成长三选一,校对,校对：“全队”应统一为 squad。,自译,自译
 run.gd.run.progression.046,Change to 1 of 3 Growth choices,成長（3択）1回に変更,성장 3택 1 1회로 변경,改为一次成长三选一,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.progression.047,Choose whether to join the squad,編成加入を選択,편성 합류 여부 선택,选择是否加入编队,模型,,自译,自译
-run.gd.run.progression.048,%s promoted to Elite %s,%s エリート昇進%s,%s 엘리트 %s(으)로 승급,%s 晋升至精英%s,人改,跨模块统一（review/canon.json）,自译,自译
-run.gd.run.progression.049,I,一,1,一,模型,,自译,自译
-run.gd.run.progression.050,II,二,2,二,模型,,自译,自译
+run.gd.run.progression.048,%s promoted to Elite %s,%s 昇進%s,%s 정예화 %s로 승급,%s 晋升至精英%s,人改,跨模块统一（review/canon.json）,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+run.gd.run.progression.049,I,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+run.gd.run.progression.050,II,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 run.gd.run.progression.051,(Elite 1),（昇進1）,(정예화 1),（精英一）,模型,,自译,自译
 run.gd.run.progression.052,(Elite 2),（昇進2）,(정예화 2),（精英二）,模型,,自译,自译
 run.gd.run.progression.053,'%s' replaces '%s' to join the squad%s,「%s」が「%s」と交代して編成加入%s,"'%s', '%s' 대체하여 편성 합류%s",「%s」接替「%s」加入编队%s,模型,,自译,自译
 run.gd.run.progression.054,'%s' joins Support,「%s」支援加入,'%s' 지원 합류,「%s」加入支援,模型,,自译,自译
 run.gd.run.progression.055,'%s' upgraded to Lv.%d,「%s」Lv上昇.%d,'%s' Lv.%d 달성,「%s」升至 Lv.%d,模型,,自译,自译
-run.gd.run.progression.056,Relic %d,秘宝 %d,소장품 %d,藏品 %d,模型,,自译,自译
-run.gd.run.progression.057,Relic %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,藏品 %d/%d · 为结局保留 %d 格,模型,,自译,自译
+run.gd.run.progression.056,Collectibles %d,秘宝 %d,소장품 %d,藏品 %d,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+run.gd.run.progression.057,Collectibles %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,藏品 %d/%d · 为结局保留 %d 格,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.000,Normal Attack,通常攻撃,일반 공격,普攻,模型,,自译,自译
 run.gd.run.run_stats.001,Skill,スキル,스킬,技能,模型,,自译,自译
 run.gd.run.run_stats.002,Talent,素質,재능,天赋,模型,,自译,自译
 run.gd.run.run_stats.003,Branch,ルート,분기,分支,模型,,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 run.gd.run.run_stats.004,Support,支援,지원,支援,模型,,自译,自译
-run.gd.run.run_stats.005,Relic,秘宝,소장품,藏品,模型,,自译,暂定：暂定（docs/276 §14）
+run.gd.run.run_stats.005,Collectible,秘宝,소장품,藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,暂定：暂定（docs/276 §14）
 run.gd.run.run_stats.006,Enemy Projectiles,敵弾幕,적 탄막,敌方弹幕,模型,,自译,自译
 run.gd.run.run_stats.007,Nervous Impairment,神経損傷,신경 손상,神经损伤,官方,gamedata_const.termDescriptionDict.ba.dt.neural,官方：gamedata_const.termDescriptionDict.ba.dt.neural,官方：gamedata_const.termDescriptionDict.ba.dt.neural
 run.gd.run.run_stats.008,Corrosion,侵蝕,침식,侵蚀,模型,,自译,自译
 run.gd.run.run_stats.009,Black Tide,黒潮,흑조,黑潮,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 run.gd.run.run_stats.010,Nethersea Brand,溟痕,명흔,溟痕,模型,,自译,自译
-run.gd.run.run_stats.011,Relic Cost,秘宝代償,소장품 대가,藏品代价,模型,,自译,自译
+run.gd.run.run_stats.011,Collectible Cost,秘宝代償,소장품 대가,藏品代价,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.012,Impact Ring,衝撃リング,충격 고리,冲击环,模型,,自译,自译
 run.gd.run.run_stats.013,Corrosion Wound,侵蝕創傷,침식 상처,侵蚀创口,模型,,自译,自译
 run.gd.run.run_stats.014,Out (Light reaches zero),寂滅（灯火ゼロ）,꺼짐(등불 0),寂灭（灯火归零）,模型,,自译,自译
@@ -320,8 +320,8 @@ run.gd.run.run_stats.017,Out,寂滅,꺼짐,寂灭,暂定,暂定（docs/276 §3.6
 run.gd.run.run_stats.018,Outside Safe Zone,安全圏外,안전 구역 밖,安全区外,模型,,自译,自译
 run.gd.run.run_stats.019,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,站在溟痕里,模型,,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 run.gd.run.run_stats.020,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,灯火寂灭后的持续伤害,模型,,自译,自译
-run.gd.run.run_stats.021,Relic Cost,秘宝の代償,소장품의 대가,藏品的代价,模型,,自译,自译
-run.gd.run.run_stats.022,Relics and Support,秘宝と支援,소장품 및 지원,藏品与支援,模型,,自译,自译
+run.gd.run.run_stats.021,Collectible Cost,秘宝の代償,소장품의 대가,藏品的代价,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+run.gd.run.run_stats.022,Collectibles and Support,秘宝と支援,소장품 및 지원,藏品与支援,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.023,Other,その他,기타,其他,模型,,自译,自译
 run.gd.run.run_stats.024,Run Time,探索所要時間,탐험 소요 시간,探索用时,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.run_stats.025,Kills,撃破,처치,击杀,人改,跨模块统一（review/canon.json）,自译,自译
@@ -383,17 +383,17 @@ run.gd.run.run_stats.080,Basic,基礎,기초,基础,人改,跨模块统一（rev
 run.gd.run.run_stats.081,"Example effect description, within two lines.",効果説明のサンプル。2行以内。,"예시 효과 설명, 2줄 이내.",示例效果说明，两行以内。,模型,,自译,自译
 run.gd.run.run_stats.082,'Silent Squad',「サイレント・スクワッド」,'사일런트 스쿼드',“静音小队”,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_52,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_52.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_52.name
 run.gd.run.run_stats.083,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
-run.gd.run.run_stats.084,Sublimation Relic Example.,昇華秘宝サンプル。,승화 소장품 예시.,升华藏品示例。,模型,,自译,自译
+run.gd.run.run_stats.084,Sublimation Collectible Example.,昇華秘宝サンプル。,승화 소장품 예시.,升华藏品示例。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.085,Glass Bird,ガラスの小鳥,유리로 만든 새,玻璃小鸟,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_17,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_17.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_17.name
 run.gd.run.run_stats.086,Economy,経済,경제,经济,模型,,自译,自译
 run.gd.run.run_stats.087,Example.,サンプル。,예시.,示例。,模型,,自译,自译
 run.gd.run.run_stats.088,Cursed Example,呪いの例,저주 예시,遭诅示例,模型,,自译,自译
 run.gd.run.run_stats.089,Survival,生存,생존,生存,模型,,自译,自译
 run.gd.run.run_stats.090,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
-run.gd.run.run_stats.091,Cursed Relic Example.,呪われた秘宝サンプル。,저주받은 소장품 예시.,遭诅藏品示例。,模型,,自译,自译
+run.gd.run.run_stats.091,Cursed Collectible Example.,呪われた秘宝サンプル。,저주받은 소장품 예시.,遭诅藏品示例。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.shop.000,Merchant left,商人が離れた,상인이 떠났다,商人离开了,模型,,自译,自译
 run.gd.run.shop.001,Per surplus item bought +%d%%,余剰品購入ごとに +%d%%,잉여 물품 구매 시마다 +%d%%,每购一件余货 +%d%%,模型,,自译,自译
-run.gd.run.shop.002,", Relic further +%d%%",、秘宝さらに+%d%%,", 소장품 추가 +%d%%",，藏品再 +%d%%,模型,,自译,自译
+run.gd.run.shop.002,", Collectibles a further +%d%%",、秘宝さらに+%d%%,", 소장품 추가 +%d%%",，藏品再 +%d%%,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.shop.003,Originium Ingot +%d,源石錐 +%d,오리지늄각뿔 +%d,源石锭 +%d,模型,,自译,自译
 run.gd.run.shop.004,Originium Ingot +%d (guaranteed by price),源石錐 +%d（販売価格で保証）,오리지늄각뿔 +%d(판매가 기준 보장),源石锭 +%d（按售价保底）,模型,,自译,自译
 run.gd.run.shop.005,"
@@ -412,7 +412,7 @@ run.gd.run.shop.013,Rare,レア,희귀,稀有,模型,,自译,自译
 run.gd.run.shop.014,"'%s' %d Ingots, holding %d, %s",「%s」%d 錐、所持 %d、%s,"'%s' %d각뿔, 보유 %d, %s",「%s」%d 锭，持有 %d，%s,模型,,自译,自译
 run.gd.run.shop.015,Need %d,あと%d,%d 부족,差 %d,模型,,自译,自译
 run.gd.run.shop.016,Purchasable,購入可,구매 가능,可买,模型,,自译,自译
-run.gd.run.shop.017,Relic space reserved for ending events; can upgrade existing Relics,秘宝枠はエンディングイベント用に保留されています。既存の秘宝はレベルアップ可能です,소장품 공간이 엔딩 이벤트를 위해 예약됨; 보유한 소장품 레벨 업 가능,藏品空间已为结局事件预留；可以升级已有藏品,校对,校对：upgrade作为普通动词不应大写,自译,自译
+run.gd.run.shop.017,Collectible space reserved for ending events; can upgrade existing Collectibles,秘宝枠はエンディングイベント用に保留されています。既存の秘宝はレベルアップ可能です,소장품 공간이 엔딩 이벤트를 위해 예약됨; 보유한 소장품 레벨 업 가능,藏品空间已为结局事件预留；可以升级已有藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：upgrade作为普通动词不应大写,自译,自译
 run.gd.run.shop.018,Store,ショップ,상점,商店,模型,,自译,自译
 run.gd.run.shop.019,Merchant,商人,상인,商人,模型,,自译,自译
 run.gd.run.shop.020,The bizarre Merchant packed up the stall and left.,怪しい旅商人は店を畳んで立ち去った。,교활한 상인이 가판대를 정리하고 떠났다.,诡意行商收起货摊离开了,模型,,自译,自译
@@ -422,7 +422,7 @@ run.gd.run.skill_link.001,Express Delivery,至急配達,특급 배송,急件专�
 run.gd.run.skill_link.002,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下し、着弾時に爆発する,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,校对,校对：landing作为普通名词不应大写,自译；弹体落地 = 着弾，原写「配置」是部署；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 run.gd.run.skill_link.003,Nemesis,宿敵,숙적,宿敌,模型,,自译,自译
 run.gd.run.skill_link.004,Clash of Old Grudges,旧怨交鋒,오랜 원한의 격돌,旧怨交锋,模型,,自译,自译
-run.gd.run.skill_link.005,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,校对,校对：blinks和blade wave等非专有名词不应大写；“附带沉默”译为inflicts Silence更符合官方状态描述规范,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
+run.gd.run.skill_link.005,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には沈黙が追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,校对,校对：blinks和blade wave等非专有名词不应大写；“附带沉默”译为inflicts Silence更符合官方状态描述规范,自译；「沉默」是不能用特殊招式的状态，写 沈黙；押し黙る 是不说话（docs/276 §16）；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 run.gd.run.skill_link.006,Abyssal Hunter,アビサルハンター,어비설 헌터스,深海猎人,官方,gamedata_const.termDescriptionDict.cc.g.abyssal,官方：gamedata_const.termDescriptionDict.cc.g.abyssal,官方：gamedata_const.termDescriptionDict.cc.g.abyssal
 run.gd.run.skill_link.007,Lesson Beneath the Tide,潮下授業,파도 아래의 수업,潮下授课,模型,,自译,自译
 run.gd.run.skill_link.008,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,校对,校对：“掷锚”为普通动作而非技能专有名词；enemies不应大写,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
@@ -469,9 +469,9 @@ run.gd.run.spawner.002, - Both must be defeated simultaneously, —— 2体同�
 run.gd.run.spawner.003,%s appeared%s,%s が出現した%s,%s 출현%s,%s 出现了%s,模型,,自译,自译
 run.gd.run.spawner.004, and , と , 및 , 与 ,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.spawner.005,Threat Level Up · %s: New Seaborn emerge,脅威上昇・%s —— 新たなシーボーンが出現,위협 상승 · %s —— 새로운 시본 출현,威胁上升 · %s —— 新的海嗣浮现,模型,,自译,自译
-run.gd.run.spawner.006,Two Elite '%s' appear simultaneously! Defeat them for a chance to Obtain Relic,2体のエリート「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 2마리 동시 출현! 처치 시 일정 확률로 소장품 획득,两只精英「%s」同时出现！击败它们有概率获得藏品,模型,,自译,自译
-run.gd.run.spawner.007,Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to Obtain Relic,エリート「%s」と「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 및 '%s' 동시 등장! 처치 시 일정 확률로 소장품 획득,精英「%s」与「%s」同时出现！击败它们有概率获得藏品,校对,校对：中文有感叹号，英文漏译了感叹号,自译,自译
-run.gd.run.spawner.008,Elite '%s' appears! Defeat it for a chance to Obtain Relic,エリート「%s」出現！撃破すると確率で秘宝獲得,엘리트 '%s' 출현! 처치 시 확률적으로 소장품 획득,精英「%s」出现！击败它有概率获得藏品,模型,,自译,自译
+run.gd.run.spawner.006,Two Elite '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible,2体のエリート「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 2마리 동시 출현! 처치 시 일정 확률로 소장품 획득,两只精英「%s」同时出现！击败它们有概率获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+run.gd.run.spawner.007,Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible,エリート「%s」と「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 및 '%s' 동시 등장! 처치 시 일정 확률로 소장품 획득,精英「%s」与「%s」同时出现！击败它们有概率获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：中文有感叹号，英文漏译了感叹号,自译,自译
+run.gd.run.spawner.008,Elite '%s' appears! Defeat it for a chance to obtain a Collectible,エリート「%s」出現！撃破すると確率で秘宝獲得,엘리트 '%s' 출현! 처치 시 확률적으로 소장품 획득,精英「%s」出现！击败它有概率获得藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.spawner.009,Supply Box,補給箱,보급상자,补给箱,模型,,自译,自译
 run.gd.run.spawner.010,Chest Seaborn!,宝箱形恐魚！,상자 시테러!,箱形恐鱼！,校对,校对：中文有感叹号，英文漏译了感叹号,自译,自译
 run.gd.run.spawner.011,Camouflage!,迷彩！,위장!,伪装！,模型,,自译,自译
@@ -1137,12 +1137,12 @@ run.gd.characters.character.015,Talent,素質,재능,天赋,模型,,自译,自�
 run.gd.characters.character.016,Talent,素質,재능,赋,模型,,自译,自译
 run.gd.characters.character.017,Normal Attack,通常攻撃,일반 공격,普攻,模型,,自译,自译
 run.gd.characters.character.018,ATK,攻撃,공격력,攻,模型,,自译,自译
-run.gd.characters.character.019,%s · Elite %s,%s・エリート%s,%s · 정예화 %s,%s · 精英%s,模型,,自译,自译
-run.gd.characters.character.020,I,一,1,一,模型,,自译,自译
-run.gd.characters.character.021,II,二,2,二,模型,,自译,自译
+run.gd.characters.character.019,%s · Elite %s,%s・昇進%s,%s · 정예화 %s,%s · 精英%s,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译
+run.gd.characters.character.020,I,1,1,一,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+run.gd.characters.character.021,II,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 run.gd.characters.character.022,Melee,近距離,근거리,近战,模型,,自译,自译
 run.gd.characters.character.023,Ranged,遠距離,원거리,远程,模型,,自译,自译
-run.gd.characters.character.024,Holds Relic '%s',秘宝「%s」所持,소장품 '%s' 보유,持有藏品「%s」,模型,,自译,自译
+run.gd.characters.character.024,Holds Collectible '%s',秘宝「%s」所持,소장품 '%s' 보유,持有藏品「%s」,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.characters.character.025,Doctor Lv.%d,ドクター Lv.%d,박사 Lv.%d,博士 Lv.%d,模型,,自译,自译
 run.gd.characters.character.026,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,编队中有%s干员,模型,,自译,自译
 run.gd.characters.character.027,%s card '%s',%sカード「%s」,%s 카드 '%s',%s卡「%s」,人改,跨模块统一（review/canon.json）,自译,自译
@@ -1349,7 +1349,7 @@ Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress no
 连携：,Link:,連携：,연계:,,原文键,模型,自译,自译
 与%s「%s」,With %s '%s',%sと「%s」,%s '%s'와 함께,,原文键,模型,自译,自译
 继承后：%s，技能 %s,"After inheritance: %s, Skill %s",継承後：%s、スキル %s,"계승 후: %s, 스킬 %s",,原文键,模型,自译,自译
-精英零,Elite 0,エリート0,엘리트 0,,原文键,模型,自译,自译
+精英零,Elite 0,昇進0,정예화 0,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 无,None,なし,없음,,原文键,模型,自译,自译
 新增受益：,Benefit Added:,恩恵追加：,추가된 혜택:,,原文键,模型,自译,自译
 失去受益：,Benefit Lost:,恩恵喪失：,상실한 혜택:,,原文键,模型,自译,自译
@@ -1375,7 +1375,7 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 黑潮将至：%d 秒后安全区缩小,Black Tide approaching: Safe Zone shrinks in %ds,黒潮接近：%d秒後に安全圏縮小,흑조 도래: %d초 후 안전 구역 축소,,原文键,模型,自译,自译
 黑潮正在逼近！,Black Tide is approaching!,黒潮が接近中！,흑조 접근 중!,,原文键,模型,自译,自译
 护盾抵挡,Shield Block,シールド値防御,실드 방어,,原文键,校对,自译,自译
-藏品,Relic,秘宝,소장품,,原文键,模型,自译,暂定：暂定（docs/276 §14）
+藏品,Collectible,秘宝,소장품,,原文键,人改,自译,暂定：暂定（docs/276 §14）
 认知塑造,Cognitive Shaping,認知形成,인지 형성,,原文键,模型,自译,暂定：暂定（docs/276 §14）
 凋亡 · 技力暂停,Necrosis · SP Paused,壊死・SP一時停止,괴사 · SP 일시 정지,,原文键,模型,自译,自译
 阶段护盾,Phase Shield,フェーズシールド値,단계 실드,,原文键,校对,自译,自译
@@ -1386,12 +1386,12 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 连携,Link,連携,연계,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 终结技「%s」,Ultimate '%s',必殺技「%s」,필살기 '%s',,原文键,模型,自译,自译
 普攻「%s」,Normal Attack '%s',通常攻撃「%s」,일반 공격 '%s',,原文键,模型,自译,自译
-%s技能「%s」,%s Skill '%s',%sスキル「%s」,%s 스킬 '%s',,原文键,模型,自译,自译
-一,I,一,1,,原文键,模型,自译,自译
-二,II,二,2,,原文键,模型,自译,自译
-三,III,三,3,,原文键,模型,自译,自译
+%s技能「%s」,%s Skill '%s',スキル%s「%s」,%s 스킬 '%s',,原文键,模型,自译；技能序号照本表 スキル1 的写法，数字放在后面（docs/276 §16）,自译
+一,I,1,1,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+二,II,2,2,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
+三,III,3,3,,原文键,模型,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 溜走了,Escaped,逃走,도망침,,原文键,模型,自译,自译
-%s · 精英%s,%s · Elite %s,%s・エリート%s,%s · 정예화 %s,,原文键,模型,自译,自译
+%s · 精英%s,%s · Elite %s,%s・昇進%s,%s · 정예화 %s,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译
 全队效果：,Team Effect:,全体効果：,아군 전체 효과:,,原文键,模型,自译,自译
 架起结束,Stance Ended,構え終了,거치 종료,,原文键,模型,自译,自译
 援护,Support,援護,원호,,原文键,人改,自译,自译
@@ -1442,19 +1442,19 @@ Bond · %s (%s): %s The Link triggered by the Leader's skill goes to Bond member
 群猎,Pack Hunt,群狩,무리 사냥,,原文键,模型,自译,自译
 余波,Aftermath,余波,여파,,原文键,模型,自译,自译
 升级,Upgrade,レベルアップ,레벨 업,,原文键,模型,自译,自译
-获得藏品,Obtain Relic,秘宝獲得,소장품 획득,,原文键,模型,自译,自译
+获得藏品,Obtain Collectible,秘宝獲得,소장품 획득,,原文键,人改,自译,自译
 招募干员,Recruit Operator,オペレーター招集,오퍼레이터 모집,,原文键,模型,自译,自译
 升级！ Lv.%d,Upgrade! Lv.%d,レベルアップ！ Lv.%d,레벨 업! Lv.%d,,原文键,校对,自译,自译
 海嗣大群正在逼近 —— 稳住阵线,The Seaborn Many is approaching — hold the line,シーボーンの大群が接近中 —— 戦線を維持せよ,시본 위매니 접근 중 —— 전선 유지,,原文键,校对,自译,自译
 升级选卡 · 发牌翻面,Upgrade card selection · Deal and flip,レベルアップ選択 · カード配布と反転,레벨 업 카드 선택 · 카드 분배 및 뒤집기,,原文键,模型,自译,自译
 升级选卡 · 翻面途中点一下 = 跳到终态,Upgrade card selection · Click while flipping = Skip to end state,レベルアップ選択・裏返し中にタップ = 最終状態へスキップ,레벨 업 카드 선택 · 뒤집는 중 터치 = 최종 상태로 건너뛰기,,原文键,模型,自译,自译
-藏品选择 · 光柱托起（基础 / 稀有 / 核心）,Relic Selection · Supported by Pillar of Light (Basic / Rare / Core),秘宝選択・光柱の支え（基礎 / レア / コア）,소장품 선택 · 빛기둥 지탱(기초 / 희귀 / 코어),,原文键,模型,自译,自译
+藏品选择 · 光柱托起（基础 / 稀有 / 核心）,Collectible Selection · Supported by Pillar of Light (Basic / Rare / Core),秘宝選択・光柱の支え（基礎 / レア / コア）,소장품 선택 · 빛기둥 지탱(기초 / 희귀 / 코어),,原文键,人改,自译,自译
 招募干员 · 部署落地,Recruit Operator · Deploy Landing,オペレーター招集 · 配置,오퍼레이터 모집 · 배치,,原文键,模型,自译,自译
 流浪商人 · 灯笼明暗，货架逐格亮起,"Wandering Merchant · Lantern flickers, shelves light up one by one",放浪商人・提灯が明滅し、商品が一つずつ照らされる,"방랑 상인 · 등불이 깜빡이고, 진열대가 한 칸씩 밝아진다",,原文键,模型,自译,自译
 HUD 横幅 · 字距收拢,HUD Banner · Draw In Letter Spacing,HUDバナー・文字間隔引き寄せ,HUD 배너 · 자간 끌어당기기,,原文键,模型,自译,自译
 暂停 · 秒针停摆，菜单嘀嗒步进,"Paused · The second hand stops, the menu ticks forward",一時停止・秒針が止まり、メニューが時を刻む,"일시 정지 · 초침 정지, 메뉴 틱 이동",,原文键,模型,自译,自译
 减少动态效果 · 升级选卡,Reduce Motion · Upgrade Selection,動的エフェクト軽減・レベルアップ選択,동적 효과 감소 · 레벨 업 카드 선택,,原文键,模型,自译,自译
-减少动态效果 · 藏品选择,Reduce Motion · Relic Selection,動的エフェクト軽減・秘宝選択,동적 효과 감소 · 소장품 선택,,原文键,模型,自译,自译
+减少动态效果 · 藏品选择,Reduce Motion · Collectible Selection,動的エフェクト軽減・秘宝選択,동적 효과 감소 · 소장품 선택,,原文键,人改,自译,自译
 减少动态效果 · 商人,Reduce Motion · Merchant,動的エフェクト軽減 · 商人,동적 효과 감소 · 상인,,原文键,校对,自译,自译
 减少动态效果 · 暂停,Reduce Motion · Pause,動的エフェクト軽減 · 一時停止,동적 효과 감소 · 일시 정지,,原文键,校对,自译,自译
 失败结算 · 打捞记录,Failure results · Salvage records,失敗リザルト · サルベージ記録,실패 결산 · 기록 인양,,原文键,模型,自译,自译
@@ -1470,7 +1470,7 @@ HUD 横幅 · 字距收拢,HUD Banner · Draw In Letter Spacing,HUDバナー・�
 应急补给,Emergency Supply,応急補給,긴급 보급,,原文键,模型,自译,自译
 领导欲 · 再升一级,Desire to Lead · Upgrade again,指導欲・さらにレベルアップ,통솔력 · 한 번 더 레벨 업,,原文键,模型,自译,自译
 更换 · %s  SWAP,Swap · %s  SWAP,変更・%s  SWAP,교체 · %s  SWAP,,原文键,模型,自译,自译
-暂无可升级藏品 · ,No Relic available to Upgrade · ,レベルアップ可能な秘宝なし・,레벨 업 가능한 소장품 없음 · ,,原文键,模型,自译,自译
+暂无可升级藏品 · ,No Collectible available to Upgrade · ,レベルアップ可能な秘宝なし・,레벨 업 가능한 소장품 없음 · ,,原文键,人改,自译,自译
 钥匙 · 多一个选项,Key · One more option,鍵・オプション+1,열쇠 · 옵션 1개 추가,,原文键,模型,自译,自译
 精英一，,"Elite 1,",昇進1、,"정예화 1,",,原文键,模型,自译,自译
 精英二，,"Elite 2,",昇進2、,"정예화 2,",,原文键,模型,自译,自译
@@ -1511,31 +1511,31 @@ This Upgrade is not consumed.","前のステップに戻り再選択する。
 以精英一加入,Joins as Elite 1,昇進1で加入,정예화 1로 합류,,原文键,模型,自译,自译
 "以精英零加入
 成长节点 1/%d","Joins as Elite 0
-Growth node 1/%d","エリート0で加入
-成長ノード 1/%d","엘리트 0으로 합류
-성장 노드 1/%d",,原文键,模型,自译,自译
-以精英零加入,Joins as Elite 0,エリート0で加入,엘리트 0으로 합류,,原文键,模型,自译,自译
+Growth node 1/%d","昇進0で加入
+成長ノード 1/%d","정예화 0으로 합류
+성장 노드 1/%d",,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
+以精英零加入,Joins as Elite 0,昇進0で加入,정예화 0으로 합류,,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 接受入队 · %s  JOIN,Accept to squad · %s  JOIN,編成に加える ・ %s  JOIN,합류 수락 · %s  JOIN,,原文键,模型,自译,自译
 婉拒,Decline,辞退,거절,,原文键,模型,自译,自译
 婉拒  DECLINE,Decline  DECLINE,辞退  DECLINE,거절  DECLINE,,原文键,模型,自译,自译
 全队各推进 1 个成长节点，另获一次成长三选一,"Entire squad advances 1 Growth node each, and obtains 1 Growth choice out of 3",全体がそれぞれ成長ノードを1進め、さらに成長（3択）1回を獲得,"아군 전체가 각각 성장 노드 1개 전진, 추가로 성장 3택 1 1회 획득",,原文键,校对,自译,自译
 改为一次成长三选一,Change to 1 of 3 Growth choices,成長（3択）1回に変更,성장 3택 1 1회로 변경,,原文键,人改,自译,自译
 选择是否加入编队,Choose whether to join the squad,編成加入を選択,편성 합류 여부 선택,,原文键,模型,自译,自译
-%s 晋升至精英%s,%s promoted to Elite %s,%s エリート昇進%s,%s 엘리트 %s(으)로 승급,,原文键,人改,自译,自译
+%s 晋升至精英%s,%s promoted to Elite %s,%s 昇進%s,%s 정예화 %s로 승급,,原文键,人改,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 （精英一）,(Elite 1),（昇進1）,(정예화 1),,原文键,模型,自译,自译
 （精英二）,(Elite 2),（昇進2）,(정예화 2),,原文键,模型,自译,自译
 「%s」接替「%s」加入编队%s,'%s' replaces '%s' to join the squad%s,「%s」が「%s」と交代して編成加入%s,"'%s', '%s' 대체하여 편성 합류%s",,原文键,模型,自译,自译
 「%s」加入支援,'%s' joins Support,「%s」支援加入,'%s' 지원 합류,,原文键,模型,自译,自译
 「%s」升至 Lv.%d,'%s' upgraded to Lv.%d,「%s」Lv上昇.%d,'%s' Lv.%d 달성,,原文键,模型,自译,自译
-藏品 %d,Relic %d,秘宝 %d,소장품 %d,,原文键,模型,自译,自译
-藏品 %d/%d · 为结局保留 %d 格,Relic %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,,原文键,模型,自译,自译
+藏品 %d,Collectibles %d,秘宝 %d,소장품 %d,,原文键,人改,自译,自译
+藏品 %d/%d · 为结局保留 %d 格,Collectibles %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,,原文键,人改,自译,自译
 普攻,Normal Attack,通常攻撃,일반 공격,,原文键,模型,自译,自译
 技能,Skill,スキル,스킬,,原文键,模型,自译,自译
 天赋,Talent,素質,재능,,原文键,模型,自译,自译
 分支,Branch,ルート,분기,,原文键,模型,自译；成长节点的另一条路线。職分是日服对职业分支的叫法（docs/276 §16）,自译
 支援,Support,支援,지원,,原文键,模型,自译,自译
 敌方弹幕,Enemy Projectiles,敵弾幕,적 탄막,,原文键,模型,自译,自译
-藏品代价,Relic Cost,秘宝代償,소장품 대가,,原文键,模型,自译,自译
+藏品代价,Collectible Cost,秘宝代償,소장품 대가,,原文键,人改,自译,自译
 冲击环,Impact Ring,衝撃リング,충격 고리,,原文键,模型,自译,自译
 侵蚀创口,Corrosion Wound,侵蝕創傷,침식 상처,,原文键,模型,自译,自译
 寂灭（灯火归零）,Out (Light reaches zero),寂滅（灯火ゼロ）,꺼짐(등불 0),,原文键,模型,自译,自译
@@ -1545,8 +1545,8 @@ Growth node 1/%d","エリート0で加入
 安全区外,Outside Safe Zone,安全圏外,안전 구역 밖,,原文键,模型,自译,自译
 站在溟痕里,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,,原文键,模型,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 灯火寂灭后的持续伤害,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,,原文键,模型,自译,自译
-藏品的代价,Relic Cost,秘宝の代償,소장품의 대가,,原文键,模型,自译,自译
-藏品与支援,Relics and Support,秘宝と支援,소장품 및 지원,,原文键,模型,自译,自译
+藏品的代价,Collectible Cost,秘宝の代償,소장품의 대가,,原文键,人改,自译,自译
+藏品与支援,Collectibles and Support,秘宝と支援,소장품 및 지원,,原文键,人改,自译,自译
 探索用时,Run Time,探索所要時間,탐험 소요 시간,,原文键,人改,自译,自译
 精英击杀,Elite Kills,エリート撃破,엘리트 처치,,原文键,模型,自译,自译
 Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,自译
@@ -1587,16 +1587,16 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 咖啡平原咖啡糖,Coffee Plains Coffee Candy,プレインコーヒーキャンディー,커피 플레인 커피 캔디,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_4.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_4.name
 示例效果说明，两行以内。,"Example effect description, within two lines.",効果説明のサンプル。2行以内。,"예시 효과 설명, 2줄 이내.",,原文键,模型,自译,自译
 “静音小队”,'Silent Squad',「サイレント・スクワッド」,'사일런트 스쿼드',,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_52.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_52.name
-升华藏品示例。,Sublimation Relic Example.,昇華秘宝サンプル。,승화 소장품 예시.,,原文键,模型,自译,自译
+升华藏品示例。,Sublimation Collectible Example.,昇華秘宝サンプル。,승화 소장품 예시.,,原文键,人改,自译,自译
 玻璃小鸟,Glass Bird,ガラスの小鳥,유리로 만든 새,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_17.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_grace_17.name
 经济,Economy,経済,경제,,原文键,模型,自译,自译
 示例。,Example.,サンプル。,예시.,,原文键,模型,自译,自译
 遭诅示例,Cursed Example,呪いの例,저주 예시,,原文键,模型,自译,自译
 生存,Survival,生存,생존,,原文键,模型,自译,自译
-遭诅藏品示例。,Cursed Relic Example.,呪われた秘宝サンプル。,저주받은 소장품 예시.,,原文键,模型,自译,自译
+遭诅藏品示例。,Cursed Collectible Example.,呪われた秘宝サンプル。,저주받은 소장품 예시.,,原文键,人改,自译,自译
 商人离开了,Merchant left,商人が離れた,상인이 떠났다,,原文键,模型,自译,自译
 每购一件余货 +%d%%,Per surplus item bought +%d%%,余剰品購入ごとに +%d%%,잉여 물품 구매 시마다 +%d%%,,原文键,模型,自译,自译
-，藏品再 +%d%%,", Relic further +%d%%",、秘宝さらに+%d%%,", 소장품 추가 +%d%%",,原文键,模型,自译,自译
+，藏品再 +%d%%,", Collectibles a further +%d%%",、秘宝さらに+%d%%,", 소장품 추가 +%d%%",,原文键,人改,自译,自译
 源石锭 +%d,Originium Ingot +%d,源石錐 +%d,오리지늄각뿔 +%d,,原文键,模型,自译,自译
 源石锭 +%d（按售价保底）,Originium Ingot +%d (guaranteed by price),源石錐 +%d（販売価格で保証）,오리지늄각뿔 +%d(판매가 기준 보장),,原文键,模型,自译,自译
 "
@@ -1610,14 +1610,14 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 「%s」%d 锭，持有 %d，%s,"'%s' %d Ingots, holding %d, %s",「%s」%d 錐、所持 %d、%s,"'%s' %d각뿔, 보유 %d, %s",,原文键,模型,自译,自译
 差 %d,Need %d,あと%d,%d 부족,,原文键,模型,自译,自译
 可买,Purchasable,購入可,구매 가능,,原文键,模型,自译,自译
-藏品空间已为结局事件预留；可以升级已有藏品,Relic space reserved for ending events; can upgrade existing Relics,秘宝枠はエンディングイベント用に保留されています。既存の秘宝はレベルアップ可能です,소장품 공간이 엔딩 이벤트를 위해 예약됨; 보유한 소장품 레벨 업 가능,,原文键,校对,自译,自译
+藏品空间已为结局事件预留；可以升级已有藏品,Collectible space reserved for ending events; can upgrade existing Collectibles,秘宝枠はエンディングイベント用に保留されています。既存の秘宝はレベルアップ可能です,소장품 공간이 엔딩 이벤트를 위해 예약됨; 보유한 소장품 레벨 업 가능,,原文键,人改,自译,自译
 商店,Store,ショップ,상점,,原文键,模型,自译,自译
 商人,Merchant,商人,상인,,原文键,模型,自译,自译
 诡意行商收起货摊离开了,The bizarre Merchant packed up the stall and left.,怪しい旅商人は店を畳んで立ち去った。,교활한 상인이 가판대를 정리하고 떠났다.,,原文键,模型,自译,自译
 商人收好源石锭，离开了,The Merchant collected the Originium Ingot and left.,商人撤収、源石錐を回収し立ち去った。,상인이 오리지늄각뿔을 챙기고 떠났다.,,原文键,模型,自译,自译
 能天使朝区域连射八发曳光，德克萨斯一侧的六把剑随后从上空落下，落地炸开,"Exusiai fires eight tracer rounds in succession at the area, and six swords on Texas's side then fall from above, exploding upon landing",エクシアが対象エリアへ8発の曳光弾を連射し、その後テキサス側の剣6本が上空から落下し、着弾時に爆発する,"엑시아가 해당 구역에 예광탄 8발을 연사하고, 이어서 텍사스 쪽의 검 6자루가 상공에서 떨어져 착지 시 폭발",,原文键,校对,自译；弹体落地 = 着弾，原写「配置」是部署；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 宿敌,Nemesis,宿敵,숙적,,原文键,模型,自译,自译
-一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には押し黙るが追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",,原文键,校对,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
+一方瞬身穿过目标，另一方原地挥出剑气，两道刃光在目标处交叉；拉普兰德那一道附带沉默,"One blinks through the target, the other releases a blade wave in place, the two blade lights cross at the target; Lappland's strike inflicts Silence",一方が瞬身で目標を通り抜け、もう一方がその場で剣気を放ち、二つの刃の光が目標の位置で交差する。ラップランドの刃には沈黙が追加される,"한쪽은 순신으로 목표를 통과하고, 다른 한쪽은 제자리에서 검기를 휘둘러 두 개의 칼날 빛이 목표 위치에서 교차함. 라플란드의 일격에는 침묵이 추가됨",,原文键,校对,自译；「沉默」是不能用特殊招式的状态，写 沈黙；押し黙る 是不说话（docs/276 §16）；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 乌尔比安掷锚钉住目标，把周围的敌人拖过去；斯卡蒂随后一剑砸在钉住的位置,"Ulpianus throws his anchor to pin the target, dragging nearby enemies toward it; Skadi then smashes her sword into the pinned location",ウルピアヌスが投錨して目標を固定し、周囲の敵を引き寄せる。その後、スカジが固定された位置に剣を叩きつける,울피아누스가 닻을 던져 목표를 고정하고 주변의 적을 끌어당김; 이어서 스카디가 고정된 위치를 검으로 내리침,,原文键,校对,自译；句末句号去掉（原文没有，图鉴拼句会叠成两个）,自译
 歌蕾蒂娅甩钩把外圈的敌人拖进区域，归溟幽灵鲨随即冲进中心横斩,"Gladiia throws her hook to drag outer enemies into the area, and Specter the Unchained immediately dashes into the center for a horizontal slash",グレイディーアがフックを投げて外周の敵をエリア内に引きずり込み、帰溟スペクターが即座に中心へ突進して横斬りを行う,"글래디아가 갈고리를 던져 외곽의 적을 구역 안으로 끌어당기고, 스펙터 디 언체인드가 즉시 중앙으로 돌진해 가로로 벰",,原文键,校对,自译,自译
 歌蕾蒂娅在区域中心卷起漩涡，乌尔比安的锚从高处砸进漩涡中心,"Gladiia creates a vortex in the center of the area, and Ulpianus's anchor smashes into the center of the vortex from above",グレイディーアがエリアの中心に渦巻を巻き起こし、ウルピアヌスの錨が高所から渦巻の中心へ叩きつけられる,"글래디아가 구역 중심에 소용돌이를 일으키고, 울피아누스의 닻이 높은 곳에서 소용돌이 중심을 향해 내리꽂힘",,原文键,人改,自译,自译
@@ -1643,9 +1643,9 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 %s 出现了%s,%s appeared%s,%s が出現した%s,%s 출현%s,,原文键,模型,自译,自译
  与 , and , と , 및 ,,原文键,人改,自译,自译
 威胁上升 · %s —— 新的海嗣浮现,Threat Level Up · %s: New Seaborn emerge,脅威上昇・%s —— 新たなシーボーンが出現,위협 상승 · %s —— 새로운 시본 출현,,原文键,模型,自译,自译
-两只精英「%s」同时出现！击败它们有概率获得藏品,Two Elite '%s' appear simultaneously! Defeat them for a chance to Obtain Relic,2体のエリート「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 2마리 동시 출현! 처치 시 일정 확률로 소장품 획득,,原文键,模型,自译,自译
-精英「%s」与「%s」同时出现！击败它们有概率获得藏品,Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to Obtain Relic,エリート「%s」と「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 및 '%s' 동시 등장! 처치 시 일정 확률로 소장품 획득,,原文键,校对,自译,自译
-精英「%s」出现！击败它有概率获得藏品,Elite '%s' appears! Defeat it for a chance to Obtain Relic,エリート「%s」出現！撃破すると確率で秘宝獲得,엘리트 '%s' 출현! 처치 시 확률적으로 소장품 획득,,原文键,模型,自译,自译
+两只精英「%s」同时出现！击败它们有概率获得藏品,Two Elite '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible,2体のエリート「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 2마리 동시 출현! 처치 시 일정 확률로 소장품 획득,,原文键,人改,自译,自译
+精英「%s」与「%s」同时出现！击败它们有概率获得藏品,Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible,エリート「%s」と「%s」が同時に出現！撃破すると確率で秘宝獲得,엘리트 '%s' 및 '%s' 동시 등장! 처치 시 일정 확률로 소장품 획득,,原文键,人改,自译,自译
+精英「%s」出现！击败它有概率获得藏品,Elite '%s' appears! Defeat it for a chance to obtain a Collectible,エリート「%s」出現！撃破すると確率で秘宝獲得,엘리트 '%s' 출현! 처치 시 확률적으로 소장품 획득,,原文键,人改,自译,自译
 补给箱,Supply Box,補給箱,보급상자,,原文键,模型,自译,自译
 箱形恐鱼！,Chest Seaborn!,宝箱形恐魚！,상자 시테러!,,原文键,校对,自译,自译
 伪装！,Camouflage!,迷彩！,위장!,,原文键,模型,自译,自译
@@ -2165,7 +2165,7 @@ Elite 2: ATK +%d%%, ATK speed +%d%%","
 %s「%s」海嗣化：技能强度 +40%%、所需技力 +30%%；队长最大生命 -10,"%s '%s' Seabornified: Skill power +40%%, SP cost +30%%; Leader Max HP -10",%s「%s」シーボーン化：スキル威力+40%%、必要SP+30%%。リーダー最大HP-10,"%s '%s' 시본화: 스킬 위력 +40%%, 필요 SP +30%%; 리더 최대 HP -10",,原文键,人改,自译；「技能强度」全表用同一个词（docs/276 §16）,自译
 赋,Talent,素質,재능,,原文键,模型,自译,自译
 攻,ATK,攻撃,공격력,,原文键,模型,自译,自译
-持有藏品「%s」,Holds Relic '%s',秘宝「%s」所持,소장품 '%s' 보유,,原文键,模型,自译,自译
+持有藏品「%s」,Holds Collectible '%s',秘宝「%s」所持,소장품 '%s' 보유,,原文键,人改,自译,自译
 博士 Lv.%d,Doctor Lv.%d,ドクター Lv.%d,박사 Lv.%d,,原文键,模型,自译,自译
 需博士 Lv.%d,Requires Doctor Lv.%d,ドクター Lv.%dが必要,박사 Lv.%d 필요,,原文键,人改,自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）,自译；属性页「下一步 精英二（需博士 Lv.18）」括号里的字单独查（docs/276 §16）
 编队中有%s干员,%s Operator in squad,編成内の%sオペレーター,편성 내 %s 오퍼레이터,,原文键,模型,自译,自译
@@ -2344,7 +2344,7 @@ Splash damage %d%% → %d%%","近距離範囲拡大、召喚駐留、牽制起�
 스플래시 피해 %d%% → %d%%",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。
 弹射次数 %d → %d","Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.
-Bounces %d → %d","多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳ね返り、そのダメージの50%を与える。
+Bounces %d → %d","多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳躍し、そのダメージの50%を与える。
 跳躍回数 %d → %d","다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.
 튕김 횟수 %d → %d",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "队长周围（半径 700）被眩晕、束缚或减速的敌人每秒受到法术伤害：伤害 9，每分钟 +{9*$pm:1}（10:00 约 {9*$m10:0}）；与「童趣玩偶」不叠加，取较高
