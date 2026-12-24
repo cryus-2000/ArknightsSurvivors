@@ -92,6 +92,14 @@ static func _tear_zone(wv: W, e: Dictionary) -> void:
 	var r: float = float(info.r) * bk
 	var c: Color = info.col
 	var pulse: float = 0.5 + 0.5 * sin(g.t * 4.0 + e.id)
+	if W.TeleDraw.skad(e.get("owner")):   # 星泪（ishar_canon.gd）：能踩着净化的 = 金圈（对玩家有利），踩过了就暗下去；光粒由 ishar_canon 画
+		c = Color(1.5, 1.2, 0.45)
+		var al: float = 0.25 if info.blocked else 0.6 + 0.3 * pulse
+		g.wcv.draw_set_transform(e.pos + Vector2(0, float(e.r) * 0.6), 0.0, Vector2(1.0, wv.ground_y()))
+		g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0, 0, 0, 0.5 * al), 5.0)
+		g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(c, al), 2.0)
+		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	g.wcv.draw_set_transform(e.pos, 0.0, Vector2(1.0, info.ground_scale))
 	g.wcv.draw_circle(Vector2.ZERO, r, Color(c, 0.04 if wv.fxu else 0.12 + 0.06 * pulse))   # 特效统一：范围只看边线，填充和别的范围圈一样压到 0.04（docs/251 V9）
 	g.wcv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 4.0)

@@ -23,6 +23,9 @@ const STRIP := {
 	"e_paranoia": {"": "gaze"},
 	"e_paranoia_phase2": {"": "howl"},
 	"e_ishar_t": {"song_ring": "sing"},
+	# 照原作改（docs/448 §18）：人形抱着杖唱，变身后白鳞金棘。落点三招共用 ishar_strike，各自用 strip 点名
+	"e_skad": {"": "heal"},
+	"e_skad_t": {"": "voice", "ishar_strike": "slam", "bite": "slam", "sweep": "slam", "ishar_dash": "rush", "dash": "rush", "choir": "rear", "tentacle": "rear"},
 	"e_izumik": {"final_attack": "share", "tentacle": "attack", "sweep": "share", "share_all": "share"},
 	"e_knight": {"ice": "plant", "ice_field": "plant", "ice_lance": "plant", "ice_wall": "plant", "frost_track": "plant", "knight_seed": "plant",
 		"ice_wave": "spin", "crescent": ["spin", 3, 1], "ice_thrust": "thrust", "ice_javelin": "thrust", "thrust": "thrust",
@@ -57,9 +60,14 @@ static func on() -> bool:
 	return Bal.v("render/boss_pose_sync", 0.0) > 0.0
 
 
+## 伊莎玛拉照原作的身体（boss/ishar_canon，docs/448 §18）：预警、声、水、护盾、连线都由 themes/deep_sea/mech/ishar_canon.gd 画
+static func skad(e) -> bool:
+	return e is Dictionary and str(e.get("tex", "")).begins_with("e_skad")
+
+
 ## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；
@@ -176,7 +184,7 @@ static func base(e: Dictionary) -> String:
 	if int(e.get("phase", 1)) == 2:
 		if e.type == "paranoia":
 			return "e_paranoia_phase2"
-		if e.type == "ishar":
+		if e.type == "ishar" and not str(e.tex).begins_with("e_skad"):
 			return "e_ishar_t"
 	return str(e.tex)
 

@@ -27,6 +27,7 @@ const CARD_GUARD := 22.0   # 每组保护性上限
 
 var g
 var h   # ishar.gd（_ishar_phase2 / _fire_echoes）
+var _new := false   # 照原作的画面（ishar.canon）：旧的颗粒圈、光束消散不画
 
 
 func _init(game, host) -> void:
@@ -64,6 +65,7 @@ static func act_mood(e: Dictionary) -> Color:
 ## 每帧（变身完成后）。补充招式改由连段调度：压住 final_attacks 的独立轮换
 func step(e: Dictionary, dir: Vector2, dist: float, ready: bool) -> void:
 	e.final_next = INF
+	_new = h.canon(e)
 	_emit_step(e)
 	_beam_fades(e)
 	_zone_step(e)
@@ -120,8 +122,14 @@ func start(e: Dictionary, card: Dictionary) -> void:
 	e.card_no = card_names().find(card.name) + 1
 	e.card_until = g.t + CARD_GUARD
 	e.card_next = g.t + 0.45   # 起势：本体青光一涨，再出第一段
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.6, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 2.6, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
 	Sfx.play("tentacle", -7.0, 0.7)
+
+
+## 她还是人的时候的影子在身上唱（ishar_canon._spirits 画）：抚愈、重生
+func _ghost(e: Dictionary, t: float) -> void:
+	if _new or h.canon(e):
+		e["skad_ghost"] = [g.t + 0.2, g.t + 0.2 + t]
 
 
 ## 演练 / 预览：直接开一组（名字不对返回 false）
@@ -284,7 +292,12 @@ func _emit_step(e: Dictionary) -> void:
 				for k in n:
 					if gap > 0 and (k < ((gap + 1) >> 1) or k >= n - (gap >> 1)):
 						continue
-					var b = _shot_ref(e, own, p, c0 + TAU * (k + off) / float(n), float(d.get("spd", 95.0)), 6.0, float(d.get("mult", 0.28)), ["ishar_note", "ishar_tear", "ishar_shard"][act_of(e)], 5.0 + hold)
+					var ja := 0.0
+					var js := 1.0
+					if d.get("loose", false):   # 崩开的碎片、溅起的水：方向和快慢都差一点，不是整整齐齐一圈
+						ja = (float(hash(Vector2i(int(p.x) + k * 7, int(p.y))) % 100) / 100.0 - 0.5) * 0.7 * TAU / float(n)
+						js = 0.78 + 0.44 * float(hash(Vector2i(int(p.y) + k * 13, int(p.x))) % 100) / 100.0
+					var b = _shot_ref(e, own, p, c0 + ja + TAU * (k + off) / float(n), float(d.get("spd", 95.0)) * js, 6.0, float(d.get("mult", 0.28)), str(d.get("sh", ["ishar_note", "ishar_tear", "ishar_shard"][act_of(e)])), 5.0 + hold)
 					if b != null:
 						own += 1
 						if hold > 0.0:
@@ -315,7 +328,7 @@ func _emit_step(e: Dictionary) -> void:
 					_grains(c + Vector2.from_angle(float(d.gc)) * R, 10, "bfx_flash", false)
 			"rebirth_pulse":
 				if g.t < float(e.get("rebirth_until", 0.0)):
-					g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+					h.fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 2.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
 					_grains(e.pos, 8, "mote_up", false)
 			"release":
 				for b in d.bs:
@@ -323,7 +336,7 @@ func _emit_step(e: Dictionary) -> void:
 						b.vel = b.hold_v * float(b.get("spd_k", 1.0))   # 停住时记的是原速；弹速统一倍率（shot_pool._final_speed，docs/201）
 			"drop":
 				var p: Vector2 = src.pos if src is Dictionary else e.pos
-				var b = _shot_ref(e, own, p, float(d.ang), 72.0, Bal.v("boss/ishar_drop_r", 21.0), 0.42, "ishar_tear", 7.0)   # 11-26 水月加强 r13 → 21（可见约 24，docs/418）
+				var b = _shot_ref(e, own, p, float(d.ang), 72.0, Bal.v("boss/ishar_drop_r", 14.0 if _new else 21.0), 0.42, "ishar_tear", 7.0)   # 11-26 水月加强 r13 → 21（可见约 24，docs/418）
 				if b != null:
 					own += 1
 					keep.append({"at": g.t + float(d.burst), "kind": "burst", "b": b})
@@ -331,6 +344,8 @@ func _emit_step(e: Dictionary) -> void:
 				var b: Dictionary = d.b
 				if b.life > 0.0:
 					b.life = 0.0
+					if _new:
+						g.fx.append({"kind": "skad_pop", "pos": b.pos, "life": 0.1, "max": 0.1, "enemy": true})   # 星泪绽开（ishar_canon.gd）
 					_grains(b.pos, 10, "bfx_burst", false)   # 泪碎：颗粒迸散（docs/136），不画实心环
 					var a0: float = b.vel.angle() + PI / 6.0
 					var nb: int = int(Bal.v("boss/ishar_burst_n", 8))   # 11-26 水月加强 6 → 8 片
@@ -347,6 +362,8 @@ func _emit_step(e: Dictionary) -> void:
 			"node_burst":
 				var b: Dictionary = d.b
 				b.life = 0.0
+				if _new:
+					g.fx.append({"kind": "skad_pop", "pos": src.pos, "life": 0.1, "max": 0.1, "enemy": true})
 				_grains(src.pos, 6, "bfx_flash", false)
 				for k in 4:
 					own += _shot(e, own, src.pos, float(d.a0) + (k - 1.5) * 0.5, 110.0, 6.0, 0.25, "ishar_note")
@@ -358,7 +375,7 @@ func _emit_step(e: Dictionary) -> void:
 				for k in int(d.arms):
 					own += _shot(e, own, e.pos, float(d.a) + TAU * k / float(d.arms), 105.0, 6.0, 0.25, "ishar_tear", 5.5)
 			"seek":
-				var b = _shot_ref(e, own, e.pos + Vector2.from_angle(float(d.a)) * 40.0, float(d.a), 85.0, Bal.v("boss/ishar_seek_r", 21.0), 0.4, "ishar_tear", 7.0)   # 11-26 水月加强 r9 → 21（可见约 24，docs/418）
+				var b = _shot_ref(e, own, e.pos + Vector2.from_angle(float(d.a)) * 40.0, float(d.a), 85.0, Bal.v("boss/ishar_seek_r", 14.0 if _new else 21.0), 0.4, "ishar_tear", 7.0)   # 11-26 水月加强 r9 → 21（可见约 24，docs/418）
 				if b != null:
 					own += 1
 					b.home = true
@@ -386,13 +403,13 @@ func _emit_step(e: Dictionary) -> void:
 				for sl in e.get("web", []):
 					var o = sl.get("o")
 					if o is Dictionary and not o.dead:
-						g.fx.append({"kind": "tide_link", "a": e.pos, "b": o.pos, "life": 0.34, "max": 0.34, "col": COL, "enemy": true})
+						h.fx(e, {"kind": "tide_link", "a": e.pos, "b": o.pos, "life": 0.34, "max": 0.34, "col": COL, "enemy": true, "flow": true})
 			"heal":
 				for sl in e.get("web", []):
 					var o = sl.get("o")
 					if o is Dictionary and not o.dead and o.hp < o.maxhp:
 						o.hp = o.maxhp
-						g.vfx.add_alert(o.pos + Vector2(0, -30), "抚愈", COL, 14)
+						h.say(e, o.pos + Vector2(0, -30), "抚愈", COL, 14)
 						_grains(o.pos, 10, "mote_up", false)
 	e.ishar_emits = keep
 
@@ -407,12 +424,23 @@ func _shot_ref(e: Dictionary, own: int, p: Vector2, ang: float, spd: float, r: f
 	var b := {"pos": p, "vel": Vector2.from_angle(ang) * spd, "dmg": e.dmg * mult * Bal.v("boss/ishar_shot_mult", 1.4), "r": r, "life": life,
 		"slow": false, "frost": 0.0, "corrode": Bal.v("boss/ishar_corrode", 1.0), "nerve": 0.0, "true": true, "kind": kind, "home": false, "boss": true,
 		"atk": "法术", "hit_cap": e.get("hit_cap", 0.0), "source_id": e.id, "col": COL, "src_type": "ishar"}
+	if _new:   # 音 = 水珠；泪 = 星芒；鳞 = 崩下来的鳞（docs/448 §18）
+		b.bshape = {"ishar_note": "bead", "ishar_tear": "star"}.get(kind, "scale")
+		b.bR = 4.5 if kind == "ishar_note" else (5.0 if r <= 6.0 else (6.0 if r <= 9.0 else 9.0))
 	g.ebullets.append(b)
 	return b
 
 
 func _aim(p: Vector2) -> float:
 	return (g.ppos - p).angle() if g.ppos.distance_to(p) > 1.0 else 0.0
+
+
+## 逐段加难（用户 12-24「每个阶段都更难」，docs/448 §18.5）：一幕原来场上几乎没有弹，和二幕差了一大截。现在金棘顶出来时崩下几片鳞、潮水收干时溅出一圈水珠；
+## 二、三幕本来就密，不动。招式、预警、单发伤害、破绽都不动。boss/ishar_ramp 0 = 没有这两样
+func _chips(e: Dictionary, at: float, p: Vector2, w, n: int, sh: String, spd: float) -> void:
+	if act_of(e) != 0 or Bal.v("boss/ishar_ramp", 1.0) <= 0.0:
+		return
+	_emit(e, at, {"kind": "ring", "w": w, "src": {"pos": p}, "loose": true, "n": maxi(1, roundi(float(n) * Bal.v("boss/ishar_ramp", 1.0))), "a0": float(hash(Vector2i(p)) % 628) / 100.0, "spd": spd, "mult": 0.2, "sh": sh})
 
 
 ## 合唱环颂：每个合唱源（≤3 只连线海嗣，网空时本体）0.8 秒蓄音后连发 3 圈慢速音弹（95px/s），各源错开 0.25 秒。缺口按幕递进（用户 10-28）：
@@ -434,7 +462,7 @@ func _chorus_rings(e: Dictionary) -> void:
 	var wall: bool = act >= 1 and int(e.chorus_k) % 3 == 0
 	for k in sources.size():
 		var s: Dictionary = sources[k]
-		g.fx.append({"kind": "ring", "pos": s.pos, "r": 30.0, "life": 0.8, "max": 0.8, "col": COL, "enemy": true})
+		h.fx(e, {"kind": "ring", "pos": s.pos, "r": 30.0, "life": 0.8, "max": 0.8, "col": COL, "enemy": true})
 		_grains(s.pos, 12, "mote_in", true)
 		var gc: float = _aim(s.pos)
 		var sgn: float = 1.0 if k % 2 == 0 else -1.0
@@ -443,8 +471,9 @@ func _chorus_rings(e: Dictionary) -> void:
 			if wall and w == waves - 1:
 				d.merge({"n": 20, "gap": 0, "a0": gc, "spd": 70.0, "mult": 0.16, "hold": 0.0}, true)
 			_emit(e, g.t + 0.8 + step_t * w + 0.25 * k, d)
+	h.pose(e, (0.8) * Bal.v("boss/tempo_k_ishar", 0.75), "voice", {"hold": (step_t * (waves - 1) + 0.25 * (sources.size() - 1) + hold) * Bal.v("boss/tempo_k_ishar", 0.75)})
 	if wall:
-		g.vfx.add_alert(e.pos + Vector2(0, -70), "合唱成墙 · 冲刺穿过", COL, 16)
+		h.say(e, e.pos + Vector2(0, -70), "合唱成墙 · 冲刺穿过", COL, 16)
 	var dur: float = 0.8 + step_t * (waves - 1) + 0.25 * (sources.size() - 1) + hold
 	e.wind = maxf(e.wind, dur)
 	e.cdt = maxf(e.cdt, dur)
@@ -457,7 +486,7 @@ func _tear_rain(e: Dictionary) -> void:
 	var n: int = [5, 6, 7][act_of(e)]   # 10-28：二幕 5 → 6
 	var aim: float = _aim(e.pos)
 	var spread: float = Bal.v("boss/ishar_rain_spread", 1.8)   # 11-26 水月加强：大泪 r13 → 21，扇面 1.3 → 1.8 保留空隙
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": 40.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": 40.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
 	_grains(e.pos, 14, "mote_in", true)
 	for k in n:
 		var a: float = aim + lerpf(-spread * 0.5, spread * 0.5, float(k) / (n - 1))
@@ -465,10 +494,11 @@ func _tear_rain(e: Dictionary) -> void:
 	var j := 0
 	for o in e.get("eyes", []):
 		if not o.dead:
-			g.fx.append({"kind": "ring", "pos": o.pos, "r": 26.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
+			h.fx(e, {"kind": "ring", "pos": o.pos, "r": 26.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
 			_emit(e, g.t + 0.75 + 0.2 * j, {"kind": "drop", "src": o, "ang": _aim(o.pos), "burst": 1.8})
 			j += 1
 	var dur: float = 0.6 + 0.12 * (n - 1)
+	h.pose(e, 0.6 * Bal.v("boss/tempo_k_ishar", 0.75), "rear", {"hold": dur - 0.6})
 	e.wind = maxf(e.wind, dur)
 	e.cdt = maxf(e.cdt, dur)
 	Sfx.play("tentacle", -8.0, 0.85)
@@ -483,9 +513,11 @@ func _heal_song(e: Dictionary) -> void:
 	for k in 6:
 		_emit(e, g.t + 0.3 + 0.4 * k, {"kind": "arms", "src": null, "n": 4 if act_of(e) == 0 else 5, "a0": base + 0.26 * k, "spd": 85.0, "r": 7.0})
 	_emit(e, g.t + 2.4, {"kind": "heal", "src": null})
+	h.pose(e, 0.3, "voice", {"hold": 1.6})
+	_ghost(e, 2.0)
 	e.wind = maxf(e.wind, 2.4)
 	e.cdt = maxf(e.cdt, 2.4)
-	g.vfx.add_alert(e.pos + Vector2(0, -70), "歌声结束时治疗连线海嗣", COL, 16)
+	h.say(e, e.pos + Vector2(0, -70), "歌声结束时治疗连线海嗣", COL, 16)
 
 
 ## 网鸣（取材「它为大群发声」：歌声经网传给每只连线海嗣）：每 1.1 秒一波，歌声团（r8、150px/s）沿每条连线流到节点，
@@ -498,7 +530,7 @@ func _web_chime(e: Dictionary) -> void:
 		if o is Dictionary and not o.dead and nodes.size() < 6:
 			nodes.append(o)   # 最多 6 个发声节点（三幕网上限 10，全发会到 120+ 枚）
 	var waves := 3
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": 50.0, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": 50.0, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
 	_grains(e.pos, 14, "mote_in", true)
 	if nodes.is_empty():
 		for w in 2:
@@ -507,6 +539,8 @@ func _web_chime(e: Dictionary) -> void:
 		for o in nodes:
 			_emit(e, g.t + 0.7 + 1.1 * w, {"kind": "pulse", "src": o, "rot": 0.25 * w})
 	var dur: float = 0.7 + 1.1 * (waves - 1)
+	for w in waves:   # 每一波都张口喊一声
+		h.pose(e, (0.7 + 1.1 * w) * Bal.v("boss/tempo_k_ishar", 0.75), "voice", {"hold": 0.15})
 	e.wind = maxf(e.wind, dur)
 	e.cdt = maxf(e.cdt, dur)
 	Sfx.play("tentacle", -8.0, 0.65)
@@ -514,7 +548,7 @@ func _web_chime(e: Dictionary) -> void:
 
 ## 颗粒（docs/136：共用 2 像素 CPU 池与 Boss 颗粒预算，低画质 / 关光学观感时不画）；inward = 从外圈流向点（蓄势），否则从点迸出
 func _grains(p: Vector2, n: int, tmpl: String, inward: bool) -> void:
-	if Cfg.quality == "low" or g is Dictionary:
+	if _new or Cfg.quality == "low" or g is Dictionary:
 		return
 	var pool = Beam.grains(g)
 	if pool == null:
@@ -535,6 +569,7 @@ func _big_beam(e: Dictionary) -> void:
 	_emit(e, g.t + w.dur, {"kind": "sweep", "src": null, "w": w})
 	_grains(e.pos, 16, "mote_in", true)
 	var t: float = w.dur + Bal.v("boss/ishar_sweep_t", 2.4)
+	h.pose(e, w.dur, "voice", {"hold": t - w.dur - 0.1})
 	e.wind = maxf(e.wind, t)
 	e.cdt = maxf(e.cdt, t)
 
@@ -550,7 +585,8 @@ func _sweep_start(e: Dictionary, w: Dictionary, key := "ishar_sweep", aim_off :=
 	e[key] = {"pos": e.pos, "ang": float(w.ang), "av": 0.0, "len": float(w.len), "wid": float(w.wid), "t0": g.t,
 		"t1": g.t + Bal.v("boss/ishar_sweep_t", 2.4), "next": g.t, "w": w, "off": aim_off}
 	Sfx.play_cue("beam", "ishar", "hit")
-	g.vfx.shake_screen(0.3)
+	if not h.canon(e):
+		g.vfx.shake_screen(0.3)
 	_grains(e.pos, 12, "bfx_flash", false)
 
 
@@ -609,6 +645,8 @@ func _beam_fades(e: Dictionary) -> void:
 
 
 func _fade_fx(w: Dictionary) -> void:
+	if _new:
+		return
 	var dv := Vector2.from_angle(w.ang)
 	var hold: float = 0.0 if w.has("t") == false else 0.3   # 预警结算的光束：先稳定亮 0.3 秒再消散；追扫收尾直接消散
 	g.fx.append({"kind": "ishar_beam_fade", "a": w.pos, "b": w.pos + dv * float(w.len), "wid": float(w.wid), "life": 0.35 + hold, "max": 0.35 + hold, "hold": hold, "enemy": true})
@@ -624,7 +662,7 @@ func _song_zones(e: Dictionary) -> void:
 	var spots: Array = [p0, p0 + fwd * 200.0, p0 + fwd.rotated(0.9) * 330.0]
 	for k in spots.size():
 		var p: Vector2 = g.combat.arena_clamp(spots[k], 90.0)
-		var w: Dictionary = h._warn(e, "circle", 1.3 + 0.25 * k, {"pos": p, "r": 105.0, "act": "ishar_strike", "true": true,
+		var w: Dictionary = h._warn(e, "circle", 1.3 + 0.25 * k, {"pos": p, "r": 105.0, "act": "ishar_strike", "cr": "tide", "strip": "rear" if h.canon(e) else "", "true": true,
 			"name": "歌声涟漪" if k == 0 else "", "col": COL, "dmg": e.dmg * 0.35, "cancel_dead": true, "lock": k == 0})
 		if not e.has("ishar_zones"):
 			e.ishar_zones = []
@@ -640,13 +678,15 @@ func _zone_step(e: Dictionary) -> void:
 	var keep: Array = []
 	for z in zs:
 		if g.t >= float(z.until) or e.dead:
+			if not e.dead:
+				_chips(e, g.t + 0.5, z.pos, z.w, 5, "ishar_note", 100.0)   # 潮枯：水往中间收干（0.55 秒），最后溅起来
 			continue
 		keep.append(z)
 		if g.t >= float(z.born) and g.combat.ground_d(g.ppos, z.pos) < float(z.r):
 			# 歌声侵蚀（10-28 协调人：「歌声治愈大群、侵蚀对手」）：站在地带内受治疗降低，离开即恢复（combat.song_heal_mult）
 			if float(e.get("song_cut_until", 0.0)) < g.t and g.t >= float(e.get("song_tip_next", 0.0)):
 				e.song_tip_next = g.t + 3.0
-				g.vfx.add_alert(g.ppos + Vector2(0, -80), "歌声侵蚀 · 受治疗 −%d%%" % roundi(100.0 * Bal.v("boss/ishar_song_heal_cut", 0.7)), Color(0.86, 0.26, 0.42), 15)
+				h.say(e, g.ppos + Vector2(0, -80), "歌声侵蚀 · 受治疗 −%d%%" % roundi(100.0 * Bal.v("boss/ishar_song_heal_cut", 0.7)), Color(0.86, 0.26, 0.42), 15)
 			e.song_cut_until = g.t + 0.1
 		if g.t < float(z.born) or g.t < float(z.next):
 			continue
@@ -672,9 +712,10 @@ func _vortex(e: Dictionary) -> void:
 		var t: float = 0.5 + 0.12 * k
 		_emit(e, g.t + t, {"kind": "spiral", "src": null, "a": a, "arms": 2})
 		a += (w0 if k < n / 2 else -w0) * 0.12
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": 46.0, "life": 0.5, "max": 0.5, "col": act_col(e), "enemy": true})
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": 46.0, "life": 0.5, "max": 0.5, "col": act_col(e), "enemy": true})
 	_grains(e.pos, 14, "mote_in", true)
 	var dur: float = 0.5 + 0.12 * (n - 1)
+	h.pose(e, 0.4, "coil", {"hold": dur * Bal.v("boss/tempo_k_ishar", 0.75) - 0.4})
 	e.wind = maxf(e.wind, dur)
 	e.cdt = maxf(e.cdt, dur)
 	Sfx.play("tentacle", -8.0, 0.75)
@@ -685,9 +726,10 @@ func _seeking_tears(e: Dictionary) -> void:
 	var a0: float = _aim(e.pos)
 	for k in 5:
 		_emit(e, g.t + 0.4 + 0.25 * k, {"kind": "seek", "src": null, "a": a0 + (k - 2) * 0.7})
-	g.vfx.add_alert(e.pos + Vector2(0, -70), "侵蚀之泪 · 绕开它", act_col(e), 15)
+	h.say(e, e.pos + Vector2(0, -70), "侵蚀之泪 · 绕开它", act_col(e), 15)
 	_grains(e.pos, 14, "mote_in", true)
 	var dur: float = 0.4 + 0.25 * 4 + 1.0
+	h.pose(e, 0.35, "rear", {"hold": 0.9})
 	e.wind = maxf(e.wind, dur)
 	e.cdt = maxf(e.cdt, dur)
 	Sfx.play("tentacle", -8.0, 0.6)
@@ -709,8 +751,9 @@ func _inward_song(e: Dictionary) -> void:
 	for w in waves:
 		_emit(e, g.t + 0.5 + 1.4 * w, {"kind": "inring", "src": null, "c": c, "R": R, "n": 36, "gap": 5,
 			"gc": gc + sgn * 0.6 * w, "spd": Bal.v("boss/ishar_inward_spd", 80.0), "hold": 0.8})
-	g.fx.append({"kind": "ring", "pos": c, "r": R, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
-	g.vfx.add_alert(e.pos + Vector2(0, -70), "合围之歌 · 找缺口", COL, 15)
+	h.fx(e, {"kind": "ring", "pos": c, "r": R, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
+	h.say(e, e.pos + Vector2(0, -70), "合围之歌 · 找缺口", COL, 15)
+	h.pose(e, 0.4, "voice", {"hold": 2.6})
 	Sfx.play("tentacle", -8.0, 0.55)
 	var dur: float = 0.5 + 1.4 * (waves - 1) + 0.8 + 1.0
 	e.wind = maxf(e.wind, dur)
@@ -729,8 +772,9 @@ func _triple_strike(e: Dictionary) -> void:
 	else:
 		pts.append_array([g.ppos + mv * 150.0, g.ppos + mv * 300.0])
 	for k in 3:
-		h._warn(e, "circle", 1.1, {"pos": g.combat.arena_clamp(pts[k], 60.0), "r": r, "act": "ishar_strike", "true": true, "seq_no": k + 1,
+		var w3: Dictionary = h._warn(e, "circle", 1.1, {"pos": g.combat.arena_clamp(pts[k], 60.0), "r": r, "act": "ishar_strike", "cr": "spines", "true": true, "seq_no": k + 1,
 			"name": "三重齐击" if k == 0 else "", "col": COL, "dmg": e.dmg * 0.7, "cancel_dead": true, "lock": k == 0})
+		_chips(e, g.t + float(w3.dur), w3.pos, w3, 4, "ishar_shard", 135.0)
 	_grains(e.pos, 12, "mote_in", true)
 	e.wind = maxf(e.wind, 1.3)
 	e.cdt = maxf(e.cdt, 1.3)
@@ -753,9 +797,11 @@ func _rebirth_song(e: Dictionary) -> void:
 		_emit(e, g.t + 0.4 + 0.8 * w, {"kind": "rebirth_pulse", "src": null})
 	if srcs.is_empty():
 		_emit(e, g.t + 0.4, {"kind": "ring", "src": null, "n": 12, "a0": 0.0, "spd": 90.0, "mult": 0.22})
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.8, "max": 0.8, "col": COL, "enemy": true})
-	g.vfx.add_alert(e.pos + Vector2(0, -80), "重生之歌 · 拆网打断", COL, 16)
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.8, "max": 0.8, "col": COL, "enemy": true})
+	h.say(e, e.pos + Vector2(0, -80), "重生之歌 · 拆网打断", COL, 16)
 	_grains(e.pos, 18, "mote_up", false)
+	h.pose(e, 0.35, "lie", {"hold": t - 1.1})
+	_ghost(e, t - 0.3)
 	Sfx.play("tentacle", -6.0, 0.5)
 	e.wind = maxf(e.wind, t)
 	e.cdt = maxf(e.cdt, t)
@@ -772,6 +818,7 @@ func _twin_beam(e: Dictionary) -> void:
 		_emit(e, g.t + w.dur, {"kind": "sweep", "src": null, "w": w, "key": SWEEPS[k], "aim_off": sg * off})
 	_grains(e.pos, 16, "mote_in", true)
 	var t: float = 1.6 + Bal.v("boss/ishar_sweep_t", 2.4)
+	h.pose(e, 1.6, "voice", {"hold": t - 1.7})
 	e.wind = maxf(e.wind, t)
 	e.cdt = maxf(e.cdt, t)
 
@@ -786,9 +833,10 @@ func _act_step(e: Dictionary) -> void:
 	if act == 2 and not e.get("fence_on", false) and e.get("ishar_dash", {}).is_empty():
 		e.fence_on = true
 		var c: Vector2 = g.zone_c if g.zone_frozen else e.pos
+		h.pose(e, 0.0, "rush", {"hold": 0.7, "fx": (c - e.pos).x})
 		_dash_start(e, c, null, 0.8)
 		e.ishar_fence = {"c": c, "r0": (g.zone_r if g.zone_frozen else 600.0) - 20.0, "t0": g.t, "next": g.t + 1.0}
-		g.vfx.add_alert(e.pos + Vector2(0, -80), "她沉入场心 · 歌声围拢", act_col(e), 18)
+		h.say(e, e.pos + Vector2(0, -80), "她沉入场心 · 歌声围拢", act_col(e), 18)
 	# 一幕站定唱歌，但队长离开 320 以外她会慢慢走近（测试台 r9：完全不动时队伍走远打不到她，34% 超时）
 	var far: bool = act == 0 and g.combat.ground_d(g.ppos, e.pos) > Bal.v("boss/ishar_a1_reach", 320.0)
 	if not e.get("ishar_dash", {}).is_empty() or act == 2:
@@ -798,7 +846,7 @@ func _act_step(e: Dictionary) -> void:
 	_fence_step(e)
 	if g.t < float(e.get("rebirth_until", 0.0)) and int(e.get("web_n", 0)) <= 0:
 		e.rebirth_until = g.t   # 重生之歌：网拆空当场结束
-		g.vfx.add_alert(e.pos + Vector2(0, -80), "歌声中断", COL, 15)
+		h.say(e, e.pos + Vector2(0, -80), "歌声中断", COL, 15)
 
 
 ## 潮涌突进（二幕，取材「潮涌迫近」的位移，本作改编）：0.9 秒直线预警，之后 0.3 秒冲到队长身前 90 像素处（路径上 e.dmg × 0.6）；
@@ -809,17 +857,19 @@ func _surge(e: Dictionary) -> void:
 	var w: Dictionary = h._warn(e, "line", 0.9, {"pos": e.pos, "ang": (to - e.pos).angle(), "len": maxf(40.0, e.pos.distance_to(to)), "wid": 34.0,
 		"act": "ishar_dash", "true": true, "name": "潮涌突进", "col": COL, "dmg": e.dmg * 0.6, "cancel_dead": true, "lock": true})
 	_emit(e, g.t + w.dur, {"kind": "dash", "src": null, "to": to, "w": w})
+	h.pose(e, w.dur, "rush", {"hold": 0.3, "fx": (to - e.pos).x})
 	e.wind = maxf(e.wind, w.dur + 0.4)
 	e.cdt = maxf(e.cdt, w.dur + 0.4)
 
 
 func _dash_start(e: Dictionary, to: Vector2, w, dur: float) -> void:
 	e.ishar_dash = {"a": e.pos, "b": to, "t0": g.t, "t1": g.t + dur, "w": w, "hit": false}
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": 40.0, "life": 0.4, "max": 0.4, "col": act_col(e), "enemy": true})
+	h.fx(e, {"kind": "ring", "pos": e.pos, "r": 40.0, "life": 0.4, "max": 0.4, "col": act_col(e), "enemy": true})
 	_grains(e.pos, 12, "bfx_burst", false)
 	if w is Dictionary:
 		Sfx.play("tentacle", -4.0, 1.4)
-		g.vfx.shake_screen(0.25)
+		if not h.canon(e):
+			g.vfx.shake_screen(0.25)
 
 
 func _dash_step(e: Dictionary) -> void:
@@ -830,7 +880,7 @@ func _dash_step(e: Dictionary) -> void:
 	var prev: Vector2 = e.pos
 	e.pos = (d.a as Vector2).lerp(d.b, 1.0 - (1.0 - k) * (1.0 - k))
 	if prev.distance_to(e.pos) > 4.0:
-		g.fx.append({"kind": "tide_link", "a": prev, "b": e.pos, "life": 0.3, "max": 0.3, "col": act_col(e), "enemy": true})
+		h.fx(e, {"kind": "tide_link", "a": prev, "b": e.pos, "life": 0.3, "max": 0.3, "col": act_col(e), "enemy": true})
 	var w = d.get("w")
 	if w is Dictionary and not d.hit and g.invuln <= 0.0:
 		var hd: Dictionary = w.duplicate()

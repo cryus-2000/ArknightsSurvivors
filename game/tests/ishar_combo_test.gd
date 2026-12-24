@@ -193,7 +193,7 @@ func _ready() -> void:
 	check(turned > 0.05 and turned <= preload("res://scripts/core/balance.gd").v("boss/ishar_sweep_max", 0.5) + 0.01, "sweep chases the leader with a capped turn rate (%.2f)" % turned)
 	for i in int(1.6 / DT):
 		tick(e)
-	check(e.ishar_sweep.is_empty() and g.fx.any(func(f): return f.kind == "ishar_beam_fade"), "big beam dissolves after the sweep")
+	check(e.ishar_sweep.is_empty() and (str(e.tex).begins_with("e_skad") or g.fx.any(func(f): return f.kind == "ishar_beam_fade")), "big beam dissolves after the sweep")
 	# 4. 抚愈之歌：歌声结束治疗连线海嗣；眩晕打断取消治疗
 	e = fresh(0)
 	var mob: Dictionary = e.web[0].o

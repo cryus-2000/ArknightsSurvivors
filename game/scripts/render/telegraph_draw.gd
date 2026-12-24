@@ -32,6 +32,11 @@ static func canon(e) -> bool:
 	return e is Dictionary and str(e.get("tex", "")).begins_with("e_donq")
 
 
+## 伊莎玛拉照原作的造型（boss/ishar_canon，docs/448 §18）：预警、声、水、护盾、连线都由 themes/deep_sea/mech/ishar_canon.gd 画
+static func skad(e) -> bool:
+	return e is Dictionary and str(e.get("tex", "")).begins_with("e_skad")
+
+
 ## 最后的骑士的线形预警（冲锋 / 再冲锋 / 寒冷追击 / 冰线 / 掷枪 / 长驱冲锋——长驱冲锋 11-01 巡检补进来，原来是通用斜线红框）：10-27 改由 boss_attack_draw 画冰裂纹（暗红低填充 + 冰裂勾边 + 路线裂纹蔓延），
 ## 这里和 world.draw_warn_outlines 都跳过（不画斜线、箭头和结算白闪）。范围 = 判定矩形不变；render/knight_frost_tell = 0 恢复旧画法
 static func knight_line(w: Dictionary) -> bool:

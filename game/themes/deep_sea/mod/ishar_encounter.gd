@@ -17,6 +17,8 @@ func step_ally(e: Dictionary, dt: float) -> void:
 		return
 	if e.type != "ishar" or e.phase != 1:
 		return
+	var skad = g.bai.boss("ishar")   # 照原作的身体和画面（docs/448 §18）：换贴图、动作先读好
+	skad._body(e)
 	if not e.has("ally_charge"):
 		e.ally_charge = 0.0
 		# ishar_p1_scale（协调人 9/30 定，缺省 0.6 = 30 → 18 秒，1 = 关）：人形阶段打不了她，缩短这段空等
@@ -25,6 +27,7 @@ func step_ally(e: Dictionary, dt: float) -> void:
 		e.ally_tear_cd = INF
 		for i in 3:
 			spawn_tear(e)
+		skad.pose(e, 0.7, "pray", {"hold": 0.5})   # 抬手祈祷，三颗泪落下来
 		g.vfx.show_banner("触碰泪滴以减缓充能，在她转化前削减其生命", 2)   # 10-31 用户定的人形阶段目标副行（主行「阻止转化」在 Boss 条，hud_bars._boss_sub）
 	cleanup_blessings(e)
 	var tear_bonus := 0.0
@@ -53,6 +56,9 @@ func step_ally(e: Dictionary, dt: float) -> void:
 		spawn_tear(e)
 	e.ally_attack_cd -= dt
 	if e.ally_attack_cd > 0.0:
+		if e.ally_attack_cd < 0.42 and e.get("skad_heals", false):   # 快放治疗了：先举杖
+			e["skad_heals"] = false
+			skad.pose(e, e.ally_attack_cd, "heal")
 		return
 	var candidates: Array = []
 	var reach: float = Bal.v("boss/ishar_heal_range", 480.0)
@@ -65,7 +71,9 @@ func step_ally(e: Dictionary, dt: float) -> void:
 	candidates.sort_custom(func(a, b): return a.hp / a.maxhp < b.hp / b.maxhp)
 	e.ally_attack_cd = Bal.v("boss/ishar_heal_cd", 2.2)
 	BossPose.old(e, 0.55)
-	BossPose.hit(e, g.t, {"act": "heal", "name": "治疗"})
+	e["skad_heals"] = true
+	if not skad.canon(e) or not e.has("pose_q"):
+		BossPose.hit(e, g.t, {"act": "heal", "name": "治疗"})
 	e.atk_until = g.t + 0.55
 	# 每次治疗最多强化一只；三枚泪各维持一只，净化后不再补回该名额。
 	for target in candidates:
@@ -74,7 +82,10 @@ func step_ally(e: Dictionary, dt: float) -> void:
 	for target in candidates.slice(0, 3):
 		if absf(target.pos.x - e.pos.x) > 1.0:
 			e.fx = signf(target.pos.x - e.pos.x)
-		g.fx.append({"kind": "beam", "pos": e.pos, "a": e.pos + Vector2(0, -40), "b": target.pos + Vector2(0, -12), "w": 4.0, "col": HEAL_COLOR, "life": 0.32, "max": 0.32})
+		if skad.canon(e):   # 一串光从杖头落到它身上
+			g.fx.append({"kind": "skad_link", "a": e.pos + Vector2(e.fx * 20.0, -78), "b": target.pos + Vector2(0, -12), "life": 0.7, "max": 0.7, "enemy": true})
+		else:
+			g.fx.append({"kind": "beam", "pos": e.pos, "a": e.pos + Vector2(0, -40), "b": target.pos + Vector2(0, -12), "w": 4.0, "col": HEAL_COLOR, "life": 0.32, "max": 0.32})
 		var healed: float = minf(e.dmg, target.maxhp - target.hp)
 		target.hp += healed
 		g.fx.append({"kind": "cross", "pos": target.pos + Vector2(0, -18), "sz": 4.5, "delay": 0.0, "life": 0.65, "max": 0.65})
@@ -113,12 +124,16 @@ func step_tear(e: Dictionary, dt: float) -> void:
 	if blocked and not e.get("blocked", false):
 		e.purified = true
 		release_blessing(e)
-		g.vfx.add_text(e.pos + Vector2(0, -26), "泪滴已净化", HEAL_COLOR, 13)
+		if g.bai.boss("ishar").canon(owner):
+			g.fx.append({"kind": "skad_pop", "pos": e.pos + Vector2(0, -8), "life": 0.1, "max": 0.1, "good": true})
+		else:
+			g.vfx.add_text(e.pos + Vector2(0, -26), "泪滴已净化", HEAL_COLOR, 13)
 	e.blocked = blocked
 	e.pulse_cd = float(e.get("pulse_cd", 0.0)) - dt
 	if e.pulse_cd <= 0.0:
 		e.pulse_cd = 0.65
-		g.fx.append({"kind": "ring", "pos": e.pos, "r": Bal.v("boss/ishar_tear_block_radius", 32.0), "life": 0.6, "max": 0.6, "col": HEAL_COLOR if blocked else Color(0.65, 0.7, 1.0), "floor": true})
+		if not g.bai.boss("ishar").canon(owner):
+			g.fx.append({"kind": "ring", "pos": e.pos, "r": Bal.v("boss/ishar_tear_block_radius", 32.0), "life": 0.6, "max": 0.6, "col": HEAL_COLOR if blocked else Color(0.65, 0.7, 1.0), "floor": true})
 
 ## 使用与精英生成相同的倍率；只移除本机制自己的倍率，保留其他状态和剩余血量比例。
 func promote(owner: Dictionary, target: Dictionary) -> bool:
@@ -144,7 +159,7 @@ func promote(owner: Dictionary, target: Dictionary) -> bool:
 		target.ishar_blessed = true
 		tear.blessed = target
 		tear.bless_mult = Vector4(hp_mult, dmg_mult, xp_mult, 1.0 / normal.x)
-		g.fx.append({"kind": "tide_link", "a": tear.pos, "b": target.pos, "life": 1.2, "max": 1.2, "col": Color(1.0, 0.2, 0.25), "enemy": true})
+		g.fx.append({"kind": "skad_link", "a": tear.pos, "b": target.pos, "life": 1.2, "max": 1.2, "tint": Color(1.3, 0.42, 0.42), "enemy": true} if g.bai.boss("ishar").canon(owner) else {"kind": "tide_link", "a": tear.pos, "b": target.pos, "life": 1.2, "max": 1.2, "col": Color(1.0, 0.2, 0.25), "enemy": true})
 		return true
 	return false
 

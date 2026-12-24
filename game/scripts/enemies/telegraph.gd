@@ -308,7 +308,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -404,7 +404,8 @@ func _resolve(w: Dictionary) -> void:
 				pass   # 10-31：统一光束由 render/ishar_tell_draw 画（ishar_combos._fade_fx）
 			elif not _kp(w, w.pos, w.pos + dv * w.len):
 				g.fx.append({"kind": "tide_link", "a": w.pos, "b": w.pos + dv * w.len, "life": KP_LIFE, "max": KP_LIFE, "col": c, "enemy": true})
-			g.vfx.fx_sprite("fx_water_splash", w.pos, g.PX * 1.0)
+			if not BossPose.skad(e):
+				g.vfx.fx_sprite("fx_water_splash", w.pos, g.PX * 1.0)
 			Sfx.play("tentacle", -8.0, 1.25)
 			warn_damage(w)
 		"extra_volley":
@@ -425,9 +426,12 @@ func _resolve(w: Dictionary) -> void:
 			Sfx.enemy("spit", e.pos.distance_to(g.ppos))
 		"ishar_strike":
 			g.fx.append({"kind": "wpillar", "pos": w.pos, "r": w.r, "life": 0.45, "max": 0.45, "col": c})   # 落点打击保留水柱（10-31 用户「三重齐击改回原版，和激光做点差异」）；落点细环去掉（docs/429 第 5 项）
-			g.vfx.sparks(w.pos, Vector2.UP, c, 10, 230.0)
+			if BossPose.skad(e):
+				g.fx.pop_back()   # 照原作的画面自己画棘、水、星泪（ishar_canon.gd）
+			else:
+				g.vfx.sparks(w.pos, Vector2.UP, c, 10, 230.0)
+				g.vfx.shake_screen(0.3)
 			Sfx.play("tentacle", -6.0, 1.2)
-			g.vfx.shake_screen(0.3)
 			warn_damage(w)
 		"ishar_line":
 			if _ishar_laser(e):
@@ -437,17 +441,19 @@ func _resolve(w: Dictionary) -> void:
 			if not _ishar_laser(e) and g.vfx.fx_sprite("fx_ishar_line_muzzle", w.pos + dv * 30.0, g.PX * 1.2, w.ang):
 				g.fx[g.fx.size() - 1]["enemy"] = true   # 每条线起点的棘鳍闪光（Codex fx_ishar_line_muzzle；缺图只有光束）
 			Sfx.enemy("spit", e.pos.distance_to(g.ppos))
-			g.vfx.shake_screen(0.25)
+			if not BossPose.skad(e):
+				g.vfx.shake_screen(0.25)
 			warn_damage(w)
 		"song_ring":
 			# 大群之歌（docs/95 §2.2 C）：以本体为心的扩散环进 g.shocks，带缺口（gaps）、扩散 ≤220px/s、真实伤害命中一次；缺口判定在 enemies.update 的冲击环循环
 			g.shocks.append({"pos": w.pos, "r": w.r, "maxr": float(w.get("maxr", 600.0)), "dmg": w.dmg, "hit": false, "boss": e.boss, "src_type": e.type,
 				"spd": float(w.get("spd", 220.0)), "gaps": w.get("gaps", [w.get("gap_ang", INF)]), "gap_half": float(w.get("gap_half", 0.0)),
 				"true": w.get("true", false), "col": c, "owner": e})
-			g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
-			g.vfx.sparks(w.pos, Vector2.UP, Color(0.6, 1.4, 1.5), 12, 240.0)
+			if not BossPose.skad(e):
+				g.fx.append({"kind": "ring", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c, "enemy": true})
+				g.vfx.sparks(w.pos, Vector2.UP, Color(0.6, 1.4, 1.5), 12, 240.0)
+				g.vfx.shake_screen(0.3)
 			Sfx.play("tentacle", -6.0, 0.8)
-			g.vfx.shake_screen(0.3)
 		"spin_ring":
 			# 长枪回旋（docs/95 §4.2 D）：静止缺口环一次性判定——主控在 r 内且不在缺口弧里才中（hits_leader 的 circle 分支排除缺口）；
 			# 环刀光按环切 8 段排布，缺口段不画
@@ -595,7 +601,8 @@ func _resolve(w: Dictionary) -> void:
 			e.dash_dir = dv
 			e.dash_t = 0.45
 			BossPose.old(e, 0.45)
-			g.vfx.sparks(e.pos, -dv, Color(0.9, 0.9, 1.0), 10, 200.0)
+			if not BossPose.skad(e):
+				g.vfx.sparks(e.pos, -dv, Color(0.9, 0.9, 1.0), 10, 200.0)
 			Sfx.play("swing", -4.0, 0.5)
 		"stab":
 			e.kb = dv * w.get("spd", 800.0)
@@ -632,6 +639,10 @@ func _resolve(w: Dictionary) -> void:
 					e.burn_dps = float(w.burn)
 					e.burn_acc = 0.0
 		"bite":
+			if BossPose.skad(e):   # 几排金棘跟着爪子扫过来（ishar_canon._claw）
+				Sfx.play("swing", -6.0, 0.9)
+				warn_damage(w)
+				return
 			g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.25, "max": 0.25, "col": c})
 			if w.get("mirror", false) and g.vfx.fx_sprite("fx_ishar_maw_red", w.pos + dv * w.r * 0.5, g.PX * 1.2, w.ang):
 				g.fx[g.fx.size() - 1]["enemy"] = true   # 伊莎玛拉濒死强化第 2 段的红色牙光（Codex fx_ishar_maw_red）

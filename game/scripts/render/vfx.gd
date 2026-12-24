@@ -1102,6 +1102,23 @@ func spr_rot(name: String, frame: int, pos: Vector2, ang: float, scale := Game.P
 	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## 同 spr_rot（不转），整张往下沉、水面以下的切掉：k = 0 完整 … 1 沉没；水面 = 锚点往下 low 个美术像素，按美术像素一格一格走
+func spr_sunk(name: String, frame: int, pos: Vector2, scale: float, col: Color, anchor_px: Vector2, flip: bool, k: float, low: float) -> void:
+	var tx: Texture2D = g.tex.get(name)
+	if tx == null or k >= 1.0:
+		return
+	var frames: int = Game.V6_FRAMES.get(name, [1, 0.0])[0]
+	var fw: int = tx.get_width() / frames
+	var fh: int = tx.get_height()
+	var den: float = float(A.hires_of(tx))
+	fh = mini(fh, int(anchor_px.y + low * den))
+	var cut: float = floorf(float(fh) * k / den) * den
+	scale = int_scale(scale) / den
+	g.wcv.draw_set_transform(pos + g.draw_off, 0.0, Vector2(-scale if flip else scale, scale))
+	g.wcv.draw_texture_rect_region(tx, Rect2(-anchor_px + Vector2(0, cut), Vector2(fw, fh - cut)), Rect2(fw * (frame % frames), 0, fw, fh - cut), FD.capc(col))
+	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## 一次性帧动画特效（命中 / 爆炸）；素材不存在时返回 false，调用方回退到程序特效
 ## 播放一条帧条特效：flip 镜像；bottom=true 时 pos 为脚底（帧条底部对齐）
 ## 普通敌人击杀溶解染成淡紫（docs/48 P1：击杀溶解、经验结晶、敌人描边都是青色，后期连成一片）：

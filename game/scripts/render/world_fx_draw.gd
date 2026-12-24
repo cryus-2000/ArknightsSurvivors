@@ -13,6 +13,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const AdvFx = preload("res://scripts/render/adv_fx.gd")
 const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环 / 爆点（协调人 12-06：旧细环 / 半透明盘统一改）
 const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247，render/late_read）
+const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
 const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
@@ -573,8 +574,15 @@ static func _draw_fx(wv: W) -> void:
 				var fr := mini(int(el * float(f.get("fps", spec[1]))), spec[0] - 1)   # fps：加快过的死亡帧条（vfx.death_shatter）
 				var scol: Color = f.get("col", Color.WHITE)
 				scol.a *= fdim
+				if f.has("body"):
+					var am: Color = Look.actor_mod(g, f.pos) * Look.enemy_k()
+					scol = Color(scol.r * am.r, scol.g * am.g, scol.b * am.b, scol.a)
 				if wv.lead_lv > 0 and f.get("lead", false):
 					scol = wv.lead_col(scol)   # 队长放的帧条特效：提亮 / 暖色（docs/139 §11）
+				if f.has("sink"):   # 倒下的身子躺一下再往下沉：[几秒开始沉, 沉几秒, 水面在脚底锚点下面几个美术像素]（themes/deep_sea/mech/ishar_canon.gd）
+					var sk: float = clampf((el - float(f.sink[0])) / float(f.sink[1]), 0.0, 1.0)
+					g.vfx.spr_sunk(f.name, fr, f.pos, f.scale, scol, f.get("anchor", Vector2(-1, -1)), f.get("flip", false), sk * sk * (3.0 - 2.0 * sk), float(f.sink[2]))
+					continue
 				if g.optical != null and g.optical.grains != null and g.optical.grains.body_frame(f, fr, int(spec[0])):
 					continue   # 形状颗粒化（fx_grains.GRAIN_BODY，docs/138 §13）：这一帧由颗粒拼出形状
 				if f.has("grow") and LateRead.on("v5"):   # docs/247 V5：干员主形按精英化 / 节点放大后再取整，精一起加厚 1 格

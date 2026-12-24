@@ -3970,5 +3970,379 @@
   ],
   "loop": false,
   "duration": 1.3
+ },
+ "e_skad": {
+  "frames": 10,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.24,
+   0.48,
+   0.72,
+   0.96,
+   1.2,
+   1.44,
+   1.68,
+   1.92,
+   2.16
+  ],
+  "loop": true,
+  "duration": 2.4
+ },
+ "e_skad_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1667,
+   0.3333,
+   0.5,
+   0.6666,
+   0.8333,
+   1.0,
+   1.1666
+  ],
+  "loop": true,
+  "duration": 1.3333
+ },
+ "e_skad_heal": {
+  "frames": 12,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.07,
+   0.14,
+   0.3,
+   0.46,
+   0.51,
+   0.56,
+   0.62,
+   0.78,
+   0.94,
+   1.04,
+   1.14
+  ],
+  "loop": false,
+  "duration": 1.24,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_skad_pray": {
+  "frames": 9,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.08,
+   0.18,
+   0.26,
+   0.38,
+   0.68,
+   0.98,
+   1.28,
+   1.4
+  ],
+  "loop": false,
+  "duration": 1.52,
+  "act": true,
+  "hold": [
+   4,
+   6
+  ]
+ },
+ "e_skad_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_skad_t": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.22,
+   0.44,
+   0.66,
+   0.88,
+   1.1,
+   1.32,
+   1.54
+  ],
+  "loop": true,
+  "duration": 1.76
+ },
+ "e_skad_t_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.17,
+   0.34,
+   0.51,
+   0.68,
+   0.85,
+   1.02,
+   1.19
+  ],
+  "loop": true,
+  "duration": 1.36
+ },
+ "e_skad_t_voice": {
+  "frames": 11,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.07,
+   0.15,
+   0.31,
+   0.47,
+   0.51,
+   0.56,
+   0.66,
+   0.8,
+   0.94,
+   1.04
+  ],
+  "loop": false,
+  "duration": 1.14,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   8
+  ]
+ },
+ "e_skad_t_rear": {
+  "frames": 11,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.13,
+   0.27,
+   0.41,
+   0.46,
+   0.51,
+   0.65,
+   0.81,
+   0.97,
+   1.07
+  ],
+  "loop": false,
+  "duration": 1.17,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   8
+  ]
+ },
+ "e_skad_t_slam": {
+  "frames": 11,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.07,
+   0.13,
+   0.29,
+   0.45,
+   0.49,
+   0.53,
+   0.69,
+   0.85,
+   0.95,
+   1.05
+  ],
+  "loop": false,
+  "duration": 1.15,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   7
+  ]
+ },
+ "e_skad_t_rush": {
+  "frames": 12,
+  "event_frames": [
+   4
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.14,
+   0.3,
+   0.46,
+   0.5,
+   0.56,
+   0.66,
+   0.76,
+   0.82,
+   0.96,
+   1.08
+  ],
+  "loop": false,
+  "duration": 1.18,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   7
+  ]
+ },
+ "e_skad_t_coil": {
+  "frames": 11,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.2,
+   0.34,
+   0.4,
+   0.48,
+   0.56,
+   0.63,
+   0.71,
+   0.79,
+   0.87
+  ],
+  "loop": false,
+  "duration": 0.97,
+  "act": true,
+  "wait": [
+   1,
+   2
+  ],
+  "hold": [
+   3,
+   8
+  ]
+ },
+ "e_skad_t_lie": {
+  "frames": 11,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.05,
+   0.1,
+   0.2,
+   0.5,
+   0.84,
+   1.14,
+   1.44,
+   1.54,
+   1.64,
+   1.74
+  ],
+  "loop": false,
+  "duration": 1.84,
+  "act": true,
+  "hold": [
+   3,
+   6
+  ]
+ },
+ "e_skad_t_born": {
+  "frames": 8,
+  "event_frames": [
+   4
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.07,
+   0.13,
+   0.18,
+   0.22,
+   0.27,
+   0.47,
+   0.59
+  ],
+  "loop": false,
+  "duration": 0.71,
+  "act": true,
+  "hold": [
+   5,
+   5
+  ]
+ },
+ "e_skad_t_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_skad_t_death": {
+  "frames": 11,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.12,
+   0.24,
+   0.36,
+   0.48,
+   0.6,
+   0.72,
+   0.84,
+   0.96,
+   1.08,
+   1.2
+  ],
+  "loop": false,
+  "duration": 1.32
  }
 }

@@ -144,8 +144,8 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			if not vr.has_point(p):
 				continue
 			var nm: String = str(f.get("name", ""))
-			if nm == "" or nm == "fx_death_dissolve" or g.tex.get(nm) == null:
-				continue
+			if nm == "" or nm == "fx_death_dissolve" or g.tex.get(nm) == null or f.has("body"):
+				continue   # body：倒下的 Boss 本身不发光，不然身下垫着一块平涂的大圆光斑
 			var life: float = clampf(float(f.life) / maxf(0.001, float(f.max)), 0.0, 1.0)
 			if not _fxsz.has(nm):
 				_fxsz[nm] = g.tex[nm].get_height() / A.hires_of(g.tex[nm])

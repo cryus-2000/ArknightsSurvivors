@@ -1,4 +1,4 @@
-extends "res://scripts/render/canon/canon_moves.gd"
+extends "res://scripts/render/canon/canon_sea.gd"
 ## 最后的骑士的画面（照原作改，docs/448 §17）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作里他是徒步的银盔骑士，骑枪冲向波涛、跟巨浪搏斗；谁伤他谁受寒；倒下重生后才召来马身鱼尾的罗辛南特（PRTS、萌娘百科引《愚人号》）。
 ## 所以全场只有四样料：海水掀起来那一刻冻住的浪、他手里那支银枪、碎冰碎霜、罗辛南特的蓝紫鱼尾。
@@ -25,12 +25,8 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"mist": [0, 146, 72, 46, 6],
 }
 const FOOT := {"wave": Vector2(22, 51), "stone": Vector2(20, 53), "spike": Vector2(14, 42), "swell": Vector2(30, 25), "spray": Vector2(29, 49), "mist": Vector2(36, 40), "flame": Vector2(17, 42)}
-const BACK := 14.0        # 浪头那格的中线离判定中线多远（世界像素，往后）
 const LANCE := 172.0      # 银枪多长
 
-const HARM := Color8(158, 34, 38)         # 伤人的边：暗红起，越近越冷白（几只 Boss 同一套）
-const COLD := Color8(232, 242, 250)
-const GOLD := Color(1.5, 1.2, 0.45)       # 金 = 对玩家有利
 const SEA := [Color8(246, 253, 255), Color8(208, 234, 244), Color8(146, 198, 218), Color8(86, 152, 182), Color8(48, 104, 136), Color8(28, 70, 98), Color8(15, 42, 62)]
 const VIO := [Color8(214, 216, 255), Color8(152, 158, 255), Color8(90, 98, 216), Color8(57, 66, 158), Color8(32, 36, 96)]
 const BITS := [Color8(246, 253, 255), Color8(208, 234, 244), Color8(146, 198, 218), Color8(48, 104, 136)]   # 崩起来的碎冰
@@ -39,8 +35,6 @@ const DARK := [Color8(8, 22, 34), Color8(28, 70, 98), Color8(146, 198, 218)]    
 const GLARE := Color(0.5, 0.95, 1.25)     # 打中时照在地上的冷光
 
 var crests: Array = []     # 立着的浪 / 冰棱 {c: 格子, i, p, f: 翻不翻, t0, stay, sd, h: 跟着哪条判定（没了就碎）}
-var sprays: Array = []     # 炸起来的水 [点, 几时, 翻不翻]
-var swells: Array = []     # 水面翻涌 {p, t0, dur, f}
 var rimes: Array = []      # 贴地的霜花 [点, 哪种, 几时, 几秒, 翻不翻]
 var flights: Array = []    # 飞着的银枪 {a: 起点, b: 落点, t0, dur, up: 抛多高, stick: 扎住几秒, ang}
 var rushes := {}           # 哪一只 → {t0, last: 上次起浪的点, n}
@@ -56,7 +50,6 @@ var circ: Array = []       # 绕着他转的那圈浪里，压在他身前的几
 var rising: Array = []     # 从浪里爬上来的小怪 [谁, 几时]
 var hit_t := -9.0
 var kick_id := -1
-var _sd := 0
 
 
 func _init(game) -> void:
@@ -108,6 +101,7 @@ static func _kind(t: Dictionary) -> String:
 ## ---- 三层：ground 地面，mid 单位下面，front 单位上面。es = 在场的骑士
 func ground(w, es: Array, now: float) -> void:
 	begin(PATH)
+	fore.clear()
 	vr = w.view_rect(0.0)
 	own = feet(es[0]) if not es.is_empty() else Vector2.INF
 	for t in g.warns:
@@ -153,7 +147,7 @@ func ground(w, es: Array, now: float) -> void:
 
 func mid(w, es: Array, now: float) -> void:
 	w.tb_flush()
-	fore.clear()
+	# 前面压着队长的那些在 ground 开头清过了
 	for e in es:
 		_aura(e, now)
 	stars_draw(w, now, DARK)
@@ -252,19 +246,6 @@ func _crests(now: float) -> void:
 		stand(q.c, q.i, p, ft, lit(p), q.f, roundf((ft.y + 2.0) * (1.0 - ease_out(u / 0.1))))
 
 
-func spray(p: Vector2, now: float) -> void:
-	_sd += 1
-	sprays.append([p, now, _sd % 2 == 0])
-
-
-func _sprays(now: float) -> void:
-	sprays = sprays.filter(func(q): return now - float(q[1]) < 0.3)
-	for q in sprays:
-		var u: float = now - float(q[1])
-		if u >= 0.0:
-			stand("spray", mini(3, int(u / 0.07)), q[0], FOOT.spray, lit(q[0]), q[2])
-
-
 ## 海雾：聚 → 满 → 撕开 → 剩几缕
 func mist(p: Vector2, now: float, dur := 0.7, v := Vector2.ZERO) -> void:
 	_sd += 1
@@ -282,29 +263,6 @@ func _mists(now: float) -> void:
 		stand("mist", clampi(int(u * 6.4), 0, 5), p, FOOT.mist, Color(lit(p), [0.45, 0.62, 0.72, 0.66, 0.55, 0.4][clampi(int(u * 6.4), 0, 5)]), q[4])
 
 
-## 水面翻涌 dur 秒，越顶越高；之后的事（浪、人、碎石）自己接上
-func swell(p: Vector2, now: float, dur: float) -> void:
-	_sd += 1
-	swells.append({"p": p, "t0": now, "dur": dur, "f": _sd % 2 == 0})
-
-
-func _swells(now: float) -> void:
-	swells = swells.filter(func(q): return now - float(q.t0) < float(q.dur))
-	for q in swells:
-		if now < float(q.t0):
-			continue
-		_churn(q.p, clampf((now - float(q.t0)) / float(q.dur), 0.0, 1.0), now, q.f)
-
-
-func _churn(p: Vector2, k: float, now: float, fl: bool, bright := 1.0) -> void:
-	if not seen(p, 80.0):
-		return
-	var i: int = clampi(int(k * 4.0), 0, 3)
-	if i > 0 and int(now * 11.0) % 3 == 0:   # 一涌一涌地往上顶
-		i -= 1
-	stand("swell", i, p, FOOT.swell, Color(lit(p), bright), fl, roundf(12.0 * (1.0 - clampf(k * 6.0, 0.0, 1.0))))
-
-
 func _rimes(now: float) -> void:
 	rimes = rimes.filter(func(q): return now - float(q[2]) < float(q[3]))
 	for q in rimes:
@@ -313,41 +271,6 @@ func _rimes(now: float) -> void:
 			continue
 		var al: float = ceilf(clampf(minf(u / 0.12, (float(q[3]) - u) / 0.35), 0.0, 1.0) * 4.0) / 4.0
 		mid_at("frost", q[1], q[0], Color(lit(q[0]), al * 0.8), q[4])
-
-
-## 一整道往前推的冻浪。pts 从左到右（面朝推的方向时，从右手到左手），fw = 每一点往哪边推；两头收细
-func _front(pts: PackedVector2Array, f: int, hw := 32.0, ends := true) -> void:
-	var L := 0.0
-	for i in pts.size() - 1:
-		L += pts[i].distance_to(pts[i + 1])
-	if L < 24.0:
-		return
-	var n: int = maxi(2, roundi(L / 40.0))
-	var o := PackedVector2Array()
-	var at := 0
-	var run := 0.0
-	for i in n + 1:   # 等距取点：八段正好铺满一格贴图
-		var want: float = L * float(i) / float(n)
-		while at < pts.size() - 2 and run + pts[at].distance_to(pts[at + 1]) < want:
-			run += pts[at].distance_to(pts[at + 1])
-			at += 1
-		var sg: float = maxf(0.001, pts[at].distance_to(pts[at + 1]))
-		o.append(pts[at].lerp(pts[at + 1], clampf((want - run) / sg, 0.0, 1.0)))
-	for s in range(0, n, 8):
-		var q := PackedVector2Array()
-		var us := PackedFloat32Array()
-		var hs := PackedFloat32Array()
-		var ex: int = mini(8, n - s)
-		for z in ex + 1:
-			var i: int = s + z
-			var i0: int = maxi(0, i - 1)
-			var i1: int = mini(n, i + 1)
-			q.append(o[i] + (o[i1] - o[i0]).normalized().orthogonal() * BACK * hw / 32.0)
-			us.append(float(z) / 8.0)
-			hs.append(clampf(minf(float(i), float(n - i)) / 2.2 + 0.18, 0.0, 1.0) if ends else 1.0)
-		var fr: int = (f + s / 8) % 4
-		strip(q, us, "crest", fr, hw, Color(0.0, 0.03, 0.06, 0.34), Vector2(0, 12), false, hs)
-		strip(q, us, "crest", fr, hw, Color.WHITE, Vector2.ZERO, true, hs)
 
 
 ## 浪头上再立几道卷起来的浪：离得有远有近、有大有小，往推的方向卷
@@ -370,54 +293,6 @@ func _riders(pts: PackedVector2Array, fw: Callable, gap: float, now: float, sd: 
 	for c in q:
 		if seen(c[0], 100.0):
 			stand("wave", c[1], c[0] + Vector2(0, PX * float((int(now * 9.0) + int(c[3])) % 2)), FOOT.wave, lit(c[0]), c[2])
-
-
-## 枪尖前面劈开的水：两道冻浪从尖上往后撇开，就是冲锋前头那个三角
-func _prow(w, tip: Vector2, a: float, s: float, now: float) -> void:
-	var d := Vector2.from_angle(a)
-	var nv := d.orthogonal()
-	var fr: int = int(now * 14.0)
-	for q in [1.0, -1.0]:
-		var p := PackedVector2Array()
-		var us := PackedFloat32Array()
-		var hs := PackedFloat32Array()
-		for z in 8:
-			var f: float = float(z) / 7.0
-			p.append(tip - d * (150.0 * s * f) + nv * q * 74.0 * s * pow(f, 0.72))
-			us.append(0.1 + 0.5 * f * s)
-			hs.append(clampf(0.2 + 1.7 * f, 0.0, 1.0) * clampf((1.0 - f) * 3.2 + 0.25, 0.0, 1.0))
-		if q < 0.0:
-			p.reverse()
-			us.reverse()
-			hs.reverse()
-		strip(p, us, "crest", fr % 4, 27.0 * s, Color(0.0, 0.03, 0.06, 0.32), Vector2(0, 12), false, hs)
-		strip(p, us, "crest", fr % 4, 27.0 * s, Color.WHITE, Vector2.ZERO, true, hs)
-	w.tb_flush()
-
-
-## 尖上那一道亮口子：压在最上面
-func _tipglint(w, tip: Vector2, a: float, s: float, now: float) -> void:
-	var d := Vector2.from_angle(a)
-	var nv := d.orthogonal()
-	var j: float = 1.0 + 0.16 * float(int(now * 30.0) % 2)
-	for q in [1.0, -1.0]:
-		var b: Vector2 = tip - d * 96.0 * s * j + nv * q * 50.0 * s
-		w.tb_quad(tip + d * 10.0 * s, tip - d * 30.0 * s + nv * q * 23.0 * s, b, tip - d * 34.0 * s + nv * q * 15.0 * s, Color(0.55, 0.86, 1.0, 0.55))
-		w.tb_quad(tip + d * 10.0 * s, tip - d * 24.0 * s + nv * q * 17.0 * s, tip.lerp(b, 0.72), tip - d * 26.0 * s + nv * q * 12.0 * s, Color(1.2, 1.25, 1.3))
-
-
-## 后头拖的几道水光：长短、粗细都不一样
-func _streaks(w, p: Vector2, a: float, L: float, wid: float, now: float, sd: int, n := 6) -> void:
-	var d := Vector2.from_angle(a)
-	var nv := d.orthogonal()
-	for i in n:
-		var h: int = h2(sd + int(now * 16.0), i)
-		var o: float = (float(i) + 0.5) / float(n) * 2.0 - 1.0
-		var q0: Vector2 = p + nv * (o * wid + float(h % 9) - 4.0) - d * float(h / 9 % 30)
-		var ln: float = L * (0.35 + float(h / 270 % 65) / 100.0)
-		var t: float = 1.0 + float(h / 40 % 3)
-		w.tb_quad(q0 + nv * t, q0 - nv * t, q0 - d * ln * 0.6 - nv * t * 0.7, q0 - d * ln * 0.6 + nv * t * 0.7, Color([SEA[1], SEA[2], SEA[0]][h % 3], 0.75))
-		w.tb_quad(q0 - d * ln * 0.6 + nv * t * 0.7, q0 - d * ln * 0.6 - nv * t * 0.7, q0 - d * ln, q0 - d * ln, Color([SEA[1], SEA[2], SEA[0]][h % 3], 0.4))
 
 
 ## 一支平飞的银枪：tip = 枪尖，icy = 裹着霜
@@ -450,69 +325,6 @@ func _warns(w, now: float) -> void:
 	w.tb_flush()
 
 
-## 往前赶的箭头：越近越快
-func _arrows(w, p: Vector2, a: float, L: float, s: float, k: float) -> void:
-	for i in 3:
-		var f: float = fmod(k * k * 1.4 + k * 0.6 + float(i) / 3.0, 1.0)
-		_chevron(w, p + Vector2.from_angle(a) * (L * (0.1 + 0.78 * f)), a, s * 0.8, Color(COLD, 0.6 * minf(1.0, minf(f, 1.0 - f) * 6.0)))
-
-
-var _pc := {}   # 预警编号 → [位置, 方向, 长, 那条线, 半宽, 三层左边, 三层右边]
-var CREEP := Color(SEA[5], 0.75)
-
-
-## 霜先沿着路爬过去：一道不直的白线，两边岔出短枝
-func _creep(w, p: Vector2, a: float, L: float, k: float, sd: int, hw: float) -> void:
-	var f: float = ease_out(k * 1.08)
-	hw = roundf(hw)
-	var had = _pc.get(sd)
-	if had == null or had[0] != p or had[1] != a or had[2] != L:
-		if _pc.size() > 40:
-			_pc.clear()
-		had = [p, a, L, _path(p, a, L, sd), -1.0, [], []]
-		_pc[sd] = had
-	var q: PackedVector2Array = had[3]
-	if had[4] != hw:   # 三层的两条边整条算好；每帧只截出爬到的那一段、把梢头收尖
-		had[4] = hw
-		had[5] = []
-		had[6] = []
-		for lay in [1.0, 0.62, 0.26]:
-			var ea := PackedVector2Array()
-			var eb := PackedVector2Array()
-			for z in q.size():
-				var ev: Vector2 = (q[mini(z + 1, q.size() - 1)] - q[maxi(z - 1, 0)]).normalized().orthogonal() * hw * minf(1.0, float(z) / 3.0 + 0.1) * lay
-				ea.append(q[z] + ev * (0.62 + float(h2(sd, z) % 50) / 100.0))
-				eb.append(q[z] - ev * (0.62 + float(h2(sd + 9, z) % 50) / 100.0))
-			had[5].append(ea)
-			had[6].append(eb)
-	var m: float = f * float(q.size() - 1)
-	var mi: int = int(m)
-	if mi >= 1:
-		var tip: Vector2 = q[mi].lerp(q[mini(mi + 1, q.size() - 1)], m - float(mi))
-		for l in 3 if hw > 3.0 else [0, 2]:   # 细的岔枝少叠一层
-			var ea: PackedVector2Array = (had[5][l] as PackedVector2Array).slice(0, mi + 1)
-			var eb: PackedVector2Array = (had[6][l] as PackedVector2Array).slice(0, mi + 1)
-			for z in range(maxi(1, mi - 1), mi + 1):
-				var kk: float = minf(1.0, (m - float(z)) / 3.0 + 0.1)
-				ea[z] = q[z].lerp(ea[z], kk)
-				eb[z] = q[z].lerp(eb[z], kk)
-			ea.append(tip)
-			eb.append(tip)
-			w.tb_band(ea, eb, [CREEP, SEA[3], SEA[0]][l])
-	var nv := Vector2.from_angle(a).orthogonal()
-	for i in int(L / 46.0):
-		var h: int = h2(sd, i + 60)
-		var x: float = (float(i) + 0.3 + float(h % 50) / 100.0) * 46.0
-		var g1: float = clampf((f * L - x) / 60.0, 0.0, 1.0)
-		if g1 <= 0.0:
-			continue
-		var c: Vector2 = q[mini(int(x / L * float(q.size() - 1)), q.size() - 1)]
-		var dv: Vector2 = (nv * (1.0 if h % 2 else -1.0) + Vector2.from_angle(a) * 0.8).normalized() * (hw * 1.5 + float(h / 50 % 9)) * g1
-		w.tb_quad(c - Vector2(0, 1), c + dv, c + dv * 0.9 + Vector2(0, 2), c + Vector2(0, 2), Color(SEA[1], 0.9))
-
-
-func _fill(k: float) -> Color:
-	return Color(0.015, 0.05, 0.085, 0.2 + 0.24 * k)
 
 
 func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> void:
@@ -646,26 +458,6 @@ func _row(p: Vector2, a: float, L: float, gap: float, off: float, t0: float, run
 		var f: float = (float(i) + 0.35 + float(h % 40) / 100.0) / float(n)
 		var s: float = 1.0 if i % 2 else -1.0
 		surge(p + d * L * f + nv * s * off * (0.5 + float(h / 40 % 60) / 100.0) + Vector2(0, 5), d + nv * s * 0.6, big if h / 100 % 3 else maxi(0, big - 1), t0 + run * f, stay + 0.12 * f)
-
-
-func _ring_w(w, p: Vector2, r: float, k: float, sd: int) -> void:
-	var d: PackedVector2Array = disc(p, r, sd)
-	fan_fill(w, p, d, _fill(k))
-	rim(w, d, k, HARM, COLD)
-
-
-## 水打着旋往中间收：每一缕长短、快慢、粗细都不同
-func _draw_in(w, c: Vector2, r: float, k: float, sd: int, hi: Color = SEA[1], lo: Color = SEA[4]) -> void:
-	for i in 9:
-		var h: int = h2(sd, i)
-		var f: float = fmod(k * (1.5 + float(h % 50) / 60.0) + float(h / 50 % 97) / 97.0, 1.0)
-		var a0: float = TAU * float(i) * 0.382 + float(h % 30) / 40.0
-		var q := PackedVector2Array()
-		for z in 6:
-			var x: float = clampf(f + float(z) * 0.07 - 0.2, 0.0, 1.0)
-			q.append(gp(c, lerpf(r * 0.96, r * 0.14, x), a0 + 1.7 * x))
-		var al: float = minf(1.0, minf(f, 1.0 - f) * 7.0) * (0.4 + 0.6 * k)
-		rag(w, q, 0.0, 1.0, 4.0 + float(h % 6), h, [[1.0, Color(lo, 0.85 * al)], [0.45, Color(hi, al)]])
 
 
 ## 冻海的一瓣：里圈到场边，边连着不断；霜缝从里往外长

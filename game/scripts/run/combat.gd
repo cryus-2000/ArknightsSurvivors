@@ -1311,7 +1311,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 		pass
 	elif e.get("tex_death", false) and g.V6_FRAMES.has(e.tex + "_death"):
 		var dtx: Texture2D = g.tex[e.tex + "_death"]
-		var foot: Vector2 = e.pos + Vector2(0, e.r * 0.8 + 3.0 * g.PX)
+		var foot: Vector2 = e.pos + Vector2(0, (31.0 if e.type == "ishar" else e.r) * 0.8 + 3.0 * g.PX)   # 伊莎玛拉变身后判定变大、脚底锚点不变（同 world._draw_enemy_full）
 		var dsc: float = g.PX * float(e.get("sc", 1.0))   # 怪物体型（spawner.escale）放大过的按同一倍数画
 		var death_name: String = e.tex + "_death"
 		if not A.enemy_pixel_spec(death_name).is_empty():
@@ -1321,6 +1321,8 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 			var origin: Vector2 = foot if g.foot_anchor.has(e.tex) else e.pos
 			dsc = D.enemy_scale(e, g.t, g.PX) * A.enemy_pixel_scale(death_name)
 			if g.vfx.fx_sprite(death_name, origin, dsc, 0.0, e.fx < 0.0, false, Color.WHITE, false, anchor * size):
+				if e.boss:
+					g.fx[-1]["body"] = true   # Boss 倒下的身子照活着时那样受灯火照，不会一倒就突然变亮
 				if lean:
 					shattered = g.vfx.death_shatter(e, death_name, origin, dsc, anchor)
 				if e.has("vis_down"):   # 接潮假死中真正倒下（boss_ai）：已经播过的那段跳过，至少留 0.3 秒躺着的画面

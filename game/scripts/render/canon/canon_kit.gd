@@ -20,6 +20,7 @@ var hit                    # 命中质感（canon_hit.gd）：照地光、爆亮
 var stars: Array = []      # 砸出来的放射裂痕 [中心, 几时, 种子, 多长, 留几秒]
 var waves: Array = []      # 往外推的一圈浪 {p, a, half, r0, r1, t0, dur, sd}
 var hot: Array = []        # 裂缝刚裂开时的热色 [亮, 中, 暗]：一档一档冷下去；空 = 直接变深缝
+var boomy := true          # 整圈的浪头一炸就是一团尖、浪头上一排土尖；水的（伊莎玛拉）关掉，改成零零星星甩出去的水珠
 var kick := {}             # 本体后坐 {d: 往哪边, t0}
 var own := Vector2.INF     # 它脚下在哪：站在它身后的东西不压它
 
@@ -139,7 +140,75 @@ func strip(p: PackedVector2Array, us: PackedFloat32Array, cell: String, kind: in
 		if i < n - 1:
 			for q in [0, 1, 2, 1, 3, 2]:
 				idx.append(i * 2 + q)
+	if not _bat.is_empty():
+		_bat_add(pts, uvs, cols, idx)
+		return
 	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+## 几条贴图带子攒成一次提交：bat_open() 之后的 strip / ribbon 都先攒着，bat_shut() 拿走整包，bat_draw 画（同一包可以连着画好几帧）
+var _bat: Array = []
+
+func bat_open() -> void:
+	_bat = [PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+
+
+func bat_shut() -> Array:
+	var b: Array = _bat
+	_bat = []
+	return b
+
+
+func bat_draw(b: Array) -> void:
+	if not (b[3] as PackedInt32Array).is_empty():
+		RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), b[3], b[0], b[2], b[1], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+func _bat_add(pts: PackedVector2Array, uvs: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
+	var at: int = (_bat[0] as PackedVector2Array).size()
+	_bat[0].append_array(pts)
+	_bat[1].append_array(uvs)
+	_bat[2].append_array(cols)
+	for i in idx:
+		_bat[3].append(at + i)
+
+
+## 直的一条带子（只有两头），攒进 bat：u1 = 右头取到贴图的哪里
+func ribbon(a: Vector2, b: Vector2, u1: float, cell: String, kind: int, hw: float, col: Color) -> void:
+	var c: Array = cells[cell]
+	var sz := Vector2(tx.get_size())
+	var d: Vector2 = (b - a).normalized().orthogonal() * hw
+	var x0: float = (float(c[0] + c[2] * kind) + 0.5) / sz.x
+	var x1: float = x0 + (float(c[2]) - 1.0) * u1 / sz.x
+	var v0: float = float(c[1]) / sz.y
+	var v1: float = float(c[1] + c[3]) / sz.y
+	var at: int = (_bat[0] as PackedVector2Array).size()
+	_bat[0].append_array([a + d, a - d, b + d, b - d])
+	_bat[1].append_array([Vector2(x0, v1), Vector2(x0, v0), Vector2(x1, v1), Vector2(x1, v0)])
+	_bat[2].append_array([col, col, col, col])
+	_bat[3].append_array([at, at + 1, at + 2, at + 1, at + 3, at + 2])
+
+
+## 慢慢动的一大片（水面、潮边）不用每帧重算：beat 变了才重新算一遍，其余帧把上次算好的三角形和贴图带子原样再交一次。
+## fn 里只往批里画，不许自己 tb_flush。贴图带子压在三角形上面
+var _held := {}
+
+func held(w, key, beat: int, fn: Callable) -> void:
+	var c = _held.get(key)
+	if c == null or int(c[0]) != beat:
+		var m: int = w.tb_mark()
+		bat_open()
+		fn.call()
+		var b: Array = bat_shut()
+		_held[key] = [beat, w.tb_cut(m), w.tb_cut_cols(m), b]
+		if not (b[3] as PackedInt32Array).is_empty():
+			w.tb_flush()
+			bat_draw(b)
+		return
+	w.tb_raw(c[1], c[2])
+	if not (c[3][3] as PackedInt32Array).is_empty():
+		w.tb_flush()
+		bat_draw(c[3])
 
 
 ## ---- 边和底
@@ -368,11 +437,13 @@ func _waves(w, now: float) -> void:
 	waves = waves.filter(func(q): return now - float(q.t0) < float(q.dur))
 	for q in waves:
 		var u: float = now - float(q.t0)
+		if u < 0.0:
+			continue
 		var k: float = u / float(q.dur)
 		var al: float = 1.0 - k * k * k
 		var pal: Array = wave_pal(q)
 		var full: bool = float(q.half) > 3.0
-		if full and not q.has("bm"):   # 只有砸地的整圈才炸；横扫的扇面有自己的弧光
+		if full and (boomy or q.get("boom", false)) and not q.has("bm"):   # 只有砸地的整圈才炸；横扫的扇面有自己的弧光
 			q["bm"] = true
 			hit.boom(q.p, float(q.r1), float(q.t0), int(q.sd), [pal[0], pal[2], pal[3]])
 		var at := func(r: float, f: float) -> Vector2:
@@ -406,6 +477,12 @@ func _waves(w, now: float) -> void:
 				var hz: int = h2(h + int(now * 30.0), z)
 				var c: Vector2 = at.call(r, lerpf(f0, f1, (float(z) + 0.5) / float(n * 2)))
 				var o: Vector2 = (c - (q.p as Vector2)).normalized()
+				if not boomy:
+					if hz % 5 < 2:
+						var s2: float = PX * float(1 + hz / 5 % 2)
+						var c2: Vector2 = snap(c + o * (4.0 + float(hz / 10 % 24)) * al + Vector2(0, -float(hz / 240 % 10)))
+						w.tb_quad(c2, c2 + Vector2(s2, 0), c2 + Vector2(s2, s2), c2 + Vector2(0, s2), Color(hi, al))
+					continue
 				var wd: Vector2 = o.orthogonal() * (4.0 + float(hz % 4))
 				w.tb_quad(c + wd, c + o * (8.0 + float(hz % 18)) * al, c - wd, c - o * 4.0, Color(hi, al))
 			rag(w, arc, 0.0, 1.0, 12.0 * (0.5 + 0.5 * al), h, [[1.0, Color(pal[4], 0.9 * al)], [0.6, Color(hi, al)]])

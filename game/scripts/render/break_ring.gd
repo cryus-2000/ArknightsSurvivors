@@ -6,7 +6,7 @@ extends RefCounted
 
 
 const GOLD := Color(1.0, 0.85, 0.45)
-const WIDE := {"e_donq_ride": 2.6}   # 身子比判定宽得多的：圈的半径 ÷ 判定半径（缺省 1.6）
+const WIDE := {"e_donq_ride": 2.6, "e_skad_t": 2.5}   # 身子比判定宽得多的：圈的半径 ÷ 判定半径（缺省 1.6）
 
 
 static func draw(g, ground := false) -> void:

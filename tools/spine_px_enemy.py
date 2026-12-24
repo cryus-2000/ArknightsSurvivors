@@ -107,6 +107,8 @@ def blade_look(eye, eye2, hue, lamp):
 
 
 # 最后的骑士（12-25，docs/448 §17）：银甲、蓝紫的鬃毛和鱼尾，颜色全取自原作贴图
+# 伊莎玛拉（12-25，docs/448 §18）：白鳞、金棘、嘴里的青光；人形的白发红眼、金冠、青绿披带。颜色全取自原作贴图
+SKAD_LOOK = {"colors": 112, "outline": None, "own_outline": 0.42, "lift": 0.86, "keep": ["#1ff0ff", "#0fb4cc", "#ffe98a", "#d9a93c", "#fbf8ee", "#b8141e", "#12b6ae"]}
 DONQ_LOOK = {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.74, "keep": ["#eef3ff", "#b9c4dc", "#5a62d8", "#39429e"],
              "detail": [{"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 11, "c": "#d3dbee", "over": True}, {"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 7, "c": "#eef3ff", "over": True},   # 枪尖：贴图里这块转了半圈，尖在左上角
                         {"r": "F_Weapon", "pick": ("lum", .6, 1.0), "box": (60, 10, 230, 86), "grow": 2, "c": "#eef3ff"}, {"r": "F_Weapon", "pick": ("lum", .4, .6), "box": (60, 10, 230, 86), "grow": 1, "c": "#b9c4dc"}]}
@@ -195,6 +197,9 @@ ENEMIES = {
     # 只从 spine_px_pose.py 出条（POSES 里连待机、走路一起列），out = 写到哪、用什么键、登记到哪个主题
     "donq": {"src": "sea_knight", "name": "最后的骑士（徒步）", "tier": "boss", "scale": 0.262, "canvas": 512, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq", "deep_sea"]},
     "donq_ride": {"src": "sea_knight", "name": "最后的骑士（骑马）", "tier": "boss", "scale": 0.262, "canvas": 704, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq_ride", "deep_sea"]},
+    # 水月最终 Boss「伊莎玛拉，腐化之心」（12-25，docs/448 §18）：同一副骨骼两套动作——人形（Idle / Move / Attack / Skill）和变身以后（*_02）；Start = 变身
+    "skad": {"src": "sea_ishar", "name": "伊莎玛拉（人形）", "tier": "boss", "scale": 0.262, "canvas": 448, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad", "deep_sea"]},
+    "skad_t": {"src": "sea_ishar", "name": "伊莎玛拉（变身后）", "tier": "boss", "scale": 0.262, "canvas": 896, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad_t", "deep_sea"]},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,

@@ -130,7 +130,7 @@ func _ready() -> void:
 		check(not visual.blocked and is_same(visual.owner, source) and visual.col.b > visual.col.r, "neutral tear shows approach cue and only its owner")
 		g.ppos = Vector2.ZERO
 		visual = g.world.tear_zone_info(drop)
-		check(visual.blocked and visual.col.g > visual.col.r and visual.label == "泪滴已净化", "standing on tear switches to suppressed teal status")
+		check(visual.blocked and visual.col.g > visual.col.r and visual.label == ("" if str(source.tex) == "e_skad" else "泪滴已净化"), "standing on tear switches to suppressed teal status")
 		check(is_equal_approx(visual.r, 32.0) and is_equal_approx(visual.ground_scale, 1.0), "suppression ring matches circular gameplay radius")
 		source.phase = 2
 		check(g.world.tear_zone_info(drop).owner.is_empty(), "transformed owner receives no charge link")

@@ -23,6 +23,58 @@ func cards():
 	return _cards
 
 
+## ---- 照原作的身体（docs/448 §18）：人形 e_skad，变身后 e_skad_t；画面在 themes/deep_sea/mech/ishar_canon.gd。
+## 只改画面字段（tex、pose_q、skad_*），判定、时序、随机都不动。旋钮 boss/ishar_canon 0 = 旧造型
+static func canon(e: Dictionary) -> bool:
+	return str(e.get("tex", "")).begins_with("e_skad")
+
+
+## 换身体：开场按旋钮定用哪一套，变身时换成白鳞金棘的那一套
+func _body(e: Dictionary) -> void:
+	if not e.has("skad_body"):
+		e["skad_body"] = true
+		if Bal.v("boss/ishar_canon", 1.0) <= 0.0:
+			e.tex = "e_ishar"
+			for n in ["e_ishar", "e_ishar_t"]:
+				g._load_enemy_tex(n)
+		elif canon(e):
+			for n in ["e_skad", "e_skad_t"]:
+				if not g._enemy_loaded.has(n):
+					g._load_enemy_tex(n)
+			e["pose_warm"] = BossPose.strips("e_skad")   # 动作帧条先一张张读好，不在出招那一帧卡（两套都以 e_skad_ 开头）
+	if not canon(e):
+		return
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+	if e.phase == 2 and not e.get("tex_death", false):
+		e["tex_death"] = g.tex.get("e_skad_t_death") != null   # 出场时按人形那套判的（人形没有倒下的帧条），变身以后补上
+	if e.phase == 2 and e.tex != "e_skad_t":
+		e.tex = "e_skad_t"
+		e.erase("pose_q")
+		e.erase("struck")
+	# 破绽：头砸在地上起不来，快到点了再抬
+	var bt: float = float(e.get("break_t", 0.0))
+	if e.phase == 2 and bt > float(e.get("skad_brk", 0.0)) + 0.05 and not e.dead and not e.get("invuln", false):
+		pose(e, 0.25, "slam", {"hold": maxf(0.1, bt - 0.8), "fx": e.fx})
+	e["skad_brk"] = bt
+
+
+## 旧画法的圈和连线：新画面里不出（ishar_canon.gd 自己画）；d.flow = 一串光从 a 流到 b，新画面里换成光流
+func fx(e: Dictionary, d: Dictionary) -> void:
+	var flow: bool = d.get("flow", false)
+	d.erase("flow")
+	if not canon(e):
+		g.fx.append(d)
+	elif flow:
+		g.fx.append({"kind": "skad_link", "a": d.a, "b": d.b, "life": 0.8, "max": 0.8, "enemy": true})
+
+
+## 旧画法的飘字提示：新画面里不出（用户：屏幕上不弹提示）
+func say(e: Dictionary, p: Vector2, s: String, col: Color, size: int) -> void:
+	if not canon(e):
+		g.vfx.add_alert(p, s, col, size)
+
+
 func cards_on() -> bool:
 	return Bal.v("boss/ishar_combos", 1.0) > 0.0
 
@@ -30,7 +82,8 @@ func cards_on() -> bool:
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
 	# P1 治疗海嗣和充能由 IsharEncounter 负责；这里仅调度敌对海嗣形态。
-	if e.phase == 2 and _enraged(e) and not e.has("tint2"):
+	_body(e)
+	if e.phase == 2 and _enraged(e) and not e.has("tint2") and not canon(e):
 		_tint2(e, Color(1.18, 0.86, 0.9))   # 濒死强化：本体加红色着色（docs/95 §2.2 D）
 	if e.phase == 2 and g.t >= float(e.get("transform_until", 0.0)):
 		_web_step(e, dt)
@@ -109,14 +162,15 @@ func _ishar_phase2(e: Dictionary, dir: Vector2, dist: float, forced := -1) -> vo
 			var b: Vector2 = eyes[1].pos if eyes.size() >= 2 else g.ppos + dir.orthogonal() * 220.0
 			for k in 7:   # 10-25 加密：原 5 个、e.dmg × 0.6
 				var pos: Vector2 = g.combat.arena_clamp(a.lerp(b, (float(k) + 0.5) / 7.0), 60.0)
-				var w := _warn(e, "circle", 0.9 + 0.16 * k, {"pos": pos, "r": 48.0, "act": "ishar_strike", "true": true, "seq_no": k + 1,
+				var w := _warn(e, "circle", 0.9 + 0.16 * k, {"pos": pos, "r": 48.0, "act": "ishar_strike", "true": true, "seq_no": k + 1, "cr": "fall", "strip": "rear" if canon(e) else "",
 					"name": "泪落" if k == 0 else "", "col": COL, "dmg": e.dmg * 0.47, "cancel_dead": true, "lock": k == 0})
 				end = maxf(end, w.dur)
 		1:
 			# B · 三线扫射：三条 660 × 14 条纹线，夹角 0.38；逐条锁定（第 1 条 0.3 秒、之后各晚 0.15 秒），同时结算；每条锁定 ≥0.4；e.dmg × 0.7 真伤 / 线。
 			# Kanpelle 青绿光束（§8.5）。三幕「分锁三人」：第 2、3 条改瞄两名队友（没有就照旧张开），之后 2 秒不出招（§8.2「定拍」：拆网的空档）
 			# 10-25 用户「三条激光都要瞄准人打」：出招时锁定主控位置，4 条从本体两侧出发、都穿过锁定点（_aim_fan），之后不再转向；原来扇形张开 line_spread
-			var fan: Array = _aim_fan(e, 4, float(d.get("range", 660.0)))
+			var ln: int = int(Bal.v("boss/ishar_line_n", 3.0))   # 原作「同时攻击三个目标」：4 → 3 条（docs/448 §18）
+			var fan: Array = _aim_fan(e, ln, float(d.get("range", 660.0)))
 			var aims: Array = fan.map(func(f): return f.ang)
 			if act3:
 				var n := 1
@@ -128,7 +182,7 @@ func _ishar_phase2(e: Dictionary, dir: Vector2, dist: float, forced := -1) -> vo
 						fan[n] = {"pos": e.pos, "ang": aims[n], "len": float(d.get("range", 660.0)), "aim_op": o}
 						n += 1
 				pause = Bal.v("boss/ishar_line_pause", 2.0)
-			for k in 4:
+			for k in ln:
 				# 10-28 用户「一个个出现，而不是四个一起打」：每条晚 boss/ishar_fan_step（0.3）秒，各自追踪、开火前 ishar_fan_lock（0.6）秒锁定后发射
 				var wdur: float = float(d.get("line_warn", 1.0)) + Bal.v("boss/ishar_fan_step", 0.3) * k
 				var w := _warn(e, "line", wdur,
@@ -234,10 +288,10 @@ func transform_ishar(e: Dictionary) -> void:
 				e.tear_echoes.append(o)
 				_make_eye(e, o)
 				e.eyes.append(o)
-				g.fx.append({"kind": "ring", "pos": o.pos, "r": 34.0, "life": 1.4, "max": 1.4,
+				fx(e, {"kind": "ring", "pos": o.pos, "r": 34.0, "life": 1.4, "max": 1.4,
 					"col": COL, "enemy": true})
-				g.fx.append({"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 1.0, "max": 1.0,
-					"col": COL, "enemy": true})
+				fx(e, {"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 1.0, "max": 1.0,
+					"col": COL, "enemy": true, "flow": true})
 			else:
 				g.ishar.release_blessing(o)
 				o.dead = true
@@ -254,9 +308,15 @@ func transform_ishar(e: Dictionary) -> void:
 	e.pose = 0.0
 	e.cdt = maxf(e.cdt, 0.9)
 	g.warns = g.warns.filter(func(w): return not is_same(w.owner, e))
-	g.vfx.show_banner("伊莎玛拉 完成了转化！")
+	if canon(e):
+		e.tex = "e_skad_t"
+		e["sfx_sink"] = -(g.t + 0.1)   # 它从水里立起来，不是一帧换上去（render/foe_rise 同一套升降，纯画面）
+		e["rise_cut"] = true
+	else:
+		g.vfx.show_banner("伊莎玛拉 完成了转化！")
 	Sfx.play("roar", 2.0, 0.6, 0.0)
-	g.vfx.shake_screen(1.2)
+	if not canon(e):
+		g.vfx.shake_screen(1.2)
 
 
 ## 伊莎玛拉强度上调（docs/38 §8.6）：过了卡点后轮换恢复时间 ×boss/ishar_gate_haste（0.8）
@@ -336,7 +396,7 @@ func _web_step(e: Dictionary, dt: float) -> void:
 				slots[i].come = _web_mob(e, _come_pos(e, i, cap), i)
 				n += 1
 		if n > 0:
-			g.vfx.add_alert(e.pos + Vector2(0, -60), "召唤合唱", COL, 16)
+			say(e, e.pos + Vector2(0, -60), "召唤合唱", COL, 16)
 			Sfx.play("tentacle", -6.0, 1.2)
 
 
@@ -378,8 +438,8 @@ func _web_link(e: Dictionary, o: Dictionary) -> Dictionary:
 	o.part = true
 	o.shield_hp = float(o.get("shield_hp", 0.0)) + o.maxhp * Bal.v("boss/ishar_web_shield", 0.2)   # 连线护盾（10-28）：拆网要多打一层
 	g.enemies_sys.part_add(o)
-	g.fx.append({"kind": "ring", "pos": o.pos, "r": 28.0, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
-	g.fx.append({"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+	fx(e, {"kind": "ring", "pos": o.pos, "r": 28.0, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
+	fx(e, {"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
 	return o
 
 
@@ -401,7 +461,7 @@ func _web_heal(e: Dictionary, dt: float, live: int) -> void:
 		e.web_heal_acc = 0.0
 		for sl in e.get("web", []):
 			if sl.o != null and not sl.o.dead:
-				g.fx.append({"kind": "tide_link", "a": sl.o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+				fx(e, {"kind": "tide_link", "a": sl.o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true, "flow": true})
 				break
 
 
@@ -417,7 +477,7 @@ func _unlink(o: Dictionary) -> void:
 
 ## 三幕「回声」：被拆掉的连线海嗣原地留一个音圈，1.0 秒后爆开（r60，e.dmg × 0.4 真伤）
 func _echo_ring(e: Dictionary, pos: Vector2) -> void:
-	_warn(e, "circle", 1.0, {"pos": pos, "r": 60.0, "act": "ishar_strike", "true": true, "name": "", "col": COL,
+	_warn(e, "circle", 1.0, {"pos": pos, "r": 60.0, "act": "ishar_strike", "cr": "echo", "true": true, "name": "", "col": COL,
 		"dmg": e.dmg * Bal.v("boss/ishar_echo_ring_mult", 0.4), "cancel_dead": true, "lock": false, "pose": false})
 
 
@@ -468,8 +528,8 @@ func _eyes_spawn(e: Dictionary) -> void:
 		o["dcs"] = true
 		g.enemies_sys.part_add(o)
 		eyes.append(o)
-		g.fx.append({"kind": "tide_link", "a": e.pos, "b": o.pos, "life": 0.8, "max": 0.8, "col": COL, "enemy": true})
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": 40.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
+		fx(e, {"kind": "tide_link", "a": e.pos, "b": o.pos, "life": 0.8, "max": 0.8, "col": COL, "enemy": true, "flow": true})
+		fx(e, {"kind": "ring", "pos": o.pos, "r": 40.0, "life": 0.6, "max": 0.6, "col": COL, "enemy": true})
 	e.eyes = eyes
 	e.reso_next = g.t + 3.0
 
@@ -513,6 +573,7 @@ func on_gate(e: Dictionary) -> void:
 	e.act_top = e.hp / maxf(1.0, e.maxhp)
 	if cards_on():
 		cards().on_gate(e)   # 转幕清掉未出的段，下一组按新幕选
+	pose(e, 0.3, "rear", {"hold": 0.35, "fx": e.fx})
 	if int(e.get("gates_passed", 0)) == 1:
 		_eyes_spawn(e)
 
@@ -587,7 +648,7 @@ func _web_shield(e: Dictionary) -> void:
 		if float(L.hp) <= 0.0 and g.t >= float(L.get("regen_at", INF)):
 			L.hp = per
 			L.erase("regen_at")
-			g.fx.append({"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+			fx(e, {"kind": "tide_link", "a": o.pos, "b": e.pos, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
 		keep.append(L)
 	for sl in e.get("web", []):
 		var o = sl.get("o")
@@ -608,7 +669,8 @@ func _web_shield(e: Dictionary) -> void:
 
 
 func _layer_break(e: Dictionary, src: Dictionary) -> void:
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r + 22.0, "life": 0.35, "max": 0.35, "col": COL, "enemy": true})
-	g.vfx.add_alert(e.pos + Vector2(0, -e.r - 44.0), "护盾 −1", COL, 15)
-	g.vfx.sparks(e.pos + Vector2(0, -e.r * 0.5), (e.pos - src.pos).normalized() if not is_same(src, e) else Vector2.UP, COL, 10, 220.0)
+	fx(e, {"kind": "ring", "pos": e.pos, "r": e.r + 22.0, "life": 0.35, "max": 0.35, "col": COL, "enemy": true})
+	say(e, e.pos + Vector2(0, -e.r - 44.0), "护盾 −1", COL, 15)
+	if not canon(e):   # 新画面里是一片立着的大鳞碎开（ishar_canon._plates）
+		g.vfx.sparks(e.pos + Vector2(0, -e.r * 0.5), (e.pos - src.pos).normalized() if not is_same(src, e) else Vector2.UP, COL, 10, 220.0)
 	Sfx.play("break_open", -6.0, 1.3, 0.05)

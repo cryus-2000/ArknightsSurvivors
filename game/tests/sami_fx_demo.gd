@@ -340,6 +340,9 @@ const SEA := {
 	"knight_boss": [["冲锋", 0, 1.8], ["再冲锋", 2, 1.8], ["冰线", 0, 1.6], ["寒冷追击", 0, 1.8], ["长枪连刺", 0, 2.6], ["踏冰裂阵", 0, 3.4], ["断潮劈击", 0, 2.8], ["侧踏挑枪", 0, 2.2],
 		["插枪布柱", 0, 3.0], ["掷枪布柱", 0, 3.2], ["撞柱", 0, 4.0], ["掷枪", 1, 3.0], ["脱身跳", 1, 2.6], ["寒潮回卷", 2, 8.0], ["雪幕劈", 2, 2.8], ["冻结重击", 2, 1.6], ["过幕", 1, 1.6],
 		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
+	"ishar": [["人形", 0, 4.0], ["变身", 0, 3.0], ["三重齐击", 0, 2.6], ["歌声涟漪", 0, 8.5], ["合唱齐射", 0, 3.0], ["三线扫射", 0, 3.2], ["大群之声", 0, 4.0],
+		["潮涌突进", 1, 3.0], ["泪雨", 1, 4.0], ["潮涡", 1, 4.0], ["撕咬", 1, 2.6], ["抚愈之歌", 1, 3.0], ["泪落", 1, 3.0], ["大群之歌", 1, 4.6],
+		["网鸣", 2, 3.4], ["合围之歌", 2, 4.0], ["重生之歌", 2, 4.0], ["侵蚀之泪", 2, 4.0], ["合唱环颂", 2, 4.0], ["大群之声·双束", 2, 4.4]]
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
 const AI_FINAL := ["will", "lead", "cresson", "twin", "knight", "izumik", "ishar", "paranoia"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
@@ -424,9 +427,29 @@ func _ai_moves(sc, b: Dictionary) -> Array:
 
 
 ## 水月最终 Boss 点名放一招：先把幕数 / 重生摆对，放不出返回 -1（逐帧重试）
+## 伊莎玛拉（docs/448 §18）：先是人形，「变身」以后才有招；三幕按 act 换
+func _ishar_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l: float) -> float:
+	e["ishar_next_at"] = INF   # 演示只看点名的招，不许她自己起连段
+	if nm == "人形":
+		return t if e.phase == 1 else 0.0
+	if e.phase == 1:
+		sc.transform_ishar(e)
+		return t if nm == "变身" else -1.0
+	if g.t < float(e.get("transform_until", 0.0)) or float(e.get("break_t", 0.0)) > 0.0:
+		return -1.0
+	if int(e.get("gates_passed", 0)) != act:
+		e["gates_passed"] = act
+		sc.on_gate(e)
+		return -1.0
+	sc.cards().play(e, nm, d, l)
+	return t
+
+
 func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	var nm: String = str(q[0])
 	var act: int = int(q[1])
+	if e.type == "ishar":
+		return _ishar_cast(sc, e, nm, act, float(q[2]), d, l)
 	e.erase("seal_t")
 	if act < 3:
 		e["gates_passed"] = act
@@ -911,6 +934,8 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 					b["gates_passed"] = gp
 					if gp > 0:
 						g.bai.boss(b.type).on_gate(b)
+					if ai >= 3 and key == "ishar" and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+						_free_fall = {"who": b.type, "t": g.t + 4.0}
 				else:
 					b["gates_passed"] = ai
 	return 4.0

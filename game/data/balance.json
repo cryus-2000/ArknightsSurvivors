@@ -784,6 +784,7 @@
   "ishar_fast_k": 0.5,
   "knight_dense_k": 2.0,
   "knight_ramp": 1.0,
+  "ishar_ramp": 1.0, "_ishar_ramp": "伊莎玛拉一幕补弹（docs/448 §18.5）：三重齐击崩下来的鳞、潮枯溅起的水珠；倍率，0 = 没有",
   "knight_melee_shards": 2,
   "knight_shard_cap": 30,
   "knight_walk_shard_t": 2.6,

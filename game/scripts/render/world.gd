@@ -415,7 +415,8 @@ func watch_bosses() -> void:
 			continue
 		if b.get("phase", 1) != s[1] and not b.dead:
 			s[1] = b.get("phase", 1)
-			boss_phase_fx(b)
+			if not TeleDraw.skad(b) and not TeleDraw.canon(b):   # 伊莎玛拉变身、骑士重生有自己的画面（主题 mech/*_canon.gd）
+				boss_phase_fx(b)
 		# 友方 → 敌对（伊莎玛拉转化完成）：这时才演登场（screens/boss_intro.gd；纯画面观察，不改逻辑）
 		var fr: bool = b.get("friendly", false)
 		if s.size() < 6:
@@ -432,7 +433,7 @@ func watch_bosses() -> void:
 		elif bk and not s[4] and not TeleDraw.canon(b):
 			spear_fly_fx(b)
 		s[4] = bk
-		if b.type == "ishar" and b.get("dash_t", 0.0) > 0.0 and not b.dead:
+		if b.type == "ishar" and b.get("dash_t", 0.0) > 0.0 and not b.dead and not TeleDraw.skad(b):
 			_tide_trail(b)
 		var sw: bool = b.get("sword_t", 0.0) > 0.0
 		if s.size() < 4:
@@ -2067,6 +2068,8 @@ var bfx_grains = null   # 本帧可用的颗粒层（光学观感颗粒开着且
 
 ## 一道冲击环：地面椭圆，深色外描边 + 危险色主色 + 白芯；缺口环按缺口分段（ground 环由 _draw_ground_foe_fx 在单位之下画）
 func _draw_shock(sh: Dictionary) -> void:
+	if TeleDraw.skad(sh.get("owner")):
+		return   # 伊莎玛拉的声环由 ishar_canon.gd 画
 	if sh.get("boss", false) and Bal.v("render/ishar_song_live", 1.0) > 0.0 and not g.perf_alt:   # perf_alt：--perfab 同局轮换的旧段
 		# Boss 冲击环：断续抖动的颗粒带 + 衰减尾带（伊莎玛拉另叠内波纹），专属色（docs/142b §9，用户 10-25）
 		BossBeam.draw_song(g, sh, ground_y(), str(sh.get("src_type", "")) == "ishar")
@@ -2278,6 +2281,15 @@ func update_player_anim48(dt: float) -> void:
 
 ## 逻辑帧选择不依赖 draw 次数，自动测试 / 演练 / 实战共用。
 func ishar_animation(e: Dictionary) -> Dictionary:
+	if TeleDraw.skad(e):   # 照原作的两套身体（docs/448 §18）：招式动作由 boss_pose 点名，这里只管变身、走、站
+		var b2: String = "e_skad_t" if e.phase == 2 else "e_skad"
+		if e.phase == 2 and g.t < float(e.get("transform_until", -1.0)):
+			var bn: int = A.enemy_frames(b2 + "_born", 8)
+			return {"name": b2 + "_born", "frames": bn, "frame": clampi(int((g.t - float(e.transform_started) - 0.12) / 0.78 * float(bn)), 0, bn - 1)}
+		if g.t < float(e.get("mv_until", 0.0)):
+			b2 += "_move"
+		var sn: int = A.enemy_frames(b2, 8)
+		return {"name": b2, "frames": sn, "frame": int(g.t * A.enemy_loop_fps(b2, 5.0)) % sn}
 	var base: String = "e_ishar_t" if e.phase == 2 else "e_ishar"
 	if e.phase == 2 and g.t < float(e.get("transform_until", -1.0)):
 		return {"name": "e_ishar_transform", "frames": 6, "frame": clampi(int((g.t - float(e.transform_started)) / 0.15), 0, 5)}
@@ -2560,7 +2572,7 @@ func _vis_anim(e: Dictionary) -> Dictionary:
 	var base: String = e.tex
 	if e.type == "paranoia" and e.phase == 2:
 		base = "e_paranoia_phase2"
-	elif e.type == "ishar" and e.phase == 2:
+	elif e.type == "ishar" and e.phase == 2 and not TeleDraw.skad(e):
 		base = "e_ishar_t"
 	var strip: String = base + "_" + act
 	var rd := A.enemy_redraw(strip)
@@ -3378,7 +3390,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		name = name + "_feign"
 	# 伊莎玛拉完成转化（phase 2）：换成白壳金棘的变身形态 e_ishar_t*（112×96，docs/38 §6.2，docs/48 P1）；刚变身时先播 e_ishar_transform 一次
 	var tbase: String = e.tex
-	if e.type == "ishar" and e.phase == 2 and _lazy_tex("e_ishar_t") != null:
+	if e.type == "ishar" and e.phase == 2 and not TeleDraw.skad(e) and _lazy_tex("e_ishar_t") != null:
 		tbase = "e_ishar_t"
 		name = tbase
 		_lazy_tex("e_ishar_t_move")
@@ -4417,6 +4429,10 @@ func tb_cut(from: int) -> PackedVector2Array:
 	return _tbb.pts.slice(from)
 
 
+func tb_cut_cols(from: int) -> PackedColorArray:
+	return _tbb.cols.slice(from)
+
+
 func tb_line(a: Vector2, b: Vector2, col: Color, w := 1.0) -> void:
 	_tbb.line_q(a, b, col, w)
 
@@ -4473,7 +4489,7 @@ func tear_zone_info(e: Dictionary) -> Dictionary:
 		"ground_scale": 1.0 if neutral else ground_y(),
 		"blocked": blocked, "owner": owner,
 		"col": (Color(0.25, 1.0, 0.85) if blocked else Color(0.55, 0.7, 1.0)) if neutral else ENEMY_TELL,
-		"label": ("泪滴已净化" if blocked else "触碰净化泪滴") if neutral else ""
+		"label": ("泪滴已净化" if blocked else "触碰净化泪滴") if neutral and not TeleDraw.skad(owner) and not TeleDraw.skad(e.get("owner")) else ""
 	}
 
 

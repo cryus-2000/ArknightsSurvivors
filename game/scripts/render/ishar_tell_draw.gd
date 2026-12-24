@@ -231,6 +231,8 @@ static func _fence(g) -> void:
 
 
 static func draw(g) -> void:
+	if g.bosses.any(func(b): return str(b.tex).begins_with("e_skad")):
+		return   # 照原作的画面（ishar_canon.gd）
 	_arena(g)
 	_fence(g)
 	_zones(g)

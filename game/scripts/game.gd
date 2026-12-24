@@ -726,7 +726,7 @@ static func preload_tex_names() -> Array:
 	for v in V6_FRAMES:
 		if v6_enemy_base(str(v)) != "":
 			names.append(v)
-	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
+	var etex: Array = ["e_paranoia2", "e_skad_t"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
 		if not etex.has(tn):
@@ -1065,7 +1065,7 @@ func load_op_fx(cid: String) -> void:
 ## （ensure_white 只看本体有没有白剪影）
 const PF_BUDGET := 3000
 ## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
-const PF_RES := {"e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
+const PF_RES := {"e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_skad": "res://themes/deep_sea/fx/ishar/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
 	"e_sami_lead": "res://themes/sami/fx/lead/canon.png",
 	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png",
 	"e_sami_shaman": "res://themes/sami/fx/shaman/canon.png", "e_sami_shaman2": "res://themes/sami/fx/shaman/canon.png"}
@@ -1086,12 +1086,13 @@ func prefetch_enemy(n: String, white_from := 0.0) -> void:
 			if _enemy_strip_of(tb, n):
 				for v in world.BossPose.STRIP[tb].values():
 					_pf_q.append(["strip", tb + "_" + str(v[0] if v is Array else v)])
-	if n == "e_donq" and not _enemy_loaded.has("e_donq_ride"):   # 最后的骑士重生后换成骑马的那一套：和徒步的一起提前读
+	var n2: String = {"e_donq": "e_donq_ride", "e_skad": "e_skad_t"}.get(n, "")
+	if n2 != "" and not _enemy_loaded.has(n2):   # 最后的骑士重生后骑马、伊莎玛拉变身后的那一套：和头一套一起提前读
 		for sf in [""] + Array(ENEMY_SUFFIXES):
-			_pf_q.append(["pre", "e_donq_ride" + sf])
-		_pf_q.append(["enemy", "e_donq_ride"])
+			_pf_q.append(["pre", n2 + sf])
+		_pf_q.append(["enemy", n2])
 		if lazy_white:
-			_pf_q.append(["white", "e_donq_ride", white_from])
+			_pf_q.append(["white", n2, white_from])
 	if PF_RES.has(n):
 		_pf_q.append(["res", n])
 	if lazy_white:
@@ -1172,7 +1173,7 @@ static func v6_enemy_base(v: String) -> String:
 
 
 static func _theme_enemy_bases() -> Array:
-	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]
+	var etex: Array = ["e_paranoia2", "e_skad_t"]
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
 		if not etex.has(tn):
@@ -1488,7 +1489,7 @@ func _ready() -> void:
 			tex[n + "_white"] = A.white_of(tex[n])
 	A.mark("tex_v6")
 	# 敌人贴图按 data/enemies.json 加载：本体 + 白色剪影 + 脚底锚点，以及 _move / _attack / _charge / _death 变体（有图就用）
-	var etex: Array = ["e_paranoia2", "e_ishar_t", "e_ishar_transform"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
+	var etex: Array = ["e_paranoia2", "e_skad_t"]   # 伊莎玛拉变身形态（render/world.gd 原来首次画到才读：变身那一帧同步读图 + 算法线，卡 0.7–0.8 秒，docs/50 §10）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
 		if not etex.has(tn):

@@ -103,7 +103,9 @@ func _prefetch(theme: String, on: bool) -> void:
 	for tb in BossPose.STRIP:
 		if tb == "e_knight" and str(D.ENEMIES.knight_boss.tex) != tb:
 			continue   # 旧身体：开关 boss/knight_canon 关掉才用，不提前读
-		if not BossPose.on() and not str(tb).begins_with("e_donq"):
+		if str(tb).begins_with("e_ishar") and str(D.ENEMIES.ishar.tex) == "e_skad":
+			continue   # 同上，boss/ishar_canon
+		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad"):
 			continue   # 只查他一只：总开关关着，别的 Boss 不读
 		for v in BossPose.STRIP[tb].values():
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
@@ -113,8 +115,8 @@ func _prefetch(theme: String, on: bool) -> void:
 ## 表本身：写到的帧条都在，格号不越界
 func _static(theme: String) -> void:
 	for tb in BossPose.STRIP:
-		if str(tb).begins_with("e_donq") and theme != "deep_sea":
-			continue   # 骑士的新帧条只登记在水月主题里
+		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad")) and theme != "deep_sea":
+			continue   # 骑士、伊莎玛拉的新帧条只登记在水月主题里
 		for k in BossPose.STRIP[tb]:
 			var v = BossPose.STRIP[tb][k]
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)

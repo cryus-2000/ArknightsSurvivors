@@ -51,18 +51,21 @@ func _ready() -> void:
 		g.t += 1.0 / 30.0
 		g.enemy_demo.step(1.0 / 30.0)
 	check(e.phase == 2 and g.enemy_demo.cycle == 0, "automatic gallery reaches true transformation before reset")
+	var skad: bool = str(e.tex).begins_with("e_skad")   # 照原作的两套身体（boss/ishar_canon，docs/448 §18）
+	var last := -1
 	for i in 6:
 		g.t = float(e.transform_started) + i * 0.15 + 0.001
 		var a: Dictionary = g.world.ishar_animation(e)
-		check(a.name == "e_ishar_transform" and a.frame == i, "transform frame %d" % i)
+		check(a.name == ("e_skad_t_born" if skad else "e_ishar_transform") and (int(a.frame) >= last if skad else a.frame == i), "transform frame %d" % i)
+		last = int(a.frame)
 	g.t = e.transform_until + 0.01
 	e.pose = 0.0
 	e.atk_until = 0.0
 	e.mv_until = g.t + 1.0
-	check(g.world.ishar_animation(e).name == "e_ishar_t_move", "transformed move")
+	check(g.world.ishar_animation(e).name == ("e_skad_t_move" if skad else "e_ishar_t_move"), "transformed move")
 	check(is_equal_approx(g.world.enemy_scale(e), 2.0), "transformed body is drawn 1:1 (10-23 redraw)")
 	g.eai.shoot(e, Vector2.RIGHT)
-	check((g.world.boss_pose_now(e) if BossPose.on() else g.world.ishar_animation(e)).get("name", "") == "e_ishar_t_attack", "transformed ranged shot plays body attack")
+	check((g.world.boss_pose_now(e) if BossPose.on() or skad else g.world.ishar_animation(e)).get("name", "") == ("e_skad_t_voice" if skad else "e_ishar_t_attack"), "transformed ranged shot plays body attack")
 	check(not e.friendly and g.ebullets.size() == 3 and g.ebullets[0].vel.length() >= 335.0, "transformed enemy fires actual fast triple projectiles")
 	check(g.hud_view.bars.hostile_boss_bars().size() == 1, "hostile phase regains dangerous Boss pointer")
 	for name in ["e_stone_attack", "e_mother_attack", "e_ishar", "e_ishar_attack", "e_ishar_transform", "e_ishar_t", "e_ishar_t_move", "e_ishar_t_attack"]:

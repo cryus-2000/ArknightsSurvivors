@@ -120,7 +120,7 @@ var _heavy_r := {}   # 重弹（mc tier 3，判定 r12）单独一档美术半�
 
 var _any_src := {}   # 非 Boss 也归本模块画的类型（萨米施法者小怪弹，12-03）
 var _bold := {}   # 12-03 萨米：雪地上对比弱 → 暗边 2 格、芯亮一档、外圈浅色光晕（水月不登记 = 原样）
-var _extra := {"knight_boss": [["splint", 7.0], ["icicle", 6.5], ["snow", 4.5], ["lump", 12.0]]}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
+var _extra := {"knight_boss": [["splint", 7.0], ["icicle", 6.5], ["snow", 4.5], ["lump", 12.0]], "ishar": [["star", 5.0], ["star", 6.0], ["star", 9.0], ["star", 10.0], ["scale", 5.0]]}   # 12-22 萨米第三步补充 B23：脚本用 bshape 指定、_kind 按 r 推不出来的弹形 [[弹形, 半径], …]，warm 时一起预排
 
 
 ## 12-22 萨米第三步补充 B23：登记脚本会用到的 bshape 弹形（register 之后调）。不登记的话第一次出现时在绘制当帧同步建格
@@ -252,7 +252,7 @@ func _mob_mine(b: Dictionary) -> bool:
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
-	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72}
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72}
 const HEAVY_R := 12.0
 func _kind(t: String, b: Dictionary) -> Array:
 	var kr: Array = _kind_base(t, b)
@@ -308,19 +308,19 @@ func _kind_raw(t: String, b: Dictionary) -> Array:
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
 const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true,
-	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "ink": true, "splash": true, "pop": true, "foot": true}
+	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "ink": true, "splash": true, "pop": true, "foot": true, "scale": true, "star": true}
 const _TOSS := {"lump": true, "snow": true}
 ## 不是弹，是弹没了那一下的帧：[几帧, 一帧几秒]
 const _FRAMES := {"splash": [4, 0.07], "pop": [3, 0.05]}
 ## 实心东西的弹：没了的时候碎成三小块、掉地、一块块没掉，不是缩小变淡（docs/453）
 const _BREAK := {"snow": true, "lump": true, "splint": true, "icicle": true, "flake": true, "thorn": true, "twig": true, "needle": true, "sand": true, "spore": true,
-	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true}
+	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true, "scale": true, "star": true}
 const _INTO := {"slug": "cinder"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
 const _HOT := {"cinder": true, "lava": true}     # 烧着的：碎了就一路冷下去，发黑
 ## 水做的弹：没了就溅开；泡：破掉（都是 _FRAMES 里那几帧，一颗一次贴图）
 const _WET := {"drop": "splash", "bead": "splash", "glob": "splash", "ink": "splash", "bubble": "pop", "bubble_ring": "pop"}
 ## 飞着时两格交替的弹形（一秒几格）：花瓣翻面、水珠晃、酸沫一鼓一缩、神经刺上一粒光往前走
-const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 6.0}
+const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 6.0, "star": 4.0}
 ## 边飞边滚、一圈 8 格的弹形
 const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "ink": true}
 
@@ -371,7 +371,7 @@ func _toss(b: Dictionary, sh: String) -> Vector2:
 	return LIFT + Vector2(0, -roundf(hh * k / PX) * PX)
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true, "scale": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -387,6 +387,11 @@ const _INK_B := [Vector3(0.8, 0.46, 0.42), Vector3(2.05, 0.28, 0.4), Vector3(3.3
 const _SAND_A := [Vector3(-0.14, 0.12, 0.6), Vector3(0.5, -0.38, 0.4), Vector3(0.5, 0.52, 0.28)]
 const _SAND_B := [Vector3(0.12, -0.16, 0.56), Vector3(-0.52, 0.34, 0.42), Vector3(0.46, 0.5, 0.3)]
 const _CLUMP_B := [Vector3(-0.2, 0.0, 0.7), Vector3(0.44, 0.16, 0.58), Vector3(-0.42, -0.5, 0.36), Vector3(0.1, 0.62, 0.36)]
+
+
+## 星泪的八道芒：[朝哪边（弧度）, 多长（÷ R）]，角度不匀、长短差一倍；第二格转过去一点，长的变短、短的变长，一闪一闪
+const _RAYS := [[Vector2(-1.57, 1.62), Vector2(-0.72, 1.1), Vector2(0.06, 1.5), Vector2(0.88, 1.04), Vector2(1.6, 1.56), Vector2(2.38, 1.12), Vector2(3.1, 1.6), Vector2(3.96, 1.02)],
+	[Vector2(-1.44, 1.34), Vector2(-0.6, 1.3), Vector2(0.2, 1.28), Vector2(0.98, 1.22), Vector2(1.72, 1.3), Vector2(2.5, 1.32), Vector2(3.24, 1.36), Vector2(4.06, 1.2)]]
 
 
 ## 一格一个固定的深浅（0–1）：土块、雪团表面的粗粒和边上掉的渣
@@ -585,6 +590,32 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			elif r > 0.74 and a > 0.6 and a < 1.5:
 				e = 0.75
 			return [(r - 0.98) * R, e, 0.0, 1.0]
+		"scale":
+			# 鳞（伊莎玛拉，docs/448 §18）：她身上那种大鳞崩下来的一枚，尖头朝前、根上缺一口；中间一道亮脊，迎光的半边亮、背光的半边深，边上一圈亮
+			var t := clampf((u + 1.05 * R) / (2.4 * R), 0.0, 1.0)
+			var hw := R * 0.92 * (pow(t / 0.36, 0.55) if t < 0.36 else pow(maxf(0.0, 1.0 - (t - 0.36) / 0.64), 0.72))
+			var back := -u - (1.05 - 0.4 * maxf(0.0, 1.0 - absf(v) / (0.42 * R))) * R
+			var d := maxf((absf(v) - hw) * 0.9, maxf(back, u - 1.35 * R))
+			var e := 0.5 if v < 0.0 else 0.25
+			if absf(v) < 0.13 * R + 0.35 and t > 0.2:
+				e = 1.0
+			elif hw - absf(v) < 1.3 and v < 0.0 and t > 0.12:
+				e = 0.75
+			elif absf(fposmod((u + absf(v) * 0.7) / R, 0.78) - 0.39) < 0.11 and t < 0.8:
+				e -= 0.25
+			return [d, e, 0.0, 1.0]
+		"star":
+			# 星泪（抗争之泪是白金的星芒；打人的这种还是她的青）：中间一团亮，八道长短不一的芒
+			var r := sqrt(x * x + y * y)
+			var d := r - 0.74 * R
+			for q in _RAYS[ph % 2]:
+				var c := cos(q.x)
+				var s := sin(q.x)
+				var a := x * c + y * s
+				if a > 0.0:
+					d = minf(d, maxf(absf(-x * s + y * c) - 0.42 * R * pow(maxf(0.0, 1.0 - a / (q.y * R)), 0.9), a - q.y * R))
+			var e := 1.0 if r < 0.5 * R else (0.75 if r < 0.76 * R else (0.5 if r < 1.08 * R else 0.25))
+			return [d, e, 0.0, 1.0]
 		"glob":
 			# 酸沫：一坨黏的，前头鼓、后头拽着一截快断的，再后面掉着一小滴；ph 两格一鼓一缩
 			var w := 0.12 if ph == 0 else -0.08
@@ -863,9 +894,9 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 ## 比半径长的新弹形：画布要多大（÷ R）
-const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "ink": 1.3}
+const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "ink": 1.3, "scale": 1.4, "star": 1.65}
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "flake": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
-	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85], "scale": [1.1, 1.4, 0.95]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
 ## 有几种弹形不跟着这只 Boss 的色带走：黑雪黑身白边；木裂的雪球是白的（他的色带是棘刺的木褐暗红）
 const FLAKE := [Color8(235, 242, 250), Color8(200, 212, 228), Color8(92, 98, 120), Color8(48, 50, 66), Color8(20, 20, 30), Color8(226, 236, 246)]
@@ -900,7 +931,7 @@ func _ramp(t: String, sh: String) -> Array:
 
 
 ## 自己分好了明暗的新弹形：不再描内暗边、不提亮芯（同雪团、冰凌）
-const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true}
+const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "scale": true, "star": true}
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	if sh == "foot":
@@ -1042,7 +1073,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot", "scale", "star"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -1155,7 +1186,7 @@ func _pump(n: int) -> void:
 
 
 ## 开着 render/bullet_true_r 时按真实弹半径预排（tests/bullet_size_test --table 量出来的；伊祖米克写放大前的）；没列的 Boss 照旧
-const _TRUE_WARM := {"izumik": [6.0, 7.0, 8.0, 9.0, 14.0, 15.0], "ishar": [6.0, 7.0, 21.0], "paranoia": [6.0, 7.0, 9.0, 12.0, 21.0], "path": [6.0, 7.0, 10.0, 12.0]}
+const _TRUE_WARM := {"izumik": [6.0, 7.0, 8.0, 9.0, 14.0, 15.0], "ishar": [6.0], "paranoia": [6.0, 7.0, 9.0, 12.0, 21.0], "path": [6.0, 7.0, 10.0, 12.0]}
 ## Boss 出场时预排这只 Boss 会用到的全部格（world 每帧对场上 Boss 调一次，已排过就跳过）
 var _warmed := {}
 func warm(t: String) -> void:

@@ -388,7 +388,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if str(e.tex).begins_with("e_donq") or looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -559,7 +559,7 @@ static func draw_ground(g) -> void:
 			_paths(g, e)
 		if not e.dead and e.type == "paranoia":
 			_paranoia_ground(g, e)
-		if not e.dead and e.type == "ishar" and e.phase == 2:
+		if not e.dead and e.type == "ishar" and e.phase == 2 and not str(e.tex).begins_with("e_skad"):
 			_web_ground(g, e)
 			_song_windup(g, e)
 		if not e.dead and e.type == "izumik" and e.phase == 2:
@@ -602,7 +602,7 @@ static func draw_top(g) -> void:
 	for e in g.bosses:
 		if not e.dead and e.type == "paranoia":
 			_paranoia_top(g, e)
-		if not e.dead and e.type == "ishar" and e.phase == 2:
+		if not e.dead and e.type == "ishar" and e.phase == 2 and not str(e.tex).begins_with("e_skad"):
 			_web_top(g, e)
 		if not e.dead and e.type == "izumik" and e.phase == 2:
 			_izumik_top(g, e)

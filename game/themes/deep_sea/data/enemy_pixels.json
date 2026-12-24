@@ -3456,5 +3456,213 @@
    224,
    250
   ]
+ },
+ "e_skad": {
+  "anchor": [
+   0.5286,
+   0.9583
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   140,
+   144
+  ]
+ },
+ "e_skad_move": {
+  "anchor": [
+   0.4925,
+   0.9516
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   134,
+   124
+  ]
+ },
+ "e_skad_heal": {
+  "anchor": [
+   0.3902,
+   0.7931
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   164,
+   174
+  ]
+ },
+ "e_skad_pray": {
+  "anchor": [
+   0.3704,
+   0.9342
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   162,
+   152
+  ]
+ },
+ "e_skad_wound": {
+  "anchor": [
+   0.4839,
+   0.95
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   124,
+   120
+  ]
+ },
+ "e_skad_t": {
+  "anchor": [
+   0.4483,
+   0.9449
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   290,
+   254
+  ]
+ },
+ "e_skad_t_move": {
+  "anchor": [
+   0.4452,
+   0.9403
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   292,
+   268
+  ]
+ },
+ "e_skad_t_voice": {
+  "anchor": [
+   0.497,
+   0.9407
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   330,
+   236
+  ]
+ },
+ "e_skad_t_rear": {
+  "anchor": [
+   0.479,
+   0.7977
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   334,
+   346
+  ]
+ },
+ "e_skad_t_slam": {
+  "anchor": [
+   0.514,
+   0.7977
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   358,
+   346
+  ]
+ },
+ "e_skad_t_rush": {
+  "anchor": [
+   0.4881,
+   0.7559
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   336,
+   254
+  ]
+ },
+ "e_skad_t_coil": {
+  "anchor": [
+   0.5,
+   0.8992
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   328,
+   258
+  ]
+ },
+ "e_skad_t_lie": {
+  "anchor": [
+   0.5398,
+   0.8593
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   352,
+   270
+  ]
+ },
+ "e_skad_t_born": {
+  "anchor": [
+   0.4423,
+   0.754
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   312,
+   252
+  ]
+ },
+ "e_skad_t_wound": {
+  "anchor": [
+   0.5503,
+   0.932
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   298,
+   206
+  ]
+ },
+ "e_skad_t_death": {
+  "anchor": [
+   0.5249,
+   0.8023
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   362,
+   344
+  ]
  }
 }
