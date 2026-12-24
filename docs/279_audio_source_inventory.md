@@ -515,3 +515,18 @@
 | crit_tick | Kenney impact-sounds「impactMetal_light_000」0–0.2 秒 | Kenney CC0 1.0 |
 | op_irene_atk / op_irene_big / op_irene_s1 / op_mizuki_atk / swing / skill / hh_star6 | 各自现版（合成件，见表 3） | 同表 3 |
 | ult_ready | 现版（Sonniss GDC 2026 Kalimba + Ting Coins，见上文） | Sonniss GDC 2026（docs/113 §20） |
+
+## 12-25 C 类现状与新候选（docs/455）
+
+表 3 的 178 个程序合成音里，12-11 起有 9 个换成原作或录音做底（hit、kill、kill_big、hurt、hurt_heavy、pickup、levelup、relic、crit_tick），**现存 169 个**：
+
+| 类别 | 个数 | 说明 |
+|---|---|---|
+| 干员 | 78 | 普攻、命中、技能发动音 |
+| Boss（起手、命中、登场、场地事件） | 43 | 含全部 `cue_*`，萨米 Boss 也用这一套 |
+| 其他局内 | 29 | `boom`、`roar`、`tentacle`、`swing_heavy`、`skill`、灯标、小怪 |
+| 局外 / 界面 | 12 | 12-15、12-16 用户要求还原过，不动 |
+| 配乐 / 段落提示 | 4 | |
+| 终结技 | 3 | |
+
+`game/audio/sfx_cand_1225/`（不进包）是 12 个通用音和 5 种 Boss 材料音的候选，全部由原作客户端素材分层得到（明日方舟，热更新 26-10-22-14-02-11-51447808 导出；11-05 用户确认可进包，A 类），逐层来源在同目录 `candidates.json`。装进游戏后再把对应的音从表 3 移到 A 类。

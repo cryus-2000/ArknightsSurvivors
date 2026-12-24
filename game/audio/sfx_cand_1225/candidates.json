@@ -1,0 +1,2816 @@
+{
+ "bm_ice_start": {
+  "zh": "冰 · 起手",
+  "cur": "cue_land_start",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.9,
+   "att": 620,
+   "eff": 0.652,
+   "cen": 70,
+   "band": [
+    0.98,
+    0.02,
+    0.0,
+    0.0
+   ],
+   "ton": 0.87,
+   "ring": 0.0,
+   "crisp": -92,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "冰面裂开的细碎声，压着一点低气流",
+    "layers": [
+     {
+      "name": "p_skill_iceprickbuff2",
+      "t0": 0,
+      "dur": 0.62,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.25,
+      "head": 20,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_iceprick_n",
+      "t0": 0,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 700,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.566,
+     "att": 10,
+     "eff": 0.359,
+     "cen": 2476,
+     "band": [
+      0.54,
+      0.08,
+      0.16,
+      0.22
+     ],
+     "ton": 0.3,
+     "ring": 1.1,
+     "crisp": -3,
+     "hits": 1,
+     "peak": -1.9
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.9
+   },
+   "B": {
+    "zh": "寒气聚拢，末尾一声脆裂",
+    "layers": [
+     {
+      "name": "p_skill_goldswordcold",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 150,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.35,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_icecamera_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.28,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.567,
+     "att": 7,
+     "eff": 0.418,
+     "cen": 3699,
+     "band": [
+      0.3,
+      0.05,
+      0.33,
+      0.32
+     ],
+     "ton": 0.22,
+     "ring": 1.4,
+     "crisp": -5,
+     "hits": 2,
+     "peak": -1.9
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.1
+   }
+  }
+ },
+ "bm_ice_hit": {
+  "zh": "冰 · 命中",
+  "cur": "cue_land_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.8,
+   "att": 8,
+   "eff": 0.505,
+   "cen": 78,
+   "band": [
+    0.97,
+    0.03,
+    0.0,
+    0.0
+   ],
+   "ton": 0.62,
+   "ring": 2.7,
+   "crisp": -27,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "冰锥砸碎：硬起音、碎冰散落，底下有重量",
+    "layers": [
+     {
+      "name": "p_imp_iceprick_d",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.16,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_icecamera_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 500,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.09,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.44,
+     "att": 20,
+     "eff": 0.141,
+     "cen": 3345,
+     "band": [
+      0.26,
+      0.03,
+      0.39,
+      0.32
+     ],
+     "ton": 0.08,
+     "ring": 1.4,
+     "crisp": 0,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "整块冰崩裂，更沉、碎片更长",
+    "layers": [
+     {
+      "name": "p_skill_iceprickexplo",
+      "t0": 0,
+      "dur": 0.7,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.35,
+      "head": 15,
+      "tail": 0.25,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_iceprick_n",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.641,
+     "att": 3,
+     "eff": 0.444,
+     "cen": 841,
+     "band": [
+      0.81,
+      0.07,
+      0.05,
+      0.08
+     ],
+     "ton": 0.32,
+     "ring": 1.4,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.2,
+    "drive": 1.5
+   }
+  }
+ },
+ "bm_earth_start": {
+  "zh": "土石 · 起手",
+  "cur": "cue_land_start",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.9,
+   "att": 620,
+   "eff": 0.652,
+   "cen": 70,
+   "band": [
+    0.98,
+    0.02,
+    0.0,
+    0.0
+   ],
+   "ton": 0.87,
+   "ring": 0.0,
+   "crisp": -92,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "地下碎石滚动、往上顶",
+    "layers": [
+     {
+      "name": "p_skill_rocksleep",
+      "t0": 0,
+      "dur": 0.65,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.45,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_earthprick_h",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": true
+     }
+    ],
+    "feat": {
+     "dur": 0.623,
+     "att": 21,
+     "eff": 0.505,
+     "cen": 1412,
+     "band": [
+      0.64,
+      0.1,
+      0.13,
+      0.13
+     ],
+     "ton": 0.16,
+     "ring": 1.5,
+     "crisp": -5,
+     "hits": 3,
+     "peak": -1.6
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.8
+   },
+   "B": {
+    "zh": "一声闷裂后土块松动",
+    "layers": [
+     {
+      "name": "p_skill_breachinground_cast",
+      "t0": 0,
+      "dur": 0.55,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_skill_rocksleep",
+      "t0": 0.3,
+      "dur": 0.45,
+      "at": 0.1,
+      "db": -6,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.533,
+     "att": 27,
+     "eff": 0.482,
+     "cen": 1694,
+     "band": [
+      0.42,
+      0.32,
+      0.15,
+      0.12
+     ],
+     "ton": 0.23,
+     "ring": 1.5,
+     "crisp": 0,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 0.8
+   }
+  }
+ },
+ "bm_earth_hit": {
+  "zh": "土石 · 命中",
+  "cur": "cue_land_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.8,
+   "att": 8,
+   "eff": 0.505,
+   "cen": 78,
+   "band": [
+    0.97,
+    0.03,
+    0.0,
+    0.0
+   ],
+   "ton": 0.62,
+   "ring": 2.7,
+   "crisp": -27,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "冻土块砸地：重一下、碎石溅开",
+    "layers": [
+     {
+      "name": "p_skill_MHshieldaxe_ground2",
+      "t0": 0,
+      "dur": 0.55,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_earthprick_s",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.502,
+     "att": 7,
+     "eff": 0.392,
+     "cen": 1943,
+     "band": [
+      0.47,
+      0.17,
+      0.19,
+      0.18
+     ],
+     "ton": 0.19,
+     "ring": 1.2,
+     "crisp": -2,
+     "hits": 2,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.5
+   },
+   "B": {
+    "zh": "地面整片塌一下，低频更足",
+    "layers": [
+     {
+      "name": "p_skill_shieldhitground",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.22,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_bighammer_h",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 200,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.559,
+     "att": 3,
+     "eff": 0.342,
+     "cen": 1626,
+     "band": [
+      0.56,
+      0.17,
+      0.13,
+      0.14
+     ],
+     "ton": 0.22,
+     "ring": 1.4,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -1.5
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.9
+   }
+  }
+ },
+ "bm_wood_start": {
+  "zh": "藤木 · 起手",
+  "cur": "cue_land_start",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.9,
+   "att": 620,
+   "eff": 0.652,
+   "cen": 70,
+   "band": [
+    0.98,
+    0.02,
+    0.0,
+    0.0
+   ],
+   "ton": 0.87,
+   "ring": 0.0,
+   "crisp": -92,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "粗枝被拉弯、绷紧的吱嘎声",
+    "layers": [
+     {
+      "name": "p_atk_MHPurebow_draw",
+      "t0": 0,
+      "dur": 0.75,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.5,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": true
+     },
+     {
+      "name": "p_atk_gtshpbrnch_n",
+      "t0": 0,
+      "dur": 0.42,
+      "at": 0.1,
+      "db": -6,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.736,
+     "att": 506,
+     "eff": 0.532,
+     "cen": 1433,
+     "band": [
+      0.05,
+      0.47,
+      0.43,
+      0.06
+     ],
+     "ton": 0.14,
+     "ring": 2.0,
+     "crisp": -23,
+     "hits": 2,
+     "peak": -1.0
+    },
+    "loud_ofs": -1.1,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "藤条抽离地面，叶子沙沙带过",
+    "layers": [
+     {
+      "name": "p_atk_brmblhl_n",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_gtshpbrnch_d",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.4,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.572,
+     "att": 115,
+     "eff": 0.458,
+     "cen": 2596,
+     "band": [
+      0.19,
+      0.24,
+      0.27,
+      0.31
+     ],
+     "ton": 0.14,
+     "ring": 1.4,
+     "crisp": -20,
+     "hits": 1,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.8
+   }
+  }
+ },
+ "bm_wood_hit": {
+  "zh": "藤木 · 命中",
+  "cur": "cue_land_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.8,
+   "att": 8,
+   "eff": 0.505,
+   "cen": 78,
+   "band": [
+    0.97,
+    0.03,
+    0.0,
+    0.0
+   ],
+   "ton": 0.62,
+   "ring": 2.7,
+   "crisp": -27,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "藤鞭抽实：一声脆响接断枝",
+    "layers": [
+     {
+      "name": "p_imp_whip_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_brmblhl_n",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.321,
+     "att": 29,
+     "eff": 0.247,
+     "cen": 2484,
+     "band": [
+      0.3,
+      0.21,
+      0.26,
+      0.23
+     ],
+     "ton": 0.18,
+     "ring": 1.3,
+     "crisp": -8,
+     "hits": 1,
+     "peak": -1.3
+    },
+    "loud_ofs": 0.0,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "粗木断裂，低频更足",
+    "layers": [
+     {
+      "name": "p_imp_gtshpbrnch_d",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.18,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_axe_h",
+      "t0": 0,
+      "dur": 0.35,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.415,
+     "att": 4,
+     "eff": 0.287,
+     "cen": 2100,
+     "band": [
+      0.34,
+      0.13,
+      0.38,
+      0.15
+     ],
+     "ton": 0.16,
+     "ring": 1.8,
+     "crisp": -7,
+     "hits": 2,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.6
+   }
+  }
+ },
+ "bm_fire_start": {
+  "zh": "火 · 起手",
+  "cur": "cue_land_start",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.9,
+   "att": 620,
+   "eff": 0.652,
+   "cen": 70,
+   "band": [
+    0.98,
+    0.02,
+    0.0,
+    0.0
+   ],
+   "ton": 0.87,
+   "ring": 0.0,
+   "crisp": -92,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "火苗窜起、往上涌",
+    "layers": [
+     {
+      "name": "p_skill_fireboomcast",
+      "t0": 0,
+      "dur": 0.7,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": true
+     },
+     {
+      "name": "p_skill_fireblock_n",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 300,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.692,
+     "att": 396,
+     "eff": 0.666,
+     "cen": 2118,
+     "band": [
+      0.17,
+      0.31,
+      0.37,
+      0.14
+     ],
+     "ton": 0.08,
+     "ring": 1.8,
+     "crisp": -8,
+     "hits": 2,
+     "peak": -2.0
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.4
+   },
+   "B": {
+    "zh": "喷口点着，短促一呼",
+    "layers": [
+     {
+      "name": "p_atk_firespear_h",
+      "t0": 0,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.3,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_darkfire_n",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.482,
+     "att": 137,
+     "eff": 0.457,
+     "cen": 2625,
+     "band": [
+      0.43,
+      0.2,
+      0.11,
+      0.25
+     ],
+     "ton": 0.23,
+     "ring": 1.1,
+     "crisp": -3,
+     "hits": 3,
+     "peak": -2.1
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.9
+   }
+  }
+ },
+ "bm_fire_hit": {
+  "zh": "火 · 命中",
+  "cur": "cue_land_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.8,
+   "att": 8,
+   "eff": 0.505,
+   "cen": 78,
+   "band": [
+    0.97,
+    0.03,
+    0.0,
+    0.0
+   ],
+   "ton": 0.62,
+   "ring": 2.7,
+   "crisp": -27,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "火团炸开：爆一下，余火噼啪",
+    "layers": [
+     {
+      "name": "p_imp_darkfire_n",
+      "t0": 0,
+      "dur": 0.55,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.35,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_firespear_h",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.488,
+     "att": 6,
+     "eff": 0.297,
+     "cen": 1300,
+     "band": [
+      0.45,
+      0.26,
+      0.22,
+      0.08
+     ],
+     "ton": 0.24,
+     "ring": 1.7,
+     "crisp": 0,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "熔岩溅落，更闷更重",
+    "layers": [
+     {
+      "name": "p_skill_flameexplo_4",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_skill_fireboomshot",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.393,
+     "att": 17,
+     "eff": 0.236,
+     "cen": 865,
+     "band": [
+      0.64,
+      0.2,
+      0.11,
+      0.06
+     ],
+     "ton": 0.46,
+     "ring": 1.6,
+     "crisp": -7,
+     "hits": 1,
+     "peak": -1.3
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ },
+ "bm_sand_start": {
+  "zh": "沙 · 起手",
+  "cur": "cue_land_start",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.9,
+   "att": 620,
+   "eff": 0.652,
+   "cen": 70,
+   "band": [
+    0.98,
+    0.02,
+    0.0,
+    0.0
+   ],
+   "ton": 0.87,
+   "ring": 0.0,
+   "crisp": -92,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "沙粒流动，越来越急",
+    "layers": [
+     {
+      "name": "p_atk_sandswd_s",
+      "t0": 0.1,
+      "dur": 0.7,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": true
+     },
+     {
+      "name": "p_atk_sandatk_h",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -6,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.692,
+     "att": 144,
+     "eff": 0.637,
+     "cen": 2157,
+     "band": [
+      0.51,
+      0.17,
+      0.15,
+      0.17
+     ],
+     "ton": 0.13,
+     "ring": 2.2,
+     "crisp": -8,
+     "hits": 4,
+     "peak": -1.6
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.8
+   },
+   "B": {
+    "zh": "一把沙撒开，短、干",
+    "layers": [
+     {
+      "name": "p_atk_sandswd_h",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.25,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_sandtrap_n",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.384,
+     "att": 135,
+     "eff": 0.344,
+     "cen": 1676,
+     "band": [
+      0.43,
+      0.22,
+      0.19,
+      0.16
+     ],
+     "ton": 0.16,
+     "ring": 1.3,
+     "crisp": -7,
+     "hits": 1,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ },
+ "bm_sand_hit": {
+  "zh": "沙 · 命中",
+  "cur": "cue_land_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.8,
+   "att": 8,
+   "eff": 0.505,
+   "cen": 78,
+   "band": [
+    0.97,
+    0.03,
+    0.0,
+    0.0
+   ],
+   "ton": 0.62,
+   "ring": 2.7,
+   "crisp": -27,
+   "hits": 1,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "一大把沙砸在地上散开",
+    "layers": [
+     {
+      "name": "p_imp_sandexplo_n",
+      "t0": 0,
+      "dur": 0.6,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.25,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_sandatk_n",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": -1,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.566,
+     "att": 4,
+     "eff": 0.505,
+     "cen": 1385,
+     "band": [
+      0.62,
+      0.1,
+      0.16,
+      0.12
+     ],
+     "ton": 0.08,
+     "ring": 1.2,
+     "crisp": 0,
+     "hits": 2,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "更干更脆的沙砾撞击",
+    "layers": [
+     {
+      "name": "p_imp_sandswd_h",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_sandatk_h",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.365,
+     "att": 7,
+     "eff": 0.25,
+     "cen": 1406,
+     "band": [
+      0.6,
+      0.13,
+      0.16,
+      0.11
+     ],
+     "ton": 0.24,
+     "ring": 1.4,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.7,
+    "drive": 3.0
+   }
+  }
+ },
+ "tentacle": {
+  "zh": "触手抽打 / 落水",
+  "cur": "tentacle",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.35,
+   "att": 10,
+   "eff": 0.276,
+   "cen": 122,
+   "band": [
+    0.97,
+    0.02,
+    0.01,
+    0.0
+   ],
+   "ton": 0.89,
+   "ring": 2.9,
+   "crisp": -43,
+   "hits": 1,
+   "peak": -2.5
+  },
+  "v": {
+   "A": {
+    "zh": "湿的触手抽实：有拍击、有水",
+    "layers": [
+     {
+      "name": "p_imp_tentacle_n",
+      "t0": 0,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_waterbubble_n",
+      "t0": 0,
+      "dur": 0.28,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.09,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.275,
+     "att": 35,
+     "eff": 0.091,
+     "cen": 2337,
+     "band": [
+      0.47,
+      0.21,
+      0.12,
+      0.2
+     ],
+     "ton": 0.42,
+     "ring": 1.5,
+     "crisp": -8,
+     "hits": 1,
+     "peak": -1.5
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "水团砸开，水花更明显",
+    "layers": [
+     {
+      "name": "p_imp_waterball_h",
+      "t0": 0,
+      "dur": 0.32,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_waterball_n",
+      "t0": 0,
+      "dur": 0.25,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.09,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.232,
+     "att": 19,
+     "eff": 0.106,
+     "cen": 3081,
+     "band": [
+      0.18,
+      0.19,
+      0.32,
+      0.31
+     ],
+     "ton": 0.1,
+     "ring": 1.1,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.1
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ },
+ "boom": {
+  "zh": "爆炸 / 重落地",
+  "cur": "boom",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.6,
+   "att": 8,
+   "eff": 0.461,
+   "cen": 78,
+   "band": [
+    0.98,
+    0.01,
+    0.01,
+    0.0
+   ],
+   "ton": 0.12,
+   "ring": 2.5,
+   "crisp": -33,
+   "hits": 1,
+   "peak": -0.9
+  },
+  "v": {
+   "A": {
+    "zh": "爆一下就收：硬起音、低频重量",
+    "layers": [
+     {
+      "name": "p_imp_powerpunch_h",
+      "t0": 0,
+      "dur": 0.45,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.16,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_magexplo_s",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.5,
+      "head": 15,
+      "tail": 0.18,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.397,
+     "att": 20,
+     "eff": 0.216,
+     "cen": 846,
+     "band": [
+      0.64,
+      0.17,
+      0.13,
+      0.06
+     ],
+     "ton": 0.24,
+     "ring": 1.4,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.5
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.3
+   },
+   "B": {
+    "zh": "更炸：带碎屑飞散",
+    "layers": [
+     {
+      "name": "p_imp_fireboom_n",
+      "t0": 0.12,
+      "dur": 0.5,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_skill_MHshieldaxe_ground",
+      "t0": 0.1,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.432,
+     "att": 17,
+     "eff": 0.251,
+     "cen": 990,
+     "band": [
+      0.61,
+      0.14,
+      0.17,
+      0.07
+     ],
+     "ton": 0.38,
+     "ring": 1.5,
+     "crisp": -12,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.7,
+    "drive": 3.0
+   }
+  }
+ },
+ "skill": {
+  "zh": "敌人技能预警",
+  "cur": "skill",
+  "rec": "B",
+  "cur_feat": {
+   "dur": 0.716,
+   "att": 12,
+   "eff": 0.026,
+   "cen": 300,
+   "band": [
+    0.39,
+    0.58,
+    0.03,
+    0.0
+   ],
+   "ton": 0.38,
+   "ring": 2.4,
+   "crisp": -12,
+   "hits": 2,
+   "peak": -1.0
+  },
+  "v": {
+   "A": {
+    "zh": "短促的聚气一响",
+    "layers": [
+     {
+      "name": "p_atk_darkstaffeye_h",
+      "t0": 0.1,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_gmag_n",
+      "t0": 0.02,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.276,
+     "att": 15,
+     "eff": 0.224,
+     "cen": 2174,
+     "band": [
+      0.19,
+      0.27,
+      0.34,
+      0.19
+     ],
+     "ton": 0.14,
+     "ring": 1.4,
+     "crisp": -9,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -1.0,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "更短更干的一下，只提醒不抢戏",
+    "layers": [
+     {
+      "name": "p_atk_gmag_n",
+      "t0": 0.04,
+      "dur": 0.22,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 7000,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.208,
+     "att": 12,
+     "eff": 0.188,
+     "cen": 1938,
+     "band": [
+      0.06,
+      0.34,
+      0.45,
+      0.15
+     ],
+     "ton": 0.1,
+     "ring": 1.5,
+     "crisp": -13,
+     "hits": 1,
+     "peak": -1.1
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.5
+   }
+  }
+ },
+ "roar": {
+  "zh": "怪物吼叫",
+  "cur": "roar",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 1.2,
+   "att": 137,
+   "eff": 1.189,
+   "cen": 58,
+   "band": [
+    0.99,
+    0.01,
+    0.0,
+    0.0
+   ],
+   "ton": 0.6,
+   "ring": 2.5,
+   "crisp": -61,
+   "hits": 1,
+   "peak": -1.4
+  },
+  "v": {
+   "A": {
+    "zh": "真的兽吼：先冲一下再落下去",
+    "layers": [
+     {
+      "name": "p_skill_wolfroar",
+      "t0": 0,
+      "dur": 1.0,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 0.92,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.9,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.972,
+     "att": 103,
+     "eff": 0.883,
+     "cen": 653,
+     "band": [
+      0.29,
+      0.48,
+      0.21,
+      0.01
+     ],
+     "ton": 0.24,
+     "ring": 1.9,
+     "crisp": -7,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.8,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "更低更闷，像大家伙从胸腔里出来",
+    "layers": [
+     {
+      "name": "p_skill_wolfroar",
+      "t0": 0,
+      "dur": 1.1,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 0.75,
+      "hp": 0.0,
+      "lp": 5000,
+      "tone": 0.9,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_vwwolff",
+      "t0": 0,
+      "dur": 0.8,
+      "at": 0.0,
+      "db": -5,
+      "rate": 0.7,
+      "hp": 0.0,
+      "lp": 4000,
+      "tone": 0.8,
+      "head": 15,
+      "tail": 0.0,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 1.074,
+     "att": 458,
+     "eff": 1.012,
+     "cen": 524,
+     "band": [
+      0.31,
+      0.55,
+      0.14,
+      0.0
+     ],
+     "ton": 0.3,
+     "ring": 2.4,
+     "crisp": -44,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -1.0,
+    "drive": 3.0
+   }
+  }
+ },
+ "op_mizuki_hit": {
+  "zh": "水月 · 命中",
+  "cur": "op_mizuki_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.1,
+   "att": 3,
+   "eff": 0.09,
+   "cen": 193,
+   "band": [
+    0.97,
+    0.01,
+    0.02,
+    0.0
+   ],
+   "ton": 0.96,
+   "ring": 0.0,
+   "crisp": -23,
+   "hits": 1,
+   "peak": -1.9
+  },
+  "v": {
+   "A": {
+    "zh": "触手抽中，湿、短",
+    "layers": [
+     {
+      "name": "p_imp_tentacle_n",
+      "t0": 0,
+      "dur": 0.14,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.05,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_waterball_h",
+      "t0": 0,
+      "dur": 0.12,
+      "at": 0.0,
+      "db": -5,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.04,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.13,
+     "att": 36,
+     "eff": 0.079,
+     "cen": 2187,
+     "band": [
+      0.33,
+      0.33,
+      0.16,
+      0.18
+     ],
+     "ton": 0.34,
+     "ring": 1.5,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -3.0
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "水泡破开的一下",
+    "layers": [
+     {
+      "name": "p_imp_bublwlf_h",
+      "t0": 0,
+      "dur": 0.16,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.05,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.141,
+     "att": 4,
+     "eff": 0.095,
+     "cen": 2712,
+     "band": [
+      0.11,
+      0.25,
+      0.31,
+      0.33
+     ],
+     "ton": 0.16,
+     "ring": 2.1,
+     "crisp": -6,
+     "hits": 1,
+     "peak": -1.8
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.6
+   }
+  }
+ },
+ "op_skadi_hit": {
+  "zh": "斯卡蒂 · 命中",
+  "cur": "op_skadi_hit",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.18,
+   "att": 3,
+   "eff": 0.134,
+   "cen": 199,
+   "band": [
+    0.91,
+    0.06,
+    0.02,
+    0.01
+   ],
+   "ton": 0.88,
+   "ring": 1.9,
+   "crisp": -22,
+   "hits": 1,
+   "peak": -1.4
+  },
+  "v": {
+   "A": {
+    "zh": "重剑砍实：先利后沉",
+    "layers": [
+     {
+      "name": "p_imp_hdvysword_n",
+      "t0": 0,
+      "dur": 0.24,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_powerpunch_h",
+      "t0": 0,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.06,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.209,
+     "att": 13,
+     "eff": 0.116,
+     "cen": 2020,
+     "band": [
+      0.36,
+      0.13,
+      0.38,
+      0.13
+     ],
+     "ton": 0.2,
+     "ring": 1.2,
+     "crisp": -4,
+     "hits": 1,
+     "peak": -1.1
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "海水裹着的一剑，低频更足",
+    "layers": [
+     {
+      "name": "p_imp_seasword_n",
+      "t0": 0,
+      "dur": 0.24,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_punchhit_n",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.21,
+     "att": 5,
+     "eff": 0.107,
+     "cen": 3095,
+     "band": [
+      0.4,
+      0.1,
+      0.22,
+      0.27
+     ],
+     "ton": 0.27,
+     "ring": 1.6,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.8
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.2
+   }
+  }
+ },
+ "op_eyjafjalla_hit": {
+  "zh": "艾雅法拉 · 火球命中",
+  "cur": "op_eyjafjalla_hit",
+  "rec": "B",
+  "cur_feat": {
+   "dur": 0.35,
+   "att": 8,
+   "eff": 0.265,
+   "cen": 414,
+   "band": [
+    0.83,
+    0.05,
+    0.1,
+    0.02
+   ],
+   "ton": 0.23,
+   "ring": 1.6,
+   "crisp": -24,
+   "hits": 1,
+   "peak": -1.4
+  },
+  "v": {
+   "A": {
+    "zh": "火团扑上去：短促一爆、带火星",
+    "layers": [
+     {
+      "name": "p_imp_darkfire_n",
+      "t0": 0,
+      "dur": 0.24,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.35,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_firemag_n",
+      "t0": 0,
+      "dur": 0.26,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.5,
+      "head": 15,
+      "tail": 0.1,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.24,
+     "att": 9,
+     "eff": 0.183,
+     "cen": 908,
+     "band": [
+      0.65,
+      0.16,
+      0.12,
+      0.07
+     ],
+     "ton": 0.24,
+     "ring": 1.5,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.3
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.5
+   },
+   "B": {
+    "zh": "更轻更干，连发时不糊",
+    "layers": [
+     {
+      "name": "p_imp_firespear_h",
+      "t0": 0,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.06,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_punchhit_n",
+      "t0": 0,
+      "dur": 0.14,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.05,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.163,
+     "att": 15,
+     "eff": 0.104,
+     "cen": 2259,
+     "band": [
+      0.49,
+      0.19,
+      0.16,
+      0.16
+     ],
+     "ton": 0.37,
+     "ring": 1.1,
+     "crisp": -5,
+     "hits": 1,
+     "peak": -1.4
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.9
+   }
+  }
+ },
+ "op_eyjafjalla_big": {
+  "zh": "艾雅法拉 · 熔岩落点",
+  "cur": "op_eyjafjalla_big",
+  "rec": "B",
+  "cur_feat": {
+   "dur": 0.5,
+   "att": 8,
+   "eff": 0.452,
+   "cen": 478,
+   "band": [
+    0.8,
+    0.05,
+    0.12,
+    0.03
+   ],
+   "ton": 0.04,
+   "ring": 1.7,
+   "crisp": -11,
+   "hits": 1,
+   "peak": -1.4
+  },
+  "v": {
+   "A": {
+    "zh": "熔岩块砸地炸开",
+    "layers": [
+     {
+      "name": "p_skill_flameexplo_4",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.4,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_darkfire_n",
+      "t0": 0,
+      "dur": 0.36,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.353,
+     "att": 16,
+     "eff": 0.215,
+     "cen": 861,
+     "band": [
+      0.66,
+      0.17,
+      0.12,
+      0.06
+     ],
+     "ton": 0.51,
+     "ring": 1.6,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 2.2
+   },
+   "B": {
+    "zh": "爆得更散，火星更多",
+    "layers": [
+     {
+      "name": "p_imp_firespear_h",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.14,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_firemag_n",
+      "t0": 0,
+      "dur": 0.4,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.5,
+      "head": 15,
+      "tail": 0.16,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.367,
+     "att": 8,
+     "eff": 0.289,
+     "cen": 1342,
+     "band": [
+      0.66,
+      0.11,
+      0.12,
+      0.11
+     ],
+     "ton": 0.28,
+     "ring": 1.6,
+     "crisp": -5,
+     "hits": 1,
+     "peak": -1.3
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ },
+ "swing_heavy": {
+  "zh": "重挥 / 冲刺起冲",
+  "cur": "swing_heavy",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.6,
+   "att": 25,
+   "eff": 0.419,
+   "cen": 1647,
+   "band": [
+    0.0,
+    0.16,
+    0.83,
+    0.0
+   ],
+   "ton": 0.68,
+   "ring": 4.8,
+   "crisp": -18,
+   "hits": 1,
+   "peak": -1.9
+  },
+  "v": {
+   "A": {
+    "zh": "重物抡起来的风声",
+    "layers": [
+     {
+      "name": "p_atk_hdvysword_s",
+      "t0": 0.05,
+      "dur": 0.42,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.2,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_atk_dbsword_n",
+      "t0": 0,
+      "dur": 0.24,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.401,
+     "att": 26,
+     "eff": 0.344,
+     "cen": 2108,
+     "band": [
+      0.21,
+      0.2,
+      0.45,
+      0.14
+     ],
+     "ton": 0.07,
+     "ring": 1.6,
+     "crisp": -3,
+     "hits": 2,
+     "peak": -1.7
+    },
+    "loud_ofs": 0.0,
+    "drive": 0.6
+   },
+   "B": {
+    "zh": "更快更薄的一道",
+    "layers": [
+     {
+      "name": "p_atk_lightsword_n",
+      "t0": 0,
+      "dur": 0.34,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.15,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.305,
+     "att": 29,
+     "eff": 0.177,
+     "cen": 2591,
+     "band": [
+      0.15,
+      0.02,
+      0.68,
+      0.14
+     ],
+     "ton": 0.11,
+     "ring": 1.7,
+     "crisp": -15,
+     "hits": 1,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 1.5
+   }
+  }
+ },
+ "op_kaltsit_atk": {
+  "zh": "凯尔希 · Mon3tr 爪击",
+  "cur": "op_kaltsit_atk",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.155,
+   "att": 3,
+   "eff": 0.137,
+   "cen": 3077,
+   "band": [
+    0.07,
+    0.0,
+    0.74,
+    0.19
+   ],
+   "ton": 0.11,
+   "ring": 3.2,
+   "crisp": -2,
+   "hits": 1,
+   "peak": -3.1
+  },
+  "v": {
+   "A": {
+    "zh": "爪子撕开皮肉，利、短",
+    "layers": [
+     {
+      "name": "p_imp_ddmetalclaw_n",
+      "t0": 0,
+      "dur": 0.14,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.05,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_cypunch_n",
+      "t0": 0,
+      "dur": 0.12,
+      "at": 0.0,
+      "db": -4,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.04,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.118,
+     "att": 7,
+     "eff": 0.094,
+     "cen": 2422,
+     "band": [
+      0.26,
+      0.27,
+      0.29,
+      0.18
+     ],
+     "ton": 0.22,
+     "ring": 1.0,
+     "crisp": -1,
+     "hits": 1,
+     "peak": -1.1
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   },
+   "B": {
+    "zh": "带风声的一爪",
+    "layers": [
+     {
+      "name": "p_atk_ddmetalclaw_h",
+      "t0": 0.06,
+      "dur": 0.18,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_punch8bit",
+      "t0": 0,
+      "dur": 0.1,
+      "at": 0.02,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.04,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.164,
+     "att": 25,
+     "eff": 0.109,
+     "cen": 2631,
+     "band": [
+      0.12,
+      0.43,
+      0.22,
+      0.22
+     ],
+     "ton": 0.23,
+     "ring": 1.3,
+     "crisp": -4,
+     "hits": 1,
+     "peak": -4.7
+    },
+    "loud_ofs": -0.0,
+    "drive": 0.0
+   }
+  }
+ },
+ "op_kaltsit_s1": {
+  "zh": "凯尔希 · 指令一",
+  "cur": "op_kaltsit_s1",
+  "rec": "A",
+  "cur_feat": {
+   "dur": 0.39,
+   "att": 97,
+   "eff": 0.284,
+   "cen": 1617,
+   "band": [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "ton": 0.94,
+   "ring": 2.2,
+   "crisp": -59,
+   "hits": 3,
+   "peak": -5.2
+  },
+  "v": {
+   "A": {
+    "zh": "甲壳合拢的一声",
+    "layers": [
+     {
+      "name": "p_atk_slbless_n",
+      "t0": 0,
+      "dur": 0.34,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_magshield_n",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": -3,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.2,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.301,
+     "att": 4,
+     "eff": 0.051,
+     "cen": 3379,
+     "band": [
+      0.21,
+      0.31,
+      0.18,
+      0.31
+     ],
+     "ton": 0.18,
+     "ring": 1.4,
+     "crisp": -2,
+     "hits": 1,
+     "peak": -1.0
+    },
+    "loud_ofs": -0.1,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "机件咬合，更短",
+    "layers": [
+     {
+      "name": "g_ui_gearlock",
+      "t0": 0,
+      "dur": 0.2,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.07,
+      "fin": 1.0,
+      "pre": false
+     },
+     {
+      "name": "p_imp_blunt_w",
+      "t0": 0,
+      "dur": 0.16,
+      "at": 0.0,
+      "db": -2,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.06,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.168,
+     "att": 24,
+     "eff": 0.102,
+     "cen": 3769,
+     "band": [
+      0.4,
+      0.18,
+      0.08,
+      0.34
+     ],
+     "ton": 0.19,
+     "ring": 0.9,
+     "crisp": 0,
+     "hits": 2,
+     "peak": -1.0
+    },
+    "loud_ofs": -1.0,
+    "drive": 3.0
+   }
+  }
+ },
+ "op_kaltsit_heal": {
+  "zh": "凯尔希 · 治疗",
+  "cur": "op_kaltsit_heal",
+  "rec": "B",
+  "cur_feat": {
+   "dur": 0.6,
+   "att": 5,
+   "eff": 0.512,
+   "cen": 1496,
+   "band": [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "ton": 1.0,
+   "ring": 6.7,
+   "crisp": -50,
+   "hits": 1,
+   "peak": -6.0
+  },
+  "v": {
+   "A": {
+    "zh": "药剂推出去的一口气",
+    "layers": [
+     {
+      "name": "p_atk_heal_water",
+      "t0": 0.04,
+      "dur": 0.3,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 9000,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.12,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.257,
+     "att": 57,
+     "eff": 0.203,
+     "cen": 3887,
+     "band": [
+      0.1,
+      0.07,
+      0.29,
+      0.54
+     ],
+     "ton": 0.07,
+     "ring": 1.9,
+     "crisp": -7,
+     "hits": 2,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 3.0
+   },
+   "B": {
+    "zh": "医疗枪的轻响",
+    "layers": [
+     {
+      "name": "p_atk_healpistol_n",
+      "t0": 0,
+      "dur": 0.24,
+      "at": 0.0,
+      "db": 0.0,
+      "rate": 1.0,
+      "hp": 0.0,
+      "lp": 0.0,
+      "tone": 0.3,
+      "head": 15,
+      "tail": 0.08,
+      "fin": 1.0,
+      "pre": false
+     }
+    ],
+    "feat": {
+     "dur": 0.198,
+     "att": 20,
+     "eff": 0.088,
+     "cen": 2370,
+     "band": [
+      0.45,
+      0.14,
+      0.1,
+      0.3
+     ],
+     "ton": 0.1,
+     "ring": 1.6,
+     "crisp": -3,
+     "hits": 1,
+     "peak": -1.2
+    },
+    "loud_ofs": 0.0,
+    "drive": 2.2
+   }
+  }
+ }
+}

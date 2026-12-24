@@ -608,7 +608,7 @@ func _ai_group(key: String) -> void:
 					src = _src_new(g.t)
 					cur = str(it[1])
 					cur_nm = str(sc._move_nm(cur)) if sc.has_method("_move_nm") else cur
-					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f" % [Engine.get_frames_drawn(), g.t, cur, busy])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
+					print("SAMI_FX_DEMO_MOVE frame=%d t=%.2f %s busy=%.2f pf=%d" % [Engine.get_frames_drawn(), g.t, cur, busy, Engine.get_process_frames()])   # 录像剪头用（帧号 ≈ --write-movie 帧序）
 					if busy < 0.0:
 						next_t = g.t + 0.1
 						cur = ""
@@ -922,10 +922,14 @@ func _walk_np(walk: String, bs: Array, bot, orbit: Vector2) -> Vector2:
 ## 存帧（--rec）：画布取帧，线程里写 PNG
 var _rec_dir := ""
 var _rec_n := 0
+var _rec_f0 := 0
 var _rec_jobs: Array = []
 
 
 func _rec_shot() -> void:
+	if _rec_n == 0 and "--sfxtrace" in OS.get_cmdline_user_args():   # docs/455：记下每次真正放出的音效，离线混音用（照样静音）
+		Sfx.trace_on = true
+		_rec_f0 = Engine.get_process_frames()
 	var im: Image = get_viewport().get_texture().get_image()
 	var path := "%s/f%05d.png" % [_rec_dir, _rec_n]
 	_rec_n += 1
@@ -940,6 +944,8 @@ func _rec_done() -> void:
 	_rec_jobs.clear()
 	if _rec_dir != "":
 		print("SAMI_REC frames=%d" % _rec_n)
+		if Sfx.trace_on:
+			print("SFXTRACE " + JSON.stringify({"frame0": _rec_f0, "trace": Sfx.trace}))
 
 
 ## 队长走着时播跑步条、按移动方向转身（只画）。博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）；
