@@ -241,7 +241,7 @@ func light(p: Vector2, r: float, c: Color, life: float, ground := 0.0) -> void:
 	if not on() or lights.size() >= LIGHT_MAX:
 		return
 	if ground > 0.0:
-		c.a = 1.0 + ground
+		c.a = 100.0 + ground   # 100 起：别处的颜色乘个系数透明度也会过 1，不能当记号
 	lights.append([p, r, c, life, life])
 
 

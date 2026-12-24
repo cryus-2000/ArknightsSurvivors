@@ -215,7 +215,7 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 			var c: Array = cand[i]
 			var sp: Vector2 = xf * (c[1] as Vector2)
 			var col: Color = c[3]
-			_dl_pos[i] = Vector4(sp.x, sp.y, float(c[2]) * k, maxf(0.0, col.a - 1.0))   # 颜色的透明度 > 1 = 贴地的光，多出来的是形状种子（fx_grains.light 的 ground）
+			_dl_pos[i] = Vector4(sp.x, sp.y, float(c[2]) * k, maxf(0.0, col.a - 100.0))   # 颜色的透明度 > 100 = 贴地的光，多出来的是形状种子（fx_grains.light 的 ground）
 			_dl_col[i] = Vector4(col.r * c[0] * gain, col.g * c[0] * gain, col.b * c[0] * gain, 0.0)
 		else:
 			_dl_pos[i] = Vector4(0, 0, 1, 0)
