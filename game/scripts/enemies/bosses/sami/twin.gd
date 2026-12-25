@@ -1475,10 +1475,11 @@ func _edict_spill(e: Dictionary, ww: Dictionary) -> void:
 	_two_heaps(e, "王令", sg[1], a, spill_n(e, 12, _heaps(e)))
 
 
-## 瞬身（三幕、决胜）：p 这一头留下两簇时砂，写法同王令。起点那头朝身后散，落点那头接着往前
-func _blink_spill(e: Dictionary, p: Vector2, a: float) -> void:
+## 瞬身（三幕、决胜）：p 这一头留下两簇时砂，写法同王令。起点那头朝身后散，落点那头接着往前。
+## 骑着时落点那头人和狮子还站在上面（here）：从爪下算起，堆到身子外头，正上方不出，不然三堆圆珠把他整个盖住，大半秒看不见人
+func _blink_spill(e: Dictionary, p: Vector2, a: float, here := false) -> void:
 	if spill_on(e):
-		_two_heaps(e, "瞬身", p, a, spill_n(e, 12, _heaps(e)))
+		_two_heaps(e, "瞬身", p, a, spill_n(e, 12, _heaps(e)), here and _riding(e))
 
 
 ## 逆历（三幕）：倒着飞的刻度收回 c 那一圈发射点，收拢了又散开一小把
@@ -1527,7 +1528,7 @@ func _myriad_spill(e: Dictionary, c: Vector2, as_: Array) -> void:
 
 
 ## 骑着时多一撮：一撮朝前、两撮分在两侧。随机挑三个方向多半挤不下，所以三撮绑在一起转几下找空位，哪一撮没有空位就少哪一撮
-func _three_dirs(c: Vector2, a0: float, half: float, at: float, near: float) -> Array:
+func _three_dirs(c: Vector2, a0: float, half: float, at: float, near: float, under := false) -> Array:
 	var la: float = (g.ppos - c).angle()
 	var old: PackedVector2Array = _spill_old()
 	var best: Array = []
@@ -1535,7 +1536,7 @@ func _three_dirs(c: Vector2, a0: float, half: float, at: float, near: float) -> 
 		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
 		var ok: Array = [a, a - g.rng_enemy.randf_range(1.6, 2.0), a + g.rng_enemy.randf_range(1.6, 2.0)].filter(func(x):
 			var p: Vector2 = c + Vector2.from_angle(float(x)) * at
-			return absf(angle_difference(float(x), la)) >= SPILL_FACE and spill_in(p, 36.0) and _spill_free(old, p, near))
+			return absf(angle_difference(float(x), la)) >= SPILL_FACE and spill_in(p, 36.0) and _spill_free(old, p, near) and not (under and absf(angle_difference(float(x), -PI * 0.5)) < 0.75))
 		if ok.size() > best.size():
 			best = ok
 		if best.size() > 2:
@@ -1548,15 +1549,15 @@ func _heaps(e: Dictionary) -> int:
 	return (3 if _riding(e) else 2) * HEAP_MAX
 
 
-## 一处两簇时砂：以 c 为心（靠圈边的收回来、朝场内），朝 a 附近挑两个方向
-func _two_heaps(e: Dictionary, mv: String, p: Vector2, a: float, n: int) -> void:
-	var c: Vector2 = g.combat.arena_clamp(p, 70.0)
+## 一处两簇时砂：以 c 为心（靠圈边的收回来、朝场内），朝 a 附近挑两个方向。under = 坐骑就站在这儿，堆在它身子外头
+func _two_heaps(e: Dictionary, mv: String, p: Vector2, a: float, n: int, under := false) -> void:
+	var c: Vector2 = g.combat.arena_clamp(_soles(e) if under else p, 70.0)
 	var a0: float = a if c.distance_to(center(e)) < 300.0 else (center(e) - c).angle()
 	var ds: Array = []
 	var r0 := 38.0
 	var nh: int = 3 if _riding(e) else 2
-	for t in [[1.3, 38.0, 100.0], [1.3, 86.0, 100.0], [2.6, 38.0, 70.0], [2.6, 86.0, 90.0]]:   # [朝向最多偏多少, 最里圈的半径, 离别的余波至少多远]
-		var d2: Array = spill_dirs(c, a0, float(t[0]), 2, 1.6, float(t[1]) + 17.0, float(t[2])) if nh < 3 else _three_dirs(c, a0, float(t[0]) - 0.8, float(t[1]) + 17.0, float(t[2]))   # 1.6：一簇左右各占 30°，两簇边上的不贴着
+	for t in ([[1.3, 38.0, 100.0], [1.3, 86.0, 100.0], [2.6, 38.0, 70.0], [2.6, 86.0, 90.0]] if not under else [[1.3, 86.0, 100.0], [2.6, 86.0, 90.0], [2.6, 86.0, 70.0]]):   # [朝向最多偏多少, 最里圈的半径, 离别的余波至少多远]
+		var d2: Array = spill_dirs(c, a0, float(t[0]), 2, 1.6, float(t[1]) + 17.0, float(t[2])) if nh < 3 else _three_dirs(c, a0, float(t[0]) - 0.8, float(t[1]) + 17.0, float(t[2]), under)   # 1.6：一簇左右各占 30°，两簇边上的不贴着
 		if d2.size() > ds.size():
 			ds = d2
 			r0 = t[1]
@@ -1922,7 +1923,7 @@ func _leap(e: Dictionary, nm: String) -> Dictionary:
 		if spill_x(e) > 0.0 and _form() and _stage(e) >= 2:
 			if nm != "":   # 连扑的第二次从头一次的落点起跳，那里已经有两簇了
 				_blink_spill(e, from, float(ww.ang) + PI)
-			_blink_spill(e, to, float(ww.ang))
+			_blink_spill(e, to, float(ww.ang), true)
 			_line_spill(e, "瞬身", from, float(ww.ang), from.distance_to(to), func(d): return d / 1500.0)
 		if ww.get("then", false):
 			later(e, LEAP_2ND, func(): _leap(e, ""))
