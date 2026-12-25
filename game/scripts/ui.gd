@@ -135,6 +135,43 @@ static func cond(base: Font, italic := false) -> Font:
 	return fv
 
 
+## 外文用的窄体（docs/276 §16.7）。cond 只压字形（0.82），字距没跟着变：量出来和原字体一样宽，字还显得稀。
+## 这里连字距一起收（整像素，按字号分档），词间空补回来；拉丁字省 12%–20%，假名约 15%，谚文约 10%。
+## 假名、谚文、生僻字在备用字体里，备用字体也各包一层。字形变换和 cond 相同，共用一份字形缓存
+const _FB_FONTS := ["ui_fallback.otf", "ui_ja.otf", "ui_ko.otf"]
+static var _slims := {}
+static func slim(base: Font, size: int) -> Font:
+	var a := maxi(1, roundi(size * 0.1))
+	var b := maxi(1, floori(size * 0.17 + 0.35))
+	var key := "%d|%d|%d|%s" % [base.get_instance_id(), a, b, Loc.lang]
+	if not _slims.has(key):
+		_slims[key] = _slim_of(base, a, b, 0)
+	return _slims[key]
+
+
+static func _slim_of(base: Font, a: int, b: int, depth: int) -> Font:
+	var fv := FontVariation.new()
+	fv.base_font = base
+	fv.variation_transform = Transform2D(Vector2(0.82, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
+	fv.variation_embolden = 0.35
+	fv.spacing_glyph = -(b if base.resource_path.get_file() in _FB_FONTS else a)
+	fv.spacing_space = a
+	var src := base
+	while src.fallbacks.is_empty() and src is FontVariation and (src as FontVariation).base_font != null:
+		src = (src as FontVariation).base_font
+	if depth < 3 and not src.fallbacks.is_empty():
+		var out: Array[Font] = []
+		for f in src.fallbacks:
+			out.append(_slim_of(f, a, b, depth + 1))
+		fv.fallbacks = out
+	return fv
+
+
+## 这段字（先译）按 text 画出来有多宽
+static func tw(font: Font, s: String, size: int) -> float:
+	return font.get_string_size(Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs(size)).x
+
+
 ## 压缩字文字（数字、英文）
 static func ctext(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, italic := false) -> void:
 	s = Loc.s(s)   # 本地化（docs/276 §10）：中文模式原样返回
@@ -240,7 +277,180 @@ static func soft(s: String) -> String:
 			out += "​"
 		elif (_hangul(code) or _hangul(nx.unicode_at(0))) and not ch.strip_edges().is_empty() and not nx.strip_edges().is_empty() and code != 0x200B and nx != "​" and not "/|·".contains(nx) and not "/|·".contains(ch):
 			out += _WJ
+		elif ch == "/" and Loc.on() and ("秒초".contains(nx) or nx == "s" and (i + 2 >= n or not _wordch(s[i + 2]))):
+			out += _WJ   # 「每秒」的 /s、/秒、/초 跟着前一个词，不单独掉到下一行
+		elif Loc.lang == "ja" and ch != " " and nx != " " and (_NO_BREAK_BEFORE.contains(nx) or _NO_BREAK_AFTER.contains(ch)):
+			out += _WJ   # 不插 U+200B 还不够：文本服务自己也会在「ル｜ー」之间断，长音、小写假名照样落到行首（docs/276 §16.7）
 	return out
+
+
+## 日文名字、标题折行时断在哪（docs/276 §16.7）。_ja_brk 返回这个位置断开有多差：0 标点、括号、间隔号；1 假名 → 汉字 / 片假名；2 汉字和片假名之间、助词后面；
+## 3 「の」前面、「ザ・」后面；4 数字前后；5、6 断在词里（「腐｜蝕」「スー｜パー」）；9 不许断
+static func _ja_brk(s: String, i: int) -> int:
+	var a := s[i - 1]
+	var b := s[i]
+	if " )-/·".contains(b) or a == "(" or _NO_BREAK_BEFORE.contains(b) or _NO_BREAK_AFTER.contains(a):
+		return 9
+	var ka := _ja_kind(a.unicode_at(0))
+	var kb := _ja_kind(b.unicode_at(0))
+	if a == "・":
+		return 3 if i < 3 or "「『（【 ".contains(s[i - 3]) else 0
+	if "、。」』）】)！？：； ".contains(a) or a == "-" and kb != 3 or "「『（【(".contains(b):
+		return 0
+	if ka == 3 and kb == 3:
+		return 9
+	if ka == 0 and kb != 0:
+		return 1
+	if ka == 3 and a.is_valid_int() or kb == 3 and "0123456789ⅠⅡⅢⅣⅤ%".contains(b):
+		return 4
+	if (ka == 1 or ka == 2) and "人式用付者品具器号".contains(b):   # 接在词尾的字
+		return 6
+	if ka != kb and kb != 0 or kb == 0 and ka == 0 and "のとはがをにでもへな".contains(a):
+		return 2
+	if b == "の":
+		return 3
+	if ka == 2 and kb == 2:   # 汉字词多半两个字一组
+		var n := 0
+		while n < i and _ja_kind(s.unicode_at(i - 1 - n)) == 2:
+			n += 1
+		return 5 if n % 2 == 0 or a == "用" else 6
+	return 6
+
+
+## 名字里的长片假名词和几个固定词：词的前面和 | 处可以断；/ 处实在放不下才断；别处不拆
+const _JA_WORDS := ["キャンディー", "チェリー", "フルーツ", "コーヒー", "ターミナル", "ミラー|アーマー", "モーガン", "リンジュウ", "ブルード", "トリートメント|セット", "セット|プラン", "ファインダー", "ジョージ", "ストーム", "サッシュ",
+	"ハーネス", "ジャマー", "シューズ", "ルート|ビア", "サービス|カード", "ゲーム|ルーム", "グラン|ファーロ", "アンジェ/リーナ", "エイヤ/フィヤ/トラ", "フィア/メッタ", "グレイ/ディーア", "ラップ/ランド", "ウルピ/アヌス", "ウィシャ/デル", "アイ/リーニ",
+	"ロスモン/ティス", "カジミ/エーシュ", "なぎ払い", "ほら貝", "お面", "四つ葉", "埋め込み型", "おもちゃ", "ぐるり旅", "なでなで"]
+static var _ja_marks := {}   # 名字 → 每个位置断开有多差
+
+
+static func _ja_brks(s: String) -> PackedByteArray:
+	if _ja_marks.has(s):
+		return _ja_marks[s]
+	var m := PackedByteArray()
+	m.resize(s.length() + 1)
+	for i in range(1, s.length()):
+		m[i] = _ja_brk(s, i)
+	for t: String in _JA_WORDS:
+		var w := t.replace("|", "").replace("/", "")
+		var k := s.find(w)
+		while k >= 0:
+			if k > 0 and m[k] < 9:
+				m[k] = mini(m[k], 2)
+			for j in range(k + 1, k + w.length()):
+				m[j] = maxi(m[j], 6)
+			var at := k
+			for c in t:
+				if c == "|" or c == "/":
+					m[at] = 2 if c == "|" else 5
+				else:
+					at += 1
+			k = s.find(w, k + w.length())
+	if _ja_marks.size() >= 1024:
+		_ja_marks.clear()
+	_ja_marks[s] = m
+	return m
+
+
+## 折成 n 行（2 或 3）、每行不超过 max_w 的最好断法：先比最差的一处断点，再比最宽的一行。返回 [各行, 最差的一处有多差]；放不下是 [[], 9]
+static func _ja_rows(font: Font, s: String, size: int, max_w: float, n: int) -> Array:
+	var cnt := s.length()
+	var none := [PackedStringArray(), 9]
+	if cnt < n or font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w * n + size * 2.0:
+		return none
+	var m := _ja_brks(s)
+	var x := PackedFloat32Array([0.0])   # 前 i 个字的宽（窄体的字宽不能一个一个加）
+	for i in cnt:
+		x.append(font.get_string_size(s.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	var extra := maxf(0.0, x[1] + font.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x - x[2])   # 从中间起的一行比前缀之差多出来的一点
+	var best := 9
+	var bw := INF
+	var cut: Array = []
+	for p in range(1, cnt):
+		if m[p] >= 9 or m[p] > best:
+			continue
+		var w1 := x[_ja_end(s, 0, p)]
+		if w1 > max_w:
+			if x[p - 1] > max_w:
+				break
+			continue
+		for q in (range(p + 1, cnt) if n == 3 else [cnt]):
+			var bad: int = maxi(m[p], m[q]) if n == 3 else m[p]
+			if bad >= 9 or bad > best:
+				continue
+			var w2 := x[_ja_end(s, p, q)] - x[p] + extra
+			if w2 > max_w:
+				if x[q - 1] - x[p] > max_w:
+					break
+				continue
+			var w := maxf(w1, maxf(w2, x[cnt] - x[q] + extra if n == 3 else 0.0))
+			if w <= max_w and (bad < best or w < bw):
+				best = bad
+				bw = w
+				cut = [p, q, cnt] if n == 3 else [p, cnt]
+	var out := PackedStringArray()
+	var from := 0
+	for to: int in cut:
+		var t := s.substr(from, to - from).strip_edges()
+		if t.ends_with("・") and to < cnt and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:   # 行末的间隔号放不下就不写（换行已经隔开了）
+			t = t.trim_suffix("・")
+		if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:
+			return none
+		out.append(t)
+		from = to
+	return [out, best]
+
+
+## 一行 s[from, to) 量宽量到哪：行末的空格和间隔号不算
+static func _ja_end(s: String, from: int, to: int) -> int:
+	var e := to
+	while e > from + 1 and to < s.length() and (s[e - 1] == " " or s[e - 1] == "・"):
+		e -= 1
+	return e
+
+
+## rows_px 的日文名字：字号从大到小找不拆词的折法，最多缩到 65%；再放不下才拆
+## 返回 {size, lines, fit, font}，cut = 词拆开了；放不下返回空
+static func _ja_px(base: Font, s: String, hi: int, mid: int, lo: int, max_w: float, rows: int, thin: bool) -> Dictionary:
+	var cut := {}
+	for sz in range(hi, lo - 1, -1):
+		if not cut.is_empty() and sz < ceili(hi * 0.65):
+			break
+		var f := slim(base, sz) if thin else base
+		if sz < mid and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= max_w:
+			return {"size": sz, "lines": PackedStringArray([s]), "fit": true, "font": f}
+		if word_w(f, s, sz) > max_w:
+			continue
+		for n in range(2, mini(rows, 3) + 1):
+			var j := _ja_rows(f, s, sz, max_w, n)
+			if j[1] < 4:
+				return {"size": sz, "lines": j[0], "fit": true, "font": f}
+			if j[1] < 9 and cut.is_empty():
+				cut = {"size": sz, "lines": j[0], "fit": true, "font": f, "cut": true}
+	return cut
+
+
+## 折出来的行有没有把一个外文词拆成两半（量词宽时不带连接符，引擎排的时候带，手机字体里连接符占一点宽，两边差一点就会漏；韩文「스크리｜밍」）。
+static func _split_word(s: String, ls: PackedStringArray) -> bool:
+	var p := 0
+	for i in ls.size() - 1:
+		var t := ls[i].replace(_WJ, "").replace("​", "").strip_edges()
+		var q := s.find(t, p)
+		if q < 0:
+			continue
+		p = q + t.length()
+		if p > 0 and p < s.length() and _wordch(s[p - 1]) and _wordch(s[p]):
+			return true
+	return false
+
+
+static func _wordch(c: String) -> bool:
+	return _hangul(c.unicode_at(0)) or c.is_valid_int() or c.to_lower() != c.to_upper()
+
+
+## 平假名 0、片假名（含长音）1、汉字 2、其他（字母、数字、符号）3
+static func _ja_kind(c: int) -> int:
+	return 0 if c >= 0x3041 and c <= 0x309F else 1 if c >= 0x30A1 and c <= 0x30FE else 2 if c >= 0x4E00 and c <= 0x9FFF or c == 0x3005 else 3
 
 
 # ---------------------------------------------------------------- 面板
@@ -325,6 +535,28 @@ static func strip(ci: CanvasItem, font: Font, pos: Vector2, en_s: String, cn: St
 	return ew + cw
 
 
+static var _tights := {}
+## 只有英文小标的标签条，缩进 max_w 里（docs/276 §16.7，外文用）。返回宽度
+static func strip_en(ci: CanvasItem, font: Font, pos: Vector2, en_s: String, col: Color, size: int, max_w: float) -> float:
+	size = _ks(ci, size)
+	var cf := cond(font, true)
+	var px := size - 1
+	var pad := 6.0
+	if cf.get_string_size(en_s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 13.0 > max_w:   # 先收字距和左右的留白，再缩字，不小于 85%
+		if not _tights.has(font):
+			var fv := cf.duplicate() as FontVariation
+			fv.spacing_glyph = -1
+			_tights[font] = fv
+		cf = _tights[font]
+		pad = 5.0
+		while px > ceili((size - 1) * 0.85) and cf.get_string_size(en_s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 10.0 > max_w:
+			px -= 1
+	var w := cf.get_string_size(en_s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + (13.0 if pad > 5.0 else 10.0)
+	ci.draw_rect(Rect2(pos, Vector2(w, size + 8.0)), col)
+	ci.draw_string(cf, pos + Vector2(pad, size / 2.0 + 4.0 + px * 0.36), en_s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.04, 0.07, 0.08, col.a) if col.get_luminance() > 0.45 else Color(1, 1, 1, col.a))
+	return w
+
+
 static func _strip_text(ci: CanvasItem, font: Font, cf: Font, pos: Vector2, h: float, ew: float, en_s: String, cn: String, col: Color, cn_col: Color, size: int) -> void:
 	if en_s != "":
 		var ink := Color(0.04, 0.07, 0.08, col.a) if col.get_luminance() > 0.45 else Color(1, 1, 1, col.a)
@@ -337,6 +569,26 @@ static func _strip_text(ci: CanvasItem, font: Font, cf: Font, pos: Vector2, h: f
 static func chip(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: Color, size := 12) -> float:
 	s = Loc.short(s)   # 本地化（docs/276 §10）：中文模式原样返回
 	return _chip(ci, font, pos, s, col, _ks(ci, size))
+
+
+## 外文用：chip 的限宽版（docs/276 §16.7）：放不下先换压缩字、缩字，再在片里折两行，不伸出 max_w。返回宽度
+static func chip_w(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: Color, size: int, max_w: float) -> float:
+	s = Loc.short(s)
+	var hi := _ks(ci, size)
+	var f := word_fit(font, s, hi, max_w - 16.0, ceili(hi * 0.85))
+	if f[2] <= max_w - 16.0:
+		return _chip(ci, f[0], pos, s, col, f[1])
+	var rf := rows_px(font, s, ceili(hi * 0.85), max_w - 16.0, 2, ceili(hi * 0.85), true, true)
+	return _chip_rows(ci, rf.font, pos, rf, col)
+
+
+## 折了行的标签片：f = rows_px 的结果；pos 左上。返回宽度
+static func _chip_rows(ci: CanvasItem, font: Font, pos: Vector2, f: Dictionary, col: Color) -> float:
+	var wh := Vector2(f.w + 16.0, f.size + 8.0 + (f.lines.size() - 1) * float(f.lh))
+	ci.draw_rect(Rect2(pos, wh), Color(0.03, 0.035, 0.045, 0.8 * col.a))
+	ci.draw_rect(Rect2(pos, Vector2(3, wh.y)), col)
+	draw_rows(ci, font, pos + Vector2(9, f.size + 2), f, Color(col.r, col.g, col.b, col.a).lerp(Color(TEXT.r, TEXT.g, TEXT.b, col.a), 0.3))
+	return wh.x
 
 
 static func _chip(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: Color, size: int) -> float:
@@ -357,6 +609,15 @@ static func chip_row(ci: CanvasItem, font: Font, bot_c: Vector2, chips: Array, m
 		return 0
 	size = _ks(ci, size)
 	var lay := _chip_layout(font, chips, max_w, rows, label, size)
+	if Loc.on():   # 外文：先换压缩字、缩字，再收「+N」；单个片比整行宽就在片里折两行（docs/276 §16.7）
+		lay = _chip_layout_loc(font, chips, max_w, rows, label, size)
+		font = lay.font
+		size = lay.size
+		if lay.has("wrap"):
+			var f: Dictionary = lay.wrap
+			var c0: Color = chips[0][1]
+			_chip_rows(ci, font, Vector2(bot_c.x - (f.w + 16.0) / 2.0, bot_c.y - size - 8.0 - (f.lines.size() - 1) * float(f.lh)).round(), f, Color(c0.r, c0.g, c0.b, c0.a * a))
+			return f.lines.size()
 	var packed: Array = lay.packed
 	var lw: float = lay.lw
 	var h := size + 8.0
@@ -384,11 +645,69 @@ static func chip_row(ci: CanvasItem, font: Font, bot_c: Vector2, chips: Array, m
 
 ## chip_row 能否不收起（不出现「+N」、不截断）地放下全部标签片；放不下时调用方可以在悬停提示里列全
 static func chip_fits(font: Font, chips: Array, max_w: float, rows := 1, size := 11) -> bool:
+	if Loc.on() and not chips.is_empty():
+		return not _chip_layout_loc(font, chips, max_w, rows, "", fs(size)).get("cut", false)
 	return chips.is_empty() or not _pack_chips(_chip_items(font, chips, fs(size)), max_w, rows, 0.0).is_empty()
+
+
+## 外文用：chip_row 实际占的高（一个片折成两行时比「行数 × 行高」高）；参数同 chip_fits，没有标签返回 0
+static func chip_rows_h(font: Font, chips: Array, max_w: float, rows := 1, size := 11) -> float:
+	if chips.is_empty():
+		return 0.0
+	var l := _chip_layout_loc(font, chips, max_w, rows, "", fs(size))
+	if l.has("wrap"):
+		return float(l.size) + 8.0 + (l.wrap.lines.size() - 1) * float(l.wrap.lh)
+	return l.packed.size() * (float(l.size) + 12.0) - 4.0
 
 
 static func _chip_items(font: Font, chips: Array, size: int) -> Array:
 	return chips.map(func(c): return [Loc.short(str(c[0])), c[1], font.get_string_size(Loc.short(str(c[0])), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 16.0])
+
+
+## 外文的 chip_row 排版：原字号 → 窄体 → 窄体缩到 92% / 85%，哪一档能不收「+N」放下就用哪一档；都不行才收「+N」（cut）；
+## 单个片比整行宽：wrap = 折两行的排版。返回 _chip_layout 的字段 + font / size
+static func _chip_layout_loc(font: Font, chips: Array, max_w: float, rows: int, label: String, size: int) -> Dictionary:
+	var sz := ceili(size * 0.85)
+	var cf := slim(font, sz)
+	for p in [[font, size], [slim(font, size), size], [slim(font, ceili(size * 0.92)), ceili(size * 0.92)], [cf, sz, true]]:
+		if p.size() > 2 and rows > 1 and chips.size() == 1:
+			var two := _chip_two(font, Loc.short(str(chips[0][0])), max_w - 16.0, size)
+			if not two.is_empty():
+				return {"packed": [], "lw": 0.0, "font": two.font, "size": two.size, "wrap": two}
+		var items := _chip_items(p[0], chips, p[1])
+		for lw in ([p[0].get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, p[1]).x + 6.0, 0.0] if label != "" else [0.0]):
+			var packed := _pack_chips(items, max_w, rows, lw)
+			if not packed.is_empty():
+				return {"packed": packed, "lw": lw, "font": p[0], "size": p[1]}
+	var it2 := _chip_items(cf, chips, sz)
+	for k in range(it2.size() - 1, 0, -1):
+		var more := "+%d" % (it2.size() - k)
+		var packed := _pack_chips(it2.slice(0, k) + [[more, SUB, cf.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 12.0, true]], max_w, rows, 0.0)
+		if not packed.is_empty():
+			return {"packed": packed, "lw": 0.0, "font": cf, "size": sz, "cut": true}
+	var f := rows_px(font, it2[0][0], sz, max_w - 13.0, 2, sz, true, true)   # 右边留白收 3：「No Multi-Shot Firepower / Operator in squad」折两行就够，少占一行说明
+	if not f.fit:
+		f = rows_px(font, it2[0][0], sz, max_w - 13.0, 3, sz, true, true)
+	return {"packed": [], "lw": 0.0, "font": f.font, "size": f.size, "wrap": f, "cut": it2.size() > 1}
+
+
+## 只有一枚、一行写不下的长标签：按原字号折成两行，比一行缩到 85% 好认；带箭头的（「编队无术师 → 成长三选一」）在箭头前断。
+## 返回 rows_px 的字段；折了也放不下返回空
+static func _chip_two(font: Font, s: String, max_w: float, size: int) -> Dictionary:
+	var at := s.find(" → ")
+	for px in [size, ceili(size * 0.92)]:
+		for thin in [false, true]:
+			if at < 0:
+				var r := rows_px(font, s, px, max_w, 2, px, true, thin)
+				if r.fit and not r.get("cut", false):
+					return r
+				continue
+			var f: Font = slim(font, px) if thin else font
+			var ls := PackedStringArray([s.left(at), s.substr(at + 1)])
+			var w := maxf(f.get_string_size(ls[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, f.get_string_size(ls[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+			if w <= max_w:
+				return {"font": f, "size": px, "lines": ls, "lh": roundf(px * 1.3), "w": w, "fit": true}
+	return {}
 
 
 ## chip_row 的排版：{packed: 每行的标签片 [文字, 颜色, 宽度, (是「+N」)], lw: 第一行 label 占的宽度（去掉了为 0）}
@@ -437,6 +756,11 @@ static func btn_key(ci: CanvasItem, font: Font, r: Rect2, key: String, col := SU
 		return
 	var k := key.to_upper()
 	keycap(ci, font, Vector2(r.position.x + inset, r.get_center().y - (_ks(ci, size) + 7) / 2.0), k, col, size)
+
+
+## btn_key 会画的按键牌有多宽；不画（空键名 / 触屏）时 0
+static func key_w(ci: CanvasItem, font: Font, key: String, size := 10) -> float:
+	return 0.0 if key == "" or _touch_ui() else cond(font).get_string_size(key.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _ks(ci, size)).x + 12.0
 
 
 ## btn_key 画了按键牌时，按钮字该往右让多少（11-01 巡检：10-31 加的左内侧按键牌有几处贴着居中的「返回」）；不画按键牌（空键名 / 触屏）时 0
@@ -723,6 +1047,11 @@ static func fill_poly(ci: CanvasItem, pts: PackedVector2Array, col: Color, uvs :
 			ci.draw_colored_polygon(p, col)
 
 
+## fill_poly 画不画得出来（拆不开、清理后也拆不开的什么都不画）
+static func can_fill(pts: PackedVector2Array) -> bool:
+	return not Geometry2D.triangulate_polygon(pts).is_empty() or Geometry2D.offset_polygon(pts, 0.0).any(func(p): return p.size() >= 3 and not Geometry2D.triangulate_polygon(p).is_empty())
+
+
 static func jag_rect(r: Rect2, amp: float, step: float, rng: RandomNumberGenerator, sides := "tblr") -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var x0 := r.position.x
@@ -881,14 +1210,19 @@ static func _wrap_lines_raw(font: Font, s: String, size: int, width: float) -> P
 		if pl.size() >= 2 and pl[pl.size() - 1].length() <= 2:
 			for k in range(1, 5):
 				var alt := _wrap_para(font, sp, size, width - k * size)
-				if alt.size() == pl.size() and alt[alt.size() - 1].length() > 2:
+				if alt.size() == pl.size() and alt[alt.size() - 1].length() > 2 and not (Loc.on() and _split_word(para, alt)):   # 外文：宁可末行短，不为它拆词（docs/276 §16.7）
 					pl = alt
 					break
 		out.append_array(pl)
 	return out
 
 
-static func _wrap_para(font: Font, sp: String, size: int, width: float) -> PackedStringArray:
+## 外文用：译好的一段按实际像素字号折行（不再查表）
+static func wrap_px(font: Font, s: String, px: int, width: float) -> PackedStringArray:
+	return _wrap_lines_raw(font, s, px, width)
+
+
+static func _wrap_para(font: Font, sp: String, size: int, width: float, again := true) -> PackedStringArray:
 	var p := TextParagraph.new()
 	p.break_flags = BRK
 	p.width = width
@@ -897,6 +1231,12 @@ static func _wrap_para(font: Font, sp: String, size: int, width: float) -> Packe
 	for i in p.get_line_count():
 		var rg: Vector2i = p.get_line_range(i)
 		out.append(sp.substr(rg.x, rg.y - rg.x).replace("​", "").replace(_WJ, "").strip_edges())
+	if again and Loc.on() and sp.contains(_WJ):   # 收窄的字体给每个连接符也减了字距，排出来的行会宽一两个像素，引擎就把末字裁掉：按多出的量再排一遍
+		var w := 0.0
+		for ln in out:
+			w = maxf(w, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		if w > width:
+			return _wrap_para(font, sp, size, width - (w - width) - 1.0, false)
 	return out
 
 
@@ -918,6 +1258,8 @@ static func fit(font: Font, s: String, width: float, max_h: float, sizes: Array 
 		res = {"size": sz, "lines": lines, "lh": lh, "n": n, "fit": lines.size() <= n}
 		if lines.size() <= n:
 			res.h = lines.size() * lh
+			if Loc.on() and fs0 != sizes[-1] and _word_over(font, s, sz, width):
+				continue   # 外文：最长的单词比行还宽（会从中间断开）就再缩一档
 			return res
 	var ls: PackedStringArray = res.lines
 	var nn: int = res.n
@@ -926,10 +1268,23 @@ static func fit(font: Font, s: String, width: float, max_h: float, sizes: Array 
 		var last := ls[nn - 1]
 		while last.length() > 0 and font.get_string_size(last + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, res.size).x > width:
 			last = last.substr(0, last.length() - 1)
+		if Loc.on():
+			last = _whole_word(last, ls[nn - 1])
 		ls[nn - 1] = last + "…"
 	res.lines = ls
 	res.h = ls.size() * float(res.lh)
 	return res
+
+
+## 这段外文在这个字号下有没有比行还宽的单词（结果缓存，fit 每帧都会调到）
+static var _word_cache := {}
+static func _word_over(font: Font, s: String, size: int, width: float) -> bool:
+	var key := "%d|%d|%s" % [font.get_instance_id(), size, s]
+	if not _word_cache.has(key):
+		if _word_cache.size() >= 512:
+			_word_cache.clear()
+		_word_cache[key] = word_w(font, s, size)
+	return float(_word_cache[key]) > width
 
 
 ## 画 fit() 排好的文字；pos 是第一行的顶边。align / width 同 draw_string。返回占用高度
@@ -972,8 +1327,436 @@ static func _fit_line(font: Font, s: String, size: int, max_w: float, min_size: 
 	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > max_w:
 		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > max_w:
 			t = t.substr(0, t.length() - 1)
+		if Loc.on():
+			t = _whole_word(t, s)
 		t += "…"
 	return [t, sz]
+
+
+## 外文截断用（docs/276 §16.7）：t 是 s 的前一截。切在单词中间就退到前一个空格（要退掉一半以上就不退；日文没有空格，照旧按字切）
+static func _whole_word(t: String, s: String) -> String:
+	if t.length() < s.length() and s[t.length()] != " ":
+		var k := t.rfind(" ")
+		if k * 2 > t.length():
+			t = t.substr(0, k)
+	return t.rstrip(" ,、，")
+
+
+## 外文卡面说明（docs/276 §16.7）：整段放得下就写整段；放不下只写前面放得下的整句，后面接「…」（one = 手机卡：只取第一句，不接「…」，卡上有「详情」键）。
+## 第一句也放不下：先去掉括号里的补充，再在逗号 / 冒号处取放得下的最长前半句（原句有数字时要带数字，不能只剩条件）。
+## 都不行返回 ""（调用方照旧）。ok(t) = 这段放不放得下
+static func face_text(desc: String, ok: Callable, one := false) -> String:
+	var s: String = Loc.s(desc).strip_edges()
+	var se := _sents(s)
+	var ends: Array = se[0]
+	var tail: Array = se[1]
+	if not one:
+		if ok.call(s):
+			return s
+		for k in range(ends.size() - 2, -1, -1):
+			var t: String = s.substr(0, ends[k]).strip_edges()
+			t += str(tail[k]) + ("" if str(tail[k]) in ["。", "；"] else " " + _WJ) + "…"   # 「…」不单独占一行
+			if ok.call(t):
+				return t
+	var first := s.substr(0, ends[0]).strip_edges().trim_suffix(".")
+	if one and first != "" and ok.call(first):
+		return first
+	var bare := _no_paren(first)
+	var more := "" if one else " " + _WJ + "…"
+	if bare != "" and bare != first and ok.call(bare + more) and _has_num(bare) == _has_num(first):
+		return bare + more
+	for src in [first, bare]:
+		var cuts: Array = []
+		var dp := _depths(src)
+		for i in src.length():
+			var c: String = src[i]
+			if dp[i] == 0 and (c == "、" or c == "：" or ((c == "," or c == ":") and src.substr(i + 1, 1) == " ")) and not _in_list(src.substr(i)):
+				cuts.append(i)
+		for k in range(cuts.size() - 1, -1, -1):
+			var head: String = src.substr(0, cuts[k]).strip_edges()
+			if (_has_num(head) or not _has_num(src)) and not cond_only_loc(head) and ok.call(head + more):
+				return head + more
+	return ""
+
+
+## face_text 给的这段写到了第一句的句末没有（去掉括号的也算）；停在逗号 / 冒号的不算
+static func face_whole(desc: String, part: String) -> bool:
+	if part == "":
+		return false
+	var s: String = Loc.s(desc).strip_edges()
+	var first: String = s.substr(0, _sents(s)[0][0]).strip_edges().trim_suffix(".")
+	return part.begins_with(first) or part.begins_with(_no_paren(first))
+
+
+static func _no_paren(t: String) -> String:
+	var bare := RegEx.create_from_string(" ?（[^）]*）| ?\\([^)]*\\)").sub(t, "", true).strip_edges()
+	return bare if bare != "" else t
+
+
+## 外文说明分句：[括号 / 引号外每句结束的位置（不含句号 / 分号）, 接在这句后面的标点]
+static func _sents(s: String) -> Array:
+	var ends: Array = []
+	var tail: Array = []
+	var dp := _depths(s)
+	for i in s.length():
+		if dp[i] > 0:
+			continue
+		var c := s[i]
+		var nx := s.substr(i + 1, 1)
+		if c == "\n" or c == "。" or c == "；" or ((c == ";" or c == ".") and nx == " " and not s.substr(maxi(0, i - 3), 3).to_lower() in [" lv", " no", " vs", "rox"]):
+			ends.append(i)
+			tail.append(c if c != "\n" else "")
+		elif (c == "'" or c == "\"") and i > 0 and s[i - 1] == "." and nx == " ":   # 整句在引号里：「'….' 」
+			ends.append(i + 1)
+			tail.append("")
+	if ends.is_empty() or ends[-1] < s.length() - 1:
+		ends.append(s.length())
+		tail.append("")
+	return [ends, tail]
+
+
+## 每个字外面套着几层括号 / 引号（收尾的那个算在外面）。半角引号：前面是空格或开头才算开，后面不是拉丁字母才算收（撇号不算）；对不上就只数括号
+static func _depths(s: String, quotes := true) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var d := 0
+	var q := ""
+	for i in s.length():
+		var c := s[i]
+		if c == "(" or c == "（" or (quotes and (c == "「" or c == "『")):
+			d += 1
+		elif c == ")" or c == "）" or (quotes and (c == "」" or c == "』")):
+			d = maxi(0, d - 1)
+		elif quotes and (c == "'" or c == "\""):
+			if q == "" and (i == 0 or s[i - 1] in [" ", "(", "（", "\n"]):
+				q = c
+				d += 1
+			elif q == c:
+				var n := s.unicode_at(i + 1) if i + 1 < s.length() else 0
+				if not (n > 0x40 and n < 0x250 and String.chr(n).to_upper() != String.chr(n).to_lower()):
+					q = ""
+					d = maxi(0, d - 1)
+		out.append(d)
+	return _depths(s, false) if quotes and d > 0 else out
+
+
+## 切口后面还在列举：「スタン、バインド、または減速」「Stun, Bind, or Slow」
+static var _re_list: RegEx
+static func _in_list(rest: String) -> bool:
+	if _re_list == null:
+		_re_list = RegEx.create_from_string("^(、([^、。：]{1,8}、?)?(または|もしくは|および)" + "|, ([^,.:]{1,14}, )?or |, [^,.:]{1,10} (또는|및) )")   # 日、韩分两段：缺字检查按字面量收字
+	return _re_list.search(rest) != null
+
+
+static func _has_num(t: String) -> bool:
+	for i in t.length():
+		var c := t.unicode_at(i)
+		if c >= 0x30 and c <= 0x39:
+			return true
+	return false
+
+
+## 外文的前半句是不是只有条件（「When …」「…時、」「… 시」），效果还在后面
+static func cond_only_loc(t: String) -> bool:
+	if Loc.en():
+		var lc := t.to_lower()
+		if lc.contains(": "):
+			lc = lc.substr(lc.rfind(": ") + 2)   # 「名字：条件」只看冒号后面
+		for w in ["when ", "whenever ", "if ", "after ", "while ", "upon ", "every ", "for ", "on ", "each ", "during ", "at ", "in ", "once ", "with ", "within ", "per ", "as ", "whatever ", "though ", "although ", "despite "]:
+			if lc.begins_with(w):
+				return not lc.contains(", ")
+		return lc.left(1).is_valid_int() and lc.get_slice(" ", 1) == "after"   # 「0.08s after …」
+	for w in (["時", "後", "のみ", "と", "たび", "毎に", "ごとに", "間", "中", "場合", "れば", "たら", "につき", "まで", "ため", "し", "て", "り"] if Loc.ja() else ["시", "때", "때마다", "마다", "동안", "후", "면", "경우", "당", "고", "며", "서", "까지"]):
+		if t.ends_with(w):
+			return true
+	return false
+
+
+## 外文：从后往前去掉几个词，直到 ok（放得下）为止，后面接「…」；日文逐字去，不拆开数字和拉丁字母
+static func cut_words(s: String, ok: Callable) -> String:
+	if ok.call(s):
+		return s
+	var cuts: Array = []
+	for i in range(1, s.length()):
+		var a := s.unicode_at(i - 1)
+		var b := s.unicode_at(i)
+		if (s[i] == " ") if not Loc.ja() else not (a > 0x20 and a < 0x250 and b > 0x20 and b < 0x250):
+			cuts.append(i)
+	var lo := 0
+	var hi := cuts.size() - 1
+	var best := ""
+	while lo <= hi:   # 越短越放得下：二分找最长的一段
+		var m := (lo + hi) / 2
+		var t := s.substr(0, cuts[m]).rstrip(" ,、，；;：:。.") + "…"
+		if ok.call(t):
+			best = t
+			lo = m + 1
+		else:
+			hi = m - 1
+	return best if best != "" else s
+
+
+## 外文：停在最后一个放得下的逗号后面（括号里的不算），接「 …」；一个都放不下返回 ""
+static func _cut_comma(s: String, ok: Callable) -> String:
+	var cuts: Array = []
+	var depth := 0
+	for i in s.length():
+		var c := s[i]
+		if c == "(" or c == "（":
+			depth += 1
+		elif c == ")" or c == "）":
+			depth = maxi(0, depth - 1)
+		elif depth == 0 and (c == "、" or (c == "," and s.substr(i + 1, 1) == " ")):
+			cuts.append(i)
+	for k in range(cuts.size() - 1, -1, -1):
+		var t := s.substr(0, cuts[k]) + " " + _WJ + "…"
+		if ok.call(t):
+			return t
+	return ""
+
+
+## 外文用（docs/276 §16.7）：一段说明放进 width × max_h。字号从大到小试，再把行距收 1–2，再换窄体；还写不全就停在整句（一句都放不下停在逗号），后面接「…」。
+## 返回 fit 的字段，另有 font（量和画用的字体）、whole（写全没有）。结果记住，每帧画也不重排
+static var _para_cache := {}
+static func fit_para(font: Font, s: String, width: float, max_h: float, sizes: Array) -> Dictionary:
+	s = Loc.s(s)
+	var key := "%d|%.2f|%.0f|%.0f|%s|%s" % [font.get_instance_id(), fk, width, max_h, sizes, s]
+	if _para_cache.has(key):
+		return _para_cache[key]
+	var thin := slim(font, fs(int(sizes[-1])))
+	var f := {}
+	for q in [[font, 0.0], [font, -1.0], [thin, -1.0], [thin, -2.0]]:
+		f = fit(q[0], s, width, max_h, sizes, q[1])
+		f.font = q[0]
+		if f.fit:
+			break
+	f.whole = f.fit
+	if not f.fit:
+		var ok := func(t): return fit(thin, t, width, max_h, sizes, -2.0).fit
+		var part := face_text(s, ok)
+		if part == "":
+			part = cut_words(s, ok)
+			var c := _cut_comma(s, ok)
+			if c.length() >= part.length() * 0.55:   # 太短的不用（只剩「When charged …」）
+				part = c
+		f = fit(thin, part, width, max_h, sizes, -2.0)
+		f.font = thin
+		f.whole = false
+	if _para_cache.size() >= 256:
+		_para_cache.clear()
+	_para_cache[key] = f
+	return f
+
+
+## 外文用（docs/276 §16.7）：一句话放进 max_w，不截断。先按原字号排一行，放不下缩到原字号的 85%，再放不下按原字号折行（最多 rows 行，只在词间断），
+## 折行也放不下才继续缩到 text_fit 的下限；全都不行时末行加「…」（fit = false）。折了行就把行宽收窄到各行差不多长。
+## 返回 {size（实际字号）, lines, w（最宽一行）, lh（行高）, fit}；画用 draw_rows。中文各处照旧走 text / text_fit，不经过这里
+static func fit_rows(font: Font, s: String, size: int, max_w: float, rows := 2, min_size := 10) -> Dictionary:
+	return rows_px(font, s, fs(size), max_w, rows, fs(min_size))
+
+
+## 同 fit_rows，字号按实际像素给（不经 fs 放大的地方用：引导演示框里的字、按窗口倍率算好的字号）；thin = 用窄体排。结果里的 font 是量和画用的字体
+static var _rows_cache := {}
+static func rows_px(base: Font, s: String, hi: int, max_w: float, rows := 2, min_px := 10, exact := false, thin := false) -> Dictionary:
+	s = Loc.s(s)
+	var font := base
+	var key := "%d|%d|%.1f|%d|%d|%s|%s|%s" % [base.get_instance_id(), hi, max_w, rows, min_px, exact, thin, s]
+	if _rows_cache.has(key):
+		return _rows_cache[key]
+	var sw := s.replace(" · ", " " + _WJ + "· ").replace(" ・ ", " " + _WJ + "・ ").replace(" - ", " " + _WJ + "- ").replace("Co-op", "Co-" + _WJ + "op")   # 折行时间隔号、连字号跟着前一个词，不落在行首；Co-op 不从连字符断开
+	var mid := hi if exact else ceili(hi * 0.85)   # exact：只用 hi 这一个字号（一排卡统一字号时逐档试）
+	var lo := mini(min_px, mid)
+	var res := {}
+	var one := 0
+	var ja := Loc.lang == "ja" and rows > 1 and not s.contains("\n")
+	var ja_name := ja and (s.rfind("(") if s.ends_with(")") else s.length()) <= 24 and not s.contains("。")   # 名字、标题（末尾的括号不算长度）；整句照正文的习惯，词里也断
+	if not s.contains("\n"):
+		for sz in range(hi, (mid if rows > 1 else lo) - 1, -1):   # 能折行的只缩到 85%，再小不如折；只许一行的一直缩到下限
+			font = slim(base, sz) if thin else base
+			if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= max_w:
+				one = sz
+				break
+	if one > 0:
+		res = {"size": one, "lines": PackedStringArray([s]), "fit": true}
+	else:
+		if ja_name:
+			res = _ja_px(base, s, hi, mid, lo, max_w, rows, thin)
+			font = res.get("font", base)
+		for sz in range(hi, lo - 1, -1):
+			if rows < 2 or not res.is_empty():
+				break
+			font = slim(base, sz) if thin else base
+			if word_w(font, s, sz) > max_w:
+				continue
+			var ls := _wrap_lines_raw(font, sw, sz, max_w)
+			if ls.size() > rows or (sz > mid and _dot_head(ls)) or _split_word(s, ls):
+				continue
+			var a := maxf(max_w / ls.size(), word_w(font, s, sz))   # 收窄：行数不变的最小行宽
+			var b := max_w
+			var sep := _sep_rows(font, s, sz, max_w) if ls.size() == 2 else PackedStringArray()
+			if not sep.is_empty():
+				ls = sep
+				a = b
+			while b - a > 4.0:
+				var m := (a + b) / 2.0
+				var l2 := _wrap_lines_raw(font, sw, sz, m)
+				if l2.size() <= ls.size() and not _dot_head(l2) and not _split_word(s, l2):
+					b = m
+					ls = l2
+				else:
+					a = m
+			res = {"size": sz, "lines": ls, "fit": true, "cut": ja_name}
+			if ja and not ja_name and ls.size() == 2:
+				var two := _ja_rows(font, s, sz, max_w, 2)
+				if two[1] < 4:
+					res.lines = two[0]
+			break
+		if res.is_empty():
+			font = slim(base, lo) if thin else base
+			var ls := _wrap_lines_raw(font, sw, lo, max_w)
+			var out := ls.slice(0, mini(rows, ls.size()))
+			if ls.size() > rows:
+				out[rows - 1] = _fit_line(font, out[rows - 1] + "……", lo, max_w, lo)[0].trim_suffix("……").trim_suffix("…") + "…"
+			res = {"size": lo, "lines": out, "fit": ls.size() <= rows and word_w(font, s, lo) <= max_w and not _split_word(s, ls)}
+	var trimmed: PackedStringArray = res.lines
+	for i in range(1, trimmed.size()):   # 换行已经隔开了：行首不留间隔号
+		if trimmed[i].begins_with("· "):
+			trimmed[i] = trimmed[i].substr(2)
+	res.lines = trimmed
+	res.font = font
+	res.w = 0.0
+	for ln in res.lines:
+		res.w = maxf(res.w, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, res.size).x)
+	res.lh = roundf(res.size * 1.3)
+	if _rows_cache.size() >= 512:
+		_rows_cache.clear()
+	_rows_cache[key] = res
+	return res
+
+
+## 名字里有「 - 」「 · 」时从它后面折（Stalwart Aid - ｜ Training）：两半都放得下、短的不少于长的三成；有几处就取较长一行最短的。没有返回空
+static func _sep_rows(font: Font, s: String, sz: int, max_w: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	if s.length() > 48:
+		return out
+	var best := max_w
+	for sep in [" - ", " · "]:
+		var at := s.find(sep)
+		while at > 0:
+			var wa: float = font.get_string_size(s.left(at + 2), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+			var wb: float = font.get_string_size(s.substr(at + 3), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+			if maxf(wa, wb) <= best and minf(wa, wb) >= maxf(wa, wb) * 0.3:
+				best = maxf(wa, wb)
+				out = PackedStringArray([s.left(at + 2), s.substr(at + 3)])
+			at = s.find(sep, at + 1)
+	return out
+
+
+## 折出来的第二行起有没有以间隔号、连字号开头的（行太窄时引擎还是会从间隔号前面断），或者编号和前面那个词分开了（「Ending｜3」）
+static func _dot_head(ls: PackedStringArray) -> bool:
+	for i in range(1, ls.size()):
+		if ls[i].begins_with("· ") or ls[i].begins_with("・") or ls[i].begins_with("- "):
+			return true
+		if ls[i].left(1).is_valid_int() and not ls[i - 1].strip_edges().contains(" "):
+			return true
+	return false
+
+
+## 外文用：先用原字体按 rows_px 排；字号要缩到 85% 以下、还排不下或日文的词拆开了，就换窄体再排：先取排得下、不拆词的，再取字大的。返回 rows_px 的字段
+static func rows_any(font: Font, s: String, hi: int, max_w: float, rows := 2, min_px := 10) -> Dictionary:
+	var f := rows_px(font, s, hi, max_w, rows, min_px)
+	var fc: bool = f.get("cut", false)
+	if not f.fit or fc or f.size < ceili(hi * 0.85):
+		var c := rows_px(font, s, hi, max_w, rows, min_px, false, true)
+		var cc: bool = c.get("cut", false)
+		if (c.fit and not f.fit) or (c.fit == f.fit and (fc and not cc or fc == cc and c.size > f.size)):
+			f = c
+	return f.duplicate()
+
+
+## 外文用：整段说明。先按 fit 排；最小字号还放不下就换窄体再排一遍。返回 fit 的字段 + font（画用 draw_fit(ci, f.font, …)）
+static func fit_any(font: Font, s: String, width: float, max_h: float, sizes: Array = [13, 12, 11], gap := 0.0) -> Dictionary:
+	var f := fit(font, s, width, max_h, sizes, gap)
+	f.font = font
+	if not f.fit and Loc.on():
+		for z in sizes:
+			var tf := slim(font, fs(int(z)))
+			f = fit(tf, s, width, max_h, [z], gap)
+			f.font = tf
+			if f.fit:
+				break
+	return f
+
+
+## 最长一个词的宽度（按空格分；含汉字、假名的段可以逐字断，不算）：行宽小于它时单词会从中间折断
+static func word_w(font: Font, s: String, size: int) -> float:
+	var w := 0.0
+	for t in s.replace("\n", " ").replace("-", "- ").split(" ", false):   # 连字符后面可以断行（choose-one-from-three）
+		var cjk := false
+		for i in t.length():
+			var c := t.unicode_at(i)
+			if (c >= 0x3040 and c <= 0x30FF) or (c >= 0x4E00 and c <= 0x9FFF):
+				cjk = true
+				break
+		if not cjk:
+			w = maxf(w, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return w
+
+
+## 画 fit_rows / rows_px 的结果：pos 是第一行的基线；align / width 同 draw_string
+static func draw_rows(ci: CanvasItem, font: Font, pos: Vector2, f: Dictionary, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, outline := 0) -> void:
+	for i in f.lines.size():
+		var p := pos + Vector2(0, i * float(f.lh))
+		if outline > 0:
+			ci.draw_string_outline(font, p, f.lines[i], align, width, f.size, outline, Color(0, 0, 0, col.a * 0.8))
+		ci.draw_string(font, p, f.lines[i], align, width, f.size, col)
+
+
+## 外文用：折不了行的一小段字（圆键、小格子、标签、按钮）放进 max_w：先按 hi（实际像素）缩到 85%，再放不下换窄体（slim）从 hi 缩到 85%，
+## 还放不下继续缩窄体到 min_px；不截断。返回 [字体, 字号, 宽]。s 传译好的
+static func word_fit(font: Font, s: String, hi: int, max_w: float, min_px := 10) -> Array:
+	var lo := ceili(hi * 0.85)
+	for thin in [false, true]:
+		for sz in range(hi, lo - 1, -1):
+			var f: Font = slim(font, sz) if thin else font
+			var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+			if w <= max_w:
+				return [f, sz, w]
+	var z := lo
+	while z > mini(min_px, lo) and slim(font, z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x > max_w:
+		z -= 1
+	return [slim(font, z), z, slim(font, z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x]
+
+
+## 外文用：同一行左右两段字（标签 + 数值）一起放进 room：先一起缩到 85%，再把标签换窄体，再两段都换，还不行继续缩到 min_px；
+## 都不截断。返回 [标签字体, 数值字体, 标签字号]；数值字号 = 标签字号 + db。a、b 传译好的
+static func pair_fit(font: Font, a: String, b: String, hi: int, room: float, min_px := 10, db := 0) -> Array:
+	var lo := ceili(hi * 0.85)
+	var z := mini(min_px, lo)
+	for p in [[false, false, lo], [true, false, lo], [true, true, z]]:
+		for sz in range(hi, p[2] - 1, -1):
+			var fa_: Font = slim(font, sz) if p[0] else font
+			var fb_: Font = slim(font, sz + db) if p[1] else font
+			if fa_.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + fb_.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sz + db).x <= room:
+				return [fa_, fb_, sz]
+	return [slim(font, z), slim(font, z + db), z]
+
+
+## 外文用：text_at 的限宽版（原字号，不经 fs 放大），按 word_fit 缩进 max_w。返回实际宽
+static func at_w(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, max_w: float, anchor := "la", min_px := 10) -> float:
+	s = Loc.s(s)
+	var f := word_fit(font, s, size, max_w, min_px)
+	return text_at(ci, f[0], pos, s, f[1], col, anchor)
+
+
+## 外文用：按 word_fit 放进 max_w 画一行。size 同 text（经 fs 放大）；pos 是基线上的锚点，align = 锚点在左 / 中 / 右。返回实际宽
+static func text_w(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, max_w: float, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 0) -> float:
+	s = Loc.s(s)
+	var f := word_fit(font, s, _ks(ci, size), max_w, fs(10))
+	var p := pos - Vector2(f[2] * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (1.0 if align == HORIZONTAL_ALIGNMENT_RIGHT else 0.0)), 0)
+	if outline > 0:
+		ci.draw_string_outline(f[0], p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], outline, Color(0, 0, 0, col.a * 0.8))
+	ci.draw_string(f[0], p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], col)
+	return f[2]
 
 
 # ---------------------------------------------------------------- B+（干员选择，docs/58 §11；图鉴 C4' 也复用其中的斜带 / 描边英文名 / 名册卡结构）
@@ -1090,6 +1873,97 @@ static func pill_width(font: Font, s: String, size := 11) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 24.0
 
 
+## 外文用：pill 的限宽版：一行放不下就在片里折行，不伸出 max_w。返回 [占宽（同 pill，含右侧 6 空）, 高]
+static func pill_rows(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: Color, size: int, max_w: float, rows := 3, a := 1.0) -> Vector2:
+	var f := rows_px(font, Loc.short(s), size, max_w - 18.0, rows, size - 1)
+	var h: float = size + 8.0 + (f.lines.size() - 1) * float(f.lh)
+	rbox(ci, Rect2(pos, Vector2(f.w + 18.0, h)), (size + 8.0) / 2.0, Color(0, 0, 0, 0.51 * a), fa(Color(col.r, col.g, col.b, 0.86), a))
+	for i in f.lines.size():
+		text_at(ci, font, pos + Vector2(9.0, (size + 8.0) / 2.0 + i * float(f.lh)), f.lines[i], f.size, fa(TEXT, a), "lm")
+	return Vector2(f.w + 24.0, h)
+
+
+## 外文用：一排 pill 从 x 排到 max_x 为止：放不下整排先收片内留白，再换收窄的字、缩一号，还放不下就折成几排（排距 size + 12）。
+## items = [[字, 颜色]…]。返回用了几排
+static func pill_line(ci: CanvasItem, font: Font, x: float, y: float, items: Array, size: int, max_x: float) -> int:
+	var ss: Array = items.map(func(it): return Loc.short(str(it[0])))
+	var f := font
+	var sz := size
+	var pad := 18.0
+	var gap := 6.0
+	for p in [[font, size, 18.0, 6.0], [font, size, 14.0, 5.0], [slim(font, size), size, 14.0, 5.0], [slim(font, size - 1), size - 1, 12.0, 4.0]]:
+		f = p[0]
+		sz = p[1]
+		pad = p[2]
+		gap = p[3]
+		var all := -gap
+		for s in ss:
+			all += f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + pad + gap
+		if x + all <= max_x:
+			break
+	var x0 := x
+	var n := 1
+	for i in ss.size():
+		var w: float = f.get_string_size(ss[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + pad
+		if x + w > max_x and x > x0:
+			x = x0
+			y += size + 12.0
+			n += 1
+		var col: Color = items[i][1]
+		rbox(ci, Rect2(x, y, w, size + 8.0), (size + 8.0) / 2.0, Color(0, 0, 0, 0.51), Color(col.r, col.g, col.b, 0.86))
+		text_at(ci, f, Vector2(x + w / 2.0, y + (size + 8.0) / 2.0), ss[i], sz, TEXT, "mm")
+		x += w + gap
+	return n
+
+
+## 外文用：一排页签各占多宽（docs/276 §16.7）。每格 = 字宽 + pad（斜边、留白、间隔）；等分放得下就等分，放不下按各自的字宽分、多出来的平分。
+## 先原字号，再缩到 85%，再换窄体，最小 min_px。ss 传译好的；返回 [字体, 字号, 各格左端（n + 1 个，最后一个是右端，从 0 起）, 放得下]
+static func tab_cols(font: Font, ss: Array, size: int, w: float, pad: float, min_px := 10) -> Array:
+	var n := ss.size()
+	var lo := ceili(size * 0.85)
+	var out: Array = []
+	for thin in [false, true]:
+		for sz in range(size, (mini(min_px, lo) if thin else lo) - 1, -1):
+			var f: Font = slim(font, sz) if thin else font
+			var ws: Array = ss.map(func(s): return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + pad)
+			var sum: float = ws.reduce(func(a, b): return a + b, 0.0)
+			var even: bool = ws.max() <= w / n
+			var xs := PackedFloat32Array([0.0])
+			for i in n:
+				xs.append(xs[-1] + (w / n if even else ws[i] + (w - sum) / n))
+			out = [f, sz, xs, even or sum <= w]
+			if out[3]:
+				return out
+	return out
+
+
+## 外文用：一排「小标签头 + 下面的数值」按各自的宽排开（等分的格子装不下 Physical Damage Reduction 这种长标签）。
+## 都放得下等分格就照旧等分；总宽超了从最宽的那格往里收（标签按 word_fit 缩）。items = [[标签, 数值, 标签底色]…]；lsz / vsz = 标签 / 数值字号
+static func btab_cols(ci: CanvasItem, font: Font, x: float, y: float, w: float, items: Array, lsz: int, vsz: int, vmin: int) -> void:
+	var n := items.size()
+	var cw := w / n
+	var ws: Array = items.map(func(it): return maxf(font.get_string_size(Loc.short(str(it[0])), HORIZONTAL_ALIGNMENT_LEFT, -1, lsz).x + 10.0, minf(cw - 4.0, font.get_string_size(Loc.s(str(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, vsz).x)))
+	var xs: Array = range(n).map(func(i): return 2.0 + i * cw)
+	if ws.max() > cw - 4.0:
+		var over: float = ws.reduce(func(a, b): return a + b) + 4.0 * (n - 1) + 2.0 - w
+		if over > 0.0:
+			var k: int = ws.find(ws.max())
+			ws[k] = maxf(cw - 4.0, ws[k] - over)
+		var gap: float = 4.0 + maxf(0.0, -over) / float(maxi(1, n - 1))
+		var cx := 2.0
+		for i in n:
+			xs[i] = cx
+			cx += ws[i] + gap
+	else:
+		ws = ws.map(func(_v): return cw - 4.0)
+	for i in n:
+		var s := Loc.short(str(items[i][0]))
+		var f := word_fit(font, s, lsz, ws[i] - 10.0)
+		rbox(ci, Rect2(x + xs[i], y, f[2] + 10.0, lsz + 5), 3, items[i][2])
+		text_at(ci, f[0], Vector2(x + xs[i] + 5.0, y + 1), s, f[1], Color.WHITE)
+		at_w(ci, font, Vector2(x + xs[i], y + 18), str(items[i][1]), vsz, TEXT, maxf(ws[i], cw - 4.0), "la", vmin)
+
+
 ## B 小标签头（圆角 3，彩色底白字）；pos 左上，返回宽度
 static func btab(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: Color, size := 9, a := 1.0) -> float:
 	s = Loc.short(s)   # 本地化（docs/276 §10）：中文模式原样返回
@@ -1189,11 +2063,19 @@ static func roster_card(ci: CanvasItem, font: Font, r: Rect2, od: Dictionary, li
 		var pl := card_place(r, fw, tx.get_height(), hi, bb, 24.0, float(od.get("ds", 1.0)))
 		var src := Rect2(fw * frame + bb.position.x, bb.position.y, bb.size.x, bb.size.y)
 		blit_clipped(ci, tx, pl, src, r.grow(-1.0), Color(1, 1, 1, a))
-	rbox(ci, Rect2(r.position.x + 2, r.end.y - 22, r.size.x - 4, 20), 4, Color(0.016, 0.031, 0.063, 0.78 * a))
+	var nr := {}
+	if Loc.on():   # 外文长名折两行，名牌往上加高（docs/276 §16.7）
+		nr = rows_any(font, str(od.get("name", "")), name_size, r.size.x - 8.0, 2, 9)
+	var nup: float = (nr.lines.size() - 1) * float(nr.lh) if not nr.is_empty() else 0.0
+	rbox(ci, Rect2(r.position.x + 2, r.end.y - 22 - nup, r.size.x - 4, 20 + nup), 4, Color(0.016, 0.031, 0.063, 0.78 * a))
 	rbox(ci, Rect2(r.position.x + 4, r.position.y + 8, 16, 16), 3, Color(0, 0, 0, 0.63 * a), Color(col.r, col.g, col.b, 0.78 * a))
 	class_glyph(ci, od.get("cls", ""), r.position + Vector2(12, 16), 5.0, fa(col, a), 1.6)
-	var fl := fit_line(font, str(od.get("name", "")), name_size, r.size.x - 8.0, 9)
-	text_at(ci, font, Vector2(r.get_center().x, r.end.y - 12), fl[0], fl[1], fa(TEXT, a), "mm")
+	if not nr.is_empty():
+		for i in nr.lines.size():
+			text_at(ci, nr.font, Vector2(r.get_center().x, r.end.y - 12 - nup + i * float(nr.lh)), nr.lines[i], nr.size, fa(TEXT, a), "mm")
+	else:
+		var fl := fit_line(font, str(od.get("name", "")), name_size, r.size.x - 8.0, 9)
+		text_at(ci, font, Vector2(r.get_center().x, r.end.y - 12), fl[0], fl[1], fa(TEXT, a), "mm")
 	for i in elite:
 		diamond(ci, Vector2(r.end.x - 6 - elite * 9 + i * 9 + 3, r.position.y + 13), 3.0, fa(B_ACC, a))
 	var hl := maxf(lift, hover * 0.6)
@@ -1370,13 +2252,16 @@ static func class_box(ci: CanvasItem, pos: Vector2, s: float, cls: String, on :=
 
 
 ## 大数字：微型英文代码 + 小号中文标签，下方大号数值（右侧数据面板）；返回数值宽度
-static func stat_big(ci: CanvasItem, font: Font, pos: Vector2, label: String, en_s: String, val: String, size := 22, ink := C_L_INK, sub := C_L_SUB, a := 1.0) -> float:
+static func stat_big(ci: CanvasItem, font: Font, pos: Vector2, label: String, en_s: String, val: String, size := 22, ink := C_L_INK, sub := C_L_SUB, a := 1.0, max_w := 0.0) -> float:
 	label = Loc.s(label)   # 本地化（docs/276 §10）：中文模式原样返回
 	if Loc.en():   # 英文版：只写一个标签（英文缩写），不再并排中文名的译文（HP / HP、ATK / Mon3tr 会挤在一起）
 		code(ci, font, pos, en_s if en_s != "" else label, 8, fa(sub, a))
 		return text_at(ci, font, pos + Vector2(0, 12), val, size, fa(ink, a), "la", size >= 18)
 	var ew := code(ci, font, pos, en_s, 8, fa(sub, a))
-	text_at(ci, font, pos + Vector2(ew + 4, -2), label, 9, fa(sub, a))
+	if Loc.on() and max_w > 0.0:   # 日韩：中文名那格写不进列宽就缩，不压下一列（docs/276 §16.7）
+		at_w(ci, font, pos + Vector2(ew + 4, -2), label, 9, fa(sub, a), max_w - ew - 4.0)
+	else:
+		text_at(ci, font, pos + Vector2(ew + 4, -2), label, 9, fa(sub, a))
 	return text_at(ci, font, pos + Vector2(0, 12), val, size, fa(ink, a), "la", size >= 18)
 
 
@@ -1385,15 +2270,31 @@ static func c_tabs(ci: CanvasItem, font: Font, r: Rect2, names: Array, pos: floa
 	var tw := r.size.x / names.size()
 	var cur := int(round(pos))
 	var out: Array = []
+	var tc: Array = tab_cols(font, names.map(func(s): return Loc.s(str(s))), size, r.size.x, skew + 13.0) if Loc.on() else []   # 外文：各页签按字宽分格（docs/276 §16.7）
 	for i in names.size():
 		var tr := Rect2(r.position.x + i * tw + 2, r.position.y, tw - 4, r.size.y - 6)
+		if Loc.on():
+			tr.position.x = r.position.x + tc[2][i] + 2.0
+			tr.size.x = tc[2][i + 1] - tc[2][i] - 4.0
 		var on := i == cur
 		para(ci, tr, skew, fa(C_L_INK, a) if on else Color(0, 0, 0, 0), fa(C_L_INK, a))
+		if Loc.on():   # 按译文量宽决定写不写序号
+			var tn := Loc.s(str(names[i]))
+			if tr.size.x - font.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= 2.0 * (skew + 16.0):
+				code(ci, font, tr.position + Vector2(skew + 4, 2), "%02d" % (i + 1), 7, fa(C_ACC if on else C_L_SUB, a))
+			text_at(ci, tc[0], tr.get_center() + Vector2(0, 2), tn, tc[1], fa(C_L_INV if on else C_L_INK, a), "mm")
+			out.append(Rect2(r.position.x + tc[2][i], r.position.y, tc[2][i + 1] - tc[2][i], r.size.y))
+			continue
 		if tr.size.x - font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= 2.0 * (skew + 16.0):   # 窄页签（手机四页签）不画序号，免得压字
 			code(ci, font, tr.position + Vector2(skew + 4, 2), "%02d" % (i + 1), 7, fa(C_ACC if on else C_L_SUB, a))
 		text_at(ci, font, tr.get_center() + Vector2(0, 2), names[i], size, fa(C_L_INV if on else C_L_INK, a), "mm")
 		out.append(Rect2(r.position.x + i * tw, r.position.y, tw, r.size.y))
 	var ux := r.position.x + pos * tw
+	if Loc.on():   # 下划线跟着页签的宽走
+		var p0 := clampi(floori(pos), 0, names.size() - 1)
+		var p1 := mini(p0 + 1, names.size() - 1)
+		ux = r.position.x + lerpf(tc[2][p0], tc[2][p1], pos - p0)
+		tw = r.position.x + lerpf(tc[2][p0 + 1], tc[2][p1 + 1], pos - p0) - ux
 	ci.draw_rect(Rect2(ux + 6, r.end.y - 3, tw - 12, 3), fa(C_ACC, a))
 	ci.draw_line(Vector2(r.position.x, r.end.y), r.end, fa(C_L_INK, a), 1.0)
 	return out

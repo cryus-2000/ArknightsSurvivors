@@ -85,6 +85,7 @@ static func _test_run() -> bool:
 static func setup(new_lang: String) -> void:
 	lang = new_lang if new_lang in LANGS else "zh"
 	_cache.clear()
+	_briefs.clear()
 	if lang != "zh":
 		if (lang == "ja" or lang == "ko") and not _ready_tr.get("en", false):
 			_load("en")   # 日文 / 韩文缺条时退英文（TranslationServer fallback），英文模板也要有
@@ -535,6 +536,8 @@ static func _tree(node, path: String, field: String) -> void:
 			if v is String:
 				if LONG.has(ks) and v != "":
 					node[kk] = k(path + "." + ks, v)
+					if ks == "desc":
+						_note_brief(v, node[kk])
 			elif v is Dictionary or v is Array:
 				_tree(v, path + "." + ks, ks)
 	elif node is Array:
@@ -545,6 +548,39 @@ static func _tree(node, path: String, field: String) -> void:
 					node[i] = k(path + "." + str(i), v)
 			elif v is Dictionary or v is Array:
 				_tree(v, path + "." + str(i), field)
+
+
+## 说明另写的短句（译表 short:<原文> 行，docs/276 §16.7）：读 JSON 时登记「译文第一句（到占位记号为止）→ 短句」。
+## 卡面连第一句都放不下时用，全文照旧悬停 / 点「详情」看
+static var _briefs := {}
+static func _note_brief(zh: String, out: String) -> void:
+	var t := String(TranslationServer.translate("short:" + zh))
+	if t == "short:" + zh or t == "" or t == out:
+		return
+	var head := out.get_slice("{", 0).get_slice("; ", 0).get_slice("。", 0)
+	if head.length() >= 12:
+		_briefs[head] = t
+
+
+## 说明有没有另写的短句；没有返回 ""。干员的说明读 JSON 时已经换成译文，按登记的开头找；藏品的还是中文原文（数字已填好），按原文或模板查
+static func brief_of(desc: String) -> String:
+	var t := s(desc).strip_edges()
+	for head in _briefs:
+		if t.begins_with(head):
+			return _briefs[head]
+	var zh := desc.get_slice("\n", 0)   # 后面几行是「（可叠加，本级 N%）」「连携：…」，不参加查找
+	if _cjk == null or _cjk.search(zh) == null:
+		return ""
+	var q := "short:" + zh
+	t = String(TranslationServer.translate(q))
+	if t == q or t == "":
+		t = ""
+		for tp in _tpl.get(_bigram(q), []):   # 带占位的短句：只试 short: 开头的模板
+			var m: RegExMatch = tp[0].search(q) if tp[0].get_pattern().begins_with("^short:") else null
+			if m != null:
+				t = _fill(tp[1], tp[2], m)
+				break
+	return "" if t == s(zh) else t
 
 
 ## 含平假名 / 片假名（U+3040–U+30FF，不含中点「・」U+30FB）：中文原文不会出现，用来判断「已是日文」
