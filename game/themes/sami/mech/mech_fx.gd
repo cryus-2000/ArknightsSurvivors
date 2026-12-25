@@ -3430,10 +3430,11 @@ func _draw_whip_line(w, pts: PackedVector2Array, k: float, cols: Array) -> void:
 
 ## 刀节鞭（docs/448 §10.7）：鞭身换成哈兰手里那两把刀的样子，一节节钢灰刀刃串在暗红的绳上，梢上是黑弯钩。旋钮 boss/khan_whip，缺省 0 = 上面那根红带子。
 ## 只换画面：轨迹、判定、时长和鞭梢的爆星都不动；挥扫的拖影一直铺到鞭身，不再叠两条红带子残影。贴图 fx/twin/whip.png 由 tools/sami_whip_gen.py 烘焙：列 = 朝向，行 = 刀节从粗到细，最后一行弯钩
-const WB_CELL := 28      # 一格见方（美术像素），原点在正中
+const WB_CELL := 36      # 一格见方（美术像素），原点在正中
 const WB_DIRS := 32
-const WB_SIZES := 4
-const WB_LEN := 24.0     # 一节刀多长（px）：取鞭子上这一段的两头定位置和朝向
+const WB_SIZES := 6
+const WB_LENS := [40.0, 36.0, 32.0, 28.0, 25.0, 22.0]   # 每档刀节多长（px），靠手的 → 靠梢的：取鞭子上这一段的两头定位置和朝向
+const WB_LEN := 24.0     # 鞭梢的弯钩多长（px）
 var wb_tx: Texture2D
 
 
@@ -3445,20 +3446,27 @@ func _wb_on() -> bool:
 	return wb_tx != null
 
 
-## 沿鞭子 pts（根 → 梢）从梢往根一节节摆，节距 gap；里面一节压住外面一节的绳头。L = 整条鞭子伸直多长（定每节多粗）
+## 沿鞭子 pts（根 → 梢）从梢往根一节节摆，里面一节压住外面一节的绳头。gap = 节距是节长的几倍：梢上按它的 1.6 倍拉开，靠手的几乎合着。
+## L = 整条鞭子伸直多长（定每节多粗）
 func _draw_blades(w, pts: PackedVector2Array, L: float, gap: float, al := 1.0) -> void:
 	var cu := Curve2D.new()
 	for q in pts:
 		cu.add_point(q)
 	var ln: float = cu.get_baked_length()
 	w.tb_flush()
-	var j := 0
-	while float(j) * gap + WB_LEN <= ln:
-		var a: Vector2 = cu.sample_baked(ln - float(j) * gap)
-		var b: Vector2 = cu.sample_baked(ln - float(j) * gap - WB_LEN)
+	var s := 0.0
+	while true:
+		var row: int = WB_SIZES if s == 0.0 else clampi(WB_SIZES - 1 - int(s / L * float(WB_SIZES)), 0, WB_SIZES - 1)
+		var seg: float = WB_LEN if row == WB_SIZES else float(WB_LENS[row])
+		while s + seg > ln and row < WB_SIZES - 1:   # 靠手的最后一截放不下就换短一档的，免得手边空着一截
+			row += 1
+			seg = float(WB_LENS[row])
+		if s + seg > ln:
+			break
+		var a: Vector2 = cu.sample_baked(ln - s)
+		var b: Vector2 = cu.sample_baked(ln - s - seg)
 		var p: Vector2 = (a + b) * 0.5
-		var row: int = WB_SIZES if j == 0 else clampi(WB_SIZES - 1 - int(float(j - 1) * gap / L * float(WB_SIZES)), 0, WB_SIZES - 1)
-		j += 1
+		s += seg * (1.0 + (gap - 1.0) * lerpf(1.6, 0.2, minf(s / L, 1.0)))
 		if ((p - pts[0] + Vector2(0, 23)) / Vector2(34, 49)).length_squared() < 1.0:
 			continue   # 身子挡着的那一段不画，鞭子从身侧出来，不盖住他的脸；椭圆贴着头冠，再大鞭子朝上时根部会悬空
 		var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
@@ -3527,7 +3535,7 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 			_draw_whip_line(w, _whip_from(hand, up, a0, a1, ta2, L), (0.6 - 0.15 * float(gh)) * fade, [KHAN[0], KHAN[1], KHAN[2]])
 	var pts := _whip_from(hand, up, a0, a1, age, L)
 	if bl:
-		_draw_blades(w, pts, L, 27.0, fade)
+		_draw_blades(w, pts, L, 1.125, fade)
 	else:
 		_draw_whip_line(w, pts, fade, [OLC, KHAN[2], KHAN[3]])
 	var tip: Vector2 = pts[pts.size() - 1]
@@ -3571,7 +3579,7 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 		var amp: float = 14.0 * f * (1.0 - ext * 0.8)
 		pts.append(c + hand * ((1.0 - f) * (1.0 - f) if canon.on() else 1.0) + d * L * ext * f + nv * sin(f * 9.0 - age * 40.0) * amp)   # 照原作那版从手里垂到预警线上，梢打在地上
 	if _wb_on():
-		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)   # 抽得越长节缝拉得越开，收回来又合上
+		_draw_blades(w, pts, L, 1.0 + 0.25 * ext)   # 抽得越长节缝拉得越开，收回来又合上
 	else:
 		_draw_whip_line(w, pts, 1.0, [OLC, KHAN[2], KHAN[3]])
 	if age >= 0.18 and age < 0.28:
@@ -3631,7 +3639,7 @@ func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
 		var u: float = lerpf(u0, 1.0, float(i) / 26.0)   # 1 = 根（手里），0 = 梢
 		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + hand * u * u)
 	if _wb_on():
-		_draw_blades(w, pts, L, 24.0 + 6.0 * ext)
+		_draw_blades(w, pts, L, 1.0 + 0.25 * ext)
 	else:
 		_draw_whip_line(w, pts, 1.0, [OLC, KHAN[2], KHAN[3]])
 	if low:

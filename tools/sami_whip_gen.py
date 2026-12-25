@@ -20,8 +20,10 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "sami", "fx", "twin", "whip.png")
 GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "mech_fx.gd")
-CELL, DIRS, SS = 28, 32, 8
-SIZES = [(4.8, 11.0), (4.2, 10.6), (3.6, 10.2), (3.0, 9.6)]   # 每档刀节不算描边的宽、长（美术像素）；描边四周各加 1
+CELL, DIRS, SS = 36, 32, 8
+# 每档刀节不算描边的宽、长（美术像素），从靠手的到靠梢的；描边四周各加 1。越往梢越细越短，但都细长：又短又胖的一样大一排，看着是一串珠子
+SIZES = [(5.0, 20.0), (4.5, 18.0), (4.0, 16.0), (3.5, 14.0), (3.1, 12.5), (2.7, 11.0)]
+TEETH = 6.2   # 刃口每隔这么长一颗亮钢、一个锯齿
 LIGHT = (-0.45, -0.89)
 
 NONE, HI, MID, LOW, BACK, BACK2, ROPE, ROPE2, HOOK, HOOK2 = range(10)
@@ -40,18 +42,21 @@ def inside(poly, x, y):
 
 
 def blade(w, ln, x, y):
-    """一节刀：x 朝鞭梢，y > 0 是刃口。斜口的刀片，刃口那边往前出一个尖，一节节接起来就是锯齿"""
+    """一节刀：x 朝鞭梢，y > 0 是刃口。斜口的刀片，刃口那边往前出一个尖；刃口分几颗，每颗后半截往里收一格成锯齿，前半截一点亮钢"""
     h = ln * 0.5
     r = np.zeros(x.shape, int)
-    r[(x > -h - 6.6) & (x < -h + 2.0) & (y > 0) & (y < 1.0)] = ROPE
-    r[(x > -h - 6.6) & (x < -h + 2.0) & (y <= 0) & (y > -1.0)] = ROPE2
-    b = inside([(-h - 0.4, -0.48 * w), (h - 4.4, -0.48 * w), (h + 1.0, 0.54 * w), (-h + 2.4, 0.54 * w)], x, y)
+    r[(x > -h - 6.4) & (x < -h + 2.0) & (y > 0) & (y < 1.0)] = ROPE
+    r[(x > -h - 6.4) & (x < -h + 2.0) & (y <= 0) & (y > -1.0)] = ROPE2
+    c = max(1, round(ln / TEETH))
+    f = np.clip((x + h) / ln * c, 0, c - 1e-6) % 1.0   # 在这一颗里从后往前 0 → 1
+    b = inside([(-h - 0.4, -0.48 * w), (h - 0.3 * ln, -0.48 * w), (h + 1.0, 0.54 * w), (-h + 2.0, 0.54 * w)], x, y)
+    b &= y < 0.54 * w - 1.15 * (1 - f) * (f < 0.62)
     steel = y > -0.04 * w
     r[b & steel] = MID
-    r[b & steel & (x > h - 5.6) & (x < h - 1.6)] = HI
-    r[b & steel & (x < -h + 3.6)] = LOW
+    r[b & steel & (f > 0.52) & (f < 0.96)] = HI
+    r[b & steel & (f < 0.2)] = LOW
     r[b & ~steel] = BACK2
-    r[b & ~steel & (x > -h + 2.4) & (x < h - 4.0)] = BACK
+    r[b & ~steel & (x > -h + 1.6) & (x < h - 0.34 * ln)] = BACK
     return r
 
 
@@ -122,6 +127,9 @@ def main():
     for name, v in (("WB_CELL", CELL), ("WB_DIRS", DIRS), ("WB_SIZES", len(SIZES))):
         m = re.search(r"^const %s := (\d+)" % name, src, re.M)
         assert m and int(m.group(1)) == v, "mech_fx.gd 的 %s 该是 %d" % (name, v)
+    m = re.search(r"^const WB_LENS := \[([^\]]*)\]", src, re.M)
+    want = [s[1] * 2 for s in SIZES]
+    assert m and [float(v) for v in m.group(1).split(",")] == want, "mech_fx.gd 的 WB_LENS 该是 %s" % want
 
 
 if __name__ == "__main__":
