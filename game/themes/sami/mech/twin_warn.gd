@@ -366,12 +366,13 @@ func _line(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 		_put(tb, s.core, 12, n - HOT, n, xf, c[4])
 
 
-## 长条里往中线收的两道
+## 长条里往中线收的两道。窄的不带黑衬底：一条道四道粗线挤在一起像栅栏，几条并排更密；判定边带黑边、收的这两道不带，主次也分得开
 func _squeeze(tb, s: Dictionary, q: Dictionary, f: float, i0: int, i1: int, c: Array) -> void:
 	var off: Vector2 = Vector2.from_angle(float(q.a)).orthogonal() * float(s.hw) * f
 	for d in [off, -off]:
 		var xf := Transform2D(q.a, q.p + d)
-		_put(tb, s.ind, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[2])
+		if float(s.hw) >= 38.0:
+			_put(tb, s.ind, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[2])
 		_put(tb, s.inc, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[3])
 
 

@@ -356,24 +356,42 @@ func mark(who: String, p: Vector2, r: float, n: int, dir := Vector2.ZERO) -> voi
 		hit.splat(p, minf(r, 190.0), g.t, absi(hash(Vector2i(p))) % 997, SPLAT[who], 1.3, n, dir)
 
 
-## 鞭梢在地上划出来的一道弧：一截截长短、粗细不一，中间断开，像鞭子真抽在地上；从头到尾一截截没掉
+## 鞭梢在地上划出来的一道弧：长一道短一道，中间断开，前头钝、后头收尖，旁边崩出几粒碎屑，像鞭子真抽在地上；从头到尾一道道没掉
 func scorch(c: Vector2, r: float, a0: float, a1: float) -> void:
 	var sd: int = absi(hash(Vector2i(c))) % 9973
-	var n: int = maxi(3, int(absf(a1 - a0) * r / 26.0))
+	var tot: float = absf(a1 - a0) * r
 	var dark := PackedVector2Array()
 	var hot := PackedVector2Array()
-	for i in n:
+	var s := 4.0
+	var i := 0
+	while s < tot - 12.0:
 		var h: int = absi(hash(Vector2i(sd, i)))
-		if h % 7 == 0:
-			continue
-		var u0: float = (float(i) + 0.05 * float(h % 5)) / float(n)
-		var u1: float = (float(i) + 0.85 + 0.07 * float((h >> 5) % 6)) / float(n)
-		var p0: Vector2 = Vector2.from_angle(lerpf(a0, a1, u0)) * (r + float((h >> 3) % 7) - 3.0)
-		var p1: Vector2 = Vector2.from_angle(lerpf(a0, a1, u1)) * (r + float((h >> 8) % 7) - 3.0)
-		var o: Vector2 = (p1 - p0).orthogonal().normalized() * (2.0 + 4.0 * sin(PI * clampf(u0, 0.0, 1.0)) + float((h >> 11) % 2))
-		dark.append_array([snap2(p0 - o), snap2(p1 - o * 0.6), snap2(p1 + o * 0.6), snap2(p0 - o), snap2(p1 + o * 0.6), snap2(p0 + o)])
-		if (h >> 13) % 5 < 2 and o.length() > 3.5:   # 有几截里头还红着
-			hot.append_array([snap2(p0 - o * 0.4), snap2(p1 - o * 0.3), snap2(p1 + o * 0.3), snap2(p0 - o * 0.4), snap2(p1 + o * 0.3), snap2(p0 + o * 0.4)])
+		var x: int = (i + sd) % 7
+		var ln: float = minf([112.0, 18.0, 46.0, 84.0, 14.0, 60.0, 28.0][x], tot - s)   # 挨着的两道长短差得开，不成一条虚线
+		var hw: float = (2.0 + 0.045 * ln + 0.5 * float((h >> 3) % 4)) * (0.6 + 0.4 * sin(PI * s / tot))
+		var off: float = float((h >> 6) % 9) - 4.0
+		var m: int = maxi(1, ceili(ln / 18.0))
+		var red: bool = ln > 40.0
+		var pd: Array = []
+		for j in m + 1:
+			var u: float = float(j) / float(m)
+			var v := Vector2.from_angle(lerpf(a0, a1, (s + ln * u) / tot))
+			var q: Vector2 = v * (r + off + 1.5 * float((h >> (8 + j % 5)) % 3) - 1.5)
+			var wd: float = hw * minf(1.0, 0.45 + 2.2 * u) * pow(1.0 - 0.94 * u, 0.6)
+			pd.append([snap2(q - v * wd), snap2(q + v * wd), snap2(q - v * wd * 0.35), snap2(q + v * wd * 0.35)])
+			if j > 0:
+				var p: Array = pd[j - 1]
+				var n: Array = pd[j]
+				dark.append_array([p[0], n[0], n[1], p[0], n[1], p[1]])
+				if red and u > 0.1 and u < 0.75:   # 长的几道里头还红着
+					hot.append_array([p[2], n[2], n[3], p[2], n[3], p[3]])
+		if h % 3 > 0:   # 往外崩的一两粒
+			var v2 := Vector2.from_angle(lerpf(a0, a1, (s + ln * 0.6) / tot))
+			var b: Vector2 = snap2(v2 * (r + off + 9.0 + float((h >> 12) % 12)))
+			var z: float = 4.0 + 2.0 * float((h >> 16) % 2)
+			dark.append_array([b, b + Vector2(z, 0), b + Vector2(z, 4), b, b + Vector2(z, 4), b + Vector2(0, 4)])
+		s += ln + [6.0, 14.0, 26.0, 4.0, 34.0, 10.0, 18.0][x]
+		i += 1
 	hit.splats.append({"p": snap2(c), "t0": g.t + 0.04, "life": 0.9, "lay": [[dark, SPLAT.khan[0]], [hot, SPLAT.khan[2]]]})   # 0.04：splats_draw 一上来就画出四成半，往后挪这一点，从头一截截长
 
 

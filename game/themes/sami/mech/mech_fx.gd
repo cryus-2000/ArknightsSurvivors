@@ -3435,6 +3435,7 @@ const WB_DIRS := 32
 const WB_SIZES := 6
 const WB_LENS := [40.0, 36.0, 32.0, 28.0, 25.0, 22.0]   # 每档刀节多长（px），靠手的 → 靠梢的：取鞭子上这一段的两头定位置和朝向
 const WB_LEN := 24.0     # 鞭梢的弯钩多长（px）
+const WB_CUTS := [[15.5, 0.42, 1.0, 2], [14.0, 0.7, 0.8, 1], [13.9, 0.16, 0.62, 3], [11.7, 0.2, 0.9, 2], [10.2, 0.55, 0.6, 1], [7.7, 0.14, 0.72, 2], [6.3, 0.34, 0.42, 1]]   # 挥扫的刀光：[在鞭子第几节（共 16 节）, 半宽几节, 尾巴多长（几成）, KHAN 第几色]
 var wb_tx: Texture2D
 
 
@@ -3511,22 +3512,15 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	var bl: bool = _wb_on()
 	# 挥动弧：鞭身扫过的区域一层层暗红拖影（相邻时刻鞭身之间填成带子，越旧越暗越淡）
 	var prev := _whip_from(hand, up, a0, a1, maxf(0.0, age - 0.1), L)
-	for gh in [3, 2, 1, 0] if bl else [3, 2, 1]:   # 刀节鞭不叠红带子残影，拖影一直铺到鞭身
+	if bl:
+		_whip_cuts(w, hand, up, a0, a1, age, L, fade)
+	for gh in [] if bl else [3, 2, 1]:   # 刀节鞭不叠红带子残影，刀光一直铺到鞭身
 		var ta: float = age - 0.03 * float(gh)
 		if ta <= 0.0:
 			continue
 		var cur := _whip_from(hand, up, a0, a1, ta, L)
 		var cc: Color = Color(KHAN[1 if gh > 1 else 2], (0.75 - 0.18 * float(maxi(gh, 1))) * fade)
 		for i in range(2, cur.size() - 1):
-			if bl:   # 一道道拖影：有宽有窄、中间空着，越靠鞭梢越亮（原来整片平涂）
-				cc = KHAN[1 if gh > 1 else 2]
-				cc.a = (0.3 + 0.6 * float(i) / float(cur.size())) * (1.0 - 0.18 * float(gh)) * fade
-				for z in 2:
-					var hs: int = absi(hash(Vector2i(i, z)))
-					var wd: float = (0.12 + 0.05 * float(hs % 6)) * (1.0 - 0.22 * float(gh))   # 越旧越细
-					var f: float = 0.5 * float(z) + 0.02 * float(hs / 7 % 8)
-					w.tb_quad(_snap(prev[i].lerp(prev[i + 1], f)), _snap(prev[i].lerp(prev[i + 1], f + wd)), _snap(cur[i].lerp(cur[i + 1], f + wd * 1.15)), _snap(cur[i].lerp(cur[i + 1], f)), cc)
-				continue
 			w.tb_quad(_snap(prev[i]), _snap(prev[i + 1]), _snap(cur[i + 1]), _snap(cur[i]), cc)
 		prev = cur
 	for gh in [] if bl else [2, 1]:
@@ -3546,6 +3540,34 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
 		if canon.on() and not shade:
 			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -sw)   # 顺着扫过去的方向溅；地上的焦痕归 twin_warn（结算那一刻起，追着鞭梢长）
+
+
+## 刀节鞭挥扫的刀光：几道弧，有宽有窄、有长有短，跟在鞭子后面，尾巴收成尖。原来每节后面都拖两道一样的细线，像一把梳子
+func _whip_cuts(w, hand: Vector2, up: float, a0: float, a1: float, age: float, L: float, fade: float) -> void:
+	var at: Array = []   # 0.11 秒里这条鞭子的九个样子，从现在往回
+	for i in 9:
+		at.append(_whip_from(hand, up, a0, a1, maxf(0.0, age - 0.01375 * float(i)), L))
+	for z in WB_CUTS:
+		var i0: int = int(float(z[0]) - 0.001)
+		var f: float = float(z[0]) - float(i0)
+		var tail: float = 8.0 * float(z[2])
+		var e: int = ceili(tail)
+		var k: float = clampf(((at[0][i0] as Vector2).distance_to(at[e][i0]) - 24.0) / 70.0, 0.0, 1.0)   # 鞭子快停了，刀光跟着收掉
+		if k <= 0.0:
+			continue
+		var pa := Vector2.ZERO
+		var pb := Vector2.ZERO
+		for i in e + 1:
+			var u: float = minf(float(i) / tail, 1.0)
+			var hw: float = float(z[1]) * k * pow(1.0 - u, 0.7)
+			var a: Vector2 = at[i][i0]
+			var d: Vector2 = (at[i][mini(i0 + 1, 16)] as Vector2) - a if i0 < 16 else a - (at[i][15] as Vector2)
+			var qa: Vector2 = _snap(a + d * (f - hw))
+			var qb: Vector2 = _snap(a + d * (f + hw))
+			if i > 0:
+				w.tb_quad(pa, pb, qb, qa, Color(KHAN[z[3]], (0.9 - 0.45 * u) * fade))
+			pa = qa
+			pb = qb
 
 
 ## 鞭梢炸响：0.1 秒的八角爆星（白芯 + 暗红外圈 + 暗边），k 1 → 0 收掉
