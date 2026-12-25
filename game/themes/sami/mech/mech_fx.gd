@@ -1493,6 +1493,10 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 			bevents.append([kind, p, a, g.t + b, false])
 		"flake", "lash", "snap":   # snap = 骑着马连抽两下的第一下：抽直就收，不落地弯成 S 形
 			bevents.append([kind, p, a, g.t, false, b])
+			if canon.on() and kind != "flake":   # 抽过的那条道、往回抽的那道 S 形，一路炸起来（docs/448 §10.11）
+				canon.land.lash(p, a, b, 20.0, LASH_HIT)
+				if kind == "lash":
+					canon.land.reel(p, a, b, 22.0, LASH_HIT + 0.55)
 		"whip", "shade":
 			# 鞭长按扇形半径：鞭扫 120°/r260、鞭影 90°/r200、战意鞭笞 50°/r220；shade = 片影跟着抽（暗一档 + 片影身形）
 			var wl: float = 260.0 if absf(b) > 0.9 else (200.0 if absf(b) > 0.6 else 220.0)   # b < 0 = 反手，从另一头扫过来
@@ -3612,7 +3616,7 @@ func _draw_lash(w, ev: Array, age: float) -> void:
 			canon.mark("khan", c + d * L, 60.0, 8, d)
 
 
-## 照原作那版双王贴地的两样，画在预警之上、单位之下：鞭梢抽到头以后落在地上的那一段、沙漏的两个三角
+## 照原作那版双王贴地的几样，画在预警之上、单位之下：鞭梢抽到头以后落在地上的那一段、沙漏的两个三角、沿着窄道和扇形炸起来的
 func _twin_low(w) -> void:
 	for ev in bevents:
 		if ev[0] == "lash":
@@ -3621,6 +3625,7 @@ func _twin_low(w) -> void:
 		var hg = fin_list[id][0].get("hourglass")
 		if hg is Dictionary:
 			_hourglass(w, hg, g.t)
+	canon.land.lanes(canon, g.t)
 
 
 ## 照原作那版（旋钮 boss/twin_canon）鞭子提前抽出来：扇形的结算那一刻梢正好扫到正中，直线的正好抽到头。
@@ -3637,7 +3642,7 @@ func _whip_early(t: Dictionary) -> void:
 	t.erase("whip")
 
 
-## 鞭梢照原作那版，t = 抽到头以后多久：抽直（t < 0）→ 落在地上弯成 S 形 → 从梢上往回抽，经过一个落点炸响一下。
+## 鞭梢照原作那版，t = 抽到头以后多久：抽直（t < 0）→ 落在地上弯成 S 形 → 从梢上往回抽，抽到哪儿哪儿炸起来（twin_land.lash / reel）。
 ## 落点照 twin.gd _whip_tip：0.6 秒第一个响，之后每 0.05 秒一个共 8 个，第 k 个在线上 (k + 1) / 9 处、左右摆 90。
 ## low = 地面那一遍，只画躺在地上的那一段；根一直连着哈兰的手，他走开了也跟着
 func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
@@ -3671,11 +3676,6 @@ func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
 	if not ev[4] and t >= 0.0:
 		ev[4] = true
 		canon.mark("khan", c + d * L, 60.0, 8, d)
-	for k in 8:
-		var tk: float = t - 0.6 - 0.05 * float(k)
-		if tk >= 0.0 and tk < 0.08:
-			var uk: float = float(k + 1) / 9.0
-			_crack_star(w, c + d * L * (1.0 - uk) + nv * sin(uk * TAU) * 90.0, 1.0 - tk / 0.08, 20.0)
 
 
 ## 路加【日晷】：地上 20 道金黄刻度依次长出（每 5 道一道长的），中间一根晷针投下暗影、按刻度顺时针扫；
@@ -4324,7 +4324,7 @@ func _draw_spikes(w, now: float) -> void:
 func _warn_burst(t: Dictionary, ot: String) -> void:
 	if ot == "lead" or ot.begins_with("vine"):
 		return   # lead_canon._burst / vine_canon._burst
-	if canon.on() and str(t.get("mv", "")) == "流沙":
+	if canon.on() and str(t.get("mv", "")) == "流沙" or t.has("reel"):   # 鞭梢回抽那道带子：跟着鞭子一路炸回来，不一处一处爆
 		return
 	var c: Vector2 = t.pos
 	# 12-03 协调人：结局 Boss 落点冲击按利刃那套补（不规整尘环 + 专属色裂纹 + 轻震），各自原有的元素爆点照旧叠在上面
@@ -4343,8 +4343,9 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 				_fin_impact(t.get("fx_at", c + Vector2.from_angle(float(t.ang)) * float(t.len)), maxf(30.0, float(t.wid) * 1.6), int(WPAL_OF[ot]), ot != "will" and not tk, du)
 			"cone":
 				_fin_impact(c + Vector2.from_angle(float(t.ang)) * float(t.r) * 0.6, float(t.r) * 0.35, int(WPAL_OF[ot]), ot != "will" and not tk, du)
-				if tk and ot == "lion":   # 哈兰的扇是鞭子扫的，等鞭梢炸响再亮（_draw_whip）
-					canon.mark(ot, c + Vector2.from_angle(float(t.ang)) * minf(180.0, float(t.r) * 0.62), 100.0, 16, Vector2.from_angle(float(t.ang)))
+				if tk and ot == "lion":   # 过去与未来：沙从他脚下一路炸到外弧（docs/448 §10.11）。哈兰的扇是鞭子扫的，等鞭梢炸响再亮（_draw_whip）
+					canon.land.fan("cone", c, float(t.ang), float(t.r), float(t.half))
+					return
 	if ot == "cresson" and t.shape == "circle" and (absf(float(t.r) - 250.0) < 1.0 or t.get("cres_land", false)):   # 三重闪现落点圈 r265 带 cres_land（12-22 docs/448 C2）
 		cres_implode(c, float(t.r))   # 克雷松闪现落地内爆（11-28，fm_c4）
 		return
@@ -4397,13 +4398,6 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 			var a1: float = float(t.ang) + float(t.half)
 			var inner: float = float(t.get("inner_r", 0.0))
 			var n3: int = 2 if (ot == "khan" or ot == "lion") else clampi(int((a1 - a0) * r3 / 30.0), 3, 16)
-			if tk:   # 外弧：路加扬沙、哈兰滚黑烟，贴着弧往外：两团挨着、一团落单（等距三团一样大，几个扇区一起放时读成一串珠子）
-				var fd: int = absi(hash(Vector2i(int(a0 * 100.0), int(c.x)))) % 2
-				for i in 3:
-					var z: Array = [[0.14, 0.86, 48.0, 0.0], [0.32, 0.79, 62.0, 0.05], [0.8, 0.84, 38.0, 0.02]][i]
-					var ak: float = lerpf(a0, a1, float(z[0]) if fd == 0 else 1.0 - float(z[0]))
-					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * float(z[1]), Vector2.from_angle(ak) * float(z[2]), 0.1 + float(z[3]))   # 浪头 0.1 秒才冲到这儿
-				return
 			if ot == "khan" or ot == "lion":
 				for i in 9:
 					var as0: float = lerpf(a0, a1, float(i) / 8.0)

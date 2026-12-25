@@ -1518,6 +1518,7 @@ func _tip_lash(e: Dictionary, nm: String) -> void:
 		var tc: Array = []
 		if spill_x(e) > 0.0:
 			tc = _tip_counts(e, range(8).map(func(k): return tip.lerp(e.pos, float(k + 1) / 9.0) + nrm * sin(float(k + 1) / 9.0 * TAU) * 90.0))
+		var reel := {"p": e.pos, "a": float(ww.ang), "L": TIP_LEN}   # 只给画面：八个落点画成一条连着的带子（twin_warn._reel）
 		for k in 8:
 			var u: float = float(k + 1) / 9.0
 			var p: Vector2 = tip.lerp(e.pos, u) + nrm * sin(u * TAU) * 90.0
@@ -1525,6 +1526,8 @@ func _tip_lash(e: Dictionary, nm: String) -> void:
 			var tn: int = int(tc[k]) if not tc.is_empty() else 0
 			later(e, 0.05 * k, func():
 				var w2 := w_circle(e, p, 22.0, 0.6, 0.15, "", {"lock": false, "mv": "鞭梢"})
+				if _canon():
+					w2["reel"] = reel
 				if tn > 0:
 					w2.cb = func(_w): _tip_spill(e, p, ts, tn))
 

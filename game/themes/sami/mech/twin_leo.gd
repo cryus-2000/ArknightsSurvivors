@@ -17,7 +17,8 @@ const PAW := 30.0                # 前爪落在脚下原点前面多远（px）
 const LEAP := 0.3                # 结算前多久蹬地（秒）；路加的剑同一刻指出去（twin.gd _edict）
 const PUSH := 0.05               # 其中扬身蹬地多久，之后离地
 const BACK := 12.0               # 蓄着的时候往后收多远
-const SLIDE := 34.0              # 落地以后带着劲往前滑多远
+const SLIDE := 34.0              # 落地以后带着劲至少往前滑多远；照原作那版一路犁到道的尽头（docs/448 §10.11：判定是一整条道，扑到队长跟前就停，后半条什么都没有）
+const SLIDE_T := [0.15, 0.26]    # 滑多久：最近、最远
 const ASIDE := 46.0              # 蹲的地方比预警起点再离路加远这么多：起点离他只有 60，狮子身长 110，会缩在他身后
 const AIR := [0.2, 0.44, 0.7, 0.88]     # 腾空五帧（4–8）各到哪一段：伸展 → 低头亮爪
 const LAND := [[0.05, 9], [0.12, 10], [0.2, 11], [0.27, 10], [0.34, 12]]   # 落地以后各帧到几秒：按下 → 咬 → 甩头 → 收
@@ -117,8 +118,10 @@ func ground(fx, w, cv, now: float) -> void:
 			elif now - float(q.at) > 0.1:   # 预警被撤掉：就地沉回沙里
 				q.off = now
 		var r: float = now - float(q.hit) if q.hit != INF else float(q.k) - float(wr.dur)
-		if r >= float(GONE[1]) or (q.off != INF and now - float(q.off) > OFF):
+		if r - float(q.get("st", SLIDE_T[0])) + float(SLIDE_T[0]) >= float(GONE[1]) or (q.off != INF and now - float(q.off) > OFF):
 			continue
+		if q.off != INF and not (q.get("row", {}) as Dictionary).is_empty() and not q.row.has("cut"):
+			q.row["cut"] = now   # 半路被撤掉：前头的沙不再掀
 		keep.append(q)
 		_one(fx, w, cv, q, r, now, under)
 	leos = keep
@@ -152,9 +155,12 @@ func _one(fx, w, cv, q: Dictionary, r: float, now: float, under: Array) -> void:
 		if q.d < 0.0:   # 起跳这一刻定下扑到哪：前爪落在队长跟前，最近最远夹在线里
 			q.d = clampf((g.ppos - q.p).dot(d) - PAW, 120.0, maxf(120.0, float(q.ln) - PAW - SLIDE))
 			q.w["fx_at"] = q.p + d * (float(q.d) + PAW)   # 结算那一下的沙尘出在爪子底下（mech_fx._warn_burst）
+			q["sl"] = maxf(SLIDE, float(q.ln) - PAW - float(q.d)) if fx.canon.on() else SLIDE
+			q["st"] = lerpf(SLIDE_T[0], SLIDE_T[1], clampf((float(q.sl) - SLIDE) / 240.0, 0.0, 1.0))
 			s1 = q.p + d * float(q.d)
 			dv = (s1 - s0).normalized()
 			if fx.canon.on():
+				q["row"] = fx.canon.land.plough(q.p, float(q.a), float(q.ln), float(q.w.wid), float(q.d) + PAW, LEAP, float(q.st))   # 身子底下的沙一路掀起来，跟着它到头
 				for i in 3:
 					fx.canon.roll("sand", s0 + dv * -26.0 + dv.orthogonal() * (float(i) - 1.0) * 13.0, dv.rotated((float(i) - 1.0) * 0.45) * -(30.0 + 12.0 * float(i % 2)), 0.02 * float(i))
 		if r < PUSH - LEAP:
@@ -172,25 +178,26 @@ func _one(fx, w, cv, q: Dictionary, r: float, now: float, under: Array) -> void:
 			if u < 0.3:   # 蹬地留下的一道影子
 				_spr(w, s0, 3, left, GREY[0 if u < 0.14 else 1])
 		else:
-			var s: float = clampf(r / 0.15, 0.0, 1.0)
-			gp = s1 + d * SLIDE * (1.0 - (1.0 - s) * (1.0 - s))
+			var s: float = clampf(r / float(q.st), 0.0, 1.0)
+			gp = s1 + d * float(q.sl) * (1.0 - (1.0 - s) * (1.0 - s))
+			var r1: float = r - float(q.st) + float(SLIDE_T[0])   # 滑得远的，咬和沉下去都往后挪
 			fr = 12
 			for l in LAND:
-				if r < float(l[0]):
+				if r1 < float(l[0]):
 					fr = int(l[1])
 					break
 			if not q.has("landed"):
 				q["landed"] = true
-				claws.append([q.p + d * (float(q.d) + PAW), float(q.a), SLIDE + 12.0, now])
+				claws.append([q.p + d * (float(q.d) + PAW), float(q.a), float(q.sl) + (12.0 if float(q.sl) <= SLIDE else -8.0), now, float(q.st)])
 				if fx.canon.on():
 					var paw: Vector2 = q.p + d * (float(q.d) + PAW)
 					fx.canon.mark("lion", paw, 64.0, 12, d)
 					for i in 2:
 						fx.canon.roll("sand", paw + d.orthogonal() * (16.0 if i == 0 else -16.0), d.rotated(0.9 if i == 0 else -0.9) * 46.0, 0.02 * float(i))
-			if r >= float(GONE[0]) - 0.04 and not q.has("out"):
+			if r1 >= float(GONE[0]) - 0.04 and not q.has("out"):
 				q["out"] = true
 				_churn(fx, gp, left)
-			up = 1.0 - pow(clampf((r - float(GONE[0])) / (float(GONE[1]) - float(GONE[0])), 0.0, 1.0), 1.5)
+			up = 1.0 - pow(clampf((r1 - float(GONE[0])) / (float(GONE[1]) - float(GONE[0])), 0.0, 1.0), 1.5)
 	if q.off != INF:
 		if not q.has("out"):
 			q["out"] = true
@@ -223,17 +230,19 @@ func _claws(w, now: float) -> void:
 		var u: float = now - float(c[3])
 		var d := Vector2.from_angle(float(c[1]))
 		var n := Vector2(-d.y, d.x)
-		var b: float = float(c[2]) * minf(1.0, u / 0.12)
+		var s: float = minf(1.0, u / float(c[4]))
+		var b: float = float(c[2]) * (1.0 - (1.0 - s) * (1.0 - s))   # 跟着爪子走
+		var st: float = 8.0 if float(c[2]) < 60.0 else 16.0
 		var a: float = float(c[2]) * clampf((u - 0.7) / 0.4, 0.0, 1.0)
 		for i in 3:
 			var o: Vector2 = c[0] + n * (float(i) - 1.0) * 10.0 + d * (5.0 if i == 1 else 0.0)
 			var x := a
-			while x < b:   # 一截 8 px，越往前越细
-				var e: float = minf(b, x + 8.0)
+			while x < b:   # 一截一截，越往前越细
+				var e: float = minf(b, x + st)
 				var wd: float = lerpf(6.0, 3.0, x / float(c[2]))
 				w.tb_quad(snap(o + d * x - n * wd), snap(o + d * e - n * wd), snap(o + d * e + n * wd), snap(o + d * x + n * wd), CLAW[1])
 				w.tb_quad(snap(o + d * x - n * (wd - 2.0)), snap(o + d * e - n * (wd - 2.0)), snap(o + d * e + n * (wd - 2.0)), snap(o + d * x + n * (wd - 2.0)), CLAW[0])
-				if int(x / 8.0) % 3 == i:   # 沟边翻起来的一小撮
+				if int(x / st) % 3 == i:   # 沟边翻起来的一小撮
 					var k: Vector2 = snap(o + d * x + n * (wd + 2.0) * (1.0 if i != 1 else -1.0))
 					w.tb_quad(k, k + Vector2(6, 0), k + Vector2(6, 4), k + Vector2(0, 4), CLAW[2])
 				x = e

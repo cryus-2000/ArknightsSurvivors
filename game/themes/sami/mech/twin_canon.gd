@@ -32,11 +32,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 
 const STAR_T := [0.04, 0.1, 0.17, 0.24, 0.3]     # 四角星五格各到几秒
 
-const BEAM_T := [0.07, 0.15, 0.25, 0.35]         # 光柱四格越来越细
-
 const STEP_ROLL := [[0.0, -9.0, -46.0, 0.0], [0.05, 11.0, -26.0, 0.03], [0.42, -7.0, 34.0, 0.1], [0.97, 6.0, 40.0, 0.24], [0.92, -12.0, 24.0, 0.2]]   # 退开一步沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远, 晚几秒]
-
-const GLASS_FALL := [[0.4, 0.2], [0.58, -0.5], [0.64, 0.5], [0.9, -0.96], [0.97, -0.8], [0.92, -0.62], [0.95, -0.14], [0.98, 0.02], [0.9, 0.42], [0.97, 0.6], [0.92, 0.92]]   # 沙漏落沙扬起来的几团：[离腰口几成, 偏左右几成]；底边分三堆往外推，不等距
 
 const GLOW := Color(1.3, 1.3, 1.3)               # 自己发亮的（雷、光柱、星）：抵掉场地压暗
 
@@ -54,13 +50,13 @@ var ride                     # 决胜换形态的坐骑（twin_ride.gd，docs/44
 
 var fall                     # 倒下以后：身子散掉、兵器落下来插进地里（twin_fall.gd，docs/448 §10.10）
 
+var land                     # 大圈砸下来铺满整圈（twin_land.gd，docs/448 §10.11）
+
 var tx: Texture2D
 
 var leads: Array = []      # 光柱要落下的地方：先牵下来一线光（twin_warn 每帧报）
 
 var bolts: Array = []      # [落点, 出生 t, 种子, 几段高]
-
-var pillars: Array = []    # [落点, 出生 t]
 
 var stars: Array = []      # [中心, 出生 t, 大不大]
 
@@ -92,6 +88,7 @@ func _init(game) -> void:
 	hit = Hit.new(game)
 	ride = preload("res://themes/sami/mech/twin_ride.gd").new(game)
 	fall = preload("res://themes/sami/mech/twin_fall.gd").new(game)
+	land = preload("res://themes/sami/mech/twin_land.gd").new(game)
 
 
 func on() -> bool:
@@ -374,18 +371,15 @@ func star(p: Vector2, big := false, delay := 0.0) -> void:
 		stars.append([p, g.t + delay, big])
 
 
-## 哈兰【征服】落地：红白雷劈在圆心，一圈黑烟窜起来，黑石崩开（原作 smkght_skill_end_01 / 04）
+## 哈兰【征服】落地：红白雷劈下来，整圈炸起黑烟土柱，地面烧焦，黑石崩开（原作 smkght_skill_end_01 / 04）
 func khan_land(fx, c: Vector2, r: float) -> void:
-	var gy: float = g.combat.GROUND_Y
-	var sd: int = absi(hash(Vector2i(int(c.x), int(c.y)))) % 997
-	bolts.append([c, g.t, sd, 4])
-	if r > 300.0:   # 终局那一下圈大，旁边再落两道，错开一点
-		for s in [-1.0, 1.0]:
-			bolts.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s, sd + 5 + int(s), 4])
-	_heaps("smoke", c, r, 5 if r <= 300.0 else 7)
+	land.down("khan", c, r)
 	throw_rocks(fx, c, 8, 1.0)
-	mark("khan", c, r * 0.9, 36)
-	hit.sparks(c, 12, Color(1.2, 0.5, 0.3), r * 0.5)
+	if r > 300.0:   # 终局那一下圈大，另外两道粗雷底下也崩石头
+		for z in land.form("khan", r).sky.slice(1, 3):
+			throw_rocks(fx, c + z[0], 5, 0.9)
+	hit.light(c, r * 1.15, GLARE.khan, 0.45)
+	hit.sparks(c, 12, Color(1.2, 0.5, 0.3), r * 0.7)
 
 
 ## 砸中的那一下：照亮一片地、溅开一圈；dir = 往哪边溅（ZERO = 四面）
@@ -485,21 +479,19 @@ func _glass_sand(cv, c: Vector2, ax: Vector2, hw: Vector2, sd: int, rev: float, 
 				_gust_at(cv, t, c + ax * (u + 0.005 * float((h >> 5) % 7 - 3)) + hw * v * u * 0.9, h >> 8, al * (0.7 + 0.1 * float((h >> 10) % 5)))
 
 
-## 沙漏的一半落下来：沙从高处砸进整个三角，底边一道沙浪往外推，正中一颗星
+## 沙漏的一半落下来：沙从高处砸进来，从腰口往底边整片炸过去（twin_land.fan），正中一颗星
 func glass_fall(fx, tri: PackedVector2Array) -> void:
 	var c: Vector2 = tri[0]
 	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
 	var hw: Vector2 = (tri[1] - tri[2]) * 0.5
-	for j in GLASS_FALL.size():
-		var z: Array = GLASS_FALL[j]
-		roll("sand", c + ax * float(z[0]) + hw * float(z[1]) * float(z[0]), ax.normalized() * (30.0 + 30.0 * float(z[0]) + 9.0 * float(j * 5 % 4)), 0.1 * float(z[0]) - 0.03 + 0.03 * float(j * 2 % 5))
+	land.fan("tri", c, ax.angle(), ax.length(), hw.length())
 	for i in 60:
 		var u: float = sqrt(fx.rng.randf())
 		var p: Vector2 = c + ax * u + hw * fx.rng.randf_range(-0.94, 0.94) * u
 		fx._add(p + Vector2(0, -120), Vector2(0, 900), 0.13, fx.SANDC[fx.rng.randi_range(2, 3)], 4.0, 1, 0.0, 0.08 * u)
 	var m: Vector2 = c + ax * 0.62
 	star(m + Vector2(0, -20), true)
-	mark("lion", m, 190.0, 40, ax)
+	mark("lion", m, 190.0, 0)
 	g.world.kick(Vector2.DOWN, 2, 0.08)
 
 
@@ -558,16 +550,11 @@ func throw_rocks(fx, c: Vector2, n: int, k: float) -> void:
 		rocks.append([c + o * 18.0 * k, o * fx.rng.randf_range(90.0, 190.0) * k + Vector2(0, -fx.rng.randf_range(260.0, 400.0) * k), g.t, 0.0, (i % 3 / 2) * 4 + i % 4])
 
 
-## 路加【敕令】落地：一道窄金光柱 + 一颗四角星（原作实机是高光柱，cross_star 每招都有），一圈沙贴地滚开
+## 路加【敕令】落地：正中一道宽光柱 + 一颗四角星（原作实机是高光柱，cross_star 每招都有），整圈的沙底下一柱柱透出光来，把沙掀起来
 func lion_land(c: Vector2, r: float) -> void:
-	var gy: float = g.combat.GROUND_Y
-	pillars.append([c, g.t])
+	land.down("lion", c, r)
 	star(c + Vector2(0, -8), true, 0.03)
-	if r > 300.0:
-		for s in [-1.0, 1.0]:
-			pillars.append([c + Vector2(r * 0.46 * s, r * gy * 0.22 * s), g.t + 0.05 + 0.03 * s])
-	_heaps("sand", c, r, 5 if r <= 300.0 else 7)
-	mark("lion", c, r * 0.8, 36)
+	hit.light(c, r * 1.15, GLARE.lion, 0.45)
 
 
 ## 决胜那一位的终局大招砸下：倒下那位留在场上的兵器应一声——哈兰的刀引下一道雷，路加的剑亮一颗星（换掉原来那圈细环）
@@ -722,6 +709,9 @@ func stomp(fx, who: String, p: Vector2) -> void:
 ## ---- 每帧两遍：单位下面 / 单位上面（在敌弹和预警下面：光柱、雷不挡弹）
 func ground(fx, w, center: Vector2, now: float) -> void:
 	w.tb_flush()
+	if land.todo > 0:
+		land.prep()
+	land.ground(self, now)
 	hit.splats_draw(w, now)
 	_standing(false, center, now)
 	fall.watch(self, now)
@@ -753,21 +743,7 @@ func front(fx, w, center: Vector2, now: float) -> void:
 		for j in 6:
 			_spr("beam", 3, p + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
 	leads.clear()
-	if not pillars.is_empty():
-		var keep: Array = []
-		for q in pillars:
-			var age: float = now - float(q[1])
-			if age >= BEAM_T[3]:
-				continue
-			keep.append(q)
-			var i := 0
-			while age >= BEAM_T[i]:
-				i += 1
-			for j in 6:
-				_spr("beam", i, q[0] + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
-			if i < 2:
-				_spr("flare", i, q[0], Vector2(22, 11), GLOW)
-		pillars = keep
+	land.front(self, now)
 	if not bolts.is_empty():
 		var keep: Array = []
 		for b in bolts:

@@ -19,15 +19,18 @@ const VARS := 3         # 同一个形状备几种花样，挨着的两道不重
 const RIM := 7.0        # 判定边、往里收的那道边的深色衬底多宽：比 CORE 宽 4，两侧各露一格；宽 2 的话半格半格时有时无，看着是虚线
 const CORE := 3.0       # 判定边中间那道亮的多宽：再细，两头对不上格子会断
 const BITS := 5         # 圈边震碎分几格
+const REEL_U := [0.075, 0.925]     # 鞭梢回抽的带子从哪到哪（0 梢、1 手）：八个落点在 1/9 … 8/9 处，两头各多出一个半径
+const REEL_IN := 0.36   # 从梢长到手多久：第 k 个落点晚 0.05 × k 秒亮（twin.gd _tip_lash），带子长到它那儿正好是那一刻；0.6 秒后照样一路结算
 const LEAD_T := 0.075   # 光柱落下前多久先有一线光牵下来：先细后炸开
 const KNOWN := [["line", 1280.0, 26.0], ["line", 640.0, 20.0], ["line", 520.0, 30.0], ["line", 480.0, 24.0], ["line", 450.0, 30.0], ["line", 420.0, 26.0], ["line", 470.0, 40.0], ["line", 460.0, 34.0],
-	["cone", 260.0, PI / 3.0], ["cone", 220.0, 0.43633], ["cone", 200.0, PI / 4.0], ["cone", 660.0, TAU / 24.0], ["ring", 240.0, 0.0], ["ring", 440.0, 0.0], ["ring", 380.0, 0.0], ["ring", 22.0, 0.0]]   # 开打那一阵先烘好（prep），第一次出招不卡；没列的用到时再烘
+	["cone", 260.0, PI / 3.0], ["cone", 220.0, 0.43633], ["cone", 200.0, PI / 4.0], ["cone", 660.0, TAU / 24.0], ["ring", 240.0, 0.0], ["ring", 440.0, 0.0], ["ring", 380.0, 0.0], ["reel", 640.0, 22.0]]   # 开打那一阵先烘好（prep），第一次出招不卡；没列的用到时再烘
 
 var g
 var shapes := {}          # 烘好的形状：键 → 见 _mk_line / _mk_cone / _mk_ring
 var sheets := {}          # 实底的贴图：配色号 → 贴图
 var shown := {}           # 正在画的：编号 → {q 见 _begin, t 预警 / hg 沙漏}。预警和沙漏里只存编号：它们会被没结算完的招式拿着，存了形状退出时放不掉
 var gone: Array = []      # 正在扫掉的 {同 _begin 记的那份, t0 几时落下, hit 真打出来了没有, n 翻了几团沙}
+var reels: Array = []     # 鞭梢回抽的那几道带子（twin.gd _tip_lash 给八个落点共用的那份 {p 手, a 朝向, L 多长}），见 _reel
 var last := 0.0
 var turn := 0
 var todo := KNOWN.size() * VARS
@@ -62,6 +65,8 @@ func _shape(kind: String, a: float, b: float, v: int) -> Dictionary:
 				shapes[key] = _mk_cone(a, b, v)
 			"tri":
 				shapes[key] = _mk_tri(a, b, v)
+			"reel":
+				shapes[key] = _mk_reel(a, b, v)
 			_:
 				shapes[key] = _mk_ring(a, v)
 	return shapes[key]
@@ -87,6 +92,30 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 	var f = Fill.new()
 	f.line(Vector2.ZERO, 0.0, L, hw, 1301 + v * 97)
 	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "ind": TriBatch.strip_tris(m, RIM), "inc": TriBatch.strip_tris(m, CORE)}
+
+
+## 鞭梢回抽的那一道：顺着鞭子落在地上的 S 形，从梢到手，半宽 = 落点的半径，两头收尖
+func _mk_reel(L: float, hw: float, v: int) -> Dictionary:
+	var n := 48
+	var p := PackedVector2Array()
+	var nr := PackedVector2Array()
+	var s := PackedFloat32Array([0.0])
+	for i in n + 1:
+		p.append(g.mech("fx").canon.land.s_at(lerpf(REEL_U[0], REEL_U[1], float(i) / float(n)), L))
+		if i > 0:
+			s.append(s[-1] + p[i - 1].distance_to(p[i]))
+	var a := PackedVector2Array()
+	var b := PackedVector2Array()
+	for i in n + 1:
+		nr.append((p[mini(i + 1, n)] - p[maxi(i - 1, 0)]).normalized().orthogonal() * clampf(minf(s[i], s[n] - s[i]) / (hw * 1.4), 0.15, 1.0))
+		a.append(p[i] + nr[i] * (hw + _j(v, i)))
+		b.append(p[i] - nr[i] * (hw + _j(v + 40, i)))
+	for i in n + 1:
+		s[i] /= s[n] if i < n else 1.0
+	s[n] = 1.0
+	var f = Fill.new()
+	f.path(p, hw, 1607 + v * 97)
+	return {"n": n, "hw": hw, "mid": p, "nr": nr, "arc": s, "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE)}
 
 
 ## 扇形：两条直边（从尖往外）、外弧（从 −半角 到 +半角）、实底两份——离尖多远排的一份，从一侧往另一侧排的一份（鞭子扫过去用）
@@ -327,11 +356,17 @@ func _begin(t: Dictionary, ot: String) -> Dictionary:
 func warn(fx, w, cv, t: Dictionary, k: float, ot: String) -> bool:
 	if not str(t.shape) in ["line", "cone", "circle"]:
 		return false
+	if t.has("reel"):
+		t["mark_rim"] = false
+		_reel(fx, w, cv, t.reel, float(t.dur))
+		return true
 	if not shown.has(t.get("tw", -1)):
 		var nq: Dictionary = _begin(t, ot)
 		shown[turn] = {"t": t, "q": nq}
 		t["tw"] = turn
 		t["mark_rim"] = false
+		if nq.kind == "cone" and nq.gold and nq.harm:
+			fx.canon.land.soon("cone", t.pos, float(t.ang), float(t.r), float(t.half))   # 落下来那片沙先排好
 	var q: Dictionary = shown[t.tw].q
 	q["at"] = g.t
 	q["p"] = t.pos
@@ -348,6 +383,51 @@ func warn(fx, w, cv, t: Dictionary, k: float, ot: String) -> bool:
 			if q.gold and q.harm and float(t.r) > 200.0 and float(t.dur) - float(t.t) < LEAD_T:
 				fx.canon.leads.append(t.pos)
 	return true
+
+
+## 鞭梢往回抽的八个落点（r22，隔 71–95）画成一条连着的带子：顺着鞭子躺的 S 形从梢往手里长出来，之后鞭梢从那头一路收回来，收到哪儿哪儿结算、哪儿扫掉。
+## 八个一样大的圈等距串在鞭子上，读成一串珠子（docs/448 §10.11）。圈和圈之间的空当扣掉队长的身位只剩几个像素，本来就站不进去；判定、先后不动。r = 八个落点共用的那份
+func _reel(fx, w, cv, r: Dictionary, dur: float) -> void:
+	if not r.has("t0"):
+		turn += 1
+		r["t0"] = g.t
+		r["s"] = _shape("reel", float(r.L), 22.0, turn % VARS)
+		reels.append(r)
+	if r.get("at", -1.0) == g.t:   # 八个落点一帧各叫一次，只画一遍
+		return
+	r["at"] = g.t
+	var e: float = g.t - float(r.t0)
+	r["f1"] = clampf(e / REEL_IN, 0.0, 1.0)
+	r["f0"] = clampf((e - dur) / REEL_IN, 0.0, 1.0)
+	_reel_put(fx, w, cv, r, e, dur)
+
+
+func _reel_put(fx, w, cv, r: Dictionary, e: float, dur: float) -> void:
+	var s: Dictionary = r.s
+	var n: int = s.n
+	var i0: int = int(float(r.f0) * float(n))
+	var i1: int = ceili(float(r.f1) * float(n))
+	if i1 - i0 < 1:
+		return
+	var c: Array = _cols(fx, 7, 0.55, false)
+	cv.draw_set_transform(r.p, r.a, Vector2.ONE)
+	s.fill.put(cv, _sheet(fx, 7), s.arc[i1], 0.66, s.arc[i0])
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var xf := Transform2D(r.a, r.p)
+	var tb = w._tbb
+	_put(tb, s.dark, 12, i0, i1, xf, c[0])
+	_put(tb, s.core, 12, i0, i1, xf, c[1])
+	if i1 < n:
+		_put(tb, s.core, 12, i1 - HOT, i1, xf, c[4])
+	if i0 > 0:
+		_put(tb, s.core, 12, i0, i0 + HOT, xf, c[4])
+	w.tb_flush()
+	# 往中线收的两道：先亮的先收拢，梢那头窄、手那头宽，看得出从哪头来
+	for z in [1.0, -1.0]:
+		var p := PackedVector2Array()
+		for i in range(i0, i1 + 1):
+			p.append(s.mid[i] + s.nr[i] * z * float(s.hw) * (1.0 - 0.85 * clampf((e - REEL_IN * float(i) / float(n)) / dur, 0.0, 1.0)))
+		cv.draw_polyline(xf * p, c[3], CORE)
 
 
 func _line(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
@@ -416,6 +496,7 @@ func glass(fx, w, cv, hg: Dictionary, i: int, tri: PackedVector2Array, k: float,
 		turn += 1
 		hg[key] = turn
 		var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - tri[0]
+		fx.canon.land.soon("tri", tri[0], ax.angle(), ax.length(), (tri[1] - tri[2]).length() * 0.5)
 		shown[turn] = {"hg": hg, "q": {"kind": "tri", "pal": 10, "gold": true, "harm": true, "sd": 31 + i * 57, "in": IN_T, "out": OUT_T, "sw": 0.0, "n": 0, "p": tri[0], "a": ax.angle(), "t0": g.t, "s": _shape("tri", ax.length(), (tri[1] - tri[2]).length() * 0.5, i)}}
 	if not shown.has(hg[key]):
 		return
@@ -509,7 +590,18 @@ func leave(fx, w, cv, now: float) -> void:
 	if now < last - 1.0:   # 重开一局，上一局留下的
 		shown.clear()
 		gone.clear()
+		reels.clear()
 	last = now
+	if not reels.is_empty():
+		var rk: Array = []
+		for r in reels:
+			if float(r.at) < now:   # 没人再叫：抽完了，或者人倒了、预警被撤掉——剩下那截从梢那头扫掉
+				if float(r.f0) >= 1.0 or now - float(r.at) > 0.12:
+					continue
+				var u: float = (now - float(r.at)) / 0.12
+				_reel_put(fx, w, cv, r.merged({"f0": lerpf(float(r.f0), float(r.f1), u)}, true), float(r.at) - float(r.t0), 0.6)
+			rk.append(r)
+		reels = rk
 	for id in shown.keys():
 		var it: Dictionary = shown[id]
 		var q: Dictionary = it.q
@@ -523,6 +615,7 @@ func leave(fx, w, cv, now: float) -> void:
 			if q.hit and q.get("burn", false):   # 鞭梢划出来的焦痕：从起头那边长出来，追着鞭子
 				fx.canon.scorch(q.p, float(q.s.r) - 6.0, float(q.a) - float(q.s.hf) * float(q.sw), float(q.a) + float(q.s.hf) * float(q.sw))
 	if gone.is_empty():
+		w.tb_flush()
 		return
 	var keep: Array = []
 	for q in gone:
