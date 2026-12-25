@@ -517,7 +517,11 @@ func _share_side(ci: CanvasItem) -> void:
 	ci.draw_rect(sv, Color(HH.CYB.lightened(0.2) if share_toy.busy else HH.CYB, _fa))
 	_text_key(ci, sv.position.x + 16, sv.position.y + 10, "保存图片" if Pad.touch_ui() else "保存图片  Enter", 16, HH.INK, sv.size.x - 24.0)
 	if share_toy.status != "":
-		_text(ci, sv.position.x, sv.end.y + 12, share_toy.status, 13, HH.MUTE, 200)
+		if UI.Loc.on():   # 外文：存图提示带着文件夹名，比中文长。右边到页边是空的，放宽到页边，不截断（docs/276 §16.8）
+			var sf: Dictionary = UI.rows_px(g.font, share_toy.status, _fs_of(13), 1252.0 - sv.position.x)
+			UI.draw_rows(ci, sf.font, Vector2(sv.position.x, sv.end.y + 25), sf, Color(HH.MUTE, HH.MUTE.a * _fa))
+		else:
+			_text(ci, sv.position.x, sv.end.y + 12, share_toy.status, 13, HH.MUTE, 200)
 	if _share_frames().size() > 1:   # 换相框（领过关注 / 三连才有）
 		var fb := _share_frame_btn()
 		ci.draw_rect(fb, Color(HH.DARK2, _fa))

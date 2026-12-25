@@ -2046,7 +2046,10 @@ func _draw_name(e: Dictionary, ph: bool, demo: bool) -> void:
 		if one[2] > 166.0:
 			nr = UI.rows_any(font, str(e.name), 21, 166.0, 2, 12)
 	var up: float = 0.0 if nr.is_empty() else nr.lines.size() * (nr.size + 3.0) - 34.0
-	UI.code(self, font, Vector2(x, y0 - maxf(0.0, up)), "No.%02d  //  %s" % [no, str(e.cls) if op else str(e.tag)], 7 if ph else 9, UI.C_D_SUB)
+	var kind := str(e.cls) if op else str(e.tag)
+	if kind == "Boss":   # 「No.05  //  Boss」整串没有汉字，查表时不拆段，先单独译（docs/276 §16.8）
+		kind = UI.Loc.s(kind)
+	UI.code(self, font, Vector2(x, y0 - maxf(0.0, up)), "No.%02d  //  %s" % [no, kind], 7 if ph else 9, UI.C_D_SUB)
 	if na > 0.0:
 		var fl := UI.fit_line(font, "???" if locked else str(e.name), 28 if ph else 44, 310.0 if ph else 400.0, 16)
 		var nfo := font

@@ -242,6 +242,8 @@ static func s(text: String) -> String:
 			out = _match_tpl(text)
 			if out == text:
 				out = _split_fallback(text)
+	elif text == "Boss":   # 原文就是拉丁字母，单独当标签时没有汉字可查；日韩文的句子里都写 ボス / 보스（docs/276 §16.8）
+		out = k("contract.boss", text)
 	elif (lang == "en" or lang == "ko") and _re_fwp != null and _re_fwp.search(text) != null:   # 没有汉字但带全角标点（「PRTS Wiki；ArknightsGameData（Kengxxiao）。」）：换成英文标点
 		out = _ascii_punct(text)
 	_depth -= 1

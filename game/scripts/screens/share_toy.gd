@@ -4,7 +4,9 @@ extends Node
 ##   保存 toy.saveImageToAlbum（B站 App 内），不支持时退回 <a download>；一律先 isSupport（share.js 的 probe）。
 ## 隐私：头像昵称只在本地画卡，不上传、不写日志；toyOpenId 在 JS 侧就不读。
 ## 非网页（桌面版）：没有头像 / 二维码，保存写到「图片/方舟幸存者/」。itch 网页包：probe 全 false，保存走浏览器下载。
+## 外文界面下文件夹是「图片/Arknights Survivors/」，文件名 Record_….png（docs/276 §16.8），和提示里写的同一个名字；中文照旧。
 const ShareCard = preload("res://scripts/screens/share_card.gd")
+const Loc = preload("res://scripts/core/loc.gd")
 
 class CardCanvas extends Control:
 	var card
@@ -110,6 +112,11 @@ func fill(d: Dictionary) -> Dictionary:
 	return d
 
 
+## 桌面版存图的文件夹名（在系统「图片」下）。提示句「已保存到 图片/…」的译文里写的就是它，l10n_test 逐语言核对
+static func folder() -> String:
+	return Loc.s("方舟幸存者")
+
+
 ## 保存：在 600×800 的离屏视口里画一遍卡面 → PNG → 网页交给 share.js，桌面写文件
 func save(card, d: Dictionary) -> void:
 	if busy:
@@ -134,16 +141,16 @@ func save(card, d: Dictionary) -> void:
 	var png: PackedByteArray = vp.get_texture().get_image().save_png_to_buffer()
 	vp.queue_free()
 	if _js != null:
-		_js.save(Marshalls.raw_to_base64(png), _cb(_on_saved))
+		_js.save(Marshalls.raw_to_base64(png), _cb(_on_saved), Loc.s("方舟幸存者_战绩.png"))   # 第三个参数：浏览器下载时的文件名
 		return
 	var dir := out_dir
 	if dir == "":
 		dir = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 		if dir == "":
 			dir = OS.get_user_data_dir()
-		dir = dir.path_join("方舟幸存者")
+		dir = dir.path_join(folder())
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("战绩_%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_"))
+	var path := dir.path_join(Loc.s("战绩_%s.png") % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_"))
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		status = "保存失败"

@@ -5,7 +5,8 @@
  *   profile(cb)      toy.getUserProfile() → 头像图片在页面内转成 PNG base64 → cb("ok", JSON {nickname, avatar})；
  *                    toyOpenId 不读、不回传；头像昵称只给 Godot 在本地画卡，这里不上传、不打日志。失败 cb("err", "")
  *   qr(size, cb)     toy.getQrCode({ size }) → cb("ok", 纯 base64 PNG) / cb("err", "")
- *   save(b64, cb)    App 内 toy.saveImageToAlbum({ base64Data })；不支持时退回 <a download>（blob URL）。cb("album" | "download" | "err", "")
+ *   save(b64, cb, name)  App 内 toy.saveImageToAlbum({ base64Data })；不支持时退回 <a download>（blob URL），文件名用 name（Godot 按界面语言给）。
+ *                    cb("album" | "download" | "err", "")
  * 非 B站环境（itch、普通浏览器）：window.toy 不存在，probe 全回 false；save 仍可走 <a download>。
  */
 (function () {
@@ -44,13 +45,13 @@
       setTimeout(function () { ok(""); }, 6000);
     });
   }
-  function download(b64) {
+  function download(b64, name) {
     var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
     for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
     var url = URL.createObjectURL(new Blob([u8], { type: "image/png" }));
     var a = document.createElement("a");
     a.href = url;
-    a.download = "方舟幸存者_战绩.png";
+    a.download = String(name || "方舟幸存者_战绩.png");
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -78,16 +79,16 @@
         call(cb, "ok", stripB64(r && r.base64));
       }, function () { call(cb, "err", ""); });
     },
-    save: function (b64, cb) {
+    save: function (b64, cb, name) {
       var toy = window.toy;
       sup(toy, "saveImageToAlbum").then(function (ok) {
         if (ok) {
           return toy.saveImageToAlbum({ base64Data: "data:image/png;base64," + b64, hintMsg: "保存战绩分享卡到相册" }).then(function () { call(cb, "album", ""); });
         }
-        download(b64);
+        download(b64, name);
         call(cb, "download", "");
       }).catch(function () {
-        try { download(b64); call(cb, "download", ""); } catch (x) { call(cb, "err", ""); }
+        try { download(b64, name); call(cb, "download", ""); } catch (x) { call(cb, "err", ""); }
       });
     },
   };

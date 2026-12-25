@@ -4,7 +4,9 @@ extends Node
 ##   ② 20 名干员 load_def 后：说明类长文本换成英文且没有残留 {$…} 占位；名字（ID）仍是中文，显示时 Loc.s 能译；
 ##   ③ 切回中文：load_def 与 Loc.s 都是原文，和不接本地化时一字不差；
 ##   ④ 危机合约（docs/276 §15）：条目、界面句子、强化个体、Boss 称号三语都有本语言的译文（漏了日 / 韩文会退成英文，也算没译），
-##      数字不丢，条目名和说明框放得下。
+##      数字不丢，条目名和说明框放得下；
+##   ⑤ 存图（docs/276 §16.8）：提示里写的文件夹就是 share_toy.gd 建的那个，外文界面下文件夹名和文件名没有汉字；
+##      单独一个「Boss」当标签时，日韩文写 ボス / 보스。
 ## 全部通过打印 "L10N TEST failures=0"
 const Loc = preload("res://scripts/core/loc.gd")
 const D = preload("res://scripts/data.gd")
@@ -14,6 +16,7 @@ const CD = preload("res://scripts/screens/contract_data.gd")
 const CU = preload("res://scripts/screens/contract_ui.gd")
 const ContractScreen = preload("res://scripts/screens/contract_screen.gd")
 const Bossbar = preload("res://scripts/screens/hud_bossbar.gd")
+const ShareToy = preload("res://scripts/screens/share_toy.gd")
 
 var n := 0
 var fails := 0
@@ -157,6 +160,20 @@ func _contract_check(tag: String) -> void:
 	ok(wide.is_empty(), "%s合约条目短名漏译或放不下：%s" % [tag, "；".join(wide)])
 
 
+## 存战绩图：玩家照着提示去找文件夹，提示里写的要就是建的那个；外文界面下名字里不带汉字
+## 另查两个单列的词：寻访页的「继续」（headhunt.next）、标签「Boss」
+func _share_check(tag: String) -> void:
+	var dir: String = ShareToy.folder()
+	var tip := Loc.s("已保存到 图片/方舟幸存者")
+	ok(tip.contains("/" + dir) and dir.is_valid_filename() and not (Loc.on() and _has_cjk(dir)), "%s存图提示写「%s」，建的文件夹是「%s」" % [tag, tip, dir])
+	for z in ["战绩_%s.png", "方舟幸存者_战绩.png"]:
+		var f := Loc.s(z)
+		ok(f.replace("%s", "1").is_valid_filename() and f.ends_with(".png") and f.count("%s") == z.count("%s") and _has_cjk(f) != Loc.on(), "%s存图文件名 %s → %s" % [tag, z, f])
+	ok(_own(Loc.k("headhunt.next", "")) and Loc.k("headhunt.next", "") != "" if Loc.on() else Loc.k("headhunt.next", "继续") == "继续", "%s路径键 headhunt.next → %s" % [tag, Loc.k("headhunt.next", "")])
+	var boss: String = {"ja": "ボス", "ko": "보스"}.get(Loc.lang, "Boss")   # 原文没有汉字，靠 Loc.s 里单列的一条
+	ok(Loc.s("Boss") == boss and Loc.s("锁定 Boss").contains(boss), "%s标签 Boss → %s，%s" % [tag, Loc.s("Boss"), Loc.s("锁定 Boss")])
+
+
 func _texts(node, field: String, out: Array) -> void:
 	if node is Dictionary:
 		for k in node:
@@ -183,6 +200,7 @@ func run() -> void:
 	for cid in Character.list_ids():
 		zh_defs[cid] = Character.load_def(cid)
 	ok(Loc.s("骨海漂流体") == "骨海漂流体", "中文模式原样返回")
+	_share_check("中文")
 
 	# 语言锁（B站 Toy 版固定中文，docs/276 §12）：锁住时任何选项都解析成中文；不锁时手动选英文生效
 	ok(Loc.resolve("en", true) == "zh" and Loc.resolve("auto", true) == "zh", "语言锁：Toy 版切不到英文")
@@ -226,6 +244,7 @@ func run() -> void:
 	ok(cjk_left * 10 < total, "干员长文本英文覆盖率 ≥ 90%%（仍中文 %d / %d）" % [cjk_left, total])
 
 	_contract_check("英文")
+	_share_check("英文")
 
 	# 日文（docs/276 §13）：官方名按日服、缺条退英文、说明换日文无残留占位、Toy 锁中文
 	ok(Loc.resolve("ja", true) == "zh", "语言锁：Toy 版切不到日文")
@@ -261,6 +280,7 @@ func run() -> void:
 	print("L10N 日文 干员长文本 %d 条，含假名 %d 条" % [jtotal, jkana])
 	ok(jkana * 10 >= jtotal * 9, "干员长文本日文覆盖率 ≥ 90%%（含假名 %d / %d）" % [jkana, jtotal])
 	_contract_check("日文")
+	_share_check("日文")
 
 	# 韩文（docs/276 §14）：官方名按韩服、缺条退英文、说明换韩文无残留占位、Toy 锁中文、按词断行
 	ok(Loc.resolve("ko", true) == "zh", "语言锁：Toy 版切不到韩文")
@@ -296,6 +316,7 @@ func run() -> void:
 	print("L10N 韩文 干员长文本 %d 条，含韩文 %d 条" % [ktotal, khan])
 	ok(khan * 10 >= ktotal * 9, "干员长文本韩文覆盖率 ≥ 90%%（含韩文 %d / %d）" % [khan, ktotal])
 	_contract_check("韩文")
+	_share_check("韩文")
 	# 按词断行：窄宽度折行后，每行首尾都落在空格处（原文按空格切出的词一个都不被拆开）
 	var kf: Font = load("res://fonts/ui.ttf")
 	var ks := Loc.s("水月") + " 공격력이 증가하고 적에게 지속적으로 피해를 입힌다"

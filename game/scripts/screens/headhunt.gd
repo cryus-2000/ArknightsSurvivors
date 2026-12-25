@@ -1507,7 +1507,7 @@ func _draw_op() -> void:
 	_skip()
 	if lt >= PLATE:
 		var br := Rect2(D.x - 330, D.y - 112, 300, 70)
-		HS.main_btn(ci, f, br, "继续", "" if Pad.touch else "Enter")
+		HS.main_btn(ci, f, br, UI.Loc.k("headhunt.next", "继续"), "" if Pad.touch else "Enter")   # 看下一名；译表里「继续」是暂停页的「再開」，这里用单独的键（docs/276 §16.8）
 		_btn(br, "ok")
 
 
