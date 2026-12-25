@@ -448,12 +448,12 @@ func _ring(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 	if q.harm:
 		_floor(fx, cv, q, clampf(k * 4.0, 0.0, 1.0), 0.0, 0.45 + 0.35 * k)
 	if r >= 40.0:
-		_band(fx, cv, q, u, 0.5 + 0.35 * k)
-		fx.canon.gust_ring(fx, cv, q.p, r, r * f, k, q.sd, q.gold, q.arcs, u)
+		_gusts(fx, cv, q, r * f, k, u, 0.5 + 0.35 * k)
 		if fx.rng.randf() < 0.8 * u:   # 圈边的火星 / 沙粒被吸进去
-			var a: float = float(q.arcs[fx.rng.randi() % q.arcs.size()][0]) + fx.rng.randf_range(-1.0, 1.0) * float(q.arcs[0][1])
+			var i: int = fx.rng.randi() % q.arcs.size()
+			var a: float = float(q.arcs[i][0]) + fx.rng.randf_range(-1.0, 1.0) * float(q.arcs[0][1])
 			var p: Vector2 = fx._gpoly_ring(q.p, r, gy, a)
-			fx._add(p, (q.p - p) * 1.2, 0.6, [fx.LUKA, fx.LUKA_O, fx.SANDC[2]][fx.rng.randi() % 3] if q.gold else [Color(1, 0.95, 0.9), Color(0.1, 0.06, 0.08), fx.KHAN[3]][fx.rng.randi() % 3], 4.0, 0)
+			fx._add(p, (q.p - p) * 1.2, 0.6, [fx.LUKA, fx.LUKA_O, fx.SANDC[2]][fx.rng.randi() % 3] if q.gold or i > 0 else [Color(1, 0.95, 0.9), Color(0.1, 0.06, 0.08), fx.KHAN[3]][fx.rng.randi() % 3], 4.0, 0)
 	if not q.harm:
 		return
 	var xf := Transform2D(0.0, q.p)
@@ -465,6 +465,15 @@ func _ring(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 	if u < 1.0:   # 两头往中间合拢的那两截
 		for a in sp:
 			_put_ring(w._tbb, s.core, s.n, [[a[0], mini(HOT, a[1])], [posmod(a[0] + a[1] - HOT, s.n), mini(HOT, a[1])]], xf, c[4])
+
+
+## 圈边的带子和往里收的烟沙，al = 带子多浓。对决那圈分两半（arcs：先哈兰那边、后路加那边）：一边滚黑烟，一边滚沙。
+## 它自己不伤人，只告诉人沙浪往哪边去，所以不描边，两侧的缺口（队长躲的地方）空着
+func _gusts(fx, cv, q: Dictionary, rw: float, k: float, u: float, al: float, fade := 1.0, back := 0.0) -> void:
+	if q.arcs.size() < 2:
+		_band(fx, cv, q, u, al)
+	for i in q.arcs.size():
+		fx.canon.gust_ring(fx, cv, q.p, float(q.s.r), rw, k, q.sd + i, q.gold or i > 0, [q.arcs[i]], u, fade, back)
 
 
 ## 圈里的底：小圈铺实底，大圈压暗一点点。从 from 铺到 upto（离圆心几成）
@@ -637,8 +646,7 @@ func _ring_out(fx, w, cv, q: Dictionary, e: float) -> void:
 	if q.harm:
 		_floor(fx, cv, q, 1.0, minf(f, 1.0), (0.8 if s.fill != null else 1.0 - e) * 1.0, Color(2.4, 1.7, 1.5) if q.hit and e < 0.2 else Color.WHITE)
 	if r >= 40.0:
-		_band(fx, cv, q, 1.0, 0.85 * (1.0 - e))
-		fx.canon.gust_ring(fx, cv, q.p, r, r * f, 1.0, q.sd, q.gold, q.arcs, 1.0, fade, r * f * 0.5)
+		_gusts(fx, cv, q, r * f, 1.0, 1.0, 0.85 * (1.0 - e), fade, r * f * 0.5)
 	if not q.harm:
 		return
 	if q.hit:

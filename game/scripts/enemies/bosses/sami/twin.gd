@@ -1943,10 +1943,11 @@ func _sand_river(e: Dictionary, m) -> void:
 	var b: Vector2 = e.pos
 	var pts: Array = []
 	var nrm: Vector2 = (b - a).orthogonal().normalized()
+	var amp: float = minf(90.0, a.distance_to(b) * 0.2) if _form() else 90.0   # 三幕两位多半只隔 240–260，还弯 90 就折成一团，看不出是河
 	for k in 9:
 		var u: float = float(k) / 8.0
-		pts.append(a.lerp(b, u) + nrm * sin(u * PI * 2.0) * 90.0)
-	c.river = {"pts": pts, "t0": g.t + 1.0, "until": g.t + 7.0, "tick": 0.0}
+		pts.append(a.lerp(b, u) + nrm * sin(u * PI * 2.0) * amp)
+	c.river = {"pts": pts, "t0": g.t + 1.0, "until": g.t + 7.0, "tick": 0.0, "amp": amp}
 	e.move_name = "流沙"
 	e.move_t = g.t
 	for p in pts:

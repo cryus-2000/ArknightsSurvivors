@@ -135,7 +135,7 @@ func _gust_set(gold: bool) -> Array:
 	return _gusts[key]
 
 
-## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻，盖满判定半宽 hw。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
+## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻。沙团边上是虚的，hw 要比判定半宽大三成上下，看得见的沙才铺得到判定边。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
 ## 每条只排一次，之后整片交给画布。sz = 用哪一档沙团（0 小 / 1 中 / 2 大）；step = 沿路隔沙团的几成放下一团；gap > 0 时两边再散几个沙包，疏密不等
 func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float, gap := 0.0) -> Array:
 	if beds.has(key) and beds[key][0] == tag:
@@ -174,7 +174,7 @@ func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float, 
 		for j in 2:
 			while gap > 0.0 and float(next[j]) < len0 + L:
 				var h2: int = absi(hash(Vector2i(sd + 7 + j, int(next[j]))))
-				dunes.append([(a + d * (float(next[j]) - len0) + n * (hw + 5.0 * (float(h2 % 89) / 44.0 - 1.0)) * (1.0 if j == 0 else -1.0)).snapped(Vector2(PX, PX)), 3.5 + 4.0 * float((h2 >> 7) % 71) / 71.0])
+				dunes.append([(a + d * (float(next[j]) - len0) + n * (hw * 0.8 + 5.0 * (float(h2 % 89) / 44.0 - 1.0)) * (1.0 if j == 0 else -1.0)).snapped(Vector2(PX, PX)), 3.5 + 4.0 * float((h2 >> 7) % 71) / 71.0])
 				next[j] = float(next[j]) + gap * (0.45 + 1.4 * float((h2 >> 13) % 79) / 79.0)
 		len0 += L
 	beds[key] = [tag, lay, dunes, len0]
@@ -189,19 +189,27 @@ func _bed_draw(cv, b: Array, col: Color, f := 1.0) -> void:
 			RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx, q[0], PackedColorArray([col]), q[1], PackedInt32Array(), PackedFloat32Array(), q[3].get_rid())
 
 
+const RIVER_HW := 68.0   # 沙团边上是虚的：按判定半宽 50 排，40 以外就看不见沙了；按 68 排才铺得到判定边
+
+const RIVER_STEP := 0.12
+
+
 ## 流沙河：暗沙的河床，中间一道亮沙，上面的沙纹顺着弯往下漂（长短不一，头尾渐隐）。往哪边漂就往哪边推。
 ## 起来之前那一秒是预警：沙从路加那头往哈兰那头漫，漫到哪儿两道沙沿描到哪儿（原来是九个黑烟圈带红裂纹，和哈兰的火一个样）
 func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
-	var b: Array = _bed("river", float(rv.t0), rv.pts, 50.0, 2, 0.15)
+	var b: Array = _bed("river", float(rv.t0), rv.pts, RIVER_HW, 2, RIVER_STEP)
 	var k: float = 1.0 - (float(rv.t0) - now)   # 预警 0 → 1，之后就是河
 	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al), clampf(k * 1.3, 0.0, 1.0))   # 乘在金沙上，调回场地的沙色
 	if k < 1.0:
-		_banks(fx, w, rv, k, float(b[3]))
+		if b.size() == 4:
+			b.append(_shore(rv, float(b[3])))
+		_banks(fx, w, b[4], float(rv.t0), k)
 		return
 	al *= clampf((k - 1.0) / 0.25, 0.0, 1.0)
 	_bed_draw(cv, _bed("river2", float(rv.t0), rv.pts, 26.0, 1, 0.23), Color(0.95, 1.0, 1.6, 0.42 * al))
 	var L: float = maxf(120.0, float(b[3]))
-	if b.size() == 4:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
+	if b.size() < 6:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
+		b.resize(5)
 		b.append(range(clampi(int(L / 50.0), 5, 14)).map(func(i):
 			var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0), 500 + i)))
 			var f2: float = float((h >> 8) % 89) / 89.0
@@ -211,7 +219,7 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 	var n: Vector2 = ax.orthogonal().normalized()
 	var P := PackedVector2Array()
 	var C := PackedColorArray()
-	for q in b[4]:
+	for q in b[5]:
 		var du: float = q[1]
 		var u: float = fposmod(q[0] + (now - float(rv.t0)) * q[2], 1.0) * (1.0 + du) - du
 		var col: Color = q[4]
@@ -219,7 +227,7 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 		var a := Vector2.ZERO
 		for j in 4:
 			var v: float = clampf(u + du * float(j) / 3.0, 0.0, 1.0)
-			var e: Vector2 = p0 + ax * v + n * (sin(v * TAU) * 90.0 + q[3])   # 同 twin.gd _sand_river 的弯法
+			var e: Vector2 = p0 + ax * v + n * (sin(v * TAU) * float(rv.amp) + q[3])   # 同 twin.gd _sand_river 的弯法
 			if j > 0:
 				P.append(a)
 				P.append(e)
@@ -228,35 +236,66 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 	cv.draw_multiline_colors(P, C, 3.0)
 
 
-## 流沙河的两道沿（离河心 50 = 判定边）：颜色、断口照统一预警那套（mech_fx._area_warn），只画漫到的那一截
-func _banks(fx, w, rv: Dictionary, k: float, L: float) -> void:
+## 流沙河的沿：离河心 50（= 判定边）的一整圈外廓，两头是圆的。弯得急的地方内侧那道会折回河里，折进去的点不要。每条河只算一次，[[起, 止, 漫到几成才描], …]
+func _shore(rv: Dictionary, L: float) -> Array:
 	var p0: Vector2 = rv.pts[0]
 	var ax: Vector2 = (rv.pts[-1] as Vector2) - p0
 	var n: Vector2 = ax.orthogonal().normalized()
-	var fl: bool = float(rv.t0) - g.t < 0.15 and int(g.t * 20.0) % 2 == 0
+	var N: int = clampi(int(L / 14.0), 16, 72)
+	var mid := PackedVector2Array()
+	var out: Array = [[], []]   # 两侧各一串 [点, 漫到几成]
+	for i in N + 1:
+		mid.append(p0 + ax * (float(i) / float(N)) + n * sin(float(i) / float(N) * TAU) * float(rv.amp))   # 同 twin.gd _sand_river 的弯法
+	for s in 2:
+		var sg: float = 1.0 if s == 0 else -1.0
+		var raw: Array = []
+		for i in N + 1:
+			var o: Vector2 = (ax + n * cos(float(i) / float(N) * TAU) * TAU * float(rv.amp)).orthogonal().normalized() * sg   # 求导得走向
+			if i == 0:
+				for j in range(4, 0, -1):
+					raw.append([mid[0] + o.rotated(-sg * PI * 0.125 * float(j)) * 50.0, 0.0])
+			raw.append([mid[i] + o * 50.0, float(i) / float(N)])
+			if i == N:
+				for j in range(1, 5):
+					raw.append([mid[N] + o.rotated(sg * PI * 0.125 * float(j)) * 50.0, 1.0])
+		for i in raw.size():
+			var q: Vector2 = raw[i][0]
+			var inside := false
+			for k in N:
+				if Geometry2D.get_closest_point_to_segment(q, mid[k], mid[k + 1]).distance_to(q) < 48.5:
+					inside = true
+					break
+			if not inside:
+				var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0) + s, i)))
+				out[s].append([q + (q - mid[clampi(i - 4, 0, N)]).normalized() * (float(h % 5) - 2.0), raw[i][1]])
+	var seg: Array = []
+	for l in out:
+		for i in range(1, l.size()):
+			if (l[i][0] as Vector2).distance_to(l[i - 1][0]) < 44.0:
+				seg.append([l[i - 1][0], l[i][0], l[i][1]])
+	return seg
+
+
+## 描沿：颜色照统一预警那套（mech_fx._area_warn），只画漫到的那一截
+func _banks(fx, w, seg: Array, t0: float, k: float) -> void:
+	var fl: bool = t0 - g.t < 0.15 and int(g.t * 20.0) % 2 == 0
 	var keep: int = fx.wpal
 	fx.wpal = 10
 	var co: Color = fx._wout(k, fl)
 	var ci: Color = Color(fx._wedge(k, fl), 0.75 + 0.25 * k)
 	fx.wpal = keep
-	var N: int = clampi(int(L / 14.0), 16, 72)
-	var last := [Vector2.INF, Vector2.INF]
-	for i in int(float(N) * clampf(k * 1.3, 0.0, 1.0)) + 1:
-		var u: float = float(i) / float(N)
-		var t: Vector2 = ax + n * cos(u * TAU) * TAU * 90.0   # 同 twin.gd _sand_river 的弯法，求导得走向
-		var o: Vector2 = t.orthogonal().normalized()
-		for s in 2:
-			var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0) + s, i)))
-			var q: Vector2 = p0 + ax * u + n * sin(u * TAU) * 90.0 + o * (50.0 + float(h % 5) - 2.0) * (1.0 if s == 0 else -1.0)
-			if last[s] != Vector2.INF and h % 7 > 0:
-				w.tb_line(last[s], q, co, 5.0)
-				w.tb_line(last[s], q, ci, 3.0)
-			last[s] = q
+	var u: float = clampf(k * 1.3, 0.0, 1.0)
+	for q in seg:
+		if q[2] <= u:
+			w.tb_line(q[0], q[1], co, 7.0)
+	for q in seg:
+		if q[2] <= u:
+			w.tb_line(q[0], q[1], ci, 3.0)
 
 
 ## 瞬身沙痕：扑过去犁出来的一道，两边翻起几个沙包。沙包分四档变平，换档才重排
 func trail(fx, cv, key: String, tr: Dictionary, al: float) -> void:
-	var b: Array = _bed(key, float(tr.until), [tr.a, tr.b], 30.0, 0, 0.17, 34.0)
+	var b: Array = _bed(key, float(tr.until), [tr.a, tr.b], 38.0, 0, 0.14, 34.0)   # 踩上去减速的半宽是 30（twin.gd _tick_trail），沙团边上虚，排宽一点才铺得满
 	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al))
 	var lv: int = ceili(al * 4.0)
 	if b.size() == 4 or b[4][0] != lv:
