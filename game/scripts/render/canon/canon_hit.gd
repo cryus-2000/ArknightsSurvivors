@@ -257,10 +257,18 @@ static func _clod_pit(s: float, fly: bool) -> PackedVector2Array:
 	return had
 
 
+var _ck: Array = [-1, 0, PackedVector2Array(), PackedColorArray()]   # 上一次算的 [第几拍, 几块, 点, 色]
 static var _pit6 := PackedColorArray([PIT, PIT, PIT, PIT, PIT, PIT])
 
 
+## 每秒重算 30 次，中间的帧把上一次的三角形原样再交一遍（块块本来就是一格一格跳的，看不出差别）
 func clods_draw(w, now: float) -> void:
+	var tk: int = int(now * 30.0)
+	if _ck[0] == tk and _ck[1] == clods.size():
+		w.tb_raw(_ck[2], _ck[3])
+		w.tb_flush()
+		return
+	var mk: int = w.tb_mark()
 	clods = clods.filter(func(q): return now - float(q[3]) < float(q[4]))
 	for q in clods:
 		var u: float = now - float(q[3])
@@ -291,4 +299,5 @@ func clods_draw(w, now: float) -> void:
 			v.append_array(Transform2D(0.0, top) * tri)
 			c.append_array(col)
 			q.append([v, c])
+	_ck = [tk, clods.size(), w.tb_cut(mk), w.tb_cut_cols(mk)]
 	w.tb_flush()

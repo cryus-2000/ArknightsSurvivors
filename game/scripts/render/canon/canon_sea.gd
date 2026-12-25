@@ -153,8 +153,13 @@ func _creep(w, p: Vector2, a: float, L: float, k: float, sd: int, hw: float) -> 
 	if had == null or had[0] != p or had[1] != a or had[2] != L:
 		if _pc.size() > 40:
 			_pc.clear()
-		had = [p, a, L, _path(p, a, L, sd), -1.0, [], []]
+		had = [p, a, L, _path(p, a, L, sd), -1.0, [], [], -1, PackedVector2Array(), PackedColorArray()]
 		_pc[sd] = had
+	var tk: int = int(g.t * 30.0)   # 每秒重算 30 次，中间的帧照上一次的再交一遍
+	if had[7] == tk and had[4] == hw:
+		w.tb_raw(had[8], had[9])
+		return
+	var mk: int = w.tb_mark()
 	var q: PackedVector2Array = had[3]
 	if had[4] != hw:   # 三层的两条边整条算好；每帧只截出爬到的那一段、把梢头收尖
 		had[4] = hw
@@ -193,6 +198,9 @@ func _creep(w, p: Vector2, a: float, L: float, k: float, sd: int, hw: float) -> 
 		var c: Vector2 = q[mini(int(x / L * float(q.size() - 1)), q.size() - 1)]
 		var dv: Vector2 = (nv * (1.0 if h % 2 else -1.0) + Vector2.from_angle(a) * 0.8).normalized() * (hw * 1.5 + float(h / 50 % 9)) * g1
 		w.tb_quad(c - Vector2(0, 1), c + dv, c + dv * 0.9 + Vector2(0, 2), c + Vector2(0, 2), Color(sea[1], 0.9))
+	had[7] = tk
+	had[8] = w.tb_cut(mk)
+	had[9] = w.tb_cut_cols(mk)
 
 
 func _fill(k: float) -> Color:
@@ -200,9 +208,10 @@ func _fill(k: float) -> Color:
 
 
 func _ring_w(w, p: Vector2, r: float, k: float, sd: int) -> void:
-	var d: PackedVector2Array = disc(p, r, sd)
-	fan_fill(w, p, d, _fill(k))
-	rim(w, d, k, HARM, COLD)
+	calm(w, sd, hash(Vector3(p.x, p.y, r)), g.t, func(w1, _now):
+		var d: PackedVector2Array = disc(p, r, sd)
+		fan_fill(w1, p, d, _fill(k))
+		rim(w1, d, k, HARM, COLD))
 
 
 ## 水打着旋往中间收：每一缕长短、快慢、粗细都不同

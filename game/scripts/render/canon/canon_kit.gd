@@ -344,6 +344,28 @@ func clods_draw(w, now: float) -> void:
 ## 砸裂的地：先是溅开的痕，再是放射裂缝。头两帧芯子发白，按 hot 冷下去，之后变成 dk 的深缝，最后从里往外合上
 func stars_draw(w, now: float, dk: Array) -> void:
 	hit.splats_draw(w, now)
+	if not stars.is_empty():
+		calm(w, "stars", stars.size(), now, _stars_in.bind(dk))
+	w.tb_flush()
+
+
+## 每秒只重算 30 次的一层：中间的帧把上一次的三角形原样再交一遍（像素特效本来就是一格一格跳的，看不出差别）。
+## fn(w, now) 里只许往 w 的三角形批里画、不许 flush；n = 这一层现在有几件，变了就马上重算
+var _tk := {}
+func calm(w, key, n: int, now: float, fn: Callable) -> void:
+	var tk: int = int(now * 30.0)
+	var had = _tk.get(key)
+	if had != null and had[0] == tk and had[1] == n:
+		w.tb_raw(had[2], had[3])
+		return
+	var mk: int = w.tb_mark()
+	fn.call(w, now)
+	if _tk.size() > 60:   # 预警各有各的种子，攒多了清一次
+		_tk.clear()
+	_tk[key] = [tk, n, w.tb_cut(mk), w.tb_cut_cols(mk)]
+
+
+func _stars_in(w, now: float, dk: Array) -> void:
 	stars = stars.filter(func(q): return now - float(q[1]) < float(q[4]))
 	for q in stars:
 		var u: float = now - float(q[1])
@@ -384,7 +406,6 @@ func stars_draw(w, now: float, dk: Array) -> void:
 				w.tb_solid(q[6][i][1], Vector2.ZERO, lays[1][1])
 				continue
 			rag(w, p, clampf((u - life + 0.4) / 0.4, 0.0, 1.0), clampf(u / 0.07, 0.0, 1.0), 9.0 if u < 0.07 else 7.0, h, lays)
-	w.tb_flush()
 
 
 ## 本体压低发抖（left = 离出手还有几秒）、后坐（kick）、落地压扁：写给 world 画本体时用
@@ -453,8 +474,23 @@ func _roll(w, at: Callable, r: float, f0: float, f1: float, L: float, k: float, 
 
 
 ## 往外推的一圈浪：头一帧先炸开一团尖（hit.boom），浪头断成几截、有快有慢地推到边，越推越碎。颜色看 wave_pal
+## 每秒重算 30 次，中间的帧照上一次的再交一遍
 func _waves(w, now: float) -> void:
 	waves = waves.filter(func(q): return now - float(q.t0) < float(q.dur))
+	if not waves.is_empty():
+		var tk: int = int(now * 30.0) * 64 + waves.size()
+		if _wk[0] == tk and is_same(_wk[1], waves[-1]):
+			w.tb_raw(_wk[2], _wk[3])
+		else:
+			var mk: int = w.tb_mark()
+			_waves_in(w, now)
+			_wk = [tk, waves[-1], w.tb_cut(mk), w.tb_cut_cols(mk)]
+		w.tb_flush()
+	hit.booms_draw(w, now)
+
+
+var _wk: Array = [-1, null, PackedVector2Array(), PackedColorArray()]
+func _waves_in(w, now: float) -> void:
 	for q in waves:
 		var u: float = now - float(q.t0)
 		if u < 0.0:
@@ -506,5 +542,3 @@ func _waves(w, now: float) -> void:
 				var wd: Vector2 = o.orthogonal() * (4.0 + float(hz % 4))
 				w.tb_quad(c + wd, c + o * (8.0 + float(hz % 18)) * al, c - wd, c - o * 4.0, Color(hi, al))
 			rag(w, arc, 0.0, 1.0, 12.0 * (0.5 + 0.5 * al), h, [[1.0, Color(pal[4], 0.9 * al)], [0.6, Color(hi, al)]])
-	w.tb_flush()
-	hit.booms_draw(w, now)
