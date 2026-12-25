@@ -185,7 +185,11 @@ func _draw() -> void:
 	var iw := pr.size.x - 56.0
 	var y := pr.position.y
 	UI.text(self, font, Vector2(x, y + 44), "意见反馈", 26 if tl else 24, UI.TEXT)
-	UI.en(self, font, Vector2(x + (114 if tl else 106), y + 42), "FEEDBACK", 10, UI.CYAN_DIM, 2.0)
+	var ex: float = 114.0 if tl else 106.0
+	if UI.Loc.on():   # 外文标题长：英文小标接在译文后面；标题本来就是同一个英文词就不再写一遍
+		ex = maxf(ex, UI.tw(font, "意见反馈", 26 if tl else 24) + 14.0) if UI.Loc.s("意见反馈").to_upper() != "FEEDBACK" else -1.0
+	if ex >= 0.0:
+		UI.en(self, font, Vector2(x + ex, y + 42), "FEEDBACK", 10, UI.CYAN_DIM, 2.0)
 	# 反馈码
 	var cy := y + (78.0 if ph else 72.0)
 	UI.text(self, font, Vector2(x, cy + 14), "反馈码" + ("（版本与本局摘要）" if run else "（版本）"), 15 if tl else 13, UI.SUB)
@@ -213,6 +217,9 @@ func _draw() -> void:
 	var gk := "" if (tl or Pad.using) else "ENTER"
 	var gw: float = 240.0 if ph else 210.0
 	var ow: float = 150.0 if ph else 130.0
+	if UI.Loc.on():   # 外文「再复制一次」长：三个按钮之间有空地，先放宽，再不够按 _btn 缩字
+		var fz := 20 if ph else 17
+		ow = clampf(maxf(UI.tw(font, "再复制一次", fz) + UI.key_w(self, font, "" if (tl or Pad.using) else "C"), font.get_string_size(UI.Loc.k("contract.close", "关闭"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fz)).x) + 36.0, ow, (iw - gw - 28.0) / 2.0 if not toy else (iw - 14.0) / 2.0)
 	if toy:   # Toy 不跳转：只有「再复制一次」和「关闭」（关闭当主按钮，Enter / Esc 都关）
 		btns = {"close": Rect2(pr.end.x - 28.0 - ow, by, ow, bh), "copy": Rect2(x, by, ow, bh)}
 		_btn("close", UI.Loc.k("contract.close", "关闭"), "" if (tl or Pad.using) else "ESC", true)   # 译表里「关闭」是开关的「关」（Off），关窗口用单独的键（docs/276 §16）
@@ -234,5 +241,10 @@ func _btn(id: String, label: String, k: String, primary: bool) -> void:
 		draw_rect(r, Color(0.05, 0.2, 0.24, 0.9) if hov else Color(0.04, 0.09, 0.12, 0.85))
 		draw_rect(r, UI.CYAN if hov else UI.CYAN_DIM, false, 1.0)
 	var fs := 20 if Cfg.phone_ui() else 17
-	UI.text(self, font, Vector2(r.position.x + UI.key_shift(k, 14.0), r.position.y + r.size.y * 0.5 + fs * 0.36), label, fs, ink if primary else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	if UI.Loc.on():
+		var kw := UI.key_w(self, font, k)
+		var x0 := r.position.x + (10.0 if kw <= 0.0 else 14.0 + kw)
+		UI.text_w(self, font, Vector2((x0 + r.end.x - 10.0) * 0.5, r.position.y + r.size.y * 0.5 + fs * 0.36), label, fs, ink if primary else UI.TEXT, r.end.x - 10.0 - x0)
+	else:
+		UI.text(self, font, Vector2(r.position.x + UI.key_shift(k, 14.0), r.position.y + r.size.y * 0.5 + fs * 0.36), label, fs, ink if primary else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	UI.btn_key(self, font, r, k, ink if primary else UI.SUB, 10, 8.0)

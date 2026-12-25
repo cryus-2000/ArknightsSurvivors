@@ -505,12 +505,18 @@ func _draw_row_v2(ci: CanvasItem, rr: Rect2, si: int, touch: bool) -> void:
 	var sub: Array = _v2_sub(row)
 	var has_sub: bool = str(sub[0]) != ""
 	var ny: float = rr.position.y + rr.size.y * 0.5 + (fs_cn * 0.36) - (10.0 if has_sub else 0.0)
+	var sr := {}   # 外文说明长：在名称下面折两行，整块往上挪半行（docs/276 §16.7）
+	if has_sub and UI.Loc.on():
+		sr = UI.rows_any(font, str(sub[0]), UI.fs(13 if touch else 11), _v2_col(rr, touch).position.x - rr.position.x - 30.0, 2, UI.fs(10))
+		ny -= (sr.lines.size() - 1) * float(sr.lh) * 0.5
 	UI.text(ci, font, Vector2(rr.position.x + 18, ny), row.cn, fs_cn, UI.TEXT if on else Color("c9d0d6"))
 	var nw: float = font.get_string_size(UI.Loc.s(row.cn), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fs_cn)).x   # 按显示的译文量（日文名比中文长）
 	if not UI.Loc.en():   # 英文版选项名已是英文，旁边的装饰小英文不再重复（nw 按中文量，会叠在英文名上）
 		UI.en(ci, font, Vector2(rr.position.x + 18 + nw + 10, ny - 1), row.en, 9, UI.CYAN_DIM, 1.0)
 	var col := _v2_col(rr, touch)
-	if has_sub:
+	if not sr.is_empty():
+		UI.draw_rows(ci, sr.font, Vector2(rr.position.x + 18, ny + (19.0 if touch else 16.0)), sr, UI.CYAN_DIM if bool(sub[1]) else UI.SUB)
+	elif has_sub:
 		UI.text(ci, font, Vector2(rr.position.x + 18, ny + (20.0 if touch else 17.0)), str(sub[0]), 13 if touch else 11, UI.CYAN_DIM if bool(sub[1]) else UI.SUB, HORIZONTAL_ALIGNMENT_LEFT, col.position.x - rr.position.x - 30.0)
 	var by: float = col.position.y + col.size.y * 0.5 + fs_c * 0.36
 	var ch := _v2_chips(row)
@@ -524,6 +530,9 @@ func _draw_row_v2(ci: CanvasItem, rr: Rect2, si: int, touch: bool) -> void:
 			ci.draw_rect(cr, V2_PAPER if act else V2_CHIP)
 			if act:
 				ci.draw_rect(Rect2(cr.position.x, cr.end.y - 3.0, cr.size.x, 3.0), UI.CYAN)
+			if UI.Loc.on():
+				UI.text_w(ci, font, Vector2(cr.get_center().x, by), UI.Loc.short(str(ch.opts[k][0])), fs_c, V2_INK if act else (UI.TEXT if on else UI.SUB), cr.size.x - 6.0)
+				continue
 			UI.text(ci, font, Vector2(cr.position.x, by), UI.Loc.short(str(ch.opts[k][0])), fs_c, V2_INK if act else (UI.TEXT if on else UI.SUB), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
 		return
 	match row.type:
@@ -578,6 +587,9 @@ func _draw_row_v2(ci: CanvasItem, rr: Rect2, si: int, touch: bool) -> void:
 			var acc: Color = UI.GOLD if conf else UI.CYAN
 			ci.draw_rect(col, Color(acc, 0.16) if on else Color(0.04, 0.09, 0.12, 0.85))
 			ci.draw_rect(col, acc if (on or conf) else Color("3b4652"), false, 1.0)
+			if UI.Loc.on():
+				UI.text_w(ci, font, Vector2(col.get_center().x, by), str(lbl), fs_c, (acc if on or conf else UI.TEXT) if can else UI.SUB, col.size.x - 12.0)
+				return
 			UI.text(ci, font, Vector2(col.position.x, by), str(lbl), fs_c, (acc if on or conf else UI.TEXT) if can else UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, col.size.x)
 		"cloud":
 			var stt: String = Cloud.msg if Cloud.msg != "" else Cloud.status_text()

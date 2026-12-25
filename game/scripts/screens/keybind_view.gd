@@ -399,6 +399,9 @@ func _draw() -> void:
 		var on: bool = (i == 1) == pad_page
 		draw_rect(r, UI.CYAN if on else Color(0.04, 0.09, 0.12, 0.9))
 		draw_rect(r, UI.CYAN if on else Color("3b4652"), false, 1.0)
+		if UI.Loc.on():
+			UI.text_w(self, font, Vector2(r.get_center().x, r.get_center().y + 6.0), ["键鼠", "手柄"][i], 16 if tl else 14, Color("131820") if on else UI.TEXT, r.size.x - 10.0)
+			continue
 		UI.text(self, font, Vector2(r.position.x, r.get_center().y + 6.0), ["键鼠", "手柄"][i], 16 if tl else 14, Color("131820") if on else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if not tl:
 		UI.text(self, font, Vector2(pr.end.x - 24.0 - tw * 2.0 - 8.0 - 90.0, pr.position.y + 40.0), "Q / E" if not Pad.using else "LB / RB", 11, UI.SUB, HORIZONTAL_ALIGNMENT_RIGHT, 80)
