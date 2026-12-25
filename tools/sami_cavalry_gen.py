@@ -584,7 +584,11 @@ def dust(row, st, var):
     hole = vnoise(p / 4.2 + 31, q / 2.6 + 31, sd + 1)                         # 顺着跑的方向裂开
     on = (rim < 0.92) & (hole > br * lerp(0.5, 0.86, np.clip(np.abs(p) / L, 0, 1)))
     up = -Y / (R + abs(f[1]) * L * 0.35) + (lob - 0.5) * 0.9                    # 上亮下暗
-    return pick(np.where(on, np.where(up > 0.30, 2, np.where(up < -0.34, 0, 1)), -1), DUSTC, 0.5)
+    im = pick(np.where(on, np.where(up > 0.30, 2, np.where(up < -0.34, 0, 1)), -1), DUSTC, 0.5)
+    # 扬起来的沙要透，越散越淡；受光的那一条留实（用户 12-26 嫌 Boss 特效太实，做法同 sami_twin_land_gen.py）
+    import sami_twin_land_gen as T
+    body, rim_, edge = [(0.92, 1.0, 0.75), (0.80, 1.0, 0.55), (0.62, 0.86, 0.45), (0.42, 0.60, 0.40)][st]
+    return T.airy(im, (body, rim_, edge, 0.0), DUST[1], 1.0, [DUSTC[2]], [], 2.5)
 
 
 def check_gd(wo, ko):

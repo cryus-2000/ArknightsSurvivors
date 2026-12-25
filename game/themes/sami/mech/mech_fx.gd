@@ -4529,6 +4529,7 @@ const CAV_FAR := [130.0, 64.0]       # 烟在起跑线后多远：冲阵；天�
 const CAV_WAIT := 0.24               # 到了起跑线蹲住蓄势多久（秒）
 const CAV_HIT := 590.0               # 冲阵结算那一刻跑到马道的哪里：队长站在 640 那儿，枪尖在马前一百多
 const CAV_LAG := [64.0, 0.0, 26.0, 92.0]                                # 四骑各落后多少 px：前后参差，不排成一条线
+const CAV_INK := [Color(0.25, 0.21, 0.28, 0.86), Color(0.60, 0.15, 0.13, 0.86)]   # 散回影子里：同一种绺子染黑，马身那几绺带红
 const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 起步留下的灰影：深、浅
 const CAV_DUST := [0.045, 0.12, 0.21, 0.31]                             # 一绺沙尘四段各到什么时候（秒）
 const CAV_MIX := [0, 1, 2, 1, 0, 2, 0, 1, 0, 2, 1, 2, 0, 2, 1]          # 一路上的沙依次用三种图案里的哪一种：相邻两团、隔一圈接起来都不会一样
@@ -4536,6 +4537,7 @@ var cavs: Array = []         # [起点, 方向角, 长, 起跑 t, 第几骑, 跟
 var cav_tx: Texture2D
 var cav_sh: Array = []       # 脚下的影子，按冲的方向离水平线 0 / 22.5 / 45 / 67.5 / 90° 各一张
 var cav_top: Array = []      # 这一帧画在单位之上的几骑
+var cav_ink: Array = []      # 骑影散开拖出来的黑绺：[起点, 往哪冲, 几时, 往前拖多远, 样子, 哪种颜色]
 
 
 func _cav_on() -> bool:
@@ -4608,11 +4610,11 @@ func _cav_cut(w, p: Vector2, a: float, fr: int, lo: float, hi: float) -> void:
 
 
 ## 一绺沙尘：d = 顺着哪边拉长，age = 起了多久，h = 挑样子
-func _cav_puff(cv, p: Vector2, d: Vector2, age: float, h: int) -> void:
+func _cav_puff(cv, p: Vector2, d: Vector2, age: float, h: int, m := Color.WHITE) -> void:
 	for st in 4:
 		if age < float(CAV_DUST[st]):
 			var row: int = clampi(roundi(atan2(absf(d.y), absf(d.x)) / (PI / 8.0)), 0, 4)
-			FD.blit(cv, cav_tx, Rect2(Vector2(CAV_DU.x * float(st + 4 * posmod(h, 3)), CAV_FR.y * 18.0 + CAV_DU.y * float(row)), CAV_DU), _snap(p), CAV_DU * PX, Vector2(0.5, 0.5), d.x * d.y < 0.0, Color.WHITE)
+			FD.blit(cv, cav_tx, Rect2(Vector2(CAV_DU.x * float(st + 4 * posmod(h, 3)), CAV_FR.y * 18.0 + CAV_DU.y * float(row)), CAV_DU), _snap(p), CAV_DU * PX, Vector2(0.5, 0.5), d.x * d.y < 0.0, m)
 			return
 
 
@@ -4671,9 +4673,9 @@ func _cav_ground(w, cv, now: float) -> void:
 				if ag >= 0.0 and ag < 0.13:
 					_cav_spr(w, p0 + d * 120.0 * float(n), c[1], 2 * n, CAV_GREY[0 if ag < 0.06 else 1])
 		var run: float = _cav_run(t, v)
-		if int(c[11]) == 1 and run > ln - v * 0.17:   # 前面先腾起烟，马再冲进去
+		if int(c[11]) == 1 and run > ln - v * 0.17:
 			c[11] = 2
-			_cav_smoke(p0 + d * (ln - 40.0), d, i + 2, 60.0)
+			_cav_fade(p0 + d * ln, d, i, float(c[3]) + _cav_time(ln, v), v)
 		if run >= ln + CAV_TAIL:
 			continue
 		var lo := -INF     # 从马脚下往前量，露出来的是哪一段（px）：出烟时后面那截还在烟里，到头时前面那截已经没进去
@@ -4712,11 +4714,34 @@ func _cav_smoke(p: Vector2, d: Vector2, i: int, v: float, few := false) -> void:
 		if _cav_hidden(p):   # 在他们身后：烟也在身后，举刀那一下不能糊掉
 			canon.roll("smoke", p - o + Vector2(0, 8), d * (v + 6.0) - o, 0.02)
 			return
-		canon.veil("smoke", p + d * (0.0 if few else 6.0) - o + Vector2(0, 8), d * (v + (6.0 if few else 22.0)) - o, 0.01 * float(i % 3))
-		if few:
-			return
-		canon.veil("smoke", p - d * 34.0 + o + Vector2(0, 12), d * (v - 26.0) + o, 0.03 + 0.01 * float(i % 2))
-		canon.veil("smoke", p - d * 8.0 + Vector2(0, -42), d * (v + 6.0) + Vector2(0, -8), 0.02)   # 骑手那么高
+		canon.veil("smoke1", p - o + Vector2(0, 8), d * (v + 6.0) - o, 0.01 * float(i % 3))
+		if not few:
+			canon.veil("smoke2", p + o * 3.0 + Vector2(0, 12), d * (v - 8.0) + o * 2.0, 0.03)
+
+
+## 跑到头：影子从枪尖起一截截散开，顺着冲的方向拖成十来绺黑烟，越拖越慢、越淡。p = 道的尽头，t = 马身几时到那儿。
+## 原来是一骑一团烟盖上去，四五团一样大的摆在那儿像一排灌木
+func _cav_fade(p: Vector2, d: Vector2, i: int, t: float, v: float) -> void:
+	var up: Vector2 = d.rotated(-PI * 0.5 if d.x >= 0.0 else PI * 0.5)   # 图是跟着跑的方向转的，马背在这一边
+	for n in 12:
+		var h: int = absi(hash(Vector2i(int(p.x) + n * 13, int(p.y) + i)))
+		var x: float = 96.0 - 13.0 * float(n) + float(h % 11) - 5.0          # 这一绺是身上哪儿散出来的：枪尖在前、马尾在后
+		var y: float = 4.0 + 62.0 * float((n * 5 + (h >> 4) % 3) % 12) / 11.0   # 离地多高
+		if absf(x) > 60.0:
+			y = clampf(y, 22.0, 52.0)
+		cav_ink.append([p + up * y - d * (10.0 + float((h >> 7) % 17)), d, t - x / v, 70.0 + 14.0 * float((h >> 11) % 8), h >> 3, 1 if absf(x) < 48.0 and y < 40.0 and n % 2 == 0 else 0])
+
+
+func _cav_ink_draw(w, now: float) -> void:
+	if cav_ink.is_empty():
+		return
+	cav_ink = cav_ink.filter(func(q): return now - float(q[2]) < 0.44 and now - float(q[2]) > -1.0)
+	w.tb_flush()
+	for q in cav_ink:
+		var age: float = now - float(q[2])
+		if age >= 0.0:
+			var p: Vector2 = q[0] + (q[1] as Vector2) * float(q[3]) * (1.0 - exp(-age * 8.0)) - Vector2(0, 26.0 * age)
+			_cav_puff(g.wcv, p, q[1], age * 0.7, q[4], CAV_INK[int(q[5])])
 
 
 func _cav_list(w, a: Array) -> void:
@@ -5077,10 +5102,10 @@ func _fin_ground(w, cv, now: float) -> void:
 			if not (tr is Dictionary):
 				continue
 			# 瞬身沙痕：下陷的暗沙带 + 两侧翻起的沙唇
-			var al4: float = clampf((float(tr.until) - now) / 0.4, 0.0, 1.0)
 			if canon.on():
-				canon.trail(self, cv, trk, tr, al4)
+				canon.land.track(tr)   # 和友伴犁出来的沟一样，twin_land.lanes 画
 				continue
+			var al4: float = clampf((float(tr.until) - now) / 0.4, 0.0, 1.0)
 			_band_tex(cv, sand_band, tr.a, tr.b, 26.0, 0.9 * al4)
 			var dv: Vector2 = ((tr.b as Vector2) - (tr.a as Vector2))
 			var L4: float = dv.length()
@@ -5296,6 +5321,7 @@ func _fin_front(w, cv, now: float) -> void:
 	if not cav_top.is_empty():
 		_cav_front(w)
 	leo.front(w)
+	_cav_ink_draw(w, now)
 	canon.veils_draw(w, now)
 	_draw_spikes(w, now)
 	_cimp_front(w, now)

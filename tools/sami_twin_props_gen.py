@@ -35,11 +35,15 @@ CELLS = {
     "flare": [320, 128, 44, 18, 2],
     "beam": [0, 156, 22, 64, 4],
     "bolt": [88, 156, 52, 112, 3],
-    "smoke": [244, 156, 40, 38, 6],
-    "sand": [244, 194, 40, 38, 6],
+    "smoke1": [244, 156, 40, 38, 6],
+    "sand1": [244, 194, 40, 38, 6],
     "arms": [244, 232, 40, 74, 2],
+    "smoke2": [0, 306, 40, 38, 6],
+    "sand2": [240, 306, 40, 38, 6],
+    "smoke3": [0, 344, 40, 38, 6],
+    "sand3": [240, 344, 40, 38, 6],
 }
-SIZE = (484, 306)
+SIZE = (484, 382)
 EDGE = (18, 16, 20)
 
 
@@ -278,42 +282,84 @@ def bolt(i):
     return vote(m, w, h, [(255, 246, 238), (242, 74, 48), (126, 14, 12)], 0.42, edge=None, weight=[1.35, 1, 0.9])
 
 
-# ---- 黑烟：贴地起来的一簇火苗状黑烟，六格：冒头、窜高、卷、断开、散
-def smoke(f, cols=((120, 108, 120), (52, 43, 53), (32, 26, 33), (132, 28, 18)), edge=(18, 13, 17)):
-    """一团翻滚的黑烟（换一套颜色就是路加的扬沙）：几个大圆瓣上重下轻，边涨边往上翻，受光的一侧是一道弯边；后几格从底下掏空，散成几道往下风卷的弯。
-    头两格底下透红（雷刚劈过）"""
-    w, h = CELLS["smoke"][2:4]
+# ---- 贴地起来的一团黑烟 / 一团沙，六格。画法同落地那批（sami_twin_land_gen.py：一堆球揉成一整块）。
+# 原来是几个描了边的圆瓣摞起来，散的时候每瓣剩一道弯，几团挨着就是一堆黑棉花、一地小月牙
+KCOL = [(132, 118, 130), (90, 77, 92), (58, 48, 60), (34, 27, 36), (246, 104, 46), (150, 30, 20)]     # 亮、中、暗、最暗、火、暗红
+SCOL = [(255, 236, 186), (246, 212, 142), (222, 177, 104), (180, 130, 68)]
+PUFF = (18.0, 36.0)       # 脚在格子里哪儿，同 twin_canon.gd _puffs
+# 几瓣 [横, 高, 半径, 前后]：鼓起来的一大团、贴地的一长条、小的
+BIG = [(0.02, 0.50, 0.54, 0.10), (-0.48, 0.58, 0.38, 0.02), (0.50, 0.62, 0.40, 0.0), (0.12, 0.80, 0.38, -0.10), (-0.58, 0.22, 0.29, 0.18), (0.54, 0.22, 0.31, 0.20), (-0.08, 0.16, 0.37, 0.26)]
+LOW = [(-0.10, 0.60, 0.54, 0.06), (-0.52, 0.46, 0.42, 0.02), (0.44, 0.54, 0.46, 0.0), (0.80, 0.26, 0.28, 0.14), (-0.80, 0.20, 0.24, 0.16), (0.22, 0.18, 0.38, 0.24), (-0.30, 0.16, 0.38, 0.26)]
+SMALL = [(0.0, 0.52, 0.60, 0.08), (0.44, 0.60, 0.46, 0.0), (-0.48, 0.42, 0.44, 0.04), (0.56, 0.24, 0.38, 0.18), (-0.10, 0.18, 0.44, 0.26)]
+PUFFS = {"smoke1": (25.0, 14.0, 5, BIG), "smoke2": (16.0, 14.5, 1, LOW), "smoke3": (15.0, 9.5, 5, SMALL),   # 名字: (多高, 半宽, 种子, 几瓣)
+         "sand1": (20.0, 14.0, 15, BIG), "sand2": (13.5, 14.0, 8, LOW), "sand3": (12.5, 9.0, 5, SMALL)}
+
+
+def puff(cell, f):
+    """整团往右滚（往左的由 twin_canon.gd 翻面）。烟：翻出来（贴地的两种根上透着红），到顶，从底下和薄处蚀掉，末格剩几绺淡的。
+    沙：鼓起来，往下塌成贴地的几绺，带沙粒。两样都不描边、越散越透（描了黑边、整块不透明，就成一堆石头）"""
+    import sami_twin_land_gen as L
+    top, hw, seed, lobes = PUFFS[cell]
+    k = cell.startswith("smoke")
+    w, h = CELLS[cell][2:4]
     X, Y = grid(w, h)
+    x, y = X - PUFF[0], PUFF[1] - Y
+    u = np.random.default_rng(seed * 17 + 3).uniform
+    gx = ([0.60, 0.90, 1.0, 1.05, 1.09, 1.12] if k else [0.64, 0.90, 1.0, 1.05, 1.10, 1.14])[f]     # 多宽
+    gy = ([0.60, 0.90, 1.0, 1.05, 1.09, 1.12] if k else [0.54, 0.92, 1.0, 0.86, 0.60, 0.36])[f]     # 多高
+    lift = [0.0, 0.0, 0.02, 0.06, 0.12, 0.18][f] if k else 0.0
+    lean = [0.0, 0.03, 0.07, 0.12, 0.18, 0.24][f]
+    n1 = L.vnoise(X, Y, 4.0, np.random.default_rng(seed + 11), 0.0, 0.12 * f)
+    n2 = L.vnoise(X, Y, 2.0, np.random.default_rng(seed + 12), 0.0, 0.2 * f)
+    R = (top + hw) * 0.5
+    balls = []
+    for i, (px, py, r, z) in enumerate(lobes):
+        q = u(0, 1)
+        r = r * R * 0.92 * u(0.9, 1.1) * (gx if k else 0.45 * gx + 0.55 * gy) * (1.0 if f < 4 else 0.96 - 0.12 * q)
+        cy = max(py * top * gy + lift * top * (0.4 + py), r * 0.45)
+        cx = (px + u(-0.05, 0.05)) * hw * gx + lean * cy * 0.55
+        balls.append((cx, cy, r, z * R, False))
+        r3 = np.random.default_rng(seed * 7 + i)
+        for j in range(5 if r > 6 else 3):
+            a, d = r3.uniform(0, math.tau), r * r3.uniform(0.52, 0.74)
+            balls.append((cx + d * math.cos(a), cy + d * math.sin(a), r * r3.uniform(0.34, 0.50), z * R + r * 0.42, True))
+    wob = 1.0 if k else 1.5
+    on, nx, ny, nz, seam = L.volume(x + 2.4 * wob * (n1 - 0.5), y + 2.0 * wob * (n2 - 0.5), balls, 0.9, 2.2)
+    up = np.clip(y / (top * gy), 0, 1.2)
+    s = -0.50 * nx + 0.66 * ny + 0.42 * nz + 0.32 * (up - 0.45) - 0.40 * seam + (0.16 if k else 0.34) * (n2 - 0.5)   # 光从左上来
     m = np.zeros(X.shape, int)
-    gy = 36.4
-    size = [0.52, 0.86, 1.0, 1.0, 0.9, 0.66][f]
-    wide = [0.6, 0.86, 1.0, 1.06, 1.14, 1.24][f]
-    lift = [0.45, 0.78, 1.0, 1.0, 1.0, 1.0][f]
-    rise = [0.0, 0.4, 1.4, 3.2, 5.0, 6.6][f]
-    hollow = [0.0, 0.0, 0.0, 0.46, 0.8, 0.95][f]
-    # 每瓣：离根多远、离地多高、半径；上面的先画，下面的压在前面
-    for k, (px, up, r) in enumerate([(4.2, 23.0, 6.0), (-3.8, 20.0, 7.0), (8.6, 15.0, 6.2), (-8.4, 11.4, 5.4), (1.4, 12.0, 7.4), (-3.6, 4.6, 4.8), (5.4, 4.8, 5.0)]):
-        hi = up / 23.0
-        rr = r * size * (1.0 - [0, 0, 0, 0.16, 0.5, 0.95][f] * (1.0 - hi))
-        if rr < 1.1:
-            continue
-        cx = w / 2 - 4.0 + px * wide + 0.7 * math.sin(f * 1.2 + k * 2.1) + (0.5 + 0.9 * f) * hi
-        cy = gy - max(rr * 0.95, up * lift) - rise * (0.3 + 0.7 * hi)
-        dx, dy = X - cx, Y - cy
-        a = np.hypot(dx, dy) < rr
-        if hollow > 0.0:
-            a &= np.hypot(dx + 0.30 * rr, dy - 0.58 * rr) > rr * hollow * (0.8 + 0.14 * math.sin(k * 1.7 + 0.6))
-        m[a] = 2
-        m[a & (np.hypot(dx + 0.24 * rr, dy + 0.34 * rr) > 1.02 * rr)] = 3                          # 背光一侧
-        m[a & (np.hypot(dx - 0.20 * rr, dy - 0.26 * rr) > 0.98 * rr) & (dy < 0.25 * rr) & (hi > 0.3)] = 1   # 受光的弯边
-        if f < 2:
-            m[a & (gy - Y < [3.4, 3.0][f] + 0.9 * np.sin(X * 1.1 + k))] = 4
-    m[Y > gy - 0.5] = 0
-    return vote(m, w, h, cols, 0.42, edge=edge, weight=[1.25, 1, 1, 1])
-
-
-def sand(f):
-    return smoke(f, ((242, 228, 196), (212, 190, 150), (176, 148, 108), (176, 148, 108)), (112, 86, 58))
+    m[on] = 3
+    m[on & (s > (0.46 if k else 0.40))] = 2
+    m[on & (s > (0.82 if k else 0.80))] = 1
+    m[on & (s < (0.12 if k else 0.08))] = 4
+    if k and f <= 1:      # 刚冒头，根上和缝里透着红
+        e0 = [0.70, 0.36][f] * (1.0 - [1.0, 1.6][f] * up)
+        e = e0 * (0.42 + 0.9 * seam + 0.6 * np.clip(-ny, 0, 1)) + 0.40 * (n1 - 0.5) * (e0 > 0.05)
+        m[on & (e > 0.36)] = 6
+        m[on & (e > 0.80)] = 5
+    if k and f >= 3:      # 从底下和薄的地方成片地蚀；末两格横着扯开，剩几绺往上飘的，不留一颗颗圆的
+        n3 = L.vnoise(X * [1.0, 0.62, 0.5][f - 3], Y + 0.35 * X * [0, 0.3, 0.5][f - 3], [6.5, 4.6, 3.4][f - 3], np.random.default_rng(seed + 31), 0.0, 0.0)
+        m[on & ([0.52, 0.72, 0.90][f - 3] * n3 + 0.40 * np.clip(up, 0, 1) ** 0.8 + 0.14 * nz <= [0.16, 0.55, 0.80][f - 3])] = 0
+        if f == 5:        # 快没了：淡一档
+            m[m == 4] = 3
+    if not k and f >= 3:  # 横着的几绺先断开，剩贴地的一层
+        n3 = L.vnoise(X * 0.45, Y, 3.2, np.random.default_rng(seed + 31), 0.0, 0.0)
+        m[on & (0.80 * n3 + 0.20 * n1 + 0.14 * (1.0 - np.abs(x / hw)) - 0.12 * np.clip(up - 0.4, 0, 1) < [0.20, 0.42, 0.60][f - 3])] = 0
+    m[y < -1.2 * np.sqrt(np.clip(1 - (x / (hw * 1.1)) ** 2, 0, 1)) - 1.0 * (n1 - 0.5)] = 0
+    L.trim(m)
+    cols = KCOL if k else SCOL
+    im = vote(m, w, h, cols, 0.42, edge=None, weight=[1.1, 1, 1, 1, 1.2, 1.0][:len(cols)])
+    im[~L.drop_small(im[:, :, 3] > 0, 9 if k else 5)] = 0
+    im = L.airy(im, (L.AIR_K if k else L.AIR_L)[f], PUFF[1], top * gy, cols[:2], KCOL[4:] if k else [], 2.4 if k else 2.0)
+    if not k and f >= 1:          # 泼出去的沙粒
+        t = 0.09 * f
+        for j in range([0, 12, 18, 18, 14, 8][f]):
+            r2 = np.random.default_rng(seed * 97 + j)
+            vx, vy = r2.normal(0.30, 0.55) * 34.0, r2.uniform(40.0, 92.0)
+            qx, qy = int(PUFF[0] + r2.uniform(-0.7, 0.8) * hw + vx * t), int(PUFF[1] - (vy * t - 150.0 * t * t) - 2)
+            if 2 <= qx < w - 3 and 2 <= qy < PUFF[1] - 1 and not im[qy, qx, 3]:
+                im[qy, qx] = (*SCOL[1 if j % 3 else 2], 255)
+    return im
 
 
 # ---- 插地的兵器
@@ -394,7 +440,7 @@ def main():
     big, small = stars()
     sets = {"khan_flag": [khan_flag(f) for f in range(4)], "luka_flag": [luka_flag(f) for f in range(4)], "star": big, "spark": small,
             "rock": [rock(i) for i in range(8)], "flare": [flare(f) for f in range(2)], "beam": [beam(f) for f in range(4)], "bolt": [bolt(i) for i in range(3)],
-            "smoke": [smoke(f) for f in range(6)], "sand": [sand(f) for f in range(6)], "arms": [arm(i) for i in range(2)]}
+            "arms": [arm(i) for i in range(2)], **{c: [puff(c, f) for f in range(6)] for c in PUFFS}}
     sheet = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     for name, (x, y, w, h, n) in CELLS.items():
         assert len(sets[name]) == n and x + w * n <= SIZE[0] and y + h <= SIZE[1], name
@@ -406,7 +452,7 @@ def main():
             if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
-    assert set(np.unique(sheet[:, :, 3])) <= {0, 255}
+            assert name in PUFFS or set(np.unique(im[:, :, 3])) <= {0, 255}, name   # 只有烟和沙是透的
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("props.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
     if args.preview:

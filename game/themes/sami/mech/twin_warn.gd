@@ -256,26 +256,30 @@ func _mk_ring(r: float, v: int) -> Dictionary:
 	return {"r": r, "n": n, "pts": p, "fill": f, "fog": fog, "dark": TriBatch.strip_tris(p, RIM), "core": TriBatch.strip_tris(p, CORE), "nb": nb, "bp": bp, "bu": bu, "bi": bi, "bits": bits}
 
 
-## 圈边震碎的第 k 格：每段各飞各的，越飞越短，有的先没
+## 圈边震碎的第 k 格：断成长短不一的几截（一到四段连着），各飞各的，越飞越短，有的先没。原来一段一截、一样长，是一圈虚线
 func _crumble(s: Dictionary, k: int) -> Array:
 	if s.bits[k] != null:
 		return s.bits[k]
 	var o := [PackedVector2Array(), PackedVector2Array()]
 	var u: float = float(k + 1) / float(BITS)
 	var far: float = clampf(float(s.r) / 200.0, 0.3, 1.0)
-	for i in int(s.n):
+	var i := 0
+	while i < int(s.n):
 		var h: int = absi(hash(Vector2i(i, 77)))
+		var m: int = mini([1, 3, 2, 4, 1, 2, 4, 3][(h >> 14) % 8], int(s.n) - i)
+		var i0: int = i
+		i += m
 		if h % 4 < k - 1:
 			continue
-		var a: Vector2 = s.pts[i]
-		var b: Vector2 = s.pts[i + 1]
-		var m: Vector2 = (a + b) * 0.5
-		var d: Vector2 = (b - a) * 0.5 * (1.0 - 0.75 * u)
-		m += m.normalized() * (6.0 + 30.0 * float((h >> 4) % 17) / 16.0) * far * (1.0 - (1.0 - u) * (1.0 - u))
-		d = d.rotated((float((h >> 9) % 9) - 4.0) * 0.16 * u)
-		for z in 2:
-			var e: Vector2 = d.orthogonal().normalized() * (RIM if z == 0 else CORE) * 0.5
-			o[z].append_array([m - d - e, m + d - e, m + d + e, m - d - e, m + d + e, m - d + e])
+		var c: Vector2 = (s.pts[i0] + s.pts[i]) * 0.5
+		var go: Vector2 = c.normalized() * (4.0 + 34.0 * float((h >> 4) % 17) / 16.0) * far * (1.0 - (1.0 - u) * (1.0 - u))
+		var xf := Transform2D((float((h >> 9) % 9) - 4.0) * 0.16 * u / float(m), c + go) * Transform2D(0.0, Vector2.ONE * (1.0 - 0.75 * u), 0.0, Vector2.ZERO)
+		for j in m:
+			var a: Vector2 = xf * (s.pts[i0 + j] - c)
+			var b: Vector2 = xf * (s.pts[i0 + j + 1] - c)
+			for z in 2:
+				var e: Vector2 = (b - a).orthogonal().normalized() * (RIM if z == 0 else CORE) * 0.5
+				o[z].append_array([a - e, b - e, b + e, a - e, b + e, a + e])
 	s.bits[k] = o
 	return o
 

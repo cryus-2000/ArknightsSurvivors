@@ -71,10 +71,6 @@ const GLOW := Color(1.3, 1.3, 1.3)                        # 自己发亮的：�
 
 const HOTK := Color(1.12, 1.08, 1.04)                     # 地上烧着的：面积大，提一点就够，再亮就是一地白
 
-const EDGE := Color(0.46, 0.35, 0.24)                     # 沙墙的描边：垫在底下的那份压到多暗
-
-const SOOT := Color(0.3, 0.24, 0.27)                      # 鞭子翻起来的烟，同上
-
 const READY := [["khan", 240.0], ["lion", 240.0], ["khan", 440.0], ["lion", 440.0]]   # 征服 / 敕令（twin.gd ULT_R）、决胜那两下
 
 const FANS := [["cone", 660.0, TAU / 24.0], ["tri", 460.0, 230.0]]                    # 过去与未来、沙漏
@@ -92,6 +88,10 @@ var strikes: Array = []    # 天上下来的：[谁, 落点, 几时, 种子, 粗
 var todo := READY.size() + FANS.size()
 
 var rows: Array = []       # 不是大圈的几招：{who, t0, end 几秒演完, ups 一团团, dabs 窄道地上的小块, fan 扇形地上那两层, c 原点, a 朝向, cut 打住的 t}
+
+var tracks := {}           # 瞬身沙痕：几时平掉（twin.gd 的 until）→ rows 里那一条
+
+var lanes_t := 0.0         # lanes 上一次画的 g.t
 
 var jobs: Array = []       # 扇形预警一亮就排上，一帧算一块：四块一起落下那一刻现算会卡一下
 
@@ -208,7 +208,7 @@ func _up(cell: String, p: Vector2, t: float, h: int, k := 0.9, v := Vector2.ZERO
 	if absf(v.x) > 3.0:
 		h = (h & ~4) | (4 if v.x < 0.0 else 0)
 	return {"p": p + v, "w": float(c[2]), "t": t, "k": k, "T": T, "q": _box(p - Vector2(sz.x * 0.5, sz.y - FOOT * PX), sz), "uv": _uv(cell, T.size(), h),
-		"v": v, "pw": pw, "go": go if go > 0.0 else float(T[-1]) * k, "rim": cell[0] != "k", "glow": cell[0] != "s"}
+		"v": v, "pw": pw, "go": go if go > 0.0 else float(T[-1]) * k, "glow": cell[0] != "s"}
 
 
 static func _box(tl: Vector2, sz: Vector2) -> PackedVector2Array:
@@ -392,13 +392,11 @@ func _floor(cv, P: Dictionary, t: float, lit: Color) -> void:
 		i0 = i1
 
 
-## 炸起来的一团团：沙团和鞭子的烟没有自带描边，先把每团压暗、往上错一个纹素垫在最底下，本体再盖上去，只剩整道墙、整簇烟的外沿露出来
-func _ups(cv, ups: Array, t: float, lit: Color, edge := EDGE) -> void:
+## 炸起来的一团团：烟和沙都不描边，受光的前沿实、身子和根上透下去（用户 12-26 嫌 Boss 特效「都太实了」）
+func _ups(cv, ups: Array, t: float, lit: Color) -> void:
 	var P := PackedVector2Array()
 	var U := PackedVector2Array()
 	var C := PackedColorArray()
-	var P0 := PackedVector2Array()
-	var U0 := PackedVector2Array()
 	var hot := PackedColorArray([GLOW, GLOW, GLOW, GLOW])
 	var cold := PackedColorArray([lit, lit, lit, lit])
 	for b in ups:
@@ -413,13 +411,9 @@ func _ups(cv, ups: Array, t: float, lit: Color, edge := EDGE) -> void:
 		var q: PackedVector2Array = b.q
 		if b.v != Vector2.ZERO:
 			q = Transform2D(0.0, ((b.v as Vector2) * (1.0 - pow(1.0 - minf(1.0, age / float(b.go)), float(b.pw))) / PX).round() * PX) * q
-		if b.rim and f < 4:
-			P0.append_array(Transform2D(0.0, Vector2(0, -PX)) * q)
-			U0.append_array(b.uv[f])
 		P.append_array(q)
 		U.append_array(b.uv[f])
 		C.append_array(hot if f < 2 and b.glow else cold)
-	_quads(cv, P0, U0, PackedColorArray([lit * edge]))
 	_quads(cv, P, U, C)
 
 
@@ -491,6 +485,8 @@ const FAN_T := 0.2         # 扇形从尖炸到头多久，同 twin_warn 里那�
 const REEL_T := 0.45       # 鞭梢从头回抽到手里多久（mech_fx._draw_reel）
 
 const STEP := 13.0         # 窄道上隔多远算一处
+
+const TRACK := [28.0, 2.0, 0.12]   # 瞬身沙痕：半宽（减速的半宽是 30，沙自己还毛出去一点）、留多久（同 twin.gd _leap）、身子几秒飞到头（twin_ride.FLY）
 
 
 ## 走到 f 成是第几秒：先快后慢，T 秒到头
@@ -593,6 +589,33 @@ func plough(c: Vector2, a: float, L: float, hw: float, paw: float, t1: float, T:
 	return _row("lion", pts, "s_dab", hw, _h(int(c.x), int(c.y)) % 997, false)
 
 
+## 瞬身沙痕（twin.gd 的 e.trail，踩上去减速）：和友伴犁出来的沟一个样，只是多留一阵，最后 0.4 秒从几处碎开。
+## 还在的时候每帧报一次；不报了（换幕、倒下）就当场碎掉，见 lanes
+func track(tr: Dictionary) -> void:
+	if sheet() == null:
+		return
+	var k: float = tr.until
+	if not tracks.has(k):
+		for q in tracks.keys():
+			if float(q) < g.t:
+				tracks.erase(q)
+		var a: Vector2 = tr.a
+		var L: float = maxf(1.0, a.distance_to(tr.b))
+		var pts: Array = []
+		var x := 8.0
+		while x < L:
+			pts.append([a.lerp(tr.b, x / L), float(TRACK[2]) * x / L])
+			x += STEP
+		var sd: int = _h(int(a.x), int(a.y)) % 997
+		var r := _row("lion", pts, "s_dab", TRACK[0], sd, false)
+		r["t0"] = k - float(TRACK[1])
+		r["end"] = TRACK[1]
+		for b in r.dabs:
+			b[1] = float(TRACK[1]) - 0.4 * _soft(b[2][0], 60.0, sd)
+		tracks[k] = r
+	tracks[k]["seen"] = g.t
+
+
 ## 扇形 / 半个沙漏里头：离尖 u 成、偏左右 v 成（−1…1）在哪（尖是原点、朝右）。w = 扇形的半角，沙漏是底边的一半
 static func _in_fan(kind: String, L: float, w: float, u: float, v: float) -> Vector2:
 	return Vector2(L * u, w * u * v) if kind == "tri" else Vector2.from_angle(w * v) * L * u
@@ -688,6 +711,10 @@ func lanes(canon, now: float) -> void:
 			continue
 		if r.own and not r.has("cut") and f.get("who", "") == r.who:   # 抽到一半倒下了：后头的不再炸
 			r["cut"] = now
+		if r.has("seen") and not r.has("cut") and float(r.seen) < lanes_t:
+			r["cut"] = now
+			for b in r.dabs:
+				b[1] = minf(b[1], t + 0.12 + 0.2 * _soft(b[2][0], 60.0, 5))
 		keep.append(r)
 		if r.has("cut"):
 			var tc: float = float(r.cut) - float(r.t0)
@@ -715,6 +742,7 @@ func lanes(canon, now: float) -> void:
 			U.append_array(b[3][i])
 			C.append_array(h4 if b[4] else c4)
 	rows = keep
+	lanes_t = now
 	_quads(cv, P, U, C)
 	for r in rows:
-		_ups(cv, r.ups, now - float(r.t0), r.lit, SOOT if r.who == "khan" else EDGE)
+		_ups(cv, r.ups, now - float(r.t0), r.lit)

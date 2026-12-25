@@ -25,9 +25,13 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"flare": [320, 128, 44, 18, 2],
 	"beam": [0, 156, 22, 64, 4],
 	"bolt": [88, 156, 52, 112, 3],
-	"smoke": [244, 156, 40, 38, 6],
-	"sand": [244, 194, 40, 38, 6],
+	"smoke1": [244, 156, 40, 38, 6],
+	"sand1": [244, 194, 40, 38, 6],
 	"arms": [244, 232, 40, 74, 2],
+	"smoke2": [0, 306, 40, 38, 6],
+	"sand2": [240, 306, 40, 38, 6],
+	"smoke3": [0, 344, 40, 38, 6],
+	"sand3": [240, 344, 40, 38, 6],
 }
 
 const STAR_T := [0.04, 0.1, 0.17, 0.24, 0.3]     # 四角星五格各到几秒
@@ -63,7 +67,7 @@ var stars: Array = []      # [中心, 出生 t, 大不大]
 
 var rocks: Array = []      # [起点, 初速, 出生 t, 落地时比起点低多少, 图号]
 
-var smokes: Array = []     # [脚下, 出生 t, 翻不翻, 往外滚多远, 黑烟还是沙]
+var smokes: Array = []     # [脚下, 出生 t, 翻不翻, 往外滚多远, 哪一格（黑烟 / 沙各三种样子）, 一格多久]
 
 var veils: Array = []      # 同上，画在人马前面
 
@@ -77,7 +81,7 @@ var _band: Texture2D
 
 var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 / "lion" 金沙 → 六张
 
-var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 沙包 [位置, 大小], 全长]
+var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 全长]
 
 var ahead = null           # 登场前要先读好的动作帧条，从尾上取（null = 还没到时候）
 
@@ -169,18 +173,16 @@ func _gust_set(gold: bool) -> Array:
 
 
 ## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻。沙团边上是虚的，hw 要比判定半宽大三成上下，看得见的沙才铺得到判定边。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
-## 每条只排一次，之后整片交给画布。sz = 用哪一档沙团（0 小 / 1 中 / 2 大）；step = 沿路隔沙团的几成放下一团；gap > 0 时两边再散几个沙包，疏密不等
-func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float, gap := 0.0) -> Array:
+## 每条只排一次，之后整片交给画布。sz = 用哪一档沙团（0 小 / 1 中 / 2 大）；step = 沿路隔沙团的几成放下一团
+func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float) -> Array:
 	if beds.has(key) and beds[key][0] == tag:
 		return beds[key]
 	var T: Array = _gust_set(true).slice(sz * 2, sz * 2 + 2)
 	var ts: Vector2 = T[0].get_size() * PX
 	var lay: Array = T.map(func(t): return [PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), t])
-	var dunes: Array = []
 	var sd: int = int(tag * 1000.0)
 	var i := 0
 	var s := 0.0
-	var next := [gap * 0.3, gap * 0.7]
 	var len0 := 0.0
 	for k in pts.size() - 1:
 		var a: Vector2 = pts[k]
@@ -204,13 +206,8 @@ func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float, 
 			s += (ts * d).length() * step * (0.7 + 0.6 * float((h >> 11) % 83) / 83.0)
 			i += 1
 		s -= L
-		for j in 2:
-			while gap > 0.0 and float(next[j]) < len0 + L:
-				var h2: int = absi(hash(Vector2i(sd + 7 + j, int(next[j]))))
-				dunes.append([(a + d * (float(next[j]) - len0) + n * (hw * 0.8 + 5.0 * (float(h2 % 89) / 44.0 - 1.0)) * (1.0 if j == 0 else -1.0)).snapped(Vector2(PX, PX)), 3.5 + 4.0 * float((h2 >> 7) % 71) / 71.0])
-				next[j] = float(next[j]) + gap * (0.45 + 1.4 * float((h2 >> 13) % 79) / 79.0)
 		len0 += L
-	beds[key] = [tag, lay, dunes, len0]
+	beds[key] = [tag, lay, len0]
 	return beds[key]
 
 
@@ -234,15 +231,15 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 	var k: float = 1.0 - (float(rv.t0) - now)   # 预警 0 → 1，之后就是河
 	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al), clampf(k * 1.3, 0.0, 1.0))   # 乘在金沙上，调回场地的沙色
 	if k < 1.0:
-		if b.size() == 4:
-			b.append(_shore(rv, float(b[3])))
-		_banks(fx, w, b[4], float(rv.t0), k)
+		if b.size() == 3:
+			b.append(_shore(rv, float(b[2])))
+		_banks(fx, w, b[3], float(rv.t0), k)
 		return
 	al *= clampf((k - 1.0) / 0.25, 0.0, 1.0)
 	_bed_draw(cv, _bed("river2", float(rv.t0), rv.pts, 26.0, 1, 0.23), Color(0.95, 1.0, 1.6, 0.42 * al))
-	var L: float = maxf(120.0, float(b[3]))
-	if b.size() < 6:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
-		b.resize(5)
+	var L: float = maxf(120.0, float(b[2]))
+	if b.size() < 5:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
+		b.resize(4)
 		b.append(range(clampi(int(L / 50.0), 5, 14)).map(func(i):
 			var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0), 500 + i)))
 			var f2: float = float((h >> 8) % 89) / 89.0
@@ -252,7 +249,7 @@ func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
 	var n: Vector2 = ax.orthogonal().normalized()
 	var P := PackedVector2Array()
 	var C := PackedColorArray()
-	for q in b[5]:
+	for q in b[4]:
 		var du: float = q[1]
 		var u: float = fposmod(q[0] + (now - float(rv.t0)) * q[2], 1.0) * (1.0 + du) - du
 		var col: Color = q[4]
@@ -324,33 +321,6 @@ func _banks(fx, w, seg: Array, t0: float, k: float) -> void:
 	for q in seg:
 		if q[2] <= u:
 			w.tb_line(q[0], q[1], ci, 3.0)
-
-
-## 瞬身沙痕：扑过去犁出来的一道，两边翻起几个沙包。沙包分四档变平，换档才重排
-func trail(fx, cv, key: String, tr: Dictionary, al: float) -> void:
-	var b: Array = _bed(key, float(tr.until), [tr.a, tr.b], 38.0, 0, 0.14, 34.0)   # 踩上去减速的半宽是 30（twin.gd _tick_trail），沙团边上虚，排宽一点才铺得满
-	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al))
-	var lv: int = ceili(al * 4.0)
-	if b.size() == 4 or b[4][0] != lv:
-		var P := PackedVector2Array()
-		var C := PackedColorArray()
-		var I := PackedInt32Array()
-		for q in b[2]:
-			var s: float = float(q[1]) * float(lv) / 4.0
-			if s < 1.0:
-				continue
-			for sh in [[[-1.6, 0.0], [-0.6, -0.7], [0.7, -0.6], [1.6, 0.0]], [[-1.2, 0.0], [-0.4, -0.55], [0.5, -0.45], [1.2, 0.0]], [[-0.4, -0.55], [0.5, -0.45], [0.0, -0.2]]]:   # 形状同 mech_fx._dune：暗底、沙身、亮顶
-				var i0: int = P.size()
-				for v in sh:
-					P.append(q[0] + Vector2(v[0], v[1]) * s)
-					C.append(fx.SANDC[0 if sh.size() == 4 and sh[0][0] < -1.4 else (2 if sh.size() == 4 else 3)])
-				I.append_array([i0, i0 + 1, i0 + 2])
-				if sh.size() == 4:
-					I.append_array([i0, i0 + 2, i0 + 3])
-		b.resize(4)
-		b.append([lv, P, C, I])
-	if not b[4][3].is_empty():
-		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), b[4][3], b[4][1], b[4][2])
 
 
 ## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
@@ -531,16 +501,22 @@ func glass_fall(fx, tri: PackedVector2Array) -> void:
 	g.world.kick(Vector2.DOWN, 2, 0.08)
 
 
-## 一团烟 / 沙从 p 起，贴地往外滚 v 这么远
+## 一团烟 / 沙从 p 起，贴地往外滚 v 这么远。cell = "smoke" / "sand"（三种样子里挑一种），或者点名要哪一种（"smoke1" 大的）
 func roll(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
 	if smokes.size() < 48:
-		smokes.append([p, g.t + delay, v.x < 0.0, v, cell])
+		smokes.append(_puff(cell, p, v, delay, smokes.size()))
 
 
 ## 盖在人马前面的一团：骑兵从里头跑出来、散进去，友伴从里头拱出来（veils_draw 画，mech_fx._fin_front 最后叫）
 func veil(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
 	if veils.size() < 32:
-		veils.append([p, g.t + delay, v.x < 0.0, v, cell])
+		veils.append(_puff(cell, p, v, delay, 7 + veils.size()))
+
+
+## 三种样子、快慢各不同：几团挨着一起出来，不会一个模样、同一帧变样
+func _puff(cell: String, p: Vector2, v: Vector2, delay: float, k: int) -> Array:
+	var h: int = absi(hash(Vector2i(int(p.x) * 7 + k, int(p.y))))
+	return [p, g.t + delay, v.x < 0.0, v, cell if CELLS.has(cell) else cell + ["1", "2", "1", "2", "3"][h % 5], 0.078 + 0.006 * float((h >> 5) % 5)]
 
 
 func veils_draw(w, now: float) -> void:
@@ -552,14 +528,13 @@ func veils_draw(w, now: float) -> void:
 func _puffs(a: Array, now: float) -> Array:
 	var keep: Array = []
 	for s in a:
-		var age: float = now - float(s[1])
-		if age >= 0.54 or age < -1.0:   # 后半句：重开一局，上一局留下的
+		var u: float = (now - float(s[1])) / (6.0 * float(s[5]))
+		if u >= 1.0 or u < -2.0:   # 后半句：重开一局，上一局留下的
 			continue
 		keep.append(s)
-		if age >= 0.0:
-			var u: float = age / 0.54
+		if u >= 0.0:
 			var p: Vector2 = s[0] + s[3] * (1.0 - (1.0 - u) * (1.0 - u))   # 贴地往外滚，越滚越慢
-			_spr(s[4], int(age / 0.09), p, Vector2(16, 36), _lit(p), bool(s[2]))
+			_spr(s[4], int(u * 6.0), p, Vector2(18, 36), _lit(p), bool(s[2]))
 	return keep
 
 

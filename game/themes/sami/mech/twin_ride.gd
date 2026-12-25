@@ -23,7 +23,6 @@ const OFF_T := 0.95        # 主人倒下后跑多久散掉
 const OFF_V := 620.0       # 跑开的全速
 const OFF_UP := 0.3        # 多久跑到全速
 const STEP := {"khan": 42.0, "lion": 32.0}     # 帧条一格迈多远：按跑过的路换格，不滑步
-const PUFF := 74.0         # 每跑多远扬一团
 const SHADOW := 5.4        # 坐骑的影子有几个干员大：四条腿跨 120，本体那团影子只有 58 宽
 const WG_FR := Vector2(146, 114)      # 可汗的破风（fx/twin/khan_wedge.png，tools/sami_cavalry_gen.py 的 bow）：一格多大
 const WG_O := [Vector2(73, 137), Vector2(70, 126), Vector2(67, 109), Vector2(51, 98), Vector2(50, 102), Vector2(47, 107), Vector2(67, 93), Vector2(66, 76), Vector2(70, 62)]   # 每个朝向的原点（脚下）在格里哪儿
@@ -51,11 +50,12 @@ const GREY := Color(0.34, 0.33, 0.36)
 const PALE := Color(0.48, 0.48, 0.51)
 
 var g
-var coming := {}           # {who, foot 停在哪（脚下）, s 朝哪边跑（1 右 / −1 左）, t1 哪一刻到, n 已经扬了几团}
+var coming := {}           # {who, foot 停在哪（脚下）, s 朝哪边跑（1 右 / −1 左）, t1 哪一刻到, n 已经扬了几绺}
 var going := {}            # {who, foot, s, t0, n}
 var rush := {}             # 哈兰这一冲 {e, p 起点脚下, off 脚下离本体, a 方向, v 全速, run 不减速冲多远, br 刹多远, t0, n 留了几道影, stop 刹了没有}
 var stamps: Array = []     # 留在身后的影子 [脚下, 出生 t, 灭的 t, 帧条, 第几帧, 朝左]
 var land := {}             # 狮子这一扑 {e, t 几时落地, d 从起点到落点}
+var hoofs: Array = []      # 空鞍的坐骑跑过时蹄后起的沙 [从哪儿, 朝哪边跑（1 右 / −1 左）, 出生 t, 哪种图案]
 var kicks: Array = []      # 蹬出去、身后炸开的一蓬沙 [从哪儿, 朝哪边冲, 出生 t, 炸多远（1 = 一百来像素）]
 var walks: Array = []      # 走着时补跑的 {e, a 从哪, b 到哪（都是脚下）, t0, t 跑多久, 见 meet 的那几样, z 收尾 [从哪, 几时起]}
 var wedge: Texture2D
@@ -132,7 +132,7 @@ func ground(canon, fx, w, now: float) -> void:
 			if fly:   # 扑在半路：影子跟着身子走
 				at -= (land.d as Vector2) * clampf((float(land.t) - now) / FLY, 0.0, 1.0)
 			g.vfx.shadow(at, SHADOW if str(b.tex).ends_with("_ride") else float(b.r) * 0.1)
-	if fx.cav_tx == null and not (rush.is_empty() and kicks.is_empty()):
+	if fx.cav_tx == null and not (rush.is_empty() and kicks.is_empty() and coming.is_empty() and going.is_empty()):
 		fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
 	if not kicks.is_empty():
 		_kick(fx, now)
@@ -140,6 +140,10 @@ func ground(canon, fx, w, now: float) -> void:
 		_rush(canon, fx, now)
 	if not stamps.is_empty():
 		_stamps(w, now)
+	hoofs = hoofs.filter(func(h): return now >= float(h[2]) and now - float(h[2]) < float(fx.CAV_DUST[3]))
+	for h in hoofs:
+		var age: float = now - float(h[2])
+		fx._cav_puff(g.wcv, (h[0] as Vector2) - Vector2(80.0 * float(h[1]), 40.0) * age, Vector2(h[1], 0.0), age, h[3])
 	settle(now)
 	if not coming.is_empty():
 		var q := coming
@@ -152,14 +156,14 @@ func ground(canon, fx, w, now: float) -> void:
 		elif left < IN_T:
 			var u: float = 1.0 - left / IN_T
 			var d: float = RUN * (1.0 - pow(1.0 - u, EASE))
-			_steed(canon, w, q, d - RUN, d, IN_T - left)
+			_steed(fx, w, q, d - RUN, d, IN_T - left)
 	if not going.is_empty():
 		var t: float = now - float(going.t0)
 		if t >= OFF_T or t < 0.0:
 			going = {}
 		else:
 			var d2: float = OFF_V * (t * t / (2.0 * OFF_UP) if t < OFF_UP else t - OFF_UP * 0.5)
-			_steed(canon, w, going, d2, d2, INF, OFF_T - t)
+			_steed(fx, w, going, d2, d2, INF, OFF_T - t)
 
 
 ## 狮子落地那一刻：轻震一下，脚下的影子还给公共画法
@@ -371,17 +375,16 @@ func _stamps(w, now: float) -> void:
 
 
 ## 一匹：x = 离 foot 多远（顺着跑的方向），d = 跑过多少路（换格），age = 出来多久，rest = 还有多久散掉
-func _steed(canon, w, q: Dictionary, x: float, d: float, age: float, rest := INF) -> void:
+func _steed(fx, w, q: Dictionary, x: float, d: float, age: float, rest := INF) -> void:
 	var nm: String = strip(q.who)
 	if w._lazy_tex(nm) == null:
 		return
 	var p: Vector2 = q.foot + Vector2(x * float(q.s), 0.0)
-	while float(q.n) * PUFF <= d and q.n < 24:   # 蹄子后面一团接一团，有大有小、左右错开
+	while float(q.n) * DUST_STEP <= d and q.n < 40:   # 蹄后的沙和骑着冲时一样：一绺一绺、左右错开，留在原地往后飘（原来是一团团小圆烟排成一列）
 		var i: int = q.n
 		q.n = i + 1
-		if i % 4 == 3:
-			continue   # 隔几步空一下，不连成一条
-		_puff(canon, q, p + Vector2(-(28.0 + 9.0 * float(i % 3)) * float(q.s), [-4.0, 7.0, 2.0][i % 3]), -(20.0 + 13.0 * float(i * 2 % 3)), 0.0)
+		var h: int = absi(hash(Vector2i(i, int(q.foot.x))))
+		hoofs.append([p + Vector2(-(66.0 + float((h >> 5) % 17)) * float(q.s), (7.0 if i % 2 == 0 else -7.0) + float(h % 7) - 6.0), float(q.s), g.t, fx.cav_mix(i + 7)])
 	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 	var flat := Color.TRANSPARENT
 	if age < 0.14:       # 先是烟里的一道影子

@@ -3,7 +3,7 @@
 """双王大圈砸下来铺满整圈用的图（docs/448 §10.11，旋钮 boss/twin_canon），烘成 game/themes/sami/fx/twin/land.png。
 
 用户 12-25「Boss 的特效范围和预警范围要对的上」：征服 / 敕令的圈宽 480、决胜那两下宽 880，原来落下来只有一根 44 px 的光柱、几道细雷。
-1 纹素 = 2 世界像素，硬边不透明。造型依据和 sami_twin_props_gen.py 同一套：
+1 纹素 = 2 世界像素，硬边；烟、沙和地上那层底色按几档透下去（airy、patch），火、雷、光柱不透。造型依据和 sami_twin_props_gen.py 同一套：
   哈兰  原作征服落地 smkght_skill_end_01 的红白雷、_04 的黑石黑烟 → 每道雷脚下炸起一整团黑烟，缝里透火，崩出黑石；地面一片焦黑，中间还烧着。
   路加  原作敕令落地的高光柱（docs/393 §10.4 实机对照）、smlion_* 的沙 → 光柱砸下来，一整道沙墙从底下往外滚到圈边；地面一片被照亮的金沙。
 两样都不出尖。用户 12-26：「你特别喜欢用尖刺，这个我觉得也导致重复度过高」；原来三种都是地上顶出一丛尖的。
@@ -34,10 +34,10 @@ CELLS = {
     "k_l2": [0, 168, 60, 76, 6],
     "k_m": [0, 244, 44, 56, 12],     # 中：两个样子各六格
     "k_s": [216, 300, 30, 38, 12],   # 小
-    "r_t": [360, 92, 20, 28, 12],    # 鞭子一路抽过去翻起来的烟，小的、大的：不带描边，几团并着只由 twin_land.gd 描外沿
+    "r_t": [360, 92, 20, 28, 12],    # 鞭子一路抽过去翻起来的烟，小的、大的：矮一点、窄一点
     "r_s": [480, 648, 30, 38, 6],
     "r_s2": [480, 686, 30, 38, 6],
-    "l_b": [0, 496, 56, 44, 12],     # 沙墙里的一团沙，底下透金光：大的两个样子、小的三个样子，各六格。不带描边，整道墙的描边由 twin_land.gd 垫
+    "l_b": [0, 496, 56, 44, 12],     # 沙墙里的一团沙，底下透金光：大的两个样子、小的三个样子，各六格
     "l_c": [0, 540, 36, 32, 18],
     "l_a": [0, 648, 80, 60, 6],      # 墙上最高的那几堆：一个顶好几团，两个样子
     "l_a2": [0, 708, 80, 60, 6],
@@ -66,7 +66,6 @@ UPS = {"k_x": ["k", 66.0, [41]], "k_l": ["k", 50.0, [3]], "k_l2": ["k", 50.0, [9
        "l_b": ["l", 31.0, [33, 54]], "l_c": ["l", 21.0, [33, 2, 25]], "s_b": ["s", 31.0, [3, 54]], "s_c": ["s", 21.0, [33, 25, 37]], "s_t": ["s", 14.0, [23, 54]]}
 # 烟：受光、半受光、本色、背光、白热、橙、暗红；沙：受光、半受光、本色、背光（场上压暗时偏冷，这四色比眼睛要的再暖一点）、白、金、橙、塌平以后的两种（同地上那层沙）
 KHAN = [(132, 118, 130), (90, 77, 92), (58, 48, 60), (34, 27, 36), (255, 232, 190), (246, 104, 46), (150, 30, 20)]
-KEDGE = (17, 12, 16)
 LION = [(255, 236, 186), (246, 212, 142), (222, 177, 104), (180, 130, 68), (255, 251, 232), (255, 214, 96), (238, 152, 42), (214, 178, 114), (194, 154, 90)]
 
 
@@ -134,9 +133,55 @@ def drop_small(solid, n):
     return keep
 
 
-def smoke(w, h, H, seed, f, n, edge=True):
+BAY = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16.0
+
+
+def dither(al, step=6):
+    """透明度分成几档，档和档之间走网点：看着是化开的，像素还是硬的"""
+    h, w = al.shape
+    th = 0.5 + 0.36 * (np.tile(BAY, (h // 4 + 1, w // 4 + 1))[:h, :w] - 0.5)   # 网点只用在两档交界的地方，铺满了像纱窗
+    return np.clip(np.floor(al * step + th) / step, 0.0, 1.0)
+
+
+def inside(on, most=12):
+    """离轮廓几格，最外一圈是 1"""
+    d, cur, k = np.zeros(on.shape), on.copy(), 0
+    while cur.any() and k < most:
+        k += 1
+        d[cur] = k
+        p = np.pad(cur, 1)
+        cur = cur & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    return d
+
+
+# 软的东西要透（用户 12-26「有些新的特效是不是都太实了」：整块不透明再勾一圈黑边，烟就成了石头）。
+# 一格一格 [身子多实, 受光的前沿多实, 边上剩几成, 根上再透掉几成]；火和白热不透
+AIR_K = [(1.0, 1.0, 1.0, 0.0), (0.98, 1.0, 0.80, 0.0), (0.92, 1.0, 0.62, 0.05), (0.82, 0.95, 0.46, 0.35), (0.66, 0.84, 0.36, 0.60), (0.48, 0.66, 0.32, 0.70), (0.34, 0.48, 0.30, 0.70)]
+AIR_L = [(0.96, 1.0, 0.85, 0.0), (0.88, 1.0, 0.70, 0.15), (0.78, 1.0, 0.56, 0.35), (0.66, 0.92, 0.46, 0.50), (0.50, 0.70, 0.40, 0.45), (0.36, 0.46, 0.40, 0.30)]
+
+
+def airy(im, z, gy, H, lit, hot, soft):
+    """按档化开：lit = 受光那几色，hot = 不透的（火），soft = 从边上往里几格才到最实，gy / H = 脚在第几行、有多高"""
+    on = im[:, :, 3] > 0
+    if not on.any():
+        return im
+    body, rim, edge, root = z
+    d = np.clip((inside(on) - 1.0) / soft, 0.0, 1.0)
+    al = body * (edge + (1.0 - edge) * d)
+    is_ = lambda cs: np.any([np.all(im[:, :, :3] == c, axis=2) for c in cs], axis=0) if cs else np.zeros(on.shape, bool)
+    al = np.where(is_(lit), np.maximum(al, rim * (0.86 + 0.14 * d)), al)
+    up = np.clip((gy - np.arange(im.shape[0])[:, None]) / (0.62 * H), 0.0, 1.0)
+    al = al * (1.0 - root * (1.0 - up) ** 1.2)
+    al = np.where(is_(hot), 1.0, al)
+    im = im.copy()
+    im[:, :, 3] = np.round(np.where(on, dither(al), 0.0) * 255.0)
+    im[im[:, :, 3] == 0] = 0
+    return im
+
+
+def smoke(w, h, H, seed, f, n):
     """一整团爆烟，七格（最大的）或六格：贴地一团火 → 火里翻出黑烟 → 到顶、根上还透红 → 黑了 → 从底下蚀掉、剩顶上一两团往上飘。
-    整团往右歪（往左的由 twin_land.gd 翻面）。edge = 描不描黑边"""
+    整团往右歪（往左的由 twin_land.gd 翻面）。不描黑边，火灭了以后越来越透"""
     X, Y = G.grid(w, h)
     gy = h - FOOT
     x, y, W = X - w / 2, gy - Y, w * 0.5
@@ -220,17 +265,11 @@ def smoke(w, h, H, seed, f, n, edge=True):
     im = G.vote(m, w, h, KHAN, 0.42, edge=None, weight=[1.1, 1, 1, 1, 1.3, 1.1, 1.0])
     solid = drop_small(im[:, :, 3] > 0, max(5, int(w * 0.16)))
     im[~solid] = 0
-    if not edge:
-        return im
-    p = np.pad(solid, 1)
-    ink = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~solid
-    ink[int(gy):] &= ~solid[int(gy) - 1:-1]   # 贴地那条不描边
-    im[ink] = (*KEDGE, 255)
-    return im
+    return airy(im, AIR_K[f if n == 7 else [0, 1, 2, 3, 4, 5][f]], gy, H * grow, KHAN[:2], KHAN[4:7], max(2.0, w * 0.075))
 
 
 def sand(w, h, H, seed, f, lit):
-    """沙墙里的一团沙，六格：鼓起来 → 到顶 → 塌平，化成地上那层沙的颜色。lit = 底下透金光。不带描边（一团团描了就成了一圈石头）"""
+    """沙墙里的一团沙，六格：鼓起来 → 到顶 → 塌平，化成地上那层沙的颜色。lit = 底下透金光。不描边（一团团描了就成了一圈石头）"""
     X, Y = G.grid(w, h)
     gy = h - FOOT
     x, y, W = X - w / 2, gy - Y, w * 0.5 - 4.0
@@ -280,6 +319,7 @@ def sand(w, h, H, seed, f, lit):
     trim(m)
     im = G.vote(m, w, h, LION, 0.42, edge=None, weight=[1.1, 1, 1, 1, 1.3, 1.1, 1, 1, 1])
     im[~drop_small(im[:, :, 3] > 0, max(4, int(H * 0.25)))] = 0
+    im = airy(im, AIR_L[f], gy, H * kh, LION[:2], LION[4:7], max(2.0, H * 0.16))
     if 1 <= f <= 4:   # 泼出去的沙粒
         T = [0.0, 0.09, 0.18, 0.28, 0.40][f]
         for j in range(int(w * [0, 0.40, 0.62, 0.62, 0.36][f])):
@@ -303,13 +343,16 @@ def burst(job):
     cell, seed, f = job
     w, h, n = CELLS[cell][2:5]
     md, H, seeds = UPS[cell]
-    return smoke(w, h, H, seed, f, n // len(seeds), md == "k") if md in "kr" else sand(w, h, H, seed, f, md == "l")
+    return smoke(w, h, H, seed, f, n // len(seeds)) if md in "kr" else sand(w, h, H, seed, f, md == "l")
 
 
 def flat(w, h, sx, sy, rng):
     """横着拉长的值噪声：一道道贴着地走。w、h 按纹素，sx / sy = 一格多宽多高"""
     X, Y = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5)
     return vnoise(X * sy / sx, Y, sy, rng)
+
+
+GROUND = {"k": (0.18, 0.40), "l": (0.30, 0.55)}   # 地上那层底色：边上、当中多实。平均叠两层多，再实就是一张黑地毯
 
 
 def patch(mode, hot, var, stage, cell=""):
@@ -345,6 +388,15 @@ def patch(mode, hot, var, stage, cell=""):
             lv = np.where((np.abs(t - 0.35) < 0.05) & (v > 0.4) & (n2 > 0.55), 3, lv)
     for i, c in enumerate(cols):
         im[on & (lv == i)] = (*c, 255)
+    # 底色要看得见地面；边上更淡，叠着的地方自然深一点。不走网点：几层叠着就成了纱窗
+    k = np.clip((v - th) / 0.34, 0.0, 1.0)
+    if hot:
+        al = 0.55 + 0.45 * np.clip(k * 2.2, 0.0, 1.0) - 0.18 * (lv == 3)
+    else:
+        a0, a1 = GROUND[mode]
+        al = np.where(lv == 3, 0.8, (a0 + (a1 - a0) * k) * np.where(lv == 1, 1.12, np.where(lv == 2, 0.9, 1.0)))
+    im[:, :, 3] = np.where(on, np.round(np.round(np.clip(al, 0, 1) * 6) / 6 * 255.0), 0)
+    im[im[:, :, 3] == 0] = 0
     return im
 
 
@@ -457,7 +509,7 @@ def main():
             if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
-    assert set(np.unique(sheet[:, :, 3])) <= {0, 255}
+    assert len(np.unique(sheet[:, :, 3])) <= 7   # 透明度只有几档
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("land.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
     im = np.full((LANE_SIZE[1], LANE_SIZE[0], 4), 255, np.uint8)
