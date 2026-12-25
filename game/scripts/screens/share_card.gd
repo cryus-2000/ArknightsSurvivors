@@ -461,12 +461,21 @@ func _report(ci: CanvasItem, d: Dictionary) -> void:
 		_art(ci, ld.art, Rect2(24, 252, 250, 290), Color.WHITE if won else Color(0.52, 0.52, 0.58))
 		HH.para(ci, Rect2(16, 548, 250, 34), HH.LIGHT)
 		ci.draw_rect(Rect2(16, 582, 250, 3), acc)
-		_t(ci, Vector2(34, 553), str(ld.name), 20, HH.INK)
-		_t(ci, Vector2(34 + font.get_string_size(UI.Loc.s(str(ld.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 10, 559), "队长  Lv.%d" % int(d.get("level", 1)), 12, HH.INK2)
+		var lv := "队长  Lv.%d" % int(d.get("level", 1))
+		var nw: float = font.get_string_size(UI.Loc.s(str(ld.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		if UI.Loc.on() and nw + 10.0 + font.get_string_size(UI.Loc.s(lv), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 220.0:   # 外文名字长：等级写到名字下面（docs/276 §16.7）
+			UI.at_w(ci, font, Vector2(34, 549), str(ld.name), 16, HH.INK, 220.0)
+			UI.at_w(ci, font, Vector2(34, 567), lv, 10, HH.INK2, 220.0)
+		else:
+			_t(ci, Vector2(34, 553), str(ld.name), 20, HH.INK)
+			_t(ci, Vector2(34 + font.get_string_size(UI.Loc.s(str(ld.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 10, 559), "队长  Lv.%d" % int(d.get("level", 1)), 12, HH.INK2)
 		if not won:   # 击倒章（洋红，斜盖在立绘上）
 			ci.draw_set_transform_matrix(_xf * Transform2D(-0.12, Vector2(220, 300)))
-			ci.draw_rect(Rect2(-56, -22, 112, 44), SB.MAG, false, 3.0)
-			_t(ci, Vector2(0, -19), "撤离" if bool(d.get("quit", false)) else "击倒", 28, SB.MAG, "c", 112)
+			var sw := 112.0
+			if UI.Loc.on():   # 外文长：章按字宽放宽
+				sw = maxf(sw, font.get_string_size(UI.Loc.s("撤离" if bool(d.get("quit", false)) else "击倒"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 24.0)
+			ci.draw_rect(Rect2(-sw / 2.0, -22, sw, 44), SB.MAG, false, 3.0)
+			_t(ci, Vector2(0, -19), "撤离" if bool(d.get("quit", false)) else "击倒", 28, SB.MAG, "c", sw)
 			ci.draw_set_transform_matrix(_xf)
 	# 右侧：评级 + 数据格
 	var gk: float = [14.0, 11.0, 8.0][clampi(str(d.grade).length() - 1, 0, 2)]
@@ -494,6 +503,18 @@ func _report(ci: CanvasItem, d: Dictionary) -> void:
 	for i in n:
 		var o: Dictionary = d.ops[i]
 		var x := 96.0 + i * 82.0
+		if UI.Loc.on():   # 外文名字长：人少时每格放宽，放不下折行（最多三行，以原来那行为中线），不截断（docs/276 §16.7）
+			var cw := minf(123.0, 492.0 / n)
+			x = 96.0 + i * cw
+			var nf := UI.rows_any(font, str(o.name), 13, cw - 14.0, 2, 10)
+			if not nf.fit or nf.get("cut", false):
+				nf = UI.rows_any(font, str(o.name), 13, cw - 14.0, 3, 10)
+			var up: float = (nf.lines.size() - 1) * float(nf.lh) * 0.5
+			if o.leader:
+				ci.draw_rect(Rect2(x - 4, 600 - up, cw - 2.0, 20 + up * 2.0), Color(acc, 0.16))
+			ci.draw_rect(Rect2(x, 604, 4, 12), o.col)
+			UI.draw_rows(ci, nf.font, Vector2(x + 9, 610.0 + nf.size * 0.36 - up), nf, HH.LIGHT if o.leader else HH.LIGHT2)
+			continue
 		if o.leader:
 			ci.draw_rect(Rect2(x - 4, 600, 80, 20), Color(acc, 0.16))
 		ci.draw_rect(Rect2(x, 604, 4, 12), o.col)

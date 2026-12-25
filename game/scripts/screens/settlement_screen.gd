@@ -683,6 +683,14 @@ func _text_key(ci: CanvasItem, x: float, y: float, text: String, size := 18, col
 	var sk: Array = UI.split_key(text)
 	var lab: String = UI.Loc.s(str(sk[0]))
 	var kw: float = 0.0 if sk[1] == "" else UI.cwidth(g.font, str(sk[1]).to_upper(), 11) + 22.0
+	if UI.Loc.on() and max_w > 0.0:   # 外文：放不下先缩字、再换压缩字，写全不截（docs/276 §16.7）
+		var f := UI.word_fit(g.font, lab, _fs_of(size), max_w - kw, 14 if Cfg.phone_ui() else 12)
+		var by: float = y + size - (_fs_of(size) - f[1]) * 0.4
+		if _fa > 0.0:
+			ci.draw_string(f[0], Vector2(x + _dx, by), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], Color(color, color.a * _fa))
+			if sk[1] != "":
+				UI.keycap(ci, g.font, Vector2(x + _dx + f[2] + 10.0, by - f[1] * 0.45 - 7.0), str(sk[1]).to_upper(), Color(color, color.a * 0.75 * _fa), 11)
+		return
 	var sz := size
 	if max_w > 0.0:
 		while sz > 11 and g.font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_of(sz)).x + kw > max_w:

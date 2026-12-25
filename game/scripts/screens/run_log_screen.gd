@@ -187,13 +187,18 @@ func _ci() -> CanvasItem:
 
 func _t(pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := -1.0) -> float:
 	var fs: int = maxi(size, 13) if _ph else size
+	s = Loc.s(s)   # 先译再量：右对齐、居中、后面接着排的字都按译文宽度（docs/276 §16.7）
 	var w: float = g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if max_w > 0.0 and w > max_w and Loc.on():
+		var f := preload("res://scripts/ui.gd").word_fit(g.font, s, fs, max_w, 10)
+		_ci().draw_string(f[0], Vector2(roundf(pos.x - (f[2] * 0.5 if align == 1 else (f[2] if align == 2 else 0.0))), roundf(pos.y + f[1] * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], col)
+		return f[2]
 	if max_w > 0.0 and w > max_w:
 		while fs > 10 and g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
 			fs -= 1
 		w = g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var x := pos.x - (w * 0.5 if align == 1 else (w if align == 2 else 0.0))
-	_ci().draw_string(g.font, Vector2(roundf(x), roundf(pos.y + fs * 0.36)), Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	_ci().draw_string(g.font, Vector2(roundf(x), roundf(pos.y + fs * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	return w
 
 
@@ -290,6 +295,8 @@ func draw(vs: Vector2) -> void:
 		_p(Vector2(x1, hy), "%d-%d / %d" % [top + 1, mini(top + _vis, entries.size()), entries.size()], 1.0, HH.MUTE, 2)
 	# 底栏
 	var bw := 180.0 if not _ph else 160.0
+	if Loc.on():   # 外文按钮字长：往左放宽（底栏中间是空的）
+		bw = maxf(bw, ceilf(HH.ghost_w(ci, g.font, "返回结算", "" if (Pad.touch and not Pad.using) else ("B" if Pad.using else "ESC"), 36.0 if not _ph else 44.0)))
 	var br := Rect2(x1 - bw, vs.y - (54.0 if not _ph else 58.0), bw, 36.0 if not _ph else 44.0)
 	var hov: bool = not g.kb_nav and not Pad.using and br.has_point(mp)
 	HH.ghost_btn(ci, g.font, br, "返回结算", "" if (Pad.touch and not Pad.using) else ("B" if Pad.using else "ESC"))

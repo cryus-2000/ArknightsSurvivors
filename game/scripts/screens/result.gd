@@ -187,6 +187,8 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 	if g.settlement.active():
 		g.settlement.draw(g.hud, vs)
 		return
+	if UI.Loc.on():
+		title = UI.Loc.s(title)   # 外文：标题先译再量（缩字号、居中、两侧细线都按译文）
 	var dim := 1.0
 	if g.state == Game.S.PAUSE:
 		dim = UM.prog(0.0, UM.T1, _mt()) if UM.rm() else UM.out_cubic(_mt() / PAUSE_DIM)
@@ -280,6 +282,8 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 			UI.chip(g.hud, g.font, Vector2(r.position.x + 30, r.position.y + 30), "新结局达成", col, 12)
 	if allow_unlocks and g.diff_new and g.state == Game.S.WIN:
 		var ul: String = "解锁难度「%s」" % D.diff_name(g.preset + 1)
+		if UI.Loc.on():
+			ul = UI.Loc.s(ul)
 		var ulw: float = g.font.get_string_size(ul, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(13)).x + 20.0
 		# 结局结算下面有尾声和统计，放不下：挪到面板右上角（左上角是「新结局达成」）；普通结算按字宽居中在标题下
 		var ulp := Vector2(r.end.x - 20.0 - ulw, r.position.y + 10) if ending_panel else Vector2(r.get_center().x - ulw / 2.0, r.position.y + 118)
@@ -394,7 +398,10 @@ func draw_generic_skill_rows(b1: Rect2, y: float, rows: Array, dfs := 11, nfs :=
 			UI.ctext(g.hud, g.font, sc + Vector2(-ih, ih - 1.0), row[0], 10, col, HORIZONTAL_ALIGNMENT_CENTER, 9)
 		else:
 			UI.ring(g.hud, sc, ih + 1.0, 1.0 if on else 0.0, col, false, not on)
-			UI.text(g.hud, g.font, sc + Vector2(-12, 7), row[0], 15, col, HORIZONTAL_ALIGNMENT_CENTER, 24)
+			if UI.Loc.on():   # 外文：缩进圆圈里
+				UI.text_w(g.hud, g.font, sc + Vector2(0, 5), row[0], 15, col, 2.0 * ih - 3.0)
+			else:
+				UI.text(g.hud, g.font, sc + Vector2(-12, 7), row[0], 15, col, HORIZONTAL_ALIGNMENT_CENTER, 24)
 		UI.text_fit(g.hud, g.font, Vector2(x0, y + 16), row[1] + ("  ·排异" if row[4] else ""), nfs, UI.TEXT if on else UI.SUB, dw, 11)
 		var lines: PackedStringArray = wrapped[k]
 		var dcol: Color = col if on else Color(0.42, 0.48, 0.52)

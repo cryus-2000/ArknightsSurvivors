@@ -643,6 +643,11 @@ func _ak(delay: float, dur := ANIM_DUR) -> float:
 	return UM.out_cubic(clampf((_at - delay) / dur, 0.0, 1.0))
 
 
+## 标签后面那个值离标签左边多远：中文用原来的数 zh，外文按标签译文的宽让开（docs/276 §16.7）
+func _lab_dx(lab: String, size: int, zh: float, gap: float) -> float:
+	return maxf(zh, _hv.v2.twidth(lab, size) + gap) if UI.Loc.on() else zh
+
+
 ## 一栏的入场：画完后在栏上盖一层随时间退去的暗幕
 func _curtain(r: Rect2, k: float) -> void:
 	if k < 1.0:
@@ -670,6 +675,14 @@ func _v3_head(x: float, y: float, w: float, cn: String, en: String) -> void:
 
 
 func _v3_row(x: float, y: float, w: float, lab: String, val: String, fs := 14) -> void:
+	if UI.Loc.on():   # 外文标签长：标签和数值一起缩进这一行，不叠在一起（docs/276 §16.7）
+		var a := UI.Loc.s(lab)
+		var b := UI.Loc.s(val)
+		var pf := UI.pair_fit(g.font, a, b, UI._ks(g.hud, fs), w - 12.0, UI.fs(10))
+		_px_txt(pf[0], Vector2(x, y), a, pf[2], UI.small_ink(V3_GREY, fs))
+		g.hud.draw_string(pf[1], Vector2(x + w - pf[1].get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2]).x, y), b, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2], V3_WHITE)
+		g.hud.draw_rect(Rect2(x, y + 7, w, 1), Color(1, 1, 1, 0.07))
+		return
 	_hv.v2.txt(Vector2(x, y), lab, fs, V3_GREY)
 	var vw: float = minf(_hv.v2.twidth(val, fs), w * 0.62)
 	UI.text_fit(g.hud, g.font, Vector2(x + w - vw, y), val, fs, V3_WHITE, w * 0.62, 10)
@@ -789,7 +802,7 @@ func _v3_survival(x: float, top: float, w: float) -> void:
 		var li: Array = _hv.v2.lamp_item()
 		var lc: Color = UI.GOLD if g.lamp >= 30.0 else UI.RED
 		_hv.v2.txt(Vector2(gx, y + 42), "灯火", 13, V3_GREY)
-		_hv.v2.txt(Vector2(gx + 36, y + 42), str(li[0]).replace("灯火", ""), 13, lc)
+		_hv.v2.txt(Vector2(gx + _lab_dx("灯火", 13, 36.0, 6.0), y + 42), str(li[0]).replace("灯火", ""), 13, lc)
 		_hv.v2.big(Vector2(x + w, y + 44), "%d" % int(round(g.lamp * kv)), 18, lc, 2)
 		_v3_hair(gx, y + 52, bw, g.lamp / 100.0 * kv, lc, [0.3, 0.7])
 	y += 86
@@ -848,6 +861,40 @@ func _v3_offense(x: float, top: float, w: float, bottom: float) -> void:
 	_skill_list("skills", Rect2(x - 14, y, w + 28, bottom - y), 11, 14, true)
 
 
+## 按实际像素字号画一行带投影的字（外文排法用，字号由 UI.word_fit / pair_fit 算好）。s 传译好的；right = pos.x 是右端
+func _px_txt(font: Font, pos: Vector2, s: String, px: int, col: Color, right := false) -> void:
+	if right:
+		pos.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	g.hud.draw_string(font, pos + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, _hv.v2.SHADOW)
+	g.hud.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+## 外文的编队一人两行（桌面 / 手机共用，docs/276 §16.7）：名字让开右边的成长点（dots_x = 点的左端），LEADER 小标跟不下就不画（头一位就是队长）；
+## 第二行「职业 · 精英化」和「下一步 …」一起缩进 tx–rx，放不下时「下一步」折到第三行。返回这一人比中文多占的高
+func _squad_text_loc(o, tx: float, rx: float, dots_x: float, y1: float, y2: float, ns: int, cs: int, cap_s: float, nxt: String, nxt_col: Color) -> float:
+	var nf: Font = UI.name_font(g.font)
+	var nm: String = UI.Loc.s(o.display_name())
+	var room: float = dots_x - 8.0 - tx
+	var f := UI.word_fit(nf, nm, UI._ks(g.hud, ns), room, UI.fs(10))
+	_px_txt(f[0], Vector2(tx, y1), nm, f[1], V3_WHITE)
+	if o.is_leader and f[2] + 6.0 + UI.en_width(UI.latin(true), "LEADER", int(round(cap_s)), 1.4) <= room:
+		_hv.v2.cap(Vector2(tx + 6.0 + f[2], y1 - 1.0), "LEADER", cap_s, UI.CYAN, 1.4)
+	var a: String = UI.Loc.s("%s · %s" % [o.cls, ["精零", "精一", "精二"][clampi(o.elite, 0, 2)]])
+	var b: String = UI.Loc.s(nxt)
+	var hi: int = UI._ks(g.hud, cs)
+	var pf := UI.pair_fit(g.font, a, b, hi, rx - tx - 12.0, UI.fs(10))
+	var gap: float = rx - tx - pf[0].get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2]).x - pf[1].get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2]).x
+	if gap >= 8.0:
+		_px_txt(pf[0], Vector2(tx, y2), a, pf[2], UI.small_ink(V3_GREY, cs))
+		_px_txt(pf[1], Vector2(rx, y2), b, pf[2], nxt_col, true)
+		return 0.0
+	_px_txt(g.font, Vector2(tx, y2), a, hi, UI.small_ink(V3_GREY, cs))
+	var bf := UI.word_fit(g.font, b, hi, rx - tx, UI.fs(10))
+	var lh: float = roundf(hi * 1.25)
+	_px_txt(bf[0], Vector2(tx, y2 + lh), b, bf[1], nxt_col)
+	return lh
+
+
 func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 	_tips = []
 	_v3_head(x, top + 10, w, "编队", "SQUAD  %d / %d" % [g.squad.size(), g.squad.cap()])
@@ -861,10 +908,11 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 			g.hud.draw_texture_rect_region(hd[0], Rect2(x, y, sq, sq), hd[1])
 		g.hud.draw_rect(Rect2(x, y, sq, sq), Color(1, 1, 1, 0.2), false, 1.0)
 		var nm: String = o.display_name()
-		_hv.v2.txt(Vector2(x + 40, y + 13), nm, 14, V3_WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UI.name_font(g.font))
-		if o.is_leader:
-			_hv.v2.cap(Vector2(x + 46 + _hv.v2.twidth(nm, 14), y + 12), "LEADER", 5.5, UI.CYAN, 1.4)
-		_hv.v2.txt(Vector2(x + 40, y + 29), "%s · %s" % [o.cls, ["精零", "精一", "精二"][clampi(o.elite, 0, 2)]], 11, V3_GREY)
+		if not UI.Loc.on():
+			_hv.v2.txt(Vector2(x + 40, y + 13), nm, 14, V3_WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UI.name_font(g.font))
+			if o.is_leader:
+				_hv.v2.cap(Vector2(x + 46 + _hv.v2.twidth(nm, 14), y + 12), "LEADER", 5.5, UI.CYAN, 1.4)
+			_hv.v2.txt(Vector2(x + 40, y + 29), "%s · %s" % [o.cls, ["精零", "精一", "精二"][clampi(o.elite, 0, 2)]], 11, V3_GREY)
 		# 技能细格（docs/290，同指挥台头像下那行）：头像正下方；鼠标移上去弹出三招名字与状态
 		if _hv.v3.skills_mode() > 0:
 			var skr := Rect2(x, y + sq + 3.0, sq, 3.0)
@@ -889,7 +937,11 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 			g.hud.draw_rect(pr, Color(1, 1, 1, 0.5), false, 1.0)
 		var nn: Dictionary = o.next_node()
 		var nxt: String = ("下一步 " + str(nn.get("name", ""))) if not nn.is_empty() else "已满"
-		_hv.v2.txt(Vector2(x + w - _hv.v2.twidth(nxt, 11), y + 29), nxt, 11, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.7) if not nn.is_empty() else UI.GOLD)
+		var nc: Color = Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.7) if not nn.is_empty() else UI.GOLD
+		if UI.Loc.on():
+			y += _squad_text_loc(o, x + 40, x + w, dx0, y + 13, y + 29, 14, 11, 5.5, nxt, nc)
+		else:
+			_hv.v2.txt(Vector2(x + w - _hv.v2.twidth(nxt, 11), y + 29), nxt, 11, nc)
 		y += sq + 12.0
 	g.hud.draw_rect(Rect2(x, y, w, 1), Color(1, 1, 1, 0.1))
 	y += 12
@@ -899,7 +951,7 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 	y += tile + 34.0
 	if not g.weapons.is_empty():
 		_hv.v2.txt(Vector2(x, y), "支援", 13, V3_GREY)
-		var ax: float = x + 48
+		var ax: float = x + _lab_dx("支援", 13, 48.0, 10.0)
 		for wid in g.weapons:
 			var ws: String = "%s Lv.%d" % [D.WEAPONS[wid].name, g.weapons[wid]]
 			_hv.v2.txt(Vector2(ax, y), ws, 12, V3_WHITE)
@@ -1062,6 +1114,12 @@ func _v3_tips(vs: Vector2) -> void:
 func _v3_prog_pop(vs: Vector2, at: Rect2, o) -> void:
 	var pg: Array = o.prog_view()
 	var w := 230.0
+	if UI.Loc.on():   # 外文节点名长：弹窗按最宽的一行放宽（docs/276 §16.7）
+		w = _hv.v2.twidth("%s · 成长" % o.display_name(), 13) + 24.0 + 56.0
+		for k in pg.size():
+			var sw: float = _hv.v2.twidth("已选" if k < o.prog else ("下一步" if k == o.prog else ""), 11)
+			w = maxf(w, 40.0 + _hv.v2.twidth(str(pg[k].get("name", "")), 12) + (sw + 14.0 if sw > 0.0 else 0.0))
+		w = clampf(w, 230.0, 420.0)
 	var h: float = 40.0 + pg.size() * 20.0
 	var p := Vector2(clampf(at.end.x - w, 8.0, vs.x - w - 8.0), at.end.y + 8.0)
 	if p.y + h > vs.y - 8.0:
@@ -1210,7 +1268,7 @@ func _phone_v3_survival(b: Rect2) -> void:
 		var li: Array = _hv.v2.lamp_item()
 		var lc: Color = UI.GOLD if g.lamp >= 30.0 else UI.RED
 		_hv.v2.txt(Vector2(gx, y + 50), "灯火", 16, V3_GREY)
-		_hv.v2.txt(Vector2(gx + 44, y + 50), str(li[0]).replace("灯火", ""), 16, lc)
+		_hv.v2.txt(Vector2(gx + _lab_dx("灯火", 16, 44.0, 7.0), y + 50), str(li[0]).replace("灯火", ""), 16, lc)
 		_hv.v2.big(Vector2(x + w, y + 52), "%d" % int(round(g.lamp * kv)), 20, lc, 2)
 		_v3_hair(gx, y + 62, bw, g.lamp / 100.0 * kv, lc, [0.3, 0.7])
 	var rows0 := [
@@ -1254,10 +1312,11 @@ func _phone_v3_squad(b: Rect2) -> void:
 				_tips.append([o, x + sq / 2.0, y - 4.0])
 		var nm: String = o.display_name()
 		var tx: float = x + sq + 16.0
-		_hv.v2.txt(Vector2(tx, y + sq * 0.42), nm, 20, V3_WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UI.name_font(g.font))
-		if o.is_leader:
-			_hv.v2.cap(Vector2(tx + 8 + _hv.v2.twidth(nm, 20), y + sq * 0.42 - 2), "LEADER", 7.5, UI.CYAN, 1.4)
-		_hv.v2.txt(Vector2(tx, y + sq * 0.42 + 26), "%s · %s" % [o.cls, ["精零", "精一", "精二"][clampi(o.elite, 0, 2)]], 15, V3_GREY)
+		if not UI.Loc.on():
+			_hv.v2.txt(Vector2(tx, y + sq * 0.42), nm, 20, V3_WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UI.name_font(g.font))
+			if o.is_leader:
+				_hv.v2.cap(Vector2(tx + 8 + _hv.v2.twidth(nm, 20), y + sq * 0.42 - 2), "LEADER", 7.5, UI.CYAN, 1.4)
+			_hv.v2.txt(Vector2(tx, y + sq * 0.42 + 26), "%s · %s" % [o.cls, ["精零", "精一", "精二"][clampi(o.elite, 0, 2)]], 15, V3_GREY)
 		# 成长点与下一步靠右（整行宽度用上，左右不再一边挤一边空）
 		var pg: Array = o.prog_view()
 		var dx0: float = x + w - pg.size() * 16.0 + 4.0
@@ -1274,8 +1333,14 @@ func _phone_v3_squad(b: Rect2) -> void:
 			var rq: String = o.node_requires_text(nn)
 			var ok_rq: bool = o.node_available(nn)
 			var nt: String = ("下一步 %s" % nn.get("name", "")) + (("（需%s）" % rq) if rq != "" and not ok_rq else "")
-			var ntw: float = minf(_hv.v2.twidth(nt, 15), w * 0.45)
-			UI.text_fit(g.hud, g.font, Vector2(x + w - ntw, y + sq * 0.42 + 26), nt, 15, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.7) if ok_rq else V3_GREY, w * 0.45, 12)
+			var ntc: Color = Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.7) if ok_rq else V3_GREY
+			if UI.Loc.on():
+				_squad_text_loc(o, tx, x + w, dx0, y + sq * 0.42, y + sq * 0.42 + 26, 20, 15, 7.5, nt, ntc)
+			else:
+				var ntw: float = minf(_hv.v2.twidth(nt, 15), w * 0.45)
+				UI.text_fit(g.hud, g.font, Vector2(x + w - ntw, y + sq * 0.42 + 26), nt, 15, ntc, w * 0.45, 12)
+		elif UI.Loc.on():
+			_squad_text_loc(o, tx, x + w, dx0, y + sq * 0.42, y + sq * 0.42 + 26, 20, 15, 7.5, "已满", UI.GOLD)
 		else:
 			_hv.v2.txt(Vector2(x + w - _hv.v2.twidth("已满", 15), y + sq * 0.42 + 26), "已满", 15, UI.GOLD)
 		y += rh
@@ -1287,7 +1352,7 @@ func _phone_v3_squad(b: Rect2) -> void:
 	var yy: float = y + 16
 	if not g.weapons.is_empty():
 		_hv.v2.txt(Vector2(ax, yy), "支援", 16, V3_GREY)
-		var wx: float = ax + 50
+		var wx: float = ax + _lab_dx("支援", 16, 50.0, 10.0)
 		for wid in g.weapons:
 			var ws: String = "%s Lv.%d" % [D.WEAPONS[wid].name, g.weapons[wid]]
 			_hv.v2.txt(Vector2(wx, yy), ws, 15, V3_WHITE)

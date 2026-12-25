@@ -24,7 +24,7 @@ func buttons() -> Array:
 
 ## 结算页兑换寻访凭证的按钮位（settlement_screen._buttons 在细胞够时插到最前）：「本局获得」条右端
 func exchange_rect() -> Rect2:
-	return Rect2(1086, 607, 164, 30)
+	return Rect2(1086, 607, 164, 30) if not (Loc.on() and Cfg.phone_ui()) else Rect2(1070, 607, 180, 30)   # 外文在手机上往左放宽到说明文字的右端（docs/276 §16.7）
 
 
 func theme() -> Color:
@@ -58,8 +58,9 @@ func draw(canvas: CanvasItem) -> void:
 	var word := "COMPLETE" if won else "FAILED"
 	fa = ek(0.1, 0.25)
 	_emblem(Vector2(52, 22), acc)
-	px(Vector2(76, 15), "RHODES ISLAND", 1.5, HH.MUTE, 0, 2)
-	px(Vector2(76, 29), "OPERATION REPORT", 1.5, HH.MUTE, 0, 2)
+	var gap: float = 1.0 if UI.Loc.on() and Cfg.phone_ui() else 0.0   # 外文：手机上像素字放大一格，两行原来叠在一起，拉开（docs/276 §16.7）
+	px(Vector2(76, 15 - gap), "RHODES ISLAND", 1.5, HH.MUTE, 0, 2)
+	px(Vector2(76, 29 + gap * 3.0), "OPERATION REPORT", 1.5, HH.MUTE, 0, 2)
 	var ex := lerpf(420.0, 0.0, sp) if won else lerpf(-260.0, 0.0, ek(0.1, 0.9))
 	px_line(Vector2(36 + ex, 94), word, 13.0, acc, HH.DARK)
 	fa = 1.0
@@ -157,19 +158,30 @@ func _leader(acc: Color) -> void:
 	var np := ek(0.9, 0.3)
 	if np > 0.0:
 		fa = np
-		para(Rect2(28, 592, 290 * np, 40), HH.LIGHT)
-		rect(Rect2(28, 632, 290 * np, 3), acc)
-		txt(50, 598, str(r.name), 22, HH.INK)
-		txt(50 + tw(str(r.name), 22) + 12, 604, "队长  Lv.%d" % int(m().get("level", 1)), 13, HH.INK2)
+		var lvs: String = "队长  Lv.%d" % int(m().get("level", 1))
+		var pw := 290.0
+		var nw: float = tw(str(r.name), 22)
+		if Loc.on():   # 外文名字长：名牌往右放宽到斜板边（最多 380），名字再缩进剩下的地方（docs/276 §16.7）
+			pw = clampf(nw + tw(lvs, 13) + 12.0 + 38.0, 290.0, 380.0)
+			nw = minf(nw, pw - 38.0 - 12.0 - tw(lvs, 13))
+		para(Rect2(28, 592, pw * np, 40), HH.LIGHT)
+		rect(Rect2(28, 632, pw * np, 3), acc)
+		if Loc.on():
+			nw = txt(50, 598, str(r.name), 22, HH.INK, 0, nw + 0.5)
+		else:
+			txt(50, 598, str(r.name), 22, HH.INK)
+		txt(50 + nw + 12, 604, lvs, 13, HH.INK2)
 	if not won:
 		var q := k(1.4, 0.35)
 		if q > 0.0:
 			fa = minf(1.0, q * 2.0)
 			var sc := lerpf(1.6, 1.0, UM.out_cubic(q))
 			var c := Vector2(300, 300)
+			var sts: String = "撤离" if bool(m().get("quit", false)) else "击倒"
+			var sw: float = 62.0 if not Loc.on() else maxf(62.0, tw(sts, 32) / 2.0 + 14.0)   # 印框按译文放宽
 			xf(c, -0.12, Vector2.ONE * sc)
-			rect(Rect2(c - Vector2(62, 24), Vector2(124, 48)), MAG, false, 3.0)
-			txt(c.x, c.y - 20, "撤离" if bool(m().get("quit", false)) else "击倒", 32, MAG, 1)
+			rect(Rect2(c - Vector2(sw, 24), Vector2(sw * 2.0, 48)), MAG, false, 3.0)
+			txt(c.x, c.y - 20, sts, 32, MAG, 1)
 			reset_xf()
 	fa = 1.0
 
@@ -199,7 +211,7 @@ func _cells(acc: Color) -> void:
 		rect(Rect2(x + dx, y + dy, 3, 56), acc if i < 3 else HH.DARK3)
 		txt(x + 14 + dx, y + dy, str(c[0]), 13, HH.MUTE)
 		odo(x + 14 + dx, y + 16 + dy, float(c[1]), k(1.0 + 0.07 * i, 1.0), 28, HH.LIGHT, "", "", 2.0 + 0.07 * i)   # 逐位滚动（11-05）
-		txt(x + 14 + dx, y + 52 + dy, str(c[2]), 11, HH.MUTE, 0, 220)
+		txt(x + 14 + dx, y + 52 + dy, str(c[2]), 11, HH.MUTE, 0, 230.0 if Loc.on() else 220.0)
 	fa = 1.0
 
 
@@ -210,6 +222,12 @@ func _squad(acc: Color) -> void:
 	txt(1240, 414, "%d 名" % rows.size(), 12, HH.MUTE, 2)
 	var n := maxi(1, rows.size())
 	var h := minf(28.0, (112.0 if ex_row() else 124.0) / n)   # 「本局获得」分两行时只排到 550（4 人仍是 28 高）
+	var bx := 620.0   # 输出条左端；外文名字长：整栏一起往右让，名字写全（docs/276 §16.7）
+	if Loc.on():
+		for r in rows:
+			bx = maxf(bx, 512.0 + tw(str(r.name), mini(15, int(h * 0.6))) + 12.0)
+		bx = minf(bx, 780.0)
+	var bw := 1180.0 - bx
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var y := 438.0 + i * h
@@ -219,9 +237,9 @@ func _squad(acc: Color) -> void:
 			rect(Rect2(496, y + 1, 748 * p, h - 2), Color(acc, 0.13))
 		rect(Rect2(500, y + h * 0.5 - 5, 4, 10), r.col)
 		var fz := mini(15, int(h * 0.6))
-		txt(512, y + h * 0.5 - 10, str(r.name), fz, HH.LIGHT if r.leader else HH.LIGHT2, 0, 100)
-		rect(Rect2(620, y + h * 0.5 - 3, 560, 6), HH.DARK3)
-		rect(Rect2(620, y + h * 0.5 - 3, 560 * float(r.share) * p, 6), r.col)
+		txt(512, y + h * 0.5 - 10, str(r.name), fz, HH.LIGHT if r.leader else HH.LIGHT2, 0, 100.0 if not Loc.on() else bx - 520.0)
+		rect(Rect2(bx, y + h * 0.5 - 3, bw, 6), HH.DARK3)
+		rect(Rect2(bx, y + h * 0.5 - 3, bw * float(r.share) * p, 6), r.col)
 		var plab: String = RunStats.pct_label(r)
 		if int(r.pct) >= 1 and not plab.begins_with("<") and float(r.dmg) > 0.0:   # ≥1% 用逐位滚动（11-05 odo）；<1% / 「—」直接写终值（d4e8a1b77 说法）
 			odo(1240, y + h * 0.5 - 10, float(r.pct), k(1.5 + 0.08 * i, 0.7), mini(15, int(h * 0.6)), HH.LIGHT, "", "%", 2.2 + 0.08 * i, 2)
@@ -250,17 +268,28 @@ func _gains(acc: Color) -> void:
 	# 外语版「Gained This Run」比中文宽：两项整体右移让开（11-17 体检：英文压在「Vital Cells」上）；第二项也按第一项标签宽让开
 	var gx0: float = maxf(580.0, 486.0 + tw("本局获得", 12) + 16.0)
 	var gstep: float = maxf(120.0, tw(str(items[0][0]), 12) + 20.0)
+	var rx0 := 880.0   # 右边藏品方格的左端和间距；外文第二项标签长：方格往右挪、间距收 1–2，还不够再缩标签
+	var rstep := 50.0
+	var lw := -1.0
+	if Loc.on():
+		rx0 = clampf(gx0 + gstep + tw(str(items[1][0]), 12) + 14.0, 880.0, 918.0)
+		rstep = minf(50.0, (1256.0 - 44.0 - rx0) / 6.0)
+		lw = rx0 - 10.0 - gx0 - gstep
 	for i in items.size():
 		var q := k(2.3 + 0.08 * i, 0.4)
 		if q <= 0.0:
 			continue
 		fa = minf(1.0, q * 2.0)
 		var dy := -26.0 * (1.0 - UM.out_back(q, 1.6)) if won else -12.0 * (1.0 - UM.out_cubic(q))
-		txt(gx0 + i * gstep, y0 + 6 + dy, str(items[i][0]), 12, HH.MUTE)
+		txt(gx0 + i * gstep, y0 + 6 + dy, str(items[i][0]), 12, HH.MUTE, 0, lw if i == 1 else -1.0)
 		odo(gx0 + i * gstep, y0 + 24 + dy, float(items[i][2]), k(2.35 + 0.08 * i, 0.7), 26, items[i][3], str(items[i][1]), "", 3.05 + 0.08 * i)
 	if bool(s.g.roster_new.get("lost", false)):   # 11-08 用户：没通关不发凭证，只给生机细胞
 		fa = p0
-		txt(gx0 + gstep + 52.0, y0 + 32, "未通关不发放", 11, HH.MUTE)
+		if Loc.on():   # 外文长：折两行，以原来那行为中线
+			var nf := UI.rows_any(s.g.font, "未通关不发放", fs(11), lw - 52.0, 2, 14 if Cfg.phone_ui() else 10)
+			UI.draw_rows(ci, nf.font, Vector2(gx0 + gstep + 52.0, y0 + 43.0 - (nf.lines.size() - 1) * float(nf.lh) * 0.5), nf, Color(UI.small_ink(HH.MUTE, 11), HH.MUTE.a * fa))
+		else:
+			txt(gx0 + gstep + 52.0, y0 + 32, "未通关不发放", 11, HH.MUTE)
 	# 第二行：细胞够 1 张时问一句要不要兑换（11-08 用户），右端是兑换按钮（exchange_rect）；写明和认知塑造共用细胞
 	if ex:
 		fa = p0
@@ -278,7 +307,7 @@ func _gains(acc: Color) -> void:
 			continue
 		fa = minf(1.0, q * 2.5)
 		var dy := -30.0 * (1.0 - UM.out_back(q, 1.6)) if won else -10.0 * (1.0 - UM.out_cubic(q))
-		var r := Rect2(880 + i * 50, y0 + 7 + dy, 44, 44)
+		var r := Rect2(rx0 + i * rstep, y0 + 7 + dy, 44, 44)
 		rect(r, HH.DARK2)
 		rect(r.grow(-2), Color(1, 1, 1, 0.5), false, 1.0)
 		var tx: Texture2D = relic_tex(str(rel[i].id))
