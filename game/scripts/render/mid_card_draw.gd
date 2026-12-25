@@ -54,11 +54,11 @@ static func _hold_ring(w, g, p: Vector2, rr: float, n: int, col: Color) -> void:
 ## ---- 弹体（world._draw_ebullets_lobs_shocks 收集 b.mc 的弹后调用）
 static func bullets(w, g, list: Array) -> void:
 	for b in list:
-		w.tb_circle(b.pos + Vector2(0, 2), b.r + 1.0, Color(0, 0, 0, 0.35), 0.45, 10)
+		w.tb_circle(b.pos + Vector2(0, 2), g.shots.vis_r(b) + 1.0, Color(0, 0, 0, 0.35), 0.45, 10)
 	for b in list:
 		var p: Vector2 = _snap(b.pos + Vector2(0, -16))
 		var c: Color = b.col
-		var r: float = float(b.r)
+		var r: float = g.shots.vis_r(b)
 		var hold: float = float(b.get("hold", 0.0))
 		if hold > 0.0:
 			# 显形：点环从 2.2 倍半径收到 1 倍，体半透明

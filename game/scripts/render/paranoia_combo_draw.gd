@@ -27,7 +27,7 @@ static func draw_top(g, e: Dictionary) -> void:
 		if b.life <= 0.0 or not skin:
 			continue
 		var p2: Vector2 = b.pos + Vector2(0, -16)
-		var rr: float = float(b.r) + 6.0
+		var rr: float = (float(b.r) + 6.0) * g.shots.size_k(b)
 		var held: bool = b.has("p_go_at") and not b.has("p_stop_at")
 		if held:
 			rr += 3.0
@@ -38,7 +38,7 @@ static func draw_top(g, e: Dictionary) -> void:
 			# 不透明，盖住公共管线画的紫色圆芯
 			var fwd: Vector2 = b.vel.normalized() if b.vel.length_squared() > 1.0 else Vector2.RIGHT
 			var side: Vector2 = fwd.orthogonal()
-			var rb: float = float(b.r) + 3.0
+			var rb: float = (float(b.r) + 3.0) * g.shots.size_k(b)
 			var pts := PackedVector2Array()
 			for q in 10:
 				var a: float = PI * 0.5 + PI * q / 9.0

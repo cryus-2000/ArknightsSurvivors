@@ -119,8 +119,25 @@ func hit_r(b: Dictionary) -> float:
 	if b.get("boss", false):
 		var k: float = Bal.v("boss/bullet_hit_k", 0.0) if not _final_live().is_empty() else Bal.v("boss/bullet_hit_k_mid", 0.0)
 		if k > 0.0:
-			return (float(b.r) + Bal.v("boss/bullet_hit_pad", 3.0)) * k
+			return (float(b.r) + Bal.v("boss/bullet_hit_pad", 3.0)) * k * size_k(b)
 	return core_r(b)
+
+
+## Boss 弹整体收小（用户 12-25「boss 的弹体是不是也都太大了」，docs/448 §22）：画出来的弹体（render/boss_bullet_draw._kind）、判定、脚下的影子乘同一个倍率，
+## 所以「没碰到也中」不会出现。boss/bullet_size 是全体的，boss/bullet_size_<类型> 单独调；一整道的刃波（wv 组）是连成片的浪，不算弹，不缩
+var _szk := {}
+func size_k(b: Dictionary) -> float:
+	if not b.get("boss", false) or b.has("wv"):
+		return 1.0
+	var t: String = str(b.get("src_type", ""))
+	if not _szk.has(t):
+		_szk[t] = Bal.v("boss/bullet_size_%s" % t, Bal.v("boss/bullet_size", 1.0))
+	return _szk[t]
+
+
+## 画圆弹、影子、泡膜时用的半径：外缘（弹体半径 + 3）跟判定一起缩
+func vis_r(b: Dictionary) -> float:
+	return (float(b.r) + 3.0) * size_k(b) - 3.0
 
 
 func _final_live() -> Dictionary:
@@ -231,6 +248,7 @@ func update_ebullets(dt: float) -> void:
 	_spd_cap2 = pow(Bal.v("boss/spd_cap", 440.0), 2.0)
 	_lift = Bal.v("enemy/bullet_hit_lift", 16.0)
 	_rmin = Bal.v("boss/bullet_r_min", 6.0)
+	_szk.clear()
 	_fire_layers()
 	for b in g.ebullets:
 		if b.life <= 0.0:

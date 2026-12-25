@@ -9,7 +9,7 @@ const Foes = preload("res://scripts/run/contract_foes.gd")
 const DIR := "res://art/fx/bul"
 const W := 512
 ## 实战里量到、单看出场预排推不出来的大小（tests/bullet_size_test 会报缺了谁）：类型 → [[弹形, 半径], …]
-const USE := {"knight_boss": [["splint", 9.0], ["splint", 4.0], ["lump", 14.0]], "blade": [["qi", 11.0]], "wanderer": [["qi", 11.0]], "immortal": [["crescent", 8.25], ["crescent", 6.75]], "cresson": [["petal", 7.0]], "khan": [["cinder", 7.0]], "lion": [["dial", 7.3]], "lead": [["thorn", 8.0]], "vine": [["twig", 10.0]], "vine2": [["twig", 10.0]], "izumik": [["pearl", 8.0], ["roe", 8.0], ["roe", 9.0], ["roe", 13.0], ["barb", 9.0], ["barb", 13.0], ["barb", 15.0]]}
+const USE := {"khan": [["cinder", 7.0]], "lion": [["dial", 7.3]], "immortal": [["crescent", 6.5], ["crescent", 5.5]], "izumik": [["roe", 6.0], ["barb", 8.0], ["roe", 5.0], ["pearl", 5.0]], "knight_boss": [["lump", 10.0]], "shaman": [["splint", 7.0]], "shaman2": [["splint", 7.0]], "lead": [["thorn", 6.0]], "vine": [["twig", 8.0]], "vine2": [["twig", 8.0]]}
 var g
 var write := false
 var failures := 0

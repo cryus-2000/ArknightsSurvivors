@@ -263,19 +263,35 @@ func _mob_mine(b: Dictionary) -> bool:
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
 	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72, "pearl": 1.0, "roe": 1.0, "barb": 0.64}
 const HEAVY_R := 12.0
+const _MIN_R := {"diamond": 4.5, "thorn": 5.5, "icicle": 4.5, "splint": 5.0, "needle": 5.0, "barb": 5.5, "twig": 7.0, "star": 4.0, "scale": 4.0, "petal": 4.0, "star4": 5.0, "slug": 4.0}   # 再小就看不出是什么了（美术像素；没列的 3.5）
+## 跟判定同一个倍率收小（shot_pool.size_k，docs/448 §22）
+static func _sized(kr: Array, k: float) -> Array:
+	return kr if k >= 1.0 else [kr[0], maxf(minf(float(kr[1]), float(_MIN_R.get(kr[0], 3.5))), roundf(float(kr[1]) * k * 2.0) * 0.5)]
+
+
+## 一圈一样大的小圆弹像一串珠子：三颗里有一颗画大一号（只大画面，判定不变；看编号，出生就定）
+const _MIXED := {"bubble": true, "roe": true, "pearl": true, "snow": true, "lump": true, "bead": true}
 func _kind(t: String, b: Dictionary) -> Array:
-	var kr: Array = _kind_base(t, b)
+	var kr: Array = _kind_fit(t, b)
+	if float(kr[1]) <= 4.0 and _MIXED.has(kr[0]) and b.get("boss", false) and absi(hash(int(b.get("_bid", 1)) * 11 + 5)) % 3 == 0:
+		return [kr[0], float(kr[1]) + 1.0]
+	return kr
+
+
+func _kind_fit(t: String, b: Dictionary) -> Array:
+	var sk: float = g.shots.size_k(b)
+	var kr: Array = _sized(_kind_base(t, b), sk)
 	if not _true_r or not _COVER.has(kr[0]):
 		return kr
 	var hit: float = g.shots.hit_r(b)
 	if t == "izumik" and not b.has("izu_rk"):
-		hit += float(b.r) * (Bal.v("boss/izumik_r_k", 1.0) - 1.0)   # 他的弹出膛后第一步才乘 izumik_r_k（bosses/izumik.gd _bullet_step），这里先按乘过的算：弹形只挑一次
+		hit += float(b.r) * (Bal.v("boss/izumik_r_k", 1.0) - 1.0) * sk   # 他的弹出膛后第一步才乘 izumik_r_k（bosses/izumik.gd _bullet_step），这里先按乘过的算：弹形只挑一次
 	var k: float = _COVER[kr[0]]
-	var need: float = ceilf((hit - 3.0) * 0.5 - 0.01)
+	var need: float = ceilf((hit - 3.0) * 0.5 - (0.01 if sk >= 1.0 else 0.06))   # 收小以后判定不再是整数，差 0.1 像素不值得抬一档
 	if floorf(float(kr[1]) * k + 0.01) >= need:
 		return kr
-	if need >= 10.0 and kr[0] != "drop":
-		need = maxf(need, HEAVY_R)
+	if need >= 10.0 * sk and kr[0] != "drop" and (sk >= 1.0 or k >= 0.9):
+		need = maxf(need, roundf(HEAVY_R * sk))
 	return [kr[0], ceilf(need / k - 0.01)]
 
 
@@ -1262,16 +1278,20 @@ func warm(t: String) -> void:
 func needs(t: String, more := []) -> Array:
 	var sizes := []
 	for r in (_TRUE_WARM.get(t, [6.0, 7.0, 11.0, 13.0]) if _true_r else [6.0, 7.0, 11.0, 13.0]):
-		sizes.append(_kind(t, {"r": r, "boss": true}))
+		sizes.append(_kind(t, {"r": r, "boss": true, "src_type": t}))
 		if t == "izumik":   # 三幕三种弹形
 			for kd in IZU:
-				sizes.append(_kind(t, {"r": r, "boss": true, "kind": kd}))
+				sizes.append(_kind(t, {"r": r, "boss": true, "src_type": t, "kind": kd}))
 	if t == "immortal":
-		sizes = [_kind(t, {"r": 12.0})]
+		sizes = [_kind(t, {"r": 12.0, "boss": true, "src_type": t})]
 	if t == _mob_t:
 		sizes = _mob_sizes()
-	sizes.append_array(_extra.get(t, []))
+	for q in _extra.get(t, []):
+		sizes.append(_sized(q, g.shots.size_k({"boss": not t.begins_with("mob"), "src_type": t})))
 	sizes.append_array(more)
+	for s in sizes.duplicate():
+		if _MIXED.has(s[0]) and float(s[1]) <= 4.0 and not t.begins_with("mob"):
+			sizes.append([s[0], float(s[1]) + 1.0])
 	for s in sizes.duplicate():   # 没了的时候：碎开的小块、溅开 / 破掉的帧
 		if _BREAK.has(s[0]):
 			for r in _bits(s[1]):
@@ -1360,7 +1380,7 @@ func draw(w, pre = null) -> void:
 		for b in by_t[t]:
 			if held and float(b.get("hold", 0.0)) > 0.0:
 				continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
-			_blit(_tex_of(t), b.pos, _foot(t, float(b.r)))
+			_blit(_tex_of(t), b.pos, _foot(t, g.shots.vis_r(b)))
 	_mod = keep_mod
 	# ② 弹体
 	for t in by_t:
@@ -1469,7 +1489,7 @@ func _prep(t: String, b: Dictionary, kr) -> Array:
 
 
 ## 脚下那一格只备几种大小（世界像素，取不小于判定半径的最近一档）
-const FOOT := [5.0, 6.0, 7.0, 9.0, 12.0, 16.0, 22.0]
+const FOOT := [4.0, 5.0, 6.0, 7.0, 9.0, 12.0, 16.0, 22.0]
 func _foot(t: String, r: float) -> Rect2:
 	var q: float = FOOT[-1]
 	for f in FOOT:
@@ -1679,9 +1699,9 @@ func _step_parts(list: Array) -> void:
 		var vel: Vector2 = b.get("vel", Vector2.ZERO)
 		var sp := vel.length()
 		var u: Vector2 = vel / sp if sp > 1.0 else Vector2.ZERO
-		var r: float = float(b.r)
+		var r: float = g.shots.vis_r(b)
 		var fk := dt / 0.05   # 发射率按 20 帧 / 秒标定
-		var rate: float = (0.6 if r <= 6.0 else (1.2 if r < 10.0 else 2.0)) * fk * (0.5 if _mobile else 1.0)
+		var rate: float = (0.6 if float(b.r) <= 6.0 else (1.2 if float(b.r) < 10.0 else 2.0)) * fk * (0.5 if _mobile else 1.0)
 		var n := int(rate) + (1 if rng.randf() < rate - int(rate) else 0)
 		# 拖尾小点从弹尾边缘出（重弹走得慢，从弹心附近出的话一路盖在弹体上，看着像一根钟表指针）
 		var back: float = maxf(r * 0.6, tail_of(b))
@@ -1689,7 +1709,7 @@ func _step_parts(list: Array) -> void:
 			var j := rng.randfn(0.0, r * 0.35)
 			_emit(t, b.pos - u * back + u.orthogonal() * j, 16.0, -vel * 0.12 + Vector2(rng.randfn(0, 14), rng.randfn(0, 14)), rng.randfn(0, 6), rng.randf_range(0.18, 0.45), 0)
 		var am: Array = AMB[t]
-		if rng.randf() < float(am[1]) * fk * (1.6 if r >= 10.0 else 1.0) * (0.5 if _mobile else 1.0):
+		if rng.randf() < float(am[1]) * fk * (1.6 if float(b.r) >= 10.0 else 1.0) * (0.5 if _mobile else 1.0):
 			var L := rng.randf_range(am[2], am[3])
 			var kd: int = KINDS.find(am[0])
 			var jp := Vector2(rng.randfn(0, r * 0.5), rng.randfn(0, r * 0.5))
@@ -2041,7 +2061,7 @@ func _draw_flashes(w, vr: Rect2) -> void:
 		var kk := fr / 4.0
 		match str(fl[1]):
 			"fire":
-				var L := int(9.0 * (1.0 - kk) + 2.0)
+				var L := int(5.0 * (1.0 - kk) + 2.0)   # 12-25 跟弹体一起收：原来的十字比弹还大
 				if fr < 4:
 					for i in range(-L, L + 1):
 						var tone: Color = ramp[0] if absi(i) < L * 0.35 else (ramp[1] if absi(i) < L * 0.7 else ramp[3])
@@ -2050,7 +2070,7 @@ func _draw_flashes(w, vr: Rect2) -> void:
 						_px(w, c0 + Vector2(0, i * PX), tone)
 				for j in 6:
 					var a := j * TAU / 6.0 + 0.3
-					_px(w, c0 + Vector2(cos(a), sin(a)) * (3.0 + fr * 2.6) * PX, ramp[1] if fr < 2 else ramp[3])
+					_px(w, c0 + Vector2(cos(a), sin(a)) * (2.4 + fr * 2.0) * PX, ramp[1] if fr < 2 else ramp[3])
 			"cancel":
 				if fr == 0:
 					for yy in range(-3, 4):

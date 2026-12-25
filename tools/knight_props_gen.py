@@ -7,7 +7,7 @@
 冻住的海浪、他手里那支银枪、碎冰碎霜、罗辛南特的蓝紫鱼尾。
   浪 wave     立着的冻浪：海水掀起来、卷过头那一刻冻住，浪舌下面挂着冰柱。五种大小差一倍多
   浪头 crest  往前推的一道冻浪：上沿 = 前沿（白沫），下面是一道道往后拉的水纹，四格往前翻；判定中线在第 CREST_MID 行
-  浪石 stone  冻浪碎石：碎石立在里头，浪裹着它冻住；整的、裂的、只剩根
+  冰柱 stone  几根粗的多棱冰柱并着从地里顶出来，脚下的地被掀翻；整的、裂的、只剩断根（12-25 用户「不太像柱子」，从裹着碎石的冻浪改过来）
   冰棱 spike  斜刺出来的冰棱，三种
   枪 lance    他手里那支枪（取自原作贴图 F_Weapon），平放，枪尖在右；第二格裹着一层霜
   碎冰 chip   六种
@@ -42,7 +42,7 @@ FOG = [(214, 228, 234), (174, 196, 206), (128, 154, 168), (88, 112, 128)]   # �
 CELLS = {
     "crest": [0, 0, 160, 32, 4],
     "wave": [0, 32, 52, 56, 5],
-    "stone": [260, 32, 40, 58, 3],
+    "stone": [0, 192, 40, 58, 6],
     "spike": [380, 32, 28, 46, 3],
     "lance": [464, 34, 88, 14, 2],
     "chip": [464, 50, 12, 11, 6],
@@ -53,7 +53,7 @@ CELLS = {
     "flame": [432, 146, 34, 44, 6],
     "mist": [0, 146, 72, 46, 6],
 }
-SIZE = (640, 192)
+SIZE = (640, 252)
 CREST_MID = 9   # 浪头那格里判定中线在第几行（从上往下，按纹素）
 
 
@@ -233,37 +233,77 @@ def seam(X, Y, m, pts, wide, col, lim):
         m[(u > -0.4) & (u < L + 0.4) & (v < wide) & lim] = col
 
 
+def prism(X, Y, m, cx, by, w, H, lean, sd, chop=1.0):
+    """一根多棱的冰柱：左面受光、正面透着里头的裂、右面深；顶上是一刀劈斜的断口。chop = 断口有多斜"""
+    n = np.random.default_rng(sd)
+    t = np.clip((by - Y) / H, 0, 1.2)
+    hw = w / 2 * (1.06 - 0.12 * t)
+    u = (X - cx - lean * t) / hw
+    e0, e1 = -0.42, 0.36      # 两条竖棱在哪
+    front = np.interp(u, [-1, e0, e1, 1], [H - 5 * chop, H - 11 * chop, H - 8 * chop, H - 1.5 * chop])
+    back = np.interp(u, [-1, -0.3, 0.55, 1], [H - 5 * chop, H + 1.5 * chop, H + 3 * chop, H - 1.5 * chop])
+    y = by - Y
+    on = (np.abs(u) < 1) & (y > -1) & (y < back)
+    top = on & (y >= front)
+    wall = on & ~top
+    m[wall & (u < e0)] = 3
+    m[wall & (u >= e0) & (u < e1)] = 4
+    m[wall & (u >= e1)] = 6
+    # 面里头：顺着柱子走的长裂和断断续续的亮条，长短粗细都不一样
+    for k in range(int(w * 0.8)):
+        c = n.uniform(-0.92, 0.94)
+        y0 = n.uniform(0.02, 0.72) * H
+        y1 = y0 + n.uniform(0.1, 0.42) * H
+        wd = n.uniform(0.35, 0.95) / hw
+        s_ = wall & (np.abs(u - c - 0.05 * np.sin(y * 0.3 + k)) < wd) & (y > y0) & (y < y1)
+        m[s_] = np.where(u[s_] < e0, 2, np.where(u[s_] < e1, 5 if k % 3 else 3, 5 if k % 2 else 7))
+    # 横着的断面：一两道斜的亮口，像掰过又冻上
+    for k in range(2 if H > 30 else 1):
+        q = H * n.uniform(0.25, 0.68)
+        s_ = wall & (np.abs(y - q - u * n.uniform(-4, 4)) < 0.55) & (u > n.uniform(-0.9, -0.3)) & (u < n.uniform(0.1, 0.8))
+        m[s_] = np.where(u[s_] < e1, 2, 4)
+    m[wall & (np.abs(u - e0) < 0.55 / hw)] = 2      # 竖棱：左边那条亮，右边那条暗
+    m[wall & (np.abs(u - e1) < 0.45 / hw)] = 5
+    m[wall & (u < -1 + 1.0 / hw)] = 1
+    m[wall & (y > front - 1.1)] = 1                 # 断口的边
+    m[top] = np.where(y[top] > (front + back)[top] / 2 + 0.6, 2, 1)
+
+
 def stone(i):
-    """冻浪碎石：一根棱角分明的碎石斜立着，浪从左后掀上来、在顶上卷过去冻住，把它裹了大半。i = 0 整的，1 裂了，2 只剩根"""
+    """冰柱：几根粗的多棱冰柱并着从地里顶出来，中间那根最粗最高，脚下的地被掀翻成石板。i = 0 整的，1 裂了，2 只剩断根；3–5 = 另一种排法（不靠镜像换样子：镜像会把受光面翻过来）"""
+    b, i = i >= 3, i % 3
     w, h = CELLS["stone"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
-    cx, by = w / 2, h - 5.5
+    cx, by = w / 2, h - 6.0
+    rng = np.random.default_rng(71)
+    if i < 2 and b:
+        prism(X, Y, m, cx - 9.0, by - 1.5, 10.0, 35, -2.6, 25, 0.6)
+        prism(X, Y, m, cx + 10.0, by - 1.0, 8.0, 21, 3.4, 26, 0.55)
+        prism(X, Y, m, cx + 1.0, by, 17.0, 44, -0.6, 23)
+        prism(X, Y, m, cx - 6.5, by + 1.2, 7.5, 13, -1.4, 28, 0.5)
+    elif i < 2:
+        prism(X, Y, m, cx + 9.5, by - 1.5, 9.5, 31, 3.0, 5, 0.6)
+        prism(X, Y, m, cx - 9.0, by - 1.0, 8.5, 25, -3.2, 6, 0.55)
+        prism(X, Y, m, cx - 0.5, by, 17.5, 47, 0.8, 3)
+        prism(X, Y, m, cx + 7.5, by + 1.2, 7.5, 15, 1.6, 8, 0.5)
     if i < 2:
-        P = lambda *q: [(cx + x, by - y) for x, y in q]
-        for pts, c in ((P((-9, 0), (-8, 19), (-3, 37), (3, 41), (8, 33), (12, 14), (14, 0)), 15), (P((-9, 0), (-8, 19), (-3, 37), (0, 27), (-2, 12), (1, 0)), 14),
-                       (P((-3, 37), (3, 41), (8, 33), (3, 29), (0, 27)), 13), (P((3, 29), (8, 33), (11, 14), (5, 16)), 16), (P((-2, 12), (0, 27), (3, 29), (5, 16)), 14)):
-            m[poly(X, Y, pts)] = c
-        body = m > 0
-        seam(X, Y, m, P((-2, 12), (0, 27), (3, 29)), 0.6, 13, body)
-        q = dict(H=43, B=8.0, T=20, D=13)
-        one_wave(X, Y, m, cx - 9, by, q, 1.0, 3.4)
-        q = dict(H=19, B=5.5, T=10, D=6)
-        one_wave(X, Y, m, cx + 7, by + 1, q, 1.0, 1.2)
         if i == 1:
             on = m > 0
-            for pts in (P((-12, 40), (-7, 33), (-9, 25), (-1, 19), (-4, 9), (2, 3)), P((-1, 19), (5, 22), (9, 17)), P((-9, 25), (-14, 20))):
-                seam(X, Y, m, [(x + 0.9, y + 0.7) for x, y in pts], 0.6, 1, on)
-                seam(X, Y, m, pts, 0.75, 7, on)
+            P = lambda *q: [(cx + (-x if b else x), by - y) for x, y in q]
+            for pts in (P((-9, 38), (-4, 33), (-6, 25), (2, 19), (-1, 10), (3, 2)), P((2, 19), (8, 23), (12, 18)), P((-6, 25), (-11, 21), (-13, 13)), P((-4, 33), (3, 36), (7, 32))):
+                seam(X, Y, m, [(x + 1.0, y + 0.7) for x, y in pts], 0.6, 1, on)
+                seam(X, Y, m, pts, 0.8, 7, on)
     else:
-        rng = np.random.default_rng(44)
-        for x0, y0, rx, ry in ((-4, 5, 11, 7), (8, 4, 7, 5), (1, 2, 5, 3)):
-            c = plate(X, Y, cx + x0, by - y0, rng, 5, rx, ry)
-            f = (X - cx - x0) / rx * 0.75 + (Y - by + y0) / ry
-            m[c] = np.where(f[c] < -0.5, 13, np.where(f[c] < 0.12, 14, np.where(f[c] < 0.62, 15, 16)))
-        q = dict(H=15, B=5.0, T=8, D=5)
-        one_wave(X, Y, m, cx - 10, by, q, 1.0, 0.7)
-    foam_base(m, X, Y, cx, by, 15, 320 + i)
+        s = -1 if b else 1
+        prism(X, Y, m, cx + 9.0 * s, by - 1.5, 9.0, 11, 1.2 * s, 15, 0.7)
+        prism(X, Y, m, cx - 8.5 * s, by - 1.0, 8.5, 8, -1.2 * s, 16, 0.6)
+        prism(X, Y, m, cx - 0.5, by, 17.0, 15, 0.4, 13, 0.9)
+    # 脚下：被顶翻的地面，一块块朝外翘着，大小不一；缝里冻着霜
+    for x0, y0, rx, ry in ((-15, 1.5, 4.6, 3.0), (-8, -0.6, 5.6, 3.0), (15, 1.2, 4.2, 3.4), (1.5, -1.6, 6.2, 2.3), (9.5, -0.8, 4.4, 2.5), (-12.5, -2.0, 2.8, 1.7), (17, -1.6, 2.2, 1.5)):
+        c = plate(X, Y, cx + x0, by - y0, rng, 5, rx, ry)
+        f = (X - cx - x0) / rx * 0.55 + (Y - by + y0) / ry
+        m[c] = np.where(f[c] < -0.55, 1, np.where(f[c] < -0.2, 13, np.where(f[c] < 0.3, 14, np.where(f[c] < 0.72, 15, 16))))
     return vote(m, w, h, PAL, 0.42, edge=INK)
 
 

@@ -53,7 +53,7 @@ static func learn_marks(g, e: Dictionary) -> void:
 		if t < 0.9 or t > 1.4:
 			continue
 		var k: float = (t - 0.9) / 0.5
-		var rad: float = lerpf(22.0, float(b.r) + 3.0, k)
+		var rad: float = lerpf(22.0, g.shots.vis_r(b) + 3.0, k)
 		for q in 6:
 			var a: float = TAU * q / 6.0 + k * 1.5
 			_dot(r, b.pos + Vector2(cos(a), sin(a)) * rad, Color(0.7, 0.85, 1.0, 0.85))

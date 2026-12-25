@@ -13,7 +13,7 @@ const PATH := "res://themes/deep_sea/fx/knight/canon.png"
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"crest": [0, 0, 160, 32, 4],
 	"wave": [0, 32, 52, 56, 5],
-	"stone": [260, 32, 40, 58, 3],
+	"stone": [0, 192, 40, 58, 6],
 	"spike": [380, 32, 28, 46, 3],
 	"lance": [464, 34, 88, 14, 2],
 	"chip": [464, 50, 12, 11, 6],
@@ -1167,7 +1167,7 @@ func _lances(w, now: float) -> void:
 	flights = keep
 
 
-## ==== 冻浪碎石（冰柱）====
+## ==== 冰柱 ====
 ## 他要撞上哪一块（和 knight_boss 撞柱同一套距离）：那块先发抖、裂开，脚下一圈金边 = 引他撞上去对你有利
 func _aimed(e: Dictionary) -> Vector2:
 	for t in g.warns:
@@ -1212,14 +1212,14 @@ func _stones(w, e: Dictionary, now: float) -> void:
 			rim(w, disc(p, 34.0 + 3.0 * sin(now * 10.0), 5), 0.0, GOLD, GOLD, true, 4.0)
 			w.tb_flush()
 			p.x += PX if int(now * 30.0) % 2 == 0 else 0.0
-		stand("stone", 1 if am else 0, p, FOOT.stone, lit(p), absi(key.x) % 2 == 0, roundf(55.0 * (1.0 - ease_out(u / 0.14))))
+		stand("stone", (1 if am else 0) + absi(key.x) % 2 * 3, p, FOOT.stone, lit(p), false, roundf(55.0 * (1.0 - ease_out(u / 0.26))))
 	for key in stones.keys():
 		if not here.has(key):   # 被撞碎 / 重生时一起裂开
 			var p: Vector2 = stones[key][0]
 			stones.erase(key)
 			_crash(p, 60.0, now)
 			_throw(p, 7, Vector2.ZERO, 260.0, 340.0, "chip")
-			crests.append({"c": "stone", "i": 2, "p": p + Vector2(0, 10), "f": absi(key.x) % 2 == 0, "t0": now - 1.0, "stay": 1.9, "sd": absi(key.x), "h": null, "big": 1})
+			crests.append({"c": "stone", "i": 2 + absi(key.x) % 2 * 3, "p": p + Vector2(0, 10), "f": false, "t0": now - 1.0, "stay": 1.9, "sd": absi(key.x), "h": null, "big": 1})
 
 
 ## ==== 冷 ====
