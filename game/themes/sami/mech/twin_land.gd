@@ -15,7 +15,7 @@ const FD = preload("res://scripts/render/frame_dst.gd")
 
 const PX := 2.0
 
-const SIZE := Vector2(672, 648)
+const SIZE := Vector2(672, 888)
 
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"k_x": [0, 0, 96, 92, 7],
@@ -23,11 +23,17 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"k_l2": [0, 168, 60, 76, 6],
 	"k_m": [0, 244, 44, 56, 12],
 	"k_s": [216, 300, 30, 38, 12],
-	"k_t": [360, 92, 20, 28, 12],
+	"r_t": [360, 92, 20, 28, 12],
+	"r_s": [480, 648, 30, 38, 6],
+	"r_s2": [480, 686, 30, 38, 6],
 	"l_b": [0, 496, 56, 44, 12],
 	"l_c": [0, 540, 36, 32, 18],
+	"l_a": [0, 648, 80, 60, 6],
+	"l_a2": [0, 708, 80, 60, 6],
 	"s_b": [0, 572, 56, 44, 12],
 	"s_c": [0, 616, 36, 32, 18],
+	"s_a": [0, 768, 80, 60, 6],
+	"s_a2": [0, 828, 80, 60, 6],
 	"s_t": [360, 120, 24, 22, 12],
 	"k_pit": [0, 412, 44, 30, 12],
 	"l_pit": [0, 442, 44, 30, 12],
@@ -66,6 +72,8 @@ const GLOW := Color(1.3, 1.3, 1.3)                        # 自己发亮的：�
 const HOTK := Color(1.12, 1.08, 1.04)                     # 地上烧着的：面积大，提一点就够，再亮就是一地白
 
 const EDGE := Color(0.46, 0.35, 0.24)                     # 沙墙的描边：垫在底下的那份压到多暗
+
+const SOOT := Color(0.3, 0.24, 0.27)                      # 鞭子翻起来的烟，同上
 
 const READY := [["khan", 240.0], ["lion", 240.0], ["khan", 440.0], ["lion", 440.0]]   # 征服 / 敕令（twin.gd ULT_R）、决胜那两下
 
@@ -200,7 +208,7 @@ func _up(cell: String, p: Vector2, t: float, h: int, k := 0.9, v := Vector2.ZERO
 	if absf(v.x) > 3.0:
 		h = (h & ~4) | (4 if v.x < 0.0 else 0)
 	return {"p": p + v, "w": float(c[2]), "t": t, "k": k, "T": T, "q": _box(p - Vector2(sz.x * 0.5, sz.y - FOOT * PX), sz), "uv": _uv(cell, T.size(), h),
-		"v": v, "pw": pw, "go": go if go > 0.0 else float(T[-1]) * k, "sand": cell[0] != "k", "glow": cell[0] != "s"}
+		"v": v, "pw": pw, "go": go if go > 0.0 else float(T[-1]) * k, "rim": cell[0] != "k", "glow": cell[0] != "s"}
 
 
 static func _box(tl: Vector2, sz: Vector2) -> PackedVector2Array:
@@ -293,21 +301,31 @@ func _blasts(r: float, sky: Array, sd: int) -> Array:
 	return ups
 
 
-## 路加：光柱砸下来，一整道沙墙从底下炸开、滚到圈边才塌。一团挤着一团，大小、快慢、停在哪都差一点；描边只描整道墙的外沿（_ups）
+## 路加：光柱砸下来，一整道沙墙从底下炸开、滚到圈边才塌。高低按一段一段来，高的地方一大堆顶好几团，低的地方才用小的；
+## 原来大小两种随便间着，隔得又一样远，看着是码了一圈沙袋。描边只描整道墙的外沿（_ups）
 func _wall(r: float, sd: int) -> Array:
 	var gy: float = g.combat.GROUND_Y
 	var big: bool = r > 300.0
 	var ups: Array = []
-	var n: int = roundi(TAU * r * sqrt((1.0 + gy * gy) * 0.5) / (38.0 if big else 32.0))
-	for i in n:
+	var per: float = TAU * r * sqrt((1.0 + gy * gy) * 0.5)
+	var s := 0.0
+	var i := 0
+	while s < per - 14.0:
 		var h: int = _h(sd + 5, i)
-		var a: float = TAU * (float(i) + 0.55 * (float(h % 97) / 96.0 - 0.5)) / float(n)
-		var cell: String = "l_b" if ((h >> 5) % 3 > 0) == big else "l_c"
-		var q: float = 1.0 - 0.16 * pow(float((h >> 9) % 17) / 16.0, 2.0)
-		var to := Vector2(cos(a) * (r - float(CELLS[cell][2]) * 0.72), sin(a) * (r * gy - 6.0)) * q
+		i += 1
+		var d := Vector2.from_angle(TAU * s / per)
+		var z: float = _soft(d * r, 150.0 if big else 120.0, sd + 1)
+		var k: int = 0 if z > 0.58 else (1 if z > 0.3 else 2)   # 大、中、小
+		if not big:
+			k = mini(k + 1, 2)
+		var cell: String = [["l_a", "l_a2"][(h >> 7) & 1], "l_b", "l_c"][k]
+		var w: float = float(CELLS[cell][2])
+		var to: Vector2 = Vector2(d.x * (r - w * 0.72), d.y * (r * gy - 6.0)) * (1.0 - float([0.05, 0.14, 0.14][k]) * pow(float((h >> 9) % 17) / 16.0, 2.0))
 		if to.y < 0.0:   # 圈后半边：沙团有高度，脚往里收一点
-			to.y += 8.0
-		ups.append(_up(cell, to * 0.16, 0.005 * float((h >> 13) % 5), h, 0.88 + 0.06 * float((h >> 11) % 5), to * 0.84, 5.0))
+			to.y += 14.0 if k == 0 else 8.0
+		ups.append(_up(cell, to * 0.16, 0.005 * float((h >> 13) % 5), h, [1.05, 0.94, 0.84][k] + 0.03 * float((h >> 11) % 5), to * 0.84, 5.0))
+		var v: float = absf(d.x) * gy / Vector2(d.y, d.x * gy).length()   # 墙在这儿有几成是竖着走的：前后叠着的排密一点，不然断成几堆
+		s += w * [0.78, 0.72, 0.8][k] * (0.85 + 0.4 * float((h >> 5) % 13) / 12.0) * (1.0 - 0.38 * v * v)
 	return ups
 
 
@@ -374,8 +392,8 @@ func _floor(cv, P: Dictionary, t: float, lit: Color) -> void:
 		i0 = i1
 
 
-## 炸起来的一团团：沙团没有自带描边，先把每团压暗、往上错一个纹素垫在最底下，本体再盖上去，只剩整道墙的外沿露出来
-func _ups(cv, ups: Array, t: float, lit: Color) -> void:
+## 炸起来的一团团：沙团和鞭子的烟没有自带描边，先把每团压暗、往上错一个纹素垫在最底下，本体再盖上去，只剩整道墙、整簇烟的外沿露出来
+func _ups(cv, ups: Array, t: float, lit: Color, edge := EDGE) -> void:
 	var P := PackedVector2Array()
 	var U := PackedVector2Array()
 	var C := PackedColorArray()
@@ -395,13 +413,13 @@ func _ups(cv, ups: Array, t: float, lit: Color) -> void:
 		var q: PackedVector2Array = b.q
 		if b.v != Vector2.ZERO:
 			q = Transform2D(0.0, ((b.v as Vector2) * (1.0 - pow(1.0 - minf(1.0, age / float(b.go)), float(b.pw))) / PX).round() * PX) * q
-		if b.sand and f < 4:
+		if b.rim and f < 4:
 			P0.append_array(Transform2D(0.0, Vector2(0, -PX)) * q)
 			U0.append_array(b.uv[f])
 		P.append_array(q)
 		U.append_array(b.uv[f])
 		C.append_array(hot if f < 2 and b.glow else cold)
-	_quads(cv, P0, U0, PackedColorArray([lit * EDGE]))
+	_quads(cv, P0, U0, PackedColorArray([lit * edge]))
 	_quads(cv, P, U, C)
 
 
@@ -472,41 +490,57 @@ const FAN_T := 0.2         # 扇形从尖炸到头多久，同 twin_warn 里那�
 
 const REEL_T := 0.45       # 鞭梢从头回抽到手里多久（mech_fx._draw_reel）
 
+const STEP := 13.0         # 窄道上隔多远算一处
+
 
 ## 走到 f 成是第几秒：先快后慢，T 秒到头
 static func _reach(f: float, T: float) -> float:
 	return T * (1.0 - sqrt(maxf(0.0, 1.0 - f)))
 
 
-## 窄道上的一条：pts = [[落点, 几时], …]（世界坐标，隔 13 px 一个），cells = 炸起来的 [小的, 大的]，dab = 地上的小块，hw = 半宽。
-## 地上每处左右各铺一块、前后错开，连成一片；炸起来的疏密、大小、快慢都不一样，不排成一串
-func _row(who: String, pts: Array, cells: Array, dab: String, hw: float, sd: int, own := true) -> Dictionary:
+## 窄道上的一条：pts = [[落点, 几时], …]（世界坐标，隔 STEP 一个），dab = 地上的小块，hw = 半宽。
+## 地上每处左右各铺一块、前后错开，连成一片，铺满整条宽；炸起来的疏密、大小、快慢都不一样，不排成一串
+func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true) -> Dictionary:
 	var ups: Array = []
 	var dabs: Array = []
 	var m: Vector2 = Vector2(CELLS[dab][2], CELLS[dab][3]) * PX
 	var e := Vector2(CELLS.k_ember[2], CELLS.k_ember[3]) * PX
 	var o: float = maxf(0.0, hw - 13.0)
 	var last: float = 0.0
-	var next: int = 1 + sd % 2   # 下一团在第几处
+	var next: int = 1 + sd % 2   # 友伴：下一团在第几处
+	var gone := 30.0             # 鞭子：离上一团多远了、上一团偏哪边
+	var side := 1.0
 	for i in pts.size():
 		var h: int = _h(sd, i)
 		var p: Vector2 = pts[i][0]
 		var d: Vector2 = ((pts[mini(i + 1, pts.size() - 1)][0] as Vector2) - (pts[maxi(i - 1, 0)][0] as Vector2)).normalized()
 		var n: Vector2 = d.orthogonal()
 		var t: float = pts[i][1]
+		var up: bool = absf(d.y) > 0.75   # 竖着走的道：一团团前后叠着，照样密就糊成一摞，像一条脊椎骨。疏一些、左右错得开一些，中间露出地上那层
 		last = maxf(last, t)
-		for side in [-1.0, 1.0]:   # 没掉的先后隔一段一变，从几处破开
-			var h2: int = _h(h % 9973, int(side) + 5)
-			var q: Vector2 = ((p + n * side * o * (0.55 + 0.1 * float(h2 % 6)) + d * float((h2 >> 4) % 13 - 6)) / PX).round() * PX
-			dabs.append([t, t + 0.34 + 0.3 * _soft(q, 60.0, sd), _box(q - m * 0.5, m), _uv(dab, 4, h2), false])
-		if who == "khan" and h % 5 < 3:   # 上头还红着
-			var q2: Vector2 = ((p + n * o * (0.3 * float(h % 7) - 0.9) + d * float((h >> 9) % 11 - 5)) / PX).round() * PX
-			dabs.append([t, t + float(HOT_T[3]) * (0.7 + 0.1 * float((h >> 5) % 6)), _box(q2 - e * 0.5, e), _uv("k_ember", 4, h >> 3), true])
-		if i == next:
-			var up: bool = absf(d.y) > 0.75   # 竖着走的道：一团团前后叠着，照样密就糊成一摞。疏一些、左右错得开一些，中间露出焦土
+		for sg in [-1.0, 1.0]:   # 没掉的先后隔一段一变，从几处破开
+			var h2: int = _h(h % 9973, int(sg) + 5)
+			var q: Vector2 = ((p + n * sg * o * (0.55 + 0.1 * float(h2 % 6)) + d * float((h2 >> 4) % 13 - 6)) / PX).round() * PX
+			dabs.append([t, t + 0.34 + 0.3 * _soft(q, 60.0, sd), Transform2D(d.angle(), q) * _box(-m * 0.5, m), _uv(dab, 4, h2), false])   # 纹路顺着道走
+		if who == "khan":
+			var x := Vector2(STEP * float(i), 0)
+			var red: float = _soft(x, 46.0, sd + 40)
+			for j in (0 if red < 0.46 else (1 if red < 0.62 else 2)):   # 上头还红着的连成几段
+				var q2: Vector2 = ((p + n * o * (0.3 * float((h >> (3 * j)) % 7) - 0.9) + d * float((h >> (9 + 4 * j)) % 11 - 5)) / PX).round() * PX
+				dabs.append([t, t + float(HOT_T[3]) * (0.55 + 0.75 * (red - 0.46) / 0.54), Transform2D(d.angle(), q2) * _box(-e * 0.5, e), _uv("k_ember", 4, h >> (3 + j)), true])
+			# 烟一簇一簇地翻起来，簇和簇之间露出焦土；竖着走的两团一簇，一大一小、一左一右，隔开老远再来一簇
+			var z: float = _soft(x, 62.0, sd + 7)
+			var k: float = float((h >> 4) % 9) / 8.0
+			var two: bool = up and ups.size() % 2 == 1
+			gone += STEP
+			if gone >= ((STEP if two else 66.0 + 70.0 * k) if up else (26.0 if z > 0.62 else (40.0 if z > 0.45 else 105.0)) * (0.8 + 0.5 * k)):
+				gone = 0.0
+				var big: bool = not two if up else z > 0.62 or (z > 0.45 and (h >> 8) % 3 == 0)
+				side = -side if two else (1.0 if (h >> 13) & 1 else -1.0)
+				ups.append(_up(["r_s", "r_s2"][(h >> 6) & 1] if big else "r_t", p + n * (o + 5.0) * (side * (0.9 if two else 0.45) if up else 0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, (0.8 if big else 0.62) + 0.06 * float((h >> 10) % 6)))
+		elif i == next:
 			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5] + ((h >> 17) % 3 if up else 0)
-			var big: bool = (h >> 8) % 3 == 0
-			ups.append(_up(cells[1 if big else 0], p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
+			ups.append(_up("s_c" if (h >> 8) % 3 == 0 else "s_t", p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
 	ups.sort_custom(func(a, b): return a.p.y < b.p.y)
 	var r := {"who": who, "own": own, "t0": g.t, "end": last + 0.75, "ups": ups, "dabs": dabs}
 	rows.append(r)
@@ -522,11 +556,11 @@ func lash(c: Vector2, a: float, L: float, hw: float, T: float) -> void:
 	var x := 34.0
 	while x < L - 4.0:
 		pts.append([c + d * x, _reach(x / L, T)])
-		x += 13.0
+		x += STEP
 	var sd: int = _h(int(c.x), int(c.y)) % 997
-	var r := _row("khan", pts, ["k_t", "k_s"], "k_dab", hw, sd)
-	for z in [[-6.0, 0.0, 0], [-40.0, 9.0, 8]]:   # 梢上那一下最响：两团不一样的
-		r.ups.append(_up("k_s", c + d * (L + float(z[0])) + d.orthogonal() * float(z[1]), T, (sd & ~8) | int(z[2])))
+	var r := _row("khan", pts, "k_dab", hw, sd)
+	for z in [["r_s", -6.0, 0.0], ["r_s2", -40.0, 9.0]]:   # 梢上那一下最响：两团不一样的
+		r.ups.append(_up(z[0], c + d * (L + float(z[1])) + d.orthogonal() * float(z[2]), T, sd))
 
 
 ## 鞭子往回抽：wait 秒以后从梢那头起，沿着 S 形一路炸回手边（形状、快慢同 mech_fx._draw_reel）
@@ -537,8 +571,8 @@ func reel(c: Vector2, a: float, L: float, hw: float, wait: float) -> void:
 	var u := 0.03
 	while u < 0.9:
 		pts.append([c + s_at(u, L).rotated(a), wait + REEL_T * u])
-		u += 13.0 / Vector2(L, 90.0 * TAU * cos(u * TAU)).length()
-	_row("khan", pts, ["k_t", "k_s"], "k_dab", hw, _h(int(c.y), int(c.x)) % 997)
+		u += STEP / Vector2(L, 90.0 * TAU * cos(u * TAU)).length()
+	_row("khan", pts, "k_dab", hw, _h(int(c.y), int(c.x)) % 997)
 
 
 ## 鞭子落在地上那道 S 形，u = 0 梢、1 手（原点是手、朝右）
@@ -555,8 +589,8 @@ func plough(c: Vector2, a: float, L: float, hw: float, paw: float, t1: float, T:
 	var x := 26.0
 	while x < L - 6.0:
 		pts.append([c + d * x, PUSH + 0.02 + (t1 - PUSH) * x / paw if x < paw else t1 + _reach((x - paw) / (L - paw), T)])
-		x += 13.0
-	return _row("lion", pts, ["s_t", "s_c"], "s_dab", hw, _h(int(c.x), int(c.y)) % 997, false)
+		x += STEP
+	return _row("lion", pts, "s_dab", hw, _h(int(c.x), int(c.y)) % 997, false)
 
 
 ## 扇形 / 半个沙漏里头：离尖 u 成、偏左右 v 成（−1…1）在哪（尖是原点、朝右）。w = 扇形的半角，沙漏是底边的一半
@@ -575,21 +609,28 @@ func soon(kind: String, c: Vector2, a: float, L: float, w: float) -> void:
 	jobs.append([_fan_key(kind, c, a), kind, c, a, L, w])
 
 
-## 一道沙墙从尖上推到外头那条边：一团挤着一团，各走各的一条直线，越推越散开，推到头才塌。快慢同预警里那道浪头（twin_warn._cone_out）
+## 一道沙墙从尖上推到外头那条边：当中高、两头低，高的地方一大堆顶好几团；各走各的一条直线，越推越散开，推到头才塌。
+## 快慢同预警里那道浪头（twin_warn._cone_out）
 func _fan_ups(kind: String, c: Vector2, a: float, L: float, w: float) -> Array:
 	var ups: Array = []
 	var sd: int = _h(int(c.x) + int(a * 100.0), int(c.y)) % 997
 	var half: float = L * (w if kind == "cone" else w / L)   # 外头那条边的一半
-	var n: int = maxi(3, roundi(2.0 * half / 36.0))
-	for i in n:
+	var x := 14.0
+	var i := 0
+	while x < 2.0 * half - 6.0:
 		var h: int = _h(sd, i)
-		var cell: String = "s_b" if h % 3 > 0 else "s_c"
+		i += 1
+		var v: float = x / half - 1.0
+		var z: float = 0.62 * (1.0 - v * v) + 0.62 * _soft(Vector2(x, 0), 90.0, sd)
+		var k: int = 0 if z > 0.72 else (1 if z > 0.4 else 2)   # 大、中、小
+		var cell: String = [["s_a", "s_a2"][(h >> 7) & 1], "s_b", "s_c"][k]
 		var wd: float = float(CELLS[cell][2])
 		var m: float = clampf(1.0 - wd * 0.8 / half, 0.0, 1.0)   # 靠边的往里收，不蹿出去
-		var v: float = clampf((float(i) + 0.5 + 0.5 * (float((h >> 4) % 17) / 16.0 - 0.5)) / float(n) * 2.0 - 1.0, -m, m)
-		var u: float = 1.0 - (wd * 0.6 + 34.0 * pow(float((h >> 9) % 17) / 16.0, 2.0)) / L
+		v = clampf(v, -m, m)
+		var u: float = 1.0 - (wd * 0.6 + 26.0 * pow(float((h >> 9) % 17) / 16.0, 2.0)) / L
 		var p: Vector2 = c + _in_fan(kind, L, w, 0.15 * u, v).rotated(a)
-		ups.append(_up(cell, p, 0.004 * float((h >> 14) % 5), h, 0.8 + 0.05 * float((h >> 16) % 5), c + _in_fan(kind, L, w, u, v).rotated(a) - p, 2.0, FAN_T))
+		ups.append(_up(cell, p, 0.004 * float((h >> 14) % 5), h, [1.0, 0.88, 0.78][k] + 0.03 * float((h >> 16) % 5), c + _in_fan(kind, L, w, u, v).rotated(a) - p, 2.0, FAN_T))
+		x += wd * [0.82, 0.7, 0.78][k] * (0.85 + 0.35 * float((h >> 5) % 13) / 12.0) * (1.0 - 0.42 * pow(cos(a), 2.0))   # 朝左右推的，墙是竖着的：前后叠着，排密一点
 	ups.sort_custom(func(p, q): return p.p.y < q.p.y)
 	return ups
 
@@ -676,4 +717,4 @@ func lanes(canon, now: float) -> void:
 	rows = keep
 	_quads(cv, P, U, C)
 	for r in rows:
-		_ups(cv, r.ups, now - float(r.t0), r.lit)
+		_ups(cv, r.ups, now - float(r.t0), r.lit, SOOT if r.who == "khan" else EDGE)
