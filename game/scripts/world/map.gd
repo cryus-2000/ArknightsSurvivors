@@ -45,6 +45,7 @@ var look_off := false              # --samiab：同局轮换「雪原氛围层 +
 ## 让 --optab（OPT_ART451）能同局轮换
 var _gv: Array = []
 var _gv_cur := 0
+var _raw := {}                     # 地图 json 原样（没盖第二版、没盖加选项）：清单里没有的名字照它查帧数
 ## 影子按实际大小生成（docs/451 §2.1，render/shadow_fine，缺省 0 = 关）：原来所有单位共用一张 16×6 的小图按体型拉大，一格被拉成两三格、
 ## 偏移也跟着拉大，影子成了阶梯状的一块、离开脚底。开着时一张图里排好十几档大小（一格 = 一个美术像素），画的时候按体型取一档
 var shadow_atlas: Texture2D = null
@@ -98,11 +99,13 @@ func load_theme(theme_id: String) -> void:
 		theme = {"tiles": {"tex": "tiles", "size": 32, "variants": 4, "src_px": 16}, "props": [], "big_props": {"list": []}}
 	_gv = []
 	_gv_cur = 0
+	_raw = theme
 	if theme.has("v2") and Bal.v("render/ground_v2", 0.0) > 0.0:
 		var th2: Dictionary = theme.duplicate()
 		th2.merge(theme.v2, true)
 		_gv = [[th2, {}], [theme, {}]]
 		theme = th2
+	_merge_opt()
 	tile_size = float(theme.tiles.get("size", 32))
 	ground_cache = {}
 	ground_tone = Color(0, 0, 0, 0)
@@ -127,6 +130,11 @@ func load_theme(theme_id: String) -> void:
 		_load(dd.tex)
 	if theme.has("relief"):
 		_load(theme.relief.tex)
+	if theme.has("pave"):
+		_load(theme.pave.tex)
+		_load(theme.pave.cover)
+	for n in theme.get("beds", []):
+		_load(n)
 	_index_props()
 	for n in theme.get("big_props", {}).get("list", []):
 		_load(n)
@@ -160,6 +168,21 @@ func load_theme(theme_id: String) -> void:
 	apply_shadow()
 
 
+## 地图加选项（docs/458）：地图 json 的 "opt" 是一串 {"knob", "set"}，render/<knob> > 0 的依次盖掉同名键；缺省全关，什么都不动。
+## 只换画面：不加碰撞、只用哈希、不抽随机数。开着时 _gv 存 [加了的, 没加的]，--optab 能同局轮换量代价
+func _merge_opt() -> void:
+	var th3: Dictionary = {}
+	for o in theme.get("opt", []):
+		if Bal.v("render/" + str(o.knob), 0.0) > 0.0:
+			if th3.is_empty():
+				th3 = theme.duplicate()
+			th3.merge(o["set"], true)
+	if th3.is_empty():
+		return
+	_gv = [[th3, {}], [theme, {}]]
+	theme = th3
+
+
 ## 小景物按贴图名建表 + 读贴图
 func _index_props() -> void:
 	_props_by_name.clear()
@@ -168,7 +191,7 @@ func _index_props() -> void:
 			_props_by_name[pr.tex] = pr
 		_load(pr.tex)
 	if not _gv.is_empty():   # 第二版清单里没有、别处还在用的名字（前景剪影的海草）照原主题的条目查帧数
-		for pr in _gv[1][0].get("props", []):
+		for pr in _raw.get("props", []):
 			if not _props_by_name.has(pr.tex):
 				_props_by_name[pr.tex] = pr
 
@@ -401,7 +424,8 @@ func draw_ground(vs: Vector2) -> void:
 		if d.get("sort", false):
 			sort_props.append([pr[0], pr[1], pr[2]])
 		else:
-			_spr(pr[0], 1, 0, pr[1], pr[2] % 2 == 0)
+			# prop_frames（地图加选项里带）：多帧的小景物只画第一帧；原来把两帧并排画了出来（萨米的小冰晶成对出现）
+			_spr(pr[0], int(d.get("frames", 1)) if theme.has("prop_frames") else 1, 0, pr[1], pr[2] % 2 == 0)
 
 
 ## 光学观感原型 ⑨ 地面程序噪点材质：可平铺的值噪声（两层八度）按 4×4 Bayer 抖动量化到 4 档深海色（围绕地面原平均色），
@@ -450,7 +474,7 @@ func _ground_noise() -> ImageTexture:
 func _draw_ground_noise(vs: Vector2, cp: Vector2) -> void:
 	var nt := _ground_noise()
 	var S: float = NOISE_N * px
-	var a: float = Bal.v("render/optical_ground", 1.0) * 0.55
+	var a: float = Bal.v("render/optical_ground", 1.0) * 0.55 * float(theme.get("noise_k", 1.0))
 	var x0 := floori((cp.x - vs.x / 2.0) / S) - 1
 	var y0 := floori((cp.y - vs.y / 2.0) / S) - 1
 	for ix in range(x0, x0 + int(vs.x / S) + 3):
@@ -602,9 +626,21 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 			if ix_end >= tpc:
 				job.stage = 1
 		1:
+			if img != null and theme.has("beds"):
+				job.stage = 9
+				return false
 			if img != null and theme.has("patches"):
 				_bake_patches(img, k, sc)
-			job.stage = 2
+			job.stage = 10 if img != null and theme.has("pave") else 2
+		9:
+			if _lay_bed(job):
+				job.stage = 2
+		10:
+			if _bake_pave(job, cols):
+				job.stage = 11
+		11:
+			if _blend_pave(job, 2 if cols < 999 else 4):
+				job.stage = 2
 		2:
 			if img != null and (theme.has("decals") or theme.has("relief")):
 				_bake_decals(img, k, sc)
@@ -637,8 +673,13 @@ var _chunks_made := 0
 ## 预生成看得见的范围外面一圈，由近到远一块块来
 func _prefetch_chunk() -> void:
 	if not _gc_job.is_empty():
-		if _gc_step(_gc_job, 4):   # 每帧推进一段（地砖每段 4 列）
-			_gc_job = {}
+		var t0 := Time.get_ticks_usec()
+		while true:
+			if _gc_step(_gc_job, 4):   # 每帧推进一段（地砖每段 4 列）
+				_gc_job = {}
+				break
+			if not (theme.has("pave") or theme.has("beds")) or Time.get_ticks_usec() - t0 > 150:   # 铺石板 / 海床的多几段：碰上没活干的空段就接着做下一段，跑动时才跟得上
+				break
 		return
 	var ring: Rect2i = _vis.grow(1)
 	var k0: Vector2i = ring.position
@@ -773,9 +814,13 @@ func _bake_decals(img: Image, k: Vector2i, sc: float) -> void:
 				if at.is_empty():
 					continue
 				var wp: Vector2 = at[0]
-				var reg: Image = di.get_region(Rect2i(int(at[1]) * src, 0, src, src))
-				if at[2]:
-					reg.flip_x()
+				var rk: String = "%s:%d:%d" % [dd.tex, int(at[1]), int(at[2])]   # 切好、镜像好的图存着（冻湖一张 288×288，每次现切要一两毫秒）
+				var reg: Image = _decal_imgs.get(rk)
+				if reg == null:
+					reg = di.get_region(Rect2i(int(at[1]) * src, 0, src, src))
+					if at[2]:
+						reg.flip_x()
+					_decal_imgs[rk] = reg
 				var dst := Vector2i(roundi((wp.x - size_w / 2.0 - k.x * CHUNK) * sc), roundi((wp.y - size_w / 2.0 - k.y * CHUNK) * sc))
 				img.blend_rect(reg, Rect2i(0, 0, src, src), dst)
 
@@ -812,6 +857,119 @@ func _bake_patches(img: Image, k: Vector2i, sc: float) -> void:
 			if (h / 2) % 2 == 0:
 				reg.flip_y()
 			img.blend_rect(reg, Rect2i(0, 0, src, src), Vector2i(int(ix * PATCH * sc), int(iy * PATCH * sc)))
+
+
+## 整张的海床（docs/458，地图 json 的 "beds"，图由 tools/ds_seabed_gen.py 生成）：几张四边能接上的大图，按区块取一格叠上去，每步叠一张；
+## 第一张不透明，直接盖掉地砖（有它就不再盖 patches 方印章）。几张大小不同，叠起来要走很远才重复。做完返回 true
+func _lay_bed(job: Dictionary) -> bool:
+	var i: int = int(job.get("bed", 0))
+	var im: Image = _dimg(str(theme.beds[i]))
+	if im != null:
+		var rc := _pave_cell(job.k, im, job.img.get_width())
+		if i == 0:
+			job.img.blit_rect(im, rc, Vector2i.ZERO)
+		else:
+			job.img.blend_rect(im, rc, Vector2i.ZERO)
+	job.bed = i + 1
+	return i + 1 >= (theme.beds as Array).size()
+
+
+## 成片的石板地（docs/458，地图 json 的 "pave"，图由 tools/map_pave_gen.py 生成）：世界整数格上一格一块石板，低频噪声定哪一片有、哪里是边——
+## 边上是缺角的残块和空格，里面大多完整、夹几块裂的、偶尔缺一块；每 2×2 格有几成机会换成一块大石板。石板先拼在一张透明图上，
+## 最后叠进区块，再把雪按这张图的遮罩盖上去（_blend_pave；面上就是地砖自己的颜色，看着是雪漫过石板）。
+## 只在区块生成时画一次：预生成时每步铺 rows 行，合成分四条做；只用哈希。做完返回 true
+## pave = {"tex", "cover", "cell": [宽, 高], "src": [小图宽, 高], "kinds": [完整, 开裂, 残缺 各几张], "big": 大石板几张, "big_p": 换大石板的机会（0–100）,
+##         "th": 噪声过线才铺（越小铺得越多）, "area": 噪声格大小（贴图像素）, "salt"}
+func _bake_pave(job: Dictionary, rows: int) -> bool:
+	var pv: Dictionary = theme.pave
+	var at: Image = _dimg(str(pv.tex))
+	if at == null:
+		return true
+	var cw := int(pv.cell[0])
+	var ch := int(pv.cell[1])
+	var sw := int(pv.src[0])
+	var sh := int(pv.src[1])
+	var img: Image = job.img
+	var n: int = img.get_width()
+	var ox: int = int(job.k.x) * n
+	var oy: int = int(job.k.y) * n
+	if not job.has("lay"):
+		job.lay = Image.create(n, n, false, Image.FORMAT_RGBA8)
+		job.gy = floori(float(oy - ch - sh) / ch)
+	var lay: Image = job.lay
+	var gy1: int = floori(float(oy + n) / ch)
+	var gx0: int = floori(float(ox - cw - sw) / cw)
+	var gx1: int = floori(float(ox + n) / cw)
+	var kd: Array = pv.kinds
+	var c0: int = int(kd[0])
+	var c1: int = int(kd[1])
+	var c2: int = int(kd[2])
+	var big: int = int(pv.get("big", 0))
+	var bp: int = int(pv.get("big_p", 0))
+	var salt: int = int(pv.get("salt", 0))
+	var area: float = float(pv.area)
+	var th: float = float(pv.th)
+	var end: int = mini(gy1, int(job.gy) + rows - 1)
+	for gy in range(int(job.gy), end + 1):
+		for gx in range(gx0, gx1 + 1):
+			var d: float = _pave_d(gx * cw, gy * ch, area, salt) - th
+			if d < 0.0:
+				continue
+			var mx: int = gx - posmod(gx, 2)
+			var my: int = gy - posmod(gy, 2)
+			var hb: int = abs(hash(Vector2i(mx * 3 + 419 + salt, my * 7 + 83)))
+			if hb % 100 < bp and _pave_d(mx * cw, my * ch, area, salt) - th > 0.06 and _pave_d(mx * cw + cw, my * ch, area, salt) - th > 0.06 and _pave_d(mx * cw, my * ch + ch, area, salt) - th > 0.06 and _pave_d(mx * cw + cw, my * ch + ch, area, salt) - th > 0.06:
+				if gx == mx and gy == my:
+					lay.blend_rect(at, Rect2i((c0 + c1 + c2) * sw + (hb / 100) % big * (sw + cw), 0, sw + cw, sh + ch), Vector2i(gx * cw - ox, gy * ch - oy))
+				continue
+			var h: int = abs(hash(Vector2i(gx * 5 + 211 + salt, gy * 13 + 37)))
+			var p: int = h % 100
+			var c: int
+			if d < 0.05:
+				if p < 35:
+					continue
+				c = c0 + c1 + (h / 100) % c2
+			elif d < 0.10:
+				c = c0 + c1 + (h / 100) % c2 if p < 35 else (c0 + (h / 100) % c1 if p < 70 else (h / 100) % c0)
+			else:
+				if p < 5:
+					continue
+				c = c0 + (h / 100) % c1 if p < 33 else (h / 100) % c0
+			lay.blend_rect(at, Rect2i(c * sw, 0, sw, sh), Vector2i(gx * cw - ox, gy * ch - oy))
+	job.gy = end + 1
+	return end >= gy1
+
+
+## 石板层叠进区块 + 盖雪，横着分四条，每步做 strips 条；做完返回 true
+func _blend_pave(job: Dictionary, strips: int) -> bool:
+	if not job.has("lay"):
+		return true
+	var img: Image = job.img
+	var lay: Image = job.lay
+	var n: int = img.get_width()
+	var h: int = n / 4
+	var cv: Image = _dimg(str(theme.pave.get("cover", "")))
+	for i in strips:
+		var y: int = int(job.get("ly", 0)) * h
+		var strip := Rect2i(0, y, n, h)
+		img.blend_rect(lay, strip, Vector2i(0, y))
+		if cv != null:   # 盖上去的一层四边能接上，按区块取一格；只盖有石板的像素
+			img.blend_rect_mask(cv.get_region(Rect2i(_pave_cell(job.k, cv, n).position + Vector2i(0, y), Vector2i(n, h))), lay.get_region(strip), Rect2i(0, 0, n, h), Vector2i(0, y))
+		job.ly = int(job.get("ly", 0)) + 1
+		if int(job.ly) >= 4:
+			job.erase("lay")
+			return true
+	return false
+
+
+## 四边能接上的大图（雪、海床）里，区块 k 用的那一格
+func _pave_cell(k: Vector2i, im: Image, n: int) -> Rect2i:
+	return Rect2i(Vector2i(posmod(k.x, im.get_width() / n), posmod(k.y, im.get_height() / n)) * n, Vector2i(n, n))
+
+
+## 石板地的疏密（0–1）：大片的 + 60 贴图像素一格的小起伏；减去 th 就是离边缘多远（< 0 = 没有石板）
+func _pave_d(x: int, y: int, area: float, salt: int) -> float:
+	return _cl_noise(x, y, area, salt + 21) * 0.75 + _cl_noise(x, y, 60.0, salt + 5) * 0.25
 
 
 func _rgba(t: Texture2D) -> Image:
