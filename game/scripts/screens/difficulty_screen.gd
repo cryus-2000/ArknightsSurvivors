@@ -207,8 +207,13 @@ func draw(host: Control, vs: Vector2) -> void:
 		if unavailable:
 			for stripe in 5:
 				host.draw_line(Vector2(214+stripe*6,y-26),Vector2(202+stripe*6,y-14),Color(0.55,0.57,0.6,0.3),1)
-			if loc:
-				text_rows(host,font,94,y+50,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"),150)
+			if loc and active:
+				# 选中的一档有黑框：手机上折两行会压到英文名、伸出框底。只写一行，放不下往左借数字下面的空地，再换窄体（docs/276 §16.7）
+				var ls: String = UI.Loc.s("LOCKED / 通关%s" % D.diff_name(i-1))
+				var lf := UI.word_fit(font, ls, PHONE_MIN_FS if Cfg.phone_ui() else 11, 208.0, 13 if Cfg.phone_ui() else 10)
+				host.draw_string(lf[0], Vector2(minf(94.0, 246.0 - lf[2]), y + 48 + lf[1]), ls, HORIZONTAL_ALIGNMENT_LEFT, -1, lf[1], MUTED)
+			elif loc:
+				text_rows(host,font,94,y+50,"LOCKED / 通关%s" % D.diff_name(i-1),11,Color("5c616a"),150)
 			else:
 				text(host,font,94,y+48,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"))
 	text(host,font,32,617,Pad.hint("↑ ↓  选择档位", "十字键  选择档位", "点击档位切换"),13,Color("5c616a"))
@@ -219,7 +224,10 @@ func draw(host: Control, vs: Vector2) -> void:
 	rule(host,169,302,865)
 	var labs: Array = ocean.labels() if ocean.has_method("labels") else ["海域剖面", ["海面 / SURFACE","深水 / DEEP WATER","海渊 / ABYSS"]]
 	text(host,font,305,188,labs[0],11,MUTED)
-	text(host,font,688,188,labs[1][tier],10,MUTED)
+	var dx := 688.0   # 深浅标签：外文长，右端对齐剖面图右边（docs/276 §16.7）
+	if loc:
+		dx = minf(dx, 865.0 - font.get_string_size(UI.Loc.s(labs[1][tier]), HORIZONTAL_ALIGNMENT_LEFT, -1, PHONE_MIN_FS if Cfg.phone_ui() else 10).x)
+	text(host,font,dx,188,labs[1][tier],10,MUTED)
 	host.draw_set_transform(offset+Vector2(302,218)*k,0,Vector2(k*2,k*2))
 	ocean.draw(host,tier,depth,0.0 if Cfg.reduce_motion else clock,change,col)
 	host.draw_set_transform(offset,0,Vector2(k,k))

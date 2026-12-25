@@ -1911,7 +1911,10 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 	var lift := _lift(i)
 	var hv: float = hover.get(i, 0.0)
 	var ph_lift := phone()   # 手机卡间只有 14：抬起 10 → 4、上沿黄线 7 → 5，留在缝里不压上一行
-	r.position.y -= roundf((4.0 if ph_lift else 10.0) * lift + 4.0 * hv)
+	var rise := Vector3(4.0 if ph_lift else 10.0, 4.0, 5.0 if ph_lift else 7.0)   # 选中抬起、悬停抬起、黄线离卡顶
+	if UI.Loc.on() and not (ph_lift and tab == 0):   # 外文名字有往下伸的字母、会折两行：抬起和黄线都留在卡间的空隙里（电脑 10 / 8，手机 6），不盖上面那张卡的名字
+		rise = Vector3(2.0, 0.0, 4.0) if ph_lift else Vector3(3.0, 1.0, 4.0)
+	r.position.y -= roundf(rise.x * lift + rise.y * hv)
 	var locked: bool = e.get("locked", false)
 	var op: bool = e.has("op")
 	var selv := lift > 0.5
@@ -1919,6 +1922,12 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 		draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(0, 0, 0, 0.85 * a * minf(1.0, lift)))
 	draw_rect(r, UI.fa(UI.C_D_PANEL if selv else UI.C_D_CARD, a))
 	draw_rect(Rect2(r.position.x + 1, r.position.y + 1, r.size.x - 2, 4), UI.fa(UI.C_D_SUB if locked else _band_col(e), a))
+	var nf := {}   # 外文名字长：折行写全，名字条往上长 up，图让到条的上方（docs/276 §16.7）
+	var up := 0.0
+	if UI.Loc.on():
+		nf = _card_name("???" if locked else str(e.name), 11 if ph else 12, r.size.x - 6.0)
+		if nf.lines.size() > 1:
+			up = nf.lines.size() * (nf.size + 1.0) + 7.0 - 21.0
 	if e.has("od") and tab == 0:
 		var od := _od(e)
 		if locked:
@@ -1926,16 +1935,14 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 			od2.tex = _white_of(od.get("tex"))
 			UI.card_art(self, r, od2, 0, UI.fa(Color(0.3, 0.31, 0.35), a), 24.0)
 		else:
-			UI.card_art(self, r, od, 0, Color(1, 1, 1, a), 24.0)
+			UI.card_art(self, _op_up(r, od, up), od, 0, Color(1, 1, 1, a), 24.0)
 	else:
-		_tile_art(r, e, a)
+		_tile_art(r, e, a, up)
 	var nb := Rect2(r.position.x + 1, r.end.y - 22, r.size.x - 2, 21)
-	if UI.Loc.on():   # 外文名字长：名字条往上长，折行写全（docs/276 §16.7）
-		var nf := _card_name("???" if locked else str(e.name), 11 if ph else 12, r.size.x - 6.0)
+	if UI.Loc.on():
 		var nlh: float = nf.size + 1.0
 		var two: bool = nf.lines.size() > 1
-		var nh: float = nf.lines.size() * nlh + 7.0 if two else 21.0
-		nb = Rect2(nb.position.x, nb.end.y - nh, nb.size.x, nh)
+		nb = Rect2(nb.position.x, nb.position.y - up, nb.size.x, nb.size.y + up)
 		draw_rect(nb, UI.fa(UI.C_D_INK, a))
 		for li in nf.lines.size():   # 多行时底下多留 2：选中的黄条不压末行
 			UI.text_at(self, nf.font, Vector2(nb.get_center().x, nb.get_center().y - (1.0 if two else 0.0) + (li - (nf.lines.size() - 1) * 0.5) * nlh), nf.lines[li], nf.size, UI.fa(UI.C_D_INV, a), "mm")
@@ -1952,7 +1959,7 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 	if hl > 0.01:
 		var e2 := UI.ease_out(minf(hl, 1.0))
 		draw_rect(Rect2(r.position.x, r.end.y - 4, r.size.x * e2, 4), UI.fa(UI.C_ACC, a))
-		draw_rect(Rect2(r.position.x - 4, r.position.y - (5.0 if ph_lift else 7.0), (r.size.x + 8) * e2, 2), UI.fa(UI.C_ACC, a))
+		draw_rect(Rect2(r.position.x - 4, r.position.y - rise.z, (r.size.x + 8) * e2, 2), UI.fa(UI.C_ACC, a))
 	if flash > 0.0:
 		draw_rect(r, Color(1, 1, 1, 0.3 * flash))
 
@@ -1981,10 +1988,20 @@ func _head_name(s: String, x: float, y: float, dy: float, size: int, room: float
 		UI.text_at(self, f.font, Vector2(x, y + hh * 0.5 + (i - (f.lines.size() - 1) * 0.5) * lh), f.lines[i], f.size, col, "lm")
 
 
-## 非干员格子：第一个形态的第 0 帧，按格子缩放（≥ 2 倍取整数倍），裁进卡框；未解锁画暗剪影
-func _tile_art(r: Rect2, e: Dictionary, a: float) -> void:
+## 外文名字折行时，干员小像同倍率上移 up，最多移到头顶离上沿色条 2（docs/276 §16.7）
+func _op_up(r: Rect2, od: Dictionary, up: float) -> Rect2:
+	var tx: Texture2D = od.get("tex")
+	if tx != null and up > 0.0:
+		var fw: float = tx.get_width() / float(maxi(1, int(od.get("frames", 1))))
+		var d := UI.card_place(r, fw, tx.get_height(), od.get("hires", 1.0), UI.card_bb(od, tx), 24.0, float(od.get("ds", 1.0)))
+		r.position.y -= clampf(d.position.y - r.position.y - 7.0, 0.0, up)
+	return r
+
+
+## 非干员格子：第一个形态的第 0 帧，按格子缩放（≥ 2 倍取整数倍），裁进卡框；未解锁画暗剪影。up：外文名字条长高的部分，图缩在条的上方
+func _tile_art(r: Rect2, e: Dictionary, a: float, up := 0.0) -> void:
 	if tab == TAB_EVENT:
-		var area := Rect2(r.position.x + 2, r.position.y + 5, r.size.x - 4, r.size.y - 5 - 22)
+		var area := Rect2(r.position.x + 2, r.position.y + 5, r.size.x - 4, r.size.y - 5 - 22 - up)
 		_ev_blit(self, e, area, a, true)
 		return
 	var f: Dictionary = e.forms[0] if not e.forms.is_empty() else {}
@@ -1993,6 +2010,8 @@ func _tile_art(r: Rect2, e: Dictionary, a: float) -> void:
 		return
 	var bb := _fbb(f)
 	var area := Rect2(r.position.x + 5, r.position.y + 9, r.size.x - 10, r.size.y - 9 - 26)
+	if up > 0.0:
+		area = Rect2(area.position.x, r.position.y + 7, area.size.x, r.size.y - 7 - 25 - up)
 	var hi: float = A.hires_of(tx)   # @2x 帧条（docs/94 重画）按美术像素取整数倍，和 1x 同尺寸
 	var k: float = minf(area.size.x / bb.size.x, area.size.y / bb.size.y) * hi
 	if k >= 2.0:
@@ -2531,7 +2550,11 @@ func _sk_chevron(rr: Rect2, opened: bool, a: float) -> void:
 	if rr.size.y < 16.0:
 		return
 	var c := Vector2(rr.end.x - 9.0, rr.end.y - 6.0)
-	var pts := PackedVector2Array([c + Vector2(-4, 2), c + Vector2(4, 2), c + Vector2(0, -2)]) if opened else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 2)])
+	var k := 4.0
+	if opened and UI.Loc.on():   # 外文说明长，展开后滚着看时末行会排到三角底下：三角收进右边的空白（docs/276 §16.7）
+		k = 2.8 if phone() else 4.0
+		c.x = rr.end.x - (4.5 if phone() else 6.5)
+	var pts := PackedVector2Array([c + Vector2(-k, 2), c + Vector2(k, 2), c + Vector2(0, -2)]) if opened else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 2)])
 	draw_colored_polygon(pts, UI.fa(UI.C_L_INK if opened else UI.C_L_SUB, a))
 
 

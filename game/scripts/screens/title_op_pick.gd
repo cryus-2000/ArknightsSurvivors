@@ -844,7 +844,7 @@ func _op_draw_desk(od: Dictionary) -> void:
 		UI.text_at(self, font, Vector2(90, 296 - up), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
 		var en_s: String = od.en
 		en_s = en_s.substr(0, int(round(en_s.length() * clampf(_op_name_frac(), 0.0, 1.0))))
-		UI.en(self, font, Vector2(94, 350 - up + UI.cond(font, true).get_ascent(14)), en_s, 14, UI.fa(col, na), 4.0, true)
+		UI.en(self, font, Vector2(94, 350 - up + (4.0 if UI.Loc.en() else 0.0) + UI.cond(font, true).get_ascent(14)), en_s, 14, UI.fa(col, na), 4.0, true)   # 英文名有 g、p 这样往下伸的字母，小字让开
 	var cx := 92.0
 	cx += UI.pill(self, font, Vector2(cx, 376 - up), od.cls, col, 12)
 	for tg in d.get("gallery", {}).get("tags", []):
@@ -1002,7 +1002,7 @@ func _op_draw_phone(od: Dictionary) -> void:
 			UI.text_at(self, font, Vector2(152, 206), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
 		var en_s: String = od.en
 		en_s = en_s.substr(0, int(round(en_s.length() * clampf(_op_name_frac(), 0.0, 1.0))))
-		UI.en(self, font, Vector2(154, 244 + UI.cond(font, true).get_ascent(10)), en_s, 10, UI.fa(col, na), 4.0, true)
+		UI.en(self, font, Vector2(154, 244 + (3.0 if UI.Loc.en() else 0.0) + UI.cond(font, true).get_ascent(10)), en_s, 10, UI.fa(col, na), 4.0, true)
 	var cx := 152.0
 	cx += UI.pill(self, font, Vector2(cx, 262), od.cls, col, 10)
 	var tags: Array = od.def.get("gallery", {}).get("tags", [])
@@ -1163,8 +1163,10 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 	var lh := 21.0 if ph else (22.0 if not UI.Loc.on() else 20.0)
 	var cw := (box.size.x - 10.0) / 2.0
 	var slots: Array = _op_slots(small, box.size.x, cw, ph) if UI.Loc.on() else []
-	if ph and not slots.is_empty():   # 外文行数多（浊心斯卡蒂八行）：行距收一点，下面的「定位」还写得下
-		lh = minf(lh, floorf((box.end.y - 39.0 - y) / (slots.map(func(s): return s.y).max() + 1.0)))
+	if ph and not slots.is_empty():   # 外文行数多（浊心斯卡蒂八行）：行距收一点，下面的「定位」还写得下（要排两排时多留一排）
+		var tag_x: float = box.position.x + font.get_string_size(UI.Loc.short("定位"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 18.0
+		var tag_n := UI.pill_line(null, font, tag_x, 0.0, sh.tags.map(func(c): return [str(c), UI.PURPLE]), 10, box.end.x)
+		lh = minf(lh, floorf((box.end.y - 39.0 - 22.0 * maxi(0, tag_n - 1) - y) / (slots.map(func(s): return s.y).max() + 1.0)))
 	var rows_n := ceili(small.size() / 2.0)
 	for i in small.size():
 		var r: Dictionary = small[i]
@@ -1439,7 +1441,7 @@ func _op_skill_name_loc(ci: CanvasItem, r: Rect2, nm: String, es: String, tx: fl
 	var sp := 1.0
 	while esz > 6 and UI.en_width(font, es, esz, 1.0) > rx - 24.0 - 64.0 - tx:
 		esz -= 1
-	while sp > -0.5 and UI.en_width(font, es, esz, sp) > rx - 18.0 - tx:
+	while sp > -1.25 and UI.en_width(font, es, esz, sp) > rx - 18.0 - tx:
 		sp -= 0.25
 	UI.en(ci, font, Vector2(tx + 2, r.position.y + (24 if compact else 28) + UI.cond(font, true).get_ascent(esz)), es, esz, UI.fa(UI.B_SUB, a), sp, true)
 

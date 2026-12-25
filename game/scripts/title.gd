@@ -902,6 +902,14 @@ func _draw_cc_hint(vs: Vector2) -> void:
 	var a := minf(1.0, minf(e / 0.15, (1.6 - e) / 0.15))
 	var s := "危机合约在通关一次常规难度后开放"
 	var fs := 16
+	if UI.Loc.on():   # 外文长：右端离「开始行动」留 12，放不下折两行，往上长（docs/276 §16.7）
+		var f := UI.rows_any(font, s, fs, vs.x - 736.0, 2)
+		var up: float = (f.lines.size() - 1) * float(f.lh)
+		var r1 := Rect2((vs.x - f.w - 40.0) * 0.5, vs.y - 96.0 - Cfg.safe_insets()[3] - up, f.w + 40.0, 34.0 + up)
+		draw_rect(r1, Color(0.07, 0.07, 0.078, 0.9 * a))
+		draw_rect(Rect2(r1.position, Vector2(4, r1.size.y)), Color(0.925, 0.29, 0.275, a))
+		UI.draw_rows(self, f.font, r1.position + Vector2(22.0, 23.0), f, Color(1, 1, 1, a))
+		return
 	var w: float = font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 40.0
 	var r := Rect2((vs.x - w) * 0.5, vs.y - 96.0 - Cfg.safe_insets()[3], w, 34.0)
 	draw_rect(r, Color(0.07, 0.07, 0.078, 0.9 * a))
@@ -1661,8 +1669,12 @@ func _draw_credits(vs: Vector2) -> void:
 	if back_hot:
 		HS.para(self, cr_back, Color(1, 1, 1, 0.12))
 	var fw: float = cr_back.position.x - 24 - (r.position.x + 36)
-	var ft := UI.fit_line(font, credits_data.get("footer", ""), 15, fw, 12)
-	UI.text(self, font, Vector2(r.position.x + 36, fy + 32), ft[0], ft[1], UI.SUB)
+	if UI.Loc.on():   # 外文：一行放不下折两行，邮箱后面那半句不截（docs/276 §16.7）
+		var ff := UI.fit_rows(font, credits_data.get("footer", ""), 15, fw, 2)
+		UI.draw_rows(self, font, Vector2(r.position.x + 36, fy + 32 - (ff.lines.size() - 1) * float(ff.lh) * 0.6), ff, UI.SUB)
+	else:
+		var ft := UI.fit_line(font, credits_data.get("footer", ""), 15, fw, 12)
+		UI.text(self, font, Vector2(r.position.x + 36, fy + 32), ft[0], ft[1], UI.SUB)
 	var hint := Pad.hint("滚轮 / ↑↓ / PgUp PgDn 滚动 · 拖动右侧滚动条", "十字键 / 左摇杆 滚动 · LB / RB 翻页", "上下滑动查看全部")
 	UI.text_fit(self, font, Vector2(r.position.x + 36, fy + 54), hint, 13, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, 0.75), fw, 11)
 

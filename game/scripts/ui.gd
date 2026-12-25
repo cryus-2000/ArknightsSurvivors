@@ -1884,7 +1884,7 @@ static func pill_rows(ci: CanvasItem, font: Font, pos: Vector2, s: String, col: 
 
 
 ## 外文用：一排 pill 从 x 排到 max_x 为止：放不下整排先收片内留白，再换收窄的字、缩一号，还放不下就折成几排（排距 size + 12）。
-## items = [[字, 颜色]…]。返回用了几排
+## items = [[字, 颜色]…]。返回用了几排。ci 传 null：只算不画
 static func pill_line(ci: CanvasItem, font: Font, x: float, y: float, items: Array, size: int, max_x: float) -> int:
 	var ss: Array = items.map(func(it): return Loc.short(str(it[0])))
 	var f := font
@@ -1911,9 +1911,10 @@ static func pill_line(ci: CanvasItem, font: Font, x: float, y: float, items: Arr
 			x = x0
 			y += size + 12.0
 			n += 1
-		var col: Color = items[i][1]
-		rbox(ci, Rect2(x, y, w, size + 8.0), (size + 8.0) / 2.0, Color(0, 0, 0, 0.51), Color(col.r, col.g, col.b, 0.86))
-		text_at(ci, f, Vector2(x + w / 2.0, y + (size + 8.0) / 2.0), ss[i], sz, TEXT, "mm")
+		if ci != null:
+			var col: Color = items[i][1]
+			rbox(ci, Rect2(x, y, w, size + 8.0), (size + 8.0) / 2.0, Color(0, 0, 0, 0.51), Color(col.r, col.g, col.b, 0.86))
+			text_at(ci, f, Vector2(x + w / 2.0, y + (size + 8.0) / 2.0), ss[i], sz, TEXT, "mm")
 		x += w + gap
 	return n
 
@@ -2045,6 +2046,23 @@ static func blit_clipped(ci: CanvasItem, tx: Texture2D, dst: Rect2, src: Rect2, 
 	ci.draw_texture_rect_region(tx, vis, s2, col)
 
 
+## 外文用：名册卡上的名字。一行写得下就一行（窄体也算，不小于 85%），写不下折两行；日文名字要从中间拆开时，先看名牌全宽一行写不写得下；
+## 两行也写不全的（手机上的 Skadi the Corrupting Heart）折三行，行距收紧。返回 rows_any 的字段
+static func _roster_name(font: Font, s: String, size: int, w: float) -> Dictionary:
+	var f := rows_any(font, s, size, w, 1, ceili(size * 0.85))
+	if f.fit:
+		return f
+	f = rows_any(font, s, size, w, 2, 9)
+	if not f.fit:
+		f = rows_any(font, s, size - 2, w, 3, 9)
+		f.lh = f.size + 2.0
+	elif f.get("cut", false):
+		var one := rows_any(font, s, size, w + 4.0, 1, 9)
+		if one.fit:
+			return one
+	return f
+
+
 ## 名册卡（B 皮：圆角 + 紫金描边 + 青色强调条；C4' 换直角黑框 / 黄条时另写皮，结构相同）
 ## od：{tex, frames, bb（帧内非透明区，贴图像素）, hires, name, cls, col}；lift 0–1（选中抬 10 px）、hover 0–1（悬停抬 4 px）；
 ## elite = 右上精英菱形个数；frame = 待机帧序号
@@ -2057,18 +2075,20 @@ static func roster_card(ci: CanvasItem, font: Font, r: Rect2, od: Dictionary, li
 	rbox(ci, r, 5, Color(0.086, 0.102, 0.204, 0.92 * a) if selv else Color(0.039, 0.078, 0.118, 0.86 * a),
 		fa(VIOLET, a) if selv else Color(0.66, 0.52, 1.0, 0.31 * a), 2 if selv else 1)
 	ci.draw_rect(Rect2(r.position.x + 4, r.position.y + 2, r.size.x - 8, 3), fa(col, a))
+	var nr := {}   # 外文长名折行，名牌往上加高 nup，小人跟着上移（最多移到头顶离色条 2；docs/276 §16.7）
+	var nup := 0.0
+	if Loc.on():
+		nr = _roster_name(font, str(od.get("name", "")), name_size, r.size.x - 8.0)
+		nup = (nr.lines.size() - 1) * float(nr.lh)
 	var tx: Texture2D = od.get("tex")
 	if tx != null:
 		var hi: float = od.get("hires", 1.0)
 		var fw: float = tx.get_width() / float(maxi(1, int(od.get("frames", 1))))
 		var bb: Rect2 = card_bb(od, tx)
 		var pl := card_place(r, fw, tx.get_height(), hi, bb, 24.0, float(od.get("ds", 1.0)))
+		pl.position.y -= clampf(pl.position.y - r.position.y - 7.0, 0.0, nup)
 		var src := Rect2(fw * frame + bb.position.x, bb.position.y, bb.size.x, bb.size.y)
 		blit_clipped(ci, tx, pl, src, r.grow(-1.0), Color(1, 1, 1, a))
-	var nr := {}
-	if Loc.on():   # 外文长名折两行，名牌往上加高（docs/276 §16.7）
-		nr = rows_any(font, str(od.get("name", "")), name_size, r.size.x - 8.0, 2, 9)
-	var nup: float = (nr.lines.size() - 1) * float(nr.lh) if not nr.is_empty() else 0.0
 	rbox(ci, Rect2(r.position.x + 2, r.end.y - 22 - nup, r.size.x - 4, 20 + nup), 4, Color(0.016, 0.031, 0.063, 0.78 * a))
 	rbox(ci, Rect2(r.position.x + 4, r.position.y + 8, 16, 16), 3, Color(0, 0, 0, 0.63 * a), Color(col.r, col.g, col.b, 0.78 * a))
 	class_glyph(ci, od.get("cls", ""), r.position + Vector2(12, 16), 5.0, fa(col, a), 1.6)
