@@ -87,6 +87,7 @@ const BREW_GAP := 0.5      # 隔多久一批，一共 6 批；三幕的拖圈大
 const DROP_2ND := [1.2, 1.9]   # 终局大招落下多久后第二拨往里塌（头一拨在圈沿放不下的那几簇）：[哈兰, 路加]。路加的沙漏停半拍才往里漏，腾地方慢
 const ROOM := 180.0        # 倒下时剩下那位退到横着隔多远（对决撞完两位常常叠在一起）
 const BREW_V := 95.0       # 往外漫多快：人走 180，往外跑的追不上
+const MATE_HALF := 1.3     # 二幕双大招：红的、金的各占半圈，从正中往两边各这么宽（弧度）
 const Art = preload("res://scripts/art.gd")
 const PAIR_ROOM := 4.5     # 离下一次对决至少这么久才起合招
 
@@ -1071,16 +1072,63 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var c: Vector2 = w.pos
 	var n: int = spill_n(e, 32)
+	var sd: float = _mate_side(e, w)
 	if not _khan(e):
-		for x in _glass_ring(e, c, float(w.r), n):
+		for x in (_glass_ring(e, c, float(w.r), n) if is_nan(sd) else _glass_ring(e, c, float(w.r), n, [2, 2, 2, 2, 2, 2], 99, sd)):
 			for k in (x[1] as Array).size():
 				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
 		return
-	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 275.0, g.combat.GROUND_Y)
+	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 275.0, g.combat.GROUND_Y) if is_nan(sd) else []
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
+	if not is_nan(sd):   # 切着圈甩、还在拐弯：起点往回挪一点，整条路都留在自己这半边
+		for k in 2:
+			cs = _two_ends(c, float(w.r), sd - sw * 0.26, 0.7, 0.87)
+			if cs.size() == 2:
+				break
+			sw = -sw   # 有一头正对着队长：反着甩
 	for i in cs.size():
 		_sparks(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
 			SPILL_HOLD + 0.1 * float(i if sw > 0.0 else cs.size() - 1 - i), {"turn": sw * 0.35, "turn_until": 1.5})
+
+
+## 二幕双大招：两个圈几乎叠在一起、同一刻落下，红的、金的都绕整圈摆就混成一片。分两半，各占一头。
+## 返回自己那半边朝哪（NAN = 不是双大招，整圈都能摆）。先按两个圈心连线分；哪半边出了场地、挤着别的弹，就转着找两边都摆得开的
+func _mate_side(e: Dictionary, w: Dictionary) -> float:
+	var m = mate_of(e)
+	var u = e.get("ult")
+	if not _form() or m == null or not (u is Dictionary) or not (m.get("ult") is Dictionary) or str(u.mode) != "mate" or str(m.ult.mode) != "mate":
+		return NAN
+	if not u.has("side"):   # 先落下的那位定，另一位照着来
+		var w2: Dictionary = m.ult.w
+		var d: Vector2 = (w.pos as Vector2) - (w2.pos as Vector2)
+		var a0: float = d.angle() if d.length() > 40.0 else (g.ppos - (w.pos as Vector2)).angle() + PI * 0.5
+		var old: PackedVector2Array = _spill_old()
+		var room := func(q: Dictionary, a: float) -> int:
+			var k := 0
+			for i in 13:
+				var b: float = a + MATE_HALF * (float(i) / 6.0 - 1.0)
+				var p: Vector2 = (q.pos as Vector2) + Vector2(cos(b), sin(b) * g.combat.GROUND_Y) * float(q.r)
+				k += int(spill_in(p, 80.0) and _spill_free(old, p, 120.0))
+			return k
+		var best := -INF
+		for k in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]:
+			var a: float = a0 + PI / 6.0 * float(k)
+			var s: float = float(mini(room.call(w, a), room.call(w2, a + PI))) - 0.4 * absf(float(k))
+			if s > best:
+				best = s
+				u["side"] = a
+			if best >= 12.0:
+				break   # 两边都宽敞，不用再找
+		m.ult["side"] = float(u.side) + PI
+	return u.side
+
+
+## 半圈上一头挑一处：从 mid 往两边各转 lo–hi（弧度）。哪头放不下就少一处
+func _two_ends(c: Vector2, r: float, mid: float, lo: float, hi: float, edge := 42.0) -> Array:
+	var out: Array = []
+	for s in [-1.0, 1.0]:
+		out += spill_arc(c, r, mid + s * (lo + hi) * 0.5, (hi - lo) * 0.5, 1, 0.0, g.combat.GROUND_Y, edge)
+	return out
 
 
 func _ult_name(e: Dictionary) -> String:
@@ -1147,17 +1195,17 @@ func _final_spill(e: Dictionary, w: Dictionary, left := 0) -> void:
 
 ## 敕令的几簇沙漏摆哪：4 簇放不下就 3 簇、2 簇，颗数不减、每簇变大，簇心也跟着隔开（一簇 8 颗隔 230，每多 1 颗加 16）。
 ## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗（隔 230 只放得开 8 颗，倍率开大也不加）。
-## tries = 依次试几簇，cap = 每簇最多几颗。返回 [[朝向, 各颗的位置（从外往里）], …]
-func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int, tries := [4, 4, 3, 3, 3, 2, 2, 2], cap := 99) -> Array:
-	var ina: float = (center(e) - c).angle()
+## tries = 依次试几簇，cap = 每簇最多几颗。side 不是 NAN = 只摆在朝那边的半圈上，一头一簇。返回 [[朝向, 各颗的位置（从外往里）], …]
+func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int, tries := [4, 4, 3, 3, 3, 2, 2, 2], cap := 99, side := NAN) -> Array:
+	var ina: float = (center(e) - c).angle() if is_nan(side) else side
 	for nc in tries:   # 簇心是随机挑的，一次没挑好再挑
-		var cs: Array = spill_arc(c, r, ina, PI, nc, 230.0 + 16.0 * maxf(0.0, minf(float(cap), float(n) / float(nc)) - 8.0), g.combat.GROUND_Y, 80.0)
+		var cs: Array = _two_ends(c, r, side, 0.9, MATE_HALF, 80.0) if not is_nan(side) else spill_arc(c, r, ina, PI, nc, 230.0 + 16.0 * maxf(0.0, minf(float(cap), float(n) / float(nc)) - 8.0), g.combat.GROUND_Y, 80.0)
 		if cs.size() < nc:
 			continue
 		var out: Array = range(nc).map(func(i): return [cs[i][1], _glass_spots(cs[i][0], float(cs[i][1]), mini(cap, n / nc + (1 if i < n % nc else 0)))])
 		if _glass_clear(out):
 			return out
-	return spill_arc(c, r, ina, PI, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), mini(8, spill_n(e, 8)))])
+	return spill_arc(c, r, ina, PI if is_nan(side) else MATE_HALF, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), mini(8, spill_n(e, 8)))])
 
 
 func _glass_clear(cl: Array) -> bool:
