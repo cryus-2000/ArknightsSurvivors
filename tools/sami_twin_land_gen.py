@@ -433,7 +433,7 @@ def bolt(i):
 
 
 def beam(f):
-    """粗光柱：不是一整条，是几股光并着，中间一股白、边上几股金、越往外越细越稀。上下能接"""
+    """粗光柱：不是一整条，是几股光并着，中间一股白、边上几股金、越往外越细越稀、越透（光不能画得像根柱子）。上下能接"""
     w, h = CELLS["beam"][2:4]
     im = np.zeros((h, w, 4), np.uint8)
     k = [1.0, 0.86, 0.56, 0.30, 0.12][f]
@@ -448,7 +448,7 @@ def beam(f):
         if abs(off) > 0.55 and f >= 2:   # 边上的几股先断成一截截
             r = np.where((y + int(ph[0] * 9)) % 32 < [0, 0, 21, 12, 5][f], r, 0.0)
         a = np.abs(x[None, :] - c[:, None]) < r[:, None]
-        im[a] = (*[(255, 252, 236), (255, 216, 98), (242, 156, 44)][min(2, lv + (1 if f >= 4 else 0))], 255)
+        im[a] = [(255, 252, 236, 255), (255, 216, 98, 225), (242, 156, 44, 150)][min(2, lv + (1 if f >= 4 else 0))]
     return im
 
 
@@ -629,7 +629,7 @@ def main():
             if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
-    assert len(np.unique(sheet[:, :, 3])) <= 7   # 透明度只有几档
+    assert len(np.unique(sheet[:, :, 3])) <= 9   # 透明度只有几档
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("land.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
     im = np.full((LANE_SIZE[1], LANE_SIZE[0], 4), 255, np.uint8)

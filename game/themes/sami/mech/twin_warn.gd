@@ -18,6 +18,7 @@ const OUT_T := 0.2      # 落下以后多久扫完
 const OUT := {"可汗冲阵": 0.34, "天途": 0.26, "瞬身": 0.13, "鞭梢": 0.15, "鞭扫": 0.15, "战意鞭笞": 0.15, "对决": 0.17, "两军": 0.3}   # 跟着人、骑兵、鞭子走的几招：冲阵扫在马后面，瞬身和人一起到头
 const HOT := 3          # 前沿烧亮几段
 const VARS := 4         # 同一个形状备几种花样：冲阵四条并排，各不一样
+const LATE := [0.05, 0.0, 0.03, 0.08]   # 冲阵、天途那几条道各晚几秒长出来：前后错开着蹿出去，不是一排一起盖上去
 const RIM := 7.0        # 判定边、往里收的那道边的深色衬底多宽：比 CORE 宽 4，两侧各露一格；宽 2 的话半格半格时有时无，看着是虚线
 const CORE := 3.0       # 判定边中间那道亮的多宽：再细，两头对不上格子会断
 const BITS := 5         # 圈边震碎分几格
@@ -367,6 +368,8 @@ func _begin(t: Dictionary, ot: String) -> Dictionary:
 	match q.kind:
 		"line":
 			q["s"] = _shape("line", float(t.len), float(t.wid), v)
+			if mv == "可汗冲阵" or mv == "天途":
+				q["late"] = LATE[v]
 		"cone":
 			q["s"] = _shape("cone", float(t.r), float(t.half), v)
 			if t.has("whip"):   # 鞭子从哪一侧扫起：落下跟着梢一起扫掉
@@ -408,8 +411,10 @@ func warn(fx, w, cv, t: Dictionary, k: float, ot: String) -> bool:
 	q["at"] = g.t
 	q["p"] = t.pos
 	q["a"] = float(t.get("ang", 0.0))
-	var u: float = _ease(clampf(float(t.t) / float(q["in"]), 0.0, 1.0))
+	var u: float = _ease(clampf((float(t.t) - float(q.get("late", 0.0))) / float(q["in"]), 0.0, 1.0))
 	var fl: bool = float(t.dur) - float(t.t) < 0.15 and int(g.t * 20.0) % 2 == 0
+	if u <= 0.0:
+		return true
 	match q.kind:
 		"line":
 			_line(fx, w, cv, q, k, fl, u)

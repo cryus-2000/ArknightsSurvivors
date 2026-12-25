@@ -4528,7 +4528,7 @@ const CAV_JAG := [0.0, -8.0, 6.0, -12.0, 4.0, 10.0, -6.0, 8.0, -10.0]   # 烟边
 const CAV_FAR := [130.0, 64.0]       # 烟在起跑线后多远：冲阵；天途（两翼就在可汗身边）
 const CAV_WAIT := 0.24               # 到了起跑线蹲住蓄势多久（秒）
 const CAV_HIT := 590.0               # 冲阵结算那一刻跑到马道的哪里：队长站在 640 那儿，枪尖在马前一百多
-const CAV_LAG := [64.0, 0.0, 26.0, 92.0]                                # 四骑各落后多少 px：前后参差，不排成一条线
+const CAV_LATE := [0.04, 0.0, 0.016, 0.06]                               # 四骑各晚几秒：领头的冲在前面，后头的错开（冲阵全速时差 88 / 0 / 35 / 132 px），不排成一条线
 const CAV_INK := [Color(0.25, 0.21, 0.28, 0.86), Color(0.60, 0.15, 0.13, 0.86)]   # 散回影子里：同一种绺子染黑，马身那几绺带红
 const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 起步留下的灰影：深、浅
 const CAV_DUST := [0.045, 0.12, 0.21, 0.31]                             # 一绺黑烟四段各到什么时候（秒）
@@ -4560,7 +4560,7 @@ func cav_lead(hit := CAV_HIT, v := CAV_V) -> float:
 func cav_go(wr: Dictionary, i: int, hit := CAV_HIT, v := CAV_V) -> bool:
 	if not _cav_on():
 		return false
-	cavs.append([wr.pos, float(wr.ang), float(wr.len), INF, i, wr, -1.0, g.t, _cav_time(hit, v) - float(CAV_LAG[i]) / v, v, CAV_FAR[0 if hit > 0.0 else 1], 0])
+	cavs.append([wr.pos, float(wr.ang), float(wr.len), INF, i, wr, -1.0, g.t, _cav_time(hit, v) - float(CAV_LATE[i]), v, CAV_FAR[0 if hit > 0.0 else 1], 0])
 	return true
 
 
@@ -4573,15 +4573,16 @@ func _cav_time(s: float, v: float) -> float:
 	return sqrt(2.0 * CAV_UP * maxf(0.0, s) / v) if s < v * CAV_UP * 0.5 else s / v + CAV_UP * 0.5
 
 
-## 往 a 冲用哪一行：x = 第几行（0 正上，4 正右，8 正下），y = 1 朝左，要镜像
-func _cav_row(a: float) -> Vector2i:
+## 往 a 冲用哪一行：x = 第几行（0 正上，4 正右，8 正下），y = 1 朝左，要镜像。i = 第几骑：正上正下跑的，隔一骑照一下镜子，并排的四骑不是同一张图
+func _cav_row(a: float, i := 0) -> Vector2i:
 	var left: bool = cos(a) < -0.001
-	return Vector2i(clampi(roundi(wrapf(PI - a if left else a, -PI, PI) / (PI / 8.0)) + 4, 0, 8), int(left))
+	var row: int = clampi(roundi(wrapf(PI - a if left else a, -PI, PI) / (PI / 8.0)) + 4, 0, 8)
+	return Vector2i(row, int(left != (row % 8 == 0 and i % 2 == 1)))
 
 
-## 画一骑：p = 马脚下，fr = 第几帧（0 = 收拢蹲住）；flat 不透明 = 按这个颜色画平涂剪影（只有前 4 帧）；wf ≥ 0 = 先在身后垫上破风尖锥的第几帧
-func _cav_spr(w, p: Vector2, a: float, fr: int, flat := Color.TRANSPARENT, wf := -1) -> void:
-	var rw: Vector2i = _cav_row(a)
+## 画一骑：p = 马脚下，fr = 第几帧（0 = 收拢蹲住）；flat 不透明 = 按这个颜色画平涂剪影（只有前 4 帧）；wf ≥ 0 = 先在身后垫上破风尖锥的第几帧；i = 第几骑
+func _cav_spr(w, p: Vector2, a: float, fr: int, flat := Color.TRANSPARENT, wf := -1, i := 0) -> void:
+	var rw: Vector2i = _cav_row(a, i)
 	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 	p = _snap(p)
 	if wf >= 0:
@@ -4593,8 +4594,8 @@ func _cav_spr(w, p: Vector2, a: float, fr: int, flat := Color.TRANSPARENT, wf :=
 
 
 ## 只露一截的骑兵：沿着冲的方向，从脚下往前 lo 到 hi 之间（px）。分几条画，边上参差
-func _cav_cut(w, p: Vector2, a: float, fr: int, lo: float, hi: float) -> void:
-	var rw: Vector2i = _cav_row(a)
+func _cav_cut(w, p: Vector2, a: float, fr: int, lo: float, hi: float, i := 0) -> void:
+	var rw: Vector2i = _cav_row(a, i)
 	var d := Vector2.from_angle(a)
 	var m: Color = w._rimc(Look.actor_mod(g, p) * Look.enemy_k())
 	var hz: bool = absf(d.x) >= 0.5   # 横着冲按列切，竖着冲按行切
@@ -4667,7 +4668,7 @@ func _cav_ground(w, cv, now: float) -> void:
 			for n in 2 if v >= CAV_V else 1:   # 起步的灰影：留在原地一道、前面一个马身一道；天途四骑从一处散开，各留一道，不然堆成一团
 				var ag: float = t - _cav_time(120.0 * float(n), v) - 0.03
 				if ag >= 0.0 and ag < 0.13:
-					_cav_spr(w, p0 + d * 120.0 * float(n), c[1], 2 * n, CAV_GREY[0 if ag < 0.06 else 1])
+					_cav_spr(w, p0 + d * 120.0 * float(n), c[1], 2 * n, CAV_GREY[0 if ag < 0.06 else 1], -1, i)
 		var run: float = _cav_run(t, v)
 		if int(c[11]) == 1 and run > ln - v * 0.17:
 			c[11] = 2
@@ -4690,7 +4691,7 @@ func _cav_ground(w, cv, now: float) -> void:
 		var wf := -1
 		if t > CAV_UP * 0.6 and ln - run >= 130.0:
 			wf = 0 if t < CAV_UP * 0.6 + 0.035 else 1 + posmod(int(now * 24.0) + i, 3)
-		var it: Array = [q, c[1], fr, wf, lo, hi]
+		var it: Array = [q, c[1], fr, wf, lo, hi, i]
 		if _cav_hidden(q):
 			under.append(it)
 		else:
@@ -4745,9 +4746,9 @@ func _cav_list(w, a: Array) -> void:
 	a.sort_custom(func(x, y): return x[0].y < y[0].y)
 	for it in a:
 		if float(it[4]) > -CAV_TAIL or float(it[5]) < 132.0:
-			_cav_cut(w, it[0], it[1], it[2], it[4], it[5])
+			_cav_cut(w, it[0], it[1], it[2], it[4], it[5], it[6])
 		else:
-			_cav_spr(w, it[0], it[1], it[2], Color.TRANSPARENT, it[3])
+			_cav_spr(w, it[0], it[1], it[2], Color.TRANSPARENT, it[3], it[6])
 
 
 func _cav_front(w) -> void:

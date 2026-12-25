@@ -213,17 +213,17 @@ def beam(f):
             a = abs(x[i])
             if a < hw * 0.42 + wob * 0.3:
                 im[y, i] = (255, 252, 236, 255)
-            elif a < hw * 0.72 + wob * 0.6:
-                im[y, i] = (255, 214, 96, 255)
+            elif a < hw * 0.72 + wob * 0.6:   # 越往外越透：光不能画得像根柱子
+                im[y, i] = (255, 214, 96, 225)
             elif a < hw + wob:
-                im[y, i] = (240, 150, 40, 255)
+                im[y, i] = (240, 150, 40, 150)
     if f < 3:   # 边上往上窜的光丝
         for k in range(6 - f):
             cx = int(round(w / 2 + rng.choice([-1, 1]) * (hw + rng.uniform(1.0, 2.0))))
             y0, ln = rng.integers(0, h), rng.integers(8, 20)
             for y in range(ln):
                 if 0 <= cx < w:
-                    im[(y0 + y) % h, cx] = (255, 206, 84, 255)
+                    im[(y0 + y) % h, cx] = (255, 206, 84, 190)
     return im
 
 
@@ -452,7 +452,7 @@ def main():
             if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
-            assert name in PUFFS or set(np.unique(im[:, :, 3])) <= {0, 255}, name   # 只有烟和沙是透的
+            assert name in PUFFS or name == "beam" or set(np.unique(im[:, :, 3])) <= {0, 255}, name   # 只有烟、沙和光是透的
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("props.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
     if args.preview:

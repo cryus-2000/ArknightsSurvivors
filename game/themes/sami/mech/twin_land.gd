@@ -65,6 +65,8 @@ const BEAM_T := [0.06, 0.13, 0.21, 0.3, 0.4]              # 粗光柱五格越�
 
 const THIN_T := [0.07, 0.15, 0.25, 0.35]                  # 细光柱四格（props.png 的 beam）
 
+const PACE := [1.55, 1.2, 1.7, 1.3, 1.45, 1.1]            # 正中以外的光柱各快几成收掉：七根一起变细，最后就是七条一样的细线
+
 const FLARE_T := [0.07, 0.16, 0.26]
 
 const GLOW := Color(1.3, 1.3, 1.3)                        # 自己发亮的：抵掉场地压暗
@@ -83,7 +85,7 @@ var forms := {}            # "khan240" → {pit, hot, up, sky}
 
 var lands: Array = []      # 砸下来的：[谁, 圆心, 半径, 几时]
 
-var strikes: Array = []    # 天上下来的：[谁, 落点, 几时, 种子, 粗不粗, 画在单位底下]
+var strikes: Array = []    # 天上下来的：[谁, 落点, 几时, 种子, 粗不粗, 画在单位底下, 光柱收得多快]
 
 var todo := READY.size() + FANS.size()
 
@@ -338,10 +340,12 @@ func down(who: String, c: Vector2, r: float) -> void:
 	if lands.size() > 4:
 		lands.pop_front()
 	var sd: int = _h(int(c.x), int(c.y)) % 997
+	var first := true
 	for z in form(who, r).sky:
 		var p: Vector2 = c + z[0]
 		# 光柱宽，队长正站在底下就画到他身后去：砸下来的那一下看得见他
-		strikes.append([who, p, g.t + float(z[1]), sd + strikes.size() * 5, z[2], who == "lion" and absf(g.ppos.x - p.x) < 74.0])
+		strikes.append([who, p, g.t + float(z[1]), sd + strikes.size() * 5, z[2], who == "lion" and absf(g.ppos.x - p.x) < 74.0, 1.0 if first else PACE[(sd + strikes.size()) % PACE.size()]])
+		first = false
 
 
 func _cut(cv, l: Dictionary, idx: String, i0: int, i1: int, s: int, col: Color) -> void:
@@ -458,23 +462,36 @@ func _sky_draw(canon, now: float, under: bool) -> void:
 					canon._spr("bolt", h % 3, at, Vector2(26, 112), GLOW, (h / 3) % 2 == 1)
 			continue
 		var T: Array = BEAM_T if s[4] else THIN_T
-		if age >= float(T[-1]):
+		var a: float = age * float(s[6])
+		if a >= float(T[-1]):
 			continue
 		var i := 0
-		while age >= float(T[i]):
+		while a >= float(T[i]):
 			i += 1
-		for j in 7:
-			if s[4]:
-				_cell("beam", i, s[1] + Vector2(0, -128.0 * float(j)), Vector2(28, 64))
-			else:
-				canon._spr("beam", i, s[1] + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
+		_shaft(CELLS.beam if s[4] else canon.CELLS.beam, tx if s[4] else canon.tx, i, s[1], a, T, int(s[3]))
 		if s[4]:
 			for k in 3:
-				if age < float(FLARE_T[k]):
-					_cell("flare", k, s[1], Vector2(48, 20))
+				if a < float(FLARE_T[k]):
+					_cell("flare", k, s[1], Vector2(48, 20), int(s[3]) % 2 == 1)
 					break
 		elif i < 2:
 			canon._spr("flare", i, s[1], Vector2(22, 11), GLOW)
+
+
+## 一根光柱：从落点往上接八截。从贴图哪一行接起、照不照镜子，各根不一样；细下来以后从上往下收进地里，各收各的。
+## 原来每根都是同一张图贴七遍，一起变细，最后剩一排一样的细线
+func _shaft(c: Array, t2d: Texture2D, i: int, p: Vector2, age: float, T: Array, sd: int) -> void:
+	var b: Vector2 = (p / PX).floor() * PX
+	var n: float = 64.0 - 12.0 * float(_h(sd, 3) % 5)   # 最底下那一截有多长（纹素）
+	var top: float = 440.0 * (1.0 - pow(clampf((age - float(T[-3])) / (float(T[-1]) - float(T[-3])), 0.0, 1.0), 0.7))   # 光还有多高：先快后慢，最后缩在落点上
+	var up := 0.0
+	for j in 8:
+		var m: float = floorf(minf(n, top - up))
+		if m < 2.0:
+			break
+		FD.blit(g.wcv, t2d, Rect2(c[0] + c[2] * i, c[1] + n - m, c[2], m), b - Vector2(0, up * PX), Vector2(c[2], m) * PX, Vector2(0.5, 1.0), sd % 2 == 1, GLOW)
+		up += n
+		n = 64.0
 
 
 ## ---- 一条道、扇形、半个沙漏
