@@ -272,7 +272,7 @@ func draw_card(card: Button, it: Dictionary, i: int) -> void:
 		nrw = card.get_meta("name_rows")
 	var isz := 1.0
 	if nrw.get("lines", []).size() > 2:
-		c.y -= 8.0
+		c.y -= 8.0 if sc_compact else 14.0
 		isz = 0.86
 	UI.halo(card, c, 32.0, UI.CYAN, hov, a)
 	var mod := Color(1, 1, 1, a) if not it.sold else Color(0.45, 0.45, 0.45, a)
@@ -311,6 +311,10 @@ func draw_card(card: Button, it: Dictionary, i: int) -> void:
 	if not chips.is_empty():
 		UI.chip_row(card, g.font, r.position + Vector2(r.size.x / 2.0, r.size.y - 52.0), chips, _chip_w(r.size.x), 2, "", 10, a)
 	var pb := Rect2(r.position + Vector2(10, r.size.y - 44), Vector2(r.size.x - 20, 32))
+	if blocked and not it.sold and UI.Loc.on():   # 外文长（手机「Purchase Limit Full」138）：放进价格条（docs/276 §16.7）
+		card.draw_rect(pb, Color(1, 1, 1, 0.06))
+		UI.text_w(card, g.font, Vector2(pb.get_center().x, pb.position.y + 21), "本次限购已满" if g.shop_sys.relic_buys_left() <= 0 else "空间已预留", 12, UI.SUB, pb.size.x - 8.0)
+		return
 	if blocked and not it.sold:
 		card.draw_rect(pb, Color(1, 1, 1, 0.06))
 		UI.text(card, g.font, Vector2(pb.position.x, pb.position.y + 21), "本次限购已满" if g.shop_sys.relic_buys_left() <= 0 else "空间已预留", 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, pb.size.x)
@@ -465,5 +469,7 @@ func _draw_bg(vs: Vector2, top: float) -> void:
 	if g.panel_ui.confirm_on():   # 选中再确定（choice_panel.choose）
 		hints[0] = "←→ 选中 · Ⓐ 确定购买" if Pad.using else ("点击选中，再点一次购买" if Pad.touch else "按 1–%d 选中，Enter 购买" % g.shop_items.size())
 	var hfs := 12
+	if g.panel_ui._hint_aside(vs, hints, top + CARD_H + 47.0):   # 外文、界面 110%：两行提示落在队友头像上，挪到指挥台右边
+		return
 	UI.text(g.panel_fg, g.font, Vector2(cx + 116, top + CARD_H + 30.0), hints[0], hfs, UI.SUB)
 	UI.text(g.panel_fg, g.font, Vector2(cx + 116, top + CARD_H + 49.0 if hfs > 12 else top + CARD_H + 47.0), hints[1], hfs, UI.SUB)

@@ -127,7 +127,8 @@ func update(dt: float) -> void:
 		var i: int = card.get_index()
 		var sold: bool = card.has_meta("item") and card.get_meta("item").get("sold", false)
 		var hot: bool = (g.panel_ui.card_hot(card as Button, i) or g.panel_ui.card_on(card as Button, i)) and not sold   # 悬停 / 焦点 / 已选中都抬起
-		var lift: float = lerpf(card.get_meta("lift"), (-8.0 if ev else -10.0) if hot else 0.0, clampf(dt * 18.0, 0.0, 1.0))
+		var up: float = -8.0 if ev else (-6.0 if UI.Loc.on() and Cfg.phone_ui() and not shop else -10.0)   # 手机外文少抬一点，不碰上面那行副标题（docs/276 §16.7）
+		var lift: float = lerpf(card.get_meta("lift"), up if hot else 0.0, clampf(dt * 18.0, 0.0, 1.0))
 		card.set_meta("lift", lift)
 		if ev:
 			# 事件选项条（第二批前保留旧动效）：从右侧 80 px 滑入（easeOutBack），悬停时向左探出一点

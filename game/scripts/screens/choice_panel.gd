@@ -286,7 +286,7 @@ func button(text: String, r: Rect2, cb: Callable, enabled: bool, icon := "", not
 		var hov: bool = b.is_hovered() and enabled
 		var br := Rect2(pad, r.size)
 		var fg: Color = UI.TEXT if enabled else UI.SUB
-		b.draw_rect(br, Color(0.03, 0.035, 0.045, 0.82))
+		b.draw_rect(br, Color(0.03, 0.035, 0.045, 0.97 if _on_console(g.panel.size, b.position.y + b.size.y) else 0.82))   # 压在指挥台上时垫实，血量不从键里透出来
 		b.draw_rect(br, Color(1, 1, 1, 0.6 if hov else (0.3 if enabled else 0.12)), false, 1.0)
 		if hov:
 			b.draw_rect(br.grow(2.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), false, 1.0)
@@ -540,7 +540,10 @@ func draw_bg() -> void:
 			var L: Dictionary = lay()
 			var ph: bool = L.touch
 			# 手机：标题整体下移 4（英文小标原来基线 12，顶边贴着画面上沿被切掉一截）；顶栏中央的计时器在选卡时不画（hud.panel_over_top）
-			header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, panel_sub_text, cards_top() - float(L.title_up))
+			var sub_s: String = panel_sub_text
+			if Loc.on() and g.choice_kind == "cross" and g.endg.flipped >= 0:   # 外文那句比翻开的卡宽，只剩两头露在外面：翻开后不画（docs/276 §16.7）
+				sub_s = ""
+			header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, cards_top() - float(L.title_up))
 			if not ph:   # 手机：卡片顶到底，没有提示行的位置（点卡片本身就是操作）
 				var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击卡片选择" if Pad.touch else "点击卡片，或按 1–%d 选择" % g.choices.size())
 				if g.choice_kind == "cross":
@@ -550,7 +553,8 @@ func draw_bg() -> void:
 						hint = "←→ 选中 · Ⓐ 翻开" if Pad.using else ("点击卡片选中，再点一次翻开" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 翻开" % g.choices.size())
 					else:
 						hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击卡片选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
-				UI.text(g.panel_fg, g.font, Vector2(0, CARDS_TOP + CARD_H * row_k + 26), hint, 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+				if not _hint_aside(vs, [hint], CARDS_TOP + CARD_H * row_k + 26):
+					UI.text(g.panel_fg, g.font, Vector2(0, CARDS_TOP + CARD_H * row_k + 26), hint, 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 			motion.draw_under(g.panel_fg)   # 藏品光柱（压暗带之上、卡片之下）
 			if g.choice_kind == "cross":
 				var inv: Transform2D = g.panel_fg.get_global_transform().affine_inverse()
@@ -569,7 +573,7 @@ func draw_bg() -> void:
 					var on: bool = g.endg.flipped < 0 and not ne.is_empty() and (card_hot(cd as Button, bi) or card_on(cd as Button, bi))
 					var al: float = _ease_meta(cd, "names_a", 1.0 if on else 0.0, 0.16)
 					var y_min: float = (CARDS_TOP + CARD_H * row_k + 34.0) if not lay().touch else 0.0
-					NodeCardsUI.draw_route_names(g.panel_fg, rects[bi], ne, al, g.font, y_min, vs.y - 6.0, 16 if lay().touch else 14)
+					NodeCardsUI.draw_route_names(g.panel_fg, rects[bi], ne, al, g.font, y_min, vs.y - 6.0, 16 if lay().touch else 14, _on_console(vs, vs.y - 10.0, true) if lay().touch else _on_console(vs, y_min + 22.0 * ne.size()), g.hud_view.v3.rect(vs).end.x + 14.0 if Loc.on() and not lay().touch else INF)
 					bi += 1
 
 
@@ -580,13 +584,17 @@ func header(vs: Vector2, micro: String, title: String, sub: String, y0 := 104.0)
 	if sub != "" and Loc.on():   # 外文长：让开两边的顶栏读数，折两行；末行留在原来的位置，上面的小签和标题跟着往上让（docs/276 §16.7）
 		sf = UI.fit_rows(g.font, sub, 13, vs.x - 2.0 * (190.0 if lay().touch else 180.0), 2)
 		if sf.lines.size() > 1:
-			sf = UI.rows_px(g.font, sub, mini(int(sf.size), 14), vs.x - 2.0 * (190.0 if lay().touch else 180.0), 2, 14, true)
+			var sw: float = vs.x - 2.0 * (190.0 if lay().touch else 180.0)
+			sf = UI.rows_px(g.font, sub, mini(int(sf.size), 14), sw, 2, 14, true)
+			for rows in [2, 3]:   # 界面大小 110% 时手机更窄，换人页那句两行写不完：换窄体，再不行三行
+				if not sf.fit:
+					sf = UI.rows_px(g.font, sub, 14, sw, rows, 14, true, true)
 			y0 -= (sf.lines.size() - 1) * float(sf.lh)
 	var mw := UI.en_width(g.font, micro, 12, 4.0)
 	UI.en(g.panel_fg, g.font, Vector2(c - mw / 2.0, y0 + 12), micro, 12, UI.SUB, 4.0)
-	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + 36), title, 30, UI.TEXT, 290.0)
-	if not sf.is_empty():
-		UI.draw_rows(g.panel_fg, g.font, Vector2(0, y0 + 70.0), sf, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (33.0 if Loc.on() and lay().touch else 36.0)), title, 30, UI.TEXT, 290.0)
+	if not sf.is_empty():   # 往标题靠一点：选中的卡抬起来时不盖住这一行（中文会盖住一截，见 docs/276 §16.7）
+		UI.draw_rows(g.panel_fg, sf.get("font", g.font), Vector2(0, y0 + 65.0), sf, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 	elif sub != "":
 		UI.text(g.panel_fg, g.font, Vector2(0, y0 + 70), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 
@@ -763,8 +771,9 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 	var hy: float = col_top + minf(ev_bars_h, g.panel_scroll.size.y) + (20.0 if touch else 6.0)   # 触屏：基线落在选项列下方，不压最后一条
 	if Loc.on() and not touch:   # 外文提示长，放选项列下面会压到底栏的指挥读数：写在「选择一项」右边（docs/276 §16.7）
 		var hx: float = cx + 20.0 + serif.get_string_size(Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
-		var hf := UI.fit_rows(g.font, hint, int(L.ev_hint_fs), cx + 608.0 - hx, 2)
-		UI.draw_rows(g.panel_fg, g.font, Vector2(hx, col_top - 18.0 + tt - (hf.lines.size() - 1) * float(hf.lh)), hf, Color(0.55, 0.54, 0.52), HORIZONTAL_ALIGNMENT_RIGHT, cx + 608.0 - hx)
+		var hw: float = cx + 12.0 + _ev_vis(596.0) - (0.0 if _ev_vis(596.0) >= 596.0 else 16.0) - hx   # 右端对齐选项列；列伸出屏幕时离屏幕边 16
+		var hf := UI.fit_rows(g.font, hint, int(L.ev_hint_fs), hw, 2)
+		UI.draw_rows(g.panel_fg, g.font, Vector2(hx, col_top - 18.0 + tt - (hf.lines.size() - 1) * float(hf.lh)), hf, Color(0.55, 0.54, 0.52), HORIZONTAL_ALIGNMENT_RIGHT, hw)
 		return
 	UI.text(g.panel_fg, g.font, Vector2(cx + 20, hy), hint, int(L.ev_hint_fs), Color(0.55, 0.54, 0.52))
 
@@ -863,6 +872,8 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 	var ph := false
 	var ev_w := 596.0
 	var ev_dw := 460.0 if L.touch else 420.0   # 触屏不画右侧序号，说明多 40 宽
+	if ev and _ev_vis(ev_w) < ev_w:
+		ev_dw = minf(ev_dw, _ev_vis(ev_w) - 150.0)   # 说明右边留给序号
 	var ev_h0 := 100.0
 	var ev_base_lines := 2
 	for i in opts.size():
@@ -939,7 +950,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 			card.set_meta("fit", fe)
 			card.custom_minimum_size.y = ev_h0 + maxf(0.0, fe.lines.size() - ev_base_lines) * float(fe.lh)
 			if Loc.on():
-				var evl := _ev_lay(o, ev_w)
+				var evl := _ev_lay(o, _ev_vis(ev_w))
 				card.set_meta("evl", evl)
 				card.custom_minimum_size.y = maxf(card.custom_minimum_size.y + evl.extra, float(evl.dy) + float(fe.h) + 6.0)   # 触屏字大：两行说明的末行也要在条里
 			ev_bars_h += card.custom_minimum_size.y + (10.0 if ph else 14.0)
@@ -989,6 +1000,8 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 					var ids: Array = g.squad.ops.map(func(p): return str(p.id))
 					for bt in Bond.tags_for(str(o.id), ids):
 						chips.append(["羁绊 · " + str(bt[0]) + ("：" + str(bt[2]) if str(bt[2]) != "" else ""), UI.GOLD if bt[1] else Bond.DIM])
+			if Loc.on() and L.touch:
+				card.set_meta("nm", Loc.s(str(g.RL[o.id].name if o.kind == "relic" else o.name)))
 			card.set_meta("affects", chips)
 			card.set_meta("chips_cut", not UI.chip_fits(g.font, chips, card_w - (2.0 * PAD_X_PHONE if row_h > 0.0 else 32.0)))
 		(g.panel_col if ev else g.panel_box).add_child(card)
@@ -1011,8 +1024,29 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 		_even_brief_phone()
 	if Loc.on() and not ev:
 		_thin_loc()
+		_name_up()
 	g.panel.visible = true
 	g.panel_fg.queue_redraw()
+
+
+## 外文名字缩到八成还超出 w 时折成的两行；一行放得下返回 {}（docs/276 §16.7）
+func _name_two(nm: String, n0: int, w: float) -> Dictionary:
+	var nfont: Font = UI.name_font(g.font)
+	if nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(ceili(n0 * 0.8))).x <= w:
+		return {}
+	var hi := UI.fs(ceili(n0 * 0.85))
+	var nf := UI.rows_px(nfont, nm, hi, w, 2, UI.fs(10), true)
+	if not nf.fit or nf.get("cut", false) or nf.size < ceili(hi * 0.85):   # 两行也排不下：换收窄的字体
+		nf = UI.rows_any(nfont, nm, hi, w, 2, UI.fs(10))
+	return nf
+
+
+## 外文手机卡：一排里有名字折两行的，整排的小人和光环上移 6，首行不碰脚（docs/276 §16.7）
+func _name_up() -> void:
+	var cs: Array = g.panel_box.get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion() and c.has_meta("nm"))
+	if cs.any(func(c): return not _name_two(str(c.get_meta("nm")), 24 if c.has_meta("brief") else 22, card_w - 2.0 * (PAD_X_PHONE if c.get_meta("roomy", false) else 10.0) - 8.0).is_empty()):
+		for c in cs:
+			c.set_meta("name_up", 6.0)
 
 
 ## 外文：说明缩到最小一档仍放不下的卡，卡面只写放得下的整句（全文悬停 / 点「详情」看），不在句子中间写「…」（docs/276 §16.7）
@@ -1631,6 +1665,27 @@ func release() -> void:
 	decline_btn = null
 
 
+## 电脑上 y 这一行碰到底部的指挥台了没有（界面 110% / 120% 时会）；只有外文改排法用它，中文恒为 false（docs/276 §16.7）
+func _on_console(vs: Vector2, y: float, touch := false) -> bool:
+	return Loc.on() and (touch or not lay().touch) and g.hud_view.v3.on() and y > g.hud_view.v3.rect(vs).position.y + 8.0
+
+
+## 卡片下面那行操作提示压到指挥台的血量、头像时，挪到指挥台右边的空地折行画；返回画没画
+func _hint_aside(vs: Vector2, hints: Array, y: float) -> bool:
+	if not _on_console(vs, y + 4.0):
+		return false
+	var x: float = g.hud_view.v3.rect(vs).end.x + 20.0
+	var fr: Array = hints.map(func(s): return UI.rows_any(g.font, Loc.s(str(s)), 12, vs.x - 16.0 - x, 3))
+	var h := 0.0
+	for f in fr:
+		h += f.lines.size() * float(f.lh)
+	var py: float = minf(y, vs.y - 14.0 - (h - float(fr[0].lh)))
+	for f in fr:
+		UI.draw_rows(g.panel_fg, f.font, Vector2(x, py), f, UI.SUB)
+		py += f.lines.size() * float(f.lh)
+	return true
+
+
 func add_recruit_decline() -> void:
 	g.choices.append({"kind": "recruit_decline", "name": "婉拒", "desc": "改为一次成长三选一"})
 	decline_btn.set_meta("i", g.choices.size() - 1)
@@ -1642,6 +1697,10 @@ func add_recruit_decline() -> void:
 		for t in [DECLINE, DECLINE_ON]:
 			half = maxf(half, UI.cwidth(g.font, Loc.s(t) + "   [9]", 15) * 0.5 + 18.0)
 		half = minf(half, g.panel.size.x * 0.5 - 16.0) if g.panel.size.x > 0.0 else half
+		if not touch and g.panel.size.y > 0.0:   # 界面 110% 时按键顶边比卡片底边还高：往下让到不碰卡片（docs/276 §16.7）
+			var dy: float = clampf(CARDS_TOP + CARD_H * row_k + 8.0 - (g.panel.size.y - 86.0), 0.0, 42.0)
+			decline_btn.offset_top += dy
+			decline_btn.offset_bottom += dy
 	decline_btn.offset_left = -half
 	decline_btn.offset_right = half
 	if decline_btn.get_parent() == null:
@@ -1656,6 +1715,8 @@ func _draw_decline() -> void:
 	var hot: bool = (i == g.nav_sel) if (Pad.using or g.kb_nav) else decline_btn.is_hovered()
 	var on: bool = confirm_on() and i == sel_i   # 已选中：青边 +「确定」，再点一次生效
 	var r := Rect2(Vector2.ZERO, decline_btn.size)
+	if _on_console(g.panel.size, decline_btn.position.y + r.size.y):   # 垫实，指挥台的头像和字不从键里透出来
+		decline_btn.draw_rect(r, Color(0.03, 0.035, 0.05, 0.9))
 	decline_btn.draw_rect(r, Color(0.05, 0.06, 0.08, 0.72 if (hot or on) else 0.5))
 	decline_btn.draw_rect(r, UI.CYAN if on else Color(0.55, 0.54, 0.52, 0.9 if hot else 0.45), false, 1.0)
 	var key: String = "" if Pad.touch_ui() else ("Ⓐ" if Pad.using else str(i + 1))
@@ -1733,6 +1794,10 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 		card.draw_rect(r.grow(1.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.6), false, 1.0)   # 悬停 / 焦点未选中：只一道细青边
 	var tag := card_tag(o)
 	var tsz := 12
+	var iy: float = ((84.0 if card.get_meta("phone", false) else 100.0) if card.get_meta("compact", false) else 124.0) - float(card.get_meta("name_up", 0.0))   # 图标中心离卡顶多远
+	var under: bool = Loc.on() and card.get_meta("phone", false)   # 外文手机：标签长，光环先画，刻度线不压标签的字
+	if under:
+		UI.halo(card, r.position + Vector2(r.size.x / 2.0, iy), 40.0 if card.get_meta("compact", false) else 58.0, UI.CYAN, hov)
 	if Loc.on():
 		var chip_x: float = r.size.x - detail_chip_w() - 10.0 if card.get_meta("more", false) and card.get_meta("phone", false) else r.size.x - (14.0 if Pad.touch_ui() else 44.0)
 		var tf := _fit_tag(tag, chip_x - 14.0 - 6.0, r.size.x / 2.0 - (54.0 if card.get_meta("compact", false) else 72.0))
@@ -1760,8 +1825,9 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 		for sib in card.get_parent().get_children():
 			if sib is Button:
 				up = maxf(up, _desc_up(sib, r.size.y))
-	var c := r.position + Vector2(r.size.x / 2.0, ((84.0 if ph else 100.0) if compact else 124.0) - up)
-	UI.halo(card, c, 40.0 if compact else 58.0, UI.CYAN, hov)
+	var c := r.position + Vector2(r.size.x / 2.0, iy - up)
+	if not under:
+		UI.halo(card, c, 40.0 if compact else 58.0, UI.CYAN, hov)
 	var name: String = o.name
 	var glyph := name.substr(0, 1)
 	if o.kind == "relic":
@@ -1810,15 +1876,12 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var nsz: int = (24 if card.has_meta("brief") else 22) if ph else 20
 	var nmax: float = r.size.x - 2.0 * maxf(nx, 10.0) - 8.0
 	var nfont: Font = UI.name_font(g.font)   # 按画名字用的字体量（g.font 量出来偏窄，英文长名被裁掉尾巴）
+	var nf: Dictionary = _name_two(nm, nsz, nmax) if Loc.on() else {}
 	var n0 := nsz
 	while nsz > (ceili(n0 * 0.8) if Loc.on() else (15 if ph else 14)) and nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax:   # UI.text 画时还会按 fs 放大，这里按放大后的量
 		nsz -= 1
 	var long: bool = nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax
-	if long and Loc.on():   # 外文名缩到八成还放不下：折两行（末行在原基线、首行往上），不写「…」（docs/276 §16.7）
-		var hi := UI.fs(ceili(n0 * 0.85))
-		var nf := UI.rows_px(nfont, nm, hi, nmax, 2, UI.fs(10), true)
-		if not nf.fit or nf.get("cut", false) or nf.size < ceili(hi * 0.85):   # 两行也排不下：换收窄的字体
-			nf = UI.rows_any(nfont, nm, hi, nmax, 2, UI.fs(10))
+	if not nf.is_empty():   # 外文名缩到八成还放不下：折两行（末行在原基线、首行往上），不写「…」（docs/276 §16.7）
 		UI.draw_rows(card, nf.get("font", nfont), r.position + Vector2(nx, ny - (nf.lines.size() - 1) * float(nf.lh)), nf, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, ta), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * nx, 3)
 	else:
 		if long:
@@ -1903,6 +1966,12 @@ func draw_icon_fit(ci: CanvasItem, tx: Texture2D, c: Vector2, target: float, mod
 		k = target / maxf(w, h)
 	var sz := Vector2(w, h) * k
 	ci.draw_texture_rect(tx, Rect2((c - sz / 2.0).round(), sz), false, mod)
+
+
+## 外文事件选项条露在屏幕里的宽度（电脑）：界面大小 110 / 120% 时选项列（中线 + 12 起、宽 596）右端伸出屏幕，
+## 确定键、序号、提示都收到这以内（docs/276 §16.7）；中文和触屏恒为整条宽
+func _ev_vis(w: float) -> float:
+	return w if lay().touch or not Loc.on() else minf(w, g.panel.size.x / 2.0 - 12.0)
 
 
 ## 外文选项条的名字 + 小牌（docs/276 §16.7）：都让开右上角的「确定」键。名字不小于 18 号、和全部小牌排得进一行就一行；
@@ -2006,6 +2075,8 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	var sp := PackedVector2Array()
 	for q in shape:
 		sp.append(base + Vector2(q.x * w / 596.0, q.y * card.size.y / 100.0))
+	if (hov or hint_hov) and _on_console(g.panel.size, card.get_global_rect().end.y):   # 选中的条是半透明的：落在指挥台上时先垫一层，说明不和头像混在一起
+		UI.fill_poly(card, sp, Color(0.07, 0.07, 0.075, 0.9))
 	UI.fill_poly(card, sp, Color(0.925, 0.91, 0.882, 0.14) if hov else (Color(0.925, 0.91, 0.882, 0.07) if hint_hov else Color(0.07, 0.07, 0.075, 0.9)))
 	var en_ring: PackedVector2Array = art.ensos[i % art.ensos.size()]
 	var er := PackedVector2Array()
@@ -2044,12 +2115,15 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	if hov and confirm_on():
 		# 已选中：右上角画「确定」小键、序号不画（再点这一条生效）；触屏同样画
 		var cw2: float = g.font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 16.0
-		var cb := Rect2(base + Vector2(w - 14.0 - cw2, 10.0), Vector2(cw2, 26))   # 右上角（名字行右端），不压说明
+		var cb := Rect2(base + Vector2(_ev_vis(w) - 14.0 - cw2, 10.0), Vector2(cw2, 26))   # 右上角（名字行右端），不压说明
 		card.draw_rect(cb, Color(0.18, 0.72, 1.0))
 		UI.text(card, g.font, cb.position + Vector2(0, 18), "确定", 14, Color(0.04, 0.07, 0.09), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
 	elif not Pad.touch_ui():   # 序号 = 数字键，触屏不画（10-31 TA H7）
 		var nw := 40.0 if Loc.on() and i > 8 else 24.0   # 两位数宽 29，24 的格子只画得出第一位（中文也是，docs/276 §16.7）
-		UI.ctext(card, g.font, base + Vector2(w - 34.0 - nw / 2.0, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if (hov or hint_hov) else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, nw)
+		var nx: float = w - 34.0
+		if _ev_vis(w) < w:
+			nx = minf(nx, _ev_vis(w) - 6.0 - UI.cwidth(g.font, str(i + 1), 24) / 2.0)
+		UI.ctext(card, g.font, base + Vector2(nx - nw / 2.0, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if (hov or hint_hov) else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, nw)
 	if hov:
 		card.draw_rect(Rect2(base + Vector2(8, 20), Vector2(8, card.size.y - 40.0)), Color(0.18, 0.72, 1.0, 0.25))
 		card.draw_rect(Rect2(base + Vector2(10, 22), Vector2(4, card.size.y - 44.0)), Color(0.18, 0.72, 1.0))

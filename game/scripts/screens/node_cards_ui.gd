@@ -149,8 +149,11 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 		sc = 1.0 - 0.06 * ex
 	else:
 		var hk: float = float(st.get("hover_k", 1.0 if st.hot else 0.0))
-		off.y -= (0.0 if rm else 12.0) * UM.out_cubic(hk)
-		sc = 1.0 + (0.0 if rm else 0.02) * hk
+		var rise := 12.0
+		if UI.Loc.on():   # 外文的副标题几乎和整排卡一样宽：少抬一点，边框不碰到它（docs/276 §16.7）
+			rise = 0.0 if Cfg.phone_ui() else 8.0
+		off.y -= (0.0 if rm else rise) * UM.out_cubic(hk)
+		sc = 1.0 + (0.0 if rm or rise == 0.0 else 0.02) * hk
 	if a <= 0.01:
 		return
 	# 选中卡起手时脚下一道光（压在卡下）
@@ -318,6 +321,8 @@ static func _dash(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, clip: Rect
 static func _confirm_tab(ci: CanvasItem, r: Rect2, font: Font, a: float) -> void:
 	var w: float = font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 24.0
 	var tr := Rect2(Vector2(roundf(r.get_center().x - w / 2.0), r.position.y - 12.0), Vector2(roundf(w), 24))
+	if UI.Loc.on():   # 压在边框上时，上半截盖住副标题：收进卡里（docs/276 §16.7）
+		tr.position.y = r.position.y + 8.0
 	ci.draw_rect(tr, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
 	UI.text(ci, font, tr.position + Vector2(0, 17), "确定", 14, Color(0.04, 0.07, 0.09, a), HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
 
@@ -369,23 +374,34 @@ static func route_tokens(ci: CanvasItem, r: Rect2, st: Dictionary, font: Font, a
 	var cols: Array = st.get("ends_cols", [])
 	var texs: Dictionary = st.get("relic_tex", {})
 	var center := r.get_center().x
-	var span := ends.size() * 80.0
+	var pitch := 80.0
+	if UI.Loc.on():   # 外文的信物名比 80 宽，引擎会丢掉放不下的字母：格子放宽到卡边为止（docs/276 §16.7）
+		for e in ends:
+			pitch = maxf(pitch, font.get_string_size(UI.Loc.s(token_name(str(e))), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0)
+		pitch = minf(pitch, (r.size.x - 8.0) / ends.size())
+	var span := ends.size() * pitch
 	var y := roundf(r.end.y - 67.0 + 6.0 * (1.0 - UM.out_cubic(k)))
-	ci.draw_line(Vector2(center - span * 0.5 - 20.0, y - 8.0), Vector2(center + span * 0.5 + 20.0, y - 8.0), Color(0.38, 0.49, 0.59, ta * 0.35), 1.0)
+	var lw: float = span * 0.5 + 20.0 if not UI.Loc.on() else minf(span * 0.5 + 20.0, r.size.x * 0.5 - 16.0)
+	ci.draw_line(Vector2(center - lw, y - 8.0), Vector2(center + lw, y - 8.0), Color(0.38, 0.49, 0.59, ta * 0.35), 1.0)
 	for q in ends.size():
 		var e: String = str(ends[q])
-		var x := roundf(center - span * 0.5 + q * 80.0 + 24.0)
+		var x := roundf(center - span * 0.5 + q * pitch + pitch * 0.5 - 16.0)
 		var tx: Texture2D = texs.get(route_relic(e), null)
 		if tx != null:
 			ci.draw_texture_rect(tx, Rect2(Vector2(x, y), Vector2(32, 32)), false, Color(1, 1, 1, ta))
 		var cc: Color = cols[mini(q, cols.size() - 1)] if not cols.is_empty() else UI.CYAN
 		ci.draw_line(Vector2(x + 8.0, y + 38.0), Vector2(x + 24.0, y + 38.0), Color(cc.r, cc.g, cc.b, ta * 0.7), 2.0)
+		if UI.Loc.on():
+			var nf := UI.word_fit(font, UI.Loc.s(token_name(e)), 12, pitch - 6.0)
+			ci.draw_string(nf[0], Vector2(x + 16.0 - nf[2] * 0.5, y + 55.0), UI.Loc.s(token_name(e)), HORIZONTAL_ALIGNMENT_LEFT, -1, nf[1], Color(0.70, 0.77, 0.82, ta))
+			continue
 		ci.draw_string(font, Vector2(x - 24.0, y + 55.0), UI.Loc.s(token_name(e)), HORIZONTAL_ALIGNMENT_CENTER, 80.0, 12, Color(0.70, 0.77, 0.82, ta))
 
 
 ## 卡外结局名（用户 10-26）：只在悬停 / 选中的那张卡真带路线时，在它下方写对应结局名（双路线两行）；切卡淡入淡出（alpha 由 choice_panel 平滑）
 ## cr：卡片在 ci 坐标里的矩形；y_min：不得高于此（避开操作说明行）；y_max：底边不超出画面
-static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: float, font: Font, y_min: float, y_max: float, fs := 14) -> void:
+## plate：每行垫一块深底（外文、界面 110% 时这几行落在指挥台上，docs/276 §16.7）；x_max：垫底时右端不过这里，让开右边那列操作提示
+static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: float, font: Font, y_min: float, y_max: float, fs := 14, plate := false, x_max := INF) -> void:
 	if alpha <= 0.01 or ends.is_empty():
 		return
 	var lh := float(fs) + 8.0
@@ -393,7 +409,12 @@ static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: floa
 	y = minf(y, y_max - lh * float(ends.size()))
 	for q in ends.size():
 		var e: String = str(ends[q])
-		ci.draw_string(font, Vector2(cr.get_center().x - 170.0, y + lh * (q + 1) - 6.0), UI.Loc.s(route_name(e)), HORIZONTAL_ALIGNMENT_CENTER, 340.0, fs, Color(0.80, 0.86, 0.90, alpha))
+		var cx: float = cr.get_center().x
+		if plate:
+			var pw: float = font.get_string_size(UI.Loc.s(route_name(e)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
+			cx = minf(cx, x_max - pw * 0.5)
+			ci.draw_rect(Rect2(cx - pw * 0.5, y + lh * (q + 1) - 6.0 - fs - 2.0, pw, lh), Color(0.03, 0.035, 0.05, 0.92 * alpha))
+		ci.draw_string(font, Vector2(cx - 170.0, y + lh * (q + 1) - 6.0), UI.Loc.s(route_name(e)), HORIZONTAL_ALIGNMENT_CENTER, 340.0, fs, Color(0.80, 0.86, 0.90, alpha))
 
 
 ## 正面的字，外文走这里（docs/276 §16.7）：标题、结局名放不下折两行，下面的跟着往下让；说明缩到写得全，不压底部的进度条
