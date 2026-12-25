@@ -25,7 +25,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"mist": [0, 146, 72, 46, 6],
 }
 const FOOT := {"wave": Vector2(22, 51), "stone": Vector2(20, 53), "spike": Vector2(14, 42), "swell": Vector2(30, 25), "spray": Vector2(29, 49), "mist": Vector2(36, 40), "flame": Vector2(17, 42)}
-const LANCE := 172.0      # 银枪多长
+const LANCE := 172.0      # 银枪那一格多长（枪在格子里靠枪尖画，本身 76 格）
 
 const SEA := [Color8(246, 253, 255), Color8(208, 234, 244), Color8(146, 198, 218), Color8(86, 152, 182), Color8(48, 104, 136), Color8(28, 70, 98), Color8(15, 42, 62)]
 const VIO := [Color8(214, 216, 255), Color8(152, 158, 255), Color8(90, 98, 216), Color8(57, 66, 158), Color8(32, 36, 96)]
@@ -183,7 +183,7 @@ func front(w, es: Array, now: float) -> void:
 
 ## 手里的枪从哪出去
 static func hand(e: Dictionary, d: Vector2) -> Vector2:
-	return e.pos + Vector2(signf(d.x) * 18.0 if absf(d.x) > 1.0 else 0.0, -14.0)
+	return e.pos + Vector2(signf(d.x) * 16.0 if absf(d.x) > 1.0 else 0.0, -9.0)
 
 
 ## ==== 小件 ====
@@ -243,7 +243,7 @@ func _crests(now: float) -> void:
 		var p: Vector2 = q.p
 		if float(q.stay) - u < 0.09:   # 要碎之前先绷一下
 			p.x += PX if int(now * 40.0) % 2 == 0 else -PX
-		stand(q.c, q.i, p, ft, lit(p), q.f, roundf((ft.y + 2.0) * (1.0 - ease_out(u / 0.1))))
+		stand(q.c, q.i, p, ft, lit(p), q.f, roundf((ft.y * (0.86 if q.c != "spike" else 1.0) + 2.0) * (1.0 - ease_out(u / 0.1))))
 
 
 ## 海雾：聚 → 满 → 撕开 → 剩几缕
@@ -942,10 +942,10 @@ func _rush(w, e: Dictionary, now: float) -> void:
 	var v: Vector2 = _going(e)
 	var a: float = v.angle()
 	var f: Vector2 = feet(e)
-	var tip: Vector2 = f + v * (92.0 if str(e.tex) == "e_donq_ride" else 74.0) + Vector2(0, -8)
+	var tip: Vector2 = f + v * (81.0 if str(e.tex) == "e_donq_ride" else 65.0) + Vector2(0, -7)
 	var k: float = clampf((now - float(r.t0)) / 0.08, 0.3, 1.0)   # 头几帧长出来
-	_streaks(w, f - v * 30.0, a, 210.0 * k, 34.0, now, id, 9)
-	_prow(w, tip, a, 0.95 * k, now)
+	_streaks(w, f - v * 27.0, a, 188.0 * k, 30.0, now, id, 9)
+	_prow(w, tip, a, 0.85 * k, now)
 	r["tip"] = tip
 	var nv: Vector2 = v.orthogonal()
 	while f.distance_to(r.last) > 40.0:
@@ -955,7 +955,7 @@ func _rush(w, e: Dictionary, now: float) -> void:
 		for s in [1.0, -1.0]:
 			if (h / (3 if s > 0.0 else 7)) % 5 == 0:
 				continue
-			surge((r.last as Vector2) + nv * s * (44.0 + float(h % 16)) + Vector2(0, 5), nv * s + v * 0.35, [1, 0, 1, 2][h / (11 if s > 0.0 else 13) % 4], now, 0.4)
+			surge((r.last as Vector2) + nv * s * (39.0 + float(h % 14)) + Vector2(0, 5), nv * s + v * 0.35, [1, 0, 1, 2][h / (11 if s > 0.0 else 13) % 4], now, 0.4)
 		if int(r.n) % 2:
 			clod(r.last, 2, -v, 160.0, 170.0, BITS)
 
@@ -1041,11 +1041,11 @@ func _aura(e: Dictionary, now: float) -> void:
 	var f: Vector2 = feet(e)
 	var ride: bool = str(e.tex) == "e_donq_ride"
 	var n: int = 9 if ride else 5
-	var wide: float = 78.0 if ride else 34.0
+	var wide: float = 69.0 if ride else 30.0
 	for i in n:
 		var h: int = h2(int(e.id) + 71, i)
 		var x: float = (float(i) + 0.2 + float(h % 60) / 100.0) / float(n) * 2.0 - 1.0
-		var p: Vector2 = f + Vector2(x * wide, -5.0 - (54.0 if ride else 30.0) * (1.0 - x * x) - float(h / 60 % 9))   # 中间的藏在身子后面、从背上冒头；放低了他一跃起来，脚下就露出一排火
+		var p: Vector2 = f + Vector2(x * wide, -5.0 - (47.0 if ride else 26.0) * (1.0 - x * x) - float(h / 60 % 9))   # 中间的藏在身子后面、从背上冒头；放低了他一跃起来，脚下就露出一排火
 		stand("flame", (int(now * 11.0) + h) % 6, p, FOOT.flame, Color(1.0, 1.05, 1.15, 0.78), h % 2 == 0, roundf(42.0 * clampf(1.0 - k * 1.3 + float(h / 600 % 30) / 100.0, 0.0, 1.0)))
 
 
@@ -1077,7 +1077,7 @@ func _storm(w, e: Dictionary, now: float) -> void:
 		var a0: float = now * 2.2 + TAU * (float(i) + float(h % 45) / 100.0) / 8.0
 		var p: Vector2 = gp(c, 92.0 + float(h / 45 % 5) * 7.0 + 5.0 * sin(now * 4.0 + float(i) * 1.7), a0)
 		var up: float = clampf(k * 1.6 - float(i % 4) * 0.2, 0.0, 1.0)
-		circ.append(["wave", [0, 2, 3, 4, 1, 2, 3, 4][i], p, sin(a0) > 0.0, roundf(52.0 * (1.0 - up))])
+		circ.append(["wave", [0, 2, 3, 4, 1, 2, 3, 4][i], p, sin(a0) > 0.0, roundf(44.0 * (1.0 - up))])
 	circ.sort_custom(func(x, y): return x[2].y < y[2].y)
 	for q in circ:
 		if q[2].y < feet(e).y:   # 在他身后的先画，身前的压在他上面
@@ -1212,7 +1212,7 @@ func _stones(w, e: Dictionary, now: float) -> void:
 			rim(w, disc(p, 34.0 + 3.0 * sin(now * 10.0), 5), 0.0, GOLD, GOLD, true, 4.0)
 			w.tb_flush()
 			p.x += PX if int(now * 30.0) % 2 == 0 else 0.0
-		stand("stone", (1 if am else 0) + absi(key.x) % 2 * 3, p, FOOT.stone, lit(p), false, roundf(55.0 * (1.0 - ease_out(u / 0.26))))
+		stand("stone", (1 if am else 0) + absi(key.x) % 2 * 3, p, FOOT.stone, lit(p), false, roundf(47.0 * (1.0 - ease_out(u / 0.26))))
 	for key in stones.keys():
 		if not here.has(key):   # 被撞碎 / 重生时一起裂开
 			var p: Vector2 = stones[key][0]

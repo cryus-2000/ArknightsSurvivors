@@ -5359,5 +5359,286 @@
   ],
   "loop": false,
   "duration": 0.12
+ },
+ "e_syboy": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1875,
+   0.375,
+   0.5625,
+   0.75,
+   0.9375,
+   1.125,
+   1.3125
+  ],
+  "loop": true,
+  "duration": 1.5
+ },
+ "e_syboy_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.13,
+   0.26,
+   0.39,
+   0.52,
+   0.65,
+   0.78,
+   0.91
+  ],
+  "loop": true,
+  "duration": 1.04
+ },
+ "e_syboy_charge": {
+  "frames": 10,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.12,
+   0.28,
+   0.44,
+   0.48,
+   0.53,
+   0.65,
+   0.77,
+   0.85
+  ],
+  "loop": false,
+  "duration": 0.95,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   7
+  ]
+ },
+ "e_syboy_slam": {
+  "frames": 11,
+  "event_frames": [
+   6
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.12,
+   0.18,
+   0.34,
+   0.5,
+   0.54,
+   0.6,
+   0.74,
+   0.88,
+   0.98
+  ],
+  "loop": false,
+  "duration": 1.08,
+  "act": true,
+  "wait": [
+   3,
+   4
+  ],
+  "hold": [
+   7,
+   8
+  ]
+ },
+ "e_syboy_roar": {
+  "frames": 10,
+  "event_frames": [
+   5
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.12,
+   0.22,
+   0.32,
+   0.37,
+   0.45,
+   0.57,
+   0.69,
+   0.77
+  ],
+  "loop": false,
+  "duration": 0.85,
+  "act": true,
+  "wait": [
+   2,
+   3
+  ],
+  "hold": [
+   6,
+   7
+  ]
+ },
+ "e_syboy_droop": {
+  "frames": 8,
+  "event_frames": [
+   1
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.08,
+   0.18,
+   0.48,
+   0.82,
+   1.12,
+   1.42,
+   1.52
+  ],
+  "loop": false,
+  "duration": 1.62,
+  "act": true,
+  "hold": [
+   2,
+   5
+  ]
+ },
+ "e_syboy_lost": {
+  "frames": 10,
+  "event_frames": [
+   2
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.14,
+   0.22,
+   0.56,
+   0.92,
+   1.26,
+   1.56,
+   1.66,
+   1.76
+  ],
+  "loop": false,
+  "duration": 1.86,
+  "act": true,
+  "hold": [
+   3,
+   6
+  ]
+ },
+ "e_syboy_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_syboy_death": {
+  "frames": 11,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.06,
+   0.14,
+   0.24,
+   0.32,
+   0.54,
+   0.64,
+   0.71,
+   0.78,
+   0.9,
+   1.06
+  ],
+  "loop": false,
+  "duration": 1.36
+ },
+ "e_syfrac": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1875,
+   0.375,
+   0.5625,
+   0.75,
+   0.9375,
+   1.125,
+   1.3125
+  ],
+  "loop": true,
+  "duration": 1.5
+ },
+ "e_syfrac_move": {
+  "frames": 8,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7
+  ],
+  "loop": true,
+  "duration": 0.8
+ },
+ "e_syfrac_attack": {
+  "frames": 6,
+  "event_frames": [
+   3
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5
+  ],
+  "loop": false,
+  "duration": 0.6
+ },
+ "e_syfrac_wound": {
+  "frames": 1,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0
+  ],
+  "loop": false,
+  "duration": 0.12
+ },
+ "e_syfrac_death": {
+  "frames": 6,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5
+  ],
+  "loop": false,
+  "duration": 0.6
  }
 }

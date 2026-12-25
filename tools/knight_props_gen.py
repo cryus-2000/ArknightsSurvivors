@@ -27,6 +27,10 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sami_twin_props_gen import SS, curve, grid, vote  # noqa: E402
+from props_zoom import zoom, zoom_grid  # noqa: E402
+
+grid = zoom_grid(grid)
+ZOOM = {"stone": (0.85, 20, 53), "lance": (0.884, 87, 7), "wave": (0.85, 22, 51), "spray": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "deep_sea", "fx", "knight", "canon.png")
@@ -606,6 +610,7 @@ def main():
     for n, (x, y, w, h, c) in CELLS.items():
         if a.only and n not in a.only.split(","):
             continue
+        zoom(n, ZOOM)
         for i in range(c):
             assert x + (i + 1) * w <= SIZE[0] and y + h <= SIZE[1], n
             assert not sheet[y:y + h, x + i * w:x + (i + 1) * w].any(), n + " 压到别的格子"

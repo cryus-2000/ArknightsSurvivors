@@ -20,6 +20,10 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import knight_props_gen as KN  # noqa: E402
 from sami_twin_props_gen import curve, grid, vote  # noqa: E402
+from props_zoom import zoom, zoom_grid  # noqa: E402
+
+grid = zoom_grid(grid)
+ZOOM = {"spine": (0.85, 17, 49), "spray": (0.82, 29, 49), "spray_r": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "deep_sea", "fx", "ishar", "canon.png")
@@ -442,6 +446,7 @@ def main():
         used[y:y + h, x:x + w * k] = True
         if only and n not in only:
             continue
+        zoom(n, ZOOM)
         for i in range(k):
             im[y:y + h, x + i * w:x + (i + 1) * w] = MAKE[n](i)
     if a.preview:

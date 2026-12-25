@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BossDraw = preload("res://scripts/render/boss_bullet_draw.gd")
+const Bal = preload("res://scripts/core/balance.gd")
 
 class Canvas:
 	var submissions := []
@@ -22,6 +23,11 @@ class Run extends Canvas:
 		return kind == "paranoia"
 	func hit_r(b: Dictionary) -> float:
 		return float(b.r)
+	func size_k(b: Dictionary) -> float:   # 弹体整体倍率，同 shot_pool.size_k：烘好的图集按收小后的尺寸出，桩也得照着要
+		var t: String = str(b.get("src_type", ""))
+		return Bal.v("boss/bullet_size_%s" % t, Bal.v("boss/bullet_size", 1.0)) if b.get("boss", false) else 1.0
+	func vis_r(b: Dictionary) -> float:
+		return (float(b.r) + 3.0) * size_k(b) - 3.0
 	func mobile_cap() -> bool:
 		return true
 	func view_rect(_margin: float) -> Rect2:

@@ -115,6 +115,14 @@ KID_LOOK = {"colors": 64, "outline": None, "own_outline": 0.42, "lift": 0.82, "k
 UDG_LOOK = {"colors": 88, "outline": None, "own_outline": 0.42, "lift": 0.8, "keep": ["#f2efe6", "#cfccc6", "#e8d2b8", "#9c3f7c", "#6f2c5c", "#8f9196", "#5c5e66", "#d9dce2", "#eef2f8", "#ffd27a", "#f08a2c", "#c8a24a"],
             "detail": [{"r": "Weapon", "pick": ("lum", .55, 1.0), "grow": 2, "c": "#eef2f8"}, {"r": "Gun", "pick": ("lum", .58, 1.0), "grow": 1, "c": "#d9dce2"},
                        {"r": "Hat_A", "pick": ("lum", .55, 1.0), "grow": 1, "c": "#eef2f8"}]}
+# 接潮三只（12-25，docs/448 §24）：主教 = 墨绿长袍、骨白珊瑚杖头、一串串金珠；蔑死体 = 黑身亮黄边、紫白头胸、爪内侧红；斥亡体 = 黑蓝身蓝边、白角冠、爪内侧红
+SYEVIL_LOOK = {"colors": 88, "outline": None, "own_outline": 0.42, "lift": 0.8, "keep": ["#fff6e4", "#f0dcb4", "#c89a5e", "#8a6238", "#2f8f78", "#1f6c5a", "#164a42", "#6f6a62", "#a49c8e", "#8fd0c4"]}
+SYMON_LOOK = {"colors": 72, "outline": None, "own_outline": 0.42, "lift": 0.8, "keep": ["#ffee3a", "#e0c400", "#9a8400", "#a05cb4", "#6c3f86", "#efeaf6", "#bdb6d2", "#e0402e", "#8e2230", "#3a3440"]}
+SYMONB_LOOK = {"colors": 72, "outline": None, "own_outline": 0.42, "lift": 0.78, "keep": ["#8fbcff", "#5f8fe8", "#3c62b8", "#6a55b8", "#483c8c", "#f4f6fd", "#b8c2dc", "#d23c4a", "#8a2438", "#2c3246"]}
+# 塑路者（12-25，docs/448 §23）：整只是黑蓝的，靠头顶白骨刺、一嘴蓝牙、胸口和须鞭梢上的蓝光认；暗部提亮，不然夜里只剩一团黑
+SYBOY_LOOK = {"colors": 80, "outline": None, "own_outline": 0.42, "lift": 0.7, "keep": ["#f1e2d8", "#cdb8b0", "#6f9cff", "#4a74e6", "#2f4fae", "#39435e", "#232b40", "#4a3f5a"]}
+# 分形：原作是它的纯黑影子，只有骨刺和蓝边还亮着；个头小，暗部再提一点才看得清手脚
+SYFRAC_LOOK = {"colors": 40, "outline": None, "own_outline": 0.42, "lift": 0.78, "keep": ["#f1e2d8", "#cdb8b0", "#6f9cff", "#4a74e6", "#2f4fae", "#39435e", "#232b40"]}
 DONQ_LOOK = {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.74, "keep": ["#eef3ff", "#b9c4dc", "#5a62d8", "#39429e"],
              "detail": [{"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 11, "c": "#d3dbee", "over": True}, {"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 7, "c": "#eef3ff", "over": True},   # 枪尖：贴图里这块转了半圈，尖在左上角
                         {"r": "F_Weapon", "pick": ("lum", .6, 1.0), "box": (60, 10, 230, 86), "grow": 2, "c": "#eef3ff"}, {"r": "F_Weapon", "pick": ("lum", .4, .6), "box": (60, 10, 230, 86), "grow": 1, "c": "#b9c4dc"}]}
@@ -201,17 +209,24 @@ ENEMIES = {
         "acts": VINE_ACTS},
     # 水月最终 Boss「最后的骑士」（12-25，docs/448 §17）：原作一副骨骼两套动作——徒步（Idle / Move / Attack / Skill_1_*）和骑着罗辛南特（Move_2 / Die）。
     # 只从 spine_px_pose.py 出条（POSES 里连待机、走路一起列），out = 写到哪、用什么键、登记到哪个主题
-    "donq": {"src": "sea_knight", "name": "最后的骑士（徒步）", "tier": "boss", "scale": 0.262, "canvas": 512, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq", "deep_sea"]},
-    "donq_ride": {"src": "sea_knight", "name": "最后的骑士（骑马）", "tier": "boss", "scale": 0.262, "canvas": 704, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq_ride", "deep_sea"]},
+    "donq": {"src": "sea_knight", "name": "最后的骑士（徒步）", "tier": "boss", "scale": 0.2305, "canvas": 512, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq", "deep_sea"]},
+    "donq_ride": {"src": "sea_knight", "name": "最后的骑士（骑马）", "tier": "boss", "scale": 0.2305, "canvas": 704, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq_ride", "deep_sea"]},
     # 水月最终 Boss「伊莎玛拉，腐化之心」（12-25，docs/448 §18）：同一副骨骼两套动作——人形（Idle / Move / Attack / Skill）和变身以后（*_02）；Start = 变身
-    "skad": {"src": "sea_ishar", "name": "伊莎玛拉（人形）", "tier": "boss", "scale": 0.262, "canvas": 448, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad", "deep_sea"]},
-    "skad_t": {"src": "sea_ishar", "name": "伊莎玛拉（变身后）", "tier": "boss", "scale": 0.262, "canvas": 896, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad_t", "deep_sea"]},
+    "skad": {"src": "sea_ishar", "name": "伊莎玛拉（人形）", "tier": "boss", "scale": 0.2214, "canvas": 448, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad", "deep_sea"]},
+    "skad_t": {"src": "sea_ishar", "name": "伊莎玛拉（变身后）", "tier": "boss", "scale": 0.2214, "canvas": 896, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad_t", "deep_sea"]},
     # 伊祖米克，生态泉源（12-25，docs/448 §20）：珠光的伞盖（青绿 → 淡紫粉）、白花结、黑刺、蓝到粉的触须、银白根须
-    "izu": {"src": "sea_izumik", "name": "伊祖米克，生态泉源", "tier": "boss", "scale": 0.262, "canvas": 448, **IZU_LOOK, "acts": {}, "out": ["izumik", "e_izu", "deep_sea"]},
-    "izukid": {"name": "伊祖米克的子代", "src": "sea_offspring", "scale": 0.3, "canvas": 256, **KID_LOOK, "acts": {}, "out": ["offspring", "e_izukid", "deep_sea"]},
+    "izu": {"src": "sea_izumik", "name": "伊祖米克，生态泉源", "tier": "boss", "scale": 0.204, "canvas": 448, **IZU_LOOK, "acts": {}, "out": ["izumik", "e_izu", "deep_sea"]},
+    "izukid": {"name": "伊祖米克的子代", "src": "sea_offspring", "scale": 0.213, "canvas": 256, **KID_LOOK, "acts": {}, "out": ["offspring", "e_izukid", "deep_sea"]},
     # 圣徒卡门 / 圣徒伊比利亚（12-25，docs/448 §21）：同一个人的两档，骨骼动作一样；伊比利亚多一根羽、一件紫斗篷、腰间一盏灯
-    "udg": {"src": "sea_carmen", "name": "圣徒卡门", "tier": "boss", "scale": 0.3537, "canvas": 512, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udga", "deep_sea"]},
-    "udg2": {"src": "sea_iberia", "name": "圣徒伊比利亚", "tier": "boss", "scale": 0.3537, "canvas": 512, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udgb", "deep_sea"]},
+    "udg": {"src": "sea_carmen", "name": "圣徒卡门", "tier": "boss", "scale": 0.24, "canvas": 384, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udga", "deep_sea"]},
+    "udg2": {"src": "sea_iberia", "name": "圣徒伊比利亚", "tier": "boss", "scale": 0.24, "canvas": 384, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udgb", "deep_sea"]},
+    # 接潮三只（12-25，docs/448 §24）
+    "syevil": {"src": "sea_bishop", "name": "接潮主教", "tier": "boss", "scale": 0.195, "canvas": 384, **SYEVIL_LOOK, "acts": {}, "out": ["bishop", "e_syevil", "deep_sea"]},
+    "symon": {"src": "sea_archon", "name": "接潮蔑死体", "tier": "boss", "scale": 0.262, "canvas": 384, **SYMON_LOOK, "acts": {}, "out": ["archon", "e_symon", "deep_sea"]},
+    "symonb": {"src": "sea_immortal", "name": "接潮斥亡体", "tier": "boss", "scale": 0.262, "canvas": 384, **SYMONB_LOOK, "acts": {}, "out": ["immortal", "e_symonb", "deep_sea"]},
+    # 塑路者（12-25，docs/448 §23）：两足海嗣；分形 = 同一副骨骼的影子
+    "syboy": {"src": "sea_path", "name": "塑路者", "tier": "boss", "scale": 0.2767, "canvas": 512, **SYBOY_LOOK, "acts": {}, "out": ["path", "e_syboy", "deep_sea"]},
+    "syfrac": {"src": "sea_fractal", "name": "塑路者分形", "scale": 0.096, "canvas": 256, **SYFRAC_LOOK, "acts": {}, "out": ["fractal", "e_syfrac", "deep_sea"]},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,

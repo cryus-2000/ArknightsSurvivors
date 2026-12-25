@@ -389,7 +389,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or BossPose.izuc(e) or BossPose.saintc(e) or looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or BossPose.izuc(e) or BossPose.saintc(e) or BossPose.pathc(e) or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -556,7 +556,7 @@ static func draw_ground(g) -> void:
 			_fire_lines(g, e)
 		if not e.dead and e.type in ["iberia", "carmen"] and not BossPose.saintc(e):   # 照原作改以后由 saint_canon 画
 			load("res://scripts/render/saint_draw.gd").fades(g, e)   # 圣徒光束消散（docs/171 §7）；运行时 load：saint_draw 反过来 preload 本文件
-		if not e.dead and e.type == "path" and not e.get("paths", []).is_empty():
+		if not e.dead and e.type == "path" and not BossPose.pathc(e) and not e.get("paths", []).is_empty():
 			_paths(g, e)
 		if not e.dead and e.type == "paranoia" and not BossPose.parac(e):
 			_paranoia_ground(g, e)

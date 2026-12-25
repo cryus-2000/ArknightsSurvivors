@@ -308,7 +308,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not BossPose.saintc(e) and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not BossPose.saintc(e) and not BossPose.pathc(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -366,6 +366,8 @@ func _resolve(w: Dictionary) -> void:
 		g.bai.patterns.resolve(w)
 		return
 	if BossPose.saintc(e) and _saint(w):
+		return
+	if BossPose.pathc(e) and _path(w):
 		return
 	if e.get("boss", false):
 		g.vfx.boss_signature(w)
@@ -622,7 +624,7 @@ func _resolve(w: Dictionary) -> void:
 			e.dash_dir = dv
 			e.dash_t = 0.45
 			BossPose.old(e, 0.45)
-			if not BossPose.skad(e):
+			if not BossPose.skad(e) and not BossPose.pathc(e):
 				g.vfx.sparks(e.pos, -dv, Color(0.9, 0.9, 1.0), 10, 200.0)
 			Sfx.play("swing", -4.0, 0.5)
 		"stab":
@@ -672,6 +674,24 @@ func _resolve(w: Dictionary) -> void:
 			Sfx.play("swing", -6.0, 0.9)
 			warn_damage(w)
 
+
+
+## 塑路者照原作改以后（docs/448 §23）：震地、订正刃环只出声、结算伤害，画面和震屏都在 path_canon.gd（冲撞照旧走 dash 那一支）
+func _path(w: Dictionary) -> bool:
+	var e: Dictionary = w.owner
+	match str(w.act):
+		"slam":
+			g.shocks.append({"pos": w.pos, "r": e.r, "maxr": w.r, "dmg": w.dmg, "hit": false, "boss": e.boss, "src_type": e.type, "ground": false, "hide": true})
+			Sfx.play("boom", 0.0, 0.6, 0.0)
+			Sfx.play("stake_hit", -7.0, 0.7, 0.05)
+			g.vfx.stop(0.05, "boss_slam")
+		"spin_ring":
+			Sfx.play("swing", -2.0, 0.6)
+			Sfx.play("stake_hit", -8.0, 1.0, 0.05)
+			warn_damage(w)
+		_:
+			return false
+	return true
 
 
 ## 圣徒两位照原作改以后（docs/448 §21）：这里只出声、结算伤害，画面和震屏都在 saint_canon.gd

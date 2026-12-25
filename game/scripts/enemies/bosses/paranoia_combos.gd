@@ -88,7 +88,7 @@ static func on(e: Dictionary) -> bool:
 
 ## 每一段都比上一段难（用户 12-25；docs/448 §19.5）：二阶段补的弹、泡沼和没打破茧的后果，都乘这个；0 = 没有
 static func ramp(e: Dictionary) -> float:
-	return Bal.v("boss/paranoia_ramp", 1.0) if e.phase == 2 else 0.0
+	return Bal.v("boss/paranoia_ramp", 1.0) * (1.3 if e.get("cocoon_done", false) else 1.0) if e.phase == 2 else 0.0   # 自己从茧里挣出来以后再多三成
 
 
 ## 失声的祈望：喊不出来，水从喉咙里呛出来——扇形里再散出一把水滴，两层，慢的那层错开半格

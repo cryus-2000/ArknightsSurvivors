@@ -30,7 +30,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"plate": [240, 188, 26, 34, 3],
 }
 const FOOT := {"spine": Vector2(17, 49), "thorn": Vector2(11, 35), "plate": Vector2(13, 30), "bloom": Vector2(30, 37)}
-const TALL := {"spine": [49.0, 39.0, 42.0, 29.0, 21.0], "thorn": [33.0, 28.0, 25.0, 16.0], "plate": [30.0, 30.0, 30.0]}   # 每一格画了多高（纹素）
+const TALL := {"spine": [42.0, 33.0, 36.0, 25.0, 18.0], "thorn": [33.0, 28.0, 25.0, 16.0], "plate": [30.0, 30.0, 30.0]}   # 每一格画了多高（纹素）
 
 const TEAL := [Color8(240, 255, 250), Color8(178, 240, 226), Color8(98, 206, 196), Color8(44, 156, 156), Color8(20, 106, 116), Color8(10, 68, 82), Color8(5, 38, 50)]
 const CRIM := [Color8(255, 230, 222), Color8(248, 168, 158), Color8(222, 90, 90), Color8(178, 42, 56), Color8(126, 20, 40), Color8(80, 10, 30), Color8(44, 5, 20)]
@@ -822,7 +822,7 @@ func _watch(e: Dictionary, now: float) -> void:
 		for i in 12:
 			var a: float = TAU * (float(i) + float(h2(id, i) % 50) / 100.0) / 12.0
 			horn(gp(ft(e), 104.0 + float(h2(id, i + 40) % 34), a), i % 4, now + 0.012 * float(i % 5), 0.6)
-		_throw(ft(e) + Vector2(0, -60), 14, Vector2.ZERO, 260.0, 340.0, "scale")
+		_throw(ft(e) + Vector2(0, -51), 14, Vector2.ZERO, 260.0, 340.0, "scale")
 		waves.append({"p": ft(e), "a": 0.0, "half": PI, "r0": 20.0, "r1": 200.0, "t0": now, "dur": 0.28, "sd": id + 7, "red": act == 2})
 		shake(3.0)
 	e["cr_gate"] = int(e.get("gates_passed", 0))
@@ -854,8 +854,8 @@ func _land(e: Dictionary, r: Dictionary, now: float) -> void:
 	var f: Vector2 = ft(e)
 	var id: int = int(e.id) + int(now * 10.0)
 	spray(f + Vector2(0, 10), now)
-	spray(f + Vector2(-52, 4), now + 0.03)
-	spray(f + Vector2(50, 6), now + 0.05)
+	spray(f + Vector2(-44, 4), now + 0.03)
+	spray(f + Vector2(42, 6), now + 0.05)
 	waves.append({"p": f, "a": 0.0, "half": PI, "r0": 20.0, "r1": 130.0, "t0": now, "dur": 0.24, "sd": id, "red": act == 2})
 	hit.light(f, 260.0, GLARE, 0.35)
 	clod(f, 14, _going(e), 260.0, 260.0, [sea[0], sea[1], sea[3]])
@@ -875,10 +875,10 @@ func _rush(w, e: Dictionary, now: float) -> void:
 	var v: Vector2 = _going(e)
 	var a: float = v.angle()
 	var f: Vector2 = ft(e)
-	var tip: Vector2 = f + v * 128.0 + Vector2(0, -10)
+	var tip: Vector2 = f + v * 108.0 + Vector2(0, -9)
 	var k: float = clampf((now - float(r.t0)) / 0.08, 0.3, 1.0)
-	_streaks(w, f - v * 40.0, a, 270.0 * k, 52.0, now, id, 11)
-	_prow(w, tip, a, 1.35 * k, now)
+	_streaks(w, f - v * 34.0, a, 235.0 * k, 44.0, now, id, 11)
+	_prow(w, tip, a, 1.14 * k, now)
 	r["tip"] = tip
 	var nv: Vector2 = v.orthogonal()
 	while f.distance_to(r.last) > 52.0:
@@ -886,7 +886,7 @@ func _rush(w, e: Dictionary, now: float) -> void:
 		r.n = int(r.n) + 1
 		var h: int = h2(id, int(r.n))
 		for s in [1.0, -1.0]:
-			spray((r.last as Vector2) + nv * s * (46.0 + float((h / (3 if s > 0.0 else 7)) % 22)) + Vector2(0, 5), now + 0.02 * float(h % 3))
+			spray((r.last as Vector2) + nv * s * (39.0 + float((h / (3 if s > 0.0 else 7)) % 19)) + Vector2(0, 5), now + 0.02 * float(h % 3))
 		foams.append([(r.last as Vector2) + Vector2(0, 6), h % 5, now, 1.4, h % 2 == 0, red])
 		foams.append([(r.last as Vector2) + nv * 30.0, h / 5 % 5, now + 0.05, 1.1, h % 3 == 0, red])
 
@@ -975,7 +975,7 @@ func _mouth(w, e: Dictionary, now: float) -> void:
 		n += 1
 		for i in 3:
 			var f: float = fmod(now * 1.5 + float(i) / 3.0 + float(int(o.id) % 7) / 7.0, 1.0)
-			mid_at("mote", 1 + i % 3, (o.pos as Vector2).lerp(e.pos + Vector2(0, -40), f) + Vector2(0, -26.0 * sin(f * PI)), Color(glow, minf(1.0, minf(f, 1.0 - f) * 6.0)))
+			mid_at("mote", 1 + i % 3, (o.pos as Vector2).lerp(e.pos + Vector2(0, -29), f) + Vector2(0, -26.0 * sin(f * PI)), Color(glow, minf(1.0, minf(f, 1.0 - f) * 6.0)))
 
 
 ## ==== 光 ====
@@ -1024,7 +1024,7 @@ func _flow(w, es: Array, now: float) -> void:
 			for i in 5:
 				var h: int = h2(int(o.id), i)
 				var x: float = fmod(now * (0.36 + 0.05 * float(h % 4)) + float(h / 4 % 100) / 100.0, 1.0)
-				mid_at("mote", 1 + h / 400 % 3, (o.pos + Vector2(0, -26)).lerp(e.pos + Vector2(0, -46), x) + Vector2(float(h / 1200 % 17) - 8.0, -40.0 * x * (1.0 - x)), Color(glow, minf(1.0, minf(x, 1.0 - x) * 6.0)))
+				mid_at("mote", 1 + h / 400 % 3, (o.pos + Vector2(0, -26)).lerp(e.pos + Vector2(0, -34), x) + Vector2(float(h / 1200 % 17) - 8.0, -40.0 * x * (1.0 - x)), Color(glow, minf(1.0, minf(x, 1.0 - x) * 6.0)))
 
 
 ## 她还是人的时候的影子：变身时沉进水里；抚愈和重生的时候在它身上唱
@@ -1076,7 +1076,7 @@ func _spirits(es: Array, now: float) -> void:
 			e.erase("skad_ghost")
 			continue
 		var al: float = clampf(minf(u / 0.45, (left + 0.35) / 0.35), 0.0, 1.0)
-		_maid(ft(e) + Vector2(0, -96.0 - 26.0 * ease_out(u / 0.7) + 3.0 * sin(now * 1.7)), 0.62 * al, 0.0, now, Color(0.75, 1.15, 1.12))
+		_maid(ft(e) + Vector2(0, -82.0 - 24.0 * ease_out(u / 0.7) + 3.0 * sin(now * 1.7)), 0.62 * al, 0.0, now, Color(0.75, 1.15, 1.12))
 
 
 func _maid(p: Vector2, al: float, cut: float, now: float, col: Color) -> void:
@@ -1103,7 +1103,7 @@ func _gone(e: Dictionary, now: float) -> void:
 	if act == 2:
 		tide["dead"] = true
 	var f: Vector2 = ft(e)
-	_throw(f + Vector2(0, -70), 18, Vector2.ZERO, 280.0, 360.0, "scale")
+	_throw(f + Vector2(0, -59), 18, Vector2.ZERO, 280.0, 360.0, "scale")
 	clod(f + Vector2(0, -40), 20, Vector2.ZERO, 300.0, 320.0, SCALES)
 	for i in 6:
 		spray(gp(f, 90.0, TAU * (float(i) + 0.3) / 6.0), now + 0.05 * float(i % 3))

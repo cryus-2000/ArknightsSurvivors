@@ -84,7 +84,7 @@ static func ib(e: Dictionary) -> bool:
 
 ## 腰间的灯在哪（身体朝右画，朝左就翻过来）
 func lantern(e: Dictionary) -> Vector2:
-	return feet(e) + Vector2(-12.0 * side(e), -54.0)
+	return feet(e) + Vector2(-8.0 * side(e), -37.0)
 
 
 func side(e: Dictionary) -> float:
@@ -93,7 +93,7 @@ func side(e: Dictionary) -> float:
 
 ## 平端着的枪口
 func gun(e: Dictionary, a: float) -> Vector2:
-	return feet(e) + Vector2((-1.0 if cos(a) < 0.0 else 1.0) * 80.0, -108.0)
+	return feet(e) + Vector2((-1.0 if cos(a) < 0.0 else 1.0) * 54.0, -73.0)
 
 
 static func _mine(o) -> bool:
@@ -570,7 +570,7 @@ func _flying(w, e: Dictionary, now: float) -> void:
 		var go: float = 0.3 if big else 0.42 - 0.08 * float(int(t.cr_sd) / 37 % 3)      # 先举炮，这时候才出膛 / 出手
 		if k < go:
 			continue
-		var m: Vector2 = t.cr_m if t.has("cr_m") else (feet(e) + (Vector2(side(e) * 62.0, -176.0) if big else Vector2(side(e) * 26.0, -92.0)))
+		var m: Vector2 = t.cr_m if t.has("cr_m") else (feet(e) + (Vector2(side(e) * 42.0, -119.0) if big else Vector2(side(e) * 18.0, -62.0)))
 		if not t.has("cr_m"):
 			t["cr_m"] = m
 			var q := PackedVector2Array()
@@ -630,7 +630,7 @@ func _squads(w, e: Dictionary, now: float) -> void:
 				if absf(PITCH[z] - pt) < absf(PITCH[best] - pt):
 					best = z
 			q["i"] = best + 1
-			var o := Vector2(24.5 + 21.0 * cos(PITCH[best]), 20.5 + 21.0 * sin(PITCH[best])) - FOOT.squad
+			var o: Vector2 = (Vector2(24.5 + 21.0 * cos(PITCH[best]), 20.5 + 21.0 * sin(PITCH[best])) - FOOT.squad) * 0.85   # 人画小了一号（tools/saint_props_gen.py 的 ZOOM）
 			q["f"] = (q.p as Vector2) - Vector2(-o.x if fl else o.x, o.y) * PX
 			q["n"] = 0
 		var f: Vector2 = q.f
@@ -659,7 +659,7 @@ func _squads(w, e: Dictionary, now: float) -> void:
 		if al > 0.0:
 			stand("squad", i, p, FOOT.squad, Color(lit(f), al), fl)
 		if u < 0.3:
-			spr("mote", 0, f + Vector2((18.0 if fl else -18.0), -29.0), Vector2(3, 3), glow, false, true)
+			spr("mote", 0, f + Vector2((15.0 if fl else -15.0), -25.0), Vector2(3, 3), glow, false, true)
 		if int(q.n) == 0 and q.get("aim", true) and u > 0.24:   # 准星线：越近越亮
 			var k: float = clampf((u - 0.24) / maxf(0.1, float(at[0]) - float(q.t0) - 0.24), 0.0, 1.0)
 			for z in q.get("arms", [0.0]):
@@ -792,7 +792,7 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 		"gun":
 			var a: float = t.ang
 			var d := Vector2.from_angle(a)
-			var m: Vector2 = feet(e) + Vector2(68.0 * (-1.0 if d.x < 0.0 else 1.0), -128.0)   # 打响那一刻炮口已经往上跳了
+			var m: Vector2 = feet(e) + Vector2(46.0 * (-1.0 if d.x < 0.0 else 1.0), -86.0)   # 打响那一刻炮口已经往上跳了
 			if t.has("sc_from"):   # 不是他自己开的：火铳手那边打过来
 				m = t.sc_from
 			fire(m, p, a, float(t.len), now, 0.95 if ib(e) else 0.75)
@@ -853,7 +853,7 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			var gs: Array = t.get("gaps", [t.gap_ang])
 			for i in gs.size():   # 三个缺口中间各打出去一炮：身子转着，一波换一个方向先响
 				var a: float = float(gs[i]) + TAU / float(gs.size()) * 0.5
-				var m: Vector2 = p + Vector2(cos(a) * 52.0, sin(a) * 40.0 - 40.0)
+				var m: Vector2 = p + Vector2(cos(a) * 38.0, sin(a) * 28.0 - 30.0)
 				flash(m, a, now + 0.03 * float((i + int(t.wave)) % 3))
 				for z in 3:
 					puff(m + Vector2.from_angle(a) * (20.0 + 30.0 * float(z)) + Vector2(0, 26), now + 0.04 * float(z) + 0.02, 0.6, Vector2.from_angle(a) * 34.0 + Vector2(0, -14))
@@ -870,7 +870,7 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			shake(2.0)
 		"scatter":
 			var a: float = t.ang
-			var m: Vector2 = feet(e) + Vector2(68.0 * (-1.0 if cos(a) < 0.0 else 1.0), -128.0)
+			var m: Vector2 = feet(e) + Vector2(46.0 * (-1.0 if cos(a) < 0.0 else 1.0), -86.0)
 			for z in 3:
 				flash(m, a + (float(z) - 1.0) * 0.42, now + 0.012 * float(z))
 				puff(m + Vector2.from_angle(a + (float(z) - 1.0) * 0.5) * 40.0 + Vector2(0, 26), now + 0.05, 0.7, Vector2.from_angle(a + (float(z) - 1.0) * 0.5) * 50.0 + Vector2(0, -14))
@@ -912,7 +912,7 @@ func _watch(e: Dictionary, now: float) -> void:
 		e["cr_hop"] = e.sc_hop
 		e["cr_hopd"] = -(e.get("kb", Vector2.LEFT) as Vector2).normalized()
 		var d: Vector2 = e.cr_hopd
-		var m: Vector2 = f + Vector2(signf(d.x) * 62.0, -66.0)
+		var m: Vector2 = f + Vector2(signf(d.x) * 42.0, -45.0)
 		flash(m, atan2(0.9, signf(d.x)), now)
 		for i in 4:
 			puff(f + d * (40.0 + 22.0 * float(i)) + Vector2(0, 14.0 - 8.0 * float(i % 2)), now + 0.02 * float(i), 0.7, d * 26.0 + Vector2(0, -20))
@@ -931,8 +931,8 @@ func _watch(e: Dictionary, now: float) -> void:
 		var x: float = (float(e.count_max) - float(e.channel) - 0.32) / maxf(0.1, float(e.count_max) - 0.72) * float(n)
 		if int(floorf(x)) != int(e.get("cr_ld", -1)) and x >= 0.0 and x < float(n):   # 每塞一发，退出来一个空壳
 			e["cr_ld"] = int(floorf(x))
-			_throw(f + Vector2(side(e) * 40.0, -10.0), 1, Vector2(-side(e), 0.0), 90.0, 330.0, "casing")
-			chunks[-1][0] = f + Vector2(side(e) * 40.0, 4.0)
+			_throw(f + Vector2(side(e) * 27.0, -7.0), 1, Vector2(-side(e), 0.0), 90.0, 330.0, "casing")
+			chunks[-1][0] = f + Vector2(side(e) * 27.0, 4.0)
 	else:
 		e.erase("cr_ld")
 	if float(e.get("break_t", 0.0)) > 0.0:
@@ -941,7 +941,7 @@ func _watch(e: Dictionary, now: float) -> void:
 			_throw(f + Vector2(side(e) * 30.0, 0.0), 5, Vector2.ZERO, 170.0, 300.0, "casing")
 			puff(f + Vector2(-18, 10), now, 0.5)
 			puff(f + Vector2(20, 14), now + 0.04, 0.55)
-			hit.boom(f + Vector2(0, -60), 60.0, now, _sd, [Color(1.2, 1.2, 1.2), STEEL[1], GOLD])
+			hit.boom(f + Vector2(0, -42), 50.0, now, _sd, [Color(1.2, 1.2, 1.2), STEEL[1], GOLD])
 	else:
 		e.erase("cr_brk")
 	if int(e.get("gates_passed", 0)) != int(e.get("cr_gp", 0)):   # 过幕：竖剑行礼，灯焰猛地一涨
@@ -964,12 +964,12 @@ func _arrive(e: Dictionary, now: float) -> void:
 	var f: Vector2 = feet(e)
 	for i in 20:   # 从地上一层层涌上去，盖过帽顶
 		var h: int = h2(21, i)
-		var c: Vector2 = f + Vector2((float(i % 3) * 58.0 - 58.0) * (1.0 - 0.1 * float(i / 3)) + float(h % 34) - 17.0, 22.0 - 30.0 * float(i / 3) + float(h / 20 % 22))
+		var c: Vector2 = f + Vector2((float(i % 3) * 46.0 - 46.0) * (1.0 - 0.1 * float(i / 3)) + float(h % 30) - 15.0, 20.0 - 22.0 * float(i / 3) + float(h / 20 % 22))
 		puff(c, now + 0.03 * float(i / 3) + 0.01 * float(h / 300 % 5), 1.0 + 0.06 * float(h / 70 % 4), Vector2(float(h / 40 % 60) - 30.0, -8.0 - float(h / 90 % 12)))
 	for i in 6:
 		var h: int = h2(22, i)
 		puff(f + Vector2(float(i) * 34.0 - 85.0 + float(h % 14), 22.0 - 14.0 * float(i % 2)), now + 0.4 + 0.03 * float(i), 0.8, Vector2(float(h / 14 % 50) - 25.0, -10.0))
-	hit.light(f + Vector2(0, -50), 130.0, LIGHT, 0.8)
+	hit.light(f + Vector2(0, -36), 120.0, LIGHT, 0.8)
 
 
 func _gone(e: Dictionary, now: float) -> void:
@@ -989,7 +989,7 @@ func _gone(e: Dictionary, now: float) -> void:
 		puff(f + Vector2(float(i) * 26.0 - 78.0 + float(h % 12), 14.0 - 12.0 * float(i % 2)), now + 0.9 + 0.05 * float(i), 1.0, Vector2(float(h / 12 % 40) - 20.0, -22.0))
 	for i in 16:
 		var h: int = h2(32, i)
-		spark(f + Vector2(float(h % 60) - 30.0, -30.0 - float(h / 60 % 90)), Vector2(float(h / 7 % 40) - 20.0, -36.0 - float(h / 90 % 40)), now + 1.0 + 0.05 * float(i), 1.0)
+		spark(f + Vector2(float(h % 60) - 30.0, -20.0 - float(h / 60 % 62)), Vector2(float(h / 7 % 40) - 20.0, -36.0 - float(h / 90 % 40)), now + 1.0 + 0.05 * float(i), 1.0)
 
 
 ## 压在他身上的：灯、枪口的火星、头顶装了几发
@@ -1027,7 +1027,7 @@ func _glow(w, e: Dictionary, now: float) -> void:
 	elif now - float(e.get("cr_ok", -9.0)) < 0.4 and int(e.get("ammo", 0)) > 0:
 		done = float(n)
 	if done >= 0.0:   # 头顶一排弹位：装进去一发亮一发
-		var c: Vector2 = feet(e) + Vector2(-float(n - 1) * 11.0, -212.0)
+		var c: Vector2 = feet(e) + Vector2(-float(n - 1) * 11.0, -148.0)
 		for i in n:
 			var q: Vector2 = snap(c + Vector2(22.0 * float(i), 0.0))
 			var lit_up: bool = done >= float(i) + 0.55

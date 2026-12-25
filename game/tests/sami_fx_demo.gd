@@ -337,6 +337,8 @@ const AI_GROUPS := {
 const SEA_KEYS := ["knight", "izumik", "ishar", "paranoia", "path", "pair", "iberia", "carmen"]
 ## 水月的最终 Boss（12-25 docs/448 §17，配 --theme=deep_sea）：[招, 第几幕（3 = 重生）, 演多久]。没有招表，按名字 force_move
 const SEA := {
+	"path": [["登场", 0, 2.4], ["生路", 0, 6.0], ["探路分形", 0, 4.6], ["探到生路", 0, 4.0], ["冲撞", 0, 2.2], ["震地", 0, 4.0], ["召分形", 0, 4.4], ["错误路线", 0, 4.6], ["踩断", 0, 6.4],
+		["过幕", 1, 2.8], ["生路", 1, 4.0], ["走回来", 1, 3.4], ["订正", 1, 3.0], ["踩断", 1, 5.0], ["冲撞", 1, 3.6], ["改道", 1, 4.4], ["震地", 1, 4.6], ["回流", 1, 5.4], ["定向演化", 1, 5.0]],
 	"knight_boss": [["冲锋", 0, 1.8], ["再冲锋", 2, 1.8], ["冰线", 0, 1.6], ["寒冷追击", 0, 1.8], ["长枪连刺", 0, 2.6], ["踏冰裂阵", 0, 3.4], ["断潮劈击", 0, 2.8], ["侧踏挑枪", 0, 2.2],
 		["插枪布柱", 0, 3.0], ["掷枪布柱", 0, 3.2], ["撞柱", 0, 4.0], ["掷枪", 1, 3.0], ["脱身跳", 1, 2.6], ["寒潮回卷", 2, 8.0], ["雪幕劈", 2, 2.8], ["冻结重击", 2, 1.6], ["过幕", 1, 1.6],
 		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
@@ -574,6 +576,67 @@ func _saint_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, 
 	return t
 
 
+## 塑路者（docs/448 §23）：只看点名的招——自己的节拍、连段、铺路都停着
+func _path_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l: float) -> float:
+	if float(e.get("break_t", 0.0)) > 0.0:
+		return -1.0
+	var was: int = int(e.get("gates_passed", 0))
+	e["gates_passed"] = act
+	e.invuln = false
+	e["pat_act"] = act
+	e["pat_beat"] = INF
+	e["cds"] = {"slam": INF, "dash": INF}
+	if nm not in ["探路分形", "回流", "踩断", "走回来", "探到生路"]:
+		e["path_next"] = INF
+	elif e.get("paths", []).is_empty():
+		e["path_next"] = minf(float(e.get("path_next", INF)), g.t + 0.3)
+		return -1.0
+	elif g.t - float(e.paths[0].born) < 0.9:
+		return -1.0
+	match nm:
+		"登场":
+			e.erase("cr_in")
+			e.age = 0.0
+		"生路":
+			sc._clear_paths(e)
+			e["path_next"] = g.t + 0.4
+			if act > 0:
+				g.get_tree().create_timer(1.0).timeout.connect(func(): e["path_next"] = g.t + 0.35)
+		"探到生路", "走回来":
+			for p in e.paths:
+				if p.frs.is_empty():
+					return -1.0
+				p.frs[0].s = maxf(float(p.frs[0].s), 400.0)
+		"召分形":
+			e["move_n"] = 2
+			sc._third(e)
+			sc._slam(e, d)
+		"踩断":
+			for i in e.paths.size():
+				var p: Dictionary = e.paths[i]
+				g.get_tree().create_timer(0.6 + 0.9 * float(i)).timeout.connect(func():
+					if not p.cut and e.paths.has(p):
+						sc._cut(e, p, 2, act > 0))
+		"过幕":
+			e["gates_passed"] = act
+			e["cr_act"] = act - 1
+			sc.on_gate(e)
+			e["path_next"] = INF
+			e["gate_hold"] = true
+			g.get_tree().create_timer(1.6).timeout.connect(func(): e["gate_hold"] = false)
+		"改道":
+			sc._dash(e, d)
+			g.get_tree().create_timer(1.25).timeout.connect(func(): sc._exec(e, "冲撞折"))
+		"定向演化":
+			sc._evolve(e, d)
+		_:
+			if not sc.force_move(e, nm, d, l):
+				return -1.0
+	if was != act and nm != "过幕":
+		e["cr_act"] = act
+	return t
+
+
 func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	var nm: String = str(q[0])
 	var act: int = int(q[1])
@@ -583,6 +646,8 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 		return _ishar_cast(sc, e, nm, act, float(q[2]), d, l)
 	if e.type in ["carmen", "iberia"]:
 		return _saint_cast(sc, e, nm, act, float(q[2]), d, l)
+	if e.type == "path":
+		return _path_cast(sc, e, nm, act, float(q[2]), d, l)
 	e.erase("seal_t")
 	if act < 3:
 		e["gates_passed"] = act
@@ -1104,7 +1169,7 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 								_free_fall = {"who": b.type, "t": g.t + 4.0}
 					elif gp > 0:
 						g.bai.boss(b.type).on_gate(b)
-					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik" or ai >= 1 and key in ["carmen", "iberia"]) and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik" or ai >= 1 and key in ["carmen", "iberia", "path"]) and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
 						_free_fall = {"who": b.type, "t": g.t + (14.0 if key in ["carmen", "iberia"] else 4.0)}
 				else:
 					b["gates_passed"] = ai

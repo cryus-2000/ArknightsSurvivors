@@ -40,7 +40,7 @@ static func _add(g, e: Dictionary, pos: Vector2, ang: float, spd: float, tier: i
 		"life": float(o.get("life", 5.0)) + hold, "slow": false, "frost": 0.0, "corrode": float(o.get("corrode", 0.0)), "nerve": 0.0, "true": false,
 		"kind": "mc", "mc": true, "tier": tier, "age": 0.0, "hold": hold, "home": false, "boss": true, "atk": "法术", "hit_cap": e.get("hit_cap", 0.0),
 		"source_id": e.id, "col": o.get("col", g.vfx.boss_color(e.type)), "src_type": e.type, "no_rock": o.get("no_rock", false)}
-	for k in ["acc", "vmax", "vmin", "turn", "split", "turn_until"]:
+	for k in ["acc", "vmax", "vmin", "turn", "split", "turn_until", "tag", "grow"]:   # 后两个只给画面看（render/canon）
 		if o.has(k):
 			b[k] = o[k]
 	g.ebullets.append(b)
@@ -81,6 +81,8 @@ static func step_shots(g, e: Dictionary, dt: float) -> void:
 				if sp.has("acc"):
 					co.acc = sp.acc
 					co.vmax = sp.get("vmax", 9999.0)
+				if b.has("tag"):
+					co.tag = b.tag
 				born.append([b.pos, a, float(sp.spd), int(sp.get("tier", 0)), co])
 	for x in born:
 		shot(g, e, x[0], x[1], x[2], x[3], x[4])

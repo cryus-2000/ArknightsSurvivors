@@ -6,7 +6,7 @@ static func run(check: Callable) -> void:
 	var g = Run.new()
 	g.lazy_white = true
 	g._evict_on = true
-	for cfg in [["path", "e_path", "e_path_slam"], ["carmen", "e_udga", "e_udga_lob"]]:
+	for cfg in [["path", "e_syboy", "e_syboy_slam"], ["carmen", "e_udga", "e_udga_lob"]]:
 		var kind: String = cfg[0]
 		var body: String = cfg[1]
 		var special: String = cfg[2]

@@ -107,6 +107,16 @@ func on_kill(_e: Dictionary) -> void:
 	pass
 
 
+## 倒下时还在飞的自己的弹：从它身边往外一颗颗散掉（近的先散，0.5 秒内散完），不再伤人。散的画面走弹的公共消失
+func drop_bullets(e: Dictionary) -> void:
+	for b in g.ebullets:
+		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id):
+			b.life = minf(float(b.life), 0.04 + 0.46 * clampf((b.pos as Vector2).distance_to(e.pos) / 620.0, 0.0, 1.0))
+			b["ghost"] = true
+			b["no_extend"] = true   # 不然场地收拢后会被续命、接着飞到圈边（shot_pool._arena_fly）
+			b.erase("split")
+
+
 ## combat.gate_pass 过卡点后（卡点无敌、清预警之后，最终 Boss 掉落之前）
 func on_gate(_e: Dictionary) -> void:
 	pass

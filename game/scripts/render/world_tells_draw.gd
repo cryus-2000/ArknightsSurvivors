@@ -189,8 +189,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 				var a: float = g.t * 5.0 + q * TAU / 3.0
 				var sp: Vector2 = top + Vector2(cos(a) * 18.0, sin(a) * 5.0)
 				UI.diamond(g.wcv, sp, 4.0, Color(1.8, 1.6, 0.6), Color(0, 0, 0, 0.6))
-		if BossPose.saintc(e):
-			pass   # 跪倒撑着剑喘、一地弹壳就是「装填被打断」
+		if BossPose.saintc(e) or BossPose.pathc(e):
+			pass   # 塑路者扑倒在断路上；圣徒：跪倒撑着剑喘、一地弹壳就是「装填被打断」
 		elif e.has("ammo") and brk > 0.0:
 			wv.wtext(top + Vector2(-120, -12), "装填被打断 · 破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif brk > 0.0 and e.type == "knight_boss":

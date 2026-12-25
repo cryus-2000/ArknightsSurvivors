@@ -43,7 +43,7 @@ var SHAPE := {"path": ["diamond", "diamond"], "bishop": ["orb", "bubble_ring"], 
 ## 弹形换成它自己的材料（docs/453 §3.1，用户 12-25「照这套铺开」）：上面按大小挑出来的圆珠 / 米粒 / 炮弹，再按这张表换掉。
 ## 克雷松 = 花瓣；哈兰 = 火炭；路加 = 时砂；伊祖米克见 IZU；伊莎玛拉、接潮主教的小弹 = 水珠；圣徒两位 = 带铜带的炮弹；歪曲施法者 = 黑针。旋钮 render/bullet_mat（0 = 换之前的弹形）
 const MAT := {"cresson": {"orb": "petal", "drop": "petal"}, "khan": {"orb": "cinder", "drop": "cinder"}, "lion": {"orb": "sand"}, 
-	"ishar": {"orb": "bead"}, "bishop": {"orb": "bead"}, "iberia": {"shell": "slug"}, "carmen": {"shell": "slug"}, "caster": {"drop": "needle"}}
+	"ishar": {"orb": "bead"}, "bishop": {"orb": "bead"}, "iberia": {"shell": "slug"}, "carmen": {"shell": "slug"}, "path": {"diamond": "maw"}, "caster": {"drop": "needle"}}
 ## 普通怪、精英的弹（旋钮 render/mob_bullet；0 = 旧画法 render/world_ebullet_draw）：同一套弹体，全部共用一张图集。颜色仍是杂兵弹的海嗣蓝（docs/432），
 ## 分得出谁打的靠弹形：酸 = 一坨酸沫，神经弹 = 带倒刺的长针，漂移体 = 滚着的墨团，子代的新星 = 孢子，其余按 mob_shapes 登记，没登记的是水珠
 ## 伊祖米克（docs/448 §20）：三幕三种弹形、同一套群青（用户 10-28）。一幕珍珠（伞盖上的珠光），二幕弯刺（她头上那三根黑刺），三幕鱼卵（膜里裹着一条幼嗣）
@@ -159,6 +159,8 @@ func frame(bulfx) -> void:
 	_on = Bal.v("render/danmaku_v2", 1.0) > 0.0
 	_true_r = Bal.vi("render/bullet_true_r", 0) > 0
 	_mat_on = Bal.v("render/bullet_mat", 1.0) > 0.0
+	if Bal.v("boss/path_canon", 1.0) > 0.0:
+		_hold_own["path"] = true   # 塑路者：分形的头从地里裂口往外钻（themes/deep_sea/mech/path_canon.gd），不走点环
 	_mob_on = Bal.v("render/mob_bullet", 1.0) > 0.0
 	if g.has_meta("danmaku_ab"):   # --danmakuab=N（仅测试，autotest 写 meta）：每 N 帧轮换新 / 旧画法，同局量帧时
 		var nab: int = int(g.get_meta("danmaku_ab"))
@@ -261,9 +263,9 @@ func _mob_mine(b: Dictionary) -> bool:
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
-	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72, "pearl": 1.0, "roe": 1.0, "barb": 0.64}
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72, "pearl": 1.0, "roe": 1.0, "barb": 0.64, "maw": 0.7}
 const HEAVY_R := 12.0
-const _MIN_R := {"diamond": 4.5, "thorn": 5.5, "icicle": 4.5, "splint": 5.0, "needle": 5.0, "barb": 5.5, "twig": 7.0, "star": 4.0, "scale": 4.0, "petal": 4.0, "star4": 5.0, "slug": 4.0}   # 再小就看不出是什么了（美术像素；没列的 3.5）
+const _MIN_R := {"diamond": 4.5, "thorn": 5.5, "icicle": 4.5, "splint": 5.0, "needle": 5.0, "barb": 5.5, "maw": 5.0, "twig": 7.0, "star": 4.0, "scale": 4.0, "petal": 4.0, "star4": 5.0, "slug": 4.0}   # 再小就看不出是什么了（美术像素；没列的 3.5）
 ## 跟判定同一个倍率收小（shot_pool.size_k，docs/448 §22）
 static func _sized(kr: Array, k: float) -> Array:
 	return kr if k >= 1.0 else [kr[0], maxf(minf(float(kr[1]), float(_MIN_R.get(kr[0], 3.5))), roundf(float(kr[1]) * k * 2.0) * 0.5)]
@@ -335,13 +337,13 @@ func _kind_raw(t: String, b: Dictionary) -> Array:
 
 ## 白芯不再最后统一补一遍的弹形：冰凌、雪团整个身子都是白的，再补一遍会盖掉旁边那颗的黑边，几颗叠着就糊成一块
 const _NO_CORE := {"shell": true, "crescent": true, "icicle": true, "splint": true, "snow": true, "flake": true, "thorn": true, "lump": true, "twig": true, "lava": true,
-	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "ink": true, "splash": true, "pop": true, "foot": true, "scale": true, "star": true, "pearl": true, "roe": true, "barb": true}
+	"petal": true, "needle": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "ink": true, "splash": true, "pop": true, "foot": true, "scale": true, "star": true, "pearl": true, "roe": true, "barb": true, "maw": true}
 const _TOSS := {"lump": true, "snow": true}
 ## 不是弹，是弹没了那一下的帧：[几帧, 一帧几秒]
 const _FRAMES := {"splash": [4, 0.07], "pop": [3, 0.05]}
 ## 实心东西的弹：没了的时候碎成三小块、掉地、一块块没掉，不是缩小变淡（docs/453）
 const _BREAK := {"snow": true, "lump": true, "splint": true, "icicle": true, "flake": true, "thorn": true, "twig": true, "needle": true, "sand": true, "spore": true,
-	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true, "scale": true, "star": true, "barb": true}
+	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true, "scale": true, "star": true, "barb": true, "maw": true}
 const _INTO := {"slug": "cinder"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
 const _HOT := {"cinder": true, "lava": true}     # 烧着的：碎了就一路冷下去，发黑
 ## 水做的弹：没了就溅开；泡：破掉（都是 _FRAMES 里那几帧，一颗一次贴图）
@@ -398,7 +400,7 @@ func _toss(b: Dictionary, sh: String) -> Vector2:
 	return LIFT + Vector2(0, -roundf(hh * k / PX) * PX)
 
 
-const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true, "scale": true, "barb": true}
+const _DIRECTIONAL := {"diamond": true, "drop": true, "shell": true, "crescent": true, "edge": true, "qi": true, "icicle": true, "splint": true, "thorn": true, "twig": true, "petal": true, "needle": true, "glob": true, "nerve": true, "slug": true, "scale": true, "barb": true, "maw": true}
 static func _directional(sh: String) -> bool:
 	return _DIRECTIONAL.has(sh)
 
@@ -424,6 +426,12 @@ const _RAYS := [[Vector2(-1.57, 1.62), Vector2(-0.72, 1.1), Vector2(0.06, 1.5), 
 ## 一格一个固定的深浅（0–1）：土块、雪团表面的粗粒和边上掉的渣
 static func _grit(q: Vector2, k: int) -> float:
 	return float(absi(hash(Vector3i(roundi(q.x), roundi(q.y), k))) % 1000) / 1000.0
+
+
+## 一根往尖里收的角：离它多远（负 = 在里头）
+static func _horn(q: Vector2, a: Vector2, b: Vector2, r0: float, r1: float) -> float:
+	var h := clampf((q - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+	return q.distance_to(a.lerp(b, h)) - lerpf(r0, r1, h)
 
 
 ## ---- 形状（解析 SDF，与 tools/danmaku_v2.py 一致）：返回 [sdf, e, spec, alpha]
@@ -649,6 +657,24 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if t > 0.74:
 				e = 0.75 if w > 0.2 else 1.0
 			return [d, e, 0.0, 1.0]
+		"maw":
+			# 分形的头（塑路者，docs/448 §23）：侧影，长吻朝前微微下弯，后脑两根往后掠的骨刺；朝左飞时上下翻过来，骨刺总在上面
+			var s := 1.0 if u * x + v * y >= -0.01 * (u * u + v * v) else -1.0
+			var q := Vector2(u, -v * s) / R   # y 朝上
+			var skull := (Vector2((q.x + 0.1) / 0.62, q.y / 0.56).length() - 1.0) * 0.56
+			var body := minf(skull, _horn(q, Vector2.ZERO, Vector2(1.6, -0.34), 0.46, 0.13))
+			var bone := minf(_horn(q, Vector2(0.12, 0.4), Vector2(-1.3, 0.98), 0.17, 0.06), _horn(q, Vector2(-0.3, 0.12), Vector2(-1.42, 0.2), 0.2, 0.06))
+			if bone < 0.0:
+				return [minf(body, bone) * R, 1.0, 0.0, 1.0]
+			var ax := q.y + 0.21 * maxf(0.0, q.x)   # 离吻的中线多高
+			var e := 0.25 if ax > -0.1 else 0.0
+			if body > -0.2 - 0.3 / R and ax > 0.0 and q.x > 0.25:
+				e = 0.75
+			elif q.x > 1.25:
+				e = 0.5
+			if (q - Vector2(0.22, -0.06)).length() < 0.13 + 0.35 / R:   # 眼
+				e = 0.75
+			return [minf(body, bone) * R, e, 0.0, 1.0]
 		"bead":
 			# 水珠：不是正圆，飞着一扁一长地晃（ph）；左上一道弯的高光，右下一牙深的，底边反一点亮
 			var q := Vector2(x, y) / R
@@ -966,9 +992,9 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 
 
 ## 比半径长的新弹形：画布要多大（÷ R）
-const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "ink": 1.3, "scale": 1.4, "star": 1.65, "barb": 1.6, "pearl": 1.05, "roe": 1.05}
+const _EXT := {"petal": 1.3, "needle": 1.8, "glob": 2.15, "nerve": 1.95, "slug": 2.0, "spore": 1.25, "sand": 1.1, "cinder": 1.15, "bead": 1.1, "bubble_ring": 1.15, "splash": 1.95, "pop": 1.5, "ink": 1.3, "scale": 1.4, "star": 1.65, "barb": 1.6, "maw": 1.85, "pearl": 1.05, "roe": 1.05}
 const _BOX := {"orb": [1.0, 1.0, 1.0], "snow": [1.0, 1.0, 1.0], "flake": [1.0, 1.0, 1.0], "bubble": [1.0, 1.0, 1.0], "bubble_ring": [1.0, 1.0, 1.0], "drop": [2.1, 1.0, 1.0], "diamond": [1.0, 1.0, 0.62], "shell": [3.2, 1.0, 1.0],
-	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85], "scale": [1.1, 1.4, 0.95], "barb": [1.2, 1.4, 1.25]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
+	"crescent": [1.5, 1.0, 1.0], "icicle": [1.44, 1.4, 0.66], "splint": [1.2, 1.4, 0.76], "thorn": [1.15, 1.4, 0.8], "lump": [1.0, 1.0, 1.0], "lava": [1.05, 1.05, 1.05], "twig": [1.3, 1.4, 0.85], "scale": [1.1, 1.4, 0.95], "barb": [1.2, 1.4, 1.25], "maw": [1.3, 1.7, 1.0]}   # [往后, 往前, 半宽] ÷ R；刃片 / 剑气不列（照旧逐格算）
 const STAR := [Color8(255, 236, 232), Color8(255, 168, 160), Color8(244, 74, 84), Color8(206, 28, 58), Color8(206, 162, 255), Color8(34, 14, 58)]
 ## 有几种弹形不跟着这只 Boss 的色带走：黑雪黑身白边；木裂的雪球是白的（他的色带是棘刺的木褐暗红）
 const FLAKE := [Color8(235, 242, 250), Color8(200, 212, 228), Color8(92, 98, 120), Color8(48, 50, 66), Color8(20, 20, 30), Color8(226, 236, 246)]
@@ -986,6 +1012,8 @@ const NERVE := [Color8(255, 255, 255), Color8(178, 240, 255), Color8(62, 212, 25
 const INK := [Color8(255, 255, 255), Color8(150, 228, 255), Color8(51, 186, 255), Color8(22, 86, 196), Color8(8, 18, 62), Color8(3, 6, 28)]
 ## 伊祖米克的三种：群青底，第二档是伞缘的粉（弹整体还是群青，用户 10-28「弹幕颜色统一」）
 const IZU_R := [Color8(236, 244, 255), Color8(226, 142, 220), Color8(92, 144, 238), Color8(48, 84, 206), Color8(24, 42, 126), Color8(8, 13, 48)]
+## 塑路者：它自己的黑影，骨白的冠、蓝亮边
+const MAW := [Color8(255, 246, 238), Color8(150, 188, 255), Color8(82, 126, 240), Color8(40, 60, 132), Color8(18, 24, 58), Color8(6, 8, 24)]
 const UMBRA := [Color8(255, 255, 255), Color8(168, 236, 255), Color8(51, 206, 255), Color8(60, 52, 128), Color8(24, 18, 48), Color8(8, 8, 24)]
 func _ramp(t: String, sh: String) -> Array:
 	match sh:
@@ -1002,11 +1030,12 @@ func _ramp(t: String, sh: String) -> Array:
 		"ink": return INK
 		"umbra": return UMBRA
 		"pearl", "roe", "barb": return IZU_R
+		"maw": return MAW
 	return RAMP[t]
 
 
 ## 自己分好了明暗的新弹形：不再描内暗边、不提亮芯（同雪团、冰凌）
-const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "scale": true, "star": true, "pearl": true, "roe": true, "barb": true}
+const _SELF := {"petal": true, "needle": true, "bead": true, "glob": true, "nerve": true, "slug": true, "bubble": true, "bubble_ring": true, "scale": true, "star": true, "pearl": true, "roe": true, "barb": true, "maw": true}
 ## 生成一颗弹的像素图（body：弹体 + 柔光晕；core：只有白 / 淡色像素，叠弹时补在最上层）
 func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 	if sh == "foot":
@@ -1148,7 +1177,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot", "scale", "star", "pearl", "roe", "barb"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot", "scale", "star", "pearl", "roe", "barb", "maw"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -2061,16 +2090,21 @@ func _draw_flashes(w, vr: Rect2) -> void:
 		var kk := fr / 4.0
 		match str(fl[1]):
 			"fire":
-				var L := int(5.0 * (1.0 - kk) + 2.0)   # 12-25 跟弹体一起收：原来的十字比弹还大
+				# 12-25 改：原来是个四芒十字，一排弹同时出来就是一排星星。现在是一小团亮，顺着飞的方向崩出几粒
+				var fa: float = fl[4]
+				if fr < 2:
+					var br: float = 2.6 - fr * 1.2
+					for yy in range(-3, 4):
+						for xx in range(-3, 4):
+							var dd := Vector2(xx, yy).rotated(-fa) / Vector2(1.5, 0.85)
+							if dd.length() <= br:
+								var tone: Color = ramp[0] if dd.length() < br * 0.6 else ramp[2]
+								_px(w, c0 + Vector2(xx, yy) * PX, Color(tone.r * 1.4, tone.g * 1.4, tone.b * 1.4))
 				if fr < 4:
-					for i in range(-L, L + 1):
-						var tone: Color = ramp[0] if absi(i) < L * 0.35 else (ramp[1] if absi(i) < L * 0.7 else ramp[3])
-						tone = Color(tone.r * 1.5, tone.g * 1.5, tone.b * 1.5)
-						_px(w, c0 + Vector2(i * PX, 0), tone)
-						_px(w, c0 + Vector2(0, i * PX), tone)
-				for j in 6:
-					var a := j * TAU / 6.0 + 0.3
-					_px(w, c0 + Vector2(cos(a), sin(a)) * (2.4 + fr * 2.0) * PX, ramp[1] if fr < 2 else ramp[3])
+					for j in 5:
+						var h: int = absi(hash(Vector3i(int(c0.x), int(c0.y), j)))
+						var a: float = fa + float(h % 100) / 50.0 - 1.0
+						_px(w, c0 + Vector2(cos(a), sin(a) * 0.8) * (2.0 + float(fr) * (1.4 + float(h / 100 % 100) / 60.0)) * PX, ramp[1] if fr < 2 else ramp[3])
 			"cancel":
 				if fr == 0:
 					for yy in range(-3, 4):
@@ -2106,6 +2140,10 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 	warm(t)
 	b["_bv2t"] = float(g.t)   # 出现展开（draw 里 _grow）
 	var vel: Vector2 = b.get("vel", b.get("v0", Vector2.ZERO))
+	if b.get("mc", false) and float(b.get("hold", 0.0)) > 0.0:
+		vel = b.get("v0", vel)
+		if t == "path" and _hold_own.has(t):
+			return true   # 还在地里没钻出来，裂口由 path_canon 画
 	var a := vel.angle()
 	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）
 	var near := false
@@ -2115,7 +2153,7 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 			break
 	if not near and _flash_n < (2 if t == _mob_t else 4):
 		_flash_n += 1
-		flashes.append([t, "fire", p, 0.0])
+		flashes.append([t, "fire", p, 0.0, a])
 	if t == _mob_t:
 		return true
 	for i in (1 if near else 3):

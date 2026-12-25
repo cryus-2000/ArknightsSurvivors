@@ -83,7 +83,7 @@ static func ft(e: Dictionary) -> Vector2:
 
 ## 伞盖正中
 static func bell(e: Dictionary) -> Vector2:
-	return e.pos + Vector2(0, -96.0)
+	return e.pos + Vector2(0, -66.0)
 
 
 static func act_of(e: Dictionary) -> int:
@@ -198,7 +198,7 @@ func _roots(now: float) -> void:
 		var p: Vector2 = q.p
 		if u > 0.07 and u < 0.2:
 			p.y -= PX * roundf(3.0 * sin((u - 0.07) / 0.13 * PI))
-		stand("root", q.i, p, FOOT.root, lit(p) if u > 0.12 else Color(1.2, 1.2, 1.25), q.f, roundf(75.0 * (1.0 - up)))
+		stand("root", q.i, p, FOOT.root, lit(p) if u > 0.12 else Color(1.2, 1.2, 1.25), q.f, roundf(55.0 * (1.0 - up)))
 
 
 func coral(p: Vector2, now: float, i := -1, mine := false) -> Dictionary:
@@ -447,7 +447,7 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 					var u: float = clampf((k - 0.45 - 0.13 * float(q)) / 0.22, 0.0, 1.0)
 					if u > 0.0:
 						for c in _bed(t, q):
-							stand("root", c[1], c[0], FOOT.root, lit(c[0]), c[2], roundf(75.0 - 15.0 * ease_out(u) - (float(int(now * 28.0 + c[0].x) % 2) if k > 0.8 else 0.0)))
+							stand("root", c[1], c[0], FOOT.root, lit(c[0]), c[2], roundf(55.0 - 12.0 * ease_out(u) - (float(int(now * 28.0 + c[0].x) % 2) if k > 0.8 else 0.0)))
 		"shock", "stars":
 			_charge(w, e, t, k, sd, now)
 		"jail", "land":
@@ -469,7 +469,7 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 			elif k > 0.5:   # 尖先冒出来，哪儿要钻看得见
 				for i in 5:
 					var c: Vector2 = _bar(p, r, i, sd)
-					stand("root", (sd + i) % 4, c, FOOT.root, lit(c), h2(sd, i) % 2 == 0, roundf(75.0 - 16.0 * ease_out((k - 0.5) / 0.3) - (float(int(now * 28.0 + float(i)) % 2) if k > 0.8 else 0.0)))
+					stand("root", (sd + i) % 4, c, FOOT.root, lit(c), h2(sd, i) % 2 == 0, roundf(55.0 - 12.0 * ease_out((k - 0.5) / 0.3) - (float(int(now * 28.0 + float(i)) % 2) if k > 0.8 else 0.0)))
 		"spring":
 			_vortex(w, p, float(t.get("pull_r", 320.0)), k, now, sd)
 			_ring_w(w, p, float(t.r), k, sd)
@@ -561,7 +561,7 @@ func _charge(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> 
 				var an: float = TAU * float(i) / 4.0 + 0.4
 				_chevron(w, gp(l.pos, lr + 30.0 - 16.0 * fmod(k * 5.0, 1.0), an), (l.pos - gp(l.pos, lr, an)).angle(), 10.0, Color(GOLD, 0.3 + 0.5 * k))
 	w.tb_flush()
-	_gather(w, bell(e), k, sd, 130.0)
+	_gather(w, bell(e), k, sd, 110.0)
 	if star:   # 三幕：星从四面流进伞里
 		_gather(w, bell(e) + Vector2(0, 10), fmod(k + 0.37, 1.0), sd + 5, 210.0)
 
@@ -749,7 +749,7 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			rims.append({"p": p, "r0": 40.0, "r1": 1000.0, "t0": now + 0.1, "dur": 0.75, "hw": 30.0, "cell": "crest", "wet": false})
 			for i in 26:
 				var h: int = h2(sd, i)
-				hit.clod(bell(e) + Vector2(float(h % 81) - 40.0, float(h / 81 % 40)), 1, Vector2.from_angle(float(h / 90 % 628) / 100.0), 380.0, 260.0, [PEARL[0], PEARL[1], PEARL[2]])
+				hit.clod(bell(e) + Vector2(float(h % 63) - 31.0, float(h / 81 % 31)), 1, Vector2.from_angle(float(h / 90 % 628) / 100.0), 380.0, 260.0, [PEARL[0], PEARL[1], PEARL[2]])
 			hit.light(bell(e), 640.0, Color(0.78, 0.72, 1.0), 0.8)
 			_strike(e, Vector2.ZERO, now, 4.0)
 		"jail":
@@ -953,7 +953,7 @@ func _tide(w, now: float) -> void:
 			var c: Vector2 = (h.pos as Vector2) + d * (120.0 * (float(i) + 0.2 + float(hh % 60) / 100.0)) - go * (26.0 + float(hh / 60 % 20))
 			var bob: float = 0.5 + 0.5 * sin(now * (4.0 + float(hh % 5) * 0.5) + float(hh % 60))
 			if seen(c, 120.0):
-				stand("root", hh % 4, c, FOOT.root, lit(c), go.x < 0.0, roundf(75.0 - (18.0 + 26.0 * bob) * up))
+				stand("root", hh % 4, c, FOOT.root, lit(c), go.x < 0.0, roundf(55.0 - (14.0 + 19.0 * bob) * up))
 		if int(age * 9.0) > int(h.get("cr_n", -1)):
 			h["cr_n"] = int(age * 9.0)
 			for i in int(L / 150.0):
@@ -997,7 +997,7 @@ func _cocoons(w, e: Dictionary, now: float) -> void:
 		spr("cocoon", i, p, FOOT.cocoon, Color(1.25, 1.25, 1.25) if hurt else Color(1.04, 1.04, 1.04), id % 2 == 0)
 		if now > float(q.fl):
 			q.fl = now + 0.7
-			flow(p + Vector2(0, -34), e, now, 3, 0.6)
+			flow(p + Vector2(0, -28), e, now, 3, 0.6)
 	for id in kids.keys():
 		if live.has(id):
 			continue
@@ -1024,12 +1024,12 @@ func _glow(w, e: Dictionary, now: float) -> void:
 		var an: float = float(h % 628) / 100.0
 		var tw: float = 0.5 + 0.5 * sin(now * (1.6 + float(h % 11) / 6.0) + float(h % 40))
 		tw = maxf(tw, hot_k)
-		mid_at("mote" if a > 0 else "bead", 3 - int(tw * 2.9) if a > 0 else 2 - int(tw * 1.9), c + Vector2(cos(an) * 58.0, sin(an) * 30.0) * sqrt(float(h / 700 % 100) / 100.0), Color(glow, 0.3 + 0.7 * tw))
+		mid_at("mote" if a > 0 else "bead", 3 - int(tw * 2.9) if a > 0 else 2 - int(tw * 1.9), c + Vector2(cos(an) * 45.0, sin(an) * 23.0) * sqrt(float(h / 700 % 100) / 100.0), Color(glow, 0.3 + 0.7 * tw))
 	if float(e.get("break_t", 0.0)) > 0.0:   # 垂下来：光往下滴
 		for i in 5:
 			var h: int = h2(int(e.id), i + 11)
 			var f: float = fmod(now * (0.5 + float(h % 40) / 100.0) + float(h / 40 % 100) / 100.0, 1.0)
-			mid_at("bead", h / 90 % 3, c + Vector2(float(h / 400 % 91) - 45.0, 20.0 + 86.0 * f * f), Color(glow, minf(1.0, (1.0 - f) * 4.0)))
+			mid_at("bead", h / 90 % 3, c + Vector2(float(h / 400 % 71) - 35.0, 16.0 + 67.0 * f * f), Color(glow, minf(1.0, (1.0 - f) * 4.0)))
 
 
 ## ==== 看着的那些事 ====
@@ -1091,10 +1091,10 @@ func _gone(e: Dictionary, now: float) -> void:
 		return
 	var f: Vector2 = ft(e)
 	_splash(e, f, now, 1.0)
-	_throw(f + Vector2(0, -60), 14, Vector2.ZERO, 280.0, 330.0, "chip")
+	_throw(f + Vector2(0, -47), 14, Vector2.ZERO, 280.0, 330.0, "chip")
 	for i in 22:
 		var h: int = h2(int(e.id), i)
-		clod(bell(e) + Vector2(float(h % 91) - 45.0, float(h / 91 % 50) - 20.0), 1, Vector2.from_angle(float(h / 90 % 628) / 100.0), 320.0, 330.0, [PEARL[0], PEARL[1], PEARL[2]])
+		clod(bell(e) + Vector2(float(h % 71) - 35.0, float(h / 91 % 39) - 16.0), 1, Vector2.from_angle(float(h / 90 % 628) / 100.0), 320.0, 330.0, [PEARL[0], PEARL[1], PEARL[2]])
 	hit.light(bell(e), 520.0, LIGHT, 0.9)
 	for q in g.fx:
 		if str(q.get("name", "")) == "e_izu_death" and not q.has("sink"):

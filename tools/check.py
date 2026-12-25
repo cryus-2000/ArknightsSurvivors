@@ -1381,6 +1381,8 @@ SCENE_REGRESSIONS = {
     "carmen_ramp": ("圣徒卡门逐段加难（用户 12-24「每个阶段都更难」，docs/448 §21.5）：两幕各自己挑招 60 秒，二幕的场内当量比一幕高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=carmen", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=0,1", "--seed=1"]),
     "iberia_canon": ("圣徒伊比利亚的画面（docs/448 §21）：登场、两幕每招、装填、打断、过幕各演一遍，跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--theme=deep_sea", "--boss=iberia", "--arena=520"]),
     "iberia_ramp": ("圣徒伊比利亚逐段加难（用户 12-24「每个阶段都更难」，docs/448 §21.5）：两幕各自己挑招 60 秒，二幕的场内当量比一幕高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=iberia", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=0,1", "--seed=1"]),
+    "path_canon": ("塑路者的画面（docs/448 §23）：登场、生路、踩断、两幕每招、过幕各演一遍，跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--theme=deep_sea", "--boss=path", "--arena=520"]),
+    "path_ramp": ("塑路者逐段加难（用户 12-24「每个阶段都更难」，docs/448 §23.5）：两幕各自己挑招 60 秒，二幕的场内当量比一幕高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=path", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=0,1", "--seed=1"]),
     "foe_rise": ("召唤物从水里 / 雪里冒出来、收走的沉下去，不凭空出现（render/foe_rise）", "foe_rise_test", r"FOE_RISE_TEST 通过", []),
     "boss_pose_will": ("“萨米的意志”出招动作（docs/448 §11）：总开关关着也走，同 boss_pose，两条专用动作都准时", "boss_pose_test", r"BOSS POSE failures=0", ["--theme=sami", "--only=will"]),
     "will_bullet_size": ("“萨米的意志”弹体大小（docs/448 §11.2）：同 bullet_size，三档小冰凌和雪团画出来都不小于判定", "bullet_size_test", r"BULLET SIZE failures=0", ["--theme=sami", "--only=will", "--gap=1.5", "--secs=10"]),

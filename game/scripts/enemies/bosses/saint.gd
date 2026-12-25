@@ -108,6 +108,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	var p2: bool = int(e.get("gates_passed", 0)) >= 1
 	if p2 and not canon(e):
 		_tint2(e, TINT2_IBERIA if e.type == "iberia" else TINT2_CARMEN)
+	if canon(e) and float(e.get("break_t", 0.0)) > 0.0:   # 跪着的时候不往前滑
+		e.still_until = g.t + float(e.break_t)
 	if e.type != "iberia":
 		_fire_step(e, dt)
 	_card_tick(e, p2)

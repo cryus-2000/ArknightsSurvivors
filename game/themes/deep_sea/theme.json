@@ -58,6 +58,10 @@
       "script": "res://themes/deep_sea/mech/mech_saint.gd"
     },
     {
+      "id": "path",
+      "script": "res://themes/deep_sea/mech/mech_path.gd"
+    },
+    {
       "id": "tide_zone",
       "script": "res://themes/deep_sea/mech/mech_tide_zone.gd"
     }

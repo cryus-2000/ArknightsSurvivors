@@ -22,14 +22,55 @@ const SHOT2 := Color(0.62, 0.42, 1.0)    # 二幕弹：分形紫
 const DANGER := Color(1.0, 0.35, 0.3)
 
 
+## 照原作改的画面（docs/448 §23）：开着的时候身体、招式画面交给 themes/deep_sea/mech/path_canon.gd，这里不弹字、不放旧特效
+func canon(e: Dictionary) -> bool:
+	return BossPose.pathc(e)
+
+
+func say(e: Dictionary, p: Vector2, s: String, col: Color, size: int) -> void:
+	if not canon(e):
+		g.vfx.add_alert(p, s, col, size)
+
+
+## 给画面留个话：哪儿断了、哪儿张开了（path_canon._watch 取走）
+func _ev(e: Dictionary, k: String, p: Vector2, x := {}) -> void:
+	if not canon(e):
+		return
+	var q: Array = e.get("path_ev", [])
+	if q.size() > 40:
+		q.clear()   # 无头跑的时候没人取
+	var o := {"k": k, "p": p}
+	o.merge(x)
+	q.append(o)
+	e["path_ev"] = q
+
+
+func _body(e: Dictionary) -> void:
+	if not e.has("sc_body"):
+		e["sc_body"] = true
+		if Bal.v("boss/path_canon", 1.0) <= 0.0:
+			e.tex = "e_path"
+			g._load_enemy_tex(e.tex)
+			e["tex_death"] = g.tex.get("e_path_death") != null
+		elif canon(e):
+			e["pose_warm"] = BossPose.strips(str(e.tex))   # 动作帧条先一张张读好，不在出招那一帧卡
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+
+
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	_body(e)
 	_expire_shaped(e)
 	var p2: bool = int(e.get("gates_passed", 0)) >= 1
-	if p2:
+	if p2 and not canon(e):
 		_tint2(e, TINT2)
+	if canon(e) and float(e.get("break_t", 0.0)) > 0.0:   # 垂着头、扑倒在地的时候站住（原来照样追着人走）
+		e.still_until = g.t + float(e.break_t)
 	_act_check(e, p2)
+	_pat_tell(e, p2)
 	MC.step_shots(g, e, dt)
+	_dive(e)
 	_wall_step(e)
 	_shock_step(e)
 	_paths_step(e, dt, p2)
@@ -82,6 +123,22 @@ func _act_check(e: Dictionary, p2: bool) -> void:
 		e.pat_beat = g.t + (1.0 if act == 0 else 1.6)
 
 
+## 起手：弹还没钻出来，身体先动（吐种子、铺路 = 前肢往地里一拍，其余 = 仰头张开）
+func _pat_tell(e: Dictionary, p2: bool) -> void:
+	if not canon(e) or e.stun > 0.0 or float(e.get("break_t", 0.0)) > 0.0 or e.age < 1.6:
+		return
+	var left: float = float(e.get("pat_beat", INF)) - g.t
+	if left > 0.0 and left < 0.3 and int(e.get("told_beat", -1)) != int(e.get("beat_n", 0)) + 100 * int(e.get("pat_act", 0)):
+		e["told_beat"] = int(e.get("beat_n", 0)) + 100 * int(e.get("pat_act", 0))
+		var i: int = int(e.pat_act) * 2 + int(e.get("beat_n", 0)) % 2
+		if i > 0 or e.get("paths", []).any(func(p): return not p.cut):
+			pose(e, left + [0.3, 0.25, 0.55, 0.2][i], "slam" if i == 0 else "roar")
+	if not MC.q_active(e) and float(e.get("path_next", 0.0)) > g.t and float(e.path_next) - g.t < 0.4 and not e.get("told_lay", false) \
+			and e.get("paths", []).filter(func(p): return not p.cut).size() < (2 if p2 else 1):
+		e["told_lay"] = true
+		pose(e, float(e.path_next) - g.t, "slam")
+
+
 ## 节拍（不占出招令牌：它是这一幕的底色）；破绽（含迷路）/ 眩晕时停。一幕：探路分形 / 错误路线；二幕：回流 / 定向演化
 func _pat_beat(e: Dictionary, dir: Vector2) -> void:
 	if e.stun > 0.0 or float(e.get("break_t", 0.0)) > 0.0 or g.t < float(e.get("pat_beat", INF)) or e.age < 2.0:
@@ -117,9 +174,10 @@ func _seeds(e: Dictionary) -> void:
 				continue
 			var seg: Vector2 = (pts[k] - pts[k - 1]).normalized()
 			var nrm: Vector2 = seg.orthogonal() * (flip if k % 2 == 0 else -flip)
-			MC.shot(g, e, q, nrm.angle(), 60.0, 1, {"hold": 0.35, "mult": 0.35, "col": SHOT1,
+			MC.shot(g, e, q, nrm.angle(), 60.0, 1, {"hold": 0.35, "grow": 0.35, "mult": 0.35, "col": SHOT1,
 				"split": {"t": 1.35, "n": 3, "spread": 0.6, "spd": 85.0, "tier": 0, "life": 3.0}})
-			_puff(q, SHOT1, 4)
+			_puff(e, q, SHOT1, 4)
+			_ev(e, "seed", q, {"path": p, "i": k})
 
 
 ## 错误路线（一幕 B）：3 根树干弹（大，±0.5 弧度扇面朝队长）0.3 秒显形、70 px/s；1.1 秒后二分（±0.42），再 0.8 秒二分 → 12 根枝弹
@@ -127,9 +185,10 @@ func _tree(e: Dictionary, dir: Vector2) -> void:
 	var col: Color = SHOT2 if int(e.get("gates_passed", 0)) >= 1 else SHOT1
 	for k in 3:
 		var a: float = dir.angle() + (float(k) - 1.0) * 0.5
-		MC.shot(g, e, e.pos + Vector2.from_angle(a) * (float(e.r) + 6.0), a, 70.0, 2, {"hold": 0.3, "mult": 0.4, "col": col,
+		MC.shot(g, e, e.pos + Vector2.from_angle(a) * (float(e.r) + 6.0), a, 70.0, 2, {"hold": 0.3, "grow": 0.3, "tag": "limb", "mult": 0.4, "col": col,
 			"split": {"t": 1.4, "n": 2, "spread": 0.42, "spd": 80.0, "tier": 1, "depth": 1, "t2": 0.8, "life": 3.4}})
-	_puff(e.pos, col, 10)
+	_puff(e, e.pos, col, 10)
+	_ev(e, "fan", e.pos)
 	e.move_name = "错误路线"
 	e.move_t = g.t
 
@@ -145,6 +204,8 @@ func _reflow(e: Dictionary, dir: Vector2) -> void:
 			gaps.append((p.pts[k] - e.pos).angle())
 	if gaps.is_empty():
 		gaps = [dir.angle() + 0.9, dir.angle() + 0.9 + PI]
+	if canon(e):
+		e["path_gate"] = {"gaps": gaps, "t0": g.t, "t1": g.t + 0.7}
 	var n: int = int(Bal.v("boss/path_reflow_n", 30))   # 11-26 水月加强（docs/418）：22 → 30 颗、半径 330 → 480
 	var off: float = (PI / n) * float(int(e.beat_n) % 2)
 	for k in n:
@@ -156,10 +217,27 @@ func _reflow(e: Dictionary, dir: Vector2) -> void:
 				break
 		if blocked:
 			continue
-		var at: Vector2 = e.pos + Vector2.from_angle(a) * Bal.v("boss/path_reflow_r", 480.0)
-		MC.shot(g, e, at, a + PI, Bal.v("boss/path_reflow_spd", 100.0), 1, {"hold": 0.7, "mult": 0.35, "col": SHOT2, "life": 3.5})
+		var at: Vector2 = e.pos + Vector2.from_angle(a) * (Bal.v("boss/path_reflow_r", 480.0) + (float([0, 30, 12, 42][k % 4]) if canon(e) else 0.0))   # 前后错开：一群往回跑，不是一圈珠子
+		MC.shot(g, e, at, a + PI, Bal.v("boss/path_reflow_spd", 100.0), 1, {"hold": 0.7, "grow": 0.6, "tag": "in", "mult": 0.35, "col": SHOT2, "life": 3.5})
+	if canon(e):
+		e["in_c"] = [e.pos, g.t + 9.0]
 	e.move_name = "回流"
 	e.move_t = g.t
+
+
+## 回流的分形跑到圈心附近，一只一只扎回地里（原来全挤到一点上，亮成一团）
+func _dive(e: Dictionary) -> void:
+	var c: Array = e.get("in_c", [])
+	if c.is_empty():
+		return
+	if g.t > float(c[1]):
+		e.erase("in_c")
+		return
+	for b in g.ebullets:
+		if b.life > 0.0 and b.get("tag", "") == "in" and int(b.source_id) == int(e.id) and float(b.hold) <= 0.0:
+			if (b.pos as Vector2).distance_to(c[0]) < 44.0 + 16.0 * float(absi(int((b.v0 as Vector2).angle() * 40.0)) % 6):
+				b.life = 0.0
+				_ev(e, "dive", b.pos, {"a": (b.v0 as Vector2).angle()})
 
 
 ## 定向演化（二幕 B）：6 向中弹（逐拍转 π/6），70 px/s，1.2 秒后各二分（±0.3）
@@ -167,9 +245,10 @@ func _evolve(e: Dictionary, dir: Vector2) -> void:
 	var off: float = dir.angle() + PI / 6.0 * float(int(e.beat_n) % 2)
 	for k in 6:
 		var a: float = off + TAU * k / 6.0
-		MC.shot(g, e, e.pos + Vector2.from_angle(a) * (float(e.r) + 6.0), a, 70.0, 1, {"hold": 0.25, "mult": 0.35, "col": SHOT2,
+		MC.shot(g, e, e.pos + Vector2.from_angle(a) * (float(e.r) + 6.0), a, 70.0, 1, {"hold": 0.25, "grow": 0.25, "tag": "limb", "mult": 0.35, "col": SHOT2,
 			"split": {"t": 1.45, "n": 2, "spread": 0.3, "spd": 95.0, "tier": 0, "life": 3.2}})
-	_puff(e.pos, SHOT2, 8)
+	_puff(e, e.pos, SHOT2, 8)
+	_ev(e, "fan", e.pos)
 
 
 ## 二幕冲撞留弹：冲撞预警锁定那一刻，沿锁定线每 48 放一颗（0 速显形，冲完再 0.45 秒）→ 逐颗左右交替向两侧推开（50 → 120 px/s）
@@ -188,11 +267,13 @@ func _wall_step(e: Dictionary) -> void:
 	for k in range(1, n + 1):
 		var at: Vector2 = w.pos + d * 48.0 * float(k)
 		var side: float = 1.0 if k % 2 == 0 else -1.0
-		MC.shot(g, e, at, (d.orthogonal() * side).angle(), 50.0, 1, {"hold": rem + 0.45 + 0.03 * k, "mult": 0.35, "col": SHOT2, "acc": 90.0, "vmax": 120.0, "life": 3.2})
+		MC.shot(g, e, at, (d.orthogonal() * side).angle(), 50.0, 1, {"hold": rem + 0.45 + 0.03 * k, "grow": 0.4, "mult": 0.35, "col": SHOT2, "acc": 90.0, "vmax": 120.0, "life": 3.2})
 
 
 ## 弹出生的一小团颗粒（纯画面，走 Boss 颗粒预算）
-func _puff(at: Vector2, col: Color, n: int) -> void:
+func _puff(e: Dictionary, at: Vector2, col: Color, n: int) -> void:
+	if canon(e):
+		return
 	var gr = MC.BossBeam.grains(g)
 	if gr == null:
 		return
@@ -244,9 +325,21 @@ func force_move(e: Dictionary, name: String, dir: Vector2, _dist: float) -> bool
 	return false
 
 
+## 倒下：还在场的分形一起塌掉（原作：退场时清除自己所有的分形）
+func on_kill(e: Dictionary) -> void:
+	if not canon(e):
+		return
+	drop_bullets(e)   # 收拢的那圈没人管了：原来照样挤到圈心、再从另一头散出去，像它死后又放了一招
+	e.erase("in_c")
+	for o in g.enemies:
+		if o.type == "fractal" and not o.dead and is_same(o.get("owner"), e):
+			o.dead = true
+
+
 ## 过卡点（第二幕「订正」）：旧路清掉，按新规则重铺两条
 func on_gate(e: Dictionary) -> void:
 	_clear_paths(e)
+	e["third_due"] = false
 	MC.q_cancel(g, e)
 	e.path_next = g.t + 0.6
 
@@ -259,7 +352,7 @@ func _dash(e: Dictionary, dir: Vector2, fixed := false) -> Dictionary:
 	# 旧值 0.9 / 0.45 / 0）。折角冲撞（fixed）方向是定死的，不追踪也不预判
 	var w: Dictionary = _warn(e, "line", Bal.v("boss/path_dash_warn", 0.65) if not fixed else 0.8, {"ang": ang, "len": 440.0, "wid": 30.0,
 		"track": Bal.v("boss/path_dash_track", 0.4) if not fixed else 0.0, "lead": Bal.v("boss/path_dash_lead", 0.3) if not fixed else 0.0, "act": "dash", "fit_len": true,
-		"name": "冲撞" if not fixed else "", "col": DANGER, "skin": "mc_dash"})
+		"name": "冲撞" if not fixed else ("改道" if canon(e) else ""), "col": DANGER, "skin": "mc_dash"})
 	e.last_dash_ang = ang
 	if int(e.get("pat_act", 0)) == 1:
 		e.wall_w = w
@@ -325,8 +418,12 @@ func _shock_step(e: Dictionary) -> void:
 		var n: int = int(Bal.v("boss/path_shock_n", 8))
 		var off: float = g.rng_enemy.randf() * TAU / float(n)
 		for k in n:
-			MC.shot(g, e, s.at, off + TAU * k / float(n), Bal.v("boss/path_shock_spd", 160.0), 3, {"mult": 0.4, "col": SHOT2, "life": 4.0})
-		_puff(s.at, SHOT2, 10)
+			var a: float = off + TAU * k / float(n)
+			var from: Vector2 = s.at + Vector2.from_angle(a) * (30.0 + 24.0 * float(k % 2)) if canon(e) else s.at   # 前后错开冒头：八颗挤在一点会亮成一颗星
+			MC.shot(g, e, from, a, Bal.v("boss/path_shock_spd", 160.0), 3, {"mult": 0.4, "col": SHOT2, "life": 4.0})
+		_puff(e, s.at, SHOT2, 10)
+		if e.get("third_due", false):
+			_shape_one(e)
 	e.shock_q = keep
 
 
@@ -337,6 +434,14 @@ func _third(e: Dictionary) -> void:
 	e.move_n = int(e.get("move_n", 0)) + 1
 	if int(e.move_n) % 3 != 0 or _owned(e) >= 8:
 		return
+	if canon(e):   # 等前肢砸下去、地裂开了，再从裂缝里爬出来
+		e["third_due"] = true
+		return
+	_shape_one(e)
+
+
+func _shape_one(e: Dictionary) -> void:
+	e["third_due"] = false
 	var o: Dictionary = g.spawner.spawn_enemy("fractal", g.combat.arena_clamp(e.pos + Vector2.from_angle(g.rng_enemy.randf() * TAU) * 50.0, 60.0))
 	o.owner = e
 	o.expire_at = g.t + 20.0
@@ -415,10 +520,18 @@ func _paths_step(e: Dictionary, dt: float, p2: bool) -> void:
 							continue
 					o.dead = true
 					e.hp = minf(e.maxhp, e.hp + e.maxhp * Bal.v("boss/path_return_heal", 0.03))
-					g.vfx.add_alert(e.pos + Vector2(0, -60), "订正 · 回流", STEEL, 14)
-					g.fx.append({"kind": "reflow", "a": res[0], "b": e.pos, "life": 0.5, "max": 0.5, "enemy": true})
+					say(e, e.pos + Vector2(0, -60), "订正 · 回流", STEEL, 14)
+					if canon(e):
+						o["gone_fx"] = true   # 散成黑屑流回本体（path_canon），不往下沉
+						_ev(e, "back", o.pos)
+					else:
+						g.fx.append({"kind": "reflow", "a": res[0], "b": e.pos, "life": 0.5, "max": 0.5, "enemy": true})
 				else:
 					o.dead = true
+					if canon(e):
+						o["gone_fx"] = true
+						_ev(e, "stack", o.pos)
+						pose(e, 0.35, "roar")
 					_stack(e)
 				continue
 			keep.append(f)
@@ -443,7 +556,9 @@ func _new_path(e: Dictionary, inward: bool) -> Dictionary:
 		ang += g.rng_enemy.randf_range(-0.6, 0.6)
 		p = g.combat.arena_clamp(p + Vector2.from_angle(ang) * g.rng_enemy.randf_range(110.0, 150.0), 80.0)
 		pts.append(p)
-	g.fx.append({"kind": "gcrack", "pos": e.pos, "r": 60.0, "life": 0.6, "max": 0.6, "col": Color(0.6, 0.7, 1.0), "enemy": true, "opts": {"n": 6}})
+	e["told_lay"] = false
+	if not canon(e):
+		g.fx.append({"kind": "gcrack", "pos": e.pos, "r": 60.0, "life": 0.6, "max": 0.6, "col": Color(0.6, 0.7, 1.0), "enemy": true, "opts": {"n": 6}})
 	return {"pts": pts, "cut": false, "cut_i": -1, "inward": inward, "frs": [], "next_spawn": g.t + 0.3, "born": g.t, "reroute_at": INF}
 
 
@@ -471,8 +586,10 @@ func _cut(e: Dictionary, p: Dictionary, i: int, p2: bool) -> void:
 			continue
 		o.part = true
 		g.enemies_sys.part_add(o)
-	g.fx.append({"kind": "ring", "pos": p.pts[i], "r": 30.0, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.85, 0.4), "enemy": true})
-	g.vfx.add_alert(p.pts[i] + Vector2(0, -30), "截断", Color(1.0, 0.85, 0.4), 16)
+	_ev(e, "cut", p.pts[i], {"path": p})
+	if not canon(e):
+		g.fx.append({"kind": "ring", "pos": p.pts[i], "r": 30.0, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.85, 0.4), "enemy": true})
+	say(e, p.pts[i] + Vector2(0, -30), "截断", Color(1.0, 0.85, 0.4), 16)
 	Sfx.play("stake_hit", -8.0, 1.4, 0.0)
 	if p2:
 		_correct_at(e, p.pts[i])
@@ -488,7 +605,7 @@ func _stack(e: Dictionary) -> void:
 		e.dmg0 = e.dmg
 	e.path_stack = n + 1
 	e.dmg = float(e.dmg0) * (1.0 + 0.1 * e.path_stack)
-	g.vfx.add_alert(e.pos + Vector2(0, -60), "探到生路 · 强化 %d" % e.path_stack, Color(1.0, 0.45, 0.35), 16)
+	say(e, e.pos + Vector2(0, -60), "探到生路 · 强化 %d" % e.path_stack, Color(1.0, 0.45, 0.35), 16)
 	Sfx.play("roar", -10.0, 1.4, 0.0)
 
 
@@ -497,7 +614,7 @@ func _lost(e: Dictionary) -> void:
 	_clear_paths(e)
 	e.lost = true
 	g.combat.start_break(e, Bal.v("boss/path_lost", 3.0))
-	g.vfx.add_alert(e.pos + Vector2(0, -70), "迷路！", Color(1.0, 0.85, 0.4), 22)
+	say(e, e.pos + Vector2(0, -70), "迷路！", Color(1.0, 0.85, 0.4), 22)
 	Sfx.play("boom", -6.0, 1.3, 0.0)
 	e.path_next = g.t + Bal.v("boss/path_lost", 3.0) + 0.5
 
@@ -534,7 +651,9 @@ func _expire_shaped(e: Dictionary) -> void:
 			continue
 		if g.t >= float(o.get("expire_at", INF)):
 			o.dead = true
-			g.vfx.sparks(o.pos, Vector2.ZERO, Color(0.6, 0.7, 1.0), 6, 140.0)
+			_ev(e, "fall", o.pos)
+			if not canon(e):
+				g.vfx.sparks(o.pos, Vector2.ZERO, Color(0.6, 0.7, 1.0), 6, 140.0)
 			continue
 		keep.append(o)
 	e.spawned_after = keep

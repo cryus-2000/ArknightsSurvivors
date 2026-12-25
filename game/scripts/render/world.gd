@@ -415,7 +415,7 @@ func watch_bosses() -> void:
 			continue
 		if b.get("phase", 1) != s[1] and not b.dead:
 			s[1] = b.get("phase", 1)
-			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b) and not TeleDraw.izuc(b) and not BossPose.saintc(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
+			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b) and not TeleDraw.izuc(b) and not BossPose.saintc(b) and not BossPose.pathc(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
 				boss_phase_fx(b)
 		# 友方 → 敌对（伊莎玛拉转化完成）：这时才演登场（screens/boss_intro.gd；纯画面观察，不改逻辑）
 		var fr: bool = b.get("friendly", false)
@@ -2349,6 +2349,8 @@ func boss_pose_now(e: Dictionary) -> Dictionary:
 	if o.is_empty():
 		o = BossPose.saint_daze(e, g.t)   # 被打断、挨晕：已经亮出来的招照打，打完才垂下去
 	if o.is_empty():
+		o = BossPose.path_hold(e, g.t)
+	if o.is_empty():
 		o = _saint_gate(e)
 	if o.is_empty():
 		o = _saint_reload(e)
@@ -2458,6 +2460,8 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 			if posing and not winding:
 				return {"name": "e_izumik_attack", "frames": 4, "frame": 3}
 		"path":
+			if BossPose.pathc(e):
+				return {}
 			# 震地 / 分形塑路共用 e_path_slam（docs/95 §5.4：f0 刃肢高举 → f1 压低随预警进度，结算 f2 劈地、f3 回弹）；缺图沿用原帧条
 			var ps := _boss_warn_strip(e, ["sweep"], "e_path_skill", 4)   # 分形塑路（sweep）用重画 skill 帧条（10-23），旧图没有时走 slam
 			if ps.is_empty():
@@ -2721,6 +2725,8 @@ func is_mid_boss(e: Dictionary) -> bool:
 
 
 func mid_boss_k(e: Dictionary) -> float:
+	if str(e.get("tex", "")) == "e_path":
+		return 1.2   # 塑路者的旧身体（boss/path_canon 关掉时）同下
 	if str(e.get("tex", "")).begins_with("e_saint"):
 		return Bal.v("render/mid_boss_scale", 1.35)   # 圣徒的旧身体（boss/saint_canon 关掉时）：新身体已经按放大后的尺寸出图，旧的照旧放大
 	return maxf(1.0, _mid_k(str(e.type))) if is_mid_boss(e) else 1.0
@@ -3557,7 +3563,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		else:
 			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
-	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e) and not BossPose.saintc(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
+	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e) and not BossPose.saintc(e) and not BossPose.pathc(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
 		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
