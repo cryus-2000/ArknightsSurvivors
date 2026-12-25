@@ -47,6 +47,7 @@ var g
 var hit                      # 命中质感（canon_hit.gd）：照地光、溅痕、火星
 
 var ride                     # 决胜换形态的坐骑（twin_ride.gd，docs/448 §10.10）
+var duel                     # 对冲的起手式、对砍、震退（twin_duel.gd，docs/448 §10.12）
 
 var fall                     # 倒下以后：身子散掉、兵器落下来插进地里（twin_fall.gd，docs/448 §10.10）
 
@@ -87,6 +88,7 @@ func _init(game) -> void:
 	g = game
 	hit = Hit.new(game)
 	ride = preload("res://themes/sami/mech/twin_ride.gd").new(game)
+	duel = preload("res://themes/sami/mech/twin_duel.gd").new(game)
 	fall = preload("res://themes/sami/mech/twin_fall.gd").new(game)
 	land = preload("res://themes/sami/mech/twin_land.gd").new(game)
 
@@ -572,16 +574,17 @@ func answer(fx) -> void:
 		mark("lion", p, 70.0, 0)
 
 
-## 开场对撞 / 对决相撞：头顶兵器交上的地方一颗金星，脚下一边滚黑烟、一边扬沙
-func clash(fx, p: Vector2) -> void:
-	star(p + Vector2(0, -76), true)
-	for i in 6:
-		var a: float = TAU * (float(i) + 0.5) / 6.0
-		var o := Vector2(cos(a), sin(a) * g.combat.GROUND_Y)
-		roll("smoke" if cos(a) < 0.0 else "sand", p + o * 34.0, o * 60.0, 0.012 * float(i % 3))
+const CLASH_ROLL := [[-26.0, -9.0, -78.0, -8.0, 0.0], [-46.0, 6.0, -112.0, 6.0, 0.03], [-12.0, 14.0, -34.0, 20.0, 0.05], [30.0, -7.0, 66.0, -10.0, 0.0], [20.0, 11.0, 104.0, 12.0, 0.02], [58.0, 3.0, 88.0, 2.0, 0.06]]   # 相撞时往两边喷的烟沙 [离交汇点横着、竖着多远, 往哪滚, 晚多久]（哈兰在左边时）：顺着对冲那条线喷，不围成一圈
+
+
+## 开场对撞 / 对决相撞：兵器交上的地方（up 高）一颗金星，脚下一边滚黑烟、一边扬沙；s = 1 哈兰在左边
+func clash(fx, p: Vector2, up := 76.0, s := 1.0) -> void:
+	star(p + Vector2(0, -up), true)
+	for z in CLASH_ROLL:
+		roll("smoke" if float(z[0]) < 0.0 else "sand", p + Vector2(float(z[0]) * s, float(z[1])), Vector2(float(z[2]) * s, float(z[3])), float(z[4]))
 	throw_rocks(fx, p, 5, 0.9)
-	mark("lion", p, 120.0, 14, Vector2.RIGHT)
-	hit.splat(p, 110.0, g.t, 31, SPLAT.khan, 1.3, 14, Vector2.LEFT)
+	mark("lion", p, 120.0, 14, Vector2.RIGHT * s)
+	hit.splat(p, 110.0, g.t, 31, SPLAT.khan, 1.3, 14, Vector2.LEFT * s)
 	hit.sparks(p + Vector2(0, -40), 12, Color(1.2, 0.86, 0.4), 60.0)
 
 
@@ -717,8 +720,47 @@ func ground(fx, w, center: Vector2, now: float) -> void:
 	fall.watch(self, now)
 	fall.draw(self, false, now, _left(now))
 	ride.ground(self, fx, w, now)
+	duel.ground(self, fx, w, now)
+	for b in g.bosses:
+		if not b.dead and str(b.type) in ["khan", "lion"] and float(b.get("break_t", 0.0)) > 0.0:
+			_open_ring(fx, b)
 	if not smokes.is_empty():
 		smokes = _puffs(smokes, now)
+
+
+## 破绽的金圈：铺在脚底下、压在身子下面（公共那圈套在腰上），开时张开、完时收拢；对冲被震退时跟着身子滑。
+## 贴图沿着圈走，左右两半从正北各走一遍：公共那圈每一小段都从贴图头上取，圈小了就是一圈等距的短线。亮的那段两头一起往正南收（背后那段被身子挡着）
+func _open_ring(fx, e: Dictionary) -> void:
+	var bt: float = float(e.break_t)
+	var ln: float = maxf(0.1, float(e.get("brk_len", bt)))
+	var k: float = clampf(minf((ln - bt) / 0.2, bt / 0.25), 0.0, 1.0)
+	if k <= 0.1:
+		return
+	fx._fin_tex()
+	var c: Vector2 = ride.soles(e) - Vector2(0.0, 6.0) + e.get("walk_off", Vector2.ZERO)
+	var r: float = ((120.0 if str(e.tex).ends_with("_ride") else 86.0) + 3.0 * sin(g.t * 3.0)) * k
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var run := 0.0
+	var last := Vector2.ZERO
+	for i in 15:   # 正北（0）到正南（14），左右各一个
+		var a: float = PI * float(i) / 14.0
+		var o := Vector2(sin(a), -cos(a) * g.combat.GROUND_Y)
+		run += 0.0 if i == 0 else o.distance_to(last) * r
+		last = o
+		var al: float = 0.35 + 0.6 * clampf((a - PI * (1.0 - bt / ln)) / 0.2, 0.0, 1.0)
+		for s in [1.0, -1.0]:
+			for q in 2:
+				pts.append(c + Vector2(o.x * s, o.y) * (r + (11.0 if q == 0 else -11.0)))
+				uvs.append(Vector2(run / 256.0, float(q)))
+				cols.append(Color(1, 1, 1, al))
+			if i < 14:
+				var n: int = pts.size() - 2
+				for z in [0, 1, 4, 1, 5, 4]:
+					idx.append(n + z)
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), (fx.gold_band as Texture2D).get_rid())
 
 
 func front(fx, w, center: Vector2, now: float) -> void:
@@ -744,6 +786,7 @@ func front(fx, w, center: Vector2, now: float) -> void:
 			_spr("beam", 3, p + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
 	leads.clear()
 	land.front(self, now)
+	duel.front(w, now)
 	if not bolts.is_empty():
 		var keep: Array = []
 		for b in bolts:

@@ -4026,6 +4026,8 @@ func _sand_close(w, cv, c: Vector2, r: float, k: float, sd: int, gold: bool) -> 
 ## 破绽（render/break_ring 调，萨米结局 Boss）：脚下一圈连续金沙带慢呼吸 + 剩余时间那段加粗加亮（不画细描边环）。
 ## south = 亮的那段两头一起往正南收（圈画在身子底下的，收在背后看不见），缺省从正北逆时针一段段暗下去
 func break_ring(e: Dictionary, frac: float, south := false) -> void:
+	if not south and str(e.get("type", "")) in ["khan", "lion"] and canon.on():
+		return   # 双王这圈铺在脚底下（twin_canon._open_ring）
 	_fin_tex()
 	if float(e.get("helm_until", 0.0)) > g.t:
 		frac = (float(e.helm_until) - g.t) / 5.0   # 木裂跪在盔前：站起来以后受伤加倍还没完，金圈走满 5 秒

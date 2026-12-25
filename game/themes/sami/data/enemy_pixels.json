@@ -6095,5 +6095,161 @@
    142,
    136
   ]
+ },
+ "e_sami_khan_clash_begin": {
+  "anchor": [
+   0.5565,
+   0.7699
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 3,
+  "frame_size": [
+   230,
+   226
+  ]
+ },
+ "e_sami_khan_clash_loop": {
+  "anchor": [
+   0.5804,
+   0.7358
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 2,
+  "frame_size": [
+   224,
+   212
+  ]
+ },
+ "e_sami_khan_clash_end": {
+  "anchor": [
+   0.5221,
+   0.626
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   272,
+   246
+  ]
+ },
+ "e_sami_khan_reel": {
+  "anchor": [
+   0.6127,
+   0.7534
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   284,
+   292
+  ]
+ },
+ "e_sami_khan_smear": {
+  "anchor": [
+   0.7,
+   0.8219
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   220,
+   146
+  ]
+ },
+ "e_sami_lion_clash_begin": {
+  "anchor": [
+   0.2696,
+   0.9457
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 3,
+  "frame_size": [
+   230,
+   184
+  ]
+ },
+ "e_sami_lion_clash_loop": {
+  "anchor": [
+   0.7027,
+   0.8784
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 2,
+  "frame_size": [
+   148,
+   148
+  ]
+ },
+ "e_sami_lion_clash_end": {
+  "anchor": [
+   0.3503,
+   0.7542
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   314,
+   236
+  ]
+ },
+ "e_sami_lion_reel": {
+  "anchor": [
+   0.368,
+   0.6821
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   250,
+   302
+  ]
+ },
+ "e_sami_lion_smear": {
+  "anchor": [
+   0.7556,
+   0.9412
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   180,
+   136
+  ]
+ },
+ "e_sami_khan_slash": {
+  "anchor": [
+   0.3857,
+   0.5746
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 3,
+  "frame_size": [
+   280,
+   268
+  ]
+ },
+ "e_sami_lion_slash": {
+  "anchor": [
+   0.2045,
+   0.7373
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 3,
+  "frame_size": [
+   264,
+   236
+  ]
  }
 }

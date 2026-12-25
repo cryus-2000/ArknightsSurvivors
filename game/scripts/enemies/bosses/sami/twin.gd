@@ -32,6 +32,7 @@ const BLINK_LEN := 450.0   # 瞬身（12-22：400 → 450，§14.10 / 359 §2.6 
 const TIP_LEN := 640.0     # 鞭梢（12-22：620 → 640，359 §2.6 射程 ≥640）
 const DUEL_LEAN := 1.5     # 对决撞完后仰
 const DUEL_LEAN_ULT := 3.5 # 交汇点落在征服 / 敕令圈里时（§13.4 借刀加成）
+const CLASH := {"khan": [92.0, 148.0], "lion": [112.0, 168.0]}   # 对冲（换形态开着时，docs/448 §10.12）：两把兵器交上时离交汇点多远（只画）、被震退到多远（真实位置）；路加的剑长，站得远些
 const BG_QUIET := 1.5      # §19 #3 背景弹让路的余量
 
 
@@ -343,11 +344,27 @@ func _intro(e: Dictionary, c: Dictionary) -> void:
 	var camp: Vector2 = _camp(e)
 	var mid: Vector2 = cp + (camp - cp).normalized() * 30.0
 	var p: Vector2
-	if _acts() and not e.get("intro_pose", false):   # 举着兵器冲，撞上那一刻挥平
+	if _form():   # 先在营地摆好架势再冲，撞完各自被震退（docs/448 §10.12）；真实位置照旧匀速走，这几秒两位打不到人、也打不着
+		var v: Vector2 = (camp - cp).normalized()
+		if not e.has("intro_duel"):
+			e["intro_duel"] = false
+			pose(e, maxf(0.05, 1.2 - el), "clash", {"hold": 0.1, "fx": -v.x})
+			var fx0 = g.mech("fx")
+			if fx0 != null:
+				var off: Vector2 = _soles(e) - (e.pos as Vector2)
+				fx0.canon.duel.stand(e, camp + off, camp + off, cp + off, cp + off + _clash_at(e, v, 0), cp + off + v * 150.0, float(c.start) + 1.2, float(c.start) + 2.2, null, _khan(e))
+		elif not e.intro_duel and el >= 1.35:
+			e["intro_duel"] = true
+			if str((e.get("sfx_pose", {}) as Dictionary).get("act", "")) == "clash":   # 演示里开场没演完就点了别的招：别顶掉人家的动作
+				pose(e, 0.0, "reel", {"hold": 0.3, "fx": -v.x})
+	elif _acts() and not e.get("intro_pose", false):   # 举着兵器冲，撞上那一刻挥平
 		e["intro_pose"] = true
 		pose(e, maxf(0.05, 1.2 - el), "command", {"hold": 0.4, "fx": (mid - camp).x})
 	if not e.has("pose_warm"):   # 动作帧条趁开场分帧读进来，第一次放招不卡
 		e["pose_warm"] = BossPose.strips(str(e.tex)).filter(func(n): return not str(n).contains("_ride_")) if _acts() else ([str(e.tex) + "_command"] if _khan(e) and Bal.v("boss/khan_cavalry", 0.0) > 0.0 else [])   # 骑着的那套等定格时再读（_on_fall）
+		if _form():   # 开场对撞马上要用的几条排到最后（从尾上取），先读；刀光和冲刺的横丝不算动作，单子里没有
+			var first: Array = e.pose_warm.filter(func(n): return str(n).ends_with("_reel") or str(n).contains("_clash_"))
+			e.pose_warm = e.pose_warm.filter(func(n): return not first.has(n)) + [str(e.tex) + "_slash", str(e.tex) + "_smear"] + first
 	if not e.pose_warm.is_empty() and int(el * 60.0) % 8 == 0:
 		g.world._lazy_tex(str(e.pose_warm.pop_back()))
 	if el < 1.2:
@@ -357,7 +374,9 @@ func _intro(e: Dictionary, c: Dictionary) -> void:
 		if not e.get("intro_hit", false) and _khan(e):
 			e.intro_hit = true
 			g.vfx.shake_screen(0.3)
-			if _canon():
+			if _form():
+				pass   # 交上那一下由 twin_duel.gd 放
+			elif _canon():
 				_fx("clash", cp)
 			else:
 				g.fx.append({"kind": "ring", "pos": cp, "r": 160.0, "life": 0.5, "max": 0.5, "col": Color(0.95, 0.85, 0.6)})
@@ -1361,15 +1380,15 @@ func _duel_spill(e: Dictionary, x: Vector2, a: float) -> void:
 	if not spill_on(e):
 		return
 	var n: int = spill_n(e, 14, 2 * HEAP_MAX)
-	if not _khan(e):
-		var c: Vector2 = x + Vector2.from_angle(a) * 130.0
-		var ds: Array = spill_dirs(c, a, 1.0, 2, 1.6, 55.0, 90.0)   # 不用 _two_heaps：它靠圈边时朝场内放，会放进缺口
+	if not _khan(e):   # 从它震退停下的地方往两边落，离身子一百来像素：它正杵着剑喘，不能堆在它身上
+		var c: Vector2 = e.pos
+		var ds: Array = spill_dirs(c, a, 1.45, 2, 1.8, 113.0, 90.0)   # 不用 _two_heaps：它靠圈边时朝场内放，会放进缺口
 		for i in ds.size():
-			_sand_heap(e, "对决", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6)
+			_sand_heap(e, "对决", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6, 75.0)
 		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
-	var cs: Array = spill_arc(x, 170.0, a, 0.85, 2, 190.0, 1.0, 42.0, func(p, pa): return _sparks_meet(x, p, float(pa) + sw * 0.38, 0.75, STAY_MAX, sw * 0.2))
+	var cs: Array = spill_arc(x, 170.0, a, 0.95, 2, 190.0, 1.0, 42.0, func(p, pa): return (p as Vector2).distance_to(e.pos) < 105.0 or _sparks_meet(x, p, float(pa) + sw * 0.38, 0.75, STAY_MAX, sw * 0.2))   # 前半句：让开它震退停下的地方
 	for i in cs.size():
 		_sparks(e, "对决", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.3, 0.45), mini(STRAND_MAX, n / cs.size() + (1 if i < n % cs.size() else 0)), 1, STAY_MAX, rng.randf_range(175.0, 200.0),
 			0.7 + 0.1 * float(i), {"turn": sw * 0.2, "turn_until": 1.5})
@@ -1987,7 +2006,9 @@ func _duel(e: Dictionary, m) -> void:
 	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 30.0)
 	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 30.0)
 	var fx0 = g.mech("fx") if _canon() else null
-	if fx0 != null:   # 只画：位置是直接跳过去的，画面上跑过去、冲过来（twin_ride.gd）
+	var cl: bool = _form()   # 换形态开着：起手式 → 蹬出去对砍 → 真的各自被震退一段（docs/448 §10.12）；预警、伤害、弹都不变
+	var s0: Array = [_soles(e), _soles(m)]
+	if fx0 != null and not cl:   # 只画：位置是直接跳过去的，画面上跑过去、冲过来（twin_ride.gd）
 		fx0.canon.ride.go(e, pk)
 		fx0.canon.ride.go(m, pl)
 	e.pos = pk
@@ -2003,17 +2024,30 @@ func _duel(e: Dictionary, m) -> void:
 	w1.pos = pk
 	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true, "mv": "对决"})
 	w2.pos = pl
-	if fx0 != null:
+	var va := Vector2.from_angle(a)
+	var ze: Vector2 = g.combat.arena_clamp(x + _clash_at(e, va, 1), 80.0) if cl else x + va * 30.0   # 撞完停在哪
+	var zm: Vector2 = g.combat.arena_clamp(x + _clash_at(m, -va, 1), 80.0) if cl else x - va * 30.0
+	if fx0 != null and cl:
+		var xf: Vector2 = x + _soles(e) - (e.pos as Vector2)
+		for q in [[e, s0[0], va, ze, w1], [m, s0[1], -va, zm, w2]]:
+			var k: Dictionary = q[0]
+			fx0.canon.duel.stand(k, q[1], _soles(k), xf, xf + _clash_at(k, q[2], 0), (q[3] as Vector2) + _soles(k) - (k.pos as Vector2), g.t + 1.2, g.t + 1.7, q[4], is_same(k, e))
+	elif fx0 != null:
 		fx0.canon.ride.meet(e, w1, x, true)
 		fx0.canon.ride.meet(m, w2, x, false)
-	if _acts():   # 两边都举起兵器，对冲那一刻挥平
+	if cl:   # 压低身子蓄着，1.2 秒那一刻两把兵器交上；交上以后已经是破绽了，动作接着放完（brk）
+		e["intro_duel"] = true   # 只有演示里会碰上：开场那一套还没演完
+		m["intro_duel"] = true
+		pose(e, 1.2, "clash", {"hold": 0.1, "fx": -va.x, "brk": true})
+		pose(m, 1.2, "clash", {"hold": 0.1, "fx": va.x, "brk": true})
+	elif _acts():   # 两边都举起兵器，对冲那一刻挥平
 		pose(e, 1.2, "command", {"hold": 0.3, "fx": x.x - pk.x})
 		pose(m, 1.2, "command", {"hold": 0.3, "fx": x.x - pl.x})
 	var gaps: Array = [a + PI * 0.5, a - PI * 0.5]
 	w_circle(e, x, 380.0, 1.2, 0.0, "", {"lock": false, "gaps": gaps, "gap_half": 0.3, "mv": "对决"})
 	later(e, 1.2, func():
-		e.pos = x + Vector2.from_angle(a) * 30.0
-		m.pos = x - Vector2.from_angle(a) * 30.0
+		e.pos = ze
+		m.pos = zm
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
@@ -2033,7 +2067,18 @@ func _duel(e: Dictionary, m) -> void:
 		vuln(e, lean, 1.3 / _guard())
 		vuln(m, lean, 1.3 / _guard())
 		g.combat.start_break(e, lean)
-		g.combat.start_break(m, lean))
+		g.combat.start_break(m, lean)
+		if cl:   # 兵器弹开 → 人往后仰着滑出去 → 杵着兵器喘到破绽结束
+			later(e, 0.15, func():
+				for q in [[e, -va.x], [m, va.x]]:
+					if not q[0].dead and str((q[0].get("sfx_pose", {}) as Dictionary).get("act", "")) == "clash":
+						pose(q[0], 0.0, "reel", {"hold": lean - 0.57, "fx": q[1], "brk": true})))
+
+
+## 对冲时离交汇点的偏移：v = 它在哪一边，i = 0 兵器交上时 / 1 震退以后。两位都是侧身，竖着冲过来也错开大半个身位，不然刀剑够不着
+func _clash_at(e: Dictionary, v: Vector2, i: int) -> Vector2:
+	var r: float = CLASH[_nm(e)][i]
+	return Vector2(signf(v.x) * r * maxf(absf(v.x), 0.76), v.y * r * 0.5)
 
 
 ## 点 p 在 ks 里任一王的征服 / 敕令圈（e.ult.w，蓄力中或刚砸下 0.3 秒内）里

@@ -177,9 +177,9 @@ static func soles(e: Dictionary) -> Vector2:   # 同 twin.gd _soles
 	return (e.pos as Vector2) + Vector2(0.0, 0.8 * float(e.r) + 6.0)
 
 
-## 这一帧把 e 画在脚下 = p 的地方，影子跟着走；p = null 就还给公共画法
-func _show(e: Dictionary, p) -> void:
-	var o: Vector2 = p - soles(e) if p != null else Vector2.ZERO
+## 这一帧把 e 画在脚下 = p 的地方，影子跟着走，身子离地 up；p = null 就还给公共画法
+func _show(e: Dictionary, p, up := 0.0) -> void:
+	var o: Vector2 = p - Vector2(0.0, up) - soles(e) if p != null else Vector2.ZERO
 	if g.world.rc_px <= 0.0 or (p == null and not e.has("walk_off")):
 		return
 	e.erase("rc_e")
