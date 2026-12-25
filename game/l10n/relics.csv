@@ -1278,7 +1278,7 @@ relics.relic_effects.relics.107.effects.0.args.count.1,Supporter,補助,서포�
 relics.relic_effects.relics.107.effects.0.args.classes.0,Defender,重装,디펜더,重装,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.107.effects.0.args.classes.1,Supporter,補助,서포터,辅助,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.107.desc,Defender and Supporter Operator damage +10% for each Defender or Supporter Operator in the squad,編成に重装または補助オペレーターが1名いるごとに、重装と補助オペレーターのダメージ+10%,편성에 디펜더 또는 서포터 오퍼레이터가 1명 있을 때마다 디펜더 및 서포터 오퍼레이터 피해 +10%,编队每有 1 名重装或辅助干员，重装与辅助干员伤害 +10%,模型,,自译,自译
-relics.relic_effects.relics.107.brief,For each Defender or Supporter: Defender and Supporter damage +10%,重装または補助1名につき、重装と補助のダメージ+10%,디펜더 또는 서포터 1명당: 디펜더 및 서포터 피해 +10%,每名重装或辅助：重装与辅助伤害 +10%,模型,,自译,自译
+relics.relic_effects.relics.107.brief,Per Defender or Supporter: damage of both classes +10%,重装または補助1名につき、重装と補助のダメージ+10%,디펜더 또는 서포터 1명당: 디펜더 및 서포터 피해 +10%,每名重装或辅助：重装与辅助伤害 +10%,人改,自译；手机商店卡放不下，写短（docs/276 §16.7）,自译,自译
 relics.relic_effects.relics.107.rarity,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 relics.relic_effects.relics.107.requires_class.0,Defender,重装,디펜더,重装,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.107.requires_class.1,Supporter,補助,서포터,辅助,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -1287,7 +1287,7 @@ relics.relic_effects.relics.108.effects.0.args.count.1,Sniper,狙撃,스나이�
 relics.relic_effects.relics.108.effects.0.args.classes.0,Medic,医療,메딕,医疗,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.108.effects.0.args.classes.1,Sniper,狙撃,스나이퍼,狙击,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.108.desc,Medic and Sniper Operator damage +10% for each Medic or Sniper Operator in the squad,編成に医療または狙撃オペレーターが1名いるごとに、医療と狙撃オペレーターのダメージ+10%,편성에 메딕 또는 스나이퍼 오퍼레이터가 1명 있을 때마다 메딕 및 스나이퍼 오퍼레이터 피해 +10%,编队每有 1 名医疗或狙击干员，医疗与狙击干员伤害 +10%,模型,,自译,自译
-relics.relic_effects.relics.108.brief,For each Medic or Sniper: Medic and Sniper damage +10%,医療または狙撃1名につき、医療と狙撃のダメージ+10%,메딕 또는 스나이퍼 1명당: 메딕 및 스나이퍼 피해 +10%,每名医疗或狙击：医疗与狙击伤害 +10%,模型,,自译,自译
+relics.relic_effects.relics.108.brief,Per Medic or Sniper: damage of both classes +10%,医療または狙撃1名につき、医療と狙撃のダメージ+10%,메딕 또는 스나이퍼 1명당: 메딕 및 스나이퍼 피해 +10%,每名医疗或狙击：医疗与狙击伤害 +10%,人改,自译；手机商店卡放不下，写短（docs/276 §16.7）,自译,自译
 relics.relic_effects.relics.108.rarity,Basic,基礎,기초,基础,人改,跨模块统一（review/canon.json）,自译,自译
 relics.relic_effects.relics.108.requires_class.0,Medic,医療,메딕,医疗,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 relics.relic_effects.relics.108.requires_class.1,Sniper,狙撃,스나이퍼,狙击,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -1314,7 +1314,7 @@ relics.relic_effects.relics.115.desc,"Leader Physical damage reduction +3, RES +
 relics.relic_effects.relics.115.rarity,Rare,レア,희귀,稀有,模型,,自译,自译
 relics.relic_effects.relics.116.desc,"A 'Distant Homeland' appears on the map: when the Leader stands inside, recovers 3% Max HP per second, SP Recovery +30%; changes position every 60s",マップ上に「遥郷」が出現：リーダーがその中にいる時、毎秒最大HPの3%を回復、SP回復+30%。60秒ごとに位置が変わる,"맵에 '머나먼 고향' 구역이 생성됨: 리더가 안에 있으면 초당 최대 HP의 3% 회복, SP 회복 +30%; 60초마다 위치 변경",地图上出现一片「遥乡」：队长站在里面每秒回复 3% 最大生命、技力回复 +30%；每 60 秒换一次位置,模型,,自译,自译
 relics.relic_effects.relics.116.rarity,Core,コア,코어,核心,模型,,自译,自译
-relics.relic_effects.relics.117.desc,"A flag appears on the map: when the Leader stands near the flag, squad damage +50%, ATK speed +50%; changes position every 60s",マップ上に旗が出現する。リーダーが旗の付近にいる時、全体のダメージ+50%、攻撃速度+50%。60秒ごとに位置が変わる,"맵에 깃발이 나타남: 리더가 깃발 근처에 서 있으면 아군 전체 피해 +50%, 공격 속도 +50%; 60초마다 위치 변경",地图上出现一面旗帜：队长站在旗帜附近时全队伤害 +50%、攻击速度 +50%；每 60 秒换一次位置,模型,,自译,自译
+relics.relic_effects.relics.117.desc,"A flag appears on the map: when the Leader stands near the flag, squad damage +50%, ATK speed +50%; changes position every 60s",マップ上に旗が出現：リーダーが旗の付近にいる時、全体のダメージ+50%、攻撃速度+50%。60秒ごとに位置が変わる,"맵에 깃발이 나타남: 리더가 깃발 근처에 서 있으면 아군 전체 피해 +50%, 공격 속도 +50%; 60초마다 위치 변경",地图上出现一面旗帜：队长站在旗帜附近时全队伤害 +50%、攻击速度 +50%；每 60 秒换一次位置,模型,,自译；手机卡只写第一句，两句用冒号连起来，照「遥郷」那件（docs/276 §16.7）,自译
 relics.relic_effects.relics.117.rarity,Core,コア,코어,核心,模型,,自译,自译
 relics.relic_effects.relics.118.desc,"Leader generates 1 Shield every 15s, blocking 1 instance of damage; Shield generation interval -15%",リーダーは15秒ごとにシールド値を1層生成し、ダメージを1回無効化する。シールド値生成間隔-15%,리더가 15초마다 실드를 1겹 생성하여 피해를 1회 방어; 실드 생성 간격 -15%,队长每 15 秒生成一层护盾，抵挡一次伤害；护盾生成间隔 -15%,校对,校对：术语统一：“护盾”应译为 Shield，不应添加 Objective。,自译,自译
 relics.relic_effects.relics.118.rarity,Rare,レア,희귀,稀有,模型,,自译,自译
@@ -2592,9 +2592,9 @@ Miss.Christine摸摸券,Miss.Christine Petting Ticket,レディーのなでな�
 编队每有 1 名先锋或近卫干员，先锋与近卫干员伤害 +10%,Vanguard and Guard Operator damage +10% for each Vanguard or Guard Operator in the squad,編成に先鋒または前衛オペレーターが1名いるごとに、先鋒と前衛オペレーターのダメージ+10%,편성에 뱅가드 또는 가드 오퍼레이터가 1명 있을 때마다 뱅가드 및 가드 오퍼레이터 피해 +10%,,原文键,模型,自译,自译
 每名先锋或近卫：先锋与近卫伤害 +10%,For each Vanguard or Guard: Vanguard and Guard damage +10%,先鋒または前衛1名につき、先鋒と前衛のダメージ+10%,뱅가드 또는 가드 1명당: 뱅가드 및 가드 피해 +10%,,原文键,模型,自译,自译
 编队每有 1 名重装或辅助干员，重装与辅助干员伤害 +10%,Defender and Supporter Operator damage +10% for each Defender or Supporter Operator in the squad,編成に重装または補助オペレーターが1名いるごとに、重装と補助オペレーターのダメージ+10%,편성에 디펜더 또는 서포터 오퍼레이터가 1명 있을 때마다 디펜더 및 서포터 오퍼레이터 피해 +10%,,原文键,模型,自译,自译
-每名重装或辅助：重装与辅助伤害 +10%,For each Defender or Supporter: Defender and Supporter damage +10%,重装または補助1名につき、重装と補助のダメージ+10%,디펜더 또는 서포터 1명당: 디펜더 및 서포터 피해 +10%,,原文键,模型,自译,自译
+每名重装或辅助：重装与辅助伤害 +10%,Per Defender or Supporter: damage of both classes +10%,重装または補助1名につき、重装と補助のダメージ+10%,디펜더 또는 서포터 1명당: 디펜더 및 서포터 피해 +10%,,原文键,人改,自译,自译
 编队每有 1 名医疗或狙击干员，医疗与狙击干员伤害 +10%,Medic and Sniper Operator damage +10% for each Medic or Sniper Operator in the squad,編成に医療または狙撃オペレーターが1名いるごとに、医療と狙撃オペレーターのダメージ+10%,편성에 메딕 또는 스나이퍼 오퍼레이터가 1명 있을 때마다 메딕 및 스나이퍼 오퍼레이터 피해 +10%,,原文键,模型,自译,自译
-每名医疗或狙击：医疗与狙击伤害 +10%,For each Medic or Sniper: Medic and Sniper damage +10%,医療または狙撃1名につき、医療と狙撃のダメージ+10%,메딕 또는 스나이퍼 1명당: 메딕 및 스나이퍼 피해 +10%,,原文键,模型,自译,自译
+每名医疗或狙击：医疗与狙击伤害 +10%,Per Medic or Sniper: damage of both classes +10%,医療または狙撃1名につき、医療と狙撃のダメージ+10%,메딕 또는 스나이퍼 1명당: 메딕 및 스나이퍼 피해 +10%,,原文键,人改,自译,自译
 编队每有 1 名术师或特种干员，术师与特种干员攻击速度 +8%,Caster and Specialist Operators' ATK speed +8% for each Caster or Specialist Operator in the squad,編成に術師または特殊オペレーターが1名いるごとに、術師と特殊オペレーターの攻撃速度+8%,편성에 캐스터 또는 스페셜리스트 오퍼레이터가 1명 있을 때마다 캐스터 및 스페셜리스트 오퍼레이터의 공격 속도 +8%,,原文键,模型,自译,自译
 每名术师或特种：术师与特种攻击速度 +8%,For each Caster or Specialist: Caster and Specialist ATK speed +8%,術師または特殊1名につき、術師と特殊の攻撃速度+8%,캐스터 또는 스페셜리스트 1명당: 캐스터 및 스페셜리스트 공격 속도 +8%,,原文键,模型,自译,自译
 技能开启后 3 秒内全队伤害 +60%（再次开启技能刷新时长）,Squad damage +60% for 3s after skill activation (activating skill again refreshes duration),スキル発動後3秒間、味方全体のダメージ+60%（スキルを再発動すると効果時間がリセットされる）,스킬 켜기 후 3초 동안 아군 전체 피해 +60%(스킬 다시 켜기 시 지속 시간 갱신),,原文键,模型,自译,自译
@@ -2603,7 +2603,7 @@ Miss.Christine摸摸券,Miss.Christine Petting Ticket,レディーのなでな�
 精英敌人对队长造成的伤害 -40%,Damage dealt by Elite enemies to Leader -40%,エリートの敵がリーダーに与えるダメージ-40%,엘리트 적이 리더에게 가하는 피해 -40%,,原文键,模型,自译,自译
 队长物理减伤 +3，法术抗性 +20%,"Leader Physical damage reduction +3, RES +20%",リーダーの物理被ダメ軽減+3、術耐性+20%,"리더 물리 피해 감소 +3, 마법 저항력 +20%",,原文键,模型,自译,自译
 地图上出现一片「遥乡」：队长站在里面每秒回复 3% 最大生命、技力回复 +30%；每 60 秒换一次位置,"A 'Distant Homeland' appears on the map: when the Leader stands inside, recovers 3% Max HP per second, SP Recovery +30%; changes position every 60s",マップ上に「遥郷」が出現：リーダーがその中にいる時、毎秒最大HPの3%を回復、SP回復+30%。60秒ごとに位置が変わる,"맵에 '머나먼 고향' 구역이 생성됨: 리더가 안에 있으면 초당 최대 HP의 3% 회복, SP 회복 +30%; 60초마다 위치 변경",,原文键,模型,自译,自译
-地图上出现一面旗帜：队长站在旗帜附近时全队伤害 +50%、攻击速度 +50%；每 60 秒换一次位置,"A flag appears on the map: when the Leader stands near the flag, squad damage +50%, ATK speed +50%; changes position every 60s",マップ上に旗が出現する。リーダーが旗の付近にいる時、全体のダメージ+50%、攻撃速度+50%。60秒ごとに位置が変わる,"맵에 깃발이 나타남: 리더가 깃발 근처에 서 있으면 아군 전체 피해 +50%, 공격 속도 +50%; 60초마다 위치 변경",,原文键,模型,自译,自译
+地图上出现一面旗帜：队长站在旗帜附近时全队伤害 +50%、攻击速度 +50%；每 60 秒换一次位置,"A flag appears on the map: when the Leader stands near the flag, squad damage +50%, ATK speed +50%; changes position every 60s",マップ上に旗が出現：リーダーが旗の付近にいる時、全体のダメージ+50%、攻撃速度+50%。60秒ごとに位置が変わる,"맵에 깃발이 나타남: 리더가 깃발 근처에 서 있으면 아군 전체 피해 +50%, 공격 속도 +50%; 60초마다 위치 변경",,原文键,模型,自译；手机卡只写第一句，两句用冒号连起来，照「遥郷」那件（docs/276 §16.7）,自译
 队长每 15 秒生成一层护盾，抵挡一次伤害；护盾生成间隔 -15%,"Leader generates 1 Shield every 15s, blocking 1 instance of damage; Shield generation interval -15%",リーダーは15秒ごとにシールド値を1層生成し、ダメージを1回無効化する。シールド値生成間隔-15%,리더가 15초마다 실드를 1겹 생성하여 피해를 1회 방어; 실드 생성 간격 -15%,,原文键,校对,自译,自译
 远程杂兵的开火间隔 +35%（Boss 除外）,Ranged mobs' attack interval +35% (Bosses excepted),遠距離雑魚敵の攻撃間隔+35%（ボスを除く）,원거리 잡몹의 공격 간격 +35%(보스 제외),,原文键,模型,自译,自译
 队长闪避率 +8%；闪避后 6 秒内全队伤害 +60%（再次闪避刷新时长）,"Leader Dodge +8%; for 6s after dodging, squad damage +60% (Dodging again refreshes duration)",リーダーの回避率+8%。回避後6秒間、全体のダメージ+60%（再度回避で時間をリセット）,리더 회피율 +8%. 회피 후 6초 동안 아군 전체 피해 +60%(다시 회피 시 지속 시간 갱신),,原文键,模型,自译,自译

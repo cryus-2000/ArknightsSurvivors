@@ -18,5 +18,13 @@
  "获得一件生存 / 护盾反击稀有藏品；50% 同时获得一件遭诅藏品": {"en": "Obtain 1 Survival / Shield Counter Rare Collectible; 50% chance to also obtain 1 Cursed Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "最棘手的委托": {"en": "Trickiest Commission", "note": "自译；照选项的官方叫法（roguelike_topic_table.rogue_2.choices.choice_ro2_task_1.title）（docs/276 §16）"},
  "稍有挑战性的委托": {"en": "Mid-Tier Commission", "note": "自译；照选项的官方叫法（roguelike_topic_table.rogue_2.choices.choice_ro2_task_2.title）（docs/276 §16）"},
- "看似轻松的委托": {"en": "Simplest Commission", "note": "自译；照选项的官方叫法（roguelike_topic_table.rogue_2.choices.choice_ro2_task_3.title）（docs/276 §16）"}
+ "看似轻松的委托": {"en": "Simplest Commission", "note": "自译；照选项的官方叫法（roguelike_topic_table.rogue_2.choices.choice_ro2_task_3.title）（docs/276 §16）"},
+ "亲吻猎人们的额头并取走遗物": {"en": "Kiss the Hunters' brows, take their relics", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_bossb3_1.title：Kiss the Hunters' foreheads and take their artifacts）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "冒险帮他回收装备": {"en": "Risk helping him recover his gear", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_1_1.title：Take the risk to help him recover his equipment）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "选择印有祈求双手的盒子": {"en": "Choose the box with praying hands", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_10_6.title：Choose the box with hands clasped in prayer）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "选择印有交错密钥的盒子": {"en": "Choose the box with crossed keys", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_10_7.title：Choose the box with interlocking keys）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "为受苦的干员请求火焰": {"en": "Pray to the flames for suffering operators", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_san1_1.title：Pray to the flames for your suffering operators）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "将石料与燃料运上瞭望塔": {"en": "Haul stone and fuel to the watchtower", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_7_4.title：Transport building materials and fuel to the watchtower）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "分辨它们的发声方式": {"en": "Discern their voices", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_exchange_1.title：Discern their vocalizations）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
+ "尝试加入它们的交流": {"en": "Try to join their conversation", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_exchange_9.title：Try to mingle in and join their conversation）太长，选项条的名字行放不下，写短（docs/276 §16.7）"}
 }

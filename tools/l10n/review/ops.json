@@ -345,5 +345,9 @@
  "巨锯放大、绕身旋转，跟着队长移动；放出后 3 秒内不会倒下，受到的伤害降低": {
   "en": "The greatsaw enlarges and spins around her, moving with the Leader; for 3s after casting, she will not fall and takes reduced damage.",
   "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"
+ },
+ "高举大剑下劈：前方 220° 半径 {$s2_r} 内 {$s2_mult} 倍伤害并击退": {
+  "en": "Raises her greatsword and slashes down, dealing ×{$s2_mult} damage with knockback (220° forward, radius {$s2_r})",
+  "note": "自译；手机选人页放不下，照一技能的写法写短（docs/276 §16.7）"
  }
 }

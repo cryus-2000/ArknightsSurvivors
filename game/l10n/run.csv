@@ -2338,7 +2338,7 @@ Shield generation interval %s → %s","リーダーのシールド値生成間�
 シールド値生成間隔 %s → %s","리더 실드 생성 간격 -8%
 실드 생성 간격 %s → %s",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）
 "近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。
-溅射伤害 %d%% → %d%%","Normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators splash 25% of the damage within a 60 radius.
+溅射伤害 %d%% → %d%%","Normal attacks splash 25% of the damage within a 60 radius (Melee Range Expansion, Persistent Summon, and Control Detonation Operators).
 Splash damage %d%% → %d%%","近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。
 拡散ダメージ %d%% → %d%%","근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.
 스플래시 피해 %d%% → %d%%",,原文键,人改,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）,两行各用表里已有的译文；日文会先把两行粘起来试查、翻了一半也收下，整段有一行才译得全（docs/276 §16）

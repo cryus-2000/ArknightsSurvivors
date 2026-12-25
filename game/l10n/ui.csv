@@ -2715,7 +2715,7 @@ ui.gd.render.world.008,Safe,安全,안전,安全,模型,,自译,自译
 ui.gd.render.world.009,Status Resistance,レジスト,저항,抵抗,官方,gamedata_const.termDescriptionDict.ba.buffres,官方：gamedata_const.termDescriptionDict.ba.buffres,官方：gamedata_const.termDescriptionDict.ba.buffres
 ui.gd.render.world.010,Break Shell,外殻破壊,외각 파괴,打破外壳,模型,,自译,自译
 ui.gd.render.world.011,Safe Zone %ds,安全圏 %d秒,안전 구역 %d초,安全区 %d 秒,模型,,自译,自译
-ui.gd.render.world.012,Break,破壊,파괴,破,模型,,自译,自译
+ui.gd.render.world.012,Hit,隙,틈,破,人改,自译；画在 24 宽的小圆里，写短；指冲锋会撞上这根桩（docs/276 §16.7）,自译；画在 24 宽的小圆里，写短；撞上后露出破绽，照「破绽」的 隙（docs/276 §16.7）,自译；画在 24 宽的小圆里，写短；撞上后露出破绽，照「破绽」的 빈틈（docs/276 §16.7）
 ui.gd.render.world.013,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,泪滴已净化,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.render.world.014,Touch to Purify,涙滴に触れて浄化,눈물방울에 닿아 정화,触碰净化泪滴,人改,自译；碰一下就净化，原句读成「触碰那颗净化的泪滴」（docs/276 §16）,自译；碰一下就净化，原句读成「触碰净化之泪」（docs/276 §16）,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 ui.gd.render.world.015,Reviving %ds · Simultaneously defeat the other,仮死 %d秒・同時にもう1体を撃倒,가사 %d초 · 동시에 다른 개체 처치,假死 %d 秒 · 同时击倒另一体,模型,,自译,自译
@@ -4749,7 +4749,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 抵抗,Status Resistance,レジスト,저항,,原文键,官方,官方：gamedata_const.termDescriptionDict.ba.buffres,官方：gamedata_const.termDescriptionDict.ba.buffres
 打破外壳,Break Shell,外殻破壊,외각 파괴,,原文键,模型,自译,自译
 安全区 %d 秒,Safe Zone %ds,安全圏 %d秒,안전 구역 %d초,,原文键,模型,自译,自译
-破,Break,破壊,파괴,,原文键,模型,自译,自译
+破,Hit,隙,틈,,原文键,人改,自译；画在 24 宽的小圆里，写短；撞上后露出破绽，照「破绽」的 隙（docs/276 §16.7）,自译；画在 24 宽的小圆里，写短；撞上后露出破绽，照「破绽」的 빈틈（docs/276 §16.7）
 泪滴已净化,Teardrop Purified,涙滴浄化完了,눈물방울 정화됨,,原文键,人改,自译,自译
 触碰净化泪滴,Touch to Purify,涙滴に触れて浄化,눈물방울에 닿아 정화,,原文键,人改,自译；碰一下就净化，原句读成「触碰净化之泪」（docs/276 §16）,自译；눈물방울에 닿다（走过去踩到），터치 在表里都指点屏幕（docs/276 §16）
 假死 %d 秒 · 同时击倒另一体,Reviving %ds · Simultaneously defeat the other,仮死 %d秒・同時にもう1体を撃倒,가사 %d초 · 동시에 다른 개체 처치,,原文键,模型,自译,自译
