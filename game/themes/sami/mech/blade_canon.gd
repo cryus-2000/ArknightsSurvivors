@@ -42,7 +42,7 @@ var fans: Array = []       # 披风扫过去的一片 {p, a, half, r, s: 往哪�
 var spears: Array = []     # 掷出去的黑枪 {p, a, L, t0}
 var puffs: Array = []      # 一簇雾舌 [点, 几时, 几秒, 哪种, 翻不翻, 漂]
 var mounds: Array = []     # 雾丘 {p, t0, dur, i}：拱起来 dur 秒，然后从里面涌出去
-var surges: Array = []     # 立起来的黑潮墙 {q: [[底下的点, 往哪边扑, 多高], …], t0, fall: 几秒后扑倒, sd}。带尖的只有掷出去的那杆黑枪（docs/453 §3.3：每只最多一招尖刺）
+var surges: Array = []     # 立起来的黑潮墙 {q: [[底下的点, 往哪边扑, 多高, 扑出去多远], …], t0, fall: 几秒后扑倒, sd}。带尖的只有掷出去的那杆黑枪（docs/453 §3.3：每只最多一招尖刺）
 var pillars: Array = []    # 裹着人的雾柱 [e, 几时, 是不是塌下去]
 var orbs: Array = []       # 手上凝着的黑球 {e, t0, dur}
 var fades: Array = []      # 散掉的亡魂 {p, bst: 角兽, fl: 翻不翻, t: 几时开始散, sw: 几时砸的}
@@ -266,7 +266,8 @@ func _watch(e: Dictionary, now: float) -> void:
 				for i in 13:   # 一段朝着人的弧，两头矮下去
 					var f1: float = float(i) / 12.0
 					var o1: Vector2 = d1.rotated(lerpf(-0.95, 0.95, f1))
-					arc.append([(m.p as Vector2) - d1 * 34.0 + o1 * Vector2(1.0, 0.75) * 72.0, o1 * Vector2(1.0, 0.75), 74.0 * pow(sin(PI * lerpf(0.09, 0.91, f1)), 0.6)])
+					var h1: float = 74.0 * pow(sin(PI * lerpf(0.09, 0.91, f1)), 0.6)
+					arc.append([(m.p as Vector2) - d1 * 34.0 + o1 * Vector2(1.0, 0.75) * 72.0, o1 * Vector2(1.0, 0.75), h1, h1])
 				surges.append({"q": arc, "t0": m.t0, "fall": m.dur, "sd": h2(int(m.p.x), int(m.p.y))})
 				for s1 in [-1.0, 1.0]:
 					mounds.append({"p": m.p + d1.orthogonal() * 48.0 * s1 - d1 * 6.0, "t0": float(m.t0) + 0.02 * (1.0 + s1), "dur": float(m.dur), "i": 2, "a": m.a})
@@ -296,7 +297,7 @@ func _rear_up(f: Vector2, now: float) -> void:
 	for i in 49:   # 四周的黑潮连成一整道墙立起来，停一下，再一起往外扑倒。他身前那半圈矮一些，不挡着他
 		var an: float = TAU * float(i % 48) / 48.0
 		var o := Vector2(cos(an), sin(an))
-		ring.append([gp(f, 124.0 + 5.0 * sin(an * 3.0 + float(sd)) + 3.0 * sin(an * 7.0), an), Vector2(o.x, o.y * 0.72), lerpf(104.0, 58.0, smoothstep(-0.25, 0.5, o.y)) + 6.0 * sin(an * 5.0 + float(sd))])
+		ring.append([gp(f, 124.0 + 5.0 * sin(an * 3.0 + float(sd)) + 3.0 * sin(an * 7.0), an), Vector2(o.x, o.y * 0.72), lerpf(104.0, 58.0, smoothstep(-0.25, 0.5, o.y)) + 6.0 * sin(an * 5.0 + float(sd)), 78.0])
 	surges.append({"q": ring, "t0": now, "fall": 0.62, "sd": sd})
 	shake(3.0)
 
@@ -921,7 +922,7 @@ func _mounds(now: float) -> void:
 	mounds = mounds.filter(func(q): return now - float(q.t0) < float(q.dur) + 0.24)
 
 
-## 黑潮墙：一口气立起来，停一下，顶上先往外倾，整道拍下去，摊开往外淌一截，渗回地里。连着的一整片，中间不断。
+## 黑潮墙：一口气立起来，绕着流一会儿、浪头起伏着，顶上先往外倾，整道拍下去，摊开往外淌一截，渗回地里。连着的一整片，中间不断。
 ## near = 画在单位上面的那半（它身前立着的）；拍倒以后都贴着地
 func _surges(now: float, near: bool) -> void:
 	if not near:
@@ -946,9 +947,7 @@ func _surges(now: float, near: bool) -> void:
 			s["b"] = true
 			for i in range(0, q.size(), 3):
 				var o: Vector2 = q[i][1]
-				clod((q[i][0] as Vector2) + o * float(q[i][2]) * 0.8, 2, o.normalized(), 190.0, 170.0, SOOT)
-				if i % 2 == 0:
-					puff((q[i][0] as Vector2) + o * float(q[i][2]) * 0.7, now, 0.45, o * 60.0)
+				clod((q[i][0] as Vector2) + o * float(q[i][3]) * 0.8, 2, o.normalized(), 190.0, 170.0, SOOT)
 		_wall_mesh(s, near, u >= fall, rise, tip, k, int(now * 9.0) % 2)
 	bat_draw(bat_shut())
 
@@ -962,7 +961,8 @@ func _wall_mesh(s: Dictionary, near: bool, flat: bool, rise: float, tip: float, 
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
-	var run: float = float(int(s.sd) % 160)   # 走到贴图的哪一列（纹素）
+	var live: float = minf(g.t - float(s.t0), s.fall)
+	var run: float = float(int(s.sd) % 160) + floorf(live * 52.0)   # 走到贴图的哪一列（纹素）；立着的时候一直在流
 	var up: float = cos(tip)
 	var over: float = sin(tip)
 	for i in q.size() - 1:
@@ -981,9 +981,10 @@ func _wall_mesh(s: Dictionary, near: bool, flat: bool, rise: float, tip: float, 
 			for z in 2:
 				var f: float = f0 if z == 0 else f1
 				var o: Vector2 = (q[i][1] as Vector2).lerp(q[i + 1][1], f)
-				var H: float = lerpf(q[i][2], q[i + 1][2], f)
-				var p: Vector2 = a.lerp(b, f) + o * H * 0.75 * ease_out(k * 1.3)
-				var t: Vector2 = p + Vector2(0, -H * rise * up) + o * H * over * (1.0 - 0.75 * k * k)
+				var H: float = lerpf(q[i][2], q[i + 1][2], f) * (1.0 + 0.08 * sin((float(i) + f) * 0.785 - live * 15.0))   # 浪头绕着走，8 节一个来回，48 节正好接上
+				var W: float = lerpf(q[i][3], q[i + 1][3], f)
+				var p: Vector2 = a.lerp(b, f) + o * W * 0.75 * ease_out(k * 1.3)
+				var t: Vector2 = p + Vector2(0, -H * rise * up) + o * W * over * (1.0 - 0.75 * k * k)
 				var tu: float = (x0 + clampf(u0 if z == 0 else u1, 0.5, 159.5)) / sz.x
 				var m: Color = lit(p)
 				m.a = 1.0 - smoothstep(0.55, 1.0, k)

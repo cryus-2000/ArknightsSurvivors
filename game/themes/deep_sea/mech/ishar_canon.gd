@@ -254,9 +254,9 @@ func _back_up(p: Vector2, k: float, rem: float, now: float, fl: bool) -> void:
 		stand("back", 1, q, FOOT.back, lit(p), fl, roundf(20.0 * (1.0 - ease_out((k - 0.42) / 0.4))))
 
 
-## 撕咬：三道爪痕从一头划到另一头，水被撕开，露出底下的黑；过一会儿从划起的那头合上
+## 撕咬：三道细长的爪痕挨着，从一头划到另一头，水被撕开，露出底下一线黑；很快从划起的那头合上。画粗了就像立着的三把刀片（12-26）
 func _rips(w, now: float) -> void:
-	rips = rips.filter(func(q): return now - float(q.t0) < 0.95)
+	rips = rips.filter(func(q): return now - float(q.t0) < 0.7)
 	for q in rips:
 		var u: float = now - float(q.t0)
 		for z in 3:
@@ -265,15 +265,15 @@ func _rips(w, now: float) -> void:
 			if x <= 0.0:
 				continue
 			var hf: float = float(q.hf) * (0.94 - 0.05 * float(h % 3))
-			var r: float = float(q.R) * ([0.46, 0.7, 0.92][z] + 0.01 * float(h % 4))
+			var r: float = float(q.R) * ([0.64, 0.78, 0.92][z] + 0.01 * float(h % 4))
 			var n: int = maxi(8, int(hf * 2.0 * r / 20.0))
 			var pts := PackedVector2Array()
 			for i in n + 1:
 				var f: float = float(i) / float(n)
-				pts.append((q.p as Vector2) + Vector2.from_angle(float(q.a) + float(q.s) * hf * (2.0 * f - 1.0)) * (r - 9.0 * sin(f * PI) + 5.0 * sin(f * 9.0 + float(z))))
-			var shut: float = pow(clampf((u - 0.4 - 0.05 * float(z)) / 0.45, 0.0, 1.0), 1.6)
-			var hw: float = [14.0, 19.0, 16.0][z] * (1.0 - 0.6 * shut)
-			var lays: Array = [[1.0, sea[1]], [0.8, sea[3]], [0.62, sea[5]], [0.42, DARK[0]]]
+				pts.append((q.p as Vector2) + Vector2.from_angle(float(q.a) + float(q.s) * hf * (2.0 * f - 1.0)) * (r + 4.0 * sin(f * 9.0 + float(z))))
+			var shut: float = pow(clampf((u - 0.24 - 0.04 * float(z)) / 0.36, 0.0, 1.0), 1.4)
+			var hw: float = [6.5, 9.0, 7.5][z] * (1.0 - 0.4 * shut)
+			var lays: Array = [[1.0, sea[3]], [0.7, sea[1]], [0.36, DARK[0]]]
 			if u < 0.13:   # 划过去那一下整道是亮的
 				lays = [[1.0, sea[2]], [0.7, sea[0]]]
 			rag(w, pts, shut * 0.96, x, hw, int(q.sd) + z, lays)
@@ -778,8 +778,7 @@ func _claw(e: Dictionary, t: Dictionary, now: float, sd: int) -> void:
 	var R: float = t.r
 	var s: float = 1.0 if sd % 2 == 0 else -1.0
 	rips.append({"p": p, "a": a, "hf": hf, "R": R, "s": s, "t0": now, "sd": sd})
-	for i in 2:   # 爪子收势的那一头，水被带得甩出去；三道爪痕本身不拿水花盖住
-		spray(p + Vector2.from_angle(a + s * hf * (0.98 + 0.1 * float(i))) * R * (0.62 + 0.3 * float(i)) + Vector2(0, 8), now + 0.08 + 0.03 * float(i))
+	spray(p + Vector2.from_angle(a + s * hf * 1.02) * R * 0.8 + Vector2(0, 8), now + 0.09)   # 爪子收势的那一头，水被带得甩出去；三道爪痕本身不拿水花盖住
 	waves.append({"p": p, "a": a, "half": hf, "r0": R * 0.25, "r1": R, "t0": now, "dur": 0.2, "sd": sd, "red": act == 2})
 	var tip: Vector2 = p + Vector2.from_angle(a) * R * 0.8
 	hit.light(p + Vector2.from_angle(a) * R * 0.5, R * 1.3, GLARE, 0.35)
