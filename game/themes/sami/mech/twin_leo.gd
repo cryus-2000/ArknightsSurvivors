@@ -26,7 +26,7 @@ const RISE := 0.2                # 从沙里拱出来多久
 const GONE := [0.3, 0.48]        # 沉回沙里：从几秒到几秒
 const OFF := 0.16                # 预警被撤掉：就地沉下去多久
 const GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]
-const CLAW := [Color(0.24, 0.16, 0.08), Color(0.45, 0.33, 0.2), Color(0.86, 0.75, 0.57)]   # 爪子犁开的沙：沟底、沟边、翻出来的
+const CLAW := [Color(0.4, 0.31, 0.21), Color(0.53, 0.44, 0.33), Color(0.85, 0.77, 0.62)]   # 爪子犁开的沙：背光的沟壁、沟底、翻出来的
 
 var g
 var tx: Texture2D
@@ -221,7 +221,8 @@ func front(w) -> void:
 	top.clear()
 
 
-## 落地往前滑时爪子犁出来的三道沟：跟着滑出去，从后往前一截截没掉
+## 落地往前滑时爪子犁出来的三道沟：跟着滑出去，从后往前一截截填回去。
+## 三道长短、深浅不一，走得不直，时断时续，颜色压在沙色里：原来是三根等宽的近黑直线，盖在上面的沙一落下去就露出来，像一截铁轨
 func _claws(w, now: float) -> void:
 	if claws.is_empty():
 		return
@@ -230,20 +231,36 @@ func _claws(w, now: float) -> void:
 		var u: float = now - float(c[3])
 		var d := Vector2.from_angle(float(c[1]))
 		var n := Vector2(-d.y, d.x)
+		var ln: float = c[2]
 		var s: float = minf(1.0, u / float(c[4]))
-		var b: float = float(c[2]) * (1.0 - (1.0 - s) * (1.0 - s))   # 跟着爪子走
-		var st: float = 8.0 if float(c[2]) < 60.0 else 16.0
-		var a: float = float(c[2]) * clampf((u - 0.7) / 0.4, 0.0, 1.0)
+		var b: float = ln * (1.0 - (1.0 - s) * (1.0 - s))   # 跟着爪子走
+		var a: float = ln * clampf((u - 0.6) / 0.5, 0.0, 1.0)
+		var sd: int = int(c[0].x) * 7 + int(c[0].y) * 13
+		var low: Vector2 = n if n.y > 0.0 else -n   # 光从上面来：沟的上沿背光，下沿翻起来的沙亮
 		for i in 3:
-			var o: Vector2 = c[0] + n * (float(i) - 1.0) * 10.0 + d * (5.0 if i == 1 else 0.0)
-			var x := a
-			while x < b:   # 一截一截，越往前越细
-				var e: float = minf(b, x + st)
-				var wd: float = lerpf(6.0, 3.0, x / float(c[2]))
-				w.tb_quad(snap(o + d * x - n * wd), snap(o + d * e - n * wd), snap(o + d * e + n * wd), snap(o + d * x + n * wd), CLAW[1])
-				w.tb_quad(snap(o + d * x - n * (wd - 2.0)), snap(o + d * e - n * (wd - 2.0)), snap(o + d * e + n * (wd - 2.0)), snap(o + d * x + n * (wd - 2.0)), CLAW[0])
-				if int(x / st) % 3 == i:   # 沟边翻起来的一小撮
-					var k: Vector2 = snap(o + d * x + n * (wd + 2.0) * (1.0 if i != 1 else -1.0))
-					w.tb_quad(k, k + Vector2(6, 0), k + Vector2(6, 4), k + Vector2(0, 4), CLAW[2])
-				x = e
+			var h: int = absi(hash(Vector2i(sd, i)))
+			var x0: float = ln * (0.0 if i == 1 else 0.05 + 0.13 * float(h % 11) / 10.0)
+			var x1: float = ln * (1.0 if i == 1 else 0.66 + 0.24 * float((h >> 5) % 11) / 10.0)
+			var ph: float = float((h >> 10) % 63) * 0.1
+			var k := 0
+			var x: float = x0
+			var q := Vector2.ZERO    # 上一截收在哪、多宽
+			var wq := 0.0
+			while x < x1:
+				var f: float = (x - x0) / (x1 - x0)
+				var hk: int = absi(hash(Vector2i(h, k)))
+				var p: Vector2 = c[0] + d * x + n * ((float(i) - 1.0) * (9.0 + 3.0 * f) + 2.6 * sin(x * 0.05 + ph) + 1.2 * sin(x * 0.17 + ph))
+				var wd: float = (1.2 + 3.6 * minf(1.0, f * 7.0 + 0.2) * pow(1.0 - f, 0.7)) * (0.8 + 0.4 * float(hk % 9) / 8.0)
+				if k > 0 and x > a and x <= b and (hk >> 4) % 7 != 0:   # 爪子跳一下，断一截
+					w.tb_quad(snap(q - n * wq), snap(p - n * wd), snap(p + n * wd), snap(q + n * wq), CLAW[1])
+					if wd > 2.0:
+						w.tb_quad(snap(q - low * wq), snap(p - low * wd), snap(p - low * wd * 0.1), snap(q - low * wq * 0.1), CLAW[0])
+					if (hk >> 8) % 3 == 0:   # 沟边翻起来的一小撮
+						var z: Vector2 = snap(p + low * (wd + 2.0))
+						var sz := Vector2(4 + 2 * ((hk >> 12) % 3), 2 + 2 * ((hk >> 14) % 2))
+						w.tb_quad(z, z + Vector2(sz.x, 0), z + sz, z + Vector2(0, sz.y), CLAW[2])
+				q = p
+				wq = wd
+				x += 9.0
+				k += 1
 	w.tb_flush()
