@@ -670,7 +670,8 @@ func draw_start(r: Rect2, st: Dictionary) -> void:
 		c.draw_rect(Rect2(pc - Vector2(1, 1), Vector2(2, 2)), ic)
 	# ---- 字：先乱码、再逐个解出（反白时字变深色）
 	var fs: int = 20 if r.size.y >= 46.0 else 18
-	var lab := "开始游戏"
+	var lab: String = Loc.s("开始游戏")   # 逐字画：先整串查表（外文原来一直显示中文）
+	var step_i: float = 0.08 if not Loc.on() else 0.32 / maxi(1, lab.length())   # 外文字母多：总时长和四个汉字一样
 	var lw: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var x: float = cen.x - lw * 0.5
 	var base_y: float = cen.y + fs * 0.36
@@ -678,7 +679,7 @@ func draw_start(r: Rect2, st: Dictionary) -> void:
 	for i in lab.length():
 		var ch: String = lab[i]
 		var cw: float = font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		if rm or u >= 0.62 + 0.08 * i:
+		if rm or u >= 0.62 + step_i * i:
 			c.draw_string(font, Vector2(x, base_y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
 		elif u >= 0.45:
 			var g: String = SCR[int(_h1(ch, int(u * 24.0)) * SCR.length()) % SCR.length()]

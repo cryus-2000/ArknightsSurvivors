@@ -549,7 +549,8 @@ static func _draw_deploy(ci: CanvasItem, o: Vector2, k: float, font: Font, water
 	ci.draw_circle(P.call(190, 130), 4.0 * k, _fa(C, a))
 	var fs := int(round(50 * k))
 	if UI.Loc.en():   # 英文版：一行「Deploy」（官方用词），不拆两行
-		_spaced(ci, font, P.call(8, 44), "Deploy", fs, _fa(Color.WHITE, a), 1.0 * k)
+		var wf := UI.word_fit(font, "Deploy", fs, 126.0 * k)   # 右边是刻度盘，字收到盘外（docs/276 §16.7）
+		ci.draw_string(wf[0], P.call(8, 44) + Vector2(0, font.get_ascent(fs) - (fs - wf[1]) * 0.36), "Deploy", HORIZONTAL_ALIGNMENT_LEFT, -1, wf[1], _fa(Color.WHITE, a))
 	elif UI.Loc.ja():   # 日文版：日服出撃按钮「作戦開始」，同中文拆两行
 		_spaced(ci, font, P.call(8, 14), "作戦", fs, _fa(Color.WHITE, a), 4.0 * k)
 		_spaced(ci, font, P.call(34, 74), "開始", fs, _fa(Color.WHITE, a), 4.0 * k)

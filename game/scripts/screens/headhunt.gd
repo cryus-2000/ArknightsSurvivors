@@ -827,6 +827,11 @@ func _p(desk: float, phone: float) -> float:
 	return phone if _phone else desk
 
 
+## 外文：左侧斜切面板（顶宽 top、底宽 bot）在高 y 处，从 x0 起还能写多宽（docs/276 §16.7）
+func _lp(top: float, bot: float, y: float, x0 := 36.0) -> float:
+	return top + (bot - top) * (y - 62.0) / maxf(1.0, D.y - 62.0) - x0 - 14.0
+
+
 func _hot(i: int, r: Rect2) -> bool:
 	if Pad.using or g.kb_nav:
 		return sel == i
@@ -842,12 +847,15 @@ func _draw_entry() -> void:
 	var locked := Roster.locked_ids()
 	HS.left_panel(ci, D, 470, 330, 62)
 	_btn(HS.topbar(ci, f, D, ["PERSONNEL /", "RECRUITMENT"], "寻访", 1.0, "01 / 01", "返回  Esc", 0.0, _ir), "back")
-	HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "人事寻访", "寻访", "HEADHUNT", 1.0, int(_p(80, 64)))
+	HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "人事寻访", "寻访", "HEADHUNT", 1.0, int(_p(80, 64)), HS.INK, HS.INK2, _lp(470, 330, _p(270, 210)))
 	var vr := Rect2(36, _p(400, 320), 380, 76)
 	ci.draw_rect(vr, Color(1, 1, 1, 0.55))
 	ci.draw_rect(vr, Color(0, 0, 0, 0.25), false, 1.0)
 	HS.voucher(ci, vr.position + Vector2(52, 38), 1.0)
-	UI.text_at(ci, f, vr.position + Vector2(110, 38), "寻访凭证", 20, HS.INK, "lm", true)
+	if UI.Loc.on():
+		UI.at_w(ci, f, vr.position + Vector2(110, 38), "寻访凭证", 20, HS.INK, vr.size.x - 144.0 - f.get_string_size("× %d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x, "lm")
+	else:
+		UI.text_at(ci, f, vr.position + Vector2(110, 38), "寻访凭证", 20, HS.INK, "lm", true)
 	UI.text_at(ci, f, Vector2(vr.end.x - 20, vr.position.y + 38), "× %d" % n, 30, HS.INK, "rm", true)
 	var rules := ["通关结算获得 %d 张，未通关不发放" % _per_clear(), "未解锁 %d 名 · 不会抽到重复干员" % locked.size()]
 	var first := Roster.needs_first()
@@ -865,10 +873,21 @@ func _draw_entry() -> void:
 	for j in rules.size():
 		var edge: float = 470.0 + (330.0 - 470.0) * (ry0 + j * rstep - 62.0) / maxf(1.0, D.y - 62.0)
 		rfs = mini(rfs, int(UI.fit_line(f, rules[j], int(_p(14, 17)), edge - 56.0 - 14.0, 12)[1]))
+	var rh := 0.0   # 外文规则句折行多出来的高
 	for j in rules.size():
+		if UI.Loc.on():   # 外文句子长：先一行（可换压缩字），再折两行，不伸出斜切面板（docs/276 §16.7）
+			var rw := _lp(470, 330, ry0 + j * rstep + rh + 16.0, 56.0)
+			var rf := UI.rows_any(f, rules[j], int(_p(14, 17)), rw, 1, int(_p(12, 14)))
+			if not rf.fit:
+				rf = UI.rows_any(f, rules[j], int(_p(13, 15)), rw, 2, 11)
+			ci.draw_rect(Rect2(40, ry0 - 3 + j * rstep + rh, 6, 6), HS.INK)
+			for li in rf.lines.size():
+				UI.text_at(ci, rf.font, Vector2(56, ry0 + j * rstep + rh + li * (rf.size + 3.0)), rf.lines[li], rf.size, HS.INK2, "lm")
+			rh += maxf(0.0, (rf.lines.size() - 1) * (rf.size + 3.0) - 4.0)
+			continue
 		ci.draw_rect(Rect2(40, ry0 - 3 + j * rstep, 6, 6), HS.INK)
 		UI.text_at(ci, f, Vector2(56, ry0 + j * rstep), rules[j], rfs, HS.INK2, "lm")
-	var ey: float = ry0 + rules.size() * rstep + 6.0
+	var ey: float = ry0 + rules.size() * rstep + 6.0 + rh
 	if Roster.exchange_visible() and not first:
 		_draw_exchange(ci, f, ey)
 		ey += 62.0 + (42.0 if _support_hint() else 0.0)
@@ -895,12 +914,21 @@ func _draw_entry() -> void:
 	if pool.is_empty():
 		# 名册已满（10-24 用户问「全有了显示什么」）：卡池位置换成「全员入职」签，不留空场
 		_brackets(Rect2(700, _p(270, 196), 480, _p(200, 180)), Color(1, 1, 1, 0.5))
-		UI.text_at(ci, f, Vector2(940, _p(340, 262)), "全员已入职", int(_p(44, 38)), Color.WHITE, "mm", true)
+		if UI.Loc.on():
+			UI.at_w(ci, f, Vector2(940, _p(340, 262)), "全员已入职", int(_p(44, 38)), Color.WHITE, 440.0, "mm")
+		else:
+			UI.text_at(ci, f, Vector2(940, _p(340, 262)), "全员已入职", int(_p(44, 38)), Color.WHITE, "mm", true)
 		HS.solid_px(ci, Vector2(940, _p(392, 308)), "ALL OPERATORS ON BOARD", 2.0, Color(1, 1, 1, 0.6), 1)
-		UI.text_at(ci, f, Vector2(940, _p(430, 344)), "罗德岛人事部已无待寻访的干员", 15, UI.fa(Color.WHITE, 0.55), "mm")
+		if UI.Loc.on():
+			UI.at_w(ci, f, Vector2(940, _p(430, 344)), "罗德岛人事部已无待寻访的干员", 15, UI.fa(Color.WHITE, 0.55), 460.0, "mm")
+		else:
+			UI.text_at(ci, f, Vector2(940, _p(430, 344)), "罗德岛人事部已无待寻访的干员", 15, UI.fa(Color.WHITE, 0.55), "mm")
 	else:
 		HS.para(ci, Rect2(800, _p(210, 138), 210, 36), UI.fa(UI.VIOLET, 0.9))
-		UI.text_at(ci, f, Vector2(905, _p(228, 156)), "寻访范围 · %d 名" % locked.size(), 15, Color.WHITE, "mm", true)
+		if UI.Loc.on():
+			UI.at_w(ci, f, Vector2(905, _p(228, 156)), "寻访范围 · %d 名" % locked.size(), 15, Color.WHITE, 188.0, "mm")
+		else:
+			UI.text_at(ci, f, Vector2(905, _p(228, 156)), "寻访范围 · %d 名" % locked.size(), 15, Color.WHITE, "mm", true)
 	if first:
 		# 新手十连：只有一个主按钮（10 张），呼吸描边提示
 		var rt := Rect2(860, D.y - 92, 390, 74)
@@ -931,7 +959,10 @@ func _draw_entry() -> void:
 	if not Roster.can_ten():
 		HS.para(ci, r2, Color(0, 0, 0, 0.55))
 		var why := "还差 %d 张寻访凭证" % Roster.ten_short() if Roster.ten_short() > 0 else "未解锁干员不足 %d 名" % Roster.TEN
-		UI.text_at(ci, f, Vector2(r2.get_center().x, r2.position.y - 14), why, 14, UI.fa(Color.WHITE, 0.75), "mm")
+		if UI.Loc.on():
+			UI.at_w(ci, f, Vector2(r2.get_center().x, r2.position.y - 14), why, 14, UI.fa(Color.WHITE, 0.75), 310.0, "mm")
+		else:
+			UI.text_at(ci, f, Vector2(r2.get_center().x, r2.position.y - 14), why, 14, UI.fa(Color.WHITE, 0.75), "mm")
 	elif _hot(2, r2):
 		HS.para(ci, r2.grow(4), Color(0, 0, 0, 0), Color.WHITE, 2.0)
 	_btn(r1, 1)
@@ -953,9 +984,13 @@ func _draw_exchange(ci: CanvasItem, f: Font, y := -1.0) -> void:
 	if hot:
 		HS.para(ci, r.grow(3), Color(0, 0, 0, 0), HS.CYB, 2.0)
 	var ink := Color.WHITE if can else UI.fa(HS.INK, 0.55)
-	UI.text_at(ci, f, Vector2(r.position.x + 22, r.position.y + 18), "用生机细胞兑换 1 张（%d）" % Roster.TICKET_PRICE, 17, ink, "lm", true)
 	var sub := "持有生机细胞  %d" % Meta.available() if can else "还差 %d 生机细胞  ·  持有 %d" % [Roster.exchange_short(), Meta.available()]
-	UI.text_at(ci, f, Vector2(r.position.x + 22, r.position.y + 38), sub, 13, UI.fa(ink, 0.8), "lm")
+	if UI.Loc.on():
+		UI.at_w(ci, f, Vector2(r.position.x + 22, r.position.y + 18), "用生机细胞兑换 1 张（%d）" % Roster.TICKET_PRICE, 17, ink, r.size.x - 40.0, "lm")
+		UI.at_w(ci, f, Vector2(r.position.x + 22, r.position.y + 38), sub, 13, UI.fa(ink, 0.8), r.size.x - 40.0, "lm")
+	else:
+		UI.text_at(ci, f, Vector2(r.position.x + 22, r.position.y + 18), "用生机细胞兑换 1 张（%d）" % Roster.TICKET_PRICE, 17, ink, "lm", true)
+		UI.text_at(ci, f, Vector2(r.position.x + 22, r.position.y + 38), sub, 13, UI.fa(ink, 0.8), "lm")
 	if _support_hint():   # B站 Toy：凭证不足时给一枚按钮，点了打开「支持作者」浮层（docs/313；11-08 用户：原来是一行灰字，太隐蔽）
 		var sr := Rect2(r.position.x, r.end.y + 8, r.size.x, 34)
 		var shot: bool = not (Pad.using or g.kb_nav) and sr.has_point((ci.get_local_mouse_position() - _off) / _k)
@@ -984,6 +1019,16 @@ func _bottom(text_mid := "") -> void:
 	var f: Font = g.font
 	HS.bottom_bar(ci, D, 88)
 	HS.voucher(ci, Vector2(80, D.y - 44), 0.8)
+	if UI.Loc.on():   # 外文长：三段依次排，互不压（docs/276 §16.7）
+		var bx := 130.0 + UI.at_w(ci, f, Vector2(130, D.y - 44), "持有寻访凭证  × %d" % _vouchers(), 20, UI.TEXT, 330.0, "lm") + 18.0
+		bx += UI.at_w(ci, f, Vector2(bx, D.y - 44), "本次消耗 %d" % _cost_pick(), 15, HS.MUTE, 120.0, "lm") + 18.0
+		if text_mid != "":
+			var mw: float = f.get_string_size(UI.Loc.s(text_mid), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			if 640.0 - mw / 2.0 >= bx:
+				UI.text_at(ci, f, Vector2(640, D.y - 44), text_mid, 15, UI.TEXT, "mm")
+			else:
+				UI.at_w(ci, f, Vector2(bx, D.y - 44), text_mid, 15, UI.TEXT, D.x - 572.0 - bx, "lm")
+		return
 	UI.text_at(ci, f, Vector2(130, D.y - 44), "持有寻访凭证  × %d" % _vouchers(), 20, UI.TEXT, "lm")
 	UI.text_at(ci, f, Vector2(350, D.y - 44), "本次消耗 %d" % _cost_pick(), 15, HS.MUTE, "lm")
 	if text_mid != "":
@@ -1005,9 +1050,13 @@ func _draw_class() -> void:
 	var f: Font = g.font
 	HS.left_panel(ci, D, 500, 380, 62)
 	HS.topbar(ci, f, D, ["PERSONNEL /", "RECRUITMENT"], "定向寻访 · 选择职业", 1.0, "01 / 02", "", 0.0, _ir)   # 11-01 docs/211 D13：有底栏的页「返回」只放底栏
-	var by := HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "定向寻访", "定向寻访", "DIRECTED", 1.0, int(_p(72, 60)))
-	UI.text_at(ci, f, Vector2(36, by + 34), "先选职业，再从未解锁干员中指定 1 名。", int(_p(15, 17)), HS.INK, "lm")
-	UI.text_at(ci, f, Vector2(36, by + 60), "消耗寻访凭证 %d 张。" % _cost_pick(), int(_p(15, 17)), HS.INK, "lm")
+	var by := HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "定向寻访", "定向寻访", "DIRECTED", 1.0, int(_p(72, 60)), HS.INK, HS.INK2, _lp(500, 380, _p(260, 205)))
+	if UI.Loc.on():
+		UI.at_w(ci, f, Vector2(36, by + 34), "先选职业，再从未解锁干员中指定 1 名。", int(_p(15, 17)), HS.INK, _lp(500, 380, by + 42), "lm")
+		UI.at_w(ci, f, Vector2(36, by + 60), "消耗寻访凭证 %d 张。" % _cost_pick(), int(_p(15, 17)), HS.INK, _lp(500, 380, by + 68), "lm")
+	else:
+		UI.text_at(ci, f, Vector2(36, by + 34), "先选职业，再从未解锁干员中指定 1 名。", int(_p(15, 17)), HS.INK, "lm")
+		UI.text_at(ci, f, Vector2(36, by + 60), "消耗寻访凭证 %d 张。" % _cost_pick(), int(_p(15, 17)), HS.INK, "lm")
 	if not _phone:
 		HS.hr_mark(ci, f, Vector2(36, 430))
 	var bag := A.tex("ui_hh_bag_zip")
@@ -1036,6 +1085,19 @@ func _draw_class() -> void:
 		var cx := r.get_center().x + 10
 		_class_icon(ci, cls, Vector2(cx, r.position.y + 70 * fy), 38.0 * minf(1.0, fy + 0.1), ink, 4.0)
 		HS.spaced(ci, f, Vector2(cx - UI.cwidth(f, CLASS_EN[cls], 9) * 0.5 - 18, r.position.y + 128 * fy), CLASS_EN[cls], 9, UI.fa(ink, 0.7), 3.0)
+		if UI.Loc.on():   # 外文职业名长：在斜卡这一高度的正中写，缩进卡里（docs/276 §16.7）
+			var sk := r.size.y * HS.SKEW
+			var iw := r.size.x - sk - 14.0
+			UI.at_w(ci, f, Vector2(r.position.x + sk * (1.0 - 154.0 / 262.0) + (r.size.x - sk) / 2.0, r.position.y + 154 * fy), cls, 30, ink, iw, "mm")
+			ci.draw_line(Vector2(r.position.x + 30, r.position.y + 182 * fy), Vector2(r.end.x - 20 - sk * 0.4, r.position.y + 182 * fy), UI.fa(ink, 0.3), 1.0)
+			UI.at_w(ci, f, Vector2(r.position.x + sk * (1.0 - 204.0 / 262.0) + (r.size.x - sk) / 2.0, r.position.y + 204 * fy), "已全部解锁" if dis else "未解锁  %d" % mine.size(), 16, ink, iw, "mm")
+			if not owned.has(cls) and not dis:
+				HS.tag(ci, f, r.position + Vector2(r.size.y * HS.SKEW * 0.2 + 34, 10), "新职业", 0.85, HS.CYB)
+			if not dis:
+				_btn(r, i)
+			if lt < 0.1:
+				HS.para(ci, r.grow(2), UI.fa(Color.WHITE, 0.35 * (1.0 - lt / 0.1)), UI.fa(Color.WHITE, 1.0 - lt / 0.1), 2.0)
+			continue
 		UI.text_at(ci, f, Vector2(cx, r.position.y + 154 * fy), cls, 30, ink, "mm", true)
 		ci.draw_line(Vector2(r.position.x + 30, r.position.y + 182 * fy), Vector2(r.end.x - 20, r.position.y + 182 * fy), UI.fa(ink, 0.3), 1.0)
 		UI.text_at(ci, f, Vector2(cx, r.position.y + 204 * fy), "已全部解锁" if dis else "未解锁  %d" % mine.size(), 16, ink, "mm")
@@ -1129,7 +1191,15 @@ func _draw_pick() -> void:
 		ci.draw_line(Vector2(line_x - inner * 0.5, r.end.y - 80), Vector2(line_x + inner * 0.5, r.end.y - 80), UI.fa(ink, 0.3), 1.0)
 		var fl := UI.fit_line(f, str(od.name), 28, inner - 6.0, 22)
 		var name_x := r.get_center().x - skew * 0.5 + 44.0 * HS.SKEW
-		UI.text_at(ci, f, Vector2(name_x, r.end.y - 44), fl[0], fl[1], ink, "mm", true)
+		if UI.Loc.on():   # 外文名字长：折两行写全，每行跟着斜边挪
+			var nf := UI.rows_any(f, str(od.name), 28, inner - 6.0, 1, 24)
+			if not nf.fit:
+				nf = UI.rows_any(f, str(od.name), 24, inner - 6.0, 2, 14)
+			for li in nf.lines.size():
+				var ldy: float = (li - (nf.lines.size() - 1) * 0.5) * (nf.size + 4.0)
+				UI.text_at(ci, nf.font, Vector2(name_x - ldy * HS.SKEW, r.end.y - 44 + ldy), nf.lines[li], nf.size, ink, "mm", true)
+		else:
+			UI.text_at(ci, f, Vector2(name_x, r.end.y - 44), fl[0], fl[1], ink, "mm", true)
 		_btn(r, i)
 	if n > cap:
 		# 滚动箭头 + 位置（左右各一枚，点一下翻一张；灰 = 到头了）
@@ -1145,7 +1215,7 @@ func _draw_pick() -> void:
 	if sel < n:
 		HS.reveal = minf(HS.reveal, 1.0 if UM.rm() else clampf((_now() - _mode_t0) / 0.5, 0.0, 1.0))
 		var od2 := _card(choices[sel])
-		var by := HS.title_block(ci, f, Vector2(820, _p(130, 100)), "01", "人事调度", od2.name, od2.en, 1.0, int(_p(64, 52)))
+		var by := HS.title_block(ci, f, Vector2(820, _p(130, 100)), "01", "人事调度", od2.name, od2.en, 1.0, int(_p(64, 52)), HS.INK, HS.INK2, D.x - 820.0 - 28.0 - _ir)
 		_class_icon(ci, od2.cls, Vector2(846, by + 50), 22.0, HS.INK, 4.0)
 		HS.spaced(ci, f, Vector2(890, by + 40), CLASS_EN[od2.cls], 10, HS.INK2, 4.0)
 		UI.text_at(ci, f, Vector2(890, by + 64), od2.cls, 22, HS.INK, "lm", true)
@@ -1157,12 +1227,24 @@ func _draw_pick() -> void:
 			var y := by + _p(150, 128) + j * _p(52, 46)
 			ci.draw_rect(Rect2(820, y, 40, 40), HS.INK)
 			HS.solid_px(ci, Vector2(840, y + 20), "S%d" % (j + 1), 2.0, Color.WHITE, 1)
-			UI.text_at(ci, f, Vector2(876, y + 20), str(sk[j].get("name", "")), 17, HS.INK, "lm")
+			if UI.Loc.on():   # 外文技能名长：右边 1066 起是立绘，折两行写全
+				var sf := UI.rows_any(f, str(sk[j].get("name", "")), 17, 184.0, 1, 15)
+				if not sf.fit:
+					sf = UI.rows_any(f, str(sk[j].get("name", "")), 15, 184.0, 2, 10)
+				for li in sf.lines.size():
+					UI.text_at(ci, sf.font, Vector2(876, y + 20 + (li - (sf.lines.size() - 1) * 0.5) * (sf.size + 3.0)), sf.lines[li], sf.size, HS.INK, "lm")
+			else:
+				UI.text_at(ci, f, Vector2(876, y + 20), str(sk[j].get("name", "")), 17, HS.INK, "lm")
 			ci.draw_line(Vector2(876, y + 44), Vector2(1060, y + 44), UI.fa(HS.INK, 0.2), 1.0)
 		var fy0 := by + _p(92, 84) - 6.0
 		_figure(od2, Rect2(1066.0, fy0, 198.0, D.y - 130.0 - fy0), 3.0, Color(0.16, 0.17, 0.21))
 		if not _phone:
-			UI.text_at(ci, f, Vector2(820, D.y - 112), "指定 1 名未招募干员加入名册，招募后显示干员立绘。", 14, HS.INK, "lm")
+			if UI.Loc.on():
+				var pf := UI.rows_any(f, "指定 1 名未招募干员加入名册，招募后显示干员立绘。", 14, D.x - 820.0 - 24.0, 2, 10)
+				for li in pf.lines.size():
+					UI.text_at(ci, pf.font, Vector2(820, D.y - 110 + (li - (pf.lines.size() - 1) * 0.5) * 17.0), pf.lines[li], pf.size, HS.INK, "lm")
+			else:
+				UI.text_at(ci, f, Vector2(820, D.y - 112), "指定 1 名未招募干员加入名册，招募后显示干员立绘。", 14, HS.INK, "lm")
 		HS.reveal = 1.0
 	_bottom("" if Pad.touch or n <= cap else "方向键 / 滚轮翻页")
 	var bb := Rect2(D.x - 560, D.y - 72, 210, 56)
@@ -1386,10 +1468,24 @@ func _draw_op() -> void:
 	_class_icon(ci, od.cls, Vector2(110, 190 + py * 0.6), 40.0, HS.INK, 7.0)
 	ci.draw_rect(Rect2(186, 152 + py * 0.6, 2, 76), HS.INK)
 	HS.spaced(ci, f, Vector2(214, 176 + py * 0.6), CLASS_EN[od.cls], 13, HS.INK, 8.0)
-	UI.text_at(ci, f, Vector2(212, 212 + py * 0.6), od.cls, 40, HS.INK, "lm", true)
-	_stars(ci, Vector2(214 + UI.cwidth(f, od.cls, 40) + 26.0, 214 + py * 0.6), Roster.rarity(res.id), 9.0, _rar_col(Roster.rarity(res.id)), HS.INK)   # 原作星数（10-26）
+	if UI.Loc.on():   # 外文职业名长：星级换到下一行，不压也不伸出名牌（docs/276 §16.7）
+		UI.at_w(ci, f, Vector2(212, 203 + py * 0.6), od.cls, 30, HS.INK, 190.0, "lm")
+		_stars(ci, Vector2(222, 232 + py * 0.6), Roster.rarity(res.id), 8.0, _rar_col(Roster.rarity(res.id)), HS.INK)
+	else:
+		UI.text_at(ci, f, Vector2(212, 212 + py * 0.6), od.cls, 40, HS.INK, "lm", true)
+		_stars(ci, Vector2(214 + UI.cwidth(f, od.cls, 40) + 26.0, 214 + py * 0.6), Roster.rarity(res.id), 9.0, _rar_col(Roster.rarity(res.id)), HS.INK)   # 原作星数（10-26）
 	var fl := UI.fit_line(f, str(od.name), int(_p(110, 96)), 330, 48)
-	UI.text_at(ci, f, Vector2(46, 262 + py + (110 - fl[1]) * 0.6), fl[0], fl[1], HS.INK, "la", true)
+	if UI.Loc.on():   # 外文名字长：一行不到 44 号就折两行，写全
+		var nf := UI.rows_px(f, str(od.name), int(_p(110, 96)), 330, 1, 44)
+		if not nf.fit:
+			nf = UI.rows_px(f, str(od.name), 60, 330, 2, 36)
+		if not nf.fit:
+			nf = UI.rows_any(f, str(od.name), 44, 330, 2, 20)
+		var nlh: float = nf.size * 1.12
+		for li in nf.lines.size():
+			UI.text_at(ci, nf.get("font", f), Vector2(46, 262 + py + ((110 - nf.size) * 0.6 if nf.lines.size() == 1 else maxf(-6.0, (128.0 - nlh * 2.0) * 0.5)) + li * nlh), nf.lines[li], nf.size, HS.INK, "la", true)
+	else:
+		UI.text_at(ci, f, Vector2(46, 262 + py + (110 - fl[1]) * 0.6), fl[0], fl[1], HS.INK, "la", true)
 	ci.draw_rect(Rect2(52, 410 + py, 66, 4), HS.YEL)
 	HS.outline_px(ci, Vector2(52, 456 + py), od.en, minf(14.0, 84.0 / maxf(1.0, od.en.length())), HS.INK2, HS.LIGHT)
 	if lt >= STAMP:
@@ -1398,9 +1494,14 @@ func _draw_op() -> void:
 			Sfx.play("ui_ok")
 		var se := clampf((lt - STAMP) / 0.2, 0.0, 1.0)
 		var tg := Vector2(52, 540 + py) + Vector2(0, (1.0 - UI.ease_back(se)) * -14.0)
-		HS.tag(ci, f, tg, "新职业" if bool(res.get("new_class", false)) else "新加入", 1.1)
-		ci.draw_rect(Rect2(170, 544 + py, 2, 26), HS.INK)
-		UI.text_at(ci, f, Vector2(186, 557 + py), "已加入名册", 18, HS.INK, "lm")
+		var tgw := HS.tag(ci, f, tg, "新职业" if bool(res.get("new_class", false)) else "新加入", 1.1)
+		if UI.Loc.on():   # 外文标签长：竖线和后面的字跟着往右挪，不伸出名牌
+			var tx2 := 52.0 + tgw + 12.0
+			ci.draw_rect(Rect2(tx2, 544 + py, 2, 26), HS.INK)
+			UI.at_w(ci, f, Vector2(tx2 + 14.0, 557 + py), "已加入名册", 18, HS.INK, 460.0 - 0.262 * (522.0 + py) - tx2 - 22.0, "lm")
+		else:
+			ci.draw_rect(Rect2(170, 544 + py, 2, 26), HS.INK)
+			UI.text_at(ci, f, Vector2(186, 557 + py), "已加入名册", 18, HS.INK, "lm")
 	ci.draw_set_transform(_off, 0.0, Vector2(_k, _k))
 	HS.spaced(ci, f, Vector2(40, 30), "PERSONNEL  //  %02d / %02d" % [idx + 1, results.size()], 10, HS.MUTE, 3.0)
 	_skip()
@@ -1618,8 +1719,15 @@ func _draw_summary10() -> void:
 		var sr := 5.0 if cw < 112.0 else 5.5
 		_stars(ci, Vector2(nr.get_center().x - (rar - 1) * sr * 1.15, nr.position.y + 15.0), rar, sr, rc, Color(0, 0, 0, 0.6 * a))
 		var fl := UI.fit_line(f, str(od.name), int(_p(22, 20)), nr.size.x - 10.0, 12)
-		UI.text_at(ci, f, Vector2(nr.get_center().x, nr.position.y + np_h * 0.5), fl[0], fl[1], UI.fa(Color.WHITE, a), "mm", true)
-		var en := UI.fit_line(f, od.en, 8, nr.size.x - 12.0, 6)
+		if UI.Loc.on():   # 外文名字长：折两行写全；英文下名字和底下的英文小字是同一个词，不再写一遍
+			var nf := UI.rows_any(f, str(od.name), int(_p(22, 20)), nr.size.x - 8.0, 1, 15)
+			if not nf.fit:
+				nf = UI.rows_any(f, str(od.name), int(_p(19, 17)), nr.size.x - 8.0, 2, 10)
+			for li in nf.lines.size():
+				UI.text_at(ci, nf.font, Vector2(nr.get_center().x, nr.position.y + np_h * (0.62 if UI.Loc.en() else 0.52) + (li - (nf.lines.size() - 1) * 0.5) * (nf.size + 3.0)), nf.lines[li], nf.size, UI.fa(Color.WHITE, a), "mm", true)
+		else:
+			UI.text_at(ci, f, Vector2(nr.get_center().x, nr.position.y + np_h * 0.5), fl[0], fl[1], UI.fa(Color.WHITE, a), "mm", true)
+		var en := UI.fit_line(f, od.en if not UI.Loc.en() else " ", 8, nr.size.x - 12.0, 6)
 		UI.text_at(ci, f, Vector2(nr.get_center().x, nr.end.y - 13.0), en[0], en[1], UI.fa(rc.lerp(Color.WHITE, 0.4), 0.85 * a), "mm")
 		ci.draw_rect(rr, UI.fa(rc, 0.5 * a), false, 1.0)
 		# 落入白闪；6★ 落定后斜向闪光扫过一次
@@ -1644,7 +1752,10 @@ func _draw_summary10() -> void:
 	var cls_n := {}
 	for r in results:
 		cls_n[Roster.class_of(r.id)] = true
-	UI.text_at(ci, f, Vector2(48, D.y - 44), "%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。" % [n, cls_n.size()], 16, UI.TEXT, "lm")
+	if UI.Loc.on():
+		UI.at_w(ci, f, Vector2(48, D.y - 44), "%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。" % [n, cls_n.size()], 16, UI.TEXT, D.x - 402.0, "lm")
+	else:
+		UI.text_at(ci, f, Vector2(48, D.y - 44), "%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。" % [n, cls_n.size()], 16, UI.TEXT, "lm")
 	var br := Rect2(D.x - 330, D.y - 74, 310, 60)
 	HS.main_btn(ci, f, br, "完成", "" if Pad.touch else "Enter")
 	_btn(br, "ok")
@@ -1672,8 +1783,13 @@ func _draw_summary() -> void:
 	var t := 99.0 if (UM.rm() or UM.skip_all()) else _now() - t0
 	HS.left_panel(ci, D, 400, 290, 62)
 	HS.topbar(ci, f, D, ["PERSONNEL /", "RECRUITMENT"], "本次寻访", 1.0, "01 / 01", "", 0.0, _ir)
-	var by := HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "人员寻访记录", "本次寻访", "RECORD", 1.0, int(_p(72, 60)))
-	UI.text_at(ci, f, Vector2(36, by + 34), "本次加入干员如下。", 18, HS.INK, "lm")
+	var by := HS.title_block(ci, f, Vector2(36, _p(150, 116)), "01", "人员寻访记录", "本次寻访", "RECORD", 1.0, int(_p(72, 60)), HS.INK, HS.INK2, _lp(400, 290, _p(260, 205)))
+	if UI.Loc.on():   # 外文长：折两行，不伸出斜切面板（docs/276 §16.7）
+		var jf := UI.rows_any(f, "本次加入干员如下。", 18, _lp(400, 290, by + 52), 2, 13)
+		for li in jf.lines.size():
+			UI.text_at(ci, jf.font, Vector2(36, by + 34 + (li - (jf.lines.size() - 1) * 0.5) * (jf.size + 4.0)), jf.lines[li], jf.size, HS.INK, "lm")
+	else:
+		UI.text_at(ci, f, Vector2(36, by + 34), "本次加入干员如下。", 18, HS.INK, "lm")
 	ci.draw_rect(Rect2(40, by + 74, 3, 100), HS.INK)
 	UI.text_at(ci, f, Vector2(64, by + 88), "本次加入", 18, HS.INK, "lm")
 	UI.text_at(ci, f, Vector2(60, by + 110), str(results.size()), 76, HS.INK, "la", true)
@@ -1705,6 +1821,22 @@ func _draw_summary() -> void:
 		_figure(od, Rect2(rr.position.x + 14.0, fy, rr.size.x - 28.0, nr.position.y - 10.0 - fy), _p(2.5, 2.0), Color(0, 0, 0, 0), _idle_frame(od, t))
 		HS.para(ci, nr, HS.LIGHT)
 		HS.tag(ci, f, nr.position + Vector2(30, -12), "新职业" if bool(r.get("new_class", false)) else "新加入", 0.9)
+		if UI.Loc.on() and cw > 160.0:   # 外文名字长：折两行写全；底下的英文小字按宽收字距，英文界面里不重复写
+			var nf := UI.rows_any(f, str(od.name), 34, nr.size.x - 36, 1, 26)
+			if not nf.fit:
+				nf = UI.rows_any(f, str(od.name), 25, nr.size.x - 36, 2, 14)
+			var ncy: float = nr.position.y + nr.size.y * (0.56 if UI.Loc.en() else 0.41)
+			for li in nf.lines.size():
+				var ldy: float = (li - (nf.lines.size() - 1) * 0.5) * (nf.size + 3.0)
+				UI.text_at(ci, nf.font, Vector2(nr.get_center().x, ncy + ldy), nf.lines[li], nf.size, HS.INK, "mm", true)
+			if not UI.Loc.en():
+				var raw := 0.0
+				for q in od.en:
+					raw += f.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+				var gp := clampf((nr.size.x - 44.0 - raw) / maxf(1.0, od.en.length()), 0.0, 6.0)
+				ci.draw_line(Vector2(nr.position.x + 50, nr.position.y + nr.size.y * 0.66), Vector2(nr.end.x - 50, nr.position.y + nr.size.y * 0.66), HS.INK2, 1.0)
+				HS.spaced(ci, f, Vector2(nr.get_center().x - (raw + gp * (od.en.length() - 1)) / 2.0, nr.position.y + nr.size.y * 0.875), od.en, 10, HS.INK2, gp)
+			continue
 		var fl := UI.fit_line(f, str(od.name), 34, nr.size.x - 40, 16)
 		UI.text_at(ci, f, Vector2(nr.get_center().x, nr.position.y + nr.size.y * 0.41), fl[0], fl[1], HS.INK, "mm", true)
 		ci.draw_line(Vector2(nr.position.x + 50, nr.position.y + nr.size.y * 0.66), Vector2(nr.end.x - 50, nr.position.y + nr.size.y * 0.66), HS.INK2, 1.0)
@@ -1712,7 +1844,11 @@ func _draw_summary() -> void:
 	HS.bottom_bar(ci, D, 88)
 	var left := _vouchers()
 	var more: bool = (left > 0 or _can_direct()) and not Roster.locked_ids().is_empty()
-	UI.text_at(ci, f, Vector2(64, D.y - 44), "已加入名册。出发时可选为队长。" + ("   剩余寻访凭证 × %d" % left if more else ""), 16, UI.TEXT, "lm")
+	var note := "已加入名册。出发时可选为队长。" + ("   剩余寻访凭证 × %d" % left if more else "")
+	if UI.Loc.on():
+		UI.at_w(ci, f, Vector2(64, D.y - 44), note, 16, UI.TEXT, D.x - 420.0, "lm")
+	else:
+		UI.text_at(ci, f, Vector2(64, D.y - 44), note, 16, UI.TEXT, "lm")
 	var br := Rect2(D.x - 330, D.y - 74, 310, 60)
 	HS.main_btn(ci, f, br, "继续寻访" if more else "完成", "")
 	_btn(br, "ok")

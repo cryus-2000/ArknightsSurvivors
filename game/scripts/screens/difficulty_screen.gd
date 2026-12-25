@@ -110,11 +110,46 @@ static func text(c: CanvasItem, font: Font, x: float, y: float, value: String, s
 		size -= 1
 	c.draw_string(font, Vector2(x,y+size), tv, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
 
+## 外文长：同 text，但最多折 rows 行（先缩到 85%，只在词间断），从 y 那一行起上下居中，写全（docs/276 §16.7）
+static func text_rows(c: CanvasItem, font: Font, x: float, y: float, value: String, sz: int, col: Color, width: float, rows := 2) -> void:
+	var size := maxi(sz, PHONE_MIN_FS) if Cfg.phone_ui() else sz
+	var f := UI.rows_px(font, value, size, width, rows, 13 if Cfg.phone_ui() else 11)
+	UI.draw_rows(c, font, Vector2(x, y + size - (f.lines.size() - 1) * float(f.lh) / 2.0), f, col)
+
+
+## 一栏名字用同一个字号：按最宽的那个量，返回 [字体, 字号, …]。大字先用普通字体缩（窄体在大字号下字距不匀），再不行才用 word_fit 的窄体
+static func name_fit(font: Font, names: Array, sz: int, width: float) -> Array:
+	var wide := ""
+	for n in names:
+		if font.get_string_size(UI.Loc.s(str(n)), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > font.get_string_size(UI.Loc.s(wide), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x:
+			wide = str(n)
+	for s in range(sz, 20, -1):
+		if font.get_string_size(UI.Loc.s(wide), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= width:
+			return [font, s]
+	return UI.word_fit(font, UI.Loc.s(wide), sz, width, 16)
+
+
 static func rect(c: CanvasItem, r: Rect2, col: Color) -> void:
 	c.draw_rect(r,col)
 
 static func rule(c: CanvasItem, y: float, x0: float, x1: float) -> void:
 	c.draw_line(Vector2(x0,y),Vector2(x1,y),LINE,1)
+
+## 外文的行动条件：每条最多两行、写全；从 14 号往下试，整栏进得了 365 高就用（docs/276 §16.7）
+func _rules_loc(host: Control, font: Font) -> void:
+	var fs: Array = []
+	var gap := 0.0
+	for sz in ([16, 15, 14, 13] if Cfg.phone_ui() else [14, 13, 12, 11]):
+		fs = rules.map(func(r): return UI.rows_px(font, str(r), sz, 310, 2, sz, true))
+		var h: float = fs.reduce(func(a, f): return a + f.lines.size() * float(f.lh), 0.0)
+		gap = minf(28.0 - sz * 1.3, (365.0 - h) / rules.size())
+		if gap >= 2.0 and fs.all(func(f): return f.fit):
+			break
+	var y := 184.0
+	for f in fs:
+		UI.draw_rows(host, font, Vector2(936, y + f.size), f, MUTED)
+		y += f.lines.size() * float(f.lh) + maxf(gap, 1.0)
+
 
 func draw(host: Control, vs: Vector2) -> void:
 	# draw may precede the first process tick in screenshot/input harnesses.
@@ -143,6 +178,17 @@ func draw(host: Control, vs: Vector2) -> void:
 	for y in range(239,560,10):
 		host.draw_line(Vector2(48,y),Vector2(58,y),Color("9da5ae"),2)
 	var hits := {"back": Rect2(20,664,200,48), "growth":Rect2(290,664,250,48), "go":Rect2(915,666,337,46)}
+	var loc: bool = UI.Loc.on()   # 外文：先译再量，名字 / 小标缩进自己的格子（docs/276 §16.7）
+	var nf0: Array = [font, 29]
+	var nf1: Array = [font, 27]
+	var nx := 106   # 选中那条的名字从哪里起
+	if loc:
+		var names: Array = D.DIFF_PRESETS.map(func(p): return p.name)
+		nf0 = name_fit(font, names, 29, 136.0)
+		if nf0[1] < 25:   # 名字长：往左让到数字旁边，字能大一点
+			nx = 92
+			nf0 = name_fit(font, names, 29, 152.0)
+		nf1 = name_fit(font, names, 27, 152.0)
 	for i in D.DIFF_PRESETS.size():
 		var y := 251 + i*135
 		var active := i == tier
@@ -152,16 +198,19 @@ func draw(host: Control, vs: Vector2) -> void:
 			rect(host,Rect2(20,y-35,230,110),INK)
 			rect(host,Rect2(20,y-35,4,110),tier_col(i))
 			text(host,font,38,y-17,"%02d" % (i+1),40,tier_col(i))
-			text(host,font,106,y-13,D.diff_name(i),29)
-			text(host,font,108,y+26,D.diff_en(i),11,tier_col(i))
+			text(host,nf0[0],nx,y-13 + (29 - int(nf0[1])) / 2,D.diff_name(i),nf0[1])
+			text(host,font,nx + 2,y+26,D.diff_en(i),11,tier_col(i))
 		else:
 			rect(host,Rect2(51,y-4,14,14),Color("887177") if unavailable else mark_col())
-			text(host,font,90,y-18,D.diff_name(i),27,Color("5c616a"))
+			text(host,nf1[0],90,y-18 + (27 - int(nf1[1])) / 2,D.diff_name(i),nf1[1],Color("5c616a"))
 			text(host,font,92,y+20,D.diff_en(i),10,Color("7c828b"))
 		if unavailable:
 			for stripe in 5:
 				host.draw_line(Vector2(214+stripe*6,y-26),Vector2(202+stripe*6,y-14),Color(0.55,0.57,0.6,0.3),1)
-			text(host,font,94,y+48,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"))
+			if loc:
+				text_rows(host,font,94,y+50,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"),150)
+			else:
+				text(host,font,94,y+48,"LOCKED / 通关%s" % D.diff_name(i-1),11,MUTED if active else Color("5c616a"))
 	text(host,font,32,617,Pad.hint("↑ ↓  选择档位", "十字键  选择档位", "点击档位切换"),13,Color("5c616a"))
 	text(host,font,302,82,"%02d" % (tier+1),17,col)
 	text(host,font,346,77,D.diff_name(tier),33)
@@ -176,11 +225,20 @@ func draw(host: Control, vs: Vector2) -> void:
 	host.draw_set_transform(offset,0,Vector2(k,k))
 	var hint: String = "通关「%s」后解锁" % D.diff_name(tier-1) if locked else ["没有额外规则。","通关「%s」后解锁%s" % [D.diff_name(1), D.diff_name(2)],preload("res://scripts/core/theme_text.gd").t("diff.hint2", "Boss 在场时大群照常来袭。")][tier]
 	text(host,font,305,562,hint,15,MUTED)
-	text(host,font,305,602,"结算系数",13,MUTED)
+	if loc:
+		text_rows(host,font,305,602,"结算系数",13,MUTED,98)
+	else:
+		text(host,font,305,602,"结算系数",13,MUTED)
 	text(host,font,410,586,"×%.2f" % float(preset.factor),29,col)
-	text(host,font,628,602,"最高评级",13,MUTED)
+	if loc:
+		text_rows(host,font,628,600,"最高评级",13,MUTED,108)
+	else:
+		text(host,font,628,602,"最高评级",13,MUTED)
 	text(host,font,743,586,["S","SS","SSS"][tier],29)
-	text(host,font,628,628,"无人倒地且 %d:%02d 内通关" % [int(Settle.GRADE_FAST) / 60, int(Settle.GRADE_FAST) % 60],11,Color("5c616a"))
+	if loc:
+		text_rows(host,font,628,628,"无人倒地且 %d:%02d 内通关" % [int(Settle.GRADE_FAST) / 60, int(Settle.GRADE_FAST) % 60],11,Color("5c616a"),266,1)
+	else:
+		text(host,font,628,628,"无人倒地且 %d:%02d 内通关" % [int(Settle.GRADE_FAST) / 60, int(Settle.GRADE_FAST) % 60],11,Color("5c616a"))
 	rect(host,Rect2(902,48,378,606),Color("1b2029"))
 	rect(host,Rect2(902,48,4,107),col)
 	text(host,font,935,81,"行动条件",27)
@@ -189,6 +247,8 @@ func draw(host: Control, vs: Vector2) -> void:
 	if rules.is_empty():
 		text(host,font,936,202,"没有额外规则。",21)
 		text(host,font,936,250,"标准作战条件",14,MUTED)
+	elif loc:   # 外文长：一条折两行，整栏取都排得下的最大一档
+		_rules_loc(host,font)
 	else:
 		var gap := minf(28.0,365.0 / rules.size())
 		for i in rules.size():
@@ -208,14 +268,17 @@ func draw(host: Control, vs: Vector2) -> void:
 			var br: Rect2 = (hits[bk[0]] as Rect2).grow(-3)
 			rect(host, br, Color("1b2029"))
 			host.draw_rect(br, Color(1, 1, 1, 0.3), false, 1.0)
-			var bw: float = font.get_string_size(bk[1], HORIZONTAL_ALIGNMENT_LEFT, -1, PHONE_MIN_FS + 3).x
+			var bw: float = font.get_string_size(UI.Loc.s(bk[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, PHONE_MIN_FS + 3).x
 			text(host, font, br.position.x + (br.size.x - bw) / 2.0, br.get_center().y - (PHONE_MIN_FS + 3) * 0.62, bk[1], PHONE_MIN_FS + 3, bk[2])
 	else:
 		text(host,font,31,680,"返回",17,MUTED)   # 10-31 TA H7：键名不夹在按钮文字里
 	if not ph_ft:
 		text(host,font,304,678,"认知塑造",19)
-	UI.btn_key(host,font,Rect2(78,679,48,24),"" if Pad.using else "ESC", MUTED, 10, 0.0)
-	UI.btn_key(host,font,Rect2(392,679,40,24),"" if Pad.using else "X", MUTED, 10, 0.0)
+	var kx := [78.0, 392.0]   # 键名牌：外文按钮字长，跟在字后面
+	if loc and not ph_ft:
+		kx = [maxf(78.0, 41.0 + font.get_string_size(UI.Loc.s("返回"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x), maxf(392.0, 314.0 + font.get_string_size(UI.Loc.s("认知塑造"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)]
+	UI.btn_key(host,font,Rect2(kx[0],679,48,24),"" if Pad.using else "ESC", MUTED, 10, 0.0)
+	UI.btn_key(host,font,Rect2(kx[1],679,40,24),"" if Pad.using else "X", MUTED, 10, 0.0)
 	rect(host,hits.go,Color("39414e") if locked else tier_col(0))
 	text(host,font,942,676,"未解锁" if locked else "确认难度",22,MUTED if locked else INK)
 	if not ph_ft:

@@ -470,6 +470,8 @@ func draw(vs: Vector2) -> void:
 	var w_prev := 150.0 if touch else 132.0
 	var w_skip := 120.0 if touch else 104.0
 	var w_next := 170.0 if touch else 152.0
+	if UI.Loc.on() and not Pad.touch_ui():   # 外文：字和按键牌并排放不下就把「跳过」加宽（日文「スキップ」原来压着 ESC 牌；docs/276 §16.7）
+		w_skip = maxf(w_skip, g.font.get_string_size(UI.Loc.s("跳过"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + UI.cwidth(g.font, Pad.hint("ESC", "Ⓑ"), 10) + 42.0)
 	var b_prev := Rect2(r.position.x + pad, by, w_prev, bh)
 	var b_next := Rect2(r.end.x - pad - w_next, by, w_next, bh)
 	var b_skip := Rect2(b_next.position.x - 12.0 - w_skip, by, w_skip, bh)
@@ -516,8 +518,19 @@ func _p(x: float, y: float) -> Vector2:
 	return _c + Vector2(x, y) * _s
 
 
-## 示意图里的小字：x 为中心（align 居中）或左端
-func _lbl(x: float, y: float, s: String, col := UI.SUB, size := 13, center := true) -> void:
+## 示意图里的小字：x 为中心（align 居中）或左端。max_w：外文最多写多宽（示意图单位），放不下缩字；rows = 2 时可以折两行（docs/276 §16.7）
+func _lbl(x: float, y: float, s: String, col := UI.SUB, size := 13, center := true, max_w := 250.0, rows := 1) -> void:
+	if UI.Loc.on():
+		if rows > 1:
+			var rw := max_w * _s
+			var rf := UI.fit_rows(g.font, s, size, rw, rows)
+			UI.draw_rows(g.hud, g.font, _p(x, y) - Vector2(rw / 2.0 if center else 0.0, 0), rf, col, HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT, rw)
+		else:
+			if center:   # 两头都不出左栏的框（±145）
+				var hw: float = minf(UI.word_fit(g.font, UI.Loc.s(s), UI._ks(g.hud, size), max_w * _s, UI.fs(10))[2] / _s / 2.0, 139.0)
+				x = clampf(x, hw - 139.0, 139.0 - hw)
+			UI.text_w(g.hud, g.font, _p(x, y), s, size, col, max_w * _s, HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT)
+		return
 	if center:
 		UI.text(g.hud, g.font, _p(x, y) - Vector2(80, 0), s, size, col, HORIZONTAL_ALIGNMENT_CENTER, 160)
 	else:
@@ -551,15 +564,40 @@ func _draw_touch_keys() -> void:
 	g.hud.draw_circle(knob, 13.0 * _s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3))
 	_ring(knob, 13.0 * _s, UI.CYAN, 2.0)
 	var dc := _p(84, 34)
-	g.hud.draw_circle(dc, 24.0 * _s, Color(1, 1, 1, 0.05))
-	_ring(dc, 24.0 * _s, INK, 2.0)
-	UI.text(g.hud, g.font, dc + Vector2(-40, 5), "冲刺", 13, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 80)
 	var sc := _p(32, -22)
+	var rd := 24.0 * _s
+	var rs := 20.0 * _s
+	var fd: Array = []
+	var fk: Array = []
+	if UI.Loc.on():   # 外文长：缩进圆圈里；缩到下限还放不下，圆跟着字放大，技能键往左上让开（docs/276 §16.7）
+		fd = UI.word_fit(g.font, UI.Loc.s("冲刺"), UI._ks(g.hud, 13), rd * 2.0 - 7.0, UI.fs(10))
+		fk = UI.word_fit(g.font, UI.Loc.s("技能"), UI._ks(g.hud, 13), rs * 2.0 - 7.0, UI.fs(10))
+		rd = maxf(rd, fd[2] * 0.5 + 3.5)
+		rs = maxf(rs, fk[2] * 0.5 + 3.5)
+		dc.x = minf(dc.x, fr.end.x - rd - 5.0)
+		dc.y = minf(dc.y, fr.end.y - rd - 5.0)
+		var away := (sc - dc).normalized()
+		sc = dc + away * maxf(sc.distance_to(dc), rd + rs + 9.0 * _s)
+		sc.y = maxf(sc.y, fr.position.y + rs + 8.0 * _s)
+	g.hud.draw_circle(dc, rd, Color(1, 1, 1, 0.05))
+	_ring(dc, rd, INK, 2.0)
+	if UI.Loc.on():
+		UI.text_at(g.hud, fd[0], dc, UI.Loc.s("冲刺"), fd[1], UI.TEXT, "mm")
+	else:
+		UI.text(g.hud, g.font, dc + Vector2(-40, 5), "冲刺", 13, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 80)
 	var pulse: float = 0.5 + 0.5 * sin(g.intro_t * 4.0)
-	g.hud.draw_circle(sc, 20.0 * _s, Color(1, 1, 1, 0.05))
-	_ring(sc, 20.0 * _s, INK, 2.0)
-	_ring(sc, (24.0 + 2.0 * pulse) * _s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3 + 0.5 * pulse), 2.0)
-	UI.text(g.hud, g.font, sc + Vector2(-40, 5), "技能", 13, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 80)
+	g.hud.draw_circle(sc, rs, Color(1, 1, 1, 0.05))
+	_ring(sc, rs, INK, 2.0)
+	_ring(sc, rs + (4.0 + 2.0 * pulse) * _s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3 + 0.5 * pulse), 2.0)
+	if UI.Loc.on():
+		UI.text_at(g.hud, fk[0], sc, UI.Loc.s("技能"), fk[1], UI.TEXT, "mm")
+	else:
+		UI.text(g.hud, g.font, sc + Vector2(-40, 5), "技能", 13, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 80)
+	if UI.Loc.on():   # 外文长：左边一条折两行，右边两条各占半边，互不压
+		_lbl(-66, 108, "左半屏拖动", UI.SUB, 13, true, 122.0, 2)
+		_lbl(66, 108, "轻点自动瞄准", UI.SUB, 13, true, 126.0)
+		_lbl(66, 128, "按住拖方向", UI.SUB, 13, true, 126.0, 2)
+		return
 	_lbl(-66, 108, "左半屏拖动")
 	_lbl(62, 108, "轻点自动瞄准")
 	_lbl(62, 128, "按住拖方向")
@@ -588,7 +626,7 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 			g.hud.draw_circle(lc, rad, Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.08))
 			_ring(lc, rad, Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.7))
 			UI.diamond(g.hud, lc, 6.0, INK)
-			UI.text(g.hud, g.font, lc + Vector2(-40, -rad - 8.0), "照亮", 13, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 80)
+			UI.text(g.hud, g.font, lc + Vector2(-40, -rad - 8.0) if not UI.Loc.on() else lc + Vector2(-90, -rad - 8.0), "照亮", 13, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 80 if not UI.Loc.on() else 180)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 7
 			var mire := UI.blob(_p(86, 82), 30.0 * _s, rng, 0.28, 18)
@@ -601,6 +639,14 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 			var cc := _p(0, -6)
 			var r0 := 34.0 * _s
 			var r1 := 100.0 * _s
+			var rl := (r0 + r1) / 2.0
+			var rr := r0 - 6.0 * _s
+			var cw := 50.0 * _s
+			var cwf: float = UI.word_fit(g.font, UI.Loc.s("指挥"), UI._ks(g.hud, 12), cw, UI.fs(10))[2] if UI.Loc.on() else 0.0
+			if cwf > cw:   # 外文「指挥」长：中间的圆跟着字放大，字不压圆边
+				rr = maxf(35.0 * _s, cwf * 0.5 + 4.0)
+				r0 = rr + 4.0 * _s
+				cw = rr * 2.0 - 5.0 * _s
 			var names := ["随行", "突击", "部署", "集火"]
 			var hov: int = int(g.intro_t / 1.4) % 4
 			for i in 60:
@@ -614,10 +660,16 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 				g.hud.draw_colored_polygon(sec, Color(acc.r, acc.g, acc.b, 0.22) if i == hov else FILL)
 				sec.append(sec[0])
 				g.hud.draw_polyline(sec, acc if i == hov else INK2, 1.5 if i == hov else 1.0, true)
-				var mc := cc + Vector2.from_angle((a0 + a1) / 2.0) * (r0 + r1) / 2.0
-				UI.text(g.hud, g.font, mc + Vector2(-40, 5), names[i], 14, UI.TEXT if i == hov else UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 80)
-			_ring(cc, r0 - 6.0 * _s, INK2)
-			UI.text(g.hud, g.font, cc + Vector2(-40, 5), "指挥", 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 80)
+				var mc := cc + Vector2.from_angle((a0 + a1) / 2.0) * rl
+				if UI.Loc.on():
+					UI.text_w(g.hud, g.font, mc + Vector2(0, 5), names[i], 14, UI.TEXT if i == hov else UI.SUB, 74.0 * _s)
+				else:
+					UI.text(g.hud, g.font, mc + Vector2(-40, 5), names[i], 14, UI.TEXT if i == hov else UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 80)
+			_ring(cc, rr, INK2)
+			if UI.Loc.on():
+				UI.at_w(g.hud, g.font, cc, "指挥", UI._ks(g.hud, 12), UI.SUB, cw, "mm", UI.fs(10))
+			else:
+				UI.text(g.hud, g.font, cc + Vector2(-40, 5), "指挥", 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 80)
 			_lbl(0, 136, "指挥圆盘")
 		"console":
 			# 指挥台：中间队长头像 + 终结技环，左边生命 / 灯火 / 冲刺，右边两名队友 + 指令牌
@@ -626,33 +678,35 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 			g.hud.draw_circle(ac, 26.0 * _s, Color(0.05, 0.08, 0.1))
 			_ring(ac, 31.0 * _s, Color(1, 1, 1, 0.2), 3.0)
 			g.hud.draw_arc(ac, 31.0 * _s, -PI / 2.0, -PI / 2.0 + TAU * ek, 40, UI.CYAN if ek > 0.97 else INK, 3.0, true)
-			_lbl(0, 34, "终结技")
+			_lbl(0, 34 if not UI.Loc.on() else 46, "终结技", UI.SUB, 13, true, 90.0)
 			var lx0 := -132.0
 			var lx1 := -48.0
 			_lbl(lx0, -36, "生命", UI.SUB, 12, false)
 			g.hud.draw_rect(Rect2(_p(lx0, -26), Vector2((lx1 - lx0) * _s, 3.0)), INK)
 			_lbl(lx0, -6, "灯火", UI.GOLD, 12, false)
 			var bx := lx0 + 30.0
+			if UI.Loc.on():   # 外文「灯火」长：条从字后面起
+				bx = lx0 + maxf(30.0, UI.word_fit(g.font, UI.Loc.s("灯火"), UI._ks(g.hud, 12), 250.0 * _s, UI.fs(10))[2] / _s + 5.0)
 			var lamp_k: float = 0.55 + 0.25 * sin(g.intro_t * 1.3)
 			g.hud.draw_rect(Rect2(_p(bx, -14), Vector2((lx1 - bx) * _s, 7.0)), Color(0, 0, 0, 0.55))
 			g.hud.draw_rect(Rect2(_p(lx1 - (lx1 - bx) * lamp_k, -13), Vector2((lx1 - bx) * lamp_k * _s, 5.0)), UI.GOLD)
 			for tv in [0.3, 0.7]:
 				var tx4: float = lx1 - (lx1 - bx) * tv
 				g.hud.draw_line(_p(tx4, -16), _p(tx4, -5), Color(1, 1, 1, 0.6), 1.0)
-			_lbl(lx1 - 34, 22, "冲刺", UI.SUB, 12, false)
+			_lbl(lx1 - 34 if not UI.Loc.on() else lx0, 22, "冲刺", UI.SUB, 12, false, 56.0)
 			for q in 2:
-				var px := _p(lx1 - 50 - q * 11, 16)
+				var px := _p(lx1 - (50 if not UI.Loc.on() else 10) - q * 11, 16)   # 外文：字靠左写，箭头挪到右端，不叠在字上
 				g.hud.draw_colored_polygon(PackedVector2Array([px + Vector2(0, -4), px + Vector2(4, -4), px + Vector2(8, 0), px + Vector2(4, 4), px + Vector2(0, 4), px + Vector2(4, 0)]), UI.CYAN if q == 0 else Color(1, 1, 1, 0.2))
 			for q in 2:
 				var tr4 := Rect2(_p(46 + q * 32, -30), Vector2(26, 26) * _s)
 				g.hud.draw_rect(tr4, FILL)
 				g.hud.draw_rect(tr4, INK2, false, 1.0)
 				g.hud.draw_rect(Rect2(tr4.position + Vector2(0, 30 * _s), Vector2(26 * _s * (0.9 - q * 0.4), 2.0)), INK)
-			_lbl(75, 22, "队友")
+			_lbl(75, 22, "队友", UI.SUB, 13, true, 56.0)
 			var cr4 := Rect2(_p(112, -30), Vector2(26, 26) * _s)
 			g.hud.draw_rect(cr4, FILL)
 			g.hud.draw_rect(cr4, UI.CYAN, false, 1.0)
-			_lbl(125, 22, "指令")
+			_lbl(125, 22 if not UI.Loc.on() else 42, "指令", UI.SUB, 13, true, 64.0)
 			# 屏幕示意：外框 + 台子在正下方
 			var sr := Rect2(_p(-110, 66), Vector2(220, 64) * _s)
 			g.hud.draw_rect(sr, INK2, false, 1.0)
@@ -667,7 +721,7 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 			var bob: float = 4.0 * sin(g.intro_t * 4.0)
 			var ap := _p(106 + bob / _s, -66)
 			g.hud.draw_colored_polygon(PackedVector2Array([ap + Vector2(8, 0) * _s, ap + Vector2(-6, -9) * _s, ap + Vector2(-2, 0) * _s, ap + Vector2(-6, 9) * _s]), UI.GOLD)
-			_lbl(60, -98, "商人方向", UI.GOLD, 12)
+			_lbl(60 if not UI.Loc.on() else 40, -98, "商人方向", UI.GOLD, 12, true, 150.0)
 			var left: int = 60 - int(fmod(g.intro_t * 6.0, 60.0))
 			var mc: Color = UI.GOLD if left > 15 else UI.GOLD.lerp(UI.RED, 0.5 + 0.5 * sin(g.intro_t * 8.0))
 			UI.ring(g.hud, _p(-82, 34), 22.0 * _s, left / 60.0, mc)

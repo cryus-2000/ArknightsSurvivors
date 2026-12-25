@@ -88,6 +88,8 @@ static func topbar(ci: CanvasItem, font: Font, vs: Vector2, en: Array, title: St
 		spaced(ci, font, Vector2(26 * s + il, (20 + 18 * i) * s), dec(str(en[i])), int(10 * s), INK, 2.0)
 	UI.hazard(ci, Rect2(bw, 0, 28 * s, h - 2), 0.0, YEL, INK, 9.0 * s)
 	var tw := UI.cwidth(font, title, int(22 * s)) + 44 * s
+	if UI.Loc.on():   # 外文标题长：黄底按实际画出来的字宽铺满（docs/276 §16.7）
+		tw = font.get_string_size(UI.Loc.s(title), HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * s)).x + 48 * s
 	para(ci, Rect2(bw + 40 * s, 10 * s, tw, h - 22 * s), YEL)
 	UI.text_at(ci, font, Vector2(bw + 62 * s, h / 2.0 - 1), dec(title, false), int(22 * s), INK, "lm", true)
 	if page != "":
@@ -126,11 +128,21 @@ static func spaced(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: in
 
 
 ## 标题块：「| 01 / 人 事 寻 访」+ 大黑字中文 + 像素描边英文 + 一道短黑线；返回块底 y
-static func title_block(ci: CanvasItem, font: Font, p: Vector2, idx: String, sub: String, cn: String, en: String, s := 1.0, cn_size := 76, ink := INK, line := INK2) -> float:
+## max_w：外文标题最多占多宽，放不下就缩字（docs/276 §16.7；中文不看这个）
+static func title_block(ci: CanvasItem, font: Font, p: Vector2, idx: String, sub: String, cn: String, en: String, s := 1.0, cn_size := 76, ink := INK, line := INK2, max_w := 0.0) -> float:
 	ci.draw_rect(Rect2(p.x, p.y - 12 * s, 3 * s, 16 * s), ink)
 	var w := spaced(ci, font, Vector2(p.x + 16 * s, p.y + 2 * s), dec(idx + "  /  "), int(13 * s), ink, 3.0)
-	spaced(ci, font, Vector2(p.x + 16 * s + w, p.y + 2 * s), dec(sub, false), int(13 * s), ink, 6.0)
-	UI.text_at(ci, font, Vector2(p.x - 4 * s, p.y + 24 * s), dec(cn, false), int(cn_size * s), ink, "la", true)
+	var gp := 6.0
+	if max_w > 0.0 and UI.Loc.on():   # 小字放不下先收字距（逐字排，宽 = 字宽 + 字数 × 字距）
+		var ss := UI.Loc.s(sub)
+		gp = clampf(floorf((max_w - 16 * s - w - font.get_string_size(ss, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s)).x) / maxf(1.0, ss.length())), 1.0, 6.0)
+	spaced(ci, font, Vector2(p.x + 16 * s + w, p.y + 2 * s), dec(sub, false), int(13 * s), ink, gp)
+	var cs := int(cn_size * s)
+	if max_w > 0.0 and UI.Loc.on():
+		var full := UI.Loc.s(cn)
+		while cs > 24 and font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x > max_w:
+			cs -= 1
+	UI.text_at(ci, font, Vector2(p.x - 4 * s, p.y + 24 * s + (int(cn_size * s) - cs) * 0.8), dec(cn, false), cs, ink, "la", true)
 	var ey := p.y + 24 * s + cn_size * s * 1.32
 	var ek := 2.0 * s * (cn_size / 76.0) * 4.6 / 2.0
 	outline_px(ci, Vector2(p.x, ey + 18 * s * cn_size / 76.0), dec(en), ek, line, LIGHT if ink == INK else DARK)
@@ -180,9 +192,12 @@ static func card(ci: CanvasItem, r: Rect2, top: Color, sel := false, dim := fals
 static func main_btn(ci: CanvasItem, font: Font, r: Rect2, text: String, key := "Enter", s := 1.0) -> void:
 	para(ci, r, CYB)
 	var size := int(22 * s)
-	var tw := UI.cwidth(font, text, size)
-	var x := r.get_center().x - (tw + 34 * s) / 2.0
-	UI.text_at(ci, font, Vector2(x, r.get_center().y), text, size, INK, "lm", true)
+	if UI.Loc.on():
+		_btn_text(ci, font, r, text, size, INK, key, r.size.y * SKEW + 12.0 * s, r.size.y * SKEW * 0.5 + 30.0 * s)
+	else:
+		var tw := UI.cwidth(font, text, size)
+		var x := r.get_center().x - (tw + 34 * s) / 2.0
+		UI.text_at(ci, font, Vector2(x, r.get_center().y), text, size, INK, "lm", true)
 	UI.btn_key(ci, font, r, key, UI.fa(INK, 0.7), 10, r.size.y * SKEW + 12.0 * s)   # 10-31 TA H7：键名不进按钮文字，左内侧一个按键牌
 	chevron(ci, Vector2(r.end.x - r.size.y * SKEW - 26 * s, r.get_center().y), 6 * s, INK)
 
@@ -191,10 +206,32 @@ static func main_btn(ci: CanvasItem, font: Font, r: Rect2, text: String, key := 
 static func ghost_btn(ci: CanvasItem, font: Font, r: Rect2, text: String, key := "", s := 1.0, dark := true) -> void:
 	var col := UI.TEXT if dark else INK
 	para(ci, r, Color(0, 0, 0, 0.35) if dark else Color(1, 1, 1, 0.5), UI.fa(col, 0.85), 1.5)
-	var tw := UI.cwidth(font, text, int(17 * s))
-	var x := r.get_center().x - tw / 2.0 + UI.key_shift(key, 14.0 * s)   # 有按键牌时字往右让（11-01 巡检）
-	UI.text_at(ci, font, Vector2(x, r.get_center().y), text, int(17 * s), col, "lm", true)
+	if UI.Loc.on():
+		_btn_text(ci, font, r, text, int(17 * s), col, key, r.size.y * SKEW + 10.0 * s, 0.0)
+	else:
+		var tw := UI.cwidth(font, text, int(17 * s))
+		var x := r.get_center().x - tw / 2.0 + UI.key_shift(key, 14.0 * s)   # 有按键牌时字往右让（11-01 巡检）
+		UI.text_at(ci, font, Vector2(x, r.get_center().y), text, int(17 * s), col, "lm", true)
 	UI.btn_key(ci, font, r, key, UI.fa(col, 0.6), 10, r.size.y * SKEW + 10.0 * s)   # 10-31 TA H7：键名不进按钮文字
+
+
+## 外文按钮字（docs/276 §16.7）：在按键牌和斜边之间居中，放不下缩字、再换压缩字，不压按键牌也不出按钮。inset = 按键牌离左边多远，right = 右边要让的宽
+static func _btn_text(ci: CanvasItem, font: Font, r: Rect2, text: String, size: int, col: Color, key: String, inset: float, right: float) -> void:
+	var st := UI.Loc.s(text)
+	var side := r.size.y * SKEW * 0.5 + 8.0
+	var kw := UI.key_w(ci, font, key)
+	var x0 := r.position.x + (side if kw <= 0.0 else inset + kw + 8.0)
+	var x1 := r.end.x - side - right
+	var f := UI.word_fit(font, st, size, x1 - x0 - 2.0)
+	var cx := clampf((r.position.x + r.end.x - right) * 0.5, x0 + f[2] * 0.5, maxf(x0 + f[2] * 0.5, x1 - f[2] * 0.5))
+	UI.text_at(ci, f[0], Vector2(cx, r.get_center().y), st, f[1], col, "mm", true)
+
+
+## 外文用：次按钮原字号写全要多宽（边上有空地的页面先放宽按钮，不够再缩字）
+static func ghost_w(ci: CanvasItem, font: Font, text: String, key: String, h: float, size := 17) -> float:
+	var side := h * SKEW * 0.5 + 8.0
+	var kw := UI.key_w(ci, font, key)
+	return font.get_string_size(UI.Loc.s(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + side + (side if kw <= 0.0 else h * SKEW + 10.0 + kw + 8.0) + 4.0
 
 
 static func chevron(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
@@ -224,6 +261,8 @@ static func voucher(ci: CanvasItem, c: Vector2, s: float) -> void:
 ## 黄色小标签（新加入 / 新职业）
 static func tag(ci: CanvasItem, font: Font, p: Vector2, text: String, s := 1.0, col := YEL) -> float:
 	var w := UI.cwidth(font, text, int(14 * s)) + 22 * s
+	if UI.Loc.on():   # 外文：底板按画出来的字宽（docs/276 §16.7）
+		w = font.get_string_size(UI.Loc.s(text), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s)).x + 22 * s
 	para(ci, Rect2(p, Vector2(w, 26 * s)), col)
 	UI.text_at(ci, font, p + Vector2(w / 2.0, 13 * s), text, int(14 * s), INK, "mm", true)
 	return w

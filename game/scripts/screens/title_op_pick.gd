@@ -826,38 +826,66 @@ func _op_draw_desk(od: Dictionary) -> void:
 			op_rects["cls:" + c] = Rect2(rx0, cy - 22, 44, 44)
 	# 名字块：微型代码 + 中文名 + 英文名（打字机）+ 圆角标签 + 一句定位
 	var na := _op_name_alpha()
-	UI.code(self, font, Vector2(92, 282), "No.%02d  //  %s  //  %s" % [op_sel + 1, od.cls, "近战" if od.melee else "远程"], 9)
+	var desc: String = d.get("gallery", {}).get("desc", "")
+	var df := {}
+	var up := 0.0
+	if UI.Loc.on() and desc != "":   # 外文长：两行，不够就三行（名字块往上让一行），再不够停在整句（中文摘一行）
+		df = UI.rows_any(font, desc, 11, 500.0, 2, 10)
+		if not df.fit:
+			df = UI.rows_any(font, desc, 11, 500.0, 3, 10)
+			if not df.fit:
+				var q := UI.face_text(desc, func(x): return UI.rows_any(font, x, 11, 500.0, 3, 10).fit)
+				if q != "":
+					df = UI.rows_any(font, q, 11, 500.0, 3, 10)
+			up = maxf(0.0, (df.lines.size() - 2) * float(df.lh))
+	UI.code(self, font, Vector2(92, 282 - up), "No.%02d  //  %s  //  %s" % [op_sel + 1, od.cls, "近战" if od.melee else "远程"], 9)
 	if na > 0.0:
 		var nf := UI.fit_line(font, od.name, 44, 470.0, 28)
-		UI.text_at(self, font, Vector2(90, 296), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
+		UI.text_at(self, font, Vector2(90, 296 - up), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
 		var en_s: String = od.en
 		en_s = en_s.substr(0, int(round(en_s.length() * clampf(_op_name_frac(), 0.0, 1.0))))
-		UI.en(self, font, Vector2(94, 350 + UI.cond(font, true).get_ascent(14)), en_s, 14, UI.fa(col, na), 4.0, true)
+		UI.en(self, font, Vector2(94, 350 - up + UI.cond(font, true).get_ascent(14)), en_s, 14, UI.fa(col, na), 4.0, true)
 	var cx := 92.0
-	cx += UI.pill(self, font, Vector2(cx, 376), od.cls, col, 12)
+	cx += UI.pill(self, font, Vector2(cx, 376 - up), od.cls, col, 12)
 	for tg in d.get("gallery", {}).get("tags", []):
 		if cx + UI.pill_width(font, tg, 11) > 600.0:
 			break
-		cx += UI.pill(self, font, Vector2(cx, 376), tg, UI.PURPLE, 11)
-	var desc: String = d.get("gallery", {}).get("desc", "")
+		cx += UI.pill(self, font, Vector2(cx, 376 - up), tg, UI.PURPLE, 11)
 	if desc != "":
-		var fl := UI.fit_line(font, desc, 12, 500.0, 10)
-		UI.text_at(self, font, Vector2(92, 406), fl[0], fl[1], UI.B_SUB)
+		if UI.Loc.on():
+			UI.draw_rows(self, df.font, Vector2(92, 404 - up + font.get_ascent(11)), df, UI.B_SUB)
+		else:
+			var fl := UI.fit_line(font, desc, 12, 500.0, 10)
+			UI.text_at(self, font, Vector2(92, 406), fl[0], fl[1], UI.B_SUB)
 	# 编队条：主控 + 两个队友位（封面模式只画封面位）
 	UI.btab(self, font, Vector2(92, 440), "封面" if cover_pick else "编队", Color(90 / 255.0, 70 / 255.0, 190 / 255.0), 9)
 	for i in (1 if cover_pick else 3):
 		var r := Rect2(92 + i * 94, 460, 84, 56)
 		if i == 0:
 			UI.bpanel(self, r, true, true, 1.0, UI.VIOLET)
-			_op_mini(od, Rect2(r.position.x + 2, r.position.y + 2, 46, r.size.y - 4))
-			UI.rbox(self, Rect2(r.position.x + 2, r.position.y + 2, 32, 13), 3, UI.VIOLET)
-			UI.text_at(self, font, Vector2(r.position.x + 18, r.position.y + 8.5), "封面" if cover_pick else "队长", 10, Color.WHITE, "mm")
-			var mf := UI.fit_line(font, od.name, 10, 42.0, 8)
-			UI.text_at(self, font, Vector2(r.position.x + 62, r.position.y + 34), mf[0], mf[1], UI.TEXT, "mm")
+			var mr := {}
+			if UI.Loc.on():   # 外文：名字折到三行；字宽时小像两边各裁一点，不压在一起
+				mr = UI.rows_any(font, od.name, 10, 43.0, 3, 8)
+			_op_mini(od, Rect2(r.position.x + 2, r.position.y + 2, 46 if mr.is_empty() or float(mr.w) <= 30.0 else 37, r.size.y - 4))
+			var lead_s: String = "封面" if cover_pick else "队长"
+			if UI.Loc.on():   # 小牌按字放宽
+				var lf := UI.word_fit(font, UI.Loc.s(lead_s), 10, 44.0, 8)
+				UI.rbox(self, Rect2(r.position.x + 2, r.position.y + 2, lf[2] + 8.0, 13), 3, UI.VIOLET)
+				UI.text_at(self, lf[0], Vector2(r.position.x + 6 + lf[2] / 2.0, r.position.y + 8.5), lead_s, lf[1], Color.WHITE, "mm")
+				for k in mr.lines.size():
+					UI.text_at(self, mr.font, Vector2(r.position.x + 61, r.position.y + 35 + (k - (mr.lines.size() - 1) / 2.0) * (mr.size + 2.0)), mr.lines[k], mr.size, UI.TEXT, "mm")
+			else:
+				UI.rbox(self, Rect2(r.position.x + 2, r.position.y + 2, 32, 13), 3, UI.VIOLET)
+				UI.text_at(self, font, Vector2(r.position.x + 18, r.position.y + 8.5), lead_s, 10, Color.WHITE, "mm")
+				var mf := UI.fit_line(font, od.name, 10, 42.0, 8)
+				UI.text_at(self, font, Vector2(r.position.x + 62, r.position.y + 34), mf[0], mf[1], UI.TEXT, "mm")
 		else:
 			UI.bpanel(self, r)
 			UI.text_at(self, font, Vector2(r.position.x + 42, r.position.y + 22), "队友 %d" % i, 11, UI.B_SUB, "mm")
-			UI.text_at(self, font, Vector2(r.position.x + 42, r.position.y + 40), "探索中招募", 9, UI.B_SUB, "mm")
+			if UI.Loc.on():
+				UI.at_w(self, font, Vector2(r.position.x + 42, r.position.y + 40), "探索中招募", 9, UI.B_SUB, 76.0, "mm")
+			else:
+				UI.text_at(self, font, Vector2(r.position.x + 42, r.position.y + 40), "探索中招募", 9, UI.B_SUB, "mm")
 	if cover_pick:
 		UI.text_at(self, font, Vector2(190, 488), "封面不改变开局编队", 11, UI.B_SUB, "lm")
 	# 名册带
@@ -892,7 +920,10 @@ func _op_draw_desk(od: Dictionary) -> void:
 	if last >= 0 and last < lst.size() - 1:
 		var mx := lim + 90.0 + 6.0
 		UI.text_at(self, font, Vector2(mx, rb + 70), "▶", 16, UI.B_SUB)
-		UI.text_at(self, font, Vector2(mx, rb + 92), "还有 %d 名" % (lst.size() - 1 - last), 10, UI.B_SUB)
+		if UI.Loc.on():   # 外文：不伸到出击键下面
+			UI.draw_rows(self, font, Vector2(mx, rb + 92 + font.get_ascent(10)), UI.rows_px(font, "还有 %d 名" % (lst.size() - 1 - last), 10, go.position.x - 10.0 - mx, 2, 9), UI.B_SUB)
+		else:
+			UI.text_at(self, font, Vector2(mx, rb + 92), "还有 %d 名" % (lst.size() - 1 - last), 10, UI.B_SUB)
 		op_rects["more_r"] = Rect2(mx - 6, rb + 50, 60, 70)
 	if first > 0:
 		UI.text_at(self, font, Vector2(40, rb + 70), "◀", 16, UI.B_SUB, "ma")
@@ -958,8 +989,17 @@ func _op_draw_phone(od: Dictionary) -> void:
 	# 名字块（压在立绘左边）
 	var na := _op_name_alpha()
 	if na > 0.0:
-		var nf := UI.fit_line(font, od.name, 30, 300.0, 20)
-		UI.text_at(self, font, Vector2(152, 206), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
+		var nr := {"fit": false}
+		for more_w in ([0.0, 24.0] if UI.Loc.on() else []):
+			nr = UI.rows_any(font, od.name, 30, _op_name_room(od) + more_w, 2, 20)
+			if nr.fit:
+				break
+		if nr.fit:   # 外文名字长：写到立绘左沿为止，折成两行往上长（中文最多五个字，碰不到立绘）
+			for i in nr.lines.size():
+				UI.text_at(self, nr.font, Vector2(152, 206 + font.get_ascent(30) - nr.font.get_ascent(nr.size) - (nr.lines.size() - 1 - i) * nr.size * 1.15), nr.lines[i], nr.size, UI.fa(UI.TEXT, na), "la", true)
+		else:
+			var nf := UI.fit_line(font, od.name, 30, 300.0, 20)
+			UI.text_at(self, font, Vector2(152, 206), nf[0], nf[1], UI.fa(UI.TEXT, na), "la", true)
 		var en_s: String = od.en
 		en_s = en_s.substr(0, int(round(en_s.length() * clampf(_op_name_frac(), 0.0, 1.0))))
 		UI.en(self, font, Vector2(154, 244 + UI.cond(font, true).get_ascent(10)), en_s, 10, UI.fa(col, na), 4.0, true)
@@ -1004,6 +1044,16 @@ func _op_fit(od: Dictionary, ph: bool) -> Array:
 	var h2: float = UI.CARD_REF.y
 	var foot_y: float = (312.0 if ph else sr.end.y - m)
 	return UI.art_fit(w2, h2, sr, op_art_k * (0.6 if ph else 1.0), 380.0 if ph else 780.0, foot_y, m, bb.size.y * 2.0 / hi)   # 图鉴 C4' 同一规则
+
+
+## 手机：名字从 152 起到立绘左沿能写多宽（至少留中文五个字的宽）
+func _op_name_room(od: Dictionary) -> float:
+	var fit := _op_fit(od, true)
+	var tx: Texture2D = od.tex
+	if tx == null:
+		return 300.0
+	var k: float = float(fit[0]) * 2.0 / float(od.hires) * float(od.get("ds", 1.0))
+	return clampf(UI.foot_pos(fit[1], od.bb, tx.get_width() / float(od.frames), tx.get_height(), float(od.hires), k).x - 154.0, 150.0, 300.0)
 
 
 ## 立绘：适配倍数 + 裁进舞台框（画在描边英文名之后、名字块之前，层次同定稿）
@@ -1088,10 +1138,19 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 			var val: float = v[key]
 			var shown := val * (2.0 - cnt) if key == "cd" else val * cnt
 			var lw := UI.btab(ci, font, Vector2(box.position.x, y), r.label, UI.STEEL if key == "hp" else UI.TAB_HP, 9)
-			UI.code(ci, font, Vector2(box.position.x + lw + 8, y + 2), r.en, 8)
 			var vw := UI.text_at(ci, font, Vector2(box.end.x, y - 4), _op_fmt(shown, key, val), 22, UI.TEXT, "ra", true)
+			var room := box.size.x - lw - 8.0 - vw - 14.0   # 外文：数值左边的小字（单体 · 含领唱）能占多宽；和英文小标挤不下时不画英文小标
+			var enw := UI.en_width(font, str(r.en), 8, 2.0) + 8.0
+			var en_on: bool = not UI.Loc.on() or str(r.sub) == "" or UI.word_fit(font, UI.Loc.s(str(r.sub)), 10, room - enw)[2] <= room - enw
+			if en_on:
+				UI.code(ci, font, Vector2(box.position.x + lw + 8, y + 2), r.en, 8)
 			if str(r.sub) != "":
-				UI.text_at(ci, font, Vector2(box.end.x - vw - 6, y + 4), r.sub, 10, UI.B_SUB, "ra")
+				if UI.Loc.on():   # 一行放不下折两行，右端对齐数值
+					var sf := UI.rows_any(font, str(r.sub), 10, room - (enw if en_on else 0.0), 2)
+					for li in sf.lines.size():
+						UI.text_at(ci, sf.font, Vector2(box.end.x - vw - 6, y + (4.0 if sf.lines.size() < 2 else -2.0 + li * (sf.size + 2.0))), sf.lines[li], sf.size, UI.B_SUB, "ra")
+				else:
+					UI.text_at(ci, font, Vector2(box.end.x - vw - 6, y + 4), r.sub, 10, UI.B_SUB, "ra")
 			UI.gauge(ci, Rect2(box.position.x, y + 25, box.size.x - 110.0, 8), val / float(op_max[key]) * cnt, UI.TEXT if key == "hp" else UI.CYAN)
 			y += step
 		for r in sh.rows:
@@ -1103,24 +1162,40 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 	y += 6.0 if ph else 8.0
 	var lh := 21.0 if ph else 22.0
 	var cw := (box.size.x - 10.0) / 2.0
+	var slots: Array = _op_slots(small, box.size.x, cw, ph) if UI.Loc.on() else []
+	var rows_n := ceili(small.size() / 2.0)
 	for i in small.size():
 		var r: Dictionary = small[i]
 		var cx := box.position.x + (i % 2) * (cw + 10.0)
 		var cy := y + (i / 2) * lh
+		var cwi := cw
+		if not slots.is_empty():   # 外文：半栏放不下的占整行
+			cx = box.position.x + slots[i].x * (cw + 10.0)
+			cy = y + slots[i].y * lh
+			cwi = slots[i].z
+			rows_n = maxi(rows_n if i > 0 else 1, int(slots[i].y) + 1)
 		var lbl: String = r.label
 		var lsz := 10 if ph else 11
-		var lwid := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, lsz).x
-		UI.text_at(ci, font, Vector2(cx, cy + 2), lbl, lsz, UI.B_SUB)
 		var txt: String = r.text
 		if ph and str(r.sub) != "" and r.key == "atk":
 			txt += " " + str(r.sub)
-		var fl := UI.fit_line(font, txt, 12 if ph else 13, cw - lwid - 6.0, 9)
-		UI.text_at(ci, font, Vector2(cx + cw, cy), fl[0], fl[1], UI.TEXT, "ra")
-		ci.draw_line(Vector2(cx, cy + lh - 3), Vector2(cx + cw, cy + lh - 3), Color(UI.B_LINE.r, UI.B_LINE.g, UI.B_LINE.b, 0.35), 1.0)
-	y += ceili(small.size() / 2.0) * lh + 4.0
+		if UI.Loc.on():   # 外文：标签和数值一起缩进这一格，不叠在一起
+			var pf := UI.pair_fit(font, UI.Loc.s(lbl), UI.Loc.s(txt), lsz, cwi - 6.0, ceili(lsz * 0.85), 2)
+			UI.text_at(ci, pf[0], Vector2(cx, cy + 2), lbl, pf[2], UI.B_SUB)
+			UI.text_at(ci, pf[1], Vector2(cx + cwi, cy), txt, pf[2] + 2, UI.TEXT, "ra")
+		else:
+			var lwid := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, lsz).x
+			UI.text_at(ci, font, Vector2(cx, cy + 2), lbl, lsz, UI.B_SUB)
+			var fl := UI.fit_line(font, txt, 12 if ph else 13, cw - lwid - 6.0, 9)
+			UI.text_at(ci, font, Vector2(cx + cw, cy), fl[0], fl[1], UI.TEXT, "ra")
+		ci.draw_line(Vector2(cx, cy + lh - 3), Vector2(cx + cwi, cy + lh - 3), Color(UI.B_LINE.r, UI.B_LINE.g, UI.B_LINE.b, 0.35), 1.0)
+	y += rows_n * lh + 4.0
 	var tags: Array = sh.tags
 	if not tags.is_empty() and y + 22.0 < box.end.y - 12.0:
 		var tx := box.position.x + UI.btab(ci, font, Vector2(box.position.x, y + 3), "定位", UI.TAB_HP, 9) + 8.0
+		if UI.Loc.on():   # 外文长：整排一起缩，还放不下就排两排，不丢最后一个
+			y += (UI.pill_line(ci, font, tx, y, tags.map(func(c): return [str(c), UI.PURPLE]), 10, box.end.x) - 1) * 22.0
+			tags = []
 		for c in tags:
 			var pw := UI.pill_width(font, str(c), 10)
 			if tx + pw > box.end.x + 6.0:
@@ -1130,9 +1205,37 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 	var desc: String = od.def.get("attack", {}).get("desc", "")
 	if not ph and desc != "" and y + 42.0 < box.end.y - 12.0:
 		UI.code(ci, font, Vector2(box.position.x, y), "TRAIT // 特性", 8)
-		var f := UI.fit(font, desc, box.size.x, box.end.y - y - 28.0, [11, 10])
-		UI.draw_fit(ci, font, Vector2(box.position.x, y + 14), f, UI.B_SUB)
-	UI.text_at(ci, font, Vector2(box.position.x, box.end.y - 12), sh.note, 9, UI.B_SUB)
+		var f := UI.fit(font, desc, box.size.x, box.end.y - y - 28.0, [11, 10]) if not UI.Loc.on() else UI.fit_para(font, desc, box.size.x, box.end.y - y - 28.0, [11, 10])
+		UI.draw_fit(ci, f.get("font", font), Vector2(box.position.x, y + 14), f, UI.B_SUB)
+	if UI.Loc.on():
+		UI.at_w(ci, font, Vector2(box.position.x, box.end.y - 12), sh.note, 9, UI.B_SUB, box.size.x)
+	else:
+		UI.text_at(ci, font, Vector2(box.position.x, box.end.y - 12), sh.note, 9, UI.B_SUB)
+
+
+## 外文：数值两栏的排法（docs/276 §16.7）。标签 + 数值缩到 85% 还放不进半栏的占一整行，其余照旧两栏、按先后补空。
+## 返回每条的 (栏, 行, 宽)
+func _op_slots(small: Array, full: float, half: float, ph: bool) -> Array:
+	var out: Array = []
+	var lsz := 10 if ph else 11
+	var row := 0
+	var open := -1   # 左栏占了、右栏还空着的行
+	for r in small:
+		var a: String = UI.Loc.s(str(r.label))
+		var b: String = UI.Loc.s(str(r.text) + (" " + str(r.sub) if ph and str(r.sub) != "" and r.key == "atk" else ""))
+		var pf := UI.pair_fit(font, a, b, lsz, half - 6.0, ceili(lsz * 0.85), 2)
+		var w: float = pf[0].get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2]).x + pf[1].get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[2] + 2).x
+		if w > half - 6.0:
+			out.append(Vector3(0, row, full))
+			row += 1
+		elif open >= 0:
+			out.append(Vector3(1, open, half))
+			open = -1
+		else:
+			out.append(Vector3(0, row, half))
+			open = row
+			row += 1
+	return out
 
 
 ## 技能页：攻击 / 间隔 / 范围 / 生命小标签头 + 三行技能卡（图标 + 名字 / 英文 + SP 环 + 解锁阶段 + 手动 Q / 自动）+ 展开说明 + 天赋
@@ -1146,17 +1249,22 @@ func _op_skills(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 		var stats := [[InitialStats.row(od.sheet, "atk").label, _op_fmt(v.atk * cnt, "atk", v.atk)], ["间隔", _op_fmt(v.cd * (2.0 - cnt), "cd", v.cd)],
 			[InitialStats.row(od.sheet, "reach").label, _op_fmt(v.reach * cnt, "reach", v.reach)], ["生命", "队长 %d" % int(round(v.hp * cnt))]]
 		var cw := box.size.x / 4.0
-		for i in stats.size():
-			var sx := box.position.x + 2 + i * cw
-			UI.btab(ci, font, Vector2(sx, y), stats[i][0], UI.TAB_HP if i < 3 else UI.STEEL, 9)
-			var fl := UI.fit_line(font, stats[i][1], 15, cw - 4.0, 11)
-			UI.text_at(ci, font, Vector2(sx, y + 18), fl[0], fl[1], UI.TEXT)
+		if UI.Loc.on():
+			UI.btab_cols(ci, font, box.position.x, y, box.size.x, range(stats.size()).map(func(i): return [stats[i][0], stats[i][1], UI.TAB_HP if i < 3 else UI.STEEL]), 9, 15, 11)
+		else:
+			for i in stats.size():
+				var sx := box.position.x + 2 + i * cw
+				UI.btab(ci, font, Vector2(sx, y), stats[i][0], UI.TAB_HP if i < 3 else UI.STEEL, 9)
+				var fl := UI.fit_line(font, stats[i][1], 15, cw - 4.0, 11)
+				UI.text_at(ci, font, Vector2(sx, y + 18), fl[0], fl[1], UI.TEXT)
 		y += 46.0
 		ci.draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), UI.B_LINE, 1.0)
 		y += 10.0
 	var sks: Array = d.get("skills", [])
 	var rh := 46.0 if ph else 58.0
 	var rs := 52.0 if ph else 66.0
+	if UI.Loc.on():   # 外文说明长：三行技能卡靠拢一点，下面多出一行
+		rs = 49.0 if ph else 62.0
 	for i in mini(3, sks.size()):
 		var rt: float = m.rows[i]
 		var ra := UI.ease_out(rt)
@@ -1167,6 +1275,9 @@ func _op_skills(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 	if sks.size() > op_skill and m.rows[2] >= 1.0:
 		var sk: Dictionary = sks[op_skill]
 		var txt: String = ((Pad.hint("队长按 %s 释放；" % PlayKeys.cur("ult"), "队长按 %s 释放；" % PlayKeys.cur("ult"), "队长点技能键释放；") + "作为队友自动。") if sk.get("mode", "auto") == "manual" and Bal.vi("ult/on", 1) <= 0 else "") + str(sk.get("desc", ""))
+		if UI.Loc.on():
+			_op_skill_loc(ci, Rect2(box.position.x + 2, y, box.size.x - 8.0, box.end.y - y), d, UI.Loc.s(txt), col, ph)
+			return
 		var urows := _op_ult_rows(d)
 		var ures: float = urows.size() * (20.0 if ph else 24.0)
 		var room := (box.end.y - y - ures) if ph else maxf(52.0, box.end.y - y - (34.0 if d.has("talent") else 4.0) - ures)
@@ -1186,6 +1297,66 @@ func _op_skills(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 			var ul := UI.fit_line(font, ur[1] + ("  " + ur[2] if ur[2] != "" else ""), 11 if ph else 12, box.size.x - uw - 8.0, 9)
 			UI.text_at(ci, font, Vector2(box.position.x + 2 + uw, y + 9), ul[0], ul[1], UI.TEXT, "lm")
 			y += 20.0 if ph else 24.0
+
+
+## 外文的技能页下半（docs/276 §16.7）：r = 三行技能卡下面的空地。技能说明先排，写不全的停在整句；下面天赋、终结技、连携各一行，
+## 名字写全，后面那句写放得下的整句（一行，有空地时两行）。手机：说明三行，终结技和连携的名字排一行（连携放不下就不写，同中文）
+func _op_skill_loc(ci: CanvasItem, r: Rect2, d: Dictionary, txt: String, col: Color, ph: bool) -> void:
+	var rows: Array = []   # [标签, 颜色, 名字, 后面一句]
+	if not ph and d.has("talent"):
+		rows.append(["天赋", col, UI.Loc.s(str(d.talent.get("name", "")) + "  精英一解锁"), ""])
+	for u in _op_ult_rows(d):
+		rows.append([u[0], UI.CYAN if u[0] == "终结技" else col, UI.Loc.s(u[1]), UI.Loc.s(u[2])])
+	var rh := 19.0 if ph else 22.0
+	var need: float = rh if ph else rh * rows.size()
+	var szs: Array = [10, 9] if ph else [11, 10]
+	var room := r.size.y - need
+	var f := UI.fit_para(font, txt, r.size.x, room, szs)
+	UI.draw_fit(ci, f.font, r.position, f, UI.B_SUB)
+	var y: float = r.position.y + minf(f.h + 4.0, room)
+	if ph:
+		var x := r.position.x
+		for u in rows:
+			var left := r.end.x - x - UI.pill_width(font, u[0], 9)
+			var nf := UI.word_fit(font, u[2], 11, left, 9)
+			if nf[2] > left:
+				break
+			x += UI.pill(ci, font, Vector2(x, y), u[0], u[1], 9)
+			UI.text_at(ci, nf[0], Vector2(x, y + 9), u[2], nf[1], UI.TEXT, "lm")
+			x += nf[2] + 12.0
+		return
+	var spare := r.end.y - y - need
+	for u in rows:
+		var pw := UI.pill(ci, font, Vector2(r.position.x, y), u[0], u[1], 10)
+		var rf := _op_ult_line(u[2], u[3], r.size.x - pw, spare >= 11.0)
+		if rf.lines.size() > 1:
+			UI.draw_rows(ci, rf.font, Vector2(r.position.x + pw, y + 9.0 + (font.get_ascent(rf.size) - font.get_descent(rf.size)) / 2.0), rf, UI.TEXT)
+			y += 11.0
+			spare -= 11.0
+		else:
+			UI.text_at(ci, rf.font, Vector2(r.position.x + pw, y + 9), rf.lines[0], rf.size, UI.TEXT, "lm")
+		y += rh
+
+
+## 「名字  说明」放进 w：名字写全，说明写放得下的整句（two = 下面有空地，可以排两行），一句也放不下就只写名字。
+## 返回 {lines, font, size, …}；算过的记住
+var _ult_lay := {}
+func _op_ult_line(nm: String, desc: String, w: float, two: bool) -> Dictionary:
+	var key := "%s|%s|%.0f|%s" % [nm, desc, w, two]
+	if not _ult_lay.has(key):
+		var part := ""
+		var part2 := ""
+		if desc != "":
+			part = UI.face_text(desc, func(t): return UI.word_fit(font, nm + "  " + t, 12, w, 10)[2] <= w)
+			if two:
+				part2 = UI.face_text(desc, func(t): return UI.rows_any(font, nm + "  " + t, 11, w, 2, 10).fit)
+		if part2.length() > part.length():
+			_ult_lay[key] = UI.rows_any(font, nm + "  " + part2, 11, w, 2, 10)
+		else:
+			var s := nm + ("  " + part if part != "" else "")
+			var f := UI.word_fit(font, s, 12, w, 10)
+			_ult_lay[key] = {"lines": PackedStringArray([s]), "font": f[0], "size": f[1]}
+	return _ult_lay[key]
 
 
 ## 终结技 / 连携的 [标签, 名字, 一句]（data/ult_text.json；ult/on 关时没有）。连携 v2 的说明带 {占位} 时只写名字
@@ -1223,13 +1394,18 @@ func _op_skill_row(ci: CanvasItem, r: Rect2, od: Dictionary, i: int, compact: bo
 	var tx := ix + side + 10.0
 	var rx := r.end.x - 30.0
 	var tag_x := rx - (100.0 if manual else 82.0)
-	var nf := UI.fit_line(font, str(sk.get("name", "")), 13 if compact else 15, tag_x - tx - 6.0, 10)
-	UI.text_at(ci, font, Vector2(tx, r.position.y + 7), nf[0], nf[1], UI.fa(UI.TEXT, a))
 	var es: String = str(sk.get("en", ""))
-	var esz := 9
-	while esz > 6 and UI.en_width(font, es, esz, 1.0) > rx - 24.0 - 64.0 - tx:
-		esz -= 1
-	UI.en(ci, font, Vector2(tx + 2, r.position.y + (24 if compact else 28) + UI.cond(font, true).get_ascent(esz)), es, esz, UI.fa(UI.B_SUB, a), 1.0, true)
+	if UI.Loc.on():
+		_op_skill_name_loc(ci, r, str(sk.get("name", "")), es, tx, rx, tag_x if manual else rx - 24.0 - UI.pill_width(font, "自动", 10) + 6.0, compact, a)
+		if not manual:
+			tag_x = rx - 24.0 - UI.pill_width(font, "自动", 10) + 6.0
+	else:
+		var nf := UI.fit_line(font, str(sk.get("name", "")), 13 if compact else 15, tag_x - tx - 6.0, 10)
+		UI.text_at(ci, font, Vector2(tx, r.position.y + 7), nf[0], nf[1], UI.fa(UI.TEXT, a))
+		var esz := 9
+		while esz > 6 and UI.en_width(font, es, esz, 1.0) > rx - 24.0 - 64.0 - tx:
+			esz -= 1
+		UI.en(ci, font, Vector2(tx + 2, r.position.y + (24 if compact else 28) + UI.cond(font, true).get_ascent(esz)), es, esz, UI.fa(UI.B_SUB, a), 1.0, true)
 	UI.sp_ring(ci, font, Vector2(rx, r.position.y + h / 2.0 - 2.0), 13.0, 0.72, UI.CYAN if manual else UI.TEXT, "%d" % int(sk.get("sp", 0)), a)
 	if manual:
 		UI.pill(ci, font, Vector2(tag_x, r.position.y + 6), Pad.hint("手动 %s" % PlayKeys.cur("ult"), "手动 %s" % PlayKeys.cur("ult"), "手动"), UI.CYAN, 10, true, a)
@@ -1237,6 +1413,33 @@ func _op_skill_row(ci: CanvasItem, r: Rect2, od: Dictionary, i: int, compact: bo
 	else:
 		UI.pill(ci, font, Vector2(tag_x, r.position.y + 6), "自动", UI.B_SUB, 10, false, a)
 		UI.text_at(ci, font, Vector2(rx - 24, r.end.y - 16), OP_STAGE[i], 9, UI.fa(od.col, a), "ra")
+
+
+## 外文的技能名 + 英文小字（docs/276 §16.7）：名字写全。放得下一行照旧；放不下时，英文版（小字和名字是同一句）不画小字、名字折行，
+## 日 / 韩文换压缩字；英文小字先缩字、再收字距，不伸到 SP 环上
+func _op_skill_name_loc(ci: CanvasItem, r: Rect2, nm: String, es: String, tx: float, rx: float, tag_x: float, compact: bool, a: float) -> void:
+	nm = UI.Loc.s(nm)
+	var hi := 13 if compact else 15
+	var room := tag_x - tx - 6.0
+	var lo := ceili(hi * 0.85)
+	var one: bool = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, lo).x <= room
+	if not one and nm.to_upper() == UI.Loc.s(es).to_upper():
+		var top := 4.0 if compact else 5.0
+		for sz in range(hi - 1, 7, -1):
+			var f := UI.rows_px(font, nm, sz, room, 3, sz)
+			if f.fit and f.lines.size() * (sz + 2.0) <= r.size.y - 2.0 * top or sz == 8:
+				var y: float = r.position.y + (r.size.y - f.lines.size() * (f.size + 2.0)) / 2.0
+				for i in f.lines.size():
+					UI.text_at(ci, font, Vector2(tx, y + i * (f.size + 2.0) - 1.0), f.lines[i], f.size, UI.fa(UI.TEXT, a))
+				return
+	UI.at_w(ci, font, Vector2(tx, r.position.y + 7), nm, hi, UI.fa(UI.TEXT, a), room)
+	var esz := 9
+	var sp := 1.0
+	while esz > 6 and UI.en_width(font, es, esz, 1.0) > rx - 24.0 - 64.0 - tx:
+		esz -= 1
+	while sp > -0.5 and UI.en_width(font, es, esz, sp) > rx - 18.0 - tx:
+		sp -= 0.25
+	UI.en(ci, font, Vector2(tx + 2, r.position.y + (24 if compact else 28) + UI.cond(font, true).get_ascent(esz)), es, esz, UI.fa(UI.B_SUB, a), sp, true)
 
 
 ## 编队页：主控受击属性 + 编队位（主控 + 两名探索中招募的队友）+ 定位标签 + 精英二条件 + 档案摘录
@@ -1248,11 +1451,14 @@ func _op_squad(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: bo
 		var sr: Dictionary = InitialStats.row(od.sheet, key)
 		stats.append([sr.label, sr.text])
 	var cw := box.size.x / 4.0
-	for i in stats.size():
-		var sx := box.position.x + 2 + i * cw
-		UI.btab(ci, font, Vector2(sx, y), stats[i][0], UI.VIOLET if i == 0 else UI.TAB_HP, 9)
-		var fl := UI.fit_line(font, stats[i][1], 13 if ph else 15, cw - 4.0, 10)
-		UI.text_at(ci, font, Vector2(sx, y + 18), fl[0], fl[1], UI.TEXT)
+	if UI.Loc.on():
+		UI.btab_cols(ci, font, box.position.x, y, box.size.x, range(stats.size()).map(func(i): return [stats[i][0], stats[i][1], UI.VIOLET if i == 0 else UI.TAB_HP]), 9, 13 if ph else 15, 10)
+	else:
+		for i in stats.size():
+			var sx := box.position.x + 2 + i * cw
+			UI.btab(ci, font, Vector2(sx, y), stats[i][0], UI.VIOLET if i == 0 else UI.TAB_HP, 9)
+			var fl := UI.fit_line(font, stats[i][1], 13 if ph else 15, cw - 4.0, 10)
+			UI.text_at(ci, font, Vector2(sx, y + 18), fl[0], fl[1], UI.TEXT)
 	y += 40.0 if ph else 46.0
 	ci.draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), UI.B_LINE, 1.0)
 	y += 8.0 if ph else 10.0
@@ -1266,25 +1472,29 @@ func _op_squad(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: bo
 			if i == 0:
 				var w := UI.btab(ci, font, r.position + Vector2(8, (sh - 14.0) / 2.0), "封面" if cover_pick else "队长", UI.VIOLET, 9, a)
 				var nx := r.position.x + 16 + w
-				UI.text_at(ci, font, Vector2(nx, r.get_center().y), od.name, 13 if ph else 15, UI.fa(UI.TEXT, a), "lm")
-				UI.text_at(ci, font, Vector2(r.end.x - 10, r.get_center().y), "与博士同行" if cover_pick else "由队长承受伤害", 10, UI.fa(UI.B_SUB, a), "rm")
+				_op_slot_text(ci, r, nx, od.name, 13 if ph else 15, UI.fa(UI.TEXT, a), "与博士同行" if cover_pick else "由队长承受伤害", UI.fa(UI.B_SUB, a))
 			else:
-				UI.text_at(ci, font, Vector2(r.position.x + 10, r.get_center().y), "队友 %d" % i, 13, UI.fa(UI.B_SUB, a), "lm")
-				UI.text_at(ci, font, Vector2(r.end.x - 10, r.get_center().y), "探索中通过升级招募", 10, UI.fa(UI.B_SUB, a), "rm")
+				_op_slot_text(ci, r, r.position.x + 10, "队友 %d" % i, 13, UI.fa(UI.B_SUB, a), "探索中通过升级招募", UI.fa(UI.B_SUB, a))
 		y += sh + 6.0
 	y += 4.0
 	# 流派（docs/181）：流派藏品的主效果只给本流派干员
 	var lanes: Array = d.get("lanes", [])
 	if not lanes.is_empty() and y + 20.0 < box.end.y:
 		var lx := box.position.x + UI.btab(ci, font, Vector2(box.position.x, y + 3), "流派", UI.TAB_HP, 9) + 8.0
+		if UI.Loc.on():
+			y += (UI.pill_line(ci, font, lx, y, lanes.map(func(l): return [Character.OpDefs.LANES.get(l, l), UI.GOLD]), 10, box.end.x) - 1) * 22.0
+			lanes = []
 		for l in lanes:
 			lx += UI.pill(ci, font, Vector2(lx, y), Character.OpDefs.LANES.get(l, l), UI.GOLD, 10)
 		y += 26.0
 	var care: Array = Character.care_labels(d)
 	if not care.is_empty() and y + 20.0 < box.end.y:
 		var cx := box.position.x + UI.btab(ci, font, Vector2(box.position.x, y + 3), "定位", UI.TAB_HP, 9) + 8.0
-		for c in care:
-			cx += UI.pill(ci, font, Vector2(cx, y), c, UI.PURPLE, 10)
+		if UI.Loc.on():
+			y += (UI.pill_line(ci, font, cx, y, care.map(func(c): return [c, UI.PURPLE]), 10, box.end.x) - 1) * 22.0
+		else:
+			for c in care:
+				cx += UI.pill(ci, font, Vector2(cx, y), c, UI.PURPLE, 10)
 		y += 26.0
 	# 羁绊（docs/217）：开局只有队长，全部灰显；招募到搭档后在招募卡上点亮
 	var bt: Array = Bond.tags_for(str(d.get("id", "")), []) if Bond.ui_on() else []
@@ -1293,6 +1503,10 @@ func _op_squad(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: bo
 		for b in bt:   # 「企鹅物流：全队攻速 +8%」；一行放不下的换到下一行
 			var s: String = str(b[0]) + ("：" + str(b[2]) if str(b[2]) != "" else "")
 			var pw: float = UI.pill_width(font, s, 10)
+			if UI.Loc.on():   # 外文长：每条占一片，在片里折行，不伸出面板
+				var ph2: Vector2 = UI.pill_rows(ci, font, Vector2(bx, y), s, UI.GOLD if b[1] else Bond.DIM, 10, box.end.x - bx, maxi(1, int((box.end.y - y - 18.0) / 13.0) + 1))
+				y += ph2.y + 6.0
+				continue
 			if bx + pw > box.end.x and bx > box.position.x + 60.0:
 				y += 24.0
 				bx = box.position.x + 40.0
@@ -1315,8 +1529,23 @@ func _op_squad(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: bo
 	var lore: String = od.lore
 	if lore != "" and not ph and y + 40.0 < box.end.y:
 		UI.code(ci, font, Vector2(box.position.x, y), "ARCHIVE // 档案", 8)
-		var f := UI.fit(font, lore, box.size.x, box.end.y - y - 14.0, [11])
-		UI.draw_fit(ci, font, Vector2(box.position.x, y + 14), f, UI.B_SUB)
+		var f := UI.fit(font, lore, box.size.x, box.end.y - y - 14.0, [11]) if not UI.Loc.on() else UI.fit_para(font, lore, box.size.x, box.end.y - y - 14.0, [11, 10])
+		UI.draw_fit(ci, f.get("font", font), Vector2(box.position.x, y + 14), f, UI.B_SUB)
+
+
+## 编队位一行：左边名字、右边灰色小字。外文一行放不下时小字挪到名字下面（docs/276 §16.7）
+func _op_slot_text(ci: CanvasItem, r: Rect2, nx: float, nm: String, nsz: int, ncol: Color, note: String, col: Color) -> void:
+	var cy: float = r.get_center().y
+	if UI.Loc.on():
+		var nw: float = font.get_string_size(UI.Loc.s(nm), HORIZONTAL_ALIGNMENT_LEFT, -1, nsz).x
+		var tw: float = font.get_string_size(UI.Loc.s(note), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var room: float = r.end.x - 10.0 - nx
+		if nw + tw + 10.0 > room:
+			UI.at_w(ci, font, Vector2(nx, cy - r.size.y * 0.19), nm, nsz, ncol, room, "lm", 10)
+			UI.at_w(ci, font, Vector2(nx, cy + r.size.y * 0.24), note, 10, col, room, "lm")
+			return
+	UI.text_at(ci, font, Vector2(nx, cy), nm, nsz, ncol, "lm")
+	UI.text_at(ci, font, Vector2(r.end.x - 10, cy), note, 10, col, "rm")
 
 
 ## 近战 / 远程：先看图鉴标签（凯尔希是医疗但标「近战」），没有再按职业
