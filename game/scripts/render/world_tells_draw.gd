@@ -45,7 +45,7 @@ static func draw_enemy_tells(wv: W) -> void:
 				_:
 					_tell_line(wv, e.pos, e.pos + e.dash_dir * wv._dash_len(e), Bal.v("render/dash_tell_half", 6.0), wk, W.ENEMY_TELL, e.get("tell_dim", false), true)   # render/dash_tell_half 半宽
 		# 伊祖米克解读阶段的冲击波已改走 boss_ai._warn（1 秒预警、must_dash 标记，Boss与怪物 docs/48 P0-5），这里不再按 bt 预告
-		if e.get("count_max", 0.0) > 0.0 and float(e.get("count_end", 0.0)) > g.t:
+		if e.get("count_max", 0.0) > 0.0 and float(e.get("count_end", 0.0)) > g.t and not (e.get("coma", false) and BossPose.tidec(e)):   # 接潮：身边的水漫到哪 = 还剩多久（tide_canon._race）
 			_count_ring(wv, e)
 		var stk = e.get("stakes")   # 不给每只敌人新建默认空数组（docs/50 §14）
 		if stk is Array and not stk.is_empty() and not str(e.tex).begins_with("e_donq"):
@@ -127,6 +127,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 		if not W.TeleDraw.parac(e):
 			_cocoon_fx(wv, e, top, foot)
 		return
+	if e.get("coma", false) and BossPose.tidec(e):
+		return
 	if e.get("coma", false):
 		var k: float = clampf(e.hp / e.maxhp, 0.0, 1.0)
 		var rr: float = e.r + 12.0
@@ -189,8 +191,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 				var a: float = g.t * 5.0 + q * TAU / 3.0
 				var sp: Vector2 = top + Vector2(cos(a) * 18.0, sin(a) * 5.0)
 				UI.diamond(g.wcv, sp, 4.0, Color(1.8, 1.6, 0.6), Color(0, 0, 0, 0.6))
-		if BossPose.saintc(e) or BossPose.pathc(e):
-			pass   # 塑路者扑倒在断路上；圣徒：跪倒撑着剑喘、一地弹壳就是「装填被打断」
+		if BossPose.saintc(e) or BossPose.pathc(e) or BossPose.tidec(e):
+			pass   # 接潮三只垂着喘； 塑路者扑倒在断路上；圣徒：跪倒撑着剑喘、一地弹壳就是「装填被打断」
 		elif e.has("ammo") and brk > 0.0:
 			wv.wtext(top + Vector2(-120, -12), "装填被打断 · 破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif brk > 0.0 and e.type == "knight_boss":

@@ -51,7 +51,7 @@ func _ready() -> void:
 			g.invuln = 100.0
 			g.bai._boss_ai(e, 0.1, Vector2.RIGHT, 220.0)
 			# 偏执泡影连携攻势（docs/170）：弹幕段不出预警，按出招名数（收招 / 力竭 / 漂近不算招）
-			if kind == "paranoia" and not str(e.get("move_name", "")) in ["", "收招", "力竭", "泡影漂近"]:
+			if kind in ["paranoia", "bishop"] and not str(e.get("move_name", "")) in ["", "收招", "力竭", "泡影漂近"]:   # 主教落单时的一把珊瑚枝也不出预警（docs/448 §24）
 				seen[str(e.move_name)] = true
 			for w in g.warns:
 				if w.has("pattern_id") or (w.name != "" and w.t == 0.0):
@@ -223,7 +223,7 @@ func _ready() -> void:
 	if not links.is_empty():
 		g.fx.clear()
 		g.bai._warn_resolve(links[0])
-		check(g.fx.any(func(f): return f.kind == "tide_link"), "life-link counter has dedicated tide art")
+		check(g.fx.any(func(f): return f.kind == "tide_link") != BossPose.tidec(priest), "life-link counter has dedicated tide art")   # 照原作改以后由 tide_canon.gd 画，不再放旧特效
 	g.t = 500.0
 	g.warns.clear()
 	var sea: Dictionary = g.spawner.new_enemy("ishar", Vector2.ZERO)

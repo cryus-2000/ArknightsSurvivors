@@ -23,6 +23,8 @@ func cue_cat(w: Dictionary) -> String:
 		return "global"
 	if w.act == "final_attack" and w.shape == "line" and w.get("skin", "") in ["phantom", "choir"]:
 		return "beam"
+	if w.act == "breath" and BossPose.tidec(w.get("owner")):
+		return "melee"   # 蚀爪突刺：前肢弹出去，不是光
 	match str(w.act):
 		"dash", "stab":
 			return "charge"
@@ -308,7 +310,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not BossPose.saintc(e) and not BossPose.pathc(e) and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not BossPose.saintc(e) and not BossPose.pathc(e) and not BossPose.tidec(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -368,6 +370,8 @@ func _resolve(w: Dictionary) -> void:
 	if BossPose.saintc(e) and _saint(w):
 		return
 	if BossPose.pathc(e) and _path(w):
+		return
+	if BossPose.tidec(e) and _tide(w, dv):
 		return
 	if e.get("boss", false):
 		g.vfx.boss_signature(w)
@@ -674,6 +678,65 @@ func _resolve(w: Dictionary) -> void:
 			Sfx.play("swing", -6.0, 0.9)
 			warn_damage(w)
 
+
+
+## 接潮三只照原作改以后（docs/448 §24）：这里只出声、挪身体、结算伤害，画面和震屏都在 tide_canon.gd
+func _tide(w: Dictionary, dv: Vector2) -> bool:
+	var e: Dictionary = w.owner
+	match str(w.act):
+		"tide_link":
+			var sw = w.get("b_owner")
+			if w.get("swap", false) and sw is Dictionary and not sw.dead and not e.dead:
+				var tmp: Vector2 = e.pos
+				e.pos = sw.pos
+				sw.pos = tmp
+				for o in [e, sw]:
+					o.erase("dive_at")
+					FoeRise.up(g, o)
+				Sfx.play("tentacle", -4.0, 0.7)
+			Sfx.play("tentacle", -6.0, 1.0)
+			Sfx.play("mire_splat", -5.0, 0.7, 0.03)
+			warn_damage(w)
+		"shot":
+			Sfx.play("tentacle", -7.0, 1.2)
+			warn_damage(w)
+		"pillar":
+			Sfx.play("tentacle", -5.0, 1.0, 0.05)
+			Sfx.play("mire_splat", -6.0, 0.6, 0.03)
+			warn_damage(w, 0.4)
+		"sweep":
+			Sfx.play("swing", -2.0, 0.55)
+			Sfx.play("stake_hit", -10.0, 1.3, 0.05)
+			warn_damage(w, 0.25)
+		"breath":
+			Sfx.play("swing", -2.0, 0.85)
+			Sfx.play("stake_hit", -6.0, 1.05, 0.05)
+			warn_damage(w)
+		"stab":
+			e.kb = dv * w.get("spd", 800.0)
+			e.dash_decel = 900.0
+			e.kb_self = true
+			e.dash_dir = dv
+			e.dash_t = 0.2
+			BossPose.old(e, 0.25)
+			Sfx.play("swing", -5.0, 0.8, 0.04)
+			warn_damage(w)
+		"erupt":
+			Sfx.play("boom", -5.0, 1.2, 0.0)
+			Sfx.play("swing", -5.0, 0.7)
+			warn_damage(w)
+		"leap":
+			e.pos = w.pos
+			e.air = 0.0
+			e.erase("leap")
+			g.shocks.append({"pos": w.pos, "r": 10.0, "maxr": w.r, "dmg": w.dmg * 0.5, "hit": false, "boss": e.boss, "src_type": e.type, "hide": true})
+			Sfx.play("boom", -1.0, 0.65, 0.0)
+			Sfx.play("mire_splat", -3.0, 0.6, 0.0)
+			g.vfx.stop(0.05, "boss_slam")
+			warn_damage(w, 0.3)
+		_:
+			return false
+	return true
 
 
 ## 塑路者照原作改以后（docs/448 §23）：震地、订正刃环只出声、结算伤害，画面和震屏都在 path_canon.gd（冲撞照旧走 dash 那一支）

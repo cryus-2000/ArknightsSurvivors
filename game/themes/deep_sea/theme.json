@@ -62,6 +62,10 @@
       "script": "res://themes/deep_sea/mech/mech_path.gd"
     },
     {
+      "id": "tide_pair",
+      "script": "res://themes/deep_sea/mech/mech_tide.gd"
+    },
+    {
       "id": "tide_zone",
       "script": "res://themes/deep_sea/mech/mech_tide_zone.gd"
     }

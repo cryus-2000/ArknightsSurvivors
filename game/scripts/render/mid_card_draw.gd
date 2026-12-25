@@ -4,6 +4,7 @@
 ## 预警：颗粒点描边（2×2 点沿轮廓流动）+ 极淡填充 + 从起点长出的进度点阵；不画斜线填充、不画矩形实框。危险色只给预警。
 extends RefCounted
 
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const DARK := Color(0.03, 0.03, 0.06, 0.92)
 
 
@@ -89,7 +90,7 @@ static func warns(g) -> void:
 	var w = g.world
 	var drawn := false
 	for t in g.warns:
-		if not str(t.get("skin", "")).begins_with("mc_"):
+		if not str(t.get("skin", "")).begins_with("mc_") or BossPose.pathc(t.get("owner")) or BossPose.tidec(t.get("owner")):   # 照原作改的（docs/448 §23、§24）自己画
 			continue
 		var beam: bool = t.shape == "line" and (str(t.get("kp", "")) != "" or str(t.act) == "tide_link")
 		if t.done:

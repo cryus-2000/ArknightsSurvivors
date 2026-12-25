@@ -9,7 +9,7 @@ const Foes = preload("res://scripts/run/contract_foes.gd")
 const DIR := "res://art/fx/bul"
 const W := 512
 ## 实战里量到、单看出场预排推不出来的大小（tests/bullet_size_test 会报缺了谁）：类型 → [[弹形, 半径], …]
-const USE := {"khan": [["cinder", 7.0]], "lion": [["dial", 7.3]], "immortal": [["crescent", 6.5], ["crescent", 5.5]], "izumik": [["roe", 6.0], ["barb", 8.0], ["roe", 5.0], ["pearl", 5.0]], "knight_boss": [["lump", 10.0]], "shaman": [["splint", 7.0]], "shaman2": [["splint", 7.0]], "lead": [["thorn", 6.0]], "vine": [["twig", 8.0]], "vine2": [["twig", 8.0]]}
+const USE := {"khan": [["cinder", 7.0]], "lion": [["dial", 7.3]], "izumik": [["roe", 6.0], ["barb", 8.0], ["roe", 5.0], ["pearl", 5.0]], "knight_boss": [["lump", 10.0]], "shaman": [["splint", 7.0]], "shaman2": [["splint", 7.0]], "lead": [["thorn", 6.0]], "vine": [["twig", 8.0]], "vine2": [["twig", 8.0]]}
 var g
 var write := false
 var failures := 0

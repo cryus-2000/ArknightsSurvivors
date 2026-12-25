@@ -11,6 +11,7 @@ const SKILL_COOLDOWN_SCALE := 0.70
 
 const Patterns = preload("res://scripts/enemies/boss_patterns.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 var patterns
 var finals
 # 招式令牌（docs/49d：7:00 两只 Boss 共存时不同时放大招）：有名字的 Boss 招式占用，结算后 0.6 秒释放
@@ -48,7 +49,8 @@ func boss_step(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 	if e.get("coma", false):
 		# 假死赛跑（docs/38 §8.4）：boss/pair_race 秒内血条涨回 pair_revive_hp（50%），期间打倒另一具 = 两具一起倒下；到时复苏
 		e.coma_t = e.get("coma_t", 0.0) + dt
-		var race: float = Bal.v("boss/pair_race", 8.0)
+		var bs = boss(e.type)
+		var race: float = bs.pair_race(e) if bs != null else Bal.v("boss/pair_race", 8.0)   # 斥亡体更快
 		e.hp = maxf(1.0, e.maxhp * Bal.v("boss/pair_revive_hp", 0.5) * minf(e.coma_t / race, 1.0))
 		var p = e.get("partner")
 		if p != null and not p.dead and p.get("coma", false):
@@ -60,7 +62,8 @@ func boss_step(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 				b.vis_down = g.t - float(b.get("vis_t0", g.t))   # 已经躺下多久：死亡帧条从这里接着播，不再站起来倒一遍（combat.kill，纯画面）
 			g.combat.kill(e)
 			g.combat.kill(p)
-			g.vfx.show_banner("接潮双体 同时倒下")
+			if not BossPose.tidec(e):
+				g.vfx.show_banner("接潮双体 同时倒下")
 			return
 		if e.coma_t >= race:
 			e.coma = false
@@ -69,8 +72,12 @@ func boss_step(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 			e.revives = int(e.get("revives", 0)) + 1
 			e.vis_act = "revive"   # 重画 *_revive 复苏帧条（纯画面，world._vis_anim）
 			e.vis_t0 = g.t
-			g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(0.4, 1.0, 0.9), "enemy": true})
-			g.vfx.add_alert(e.pos + Vector2(0, -50), "复苏（%d / %d）" % [e.revives, int(Bal.v("boss/pair_revives", 2.0))], Color(0.6, 1.0, 0.9), 18)
+			if BossPose.tidec(e):
+				e.still_until = g.t + 0.85   # 从水里撑起来的这一下站住
+				Sfx.play("tentacle", -2.0, 0.75)
+			else:
+				g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(0.4, 1.0, 0.9), "enemy": true})
+				g.vfx.add_alert(e.pos + Vector2(0, -50), "复苏（%d / %d）" % [e.revives, int(Bal.v("boss/pair_revives", 2.0))], Color(0.6, 1.0, 0.9), 18)
 			# 复苏回调（docs/95 §12 on_revive：斥亡体「迸发」等在这里起手）
 			var hr = boss(e.type)
 			if hr != null:
@@ -88,7 +95,7 @@ func boss_step(e: Dictionary, dt: float, dir: Vector2, dist: float) -> void:
 		var mcoma: bool = mate.get("coma", false)
 		var pair_p2: bool = int(e.get("gates_passed", 0)) >= 1 or int(mate.get("gates_passed", 0)) >= 1
 		var linker: bool = mcoma or D.ENEMIES.get(e.type, {}).get("pair_linker", false)   # 平时由 pair_linker（主教）放统一
-		if linker and (mcoma or pair_p2) and g.t >= float(e.get("link_visual_at", 0.0)):
+		if linker and (mcoma or pair_p2) and not BossPose.tidec(e) and g.t >= float(e.get("link_visual_at", 0.0)):
 			e.link_visual_at = g.t + 0.28
 			var lc: Color = g.vfx.boss_color(e.type)
 			if not mcoma:

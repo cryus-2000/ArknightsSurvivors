@@ -11,7 +11,7 @@ const A = preload("res://scripts/art.gd")
 const D = preload("res://scripts/data.gd")
 const BossPose = preload("res://scripts/render/boss_pose.gd")
 const DT := 1.0 / 30.0
-const OWN := ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer", "knight_boss", "path"]   # 每招自己点名动作的：总开关关着也要准
+const OWN := ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer", "knight_boss", "path", "bishop", "archon", "immortal"]   # 每招自己点名动作的：总开关关着也要准
 const TYPES := {
 	"deep_sea": ["bishop+archon", "path", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"],
 	"sami": ["blade", "wanderer", "shaman", "shaman2", "vine", "vine2", "will", "lead", "cresson", "khan+lion", "lion+khan"],
@@ -111,7 +111,9 @@ func _prefetch(theme: String, on: bool) -> void:
 			continue   # 同上，boss/saint_canon
 		if tb == "e_path" and str(D.ENEMIES.path.tex) != tb:
 			continue   # 同上，boss/path_canon
-		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad") and tb != "e_izu" and tb != "e_syboy" and not str(tb).begins_with("e_udg"):
+		if tb in ["e_archon", "e_immortal"]:
+			continue   # 同上，boss/tide_canon（这两条只有出手格，没有专用帧条）
+		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad") and tb != "e_izu" and not str(tb).begins_with("e_sy") and not str(tb).begins_with("e_udg"):
 			continue   # 只查他一只：总开关关着，别的 Boss 不读
 		for v in BossPose.STRIP[tb].values():
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
@@ -121,7 +123,7 @@ func _prefetch(theme: String, on: bool) -> void:
 ## 表本身：写到的帧条都在，格号不越界
 func _static(theme: String) -> void:
 	for tb in BossPose.STRIP:
-		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad") or str(tb).begins_with("e_udg") or tb == "e_izu" or tb == "e_syboy") and theme != "deep_sea":
+		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad") or str(tb).begins_with("e_udg") or tb == "e_izu" or str(tb).begins_with("e_sy")) and theme != "deep_sea":
 			continue   # 骑士、伊莎玛拉的新帧条只登记在水月主题里
 		for k in BossPose.STRIP[tb]:
 			var v = BossPose.STRIP[tb][k]

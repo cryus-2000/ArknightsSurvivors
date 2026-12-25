@@ -2,6 +2,8 @@
 ## Boss 行为脚本（docs/55 §6 拆分，10-10）：状态仍在敌人字典 e 上，预警 / 冷却 / 迫近经基类转给 boss_ai.gd。本文件只有这只 Boss 自己的招式与阶段逻辑。
 ## 4 招：A 横扫（③ 双爪 2 段）/ B 跃击（①）/ C 蚀潮吐息（② 直线，命中后 3 秒侵蚀结算 +25%）/ D 裂潮（④ 跃击落点为心的缺口刃环，第二幕，patterns manual）
 ## 机制不占名额：假死、复苏
+## 照原作改（docs/448 §24）：身子是只粗壮的螳螂虾，横扫 = 前肢的钩爪痕；跃击 →「虾钳重击」蹲、跃、并爪砸下来；蚀潮吐息 →「蚀爪突刺」（物理，它没有吐东西的招）；
+##   裂潮 →「空泡」（虾钳砸水砸出来的泡一起炸开）
 ## 弹幕与配合连段（docs/170）：主教指挥两具的镜像弹幕与配合连段；连段进行中本体不自己选招（pair_move 由主教调）
 extends "res://scripts/enemies/bosses/boss_base.gd"
 
@@ -14,9 +16,11 @@ const TINT2 := Color(0.86, 1.14, 0.95)   # 第二幕常驻绿色亮边（docs/95
 
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	_pair_body(e, "e_archon")
 	_pair_spread(e, dt)
 	var p2: bool = _pair_p2(e)
-	if p2:
+	var cn: bool = BossPose.tidec(e)
+	if p2 and not cn:
 		_tint2(e, TINT2)
 	if ready and not MC.in_pair_combo(e):
 		if dist < 160.0 and _cd(e, "sweep", 5.0):
@@ -25,7 +29,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			_breath(e, dir)
 		elif dist >= 160.0 and dist < Bal.v("boss/archon_leap_max", 640.0) and float(e.get("cds", {}).get("leap", 0.0)) <= g.t:
 			# 第二幕跃击带裂潮：第一次先亮「裂潮」0.6 秒（§0.2）
-			if (not p2 or _first_tell(e, "rift", "裂潮")) and _cd(e, "leap", 9.0):
+			if (not p2 or cn or _first_tell(e, "rift", "裂潮")) and _cd(e, "leap", 9.0):
 				_leap(e, p2)
 	if e.has("leap"):
 		var w2: Dictionary = e.leap
@@ -46,7 +50,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 ## 图鉴 / Boss 演练：直接进入第二幕
 func setup_preview_phase2(e: Dictionary) -> void:
 	e.gates_passed = maxi(1, int(e.get("gates_passed", 0)))
-	_tint2(e, TINT2)
+	if not BossPose.tidec(e):
+		_tint2(e, TINT2)
 
 
 func demo_moves(_e: Dictionary) -> Array:
@@ -104,7 +109,7 @@ func _leap(e: Dictionary, rift: bool) -> void:
 ## e.dmg × 1.0 法术、侵蚀 0.5，命中后 3 秒内侵蚀结算 +25%（boss_ai _warn_damage → combat.drain_corrode，仍受 Boss 持续伤害上限）
 func _breath(e: Dictionary, dir: Vector2) -> void:
 	_warn(e, "line", 1.0, {"ang": dir.angle(), "len": 320.0, "wid": 30.0, "track": 0.4, "act": "breath", "kp": "archon", "kp_k": 2.0, "name": "蚀潮吐息", "col": COL, "dmg": e.dmg * 1.0,
-		"corrode": 0.5, "corrode_amp": 0.25, "corrode_amp_t": 3.0, "arts": true, "skin": "mc_line"})
+		"corrode": 0.5, "corrode_amp": 0.25, "corrode_amp_t": 3.0, "arts": not BossPose.tidec(e), "skin": "mc_line"})
 
 
 ## 同步护盾（docs/142b §3.8）：血量比搭档低出门槛时受伤 × 0.4

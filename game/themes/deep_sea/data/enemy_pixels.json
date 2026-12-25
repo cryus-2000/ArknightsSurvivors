@@ -4457,5 +4457,382 @@
    64,
    62
   ]
+ },
+ "e_syevil": {
+  "anchor": [
+   0.5238,
+   0.9508
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   84,
+   122
+  ]
+ },
+ "e_syevil_move": {
+  "anchor": [
+   0.5238,
+   0.9516
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   84,
+   124
+  ]
+ },
+ "e_syevil_cast": {
+  "anchor": [
+   0.5278,
+   0.9508
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   144,
+   122
+  ]
+ },
+ "e_syevil_stir": {
+  "anchor": [
+   0.5286,
+   0.9508
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   140,
+   122
+  ]
+ },
+ "e_syevil_droop": {
+  "anchor": [
+   0.4889,
+   0.9508
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   90,
+   122
+  ]
+ },
+ "e_syevil_wound": {
+  "anchor": [
+   0.4884,
+   0.95
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   86,
+   120
+  ]
+ },
+ "e_syevil_feign": {
+  "anchor": [
+   0.4348,
+   0.807
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   92,
+   114
+  ]
+ },
+ "e_syevil_revive": {
+  "anchor": [
+   0.4694,
+   0.8406
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   98,
+   138
+  ]
+ },
+ "e_syevil_death": {
+  "anchor": [
+   0.48,
+   0.8406
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   100,
+   138
+  ]
+ },
+ "e_symon": {
+  "anchor": [
+   0.5493,
+   0.9545
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   142,
+   132
+  ]
+ },
+ "e_symon_move": {
+  "anchor": [
+   0.5571,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   140,
+   134
+  ]
+ },
+ "e_symon_slash": {
+  "anchor": [
+   0.5361,
+   0.9615
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   194,
+   156
+  ]
+ },
+ "e_symon_slam": {
+  "anchor": [
+   0.5312,
+   0.961
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   192,
+   154
+  ]
+ },
+ "e_symon_burst": {
+  "anchor": [
+   0.4512,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   164,
+   134
+  ]
+ },
+ "e_symon_droop": {
+  "anchor": [
+   0.5132,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   152,
+   134
+  ]
+ },
+ "e_symon_wound": {
+  "anchor": [
+   0.5152,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   132,
+   134
+  ]
+ },
+ "e_symon_feign": {
+  "anchor": [
+   0.6022,
+   0.8889
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   186,
+   72
+  ]
+ },
+ "e_symon_revive": {
+  "anchor": [
+   0.6022,
+   0.9143
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   186,
+   140
+  ]
+ },
+ "e_symon_death": {
+  "anchor": [
+   0.6064,
+   0.9412
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   188,
+   136
+  ]
+ },
+ "e_symonb": {
+  "anchor": [
+   0.5493,
+   0.9545
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   142,
+   132
+  ]
+ },
+ "e_symonb_move": {
+  "anchor": [
+   0.5571,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   140,
+   134
+  ]
+ },
+ "e_symonb_slash": {
+  "anchor": [
+   0.5361,
+   0.9615
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   194,
+   156
+  ]
+ },
+ "e_symonb_slam": {
+  "anchor": [
+   0.5312,
+   0.961
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   192,
+   154
+  ]
+ },
+ "e_symonb_burst": {
+  "anchor": [
+   0.4512,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   164,
+   134
+  ]
+ },
+ "e_symonb_droop": {
+  "anchor": [
+   0.5132,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   152,
+   134
+  ]
+ },
+ "e_symonb_wound": {
+  "anchor": [
+   0.5152,
+   0.9552
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   132,
+   134
+  ]
+ },
+ "e_symonb_feign": {
+  "anchor": [
+   0.6022,
+   0.8667
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   186,
+   60
+  ]
+ },
+ "e_symonb_revive": {
+  "anchor": [
+   0.6022,
+   0.9143
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   186,
+   140
+  ]
+ },
+ "e_symonb_death": {
+  "anchor": [
+   0.6064,
+   0.9412
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   188,
+   136
+  ]
  }
 }

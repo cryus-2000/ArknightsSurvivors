@@ -389,7 +389,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or BossPose.izuc(e) or BossPose.saintc(e) or BossPose.pathc(e) or looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or BossPose.izuc(e) or BossPose.saintc(e) or BossPose.pathc(e) or BossPose.tidec(e) or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -584,7 +584,7 @@ static func draw_ground(g) -> void:
 ## 接潮组「同步」护盾（docs/142b §3.8）：血少的那具身上一圈六边形护盾（专属色、缓慢旋转），读法「这具现在打不动，去打另一具」
 static func _shields(g) -> void:
 	for e in g.bosses:
-		if e.dead or not e.get("pair_shield", false):
+		if e.dead or not e.get("pair_shield", false) or BossPose.tidec(e):   # 照原作改以后：身上缠一圈水，连着的那股水往它那边灌（tide_canon）
 			continue
 		var c: Color = g.vfx.boss_color(e.type)
 		var r: float = float(e.r) * 1.7 + 6.0

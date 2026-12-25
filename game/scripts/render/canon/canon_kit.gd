@@ -73,6 +73,8 @@ func emit(dst: Rect2, src: Rect2, mod: Color, fwd: bool) -> void:
 		fore.append([dst, src, mod])
 	else:
 		g.wcv.draw_texture_rect_region(tx, dst, src, mod)
+		if _rec != null:
+			_rec.append([1, dst, src, mod])
 
 
 ## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）；cut = 从下面截掉几纹素（从地里冒出来的）
@@ -143,6 +145,8 @@ func strip(p: PackedVector2Array, us: PackedFloat32Array, cell: String, kind: in
 	if not _bat.is_empty():
 		_bat_add(pts, uvs, cols, idx)
 		return
+	if _rec != null:
+		_rec.append([2, idx, pts, cols, uvs])
 	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
@@ -161,6 +165,8 @@ func bat_shut() -> Array:
 
 func bat_draw(b: Array) -> void:
 	if not (b[3] as PackedInt32Array).is_empty():
+		if _rec != null:
+			_rec.append([2, b[3], b[0], b[2], b[1]])
 		RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), b[3], b[0], b[2], b[1], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
@@ -200,6 +206,8 @@ func held(w, key, beat: int, fn: Callable) -> void:
 		bat_open()
 		fn.call()
 		var b: Array = bat_shut()
+		if _held.size() > 40:
+			_held.clear()
 		_held[key] = [beat, w.tb_cut(m), w.tb_cut_cols(m), b]
 		if not (b[3] as PackedInt32Array).is_empty():
 			w.tb_flush()
@@ -349,10 +357,45 @@ func stars_draw(w, now: float, dk: Array) -> void:
 	w.tb_flush()
 
 
+## 一整层（三角形、贴图、贴图带子都算）每秒只重算 30 次，中间的帧把上一次交出去的原样再交一遍。
+## half = 错开半拍（地面层和单位层轮着算，不挤在同一帧）；live = 这会儿有东西冲得很快，得帧帧重算
+var _tape := {}
+var _rec = null
+func taped(w, key: String, half: bool, live: bool, now: float, fn: Callable) -> void:
+	var tk: int = int(now * 30.0 + (0.5 if half else 0.0))
+	var had = _tape.get(key)
+	w.tb_flush()
+	if not live and had != null and had[0] == tk:
+		var ci: RID = g.wcv.get_canvas_item()
+		for q in had[1]:
+			match q[0]:
+				0: RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), q[1], q[2])
+				1: g.wcv.draw_texture_rect_region(tx, q[1], q[2], q[3])
+				2: RenderingServer.canvas_item_add_triangle_array(ci, q[1], q[2], q[3], q[4], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+		fore.append_array(had[2])
+		return
+	if live:   # 帧帧重算的时候不录，里头各层自己那份 30 次的存着用
+		_tape.erase(key)
+		fn.call()
+		w.tb_flush()
+		return
+	var n0: int = fore.size()
+	_rec = []
+	w._tbb.tape = _rec
+	fn.call()
+	w.tb_flush()
+	w._tbb.tape = null
+	_tape[key] = [tk, _rec, fore.slice(n0)]
+	_rec = null
+
+
 ## 每秒只重算 30 次的一层：中间的帧把上一次的三角形原样再交一遍（像素特效本来就是一格一格跳的，看不出差别）。
 ## fn(w, now) 里只许往 w 的三角形批里画、不许 flush；n = 这一层现在有几件，变了就马上重算
 var _tk := {}
 func calm(w, key, n: int, now: float, fn: Callable) -> void:
+	if _rec != null:   # 整层在录：这一帧反正要重算，不用另存一份
+		fn.call(w, now)
+		return
 	var tk: int = int(now * 30.0)
 	var had = _tk.get(key)
 	if had != null and had[0] == tk and had[1] == n:
@@ -511,6 +554,10 @@ func _waves_in(w, now: float) -> void:
 			_roll(w, at, r0, 0.0, 1.0, 2.0 * float(q.half) * r0, k, h2(int(q.sd), 0), pal, al)
 			continue
 		var m: int = 7
+		var qp: Vector2 = q.p
+		var aa: float = float(q.a) - float(q.half)
+		var ah: float = 2.0 * float(q.half)
+		var few: int = 2 if q.get("thin", false) else 4   # 一次炸开好几处的（潮汐柱）：浪身疏一半
 		for s in m:   # 一截一截的浪头：长短、快慢、碎得早晚都不一样
 			var h: int = h2(int(q.sd), s)
 			var cut: float = (k * float(h % 26) / 100.0 + 0.5 * k * k) * 0.5
@@ -520,24 +567,24 @@ func _waves_in(w, now: float) -> void:
 			var n: int = maxi(3, int(float(q.half) * 14.0 * (f1 - f0)))
 			var arc := PackedVector2Array()
 			for z in n + 1:
-				var f: float = lerpf(f0, f1, float(z) / float(n))
-				arc.append(at.call(r, f))
-			for z in n * 4:   # 浪身：一块块翻起来的料，越靠后越稀越小（原来是一片平涂的半透明）
+				arc.append(gp(qp, r, aa + ah * lerpf(f0, f1, float(z) / float(n))))
+			for z in n * few:   # 浪身：一块块翻起来的料，越靠后越稀越小（原来是一片平涂的半透明）
 				var hz: int = h2(h + 91, z)
 				var bk: float = pow(float(hz % 100) / 100.0, 1.5)
 				var s1: float = PX * roundf(lerpf(4.0, 2.0, bk) * (1.0 - 0.4 * k) + float(hz / 100 % 2))
-				var c: Vector2 = snap(at.call(r * (0.98 - 0.3 * bk), lerpf(f0, f1, float(hz / 200 % 100) / 100.0)))
+				var c: Vector2 = snap(gp(qp, r * (0.98 - 0.3 * bk), aa + ah * lerpf(f0, f1, float(hz / 200 % 100) / 100.0)))
 				var bc: Color = [pal[2], pal[3], pal[3], pal[4]][hz / 20000 % 4]
 				w.tb_quad(c, c + Vector2(s1 + PX, 0), c + Vector2(s1 + PX, s1), c + Vector2(0, s1), Color(bc, al))
 			for z in n * 2:   # 浪头上溅起的土尖
 				var hz: int = h2(h + int(now * 30.0), z)
-				var c: Vector2 = at.call(r, lerpf(f0, f1, (float(z) + 0.5) / float(n * 2)))
-				var o: Vector2 = (c - (q.p as Vector2)).normalized()
+				if not boomy and hz % 5 >= 2:
+					continue
+				var c: Vector2 = gp(qp, r, aa + ah * lerpf(f0, f1, (float(z) + 0.5) / float(n * 2)))
+				var o: Vector2 = (c - qp).normalized()
 				if not boomy:
-					if hz % 5 < 2:
-						var s2: float = PX * float(1 + hz / 5 % 2)
-						var c2: Vector2 = snap(c + o * (4.0 + float(hz / 10 % 24)) * al + Vector2(0, -float(hz / 240 % 10)))
-						w.tb_quad(c2, c2 + Vector2(s2, 0), c2 + Vector2(s2, s2), c2 + Vector2(0, s2), Color(hi, al))
+					var s2: float = PX * float(1 + hz / 5 % 2)
+					var c2: Vector2 = snap(c + o * (4.0 + float(hz / 10 % 24)) * al + Vector2(0, -float(hz / 240 % 10)))
+					w.tb_quad(c2, c2 + Vector2(s2, 0), c2 + Vector2(s2, s2), c2 + Vector2(0, s2), Color(hi, al))
 					continue
 				var wd: Vector2 = o.orthogonal() * (4.0 + float(hz % 4))
 				w.tb_quad(c + wd, c + o * (8.0 + float(hz % 18)) * al, c - wd, c - o * 4.0, Color(hi, al))

@@ -1449,6 +1449,12 @@ func test_lore1() -> void:
 		var down: int = _strip_h("e_%s_death" % bn, 7)
 		ok(down < up and absi(_strip_h("e_%s_feign" % bn, 0) - down) <= 4 and absi(_strip_h("e_%s_feign" % bn, 5) - down) <= 4, "%s 假死整条躺着（站 %d、躺 %d）" % [bn, up, down])
 		ok(absi(_strip_h("e_%s_revive" % bn, 0) - down) <= 4 and absi(_strip_h("e_%s_revive" % bn, 5) - up) <= 4, "%s 复苏从躺到站" % bn)
+	for bn in [["bishop", "e_syevil"], ["archon", "e_symon"], ["immortal", "e_symonb"]]:   # 照原作改的那套（docs/448 §24）
+		var up: int = _strip_h(bn[1] + "_death", 0, bn[0])
+		var down: int = _strip_h(bn[1] + "_death", 9, bn[0])
+		ok(down < up and absi(_strip_h(bn[1] + "_feign", 0, bn[0]) - down) <= 6 and absi(_strip_h(bn[1] + "_feign", 7, bn[0]) - down) <= 6, "%s 假死接着倒下那格（站 %d、躺 %d）" % [bn[1], up, down])
+		ok(absi(_strip_h(bn[1] + "_revive", 0, bn[0]) - down) <= 6 and absi(_strip_h(bn[1] + "_revive", 7, bn[0]) - up) <= 6, "%s 复苏从躺到站" % bn[1])
+	ok(ar.get("tex_feign", false) or not bai.BossPose.tidec(ar), "假死躺着的帧条读到了")
 	ar.revives = 2
 	ar.invuln = false
 	k2 = 0
@@ -1461,8 +1467,8 @@ func test_lore1() -> void:
 
 
 ## 帧条第 f 帧里不透明部分有多高（贴图像素）
-func _strip_h(n: String, f: int) -> int:
-	var im := Image.load_from_file(ProjectSettings.globalize_path("res://art/enemies/%s/%s@2x.png" % [n.get_slice("_", 1), n]))
+func _strip_h(n: String, f: int, dir := "") -> int:
+	var im := Image.load_from_file(ProjectSettings.globalize_path("res://art/enemies/%s/%s@2x.png" % [dir if dir != "" else n.get_slice("_", 1), n]))
 	var fw: int = im.get_width() / int(A.enemy_redraw(n).frames)
 	return im.get_region(Rect2i(f * fw, 0, fw, im.get_height())).get_used_rect().size.y
 

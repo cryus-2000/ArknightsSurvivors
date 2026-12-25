@@ -224,6 +224,9 @@ func resolve(w: Dictionary) -> void:
 	if BossPose.saintc(e):   # 枪口的火和烟在 saint_canon.gd
 		Sfx.play("boom", -6.0, 1.2 + 0.06 * float(w.wave), 0.03)
 		return
+	if BossPose.tidec(e):   # 泡炸开、水甩出去在 tide_canon.gd
+		Sfx.play("mire_splat", -3.0, 0.9, 0.03)
+		return
 	if move.has("fx"):
 		# 出招特效帧条（散射炮口火舌 fx_saint_scatter、清膛 / 环射出环 fx_saint_clear_ring、订正出环 fx_path_correct_ring）：缺图只走 boss_pattern 的程序画面
 		var col: Color = Color(move.fx_col[0], move.fx_col[1], move.fx_col[2]) if move.has("fx_col") else Color.WHITE

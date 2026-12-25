@@ -479,7 +479,7 @@ func update(dt: float) -> void:
 			spd *= g.enemy_speed_mult
 			if not e.get("kb_self", false):
 				v *= g.enemy_kb_mult
-		if e.get("channel", 0.0) > 0.0 or e.get("coma", false) or e.get("wind", 0.0) > 0.0 or e.get("dormant", false) or e.get("wake_t", 0.0) > 0.0 or e.get("depart_t", 0.0) > 0.0 or float(e.get("still_until", 0.0)) > g.t:   # still_until：Boss 脚本要它站住（踉跄、倒地）
+		if e.get("channel", 0.0) > 0.0 or e.get("coma", false) or e.get("wind", 0.0) > 0.0 or e.get("dormant", false) or e.get("wake_t", 0.0) > 0.0 or e.get("depart_t", 0.0) > 0.0 or float(e.get("still_until", 0.0)) > g.t or e.boss and float(e.get("plant_until", 0.0)) > g.t:   # still_until：Boss 脚本要它站住（踉跄、倒地）；plant_until：站着施法，碰到照样掉血
 			spd = 0.0
 		if e.get("haste", 0.0) > 0.0:
 			spd *= 1.4

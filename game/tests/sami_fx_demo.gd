@@ -330,15 +330,21 @@ const AI_GROUPS := {
 	"ishar": [["ishar"], "伊莎玛拉"],
 	"paranoia": [["paranoia"], "偏执泡影"],
 	"path": [["path"], "塑路者"],
-	"pair": [["bishop", "archon"], "接潮主教与执政官"],
+	"pair": [["bishop", "archon"], "接潮主教与蔑死体"],
+	"pair2": [["bishop", "immortal"], "接潮主教与斥亡体"],
+	"pair3": [["archon", "immortal"], "蔑死体与斥亡体"],
 	"iberia": [["iberia"], "圣徒伊比利亚"],
 	"carmen": [["carmen"], "圣徒卡门"],
 }
-const SEA_KEYS := ["knight", "izumik", "ishar", "paranoia", "path", "pair", "iberia", "carmen"]
+const SEA_KEYS := ["knight", "izumik", "ishar", "paranoia", "path", "pair", "pair2", "pair3", "iberia", "carmen"]
 ## 水月的最终 Boss（12-25 docs/448 §17，配 --theme=deep_sea）：[招, 第几幕（3 = 重生）, 演多久]。没有招表，按名字 force_move
 const SEA := {
 	"path": [["登场", 0, 2.4], ["生路", 0, 6.0], ["探路分形", 0, 4.6], ["探到生路", 0, 4.0], ["冲撞", 0, 2.2], ["震地", 0, 4.0], ["召分形", 0, 4.4], ["错误路线", 0, 4.6], ["踩断", 0, 6.4],
 		["过幕", 1, 2.8], ["生路", 1, 4.0], ["走回来", 1, 3.4], ["订正", 1, 3.0], ["踩断", 1, 5.0], ["冲撞", 1, 3.6], ["改道", 1, 4.4], ["震地", 1, 4.6], ["回流", 1, 5.4], ["定向演化", 1, 5.0]],
+	"bishop": [["登场", 0, 2.6], ["祝福", 0, 3.0], ["召潮", 0, 3.4], ["镜潮", 0, 3.4], ["交错潮环", 0, 4.0], ["潮汐柱", 0, 3.0], ["统一", 0, 3.4], ["单放", 0, 2.4],
+		["过幕", 1, 2.8], ["换位", 1, 3.2], ["换位潮墙", 1, 4.4], ["双螺潮", 1, 4.6], ["接潮扇浪", 1, 3.4], ["潮汐柱", 1, 3.0], ["假死", 1, 10.6], ["搭档假死", 1, 10.6]],
+	"archon": [["横扫", 0, 3.0], ["跃击", 0, 2.6], ["蚀潮吐息", 0, 2.4], ["裂潮", 1, 3.6]],
+	"immortal": [["连斩", 0, 4.4], ["斥亡旋刃", 0, 3.6], ["迸发", 0, 2.4], ["连斩", 1, 5.0], ["掠海飞刃", 1, 3.6]],
 	"knight_boss": [["冲锋", 0, 1.8], ["再冲锋", 2, 1.8], ["冰线", 0, 1.6], ["寒冷追击", 0, 1.8], ["长枪连刺", 0, 2.6], ["踏冰裂阵", 0, 3.4], ["断潮劈击", 0, 2.8], ["侧踏挑枪", 0, 2.2],
 		["插枪布柱", 0, 3.0], ["掷枪布柱", 0, 3.2], ["撞柱", 0, 4.0], ["掷枪", 1, 3.0], ["脱身跳", 1, 2.6], ["寒潮回卷", 2, 8.0], ["雪幕劈", 2, 2.8], ["冻结重击", 2, 1.6], ["过幕", 1, 1.6],
 		["登场", 0, 2.0], ["重生", 3, 4.0], ["长驱冲锋", 3, 6.5], ["长枪回旋", 3, 5.0], ["绕场巡猎", 3, 9.0], ["冰枪封径", 3, 4.6], ["冻潮夹击", 3, 2.8], ["三连冲", 3, 6.0]],
@@ -637,6 +643,66 @@ func _path_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l
 	return t
 
 
+## 接潮三只（docs/448 §24）：只看点名的招——两具的节拍、连段、连线都停着
+func _pair_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l: float) -> float:
+	var m = e.get("partner")
+	if float(e.get("break_t", 0.0)) > 0.0 or e.get("coma", false) or m != null and m.get("coma", false):
+		return -1.0
+	var was: int = int(e.get("gates_passed", 0))
+	for o in [e, m]:
+		if o == null:
+			continue
+		o["gates_passed"] = act
+		o["pat_act"] = act
+		o["pat_beat"] = INF
+		o["link_next_at"] = g.t + 99.0
+		o["swap_next"] = INF
+		o.invuln = false
+		o["cds"] = {}
+		for k in ["pair_combo", "pillar", "solo_fan", "solo_ring", "bless", "summon", "sweep", "breath", "leap", "combo", "burst", "fan"]:
+			o.cds[k] = INF
+	if was != act and nm != "过幕":
+		for o in [e, m]:
+			if o != null:
+				o["cr_act"] = act
+	match nm:
+		"登场":
+			for o in [e, m]:
+				if o != null:
+					o.erase("cr_in")
+					o.age = 0.0
+		"祝福":
+			m.hp = float(m.maxhp) * 0.5
+			e.cds.erase("bless")
+		"召潮":
+			m.hp = float(m.maxhp)
+			e.cds.erase("summon")
+		"单放":
+			e["solo_at"] = g.t + 0.3
+			sc.pose(e, 0.3)
+		"镜潮", "交错潮环", "换位潮墙", "双螺潮":
+			e["pat_beat"] = g.t + 0.5
+			e["beat_n"] = 0 if nm in ["镜潮", "换位潮墙"] else 1
+			e.erase("told_beat")
+			g.get_tree().create_timer(0.9).timeout.connect(func(): e["pat_beat"] = INF)
+		"换位":
+			e["swap_next"] = 0.0
+		"过幕":
+			for o in [e, m]:
+				if o != null:
+					o["cr_act"] = act - 1
+			g.combat.start_break(e, 1.2)
+		"假死", "搭档假死":
+			var o: Dictionary = e if nm == "假死" else m
+			o["revives"] = 0
+			o.hp = 0.0
+			g.bai.boss(o.type).on_lethal(o)
+		_:
+			if not sc.force_move(e, nm, d, l):
+				return -1.0
+	return t
+
+
 func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	var nm: String = str(q[0])
 	var act: int = int(q[1])
@@ -648,6 +714,8 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 		return _saint_cast(sc, e, nm, act, float(q[2]), d, l)
 	if e.type == "path":
 		return _path_cast(sc, e, nm, act, float(q[2]), d, l)
+	if e.type in ["bishop", "archon", "immortal"]:
+		return _pair_cast(sc, e, nm, act, float(q[2]), d, l)
 	e.erase("seal_t")
 	if act < 3:
 		e["gates_passed"] = act
@@ -757,6 +825,9 @@ func _ai_spawn(types: Array) -> Array:
 		e.busy_t = g.t + 2.0
 		g.enemies_sys.admit(e)   # 12-22 docs/448 A3：走正式登记（by_id），双王 mate_of 才找得到对方（原来直接 append，两王 t≈103 起都进决胜）
 		bs.append(e)
+	if bs.size() == 2 and D.ENEMIES.get(str(types[0]), {}).get("pair", false):
+		bs[0]["partner"] = bs[1]
+		bs[1]["partner"] = bs[0]
 	return bs
 
 
@@ -1169,7 +1240,7 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 								_free_fall = {"who": b.type, "t": g.t + 4.0}
 					elif gp > 0:
 						g.bai.boss(b.type).on_gate(b)
-					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik" or ai >= 1 and key in ["carmen", "iberia", "path"]) and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik" or ai >= 1 and key in ["carmen", "iberia", "path", "pair", "pair2", "pair3"]) and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
 						_free_fall = {"who": b.type, "t": g.t + (14.0 if key in ["carmen", "iberia"] else 4.0)}
 				else:
 					b["gates_passed"] = ai
@@ -1435,7 +1506,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 							g.bai.boss("cresson").on_lethal(b)
 							continue
 						g.combat.last_hold_end(b)   # 照正式局倒下（on_lethal → kill），剩下那位由 twin._on_fall 接手
-						if bs.size() > 1:
+						if bs.size() > 1 and not b.get("coma", false):   # 接潮组只是假死，还在场上
 							bs.erase(b)
 				_free_fall = {}
 			if exe and "--kbreak" in OS.get_cmdline_user_args() and g.t > t_end - free_s + 3.0:   # 录封冻国度：最近的一块接一块封住、崩碎，三块之后它踉跄

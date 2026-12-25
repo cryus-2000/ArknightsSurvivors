@@ -868,6 +868,9 @@ var _font_t := 0.0
 const MID_BOSS_EXTRA_STRIPS := {
 	"e_path": ["e_path_slam"],
 	"e_syboy": [],
+	"e_syevil": ["e_syevil_feign"],
+	"e_symon": ["e_symon_feign"],
+	"e_symonb": ["e_symonb_feign"],
 	"e_udga": [],
 	"e_udgb": [],
 }
@@ -1067,7 +1070,7 @@ func load_op_fx(cid: String) -> void:
 ## （ensure_white 只看本体有没有白剪影）
 const PF_BUDGET := 3000
 ## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
-const PF_RES := {"e_syboy": "res://themes/deep_sea/fx/path/canon.png", "e_udga": "res://themes/deep_sea/fx/saint/canon.png", "e_udgb": "res://themes/deep_sea/fx/saint/canon.png", "e_izu": "res://themes/deep_sea/fx/izumik/canon.png", "e_paranoia": "res://themes/deep_sea/fx/paranoia/canon.png", "e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_skad": "res://themes/deep_sea/fx/ishar/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
+const PF_RES := {"e_syevil": "res://themes/deep_sea/fx/tide/canon.png", "e_symon": "res://themes/deep_sea/fx/tide/canon.png", "e_symonb": "res://themes/deep_sea/fx/tide/canon.png", "e_syboy": "res://themes/deep_sea/fx/path/canon.png", "e_udga": "res://themes/deep_sea/fx/saint/canon.png", "e_udgb": "res://themes/deep_sea/fx/saint/canon.png", "e_izu": "res://themes/deep_sea/fx/izumik/canon.png", "e_paranoia": "res://themes/deep_sea/fx/paranoia/canon.png", "e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_skad": "res://themes/deep_sea/fx/ishar/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
 	"e_sami_lead": "res://themes/sami/fx/lead/canon.png",
 	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png",
 	"e_sami_shaman": "res://themes/sami/fx/shaman/canon.png", "e_sami_shaman2": "res://themes/sami/fx/shaman/canon.png"}

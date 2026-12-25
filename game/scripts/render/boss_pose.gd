@@ -25,6 +25,10 @@ const STRIP := {
 	"e_udgb": {"": "fire", "bite": "slash", "smash": "lunge", "lob": "lob", "saint_volley": "command"},
 	# 照原作改（docs/448 §23）：charge 低头往前拱、slam 前肢举高拍地、roar 仰头张开（弹从头上、背上分出去）；铺路、吐种子由 path.gd 点名
 	"e_syboy": {"": "roar", "dash": "charge", "slam": "slam", "spin_ring": "slam"},
+	# 照原作改（docs/448 §24）：主教 cast 举杖挥下、stir 杖往下搅；螳螂虾 slash 前肢扫 / 弹、slam 举爪蹦起来砸、burst 蜷着猛地张开
+	"e_syevil": {"": "cast", "pattern_ring": "stir"},
+	"e_symon": {"": "slash", "leap": "slam", "erupt": "burst", "pattern_ring": "slam"},
+	"e_symonb": {"": "slash", "leap": "slam", "erupt": "burst", "pattern_ring": "burst"},
 	"e_paranoia": {"": "gaze"},
 	"e_paranoia_phase2": {"": "howl"},
 	"e_ishar_t": {"song_ring": "sing"},
@@ -250,8 +254,48 @@ static func path_hold(e: Dictionary, t: float) -> Dictionary:
 	return {}
 
 
+## 接潮三只照原作改（docs/448 §24，旋钮 boss/tide_canon；关了各自脚本换回旧身体）：e_syevil 主教、e_symon 蔑死体、e_symonb 斥亡体
+static func tidec(e) -> bool:
+	return e is Dictionary and (str(e.get("tex", "")).begins_with("e_syevil") or str(e.get("tex", "")).begins_with("e_symon"))
+
+
+## 接潮三只：连段打完、挨晕 = 垂着喘；过卡点 = 杖举着 / 爪子张着。招式照打，这里只管没在出招的时候
+static func tide_hold(e: Dictionary, t: float) -> Dictionary:
+	if not tidec(e) or e.get("dead", false) or e.get("coma", false):
+		return {}
+	var tb: String = str(e.tex)
+	var daze: float = maxf(float(e.get("break_t", 0.0)), float(e.get("stun", 0.0)))
+	if daze > 0.0:
+		if not e.has("pb0"):
+			e["pb0"] = t
+		var u: float = t - float(e.pb0)
+		var f: int = mini(2, int(u / 0.1))
+		if f == 2:
+			f = 2 + [0, 1, 2, 3, 2, 1][int((u - 0.2) * 3.2) % 6]
+		if daze < 0.24:
+			f = maxi(f if f < 2 else 6, 6 if daze > 0.12 else 7)
+		return {"name": tb + "_droop", "frames": 8, "frame": clampi(f, 0, 7)}
+	e.erase("pb0")
+	var strip: String = tb + ("_cast" if tb == "e_syevil" else "_burst")
+	var n: int = 11 if tb == "e_syevil" else 9
+	if e.get("gate_hold", false):
+		if not e.has("sl0"):
+			e["sl0"] = t
+		var u: float = t - float(e.sl0)
+		return {"name": strip, "frames": n, "frame": int(u / 0.09) if u < 0.27 else 3 + int(t * 5.0) % 2}
+	if e.has("sl0"):
+		if not e.has("sl1"):
+			e["sl1"] = t
+		var u: float = t - float(e.sl1)
+		if u < 0.27:
+			return {"name": strip, "frames": n, "frame": n - 3 + int(u / 0.09)}
+		e.erase("sl0")
+		e.erase("sl1")
+	return {}
+
+
 static func on_e(e: Dictionary) -> bool:
-	return on() or saintc(e) or pathc(e) or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or izuc(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or saintc(e) or pathc(e) or tidec(e) or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or izuc(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

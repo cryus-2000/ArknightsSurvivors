@@ -574,11 +574,16 @@ func band(a: PackedVector2Array, b: PackedVector2Array, col: Color) -> void:
 	_fill(m * 6, col)
 
 
+var tape = null   # 非空 = 正在录：交出去的每一批都记一份（render/canon/canon_kit.gd taped，中间的帧原样再交一遍）
+
+
 func flush(ci: CanvasItem) -> void:
 	if pts.is_empty():
 		return
 	n_sub += 1   # --prof 提交计数（docs/444）
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), pts, cols)
+	if tape != null:
+		tape.append([0, pts, cols])
 	pts = PackedVector2Array()
 	cols = PackedColorArray()
 

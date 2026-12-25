@@ -77,6 +77,7 @@ func on_damaged(_e: Dictionary, _dmg: float, _eff: float) -> void:
 ## combat.damage 血量归零时：返回 true = 这次不死（结茧 / 重生 / 假死），combat 不再走击杀。覆写的 Boss 自己的情况不成立时调 super。
 ## 基类 = 接潮假死（D.ENEMIES pair：主教 / 执政官 / 不朽者）：每具最多复苏 boss/pair_revives（2）次，之后直接倒下（docs/38 §8.4）
 func on_lethal(e: Dictionary) -> bool:
+	var race: float = pair_race(e)
 	if D.ENEMIES.get(e.type, {}).get("pair", false) and e.get("partner") != null and not e.partner.dead and int(e.get("revives", 0)) < int(Bal.v("boss/pair_revives", 2.0)):
 		e.hp = 1.0
 		e.coma = true
@@ -85,8 +86,12 @@ func on_lethal(e: Dictionary) -> bool:
 		e.coma_t = 0.0
 		e.vis_act = "death"   # 先播一遍倒下（*_death），播完躺着循环 *_feign（纯画面，world._vis_anim）
 		e.vis_t0 = g.t
-		e.count_end = g.t + Bal.v("boss/pair_race", 8.0)   # 倒计时环（界面与美术读 count_end / count_max）
-		e.count_max = Bal.v("boss/pair_race", 8.0)
+		e.count_end = g.t + race   # 倒计时环（界面与美术读 count_end / count_max）
+		e.count_max = race
+		if BossPose.tidec(e):
+			e["tex_feign"] = g.world._lazy_tex(str(e.tex) + "_feign") != null
+			Sfx.play("tentacle", -5.0, 0.55)   # 身子拍进水里；还要多久起来看它身边的水漫到哪了（tide_canon._race）
+			return true
 		g.vfx.add_alert(e.pos + Vector2(0, -50), "假死 · %d 秒内击倒另一体" % int(e.count_max), Color(0.6, 1.0, 0.9), 16)
 		return true
 	return false
@@ -172,11 +177,55 @@ func _tide_armor(e: Dictionary) -> float:
 ## 接潮组一幕两具保持 ≥ pair_sep（360，比大多数干员射程远）的距离：近了每秒互相推开 60 像素（站位分得开，才分得出打谁）
 func _pair_spread(e: Dictionary, dt: float) -> void:
 	var m = e.get("partner")
-	if m == null or m.dead or m.get("coma", false) or e.get("coma", false) or _pair_p2(e):
+	if m == null or m.dead or m.get("coma", false) or e.get("coma", false):
 		return
 	var d: float = e.pos.distance_to(m.pos)
+	if _pair_p2(e):   # 二幕不用离那么开，但也别站成一坨：招看不清是谁的（docs/448 §24）
+		if not BossPose.tidec(e) or d >= Bal.v("boss/pair_sep2", 180.0) or float(e.get("plant_until", 0.0)) > g.t or float(e.get("dash_t", 0.0)) > 0.0 or float(e.get("air", 0.0)) > 0.0:
+			return
+		var u: Vector2 = (e.pos - m.pos).normalized() if d > 1.0 else Vector2.RIGHT.rotated(float(int(e.id) % 7))
+		e.pos = g.combat.arena_clamp(e.pos + u * 80.0 * dt, 80.0)
+		return
 	if d < Bal.v("boss/pair_sep", 360.0) and d > 1.0:
 		e.pos = g.combat.arena_clamp(e.pos + (e.pos - m.pos).normalized() * 60.0 * dt, 80.0)
+
+
+## 假死多久爬起来：斥亡体更快（原作：斥亡体复苏所需的时间更短；docs/448 §24）
+func pair_race(e: Dictionary) -> float:
+	var t: float = Bal.v("boss/pair_race", 8.0)
+	return minf(t, Bal.v("boss/pair_race_immortal", 6.0)) if BossPose.tidec(e) and e.type == "immortal" else t
+
+
+## 接潮三只照原作改以后（docs/448 §24，旋钮 boss/tide_canon）：身体、招式画面交给 themes/deep_sea/mech/tide_canon.gd，脚本里不弹字、不放旧特效
+func _pair_body(e: Dictionary, old_tex: String) -> void:
+	if not e.has("sc_body"):
+		e["sc_body"] = true
+		if Bal.v("boss/tide_canon", 1.0) <= 0.0:
+			e.tex = old_tex
+			g._load_enemy_tex(e.tex)
+			e["tex_death"] = g.tex.get(old_tex + "_death") != null
+			e["tex_feign"] = g.tex.get(old_tex + "_feign") != null
+			e["tex_move"] = g.tex.get(old_tex + "_move") != null
+		elif BossPose.tidec(e):
+			e["tex_feign"] = g.world._lazy_tex(str(e.tex) + "_feign") != null   # 假死躺着的那条不在通用后缀里
+			e["pose_warm"] = BossPose.strips(str(e.tex))   # 动作帧条先一张张读好，不在出招那一帧卡
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+	if BossPose.tidec(e) and float(e.get("break_t", 0.0)) > 0.0:   # 垂着的时候站住（原来照样追着人走）
+		e.still_until = g.t + float(e.break_t)
+
+
+## 给画面留个话（tide_canon._watch 取走）
+func _tide_ev(e: Dictionary, k: String, x := {}) -> void:
+	if not BossPose.tidec(e):
+		return
+	var q: Array = e.get("tide_ev", [])
+	if q.size() > 40:
+		q.clear()   # 无头跑的时候没人取
+	var o := {"k": k}
+	o.merge(x)
+	q.append(o)
+	e["tide_ev"] = q
 
 
 ## 接潮组的「第二幕」（docs/95 §8–§10「合计 50% 卡点后」）：两具各有自己的 50% 卡点，任一具过了就算整组进第二幕

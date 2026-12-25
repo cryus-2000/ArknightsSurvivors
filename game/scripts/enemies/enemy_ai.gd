@@ -613,9 +613,18 @@ func shoot(e: Dictionary, dir: Vector2) -> void:
 			# 打空后先近战追击一段再装填（docs/38 §8.2）：不然她一直保持射程，低射程编队打不到（9/29 实测伊比利亚 >120 秒）
 			e.reload_t = maxf(e.get("reload_t", 0.0), float(Bal.v("boss/saint_melee", 8.0)))
 			g.vfx.add_alert(e.pos + Vector2(0, -40), "弹药耗尽", Color(1.0, 0.8, 0.5), 14)
+	var org: Vector2 = e.pos
+	if BossPose.tidec(e) and e.type == "bishop":   # 接潮主教：从挥下来的杖头上飞出去（e_syevil_cast 出手那一格的杖尖，docs/448 §24）
+		org += Vector2(47.0 if dir.x >= 0.0 else -47.0, -23.0)
+		if org.distance_to(g.ppos) > 60.0:
+			dir = (g.ppos + Vector2(0, -14) - org).normalized()
+		var q: Array = e.get("tide_ev", [])
+		if q.size() < 40:
+			q.append({"k": "shot", "p": org})
+		e["tide_ev"] = q
 	for k in n:
 		var dk := dir.rotated((k - (n - 1) / 2.0) * 0.22)
-		g.ebullets.append({"pos": e.pos, "vel": dk * spd, "dmg": e.dmg * (0.7 if e.boss else 0.45) * (2.0 if e.has("ammo") else 1.0),
+		g.ebullets.append({"pos": org, "vel": dk * spd, "dmg": e.dmg * (0.7 if e.boss else 0.45) * (2.0 if e.has("ammo") else 1.0),
 			"slow": e.type == "paranoia", "r": 7.0 if e.boss else 5.0, "life": 2.0 if not home else 3.5,
 			"corrode": e.corrode, "frost": e.get("frost", 0.0), "nerve": float(d.get("shot_nerve", 0.0)), "true": e.type == "ishar" and e.phase == 2, "kind": kind, "home": home, "atk": d.get("atk", "法术"),
 			"mire": (e.type == "paranoia" and e.phase == 2) or d.get("shot_mire", false), "mire_r": float(d.get("shot_mire_r", 52.0)), "mire_life": float(d.get("shot_mire_life", 10.0)), "boss": e.boss, "hit_cap": e.get("hit_cap", 0.0), "src_type": e.type,

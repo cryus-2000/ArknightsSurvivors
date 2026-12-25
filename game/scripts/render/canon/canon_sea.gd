@@ -215,11 +215,15 @@ func _ring_w(w, p: Vector2, r: float, k: float, sd: int) -> void:
 
 
 ## 水打着旋往中间收：每一缕长短、快慢、粗细都不同
-func _draw_in(w, c: Vector2, r: float, k: float, sd: int, hi := Color.TRANSPARENT, lo := Color.TRANSPARENT) -> void:
+func _draw_in(w, c: Vector2, r: float, k: float, sd: int, hi := Color.TRANSPARENT, lo := Color.TRANSPARENT, n := 9) -> void:
 	if hi.a <= 0.0:
 		hi = sea[1]
 		lo = sea[4]
-	for i in 9:
+	calm(w, sd + 1000003, hash(Vector3(c.x, c.y, r)), g.t, _draw_in_go.bind(c, r, k, sd, hi, lo, n))
+
+
+func _draw_in_go(w, _now: float, c: Vector2, r: float, k: float, sd: int, hi: Color, lo: Color, n: int) -> void:
+	for i in n:
 		var h: int = h2(sd, i)
 		var f: float = fmod(k * (1.5 + float(h % 50) / 60.0) + float(h / 50 % 97) / 97.0, 1.0)
 		var a0: float = TAU * float(i) * 0.382 + float(h % 30) / 40.0
@@ -289,6 +293,10 @@ func _gate(w, c: Vector2, r: float, ga: float, gh: float, k: float) -> void:
 
 ## 扇形的一口：边连着不断
 func _fan(w, t: Dictionary, k: float, sd: int) -> void:
+	calm(w, sd, hash([t.pos, t.ang]), g.t, _fan_go.bind(t, k, sd))
+
+
+func _fan_go(w, _now: float, t: Dictionary, k: float, sd: int) -> void:
 	var p: Vector2 = t.pos
 	var a: float = t.ang
 	var hf: float = t.half

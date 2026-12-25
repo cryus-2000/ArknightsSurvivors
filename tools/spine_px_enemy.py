@@ -221,7 +221,7 @@ ENEMIES = {
     "udg": {"src": "sea_carmen", "name": "圣徒卡门", "tier": "boss", "scale": 0.24, "canvas": 384, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udga", "deep_sea"]},
     "udg2": {"src": "sea_iberia", "name": "圣徒伊比利亚", "tier": "boss", "scale": 0.24, "canvas": 384, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udgb", "deep_sea"]},
     # 接潮三只（12-25，docs/448 §24）
-    "syevil": {"src": "sea_bishop", "name": "接潮主教", "tier": "boss", "scale": 0.195, "canvas": 384, **SYEVIL_LOOK, "acts": {}, "out": ["bishop", "e_syevil", "deep_sea"]},
+    "syevil": {"src": "sea_bishop", "name": "接潮主教", "tier": "boss", "scale": 0.2, "canvas": 384, **SYEVIL_LOOK, "acts": {}, "out": ["bishop", "e_syevil", "deep_sea"]},
     "symon": {"src": "sea_archon", "name": "接潮蔑死体", "tier": "boss", "scale": 0.262, "canvas": 384, **SYMON_LOOK, "acts": {}, "out": ["archon", "e_symon", "deep_sea"]},
     "symonb": {"src": "sea_immortal", "name": "接潮斥亡体", "tier": "boss", "scale": 0.262, "canvas": 384, **SYMONB_LOOK, "acts": {}, "out": ["immortal", "e_symonb", "deep_sea"]},
     # 塑路者（12-25，docs/448 §23）：两足海嗣；分形 = 同一副骨骼的影子
