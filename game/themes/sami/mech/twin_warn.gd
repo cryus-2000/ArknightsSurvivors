@@ -16,7 +16,7 @@ const OUT_T := 0.2      # 落下以后多久扫完
 const OUT := {"可汗冲阵": 0.34, "天途": 0.26, "瞬身": 0.13, "鞭梢": 0.15, "鞭扫": 0.15, "战意鞭笞": 0.15, "对决": 0.17, "两军": 0.3}   # 跟着人、骑兵、鞭子走的几招：冲阵扫在马后面，瞬身和人一起到头
 const HOT := 3          # 前沿烧亮几段
 const VARS := 3         # 同一个形状备几种花样，挨着的两道不重样
-const RIM := 7.0        # 判定边的深色衬底多宽
+const RIM := 7.0        # 判定边、往里收的那道边的深色衬底多宽：比 CORE 宽 4，两侧各露一格；宽 2 的话半格半格时有时无，看着是虚线
 const CORE := 3.0       # 判定边中间那道亮的多宽：再细，两头对不上格子会断
 const BITS := 5         # 圈边震碎分几格
 const LEAD_T := 0.075   # 光柱落下前多久先有一线光牵下来：先细后炸开
@@ -86,7 +86,7 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 				m0 = i
 	var f = Fill.new()
 	f.line(Vector2.ZERO, 0.0, L, hw, 1301 + v * 97)
-	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "in5": TriBatch.strip_tris(m, 5.0), "in3": TriBatch.strip_tris(m, 3.0)}
+	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "ind": TriBatch.strip_tris(m, RIM), "inc": TriBatch.strip_tris(m, CORE)}
 
 
 ## 扇形：两条直边（从尖往外）、外弧（从 −半角 到 +半角）、实底两份——离尖多远排的一份，从一侧往另一侧排的一份（鞭子扫过去用）
@@ -371,8 +371,8 @@ func _squeeze(tb, s: Dictionary, q: Dictionary, f: float, i0: int, i1: int, c: A
 	var off: Vector2 = Vector2.from_angle(float(q.a)).orthogonal() * float(s.hw) * f
 	for d in [off, -off]:
 		var xf := Transform2D(q.a, q.p + d)
-		_put(tb, s.in5, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[2])
-		_put(tb, s.in3, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[3])
+		_put(tb, s.ind, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[2])
+		_put(tb, s.inc, 6, i0 - int(s.m0), i1 - int(s.m0), xf, c[3])
 
 
 func _cone(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
@@ -395,8 +395,8 @@ func _cone(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 	if u >= 1.0:
 		_put(tb, s.ac, 6, 0, s.na, xf, c[1])
 	if not q.get("wait", false):
-		_bow(cv, s, xf, minf(u, 1.0 - 0.85 * k), 5.0, c[2])
-		_bow(cv, s, xf, minf(u, 1.0 - 0.85 * k), 3.0, c[3])
+		_bow(cv, s, xf, minf(u, 1.0 - 0.85 * k), RIM, c[2])
+		_bow(cv, s, xf, minf(u, 1.0 - 0.85 * k), CORE, c[3])
 	if u < 1.0:   # 前沿：一道弧往外推
 		_bow(cv, s, xf, u, RIM, c[0])
 		_bow(cv, s, xf, u, CORE + 1.0, c[4])
@@ -457,8 +457,8 @@ func _ring(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 		return
 	var xf := Transform2D(0.0, q.p)
 	if r < 250.0:
-		_hoop(cv, s, sp, q.p, f, 5.0, c[2])
-		_hoop(cv, s, sp, q.p, f, 3.0, c[3])
+		_hoop(cv, s, sp, q.p, f, RIM if r >= 40.0 else 5.0, c[2])   # 鞭梢那几个小圈里头挤，衬底收着点
+		_hoop(cv, s, sp, q.p, f, CORE, c[3])
 	_put_ring(w._tbb, s.dark, s.n, sp, xf, c[0])
 	_put_ring(w._tbb, s.core, s.n, sp, xf, c[1])
 	if u < 1.0:   # 两头往中间合拢的那两截
