@@ -59,18 +59,23 @@ func _canon() -> bool:
 ## 旋钮 boss/twin_form 缺省 0 = 现状。要和 twin_pose、twin_canon 一起开：新形态整套都是动作帧条，招式画法都是照原作那版。
 ##   决胜：剩下那位把坐骑叫来骑上去（官方图：可汗骑黑鳞甲红毛马冲锋、路加骑狮举剑），每招都多打一下：
 ##         骑上去时血补到四成（FORM_HP）、受伤 ×0.7（FORM_TAKEN），这一段才打得到二十来秒；
-##         哈兰天途整队冲过去、拨马再冲回来，鞭扫正手接反手，鞭梢连抽两下，纵马更勤；
-##         另外把三幕的可汗冲阵带过来；
+##         哈兰天途整队冲过去、拨马再冲回来（五骑跑过的线上都留火炭），鞭扫正手接反手，鞭梢连抽两下，纵马更勤；
+##         另外把三幕的可汗冲阵带过来（余波几乎不断，只等终局大招那一大批散掉，不然永远轮不到，见 _ride_busy）；
 ##         路加瞬身连扑两次、头一次两只友伴夹着扑，历盘放完整盘倒着走回来，另外把王令带过来、加到三只；
 ##         冲过、扑过的那条线上还留着火炭 / 沙，躺一会儿再往前滚；终局大招蓄力时火 / 沙从圈心往外漫，落下后再从圈沿往圆心塌。原作「决胜」：一方退场，另一方攻速、移速都 +100%，大招改砸我方
-##   一幕：牵制王的小件减量；三幕：二幕那两样合招接着来，一位蓄拖圈大招时另一位接着出招，瞬身、逆历补余波。余波颗数按段乘 FORM_SPILL。单发伤害都不动
-const FORM_SPILL := [0.9, 1.0, 1.2, 1.7]   # 一 / 二 / 三幕、决胜
+##   一幕：牵制王的小件减量、背景弹减半；三幕：二幕那两样合招接着来，一位蓄拖圈大招时另一位接着出招，瞬身、逆历、对决补余波。单发伤害都不动
+##   余波颗数按段乘 FORM_SPILL（用户 12-22 的线：测试台均值 ≥80、峰值 ≥260），一绺、一撮各有封顶，多出来的铺到别的线上，不往一处堆
+const FORM_SPILL := [1.9, 2.1, 2.2, 3.6]   # 一 / 二 / 三幕、决胜
+const STRAND_MAX := 18     # 换形态开着：一绺火星最多几颗（再多就拖成一条长虫），一撮时砂最多几颗（再多就码成一块砖）
+const HEAP_MAX := 12
+const STAY_MAX := 2.6     # 换形态开着：余波都飞满这么久（§8.1 的上限，原来各招 1.8–2.5）。弹不加密，只是飞得远一点才散
 const CALL_T := 0.95       # 定格演出：举兵器致意，这一刻挥下、坐骑从背后跑来
 const UP_T := 1.95         # 坐骑到跟前，翻身上去；3 秒整前蹄落地 = 开打
 const FORM_R := 36.0       # 骑着的受击半径（步行 28 / 26；四条腿跨约 120）。只管挨打；撞到队长还按步行的算（touch_r）：冲锋线半宽 30，按 36 算的话站在线外也会被蹭到
 const FORM_HP := 0.4       # 骑上去时血补到自己最大生命的这么多，本来更多的不补（boss/twin_form_hp）。两位一起挨打，头一位倒下时剩下那位中位只剩两成，不补的话决胜六七秒就打完，换了形态也看不到
 const FORM_TAKEN := 0.7    # 骑着的受伤倍率（boss/twin_form_taken）：用户 11-20 定的数，原作「决胜」也是防御、法抗大涨。旋钮关着照旧用 enemies.json 的 decisive.taken（1.0，11-26 为缩短这一段改的）
 const SWEEP_2ND := 0.1     # 鞭扫：正手扫完多久亮反手
+const SWEEP_IN := 130.0    # 里圈那绺火星离他多远：坐骑半身宽 60，离外缘（260）那几绺也空得开
 const TIP_2ND := 0.55      # 鞭梢两下隔多久
 const SKY_2ND := 0.9       # 天途：第一趟冲出去多久后拨马回身（0.52 秒刹住，喘口气再起手）
 const GAL_V := 1100.0      # 骑着冲的全速：和四骑亲随一样快，五骑一起到
@@ -132,8 +137,13 @@ func bench_act(e: Dictionary) -> int:
 	return _stage(o) if mate_of(o) != null else -1
 
 
-func spill_n(e: Dictionary, n: int) -> int:
-	return roundi(float(n) * spill_x(e) * float(FORM_SPILL[_stage(e)])) if _form() else super(e, n)
+## most = 换形态开着时最多几颗（按幕乘完再封顶）
+func spill_n(e: Dictionary, n: int, most := 9999) -> int:
+	return mini(most, roundi(float(n) * spill_x(e) * float(FORM_SPILL[_stage(e)]))) if _form() else super(e, n)
+
+
+func _stay(s: float) -> float:
+	return STAY_MAX if _form() else s
 
 
 func _khan(e: Dictionary) -> bool:
@@ -224,10 +234,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（缺省 1）；决胜时 _go_decisive 另乘 decisive.cd_k
 	var quiet: bool = quiet_now(e)   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
 	var qk: float = q_k(e)   # 二次复核：静场里背景弹计时的暂停比例（档位 k：1 全停，0.5 半速）
-	if _form() and _stage(e) == 0 and str(e.get("role", "")) == "support":
-		pass   # 一幕收一点：牵制那位只放小件，背景弹由主攻那位一个人铺
-	elif _khan(e):
-		var adt: float = dt * (1.6 if _riding(e) else 1.0)   # 骑着：沙粒加快，和路加决胜时的刻度一样（3.2 → 2.0 秒）
+	var sup: float = 0.5 if _form() and _stage(e) == 0 and str(e.get("role", "")) == "support" else 1.0   # 一幕收一点：牵制那位的背景弹减半
+	if _khan(e):
+		var adt: float = dt * (1.6 if _riding(e) else sup)   # 骑着：沙粒加快，和路加决胜时的刻度一样（3.2 → 2.0 秒）
 		if not quiet:
 			ambient(e, adt, "sand")   # 让路时沙粒计时也停（同冻僵 / 无敌）
 		elif qk < 1.0:
@@ -235,6 +244,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 	elif not e.get("coma", false) and not e.get("invuln", false):
 		if quiet:
 			e["tick_t"] = float(e.get("tick_t", 0.0)) + dt * qk   # 12-22 第三步补充 P0：让路时刻度也暂停计时（原来照样计时、这一圈不放，叠上大招门长期比沙粒少约 13%）；二次复核按 k 后挪
+		if sup < 1.0:
+			e["tick_t"] = float(e.get("tick_t", 0.0)) + dt * (1.0 - sup)
 		if (not quiet or qk < 1.0) and not e.has("ult") and g.t >= float(e.get("tick_t", 0.0)):
 			# 11-30 结局密度（docs/393 §15.11）：路加的「刻度」压力层，以自己为心放慢刻度（70 px/秒，飞 5 秒），朝队长那格空着；单发 3%。原作「历法之王」。
 			# 现行（12-03 / 12-07 改过）：每 3.2 秒（决胜 2.0）放 2 组 × 3 枚（_src / _cnt 可调）；原写每 1.6 秒（决胜 1.0）一圈 12 枚
@@ -924,7 +935,7 @@ func _strand(e: Dictionary, n: int) -> Array:
 
 ## 决胜多出来的一样：冲过、扑过的那条线上还没完。可汗的路上躺着火炭，路加的路上沙还在动：两撮，先贴地躺 LINE_LIE 秒，再顺着打过去的方向往前滚。
 ## 只有两颗宽、不往两边走：侧身躲开的人不受影响，只是那条线暂时不好再穿回来。from = 线头，ln = 线长，at(离线头多远) = 打到那里要几秒
-func _line_spill(e: Dictionary, mv: String, from: Vector2, a: float, ln: float, at: Callable) -> void:
+func _line_spill(e: Dictionary, mv: String, from: Vector2, a: float, ln: float, at: Callable, most := 2) -> void:
 	if not spill_on(e) or not _riding(e):
 		return
 	var u := Vector2.from_angle(a)
@@ -932,7 +943,7 @@ func _line_spill(e: Dictionary, mv: String, from: Vector2, a: float, ln: float, 
 	if sg.is_empty():
 		return
 	var d: float = (sg[0] as Vector2).distance_to(sg[1])
-	var nc: int = 2 if d >= 400.0 else 1
+	var nc: int = mini(most, 3 if d >= 540.0 else (2 if d >= 400.0 else 1))
 	var n: int = mini(9, spill_n(e, 5))
 	var rows: Array = [1]
 	while n - rows.reduce(func(x, y): return x + y) >= 3:
@@ -943,7 +954,7 @@ func _line_spill(e: Dictionary, mv: String, from: Vector2, a: float, ln: float, 
 		var c: Vector2 = (sg[0] as Vector2) + u * d * (float(i) + g.rng_enemy.randf_range(0.42, 0.58)) / float(nc)
 		later(e, at.call((c - from).length()), func():
 			if _spill_free(_spill_old(), c, 80.0):   # 前一招的余波还在这儿就不叠上去
-				_sparks(e, mv, c, a, n, 1, 2.5, 160.0, LINE_LIE, {} if _khan(e) else {"acc": 0.0}, rows))
+				_sparks(e, mv, c, a, n, 1, STAY_MAX, 160.0, LINE_LIE, {} if _khan(e) else {"acc": 0.0}, rows))
 
 
 ## 一绺里两排隔多远
@@ -962,15 +973,17 @@ func _sweep_spill(e: Dictionary, ww: Dictionary, s := 1.0) -> void:
 	var h: float = float(ww.half)
 	var n: int = spill_n(e, 20)
 	var hold := func(pa: float) -> float: return 0.18 + 0.16 * (1.0 - pow(1.0 - clampf(0.5 + s * angle_difference(float(ww.ang), pa) / (2.0 * h), 0.0, 1.0), 0.45))
-	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0, 1.0, 42.0, func(p, pa): return _sparks_meet(e.pos, p, float(pa) + s * (PI * 0.5 - 0.5), hold.call(float(pa)), 2.2, s * 0.4))
-	var cap := 99
+	var cs: Array = spill_arc(e.pos, float(ww.r) - 4.0, float(ww.ang), h, 3, 225.0, 1.0, 42.0, func(p, pa): return _sparks_meet(e.pos, p, float(pa) + s * (PI * 0.5 - 0.5), hold.call(float(pa)), _stay(2.2), s * 0.4))
+	var cap: int = STRAND_MAX if _form() else 99
 	if _riding(e):   # 颗数多了往长里排：两绺挨得多近就封多长，中间至少空出 75
-		cap = 18
 		for i in cs.size() - 1:
 			cap = mini(cap, maxi(12, 3 * int(((cs[i][0] as Vector2).distance_to(cs[i + 1][0]) - 75.0) / 25.0) - 6))
 	for i in cs.size():
-		_sparks(e, "鞭扫", cs[i][0], float(cs[i][1]) + s * (PI * 0.5 - rng.randf_range(0.4, 0.6)), mini(cap, n / cs.size() + (1 if i < n % cs.size() else 0)), 1, 2.2, rng.randf_range(185.0, 210.0),
+		_sparks(e, "鞭扫", cs[i][0], float(cs[i][1]) + s * (PI * 0.5 - rng.randf_range(0.4, 0.6)), mini(cap, n / cs.size() + (1 if i < n % cs.size() else 0)), 1, _stay(2.2), rng.randf_range(185.0, 210.0),
 			hold.call(float(cs[i][1])), {"turn": s * 0.4, "turn_until": 1.5})
+	if _riding(e):   # 外缘那几绺要让开往外跑的队长，常常只放得下一绺：骑着时鞭身扫过的里圈也甩一绺
+		for x in spill_arc(e.pos, SWEEP_IN, float(ww.ang), h, 1, 225.0, 1.0, 42.0, func(p, pa): return _sparks_meet(e.pos, p, float(pa) + s * (PI * 0.5 - 0.5), hold.call(float(pa)), STAY_MAX, s * 0.4)):
+			_sparks(e, "鞭扫", x[0], float(x[1]) + s * (PI * 0.5 - rng.randf_range(0.4, 0.6)), 12, 1, STAY_MAX, rng.randf_range(185.0, 210.0), hold.call(float(x[1])), {"turn": s * 0.4, "turn_until": 1.5})
 
 
 ## 一绺火星从 p 朝 a 甩出去（按 SPARK 减速，头 1.5 秒每秒转 turn），在场 stay 秒里会不会扫到从 c 往外直跑的队长（到了圈边就顺着圈边滑）。站着不动的不管：SPILL_REACT 保证来得及躲
@@ -1015,7 +1028,7 @@ func _tip_spill(e: Dictionary, p: Vector2, ang: float, n: int) -> void:
 	var need: float = asin(minf(1.0, 125.0 / maxf(125.0, tk.length())))
 	if absf(da) < need:   # 回收的方向冲着哈兰：偏开一点，从他身边过，不糊在他身上
 		ang = tk.angle() + (need if da >= 0.0 else -need)
-	_sparks(e, "鞭梢", p, ang, n, 1, 1.8, g.rng_enemy.randf_range(165.0, 190.0), SPILL_HOLD)
+	_sparks(e, "鞭梢", p, ang, n, 1, _stay(1.8), g.rng_enemy.randf_range(165.0, 190.0), SPILL_HOLD)
 
 
 ## 可汗冲阵：只有最外两骑往外侧甩火星（中间三条马缝是路，不出），一骑 n 颗、分 1–3 绺。骑影 1600 px/秒跑过，火星在马蹄经过时起，顺着跑的方向往外甩。
@@ -1043,16 +1056,17 @@ func _flank(e: Dictionary, mv: String, ww: Dictionary, s: float, n: int, run: fl
 		return
 	var ln: float = (sg[0] as Vector2).distance_to(sg[1])
 	var nc := 1
+	var cap: int = STRAND_MAX if _form() else n
 	for k in [3, 2]:
-		if ln / float(k) * 0.8 >= float(_strand(e, (n + k - 1) / k).size()) * _spark_st(1) + 84.0:   # 0.8：两绺都往中间偏时的最小间隔
+		if ln / float(k) * 0.8 >= float(_strand(e, mini(cap, (n + k - 1) / k)).size()) * _spark_st(1) + 84.0:   # 0.8：两绺都往中间偏时的最小间隔
 			nc = k
 			break
 	for i in nc:
 		var c: Vector2 = (sg[0] as Vector2) + u * ln * (float(i) + rng.randf_range(0.4, 0.6)) / float(nc)
 		var at: float = a - s * rng.randf_range(0.5, 0.7)
 		var v: float = rng.randf_range(180.0, 205.0)
-		var cnt: int = n / nc + (1 if i < n % nc else 0)
-		later(e, maxf(0.0, (c - p0).dot(u) / run - lead), func(): _sparks(e, mv, c, at, cnt, 1, 2.2, v, SPILL_HOLD, {"turn": s * 0.3, "turn_until": 1.4}))
+		var cnt: int = mini(cap, n / nc + (1 if i < n % nc else 0))
+		later(e, maxf(0.0, (c - p0).dot(u) / run - lead), func(): _sparks(e, mv, c, at, cnt, 1, _stay(2.2), v, SPILL_HOLD, {"turn": s * 0.3, "turn_until": 1.4}))
 
 
 ## 最外两骑各分几颗：共 32，按各自跑在场内的长度分（靠边的那骑场内可能只有一小截）
@@ -1076,7 +1090,7 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 	if not _khan(e):
 		for x in (_glass_ring(e, c, float(w.r), n) if is_nan(sd) else _glass_ring(e, c, float(w.r), n, [2, 2, 2, 2, 2, 2], 99, sd)):
 			for k in (x[1] as Array).size():
-				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, 2.4, {"hold": 0.5 + 0.06 * float(k)})
+				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, _stay(2.4), {"hold": 0.5 + 0.06 * float(k)})
 		return
 	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 275.0, g.combat.GROUND_Y) if is_nan(sd) else []
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
@@ -1087,7 +1101,7 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 				break
 			sw = -sw   # 有一头正对着队长：反着甩
 	for i in cs.size():
-		_sparks(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, 2.4, rng.randf_range(185.0, 210.0),
+		_sparks(e, "征服", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.95, 1.15), mini(spill_n(e, 16, STRAND_MAX + 2), n / cs.size() + (1 if i < n % cs.size() else 0)), 2, _stay(2.4), rng.randf_range(185.0, 210.0),
 			SPILL_HOLD + 0.1 * float(i if sw > 0.0 else cs.size() - 1 - i), {"turn": sw * 0.35, "turn_until": 1.5})
 
 
@@ -1144,16 +1158,20 @@ func _brew_spill(e: Dictionary, w: Dictionary) -> void:
 	var c: Vector2 = w.pos
 	var mv: String = _ult_name(e)
 	var stay: float = minf(2.6, float(w.dur) - float(w.t) + 0.05)
-	var n: int = spill_n(e, 5)
-	var left := 2
-	for at in ([80.0] if _khan(e) else [80.0, 150.0, 220.0]):   # 路加的沙簇横着宽，圈心那一圈还占着就从外面一圈起
+	var n: int = spill_n(e, 5, 10)
+	var left: int = 3 if e.get("decisive", false) else 2
+	for at in ([80.0] if _khan(e) and left < 3 else [80.0, 150.0, 220.0]):   # 圈心那一圈还让前一批占着，就从外面一圈的地缝里起；三幕的哈兰一批两绺，圈心放得下
 		for a in spill_dirs(c, 0.0, PI, left, 1.6, at, 70.0):
 			var ed: Vector2 = c + Vector2.from_angle(float(a)) * at
 			if Geometry2D.get_closest_point_to_segment(e.pos, ed, ed + Vector2.from_angle(float(a)) * 200.0).distance_to(e.pos) < 75.0:
 				continue   # 会从他自己身上漫过去的不出：弹压在本体上看不清
 			left -= 1
 			if _khan(e):
-				_sparks(e, mv, c + Vector2.from_angle(float(a)) * at, float(a), n, 1, stay, BREW_V, 0.3, {"acc": 0.0, "vmin": 60.0, "turn": rng.randf_range(-0.3, 0.3), "turn_until": 1.6})
+				# 朝一边斜着旋出去，和他别的火星一个甩法：直直往外的话，几批合起来像一朵放射的花
+				if not w.has("brew_s"):
+					w["brew_s"] = 1.0 if rng.randf() < 0.5 else -1.0
+				var bs: float = float(w.brew_s)
+				_sparks(e, mv, c + Vector2.from_angle(float(a)) * at, float(a) + bs * rng.randf_range(0.6, 0.85), n, 1, stay, BREW_V, 0.3, {"acc": 0.0, "vmin": 60.0, "turn": -bs * 0.12, "turn_until": 1.6})
 			else:   # 一撮松散的沙堆，整撮朝外淌、外边那排先动。不照钟点排：几批接起来会连成一圈放射线
 				var u := Vector2.from_angle(float(a))
 				var o: Vector2 = c + u * at
@@ -1229,10 +1247,22 @@ func _glass_spots(p: Vector2, a: float, n: int) -> Array:
 	return out
 
 
-## 一簇 n 颗排成沙漏：两头各一排，腰上单颗（8 = 3-1-1-3）
+const GLASS_HEADS := [[2], [3], [3, 2], [4, 2], [4, 3], [5, 3], [4, 3, 2], [5, 3, 2], [5, 4, 2], [5, 4, 3], [5, 4, 3, 1], [5, 4, 3, 2]]   # 一头怎么排，从外往腰上
+
+## 一簇 n 颗排成沙漏：两头各一排，腰上单颗（8 = 3-1-1-3）。换形态开着时颗数多，照原来的排法腰拖成一长串单颗，看着是「工」字：两头一排排往腰上收，腰只留一两颗（13 = 4-2-1-2-4）
 func _glass_rows(n: int) -> Array:
 	if n < 4:
 		return [n]
+	if _form() and n > 4:
+		var hd: Array = []
+		for h in GLASS_HEADS:
+			if 2 * int(h.reduce(func(x, y): return x + y)) <= n:
+				hd = h.duplicate()
+		var tl: Array = hd.duplicate()
+		tl.reverse()
+		for i in n - 2 * int(hd.reduce(func(x, y): return x + y)):
+			hd.append(1)
+		return hd + tl
 	var t: int = 2 if n <= 6 else (3 if n <= 9 else (4 if n <= 12 else 5))
 	var mid: int = n - 2 * t
 	var rows: Array = [t]
@@ -1271,19 +1301,19 @@ func _edict_spill(e: Dictionary, ww: Dictionary) -> void:
 	var sg: Array = spill_seg(ww.pos, (ww.pos as Vector2) + Vector2.from_angle(a) * float(ww.len))
 	if sg.is_empty():
 		return
-	_two_heaps(e, "王令", sg[1], a, spill_n(e, 12))
+	_two_heaps(e, "王令", sg[1], a, spill_n(e, 12, _heaps(e)))
 
 
 ## 瞬身（三幕、决胜）：p 这一头留下两簇时砂，写法同王令。起点那头朝身后散，落点那头接着往前
 func _blink_spill(e: Dictionary, p: Vector2, a: float) -> void:
 	if spill_on(e):
-		_two_heaps(e, "瞬身", p, a, spill_n(e, 12))
+		_two_heaps(e, "瞬身", p, a, spill_n(e, 12, _heaps(e)))
 
 
 ## 逆历（三幕）：倒着飞的刻度收回 c 那一圈发射点，收拢了又散开一小把
 func _reverse_spill(e: Dictionary, c: Vector2) -> void:
 	if spill_on(e):
-		_two_heaps(e, "逆历", c, (g.ppos - c).angle() + PI, spill_n(e, 12))
+		_two_heaps(e, "逆历", c, (g.ppos - c).angle() + PI, spill_n(e, 12, _heaps(e)))
 
 
 ## 对决（三幕，旋钮 boss/twin_form）：两件兵器撞开，火星往哈兰那边溅、时砂往路加那边落，先躺着等沙浪过去，再往外散；撞完两位后仰的那一秒半原来场上是空的。
@@ -1291,7 +1321,7 @@ func _reverse_spill(e: Dictionary, c: Vector2) -> void:
 func _duel_spill(e: Dictionary, x: Vector2, a: float) -> void:
 	if not spill_on(e):
 		return
-	var n: int = spill_n(e, 14)
+	var n: int = spill_n(e, 14, 2 * HEAP_MAX)
 	if not _khan(e):
 		var c: Vector2 = x + Vector2.from_angle(a) * 130.0
 		var ds: Array = spill_dirs(c, a, 1.0, 2, 1.6, 55.0, 90.0)   # 不用 _two_heaps：它靠圈边时朝场内放，会放进缺口
@@ -1300,9 +1330,9 @@ func _duel_spill(e: Dictionary, x: Vector2, a: float) -> void:
 		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
-	var cs: Array = spill_arc(x, 170.0, a, 0.85, 2, 190.0, 1.0, 42.0, func(p, pa): return _sparks_meet(x, p, float(pa) + sw * 0.38, 0.75, 2.5, sw * 0.2))
+	var cs: Array = spill_arc(x, 170.0, a, 0.85, 2, 190.0, 1.0, 42.0, func(p, pa): return _sparks_meet(x, p, float(pa) + sw * 0.38, 0.75, STAY_MAX, sw * 0.2))
 	for i in cs.size():
-		_sparks(e, "对决", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.3, 0.45), n / cs.size() + (1 if i < n % cs.size() else 0), 1, 2.5, rng.randf_range(175.0, 200.0),
+		_sparks(e, "对决", cs[i][0], float(cs[i][1]) + sw * rng.randf_range(0.3, 0.45), mini(STRAND_MAX, n / cs.size() + (1 if i < n % cs.size() else 0)), 1, STAY_MAX, rng.randf_range(175.0, 200.0),
 			0.7 + 0.1 * float(i), {"turn": sw * 0.2, "turn_until": 1.5})
 
 
@@ -1315,7 +1345,7 @@ func _myriad_spill(e: Dictionary, c: Vector2, as_: Array) -> void:
 	var ld: float = (g.ppos - c).length()
 	var by: Array = as_.duplicate()
 	by.sort_custom(func(x, y): return absf(angle_difference(la, float(x))) < absf(angle_difference(la, float(y))))
-	var n: int = spill_n(e, 12)
+	var n: int = spill_n(e, 12, 2 * HEAP_MAX)
 	for i in 2:
 		var ed: float = float(by[i]) - TAU / 24.0   # 后沿
 		var r: float = clampf(ld - 30.0, 190.0, 430.0)
@@ -1325,28 +1355,51 @@ func _myriad_spill(e: Dictionary, c: Vector2, as_: Array) -> void:
 		_tick_sand(e, "万历", c + Vector2.from_angle(ed) * r - Vector2.from_angle(back) * 50.0, back, n / 2 + (n % 2 if i == 0 else 0), 1, 1.8)   # 50：_tick_sand 从钟心外 38 起排，挪回来让这一簇压在后沿上
 
 
+## 骑着时多一撮：一撮朝前、两撮分在两侧。随机挑三个方向多半挤不下，所以三撮绑在一起转几下找空位，哪一撮没有空位就少哪一撮
+func _three_dirs(c: Vector2, a0: float, half: float, at: float, near: float) -> Array:
+	var la: float = (g.ppos - c).angle()
+	var old: PackedVector2Array = _spill_old()
+	var best: Array = []
+	for t in 6:
+		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
+		var ok: Array = [a, a - 1.7, a + 1.7].filter(func(x):
+			var p: Vector2 = c + Vector2.from_angle(float(x)) * at
+			return absf(angle_difference(float(x), la)) >= SPILL_FACE and spill_in(p, 36.0) and _spill_free(old, p, near))
+		if ok.size() > best.size():
+			best = ok
+		if best.size() > 2:
+			break
+	return best
+
+
+## 两撮时砂合起来最多几颗；骑着时三撮
+func _heaps(e: Dictionary) -> int:
+	return (3 if _riding(e) else 2) * HEAP_MAX
+
+
 ## 一处两簇时砂：以 c 为心（靠圈边的收回来、朝场内），朝 a 附近挑两个方向
 func _two_heaps(e: Dictionary, mv: String, p: Vector2, a: float, n: int) -> void:
 	var c: Vector2 = g.combat.arena_clamp(p, 70.0)
 	var a0: float = a if c.distance_to(center(e)) < 300.0 else (center(e) - c).angle()
 	var ds: Array = []
 	var r0 := 38.0
+	var nh: int = 3 if _riding(e) else 2
 	for t in [[1.3, 38.0, 100.0], [1.3, 86.0, 100.0], [2.6, 38.0, 70.0], [2.6, 86.0, 90.0]]:   # [朝向最多偏多少, 最里圈的半径, 离别的余波至少多远]
-		var d2: Array = spill_dirs(c, a0, float(t[0]), 2, 1.6, float(t[1]) + 17.0, float(t[2]))   # 1.6：一簇左右各占 30°，两簇边上的不贴着
+		var d2: Array = spill_dirs(c, a0, float(t[0]), 2, 1.6, float(t[1]) + 17.0, float(t[2])) if nh < 3 else _three_dirs(c, a0, float(t[0]) - 0.8, float(t[1]) + 17.0, float(t[2]))   # 1.6：一簇左右各占 30°，两簇边上的不贴着
 		if d2.size() > ds.size():
 			ds = d2
 			r0 = t[1]
-		if ds.size() >= 2:
+		if ds.size() >= nh:
 			break
 	for i in ds.size():
-		_tick_sand(e, mv, c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6, r0)
+		_tick_sand(e, mv, c, float(ds[i]), n / nh + (1 if i < n % nh else 0), 1, 2.6, r0)
 
 
 ## 沙漏：每次翻转，从腰口往刚落沙的那半边漏两股。两股挨得近，前后错开：一股接在另一股外圈后面、先放；只找到一个朝向就全排成一股
 func _glass_spill(e: Dictionary, tri: PackedVector2Array) -> void:
 	if not spill_on(e):
 		return
-	var n: int = spill_n(e, 18)
+	var n: int = spill_n(e, 18, 30)
 	var ds: Array = spill_dirs(tri[0], ((tri[1] + tri[2]) * 0.5 - tri[0]).angle(), 0.36, 2, 0.4)
 	if ds.is_empty():
 		return
@@ -1402,7 +1455,9 @@ func _whip_tip(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var w := w_line(e, a, TIP_LEN, 20.0, 0.8, 0.15, "鞭梢", {"track": 0.39})
 	_whip_on(w, "snap")
 	pose(e, 0.8, "command", {"hold": 0.1, "fx": cos(a)})
-	w.cb = func(_ww): pose(e, TIP_2ND, "command", {"hold": 0.3, "fx": g.ppos.x - e.pos.x})   # 第二下的动作等头一下抽完再起，不然头一下没了
+	w.cb = func(ww):
+		pose(e, TIP_2ND, "command", {"hold": 0.3, "fx": g.ppos.x - e.pos.x})   # 第二下的动作等头一下抽完再起，不然头一下没了
+		_line_spill(e, "鞭梢", ww.pos, float(ww.ang), TIP_LEN, func(d): return d / 6000.0, 3)   # 鞭子抽过的那条线上也留火炭
 	later(e, TIP_2ND, func(): _tip_lash(e, ""))
 	return 2.2
 
@@ -1441,10 +1496,10 @@ func _in_ride(ln: Dictionary, p: Vector2) -> bool:
 	return absf(d.x) < 640.0 and absf(d.y) < 137.0
 
 
-## 带子里现在有余波、或者 1 秒预警里会飞进来
-func _ride_busy(ln: Dictionary) -> bool:
+## 带子里现在有余波、或者 1 秒预警里会飞进来。only = 只看这一招的：骑着时招接得紧，样样都等就永远轮不到冲阵，只等终局大招那一大批散掉，别的照合招那样起手时让开
+func _ride_busy(ln: Dictionary, only := "") -> bool:
 	for b in g.ebullets:
-		if b.life <= 0.0 or not b.has("spill"):
+		if b.life <= 0.0 or not b.has("spill") or (only != "" and str(b.spill) != only):
 			continue
 		var wait: float = maxf(0.0, float(b.hold) - float(b.age)) if float(b.hold) > 0.0 else 0.0
 		var v: Vector2 = b.v0 if wait > 0.0 else b.vel
@@ -1471,7 +1526,7 @@ func _cavalry(e: Dictionary, _dir: Vector2, d: float) -> float:
 	var nrm: Vector2 = Vector2.from_angle(a).orthogonal()
 	var shift: float = float((int(g.t * 10.0) % 3) - 1) * 40.0
 	var lane := {"c": g.ppos + nrm * shift, "a": a}
-	if d >= 0.0 and spill_on(e) and _ride_busy(lane):
+	if d >= 0.0 and spill_on(e) and _ride_busy(lane, "决胜·征服" if _riding(e) else ""):
 		return -1.0
 	var first := true
 	var lead := -1.0   # 骑兵样张：领头那骑起跑的时刻（起手后多少秒）
@@ -1562,6 +1617,12 @@ func _vee(e: Dictionary, nm: String) -> void:
 					if cb0 is Callable:
 						cb0.call(ww)
 					_sky_spill(e, ww, s, sn)
+			if _riding(e) and spill_x(e) > 0.0:   # 四骑亲随跑过的线上也留火炭（里侧两撮，外侧另有往外甩的，只留一撮）：躺一会儿再往前滚，线和线之间还是路
+				var cb1 = w.get("cb")
+				w.cb = func(ww):
+					if cb1 is Callable:
+						cb1.call(ww)
+					_line_spill(e, "天途", ww.pos, float(ww.ang), 480.0, func(d): return 0.08 + d / 1100.0, 2 - k)
 	if _riding(e):
 		_gallop(e, w0, func(ww):
 			_line_spill(e, "天途", ww.pos, float(ww.ang), 520.0, func(d): return 0.06 + _gal_t(d, float(ww.dash_run)))
