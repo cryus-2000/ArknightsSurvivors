@@ -287,6 +287,7 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 	var off := 0.0
 	var bend := 0.0
 	var over := 0.0
+	var far := Vector3.ZERO   # 起手时离队长最远：横着、往上（连身子）、往下
 	g.warns.clear()   # 上一段测试留下的
 	for i in 16:
 		for j in 8:
@@ -299,6 +300,8 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 				var o: Vector2 = q.c - q.x
 				back = minf(back, ((q.z as Vector2) - q.c).dot(o.normalized()))
 				off = maxf(off, absf(o.y) / absf(o.x))
+				var b: Vector2 = (q.b as Vector2) - g.ppos
+				far = far.max(Vector3(absf(b.x), 140.0 - b.y, b.y))
 			var ln: Array = g.warns.filter(func(w): return str(w.shape) == "line")
 			check(ln.size() == 2, "两条冲锋线（%d）" % ln.size())
 			bend = maxf(bend, absf(angle_difference(float(ln[0].ang), float(ln[1].ang) + PI)))
@@ -310,6 +313,7 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 	check(back > 40.0, "贴着圈边对决，撞完都往外退（最少退 %.0f px）" % back)
 	check(off < 0.3, "两位隔着横着的一段交上兵器（竖着差 ÷ 横着差最多 %.2f）" % off)
 	check(bend < 0.01 and over < 11.0, "两条预警成一条直线（拐 %.1f°），画到交兵的地方为止（多出 %.0f px）" % [rad_to_deg(bend), over])
+	check(far.x < 460.0 and maxf(far.y, far.z) < 344.0, "手机上（可见高 688）两位起手时整个人都在画面里（横着最远 %.0f、往上 %.0f、往下 %.0f）" % [far.x, far.y, far.z])
 	g.ppos = cp
 	kh.pos = cp + Vector2(120, 40)
 	li.pos = cp - Vector2(120, 40)
@@ -325,7 +329,7 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 	check(du.duels.is_empty() and (g.world._eoff(kh) as Vector2).length() < 1.0 and (kh.pos as Vector2).distance_to(cp) > 300.0, "哈兰的画面回到站位上")
 	kh.hp = 1.0
 	g.combat.last_hold_end(kh)
-	print("贴着圈边对决：最少往外退 %.0f px" % back)
+	print("贴着圈边对决：最少往外退 %.0f px；起手时离队长横着最远 %.0f、往上 %.0f、往下 %.0f；两条线拐 %.2f°" % [back, far.x, far.y, far.z, rad_to_deg(bend)])
 
 
 ## 骑着冲出去：哈兰一路全速、最后一小段才刹，停在预警画到的地方（原来一出手就减速，滑一秒多）；狮子扑出去画面上飞过去

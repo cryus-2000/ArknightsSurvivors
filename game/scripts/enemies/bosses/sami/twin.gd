@@ -33,7 +33,8 @@ const TIP_LEN := 640.0     # 鞭梢（12-22：620 → 640，359 §2.6 射程 ≥
 const DUEL_LEAN := 1.5     # 对决撞完后仰
 const DUEL_LEAN_ULT := 3.5 # 交汇点落在征服 / 敕令圈里时（§13.4 借刀加成）
 const CLASH := {"khan": [92.0, 148.0], "lion": [112.0, 168.0]}   # 对冲（换形态开着时，docs/448 §10.12）：两把兵器交上时离交汇点多远（只画）、被震退到多远（真实位置）；路加的剑长，站得远些
-const DUEL_TILT := PI / 6.0   # 换形态开着时对决的冲锋线最多斜这么多：两位的动作都是侧身，再竖就成了平移
+const DUEL_TILT := PI / 12.0   # 换形态开着时对决的冲锋线最多斜这么多：两位的动作都是侧身，竖着冲就成了平移，起手式也落在屏幕外
+const DUEL_VIEW := 410.0      # 同上，站位离队长横着最多这么远：手机、平板上也看得全
 const BG_QUIET := 1.5      # §19 #3 背景弹让路的余量
 
 
@@ -2151,7 +2152,8 @@ func _duel(e: Dictionary, m) -> void:
 
 ## 换形态开着时对决在哪儿撞、朝哪个方向、两位从哪儿起步：[交汇点, 方向, e 的站位, m 的站位]。方向取两位现在的连线，最多斜 DUEL_TILT；
 ## 离圈边太近就顺着冲锋线往里挪，到两位撞完都退得开为止。不挪的话靠边那位被圈边夹回来，反倒往对手那边滑（队长随便站也有四分之一会这样）。
-## 站位也沿着线缩短，不往圆心夹：两条预警是一条直线，都画到交兵的地方为止，人冲到哪预警就到哪
+## 站位也沿着线缩短，不往圆心夹：两条预警是一条直线，都画到交兵的地方为止，人冲到哪预警就到哪。
+## 原来方向随两位站的地方，竖着冲时一位在屏幕顶外、一位在底外（电脑上四成多、手机上六成多），起手式看不见
 func _duel_spot(e: Dictionary, m: Dictionary, x: Vector2, a: float) -> Array:
 	var v := Vector2.from_angle(a)
 	if absf(v.x) < cos(DUEL_TILT):
@@ -2166,7 +2168,7 @@ func _duel_spot(e: Dictionary, m: Dictionary, x: Vector2, a: float) -> Array:
 		x += v * (-8.0 if oe > om else 8.0)
 	var at: Array = [v, -v].map(func(d):
 		var r := 460.0
-		while r > 120.0 and (x + d * r).distance_to(g.combat.arena_clamp(x + d * r, 30.0)) > 0.5:
+		while r > 120.0 and ((x + d * r).distance_to(g.combat.arena_clamp(x + d * r, 30.0)) > 0.5 or absf(x.x + d.x * r - g.ppos.x) > DUEL_VIEW):
 			r -= 10.0
 		return x + d * r)
 	return [x, v.angle(), at[0], at[1]]
