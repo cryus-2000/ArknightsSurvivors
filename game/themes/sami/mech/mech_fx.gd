@@ -3661,10 +3661,11 @@ func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
 	var hand: Vector2 = off + _whip_hand(c)
 	var bend: float = 90.0 * smoothstep(0.06, 0.5, t)
 	var u0: float = clampf((t - 0.55) / 0.45, 0.0, 1.0)
+	var lift: float = lerpf(2.0, 7.0, smoothstep(0.0, 0.25, t))   # 抽出去时从手里一路垂到线上；落了地只有靠手那一小段还提着，其余躺在带子正中，他走开了也不拖歪
 	var pts := PackedVector2Array()
 	for i in range(26, -1, -1):
 		var u: float = lerpf(u0, 1.0, float(i) / 26.0)   # 1 = 根（手里），0 = 梢
-		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + hand * u * u)
+		pts.append(c + d * L * ext * (1.0 - u) + nv * (sin(u * TAU) * bend + sin((1.0 - u) * 9.0 - t * 40.0) * 14.0 * (1.0 - u) * (1.0 - ext)) + hand * pow(u, lift))
 	if _wb_on():
 		_draw_blades(w, pts, L, 1.0 + 0.25 * ext)
 	else:
