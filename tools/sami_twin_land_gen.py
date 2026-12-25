@@ -9,6 +9,7 @@
 两样都不出尖。用户 12-26：「你特别喜欢用尖刺，这个我觉得也导致重复度过高」；原来三种都是地上顶出一丛尖的。
 
 每样在图里的位置写在 CELLS 里，跑完会核对 twin_land.gd 的 CELLS，对不上就报错。
+另出一张 lane.png：窄道预警（冲阵、天途、鞭子、友伴、对决）的实底，twin_warn.gd 用。白底只有透明度，颜色画的时候染。
 用法（仓库根目录）：py -3.12 tools/sami_twin_land_gen.py [--preview 图片路径]
 """
 import argparse, math, os, re, sys
@@ -22,6 +23,8 @@ import sami_twin_props_gen as G
 
 ROOT = G.ROOT
 OUT = os.path.join(ROOT, "game", "themes", "sami", "fx", "twin", "land.png")
+LANE = os.path.join(os.path.dirname(OUT), "lane.png")
+LANE_SIZE = (704, 96)   # 同 twin_warn.gd 的 LANE_SIZE；最长的道 1280 像素 = 640 纹素，最宽的 80 像素 = 40 纹素，留一点错开用
 GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "twin_land.gd")
 SS = G.SS
 # 名字: [左, 上, 格宽, 格高, 格数]；一行横排
@@ -394,6 +397,18 @@ def flare(f):
     return G.vote(m, w, h, [(255, 252, 236), (255, 216, 98), (242, 156, 44)], 0.4, edge=None)
 
 
+def lane():
+    """窄道的实底：贴着地、顺着道走的长绺，像烟灰和沙被拖过去；浓淡分四档，边上带颗粒，和扇形、圈里撒的墨团一个质感。
+    原来窄道也撒墨团，26 像素一格，一团就占满整条宽，缩小看是一格格拼起来的；划痕太密又像木板"""
+    w, h = LANE_SIZE
+    rng = np.random.default_rng(7)
+    Y, X = np.mgrid[0:h, 0:w].astype(float)
+    y = Y + 3.0 * np.sin(X / 47.0) + 1.6 * np.sin(X / 21.0 + 1.0)
+    n = 0.6 * vnoise(X * 0.1, y, 8.0, rng) + 0.4 * vnoise(X * 0.083, y, 4.0, rng)
+    n = (n - n.mean()) / n.std() + 0.9 * (rng.random((h, w // 2)).repeat(2, axis=1) - 0.5)
+    return np.array([0.34, 0.54, 0.72, 0.9])[np.digitize(n, [-0.9, -0.1, 0.9])]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="", help="另存一张 3 倍放大的预览")
@@ -435,6 +450,10 @@ def main():
     assert set(np.unique(sheet[:, :, 3])) <= {0, 255}
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("land.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
+    im = np.full((LANE_SIZE[1], LANE_SIZE[0], 4), 255, np.uint8)
+    im[:, :, 3] = np.round(lane() * 255.0)
+    Image.fromarray(im, "RGBA").save(LANE, optimize=True)
+    print("lane.png %d×%d，%d KB" % (*LANE_SIZE, os.path.getsize(LANE) // 1024))
     if args.preview:
         im = Image.new("RGBA", SIZE, (160, 156, 152, 255))
         im.alpha_composite(Image.fromarray(sheet, "RGBA"))

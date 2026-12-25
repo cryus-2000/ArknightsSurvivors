@@ -11,6 +11,8 @@ const Fill = preload("res://themes/sami/mech/warn_fill.gd")
 
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
 
+const LANE := "res://themes/sami/fx/twin/lane.png"   # 窄道的实底：顺着道走的长绺，白的只有透明度，画的时候染色（tools/sami_twin_land_gen.py）
+const LANE_SIZE := Vector2(704, 96)                  # 1 纹素 = 2 世界像素
 const IN_T := 0.22      # 多久长出来；短的预警最多占三成
 const OUT_T := 0.2      # 落下以后多久扫完
 const OUT := {"可汗冲阵": 0.34, "天途": 0.26, "瞬身": 0.13, "鞭梢": 0.15, "鞭扫": 0.15, "战意鞭笞": 0.15, "对决": 0.17, "两军": 0.3}   # 跟着人、骑兵、鞭子走的几招：冲阵扫在马后面，瞬身和人一起到头
@@ -27,7 +29,8 @@ const KNOWN := [["line", 1280.0, 26.0], ["line", 640.0, 20.0], ["line", 520.0, 3
 
 var g
 var shapes := {}          # 烘好的形状：键 → 见 _mk_line / _mk_cone / _mk_ring
-var sheets := {}          # 实底的贴图：配色号 → 贴图
+var sheets := {}          # 扇形、小圈实底的贴图：配色号 → 贴图
+var lane: Texture2D       # 窄道实底的贴图
 var shown := {}           # 正在画的：编号 → {q 见 _begin, t 预警 / hg 沙漏}。预警和沙漏里只存编号：它们会被没结算完的招式拿着，存了形状退出时放不掉
 var gone: Array = []      # 正在扫掉的 {同 _begin 记的那份, t0 几时落下, hit 真打出来了没有, n 翻了几团沙}
 var reels: Array = []     # 鞭梢回抽的那几道带子（twin.gd _tip_lash 给八个落点共用的那份 {p 手, a 朝向, L 多长}），见 _reel
@@ -43,6 +46,10 @@ func _init(game) -> void:
 ## ---- 形状
 static func _j(v: int, i: int) -> float:   # 边上的毛糙：上下一个美术像素
 	return float(absi(hash(Vector2i(v, i))) % 5) - 2.0
+
+
+static func _dab(ix: int, iy: int, h: int) -> Vector2:   # 第 (ix, iy) 团墨撒在哪
+	return Vector2((float(ix) + 0.5 * float(iy & 1)) * Fill.ST + float(h % 17) - 8.0, float(iy) * Fill.ST + float((h >> 5) % 17) - 8.0)
 
 
 ## 几条段数一样的折线搓成一条：第 i 段挨着放，截前几段就是几条一起长
@@ -89,9 +96,32 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 			m.append(Vector2(x, _j(v + 80, i)))
 			if m0 < 0:
 				m0 = i
-	var f = Fill.new()
-	f.line(Vector2.ZERO, 0.0, L, hw, 1301 + v * 97, false, 0.0, true)
+	var s := PackedFloat32Array()
+	for q in a:
+		s.append(q.x)
+	var f = _ribbon(a, b, s, v)
 	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "ind": TriBatch.strip_tris(m, RIM), "inc": TriBatch.strip_tris(m, CORE)}
+
+
+## 窄道的实底：一整条贴图顺着道铺，正好填到两条判定边。墨团在窄道里一团就占满整条宽，一团挨一团，缩小看是一格格拼起来的（扇形、圈宽，照旧撒墨团）。
+## a、b = 两条长边，s = 各点离起头多远（像素）；v 决定取图上哪一段、翻不翻，从哪儿起按长短错开
+static func _ribbon(a: PackedVector2Array, b: PackedVector2Array, s: PackedFloat32Array, v: int):
+	var f = Fill.new()
+	var n: int = a.size() - 1
+	var x0: float = 1.0 + float((v * 37 + int(s[n])) % 61) / 60.0 * maxf(0.0, LANE_SIZE.x - s[n] * 0.5 - 2.0)
+	var y0: float = LANE_SIZE.y * 0.25 * float(v % 3 + 1)
+	for i in n + 1:
+		var u: float = (x0 + s[i] * 0.5) / LANE_SIZE.x
+		var hv: float = a[i].distance_to(b[i]) * 0.25 / LANE_SIZE.y
+		if v == 1:
+			u = 1.0 - u
+			hv = -hv
+		f.pts.append_array([a[i], b[i]])
+		f.uv.append_array([Vector2(u, y0 / LANE_SIZE.y + hv), Vector2(u, y0 / LANE_SIZE.y - hv)])
+		if i < n:
+			f.idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3])
+			f.keys.append(s[i] / s[n])
+	return f
 
 
 ## 鞭梢回抽的那一道：顺着鞭子落在地上的 S 形，从梢到手，半宽 = 落点的半径，两头收尖
@@ -110,11 +140,10 @@ func _mk_reel(L: float, hw: float, v: int) -> Dictionary:
 		nr.append((p[mini(i + 1, n)] - p[maxi(i - 1, 0)]).normalized().orthogonal() * clampf(minf(s[i], s[n] - s[i]) / (hw * 1.4), 0.15, 1.0))
 		a.append(p[i] + nr[i] * (hw + _j(v, i)))
 		b.append(p[i] - nr[i] * (hw + _j(v + 40, i)))
+	var f = _ribbon(a, b, s, v)
 	for i in n + 1:
 		s[i] /= s[n] if i < n else 1.0
 	s[n] = 1.0
-	var f = Fill.new()
-	f.path(p, hw, 1607 + v * 97, true)
 	return {"n": n, "hw": hw, "mid": p, "nr": nr, "arc": s, "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE)}
 
 
@@ -133,7 +162,7 @@ func _mk_cone(r: float, hf: float, v: int) -> Dictionary:
 	var h2: float = hf + CORE / r   # 两头各探出去一点，和直边搭严
 	for i in na + 1:
 		arc.append(Vector2.from_angle(lerpf(-h2, h2, float(i) / float(na))) * (r + _j(v + 60, i)))
-	# 实底：26 像素一格撒墨团，只扫外框（同 mech_fx._cone_blobs）
+	# 实底：26 像素一格撒墨团，只扫外框（同 mech_fx._cone_blobs）；隔行错开半格、多抖一点，不然缩小看一行行排着
 	var st: float = Fill.ST
 	var box := Rect2()
 	for a in [-hf, hf, 0.0, PI * 0.5, PI, -PI * 0.5]:
@@ -144,9 +173,9 @@ func _mk_cone(r: float, hf: float, v: int) -> Dictionary:
 	var l: Array = []
 	var l2: Array = []
 	for iy in range(c0.y, c1.y + 1):
-		for ix in range(c0.x, c1.x + 1):
+		for ix in range(c0.x - 1, c1.x + 1):
 			var h: int = absi(hash(Vector2i(1409 + v * 97 + ix * 31, iy)))
-			var q := Vector2(float(ix) * st + float(h % 11) - 5.0, float(iy) * st + float((h >> 4) % 11) - 5.0)
+			var q := _dab(ix, iy, h)
 			var ln: float = q.length()
 			var an: float = q.angle() if ln > 1.0 else 0.0
 			if ln > r or absf(an) > hf:
@@ -197,9 +226,9 @@ func _mk_ring(r: float, v: int) -> Dictionary:
 		var l: Array = []
 		var m: int = int(ceil(r / st))
 		for iy in range(-m, m + 1):
-			for ix in range(-m, m + 1):
+			for ix in range(-m - 1, m + 1):
 				var h: int = absi(hash(Vector2i(1511 + v * 97 + ix * 31, iy)))
-				var q := Vector2(float(ix) * st + float(h % 11) - 5.0, float(iy) * st + float((h >> 4) % 11) - 5.0) * (1.0 if r > 40.0 else 0.6)
+				var q: Vector2 = _dab(ix, iy, h) * (1.0 if r > 40.0 else 0.6)
 				var ln: float = q.length()
 				var sz: float = minf(st * (2.1 + float((h >> 8) % 40) / 100.0) * (1.0 - 0.35 * ln / r), (r - ln) * 2.0 + 14.0)
 				if ln <= r and sz >= 8.0:
@@ -256,10 +285,17 @@ func prep(fx) -> void:
 	todo -= 1
 	var q: Array = KNOWN[todo % KNOWN.size()]
 	_shape(q[0], q[1], q[2], todo / KNOWN.size())
+	_lane()
 	for pal in [7, 10]:
 		if not sheets.has(pal):
 			_sheet(fx, pal)
 			break
+
+
+func _lane() -> Texture2D:
+	if lane == null:
+		lane = load(LANE)
+	return lane
 
 
 func _sheet(fx, pal: int) -> Texture2D:
@@ -413,7 +449,7 @@ func _reel_put(fx, w, cv, r: Dictionary, e: float, dur: float) -> void:
 		return
 	var c: Array = _cols(fx, 7, 0.55, false)
 	cv.draw_set_transform(r.p, r.a, Vector2.ONE)
-	s.fill.put(cv, _sheet(fx, 7), s.arc[i1], 0.66, s.arc[i0])
+	s.fill.put(cv, _lane(), s.arc[i1], 0.66, s.arc[i0], fx.WPAL[7][0])
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var xf := Transform2D(r.a, r.p)
 	var tb = w._tbb
@@ -438,7 +474,7 @@ func _line(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 	var xf := Transform2D(q.a, q.p)
 	var n: int = ceili(u * float(s.n))
 	cv.draw_set_transform(q.p, q.a, Vector2.ONE)
-	s.fill.put(cv, _sheet(fx, q.pal), u, 0.45 + 0.35 * k)
+	s.fill.put(cv, _lane(), u, 0.45 + 0.35 * k, 0.0, fx.WPAL[q.pal][0])
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tb = w._tbb
 	_put(tb, s.dark, 12, 0, n, xf, c[0])
@@ -645,7 +681,7 @@ func _line_out(fx, w, cv, q: Dictionary, e: float) -> void:
 	var xf := Transform2D(q.a, q.p)
 	var n0: int = int(e * float(s.n))
 	cv.draw_set_transform(q.p, q.a, Vector2.ONE)
-	s.fill.put(cv, _sheet(fx, q.pal), 1.0, 0.8, e)
+	s.fill.put(cv, _lane(), 1.0, 0.8, e, fx.WPAL[q.pal][0])
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tb = w._tbb
 	_put(tb, s.dark, 12, n0, s.n, xf, c[0])
