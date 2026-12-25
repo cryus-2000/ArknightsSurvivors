@@ -90,7 +90,7 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 			if m0 < 0:
 				m0 = i
 	var f = Fill.new()
-	f.line(Vector2.ZERO, 0.0, L, hw, 1301 + v * 97)
+	f.line(Vector2.ZERO, 0.0, L, hw, 1301 + v * 97, false, 0.0, true)
 	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "ind": TriBatch.strip_tris(m, RIM), "inc": TriBatch.strip_tris(m, CORE)}
 
 
@@ -114,7 +114,7 @@ func _mk_reel(L: float, hw: float, v: int) -> Dictionary:
 		s[i] /= s[n] if i < n else 1.0
 	s[n] = 1.0
 	var f = Fill.new()
-	f.path(p, hw, 1607 + v * 97)
+	f.path(p, hw, 1607 + v * 97, true)
 	return {"n": n, "hw": hw, "mid": p, "nr": nr, "arc": s, "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE)}
 
 

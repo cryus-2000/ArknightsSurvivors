@@ -461,9 +461,10 @@ func _row(who: String, pts: Array, cells: Array, dab: String, hw: float, sd: int
 			var q2: Vector2 = ((p + n * o * (0.3 * float(h % 7) - 0.9) + d * float((h >> 9) % 11 - 5)) / PX).round() * PX
 			dabs.append([t, t + float(HOT_T[3]) * (0.7 + 0.1 * float((h >> 5) % 6)), _box(q2 - e * 0.5, e), _uv("k_ember", 4, h >> 3), true])
 		if i == next:
-			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5]
+			var up: bool = absf(d.y) > 0.75   # 竖着走的道：一柱柱前后叠着，照样密就是一摞一样宽的蘑菇。疏一些、左右错得开一些，中间露出焦土
+			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5] + ((h >> 17) % 3 if up else 0)
 			var big: bool = (h >> 8) % 3 == 0
-			ups.append(_up(cells[1 if big else 0], p + n * o * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
+			ups.append(_up(cells[1 if big else 0], p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
 			if who == "lion":
 				ups[-1]["dull"] = true
 	ups.sort_custom(func(a, b): return a.p.y < b.p.y)

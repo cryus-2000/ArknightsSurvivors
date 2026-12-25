@@ -8,6 +8,8 @@ const N := 24   # 墨团贴图边长
 
 const EDGE := 12.0   # 长条里最靠边的墨团，圆心离边多远
 
+const LOOSE := 0.382   # 打散时每一排错开这么多格
+
 var pts := PackedVector2Array()
 
 var uv := PackedVector2Array()
@@ -53,8 +55,9 @@ func cone(p: Vector2, a0: float, half: float, r: float, sd: int, by_side := fals
 	_build(l)
 
 
-## 长条：从起点往前露。cap = 两头是圆的（线形判定的样子），半径就是半宽；fade = 起头这么长一段墨团越来越稀、越来越小，不切成直角
-func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false, fade := 0.0) -> void:
+## 长条：从起点往前露。cap = 两头是圆的（线形判定的样子），半径就是半宽；fade = 起头这么长一段墨团越来越稀、越来越小，不切成直角；
+## loose = 顺着长条打散，大小也拉开。窄道里几排都被挤到中线上，不打散就是隔一格一坨，缩小看是一节节的履带
+func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false, fade := 0.0, loose := false) -> void:
 	ang = a0
 	var d := Vector2.from_angle(a0)
 	var nv := d.orthogonal()
@@ -64,7 +67,7 @@ func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false, fad
 	for iu in range(int(-ex / ST), int((L + ex) / ST) + 1):
 		for iv in range(-nw, nw + 1):
 			var h: int = absi(hash(Vector2i(sd + iu * 31, iv)))
-			var u: float = float(iu) * ST + float(h % 11) - 5.0
+			var u: float = float(iu) * ST + float(h % 11) - 5.0 + (_slip(iv, h) if loose else 0.0)
 			var q := Vector2(u, float(iv) * ST + float((h >> 4) % 11) - 5.0)
 			var o := Vector2(clampf(u, 0.0, L), 0.0)   # 离中线最近的那一点
 			if not cap:
@@ -79,12 +82,21 @@ func line(p: Vector2, a0: float, L: float, hw: float, sd: int, cap := false, fad
 			var f: float = 1.0 if fade <= 0.0 else clampf(u / fade, 0.0, 1.0)
 			if f < float((h >> 16) % 100) / 100.0:
 				continue
-			l.append([(float(iu) * ST + ex) / (L + 2.0 * ex), p + d * q.x + nv * q.y, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - r) * 2.0 + 8.0) * (0.55 + 0.45 * f), h])
+			l.append([(float(iu) * ST + ex) / (L + 2.0 * ex), p + d * q.x + nv * q.y, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - r) * 2.0 + 8.0) * (0.55 + 0.45 * f) * (_size(h) if loose else 1.0), h])
 	_build(l)
 
 
-## 顺着一条折线铺（河道）：从头往后露
-func path(ln: PackedVector2Array, hw: float, sd: int) -> void:
+## 打散：第 iv 排错开几成格，再各自乱一点
+func _slip(iv: int, h: int) -> float:
+	return ST * LOOSE * float(iv) + float((h >> 20) % 17) - 8.0
+
+
+func _size(h: int) -> float:
+	return 0.8 + 0.35 * float((h >> 24) % 32) / 31.0
+
+
+## 顺着一条折线铺（河道）：从头往后露。loose 同 line
+func path(ln: PackedVector2Array, hw: float, sd: int, loose := false) -> void:
 	ang = 0.0
 	var l: Array = []
 	var L := 0.0
@@ -102,7 +114,7 @@ func path(ln: PackedVector2Array, hw: float, sd: int) -> void:
 		for iv in range(-nw, nw + 1):
 			var h: int = absi(hash(Vector2i(sd + iu * 31, iv)))
 			var v: float = clampf(float(iv) * ST + float((h >> 4) % 11) - 5.0, EDGE - hw, hw - EDGE)
-			l.append([s / L, ln[i] + d * (s - s0 + float(h % 11) - 5.0) + d.orthogonal() * v, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - absf(v)) * 2.0 + 8.0), h])
+			l.append([s / L, ln[i] + d * (s - s0 + float(h % 11) - 5.0 + (_slip(iv, h) if loose else 0.0)) + d.orthogonal() * v, minf(ST * (2.1 + float((h >> 8) % 40) / 100.0), (hw - absf(v)) * 2.0 + 8.0) * (_size(h) if loose else 1.0), h])
 	_build(l)
 
 
