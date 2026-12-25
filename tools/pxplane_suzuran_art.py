@@ -156,7 +156,7 @@ def fox_bolt(d, bt, big=False):
 
 
 def aura_ring(R, bt, mode):
-    """光域边（贴地、压扁 SQ）：返回 [(x, y, 颜色)]。mode：0 平时（暗、稀）/ 1 暖光（儿时的舞乐：亮一阶 + 内侧一圈浅色点）/ 2 狐火渺然（浅紫白与金交替 + 内侧两道薄雾细线）。
+    """光域边（贴地、压扁 SQ）：返回 [(x, y, 颜色)]。mode：0 平时（暗、稀）/ 1 暖光（儿时的舞乐：亮一阶）/ 2 狐火渺然（浅紫白与金交替）。
     虚线每 2 拍转一格；只画边不平涂"""
     out = []
     n = max(24, int(R * 6.4))
@@ -186,24 +186,6 @@ def aura_ring(R, bt, mode):
             if (xi, yi) not in seen:
                 seen.add((xi, yi))
                 out.append((xi, yi, F[1] if mode == 1 else P[0]))
-    if mode == 1:   # 暖光：内侧一圈浅色点，反向慢转
-        r2 = R * 0.86
-        m = max(12, int(r2 * 1.6))
-        for q in range(m):
-            t = q / m * math.tau - rot * 0.5
-            if (q + bt // 3) % 3:
-                continue
-            out.append((round(r2 * math.cos(t)), round(r2 * math.sin(t) * SQ), P[2]))
-    if mode == 2:   # 薄雾：两道起伏的细线（断续），缓慢漂
-        for k, (rr, a) in enumerate(((0.74, 5), (0.5, 4))):
-            r2 = R * rr
-            m = max(16, int(r2 * 3.2))
-            for q in range(m):
-                t = q / m * math.tau
-                if hf(q, k, 5) < 0.45 or (q + bt // 2 + k * 7) % 9 < 3:
-                    continue
-                wob = math.sin(t * a + bt * 0.12 + k) * 3.0
-                out.append((round((r2 + wob) * math.cos(t)), round((r2 + wob) * math.sin(t) * SQ), P[2] if q % 4 else P[1]))
     return out
 
 

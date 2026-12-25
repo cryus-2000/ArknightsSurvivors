@@ -1,14 +1,14 @@
 ## 浊心斯卡蒂（docs/260，照 docs/246 斯卡蒂的做法）
 ## 她是召唤 + 控场的歌手，特效全是「圈」：判定半径随技能 / 精英化 / 成长连续变化，烤成帧条只能按整数倍放大对不上半径，
 ## 所以主形全部运行时画：笔触弧 = 三角形带（顶点对齐 2 世界像素格，进低分辨率层后正好 1 美术像素一格，硬边、无抗锯齿），
-## 形状按 15 fps 全局节拍换（旋转角、扩散半径都按拍取值）。贴地件按 combat.GROUND_Y（0.72）压扁；音符、气泡、红光柱、小鱼是立起件，按脚底 y 和单位一起排序。
-## 色层吃场景光（画在世界层），白热 / 红光柱芯出 emit 点进发光层，爆发与命中挂照地点光（fx_recipe 灯光预算）；颗粒只用 twinkle / drop 少量。
-## 招式：普攻声浪 = 一圈断口笔触浪从 0.6 扩到判定边 + 命中处音符（E1 加厚 + 第二道浪 + 余音外环；E2 浪里夹一道酒红暗流 + 双音符）；
+## 形状按 15 fps 全局节拍换（旋转角、扩散半径都按拍取值）。贴地件按 combat.GROUND_Y（0.72）压扁；音符、气泡、红水柱（帧条）、小鱼是立起件，按脚底 y 和单位一起排序。
+## 色层吃场景光（画在世界层），白热 / 红水柱芯出 emit 点进发光层，爆发与命中挂照地点光（fx_recipe 灯光预算）；颗粒只用 twinkle / drop 少量。
+## 招式：普攻声浪 = 一圈断口笔触浪从 0.6 扩到判定边 + 命中处音符（E1 加厚 + 第二道浪 + 余音外环；E2 浪的里缘是一道酒红暗流 + 双音符）；
 ## 歌域（常驻地面区域）= 边上 3–5 段粗笔触 + 贴边淡渐变 + 内侧 2–4 道反向细笔触线；S1 = 身周气泡（E1 双层膜、E2 三团）+ 脚下酒红细环；
 ## S2 = 起手脚下旋涡 + 酒红小鱼（之后小鱼常驻绕歌域游，E1 3 条 / E2 5 条；E2 涡眼冲起一道水柱）；
-## S3 = 起手与之后每 3 秒一次「潮涌」：粗笔触亮蓝环（深蓝内影）扩到歌域边 + 内部实心渐变（不透明度 0.5 → 0.35）+ 8 道旋转笔触线 + 5 根粗亮红竖光柱；持续期间歌域加粗加快。
-## 伊莎玛拉（精二海嗣）的小歌域 = 酒红细笔触；连携 v2「歌声」= 区域笔触圈 + 酒红内圈 3 秒 + 音符；旧连携声浪 = 大一号声浪。
-## 成长 / 后期：共鸣小声浪、潮汐和声回声（酒红细浪）、深海的回响爆点、late_shape「扩散」溅射环（同屏每拍至多 3 个）。
+## S3 = 起手与之后每 3 秒一次「潮涌」：粗笔触亮蓝环（深蓝内影）扩到歌域边 + 内部实心渐变（不透明度 0.5 → 0.35）+ 5 根红水柱（tools/pxplane_bake_skalter_tide.py，docs/457 §11）；持续期间歌域加粗加快。
+## 伊莎玛拉（精二海嗣）的小歌域 = 海嗣青细笔触，平时淡、同步声浪那一下亮起来；连携 v2「歌声」= 区域笔触圈 + 酒红内圈 3 秒 + 音符；旧连携声浪 = 大一号声浪。
+## 成长 / 后期：共鸣小声浪、潮汐和声回声（命中处酒红音符）、深海的回响爆点、late_shape「扩散」溅射环（同屏每拍至多 3 个）。
 ## docs/286 §4 第三批从 render/fx_pxplane.gd 原样拆出，行为不变：全部 static func，第一个参数 pv = fx_pxplane 实例（成员经 pv.、常量经 P.）；本节状态变量仍在 fx_pxplane 上。
 extends RefCounted
 
@@ -27,6 +27,7 @@ const SK_FISH := ["#...####..", "##.######.", ".#########", "##.######.", "#...#
 ## 画面半径：判定半径一变（S1 开 / 关、S3、灯火档位……），画面在 SK_RT（0.3）秒里平滑过渡到新半径（smoothstep），
 ## 不一跳一跳（11-05 用户）；按美术像素取整；判定半径立即生效
 const SK_RT := 0.3
+const SK_SEA_DIM := 0.6   # 小歌域边平时的浓淡
 
 
 ## 整块缓存（docs/449 §11，OPT_SKMESH）。她的圈原来每帧逐点重算（一道精二声浪约七百个顶点、七百个三角形），其实：
@@ -551,7 +552,8 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 					if Bal.v("fx/ring_lite", 0.0) > 0.0 or _sk_lite():   # docs/450：同一时刻只留最新一道声浪（攻速高时上一道没散、下一道又来，叠成同心圈）
 						var oid: String = str(o.id)
 						pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == oid))
-					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
+					if _sk_count(pv, o, "surge") == 0:   # 潮涌推开的那半秒里，它就是这一圈，声浪不再叠一圈
+						_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					_sk_notes(pv, o, es, t, R, p)
 					var lp: Vector2 = c + Vector2(0, -6)
 					for e0 in es:
@@ -568,10 +570,10 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 					R._light(o, lp, 100.0, 0.5, 0.12, p.light)   # docs/270：每次命中一盏、半径 100、强度 0.5（原来半径 = 0.7 歌域，摊满半屏照不出命中点）
 				"余音":   # 精一：外圈回声
 					_sk_push(pv, o, {"skr": "echo_ring", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true})
-				"潮汐和声":
-					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "rose": true, "thin": true, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true})
-				"海嗣":   # 精二伊莎玛拉同步声浪（酒红）
-					_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "sea": true, "ly": "gd", "life": 6.0 / 15.0})
+				"潮汐和声":   # 回声：命中处各冒一枚酒红音符，不再多画一圈红细环（docs/457 §12）
+					_sk_notes(pv, o, es.slice(0, 2), t, R, p)
+				"海嗣":   # 精二伊莎玛拉同步声浪：她的小歌域边亮一下（_sk_draw_floor），不再多画一圈青环（docs/457 §12）
+					st["sea_t"] = g.t
 					_sk_notes(pv, o, es.slice(0, 2), t, R, p, true)
 				"共鸣":   # 歌域内击杀处的小声浪
 					if Bal.v("fx/ring_lite", 0.0) <= 0.0 and not _sk_lite() and _sk_count(pv, o, "mini") < 6:   # docs/450：击杀处已有一圈专属浅青提示环（cue），不再叠第二圈
@@ -617,7 +619,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 				return
 			match i:
 				0:   # S1 同归殊途之吟：身周气泡（循环到技能结束，读 skill_active_left）+ 脚下酒红细环；歌域扩张一道浪
-					_sk_push(pv, o, {"skr": "wave", "c": zc, "r": zr, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true})
+					_sk_push(pv, o, {"skr": "wave", "c": zc, "r": zr, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					R._light(o, zc + Vector2(0, -24), 90.0, 0.5, 0.15, SK_B[5])   # 歌域圆心 = 队长（她当队友时不在她脚下）
 					if pv.mode() == 1:
 						R._grains(o, zc + Vector2(0, -30), zc.y, "ink", 3 + t, {"tier": t})
@@ -680,12 +682,16 @@ static func _sk_draw_floor(pv: P, o) -> void:
 	pv._sk_lt = _sk_lite()
 	if s3 > 0.0 and float(st.s3_next) >= 0.0 and g.t >= float(st.s3_next):   # 潮涌：起手一次，之后每 3 秒
 		st.s3_next = g.t + 3.0
+		pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == id))
 		_sk_push(pv, o, {"skr": "surge", "c": o.zone_c(), "r": float(o.zr), "ly": "gd", "life": 7.0 / 15.0, "o": o, "fz": true})
-		_sk_push(pv, o, {"skr": "pillars", "c": o.zone_c(), "r": float(o.zr), "ly": "up", "gy": o.zone_c().y + 2.0, "life": 7.0 / 15.0, "o": o, "fz": true})
+		for j in 5:   # 五根红水柱围着歌域圆心冲起（原作光柱贴着人），错开一两拍，两种高矮轮着用、左右翻着用；各按自己的脚底排前后
+			var ta: float = TAU * float(j) / 5.0 + 0.6 + 0.2 * _sk_h(pv, j, g.t)
+			var tk: float = 0.28 + 0.22 * _sk_h(pv, j + 3, 1.0)
+			_sk_push(pv, o, {"skr": "tide", "j": j, "a": ta, "k2": tk, "c": o.zone_c(), "r": float(o.zr), "ly": "up", "gy": _sk_ep(pv, o.zone_c(), float(o.zr) * tk, ta).y + 2.0, "t0": g.t + float([0, 1, 2, 0, 1][j]) / 15.0, "life": 11.0 / 15.0, "o": o, "fz": true})
 		var R = load("res://scripts/render/fx_recipe.gd").of(g)
 		R._light(o, o.zone_c() + Vector2(0, -20), minf(float(o.zr), 220.0), 0.8, 0.15, SK_B[4])
 		R._light(o, o.zone_c() + Vector2(0, -60), 120.0, 0.6, 0.15, SK_R[4])
-		# docs/429 第 5 项：潮涌不再撒 10 颗水滴，留环 + 色带 + 红光柱
+		# docs/429 第 5 项：潮涌不再撒 10 颗水滴，留环 + 色带 + 红水柱
 	elif s3 <= 0.0:
 		st.s3_next = -1.0
 	var kpf: bool = g.prof_on   # --prof：歌域 / 小歌域 / 地面件细分（sk_dom / sk_sm / sk_gd，件数 skn_sm / skn_gd）
@@ -698,13 +704,14 @@ static func _sk_draw_floor(pv: P, o) -> void:
 	if kpf:
 		kt = g.prof_add("sk_dom", kt)
 	var si := 0
+	var sea_k: float = SK_SEA_DIM + (1.0 - SK_SEA_DIM) * clampf(1.0 - (g.t - float(st.get("sea_t", -9.0))) / 0.4, 0.0, 1.0)   # 小歌域边平时淡，同步声浪那一下亮起来
 	for s in (o.sm.list if not o.sm.is_empty() else []):
 		si += 1
 		var szr: float = float(s.get("zr", 0.0))
 		if szr <= 0.0 or s.gone:
 			continue
 		var fa: float = clampf(float(s.t) / 0.5, 0.0, 1.0)
-		_sk_domain(pv, cv, s.pos, _sk_r(pv, o, "sm", szr) * fa, t, false, false, bt, 3.7, true, "%s|%d" % [id, si])
+		_sk_domain(pv, cv, s.pos, _sk_r(pv, o, "sm", szr) * fa, t, false, false, bt, 3.7, true, "%s|%d" % [id, si], sea_k)
 		if kpf:
 			g.prof["skn_sm"] = int(g.prof.get("skn_sm", 0)) + 1000
 	if kpf:
@@ -720,10 +727,10 @@ static func _sk_draw_floor(pv: P, o) -> void:
 
 
 ## 一个歌域：边上 3–5 段粗笔触（慢转）+ 贴边淡渐变 + 内侧反向细笔触线；rose = 伊莎玛拉小歌域（酒红、细）。slot = 整块缓存里的格子名
-static func _sk_domain(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s3: bool, bt: float, seed: float, rose: bool, slot: String) -> void:
+static func _sk_domain(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s3: bool, bt: float, seed: float, rose: bool, slot: String, k := 1.0) -> void:
 	if R <= 8.0:
 		return
-	var dim: float = clampf(float(pv.g.world.fx_dim), 0.5, 1.0)
+	var dim: float = clampf(float(pv.g.world.fx_dim), 0.5, 1.0) * k
 	var spin: float = bt * (0.10 if not s3 else 0.28) * (1.0 if not rose else -1.3)
 	var spin2: float = -bt * (0.18 if not s3 else 0.45)
 	var lite: bool = rose or pv._sk_lt   # 小歌域本来就没有内侧细线
@@ -819,7 +826,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 		c = pv._snap(c)
 	if fast and absf(rk - 1.0) < 0.002:   # 歌域半径在缓动的那几帧每帧大小都不同，照旧逐点画，不存
 		R = roundf(R / g.PX) * g.PX
-		var key: Array = [kind, f, seed, R, int(it.get("tier", 0)), int(it.get("rose", false)) + 2 * int(it.get("thin", false)) + 4 * int(it.get("sea", false)) + 8 * int(it.get("big", false)) + 16 * int(pv._sk_lt)]
+		var key: Array = [kind, f, seed, R, int(it.get("tier", 0)), int(it.get("big", false)) + 2 * int(pv._sk_lt)]
 		var m = pv._sk_ms.get(key)
 		if m == null:
 			var rec := _Rec.new()
@@ -832,7 +839,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 	# 发光层
 	if kind == "wave" and f <= 1:   # docs/270：浪头白热整圈进发光层（约每 16 世界像素一点）
 		R *= [0.6, 0.78][f]
-		_sk_glow_ring(pv, c, R, seed, clampi(int(R / (g.PX * 3.0)), 16, 64), (SK_T if it.get("sea", false) else (SK_R if it.get("rose", false) else SK_B))[6], fast)
+		_sk_glow_ring(pv, c, R, seed, clampi(int(R / (g.PX * 3.0)), 16, 64), SK_B[6], fast)
 	elif kind == "surge" and f <= 2:
 		_sk_glow_ring(pv, c, R * [0.6, 0.78, 0.9][f], 0.3, 10, SK_B[6], fast)
 
@@ -859,25 +866,21 @@ static func _sk_gd_shape(pv: P, cv, c: Vector2, it: Dictionary, kind: String, f:
 	match kind:
 		"wave":   # 声浪：断口笔触浪 0.6R → R（4 拍扩到边、第 5 拍淡），E1 第二道、E2 夹酒红暗流
 			var t: int = int(it.tier)
-			var rose: bool = it.get("rose", false)
-			var thin: bool = it.get("thin", false)
-			var sea: bool = it.get("sea", false)
-			var C: Array = SK_T if sea else (SK_R if rose else SK_B)
+			var C: Array = SK_B
 			R *= [0.6, 0.78, 0.9, 0.97, 1.0, 1.02][f]
-			var w: float = ([4.0, 5.0, 6.0][t] if not thin else 2.0) * [1.0, 1.0, 0.85, 0.7, 0.5, 0.35][f]
+			var w: float = [4.0, 5.0, 6.0][t] * [1.0, 1.0, 0.85, 0.7, 0.5, 0.35][f]
 			if it.get("big", false):
 				w += 2.0
 			var col: Color = C[6] if f == 0 else (C[5] if f == 1 else C[4])
 			if f >= 4:
 				col = C[3]
 				col.a = 0.6 if f == 4 else 0.35
-			_sk_ring(pv, cv, c, R, 7 if t < 2 else 8, w, col, C[6] if f <= 2 else C[5], C[2], seed, seed * 0.37)
-			if t >= 1 and not thin and f >= 1 and not pv._sk_lt:   # 精一：晚一拍的第二道细浪
+			var lo: Color = C[2] if t < 2 else SK_R[3 if f < 3 else 2]   # 精二：浪的里缘是一道酒红暗流（专属色），和浪连成一道，不另画一圈
+			_sk_ring(pv, cv, c, R, 7 if t < 2 else 8, w, col, C[6] if f <= 2 else C[5], lo, seed, seed * 0.37)
+			if t >= 1 and f >= 1 and not pv._sk_lt:   # 精一：晚一拍的第二道细浪
 				var c2: Color = C[4]
 				c2.a = 0.7 if f < 4 else 0.3
 				_sk_ring(pv, cv, c, R * 0.86, 6, 2.0, c2, none, none, seed + 3.0, seed * 0.37 + 0.4, 0.7)
-			if t >= 2 and not rose and not sea and f <= 4:   # 精二：浪里一道酒红暗流（专属色），紧贴浪内侧
-				_sk_ring(pv, cv, c, R - (w * 0.5 + 1.5) * px, 7, 2.0, SK_R[3] if f < 3 else SK_R[2], SK_R[4], none, seed + 5.0, seed * 0.37 + 0.2, 0.7)
 		"echo_ring":   # 余音：歌域外圈一道淡紫环闪 5 拍（docs/310 §4.2：原酒红细环 α 降到 0.25、与基础声浪分不开 → 专属淡紫、2 像素、带暗边）
 			var col2: Color = SK_V[3] if f < 2 else SK_V[2]
 			col2.a = [1.0, 0.95, 0.8, 0.55, 0.3][f]
@@ -1065,17 +1068,8 @@ static func _sk_draw_up(pv: P, ci, it: Dictionary) -> void:
 					continue
 				ci.draw_rect(Rect2(hcp + dq * px, Vector2(px, px)), Cp[6] if core2 else Cp[5])
 				pv._glow(hcp + dq * px, Cp[6])
-		"pillars":   # S3 潮涌：5 根粗亮红竖光柱从歌域里冲起又回落（原作 skill_03_buff_02 的红光柱）；白热芯、亮红身、暗酒红边，顶端淡出
-			if f < 0 or f > 6:
-				return
-			var Rr: float = float(it.r) * _sk_rk(pv, it)
-			var H: float = 80.0 * px * [0.55, 1.0, 1.0, 0.95, 0.85, 0.7, 0.5][f]
-			var W: int = [11, 15, 15, 13, 11, 7, 4][f]
-			for j in 5:
-				var a: float = TAU * float(j) / 5.0 + 0.6 + 0.2 * _sk_h(pv, j, float(it.t0))
-				var foot: Vector2 = pv._snap(_sk_ep(pv, c, Rr * (0.28 + 0.22 * _sk_h(pv, j + 3, 1.0)), a))   # 围在她身边冲起（原作光柱贴着人）
-				var hj: float = H * (0.8 + 0.35 * _sk_h(pv, j + 9, 2.0))
-				_sk_pillar(pv, ci, foot, W, hj, f)
+		"tide":   # S3 潮涌：红水柱从地面冲起、柱身水纹往上走、塌下去散成水滴（原作 skill_03_buff_02 的红光柱；12-26 改成帧条，docs/457 §11）
+			pv._draw_strip(ci, "sk_tide_" + ("a" if int(it.j) % 2 == 0 else "b"), f, pv._snap(_sk_ep(pv, c, float(it.r) * _sk_rk(pv, it) * float(it.k2), float(it.a))), int(it.j) in [1, 2], true)
 		"fishburst":   # S2 起手：小鱼从脚下沿旋涡散开
 			if f < 0 or f > 11:
 				return
@@ -1110,67 +1104,7 @@ static func _sk_draw_up(pv: P, ci, it: Dictionary) -> void:
 				_sk_pat(pv, ci, SK_NOTE, q + Vector2(-8.0, -30.0 - float(fb) * px), colN, headN, k == 2, Color(SK_B[0].r, SK_B[0].g, SK_B[0].b, 0.0 if fb >= 6 else 0.8))
 
 
-## 红光柱一行里各段：[起始格, 格数, 颜色]（同色相邻的合成一段；用色同下面逐格的写法）
-static func _sk_pillar_runs(W: int, f: int) -> Array:
-	var out: Array = []
-	var last := -1
-	for x in W:
-		var dx: int = absi(x - W / 2)
-		var edge: bool = x == 0 or x == W - 1
-		var halo: bool = not edge and dx >= W / 2 - 2 and W >= 9
-		var core: bool = W >= 5 and dx <= maxi(0, W / 5)
-		var k: int = 0 if edge else (1 if halo else (2 if core and f <= 2 else (3 if core else 4)))
-		if k == last:
-			out[out.size() - 1][1] += 1
-			continue
-		last = k
-		var col: Color = [SK_R[2], SK_R[3], SK_R[6], SK_R[5], SK_R[4]][k]
-		col.a = [0.45, 0.75, 1.0, 1.0, 1.0][k]
-		out.append([x, 1, col])
-	return out
-
-
-## 红光柱：宽 W 美术像素、高 H 世界像素；脚下一小片亮红地光
-static func _sk_pillar(pv: P, ci, foot: Vector2, W: int, H: float, f: int) -> void:
-	var g = pv.g
-	var px: float = g.PX
-	var x0: float = foot.x - float(W / 2) * px
-	var steps: int = maxi(1, int(H / (px * 4.0)))
-	if not (g.opt_old & g.OPT_SKMESH):   # 同色的相邻格子合成一块画（原来最粗的一根柱子 300 格上下）
-		var full: int = maxi(1, steps - 2) if steps > 3 else steps   # 下面这些段一样亮，只有最上面两段变淡
-		for run in _sk_pillar_runs(W, f):
-			var rx: float = x0 + float(run[0]) * px
-			var rw: float = float(run[1]) * px
-			var rc: Color = run[2]
-			ci.draw_rect(Rect2(Vector2(rx, foot.y - float(full) * px * 4.0), Vector2(rw, float(full) * px * 4.0)), rc)
-			for s in range(full, steps):
-				ci.draw_rect(Rect2(Vector2(rx, foot.y - float(s + 1) * px * 4.0), Vector2(rw, px * 4.0)), Color(rc.r, rc.g, rc.b, rc.a * (1.0 - float(s - (steps - 3)) / 3.0 * 0.85)))
-		if f <= 3:
-			for s in range(0, steps, 2):
-				pv._glow(Vector2(foot.x, foot.y - float(s + 1) * px * 4.0), SK_R[5])
-		var fc2: Color = SK_R[4]
-		fc2.a = 0.6
-		ci.draw_rect(Rect2(pv._snap(foot + Vector2(-float(W) * px, -px)), Vector2(float(W) * 2.0 * px, px * 2.0)), fc2)
-		return
-	for s in steps:   # 自下而上 4 美术像素一段，顶端三段淡出
-		var y: float = foot.y - float(s + 1) * px * 4.0
-		var top_k: float = 1.0 - clampf(float(s - (steps - 3)) / 3.0, 0.0, 1.0) * 0.85 if steps > 3 else 1.0
-		for x in W:
-			var dx: int = absi(x - W / 2)
-			var edge: bool = x == 0 or x == W - 1
-			var halo: bool = not edge and dx >= W / 2 - 2 and W >= 9
-			var core: bool = W >= 5 and dx <= maxi(0, W / 5)
-			var col: Color = SK_R[2] if edge else (SK_R[3] if halo else (SK_R[6] if core and f <= 2 else (SK_R[5] if core else SK_R[4])))
-			col.a = top_k * (0.45 if edge else (0.75 if halo else 1.0))
-			ci.draw_rect(Rect2(Vector2(x0 + float(x) * px, y), Vector2(px, px * 4.0)), col)
-		if s % 2 == 0 and f <= 3:
-			pv._glow(Vector2(foot.x, y), SK_R[5])
-	var fc: Color = SK_R[4]
-	fc.a = 0.6
-	ci.draw_rect(Rect2(pv._snap(foot + Vector2(-float(W) * px, -px)), Vector2(float(W) * 2.0 * px, px * 2.0)), fc)
-
-
-## 水柱（S2 涡眼）：同红光柱的画法，蓝色
+## 水柱（S2 涡眼）：自下而上一段段，蓝色
 static func _sk_column(pv: P, ci, foot: Vector2, W: int, H: float, C: Array, f: int) -> void:
 	var g = pv.g
 	var px: float = g.PX

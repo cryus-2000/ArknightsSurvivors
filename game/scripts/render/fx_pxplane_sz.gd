@@ -245,8 +245,8 @@ func draw_over(_o) -> void:
 	pass
 
 
-## 画一圈（ring = _aura_px 刚给的那张），c0 圆心、在 2 像素格上。圈没变就只平移存好的网格，变了才重建（docs/449 §12）：平时两拍变一次，
-## 二技能放过以后六拍变四次，三技能期间每拍都变。盖的格子和逐个 draw_rect 相同
+## 画一圈（ring = _aura_px 刚给的那张），c0 圆心、在 2 像素格上。圈没变就只平移存好的网格，变了才重建（docs/449 §12）：两拍变一次。
+## 盖的格子和逐个 draw_rect 相同
 func _put_ring(cv, c0: Vector2, ring: Array) -> void:
 	var px: float = g.PX
 	if cv.active and cv.mesh_ok() and not (g.opt_old & g.OPT_SZAURA):
@@ -273,13 +273,9 @@ var _ring_old: ArrayMesh   # 刚换下来的，留到下一次画再放：清画
 
 func _aura_px(R: int, bt: int, mode: int) -> Array:
 	# 11-11 docs/332 §3：常态 / 暖光（mode 0 / 1）走预计算采样表的快速版（_aura_ring01），不再逐点 cos / sin、Vector2i 字典去重，结果与 aura_ring 逐项相同；
-	# 常态只随旋转格 (bt / 2) % 64 变，键按它取（原来按 bt，每拍都重算，一半算出来一模一样）。迷雾（mode 2）照旧。--wdold=32 / --wdab=N:32 退回
+	# 圈只随旋转格 (bt / 2) % 64 变，键按它取（两拍换一次）。迷雾（mode 2）逐点算。--wdold=32 / --wdab=N:32 退回
 	var fast: bool = mode <= 1 and g.world != null and g.world.wd_new(32)
-	var key: String
-	if fast:
-		key = ("%d:r%d:0" % [R, (bt / 2) % 64]) if mode == 0 else ("%d:r%d:%d:1" % [R, (bt / 2) % 64, (bt / 3) % 3])
-	else:
-		key = "%d:%d:%d" % [R, bt, mode]
+	var key: String = "%d:r%d:%d:%d" % [R, (bt / 2) % 64, mode, int(fast)]
 	if key != _ring_key:
 		_ring_key = key
 		_ring_px = _aura_ring01(R, bt, mode) if fast else aura_ring(R, bt, mode)
@@ -340,14 +336,6 @@ func _aura_ring01(R: int, bt: int, mode: int) -> Array:
 				seen[id2] = 1
 				var xy2: Array = _r0_xy[id2]
 				out.append([xy2[0], xy2[1], F[1]])
-	if mode == 1:
-		var r2: float = R * 0.86
-		var m: int = maxi(12, int(r2 * 1.6))
-		for q in m:
-			if (q + bt / 3) % 3 != 0:
-				continue
-			var t2: float = float(q) / float(m) * TAU - rot * 0.5
-			out.append([int(roundf(r2 * cos(t2))), int(roundf(r2 * sin(t2) * SQ)), P[2]])
 	return out
 
 
@@ -519,10 +507,6 @@ func _bolt(ci, head: Vector2, d: Vector2, bt: int, big: bool) -> void:
 
 # ================================================================ 运行时像素（同 tools/pxplane_suzuran_art.py）
 
-static func _hf(x: int, y: int, k: int) -> float:
-	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
-
-
 ## 同 fox_bolt()：[沿向 s（往后为正）, 法向 w, 颜色]
 static func fox_bolt(bt: int, big: bool) -> Array:
 	var out: Array = [[0, 0, F[6]], [-1, 0, F[5]], [0, 1, F[5]], [0, -1, F[5]], [1, 0, F[5]], [1, 1, F[4]], [1, -1, F[4]], [2, 0, F[4]]]
@@ -547,7 +531,7 @@ static func fox_bolt(bt: int, big: bool) -> Array:
 	return out
 
 
-## 同 aura_ring()：[x, y, 颜色]（美术像素，相对光域中心）
+## 同 aura_ring()：[x, y, 颜色]（美术像素，相对光域中心）。只画光域边这一圈；里面的浅色点和两道薄雾细线 12-26 去掉（docs/457 §12：四人同队时圈叠得太多）
 static func aura_ring(R: int, bt: int, mode: int) -> Array:
 	var out: Array = []
 	var n: int = maxi(24, int(R * 6.4))
@@ -580,25 +564,6 @@ static func aura_ring(R: int, bt: int, mode: int) -> Array:
 			if not seen.has(ki):
 				seen[ki] = true
 				out.append([ki.x, ki.y, F[1] if mode == 1 else P[0]])
-	if mode == 1:
-		var r2: float = R * 0.86
-		var m: int = maxi(12, int(r2 * 1.6))
-		for q in m:
-			var t2: float = float(q) / float(m) * TAU - rot * 0.5
-			if (q + bt / 3) % 3 != 0:
-				continue
-			out.append([int(roundf(r2 * cos(t2))), int(roundf(r2 * sin(t2) * SQ)), P[2]])
-	if mode == 2:
-		var bands := [[0.74, 5.0], [0.5, 4.0]]
-		for k in 2:
-			var r3: float = R * float(bands[k][0])
-			var m3: int = maxi(16, int(r3 * 3.2))
-			for q in m3:
-				var t3: float = float(q) / float(m3) * TAU
-				if _hf(q, k, 5) < 0.45 or (q + bt / 2 + k * 7) % 9 < 3:
-					continue
-				var wob: float = sin(t3 * float(bands[k][1]) + bt * 0.12 + k) * 3.0
-				out.append([int(roundf((r3 + wob) * cos(t3))), int(roundf((r3 + wob) * sin(t3) * SQ)), P[2] if q % 4 != 0 else P[1]])
 	return out
 
 

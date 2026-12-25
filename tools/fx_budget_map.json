@@ -724,7 +724,8 @@
   },
   "sk": {
    "raw": "raw",
-   "raw_wave": "raw"
+   "raw_wave": "raw",
+   "tide": "s3"
   },
   "": {
    "backwash": "talent",
