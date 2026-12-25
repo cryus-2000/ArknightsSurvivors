@@ -4276,7 +4276,7 @@ const PAL := {
 
 
 func final_draw(e: Dictionary) -> void:
-	if not fin_list.has(int(e.id)):
+	if not fin_list.has(int(e.id)) and not (_bb_on() and BB_RAMP.has(str(e.type))):   # 弹由 boss_bullet_draw.gd 画的不用再备这套老图：三十几张现算，登场头半秒每帧卡 40–70 毫秒
 		bul.warm(str(e.type))
 	fin_list[int(e.id)] = [e, g.t]
 
