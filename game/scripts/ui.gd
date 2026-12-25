@@ -1891,7 +1891,7 @@ static func pill_line(ci: CanvasItem, font: Font, x: float, y: float, items: Arr
 	var sz := size
 	var pad := 18.0
 	var gap := 6.0
-	for p in [[font, size, 18.0, 6.0], [font, size, 14.0, 5.0], [slim(font, size), size, 14.0, 5.0], [slim(font, size - 1), size - 1, 12.0, 4.0]]:
+	for p in [[font, size, 18.0, 6.0], [font, size, 14.0, 5.0], [slim(font, size), size, 14.0, 5.0], [slim(font, size - 1), size - 1, 12.0, 4.0], [slim(font, size - 1), size - 1, 9.0, 3.0]]:
 		f = p[0]
 		sz = p[1]
 		pad = p[2]
@@ -1901,6 +1901,8 @@ static func pill_line(ci: CanvasItem, font: Font, x: float, y: float, items: Arr
 			all += f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + pad + gap
 		if x + all <= max_x:
 			break
+		pad = 12.0   # 五档都放不进一排（要折行）：留白不收到最小
+		gap = 4.0
 	var x0 := x
 	var n := 1
 	for i in ss.size():
@@ -2271,6 +2273,10 @@ static func c_tabs(ci: CanvasItem, font: Font, r: Rect2, names: Array, pos: floa
 	var cur := int(round(pos))
 	var out: Array = []
 	var tc: Array = tab_cols(font, names.map(func(s): return Loc.s(str(s))), size, r.size.x, skew + 13.0) if Loc.on() else []   # 外文：各页签按字宽分格（docs/276 §16.7）
+	var nums := Loc.on()   # 外文：有一个页签写不下序号就都不写
+	for i in (names.size() if nums else 0):
+		var nw: float = font.get_string_size(Loc.s(str(names[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		nums = nums and tc[2][i + 1] - tc[2][i] - 4.0 - nw >= 2.0 * (skew + 16.0)
 	for i in names.size():
 		var tr := Rect2(r.position.x + i * tw + 2, r.position.y, tw - 4, r.size.y - 6)
 		if Loc.on():
@@ -2278,9 +2284,9 @@ static func c_tabs(ci: CanvasItem, font: Font, r: Rect2, names: Array, pos: floa
 			tr.size.x = tc[2][i + 1] - tc[2][i] - 4.0
 		var on := i == cur
 		para(ci, tr, skew, fa(C_L_INK, a) if on else Color(0, 0, 0, 0), fa(C_L_INK, a))
-		if Loc.on():   # 按译文量宽决定写不写序号
+		if Loc.on():
 			var tn := Loc.s(str(names[i]))
-			if tr.size.x - font.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= 2.0 * (skew + 16.0):
+			if nums:
 				code(ci, font, tr.position + Vector2(skew + 4, 2), "%02d" % (i + 1), 7, fa(C_ACC if on else C_L_SUB, a))
 			text_at(ci, tc[0], tr.get_center() + Vector2(0, 2), tn, tc[1], fa(C_L_INV if on else C_L_INK, a), "mm")
 			out.append(Rect2(r.position.x + tc[2][i], r.position.y, tc[2][i + 1] - tc[2][i], r.size.y))

@@ -354,8 +354,13 @@ func skill_row_full_h(b1: Rect2, row: Array, dfs := 11, pad := 0.0) -> float:
 	var x0 := b1.position.x + 62.0 + pad
 	var dw := b1.end.x - 14.0 - x0
 	var lh: float = g.font.get_height(UI.fs(dfs)) + 1.0
-	var n: int = UI.wrap_lines(g.font, row[2], dfs, dw).size()
+	var n: int = UI.wrap_lines(g.font, _row_desc(row), dfs, dw).size()
 	return maxf(42.0 + pad, 30.0 + n * lh) + pad * 2.5
+
+
+## 这一行画出来的说明：外文太长的行在第 7 项带着截好的整句（stats_panel._skill_list），没有就是全文
+func _row_desc(row: Array) -> String:
+	return str(row[6]) if row.size() > 6 and str(row[6]) != "" else str(row[2])
 
 
 ## pad（手机 docs/290）：技能名与说明之间多空 pad、行与行之间多空 pad、图标放大 pad
@@ -370,7 +375,7 @@ func draw_generic_skill_rows(b1: Rect2, y: float, rows: Array, dfs := 11, nfs :=
 	var give: Array = []
 	var used := 0.0
 	for row in rows:
-		var wl: PackedStringArray = UI.wrap_lines(g.font, row[2], dfs, dw)
+		var wl: PackedStringArray = UI.wrap_lines(g.font, _row_desc(row), dfs, dw)
 		wrapped.append(wl)
 		give.append(mini(1, wl.size()))
 		used += rh.call(give[give.size() - 1])

@@ -1031,6 +1031,12 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 func _skill_list(key: String, sr: Rect2, dfs: int, nfs: int, mono: bool, pad := 0.0) -> void:
 	var rows: Array = skill_rows_data()
 	var hs: Array = rows.map(func(rw): return g.result_screen.skill_row_full_h(sr, rw, dfs, pad))
+	if UI.Loc.on():   # 外文：一行说明比整块还高的，只写放得下的整句（接在行末第 7 项），悬停看全文；不然滚到底是空的（docs/276 §16.7）
+		var room := sr.size.y - 6.0
+		for k in rows.size():
+			if float(hs[k]) > room:
+				rows[k].append(UI.face_text(rows[k][2], func(t: String) -> bool: return g.result_screen.skill_row_full_h(sr, ["", "", t], dfs, pad) <= room))
+				hs[k] = minf(room, g.result_screen.skill_row_full_h(sr, rows[k], dfs, pad))
 	var off: int = _scroll(key, Rect2(sr.position, sr.size - Vector2(14, 6)), hs)
 	var take: Array = []
 	var used := 0.0

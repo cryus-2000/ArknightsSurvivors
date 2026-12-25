@@ -249,7 +249,10 @@ func draw_card(card: Button, it: Dictionary, i: int) -> void:
 	var sc: Color = UI.CYAN if hov else Color(1, 1, 1, 0.88 * a)
 	# 序号在底部价格条里（[ 1 ]）；标签条放不下就只留英文
 	if UI.strip_width(g.font, en_s, cn_s, 11) > r.size.x - 20.0:
-		cn_s = ""
+		if UI.Loc.on() and not card.get_meta("more", false) and UI.strip_width(g.font, "", cn_s, 11) <= r.size.x - 20.0:
+			en_s = ""   # 外文：两段放不下时留译名、去掉英文小标（docs/276 §16.7）
+		else:
+			cn_s = ""
 	if card.get_meta("more", false):
 		cn_s = ""   # 手机：右上有「详情」键，标签条只留英文
 	if UI.Loc.on() and card.get_meta("more", false):

@@ -1132,7 +1132,7 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 		for r in sh.rows:
 			small.append(r)
 	else:
-		var step := 46.0
+		var step := 46.0 if not UI.Loc.on() else 40.0   # 外文小表多一两行：五项大数字排紧一点，下面的「特性」还写得下（docs/276 §16.7）
 		for key in ["atk", "dps", "cd", "reach", "hp"]:
 			var r: Dictionary = InitialStats.row(sh, key)
 			var val: float = v[key]
@@ -1160,9 +1160,11 @@ func _op_status(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: b
 	small.append_array(sh.extra)
 	ci.draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), UI.B_LINE, 1.0)
 	y += 6.0 if ph else 8.0
-	var lh := 21.0 if ph else 22.0
+	var lh := 21.0 if ph else (22.0 if not UI.Loc.on() else 20.0)
 	var cw := (box.size.x - 10.0) / 2.0
 	var slots: Array = _op_slots(small, box.size.x, cw, ph) if UI.Loc.on() else []
+	if ph and not slots.is_empty():   # 外文行数多（浊心斯卡蒂八行）：行距收一点，下面的「定位」还写得下
+		lh = minf(lh, floorf((box.end.y - 39.0 - y) / (slots.map(func(s): return s.y).max() + 1.0)))
 	var rows_n := ceili(small.size() / 2.0)
 	for i in small.size():
 		var r: Dictionary = small[i]

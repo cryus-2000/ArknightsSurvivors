@@ -1501,15 +1501,22 @@ func detail_chip_w(small := false) -> float:
 
 
 ## 外文的左上标签给右上角的「详情」键 / 序号让位，room = 标签最宽多少（docs/276 §16.7）：放不下先去掉和英文小标说同一件事的前半段
-## （「招募 · 医疗」→「医疗」，英文小标 RECRUIT 已经说了），再缩字，还不行只留英文小标。返回 [文字, 字号]
-func _fit_tag(tag: Array, room: float) -> Array:
+## （「招募 · 医疗」→「医疗」，英文小标 RECRUIT 已经说了），再缩字；一行放不下的后半段写到标签条下面、图标左边（low_w = 那里多宽），
+## 没有前半段的（成长线的名字）不写英文小标、只写译名；都不行只留英文小标。返回 [英文小标, 译名, 字号, 下面一行]
+func _fit_tag(tag: Array, room: float, low_w: float) -> Array:
+	var en_s: String = tag[0]
 	var cn: String = tag[1]
-	if UI.strip_width(g.font, tag[0], cn, 12) > room and str(tag[0]) != "" and cn.contains(" · "):
+	var half := en_s != "" and cn.contains(" · ")
+	if half and UI.strip_width(g.font, en_s, cn, 12) > room:
 		cn = cn.substr(cn.find(" · ") + 3)
 	for sz in [12, 11, 10]:
-		if UI.strip_width(g.font, tag[0], cn, sz) <= room:
-			return [cn, sz]
-	return ["" if str(tag[0]) != "" else cn, 10 if str(tag[0]) == "" else 12]
+		if UI.strip_width(g.font, en_s, cn, sz) <= room:
+			return [en_s, cn, sz, ""]
+	if en_s == "":
+		return ["", cn, 10, ""]
+	if not half and UI.strip_width(g.font, "", cn, 12) <= room:
+		return ["", cn, 12, ""]
+	return [en_s, "", 12, cn if half and tag[2] == "" and UI.strip_width(UI.slim(g.font, UI.fs(10)), "", cn, 10) <= low_w else ""]
 
 
 ## 手机卡片右上的「详情」键（开着时青底、箭头朝下）；small = 商店窄卡用小一号
@@ -1728,9 +1735,12 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var tsz := 12
 	if Loc.on():
 		var chip_x: float = r.size.x - detail_chip_w() - 10.0 if card.get_meta("more", false) and card.get_meta("phone", false) else r.size.x - (14.0 if Pad.touch_ui() else 44.0)
-		var tf := _fit_tag(tag, chip_x - 14.0 - 6.0)
-		tag[1] = tf[0]
-		tsz = tf[1]
+		var tf := _fit_tag(tag, chip_x - 14.0 - 6.0, r.size.x / 2.0 - (54.0 if card.get_meta("compact", false) else 72.0))
+		tag[0] = tf[0]
+		tag[1] = tf[1]
+		tsz = tf[2]
+		if tf[3] != "":
+			UI.strip(card, UI.slim(g.font, UI.fs(10)), r.position + Vector2(14, 24 + UI.fs(12)), "", tf[3], Color.WHITE, UI.TEXT, 10)
 	UI.strip(card, g.font, r.position + Vector2(14, 14), tag[0], tag[1], UI.CYAN if hov else Color(1, 1, 1, 0.88), UI.TEXT, tsz)
 	if card.get_meta("more", false) and card.get_meta("phone", false):
 		draw_detail_chip(card, r, i)
