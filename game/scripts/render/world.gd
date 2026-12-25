@@ -2496,7 +2496,7 @@ func final_boss_animation(e: Dictionary) -> Dictionary:
 ## 对齐 rel：预警比原作出手前时长长就先停在 f0、最后一段按原速播；短就把出手前段压缩进预警；出手后按原速播完收势
 func _sfx_pose(e: Dictionary) -> Dictionary:
 	var sp = e.get("sfx_pose")
-	if not (sp is Dictionary) or e.get("dead", false) or e.get("stun", 0.0) > 0.0 or (e.get("break_t", 0.0) > 0.0 and not sp.get("brk", false)):   # brk：破绽期间也照放（双王对冲撞完震退、喘）
+	if not (sp is Dictionary) or e.get("dead", false) or (e.get("stun", 0.0) > 0.0 and not sp.get("st", false)) or (e.get("break_t", 0.0) > 0.0 and not sp.get("brk", false)):   # st / brk：被晕着、破绽里也照放（双王）
 		return {}
 	if sp.has("act"):   # 这一招有对应的原作动作（sami_boss.pose 的 act）；没有这条帧条就照旧用攻击条
 		var ln: Dictionary = BossPose.line(str(e.get("tex", "")) + "_" + str(sp.act))

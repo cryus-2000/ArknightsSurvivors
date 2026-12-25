@@ -5,7 +5,7 @@
   退开站定 → 起手式（压低身子、兵器收到身后等着）→ 往后一坐 → 拖着兵器跨步冲 → 抡出去、正好在结算那一刻咬上 → 被弹开、人往后仰 → 兵器杵地刹住，喘 → 起身
   哈兰 = Skill_Begin 的收刀、Skill_End 双刀从身后往前一剪、Attack 的开步；路加 = Attack 的扛剑和上撩、Combat 的以剑拄地
 渲染、调色板、像素化、描边走 spine_px_enemy / spine_px，登记和导入借 spine_px_pose。另外两样是照着帧画的：
-  刀光 = 兵器尖和刃中段这一小段时间里真走过的弧（骨骼上取点），几层平涂，尾巴收尖；单独一条 <本体>_slash，盖在身子上面亮着画（画在身子里会跟着压暗、被描一圈边）；
+  刀光 = 兵器尖和刃中段这一小段时间里真走过的弧（骨骼上取点），几层平涂，尾巴收尖；单独一条 <本体>_arc，盖在身子上面亮着画（画在身子里会跟着压暗、被描一圈边）；
   拖影 = 冲刺那几格的身子往后拉出去的横条（本体自己的颜色，长短不一），单独一条 <本体>_smear，画在身子底下，斜着冲时才不会方向不对。
 
     py -3.12 tools/sami_duel_gen.py [khan lion]             # 渲染 → 装进 game/ → 登记 enemy_pixels / enemy_redraw → 生成 .import
@@ -195,7 +195,7 @@ def build(who):
         sl.append(Image.new("RGBA", fr[i].size))
         for arc in q:
             sl[-1] = trail(sl[-1], arc, GLOW[who], i == max(arcs), i)
-    out["slash"] = (sl, [ps[i][2] for i in arcs], {})
+    out["arc"] = (sl, [ps[i][2] for i in arcs], {})
     out["smear"] = ([smear(fr[i], 7 + i) for i in DASH], [ps[i][2] for i in DASH], {})
     return out, org
 

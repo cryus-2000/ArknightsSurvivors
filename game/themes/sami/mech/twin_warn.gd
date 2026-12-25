@@ -393,8 +393,10 @@ func _reel(fx, w, cv, r: Dictionary, dur: float) -> void:
 		r["t0"] = g.t
 		r["s"] = _shape("reel", float(r.L), 22.0, turn % VARS)
 		reels.append(r)
-	if r.get("at", -1.0) == g.t:   # 八个落点一帧各叫一次，只画一遍
+	var fr: int = Engine.get_process_frames()   # 不按 g.t 认：顿帧、暂停、选卡时 g.t 不走，世界照样重画，整条就不见了
+	if int(r.get("fr", -1)) == fr:   # 八个落点一帧各叫一次，只画一遍
 		return
+	r["fr"] = fr
 	r["at"] = g.t
 	var e: float = g.t - float(r.t0)
 	r["f1"] = clampf(e / REEL_IN, 0.0, 1.0)

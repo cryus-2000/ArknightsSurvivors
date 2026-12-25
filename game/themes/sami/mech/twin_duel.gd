@@ -39,12 +39,12 @@ func _init(game) -> void:
 
 
 ## 一位对冲，几个点都是脚下：a 现在在哪、b 站位（开场就是营地）、x 兵器交上的地方正下方、c 交上时站哪、z 震退到哪；
-## hit 几时交上，until 画到几时（真实位置跟上来了），wr 跟着哪条预警走（null = 开场，没有预警），lead = 交上那一下由这一位放
-func stand(e: Dictionary, a: Vector2, b: Vector2, x: Vector2, c: Vector2, z: Vector2, hit: float, until: float, wr, lead: bool) -> void:
+## hit 几时交上，until 画到几时（真实位置跟上来了），m 和谁对冲（开场传 null：那时谁也倒不了），lead = 交上那一下由这一位放
+func stand(e: Dictionary, a: Vector2, b: Vector2, x: Vector2, c: Vector2, z: Vector2, hit: float, until: float, m, lead: bool) -> void:
 	duels = duels.filter(func(q): return not is_same(q.e, e))
 	var far: float = a.distance_to(b)
 	duels.append({"e": e, "who": str(e.type), "a": a, "b": b, "x": x, "c": c, "z": z, "f": 1.0 if c.x < x.x else -1.0, "t0": g.t, "tb": g.t + (clampf(far / BACK_V, BACK_T[0], BACK_T[1]) if far > 40.0 else 0.0),
-		"hit": hit, "until": until, "wr": wr, "k": -1.0, "at": g.t, "lead": lead, "n": {}, "p": a})
+		"hit": hit, "until": until, "m": m, "lead": lead, "n": {}, "p": a})
 
 
 func ground(canon, fx, w, now: float) -> void:
@@ -69,12 +69,8 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 		return false
 	var h: float = now - float(q.hit)
 	var cell: String = "smoke" if q.who == "khan" else "sand"
-	if q.wr != null and h < 0.0:   # 预警被撤掉（另一位倒下了）：从走到的地方退回来
-		if float(q.wr.t) > float(q.k):
-			q.k = float(q.wr.t)
-			q.at = now
-		elif now - float(q.at) > 0.1 and not q.has("quit"):
-			q["quit"] = [q.p, now]
+	if q.m != null and q.m.dead and not q.has("quit") and canon.ride.soles(e).distance_to(q.z) > 2.0:   # 兵器还没交上，另一位就倒下了：这一冲作废，真实位置还在站位上，从走到的地方退回来
+		q["quit"] = [q.p, now]
 	if q.has("quit"):
 		var u: float = (now - float(q.quit[1])) / 0.14
 		if u < 1.0:
@@ -161,11 +157,11 @@ func _strew(fx, a: Vector2, d: Vector2, L: float, step: float, age_at: Callable)
 		fx._cav_puff(g.wcv, a + d * (s - 22.0 - 80.0 * age + float((r >> 5) % 17) - 8.0) + d.orthogonal() * lane - Vector2(0.0, 3.0 + 40.0 * age), d, age, fx.cav_mix(n + 7))
 
 
-## 单位上面那一遍：刀光（<本体>_slash 三格：起挥、交上、弹开后断成几截），不跟身子一起压暗
+## 单位上面那一遍：刀光（<本体>_arc 三格：起挥、交上、弹开后断成几截），不跟身子一起压暗
 func front(w, now: float) -> void:
 	for q in duels:
 		var h: float = now - float(q.hit)
-		var sl: String = str(q.e.tex) + "_slash"
+		var sl: String = str(q.e.tex) + "_arc"
 		if q.has("quit") or q.e.dead or h < SLASH[0] or h >= SLASH[3] or w._lazy_tex(sl) == null:
 			continue
 		var i: int = 0 if h < SLASH[1] else (1 if h < SLASH[2] else 2)

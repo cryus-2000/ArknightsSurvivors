@@ -6510,7 +6510,7 @@
   "duration": 0.18,
   "act": false
  },
- "e_sami_khan_slash": {
+ "e_sami_khan_arc": {
   "frames": 3,
   "event_frames": [],
   "release_frame": null,
@@ -6523,7 +6523,7 @@
   "duration": 0.185,
   "act": false
  },
- "e_sami_lion_slash": {
+ "e_sami_lion_arc": {
   "frames": 3,
   "event_frames": [],
   "release_frame": null,
