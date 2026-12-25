@@ -4,8 +4,9 @@
 
 用户 12-25「Boss 的特效范围和预警范围要对的上」：征服 / 敕令的圈宽 480、决胜那两下宽 880，原来落下来只有一根 44 px 的光柱、几道细雷。
 1 纹素 = 2 世界像素，硬边不透明。造型依据和 sami_twin_props_gen.py 同一套：
-  哈兰  原作征服落地 smkght_skill_end_01 的红白雷、_04 的黑石黑烟 → 地上炸开的黑烟土柱，根上透红；地面一片焦黑，中间还烧着。
-  路加  原作敕令落地的高光柱（docs/393 §10.4 实机对照）、smlion_* 的沙 → 一柱柱光从沙里透上来，沙往四面掀；地面一片被照亮的金沙。
+  哈兰  原作征服落地 smkght_skill_end_01 的红白雷、_04 的黑石黑烟 → 每道雷脚下炸起一整团黑烟，缝里透火，崩出黑石；地面一片焦黑，中间还烧着。
+  路加  原作敕令落地的高光柱（docs/393 §10.4 实机对照）、smlion_* 的沙 → 光柱砸下来，一整道沙墙从底下往外滚到圈边；地面一片被照亮的金沙。
+两样都不出尖。用户 12-26：「你特别喜欢用尖刺，这个我觉得也导致重复度过高」；原来三种都是地上顶出一丛尖的。
 
 每样在图里的位置写在 CELLS 里，跑完会核对 twin_land.gd 的 CELLS，对不上就报错。
 用法（仓库根目录）：py -3.12 tools/sami_twin_land_gen.py [--preview 图片路径]
@@ -25,33 +26,37 @@ GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "twin_land.gd")
 SS = G.SS
 # 名字: [左, 上, 格宽, 格高, 格数]；一行横排
 CELLS = {
-    "k_l": [0, 0, 60, 100, 6],       # 炸起来的一柱，大：六格一条命
-    "k_s": [360, 0, 30, 48, 6],      # 小，两个样子
-    "k_s2": [360, 48, 30, 48, 6],
-    "k_m": [0, 100, 44, 72, 12],     # 中：两个样子各六格
-    "k_pit": [0, 172, 44, 30, 12],   # 地上的一块焦土：三个样子，各四格越来越碎
-    "k_hot": [0, 202, 36, 24, 12],   # 上头还烧着的一块
-    "l_l": [0, 226, 60, 100, 6],
-    "l_s": [360, 226, 30, 48, 6],
-    "l_s2": [360, 274, 30, 48, 6],
-    "l_m": [0, 326, 44, 72, 12],
-    "l_pit": [0, 398, 44, 30, 12],
-    "l_hot": [0, 428, 36, 24, 12],
-    "bolt": [0, 452, 72, 112, 3],    # 粗雷：上下能接
-    "beam": [216, 452, 56, 64, 5],   # 粗光柱：上下能接，五格越来越细
-    "flare": [216, 516, 96, 34, 3],  # 光柱脚下溅开的一圈
-    "s_m": [0, 564, 44, 72, 12],     # 只有沙、不透光的：扇形和沙漏整片炸过去、友伴犁过去用，每样两个样子
-    "s_s": [0, 636, 30, 48, 12],
-    "s_t": [0, 684, 20, 34, 12],     # 最小的：窄道上一柱接一柱
-    "k_t": [240, 684, 20, 34, 12],
-    "k_dab": [0, 718, 22, 15, 12],   # 窄道上的一小块焦土 / 沙，三个样子各四格
-    "s_dab": [264, 718, 22, 15, 12],
-    "k_ember": [0, 733, 18, 12, 12],
+    "k_x": [0, 0, 96, 92, 7],        # 正中最大的一团爆烟：七格一条命
+    "k_l": [0, 92, 60, 76, 6],       # 大，两个样子：六格一条命
+    "k_l2": [0, 168, 60, 76, 6],
+    "k_m": [0, 244, 44, 56, 12],     # 中：两个样子各六格
+    "k_s": [216, 300, 30, 38, 12],   # 小
+    "k_t": [360, 92, 20, 28, 12],    # 最小的：鞭子一路炸过去
+    "l_b": [0, 496, 56, 44, 12],     # 沙墙里的一团沙，底下透金光：大的两个样子、小的三个样子，各六格。不带描边，整道墙的描边由 twin_land.gd 垫
+    "l_c": [0, 540, 36, 32, 18],
+    "s_b": [0, 572, 56, 44, 12],     # 只有沙、不透光的：扇形和沙漏推过去的那道墙
+    "s_c": [0, 616, 36, 32, 18],
+    "s_t": [360, 120, 24, 22, 12],   # 最小的：友伴一路犁起来的
+    "k_pit": [0, 412, 44, 30, 12],   # 地上的一块焦土：三个样子，各四格越来越碎
+    "l_pit": [0, 442, 44, 30, 12],
+    "k_hot": [216, 372, 36, 24, 12], # 上头还烧着的一块
+    "l_hot": [0, 472, 36, 24, 12],
+    "bolt": [0, 300, 72, 112, 3],    # 粗雷：上下能接
+    "beam": [360, 168, 56, 64, 5],   # 粗光柱：上下能接，五格越来越细
+    "flare": [216, 338, 96, 34, 3],  # 光柱脚下溅开的一圈
+    "k_dab": [360, 142, 22, 15, 12], # 窄道上的一小块焦土 / 沙，三个样子各四格
+    "s_dab": [216, 396, 22, 15, 12],
+    "k_ember": [360, 232, 18, 12, 12],
 }
-SIZE = (540, 745)
-FOOT = 5.0   # 柱脚离格子底边多远
-KHAN = dict(cols=[(128, 114, 126), (56, 46, 57), (33, 26, 34), (255, 232, 196), (244, 92, 44), (140, 26, 18)], edge=(17, 12, 16))
-LION = dict(cols=[(252, 236, 196), (226, 196, 138), (186, 148, 94), (255, 250, 230), (255, 212, 92), (236, 148, 40)], edge=(134, 98, 54))
+SIZE = (672, 648)
+FOOT = 5.0   # 脚离格子底边多远
+# 每格 [哪种画法, 到顶多高（纹素）, 各样子的种子]；种子是挑过的：沙团要圆，上头窄成三角的排一溜又像一丛尖
+UPS = {"k_x": ["k", 66.0, [41]], "k_l": ["k", 50.0, [3]], "k_l2": ["k", 50.0, [9]], "k_m": ["k", 37.0, [4, 5]], "k_s": ["k", 25.0, [6, 7]], "k_t": ["k", 16.5, [27, 28]],
+       "l_b": ["l", 31.0, [33, 54]], "l_c": ["l", 21.0, [33, 2, 25]], "s_b": ["s", 31.0, [3, 54]], "s_c": ["s", 21.0, [33, 25, 37]], "s_t": ["s", 14.0, [23, 54]]}
+# 烟：受光、半受光、本色、背光、白热、橙、暗红；沙：受光、半受光、本色、背光（场上压暗时偏冷，这四色比眼睛要的再暖一点）、白、金、橙、塌平以后的两种（同地上那层沙）
+KHAN = [(132, 118, 130), (90, 77, 92), (58, 48, 60), (34, 27, 36), (255, 232, 190), (246, 104, 46), (150, 30, 20)]
+KEDGE = (17, 12, 16)
+LION = [(255, 236, 186), (246, 212, 142), (222, 177, 104), (180, 130, 68), (255, 251, 232), (255, 214, 96), (238, 152, 42), (214, 178, 114), (194, 154, 90)]
 
 
 def seg_d(X, Y, p, q, w0, w1):
@@ -61,223 +66,230 @@ def seg_d(X, Y, p, q, w0, w1):
     return np.hypot(X - p[0] - dx * t, Y - p[1] - dy * t) - (w0 + (w1 - w0) * t), t, side
 
 
-def spike(X, Y, P, w0, u0, u1, thin, ph, sand=False):
-    """从地里蹿起来的一股：沿贝塞尔 P 走，根上宽 w0、尖上收没；只画 u0–u1 那一截。一坨一坨不匀，越往尖上越断得开，像土甩出去，不像一片花瓣。
-    返回（里头、走到几成、偏左右几成）"""
-    n = 26
-    pts, wd = [], []
-    for i in range(n + 1):
-        u = u0 + (u1 - u0) * i / n
-        a = (1 - u) ** 2, 2 * u * (1 - u), u * u
-        pts.append((sum(k * p[0] for k, p in zip(a, P)), sum(k * p[1] for k, p in zip(a, P))))
-        body = (1.0 - u) ** 0.62 + 0.10
-        body *= 1.0 + (0.16 + 0.34 * u) * math.sin(u * 19.0 + ph) + (0.08 + 0.26 * u) * math.sin(u * 43.0 + 2.0 * ph)
-        if sand:   # 沙比土散：一股从半腰起就断成一截截，越往上越细
-            body *= 1.06 - 0.62 * u
-            if u > 0.30 and math.sin(u * 47.0 + 1.7 * ph) < 1.5 * (u - 0.30) - 0.80:
-                body = 0.0
-        elif u > 0.46 and math.sin(u * 30.0 + 1.7 * ph) < 1.3 * (u - 0.46) - 0.86:   # 断口
-            body = 0.0
-        tail = min(1.0, (u - u0) / 0.16 + 0.25) if u0 > 0.0 else 1.0      # 断开的那截，后头也是收尖的
-        lead = min(1.0, (u1 - u) / 0.10 + 0.05)
-        wd.append(max(0.05, w0 * thin * body * tail * lead))
-    best = np.full(X.shape, 1e9)
-    at = np.zeros(X.shape)
-    sd = np.zeros(X.shape)
-    for i in range(n):
-        d, t, s = seg_d(X, Y, pts[i], pts[i + 1], wd[i], wd[i + 1])
-        k = d < best
-        best = np.where(k, d, best)
-        at = np.where(k, u0 + (u1 - u0) * (i + t) / n, at)
-        sd = np.where(k, s / max(0.6, (wd[i] + wd[i + 1]) * 0.5), sd)
-    if sand:   # 边上毛出一颗颗沙
-        cell = np.floor(X) * 12.9898 + np.floor(Y) * 78.233
-        best = best + 1.5 * np.abs(np.sin(cell) * 43758.5453 % 1.0 - 0.18) * np.clip(at * 1.6, 0.25, 1.0) - 0.35
-    return best < 0, at, sd
-
-
-def streak(w, h, sx, sy, rng, up=0.0):
-    """值噪声，超采样；sx、sy 是横竖两个方向的格距（纹素），竖着拉长像往上蹿的一缕缕；up = 整片往上走了几个纹素"""
-    X, Y = G.grid(w, h)
-    x, y = X / sx, (Y + up) / sy + 1.0
-    xi, yi = x.astype(int), y.astype(int)
+def vnoise(X, Y, step, rng, ox=0.0, oy=0.0):
+    """值噪声，超采样；ox、oy = 整片挪了几格（一格格往上翻用）"""
+    x, y = X / step + ox + 3.0, Y / step + oy + 3.0
+    xi, yi = np.floor(x).astype(int), np.floor(y).astype(int)
     fx, fy = x - xi, y - yi
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
     v = rng.random((int(yi.max()) + 2, int(xi.max()) + 2))
     return (v[yi, xi] * (1 - fx) + v[yi, xi + 1] * fx) * (1 - fy) + (v[yi + 1, xi] * (1 - fx) + v[yi + 1, xi + 1] * fx) * fy
 
 
-def plume(m, X, Y, w, h, gy, H, seed, f):
-    """只有沙的一柱：几股沙并在一起往上涌，越往上越宽、越散，顶上碎成一块块；不是一根根尖"""
-    n1 = streak(w, h, 5.0, 8.0, np.random.default_rng(seed * 7 + 1), [0, 5, 9, 12, 14][f])
-    n2 = streak(w, h, 1.9, 2.8, np.random.default_rng(seed * 7 + 2), [0, 7, 12, 16, 19][f])
-    rng = np.random.default_rng(seed)
-    tong = {44: [(-0.72, 0.52), (0.66, 0.60), (-0.26, 0.80), (0.16, 1.0)], 30: [(-0.70, 0.52), (0.62, 0.64), (-0.04, 1.0)], 20: [(0.50, 0.56), (-0.16, 1.0)]}[w]   # 正中最高，两边低
-    flip = -1.0 if seed % 2 else 1.0
-    grow = [0.34, 0.86, 1.0, 1.06, 1.12][f]
-    val = np.full(X.shape, -9.0)
-    sd = np.zeros(X.shape)
-    for x, k in tong:
-        x = x * flip + rng.uniform(-0.12, 0.12)
-        ln = H * k * rng.uniform(0.90, 1.04) * grow
-        bw = w * {44: 0.120, 30: 0.135, 20: 0.170}[w] * rng.uniform(0.85, 1.2)
-        u = (gy - Y) / ln
-        ax = w / 2 + x * w * 0.20 + math.sin(0.62 * x) * ln * (0.25 * u + 0.75 * np.clip(u, 0, 1.2) ** 2) + 0.05 * w * (n1 - 0.5)
-        hw = bw * (1.15 + 0.75 * np.clip(u, 0, 1)) * np.sqrt(np.clip(1.0 - np.clip(u, 0, 1) ** 5, 0, 1)) + 1e-3
-        v = 1.0 - np.abs(X - ax) / hw
-        v = np.where(u > 1.0, -9.0, v)
-        k = v > val
-        val = np.where(k, v, val)
-        sd = np.where(k, (X - ax) / hw, sd)
-    u = np.clip((gy - Y) / (H * grow), 0, 1)
-    thr = [0.02, 0.05 + 0.34 * u, 0.12 + 0.52 * u, 0.30 + 0.50 * u, 0.56 + 0.36 * u][f] - np.clip(0.4 - u, 0, 1) * [0.4, 0.3, 0.2, 0.0, 0.0][f]
-    a = val + 0.95 * (n1 - 0.5) + 0.75 * (n2 - 0.5) > thr
-    if f >= 3:   # 根先断
-        a &= u > [0.16, 0.34][f - 3] + 0.2 * (n1 - 0.5)
-    tone = sd + 1.5 * (n1 - 0.5) + 0.5 * (n2 - 0.5)
-    m[a] = 2
-    m[a & (tone < -0.22)] = 1        # 左上受光
-    m[a & (tone > 0.34)] = 3
+def volume(x, y, balls, soft, seam):
+    """一堆球揉成一整块：每颗 [横, 高, 半径, 前后, 是不是小瓣]。返回 在不在里面、朝向（横、竖、朝外）、缝有多深（0–1）。
+    只按最靠前的几颗算明暗、缝里揉开，看着是一整团在翻，不是一堆石子"""
+    best = np.full(x.shape, -1e9)
+    sec = np.full(x.shape, -1e9)
+    hs = []
+    for cx, cy, r, z, small in balls:
+        dx, dy = (x - cx) / r, (y - cy) / r
+        d2 = dx * dx + dy * dy
+        hh = np.where(d2 < 1.0, z + r * np.sqrt(np.clip(1 - d2, 0, 1)), -1e9)
+        hs.append((hh, dx, dy, 0.6 if small else 1.0))
+        sec = np.where(hh > best, best, np.maximum(sec, hh))
+        best = np.maximum(best, hh)
+    nx, ny, wt = np.zeros(x.shape), np.zeros(x.shape), np.zeros(x.shape)
+    for hh, dx, dy, k in hs:
+        a = np.exp(np.clip((hh - best) / soft, -30, 0)) * (hh > -1e8) * k
+        nx += a * dx
+        ny += a * dy
+        wt += a
+    on = best > -1e8
+    nx, ny = np.where(on, nx / np.maximum(wt, 1e-9), 0), np.where(on, ny / np.maximum(wt, 1e-9), 0)
+    nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0.02, 1))
+    return on, nx, ny, nz, np.clip(1.0 - (best - sec) / seam, 0, 1) * (sec > -1e8)
 
 
-GROW = [0.44, 0.92, 1.0, 1.0, 1.05]        # 尖蹿到几成
-ERODE = [0.0, 0.0, 0.0, 0.40, 0.70]        # 根从几成起断开
-THIN = [1.15, 1.0, 0.92, 0.72, 0.46]
-HOT = [0.86, 0.42, 0.17, 0.0, 0.0]         # 从根往上几成还烧着
-LOBE = [0.0, 0.46, 0.80, 1.0, 0.96, 0.72]  # 根上翻起来的烟 / 沙团多大
-HOLLOW = [0.0, 0.0, 0.0, 0.12, 0.72, 0.94]
-FLASH = [1.0, 0.62, 0.0, 0.0, 0.0, 0.0]
+def drop_small(solid, n):
+    """去掉零星小碎块：连着不到 n 个像素的不要"""
+    h, w = solid.shape
+    seen, keep = np.zeros(solid.shape, bool), np.zeros(solid.shape, bool)
+    for a0, b0 in zip(*np.nonzero(solid)):
+        if seen[a0, b0]:
+            continue
+        st, pts = [(a0, b0)], []
+        seen[a0, b0] = True
+        while st:
+            a, b = st.pop()
+            pts.append((a, b))
+            for p, q in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                if 0 <= p < h and 0 <= q < w and solid[p, q] and not seen[p, q]:
+                    seen[p, q] = True
+                    st.append((p, q))
+        if len(pts) >= n:
+            for a, b in pts:
+                keep[a, b] = True
+    return keep
+
+
+def smoke(w, h, H, seed, f, n):
+    """一整团爆烟，七格（最大的）或六格：贴地一团火 → 火里翻出黑烟 → 到顶、根上还透红 → 黑了 → 从底下蚀掉、剩顶上一两团往上飘。
+    整团往右歪（往左的由 twin_land.gd 翻面）"""
+    X, Y = G.grid(w, h)
+    gy = h - FOOT
+    x, y, W = X - w / 2, gy - Y, w * 0.5
+    grow = [0.56, 0.88, 1.0, 1.04, 1.07, 1.09, 1.10][f]
+    lift = [0.0, 0.0, 0.0, 0.02, 0.06, 0.11, 0.16][f]
+    n1 = vnoise(X, Y, max(3.2, w * 0.075), np.random.default_rng(seed + 11), 0, 0.10 * f)
+    n2 = vnoise(X, Y, max(2.0, w * 0.034), np.random.default_rng(seed + 12), 0, 0.16 * f)
+    big = w >= 40
+    lobes = []   # [横, 高, 半径, 前后, 杂凑]
+    if f == 0:   # 贴地鼓起来的一团火：扁、两边都圆，不成三角
+        u = np.random.default_rng(seed + 77).uniform
+        for px, py, r, z in [(0.0, 0.14, 0.38, 0.2), (u(-0.36, -0.28), 0.13, 0.30, 0.25), (u(0.28, 0.36), 0.15, 0.31, 0.3), (u(-0.24, -0.12), 0.27, 0.25, 0.1),
+                             (u(0.10, 0.22), 0.30, 0.26, 0.1), (u(-0.62, -0.54), 0.05, 0.15, 0.2), (u(0.54, 0.64), 0.06, 0.16, 0.2)]:
+            lobes.append((px * W, py * H, r * W, z * W, 0.5))
+    else:
+        rng = np.random.default_rng(seed * 13 + 5)
+        u = rng.uniform
+        L = [(u(0.02, 0.12), 0.66, 0.40, 0.10), (-0.36 + u(-0.05, 0.05), 0.55 + u(-0.04, 0.04), 0.29, 0.0), (0.44 + u(-0.05, 0.05), 0.50 + u(-0.05, 0.05), 0.30, 0.04)]   # 顶上那一大团：一个主瓣带两个副瓣
+        if big:
+            L += [(-0.10 + u(-0.06, 0.06), 0.84, 0.25, -0.12), (0.30 + u(-0.05, 0.05), 0.80 + u(-0.03, 0.03), 0.21, -0.08)]
+        L.append((-0.04 + u(-0.05, 0.05), 0.30, 0.33, 0.12))   # 柱身
+        if not big:
+            L.append((-0.06 + u(-0.05, 0.05), 0.10, 0.26, 0.20))
+        L += [(-0.52 + u(-0.05, 0.05), 0.15, 0.22, 0.22), (0.40 + u(-0.05, 0.05), 0.15, 0.25, 0.26)]   # 脚下往两边滚出去的
+        if big:
+            L += [(-0.16 + u(-0.05, 0.05), 0.11, 0.24, 0.34), (0.12 + u(-0.04, 0.04), 0.07, 0.22, 0.30), (0.72 + u(-0.04, 0.02), 0.09, 0.15, 0.20), (-0.76 + u(-0.02, 0.04), 0.08, 0.13, 0.18)]
+        for px, py, r, z in L:
+            q = rng.random()
+            cx, cy = px * W * grow, py * H * (0.72 + 0.28 * grow if f < 2 else grow) + lift * H * (0.4 + py)
+            lobes.append((cx, cy, r * W * 1.02 * grow * (1.0 if f < 4 else 0.95 - 0.10 * q), z * W, q))
+    balls = []
+    for cx, cy, r, z, q in lobes:
+        cy = max(cy, r * 0.42)
+        balls.append((cx, cy, r, z, False))
+        r3 = np.random.default_rng(int(q * 1e6))
+        for j in range(6 if r > 6 else 4):   # 大瓣上再鼓出几个小瓣
+            a, d = r3.uniform(0, math.tau), r * r3.uniform(0.52, 0.74)
+            balls.append((cx + d * math.cos(a), cy + d * math.sin(a), r * r3.uniform(0.34, 0.50), z + r * 0.42, True))
+    on, nx, ny, nz, seam = volume(x + 0.05 * w * (n1 - 0.5) * 1.3, y + 0.05 * w * (n2 - 0.5) * 1.1, balls, max(0.7, w * 0.020), w * 0.05)
+    up = np.clip(y / (H * grow), 0, 1.2)
+    m = np.zeros(X.shape, int)
+    if f == 0:
+        q = np.hypot(x / (w * 0.36), (y - H * 0.02) / (H * 0.50)) + 0.42 * (n1 - 0.5) + 0.22 * (n2 - 0.5)
+        m[on] = 7
+        m[on & (q < 0.96)] = 6
+        m[on & (q < 0.60)] = 5
+    else:
+        s = -0.50 * nx + 0.66 * ny + 0.42 * nz + 0.34 * (up - 0.45) - 0.22 * (x / W) - 0.40 * seam + 0.16 * (n2 - 0.5)   # 光从左上来，底下和右边暗
+        m[on] = 3
+        m[on & (s > 0.46)] = 2
+        m[on & (s > 0.80)] = 1
+        m[on & (s < 0.12)] = 4
+        if f <= 3:   # 根上和缝里的火，越往上越快熄
+            k = [0, 1.30, 0.86, 0.36][f] * (1.0 - [0, 0.62, 1.15, 1.9][f] * up)
+            e = k * (0.42 + 0.95 * seam + 0.75 * np.clip(-ny, 0, 1)) + 0.45 * (n1 - 0.5) * (k > 0.05)
+            m[on & (e > 0.42)] = 7
+            m[on & (e > 0.72)] = 6
+            m[on & (e > 1.26)] = 5
+        if f >= 3:   # 散：从底下和薄的地方蚀，用大块的噪声，不留一个个小钩子
+            t = [0, 0, 0, 0.10, 0.45, 0.66, 0.80][f] + (0.08 if n == 6 and f == 5 else 0.0)
+            n3 = vnoise(X, Y, max(5.0, w * 0.20), np.random.default_rng(seed + 31), 0, 0.10 * f)
+            m[on & (0.52 * n3 + 0.46 * np.clip(up, 0, 1) ** 0.8 + 0.16 * nz - 0.10 * seam <= t)] = 0
+    m[y < -1.6 * np.sqrt(np.clip(1 - (x / (w * 0.47)) ** 2, 0, 1)) - 1.3 * (n1 - 0.5)] = 0   # 贴地的底边两头圆上去
+    if 1 <= f <= 4:   # 崩出去的黑石
+        T = [0, 0.09, 0.18, 0.28, 0.40][f]
+        for j in range(6 if w > 70 else (4 if big else 2)):
+            r2 = np.random.default_rng(seed * 31 + j)
+            vx = r2.uniform(0.35, 1.0) * r2.choice([-1, 1, 1]) * w * 1.15
+            cx, cy = vx * T, H * 0.35 + H * r2.uniform(5.2, 7.6) * T - 13.5 * H * T * T
+            z = r2.uniform(1.8, 3.0) * (w / 60.0) ** 0.30
+            if cy < 2 or abs(cx) > W - 4 or gy - cy < 4:
+                continue
+            a = r2.uniform(0, 3.14) + 5.0 * T
+            uu, vv = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), -(x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+            q = (np.abs(uu) < z) & (np.abs(vv) < z * 0.72) & (np.abs(uu) + np.abs(vv) < z * 1.36)
+            k = (y - cy) - 0.5 * (x - cx)
+            m[q] = 3
+            m[q & (k > 0.25 * z)] = 1
+            m[q & (k < -0.45 * z)] = 4
+    trim(m)
+    im = G.vote(m, w, h, KHAN, 0.42, edge=None, weight=[1.1, 1, 1, 1, 1.3, 1.1, 1.0])
+    solid = drop_small(im[:, :, 3] > 0, max(5, int(w * 0.16)))
+    im[~solid] = 0
+    p = np.pad(solid, 1)
+    ink = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~solid
+    ink[int(gy):] &= ~solid[int(gy) - 1:-1]   # 贴地那条不描边
+    im[ink] = (*KEDGE, 255)
+    return im
+
+
+def sand(w, h, H, seed, f, lit):
+    """沙墙里的一团沙，六格：鼓起来 → 到顶 → 塌平，化成地上那层沙的颜色。lit = 底下透金光。不带描边（一团团描了就成了一圈石头）"""
+    X, Y = G.grid(w, h)
+    gy = h - FOOT
+    x, y, W = X - w / 2, gy - Y, w * 0.5 - 4.0
+    u = np.random.default_rng(seed * 19 + 1).uniform
+    kh = [0.50, 0.88, 1.0, 0.92, 0.66, 0.40][f]      # 多高
+    kw = [0.62, 0.86, 1.0, 1.04, 1.07, 1.08][f]      # 多宽
+    n1 = vnoise(X, Y, max(3.0, H * 0.20), np.random.default_rng(seed + 11), -0.10 * f, 0)
+    n2 = vnoise(X, Y, 1.9, np.random.default_rng(seed + 12), -0.2 * f, 0)
+    balls = []
+    # 当中一大团，两边和脚下几团小的，顶上再鼓两团
+    for i, (px, py, r, z) in enumerate([(u(-0.08, 0.08), 0.42, 0.50, 0.10), (-0.46 + u(-0.06, 0.06), 0.28, 0.36, 0.0), (0.46 + u(-0.06, 0.06), 0.30, 0.38, 0.04), (-0.22 + u(-0.08, 0.08), 0.66, 0.31, -0.1),
+                                        (0.24 + u(-0.08, 0.08), 0.62, 0.33, -0.08), (-0.70 + u(-0.03, 0.05), 0.12, 0.22, 0.14), (0.70 + u(-0.05, 0.03), 0.12, 0.23, 0.16),
+                                        (-0.24 + u(-0.08, 0.08), 0.12, 0.28, 0.22), (0.22 + u(-0.08, 0.08), 0.10, 0.27, 0.24)]):
+        r *= H * u(0.88, 1.12)
+        cx = min(max(px * W, -W + r * 0.95), W - r * 0.95) * kw
+        cy = max(H * py * u(0.9, 1.1) * kh, r * kh * 0.40)
+        r *= 0.35 + 0.65 * kh
+        balls.append((cx, cy, r, z * H, False))
+        r3 = np.random.default_rng(seed * 7 + i)
+        for j in range(4):
+            a, d = r3.uniform(-0.3, math.pi + 0.3), r * r3.uniform(0.50, 0.72)
+            balls.append((cx + d * math.cos(a), cy + d * math.sin(a), r * r3.uniform(0.34, 0.50), z * H + r * 0.42, True))
+    on, nx, ny, nz, seam = volume(x + H * 0.16 * (n1 - 0.5), y + H * 0.14 * (n2 - 0.5), balls, max(0.7, H * 0.045), H * 0.12)
+    up = np.clip(y / (H * kh), 0, 1.2)
+    s = -0.46 * nx + 0.72 * ny + 0.42 * nz + 0.30 * (up - 0.45) - 0.42 * seam + 0.16 * (n2 - 0.5)
+    m = np.zeros(X.shape, int)
+    m[on] = 3
+    m[on & (s > 0.40)] = 2
+    m[on & (s > 0.76)] = 1
+    m[on & (s < 0.04)] = 4
+    if lit and f <= 2:
+        k = [1.25, 0.92, 0.52][f] * (1.0 - [0.45, 0.85, 1.35][f] * up)
+        e = k * (0.60 + 0.60 * seam + 0.5 * np.clip(-ny, 0, 1)) + 0.35 * (n1 - 0.5) * (k > 0.05)
+        m[on & (e > 0.40)] = 7
+        m[on & (e > 0.62)] = 6
+        m[on & (e > 0.98)] = 5
+    if f >= 3:
+        n3 = vnoise(X, Y, max(4.5, H * 0.34), np.random.default_rng(seed + 31), -0.12 * f, 0)
+        m[on & (0.80 * n3 + 0.22 * n1 + 0.10 * (1.0 - np.abs(x / W)) - 0.16 * np.clip(up - 0.4, 0, 1) < [0, 0, 0, 0.12, 0.42, 0.62][f])] = 0
+    if f >= 4:
+        k = m > 0
+        m[k] = 8
+        m[k & (s > 0.55)] = 2
+        m[k & (s < 0.12)] = 9
+    m[y < -1.4 * np.sqrt(np.clip(1 - (x / (w * 0.47)) ** 2, 0, 1)) - 1.2 * (n1 - 0.5)] = 0
+    trim(m)
+    im = G.vote(m, w, h, LION, 0.42, edge=None, weight=[1.1, 1, 1, 1, 1.3, 1.1, 1, 1, 1])
+    im[~drop_small(im[:, :, 3] > 0, max(4, int(H * 0.25)))] = 0
+    if 1 <= f <= 4:   # 泼出去的沙粒
+        T = [0.0, 0.09, 0.18, 0.28, 0.40][f]
+        for j in range(int(w * [0, 0.40, 0.62, 0.62, 0.36][f])):
+            r2 = np.random.default_rng(seed * 97 + j)
+            vx, vy = r2.normal(0.45, 0.45) * H * 3.4, H * r2.uniform(3.0, 7.0)
+            gx, gyy = int(w / 2 + r2.uniform(-0.4, 0.8) * W + vx * T * 0.5), int(gy - (vy * T - 13.5 * H * T * T) - 2)
+            for q in (gx, gx + 1) if j % 3 == 0 else (gx,):
+                if 2 <= gx < w - 3 and 2 <= gyy < gy - 1 and not im[gyy, q, 3]:
+                    im[gyy, q] = (*LION[0 if f < 3 else 1], 255)
+    return im
+
+
+def trim(m):
+    """四周留两格空，免得采到邻格"""
+    m[:, :2 * SS] = 0
+    m[:, -2 * SS:] = 0
+    m[:2 * SS] = 0
 
 
 def burst(job):
-    """炸起来的一柱（mode k = 黑烟土柱、l = 沙柱里透一道光、s = 只有沙）。六格：冒尖、蹿高、到顶、断开、散、剩几道弯"""
-    mode, cell, seed, f = job
-    w, h = CELLS[cell][2:4]
-    X, Y = G.grid(w, h)
-    pal = KHAN if mode == "k" else LION
-    rng = np.random.default_rng(seed)
-    gy = h - FOOT
-    H = h - FOOT - 5.0
-    m = np.zeros(X.shape, int)
-    fn = streak(w, h, 2.4, 999.0, np.random.default_rng(seed + 400))
-    low = gy - 0.6 + 2.6 * np.sqrt(np.clip(1.0 - ((X - w / 2) / (w * 0.40)) ** 2, 0, 1)) + 2.4 * (fn - 0.5)   # 脚埋在土里：正中靠前、两边靠后，边上不齐
-    n = {60: 8, 44: 7, 30: 5, 20: 4}[w]
-    ks = []
-    for i in range(n):   # 正中的最高，越靠边越矮、越往外歪；同一格里长短要差得开
-        x = (i + 0.5) / n * 2 - 1 + rng.uniform(-0.12, 0.12)
-        th = 0.60 * x + rng.uniform(-0.12, 0.12)
-        ln = H * (1.0 - 0.52 * abs(x) ** 1.2) * [1.0, 0.72, 0.9, 0.62, 0.96, 0.7, 0.84, 0.66][(i * 3 + seed) % 8]
-        if abs(x) < 0.3:
-            ln = max(ln, H * 0.9)
-        ks.append((abs(x), x, th, ln, w * (0.066 if mode == "k" else 0.058) * rng.uniform(0.8, 1.25)))
-    # 光：路加的每一柱中间透出来一道，比沙高
-    shaft = [0.8, 1.9, 1.35, 0.6, 0.0, 0.0][f] * (w / 44.0) ** 0.5 if mode == "l" else 0.0
-    if f < 5 and mode == "s":
-        plume(m, X, Y, w, h, gy, H, seed, f)
-        m[Y > low] = 0
-    elif f < 5:
-        for ax, x, th, ln, bw in sorted(ks, reverse=True):   # 边上的先画，正中的压在前面
-            bx = w / 2 + x * w * 0.24
-            up = [0.0, 0.0, 0.0, 0.03, 0.05][f] * H
-            tip = (bx + math.sin(th) * ln * 1.06, gy - math.cos(th) * ln * (1.0 - 0.10 * abs(th)) - up)
-            mid = (bx + math.sin(th) * ln * 0.34, gy - math.cos(th) * ln * 0.60 - up)
-            u1 = min(1.0, GROW[f] * (0.94 + 0.06 * math.sin(i * 2.0)))
-            a, u, s = spike(X, Y, [(bx, gy), mid, tip], bw, ERODE[f], u1, THIN[f], seed * 1.9 + x * 7.0, mode != "k")
-            a &= Y < low
-            m[a] = 2
-            m[a & (s > 0.30)] = 1        # 左上受光（顺着往上走，左手边）
-            m[a & (s < -0.34)] = 3
-            hot = HOT[f] * (1.0 - 0.45 * ax) if mode != "s" else 0.0
-            if hot > 0.0:
-                jag = 0.10 * np.sin(X * 1.7 + x * 5.0) + 0.06 * np.sin(X * 3.9 + Y * 0.6)
-                m[a & (u < hot + jag)] = 6
-                m[a & (u < hot * 0.72 + jag) & (np.abs(s) < 0.72)] = 5
-                m[a & (u < hot * 0.44 + jag) & (np.abs(s) < 0.42)] = 4
-    # 甩出去的碎块：跟着几根尖飞，到顶再往下掉
-    if 1 <= f <= 4:
-        T = [0.0, 0.10, 0.19, 0.29, 0.41][f]
-        for j in range({60: 9, 44: 7, 30: 5, 20: 3}[w]):
-            r2 = np.random.default_rng(seed * 31 + j)
-            vx = r2.uniform(-1, 1) * w * 1.15
-            vy = H * r2.uniform(2.6, 4.6) * (1.0 - 0.3 * abs(vx) / (w * 1.15))
-            cx = w / 2 + vx * T
-            cy = gy - (vy * T - 0.5 * 15.0 * H * T * T)
-            z = r2.uniform(0.9, 1.9) * (1.0 if f < 4 else 0.75)
-            if cy > gy - 1.0 or not (2 < cx < w - 2) or cy < 3:
-                continue
-            q = (np.abs(X - cx) + 0.7 * np.abs(Y - cy) < z * 1.25) & (np.abs(Y - cy) < z)
-            m[q] = 2
-            m[q & (Y - cy < -0.15 * z)] = 1 if mode != "k" else (5 if f <= 2 and j % 3 == 0 else 1)
-    grit = np.zeros((h, w), bool)
-    if mode != "k" and 1 <= f <= 4:
-        T = [0.0, 0.10, 0.19, 0.29, 0.41][f]
-        for j in range(int(w * [0, 0.7, 1.1, 1.0, 0.5][f])):
-            r2 = np.random.default_rng(seed * 97 + j)
-            vx, vy = r2.normal(0, 0.62) * w, H * r2.uniform(1.4, 4.9)
-            gx, gyy = int(w / 2 + vx * (0.25 + T * 1.7)), int(gy - (vy * T - 7.5 * H * T * T) - 2)
-            if 2 <= gx < w - 3 and 2 <= gyy < gy - 1:
-                grit[gyy, gx] = True
-                if j % 3 == 0:
-                    grit[gyy, gx + 1] = True
-    # 根上翻起来、贴地往外滚的一圈团
-    if LOBE[f] > 0.0:
-        L = LOBE[f]
-        ho = HOLLOW[f]
-        spread = [0, 0.62, 0.84, 1.0, 1.10, 1.16][f]
-        lift = [0, 0.0, 0.0, 0.02, 0.05, 0.08][f] * h
-        base = w * 0.155
-        for k, (px, up, r) in enumerate([(0.10, 0.95, 0.92), (-0.34, 0.62, 0.86), (0.40, 0.55, 0.80), (-0.62, 0.10, 0.70), (0.66, 0.12, 0.64), (-0.16, 0.16, 0.98), (0.26, 0.06, 0.88)]):
-            rr = base * r * L * (1.0 + 0.10 * math.sin(seed + k * 2.3))
-            if rr < 1.1:
-                continue
-            cx = w / 2 + px * w * 0.44 * spread + 0.5 * math.sin(seed * 1.3 + k)
-            cy = gy - max(rr * 0.86, up * base * 1.5 * L) - lift * (0.4 + up)
-            dx, dy = X - cx, Y - cy
-            a = np.hypot(dx, dy) < rr
-            if ho > 0.0:
-                a &= np.hypot(dx + 0.30 * rr, dy - 0.56 * rr) > rr * ho * (0.82 + 0.14 * math.sin(k * 1.7 + seed))
-            a &= (X > 1.5) & (X < w - 1.5) & (Y < low + 0.8)
-            m[a] = 2
-            m[a & (np.hypot(dx + 0.24 * rr, dy + 0.34 * rr) > 1.02 * rr)] = 3
-            m[a & (np.hypot(dx - 0.20 * rr, dy - 0.26 * rr) > 0.98 * rr) & (dy < 0.25 * rr)] = 1
-            if f <= 2 and mode != "s":   # 底下还透着红 / 金
-                m[a & (gy - Y < [0, 3.4, 2.2][f] * (w / 44.0) + 0.9 * np.sin(X * 1.1 + k))] = 5 if f == 1 else 6
-    if FLASH[f] > 0.0 and mode != "s":   # 根上那一下亮：扁扁一团，边上毛
-        k = FLASH[f]
-        ang = np.arctan2(Y - gy + 1.5, X - w / 2)
-        d = ((X - w / 2) / (w * 0.40 * k)) ** 2 + ((Y - gy + 1.5) / (w * 0.105 * k)) ** 2 + 0.16 * np.sin(ang * 7 + seed)
-        a = (d < 1.0) & (Y < gy + 2.6)
-        m[a] = 6
-        m[a & (d < 0.62)] = 5
-        m[a & (d < 0.30)] = 4
-    if shaft > 0.0:
-        top = 2.2 + [0.50, 0.0, 0.0, 0.18][f] * H
-        body = np.clip((Y - top) / (H * 0.30), 0.0, 1.0) ** 0.8   # 上头收成尖
-        wob = 0.22 * np.sin(Y * 0.55 + seed) + 0.16 * np.sin(Y * 1.3 + 2 * seed)
-        ax = np.abs(X - w / 2 - 0.2 * np.sin(seed))
-        on = (Y > top) & (Y < gy)
-        if f == 3:   # 断成几截往上飘
-            on &= ((Y + 3 * f) % 11.0) < 6.0
-        for c, k in ((6, 1.75), (5, 1.15), (4, 0.62)):
-            m[on & (ax < (shaft * k + wob * 0.5) * body)] = c
-    m[:, :2 * SS] = 0   # 外头还要勾一圈边，再空一格
-    m[:, -2 * SS:] = 0
-    m[:2 * SS] = 0
-    im = G.vote(m, w, h, pal["cols"], 0.40, edge=pal["edge"], weight=[1.15, 1, 1, 1.35, 1.1, 1.0])
-    # 贴地那一头不勾边：和地上的焦土、沙连成一片，不是一根根插着的
-    ink = (im[:, :, 3] > 0) & (im[:, :, :3] == pal["edge"]).all(2)
-    solid = (im[:, :, 3] > 0) & ~ink
-    y0 = int(gy) - 2
-    under = np.zeros_like(ink)
-    under[y0 + 1:] = ink[y0 + 1:] & solid[y0:-1]
-    im[under] = 0
-    ink &= ~under   # 只剩角上连着的那几点也去掉
-    p = np.pad(solid, 1)
-    near = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
-    im[ink & ~near] = 0
-    on = grit & (im[:, :, 3] == 0)
-    im[on] = (*pal["cols"][0 if f < 3 else 1], 255)
-    return im
+    cell, seed, f = job
+    w, h, n = CELLS[cell][2:5]
+    md, H, seeds = UPS[cell]
+    return smoke(w, h, H, seed, f, n // len(seeds)) if md == "k" else sand(w, h, H, seed, f, md == "l")
 
 
 def noise(w, h, step, rng):
@@ -387,17 +399,12 @@ def main():
     ap.add_argument("--preview", default="", help="另存一张 3 倍放大的预览")
     args = ap.parse_args()
     jobs, at = [], []
-    for md, s0 in (("k", 3), ("l", 11)):
-        for cell, seeds in ((md + "_l", [s0]), (md + "_m", [s0 + 1, s0 + 2]), (md + "_s", [s0 + 3]), (md + "_s2", [s0 + 4])):
-            for v, sd in enumerate(seeds):
-                for f in range(6):
-                    jobs.append((md, cell, sd, f))
-                    at.append((cell, v * 6 + f))
-    for md, cell, seeds in (("s", "s_m", [21, 22]), ("s", "s_s", [23, 24]), ("s", "s_t", [25, 26]), ("k", "k_t", [27, 28])):
+    for cell, (md, H, seeds) in UPS.items():
+        n = CELLS[cell][4] // len(seeds)
         for v, sd in enumerate(seeds):
-            for f in range(6):
-                jobs.append((md, cell, sd, f))
-                at.append((cell, v * 6 + f))
+            for f in range(n):
+                jobs.append((cell, sd, f))
+                at.append((cell, v * n + f))
     sets = {k: [None] * v[4] for k, v in CELLS.items()}
     with ProcessPoolExecutor(6) as ex:
         for (cell, i), im in zip(at, ex.map(burst, jobs)):

@@ -407,7 +407,7 @@ func star(p: Vector2, big := false, delay := 0.0) -> void:
 		stars.append([p, g.t + delay, big])
 
 
-## 哈兰【征服】落地：红白雷劈下来，整圈炸起黑烟土柱，地面烧焦，黑石崩开（原作 smkght_skill_end_01 / 04）
+## 哈兰【征服】落地：红白雷劈下来，每道脚下炸起一团黑烟，地面烧焦，黑石崩开（原作 smkght_skill_end_01 / 04）
 func khan_land(fx, c: Vector2, r: float) -> void:
 	land.down("khan", c, r)
 	throw_rocks(fx, c, 8, 1.0)
@@ -515,7 +515,7 @@ func _glass_sand(cv, c: Vector2, ax: Vector2, hw: Vector2, sd: int, rev: float, 
 				_gust_at(cv, t, c + ax * (u + 0.005 * float((h >> 5) % 7 - 3)) + hw * v * u * 0.9, h >> 8, al * (0.7 + 0.1 * float((h >> 10) % 5)))
 
 
-## 沙漏的一半落下来：沙从高处砸进来，从腰口往底边整片炸过去（twin_land.fan），正中一颗星
+## 沙漏的一半落下来：沙从高处砸进来，一道沙墙从腰口推到底边（twin_land.fan），正中一颗星
 func glass_fall(fx, tri: PackedVector2Array) -> void:
 	var c: Vector2 = tri[0]
 	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
@@ -586,7 +586,7 @@ func throw_rocks(fx, c: Vector2, n: int, k: float) -> void:
 		rocks.append([c + o * 18.0 * k, o * fx.rng.randf_range(90.0, 190.0) * k + Vector2(0, -fx.rng.randf_range(260.0, 400.0) * k), g.t, 0.0, (i % 3 / 2) * 4 + i % 4])
 
 
-## 路加【敕令】落地：正中一道宽光柱 + 一颗四角星（原作实机是高光柱，cross_star 每招都有），整圈的沙底下一柱柱透出光来，把沙掀起来
+## 路加【敕令】落地：正中一道宽光柱 + 一颗四角星（原作实机是高光柱，cross_star 每招都有），沙从光柱底下炸开，一整道沙墙滚到圈边
 func lion_land(c: Vector2, r: float) -> void:
 	land.down("lion", c, r)
 	star(c + Vector2(0, -8), true, 0.03)

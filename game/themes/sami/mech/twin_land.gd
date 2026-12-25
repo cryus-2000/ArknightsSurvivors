@@ -1,10 +1,11 @@
 extends RefCounted
 ## 双王落下来的东西铺满整个预警范围（用户 12-25「Boss 的特效范围和预警范围要对的上」；旋钮跟 boss/twin_canon，docs/448 §10.11）。
 ## 征服 / 敕令的圈宽 480、决胜那两下宽 880，原来落下来只有圈心一根 44 px 的光柱、几道细雷，四周空着。现在三层都铺到判定那圈椭圆的边：
-##   地面    哈兰一片焦土、路加一片被照亮的金沙；上头还烧着，先凉、再从边上碎没；
-##   炸起来  从圆心到圈边 GO 秒里一柱接一柱蹿起来，有大有小、有先有后，不排成圈也不排成行；
-##   天上    雷和光柱劈在其中几柱上，正中那道最粗。
-## 判定是一条道、一个扇形、半个沙漏的几招也一样（rows）：鞭子抽直、往回抽，友伴一路犁过去，一柱接一柱跟着它们走；过去与未来、沙漏的沙从尖上往外整片炸到头。
+##   天上    雷和光柱劈下来，正中那道最粗；
+##   炸起来  哈兰每道雷脚下炸起一团黑烟，正中的最大，圈边上再补几处；路加一整道沙墙从光柱底下炸开，滚到圈边才塌；
+##   地面    哈兰一片焦土、路加一片被照亮的金沙；雷和光柱落脚的那几处还烧着，先凉、再从边上碎没。
+## 判定是一条道、一个扇形、半个沙漏的几招也一样（rows）：鞭子抽直、往回抽，友伴一路犁过去，一团接一团跟着它们走；过去与未来、沙漏的沙墙从尖上一直推到头。
+## 都不出尖：地上顶出一丛尖的，别的 Boss 用得太多了（用户 12-26「你特别喜欢用尖刺，这个我觉得也导致重复度过高」）。
 ## 只画：不动判定、预警时长、伤害，也不抽 g.rng。图 fx/twin/land.png（tools/sami_twin_land_gen.py，1 纹素 = 2 世界像素），格子表和那边一起改。
 ## 每种半径的排法只算一次存着，每帧按时间截一段、一层一次交出去。
 
@@ -14,36 +15,39 @@ const FD = preload("res://scripts/render/frame_dst.gd")
 
 const PX := 2.0
 
-const SIZE := Vector2(540, 745)
+const SIZE := Vector2(672, 648)
 
 const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
-	"k_l": [0, 0, 60, 100, 6],
-	"k_s": [360, 0, 30, 48, 6],
-	"k_s2": [360, 48, 30, 48, 6],
-	"k_m": [0, 100, 44, 72, 12],
-	"k_pit": [0, 172, 44, 30, 12],
-	"k_hot": [0, 202, 36, 24, 12],
-	"l_l": [0, 226, 60, 100, 6],
-	"l_s": [360, 226, 30, 48, 6],
-	"l_s2": [360, 274, 30, 48, 6],
-	"l_m": [0, 326, 44, 72, 12],
-	"l_pit": [0, 398, 44, 30, 12],
-	"l_hot": [0, 428, 36, 24, 12],
-	"bolt": [0, 452, 72, 112, 3],
-	"beam": [216, 452, 56, 64, 5],
-	"flare": [216, 516, 96, 34, 3],
-	"s_m": [0, 564, 44, 72, 12],
-	"s_s": [0, 636, 30, 48, 12],
-	"s_t": [0, 684, 20, 34, 12],
-	"k_t": [240, 684, 20, 34, 12],
-	"k_dab": [0, 718, 22, 15, 12],
-	"s_dab": [264, 718, 22, 15, 12],
-	"k_ember": [0, 733, 18, 12, 12],
+	"k_x": [0, 0, 96, 92, 7],
+	"k_l": [0, 92, 60, 76, 6],
+	"k_l2": [0, 168, 60, 76, 6],
+	"k_m": [0, 244, 44, 56, 12],
+	"k_s": [216, 300, 30, 38, 12],
+	"k_t": [360, 92, 20, 28, 12],
+	"l_b": [0, 496, 56, 44, 12],
+	"l_c": [0, 540, 36, 32, 18],
+	"s_b": [0, 572, 56, 44, 12],
+	"s_c": [0, 616, 36, 32, 18],
+	"s_t": [360, 120, 24, 22, 12],
+	"k_pit": [0, 412, 44, 30, 12],
+	"l_pit": [0, 442, 44, 30, 12],
+	"k_hot": [216, 372, 36, 24, 12],
+	"l_hot": [0, 472, 36, 24, 12],
+	"bolt": [0, 300, 72, 112, 3],
+	"beam": [360, 168, 56, 64, 5],
+	"flare": [216, 338, 96, 34, 3],
+	"k_dab": [360, 142, 22, 15, 12],
+	"s_dab": [216, 396, 22, 15, 12],
+	"k_ember": [360, 232, 18, 12, 12],
 }
+
+const FOOT := 5.0                                         # 炸起来的一团，脚离格子底边几个纹素
 
 const GO := 0.1                                           # 从圆心炸到圈边多久（秒）
 
-const RISE_T := [0.035, 0.085, 0.165, 0.27, 0.39, 0.5]    # 一柱六格各到几秒
+const RISE_T := [0.035, 0.085, 0.165, 0.27, 0.39, 0.5]    # 一团六格各到几秒
+
+const BIG_T := [0.035, 0.085, 0.17, 0.3, 0.43, 0.55, 0.66]   # 正中最大那团七格
 
 const HOT_T := [0.07, 0.14, 0.22, 0.3]                    # 烧着的一块四格各到几秒（从它自己着起来算）
 
@@ -61,6 +65,8 @@ const GLOW := Color(1.3, 1.3, 1.3)                        # 自己发亮的：�
 
 const HOTK := Color(1.12, 1.08, 1.04)                     # 地上烧着的：面积大，提一点就够，再亮就是一地白
 
+const EDGE := Color(0.46, 0.35, 0.24)                     # 沙墙的描边：垫在底下的那份压到多暗
+
 const READY := [["khan", 240.0], ["lion", 240.0], ["khan", 440.0], ["lion", 440.0]]   # 征服 / 敕令（twin.gd ULT_R）、决胜那两下
 
 const FANS := [["cone", 660.0, TAU / 24.0], ["tri", 460.0, 230.0]]                    # 过去与未来、沙漏
@@ -77,11 +83,11 @@ var strikes: Array = []    # 天上下来的：[谁, 落点, 几时, 种子, 粗
 
 var todo := READY.size() + FANS.size()
 
-var rows: Array = []       # 不是大圈的几招：{who, t0, end 几秒演完, ups 一柱柱, dabs 窄道地上的小块, fan 扇形地上那两层, c 原点, a 朝向, cut 打住的 t}
+var rows: Array = []       # 不是大圈的几招：{who, t0, end 几秒演完, ups 一团团, dabs 窄道地上的小块, fan 扇形地上那两层, c 原点, a 朝向, cut 打住的 t}
 
 var jobs: Array = []       # 扇形预警一亮就排上，一帧算一块：四块一起落下那一刻现算会卡一下
 
-var ready := {}            # 算好了还没落下的：键 → 一柱柱
+var ready := {}            # 算好了还没落下的：键 → 一团团
 
 var uvs := {}              # 格子 → 各样子、正反各一份贴图坐标
 
@@ -185,12 +191,16 @@ func _layer(cell: String, l: Array, on: Callable, off := Callable()) -> Dictiona
 	return o
 
 
-## 一柱：脚下在 p，t 秒时冒尖，k = 演多慢
-func _up(cell: String, p: Vector2, t: float, h: int, k := 0.9) -> Dictionary:
+## 炸起来的一团：脚下在 p，t 秒时冒出来，k = 演多慢。v = 边炸边往外走多远：go 秒走完（0 = 一直走到散），越走越慢，pw 越大头里越冲；往左走的翻个面
+func _up(cell: String, p: Vector2, t: float, h: int, k := 0.9, v := Vector2.ZERO, pw := 2.0, go := 0.0) -> Dictionary:
 	p = (p / PX).round() * PX
 	var c: Array = CELLS[cell]
 	var sz := Vector2(c[2], c[3]) * PX
-	return {"p": p, "t": t, "k": k, "q": _box(p - Vector2(sz.x * 0.5, sz.y - 5.0 * PX), sz), "uv": _uv(cell, 6, h)}
+	var T: Array = BIG_T if cell == "k_x" else RISE_T
+	if absf(v.x) > 3.0:
+		h = (h & ~4) | (4 if v.x < 0.0 else 0)
+	return {"p": p + v, "w": float(c[2]), "t": t, "k": k, "T": T, "q": _box(p - Vector2(sz.x * 0.5, sz.y - FOOT * PX), sz), "uv": _uv(cell, T.size(), h),
+		"v": v, "pw": pw, "go": go if go > 0.0 else float(T[-1]) * k, "sand": cell[0] != "k", "glow": cell[0] != "s"}
 
 
 static func _box(tl: Vector2, sz: Vector2) -> PackedVector2Array:
@@ -227,36 +237,27 @@ func form(who: String, r: float) -> Dictionary:
 	# 地面
 	o["pit"] = _layer(md + "_pit", _spread(r, 44.0, 28.0, Vector2(37, 24), sd), func(q): return GO * float(q[1]) + 0.02 * float(int(q[2]) >> 11 & 7) / 7.0,
 		func(q): return PIT_END[0] + (PIT_END[1] - PIT_END[0]) * clampf(1.25 * _soft(q[0], 74.0, sd) - 0.1 + 0.12 * float((int(q[2]) >> 14) % 83) / 82.0, 0.0, 1.0))
-	# 还烧着的：几块挨着连成一洼洼，洼和洼之间是空的；大小一样、撒得匀就像落了一地叶子
-	var hots: Array = _spread(r - 10.0, 42.0, 27.0, Vector2(30, 19), sd + 3).filter(func(q): return _soft(q[0], 78.0, sd + 9) > (0.62 if who == "khan" else 0.56) - 0.12 * (1.0 - float(q[1])))
+	# 天上下来的落在哪、比圆心晚几秒、粗不粗
+	var big: bool = r > 300.0
+	var sky: Array = [[Vector2.ZERO, 0.0, true]]
+	for z in SKY[who + ("440" if big else "240")]:
+		sky.append([(Vector2(z[0], z[1] * gy) * r / PX).round() * PX, GO * Vector2(z[0], z[1]).length(), z[2]])
+	o["sky"] = sky
+	# 还烧着的：只在落脚那几处连成一洼洼，离得远的零星几块；撒得匀就像落了一地叶子
+	var hots: Array = _spread(r - 10.0, 42.0, 27.0, Vector2(30, 19), sd + 3).filter(func(q):
+		var near := INF
+		for z in sky:
+			near = minf(near, (((q[0] as Vector2) - z[0]) * Vector2(1.0, 1.4)).length() / (190.0 if z[2] and big else 105.0))
+		return float(q[1]) < 0.95 and _soft(q[0], 78.0, sd + 9) > (0.3 + 0.45 * near if near < 1.0 else 0.86))
 	o["hot"] = _layer(md + "_hot", hots, func(q): return GO * float(q[1]) + 0.12 * pow(float((int(q[2]) >> 11) % 89) / 88.0, 2.0))
-	# 炸起来的：向日葵那种铺法，哪儿都不空也看不出行列；正中的大、圈边的小，中间夹着来
-	var n: int = 19 if r <= 300.0 else 46
-	var ups: Array = []
-	for i in n:
-		var h: int = _h(sd + 5, i)
-		var d: float = sqrt((float(i) + 0.35) / float(n))
-		var cell: String = md + "_s"
-		if d < 0.5:
-			cell = md + ("_l" if i < 2 or h % 3 > 0 else "_m")
-		elif d < 0.82:
-			cell = md + ("_m" if h % 4 > 0 else "_s2")
-		elif h % 5 < 2:
-			cell = md + "_m"
-		elif h & 1:
-			cell = md + "_s2"
-		var c: Array = CELLS[cell]
-		var a: float = float(i) * 2.39996 + 0.5 * (float((h >> 6) % 97) / 96.0 - 0.5) + 0.9
-		var R := Vector2(r - float(c[2]) * 0.8, r * gy - 12.0)
-		ups.append(_up(cell, Vector2(cos(a), sin(a)) * R * d, maxf(0.0, GO * d + 0.05 * (float((h >> 13) % 83) / 82.0 - 0.3)) if i > 0 else 0.0, h, [1.12, 1.0, 0.9][0 if cell.ends_with("_l") else (1 if cell.ends_with("_m") else 2)]))
-	o["sky"] = _sky(who, r, ups)
+	var ups: Array = _blasts(r, sky, sd) if who == "khan" else _wall(r, sd)
 	ups.sort_custom(func(a, b): return a.p.y < b.p.y)
 	o["up"] = ups
 	forms[nm] = o
 	return o
 
 
-## 天上那几道落在哪几柱上：正中一道最粗，其余 [往右几成, 往下几成, 粗不粗]——左右错得开（竖着的，叠在一起就是一根），前后参差。返回 [落点, 比圆心晚几秒, 粗不粗]
+## 天上那几道落在哪：正中一道最粗，其余 [往右几成, 往下几成, 粗不粗]——左右错得开（竖着的，叠在一起就是一根），前后参差
 const SKY := {
 	"khan240": [[-0.74, 0.18, false], [-0.36, -0.6, false], [0.33, 0.62, false], [0.72, -0.16, false]],
 	"lion240": [[-0.54, -0.18, false], [0.47, 0.24, false]],
@@ -264,21 +265,50 @@ const SKY := {
 	"lion440": [[-0.5, 0.06, true], [0.49, -0.14, true], [-0.82, -0.2, false], [-0.25, -0.62, false], [0.24, 0.66, false], [0.8, 0.26, false]],
 }
 
-func _sky(who: String, r: float, ups: Array) -> Array:
-	var o: Array = [[ups[0].p, 0.0, true]]
+
+## 哈兰：每道雷脚下炸起一团，正中的最大；圈边上再补几处，大小间着来，挤的不放（几十团挤在一起就是一堆石子）。一边炸一边往外挪一点
+func _blasts(r: float, sky: Array, sd: int) -> Array:
+	var big: bool = r > 300.0
 	var R := Vector2(r, r * g.combat.GROUND_Y)
-	var used := {0: true}
-	for z in SKY[who + ("440" if r > 300.0 else "240")]:
-		var best := -1
-		var bd := INF
-		for i in ups.size():
-			var e: float = ((ups[i].p as Vector2) / R - Vector2(z[0], z[1])).length_squared()
-			if e < bd and not used.has(i):
-				bd = e
-				best = i
-		used[best] = true
-		o.append([ups[best].p, float(ups[best].t), z[2]])
-	return o
+	var ups: Array = []
+	for i in sky.size():
+		var h: int = _h(sd + 5, i)
+		var f: Vector2 = (sky[i][0] as Vector2) / R
+		var cell: String = "k_x" if big else "k_l"
+		if i > 0:
+			cell = (["k_l", "k_l2"][i & 1] if sky[i][2] or i % 3 == 0 else "k_m") if big else ("k_m" if i & 1 else "k_s")
+		var m: float = 1.0 - float(CELLS[cell][2]) * 0.86 / r   # 宽的往里收，不冲出圈
+		ups.append(_up(cell, (sky[i][0] as Vector2) / maxf(1.0, f.length() / m), float(sky[i][1]), h, 1.0 if i == 0 else 1.05, f * Vector2(16, 10)))
+	var n: int = 26 if big else 11
+	for i in n:
+		var h: int = _h(sd + 11, i)
+		var cell: String = ["k_m", "k_l", "k_m", "k_s", "k_l2"][(h >> 5) % 5] if big else ["k_s", "k_m", "k_s"][(h >> 5) % 3]
+		var w: float = float(CELLS[cell][2])
+		var a: float = TAU * (float(i) + 0.7 * (float(h % 97) / 96.0 - 0.5)) / float(n)
+		var d := Vector2(cos(a), sin(a))
+		var q: float = 0.9 - 0.1 * float((h >> 9) % 7) / 6.0
+		var p: Vector2 = d * Vector2(r - w * 0.86, R.y - 8.0) * q
+		if ups.all(func(u): return ((p - (u.p as Vector2)) * Vector2(1.0, 1.5)).length() >= (0.92 if big else 0.72) * (w + float(u.w))):
+			ups.append(_up(cell, p, GO * q + 0.0075 * float((h >> 13) % 5), h, 0.88 + 0.05 * float((h >> 11) % 5), d * Vector2(14, 9)))
+	return ups
+
+
+## 路加：光柱砸下来，一整道沙墙从底下炸开、滚到圈边才塌。一团挤着一团，大小、快慢、停在哪都差一点；描边只描整道墙的外沿（_ups）
+func _wall(r: float, sd: int) -> Array:
+	var gy: float = g.combat.GROUND_Y
+	var big: bool = r > 300.0
+	var ups: Array = []
+	var n: int = roundi(TAU * r * sqrt((1.0 + gy * gy) * 0.5) / (38.0 if big else 32.0))
+	for i in n:
+		var h: int = _h(sd + 5, i)
+		var a: float = TAU * (float(i) + 0.55 * (float(h % 97) / 96.0 - 0.5)) / float(n)
+		var cell: String = "l_b" if ((h >> 5) % 3 > 0) == big else "l_c"
+		var q: float = 1.0 - 0.16 * pow(float((h >> 9) % 17) / 16.0, 2.0)
+		var to := Vector2(cos(a) * (r - float(CELLS[cell][2]) * 0.72), sin(a) * (r * gy - 6.0)) * q
+		if to.y < 0.0:   # 圈后半边：沙团有高度，脚往里收一点
+			to.y += 8.0
+		ups.append(_up(cell, to * 0.16, 0.005 * float((h >> 13) % 5), h, 0.88 + 0.06 * float((h >> 11) % 5), to * 0.84, 5.0))
+	return ups
 
 
 ## 砸下来（mech_fx._warn_burst → twin_canon.khan_land / lion_land）
@@ -302,7 +332,7 @@ func _cut(cv, l: Dictionary, idx: String, i0: int, i1: int, s: int, col: Color) 
 		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), ix if i0 == 0 and i1 * 6 == ix.size() else ix.slice(i0 * 6, i1 * 6), l.pts, PackedColorArray([col]), l.uv[s], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
-## 单位底下那一遍（twin_canon.ground）：地面、炸起来的柱子、队长身后的光柱
+## 单位底下那一遍（twin_canon.ground）：地面、炸起来的一团团、队长身后的光柱
 func ground(canon, now: float) -> void:
 	if not jobs.is_empty():
 		var z: Array = jobs.pop_front()
@@ -344,22 +374,34 @@ func _floor(cv, P: Dictionary, t: float, lit: Color) -> void:
 		i0 = i1
 
 
+## 炸起来的一团团：沙团没有自带描边，先把每团压暗、往上错一个纹素垫在最底下，本体再盖上去，只剩整道墙的外沿露出来
 func _ups(cv, ups: Array, t: float, lit: Color) -> void:
 	var P := PackedVector2Array()
 	var U := PackedVector2Array()
 	var C := PackedColorArray()
+	var P0 := PackedVector2Array()
+	var U0 := PackedVector2Array()
 	var hot := PackedColorArray([GLOW, GLOW, GLOW, GLOW])
 	var cold := PackedColorArray([lit, lit, lit, lit])
 	for b in ups:
-		var a: float = (t - float(b.t)) / float(b.k)
-		if a < 0.0 or a >= float(RISE_T[5]):
+		var age: float = t - float(b.t)
+		var a: float = age / float(b.k)
+		var T: Array = b.T
+		if a < 0.0 or a >= float(T[-1]):
 			continue
 		var f := 0
-		while a >= float(RISE_T[f]):
+		while a >= float(T[f]):
 			f += 1
-		P.append_array(b.q)
+		var q: PackedVector2Array = b.q
+		if b.v != Vector2.ZERO:
+			q = Transform2D(0.0, ((b.v as Vector2) * (1.0 - pow(1.0 - minf(1.0, age / float(b.go)), float(b.pw))) / PX).round() * PX) * q
+		if b.sand and f < 4:
+			P0.append_array(Transform2D(0.0, Vector2(0, -PX)) * q)
+			U0.append_array(b.uv[f])
+		P.append_array(q)
 		U.append_array(b.uv[f])
-		C.append_array(hot if f < 2 and not b.has("dull") else cold)
+		C.append_array(hot if f < 2 and b.glow else cold)
+	_quads(cv, P0, U0, PackedColorArray([lit * EDGE]))
 	_quads(cv, P, U, C)
 
 
@@ -436,8 +478,8 @@ static func _reach(f: float, T: float) -> float:
 	return T * (1.0 - sqrt(maxf(0.0, 1.0 - f)))
 
 
-## 窄道上的一条：pts = [[落点, 几时], …]（世界坐标，隔 13 px 一个），cells = 柱子 [小的, 大的]，dab = 地上的小块，hw = 半宽。
-## 地上每处左右各铺一块、前后错开，连成一片；柱子疏密、大小、快慢都不一样，不排成一串
+## 窄道上的一条：pts = [[落点, 几时], …]（世界坐标，隔 13 px 一个），cells = 炸起来的 [小的, 大的]，dab = 地上的小块，hw = 半宽。
+## 地上每处左右各铺一块、前后错开，连成一片；炸起来的疏密、大小、快慢都不一样，不排成一串
 func _row(who: String, pts: Array, cells: Array, dab: String, hw: float, sd: int, own := true) -> Dictionary:
 	var ups: Array = []
 	var dabs: Array = []
@@ -445,7 +487,7 @@ func _row(who: String, pts: Array, cells: Array, dab: String, hw: float, sd: int
 	var e := Vector2(CELLS.k_ember[2], CELLS.k_ember[3]) * PX
 	var o: float = maxf(0.0, hw - 13.0)
 	var last: float = 0.0
-	var next: int = 1 + sd % 2   # 下一柱在第几处
+	var next: int = 1 + sd % 2   # 下一团在第几处
 	for i in pts.size():
 		var h: int = _h(sd, i)
 		var p: Vector2 = pts[i][0]
@@ -461,12 +503,10 @@ func _row(who: String, pts: Array, cells: Array, dab: String, hw: float, sd: int
 			var q2: Vector2 = ((p + n * o * (0.3 * float(h % 7) - 0.9) + d * float((h >> 9) % 11 - 5)) / PX).round() * PX
 			dabs.append([t, t + float(HOT_T[3]) * (0.7 + 0.1 * float((h >> 5) % 6)), _box(q2 - e * 0.5, e), _uv("k_ember", 4, h >> 3), true])
 		if i == next:
-			var up: bool = absf(d.y) > 0.75   # 竖着走的道：一柱柱前后叠着，照样密就是一摞一样宽的蘑菇。疏一些、左右错得开一些，中间露出焦土
+			var up: bool = absf(d.y) > 0.75   # 竖着走的道：一团团前后叠着，照样密就糊成一摞。疏一些、左右错得开一些，中间露出焦土
 			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5] + ((h >> 17) % 3 if up else 0)
 			var big: bool = (h >> 8) % 3 == 0
 			ups.append(_up(cells[1 if big else 0], p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
-			if who == "lion":
-				ups[-1]["dull"] = true
 	ups.sort_custom(func(a, b): return a.p.y < b.p.y)
 	var r := {"who": who, "own": own, "t0": g.t, "end": last + 0.75, "ups": ups, "dabs": dabs}
 	rows.append(r)
@@ -485,8 +525,8 @@ func lash(c: Vector2, a: float, L: float, hw: float, T: float) -> void:
 		x += 13.0
 	var sd: int = _h(int(c.x), int(c.y)) % 997
 	var r := _row("khan", pts, ["k_t", "k_s"], "k_dab", hw, sd)
-	for z in [[-6.0, 0.0, "k_s"], [-40.0, 9.0, "k_s2"]]:   # 梢上那一下最响
-		r.ups.append(_up(z[2], c + d * (L + float(z[0])) + d.orthogonal() * float(z[1]), T, sd + int(z[1])))
+	for z in [[-6.0, 0.0, 0], [-40.0, 9.0, 8]]:   # 梢上那一下最响：两团不一样的
+		r.ups.append(_up("k_s", c + d * (L + float(z[0])) + d.orthogonal() * float(z[1]), T, (sd & ~8) | int(z[2])))
 
 
 ## 鞭子往回抽：wait 秒以后从梢那头起，沿着 S 形一路炸回手边（形状、快慢同 mech_fx._draw_reel）
@@ -498,7 +538,7 @@ func reel(c: Vector2, a: float, L: float, hw: float, wait: float) -> void:
 	while u < 0.9:
 		pts.append([c + s_at(u, L).rotated(a), wait + REEL_T * u])
 		u += 13.0 / Vector2(L, 90.0 * TAU * cos(u * TAU)).length()
-	_row("khan", pts, ["k_t", "k_s2"], "k_dab", hw, _h(int(c.y), int(c.x)) % 997)
+	_row("khan", pts, ["k_t", "k_s"], "k_dab", hw, _h(int(c.y), int(c.x)) % 997)
 
 
 ## 鞭子落在地上那道 S 形，u = 0 梢、1 手（原点是手、朝右）
@@ -516,7 +556,7 @@ func plough(c: Vector2, a: float, L: float, hw: float, paw: float, t1: float, T:
 	while x < L - 6.0:
 		pts.append([c + d * x, PUSH + 0.02 + (t1 - PUSH) * x / paw if x < paw else t1 + _reach((x - paw) / (L - paw), T)])
 		x += 13.0
-	return _row("lion", pts, ["s_t", "s_s"], "s_dab", hw, _h(int(c.x), int(c.y)) % 997, false)
+	return _row("lion", pts, ["s_t", "s_c"], "s_dab", hw, _h(int(c.x), int(c.y)) % 997, false)
 
 
 ## 扇形 / 半个沙漏里头：离尖 u 成、偏左右 v 成（−1…1）在哪（尖是原点、朝右）。w = 扇形的半角，沙漏是底边的一半
@@ -528,32 +568,28 @@ static func _fan_key(kind: String, c: Vector2, a: float) -> String:
 	return "%s %d %d %.3f" % [kind, int(c.x), int(c.y), a]
 
 
-## 预警刚亮：把这一块的柱子先排好
+## 预警刚亮：把这一块的沙墙先排好
 func soon(kind: String, c: Vector2, a: float, L: float, w: float) -> void:
 	if ready.size() > 16:   # 预警被撤掉、没落下来的
 		ready.clear()
 	jobs.append([_fan_key(kind, c, a), kind, c, a, L, w])
 
 
+## 一道沙墙从尖上推到外头那条边：一团挤着一团，各走各的一条直线，越推越散开，推到头才塌。快慢同预警里那道浪头（twin_warn._cone_out）
 func _fan_ups(kind: String, c: Vector2, a: float, L: float, w: float) -> Array:
 	var ups: Array = []
 	var sd: int = _h(int(c.x) + int(a * 100.0), int(c.y)) % 997
-	var x := 58.0
-	var i := 0
-	while x < L - 10.0:
-		var big: bool = x > L * 0.46
-		var half: float = x * (w if kind == "cone" else w / L)
-		var n: int = maxi(1, roundi(2.0 * half / (88.0 if big else 58.0)))
-		for j in n:
-			var h: int = _h(sd + i * 31, j)
-			var cell: String = ["s_m", "s_m", "s_m", "s_s", "s_t"][h % 5] if big else ["s_s", "s_s", "s_t"][h % 3]
-			var m: float = clampf(1.0 - float(CELLS[cell][2]) * 0.8 / half, 0.0, 1.0)   # 靠边的往里收，不蹿出去
-			var v: float = clampf((float(j) + 0.5 + 0.5 * (float((h >> 4) % 17) / 16.0 - 0.5)) / float(n) * 2.0 - 1.0, -m, m)
-			var u: float = clampf((x + 22.0 * (float((h >> 9) % 19) / 18.0 - 0.5)) / L, 0.05, 0.965)
-			ups.append(_up(cell, c + _in_fan(kind, L, w, u, v).rotated(a), _reach(clampf((u - 0.15) / 0.85, 0.0, 1.0), FAN_T) + 0.012 * float((h >> 14) % 5), h, 0.52 + 0.05 * float((h >> 16) % 6)))   # 落得快：里头的在往下掉，外头的正往上掀，看得出是一道浪推出去
-			ups[-1]["dull"] = true
-		x += 70.0 if big else 52.0
-		i += 1
+	var half: float = L * (w if kind == "cone" else w / L)   # 外头那条边的一半
+	var n: int = maxi(3, roundi(2.0 * half / 36.0))
+	for i in n:
+		var h: int = _h(sd, i)
+		var cell: String = "s_b" if h % 3 > 0 else "s_c"
+		var wd: float = float(CELLS[cell][2])
+		var m: float = clampf(1.0 - wd * 0.8 / half, 0.0, 1.0)   # 靠边的往里收，不蹿出去
+		var v: float = clampf((float(i) + 0.5 + 0.5 * (float((h >> 4) % 17) / 16.0 - 0.5)) / float(n) * 2.0 - 1.0, -m, m)
+		var u: float = 1.0 - (wd * 0.6 + 34.0 * pow(float((h >> 9) % 17) / 16.0, 2.0)) / L
+		var p: Vector2 = c + _in_fan(kind, L, w, 0.15 * u, v).rotated(a)
+		ups.append(_up(cell, p, 0.004 * float((h >> 14) % 5), h, 0.8 + 0.05 * float((h >> 16) % 5), c + _in_fan(kind, L, w, u, v).rotated(a) - p, 2.0, FAN_T))
 	ups.sort_custom(func(p, q): return p.p.y < q.p.y)
 	return ups
 
@@ -585,7 +621,7 @@ func _fan_floor(kind: String, L: float, w: float) -> Array:
 	return o
 
 
-## 沙从尖上往外整片炸过去：过去与未来的扇（kind "cone"，w 半角）、沙漏的半个三角（"tri"，w 底边一半）
+## 沙墙从尖上推到头，后头铺一地沙：过去与未来的扇（kind "cone"，w 半角）、沙漏的半个三角（"tri"，w 底边一半）
 func fan(kind: String, c: Vector2, a: float, L: float, w: float) -> void:
 	if sheet() == null:
 		return
