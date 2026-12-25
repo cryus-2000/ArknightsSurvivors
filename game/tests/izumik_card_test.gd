@@ -123,20 +123,22 @@ func run_cards() -> Dictionary:
 	return out
 
 func check_cards(r: Dictionary) -> void:
+	var s = g.bai.boss("izumik")
 	var by_act := [{}, {}, {}]
 	for i in r.cards.size():
 		var c: Dictionary = r.cards[i]
 		by_act[c.act][c.name] = true
 		if i + 1 < r.cards.size() and r.cards[i + 1].act != c.act or i + 1 == r.cards.size():
 			continue   # 每幕最后一组可能被转幕 / 测试窗口截断
-		check(c.segs.size() >= 2 and c.segs.size() <= 4, "%s segments 2..4 (%s)" % [c.name, c.segs])
+		check(c.segs.size() >= 2 and c.segs.size() <= (6 if s.ramp() and int(c.act) == 2 else 4), "%s segments 2..4（三幕加难后到 6） (%s)" % [c.name, c.segs])
 	for act in 3:
 		check(by_act[act].size() >= 2, "act %d shows two combos %s" % [act, by_act[act].keys()])
 	check(int(r.breaks) >= 6, "each finished combo grants recovery (%d)" % r.breaks)
 	check(int(r.peak) <= 150, "bullet peak <= 150 (%d)" % r.peak)   # 用户 10-30：伊祖米克战放宽到 150（其余 Boss 仍 120，docs/201 §8）
 	for pa in r.acts:
 		var frac: float = pa.low / maxf(0.01, pa.total)
-		check(frac >= 0.38, "act %d low-pressure share %.2f >= 0.38" % [pa.act, frac])
+		var lo: float = 0.22 if int(pa.act) == 2 and s.ramp() else 0.38   # 三幕加难（docs/448 §20.5）：空档少一截，仍留两成多
+		check(frac >= lo, "act %d low-pressure share %.2f >= %.2f" % [pa.act, frac, lo])
 		print("IZUMIK PRESSURE act=%d low=%.2f peak_on_screen=%d breaks=%s" % [pa.act, frac, pa.peak, pa.breaks])
 	print("IZUMIK CARDS ", JSON.stringify(r.cards))
 
@@ -172,16 +174,16 @@ func check_patterns() -> void:
 	# 习得弹：停住再转向
 	e = fresh()
 	s.force_move(e, "习得弹", Vector2.RIGHT, 260.0)
-	for i in int(1.2 / DT): tick(e, 0.0)
+	for i in int((1.2 + (s.LEAD if s.canon(e) else 0.0)) / DT): tick(e, 0.0)   # 先有起手（LEAD）再出弹
 	var frozen: Array = g.ebullets.filter(func(b): return b.get("izu", "") == "learn" and b.izu_t > 0.95 and b.izu_t < 1.35)
-	check(not frozen.is_empty() and frozen.all(func(b): return b.vel == Vector2.ZERO), "learned bullets pause")
+	check(not frozen.is_empty() and frozen.all(func(b): return b.vel.length() < 1.0), "learned bullets pause")
 	for i in int(0.8 / DT): tick(e, 0.0)
 	check(g.ebullets.any(func(b): return b.has("izu_aim") and b.vel.length() > 50.0), "learned bullets re-aim and accelerate")
 	# 层数越多弹越多
 	e = fresh()
 	e.izu_stacks = 4
 	s.force_move(e, "习得弹", Vector2.RIGHT, 260.0)
-	tick(e, 0.0)
+	for i in (int(s.LEAD / DT) + 2 if s.canon(e) else 1): tick(e, 0.0)
 	check(g.ebullets.size() == s._cn(12), "absorption stacks deform the learned ring (%d)" % g.ebullets.size())   # 每波弹数 × izumik_count_k（docs/201 §7）
 	# 三幕灯柱：缺省不吞弹（用户 11-02：灯柱只挡全屏伤害）；boss/izumik_lamp_eat 1 时才吞
 	for eat in [0, 1]:

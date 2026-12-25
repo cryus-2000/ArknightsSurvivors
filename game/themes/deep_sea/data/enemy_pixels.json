@@ -3664,5 +3664,226 @@
    362,
    344
   ]
+ },
+ "e_izu": {
+  "anchor": [
+   0.5052,
+   0.95
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   194,
+   240
+  ]
+ },
+ "e_izu_move": {
+  "anchor": [
+   0.5158,
+   0.9262
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   190,
+   244
+  ]
+ },
+ "e_izu_slam": {
+  "anchor": [
+   0.52,
+   0.9023
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   200,
+   266
+  ]
+ },
+ "e_izu_share": {
+  "anchor": [
+   0.5045,
+   0.8551
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   222,
+   276
+  ]
+ },
+ "e_izu_flare": {
+  "anchor": [
+   0.5045,
+   0.959
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   222,
+   244
+  ]
+ },
+ "e_izu_plant": {
+  "anchor": [
+   0.507,
+   0.9048
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   284,
+   252
+  ]
+ },
+ "e_izu_drink_begin": {
+  "anchor": [
+   0.5161,
+   0.9744
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   186,
+   234
+  ]
+ },
+ "e_izu_drink_loop": {
+  "anchor": [
+   0.5111,
+   0.907
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   180,
+   258
+  ]
+ },
+ "e_izu_drink_end": {
+  "anchor": [
+   0.5161,
+   0.9744
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   186,
+   234
+  ]
+ },
+ "e_izu_droop": {
+  "anchor": [
+   0.5217,
+   0.918
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   184,
+   244
+  ]
+ },
+ "e_izu_wound": {
+  "anchor": [
+   0.5158,
+   0.9756
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   190,
+   246
+  ]
+ },
+ "e_izu_death": {
+  "anchor": [
+   0.5106,
+   0.9141
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   188,
+   256
+  ]
+ },
+ "e_izukid": {
+  "anchor": [
+   0.5152,
+   0.9348
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   66,
+   92
+  ]
+ },
+ "e_izukid_move": {
+  "anchor": [
+   0.5897,
+   0.9348
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   78,
+   92
+  ]
+ },
+ "e_izukid_attack": {
+  "anchor": [
+   0.5897,
+   0.9348
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   78,
+   92
+  ]
+ },
+ "e_izukid_wound": {
+  "anchor": [
+   0.5588,
+   0.9333
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   68,
+   90
+  ]
+ },
+ "e_izukid_death": {
+  "anchor": [
+   0.5152,
+   0.8936
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 6,
+  "frame_size": [
+   66,
+   94
+  ]
  }
 }

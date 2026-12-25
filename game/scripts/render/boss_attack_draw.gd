@@ -34,8 +34,9 @@ static func draw(g, impacts := false) -> void:
 			if b.get("kb_self", false): Grains.dash_frost(g, b)
 			_dash_frost(g, b)
 		for e in g.bosses:
-			if e.type == "izumik" and not e.dead and int(e.get("phase", 1)) == 2: IzumikDraw.arena(g,e)   # 伊祖米克分幕场地（docs/170 §16）
+			if e.type == "izumik" and not e.dead and int(e.get("phase", 1)) == 2 and not TeleDraw.izuc(e): IzumikDraw.arena(g,e)   # 伊祖米克分幕场地（docs/170 §16）
 	for w in g.warns:
+		if w.act == "izu_wave" and TeleDraw.izuc(w.get("owner")): continue
 		if w.act == "izu_wave" and not w.done and not impacts and g.optical_on:
 			IzumikDraw.field_warning(g,w)   # 伊祖米克全场预警（docs/170）
 			continue
@@ -47,7 +48,7 @@ static func draw(g, impacts := false) -> void:
 		elif not impacts:
 			_shape(g,w,0.65+0.25*clampf(w.t/w.dur,0,1),true)
 	for h in g.bai.finals.hazards:
-		if TeleDraw.canon(h.owner) or TeleDraw.parac(h.owner) or not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
+		if TeleDraw.canon(h.owner) or TeleDraw.parac(h.owner) or TeleDraw.izuc(h.owner) or not g.bosses.has(h.owner) or g.bai.finals.cancelled(h): continue
 		if h.get("skin", "") == "bubble":
 			if impacts: Bubble.draw(g,h,1.0)
 			else: Bubble.shadow(g.world,h,0.8)
@@ -63,7 +64,7 @@ static func draw(g, impacts := false) -> void:
 			elif f.kind == "final_impact" and f.life > 0:
 				_shape(g,f,clampf(float(f.life)/float(f.max)*1.5,0,1),false)
 		for e in g.bosses:
-			if e.type == "izumik": IzumikDraw.learn_marks(g,e)   # 伊祖米克习得弹停顿标记（docs/170）
+			if e.type == "izumik" and not TeleDraw.izuc(e): IzumikDraw.learn_marks(g,e)   # 伊祖米克习得弹停顿标记（docs/170）
 	g.world.tb_flush()
 	for w in caps: g.world._stake_cap(w)   # 撞柱提示保持原样（world.draw_warn_outlines 不再画骑士线形预警）
 

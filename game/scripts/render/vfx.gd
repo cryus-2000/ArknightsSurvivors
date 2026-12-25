@@ -755,7 +755,7 @@ func immune_spark(e: Dictionary) -> void:
 
 ## 无敌时的提示（combat.damage 的 invuln 分支）：伊祖米克学习期飘「学习中」，其余无敌不飘（§1.15 删掉「无效」）
 func immune_text(e: Dictionary) -> void:
-	if e.get("type", "") == "izumik" and e.get("phase", 0) == 1 and g.texts.size() < 80 and g.vrng.randf() < 0.15:
+	if e.get("type", "") == "izumik" and str(e.get("tex", "")) != "e_izu" and e.get("phase", 0) == 1 and g.texts.size() < 80 and g.vrng.randf() < 0.15:
 		add_text(e.pos + Vector2(0, -e.r - 10), "学习中", Color(0.6, 0.85, 0.9), 13)
 
 

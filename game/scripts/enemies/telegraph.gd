@@ -308,7 +308,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -558,6 +558,11 @@ func _resolve(w: Dictionary) -> void:
 				Sfx.play("mire_splat", -2.0, 0.6)
 				warn_damage(w, 0.25)
 				return
+			if BossPose.izuc(e):   # 触须一排排从地里钻出来（izumik_canon）
+				Sfx.play("tentacle", -2.0, 0.7)
+				Sfx.play("mire_splat", -4.0, 0.8)
+				warn_damage(w, 0.25)
+				return
 			var izu_share: bool = w.get("arts", false) and str(w.get("cone_fx", "")) == ""   # 伊祖米克分享：画面只留 izu_share 的水流喷射 + 孢子雾（docs/429 第 5 项），不叠刀光 / 喷涌贴图 / 火花
 			if not izu_share:
 				g.fx.append({"kind": "bslash", "pos": w.pos, "ang": w.ang, "half": w.half, "r": w.r, "life": 0.3, "max": 0.3, "col": c})
@@ -639,8 +644,9 @@ func _resolve(w: Dictionary) -> void:
 				# 伊祖米克三幕「分享·全场」（docs/142b §3.7）：结算这一刻你站着的那根亮灯柱熄灭
 				for l in e.get("lamps", []):
 					if l.lit and g.combat.ground_d(g.ppos, l.pos) < float(e.get("lamp_r", 120.0)):
-						g.fx.append({"kind": "ring", "pos": l.pos, "r": float(e.get("lamp_r", 120.0)), "life": 0.6, "max": 0.6, "col": Color(0.5, 0.6, 0.8), "enemy": true})
-						g.vfx.add_alert(l.pos + Vector2(0, -40), "灯柱熄灭", Color(0.7, 0.75, 0.9), 15)
+						if not BossPose.izuc(e):
+							g.fx.append({"kind": "ring", "pos": l.pos, "r": float(e.get("lamp_r", 120.0)), "life": 0.6, "max": 0.6, "col": Color(0.5, 0.6, 0.8), "enemy": true})
+							g.vfx.add_alert(l.pos + Vector2(0, -40), "灯柱熄灭", Color(0.7, 0.75, 0.9), 15)
 						l.out = true
 						l.lit = false
 						l.ring1 = g.t   # 光圈收回灯脚下

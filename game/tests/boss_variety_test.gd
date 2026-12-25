@@ -8,7 +8,7 @@ func check(ok: bool, label: String) -> void:
 		print("FAIL ", label)
 ## 身体这一刻画的是哪一格：render/boss_pose_sync 开着走新取帧（docs/452 §3），关着走三个旧函数
 func _body(b: Dictionary) -> Dictionary:
-	if BossPose.on() or BossPose.skad(b):
+	if BossPose.on() or BossPose.skad(b) or BossPose.izuc(b):
 		return g.world.boss_pose_now(b)
 	match b.type:
 		"knight_boss": return g.world.final_boss_animation(b)
@@ -258,7 +258,7 @@ func _ready() -> void:
 		["knight_boss", "长枪连刺", "e_knight_thrust", 1, false],
 		["paranoia", "凝视", "e_paranoia_gaze", 2, false],
 		["paranoia", "呼号", "e_paranoia_phase2_howl", 2, true],
-		["izumik", "分享", "e_izumik_share", 2, true],
+		["izumik", "分享", "e_izu_share" if BossPose.Bal.v("boss/izumik_canon", 1.0) > 0.0 else "e_izumik_share", 7 if BossPose.Bal.v("boss/izumik_canon", 1.0) > 0.0 else 2, true],
 		["ishar", "大群之歌", "e_skad_t_voice" if BossPose.skad(sea) else "e_ishar_t_sing", 2, true],
 	]
 	for st in strips:
@@ -281,7 +281,7 @@ func _ready() -> void:
 		if st[0]=="knight_boss":
 			var rd: Dictionary = preload("res://scripts/art.gd").enemy_redraw(st[2])
 			release_frame=int(rd.event_frames[0]) if not rd.event_frames.is_empty() else int(rd.release_frame if rd.release_frame!=null else rd.frames/2)
-		elif BossPose.on() or BossPose.skad(b):   # 新取帧按帧条登记的出手格（伊祖米克分享是第 4 格，旧代码当 4 格条播、停在第 2 格）
+		elif BossPose.on() or BossPose.skad(b) or BossPose.izuc(b):   # 新取帧按帧条登记的出手格（伊祖米克分享是第 4 格，旧代码当 4 格条播、停在第 2 格）
 			var ln: Dictionary = BossPose.line(st[2])
 			release_frame = ln.f.filter(func(q): return float(q[3]) <= float(ln.at) + 0.001).size() - 1
 		var anim: Dictionary = _body(b)
@@ -292,7 +292,7 @@ func _ready() -> void:
 		g.bai._update_warns(0.0)
 		g.t += 0.05
 		anim = _body(b)
-		check(anim.get("name", "") == st[2] and (int(anim.get("frame", -1)) >= release_frame if st[0]=="knight_boss" or BossPose.skad(b) else int(anim.get("frame", -1)) == release_frame), "%s 结算后播 %s 出手帧 f%d（得 %s）" % [st[1], st[2], release_frame, str(anim)])
+		check(anim.get("name", "") == st[2] and (int(anim.get("frame", -1)) >= release_frame if st[0]=="knight_boss" or BossPose.skad(b) or BossPose.izuc(b) else int(anim.get("frame", -1)) == release_frame), "%s 结算后播 %s 出手帧 f%d（得 %s）" % [st[1], st[2], release_frame, str(anim)])
 		b.dead = true
 		g.warns.clear()
 	# docs/95 §8.2 C「统一」：两体之间的直线；幽灵线段终点跟随搭档、锁定后冻结并让两体停步、搭档死了作废

@@ -179,7 +179,8 @@ static func _izu_lamps(wv: W, e: Dictionary) -> void:
 			g.vfx.spr("prop_lamp_post", 3, (1 + int(g.t * 4.0) % 2) if lit else 0, p + Vector2(0, 30.0 * (1.0 - bk)), wv._hpx("prop_lamp_post"), false, Color(1, 1, 1, bk), Vector2(0.5, 30.0 / 32.0))
 			if lit and bk >= 1.0:
 				g.wcv.draw_circle(p + Vector2(0, -40), 14.0 + 3.0 * pulse, Color(1.8, 1.4, 0.7, 0.25))
-				wv.wtext(p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
+				if not W.TeleDraw.izuc(e):   # 照原作改以后屏幕上不出字，圈和朝里的金箭头说话（izumik_canon._charge）
+					wv.wtext(p + Vector2(-40, 26), "安全", 13 if not waving else 16, Color(1.0, 0.9, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
 			continue
 		var base := Color(0.32, 0.36, 0.42) if not lit else Color(0.5, 0.48, 0.44)
 		g.wcv.draw_rect(Rect2(p + Vector2(-11, -8), Vector2(22, 8)), Color(0.1, 0.11, 0.14))

@@ -91,7 +91,7 @@ static func ramp(e: Dictionary) -> float:
 	return Bal.v("boss/paranoia_ramp", 1.0) if e.phase == 2 else 0.0
 
 
-## 哽住的祈望：喊不出来，水从喉咙里呛出来——扇形里再散出一把水滴，两层，慢的那层错开半格
+## 失声的祈望：喊不出来，水从喉咙里呛出来——扇形里再散出一把水滴，两层，慢的那层错开半格
 func _spit(e: Dictionary, ang: float) -> void:
 	var n: int = int(round((15.0 if act(e) == 4 else 7.0) * ramp(e)))
 	for i in n:

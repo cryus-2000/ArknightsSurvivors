@@ -1065,7 +1065,7 @@ func load_op_fx(cid: String) -> void:
 ## （ensure_white 只看本体有没有白剪影）
 const PF_BUDGET := 3000
 ## 除了帧条还要提前读的图：怪的贴图名 → 路径（读进来留着，画的那边 load 时直接拿到）
-const PF_RES := {"e_paranoia": "res://themes/deep_sea/fx/paranoia/canon.png", "e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_skad": "res://themes/deep_sea/fx/ishar/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
+const PF_RES := {"e_izu": "res://themes/deep_sea/fx/izumik/canon.png", "e_paranoia": "res://themes/deep_sea/fx/paranoia/canon.png", "e_donq": "res://themes/deep_sea/fx/knight/canon.png", "e_skad": "res://themes/deep_sea/fx/ishar/canon.png", "e_sami_will": "res://themes/sami/fx/will/canon.png", "e_sami_cresson": "res://themes/sami/fx/cresson/canon.png",
 	"e_sami_lead": "res://themes/sami/fx/lead/canon.png",
 	"e_sami_vine": "res://themes/sami/fx/vine/canon.png", "e_sami_vine2": "res://themes/sami/fx/vine/canon.png",
 	"e_sami_shaman": "res://themes/sami/fx/shaman/canon.png", "e_sami_shaman2": "res://themes/sami/fx/shaman/canon.png"}
@@ -1182,6 +1182,8 @@ static func _theme_enemy_bases() -> Array:
 
 
 func _enemy_strip_of(strip: String, base: String) -> bool:
+	if base == "e_izu":   # 伊祖米克：子代 e_izukid、旧身体 e_izumik 也是这几个字开头
+		return strip == base or strip.begins_with("e_izu_")
 	return strip.begins_with(base) and not (base == "e_saint" and strip.begins_with("e_saint_dark"))
 
 

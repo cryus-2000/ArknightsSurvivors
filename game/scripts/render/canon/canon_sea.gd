@@ -14,6 +14,7 @@ var sea: Array = [Color8(246, 253, 255), Color8(208, 234, 244), Color8(146, 198,
 var red := ""
 var sprays: Array = []     # 炸起来的水 [点, 几时, 翻不翻]
 var swells: Array = []     # 水面翻涌 {p, t0, dur, f}
+var foams: Array = []      # 水退下去留的沫 [点, 哪种, 几时, 几秒, 翻不翻, 哪套颜色]
 var _sd := 0
 var _pc := {}   # 预警编号 → [位置, 方向, 长, 那条线, 半宽, 三层左边, 三层右边]
 
@@ -219,3 +220,98 @@ func _draw_in(w, c: Vector2, r: float, k: float, sd: int, hi := Color.TRANSPAREN
 			q.append(gp(c, lerpf(r * 0.96, r * 0.14, x), a0 + 1.7 * x))
 		var al: float = minf(1.0, minf(f, 1.0 - f) * 7.0) * (0.4 + 0.6 * k)
 		rag(w, q, 0.0, 1.0, 4.0 + float(h % 6), h, [[1.0, Color(lo, 0.85 * al)], [0.45, Color(hi, al)]])
+
+
+## ==== 小件 ====
+func _foams(now: float) -> void:
+	foams = foams.filter(func(q): return now - float(q[2]) < float(q[3]))
+	for q in foams:
+		var u: float = now - float(q[2])
+		if u < 0.0 or not seen(q[0], 60.0):
+			continue
+		var al: float = ceilf(clampf(minf(u / 0.12, (float(q[3]) - u) / 0.4), 0.0, 1.0) * 4.0) / 4.0
+		mid_at("foam" + str(q[5]), q[1], q[0], Color(lit(q[0]), al * 0.85), q[4])
+
+
+func foam(p: Vector2, now: float, life := 1.0) -> void:
+	_sd += 1
+	var h: int = h2(_sd, 5)
+	foams.append([p, h % 5, now, life, h / 5 % 2 == 0, red])
+
+
+## 带子的一段：u0–u1 = 取贴图的哪一截，攒进这一批（bat_open 之后用）
+func _seg(a: Vector2, b: Vector2, u0: float, u1: float, cell: String, kind: int, hw: float, col: Color, hw1 := -1.0) -> void:
+	var c: Array = cells[cell]
+	var sz := Vector2(tx.get_size())
+	var d: Vector2 = (b - a).normalized().orthogonal() * hw
+	var x0: float = (float(c[0] + c[2] * kind) + 0.5 + (float(c[2]) - 1.0) * u0) / sz.x
+	var x1: float = (float(c[0] + c[2] * kind) + 0.5 + (float(c[2]) - 1.0) * u1) / sz.x
+	var v0: float = float(c[1]) / sz.y
+	var v1: float = float(c[1] + c[3]) / sz.y
+	var at: int = (_bat[0] as PackedVector2Array).size()
+	var d1: Vector2 = d if hw1 < 0.0 else d * (hw1 / maxf(0.1, hw))
+	_bat[0].append_array([a + d, a - d, b + d1, b - d1])
+	_bat[1].append_array([Vector2(x0, v1), Vector2(x0, v0), Vector2(x1, v1), Vector2(x1, v0)])
+	_bat[2].append_array([col, col, col, col])
+	_bat[3].append_array([at, at + 1, at + 2, at + 1, at + 3, at + 2])
+
+
+## 光往一个点收
+func _gather(w, c: Vector2, k: float, sd: int, r: float) -> void:
+	w.tb_flush()
+	for i in 7:
+		var h: int = h2(sd, i + 70)
+		var f: float = fmod(k * (1.5 + float(h % 60) / 60.0) + float(h / 60 % 100) / 100.0, 1.0)
+		mid_at("mote", 3 - int(f * 2.9), c + Vector2.from_angle(float(h % 628) / 100.0) * r * (0.7 + float(h / 700 % 60) / 100.0) * (1.0 - f), Color(glow, minf(1.0, f * 4.0)))
+
+
+## 水面上一小圈水纹往外推：声音出不来，只剩这个
+func _ripple(p: Vector2, r1: float, now: float, sd: int, dur := 0.5) -> void:
+	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 26.0, "r1": r1, "t0": now, "dur": dur, "sd": sd})
+
+
+## 缺口：两边各一道金线，金 = 往这儿站
+func _gate(w, c: Vector2, r: float, ga: float, gh: float, k: float) -> void:
+	for s in [1.0, -1.0]:
+		var a1: float = ga + s * gh
+		w.tb_quad(gp(c, r, a1), gp(c, r, a1 - s * 0.05), gp(c, r + 36.0, a1 - s * 0.03), gp(c, r + 36.0, a1), Color(GOLD, 0.35 + 0.5 * k))
+	_chevron(w, gp(c, r + 26.0 + 10.0 * fmod(k * 3.0, 1.0), ga), (gp(c, 1.0, ga) - c).angle(), 13.0, Color(GOLD, 0.3 + 0.5 * k))
+
+
+## 扇形的一口：边连着不断
+func _fan(w, t: Dictionary, k: float, sd: int) -> void:
+	var p: Vector2 = t.pos
+	var a: float = t.ang
+	var hf: float = t.half
+	var n: int = maxi(6, int(hf * 2.0 * float(t.r) / 26.0))
+	var o := PackedVector2Array()
+	for i in n + 1:
+		o.append(snap(p + Vector2.from_angle(a + hf * (2.0 * float(i) / float(n) - 1.0)) * float(t.r)))
+	for i in n:
+		w.tb_quad(p, o[i], o[i + 1], p, _fill(k))
+	for i in 4:   # 沫从她那头漫过来
+		_creep(w, p, a + hf * (float(i) - 1.5) * 0.46, float(t.r) * (0.94 - 0.08 * float(i % 2)), k, sd + i, 5.0)
+	o.append(p)
+	rim(w, o, k, HARM, COLD)
+
+
+## 浪头沿一段弧铺过去，白沫朝外
+func _crest_arc(w, c: Vector2, r: float, a0: float, a1: float, hw: float, al: float, now: float) -> void:
+	w.tb_flush()
+	var L: float = absf(a1 - a0) * r
+	var n: int = maxi(3, int(L / 40.0))
+	for s in range(0, n, 8):
+		var q := PackedVector2Array()
+		var us := PackedFloat32Array()
+		var hs := PackedFloat32Array()
+		var show := false
+		for z in mini(8, n - s) + 1:
+			var f: float = float(s + z)
+			var p: Vector2 = gp(c, r, lerpf(a1, a0, f / float(n)))
+			q.append(p)
+			us.append(float(z) / 8.0)
+			hs.append(clampf(minf(f, float(n) - f) / 1.6 + 0.5, 0.0, 1.0))
+			show = show or seen(p, 50.0)
+		if show:
+			strip(q, us, "crest" + red, (int(now * 9.0) + s / 8) % 4, hw, Color(0.0, 0.03, 0.06, 0.34 * al), Vector2(0, 9), false, hs)
+			strip(q, us, "crest" + red, (int(now * 9.0) + s / 8) % 4, hw, Color(1, 1, 1, al), Vector2.ZERO, true, hs)

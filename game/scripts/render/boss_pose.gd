@@ -27,6 +27,8 @@ const STRIP := {
 	"e_skad": {"": "heal"},
 	"e_skad_t": {"": "voice", "ishar_strike": "slam", "bite": "slam", "sweep": "slam", "ishar_dash": "rush", "dash": "rush", "choir": "rear", "tentacle": "rear"},
 	"e_izumik": {"final_attack": "share", "tentacle": "attack", "sweep": "share", "share_all": "share"},
+	# 照原作改（docs/448 §20）：flare 伞盖张开、share 压低再往前送、slam 整个往上一挺砸下来、plant 触须扎进地里。弹幕招由 izumik.gd 的 POSE 点名
+	"e_izu": {"": "flare", "sweep": "share", "share_all": "share", "izu_wave": "slam", "tentacle": "plant", "current": "plant", "tide": "slam", "pattern_rain": "slam"},
 	"e_knight": {"ice": "plant", "ice_field": "plant", "ice_lance": "plant", "ice_wall": "plant", "frost_track": "plant", "knight_seed": "plant",
 		"ice_wave": "spin", "crescent": ["spin", 3, 1], "ice_thrust": "thrust", "ice_javelin": "thrust", "thrust": "thrust",
 		"dash": "charge", "knight_drive": "charge", "knight_lap": "charge", "step": "charge", "leap": "charge"},
@@ -114,9 +116,43 @@ static func para_hold(e: Dictionary, t: float) -> Dictionary:
 	return {} if f < 0 else {"name": nm, "frames": 8, "frame": clampi(f, 0, 7)}
 
 
+## 伊祖米克照原作的身体（boss/izumik_canon，docs/448 §20）：触须、枝根、海水、星都由 themes/deep_sea/mech/izumik_canon.gd 画
+static func izuc(e) -> bool:
+	return e is Dictionary and str(e.get("tex", "")) == "e_izu"
+
+
+## 她身上一直保持的姿势（只读状态）：学习期扎着根一口一口地吸（放小分享时先放完那一下），学完了拔起来；破绽和眩晕里伞垂着。{} = 照旧
+static func izu_hold(e: Dictionary, t: float) -> Dictionary:
+	if not izuc(e) or e.get("dead", false):
+		return {}
+	var b0: float = float(e.get("izu_up", -9.0))   # 学完那一刻
+	if int(e.phase) == 1:
+		if not e.has("learn_t") or t < float(e.get("izu_small", -9.0)):
+			return {}
+		var el: float = float(e.get("count_max", 20.0)) - float(e.learn_t)
+		if el < 0.36:
+			return {"name": "e_izu_drink_begin", "frames": 4, "frame": clampi(int(el / 0.09), 0, 3)}
+		return {"name": "e_izu_drink_loop", "frames": 9, "frame": int(t * 5.0) % 9}
+	if t < b0 + 0.36:
+		return {"name": "e_izu_drink_end", "frames": 4, "frame": clampi(int((t - b0) / 0.09), 0, 3)}
+	var daze: float = maxf(float(e.get("break_t", 0.0)), float(e.get("stun", 0.0)))
+	if daze <= 0.0:
+		e.erase("pb0")
+		return {}
+	if not e.has("pb0"):
+		e["pb0"] = t
+	var u: float = t - float(e.pb0)
+	var f: int = int(u / 0.11)
+	if f >= 2:
+		f = 2 + [0, 1, 2, 3, 2, 1][int((u - 0.22) * 3.4) % 6]   # 垂着的时候还在喘
+	if daze < 0.24:
+		f = maxi(f if f < 2 else 6, 6 if daze > 0.12 else 7)
+	return {"name": "e_izu_droop", "frames": 8, "frame": clampi(f, 0, 7)}
+
+
 ## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or izuc(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；

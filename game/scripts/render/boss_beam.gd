@@ -345,7 +345,7 @@ static func _izumik_top(g, e: Dictionary) -> void:
 		var pts := PackedVector2Array([tip, tip - d * 16.0 + side, tip - d * 16.0 - side])
 		g.wcv.draw_colored_polygon(pts, Color(GOLD.r, GOLD.g, GOLD.b, 0.9))
 		g.wcv.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[0]]), Color(0.2, 0.12, 0.0, 0.8), 1.5)
-	var n: int = int(e.get("izu_stacks", 0))
+	var n: int = 0 if BossPose.izuc(e) else int(e.get("izu_stacks", 0))   # 照原作改以后：强化几层 = 伞里亮着几簇星（izumik_canon._glow）
 	for i in n:
 		var p: Vector2 = e.pos + Vector2((float(i) - (n - 1) * 0.5) * 12.0, -e.r - 30.0)
 		g.wcv.draw_circle(p, 4.0, Color(0.5, 1.0, 0.6))
@@ -389,7 +389,7 @@ static func act_index(e: Dictionary) -> int:
 static func _act_look(g, e: Dictionary, grains) -> void:
 	var looks: Array = ACT_LOOK.get(str(e.type), [])
 	var i: int = act_index(e)
-	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or looks.is_empty() or i < 0 or i >= looks.size():
+	if str(e.tex).begins_with("e_donq") or str(e.tex).begins_with("e_skad") or BossPose.parac(e) or BossPose.izuc(e) or looks.is_empty() or i < 0 or i >= looks.size():
 		return
 	var lk: Array = looks[i]
 	var c: Color = lk[0]
@@ -563,7 +563,7 @@ static func draw_ground(g) -> void:
 		if not e.dead and e.type == "ishar" and e.phase == 2 and not str(e.tex).begins_with("e_skad"):
 			_web_ground(g, e)
 			_song_windup(g, e)
-		if not e.dead and e.type == "izumik" and e.phase == 2:
+		if not e.dead and e.type == "izumik" and e.phase == 2 and not BossPose.izuc(e):
 			_izumik_ground(g, e)
 		if e.dead or e.type != "knight_boss" or e.phase == 2 or str(e.tex).begins_with("e_donq") or float(e.get("kcold_r", 0.0)) <= 0.0:
 			continue

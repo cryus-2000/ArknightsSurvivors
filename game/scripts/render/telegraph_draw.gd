@@ -38,6 +38,11 @@ static func skad(e) -> bool:
 	return e is Dictionary and str(e.get("tex", "")).begins_with("e_skad")
 
 
+## 伊祖米克照原作的身体（boss/izumik_canon，docs/448 §20）：themes/deep_sea/mech/izumik_canon.gd 画
+static func izuc(e) -> bool:
+	return BossPose.izuc(e)
+
+
 ## 偏执泡影照原作的画面（boss/paranoia_canon，docs/448 §19）：themes/deep_sea/mech/paranoia_canon.gd 画
 static func parac(e) -> bool:
 	return BossPose.parac(e)

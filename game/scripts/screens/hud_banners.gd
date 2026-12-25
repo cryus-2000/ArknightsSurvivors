@@ -552,6 +552,9 @@ func draw_field_wave(vs: Vector2) -> void:
 			continue
 		var k: float = clampf(w.t / w.dur, 0.0, 1.0)
 		var pk: float = 0.5 + 0.5 * sin(g.t * (8.0 + 10.0 * k))
+		if str(w.owner.get("tex", "")) == "e_izu":   # 照原作改（docs/448 §20）：只留屏幕边一圈越收越紧的水光，不出字
+			h.edge_glow(vs, Color(0.36, 0.55, 1.0, 0.3 + 0.45 * k * pk), 80.0 + 90.0 * k)
+			break
 		h.edge_glow(vs, Color(1.0, 0.35, 0.75, 0.35 + 0.45 * k * pk), 90.0 + 90.0 * k)
 		var left: float = maxf(0.0, w.dur - w.t)
 		var y: float = vs.y * 0.3

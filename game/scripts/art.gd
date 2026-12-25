@@ -1675,7 +1675,7 @@ const V6_FRAMES := {
 	# >>> enemy_redraw 死亡帧条（tools/install_enemy_redraw.py 生成，别手改）
 	"e_archon_death": [8, 8.0], "e_bishop_death": [8, 5.7], "e_bone_death": [6, 6.0], "e_brood_death": [6, 10.0],
 	"e_floater_death": [6, 5.0], "e_founder_death": [6, 6.0], "e_fractal_death": [6, 4.5], "e_immortal_death": [8, 8.0],
-	"e_ishar_death": [8, 8.0], "e_ishar_t_death": [8, 8.0], "e_skad_t_death": [11, 8.3], "e_izumik_death": [8, 3.7], "e_knight_death": [4, 3.1], "e_donq_ride_death": [10, 7.7],
+	"e_ishar_death": [8, 8.0], "e_ishar_t_death": [8, 8.0], "e_skad_t_death": [11, 8.3], "e_izumik_death": [8, 3.7], "e_izu_death": [10, 8.3], "e_izukid_death": [6, 10.0], "e_knight_death": [4, 3.1], "e_donq_ride_death": [10, 7.7],
 	"e_knight_walk_death": [4, 6.0], "e_mimic_death": [8, 8.0], "e_mother_death": [8, 7.1], "e_nest_death": [6, 5.1],
 	"e_offspring_death": [6, 6.0], "e_paranoia_death": [8, 8.0], "e_paranoia_phase2_death": [8, 8.0], "e_path_death": [8, 4.4],
 	"e_pocket_death": [8, 8.0], "e_reaper_death": [6, 6.0], "e_runner_death": [6, 6.0], "e_saint_dark_death": [8, 3.4],

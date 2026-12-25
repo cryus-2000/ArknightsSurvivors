@@ -343,6 +343,9 @@ const SEA := {
 	"ishar": [["人形", 0, 4.0], ["变身", 0, 3.0], ["三重齐击", 0, 2.6], ["歌声涟漪", 0, 8.5], ["合唱齐射", 0, 3.0], ["三线扫射", 0, 3.2], ["大群之声", 0, 4.0],
 		["潮涌突进", 1, 3.0], ["泪雨", 1, 4.0], ["潮涡", 1, 4.0], ["撕咬", 1, 2.6], ["抚愈之歌", 1, 3.0], ["泪落", 1, 3.0], ["大群之歌", 1, 4.6],
 		["网鸣", 2, 3.4], ["合围之歌", 2, 4.0], ["重生之歌", 2, 4.0], ["侵蚀之泪", 2, 4.0], ["合唱环颂", 2, 4.0], ["大群之声·双束", 2, 4.4]],
+	"izumik": [["学习", 0, 9.0], ["潮汐相位流", 0, 5.0], ["海流牵引", 0, 4.4], ["潮门环", 0, 6.0], ["护群触腕", 0, 4.6], ["子代共鸣", 0, 4.4], ["潮汐坠落", 0, 4.4], ["震撼", 0, 5.4],
+		["过幕", 1, 2.4], ["沉潮闪现", 1, 2.8], ["螺旋弹臂", 1, 5.4], ["解读旋涡", 1, 5.4], ["深渊涌流", 1, 3.8], ["习得弹", 1, 4.4], ["习得路径", 1, 4.0], ["信息回传", 1, 4.4], ["结茧", 1, 5.6], ["破绽", 1, 3.6],
+		["过幕", 2, 2.4], ["分享·全场", 2, 6.4], ["迁徙潮", 2, 5.4], ["分享", 2, 3.0], ["回流弹", 2, 5.4], ["孢子潮", 2, 6.4], ["子代化生", 2, 4.0]],
 	"paranoia": [["凝视", 0, 3.4], ["千目注视", 0, 4.6], ["环流狙击", 0, 3.4], ["坠地", 0, 6.4], ["硬化", 0, 3.4], ["凝视", 1, 3.6], ["镜影齐射", 1, 4.0], ["幻象冲撞", 1, 4.0], ["叠影", 1, 4.6], ["偏执双旋", 1, 4.4],
 		["侵蚀帘幕", 2, 5.4], ["无声波环", 2, 4.6], ["泡影环", 2, 3.8], ["追猎泡", 2, 5.0], ["坠落", 2, 3.4], ["呼号", 3, 2.8], ["潮涌环", 3, 5.4], ["群愿回响", 3, 5.4], ["沉浮双层", 3, 4.6],
 		["泡影收束", 3, 4.6], ["溟泡迸裂", 3, 5.0], ["打散", 3, 6.0], ["结茧", 3, 11.0]]
@@ -448,9 +451,74 @@ func _ishar_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, 
 	return t
 
 
+func _izu_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l: float) -> float:
+	if nm == "学习":   # 扎根：8 秒看它吸，到点自己拔起来
+		if not e.has("demo_learn"):
+			e["demo_learn"] = true
+			e["learn_t"] = t - 2.0
+			e["count_max"] = t - 2.0
+			e["count_end"] = g.t + t - 2.0
+			for k in 3:   # 头一批子代放近一点，看得见它们被收回去
+				var o: Dictionary = g.spawner.spawn_enemy("offspring", e.pos + Vector2.from_angle(0.5 + 1.9 * k) * (190.0 + 40.0 * k))
+				o.feed = true
+				o.feed_to_id = e.id
+				o.spd = 60.0
+				sc._tame(o)
+			return t
+		return -1.0
+	if e.phase == 1:
+		sc.setup_preview_phase2(e)
+		sc._izumik_lamps(e)
+		return -1.0
+	e.invuln = false
+	e["izu_next"] = INF   # 只看点名的招，不许它自己起连段
+	e["batch_next"] = INF
+	if float(e.get("break_t", 0.0)) > 0.0 or e.get("izu_blink") is Dictionary:
+		return -1.0
+	if int(e.get("gates_passed", 0)) != act:
+		e["gates_passed"] = act
+		sc.on_gate(e)
+		e["izu_next"] = INF
+		e["share_all_next"] = INF
+		e["izu_wander_n"] = int(e.get("izu_card_n", 0))
+		e["izu_wander"] = e.pos
+		if nm == "过幕":
+			return t
+		return -1.0
+	match nm:
+		"分享·全场":
+			sc._share_all(e)
+			return t
+		"子代化生":
+			sc._brood(e)
+			return t
+		"沉潮闪现":
+			sc._blink_start(e, g.zone_c)
+			return t
+		"结茧":
+			var live: Array = []
+			for k in 3:
+				var o: Dictionary = g.spawner.spawn_enemy("offspring", e.pos + Vector2.from_angle(0.7 + 2.1 * k) * 78.0)
+				sc._tame(o)
+				live.append(o)
+				sc._cocoon(e, o)
+			e.batch = live
+			return t
+		"护群触腕", "海流牵引", "震撼":
+			return t if sc.force_move(e, nm, d, l) else -1.0
+		"破绽":
+			g.combat.start_break(e, 2.4)
+			return t
+	if sc.PATTERNS.has(nm):
+		return t if sc._emit_start(e, nm, d) else -1.0
+	return t if sc.force_move(e, nm, d, l) else -1.0
+
+
 func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	var nm: String = str(q[0])
 	var act: int = int(q[1])
+	if e.type == "izumik":
+		return _izu_cast(sc, e, nm, act, float(q[2]), d, l)
 	if e.type == "ishar":
 		return _ishar_cast(sc, e, nm, act, float(q[2]), d, l)
 	e.erase("seal_t")
@@ -957,6 +1025,11 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 						b["learn_t"] = 5.0 if ai == 0 else 0.1   # 扎根学习 20 秒太长，5 秒够看
 						b.count_end = g.t + b.learn_t
 						b.count_max = 20.0
+						if ai > 0:   # 后两幕从二阶段开始：灯柱照正式局换幕那样重排
+							g.bai.boss("izumik").setup_preview_phase2(b)
+							g.bai.boss("izumik")._izumik_lamps(b)
+							b["gates_passed"] = ai
+							g.bai.boss("izumik").on_gate(b)
 					var gp: int = maxi(0, ai - 1) if key == "ishar" else ai
 					b["gates_passed"] = gp
 					if key == "paranoia":   # 卡点清空时 on_gate 会直接落地：前三幕只记幕数，第四段才落地
@@ -969,7 +1042,7 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 								_free_fall = {"who": b.type, "t": g.t + 4.0}
 					elif gp > 0:
 						g.bai.boss(b.type).on_gate(b)
-					if ai >= 3 and key == "ishar" and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik") and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
 						_free_fall = {"who": b.type, "t": g.t + 4.0}
 				else:
 					b["gates_passed"] = ai

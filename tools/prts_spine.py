@@ -71,7 +71,8 @@ ENEMY = {"sami_shell": "enemy_2043_smsbr", "sami_caster": "enemy_2044_smwiz", "s
          "ds_slider2": "enemy_1148_dssbr_2", "ds_spitter2": "enemy_1149_dsbow_2", "ds_runner2": "enemy_1147_dshond_2", "ds_floater2": "enemy_1150_dsjely_2",
          "ds_reaper2": "enemy_1151_dslntc_2", "ds_founder4": "enemy_1230_dsbudr", "ds_tracer4": "enemy_1232_dssalr", "ds_nest4": "enemy_1234_dsubrl",   # 退行版 _4 在 torappu 404，图鉴头像 = 基础型同模型缩小 + 头顶状态标，故取基础型 Spine
          "mh_shep2": "enemy_1303_mhshep_2",
-         "sea_knight": "enemy_2038_sydonq", "sea_ishar": "enemy_2039_syskad", "sea_tear": "enemy_2040_syrott", "sea_paranoia": "enemy_2037_sygirl"}   # 12-25 水月最终 Boss（docs/448 §17）：徒步、骑马两套动作在同一副骨骼里
+         "sea_knight": "enemy_2038_sydonq", "sea_ishar": "enemy_2039_syskad", "sea_tear": "enemy_2040_syrott", "sea_paranoia": "enemy_2037_sygirl",
+         "sea_izumik": "enemy_2042_syboss", "sea_offspring": "enemy_2041_syjely"}   # 12-25 水月最终 Boss（docs/448 §17）：徒步、骑马两套动作在同一副骨骼里
 OPS.update({"sami_shell": "染污躯壳", "sami_caster": "歪曲施法者", "sami_drone": "坍缩构造体", "sami_warrior": "木裂战士", "sami_vinebox": "巨壳藤蔓",
             "sami_tree": "积雪银凇", "sami_blade": "“邪魔的利刃”", "sami_blade2": "“邪魔的利刃”，游荡者", "sami_will": "“萨米的意志”", "snslime_a": "冰爆源石虫·α", "snow_icebreaker": "雪怪小队破冰者",
             "sami_shaman": "陷落雪祀", "sami_shaman2": "空洞雪祀", "sami_vine": "纠缠藤蔓", "sami_vine2": "古老藤蔓", "sami_lead": "“木裂”埃克提尔尼尔",
@@ -80,7 +81,7 @@ OPS.update({"sami_shell": "染污躯壳", "sami_caster": "歪曲施法者", "sam
             "snow_sbr": "雪怪小队", "snow_icechisel": "雪怪小队凿冰人",
             "mh_shep": "角兽", "snow_mage": "雪怪术师组长", "mh_rockback": "坚岩冠兽", "ursus_amord": "乌萨斯高级着铠术师",
             "ds_slider2": "富营养的滑动者", "ds_spitter2": "富营养的喷吐者", "ds_runner2": "富营养的狂奔者", "ds_floater2": "富营养的飘航者",
-            "ds_reaper2": "富营养的收割者", "ds_founder4": "退行的奠基者", "ds_tracer4": "退行的引痕者", "ds_nest4": "退行的巢涌者", "mh_shep2": "亢角兽", "sea_knight": "最后的骑士", "sea_ishar": "伊莎玛拉，腐化之心", "sea_tear": "伊莎玛拉之泪", "sea_paranoia": "“偏执泡影”"})
+            "ds_reaper2": "富营养的收割者", "ds_founder4": "退行的奠基者", "ds_tracer4": "退行的引痕者", "ds_nest4": "退行的巢涌者", "mh_shep2": "亢角兽", "sea_knight": "最后的骑士", "sea_ishar": "伊莎玛拉，腐化之心", "sea_tear": "伊莎玛拉之泪", "sea_paranoia": "“偏执泡影”", "sea_izumik": "伊祖米克，生态泉源", "sea_offspring": "伊祖米克的子代"})
 PICK = {
     "idle": ["Idle"],
     "move": ["Move", "Move_Loop", "Run", "Run_Loop", "Walk"],

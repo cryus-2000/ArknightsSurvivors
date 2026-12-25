@@ -105,7 +105,9 @@ func _prefetch(theme: String, on: bool) -> void:
 			continue   # 旧身体：开关 boss/knight_canon 关掉才用，不提前读
 		if str(tb).begins_with("e_ishar") and str(D.ENEMIES.ishar.tex) == "e_skad":
 			continue   # 同上，boss/ishar_canon
-		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad"):
+		if tb == "e_izumik" and str(D.ENEMIES.izumik.tex) != tb:
+			continue   # 同上，boss/izumik_canon
+		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad") and tb != "e_izu":
 			continue   # 只查他一只：总开关关着，别的 Boss 不读
 		for v in BossPose.STRIP[tb].values():
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
@@ -115,7 +117,7 @@ func _prefetch(theme: String, on: bool) -> void:
 ## 表本身：写到的帧条都在，格号不越界
 func _static(theme: String) -> void:
 	for tb in BossPose.STRIP:
-		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad")) and theme != "deep_sea":
+		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad") or tb == "e_izu") and theme != "deep_sea":
 			continue   # 骑士、伊莎玛拉的新帧条只登记在水月主题里
 		for k in BossPose.STRIP[tb]:
 			var v = BossPose.STRIP[tb][k]
@@ -145,7 +147,7 @@ func _states(theme: String, own: bool) -> void:
 			e[st[0]] = st[1]
 			_ck(at.call(e) == up, "%s %s 里招照打，手不放下（%s）" % [kind, st[0], at.call(e)])
 			w.act = "final_attack"
-			_ck((at.call(e) != "") == (st[0] == "gate_hold"), "%s %s 里公共大招作废就不举（%s）" % [kind, st[0], at.call(e)])
+			_ck((at.call(e) != "" and not str(at.call(e)).ends_with("_droop")) == (st[0] == "gate_hold"), "%s %s 里公共大招作废就不举（%s）" % [kind, st[0], at.call(e)])
 			w.act = "shot"
 			e[st[0]] = was
 		e.stun = 0.1
@@ -308,7 +310,7 @@ func _note(e: Dictionary, due: Array, seen: Dictionary) -> void:
 		why = "vis"
 	elif BossPose.on_e(e):
 		p = g.world.boss_pose_now(e)
-		if not p.is_empty() and p.name in ["e_knight_charge_form", "e_izumik_root_begin", "e_izumik_root_loop"] or e.has("stake_cast") and str(e.stake_cast.get("stage", "")) != "wind":
+		if not p.is_empty() and p.name in ["e_knight_charge_form", "e_izumik_root_begin", "e_izumik_root_loop", "e_izu_drink_begin", "e_izu_drink_loop", "e_izu_drink_end", "e_izu_droop"] or e.has("stake_cast") and str(e.stake_cast.get("stage", "")) != "wind":
 			why = "held"   # 一直保持的姿势（冲着、扎着）
 	recs[e.id].append([g.t, str(p.get("name", "")), int(p.get("frame", 0)), why])
 	var tb: String = BossPose.base(e)

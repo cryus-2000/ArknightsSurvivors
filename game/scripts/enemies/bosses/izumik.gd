@@ -33,6 +33,20 @@ const CARDS := [
 		{"name": "习得变形", "segs": ["@习得弹", "@习得路径", "@信息回传"]}],
 	[{"name": "灯下三叶", "segs": ["分享·全场", "迁徙潮", "分享"]},
 		{"name": "深蓝回流", "segs": ["@回流弹", "@孢子潮", "子代化生"]}]]
+## 越往后越难（boss/izumik_ramp，docs/448 §20.5；用户「每个阶段都更难」）：原来三幕反而最松（停顿 ×2、弹数 ×0.75、三招里两招不出弹）。
+## 打开后三幕停顿、弹数照二幕，两组连携各多一段弹幕，回流弹多一圈、大孢子多两颗、子代多一只；全场大招和移动水墙在场时照旧不叠别的
+const CARDS3 := [{"name": "灯下三叶", "segs": ["@回流弹", "分享·全场", "@孢子潮", "迁徙潮", "@回流弹", "分享"]},
+	{"name": "深蓝回流", "segs": ["子代化生", "@回流弹", "分享", "@孢子潮", "@回流弹"]}]
+
+
+static func ramp() -> bool:
+	return Bal.v("boss/izumik_ramp", 1.0) > 0.0
+
+
+func _cards(act: int) -> Array:
+	return CARDS3 if act == 2 and ramp() else CARDS[act]
+
+
 ## 每幕躲法主题与行为（用户 10-28「每个阶段重复少、有自己的特色」，docs/170 §18）：一幕站定（在海流里找路）/ 二幕游走（读针阵）/ 三幕追人（孢子间穿行）
 const ACT_MOVE := [0.0, 45.0, 50.0]
 ## 分阶段风格（用户 10-28「每个阶段做出不同风格」，docs/170 §16）：每幕段间节奏 / 弹形不同，弹色全程统一群青（用户 10-28「统一更有记忆点」），招式各幕独有
@@ -53,8 +67,86 @@ const GATE_GAP := [0.8, 0.75, 0.65]
 const GATE_STEP := [0.0, 0.3, 0.25]
 
 
+## ---- 照原作的身体和画面（boss/izumik_canon，docs/448 §20）：本体 e_izu，画面在 themes/deep_sea/mech/izumik_canon.gd。
+## 弹幕招各用哪条动作：flare 伞盖张开、share 压低再往前送、slam 往上一挺砸下来、plant 触须扎进地里
+const POSE := {"潮汐相位流": "flare", "子代共鸣": "share", "螺旋弹臂": "flare", "习得弹": "slam", "回流弹": "flare", "潮门环": "slam", "习得路径": "plant", "信息回传": "share", "孢子潮": "slam"}
+const WAVES := {"子代共鸣": 0.5, "习得弹": 0.6, "回流弹": 0.9, "信息回传": 0.55}   # 一轮一轮放的：每轮身体都来一下（潮门环看 GATE_GAP）
+const LEAD := 0.4   # 原来点到名当场就出弹的六招：先有起手，再出弹
+## 同一条 / 同一圈上的弹有大有小（平均不变），读起来是触须上的节、伞缘上的瓣，不是一串一样大的珠子
+const SIZE := {"arm": [8.0, 5.4, 4.8, 5.8], "river": [9.0, 6.2, 6.8, 6.0], "margin": [10.0, 5.6, 6.8, 5.6], "thread": [10.5, 7.0, 8.0, 6.5]}
+const BROOD_LEAD := 0.7   # 子代化生：先拱起几处水，再上岸
+
+
+static func _sz(cell: String, i: int) -> float:
+	return SIZE[cell][i % 4]
+
+
+static func canon(e: Dictionary) -> bool:
+	return BossPose.izuc(e)
+
+
+## 旧画法的圈：新画面里不出
+func fx(e: Dictionary, d: Dictionary) -> void:
+	if not canon(e):
+		g.fx.append(d)
+
+
+## 旧画法的飘字：新画面里不出（用户：屏幕上不弹提示）
+func say(e: Dictionary, p: Vector2, s: String, col: Color, size: int) -> void:
+	if not canon(e):
+		g.vfx.add_alert(p, s, col, size)
+
+
+## 给画面留个话（izumik_canon._watch 取走）：哪儿有子代被收回去、哪儿有大卵胀破
+func tell(e: Dictionary, key: String, p: Vector2) -> void:
+	if canon(e):
+		var q: Array = e.get(key, [])
+		if q.size() > 20:
+			q.clear()   # 无头跑的时候没人取
+		q.append(p)
+		e[key] = q
+
+
+func _body(e: Dictionary) -> void:
+	if not e.has("izu_body"):
+		e["izu_body"] = true
+		if Bal.v("boss/izumik_canon", 1.0) <= 0.0:
+			e.tex = "e_izumik"
+			g._load_enemy_tex("e_izumik")
+			e["tex_death"] = g.tex.get("e_izumik_death") != null
+		elif canon(e):
+			e["pose_warm"] = BossPose.strips("e_izu")   # 动作帧条先一张张读好，不在出招那一帧卡
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+
+
+## 连着弹的那条带子（izumik_canon._links）：同一条触须 / 旋臂按出膛先后、同一圈按角度排好记下来。只给画面用
+func _chain(e: Dictionary, key: int, cell: String, total: int, b) -> void:
+	if not canon(e):
+		return
+	var L: Array = e.get("izu_links", [])
+	var q = null
+	for o in L:
+		if int(o.key) == key:
+			q = o
+	if q == null:
+		q = {"key": key, "cell": cell, "ring": false, "b": [], "t0": g.t, "last": g.t, "total": total}
+		L.append(q)
+	q.b.append(b)
+	q.last = g.t
+	e["izu_links"] = L if L.size() < 40 else L.slice(-20)
+
+
+func _ring(e: Dictionary, cell: String, bs: Array) -> void:
+	if canon(e):
+		var L: Array = e.get("izu_links", [])
+		L.append({"key": int(g.t * 60.0), "cell": cell, "ring": true, "c": e.pos + Vector2(0, -16), "b": bs, "t0": g.t, "last": g.t, "total": bs.size()})
+		e["izu_links"] = L if L.size() < 40 else L.slice(-20)
+
+
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	_body(e)
 	if e.phase == 1:
 		# 学习阶段（docs/38 §8.7）：固定 boss/izumik_learn（20）秒，无敌；血条从 35% 匀速涨到 100% 只是演出；子代回到本体被吸收 = 强化层数
 		if not e.has("learn_t"):
@@ -72,12 +164,17 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 				o.feed = true
 				o.feed_to_id = e.id   # 喂食目标存 id 句柄（docs/101 B5：原生端只认 id）
 				o.spd = Bal.v("boss/izumik_learn_spd", 45.0)
+				_loose(e, o)
 				_beef(o)
 				_tame(o)
 		if e.learn_t <= 0.0:
 			e.phase = 2
-			e.vis_act = "root_end"   # 扎根收势 e_izumik_root_end（纯画面）
-			e.vis_t0 = g.t
+			if canon(e):
+				e["izu_up"] = g.t   # 从地里拔起来（boss_pose.izu_hold）
+			else:
+				e.vis_act = "root_end"   # 扎根收势 e_izumik_root_end（纯画面）
+				e.vis_t0 = g.t
+			_call_in(e)
 			e.invuln = false
 			e.bt = 0.0
 			e.hp = e.maxhp
@@ -86,15 +183,16 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			e.dmg *= pow(1.0 + Bal.v("boss/izumik_layer_dmg", 0.08), int(e.get("izu_layers", 0)))
 			_izumik_lamps(e)
 			Sfx.play_cue("phase", e.type, "start")
-			g.vfx.show_banner("伊祖米克进入「阐释」阶段！")
 			Sfx.play("roar", 0.0, 0.8, 0.0)
-			g.vfx.shake_screen(1.0)
+			if not canon(e):
+				g.vfx.show_banner("伊祖米克进入「阐释」阶段！")
+				g.vfx.shake_screen(1.0)
 	else:
 		# 阐释阶段（docs/38 §8.7）：灯柱 + 震撼（原「全场地波」，改用原作名）
 		_izumik_lamp_step(e, dt)
 		_burn_step(e, dt)
 		var gp: int = int(e.get("gates_passed", 0))
-		if gp >= 1 and e.get("tint2") != ACT_TINT[mini(gp, 2)]:
+		if gp >= 1 and not canon(e) and e.get("tint2") != ACT_TINT[mini(gp, 2)]:
 			_tint2(e, ACT_TINT[mini(gp, 2)])   # 二幕紫晶、三幕常驻青绿着色（docs/95 §3.2 D；docs/170 §16）
 		_trail_step(e)
 		_batch_step(e)
@@ -107,6 +205,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			_current_step(e, dt)
 			_move_step(e, dt)
 			_tentacle_step(e)
+			_brood_step(e)
 			_share_fx_step(e)
 			_card_step(e, dir, dist)
 			return
@@ -123,10 +222,21 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 
 ## 图鉴 / Boss 演练：直接进入二阶段的完整状态
 func setup_preview_phase2(e: Dictionary) -> void:
+	_call_in(e)
 	e.phase = 2
 	e.hp = e.maxhp
 	e.invuln = false
 	e.bt = 0.0
+
+
+## 学完了：还在路上的子代一齐回到母体（不再加层数）。留着不收，它们会贴在她身上一直站着——阐释阶段引擎不再吸收学习期的子代
+func _call_in(e: Dictionary) -> void:
+	if not canon(e):
+		return
+	for o in g.enemies:
+		if not o.dead and o.type == "offspring" and o.feed and int(o.get("feed_to_id", -1)) == int(e.id) and not o.get("part", false):
+			o.dead = true
+			tell(e, "izu_sips", o.pos)
 
 
 func demo_moves(e: Dictionary) -> Array:
@@ -182,6 +292,7 @@ func force_move(e: Dictionary, name: String, dir: Vector2, dist: float) -> bool:
 ## 给拦截子代一个马上看得见的理由；阐释阶段正式招 r300 半角 1.0、追踪 0.3 + 锁定 1.3（总 1.6），e.dmg × 1.2（强化层已乘进 e.dmg）
 func _share(e: Dictionary, dir: Vector2, small: bool) -> void:
 	if small:
+		e["izu_small"] = g.t + 1.3   # 这一下放完再接着吸（boss_pose.izu_hold）
 		_warn(e, "cone", 0.7, {"ang": dir.angle(), "r": 200.0, "half": 0.5, "act": "sweep", "name": "分享", "col": COL,
 			"dmg": e.dmg * Bal.v("boss/izumik_share_small", 0.5), "arts": true, "lock": false})
 	elif int(e.get("gates_passed", 0)) >= 2:
@@ -208,6 +319,8 @@ func _wave(e: Dictionary) -> void:
 
 ## 震撼 / 分享·全场结算画面（telegraph izu_wave 调用）：从本体推开一圈海浪（render/izumik_attack_draw.shock），浪头甩出水沫颗粒；纯画面
 func wave_fx(e: Dictionary, _w: Dictionary) -> void:
+	if canon(e):
+		return   # 一整圈浪头 / 星河由 izumik_canon 推出去
 	g.fx.append({"kind": "izu_shock", "pos": e.pos, "owner": e, "life": 1.1, "max": 1.1, "enemy": true})
 	for k in 40:
 		var d := Vector2.from_angle(TAU * k / 40.0)
@@ -226,7 +339,7 @@ func _burn_step(e: Dictionary, dt: float) -> void:
 		var amt: float = g.combat.lose_hp(float(e.burn_dps) * 0.5, "izu_burn", true)
 		if amt >= 1.0:
 			g.hurt_flash = maxf(g.hurt_flash, 0.06)
-			g.vfx.add_alert(g.ppos + Vector2(0, -80), "-%d 震撼" % int(amt), COL, 14)
+			say(e, g.ppos + Vector2(0, -80), "-%d 震撼" % int(amt), COL, 14)
 
 
 ## ---- 伊祖米克（docs/38 §8.7）
@@ -239,7 +352,8 @@ func izumik_absorb(e: Dictionary) -> void:
 	if cut > 0.0 and e.has("learn_t"):
 		e.learn_t -= cut
 		e.count_end -= cut
-	g.vfx.add_alert(e.pos + Vector2(0, -50), "吸收 · 强化 %d" % e.izu_layers, Color(0.5, 1.0, 0.6), 16)
+	say(e, e.pos + Vector2(0, -50), "吸收 · 强化 %d" % e.izu_layers, Color(0.5, 1.0, 0.6), 16)
+	tell(e, "izu_sips", e.get("izu_sip_at", e.pos))
 	if e.phase == 1 and not e.dead and Bal.v("boss/izumik_share_small", 0.5) > 0.0 and not g.warns.any(func(w): return is_same(w.owner, e) and not w.done):
 		_share(e, (g.ppos - e.pos).normalized(), true)
 
@@ -266,8 +380,8 @@ func _izumik_lamp_step(e: Dictionary, dt: float) -> void:
 				if l.prog >= 1.0:
 					l.lit = true
 					l.ring0 = g.t   # 光圈从灯脚下铺开（render/world_aura_draw._izu_lamps）
-					g.fx.append({"kind": "ring", "pos": l.pos, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
-					g.vfx.add_alert(l.pos + Vector2(0, -40), "灯柱点亮", Color(1.0, 0.85, 0.4), 16)
+					fx(e, {"kind": "ring", "pos": l.pos, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
+					say(e, l.pos + Vector2(0, -40), "灯柱点亮", Color(1.0, 0.85, 0.4), 16)
 					Sfx.play("izu_lamp_lit", -4.0, 1.0, 0.0)
 			else:
 				l.prog = maxf(0.0, l.prog - dt)
@@ -291,7 +405,8 @@ func _batch_step(e: Dictionary) -> void:
 		if o.get("izu_cocoon", false):
 			if g.t >= float(o.cocoon_until):
 				o.dead = true
-				g.fx.append({"kind": "ring", "pos": o.pos, "r": 30.0, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
+				fx(e, {"kind": "ring", "pos": o.pos, "r": 30.0, "life": 0.4, "max": 0.4, "col": COL, "enemy": true})
+				tell(e, "izu_sips", o.pos)
 				_absorb2(e)
 			else:
 				live.append(o)
@@ -302,6 +417,7 @@ func _batch_step(e: Dictionary) -> void:
 				live.append(o)
 			else:
 				o.dead = true
+				tell(e, "izu_sips", o.pos)
 				_absorb2(e)
 			continue
 		live.append(o)
@@ -329,6 +445,7 @@ func _batch_step(e: Dictionary) -> void:
 			if gp == 0:
 				_beef(o)
 				o.spd = Bal.v("boss/izumik_learn_spd", o.spd)   # 一幕批次与学习期同速（10-30：子代要真的走得到她身边）
+			_loose(e, o)
 			o.part = true
 			o.izu_dir = di
 			_tame(o)
@@ -336,7 +453,7 @@ func _batch_step(e: Dictionary) -> void:
 			live.append(o)
 	e.batch = live
 	e.batch_t = g.t
-	g.vfx.add_alert(e.pos + Vector2(0, -60), "子代来袭", COL, 16)
+	say(e, e.pos + Vector2(0, -60), "子代来袭", COL, 16)
 	Sfx.play("tentacle", -5.0, 0.8)
 
 
@@ -350,7 +467,7 @@ func _cocoon(e: Dictionary, o: Dictionary) -> void:
 	o.dmg = 0.0
 	o.extra_next = INF
 	o.pos = g.combat.arena_clamp(e.pos + (o.pos - e.pos).normalized() * (e.r + 30.0), 60.0)
-	g.vfx.add_alert(o.pos + Vector2(0, -36), "结茧", COL, 13)
+	say(e, o.pos + Vector2(0, -36), "结茧", COL, 13)
 
 
 ## 阐释阶段的吸收：每 izumik_absorb_need（5）只强化 1 层（伤害 × (1 + izumik_stack_dmg 0.15)，最多 izumik_stack_max 4 层）并回 izumik_stack_heal（5%）生命
@@ -362,10 +479,10 @@ func _absorb2(e: Dictionary) -> void:
 		e.izu_stacks = int(e.get("izu_stacks", 0)) + 1
 		e.dmg *= 1.0 + Bal.v("boss/izumik_stack_dmg", 0.15)
 		e.hp = minf(e.maxhp, e.hp + e.maxhp * Bal.v("boss/izumik_stack_heal", 0.05))
-		g.vfx.add_alert(e.pos + Vector2(0, -60), "吸收 · 强化 %d 层" % int(e.izu_stacks), Color(0.5, 1.0, 0.6), 18)
-		g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.0, "life": 0.5, "max": 0.5, "col": Color(0.5, 1.0, 0.6), "enemy": true})
+		say(e, e.pos + Vector2(0, -60), "吸收 · 强化 %d 层" % int(e.izu_stacks), Color(0.5, 1.0, 0.6), 18)
+		fx(e, {"kind": "ring", "pos": e.pos, "r": e.r * 2.0, "life": 0.5, "max": 0.5, "col": Color(0.5, 1.0, 0.6), "enemy": true})
 	else:
-		g.vfx.add_alert(e.pos + Vector2(0, -50), "吸收 %d / %d" % [e.absorb_n % need, need], Color(0.5, 1.0, 0.6), 14)
+		say(e, e.pos + Vector2(0, -50), "吸收 %d / %d" % [e.absorb_n % need, need], Color(0.5, 1.0, 0.6), 14)
 
 
 ## 三幕「分享·全场」：借震撼的全场判定（telegraph izu_wave：冲刺无敌或灯柱光圈里不受伤），带 share_all——结算后你躲进的那根灯柱熄灭
@@ -394,7 +511,7 @@ func on_gate(e: Dictionary) -> void:
 		for k in 4:
 			var p: Vector2 = g.combat.arena_clamp(e.pos + Vector2.from_angle(a0 + TAU * k / 4.0) * 280.0, 90.0)
 			e.lamps.append({"pos": p, "lit": true, "prog": 1.0, "born": g.t + 0.1 * k, "ring0": g.t + 0.25 + 0.1 * k})
-			g.fx.append({"kind": "ring", "pos": p, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
+			fx(e, {"kind": "ring", "pos": p, "r": e.lamp_r, "life": 0.6, "max": 0.6, "col": Color(1.4, 1.1, 0.5), "enemy": true})
 		e.share_all_next = g.t + 4.0
 
 
@@ -419,6 +536,14 @@ func _beef(o: Dictionary) -> void:
 	var k: float = Bal.v("boss/izumik_off_hp", 1.0)
 	o.maxhp *= k
 	o.hp *= k
+
+
+## 一群子代不排队：深浅、左右、快慢都错开（平均不变；按 id 定，不抽随机流）
+func _loose(e: Dictionary, o: Dictionary) -> void:
+	var h: int = int(o.id) * 13
+	o.spd *= 0.86 + 0.28 * _n01(h)
+	var d: Vector2 = (e.pos - o.pos).normalized()
+	o.pos = g.map.push_out(o.pos + d * 120.0 * _n01(h + 1) + d.orthogonal() * 80.0 * (_n01(h + 2) - 0.5), 18.0)
 
 
 ## 子代只走路、不伤人（用户 10-27：取消小水母近战、远程少一点）：无接触伤害、不出横扫、不放自己的孢子环；远程只剩本体点名的「子代共鸣」
@@ -471,7 +596,7 @@ func _card_step(e: Dictionary, dir: Vector2, dist: float) -> void:
 					or g.warns.any(func(w): return is_same(w.owner, e) and not w.done and w.dmg > 0.0):
 				return
 			# 破绽会取消移动中的水墙：等它走完再收招；破绽窗口不叠弹幕——在场弹散到 boss/izumik_finish_live（原 8）颗以下再收招
-			if g.bai.finals.hazards.any(func(h): return is_same(h.owner, e)) or int(e.get("izu_live", 0)) >= int(Bal.v("boss/izumik_finish_live", 20.0)) or g.ebullets.any(func(b): return b.life > 0.0 and str(b.get("izu", "")) == "spore"):   # 大孢子胀破完再收招
+			if g.bai.finals.hazards.any(func(h): return is_same(h.owner, e)) or int(e.get("izu_live", 0)) >= int(Bal.v("boss/izumik_finish_live", 20.0) * (2.0 if ramp() and _act(e) >= 2 else 1.0)) or g.ebullets.any(func(b): return b.life > 0.0 and str(b.get("izu", "")) == "spore"):   # 大孢子胀破完再收招
 				return
 			_finish_card(e)
 			return
@@ -494,11 +619,12 @@ func _start_card(e: Dictionary, name: String) -> void:
 	var card: Dictionary = {}
 	if name == "":
 		var n: int = int(e.get("izu_card_n", 0))
-		card = CARDS[act][n % CARDS[act].size()]
+		var pool: Array = _cards(act)
+		card = pool[n % pool.size()]
 		e.izu_card_n = n + 1
 	else:
-		for cards in CARDS:
-			for c in cards:
+		for i in CARDS.size():
+			for c in _cards(i):
 				if c.name == name:
 					card = c
 	e.izu_card = card.name
@@ -534,7 +660,7 @@ func _gap_k() -> float:
 
 
 func _finish_card(e: Dictionary) -> void:
-	var rec: float = RECOVER[clampi(int(e.get("gates_passed", 0)), 0, RECOVER.size() - 1)] * Bal.v("boss/izumik_recover_mult", 0.6) * _rest3(e)
+	var rec: float = (3.0 if ramp() and _act(e) >= 2 else RECOVER[clampi(int(e.get("gates_passed", 0)), 0, RECOVER.size() - 1)]) * Bal.v("boss/izumik_recover_mult", 0.6) * _rest3(e)
 	_end_card(e)
 	g.combat.start_break(e, rec)
 	e.izu_next = g.t + rec + REST * _gap_k()
@@ -550,6 +676,9 @@ func _end_card(e: Dictionary) -> void:
 ## 起手蓄势：本体脚下一圈群青颗粒向外扩、根须亮环，不闪白不出字
 func _rise(e: Dictionary) -> void:
 	e.izu_rise_t = g.t
+	if canon(e):   # 水朝她脚下收（izumik_canon._tells）
+		Sfx.play("skill", -5.0, 0.7)
+		return
 	g.fx.append({"kind": "ring", "pos": e.pos, "r": 150.0, "life": 0.7, "max": 0.7, "col": Color(0.55, 0.75, 1.2), "enemy": true})
 	for k in 24:
 		var d := Vector2.from_angle(TAU * k / 24.0)
@@ -558,7 +687,7 @@ func _rise(e: Dictionary) -> void:
 
 
 func _run_seg(e: Dictionary, seg: String, dir: Vector2, dist: float) -> void:
-	e.izu_next = g.t + SEG_GAPS[_act(e)] * _gap_k() * _rest3(e)
+	e.izu_next = g.t + minf(SEG_GAPS[_act(e)], 0.4 if ramp() and _act(e) >= 2 else 9.0) * _gap_k() * _rest3(e)
 	if seg == "@近身分享":
 		if g.combat.ground_d(g.ppos, e.pos) < 320.0:
 			_share(e, dir, false)
@@ -598,7 +727,7 @@ func _clear_bullets(e: Dictionary) -> void:
 	for b in g.ebullets:
 		if b.life > 0.0 and int(b.get("source_id", -1)) == int(e.id):
 			b.life = 0.0
-			if k < 40:
+			if k < 40 and not canon(e):
 				_puff(b.pos, 2, Color(0.6, 0.78, 1.0), Vector2.UP)
 				k += 1
 
@@ -633,7 +762,7 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 			em.next = g.t + 0.8
 			em.until = g.t + 1.85   # 三轮（10-28 加压，原两轮）
 			for s in src:
-				g.fx.append({"kind": "ring", "pos": s.pos, "r": 34.0, "life": 0.8, "max": 0.8, "col": Color(0.55, 0.75, 1.2), "enemy": true})
+				fx(e, {"kind": "ring", "pos": s.pos, "r": 34.0, "life": 0.8, "max": 0.8, "col": Color(0.55, 0.75, 1.2), "enemy": true})
 		"螺旋弹臂":
 			em.until = g.t + 3.0
 			em.spin = 0.7 if int(e.get("izu_card_n", 0)) % 2 == 0 else -0.7
@@ -641,20 +770,24 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 		"习得弹":
 			em.until = g.t + 0.65
 		"回流弹":
-			em.until = g.t + (1.85 if _act(e) >= 2 else 0.95)   # 三幕三圈（10-28 加压）
+			em.until = g.t + ((2.75 if ramp() else 1.85) if _act(e) >= 2 else 0.95)   # 三幕三圈（10-28 加压）
 		"习得路径":
 			# 二幕独有：沿你最近 2.5 秒的路线先亮起落点，0.5 秒后落下孢子针、停住 0.9 秒再一齐朝你射
 			var pts: Array = []
+			var raw := 0
 			for p in e.get("izu_trail", []):
 				if p.distance_to(g.ppos) > 90.0:
-					pts.append(p)
+					raw += 1
+					if not canon(e) or not pts.any(func(o): return o.distance_to(p) < 46.0):   # 走得慢，脚印挤在一起：隔开一点，少掉的弹分给留下的
+						pts.append(p)
 			if pts.is_empty():
 				return false
 			em.trail = pts
+			em.per = mini(9, int(ceil(float(_cn(3) * raw) / float(pts.size()))))
 			em.next = g.t + 0.5
 			em.until = g.t + 0.5
 			for p in pts:
-				g.fx.append({"kind": "ring", "pos": p, "r": 18.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+				fx(e, {"kind": "ring", "pos": p, "r": 18.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
 		"信息回传":
 			# 二幕独有（PRTS 子代「携带着从泰拉各地收集到的遗传信息返回母体」）：她脚下的每个茧把带回的信息一齐放出，各向外两圈孢子针——
 			# 茧打得越干净这招越弱；没有茧时她身边结 2 个临时回传点
@@ -670,7 +803,7 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 			em.next = g.t + 0.7
 			em.until = g.t + 1.25
 			for p in src:
-				g.fx.append({"kind": "ring", "pos": p, "r": 30.0, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
+				fx(e, {"kind": "ring", "pos": p, "r": 30.0, "life": 0.7, "max": 0.7, "col": COL, "enemy": true})
 		"孢子潮":
 			# 三幕独有：5 颗大孢子慢慢朝你漂（略微追踪），漂到尽头胀破成一圈 8 根小孢子针
 			em.until = g.t
@@ -682,6 +815,9 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 			em.until = g.t + GATE_GAP[act] * (GATE_RINGS[act] - 1)
 		_:
 			return false
+	if canon(e) and float(em.next) <= g.t:   # 点到名当场出弹的：先蓄一下再放
+		em.next = g.t + LEAD
+		em.until = float(em.until) + LEAD
 	if not e.get("izu_emit", {}).is_empty():
 		e.izu_emit_bg = e.izu_emit   # 重叠出招：上一段转后台继续放（_seg_free 已保证后台空着）
 	e.izu_emit = em
@@ -689,7 +825,15 @@ func _emit_start(e: Dictionary, kind: String, dir: Vector2) -> bool:
 	e.move_t = g.t
 	if float(e.get("pose", 0.0)) <= 0.0:
 		BossPose.old(e, 0.5)   # 起手出招姿态（docs/429 第 6 项 A③）：pose 只有画面读，出弹时刻不变
-	pose(e, float(em.next) - g.t, "", {"hold": float(em.until) - float(em.next)})   # 第一发出去那一刻张开，放完才收
+	var act_n: String = str(POSE.get(kind, "")) if canon(e) else ""
+	var gap: float = float(GATE_GAP[_act(e)]) if kind == "潮门环" else float(WAVES.get(kind, 0.0))
+	if canon(e) and gap > 0.0:
+		var t1: float = float(em.next)
+		while t1 <= float(em.until) + 0.001:   # 一轮一下
+			pose(e, t1 - g.t, act_n)
+			t1 += gap
+	else:
+		pose(e, float(em.next) - g.t, act_n, {"hold": float(em.until) - float(em.next)})   # 第一发出去那一刻张开，放完才收
 	Sfx.play("tentacle", -8.0, 1.15)
 	return true
 
@@ -730,7 +874,8 @@ func _emit_once(e: Dictionary, em: Dictionary) -> void:
 			var arms: int = 6 if _act(e) >= 2 else 4   # 三幕六条流，流间更窄
 			for k in arms:
 				var a: float = a0 + TAU * k / float(arms)
-				_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 125.0, 6.0, 4.5, 0.45, {"izu": "wave", "izu_ph": PI * (k % 2), "izu_amp": 0.9})
+				_chain(e, int(em.t0 * 60.0) * 10 + k, "arm", int((float(em.until) - float(em.t0)) / (0.3 * _fast("潮汐相位流"))) + 1,
+					_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 125.0, _sz("arm", n), 4.5, 0.45, {"izu": "wave", "izu_ph": PI * (k % 2), "izu_amp": 0.9}))
 			em.next = float(em.next) + 0.3 * _fast("潮汐相位流")
 		"子代共鸣":
 			for s in em.sources:
@@ -740,13 +885,14 @@ func _emit_once(e: Dictionary, em: Dictionary) -> void:
 				var aim: float = (g.ppos - s.pos).angle()
 				var cnt: int = _cn(4 if me else 3, _dense("子代共鸣"))
 				for j in cnt:
-					_shot(e, s.pos, aim + (j - (cnt - 1) * 0.5) * 0.2, 150.0, 14.0 if j == cnt / 2 else 7.0, 4.5, 0.45, {"izu": "fan"})   # 11-26：中间一发重弹 r14 × 1.5 = 21（可见约 24，docs/418）
+					_shot(e, s.pos, aim + (j - (cnt - 1) * 0.5) * 0.2, 150.0 * (1.0 if j == cnt / 2 else [0.9, 1.1, 0.96, 1.04][(j + n) % 4]), 14.0 if j == cnt / 2 else [6.0, 8.0, 7.0][(j + n) % 3], 4.5, 0.45, {"izu": "fan"})   # 11-26：中间一发重弹 r14 × 1.5 = 21（可见约 24，docs/418）
 			em.next = float(em.next) + 0.5
 		"螺旋弹臂":
 			var t: float = float(em.next) - float(em.t0)
 			for arm in int(em.arms):
 				var a: float = a0 + TAU * arm / float(em.arms) + float(em.spin) * t
-				_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 115.0, 7.0, 4.5, 0.45, {"izu": "spiral"})
+				_chain(e, int(em.t0 * 60.0) * 10 + arm, "river", int((float(em.until) - float(em.t0)) / (0.2 * _fast("螺旋弹臂"))) + 1,
+					_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 115.0, _sz("river", n), 4.5, 0.45, {"izu": "spiral", "kind": "nerve"}))
 			em.next = float(em.next) + 0.2 * _fast("螺旋弹臂")
 		"习得弹":
 			# 先散开、停住「学习」0.5 秒，再各自转向停住那一刻的你；吸收层数越多弹越多
@@ -754,14 +900,16 @@ func _emit_once(e: Dictionary, em: Dictionary) -> void:
 			var v0: float = 2.0 * (150.0 + 80.0 * n) / 0.9
 			for i in cnt:
 				var a: float = a0 + (float(i) + 0.5 * n) * TAU / cnt
-				_shot(e, e.pos, a, v0, 14.0 if i % 4 == 0 else 9.0, 5.0, 0.55, {"izu": "learn", "izu_v0": v0, "izu_ang": a})   # 11-26：每 4 发 1 发重弹（可见约 24，docs/418）
+				_shot(e, e.pos, a, v0, 11.5 if i % 4 == 0 else 7.5, 5.0, 0.55, {"izu": "learn", "kind": "nerve", "izu_v0": v0, "izu_ang": a})   # 11-26：每 4 发 1 发重弹（可见约 24，docs/418）
 			em.next = float(em.next) + 0.6
 		"回流弹":
 			# 两圈反向卷回的水流，交叉成格子
 			var cnt: int = _c3(e, 16) if _act(e) >= 2 else _cn(12)   # 三幕每圈 16 颗 × boss/izumik_act3_n（三幕不加弹：两圈交叉成格子 + 段多，再密就没有可输出的空档）
+			var rb: Array = []
 			for i in cnt:
 				var a: float = a0 + (float(i) + 0.5 * n) * TAU / float(cnt)
-				_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 140.0, 8.0, 5.0, 0.5, {"izu": "back", "izu_curl": 1.5 if n % 2 == 0 else -1.5})
+				rb.append(_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 140.0, _sz("thread", i + n), 5.0, 0.5, {"izu": "back", "izu_curl": 1.5 if n % 2 == 0 else -1.5}))
+			_ring(e, "thread", rb)
 			em.next = float(em.next) + 0.9
 		"信息回传":
 			# 用户 10-30 选 A：改成朝队长的扇（每个回传点一扇、两轮错开半格），带轻追踪；扇宽 ±0.75 弧度，弹数为原整圈的一半
@@ -770,24 +918,26 @@ func _emit_once(e: Dictionary, em: Dictionary) -> void:
 				var aim: float = (g.ppos - p).angle()
 				for i in cn:
 					var a: float = aim + lerpf(-0.75, 0.75, (float(i) + 0.5 * (n % 2)) / float(cn))
-					_shot(e, p, a, 120.0, 7.0, 4.0, 0.45, {"izu": "fan"})
+					_shot(e, p, a, 120.0 * [1.0, 0.84, 1.12, 0.92, 1.12][(i + n) % 5], [8.4, 6.2, 7.0, 6.4, 7.0][(i + n) % 5], 4.0, 0.45, {"izu": "fan"})
 			em.next = float(em.next) + 0.55
 		"孢子潮":
-			for k in 5:
-				var a: float = a0 + (float(k) - 2.0) * 0.55
-				_shot(e, e.pos + Vector2.from_angle(a) * 40.0, a, 55.0, 15.0, 3.6, 0.6, {"izu": "spore"})
+			var sn: int = 7 if ramp() else 5
+			for k in sn:
+				var a: float = a0 + (float(k) - (sn - 1) * 0.5) * (0.5 if ramp() else 0.55)
+				_shot(e, e.pos + Vector2.from_angle(a) * 40.0, a, 55.0 * [1.0, 1.12, 0.9, 1.08, 0.96][k % 5], [14.0, 12.0, 17.0, 13.0, 15.0][k % 5], 3.6, 0.6, {"izu": "spore", "kind": "nova"})
 			em.next = float(em.next) + 1.0
 		"习得路径":
 			for p in em.trail:
-				for j in _cn(3):
+				for j in int(em.per):
 					var a: float = TAU * _n01(int(p.x) + j * 7)
-					_shot(e, p, a, 0.0, 7.0, 4.0, 0.45, {"izu": "echo"})
+					_shot(e, p, a, 1.0, [8.0, 6.4, 7.0, 6.2, 7.4][j % 5], 4.0, 0.45, {"izu": "echo", "kind": "nerve", "izu_ang": a, "izu_kick": 40.0 + 90.0 * _n01(int(p.y) + j * 11)})
 			em.next = float(em.next) + 1.0
 		"潮门环":
 			var act: int = _act(e)
 			var cnt: int = _c3(e, _cn(GATE_N[act]))
 			var slits: int = 2 if act >= 2 else 1
 			var ga: float = a0 + float(em.spin) * n
+			var rb: Array = []
 			for i in cnt:
 				var a: float = ga + TAU * (float(i) + 0.5) / cnt
 				var skip := false
@@ -795,7 +945,10 @@ func _emit_once(e: Dictionary, em: Dictionary) -> void:
 					if absf(angle_difference(ga + TAU * sl / slits, a)) < TAU * GATE_SLOTS[act] * 0.5 / GATE_N[act]:   # 缺口角宽按原弹数算：加弹只让环更密、缺口不变窄
 						skip = true
 				if not skip:
-					_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 130.0, 7.0, 4.5, 0.45, {"izu": "gate"})
+					rb.append(_shot(e, e.pos + Vector2.from_angle(a) * 30.0, a, 130.0, _sz("margin", i + n * 2), 4.5, 0.45, {"izu": "gate"}))
+				else:
+					rb.append(null)
+			_ring(e, "margin", rb)
 			em.next = float(em.next) + GATE_GAP[act]
 
 
@@ -807,11 +960,15 @@ func _cn(n: int, extra := 1.0) -> int:
 
 ## 三幕段间停顿与收招破绽 × boss/izumik_rest3_k（同上，11-02 灯柱不吞弹后给三幕还空档）
 func _rest3(e: Dictionary) -> float:
+	if ramp():
+		return Bal.v("boss/izumik_rest3_r", 1.0) if _act(e) >= 2 else 1.0
 	return Bal.v("boss/izumik_rest3_k", 1.0) if _act(e) >= 2 else 1.0
 
 
 ## 三幕环形弹（回流弹、潮门环、孢子胀破的小针）每圈弹数 × boss/izumik_act3_n：11-02 灯柱不再吞弹（只挡全屏伤害）后，三幕低压时段从 0.4 掉到 0.3，靠这里把空档还回来
 func _c3(e: Dictionary, n: int) -> int:
+	if ramp():
+		return n
 	return maxi(1, int(round(n * Bal.v("boss/izumik_act3_n", 1.0)))) if _act(e) >= 2 else n
 
 
@@ -834,9 +991,9 @@ func _act(e: Dictionary) -> int:
 
 
 ## 弹体分级：r 6 细流 / 7–8 中弹 / 9 大弹；暗描边 + 发光核心由 world 的敌弹三遍绘制给出，颜色 = Boss 专属群青
-func _shot(e: Dictionary, p: Vector2, a: float, spd: float, r: float, life: float, mult: float, extra: Dictionary) -> void:
+func _shot(e: Dictionary, p: Vector2, a: float, spd: float, r: float, life: float, mult: float, extra: Dictionary):
 	if int(e.get("izu_live", 0)) >= OWN_CAP:
-		return
+		return null
 	e.izu_live = int(e.get("izu_live", 0)) + 1
 	# 单发伤害旋钮（协调人 10-27：弹幕变密，先 ×0.8，云端测完再定）
 	var act: int = _act(e)
@@ -845,6 +1002,7 @@ func _shot(e: Dictionary, p: Vector2, a: float, spd: float, r: float, life: floa
 		"atk": "法术", "hit_cap": e.get("hit_cap", 0.0), "source_id": e.id, "col": COL, "own_col": COL, "src_type": e.type, "izu_t": 0.0}
 	b.merge(extra, true)
 	g.ebullets.append(b)
+	return b
 
 
 func _bullet_step(e: Dictionary, dt: float) -> void:
@@ -886,8 +1044,8 @@ func _bullet_step(e: Dictionary, dt: float) -> void:
 				"learn":
 					if t < 0.9:
 						b.vel = Vector2.from_angle(float(b.izu_ang)) * float(b.izu_v0) * (1.0 - t / 0.9)
-					elif t < 1.4:
-						b.vel = Vector2.ZERO
+					elif t < 1.4:   # 停住「学习」：原地慢慢转过来对着你
+						b.vel = Vector2.from_angle(lerp_angle(float(b.izu_ang), (target - b.pos).angle(), smoothstep(0.95, 1.35, t))) * 0.5
 					else:
 						if not b.has("izu_aim"):
 							b.izu_aim = (target - b.pos).angle()
@@ -906,7 +1064,10 @@ func _bullet_step(e: Dictionary, dt: float) -> void:
 						var hr: float = Bal.v("boss/izumik_home_rate", 0.0) * dt
 						b.vel = b.vel.rotated(clampf(angle_difference(b.vel.angle(), (target - b.pos).angle()), -hr, hr))
 				"echo":
-					if t >= 0.9:
+					if t < 0.9:   # 落下来先散开一点，再慢慢转过头来对着你，然后才射
+						var ea: float = lerp_angle(float(b.izu_ang), (target - b.pos).angle(), smoothstep(0.4, 0.85, t))
+						b.vel = Vector2.from_angle(ea) * maxf(0.5, float(b.izu_kick) * (1.0 - t / 0.4))
+					else:
 						if not b.has("izu_aim"):
 							b.izu_aim = (target - b.pos).angle() + (float(absi(int(b.pos.x)) % 5) - 2.0) * 0.06
 						b.vel = Vector2.from_angle(float(b.izu_aim)) * minf(170.0, (t - 0.9) * 340.0) * Bal.v("boss/izumik_aim_k", 1.5)
@@ -920,7 +1081,10 @@ func _bullet_step(e: Dictionary, dt: float) -> void:
 		var bn: int = _c3(e, _cn(8, _dense("孢子潮")))
 		for k in bn:
 			_shot(e, p, TAU * k / float(bn) + 0.2, 125.0, 6.0, 2.4, 0.35, {})
-		_puff(p, 6, COL)
+		if canon(e):
+			tell(e, "izu_pops", p)
+		else:
+			_puff(p, 6, COL)
 
 
 ## ---- 海流牵引（本作改编，非弹幕）：在你脚下锁一个漩涡，2.6 秒内半径 320 内的海流把你往中心拖（最高 70px/s，低于步行速度，顶着流走得出去），
@@ -955,7 +1119,7 @@ func _share_fx_step(e: Dictionary) -> void:
 			w.izu_mire = true
 			if not g.bai.finals.cancelled(w):
 				_tide_mires(e, w)
-				if str(w.skin) == "current":
+				if str(w.skin) == "current" and not canon(e):
 					# 收尾浪甩出的水沫颗粒（docs/136 颗粒模板，纯画面）
 					for q in 24:
 						var d := Vector2.from_angle(TAU * q / 24.0)
@@ -964,6 +1128,8 @@ func _share_fx_step(e: Dictionary) -> void:
 		if not w.done or w.get("izu_fx", false) or not is_same(w.owner, e) or str(w.get("act", "")) != "sweep":
 			continue
 		w.izu_fx = true
+		if canon(e):
+			continue
 		g.fx.append({"kind": "izu_share", "pos": w.pos, "ang": float(w.ang), "half": float(w.half), "r": float(w.r), "life": 0.7, "max": 0.7, "enemy": true})
 		for k in 18:
 			var a: float = float(w.ang) + lerpf(-float(w.half), float(w.half), (k + 0.5) / 18.0)
@@ -1087,7 +1253,8 @@ func _blink_start(e: Dictionary, c: Vector2) -> void:
 		"dmg": e.dmg * Bal.v("boss/izumik_blink_dmg", 1.0)})   # 落点用触腕破土画法（最终 Boss 预警不退回通用画法，docs/215 §5）
 	e.izu_blink = {"from": e.pos, "to": to, "t": 0.0, "dur": dur, "dive": Bal.v("boss/izumik_blink_dive", 0.6)}
 	e.izu_wander = to
-	g.vfx.sparks(e.pos, Vector2.UP, COL, 14, 140.0)
+	if not canon(e):
+		g.vfx.sparks(e.pos, Vector2.UP, COL, 14, 140.0)
 	FoeRise.well(g, e.pos, float(e.r), 0.18, int(e.id))
 
 
@@ -1110,7 +1277,7 @@ func _blink_step(e: Dictionary, dt: float) -> bool:
 		b["wn"] = wn + 1
 		b["wake"] = float(b.t) + 0.045 + 0.05 * float(wh % 7) / 7.0
 		FoeRise.well(g, e.pos + (Vector2(b.to) - Vector2(b.from)).normalized().orthogonal() * (float(wh % 23) - 11.0), float(e.r) * (0.25 + 0.4 * float(wh % 11) / 11.0), 0.0, wh)
-	if k > 0.0 and k < 1.0:
+	if k > 0.0 and k < 1.0 and not canon(e):
 		g.vfx.sparks(e.pos, Vector2(b.to) - Vector2(b.from), COL, 2, 90.0)
 	if float(b.t) >= float(b.dur):
 		e.erase("izu_blink")
@@ -1122,17 +1289,41 @@ func _blink_step(e: Dictionary, dt: float) -> bool:
 ## ---- 子代化生（三幕独有，取材 PRTS 伊祖米克的子代：「被阻挡时立即变为随机敌人」）：她从身边放出 boss/izumik_brood_n（4）只子代直扑队长（每秒 60）；
 ## 子代碰到队长 = 被阻挡，就地蜕变成两只海嗣（enemies.gd morph）。读法：在它们碰到你之前打掉（子代 70 血），或绕开；不放子代自己的孢子环 / 横扫
 func _brood(e: Dictionary) -> void:
-	var n: int = int(Bal.v("boss/izumik_brood_n", 4.0))
+	var n: int = int(Bal.v("boss/izumik_brood_n", 4.0)) + (1 if ramp() else 0)
 	var a0: float = (g.ppos - e.pos).angle()
-	var live: Array = e.get("izu_brood", []).filter(func(o): return not o.dead)
+	var ps: Array = []
 	for k in n:
-		var a: float = a0 + (float(k) - (n - 1) * 0.5) * 0.6
-		var o: Dictionary = g.spawner.spawn_enemy("offspring", g.combat.arena_clamp(e.pos + Vector2.from_angle(a) * (e.r + 30.0), 60.0))
+		var jt: float = _n01(int(e.id) * 7 + int(g.t * 10.0) + k * 31) if canon(e) else 0.5
+		var a: float = a0 + (float(k) - (n - 1) * 0.5) * 0.6 + (jt - 0.5) * 0.36
+		ps.append(g.combat.arena_clamp(e.pos + Vector2.from_angle(a) * (e.r + 30.0 + (50.0 * jt if canon(e) else 0.0)), 60.0))
+	if canon(e):
+		e["izu_brood_q"] = {"t0": g.t, "t": g.t + BROOD_LEAD, "p": ps}
+		pose(e, BROOD_LEAD, "plant")
+		Sfx.play("tentacle", -6.0, 0.6)
+	else:
+		_brood_out(e, ps)
+
+
+func _brood_step(e: Dictionary) -> void:
+	var q: Dictionary = e.get("izu_brood_q", {})
+	if q.is_empty():
+		return
+	if float(e.get("break_t", 0.0)) > 0.0 or float(e.stun) > 0.0:
+		e.erase("izu_brood_q")
+	elif g.t >= float(q.t):
+		e.erase("izu_brood_q")
+		_brood_out(e, q.p)
+
+
+func _brood_out(e: Dictionary, ps: Array) -> void:
+	var live: Array = e.get("izu_brood", []).filter(func(o): return not o.dead)
+	for p in ps:
+		var o: Dictionary = g.spawner.spawn_enemy("offspring", p)
 		o.spd = Bal.v("boss/izumik_brood_spd", 60.0)
 		o.extra_next = INF
 		o.nova_cd = INF
 		live.append(o)
-		g.fx.append({"kind": "ring", "pos": o.pos, "r": 30.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
+		fx(e, {"kind": "ring", "pos": o.pos, "r": 30.0, "life": 0.5, "max": 0.5, "col": COL, "enemy": true})
 	e.izu_brood = live
-	g.vfx.add_alert(e.pos + Vector2(0, -60), "子代化生", COL, 16)
+	say(e, e.pos + Vector2(0, -60), "子代化生", COL, 16)
 	Sfx.play("tentacle", -4.0, 0.7)

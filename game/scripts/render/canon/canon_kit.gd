@@ -242,6 +242,7 @@ func disc(c: Vector2, r: float, sd: int, wob := 2.0) -> PackedVector2Array:
 
 
 static var _dc := {}   # (种子, 点数) → 每个方向的单位向量和起伏
+var _rj := {}   # rag 的毛边起伏量：sd → 每点两个数
 
 
 ## 扇子一样从中心铺出去的一块：外沿一圈点，三角形一片片铺（不会凹进去出错）
@@ -270,6 +271,25 @@ func rag(w, q: PackedVector2Array, f0: float, f1: float, hw: float, sd: int, lay
 	var cs := PackedVector2Array()   # 每一点的中线、往两边伸多远，几层共用
 	var ea := PackedVector2Array()
 	var eb := PackedVector2Array()
+	if f0 <= 0.0 and f1 >= 1.0:   # 整条都画（多数情形）：中线就是 q，起伏量按 sd 只算一次
+		cs = q
+		var jt = _rj.get(sd)
+		if jt == null or jt.size() < m * 2:
+			jt = PackedFloat32Array()
+			for x0 in m:
+				jt.append(0.62 + float(h2(sd, x0) % 50) / 100.0)
+				jt.append(0.62 + float(h2(sd + 9, x0) % 50) / 100.0)
+			if _rj.size() > 400:
+				_rj.clear()
+			_rj[sd] = jt
+		var last: Vector2 = q[0]
+		for x0 in m:
+			var nx: Vector2 = q[x0 + 1 if x0 < n else n]
+			var nv: Vector2 = (nx - last).normalized().orthogonal() * (hw * minf(1.0, float(mini(x0, n - x0)) / 3.0 + 0.1))
+			last = q[x0]
+			ea.append(nv * jt[x0 * 2])
+			eb.append(nv * jt[x0 * 2 + 1])
+		i1 = i0 - 1
 	for x0 in range(i0, i1 + 1):
 		var x: float = clampf(float(x0), f0 * n, f1 * n)
 		var z: int = mini(int(x), n - 1)

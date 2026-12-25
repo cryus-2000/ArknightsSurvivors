@@ -1375,6 +1375,8 @@ SCENE_REGRESSIONS = {
     "ishar_ramp": ("伊莎玛拉逐段加难（用户 12-24「每个阶段都更难」，docs/448 §18.5）：三幕各自己挑招 60 秒，后一幕的场内当量比前一幕高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=ishar", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=1,2,3", "--seed=1"]),
     "paranoia_canon": ("偏执泡影的画面（docs/448 §19）：每招、坠地、硬化、坠落、打散、结茧各演一遍，跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--theme=deep_sea", "--boss=paranoia", "--arena=520"]),
     "paranoia_ramp": ("偏执泡影逐段加难（用户 12-24「每个阶段都更难」，docs/448 §19.5）：悬浮三幕、落地、破茧后各自己挑招 60 秒，后一段的场内当量比前一段高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=paranoia", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=0,1,2,3,4", "--seed=1"]),
+    "izumik_canon": ("伊祖米克的画面（docs/448 §20）：学习、三幕每招、过幕、移根、结茧、破绽各演一遍，跑通、无脚本错误", "sami_fx_demo", r"SAMI_FX_DEMO_AI done", ["--ai", "--theme=deep_sea", "--boss=izumik", "--arena=520"]),
+    "izumik_ramp": ("伊祖米克逐段加难（用户 12-24「每个阶段都更难」，docs/448 §20.5）：三幕各自己挑招 60 秒，后一幕的场内当量比前一幕高一成以上，无脚本错误", "sami_fx_demo", r"SAMI_LADDER failures=0", ["--ai", "--theme=deep_sea", "--boss=izumik", "--arena=520", "--free=60", "--walk=out", "--ladder=1.1", "--acts=0,1,2", "--seed=1"]),
     "foe_rise": ("召唤物从水里 / 雪里冒出来、收走的沉下去，不凭空出现（render/foe_rise）", "foe_rise_test", r"FOE_RISE_TEST 通过", []),
     "boss_pose_will": ("“萨米的意志”出招动作（docs/448 §11）：总开关关着也走，同 boss_pose，两条专用动作都准时", "boss_pose_test", r"BOSS POSE failures=0", ["--theme=sami", "--only=will"]),
     "will_bullet_size": ("“萨米的意志”弹体大小（docs/448 §11.2）：同 bullet_size，三档小冰凌和雪团画出来都不小于判定", "bullet_size_test", r"BULLET SIZE failures=0", ["--theme=sami", "--only=will", "--gap=1.5", "--secs=10"]),

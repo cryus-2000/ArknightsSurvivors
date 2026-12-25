@@ -585,6 +585,7 @@ func update(dt: float) -> void:
 			ab += 1
 			if not e.dead:
 				e.dead = true
+				iz["izu_sip_at"] = e.pos
 				g.bai.boss(iz.type).izumik_absorb(iz)
 			continue
 		if e.dead:

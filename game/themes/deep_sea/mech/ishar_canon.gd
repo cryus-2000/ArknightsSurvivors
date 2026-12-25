@@ -43,7 +43,6 @@ const RISE := 0.07        # 棘顶出来几秒
 const SINK := 0.26        # 缩回去几秒
 
 var stands: Array = []     # 立着的棘 {c, i, p, f, t0, stay, sd}
-var foams: Array = []      # 水退下去留的沫 [点, 哪种, 几时, 几秒, 翻不翻, 哪套颜色]
 var blooms: Array = []     # 泪落地绽开 [点, 几时, 翻不翻]
 var beams: Array = []      # 声 {p, a, L, wid, t0, dur, sd}：打出来的一道，亮一下再收细
 var pools: Array = []      # 潮涌以后留着的水 {p, r, t0, until, sd, w: 那条预警}
@@ -221,16 +220,6 @@ func _stands(now: float) -> void:
 		if u < 0.12:
 			p.y -= PX * roundf(2.0 * sin(u / 0.12 * PI))   # 顶过头再落回来
 		stand(q.c, q.i, p, FOOT[q.c], lit(p), q.f, roundf(tall * (1.0 - up)))
-
-
-func _foams(now: float) -> void:
-	foams = foams.filter(func(q): return now - float(q[2]) < float(q[3]))
-	for q in foams:
-		var u: float = now - float(q[2])
-		if u < 0.0 or not seen(q[0], 60.0):
-			continue
-		var al: float = ceilf(clampf(minf(u / 0.12, (float(q[3]) - u) / 0.4), 0.0, 1.0) * 4.0) / 4.0
-		mid_at("foam" + str(q[5]), q[1], q[0], Color(lit(q[0]), al * 0.85), q[4])
 
 
 func _blooms(now: float) -> void:

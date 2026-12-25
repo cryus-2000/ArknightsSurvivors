@@ -415,7 +415,7 @@ func watch_bosses() -> void:
 			continue
 		if b.get("phase", 1) != s[1] and not b.dead:
 			s[1] = b.get("phase", 1)
-			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
+			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b) and not TeleDraw.izuc(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
 				boss_phase_fx(b)
 		# 友方 → 敌对（伊莎玛拉转化完成）：这时才演登场（screens/boss_intro.gd；纯画面观察，不改逻辑）
 		var fr: bool = b.get("friendly", false)
@@ -1893,6 +1893,13 @@ func _draw_layer_warns() -> void:
 			tb_ring(bp, br, 3.0, Color(0.62, 0.4, 1.0, 0.6 + 0.4 * (1.0 - kk)))
 			tb_quad(bp + Vector2(-br * 0.55, -br * 0.6), bp + Vector2(-br * 0.2, -br * 0.72), bp + Vector2(-br * 0.24, -br * 0.5), bp + Vector2(-br * 0.6, -br * 0.38), Color(0.95, 0.9, 1.0, 0.9))
 			continue
+		if str(q[2].get("src_type", "")) == "izumik" and BossPose.Bal.v("boss/izumik_canon", 1.0) > 0.0:   # 伊祖米克：水面上先结起一粒珠光，边长大边往上浮，松开就是那颗弹
+			var zp: Vector2 = q[1] + Vector2(0, -14.0 * (1.0 - kk))
+			var zr: float = 3.0 + 6.0 * (1.0 - kk)
+			tb_circle(zp, zr + 2.0, Color(0.05, 0.09, 0.26, 0.9), 1.0, 10)
+			tb_circle(zp, zr, Color(0.47, 0.64, 0.98, 1.0), 1.0, 10)
+			tb_circle(zp + Vector2(-zr * 0.25, -zr * 0.3), zr * 0.45, Color(0.95, 0.97, 1.0, 1.0), 1.0, 8)
+			continue
 		tb_ring(q[1], 10.0 + 26.0 * kk, 2.0, Color(c.r, c.g, c.b, 0.35 + 0.5 * (1.0 - kk)))
 		tb_circle(q[1], 4.0, Color(c.r * 1.6, c.g * 1.6, c.b * 1.6, 0.3 + 0.6 * (1.0 - kk)), 1.0, 8)
 	tb_flush()
@@ -2378,6 +2385,11 @@ func _saint_reload(e: Dictionary) -> Dictionary:
 
 ## 伊祖米克学习期（phase 1）扎根：进学习期先播一次起势，之后循环
 func _izumik_root(e: Dictionary) -> Dictionary:
+	if TeleDraw.izuc(e):
+		var held: Dictionary = BossPose.izu_hold(e, g.t)
+		if str(held.get("name", "")) == "e_izu_droop" and g.warns.any(func(w): return is_same(w.owner, e) and not w.done and not (str(w.act) == "final_attack" and g.bai.finals.cancelled(w))):
+			return {}   # 垂下来之前已经扎进地里的招还会打出来：手不放下
+		return held
 	if e.phase != 1 or not e.has("learn_t"):
 		return {}
 	var el: float = float(e.get("count_max", 20.0)) - float(e.learn_t)
@@ -2426,7 +2438,7 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 		"izumik":
 			# 学习期扎根；地波蓄力按进度 f0 → f2，结算释放 f3
 			var rt := _izumik_root(e)
-			if not rt.is_empty():
+			if not rt.is_empty() or TeleDraw.izuc(e):
 				return rt
 			# 分享 e_izumik_share（docs/95 §3.4，Codex 第 1 批：水母收缩 / 舒展）：预警 f0 收缩 → f1 鼓起，结算 f2 喷涌、f3 回落；学习期的小分享也用它
 			var za := _boss_warn_strip(e, ["sweep"], "e_izumik_share", 4)
@@ -2471,7 +2483,7 @@ func _final_boss_strip(e: Dictionary, skin: String) -> String:
 	match str(e.type):
 		"paranoia": return "e_paranoia_gaze" if e.phase == 1 else "e_paranoia_phase2_howl"
 		"ishar": return "e_ishar_t_attack" if e.phase == 2 else "e_ishar_attack"
-		"izumik": return "e_izumik_attack" if skin == "tentacle" else "e_izumik_share"
+		"izumik": return "" if TeleDraw.izuc(e) else "e_izumik_attack" if skin == "tentacle" else "e_izumik_share"
 		"knight_boss":
 			match skin:
 				"ice", "ice_field", "ice_lance", "ice_wall": return "e_knight_plant"
@@ -3535,7 +3547,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		else:
 			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
-	if e.get("gate_hold", false) and not TeleDraw.parac(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
+	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
 		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
