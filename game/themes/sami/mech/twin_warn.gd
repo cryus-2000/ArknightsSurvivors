@@ -24,12 +24,13 @@ const BITS := 5         # 圈边震碎分几格
 const REEL_U := [0.075, 0.925]     # 鞭梢回抽的带子从哪到哪（0 梢、1 手）：八个落点在 1/9 … 8/9 处，两头各多出一个半径
 const REEL_IN := 0.36   # 从梢长到手多久：第 k 个落点晚 0.05 × k 秒亮（twin.gd _tip_lash），带子长到它那儿正好是那一刻；0.6 秒后照样一路结算
 const LEAD_T := 0.075   # 光柱落下前多久先有一线光牵下来：先细后炸开
+const FLOOR := Vector2(352, 256)       # wash.png 里实底那块，纹素
+const WASH_SIZE := Vector2(352, 292)   # 整张图，同 twin_canon.gd
 const KNOWN := [["line", 1280.0, 26.0], ["line", 640.0, 20.0], ["line", 520.0, 30.0], ["line", 480.0, 24.0], ["line", 450.0, 30.0], ["line", 420.0, 26.0], ["line", 470.0, 40.0], ["line", 460.0, 34.0],
-	["cone", 260.0, PI / 3.0], ["cone", 220.0, 0.43633], ["cone", 200.0, PI / 4.0], ["cone", 660.0, TAU / 24.0], ["ring", 240.0, 0.0], ["ring", 440.0, 0.0], ["ring", 380.0, 0.0], ["reel", 640.0, 22.0]]   # 开打那一阵先烘好（prep），第一次出招不卡；没列的用到时再烘
+	["cone", 260.0, PI / 3.0], ["cone", 220.0, 0.43633], ["cone", 200.0, PI / 4.0], ["cone", 660.0, TAU / 24.0], ["ring", 240.0, 0.0], ["ring", 440.0, 0.0], ["ring", 380.0, 0.0], ["reel", 640.0, 22.0], ["tri", 460.0, 230.0]]   # 开打那一阵先烘好（prep），第一次出招不卡；没列的用到时再烘
 
 var g
 var shapes := {}          # 烘好的形状：键 → 见 _mk_line / _mk_cone / _mk_ring
-var sheets := {}          # 扇形、小圈实底的贴图：配色号 → 贴图
 var lane: Texture2D       # 窄道实底的贴图
 var shown := {}           # 正在画的：编号 → {q 见 _begin, t 预警 / hg 沙漏}。预警和沙漏里只存编号：它们会被没结算完的招式拿着，存了形状退出时放不掉
 var gone: Array = []      # 正在扫掉的 {同 _begin 记的那份, t0 几时落下, hit 真打出来了没有, n 翻了几团沙}
@@ -46,10 +47,6 @@ func _init(game) -> void:
 ## ---- 形状
 static func _j(v: int, i: int) -> float:   # 边上的毛糙：上下一个美术像素
 	return float(absi(hash(Vector2i(v, i))) % 5) - 2.0
-
-
-static func _dab(ix: int, iy: int, h: int) -> Vector2:   # 第 (ix, iy) 团墨撒在哪
-	return Vector2((float(ix) + 0.5 * float(iy & 1)) * Fill.ST + float(h % 17) - 8.0, float(iy) * Fill.ST + float((h >> 5) % 17) - 8.0)
 
 
 ## 几条段数一样的折线搓成一条：第 i 段挨着放，截前几段就是几条一起长
@@ -103,7 +100,7 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 	return {"L": L, "hw": hw, "n": n, "m0": maxi(m0, 0), "fill": f, "dark": _weave([a, b], RIM), "core": _weave([a, b], CORE), "ind": TriBatch.strip_tris(m, RIM), "inc": TriBatch.strip_tris(m, CORE)}
 
 
-## 窄道的实底：一整条贴图顺着道铺，正好填到两条判定边。墨团在窄道里一团就占满整条宽，一团挨一团，缩小看是一格格拼起来的（扇形、圈宽，照旧撒墨团）。
+## 窄道的实底：一整条贴图顺着道铺，正好填到两条判定边。原来撒墨团，一团就占满整条宽，一团挨一团，缩小看是一格格拼起来的。
 ## a、b = 两条长边，s = 各点离起头多远（像素）；v 决定取图上哪一段、翻不翻，从哪儿起按长短错开
 static func _ribbon(a: PackedVector2Array, b: PackedVector2Array, s: PackedFloat32Array, v: int):
 	var f = Fill.new()
@@ -122,6 +119,50 @@ static func _ribbon(a: PackedVector2Array, b: PackedVector2Array, s: PackedFloat
 			f.idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3])
 			f.keys.append(s[i] / s[n])
 	return f
+
+
+## 扇形、圈、沙漏的实底：一整张贴图铺过去，正好填到判定边。原来也撒墨团，26 像素一格，缩小看是一格格的豹纹斑，叠了好几层又太实。
+## at(i, j) = 从里往外 i 成、从一侧往另一侧 j 成的那一点；v 定取图上哪一块、翻不翻；sy = 贴在地上还要压扁几成（贴图不跟着压）。
+## 序号从里往外排；ways = 2 再给一份从一侧往另一侧排的（鞭子扫过去用）
+static func _floor_mesh(at: Callable, rows: int, cols: int, v: int, sy := 1.0, ways := 1) -> Array:
+	var p := PackedVector2Array()
+	var box := Rect2()   # 原点都在里头
+	for i in rows + 1:
+		for j in cols + 1:
+			p.append(at.call(float(i) / float(rows), float(j) / float(cols)))
+			box = box.expand(p[-1])
+	var most: Vector2 = FLOOR - Vector2(4, 4)
+	var k: Vector2 = Vector2(0.5, 0.5 * sy).min(most / box.size)   # 1 纹素 = 2 世界像素；比图还大就拉开一点，别采到底下那几行烟绺
+	var o: Vector2 = Vector2(2, 2) + (most - box.size * k) * [Vector2(0.0, 0.5), Vector2(1.0, 0.0), Vector2(0.5, 1.0)][v % 3]
+	var uv := PackedVector2Array()
+	for q in p:
+		var t: Vector2 = o + (q - box.position) * k
+		uv.append(Vector2(FLOOR.x - t.x if v == 1 else t.x, FLOOR.y - t.y if v == 2 else t.y) / WASH_SIZE)
+	var out: Array = []
+	for z in ways:
+		var f = Fill.new()
+		f.pts = p
+		f.uv = uv
+		var n: int = rows if z == 0 else cols
+		for i in n:
+			for j in (cols if z == 0 else rows):
+				var b: int = i * (cols + 1) + j if z == 0 else j * (cols + 1) + i
+				f.idx.append_array([b, b + 1, b + cols + 1, b + 1, b + cols + 1, b + cols + 2])
+				f.keys.append(float(i + 1) / float(n))
+		out.append(f)
+	return out
+
+
+## 往外铺着的底：前沿分三档淡下去，不是一刀切齐的一道
+static func _pour(cv, f, tx: Texture2D, upto: float, al: float, c: Color) -> void:
+	if upto >= 1.0:
+		f.put(cv, tx, 1.0, al, 0.0, c)
+		return
+	var a := 0.0
+	for z in 3:
+		var b: float = upto * 1.22 - 0.11 * float(2 - z)
+		f.put(cv, tx, minf(b, 1.0), al * (1.0 - float(z) / 3.0), a, c)
+		a = b
 
 
 ## 鞭梢回抽的那一道：顺着鞭子落在地上的 S 形，从梢到手，半宽 = 落点的半径，两头收尖
@@ -162,38 +203,12 @@ func _mk_cone(r: float, hf: float, v: int) -> Dictionary:
 	var h2: float = hf + CORE / r   # 两头各探出去一点，和直边搭严
 	for i in na + 1:
 		arc.append(Vector2.from_angle(lerpf(-h2, h2, float(i) / float(na))) * (r + _j(v + 60, i)))
-	# 实底：26 像素一格撒墨团，只扫外框（同 mech_fx._cone_blobs）；隔行错开半格、多抖一点，不然缩小看一行行排着
-	var st: float = Fill.ST
-	var box := Rect2()
-	for a in [-hf, hf, 0.0, PI * 0.5, PI, -PI * 0.5]:
-		if absf(angle_difference(a, 0.0)) <= hf + 0.0001:
-			box = box.expand(Vector2.from_angle(a) * r)
-	var c0 := Vector2i(((box.position - Vector2(5, 5)) / st).floor())
-	var c1 := Vector2i(((box.end + Vector2(5, 5)) / st).ceil())
-	var l: Array = []
-	var l2: Array = []
-	for iy in range(c0.y, c1.y + 1):
-		for ix in range(c0.x - 1, c1.x + 1):
-			var h: int = absi(hash(Vector2i(1409 + v * 97 + ix * 31, iy)))
-			var q := _dab(ix, iy, h)
-			var ln: float = q.length()
-			var an: float = q.angle() if ln > 1.0 else 0.0
-			if ln > r or absf(an) > hf:
-				continue
-			var sz: float = minf(st * (2.1 + float((h >> 8) % 40) / 100.0) * (1.0 - 0.3 * ln / r), minf(r - ln, ln * sin(hf - absf(an)) + 8.0) * 2.0 + 14.0)
-			if sz < 8.0:
-				continue
-			l.append([ln / r, q, sz, h])
-			l2.append([(an / hf + 1.0) * 0.5, q, sz, h])
-	var f = Fill.new()
-	f._build(l)
-	var f2 = Fill.new()
-	f2._build(l2)
-	return {"r": r, "hf": hf, "n": n, "na": na, "fill": f, "swept": f2, "arc": arc, "sd": [TriBatch.strip_tris(side[0], RIM), TriBatch.strip_tris(side[1], RIM)], "sc": [TriBatch.strip_tris(side[0], CORE), TriBatch.strip_tris(side[1], CORE)],
+	var fl: Array = _floor_mesh(func(i, j): return Vector2.from_angle(lerpf(-hf, hf, j)) * r * i, maxi(4, int(r / 18.0)), na, v, 1.0, 2)
+	return {"r": r, "hf": hf, "n": n, "na": na, "fill": fl[0], "swept": fl[1], "arc": arc, "sd": [TriBatch.strip_tris(side[0], RIM), TriBatch.strip_tris(side[1], RIM)], "sc": [TriBatch.strip_tris(side[0], CORE), TriBatch.strip_tris(side[1], CORE)],
 		"ad": TriBatch.strip_tris(arc, RIM), "ac": TriBatch.strip_tris(arc, CORE)}
 
 
-## 沙漏的半个三角：尖 = 腰口，底边离尖 L、半宽 hw。当成外弧是直线的扇形画；底是 twin_canon.glass 铺的金沙，这里不带
+## 沙漏的半个三角：尖 = 腰口，底边离尖 L、半宽 hw。当成外弧是直线的扇形画
 func _mk_tri(L: float, hw: float, v: int) -> Dictionary:
 	var n: int = clampi(int(Vector2(L, hw).length() / 22.0), 4, 40)
 	var na: int = clampi(int(hw * 2.0 / 18.0), 6, 40)
@@ -207,7 +222,8 @@ func _mk_tri(L: float, hw: float, v: int) -> Dictionary:
 	var arc := PackedVector2Array()
 	for i in na + 1:
 		arc.append(Vector2(L + _j(v + 60, i), lerpf(-hw - CORE, hw + CORE, float(i) / float(na))))
-	return {"r": L, "hf": atan2(hw, L), "n": n, "na": na, "fill": null, "arc": arc, "sd": [TriBatch.strip_tris(side[0], RIM), TriBatch.strip_tris(side[1], RIM)], "sc": [TriBatch.strip_tris(side[0], CORE), TriBatch.strip_tris(side[1], CORE)],
+	var fl: Array = _floor_mesh(func(i, j): return Vector2(L, lerpf(-hw, hw, j)) * i, maxi(4, int(L / 18.0)), na, v)
+	return {"r": L, "hf": atan2(hw, L), "n": n, "na": na, "fill": fl[0], "arc": arc, "sd": [TriBatch.strip_tris(side[0], RIM), TriBatch.strip_tris(side[1], RIM)], "sc": [TriBatch.strip_tris(side[0], CORE), TriBatch.strip_tris(side[1], CORE)],
 		"ad": TriBatch.strip_tris(arc, RIM), "ac": TriBatch.strip_tris(arc, CORE)}
 
 
@@ -222,19 +238,7 @@ func _mk_ring(r: float, v: int) -> Dictionary:
 	var f = null
 	var fog := PackedVector2Array()
 	if r < 250.0:   # 再大的不铺实底（docs/spec/bullets.md §3），只压暗一点点
-		var st: float = Fill.ST
-		var l: Array = []
-		var m: int = int(ceil(r / st))
-		for iy in range(-m, m + 1):
-			for ix in range(-m - 1, m + 1):
-				var h: int = absi(hash(Vector2i(1511 + v * 97 + ix * 31, iy)))
-				var q: Vector2 = _dab(ix, iy, h) * (1.0 if r > 40.0 else 0.6)
-				var ln: float = q.length()
-				var sz: float = minf(st * (2.1 + float((h >> 8) % 40) / 100.0) * (1.0 - 0.35 * ln / r), (r - ln) * 2.0 + 14.0)
-				if ln <= r and sz >= 8.0:
-					l.append([ln / r, q, sz, h])
-		f = Fill.new()
-		f._build(l)
+		f = _floor_mesh(func(i, j): return Vector2.from_angle(TAU * j) * r * i, maxi(3, int(r / 18.0)), clampi(int(TAU * r / 26.0), 12, 56), v, gy)[0]
 	else:
 		for i in range(0, n, 2):
 			fog.append(p[i])
@@ -290,22 +294,13 @@ func prep(fx) -> void:
 	var q: Array = KNOWN[todo % KNOWN.size()]
 	_shape(q[0], q[1], q[2], todo / KNOWN.size())
 	_lane()
-	for pal in [7, 10]:
-		if not sheets.has(pal):
-			_sheet(fx, pal)
-			break
+	fx.canon.wash()
 
 
 func _lane() -> Texture2D:
 	if lane == null:
 		lane = load(LANE)
 	return lane
-
-
-func _sheet(fx, pal: int) -> Texture2D:
-	if not sheets.has(pal):
-		sheets[pal] = Fill.sheet(fx, fx.WPAL[pal][0])
-	return sheets[pal]
 
 
 ## ---- 截一段画
@@ -503,9 +498,12 @@ func _cone(fx, w, cv, q: Dictionary, k: float, fl: bool, u: float) -> void:
 	var c: Array = _cols(fx, q.pal, k, fl)
 	var flip := Vector2(1.0, -1.0 if float(q.sw) < 0.0 else 1.0)
 	var xf := Transform2D(q.a, flip, 0.0, q.p)
-	if s.fill != null:
+	if not q.get("wait", false):
 		cv.draw_set_transform(q.p, q.a, flip)
-		s.fill.put(cv, _sheet(fx, q.pal), u, 0.45 + 0.35 * k)
+		if q.kind == "cone":
+			s.fill.put(cv, fx.canon.wash(), u, 0.45 + 0.35 * k, 0.0, fx.WPAL[q.pal][0])
+		else:
+			_pour(cv, s.fill, fx.canon.wash(), minf(u, k * 4.0), 0.45 + 0.35 * k, fx.WPAL[q.pal][0])
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tb = w._tbb
 	var n: int = ceili(u * float(s.n))
@@ -539,7 +537,7 @@ func glass(fx, w, cv, hg: Dictionary, i: int, tri: PackedVector2Array, k: float,
 		hg[key] = turn
 		var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - tri[0]
 		fx.canon.land.soon("tri", tri[0], ax.angle(), ax.length(), (tri[1] - tri[2]).length() * 0.5)
-		shown[turn] = {"hg": hg, "q": {"kind": "tri", "pal": 10, "gold": true, "harm": true, "sd": 31 + i * 57, "in": IN_T, "out": OUT_T, "sw": 0.0, "n": 0, "p": tri[0], "a": ax.angle(), "t0": g.t, "s": _shape("tri", ax.length(), (tri[1] - tri[2]).length() * 0.5, i)}}
+		shown[turn] = {"hg": hg, "q": {"kind": "tri", "pal": 10, "gold": true, "harm": true, "sd": 31 + i * 57, "in": IN_T, "out": OUT_T, "sw": 0.0, "n": 0, "p": tri[0], "a": ax.angle(), "t0": g.t, "s": _shape("tri", roundf(ax.length()), roundf((tri[1] - tri[2]).length() * 0.5), i)}}
 	if not shown.has(hg[key]):
 		return
 	var q: Dictionary = shown[hg[key]].q
@@ -604,7 +602,10 @@ func _floor(fx, cv, q: Dictionary, upto: float, from: float, al: float, tint := 
 	var s: Dictionary = q.s
 	if s.fill != null:
 		cv.draw_set_transform(q.p, 0.0, Vector2(1.0, g.combat.GROUND_Y))
-		s.fill.put(cv, _sheet(fx, q.pal), upto, al, from, tint)
+		if from > 0.0:
+			s.fill.put(cv, fx.canon.wash(), 1.0, al, from, (fx.WPAL[q.pal][0] as Color) * tint)
+		else:
+			_pour(cv, s.fill, fx.canon.wash(), upto, al, fx.WPAL[q.pal][0])
 		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif al > 0.0:
 		cv.draw_colored_polygon(Transform2D(0.0, q.p) * (s.fog as PackedVector2Array), Color(0.03, 0.02, 0.05, 0.19 * al * upto))
@@ -703,20 +704,6 @@ static func _spray(fx, q: Dictionary, p: Vector2, d: Vector2) -> void:
 			fx.SANDC[fx.rng.randi_range(1, 3)] if q.gold else [fx.KHAN[3], fx.KHAN[2], Color(0.1, 0.06, 0.08)][fx.rng.randi() % 3], 4.0, 3, 420.0)
 
 
-## 沙浪：一绺绺贴地的沙骑在浪头上，后面拖着的越远越稀（和敕令那圈沙同一套图）
-func _crest(fx, cv, q: Dictionary, f: float, al: float) -> void:
-	var T: Array = fx.canon._gust_set(q.gold)
-	var r: float = float(q.s.r) * f
-	var n: int = clampi(int(2.0 * float(q.s.hf) * r / 32.0), 3, 10)
-	for i in n:
-		var h: int = absi(hash(Vector2i(int(q.sd), i)))
-		var d := Vector2.from_angle(float(q.a) + float(q.s.hf) * 0.92 * (2.0 * (float(i) + 0.15 + 0.1 * float(h % 8)) / float(n) - 1.0))
-		fx.canon._gust_at(cv, T[2 + (h >> 3) % 4], q.p + d * (r - 6.0 - float((h >> 5) % 16)), h, al * (0.75 + 0.08 * float((h >> 9) % 4)))
-		fx.canon._gust_at(cv, T[(h >> 11) % 4], q.p + d * maxf(10.0, r - 44.0 - float((h >> 13) % 40)), h >> 4, al * 0.45)
-		if h % 3 == 0:
-			fx.canon._gust_at(cv, T[(h >> 15) % 2], q.p + d * maxf(10.0, r - 110.0 - float((h >> 17) % 60)), h >> 6, al * 0.25)
-
-
 ## 扇形（过去与未来）：收到尖上的那道弧变成沙浪冲出去
 func _cone_out(fx, w, cv, q: Dictionary, e: float) -> void:
 	var s: Dictionary = q.s
@@ -724,10 +711,9 @@ func _cone_out(fx, w, cv, q: Dictionary, e: float) -> void:
 	var xf := Transform2D(q.a, q.p)
 	var f: float = lerpf(0.15, 1.0, _ease(e))
 	var fade: float = 1.0 - e * e
-	if s.fill != null:
-		cv.draw_set_transform(q.p, q.a, Vector2.ONE)
-		s.fill.put(cv, _sheet(fx, q.pal), 1.0, 0.8, f)
-		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	cv.draw_set_transform(q.p, q.a, Vector2.ONE)
+	s.fill.put(cv, fx.canon.wash(), 1.0, 0.8, f, fx.WPAL[q.pal][0])
+	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tb = w._tbb
 	var n0: int = int(f * float(s.n))
 	for z in 2:
@@ -742,7 +728,7 @@ func _cone_out(fx, w, cv, q: Dictionary, e: float) -> void:
 		_bow(cv, s, xf, f - z[0], z[1], Color(z[2], (z[2] as Color).a * z[3] * fade))
 	if q.kind == "cone":
 		w.tb_flush()
-		_crest(fx, cv, q, f, 1.0 - e * e * e)
+		fx.canon.gust_ring(fx, cv, q.p, s.r, float(s.r) * f, e, q.sd, q.gold, [[q.a, s.hf]], 1.0, 1.0 - e * e * e, float(s.r) * f * 0.6, 1.0)   # 骑在浪头上的沙
 	var d := Vector2.from_angle(q.a)
 	_spray(fx, q, q.p + d.rotated(fx.rng.randf_range(-1.0, 1.0) * float(s.hf)) * float(s.r) * f, d)
 
@@ -755,7 +741,7 @@ func _whip_out(fx, w, cv, q: Dictionary, e: float) -> void:
 	var flip := Vector2(1.0, q.sw)
 	var xf := Transform2D(q.a, flip, 0.0, q.p)
 	cv.draw_set_transform(q.p, q.a, flip)
-	s.swept.put(cv, _sheet(fx, q.pal), 1.0, 0.8, f)
+	s.swept.put(cv, fx.canon.wash(), 1.0, 0.8, f, fx.WPAL[q.pal][0])
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tb = w._tbb
 	var n0: int = int(f * float(s.na))

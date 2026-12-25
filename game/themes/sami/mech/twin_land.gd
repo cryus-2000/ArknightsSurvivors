@@ -512,7 +512,7 @@ func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true)
 		var d: Vector2 = ((pts[mini(i + 1, pts.size() - 1)][0] as Vector2) - (pts[maxi(i - 1, 0)][0] as Vector2)).normalized()
 		var n: Vector2 = d.orthogonal()
 		var t: float = pts[i][1]
-		var up: bool = absf(d.y) > 0.75   # 竖着走的道：一团团前后叠着，照样密就糊成一摞，像一条脊椎骨。疏一些、左右错得开一些，中间露出地上那层
+		var up: bool = absf(d.y) > 0.75   # 竖着走的道：一团团前后叠着，照样密就糊成一摞，像一条脊椎骨；左右并排两团又横着卡在道上，像竹节。一处只一团，疏一些、左右错开，中间露出地上那层
 		last = maxf(last, t)
 		for sg in [-1.0, 1.0]:   # 没掉的先后隔一段一变，从几处破开
 			var h2: int = _h(h % 9973, int(sg) + 5)
@@ -524,16 +524,15 @@ func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true)
 			for j in (0 if red < 0.46 else (1 if red < 0.62 else 2)):   # 上头还红着的连成几段
 				var q2: Vector2 = ((p + n * o * (0.3 * float((h >> (3 * j)) % 7) - 0.9) + d * float((h >> (9 + 4 * j)) % 11 - 5)) / PX).round() * PX
 				dabs.append([t, t + float(HOT_T[3]) * (0.55 + 0.75 * (red - 0.46) / 0.54), Transform2D(d.angle(), q2) * _box(-e * 0.5, e), _uv("k_ember", 4, h >> (3 + j)), true])
-			# 烟一簇一簇地翻起来，簇和簇之间露出焦土；竖着走的两团一簇，一大一小、一左一右，隔开老远再来一簇
+			# 烟一簇一簇地翻起来，簇和簇之间露出焦土
 			var z: float = _soft(x, 62.0, sd + 7)
 			var k: float = float((h >> 4) % 9) / 8.0
-			var two: bool = up and ups.size() % 2 == 1
 			gone += STEP
-			if gone >= ((STEP if two else 66.0 + 70.0 * k) if up else (26.0 if z > 0.62 else (40.0 if z > 0.45 else 105.0)) * (0.8 + 0.5 * k)):
+			if gone >= (40.0 + 74.0 * k if up else (26.0 if z > 0.62 else (40.0 if z > 0.45 else 105.0)) * (0.8 + 0.5 * k)):
 				gone = 0.0
-				var big: bool = not two if up else z > 0.62 or (z > 0.45 and (h >> 8) % 3 == 0)
-				side = -side if two else (1.0 if (h >> 13) & 1 else -1.0)
-				ups.append(_up(["r_s", "r_s2"][(h >> 6) & 1] if big else "r_t", p + n * (o + 5.0) * (side * (0.9 if two else 0.45) if up else 0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, (0.8 if big else 0.62) + 0.06 * float((h >> 10) % 6)))
+				var big: bool = (h >> 8) % 5 < 3 if up else z > 0.62 or (z > 0.45 and (h >> 8) % 3 == 0)
+				side = -side if (h >> 13) % 4 > 0 else side
+				ups.append(_up(["r_s", "r_s2"][(h >> 6) & 1] if big else "r_t", p + n * (o + 5.0) * (side * (0.25 + 0.1 * float((h >> 15) % 6)) if up else 0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, (0.8 if big else 0.62) + 0.06 * float((h >> 10) % 6)))
 		elif i == next:
 			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5] + ((h >> 17) % 3 if up else 0)
 			ups.append(_up("s_c" if (h >> 8) % 3 == 0 else "s_t", p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))

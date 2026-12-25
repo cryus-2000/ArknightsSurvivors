@@ -9,7 +9,9 @@
 两样都不出尖。用户 12-26：「你特别喜欢用尖刺，这个我觉得也导致重复度过高」；原来三种都是地上顶出一丛尖的。
 
 每样在图里的位置写在 CELLS 里，跑完会核对 twin_land.gd 的 CELLS，对不上就报错。
-另出一张 lane.png：窄道预警（冲阵、天途、鞭子、友伴、对决）的实底，twin_warn.gd 用。白底只有透明度，颜色画的时候染。
+另出两张，白底只有透明度（烟绺还带三档明暗），颜色画的时候染：
+  lane.png  窄道预警（冲阵、天途、鞭子、友伴、对决）的实底，twin_warn.gd 用。
+  wash.png  上半张是扇形、圈、沙漏的实底，twin_warn.gd 用；下头两行是顺着圈走的烟绺，twin_canon.gd 的 gust_ring 用。
 用法（仓库根目录）：py -3.12 tools/sami_twin_land_gen.py [--preview 图片路径]
 """
 import argparse, math, os, re, sys
@@ -24,6 +26,10 @@ import sami_twin_props_gen as G
 ROOT = G.ROOT
 OUT = os.path.join(ROOT, "game", "themes", "sami", "fx", "twin", "land.png")
 LANE = os.path.join(os.path.dirname(OUT), "lane.png")
+WASH = os.path.join(os.path.dirname(OUT), "wash.png")
+WASH_SIZE = (352, 292)
+FLOOR = (352, 256)                          # 实底那块多大；最长的扇形 660 像素 = 330 纹素，最宽的 450 像素 = 225 纹素
+WISP = [[256, 88, 22, 4], [278, 44, 14, 8]] # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，同 twin_canon.gd 的 WISP
 LANE_SIZE = (704, 96)   # 同 twin_warn.gd 的 LANE_SIZE；最长的道 1280 像素 = 640 纹素，最宽的 80 像素 = 40 纹素，留一点错开用
 GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "twin_land.gd")
 SS = G.SS
@@ -471,6 +477,51 @@ def lane():
     return np.array([0.34, 0.54, 0.72, 0.9])[np.digitize(n, [-0.9, -0.1, 0.9])]
 
 
+def wash():
+    """扇形、圈、沙漏的实底：一层匀匀的薄灰，大片大片轻微的浓淡，零星几道拖过去的痕。横着铺，和雪地的笔触一个走向；扇形整块转过去用。
+    原来撒墨团，26 像素一格，缩小看是一格格的豹纹斑；换成窄道那种长绺，铺大了又像木纹"""
+    w, h = FLOOR
+    rng = np.random.default_rng(11)
+    Y, X = np.mgrid[0:h, 0:w].astype(float)
+    wx = X + 9.0 * vnoise(X, Y, 40.0, rng)
+    wy = Y + 12.0 * (vnoise(X, Y, 46.0, rng) - 0.5)
+    n = 0.55 * vnoise(wx * 0.5, wy, 22.0, rng) + 0.30 * vnoise(wx * 0.5, wy, 9.9, rng) + 0.15 * vnoise(wx * 0.6, wy, 4.4, rng)
+    grain = lambda: rng.random((h, w // 2)).repeat(2, axis=1)
+    n = (n - n.mean()) / n.std() + grain() - 0.5
+    al = np.array([0.44, 0.56, 0.68])[np.digitize(n, [-0.62, 0.62])]
+    for i in range(34):   # 拖痕：长短粗细都不一样，头钝尾尖，越往尾巴越断
+        L = rng.choice([14, 22, 34, 52, 78], p=[0.24, 0.28, 0.24, 0.16, 0.08]) * rng.uniform(0.8, 1.2)
+        x0, y0 = rng.uniform(-10, w), rng.uniform(4, h - 4)
+        th, bow = rng.uniform(0.6, 1.5) + L * 0.012, rng.uniform(-0.06, 0.06)
+        s = np.clip((X - x0) / L, 0, 1)
+        c = y0 + bow * (X - x0) + 1.6 * np.sin((X - x0) / 13.0 + i)
+        t = th * np.minimum(1.0, s * 9.0) ** 0.5 * (1.0 - s) ** 0.6
+        al[(np.abs(Y - c) < t) & (grain() > 0.10 + 0.35 * s ** 2)] = 0.82
+    return al
+
+
+def wisp(w, h, seed):
+    """一绺贴地的烟 / 沙，头在左：一整条，中段实、两头收尖，尾巴慢慢散掉。返回 明暗、透明度。
+    分成几股硬线的那版单看像三道爪痕"""
+    rng = np.random.default_rng(seed)
+    Y, X = np.mgrid[0:h, 0:w].astype(float) + 0.5
+    s = X / w
+    ph = rng.uniform(0, 6.28, 2)
+    mid = h * 0.5 + h * 0.08 * np.sin(s * 4.0 + ph[0]) * s
+    t = h * 0.46 * np.minimum(1.0, s * 3.0) ** 0.8 * (1.0 - s) ** 0.32 * (0.86 + 0.14 * np.sin(s * 9.0 + ph[1]))
+    d = 1.0 - (np.abs(Y - mid) / np.maximum(t, 0.05)) ** 1.5
+    n1 = vnoise(X * 0.13, Y, 3.6, rng)   # 顺着走的长丝
+    n = 0.62 * n1 + 0.38 * vnoise(X * 0.45, Y, 4.6, rng)
+    n = (n - n.mean()) / n.std()
+    lv = np.digitize(np.where(d <= 0, -1.0, 0.92 * d - 0.75 * s ** 1.4 + 0.24 * n), [0.10, 0.38, 0.64])
+    lv = np.where(drop_small(lv > 0, 14), lv, 0)
+    lv[[0, -1]] = 0
+    lv[:, [0, -1]] = 0
+    above = np.vstack([np.zeros((1, w), int), lv[:-1]])
+    tone = np.where((above < lv) & (lv >= 2), 1.0, np.where(n1 > 0.62, 0.88, np.where(n1 < 0.38, 0.66, 0.77)))   # 上沿受光
+    return tone, np.array([0.0, 0.26, 0.50, 0.76])[lv]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="", help="另存一张 3 倍放大的预览")
@@ -516,6 +567,19 @@ def main():
     im[:, :, 3] = np.round(lane() * 255.0)
     Image.fromarray(im, "RGBA").save(LANE, optimize=True)
     print("lane.png %d×%d，%d KB" % (*LANE_SIZE, os.path.getsize(LANE) // 1024))
+    im = np.zeros((WASH_SIZE[1], WASH_SIZE[0], 4), np.uint8)
+    im[:FLOOR[1], :, :3] = 255
+    im[:FLOOR[1], :, 3] = np.round(wash() * 255.0)
+    for (y, w, h, n), seeds in zip(WISP, ([1, 2, 4, 6], [23, 24, 25, 26, 27, 29, 30, 32])):
+        assert w * n <= WASH_SIZE[0] and y + h <= WASH_SIZE[1] and len(seeds) == n
+        for i, sd in enumerate(seeds):
+            tone, al = wisp(w, h, sd)
+            t = im[y:y + h, i * w:(i + 1) * w]
+            t[:, :, :3] = np.round(tone * 255.0)[:, :, None]
+            t[:, :, 3] = np.round(al * 255.0)
+            t[t[:, :, 3] == 0] = 0
+    Image.fromarray(im, "RGBA").save(WASH, optimize=True)
+    print("wash.png %d×%d，%d KB" % (*WASH_SIZE, os.path.getsize(WASH) // 1024))
     if args.preview:
         im = Image.new("RGBA", SIZE, (160, 156, 152, 255))
         im.alpha_composite(Image.fromarray(sheet, "RGBA"))
@@ -525,6 +589,10 @@ def main():
         for name, v in CELLS.items():
             m = re.search(r'"%s": \[([\d, ]+)\]' % name, src)
             assert m and [int(q) for q in m.group(1).split(",")] == v, "twin_land.gd 的 CELLS 里 %s 该是 %s" % (name, v)
+        src = open(os.path.join(os.path.dirname(GD), "twin_canon.gd"), encoding="utf-8").read()
+        assert "const WISP := %s" % WISP in src and "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src, "twin_canon.gd 的 WISP / WASH_SIZE 对不上"
+        src = open(os.path.join(os.path.dirname(GD), "twin_warn.gd"), encoding="utf-8").read()
+        assert "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src and "const FLOOR := Vector2%s" % (FLOOR,) in src, "twin_warn.gd 的 FLOOR / WASH_SIZE 对不上"
 
 
 if __name__ == "__main__":

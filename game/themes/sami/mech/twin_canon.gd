@@ -44,6 +44,11 @@ const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营�
 
 const FLAG_T := 0.36                             # 营旗从地里升起来多久
 
+const WASH := "res://themes/sami/fx/twin/wash.png"   # 上半张 = 扇形、圈、沙漏的实底（twin_warn._floor_mesh），下头两行 = 顺着圈走的烟绺（tools/sami_twin_land_gen.py）
+const WASH_SIZE := Vector2(352, 292)
+const WISP := [[256, 88, 22, 4], [278, 44, 14, 8]]   # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，纹素
+const WISP_C := {"khan": [Color(0.23, 0.18, 0.24), Color(0.52, 0.15, 0.12)], "lion": [Color(0.92, 0.72, 0.36), Color(1.0, 0.9, 0.58)]}   # 本色、零星几绺亮的（火气 / 受光的沙）
+
 const GLARE := {"khan": Color(1.2, 0.34, 0.26), "lion": Color(1.05, 0.56, 0.14)}   # 照地：哈兰的红雷，路加的金光
 const SPLAT := {"khan": [Color8(24, 16, 22), Color8(66, 46, 54), Color8(140, 38, 32)], "lion": [Color8(96, 70, 36), Color8(178, 140, 78), Color8(236, 208, 140)]}   # 溅开的：黑灰带火星 / 沙
 
@@ -79,7 +84,9 @@ var flags := {}            # 哪一场的营旗已经破土（那一场开打的
 
 var _band: Texture2D
 
-var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 / "lion" 金沙 → 六张
+var _gusts: Array = []     # 流沙河、沙带用的六张沙团
+
+var _wash: Texture2D
 
 var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 全长]
 
@@ -133,8 +140,8 @@ func get_ready(fx) -> void:
 		land.prep()
 	elif fx.twarn.todo > 0:
 		fx.twarn.prep(fx)
-	elif _gusts.size() < 2:
-		_gust_set(_gusts.has("khan"))
+	elif _gusts.is_empty():
+		_gust_set()
 	else:
 		band(fx)
 
@@ -163,13 +170,16 @@ func _gust(w: int, sd: int, lo: Color, hi: Color) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-func _gust_set(gold: bool) -> Array:
-	var key: String = "lion" if gold else "khan"
-	if not _gusts.has(key):
-		var lo: Color = Color(0.7, 0.5, 0.18) if gold else Color(0.34, 0.07, 0.05)
-		var hi: Color = Color(0.98, 0.82, 0.4) if gold else Color(0.07, 0.045, 0.055)
-		_gusts[key] = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, lo, hi))
-	return _gusts[key]
+func _gust_set() -> Array:
+	if _gusts.is_empty():
+		_gusts = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, Color(0.7, 0.5, 0.18), Color(0.98, 0.82, 0.4)))
+	return _gusts
+
+
+func wash() -> Texture2D:
+	if _wash == null:
+		_wash = load(WASH)
+	return _wash
 
 
 ## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻。沙团边上是虚的，hw 要比判定半宽大三成上下，看得见的沙才铺得到判定边。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
@@ -177,7 +187,7 @@ func _gust_set(gold: bool) -> Array:
 func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float) -> Array:
 	if beds.has(key) and beds[key][0] == tag:
 		return beds[key]
-	var T: Array = _gust_set(true).slice(sz * 2, sz * 2 + 2)
+	var T: Array = _gust_set().slice(sz * 2, sz * 2 + 2)
 	var ts: Vector2 = T[0].get_size() * PX
 	var lay: Array = T.map(func(t): return [PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), t])
 	var sd: int = int(tag * 1000.0)
@@ -323,35 +333,63 @@ func _banks(fx, w, seg: Array, t0: float, k: float) -> void:
 			w.tb_line(q[0], q[1], ci, 3.0)
 
 
-## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
-## 只有一张图、一个朝向时，预审两次都读成「同一块贴图等距排一圈」
-## arcs / u = 只露这几截（twin_warn._spans 的写法），al = 再淡多少，back = 拖着的那些到哪一圈为止（缺省圈边；吹开的时候拖在里头）
-func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool, arcs := [], u := 1.0, al := 1.0, back := 0.0) -> void:
+## 往里收的一圈烟沙（征服 / 敕令 / 决胜 / 对决的预警，扇形往外冲的浪头）：一绺绺顺着圈走，长短不一，头在前、尾巴甩在后头，边收边转；墙后头还拖着几绺淡的。
+## 哈兰的往左转、路加的往右转。原来是一团团横着的小墨团，隔得一样远，圈的左右两侧一团摞一团，又黑又实，像一圈毛毛虫。
+## arcs = 只画这一截（twin_warn 的写法：从哪个角往两边、最多多远），u = 长出来几成，al = 再淡多少，back = 拖着的那些到哪一圈为止（缺省圈边；往外吹的时候拖在里头），gy = 压扁几成（0 = 贴地的圈）
+func gust_ring(_fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool, arcs := [], u := 1.0, al := 1.0, back := 0.0, gy := 0.0) -> void:
 	if back <= 0.0:
 		back = r
-	var T: Array = _gust_set(gold)
-	var gy: float = g.combat.GROUND_Y
-	var n: int = clampi(int(TAU * r / 34.0), 12, 84)
-	var turn: float = (0.5 if gold else -0.5) * k
+	if gy <= 0.0:
+		gy = g.combat.GROUND_Y
+	var mid: float = float(arcs[0][0]) if not arcs.is_empty() else 0.0
+	var h: float = float(arcs[0][1]) if not arcs.is_empty() else PI
+	var n: int = clampi(int(2.0 * h * r / 50.0), 5, 54)
+	var f: float = clampf(rw / r, 0.0, 1.0)
+	var sg: float = 1.0 if gold else -1.0
+	var far: float = 22.0 if back >= rw else -22.0     # 尾巴往后头甩出去多远
+	var col: Array = WISP_C["lion" if gold else "khan"]
+	var P := PackedVector2Array()
+	var U := PackedVector2Array()
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
 	for i in n:
-		var h: int = absi(hash(Vector2i(sd, i)))
-		var f0: float = float(h % 97) / 97.0
-		var f1: float = float((h >> 7) % 89) / 89.0
-		var f2: float = float((h >> 14) % 83) / 83.0
-		var a: float = TAU * (float(i) + f0) / float(n) + turn
-		if not arcs.is_empty() and not arcs.any(func(z): return absf(angle_difference(a, float(z[0]))) < float(z[1]) * u):
+		var hs: int = absi(hash(Vector2i(sd, i)))
+		var f1: float = float((hs >> 7) % 89) / 89.0
+		var lag: bool = i % 3 == 2
+		var x: float = fposmod((float(i) + 0.8 * float(hs % 97) / 97.0) / float(n) + sg * k * (0.2 if lag else 0.45) / h, 1.0) * 2.0 - 1.0
+		var den: float = 0.5 + 0.28 * sin(x * h * 3.0 + float(sd % 7)) + 0.22 * sin(x * h * 7.0 - float(sd % 5))   # 一圈里有浓有淡
+		var big: bool = den > 0.36 and not lag
+		var W: Array = WISP[0 if big else 1]
+		var q: float = 0.12 + 0.88 * f1 * f1
+		var R: float = maxf(16.0, lerpf(rw, back, q) if lag else rw + (f1 - 0.5) * 26.0)
+		var L: float = float(W[1]) * PX * (0.85 + 0.3 * float((hs >> 21) % 11) / 10.0) * (0.6 + 0.4 * f)
+		var a: float = (0.5 * (1.0 - 0.6 * q) if lag else 0.62 + 0.38 * den) * al
+		a *= clampf((f + 0.2 - float((hs >> 14) % 83) / 83.0) * 5.0, 0.0, 1.0)   # 圈越收越小，绺也跟着少，不挤成一圈死黑
+		if h < PI or u < 1.0:   # 一截的两头：头和尾巴都不出去，走到头就淡掉
+			a *= clampf((h * u - absf(x * h - sg * 0.5 * L / R) - 0.4 * L / R) * R / 30.0, 0.0, 1.0)
+		if a < 0.03:
 			continue
-		var den: float = 0.5 + 0.28 * sin(a * 3.0 + float(sd % 7)) + 0.22 * sin(a * 7.0 - float(sd % 5) + g.t * 1.5)
-		var t: Texture2D = T[clampi(int(den * 2.0 + f2 * 1.3), 0, 2) * 2 + h % 2]
-		_gust_at(cv, t, fx._gpoly_ring(c, rw + (f1 - 0.5) * lerpf(40.0, 18.0, den), gy, a), h, lerpf(0.4, 0.9, den) * al)
-		if f2 < 0.75:   # 墙后面拖着的：越靠圈边越稀
-			var q: float = f1 * f1
-			_gust_at(cv, T[(h >> 3) % 4], fx._gpoly_ring(c, lerpf(rw, back, q), gy, a - turn * 0.4 + 0.1 * f0), h >> 5, (0.25 + 0.3 * k) * (1.0 - 0.6 * q) * al)
-
-
-func _gust_at(cv, t: Texture2D, p: Vector2, h: int, a: float) -> void:
-	var sz: Vector2 = t.get_size() * PX
-	cv.draw_texture_rect(t, Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(-sz.x if h & 1 else sz.x, -sz.y if h & 2 else sz.y)), false, Color(1, 1, 1, a))
+		var m: int = 6 if big else 3
+		var hw: float = float(W[2]) * (0.8 + 0.2 * f)
+		var u0: float = float(int(W[1]) * ((hs >> 10) % int(W[3])))
+		var vy: Array = [W[0], W[0] + W[2]] if (hs >> 13) & 1 else [W[0] + W[2], W[0]]
+		var cc := Color(col[1 if (hs >> 17) % 4 == 0 and not lag else 0], a)
+		for j in m + 1:
+			var s: float = float(j) / float(m)
+			var d := Vector2.from_angle(mid + x * h - sg * s * L / R)
+			d.y *= gy
+			var ro: float = R + far * s * sqrt(s)
+			P.append(c + d * (ro - hw))
+			P.append(c + d * (ro + hw))
+			U.append(Vector2(u0 + s * float(W[1]), vy[0]) / WASH_SIZE)
+			U.append(Vector2(u0 + s * float(W[1]), vy[1]) / WASH_SIZE)
+			C.append(cc)
+			C.append(cc)
+			if j < m:
+				var b: int = P.size() - 2
+				I.append_array([b, b + 1, b + 2, b + 1, b + 2, b + 3])
+	if not I.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), I, P, C, U, PackedInt32Array(), PackedFloat32Array(), wash().get_rid())
 
 
 ## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）；up < 1 = 只露出 foot 以上的几成，像从地里升起来
@@ -438,51 +476,27 @@ static func snap2(p: Vector2) -> Vector2:
 	return (p / PX).round() * PX
 
 
-## 沙漏的一个三角（tri[0] = 腰口）：和别的伤人预警同一套——实底、判定边、往腰口收的亮边，沙粒跟着漏。
-## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算。边和收场归 twin_warn（glass / glass_down）
+## 沙漏的一个三角（tri[0] = 腰口）：和别的伤人预警同一套——实底、判定边、往腰口收的亮边，沙粒跟着漏，都归 twin_warn（glass / glass_down）。
+## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算
 func glass(fx, w, hg: Dictionary, i: int, rem: float) -> void:
 	var tri: PackedVector2Array = hg.tris[i]
 	var cv = g.wcv
+	if rem <= 0.0:
+		fx.twarn.glass_down(fx, w, cv, hg, i)
+		return
+	var k: float = clampf(1.0 - rem / (1.2 if i == 0 else 1.0), 0.0, 1.0)
+	var wait: bool = i == 1 and k <= 0.0
+	fx.twarn.glass(fx, w, cv, hg, i, tri, k, wait, rem)
+	if wait:
+		return
 	var c: Vector2 = tri[0]
 	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
 	var hw: Vector2 = (tri[1] - tri[2]) * 0.5
-	var k: float = clampf(1.0 - rem / (1.2 if i == 0 else 1.0), 0.0, 1.0)
-	var wait: bool = i == 1 and k <= 0.0
-	var sd: int = 31 + i * 57
-	if rem <= 0.0:   # 落下来：底边那道光冲出去，沙一档档散掉
-		fx.twarn.glass_down(fx, w, cv, hg, i)
-		if rem > -0.3:
-			_glass_sand(cv, c, ax, hw, sd, 1.0, [1.0, 0.8, 0.5, 0.24][int(-rem / 0.076)])
-		return
-	if not wait:
-		_glass_sand(cv, c, ax, hw, sd, clampf(k * 4.0, 0.0, 1.0), 0.34 + 0.3 * k)
-	fx.twarn.glass(fx, w, cv, hg, i, tri, k, wait, rem)
-	if not wait:   # 沙粒：上半往腰口流，下半从腰口往下淌
-		for x in 3:
-			var u2: float = sqrt(fx.rng.randf())
-			var q2: Vector2 = c + ax * u2 + hw * fx.rng.randf_range(-0.9, 0.9) * u2
-			var dv: Vector2 = (c - q2).normalized() * (1.0 if i == 0 else -1.0)
-			fx._add(q2, dv * fx.rng.randf_range(90.0, 170.0), 0.42, fx.SANDC[fx.rng.randi_range(1, 3)], 4.0, 0)
-
-
-## 三角里铺的金沙：和敕令那圈往里收的沙同一套图（_gust）。rev = 从腰口铺到几成，al = 多浓。按图分批画，一张图一批
-func _glass_sand(cv, c: Vector2, ax: Vector2, hw: Vector2, sd: int, rev: float, al: float) -> void:
-	if not _gusts.has("lion"):
-		_gusts["lion"] = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, Color(0.7, 0.5, 0.18), Color(0.98, 0.82, 0.4)))
-	var T: Array = _gusts["lion"]
-	for z in 4:
-		var t: Texture2D = T[2 + z]
-		for iy in 13:
-			var u: float = (float(iy) + 1.0) / 13.4
-			if u > rev:
-				break
-			var m: int = maxi(1, int(hw.length() * 2.0 * u / 44.0))
-			for ix in m:
-				var h: int = absi(hash(Vector2i(sd + ix * 31, iy)))
-				if h % 4 != z:
-					continue
-				var v: float = (float(ix) + 0.15 + 0.1 * float((h >> 2) % 8)) / float(m) * 2.0 - 1.0
-				_gust_at(cv, t, c + ax * (u + 0.005 * float((h >> 5) % 7 - 3)) + hw * v * u * 0.9, h >> 8, al * (0.7 + 0.1 * float((h >> 10) % 5)))
+	for x in 3:   # 沙粒：上半往腰口流，下半从腰口往下淌
+		var u2: float = sqrt(fx.rng.randf())
+		var q2: Vector2 = c + ax * u2 + hw * fx.rng.randf_range(-0.9, 0.9) * u2
+		var dv: Vector2 = (c - q2).normalized() * (1.0 if i == 0 else -1.0)
+		fx._add(q2, dv * fx.rng.randf_range(90.0, 170.0), 0.42, fx.SANDC[fx.rng.randi_range(1, 3)], 4.0, 0)
 
 
 ## 沙漏的一半落下来：沙从高处砸进来，一道沙墙从腰口推到底边（twin_land.fan），正中一颗星
