@@ -540,11 +540,11 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		hud.draw_rect(Rect2(Vector2(c.x + sx * (r_dial + 44.0 * k) - 2.0 * k, c.y - 2.0 * k), Vector2(4.0, 4.0) * k), _ca(C_ACC, 0.9 * e))
 	if not prev:
 		var lx: float = c.x - r_dial - 104.0 * k
-		UI.text(hud, font, Vector2(lx, c.y - 8.0 * k), "队形", int(round(13.0 * k)), _ca(C_DIAL, 0.9 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
-		UI.ctext(hud, font, Vector2(lx, c.y - 25.0 * k), "FORMATION", int(round(9.0 * k)), _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
+		_dial_name(font, Vector2(lx, c.y - 8.0 * k), "队形", k, e)
+		_dial_en(font, Vector2(lx, c.y - 25.0 * k), "FORMATION", k, e)
 		var v2: bool = ITEMS == ITEMS_V2   # v2 下半圈是部署 / 集火：标「指点」
-		UI.text(hud, font, Vector2(lx, c.y + 20.0 * k), "指点" if v2 else "索敌", int(round(13.0 * k)), _ca(C_DIAL, 0.9 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
-		UI.ctext(hud, font, Vector2(lx, c.y + 33.0 * k), "ORDERS" if v2 else "TARGETING", int(round(9.0 * k)), _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
+		_dial_name(font, Vector2(lx, c.y + 20.0 * k), "指点" if v2 else "索敌", k, e)
+		_dial_en(font, Vector2(lx, c.y + 33.0 * k), "ORDERS" if v2 else "TARGETING", k, e)
 	# 扇区
 	var gap: float = deg_to_rad(GAP)
 	var ch: float = 9.0 * k
@@ -588,9 +588,18 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		var tx: Color = C_TEXT   # 选中块改半透明后字一律反白（docs/213 P4）
 		var tc: Vector2 = cc + dirv * (r_in + depth * 0.52)   # 不画图标（用户 10-24），名字 + 英文行居扇区中部
 		UI.text(hud, font, tc + Vector2(-70.0 * k, 1.0 * k), str(it.name), int(round(17.0 * k)), _ca(tx, ea), HORIZONTAL_ALIGNMENT_CENTER, 140.0 * k)
-		UI.ctext(hud, font, tc + Vector2(-70.0 * k, 14.0 * k), "0%d // %s" % [i + 1, it.en], int(round(9.0 * k)), _ca(tx, 0.62 * ea), HORIZONTAL_ALIGNMENT_CENTER, 140.0 * k)
+		var lo: float = 6.0 * k if UI.Loc.on() and not UI.Loc.en() and Cfg.phone_ui() else 0.0   # 日韩文在手机上字放大了，小英文行往下让，不压指令名（docs/276 §16.7）
+		if not UI.Loc.en():
+			UI.ctext(hud, font, tc + Vector2(-70.0 * k, 14.0 * k + lo), "0%d // %s" % [i + 1, it.en], int(round(9.0 * k)), _ca(tx, 0.62 * ea), HORIZONTAL_ALIGNMENT_CENTER, 140.0 * k)
 		if not prev and is_current(i):   # 「当前」：黑底蓝字小标签，左端一道蓝条，放在英文行下方
-			var tp: Vector2 = tc + Vector2(-20.0, 19.0) * k
+			var tp: Vector2 = tc + Vector2(-20.0, 19.0) * k + Vector2(0, lo)
+			if UI.Loc.on():   # 外文长：小标签按字宽放宽（docs/276 §16.7）
+				var cw: float = maxf(40.0 * k, UI.tw(font, "当前", int(round(10.0 * k))) + 12.0 * k)
+				tp.x = tc.x - cw / 2.0
+				hud.draw_rect(Rect2(tp, Vector2(cw, 15.0 * k)), Color(0.03, 0.035, 0.04, 0.94 * ea))
+				hud.draw_rect(Rect2(tp, Vector2(3.0, 15.0) * k), _ca(C_ACC, ea))
+				UI.text(hud, font, tp + Vector2(1.5 * k, 12.0 * k), "当前", int(round(10.0 * k)), _ca(C_ACC, ea), HORIZONTAL_ALIGNMENT_CENTER, cw)
+				continue
 			hud.draw_rect(Rect2(tp, Vector2(40.0, 15.0) * k), Color(0.03, 0.035, 0.04, 0.94 * ea))
 			hud.draw_rect(Rect2(tp, Vector2(3.0, 15.0) * k), _ca(C_ACC, ea))
 			UI.text(hud, font, tp + Vector2(1.5 * k, 12.0 * k), "当前", int(round(10.0 * k)), _ca(C_ACC, ea), HORIZONTAL_ALIGNMENT_CENTER, 40.0 * k)
@@ -622,7 +631,9 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		hud.draw_arc(c, ri, _ptr_a - 0.42, _ptr_a + 0.42, 12, _ca(C_ACC, e * pvv), 3.0 * k)
 	UI.text(hud, font, c + Vector2(-50.0 * k, -ri * 0.42), "指挥", int(round(12.0 * k)), _ca(C_DIAL, 0.7 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
 	var nf: float = 1.0 if rm else _ease(clampf(st / 0.12, 0.0, 1.0))   # 换项时名字从下往上浮 6 px
-	if hov >= 0:
+	if hov >= 0 and UI.Loc.on():   # 外文长：缩进中间的小圆里
+		UI.text_w(hud, font, c + Vector2(0, (7.0 + 6.0 * (1.0 - nf)) * k), str(ITEMS[hov].name), int(round(18.0 * k)), _ca(C_ACC, e * nf), ri * 1.75)
+	elif hov >= 0:
 		UI.text(hud, font, c + Vector2(-60.0 * k, (7.0 + 6.0 * (1.0 - nf)) * k), str(ITEMS[hov].name), int(round(18.0 * k)), _ca(C_ACC, e * nf), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
 	else:
 		UI.text(hud, font, c + Vector2(-60.0 * k, 6.0 * k), "选择指令", int(round(14.0 * k)), _ca(C_DIAL, 0.75 * e), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
@@ -632,14 +643,23 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 	# 说明 + 操作提示：垫一块底板（盖住开局操作提示等底部 HUD 字），左端蓝条
 	var py: float = c.y + r_out + 28.0 * k
 	var pw: float = 420.0 * k
+	if UI.Loc.on():   # 外文说明长：底板按最长的一条放宽，两行都写全（docs/276 §16.7）
+		for it2 in ITEMS:
+			pw = maxf(pw, UI.tw(font, str(it2.sub), int(round(14.0 * k))) + 36.0 * k)
+		pw = minf(maxf(pw, UI.tw(font, _tip(), int(round(12.0 * k))) + 36.0 * k), 640.0 * k)
 	hud.draw_rect(Rect2(Vector2(c.x - pw / 2.0, py), Vector2(pw, 48.0 * k)), _ca(C_PLATE, 0.92 * e))
 	if prts:
 		hazard(hud, Rect2(Vector2(c.x - pw / 2.0, py), Vector2(16.0 * k, 48.0 * k)), e)   # PRTS：左端警戒斜纹
 		# 标签放在底板上沿外侧（11-01 合入巡检：放板内会和较长的说明行叠字）
-		UI.ctext(hud, font, Vector2(c.x + pw / 2.0 - 308.0 * k, py - 4.0 * k), "PRTS // COMMAND TERMINAL", int(round(8.0 * k)), _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_RIGHT, 300.0 * k)
+		UI.ctext(hud, font, Vector2(c.x + minf(pw, 420.0 * k) / 2.0 - 308.0 * k, py - 4.0 * k), "PRTS // COMMAND TERMINAL", int(round(8.0 * k)), _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_RIGHT, 300.0 * k)
 	else:
 		hud.draw_rect(Rect2(Vector2(c.x - pw / 2.0, py), Vector2(3.0 * k, 48.0 * k)), _ca(C_ACC, e))
 	hud.draw_line(Vector2(c.x - pw / 2.0, py + 48.0 * k), Vector2(c.x + pw / 2.0, py + 48.0 * k), _ca(C_DIAL, 0.25 * e), 1.0)
+	if UI.Loc.on():
+		if hov >= 0:
+			UI.text_w(hud, font, Vector2(c.x, c.y + r_out + 46.0 * k), str(ITEMS[hov].sub), int(round(14.0 * k)), _ca(C_TEXT, e * nf), pw - 24.0 * k)
+		UI.text_w(hud, font, Vector2(c.x, c.y + r_out + 68.0 * k), _tip(), int(round(12.0 * k)), Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, e), pw - 24.0 * k)
+		return
 	if hov >= 0:
 		UI.text(hud, font, Vector2(c.x - 160.0 * k, c.y + r_out + 46.0 * k), str(ITEMS[hov].sub), int(round(14.0 * k)), _ca(C_TEXT, e * nf), HORIZONTAL_ALIGNMENT_CENTER, 320.0 * k)
 	UI.text(hud, font, Vector2(c.x - 200.0 * k, c.y + r_out + 68.0 * k), _tip(), int(round(12.0 * k)), Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, e), HORIZONTAL_ALIGNMENT_CENTER, 400.0 * k)
@@ -661,6 +681,24 @@ func _wedge(c: Vector2, ri: float, ro: float, a0: float, a1: float, ch: float) -
 	for s in n + 1:
 		pts.append(c + Vector2.from_angle(lerpf(a1, a0, float(s) / n)) * ri)
 	return pts
+
+
+## 圆盘左边的分组名；外文按格宽收，不被引擎截掉头几个字母（docs/276 §16.7）
+func _dial_name(font: Font, pos: Vector2, s: String, k: float, e: float) -> void:
+	var size := int(round(13.0 * k))
+	if UI.Loc.on():
+		UI.text_w(g.hud, font, pos + Vector2(90.0 * k, 0), s, size, _ca(C_DIAL, 0.9 * e), 90.0 * k, HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		UI.text(g.hud, font, pos, s, size, _ca(C_DIAL, 0.9 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
+
+
+## 圆盘左边分组名上下的英文小字。外文：英文版旁边已是同一个意思的词，不再写；日韩收进格宽（docs/276 §16.7）
+func _dial_en(font: Font, pos: Vector2, s: String, k: float, e: float) -> void:
+	var size := int(round(9.0 * k))
+	if not UI.Loc.on():
+		UI.ctext(g.hud, font, pos, s, size, _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * k)
+	elif not UI.Loc.en():
+		UI.text_w(g.hud, font, pos + Vector2(90.0 * k, 0), s, size, _ca(C_DIAL, 0.5 * e), 90.0 * k, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 static func _ca(col: Color, a: float) -> Color:

@@ -55,6 +55,8 @@ static func draw(ci: CanvasItem, font: Font, vs: Vector2, holes: Array, o: Dicti
 	# 跳过按钮：屏幕底部居中（顶部与两侧都有界面键）
 	var bw := 150.0 if touch else 128.0
 	var bh := 44.0 if touch else 34.0
+	if UI.Loc.on():   # 外文长：按钮按译文放宽
+		bw = maxf(bw, UI.tw(font, "跳过引导", 15 if touch else 14) + 32.0)
 	var br := Rect2(vs.x / 2.0 - bw / 2.0, vs.y - bh - 14.0, bw, bh)
 	var hov: bool = br.has_point(ci.get_local_mouse_position())
 	UI.frame(ci, br, UI.GOLD, {"cut": 6.0, "bracket": 6.0, "glow": 1.0 if hov else 0.0, "alpha": (1.0 if hov else 0.75) * e})

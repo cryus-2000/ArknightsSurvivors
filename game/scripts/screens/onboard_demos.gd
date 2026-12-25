@@ -114,6 +114,7 @@ static func blob(ci: CanvasItem, p: Vector2, s: float, a := 1.0, flash := 0.0) -
 
 
 static func key(ci: CanvasItem, font: Font, c: Vector2, s: float, label: String, lit: float) -> void:
+	label = UI.Loc.s(label)   # 先译再量（docs/276 §16.7）
 	var w: float = maxf(s, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s * 0.55)).x + s * 0.5)
 	var kr := Rect2(c - Vector2(w, s) / 2.0, Vector2(w, s))
 	ci.draw_rect(kr, Color(0.06, 0.09, 0.11, 0.9).lerp(Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.95), lit))
@@ -125,12 +126,20 @@ static func key(ci: CanvasItem, font: Font, c: Vector2, s: float, label: String,
 
 ## 触屏圆按钮（冲刺 / 指挥 / 终结技）：按下时缩一下、亮起
 static func tbtn(ci: CanvasItem, font: Font, c: Vector2, rad: float, label: String, lit: float, col := UI.CYAN) -> void:
+	var fsz := int(rad * 0.62)
+	var ft: Array = []
+	if UI.Loc.on():   # 外文：放进圆圈里；字缩到下限还放不下，圆跟着字放大一点（docs/276 §16.7）
+		ft = UI.word_fit(font, UI.Loc.s(label), fsz, rad * 1.8)
+		rad = maxf(rad, ft[2] / 1.8)
 	var rr: float = rad * (1.0 - 0.08 * lit)
 	ci.draw_circle(c, rr, Color(0.05, 0.08, 0.1, 0.75).lerp(_ca(col, 0.85), lit))
 	ci.draw_arc(c, rr, 0.0, TAU, 32, _ca(col, 0.5 + 0.5 * lit), 1.5)
-	var fsz := int(rad * 0.62)
-	var tw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	ci.draw_string(font, Vector2(c.x - tw / 2.0, c.y + fsz * 0.36), UI.Loc.s(label), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(0.04, 0.07, 0.09) if lit > 0.5 else UI.TEXT)
+	var ink: Color = Color(0.04, 0.07, 0.09) if lit > 0.5 else UI.TEXT
+	if not ft.is_empty():
+		ci.draw_string(ft[0], Vector2(c.x - ft[2] / 2.0, c.y + ft[1] * 0.36), UI.Loc.s(label), HORIZONTAL_ALIGNMENT_LEFT, -1, ft[1], ink)
+	else:
+		var tw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+		ci.draw_string(font, Vector2(c.x - tw / 2.0, c.y + fsz * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, ink)
 	if lit > 0.0:
 		ci.draw_arc(c, rr + 3.0 + 6.0 * lit, 0.0, TAU, 32, _ca(col, 0.4 * (1.0 - lit)), 1.0)
 
@@ -150,8 +159,16 @@ static func cursor(ci: CanvasItem, p: Vector2, s: float) -> void:
 	ci.draw_polyline(pts + PackedVector2Array([p]), Color(0, 0, 0, 0.8), 1.0)
 
 
-static func tag(ci: CanvasItem, font: Font, p: Vector2, s: String, col: Color, fsz: int, a := 1.0) -> void:
+## r = 演示框：外文按框宽缩字 / 折两行，不伸出框（中文一行放得下，照旧）
+static func tag(ci: CanvasItem, font: Font, p: Vector2, s: String, col: Color, fsz: int, a := 1.0, r := Rect2()) -> void:
 	if a <= 0.01:
+		return
+	if UI.Loc.on():
+		var f: Dictionary = UI.rows_px(font, s, fsz, (r.end.x - p.x if r.has_area() else 1000.0) - 16.0, 2)
+		var bh: float = fsz + 8 + (f.lines.size() - 1) * float(f.lh)
+		ci.draw_rect(Rect2(p, Vector2(f.w + 10.0, bh)), Color(0.02, 0.03, 0.04, 0.8 * a))
+		ci.draw_rect(Rect2(p, Vector2(3, bh)), _ca(col, a))
+		UI.draw_rows(ci, font, p + Vector2(7, fsz + 2), f, _ca(UI.TEXT, a))
 		return
 	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x + 10.0
 	ci.draw_rect(Rect2(p, Vector2(w, fsz + 8)), Color(0.02, 0.03, 0.04, 0.8 * a))
@@ -217,7 +234,7 @@ static func _move(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 		key(ci, font, c + Vector2(-ks * 1.1, 0), ks, "A", 1.0 if dir.x < -0.05 else 0.0)
 		key(ci, font, c, ks, "S", 1.0 if dir.y > 0.05 else 0.0)
 		key(ci, font, c + Vector2(ks * 1.1, 0), ks, "D", 1.0 if dir.x > 0.05 else 0.0)
-	tag(ci, font, P(r, 0.03, 0.05), "自动攻击", UI.CYAN, _fsz(r), 0.9)
+	tag(ci, font, P(r, 0.03, 0.05), "自动攻击", UI.CYAN, _fsz(r), 0.9, r)
 
 
 ## 经验与升级：走过结晶被吸过来 → 经验条涨满 → 三张卡弹出，选中中间一张
@@ -267,7 +284,7 @@ static func _xp(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 			finger(ci, P(r, 0.5, 0.55), r.size.y * 0.07, ph(t, 3.6, 3.85))
 		else:
 			cursor(ci, P(r, 0.5, 0.5) + Vector2(4, 6) * (1.0 - ph(t, 3.3, 3.6)) * 6.0, r.size.y * 0.12)
-		tag(ci, ctx.font, P(r, 0.03, 0.08), "升级！三选一", UI.CYAN, _fsz(r), ca)
+		tag(ci, ctx.font, P(r, 0.03, 0.08), "升级！三选一", UI.CYAN, _fsz(r), ca, r)
 
 
 ## 灯火：怪撞上来，灯火掉一截、光圈缩小、画面变暗 → 拾取灯油，灯火回满
@@ -397,7 +414,11 @@ static func _recruit(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> voi
 			ci.draw_rect(Rect2(cr.position, Vector2(cr.size.x, 3)), _ca(UI.CYAN if i == 1 else UI.GOLD, ca))
 			if i == 1:
 				fig(ci, mate, cr.position + Vector2(cw / 2.0, chh * 0.78), Rect2(cr.position, Vector2(cw, chh)).grow(-2.0), t, ca)
-				ci.draw_string(ctx.font, cr.position + Vector2(4, chh - 4), UI.Loc.s("招募"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), _ca(UI.CYAN, ca))
+				if UI.Loc.on():   # 外文比小卡宽，会压到右边那张（docs/276 §16.7）：收进小卡、居中
+					var rf := UI.word_fit(ctx.font, UI.Loc.s("招募"), _fsz(r), cw - 4.0)
+					ci.draw_string(rf[0], cr.position + Vector2((cw - float(rf[2])) / 2.0, chh - 4), UI.Loc.s("招募"), HORIZONTAL_ALIGNMENT_LEFT, -1, rf[1], _ca(UI.CYAN, ca))
+				else:
+					ci.draw_string(ctx.font, cr.position + Vector2(4, chh - 4), "招募", HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), _ca(UI.CYAN, ca))
 				if sel > 0.0:
 					ci.draw_rect(cr.grow(2.0), _ca(UI.CYAN, sel * ca), false, 2.0)
 			else:
@@ -423,7 +444,7 @@ static func _merchant(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> vo
 	ci.draw_circle(mpos + Vector2(h * 0.3, -h * 0.45), h * 0.07, UI.GOLD)
 	var secs: int = 60 - int(ph(t, 2.6, 5.0) * 3.0)
 	if t > 2.0:
-		ci.draw_string(ctx.font, mpos + Vector2(-h * 0.2, -h * 1.08), "%d 秒" % secs, HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), _ca(UI.GOLD, ph(t, 2.0, 2.3)))
+		ci.draw_string(ctx.font, mpos + Vector2(-h * 0.2, -h * 1.08), UI.Loc.s("%d 秒" % secs), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), _ca(UI.GOLD, ph(t, 2.0, 2.3)))
 	fig(ci, ctx.lead, lp, r, t)
 	# 金色箭头：商人在画外时贴右边缘
 	var aa: float = 1.0 - ph(t, 1.9, 2.3)
@@ -578,7 +599,7 @@ static func _command(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> voi
 	var labels := [["① 打开圆盘，选「突击」", 0.0, 2.0, UI.GOLD], ["② 突击：队友冲出去", 2.0, 4.0, UI.GOLD], ["③ 选「部署」，点落点", 4.0, 6.0, C_DEPLOY], ["④ 部署：队友挡住敌人", 6.0, 8.0, C_DEPLOY]]
 	for lb in labels:
 		if t >= lb[1] and t < lb[2]:
-			tag(ci, font, P(r, 0.03, 0.05), lb[0], lb[3], _fsz(r), ph(t, lb[1], lb[1] + 0.15) * (1.0 - ph(t, lb[2] - 0.15, lb[2])))
+			tag(ci, font, P(r, 0.03, 0.05), lb[0], lb[3], _fsz(r), ph(t, lb[1], lb[1] + 0.15) * (1.0 - ph(t, lb[2] - 0.15, lb[2])), r)
 
 
 ## 终结技：按住 Q，地面出现范围 → 松开，闪白冲击，圈里的怪倒下
@@ -607,7 +628,7 @@ static func _ult(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 		tbtn(ci, ctx.font, P(r, 0.88, 0.78), r.size.y * 0.12, "终结", lit, UI.GOLD)
 	else:
 		key(ci, ctx.font, P(r, 0.9, 0.84), r.size.y * 0.15, "Q", lit)
-	tag(ci, ctx.font, P(r, 0.03, 0.05), "按住：看范围" if t < 2.0 else "松开：释放", UI.GOLD, _fsz(r), 0.9)
+	tag(ci, ctx.font, P(r, 0.03, 0.05), "按住：看范围" if t < 2.0 else "松开：释放", UI.GOLD, _fsz(r), 0.9, r)
 
 
 ## 连携：队长放技能（光环）→ 队友头像亮起 → 队友接一招
@@ -638,7 +659,7 @@ static func _link(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	if lit > 0.0:
 		ci.draw_arc(hc, r.size.y * (0.1 + 0.04 * lit), 0.0, TAU, 28, _ca(UI.CYAN, 0.6 * lit), 1.0)
 	fig(ci, mate, hc + Vector2(0, r.size.y * 0.08), Rect2(hc - Vector2.ONE * r.size.y * 0.085, Vector2.ONE * r.size.y * 0.17), t)
-	tag(ci, ctx.font, P(r, 0.03, 0.05), "连携", UI.CYAN, _fsz(r), ph(t, 1.2, 1.4) * (1.0 - ph(t, 3.4, 3.8)))
+	tag(ci, ctx.font, P(r, 0.03, 0.05), "连携", UI.CYAN, _fsz(r), ph(t, 1.2, 1.4) * (1.0 - ph(t, 3.4, 3.8)), r)
 
 
 ## 溟痕与引航灯标：溟痕铺地 → 站到灯标旁读条 → 灯标亮起，溟痕退散
@@ -668,9 +689,9 @@ static func _mire(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary, id := "mi
 		if lit > 0.0:
 			var up: float = ph(t, 3.3, 4.3)
 			tag(ci, ctx.font, lp + Vector2(-_h(r) * 0.2, -_h(r) * 1.0 - up * r.size.y * 0.08), "灯火 +5", UI.GOLD, _fsz(r), (1.0 - ph(t, 4.4, 5.0)) * ph(t, 3.3, 3.5))
-		tag(ci, ctx.font, P(r, 0.03, 0.05), "走进光圈，停留约 3 秒" if lit < 1.0 else "溟痕退散 · 灯标庇护 30 秒", UI.GOLD, _fsz(r), 0.9)
+		tag(ci, ctx.font, P(r, 0.03, 0.05), "走进光圈，停留约 3 秒" if lit < 1.0 else "溟痕退散 · 灯标庇护 30 秒", UI.GOLD, _fsz(r), 0.9, r)
 		return
-	tag(ci, ctx.font, P(r, 0.03, 0.05), "点燃引航灯标" if lit < 1.0 else "溟痕退散", UI.GOLD, _fsz(r), 0.9)
+	tag(ci, ctx.font, P(r, 0.03, 0.05), "点燃引航灯标" if lit < 1.0 else "溟痕退散", UI.GOLD, _fsz(r), 0.9, r)
 
 
 ## 集火：指挥键 → 圆盘选「集火」→ 准星 / 手指点中精英 → 全队冲上去集中攻击它（周围的小怪不理），精英倒下
@@ -750,4 +771,4 @@ static func _focus(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	var labels := [["① 打开圆盘，选「集火」", 0.0, 2.0, FOCUS_COL], ["② 点中精英", 2.0, 3.1, FOCUS_COL], ["③ 全队攻击该目标", 3.1, 5.4, UI.GOLD], ["目标倒下，恢复自动作战", 5.4, 7.0, UI.GOLD]]
 	for lb in labels:
 		if t >= lb[1] and t < lb[2]:
-			tag(ci, font, P(r, 0.03, 0.05), lb[0], lb[3], _fsz(r), ph(t, lb[1], lb[1] + 0.15) * (1.0 - ph(t, lb[2] - 0.15, lb[2])))
+			tag(ci, font, P(r, 0.03, 0.05), lb[0], lb[3], _fsz(r), ph(t, lb[1], lb[1] + 0.15) * (1.0 - ph(t, lb[2] - 0.15, lb[2])), r)

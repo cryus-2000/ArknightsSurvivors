@@ -97,18 +97,48 @@ func _phone() -> bool:
 
 
 func fit_xf(vs: Vector2, n: int) -> Array:
+	var geo: Dictionary = _geo_loc(show_cur.get("items", [])) if UI.Loc.on() else {}
 	if _phone():
 		var ins: Array = Cfg.safe_insets()
 		var sr := Rect2(float(ins[0]), float(ins[1]), vs.x - float(ins[0]) - float(ins[2]), vs.y - float(ins[1]) - float(ins[3]))
 		var dp := Vector2(DESIGN_W, maxf(150.0 + n * PH_GAP, PH_DEMO.end.y) + 40.0)
+		if not geo.is_empty():
+			dp.y = maxf(dp.y, geo.end + 52.0)
 		var kp: float = minf(1.0, minf(sr.size.x / dp.x, sr.size.y / dp.y))
 		return [kp, (sr.position + (sr.size - dp * kp) / 2.0).round(), dp]
 	var dh: float = maxf(620.0, 190.0 + n * 190.0 + 20.0)
+	if not geo.is_empty():
+		dh = maxf(dh, geo.end + 72.0)
 	var k: float = minf(1.0, minf(vs.x / DESIGN_W, vs.y / dh))
 	if k >= 1.0:
 		return [1.0, Vector2.ZERO, vs]
 	var d := Vector2(DESIGN_W, dh)
 	return [k, ((vs - d * k) / 2.0).round(), d]
+
+
+## 外文的说明卡（docs/276 §16.7）：说明比中文长，按整段要几行把卡加高，写全不截断。从大到小试字号，整组排到 lim 以内就用；
+## 最小一档还超出时整页跟着缩（fit_xf 按 end 算）。返回 {sz, ys（每张卡顶边）, hs（卡高）, end（最后一张卡底边）}
+func _geo_loc(items: Array) -> Dictionary:
+	var ph := _phone()
+	var n: int = items.size()
+	var ch: float = PH_CH if ph else (146.0 if n >= 3 else 168.0)
+	var gp: float = (PH_GAP if ph else (162.0 if n >= 3 else 190.0)) - ch
+	var dy: float = 66.0 if ph else 96.0
+	var f: Font = UI.name_font(g.font) if ph else g.font
+	var lim: float = 570.0 if ph else 640.0
+	var out := {}
+	for sz in [15, 14, 13, 12]:
+		var hs: Array = items.map(func(it): return maxf(ch, dy + UI.fit(f, str(it.desc), (PH_CW if ph else 580.0) - 172.0, 1e6, [sz]).h + 12.0))
+		var total: float = hs.reduce(func(a, b): return a + b, 0.0) + gp * (n - 1)
+		var y: float = 150.0 if n >= 3 or ph or 190.0 + total > lim else 190.0
+		var ys: Array = []
+		for h in hs:
+			ys.append(y)
+			y += h + gp
+		out = {"sz": sz, "ys": ys, "hs": hs, "end": y - gp}
+		if out.end <= lim:
+			break
+	return out
 
 
 ## 解锁演出：暗场 -> 标题横幅 -> 水月演示 -> 说明卡依次滑入
@@ -147,7 +177,9 @@ func _draw_body(sc: Dictionary, st: float, col: Color, vs: Vector2) -> void:
 			g.hud.draw_rect(PH_DEMO, Color(col.r, col.g, col.b, 0.6 * da), false, 2.0)
 			var sopp = sc.get("op", g.ch)
 			var skp: String = sopp.skill_def(int(sc.get("elite", 0))).get("name", "") if sopp.has_method("skill_def") else ""
-			if skp != "":
+			if skp != "" and UI.Loc.on():
+				UI.chip_w(g.hud, g.font, PH_DEMO.position + Vector2(14, 14), "实机演示 · %s" % skp, Color(col.r, col.g, col.b, da), 14, PH_DEMO.size.x - 28.0)
+			elif skp != "":
 				UI.chip(g.hud, g.font, PH_DEMO.position + Vector2(14, 14), "实机演示 · %s" % skp, Color(col.r, col.g, col.b, da), 14)
 		draw_cards(sc["items"], st)
 		if st > 1.0:
@@ -216,12 +248,17 @@ func draw_cards(items: Array, st: float) -> void:
 		if items.all(func(it2): return UI.fit(dfont, str(it2.desc), cw - 172.0, ch - dy, [sz]).fit):
 			dsz = sz
 			break
+	var geo: Dictionary = _geo_loc(items) if UI.Loc.on() else {}
 	for i in items.size():
 		var it: Dictionary = items[i]
 		var ia := clampf((st - 0.55 - i * 0.25) / 0.3, 0.0, 1.0)
 		if ia <= 0.0:
 			continue
 		var e := 1.0 - pow(1.0 - ia, 3)
+		if not geo.is_empty():
+			ch = geo.hs[i]
+			y0 = geo.ys[i] - i * gap
+			dsz = geo.sz
 		var r := Rect2(Vector2(cx0 + (1.0 - e) * 120.0, y0 + i * gap), Vector2(cw, ch))
 		var ic: Color = it.col
 		UI.frame(g.hud, r, Color(ic.r, ic.g, ic.b, e), {"t": g.t, "vines": true, "seed": 50 + i, "vine_k": 0.6, "cut": 12.0, "bracket": 12.0, "alpha": e, "glow": 0.6 * e})
@@ -232,7 +269,14 @@ func draw_cards(items: Array, st: float) -> void:
 			g.hud.draw_texture_rect(itex, Rect2(gc - Vector2(32, 32), Vector2(64, 64)), false, Color(1, 1, 1, e))
 		else:
 			UI.text(g.hud, g.font, gc + Vector2(-40, 12), it.glyph, 30, Color(ic.r, ic.g, ic.b, e), HORIZONTAL_ALIGNMENT_CENTER, 80)
-		if ph:   # 手机：分类小签和名字同一行，下面两行说明
+		if UI.Loc.on():   # 外文：名字按译文量，给小签让位、不伸出卡片（docs/276 §16.7）
+			var tagw: float = g.font.get_string_size(UI.Loc.short("新%s" % it.tag), HORIZONTAL_ALIGNMENT_LEFT, -1, UI._ks(g.hud, 14)).x + 32.0
+			var nmw: float = UI.text_w(g.hud, g.font, r.position + Vector2(150, 44 if ph else 76), str(it.name), 24 if ph else 26, Color(1, 1, 1, e), cw - 172.0 - (tagw if ph else 0.0), HORIZONTAL_ALIGNMENT_LEFT)
+			if ph:
+				UI.chip(g.hud, g.font, r.position + Vector2(166 + nmw, 22), "新%s" % it.tag, Color(ic.r, ic.g, ic.b, e), 14)
+			else:
+				UI.chip(g.hud, g.font, r.position + Vector2(140, 22), "新%s  ·  NEW %s" % [it.tag, it.tag_en], Color(ic.r, ic.g, ic.b, e), 11)
+		elif ph:   # 手机：分类小签和名字同一行，下面两行说明
 			var nw: float = g.font.get_string_size(it.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			UI.text(g.hud, g.font, r.position + Vector2(150, 44), it.name, 24, Color(1, 1, 1, e))
 			UI.chip(g.hud, g.font, r.position + Vector2(166 + nw, 22), "新%s" % it.tag, Color(ic.r, ic.g, ic.b, e), 14)

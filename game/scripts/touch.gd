@@ -562,7 +562,10 @@ func _v2_btn(hud: CanvasItem, c: Vector2, r: float, held: bool, cn: String, en: 
 	var fs: int = 13 if r > 30.0 else (12 if r > 24.0 else 11)
 	var v2 = g.hud_view.v2
 	_tx(func():
-		UI.text(hud, g.font, c + Vector2(-40, fs * 0.25), cn, fs, cn_col, HORIZONTAL_ALIGNMENT_CENTER, 80)
+		if UI.Loc.on():
+			UI.text_w(hud, g.font, c + Vector2(0, fs * 0.25), cn, fs, cn_col, r * 1.9 - 4.0)   # 外文：放进圆圈里（「Command」）
+		else:
+			UI.text(hud, g.font, c + Vector2(-40, fs * 0.25), cn, fs, cn_col, HORIZONTAL_ALIGNMENT_CENTER, 80)
 		v2.cap(c + Vector2(0, fs * 0.25 + 10.0), en, 5.5, UI.SUB, 1.0, 1))
 
 

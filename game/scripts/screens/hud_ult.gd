@@ -533,16 +533,33 @@ func _strip(ci: Dictionary, vs: Vector2, right: bool, y: float, w: float, hh: fl
 	if ci.has("id2"):
 		ids.append(str(ci.id2))   # 组合升级：两人同框
 	var push := 0.0
+	var prev := 0.0
 	for oid in ids:
+		prev = push
 		push = _strip_art(_op_by_id(oid), e, sg, sx, y, hh, box, a, push)
 	# 名字：内侧，大号白字
 	var nm: String = str(ci.name)
 	var fs: int = 28 if hh >= 90.0 else (24 if hh >= 60.0 else 18)
+	if UI.Loc.on():
+		_strip_name(nm, fs, e + sg * (34.0 + prev + (push - prev) / 0.8 + 8.0), inner, sg, y + hh * 0.5, sx, a)
+		return
 	var tw := 260.0
 	var tx0: float = (inner + 40.0 - tw * 0.0) if not right else (inner + 46.0)
 	if not right:
 		tx0 = inner - 46.0 - tw
 	UI.text(g.hud, g.font, Vector2(tx0 + sx, y + hh * 0.5 + fs * 0.38), nm, fs, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if right else HORIZONTAL_ALIGNMENT_RIGHT, tw, 5)
+
+
+## 外文用：条带上的名字写在立绘（x0 = 它靠屏内的一边）和斜边（inner = 斜边下端）之间。先照中文离斜边 46 排一行；放不下就少留一点、折两行，写全（docs/276 §16.7）
+func _strip_name(nm: String, fs: int, x0: float, inner: float, sg: float, cy: float, sx: float, a: float) -> void:
+	var hi: int = UI._ks(g.hud, fs)
+	var x1: float = inner - sg * 46.0
+	var f := UI.rows_any(g.font, nm, hi, absf(x1 - x0), 2, UI.fs(12))
+	if f.lines.size() > 1 or f.size < hi:
+		x1 = inner - sg * 22.0
+		f = UI.rows_any(g.font, nm, hi, absf(x1 - x0), 2, UI.fs(12))
+	var p := Vector2(minf(x0, x1) + sx, cy + f.size * 0.38 - (f.lines.size() - 1) * float(f.lh) * 0.5)
+	UI.draw_rows(g.hud, f.font, p, f, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if sg < 0.0 else HORIZONTAL_ALIGNMENT_RIGHT, absf(x1 - x0), 5)
 
 
 ## 条带上的一张立绘（push = 已画立绘占去的宽度，第二张往屏内挪）；返回新的 push
@@ -606,10 +623,14 @@ func _draw_link_tag(vs: Vector2) -> void:
 	var sx: float = 0.0 if Cfg.reduce_motion else -18.0 * pow(1.0 - minf(1.0, t / 0.12), 2.0)   # 从左边滑进来一点
 	var c := Vector2(48.0 + sx + float(Cfg.hud_ins()[0]), h.banners.lane_y(vs) + 30.0)   # 左侧事件槽（docs/221 H3），在状态标签与横幅之下
 	var r := 26.0
+	var tw := 200.0
+	if UI.Loc.on():   # 外文连携名长：底板按字宽加长（docs/276 §16.7）
+		var duo = u.get("lf_op2")
+		tw = clampf(UI.tw(g.font, str(u.lf_name), 22) + (r * 1.55 if duo != null and duo.pos != Vector2.INF else 0.0) + 28.0, 200.0, 460.0)
 	var tb := Tris.new()
-	tb.poly(PackedVector2Array([c + Vector2(-r - 8.0, -r - 4.0), c + Vector2(r + 210.0, -r - 4.0), c + Vector2(r + 190.0, r + 4.0), c + Vector2(-r - 8.0, r + 4.0)]),
+	tb.poly(PackedVector2Array([c + Vector2(-r - 8.0, -r - 4.0), c + Vector2(r + tw + 10.0, -r - 4.0), c + Vector2(r + tw - 10.0, r + 4.0), c + Vector2(-r - 8.0, r + 4.0)]),
 		Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.78 * a))
-	tb.line(c + Vector2(-r - 8.0, r + 4.0), c + Vector2(r + 190.0, r + 4.0), Color(col.lerp(Color.WHITE, 0.35), 0.9 * a), 2.0)
+	tb.line(c + Vector2(-r - 8.0, r + 4.0), c + Vector2(r + tw - 10.0, r + 4.0), Color(col.lerp(Color.WHITE, 0.35), 0.9 * a), 2.0)
 	tb.circle(c, r + 2.0, Color(col.lerp(Color.WHITE, 0.3), a))
 	tb.flush(g.hud)
 	var tx: float = c.x + r + 12.0
@@ -622,4 +643,4 @@ func _draw_link_tag(vs: Vector2) -> void:
 		_avatar(op2, c2, r, Color(1, 1, 1, a))
 		tx += r * 1.55
 	_avatar(u.lf_op, c, r, Color(1, 1, 1, a))
-	UI.text(g.hud, g.font, Vector2(tx, c.y + 8.0), str(u.lf_name), 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, 200.0, 4)
+	UI.text(g.hud, g.font, Vector2(tx, c.y + 8.0), str(u.lf_name), 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, 200.0 if not UI.Loc.on() else -1.0, 4)
