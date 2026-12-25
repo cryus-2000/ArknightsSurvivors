@@ -227,13 +227,14 @@ def siege_scenes(lib):
         if style == "s3":
             s.add("sg_arc_s3_up_d%d" % d, tk, (0, 0), fl)
         elif style == "s1":
-            s.add("sg_arc_s1_e%d_up_d%d" % (t, d), tk, (0, 0), fl)
+            s.add("sg_arc_s1_e%d_up_d%d" % (max(t, 1), d), tk, (0, 0), fl)
         else:
-            s.add("sg_arc_r%d_e%d_up_d%d" % (R, t, d), tk, (0, 0), fl)
+            s.add("sg_arc_r%d_e%d_up_d%d" % (R, max(t, 1), d), tk, (0, 0), fl)
         lx, ly = _land(R if style == "atk" else 56 if style != "atk" else R, ang)
         lp = (lx, ly)
         if style == "s3":
             s.add("sg_s3_up", tk, lp)
+            s.add("sg_s3_pit_gd", tk, lp)
             s.add("sg_s3_gd_d%d" % d, tk, lp, fl)
         else:
             s.pair("sg_imp_%s_e%d" % (style, t), tk, lp)
@@ -331,8 +332,8 @@ def siege_scenes(lib):
         def gp(tk, t0=t0, x0=x0):
             a = (tk - t0) / 15.0
             return (x0 + (600 * a - 500 * a * a) / PX, 0)
-        s.add("sg_wave_s24_e%d_up_d0" % t, t0, gp)
-        s.add("sg_wave_s24_e%d_gd_d0" % t, t0, gp)
+        s.add("sg_wave_s24_e%d_up_d0" % max(t, 1), t0, gp)
+        s.add("sg_wave_s24_e1_gd_d0", t0, gp)
         cols.append(("后期剑气（锤击冲击波，2 道合一）精英 %d" % t, s))
     out["qi"] = (cols, 26, (70, -6))
     # 成长节点：震地 / 狮吼

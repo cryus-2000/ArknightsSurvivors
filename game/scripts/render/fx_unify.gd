@@ -31,7 +31,7 @@ const BREAK := {
 	"lp_bark": 0.5,
 	"mz_burst": 0.5, "mz_moon": 0.5, "mz_ripple": 0.5,
 	"sa_suit": 0.5, "sa_shat2": 0.5, "sa_s1": -1.0, "sa_s2": 0.5, "sa_lk_ring": 0.5,
-	"sg_cmd": 0.5, "sg_quake_r35_roar": -1.0, "sg_quake_r45_roar": -1.0, "sg_quake_r55_roar": -1.0, "sg_quake": 0.0,
+	"sg_cmd": 0.5,   # 震地 / 狮吼（sg_quake_*）12-26 起是一圈自带缺口的薄尘，不用再切（docs/457 §9）
 	"sg_slam": 0.55, "sg_rift": 0.6, "sg_link": 0.5,
 	"pulse_": 0.5, "swell_e": 0.5, "swell2_gd": 0.5, "combo_swell_gd": 0.5,
 	"su_curl": 0.5, "su_s3wave": -1.0, "su_echo": -1.0, "su_quake": 0.6,

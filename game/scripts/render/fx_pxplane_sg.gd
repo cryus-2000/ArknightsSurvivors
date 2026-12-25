@@ -1,15 +1,31 @@
 ## 推进之王（docs/264，照 docs/246 斯卡蒂 / docs/254 星熊的做法）
 ## 帧条 pxp_sg_*（tools/pixelfx_fx/melee/ak-siege-pp.js，tools/pxplane_bake.py --op siege）。主色本人金（熔金 8 阶），尘 / 碎石暖土，精二点缀白金熔芯。
-## 普攻「锤击」= 下砸锤弧（挂在人身上，跟人走）+ 落点白闪 / 火星线 / 分叉裂网（落地留在原地）；精一碎石 + 隆起尘墙 + 「粉碎」碎石迸开；精二裂缝熔芯 + 「破阵」地裂与岩刺；
+## 12-26（docs/457 §9，用户点头）：锤弧、落点、碎颅击地裂、破阵裂纹、冲击波、震地改由 tools/pxplane_bake_siege.py 出（透光的薄尘 + 小坑 + 碎石），金白裂光只给碎颅击。
+## 普攻「锤击」= 下砸锤弧（挂在人身上，跟人走）+ 落点一团白金亮光 / 小坑 / 几颗碎石 / 两边薄尘（落地留在原地）；精一碎石 + 隆起尘墙 + 「粉碎」碎石迸开；精二裂缝熔芯 + 「破阵」地裂与岩刺；
 ## S1「冲锋号令·γ型」= 腰高号令声浪 + 脚下冲击环，下一锤换「号令一锤」（锤弧更粗、落点金色冲击环）；分支「万兽之王」号令波读玩法状态 o.hw.sg.waves；
 ## S2「跃空锤」= 起跳一小圈 → 落地竖直冲柱 + 大裂网 + 冲击环 + 碎石 + 尘墙（精二熔芯 + 环外前向枝裂）；
-## S3「碎颅击」= 起手腰高横向光带 + 冲击环，持续时脚下炭火边，每锤横向扁白闪 + 向前分叉的地裂扇；
+## S3「碎颅击」= 起手脚下一圈炭火边（亮 0.8 秒就淡掉），每锤往前劈开一道金白裂光（长 90 美术像素 =「破阵」的伤害长度，按 9 个方向取）；
 ## 后期剑气（钝器）= 锤击冲击波（贴地往前滚的土浪 + 身后裂痕），同一次出手几道合成一道；技能连携 v2「冲阵」= 尾锤大砸坑。
 ## docs/286 §4 第三批从 render/fx_pxplane.gd 原样拆出，行为不变：全部 static func，第一个参数 pv = fx_pxplane 实例（成员经 pv.、常量经 P.）；本节状态变量仍在 fx_pxplane 上。
 extends RefCounted
 
 const P = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const DIRS9 := [-90, -67, -45, -22, 0, 22, 45, 67, 90]   # 碎颅击裂光的方向：长 90 的一条，按 5 个方向取会偏出伤害范围
+const S3_AURA := 0.8                                      # 碎颅击起手炭火边亮多久（秒）
+
+
+## 同 fx_pxplane.pick_dir，分 9 个方向 → [方向, 左右翻]
+static func _dir9(ang: float) -> Array:
+	var a: float = wrapf(rad_to_deg(ang), -180.0, 180.0)
+	var flip: bool = absf(a) > 90.0
+	if flip:
+		a = wrapf(180.0 - a, -180.0, 180.0)
+	var best: int = 0
+	for d in DIRS9:
+		if absf(a - d) < absf(a - best):
+			best = d
+	return [best, flip]
 
 
 static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
@@ -27,6 +43,7 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var imp: Vector2 = o.pos + Vector2(dv.x, dv.y * 0.72) * reach * 0.7   # 锤弧落点（平面里压扁的那一点）
 			var dk: Array = pv.pick_dir(ang)
 			pv._sg_imp[id] = imp   # 这一锤的落点（破阵地裂从这里裂出去；只画）
+			pv._sg_imp[id + "|h"] = heavy   # 这一锤是碎颅击：裂光已经盖住破阵那条路，不再叠一条暗裂纹
 			# docs/429 第 5 项：落点亮芯（_sg_cores，发光层十字）不再排，亮由帧条自己的白闪给
 			if raw:
 				var rk: String = "sg_raw_s3" if heavy else "sg_raw_imp_e%d" % t
@@ -36,9 +53,9 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			if heavy:
 				ak = "sg_arc_s3_up_d%d" % dk[0]
 			elif patch:
-				ak = "sg_arc_s1_e%d_up_d%d" % [t, dk[0]]
+				ak = "sg_arc_s1_e%d_up_d%d" % [maxi(t, 1), dk[0]]   # 精零、精一共用一套锤弧，档位差在落点
 			else:
-				ak = "sg_arc_r%d_e%d_up_d%d" % [pv._bucket(reach * 0.5, [46, 56, 66]), t, dk[0]]
+				ak = "sg_arc_r%d_e%d_up_d%d" % [pv._bucket(reach * 0.5, [46, 56, 66]), maxi(t, 1), dk[0]]
 			# 同一名干员同屏只留最新一锤 + 正在收的一锤（不叠成一团）
 			var sl: Array = []
 			for it in pv.items:
@@ -49,8 +66,11 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				var keep_t: float = float(sl[sl.size() - 1])
 				pv.items = pv.items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == id and float(it.t0) < keep_t))
 			pv._push({"k": ak, "t0": g.t, "gp": pv._snap(o.pos), "flip": dk[1], "ly": "up", "oid": id, "slash": true, "fo": Vector2.ZERO})   # 锤弧挂在人身上：跟人走
-			if heavy:   # docs/429 第 5 项：碎颅不画 sg_s3_up（横向扁白闪 + 火星 + 碎石 + 尘墙），留锤弧 + 地裂扇（sg_s3_gd）+ 炭火边
-				pv._push({"k": "sg_s3_gd_d%d" % dk[0], "t0": g.t, "gp": pv._snap(imp), "flip": dk[1], "ly": "gd", "oid": id})
+			if heavy:   # 碎颅：地上一道往前劈的裂光 + 落点亮光、碎石、薄尘
+				var d9: Array = _dir9(ang)
+				pv._push({"k": "sg_s3_pit_gd", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "gd", "oid": id})
+				pv._push({"k": "sg_s3_gd_d%d" % d9[0], "t0": g.t, "gp": pv._snap(imp), "flip": d9[1], "ly": "gd", "oid": id})
+				pv._push({"k": "sg_s3_up", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "up", "oid": id})
 			else:
 				var ik: String = "sg_imp_%s_e%d" % ["s1" if patch else "atk", t]
 				pv._push({"k": ik + "_up", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "up", "oid": id})
@@ -83,7 +103,8 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var st: Vector2 = pv._sg_imp.get(id, a) if spikes else o.pos + Vector2(a.x - o.pos.x, (a.y - o.pos.y) * 0.72)
 			var L: int = 90 if spikes else pv._bucket(a.distance_to(b) * 0.5, [60, 90, 110])
 			var pre: String = "sg_fis" if spikes else "sg_crk"
-			pv._push({"k": "%s_l%d_gd_d%d" % [pre, L, dk2[0]], "t0": g.t, "gp": pv._snap(st), "flip": dk2[1], "ly": "gd", "oid": id})
+			if not (spikes and pv._sg_imp.get(id + "|h", false)):
+				pv._push({"k": "%s_l%d_gd_d%d" % [pre, L, dk2[0]], "t0": g.t, "gp": pv._snap(st), "flip": dk2[1], "ly": "gd", "oid": id})
 			if spikes:
 				pv._push({"k": "sg_fis_l90_up_d%d" % dk2[0], "t0": g.t, "gp": pv._snap(st), "flip": dk2[1], "ly": "up", "oid": id})
 			if pv.mode() == 1:
@@ -130,6 +151,7 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -30), 130.0, 0.5, 0.15, p.light)
 			elif i == 2:   # 碎颅击起手：docs/429 第 5 项删掉腰高横向光带（sg_s3cast_up）+ 脚下冲击环（sg_s3cast_gd），起手由脚下炭火边（sg_s3aura_gd）亮起表现
+				pv._sg_imp[id + "|c"] = g.t
 				if pv.mode() == 1:
 					R._light(o, o.pos + Vector2(0, -24), 150.0, 0.6, 0.15, p.light)
 		"link_dash":   # 技能连携 v2「冲阵」冲刺途中：脚下扬起的碎土（代替通用拖影 / 尘）
@@ -208,8 +230,9 @@ static func _floor_sg(pv: P, o) -> void:
 	var cv = o.cv
 	var id: String = str(o.id)
 	_sg_draw_cores(pv)   # 落点亮芯先排进发光层：地面层每帧最先画，整队 EMIT_CAP 顶满时也不被挤掉（docs/270）
-	if o.skill_active_left(2) > 0.0:
-		pv._draw_strip(cv, "sg_s3aura_gd", pv.frame_of(0.0), pv._snap(o.pos + Vector2(0, 2)), false, false)
+	var ca: float = pv.g.t - float(pv._sg_imp.get(id + "|c", -9.0))
+	if ca >= 0.0 and ca < S3_AURA and o.skill_active_left(2) > 0.0:   # 起手亮一下就淡掉，不一直铺在脚下
+		pv._draw_strip(cv, "sg_s3aura_gd", pv.frame_of(0.0), pv._snap(o.pos + Vector2(0, 2)), false, false, Color(1, 1, 1, clampf((S3_AURA - ca) / 0.3, 0.0, 1.0)))
 	if o.hw.has("sg"):
 		for w in o.hw.sg.get("waves", []):   # 万兽之王号令波：帧号按波自己的年龄（0.4 秒扩满 + 0.25 秒淡掉）
 			pv._draw_strip(cv, "sg_cmd_gd", int(floor(float(w.t) * 15.0)), pv._snap(w.pos), false, true)
@@ -240,15 +263,15 @@ static func _sg_qi_track(pv: P, o) -> void:
 			var S: int = 18 if n <= 1 else (24 if n == 2 else 30)
 			var dk: Array = pv.pick_dir(dir.angle())
 			var mv := {"p0": p0, "dir": Vector2(dir.x, dir.y * 0.72).normalized()}
-			var k: String = "sg_wave_s%d_e%d" % [S, pv.tier(o)]
+			var k: String = "sg_wave_s%d_e" % S
 			var mine: Array = pv._sgw.filter(func(w): return str(w.oid) == id)
 			if mine.size() >= 2:   # 同屏每人至多两道：最早的一道立刻收掉
 				var old: Dictionary = mine[0]
 				var omv: Dictionary = old.mv
 				pv.items = pv.items.filter(func(it): return not (it.has("mv") and is_same(it.mv, omv)))
 				pv._sgw.erase(old)
-			pv._push({"k": k + "_up_d%d" % dk[0], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "up", "oid": id, "mv": mv})
-			pv._push({"k": k + "_gd_d%d" % dk[0], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "gd", "oid": id, "mv": mv})
+			pv._push({"k": "%s%d_up_d%d" % [k, maxi(pv.tier(o), 1), dk[0]], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "up", "oid": id, "mv": mv})
+			pv._push({"k": "%s1_gd_d%d" % [k, dk[0]], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "gd", "oid": id, "mv": mv})
 			pv._sgw.append({"oid": id, "mv": mv, "t0": g.t, "hits": {}, "S": float(S) * 2.0})
 	if pv._sgw.is_empty() or pv.mode() != 1:
 		return
