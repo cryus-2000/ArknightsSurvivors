@@ -83,6 +83,10 @@ var ahead = null           # 登场前要先读好的动作帧条，从尾上取
 
 var ahead_t := 0.0
 
+var ahead_ask := {}        # 已经交给后台线程在读的（twin.gd ask_strip）
+
+var ai_src = null          # 双王的行为脚本，开局就载入、一直拿着
+
 var _last := {}            # 两位都倒下以后接着画营旗和插地的兵器用：{c 场心, f 先倒的那位, t 最后一次有人活着}
 
 const LINGER := 8.0        # 最后一位倒下后还画几秒：击破演出不到 3 秒，不让旗和兵器在那一帧凭空没掉
@@ -95,6 +99,8 @@ func _init(game) -> void:
 	duel = preload("res://themes/sami/mech/twin_duel.gd").new(game)
 	fall = preload("res://themes/sami/mech/twin_fall.gd").new(game)
 	land = preload("res://themes/sami/mech/twin_land.gd").new(game)
+	if on():
+		ai_src = load("res://scripts/enemies/bosses/sami/twin.gd")   # 编译一次约 0.2 秒。放在载入画面里做，别等第一次用到（登场前 30 秒，正在打怪）
 
 
 func on() -> bool:
@@ -113,11 +119,12 @@ func get_ready(fx) -> void:
 		return
 	ahead_t = g.t + 0.15
 	var ai = g.bai.boss("khan")
-	if ahead == null:
-		ahead = ai.first_strips("e_sami_khan") + ai.first_strips("e_sami_lion")
+	if ahead == null:   # 手机网页只先备开场对撞那几条（4 MB），别的照旧进场再读：登场前正是小怪最多、内存最高的时候，全备要多占 25 MB
+		ahead = ai.duel_strips("e_sami_khan") + ai.duel_strips("e_sami_lion") if Cfg.mobile_web() else ai.first_strips("e_sami_khan") + ai.first_strips("e_sami_lion")
 	elif not ahead.is_empty():
-		if ai.strip_in(str(ahead.back())):
-			ahead.pop_back()
+		ai.next_strip(ahead, ahead_ask)
+		for n in ahead.slice(-2):   # 后面两条让后台线程先读着
+			ai.ask_strip(ahead_ask, str(n))
 	elif land.todo > 0:
 		land.prep()
 	elif fx.twarn.todo > 0:

@@ -347,7 +347,7 @@ func strip_in(n: String) -> bool:
 		return true
 	if not g.tex.has(n + "_white"):   # 图是别处先读进来的（站、走、攻击），白影还没做。不补上的话身上没有轮廓；这时去取描边，还会记成「空」，往后一直没有
 		g.tex[n + "_white"] = Art.white_of(t)
-	if not Cfg.outline or n.get_slice("_", n.count("_")) in ["slash", "smear", "steed"]:   # 后三样不描边
+	if not Cfg.outline or Cfg.mobile_web() or n.get_slice("_", n.count("_")) in ["slash", "smear", "steed"]:   # 手机网页先省内存，描边画到再做；后三样不描边
 		return true
 	if had:
 		g.world._outline_tex(n, Art.enemy_frames(n, 1))
@@ -358,11 +358,17 @@ func strip_in(n: String) -> bool:
 func first_strips(tex: String) -> Array:
 	if not _acts():
 		return [tex + "_command"] if tex == "e_sami_khan" and Bal.v("boss/khan_cavalry", 0.0) > 0.0 else []
-	var l: Array = BossPose.strips(tex).filter(func(n): return not str(n).contains("_ride_"))
-	if _form():   # 刀光和冲刺的横丝不算动作，登记表里没标
-		var first: Array = l.filter(func(n): return str(n).ends_with("_reel") or str(n).contains("_clash_"))
-		l = l.filter(func(n): return not first.has(n)) + [tex + "_slash", tex + "_smear"] + first
-	return [tex + "_attack", tex + "_move", tex] + l   # 站、走、攻击三条本来就读了，差描边
+	var l: Array = BossPose.strips(tex).filter(func(n): return not str(n).contains("_ride_") and not _is_duel(str(n)))
+	return [tex + "_attack", tex + "_move", tex] + l + duel_strips(tex)   # 站、走、攻击三条本来就读了，差白影和描边
+
+
+## 开场对撞就要用的几条（换形态开着才有）：蓄势、冲砍、震退，加上刀光和冲刺的横丝（这两样不算动作，登记表里没标）
+func duel_strips(tex: String) -> Array:
+	return ([tex + "_slash", tex + "_smear"] + BossPose.strips(tex).filter(func(n): return _is_duel(str(n)))) if _form() else []
+
+
+func _is_duel(n: String) -> bool:
+	return n.ends_with("_reel") or n.contains("_clash_")
 
 
 ## ---- 开场：两王从营地冲到场中撞一次，各退回（3 秒，不出招）
@@ -786,7 +792,9 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 		e["form_fx"] = signf(fdx) if absf(fdx) >= 60.0 else (1.0 if g.ppos.x >= e.pos.x else -1.0)   # 面朝倒下的那位；坐骑从背后来，不从那位身上踩过去
 		var first: Array = [n + "_attack", n + "_move", n, n + "_mount", n + "_steed"]   # 从尾上备起，骑上去就要用的先来
 		e["form_warm"] = BossPose.strips(n).filter(func(x): return not first.has(str(x))) + first
-		_ask_strips(e)
+		e["form_ask"] = {}
+		for x in e.form_warm:   # 一排进来就让后台线程先读着
+			ask_strip(e.form_ask, str(x))
 		pose(e, CALL_T, "command", {"fx": e.form_fx})   # 举起兵器送对方一程，挥下时把坐骑叫来
 	elif _canon() and _acts():
 		pose(e, 3.0, "command")   # 举起兵器送对方一程，一直举到决胜开打那一刻挥下
@@ -825,7 +833,7 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 			e.erase("room")
 	if not (e.form_warm as Array).is_empty() and el >= float(e.get("form_wt", 0.05)):
 		e["form_wt"] = el + 0.15
-		_next_strip(e)
+		next_strip(e.form_warm, e.form_ask)
 	if el >= CALL_T and not e.has("form_call"):
 		e["form_call"] = true
 		var fxm = g.mech("fx")
@@ -838,23 +846,22 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 		pose(e, float(c.decisive_t) - g.t, "mount", {"hold": 0.3, "fx": e.form_fx})
 
 
-## 骑着的那套一排进来就交给后台线程读图。网页没有线程，照旧轮到才读
-func _ask_strips(e: Dictionary) -> void:
-	e["form_ask"] = {}
-	if OS.has_feature("web"):
+## 先交给后台线程读图，记在 ask 里（帧条名 → 路径）。网页没有线程，照旧轮到才读；无画面跑测试时也不用，那边的空渲染器几个线程同时建贴图会丢图
+func ask_strip(ask: Dictionary, n: String) -> void:
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless" or g.tex.has(n) or ask.has(n):
 		return
-	for n in e.form_warm:
-		var q: String = Art._packed_path(str(n) + "@2x")
-		if q != "" and not g.tex.has(n) and ResourceLoader.load_threaded_request(q) == OK:
-			e.form_ask[n] = q
+	var q: String = Art._packed_path(n + "@2x")
+	if q != "" and ResourceLoader.load_threaded_request(q) == OK:
+		ask[n] = q
 
 
-func _next_strip(e: Dictionary) -> void:
-	var n: String = str(e.form_warm.back())
-	var _t = ResourceLoader.load_threaded_get(str(e.form_ask[n])) if e.form_ask.has(n) else null   # 拿在手里，下面读的时候直接就有
-	e.form_ask.erase(n)
+## 从单子尾上取一条，备一样
+func next_strip(l: Array, ask: Dictionary) -> void:
+	var n: String = str(l.back())
+	var _t = ResourceLoader.load_threaded_get(str(ask[n])) if ask.has(n) else null   # 拿在手里，下面读的时候直接就有
+	ask.erase(n)
 	if strip_in(n):
-		e.form_warm.pop_back()
+		l.pop_back()
 
 
 ## 血补到 FORM_HP。k = 补到几成了（0–1）；这 3 秒里无敌，不会边补边掉
@@ -921,7 +928,7 @@ func _go_decisive(e: Dictionary) -> void:
 		_set_form(e)   # 定格没演完就开打的（演示、测试台跳段）当场骑上
 		_refill(e, 1.0)
 		while not (e.get("form_warm", []) as Array).is_empty():
-			_next_strip(e)
+			next_strip(e.form_warm, e.form_ask)
 		e["fr_want"] = true
 		e.channel = 0.5   # 前蹄落地站定，再动
 		Sfx.play("boom" if _khan(e) else "roar", -6.0, 0.8 if _khan(e) else 0.6, 0.0)
