@@ -1088,9 +1088,9 @@ func _ult_spill(e: Dictionary, w: Dictionary) -> void:
 	var n: int = spill_n(e, 32)
 	var sd: float = _mate_side(e, w)
 	if not _khan(e):
-		for x in (_glass_ring(e, c, float(w.r), n) if is_nan(sd) else _glass_ring(e, c, float(w.r), n, [2, 2, 2, 2, 2, 2], 99, sd)):
+		for x in (_glass_ring(e, c, float(w.r), n) if is_nan(sd) else _glass_ring(e, c, float(w.r), n, [2, 2, 2, 2, 2, 2], 17, sd)):
 			for k in (x[1] as Array).size():
-				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, _stay(2.4), {"hold": 0.5 + 0.06 * float(k)})
+				spill(e, "敕令", x[1][k], float(x[0]), 158.0, 2, _stay(2.4), {"hold": _glass_hold((x[1] as Array).size(), k)})
 		return
 	var cs: Array = spill_arc(c, float(w.r), (center(e) - c).angle(), PI, 4, 275.0, g.combat.GROUND_Y) if is_nan(sd) else []
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
@@ -1198,7 +1198,7 @@ func _final_spill(e: Dictionary, w: Dictionary, left := 0) -> void:
 			var m: int = (x[1] as Array).size()
 			rest -= m
 			for k in m:
-				spill(e, "决胜·敕令", x[1][k], float(x[0]) + PI, 160.0, 2, 2.6, {"hold": 0.5 + 0.06 * float(m - 1 - k)})
+				spill(e, "决胜·敕令", x[1][k], float(x[0]) + PI, 160.0, 2, 2.6, {"hold": _glass_hold(m, k, true)})
 	else:
 		var cs: Array = spill_arc(c, r, (center(e) - c).angle(), PI, 6, 290.0, g.combat.GROUND_Y)
 		var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
@@ -1212,7 +1212,7 @@ func _final_spill(e: Dictionary, w: Dictionary, left := 0) -> void:
 
 
 ## 敕令的几簇沙漏摆哪：4 簇放不下就 3 簇、2 簇，颗数不减、每簇变大，簇心也跟着隔开（一簇 8 颗隔 230，每多 1 颗加 16）。
-## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗（隔 230 只放得开 8 颗，倍率开大也不加）。
+## 簇朝着圈心那头是收拢的，光看簇心不准：按每颗的位置量，两簇最近的两颗够 SPILL_CLEAR 才用；几种都不够就按 4 簇出，放得下几簇算几簇，每簇封顶 8 颗（隔 230 只放得开 8 颗，倍率开大也不加）；换形态开着时 11 颗，一样宽、多一排：8 颗是 3-1-1-3，看着是「工」字，11 颗是 3-2-1-2-3。
 ## tries = 依次试几簇，cap = 每簇最多几颗。side 不是 NAN = 只摆在朝那边的半圈上，一头一簇。返回 [[朝向, 各颗的位置（从外往里）], …]
 func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int, tries := [4, 4, 3, 3, 3, 2, 2, 2], cap := 99, side := NAN) -> Array:
 	var ina: float = (center(e) - c).angle() if is_nan(side) else side
@@ -1223,7 +1223,7 @@ func _glass_ring(e: Dictionary, c: Vector2, r: float, n: int, tries := [4, 4, 3,
 		var out: Array = range(nc).map(func(i): return [cs[i][1], _glass_spots(cs[i][0], float(cs[i][1]), mini(cap, n / nc + (1 if i < n % nc else 0)))])
 		if _glass_clear(out):
 			return out
-	return spill_arc(c, r, ina, PI if is_nan(side) else MATE_HALF, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), mini(8, spill_n(e, 8)))])
+	return spill_arc(c, r, ina, PI if is_nan(side) else MATE_HALF, 4, 230.0, g.combat.GROUND_Y, 80.0).map(func(x): return [x[1], _glass_spots(x[0], float(x[1]), mini(11 if _form() else 8, spill_n(e, 8)))])
 
 
 func _glass_clear(cl: Array) -> bool:
@@ -1245,6 +1245,18 @@ func _glass_spots(p: Vector2, a: float, n: int) -> Array:
 		for j in int(rows[r]):
 			out.append(p + d * (float(rows.size() - 1) * 0.5 - float(r)) * gp.x + d.orthogonal() * (float(j) - float(int(rows[r]) - 1) * 0.5) * gp.y)
 	return out
+
+
+## 沙漏里第 k 颗停多久再走，从外往里（rev = 从里往外）一颗颗走。换形态开着时一排一排走：一颗颗走的话飞起来越拉越长，沙漏又成了「工」字
+func _glass_hold(n: int, k: int, rev := false) -> float:
+	if not _form():
+		return 0.5 + 0.06 * float(n - 1 - k if rev else k)
+	var rows: Array = _glass_rows(n)
+	var r := 0
+	while r < rows.size() - 1 and k >= int(rows[r]):
+		k -= int(rows[r])
+		r += 1
+	return 0.5 + 0.06 * float(rows.size() - 1 - r if rev else r)
 
 
 const GLASS_HEADS := [[2], [3], [3, 2], [4, 2], [4, 3], [5, 3], [4, 3, 2], [5, 3, 2], [5, 4, 2], [5, 4, 3], [5, 4, 3, 1], [5, 4, 3, 2]]   # 一头怎么排，从外往腰上
@@ -1292,6 +1304,33 @@ func _tick_sand(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: i
 		spill(e, mv, c + Vector2.from_angle(a + h * step) * (r0 + 24.0 * float(rings - 1 - i / 3)), a + w, v, tier, stay, {"hold": 0.5 + 0.06 * float(i0 + i)})
 
 
+## 换形态开着时，一撮时砂堆成松散的一小堆：蜂窝格上离堆心最近的 n 格，整堆随便转个角度、每颗再晃一点，堆堆轮廓不一样。
+## 按钟点排是三列直线，颗数多了，两三撮凑在一处就是一朵规整的放射花。占的地方和 _tick_sand 一样大，也是外边的先漏、一颗接一颗；关着照旧按钟点排
+func _sand_heap(e: Dictionary, mv: String, c: Vector2, a: float, n: int, tier: int, stay: float, r0 := 38.0) -> void:
+	if not _form():
+		_tick_sand(e, mv, c, a, n, tier, stay, r0)
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var v: float = rng.randf_range(145.0, 165.0)
+	var sh := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+	var ps: Array = []
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			ps.append((Vector2(float(x) + (0.5 if y % 2 != 0 else 0.0), float(y) * 0.87) + sh) * SPILL_STEP)
+	ps.sort_custom(func(p, q): return p.length_squared() < q.length_squared())
+	ps.resize(mini(n, ps.size()))
+	var rot: float = rng.randf_range(0.0, TAU)
+	ps = ps.map(func(p): return p.rotated(rot) + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0)))   # x = 朝外，y = 往侧边
+	ps.sort_custom(func(p, q): return p.x > q.x)
+	var at: float = r0 + rng.randf_range(30.0, 46.0)
+	var da: float = angle_difference(a, (g.ppos - c).angle())
+	for i in ps.size():
+		var w: float = clampf(ps[i].y / 44.0, -1.0, 1.0) * 0.16 + rng.randf_range(-0.05, 0.05)
+		if absf(da - w) < SPILL_FACE:
+			w = 0.0
+		spill(e, mv, c + (Vector2(at, 0.0) + (ps[i] as Vector2)).rotated(a), a + w, v * rng.randf_range(0.94, 1.06), tier, stay, {"hold": 0.5 + 0.06 * float(i)})
+
+
 ## 王令：每次扑击的尽头两簇时砂；尽头靠圈边时朝场内。两次扑击常常落在一处：第一扑的时砂还占着地方，第二扑的就往外挪一截、或者换到别的方向；
 ## 都没有空位就少出一簇，不叠上去
 func _edict_spill(e: Dictionary, ww: Dictionary) -> void:
@@ -1326,7 +1365,7 @@ func _duel_spill(e: Dictionary, x: Vector2, a: float) -> void:
 		var c: Vector2 = x + Vector2.from_angle(a) * 130.0
 		var ds: Array = spill_dirs(c, a, 1.0, 2, 1.6, 55.0, 90.0)   # 不用 _two_heaps：它靠圈边时朝场内放，会放进缺口
 		for i in ds.size():
-			_tick_sand(e, "对决", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6)
+			_sand_heap(e, "对决", c, float(ds[i]), n / 2 + (n % 2 if i == 0 else 0), 1, 2.6)
 		return
 	var rng: RandomNumberGenerator = g.rng_enemy
 	var sw: float = 1.0 if rng.randf() < 0.5 else -1.0
@@ -1352,7 +1391,7 @@ func _myriad_spill(e: Dictionary, c: Vector2, as_: Array) -> void:
 		if i == 0:   # 他身后这一簇让开他那一圈（里外错开 120）：慢一步、还没跨过后沿的人顺着弧走也钻得过去
 			r = clampf(ld + (120.0 if ld < 310.0 else -120.0), 190.0, 430.0)
 		var back: float = ed - PI * 0.5
-		_tick_sand(e, "万历", c + Vector2.from_angle(ed) * r - Vector2.from_angle(back) * 50.0, back, n / 2 + (n % 2 if i == 0 else 0), 1, 1.8)   # 50：_tick_sand 从钟心外 38 起排，挪回来让这一簇压在后沿上
+		_sand_heap(e, "万历", c + Vector2.from_angle(ed) * r - Vector2.from_angle(back) * 50.0, back, n / 2 + (n % 2 if i == 0 else 0), 1, 1.8)   # 50：_tick_sand 从钟心外 38 起排，挪回来让这一簇压在后沿上
 
 
 ## 骑着时多一撮：一撮朝前、两撮分在两侧。随机挑三个方向多半挤不下，所以三撮绑在一起转几下找空位，哪一撮没有空位就少哪一撮
@@ -1362,7 +1401,7 @@ func _three_dirs(c: Vector2, a0: float, half: float, at: float, near: float) -> 
 	var best: Array = []
 	for t in 6:
 		var a: float = a0 + g.rng_enemy.randf_range(-half, half)
-		var ok: Array = [a, a - 1.7, a + 1.7].filter(func(x):
+		var ok: Array = [a, a - g.rng_enemy.randf_range(1.6, 2.0), a + g.rng_enemy.randf_range(1.6, 2.0)].filter(func(x):
 			var p: Vector2 = c + Vector2.from_angle(float(x)) * at
 			return absf(angle_difference(float(x), la)) >= SPILL_FACE and spill_in(p, 36.0) and _spill_free(old, p, near))
 		if ok.size() > best.size():
@@ -1392,7 +1431,7 @@ func _two_heaps(e: Dictionary, mv: String, p: Vector2, a: float, n: int) -> void
 		if ds.size() >= nh:
 			break
 	for i in ds.size():
-		_tick_sand(e, mv, c, float(ds[i]), n / nh + (1 if i < n % nh else 0), 1, 2.6, r0)
+		_sand_heap(e, mv, c, float(ds[i]), n / nh + (1 if i < n % nh else 0), 1, 2.6, r0)
 
 
 ## 沙漏：每次翻转，从腰口往刚落沙的那半边漏两股。两股挨得近，前后错开：一股接在另一股外圈后面、先放；只找到一个朝向就全排成一股
