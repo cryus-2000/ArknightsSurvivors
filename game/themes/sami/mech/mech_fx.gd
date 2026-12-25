@@ -742,7 +742,7 @@ static func reg_bullets(bb, canon_on := true) -> void:
 			bb.add_shapes(t, BB_XSHAPE[t])   # 12-22 第三步补充 B23：脚本 bshape 弹形一起预生成
 	if canon_on:
 		bb.add_shapes("khan", [["cinder", 4.0], ["cinder", 3.5]])   # twin.gd shot()：双王的弹都收到这几档
-		bb.add_shapes("lion", [["sand", 5.0], ["sand", 4.5], ["dial", 4.9]])
+		bb.add_shapes("lion", [["sand_o", 4.5], ["sand_o", 3.5], ["dial", 4.9]])
 	bb.add_shapes("cresson", [["star4", 7.0]])
 	bb.register("mob_s", bb.MOB_RAMP, ["bead", "bead"], ["drip", 0.0, 0.5, 0.9], false, 0.0, false, true)   # 小怪弹：雪地上加粗暗边
 	bb.mob_shapes("mob_s", MOB_SHAPE)

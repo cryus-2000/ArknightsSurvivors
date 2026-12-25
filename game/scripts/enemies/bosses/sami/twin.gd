@@ -2366,6 +2366,6 @@ func shot(e: Dictionary, pos: Vector2, ang: float, spd: float, tier: int, pct: f
 	o2["no_extend"] = true
 	if _canon():
 		tier = mini(tier, 1)
-		o2.merge({"bshape": "cinder", "bR": 4.0 if tier > 0 else 3.5} if _khan(e) else {"bshape": "sand", "bR": 5.0 if tier > 0 else 4.5})
+		o2.merge({"bshape": "cinder", "bR": 4.0 if tier > 0 else 3.5} if _khan(e) else {"bshape": "sand_o", "bR": 4.5 if tier > 0 else 3.5})
 		o2["calm"] = true   # 白沙地上一颗弹一盏灯，显成一个个浅色圆盘，看着比弹大一倍（docs/453 §3）
 	super(e, pos, ang, spd, tier, pct, o2)
