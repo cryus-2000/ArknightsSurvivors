@@ -926,7 +926,7 @@ func _go_decisive(e: Dictionary) -> void:
 	var dc: Dictionary = D.ENEMIES[e.type].get("decisive", {})
 	e.spd = float(dc.get("spd", 100.0))
 	e.cd_k = float(dc.get("cd_k", 0.6)) * Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：再乘 cd_x（缺省 1）
-	e.final_t = g.t + 6.0
+	e.final_t = g.t + (0.5 if _form() else 6.0)   # 换形态开着：前蹄一落地就举兵器蓄终局大招（393 §13.4 的顺序，决胜·征服 → 天途、决胜·敕令 → 万历）。不补血以后决胜常常只有十来秒，排在 6 秒后多半等不到
 	if _form():
 		e["ride_spd"] = e.spd
 		_set_form(e)   # 定格没演完就开打的（演示、测试台跳段）当场骑上
