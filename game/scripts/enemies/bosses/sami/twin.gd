@@ -934,6 +934,7 @@ func _go_decisive(e: Dictionary) -> void:
 			next_strip(e.form_warm, e.form_ask)
 		e["fr_want"] = true
 		e.channel = 0.5   # 前蹄落地站定，再动
+		e.busy_t = g.t + 0.5   # 落地那一帧也别挑招，不然第一招轮不到终局大招
 		Sfx.play("boom" if _khan(e) else "roar", -6.0, 0.8 if _khan(e) else 0.6, 0.0)
 		var fxm = g.mech("fx")
 		if fxm != null:
