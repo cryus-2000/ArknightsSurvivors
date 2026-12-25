@@ -13,6 +13,8 @@ const Look = preload("res://scripts/render/look.gd")
 
 const FD = preload("res://scripts/render/frame_dst.gd")
 
+const Warn = preload("res://themes/sami/mech/twin_warn.gd")
+
 const PX := 2.0
 
 const SIZE := Vector2(672, 888)
@@ -40,7 +42,6 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"k_hot": [216, 372, 36, 24, 12],
 	"l_hot": [0, 472, 36, 24, 12],
 	"bolt": [0, 300, 72, 112, 3],
-	"beam": [360, 168, 56, 64, 5],
 	"flare": [216, 338, 96, 34, 3],
 	"k_dab": [360, 142, 22, 15, 12],
 	"s_dab": [216, 396, 22, 15, 12],
@@ -61,9 +62,13 @@ const PIT_AGE := 0.06                                     # 焦土 / 金沙碎�
 
 const PIT_END := [0.42, 0.8]                              # 最早、最晚的一块几时没掉
 
-const BEAM_T := [0.06, 0.13, 0.21, 0.3, 0.4]              # 粗光柱五格越来越细
+const BEAM_T := [0.06, 0.13, 0.21, 0.3, 0.4]              # 粗光柱越来越细，五档各到几秒
 
-const THIN_T := [0.07, 0.15, 0.25, 0.35]                  # 细光柱四格（props.png 的 beam）
+const THIN_T := [0.07, 0.15, 0.25, 0.35]                  # 细光柱四档
+
+const BEAM_I := [0, 1, 2, 4, 6]                           # 各档用 twin_canon.SHAFT 里哪一条
+
+const THIN_I := [3, 4, 5, 6]
 
 const PACE := [1.55, 1.2, 1.7, 1.3, 1.45, 1.1]            # 正中以外的光柱各快几成收掉：七根一起变细，最后就是七条一样的细线
 
@@ -89,7 +94,7 @@ var strikes: Array = []    # 天上下来的：[谁, 落点, 几时, 种子, 粗
 
 var todo := READY.size() + FANS.size()
 
-var rows: Array = []       # 不是大圈的几招：{who, t0, end 几秒演完, ups 一团团, dabs 窄道地上的小块, fan 扇形地上那两层, c 原点, a 朝向, cut 打住的 t}
+var rows: Array = []       # 不是大圈的几招：{who, t0, end 几秒演完, ups 一团团, dabs 窄道地上的小块, fan 扇形地上那层薄沙, c 原点, a 朝向, cut 打住的 t}
 
 var tracks := {}           # 瞬身沙痕：几时平掉（twin.gd 的 until）→ rows 里那一条
 
@@ -445,6 +450,7 @@ func _cell(cell: String, i: int, p: Vector2, foot: Vector2, flip := false) -> vo
 
 
 func _sky_draw(canon, now: float, under: bool) -> void:
+	var feet: Array = []   # 柱脚溅开的一圈压在光柱上头：光柱攒齐了一次画完，再画它们
 	for s in strikes:
 		var age: float = now - float(s[2])
 		if age < 0.0 or bool(s[5]) != under:
@@ -468,36 +474,29 @@ func _sky_draw(canon, now: float, under: bool) -> void:
 		var i := 0
 		while a >= float(T[i]):
 			i += 1
-		_shaft(CELLS.beam if s[4] else canon.CELLS.beam, tx if s[4] else canon.tx, i, s[1], a, T, int(s[3]))
+		var top: float = 440.0 * (1.0 - pow(clampf((a - float(T[-3])) / (float(T[-1]) - float(T[-3])), 0.0, 1.0), 0.7))   # 细下来以后从上往下收进地里，先快后慢，各收各的
+		canon.shaft(s[1], canon.SHAFT[(BEAM_I if s[4] else THIN_I)[i]], floorf(top), int(s[3]), age)
+		feet.append([s, a, i])
+	canon.ink_flush(g.wcv)
+	for z in feet:
+		var s: Array = z[0]
 		if s[4]:
 			for k in 3:
-				if a < float(FLARE_T[k]):
+				if float(z[1]) < float(FLARE_T[k]):
 					_cell("flare", k, s[1], Vector2(48, 20), int(s[3]) % 2 == 1)
 					break
-		elif i < 2:
-			canon._spr("flare", i, s[1], Vector2(22, 11), GLOW)
-
-
-## 一根光柱：从落点往上接八截。从贴图哪一行接起、照不照镜子，各根不一样；细下来以后从上往下收进地里，各收各的。
-## 原来每根都是同一张图贴七遍，一起变细，最后剩一排一样的细线
-func _shaft(c: Array, t2d: Texture2D, i: int, p: Vector2, age: float, T: Array, sd: int) -> void:
-	var b: Vector2 = (p / PX).floor() * PX
-	var n: float = 64.0 - 12.0 * float(_h(sd, 3) % 5)   # 最底下那一截有多长（纹素）
-	var top: float = 440.0 * (1.0 - pow(clampf((age - float(T[-3])) / (float(T[-1]) - float(T[-3])), 0.0, 1.0), 0.7))   # 光还有多高：先快后慢，最后缩在落点上
-	var up := 0.0
-	for j in 8:
-		var m: float = floorf(minf(n, top - up))
-		if m < 2.0:
-			break
-		FD.blit(g.wcv, t2d, Rect2(c[0] + c[2] * i, c[1] + n - m, c[2], m), b - Vector2(0, up * PX), Vector2(c[2], m) * PX, Vector2(0.5, 1.0), sd % 2 == 1, GLOW)
-		up += n
-		n = 64.0
+		elif int(z[2]) < 2:
+			canon._spr("flare", z[2], s[1], Vector2(22, 11), GLOW)
 
 
 ## ---- 一条道、扇形、半个沙漏
 const PUSH := 0.05         # 友伴扬身蹬地多久（twin_leo.PUSH）
 
 const FAN_T := 0.2         # 扇形从尖炸到头多久，同 twin_warn 里那道沙浪（OUT_T、_cone_out）
+
+const BED := [0.34, 0.36, 0.8]      # 扇形地上那层薄沙：几时开始收、收多久、多浓
+
+const BED_C := Color(0.95, 0.81, 0.56)
 
 const REEL_T := 0.45       # 鞭梢从头回抽到手里多久（mech_fx._draw_reel）
 
@@ -681,31 +680,41 @@ func _fan_ups(kind: String, c: Vector2, a: float, L: float, w: float) -> Array:
 	return ups
 
 
-## 扇形地上那一片沙：靠尖的用小块、往外用大块。和预警的实底一样按「朝右」排一次，之后整块转过去用
-func _fan_floor(kind: String, L: float, w: float) -> Array:
+## 扇形扫过的地上：一整张薄沙，和预警的实底是同一张贴图，按「朝右」排一次，之后整块转过去用。
+## 原来一格一块撒沙块，转过去就是一片一样长短的斜杠，散的时候碎成一格格
+func _fan_floor(kind: String, L: float, w: float):
 	var nm: String = "%s %d %.3f" % [kind, int(L), w]
-	if forms.has(nm):
-		return forms[nm]
+	if not forms.has(nm):
+		var half: float = L * w if kind == "cone" else w   # 外头那条边的一半
+		forms[nm] = Warn._floor_mesh(func(i, j): return _in_fan(kind, L, w, i, 2.0 * j - 1.0), maxi(4, int(L / 14.0)), clampi(int(half / 9.0), 6, 40), 2)[0]
+	return forms[nm]
+
+
+## 跟着浪头冲出去的一绺绺沙（twin_canon.drag）：顺着半径，靠尖的短、往外的长，按面积匀开铺满整块，不冲出外头那条边
+static func _fan_drags(kind: String, c: Vector2, a: float, L: float, w: float) -> Array:
 	var o: Array = []
-	for z in [["s_dab", 26.0, L * 0.4, 26.0, 17.0], ["l_pit", L * 0.36, L, 46.0, 32.0]]:
-		var m := Vector2(CELLS[z[0]][2], CELLS[z[0]][3])   # 一块的半宽半高（世界像素 = 纹素 × 2 ÷ 2）
-		var l: Array = []
-		var x: float = float(z[1])
-		var i := 0
-		while x < float(z[2]) - m.x * 0.5:
-			var half: float = x * (w if kind == "cone" else w / L)
-			var n: int = maxi(1, ceili(2.0 * half / float(z[4])))
-			for j in n:
-				var h: int = _h(7 + i * 31, j)
-				var k: float = clampf(1.0 - m.y * 0.8 / half, 0.0, 1.0)
-				var u: float = minf((x + 0.5 * float(z[3]) * (float((h >> 4) % 17) / 16.0 - 0.5)) / L, 1.0 - m.x * 0.8 / L)
-				l.append([_in_fan(kind, L, w, u, clampf((float(j) + 0.5 + 0.7 * (float((h >> 9) % 19) / 18.0 - 0.5)) / float(n) * 2.0 - 1.0, -k, k)), u, h])
-			x += float(z[3])
-			i += 1
-		o.append(_layer(z[0], l, func(q): return _reach(clampf((float(q[1]) - 0.15) / 0.85, 0.0, 1.0), FAN_T),
-			func(q): return 0.42 + 0.26 * clampf(1.25 * _soft(q[0], 70.0, 5) - 0.1 + 0.12 * float((int(q[2]) >> 14) % 83) / 82.0, 0.0, 1.0)))
-	forms[nm] = o
+	var sd: int = _h(int(c.x) + int(a * 100.0), int(c.y)) % 997
+	var half: float = w if kind == "cone" else w / L
+	var n: int = clampi(int(L * L * half / 5200.0), 10, 26)
+	for i in n:
+		var h: int = _h(sd + 300, i)
+		var u: float = sqrt(lerpf(0.03, 0.88, (float(i) + float(h % 17) / 16.0) / float(n)))
+		var v: float = 2.0 * fposmod(0.618 * float(i) + 0.012 * float((h >> 5) % 13) + 0.001 * float(sd), 1.0) - 1.0
+		var p: Vector2 = _in_fan(kind, L, w, u, v * (1.0 - minf(0.6, 14.0 / (L * u * half)))).rotated(a)
+		o.append([c + p, p.normalized(), 0.0, _reach(clampf((u - 0.15) / 0.85, 0.0, 1.0), FAN_T), h, clampf(L * (1.0 - u) - 12.0, 0.0, 60.0 + 6.0 * float((h >> 9) % 9)), clampf(u * L / 260.0, 0.35, 1.2)])
 	return o
+
+
+## 地上那层薄沙：浪头推到哪儿铺到哪儿，停一下，再从尖上往外稀下去，收的那头分几档淡
+static func _bed(cv, t2d: Texture2D, f, t: float, c: Color) -> void:
+	var to: float = 0.15 + 0.85 * (1.0 - pow(1.0 - clampf(t / FAN_T, 0.0, 1.0), 2.0))
+	var s: float = 1.3 * clampf((t - float(BED[0])) / float(BED[1]), 0.0, 1.0)
+	var a: float = s - 0.3
+	for z in 4:
+		var b: float = to if z == 3 else minf(s - 0.2 + 0.1 * float(z), to)
+		if b > maxf(a, 0.0):
+			f.put(cv, t2d, b, float(BED[2]) * 0.25 * float(z + 1), maxf(a, 0.0), c)
+		a = b
 
 
 ## 沙墙从尖上推到头，后头铺一地沙：过去与未来的扇（kind "cone"，w 半角）、沙漏的半个三角（"tri"，w 底边一半）
@@ -715,7 +724,7 @@ func fan(kind: String, c: Vector2, a: float, L: float, w: float) -> void:
 	var key: String = _fan_key(kind, c, a)
 	var ups: Array = ready[key] if ready.has(key) else _fan_ups(kind, c, a, L, w)
 	ready.erase(key)
-	rows.append({"who": "lion", "own": false, "t0": g.t, "end": 0.95, "ups": ups, "dabs": [], "fan": _fan_floor(kind, L, w), "c": c, "a": a})
+	rows.append({"who": "lion", "own": false, "t0": g.t, "end": 0.95, "ups": ups, "dabs": [], "drags": _fan_drags(kind, c, a, L, w), "fan": _fan_floor(kind, L, w), "c": c, "a": a})
 
 
 ## 画在预警之上、单位之下（mech_fx._twin_low）
@@ -748,8 +757,7 @@ func lanes(canon, now: float) -> void:
 		r["lit"] = lit
 		if r.has("fan"):
 			cv.draw_set_transform(r.c, r.a, Vector2.ONE)
-			for z in r.fan:
-				_floor(cv, z, t, lit)
+			_bed(cv, canon.wash(), r.fan, t, BED_C * lit)
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var c4 := PackedColorArray([lit, lit, lit, lit])
 		var h4 := PackedColorArray([HOTK, HOTK, HOTK, HOTK])
@@ -770,7 +778,7 @@ func lanes(canon, now: float) -> void:
 	_quads(cv, P, U, C)
 	for r in rows:
 		for b in r.get("drags", []):
-			canon.drag(b[0], b[1], b[2], now - float(r.t0) - float(b[3]), DRAG_T, b[4], (DRAG_C[(int(b[4]) >> 18) % 3] as Color) * r.lit)
+			canon.drag(b[0], b[1], b[2], now - float(r.t0) - float(b[3]), DRAG_T, b[4], (DRAG_C[(int(b[4]) >> 18) % 3] as Color) * r.lit, b[5] if b.size() > 5 else 40.0, b[6] if b.size() > 5 else 1.0)
 	canon.ink_flush(cv)
 	for r in rows:
 		_ups(cv, r.ups, now - float(r.t0), r.lit)

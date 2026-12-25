@@ -3,7 +3,7 @@
 """双王大圈砸下来铺满整圈用的图（docs/448 §10.11，旋钮 boss/twin_canon），烘成 game/themes/sami/fx/twin/land.png。
 
 用户 12-25「Boss 的特效范围和预警范围要对的上」：征服 / 敕令的圈宽 480、决胜那两下宽 880，原来落下来只有一根 44 px 的光柱、几道细雷。
-1 纹素 = 2 世界像素，硬边；烟、沙和地上那层底色按几档透下去（airy、patch），火、雷、光柱不透。造型依据和 sami_twin_props_gen.py 同一套：
+1 纹素 = 2 世界像素，硬边；烟、沙和地上那层底色按几档透下去（airy、patch），火、雷不透。造型依据和 sami_twin_props_gen.py 同一套：
   哈兰  原作征服落地 smkght_skill_end_01 的红白雷、_04 的黑石黑烟 → 每道雷脚下炸起一整团黑烟，缝里透火，崩出黑石；地面一片焦黑，中间还烧着。
   路加  原作敕令落地的高光柱（docs/393 §10.4 实机对照）、smlion_* 的沙 → 光柱砸下来，一整道沙墙从底下往外滚到圈边；地面一片被照亮的金沙。
 两样都不出尖。用户 12-26：「你特别喜欢用尖刺，这个我觉得也导致重复度过高」；原来三种都是地上顶出一丛尖的。
@@ -11,7 +11,7 @@
 每样在图里的位置写在 CELLS 里，跑完会核对 twin_land.gd 的 CELLS，对不上就报错。
 另出两张，白底只有透明度（烟绺还带三档明暗），颜色画的时候染：
   lane.png  窄道预警（冲阵、天途、鞭子、友伴、对决）的实底，twin_warn.gd 用。
-  wash.png  上半张是扇形、圈、沙漏的实底，twin_warn.gd 用；下头两行是烟绺（圈边的烟沙、冲过去扬起来的沙），再往下是两条干笔触（鞭梢的焦痕、友伴的爪痕、流沙河的沙沿），twin_canon.gd 用；最底下两行是首尾相接的沙流，twin_river.gd 用。
+  wash.png  上半张是扇形、圈、沙漏的实底，twin_warn.gd 用；下头两行是烟绺（圈边的烟沙、冲过去扬起来的沙），再往下是两条干笔触（鞭梢的焦痕、友伴的爪痕、流沙河的沙沿），twin_canon.gd 用；再往下两行是首尾相接的沙流，twin_river.gd 用；最底下七条是光柱（半边，从粗到细，带颜色），twin_canon.gd 用。
 用法（仓库根目录）：py -3.12 tools/sami_twin_land_gen.py [--preview 图片路径]
 """
 import argparse, math, os, re, sys
@@ -27,11 +27,12 @@ ROOT = G.ROOT
 OUT = os.path.join(ROOT, "game", "themes", "sami", "fx", "twin", "land.png")
 LANE = os.path.join(os.path.dirname(OUT), "lane.png")
 WASH = os.path.join(os.path.dirname(OUT), "wash.png")
-WASH_SIZE = (352, 464)
+WASH_SIZE = (352, 560)
 FLOOR = (352, 256)                          # 实底那块多大；最长的扇形 660 像素 = 330 纹素，最宽的 450 像素 = 225 纹素
 WISP = [[256, 88, 22, 4], [278, 44, 14, 8]] # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，同 twin_canon.gd 的 WISP
 SCAR = [[292, 10, 4], [332, 6, 4]]           # 干笔触：宽的、细的 [第几行起, 多宽, 几格]，横着铺满整行，四格越来越碎；同 twin_canon.gd 的 SCAR
 FLOW = [356, 54, 336]                         # 流沙河的两行沙流：第几行起、多宽、多长一循环（右边多出来的接着开头再来一段）；同 twin_river.gd
+SHAFT = [[464, 28], [492, 24], [516, 16], [532, 12], [544, 8], [552, 5], [557, 3]]   # 光柱的半边，从粗到细 [第几行起, 多宽]，横着铺满整行、头一行是正中；同 twin_canon.gd
 LANE_SIZE = (704, 96)   # 同 twin_warn.gd 的 LANE_SIZE；最长的道 1280 像素 = 640 纹素，最宽的 80 像素 = 40 纹素，留一点错开用
 GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "twin_land.gd")
 SS = G.SS
@@ -59,7 +60,6 @@ CELLS = {
     "k_hot": [216, 372, 36, 24, 12], # 上头还烧着的一块
     "l_hot": [0, 472, 36, 24, 12],
     "bolt": [0, 300, 72, 112, 3],    # 粗雷：上下能接
-    "beam": [360, 168, 56, 64, 5],   # 粗光柱：上下能接，五格越来越细
     "flare": [216, 338, 96, 34, 3],  # 光柱脚下溅开的一圈
     "k_dab": [360, 142, 22, 15, 12], # 窄道上的一小块焦土 / 沙，三个样子各四格
     "s_dab": [216, 396, 22, 15, 12],
@@ -432,26 +432,6 @@ def bolt(i):
     return G.vote(m, w, h, [(255, 246, 238), (242, 74, 48), (126, 14, 12)], 0.42, edge=None, weight=[1.2, 1, 0.9])
 
 
-def beam(f):
-    """粗光柱：不是一整条，是几股光并着，中间一股白、边上几股金、越往外越细越稀、越透（光不能画得像根柱子）。上下能接"""
-    w, h = CELLS["beam"][2:4]
-    im = np.zeros((h, w, 4), np.uint8)
-    k = [1.0, 0.86, 0.56, 0.30, 0.12][f]
-    rng = np.random.default_rng(909)
-    x = np.arange(w) + 0.5 - w / 2
-    y = np.arange(h)
-    # 每股 [离中线几成, 半宽几成, 颜色档]：后画的压前面
-    for off, hw, lv in [(-0.86, 0.045, 2), (0.80, 0.06, 2), (-0.66, 0.10, 2), (0.60, 0.12, 2), (0.0, 0.56, 2), (-0.62, 0.045, 1), (0.52, 0.05, 1), (0.02, 0.42, 1), (0.36, 0.05, 0), (-0.03, 0.25, 0)]:
-        ph = rng.uniform(0, 6.28, 3)
-        c = off * 26.0 * k + 0.7 * k * np.sin(math.tau * y / h + ph[0]) + 0.5 * k * np.sin(math.tau * 3 * y / h + ph[1])
-        r = np.maximum(0.6 if f < 4 else 0.45, hw * 26.0 * k * (1.0 + 0.16 * np.sin(math.tau * 2 * y / h + ph[2])))
-        if abs(off) > 0.55 and f >= 2:   # 边上的几股先断成一截截
-            r = np.where((y + int(ph[0] * 9)) % 32 < [0, 0, 21, 12, 5][f], r, 0.0)
-        a = np.abs(x[None, :] - c[:, None]) < r[:, None]
-        im[a] = [(255, 252, 236, 255), (255, 216, 98, 225), (242, 156, 44, 150)][min(2, lv + (1 if f >= 4 else 0))]
-    return im
-
-
 def flare(f):
     w, h = CELLS["flare"][2:4]
     X, Y = G.grid(w, h)
@@ -591,6 +571,22 @@ def flow(seed):
     return (tone, np.array([0.0, 0.26, 0.46, 0.64])[lv]), top
 
 
+def shaft(h, seed):
+    """光柱的半边，横着放：头一行是正中，往下是外沿。白芯、金、橙三层，往外是一股股顺着走的长光丝，越往外越稀、越透（光不能画得像根柱子）。
+    一行 704 像素不重样，左右两半画的时候各从不同的地方接起。原来 64 纹素一格往上接七遍，边上一鼓一鼓像竹节，七根还一个样"""
+    w = WASH_SIZE[0]
+    rng = np.random.default_rng(seed)
+    Y, X = np.mgrid[0:h, 0:w].astype(float) + 0.5
+    r = Y / h
+    fib = vnoise(X * 0.02, Y, 1.3, rng)          # 长的光丝，六七十个纹素一股
+    fine = vnoise(X * 0.055, Y, 1.0, rng)
+    f = 1.0 - r + 0.46 * (fib - 0.5) * (0.35 + 0.65 * r) + 0.24 * (fine - 0.5) * r + 0.10 * (vnoise(X, Y * 0, 90.0, rng) - 0.5)
+    lv = np.digitize(f, [0.17, 0.36, 0.58])
+    lv = np.where(drop_small(lv > 0, 6), lv, 0)
+    lv[(lv == 3) & (0.6 * fib + 0.4 * fine < 0.34) & (Y > 1.0)] = 4   # 白芯里夹几丝淡金
+    return np.array([(0, 0, 0, 0), (242, 156, 44, 150), (255, 216, 98, 225), (255, 252, 236, 255), (255, 240, 176, 255)], np.uint8)[lv]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="", help="另存一张 3 倍放大的预览")
@@ -616,7 +612,6 @@ def main():
             for s in range(4):
                 sets[cell][v * 4 + s] = patch(md, hot, v, s, cell)
     sets["bolt"] = [bolt(i) for i in range(3)]
-    sets["beam"] = [beam(f) for f in range(5)]
     sets["flare"] = [flare(f) for f in range(3)]
     sheet = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     for name, (x, y, w, h, n) in CELLS.items():
@@ -626,7 +621,7 @@ def main():
             tgt = sheet[y:y + h, x + w * i:x + w * (i + 1)]
             assert not tgt[:, :, 3].any(), name + " 和别的格子叠了"
             tgt[:] = im
-            if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
+            if name != "bolt":   # 雷竖着接，顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
     assert len(np.unique(sheet[:, :, 3])) <= 9   # 透明度只有几档
@@ -657,6 +652,9 @@ def main():
     im[y:y + h, :, 3] = np.round(al * 255.0)
     im[y + h:y + 2 * h, :, :3] = 255
     im[y + h:y + 2 * h, :, 3] = np.round(top * 255.0)
+    for i, (y, h) in enumerate(SHAFT):
+        assert not im[y:y + h].any() and y + h <= WASH_SIZE[1]
+        im[y:y + h] = shaft(h, 40 + i)
     Image.fromarray(im, "RGBA").save(WASH, optimize=True)
     print("wash.png %d×%d，%d KB" % (*WASH_SIZE, os.path.getsize(WASH) // 1024))
     if args.preview:
@@ -669,7 +667,7 @@ def main():
             m = re.search(r'"%s": \[([\d, ]+)\]' % name, src)
             assert m and [int(q) for q in m.group(1).split(",")] == v, "twin_land.gd 的 CELLS 里 %s 该是 %s" % (name, v)
         src = open(os.path.join(os.path.dirname(GD), "twin_canon.gd"), encoding="utf-8").read()
-        assert "const WISP := %s" % WISP in src and "const SCAR := %s" % SCAR in src and "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src, "twin_canon.gd 的 WISP / SCAR / WASH_SIZE 对不上"
+        assert "const WISP := %s" % WISP in src and "const SCAR := %s" % SCAR in src and "const SHAFT := %s" % SHAFT in src and "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src, "twin_canon.gd 的 WISP / SCAR / SHAFT / WASH_SIZE 对不上"
         src = open(os.path.join(os.path.dirname(GD), "twin_warn.gd"), encoding="utf-8").read()
         assert "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src and "const FLOOR := Vector2%s" % (FLOOR,) in src, "twin_warn.gd 的 FLOOR / WASH_SIZE 对不上"
         src = open(os.path.join(os.path.dirname(GD), "twin_river.gd"), encoding="utf-8").read()

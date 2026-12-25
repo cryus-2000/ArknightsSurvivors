@@ -7,7 +7,6 @@
   路加的营旗  同一张图左半边：细黑旗杆、小枪尖，一面黑旗，尾巴撕成两叉。
   四角星      同一张图里到处都是；原作路加每个技能预制体里都有 cross_star（黄 / 白 / 橙）。
   雷          原作征服落地 smkght_skill_end_01 的 thunder（白 / 红）。
-  光柱        原作敕令落地的高光柱（docs/393 §10.4 的实机对照）。
   黑石、黑烟  原作征服落地 smkght_skill_end_04 的 dark rock（黑 / 白）、smoke（黑 / 白）。
   插地的兵器  原作骨骼里两个人各自的兵器（C_R_Weapon / C_Sword），竖直倒过来、尖没进地里。要重渲得有 build/prts_ref 里的原始骨骼
               （--arms）；平时直接用存好的 tools/sami_twin_arms/*.png。
@@ -33,7 +32,6 @@ CELLS = {
     "spark": [320, 84, 26, 30, 4],
     "rock": [320, 114, 13, 13, 8],
     "flare": [320, 128, 44, 18, 2],
-    "beam": [0, 156, 22, 64, 4],
     "bolt": [88, 156, 52, 112, 3],
     "smoke1": [244, 156, 40, 38, 6],
     "sand1": [244, 194, 40, 38, 6],
@@ -198,33 +196,6 @@ def rock(i):
         lit = -(0.5 * nx + 0.87 * ny) / math.hypot(nx, ny)
         m[ins] = 1 if lit > 0.62 else (2 if lit > -0.25 else 3)
     return vote(m, w, h, [(158, 152, 158), (78, 70, 78), (38, 32, 40)], 0.45)
-
-
-# ---- 光柱：竖着能接的一段，四格越来越细；柱脚溅开的一圈另画
-def beam(f):
-    w, h = CELLS["beam"][2:4]
-    x = np.arange(w) + 0.5 - w / 2
-    rng = np.random.default_rng(5150)
-    hw = [9.5, 7.0, 4.4, 2.2][f]
-    im = np.zeros((h, w, 4), np.uint8)
-    for y in range(h):
-        wob = (0.9 * math.sin(math.tau * y / h * 2 + f) + 0.6 * math.sin(math.tau * y / h * 5 + 2 * f)) * (1.0 if f < 3 else 0.4)
-        for i in range(w):
-            a = abs(x[i])
-            if a < hw * 0.42 + wob * 0.3:
-                im[y, i] = (255, 252, 236, 255)
-            elif a < hw * 0.72 + wob * 0.6:   # 越往外越透：光不能画得像根柱子
-                im[y, i] = (255, 214, 96, 225)
-            elif a < hw + wob:
-                im[y, i] = (240, 150, 40, 150)
-    if f < 3:   # 边上往上窜的光丝
-        for k in range(6 - f):
-            cx = int(round(w / 2 + rng.choice([-1, 1]) * (hw + rng.uniform(1.0, 2.0))))
-            y0, ln = rng.integers(0, h), rng.integers(8, 20)
-            for y in range(ln):
-                if 0 <= cx < w:
-                    im[(y0 + y) % h, cx] = (255, 206, 84, 190)
-    return im
 
 
 def flare(f):
@@ -439,7 +410,7 @@ def main():
         render_arms()
     big, small = stars()
     sets = {"khan_flag": [khan_flag(f) for f in range(4)], "luka_flag": [luka_flag(f) for f in range(4)], "star": big, "spark": small,
-            "rock": [rock(i) for i in range(8)], "flare": [flare(f) for f in range(2)], "beam": [beam(f) for f in range(4)], "bolt": [bolt(i) for i in range(3)],
+            "rock": [rock(i) for i in range(8)], "flare": [flare(f) for f in range(2)], "bolt": [bolt(i) for i in range(3)],
             "arms": [arm(i) for i in range(2)], **{c: [puff(c, f) for f in range(6)] for c in PUFFS}}
     sheet = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     for name, (x, y, w, h, n) in CELLS.items():
@@ -449,10 +420,10 @@ def main():
             tgt = sheet[y:y + h, x + w * i:x + w * (i + 1)]
             assert not tgt[:, :, 3].any(), name + " 和别的格子叠了"
             tgt[:] = im
-            if name not in ("beam", "bolt"):   # 竖着接的两样顶到格子边；其余四周留空，免得采到邻格
+            if name != "bolt":   # 雷竖着接，顶到格子边；其余四周留空，免得采到邻格
                 a = im[:, :, 3] > 0
                 assert not (a[:, 0].any() or a[:, -1].any() or a[0].any()), "%s 第 %d 格贴边" % (name, i)
-            assert name in PUFFS or name == "beam" or set(np.unique(im[:, :, 3])) <= {0, 255}, name   # 只有烟、沙和光是透的
+            assert name in PUFFS or set(np.unique(im[:, :, 3])) <= {0, 255}, name   # 只有烟和沙是透的
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
     print("props.png %d×%d，%d KB" % (*SIZE, os.path.getsize(OUT) // 1024))
     if args.preview:

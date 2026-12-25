@@ -23,7 +23,6 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"spark": [320, 84, 26, 30, 4],
 	"rock": [320, 114, 13, 13, 8],
 	"flare": [320, 128, 44, 18, 2],
-	"beam": [0, 156, 22, 64, 4],
 	"bolt": [88, 156, 52, 112, 3],
 	"smoke1": [244, 156, 40, 38, 6],
 	"sand1": [244, 194, 40, 38, 6],
@@ -44,10 +43,11 @@ const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营�
 
 const FLAG_T := 0.36                             # 营旗从地里升起来多久
 
-const WASH := "res://themes/sami/fx/twin/wash.png"   # 上半张 = 扇形、圈、沙漏的实底（twin_warn._floor_mesh），下头 = 烟绺两行、干笔触两条、沙流两行（tools/sami_twin_land_gen.py）
-const WASH_SIZE := Vector2(352, 464)
+const WASH := "res://themes/sami/fx/twin/wash.png"   # 上半张 = 扇形、圈、沙漏的实底（twin_warn._floor_mesh），下头 = 烟绺两行、干笔触两条、沙流两行、光柱七条（tools/sami_twin_land_gen.py）
+const WASH_SIZE := Vector2(352, 560)
 const WISP := [[256, 88, 22, 4], [278, 44, 14, 8]]   # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，纹素
 const SCAR := [[292, 10, 4], [332, 6, 4]]            # 干笔触：宽的、细的 [第几行起, 多宽, 几格]，横着铺满整行，四格越来越碎
+const SHAFT := [[464, 28], [492, 24], [516, 16], [532, 12], [544, 8], [552, 5], [557, 3]]   # 光柱的半边，从粗到细 [第几行起, 多宽]，横着铺满整行、头一行是正中
 const WISP_C := {"khan": [Color(0.23, 0.18, 0.24), Color(0.52, 0.15, 0.12)], "lion": [Color(0.92, 0.72, 0.36), Color(1.0, 0.9, 0.58)]}   # 本色、零星几绺亮的（火气 / 受光的沙）
 
 const GLARE := {"khan": Color(1.2, 0.34, 0.26), "lion": Color(1.05, 0.56, 0.14)}   # 照地：哈兰的红雷，路加的金光
@@ -365,6 +365,32 @@ func drag(p: Vector2, d: Vector2, side: float, age: float, life: float, hs: int,
 	var dd: Vector2 = d.rotated(side * (0.03 + 0.012 * float((hs >> 3) % 9)))   # 头往当中收、尾巴往外撇，像船尾的浪
 	c.a *= minf(1.0, age / 0.03) * (1.0 - pow(age / life, 1.7))
 	wisp(p + dd * (10.0 + far * k) + d.orthogonal() * side * (3.0 + 13.0 * k) - Vector2(0, 26.0 * age), dd, sz * float(W[1]) * PX * (0.85 + 0.04 * float((hs >> 7) % 9)) * (0.45 + 0.55 * minf(1.0, age / 0.06)), sz * float(W[2]) * (0.7 + 0.45 * k), big, hs, c)
+
+
+## 一根光柱立在 p：row = SHAFT 里哪一条，h 多高（纹素），t 几秒了（光顺着往下淌）。
+## 左右两半各从贴图不同的地方接起，每根都不一样；一根到顶不重样，比贴图还长就折回来接着铺
+func shaft(p: Vector2, row: Array, h: float, sd: int, t: float) -> void:
+	var b: Vector2 = (p / PX).floor() * PX
+	var w: float = WASH_SIZE.x
+	var y0: float = float(row[0])
+	var hw: float = float(row[1])
+	var c: Color = FD.capc(GLOW)
+	for k in 2:
+		var u: float = float(absi(hash(Vector2i(sd, k))) % int(2.0 * w)) + floorf(t * 900.0)
+		var x1: float = b.x + (hw if k == 1 else -hw) * PX
+		var up := 0.0
+		while up < h:
+			var a: float = fposmod(u + up, 2.0 * w)
+			var back: bool = a >= w
+			var m: float = minf(h - up, (2.0 * w if back else w) - a)
+			var u0: float = 2.0 * w - a if back else a
+			var u1: float = u0 - m if back else u0 + m
+			var o: int = _ip.size()
+			_ip.append_array([Vector2(b.x, b.y - up * PX), Vector2(x1, b.y - up * PX), Vector2(b.x, b.y - (up + m) * PX), Vector2(x1, b.y - (up + m) * PX)])
+			_iu.append_array([Vector2(u0, y0) / WASH_SIZE, Vector2(u0, y0 + hw) / WASH_SIZE, Vector2(u1, y0) / WASH_SIZE, Vector2(u1, y0 + hw) / WASH_SIZE])
+			_ic.append_array([c, c, c, c])
+			_ii.append_array([o, o + 1, o + 2, o + 1, o + 2, o + 3])
+			up += m
 
 
 ## 攒着的先不画，拿走存起来：[顶点, 贴图坐标, 颜色, 序号]
@@ -724,9 +750,9 @@ func front(fx, w, center: Vector2, now: float) -> void:
 			_spr("rock", k / 4 * 4 + (k + int(ta * 16.0)) % 4, p, Vector2(6, 6), _lit(p))
 		rocks = keep
 	for p in leads:
-		for j in 6:
-			_spr("beam", 3, p + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
+		shaft(p, SHAFT[6], 384.0, absi(hash(Vector2i(p))), now)
 	leads.clear()
+	ink_flush(g.wcv)
 	land.front(self, now)
 	duel.front(w, now)
 	if not bolts.is_empty():
