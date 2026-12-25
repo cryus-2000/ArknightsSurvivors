@@ -688,6 +688,84 @@ detect_3d/compress_to=1
 """
 
 
+# ==== 飞浪（后期冲击波，docs/457）：不是一帧一张整图，是一张摊平的浪纹。横向 = 沿着弧走（首尾相接），竖向从浪尖到浪脚。
+# 运行时（fx_pxplane_ul._draw_wave）沿真实的弧线一列一列取，浪有多高就取哪一档：同一张图管所有方向、射程和道数。
+# 水身是半透明的：越靠浪脚越透；只有浪尖的白沫是实的。前 WAVE_LIVE 帧是推的时候轮着放，后面几帧一格一格散掉
+WAVE_U = 128
+WAVE_ROWS = [6, 9, 12, 15, 18, 21, 24, 27, 30]
+WAVE_LIVE = 2
+WAVE_CUT = [0.0, 0.0, 0.30, 0.55, 0.77, 0.93]
+
+
+def wave_atlas():
+    rng = np.random.RandomState(9)
+    n1 = rng.rand(4096)
+    n2 = rng.rand(256, 256)
+
+    def v1(x, per, off):      # 一维噪声，per 格一个周期
+        i = np.floor(x).astype(int)
+        f = x - i
+        f = f * f * (3 - 2 * f)
+        return n1[i % per + off] * (1 - f) + n1[(i + 1) % per + off] * f
+
+    def v2(x, y, per, off):   # 二维噪声，横向 per 格一个周期
+        i = np.floor(x).astype(int)
+        j = np.floor(y).astype(int)
+        f = x - i
+        g = y - j
+        f = f * f * (3 - 2 * f)
+        g = g * g * (3 - 2 * g)
+        at = lambda a, b: n2[(b + off) % 256, a % per]
+        return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g
+
+    H = sum(WAVE_ROWS)
+    out = np.zeros((H, WAVE_U * len(WAVE_CUT), 4), np.uint8)
+    pal = np.array([c[:3] for c in C], np.uint8)
+    hs = rng.rand(H, WAVE_U)
+    for fi, cut in enumerate(WAVE_CUT):
+        y0 = 0
+        ph = 0.45 * (fi % 2) if fi < WAVE_LIVE else 0.45
+        for L in WAVE_ROWS:
+            u, d = np.meshgrid(np.arange(WAVE_U) / float(WAVE_U), np.arange(L, dtype=float))
+            v = 1.0 - (d + 0.5) / L                                  # 1 = 浪尖，0 = 浪脚
+            w1 = v2(u * 9, d * 0.27 + 0.9 * np.sin(u * 2 * math.pi * 2) + ph * 0.4, 9, 11)    # 顺着弧拉长的水纹
+            w2 = v2(u * 23, d * 0.62 + ph, 23, 90)
+            lv = np.full(v.shape, 4)
+            al = 0.20 + 0.46 * v
+            z = (w1 > 0.52) & (v > 0.12)
+            al = np.where(z, 0.50 + 0.38 * v, al)
+            z = (w1 > 0.74) & (v > 0.25)
+            lv = np.where(z, 5, lv)
+            al = np.where(z, 0.46 + 0.36 * v, al)
+            z = (w2 > 0.84) & (v > 0.35)
+            lv = np.where(z, 6, lv)
+            al = np.where(z, 0.64, al)
+            tn = v1(u * 15 + ph * 0.3, 15, 0) * 0.55 + v1(u * 43 + ph, 43, 100) * 0.30 + v1(u * 103, 103, 300) * 0.15
+            th = 1.0 + np.clip((tn - 0.32) * 7.4, 0.0, 3.6) * min(1.0, 0.35 + L / 30.0)      # 白沫有粗有细；矮的地方更细
+            lace = th + 6.4 * np.clip(v1(u * 63 + ph * 2, 63, 500) - 0.5, 0, 1) * min(1.0, L / 24.0)
+            z = d < th + 1.0
+            lv = np.where(z, 6, lv)
+            al = np.where(z, 0.76, al)
+            z = (d < lace) & (w2 > 0.42)
+            lv = np.where(z, 6, lv)
+            al = np.where(z, 0.82, al)
+            z = d < th
+            lv = np.where(z, 7, lv)
+            al = np.where(z, 1.0, al)
+            if cut > 0:        # 散：薄的地方先没，一格一格掉
+                keep = 0.62 * hs[y0:y0 + L] + 0.38 * (1 - np.clip(th / 2.0, 0, 1)) < 1.02 - cut
+                al = np.where(keep, al * (1.0 - 0.35 * cut), 0)
+            al = np.round(al * 14) / 14
+            x0 = fi * WAVE_U
+            out[y0:y0 + L, x0:x0 + WAVE_U, :3] = pal[lv]
+            out[y0:y0 + L, x0:x0 + WAVE_U, 3] = np.round(al * 255)
+            y0 += L
+    out[out[..., 3] == 0] = 0
+    meta = {"n": len(WAVE_CUT), "fps": FPS, "w": WAVE_U, "h": H, "ox": 0, "oy": 0, "loop": False,
+            "rows": WAVE_ROWS, "live": WAVE_LIVE, "emit": []}
+    return out, meta
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
@@ -699,10 +777,10 @@ def main():
     if a.only and os.path.exists(OUT_META):
         meta.update(json.load(open(OUT_META, encoding="utf-8")))
     total = 0
-    for key, kind, p, n, _ly in variants():
+    for key, kind, p, n, _ly in variants() + [("wave", "wave", None, 0, "up")]:
         if a.only and not key.startswith(a.only):
             continue
-        strip, m = bake_one(key, kind, p, n)
+        strip, m = wave_atlas() if kind == "wave" else bake_one(key, kind, p, n)
         fn = "pxp_%s%s.png" % (PREFIX, key.replace("_d-", "_dm").lower())
         path = os.path.join(OUT_ART, fn)
         Image.fromarray(strip, "RGBA").save(path, optimize=True)
