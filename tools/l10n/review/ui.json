@@ -154,7 +154,7 @@
  "暂无可得藏品 · ": {"en": "No Collectible available · ", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "获得藏品：%s": {"en": "Gain Collectible: %s", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "获得遭诅藏品：%s": {"en": "Gain Cursed Collectible: %s", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
- "离队 %d 秒，归队时精英化一级并带回一件藏品。": {"en": "Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Collectible.", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
+ "离队 %d 秒，归队时精英化一级并带回一件藏品。": {"en": "Leaves squad for %ds. On return, gains 1 Promotion level and brings back 1 Collectible.", "note": "自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一；藏品照官方 Collectible（docs/276 §3.5）（docs/276 §16.7）"},
  "选择换来的藏品": {"en": "Select Collectible to receive", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "选择交出的藏品": {"en": "Select Collectible to Submit", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "只收纯属性藏品；换来的藏品稀有度不低于它。": {"en": "Only accepts stats-only Collectibles; the one received is of equal or higher rarity.", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
@@ -241,5 +241,17 @@
  "通关「%s」后解锁%s": {"en": "Clear '%s' to unlock %s", "note": "自译；原译把后面的 %s 当成后缀，难度名粘在句尾（docs/276 §16）"},
  "委托完成：%s": {"en": "Done: %s", "note": "自译；委托的名字里已有 Commission，提示省去这个词，左侧小字条才放得下（docs/276 §16）"},
  "委托未完成：%s": {"en": "Incomplete: %s", "note": "自译；委托的名字里已有 Commission，提示省去这个词，左侧小字条才放得下（docs/276 §16）"},
- "充满后，敌人密集、精英靠近或生命低于 30% 时自动释放": {"en": "When fully charged, auto-casts if enemies are dense, an Elite is near, or HP is below 30%.", "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"}
+ "充满后，敌人密集、精英靠近或生命低于 30% 时自动释放": {"en": "When fully charged, auto-casts if enemies are dense, an Elite is near, or HP is below 30%.", "note": "自译；放技能、放终结技写 cast，release 在操作说明里是「松手」（docs/276 §16）"},
+ "兑换凭证": {"en": "Exchange for Permits", "note": "自译；凭证全表写 Permit（国际服道具名 Headhunting Permit）（docs/276 §16.7）"},
+ "Boss 演练 · %s（%s）": {"en": "Boss Drill · %s (%s)", "note": "自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）"},
+ "击破": {"en": "Defeated", "note": "自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）"},
+ " 击破": {"en": " Defeated", "note": "自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）"},
+ "超时未击破": {"en": "Timed out, not defeated", "note": "自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）"},
+ "护栏": {"en": "Memory guard", "note": "自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）"},
+ "（护栏降档）": {"en": "(lowered by Memory guard)", "note": "自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）"},
+ "内存护栏 第 %d 步（%s）": {"en": "Memory guard step %d (%s)", "note": "自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）"},
+ "  护栏 %d": {"en": "  Memory guard %d", "note": "自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）"},
+ "释放帧条": {"en": "Free frame strips", "note": "自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）"},
+ "读帧条": {"en": "Load frame strips", "note": "自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）"},
+ "精英化一级": {"en": "Promotion +1", "note": "自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）"}
 }

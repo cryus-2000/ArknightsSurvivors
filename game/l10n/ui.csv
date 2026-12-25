@@ -490,7 +490,7 @@ ui.gd.endings.044,Enemy Buffed %ds,敵強化 %d秒,적 %d초 강화,敌人强化
 ui.gd.endings.045,Within %ds: Defeat %d,%d秒以内に%d体撃破,%d초 내 %d 처치,%d 秒内击败 %d,人改,自译；译文里的数要照中文的先后写，查表按先后填数。原译次序倒了，60 秒内击败 150 显示成 Defeat 60 within 150s（docs/276 §16）,自译,自译
 ui.gd.endings.046,%s Collectible,%s秘宝,%s 소장품,%s藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.047,Choose 1 of 3 Collectibles,秘宝3択,소장품 3택 1,藏品三选一,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
-ui.gd.endings.048,Promotion 1,昇進1,정예화 1단계,精英化一级,模型,,自译,自译
+ui.gd.endings.048,Promotion +1,昇進+1,정예화 +1,精英化一级,人改,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）
 ui.gd.endings.049,Exchange Collectible,秘宝交換,소장품 교환,交换藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.endings.050,Recover %d%%,回復 %d%%,%d%% 회복,回复 %d%%,校对,校对：动词应为 Recover,自译,自译
 ui.gd.endings.051,Nothing happened,何も起きなかった,아무 일도 일어나지 않음,什么都没有发生,模型,,自译,自译
@@ -518,7 +518,7 @@ ui.gd.endings.072,"(Elite 2 reached: changed to two Growth selections, choose 1 
 ui.gd.endings.073,Select Ally to leave squad,離脱する味方を選択,이탈할 아군 선택,选择离队的队友,校对,校对：统一术语大小写（squad）,自译,自译
 ui.gd.endings.074,Select an Ally to transport supplies,物資を運ぶ味方を選択,물자를 운송할 아군 선택,选择运送物资的队友,模型,,自译,自译
 ui.gd.endings.075,"Leaves squad, can be Recruited again later.",編成から離れる。後で再招集可能。,"편성을 떠난다, 이후 다시 모집 가능.",离开编队，之后可再招募。,模型,,自译,自译
-ui.gd.endings.076,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",离队 %d 秒，归队时精英化一级并带回一件藏品。,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
+ui.gd.endings.076,"Leaves squad for %ds. On return, gains 1 Promotion level and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進が1段階進み、秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 상승 및 소장품 1개 획득.",离队 %d 秒，归队时精英化一级并带回一件藏品。,人改,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一；藏品照官方 Collectible（docs/276 §3.5）（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）
 ui.gd.endings.077,"%s, Growth Node %d/%d",%s、成長ノード %d/%d,"%s, 성장 노드 %d/%d",%s，成长节点 %d/%d,模型,,自译,自译
 ui.gd.endings.078,Recruit Operator,オペレーター招集,오퍼레이터 모집,招募干员,模型,,自译,自译
 ui.gd.endings.079,Class: %s.,職業：%s。,포지션: %s.,职业：%s。,模型,,自译,自译
@@ -809,8 +809,8 @@ ui.gd.game.009,Melee,近距離,근거리,近战,模型,,自译,自译
 ui.gd.game.010,Sui's Wrath,歳怒,쉐이의 분노,岁怒,模型,,自译,自译
 ui.gd.game.011,Purification,浄塵,정화,净尘,模型,,自译,自译
 ui.gd.game.012,Carrion,喰腐,식부,食腐,模型,,自译,自译
-ui.gd.game.013,Cast Frame Bar,解放フレームバー,방출 프레임 바,释放帧条,模型,,自译,自译
-ui.gd.game.014,Frame Bar,フレームバー,프레임 바,读帧条,模型,,自译,自译
+ui.gd.game.013,Free frame strips,フレームストリップ解放,프레임 스트립 해제,释放帧条,人改,自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）
+ui.gd.game.014,Load frame strips,フレームストリップ読込,프레임 스트립 불러오기,读帧条,人改,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）
 ui.gd.game.015,White Silhouette,白のシルエット,백색 실루엣,建白剪影,模型,,自译,自译
 ui.gd.game.016,Clear Glyphs,グリフクリア,글리프 지우기,清字形,模型,,自译,自译
 ui.gd.game.017,The Abyssal tide is surging...,深海の潮が押し寄せている……,심해의 밀물이 밀려오고 있습니다……,深海的潮水正在涌来……,模型,,自译,自译
@@ -818,7 +818,7 @@ ui.gd.game.018,Clear Cache,キャッシュクリア,캐시 지우기,清缓存,�
 ui.gd.game.019,"Low memory, Low Graphics temporarily applied for this run",メモリ不足のため、一時的に画質を下げました,"메모리 부족, 이번 게임 임시 저화질 적용",内存紧张，本局已临时降低画质,校对,校对：统一“低画质”的翻译（Low Graphics），避免使用 Lower Graphics,自译,自译
 ui.gd.game.020,Low Graphics,低画質,저화질,低画质,模型,,自译,自译
 ui.gd.game.021,Resolution Scale,解像度スケール,해상도 스케일링,分辨率缩放,模型,,自译,自译
-ui.gd.game.022,Barrier,防護柵,방벽,护栏,模型,,自译,自译
+ui.gd.game.022,Memory guard,メモリ保護,메모리 보호,护栏,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 ui.gd.game.023,Frame Skip,フレームスキップ,프레임 스킵,掉帧档,模型,,自译,自译
 ui.gd.game.024,Recovery,回復,회복,恢复,模型,,自译,自译
 ui.gd.game.025,FPS %.0f   Cap %d%s   Graphics %s   %d:%02d,FPS %.0f   上限 %d%s   画質 %s   %d:%02d,FPS %.0f   상한 %d%s   화질 %s   %d:%02d,FPS %.0f   上限 %d%s   画质 %s   %d:%02d,模型,,自译,自译
@@ -1400,7 +1400,7 @@ ui.gd.screens.headhunt.010,Headhunting Permit,スカウト券,헤드헌팅 허�
 ui.gd.screens.headhunt.011,Gain %d upon clear settlement. Not issued if uncleared,クリアリザルト時に%d枚獲得、未クリア時配布なし,"클리어 결산 시 %d장 획득, 미클리어 시 미지급",通关结算获得 %d 张，未通关不发放,校对,"校对：大小写错误（settlement, issued, uncleared）",自译,自译
 ui.gd.screens.headhunt.012,%d locked Operators · Will not pull duplicate Operators,未解放 %d名 ・ 重複するオペレーターは排出されません,잠금 미해제 %d명 · 중복 오퍼레이터는 뽑히지 않음,未解锁 %d 名 · 不会抽到重复干员,校对,校对：语法错误，Locked %d Operators 不符合英语习惯,自译,自译
 ui.gd.screens.headhunt.013,All Operators Hired,全オペレーター着任済み,모든 오퍼레이터 채용 완료,干员已全部入职,模型,,自译,自译
-ui.gd.screens.headhunt.014,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,此后获得的凭证每张折算为 %d 生机细胞,校对,校对：术语不一致：凭证应译为 Permit（如 Headhunting Permit）,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+ui.gd.screens.headhunt.014,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 허가증은 장당 %d 생체 세포로 환산,此后获得的凭证每张折算为 %d 生机细胞,校对,校对：术语不一致：凭证应译为 Permit（如 Headhunting Permit）,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 ui.gd.screens.headhunt.015,Beginner Headhunt: Recruit %d different Operators at once,初心者人材発掘：一度に異なるオペレーターを%d名招集,초보자 헤드헌팅: 한 번에 서로 다른 오퍼레이터 %d명 모집,新手寻访：一次招募 %d 名不同干员,模型,,自译,自译
 ui.gd.screens.headhunt.016,Random from all Operators. Form squad and depart after recruiting.,全てのオペレーターからランダム。招集後すぐに編成して出発可能,"전체 오퍼레이터 중 무작위, 모집 후 바로 편성하여 출발 가능",从全部干员中随机，招募后即可编队出发,校对,"校对：大小写及语法错误（all, squad, depart, recruiting）",自译,自译
 ui.gd.screens.headhunt.017,First Headhunt guarantees a Medic Operator,初回人材発掘で医療オペレーターを必ず獲得,첫 헤드헌팅 시 반드시 메딕 오퍼레이터 획득,首次寻访必定获得医疗干员,模型,,自译,自译
@@ -1852,8 +1852,8 @@ ui.gd.screens.result.015,New Ending Reached,新エンディング到達,새로�
 ui.gd.screens.result.016,Unlock Difficulty '%s',難易度「%s」解放,난이도 '%s' 잠금 해제,解锁难度「%s」,模型,,自译,自译
 ui.gd.screens.result.017,  ·Rejection,  ・拒絶反応,  ·거부 반응,  ·排异,模型,,自译,自译
 ui.gd.screens.result.018,SP cost,必要SP,필요 SP,所需技力,模型,,自译,自译
-ui.gd.screens.run_log_screen.000,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보스 연습 · %s(%s),Boss 演练 · %s（%s）,模型,,自译,自译
-ui.gd.screens.run_log_screen.001,Kills,撃破,격파,击破,模型,,自译,自译
+ui.gd.screens.run_log_screen.000,Boss Drill · %s (%s),ボス演習 ・ %s（%s）,보스 연습 · %s(%s),Boss 演练 · %s（%s）,人改,自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）,自译,自译
+ui.gd.screens.run_log_screen.001,Defeated,撃破,격파,击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.screens.run_log_screen.002,Exit,終了,종료,退出,模型,,人改,人改
 ui.gd.screens.run_log_screen.003,Defeat,死亡,사망,倒下,模型,,自译,自译
 ui.gd.screens.run_log_screen.004,Run Complete,探索完了,탐험 완료,探索完成,校对,校对：Run Done过于口语化，Complete更符合游戏结算界面风格,自译,自译
@@ -1942,7 +1942,7 @@ ui.gd.screens.settings_shell.002,Q / E Switch Category    ↑ ↓ Select    ← 
 ui.gd.screens.settings_shell.003,LB / RB Switch Category    ↑ ↓ Select    ← → Adjust    Ⓑ Back,LB / RB カテゴリ切替    ↑ ↓ 選択    ← → 調整    Ⓑ 戻る,LB / RB 분류 전환    ↑ ↓ 선택    ← → 조정    Ⓑ 돌아가기,LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,模型,,自译,自译
 ui.gd.screens.settings_shell.004,Tap Category to switch · Drag list,カテゴリをタップして切り替え・リストをドラッグ,분류 클릭하여 전환 · 목록 드래그,点分类切换 · 拖动列表,模型,,自译,自译
 ui.gd.screens.settings_shell.005,Back,戻る,돌아가기,返回,人改,跨模块统一（review/canon.json）,自译,自译
-ui.gd.screens.settlement_screen.000,Exchange Vouchers,スカウト券交換,교환 증명서,兑换凭证,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+ui.gd.screens.settlement_screen.000,Exchange for Permits,スカウト券交換,허가증 교환,兑换凭证,人改,自译；凭证全表写 Permit（国际服道具名 Headhunting Permit）（docs/276 §16.7）,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 ui.gd.screens.settlement_screen.001,Share Record,戦績共有,전적 공유,分享战绩,模型,,自译,自译
 ui.gd.screens.settlement_screen.002,Share  V,共有  V,공유  V,分享  V,模型,,自译,自译
 ui.gd.screens.settlement_screen.003,Combat Stats  SELECT,作戦データ  SELECT,작전 데이터  SELECT,作战数据  SELECT,模型,,自译,自译
@@ -1981,7 +1981,7 @@ ui.gd.screens.settlement_screen.035,Squad This Run,今回編成,이번 탐험 �
 ui.gd.screens.settlement_screen.036,%d–%d / Total %d,%d–%d / 計%d名,%d–%d / 총 %d명,%d–%d / 共 %d 名,校对,校对：“名”是量词，不应直译为 Name，省略或译为 Operators 即可。,自译,自译
 ui.gd.screens.settlement_screen.037,Total Damage,総ダメージ,총 피해,总伤害,模型,,自译,自译
 ui.gd.screens.settlement_screen.038,Enemies Defeated,敵撃破,처치한 적,击败敌人,模型,,自译,自译
-ui.gd.screens.settlement_screen.039,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 증명서 없음),寻访（无可用凭证）,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+ui.gd.screens.settlement_screen.039,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 허가증 없음),寻访（无可用凭证）,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 ui.gd.screens.settlement_screen.040,Leader,リーダー,리더,队长,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.settlement_screen.041,Left Squad,離脱済,이탈,已离队,模型,,自译,自译
 ui.gd.screens.settlement_screen.042,Damage Share,ダメージ割合,피해 비율,伤害占比,模型,,自译,自译
@@ -1990,7 +1990,7 @@ ui.gd.screens.settlement_screen.044,Combat Time,参戦時間,참전 시간,参�
 ui.gd.screens.settlement_screen.045,Skill Uses,スキル回数,스킬 횟수,技能次数,模型,,自译,自译
 ui.gd.screens.settlement_screen.046,Key Events,重要イベント,주요 이벤트,关键事件,模型,,自译,自译
 ui.gd.screens.settlement_screen.047,Run Started,探索開始,탐험 시작,探索开始,模型,,自译,自译
-ui.gd.screens.settlement_screen.048, Kills, 撃破, 격파, 击破,模型,,自译,自译
+ui.gd.screens.settlement_screen.048, Defeated, 撃破, 격파, 击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.screens.share_card.000,Arknights Survivor,Arknights Survivors,Arknights Survivors,方舟幸存者,模型,,人改,人改
 ui.gd.screens.share_card.001,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
 ui.gd.screens.share_card.002,Rare,レア,희귀,稀有,模型,,自译,自译
@@ -2316,7 +2316,7 @@ ui.gd.screens.settle.settle_report.018,Headhunting Permit,スカウト券,헤드
 ui.gd.screens.settle.settle_report.019,Not Issued if Uncleared,未クリア時配布なし,미클리어 시 미지급,未通关不发放,模型,,自译,自译
 ui.gd.screens.settle.settle_report.020,"Available Vital Cells %d · 1 Permit costs %d, shared with Cognitive Shaping",利用可能な有機細胞 %d・スカウト券1枚の交換に %d 消費（認知形成と共有）,"사용 가능한 생체 세포 %d · 허가증 1장 교환에 %d개 소모, 인지 형성과 공유",可用生机细胞 %d · 兑换 1 张凭证消耗 %d 个，与认知塑造共用,模型,,自译,自译
 ui.gd.screens.settle.settle_report.021,Redeemed %d Headhunting Permits · Currently Owned %d · Remaining Vital Cells %d,交換済みスカウト券 %d枚・現在所持 %d枚・残り有機細胞 %d,교환한 헤드헌팅 허가증 %d장 · 현재 보유 %d장 · 남은 생체 세포 %d,已兑换 %d 张寻访凭证 · 现持有 %d 张 · 剩余生机细胞 %d,模型,,自译,自译
-ui.gd.screens.settle.settle_report.022,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+ui.gd.screens.settle.settle_report.022,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 허가증 1장 교환까지 %d개 남음,可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,模型,,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 ui.gd.screens.settle.settle_report.023,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.screens.settle.settle_report.024,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
 ui.gd.core.bot.000,Guard,前衛,가드,近卫,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
@@ -2338,9 +2338,9 @@ ui.gd.core.cloud_pack.005,Validation Mismatch,検証不一致,검증 불일치,�
 ui.gd.core.cloud_pack.006,Incorrect body structure,本文の構造が不正,본문 구조 오류,正文结构不对,校对,校对：修正大小写,自译,自译
 ui.gd.core.crash_box.000,Ultimate %s #%d,必殺技 %s 第%d回,필살기 %s %d회,终结技 %s 第 %d 次,校对,校对：误译（第 %d 次表示序数词，而非 %d Times）,自译,自译
 ui.gd.core.crash_box.001,Boss Appears ,ボス登場 ,Boss 등장 ,Boss 登场 ,模型,,自译,自译
-ui.gd.core.crash_box.002,Boss Appears,Boss登場,보스 등장,Boss 登场,模型,,自译,自译
+ui.gd.core.crash_box.002,Boss Appears,ボス登場,보스 등장,Boss 登场,模型,,自译；Boss 写 ボス（docs/276 §16.7）,自译
 ui.gd.core.crash_box.003,Critical Memory Snapshot · Includes periodic and peak sampling; peak is the highest among these. BGM is included in audio.,クリティカルメモリのスナップショット・定期的およびピーク時のサンプリングを含み、ピーク値はこれらのサンプリングの最大値となる。BGMはオーディオに計上される,"주요 메모리 스냅샷 · 주기 및 최대 샘플링 포함, 최고치는 이 샘플링 중 가장 높은 값; BGM은 오디오에 포함",关键内存快照 · 既有周期及尖峰采样，峰值取这些采样中的最高值；配乐计入音频,校对,校对：修正大小写,自译,自译
-ui.gd.core.crash_box.004,Wave %d Boss appears%s,第%dウェーブ Boss登場%s,제%d웨이브 보스 등장%s,第 %d 波 Boss 登场%s,模型,,自译,自译
+ui.gd.core.crash_box.004,Wave %d Boss appears%s,第%dウェーブ ボス登場%s,제%d웨이브 보스 등장%s,第 %d 波 Boss 登场%s,模型,,自译；Boss 写 ボス（docs/276 §16.7）,自译
 ui.gd.core.crash_box.005, before,前, 이전,前,校对,校对：配合占位符补充前置空格,自译,自译
 ui.gd.core.crash_box.006, after,後, 이후,后,校对,校对：配合占位符补充前置空格,自译,自译
 ui.gd.core.crash_box.007,Peak Sample,サンプリングピーク,샘플링 최고치,采样峰值,模型,,自译,自译
@@ -2352,8 +2352,8 @@ ui.gd.core.crash_box.012, · Audio %d MiB,・オーディオ %d MiB, · 오디�
 ui.gd.core.crash_box.013,(Soundtrack %d MiB),（BGM %d MiB）,(배경음악 %d MiB),（配乐 %d MiB）,模型,,自译,自译
 ui.gd.core.crash_box.014, · WASM capacity %d MiB, ・ WASM 容量 %d MiB, · WASM 용량 %d MiB, · WASM 容量 %d MiB,模型,,自译,自译
 ui.gd.core.crash_box.015,"(function(){var u=navigator.userAgent,m=u.match(/OS (\d+[_\d]*)/);return (/iPhone|iPad/.test(u)?'iOS '+(m?m[1].replace(/_/g,'.'):''):(/Android/.test(u)?'Android':'Desktop'))+' '+screen.width+'x'+screen.height+'@'+(window.devicePixelRatio||1)+(/BiliApp|bili/i.test(u)?' Bilibili':'')})()","(function(){var u=navigator.userAgent,m=u.match(/OS (\d+[_\d]*)/);return (/iPhone|iPad/.test(u)?'iOS '+(m?m[1].replace(/_/g,'.'):''):(/Android/.test(u)?'Android':'デスクトップ'))+' '+screen.width+'x'+screen.height+'@'+(window.devicePixelRatio||1)+(/BiliApp|bili/i.test(u)?' Bilibili':'')})()","(function(){var u=navigator.userAgent,m=u.match(/OS (\d+[_\d]*)/);return (/iPhone|iPad/.test(u)?'iOS '+(m?m[1].replace(/_/g,'.'):''):(/Android/.test(u)?'Android':'데스크톱'))+' '+screen.width+'x'+screen.height+'@'+(window.devicePixelRatio||1)+(/BiliApp|bili/i.test(u)?' 빌리빌리':'')})()","(function(){var u=navigator.userAgent,m=u.match(/OS (\d+[_\d]*)/);return (/iPhone|iPad/.test(u)?'iOS '+(m?m[1].replace(/_/g,'.'):''):(/Android/.test(u)?'Android':'桌面'))+' '+screen.width+'x'+screen.height+'@'+(window.devicePixelRatio||1)+(/BiliApp|bili/i.test(u)?' B站':'')})()",模型,,自译,自译
-ui.gd.core.crash_box.016,Frame Bar,フレームバー,프레임 바,读帧条,模型,,自译,自译
-ui.gd.core.crash_box.017,Barrier,防護柵,방벽,护栏,模型,,自译,自译
+ui.gd.core.crash_box.016,Load frame strips,フレームストリップ読込,프레임 스트립 불러오기,读帧条,人改,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）
+ui.gd.core.crash_box.017,Memory guard,メモリ保護,메모리 보호,护栏,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 ui.gd.core.crash_box.018,Frame Skip,フレームスキップ,프레임 스킵,掉帧档,模型,,自译,自译
 ui.gd.core.crash_box.019,Recovery,回復,회복,恢复,模型,,自译,自译
 ui.gd.core.crash_box.020,Clear Glyphs,グリフクリア,글리프 지우기,清字形,模型,,自译,自译
@@ -2409,11 +2409,11 @@ ui.gd.core.god_suite.011,Hoshiguma,ホシグマ,호시구마,星熊,官方,chara
 ui.gd.core.god_suite.012,Skadi,スカジ,스카디,斯卡蒂,官方,character_table.char_263_skadi,官方：character_table.char_263_skadi,官方：character_table.char_263_skadi
 ui.gd.core.god_suite.013,(No crash snapshot found for this run),（この探索のクラッシュスナップショットなし）,(이번 게임의 크래시 스냅샷을 찾을 수 없음),（没有找到这一局的崩溃快照）,模型,,自译,自译
 ui.gd.core.god_suite.014,(No Performance Report for this run: run too short or report not On),（今回のパフォーマンスレポートなし：プレイ時間が短すぎるか、レポートがオフです）,(이번 게임은 성능 보고서 없음: 게임이 너무 짧거나 보고서가 켜지지 않음),（这一局没有性能报告：对局太短或报告未开启）,模型,,自译,自译
-ui.gd.core.god_suite.015,Kills,撃破,격파,击破,模型,,自译,自译
+ui.gd.core.god_suite.015,Defeated,撃破,격파,击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.core.god_suite.016,Defeat,死亡,사망,倒下,模型,,自译,自译
 ui.gd.core.god_suite.017,Exit Midway,途中退出,중도 나가기,中途退出,模型,,自译,自译
 ui.gd.core.god_suite.018,No Settlement (Crash / Page Closed),未リザルト（クラッシュ / ページ閉鎖）,미결산(강제 종료 / 페이지 닫힘),未结算（闪退 / 页面被关）,模型,,自译,自译
-ui.gd.core.god_suite.019,Timeout without Kills,タイムアウト未撃破,시간 초과 미격파,超时未击破,模型,,自译,自译
+ui.gd.core.god_suite.019,"Timed out, not defeated",タイムアウト未撃破,시간 초과 미격파,超时未击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.core.god_suite.020,Settlement,リザルト,결과,结算,模型,,人改,人改
 ui.gd.core.god_suite.021, · Frametime P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s, ・ フレームタイム P50 %.1f / P95 %.1f ms ・ ワースト1秒 %s FPS ・ ピークメモリ %d MB%s, · 프레임 타임 P50 %.1f / P95 %.1fms · 최하 1초 %s프레임 · 메모리 최고치 %d MB%s, · 帧时 P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s,模型,,自译,自译
 ui.gd.core.god_suite.022, · Boss Battle , ・ Boss戦 , · 보스전 , · Boss 战 ,模型,,自译,自译
@@ -2440,8 +2440,8 @@ ui.gd.core.perf_hud.001,Last abnormal Exit (click overlay to View last log),前�
 ui.gd.core.perf_hud.002,Enter Match,探索に入る,게임 진입,进入对局,模型,,自译,自译
 ui.gd.core.perf_hud.003,Leave Match,探索から離れる,게임 떠난다,离开对局,模型,,自译,自译
 ui.gd.core.perf_hud.004,Graphics %s → %s%s,画質 %s → %s%s,화질 %s → %s%s,画质 %s → %s%s,模型,,自译,自译
-ui.gd.core.perf_hud.005,(Barrier Downgrade),（防護柵ダウングレード）,(방벽 다운그레이드),（护栏降档）,模型,,自译,自译
-ui.gd.core.perf_hud.006,Memory Barrier Step %d (%s),メモリ防護柵 第%dステップ(%s),메모리 방벽 제%d단계(%s),内存护栏 第 %d 步（%s）,模型,,自译,自译
+ui.gd.core.perf_hud.005,(lowered by Memory guard),（メモリ保護で引き下げ）,(메모리 보호로 낮춤),（护栏降档）,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
+ui.gd.core.perf_hud.006,Memory guard step %d (%s),メモリ保護 第%d段階（%s）,메모리 보호 %d단계(%s),内存护栏 第 %d 步（%s）,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 ui.gd.core.perf_hud.007,Clear Cache,キャッシュクリア,캐시 지우기,清缓存,模型,,自译,自译
 ui.gd.core.perf_hud.008,Lower Graphics,画質を下げる,화질 낮추기,降低画质,模型,,自译,自译
 ui.gd.core.perf_hud.009,Resolution Scale,解像度スケール,해상도 스케일링,分辨率缩放,模型,,自译,自译
@@ -2454,7 +2454,7 @@ ui.gd.core.perf_hud.015,Graphics %s%s  FPS Limit %s%s%s,画質 %s%s  FPS上限 %
 ui.gd.core.perf_hud.016,(Auto),（自動）,(자동),（自动）,模型,,自译,自译
 ui.gd.core.perf_hud.017,Unlimited,無制限,무제한,不限,模型,,自译,自译
 ui.gd.core.perf_hud.018,  Lock 30,  30固定,  30 고정,  锁30,模型,,自译,自译
-ui.gd.core.perf_hud.019,  Barrier %d,  防護柵 %d,  방벽 %d,  护栏 %d,模型,,自译,自译
+ui.gd.core.perf_hud.019,  Memory guard %d,  メモリ保護 %d,  메모리 보호 %d,  护栏 %d,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 ui.gd.core.perf_hud.020,Enemy %d  Ammo %d  Enemy Ammo %d  VFX %d,敵 %d  弾 %d  敵弾 %d  エフェクト %d,적 %d  탄 %d  적탄 %d  이펙트 %d,怪 %d  弹 %d  敌弹 %d  特效 %d,模型,,自译,自译
 ui.gd.core.perf_hud.021,In-Run %d:%02d  squad %s,ゲーム内 %d:%02d  編成 %s,게임 내 %d:%02d  편성 %s,局内 %d:%02d  编队 %s,校对,校对：术语统一：“编队”应为 squad,自译,自译
 ui.gd.core.perf_hud.022,Click to View / copy log,クリックしてログを確認 / コピー,클릭하여 로그 보기 / 복사,点此查看 / 复制日志,模型,,自译,自译
@@ -3094,7 +3094,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 %d 秒内击败 %d,Within %ds: Defeat %d,%d秒以内に%d体撃破,%d초 내 %d 처치,,原文键,人改,自译,自译
 %s藏品,%s Collectible,%s秘宝,%s 소장품,,原文键,人改,自译,自译
 藏品三选一,Choose 1 of 3 Collectibles,秘宝3択,소장품 3택 1,,原文键,人改,自译,自译
-精英化一级,Promotion 1,昇進1,정예화 1단계,,原文键,模型,自译,自译
+精英化一级,Promotion +1,昇進+1,정예화 +1,,原文键,人改,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）
 交换藏品,Exchange Collectible,秘宝交換,소장품 교환,,原文键,人改,自译,自译
 回复 %d%%,Recover %d%%,回復 %d%%,%d%% 회복,,原文键,校对,自译,自译
 什么都没有发生,Nothing happened,何も起きなかった,아무 일도 일어나지 않음,,原文键,模型,自译,自译
@@ -3120,7 +3120,7 @@ Boss 在场时大群照常来袭,We Many attacks as usual when Boss is present,�
 选择离队的队友,Select Ally to leave squad,離脱する味方を選択,이탈할 아군 선택,,原文键,校对,自译,自译
 选择运送物资的队友,Select an Ally to transport supplies,物資を運ぶ味方を選択,물자를 운송할 아군 선택,,原文键,模型,自译,自译
 离开编队，之后可再招募。,"Leaves squad, can be Recruited again later.",編成から離れる。後で再招集可能。,"편성을 떠난다, 이후 다시 모집 가능.",,原文键,模型,自译,自译
-离队 %d 秒，归队时精英化一级并带回一件藏品。,"Leaves squad for %ds. Upon Regroup, gains Promotion 1 and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進1となり秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 및 소장품 1개 획득.",,原文键,人改,自译,自译
+离队 %d 秒，归队时精英化一级并带回一件藏品。,"Leaves squad for %ds. On return, gains 1 Promotion level and brings back 1 Collectible.",%d秒離脱し、復帰時に昇進が1段階進み、秘宝を1つ持ち帰る。,"%d초 이탈, 복귀 시 정예화 1단계 상승 및 소장품 1개 획득.",,原文键,人改,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）,自译；「精英化一级」是在现在的阶段上再升一级，不是升到精英一（docs/276 §16.7）
 %s，成长节点 %d/%d,"%s, Growth Node %d/%d",%s、成長ノード %d/%d,"%s, 성장 노드 %d/%d",,原文键,模型,自译,自译
 招募干员,Recruit Operator,オペレーター招集,오퍼레이터 모집,,原文键,模型,自译,自译
 职业：%s。,Class: %s.,職業：%s。,포지션: %s.,,原文键,模型,自译,自译
@@ -3340,8 +3340,8 @@ LB / RB 分类 · 十字键 ←→ 选择 · ↑↓ 展开说明 · Ⓐ 页签 �
 岁怒,Sui's Wrath,歳怒,쉐이의 분노,,原文键,模型,自译,自译
 净尘,Purification,浄塵,정화,,原文键,模型,自译,自译
 食腐,Carrion,喰腐,식부,,原文键,模型,自译,自译
-释放帧条,Cast Frame Bar,解放フレームバー,방출 프레임 바,,原文键,模型,自译,自译
-读帧条,Frame Bar,フレームバー,프레임 바,,原文键,模型,自译,自译
+释放帧条,Free frame strips,フレームストリップ解放,프레임 스트립 해제,,原文键,人改,自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，释放的是贴图内存（性能报告里的标记）（docs/276 §16.7）
+读帧条,Load frame strips,フレームストリップ読込,프레임 스트립 불러오기,,原文键,人改,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）,自译；帧条是一排动作帧的贴图，这里是补读贴图（性能报告里的标记）（docs/276 §16.7）
 建白剪影,White Silhouette,白のシルエット,백색 실루엣,,原文键,模型,自译,自译
 清字形,Clear Glyphs,グリフクリア,글리프 지우기,,原文键,模型,自译,自译
 深海的潮水正在涌来……,The Abyssal tide is surging...,深海の潮が押し寄せている……,심해의 밀물이 밀려오고 있습니다……,,原文键,模型,自译,自译
@@ -3349,7 +3349,7 @@ LB / RB 分类 · 十字键 ←→ 选择 · ↑↓ 展开说明 · Ⓐ 页签 �
 内存紧张，本局已临时降低画质,"Low memory, Low Graphics temporarily applied for this run",メモリ不足のため、一時的に画質を下げました,"메모리 부족, 이번 게임 임시 저화질 적용",,原文键,校对,自译,自译
 低画质,Low Graphics,低画質,저화질,,原文键,模型,自译,自译
 分辨率缩放,Resolution Scale,解像度スケール,해상도 스케일링,,原文键,模型,自译,自译
-护栏,Barrier,防護柵,방벽,,原文键,模型,自译,自译
+护栏,Memory guard,メモリ保護,메모리 보호,,原文键,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 掉帧档,Frame Skip,フレームスキップ,프레임 스킵,,原文键,模型,自译,自译
 恢复,Recovery,回復,회복,,原文键,模型,自译,自译
 FPS %.0f   上限 %d%s   画质 %s   %d:%02d,FPS %.0f   Cap %d%s   Graphics %s   %d:%02d,FPS %.0f   上限 %d%s   画質 %s   %d:%02d,FPS %.0f   상한 %d%s   화질 %s   %d:%02d,,原文键,模型,自译,自译
@@ -3879,7 +3879,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 通关结算获得 %d 张，未通关不发放,Gain %d upon clear settlement. Not issued if uncleared,クリアリザルト時に%d枚獲得、未クリア時配布なし,"클리어 결산 시 %d장 획득, 미클리어 시 미지급",,原文键,校对,自译,自译
 未解锁 %d 名 · 不会抽到重复干员,%d locked Operators · Will not pull duplicate Operators,未解放 %d名 ・ 重複するオペレーターは排出されません,잠금 미해제 %d명 · 중복 오퍼레이터는 뽑히지 않음,,原文键,校对,自译,自译
 干员已全部入职,All Operators Hired,全オペレーター着任済み,모든 오퍼레이터 채용 완료,,原文键,模型,自译,自译
-此后获得的凭证每张折算为 %d 生机细胞,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 증명서는 장당 %d 생체 세포로 환산,,原文键,校对,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+此后获得的凭证每张折算为 %d 生机细胞,Permits obtained hereafter are converted to %d Vital Cells each,今後獲得するスカウト券は1枚につき%d 有機細胞に換算される,이후 획득하는 허가증은 장당 %d 생체 세포로 환산,,原文键,校对,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 新手寻访：一次招募 %d 名不同干员,Beginner Headhunt: Recruit %d different Operators at once,初心者人材発掘：一度に異なるオペレーターを%d名招集,초보자 헤드헌팅: 한 번에 서로 다른 오퍼레이터 %d명 모집,,原文键,模型,自译,自译
 从全部干员中随机，招募后即可编队出发,Random from all Operators. Form squad and depart after recruiting.,全てのオペレーターからランダム。招集後すぐに編成して出発可能,"전체 오퍼레이터 중 무작위, 모집 후 바로 편성하여 출발 가능",,原文键,校对,自译,自译
 首次寻访必定获得医疗干员,First Headhunt guarantees a Medic Operator,初回人材発掘で医療オペレーターを必ず獲得,첫 헤드헌팅 시 반드시 메딕 오퍼레이터 획득,,原文键,模型,自译,自译
@@ -4216,8 +4216,8 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 解锁难度「%s」,Unlock Difficulty '%s',難易度「%s」解放,난이도 '%s' 잠금 해제,,原文键,模型,自译,自译
   ·排异,  ·Rejection,  ・拒絶反応,  ·거부 반응,,原文键,模型,自译,自译
 所需技力,SP cost,必要SP,필요 SP,,原文键,模型,自译,自译
-Boss 演练 · %s（%s）,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보스 연습 · %s(%s),,原文键,模型,自译,自译
-击破,Kills,撃破,격파,,原文键,模型,自译,自译
+Boss 演练 · %s（%s）,Boss Drill · %s (%s),ボス演習 ・ %s（%s）,보스 연습 · %s(%s),,原文键,人改,自译,自译
+击破,Defeated,撃破,격파,,原文键,人改,自译,自译
 退出,Exit,終了,종료,,原文键,模型,人改,人改
 探索完成,Run Complete,探索完了,탐험 완료,,原文键,校对,自译,自译
 中途退出,Exit Midway,途中退出,중도 나가기,,原文键,模型,自译,自译
@@ -4273,7 +4273,7 @@ Boss 演练 · %s（%s）,Boss Trial · %s (%s),ボス演習 ・ %s（%s）,보�
 Q / E 切换分类    ↑ ↓ 选择    ← → 调整    滚轮翻看,Q / E Switch Category    ↑ ↓ Select    ← → Adjust    Scroll to View,Q / E カテゴリ切替    ↑ ↓ 選択    ← → 調整    スクロールで閲覧,Q / E 분류 전환    ↑ ↓ 선택    ← → 조정    마우스 휠 스크롤,,原文键,模型,自译,自译
 LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB Switch Category    ↑ ↓ Select    ← → Adjust    Ⓑ Back,LB / RB カテゴリ切替    ↑ ↓ 選択    ← → 調整    Ⓑ 戻る,LB / RB 분류 전환    ↑ ↓ 선택    ← → 조정    Ⓑ 돌아가기,,原文键,模型,自译,自译
 点分类切换 · 拖动列表,Tap Category to switch · Drag list,カテゴリをタップして切り替え・リストをドラッグ,분류 클릭하여 전환 · 목록 드래그,,原文键,模型,自译,自译
-兑换凭证,Exchange Vouchers,スカウト券交換,교환 증명서,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+兑换凭证,Exchange for Permits,スカウト券交換,허가증 교환,,原文键,人改,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 分享战绩,Share Record,戦績共有,전적 공유,,原文键,模型,自译,自译
 分享  V,Share  V,共有  V,공유  V,,原文键,模型,自译,自译
 作战数据  SELECT,Combat Stats  SELECT,作戦データ  SELECT,작전 데이터  SELECT,,原文键,模型,自译,自译
@@ -4302,7 +4302,7 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 %d–%d / 共 %d 名,%d–%d / Total %d,%d–%d / 計%d名,%d–%d / 총 %d명,,原文键,校对,自译,自译
 总伤害,Total Damage,総ダメージ,총 피해,,原文键,模型,自译,自译
 击败敌人,Enemies Defeated,敵撃破,처치한 적,,原文键,模型,自译,自译
-寻访（无可用凭证）,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 증명서 없음),,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+寻访（无可用凭证）,Headhunt (None available),人材発掘（使用可能なスカウト券なし）,헤드헌팅(사용 가능한 허가증 없음),,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 寻访（干员已全部入职）,Headhunt (All Operators Hired),人材発掘（全オペレーター着任済み）,헤드헌팅(모든 오퍼레이터 채용 완료),,原文键,模型,自译,自译
 寻访（名册已全开）,Headhunt (Roster Fully Unlocked),人材発掘（名簿全開放）,헤드헌팅(명부 전체 해금),,原文键,模型,自译,自译
 已离队,Left Squad,離脱済,이탈,,原文键,模型,自译,自译
@@ -4312,7 +4312,7 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 技能次数,Skill Uses,スキル回数,스킬 횟수,,原文键,模型,自译,自译
 关键事件,Key Events,重要イベント,주요 이벤트,,原文键,模型,自译,自译
 探索开始,Run Started,探索開始,탐험 시작,,原文键,模型,自译,自译
- 击破, Kills, 撃破, 격파,,原文键,模型,自译,自译
+ 击破, Defeated, 撃破, 격파,,原文键,人改,自译,自译
 击倒：,Defeated:,撃破：,처치:,,原文键,模型,自译,自译
 未知,Unknown,未知,알 수 없음,,原文键,模型,自译,自译
 深海,Abyssal,深海,심해,,原文键,模型,自译,自译
@@ -4508,7 +4508,7 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 |  03 / 编队输出,|  03 / Squad Output,|  03 / 編成火力,|  03 / 편성 화력,,原文键,模型,自译,自译
 可用生机细胞 %d · 兑换 1 张凭证消耗 %d 个，与认知塑造共用,"Available Vital Cells %d · 1 Permit costs %d, shared with Cognitive Shaping",利用可能な有機細胞 %d・スカウト券1枚の交換に %d 消費（認知形成と共有）,"사용 가능한 생체 세포 %d · 허가증 1장 교환에 %d개 소모, 인지 형성과 공유",,原文键,模型,自译,自译
 已兑换 %d 张寻访凭证 · 现持有 %d 张 · 剩余生机细胞 %d,Redeemed %d Headhunting Permits · Currently Owned %d · Remaining Vital Cells %d,交換済みスカウト券 %d枚・現在所持 %d枚・残り有機細胞 %d,교환한 헤드헌팅 허가증 %d장 · 현재 보유 %d장 · 남은 생체 세포 %d,,原文键,模型,自译,自译
-可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 증명서 1장 교환까지 %d개 남음,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译
+可用生机细胞 %d · 兑换 1 张凭证还需 %d 个,Available Vital Cells %d · %d more needed for 1 Permit,利用可能な有機細胞 %d・スカウト券1枚の交換まで残り %d個,사용 가능한 생체 세포 %d · 허가증 1장 교환까지 %d개 남음,,原文键,模型,自译；寻访凭证全表写 スカウト券（日服道具名）（docs/276 §16）,自译；凭证全表写 허가증（韩服道具名 헤드헌팅 허가증）（docs/276 §16.7）
 头格式不对,Invalid header format,ヘッダー形式エラー,헤더 형식 오류,,原文键,模型,自译,自译
 版本号不对：v=%d minv=%d,Incorrect version: v=%d minv=%d,バージョン不一致：v=%d minv=%d,버전 불일치: v=%d minv=%d,,原文键,模型,自译,自译
 云端存档要求版本 %d，本版 %d,"Cloud save data requires version %d, current version %d",クラウドセーブデータの要求バージョン %d、現在のバージョン %d,"클라우드 저장 데이터 요구 버전 %d, 현재 버전 %d",,原文键,校对,自译,自译
@@ -4518,9 +4518,9 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 正文结构不对,Incorrect body structure,本文の構造が不正,본문 구조 오류,,原文键,校对,自译,自译
 终结技 %s 第 %d 次,Ultimate %s #%d,必殺技 %s 第%d回,필살기 %s %d회,,原文键,校对,自译,自译
 Boss 登场 ,Boss Appears ,ボス登場 ,Boss 등장 ,,原文键,模型,自译,自译
-Boss 登场,Boss Appears,Boss登場,보스 등장,,原文键,模型,自译,自译
+Boss 登场,Boss Appears,ボス登場,보스 등장,,原文键,模型,自译；Boss 写 ボス（docs/276 §16.7）,自译
 关键内存快照 · 既有周期及尖峰采样，峰值取这些采样中的最高值；配乐计入音频,Critical Memory Snapshot · Includes periodic and peak sampling; peak is the highest among these. BGM is included in audio.,クリティカルメモリのスナップショット・定期的およびピーク時のサンプリングを含み、ピーク値はこれらのサンプリングの最大値となる。BGMはオーディオに計上される,"주요 메모리 스냅샷 · 주기 및 최대 샘플링 포함, 최고치는 이 샘플링 중 가장 높은 값; BGM은 오디오에 포함",,原文键,校对,自译,自译
-第 %d 波 Boss 登场%s,Wave %d Boss appears%s,第%dウェーブ Boss登場%s,제%d웨이브 보스 등장%s,,原文键,模型,自译,自译
+第 %d 波 Boss 登场%s,Wave %d Boss appears%s,第%dウェーブ ボス登場%s,제%d웨이브 보스 등장%s,,原文键,模型,自译；Boss 写 ボス（docs/276 §16.7）,自译
 前, before,前, 이전,,原文键,校对,自译,自译
 后, after,後, 이후,,原文键,校对,自译,自译
 采样峰值,Peak Sample,サンプリングピーク,샘플링 최고치,,原文键,模型,自译,自译
@@ -4573,7 +4573,7 @@ Art 缓存,Art Cache,Artキャッシュ,Art 캐시,,原文键,模型,自译,自�
 （没有找到这一局的崩溃快照）,(No crash snapshot found for this run),（この探索のクラッシュスナップショットなし）,(이번 게임의 크래시 스냅샷을 찾을 수 없음),,原文键,模型,自译,自译
 （这一局没有性能报告：对局太短或报告未开启）,(No Performance Report for this run: run too short or report not On),（今回のパフォーマンスレポートなし：プレイ時間が短すぎるか、レポートがオフです）,(이번 게임은 성능 보고서 없음: 게임이 너무 짧거나 보고서가 켜지지 않음),,原文键,模型,自译,自译
 未结算（闪退 / 页面被关）,No Settlement (Crash / Page Closed),未リザルト（クラッシュ / ページ閉鎖）,미결산(강제 종료 / 페이지 닫힘),,原文键,模型,自译,自译
-超时未击破,Timeout without Kills,タイムアウト未撃破,시간 초과 미격파,,原文键,模型,自译,自译
+超时未击破,"Timed out, not defeated",タイムアウト未撃破,시간 초과 미격파,,原文键,人改,自译,自译
 结算,Settlement,リザルト,결과,,原文键,模型,人改,人改
  · 帧时 P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s, · Frametime P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s, ・ フレームタイム P50 %.1f / P95 %.1f ms ・ ワースト1秒 %s FPS ・ ピークメモリ %d MB%s, · 프레임 타임 P50 %.1f / P95 %.1fms · 최하 1초 %s프레임 · 메모리 최고치 %d MB%s,,原文键,模型,自译,自译
  · Boss 战 , · Boss Battle , ・ Boss戦 , · 보스전 ,,原文键,模型,自译,自译
@@ -4600,8 +4600,8 @@ Boss 战段 ,Boss Phase ,ボスフェーズ ,Boss 페이즈 ,,原文键,模型,�
 进入对局,Enter Match,探索に入る,게임 진입,,原文键,模型,自译,自译
 离开对局,Leave Match,探索から離れる,게임 떠난다,,原文键,模型,自译,自译
 画质 %s → %s%s,Graphics %s → %s%s,画質 %s → %s%s,화질 %s → %s%s,,原文键,模型,自译,自译
-（护栏降档）,(Barrier Downgrade),（防護柵ダウングレード）,(방벽 다운그레이드),,原文键,模型,自译,自译
-内存护栏 第 %d 步（%s）,Memory Barrier Step %d (%s),メモリ防護柵 第%dステップ(%s),메모리 방벽 제%d단계(%s),,原文键,模型,自译,自译
+（护栏降档）,(lowered by Memory guard),（メモリ保護で引き下げ）,(메모리 보호로 낮춤),,原文键,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
+内存护栏 第 %d 步（%s）,Memory guard step %d (%s),メモリ保護 第%d段階（%s）,메모리 보호 %d단계(%s),,原文键,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 降低画质,Lower Graphics,画質を下げる,화질 낮추기,,原文键,模型,自译,自译
 帧率自动锁 30,FPS Auto-Locked to 30,FPS自動固定30,프레임률 30 자동 고정,,原文键,模型,自译,自译
 帧率解除锁 30,FPS Unlocked from 30,FPS固定30解除,프레임률 30 고정 해제,,原文键,模型,自译,自译
@@ -4612,7 +4612,7 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 （自动）,(Auto),（自動）,(자동),,原文键,模型,自译,自译
 不限,Unlimited,無制限,무제한,,原文键,模型,自译,自译
   锁30,  Lock 30,  30固定,  30 고정,,原文键,模型,自译,自译
-  护栏 %d,  Barrier %d,  防護柵 %d,  방벽 %d,,原文键,模型,自译,自译
+  护栏 %d,  Memory guard %d,  メモリ保護 %d,  메모리 보호 %d,,原文键,人改,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）,自译；指内存快满时自动降画质的保护，和 ui.gd.game 里补的那几条同一个叫法（docs/276 §16.7）
 怪 %d  弹 %d  敌弹 %d  特效 %d,Enemy %d  Ammo %d  Enemy Ammo %d  VFX %d,敵 %d  弾 %d  敵弾 %d  エフェクト %d,적 %d  탄 %d  적탄 %d  이펙트 %d,,原文键,模型,自译,自译
 局内 %d:%02d  编队 %s,In-Run %d:%02d  squad %s,ゲーム内 %d:%02d  編成 %s,게임 내 %d:%02d  편성 %s,,原文键,校对,自译,自译
 点此查看 / 复制日志,Click to View / copy log,クリックしてログを確認 / コピー,클릭하여 로그 보기 / 복사,,原文键,模型,自译,自译

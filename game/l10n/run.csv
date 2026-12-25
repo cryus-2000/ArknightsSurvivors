@@ -53,7 +53,7 @@ run.gd.run.beacon.005,Beacon Sanctuary · Recovery +%d%%/s · ASPD +%d%%,灯標�
 run.gd.run.boss_bench.000,%s.%s: count %d -> %d,%s.%s: 件数 %d -> %d,%s.%s: 개수 %d -> %d,%s.%s: 条数 %d -> %d,模型,,自译,自译
 run.gd.run.boss_bench.001,%s.%s: missing %s extra %s,%s.%s: %s不足、%s過剰,%s.%s: %s 부족 %s 초과,%s.%s: 缺 %s 多 %s,模型,,自译,自译
 run.gd.run.boss_bench.002,%s.%s: extra %s,%s.%s: 追加 %s,%s.%s: %s 추가,%s.%s: 多 %s,模型,,自译,自译
-run.gd.run.boss_trial.000,Boss Trial · %s · Clear progress not recorded,ボス演習・%s・クリア進捗を記録しない,보스 연습 · %s · 클리어 진도 미기록,Boss 演练 · %s · 不记录通关进度,模型,,自译,自译
+run.gd.run.boss_trial.000,Boss Drill · %s · Clear progress not recorded,ボス演習・%s・クリア進捗を記録しない,보스 연습 · %s · 클리어 진도 미기록,Boss 演练 · %s · 不记录通关进度,人改,自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）,自译,自译
 run.gd.run.boss_trial.001,Observer Mode (Cannot be defeated),観察モード（死亡しない）,관찰 모드(사망하지 않음),观察模式（不会倒下）,模型,,自译,自译
 run.gd.run.boss_trial.002,Combat Mode,実戦モード,실전 모드,实战模式,模型,,自译,自译
 run.gd.run.build_affinity.000,Levitate / Weightless excluded,浮遊 / 反重力は対象外,공중 부양 / 무중력 제외,浮空 / 失重不算,模型,,自译,自译
@@ -732,7 +732,7 @@ run.gd.characters.blocks.ob_hw.005,.chain must be an fx_* frame strip name,.chai
 run.gd.characters.blocks.ob_hw.006,.head must be a proj_* frame strip name (hook head texture),.headはproj_*のフレームストリップ名であること（フックヘッドテクスチャ）,.head는 proj_* 프레임 스트립 이름이어야 함(갈고리 머리 텍스처),.head 必须是 proj_* 帧条名（钩头贴图）,模型,,自译,自译
 run.gd.characters.blocks.ob_hw.007,.thin_chain should be true / false,.thin_chainはtrue / falseである必要がある,.thin_chain은 true / false여야 함,.thin_chain 应是 true / false,模型,,自译,自译
 run.gd.characters.blocks.ob_hw.008,.push_out should be true / false,.push_out は true / false であること,.push_out은 true / false여야 함,.push_out 应是 true / false,模型,,自译,自译
-run.gd.characters.blocks.ob_hw.009,".pull_cc should be true / false (interrupt + Stun + Silence dragged enemy, Ulpianus)",.pull_ccはtrue / falseのみ指定可能（引き寄せた敵を中断 + スタン + 押し黙る、ウルピアヌス）,".pull_cc는 true / false여야 함(끌어당긴 적 끊기 + 기절 + 침묵, 울피아누스)",.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默，乌尔比安）,校对,校对：官方状态名 Silence 应大写，enemy 无需大写,自译,自译
+run.gd.characters.blocks.ob_hw.009,".pull_cc should be true / false (interrupt + Stun + Silence dragged enemy, Ulpianus)",.pull_ccはtrue / falseのみ指定可能（引き寄せた敵を中断 + スタン + 沈黙、ウルピアヌス）,".pull_cc는 true / false여야 함(끌어당긴 적 끊기 + 기절 + 침묵, 울피아누스)",.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默，乌尔比安）,校对,校对：官方状态名 Silence 应大写，enemy 无需大写,自译；技能效果「沉默」写 沈黙（docs/276 §16.7）,自译
 run.gd.characters.blocks.ob_hw.010,".heavy_half should be true / false (when Leader, Elite and exploding enemies are dragged half distance, Gladiia)",.heavy_halfはtrue / falseのみ指定可能（リーダー時、エリートと自爆敵は半分の距離だけ引き寄せる、グレイディーア）,".heavy_half는 true / false여야 함(리더일 때 엘리트 및 자폭 적은 절반만 끌어당김, 글래디아)",.heavy_half 应是 true / false（当队长时精英与自爆怪只拖半程，歌蕾蒂娅）,模型,,自译,自译
 run.gd.characters.blocks.ob_hw.011,.drag_only can only be all / ranged (only drags back Ranged enemies),.drag_only は all / ranged のみ可能（遠距離敵のみ引き寄せる）,.drag_only는 all / ranged만 가능 (원거리 적만 끌어당김),.drag_only 只能是 all / ranged（只拖回远程怪）,模型,,自译,自译
 run.gd.characters.blocks.ob_hw.012,%s.back_src '%s' is not registered in hit_sources,%s.back_src「%s」は hit_sources に登録されていない,%s.back_src '%s'이(가) hit_sources에 등록되지 않음,%s.back_src「%s」没在 hit_sources 里登记,模型,,自译,自译
@@ -1093,7 +1093,7 @@ run.gd.characters.blocks.seg_ulpianus.000,No enemies nearby,周囲に敵がい�
 run.gd.characters.blocks.seg_ulpianus.001,%s: '%s' cannot be placed here (%s; can only be in %s),%s：「%s」はここに配置できない（%s；%s にのみ配置可能）,%s: '%s'은(는) 여기에 배치할 수 없음 (%s; %s에만 가능),%s：「%s」不能放在这里（%s；只能在 %s）,模型,,自译,自译
 run.gd.characters.blocks.seg_ulpianus.002,.mode can only be reel / zip,.mode はreel / zipのみ可能,.mode는 reel / zip만 가능,.mode 只能是 reel / zip,模型,,自译,自译
 run.gd.characters.blocks.seg_ulpianus.003,.pick can only be elite / densest,.pickはelite / densestのみ指定可能,.pick은 elite / densest만 가능,.pick 只能是 elite / densest,模型,,自译,自译
-run.gd.characters.blocks.seg_ulpianus.004,.pull_cc should be true / false (dragged Enemy is Interrupted + Stunned + Silenced),.pull_ccは true / false のみ（引き寄せた敵を中断 + スタン + 押し黙る）,.pull_cc는 true / false여야 함(끌어온 적 차단 + 기절 + 침묵),.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默）,校对,"校对：状态名称需按照明日方舟国际服官方规范大写（Stunned, Silenced）并保持词性一致",自译,自译
+run.gd.characters.blocks.seg_ulpianus.004,.pull_cc should be true / false (dragged Enemy is Interrupted + Stunned + Silenced),.pull_ccは true / false のみ（引き寄せた敵を中断 + スタン + 沈黙）,.pull_cc는 true / false여야 함(끌어온 적 차단 + 기절 + 침묵),.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默）,校对,"校对：状态名称需按照明日方舟国际服官方规范大写（Stunned, Silenced）并保持词性一致",自译；技能效果「沉默」写 沈黙（docs/276 §16.7）,自译
 run.gd.characters.blocks.seg_ulpianus.005,%s.%s must be an object,%s.%s はオブジェクトであること,%s.%s 객체여야 함,%s.%s 必须是对象,校对,校对：“对象”在此处指编程中的 object，而非 target,自译,自译
 run.gd.characters.blocks.seg_ulpianus.006, missing key, キー不足, key 누락, 缺 key,模型,,自译,自译
 run.gd.characters.blocks.seg_wisadel.000,SP,SP,SP,技力,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -1336,7 +1336,7 @@ Boss 与演出,Boss & Cutscenes,Bossと演出,Boss 및 연출,,原文键,模型,
 %s.%s: 条数 %d -> %d,%s.%s: count %d -> %d,%s.%s: 件数 %d -> %d,%s.%s: 개수 %d -> %d,,原文键,模型,自译,自译
 %s.%s: 缺 %s 多 %s,%s.%s: missing %s extra %s,%s.%s: %s不足、%s過剰,%s.%s: %s 부족 %s 초과,,原文键,模型,自译,自译
 %s.%s: 多 %s,%s.%s: extra %s,%s.%s: 追加 %s,%s.%s: %s 추가,,原文键,模型,自译,自译
-Boss 演练 · %s · 不记录通关进度,Boss Trial · %s · Clear progress not recorded,ボス演習・%s・クリア進捗を記録しない,보스 연습 · %s · 클리어 진도 미기록,,原文键,模型,自译,自译
+Boss 演练 · %s · 不记录通关进度,Boss Drill · %s · Clear progress not recorded,ボス演習・%s・クリア進捗を記録しない,보스 연습 · %s · 클리어 진도 미기록,,原文键,人改,自译,自译
 观察模式（不会倒下）,Observer Mode (Cannot be defeated),観察モード（死亡しない）,관찰 모드(사망하지 않음),,原文键,模型,自译,自译
 实战模式,Combat Mode,実戦モード,실전 모드,,原文键,模型,自译,自译
 浮空 / 失重不算,Levitate / Weightless excluded,浮遊 / 反重力は対象外,공중 부양 / 무중력 제외,,原文键,模型,自译,自译
@@ -1843,7 +1843,7 @@ skill_active 后面应是技能序号 0–2：「%s」,skill_active should be fo
 .head 必须是 proj_* 帧条名（钩头贴图）,.head must be a proj_* frame strip name (hook head texture),.headはproj_*のフレームストリップ名であること（フックヘッドテクスチャ）,.head는 proj_* 프레임 스트립 이름이어야 함(갈고리 머리 텍스처),,原文键,模型,自译,自译
 .thin_chain 应是 true / false,.thin_chain should be true / false,.thin_chainはtrue / falseである必要がある,.thin_chain은 true / false여야 함,,原文键,模型,自译,自译
 .push_out 应是 true / false,.push_out should be true / false,.push_out は true / false であること,.push_out은 true / false여야 함,,原文键,模型,自译,自译
-.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默，乌尔比安）,".pull_cc should be true / false (interrupt + Stun + Silence dragged enemy, Ulpianus)",.pull_ccはtrue / falseのみ指定可能（引き寄せた敵を中断 + スタン + 押し黙る、ウルピアヌス）,".pull_cc는 true / false여야 함(끌어당긴 적 끊기 + 기절 + 침묵, 울피아누스)",,原文键,校对,自译,自译
+.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默，乌尔比安）,".pull_cc should be true / false (interrupt + Stun + Silence dragged enemy, Ulpianus)",.pull_ccはtrue / falseのみ指定可能（引き寄せた敵を中断 + スタン + 沈黙、ウルピアヌス）,".pull_cc는 true / false여야 함(끌어당긴 적 끊기 + 기절 + 침묵, 울피아누스)",,原文键,校对,自译；技能效果「沉默」写 沈黙（docs/276 §16.7）,自译
 .heavy_half 应是 true / false（当队长时精英与自爆怪只拖半程，歌蕾蒂娅）,".heavy_half should be true / false (when Leader, Elite and exploding enemies are dragged half distance, Gladiia)",.heavy_halfはtrue / falseのみ指定可能（リーダー時、エリートと自爆敵は半分の距離だけ引き寄せる、グレイディーア）,".heavy_half는 true / false여야 함(리더일 때 엘리트 및 자폭 적은 절반만 끌어당김, 글래디아)",,原文键,模型,自译,自译
 .drag_only 只能是 all / ranged（只拖回远程怪）,.drag_only can only be all / ranged (only drags back Ranged enemies),.drag_only は all / ranged のみ可能（遠距離敵のみ引き寄せる）,.drag_only는 all / ranged만 가능 (원거리 적만 끌어당김),,原文键,模型,自译,自译
 %s.back_src「%s」没在 hit_sources 里登记,%s.back_src '%s' is not registered in hit_sources,%s.back_src「%s」は hit_sources に登録されていない,%s.back_src '%s'이(가) hit_sources에 등록되지 않음,,原文键,模型,自译,自译
@@ -2144,7 +2144,7 @@ blocks.attack.combo 必须是 1–6 段的数组,blocks.attack.combo must be an 
 附近没有敌人,No enemies nearby,周囲に敵がいない,근처에 적 없음,,原文键,模型,自译,自译
 .mode 只能是 reel / zip,.mode can only be reel / zip,.mode はreel / zipのみ可能,.mode는 reel / zip만 가능,,原文键,模型,自译,自译
 .pick 只能是 elite / densest,.pick can only be elite / densest,.pickはelite / densestのみ指定可能,.pick은 elite / densest만 가능,,原文键,模型,自译,自译
-.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默）,.pull_cc should be true / false (dragged Enemy is Interrupted + Stunned + Silenced),.pull_ccは true / false のみ（引き寄せた敵を中断 + スタン + 押し黙る）,.pull_cc는 true / false여야 함(끌어온 적 차단 + 기절 + 침묵),,原文键,校对,自译,自译
+.pull_cc 应是 true / false（拖回的敌人打断 + 眩晕 + 沉默）,.pull_cc should be true / false (dragged Enemy is Interrupted + Stunned + Silenced),.pull_ccは true / false のみ（引き寄せた敵を中断 + スタン + 沈黙）,.pull_cc는 true / false여야 함(끌어온 적 차단 + 기절 + 침묵),,原文键,校对,自译；技能效果「沉默」写 沈黙（docs/276 §16.7）,自译
  缺 key, missing key, キー不足, key 누락,,原文键,模型,自译,自译
 连发,Burst,連発,연발,,原文键,模型,自译,自译
 ；攻击范围 +%d%%,; Attack Range +%d%%,；攻撃範囲 +%d%%,; 공격 범위 +%d%%,,原文键,模型,自译,自译

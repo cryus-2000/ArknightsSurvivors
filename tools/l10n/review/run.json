@@ -192,5 +192,6 @@
  "两只精英「%s」同时出现！击败它们有概率获得藏品": {"en": "Two Elite '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "精英「%s」与「%s」同时出现！击败它们有概率获得藏品": {"en": "Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：中文有感叹号，英文漏译了感叹号"},
  "精英「%s」出现！击败它有概率获得藏品": {"en": "Elite '%s' appears! Defeat it for a chance to obtain a Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
- "持有藏品「%s」": {"en": "Holds Collectible '%s'", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"}
+ "持有藏品「%s」": {"en": "Holds Collectible '%s'", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
+ "Boss 演练 · %s · 不记录通关进度": {"en": "Boss Drill · %s · Clear progress not recorded", "note": "自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）"}
 }
