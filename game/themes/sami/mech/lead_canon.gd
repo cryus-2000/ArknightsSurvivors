@@ -1,8 +1,8 @@
 extends "res://scripts/render/canon/canon_kit.gd"
 ## 「木裂」埃克提尔尼尔的画面（照原作改，docs/448 §13）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作里他有四样东西：一柄方头战锤、从锤子指的方向长出去的荆棘、从自己身体里迸出来的寒气、和他一起冻在最后行进里的战士。每一招都从这四样里长：
-## 重锤 = 砸出坑，三道荆棘根拱出去；荆棘所指 = 一根连着的主藤带四根岔枝；冬夜 = 荆棘拧成一整圈往里收；英雄之誓 = 青色的战士影子把荆棘汇到他锤上；
-## 追迹 = 拖痕、脚印，荆棘从脚印里冒出来；黑痕 = 砸裂的冰里渗出黑血；碑林 = 覆雪的战士立像；自我泯灭 = 黑烟、灰白残影、锤子拖出来的路；剥离本我 = 黑水里伸出来的手；
+## 重锤 = 砸出坑，三道裂缝窜出去、冰板沿缝一块块掀起来；荆棘所指 = 一根连着的主藤带四根岔枝；冬夜 = 荆棘拧成一整圈往里收；英雄之誓 = 青色的战士影子把荆棘汇到他锤上；
+## 追迹 = 拖痕、脚印，脚印里炸开霜；荆棘只留给荆棘所指、冬夜、英雄之誓（docs/453 §3.3）；黑痕 = 砸裂的冰里渗出黑血；碑林 = 覆雪的战士立像；自我泯灭 = 黑烟、灰白残影、锤子拖出来的路；剥离本我 = 黑水里伸出来的手；
 ## 停驻点 = 他留下的盔，搁在盖雪的箱子上。lead.gd 的每条预警带 lc 标记，这里按标记画。
 ## 小件烘在 fx/lead/canon.png（tools/sami_lead_props_gen.py，1 纹素 = 2 世界像素），格子表和那边核对，两边要一起改。
 ## mech_fx 每次当参数传进来，不存在自己身上：两边互相存着会成环，退出时漏资源。
@@ -24,6 +24,8 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"ice": [630, 77, 20, 18, 4],
 	"bare": [0, 96, 56, 52, 3],
 	"rim": [168, 96, 60, 56, 3],
+	"plate": [348, 96, 44, 38, 4],
+	"puff": [524, 96, 48, 42, 4],
 }
 
 const RED := Color8(158, 34, 38)          # 伤人的边：暗红起，越近越冷白
@@ -44,7 +46,8 @@ const FOOT := Vector2(23, 49)             # 战士那一格里，脚在哪
 var vines: Array = []      # 冒出来的荆棘 {cell, v, p: 中线点, L, t0, t1: 开始枯的时刻}
 var novas: Array = []      # 迸出来的寒气 {p, r, t0, dark}
 var drags: Array = []      # 锤子拖过的地 {p: 折线点, t0, ang}
-var tufts: Array = []      # 脚印里冒出来的荆棘丛 {p, t0, sd}
+var tufts: Array = []      # 脚印里炸开的霜 {p, t0, sd}
+var plates: Array = []     # 重锤震开的裂缝和沿缝掀起来的冰板 {p: 折线, o: 起点, a, L, t0, life, sd}
 var tufts_wind: Array = []     # 拂雪的风 {p, d, t0}
 var ghosts: Array = []     # 举完誓的战士影子 {p, t0, flip}
 var smokes: Array = []     # 头顶的黑烟 [起点, 几时, 种子]
@@ -70,7 +73,7 @@ func _init(game) -> void:
 
 ## 还有没散完的（他倒下以后照样画完）
 func busy() -> bool:
-	return not (vines.is_empty() and novas.is_empty() and drags.is_empty() and not hit.busy() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty() and tufts_wind.is_empty())
+	return not (vines.is_empty() and plates.is_empty() and novas.is_empty() and drags.is_empty() and not hit.busy() and pits.is_empty() and waves.is_empty() and tufts.is_empty() and flakes.is_empty() and night.is_empty() and tufts_wind.is_empty())
 
 
 static func raging(e: Dictionary, now: float) -> bool:
@@ -102,6 +105,7 @@ func mid(fx, w, e: Dictionary, now: float) -> void:
 	stars_draw(w, now, DARK)
 	_waves(w, now)
 	_pools(w, e, now)
+	_plates(w, now)
 	_vines(w, now)
 	_tufts(w, now)
 	_night(w, now)
@@ -222,7 +226,16 @@ func warn(_fx, w, t: Dictionary, k: float, sd: int) -> bool:
 					for z in 13:
 						q.append(p + Vector2.from_angle(a + float(t.half) * 0.94 * lerpf(-1.0, 1.0, float(z) / 12.0)) * r)
 					rag(w, q, 0.5 - 0.5 * u, 0.5 + 0.5 * u, 7.0 + 2.0 * float(i), sd + i, [[1.0, Color(SNOW[2], 0.7)], [0.6, SNOW[0]]])
-		"root", "trunk", "twig", "aim", "oath":
+		"root":   # 重锤震出去的裂缝：先窜过去一道，两边的冰板跟着往上拱
+			_lane(w, p, a, float(t.len), float(t.wid), k, sd, Color(0.07, 0.07, 0.12, 0.22 + 0.24 * k), false)
+			rag(w, _path(p, a, float(t.len), sd), 0.0, ease_out(k * 1.1), 9.0 + 3.0 * k, sd, [[1.0, Color(DARK[2], 0.8)], [0.7, DARK[1]], [0.4, DARK[0]]])
+			w.tb_flush()
+			if k > 0.35:
+				var up: float = ease_out((k - 0.35) / 0.5)
+				for q in _plate_at(p, a, float(t.len), sd):
+					var jt: float = PX * float(int(g.t * 34.0 + (q[0] as Vector2).x) % 2) if k > 0.65 else 0.0
+					stand("plate", 0, (q[0] as Vector2) + Vector2(jt, 0), Vector2(22, 34), lit(q[0]), q[2], roundf(20.0 * (1.0 - 0.6 * up)))
+		"trunk", "twig", "aim", "oath":
 			var big: bool = str(t.lc) != "twig"
 			_lane(w, p, a, float(t.len), float(t.wid), k, sd, Color(0.07, 0.07, 0.12, 0.22 + 0.24 * k), false)
 			var u: float = ease_out(k * 1.05)
@@ -263,7 +276,9 @@ func warn(_fx, w, t: Dictionary, k: float, sd: int) -> bool:
 				rag(w, crack(p, TAU * (float(i) + 0.2) / 4.0, 4.0, float(t.r) * 0.95, sd + i), 0.0, ease_out(k * 1.2), 5.0, sd + i, [[1.0, DARK[1]], [0.5, DARK[0]]])
 			rim(w, d, k, RED, COLD)
 			w.tb_flush()
-			_tuft(p, sd, 0.3 * ease_out(k), Color.WHITE)
+			mid_at("fl_l", sd % 2, p, Color(1, 1, 1, 0.25 + 0.5 * k))   # 脚印里先结出一朵霜花，到点炸开
+			if k > 0.6:
+				stand("puff", 0, p + Vector2(PX * float(int(g.t * 34.0) % 2), 6), Vector2(24, 35), lit(p), sd % 2 == 0, roundf(16.0 * (1.0 - 0.7 * (k - 0.6) / 0.4)))
 		"pool":
 			fan_fill(w, p, disc(p, float(t.r) * (0.25 + 0.75 * ease_out(k)), sd, 3.0), Color(0.03, 0.03, 0.06, 0.85))
 			rim(w, disc(p, float(t.r), sd), k, RED, COLD)
@@ -436,7 +451,12 @@ func _burst(t: Dictionary, now: float) -> void:
 			hit.splat(c, 150.0, now, sd, SPLAT, 1.4, 40)
 			hit.frost_bits(c, 12, 110.0)
 			_strike(-d, now, 3.0)
-		"root", "aim", "oath", "trunk", "twig":
+		"root":   # 裂缝炸开，冰板由近到远一块接一块往两边掀翻（和崩出去的弹同一个先后）
+			var L: float = float(t.len)
+			plates.append({"p": _path(p, a, L, sd), "o": p, "a": a, "L": L, "t0": now, "life": float(t.get("lc_len", 1.1)), "sd": sd})
+			clod_line(p + d * 40.0, p + d * L, 70.0, 150.0)
+			hit.light(p + d * L * 0.45, minf(130.0, L * 0.42), GLARE, 0.32)
+		"aim", "oath", "trunk", "twig":
 			var L: float = float(t.len)
 			var big: bool = str(t.lc) != "twig"
 			vines.append({"cell": "thorn" if big else "twig", "v": sd % 2, "p": _path(p, a, L, sd), "L": L, "t0": now, "t1": float(t.get("lc_end", now + float(t.get("lc_len", 1.1))))})
@@ -504,6 +524,7 @@ func _burst(t: Dictionary, now: float) -> void:
 		"print":
 			tufts.append({"p": p, "t0": now, "sd": sd})
 			clod(p, 7, Vector2.ZERO, 150.0, 260.0)
+			hit.frost_bits(p, 5, 34.0)
 		"pool":
 			clod(p, 12, Vector2.ZERO, 200.0, 260.0, BLACK_SNOW)
 			hit.splat(p, 56.0, now, sd, BLACK_SNOW, 1.2, 14)
@@ -737,30 +758,54 @@ func _vines(w, now: float) -> void:
 				_thorn(q.cell, q.v, q.p, q.L, gr, c, 1.0 - 0.3 * dead, Vector2.ZERO, true)
 
 
-## 脚印里冒出来的一丛：三根往上斜着的荆棘
-func _tuft(p: Vector2, sd: int, k: float, col: Color) -> void:
-	for i in 3:
-		var a: float = -PI * 0.5 + [-0.62, 0.55, 0.0][i] + float(h2(sd, i) % 20 - 10) / 100.0
-		var L: float = [58.0, 54.0, 78.0][i]
-		var b: Vector2 = p + Vector2([-7.0, 7.0, 0.0][i], [4.0, 5.0, 7.0][i])
-		var q := PackedVector2Array()
-		for z in 6:
-			var f: float = float(z) / 5.0
-			q.append(b + Vector2.from_angle(a + [-0.3, 0.3, 0.12][i] * f) * L * k * f)
-		var us := PackedFloat32Array()
-		for z in 6:
-			us.append(1.0 - 0.72 * k * (1.0 - float(z) / 5.0))
-		if k > 0.05:
-			strip(q, us, "twig", (sd + i) % 2, 26.0, col, Vector2.ZERO, true)
+## 重锤那三道裂缝上，冰板掀在哪 [点, 第几处, 翻不翻]：五处，左右交错，和 lead.gd 里崩弹的五处对上（110 起，隔 75）
+func _plate_at(p: Vector2, a: float, L: float, sd: int) -> Array:
+	var o: Array = []
+	var d := Vector2.from_angle(a)
+	var nv := d.orthogonal()
+	for i in 5:
+		var h: int = h2(sd, i + 70)
+		var s1: float = 1.0 if (i + sd) % 2 == 0 else -1.0
+		var q: Vector2 = p + d * minf(L - 14.0, 110.0 + 75.0 * float(i) + float(h % 16) - 8.0) + nv * s1 * (15.0 + float(h / 16 % 7))
+		o.append([q, i, nv.x * s1 < 0.0 if absf(nv.x) > 0.25 else h % 2 == 0])
+	return o
 
 
+## 冰板：翘起来 → 掀到最高 → 往外倒 → 摔碎，碎块过一会儿陷回雪里
+func _plates(w, now: float) -> void:
+	plates = plates.filter(func(q): return now - float(q.t0) < float(q.life) + 0.35)
+	for q in plates:
+		var u: float = now - float(q.t0)
+		var shut: float = clampf((u - float(q.life)) / 0.35, 0.0, 1.0)
+		rag(w, q.p, 0.5 * shut, 1.0 - 0.48 * shut, (12.0 + 5.0 * ease_out(u / 0.07)) * (1.0 - 0.5 * shut), int(q.sd), [[1.0, SNOW[0]], [0.76, DARK[2]], [0.56, DARK[1]], [0.34, DARK[0]]])
+	w.tb_flush()
+	for q in plates:
+		var u0: float = now - float(q.t0)
+		for c in _plate_at(q.o, q.a, q.L, q.sd):
+			var u: float = u0 - 0.055 * float(c[1])
+			if u < 0.0:
+				continue
+			var key: String = "c%d" % int(c[1])
+			if not q.has(key):
+				q[key] = true
+				clod(c[0], 4, Vector2.ZERO, 140.0, 240.0)
+			if u > 0.3 and not q.has(key + "b"):   # 摔在地上那一下
+				q[key + "b"] = true
+				clod(c[0], 4, Vector2.ZERO, 170.0, 130.0, ICE)
+			var gone: float = clampf((u0 - float(q.life) + 0.1) / 0.35, 0.0, 1.0)
+			var i: int = 0 if u < 0.04 else (1 if u < 0.17 else (2 if u < 0.3 else 3))
+			var hop: float = PX * roundf(5.0 * sin(clampf(u / 0.3, 0.0, 1.0) * PI))
+			stand("plate", i, (c[0] as Vector2) - Vector2(0, hop), Vector2(22, 34), Color(1.6, 1.6, 1.7) if u < 0.06 else lit(c[0]), c[2], roundf(24.0 * gone * gone))
+
+
+## 脚印里炸开的霜：一团雪粉鼓开、散掉，地上留一朵霜花慢慢淡
 func _tufts(_w, now: float) -> void:
 	tufts = tufts.filter(func(q): return now - float(q.t0) < 0.95)
 	for q in tufts:
 		var u: float = now - float(q.t0)
-		var dead: float = clampf((u - 0.65) / 0.3, 0.0, 1.0)
-		var k: float = (1.15 if u < 0.06 else 1.0) * ease_out(u / 0.05) * (1.0 - 0.55 * dead)
-		_tuft(q.p, q.sd, k, Color(1.8, 1.8, 1.9) if u < 0.06 else Color.WHITE.lerp(Color(0.62, 0.66, 0.74, 0.0), dead))
+		mid_at("fl_l", int(q.sd) % 2, q.p, Color(1.8, 1.8, 1.9) if u < 0.06 else Color(1, 1, 1, clampf((0.95 - u) / 0.35, 0.0, 1.0)))
+		if u < 0.46:
+			stand("puff", 0 if u < 0.035 else (1 if u < 0.16 else (2 if u < 0.3 else 3)), (q.p as Vector2) + Vector2(0, 6), Vector2(24, 35), Color(1.5, 1.5, 1.6) if u < 0.06 else lit(q.p), int(q.sd) % 2 == 0)
 
 
 ## ==== 冬夜：荆棘拧成一整圈往里收，圈外压暗、飘黑雪 ====

@@ -38,11 +38,12 @@ const DARK := [Color8(10, 16, 46), Color8(24, 42, 112), Color8(120, 162, 250)]
 const LIGHT := Color(0.62, 0.78, 1.0)
 const RIVER_T := 3.4      # 数据招式的星河弹放几秒
 
-var roots: Array = []      # 从地里钻出来的触须 {p, t0, i, f, hold}
+var roots: Array = []      # 从地里钻出来的触须 {p, t0, i, f, hold}：只有「囚徒困境」用（docs/453 §3.3：每只最多一招尖刺）
+var rolls: Array = []      # 分享：贴着地卷出去的软触须 {q: 折线, L, t0, k: 粗细}
 var corals: Array = []     # 长出来的枝根 {p, t0, out, i, f, own 归她身边那圈管}
 var pits: Array = []       # 塌下去的洞 [点, 几时, 翻不翻]
 var gushes: Array = []     # 泉眼涌起来的水 [点, 几时]
-var blooms: Array = []     # 地上的花结 {p, t0, out, k 开到第几格}
+var blooms: Array = []     # 地上的花结 {p, t0, out, k 开到第几格, open 自己张开要几秒（没有就由别处推着开）}
 var flows: Array = []      # 往伞里流（或者从伞里流出去）的光 {a, b, e, t0, dur, n, back}
 var rims: Array = []       # 往外推 / 往里收的一整圈 {p, r0, r1, t0, dur, hw, cell}
 var known := {}            # 在场的 → e
@@ -73,7 +74,7 @@ func wave_pal(_q: Dictionary) -> Array:
 
 
 func busy() -> bool:
-	return not (roots.is_empty() and corals.is_empty() and pits.is_empty() and gushes.is_empty() and blooms.is_empty() and flows.is_empty() and rims.is_empty() and known.is_empty() and foams.is_empty()
+	return not (roots.is_empty() and rolls.is_empty() and corals.is_empty() and pits.is_empty() and gushes.is_empty() and blooms.is_empty() and flows.is_empty() and rims.is_empty() and known.is_empty() and foams.is_empty()
 		and sprays.is_empty() and swells.is_empty() and waves.is_empty() and chunks.is_empty() and stars.is_empty() and pool.is_empty() and not hit.busy())
 
 
@@ -153,6 +154,7 @@ func mid(w, es: Array, now: float) -> void:
 	for e in es:
 		_links(w, e, now)
 	w.tb_flush()
+	_rolls(now)
 	_swells(now)
 	_corals(now)
 	_roots(now)
@@ -249,6 +251,10 @@ func _blooms(now: float) -> void:
 		if not seen(q.p, 60.0):
 			continue
 		var u: float = now - float(q.t0)
+		if u < 0.0:
+			continue
+		if q.has("open"):   # 自己张开的（过幕）
+			q.k = ease_out(u / float(q.open))
 		var i: int = clampi(int(float(q.k) * 3.99), 0, 3)
 		var al: float = clampf(u / 0.12, 0.0, 1.0)
 		if now > float(q.out):
@@ -442,12 +448,12 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 				var h: int = h2(sd, i + 40)
 				_creep(w, p + Vector2.from_angle(a) * 34.0, a + float(t.half) * 0.84 * (2.0 * (float(i) + float(h % 60) / 100.0) / maxf(1.0, roundf(float(t.half) * 5.0)) - 1.0), float(t.r) * (0.66 + float(h / 60 % 26) / 100.0), k, sd + i * 7, 5.0)
 			w.tb_flush()
-			if k > 0.45:   # 尖一排接一排先冒头：待会儿就从这儿钻出来
-				for q in 3:
-					var u: float = clampf((k - 0.45 - 0.13 * float(q)) / 0.22, 0.0, 1.0)
-					if u > 0.0:
-						for c in _bed(t, q):
-							stand("root", c[1], c[0], FOOT.root, lit(c[0]), c[2], roundf(55.0 - 12.0 * ease_out(u) - (float(int(now * 28.0 + c[0].x) % 2) if k > 0.8 else 0.0)))
+			if k > 0.3:   # 触须先从她脚下探出一小截，蜷着，越近越抖
+				bat_open()
+				for c in _curls(t):
+					var j: float = sin(now * 34.0 + float(c.k) * 40.0) * 2.0 if k > 0.75 else 0.0
+					_lash("arm", 0, Transform2D(0.0, Vector2(0, j)) * (c.q as PackedVector2Array), float(c.L), 0.34 * ease_out((k - 0.3) / 0.5), 20.0 * float(c.k), Color.WHITE)
+				bat_draw(bat_shut())
 		"shock", "stars":
 			_charge(w, e, t, k, sd, now)
 		"jail", "land":
@@ -513,16 +519,44 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 				_churn(c, clampf(k * 1.3 - float(h / 60 % 40) / 100.0, 0.0, 1.0), now, h % 2 == 0)
 
 
-## 分享：第 q 排触须从哪几处钻出来 [点, 哪一根, 翻不翻]
-static func _bed(t: Dictionary, q: int) -> Array:
+## 分享：几条软触须贴着地从她脚下卷出去，扇面里一条挨一条，梢上打个弯。预警和出手取同一组，记在这条预警上
+func _curls(t: Dictionary) -> Array:
+	if t.has("cr_cu"):
+		return t.cr_cu
 	var out: Array = []
 	var hf: float = float(t.half)
-	var n: int = maxi(1, int(round(hf * [1.6, 3.0, 4.4][q])))
+	var r: float = float(t.r)
+	var n: int = maxi(3, int(roundf(hf * 6.0)))
 	for i in n:
-		var h: int = h2(int(t.cr_sd) + q, i)
-		var an: float = float(t.ang) + hf * 0.86 * (2.0 * (float(i) + 0.2 + float(h % 60) / 100.0) / float(n) - 1.0)
-		out.append([(t.pos as Vector2) + Vector2.from_angle(an) * (float(t.r) * [0.36, 0.63, 0.88][q] - float(h / 60 % 20)), h / 7 % 4, h % 2 == 0])
+		var h: int = h2(int(t.cr_sd), i + 200)
+		var a0: float = float(t.ang) + hf * 0.8 * (2.0 * (float(i) + 0.5) / float(n) - 1.0) + float(h % 20 - 10) / 160.0
+		var s: float = 1.0 if h / 20 % 2 == 0 else -1.0
+		var L: float = r * (0.9 if i % 2 == 0 else 0.72) - float(h / 40 % 20)
+		var q := PackedVector2Array()
+		var len := 0.0
+		for z in 15:
+			var x: float = float(z) / 14.0
+			var p: Vector2 = (t.pos as Vector2) + Vector2.from_angle(a0 + s * (0.1 * sin(x * 6.0) + 0.3 * x * x * x)) * (24.0 + (L - 24.0) * (x - 0.1 * x * x * x))
+			if z > 0:
+				len += q[z - 1].distance_to(p)
+			q.append(p)
+		out.append({"q": q, "L": len, "k": 1.25 if i % 2 == 0 else 0.95})
+	t["cr_cu"] = out
 	return out
+
+
+## 卷出去的触须：一下甩到头，梢上再往前送一截，然后顺着原路抽回她脚下
+func _rolls(now: float) -> void:
+	rolls = rolls.filter(func(q): return now - float(q.t0) < 0.78)
+	if rolls.is_empty():
+		return
+	bat_open()
+	for q in rolls:
+		var u: float = now - float(q.t0)
+		var x: float = 0.3 + 0.7 * ease_out(u / 0.08) if u < 0.36 else 1.0 - pow((u - 0.36) / 0.42, 1.7)
+		if x > 0.08:
+			_lash("arm", 0, q.q, float(q.L), x, 20.0 * float(q.k) * (1.0 + 0.16 * sin(clampf(u / 0.3, 0.0, 1.0) * PI)), Color(1.25, 1.25, 1.3) if u < 0.08 else Color.WHITE)
+	bat_draw(bat_shut())
 
 
 ## 囚笼的五根触须站在哪：贴着圈里侧，南边那根矮、靠前
@@ -724,22 +758,26 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 	var sd: int = int(t.cr_sd)
 	var r: float = float(t.get("r", 0.0))
 	match str(t.cr_own):
-		"share":   # 触须一排接一排往外钻，水跟着扑出去
+		"share":   # 触须贴着地一起卷出去，水跟着扑出去
 			var hf: float = float(t.half)
 			waves.append({"p": p, "a": a, "half": hf, "r0": 30.0, "r1": r, "t0": now, "dur": 0.3, "sd": sd})
-			for q in 3:
-				for c in _bed(t, q):
-					root(c[0], now + 0.045 * float(q), 0.3, c[1])
-					roots[-1].f = c[2]
+			for c in _curls(t):
+				rolls.append({"q": c.q, "L": c.L, "k": c.k, "t0": now})
+				var tip: Vector2 = (c.q as PackedVector2Array)[-1]
+				if float(c.k) > 1.0:   # 长的那几条拍到头，溅一下
+					spray(tip + Vector2(0, 6), now + 0.07)
+				foam((c.q as PackedVector2Array)[8], now + 0.08, 1.1)
 			clod(p + d * 50.0, 14, d, 300.0, 240.0, [ULT[0], ULT[1], ULT[3]])
 			hit.light(p + d * r * 0.5, r * 1.3, LIGHT, 0.35)
 			_strike(e, d, now, 2.0 if r < 250.0 else 3.0)
 		"shock":
 			rims.append({"p": p, "r0": 60.0, "r1": 1350.0, "t0": now, "dur": 0.8, "hw": 40.0, "cell": "crest"})
 			rims.append({"p": p, "r0": 40.0, "r1": 760.0, "t0": now + 0.12, "dur": 0.62, "hw": 28.0, "cell": "crest", "wet": false})
-			for i in 9:
+			rims.append({"p": p, "r0": 150.0, "r1": 34.0, "t0": now - 0.02, "dur": 0.16, "hw": 26.0, "cell": "margin", "wet": false})   # 伞盖往里一收，再整个张开
+			rims.append({"p": p, "r0": 34.0, "r1": 330.0, "t0": now + 0.12, "dur": 0.5, "hw": 34.0, "cell": "margin", "slow": true})
+			for i in 7:
 				var h: int = h2(sd, i)
-				root(gp(ft(e), 104.0 + float(h % 60), TAU * (float(i) + float(h / 60 % 60) / 100.0) / 9.0), now + 0.02 * float(h % 4), 0.5)
+				spray(gp(ft(e), 96.0 + float(h % 50), TAU * (float(i) + float(h / 60 % 60) / 100.0) / 7.0), now + 0.1 + 0.02 * float(h % 4))
 			stars.append([ft(e), now, sd, 260.0, 1.8])
 			clod(ft(e), 26, Vector2.ZERO, 420.0, 340.0, [ULT[0], ULT[1], ULT[3]])
 			hit.light(ft(e), 640.0, LIGHT, 0.7)
@@ -763,9 +801,11 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			shake(2.0 if not t.get("izu_last", false) else 3.0)
 		"land":
 			_splash(e, p, now, 1.0)
-			for i in 7:
+			gushes.append([p + Vector2(-58, -4), now + 0.05])   # 整个砸进水里：两边各顶起一根水柱，四周翻一圈
+			gushes.append([p + Vector2(62, 6), now + 0.09])
+			for i in 5:
 				var h: int = h2(sd, i)
-				root(gp(p, r * (0.6 + float(h % 22) / 100.0), TAU * (float(i) + float(h / 22 % 60) / 100.0) / 7.0), now + 0.03 + 0.015 * float(h % 4), 0.42)
+				spray(gp(p, r * (0.66 + float(h % 22) / 100.0), TAU * (float(i) + float(h / 22 % 60) / 100.0) / 5.0), now + 0.06 + 0.015 * float(h % 4))
 			_strike(e, Vector2.ZERO, now, 4.0)
 		"spring":
 			gushes.append([p + Vector2(0, 8), now])
@@ -1051,9 +1091,12 @@ func _watch(e: Dictionary, now: float) -> void:
 	if a != int(e.get("cr_act", a)):
 		e["cr_act"] = a
 		var f: Vector2 = ft(e)
-		for i in 7 + a * 2:   # 过幕：身边的枝根一齐往外顶
+		for i in 5 + a:   # 过幕：花结在四周的水面上一朵接一朵张开，光从里头流进她头顶那一朵
 			var h: int = h2(id + a, i)
-			root(gp(f, 92.0 + float(h % 56), TAU * (float(i) + float(h / 56 % 60) / 100.0) / float(7 + a * 2)), now + 0.02 * float(h % 5), 0.6)
+			var q: Vector2 = gp(f, 100.0 + float(h % 56), TAU * (float(i) + float(h / 56 % 60) / 100.0) / float(5 + a))
+			blooms.append({"p": q, "t0": now + 0.03 * float(h % 5), "out": now + 1.1 + 0.05 * float(h % 6), "k": 0.0, "open": 0.42})
+			spray(q + Vector2(0, 6), now + 0.03 * float(h % 5))
+			flow(q, e, now + 0.45, 8, 0.6)
 		stars.append([f, now, id + a, 210.0, 1.6])
 		_ripple(f, 260.0, now, id + a, 0.44)
 		clod(f, 20, Vector2.ZERO, 340.0, 300.0, [ULT[0], ULT[1], ULT[3]])

@@ -682,7 +682,7 @@ func _shades(e: Dictionary, km, dt: float) -> void:
 				continue
 			var kp: Vector2 = k2.pos
 			later(e, 0.3, func(): _arc(e, kp - (g.ppos - kp).normalized() * 60.0, (g.ppos - kp).angle(), 140.0, 20.0, 9.0, 190.0, 480.0, 2, 0.2, "铺场"))   # 12-03：3 枚扇弹 → 1 道短弧刃（不成串）
-			_mark(e, {"k": "spikes", "p": kp, "a": (g.ppos - kp).angle(), "t0": g.t, "dur": 0.3})   # 黑枪丛先从雾里刺出来，再送出那道黑潮
+			_mark(e, {"k": "well", "p": kp, "a": (g.ppos - kp).angle(), "t0": g.t, "dur": 0.3})   # 国度里的黑潮先鼓起来立住，扑下去就是那道弧刃
 			used.append(k2)
 			if used.size() >= 2:
 				break

@@ -297,48 +297,22 @@ def bead(i):
 
 # ---------------------------------------------------------------- 水、星
 def gush(f):
-    """泉眼涌起来的水柱：拱起 → 冲到顶、顶上翻开 → 断成几股往外洒 → 落回去"""
+    """泉眼涌起来的水柱：鼓成一座圆包 → 冲到顶、顶上堆着一团团白沫 → 断成一坨坨往下掉 → 落回去。和水花同一个画法（KN.plume），没有往外岔的尖舌"""
     w, h = CELLS["gush"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
     cx, by = w / 2, h - 6.0
     rng = np.random.default_rng(980)
-    H = [44, 80, 74, 0][f]
     if f < 3:
-        t = (by - Y) / H                                                                       # 0 根 → 1 顶
-        tc = np.clip(t, 0, 1)
-        half = [12.0, 12.5, 9.0][f] * (0.72 + 0.75 * np.exp(-tc * 7.0) + 0.5 * np.clip(tc - 0.72, 0, 1) / 0.28) + 1.2 * np.sin(Y * 0.33 + f * 2) + 0.7 * np.sin(Y * 0.9 + 1)
-        x = X - cx - 1.4 * np.sin(Y * 0.12 + f)
-        z = x / np.maximum(half, 0.5)
-        on = (t > 0) & (t < 1) & (np.abs(z) < 1)
-        if f == 2:                                                                             # 断开：一截一截，每截两头尖
-            on &= np.abs(z) < 0.35 + 0.9 * np.abs(np.sin(Y * 0.17 + z * 1.4))
-        v = z + 0.16 * np.sin(Y * 0.21 + X * 0.5)
-        tone = np.where(v < -0.62, 3, np.where(v < -0.28, 2, np.where(v < 0.02, 3, np.where(v < 0.3, 4, np.where(v < 0.48, 3, np.where(v < 0.78, 5, 6))))))
-        tone = np.where((np.abs(v + 0.42) < 0.1) & (np.sin(Y * 0.3) > -0.5), 1, tone)
-        m[on] = tone[on]
-        top = by - H
-        for q in range([2, 3, 4][f]):                                                          # 半腰往两边甩出去的几股
-            sg = 1 if q % 2 else -1
-            y1 = by - H * rng.uniform(0.04, 0.34)
-            L = rng.uniform(11, 19) * [0.7, 1.0, 1.1][f]
-            c, tt, sd = curve(X, Y, [(cx + sg * 5, y1), (cx + sg * (8 + L * .5), y1 - L * 1.05), (cx + sg * (7 + L), y1 - L * .35)], rng.uniform(3.2, 4.8), 0.5)
-            zz = sd / np.maximum(3.4 * (1 - tt), 0.5)
-            m[c] = np.where(tt > 0.78, 1, np.where(zz * sg < -0.1, 2, np.where(zz * sg < 0.5, 3, 4)))[c]
-        for q in range([4, 9, 11][f]):                                                         # 顶上翻开的水舌
-            a = -math.pi * (0.12 + 0.76 * (q + rng.uniform(0.1, 0.9)) / [4, 9, 11][f])
-            L = rng.uniform(9, 21) * [0.55, 1.0, 1.15][f]
-            ex, ey = cx + math.cos(a) * L * 1.15, top + 6 + math.sin(a) * L * 0.5 + [0, 3, 9][f] * abs(math.cos(a))
-            c, tt, sd = curve(X, Y, [(cx + math.cos(a) * 4, top + 9), (cx + math.cos(a) * L * .6, top + 1 + math.sin(a) * L * .7), (ex, ey)], rng.uniform(2.4, 4.2) * [1, 1, 0.7][f], 0.5)
-            zz = sd / np.maximum(3.0 * (1 - tt), 0.5)
-            m[c] = np.where(tt > 0.72, 1, np.where(zz < -0.1, 2, np.where(zz < 0.5, 3, 4)))[c]
-            for d in range(2):
-                r = rng.uniform(0.8, 1.7)
-                m[np.hypot(X - ex - math.cos(a) * (3 + 3 * d), Y - ey - 1.5 * d - [0, 0, 3][f]) < r] = 1 + d
-    for q in range([4, 9, 16, 16][f]):
-        x, y = cx + rng.uniform(-24, 24) * [0.6, 0.9, 1, 1][f], by - rng.uniform(4, [40, 78, 74, 34][f])
-        r = rng.uniform(0.7, 1.7)
-        m[((X - x) / r) ** 2 + ((Y - y) / (r * 1.4)) ** 2 < 1] = 1 + q % 3
+        KN.plume(X, Y, m, cx, by, [
+            [(0, 40, 12.5, 3.4), (11, 22, 8.0, 2.7), (-13, 16, 7.5, 2.7)],
+            [(0, 78, 11.0, 7.0), (12, 25, 7.0, 2.7), (-13, 18, 6.5, 2.7)],
+            [(0, 60, 10.5, 5.0), (13, 18, 7.0, 2.7), (-14, 13, 6.5, 2.7)]][f], 985, 0.95 if f == 2 else 0.0, 1.5 if f else 1.15)
+    n = [5, 14, 20, 16][f]
+    for q in range(n):                                                                         # 甩出去的水珠：圆的，大小差两三倍
+        a = -math.pi * (0.06 + 0.88 * (q + rng.uniform(0.15, 0.85)) / n)
+        R = rng.uniform(0.6, 1.0)
+        KN.lump(X, Y, m, cx + math.cos(a) * R * [20, 24, 25, 25][f], by - 6 + math.sin(a) * R * [42, 78, 70, 34][f], rng.uniform(1.0, 2.9) * (1.35 - 0.6 * R), 1, 1.12)
     b = np.zeros(m.shape, int)
     KN.foam_base(b, X, Y, cx, by, [14, 19, 22, 24][f], 985 + f, [1.0, 1.2, 1.0, 0.7][f])
     m[b > 0] = np.where(b[b > 0] == 1, 1, 3)

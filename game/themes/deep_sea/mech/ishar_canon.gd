@@ -19,7 +19,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"vein": [480, 80, 80, 7, 2],
 	"spray": [0, 94, 58, 54, 4],
 	"spray_r": [232, 94, 58, 54, 4],
-	"spine": [464, 94, 34, 54, 5],
+	"back": [464, 94, 56, 48, 3],
 	"foam": [0, 148, 34, 18, 5],
 	"foam_r": [170, 148, 34, 18, 5],
 	"scale": [340, 148, 12, 11, 6],
@@ -29,12 +29,12 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"bloom": [0, 178, 60, 50, 4],
 	"plate": [240, 188, 26, 34, 3],
 }
-const FOOT := {"spine": Vector2(17, 49), "thorn": Vector2(11, 35), "plate": Vector2(13, 30), "bloom": Vector2(30, 37)}
-const TALL := {"spine": [42.0, 33.0, 36.0, 25.0, 18.0], "thorn": [33.0, 28.0, 25.0, 16.0], "plate": [30.0, 30.0, 30.0]}   # 每一格画了多高（纹素）
+const FOOT := {"back": Vector2(28, 42), "thorn": Vector2(11, 35), "plate": Vector2(13, 30), "bloom": Vector2(30, 37)}
+const TALL := {"back": [18.0, 37.0, 22.0], "thorn": [33.0, 28.0, 25.0, 16.0], "plate": [30.0, 30.0, 30.0]}   # 每一格画了多高（纹素）
 
 const TEAL := [Color8(240, 255, 250), Color8(178, 240, 226), Color8(98, 206, 196), Color8(44, 156, 156), Color8(20, 106, 116), Color8(10, 68, 82), Color8(5, 38, 50)]
 const CRIM := [Color8(255, 230, 222), Color8(248, 168, 158), Color8(222, 90, 90), Color8(178, 42, 56), Color8(126, 20, 40), Color8(80, 10, 30), Color8(44, 5, 20)]
-const HORN := [Color8(255, 250, 222), Color8(250, 224, 140), Color8(222, 172, 66), Color8(108, 66, 26)]     # 崩起来的金棘碎
+const HORN := [Color8(255, 250, 222), Color8(250, 224, 140), Color8(222, 172, 66), Color8(108, 66, 26)]     # 金屑：好的那颗泪碎开
 const SCALES := [Color8(255, 255, 250), Color8(226, 236, 232), Color8(116, 140, 150), Color8(222, 172, 66)]
 const DARK := [Color8(4, 24, 32), Color8(10, 68, 82), Color8(98, 206, 196)]                                  # 裂缝：芯、边、刚裂开时的边
 const GLARE := Color(0.45, 1.05, 1.0)     # 打中时照在地上的光
@@ -42,7 +42,9 @@ const VOICE := Color(0.72, 1.12, 1.06)    # 声：嘴里那道青光
 const RISE := 0.07        # 棘顶出来几秒
 const SINK := 0.26        # 缩回去几秒
 
-var stands: Array = []     # 立着的棘 {c, i, p, f, t0, stay, sd}
+var stands: Array = []     # 海嗣从地里刺出来的骨刺 {c, i, p, f, t0, stay, sd}
+var backs: Array = []      # 她的身子砸回水里 {p, t0, f}
+var rips: Array = []       # 爪子撕开的水 {p, a, hf, R, s: 往哪边扫, t0, sd}
 var blooms: Array = []     # 泪落地绽开 [点, 几时, 翻不翻]
 var beams: Array = []      # 声 {p, a, L, wid, t0, dur, sd}：打出来的一道，亮一下再收细
 var pools: Array = []      # 潮涌以后留着的水 {p, r, t0, until, sd, w: 那条预警}
@@ -79,7 +81,7 @@ func wave_pal(q: Dictionary) -> Array:
 
 
 func busy() -> bool:
-	return not (stands.is_empty() and sprays.is_empty() and swells.is_empty() and foams.is_empty() and blooms.is_empty() and beams.is_empty() and pools.is_empty() and waves.is_empty()
+	return not (stands.is_empty() and backs.is_empty() and rips.is_empty() and sprays.is_empty() and swells.is_empty() and foams.is_empty() and blooms.is_empty() and beams.is_empty() and pools.is_empty() and waves.is_empty()
 		and chunks.is_empty() and stars.is_empty() and known.is_empty() and veins.is_empty() and ghosts.is_empty() and wash.is_empty() and tide.is_empty() and not hit.busy())
 
 
@@ -165,8 +167,10 @@ func mid(w, es: Array, now: float) -> void:
 		_plates(w, e, now, false)
 	w.tb_flush()
 	_swells(now)
+	_backs(now)
 	_stands(now)
 	_sprays(now)
+	_rips(w, now)
 	clods_draw(w, now)
 	_chunks(w, now)
 
@@ -190,8 +194,8 @@ func front(w, es: Array, now: float) -> void:
 
 
 ## ==== 小件 ====
-## 一丛棘从 p 顶出来：t0 可以是以后；stay 秒以后缩回去
-func horn(p: Vector2, i: int, t0: float, stay: float, cell := "spine", fl := false) -> void:
+## 海嗣的骨刺从 p 顶出来：t0 可以是以后；stay 秒以后缩回去。她这一场只有「海嗣齐刺」用尖刺（docs/453 §3.3）
+func horn(p: Vector2, i: int, t0: float, stay: float, cell := "thorn", fl := false) -> void:
 	if not seen(p, 160.0):
 		return
 	if stands.size() > 150:
@@ -222,22 +226,66 @@ func _stands(now: float) -> void:
 		stand(q.c, q.i, p, FOOT[q.c], lit(p), q.f, roundf(tall * (1.0 - up)))
 
 
+## 三重齐击：她的身子从水里拱起来（预警里就在往上拱），到点整个砸回去：一帧压扁，两头的水炸开，再沉下去
+func _backs(now: float) -> void:
+	backs = backs.filter(func(q): return now - float(q.t0) < 0.62)
+	for q in backs:
+		var u: float = now - float(q.t0)
+		if not seen(q.p, 140.0):
+			continue
+		var p: Vector2 = q.p
+		var dn: float = clampf((u - 0.36) / 0.26, 0.0, 1.0)
+		if u > 0.05 and u < 0.17:   # 砸到底弹一下
+			p.y -= PX * roundf(2.0 * sin((u - 0.05) / 0.12 * PI))
+		if dn > 0.0 and not q.has("dn"):
+			q["dn"] = true
+			for s in [-34.0, 2.0, 36.0]:
+				foam(p + Vector2(s, 2.0), now, 1.1)
+		stand("back", 1 if u < 0.04 else 2, p, FOOT.back, Color(1.18, 1.18, 1.18) if u < 0.08 else lit(p), q.f, 14.0 if u < 0.04 else roundf(TALL.back[2] * dn * dn))
+
+
+func _back_up(p: Vector2, k: float, rem: float, now: float, fl: bool) -> void:
+	if k < 0.14 or not seen(p, 140.0):
+		return
+	var q: Vector2 = p + Vector2(PX * float(int(now * 40.0) % 2) if rem < 0.2 else 0.0, 0.0)
+	if k < 0.42:   # 先冒出一道脊
+		stand("back", 0, q, FOOT.back, lit(p), fl, roundf(TALL.back[0] * (1.0 - ease_out((k - 0.14) / 0.26))))
+	else:   # 再整个拱起来，停在最高的地方
+		stand("back", 1, q, FOOT.back, lit(p), fl, roundf(20.0 * (1.0 - ease_out((k - 0.42) / 0.4))))
+
+
+## 撕咬：三道爪痕从一头划到另一头，水被撕开，露出底下的黑；过一会儿从划起的那头合上
+func _rips(w, now: float) -> void:
+	rips = rips.filter(func(q): return now - float(q.t0) < 0.95)
+	for q in rips:
+		var u: float = now - float(q.t0)
+		for z in 3:
+			var h: int = h2(int(q.sd), z + 90)
+			var x: float = clampf((u - 0.018 * float(z)) / 0.09, 0.0, 1.0)
+			if x <= 0.0:
+				continue
+			var hf: float = float(q.hf) * (0.94 - 0.05 * float(h % 3))
+			var r: float = float(q.R) * ([0.46, 0.7, 0.92][z] + 0.01 * float(h % 4))
+			var n: int = maxi(8, int(hf * 2.0 * r / 20.0))
+			var pts := PackedVector2Array()
+			for i in n + 1:
+				var f: float = float(i) / float(n)
+				pts.append((q.p as Vector2) + Vector2.from_angle(float(q.a) + float(q.s) * hf * (2.0 * f - 1.0)) * (r - 9.0 * sin(f * PI) + 5.0 * sin(f * 9.0 + float(z))))
+			var shut: float = pow(clampf((u - 0.4 - 0.05 * float(z)) / 0.45, 0.0, 1.0), 1.6)
+			var hw: float = [14.0, 19.0, 16.0][z] * (1.0 - 0.6 * shut)
+			var lays: Array = [[1.0, sea[1]], [0.8, sea[3]], [0.62, sea[5]], [0.42, DARK[0]]]
+			if u < 0.13:   # 划过去那一下整道是亮的
+				lays = [[1.0, sea[2]], [0.7, sea[0]]]
+			rag(w, pts, shut * 0.96, x, hw, int(q.sd) + z, lays)
+	w.tb_flush()
+
+
 func _blooms(now: float) -> void:
 	blooms = blooms.filter(func(q): return now - float(q[1]) < 0.36)
 	for q in blooms:
 		var u: float = now - float(q[1])
 		if u >= 0.0:
 			spr("bloom", mini(3, int(u / 0.05) if u < 0.1 else 1 + int((u - 0.05) / 0.1)), q[0], FOOT.bloom, glow, q[2])
-
-
-## 一圈里头棘长在哪：大的在中间，小的在边上，离得有远有近
-func _spots(p: Vector2, r: float, sd: int, n: int) -> Array:
-	var o: Array = []
-	for i in n:
-		var h: int = h2(sd, i)
-		var k: float = sqrt((float(i) + 0.3 + float(h % 40) / 100.0) / float(n))
-		o.append([snap(gp(p, r * 0.84 * k, float(i) * 2.4 + float(h / 40 % 60) / 100.0)) + Vector2(0, 8), [0, 1, 2][h % 3] if k < 0.62 else [2, 3, 3, 4][h / 9 % 4], h / 7 % 2 == 0])
-	return o
 
 
 ## 声的一段弧：外沿亮、往里散，贴图一格 320 像素，长了就接
@@ -522,13 +570,10 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 	var a: float = float(t.get("ang", 0.0))
 	var rem: float = float(t.dur) - float(t.t)
 	match str(t.cr_own):
-		"spines":   # 棘尖先从地里拱出来一点，抖着，再一起顶出来
+		"spines":   # 她的长身子从这一处水里拱起来，停在头顶上，等着砸下来
 			_ring_w(w, p, float(t.r), k, sd)
 			w.tb_flush()
-			if k > 0.15:
-				var j: float = PX if rem < 0.22 and int(now * 40.0) % 2 == 0 else 0.0
-				for q in _spots(p, float(t.r), sd, 9):
-					stand("spine", q[1], q[0] + Vector2(j, 0), FOOT.spine, lit(q[0]), q[2], TALL.spine[q[1]] - roundf((6.0 + float(int(q[0].x) % 6)) * clampf((k - 0.15) / 0.6, 0.0, 1.0)))
+			_back_up(p + Vector2(0, 14), k, rem, now, sd % 2 == 0)
 		"tide":   # 水先在中间涌起来
 			_ring_w(w, p, float(t.r), k, sd)
 			for i in 3:
@@ -664,14 +709,17 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 	var d := Vector2.from_angle(a)
 	var sd: int = int(t.cr_sd)
 	match str(t.cr_own):
-		"spines":
-			for q in _spots(p, float(t.r), sd, 9):
-				horn(q[0], q[1], now + 0.01 * float(int(q[0].x) % 4), 0.55 + 0.02 * float(int(q[0].y) % 9), "spine", q[2])
-			stars.append([p, now, sd, float(t.r) * 0.95, 1.3])
-			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 14.0, "r1": float(t.r) * 1.15, "t0": now, "dur": 0.22, "sd": sd, "red": act == 2, "boom": true})   # 只有棘顶出来那一下炸开一团尖
-			spray(p + Vector2(0, 8), now)
+		"spines":   # 整个身子砸回水里：两头各炸起一股水，一圈浪推到圈边
+			backs.append({"p": p + Vector2(0, 14), "t0": now, "f": sd % 2 == 0})
+			for q in [[-46.0, 8.0, 0.0], [48.0, 12.0, 0.03]]:
+				spray(p + Vector2(q[0], q[1]), now + float(q[2]))
+			for i in 2:
+				foam(gp(p, float(t.r) * 0.7, TAU * (float(i) + float(h2(sd, i) % 60) / 100.0) / 2.0), now + 0.05 + 0.02 * float(i), 1.1)
+			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 14.0, "r1": float(t.r) * 1.15, "t0": now, "dur": 0.22, "sd": sd, "red": act == 2, "boom": true})   # 砸下来那一下炸开一团
 			hit.light(p, float(t.r) * 2.4, GLARE, 0.35)
-			clod(p, 12, Vector2.ZERO, 250.0, 280.0, HORN)
+			hit.splat(p, float(t.r) * 0.8, now, sd, [sea[5], sea[3], sea[1]], 1.1, 18)
+			clod(p, 10, Vector2.ZERO, 250.0, 280.0, SCALES)
+			_throw(p + Vector2(0, -14), 4, Vector2.ZERO, 190.0, 260.0, "scale")
 			_strike(e, Vector2.ZERO, now, 2.5)
 		"tide":
 			pools.append({"p": p, "r": float(t.r), "t0": now, "until": now + Bal.v("boss/ishar_zone_linger", 6.0), "sd": sd, "w": t, "e": e, "red": red})
@@ -722,27 +770,20 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			shake(1.6)
 
 
-## 一口下去：几排金棘跟着爪子扫过来，一排比一排远，从一头划到另一头
+## 一口下去：只留三道爪痕和被撕开的水
 func _claw(e: Dictionary, t: Dictionary, now: float, sd: int) -> void:
 	var p: Vector2 = t.pos
 	var a: float = t.ang
 	var hf: float = t.half
 	var R: float = t.r
-	var rows: int = clampi(int(R / 92.0), 2, 5)
 	var s: float = 1.0 if sd % 2 == 0 else -1.0
-	for q in rows:
-		var r: float = R * (float(q) + 0.75) / (float(rows) + 0.1)
-		var n: int = maxi(2, int(2.0 * hf * r / 44.0))
-		for i in n:
-			var h: int = h2(sd + q, i)
-			var f: float = (float(i) + 0.3 + float(h % 40) / 100.0) / float(n)
-			var c: Vector2 = p + Vector2.from_angle(a + s * hf * (2.0 * f - 1.0) * 0.94) * (r - float(h / 40 % 16))
-			horn(c + Vector2(0, 8), [0, 1, 2, 3, 2][h / 9 % 5] if q == rows - 1 or h % 3 else 4, now + 0.09 * f, 0.36 + 0.05 * float(q), "spine", s < 0.0)
+	rips.append({"p": p, "a": a, "hf": hf, "R": R, "s": s, "t0": now, "sd": sd})
+	for i in 2:   # 爪子收势的那一头，水被带得甩出去；三道爪痕本身不拿水花盖住
+		spray(p + Vector2.from_angle(a + s * hf * (0.98 + 0.1 * float(i))) * R * (0.62 + 0.3 * float(i)) + Vector2(0, 8), now + 0.08 + 0.03 * float(i))
 	waves.append({"p": p, "a": a, "half": hf, "r0": R * 0.25, "r1": R, "t0": now, "dur": 0.2, "sd": sd, "red": act == 2})
 	var tip: Vector2 = p + Vector2.from_angle(a) * R * 0.8
-	spray(tip + Vector2(0, 8), now + 0.05)
 	hit.light(p + Vector2.from_angle(a) * R * 0.5, R * 1.3, GLARE, 0.35)
-	clod(tip, 14, Vector2.from_angle(a), 270.0, 250.0, HORN)
+	clod(tip, 14, Vector2.from_angle(a), 270.0, 250.0, [sea[0], sea[1], sea[3]])
 	_strike(e, Vector2.from_angle(a), now, 3.0)
 
 
@@ -818,11 +859,13 @@ func _watch(e: Dictionary, now: float) -> void:
 			spray(gp(ft(e), 118.0 + float(h2(id, i + 30) % 30), TAU * (float(i) + float(h2(id, i + 20) % 60) / 100.0) / 6.0), now + 0.02 * float(i % 3))
 		clod(ft(e), 22, Vector2.ZERO, 330.0, 320.0, [sea[0], sea[1], sea[3]])
 		shake(4.0)
-	if int(e.get("gates_passed", 0)) != int(e.get("cr_gate", e.get("gates_passed", 0))):   # 过幕：鳞掉一层，背上的棘跟着往外张
-		for i in 12:
-			var a: float = TAU * (float(i) + float(h2(id, i) % 50) / 100.0) / 12.0
-			horn(gp(ft(e), 104.0 + float(h2(id, i + 40) % 34), a), i % 4, now + 0.012 * float(i % 5), 0.6)
-		_throw(ft(e) + Vector2(0, -51), 14, Vector2.ZERO, 260.0, 340.0, "scale")
+	if int(e.get("gates_passed", 0)) != int(e.get("cr_gate", e.get("gates_passed", 0))):   # 过幕：鳞掉一层，四周的水先鼓起来，再一起翻开
+		for i in 7:
+			var h: int = h2(id, i)
+			var q: Vector2 = gp(ft(e), 104.0 + float(h / 50 % 34), TAU * (float(i) + float(h % 50) / 100.0) / 7.0)
+			swell(q, now, 0.26 + 0.02 * float(i % 4))
+			spray(q, now + 0.24 + 0.02 * float(i % 4))
+		_throw(ft(e) + Vector2(0, -51), 20, Vector2.ZERO, 280.0, 360.0, "scale")
 		waves.append({"p": ft(e), "a": 0.0, "half": PI, "r0": 20.0, "r1": 200.0, "t0": now, "dur": 0.28, "sd": id + 7, "red": act == 2})
 		shake(3.0)
 	e["cr_gate"] = int(e.get("gates_passed", 0))
@@ -849,7 +892,7 @@ func _left(e: Dictionary, now: float) -> float:
 	return left
 
 
-## 冲到了：砸进水里，四周顶出一圈金棘
+## 冲到了：砸进水里，浪往四周推开，身上震掉一层鳞
 func _land(e: Dictionary, r: Dictionary, now: float) -> void:
 	var f: Vector2 = ft(e)
 	var id: int = int(e.id) + int(now * 10.0)
@@ -861,9 +904,10 @@ func _land(e: Dictionary, r: Dictionary, now: float) -> void:
 	clod(f, 14, _going(e), 260.0, 260.0, [sea[0], sea[1], sea[3]])
 	if r.get("hurt", false):
 		stars.append([f, now, id, 90.0, 1.2])
-		for i in 8:
+		for i in 5:
 			var h: int = h2(id, i)
-			horn(gp(f, 84.0 + float(h % 34), TAU * (float(i) + float(h / 34 % 50) / 100.0) / 8.0), [2, 3, 4, 3][h / 7 % 4], now + 0.01 * float(i % 4), 0.4, "spine", h % 2 == 0)
+			spray(gp(f, 84.0 + float(h % 34), TAU * (float(i) + float(h / 34 % 50) / 100.0) / 5.0), now + 0.05 + 0.015 * float(i % 4))
+		_throw(f + Vector2(0, -36), 9, Vector2.ZERO, 240.0, 300.0, "scale")
 	_strike(e, _going(e), now, 3.0 if r.get("hurt", false) else 2.0)
 
 

@@ -49,7 +49,7 @@ const LIGHTS := {"bishop": Color(0.2, 0.5, 0.44), "archon": Color(0.6, 0.38, 0.8
 const RUN := 0.3          # 换位时化成水从这头流到那头要多久
 
 var gushes: Array = []     # 涌起来的水柱 {p, t0, f}
-var corals: Array = []     # 长出来的珊瑚 {p, t0, i, f, hold}
+var corals: Array = []     # 长出来的珊瑚 {p, t0, i, f, hold}：只有潮汐柱脚下长（docs/453 §3.3：每只最多一招带尖的）
 var arcs: Array = []       # 爪子扫过的弯痕 {p, a, half, r, s, t0, cell, sq}
 var jabs: Array = []       # 前肢弹出去的那一下 {a, b, t0, cell}
 var scars: Array = []      # 爪子划过留在地上的蚀痕 {a, b, t0, cell, w}
@@ -525,12 +525,12 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 					var pb: Vector2 = pa + d * float(t.len)
 					_run(pa, pb, u, now, sd)
 					_run(pb, pa, u, now, sd + 1)
-		"line":   # 贴着地冲过来的一股水；凭空那条从地里长出来的珊瑚起头
+		"line":   # 贴着地冲过来的一股水；凭空那条，起头的地方水先鼓起来
 			_lane(w, p, a, float(t.len), float(t.wid), k, sd, _fill(k), true, HARM, COLD)
 			w.tb_flush()
 			held(w, sd, int(now * 30.0), _band.bind(p, p + d * float(t.len) * ease_out(k * 1.1), 0 if k < 0.5 else 1, float(t.wid) * (0.4 + 0.4 * k), now, 260.0, Color(1, 1, 1, 0.9), sd, 0.5))
 			if not t.has("source"):
-				_coral_at(p, sd % 4, ease_out(k * 1.6), sd % 2 == 0, k < 0.1)
+				_churn(p, k, now, sd % 2 == 0)
 		"fan":
 			_fan(w, t, k, sd)
 		"leap":   # 影子越来越大
@@ -644,7 +644,8 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 		"link", "line":
 			_flood(p, p + d * float(t.len), float(t.wid), now, sd, str(t.cr_own) == "link")
 			if str(t.cr_own) == "line" and not t.has("source"):
-				corals.append({"p": p, "t0": now - 0.13, "i": sd % 4, "f": sd % 2 == 0, "hold": 0.5, "up": true})
+				gush(p, now)
+				foam(p + Vector2(0, 6), now, 1.2)
 			if t.get("swap", false):
 				for o in [e, t.get("b_owner")]:   # 在对面立起来
 					if o is Dictionary:
@@ -652,8 +653,10 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 						_rip(f, 120.0, now, int(o.id) + sd, 0.32)
 						for i in 4:
 							spray(gp(f, 40.0, 0.8 + TAU * float(i) / 4.0 + float(h2(sd, i) % 60) / 100.0), now + 0.03 * float(i % 3))
-						coral(f + Vector2(-46, -6), now + 0.05, 0.5)
-						coral(f + Vector2(44, 4), now + 0.09, 0.42)
+						for i in 5:
+							bub(f + Vector2(float(i) * 22.0 - 44.0, 6.0 * float(i % 2) - 3.0), now + 0.06 + 0.02 * float(i % 3), -1, 52.0)
+						foam(f + Vector2(-34, 4), now + 0.06, 1.3)
+						foam(f + Vector2(38, 0), now + 0.1, 1.3)
 						hit.light(f, 240.0, LTIDE, 0.4)
 						_strike(o, Vector2.ZERO, now, 0.0)
 				shake(3.2)
@@ -1046,8 +1049,9 @@ func _watch(e: Dictionary, now: float) -> void:
 				var tf: Vector2 = ft(e)
 				_rip(tf, 86.0, now, id, 0.36)
 				hit.light(tf + Vector2(0, -24), 200.0, LTIDE, 0.45)
-				coral(tf + Vector2(-36, -4), now, 0.5)
-				coral(tf + Vector2(34, 6), now + 0.05, 0.4)
+				for i in 6:
+					bub(tf + Vector2(float(i) * 14.0 - 35.0, 5.0 * float(i % 2)), now + 0.03 * float(i % 4), -1, 58.0)
+				foam(tf, now, 1.4)
 			"call":   # 召潮：几处水面先翻起来，半秒后从里头爬出来
 				for s in q.at:
 					swell(s, now, float(q.dur))
@@ -1076,7 +1080,10 @@ func _watch(e: Dictionary, now: float) -> void:
 		e["cr_act"] = a
 		for i in 7:
 			var h: int = h2(id + a, i)
-			coral(gp(f, 66.0 + float(h % 46), TAU * (float(i) + float(h / 66 % 60) / 100.0) / 7.0), now + 0.03 * float(h % 6), 0.8)
+			var q: Vector2 = gp(f, 72.0 + float(h % 50), TAU * (float(i) + float(h / 66 % 60) / 100.0) / 7.0)
+			swell(q, now, 0.24 + 0.03 * float(h % 4))
+			spray(q, now + 0.22 + 0.03 * float(h % 4))
+			bub(q, now + 0.3, -1, 60.0)
 		gush(f + Vector2(-70, -14), now)
 		gush(f + Vector2(74, -6), now + 0.06)
 		_rip(f, 230.0, now, id + a, 0.42)
@@ -1111,8 +1118,8 @@ func _watch(e: Dictionary, now: float) -> void:
 				spray(gp(f, 44.0, TAU * (float(i) + float(h2(id, i) % 50) / 100.0) / 5.0), now + 0.14 + 0.03 * float(i % 3))
 			clod(f, 10, Vector2.ZERO, 200.0, 260.0, [TIDE[0], TIDE[1], TIDE[2]])
 			if ty == "bishop":
-				coral(f + Vector2(-48, -6), now + 0.2, 0.7)
-				coral(f + Vector2(46, 6), now + 0.26, 0.6)
+				gush(f + Vector2(-52, -8), now + 0.2)
+				gush(f + Vector2(50, -2), now + 0.26)
 	var ks: Array = kicks.get(id, [{}, -9.0])
 	kick = ks[0]
 	body_feel(e, now, _left(e), now - float(ks[1]))

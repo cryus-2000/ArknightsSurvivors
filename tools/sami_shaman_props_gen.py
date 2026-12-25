@@ -8,7 +8,7 @@
   木桩 stake   歪斜的部族枯木桩：枯枝、兽角、骨环、灰布条，四种；倒下的 fallen 两种
   图腾 totem   指路的木图腾桩，桩顶是和它的脸一样的方黑洞：闭着、半睁、睁开
   枯枝 bough   贴着地长出去的结霜枯枝叉；snag 从雪里顶出来的一丛；twig 小的。前一半霜白，后一半枝头带紫腐气
-  冰 ice / chip  寒链抓住的地方冻出来的冰簇；碎冰
+  霜花 rime     寒链抓住的地方贴着地绽开的；vapor 地缝里冒上来的寒气；chip 碎冰
   族树 ftree   完好、腐化、净过（裹一层白霜）
   黑壳 shell   净树时从树身剥下来的
   雪浪 roll    寒灾前沿翻卷的雪，四格；黑雪 flake
@@ -23,6 +23,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import knight_props_gen as KN  # noqa: E402
 from sami_twin_props_gen import SS, curve as curve_all, grid, vote as vote_all  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,7 +52,8 @@ CELLS = {
     "fallen": [210, 118, 54, 24, 2],
     "snag": [318, 118, 42, 46, 4],
     "twig": [210, 142, 18, 24, 6],
-    "ice": [210, 166, 36, 38, 3],
+    "rime": [210, 166, 50, 34, 4],
+    "vapor": [410, 166, 20, 36, 5],
 }
 SIZE = (512, 204)
 
@@ -325,18 +327,60 @@ def spike(X, Y, m, x, y, a, L, r):
     m[on & (np.abs(q - 0.1) < 0.12)] = 9
 
 
-def ice(i):
-    w, h = CELLS["ice"][2:4]
+def rime(i):
+    """贴着地绽开的霜花：六瓣宽叶、瓣头是圆的，瓣和瓣之间露着靛色的缝，和地面一样压扁。骨朵 → 半开 → 全开 → 碎成几瓣。不许画成冰锥（12-26 用户：尖刺用得太多）"""
+    w, h = CELLS["rime"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
-    cx, by = w / 2, h - 5.0
-    for x, a, L, r in [[(-5, -0.5, 19, 3.4), (7, 0.6, 18, 3.2), (1, 0.06, 32, 5.0), (-10, -1.0, 11, 2.4), (11, 1.05, 10, 2.3)],
-                       [(4, 0.3, 28, 4.6), (-4, -0.24, 24, 4.4), (-9, -0.85, 13, 2.7), (10, 0.95, 12, 2.6)],
-                       [(-3, -0.28, 29, 4.7), (5, 0.32, 21, 4.0), (10, 0.9, 12, 2.6), (-10, -1.05, 10, 2.3)]][i]:
-        spike(X, Y, m, cx + x, by, a, L, r)
-    limb(X, Y, m, [(cx - 10, by + 1), (cx - 4, by - 7), (cx + 3, by - 5), (cx + 9, by + 1)], 1.5, 1.0, 2)   # 冰里箍着的绳
-    snow_foot(X, Y, m, cx, by + 1, 13, 3.0)
+    cx, by = w / 2, h / 2 + 0.5
+    k = [0.4, 0.72, 1.0, 1.0][i]
+    for n, L, wd, a0 in ((6, 23.5, 6.6, 0.26), (6, 14.0, 4.6, 0.26 + math.pi / 6)):
+        for a in sorted((a0 + math.tau * q / n for q in range(n)), key=math.sin):
+            l = L * k * (0.93 + 0.07 * math.sin(a * 5 + 1))
+            off = 3.4 if i == 3 and L > 20 else 0.0                                          # 碎了：外圈一瓣瓣崩开
+            dx, dy = X - cx - math.cos(a) * off, (Y - by) / 0.62 - math.sin(a) * off
+            u, v = (dx * math.cos(a) + dy * math.sin(a)) / l, -dx * math.sin(a) + dy * math.cos(a)
+            hw = wd * (0.6 + 0.4 * k) * np.sqrt(np.clip(1 - ((u - 0.66) / np.where(u > 0.66, 0.34, 0.72)) ** 2, 0, 1)) * (0.8 + 0.2 * np.cos(np.clip(u - 0.66, -1, 1) * 9))
+            out = (u > 0.0) & (u < 1.04) & (np.abs(v) < hw + 1.15)
+            m[out] = 12
+            on = (u > 0.05) & (u < 1) & (np.abs(v) < hw)
+            if i == 3:
+                on &= np.abs(np.sin(u * 5.4 + a * 3)) > 0.2
+            z = v / np.maximum(hw, 0.3)
+            m[on] = np.where(z < 0.1, np.where(u > 0.5, 9, 10), np.where(u > 0.62, 10, 11))[on]
+            m[on & (np.abs(z) < 0.12) & (u < 0.86)] = 11                                     # 中脉
+            m[on & (np.abs(np.abs(z) - (u * 9 % 2.2) * 0.5) < 0.13) & (u > 0.25) & (u < 0.8) & (L > 20)] = 11   # 羽状的细脉
+    e = np.hypot(X - cx, (Y - by) / 0.7)
+    m[e < 3.4 * k] = 9
+    m[e < 1.5 * k] = 12
     return vote(m, w, h, PAL, 0.4, edge=(20, 22, 62))
+
+
+def vapor(i):
+    """地缝里冒上来的寒气：一缕粗、一缕细的薄雾往上飘，根上细、越高越宽越散，半透明、不勾边（勾了边就像一根根白骨头）。冒头 → 往上窜 → 最高 → 从根上断开 → 散"""
+    w, h = CELLS["vapor"][2:4]
+    X, Y = grid(w, h)
+    m = np.zeros(X.shape, int)
+    cx, by = w / 2, h - 1.5
+    lo, hi = [(0, 11), (0, 22), (1, 33), (12, 34), (22, 35)][i]
+    yy = by - Y
+    for s, (ph, amp, wd, dx, fr) in enumerate([(0.2, 3.6, 1.25, -1.0, 0.21), (0.9, 2.2, 0.62, 4.2, 0.27)]):   # 一缕主的、一缕细的，往同一边飘，不绞成麻花
+        c = cx + dx * np.clip(yy / 9.0, 0.0, 1.3) + amp * np.sin(yy * fr + ph - i * 0.55) * np.clip(yy / 16.0, 0.1, 1.0)
+        t = np.clip((yy - lo) / max(hi - lo, 1), 0, 1)
+        hw = wd * (1.1 + 3.6 * np.sin(np.pi * t ** 0.8) ** 0.8 * (0.45 + yy / 46.0)) * (0.8 if i == 4 else 1.0)
+        z = (X - c) / np.maximum(hw, 0.1)
+        on = (yy > lo + 3 * s) & (yy < hi - (hi - lo) * 0.34 * s) & (np.abs(z) < 1)
+        if i >= 3:                                                   # 散的时候中间一段段断开
+            on &= np.sin(yy * 0.75 + s * 2.0) > (-0.55 if i == 3 else -0.05)
+        m[on & (m == 0)] = 11
+        m[on & (np.abs(z + 0.15) < 0.62)] = 10
+        m[on & (np.abs(z + 0.25) < 0.3) & (i < 4)] = 9
+    im = vote(m, w, h, PAL, 0.4, edge=None)
+    a = im[..., 3].astype(float)
+    lum = im[..., :3].sum(2)
+    a *= np.where(lum > 700, 0.86, np.where(lum > 560, 0.62, 0.4))
+    im[..., 3] = a.astype(np.uint8)
+    return im
 
 
 def chip(i):
@@ -474,7 +518,7 @@ def ftree(i):
     return vote(m, w, h, PAL, 0.4, edge=INK if i < 2 else (52, 62, 120))
 
 
-MAKE = {"rope": rope, "stake": stake, "fallen": fallen, "totem": totem, "bough": bough, "snag": snag, "twig": twig, "ice": ice, "chip": chip, "shell": shell, "flake": flake, "roll": roll, "gift": gift, "ftree": ftree}
+MAKE = {"rope": rope, "stake": stake, "fallen": fallen, "totem": totem, "bough": bough, "snag": snag, "twig": twig, "rime": rime, "vapor": vapor, "chip": chip, "shell": shell, "flake": flake, "roll": roll, "gift": gift, "ftree": ftree}
 
 
 def check_gd():

@@ -19,10 +19,10 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]；分两色的�
 	"lump": [444, 106, 22, 20, 3],
 	"lava": [510, 106, 14, 14, 4],
 	"shard": [566, 106, 12, 12, 4],
-	"tend": [0, 128, 22, 26, 8],
 	"leg": [176, 128, 34, 22, 8],
 	"flame": [448, 128, 14, 22, 4],
 	"bark": [504, 128, 14, 12, 3],
+	"heave": [0, 154, 64, 38, 4],
 }
 
 const RED := Color8(158, 34, 38)          # 伤人的边：暗红起，越近越冷白
@@ -47,6 +47,7 @@ var sweeps: Array = []     # 横扫的藤臂 {p, a, half, r, t0, k}
 var roots: Array = []      # 钻出来的长根 {p: 中线点, L, t0, grow: 几秒长完, t1: 开始缩的时刻, k}
 var arches: Array = []     # 拱出地面又扎回去的根 {a, b, t0, k}
 var bursts: Array = []     # 顶破冻土的根丛 {c: [[点, 哪一件, 翻不翻]…], t0, life, k, big}
+var heaves: Array = []     # 整块掀起来的冻土 {p, i, f, t0, life}
 var pits: Array = []       # 翻开的坑 {p, r, t0, life, sd}
 var furrows: Array = []    # 根顶过去以后雪地上犁开的沟 {p: 中线点, t0, life, sd}
 var jets: Array = []       # 喷起来的熔岩 {p, r, h: 多高, t0, sd}
@@ -79,7 +80,7 @@ func wave_pal(q: Dictionary) -> Array:
 
 ## 还有没散完的（它倒下以后照样画完）
 func busy() -> bool:
-	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and pits.is_empty() and furrows.is_empty() and waves.is_empty()
+	return not (arms.is_empty() and sweeps.is_empty() and roots.is_empty() and arches.is_empty() and bursts.is_empty() and heaves.is_empty() and pits.is_empty() and furrows.is_empty() and waves.is_empty()
 		and chunks.is_empty() and jets.is_empty() and pools.is_empty() and burns.is_empty() and fires.is_empty() and stars.is_empty() and not hit.busy())
 
 
@@ -127,6 +128,7 @@ func mid(_fx, w, es: Array, now: float) -> void:
 	_arches(now)
 	_sweeps(w, now, false)
 	_arms(w, now, false)
+	_heaves(now)
 	_bursts(now)
 	_fires(now)
 	_jets(w, now, false)
@@ -207,7 +209,7 @@ func _strike(e, dir: Vector2, now: float, px: float) -> void:
 	shake(px)
 
 
-## 它整个从地里拱出来：坑、裂缝、一圈土浪、身子四周顶起来的根
+## 它整个从地里拱出来：坑、裂缝、一圈土浪、身子四周的冻土整块掀起来
 func _erupt_body(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	var sd: int = h2(int(p.x), int(p.y)) % 997
 	stars.append([p, now, sd, r * 1.1, 1.4])
@@ -218,10 +220,8 @@ func _erupt_body(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 34.0, "r1": r, "t0": now, "dur": 0.34, "sd": sd})
 	clod(p, 26, Vector2.ZERO, 320.0, 330.0, SOIL_S)
 	_throw(p, 7, Vector2.ZERO, 230.0, 460.0, "slab" if k == 1 else "lump")
-	var c: Array = []
 	for i in 5:
-		c.append([gp(p, r * (0.62 + 0.12 * float(h2(sd, i) % 3)), TAU * (float(i) + 0.2 + float(h2(sd, i + 9) % 40) / 100.0) / 5.0), i % 3, i % 2 == 0])
-	bursts.append({"c": c, "t0": now, "life": 0.95, "k": k, "big": true})
+		_heave(gp(p, r * (0.66 + 0.1 * float(h2(sd, i) % 3)), TAU * (float(i) + 0.2 + float(h2(sd, i + 9) % 40) / 100.0) / 5.0), now + 0.012 * float(i % 3), sd + i, 0.95)
 	shake(px)
 
 
@@ -476,7 +476,9 @@ func _burst(t: Dictionary, now: float) -> void:
 				furrows.append({"p": q, "t0": now, "life": 3.2 if big else 2.6, "sd": sd + i * 7})
 				hit.light(p + e1 * float(l[1]) * 0.92, 130.0, GLARE, 0.34)
 				hit.splat(p + e1 * float(l[1]) * 0.9, 74.0, now, sd + i, SPLAT, 1.2, 14, e1)
-				bursts.append({"c": [[p + e1 * float(l[1]) * 0.94, (sd + i) % 3, i % 2 == 0], [p + e1 * float(l[1]) * 0.55 + e1.orthogonal() * 22.0, (sd + i + 1) % 3, i % 2 == 1]], "t0": now + 0.07, "life": 0.8, "k": kd, "big": false})
+				for z in 3 if big else 2:   # 根从底下顶过去，两边的冻土一块接一块掀起来
+					var at: float = [0.36, 0.64, 0.92][z] if big else [0.5, 0.9][z]
+					_heave(p + e1 * float(l[1]) * at + e1.orthogonal() * (20.0 if (z + i) % 2 == 0 else -20.0), now + 0.03 + 0.1 * at, sd + i * 5 + z, 0.8)
 				_throw(p + e1 * float(l[1]) * 0.6, 3 if big else 2, e1, 170.0, 430.0, "slab" if kd == 1 else "lump")
 			if big:
 				_erupt_body(p + (feet(ow) - (ow.pos as Vector2)) if ow is Dictionary else p, float(t.r), kd, now, 0.0)
@@ -676,6 +678,27 @@ func _sweeps(w, now: float, fwd: bool) -> void:
 		_grow("arm", q.k, p, L, ex, Color(1.7, 1.7, 1.7) if u < 0.05 else Color.WHITE, 1.0, Vector2.ZERO, true, fl)
 
 
+## 冻土整块掀起来：一下顶离地面，磕着落回去颠一下，过一会儿陷平
+func _heave(p: Vector2, t0: float, sd: int, life: float) -> void:
+	if heaves.size() > 40:
+		heaves.pop_front()
+	heaves.append({"p": p, "i": h2(sd, 3) % 4, "f": h2(sd, 5) % 2 == 0, "t0": t0, "life": life + 0.02 * float(h2(sd, 7) % 8)})
+
+
+func _heaves(now: float) -> void:
+	heaves = heaves.filter(func(q): return now - float(q.t0) < float(q.life))
+	for q in heaves:
+		var u: float = now - float(q.t0)
+		if u < 0.0 or not seen(q.p, 120.0):
+			continue
+		if not q.has("b"):
+			q["b"] = true
+			clod(q.p, 4, Vector2.ZERO, 150.0, 260.0, SOIL_S)
+		var hop: float = 15.0 * sin(clampf(u / 0.2, 0.0, 1.0) * PI) + 4.0 * sin(clampf((u - 0.2) / 0.1, 0.0, 1.0) * PI)
+		var gone: float = clampf((u - float(q.life) + 0.3) / 0.3, 0.0, 1.0)
+		stand("heave", q.i, (q.p as Vector2) - Vector2(0, PX * roundf(hop / PX)), Vector2(32, 33), Color(1.5, 1.45, 1.35) if u < 0.05 else lit(q.p), q.f, roundf(30.0 * maxf(1.0 - ease_out(u / 0.07), gone * gone)))
+
+
 ## 顶破冻土的根丛：一下冒出来过一点头，晃着，到时候缩回去
 func _bursts(now: float) -> void:
 	bursts = bursts.filter(func(q): return now - float(q.t0) < float(q.life))
@@ -745,7 +768,7 @@ func _ridge(w, v: PackedVector2Array, al: float, sd: int, live: bool, now: float
 			clod(q, 1, Vector2.ZERO, 90.0, 190.0, SOIL_S)
 
 
-## ==== 横抽扫过的地：细须乱挥两秒 ====
+## ==== 横抽扫过的地：一道犁开的弧沟，翻起来的土块底下还有根在拱，两秒里一直一颠一颠 ====
 func _field_ground(w, e: Dictionary, now: float) -> void:
 	for t in e.get("thorns", []):
 		var al: float = minf(1.0, minf((now - float(t.get("t0", now - 1.0))) / 0.12, (float(t.until) - now) / 0.07))   # 伤人伤到最后一刻，边也亮到最后一刻，然后利落收掉
@@ -757,6 +780,13 @@ func _field_ground(w, e: Dictionary, now: float) -> void:
 		for i in n + 1:
 			q.append(snap(p + Vector2.from_angle(float(t.ang) + deg_to_rad(50.0) * lerpf(-1.0, 1.0, float(i) / float(n))) * 200.0))
 		fan_fill(w, p, q, Color(SOIL[3], 0.34 * al))
+		var u: float = now - float(t.get("t0", now - 1.0))
+		for z in 2:   # 藤臂抽过去犁开的沟：外头一道深的，里头一道浅的
+			var v := PackedVector2Array()
+			for i in 17:
+				var f: float = float(i) / 16.0
+				v.append(p + Vector2.from_angle(float(t.ang) + deg_to_rad(46.0 - 6.0 * float(z)) * lerpf(-1.0, 1.0, f)) * ([152.0, 96.0][z] + 7.0 * sin(f * 9.0 + float(z) * 2.0)))
+			rag(w, v, 0.0, clampf(u / 0.09, 0.0, 1.0), [17.0, 10.0][z], int(float(t.ang) * 50.0) + z, [[1.0, Color(FURROW[0], 0.85 * al)], [0.72, Color(SOIL[2], 0.95 * al)], [0.4, Color(DARK[0], 0.95 * al)]])
 		rim(w, q, 0.0, Color(RED, al), Color(RED, al), true, 2.6)   # 站在里面一直掉血：边一直在
 
 
@@ -765,16 +795,23 @@ func _field(e: Dictionary, now: float) -> void:
 		var u: float = now - float(t.get("t0", now - 1.0))
 		var left: float = float(t.until) - now
 		var ls: Array = []
-		for i in 26:
+		for i in 15:   # 土块翻在沟的两边，大小、远近不一
 			var h: int = h2(int(float(t.t0) * 50.0) if t.has("t0") else 3, i)
-			var a: float = float(t.ang) + deg_to_rad(47.0) * (float(h % 1000) / 500.0 - 1.0)
-			ls.append([(t.pos as Vector2) + Vector2.from_angle(a) * (46.0 + 146.0 * sqrt(float(h / 1000 % 100) / 100.0)), h])
+			var a: float = float(t.ang) + deg_to_rad(44.0) * (2.0 * (float(i) + float(h % 90) / 100.0) / 15.0 - 1.0)
+			ls.append([(t.pos as Vector2) + Vector2.from_angle(a) * (([152.0, 96.0, 152.0][i % 3]) + (22.0 if h / 90 % 2 == 0 else -20.0) + float(h / 200 % 12)), h, a])
 		ls.sort_custom(func(x, y): return x[0].y < y[0].y)
 		for q in ls:
 			var h: int = q[1]
-			var gr: float = clampf(minf((u - 0.04 - float(h % 12) / 100.0) / 0.12, left / 0.2), 0.0, 1.0)
-			if gr > 0.0:
-				stand("tend", kind(e) * 4 + (int(now * 9.0) + h) % 4, q[0], Vector2(11, 23), lit(q[0]), h % 2 == 0, 26.0 * (1.0 - ease_out(gr)))
+			var gr: float = clampf(minf((u - 0.03 - float(h % 6) / 100.0) / 0.08, left / 0.16), 0.0, 1.0)
+			if gr <= 0.0 or not seen(q[0], 40.0):
+				continue
+			var beat: float = 0.34 + 0.03 * float(h % 7)   # 底下的根一拱，它就蹦一下
+			var ph: float = fmod(now + float(h % 50) / 50.0, beat) / 0.17
+			var up: float = 9.0 * sin(ph * PI) if ph < 1.0 else 0.0
+			if u < 0.2:
+				up = 26.0 * sin(clampf((u - 0.03) / 0.17, 0.0, 1.0) * PI)
+			var c: Vector2 = q[0]
+			mid_at("lump", (h + int(u * 6.0) if up > 2.0 else h) % 3, c + Vector2(0, -4.0 - PX * roundf(up / PX) + 10.0 * (1.0 - gr)), Color(lit(c), gr), h % 2 == 0)
 
 
 ## ==== 藤痕：它走过的地方翻着土、留着一截会缠人的细藤；连着喷口的那段烧起来 ====

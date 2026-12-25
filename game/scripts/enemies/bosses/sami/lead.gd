@@ -361,7 +361,7 @@ func _slam_go(e: Dictionary) -> void:
 			_root(e, e.pos, float(ww.ang) + s, ai)
 
 
-## 一道荆棘根：沿线 5 处由近到远先后朝两侧崩一对棘刺，梢头迸 3 枚；二幕、末段每处多一对，斜着往前；三幕已经有碑林，隔一处多一对
+## 一道裂缝：沿线 5 处冰板由近到远先后掀起来，朝两侧崩一对黑雪，尽头迸 3 枚；二幕、末段每处多一对，斜着往前；三幕已经有碑林，隔一处多一对
 func _root(e: Dictionary, p0: Vector2, a: float, ai: int) -> void:
 	var m := w_line(e, a, 420.0, 14.0, 0.8, 0.10, "", {"lock": false, "lc": "root", "lc_len": 1.3})
 	m.pos = p0
@@ -370,10 +370,10 @@ func _root(e: Dictionary, p0: Vector2, a: float, ai: int) -> void:
 			var q: Vector2 = p0 + Vector2.from_angle(a) * (110.0 + 75.0 * float(k))
 			later(e, 0.07 * float(k), func():
 				for sd in [-1.0, 1.0]:
-					shot(e, q, a + sd * PI * 0.5, 125.0, 1, 0.04, _o(THORN, {"life": 3.0}))
+					shot(e, q, a + sd * PI * 0.5, 125.0, 1, 0.04, _o(FLAKE, {"life": 3.0}))
 					if ai == 1 or ai >= 3 or (ai == 2 and k % 2 == 0):
-						shot(e, q, a + sd * PI * 0.25, 95.0, 1, 0.04, _o(THORN, {"life": 3.0})))
-		later(e, 0.3, func(): fan(e, p0 + Vector2.from_angle(a) * 420.0, a, 0.3, 3, 160.0, 1, 0.04, _o(THORN, {"life": 3.0})))
+						shot(e, q, a + sd * PI * 0.25, 95.0, 1, 0.04, _o(FLAKE, {"life": 3.0})))
+		later(e, 0.3, func(): fan(e, p0 + Vector2.from_angle(a) * 420.0, a, 0.3, 3, 160.0, 1, 0.04, _o(FLAKE, {"life": 3.0})))
 
 
 ## 荆棘所指：横锤一指，一根主藤朝那边长出去 720，沿途岔出 4 根（各 220，宽 28），都长在主藤上，最后一起枯掉。
@@ -503,7 +503,7 @@ func _track_step(e: Dictionary, k: int) -> void:
 				var sw := w_circle(e, p, 30.0, 0.9, 0.15, "", {"lock": false, "lc": "print", "lc_a": aa})
 				sw.cb = func(_s):
 					for da in ([-PI * 0.5, PI * 0.5, -0.5, 0.5, PI - 0.6, PI + 0.6] if act_i(e) < 2 else [-PI * 0.5, PI * 0.5, -0.5, 0.5]):
-						shot(e, p + Vector2.from_angle(aa + da) * 14.0, aa + da, 130.0, 1, 0.03, _o(THORN, {"life": 2.8})))   # 冒出来的荆棘朝脚印两侧、斜前方、斜后方各崩 1 枚（三幕不崩斜后方：同时还有碑林）
+						shot(e, p + Vector2.from_angle(aa + da) * 14.0, aa + da, 130.0, 1, 0.03, _o(FLAKE, {"life": 2.8})))   # 脚印里的霜炸开，黑雪朝脚印两侧、斜前方、斜后方各崩 1 枚（三幕不崩斜后方：同时还有碑林）
 
 
 ## 英雄之誓：每个停驻点站起一个青色的战士影子，荆棘从他们的武器汇到他高举的锤上（宽 24，1.0 秒 14%）

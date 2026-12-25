@@ -8,9 +8,8 @@
   根 root      地底下钻出来的长根，光滑、偶尔岔一根须，梢头染色（纠缠、自然之怒的根路）
   根丛 burst   顶破冻土翻出来的几根粗根，三种（致幻缠绕、破土、古根合围）
   根芽 sprout  小号的三种（根涌）
-  细须 tend    横抽扫过的地里长出来乱挥的细须，四格摆动
   缠腿 leg     绕着队长脚边收紧的须，四格
-  冻土 lump / slab  崩起来的冻土块（带雪皮、草根）；古老掀起来的大块冻土
+  冻土 lump / slab / heave  崩起来的冻土块（带雪皮、草根）；古老掀飞的大块冻土；自然之怒、破土时地上整块翘起来的
   活性源石 ori / shard  黑芯橙边的源石簇；崩碎的小片
   熔岩 lava、火苗 flame、着火的树皮 bark
 
@@ -48,12 +47,12 @@ CELLS = {
     "lump": [444, 106, 22, 20, 3],
     "lava": [510, 106, 14, 14, 4],
     "shard": [566, 106, 12, 12, 4],
-    "tend": [0, 128, 22, 26, 8],
     "leg": [176, 128, 34, 22, 8],
     "flame": [448, 128, 14, 22, 4],
     "bark": [504, 128, 14, 12, 3],
+    "heave": [0, 154, 64, 38, 4],
 }
-SIZE = (640, 154)
+SIZE = (640, 192)
 
 
 def limb(X, Y, m, pts, w0, w1, tint=0.8, light=-0.35, stripe=False):
@@ -226,6 +225,43 @@ def lump(i):
     return vote(m, w, h, SOIL + [FROST[0], BARK[1]], 0.42, edge=INK)
 
 
+def heave(i):
+    """整块掀起来的冻土：两三块厚板子互相顶着翘起来，面上还盖着雪，断口露着一层层的土。边角是钝的，不许立成一根根尖的（12-26 用户：尖刺用得太多）"""
+    w, h = CELLS["heave"][2:4]
+    X, Y = grid(w, h)
+    m = np.zeros(X.shape, int)
+    cx, by = w / 2, h - 6.0
+    plan = [[(12, 0, 15, 15.0, 0.5), (-10, 1, 16, 14.0, -0.44), (3, 4, 10, 8.0, 0.08)],
+            [(-13, 1, 13, 12.0, -0.3), (8, 0, 18, 16.0, 0.56), (-4, 4, 9, 7.0, -0.1)],
+            [(14, 1, 12, 12.0, 0.62), (-7, 0, 19, 15.5, -0.38), (9, 5, 8, 6.5, 0.1)],
+            [(-13, 0, 13, 14.0, -0.6), (7, 1, 16, 13.0, 0.3), (-3, 4, 9, 7.0, 0.05)]][i]
+    core = ((X - cx) / 23.0) ** 2 + ((Y - by - 1) / 15.0) ** 2                        # 板子底下拱起来的一堆土：中间不是空的
+    m[core < 1] = 3
+    m[(core < 1) & (np.sin(X * 0.8 + 1.7 * np.sin(Y * 0.5 + i)) > 0.45)] = 4
+    for q, (x, y, hw, th, a) in enumerate(plan):                 # a = 翘多少（负的左头高）
+        c, s = math.cos(a), math.sin(a)
+        ox, oy = cx + x, by + y - abs(s) * hw * 0.75 - th * 0.35
+        u = (X - ox) * c + (Y - oy) * s
+        v = -(X - ox) * s + (Y - oy) * c
+        lim = hw - 1.3 * np.abs(np.sin(v * 0.8 + q * 2 + i))
+        r = np.maximum(np.abs(u) - lim + 2.4, 0) ** 2 + np.maximum(np.abs(v) - th / 2 + 2.0, 0) ** 2   # 角磨圆了
+        on = (r < 5.0) & (np.abs(u) < lim + 0.4) & (np.abs(v) < th / 2 + 0.6 * np.sin(u * 0.7 + i))
+        z = v / (th / 2)
+        m[on] = np.where(z[on] < -0.05, 1, np.where(z[on] < 0.5, 2, 3))
+        m[on & (np.abs(z - 0.32 - 0.12 * np.sin(u * 0.5 + q)) < 0.09)] = 4
+        m[on & (z < -0.3 + 0.13 * np.sin(u * 0.8 + q + i))] = 5
+        m[on & (z < -0.66 + 0.1 * np.sin(u * 0.5 + i)) & (z > -0.86)] = 6
+    rng = np.random.default_rng(640 + i)
+    for q in range(9):                                           # 脚下崩碎的土块
+        x, r = cx + (q / 8 * 2 - 1) * 25 + rng.uniform(-2, 2), rng.uniform(1.8, 3.6)
+        y = by + 1 + rng.uniform(-1, 2.0)
+        e = np.hypot((X - x) / r, (Y - y) / (r * 0.75))
+        on = e < 1
+        m[on] = np.where((Y - y)[on] < -0.25 * r, 5 if q % 3 == 0 else 1, 3)
+    m[Y > h - 1.5] = 0
+    return vote(m, w, h, SOIL + [FROST[0], FROST[1], BARK[1]], 0.42, edge=INK)
+
+
 def slab(i):
     w, h = CELLS["slab"][2:4]
     X, Y = grid(w, h)
@@ -286,22 +322,6 @@ def shard(i):
     L = [10.0, 8.6, 9.4, 7.6][i]
     crystal(X, Y, m, w / 2 - math.sin(a) * L / 2, h / 2 + math.cos(a) * L / 2, a, L, 2.4)
     return vote(m, w, h, ORI, 0.4, edge=INK)
-
-
-def tend(i):
-    kind, k = divmod(i, 4)
-    w, h = CELLS["tend"][2:4]
-    X, Y = grid(w, h)
-    m = np.zeros(X.shape, int)
-    s = [-1.0, -0.35, 0.8, 0.2][k]   # 四格来回甩：根上不动，越往梢头甩得越开，梢头打着卷
-    cx, by = w / 2, h - 2.5
-    limb(X, Y, m, [(cx - 0.5, by + 0.5), (cx - 5 - s * 3.5, by - 13), (cx + 9 + s * 3, by - 25), (cx + 1.5 + s * 6.5, by - 11.5)], 2.0, 0.65, 0.72)
-    limb(X, Y, m, [(cx + 2, by + 0.5), (cx + 7 + s, by - 6), (cx + 1 + s * 4, by - 13), (cx + 7 + s * 2.4, by - 5.5)], 1.3, 0.55, 0.66)
-    limb(X, Y, m, [(cx - 2, by + 0.5), (cx - 6, by - 3), (cx - 8 + s, by - 8), (cx - 5.5 + s * 1.6, by - 8.5)], 1.2, 0.5, 0.6)
-    for x, y, r in ((-4.2, 0.6, 1.5), (-1, 1.1, 1.8), (2.4, 1.0, 1.6), (5, 0.5, 1.2)):   # 根上几粒翻开的土，矮矮一溜
-        on = np.hypot((X - cx - x), (Y - by - y) * 1.25) < r
-        m[on] = np.where((Y - by - y)[on] < -r * 0.3, 13, 14)
-    return vote(m, w, h, pal(kind) + SOIL + [FROST[1]], 0.4, edge=INK)
 
 
 def leg(i):
@@ -366,7 +386,7 @@ def bark(i):
     return vote(m, w, h, [BARK[1], BARK[3], FIRE[2], FIRE[1]], 0.4, edge=INK)
 
 
-MAKE = {"arm": arm, "root": root, "burst": burst, "slab": slab, "ori": ori, "sprout": sprout, "lump": lump, "lava": lava, "shard": shard, "tend": tend, "leg": leg, "flame": flame, "bark": bark}
+MAKE = {"arm": arm, "root": root, "burst": burst, "slab": slab, "ori": ori, "sprout": sprout, "lump": lump, "lava": lava, "shard": shard, "leg": leg, "flame": flame, "bark": bark, "heave": heave}
 
 
 def check_gd():

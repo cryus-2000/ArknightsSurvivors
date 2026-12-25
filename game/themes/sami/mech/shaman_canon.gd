@@ -23,9 +23,10 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"fallen": [210, 118, 54, 24, 2],
 	"snag": [318, 118, 42, 46, 4],
 	"twig": [210, 142, 18, 24, 6],
-	"ice": [210, 166, 36, 38, 3],
+	"rime": [210, 166, 50, 34, 4],
+	"vapor": [410, 166, 20, 36, 5],
 }
-const FOOT := {"stake": Vector2(15, 54), "totem": Vector2(15, 62), "fallen": Vector2(24, 20), "snag": Vector2(21, 42), "twig": Vector2(9, 21), "ice": Vector2(18, 34), "ftree": Vector2(40, 97), "roll": Vector2(21, 36)}
+const FOOT := {"stake": Vector2(15, 54), "totem": Vector2(15, 62), "fallen": Vector2(24, 20), "snag": Vector2(21, 42), "twig": Vector2(9, 21), "rime": Vector2(25, 17), "vapor": Vector2(10, 33), "ftree": Vector2(40, 97), "roll": Vector2(21, 36)}
 
 const LO := Color8(52, 58, 190)      # 伤人的边：冰靛起，越近越冷白
 const HI := Color8(240, 244, 255)
@@ -41,6 +42,8 @@ var items: Array = []      # 这一帧立着的东西 [格子, 哪一格, 点, �
 var ropes: Array = []      # 这一帧压在队长前面的绳
 var ices: Array = []       # 冒出来又沉下去的一丛 {c: [[点, 格子, 哪一格, 翻不翻]…], t0, life}
 var frosts: Array = []     # 结了霜的一片地 {p, r, t0, life, sd}
+var rimes: Array = []      # 贴着地绽开的霜花 [点, 几时, 几秒, 翻不翻]
+var vapors: Array = []     # 地缝里冒上来的寒气 [点, 几时, 几秒, 翻不翻, 往哪边飘]
 var drags: Array = []      # 根爪拖出来的三道抓痕 {a, b, t0, life, sd}
 var snaps: Array = []      # 崩断的绳 {a, b, t0, k, h: 离地多高}
 var boughs: Array = []     # 长满了的枯枝 {p, lanes, t0, k, sd}
@@ -61,7 +64,7 @@ func _init(game) -> void:
 
 
 func busy() -> bool:
-	return not (ices.is_empty() and frosts.is_empty() and drags.is_empty() and snaps.is_empty() and boughs.is_empty() and beams.is_empty() and waves.is_empty()
+	return not (ices.is_empty() and rimes.is_empty() and vapors.is_empty() and frosts.is_empty() and drags.is_empty() and snaps.is_empty() and boughs.is_empty() and beams.is_empty() and waves.is_empty()
 		and chunks.is_empty() and stars.is_empty() and not hit.busy())
 
 
@@ -104,6 +107,8 @@ func ground(_fx, w, es: Array, now: float) -> void:
 		act2 = act2 or e.has("sc_act2")
 		_watch(e, now)
 	_frosts(w, now)
+	w.tb_flush()
+	_rimes(now)
 	_drags(w, now)
 	for e in es:
 		_tree_ground(w, e, now)
@@ -130,6 +135,7 @@ func mid(_fx, w, es: Array, now: float) -> void:
 		_gale(e, now)
 		_frozen(e, now)
 	_ices(now)
+	_vapors(now)
 	_snaps(w, now, false)
 	_put_all()
 	clods_draw(w, now)
@@ -242,7 +248,7 @@ func _strike(e, dir: Vector2, now: float, px: float) -> void:
 		shake(px)
 
 
-## 登场 / 进二幕：脚下的地冻裂开，四周的部族木桩顶出来，过一会儿又沉下去
+## 登场 / 进二幕：脚下的地冻裂开，寒气从缝里翻上来，黑雪跟着扬起来
 func _arrive(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	var sd: int = h2(int(p.x), int(p.y)) % 997
 	stars.append([p, now, sd, r * 1.15, 1.5])
@@ -250,10 +256,11 @@ func _arrive(p: Vector2, r: float, k: int, now: float, px: float) -> void:
 	waves.append({"p": p, "a": 0.0, "half": PI, "r0": 30.0, "r1": r * 1.2, "t0": now, "dur": 0.36, "sd": sd})
 	clod(p, 26, Vector2.ZERO, 320.0, 330.0, SNOW)
 	_throw(p, 9, Vector2.ZERO, 240.0, 460.0, "flake" if k == 1 else "chip")
-	var c: Array = []
-	for i in 5:
-		c.append([gp(p, r * (0.8 + 0.14 * float(h2(sd, i) % 3)), TAU * (float(i) + 0.25 + float(h2(sd, i + 9) % 40) / 100.0) / 5.0), "stake", i % 4, i % 2 == 0])
-	ices.append({"c": c, "t0": now, "life": 1.7})
+	for i in 11:
+		var h: int = h2(sd, i)
+		vapor(gp(p, r * (0.42 + float(h % 54) / 100.0), TAU * (float(i) + float(h / 54 % 60) / 100.0) / 11.0), now + 0.02 + 0.03 * float(h % 8), 0.7 + 0.04 * float(h % 6))
+	for i in 3:
+		rimes.append([gp(p, r * 0.66, TAU * (float(i) + 0.1 + float(h2(sd, i + 9) % 40) / 100.0) / 3.0), now + 0.03 * float(i), 1.9, i % 2 == 0])
 	hit.light(p, r * 1.7, GLARE, 0.42)
 	hit.splat(p, r * 1.15, now, sd, SPLAT, 1.4, 40)
 	hit.frost_bits(p, 12, r)
@@ -364,10 +371,11 @@ func _burst(t: Dictionary, now: float) -> void:
 	match str(t.sc):
 		"chain":
 			var r: float = float(t.r)
-			var c: Array = [[p, "ice", sd % 3, sd % 2 == 0]]
-			for i in 5:
-				c.append([gp(p, r * (0.5 + 0.1 * float(h2(sd, i) % 4)), TAU * (float(i) + float(h2(sd, i + 5) % 50) / 100.0) / 5.0), "twig" if i % 2 == 1 else "ice", kd * 3 + i % 3 if i % 2 == 1 else (sd + i) % 3, i % 2 == 0])
-			ices.append({"c": c, "t0": now, "life": 0.75})
+			rimes.append([p, now, 0.85, sd % 2 == 0])   # 根爪抓住的那一点绽开一朵大霜花，旁边跟着开两朵小的
+			for i in 2:
+				rimes.append([gp(p, r * (0.8 + 0.06 * float(h2(sd, i) % 3)), TAU * (float(i) + 0.05 + float(h2(sd, i + 5) % 60) / 100.0) / 2.0), now + 0.04 + 0.03 * float(i), 0.7, i % 2 == 0])
+			for i in 3:
+				vapor(gp(p, r * 0.5, TAU * (float(i) + float(h2(sd, i + 11) % 60) / 100.0) / 3.0), now + 0.05 * float(i), 0.6)
 			stars.append([p, now, sd, r * 0.95, 0.8])
 			frosts.append({"p": p, "r": r * 0.8, "t0": now, "life": 1.5, "sd": sd})
 			waves.append({"p": p, "a": 0.0, "half": PI, "r0": 16.0, "r1": r, "t0": now, "dur": 0.26, "sd": sd})
@@ -418,10 +426,12 @@ func _burst(t: Dictionary, now: float) -> void:
 		"edge":
 			var b: Vector2 = p + d * float(t.len)
 			beams.append({"a": p, "b": b, "t0": now})
-			var c: Array = []
-			for i in 10:
-				c.append([p.lerp(b, (float(i) + 0.8) / 10.6) + d.orthogonal() * (float(h2(sd, i) % 14) - 7.0), "twig" if i % 2 == 0 else "ice", kd * 3 + i % 3 if i % 2 == 0 else (sd + i) % 3, i % 3 == 0])
-			ices.append({"c": c, "t0": now + 0.03, "life": 0.55})
+			for i in 11:   # 影子打过的地方裂开一道缝，寒气一股股翻上来，黑雪从缝里扬出来
+				var h: int = h2(sd, i)
+				var q: Vector2 = p.lerp(b, (float(i) + 0.4 + float(h % 40) / 100.0) / 11.4) + d.orthogonal() * (float(h / 40 % 14) - 7.0)
+				vapor(q, now + 0.02 + 0.012 * float(h % 7), 0.5 + 0.04 * float(h % 5))
+				if i % 3 == 1:
+					_throw(q, 1, Vector2.ZERO, 120.0, 330.0, "flake")
 			clod_line(p, b, 46.0, 150.0, ICE)
 			for i in 2:
 				hit.light(p.lerp(b, 0.28 + 0.44 * float(i)), 112.0, GLARE, 0.34)
@@ -443,7 +453,34 @@ func _ices(now: float) -> void:
 				put("fallen", c[2], c[0], Color(lit(c[0]), al), c[3])
 				continue
 			var hide: float = 0.87 if c[1] == "snag" else 1.0   # 长在枯枝丛中间：脚下那堆雪不露
-			put(c[1], c[2], c[0], Color(1.7, 1.7, 1.8) if u < 0.06 else (glow if c[1] == "ice" else lit(c[0])), c[3], up * hide)
+			put(c[1], c[2], c[0], Color(1.7, 1.7, 1.8) if u < 0.06 else lit(c[0]), c[3], up * hide)
+
+
+func vapor(p: Vector2, t0: float, dur: float) -> void:
+	if vapors.size() > 60:
+		vapors.pop_front()
+	var h: int = h2(int(p.x), int(p.y))
+	vapors.append([p, t0, dur, h % 2 == 0, float(h / 2 % 25) - 12.0])
+
+
+## 寒气：从地缝里翻上来，越高越散，被风带着偏一点
+func _vapors(now: float) -> void:
+	vapors = vapors.filter(func(q): return now - float(q[1]) < float(q[2]))
+	for q in vapors:
+		var u: float = (now - float(q[1])) / float(q[2])
+		if u >= 0.0:
+			put("vapor", mini(4, int(u * 5.0)), (q[0] as Vector2) + Vector2(float(q[4]) * u, -22.0 * u * u), Color(glow, 0.94 if u < 0.7 else 0.7), q[3])
+
+
+## 霜花：两下绽开，停着，最后碎成几瓣淡掉。贴着地，画在人脚下
+func _rimes(now: float) -> void:
+	rimes = rimes.filter(func(q): return now - float(q[1]) < float(q[2]))
+	for q in rimes:
+		var u: float = now - float(q[1])
+		if u < 0.0 or not seen(q[0], 60.0):
+			continue
+		var left: float = float(q[2]) - u
+		mid_at("rime", 0 if u < 0.035 else (1 if u < 0.08 else (2 if left > 0.24 else 3)), q[0], Color(1.7, 1.7, 1.8) if u < 0.08 else Color(glow.darkened(0.2 * clampf((u - 0.08) / 0.1, 0.0, 1.0)), clampf(left / 0.18, 0.0, 1.0)), q[3])   # 亮一下就压暗：上面飞的弹也是白的
 
 
 ## 结霜的一片：边上一根根霜针，长短不齐，几个方向伸得远、几个方向缩进去
@@ -1083,15 +1120,15 @@ func _pre_chorus(w, e: Dictionary, now: float) -> void:
 		rim(w, disc(p, 34.0 - 12.0 * k, int(m.id) % 97, 1.0), k, LO, HI, true, 2.6)
 
 
-## 冻僵：腿脚冻在冰里
+## 冻僵：脚下绽着霜花，把腿脚冻在地上
 func _frozen(e: Dictionary, _now: float) -> void:
 	if float(e.get("break_t", 0.0)) <= 0.0:
 		return
 	var p: Vector2 = feet(e)
 	var up: float = minf(1.0, (float(e.get("brk_len", 1.0)) - float(e.break_t)) / 0.12) * 0.82
-	put("ice", 1, p + Vector2(-30, 6), glow, false, up)
-	put("ice", 2, p + Vector2(30, 8), glow, true, up)
-	put("ice", 0, p + Vector2(4, 14), glow, false, up * 0.5)
+	put("rime", 2, p + Vector2(-26, 2), glow, false, up)
+	put("rime", 2, p + Vector2(28, 4), glow, true, up)
+	put("rime", 2, p + Vector2(2, 12), glow, false, up)
 
 
 ## 二幕起天上飘黑雪（结局二剧情里的那种），只在屏幕里疏疏地飘几片

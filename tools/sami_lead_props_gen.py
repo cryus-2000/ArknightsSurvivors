@@ -13,6 +13,7 @@
   黑烟 smoke         自我泯灭时头顶冒的黑烟，五格 = 冒出来 → 散
   脚印 foot          狂奔踩下的脚印，左右各一
   裂冰 ice           黑痕砸裂的冰块，四种
+  冰板 plate         重锤砸下去，沿裂缝一块块掀起来的；puff 狂奔的脚印里炸开的霜
 
 每件的位置写在 CELLS 里，跑完核对 lead_canon.gd 的 CELLS，对不上就报错。战士要读原作骨骼 build/prts_ref/_raw/sami_warrior（tools/prts_spine.py 拉，不入库）。
 用法（仓库根目录）：py -3.12 tools/sami_lead_props_gen.py [--preview 图片路径 [--only 名字,…] [--k 3]]
@@ -24,6 +25,7 @@ from PIL import Image
 from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import knight_props_gen as KN  # noqa: E402
 from sami_twin_props_gen import SS, curve, grid, vote  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +54,8 @@ CELLS = {
     "ice": [630, 77, 20, 18, 4],
     "bare": [0, 96, 56, 52, 3],
     "rim": [168, 96, 60, 56, 3],
+    "plate": [348, 96, 44, 38, 4],
+    "puff": [524, 96, 48, 42, 4],
 }
 SIZE = (940, 152)
 
@@ -360,7 +364,82 @@ def ice(i):
     return vote(m, w, h, FROST, 0.42, edge=(26, 40, 62))
 
 
-MAKE = {"thorn": thorn, "twig": twig, "war": war, "bare": lambda i: war(i, False), "rim": rim, "ghost": ghost, "hand": hand, "helm": helm, "smoke": smoke, "foot": foot, "ice": ice,
+def plate(i):
+    """锤子砸下去，沿着裂缝一块块掀起来的冰板：0 = 刚翘起一条边，1 = 掀到最高、整面立着，2 = 往外倒，3 = 摔碎了。朝右倒，左边的翻过来。
+    厚板子、钝角，沿上还压着雪；不许画成冰锥（12-26 用户：尖刺用得太多）"""
+    w, h = CELLS["plate"][2:4]
+    X, Y = grid(w, h)
+    m = np.zeros(X.shape, int)
+    cx, by = w / 2, h - 6.0
+
+    def poly(pts, dx=0.0, dy=0.0):
+        c = np.zeros(X.shape, bool)
+        for q in range(len(pts)):
+            (x0, y0), (x1, y1) = pts[q], pts[(q + 1) % len(pts)]
+            x0, x1, y0, y1 = cx + x0 + dx, cx + x1 + dx, by - y0 + dy, by - y1 + dy
+            c ^= ((y0 > Y) != (y1 > Y)) & (X < (x1 - x0) * (Y - y0) / ((y1 - y0) or 1e-9) + x0)
+        return c
+
+    def board(pts, tx, ty, snow):                                   # 板面 + 往 (tx, ty) 那边露出来的厚度；snow = 压着雪的是第几条边到第几条边
+        for q in range(8, 0, -1):
+            m[poly(pts, tx * q / 8.0, ty * q / 8.0)] = 5
+        f = poly(pts)
+        m[f] = 4
+        u = (X - cx) * 0.8 - (Y - by) * 0.6
+        m[f & ((u + 40) % 17 < 6.5)] = 3                              # 冰面上斜着的大块反光，硬边
+        m[f & ((u + 40) % 17 < 1.6)] = 2
+        m[f & ~poly(pts, 1.5, 1.2)] = 2                               # 左上受光的那道棱
+        cr = np.abs((X - cx) * 0.75 + (Y - by) * 0.5 + 6 + 2.2 * np.sign(np.sin(Y * 0.55))) < 0.55
+        m[f & cr] = 5
+        for e in snow:                                                # 雪只压在朝上的边，薄薄一条
+            (x0, y0), (x1, y1) = pts[e], pts[(e + 1) % len(pts)]
+            t = np.clip(((X - cx - x0) * (x1 - x0) + (by - y0 - Y) * (y0 - y1) * -1) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
+            d = np.hypot(X - cx - x0 - t * (x1 - x0), Y - by + y0 + t * (y1 - y0))
+            m[d < 1.7 + 0.5 * np.sin(X * 0.9)] = 1
+
+    if i == 0:
+        board([(-18, 7), (-13, 13), (3, 11), (6, 14), (18, 6), (9, 0), (-8, 2)], -1.0, 5.0, [1, 3])
+    elif i == 1:
+        board([(-12, 0), (-17, 19), (-9, 28), (-3, 24), (6, 31), (13, 27), (10, 13), (14, 1)], 5.0, 1.0, [1, 3])
+    elif i == 2:
+        board([(-9, 0), (-4, 15), (3, 14), (8, 21), (20, 15), (18, 3), (7, 1)], 1.0, 4.6, [0, 2, 3])
+    else:
+        board([(-20, 1), (-17, 8), (-7, 6), (-5, 1), (-12, -2)], 0, 3.4, [1])
+        board([(-3, 2), (-1, 9), (7, 7), (13, 9), (12, 2), (4, -1)], 0, 3.6, [1])
+        board([(13, 0), (16, 5), (20, 2), (18, -2)], 0, 2.6, [])
+    rng = np.random.default_rng(90 + i)
+    for q in range([5, 9, 9, 5][i]):                                 # 脚下崩起来的碎雪
+        x, r = cx + rng.uniform(-17, 17), rng.uniform(1.5, 3.4)
+        y = by + rng.uniform(0.5, 3.0)
+        e = np.hypot((X - x) / r, (Y - y) / (r * 0.8))
+        on = e < 1
+        m[on] = np.where((Y - y)[on] < 0.2 * r, 1, 2)
+    m[(X < 1) | (X > w - 1) | (Y < 1) | (Y > h - 1)] = 0
+    return vote(m, w, h, FROST, 0.42, edge=(26, 40, 62))
+
+
+def puff(i):
+    """脚印里炸开的霜：一团雪粉往四面鼓开，外头掉着小雪花。冒头 → 炸开 → 散成几团 → 落下来"""
+    w, h = CELLS["puff"][2:4]
+    X, Y = grid(w, h)
+    m = np.zeros(X.shape, int)
+    cx, by = w / 2, h - 7.0
+    blobs = [[(0, 4, 6.4), (-7, 2, 4.2), (7, 2, 4.6), (1, 9, 4.0)],
+             [(0, 9, 9.0), (-9, 6, 6.6), (10, 7, 6.8), (-6, 16, 6.2), (6, 18, 6.8), (0, 23, 5.4), (-15, 3, 4.0), (16, 3, 4.4), (-14, 13, 3.4), (15, 15, 3.6)],
+             [(-13, 4, 5.4), (-17, 8, 3.4), (-9, 7, 3.2), (-12, 19, 5.0), (-7, 22, 3.2), (3, 27, 3.6), (7, 25, 4.8), (13, 13, 5.6), (17, 17, 3.0), (10, 9, 3.4), (4, 2, 4.0), (16, 2, 2.6), (-2, 13, 2.2)],
+             [(-15, 2, 3.8), (-10, 1, 3.2), (13, 2, 4.0), (18, 1, 2.8), (-2, 0, 3.0), (5, 1, 2.6)]][i]
+    KN.cloud(X, Y, m, [(cx + x, by - y, r) for x, y, r in blobs], 1, 4 if i < 3 else 3)
+    rng = np.random.default_rng(70 + i)
+    for q in range([3, 9, 12, 6][i]):                                # 掉着的小雪花
+        a = rng.uniform(0.1, math.pi - 0.1)
+        d = [13, 23, 22, 17][i] * rng.uniform(0.85, 1.05)
+        x, y = cx + math.cos(a) * d, by - math.sin(a) * d * [0.8, 1.2, 1.2, 0.5][i] - 1
+        m[((np.abs(X - x) + np.abs(Y - y)) < rng.choice([1.4, 1.4, 2.2])) & (m == 0)] = 1
+    m[(X < 1) | (X > w - 1) | (Y < 1) | (Y > h - 1)] = 0
+    return vote(m, w, h, FROST, 0.42, edge=(60, 88, 122))
+
+
+MAKE = {"thorn": thorn, "twig": twig, "war": war, "bare": lambda i: war(i, False), "rim": rim, "ghost": ghost, "hand": hand, "helm": helm, "smoke": smoke, "foot": foot, "ice": ice, "plate": plate, "puff": puff,
         "fl_l": lambda i: flake("fl_l", i), "fl_m": lambda i: flake("fl_m", i), "fl_s": lambda i: flake("fl_s", i)}
 
 

@@ -4,7 +4,7 @@
 
 1 纹素 = 2 世界像素，硬边不透明。原作依据（PRTS、docs/452c）：变身以后白鳞、背上一排金棘、嘴里含着青光；
 「她不再歌唱，它为大群发声」；抗争之泪是白金色的星芒；第三结局里海水变成鲜红，之后是大静谧。所以全场只有四样料：
-  金棘  spine   从地里、水里刺出来的金色棘刺，一丛一丛，高矮差两三倍
+  身子  back    她的长身子从水里拱起来的一截：白鳞、背上倒伏的金鳍，三格（冒出脊 → 拱起来 → 砸回去）
   白鳞  scale   崩下来的鳞片；plate 立在她四周的整片大鳞（一只连线的海嗣一片）
   泪    star    白金星芒，长短不一的八道芒；bloom 落地绽开的四格；mote 飘着的光屑
   海水  crest / swell / spray / foam   青绿一套、鲜红一套（带 _r），水的形状和最后的骑士同一套画法（tools/knight_props_gen.py）
@@ -23,7 +23,7 @@ from sami_twin_props_gen import curve, grid, vote  # noqa: E402
 from props_zoom import zoom, zoom_grid  # noqa: E402
 
 grid = zoom_grid(grid)
-ZOOM = {"spine": (0.85, 17, 49), "spray": (0.82, 29, 49), "spray_r": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
+ZOOM = {"spray": (0.82, 29, 49), "spray_r": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "deep_sea", "fx", "ishar", "canon.png")
@@ -49,7 +49,7 @@ CELLS = {
     "vein": [480, 80, 80, 7, 2],
     "spray": [0, 94, 58, 54, 4],
     "spray_r": [232, 94, 58, 54, 4],
-    "spine": [464, 94, 34, 54, 5],
+    "back": [464, 94, 56, 48, 3],
     "foam": [0, 148, 34, 18, 5],
     "foam_r": [170, 148, 34, 18, 5],
     "scale": [340, 148, 12, 11, 6],
@@ -107,62 +107,9 @@ def swell(f, red):
     return vote(m, w, h, CRIM if red else TEAL, 0.4, edge=INK_R if red else INK)
 
 
-#        往哪歪   多高  根多粗  根在哪
-TONGUES = [(-.78, 26, 3.0, -7), (.82, 22, 2.8, 8), (-.4, 38, 3.6, -4), (.46, 33, 3.4, 5), (-.06, 46, 4.2, 0), (.2, 24, 2.6, 3), (-1.05, 14, 2.2, -9), (1.15, 12, 2.0, 10)]
-
-
 def spray(f, red):
-    """水炸起来：几股水舌从一处往外翻，梢上卷成珠子，断开，落下去。起 → 满 → 断 → 落"""
-    w, h = CELLS["spray"][2:4]
-    X, Y = grid(w, h)
-    m = np.zeros(X.shape, int)
-    cx, by = w / 2, h - 5.0
-    rng = np.random.default_rng(720)
-    up = [0.5, 1.0, 1.04, 0.0][f]
-    for q, (lean, L, r, x0) in enumerate(TONGUES if f < 3 else []):
-        L2, r2 = min(L * up, 45.0), r * [1.25, 1.0, 0.62][f]
-        ex, ey = cx + x0 + lean * L2 * 0.72, by - L2 * (1 - 0.16 * lean * lean)
-        if f == 2:
-            ex, ey = ex + lean * 5, ey + 3 + 2 * abs(lean)
-        c, t, sd = curve(X, Y, [(cx + x0 * 0.55, by + 1), (cx + x0 * 0.9 + lean * L2 * 0.1, by - L2 * 0.62), (cx + x0 + lean * L2 * 0.42, by - L2 * 1.12), (ex, ey)], r2 * 1.35, r2 * 0.1)
-        if f == 2:   # 中间断开几截，每一截两头尖
-            br = np.sin(t * (9 + q % 3 * 2) + q * 2.1)
-            c &= (t > 0.25) & (np.abs(sd) < r2 * (1.2 - t) * np.clip(br + 0.25, 0, 1))
-        ww = np.maximum(r2 * 1.35 * (1 - 0.92 * t), 0.4)
-        z = sd / ww
-        tone = np.where(z < -0.35, 2, np.where(z < 0.2, 3, np.where(z < 0.62, 4, 5)))
-        tone = np.where(np.abs(z + 0.1) < 0.16, 2, tone)         # 舌面上一道流光
-        tone = np.where(t > 0.82, np.minimum(tone, 1 + (z > 0.3)), tone)
-        tone = np.where(t < 0.16, np.minimum(tone + 1, 6), tone)
-        m[c] = tone[c]
-        for z in range(3 if f else 1):            # 梢头前面甩出去的几滴，越远越小
-            k2 = 2.6 + 3.1 * z + 0.7 * (q % 3)
-            vx, vy = lean * 0.75, -0.55 + 0.5 * abs(lean) + 0.24 * z
-            n = math.hypot(vx, vy) + 1e-6
-            dx, dy = X - ex - vx / n * k2, Y - ey - vy / n * k2
-            rb = [1.5, 1.15, 0.8][z] * (0.8 + 0.2 * (q % 3))
-            m[(dx * dx + dy * dy < rb * rb)] = 1 + (z + q) % 2
-    if f < 2:                                 # 水舌之间连着的那片水幕
-        k = np.clip(1 - ((X - cx) / [12.0, 15.0][f]) ** 2, 0, 1)
-        sheet = (by - Y < [9.0, 15.0][f] * k ** 0.7 * (0.8 + 0.2 * np.sin(X * 1.1 + f))) & (Y <= by) & (k > 0)
-        m[sheet & (m == 0)] = np.where((X - cx)[sheet & (m == 0)] < -2, 4, 5)
-    for q in range([3, 6, 13, 13][f]):        # 甩出去的水珠，越甩越远
-        a = -math.pi * rng.uniform(0.1, 0.9)
-        R = rng.uniform(14, 27) * [0.7, 1.0, 1.0, 0.95][f]
-        x, y = cx + math.cos(a) * R * 1.0, by - 6 + math.sin(a) * R * [1.1, 1.45, 1.2, 0.7][f]
-        rr = rng.uniform(0.65, 1.7) * [1, 1, 1, 0.8][f]
-        c = ((X - x) / rr) ** 2 + ((Y - y) / (rr * 1.25)) ** 2 < 1
-        m[c] = np.where((X - x)[c] < 0.1, 1, 3)
-    rw = [9.0, 13.0, 16.0, 19.0][f]
-    if f < 3:
-        foot(X, Y, m, cx, by, rw, 730 + f, 1, 0.9)
-    else:                                     # 落回去：一圈断开的水纹
-        for k, a0, a1 in ((1.0, 0.3, 1.5), (1.0, 2.1, 3.6), (1.0, 4.2, 5.6), (0.6, 1.0, 2.6), (0.6, 3.6, 5.0)):
-            e = np.hypot((X - cx) / (rw * k), (Y - by) / (rw * k * 0.26))
-            ang = np.arctan2((Y - by) / 0.26, X - cx) % math.tau
-            m[(np.abs(e - 1) < 0.085 / k) & (ang > a0) & (ang < a1)] = 1 if k == 1.0 else 2
-    m[Y > h - 1.2] = 0
-    return vote(m, w, h, CRIM if red else TEAL, 0.38, edge=INK_R if red else INK)
+    """炸起来的水：和骑士那套同一个画法（圆头水柱 → 散成圆珠 → 落），只换颜色"""
+    return sea("spray", f, red)
 
 
 def horn(X, Y, m, p0, lean, L, r, base, ring=True):
@@ -188,25 +135,45 @@ def foot(X, Y, m, cx, by, rw, sd, k0, big=1.0):
     m[b > 0] = np.where(b[b > 0] == 1, k0, k0 + 2)
 
 
-SPINES = [  # 每丛：(根的偏移, 往哪歪, 多高, 多粗)，后面的先画。根挤在一起、往外岔，粗的那根在前
-    [(-6, -.36, 27, 3.2), (6, .56, 21, 3.0), (3, .3, 37, 3.9), (-2, -.1, 47, 5.0), (8, .86, 11, 2.2)],
-    [(5, .36, 30, 3.6), (-4, -.28, 37, 4.4), (1, .12, 21, 3.2), (-7, -.76, 13, 2.4)],
-    [(-1, .2, 41, 4.8), (-5, -.42, 20, 3.0), (5, .6, 23, 3.1)],
-    [(-3, -.3, 21, 3.4), (3, .34, 27, 3.8), (0, .02, 13, 2.6)],
-    [(2, .44, 16, 2.8), (-3, -.34, 19, 3.2)],
-]
-
-
-def spine(i):
-    w, h = CELLS["spine"][2:4]
+def back(i):
+    """她的长身子从水里拱起来的一截：白鳞、背脊上一溜倒伏的金鳍，两头扎在水里。冒出一道脊 → 整个拱起来 → 压扁砸回去。
+    身子粗细一致、两头不收尖，不许画成一根棘"""
+    w, h = CELLS["back"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
-    cx, by = w / 2 - 0.5, h - 5.0
-    for x0, lean, L, r in SPINES[i]:
-        horn(X, Y, m, (cx + x0, by), lean, L, r, 0)
-    m[Y > by + 0.8] = 0
-    foot(X, Y, m, cx, by, [14, 13, 11, 10, 8][i], 500 + i, 7, 0.95)
-    return vote(m, w, h, PAL_G, 0.4, edge=INK_G)
+    cx, by = w / 2, h - 6.0
+    Rx, Ry, rb = [(18.0, 9.0, 6.6), (18.5, 27.0, 7.2), (19.0, 12.5, 7.4)][i]
+    dx, dy = X - cx, by - Y
+    th = np.arctan2(dy / Ry, dx / Rx)
+    R = 1.0 / np.sqrt((np.cos(np.arctan2(dy, dx)) / Rx) ** 2 + (np.sin(np.arctan2(dy, dx)) / Ry) ** 2)
+    s = np.hypot(dx, dy) - R                                      # 离身子中线多远：正 = 背，负 = 肚子
+    z = s / rb
+    a = (th / math.pi) * [26, 46, 33][i] / 4.6                     # 顺着身子走到第几片鳞
+    wet = Y < by + 1.6 * np.sqrt(np.clip(1 - ((np.abs(dx) - Rx) / (rb + 1)) ** 2, 0, 1))
+    fin = 1.0 + 0.34 * np.clip(np.sin(a * 2.3 + 0.6), 0, 1) ** 0.6 * np.clip(dy / 6, 0, 1)
+    f = (z > 0.9) & (z < fin) & (dy > 1)                          # 背鳍：矮矮一溜圆头的，顺着背倒
+    m[f] = np.where((z - 0.95)[f] > 0.16, 6, 7)
+    on = (np.abs(z) < 1) & wet & (dy > -3)
+    sun = z * 0.9 + 0.55 * np.cos(th - 2.2)                       # 左上来的光
+    tone = np.where(sun > 0.85, 1, np.where(sun > 0.1, 2, np.where(sun > -0.5, 3, np.where(sun > -1.0, 4, 5))))
+    row = np.floor((z + 1) * 2.1)                                  # 一排排错开的鳞：下沿一弯影子
+    u = (a + 0.5 * (row % 2)) % 1.0
+    v = ((z + 1) * 2.1) % 1.0
+    edge = np.abs(np.hypot((u - 0.5) * 1.5, v - 0.95) - 0.78) < 0.13
+    tone = np.where(edge & (z < 0.75), np.minimum(tone + 1, 5), tone)
+    tone = np.where((z < -0.62) & (np.sin(a * 5.0) > 0.2), np.minimum(tone + 1, 5), tone)   # 肚子上的横褶
+    m[on] = tone[on]
+    rng = np.random.default_rng(760 + i)
+    big = [0.8, 1.0, 1.35][i]
+    for sg in (-1, 1):                                             # 两头扎进水里的地方：一圈翻起来的沫，压下去那一下最大
+        fx = cx + sg * Rx
+        b2 = np.zeros(m.shape, int)
+        KN.foam_base(b2, X, Y, fx, by + 0.6, 9.5 * big, 770 + i * 3 + sg, 0.8 * big)
+        m[b2 > 0] = np.where(b2[b2 > 0] == 1, 8, 10)
+        for q in range([2, 3, 7][i]):
+            KN.lump(X, Y, m, fx + sg * rng.uniform(-3, 9) * big, by - rng.uniform(3, [7, 11, 17][i]), rng.uniform(0.8, 1.9) * (0.8 + 0.3 * big), 8, 1.1)
+    m[(X < 1) | (X > w - 1) | (Y < 1) | (Y > h - 1)] = 0
+    return vote(m, w, h, SCALE + TEAL, 0.42, edge=INK)
 
 
 def thorn(i):
@@ -416,7 +383,7 @@ MAKE = {
     "swell": lambda i: swell(i, False), "swell_r": lambda i: swell(i, True),
     "spray": lambda i: spray(i, False), "spray_r": lambda i: spray(i, True),
     "foam": lambda i: foam(i, False), "foam_r": lambda i: foam(i, True),
-    "spine": spine, "thorn": thorn, "scale": scale, "plate": plate, "star": star, "bloom": bloom, "mote": mote, "voice": voice, "vein": vein,
+    "back": back, "thorn": thorn, "scale": scale, "plate": plate, "star": star, "bloom": bloom, "mote": mote, "voice": voice, "vein": vein,
 }
 
 

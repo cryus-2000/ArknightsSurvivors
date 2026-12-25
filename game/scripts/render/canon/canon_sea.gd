@@ -252,6 +252,27 @@ func foam(p: Vector2, now: float, life := 1.0) -> void:
 	foams.append([p, h % 5, now, life, h / 5 % 2 == 0, red])
 
 
+## 软的一条（触须、断根）甩出去 u（0–1）：根上粗、梢头细，头是圆的。p = 整条的中线，L = 它多长，hw = 根上半宽，tip = 梢头剩几成粗
+func _lash(cell: String, v: int, p: PackedVector2Array, L: float, u: float, hw: float, col: Color, tip := 0.34) -> void:
+	var n: int = p.size() - 1
+	var m: float = clampf(u, 0.0, 1.0) * float(n)
+	if m < 0.5:
+		return
+	var q := PackedVector2Array()
+	var us := PackedFloat32Array()
+	var ws := PackedFloat32Array()
+	var tl: float = maxf(float(cells[cell][2]) * PX, L)
+	var N: int = maxi(4, int(m * 2.0))
+	for i in N + 1:
+		var x: float = m * float(i) / float(N)
+		var z: int = mini(int(x), n - 1)
+		var s: float = L * (m - x) / float(n)   # 离梢头多远
+		q.append(p[z].lerp(p[z + 1], x - float(z)))
+		us.append(clampf(1.0 - s / tl, 0.0, 1.0))
+		ws.append(lerpf(tip, 1.0, clampf(s / (L * 0.85), 0.0, 1.0)) * (sqrt(clampf(s / 10.0, 0.06, 1.0)) if s < 10.0 else 1.0))
+	strip(q, us, cell, v, hw, col, Vector2.ZERO, true, ws)
+
+
 ## 带子的一段：u0–u1 = 取贴图的哪一截，攒进这一批（bat_open 之后用）
 func _seg(a: Vector2, b: Vector2, u0: float, u1: float, cell: String, kind: int, hw: float, col: Color, hw1 := -1.0) -> void:
 	var c: Array = cells[cell]

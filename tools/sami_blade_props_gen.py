@@ -6,7 +6,7 @@
 实机是暗红漩涡后一道细红斩光、命中一颗红色四角星。所以只有四样料：黑雾、黑潮、黑枪、红斩光。黑雾一律是往上舔的雾舌，不画成棉花团。
   浪 crest    黑潮：贴地卷起来的黑雾浪，上沿 = 前沿（一线暗红），下面拖雾舌，四格往前翻；中线贴在第 CREST_MID 行
   枪 spear    平放的黑色长枪，枪尖在右，枪刃一线暗红
-  枪丛 spike  从黑雾里斜刺出来的枪，三种
+  潮墙 wall   立起来的黑潮：顶沿几道宽窄不一的圆浪，身子是往上提的水纹，底下散成雾。横着能接上，两格轮着（进二幕四周那道墙、铺场的浪头）
   雾舌 wisp   往上舔的黑雾，四种各四格（小撮、斜倒、高缕、贴地一片）
   雾丘 mound  沉在雾下的人 / 要爬出来的东西顶起来的一团，四格
   雾柱 pillar 人从雾里拼起来时裹在外面的雾，四格由矮到高再散
@@ -43,14 +43,14 @@ CELLS = {
     "orb": [200, 26, 22, 22, 3],
     "star": [270, 26, 46, 40, 3],
     "frost": [410, 26, 34, 22, 4],
-    "spike": [0, 66, 34, 62, 3],
+    "wall": [0, 228, 160, 56, 2],
     "wisp": [0, 196, 24, 32, 16],
     "mound": [104, 98, 56, 30, 4],
     "pillar": [330, 66, 68, 84, 4],
     "ghost": [0, 150, 52, 45, 6],
     "beast": [312, 150, 36, 31, 5],
 }
-SIZE = (640, 228)
+SIZE = (640, 286)
 CREST_MID = 9   # 浪那格里判定中线在第几行（从上往下，按纹素）
 
 
@@ -127,37 +127,43 @@ def spear(_i):
     return vote(m, w, h, PAL, 0.4, edge=INK)
 
 
-def spike(i):
-    """斜刺出来的黑枪：根上一团雾，窄杆，长枪头两边开刃、中间起脊；左边受光，右边一线暗红。枪尖不点亮（点亮就成了铅笔头）"""
-    w, h = CELLS["spike"][2:4]
+def wall(i):
+    """黑潮立成的一道墙，横着能接上（160 一循环），画的时候沿一条线拉成帘子。顶是几道圆浪，宽窄、高低都不一样，不许画成尖的（12-26 用户：尖刺用得太多）；
+    水纹从底下往上提，到顶上顺着浪头弯过去；底下不是一刀切平，散成一团团的雾。两格：水纹往上走一点"""
+    w, h = CELLS["wall"][2:4]
     X, Y = grid(w, h)
+    T = math.tau / w
+    by = h - 5.0
+    edges = [0, 31, 49, 88, 109, 141, 160]                           # 六道浪，宽窄不一
+    rise = [9.5, 5.0, 13.0, 6.0, 10.5, 5.5]
+    top = np.full(X.shape, 20.0)
+    lob = np.zeros(X.shape)                                          # 在这道浪的哪里：0 = 左沿，1 = 右沿
+    for a, b, A in zip(edges, edges[1:], rise):
+        k = (X >= a) & (X < b)
+        t = (X - a) / (b - a)
+        top = np.where(k, 17.5 - A * np.sin(math.pi * np.clip(t, 0, 1) ** 1.25) ** 0.62 + 0.5 * np.sin(X * T * 11 + i * 2.1), top)
+        lob = np.where(k, t, lob)
+    d = Y - top                                                      # 离顶沿多深
+    on = (d > 0) & (Y < by - 3 + 1.5 * np.sin(X * T * 7 + i))
+    lean = 9.0 * np.exp(-d / 9.0)                                    # 越靠顶越往右弯
+    c = np.sin((X - lean) * T * 11 + 1.1 * np.sin(Y * 0.12 + X * T * 2) + 1.4 * i) + 0.6 * np.sin((X - lean * 1.4) * T * 26 - Y * 0.06)
+    tone = np.where(c > 1.15, 1, np.where(c > 0.35, 2, np.where(c > -0.75, 3, 4)))
+    tone = np.where((d < 5.5) & (lob > 0.12) & (lob < 0.62), np.minimum(tone, 2), tone)      # 浪头迎光的那一面
+    tone = np.where((d > 6.0) & (d < 11.0 + 3 * np.sin(X * T * 5)) & (lob > 0.5), np.maximum(tone, 4), tone)    # 浪头卷过去底下的阴影
+    tone = np.where(Y > by - 13 + 4 * np.sin(X * T * 17) + 3 * np.sin(X * T * 6 + 1), np.maximum(tone, 3), tone)
     m = np.zeros(X.shape, int)
-    cx, by = w / 2, h - 6.0
-    plan = [[(1, 53, 6, 3.4), (-7, 31, -7, 2.4), (8, 22, 7, 2.0)], [(3, 47, -8, 3.3), (9, 34, 5, 2.6), (-8, 20, -6, 1.9)], [(-3, 54, 3, 3.5), (7, 27, 8, 2.3), (-9, 35, -6, 2.5)]][i]
-    for x0, L, lean, r in sorted(plan, key=lambda q: q[1]):
-        ex, ey = cx + x0 + lean, by - L
-        dx, dy = ex - (cx + x0), ey - by
-        n = math.hypot(dx, dy)
-        dx, dy = dx / n, dy / n
-        u = (X - cx - x0) * dx + (Y - by) * dy
-        v = (X - cx - x0) * -dy + (Y - by) * dx
-        hl = 0.5 * L   # 枪头占多长
-        z = np.clip((u - L + hl) / hl, 0, 1)
-        blade = r * np.where(z < 0.2, 0.45 + 4.0 * z * 0.9, 1.17 * np.clip((1 - z) / 0.8, 0, 1) ** 0.8)
-        blade = blade * (1 - 0.22 * (np.abs(z - 0.42) < 0.05))   # 刃上崩的一个口
-        hw = np.maximum(np.where(u < L - hl, r * 0.36, blade), 0.55)
-        on = (u > -2) & (u < L) & (np.abs(v) < hw)
-        q = v / hw
-        m[on] = np.where(q[on] < -0.42, 9, np.where(q[on] < 0.1, 11, 12))
-        head = on & (u > L - hl * 0.86)
-        m[head & (q > 0.56)] = 7
-        m[head & (np.abs(q) < 0.13) & (z < 0.8)] = 10
-    fg = np.zeros(X.shape, int)
-    for q, (x, hh, ww, b) in enumerate(((-11, 8, 3.0, -4), (-5, 17, 3.8, 4), (4, 11, 3.6, 5), (10, 14, 3.2, 5))):
-        lick(X, Y, fg, cx + x, by + 3, hh, ww, b, q * 1.7 + i)
-    root(fg, X, Y, by + 2.0, cx, 15.0, 4.0, i * 2.0)
-    m = np.where(fg > 0, fg, m)
-    return vote(m, w, h, PAL, 0.4, edge=INK)
+    m[on] = tone[on]
+    m[on & (d < 1.6)] = 7                                            # 顶沿一线红，亮的只有几小段
+    m[on & (d < 1.6) & (np.sin(X * T * 9 + 1.1 + i) > 0.62)] = 6
+    rng = np.random.default_rng(98)
+    for n in range(26):                                              # 底下散开的一团团雾
+        cx, r = rng.uniform(0, w), rng.uniform(2.2, 5.0)
+        cy = by - rng.uniform(1.0, 4.5)
+        for ox in (-w, 0, w):
+            k = np.hypot((X - cx - ox) / 1.35, Y - cy) < r
+            m[k & (Y < h - 1.2)] = 3 if n % 3 else 4
+    im = vote(m, w, h, PAL, 0.4, edge=INK)
+    return im
 
 
 def wisp(i):
@@ -363,7 +369,7 @@ def beast(i):
     return shade("beast", BEAST, i, [(24, 12), (24, 12), (25, 13), (27, 11), (26, 12)])
 
 
-MAKE = {"ghost": ghost, "beast": beast, "crest": crest, "spear": spear, "spike": spike, "wisp": wisp, "mound": mound, "pillar": pillar, "orb": orb, "star": star, "frost": frost, "chip": chip}
+MAKE = {"ghost": ghost, "beast": beast, "crest": crest, "spear": spear, "wall": wall, "wisp": wisp, "mound": mound, "pillar": pillar, "orb": orb, "star": star, "frost": frost, "chip": chip}
 
 
 def check_gd():

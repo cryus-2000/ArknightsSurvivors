@@ -16,7 +16,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"orb": [200, 26, 22, 22, 3],
 	"star": [270, 26, 46, 40, 3],
 	"frost": [410, 26, 34, 22, 4],
-	"spike": [0, 66, 34, 62, 3],
+	"wall": [0, 228, 160, 56, 2],
 	"wisp": [0, 196, 24, 32, 16],
 	"mound": [104, 98, 56, 30, 4],
 	"pillar": [330, 66, 68, 84, 4],
@@ -35,14 +35,14 @@ const SOOT := [Color8(54, 49, 66), Color8(30, 26, 38), Color8(15, 13, 20), Color
 const SPLAT := [Color8(15, 13, 20), Color8(30, 26, 38), Color8(54, 49, 66)]
 const GLARE := Color(1.15, 0.2, 0.14)     # 打中时照在地上的红光
 const HIDE_T := 0.12                      # 人塌进雾里 / 拼回来各要几秒
-const FOOT := {"wisp": Vector2(12, 30), "mound": Vector2(28, 25), "pillar": Vector2(34, 79), "spike": Vector2(17, 56), "ghost": Vector2(25, 37), "beast": Vector2(16, 27), "frost": Vector2(17, 19)}
+const FOOT := {"wisp": Vector2(12, 30), "mound": Vector2(28, 25), "pillar": Vector2(34, 79), "ghost": Vector2(25, 37), "beast": Vector2(16, 27), "frost": Vector2(17, 19)}
 
 var cuts: Array = []       # 斩光 {p, a, L, hw, t0, run: 几秒跑到头, life, sd, dark: 黑雾窜过去的}
 var fans: Array = []       # 披风扫过去的一片 {p, a, half, r, s: 往哪边扫, t0}
 var spears: Array = []     # 掷出去的黑枪 {p, a, L, t0}
 var puffs: Array = []      # 一簇雾舌 [点, 几时, 几秒, 哪种, 翻不翻, 漂]
 var mounds: Array = []     # 雾丘 {p, t0, dur, i}：拱起来 dur 秒，然后从里面涌出去
-var spikes: Array = []     # 黑枪丛 {p, a, t0, up, stay}
+var surges: Array = []     # 立起来的黑潮墙 {q: [[底下的点, 往哪边扑, 多高], …], t0, fall: 几秒后扑倒, sd}。带尖的只有掷出去的那杆黑枪（docs/453 §3.3：每只最多一招尖刺）
 var pillars: Array = []    # 裹着人的雾柱 [e, 几时, 是不是塌下去]
 var orbs: Array = []       # 手上凝着的黑球 {e, t0, dur}
 var fades: Array = []      # 散掉的亡魂 {p, bst: 角兽, fl: 翻不翻, t: 几时开始散, sw: 几时砸的}
@@ -70,7 +70,7 @@ func wave_pal(q: Dictionary) -> Array:
 
 
 func busy() -> bool:
-	return not (cuts.is_empty() and fans.is_empty() and spears.is_empty() and puffs.is_empty() and mounds.is_empty() and spikes.is_empty() and pillars.is_empty()
+	return not (cuts.is_empty() and fans.is_empty() and spears.is_empty() and puffs.is_empty() and mounds.is_empty() and surges.is_empty() and pillars.is_empty()
 		and fades.is_empty() and waves.is_empty() and chunks.is_empty() and stars.is_empty() and known.is_empty() and not hit.busy())
 
 
@@ -114,7 +114,7 @@ func mid(_fx, w, es: Array, now: float) -> void:
 	w.tb_flush()
 	_tides(now)
 	_mounds(now)
-	_spikes(now)
+	_surges(now, false)
 	for e in es:
 		_ghosts(e, now)
 	_followers(now)
@@ -132,6 +132,7 @@ func front(_fx, w, es: Array, now: float) -> void:
 		else:
 			strip(q[0], q[1], "lip", q[2], q[3], Color.WHITE, Vector2.ZERO, false, q[4])
 	_pillars(now)
+	_surges(now, true)
 	flush_fore()
 	_blades(w, now)
 	for e in es:
@@ -259,7 +260,16 @@ func _watch(e: Dictionary, now: float) -> void:
 		match str(m.k):
 			"rise": mounds.append({"p": m.p + Vector2(0, 14), "t0": m.t0, "dur": m.dur, "i": 1})
 			"swell": mounds.append({"p": m.p + Vector2.from_angle(m.a) * 34.0 + Vector2(0, 4), "t0": m.t0, "dur": m.dur, "i": 2, "a": m.a})
-			"spikes": spikes.append({"p": m.p, "a": m.a, "t0": m.t0, "up": m.dur, "stay": 0.22})
+			"well":   # 铺场：国度里的黑潮鼓起来、立起来，朝人扑下去，弧刃就从里头涌出来
+				var d1 := Vector2.from_angle(m.a)
+				var arc: Array = []
+				for i in 13:   # 一段朝着人的弧，两头矮下去
+					var f1: float = float(i) / 12.0
+					var o1: Vector2 = d1.rotated(lerpf(-0.95, 0.95, f1))
+					arc.append([(m.p as Vector2) - d1 * 34.0 + o1 * Vector2(1.0, 0.75) * 72.0, o1 * Vector2(1.0, 0.75), 74.0 * pow(sin(PI * lerpf(0.09, 0.91, f1)), 0.6)])
+				surges.append({"q": arc, "t0": m.t0, "fall": m.dur, "sd": h2(int(m.p.x), int(m.p.y))})
+				for s1 in [-1.0, 1.0]:
+					mounds.append({"p": m.p + d1.orthogonal() * 48.0 * s1 - d1 * 6.0, "t0": float(m.t0) + 0.02 * (1.0 + s1), "dur": float(m.dur), "i": 2, "a": m.a})
 			"orb": orbs.append({"e": e, "t0": m.t0, "dur": m.dur})
 	if e.has("bv"):
 		e.erase("bv")
@@ -279,13 +289,15 @@ func _plunge(f: Vector2, now: float, r: float, px: float) -> void:
 func _rear_up(f: Vector2, now: float) -> void:
 	var sd: int = h2(int(f.x), int(f.y)) % 997
 	stars.append([f, now, sd, 130.0, 1.3])
-	waves.append({"p": f, "a": 0.0, "half": PI, "r0": 30.0, "r1": 170.0, "t0": now, "dur": 0.36, "sd": sd})
 	hit.light(f, 250.0, GLARE, 0.42)
 	hit.splat(f, 150.0, now, sd, SPLAT, 1.4, 34)
 	clod(f, 22, Vector2.ZERO, 300.0, 330.0, SOOT)
-	for i in 7:   # 长短、远近、早晚都不一样，不排成一圈
-		var h: int = h2(sd, i)
-		spikes.append({"p": gp(f, 78.0 + float(h % 74), TAU * (float(i) + float(h / 74 % 70) / 100.0) / 7.0), "a": 0.0, "t0": now + 0.03 * float(h % 6), "up": 0.12, "stay": 0.5 + 0.05 * float(h % 7), "one": true})
+	var ring: Array = []
+	for i in 49:   # 四周的黑潮连成一整道墙立起来，停一下，再一起往外扑倒。他身前那半圈矮一些，不挡着他
+		var an: float = TAU * float(i % 48) / 48.0
+		var o := Vector2(cos(an), sin(an))
+		ring.append([gp(f, 124.0 + 5.0 * sin(an * 3.0 + float(sd)) + 3.0 * sin(an * 7.0), an), Vector2(o.x, o.y * 0.72), lerpf(104.0, 58.0, smoothstep(-0.25, 0.5, o.y)) + 6.0 * sin(an * 5.0 + float(sd))])
+	surges.append({"q": ring, "t0": now, "fall": 0.62, "sd": sd})
 	shake(3.0)
 
 
@@ -909,28 +921,84 @@ func _mounds(now: float) -> void:
 	mounds = mounds.filter(func(q): return now - float(q.t0) < float(q.dur) + 0.24)
 
 
-## 黑枪丛：从雾里斜着刺出来，抖一下，缩回去
-func _spikes(now: float) -> void:
-	spikes = spikes.filter(func(q): return now - float(q.t0) < float(q.up) + float(q.stay) + 0.24)
-	for q in spikes:
-		var u: float = now - float(q.t0)
-		if u < 0.0:
+## 黑潮墙：一口气立起来，停一下，顶上先往外倾，整道拍下去，摊开往外淌一截，渗回地里。连着的一整片，中间不断。
+## near = 画在单位上面的那半（它身前立着的）；拍倒以后都贴着地
+func _surges(now: float, near: bool) -> void:
+	if not near:
+		surges = surges.filter(func(q): return now - float(q.t0) < float(q.fall) + 0.36)
+	if surges.is_empty():
+		return
+	bat_open()
+	for s in surges:
+		var u: float = now - float(s.t0)
+		var fall: float = s.fall
+		var q: Array = s.q
+		if u < 0.0 or (near and u >= fall) or not seen(q[q.size() / 2][0], 420.0):
 			continue
-		var nv := Vector2.from_angle(q.a).orthogonal()
-		var n: int = 1 if q.has("one") else 3
-		for i in n:
-			var h: int = h2(int(q.p.x) + i * 17, int(q.p.y))
-			var dt: float = 0.0 if n == 1 else [0.12, 0.0, 0.17][i] * float(q.up) * 3.0
-			var x: float = clampf((u - dt) / maxf(0.06, float(q.up) - dt), 0.0, 1.0)
-			var up: float = ease_out(pow(x, 1.6)) * (1.0 + 0.1 * sin(minf(1.0, x) * PI)) * (1.0 - pow(clampf((u - float(q.up) - float(q.stay)) / 0.22, 0.0, 1.0), 2.0))
-			var p: Vector2 = q.p + (nv * [-46.0, 4.0, 50.0][i] + Vector2.from_angle(q.a) * [6.0, 24.0, -4.0][i] if n > 1 else Vector2.ZERO)
-			if x > 0.0 and not q.has("b%d" % i):
-				q["b%d" % i] = true
-				clod(p, 4, Vector2.ZERO, 120.0, 210.0, SOOT)
-				puff(p + Vector2(float(h % 24) - 12.0, 4), now, 0.4, Vector2.ZERO)
-			if up > 0.03 and seen(p, 130.0):
-				var jt: float = [-PX, PX][int(now * 30.0) % 2] if x >= 1.0 and u < float(q.up) + 0.1 else 0.0
-				stand("spike", h % 3, p + Vector2(jt, 0), FOOT.spike, lit(p), h % 2 == 0, 60.0 * (1.0 - minf(1.0, up)))
+		var rise: float = ease_out(u / minf(0.17, fall * 0.55))
+		var tip: float = pow(clampf((u - fall + 0.17) / 0.17, 0.0, 1.0), 2.0) * PI * 0.5   # 往外倒了多少
+		var k: float = clampf((u - fall) / 0.36, 0.0, 1.0)
+		if not near and not s.has("a0"):
+			s["a0"] = true
+			for i in range(0, q.size(), 4):
+				clod(q[i][0], 2, Vector2.ZERO, 120.0, 230.0, SOOT)
+		if not near and u >= fall and not s.has("b"):   # 拍在地上那一下
+			s["b"] = true
+			for i in range(0, q.size(), 3):
+				var o: Vector2 = q[i][1]
+				clod((q[i][0] as Vector2) + o * float(q[i][2]) * 0.8, 2, o.normalized(), 190.0, 170.0, SOOT)
+				if i % 2 == 0:
+					puff((q[i][0] as Vector2) + o * float(q[i][2]) * 0.7, now, 0.45, o * 60.0)
+		_wall_mesh(s, near, u >= fall, rise, tip, k, int(now * 9.0) % 2)
+	bat_draw(bat_shut())
+
+
+func _wall_mesh(s: Dictionary, near: bool, flat: bool, rise: float, tip: float, k: float, fr: int) -> void:
+	var c: Array = CELLS.wall
+	var sz := Vector2(tx.get_size())
+	var x0: float = float(c[0] + c[2] * fr)
+	var q: Array = s.q
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var run: float = float(int(s.sd) % 160)   # 走到贴图的哪一列（纹素）
+	var up: float = cos(tip)
+	var over: float = sin(tip)
+	for i in q.size() - 1:
+		var a: Vector2 = q[i][0]
+		var b: Vector2 = q[i + 1][0]
+		var L: float = a.distance_to(b) / PX
+		if not flat and near != ((a.y + b.y) * 0.5 > own.y):
+			run += L
+			continue
+		var f0: float = 0.0
+		while f0 < 1.0:   # 跨过贴图接缝的那一节拆成两块
+			var u0: float = fmod(run, 160.0)
+			var f1: float = minf(1.0, f0 + (160.0 - u0) / L)
+			var u1: float = u0 + (f1 - f0) * L
+			var n: int = pts.size()
+			for z in 2:
+				var f: float = f0 if z == 0 else f1
+				var o: Vector2 = (q[i][1] as Vector2).lerp(q[i + 1][1], f)
+				var H: float = lerpf(q[i][2], q[i + 1][2], f)
+				var p: Vector2 = a.lerp(b, f) + o * H * 0.75 * ease_out(k * 1.3)
+				var t: Vector2 = p + Vector2(0, -H * rise * up) + o * H * over * (1.0 - 0.75 * k * k)
+				var tu: float = (x0 + clampf(u0 if z == 0 else u1, 0.5, 159.5)) / sz.x
+				var m: Color = lit(p)
+				m.a = 1.0 - smoothstep(0.55, 1.0, k)
+				pts.append(snap(p))
+				pts.append(snap(t))
+				uvs.append(Vector2(tu, (float(c[1]) + lerpf(20.0, float(c[3]) - 0.5, rise)) / sz.y))
+				uvs.append(Vector2(tu, (float(c[1]) + 0.5) / sz.y))
+				cols.append(m)
+				cols.append(m)
+			for z in [0, 1, 2, 1, 3, 2]:
+				idx.append(n + z)
+			run += (f1 - f0) * L
+			f0 = f1 if f1 > f0 + 0.0001 else 1.0
+	if not idx.is_empty():
+		_bat_add(pts, uvs, cols, idx)
 
 
 ## ==== 亡魂 ====

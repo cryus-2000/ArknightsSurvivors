@@ -380,40 +380,109 @@ def swell(f):
     return vote(m, w, h, PAL, 0.4, edge=INK)
 
 
+def lump(X, Y, m, x, y, r, k0=1, sq=1.0):
+    """一坨圆沫：左上白，右下一弯影子。k0 = 最亮那一档的色号；小的只有白"""
+    dx, dy = (X - x) / r, (Y - y) / (r * sq)
+    on = dx * dx + dy * dy < 1
+    s = dx * 0.62 + dy
+    tone = np.where(s < 0.12, k0, np.where(s < 0.72, k0 + 1, k0 + 2)) if r > 2.0 else np.where(s < 0.35, k0, k0 + 1)
+    m[on] = tone[on]
+
+
+def cloud(X, Y, m, blobs, k0=1, n=4, soft=0.55):
+    """一团雾 / 雪粉：几个圆包揉成一整团，明暗连着走，不是一颗颗珠子串起来。blobs = [(x, y, r)…]，k0 起的 n 档由亮到暗"""
+    wt, nx, ny = 1e-9, 0.0, 0.0
+    on = np.zeros(X.shape, bool)
+    for x, y, r in blobs:
+        dx, dy = X - x, Y - y
+        q = r * r - dx * dx - dy * dy
+        on |= q > 0
+        w = np.where(q > 0, np.exp(np.sqrt(np.maximum(q, 0)) * soft), 1e-7)
+        wt, nx, ny = wt + w, nx + w * dx / r, ny + w * dy / r
+    s = (nx * 0.62 + ny) / wt
+    m[on] = np.clip(np.floor((s[on] + 0.55) / 1.15 * n), 0, n - 1) + k0
+
+
+def plume(X, Y, m, cx, by, peaks, sd, brk=0.0, crown=1.0):
+    """水从底下拱起来：几个圆头连成一整团，根上往外铺开，顶是圆的；水顺着它往下淌。peaks = [(离中间多远, 多高, 多粗, 多直)…]，第一个最高；多直 = 2.7 是圆包，越大越像一根直的柱子。
+    brk = 断到几成：身子上烂开一个个圆窟窿，越往上越空。
+    不许画成一片片往外岔的尖舌（12-26 用户：尖刺用得太多，一眼全一样），也不许各站各的（一根根分开就成了冰柱）"""
+    rng = np.random.default_rng(sd)
+    x = X - cx
+    yy = by - Y
+
+    def prof(u, wob=1.0):
+        t = 0.0
+        for x0, H, W, e in peaks:
+            t = t + (H * np.exp(-np.abs((u - x0) / W) ** e)) ** 3
+        base = peaks[0][1] * 0.17 * np.exp(-np.abs(u / (peaks[0][2] * 2.7)) ** 3)            # 根上铺开的那一圈
+        return np.cbrt(t + base ** 3) * (1 + wob * (0.035 * np.sin(u * 0.9 + sd) + 0.03 * np.sin(u * 1.9 + sd * 2)))
+
+    top = prof(x + 0.7 * np.sin(yy * 0.3 + sd))                                                # 两边一鼓一缩，不是直上直下
+    on = (yy > -1.0) & (yy < top) & (top > 1.6)
+    d = np.clip(yy / np.maximum(top, 0.1), 0, 1)                                              # 0 根 → 1 顶
+    sl = prof(x + 1.6, 0.0) - prof(x - 1.6, 0.0)                                              # 左坡 > 0 迎光，右坡背光
+    lit = np.clip(sl / 9.0, -1, 1)
+    tone = 4.1 - 1.5 * lit - 0.5 * d + 0.55 * np.sin(x * 1.05 + 1.3 * np.sin(yy * 0.13 + sd) + sd)   # 一缕缕往下淌的水
+    m[on] = np.clip(np.round(tone[on]), 2, 6)
+    run = on & (np.sin(x * 1.05 + 1.3 * np.sin(yy * 0.13 + sd) + sd + 0.9) < -0.93) & (np.sin(yy * 0.33 + np.round(x / 6.0) * 2.1) > -0.2)
+    m[run] = 1
+    if brk > 0:
+        n = int(26 * brk)
+        for q in range(n):
+            hx = rng.uniform(-1.6, 1.6) * peaks[0][2]
+            hy = float(prof(np.array(hx), 0.0)) * rng.uniform(0.3, 1.05)
+            r = rng.uniform(1.2, 3.4) * (0.5 + 0.5 * brk) * (0.6 + 0.5 * hy / peaks[0][1])
+            m[((x - hx) / r) ** 2 + ((yy - hy) / (r * 1.35)) ** 2 < 1] = 0
+    for x0, H, W, e in peaks:                                                    # 每个圆头上顶着几坨白沫，大小差两三倍，露着水
+        for z in range(max(2, int(W * 0.75 * crown))):
+            u = x0 + W * rng.uniform(-1.0, 0.85)
+            yt = min(float(prof(np.array(u), 0.0)), H)
+            lump(X, Y, m, cx + u, by - max(yt, H * (0.62 if e > 3 else 0.0)) + rng.uniform(-0.4, 1.6) - brk * rng.uniform(0, 5), rng.uniform(1.1, 3.1) * crown * (1 - 0.25 * brk), 1, 0.85)
+
+
 def spray(f):
-    """炸起来的水：一束束往外翻的水舌，尖上断成水珠。起 → 满 → 散 → 落"""
+    """炸起来的水：一汪水鼓起来 → 往四面甩出几股，股头是圆的、长短粗细都不一样 → 股从根上断开，散成水珠 → 水珠掉回去，砸出一小圈水纹。
+    不许画成尖舌（12-26 用户：尖刺用得太多），也不许画成一块平底的方墩（排成一排像一块块蛋糕）"""
     w, h = CELLS["spray"][2:4]
     X, Y = grid(w, h)
     m = np.zeros(X.shape, int)
-    cx, by = w / 2, h - 5.0
+    cx, by = w / 2, h - 7.0
     rng = np.random.default_rng(81)
-    H = [22, 42, 44, 40][f]
-    n = 11
-    order = sorted(range(n), key=lambda q: -abs(q - n // 2))
-    par = [(rng.uniform(0.62, 1.0), rng.uniform(-1.5, 1.5), rng.uniform(2.6, 4.4)) for _ in range(n)]
-    for q in order:
-        t0 = (q / (n - 1)) * 2 - 1
-        L, jx, r = par[q]
-        L = H * L * (1 - 0.42 * abs(t0) ** 1.4)
-        ex = cx + t0 * (13 + 4.5 * f) + jx
-        k0 = [0.0, 0.0, 0.34, 0.66][f]   # 根先断开，剩下的飘着往下掉
-        fall = [0, 0, 1, 7][f]
-        p0 = (cx + t0 * 8.5, by)
-        p1 = (cx + t0 * (10 + 2 * f), by - L * 0.75)
-        p2 = (ex, by - L + fall + abs(t0) * 3 * f)
-        c, t, sd = curve(X, Y, [p0, p1, p2], r * [0.9, 1.05, 0.9, 0.7][f], 0.7)
-        c &= t > k0 + 0.06 * math.sin(q * 2.0)
-        if f == 3:
-            c &= np.sin(t * 26 + q * 1.7) > -0.15
-        m[c] = np.where(t[c] > 0.8, 1, np.where(sd[c] * (1 if t0 < 0 else -1) < -0.2 * r, 2, np.where(np.abs(sd[c]) < 0.35 * r, 3, 4)))
-        if f in (1, 2, 3):   # 甩脱的水珠
-            for z in range(2):
-                dx, dy = rng.uniform(-3, 5) * (1 if t0 > 0 else -1), rng.uniform(1, 5)
-                rr = rng.uniform(0.9, 1.7) * (1 - 0.15 * f)
-                b = np.hypot(X - p2[0] - dx, Y - p2[1] + dy - fall) < rr
-                m[b & (m == 0)] = 1 if z else 2
+    arms = [(-0.98, 25, 5.4, 0.42), (-0.43, 35, 6.2, 0.26), (0.1, 41, 7.2, -0.16), (0.55, 32, 5.6, 0.32), (1.06, 22, 4.8, 0.4)]    # (离竖直偏多少, 多长, 多粗, 往下弯多少)
+    k = [0.4, 1.0, 1.14][min(f, 2)]
+    blobs = []
     if f < 3:
-        foam_base(m, X, Y, cx, by, [13, 18, 21][f], 380 + f, [1.0, 1.2, 0.8][f])
+        for a, L, r, bend in arms:
+            n = 13
+            for q in range(n):
+                u = q / (n - 1.0)
+                if f == 2 and (u < 0.5 or q % 3 == 1):                 # 断开：根上没了，剩几颗大水珠
+                    continue
+                b = a + bend * u * u * (1 if a > 0 else -1)
+                d = L * k * u
+                blobs.append((cx + math.sin(b) * d * 0.92, by - math.cos(b) * d + (4.0 * u * u if f == 2 else 0.0),
+                              (r * (1.28 - 0.9 * u) + (r * 0.2 if q == n - 1 else 0.0)) * [0.9, 1.0, 1.05][f]))
+        blobs += [(cx + x, by - y, r) for x, y, r in ([(0, 4, 9.6), (-9, 1.5, 5.2), (9, 1.5, 5.8)] if f == 0 else
+                                                       [(0, 6, 11.0), (-11, 2.4, 5.0), (10.5, 2.6, 5.8), (-17, 0.6, 2.8), (17, 0.6, 3.2)] if f == 1 else
+                                                       [(-7, 1.6, 5.2), (4, 2.6, 6.4), (13, 0.8, 3.8), (-15, 0.4, 3.0), (-1, 1, 5.0)])]
+        cloud(X, Y, m, blobs, 1, 5, 0.6)
+        a = np.arctan2(X - cx, by + 9 - Y)                             # 一缕缕顺着往外甩的水
+        run = (m > 1) & (np.sin(a * 13 + 0.5 * np.sin(np.hypot(X - cx, Y - by) * 0.3)) > 0.72)
+        m[run] = np.maximum(m[run] - 1, 1)
+    for q in range([3, 9, 12, 7][f]):                                  # 甩出去的小水珠：圆的，大小差两三倍；落的时候都在低处
+        a = rng.uniform(-1.25, 1.25)
+        R = rng.uniform(0.8, 1.12)
+        x = cx + math.sin(a) * R * [17, 27, 29, 24][f]
+        y = by - 2 - math.cos(a) * R * [20, 42, 38, 15][f]
+        lump(X, Y, m, min(max(x, 3), w - 3), max(y, 3), rng.uniform(0.9, 2.2) * [0.8, 0.9, 1.05, 1.1][f], 1, 1.1)
+    if f == 3:                                                         # 落回去：一小圈断开的水纹，当中一坨塌下去的沫
+        for a0, a1 in ((0.35, 1.5), (2.3, 3.5), (4.4, 5.3)):
+            e = np.hypot((X - cx) / 19.0, (Y - by) / 5.6)
+            ang = np.arctan2((Y - by) / 0.3, X - cx) % math.tau
+            m[(np.abs(e - 1) < 0.13) & (ang > a0) & (ang < a1)] = 2
+        cloud(X, Y, m, [(cx - 3, by - 0.5, 4.0), (cx + 3.5, by, 3.2), (cx - 8, by + 0.6, 2.2)], 1, 4)
+    m[Y > h - 1.2] = 0
     return vote(m, w, h, PAL, 0.4, edge=INK)
 
 

@@ -2,7 +2,7 @@ extends "res://scripts/render/canon/canon_sea.gd"
 ## 塑路者的画面（照原作改，docs/448 §23）。只画，不动判定、预警时长、伤害，也不抽 g.rng。
 ## 原作里它替大群探路：把自己的影子（分形）撒到每条岔路上，走错的那些死掉，走通的那条就成了路；头上一丛白骨刺，身子是黑蓝色的须根，关节和须梢发蓝光（PRTS）。
 ## 所以全场只有四样料：黑蓝的须根、头上那种白骨刺、它自己的黑影、蓝光。
-## 每一样都有来路：生路是它背上的须根扎进地里往外长；骨刺从裂开的地里顶上来再缩回去；分形从裂缝里爬出来，走回来就散成一串黑屑和蓝光流回去；弹是分形的头，从根节里、裂缝里钻出来。
+## 每一样都有来路：生路是它背上的须根扎进地里往外长；骨刺只有「震地」用，从裂开的地里顶上来再缩回去（docs/453 §3.3：每只最多一招尖刺）；分形从裂缝里爬出来，走回来就散成一串黑屑和蓝光流回去；弹是分形的头，从根节里、裂缝里钻出来。
 ## 认预警靠 act（_kind），认完打上 cr_own；旧画法（boss_beam 的生路线、telegraph 的结算特效、world 的护盾圈）看 BossPose.pathc 让开。
 ## 小件烘在 fx/path/canon.png（tools/path_props_gen.py，1 纹素 = 2 世界像素），格子表和脚本里的 CELLS 一致。
 
@@ -47,6 +47,8 @@ var furrows: Array = []    # 冲过去犁开的沟 {q: 折线, t0, sd}
 var outs: Array = []       # 正在缩回去的路 {pts, cut, i, inward, t0, len}
 var rings: Array = []      # 订正的刃环打出来那一下 {p, r, ga, gh, t0, sd}
 var shades: Array = []     # 留下的黑影 [点, 几时, 哪一帧, 翻不翻, 几秒]
+var crawls: Array = []     # 过幕时从裂缝里爬出来的分形 {p, t0, i, f, e}：爬上来、站一下，散成黑屑和蓝光流回它身上
+var whips: Array = []      # 订正合拢时从那一圈往里抽的断根 {q: 折线, L, t0}
 var flows: Array = []      # 流回它身上的黑屑和蓝光 {a, e, t0, dur, n, sd}
 var limbs := {}            # 弹编号 → {o, p, b, sd}：错误路线、分形塑路身后那条岔路
 var dead_limbs: Array = [] # 断掉的岔路 {o, p, t1, sd}
@@ -75,7 +77,7 @@ func wave_pal(_q: Dictionary) -> Array:
 
 
 func busy() -> bool:
-	return not (spikes.is_empty() and cracks.is_empty() and furrows.is_empty() and outs.is_empty() and rings.is_empty() and shades.is_empty() and flows.is_empty() and limbs.is_empty() and dead_limbs.is_empty()
+	return not (spikes.is_empty() and crawls.is_empty() and whips.is_empty() and cracks.is_empty() and furrows.is_empty() and outs.is_empty() and rings.is_empty() and shades.is_empty() and flows.is_empty() and limbs.is_empty() and dead_limbs.is_empty()
 		and known.is_empty() and foams.is_empty() and sprays.is_empty() and swells.is_empty() and waves.is_empty() and chunks.is_empty() and stars.is_empty() and not hit.busy())
 
 
@@ -152,11 +154,13 @@ func mid(w, es: Array, now: float) -> void:
 		_rush(w, e, now)
 	w.tb_flush()
 	_shades(now)
+	_crawls(now)
 	_swells(now)
 	for e in es:
 		_knots(w, e, now)
 	_out_knots(now)
 	_rings(w, now)
+	_whips(now)
 	_spikes(now)
 	_sprays(now)
 	clods_draw(w, now)
@@ -225,6 +229,49 @@ func _shades(now: float) -> void:
 		if q[3]:
 			dst.size.x = -dst.size.x
 		g.wcv.draw_texture_rect_region(tn, dst, Rect2(fw * float(q[2]), 0, fw, fh - c), Color(0.24, 0.3, 0.62, 0.85 * (1.0 - u * u)))
+
+
+## 过幕：四面的地裂开，分形从缝里爬出来，站一下，再散成一串光流回它身上
+const CRAWL := 0.34
+const CRAWL_T := 0.95
+
+func _crawls(now: float) -> void:
+	crawls = crawls.filter(func(q): return now - float(q.t0) < CRAWL_T)
+	if crawls.is_empty():
+		return
+	var tn: Texture2D = g.world._lazy_tex("e_syboy_charge")
+	if tn == null:
+		return
+	var fw: float = float(tn.get_width()) / 10.0
+	var fh: float = float(tn.get_height())
+	for q in crawls:
+		var u: float = now - float(q.t0)
+		if u < 0.0 or not seen(q.p, 110.0):
+			continue
+		var up: float = ease_out(u / CRAWL)
+		if not q.has("up"):
+			q["up"] = true
+			clod(q.p, 5, Vector2.ZERO, 150.0, 220.0, [ROCK[0], ROCK[1], ROCK[2]])
+			_throw(q.p, 2, Vector2.ZERO, 130.0, 220.0, "slab")
+		if u > CRAWL_T - 0.34 and not q.has("go"):
+			q["go"] = true
+			flow(q.p, q.e, now, 9, 0.42)
+		var out: float = clampf((u - CRAWL_T + 0.3) / 0.3, 0.0, 1.0)
+		var c: float = floorf(fh * (0.72 * (1.0 - up) + 0.7 * out * out))
+		var j: float = PX * float(int(now * 30.0 + (q.p as Vector2).x) % 2) if u < CRAWL else 0.0
+		var dst := Rect2(snap((q.p as Vector2) + Vector2(-fw + j, -fh * PX + 14.0 + c * PX)), Vector2(fw, fh - c) * PX)
+		if q.f:
+			dst.size.x = -dst.size.x
+		g.wcv.draw_texture_rect_region(tn, dst, Rect2(fw * float(q.i), 0, fw, fh - c), Color(0.34, 0.42, 0.86, 1.0 - 0.8 * out))
+
+
+## 断根往里抽：一帧甩到头，绷一下，顺着原路抽回圈上
+func _whips(now: float) -> void:
+	whips = whips.filter(func(q): return now - float(q.t0) < 0.42)
+	for q in whips:
+		var u: float = now - float(q.t0)
+		if u >= 0.0:
+			_lash("arm", 0, q.q, float(q.L), ease_out(u / 0.06) if u < 0.16 else 1.0 - pow((u - 0.16) / 0.26, 1.5), 13.0, Color(1.35, 1.35, 1.35) if u < 0.07 else Color.WHITE)
 
 
 ## 一串黑屑和蓝光：从 a 贴着地流回它脚下，再顺着身子往上走
@@ -765,7 +812,7 @@ func _warn(w, e: Dictionary, t: Dictionary, k: float, sd: int, now: float) -> vo
 			_gate(w, p, r - 6.0, ga, gh, k)
 
 
-## 刺条绕着断口盘上去：从缺口两边往背后合。kind 0 刺还短、1 刺全伸开
+## 断掉的根绕着断口盘上去：从缺口两边往背后合。kind 0 松着、1 勒紧
 func _coil(p: Vector2, r: float, ga: float, gh: float, k: float, kind: int, al: float) -> void:
 	bat_open()
 	var span: float = PI - gh
@@ -784,7 +831,7 @@ func _coil(p: Vector2, r: float, ga: float, gh: float, k: float, kind: int, al: 
 			var u1: float = minf(1.0, u0 + (f1 - f0) * 0.6)
 			var q0: Vector2 = gp(p, r, a0)
 			var q1: Vector2 = gp(p, r, a1)
-			if s > 0.0:   # 骨刺朝里
+			if s > 0.0:   # 根茬朝里
 				_seg(q0, q1, u0, u1, "briar", kind, h0, Color(1, 1, 1, al), h1)
 			else:
 				_seg(q1, q0, u1, u0, "briar", kind, h1, Color(1, 1, 1, al), h0)
@@ -859,11 +906,19 @@ func _burst(e: Dictionary, t: Dictionary, now: float) -> void:
 			_strike(e, Vector2.ZERO, now, 3.6 if r > 120.0 else 2.8)
 		"ring":
 			rings.append({"p": p, "r": float(t.r), "ga": float(t.get("gap_ang", 0.0)), "gh": float(t.get("gap_half", 0.7)), "t0": now, "sd": sd})
-			for i in 5:
+			for i in 6:   # 圈上的断根一起往里抽：抽到当中，长短、弯向各不一样
 				var h: int = h2(sd, i)
-				var an: float = float(t.get("gap_ang", 0.0)) + PI + (float(i) - 2.0) * 0.82
-				spike(gp(p, float(t.r) * (0.34 + float(h % 30) / 100.0), an), now + 0.012 * float(h % 3), 0.26, 4 + h % 2 if i % 2 else h % 4)
-			clod(p, 9, Vector2.ZERO, 200.0, 240.0, [BONE[0], BONE[1], ROCK[1]])
+				var an: float = float(t.get("gap_ang", 0.0)) + PI + (float(i) - 2.5) * 0.74 + float(h % 30 - 15) / 100.0
+				var o: Vector2 = gp(p, float(t.r) - 8.0, an)
+				var z1: Vector2 = gp(p, float(t.r) * (0.1 + float(h / 30 % 26) / 100.0), an + (0.5 if h % 2 else -0.5))
+				var bow: Vector2 = (z1 - o).orthogonal() * (0.26 if h % 2 else -0.26)
+				var q := PackedVector2Array()
+				for z in 9:
+					var f: float = float(z) / 8.0
+					q.append(o.lerp(z1, f) + bow * sin(f * PI))
+				whips.append({"q": q, "L": o.distance_to(z1) * 1.12, "t0": now + 0.01 * float(h % 4)})
+				clod(z1, 2, (z1 - o).normalized(), 170.0, 190.0, [ROCK[0], ROCK[1], NAVY[0]])
+			clod(p, 9, Vector2.ZERO, 200.0, 240.0, [ROCK[0], ROCK[1], NAVY[0]])
 			hit.light(p, float(t.r) * 2.2, LIGHT, 0.26)
 			shake(1.8)
 
@@ -930,10 +985,10 @@ func _watch(e: Dictionary, now: float) -> void:
 					pt["cr_op"] = {}
 				pt.cr_op[q.i] = now + 0.6
 				pt["cr_hot"] = now - 0.1
-			"cut":   # 踩断：骨刺崩开，断口两头弹起来
+			"cut":   # 踩断：根瘤崩开，断口两头弹起来
 				q.path["cr_ct"] = now
-				clod(p, 14, Vector2.ZERO, 260.0, 260.0, [BONE[0], BONE[1], NAVY[0]])
-				_throw(p, 6, Vector2.ZERO, 220.0, 260.0, "chip")
+				clod(p, 14, Vector2.ZERO, 260.0, 260.0, [NAVY[0], NAVY[1], BLUE[1]])
+				_throw(p, 6, Vector2.ZERO, 220.0, 260.0, "slab")
 				hit.light(p, 170.0, Color(1.0, 0.82, 0.4), 0.3)
 				_ripple(p, 74.0, now, int(p.x), 0.22)
 				shake(1.6)
@@ -943,9 +998,8 @@ func _watch(e: Dictionary, now: float) -> void:
 				e["cr_sip"] = now + 0.4
 			"stack":   # 探到生路：走到头的分形把路交回来，光顺着整条根跑回去
 				flow(p, e, now, 18, 0.7)
-				spike(p, now, 0.5, 1)
-				spike(p + Vector2(26, 8), now + 0.04, 0.42, 4)
-				spike(p + Vector2(-24, 6), now + 0.07, 0.42, 5)
+				_ripple(p, 110.0, now, int(p.x), 0.34)
+				clod(p, 8, Vector2.ZERO, 170.0, 240.0, [BLUE[0], BLUE[1], ROCK[1]])
 				hit.light(p, 220.0, LIGHT, 0.4)
 				hit.light(e.pos, 260.0, LIGHT, 0.5)
 				e["cr_sip"] = now + 0.6
@@ -961,12 +1015,16 @@ func _watch(e: Dictionary, now: float) -> void:
 				kick_id = id
 	e.erase("path_ev")
 	var a: int = int(p2(e))
-	if a != int(e.get("cr_act", a)):   # 过幕：四面的地一起裂开，骨刺围着它顶上来
+	if a != int(e.get("cr_act", a)):   # 过幕：四面的地一起裂开，分形从缝里爬出来，散成光流回它身上
 		e["cr_act"] = a
 		var f: Vector2 = ft(e)
-		for i in 11:
+		for i in 4:
 			var h: int = h2(id + a, i)
-			spike(gp(f, 74.0 + float(h % 66), TAU * (float(i) + float(h / 66 % 60) / 100.0) / 11.0), now + 0.02 * float(h % 6), 0.7)
+			var an: float = TAU * (float(i) + 0.5 + float(h / 66 % 40 - 20) / 100.0) / 4.0
+			var q: Vector2 = gp(f, 150.0 + float(h % 40), an)
+			for z in 3:   # 裂口横着排开，够它钻出来
+				egg(q + Vector2(26.0 * float(z - 1), 3.0 * float(z % 2)), an, now + 0.03 * float(z), 0.5)
+			crawls.append({"p": q, "t0": now + 0.16 + 0.05 * float(h % 5), "i": [6, 3, 7, 4][i], "f": q.x > f.x, "e": e})
 		stars.append([f, now, id + a, 200.0, 1.8])
 		_ripple(f, 250.0, now, id + a, 0.42)
 		clod(f, 22, Vector2.ZERO, 320.0, 320.0, [ROCK[0], ROCK[1], ROCK[2]])
