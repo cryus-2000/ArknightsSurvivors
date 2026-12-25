@@ -340,7 +340,34 @@ func _ai_run() -> void:
 	if not made.is_empty():
 		print("SAMI_FX_DEMO_AI 弹没预先烘好：%s（加进 bullet_atlas_test 的 USE 再重烘）" % "、".join(PackedStringArray(made.keys())))
 		return
+	for k in g.world._ol_cache:   # 白影还没做就去取描边会记成空，往后一直没有轮廓
+		if g.world._ol_cache[k] == null and (str(k).begins_with("e_sami_khan") or str(k).begins_with("e_sami_lion")):
+			_late[k] = "空"
+	if not _late.is_empty():
+		print("SAMI_FX_DEMO_AI 动作帧条等到画的时候才现做：%s（该在 twin.gd first_strips / _on_fall 里提前备）" % JSON.stringify(_late))
+		return
 	print("SAMI_FX_DEMO_AI done hits=%s" % JSON.stringify(fx.hits if fx else {}))
+
+
+## 双王的动作帧条和描边图里，哪些是画的那一刻才现做的：名 → 几秒。现做一条卡 10–40 毫秒（docs/448 §10.10）
+var _late := {}
+
+func _twin_strips() -> Dictionary:
+	var o := {}
+	for k in g.tex.keys() + g.world._ol_cache.keys():
+		if (str(k).begins_with("e_sami_khan") or str(k).begins_with("e_sami_lion")) and not str(k).ends_with("_white"):
+			o[k] = true
+	return o
+
+
+## 照正式局先过一遍登场前那 30 秒该备的
+func _twin_ready(fx) -> void:
+	g.spawner._pre_idx = g.spawner.boss_idx + 1
+	g.spawner._pre_group = ["khan", "lion"]
+	for i in 200:   # 30 秒里隔 0.15 秒备一样，正好这么多次
+		fx.canon.ahead_t = 0.0
+		fx.canon.get_ready(fx)
+	g.spawner._pre_idx = g.spawner.boss_idx
 
 
 func _ai_moves(sc, b: Dictionary) -> Array:
@@ -442,6 +469,9 @@ func _ai_group(key: String) -> void:
 	var fx = g.mech("fx")
 	if fx != null:
 		fx.sand_floor = false   # 双王沙地由 mech_sand（claude/sami-sand-arena）画；没合入就是雪地
+	var twin_on: bool = key == "twin" and fx != null and fx.canon.on() and not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--free="))
+	if twin_on:
+		_twin_ready(fx)   # 照正式局：先备图，再刷 Boss
 	var bs: Array = _ai_spawn(grp[0])
 	g.bosses = bs
 	g.boss = bs[0]
@@ -703,7 +733,12 @@ func _ai_group(key: String) -> void:
 		g.fg.queue_redraw()
 		if g.foe_top != null:
 			g.foe_top.queue_redraw()
+		var had: Dictionary = _twin_strips() if twin_on else {}
 		await get_tree().process_frame
+		if twin_on:
+			for k in _twin_strips():
+				if not had.has(k):
+					_late[k] = snappedf(g.t, 0.1)
 		if _rec_dir != "":
 			_rec_shot()
 	_rec_done()

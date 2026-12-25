@@ -79,6 +79,10 @@ var _gusts := {}           # 圈往里收时的那几团烟沙："khan" 黑烟 /
 
 var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 沙包 [位置, 大小], 全长]
 
+var ahead = null           # 登场前要先读好的动作帧条，从尾上取（null = 还没到时候）
+
+var ahead_t := 0.0
+
 var _last := {}            # 两位都倒下以后接着画营旗和插地的兵器用：{c 场心, f 先倒的那位, t 最后一次有人活着}
 
 const LINGER := 8.0        # 最后一位倒下后还画几秒：击破演出不到 3 秒，不让旗和兵器在那一帧凭空没掉
@@ -99,6 +103,29 @@ func on() -> bool:
 	if tx == null:
 		tx = load("res://themes/sami/fx/twin/props.png")
 	return tx != null
+
+
+## 登场前 30 秒（spawner 这时定下最终 Boss 是哪一组）起，隔 0.15 秒备一样：预警和落地的排布、烟沙贴图、开场要用的动作帧条。
+## 等到用的那一帧再做，一样要卡 3–20 毫秒，开场对撞那几秒就一顿一顿的
+func get_ready(fx) -> void:
+	var s = g.spawner
+	if g.t < ahead_t or s._pre_idx <= s.boss_idx or not s._pre_group.has("khan"):
+		return
+	ahead_t = g.t + 0.15
+	var ai = g.bai.boss("khan")
+	if ahead == null:
+		ahead = ai.first_strips("e_sami_khan") + ai.first_strips("e_sami_lion")
+	elif not ahead.is_empty():
+		if ai.strip_in(str(ahead.back())):
+			ahead.pop_back()
+	elif land.todo > 0:
+		land.prep()
+	elif fx.twarn.todo > 0:
+		fx.twarn.prep(fx)
+	elif _gusts.size() < 2:
+		_gust_set(_gusts.has("khan"))
+	else:
+		band(fx)
 
 
 ## 哈兰预警用的黑烟带 / 黑烟团：和沙带、沙团同一套烘法，换成近黑带红

@@ -231,6 +231,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		# 12-22 第三步补充 B16：蓄力站定（channel，_start_ult / _final_ult 写）要逐帧递减（同 lead.gd）。原来只写不减：boss_ai 的 ready 恒假，
 		# 每王放过第一次大招后 pick 再不出招（二重奏 / 二三幕招表实战不出），enemies 通用移动也一直停步（哈兰不再走近、决胜移速无效）
 		e.channel = maxf(0.0, float(e.channel) - dt)
+	if _canon():
+		e["no_glow"] = true   # 不另点发光点：点位只按每条帧条的首帧取，身子一动就悬在外头（四成落空），每条第一次用还要扫一遍图
 	if not e.get("decisive", false):
 		e.cd_k = Bal.v("boss/cd_x_" + str(e.type), 1.0)   # 12-22 docs/448 D1：出招冷却倍率（缺省 1）；决胜时 _go_decisive 另乘 decisive.cd_k
 	var quiet: bool = quiet_now(e)   # 12-22 §19 #3：任一王放大招 / 合招 / 弹图案招时两王的背景弹都让路（_quiet_both）
@@ -337,6 +339,32 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			pose(e, 0.7, "command", {"hold": 0.35, "fx": g.ppos.x - e.pos.x})
 
 
+## 备一条动作帧条，一次只做一样：先读图和白影，再叫一次才做描边；都有了返回 true。等第一次画到那一帧现做，合起来要卡 10–40 毫秒
+func strip_in(n: String) -> bool:
+	var had: bool = g.tex.has(n + "_white")
+	var t: Texture2D = g.world._lazy_tex(n)
+	if t == null:
+		return true
+	if not g.tex.has(n + "_white"):   # 图是别处先读进来的（站、走、攻击），白影还没做。不补上的话身上没有轮廓；这时去取描边，还会记成「空」，往后一直没有
+		g.tex[n + "_white"] = Art.white_of(t)
+	if not Cfg.outline or n.get_slice("_", n.count("_")) in ["slash", "smear", "steed"]:   # 后三样不描边
+		return true
+	if had:
+		g.world._outline_tex(n, Art.enemy_frames(n, 1))
+	return had
+
+
+## 上场就要用的动作帧条，从尾上取：开场对撞的几条最先。骑着的那套等定格时再备（_on_fall）。登场前 30 秒就一条条备起（twin_canon.gd get_ready）
+func first_strips(tex: String) -> Array:
+	if not _acts():
+		return [tex + "_command"] if tex == "e_sami_khan" and Bal.v("boss/khan_cavalry", 0.0) > 0.0 else []
+	var l: Array = BossPose.strips(tex).filter(func(n): return not str(n).contains("_ride_"))
+	if _form():   # 刀光和冲刺的横丝不算动作，登记表里没标
+		var first: Array = l.filter(func(n): return str(n).ends_with("_reel") or str(n).contains("_clash_"))
+		l = l.filter(func(n): return not first.has(n)) + [tex + "_slash", tex + "_smear"] + first
+	return [tex + "_attack", tex + "_move", tex] + l   # 站、走、攻击三条本来就读了，差描边
+
+
 ## ---- 开场：两王从营地冲到场中撞一次，各退回（3 秒，不出招）
 func _intro(e: Dictionary, c: Dictionary) -> void:
 	var el: float = g.t - float(c.start)
@@ -360,13 +388,13 @@ func _intro(e: Dictionary, c: Dictionary) -> void:
 	elif _acts() and not e.get("intro_pose", false):   # 举着兵器冲，撞上那一刻挥平
 		e["intro_pose"] = true
 		pose(e, maxf(0.05, 1.2 - el), "command", {"hold": 0.4, "fx": (mid - camp).x})
-	if not e.has("pose_warm"):   # 动作帧条趁开场分帧读进来，第一次放招不卡
-		e["pose_warm"] = BossPose.strips(str(e.tex)).filter(func(n): return not str(n).contains("_ride_")) if _acts() else ([str(e.tex) + "_command"] if _khan(e) and Bal.v("boss/khan_cavalry", 0.0) > 0.0 else [])   # 骑着的那套等定格时再读（_on_fall）
-		if _form():   # 开场对撞马上要用的几条排到最后（从尾上取），先读；刀光和冲刺的横丝不算动作，单子里没有
-			var first: Array = e.pose_warm.filter(func(n): return str(n).ends_with("_reel") or str(n).contains("_clash_"))
-			e.pose_warm = e.pose_warm.filter(func(n): return not first.has(n)) + [str(e.tex) + "_slash", str(e.tex) + "_smear"] + first
-	if not e.pose_warm.is_empty() and int(el * 60.0) % 8 == 0:
-		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+	if not e.has("pose_warm"):   # 登场前没读完的（演示、测试台没有那 30 秒）在这几秒里接着读，两位错开
+		e["pose_warm"] = first_strips(str(e.tex))
+		e["pose_wt"] = el + (0.0 if _khan(e) else 0.03)
+	if not e.pose_warm.is_empty() and el >= float(e.pose_wt):
+		e["pose_wt"] = el + 0.06
+		if strip_in(str(e.pose_warm.back())):
+			e.pose_warm.pop_back()
 	if el < 1.2:
 		p = camp.lerp(mid, el / 1.2)
 	elif el < 1.4:
@@ -756,7 +784,9 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 		e["fr_want"] = true   # 照旧无敌，身上不罩那层蓝灰（world 画本体时认这个键）；头发上的火苗也靠它知道现在画的是哪一条
 		var fdx: float = fallen_pos.x - _give_room(e, fallen_pos).x
 		e["form_fx"] = signf(fdx) if absf(fdx) >= 60.0 else (1.0 if g.ppos.x >= e.pos.x else -1.0)   # 面朝倒下的那位；坐骑从背后来，不从那位身上踩过去
-		e["form_warm"] = BossPose.strips(n).filter(func(x): return not str(x) in [n + "_mount", n + "_steed"]) + [n + "_move", n, n + "_mount", n + "_steed"]   # 从尾上读起
+		var first: Array = [n + "_attack", n + "_move", n, n + "_mount", n + "_steed"]   # 从尾上备起，骑上去就要用的先来
+		e["form_warm"] = BossPose.strips(n).filter(func(x): return not first.has(str(x))) + first
+		_ask_strips(e)
 		pose(e, CALL_T, "command", {"fx": e.form_fx})   # 举起兵器送对方一程，挥下时把坐骑叫来
 	elif _canon() and _acts():
 		pose(e, 3.0, "command")   # 举起兵器送对方一程，一直举到决胜开打那一刻挥下
@@ -784,7 +814,7 @@ func _give_room(e: Dictionary, fp: Vector2) -> Vector2:
 
 
 ## 定格 3 秒里把坐骑叫来骑上去：兵器挥下（CALL_T）坐骑从背后跑来，UP_T 跑到跟前、翻身上去、人立，3 秒整前蹄落地。
-## 骑着的帧条趁这时一条条读进来（约 0.12 秒一条，1.5 秒读完）
+## 骑着的帧条趁这时一样样备好（0.15 秒一样，2.3 秒备完）
 func _call_steed(e: Dictionary, c: Dictionary) -> void:
 	var el: float = g.t - float(c.fall.t0)
 	if e.has("room"):   # 退开那一步：0.3 秒滑到位，越来越慢
@@ -794,8 +824,8 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 		if u >= 1.0:
 			e.erase("room")
 	if not (e.form_warm as Array).is_empty() and el >= float(e.get("form_wt", 0.05)):
-		e["form_wt"] = el + 0.12
-		g.world._lazy_tex(str(e.form_warm.pop_back()))
+		e["form_wt"] = el + 0.15
+		_next_strip(e)
 	if el >= CALL_T and not e.has("form_call"):
 		e["form_call"] = true
 		var fxm = g.mech("fx")
@@ -806,6 +836,25 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 	if el >= UP_T and not _riding(e):
 		_set_form(e)
 		pose(e, float(c.decisive_t) - g.t, "mount", {"hold": 0.3, "fx": e.form_fx})
+
+
+## 骑着的那套一排进来就交给后台线程读图。网页没有线程，照旧轮到才读
+func _ask_strips(e: Dictionary) -> void:
+	e["form_ask"] = {}
+	if OS.has_feature("web"):
+		return
+	for n in e.form_warm:
+		var q: String = Art._packed_path(str(n) + "@2x")
+		if q != "" and not g.tex.has(n) and ResourceLoader.load_threaded_request(q) == OK:
+			e.form_ask[n] = q
+
+
+func _next_strip(e: Dictionary) -> void:
+	var n: String = str(e.form_warm.back())
+	var _t = ResourceLoader.load_threaded_get(str(e.form_ask[n])) if e.form_ask.has(n) else null   # 拿在手里，下面读的时候直接就有
+	e.form_ask.erase(n)
+	if strip_in(n):
+		e.form_warm.pop_back()
 
 
 ## 血补到 FORM_HP。k = 补到几成了（0–1）；这 3 秒里无敌，不会边补边掉
@@ -841,6 +890,7 @@ func _drop_poses(tex: String) -> void:
 		if not str(n).contains("_ride") and not str(n) in [tex + "_death", tex + "_wound"]:
 			g.tex.erase(n)
 			g.tex.erase(str(n) + "_white")
+			g.world._ol_cache.erase("%s#%d" % [n, Art.enemy_frames(str(n), 1)])
 			Art.uncache(str(n))
 
 
@@ -851,7 +901,8 @@ func _dismount(e: Dictionary) -> void:
 		fxm.canon.ride.bolt(_nm(e), _soles(e), 1.0 if float(e.fx) >= 0.0 else -1.0)
 	e.tex = str(e.foot_tex)
 	e.erase("foot_tex")
-	g._load_enemy_tex(str(e.tex))   # 手机端可能放掉了：倒下那一帧要直接取跪倒的帧条
+	g._load_enemy_tex(str(e.tex))   # 骑着的几秒里可能放掉了：倒下那一帧要直接取跪倒的帧条，白影也要补回来，不然没有轮廓
+	g.ensure_white(str(e.tex))
 
 
 func _go_decisive(e: Dictionary) -> void:
@@ -869,9 +920,8 @@ func _go_decisive(e: Dictionary) -> void:
 		e["ride_spd"] = e.spd
 		_set_form(e)   # 定格没演完就开打的（演示、测试台跳段）当场骑上
 		_refill(e, 1.0)
-		for n in e.get("form_warm", []):
-			g.world._lazy_tex(str(n))
-		e["form_warm"] = []
+		while not (e.get("form_warm", []) as Array).is_empty():
+			_next_strip(e)
 		e["fr_want"] = true
 		e.channel = 0.5   # 前蹄落地站定，再动
 		Sfx.play("boom" if _khan(e) else "roar", -6.0, 0.8 if _khan(e) else 0.6, 0.0)

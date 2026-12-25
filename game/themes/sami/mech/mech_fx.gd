@@ -5199,6 +5199,8 @@ func _twin_canon(w, now: float, top: bool) -> void:
 			canon.front(self, w, canon.last_center(), now)
 		else:
 			canon.ground(self, w, canon.last_center(), now)
+	elif not top and canon.on():
+		canon.get_ready(self)
 
 
 ## 预警结算爆点（ice_lance 冰凌另有坠冰；不伤人的出口 / 标记线不爆）。twin = 只放双王的：照原作那版在地面那一遍就放，
