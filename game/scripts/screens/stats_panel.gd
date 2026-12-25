@@ -730,7 +730,7 @@ func draw_v3(vs: Vector2) -> void:
 		g.hud.draw_set_transform(Vector2.ZERO)
 		_curtain(Rect2(float(xs[i]) - 6.0, top - 8.0, cw + 12.0, B - top), k)
 	var back: String = Pad.hint("%s / ESC 返回" % PlayKeys.both("stats", false), "SELECT / Ⓑ 返回", "点空白处返回")
-	_hv.v2.txt(Vector2(R - _hv.v2.twidth(back, 11), B - 8), back, 11, V3_GREY)
+	_hv.v2.txt(Vector2(R - _hv.v2.twidth(back, 11) - (9.0 if UI.Loc.on() else 0.0), B - 8), back, 11, V3_GREY)   # 外文：末字让开右下角的角标
 	_v3_tips(vs)
 	for t in _tips:   # 编队栏技能提示（docs/290）：压在三栏与其余提示之上
 		_hv.v3.skill_tip(t[0], t[1], t[2], vs, 1.25)
@@ -825,9 +825,16 @@ func _v3_offense(x: float, top: float, w: float, bottom: float) -> void:
 	var rows1: Array = g.ch.stats_rows()
 	rows1.append_array([["近战 / 远程", "×%.2f / ×%.2f" % [g.melee_mult, g.ranged_mult]], ["物理 / 法术", "×%.2f / ×%.2f" % [g.phys_mult, g.arts_mult]]])
 	rows1.append_array(rush_rows())
+	var step := 28.0
+	if UI.Loc.on():   # 外文说明行数多，界面大小 110% 时下面的技能块只剩一行：数值行收紧一点（最少 21），让最长的一条技能写得全（docs/276 §16.7）
+		var need := 6.0
+		for rw in skill_rows_data():
+			need = maxf(need, 6.0 + g.result_screen.skill_row_full_h(Rect2(x - 14, y, w + 28, 100.0), rw, 11))
+		var left: float = bottom - (y + rows1.size() * step + 12.0 + (34.0 if not g.dmg_out.is_empty() else 26.0) + 20.0)
+		step = clampf(step - (need - left) / maxf(1.0, rows1.size()), 21.0, step)
 	for row in rows1:
 		_v3_row(x, y, w, row[0], row[1])
-		y += 28
+		y += step
 	# 本局伤害构成：一根分段细条 + 前三名图例
 	_hv.v2.txt(Vector2(x, y), "本局伤害构成", 14, V3_GREY)
 	y += 12
@@ -962,7 +969,12 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 		_hv.v2.txt(Vector2(x, y), "羁绊", 13, V3_GREY)
 		for b in fm:
 			UI.diamond(g.hud, Vector2(x + 50, y - 4), 3.5, UI.GOLD)
-			UI.text_fit(g.hud, g.font, Vector2(x + 60, y), LinkBond.row_text(b), 12, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.85), w - 60, 10)
+			if UI.Loc.on():   # 外文：放不下折两行，不截羁绊名（docs/276 §16.7）
+				var bf := UI.rows_any(g.font, LinkBond.row_text(b), 12, w - 60.0, 2)
+				UI.draw_rows(g.hud, bf.font, Vector2(x + 60, y), bf, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.85))
+				y += (bf.lines.size() - 1) * float(bf.lh)
+			else:
+				UI.text_fit(g.hud, g.font, Vector2(x + 60, y), LinkBond.row_text(b), 12, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.85), w - 60, 10)
 			y += 20
 		y += 6
 	# 成长 + 藏品：图标格（悬停看效果）。放不下就滚轮（docs/290，用户 11-06「放不下的全部加上滚轮」）：

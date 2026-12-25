@@ -148,6 +148,9 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pick.custom_minimum_size.y = 38
 	_style_pick(pick)
+	if UI.Loc.on():
+		pick.resized.connect(_fit_pick.bind(pick))
+		pick.item_selected.connect(func(_i): _fit_pick(pick))
 	row.add_child(_arrow("‹", pick, -1))
 	row.add_child(pick)
 	row.add_child(_arrow("›", pick, 1))
@@ -159,11 +162,25 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	return pick
 
 
+## 外文：选中的那一项放不下时缩字号，再换窄体，不截成「…」（docs/276 §16.7）
+func _fit_pick(pick: OptionButton) -> void:
+	if not UI.Loc.on() or pick.selected < 0:
+		return
+	pick.remove_theme_font_override("font")
+	pick.remove_theme_font_size_override("font_size")
+	var arrow: Texture2D = pick.get_theme_icon("arrow")
+	var room: float = pick.size.x - 26.0 - ((arrow.get_width() + pick.get_theme_constant("h_separation")) if arrow != null else 0)
+	var f := UI.word_fit(pick.get_theme_font("font"), pick.tr(pick.get_item_text(pick.selected)), pick.get_theme_font_size("font_size"), room)
+	pick.add_theme_font_override("font", f[0])
+	pick.add_theme_font_size_override("font_size", f[1])
+
+
 ## ‹ / › 逐项切换（置灰的行不动）；分队行切换后同步队长 / 成长两行
 func _step(pick: OptionButton, d: int) -> void:
 	if pick.disabled or pick.item_count == 0:
 		return
 	pick.select((pick.selected + d + pick.item_count) % pick.item_count)
+	_fit_pick(pick)
 	if pick == squad_pick:
 		_sync_squad()
 func _arrow(t: String, pick: OptionButton, d: int) -> Button:
@@ -214,6 +231,9 @@ func open() -> void:
 	if not Cfg.can_boss_trial():
 		return
 	show()
+	for i in boss_groups.size():   # 两只一组的名字是拼出来的，译表里没有整条：逐个译好再拼
+		if (boss_groups[i] as Array).size() > 1:
+			boss_pick.set_item_text(i, " + ".join((boss_groups[i] as Array).map(func(id): return UI.Loc.s(str(D.ENEMIES[id].name)))))
 	op_pick.select(maxi(0, op_ids.find(Cfg.character_id)))
 	boss_pick.grab_focus()
 func close() -> void:

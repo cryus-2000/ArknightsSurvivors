@@ -478,7 +478,10 @@ func _draw() -> void:
 	else:
 		hint = "点格子后按下新按键"
 	var extra: String = "网页版不能绑定浏览器保留键（F5、F11、F12、Ctrl、Alt 等）" if OS.has_feature("web") and not pad_page else "改键在局内立即生效"
-	UI.text(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB)
+	if UI.Loc.on():   # 外文长（网页版手机那句会伸出面板）：量过再画（docs/276 §16.7）
+		UI.text_w(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB, pr.size.x - 48.0, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB)
 	draw_line(Vector2(pr.position.x, by - 10.0), Vector2(pr.end.x, by - 10.0), Color("3b4652"), 1.0)
 	var n: int = rs.size()
 	var rw: float = minf(200.0, pr.size.x * 0.3)

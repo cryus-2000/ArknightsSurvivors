@@ -204,7 +204,10 @@ func _draw() -> void:
 	if toy:
 		UI.text(self, font, Vector2(x, ny + 2.0), "请在评论区留言，并附上这串反馈码", 20 if tl else 18, UI.TEXT)
 		ny += 30.0 if ph else 28.0
-	UI.text(self, font, Vector2(x, ny), note, 16 if tl else 14, UI.CYAN if note_ok else UI.GOLD)
+	if UI.Loc.on():   # 日文的两句提示比面板宽：缩字或换窄体，不伸出去（docs/276 §16.7）
+		UI.text_w(self, font, Vector2(x, ny), note, 16 if tl else 14, UI.CYAN if note_ok else UI.GOLD, iw, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(self, font, Vector2(x, ny), note, 16 if tl else 14, UI.CYAN if note_ok else UI.GOLD)
 	var info := "反馈码只含版本号%s，不含任何个人信息。" % ("与本局的干员、难度、结果和用时" if run else "")
 	info += "附上它方便定位问题。" if toy else "填写问卷时把它粘贴进去，方便定位问题。"
 	var fs := 16 if tl else 14

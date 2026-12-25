@@ -76,6 +76,7 @@ func _btn(i: int) -> Array:
 	return [0.0, 1.0]
 
 
+var title_low := 0.0     # 标题的基线：外文的「自动暂停」那句跟着它排（web_focus.draw_pause，docs/276 §16.7）
 const G2_STEP := 60.0   # 手机暂停两行按钮的行距（按钮 46 高 + 点击区上下各外扩 7）
 
 
@@ -243,6 +244,7 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 	var tsz := 36
 	while tsz > 22 and g.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tsz).x > pw - 124.0:
 		tsz -= 2
+	title_low = r.position.y + 90.0 + tsz * 0.36
 	var rw0: Array = _row(0)
 	if rw0[1] >= 1.0:
 		UI.en(g.hud, g.font, Vector2(r.get_center().x - ew / 2.0, r.position.y + 50), en_title, 13, col, 4.0)
@@ -294,15 +296,19 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 	if grid2:
 		btn_top = r.size.y - (30.0 + 46.0 + G2_STEP) - 12.0
 	var dy: float = minf(34.0 if touch else 32.0, (btn_top - y0s) / maxf(1.0, stats.size() - 0.4))
+	var vx := 200.0   # 数值列的左端
+	if UI.Loc.on():   # 外文标签长（手机英文「Drill Time Taken」199 宽）：数值整列右移，不压标签（docs/276 §16.7）
+		for s in stats:
+			vx = maxf(vx, 62.0 + _text_w(str(s[0]), 17 if grid2 else (20 if touch else 16)) + (14.0 if touch else 8.0))
 	for i in stats.size():
 		var y := r.position.y + y0s + i * dy
 		var rw: Array = _row(i + 1)
 		for gh in ([rw[2], -rw[2]] if rw[2] != 0.0 else []):   # 失焦虚影（只在打捞对焦途中）
 			UI.text(g.hud, g.font, Vector2(r.position.x + 62 + rw[0] + gh, y), stats[i][0], (17 if grid2 else (20 if touch else 16)), _fa(UI.SUB, 0.25 * rw[1]))
-			UI.text(g.hud, g.font, Vector2(r.position.x + 200 + rw[0] + gh, y), stats[i][1], (18 if grid2 else (22 if touch else 18)), _fa(UI.TEXT, 0.25 * rw[1]))
+			UI.text(g.hud, g.font, Vector2(r.position.x + vx + rw[0] + gh, y), stats[i][1], (18 if grid2 else (22 if touch else 18)), _fa(UI.TEXT, 0.25 * rw[1]))
 		UI.diamond(g.hud, Vector2(r.position.x + 48 + rw[0], y - 6), 3.5, Color(col.r, col.g, col.b, 0.8 * rw[1]))
 		UI.text(g.hud, g.font, Vector2(r.position.x + 62 + rw[0], y), stats[i][0], (17 if grid2 else (20 if touch else 16)), _fa(UI.SUB, rw[1]))
-		UI.text(g.hud, g.font, Vector2(r.position.x + 200 + rw[0], y), stats[i][1], (18 if grid2 else (22 if touch else 18)), _fa(UI.TEXT, rw[1]))
+		UI.text(g.hud, g.font, Vector2(r.position.x + vx + rw[0], y), stats[i][1], (18 if grid2 else (22 if touch else 18)), _fa(UI.TEXT, rw[1]))
 	var bx := r.position.x + 40
 	var per_row: int = 3 if grid2 else opts.size()
 	var bw := (r.size.x - 80 - 12 * (per_row - 1)) / per_row
@@ -369,7 +375,7 @@ func draw_generic_skill_rows(b1: Rect2, y: float, rows: Array, dfs := 11, nfs :=
 	var x0 := b1.position.x + 62.0 + pad
 	var dw := b1.end.x - 14.0 - x0
 	var lh: float = g.font.get_height(UI.fs(dfs)) + 1.0
-	var avail: float = b1.end.y - 6.0 - y
+	var avail: float = b1.end.y - 6.0 - y + (0.51 if UI.Loc.on() else 0.0)   # 外文：行高有小数，刚好放满的那一条别被舍掉末行（stats_panel._skill_list 按 +0.5 收的）
 	var rh := func(n: int) -> float: return maxf(42.0 + pad, 30.0 + n * lh) + pad * 2.5
 	var wrapped: Array = []
 	var give: Array = []
@@ -407,7 +413,10 @@ func draw_generic_skill_rows(b1: Rect2, y: float, rows: Array, dfs := 11, nfs :=
 				UI.text_w(g.hud, g.font, sc + Vector2(0, 5), row[0], 15, col, 2.0 * ih - 3.0)
 			else:
 				UI.text(g.hud, g.font, sc + Vector2(-12, 7), row[0], 15, col, HORIZONTAL_ALIGNMENT_CENTER, 24)
-		UI.text_fit(g.hud, g.font, Vector2(x0, y + 16), row[1] + ("  ·排异" if row[4] else ""), nfs, UI.TEXT if on else UI.SUB, dw, 11)
+		if UI.Loc.on():   # 外文：技能名写全，放不下换窄体
+			UI.text_w(g.hud, g.font, Vector2(x0, y + 16), row[1] + ("  ·排异" if row[4] else ""), nfs, UI.TEXT if on else UI.SUB, dw, HORIZONTAL_ALIGNMENT_LEFT)
+		else:
+			UI.text_fit(g.hud, g.font, Vector2(x0, y + 16), row[1] + ("  ·排异" if row[4] else ""), nfs, UI.TEXT if on else UI.SUB, dw, 11)
 		var lines: PackedStringArray = wrapped[k]
 		var dcol: Color = col if on else Color(0.42, 0.48, 0.52)
 		if mono and on and str(row[1]).contains("所需技力"):

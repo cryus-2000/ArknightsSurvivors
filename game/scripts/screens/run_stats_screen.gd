@@ -404,11 +404,22 @@ func _t(pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := -1.
 	return w
 
 
-## 外文用：放不下就折行（最多 rows 行，只在词间断；docs/276 §16.7），pos.y 是整块的竖直中线。返回最宽一行
-func _t2(pos: Vector2, s: String, size: int, col: Color, max_w: float, rows := 2, min_px := 10) -> float:
+## 外文用：放不下就折行（最多 rows 行，只在词间断；docs/276 §16.7），pos.y 是整块的竖直中线。max_h：格子高，两行放不进就缩小一点。返回最宽一行
+func _t2(pos: Vector2, s: String, size: int, col: Color, max_w: float, rows := 2, min_px := 10, max_h := 0.0) -> float:
 	col = UI.small_ink(col, size)
-	var f := UI.rows_px(g.font, s, UI.fs(size), max_w, rows, min_px)
-	UI.draw_rows(_ci(), g.font, Vector2(roundf(pos.x), roundf(pos.y - (f.lines.size() - 1) * float(f.lh) * 0.5 + f.size * 0.36)), f, col)
+	var z: int = UI.fs(size)
+	var f := UI.rows_any(g.font, s, z, max_w, rows, min_px)
+	while max_h > 0.0 and f.lines.size() > 1 and z > min_px + 1 and (f.lines.size() - 1) * float(f.lh) + f.size * 0.88 > max_h:
+		z = mini(z, f.size) - 1
+		f = UI.rows_any(g.font, s, z, max_w, rows, min_px)
+	if max_h > 0.0 and f.lines.size() > 1 and f.size > min_px and (f.lines.size() - 1) * float(f.lh) + f.size * 0.95 > max_h:   # 还差一号
+		var f2 := UI.rows_px(g.font, s, min_px, max_w, rows, min_px, true)
+		if f2.fit and not f2.get("cut", false):
+			f = f2.duplicate()
+			f.font = f2.get("font", g.font)
+	if max_h > 0.0 and f.lines.size() > 1:   # 字已经最小了还高出格子：收紧行距
+		f.lh = clampf((max_h - f.size * 0.95) / (f.lines.size() - 1), f.size * 1.02, float(f.lh))
+	UI.draw_rows(_ci(), f.font, Vector2(roundf(pos.x), roundf(pos.y - (f.lines.size() - 1) * float(f.lh) * 0.5 + f.size * 0.36)), f, col)
 	return f.w
 
 
@@ -478,10 +489,10 @@ func _kv(x0: float, x1: float, y: float, rh: float, i: int, label: String, val: 
 		if two.is_empty():
 			_t(Vector2(x0 + 10, mid), label, 15 if not _ph else 17, _fa(HH.MUTE, a), 0, room)
 		elif two.fit and not two.get("cut", false):   # cut：日文要拆词才折得下，也上下排
-			_t2(Vector2(x0 + 10, mid), label, 13, _fa(HH.MUTE, a), room, 2, lo)
+			_t2(Vector2(x0 + 10, mid), label, 13, _fa(HH.MUTE, a), room, 2, lo, rh - 2.0)
 		else:
-			_t(Vector2(x0 + 10, y + rh * 0.27), label, 12, _fa(HH.MUTE, a), 0, x1 - x0 - 20.0)
-			mid = y + rh * 0.72
+			_t(Vector2(x0 + 10, y + rh * 0.24), label, 11, _fa(HH.MUTE, a), 0, x1 - x0 - 20.0)
+			mid = y + rh * 0.74
 		_p(Vector2(x1 - 10, mid), val, vk, _fa(HH.LIGHT, a), 2)
 		return
 	_t(Vector2(x0 + 10, y + rh * 0.5), label, 15 if not _ph else 17, _fa(HH.MUTE, a))   # 手机正文 ≥ 17（docs/37 最小字号）
@@ -793,11 +804,15 @@ func _draw_overview(vs: Vector2) -> void:
 		var names := ["编队", "藏品", "数据", "承伤"]
 		var ty := top + 108.0
 		tab = mini(tab, _ntabs() - 1)
+		var tbw := 92.0
+		if UI.Loc.on():   # 外文：页签放宽到写得下全名（docs/276 §16.7）
+			for nm in names:
+				tbw = maxf(tbw, UI.tw(g.font, nm, 15) + 26.0)
 		for i in _ntabs():
-			var trr := Rect2(M + i * 100.0, ty, 92.0, 36.0)
+			var trr := Rect2(M + i * (tbw + 8.0), ty, tbw, 36.0)
 			var rr := _tile(trr, 2, tab == i)
 			var tl := 2.0 if UI.Loc.on() else 0.0   # 外文字满：往右让开左边的亮条
-			_t(rr.get_center() + Vector2(tl, 0.0), UI.Loc.short(names[i]), 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0 - tl * 3.0)   # 外文长：短名，仍放不下就缩字
+			_t(rr.get_center() + Vector2(tl, 0.0), names[i], 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0 - tl * 3.0)   # 仍放不下就缩字
 			cells.append([trr.grow_individual(0, 6, 0, 6), "tab", i])
 		var body := Rect2(M, ty + 46.0, vs.x - M * 2.0, bot - ty - 46.0)
 		match tab:
@@ -911,6 +926,16 @@ func _leader_card(r: Rect2) -> void:
 	var lx := ab.end.x + 10.0
 	var cy := ab.get_center().y
 	var two: bool = side >= 40.0
+	var why: String = UI.Loc.s(str(kd.get("cause", ""))) if not won else ""
+	if UI.Loc.on() and why != "" and _tw(str(kd.get("name", "")), 15 if two else 13) + 10.0 + _tw(why, 12) > x1 - lx - (0.0 if two else maxf(52.0, _tw("击倒者", 12) + 8.0)):
+		# 死因长（合约超时那句）：名字挪到标签右边，死因独占下面，一行放不下折两行（docs/276 §16.7）
+		var wf := UI.rows_any(g.font, why, UI.fs(12), x1 - lx, 2, UI.fs(10))
+		var wh: float = (wf.lines.size() - 1) * float(wf.lh)
+		var top: float = cy - 10.0 - wh * 0.5
+		var lab_w := _t(Vector2(lx, top), "击倒者", 12, SB.MAG)
+		_t(Vector2(lx + lab_w + 8.0, top), str(kd.get("name", "")), 15 if two else 13, HH.LIGHT, 0, x1 - lx - lab_w - 8.0)
+		UI.draw_rows(_ci(), wf.font, Vector2(lx, roundf(top + 20.0 + wf.size * 0.36)), wf, Color(0.85, 0.6, 1.0))
+		return
 	_t(Vector2(lx, cy - (10.0 if two else 0.0)), "击破最终 Boss" if won else "击倒者", 12, HH.MUTE if won else SB.MAG)
 	var nm_x := lx if two else lx + 52.0
 	var nm_w := x1 - nm_x - 60.0
@@ -958,7 +983,7 @@ func _squad_list(r: Rect2, t: float, title: bool) -> void:
 		var nx := pb.end.x + 8.0
 		var cy := rr.get_center().y
 		if UI.Loc.on() and rr.size.y >= 34.0:   # 外文长名折两行，不压占比条
-			_t2(Vector2(nx, cy), UI.Loc.short(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 110.0)
+			_t2(Vector2(nx, cy), UI.Loc.s(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 110.0, 2, 10, rr.size.y - 2.0)
 		else:
 			_t(Vector2(nx, cy), UI.Loc.short(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 0, 110.0)
 		var bx := nx + 120.0
@@ -1337,13 +1362,17 @@ func _survival(r: Rect2, t: float) -> void:
 	# 回复来源前 3：缩进一格的子行，条同一基准
 	var hmax: float = float(hl[0].v) if not hl.is_empty() else 1.0
 	var e := 1.0 if UM.rm() else UM.out_cubic(t / UM.T3)
+	var bw := x1 - x0 - 190.0
+	if UI.Loc.on():   # 条的右端按最长的数让：五位数起原来会压到数字（中文照旧，docs/276 §16.7）
+		for sv in hl.slice(0, 3):
+			bw = minf(bw, x1 - x0 - 128.0 - _pw(fmt_n(float(sv.v)), 1.5 if not _ph else 2.0))
 	for sv in hl.slice(0, 3):
 		var sh := lh * 0.8
-		if UI.Loc.on():   # 外文长名折两行，不压右边的条
-			_t2(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 84.0, 2 if sh >= 26.0 else 1, 9)
+		if UI.Loc.on():   # 外文长名折两行，不压右边的条，也不碰上下的分隔线
+			_t2(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 84.0, 2 if sh >= 26.0 else 1, 10, sh - 2.0)
 		else:
 			_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 0, 84.0)
-		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, x1 - x0 - 190, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
+		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, bw, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
 		_p(Vector2(x1 - 10, y + sh * 0.5), fmt_n(float(sv.v)), 1.5 if not _ph else 2.0, HH.MUTE, 2)
 		y += sh
 	_ci().draw_rect(Rect2(x0, y, x1 - x0, 1), HH.DARK3)
