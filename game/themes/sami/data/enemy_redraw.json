@@ -6338,6 +6338,204 @@
   "duration": 0.5,
   "act": true
  },
+ "e_sami_khan_clash_begin": {
+  "frames": 3,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.05,
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.16,
+  "act": true
+ },
+ "e_sami_khan_clash_loop": {
+  "frames": 2,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.2
+  ],
+  "loop": true,
+  "duration": 0.4,
+  "act": true
+ },
+ "e_sami_khan_clash_end": {
+  "frames": 9,
+  "event_frames": [
+   7
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.06,
+   0.12,
+   0.165,
+   0.21,
+   0.255,
+   0.3,
+   0.335,
+   0.435
+  ],
+  "loop": false,
+  "duration": 0.485,
+  "act": true,
+  "hold": [
+   8,
+   8
+  ]
+ },
+ "e_sami_khan_reel": {
+  "frames": 6,
+  "event_frames": [
+   0
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.1,
+   0.22,
+   0.52,
+   0.82,
+   0.92
+  ],
+  "loop": false,
+  "duration": 1.02,
+  "act": true,
+  "hold": [
+   2,
+   3
+  ]
+ },
+ "e_sami_khan_smear": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.045,
+   0.09,
+   0.135
+  ],
+  "loop": false,
+  "duration": 0.18,
+  "act": false
+ },
+ "e_sami_lion_clash_begin": {
+  "frames": 3,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.05,
+   0.1
+  ],
+  "loop": false,
+  "duration": 0.16,
+  "act": true
+ },
+ "e_sami_lion_clash_loop": {
+  "frames": 2,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.2
+  ],
+  "loop": true,
+  "duration": 0.4,
+  "act": true
+ },
+ "e_sami_lion_clash_end": {
+  "frames": 9,
+  "event_frames": [
+   7
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.06,
+   0.12,
+   0.165,
+   0.21,
+   0.255,
+   0.3,
+   0.335,
+   0.435
+  ],
+  "loop": false,
+  "duration": 0.485,
+  "act": true,
+  "hold": [
+   8,
+   8
+  ]
+ },
+ "e_sami_lion_reel": {
+  "frames": 6,
+  "event_frames": [
+   0
+  ],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.1,
+   0.22,
+   0.52,
+   0.82,
+   0.92
+  ],
+  "loop": false,
+  "duration": 1.02,
+  "act": true,
+  "hold": [
+   2,
+   3
+  ]
+ },
+ "e_sami_lion_smear": {
+  "frames": 4,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.045,
+   0.09,
+   0.135
+  ],
+  "loop": false,
+  "duration": 0.18,
+  "act": false
+ },
+ "e_sami_khan_slash": {
+  "frames": 3,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.035,
+   0.135
+  ],
+  "loop": false,
+  "duration": 0.185,
+  "act": false
+ },
+ "e_sami_lion_slash": {
+  "frames": 3,
+  "event_frames": [],
+  "release_frame": null,
+  "sample_times": [
+   0,
+   0.035,
+   0.135
+  ],
+  "loop": false,
+  "duration": 0.185,
+  "act": false
+ },
  "e_sami_will_surge": {
   "frames": 14,
   "event_frames": [
@@ -7534,203 +7732,5 @@
    3,
    4
   ]
- },
- "e_sami_khan_clash_begin": {
-  "frames": 3,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.05,
-   0.1
-  ],
-  "loop": false,
-  "duration": 0.16,
-  "act": true
- },
- "e_sami_khan_clash_loop": {
-  "frames": 2,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.2
-  ],
-  "loop": true,
-  "duration": 0.4,
-  "act": true
- },
- "e_sami_khan_clash_end": {
-  "frames": 9,
-  "event_frames": [
-   7
-  ],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.06,
-   0.12,
-   0.165,
-   0.21,
-   0.255,
-   0.3,
-   0.335,
-   0.435
-  ],
-  "loop": false,
-  "duration": 0.485,
-  "act": true,
-  "hold": [
-   8,
-   8
-  ]
- },
- "e_sami_khan_reel": {
-  "frames": 6,
-  "event_frames": [
-   0
-  ],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.1,
-   0.22,
-   0.52,
-   0.82,
-   0.92
-  ],
-  "loop": false,
-  "duration": 1.02,
-  "act": true,
-  "hold": [
-   2,
-   3
-  ]
- },
- "e_sami_khan_smear": {
-  "frames": 4,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.045,
-   0.09,
-   0.135
-  ],
-  "loop": false,
-  "duration": 0.18,
-  "act": false
- },
- "e_sami_lion_clash_begin": {
-  "frames": 3,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.05,
-   0.1
-  ],
-  "loop": false,
-  "duration": 0.16,
-  "act": true
- },
- "e_sami_lion_clash_loop": {
-  "frames": 2,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.2
-  ],
-  "loop": true,
-  "duration": 0.4,
-  "act": true
- },
- "e_sami_lion_clash_end": {
-  "frames": 9,
-  "event_frames": [
-   7
-  ],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.06,
-   0.12,
-   0.165,
-   0.21,
-   0.255,
-   0.3,
-   0.335,
-   0.435
-  ],
-  "loop": false,
-  "duration": 0.485,
-  "act": true,
-  "hold": [
-   8,
-   8
-  ]
- },
- "e_sami_lion_reel": {
-  "frames": 6,
-  "event_frames": [
-   0
-  ],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.1,
-   0.22,
-   0.52,
-   0.82,
-   0.92
-  ],
-  "loop": false,
-  "duration": 1.02,
-  "act": true,
-  "hold": [
-   2,
-   3
-  ]
- },
- "e_sami_lion_smear": {
-  "frames": 4,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.045,
-   0.09,
-   0.135
-  ],
-  "loop": false,
-  "duration": 0.18,
-  "act": false
- },
- "e_sami_khan_slash": {
-  "frames": 3,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.035,
-   0.135
-  ],
-  "loop": false,
-  "duration": 0.185,
-  "act": false
- },
- "e_sami_lion_slash": {
-  "frames": 3,
-  "event_frames": [],
-  "release_frame": null,
-  "sample_times": [
-   0,
-   0.035,
-   0.135
-  ],
-  "loop": false,
-  "duration": 0.185,
-  "act": false
  }
 }
