@@ -1648,6 +1648,40 @@ func _brew_run(sc, e: Dictionary) -> Array:
 	return [48, hits, float(tot) / 48.0]
 
 
+## 双王决胜开打、坐骑前蹄落地（boss/twin_form）：两只前蹄的都放，队长离它 50–300（近的就贴着坐骑），愣 0.3 秒后背着它直跑 / 原地站着。返回 [次数, 中弹次数, 平均每次几颗]
+func _stomp_run(sc, e: Dictionary, stand: bool) -> Array:
+	var keep := [e.pos, g.ppos]
+	var hits := 0
+	var tot := 0
+	for k in 48:
+		g.ebullets.clear()
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		e.pos = O + Vector2.from_angle(2.4 * k) * (7.0 * k)
+		var rd := Vector2.from_angle(1.7 * k)
+		g.ppos = O + (e.pos + rd * (50.0 + 35.0 * float(k % 8)) - O).limit_length(470.0)
+		rd = (g.ppos - e.pos).normalized()
+		for i in int(3.1 / DT):
+			if i == 0 or i == int(sc.KICK_2 / DT):
+				var n0: int = g.ebullets.size()
+				sc._land_spill(e, i > 0)
+				tot += g.ebullets.size() - n0
+			if not stand and i > int(0.3 / DT):
+				g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(490.0)
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
+				hits += 1
+				break
+	e["sq"] = []
+	g.ebullets.clear()
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [48, hits, float(tot) / 48.0]
+
+
 ## 双王对决撞完那一刻：队长躲在冲锋线一侧的缺口里，离相撞处 130–270，接着往外直跑 1.8 秒 / 原地站着，自己那半边溅出来的碰不碰得到他。返回 [次数, 中弹次数, 平均每次几颗]
 func _duel_run(sc, e: Dictionary, stand: bool) -> Array:
 	return _walk_run(sc, e, 2.6 if stand else 1.8, func(k: int) -> Vector2:
@@ -1747,7 +1781,8 @@ func _pile_run(sc, e: Dictionary) -> Array:
 	return [top, float(sum) / 36.0]
 
 
-## 每只的余波入口，各给一组最小参数：[[入口, 调一次], …]。_spill_check 在旋钮 0 和 1 下逐个调一遍；加了新入口也加到这里
+## 每只的余波入口，各给一组最小参数：[[入口, 调一次], …]。_spill_check 在旋钮 0 和 1 下逐个调一遍；加了新入口也加到这里。
+## 后加的带第三项 true：调完把随机流放回去，不挪后面各项的摆放（那几项的线照固定那串随机数定的）
 func _spill_calls(sc, e: Dictionary) -> Array:
 	var p: Vector2 = e.pos
 	var a: float = (g.ppos - p).angle()
@@ -1776,6 +1811,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 					e["foot_tex"] = str(e.tex)   # 骑着才出
 					sc._line_spill(e, "天途", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
 					e.erase("foot_tex")],
+				["_land_spill", func(): sc._land_spill(e), true],
 				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
 				["_ult_spill", func(): sc._ult_spill(e, ult)]]
 		"lion":
@@ -1786,6 +1822,7 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 					e["foot_tex"] = str(e.tex)   # 骑着才出
 					sc._line_spill(e, "瞬身", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
 					e.erase("foot_tex")],
+				["_land_spill", func(): sc._land_spill(e), true],
 				["_blink_spill", func(): sc._blink_spill(e, O + Vector2(60, -140), 0.4)],
 				["_reverse_spill", func(): sc._reverse_spill(e, O + Vector2(-90, 60))],
 				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
@@ -2102,7 +2139,7 @@ func _spill_check() -> int:
 		var calls: Array = _spill_calls(sc, e)
 		var gs: GDScript = sc.get_script()
 		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
-		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令", "对决"]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令", "对决", "落地"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
 				Bal.run_over({x_key: x_one})
@@ -2117,6 +2154,8 @@ func _spill_check() -> int:
 						bad.append("%s %s 也出弹 / 排延时 / 动随机流" % ["旋钮 0 时" if k == 0 else "倒在地上时", c[0]])
 				elif g.ebullets.is_empty():
 					bad.append("旋钮 1 时 %s 一颗没出" % c[0])
+				if k == 1 and c.size() > 2:
+					g.rng_enemy.state = st
 				for b in g.ebullets:
 					if float(b.life) > 2.6001 or not str(b.spill).trim_suffix("·回声") in names:
 						bad.append("%s：在场 %.2f 秒（该 ≤2.6）/ 招名 %s 不在招表里" % [c[0], float(b.life), str(b.spill)])
@@ -2185,6 +2224,12 @@ func _spill_check() -> int:
 			Bal.run_over({x_key: 1.0, "boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0})
 			e["decisive"] = true
 			var bw: Array = _brew_run(sc, e)
+			st = g.rng_enemy.state
+			var lw: Array = [_stomp_run(sc, e, false), _stomp_run(sc, e, true)]
+			g.rng_enemy.state = st
+			print("SPILL_STOMP %s 前蹄落地 %d 次，往外直跑中弹 %d 次、站着 %d 次，平均每次 %.1f 颗" % [t, lw[0][0], lw[0][1], lw[1][1], lw[0][2]])
+			if int(lw[0][1]) > 1 or float(lw[1][2]) < 40.0:
+				bad.append("前蹄落地滚开的弹挡住往外直跑的路 / 出得太少：%s" % [lw])
 			e.erase("decisive")
 			Bal.run_over({x_key: x_one})
 			print("SPILL_BREW %s 决胜大招蓄力 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % ([t] + bw))

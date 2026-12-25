@@ -61,7 +61,7 @@ func _canon() -> bool:
 ## ---- 一幕比一幕难 + 决胜换形态（docs/448 §10.10；用户 12-25「击败任意一个之后，另外一个变得更难，形态也改」「接着改成一幕比一幕难」）
 ## 旋钮 boss/twin_form 缺省 0 = 现状。要和 twin_pose、twin_canon 一起开：新形态整套都是动作帧条，招式画法都是照原作那版。
 ##   决胜：剩下那位把坐骑叫来骑上去（官方图：可汗骑黑鳞甲红毛马冲锋、路加骑狮举剑），每招都多打一下：
-##         骑上去时血补到四成（FORM_HP）、受伤 ×0.7（FORM_TAKEN），这一段才打得到二十来秒；
+##         血不补，倒下时剩多少就是多少（用户 12-26）；骑着受伤 ×0.7（FORM_TAKEN）；前蹄落地那一下，脚下的火炭 / 沙往外滚两拨（_land_spill）；
 ##         哈兰天途整队冲过去、拨马再冲回来（五骑跑过的线上都留火炭），鞭扫正手接反手，鞭梢连抽两下，纵马更勤；
 ##         另外把三幕的可汗冲阵带过来（余波几乎不断，只等终局大招那一大批散掉，不然永远轮不到，见 _ride_busy）；
 ##         路加瞬身连扑两次、头一次两只友伴夹着扑，历盘放完整盘倒着走回来，另外把王令带过来、加到三只；
@@ -75,7 +75,6 @@ const STAY_MAX := 2.6     # 换形态开着：余波都飞满这么久（§8.1 �
 const CALL_T := 0.95       # 定格演出：举兵器致意，这一刻挥下、坐骑从背后跑来
 const UP_T := 1.95         # 坐骑到跟前，翻身上去；3 秒整前蹄落地 = 开打
 const FORM_R := 36.0       # 骑着的受击半径（步行 28 / 26；四条腿跨约 120）。只管挨打；撞到队长还按步行的算（touch_r）：冲锋线半宽 30，按 36 算的话站在线外也会被蹭到
-const FORM_HP := 0.4       # 骑上去时血补到自己最大生命的这么多，本来更多的不补（boss/twin_form_hp）。两位一起挨打，头一位倒下时剩下那位中位只剩两成，不补的话决胜六七秒就打完，换了形态也看不到
 const FORM_TAKEN := 0.7    # 骑着的受伤倍率（boss/twin_form_taken）：用户 11-20 定的数，原作「决胜」也是防御、法抗大涨。旋钮关着照旧用 enemies.json 的 decisive.taken（1.0，11-26 为缩短这一段改的）
 const SWEEP_2ND := 0.1     # 鞭扫：正手扫完多久亮反手
 const SWEEP_IN := 130.0    # 里圈那绺火星离他多远：坐骑半身宽 60，离外缘（260）那几绺也空得开
@@ -92,6 +91,8 @@ const PAIR_GAP := 11.0     # 三幕合招隔多久
 const LINE_LIE := 1.0      # 冲过、扑过的线上那两撮先躺多久
 const BREW_T := 0.8        # 终局大招起手多久后圈心开始往外漫（人已经跑开一段）
 const BREW_GAP := 0.5      # 隔多久一批，一共 6 批；三幕的拖圈大招圈锁定后只漫 3 批
+const KICK_T := 0.4        # 前蹄落地刨出来的弹，从蹄爪底下冲到该在的地方用多久
+const KICK_2 := 0.18       # 两只前蹄一先一后落地，差多久
 const DROP_2ND := [1.2, 1.9]   # 终局大招落下多久后第二拨往里塌（头一拨在圈沿放不下的那几簇）：[哈兰, 路加]。路加的沙漏停半拍才往里漏，腾地方慢
 const ROOM := 180.0        # 倒下时剩下那位退到横着隔多远（对决撞完两位常常叠在一起）
 const BREW_V := 95.0       # 往外漫多快：人走 180，往外跑的追不上
@@ -851,8 +852,6 @@ func _call_steed(e: Dictionary, c: Dictionary) -> void:
 		var fxm = g.mech("fx")
 		if fxm != null:
 			fxm.canon.ride.call_in(_nm(e), _soles(e), float(e.form_fx), float(c.fall.t0) + UP_T)
-	if el >= CALL_T:   # 坐骑跑来的这一秒血条跟着涨，骑上去那一刻补满
-		_refill(e, (el - CALL_T) / (UP_T - CALL_T))
 	if el >= UP_T and not _riding(e):
 		_set_form(e)
 		pose(e, float(c.decisive_t) - g.t, "mount", {"hold": 0.3, "fx": e.form_fx, "brk": true})
@@ -874,13 +873,6 @@ func next_strip(l: Array, ask: Dictionary) -> void:
 	ask.erase(n)
 	if strip_in(n):
 		l.pop_back()
-
-
-## 血补到 FORM_HP。k = 补到几成了（0–1）；这 3 秒里无敌，不会边补边掉
-func _refill(e: Dictionary, k: float) -> void:
-	if not e.has("hp_fall"):
-		e["hp_fall"] = float(e.hp)
-	e.hp = maxf(float(e.hp), lerpf(float(e.hp_fall), float(e.maxhp) * Bal.v("boss/twin_form_hp", FORM_HP), clampf(k, 0.0, 1.0)))
 
 
 ## 脚底（world 画本体的那条地线）
@@ -938,7 +930,6 @@ func _go_decisive(e: Dictionary) -> void:
 	if _form():
 		e["ride_spd"] = e.spd
 		_set_form(e)   # 定格没演完就开打的（演示、测试台跳段）当场骑上
-		_refill(e, 1.0)
 		while not (e.get("form_warm", []) as Array).is_empty():
 			next_strip(e.form_warm, e.form_ask)
 		e["fr_want"] = true
@@ -947,6 +938,7 @@ func _go_decisive(e: Dictionary) -> void:
 		var fxm = g.mech("fx")
 		if fxm != null:
 			fxm.canon.stomp(fxm, _nm(e), _soles(e))
+		_land_spill(e)
 	g.vfx.shake_screen(0.3)   # 12-22：头顶「决胜」飘字删掉（战斗中不弹提示，docs/393 §1.4 / §13.9）
 	_music("decisive", _nm(e))
 
@@ -1268,6 +1260,57 @@ func _brew_spill(e: Dictionary, w: Dictionary) -> void:
 					spill(e, mv, o + ((ps[k] as Vector2) - o) * 1.3, float(a) + rng.randf_range(-0.12, 0.12), BREW_V * rng.randf_range(0.9, 1.1), 1, stay, {"hold": 0.3 + 0.04 * float(n - 1 - k)})
 		if left <= 0:
 			break
+
+
+## 决胜开打那一下：坐骑前蹄（狮子前爪）砸地，底下的火炭、沙刨出去往外滚。两只前蹄一先一后（KICK_2），先三绺、后两绺，后两绺从先前空着的地方出去；长短、远近、往哪边偏都不一样。
+## 倒下时场上的弹全清了，头一招还要起手，头 3 秒本来是空的；血不补以后决胜中位只有十来秒，这 3 秒空着，整段就还没有三幕密（docs/448 §10.10）。
+## 背着它往外跑的队长不会被追上（_sparks_meet）：火炭往两边偏，按偏多偏少两头都算。正上方不出，会压在本体上
+func _land_spill(e: Dictionary, more := false) -> void:
+	if not spill_on(e):
+		return
+	var rng: RandomNumberGenerator = g.rng_enemy
+	var c: Vector2 = _soles(e)
+	var r: float = 175.0 if more else 135.0
+	var k: float = 0.4 if _khan(e) else 0.0
+	var meet := func(p, pa): return _sparks_meet(c, p, float(pa) + k, KICK_T, STAY_MAX, 0.0) or (k > 0.0 and _sparks_meet(c, p, float(pa) - k, KICK_T, STAY_MAX, 0.0))
+	for x in spill_arc(c, r, PI * 0.5, PI - 0.6, 2 if more else 3, 200.0, 1.0, 42.0, meet):
+		var a: float = x[1]
+		var n0: int = g.ebullets.size()
+		if _khan(e):
+			_sparks(e, "落地", (x[0] as Vector2) + Vector2.from_angle(a) * rng.randf_range(-12.0, 24.0), a + (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.2, 0.55),
+				spill_n(e, 4, STRAND_MAX) + rng.randi_range(-2, 2), 1, STAY_MAX, rng.randf_range(175.0, 205.0), KICK_T)
+		else:
+			_sand_heap(e, "落地", c, a, spill_n(e, 4, HEAP_MAX) - rng.randi_range(0, 3), 1, STAY_MAX, r - 38.0 + rng.randf_range(-12.0, 24.0))
+		_kick(c, n0)
+	if not more:
+		later(e, KICK_2, func(): _land_spill(e, true))
+
+
+## 第 n0 颗起的弹改成从 c（蹄爪底下）刨出来：KICK_T 秒里冲到原来摆的地方，越冲越慢，正好接上原来的快慢和方向。整段都是真走，画在哪儿就打在哪儿
+func _kick(c: Vector2, n0: int) -> void:
+	for i in range(n0, g.ebullets.size()):
+		var b: Dictionary = g.ebullets[i]
+		var q: Vector2 = b.pos
+		var v1: float = (b.v0 as Vector2).length()
+		var at: float = q.distance_to(c)
+		var s: Vector2 = c + (q - c) / maxf(1.0, at) * minf(0.25 * at, at - 1.1 * v1 * KICK_T)
+		for j in 4:   # 队长贴着坐骑站：往外挪一截再起
+			if s.distance_to(g.ppos) >= SPILL_NEAR:
+				break
+			s = s.lerp(q, 0.3)
+		var d: Vector2 = q - s
+		var v0: float = maxf(40.0, 2.0 * d.length() / KICK_T - v1)
+		var w: float = (v0 + 2.0 * v1) / (3.0 * (v0 + v1))   # 一路匀速转弯、匀减速时，走过的那条弦偏在转角的这个比例上
+		var da: float = angle_difference(d.angle(), (b.v0 as Vector2).angle()) / (1.0 - w)
+		b.pos = s
+		b.v0 = Vector2.from_angle((b.v0 as Vector2).angle() - da) * v0
+		b.hold = 0.001   # 不写 0：出弹那一刻的白十字只给没有起手的弹
+		b["grow"] = 0.24   # 边冲边长大，刚出来那几帧不挤成一坨
+		b["acc"] = (v1 - v0) / KICK_T
+		b["vmin"] = minf(v0, v1)
+		b["vmax"] = maxf(v0, v1)
+		b["turn"] = da / KICK_T
+		b["turn_until"] = KICK_T
 
 
 ## 决胜·征服 / 决胜·敕令：圈半径 440，外面没地方飞，弹从圈沿往圆心塌。人刚走出圈，余波都朝里去；想趁他露破绽回身打他，得从弹缝里钻进去。

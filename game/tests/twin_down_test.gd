@@ -20,6 +20,7 @@ const Art = preload("res://scripts/art.gd")
 const DT := 1.0 / 60.0
 
 var failures := 0
+var _land_n := 0   # 决胜开打时脚下滚开几颗（_step 每帧清弹，清之前数）
 var g
 
 
@@ -110,7 +111,7 @@ func _ready() -> void:
 		check(not str(kh.tex).ends_with("_ride"), "旋钮关着不换形态")
 		kh.hp = 1.0
 		g.combat.last_hold_end(kh)
-	Bal.run_over({"boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0})
+	Bal.run_over({"boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0, "boss/spill_x_twin": 1.0})
 	for i in 2:
 		pair = _spawn_pair()
 		check(pair[0] != null and pair[1] != null, "刷出第 %d 对" % (i + 3))
@@ -148,6 +149,7 @@ func _step(secs: float) -> void:
 		g.enemies_sys.build_grid()
 		g.enemies_sys.update(DT)
 		g.tele.update_warns(DT)
+		_land_n += g.ebullets.filter(func(b): return str(b.get("spill", "")) == "落地").size()
 		g.ebullets.clear()
 
 
@@ -203,7 +205,7 @@ func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 
 ## 决胜换形态：f 倒下、e 留下。1 秒时坐骑在路上、人还站在地上；2.2 秒已经骑着，脚底没挪、还是无敌；3 秒进决胜，招表多出一招；
 ## 骑着的每条动作都有帧条可画（没点名动作的招用攻击条，缺了本体会整个不见，12-25）。再被打倒：换回步行那套（跪倒的帧条只有步行的），坐骑自己跑开
-## h0 = 倒下那一刻 e 还剩几成血：不到四成的趁坐骑跑来时补到四成，本来更多的不动；骑着受伤 ×0.7
+## h0 = 倒下那一刻 e 还剩几成血：骑上去、进决胜都不补（用户 12-26）；骑着受伤 ×FORM_TAKEN
 func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	var sc = g.bai.boss(str(e.type))
 	var who := str(e.type)
@@ -213,6 +215,7 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	sc._ctl(e).start = g.t - 5.0   # 开场已经演完
 	_step(0.1)
 	var r0: float = e.r
+	_land_n = 0
 	e["demo_hold"] = true   # 不让他自己挑招：后面要看他站定和走路
 	e["ride_t"] = g.t + 99.0
 	e.pos = (f.pos as Vector2) + Vector2(10.0, 8.0)   # 对决撞完常常叠在一起
@@ -236,10 +239,11 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	check(str(e.tex) == "e_sami_%s_ride" % who and float(e.r) > r0, "%s：2.2 秒已经骑上去（%s，受击半径 %.0f → %.0f）" % [who, str(e.tex), r0, float(e.r)])
 	check((sc._soles(e) as Vector2).distance_to(foot) < 0.5, "%s：骑上去脚底挪了 %.1f px" % [who, (sc._soles(e) as Vector2).distance_to(foot)])
 	check(bool(e.invuln) and not e.get("decisive", false), "%s：骑上去时还在定格（无敌）" % who)
-	check(absf(float(e.hp) / float(e.maxhp) - maxf(h0, sc.FORM_HP)) < 0.001, "%s：骑上去时血 %.2f（倒下时 %.2f）" % [who, float(e.hp) / float(e.maxhp), h0])
+	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：骑上去时血 %.2f（倒下时 %.2f，不补）" % [who, float(e.hp) / float(e.maxhp), h0])
 	_step(0.9)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % who)
-	check(absf(sc.taken_mult(e) - sc.FORM_TAKEN) < 0.001 and float(e.hp) >= float(e.maxhp) * maxf(h0, sc.FORM_HP) - 1.0, "%s：骑着受伤 ×%.2f，血 %.2f" % [who, sc.taken_mult(e), float(e.hp) / float(e.maxhp)])
+	check(_land_n >= 20, "%s：前蹄落地，脚下滚开 %d 颗（该 ≥20）" % [who, _land_n])
+	check(absf(sc.taken_mult(e) - sc.FORM_TAKEN) < 0.001 and absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：骑着受伤 ×%.2f，血 %.2f" % [who, sc.taken_mult(e), float(e.hp) / float(e.maxhp)])
 	check((sc.moves(e) as Array).size() == 4, "%s 骑着的招表 %d 招（该 4）" % [who, (sc.moves(e) as Array).size()])
 	for a in ["", "_move", "_attack"]:
 		check(g.world._lazy_tex(str(e.tex) + a) != null and int(Art.enemy_redraw(str(e.tex) + a).get("frames", 0)) > 1, "%s%s 有帧条" % [str(e.tex), a])
