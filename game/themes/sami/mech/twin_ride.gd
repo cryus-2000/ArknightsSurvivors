@@ -28,7 +28,7 @@ const WG_FR := Vector2(146, 114)      # 可汗的破风（fx/twin/khan_wedge.png
 const WG_O := [Vector2(73, 137), Vector2(70, 126), Vector2(67, 109), Vector2(51, 98), Vector2(50, 102), Vector2(47, 107), Vector2(67, 93), Vector2(66, 76), Vector2(70, 62)]   # 每个朝向的原点（脚下）在格里哪儿
 const STAMP := 170.0       # 哈兰每冲这么远身后留一道影子（身长三百，再密就叠成一团）
 const STAMP_T := 0.17      # 影子留多久：前一半深、后一半浅
-const DUST_STEP := 40.0    # 每冲这么远蹄后起一绺沙
+const DUST_STEP := 58.0    # 每冲这么远蹄后起一绺沙
 const REIN_IN := [[52.0, 15.0, 34.0, 0.03], [72.0, -9.0, 66.0, 0.06], [100.0, 10.0, 48.0, 0.09], [128.0, -2.0, 30.0, 0.13]]   # 刹住：前蹄推起来往前滚的沙，从停下的地方量 [离脚下多远（顺着冲的方向）, 偏多少, 滚多远, 晚多久]
 const LAND := [[74.0, -9.0, 58.0, 0.0], [48.0, 13.0, 42.0, 0.03], [-54.0, 6.0, -34.0, 0.05]]                               # 狮子落地
 const FLY := 0.12          # 狮子扑过去在画面上飞多久
@@ -55,7 +55,7 @@ var going := {}            # {who, foot, s, t0, n}
 var rush := {}             # 哈兰这一冲 {e, p 起点脚下, off 脚下离本体, a 方向, v 全速, run 不减速冲多远, br 刹多远, t0, n 留了几道影, stop 刹了没有}
 var stamps: Array = []     # 留在身后的影子 [脚下, 出生 t, 灭的 t, 帧条, 第几帧, 朝左]
 var land := {}             # 狮子这一扑 {e, t 几时落地, d 从起点到落点}
-var hoofs: Array = []      # 空鞍的坐骑跑过时蹄后起的沙 [从哪儿, 朝哪边跑（1 右 / −1 左）, 出生 t, 哪种图案]
+var hoofs: Array = []      # 空鞍的坐骑跑过时蹄后起的沙 [从哪儿, 朝哪边跑（1 右 / −1 左）, 出生 t, 样子, 谁的]
 var kicks: Array = []      # 蹬出去、身后炸开的一蓬沙 [从哪儿, 朝哪边冲, 出生 t, 炸多远（1 = 一百来像素）]
 var walks: Array = []      # 走着时补跑的 {e, a 从哪, b 到哪（都是脚下）, t0, t 跑多久, 见 meet 的那几样, z 收尾 [从哪, 几时起]}
 var wedge: Texture2D
@@ -104,7 +104,7 @@ func leap(canon, e: Dictionary, a: Vector2, b: Vector2) -> void:
 	for h in HOP:
 		var t0: float = g.t + FLY * float(h)
 		stamps.append([a + d * float(h), t0, t0 + STAMP_T, str(e.tex) + "_blink_in", 0, d.x < 0.0])
-	kicks.append([a - d.normalized() * lerpf(6.0, 34.0, absf(d.normalized().x)), d.normalized(), g.t, 0.5])
+	kicks.append([a - d.normalized() * lerpf(6.0, 34.0, absf(d.normalized().x)), d.normalized(), g.t, 0.5, canon.land.DRAG_C])
 	_throw(canon, LAND, b, d.normalized(), "sand", FLY)
 	land = {"e": e, "t": g.t + FLY, "d": d}
 	e["no_shadow"] = true   # 公共那片小影子已经在落点了，飞着的时候先不画（world._draw_shadows）
@@ -132,18 +132,18 @@ func ground(canon, fx, w, now: float) -> void:
 			if fly:   # 扑在半路：影子跟着身子走
 				at -= (land.d as Vector2) * clampf((float(land.t) - now) / FLY, 0.0, 1.0)
 			g.vfx.shadow(at, SHADOW if str(b.tex).ends_with("_ride") else float(b.r) * 0.1)
-	if fx.cav_tx == null and not (rush.is_empty() and kicks.is_empty() and coming.is_empty() and going.is_empty()):
-		fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
 	if not kicks.is_empty():
-		_kick(fx, now)
+		_kick(canon, fx, now)
 	if not rush.is_empty():
 		_rush(canon, fx, now)
 	if not stamps.is_empty():
 		_stamps(w, now)
-	hoofs = hoofs.filter(func(h): return now >= float(h[2]) and now - float(h[2]) < float(fx.CAV_DUST[3]))
-	for h in hoofs:
-		var age: float = now - float(h[2])
-		fx._cav_puff(g.wcv, (h[0] as Vector2) - Vector2(80.0 * float(h[1]), 40.0) * age, Vector2(h[1], 0.0), age, h[3])
+	if not hoofs.is_empty():
+		hoofs = hoofs.filter(func(h): return now >= float(h[2]) and now - float(h[2]) < fx.CAV_DRAG)
+		for h in hoofs:
+			var col: Array = canon.land.DRAG_C if h[4] == "lion" else fx.CAV_SAND
+			canon.drag(h[0], Vector2(h[1], 0.0), 1.0 if int(h[3]) % 2 == 0 else -1.0, now - float(h[2]), fx.CAV_DRAG, int(h[3]) >> 2, col[(int(h[3]) >> 14) % col.size()], 40.0, 1.15)
+		canon.ink_flush(g.wcv)
 	settle(now)
 	if not coming.is_empty():
 		var q := coming
@@ -309,7 +309,7 @@ func _rush(canon, fx, now: float) -> void:
 	var ln: float = float(q.run) + float(q.br)
 	var t1: float = float(q.run) / v             # 开始刹
 	var t2: float = _rush_at(ln)                 # 停住
-	if t < 0.0 or t > t2 + float(fx.CAV_DUST[3]) or e.dead or not str(e.tex).ends_with("_ride"):
+	if t < 0.0 or t > t2 + fx.CAV_DRAG or e.dead or not str(e.tex).ends_with("_ride"):
 		rush = {}
 		return
 	if wedge == null:
@@ -323,15 +323,16 @@ func _rush(canon, fx, now: float) -> void:
 		var t0: float = float(q.t0) + _rush_at(s)
 		stamps.append([(q.p as Vector2) + d * s, t0, t0 + STAMP_T, str(e.tex) + "_charge_end", 2 + int(s / v / 0.05) % 8, d.x < 0.0])
 		q.n = int(q.n) + 1
-	# 蹄后的沙：按路程一绺一绺起，左右错开，留在原地慢慢往后飘
-	for n in range(maxi(0, ceili(v * (t - float(fx.CAV_DUST[3])) / DUST_STEP)), floori(ln / DUST_STEP) + 1):
+	# 蹄后的沙：一绺绺顺着冲的方向拖在后头（canon.drag），左右错开
+	for n in range(maxi(0, ceili(v * (t - fx.CAV_DRAG) / DUST_STEP)), floori(ln / DUST_STEP) + 1):
 		var s: float = DUST_STEP * float(n)
 		var age: float = t - _rush_at(s)
 		if age < 0.0:
 			break
 		var h: int = absi(hash(Vector2i(n, int(q.p.x))))
-		var lane: float = (1.0 if n % 2 == 0 else -1.0) * lerpf(52.0, 7.0, side) + float(h % 7) - 3.0
-		fx._cav_puff(g.wcv, (q.p as Vector2) + d * (s - lerpf(14.0, 82.0, side) - 80.0 * age + float((h >> 5) % 17) - 8.0) + o * lane - Vector2(0, 3.0 + 40.0 * age), d, age, fx.cav_mix(n + 7))
+		var sg: float = 1.0 if n % 2 == 0 else -1.0
+		canon.drag((q.p as Vector2) + d * (s - lerpf(20.0, 88.0, side) + float((h >> 5) % 29)) + o * (sg * lerpf(46.0, 6.0, side) + float(h % 7) - 3.0), d, sg, age, fx.CAV_DRAG, h >> 2, fx.CAV_SAND[(h >> 14) % 4], 46.0, 1.3)
+	canon.ink_flush(g.wcv)
 	if t >= t1 and not q.stop:
 		q.stop = true
 		_throw(canon, REIN_IN, (q.p as Vector2) + d * ln, d, "sand")
@@ -344,16 +345,18 @@ func _rush(canon, fx, now: float) -> void:
 
 
 ## 蹬出去那一下，身后炸开一蓬
-func _kick(fx, now: float) -> void:
+func _kick(canon, fx, now: float) -> void:
 	var keep: Array = []
 	for k in kicks:
 		var t: float = now - float(k[2])
-		if t < 0.0 or t >= float(fx.CAV_DUST[3]):
+		if t < 0.0 or t >= 0.4:
 			continue
 		keep.append(k)
-		for n in 5:
-			var b: Vector2 = (-(k[1] as Vector2)).rotated((float(n) - 2.0) * 0.34 + 0.09 * float(n % 2))
-			fx._cav_puff(g.wcv, (k[0] as Vector2) + b * float(k[3]) * (16.0 + (80.0 + 13.0 * float(n * 2 % 5)) * (1.0 - exp(-t * 11.0))), b, maxf(0.0, t - 0.014 * float(n % 3)), n + 5)
+		var col: Array = k[4] if k.size() > 4 else fx.CAV_SAND
+		for n in 6:
+			var h: int = absi(hash(Vector2i(n + 11, int(k[0].x))))
+			canon.drag(k[0], (-(k[1] as Vector2)).rotated((float(n) - 2.5) * 0.3 + 0.02 * float(h % 9) - 0.08), 0.0, t - 0.014 * float(n % 3), 0.36, h >> 2, col[(h >> 14) % col.size()], (60.0 + 6.0 * float((h >> 6) % 9)) * float(k[3]))
+	canon.ink_flush(g.wcv)
 	kicks = keep
 
 
@@ -384,7 +387,7 @@ func _steed(fx, w, q: Dictionary, x: float, d: float, age: float, rest := INF) -
 		var i: int = q.n
 		q.n = i + 1
 		var h: int = absi(hash(Vector2i(i, int(q.foot.x))))
-		hoofs.append([p + Vector2(-(66.0 + float((h >> 5) % 17)) * float(q.s), (7.0 if i % 2 == 0 else -7.0) + float(h % 7) - 6.0), float(q.s), g.t, fx.cav_mix(i + 7)])
+		hoofs.append([p + Vector2(-(66.0 + float((h >> 5) % 17)) * float(q.s), (7.0 if i % 2 == 0 else -7.0) + float(h % 7) - 6.0), float(q.s), g.t, h, q.who])
 	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 	var flat := Color.TRANSPARENT
 	if age < 0.14:       # 先是烟里的一道影子

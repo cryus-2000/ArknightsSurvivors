@@ -26,13 +26,13 @@ const RISE := 0.2                # 从沙里拱出来多久
 const GONE := [0.3, 0.48]        # 沉回沙里：从几秒到几秒
 const OFF := 0.16                # 预警被撤掉：就地沉下去多久
 const GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]
-const CLAW := [Color(0.4, 0.31, 0.21), Color(0.53, 0.44, 0.33), Color(0.85, 0.77, 0.62)]   # 爪子犁开的沙：背光的沟壁、沟底、翻出来的
+const CLAW := [Color(0.43, 0.28, 0.13, 0.8), Color(0.98, 0.9, 0.72, 0.6)]   # 爪子犁开的沙：沟、沟边翻出来的
 
 var g
 var tx: Texture2D
 var sh: Array = []       # 脚下的影子：贴地、半高、最高各一张
 var leos: Array = []     # {w 跟着的预警, k 它上次走到哪, at 那时的 t, hit 结算的 t, p 起点, a 方向, ln 线长, d 扑多远（起跳时定，−1 = 还没跳）, off 预警被撤掉的 t}
-var claws: Array = []    # 爪痕 [起点, 方向, 多长, 几时]
+var claws: Array = []    # 爪痕 {l 三道 [笔触, 每一节离起点多远], ln 多长, st 滑多久, t0, low 哪一沿背光}
 var top: Array = []      # 这一帧画在单位之上的
 
 
@@ -98,7 +98,7 @@ func _shadow(cv, p: Vector2, h: float) -> void:
 ## 地面层（预警之上、单位之下）：推进各只，画爪痕、影子和站在别人身后的；其余的交给 front
 func ground(fx, w, cv, now: float) -> void:
 	w.tb_flush()
-	_claws(w, now)
+	_claws(fx.canon, cv, now)
 	top.clear()
 	var under: Array = []
 	var keep: Array = []
@@ -188,7 +188,7 @@ func _one(fx, w, cv, q: Dictionary, r: float, now: float, under: Array) -> void:
 					break
 			if not q.has("landed"):
 				q["landed"] = true
-				claws.append([q.p + d * (float(q.d) + PAW), float(q.a), float(q.sl) + (12.0 if float(q.sl) <= SLIDE else -8.0), now, float(q.st)])
+				_claw(fx.canon, q.p + d * (float(q.d) + PAW), d, float(q.sl) + (12.0 if float(q.sl) <= SLIDE else -8.0), float(q.st))
 				if fx.canon.on():
 					var paw: Vector2 = q.p + d * (float(q.d) + PAW)
 					fx.canon.mark("lion", paw, 64.0, 12, d)
@@ -221,46 +221,43 @@ func front(w) -> void:
 	top.clear()
 
 
-## 落地往前滑时爪子犁出来的三道沟：跟着滑出去，从后往前一截截填回去。
-## 三道长短、深浅不一，走得不直，时断时续，颜色压在沙色里：原来是三根等宽的近黑直线，盖在上面的沙一落下去就露出来，像一截铁轨
-func _claws(w, now: float) -> void:
+## 落地往前滑时爪子犁出来的三道沟：跟着滑出去，从后往前填回去。三道长短不一，一起缓缓地弯；用干笔触（twin_canon.brush），一整道、边上起毛、沙色。
+## 原来拿直线段拼，断口齐、颜色又深又实，像撒了一捆树枝
+func _claw(canon, p: Vector2, d: Vector2, ln: float, st: float) -> void:
+	var n := Vector2(-d.y, d.x)
+	var sd: int = absi(hash(Vector2i(p))) % 997
+	var l: Array = []
+	for i in 3:
+		var h: int = absi(hash(Vector2i(sd, i)))
+		var x0: float = ln * (0.0 if i == 1 else 0.04 + 0.012 * float(h % 11))
+		var x1: float = ln * (1.0 if i == 1 else 0.7 + 0.022 * float((h >> 5) % 11))
+		var m: int = maxi(2, int((x1 - x0) / 16.0))
+		var pts := PackedVector2Array()
+		var hw := PackedFloat32Array()
+		var at := PackedFloat32Array()
+		for j in m + 1:
+			var f: float = float(j) / float(m)
+			var x: float = lerpf(x0, x1, f)
+			pts.append(p + d * x + n * ((float(i) - 1.0) * (9.0 + 4.0 * f) + 2.8 * sin(x * 0.045 + float(sd)) + 0.8 * sin(x * 0.13 + float(h % 63))))
+			hw.append(6.0 * minf(1.0, 0.35 + 5.0 * f) * pow(1.0 - f * f * f, 0.6))
+			at.append(x)
+		l.append([canon.brush_of(pts, hw, h % 997), at])
+	claws.append({"l": l, "ln": ln, "st": st, "t0": g.t, "low": (n if n.y > 0.0 else -n) * 3.0})
+
+
+func _claws(canon, cv, now: float) -> void:
 	if claws.is_empty():
 		return
-	claws = claws.filter(func(c): return now - float(c[3]) < 1.1)
+	claws = claws.filter(func(c): return now - float(c.t0) < 1.2 and now - float(c.t0) > -1.0)
 	for c in claws:
-		var u: float = now - float(c[3])
-		var d := Vector2.from_angle(float(c[1]))
-		var n := Vector2(-d.y, d.x)
-		var ln: float = c[2]
-		var s: float = minf(1.0, u / float(c[4]))
-		var b: float = ln * (1.0 - (1.0 - s) * (1.0 - s))   # 跟着爪子走
-		var a: float = ln * clampf((u - 0.6) / 0.5, 0.0, 1.0)
-		var sd: int = int(c[0].x) * 7 + int(c[0].y) * 13
-		var low: Vector2 = n if n.y > 0.0 else -n   # 光从上面来：沟的上沿背光，下沿翻起来的沙亮
-		for i in 3:
-			var h: int = absi(hash(Vector2i(sd, i)))
-			var x0: float = ln * (0.0 if i == 1 else 0.05 + 0.13 * float(h % 11) / 10.0)
-			var x1: float = ln * (1.0 if i == 1 else 0.66 + 0.24 * float((h >> 5) % 11) / 10.0)
-			var ph: float = float((h >> 10) % 63) * 0.1
-			var k := 0
-			var x: float = x0
-			var q := Vector2.ZERO    # 上一截收在哪、多宽
-			var wq := 0.0
-			while x < x1:
-				var f: float = (x - x0) / (x1 - x0)
-				var hk: int = absi(hash(Vector2i(h, k)))
-				var p: Vector2 = c[0] + d * x + n * ((float(i) - 1.0) * (9.0 + 3.0 * f) + 2.6 * sin(x * 0.05 + ph) + 1.2 * sin(x * 0.17 + ph))
-				var wd: float = (1.2 + 3.6 * minf(1.0, f * 7.0 + 0.2) * pow(1.0 - f, 0.7)) * (0.8 + 0.4 * float(hk % 9) / 8.0)
-				if k > 0 and x > a and x <= b and (hk >> 4) % 7 != 0:   # 爪子跳一下，断一截
-					w.tb_quad(snap(q - n * wq), snap(p - n * wd), snap(p + n * wd), snap(q + n * wq), CLAW[1])
-					if wd > 2.0:
-						w.tb_quad(snap(q - low * wq), snap(p - low * wd), snap(p - low * wd * 0.1), snap(q - low * wq * 0.1), CLAW[0])
-					if (hk >> 8) % 3 == 0:   # 沟边翻起来的一小撮
-						var z: Vector2 = snap(p + low * (wd + 2.0))
-						var sz := Vector2(4 + 2 * ((hk >> 12) % 3), 2 + 2 * ((hk >> 14) % 2))
-						w.tb_quad(z, z + Vector2(sz.x, 0), z + sz, z + Vector2(0, sz.y), CLAW[2])
-				q = p
-				wq = wd
-				x += 9.0
-				k += 1
-	w.tb_flush()
+		var u: float = now - float(c.t0)
+		var s: float = minf(1.0, u / float(c.st))
+		var b: float = float(c.ln) * (1.0 - (1.0 - s) * (1.0 - s))   # 跟着爪子走
+		for q in c.l:
+			var st := PackedInt32Array()
+			for j in q[1].size() - 1:
+				var x: float = q[1][j]
+				st.append(-1 if x > b else clampi(4 - int((0.62 + 0.5 * x / float(c.ln) - u) / 0.1 + 1.0), 0, 4))
+			canon.brush(q[0], st, canon.SCAR[1], CLAW[1], 1.0, c.low)
+			canon.brush(q[0], st, canon.SCAR[1], CLAW[0])
+	canon.ink_flush(cv)

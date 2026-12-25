@@ -797,6 +797,8 @@ func _on_fall(e: Dictionary, c: Dictionary) -> void:
 			b.life = 0.0
 	g.vfx.stop(0.15, "twin_fall")
 	if _form():
+		if not (c.river as Dictionary).is_empty():
+			c.river.until = minf(float(c.river.until), g.t)   # 流沙河少了一头，当场断流（画面从上游流干，twin_river.gd）：不留到定格以后接着推人、掉血
 		e.stun = 0.0
 		e.break_t = minf(float(e.get("break_t", 0.0)), 0.25)   # 撞完还在喘、刚被大招圈砸晕的也站直了送对方一程；定格里无敌，脚下的金圈一起收掉
 		var n: String = str(e.tex) + "_ride"

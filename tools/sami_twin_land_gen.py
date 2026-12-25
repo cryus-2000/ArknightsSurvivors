@@ -11,7 +11,7 @@
 每样在图里的位置写在 CELLS 里，跑完会核对 twin_land.gd 的 CELLS，对不上就报错。
 另出两张，白底只有透明度（烟绺还带三档明暗），颜色画的时候染：
   lane.png  窄道预警（冲阵、天途、鞭子、友伴、对决）的实底，twin_warn.gd 用。
-  wash.png  上半张是扇形、圈、沙漏的实底，twin_warn.gd 用；下头两行是顺着圈走的烟绺，twin_canon.gd 的 gust_ring 用。
+  wash.png  上半张是扇形、圈、沙漏的实底，twin_warn.gd 用；下头两行是烟绺（圈边的烟沙、冲过去扬起来的沙），再往下是两条干笔触（鞭梢的焦痕、友伴的爪痕、流沙河的沙沿），twin_canon.gd 用；最底下两行是首尾相接的沙流，twin_river.gd 用。
 用法（仓库根目录）：py -3.12 tools/sami_twin_land_gen.py [--preview 图片路径]
 """
 import argparse, math, os, re, sys
@@ -27,9 +27,11 @@ ROOT = G.ROOT
 OUT = os.path.join(ROOT, "game", "themes", "sami", "fx", "twin", "land.png")
 LANE = os.path.join(os.path.dirname(OUT), "lane.png")
 WASH = os.path.join(os.path.dirname(OUT), "wash.png")
-WASH_SIZE = (352, 292)
+WASH_SIZE = (352, 464)
 FLOOR = (352, 256)                          # 实底那块多大；最长的扇形 660 像素 = 330 纹素，最宽的 450 像素 = 225 纹素
 WISP = [[256, 88, 22, 4], [278, 44, 14, 8]] # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，同 twin_canon.gd 的 WISP
+SCAR = [[292, 10, 4], [332, 6, 4]]           # 干笔触：宽的、细的 [第几行起, 多宽, 几格]，横着铺满整行，四格越来越碎；同 twin_canon.gd 的 SCAR
+FLOW = [356, 54, 336]                         # 流沙河的两行沙流：第几行起、多宽、多长一循环（右边多出来的接着开头再来一段）；同 twin_river.gd
 LANE_SIZE = (704, 96)   # 同 twin_warn.gd 的 LANE_SIZE；最长的道 1280 像素 = 640 纹素，最宽的 80 像素 = 40 纹素，留一点错开用
 GD = os.path.join(ROOT, "game", "themes", "sami", "mech", "twin_land.gd")
 SS = G.SS
@@ -522,6 +524,73 @@ def wisp(w, h, seed):
     return tone, np.array([0.0, 0.26, 0.50, 0.76])[lv]
 
 
+def scar(h, seed):
+    """地上的一道干笔触，四格一条命：当中实、边上起毛，一段重一段轻，越来越碎。只有透明度，颜色画的时候染。
+    原来鞭梢的焦痕、友伴的爪痕都用直线段拼，断口齐、颜色实，像地上搁着几截棍子"""
+    rng = np.random.default_rng(seed)
+    w = WASH_SIZE[0]
+    Y, X = np.mgrid[0:h, 0:w].astype(float) + 0.5
+    t = np.abs(Y - h * 0.5) / (h * 0.5 - 1.0)
+    fib = vnoise(X * 0.10, Y, 1.5, rng)          # 顺着走的丝
+    clump = vnoise(X * 0.62, Y * 0.5, 9.0, rng)  # 一段重一段轻
+    f = 1.05 - 0.85 * t ** 2.2 + 0.75 * (fib - 0.5) + 0.6 * (clump - 0.5) + 0.16 * (rng.random((h, w // 2)).repeat(2, axis=1) - 0.5)
+    out = []
+    for gone in (0.0, 0.2, 0.42, 0.62):
+        lv = np.digitize(f - gone * (1.0 + 0.5 * (clump < 0.5)), [0.34, 0.56, 0.82])
+        lv = np.where(drop_small(lv > 0, 4), lv, 0)
+        lv[[0, -1]] = 0
+        out.append(np.array([0.0, 0.34, 0.6, 0.86])[lv])
+    return out
+
+
+def flow(seed):
+    """流沙河：河底一层、上头的亮沙一层，横着首尾相接。返回 (河底明暗, 河底透明度), 亮沙透明度"""
+    w, h, loop = WASH_SIZE[0], FLOW[1], FLOW[2]
+    rng = np.random.default_rng(seed)
+    Y, X = np.mgrid[0:h, 0:w].astype(float) + 0.5
+
+    def loopnoise(x, y, sx, sy):
+        nx = max(1, round(loop / sx))
+        g = rng.random((int(h / sy) + 4, nx))
+        x, y = (x % loop) / loop * nx, np.clip(y / sy, 0.0, g.shape[0] - 1.001)
+        xi, yi = x.astype(int), y.astype(int)
+        u, v = x - xi, y - yi
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        x2 = (xi + 1) % nx
+        return (g[yi, xi] * (1 - u) + g[yi, x2] * u) * (1 - v) + (g[yi + 1, xi] * (1 - u) + g[yi + 1, x2] * u) * v
+
+    t = np.abs(Y - h / 2) / (h / 2 - 2.0)                 # 0 河心、1 判定边
+    bow = X + 9.0 * t ** 2                                 # 河心流得快：横着的纹往下游鼓
+    wob = 5.2 * (loopnoise(X, Y, 42.0, 60.0) - 0.5)
+    n = 0.55 * loopnoise(bow, Y + wob + 3.0, 40.0, 2.2) + 0.25 * loopnoise(bow, Y + wob + 3.0, 17.0, 3.4) + 0.2 * loopnoise(bow, Y * 0.6, 23.0, 9.0)
+    n = (n - n.mean()) / n.std()
+    body = 1.0 - np.clip((t - 0.5) / 0.5, 0, 1) ** 1.4     # 靠边薄
+    lv = np.digitize(np.where(t > 1.0, -9.0, 0.9 * body + 0.2 * n), [0.2, 0.56, 0.84])
+    lv = np.where(drop_small(lv > 0, 10), lv, 0)
+    tone = np.array([0.6, 0.78, 0.9, 1.0])[np.digitize(n, [-0.75, 0.15, 1.0])]
+    top = np.zeros((h, w))
+    k = 0
+    while k < 44:   # 一道道长短不一的浪头：顺着流、两头收尖，河心多、靠边少
+        o = rng.normal(0, 0.42)
+        if abs(o) > 0.84:
+            continue
+        k += 1
+        ln = int(rng.choice([12, 18, 26, 40, 58], p=[.26, .26, .22, .16, .10]))
+        x0, y0, amp, ph = rng.uniform(0, loop), h / 2 + o * (h / 2 - 3), rng.uniform(-1.6, 1.6), rng.uniform(0, 6.28)
+        thick, a = 1.0 if ln < 20 else rng.choice([1.0, 1.6, 2.2]), rng.choice([0.5, 0.75, 0.95])
+        for i in range(ln):
+            f = i / ln
+            hw = thick * min(1.0, 5 * f, 3.2 * (1 - f))
+            if hw <= 0.35:
+                continue
+            y = y0 + amp * np.sin(f * 3.0 + ph)
+            a0, a1 = int(np.floor(y - hw / 2 + 0.5)), int(np.floor(y + hw / 2 + 0.5)) + (1 if hw < 1 else 0)
+            q = top[max(1, a0):min(h - 1, max(a1, a0 + 1)), int(x0 + i) % loop]
+            q[:] = np.maximum(q, a if f < 0.8 else a * 0.6)
+    top[:, loop:] = top[:, :w - loop]
+    return (tone, np.array([0.0, 0.26, 0.46, 0.64])[lv]), top
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="", help="另存一张 3 倍放大的预览")
@@ -578,6 +647,16 @@ def main():
             t[:, :, :3] = np.round(tone * 255.0)[:, :, None]
             t[:, :, 3] = np.round(al * 255.0)
             t[t[:, :, 3] == 0] = 0
+    for (y, h, n), sd in zip(SCAR, (5, 9)):
+        for i, al in enumerate(scar(h, sd)[:n]):
+            im[y + h * i:y + h * (i + 1), :, :3] = 255
+            im[y + h * i:y + h * (i + 1), :, 3] = np.round(al * 255.0)
+    y, h, _ = FLOW
+    (tone, al), top = flow(12)
+    im[y:y + h, :, :3] = np.round(tone * 255.0)[:, :, None]
+    im[y:y + h, :, 3] = np.round(al * 255.0)
+    im[y + h:y + 2 * h, :, :3] = 255
+    im[y + h:y + 2 * h, :, 3] = np.round(top * 255.0)
     Image.fromarray(im, "RGBA").save(WASH, optimize=True)
     print("wash.png %d×%d，%d KB" % (*WASH_SIZE, os.path.getsize(WASH) // 1024))
     if args.preview:
@@ -590,9 +669,11 @@ def main():
             m = re.search(r'"%s": \[([\d, ]+)\]' % name, src)
             assert m and [int(q) for q in m.group(1).split(",")] == v, "twin_land.gd 的 CELLS 里 %s 该是 %s" % (name, v)
         src = open(os.path.join(os.path.dirname(GD), "twin_canon.gd"), encoding="utf-8").read()
-        assert "const WISP := %s" % WISP in src and "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src, "twin_canon.gd 的 WISP / WASH_SIZE 对不上"
+        assert "const WISP := %s" % WISP in src and "const SCAR := %s" % SCAR in src and "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src, "twin_canon.gd 的 WISP / SCAR / WASH_SIZE 对不上"
         src = open(os.path.join(os.path.dirname(GD), "twin_warn.gd"), encoding="utf-8").read()
         assert "const WASH_SIZE := Vector2%s" % (WASH_SIZE,) in src and "const FLOOR := Vector2%s" % (FLOOR,) in src, "twin_warn.gd 的 FLOOR / WASH_SIZE 对不上"
+        src = open(os.path.join(os.path.dirname(GD), "twin_river.gd"), encoding="utf-8").read()
+        assert "const FLOW := %s" % FLOW in src, "twin_river.gd 的 FLOW 对不上"
 
 
 if __name__ == "__main__":

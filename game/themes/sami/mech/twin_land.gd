@@ -489,13 +489,18 @@ const STEP := 13.0         # 窄道上隔多远算一处
 const TRACK := [28.0, 2.0, 0.12]   # 瞬身沙痕：半宽（减速的半宽是 30，沙自己还毛出去一点）、留多久（同 twin.gd _leap）、身子几秒飞到头（twin_ride.FLY）
 
 
+const DRAG_T := 0.55       # 身后拖着的一绺沙留多久
+
+const DRAG_C := [Color(0.95, 0.83, 0.6), Color(0.95, 0.83, 0.6), Color(0.8, 0.64, 0.4)]
+
+
 ## 走到 f 成是第几秒：先快后慢，T 秒到头
 static func _reach(f: float, T: float) -> float:
 	return T * (1.0 - sqrt(maxf(0.0, 1.0 - f)))
 
 
 ## 窄道上的一条：pts = [[落点, 几时], …]（世界坐标，隔 STEP 一个），dab = 地上的小块，hw = 半宽。
-## 地上每处左右各铺一块、前后错开，连成一片，铺满整条宽；炸起来的疏密、大小、快慢都不一样，不排成一串
+## 地上每处左右各铺一块、前后错开，连成一片，铺满整条宽；哈兰的炸起来的烟疏密、大小、快慢都不一样，不排成一串；路加的是顺着跑的方向拖出去的沙（twin_canon.drag）
 func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true) -> Dictionary:
 	var ups: Array = []
 	var dabs: Array = []
@@ -503,7 +508,8 @@ func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true)
 	var e := Vector2(CELLS.k_ember[2], CELLS.k_ember[3]) * PX
 	var o: float = maxf(0.0, hw - 13.0)
 	var last: float = 0.0
-	var next: int = 1 + sd % 2   # 友伴：下一团在第几处
+	var drags: Array = []        # 路加：一绺绺拖着的沙 [起来的地方, 往哪边冲, 往哪边散, 几时, 样子]
+	var next: int = sd % 2       # 下一绺在第几处
 	var gone := 30.0             # 鞭子：离上一团多远了、上一团偏哪边
 	var side := 1.0
 	for i in pts.size():
@@ -534,10 +540,11 @@ func _row(who: String, pts: Array, dab: String, hw: float, sd: int, own := true)
 				side = -side if (h >> 13) % 4 > 0 else side
 				ups.append(_up(["r_s", "r_s2"][(h >> 6) & 1] if big else "r_t", p + n * (o + 5.0) * (side * (0.25 + 0.1 * float((h >> 15) % 6)) if up else 0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, (0.8 if big else 0.62) + 0.06 * float((h >> 10) % 6)))
 		elif i == next:
-			next = i + [1, 2, 2, 3, 4][(h >> 4) % 5] + ((h >> 17) % 3 if up else 0)
-			ups.append(_up("s_c" if (h >> 8) % 3 == 0 else "s_t", p + n * (o + 6.0 if up else o) * (0.3 * float((h >> 13) % 7) - 0.9), t + 0.012 * float((h >> 7) % 4), h, 0.62 + 0.07 * float((h >> 10) % 6)))
+			next = i + [2, 3, 3, 4, 5][(h >> 4) % 5]
+			side = -side if (h >> 13) % 4 > 0 else side
+			drags.append([p + n * side * o * (0.2 + 0.1 * float((h >> 15) % 6)), d, side, t, h])
 	ups.sort_custom(func(a, b): return a.p.y < b.p.y)
-	var r := {"who": who, "own": own, "t0": g.t, "end": last + 0.75, "ups": ups, "dabs": dabs}
+	var r := {"who": who, "own": own, "t0": g.t, "end": last + 0.75, "ups": ups, "dabs": dabs, "drags": drags}
 	rows.append(r)
 	return r
 
@@ -719,6 +726,7 @@ func lanes(canon, now: float) -> void:
 			var tc: float = float(r.cut) - float(r.t0)
 			r.ups = r.ups.filter(func(b): return float(b.t) <= tc)
 			r.dabs = r.dabs.filter(func(b): return float(b[0]) <= tc)
+			r.drags = r.get("drags", []).filter(func(b): return float(b[3]) <= tc)
 		var lit: Color = Look.actor_mod(g, r.c if r.has("c") else g.ppos) * Look.enemy_k()
 		r["lit"] = lit
 		if r.has("fan"):
@@ -743,5 +751,9 @@ func lanes(canon, now: float) -> void:
 	rows = keep
 	lanes_t = now
 	_quads(cv, P, U, C)
+	for r in rows:
+		for b in r.get("drags", []):
+			canon.drag(b[0], b[1], b[2], now - float(r.t0) - float(b[3]), DRAG_T, b[4], (DRAG_C[(int(b[4]) >> 18) % 3] as Color) * r.lit)
+	canon.ink_flush(cv)
 	for r in rows:
 		_ups(cv, r.ups, now - float(r.t0), r.lit)

@@ -17,7 +17,7 @@ const IN_T := 0.22      # 多久长出来；短的预警最多占三成
 const OUT_T := 0.2      # 落下以后多久扫完
 const OUT := {"可汗冲阵": 0.34, "天途": 0.26, "瞬身": 0.13, "鞭梢": 0.15, "鞭扫": 0.15, "战意鞭笞": 0.15, "对决": 0.17, "两军": 0.3}   # 跟着人、骑兵、鞭子走的几招：冲阵扫在马后面，瞬身和人一起到头
 const HOT := 3          # 前沿烧亮几段
-const VARS := 3         # 同一个形状备几种花样，挨着的两道不重样
+const VARS := 4         # 同一个形状备几种花样：冲阵四条并排，各不一样
 const RIM := 7.0        # 判定边、往里收的那道边的深色衬底多宽：比 CORE 宽 4，两侧各露一格；宽 2 的话半格半格时有时无，看着是虚线
 const CORE := 3.0       # 判定边中间那道亮的多宽：再细，两头对不上格子会断
 const BITS := 5         # 圈边震碎分几格
@@ -25,7 +25,7 @@ const REEL_U := [0.075, 0.925]     # 鞭梢回抽的带子从哪到哪（0 梢�
 const REEL_IN := 0.36   # 从梢长到手多久：第 k 个落点晚 0.05 × k 秒亮（twin.gd _tip_lash），带子长到它那儿正好是那一刻；0.6 秒后照样一路结算
 const LEAD_T := 0.075   # 光柱落下前多久先有一线光牵下来：先细后炸开
 const FLOOR := Vector2(352, 256)       # wash.png 里实底那块，纹素
-const WASH_SIZE := Vector2(352, 292)   # 整张图，同 twin_canon.gd
+const WASH_SIZE := Vector2(352, 464)   # 整张图，同 twin_canon.gd
 const KNOWN := [["line", 1280.0, 26.0], ["line", 640.0, 20.0], ["line", 520.0, 30.0], ["line", 480.0, 24.0], ["line", 450.0, 30.0], ["line", 420.0, 26.0], ["line", 470.0, 40.0], ["line", 460.0, 34.0],
 	["cone", 260.0, PI / 3.0], ["cone", 220.0, 0.43633], ["cone", 200.0, PI / 4.0], ["cone", 660.0, TAU / 24.0], ["ring", 240.0, 0.0], ["ring", 440.0, 0.0], ["ring", 380.0, 0.0], ["reel", 640.0, 22.0], ["tri", 460.0, 230.0]]   # 开打那一阵先烘好（prep），第一次出招不卡；没列的用到时再烘
 
@@ -86,11 +86,13 @@ func _mk_line(L: float, hw: float, v: int) -> Dictionary:
 	var m0 := -1
 	for i in n + 1:
 		var x: float = L * float(i) / float(n)
-		var y: float = hw * clampf(minf(x, L - x) / tl, 0.15, 1.0)
-		a.append(Vector2(x, y + _j(v, i)))
-		b.append(Vector2(x, -y + _j(v + 40, i)))
+		var e: float = clampf(minf(x, L - x) / tl, 0.15, 1.0)
+		var y: float = hw * e
+		var o: float = (2.4 * sin(x / (47.0 + 9.0 * float(v)) + 2.1 * float(v)) + 1.4 * sin(x / (19.0 + 4.0 * float(v)) + 4.7 * float(v))) * e   # 整条缓缓地弯一点（上下不到 4 像素）：只有一格格的毛糙，几条并排看着是同一条描了几遍
+		a.append(Vector2(x, y + o + _j(v, i)))
+		b.append(Vector2(x, -y + o + _j(v + 40, i)))
 		if x >= tl and x <= L - tl:
-			m.append(Vector2(x, _j(v + 80, i)))
+			m.append(Vector2(x, o + _j(v + 80, i)))
 			if m0 < 0:
 				m0 = i
 	var s := PackedFloat32Array()
@@ -110,7 +112,7 @@ static func _ribbon(a: PackedVector2Array, b: PackedVector2Array, s: PackedFloat
 	for i in n + 1:
 		var u: float = (x0 + s[i] * 0.5) / LANE_SIZE.x
 		var hv: float = a[i].distance_to(b[i]) * 0.25 / LANE_SIZE.y
-		if v == 1:
+		if v % 2 == 1:
 			u = 1.0 - u
 			hv = -hv
 		f.pts.append_array([a[i], b[i]])

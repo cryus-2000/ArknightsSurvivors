@@ -108,7 +108,7 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 		var s: float = lerpf(-SIT_D, L, pow(u, EASE))
 		p += d * s
 		if _due(q, "kick", true):
-			canon.ride.kicks.append([q.b - d * lerpf(8.0, 40.0, absf(d.x)), d, now, 1.0])
+			canon.ride.kicks.append([q.b - d * lerpf(8.0, 40.0, absf(d.x)), d, now, 1.0, canon.land.DRAG_C if q.who == "lion" else fx.CAV_SAND])
 		for i in WAKE.size():
 			var z: Array = WAKE[i]
 			if _due(q, "w%d" % i, s >= L * float(z[0])):
@@ -129,32 +129,31 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 				var z: Array = SKID[i]
 				if _due(q, "s%d" % i, h - STOP >= float(z[0])):
 					canon.roll(cell, p + out.normalized() * 14.0 + out.normalized().orthogonal() * float(z[1]), out.normalized() * float(z[2]))
-	if h > -RUN:   # 脚下贴地扬起来的沙绺，留在原地往后飘、散掉：冲过去一路，滑出去又一路
-		if fx.cav_tx == null:
-			fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
-		_strew(fx, q.b, d, L, 38.0, func(s): return h + RUN * (1.0 - pow((s + SIT_D) / (L + SIT_D), 1.0 / EASE)))
+	if h > -RUN:   # 脚下贴地扬起来的沙，顺着走的方向拖出去：冲过去一路，滑出去又一路
+		var al: float = clampf((float(q.until) - now) / 0.12, 0.0, 1.0)
+		var col: Array = canon.land.DRAG_C if q.who == "lion" else fx.CAV_SAND
+		_strew(canon, fx, col, q.b, d, L, 48.0, al, func(s): return h + RUN * (1.0 - pow((s + SIT_D) / (L + SIT_D), 1.0 / EASE)))
 		var out: Vector2 = q.z - q.c
 		var D: float = out.length()
 		if h > STOP and D > 1.0:
-			_strew(fx, q.c, out / D, D, 17.0, func(s): return h - STOP - SLIDE * (1.0 - pow(1.0 - s / D, 1.0 / DRAG)))
+			_strew(canon, fx, col, q.c, out / D, D, 28.0, al, func(s): return h - STOP - SLIDE * (1.0 - pow(1.0 - s / D, 1.0 / DRAG)))
+		canon.ink_flush(g.wcv)
 	q.p = p
 	canon.ride._show(e, p, up)
 	return true
 
 
-## 从 a 往 d 走 L 远，每 step 起一绺沙；age_at(s) = 走过 s 那一处之后过了多久
-func _strew(fx, a: Vector2, d: Vector2, L: float, step: float, age_at: Callable) -> void:
-	var side: float = absf(d.x)
+## 从 a 往 d 走 L 远，每 step 起一绺沙（canon.drag）；age_at(s) = 走过 s 那一处之后过了多久
+func _strew(canon, fx, col: Array, a: Vector2, d: Vector2, L: float, step: float, al: float, age_at: Callable) -> void:
 	for n in ceili(L / step - 0.35):
 		var s: float = step * (float(n) + 0.35)
 		var age: float = age_at.call(s)
 		if age < 0.0:
 			break
-		if age >= float(fx.CAV_DUST[3]):
-			continue
 		var r: int = absi(hash(Vector2i(n, int(a.x))))
-		var lane: float = (1.0 if n % 2 == 0 else -1.0) * lerpf(24.0, 8.0, side) + float(r % 7) - 3.0
-		fx._cav_puff(g.wcv, a + d * (s - 22.0 - 80.0 * age + float((r >> 5) % 17) - 8.0) + d.orthogonal() * lane - Vector2(0.0, 3.0 + 40.0 * age), d, age, fx.cav_mix(n + 7))
+		var sd: float = 1.0 if n % 2 == 0 else -1.0
+		var c: Color = col[(r >> 14) % col.size()]
+		canon.drag(a + d * (s - 34.0 + float((r >> 5) % 25)) + d.orthogonal() * sd * (lerpf(20.0, 6.0, absf(d.x)) + float(r % 7) - 3.0), d, sd, age, fx.CAV_DRAG, r >> 2, Color(c, c.a * al), 40.0, 1.15)
 
 
 ## 单位上面那一遍：刀光（<本体>_arc 三格：起挥、交上、弹开后断成几截），不跟身子一起压暗

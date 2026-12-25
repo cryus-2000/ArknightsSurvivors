@@ -223,9 +223,11 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	e.hp = float(e.maxhp) * h0
 	g.combat.start_break(e, 4.0)   # 刚被大招圈砸晕，又吃了眩晕：照样站直了送对方一程、骑上去
 	e.stun = 1.0
+	sc._ctl(e).river = {"pts": range(9).map(func(i): return (f.pos as Vector2) + Vector2(50.0 * float(i), 0.0)), "t0": g.t + (-1.0 if who == "khan" else 0.5), "until": g.t + 5.0, "tick": 0.0, "amp": 60.0}   # 流沙河：一次正淌着，一次还在预警
 	f.hp = 1.0
 	g.combat.last_hold_end(f)
 	_step(0.8)
+	check(float(sc._ctl(e).river.until) <= float(sc._ctl(e).fall.t0), "%s：对方倒下，流沙河当场断流" % who)
 	check(float(e.break_t) <= 0.0 and float(e.stun) <= 0.0 and str(g.world._sfx_pose(e).get("name", "")).contains("_command"), "%s：对方倒下时在破绽里，照样举起兵器（%s）" % [who, str(g.world._sfx_pose(e))])
 	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：坐骑还没叫来，血先不动（%.2f）" % [who, float(e.hp) / float(e.maxhp)])
 	_step(0.2)

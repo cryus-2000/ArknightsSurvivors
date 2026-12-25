@@ -44,12 +44,14 @@ const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营�
 
 const FLAG_T := 0.36                             # 营旗从地里升起来多久
 
-const WASH := "res://themes/sami/fx/twin/wash.png"   # 上半张 = 扇形、圈、沙漏的实底（twin_warn._floor_mesh），下头两行 = 顺着圈走的烟绺（tools/sami_twin_land_gen.py）
-const WASH_SIZE := Vector2(352, 292)
+const WASH := "res://themes/sami/fx/twin/wash.png"   # 上半张 = 扇形、圈、沙漏的实底（twin_warn._floor_mesh），下头 = 烟绺两行、干笔触两条、沙流两行（tools/sami_twin_land_gen.py）
+const WASH_SIZE := Vector2(352, 464)
 const WISP := [[256, 88, 22, 4], [278, 44, 14, 8]]   # 烟绺：大的、小的 [第几行起, 多长, 多宽, 几种]，纹素
+const SCAR := [[292, 10, 4], [332, 6, 4]]            # 干笔触：宽的、细的 [第几行起, 多宽, 几格]，横着铺满整行，四格越来越碎
 const WISP_C := {"khan": [Color(0.23, 0.18, 0.24), Color(0.52, 0.15, 0.12)], "lion": [Color(0.92, 0.72, 0.36), Color(1.0, 0.9, 0.58)]}   # 本色、零星几绺亮的（火气 / 受光的沙）
 
 const GLARE := {"khan": Color(1.2, 0.34, 0.26), "lion": Color(1.05, 0.56, 0.14)}   # 照地：哈兰的红雷，路加的金光
+const EMBER := Color(1.15, 0.52, 0.12)                                 # 哈兰砸中那一下的火光：红雷那个颜色照在浅沙上发粉
 const SPLAT := {"khan": [Color8(24, 16, 22), Color8(66, 46, 54), Color8(140, 38, 32)], "lion": [Color8(96, 70, 36), Color8(178, 140, 78), Color8(236, 208, 140)]}   # 溅开的：黑灰带火星 / 沙
 
 var g
@@ -61,6 +63,8 @@ var duel                     # 对冲的起手式、对砍、震退（twin_duel.
 var fall                     # 倒下以后：身子散掉、兵器落下来插进地里（twin_fall.gd，docs/448 §10.10）
 
 var land                     # 大圈砸下来铺满整圈（twin_land.gd，docs/448 §10.11）
+
+var river                    # 两王之间的流沙河（twin_river.gd，docs/448 §10.13）
 
 var tx: Texture2D
 
@@ -84,11 +88,14 @@ var flags := {}            # 哪一场的营旗已经破土（那一场开打的
 
 var _band: Texture2D
 
-var _gusts: Array = []     # 流沙河、沙带用的六张沙团
-
 var _wash: Texture2D
 
-var beds := {}             # 地上的沙带，排好一次记着：名 → [哪一次, [两张图各自的顶点 / 贴图坐标 / 序号 / 图], 全长]
+var scars: Array = []      # 鞭梢的焦痕 {b 笔触（brush_of）, on / off 每一节几时烧着、几时开始碎, t0}
+
+var _ip := PackedVector2Array()   # 攒着的烟绺和笔触（都出自 wash.png），ink_flush 一次交掉
+var _iu := PackedVector2Array()
+var _ic := PackedColorArray()
+var _ii := PackedInt32Array()
 
 var ahead = null           # 登场前要先读好的动作帧条，从尾上取（null = 还没到时候）
 
@@ -110,6 +117,7 @@ func _init(game) -> void:
 	duel = preload("res://themes/sami/mech/twin_duel.gd").new(game)
 	fall = preload("res://themes/sami/mech/twin_fall.gd").new(game)
 	land = preload("res://themes/sami/mech/twin_land.gd").new(game)
+	river = preload("res://themes/sami/mech/twin_river.gd").new(game)
 	if on():
 		ai_src = load("res://scripts/enemies/bosses/sami/twin.gd")   # 编译一次约 0.2 秒。放在载入画面里做，别等第一次用到（登场前 30 秒，正在打怪）
 
@@ -140,197 +148,21 @@ func get_ready(fx) -> void:
 		land.prep()
 	elif fx.twarn.todo > 0:
 		fx.twarn.prep(fx)
-	elif _gusts.is_empty():
-		_gust_set()
 	else:
 		band(fx)
 
 
-## 哈兰预警用的黑烟带 / 黑烟团：和沙带、沙团同一套烘法，换成近黑带红
+## 哈兰预警用的黑烟带 / 黑烟团：一条首尾相接的云带，近黑带红
 func band(fx) -> Texture2D:
 	if _band == null:
 		_band = fx._fog_tex(128, 32, 2051, false, Color(0.3, 0.05, 0.04), Color(0.07, 0.04, 0.05))
 	return _band
 
 
-## 贴地的一团烟沙：横着拉长、四周散开；1 格 = 2 世界像素
-func _gust(w: int, sd: int, lo: Color, hi: Color) -> Texture2D:
-	var h: int = w * 5 / 8
-	var n := FastNoiseLite.new()
-	n.seed = sd
-	n.frequency = 0.1
-	n.fractal_octaves = 3
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for y in h:
-		for x in w:
-			var f: float = clampf(1.0 - Vector2((x + 0.5) / w * 2.0 - 1.0, (y + 0.5) / h * 2.0 - 1.0).length(), 0.0, 1.0)
-			var v: float = n.get_noise_2d(x * 0.7, y * 1.5) * 0.5 + 0.5
-			var a: float = floorf(clampf((v * 1.7 - 0.3) * smoothstep(0.0, 0.6, f) * 1.5, 0.0, 1.0) * 4.0) / 4.0
-			img.set_pixel(x, y, Color(lo.lerp(hi, clampf(v * 1.6 - 0.3, 0.0, 1.0)), a))
-	return ImageTexture.create_from_image(img)
-
-
-func _gust_set() -> Array:
-	if _gusts.is_empty():
-		_gusts = range(6).map(func(i): return _gust([18, 28, 40][i / 2], 2071 + i * 13, Color(0.7, 0.5, 0.18), Color(0.98, 0.82, 0.4)))
-	return _gusts
-
-
 func wash() -> Texture2D:
 	if _wash == null:
 		_wash = load(WASH)
 	return _wash
-
-
-## 地上的沙带：沿路叠一团团贴地的沙，横着错开、上下左右随机翻。沙团边上是虚的，hw 要比判定半宽大三成上下，看得见的沙才铺得到判定边。原来一段路画一个长方形，拐弯处露方角、两头像刀切的。
-## 每条只排一次，之后整片交给画布。sz = 用哪一档沙团（0 小 / 1 中 / 2 大）；step = 沿路隔沙团的几成放下一团
-func _bed(key: String, tag: float, pts: Array, hw: float, sz: int, step: float) -> Array:
-	if beds.has(key) and beds[key][0] == tag:
-		return beds[key]
-	var T: Array = _gust_set().slice(sz * 2, sz * 2 + 2)
-	var ts: Vector2 = T[0].get_size() * PX
-	var lay: Array = T.map(func(t): return [PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), t])
-	var sd: int = int(tag * 1000.0)
-	var i := 0
-	var s := 0.0
-	var len0 := 0.0
-	for k in pts.size() - 1:
-		var a: Vector2 = pts[k]
-		var L: float = a.distance_to(pts[k + 1])
-		if L < 1.0:
-			continue
-		var d: Vector2 = ((pts[k + 1] as Vector2) - a) / L
-		var n: Vector2 = d.orthogonal()
-		var room: float = maxf(4.0, hw - 0.36 * (ts * n).length())   # 沙团扁：路横着走时上下错开得多，竖着走时左右错开得少
-		while s < L:
-			var h: int = absi(hash(Vector2i(sd, i)))
-			var side: float = room * (float(h % 97) / 48.0 - 1.0)
-			var tl: Vector2 = ((a + d * s + n * side - ts * 0.5) / PX).floor() * PX
-			var q: Array = lay[(h >> 5) % 2]
-			var b: int = q[0].size()
-			var u0: float = float((h >> 8) & 1)
-			var v0: float = float((h >> 9) & 1)
-			q[0].append_array([tl, tl + Vector2(ts.x, 0), tl + ts, tl + Vector2(0, ts.y)])
-			q[1].append_array([Vector2(u0, v0), Vector2(1.0 - u0, v0), Vector2(1.0 - u0, 1.0 - v0), Vector2(u0, 1.0 - v0)])
-			q[2].append_array([b, b + 1, b + 2, b, b + 2, b + 3])
-			s += (ts * d).length() * step * (0.7 + 0.6 * float((h >> 11) % 83) / 83.0)
-			i += 1
-		s -= L
-		len0 += L
-	beds[key] = [tag, lay, len0]
-	return beds[key]
-
-
-## f = 从头上起画多长一截（0–1）
-func _bed_draw(cv, b: Array, col: Color, f := 1.0) -> void:
-	for q in b[1]:
-		var idx: PackedInt32Array = q[2] if f >= 1.0 else q[2].slice(0, roundi(float(q[2].size() / 6) * f) * 6)
-		if not idx.is_empty():
-			RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx, q[0], PackedColorArray([col]), q[1], PackedInt32Array(), PackedFloat32Array(), q[3].get_rid())
-
-
-const RIVER_HW := 68.0   # 沙团边上是虚的：按判定半宽 50 排，40 以外就看不见沙了；按 68 排才铺得到判定边
-
-const RIVER_STEP := 0.12
-
-
-## 流沙河：暗沙的河床，中间一道亮沙，上面的沙纹顺着弯往下漂（长短不一，头尾渐隐）。往哪边漂就往哪边推。
-## 起来之前那一秒是预警：沙从路加那头往哈兰那头漫，漫到哪儿两道沙沿描到哪儿（原来是九个黑烟圈带红裂纹，和哈兰的火一个样）
-func river(fx, w, cv, rv: Dictionary, al: float, now: float) -> void:
-	var b: Array = _bed("river", float(rv.t0), rv.pts, RIVER_HW, 2, RIVER_STEP)
-	var k: float = 1.0 - (float(rv.t0) - now)   # 预警 0 → 1，之后就是河
-	_bed_draw(cv, b, Color(0.8, 0.77, 1.1, 0.5 * al), clampf(k * 1.3, 0.0, 1.0))   # 乘在金沙上，调回场地的沙色
-	if k < 1.0:
-		if b.size() == 3:
-			b.append(_shore(rv, float(b[2])))
-		_banks(fx, w, b[3], float(rv.t0), k)
-		return
-	al *= clampf((k - 1.0) / 0.25, 0.0, 1.0)
-	_bed_draw(cv, _bed("river2", float(rv.t0), rv.pts, 26.0, 1, 0.23), Color(0.95, 1.0, 1.6, 0.42 * al))
-	var L: float = maxf(120.0, float(b[2]))
-	if b.size() < 5:   # 沙纹的 [起点, 长, 速度, 偏多少, 颜色] 也只排一次
-		b.resize(4)
-		b.append(range(clampi(int(L / 50.0), 5, 14)).map(func(i):
-			var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0), 500 + i)))
-			var f2: float = float((h >> 8) % 89) / 89.0
-			return [float(h % 97) / 97.0, (28.0 + 44.0 * f2) / L, (70.0 + 50.0 * f2) / L, 56.0 * (float((h >> 15) % 83) / 82.0 - 0.5), Color(0.93, 0.83, 0.62, 0.85) if h % 3 > 0 else Color(0.36, 0.26, 0.16, 0.7)]))
-	var p0: Vector2 = rv.pts[0]
-	var ax: Vector2 = (rv.pts[-1] as Vector2) - p0
-	var n: Vector2 = ax.orthogonal().normalized()
-	var P := PackedVector2Array()
-	var C := PackedColorArray()
-	for q in b[4]:
-		var du: float = q[1]
-		var u: float = fposmod(q[0] + (now - float(rv.t0)) * q[2], 1.0) * (1.0 + du) - du
-		var col: Color = q[4]
-		col.a *= clampf(minf(u + du, 1.0 - u) * L / 36.0, 0.0, 1.0) * al
-		var a := Vector2.ZERO
-		for j in 4:
-			var v: float = clampf(u + du * float(j) / 3.0, 0.0, 1.0)
-			var e: Vector2 = p0 + ax * v + n * (sin(v * TAU) * float(rv.amp) + q[3])   # 同 twin.gd _sand_river 的弯法
-			if j > 0:
-				P.append(a)
-				P.append(e)
-				C.append(col)
-			a = e
-	cv.draw_multiline_colors(P, C, 3.0)
-
-
-## 流沙河的沿：离河心 50（= 判定边）的一整圈外廓，两头是圆的。弯得急的地方内侧那道会折回河里，折进去的点不要。每条河只算一次，[[起, 止, 漫到几成才描], …]
-func _shore(rv: Dictionary, L: float) -> Array:
-	var p0: Vector2 = rv.pts[0]
-	var ax: Vector2 = (rv.pts[-1] as Vector2) - p0
-	var n: Vector2 = ax.orthogonal().normalized()
-	var N: int = clampi(int(L / 14.0), 16, 72)
-	var mid := PackedVector2Array()
-	var out: Array = [[], []]   # 两侧各一串 [点, 漫到几成]
-	for i in N + 1:
-		mid.append(p0 + ax * (float(i) / float(N)) + n * sin(float(i) / float(N) * TAU) * float(rv.amp))   # 同 twin.gd _sand_river 的弯法
-	for s in 2:
-		var sg: float = 1.0 if s == 0 else -1.0
-		var raw: Array = []
-		for i in N + 1:
-			var o: Vector2 = (ax + n * cos(float(i) / float(N) * TAU) * TAU * float(rv.amp)).orthogonal().normalized() * sg   # 求导得走向
-			if i == 0:
-				for j in range(4, 0, -1):
-					raw.append([mid[0] + o.rotated(-sg * PI * 0.125 * float(j)) * 50.0, 0.0])
-			raw.append([mid[i] + o * 50.0, float(i) / float(N)])
-			if i == N:
-				for j in range(1, 5):
-					raw.append([mid[N] + o.rotated(sg * PI * 0.125 * float(j)) * 50.0, 1.0])
-		for i in raw.size():
-			var q: Vector2 = raw[i][0]
-			var inside := false
-			for k in N:
-				if Geometry2D.get_closest_point_to_segment(q, mid[k], mid[k + 1]).distance_to(q) < 48.5:
-					inside = true
-					break
-			if not inside:
-				var h: int = absi(hash(Vector2i(int(float(rv.t0) * 1000.0) + s, i)))
-				out[s].append([q + (q - mid[clampi(i - 4, 0, N)]).normalized() * (float(h % 5) - 2.0), raw[i][1]])
-	var seg: Array = []
-	for l in out:
-		for i in range(1, l.size()):
-			if (l[i][0] as Vector2).distance_to(l[i - 1][0]) < 44.0:
-				seg.append([l[i - 1][0], l[i][0], l[i][1]])
-	return seg
-
-
-## 描沿：颜色照统一预警那套（mech_fx._area_warn），只画漫到的那一截
-func _banks(fx, w, seg: Array, t0: float, k: float) -> void:
-	var fl: bool = t0 - g.t < 0.15 and int(g.t * 20.0) % 2 == 0
-	var keep: int = fx.wpal
-	fx.wpal = 10
-	var co: Color = fx._wout(k, fl)
-	var ci: Color = Color(fx._wedge(k, fl), 0.75 + 0.25 * k)
-	fx.wpal = keep
-	var u: float = clampf(k * 1.3, 0.0, 1.0)
-	for q in seg:
-		if q[2] <= u:
-			w.tb_line(q[0], q[1], co, 7.0)
-	for q in seg:
-		if q[2] <= u:
-			w.tb_line(q[0], q[1], ci, 3.0)
 
 
 ## 往里收的一圈烟沙（征服 / 敕令 / 决胜 / 对决的预警，扇形往外冲的浪头）：一绺绺顺着圈走，长短不一，头在前、尾巴甩在后头，边收边转；墙后头还拖着几绺淡的。
@@ -428,48 +260,131 @@ func khan_land(fx, c: Vector2, r: float) -> void:
 
 ## 砸中的那一下：照亮一片地、溅开一圈；dir = 往哪边溅（ZERO = 四面）
 func mark(who: String, p: Vector2, r: float, n: int, dir := Vector2.ZERO) -> void:
-	hit.light(p, clampf(r * 1.6, 70.0, 280.0), GLARE[who], 0.4)
+	if who == "khan":
+		hit.light(p, clampf(r * 1.6, 70.0, 280.0), EMBER, 0.24)   # 跟着炸点灭，不在地上多留一摊
+	else:
+		hit.light(p, clampf(r * 1.6, 70.0, 280.0), GLARE.lion, 0.4)
 	if n > 0:
 		hit.splat(p, minf(r, 190.0), g.t, absi(hash(Vector2i(p))) % 997, SPLAT[who], 1.3, n, dir)
 
 
-## 鞭梢在地上划出来的一道弧：长一道短一道，中间断开，前头钝、后头收尖，旁边崩出几粒碎屑，像鞭子真抽在地上；从头到尾一道道没掉
+## 鞭梢在地上划出来的一道焦痕：烧红的头追着鞭梢走，后头凉下来，再从起头那边一路散掉（各处自己碎的那版，断成几截差不多长的短划）。快慢同预警那边扫掉的快慢（twin_warn._whip_out）
 func scorch(c: Vector2, r: float, a0: float, a1: float) -> void:
-	var sd: int = absi(hash(Vector2i(c))) % 9973
-	var tot: float = absf(a1 - a0) * r
-	var dark := PackedVector2Array()
-	var hot := PackedVector2Array()
-	var s := 4.0
-	var i := 0
-	while s < tot - 12.0:
-		var h: int = absi(hash(Vector2i(sd, i)))
-		var x: int = (i + sd) % 7
-		var ln: float = minf([112.0, 18.0, 46.0, 84.0, 14.0, 60.0, 28.0][x], tot - s)   # 挨着的两道长短差得开，不成一条虚线
-		var hw: float = (2.0 + 0.045 * ln + 0.5 * float((h >> 3) % 4)) * (0.6 + 0.4 * sin(PI * s / tot))
-		var off: float = float((h >> 6) % 9) - 4.0
-		var m: int = maxi(1, ceili(ln / 18.0))
-		var red: bool = ln > 40.0
-		var pd: Array = []
-		for j in m + 1:
-			var u: float = float(j) / float(m)
-			var v := Vector2.from_angle(lerpf(a0, a1, (s + ln * u) / tot))
-			var q: Vector2 = v * (r + off + 1.5 * float((h >> (8 + j % 5)) % 3) - 1.5)
-			var wd: float = hw * minf(1.0, 0.45 + 2.2 * u) * pow(1.0 - 0.94 * u, 0.6)
-			pd.append([snap2(q - v * wd), snap2(q + v * wd), snap2(q - v * wd * 0.35), snap2(q + v * wd * 0.35)])
-			if j > 0:
-				var p: Array = pd[j - 1]
-				var n: Array = pd[j]
-				dark.append_array([p[0], n[0], n[1], p[0], n[1], p[1]])
-				if red and u > 0.1 and u < 0.75:   # 长的几道里头还红着
-					hot.append_array([p[2], n[2], n[3], p[2], n[3], p[3]])
-		if h % 3 > 0:   # 往外崩的一两粒
-			var v2 := Vector2.from_angle(lerpf(a0, a1, (s + ln * 0.6) / tot))
-			var b: Vector2 = snap2(v2 * (r + off + 9.0 + float((h >> 12) % 12)))
-			var z: float = 4.0 + 2.0 * float((h >> 16) % 2)
-			dark.append_array([b, b + Vector2(z, 0), b + Vector2(z, 4), b, b + Vector2(z, 4), b + Vector2(0, 4)])
-		s += ln + [6.0, 14.0, 26.0, 4.0, 34.0, 10.0, 18.0][x]
-		i += 1
-	hit.splats.append({"p": snap2(c), "t0": g.t + 0.04, "life": 0.9, "lay": [[dark, SPLAT.khan[0]], [hot, SPLAT.khan[2]]]})   # 0.04：splats_draw 一上来就画出四成半，往后挪这一点，从头一截截长
+	var sd: int = absi(hash(Vector2i(c))) % 997
+	var n: int = clampi(int(absf(a1 - a0) * r / 18.0), 6, 40)
+	var pts := PackedVector2Array()
+	var hw := PackedFloat32Array()
+	var on := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	for i in n + 1:
+		var u: float = float(i) / float(n)
+		pts.append(c + Vector2.from_angle(lerpf(a0, a1, u)) * (r + 3.0 * sin(u * 9.0 + float(sd))))
+		hw.append(8.0 * minf(1.0, 0.35 + 5.0 * u) * pow(1.0 - u * u * u, 0.7))
+		on.append(0.15 * (1.0 - pow(1.0 - u, 0.625)))
+		off.append(on[i] + 0.24 + 0.3 * u + 0.12 * land._soft(Vector2(18.0 * float(i), 0.0), 46.0, sd))
+	scars.append({"b": brush_of(pts, hw, sd), "on": on, "off": off, "t0": g.t})
+
+
+const HOT_T := [0.06, 0.16, 0.32]   # 焦痕上烧红的各到几秒
+const HOT_C := [Color(1.3, 0.66, 0.36), Color(0.95, 0.24, 0.14), Color(0.5, 0.12, 0.1)]
+
+
+func scars_draw(cv, now: float) -> void:
+	if scars.is_empty():
+		return
+	scars = scars.filter(func(s): return now - float(s.t0) < 1.3 and now - float(s.t0) > -1.0)
+	for s in scars:
+		var t: float = now - float(s.t0)
+		var n: int = s.on.size() - 1
+		var st := PackedInt32Array()
+		var hot: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		for i in n:
+			var a: float = t - float(s.on[i])
+			st.append(-1 if a < 0.0 else maxi(0, int((t - float(s.off[i])) / 0.11 + 1.0)))
+			for k in 3:
+				hot[k].append(k if a >= (0.0 if k == 0 else float(HOT_T[k - 1])) and a < float(HOT_T[k]) else -1)
+		brush(s.b, st, SCAR[0], Color(0.12, 0.08, 0.1, 0.92))
+		for k in 3:
+			brush(s.b, hot[k], SCAR[1], HOT_C[k], 0.55)
+	ink_flush(cv)
+
+
+## 一道笔触先算好：pts 一节一节的中线，hw 每一点半宽（px，SCAR 宽的 ≤ 10、细的 ≤ 6）
+func brush_of(pts: PackedVector2Array, hw: PackedFloat32Array, sd: int) -> Dictionary:
+	var n: int = pts.size()
+	var nr := PackedVector2Array()
+	var us := PackedFloat32Array([0.0])
+	for i in n:
+		nr.append((pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal() * hw[i])
+		if i > 0:
+			us.append(us[-1] + pts[i - 1].distance_to(pts[i]) / PX)
+	return {"p": pts, "n": nr, "w": hw, "u": us, "u0": 1.0 + float(sd % 97) / 96.0 * maxf(0.0, WASH_SIZE.x - 2.0 - us[-1])}
+
+
+## 铺一道笔触：st = 每一节用第几格（0 最实、3 最碎，别的不画），row = SCAR 里哪一条，k = 再窄几成
+func brush(b: Dictionary, st: PackedInt32Array, row: Array, c: Color, k := 1.0, off := Vector2.ZERO) -> void:
+	for i in st.size():
+		if st[i] < 0 or st[i] >= int(row[2]):
+			continue
+		var y: float = float(row[0]) + float(row[1]) * (float(st[i]) + 0.5)
+		var o: int = _ip.size()
+		for j in [i, i + 1]:
+			var e: Vector2 = (b.n[j] as Vector2) * k
+			var h: float = float(b.w[j]) * k / PX
+			var x: float = 1.0 + pingpong(float(b.u0) - 1.0 + float(b.u[j]), WASH_SIZE.x - 2.0)   # 比贴图还长就折回来接着铺
+			_ip.append((b.p[j] as Vector2) - e + off)
+			_ip.append((b.p[j] as Vector2) + e + off)
+			_iu.append(Vector2(x, y - h) / WASH_SIZE)
+			_iu.append(Vector2(x, y + h) / WASH_SIZE)
+			_ic.append(c)
+			_ic.append(c)
+		_ii.append_array([o, o + 1, o + 2, o + 1, o + 2, o + 3])
+
+
+## 一绺顺着 d 跑的烟沙：p = 头，L 多长、hw 半宽（px）；受光的那沿朝上
+func wisp(p: Vector2, d: Vector2, L: float, hw: float, big: bool, hs: int, c: Color) -> void:
+	var W: Array = WISP[0 if big else 1]
+	var u0: float = float(int(W[1]) * ((hs >> 10) % int(W[3])))
+	var n: Vector2 = Vector2(-d.y, d.x) * (hw if d.x >= 0.0 else -hw)
+	var q: Vector2 = p - d * L
+	var o: int = _ip.size()
+	_ip.append_array([p - n, p + n, q - n, q + n])
+	_iu.append_array([Vector2(u0, W[0]) / WASH_SIZE, Vector2(u0, W[0] + W[2]) / WASH_SIZE, Vector2(u0 + W[1], W[0]) / WASH_SIZE, Vector2(u0 + W[1], W[0] + W[2]) / WASH_SIZE])
+	_ic.append_array([c, c, c, c])
+	_ii.append_array([o, o + 1, o + 2, o + 1, o + 2, o + 3])
+
+
+## 冲过去扬起来的一绺（友伴、瞬身、骑兵）：被身子带着往前滑一截，往两边散、往上飘，越来越淡。原来是一团一团隔着一样远摆在道上，像串珠子。
+## p = 起来的地方，d = 往哪边冲，side = 往哪边散（1 / −1 沿法线，0 不散），age 起来多久、life 一共多久，far 带出去多远，sz 放大几倍
+func drag(p: Vector2, d: Vector2, side: float, age: float, life: float, hs: int, c: Color, far := 40.0, sz := 1.0) -> void:
+	if age < 0.0 or age >= life:
+		return
+	var k: float = 1.0 - exp(-age * 7.0)
+	var big: bool = hs % 3 > 0
+	var W: Array = WISP[0 if big else 1]
+	var dd: Vector2 = d.rotated(side * (0.03 + 0.012 * float((hs >> 3) % 9)))   # 头往当中收、尾巴往外撇，像船尾的浪
+	c.a *= minf(1.0, age / 0.03) * (1.0 - pow(age / life, 1.7))
+	wisp(p + dd * (10.0 + far * k) + d.orthogonal() * side * (3.0 + 13.0 * k) - Vector2(0, 26.0 * age), dd, sz * float(W[1]) * PX * (0.85 + 0.04 * float((hs >> 7) % 9)) * (0.45 + 0.55 * minf(1.0, age / 0.06)), sz * float(W[2]) * (0.7 + 0.45 * k), big, hs, c)
+
+
+## 攒着的先不画，拿走存起来：[顶点, 贴图坐标, 颜色, 序号]
+func ink_take() -> Array:
+	var a: Array = [_ip, _iu, _ic, _ii]
+	_ip = PackedVector2Array()
+	_iu = PackedVector2Array()
+	_ic = PackedColorArray()
+	_ii = PackedInt32Array()
+	return a
+
+
+func ink_flush(cv) -> void:
+	if _ii.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), _ii, _ip, _ic, _iu, PackedInt32Array(), PackedFloat32Array(), wash().get_rid())
+	_ip.clear()
+	_iu.clear()
+	_ic.clear()
+	_ii.clear()
 
 
 static func snap2(p: Vector2) -> Vector2:
@@ -737,8 +652,12 @@ func ground(fx, w, center: Vector2, now: float) -> void:
 	w.tb_flush()
 	if land.todo > 0:
 		land.prep()
+	var ctl = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
+	if ctl is Dictionary and not (ctl.get("river", {}) as Dictionary).is_empty():
+		river.draw(self, fx, w, g.wcv, ctl.river, now)
 	land.ground(self, now)
 	hit.splats_draw(w, now)
+	scars_draw(g.wcv, now)
 	_standing(false, center, now)
 	fall.watch(self, now)
 	fall.draw(self, false, now, _left(now))
