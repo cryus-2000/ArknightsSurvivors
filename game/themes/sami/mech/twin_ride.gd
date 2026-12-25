@@ -4,6 +4,7 @@ extends RefCounted
 ## 依据是两位的官方图：可汗骑马冲锋，路加骑狮。帧条由 tools/sami_mount_gen.py 出（<本体>_ride_steed）；骑着的整套是本体帧条，由 twin.gd 换。
 ## 骑上去以后冲出去那一下身边带起来的也在这里（12-23 用户「冲锋的那种冲刺感要做出来」）：哈兰身前一道破风、蹄后一溜沙、身后留影，到头前蹄推起一堆沙、轻震一下；
 ## 狮子扑出去：判定一结算位置就到落点了，画面上再用 FLY 秒飞过去，沿路留两道影子，落地扬沙、轻震。
+## 走着时也一样：对决就位、步行的瞬身位置是一下子跳过去的，对决相撞是结算以后才跳到场心的，画面上都把这一段跑出来（walks，跟旋钮 boss/twin_canon 走）。
 ## 只画，不碰判定，也不抽随机数。twin_canon（烟、沙都借它的）每次当参数传进来，不存：两边互相存着会成环，退出时漏资源。
 
 const Bal = preload("res://scripts/core/balance.gd")
@@ -33,6 +34,18 @@ const REIN_IN := [[52.0, 15.0, 34.0, 0.03], [72.0, -9.0, 66.0, 0.06], [100.0, 10
 const LAND := [[74.0, -9.0, 58.0, 0.0], [48.0, 13.0, 42.0, 0.03], [-54.0, 6.0, -34.0, 0.05]]                               # 狮子落地
 const FLY := 0.12          # 狮子扑过去在画面上飞多久
 const HOP := [0.1, 0.52]   # 飞到几成时留一道影子
+const GO_V := 2400.0       # 对决就位画面上跑多快；再近再远也夹在 GO_T 里
+const GO_T := [0.14, 0.22]
+const GO_GAP := 120.0      # 跑动时每隔这么远留一道影子（身宽约 110）
+const GO_ROLL := [[0.0, -9.0, -46.0], [0.05, 11.0, -26.0], [0.45, -7.0, 34.0]]   # 就位沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远]
+const STOP := [[30.0, -4.0, 36.0, 0.0], [16.0, 10.0, 24.0, 0.04]]                # 站定时脚前推起来的（同 LAND 的写法）
+const MEET_T := 0.26       # 对冲：预警还剩这么久起跑，结算那一刻正好撞上
+const COIL_T := 0.07       # 其中先往后坐多久
+const COIL := 14.0         # 往后坐多远
+const MEET_UP := 1.9       # 越冲越快
+const APART := 18.0        # 撞上时离交汇点多远：兵器交在当中
+const BACK_T := 0.14       # 撞完弹回去（真实位置各退 30）；预警被撤掉时退回原地也用它
+const MEET_ROLL := [[0.02, -6.0, -58.0], [0.06, 13.0, -40.0], [0.3, -13.0, -34.0], [0.56, 9.0, -46.0], [0.6, -10.0, -26.0], [0.82, 4.0, -30.0]]   # 对冲沿路往后甩的烟沙
 const DARK := Color(0.09, 0.08, 0.1)
 const GREY := Color(0.34, 0.33, 0.36)
 const PALE := Color(0.48, 0.48, 0.51)
@@ -44,6 +57,7 @@ var rush := {}             # 哈兰这一冲 {e, p 起点脚下, off 脚下离�
 var stamps: Array = []     # 留在身后的影子 [脚下, 出生 t, 灭的 t, 帧条, 第几帧, 朝左]
 var land := {}             # 狮子这一扑 {e, t 几时落地, d 从起点到落点}
 var kicks: Array = []      # 蹬出去、身后炸开的一蓬沙 [从哪儿, 朝哪边冲, 出生 t, 炸多远（1 = 一百来像素）]
+var walks: Array = []      # 走着时补跑的 {e, a 从哪, b 到哪（都是脚下）, t0, t 跑多久, 见 meet 的那几样, z 收尾 [从哪, 几时起]}
 var wedge: Texture2D
 
 
@@ -77,7 +91,7 @@ func charge(canon, e: Dictionary, foot: Vector2, a: float, v: float, run: float,
 	kicks.append([foot - d * lerpf(10.0, 60.0, absf(d.x)), d, g.t, 1.0])
 
 
-## 狮子扑出去：脚下从 a 到 b，本体已经在 b 了。画面上从 a 飞过来，借的是「后坐」那套只挪画面的偏移（data.enemy_offset，rc_*；Boss 挨打不用它）
+## 路加（骑着是狮子）扑出去：脚下从 a 到 b，本体已经在 b 了。画面上从 a 飞过来，借的是「后坐」那套只挪画面的偏移（data.enemy_offset，rc_*；Boss 挨打不用它）
 func leap(canon, e: Dictionary, a: Vector2, b: Vector2) -> void:
 	var d: Vector2 = b - a
 	if d.length() < 60.0 or g.world.rc_px <= 0.0:
@@ -106,12 +120,18 @@ func _throw(canon, at: Array, p: Vector2, d: Vector2, cell: String, wait := 0.0)
 
 ## 单位下面那一遍。canon = twin_canon（借它滚烟沙），fx = mech_fx（借它的沙尘）
 func ground(canon, fx, w, now: float) -> void:
+	for i in range(walks.size() - 1, -1, -1):
+		if not _walk(canon, fx, walks[i], now):
+			_show(walks[i].e, null)
+			walks.remove_at(i)
 	for b in g.bosses:   # 骑着的那位：四条腿底下再铺一片影子
-		if not b.dead and str(b.get("tex", "")).ends_with("_ride"):
+		b["fr_see"] = true   # 让 world 记下画的是哪一格，跑动时身后的影子照着留
+		var fly: bool = not land.is_empty() and is_same(land.e, b)
+		if not b.dead and (fly or str(b.get("tex", "")).ends_with("_ride")):
 			var at: Vector2 = b.pos + Vector2(0, float(b.r) * 0.8)
-			if not land.is_empty() and is_same(land.e, b):   # 扑在半路：影子跟着身子走
+			if fly:   # 扑在半路：影子跟着身子走
 				at -= (land.d as Vector2) * clampf((float(land.t) - now) / FLY, 0.0, 1.0)
-			g.vfx.shadow(at, SHADOW)
+			g.vfx.shadow(at, SHADOW if str(b.tex).ends_with("_ride") else float(b.r) * 0.1)
 	if fx.cav_tx == null and not (rush.is_empty() and kicks.is_empty()):
 		fx.cav_tx = load(fx.FX_DIR + "twin/cavalry.png")
 	if not kicks.is_empty():
@@ -150,6 +170,125 @@ func settle(now: float) -> void:
 		g.world.kick(land.d, 3, 0.12)
 	land.e.erase("no_shadow")
 	land = {}
+
+
+## ---- 走着的时候
+static func soles(e: Dictionary) -> Vector2:   # 同 twin.gd _soles
+	return (e.pos as Vector2) + Vector2(0.0, 0.8 * float(e.r) + 6.0)
+
+
+## 这一帧把 e 画在脚下 = p 的地方，影子跟着走；p = null 就还给公共画法
+func _show(e: Dictionary, p) -> void:
+	var o: Vector2 = p - soles(e) if p != null else Vector2.ZERO
+	if g.world.rc_px <= 0.0 or (p == null and not e.has("walk_off")):
+		return
+	e.erase("rc_e")
+	e["rc_dir"] = o.normalized()
+	e["rc_k"] = o.length() / g.world.rc_px
+	e["rc_at"] = g.t
+	e["rc_t"] = 1.0
+	if p == null:
+		e.erase("walk_off")
+		e.erase("no_shadow")
+		return
+	e["walk_off"] = o   # 头上的火苗跟着走（twin_canon.fervor）
+	e["no_shadow"] = true
+	g.set_meta("no_shadow_on", true)
+	g.vfx.shadow(p - Vector2(0.0, 6.0), float(e.r) * 0.1)
+
+
+## 跑过去：本体位置马上要跳到 to（调的时候还没跳）。画面上先快后慢，身后留影，起步和站定各扬一堆
+func go(e: Dictionary, to: Vector2) -> void:
+	walks = walks.filter(func(q): return not is_same(q.e, e))
+	var a: Vector2 = soles(e)
+	var b: Vector2 = a + to - (e.pos as Vector2)
+	walks.append({"e": e, "a": a, "b": b, "t0": g.t, "t": clampf(a.distance_to(b) / GO_V, GO_T[0], GO_T[1]) if a.distance_to(b) > 24.0 else 0.0, "s": 0.0, "n": 0, "m": 0})
+
+
+## 对冲：go 之后接着用。跟着预警 wr 走，结算那一刻正好冲到交汇点 x（两位的本体随后才跳到 x 两侧）；lead = 相撞的星和碎石由这一位放
+func meet(e: Dictionary, wr: Dictionary, x: Vector2, lead: bool) -> void:
+	for q in walks:
+		if is_same(q.e, e):
+			q.merge({"w": wr, "x": x, "lead": lead, "k": -1.0, "at": g.t, "hit": INF})
+
+
+## 沿路：走到 s 远（全长 L）时该留的影子、该扬的烟沙都放出来
+func _trail(canon, q: Dictionary, a: Vector2, b: Vector2, s: float, at: Array, k := 1.0) -> void:
+	var d: Vector2 = b - a
+	var L: float = d.length()
+	var dn: Vector2 = d / maxf(L, 1.0)
+	while int(q.m) < at.size() and s >= L * float(at[q.m][0]) and L > 0.0:
+		var z: Array = at[q.m]
+		canon.roll("smoke" if str(q.e.type) == "khan" else "sand", a + d * float(z[0]) + dn.orthogonal() * float(z[1]), dn * float(z[2]) * k)
+		q.m = int(q.m) + 1
+	var fr = q.e.get("fr")
+	while float(q.n) * GO_GAP < minf(s, L - 70.0):   # 到头那一道不留：站定的身子就在那儿
+		if fr is Array:
+			stamps.append([a + dn * GO_GAP * float(q.n), g.t, g.t + STAMP_T, str(fr[0]), int(fr[1]), bool(fr[3])])
+		q.n = int(q.n) + 1
+
+
+## 一位这一帧画在哪。返回 false = 演完了
+func _walk(canon, fx, q: Dictionary, now: float) -> bool:
+	var e: Dictionary = q.e
+	var t: float = now - float(q.t0)
+	if e.dead or t < 0.0:
+		return false
+	if q.has("z"):   # 收尾：弹回去 / 退回去
+		var u: float = (now - float(q.z[1])) / BACK_T
+		if u < 1.0:
+			_show(e, (q.z[0] as Vector2).lerp(soles(e), 1.0 - (1.0 - u) * (1.0 - u)))
+		return u < 1.0
+	if t < float(q.t):
+		var u: float = 1.0 - pow(1.0 - t / float(q.t), 2.0)
+		_trail(canon, q, q.a, q.b, u * (q.a as Vector2).distance_to(q.b), GO_ROLL)
+		_show(e, (q.a as Vector2).lerp(q.b, u))
+		return true
+	if not q.has("in"):
+		q["in"] = true
+		if float(q.t) > 0.0:
+			_throw(canon, STOP, q.b, (q.b - q.a).normalized(), "smoke" if str(e.type) == "khan" else "sand")
+		_show(e, null)
+		q.n = 0
+		q.m = 0
+	if not q.has("w"):
+		return false
+	var wr: Dictionary = q.w
+	var d: Vector2 = (q.x as Vector2) - (wr.pos as Vector2)
+	var L: float = d.length() - APART
+	d = d.normalized()
+	if q.hit != INF:   # 撞上了，停在那儿等本体跳过来
+		var p: Vector2 = q.b + d * L
+		if soles(e).distance_to(q.b) > 1.0 or now - float(q.hit) > 0.15:
+			q["z"] = [p, now]
+		_show(e, p)
+		return true
+	if wr.done:
+		q.hit = now
+		_trail(canon, q, q.b, q.b + d * L, L, MEET_ROLL)
+		if q.lead:
+			canon.clash(fx, q.x)
+		_show(e, q.b + d * L)
+		return true
+	if float(wr.t) > float(q.k):
+		q.k = float(wr.t)
+		q.at = now
+	elif now - float(q.at) > 0.1:   # 预警被撤掉：从走到的地方退回来
+		q["z"] = [q.b + d * float(q.s), now]
+		return true
+	var u: float = MEET_T - (float(wr.dur) - float(q.k))
+	if u <= 0.0:
+		return true
+	if u < COIL_T:
+		q.s = -COIL * sin(u / COIL_T * PI * 0.5)
+	else:
+		q.s = lerpf(-COIL, L, pow(clampf((u - COIL_T) / (MEET_T - COIL_T), 0.0, 1.0), MEET_UP))
+		if not q.has("off"):   # 蹬出去
+			q["off"] = true
+			kicks.append([q.b - d * lerpf(6.0, 34.0, absf(d.x)), d, now, 0.6])
+		_trail(canon, q, q.b, q.b + d * L, maxf(float(q.s), 0.0), MEET_ROLL)
+	_show(e, q.b + d * float(q.s))
+	return true
 
 
 ## 冲到 s 远是冲出去后多久（前面匀速，最后 br 远匀减速）

@@ -748,7 +748,7 @@ func _give_room(e: Dictionary, fp: Vector2) -> Vector2:
 			break
 	var fxm = g.mech("fx")
 	if fxm != null:
-		fxm.canon.sidestep(e, to, fp)
+		fxm.canon.sidestep(e, to)
 	e["room"] = [e.pos, to]
 	return to
 
@@ -1672,7 +1672,7 @@ func _leap(e: Dictionary, nm: String) -> Dictionary:
 	w.cb = func(ww):
 		if _acts():
 			pose(e, LEAP_FLY if _riding(e) else 0.0, "blink_in", {"fx": cos(float(ww.ang))})
-		if not _riding(e):   # 骑着是狮子扑出去，不是一闪
+		if not (_canon() and _acts()):   # 有挺剑前刺那条动作时画面上是一步扑过去（下面 ride.leap），不是一闪
 			_fx("flash", from, float(ww.ang), 0.8)
 		var to: Vector2 = g.combat.arena_clamp(from + Vector2.from_angle(float(ww.ang)) * BLINK_LEN, 80.0)   # 离圈边 ≥80（12-22 三次复核 M3：原 60）
 		if _riding(e) and e.has("trail"):
@@ -1681,7 +1681,7 @@ func _leap(e: Dictionary, nm: String) -> Dictionary:
 		var s0: Vector2 = _soles(e)
 		e.pos = to
 		e.hold_pos = to
-		if _riding(e) and g.mech("fx") != null:
+		if _canon() and _acts() and g.mech("fx") != null:
 			var cn = g.mech("fx").canon
 			cn.ride.leap(cn, e, s0, _soles(e))
 		if spill_x(e) > 0.0 and _form() and _stage(e) >= 2:
@@ -1883,9 +1883,9 @@ func _duel(e: Dictionary, m) -> void:
 	var pk: Vector2 = g.combat.arena_clamp(x + Vector2.from_angle(a) * 460.0, 30.0)
 	var pl: Vector2 = g.combat.arena_clamp(x - Vector2.from_angle(a) * 460.0, 30.0)
 	var fx0 = g.mech("fx") if _canon() else null
-	if fx0 != null:   # 只画：就位是直接跳过去的，沿路补残影和烟沙
-		fx0.canon.sidestep(e, pk, x)
-		fx0.canon.sidestep(m, pl, x)
+	if fx0 != null:   # 只画：位置是直接跳过去的，画面上跑过去、冲过来（twin_ride.gd）
+		fx0.canon.ride.go(e, pk)
+		fx0.canon.ride.go(m, pl)
 	e.pos = pk
 	e.hold_pos = pk
 	m.pos = pl
@@ -1899,6 +1899,9 @@ func _duel(e: Dictionary, m) -> void:
 	w1.pos = pk
 	var w2 := w_line(m, (x - pl).angle(), 470.0, 40.0, 1.2, 0.20, "", {"lock": true, "mv": "对决"})
 	w2.pos = pl
+	if fx0 != null:
+		fx0.canon.ride.meet(e, w1, x, true)
+		fx0.canon.ride.meet(m, w2, x, false)
 	if _acts():   # 两边都举起兵器，对冲那一刻挥平
 		pose(e, 1.2, "command", {"hold": 0.3, "fx": x.x - pk.x})
 		pose(m, 1.2, "command", {"hold": 0.3, "fx": x.x - pl.x})
@@ -1910,9 +1913,6 @@ func _duel(e: Dictionary, m) -> void:
 		e.hold_pos = e.pos
 		m.hold_pos = m.pos
 		g.vfx.shake_screen(0.3)
-		var fxm = g.mech("fx") if _canon() else null
-		if fxm != null:
-			fxm.canon.duel(fxm, x, pk, pl, e, m)
 		# 12-03 弹密度：两层 56 枚小弹 → 10 组 × 3 枚（共 30，约一半，不带 small），快慢组交替（200 / 165），落进两个缺口的组整组不出
 		for c in 10:
 			var cm: float = TAU * float(c) / 10.0 + a + TAU / 20.0

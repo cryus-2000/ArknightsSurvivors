@@ -12,10 +12,6 @@ const FD = preload("res://scripts/render/frame_dst.gd")
 
 const D = preload("res://scripts/data.gd")
 
-const Art = preload("res://scripts/art.gd")
-
-const BossPose = preload("res://scripts/render/boss_pose.gd")
-
 const Hit = preload("res://themes/sami/mech/canon_hit.gd")
 
 const PX := 2.0
@@ -38,9 +34,7 @@ const STAR_T := [0.04, 0.1, 0.17, 0.24, 0.3]     # 四角星五格各到几秒
 
 const BEAM_T := [0.07, 0.15, 0.25, 0.35]         # 光柱四格越来越细
 
-const DUEL_ROLL := [[0.05, -6.0, 66.0, 0.0], [0.09, 13.0, 40.0, -0.08], [0.16, -15.0, 58.0, 0.03], [0.4, 8.0, 46.0, 0.02], [0.47, -10.0, 26.0, -0.1], [0.74, 4.0, 30.0, 0.05]]   # 对冲沿路的烟沙：[走到几成, 偏左右, 往后滚多远, 晚几秒（负 = 已经散了一截）]
-
-const STEP_ROLL := [[0.0, -9.0, -46.0, 0.0], [0.05, 11.0, -26.0, 0.03], [0.42, -7.0, 34.0, 0.02], [0.97, 6.0, 40.0, 0.06], [0.92, -12.0, 24.0, 0.1]]   # 对决就位沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远, 晚几秒]
+const STEP_ROLL := [[0.0, -9.0, -46.0, 0.0], [0.05, 11.0, -26.0, 0.03], [0.42, -7.0, 34.0, 0.1], [0.97, 6.0, 40.0, 0.24], [0.92, -12.0, 24.0, 0.2]]   # 退开一步沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远, 晚几秒]
 
 const GLASS_FALL := [[0.4, 0.2], [0.58, -0.5], [0.64, 0.5], [0.9, -0.96], [0.97, -0.8], [0.92, -0.62], [0.95, -0.14], [0.98, 0.02], [0.9, 0.42], [0.97, 0.6], [0.92, 0.92]]   # 沙漏落沙扬起来的几团：[离腰口几成, 偏左右几成]；底边分三堆往外推，不等距
 
@@ -48,7 +42,7 @@ const GLOW := Color(1.3, 1.3, 1.3)               # 自己发亮的（雷、光�
 
 const CAMP := {"khan": Vector2(-380, 0), "lion": Vector2(380, 0)}   # 两边营地离场心，同 twin.gd CAMP_DX
 
-const ARM_AT := {"khan": 2.35, "lion": 2.75}     # 倒下后几秒兵器落地：两位的倒下帧条到这时人已经散完
+const FLAG_T := 0.36                             # 营旗从地里升起来多久
 
 const GLARE := {"khan": Color(1.2, 0.34, 0.26), "lion": Color(1.05, 0.56, 0.14)}   # 照地：哈兰的红雷，路加的金光
 const SPLAT := {"khan": [Color8(24, 16, 22), Color8(66, 46, 54), Color8(140, 38, 32)], "lion": [Color8(96, 70, 36), Color8(178, 140, 78), Color8(236, 208, 140)]}   # 溅开的：黑灰带火星 / 沙
@@ -58,7 +52,11 @@ var hit                      # 命中质感（canon_hit.gd）：照地光、溅�
 
 var ride                     # 决胜换形态的坐骑（twin_ride.gd，docs/448 §10.10）
 
+var fall                     # 倒下以后：身子散掉、兵器落下来插进地里（twin_fall.gd，docs/448 §10.10）
+
 var tx: Texture2D
+
+var leads: Array = []      # 光柱要落下的地方：先牵下来一线光（twin_warn 每帧报）
 
 var bolts: Array = []      # [落点, 出生 t, 种子, 几段高]
 
@@ -70,13 +68,13 @@ var rocks: Array = []      # [起点, 初速, 出生 t, 落地时比起点低多
 
 var smokes: Array = []     # [脚下, 出生 t, 翻不翻, 往外滚多远, 黑烟还是沙]
 
-var ghosts: Array = []     # 对决冲过来的残影 [脚下, 出生 t, 灭的 t, 帧条那一格 {name, frames, frame}, 朝左]
+var veils: Array = []      # 同上，画在人马前面
 
 var fv := 0.0              # 头上的火攒到第几颗
 
 var fv_t := -1.0
 
-var arm_done := -1.0       # 哪一次倒下的兵器已经落过地（倒下那一刻的 t）
+var flags := {}            # 哪一场的营旗已经破土（那一场开打的 t）：谁 → t
 
 var _band: Texture2D
 
@@ -93,6 +91,7 @@ func _init(game) -> void:
 	g = game
 	hit = Hit.new(game)
 	ride = preload("res://themes/sami/mech/twin_ride.gd").new(game)
+	fall = preload("res://themes/sami/mech/twin_fall.gd").new(game)
 
 
 func on() -> bool:
@@ -284,7 +283,10 @@ func trail(fx, cv, key: String, tr: Dictionary, al: float) -> void:
 
 ## 往里收的一圈烟沙（征服 / 敕令 / 决胜的预警）：大小三种各两张，左右上下随机翻，一圈里有浓有淡，边收边转。
 ## 只有一张图、一个朝向时，预审两次都读成「同一块贴图等距排一圈」
-func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool) -> void:
+## arcs / u = 只露这几截（twin_warn._spans 的写法），al = 再淡多少，back = 拖着的那些到哪一圈为止（缺省圈边；吹开的时候拖在里头）
+func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold: bool, arcs := [], u := 1.0, al := 1.0, back := 0.0) -> void:
+	if back <= 0.0:
+		back = r
 	var T: Array = _gust_set(gold)
 	var gy: float = g.combat.GROUND_Y
 	var n: int = clampi(int(TAU * r / 34.0), 12, 84)
@@ -295,12 +297,14 @@ func gust_ring(fx, cv, c: Vector2, r: float, rw: float, k: float, sd: int, gold:
 		var f1: float = float((h >> 7) % 89) / 89.0
 		var f2: float = float((h >> 14) % 83) / 83.0
 		var a: float = TAU * (float(i) + f0) / float(n) + turn
+		if not arcs.is_empty() and not arcs.any(func(z): return absf(angle_difference(a, float(z[0]))) < float(z[1]) * u):
+			continue
 		var den: float = 0.5 + 0.28 * sin(a * 3.0 + float(sd % 7)) + 0.22 * sin(a * 7.0 - float(sd % 5) + g.t * 1.5)
 		var t: Texture2D = T[clampi(int(den * 2.0 + f2 * 1.3), 0, 2) * 2 + h % 2]
-		_gust_at(cv, t, fx._gpoly_ring(c, rw + (f1 - 0.5) * lerpf(40.0, 18.0, den), gy, a), h, lerpf(0.4, 0.9, den))
+		_gust_at(cv, t, fx._gpoly_ring(c, rw + (f1 - 0.5) * lerpf(40.0, 18.0, den), gy, a), h, lerpf(0.4, 0.9, den) * al)
 		if f2 < 0.75:   # 墙后面拖着的：越靠圈边越稀
 			var q: float = f1 * f1
-			_gust_at(cv, T[(h >> 3) % 4], fx._gpoly_ring(c, lerpf(rw, r, q), gy, a - turn * 0.4 + 0.1 * f0), h >> 5, (0.25 + 0.3 * k) * (1.0 - 0.6 * q))
+			_gust_at(cv, T[(h >> 3) % 4], fx._gpoly_ring(c, lerpf(rw, back, q), gy, a - turn * 0.4 + 0.1 * f0), h >> 5, (0.25 + 0.3 * k) * (1.0 - 0.6 * q) * al)
 
 
 func _gust_at(cv, t: Texture2D, p: Vector2, h: int, a: float) -> void:
@@ -308,10 +312,15 @@ func _gust_at(cv, t: Texture2D, p: Vector2, h: int, a: float) -> void:
 	cv.draw_texture_rect(t, Rect2(((p - sz * 0.5) / PX).floor() * PX, Vector2(-sz.x if h & 1 else sz.x, -sz.y if h & 2 else sz.y)), false, Color(1, 1, 1, a))
 
 
-## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）
-func _spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := false) -> void:
+## 一格画到 p（foot = 格子里哪一点对准 p，按纹素）；up < 1 = 只露出 foot 以上的几成，像从地里升起来
+func _spr(cell: String, i: int, p: Vector2, foot: Vector2, mod: Color, flip := false, up := 1.0) -> void:
 	var c: Array = CELLS[cell]
 	var sz := Vector2(c[2], c[3])
+	if up < 1.0:
+		sz.y = floorf(foot.y * maxf(up, 0.0))
+		foot.y = sz.y
+		if sz.y < 1.0:
+			return
 	FD.blit(g.wcv, tx, Rect2(Vector2(c[0] + c[2] * i, c[1]), sz), (p / PX).floor() * PX, sz * PX, foot / sz, flip, mod)
 
 
@@ -365,7 +374,7 @@ func scorch(c: Vector2, r: float, a0: float, a1: float) -> void:
 		dark.append_array([snap2(p0 - o), snap2(p1 - o * 0.6), snap2(p1 + o * 0.6), snap2(p0 - o), snap2(p1 + o * 0.6), snap2(p0 + o)])
 		if (h >> 13) % 5 < 2 and o.length() > 3.5:   # 有几截里头还红着
 			hot.append_array([snap2(p0 - o * 0.4), snap2(p1 - o * 0.3), snap2(p1 + o * 0.3), snap2(p0 - o * 0.4), snap2(p1 + o * 0.3), snap2(p0 + o * 0.4)])
-	hit.splats.append({"p": snap2(c), "t0": g.t, "life": 0.9, "lay": [[dark, SPLAT.khan[0]], [hot, SPLAT.khan[2]]]})
+	hit.splats.append({"p": snap2(c), "t0": g.t + 0.04, "life": 0.9, "lay": [[dark, SPLAT.khan[0]], [hot, SPLAT.khan[2]]]})   # 0.04：splats_draw 一上来就画出四成半，往后挪这一点，从头一截截长
 
 
 static func snap2(p: Vector2) -> Vector2:
@@ -373,48 +382,24 @@ static func snap2(p: Vector2) -> Vector2:
 
 
 ## 沙漏的一个三角（tri[0] = 腰口）：和别的伤人预警同一套——实底、判定边、往腰口收的亮边，沙粒跟着漏。
-## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算
-func glass(fx, w, tri: PackedVector2Array, i: int, rem: float) -> void:
+## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算。边和收场归 twin_warn（glass / glass_down）
+func glass(fx, w, hg: Dictionary, i: int, rem: float) -> void:
+	var tri: PackedVector2Array = hg.tris[i]
 	var cv = g.wcv
 	var c: Vector2 = tri[0]
 	var ax: Vector2 = (tri[1] + tri[2]) * 0.5 - c
 	var hw: Vector2 = (tri[1] - tri[2]) * 0.5
 	var k: float = clampf(1.0 - rem / (1.2 if i == 0 else 1.0), 0.0, 1.0)
 	var wait: bool = i == 1 and k <= 0.0
-	var fl: bool = rem < 0.15 and int(g.t * 20.0) % 2 == 0
 	var sd: int = 31 + i * 57
-	if rem <= 0.0:   # 落下来：整片亮一下，沙再一档档散掉
-		if rem > -0.02:
-			w.tb_poly(PackedVector2Array([snap2(tri[0]), snap2(tri[1]), snap2(tri[2])]), Color(1.0, 0.92, 0.68, 0.5))
+	if rem <= 0.0:   # 落下来：底边那道光冲出去，沙一档档散掉
+		fx.twarn.glass_down(fx, w, cv, hg, i)
 		if rem > -0.3:
 			_glass_sand(cv, c, ax, hw, sd, 1.0, [1.0, 0.8, 0.5, 0.24][int(-rem / 0.076)])
 		return
-	fx.wpal = int(fx.WPAL_OF.lion)
 	if not wait:
 		_glass_sand(cv, c, ax, hw, sd, clampf(k * 4.0, 0.0, 1.0), 0.34 + 0.3 * k)
-	for z in 1 if wait else 2:   # 判定边，和往腰口收的亮边
-		var f: float = 1.0 if z == 0 else 1.0 - 0.85 * k
-		var j := 0
-		for s in 3:
-			var a: Vector2 = c + (tri[s] - c) * f
-			var b: Vector2 = c + (tri[(s + 1) % 3] - c) * f
-			var n: int = maxi(1, int(a.distance_to(b) / 22.0))
-			var o: Vector2 = (b - a).orthogonal().normalized()
-			for x in n:
-				j += 1
-				var h: int = absi(hash(Vector2i(sd + z * 7, j)))
-				if h % (7 if z == 0 else 11) == 0:
-					continue
-				var q0: Vector2 = snap2(a.lerp(b, float(x) / float(n)) + o * (float(absi(hash(Vector2i(sd + z, j))) % 5) - 2.0))
-				var q1: Vector2 = snap2(a.lerp(b, float(x + 1) / float(n)) + o * (float(absi(hash(Vector2i(sd + z, j + 1))) % 5) - 2.0))
-				if z == 0:
-					var oc: Color = fx._wout(k, fl)
-					oc.a *= 0.55 if wait else 1.0
-					w.tb_line(q0, q1, oc, 3.0)
-				else:
-					w.tb_line(q0, q1, fx._wsh(), 5.0)
-					w.tb_line(q0, q1, Color(fx._wedge(k, fl), 0.75 + 0.25 * k), 3.0)
-	fx.wpal = 0
+	fx.twarn.glass(fx, w, cv, hg, i, tri, k, wait, rem)
 	if not wait:   # 沙粒：上半往腰口流，下半从腰口往下淌
 		for x in 3:
 			var u2: float = sqrt(fx.rng.randf())
@@ -467,6 +452,32 @@ func roll(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
 		smokes.append([p, g.t + delay, v.x < 0.0, v, cell])
 
 
+## 盖在人马前面的一团：骑兵从里头跑出来、散进去，友伴从里头拱出来（veils_draw 画，mech_fx._fin_front 最后叫）
+func veil(cell: String, p: Vector2, v: Vector2, delay := 0.0) -> void:
+	if veils.size() < 32:
+		veils.append([p, g.t + delay, v.x < 0.0, v, cell])
+
+
+func veils_draw(w, now: float) -> void:
+	if not veils.is_empty():
+		w.tb_flush()
+		veils = _puffs(veils, now)
+
+
+func _puffs(a: Array, now: float) -> Array:
+	var keep: Array = []
+	for s in a:
+		var age: float = now - float(s[1])
+		if age >= 0.54 or age < -1.0:   # 后半句：重开一局，上一局留下的
+			continue
+		keep.append(s)
+		if age >= 0.0:
+			var u: float = age / 0.54
+			var p: Vector2 = s[0] + s[3] * (1.0 - (1.0 - u) * (1.0 - u))   # 贴地往外滚，越滚越慢
+			_spr(s[4], int(age / 0.09), p, Vector2(16, 36), _lit(p), bool(s[2]))
+	return keep
+
+
 ## 砸下来往外滚的烟 / 沙：分几堆，堆间空开；一堆一到三团挨着，有先有后、有远有近（原来等距一圈、一样大，读成一个圆环）
 func _heaps(cell: String, c: Vector2, r: float, piles: int) -> void:
 	var gy: float = g.combat.GROUND_Y
@@ -505,9 +516,9 @@ func lion_land(c: Vector2, r: float) -> void:
 ## 决胜那一位的终局大招砸下：倒下那位留在场上的兵器应一声——哈兰的刀引下一道雷，路加的剑亮一颗星（换掉原来那圈细环）
 func answer(fx) -> void:
 	var f := fallen()
-	if f.is_empty() or g.t < float(f.t0) + ARM_AT[f.who]:
+	var p = fall.pinned(str(f.get("who", "")))
+	if p == null:
 		return
-	var p: Vector2 = foot(f)
 	if f.who == "khan":
 		bolts.append([p, g.t + 0.06, 17, 4])
 		throw_rocks(fx, p, 4, 0.7)
@@ -530,41 +541,22 @@ func clash(fx, p: Vector2) -> void:
 	hit.sparks(p + Vector2(0, -40), 12, Color(1.2, 0.86, 0.4), 60.0)
 
 
-## 对决就位：两位撤到两侧各 460，位置是直接跳过去的 → 蹬地留一团烟 / 沙，一串残影面朝交汇点追过去（近起步的先没），站定那儿再扬一小团
-func sidestep(e: Dictionary, to: Vector2, face: Vector2) -> void:
+## 剩下那位退开一步，给倒下的让地方（twin.gd _give_room，0.3 秒滑到位、越来越慢）：蹬地留一团烟 / 沙，身后留影，站定那儿再扬一小团
+func sidestep(e: Dictionary, to: Vector2) -> void:
 	var d: Vector2 = to - e.pos
 	var L: float = d.length()
 	if L < 60.0:
 		return
 	var dn: Vector2 = d / L
-	var o: Vector2 = dn.orthogonal()
 	for z in STEP_ROLL:
-		roll("smoke" if str(e.type) == "khan" else "sand", e.pos + d * float(z[0]) + o * float(z[1]), dn * float(z[2]), float(z[3]))
-	var ln: Dictionary = BossPose.line(str(e.tex) + "_command") if Bal.v("boss/twin_pose", 0.0) > 0.0 else {}
-	if ln.is_empty():
-		return
-	var fr: Dictionary = BossPose.pick(ln, {"t0": g.t, "rel": g.t + 1.2}, g.t)   # 起手第一格，和站定以后的样子接得上
-	var n: int = clampi(roundi(L / 130.0), 1, 3)   # 身宽约 110，隔开一个身位，不叠成一条
-	for i in n:
-		var u: float = (float(i) + 0.3) / float(n)
-		ghosts.append([e.pos + d * u + Vector2(0, float(e.r) * 0.8), g.t, g.t + 0.1 + 0.2 * u, fr, face.x < to.x])
-
-
-## 对决：两位从 460 外对冲过来，那一下位置是直接跳过去的 → 沿路补三个残影，一溜烟 / 沙从起步的地方追到相撞点，都往后甩
-func duel(fx, p: Vector2, pk: Vector2, pl: Vector2, khan: Dictionary, lion: Dictionary) -> void:
-	clash(fx, p)
-	for it in [[pk, khan, "smoke"], [pl, lion, "sand"]]:
-		var d: Vector2 = p - it[0]
-		var o: Vector2 = d.orthogonal().normalized()
-		for i in DUEL_ROLL.size():   # 三堆，一堆比一堆小；原来五团一样大、一样远，读成一串珠子
-			var z: Array = DUEL_ROLL[i]
-			roll(it[2], it[0] + d * float(z[0]) + o * float(z[1]) * (1.0 if d.x > 0.0 else -1.0), -d.normalized() * float(z[2]), float(z[3]))
-		var ln: Dictionary = BossPose.line(str(it[1].tex) + "_command") if Bal.v("boss/twin_pose", 0.0) > 0.0 else {}
-		if ln.is_empty():
-			continue
-		var fr: Dictionary = BossPose.pick(ln, {"t0": g.t - 1.2, "rel": g.t}, g.t)   # 挥平指前的那一格
-		for i in 3:
-			ghosts.append([it[0] + d * (0.4 + 0.18 * float(i)) + Vector2(0, float(it[1].r) * 0.8), g.t, g.t + 0.1 + 0.05 * float(i), fr, d.x < 0.0])
+		roll("smoke" if str(e.type) == "khan" else "sand", e.pos + d * float(z[0]) + dn.orthogonal() * float(z[1]), dn * float(z[2]), float(z[3]))
+	var fr = e.get("fr")
+	if fr is Array:
+		for i in clampi(roundi(L / 130.0), 1, 3):   # 身宽约 110，隔开一个身位，不叠成一条
+			var u: float = (float(i) + 0.1) * 130.0 / L
+			if u < 0.8:
+				var t0: float = g.t + 0.3 * (1.0 - sqrt(1.0 - u))
+				ride.stamps.append([e.pos + d * u + Vector2(0, float(e.r) * 0.8 + 6.0), t0, t0 + ride.STAMP_T, str(fr[0]), int(fr[1]), bool(fr[3])])
 
 
 ## ---- 一直在场的
@@ -593,11 +585,15 @@ func last_center() -> Vector2:
 
 
 func foot(f: Dictionary) -> Vector2:
-	var p: Vector2 = (f.pos as Vector2) + Vector2(0, float(D.ENEMIES.get(str(f.who), {}).get("r", 28.0)) * 0.8 + 6.0)
-	for who in CAMP:   # 倒在自己营旗跟前：兵器往场心让一步，不和旗杆叠成一根
-		var d: Vector2 = p - g.bai.boss(who).center(f) - CAMP[who]
+	return clear_of_camp((f.pos as Vector2) + Vector2(0, float(D.ENEMIES.get(str(f.who), {}).get("r", 28.0)) * 0.8 + 6.0))
+
+
+## 倒在营旗跟前：兵器往场心让一步，不和旗杆叠成一根
+func clear_of_camp(p: Vector2) -> Vector2:
+	for c in CAMP:
+		var d: Vector2 = p - last_center() - CAMP[c]
 		if absf(d.x) < 44.0 and absf(d.y) < 60.0:
-			p.x += -signf(CAMP[who].x) * (44.0 - d.x * -signf(CAMP[who].x))
+			p.x += -signf(CAMP[c].x) * (44.0 - d.x * -signf(CAMP[c].x))
 	return p
 
 
@@ -611,38 +607,30 @@ func _behind(p: Vector2, wid: float) -> bool:
 	return true
 
 
+## 站着的还露出几成：平时整个，两位都倒下以后撑到最后慢慢沉回地里
+func _left(now: float) -> float:
+	return clampf((LINGER - now + float(_last.get("t", now))) / 0.5, 0.0, 1.0)
+
+
 func _standing(front: bool, center: Vector2, now: float) -> void:
+	var ctl = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
+	var t0: float = float(ctl.start) if ctl is Dictionary else -99.0
 	for who in CAMP:
 		var p: Vector2 = center + CAMP[who]
+		var u: float = (now - t0 - (0.1 if who == "khan" else 0.22)) / FLAG_T   # 开打时从地里升起来，一前一后
+		if u <= 0.0:
+			continue
+		if not front and u < 1.0 and flags.get(who, -99.0) != t0:
+			flags[who] = t0
+			roll("sand", p + Vector2(-16, 1), Vector2(-30, 3))
+			roll("sand", p + Vector2(14, 3), Vector2(26, 2), 0.05)
 		if _behind(p, 90.0) != front:
 			continue
+		var up: float = minf(1.0 - pow(1.0 - minf(u, 1.0), 2.0), _left(now))
 		var m := _lit(p)
 		if front:
 			m.a = 0.5
-		_spr("khan_flag" if who == "khan" else "luka_flag", int(now * 7.0 + (0.0 if who == "khan" else 1.7)) % 4, p, Vector2(15 if who == "khan" else 7, 83), m)
-
-
-func _arm(fx, front: bool, now: float) -> void:
-	var f := fallen()
-	if f.is_empty():
-		return
-	var u: float = now - float(f.t0) - ARM_AT[f.who]
-	if u < 0.0:
-		return
-	var p := foot(f)
-	if u >= 0.1 and arm_done != float(f.t0):   # 落地那一下
-		arm_done = float(f.t0)
-		roll("sand", p + Vector2(-14, 2), Vector2(-26, 4))
-		roll("sand", p + Vector2(14, 0), Vector2(26, -2), 0.03)
-		g.world.kick(Vector2.DOWN, 2, 0.08)
-		if f.who == "lion":
-			star(p + Vector2(0, -92))
-	if _behind(p, 34.0) != front:
-		return
-	var m := _lit(p)
-	if front:
-		m.a = 0.6
-	_spr("arms", 0 if f.who == "khan" else 1, p + Vector2(0, -150.0 * maxf(0.0, 1.0 - u / 0.1)), Vector2(20, 72), m)
+		_spr("khan_flag" if who == "khan" else "luka_flag", int(now * 7.0 + (0.0 if who == "khan" else 1.7)) % 4, p, Vector2(15 if who == "khan" else 7, 83), m, false, up)
 
 
 ## 战意（0–10 层）：哈兰的头发真的烧起来，层数越高火苗越高越密，尖上带黑烟，往后飘
@@ -655,7 +643,7 @@ func fervor(fx, e: Dictionary, now: float) -> void:
 	fv += dt * (16.0 + 5.0 * float(n))
 	var back: float = -1.0 if float(e.fx) >= 0.0 else 1.0
 	var wid: float = 9.0 + 1.1 * float(n)
-	var hd := Vector2.ZERO
+	var hd: Vector2 = e.get("walk_off", Vector2.ZERO)   # 对决里跑着、冲着：跟着画面上的身子走
 	if str(e.tex).ends_with("_ride"):   # 骑在马上：头高出一截，跑起来往前探
 		hd = Vector2(-back * (6.0 if str(e.get("fr", [""])[0]).contains("_charge") else -15.0), -31.0)
 	while fv >= 1.0:
@@ -679,41 +667,17 @@ func ground(fx, w, center: Vector2, now: float) -> void:
 	w.tb_flush()
 	hit.splats_draw(w, now)
 	_standing(false, center, now)
-	_arm(fx, false, now)
+	fall.watch(self, now)
+	fall.draw(self, false, now, _left(now))
 	ride.ground(self, fx, w, now)
-	if not ghosts.is_empty():
-		var left: Array = []
-		for q in ghosts:
-			if now >= float(q[2]):
-				continue
-			left.append(q)
-			var fr: Dictionary = q[3]
-			var nm: String = str(fr.name)
-			if w._lazy_tex(nm) == null:
-				continue
-			var m := _lit(q[0])
-			m.a = 0.65 * (float(q[2]) - now) / (float(q[2]) - float(q[1]))
-			g.vfx.spr(nm, int(fr.frames), int(fr.frame), q[0], PX / Art.hires_of(g.tex[nm]) * Art.enemy_pixel_scale(nm), q[4], m, Art.enemy_pixel_anchor(nm, Vector2(0.5, 1.0)))
-		ghosts = left
-	if smokes.is_empty():
-		return
-	var keep: Array = []
-	for s in smokes:
-		var age: float = now - float(s[1])
-		if age >= 0.54:
-			continue
-		keep.append(s)
-		if age >= 0.0:
-			var u: float = age / 0.54
-			var p: Vector2 = s[0] + s[3] * (1.0 - (1.0 - u) * (1.0 - u))   # 贴地往外滚，越滚越慢
-			_spr(s[4], int(age / 0.09), p, Vector2(16, 36), _lit(p), bool(s[2]))
-	smokes = keep
+	if not smokes.is_empty():
+		smokes = _puffs(smokes, now)
 
 
 func front(fx, w, center: Vector2, now: float) -> void:
 	w.tb_flush()
 	_standing(true, center, now)
-	_arm(fx, true, now)
+	fall.draw(self, true, now, _left(now))
 	if not rocks.is_empty():
 		var keep: Array = []
 		for r in rocks:
@@ -728,6 +692,10 @@ func front(fx, w, center: Vector2, now: float) -> void:
 			var k: int = int(r[4])
 			_spr("rock", k / 4 * 4 + (k + int(ta * 16.0)) % 4, p, Vector2(6, 6), _lit(p))
 		rocks = keep
+	for p in leads:
+		for j in 6:
+			_spr("beam", 3, p + Vector2(0, -128.0 * float(j)), Vector2(11, 64), GLOW)
+	leads.clear()
 	if not pillars.is_empty():
 		var keep: Array = []
 		for q in pillars:

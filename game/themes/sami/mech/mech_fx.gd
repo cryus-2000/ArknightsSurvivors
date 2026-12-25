@@ -49,6 +49,8 @@ var g: Game
 
 var canon   # 双王画面照原作改（themes/sami/mech/twin_canon.gd，docs/448 §10.8，旋钮 boss/twin_canon 缺省 0）
 
+var twarn   # 双王的预警怎么长出来、落下怎么扫掉（themes/sami/mech/twin_warn.gd，docs/448 §10.10，跟旋钮 boss/twin_canon 走）
+
 var leo     # 王令的王者友伴：伏低、扑出、按住咬（themes/sami/mech/twin_leo.gd，docs/448 §10.9，旋钮 boss/canon_runners 缺省 0）
 
 var ccanon   # 克雷松的画面（themes/sami/mech/cresson_canon.gd，docs/448 §12）
@@ -146,6 +148,7 @@ func _init(game: Game) -> void:
 	g = game
 	canon = preload("res://themes/sami/mech/twin_canon.gd").new(game)
 	leo = preload("res://themes/sami/mech/twin_leo.gd").new(game)
+	twarn = preload("res://themes/sami/mech/twin_warn.gd").new(game)
 	wcanon = preload("res://themes/sami/mech/will_canon.gd").new(game)
 	ccanon = preload("res://themes/sami/mech/cresson_canon.gd").new(game)
 	lcanon = preload("res://themes/sami/mech/lead_canon.gd").new(game)
@@ -513,10 +516,14 @@ func draw_ground(w) -> void:
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	_draw_ice_ground(w, g.t)
 	_crater_ground(w, g.wcv, g.t, true)
+	if canon.on():
+		_land_bursts(true)
 	_final_ground(w, g.t)
 	_fin_ground(w, g.wcv, g.t)
 	if pf: t0 = g.prof_add("fx_final_ground", t0)
 	_blade_ground(w, g.t)
+	if canon.on():
+		twarn.leave(self, w, g.wcv, g.t)
 	if not cavs.is_empty():
 		_cav_ground(w, g.wcv, g.t)   # 压在马道预警之上、单位之下
 	if leo.busy():
@@ -3530,8 +3537,7 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	if not ev[4] and age >= at:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
 		if canon.on() and not shade:
-			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -sw)   # 顺着扫过去的方向溅
-			canon.scorch(c, L - 6.0, ca - half, ca + half)
+			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -sw)   # 顺着扫过去的方向溅；地上的焦痕归 twin_warn（结算那一刻起，追着鞭梢长）
 
 
 ## 鞭梢炸响：0.1 秒的八角爆星（白芯 + 暗红外圈 + 暗边），k 1 → 0 收掉
@@ -3833,6 +3839,8 @@ func _warn_final(w, cv, t: Dictionary, k: float, sd: int, ot: String) -> void:
 		return
 	if canon.on() and str(t.get("mv", "")) == "流沙":
 		return   # 沙自己漫过来，twin_canon.river 画
+	if (ot == "khan" or ot == "lion") and canon.on() and twarn.warn(self, w, cv, t, k, ot):
+		return
 	if rings_hold and not (str(t.shape) == "circle" and float(t.r) <= Rings.R_MAX and float(t.get("dmg", 0.0)) > 0.0):
 		rings.flush(w, cv)   # 这一条不进攒着的那批：先出的圈先落下去，后出的招照旧盖在上面
 	if str(t.get("fx", "")) == "echo_core":
@@ -4364,7 +4372,7 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 				for i in 3:
 					var z: Array = [[0.14, 0.86, 48.0, 0.0], [0.32, 0.79, 62.0, 0.05], [0.8, 0.84, 38.0, 0.02]][i]
 					var ak: float = lerpf(a0, a1, float(z[0]) if fd == 0 else 1.0 - float(z[0]))
-					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * float(z[1]), Vector2.from_angle(ak) * float(z[2]), float(z[3]))
+					canon.roll("sand" if ot == "lion" else "smoke", c + Vector2.from_angle(ak) * r3 * float(z[1]), Vector2.from_angle(ak) * float(z[2]), 0.1 + float(z[3]))   # 浪头 0.1 秒才冲到这儿
 				return
 			if ot == "khan" or ot == "lion":
 				for i in 9:
@@ -4476,7 +4484,8 @@ func _ride_dust(r: Array, age: float, d: Vector2) -> void:
 ## ---- 可汗骑兵（12-23 用户「可汗那个冲锋我觉得可以做成骑兵的样子」「要充分参考原作的样式」「冲锋的那种冲刺感要做出来，以及前面的那个三角形」，先出样张）
 ## 旋钮 boss/khan_cavalry，缺省 0 = 现状；只换画面，判定、预警、时长不动。依据和画法见 docs/448 §9.2。
 ## 帧条 fx/twin/cavalry.png（tools/sami_cavalry_gen.py 烘焙，分块见那边）：坐骑照官方插图里可汗骑的那匹，骑手照可汗片影，按冲的方向挑行，朝左镜像。
-## 一骑 = 骑兵 + 枪尖前的破风尖锥 + 蹄后拉长的沙尘。起跑前从影子里冒出来、蹲住往后收一下，再一下子蹿出去，原地留一两道灰影
+## 一骑 = 骑兵 + 枪尖前的破风尖锥 + 蹄后拉长的沙尘。起跑前从身后一团黑烟里跑到起跑线（马头先露、马尾后露），蹲住往后收一下，再一下子蹿出去，原地留一两道灰影；
+## 到头一头扎进前面腾起来的黑烟里，也是马头先没、马尾后没
 const CAV_FR := Vector2(112, 90)     # 一格（美术像素）
 const CAV_ORG := Vector2(46, 66)     # 格里马脚下的原点
 const CAV_WO := [Vector2(53, 84), Vector2(55, 86), Vector2(42, 78), Vector2(30, 66), Vector2(26, 67), Vector2(30, 65), Vector2(46, 55), Vector2(56, 49), Vector2(53, 49)]   # 尖锥每行的原点
@@ -4484,14 +4493,19 @@ const CAV_DU := Vector2(44, 40)      # 沙尘一格，原点在正中
 const CAV_V := 2200.0                # 冲阵的全速（px/秒）
 const CAV_UP := 0.1                  # 从蹲住到全速（秒）
 const CAV_STEP := 42.0               # 每跑这么远换一帧：8 帧一大步 = 336 px，约三个马身，蹄子不打滑
-const CAV_WAIT := 0.34               # 起跑前在原地蓄势多久（秒）
+const CAV_IN := 0.28                 # 从烟里跑到起跑线多久（秒）
+const CAV_SMOKE := 0.12              # 烟比马早起多久
+const CAV_NOSE := 118.0              # 枪尖在马前多远：出烟从枪尖刚露头演起
+const CAV_TAIL := 92.0               # 马尾在身后多远：过了烟这么远才算全没进去
+const CAV_JAG := [0.0, -8.0, 6.0, -12.0, 4.0, 10.0, -6.0, 8.0, -10.0]   # 烟边上露出多少参差不齐（px），不是一刀切
+const CAV_FAR := [130.0, 64.0]       # 烟在起跑线后多远：冲阵；天途（两翼就在可汗身边）
+const CAV_WAIT := 0.24               # 到了起跑线蹲住蓄势多久（秒）
 const CAV_HIT := 590.0               # 冲阵结算那一刻跑到马道的哪里：队长站在 640 那儿，枪尖在马前一百多
 const CAV_LAG := [64.0, 0.0, 26.0, 92.0]                                # 四骑各落后多少 px：前后参差，不排成一条线
-const CAV_DARK := Color(0.09, 0.08, 0.1)                                # 从影子里冒出来、到头散回去的黑影
-const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 灰影：深、浅
+const CAV_GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]    # 起步留下的灰影：深、浅
 const CAV_DUST := [0.045, 0.12, 0.21, 0.31]                             # 一绺沙尘四段各到什么时候（秒）
 const CAV_MIX := [0, 1, 2, 1, 0, 2, 0, 1, 0, 2, 1, 2, 0, 2, 1]          # 一路上的沙依次用三种图案里的哪一种：相邻两团、隔一圈接起来都不会一样
-var cavs: Array = []         # [起点, 方向角, 长, 起跑 t, 第几骑, 跟着的预警（撤掉后 = null）, 预警上次走到哪, 那时的 t, 结算前多久起跑, 全速]
+var cavs: Array = []         # [起点, 方向角, 长, 起跑 t, 第几骑, 跟着的预警（撤掉后 = null）, 预警上次走到哪, 那时的 t, 结算前多久起跑, 全速, 从多远的烟里来, 烟放过几次]
 var cav_tx: Texture2D
 var cav_sh: Array = []       # 脚下的影子，按冲的方向离水平线 0 / 22.5 / 45 / 67.5 / 90° 各一张
 var cav_top: Array = []      # 这一帧画在单位之上的几骑
@@ -4515,7 +4529,7 @@ func cav_lead(hit := CAV_HIT, v := CAV_V) -> float:
 func cav_go(wr: Dictionary, i: int, hit := CAV_HIT, v := CAV_V) -> bool:
 	if not _cav_on():
 		return false
-	cavs.append([wr.pos, float(wr.ang), float(wr.len), INF, i, wr, -1.0, g.t, _cav_time(hit, v) - float(CAV_LAG[i]) / v, v])
+	cavs.append([wr.pos, float(wr.ang), float(wr.len), INF, i, wr, -1.0, g.t, _cav_time(hit, v) - float(CAV_LAG[i]) / v, v, CAV_FAR[0 if hit > 0.0 else 1], 0])
 	return true
 
 
@@ -4545,6 +4559,25 @@ func _cav_spr(w, p: Vector2, a: float, fr: int, flat := Color.TRANSPARENT, wf :=
 		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(posmod(fr, 4), rw.x + 9), CAV_FR), p, CAV_FR * PX, CAV_ORG / CAV_FR, rw.y == 1, flat * m)
 	else:
 		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(posmod(fr, 8), rw.x), CAV_FR), p, CAV_FR * PX, CAV_ORG / CAV_FR, rw.y == 1, w._rimc(m))
+
+
+## 只露一截的骑兵：沿着冲的方向，从脚下往前 lo 到 hi 之间（px）。分几条画，边上参差
+func _cav_cut(w, p: Vector2, a: float, fr: int, lo: float, hi: float) -> void:
+	var rw: Vector2i = _cav_row(a)
+	var d := Vector2.from_angle(a)
+	var m: Color = w._rimc(Look.actor_mod(g, p) * Look.enemy_k())
+	var hz: bool = absf(d.x) >= 0.5   # 横着冲按列切，竖着冲按行切
+	var s: float = absf(d.x) if hz else d.y
+	p = _snap(p)
+	for b in 9 if hz else 8:
+		var o: float = CAV_ORG.x if hz else CAV_ORG.y
+		var n: float = CAV_FR.x if hz else CAV_FR.y
+		var u0: float = clampf(o + floorf((maxf(lo, -400.0) + CAV_JAG[b]) * s / PX), 0.0, n)
+		var u1: float = clampf(o + floorf((minf(hi, 400.0) + CAV_JAG[b]) * s / PX), 0.0, n)
+		if absf(u1 - u0) < 1.0:
+			continue
+		var r := Rect2(minf(u0, u1), 10.0 * float(b), absf(u1 - u0), 10.0) if hz else Rect2(14.0 * float(b), minf(u0, u1), 14.0, absf(u1 - u0))
+		FD.blit(g.wcv, cav_tx, Rect2(CAV_FR * Vector2(posmod(fr, 8), rw.x) + r.position, r.size), p, r.size * PX, (CAV_ORG - r.position) / r.size, rw.y == 1, m)
 
 
 ## 一绺沙尘：d = 顺着哪边拉长，age = 起了多久，h = 挑样子
@@ -4586,11 +4619,16 @@ func _cav_ground(w, cv, now: float) -> void:
 		if t > _cav_time(ln, v) + float(CAV_DUST[3]):
 			continue
 		keep.append(c)
-		if t < -CAV_WAIT:
+		if t < -CAV_WAIT - CAV_IN - CAV_SMOKE:
 			continue
 		var d := Vector2.from_angle(float(c[1]))
 		var p0: Vector2 = c[0]
 		var i: int = c[4]
+		if int(c[11]) == 0:
+			c[11] = 1
+			_cav_smoke(p0 - d * float(c[10]), d, i, 0.0, float(c[10]) < 100.0)
+		if t < -CAV_WAIT - CAV_IN:
+			continue
 		# 沙尘：按路程每 46 px 起一绺，留在原地慢慢往后飘；起步那一下往后炸开一蓬
 		if t > 0.0:
 			for n in range(ceili(_cav_run(t - float(CAV_DUST[3]), v) / 46.0), floori(minf(_cav_run(t, v), ln) / 46.0) + 1):
@@ -4606,35 +4644,61 @@ func _cav_ground(w, cv, now: float) -> void:
 				if ag >= 0.0 and ag < 0.13:
 					_cav_spr(w, p0 + d * 120.0 * float(n), c[1], 2 * n, CAV_GREY[0 if ag < 0.06 else 1])
 		var run: float = _cav_run(t, v)
-		if run >= ln:
+		if int(c[11]) == 1 and run > ln - v * 0.17:   # 前面先腾起烟，马再冲进去
+			c[11] = 2
+			_cav_smoke(p0 + d * (ln - 40.0), d, i + 2, 60.0)
+		if run >= ln + CAV_TAIL:
 			continue
+		var lo := -INF     # 从马脚下往前量，露出来的是哪一段（px）：出烟时后面那截还在烟里，到头时前面那截已经没进去
+		var hi: float = ln - run
 		var fr: int = int(run / CAV_STEP + 3.0 * float(i) * minf(run / 336.0, 1.0))   # 起步都是收拢的一帧，跑开以后相邻的步子错开 3 帧
-		var flat := Color.TRANSPARENT
 		if t < 0.0:
 			var k: float = 1.0 + t / CAV_WAIT
-			flat = CAV_GREY[0] if k < 0.18 else (CAV_DARK if k < 0.4 else flat)
-			run = -14.0 * smoothstep(0.3, 1.0, k) + (2.0 if k > 0.6 and int(now * 30.0) % 2 == 0 else 0.0)   # 往后收着劲，微微发颤
-		elif ln - run < 130.0:
-			flat = CAV_GREY[0] if ln - run < 60.0 else CAV_DARK
+			if k < 0.0:   # 从烟里跑到起跑线，越跑越慢
+				var u: float = 1.0 + (t + CAV_WAIT) / CAV_IN
+				run = -(float(c[10]) + CAV_NOSE) * pow(1.0 - u, 1.6)
+				fr = int((float(c[10]) + CAV_NOSE + run) / CAV_STEP) + 2 + i
+				lo = -float(c[10]) - run
+			else:
+				run = -14.0 * smoothstep(0.0, 0.9, k) + (2.0 if k > 0.45 and int(now * 30.0) % 2 == 0 else 0.0)   # 往后收着劲，微微发颤
 		var q: Vector2 = p0 + d * run
 		var wf := -1
 		if t > CAV_UP * 0.6 and ln - run >= 130.0:
 			wf = 0 if t < CAV_UP * 0.6 + 0.035 else 1 + posmod(int(now * 24.0) + i, 3)
-		var it: Array = [q, c[1], fr, flat, wf]
+		var it: Array = [q, c[1], fr, wf, lo, hi]
 		if _cav_hidden(q):
 			under.append(it)
 		else:
 			cav_top.append(it)
-		var tx: Texture2D = _cav_shadow(c[1])
-		cv.draw_texture_rect(tx, Rect2(_snap(q) - tx.get_size() * PX * 0.5, tx.get_size() * PX), false)
+		if lo < 20.0 and hi > -20.0:
+			var tx: Texture2D = _cav_shadow(c[1])
+			cv.draw_texture_rect(tx, Rect2(_snap(q) - tx.get_size() * PX * 0.5, tx.get_size() * PX), false)
 	cavs = keep
 	_cav_list(w, under)
+
+
+## 骑兵出来、没进去的那团烟：一团垫在身后，几团盖在身前，往 d 那边滚 v 这么远。few = 天途：四骑挤在可汗身边，各只盖一团，别把他埋了
+func _cav_smoke(p: Vector2, d: Vector2, i: int, v: float, few := false) -> void:
+	if canon.on():
+		var o: Vector2 = d.orthogonal() * (7.0 if i % 2 == 0 else -7.0)
+		canon.roll("smoke", p - d * 20.0 + o + Vector2(0, -6), d * (v - 14.0))
+		if _cav_hidden(p):   # 在他们身后：烟也在身后，举刀那一下不能糊掉
+			canon.roll("smoke", p - o + Vector2(0, 8), d * (v + 6.0) - o, 0.02)
+			return
+		canon.veil("smoke", p + d * (0.0 if few else 6.0) - o + Vector2(0, 8), d * (v + (6.0 if few else 22.0)) - o, 0.01 * float(i % 3))
+		if few:
+			return
+		canon.veil("smoke", p - d * 34.0 + o + Vector2(0, 12), d * (v - 26.0) + o, 0.03 + 0.01 * float(i % 2))
+		canon.veil("smoke", p - d * 8.0 + Vector2(0, -42), d * (v + 6.0) + Vector2(0, -8), 0.02)   # 骑手那么高
 
 
 func _cav_list(w, a: Array) -> void:
 	a.sort_custom(func(x, y): return x[0].y < y[0].y)
 	for it in a:
-		_cav_spr(w, it[0], it[1], it[2], it[3], it[4])
+		if float(it[4]) > -CAV_TAIL or float(it[5]) < 132.0:
+			_cav_cut(w, it[0], it[1], it[2], it[4], it[5])
+		else:
+			_cav_spr(w, it[0], it[1], it[2], Color.TRANSPARENT, it[3])
 
 
 func _cav_front(w) -> void:
@@ -5101,6 +5165,8 @@ func _twin_canon(w, now: float, top: bool) -> void:
 			else:
 				canon.seen(c, now)
 				canon.ground(self, w, c, now)
+				if twarn.todo > 0:
+					twarn.prep(self)   # 开打头一秒把各种预警的形状先算好
 		return
 	if canon.lingers(now) and canon.on():   # 两位都倒下了：营旗、插地的兵器、跑开的坐骑和没散完的烟照画完
 		if top:
@@ -5109,15 +5175,16 @@ func _twin_canon(w, now: float, top: bool) -> void:
 			canon.ground(self, w, canon.last_center(), now)
 
 
-## 顶层：物件 / 前沿 / 骑影 / 爆点
-func _fin_front(w, cv, now: float) -> void:
-	var gy: float = g.combat.GROUND_Y
-	# 预警结算爆点（ice_lance 冰凌另有坠冰；不伤人的出口 / 标记线不爆）
+## 预警结算爆点（ice_lance 冰凌另有坠冰；不伤人的出口 / 标记线不爆）。twin = 只放双王的：照原作那版在地面那一遍就放，
+## 光柱、雷在 draw_air 里画，排在 _fin_front 前面，等到这里再放就晚一帧
+func _land_bursts(twin := false) -> void:
 	for t in g.warns:
 		if not t.done or t.get("fx_burst", false) or str(t.get("skin", "")) != "sami_blade":
 			continue
-		t["fx_burst"] = true
 		var ow = t.get("owner")
+		if twin and not (ow is Dictionary and str(ow.get("type", "")) in ["khan", "lion"]):
+			continue
+		t["fx_burst"] = true
 		if not (ow is Dictionary):
 			continue
 		var ot: String = str(ow.get("type", ""))
@@ -5125,6 +5192,12 @@ func _fin_front(w, cv, now: float) -> void:
 		if not PAL.has(ot) or str(t.get("skin0", "")) in ["ice_lance", "will_pillar"] or float(t.get("dmg", 0.0)) <= 0.0:
 			continue
 		_warn_burst(t, ot)
+
+
+## 顶层：物件 / 前沿 / 骑影 / 爆点
+func _fin_front(w, cv, now: float) -> void:
+	var gy: float = g.combat.GROUND_Y
+	_land_bursts()
 	for id in fin_list.keys():
 		var it: Array = fin_list[id]
 		var e: Dictionary = it[0]
@@ -5194,6 +5267,7 @@ func _fin_front(w, cv, now: float) -> void:
 	if not cav_top.is_empty():
 		_cav_front(w)
 	leo.front(w)
+	canon.veils_draw(w, now)
 	_draw_spikes(w, now)
 	_cimp_front(w, now)
 	_vroots_draw(w, now)
@@ -7221,7 +7295,7 @@ func _hourglass(w, hg: Dictionary, now: float) -> void:
 		var k: float = clampf(1.0 - (float(hg.t[i]) - now) / (1.2 if i == 0 else 2.2), 0.0, 1.0)
 		if canon.on():
 			var rem: float = float(hg.t[i]) - now
-			canon.glass(self, w, tri, i, minf(rem, -0.001) if hg.get("fx%d" % i, false) else rem)   # 星一亮，沙同一帧落
+			canon.glass(self, w, hg, i, minf(rem, -0.001) if hg.get("fx%d" % i, false) else rem)   # 星一亮，沙同一帧落
 			continue
 		for e2 in 3:
 			var a: Vector2 = tri[e2]

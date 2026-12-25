@@ -1,5 +1,5 @@
 extends RefCounted
-## 王令：王者友伴从影子里冒出来，伏低蓄一下，蹬地扑到队长跟前，按住咬一口，再散回影子里
+## 王令：王者友伴从沙里拱出来，伏低蓄一下，蹬地扑到队长跟前，按住咬一口，再沉回沙里
 ## （用户 12-25「狮子召唤出来现在没有前扑之类的动作」；旋钮跟 boss/canon_runners，缺省 0 = 结算以后一道影子平着滑过去）。
 ## 帧条 fx/twin/pounce.png（tools/sami_pounce_gen.py 用原作骨骼摆姿势烘的，和杂兵王者友伴同一只、同一个大小）：上一行 13 帧，下一行同样姿势的平涂剪影；朝右，往左扑就镜像。
 ## 只画：跟着预警走，结算那一刻前爪正好落地。判定、时长、伤害不动，也不抽随机数。mech_fx 每次当参数传进来，不存（两边互相存着会成环）。
@@ -21,8 +21,9 @@ const SLIDE := 34.0              # 落地以后带着劲往前滑多远
 const ASIDE := 46.0              # 蹲的地方比预警起点再离路加远这么多：起点离他只有 60，狮子身长 110，会缩在他身后
 const AIR := [0.2, 0.44, 0.7, 0.88]     # 腾空五帧（4–8）各到哪一段：伸展 → 低头亮爪
 const LAND := [[0.05, 9], [0.12, 10], [0.2, 11], [0.27, 10], [0.34, 12]]   # 落地以后各帧到几秒：按下 → 咬 → 甩头 → 收
-const GONE := [0.4, 0.46]        # 散回影子里：深影、浅影各到几秒
-const DARK := Color(0.09, 0.08, 0.1)
+const RISE := 0.2                # 从沙里拱出来多久
+const GONE := [0.3, 0.48]        # 沉回沙里：从几秒到几秒
+const OFF := 0.16                # 预警被撤掉：就地沉下去多久
 const GREY := [Color(0.34, 0.33, 0.36), Color(0.48, 0.48, 0.51)]
 const CLAW := [Color(0.24, 0.16, 0.08), Color(0.45, 0.33, 0.2), Color(0.86, 0.75, 0.57)]   # 爪子犁开的沙：沟底、沟边、翻出来的
 
@@ -59,10 +60,27 @@ static func snap(p: Vector2) -> Vector2:
 	return (p / PX).round() * PX
 
 
-func _spr(w, p: Vector2, fr: int, left: bool, flat := Color.TRANSPARENT) -> void:
+## up < 1 = 只露出地面以上的几成
+func _spr(w, p: Vector2, fr: int, left: bool, flat := Color.TRANSPARENT, up := 1.0) -> void:
 	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 	var solid: bool = flat.a > 0.0
-	FD.blit(g.wcv, tx, Rect2(FR * Vector2(fr, 1 if solid else 0), FR), snap(p), FR * PX, ORG / FR, left, flat * m if solid else w._rimc(m))
+	var sz := FR
+	var an: Vector2 = ORG
+	if up < 1.0:
+		sz.y = floorf((ORG.y + 3.0) * maxf(up, 0.0))
+		an.y = sz.y - 3.0
+		if sz.y < 2.0:
+			return
+	FD.blit(g.wcv, tx, Rect2(FR * Vector2(fr, 1 if solid else 0), sz), snap(p), sz * PX, an / sz, left, flat * m if solid else w._rimc(m))
+
+
+## 拱出来 / 沉下去那一下翻起来的沙：一团垫在身后，两团盖在脚前
+func _churn(fx, p: Vector2, left: bool) -> void:
+	if fx.canon.on():
+		var s: float = -1.0 if left else 1.0
+		fx.canon.roll("sand", p + Vector2(-6.0 * s, -6), Vector2(-20.0 * s, -4))
+		fx.canon.veil("sand", p + Vector2(22.0 * s, 7), Vector2(30.0 * s, 3))
+		fx.canon.veil("sand", p + Vector2(-20.0 * s, 9), Vector2(-28.0 * s, 4), 0.03)
 
 
 func _shadow(cv, p: Vector2, h: float) -> void:
@@ -96,17 +114,17 @@ func ground(fx, w, cv, now: float) -> void:
 				q.at = now
 				if q.d < 0.0:
 					q.a = float(wr.ang)
-			elif now - float(q.at) > 0.1:   # 预警被撤掉：就地散回影子里
+			elif now - float(q.at) > 0.1:   # 预警被撤掉：就地沉回沙里
 				q.off = now
 		var r: float = now - float(q.hit) if q.hit != INF else float(q.k) - float(wr.dur)
-		if r >= float(GONE[1]) or (q.off != INF and now - float(q.off) > 0.1):
+		if r >= float(GONE[1]) or (q.off != INF and now - float(q.off) > OFF):
 			continue
 		keep.append(q)
 		_one(fx, w, cv, q, r, now, under)
 	leos = keep
 	under.sort_custom(func(x, y): return x[0].y < y[0].y)
 	for it in under:
-		_spr(w, it[0], it[1], it[2], it[3])
+		_spr(w, it[0], it[1], it[2], Color.TRANSPARENT, it[3])
 
 
 ## 一只：r = 离结算多久（负 = 还没到）
@@ -119,11 +137,14 @@ func _one(fx, w, cv, q: Dictionary, r: float, now: float, under: Array) -> void:
 	var gp := s0      # 这一刻脚下在哪
 	var h := 0.0      # 离地多高
 	var fr := 0
-	var flat := Color.TRANSPARENT
+	var up := 1.0     # 露出沙面几成
 	if r < -LEAP:
 		var c: float = float(q.k)
-		flat = GREY[0] if c < 0.05 else (DARK if c < 0.12 else flat)
-		fr = 0 if c < 0.2 else (1 if c < 0.32 else 2)
+		if not q.has("in"):
+			q["in"] = true
+			_churn(fx, s0, left)
+		up = 1.0 - pow(1.0 - clampf((c - 0.05) / RISE, 0.0, 1.0), 2.0)   # 沙先翻起来，身子再拱出来
+		fr = 0 if c < 0.24 else (1 if c < 0.34 else 2)
 		gp = s0 - dv * BACK * smoothstep(0.14, 0.42, c)
 		if r > -LEAP - 0.12 and int(now * 30.0) % 2 == 0:   # 收足了劲，微微发颤
 			gp.x += 2.0
@@ -166,12 +187,17 @@ func _one(fx, w, cv, q: Dictionary, r: float, now: float, under: Array) -> void:
 					fx.canon.mark("lion", paw, 64.0, 12, d)
 					for i in 2:
 						fx.canon.roll("sand", paw + d.orthogonal() * (16.0 if i == 0 else -16.0), d.rotated(0.9 if i == 0 else -0.9) * 46.0, 0.02 * float(i))
-			if r >= float(LAND[4][0]):
-				flat = DARK if r < float(GONE[0]) else GREY[1]
+			if r >= float(GONE[0]) - 0.04 and not q.has("out"):
+				q["out"] = true
+				_churn(fx, gp, left)
+			up = 1.0 - pow(clampf((r - float(GONE[0])) / (float(GONE[1]) - float(GONE[0])), 0.0, 1.0), 1.5)
 	if q.off != INF:
-		flat = DARK if now - float(q.off) < 0.05 else GREY[1]
-	_shadow(cv, gp, h)
-	var it: Array = [gp - Vector2(0, h), fr, left, flat]
+		if not q.has("out"):
+			q["out"] = true
+			_churn(fx, gp, left)
+		up = minf(up, 1.0 - (now - float(q.off)) / OFF)
+	_shadow(cv, gp, maxf(h, 40.0 * (1.0 - up)))
+	var it: Array = [gp - Vector2(0, h), fr, left, up]
 	if h < 8.0 and fx._cav_hidden(gp):
 		under.append(it)
 	else:
@@ -184,7 +210,7 @@ func front(w) -> void:
 	w.tb_flush()
 	top.sort_custom(func(x, y): return x[0].y < y[0].y)
 	for it in top:
-		_spr(w, it[0], it[1], it[2], it[3])
+		_spr(w, it[0], it[1], it[2], Color.TRANSPARENT, it[3])
 	top.clear()
 
 
