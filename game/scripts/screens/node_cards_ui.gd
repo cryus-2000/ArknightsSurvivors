@@ -330,6 +330,9 @@ static func _cost_tag(ci: CanvasItem, r: Rect2, font: Font, a: float) -> void:
 	while k < w:
 		ci.draw_rect(Rect2(tr.x - w + k, tr.y + k, w - k, P), red)
 		k += P
+	if UI.Loc.on():   # 外文：整块放进红三角（下面中文那句的基线在卡顶边，字有半截在卡外）
+		UI.text_w(ci, font, Vector2(tr.x - 19.0, tr.y + 14.0), "代价", 12, Color(0.05, 0.06, 0.08, a), 33.0)
+		return
 	UI.ctext(ci, font, Vector2(tr.x - 34.0, tr.y + 4.0), "代价", 12, Color(0.05, 0.06, 0.08, a), HORIZONTAL_ALIGNMENT_CENTER, 32.0)
 
 
@@ -393,6 +396,22 @@ static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: floa
 		ci.draw_string(font, Vector2(cr.get_center().x - 170.0, y + lh * (q + 1) - 6.0), UI.Loc.s(route_name(e)), HORIZONTAL_ALIGNMENT_CENTER, 340.0, fs, Color(0.80, 0.86, 0.90, alpha))
 
 
+## 正面的字，外文走这里（docs/276 §16.7）：标题、结局名放不下折两行，下面的跟着往下让；说明缩到写得全，不压底部的进度条
+static func _face_loc(ci: CanvasItem, r: Rect2, st: Dictionary, font: Font, serif: Font, sub: String, tag: String, col: Color, tc: Color) -> void:
+	var ph: bool = Cfg.phone_ui()
+	UI.text_w(ci, font, Vector2(r.get_center().x, r.position.y + 78.0), sub, 16 if ph else 13, col, r.size.x - 16.0)
+	var tf: Dictionary = UI.rows_any(serif, str(st.get("face_title", "")), 28, r.size.x - 20.0, 2, 20)
+	UI.draw_rows(ci, tf.font, Vector2(r.position.x, r.position.y + 136.0), tf, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var y: float = r.position.y + 162.0 + (tf.lines.size() - 1) * float(tf.lh)
+	if tag != "":
+		var gf: Dictionary = UI.fit_rows(font, tag, 15 if ph else 12, r.size.x - 20.0, 2)
+		UI.draw_rows(ci, font, Vector2(r.position.x, y), gf, tc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		y += (gf.lines.size() - 1) * float(gf.lh)
+	var bw: float = r.size.x - (32.0 if ph else 48.0)
+	var bf: Dictionary = UI.fit_any(font, str(st.get("face_body", "")), bw, r.end.y - 28.0 - (y + 18.0), [14, 13, 12, 11] if ph else [14, 13, 12])
+	UI.draw_fit(ci, bf.font, Vector2(r.position.x + (r.size.x - bw) / 2.0, y + 18.0), bf, Color(0.81, 0.79, 0.76), HORIZONTAL_ALIGNMENT_CENTER, bw)
+
+
 ## 正面：顶部类型色带（图标 + 节点名）、标题（衬线）、说明；正文自上而下显出，开头迸一圈像素颗粒
 static func _face(ci: CanvasItem, r: Rect2, c: Dictionary, st: Dictionary, font: Font, serif: Font, col: Color, reveal: float, age: float) -> void:
 	var poly := step_poly(r)
@@ -405,14 +424,17 @@ static func _face(ci: CanvasItem, r: Rect2, c: Dictionary, st: Dictionary, font:
 	NodeIcons.draw(ci, str(c.get("type", "")), Vector2(r.get_center().x, r.position.y + 38.0), 3.0, col)
 	var sub: String = ("迷雾散去 · " if c.get("fog", false) else "") + str(NodeIcons.NAMES.get(str(c.get("type", "")), ""))
 	var ph: bool = Cfg.phone_ui()   # 手机：小标 16、说明 18（整排缩 0.9，10-26 iPhone 实机可读下限，docs/37）
-	UI.text(ci, font, Vector2(r.position.x, r.position.y + 78.0), sub, 16 if ph else 13, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	ci.draw_string(serif, Vector2(r.position.x, r.position.y + 136.0), UI.Loc.s(str(st.get("face_title", ""))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, Color.WHITE)
 	var tag: String = str(st.get("face_tag", ""))
-	if tag != "":
-		var ecs: Array = st.get("ends_cols", [])
-		var tc: Color = ecs[0] if not ecs.is_empty() else UI.CYAN
-		UI.text(ci, font, Vector2(r.position.x, r.position.y + 162.0), tag, 15 if ph else 12, tc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	ci.draw_multiline_string(font, Vector2(r.position.x + (16.0 if ph else 24.0), r.position.y + 196.0), UI.soft(UI.Loc.s(str(st.get("face_body", "")))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - (32.0 if ph else 48.0), 18 if ph else 14, 6, Color(0.81, 0.79, 0.76), UI.BRK)
+	var ecs: Array = st.get("ends_cols", [])
+	var tc: Color = ecs[0] if not ecs.is_empty() else UI.CYAN
+	if UI.Loc.on():
+		_face_loc(ci, r, st, font, serif, sub, tag, col, tc)
+	else:
+		UI.text(ci, font, Vector2(r.position.x, r.position.y + 78.0), sub, 16 if ph else 13, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		ci.draw_string(serif, Vector2(r.position.x, r.position.y + 136.0), UI.Loc.s(str(st.get("face_title", ""))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, Color.WHITE)
+		if tag != "":
+			UI.text(ci, font, Vector2(r.position.x, r.position.y + 162.0), tag, 15 if ph else 12, tc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		ci.draw_multiline_string(font, Vector2(r.position.x + (16.0 if ph else 24.0), r.position.y + 196.0), UI.soft(UI.Loc.s(str(st.get("face_body", "")))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - (32.0 if ph else 48.0), 18 if ph else 14, 6, Color(0.81, 0.79, 0.76), UI.BRK)
 	# 揭示遮罩：还没显出的部分盖回卡底色（按像素行）
 	if reveal < 1.0:
 		var y0 := r.position.y + 96.0 + (r.size.y - 110.0) * UM.out_cubic(reveal)

@@ -294,13 +294,30 @@ func button(text: String, r: Rect2, cb: Callable, enabled: bool, icon := "", not
 		if icon != "":
 			UI.icon(b, icon, Vector2(x + 9, b.size.y / 2.0), 18.0, fg)
 			x += 26.0
-		UI.text(b, g.font, Vector2(x, b.size.y / 2.0 + 5), text, 14, fg)
-		x += g.font.get_string_size(UI.Loc.s(text), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 10.0   # 按译文量宽（11-17 体检：英文「Refresh Stock」压在价格图标上）
+		var two := false   # 外文：备注另起一行，第一行跟着往上让
+		if note != "" and Loc.on():
+			var x1: float = x + UI.tw(g.font, text, 14) + 10.0 + (22.0 + UI.cwidth(g.font, str(price), 18) + 8.0 if price >= 0 else 0.0)
+			two = x1 + UI.tw(g.font, note, 11) > br.end.x - 6.0
+		if two:
+			b.draw_set_transform(Vector2(0, -7.0))
+		if Loc.on():   # 外文：字和价格一起收进键里（docs/276 §16.7）
+			var xr: float = b.size.x - UI.cwidth(g.font, key, 11) - 36.0 if key != "" and not Pad.touch_ui() else br.end.x - 8.0
+			x += UI.text_w(b, g.font, Vector2(x, b.size.y / 2.0 + 5), text, 14, fg, xr - x - (32.0 + UI.cwidth(g.font, str(price), 18) if price >= 0 else 0.0), HORIZONTAL_ALIGNMENT_LEFT) + 10.0
+		else:
+			UI.text(b, g.font, Vector2(x, b.size.y / 2.0 + 5), text, 14, fg)
+			x += g.font.get_string_size(UI.Loc.s(text), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 10.0   # 按译文量宽（11-17 体检：英文「Refresh Stock」压在价格图标上）
 		if price >= 0:
 			b.draw_texture_rect(g.tex.ingot, Rect2(Vector2(x, b.size.y / 2.0 - 7), Vector2(18, 14)), false, Color(1, 1, 1, 1.0 if enabled else 0.5))
 			UI.ctext(b, g.font, Vector2(x + 22, b.size.y / 2.0 + 7), str(price), 18, fg)
 			x += 22.0 + UI.cwidth(g.font, str(price), 18) + 8.0
-		if note != "" and br.end.x - x > 24.0:
+		if two:
+			b.draw_set_transform(Vector2.ZERO)
+		if note != "" and Loc.on():   # 外文：右边放不下就写在下面一行（docs/276 §16.7）
+			if not two:
+				UI.text(b, g.font, Vector2(x, b.size.y / 2.0 + 5), note, 11, UI.SUB)
+			else:
+				UI.text_w(b, g.font, Vector2(pad.x + 16.0 + (26.0 if icon != "" else 0.0), b.size.y / 2.0 + 15.0), note, 11, UI.SUB, br.end.x - pad.x - (48.0 if icon != "" else 22.0), HORIZONTAL_ALIGNMENT_LEFT)
+		elif note != "" and br.end.x - x > 24.0:
 			UI.text(b, g.font, Vector2(x, b.size.y / 2.0 + 5), note, 11, UI.SUB, HORIZONTAL_ALIGNMENT_LEFT, br.end.x - x - 6.0)
 		if key != "" and not Pad.touch_ui():
 			UI.keycap(b, g.font, Vector2(b.size.x - UI.cwidth(g.font, key, 11) - 28, b.size.y / 2.0 - 9), key, fg, 11))
@@ -559,10 +576,18 @@ func draw_bg() -> void:
 ## 面板标题（原作「选择支援」）：英文小标签 + 大标题（两侧渐隐细线 + 靠近文字的短粗线）+ 一行说明
 func header(vs: Vector2, micro: String, title: String, sub: String, y0 := 104.0) -> void:
 	var c := vs.x / 2.0
+	var sf := {}
+	if sub != "" and Loc.on():   # 外文长：让开两边的顶栏读数，折两行；末行留在原来的位置，上面的小签和标题跟着往上让（docs/276 §16.7）
+		sf = UI.fit_rows(g.font, sub, 13, vs.x - 2.0 * (190.0 if lay().touch else 180.0), 2)
+		if sf.lines.size() > 1:
+			sf = UI.rows_px(g.font, sub, mini(int(sf.size), 14), vs.x - 2.0 * (190.0 if lay().touch else 180.0), 2, 14, true)
+			y0 -= (sf.lines.size() - 1) * float(sf.lh)
 	var mw := UI.en_width(g.font, micro, 12, 4.0)
 	UI.en(g.panel_fg, g.font, Vector2(c - mw / 2.0, y0 + 12), micro, 12, UI.SUB, 4.0)
 	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + 36), title, 30, UI.TEXT, 290.0)
-	if sub != "":
+	if not sf.is_empty():
+		UI.draw_rows(g.panel_fg, g.font, Vector2(0, y0 + 70.0), sf, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+	elif sub != "":
 		UI.text(g.panel_fg, g.font, Vector2(0, y0 + 70), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 
 
@@ -711,9 +736,16 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 			o2.append(em + q)
 		emb.append(o2)
 	UI.curly_emblem(g.panel_fg, emb, em, 24.0, Color(0.18, 0.72, 1.0))
-	g.panel_fg.draw_string(serif, p0 + Vector2(92, 408 + dy), UI.Loc.s(g.panel_title_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
+	if Loc.on():   # 外文长：不出插画框（docs/276 §16.7）
+		UI.at_w(g.panel_fg, serif, p0 + Vector2(92, 408 + dy - serif.get_ascent(28)), g.panel_title_text, 28, Color.WHITE, 450.0, "la", UI.fs(10))
+	else:
+		g.panel_fg.draw_string(serif, p0 + Vector2(92, 408 + dy), UI.Loc.s(g.panel_title_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
 	if panel_sub_text != "":
-		if touch:
+		if Loc.on():   # 外文长：从事件名下排到插画底边，放不下多缩几档，不截断
+			var top: float = 424.0 + (dy if touch else 2.0)
+			var fl := UI.fit(g.font, panel_sub_text, 446.0, 492.0 - top, EV_SUB_TOUCH + [14, 13, 12, 11] if touch else [13, 12, 11, 10])
+			UI.draw_fit(g.panel_fg, g.font, p0 + Vector2(92, top), fl, Color(0.81, 0.79, 0.76))
+		elif touch:
 			# 触屏：剧情从事件名下到插画底边（约 4 行 13 号的高度），字号取放得下的最大一档
 			var fs := UI.fit(g.font, UI.soft(UI.Loc.s(panel_sub_text)), 440.0, 492.0 - (424.0 + dy), EV_SUB_TOUCH)
 			UI.draw_fit(g.panel_fg, g.font, p0 + Vector2(92, 424 + dy), fs, Color(0.81, 0.79, 0.76))
@@ -729,6 +761,11 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 	if confirm_on():   # 选中再确定（choose）
 		hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击选项选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
 	var hy: float = col_top + minf(ev_bars_h, g.panel_scroll.size.y) + (20.0 if touch else 6.0)   # 触屏：基线落在选项列下方，不压最后一条
+	if Loc.on() and not touch:   # 外文提示长，放选项列下面会压到底栏的指挥读数：写在「选择一项」右边（docs/276 §16.7）
+		var hx: float = cx + 20.0 + serif.get_string_size(Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
+		var hf := UI.fit_rows(g.font, hint, int(L.ev_hint_fs), cx + 608.0 - hx, 2)
+		UI.draw_rows(g.panel_fg, g.font, Vector2(hx, col_top - 18.0 + tt - (hf.lines.size() - 1) * float(hf.lh)), hf, Color(0.55, 0.54, 0.52), HORIZONTAL_ALIGNMENT_RIGHT, cx + 608.0 - hx)
+		return
 	UI.text(g.panel_fg, g.font, Vector2(cx + 20, hy), hint, int(L.ev_hint_fs), Color(0.55, 0.54, 0.52))
 
 
@@ -819,6 +856,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 	layout(kind)
 	motion.start(kind, opts)
 	var ev := kind == "event"
+	var ev_cards: Array = []
 	ev_bars_h = 0.0
 	# 事件选项条：桌面与触屏同一版式（596×100 起、说明两行起，多一行加高一行；放不下整列可滚动）。说明字号桌面 13 → 12、触屏 15 → 13
 	var ev_sizes: Array = EV_DESC_TOUCH if L.touch else [13, 12]
@@ -843,8 +881,29 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 			# 一句话（手机全部卡；电脑 / 平板只有干员卡，10-26 用户「干员相关卡别再细说技能」）。完整说明：手机 / 平板点「详情」，电脑悬停
 			var hl := headline(o)
 			var bf := hl if hl != "" else (str(o.brief) if str(o.get("brief", "")) != "" else brief(display_desc))   # 11-01 docs/211 D5：数据里手写的 brief 优先
+			if Loc.on() and hl == "":   # 外文：按卡面真放得下多少取第一句，不按字数（docs/276 §16.7）
+				var box_h: float = row_h - DESC_PAD_PHONE if row_h > 0.0 else DESC_H_DESK_C
+				var box_w: float = card_w - 2.0 * (PAD_X_PHONE if row_h > 0.0 else 20.0)
+				var szs: Array = BRIEF_SIZES_PHONE if briefs else DESC_SIZES_DESK
+				var part := ""
+				if o.get("branch", false) and str(o.get("brief", "")).contains("\n"):   # 二选一预告卡：先按两条路线名排版，效果写不写得下最后再看（_thin_loc）
+					var routes: Array = Array(display_desc.split("\n").slice(0, str(o.brief).split("\n").size())).map(func(t): return Loc.s(str(t)).strip_edges())
+					card.set_meta("routes", routes)
+					part = "\n".join(routes.map(route_name))
+				else:
+					var src: String = str(o.brief) if str(o.get("brief", "")) != "" else display_desc
+					var fits := func(t): return UI.fit(g.font, t, box_w, box_h, szs).fit
+					part = UI.face_text(src, fits, briefs)
+					if not UI.face_whole(src, part):   # 只写得到逗号：收窄的字体（_thin_loc）写得全第一句就用它；两种都写不下一段完整的，用译表里的短句
+						var thin := UI.face_text(src, func(t): return UI.fit(UI.slim(g.font, UI.fs(int(szs[-1]))), t, box_w, box_h, [szs[-1]]).fit, briefs)
+						if UI.face_whole(src, thin):
+							part = thin
+						elif part == "" and thin == "":
+							part = short_text(display_desc, fits, briefs)
+				if part != "":
+					bf = part
 			card.set_meta("brief", bf)
-			card.set_meta("more", bf != display_desc.strip_edges() or card.has_meta("squad_cut"))
+			card.set_meta("more", Loc.s(bf) != Loc.s(display_desc).strip_edges() or card.has_meta("squad_cut"))
 			display_desc = bf
 			if hl.begins_with("解锁") and hl.contains(" · "):
 				display_desc = hl.replace(" · ", "\n")   # 精英化卡：技能名单独一行，不在名字中间折行（11-01 巡检：手机「囚 / 徒困境」「扫 / 射模式」）
@@ -875,14 +934,21 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 		# 图标缩小、名字上移，把位置让给说明；事件选项条则按行数加高
 		if ev:
 			var fe := UI.fit(g.font, display_desc, ev_dw, 4.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), ev_sizes)
+			if Loc.on() and not fe.fit:   # 外文四行还放不下：多给几行写全，条跟着加高（docs/276 §16.7）
+				fe = UI.fit(g.font, display_desc, ev_dw, 8.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), [ev_sizes[-1]])
 			card.set_meta("fit", fe)
 			card.custom_minimum_size.y = ev_h0 + maxf(0.0, fe.lines.size() - ev_base_lines) * float(fe.lh)
+			if Loc.on():
+				var evl := _ev_lay(o, ev_w)
+				card.set_meta("evl", evl)
+				card.custom_minimum_size.y = maxf(card.custom_minimum_size.y + evl.extra, float(evl.dy) + float(fe.h) + 6.0)   # 触屏字大：两行说明的末行也要在条里
 			ev_bars_h += card.custom_minimum_size.y + (10.0 if ph else 14.0)
+			ev_cards.append(card)
 		else:
 			# 触屏说明字先试大 2 号，放不下再退回原字号（紧凑布局同理）
 			var f0 := UI.fit(g.font, display_desc, card_w - 40.0, 60.0 if Pad.touch_ui() else DESC_H_DESK, [15, 14, 13, 12] if Pad.touch_ui() else DESC_SIZES_DESK)
 			# 非紧凑布局的说明区实际只容两行（第三行会压到下面的流派 / 影响标签行；中文不会排到三行所以没暴露）：英文超过两行就切紧凑布局
-			var compact: bool = not f0.fit or (Loc.on() and f0.lines.size() > 2)   # 日文也比中文长：同英文
+			var compact: bool = not f0.fit or (Loc.on() and (f0.lines.size() > 2 or card.has_meta("routes")))   # 日文也比中文长：同英文；路线预告卡要写两条，一律紧凑
 			if L.touch:
 				# 手机：说明字比图标要紧——一律紧凑布局（图标 64 在 84、名字 160、说明 176 起到标签行上方），字 20 起、最小 15
 				compact = true
@@ -926,6 +992,10 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 			card.set_meta("affects", chips)
 			card.set_meta("chips_cut", not UI.chip_fits(g.font, chips, card_w - (2.0 * PAD_X_PHONE if row_h > 0.0 else 32.0)))
 		(g.panel_col if ev else g.panel_box).add_child(card)
+	if Loc.on() and not ev:
+		_whole_loc()
+	elif Loc.on() and not L.touch:
+		_ev_squeeze(ev_cards)
 	# 同一组卡统一版式（10-23 用户：三张招募卡并排时小人同高）：有一张要紧凑，全组都用紧凑，图标 / 脚底在同一高度
 	if not ev and not L.touch:
 		var cards: Array = g.panel_box.get_children().filter(func(c): return c is Button and c.has_meta("compact"))
@@ -939,8 +1009,157 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 	if not ev and L.touch:
 		_even_recruit_phone()
 		_even_brief_phone()
+	if Loc.on() and not ev:
+		_thin_loc()
 	g.panel.visible = true
 	g.panel_fg.queue_redraw()
+
+
+## 外文：说明缩到最小一档仍放不下的卡，卡面只写放得下的整句（全文悬停 / 点「详情」看），不在句子中间写「…」（docs/276 §16.7）
+func _whole_loc() -> void:
+	for c in g.panel_box.get_children():
+		if not (c is Button) or c.is_queued_for_deletion() or c.has_meta("routes") or c.get_meta("fit", {}).get("fit", true):
+			continue
+		var bx: Array
+		if c.has_meta("intro_box"):
+			bx = c.get_meta("intro_box") + [RECRUIT_SIZES_PHONE]
+		elif c.has_meta("brief_box"):
+			bx = c.get_meta("brief_box")
+		elif c.has_meta("desc_text"):
+			bx = [c.get_meta("desc_text"), card_w - 40.0, 108.0 if Pad.touch_ui() else DESC_H_DESK_C, [15, 14, 13, 12, 11] if Pad.touch_ui() else DESC_SIZES_DESK]
+		else:
+			continue
+		var t := UI.face_text(str(bx[0]), func(x): return UI.fit(g.font, x, bx[1], bx[2], bx[3]).fit)
+		if t == "":
+			continue
+		if not UI.face_whole(str(bx[0]), t):   # 只写得到逗号，收窄的字体写得全第一句：留给 _thin_loc
+			var tf := UI.slim(g.font, UI.fs(int(bx[3][-1])))
+			if UI.face_whole(str(bx[0]), UI.face_text(str(bx[0]), func(x): return UI.fit(tf, x, bx[1], bx[2], [bx[3][-1]]).fit)):
+				continue
+		if str(c.get_meta("full_desc", "")) == "":
+			c.set_meta("full_desc", str(bx[0]))
+		c.set_meta("squad_cut", true)   # 电脑：悬停给完整说明
+		c.set_meta("desc_text", t)
+		for k in ["intro_box", "brief_box"]:
+			if c.has_meta(k):
+				var b2: Array = c.get_meta(k).duplicate()
+				b2[0] = t
+				c.set_meta(k, b2)
+				c.set_meta("more", true)
+		c.set_meta("fit", UI.fit(g.font, t, bx[1], bx[2], bx[3]))
+
+
+## 外文：最小一档还写不下一整句的卡，说明换收窄的字体再排一遍，能多写一两成（docs/276 §16.7）
+func _thin_loc() -> void:
+	for c in g.panel_box.get_children():
+		if not (c is Button) or c.is_queued_for_deletion():
+			continue
+		if c.has_meta("routes"):
+			var phone: bool = c.has_meta("brief_box")
+			c.set_meta("fit", _routes_fit(c.get_meta("routes"), card_w - 2.0 * (PAD_X_PHONE if phone else 20.0), row_h - DESC_PAD_PHONE if phone else (DESC_H_DESK_C if c.get_meta("compact") else DESC_H_DESK), BRIEF_SIZES_PHONE if phone else DESC_SIZES_DESK))
+			c.set_meta("more", true)
+			continue
+		if c.get_meta("fit", {}).get("fit", true):
+			continue
+		var w: float = card_w - 40.0
+		var h: float = 108.0 if Pad.touch_ui() else DESC_H_DESK_C
+		var sizes: Array = [15, 14, 13, 12, 11] if Pad.touch_ui() else DESC_SIZES_DESK
+		var t := str(c.get_meta("desc_text", ""))
+		for k in ["brief_box", "intro_box"]:
+			if c.has_meta(k):
+				var b: Array = c.get_meta(k)
+				t = str(b[0])
+				w = b[1]
+				h = b[2]
+				sizes = b[3] if b.size() > 3 else RECRUIT_SIZES_PHONE
+		if t == "":
+			continue
+		var tf := UI.slim(g.font, UI.fs(int(sizes[-1])))
+		var ok := func(x): return UI.fit(tf, x, w, h, [sizes[-1]]).fit
+		if not ok.call(t):
+			var p := UI.face_text(t, ok, c.has_meta("brief_box"))
+			if p == "":
+				p = short_text(str(c.get_meta("full_desc", t)), ok, c.has_meta("brief_box"))
+			t = p if p != "" else UI.cut_words(t, ok)
+			c.set_meta("squad_cut", true)   # 电脑悬停、手机点「详情」看完整说明
+			c.set_meta("more", true)
+		var f := UI.fit(tf, t, w, h, [sizes[-1]])
+		f.font = tf
+		c.set_meta("fit", f)
+
+
+## 外文「选择成长路线」预告卡：两条路线都要看得到，路线名写全（docs/276 §16.7；character.branch_lines 的短写按 18 个字截，英文只剩半个词）。
+## 从详到简挑第一种放得下的：「名字：效果」整句 → 效果写到逗号 → 效果按词截 → 只写两个名字。各种都先正体、再收窄体；短的那条用不完的行让给长的
+func _routes_fit(lines: Array, w: float, h: float, sizes: Array) -> Dictionary:
+	var sz: int = sizes[-1]
+	var fonts: Array = [[g.font, sizes], [UI.slim(g.font, UI.fs(sz)), [sz]]]
+	var res := {}
+	for q in fonts:
+		res = UI.fit(q[0], "\n".join(lines), w, h, q[1])
+		res.font = q[0]
+		if res.fit:
+			return res
+	for whole in [true, false]:
+		for q in fonts:
+			var lh: float = UI.fit(q[0], "A", w, h, [sz]).lh
+			var rows := int((h + 1.0) / lh)
+			var need: Array = lines.map(func(s): return UI.fit(q[0], s, w, 9999.0, [sz]).lines.size())
+			var give: Array = need.map(func(n): return mini(n, rows / lines.size()))
+			for i in give.size():
+				give[i] += mini(need[i] - give[i], rows - give.reduce(func(a, b): return a + b))
+			var out: Array = []
+			for i in give.size():
+				var rh: float = lh * give[i] + 1.0
+				var ok := func(t): return UI.fit(q[0], t, w, rh, [sz]).fit
+				out.append("" if give[i] < 2 and need[i] > 1 else _route_part(lines[i], ok, whole))
+			if "" in out:
+				continue
+			res = UI.fit(q[0], "\n".join(out), w, h, q[1])
+			res.font = q[0]
+			if res.fit:
+				return res
+	for q in fonts:
+		res = UI.fit(q[0], "\n".join(lines.map(route_name)), w, h, q[1])
+		res.font = q[0]
+		if res.fit:
+			return res
+	return res
+
+
+## 一条路线的「名字：效果」缩到 ok（whole = 只收在标点处，不按词截）；名字以外剩不下几个字就返回 ""（只写名字，不留半句）
+func _route_part(s: String, ok: Callable, whole: bool) -> String:
+	if ok.call(s):
+		return s
+	var nm := route_name(s)
+	for t in [UI.face_text(s, ok, true)] + ([] if whole else [UI.cut_words(s, ok)]):
+		if t.begins_with(nm) and t.length() >= nm.length() + (12 if not Loc.ja() else 8) and ok.call(t):
+			return t
+	return ""
+
+
+## 「名字：效果」那一行开头的路线名（带引号）；名字里的撇号（Kal'tsit's）不算收尾
+static func route_name(s: String) -> String:
+	var a := s.left(1)
+	if a in ["「", "『", "“", "‘", "'", "\""]:
+		var e: String = {"「": "」", "『": "』", "“": "”", "‘": "’"}.get(a, a)
+		var k := s.find(e, 1)
+		while k > 0 and e in ["'", "’"] and k + 1 < s.length() and s[k + 1].to_upper() != s[k + 1].to_lower():
+			k = s.find(e, k + 1)
+		if k > 0:
+			return s.left(k + 1)
+	for e in [": ", "："]:
+		var k2 := s.find(e)
+		if k2 > 0:
+			return s.left(k2)
+	return s
+
+
+## 外文：第一句怎么都放不下的说明，译表里另写了短句（short:<原文> 行）就用它；没有返回 ""（docs/276 §16.7）
+static func short_text(desc: String, ok: Callable, one := false) -> String:
+	var t := Loc.brief_of(desc.strip_edges())
+	if t != "" and not one:
+		t += " " + UI._WJ + "…"
+	return t if t != "" and ok.call(t) else ""
 
 
 ## 电脑同一排卡的说明统一字号（11-01 docs/211 D12：以前各卡各自缩，同排 13 / 12 / 11 混着）：取全排都放得下的最大一档，
@@ -1268,18 +1487,46 @@ func detail_tap(card: Button, i: int) -> bool:
 	return false
 
 
+## 外文「详情」键上的字号（实际像素）：商店窄卡的小键缩到 85%，左边的标签条才写得全（docs/276 §16.7）
+func _detail_px(small: bool) -> int:
+	return ceili(UI.fs(15) * 0.85) if small else UI.fs(17)
+
+
+## 「详情」键的宽（标签条让位也用它）。键上的字用正体画：外文按正体量，不然字尾压到箭头
+func detail_chip_w(small := false) -> float:
+	var pad := 28.0 if small else 34.0
+	if Loc.on():
+		return g.font.get_string_size(Loc.short("详情") if small else Loc.s("详情"), HORIZONTAL_ALIGNMENT_LEFT, -1, _detail_px(small)).x + pad   # 小键（商店卡）用短写，给左边的标签让位
+	return UI.cwidth(g.font, "详情", 15 if small else 17) + pad
+
+
+## 外文的左上标签给右上角的「详情」键 / 序号让位，room = 标签最宽多少（docs/276 §16.7）：放不下先去掉和英文小标说同一件事的前半段
+## （「招募 · 医疗」→「医疗」，英文小标 RECRUIT 已经说了），再缩字，还不行只留英文小标。返回 [文字, 字号]
+func _fit_tag(tag: Array, room: float) -> Array:
+	var cn: String = tag[1]
+	if UI.strip_width(g.font, tag[0], cn, 12) > room and str(tag[0]) != "" and cn.contains(" · "):
+		cn = cn.substr(cn.find(" · ") + 3)
+	for sz in [12, 11, 10]:
+		if UI.strip_width(g.font, tag[0], cn, sz) <= room:
+			return [cn, sz]
+	return ["" if str(tag[0]) != "" else cn, 10 if str(tag[0]) == "" else 12]
+
+
 ## 手机卡片右上的「详情」键（开着时青底、箭头朝下）；small = 商店窄卡用小一号
 func draw_detail_chip(card: Button, r: Rect2, i: int, small := false) -> void:
 	var on: bool = detail_i == i
 	var fs := 15 if small else 17
-	var dw := UI.cwidth(g.font, "详情", fs) + (28.0 if small else 34.0)
+	var dw := detail_chip_w(small)
 	var dh := 28.0 if small else 32.0
 	var dr := Rect2(r.position + Vector2(r.size.x - dw - (6.0 if small else 10.0), 6.0 if small else 8.0), Vector2(dw, dh))
 	card.set_meta("detail_r", dr)
 	card.draw_rect(dr, UI.CYAN if on else Color(UI.STEEL.r, UI.STEEL.g, UI.STEEL.b, 0.45))
 	card.draw_rect(dr, Color(UI.CYAN, 0.9 if on else 0.5), false, 1.0)
 	var ink := Color(0.04, 0.07, 0.09) if on else Color.WHITE
-	UI.text(card, g.font, dr.position + Vector2(8 if small else 10, dh / 2.0 + fs * 0.4), "详情", fs, ink)
+	if Loc.on() and small:
+		card.draw_string(g.font, dr.position + Vector2(8, dh / 2.0 + _detail_px(true) * 0.36), Loc.short("详情"), HORIZONTAL_ALIGNMENT_LEFT, -1, _detail_px(true), ink)
+	else:
+		UI.text(card, g.font, dr.position + Vector2(8 if small else 10, dh / 2.0 + fs * 0.4), "详情", fs, ink)
 	var ax := dr.end.x - (11.0 if small else 14.0)
 	var ay := dr.get_center().y
 	var tri := PackedVector2Array([Vector2(ax - 5, ay - 5), Vector2(ax + 1, ay), Vector2(ax - 5, ay + 5)]) if not on else PackedVector2Array([Vector2(ax - 6, ay - 3), Vector2(ax + 2, ay - 3), Vector2(ax - 2, ay + 3)])
@@ -1349,12 +1596,13 @@ func draw_ev_scroll_hint(ci: CanvasItem) -> void:
 	var dark := Color(0.03, 0.04, 0.06, 0.85)
 	var clear := Color(0.03, 0.04, 0.06, 0.0)
 	var pulse: float = 0.6 + 0.4 * sin(UM.now() * 4.0) if not UM.rm() else 0.8
+	var ax: float = r.end.x - 12.0 if Loc.on() else r.get_center().x   # 外文的名字、说明常写满一行：箭头放到字右边的空处，不压在字上（docs/276 §16.7）
 	if sv > 1.0:
 		ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.position.y + fade), Vector2(r.position.x, r.position.y + fade)]), PackedColorArray([dark, dark, clear, clear]))
-		_chevron(ci, Vector2(r.get_center().x, r.position.y + 10.0), -1.0, pulse)
+		_chevron(ci, Vector2(ax, r.position.y + 10.0), -1.0, pulse)
 	if sv < room - 1.0:
 		ci.draw_polygon(PackedVector2Array([Vector2(r.position.x, r.end.y - fade), Vector2(r.end.x, r.end.y - fade), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([clear, clear, dark, dark]))
-		_chevron(ci, Vector2(r.get_center().x, r.end.y - 10.0), 1.0, pulse)
+		_chevron(ci, Vector2(ax, r.end.y - 10.0), 1.0, pulse)
 
 
 ## 小箭头（dir 1 = 朝下、-1 = 朝上），青色、随呼吸透明度
@@ -1367,6 +1615,8 @@ func _chevron(ci: CanvasItem, c: Vector2, dir: float, a: float) -> void:
 
 ## 强制招募画面加「婉拒」（用户 11-05「加上」）：选项末尾多一项（数字键 / 方向键 / 手柄都能走到），画成招募卡下方次一级的小按钮
 var decline_btn: Button
+const DECLINE := "婉拒 · 改为一次成长三选一"
+const DECLINE_ON := "确定婉拒 · 改为一次成长三选一"
 ## 对局离树时释放：「婉拒」按钮平时不挂在树上（只在强制招募时才加进面板），没人 free 就每开一局漏一个孤儿 Button（docs/335）
 func release() -> void:
 	if decline_btn != null and is_instance_valid(decline_btn) and decline_btn.get_parent() == null:
@@ -1380,6 +1630,13 @@ func add_recruit_decline() -> void:
 	var touch: bool = bool(lay().touch)   # 手机：卡片更高，按钮贴到面板最底下那条空隙（卡底约 427 / 481）
 	decline_btn.offset_top = -40.0 if touch else -86.0
 	decline_btn.offset_bottom = -6.0 if touch else -48.0
+	var half := 170.0
+	if Loc.on():   # 外文长：左右对称放宽（docs/276 §16.7）
+		for t in [DECLINE, DECLINE_ON]:
+			half = maxf(half, UI.cwidth(g.font, Loc.s(t) + "   [9]", 15) * 0.5 + 18.0)
+		half = minf(half, g.panel.size.x * 0.5 - 16.0) if g.panel.size.x > 0.0 else half
+	decline_btn.offset_left = -half
+	decline_btn.offset_right = half
 	if decline_btn.get_parent() == null:
 		g.panel.add_child(decline_btn)
 	g.panel.move_child(decline_btn, -1)
@@ -1395,7 +1652,7 @@ func _draw_decline() -> void:
 	decline_btn.draw_rect(r, Color(0.05, 0.06, 0.08, 0.72 if (hot or on) else 0.5))
 	decline_btn.draw_rect(r, UI.CYAN if on else Color(0.55, 0.54, 0.52, 0.9 if hot else 0.45), false, 1.0)
 	var key: String = "" if Pad.touch_ui() else ("Ⓐ" if Pad.using else str(i + 1))
-	var txt: String = "确定婉拒 · 改为一次成长三选一" if on else "婉拒 · 改为一次成长三选一"
+	var txt: String = DECLINE_ON if on else DECLINE
 	hot = hot or on
 	UI.ctext(decline_btn, g.font, Vector2(0, r.size.y / 2.0 + 6.0), txt + ("   [%s]" % key if key != "" and not Pad.using else ""), 15, Color(0.86, 0.85, 0.82) if hot else Color(0.62, 0.61, 0.58), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
@@ -1468,7 +1725,13 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	if card_hover_only(card, i):
 		card.draw_rect(r.grow(1.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.6), false, 1.0)   # 悬停 / 焦点未选中：只一道细青边
 	var tag := card_tag(o)
-	UI.strip(card, g.font, r.position + Vector2(14, 14), tag[0], tag[1], UI.CYAN if hov else Color(1, 1, 1, 0.88), UI.TEXT, 12)
+	var tsz := 12
+	if Loc.on():
+		var chip_x: float = r.size.x - detail_chip_w() - 10.0 if card.get_meta("more", false) and card.get_meta("phone", false) else r.size.x - (14.0 if Pad.touch_ui() else 44.0)
+		var tf := _fit_tag(tag, chip_x - 14.0 - 6.0)
+		tag[1] = tf[0]
+		tsz = tf[1]
+	UI.strip(card, g.font, r.position + Vector2(14, 14), tag[0], tag[1], UI.CYAN if hov else Color(1, 1, 1, 0.88), UI.TEXT, tsz)
 	if card.get_meta("more", false) and card.get_meta("phone", false):
 		draw_detail_chip(card, r, i)
 	elif not Pad.touch_ui():   # 右上序号 = 数字键，触屏不画（10-31 TA H7）
@@ -1537,22 +1800,34 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var nsz: int = (24 if card.has_meta("brief") else 22) if ph else 20
 	var nmax: float = r.size.x - 2.0 * maxf(nx, 10.0) - 8.0
 	var nfont: Font = UI.name_font(g.font)   # 按画名字用的字体量（g.font 量出来偏窄，英文长名被裁掉尾巴）
-	while nsz > ((12 if ph else 11) if Loc.on() else (15 if ph else 14)) and nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax:   # UI.text 画时还会按 fs 放大，这里按放大后的量
+	var n0 := nsz
+	while nsz > (ceili(n0 * 0.8) if Loc.on() else (15 if ph else 14)) and nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax:   # UI.text 画时还会按 fs 放大，这里按放大后的量
 		nsz -= 1
-	if nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax:
-		nm = UI.fit_line(nfont, nm, nsz, nmax, nsz)[0]
-	UI.text(card, UI.name_font(g.font), r.position + Vector2(nx, ny), nm, nsz, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, ta), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * nx, 3)
+	var long: bool = nfont.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(nsz)).x > nmax
+	if long and Loc.on():   # 外文名缩到八成还放不下：折两行（末行在原基线、首行往上），不写「…」（docs/276 §16.7）
+		var hi := UI.fs(ceili(n0 * 0.85))
+		var nf := UI.rows_px(nfont, nm, hi, nmax, 2, UI.fs(10), true)
+		if not nf.fit or nf.get("cut", false) or nf.size < ceili(hi * 0.85):   # 两行也排不下：换收窄的字体
+			nf = UI.rows_any(nfont, nm, hi, nmax, 2, UI.fs(10))
+		UI.draw_rows(card, nf.get("font", nfont), r.position + Vector2(nx, ny - (nf.lines.size() - 1) * float(nf.lh)), nf, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, ta), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * nx, 3)
+	else:
+		if long:
+			nm = UI.fit_line(nfont, nm, nsz, nmax, nsz)[0]
+		UI.text(card, UI.name_font(g.font), r.position + Vector2(nx, ny), nm, nsz, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, ta), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * nx, 3)
 	var fd: Dictionary = card.get_meta("fit", {})
 	if not fd.is_empty():
 		var dy: float = DESC_Y_PHONE if roomy else ((176.0 if ph else 198.0) if compact else 244.0) - up
 		var dc := Color(0.86, 0.9, 0.93, ta) if card.has_meta("brief") and card.get_meta("phone", false) else Color(0.655, 0.69, 0.725, ta)   # 电脑：各类卡说明同字号同色（用户 10-30）；phone = 建卡时的 lay().touch
 		if UI.phone_ink and not card.has_meta("brief"):
 			dc = Color(UI.PHONE_SUB, ta)
-		UI.draw_fit(card, g.font, r.position + Vector2(px, dy), fd, dc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * px)
+		UI.draw_fit(card, fd.get("font", g.font), r.position + Vector2(px, dy), fd, dc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 2.0 * px)
 	# 作用对象：这张卡影响编队里的哪些干员（招募卡列这名干员的伤害特征）；说明区最多到 306，标签行在 310
 	var chips: Array = card.get_meta("affects", [])
 	if not chips.is_empty():
-		UI.chip_row(card, g.font, r.position + Vector2(r.size.x / 2.0, r.size.y - (CHIP_UP_PHONE if roomy else 53.0)), chips, r.size.x - (2.0 * px if roomy else 32.0), 1, "流派" if o.kind in ["recruit", "swap_out"] else "影响", CHIP_FS_PHONE if (ph and card.has_meta("brief")) else 11, ta)
+		var cup: float = CHIP_UP_PHONE if roomy else 53.0
+		if roomy and Loc.on():   # 外文：一个片折成两行时往下挪进它和操作条之间的空地，不碰说明末行（docs/276 §16.7）
+			cup -= clampf(UI.chip_rows_h(g.font, chips, r.size.x - 2.0 * px) - 30.0, 0.0, 8.0)
+		UI.chip_row(card, g.font, r.position + Vector2(r.size.x / 2.0, r.size.y - cup), chips, r.size.x - (2.0 * px if roomy else 32.0), 1, "流派" if o.kind in ["recruit", "swap_out"] else "影响", CHIP_FS_PHONE if (ph and card.has_meta("brief")) else 11, ta)
 	# 底部操作条：普通钢蓝；悬停青底深字
 	var ab := Rect2(r.position + Vector2(20, r.size.y - 46), Vector2(r.size.x - 40, 30)) if roomy else Rect2(r.position + Vector2(16, r.size.y - 44), Vector2(r.size.x - 32, 30))
 	if ph and card.has_meta("brief"):
@@ -1620,6 +1895,68 @@ func draw_icon_fit(ci: CanvasItem, tx: Texture2D, c: Vector2, target: float, mod
 	ci.draw_texture_rect(tx, Rect2((c - sz / 2.0).round(), sz), false, mod)
 
 
+## 外文选项条的名字 + 小牌（docs/276 §16.7）：都让开右上角的「确定」键。名字不小于 18 号、和全部小牌排得进一行就一行；
+## 不然小牌另起一行，名字 22 → 17 号，还放不下折两行。返回 {fs, names, nw, tags, two, y1（首行基线）, cy（小牌顶）, dy（说明顶）, extra（条多高多少）}
+func _ev_lay(o: Dictionary, w: float) -> Dictionary:
+	var nm := UI.Loc.s(str(o.name))
+	var tx0 := 112.0
+	var room: float = w - tx0 - 14.0 - 10.0
+	if confirm_on():
+		room -= g.font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 16.0
+	var chips: Array = o.get("chips", [])
+	var tags: Array = chips.map(func(c): return UI.Loc.s(str(c[0])))
+	var wid := func(a: Array) -> float:
+		var q := 0.0
+		for s in a:
+			q += g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 18.0
+		return q
+	var tw: float = wid.call(tags)
+	var nw: float = maxf(1.0, serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+	var fs := clampi(int(22.0 * (room - tw - 8.0) / nw), 18, 22) if tw > 0.0 else clampi(int(22.0 * room / nw), 17, 22)
+	if serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + (tw + 8.0 if tw > 0.0 else 0.0) <= room:
+		return {"fs": fs, "names": [nm], "nw": serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, "tags": tags, "two": false, "y1": 38.0, "cy": 20.0, "dy": 50.0, "extra": 0.0}
+	var row_w: float = w - tx0 - (10.0 if Pad.touch_ui() else 56.0)   # 右边留给序号
+	if tw > row_w:
+		tags = chips.map(func(c): return UI.Loc.short(str(c[0])))
+	fs = clampi(int(22.0 * room / nw), 17, 22)
+	var names := [nm]
+	if serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+		fs = 18
+		names = Array(UI.wrap_px(serif, nm, fs, room))
+	var y1 := 33.0 if names.size() == 1 else 29.0
+	var last: float = y1 + (names.size() - 1) * (fs + 3.0)
+	var two := not chips.is_empty()
+	var dy: float = last + 30.0 if two else last + 12.0
+	return {"fs": fs, "names": names, "nw": 0.0, "tags": tags, "two": two, "y1": y1, "cy": last + 7.0, "dy": dy, "extra": maxf(0.0, dy - 50.0)}
+
+
+## 外文事件页（电脑）：说明行数多，整列只超出滚动区一点点时，收掉各条里多出来的空白，不用滚就能看全（docs/276 §16.7）。
+## 收完还放不下的照旧滚动（和中文一样）
+func _ev_squeeze(cards: Array) -> void:
+	var over: float = ev_bars_h - 14.0 - (g.panel.size.y - EV_HINT_ROOM - float(lay().ev_col_top))
+	if over <= 0.0:
+		return
+	var slack: Array = cards.map(func(c): return maxf(0.0, c.custom_minimum_size.y - maxf(84.0, float(c.get_meta("evl").dy) + float(c.get_meta("fit").h) + 12.0)))
+	var room: float = slack.reduce(func(a, b): return a + b, 0.0)
+	if room < over:
+		return
+	ev_bars_h = 0.0
+	for i in cards.size():
+		cards[i].custom_minimum_size.y = floorf(cards[i].custom_minimum_size.y - slack[i] * over / room)
+		ev_bars_h += cards[i].custom_minimum_size.y + 14.0
+
+
+## 外文的选项条底板：撕边多边形偶尔自交、引擎拆不开，那一条就没有底，长说明直接压在底栏上（「郁金香的委托」第 4 条，中文也没有底，
+## 见 docs/276 §16.7）。换成后面一条画得出来的形状
+func _ev_bar_shape(art: Dictionary, i: int, size: Vector2) -> PackedVector2Array:
+	var sc := Transform2D(Vector2(size.x / 596.0, 0.0), Vector2(0.0, size.y / 100.0), Vector2.ZERO)
+	for k in art.bars.size():
+		var s: PackedVector2Array = art.bars[(i + k) % art.bars.size()]
+		if UI.can_fill(sc * s):
+			return s
+	return art.bars[i % art.bars.size()]
+
+
 ## 选项条的名字行（名字 + 效果小牌）：外文长，一行排不下就先缩名字（22 → 最小 16），还排不下再把小牌换成短名；中文原样。
 ## 返回 [名字字号, 各小牌的字]
 func _ev_row(nm: String, chips: Array, room: float) -> Array:
@@ -1655,7 +1992,7 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	var base := Vector2(ox, 0)
 	var ph: bool = card.get_meta("phone", false)   # 手机：条本体 74 高，图标 48、标题 30、说明 40 起
 	var tx0: float = 100.0 if ph else 112.0
-	var shape: PackedVector2Array = art.bars[i % art.bars.size()]
+	var shape: PackedVector2Array = _ev_bar_shape(art, i, card.size) if UI.Loc.on() else art.bars[i % art.bars.size()]
 	var sp := PackedVector2Array()
 	for q in shape:
 		sp.append(base + Vector2(q.x * w / 596.0, q.y * card.size.y / 100.0))
@@ -1674,19 +2011,26 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 		UI.icon(card, "exit", base + Vector2(50.0 if ph else 56.0, card.size.y / 2.0), 28.0 if ph else 32.0, ink)
 	var nm := UI.Loc.s(str(o.name))
 	var chips: Array = o.get("chips", [])
-	var row := _ev_row(nm, chips, w - 10.0 - tx0)
-	card.draw_string(serif, base + Vector2(tx0, 30.0 if ph else 38.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, row[0], Color.WHITE if hov else ink)
+	var evl: Dictionary = card.get_meta("evl", {})
+	var row := _ev_row(nm, chips, w - 10.0 - tx0) if evl.is_empty() else [evl.fs, evl.tags]
+	if evl.is_empty():
+		card.draw_string(serif, base + Vector2(tx0, 30.0 if ph else 38.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, row[0], Color.WHITE if hov else ink)
+	else:
+		for li in evl.names.size():
+			card.draw_string(serif, base + Vector2(tx0, evl.y1 + li * (evl.fs + 3.0)), evl.names[li], HORIZONTAL_ALIGNMENT_LEFT, -1, evl.fs, Color.WHITE if hov else ink)
 	var x := tx0 + serif.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, row[0]).x + 14.0   # 按译名量（日文 / 英文更长，标签别压名字）
+	if not evl.is_empty() and evl.two:
+		x = tx0
 	for k in chips.size():
 		var chp: Array = chips[k]
 		var cw := g.font.get_string_size(row[1][k], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
-		var cr := Rect2(base + Vector2(x, 12.0 if ph else 20.0), Vector2(cw, 18))
+		var cr := Rect2(base + Vector2(x, (12.0 if ph else 20.0) if evl.is_empty() else float(evl.cy)), Vector2(cw, 18))
 		card.draw_rect(cr, Color(chp[1].r, chp[1].g, chp[1].b, 0.9), false, 1.0)
 		card.draw_string(g.font, cr.position + Vector2(6, 13), row[1][k], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, chp[1])
 		x += cw + 6.0
 	var fb: Dictionary = card.get_meta("fit", {})
 	if not fb.is_empty():
-		UI.draw_fit(card, g.font, base + Vector2(tx0, 40.0 if ph else 50.0), fb, Color(0.81, 0.79, 0.76))
+		UI.draw_fit(card, g.font, base + Vector2(tx0, (40.0 if ph else 50.0) if evl.is_empty() else float(evl.dy)), fb, Color(0.81, 0.79, 0.76))
 	if hov and confirm_on():
 		# 已选中：右上角画「确定」小键、序号不画（再点这一条生效）；触屏同样画
 		var cw2: float = g.font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 16.0
@@ -1694,7 +2038,8 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 		card.draw_rect(cb, Color(0.18, 0.72, 1.0))
 		UI.text(card, g.font, cb.position + Vector2(0, 18), "确定", 14, Color(0.04, 0.07, 0.09), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
 	elif not Pad.touch_ui():   # 序号 = 数字键，触屏不画（10-31 TA H7）
-		UI.ctext(card, g.font, base + Vector2(w - 46, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if (hov or hint_hov) else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 24)
+		var nw := 40.0 if Loc.on() and i > 8 else 24.0   # 两位数宽 29，24 的格子只画得出第一位（中文也是，docs/276 §16.7）
+		UI.ctext(card, g.font, base + Vector2(w - 34.0 - nw / 2.0, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if (hov or hint_hov) else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, nw)
 	if hov:
 		card.draw_rect(Rect2(base + Vector2(8, 20), Vector2(8, card.size.y - 40.0)), Color(0.18, 0.72, 1.0, 0.25))
 		card.draw_rect(Rect2(base + Vector2(10, 22), Vector2(4, card.size.y - 44.0)), Color(0.18, 0.72, 1.0))
@@ -1861,18 +2206,38 @@ func _draw_phone_detail(card: Button, title: String, desc: String) -> void:
 	var r := Rect2(o + Vector2(6.0, 42.0) * sc, Vector2(card.size.x - 12.0, card.size.y - 42.0 - 60.0) * sc)
 	var pad := 14.0 * sc
 	var sizes := [17, 16, 15, 14]
-	var fd := UI.fit(g.font, desc, r.size.x - 2.0 * pad, r.size.y - 48.0 * sc - pad, sizes, 3.0)
+	var tr := {}
+	var th := 0.0   # 标题比一行多占的高
+	if Loc.on():   # 外文：标题折到三行写全，正文跟着往下让；商人货架的卡窄，一行放不下几个词，框左右对称放宽，加到最高还写不完就再宽一档（不出面板）
+		var whole := false
+		for bw in [240.0, 300.0, 360.0, 430.0, 500.0]:
+			if r.size.x < bw:
+				r.position.x = clampf(r.get_center().x - bw / 2.0, 6.0, maxf(6.0, tip.size.x - bw - 6.0))
+				r.size.x = bw
+			tr = UI.fit_rows(g.font, title, 19, r.size.x - 2.0 * pad, 3, 14)
+			th = (tr.lines.size() - 1) * float(tr.lh)
+			if UI.fit(g.font, desc, r.size.x - 2.0 * pad, tip.size.y - 12.0 - 48.0 * sc - pad - th, sizes, 3.0).fit:
+				whole = true
+				break
+		if not whole:
+			sizes += [13, 12]
+	var fd := UI.fit(g.font, desc, r.size.x - 2.0 * pad, r.size.y - 48.0 * sc - pad - th, sizes, 3.0)
 	if not fd.fit:
 		# 详情就是完整说明，不截断（10-28 用户截图「已持有…」）：最小字号仍放不下就把框加高，先向下盖住操作条，再整体上移，以面板为界
-		var need: float = UI.fit(g.font, desc, r.size.x - 2.0 * pad, 1e6, [sizes[-1]], 3.0).h + 48.0 * sc + pad
+		if Loc.on():   # 外文：量高和排版用同一档字号，不然最后一行会被截
+			sizes = [sizes[-1]]
+		var need: float = UI.fit(g.font, desc, r.size.x - 2.0 * pad, 1e6, [sizes[-1]], 3.0).h + 48.0 * sc + pad + th
 		r.size.y = minf(need, tip.size.y - 12.0)
 		r.position.y = clampf(r.position.y, 6.0, maxf(6.0, tip.size.y - 6.0 - r.size.y))
-		fd = UI.fit(g.font, desc, r.size.x - 2.0 * pad, r.size.y - 48.0 * sc - pad, sizes, 3.0)
+		fd = UI.fit(g.font, desc, r.size.x - 2.0 * pad, r.size.y - 48.0 * sc - pad - th, sizes, 3.0)
 	tip.draw_rect(r, Color(0.035, 0.045, 0.06, 0.97))
 	tip.draw_rect(r, Color(UI.CYAN, 0.7), false, 1.0)
 	tip.draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), UI.CYAN)
-	UI.text_fit(tip, g.font, r.position + Vector2(pad, 28.0 * sc), title, 19, Color.WHITE, r.size.x - 2.0 * pad, 14)
-	UI.draw_fit(tip, g.font, r.position + Vector2(pad, 46.0 * sc), fd, Color(0.86, 0.92, 0.95))
+	if not tr.is_empty():
+		UI.draw_rows(tip, g.font, r.position + Vector2(pad, 28.0 * sc), tr, Color.WHITE)
+	else:
+		UI.text_fit(tip, g.font, r.position + Vector2(pad, 28.0 * sc), title, 19, Color.WHITE, r.size.x - 2.0 * pad, 14)
+	UI.draw_fit(tip, g.font, r.position + Vector2(pad, 46.0 * sc + th), fd, Color(0.86, 0.92, 0.95))
 
 
 ## 英文版卡面一句话（docs/276 §10，同 brief 的规则）：第一行、去括号、截到第一个「; 」「. 」；太长时在「: 」「, 」处取带数字的前半句
@@ -1880,8 +2245,7 @@ const BRIEF_MAX_EN := 64
 static var _re_paren_en: RegEx
 
 
-static func _has_cjk(t: String) -> bool:
-	t = UI.Loc.s(t)   # 本地化（docs/276 §10）：逐字画之前整串查表
+static func _has_cjk(t: String) -> bool:   # 看传进来的原文，不先译：brief() 靠它判断「还没译」（docs/276 §16.7，以前先译再看，英 / 韩文手机卡上整句没缩短）
 	for ch in t:
 		var c := ch.unicode_at(0)
 		if c >= 0x4e00 and c <= 0x9fff:
