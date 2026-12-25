@@ -240,6 +240,8 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 	check((sc._soles(e) as Vector2).distance_to(foot) < 0.5, "%s：骑上去脚底挪了 %.1f px" % [who, (sc._soles(e) as Vector2).distance_to(foot)])
 	check(bool(e.invuln) and not e.get("decisive", false), "%s：骑上去时还在定格（无敌）" % who)
 	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：骑上去时血 %.2f（倒下时 %.2f，不补）" % [who, float(e.hp) / float(e.maxhp), h0])
+	e["demo_hold"] = false   # 从落地那一帧起放开挑招：第一招该是终局大招，落地站定那半秒里别的一样都不许起
+	var n0: Dictionary = (e.get("cast_n", {}) as Dictionary).duplicate()
 	_step(0.9)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % who)
 	check(_land_n >= 20, "%s：前蹄落地，脚下滚开 %d 颗（该 ≥20）" % [who, _land_n])
@@ -258,6 +260,15 @@ func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
 		g.enemies_sys.update(0.001)
 		check((g.hp < g.max_hp) == q[1], "%s：骑着时离 %.0f px，该%s碰到（生命 %.0f / %.0f）" % [who, q[0], "" if q[1] else "不", g.hp, g.max_hp])
 	g.hp = g.max_hp
+	_step(0.6)
+	var cn: Dictionary = e.get("cast_n", {})
+	var new: Array = cn.keys().filter(func(k): return int(cn[k]) > int(n0.get(k, 0)))
+	var up: float = float(e.get("ult", {}).get("t0", 0.0)) - float(sc._ctl(e).decisive_t)
+	check(new == ["决胜·征服" if who == "khan" else "决胜·敕令"] and absf(up - 0.5) < 0.1, "%s：上马以后第一招是终局大招，落地 %.2f 秒起手（起过的：%s）" % [who, up, str(new)])
+	e["demo_hold"] = true
+	_step(5.0)
+	check(not e.has("ult"), "%s：终局大招落完" % who)
+	e.final_t = g.t + 99.0
 	# 站定出招：举着动作那几秒不挪地方（坐骑的腿是站着的），放完接着走
 	_step(1.5)
 	g.ppos = (e.pos as Vector2) + Vector2(300.0, 0.0)
