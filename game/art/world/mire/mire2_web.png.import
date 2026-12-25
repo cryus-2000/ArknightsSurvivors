@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://54y6g0b4u1ng"
-path="res://.godot/imported/sami_pave.png-18e8d1329373aee3713d1ab98e3650c6.ctex"
+uid="uid://b3hsgobnrqj2o"
+path="res://.godot/imported/mire2_web.png-635fe1163aef7b3098514b75602d4864.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/world/sami/sami_pave.png"
-dest_files=["res://.godot/imported/sami_pave.png-18e8d1329373aee3713d1ab98e3650c6.ctex"]
+source_file="res://art/world/mire/mire2_web.png"
+dest_files=["res://.godot/imported/mire2_web.png-635fe1163aef7b3098514b75602d4864.ctex"]
 
 [params]
 

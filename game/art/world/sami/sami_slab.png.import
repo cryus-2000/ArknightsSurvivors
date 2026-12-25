@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwfya2bl1odni"
-path="res://.godot/imported/sami_pave_snow.png-077a47b1f8c28f597045c19f933519ae.ctex"
+uid="uid://cvkbomafer33e"
+path="res://.godot/imported/sami_slab.png-698c7edab3718e1ce64744503b1be1cb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/world/sami/sami_pave_snow.png"
-dest_files=["res://.godot/imported/sami_pave_snow.png-077a47b1f8c28f597045c19f933519ae.ctex"]
+source_file="res://art/world/sami/sami_slab.png"
+dest_files=["res://.godot/imported/sami_slab.png-698c7edab3718e1ce64744503b1be1cb.ctex"]
 
 [params]
 

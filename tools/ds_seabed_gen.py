@@ -2,8 +2,8 @@
 """水月的海床（docs/458，旋钮 render/ds_seabed，缺省关）：程序生成，不用外部素材，固定种子、重跑结果一样。
 
 出三张图：
-  ds_bed    768×768，四边能接上，不透明 —— 地面主体：一级级波浪边的岩台往暗处沉，沙漫在岩台之间、压着一道道水流冲出的沙纹，石头边上长苔
-  ds_mat    512×512，四边能接上，透明底 —— 盖在上面的一层：贴地的短海草、碎石和贝片。和 ds_bed 大小不同，叠起来要走很远才重复
+  ds_bed    768×768，四边能接上，不透明 —— 地面主体：大片平沙，隔一段才有一处波浪边的岩台或洼地，几片沙纹，石头边上长一点苔
+  ds_mat    512×512，四边能接上，透明底 —— 盖在上面的一层：零星几丛贴地的短海草、几撮碎石。和 ds_bed 大小不同，叠起来要走很远才重复
   ds_wreck  5 张 144×144 横排 —— 零星的贴花：半埋的肋骨、半埋的石板残片（游戏里几屏才碰见一处）
 
 原作依据（PRTS 关卡地图，只看图、没用原图像素；地址 https://torappu.prts.wiki/assets/map_preview/<编号>.png）：
@@ -11,6 +11,7 @@
   苔绿：第三、四层石头边沿和洼处的黄绿色苔                          ro2_n_3_4 、 ro2_n_4_2
   肋骨：第三、四层两侧立着的白色大肋骨                              ro2_n_3_4 、 ro2_n_4_5
   石板：第一、二层伊比利亚铺地的残片                                ro2_n_1_3 、 ro2_n_2_4
+用户 12-26：「海床不要显得太过于拥挤」——岩台、沙纹、苔、海草、碎石都减到原来的两三成，藤壶（成撮的小圆孔）整个去掉。
 地面是背景：不比原来的地砖亮多少，彩度交给地图统一压（env_sat 0.4）。主光右上（跟光束一致）。
 
 用法：py -3.12 tools/ds_seabed_gen.py [预览图路径]
@@ -19,8 +20,8 @@ import math, os, random, sys
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from map_pave_gen import OUT, save
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "game", "art", "world")
 
 SQ = 0.72                  # 扁度：和地面上的圈一致
 N = 768
@@ -86,14 +87,22 @@ def solid(m, k=5):
     return sum(sh(m, dy, dx).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) >= k
 
 
+def smooth(m, r):
+    """去掉零碎的小块和细尾巴：每格看周围 (2r+1)² 里过半是什么"""
+    a = m.astype(np.float64)
+    for ax in (0, 1):
+        a = sum(np.roll(a, d, ax) for d in range(-r, r + 1)) / (2 * r + 1)
+    return a > 0.5
+
+
 STEP = 8                   # 一级岩台几格高
-LEV = 3                    # 几级
+LEV = 2                    # 几级
 
 
 def seabed():
-    H = rank(fbm(11, (260, 120, 56, 26), sx=1.5))
-    lv = np.digitize(H, (0.30, 0.56, 0.80))                      # 0 最深（暗），3 最高
-    silt = rank(fbm(41, (190, 80, 34, 16), sx=1.5))              # 沙：名次高的地方有沙，把岩台盖住
+    H = rank(fbm(11, (380, 180, 80, 30), sx=1.5))
+    lv = np.digitize(H, (0.10, 0.88))                            # 0 洼地（暗），1 平地，2 高出来的岩台
+    silt = rank(fbm(41, (300, 130, 50), sx=1.6))              # 沙：名次高的地方有沙，把岩台盖住
     tone = fbm(71, (60, 26, 12))
     fine = pn(77, 7)
     im = np.zeros((N, N, 3), np.uint8)
@@ -103,10 +112,10 @@ def seabed():
     idx = np.clip(base, 0, 5)
     def rockpaint(m, v):
         im[m] = ROCK[np.clip(np.round(v[m]).astype(int), 0, 6)]
-    rockpaint(np.ones((N, N), bool), np.where(tone > 0.56, 2, 1))
+    rockpaint(np.ones((N, N), bool), np.where(tone > 0.50, 3, 2))
     cols = pn(83, 9, sx=0.5)                                     # 立面上的竖纹
     for l in range(1, LEV + 1):
-        m = solid(lv >= l)
+        m = smooth(lv >= l, 7)
         up = sh(m, -l * STEP)
         prev = up.copy()
         # 台脚：贴着立面最暗，往左下一层层淡出去
@@ -122,7 +131,7 @@ def seabed():
             im[f] = ROCK[np.clip(v, 0, 6)][f]
             top[f] = False
             zlv[f] = l
-        v = l + 0.75 + (tone > 0.56).astype(float) + ((tone > 0.44) & (fine > 0.80)).astype(float) * 0.0
+        v = l + 1.75 + (tone > 0.56).astype(float) + ((tone > 0.44) & (fine > 0.80)).astype(float) * 0.0
         im[up] = ROCK[np.clip(np.floor(v).astype(int), 0, 5)][up]
         top[up] = True
         zlv[up] = l
@@ -132,60 +141,59 @@ def seabed():
         rl = up & ~sh(up, 0, -1) & ~lip                          # 右边沿迎光
         im[rl] = ROCK[min(6, l + 3)]
         bk = up & (~sh(up, 1) | ~sh(up, 0, 1)) & ~lip & ~rl      # 后沿、左沿：压一档
-        im[bk] = ROCK[max(0, l)]
+        im[bk] = ROCK[l + 1]
     # 裂纹：沿噪声的等值线走，只留一段段，不成网
     cr = np.zeros((N, N), bool)
     for s, t in ((91, 0.5), (95, 0.47)):
         n = pn(s, 74) * 0.7 + pn(s + 1, 24) * 0.3
         edge = (n > t) & ~(sh(n, 1) > t) | (n > t) & ~(sh(n, 0, 1) > t)
-        cr |= edge & (pn(s + 2, 60) > 0.66)
+        cr |= edge & (pn(s + 2, 60) > 0.80)
     cr &= top & sh(top, 2) & sh(top, -2)
     im[sh(cr, 1) & top] = np.minimum(255, im[sh(cr, 1) & top].astype(int) * 1.16).astype(np.uint8)
     im[cr] = ROCK[0]
 
     # 沙：漫在低处和台面上，把一部分台沿埋掉。边缘是整齐的一摊摊，外沿一线暗
-    cover = silt + (0.13 * (zlv == 1) - 0.06 * (zlv == 0) - 0.08 * (zlv == 3)) - (~top) * 0.14
-    sd = solid(solid(cover > 0.50))
+    cover = silt + (0.13 * (zlv == 1) - 0.06 * (zlv == 0) - 0.10 * (zlv == 2)) - (~top) * 0.14
+    sd = smooth(smooth(cover > 0.24, 9), 6)
     lum = 1.3 + tone * 1.9 + (zlv - 1) * 0.55
     im2 = SAND[np.clip(np.round(lum).astype(int), 0, 4)]
     # 沙纹：近横向的一道道波峰，跟着水流弯，两头收细、断开；每道 = 一线亮 + 下面一两格暗
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
     warp = (pn(101, 150) - 0.5) * 5.2 + (pn(102, 62) - 0.5) * 1.7 + (pn(103, 26) - 0.5) * 0.5
-    ph = yy * 72.0 / N + xx * 9.0 / N + warp
+    ph = yy * 54.0 / N + xx * 9.0 / N + warp
     fr = ph - np.floor(ph)
     q = np.floor(ph)
     qa = sh(q, 1)
-    qa[0] -= 72                                                  # 顶边接的是上一张的底边，相位差正好 72 道
+    qa[0] -= 54                                                  # 顶边接的是上一张的底边，相位差正好 54 道
     crest = q != qa
     amp = rank(fbm(111, (150, 60, 24), sx=1.4))                  # 哪里纹路深、哪里平
     brk = pn(113, 20, sx=1.8)
-    on = (amp > 0.30) & (brk > 0.62 - (amp - 0.30) * 0.75)
+    on = (amp > 0.74) & (brk > 0.60 - (amp - 0.74) * 1.2)       # 只有几片地方有沙纹，其余是平的
     c1 = crest & on
     lumi = np.clip(np.round(lum).astype(int), 0, 4)
     def bump(m, k):
         im2[m] = SAND[np.clip(lumi[m] + k, 0, 5)]
     bump(sh(c1, 3), -1)
     bump(sh(c1, 2), -1)
-    bump(sh(c1, 1), -2)
-    bump(sh(c1, -1) & (amp > 0.62), 1)
+    bump(sh(c1, 1), -1)
+    bump(sh(c1, -1) & (amp > 0.86), 1)
     bump(c1, 1)
-    bump(c1 & (amp > 0.55) & (brk > 0.5), 2)
     im[sd] = im2[sd]
     e = sd & ~sh(sd, -1)                                         # 沙的下沿：一线亮、底下一格影子
     im[e] = SAND[4]
-    im[sh(sd, 1) & ~sd] = ROCK[0]
+    im[sh(sd, 1) & ~sd] = ROCK[1]
     im[sd & ~sh(sd, 1)] = SAND[2]
 
     # 苔：长在石头台沿往里几格、还有石面的洼处；一丛丛，上面亮下面暗
     lipd = np.zeros((N, N))
     for l in range(1, LEV + 1):
-        up = sh(solid(lv >= l), -l * STEP)
+        up = sh(smooth(lv >= l, 7), -l * STEP)
         for d in range(0, 14):
             b = up & ~sh(up, -(d + 1)) & (zlv == l) & top
             lipd[b & (lipd == 0)] = 15 - d
     mz = rank(fbm(131, (170, 70, 30), sx=1.3))
     mt = pn(135, 9) * 0.6 + pn(136, 5) * 0.4
-    ms = (mz > 0.48) & (lipd > 0) & (lipd / 15.0 * 0.62 + (mz - 0.48) * 0.7 + (mt - 0.5) * 0.9 > 0.46) & ~sd & top
+    ms = (mz > 0.66) & (lipd > 0) & (lipd / 15.0 * 0.62 + (mz - 0.66) * 0.7 + (mt - 0.5) * 0.9 > 0.46) & ~sd & top
     ms = solid(ms)
     mv = np.where(mt > 0.62, 2, np.where(mt > 0.40, 1, 0))
     im[ms] = MOSS[mv][ms]
@@ -197,18 +205,6 @@ def seabed():
         g = sh(dr, d) & ~top & (pn(139, 4, sx=0.8) > 0.36 + d * 0.09)
         im[g] = MOSS[max(0, 2 - d // 2)]
 
-    # 藤壶：石面上三五个一撮的小圆孔
-    r = random.Random(17)
-    for _ in range(150):
-        cx, cy = r.randrange(N), r.randrange(N)
-        if sd[cy, cx] or not top[cy, cx] or ms[cy, cx] or zlv[cy, cx] == 0:
-            continue
-        for _ in range(r.randint(3, 7)):
-            x, y = (cx + r.randint(-9, 9)) % N, (cy + r.randint(-6, 6)) % N
-            if sd[y, x] or not top[y, x] or not top[(y + 2) % N, x]:
-                continue
-            for dx, dy, c in ((0, -1, 6), (-1, 0, 4), (1, 0, 6), (0, 1, 3), (0, 0, 0), (-1, 1, 1), (1, 1, 1)):
-                im[(y + dy) % N, (x + dx) % N] = ROCK[c]
     return Image.fromarray(np.dstack([im, np.full((N, N), 255, np.uint8)]), "RGBA")
 
 
@@ -226,7 +222,7 @@ def mat():
     for y in range(0, M, 3):
         for x in range(0, M, 3):
             x1, y1 = (x + r.randint(-1, 1)) % M, (y + r.randint(-1, 1)) % M
-            d = z[y1, x1] - 0.885
+            d = z[y1, x1] - 0.955
             if d > 0 and cl[y1, x1] > 0.52 - d * 2.2 and r.random() < 0.45 + d * 5:
                 pts.append((y1, x1, d))
     g = np.zeros((M, M), bool)
@@ -244,9 +240,9 @@ def mat():
         px(x - 1, y, GRASS[0], 200)
     # 碎石：一撮三五块，右上亮左下影
     zz = fbm(211, (90, 40), M, M)
-    for _ in range(120):
+    for _ in range(30):
         cx, cy = r.randrange(M), r.randrange(M)
-        if zz[cy, cx] < 0.5 or z[cy, cx] > 0.84:
+        if zz[cy, cx] < 0.5 or z[cy, cx] > 0.90:
             continue
         for _ in range(r.randint(2, 6)):
             x, y, w = cx + r.randint(-12, 12), cy + r.randint(-7, 7), r.choice((2, 2, 3, 4))
@@ -328,12 +324,13 @@ def poly(pts):
     return (ins % 2 == 1) | m
 
 
-def slabs(i):
-    """半埋的石板残片：两三块，各歪各的，一角翘起一角埋进沙里；刻纹只剩一段"""
+def slabs(i, pal=None, carve=None):
+    """半埋的石板残片：两三块，各歪各的，一角翘起一角埋进沙里；刻纹只剩一段。pal / carve(u, v) = 换一套颜色和刻纹（萨米）"""
+    SLAB = pal if pal is not None else globals()["SLAB"]
     r = random.Random(400 + i)
     im = np.zeros((WH, WW, 4), np.uint8)
     nz = pn(410 + i, 12, 256, 256)[:WH, :WW]
-    bury = fbm(420 + i, (46, 20, 9), 256, 256)[:WH, :WW]
+    bury = fbm(420 + i, (60, 26), 256, 256)[:WH, :WW]
     spots = ([(54, 66, 27, -0.32), (98, 84, 18, 0.55)], [(48, 76, 22, 0.42), (88, 60, 25, -0.18), (110, 94, 11, 0.9)], [(72, 72, 30, 0.22)])[i]
     for cx, cy, s, a in spots:
         cs = []
@@ -349,11 +346,14 @@ def slabs(i):
         yy, xx = np.mgrid[0:WH, 0:WW]
         u = ((xx - cx) * math.cos(a) + (yy - cy) / SQ * math.sin(a)) / s
         v = (-(xx - cx) * math.sin(a) + (yy - cy) / SQ * math.cos(a)) / s
-        sunk = (yy - cy) / (s * SQ) * 0.30 - (xx - cx) / s * 0.34 + (bury - 0.5) * 1.9      # 左下那头埋进沙里
+        sunk = (yy - cy) / (s * SQ) * 0.30 - (xx - cx) / s * 0.34 + (bury - 0.5) * 0.9      # 左下那头埋进沙里
         vis = solid(m & (sunk < 0.16))
         sl = np.where(nz > 0.62, 4, np.where(nz > 0.34, 3, 2))
-        ring = np.abs(np.maximum(np.abs(u), np.abs(v)) - 0.70) < 0.045
-        dia = np.abs(np.abs(u) + np.abs(v) - 0.26) < 0.06
+        if carve is None:
+            ring = np.abs(np.maximum(np.abs(u), np.abs(v)) - 0.70) < 0.045
+            dia = np.abs(np.abs(u) + np.abs(v) - 0.26) < 0.06
+        else:
+            ring = dia = carve(u, v)
         for d in range(4, 0, -1):
             f = sh(vis, d) & ~vis & sh(m, d) & ~m
             im[f] = (*SLAB[1 if d < 3 else 0], 255)
@@ -379,6 +379,19 @@ def slabs(i):
 
 def wreck():
     return Image.fromarray(np.concatenate([ribs(0), ribs(1), slabs(0), slabs(1), slabs(2)], 1), "RGBA")
+
+
+def save(im, p):
+    """颜色不多：存成带透明的调色板 PNG，小一半"""
+    a = np.asarray(im)
+    u, inv = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)
+    if len(u) <= 256:
+        q = Image.fromarray(inv.reshape(a.shape[:2]).astype(np.uint8), "P")
+        q.putpalette(u[:, :3].astype(np.uint8).tobytes())
+        q.save(p, optimize=True, transparency=bytes(u[:, 3].tolist()))
+    else:
+        im.save(p, optimize=True)
+    print(os.path.relpath(p, OUT), im.size, len(u), "colors", os.path.getsize(p), "bytes")
 
 
 def preview(path, bed, mt, wk, grade=(1, 1, 1)):

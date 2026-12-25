@@ -1589,7 +1589,8 @@ func elite_entrance(e: Dictionary) -> void:
 
 ## ⑤ 溟痕光尘（world 溟痕循环里调，无状态：位置 / 相位由 seed 与时间算，不消耗随机数）：每片 1–fx/mire_motes 粒上浮的淡紫光点
 func mire_motes(m: Dictionary, budget: int) -> int:
-	var n: int = mini(budget, clampi(int(float(m.r) / 22.0), 1, int(_kv("mire_motes", 3.0))))
+	var calm: bool = not g.map.calm.is_empty()   # 安静的溟痕（docs/458）：每滩最多一粒，蓝的（原作溟痕上飘的是零星蓝光点）
+	var n: int = mini(budget, clampi(int(float(m.r) / 22.0), 1, 1 if calm else int(_kv("mire_motes", 3.0))))
 	if n <= 0:
 		return 0
 	var a: float = clampf(float(m.life) / 3.0, 0.0, 1.0)
@@ -1606,7 +1607,7 @@ func mire_motes(m: Dictionary, budget: int) -> int:
 		var p: Vector2 = m.pos + Vector2(off.x, off.y * 0.55 - ph * 34.0 + sin(tt * 2.1) * 3.0)
 		var al: float = sin(ph * PI) * 0.55 * a * g.world.env_dim   # docs/251 V10：怪群密集时环境光尘压暗（关时 env_dim 恒 1）
 		var sz: float = 2.0 if k % 2 == 0 else 3.0
-		_wv().tb_quad(p, p + Vector2(sz, 0), p + Vector2(sz, sz), p + Vector2(0, sz), Color(1.1, 0.75, 1.6, al))
+		_wv().tb_quad(p, p + Vector2(sz, 0), p + Vector2(sz, sz), p + Vector2(0, sz), Color(0.5, 1.05, 1.6, al) if calm else Color(1.1, 0.75, 1.6, al))
 	return n
 
 

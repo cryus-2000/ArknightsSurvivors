@@ -322,7 +322,12 @@ static func _draw_fx(wv: W) -> void:
 							g.wcv.draw_arc(Vector2.ZERO, srr, 0.0, TAU, 64, Color(1.7, 1.25, 2.1, 0.75 * sa), 5.0)
 							g.wcv.draw_arc(Vector2.ZERO, srr * 0.94, 0.0, TAU, 64, Color(2.0, 1.9, 1.6, 0.5 * sa), 2.0)
 							g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				if g.vfx.p2 and f.get("tex", false):
+				if not g.map.calm.is_empty():
+					for c in f.pts:
+						var cp: float = (el - (float(c[2]) if c.size() > 2 else 0.0)) / maxf(0.01, pd)
+						if cp > 0.0 and cp < 1.0:
+							g.map.calm_recoil(c[0], float(c[1]), cp)
+				elif g.vfx.p2 and f.get("tex", false):
 					# 溟痕退散帧条 fx_mire_dissolve（64×64 × 6 原生 1x，world_spec_1024）：按 PX 1:1，不按半径拉伸；
 					# 一块 64 美术像素 = 128 世界单位，大溟痕在圆内按 96 世界单位间距多点铺（块与块叠一圈、格心离圆心 ≤ 半径）；_emit 层进光学发光层
 					var dtx: Texture2D = g.tex.get("fx_mire_dissolve")

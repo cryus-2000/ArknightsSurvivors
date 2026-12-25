@@ -664,7 +664,7 @@ func _draw_mires() -> void:
 		if not _dbg_mire and (vr0.intersects(Rect2(m.pos - Vector2(mr, mr), Vector2(mr, mr) * 2.0))):
 			g.map.draw_mire(m)
 		if mvr.has_point(m.pos):
-			if bubbles.size() < MIRE_BUBBLE_MAX:
+			if bubbles.size() < MIRE_BUBBLE_MAX and g.map.calm.is_empty():   # 安静的溟痕（docs/458）不冒泡
 				_mire_bubbles(m, bubbles)
 			if mote_budget > 0:
 				mote_budget -= g.vfx.mire_motes(m, mote_budget)

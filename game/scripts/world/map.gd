@@ -130,9 +130,6 @@ func load_theme(theme_id: String) -> void:
 		_load(dd.tex)
 	if theme.has("relief"):
 		_load(theme.relief.tex)
-	if theme.has("pave"):
-		_load(theme.pave.tex)
-		_load(theme.pave.cover)
 	for n in theme.get("beds", []):
 		_load(n)
 	_index_props()
@@ -177,6 +174,17 @@ func _merge_opt() -> void:
 			if th3.is_empty():
 				th3 = theme.duplicate()
 			th3.merge(o["set"], true)
+			for n in o.get("drop", []):                       # 整项不要的（方印章、旧起伏）
+				th3.erase(n)
+			if o.has("props_every"):                          # 小景物种类不变，只是稀一些
+				var pl: Array = []
+				for pr in th3.get("props", []):
+					var p2: Dictionary = pr.duplicate()
+					p2.every = maxi(1, roundi(float(pr.every) * float(o.props_every)))
+					pl.append(p2)
+				th3.props = pl
+			if o.has("decals_drop") or o.has("decals_add"):   # 贴花按贴图名删、加，几条选项一起开时互不盖掉
+				th3.decals = _decals_of(th3).filter(func(d): return not (d.tex in o.get("decals_drop", []))) + o.get("decals_add", [])
 	if th3.is_empty():
 		return
 	_gv = [[th3, {}], [theme, {}]]
@@ -631,15 +639,9 @@ func _gc_step(job: Dictionary, cols: int) -> bool:
 				return false
 			if img != null and theme.has("patches"):
 				_bake_patches(img, k, sc)
-			job.stage = 10 if img != null and theme.has("pave") else 2
+			job.stage = 2
 		9:
 			if _lay_bed(job):
-				job.stage = 2
-		10:
-			if _bake_pave(job, cols):
-				job.stage = 11
-		11:
-			if _blend_pave(job, 2 if cols < 999 else 4):
 				job.stage = 2
 		2:
 			if img != null and (theme.has("decals") or theme.has("relief")):
@@ -678,7 +680,7 @@ func _prefetch_chunk() -> void:
 			if _gc_step(_gc_job, 4):   # 每帧推进一段（地砖每段 4 列）
 				_gc_job = {}
 				break
-			if not (theme.has("pave") or theme.has("beds")) or Time.get_ticks_usec() - t0 > 150:   # 铺石板 / 海床的多几段：碰上没活干的空段就接着做下一段，跑动时才跟得上
+			if not theme.has("beds") or Time.get_ticks_usec() - t0 > 150:   # 铺整张海床 / 雪地的多几段：碰上没活干的空段就接着做下一段，跑动时才跟得上
 				break
 		return
 	var ring: Rect2i = _vis.grow(1)
@@ -766,7 +768,11 @@ func _bake_small_props(img: Image, k: Vector2i, sc: float, baked: Array) -> void
 var _decal_imgs: Dictionary = {}
 
 func _decal_list() -> Array:
-	var d = theme.get("decals", [])
+	return _decals_of(theme)
+
+
+func _decals_of(th: Dictionary) -> Array:
+	var d = th.get("decals", [])
 	return d if d is Array else [d]
 
 
@@ -859,117 +865,20 @@ func _bake_patches(img: Image, k: Vector2i, sc: float) -> void:
 			img.blend_rect(reg, Rect2i(0, 0, src, src), Vector2i(int(ix * PATCH * sc), int(iy * PATCH * sc)))
 
 
-## 整张的海床（docs/458，地图 json 的 "beds"，图由 tools/ds_seabed_gen.py 生成）：几张四边能接上的大图，按区块取一格叠上去，每步叠一张；
+## 整张的海床 / 雪地（docs/458，地图 json 的 "beds"，图由 tools/ds_seabed_gen.py、sami_snow_gen.py 生成）：几张四边能接上的大图，按区块取一格叠上去，每步叠一张；
 ## 第一张不透明，直接盖掉地砖（有它就不再盖 patches 方印章）。几张大小不同，叠起来要走很远才重复。做完返回 true
 func _lay_bed(job: Dictionary) -> bool:
 	var i: int = int(job.get("bed", 0))
 	var im: Image = _dimg(str(theme.beds[i]))
 	if im != null:
-		var rc := _pave_cell(job.k, im, job.img.get_width())
+		var n: int = job.img.get_width()
+		var rc := Rect2i(Vector2i(posmod(job.k.x, im.get_width() / n), posmod(job.k.y, im.get_height() / n)) * n, Vector2i(n, n))
 		if i == 0:
 			job.img.blit_rect(im, rc, Vector2i.ZERO)
 		else:
 			job.img.blend_rect(im, rc, Vector2i.ZERO)
 	job.bed = i + 1
 	return i + 1 >= (theme.beds as Array).size()
-
-
-## 成片的石板地（docs/458，地图 json 的 "pave"，图由 tools/map_pave_gen.py 生成）：世界整数格上一格一块石板，低频噪声定哪一片有、哪里是边——
-## 边上是缺角的残块和空格，里面大多完整、夹几块裂的、偶尔缺一块；每 2×2 格有几成机会换成一块大石板。石板先拼在一张透明图上，
-## 最后叠进区块，再把雪按这张图的遮罩盖上去（_blend_pave；面上就是地砖自己的颜色，看着是雪漫过石板）。
-## 只在区块生成时画一次：预生成时每步铺 rows 行，合成分四条做；只用哈希。做完返回 true
-## pave = {"tex", "cover", "cell": [宽, 高], "src": [小图宽, 高], "kinds": [完整, 开裂, 残缺 各几张], "big": 大石板几张, "big_p": 换大石板的机会（0–100）,
-##         "th": 噪声过线才铺（越小铺得越多）, "area": 噪声格大小（贴图像素）, "salt"}
-func _bake_pave(job: Dictionary, rows: int) -> bool:
-	var pv: Dictionary = theme.pave
-	var at: Image = _dimg(str(pv.tex))
-	if at == null:
-		return true
-	var cw := int(pv.cell[0])
-	var ch := int(pv.cell[1])
-	var sw := int(pv.src[0])
-	var sh := int(pv.src[1])
-	var img: Image = job.img
-	var n: int = img.get_width()
-	var ox: int = int(job.k.x) * n
-	var oy: int = int(job.k.y) * n
-	if not job.has("lay"):
-		job.lay = Image.create(n, n, false, Image.FORMAT_RGBA8)
-		job.gy = floori(float(oy - ch - sh) / ch)
-	var lay: Image = job.lay
-	var gy1: int = floori(float(oy + n) / ch)
-	var gx0: int = floori(float(ox - cw - sw) / cw)
-	var gx1: int = floori(float(ox + n) / cw)
-	var kd: Array = pv.kinds
-	var c0: int = int(kd[0])
-	var c1: int = int(kd[1])
-	var c2: int = int(kd[2])
-	var big: int = int(pv.get("big", 0))
-	var bp: int = int(pv.get("big_p", 0))
-	var salt: int = int(pv.get("salt", 0))
-	var area: float = float(pv.area)
-	var th: float = float(pv.th)
-	var end: int = mini(gy1, int(job.gy) + rows - 1)
-	for gy in range(int(job.gy), end + 1):
-		for gx in range(gx0, gx1 + 1):
-			var d: float = _pave_d(gx * cw, gy * ch, area, salt) - th
-			if d < 0.0:
-				continue
-			var mx: int = gx - posmod(gx, 2)
-			var my: int = gy - posmod(gy, 2)
-			var hb: int = abs(hash(Vector2i(mx * 3 + 419 + salt, my * 7 + 83)))
-			if hb % 100 < bp and _pave_d(mx * cw, my * ch, area, salt) - th > 0.06 and _pave_d(mx * cw + cw, my * ch, area, salt) - th > 0.06 and _pave_d(mx * cw, my * ch + ch, area, salt) - th > 0.06 and _pave_d(mx * cw + cw, my * ch + ch, area, salt) - th > 0.06:
-				if gx == mx and gy == my:
-					lay.blend_rect(at, Rect2i((c0 + c1 + c2) * sw + (hb / 100) % big * (sw + cw), 0, sw + cw, sh + ch), Vector2i(gx * cw - ox, gy * ch - oy))
-				continue
-			var h: int = abs(hash(Vector2i(gx * 5 + 211 + salt, gy * 13 + 37)))
-			var p: int = h % 100
-			var c: int
-			if d < 0.05:
-				if p < 35:
-					continue
-				c = c0 + c1 + (h / 100) % c2
-			elif d < 0.10:
-				c = c0 + c1 + (h / 100) % c2 if p < 35 else (c0 + (h / 100) % c1 if p < 70 else (h / 100) % c0)
-			else:
-				if p < 5:
-					continue
-				c = c0 + (h / 100) % c1 if p < 33 else (h / 100) % c0
-			lay.blend_rect(at, Rect2i(c * sw, 0, sw, sh), Vector2i(gx * cw - ox, gy * ch - oy))
-	job.gy = end + 1
-	return end >= gy1
-
-
-## 石板层叠进区块 + 盖雪，横着分四条，每步做 strips 条；做完返回 true
-func _blend_pave(job: Dictionary, strips: int) -> bool:
-	if not job.has("lay"):
-		return true
-	var img: Image = job.img
-	var lay: Image = job.lay
-	var n: int = img.get_width()
-	var h: int = n / 4
-	var cv: Image = _dimg(str(theme.pave.get("cover", "")))
-	for i in strips:
-		var y: int = int(job.get("ly", 0)) * h
-		var strip := Rect2i(0, y, n, h)
-		img.blend_rect(lay, strip, Vector2i(0, y))
-		if cv != null:   # 盖上去的一层四边能接上，按区块取一格；只盖有石板的像素
-			img.blend_rect_mask(cv.get_region(Rect2i(_pave_cell(job.k, cv, n).position + Vector2i(0, y), Vector2i(n, h))), lay.get_region(strip), Rect2i(0, 0, n, h), Vector2i(0, y))
-		job.ly = int(job.get("ly", 0)) + 1
-		if int(job.ly) >= 4:
-			job.erase("lay")
-			return true
-	return false
-
-
-## 四边能接上的大图（雪、海床）里，区块 k 用的那一格
-func _pave_cell(k: Vector2i, im: Image, n: int) -> Rect2i:
-	return Rect2i(Vector2i(posmod(k.x, im.get_width() / n), posmod(k.y, im.get_height() / n)) * n, Vector2i(n, n))
-
-
-## 石板地的疏密（0–1）：大片的 + 60 贴图像素一格的小起伏；减去 th 就是离边缘多远（< 0 = 没有石板）
-func _pave_d(x: int, y: int, area: float, salt: int) -> float:
-	return _cl_noise(x, y, area, salt + 21) * 0.75 + _cl_noise(x, y, 60.0, salt + 5) * 0.25
 
 
 func _rgba(t: Texture2D) -> Image:
@@ -1534,6 +1443,13 @@ var _mire_edge_e: Texture2D
 
 
 func _mire_v2_load() -> void:
+	calm = theme.get("mire_calm", {})
+	if not calm.is_empty():
+		for n in ["mire2_web", "mire2_web_emit", "mire2_edge"]:
+			tex[n] = A.tex(n) if A.has_override(n) else null   # 不走 _load：溟痕是危险区，不跟着地面一起降饱和
+			if tex[n] == null:
+				calm = {}
+				break
 	mire_v2 = A.has_override("mire_tile_ab") and A.has_override("mire_edge_atlas")
 	if mire_v2:
 		_mire_ab = A.tex("mire_tile_ab")
@@ -1608,6 +1524,9 @@ func mire_cells(ins: Dictionary) -> Array:
 
 ## 按格画一组溟痕（内区先画、围边后画，各自同一张图集连续合批）；col 的 alpha = 淡入淡出
 func draw_mire_cells(cells: Array, f: int, col: Color) -> void:
+	if not calm.is_empty():
+		_calm_band(cells, col)
+		return
 	# docs/139 §6 试验旋钮：render/mire_anim（1 = 两帧每 0.5 秒交替，缺省；0 = 定格第 1 帧）、render/mire_alpha（溟痕本体不透明度倍率，缺省 1）
 	_mire_knobs()
 	if _mk_anim <= 0.0:
@@ -1676,10 +1595,12 @@ var _mg_glow := false
 
 
 func mire_group_begin() -> void:
+	_cm_clear()
 	_mg_on = mire_v2 and g.world != null and g.world.wd_new(4) and not (g.opt_old & g.OPT_MIREMERGE)
 
 
 func mire_group_end() -> void:
+	_calm_flush()
 	_mire_group_flush()
 	_mg_on = false
 
@@ -1807,6 +1728,139 @@ func _mire_var(gx: int, gy: int) -> int:
 	return 1 if posmod(hash(Vector2i(floori(gx / 64.0), floori(gy / 64.0))), 3) == 0 else 0
 
 
+## ---- 照原作的溟痕（docs/458，地图 json 的 "mire_calm"，旋钮 render/mire_calm，图由 tools/ds_mire_gen.py 生成）----
+## 一张镂空的网按世界坐标铺在地上（周期 128 美术像素），一滩溟痕 = 从网上取出判定用的那个椭圆，两像素一行。溟痕长大只是露出更多，
+## 几滩挨着时网自然接上。从外到里套几圈，各取细一档的网，所以枝越往外越细；最外一圈断续的边就是伤人的范围，不再另画判定圈。
+## 不抽随机数、不改任何对局状态。一滩的顶点存在它自己身上，半径或位置动了一格才重算，
+## 一帧最多重算一滩，别的先用上一格的；一帧提交两次：本体、发光
+const CALM_N := 128
+const CALM_BIG := [[4, 0.0], [2, 1.0], [1, 4.0], [0, 8.0]]     # [第几层, 往里收几格]
+const CALM_SMALL := [[4, 0.0], [3, 1.0]]
+var calm: Dictionary = {}
+var _cm: Array = []        # 本体 / 发光，各 [顶点, UV, 顶点色]
+var _cm_f := -1            # 哪一帧已经重算过一滩
+var _cm_rc: Dictionary = {}     # 正在被灯标清掉的几滩：位置 → 存着的顶点
+
+
+func _cm_clear() -> void:
+	_cm = [[PackedVector2Array(), PackedVector2Array(), PackedColorArray()], [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]]
+
+
+## 一滩的顶点：c 中心、rx 横半径（美术像素）→ [本体顶点, 本体 UV, 发光顶点, 发光 UV]
+func _calm_spans(c: Vector2i, rx: int, sd: float) -> Array:
+	var out := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+	var tz: Vector2 = Vector2.ONE / tex["mire2_web"].get_size()
+	var te: Vector2 = Vector2.ONE / tex["mire2_web_emit"].get_size()
+	var ry: float = rx * 0.72
+	var am: float = minf(2.0, rx * 0.04)                         # 边上缓缓地弯两三格
+	var lays: Array = CALM_BIG if rx >= 22 else CALM_SMALL
+	for y in range(floori((c.y - ry) * 0.5) * 2, c.y + ceili(ry) + 1, 2):
+		var wl: float = am * (0.8 * sin(y * 0.13 + sd) + sin(y * 0.06 + sd * 2.3))
+		var wr: float = am * (0.8 * sin(y * 0.12 + sd * 3.1) + sin(y * 0.07 + sd * 1.7))
+		var sp: Array = []                                    # 从外到里每圈在这一行的左右端
+		for q in lays:
+			var t: float = (y + 1 - c.y) / maxf(0.5, ry - q[1] * 0.85)
+			if absf(t) >= 1.0 or rx <= q[1]:
+				break
+			var h: float = (rx - q[1]) * sqrt(1.0 - t * t)
+			var x0: int = roundi(c.x - h - wl)
+			var x1: int = roundi(c.x + h + wr)
+			if not sp.is_empty():
+				x0 = maxi(x0, sp[-1][0])
+				x1 = mini(x1, sp[-1][1])
+			if x1 <= x0:
+				break
+			sp.append([x0, x1, q[0]])
+		for i in sp.size():
+			var a: Array = sp[i]
+			if i + 1 < sp.size():
+				_calm_row(out, y, a[0], sp[i + 1][0], a[2], tz, te)
+				_calm_row(out, y, sp[i + 1][1], a[1], a[2], tz, te)
+			else:
+				_calm_row(out, y, a[0], a[1], a[2], tz, te)
+	return out
+
+
+func _calm_row(out: Array, y: int, x0: int, x1: int, li: int, tz: Vector2, te: Vector2) -> void:
+	while x0 < x1:
+		var w: int = mini(x1 - x0, CALM_N)
+		var dst := Rect2(Vector2(x0, y) * g.PX, Vector2(w, 2) * g.PX)
+		var src := Rect2(posmod(x0, CALM_N), li * CALM_N + posmod(y, CALM_N), w, 2)
+		_quad_pts(out[0], dst)
+		_quad_uv(out[1], src, tz)
+		if li < 2:
+			_quad_pts(out[2], dst)
+			_quad_uv(out[3], src, te)
+		x0 += w
+
+
+## 取一滩存着的顶点 [键, 顶点组]；半径或位置变了一格就重算，但一帧只重算一滩（头一回一定算）
+func _calm_geo(box: Dictionary, k, pos: Vector2, r: float, sd: float) -> Array:
+	var key := Vector3i(roundi(pos.x / g.PX), roundi(pos.y / g.PX), roundi(r / g.PX))
+	var q: Array = box.get(k, [])
+	if q.is_empty() or (q[0] != key and _cm_f != Engine.get_process_frames()):
+		if not q.is_empty():
+			_cm_f = Engine.get_process_frames()
+		q = [key, _calm_spans(Vector2i(key.x, key.y), key.z, sd)]
+		box[k] = q
+	return q
+
+
+func _calm_add(m: Dictionary, a: float, ek: float) -> void:
+	var q: Array = _calm_geo(m, "_cq", m.pos, m.r, float(m.get("seed", 0.0)))
+	var br: float = 0.5 + 0.5 * sin(g.t * TAU / 6.0 + float(m.get("seed", 0.0)))      # 亮光六秒一个来回
+	for k in (2 if g.optical_on else 1):
+		var pts: PackedVector2Array = q[1][k * 2]
+		if pts.is_empty():
+			continue
+		var cs := PackedColorArray()
+		cs.resize(pts.size())
+		cs.fill(Color(ek, ek, ek, a) if k == 0 else Color(1, 1, 1, a * (0.35 + 0.3 * br)))
+		_cm[k][0].append_array(pts)
+		_cm[k][1].append_array(q[1][k * 2 + 1])
+		_cm[k][2].append_array(cs)
+
+
+func _calm_flush() -> void:
+	if calm.is_empty() or _cm.is_empty() or (_cm[0][0] as PackedVector2Array).is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), _cm[0][0], _cm[0][2], _cm[0][1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
+	if not (_cm[1][0] as PackedVector2Array).is_empty():
+		g.glow_tex_next.append([tex["mire2_web_emit"], _cm[1][0], _cm[1][1], _cm[1][2], true])
+	_cm_clear()
+
+
+## 灯标清掉一滩（world_fx_draw 的 mire_recoil）：网从外往里收、同时变淡。lp = 0–1
+func calm_recoil(pos: Vector2, r: float, lp: float) -> void:
+	if _cm_rc.size() > 12:
+		_cm_rc.clear()
+	var q: Array = _calm_geo(_cm_rc, pos, pos, r * (1.0 - lp * lp * 0.75), pos.x)[1]
+	if lp > 0.97:
+		_cm_rc.erase(pos)
+	if not (q[0] as PackedVector2Array).is_empty():
+		RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), PackedInt32Array(), q[0], PackedColorArray([Color(1, 1, 1, 1.0 - lp)]), q[1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
+
+
+## 黑潮圈边那条长带：同一张网按世界格平铺，格子和围边算法照旧（mire_cells），不分帧、不发光
+func _calm_band(cells: Array, col: Color) -> void:
+	if cells.size() < 3:
+		var cw: float = MIRE_CELL * g.PX
+		var geo := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+		for i in 2:
+			var tz: Vector2 = Vector2.ONE / (tex["mire2_edge"] if i == 0 else tex["mire2_web"]).get_size()
+			for c in cells[1 - i]:
+				_quad_pts(geo[i * 2], Rect2(Vector2(c.x, c.y) * cw, Vector2(cw, cw)))
+				var ph := Vector2i(posmod(c.x, 8), posmod(c.y, 8))
+				var at: Vector2i = Vector2i(ph.x * 8 + ph.y, c.z) if i == 0 else ph
+				_quad_uv(geo[i * 2 + 1], Rect2(Vector2(at) * MIRE_CELL, Vector2(MIRE_CELL, MIRE_CELL)), tz)
+		cells.append(geo)
+	var ci: RID = g.get_canvas_item()
+	for i in 2:
+		var pts: PackedVector2Array = cells[2][i * 2]
+		if not pts.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), pts, PackedColorArray([col]), cells[2][i * 2 + 1], PackedInt32Array(), PackedFloat32Array(), (tex["mire2_edge"] if i == 0 else tex["mire2_web"]).get_rid())
+
+
 func _mire_disc(m: Dictionary) -> Array:
 	var key := Vector3i(int(m.r * 0.25), floori(m.pos.x * 0.125), floori(m.pos.y * 0.125))   # 位置也进键：灯火低时溟痕会挪（docs/147）
 	var c = m.get("_mc")
@@ -1830,6 +1884,9 @@ func draw_mire(m: Dictionary) -> void:
 		a *= clampf(float(m.fade) / maxf(0.01, float(m.get("fade_len", Bal.v("enemy/mire_fade", 1.5)))), 0.0, 1.0)   # 被挤掉的溟痕慢慢淡出（docs/155）；灯标驱散用 fade_len（扫到前满不透明、到点 0.25 秒碎散）
 	var t: float = g.t
 	var ek: float = g.world.env_dim   # docs/251 V10（render/crowd_env_dim）：怪群密集时溟痕本体压暗（判定圈不压）；关时恒 1
+	if not calm.is_empty():
+		_calm_add(m, a, ek)
+		return
 	if mire_v2:
 		draw_mire_cells(_mire_disc(m), int(t * 2.0 + m.seed) % 2, Color(ek, ek, ek, a))
 		var rc: Color = Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint()
